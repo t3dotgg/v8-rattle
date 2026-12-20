@@ -79,24 +79,24 @@ use crate::src::maglev::maglev_reducer::{
 #[cfg(feature = "v8")]
 use crate::src::utils::boxed_float::Float32;
 
-// FunctionRef
-//
-// An `absl::FunctionRef` is a lightweight wrapper to any invocable object with
-// a compatible signature. Generally, an `absl::FunctionRef` should only be used
-// as an argument type and should be preferred as an argument over a const
-// reference to a `std::function`. `absl::FunctionRef` itself does not allocate,
-// although the wrapped invocable may.
-//
-// Example:
-//
-//   // The following function takes a function callback by const reference
-//   bool Visitor(const std::function<void(my_proto&,
-//                                         absl::string_view)>& callback);
-//
-//   // Assuming that the function is not stored or otherwise copied, it can be
-//   // replaced by an `absl::FunctionRef`:
-//   bool Visitor(absl::FunctionRef<void(my_proto&, absl::string_view)>
-//                  callback);
+/// FunctionRef
+///
+/// An `absl::FunctionRef` is a lightweight wrapper to any invocable object with
+/// a compatible signature. Generally, an `absl::FunctionRef` should only be used
+/// as an argument type and should be preferred as an argument over a const
+/// reference to a `std::function`. `absl::FunctionRef` itself does not allocate,
+/// although the wrapped invocable may.
+///
+/// Example:
+///
+///   // The following function takes a function callback by const reference
+///   bool Visitor(const std::function<void(my_proto&,
+///                                         absl::string_view)>& callback);
+///
+///   // Assuming that the function is not stored or otherwise copied, it can be
+///   // replaced by an `absl::FunctionRef`:
+///   bool Visitor(absl::FunctionRef<void(my_proto&, absl::string_view)>
+///                  callback);
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionRef<T> {
@@ -182,7 +182,7 @@ pub type absl_FunctionRef_fn_3f958 = FunctionRef<unsafe fn(usize, u8, u8)>;
 pub type absl_FunctionRef_fn_deeb6 = FunctionRef<unsafe fn(usize, *mut rt::c_void, usize)>;
 
 impl absl_FunctionRef_fn_22b1b {
-    // Internal constructor to supersede the copying constructor
+    /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_37b0f(
         p1: in_place_t,
@@ -193,7 +193,7 @@ impl absl_FunctionRef_fn_22b1b {
         this
     }
 
-    // Constructs a FunctionRef from any invocable type.
+    /// Constructs a FunctionRef from any invocable type.
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_d5392(f: *const AssertHashEqConsistentImpl_Lambda) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_37b0f(in_place, f)
@@ -233,7 +233,7 @@ impl absl_FunctionRef_fn_99a9d {
 }
 
 impl<T: Copy> FunctionRef<unsafe fn(usize) -> T> {
-    // Call the underlying object.
+    /// Call the underlying object.
     #[inline]
     pub unsafe fn call(self) -> T { rt::known(self.invoker_)(rt::same_bytes(self.ptr_)) }
 }

@@ -74,6 +74,7 @@ pub unsafe fn make_details(ret: *mut vector_PropertyDetails) {
     core::mem::forget(_result);
 }
 
+/// This test will trigger a CHECK failure.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyDetailsTest_ExceedMaxEnumerationIndex_Test {
@@ -116,6 +117,7 @@ impl PropertyDetailsTest_ExceedMaxEnumerationIndex_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const PropertyDetailsTest_ExceedMaxEnumerationIndex_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test will trigger a CHECK failure.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -291,7 +293,7 @@ impl PropertyDetailsTest_AsByte_Test {
         {
             rt::local!(range_1, vector_PropertyDetails);
             make_details(range_1);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for mut original in
                 rt::values(vector_PropertyDetails::begin(range_1).__i_, vector_PropertyDetails::end(range_1).__i_)
             {

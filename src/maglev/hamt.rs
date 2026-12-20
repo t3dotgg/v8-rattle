@@ -17,73 +17,73 @@ use crate::src::maglev::maglev_range::Range;
 use crate::src::maglev::maglev_range_analysis::NodeRanges_Join_Lambda;
 use crate::src::zone::zone::Zone;
 
-// *
-// A persistent (immutable) Hash Array Mapped Trie (HAMT).
-//
-// Characteristics:
-// - Persistent: Insertions return a new tree sharing structure with the
-//              old one.
-// - Zone-allocated: Nodes are allocated efficiently in a specific memory zone.
-// - Structure: Uses 5-bit chunks of the hash to index into 32-way Branch nodes.
-// - Compression: Branch nodes use a bitmap to store only present children
-//               (dense array).
-// - Collisions: Leaf nodes use a linked list for hash collisions.
-//              Note that the collision only happens if 60 bits are the same!
-//              (30 bits for 32-bit systems).
-//
-// API & Complexity:
-//
-// const Value* find(const Key& key) const
-// - Time:  O(log32 N)
-// - Space: O(1)
-// - Description: Returns a pointer to the value associated with the key,
-// or nullptr if the key is not present.
-//
-// HAMT insert(Key key, Value value) const
-// - Time:  O(log32 N)
-// - Space: O(log32 N) (Due to path copying)
-// - Description: Returns a new tree with the key inserted.
-// - Note on existing keys: If the key already exists, the value is updated
-// in the new tree. If the new value is identical to the existing value,
-// the operation is a no-op and the existing structure is returned.
-//
-// HAMT merge_into(Zone* zone, const HAMT& other, Func&& f) const
-// - Time:  O(N) (worst case; subtrees shared by pointer are skipped)
-// - Space: O(C * log32 N), where C is the number of values changed by 'f'
-// - Description: Returns a new tree where values in 'this' are updated
-// using values from 'other' via the functor 'f'. This operation only
-// affects keys present in 'this' (left join).
-// - Note on sharing: Like insert, merging is copy-on-write. Only nodes on
-// the path to a changed value are copied. If 'f' changes no value, the
-// operation is a no-op and the existing structure is returned.
-//
-// HAMT intersect(Zone* zone, const HAMT& other, Func&& f) const
-// - Description: Like merge_into, but drops keys absent from either tree.
-//
-// Data Structure Diagram:
-//
-// Hash (size_t)
-// +-----+- ... -------+-------+-------+
-// | X X |   ...       | Lvl 1 | Lvl 0 |  <-- 5 bits per level
-// +-----+- ... -------+-------+-------+
-// |   |
-// |   +-> Last 4 bits are unused. After that we consider a hash collision.
-// v
-// [ Branch (Lvl 0, Shift 0)]
-// +---------------------------+
-// | Bitmap: 0..010010 (32bit) |  <-- Indicates which indexes exist
-// +---------------------------+
-// | Children[] (Dense Array)  |
-// | [0]: Node ----------------------> [ Leaf ]
-// | [1]: Node --+             |       +-----------------------+
-// +--------------|------------+       | Key: "A", Value: 1    |
-//               |                    | Next: nullptr         |
-//               v                    +-----------------------+
-//              [ Branch (Lvl 1, Shift 5) ]
-//              +-------------------------+
-//              | Bitmap: ...             |
-//              +-------------------------+
-//              | ...                     |
+/// *
+/// A persistent (immutable) Hash Array Mapped Trie (HAMT).
+///
+/// Characteristics:
+/// - Persistent: Insertions return a new tree sharing structure with the
+///              old one.
+/// - Zone-allocated: Nodes are allocated efficiently in a specific memory zone.
+/// - Structure: Uses 5-bit chunks of the hash to index into 32-way Branch nodes.
+/// - Compression: Branch nodes use a bitmap to store only present children
+///               (dense array).
+/// - Collisions: Leaf nodes use a linked list for hash collisions.
+///              Note that the collision only happens if 60 bits are the same!
+///              (30 bits for 32-bit systems).
+///
+/// API & Complexity:
+///
+/// const Value* find(const Key& key) const
+/// - Time:  O(log32 N)
+/// - Space: O(1)
+/// - Description: Returns a pointer to the value associated with the key,
+/// or nullptr if the key is not present.
+///
+/// HAMT insert(Key key, Value value) const
+/// - Time:  O(log32 N)
+/// - Space: O(log32 N) (Due to path copying)
+/// - Description: Returns a new tree with the key inserted.
+/// - Note on existing keys: If the key already exists, the value is updated
+/// in the new tree. If the new value is identical to the existing value,
+/// the operation is a no-op and the existing structure is returned.
+///
+/// HAMT merge_into(Zone* zone, const HAMT& other, Func&& f) const
+/// - Time:  O(N) (worst case; subtrees shared by pointer are skipped)
+/// - Space: O(C * log32 N), where C is the number of values changed by 'f'
+/// - Description: Returns a new tree where values in 'this' are updated
+/// using values from 'other' via the functor 'f'. This operation only
+/// affects keys present in 'this' (left join).
+/// - Note on sharing: Like insert, merging is copy-on-write. Only nodes on
+/// the path to a changed value are copied. If 'f' changes no value, the
+/// operation is a no-op and the existing structure is returned.
+///
+/// HAMT intersect(Zone* zone, const HAMT& other, Func&& f) const
+/// - Description: Like merge_into, but drops keys absent from either tree.
+///
+/// Data Structure Diagram:
+///
+/// Hash (size_t)
+/// +-----+- ... -------+-------+-------+
+/// | X X |   ...       | Lvl 1 | Lvl 0 |  <-- 5 bits per level
+/// +-----+- ... -------+-------+-------+
+/// |   |
+/// |   +-> Last 4 bits are unused. After that we consider a hash collision.
+/// v
+/// [ Branch (Lvl 0, Shift 0)]
+/// +---------------------------+
+/// | Bitmap: 0..010010 (32bit) |  <-- Indicates which indexes exist
+/// +---------------------------+
+/// | Children[] (Dense Array)  |
+/// | [0]: Node ----------------------> [ Leaf ]
+/// | [1]: Node --+             |       +-----------------------+
+/// +--------------|------------+       | Key: "A", Value: 1    |
+///               |                    | Next: nullptr         |
+///               v                    +-----------------------+
+///              [ Branch (Lvl 1, Shift 5) ]
+///              +-------------------------+
+///              | Bitmap: ...             |
+///              +-------------------------+
+///              | ...                     |
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HAMT<Key, Value> {
@@ -152,9 +152,9 @@ impl<Key: Copy, Value: Copy> HAMT_Node<Key, Value> {
     }
 }
 
-// Branch nodes contain a bitmap and array of nodes (allocated after the
-// struct). The bitmap indicates which of the kBits of the hashed key is in
-// the array of nodes. The array of nodes is dense (no holes).
+/// Branch nodes contain a bitmap and array of nodes (allocated after the
+/// struct). The bitmap indicates which of the kBits of the hashed key is in
+/// the array of nodes. The array of nodes is dense (no holes).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HAMT_Branch<Key, Value> {
@@ -169,7 +169,7 @@ impl<Key: Copy, Value: Copy> HAMT_Branch<Key, Value> {
         Self { bitmap, children: rt::room::<[HAMT_Node<Key, Value>; 0]>(), _of: std::marker::PhantomData }
     }
 
-    // Number of nodes in this branch level.
+    /// Number of nodes in this branch level.
     #[inline]
     pub unsafe fn size(this: *const Self) -> i32 { popcount_u32((*this).bitmap) }
 
@@ -199,13 +199,14 @@ impl<Key: Copy, Value: Copy> HAMT_Branch<Key, Value> {
     }
 }
 
-// Leaf nodes contain a key/value pair.
+/// Leaf nodes contain a key/value pair.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HAMT_Leaf<Key, Value> {
     pub key: Key,
     pub value: Value,
     pub hash: usize,
+    /// Chaining for hash collisions.
     pub next: *mut HAMT_Leaf<Key, Value>,
 }
 
@@ -309,9 +310,9 @@ impl HAMT<*mut ValueNode, Range> {
         (*this).FindHelper_ValueNode_ptr_ref((*this).root_, key, hash, 0)
     }
 
-    // WARNING: This is not symmetrical.
-    // Merges 'other' into 'this'. If a key exists in both, 'f' is called to
-    // resolve the conflict: f(this_value, other_value).
+    /// WARNING: This is not symmetrical.
+    /// Merges 'other' into 'this'. If a key exists in both, 'f' is called to
+    /// resolve the conflict: f(this_value, other_value).
     #[inline]
     pub unsafe fn merge_into_Lambda_ref_HAMT_ValueNode_ptr_Range_ref(
         this: *const Self,
@@ -338,9 +339,9 @@ impl HAMT<*mut ValueNode, Range> {
         ))
     }
 
-    // Intersects 'this' and 'other'. Only keys present in both trees are kept,
-    // with their values combined via f(this_value, other_value). Shared subtrees
-    // are reused without calling 'f', so f(v, v) must be v.
+    /// Intersects 'this' and 'other'. Only keys present in both trees are kept,
+    /// with their values combined via f(this_value, other_value). Shared subtrees
+    /// are reused without calling 'f', so f(v, v) must be v.
     #[inline]
     pub unsafe fn intersect_Lambda_ref_HAMT_ValueNode_ptr_Range_ref(
         this: *const Self,
@@ -368,7 +369,7 @@ impl HAMT<*mut ValueNode, Range> {
 
     pub const maglev_kMask_16ac3: i32 = Self::maglev_kWidth_d0a23 - 1;
 
-    // Max shift done by the last level (max tree height).
+    /// Max shift done by the last level (max tree height).
     pub const maglev_kMaxShift_4f6d1: i32 = (size_of::<usize>() * 8 - kBits as usize) as i32;
 
     #[inline]
@@ -485,6 +486,7 @@ impl HAMT<*mut ValueNode, Range> {
         if node.type_() == kLeaf {
             return Self::InsertInLeaf_ValueNode_ptr_ref(this, zone, node.AsLeaf(), key, value, hash, shift);
         }
+        // Branch case.
         let branch = node.AsBranch();
         let bit = hash.wrapping_shr(shift as u32) as i32 & Self::maglev_kMask_16ac3;
         let idx = HAMT_Branch::<*mut ValueNode, Range>::get_index(branch, bit);
@@ -653,6 +655,7 @@ impl HAMT<*mut ValueNode, Range> {
         f: *mut NodeRanges_Join_Lambda,
     ) -> HAMT_Node<*mut ValueNode, Range> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -692,13 +695,10 @@ impl HAMT<*mut ValueNode, Range> {
         let brB = b.AsBranch();
         let shared_bits = (*brA).bitmap & (*brB).bitmap;
         {
-            let mut new_children: [HAMT_Node<*mut ValueNode, Range>; Self::maglev_kWidth_d0a23 as usize] = {
-                rt::local!(v_1, [HAMT_Node<*mut ValueNode, Range>; 32]);
-                rt::construct_array(v_1 as *mut HAMT_Node<*mut ValueNode, Range>, 32usize, |e_2| {
-                    *e_2 = HAMT_Node::<*mut ValueNode, Range>::new()
-                });
-                *v_1
-            };
+            rt::local!(new_children, [HAMT_Node<*mut ValueNode, Range>; Self::maglev_kWidth_d0a23 as usize]);
+            rt::construct_array(new_children as *mut HAMT_Node<*mut ValueNode, Range>, rt::len(new_children), |e_1| {
+                *e_1 = HAMT_Node::<*mut ValueNode, Range>::new()
+            });
             let mut new_bitmap: u32 = 0;
             let mut new_count: i32 = 0;
             let mut same_as_a = shared_bits == (*brA).bitmap;
@@ -726,8 +726,7 @@ impl HAMT<*mut ValueNode, Range> {
                 same_as_b &= child.op_eq(child_b);
                 if !child.IsNull() {
                     new_bitmap |= 1u32.wrapping_shl(bit as u32);
-                    *(&raw mut new_children as *mut HAMT_Node<*mut ValueNode, Range>).offset(new_count as isize) =
-                        child;
+                    *(new_children as *mut HAMT_Node<*mut ValueNode, Range>).offset(new_count as isize) = child;
                     new_count = new_count.wrapping_add(1);
                 }
                 bits &= bits.wrapping_sub(1);
@@ -741,13 +740,14 @@ impl HAMT<*mut ValueNode, Range> {
             if same_as_b {
                 return b;
             }
-            if new_count == 1 && new_children[0].type_() == kLeaf && Self::HasSingleHash(new_children[0].AsLeaf()) {
-                return new_children[0];
+            if new_count == 1 && (*new_children)[0].type_() == kLeaf && Self::HasSingleHash((*new_children)[0].AsLeaf())
+            {
+                return (*new_children)[0];
             }
             let res = (*this).NewBranch(zone, new_bitmap, new_count);
             rt::memcpy(
                 &raw mut (*res).children as *mut rt::c_void,
-                &raw mut new_children as *const rt::c_void,
+                new_children as *const rt::c_void,
                 (new_count as usize).wrapping_mul(size_of::<HAMT_Node<*mut ValueNode, Range>>()),
             );
             HAMT_Node::<*mut ValueNode, Range>::new_Branch_ptr(res)
@@ -764,6 +764,7 @@ impl HAMT<*mut ValueNode, Range> {
         f: *mut NodeRanges_Join_Lambda,
     ) -> HAMT_Node<*mut ValueNode, Range> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -835,24 +836,24 @@ impl HAMT<*mut ValueNode, Range> {
     }
 }
 
-// *
-// Iterator for traversing all entries in the HAMT.
-//
-// Iteration Strategy:
-// This iterator implements a non-recursive Depth-First Search (DFS)
-// traversal.
-// - It maintains a `stack_` of `Branch` nodes representing the path from the
-// root down to the current level.
-// - Each stack entry tracks the current index being visited within that
-// branch's dense child array.
-// - Hash Collisions: When a Leaf is encountered, `current_` iterates through
-// the linked list of collisions (if any) before the iterator backtracks
-// to the parent branch to find the next sibling.
-//
-// Ordering Note:
-// Iteration order is determined by the hash layout (implementation detail),
-// NOT by insertion order or key sorting. It should be considered
-// unpredictable.
+/// *
+/// Iterator for traversing all entries in the HAMT.
+///
+/// Iteration Strategy:
+/// This iterator implements a non-recursive Depth-First Search (DFS)
+/// traversal.
+/// - It maintains a `stack_` of `Branch` nodes representing the path from the
+/// root down to the current level.
+/// - Each stack entry tracks the current index being visited within that
+/// branch's dense child array.
+/// - Hash Collisions: When a Leaf is encountered, `current_` iterates through
+/// the linked list of collisions (if any) before the iterator backtracks
+/// to the parent branch to find the next sibling.
+///
+/// Ordering Note:
+/// Iteration order is determined by the hash layout (implementation detail),
+/// NOT by insertion order or key sorting. It should be considered
+/// unpredictable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HAMT_Iterator_<Key, Value> {
@@ -952,11 +953,12 @@ impl<Key: Copy, Value: Copy> HAMT_Iterator_<Key, Value> {
 #[derive(Clone, Copy)]
 pub struct HAMT_Iterator__StackEntry<Key, Value> {
     pub node: *mut HAMT_Branch<Key, Value>,
+    /// Current child index in the dense array.
     pub idx: i32,
     pub _of: std::marker::PhantomData<(Key, Value)>,
 }
 
-// Each level uses 5 bits from the hash.
+/// Each level uses 5 bits from the hash.
 pub const kBits: i32 = 5;
 
 pub type HAMT_MergeMode = i32;
@@ -966,9 +968,9 @@ pub mod hamt_merge_mode {
 }
 
 impl HAMT<i32, i32> {
-    // Merges list2 into list1, i.e. keys that are only in list2 are dropped.
-    // A leaf is only reallocated if its value, or the value of a leaf behind it
-    // in the chain, actually changes.
+    /// Merges list2 into list1, i.e. keys that are only in list2 are dropped.
+    /// A leaf is only reallocated if its value, or the value of a leaf behind it
+    /// in the chain, actually changes.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn MergeCollisionLists<const kMode: i32>(
@@ -993,8 +995,8 @@ impl HAMT<i32, i32> {
         (*this).NewLeaf(zone, (*list1).key, merged, (*list1).hash, new_next)
     }
 
-    // Merges the entries of branch into the collision chain list. Leaves are
-    // reused unless their value changes.
+    /// Merges the entries of branch into the collision chain list. Leaves are
+    /// reused unless their value changes.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn MergeIntoLeaf<const kMode: i32>(

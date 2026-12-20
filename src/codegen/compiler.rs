@@ -645,7 +645,6 @@ impl CompilerTracer {
 }
 
 impl Compiler {
-    // static
     pub unsafe fn LogFunctionCompilation(
         isolate: *mut Isolate,
         code_type: LogEventListener_CodeTag,
@@ -776,7 +775,12 @@ pub unsafe fn OriginOptionsForEval(
 }
 
 impl UnoptimizedCompilationJob {
+    // ----------------------------------------------------------------------------
+    // Implementation of UnoptimizedCompilationJob
+
+    /// Executes the compile job. Can be called on a background thread.
     pub unsafe fn ExecuteJob(this: *mut Self) -> CompilationJob_Status {
+        // Delegate to the underlying implementation.
         let _t = rt::scoped(ScopedTimer::new(if (*v8_flags.p()).log_function_events.to_bool() {
             &raw mut (*this).time_taken_to_execute_
         } else {
@@ -789,6 +793,7 @@ impl UnoptimizedCompilationJob {
         )
     }
 
+    /// Finalizes the compile job. Must be called on the main thread.
     pub unsafe fn FinalizeJob(
         this: *mut Self,
         shared_info: DirectHandle<SharedFunctionInfo>,
@@ -797,6 +802,7 @@ impl UnoptimizedCompilationJob {
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
         let _no_js = rt::guard(no_js);
+        // Delegate to the underlying implementation.
         let _t = rt::scoped(ScopedTimer::new(if (*v8_flags.p()).log_function_events.to_bool() {
             &raw mut (*this).time_taken_to_finalize_
         } else {
@@ -809,11 +815,15 @@ impl UnoptimizedCompilationJob {
         )
     }
 
+    /// Finalizes the compile job. Can be called on a background thread, and might
+    /// return RETRY_ON_MAIN_THREAD if the finalization can't be run on the
+    /// background thread, and should instead be retried on the foreground thread.
     pub unsafe fn FinalizeJob_LocalIsolate_ptr(
         this: *mut Self,
         shared_info: DirectHandle<SharedFunctionInfo>,
         isolate: *mut LocalIsolate,
     ) -> CompilationJob_Status {
+        // Delegate to the underlying implementation.
         let _t = rt::scoped(ScopedTimer::new(if (*v8_flags.p()).log_function_events.to_bool() {
             &raw mut (*this).time_taken_to_finalize_
         } else {
@@ -870,10 +880,14 @@ pub unsafe fn LogUnoptimizedCompilation(
 }
 
 impl OptimizedCompilationJob {
+    // ----------------------------------------------------------------------------
+    // Implementation of OptimizedCompilationJob
+
     pub unsafe fn PrepareJob(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
         let _no_js = rt::guard(no_js);
+        // Delegate to the underlying implementation.
         let _t = rt::scoped(ScopedTimer::new(&raw mut (*this).time_taken_to_prepare_));
         CompilationJob::UpdateState(
             this as *mut CompilationJob,
@@ -887,6 +901,7 @@ impl OptimizedCompilationJob {
         stats: *mut RuntimeCallStats,
         local_isolate: *mut LocalIsolate,
     ) -> CompilationJob_Status {
+        // Delegate to the underlying implementation.
         let _t = rt::scoped(ScopedTimer::new(&raw mut (*this).time_taken_to_execute_));
         CompilationJob::UpdateState(
             this as *mut CompilationJob,
@@ -899,6 +914,7 @@ impl OptimizedCompilationJob {
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
         let _no_js = rt::guard(no_js);
+        // Delegate to the underlying implementation.
         let _t = rt::scoped(ScopedTimer::new(&raw mut (*this).time_taken_to_finalize_));
         CompilationJob::UpdateState(
             this as *mut CompilationJob,
@@ -907,7 +923,6 @@ impl OptimizedCompilationJob {
         )
     }
 
-    // static
     pub unsafe fn CollectRetainedMaps(
         ret: *mut SmallVector_Handle_Map_8,
         code: DirectHandle<Code>,
@@ -952,6 +967,7 @@ impl OptimizedCompilationJob {
         core::mem::forget(_maps);
     }
 
+    /// Register weak object to optimized code dependencies.
     pub unsafe fn RegisterWeakObjectsInOptimizedCode(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -977,11 +993,11 @@ pub unsafe fn GetNextTraceId() -> usize {
         << 32
 }
 
-// Define a global counter for optimized compile trace ids, which
-// counts in the top 32 bits of a uint64_t. This will be mixed into
-// the TurbofanCompilationJob `this` pointer, which hopefully will
-// make the ids unique enough even when the job memory is reused
-// for future jobs.
+/// Define a global counter for optimized compile trace ids, which
+/// counts in the top 32 bits of a uint64_t. This will be mixed into
+/// the TurbofanCompilationJob `this` pointer, which hopefully will
+/// make the ids unique enough even when the job memory is reused
+/// for future jobs.
 pub static GetNextTraceId_next_trace_id: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
     rt::Global::new(__Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>> {
         base: __Cr___atomic_base_b8bb1::<u32> {
@@ -1010,11 +1026,15 @@ impl TurbofanCompilationJob {
         (*this).trace_id_ = GetNextTraceId() ^ this as usize;
     }
 
+    /// Report a transient failure, try again next time. Should only be called on
+    /// optimization compilation jobs.
     pub unsafe fn RetryOptimization(this: *mut Self, reason: BailoutReason) -> CompilationJob_Status {
         OptimizedCompilationInfo::RetryOptimization((*this).compilation_info_, reason);
         CompilationJob::UpdateState(this as *mut CompilationJob, CompilationJob::FAILED, compilation_job_state::kFailed)
     }
 
+    /// Report a persistent failure, disable future optimization on the function.
+    /// Should only be called on optimization compilation jobs.
     pub unsafe fn AbortOptimization(this: *mut Self, reason: BailoutReason) -> CompilationJob_Status {
         OptimizedCompilationInfo::AbortOptimization((*this).compilation_info_, reason);
         CompilationJob::UpdateState(this as *mut CompilationJob, CompilationJob::FAILED, compilation_job_state::kFailed)
@@ -1196,6 +1216,7 @@ impl TurbofanCompilationJob {
         );
     }
 
+    /// Intended for use as a globally unique id in trace events.
     pub unsafe fn trace_id(this: *const Self) -> usize {
         // Xor together the this pointer and the optimization id, to try to make the
         // id more unique on platforms where just the `this` pointer is likely to be
@@ -1387,6 +1408,9 @@ pub unsafe fn EnsureInfosArrayOnScript_LocalIsolate(
 
 pub unsafe fn UpdateSharedFunctionFlagsAfterCompilation(literal: *mut FunctionLiteral) {
     let shared_info = FunctionLiteral::shared_function_info(literal).internal_op_deref_const_a21ff();
+    // These fields are all initialised in ParseInfo from the SharedFunctionInfo,
+    // and then set back on the literal after parse. Hence, they should already
+    // match.
     SharedFunctionInfo::set_has_duplicate_parameters(
         shared_info.op_arrow(),
         FunctionLiteral::has_duplicate_parameters(literal),
@@ -1399,9 +1423,9 @@ pub unsafe fn UpdateSharedFunctionFlagsAfterCompilation(literal: *mut FunctionLi
     );
 }
 
-// Finalize a single compilation job. This function can return
-// RETRY_ON_MAIN_THREAD if the job cannot be finalized off-thread, in which case
-// it should be safe to call it again on the main thread with the same job.
+/// Finalize a single compilation job. This function can return
+/// RETRY_ON_MAIN_THREAD if the job cannot be finalized off-thread, in which case
+/// it should be safe to call it again on the main thread with the same job.
 pub unsafe fn FinalizeSingleUnoptimizedCompilationJob_Isolate(
     job: *mut UnoptimizedCompilationJob,
     shared_info: Handle<SharedFunctionInfo>,
@@ -1590,6 +1614,7 @@ pub unsafe fn IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs_Isolate(
                 // data.
             }
             CompilationJob::RETRY_ON_MAIN_THREAD => {
+                // This should not happen on the main thread.
                 // Clear the literal and ParseInfo to prevent further attempts to
                 // access them.
                 UnoptimizedCompilationInfo::ClearLiteral(UnoptimizedCompilationJob::compilation_info(job.op_arrow()));
@@ -1692,6 +1717,7 @@ pub unsafe fn IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs_LocalIsola
                 // data.
             }
             CompilationJob::RETRY_ON_MAIN_THREAD => {
+                // This should not happen on the main thread.
                 // Clear the literal and ParseInfo to prevent further attempts to
                 // access them.
                 UnoptimizedCompilationInfo::ClearLiteral(UnoptimizedCompilationJob::compilation_info(job.op_arrow()));
@@ -1726,6 +1752,9 @@ pub unsafe fn FinalizeDeferredUnoptimizedCompilationJobs(
     if DeferredFinalizationJobDataList::empty(deferred_jobs) {
         return true;
     }
+    // TODO(rmcilroy): Clear native context in debug once AsmJS generates doesn't
+    // rely on accessing native context during finalization.
+
     // Finalize the deferred compilation jobs.
     for job in rt::each(
         DeferredFinalizationJobDataList::begin(deferred_jobs).__i_,
@@ -1749,7 +1778,7 @@ pub unsafe fn FinalizeDeferredUnoptimizedCompilationJobs(
     true
 }
 
-// A wrapper to access the optimized code cache slots on the feedback vector.
+/// A wrapper to access the optimized code cache slots on the feedback vector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizedOSRCodeCache {
@@ -1782,6 +1811,7 @@ impl OptimizedOSRCodeCache {
         rt::local!(it, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor(it, bytecode, osr_offset.ToInt());
         let _it = rt::guard(it);
+        // Bytecode may be different, so make sure we're at a valid OSR entry.
         rt::check!(
             BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
             V8_Fatal,
@@ -1825,6 +1855,7 @@ impl OptimizedOSRCodeCache {
         rt::local!(it, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor(it, bytecode, osr_offset.ToInt());
         let _it = rt::guard(it);
+        // Bytecode may be different, so make sure we're at a valid OSR entry.
         rt::check!(
             BytecodeArrayIterator::CurrentBytecodeIsValidOSREntry(it),
             V8_Fatal,
@@ -1839,9 +1870,9 @@ impl OptimizedOSRCodeCache {
     }
 }
 
-// Runs PrepareJob in the proper compilation scopes. Handles will be allocated
-// in a persistent handle scope that is detached and handed off to the
-// {compilation_info} after PrepareJob.
+/// Runs PrepareJob in the proper compilation scopes. Handles will be allocated
+/// in a persistent handle scope that is detached and handed off to the
+/// {compilation_info} after PrepareJob.
 pub unsafe fn PrepareJobWithHandleScope(
     job: *mut OptimizedCompilationJob,
     isolate: *mut Isolate,
@@ -1995,7 +2026,9 @@ pub unsafe fn CompileTurbofan_Concurrent(isolate: *mut Isolate, mut job: unique_
 
 pub type CompileResultBehavior = i32;
 pub mod compile_result_behavior {
+    /// Default behavior, i.e. install the result, insert into caches, etc.
     pub const kDefault: i32 = 0;
+    /// Used only for stress testing. The compilation result should be discarded.
     pub const kDiscardForTesting: i32 = 1;
 }
 
@@ -2040,6 +2073,8 @@ pub unsafe fn CompileTurbofan(
     } else {
         is_script_available::kNo
     };
+    // BUG(5946): This DCHECK is necessary to make certain that we won't
+    // tolerate the lack of a script without bytecode.
     let mut job = NewCompilationJob(isolate, function, has_script, osr_offset);
     let _job = rt::guard(&raw mut job);
     if result_behavior == compile_result_behavior::kDiscardForTesting {
@@ -2066,7 +2101,7 @@ pub unsafe fn CompileTurbofan(
     MaybeHandle::<Code>::new()
 }
 
-// TODO(v8:7700): Record maglev compilations better.
+/// TODO(v8:7700): Record maglev compilations better.
 pub unsafe fn RecordMaglevFunctionCompilation(
     isolate: *mut Isolate,
     function: DirectHandle<JSFunction>,
@@ -2101,9 +2136,9 @@ pub unsafe fn RecordMaglevFunctionCompilation(
     );
 }
 
-// A bailout on a property of the function itself repeats on every attempt.
-// Recording it stops the tiering manager from picking Maglev again, so the
-// function tiers up to Turbofan instead of recompiling Maglev forever.
+/// A bailout on a property of the function itself repeats on every attempt.
+/// Recording it stops the tiering manager from picking Maglev again, so the
+/// function tiers up to Turbofan instead of recompiling Maglev forever.
 pub unsafe fn MaybeMarkMaglevCompilationFailed(
     function: DirectHandle<JSFunction>,
     osr_offset: BytecodeOffset,
@@ -2157,9 +2192,17 @@ pub unsafe fn CompileMaglev(
         V8_Fatal,
         c"result_behavior == CompileResultBehavior::kDefault"
     );
+    // TODO(v8:7700): Tracing, see CompileTurbofan.
+
     rt::local!(postpone, PostponeInterruptsScope);
     PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
     let _postpone = rt::guard(postpone);
+    // TODO(v8:7700): See everything in CompileTurbofan_Concurrent.
+    // - Tracing,
+    // - timers,
+    // - aborts on memory pressure,
+    // ...
+
     let is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
         JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
         isolate,
@@ -2330,10 +2373,10 @@ pub unsafe fn GetOrCompileOptimized(
     }
 }
 
-// When --stress-concurrent-inlining is enabled, spawn concurrent jobs in
-// addition to non-concurrent compiles to increase coverage in mjsunit tests
-// (where most interesting compiles are non-concurrent). The result of the
-// compilation is thrown out.
+/// When --stress-concurrent-inlining is enabled, spawn concurrent jobs in
+/// addition to non-concurrent compiles to increase coverage in mjsunit tests
+/// (where most interesting compiles are non-concurrent). The result of the
+/// compilation is thrown out.
 pub unsafe fn SpawnDuplicateConcurrentJobForStressTesting(
     isolate: *mut Isolate,
     function: DirectHandle<JSFunction>,
@@ -2612,8 +2655,8 @@ pub unsafe fn CompileAllWithBaseline(
     }
 }
 
-// Create shared function info for top level and shared function infos array for
-// inner functions.
+/// Create shared function info for top level and shared function infos array for
+/// inner functions.
 pub unsafe fn CreateTopLevelSharedFunctionInfo_Isolate(
     parse_info: *mut ParseInfo,
     script: DirectHandle<Script>,
@@ -2779,6 +2822,9 @@ impl DeferredFinalizationJobData {
 }
 
 impl BackgroundCompileTask {
+    /// Creates a new task that when run will parse and compile the streamed
+    /// script associated with |data| and can be finalized with FinalizeScript.
+    /// Note: does not take ownership of |data|.
     pub unsafe fn ctor_ScriptStreamingData_ptr(
         this: *mut Self,
         streamed_data: *mut ScriptStreamingData,
@@ -2839,6 +2885,9 @@ impl BackgroundCompileTask {
         );
     }
 
+    /// Creates a new task that when run will parse and compile the non-top-level
+    /// |shared_info| and can be finalized with FinalizeFunction in
+    /// Compiler::FinalizeBackgroundCompileTask.
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -3201,15 +3250,15 @@ impl BackgroundCompileTask {
     }
 }
 
-// A class which traverses the constant pools of newly compiled
-// SharedFunctionInfos and updates any pointers which need updating.
+/// A class which traverses the constant pools of newly compiled
+/// SharedFunctionInfos and updates any pointers which need updating.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantPoolPointerForwarder {
     pub local_heap_: *mut LocalHeap,
     pub old_script_: DirectHandle<Script>,
     pub bytecode_arrays_to_update_: vector_Handle_BytecodeArray,
-    // Indicates whether we have any shared function info to forward.
+    /// Indicates whether we have any shared function info to forward.
     pub has_shared_function_info_to_forward_: bool,
     pub scope_infos_to_update_: unordered_map_i32_Handle_ScopeInfo,
 }
@@ -3256,11 +3305,14 @@ impl ConstantPoolPointerForwarder {
 
     #[inline]
     pub unsafe fn RecordScopeInfos_Tagged_MaybeObject(this: *mut Self, maybe_old_info: Tagged_MaybeObject) {
-        Self::RecordScopeInfos(this, maybe_old_info.base.GetHeapObjectAssumeWeak());
+        Self::RecordScopeInfos(
+            this,
+            maybe_old_info.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
+        );
     }
 
-    // Record all scope infos relevant for a shared function info or scope info
-    // (recorded for eval).
+    /// Record all scope infos relevant for a shared function info or scope info
+    /// (recorded for eval).
     #[inline]
     pub unsafe fn RecordScopeInfos(this: *mut Self, info: Tagged_HeapObject) {
         let mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>;
@@ -3314,7 +3366,7 @@ impl ConstantPoolPointerForwarder {
         }
     }
 
-    // Runs the update after the setup functions above specified the work to do.
+    /// Runs the update after the setup functions above specified the work to do.
     #[inline]
     pub unsafe fn IterateAndForwardPointers(this: *mut Self) {
         let mut begin_1 = vector_Handle_BytecodeArray::begin(&raw mut (*this).bytecode_arrays_to_update_);
@@ -3341,12 +3393,12 @@ impl ConstantPoolPointerForwarder {
             || !unordered_map_i32_Handle_ScopeInfo::empty(&raw const (*this).scope_infos_to_update_)
     }
 
-    // Find an own scope info for the sfi based on the UniqueIdInScript that the
-    // own scope info would have. This works even if the SFI doesn't yet have a
-    // scope info attached by computing UniqueIdInScript from the SFI position.
-    //
-    // This should only directly be used for SFIs that already existed on the
-    // script. Their outer scope info will already be correct.
+    /// Find an own scope info for the sfi based on the UniqueIdInScript that the
+    /// own scope info would have. This works even if the SFI doesn't yet have a
+    /// scope info attached by computing UniqueIdInScript from the SFI position.
+    ///
+    /// This should only directly be used for SFIs that already existed on the
+    /// script. Their outer scope info will already be correct.
     #[inline]
     pub unsafe fn InstallOwnScopeInfo(
         this: *mut Self,
@@ -3370,11 +3422,11 @@ impl ConstantPoolPointerForwarder {
         true
     }
 
-    // Either replace the own scope info of the sfi, or the first outer scope info
-    // that was recorded.
-    //
-    // This has to be used for all newly created SFIs since their outer scope info
-    // also may need to be reattached.
+    /// Either replace the own scope info of the sfi, or the first outer scope info
+    /// that was recorded.
+    ///
+    /// This has to be used for all newly created SFIs since their outer scope info
+    /// also may need to be reattached.
     #[inline]
     pub unsafe fn UpdateScopeInfo(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) {
         if Self::InstallOwnScopeInfo(this, sfi) {
@@ -3477,6 +3529,9 @@ impl ConstantPoolPointerForwarder {
         if ScopeInfo::scope_type(replacement.op_arrow()) == SCRIPT_SCOPE
             || ScopeInfo::scope_type(replacement.op_arrow()) == MODULE_SCOPE
         {
+            // During streaming compilation we might not know whether we want to parse
+            // this script as a classic script or module, and do the wrong thing. In
+            // case compilation succeeded, we'll only reject the result later.
             rt::check!(
                 ScopeInfo::scope_type(scope_info.op_arrow()) == SCRIPT_SCOPE
                     || ScopeInfo::scope_type(scope_info.op_arrow()) == MODULE_SCOPE,
@@ -3640,18 +3695,7 @@ impl ConstantPoolPointerForwarder {
                         SharedFunctionInfo::function_literal_id(new_sfi.op_arrow(), kRelaxedLoad) as u32,
                     );
                     if maybe_old_sfi.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-                        ObjectBoilerplateDescription::set_value(
-                            boilerplate.op_arrow(),
-                            idx,
-                            Tagged_Object::new_TaggedImpl_1_usize(
-                                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                                    maybe_old_sfi.base.GetHeapObjectAssumeWeak(),
-                                    SourceLocation::CurrentIfDebug(),
-                                )
-                                .base
-                                .base,
-                            ),
-                        );
+                        ObjectBoilerplateDescription::set_value(boilerplate.op_arrow(), idx, Tagged_Object::new_TaggedImpl_1_usize(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(maybe_old_sfi.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(), SourceLocation::CurrentIfDebug()).base.base));
                     }
                 }
             }
@@ -3677,7 +3721,9 @@ impl ConstantPoolPointerForwarder {
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                        maybe_old_sfi.base.GetHeapObjectAssumeWeak(),
+                        maybe_old_sfi
+                            .base
+                            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                         SourceLocation::CurrentIfDebug(),
                     )
                     .base
@@ -3706,7 +3752,9 @@ impl ConstantPoolPointerForwarder {
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                        maybe_old_sfi.base.GetHeapObjectAssumeWeak(),
+                        maybe_old_sfi
+                            .base
+                            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                         SourceLocation::CurrentIfDebug(),
                     )
                     .base
@@ -3849,6 +3897,8 @@ impl ConstantPoolPointerForwarder {
 }
 
 impl BackgroundMergeTask {
+    /// Step 1: on the main thread, check whether the Isolate compilation cache
+    /// contains the script.
     pub unsafe fn SetUpOnMainThread_Handle_String_(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -3915,7 +3965,7 @@ pub unsafe fn VerifyCodeMerge(mut isolate: *mut Isolate, script: DirectHandle<Sc
             info_idx,
         )
         .base
-        .GetHeapObjectAssumeWeak();
+        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
         let scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> = if Is_SharedFunctionInfo_HeapObject(info)
         {
             let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
@@ -4030,6 +4080,9 @@ impl VerifyCodeMerge_Lambda {
 }
 
 impl BackgroundMergeTask {
+    /// Alternative step 1: on the main thread, if the caller has already looked up
+    /// the script in the Isolate compilation cache, set up the necessary
+    /// persistent data for the background merge.
     pub unsafe fn SetUpOnMainThread(this: *mut Self, isolate: *mut Isolate, cached_script: DirectHandle<Script>) {
         if (*v8_flags.p()).verify_code_merge.to_bool() {
             VerifyCodeMerge(isolate, cached_script);
@@ -4052,6 +4105,9 @@ pub static force_gc_during_next_merge_for_testing_: rt::Global<bool> = rt::Globa
 impl BackgroundMergeTask {
     pub unsafe fn ForceGCDuringNextMergeForTesting() { *force_gc_during_next_merge_for_testing_.p() = true; }
 
+    /// Step 2: on the background thread, update pointers in the new Script's
+    /// object graph to point to corresponding objects from the cached Script where
+    /// appropriate. May only be called if HasPendingBackgroundWork returned true.
     pub unsafe fn BeginMergeInBackground(
         this: *mut Self,
         isolate: *mut LocalIsolate,
@@ -4075,7 +4131,9 @@ impl BackgroundMergeTask {
         );
         if maybe_old_toplevel_sfi.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             let old_toplevel_sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                maybe_old_toplevel_sfi.base.GetHeapObjectAssumeWeak(),
+                maybe_old_toplevel_sfi
+                    .base
+                    .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 SourceLocation::CurrentIfDebug(),
             );
             (*this).toplevel_sfi_from_cached_script_ = MaybeHandle::<SharedFunctionInfo>::new_T_39::<SharedFunctionInfo>(
@@ -4115,10 +4173,16 @@ impl BackgroundMergeTask {
             // We might have scope infos in the table if it's deserialized from a code
             // cache.
             if maybe_new_sfi.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
-                && Is_SharedFunctionInfo_HeapObject(maybe_new_sfi.base.GetHeapObjectAssumeWeak())
+                && Is_SharedFunctionInfo_HeapObject(
+                    maybe_new_sfi
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
+                )
             {
                 let new_sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                    maybe_new_sfi.base.GetHeapObjectAssumeWeak(),
+                    maybe_new_sfi
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 if maybe_old_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
@@ -4126,7 +4190,9 @@ impl BackgroundMergeTask {
                     // The old script and the new script both have SharedFunctionInfos for
                     // this function literal.
                     let old_sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                        maybe_old_info.base.GetHeapObjectAssumeWeak(),
+                        maybe_old_info
+                            .base
+                            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                         SourceLocation::CurrentIfDebug(),
                     );
                     // Make sure to allocate a persistent handle to the old sfi whether or
@@ -4194,7 +4260,11 @@ impl BackgroundMergeTask {
                     }
                 }
             } else if maybe_new_sfi.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
-                && Is_ScopeInfo_HeapObject(maybe_new_sfi.base.GetHeapObjectAssumeWeak())
+                && Is_ScopeInfo_HeapObject(
+                    maybe_new_sfi
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
+                )
             {
                 if !maybe_old_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                     vector_Handle_ScopeInfo::__Cr_push_back_T_780bf(
@@ -4202,7 +4272,9 @@ impl BackgroundMergeTask {
                         LocalHeap::internal_NewPersistentHandle_T_91_692fb::<ScopeInfo>(
                             local_heap,
                             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ScopeInfo>(
-                                maybe_new_sfi.base.GetHeapObjectAssumeWeak(),
+                                maybe_new_sfi
+                                    .base
+                                    .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                                 SourceLocation::CurrentIfDebug(),
                             ),
                         ),
@@ -4211,7 +4283,12 @@ impl BackgroundMergeTask {
             }
             if maybe_old_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                 let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
-                if TryCast_5d64(maybe_old_info.base.GetHeapObjectAssumeWeak(), &raw mut sfi) {
+                if TryCast_5d64(
+                    maybe_old_info
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
+                    &raw mut sfi,
+                ) {
                     if !SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
                         unordered_set_i32::__Cr_insert_i32_ref_d5794(
                             &raw mut (*this).sfis_without_scope_info_,
@@ -4237,6 +4314,7 @@ impl BackgroundMergeTask {
         // a GC here which clears any dead weak refs or flushes any bytecode doesn't
         // break anything.
         if *force_gc_during_next_merge_for_testing_.p() {
+            // This GC is only synchronous on the main thread at the moment.
             Heap::CollectAllAvailableGarbage(LocalHeap::AsHeap(local_heap), garbage_collection_reason::kTesting);
         }
         if ConstantPoolPointerForwarder::HasAnythingToForward(&raw const forwarder) {
@@ -4284,6 +4362,10 @@ impl BackgroundMergeTask {
         (*this).state_ = Self::kPendingForegroundWork;
     }
 
+    /// Step 3: on the main thread again, complete the merge so that all relevant
+    /// objects are reachable from the cached Script. May only be called if
+    /// HasPendingForegroundWork returned true. Returns the top-level
+    /// SharedFunctionInfo that should be used.
     pub unsafe fn CompleteMergeInForeground(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -4317,7 +4399,11 @@ impl BackgroundMergeTask {
             );
             if maybe_old_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                 if maybe_new_info.base.op_ne::<0>(maybe_old_info.base)
-                    && Is_SharedFunctionInfo_HeapObject(maybe_old_info.base.GetHeapObjectAssumeWeak())
+                    && Is_SharedFunctionInfo_HeapObject(
+                        maybe_old_info
+                            .base
+                            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
+                    )
                 {
                     ConstantPoolPointerForwarder::set_has_shared_function_info_to_forward(&raw mut forwarder);
                 }
@@ -4434,6 +4520,8 @@ impl BackgroundMergeTask {
                                 .op_arrow(),
                         )
                     {
+                        // Updating existing DebugInfos is not supported, but we don't expect
+                        // uncompiled SharedFunctionInfos to contain DebugInfos.
                         // The goal here is to copy every field except script from
                         // new_sfi to cached_sfi. The safest way to do so (including a DCHECK
                         // that no fields were skipped) is to first copy the script from
@@ -4456,6 +4544,9 @@ impl BackgroundMergeTask {
                     reverse_iterator::<__wrap_iter<*mut BackgroundMergeTask_NewCompiledDataForCachedSfi>>::__Cr_op_post_inc_i32_fbd27(&raw mut compiled_data_it, 0);
                 }
             } else if !maybe_old_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
+                // Standalone eval ScopeInfos are only recorded for scopes within their
+                // owning closure, so if the slot in old_script was cleared, the ScopeInfo
+                // itself cannot still be alive in old_script.
                 TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, i, maybe_new_info, kReleaseStore, kDefaultMode);
             }
         }
@@ -4471,7 +4562,9 @@ impl BackgroundMergeTask {
         );
         let result = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                maybe_toplevel_sfi.base.GetHeapObjectAssumeWeak(),
+                maybe_toplevel_sfi
+                    .base
+                    .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
@@ -4733,6 +4826,11 @@ impl BackgroundDeserializeTask {
         }
     }
 
+    /// Checks the Isolate compilation cache to see whether it will be necessary to
+    /// merge the newly deserialized objects into an existing Script. This can
+    /// change the value of ShouldMergeWithExistingScript, and embedders should
+    /// check the latter after calling this. May only be called on a thread where
+    /// the Isolate is currently entered.
     pub unsafe fn SourceTextAvailable(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -4758,11 +4856,18 @@ impl BackgroundDeserializeTask {
         );
     }
 
+    /// Returns whether the embedder should call MergeWithExistingScript. This
+    /// function may be called from any thread, any number of times, but its return
+    /// value is only meaningful after SourceTextAvailable has completed.
     pub unsafe fn ShouldMergeWithExistingScript(this: *const Self) -> bool {
         BackgroundMergeTask::HasPendingBackgroundWork(&raw const (*this).background_merge_task_)
             && OffThreadDeserializeData::HasResult(&raw const (*this).off_thread_data_)
     }
 
+    /// Partially merges newly deserialized objects into an existing Script with
+    /// the same source, as provided by SourceTextAvailable, and generates a list
+    /// of follow-up work for the main thread. May be called from any thread, only
+    /// once.
     pub unsafe fn MergeWithExistingScript(this: *mut Self) {
         rt::local!(isolate, LocalIsolate);
         LocalIsolate::ctor(
@@ -4801,12 +4906,19 @@ impl BackgroundDeserializeTask {
 }
 
 impl Compiler {
-    // static
+    // ----------------------------------------------------------------------------
+    // Implementation of Compiler
+
+    /// Collect source positions for a function that has already been compiled to
+    /// bytecode, but for which source positions were not collected (e.g. because
+    /// they were not immediately needed).
     pub unsafe fn CollectSourcePositions(isolate: *mut Isolate, shared_info: DirectHandle<SharedFunctionInfo>) -> bool {
         // Source position collection should be context independent.
         rt::local!(null_context_scope, NullContextScope);
         NullContextScope::ctor(null_context_scope, isolate);
         let _null_context_scope = rt::guard(null_context_scope);
+        // Collecting source positions requires allocating a new source position
+        // table.
         let bytecode = internal_handle_T_Isolate_ptr_72_3c72b::<BytecodeArray>(
             SharedFunctionInfo::GetBytecodeArray_Isolate(
                 shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -4929,7 +5041,12 @@ impl Compiler {
         true
     }
 
-    // static
+    // ===========================================================================
+    // The following family of methods ensures a given function is compiled. The
+    // general contract is that failures will be reported by returning {false},
+    // whereas successful compilation ensures the {is_compiled} predicate on the
+    // given function holds (except for live-edit, which compiles the world).
+
     pub unsafe fn Compile_Handle_SharedFunctionInfo(
         isolate: *mut Isolate,
         shared_info: Handle<SharedFunctionInfo>,
@@ -4937,6 +5054,7 @@ impl Compiler {
         is_compiled_scope: *mut IsCompiledScope,
         create_source_positions_flag: StrongAlias<CreateSourcePositionsTag, bool>,
     ) -> bool {
+        // We should never reach here if the function is already compiled.
         let _state = rt::scoped(VMState::<3>::new(isolate));
         rt::local!(postpone, PostponeInterruptsScope);
         PostponeInterruptsScope::ctor(postpone, isolate, StackGuard::ALL_INTERRUPTS);
@@ -5077,13 +5195,14 @@ impl Compiler {
         true
     }
 
-    // static
     pub unsafe fn Compile(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
         flag: Compiler_ClearExceptionFlag,
         is_compiled_scope: *mut IsCompiledScope,
     ) -> bool {
+        // We should never reach here if the function is already compiled or
+        // optimized.
         // Reset the JSFunction if we are recompiling due to the bytecode having been
         // flushed.
         JSFunction::ResetIfCodeFlushed(function.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &mut rt::scoped(__Cr_optional_695cf::<__Cr_function_fn_667c0, __Cr___optional_move_base_function_fn_0_1039c>::__Cr_new_nullopt_t_77985(nullopt)).0);
@@ -5132,16 +5251,17 @@ impl Compiler {
         if Code::kind(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == code_kind::BASELINE {
             JSFunction::EnsureFeedbackVector(isolate, function, is_compiled_scope);
         }
+        // Check postconditions on success.
         true
     }
 
-    // static
     pub unsafe fn CompileSharedWithBaseline(
         isolate: *mut Isolate,
         shared: Handle<SharedFunctionInfo>,
         flag: Compiler_ClearExceptionFlag,
         is_compiled_scope: *mut IsCompiledScope,
     ) -> bool {
+        // We shouldn't be passing uncompiled functions into this function.
         // Early return for already baseline-compiled functions.
         if SharedFunctionInfo::HasBaselineCode(shared.internal_op_arrow_const_e867b().op_arrow()) {
             return true;
@@ -5211,7 +5331,6 @@ impl Compiler {
         true
     }
 
-    // static
     pub unsafe fn CompileBaseline(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
@@ -5238,7 +5357,6 @@ impl Compiler {
         true
     }
 
-    // static
     pub unsafe fn CompileToplevel(
         parse_info: *mut ParseInfo,
         script: Handle<Script>,
@@ -5254,7 +5372,7 @@ impl Compiler {
         )
     }
 
-    // static
+    /// Finalize and install code from previously run background compile task.
     pub unsafe fn FinalizeBackgroundCompileTask(
         task: *mut BackgroundCompileTask,
         isolate: *mut Isolate,
@@ -5267,7 +5385,6 @@ impl Compiler {
         true
     }
 
-    // static
     pub unsafe fn CompileOptimized(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
@@ -5318,7 +5435,16 @@ impl Compiler {
         }
     }
 
-    // static
+    // ===========================================================================
+    // The following family of methods instantiates new functions for scripts or
+    // function literals. The decision whether those functions will be compiled,
+    // is left to the discretion of the compiler.
+    //
+    // Please note this interface returns shared function infos.  This means you
+    // need to call Factory::NewFunctionFromSharedFunctionInfo before you have a
+    // real function with a context.
+
+    /// Create a (bound) function for a String source within a context for eval.
     pub unsafe fn GetFunctionFromEval(
         isolate: *mut Isolate,
         source: DirectHandle<String_>,
@@ -5342,6 +5468,7 @@ impl Compiler {
         // negate the scope position.
         let mut eval_cache_position = eval_position;
         if restriction == ONLY_SINGLE_FUNCTION_LITERAL && parameters_end_pos != kNoSourcePosition {
+            // use the parameters_end_pos as the eval_position in the eval cache.
             eval_cache_position = parameters_end_pos.wrapping_neg();
         }
         let mut allow_eval_cache = true;
@@ -5433,6 +5560,8 @@ impl Compiler {
         let mut is_compiled_scope = IsCompiledScope::new();
         let script: Handle<Script>;
         if InfoCellPair::has_shared(&raw const eval_result) {
+            // Make sure that the scope_info of the context we're eval-ing in matches
+            // the scope_info we compiled the code for.
             rt::check!(IsNativeContext_Tagged_HeapObject(context.internal_op_deref_const_6bcd5().base) || SharedFunctionInfo::GetOuterScopeInfo(InfoCellPair::shared(&raw const eval_result).op_arrow()).base.base.op_eq::<1>(Context::scope_info(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base), V8_Fatal, c"!IsNativeContext(*context) implies eval_result.shared()->GetOuterScopeInfo() == context->scope_info()");
             shared_info = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
                 InfoCellPair::shared(&raw const eval_result),
@@ -5523,6 +5652,7 @@ impl Compiler {
                 allow_eval_cache = false;
             }
         }
+        // If caller is strict mode, the result must be in strict mode as well.
         let result: DirectHandle<JSFunction>;
         if InfoCellPair::has_shared(&raw const eval_result) {
             {
@@ -5585,8 +5715,8 @@ impl Compiler {
     }
 }
 
-// Check whether embedder allows code generation in this context.
-// (via v8::Isolate::SetModifyCodeGenerationFromStringsCallback)
+/// Check whether embedder allows code generation in this context.
+/// (via v8::Isolate::SetModifyCodeGenerationFromStringsCallback)
 pub unsafe fn ModifyCodeGenerationFromStrings(
     isolate: *mut Isolate,
     context: DirectHandle<NativeContext>,
@@ -5616,7 +5746,22 @@ pub unsafe fn ModifyCodeGenerationFromStrings(
 }
 
 impl Compiler {
-    // static
+    // Run Embedder-mandated checks before generating code from a string.
+    //
+    // Returns a string to be used for compilation, or a flag that an object type
+    // was encountered that is neither a string, nor something the embedder knows
+    // how to handle.
+    //
+    // Returns: (assuming: std::tie(source, unknown_object))
+    // - !source.is_null(): compilation allowed, source contains the source string.
+    // - unknown_object is true: compilation allowed, but we don't know how to
+    //                           deal with source_object.
+    // - source.is_null() && !unknown_object: compilation should be blocked.
+    //
+    // - !source_is_null() and unknown_object can't be true at the same time.
+
+    /// Decompose GetFunctionFromString into two functions, to allow callers to
+    /// deal separately with a case of object not handled by the embedder.
     pub unsafe fn ValidateDynamicCompilationSource(
         isolate: *mut Isolate,
         context: DirectHandle<NativeContext>,
@@ -5684,7 +5829,6 @@ impl Compiler {
         )
     }
 
-    // static
     pub unsafe fn GetFunctionFromValidatedString(
         isolate: *mut Isolate,
         native_context: DirectHandle<NativeContext>,
@@ -5697,12 +5841,12 @@ impl Compiler {
             let error_message = Context::ErrorMessageForCodeGenerationFromStrings(
                 native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             );
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewEvalError_Handle_Object(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCodeGenFromStrings,
                         error_message,
                     )
@@ -5740,7 +5884,7 @@ impl Compiler {
         )
     }
 
-    // static
+    /// Create a (bound) function for a String source within a context for eval.
     pub unsafe fn GetFunctionFromString(
         isolate: *mut Isolate,
         context: DirectHandle<NativeContext>,
@@ -5764,8 +5908,8 @@ impl Compiler {
 pub struct ScriptCompileTimerScope {
     pub isolate_: *mut Isolate,
     pub histogram_scope_: LazyTimedHistogramScope,
-    // TODO(leszeks): This timer is the sum of the other times, consider removing
-    // it to save space.
+    /// TODO(leszeks): This timer is the sum of the other times, consider removing
+    /// it to save space.
     pub all_scripts_histogram_scope_: NestedTimedHistogramScope,
     pub script_type_histogram_scope_: NestedTimedHistogramScope,
     pub no_cache_reason_: ScriptCompiler_NoCacheReason,
@@ -5779,9 +5923,9 @@ impl rt::Destroy for ScriptCompileTimerScope {
     unsafe fn destroy(this: *mut ScriptCompileTimerScope) { ScriptCompileTimerScope::dtor(this) }
 }
 
-// TODO(leszeks): There are too many blink-specific entries in this enum,
-// figure out a way to push produce/hit-isolate-cache/consume/consume-failed
-// back up the API and log them in blink instead.
+/// TODO(leszeks): There are too many blink-specific entries in this enum,
+/// figure out a way to push produce/hit-isolate-cache/consume/consume-failed
+/// back up the API and log them in blink instead.
 pub type ScriptCompileTimerScope_CacheBehaviour = i32;
 pub mod script_compile_timer_scope_cache_behaviour {
     pub const kProduceCodeCache: i32 = 0;
@@ -5846,6 +5990,7 @@ impl ScriptCompileTimerScope {
     pub unsafe fn dtor(this: *mut Self) {
         let cache_behaviour = Self::GetCacheBehaviour(this);
         let cache_behaviour_histogram = Counters::compile_script_cache_behaviour(Isolate::counters((*this).isolate_));
+        // Sanity check that the histogram has exactly one bin per enum entry.
         Histogram::AddSample(cache_behaviour_histogram, cache_behaviour);
         LazyTimedHistogramScope::set_histogram(
             &raw mut (*this).histogram_scope_,
@@ -5948,6 +6093,8 @@ impl ScriptCompileTimerScope {
         cache_behaviour: ScriptCompileTimerScope_CacheBehaviour,
     ) -> *mut TimedHistogram {
         match cache_behaviour {
+            // Even if we hit the isolate's compilation cache, we currently recompile
+            // when we want to produce the code cache.
             script_compile_timer_scope_cache_behaviour::kProduceCodeCache
             | script_compile_timer_scope_cache_behaviour::kHitIsolateCacheWhenProduceCodeCache => {
                 return Counters::compile_script_with_produce_cache(Isolate::counters((*this).isolate_));
@@ -5963,6 +6110,9 @@ impl ScriptCompileTimerScope {
             script_compile_timer_scope_cache_behaviour::kConsumeCodeCache => {
                 return Counters::compile_script_with_consume_cache(Isolate::counters((*this).isolate_));
             }
+            // Note that this only counts the finalization part of streaming, the
+            // actual streaming compile is counted by BackgroundCompileTask into
+            // "compile_script_on_background".
             script_compile_timer_scope_cache_behaviour::kNoCacheBecauseStreamingSource => {
                 return Counters::compile_script_streaming_finalization(Isolate::counters((*this).isolate_));
             }
@@ -5976,6 +6126,10 @@ impl ScriptCompileTimerScope {
             | script_compile_timer_scope_cache_behaviour::kNoCacheBecauseInlineScriptCacheTooCold => {
                 return Counters::compile_script_no_cache_because_cache_too_cold(Isolate::counters((*this).isolate_));
             }
+            // Aggregate all the other "no cache" counters into a single histogram, to
+            // save space.
+            // TODO(leszeks): Consider counting separately once modules are more
+            // common.
             script_compile_timer_scope_cache_behaviour::kNoCacheNoReason
             | script_compile_timer_scope_cache_behaviour::kNoCacheBecauseNoResource
             | script_compile_timer_scope_cache_behaviour::kNoCacheBecauseInspector
@@ -6182,8 +6336,8 @@ impl StressBackgroundCompileThread {
     }
 }
 
-// Dummy external source stream which returns the whole source in one go.
-// TODO(leszeks): Also test chunking the data.
+/// Dummy external source stream which returns the whole source in one go.
+/// TODO(leszeks): Also test chunking the data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StressBackgroundCompileThread_SourceStream {
@@ -6392,6 +6546,9 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
     rt::local!(compile_timer, ScriptCompileTimerScope);
     ScriptCompileTimerScope::ctor(compile_timer, isolate, no_cache_reason, script_type, compilation_details);
     let _compile_timer = rt::guard(compile_timer);
+    if (compile_options & ScriptCompiler::kConsumeCodeCache) as i32 != 0 {
+        // Have to have exactly one of cached_data or deserialize_task.
+    }
     (*compilation_details).background_time_in_microseconds = if !deserialize_task.is_null() {
         BackgroundDeserializeTask::background_time_in_microseconds(deserialize_task)
     } else {
@@ -6450,6 +6607,24 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
                     DirectHandle::<String_>::internal_new_T_674_f08ef(source),
                     script_details,
                 );
+                // It is possible at this point that there is a Script object for this
+                // script in the compilation cache (held in the variable maybe_script),
+                // which does not match maybe_result->script(). This could happen any of
+                // three ways:
+                // 1. The embedder didn't call MergeWithExistingScript.
+                // 2. At the time the embedder called SourceTextAvailable, there was not
+                //    yet a Script in the compilation cache, but it arrived sometime
+                //    later.
+                // 3. At the time the embedder called SourceTextAvailable, there was a
+                //    Script available, and the new content has been merged into that
+                //    Script. However, since then, the Script was replaced in the
+                //    compilation cache, such as by another evaluation of the script
+                //    hitting case 2, or DevTools clearing the cache.
+                // This is okay; the new Script object will replace the current Script
+                // held by the compilation cache. Both Scripts may remain in use
+                // indefinitely, causing increased memory usage, but these cases are
+                // sufficiently unlikely, and ensuring a correct merge in the third case
+                // would be non-trivial.
             } else {
                 rt::local!(main_thread_timer, NestedTimedHistogramScope);
                 NestedTimedHistogramScope::ctor(
@@ -6573,6 +6748,7 @@ pub unsafe fn GetSharedFunctionInfoForScriptImpl(
 }
 
 impl Compiler {
+    /// Create a shared function info object for a String source.
     pub unsafe fn GetSharedFunctionInfoForScript(
         isolate: *mut Isolate,
         source: Handle<String_>,
@@ -6598,6 +6774,7 @@ impl Compiler {
         )
     }
 
+    /// Create a shared function info object for a String source.
     pub unsafe fn GetSharedFunctionInfoForScriptWithExtension(
         isolate: *mut Isolate,
         source: Handle<String_>,
@@ -6623,6 +6800,9 @@ impl Compiler {
         )
     }
 
+    /// Create a shared function info object for a String source and serialized
+    /// cached data. The cached data may be rejected, in which case this function
+    /// will set cached_data->rejected() to true.
     pub unsafe fn GetSharedFunctionInfoForScriptWithCachedData(
         isolate: *mut Isolate,
         source: Handle<String_>,
@@ -6649,6 +6829,10 @@ impl Compiler {
         )
     }
 
+    /// Create a shared function info object for a String source and a task that
+    /// has deserialized cached data on a background thread. The cached data from
+    /// the task may be rejected, in which case this function will set
+    /// deserialize_task->rejected() to true.
     pub unsafe fn GetSharedFunctionInfoForScriptWithDeserializeTask(
         isolate: *mut Isolate,
         source: Handle<String_>,
@@ -6702,7 +6886,8 @@ impl Compiler {
         )
     }
 
-    // static
+    /// Create a function that results from wrapping |source| in a function,
+    /// with |arguments| being a list of parameters for that function.
     pub unsafe fn GetWrappedFunction(
         isolate: *mut Isolate,
         source: Handle<String_>,
@@ -6818,7 +7003,7 @@ impl Compiler {
                 script_type::kClassic,
                 (*v8_flags.p()).lazy.to_bool(),
             );
-            UnoptimizedCompileFlags::set_is_eval(&raw mut flags, true);
+            UnoptimizedCompileFlags::set_is_eval(&raw mut flags, true); // Use an eval scope as declaration scope.
             UnoptimizedCompileFlags::set_function_syntax_kind(&raw mut flags, function_syntax_kind::kWrapped);
             // TODO(delphick): Remove this and instead make the wrapped and wrapper
             // functions fully non-lazy instead thus preventing source positions from
@@ -6901,7 +7086,12 @@ impl Compiler {
         }
     }
 
-    // static
+    /// Create a shared function info object for a Script source that has already
+    /// been parsed and possibly compiled on a background thread while being loaded
+    /// from a streamed source. On return, the data held by |streaming_data| will
+    /// have been released, however the object itself isn't freed and is still
+    /// owned by the caller.
+    /// namespace internal
     pub unsafe fn GetSharedFunctionInfoForStreamedScript(
         isolate: *mut Isolate,
         source: Handle<String_>,
@@ -6983,6 +7173,7 @@ impl Compiler {
                         true,
                     );
                 }
+                // Add compiled code to the isolate cache.
                 CompilationCache::PutScript(
                     compilation_cache,
                     source,
@@ -6995,7 +7186,8 @@ impl Compiler {
         maybe_result
     }
 
-    // static
+    /// Create a shared function info object for the given function literal
+    /// node (the code may be lazily compiled).
     pub unsafe fn GetSharedFunctionInfo_Isolate(
         literal: *mut FunctionLiteral,
         script: DirectHandle<Script>,
@@ -7118,7 +7310,9 @@ impl Compiler {
         result
     }
 
-    // static
+    /// Generate and return optimized code for OSR. The empty handle is returned
+    /// either on failure, or after spawning a concurrent OSR task (in which case
+    /// a future OSR request will pick up the resulting code object).
     pub unsafe fn CompileOptimizedOSR(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
@@ -7154,7 +7348,7 @@ impl Compiler {
         result
     }
 
-    // static
+    /// Dispose a job without finalization.
     pub unsafe fn DisposeTurbofanCompilationJob(isolate: *mut Isolate, job: *mut TurbofanCompilationJob) {
         let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(OptimizedCompilationInfo::closure(
             TurbofanCompilationJob::compilation_info(job),
@@ -7172,7 +7366,7 @@ impl Compiler {
         );
     }
 
-    // static
+    /// Finalize and install Turbofan code from a previously run job.
     pub unsafe fn FinalizeTurbofanCompilationJob(job: *mut TurbofanCompilationJob, isolate: *mut Isolate) {
         let _state = rt::scoped(VMState::<4>::new(isolate));
         let compilation_info = TurbofanCompilationJob::compilation_info(job);
@@ -7263,7 +7457,7 @@ impl Compiler {
         }
     }
 
-    // static
+    /// Dispose a Maglev compile job.
     pub unsafe fn DisposeMaglevCompilationJob(job: *mut MaglevCompilationJob, isolate: *mut Isolate) {
         let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(MaglevCompilationJob::function(job));
         CompilerTracer::TraceFlushedMaglevCompile(isolate, function, MaglevCompilationJob::is_osr(job));
@@ -7275,7 +7469,7 @@ impl Compiler {
         );
     }
 
-    // static
+    /// Finalize and install Maglev code from a previously run job.
     pub unsafe fn FinalizeMaglevCompilationJob(job: *mut MaglevCompilationJob, isolate: *mut Isolate) {
         let _state = rt::scoped(VMState::<4>::new(isolate));
         let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(MaglevCompilationJob::function(job));
@@ -7309,6 +7503,9 @@ impl Compiler {
                 Self::DisposeMaglevCompilationJob(job, isolate);
                 return;
             }
+            // Note the finalized InstructionStream object has already been installed on
+            // the function by MaglevCompilationJob::FinalizeJobImpl.
+
             let code =
                 DirectHandle::<Code>::internal_new_T_674_f08ef(MaglevCompilationJob::code(job).ToHandleChecked());
             if !MaglevCompilationJob::is_osr(job) {
@@ -7368,7 +7565,9 @@ impl Compiler {
         }
     }
 
-    // static
+    /// Give the compiler a chance to perform low-latency initialization tasks of
+    /// the given {function} on its instantiation. Note that only the runtime will
+    /// offer this chance, optimized closure instantiation will not call this.
     pub unsafe fn PostInstantiation(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
@@ -7452,6 +7651,9 @@ pub static Compiler_PostInstantiation_trace_event_unique_atomic4797: rt::Global<
 pub static Compiler_PostInstantiation_trace_event_unique_atomic4802: rt::Global<isize> = rt::Global::new(0);
 
 impl ScriptStreamingData {
+    // ----------------------------------------------------------------------------
+    // Implementation of ScriptStreamingData
+
     pub unsafe fn ctor(
         this: *mut Self,
         mut source_stream: unique_ptr_ExternalSourceStreamBase,
@@ -7482,16 +7684,16 @@ pub unsafe fn IsMaglevEnabled() -> bool { (*v8_flags.p()).maglev.to_bool() }
 #[inline]
 pub unsafe fn IsMaglevOsrEnabled() -> bool { IsMaglevEnabled() && (*v8_flags.p()).maglev_osr.to_bool() }
 
-// The V8 compiler API.
-//
-// This is the central hub for dispatching to the various compilers within V8.
-// Logic for which compiler to choose and how to wire compilation results into
-// the object heap should be kept inside this class.
-//
-// General strategy: Scripts are translated into anonymous functions w/o
-// parameters which then can be executed. If the source code contains other
-// functions, they might be compiled and allocated as part of the compilation
-// of the source code or deferred for lazy compilation at a later point.
+/// The V8 compiler API.
+///
+/// This is the central hub for dispatching to the various compilers within V8.
+/// Logic for which compiler to choose and how to wire compilation results into
+/// the object heap should be kept inside this class.
+///
+/// General strategy: Scripts are translated into anonymous functions w/o
+/// parameters which then can be executed. If the source code contains other
+/// functions, they might be compiled and allocated as part of the compilation
+/// of the source code or deferred for lazy compilation at a later point.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Compiler {
@@ -7504,8 +7706,8 @@ impl Compiler {
     pub const CLEAR_EXCEPTION: Compiler_ClearExceptionFlag = 1;
 }
 
-// A base class for compilation jobs intended to run concurrent to the main
-// thread. The current state of the job can be checked using {state()}.
+/// A base class for compilation jobs intended to run concurrent to the main
+/// thread. The current state of the job can be checked using {state()}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationJob_vtable {
@@ -7582,14 +7784,14 @@ impl CompilationJob {
     }
 }
 
-// A base class for unoptimized compilation jobs.
-//
-// The job is split into two phases which are called in sequence on
-// different threads and with different limitations:
-//  1) ExecuteJob:   Runs concurrently. No heap allocation or handle derefs.
-//  2) FinalizeJob:  Runs on main thread. No dependency changes.
-//
-// Either of phases can either fail or succeed.
+/// A base class for unoptimized compilation jobs.
+///
+/// The job is split into two phases which are called in sequence on
+/// different threads and with different limitations:
+///  1) ExecuteJob:   Runs concurrently. No heap allocation or handle derefs.
+///  2) FinalizeJob:  Runs on main thread. No dependency changes.
+///
+/// Either of phases can either fail or succeed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnoptimizedCompilationJob {
@@ -7668,15 +7870,15 @@ impl UnoptimizedCompilationJob {
     pub unsafe fn ClearParseInfo(this: *mut Self) { (*this).parse_info_ = std::ptr::null_mut::<ParseInfo>(); }
 }
 
-// A base class for optimized compilation jobs.
-//
-// The job is split into three phases which are called in sequence on
-// different threads and with different limitations:
-//  1) PrepareJob:   Runs on main thread. No major limitations.
-//  2) ExecuteJob:   Runs concurrently. No heap allocation or handle derefs.
-//  3) FinalizeJob:  Runs on main thread. No dependency changes.
-//
-// Each of the three phases can either fail or succeed.
+/// A base class for optimized compilation jobs.
+///
+/// The job is split into three phases which are called in sequence on
+/// different threads and with different limitations:
+///  1) PrepareJob:   Runs on main thread. No major limitations.
+///  2) ExecuteJob:   Runs concurrently. No heap allocation or handle derefs.
+///  3) FinalizeJob:  Runs on main thread. No dependency changes.
+///
+/// Each of the three phases can either fail or succeed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizedCompilationJob {
@@ -7753,7 +7955,7 @@ impl OptimizedCompilationJob {
     pub unsafe fn ElapsedTime(this: *const Self) -> TimeDelta { ElapsedTimer::Elapsed(&raw const (*this).timer_) }
 }
 
-// Thin wrapper to split off Turbofan-specific parts.
+/// Thin wrapper to split off Turbofan-specific parts.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurbofanCompilationJob {
@@ -7799,8 +8001,8 @@ impl TurbofanCompilationJob {
     #[inline]
     pub unsafe fn compilation_info(this: *const Self) -> *mut OptimizedCompilationInfo { (*this).compilation_info_ }
 
-    // Only used for concurrent builtin generation, which needs to be
-    // deterministic and reproducible.
+    /// Only used for concurrent builtin generation, which needs to be
+    /// deterministic and reproducible.
     #[inline]
     pub unsafe fn FinalizeOrder(this: *const Self) -> i32 { rt::fatal!(V8_Fatal, c"unreachable code") }
 
@@ -7891,9 +8093,9 @@ impl DeferredFinalizationJobData {
     pub unsafe fn job(self) -> *mut UnoptimizedCompilationJob { self.job_.get() }
 }
 
-// A wrapper around a OptimizedCompilationInfo that detaches the Handles from
-// the underlying PersistentHandlesScope and stores them in info_ on
-// destruction.
+/// A wrapper around a OptimizedCompilationInfo that detaches the Handles from
+/// the underlying PersistentHandlesScope and stores them in info_ on
+/// destruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationHandleScope {
@@ -7917,8 +8119,8 @@ impl CompilationHandleScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundCompileTask {
-    // Data needed for parsing and compilation. These need to be initialized
-    // before the compilation starts.
+    /// Data needed for parsing and compilation. These need to be initialized
+    /// before the compilation starts.
     pub isolate_for_local_isolate_: *mut Isolate,
     pub flags_: UnoptimizedCompileFlags,
     pub compile_state_: UnoptimizedCompileState,
@@ -7927,7 +8129,7 @@ pub struct BackgroundCompileTask {
     pub worker_thread_runtime_call_stats_: *mut WorkerThreadRuntimeCallStats,
     pub timer_: *mut TimedHistogram,
     pub compilation_details_: *mut ScriptCompiler_CompilationDetails,
-    // Data needed for merging onto the main thread after background finalization.
+    /// Data needed for merging onto the main thread after background finalization.
     pub persistent_handles_: unique_ptr_PersistentHandles,
     pub outer_function_sfi_: MaybeHandle<SharedFunctionInfo>,
     pub script_: Handle<Script>,
@@ -7936,10 +8138,10 @@ pub struct BackgroundCompileTask {
     pub jobs_to_retry_finalization_on_main_thread_: DeferredFinalizationJobDataList,
     pub use_counts_: SmallVector_u32_8,
     pub total_preparse_skipped_: i32,
-    // The source is not available on the background thread, so the debug magic
-    // comment values are created from these locations when finalizing.
+    /// The source is not available on the background thread, so the debug magic
+    /// comment values are created from these locations when finalizing.
     pub debug_magic_comment_locations_: Scanner_DebugMagicCommentLocations,
-    // Single function data for top-level function compilation.
+    /// Single function data for top-level function compilation.
     pub input_shared_info_: MaybeHandle<SharedFunctionInfo>,
     pub start_position_: i32,
     pub end_position_: i32,
@@ -7961,15 +8163,15 @@ impl BackgroundCompileTask {
     pub unsafe fn flags(this: *const Self) -> UnoptimizedCompileFlags { (*this).flags_ }
 }
 
-// Contains all data which needs to be transmitted between threads for
-// background parsing and compiling and finalizing it on the main thread.
+/// Contains all data which needs to be transmitted between threads for
+/// background parsing and compiling and finalizing it on the main thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptStreamingData {
-    // Internal implementation of v8::ScriptCompiler::StreamedSource.
+    /// Internal implementation of v8::ScriptCompiler::StreamedSource.
     pub source_stream: unique_ptr_ExternalSourceStreamBase,
     pub encoding: ScriptCompiler_StreamedSource_Encoding,
-    // Task that performs background parsing and compilation.
+    /// Task that performs background parsing and compilation.
     pub task: unique_ptr_BackgroundCompileTask,
 }
 

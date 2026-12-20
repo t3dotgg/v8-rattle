@@ -83,7 +83,7 @@ impl node_slot_policy<*mut Item, NodeHashSetPolicy_Item> {
 }
 
 impl<T: Copy, Policy: Copy> node_slot_policy<*mut T, Policy> {
-    // Returns true_type to indicate that transfer can use memcpy.
+    /// Returns true_type to indicate that transfer can use memcpy.
     #[inline]
     pub unsafe fn transfer(
         p1: *mut allocator<T>,

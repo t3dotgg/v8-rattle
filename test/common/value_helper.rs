@@ -6,9 +6,9 @@
 
 use crate::src::base::vector::{base_ArrayVector_T_243_66e3b, base_Vector_d161b};
 
-// A collection of utilities related to numerical and heap values, including
-// example input values of various types, including int32_t, uint32_t, double,
-// etc.
+/// A collection of utilities related to numerical and heap values, including
+/// example input values of various types, including int32_t, uint32_t, double,
+/// etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueHelper {

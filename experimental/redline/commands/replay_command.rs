@@ -28,6 +28,11 @@ use crate::lib::__vector::vector::{vector_BigO, vector_string};
 use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
+// "redline replay": executes a directory of JavaScript files through the
+// target exactly like the fuzzer would import a corpus, and reports the
+// coverage reached. This is the Phase 0 acceptance tool: for the same
+// corpus and the same d8 the edge counts must match Fuzzilli's.
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"replay".as_ptr());
 
 #[repr(C)]
@@ -63,9 +68,9 @@ impl ReplayTotals {
     }
 }
 
-// Re-runs `script` `attempts` times and drops the edges of `new_edges` that
-// are not reached by every run from the coverage state. Returns the number
-// of edges dropped.
+/// Re-runs `script` `attempts` times and drops the edges of `new_edges` that
+/// are not reached by every run from the coverage state. Returns the number
+/// of edges dropped.
 pub unsafe fn CheckDeterminism(
     runner: *mut ScriptRunner,
     script: *const string,
@@ -116,7 +121,7 @@ pub unsafe fn CheckDeterminism(
                 back_inserter::<vector_BigO>(&raw mut kept),
             );
             vector_BigO::swap(new_edges, &raw mut kept);
-            vector_BigO::__Cr_insert_T_T_T_539_c4e87(
+            vector_BigO::__Cr_insert_T_T_T_542_c4e87(
                 &raw mut flaky,
                 __wrap_iter::<*const u32>::new_T_56(vector_BigO::end(&raw mut flaky)),
                 vector_BigO::begin(&raw mut missing),
@@ -298,7 +303,9 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
     let _events = rt::guard(&raw mut events);
     let mut all_covered_edges = vector_BigO::new();
     let _all_covered_edges = rt::guard(&raw mut all_covered_edges);
-    if !string::__Cr_empty_const_672c8(events_path) && !JsonlWriter::Open(&raw mut events, events_path, true) {
+    if !string::__Cr_empty_const_672c8(events_path)
+        && !JsonlWriter::Open(&raw mut events, events_path, /* truncate= */ true)
+    {
         return kExitFailure;
     }
     let mut runner = ScriptRunner::Create(target, 0, error);
@@ -478,7 +485,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 totals.nondeterministic_edges = totals.nondeterministic_edges.wrapping_add(flaky);
             }
             if !vector_BigO::empty(&raw const (*result).new_edges) {
-                vector_BigO::__Cr_insert_T_T_T_539_c4e87(
+                vector_BigO::__Cr_insert_T_T_T_542_c4e87(
                     &raw mut all_covered_edges,
                     __wrap_iter::<*const u32>::new_T_56(vector_BigO::end(&raw mut all_covered_edges)),
                     vector_BigO::begin(&raw mut (*result).new_edges),

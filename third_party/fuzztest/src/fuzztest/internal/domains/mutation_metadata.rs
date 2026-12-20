@@ -16,7 +16,7 @@
 
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::TablesOfRecentCompares;
 
-// A struct holding metadata for domain mutation.
+/// A struct holding metadata for domain mutation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutationMetadata {

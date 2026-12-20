@@ -377,6 +377,10 @@ impl V8Debugger {
 
     pub unsafe fn enabled(this: *const Self) -> bool { (*this).m_enableCount > 0 }
 
+    /// Each script inherits debug data from v8::Context where it has been
+    /// compiled.
+    /// Only scripts whose debug data matches |contextGroupId| will be reported.
+    /// Passing 0 will result in reporting all scripts.
     pub unsafe fn getCompiledScripts(
         ret: *mut vector_unique_ptr_V8DebuggerScript,
         this: *mut Self,
@@ -1255,6 +1259,7 @@ pub struct V8Debugger_BreakOnInstrumentation_Lambda_670 {
 impl V8Debugger_BreakOnInstrumentation_Lambda_670 {
     #[inline]
     pub unsafe fn call(this: *const Self, session: *mut V8InspectorSessionImpl) {
+        // isOOMBreak
         if V8DebuggerAgentImpl::acceptsPause(V8InspectorSessionImpl::debuggerAgent(session), false) {
             *(*this).hasAgents = true;
         }
@@ -1270,6 +1275,7 @@ pub struct V8Debugger_BreakOnInstrumentation_Lambda_680 {
 impl V8Debugger_BreakOnInstrumentation_Lambda_680 {
     #[inline]
     pub unsafe fn call(this: *const Self, session: *mut V8InspectorSessionImpl) {
+        // isOOMBreak
         if V8DebuggerAgentImpl::acceptsPause(V8InspectorSessionImpl::debuggerAgent(session), false) {
             V8DebuggerAgentImpl::didPauseOnInstrumentation(
                 V8InspectorSessionImpl::debuggerAgent(session),
@@ -1291,6 +1297,7 @@ impl V8Debugger_BreakOnInstrumentation_Lambda_699 {
         if V8DebuggerAgentImpl::enabled(V8InspectorSessionImpl::debuggerAgent(session)) {
             V8DebuggerAgentImpl::didContinue(V8InspectorSessionImpl::debuggerAgent(session));
         }
+        // isOOMBreak
         if V8DebuggerAgentImpl::acceptsPause(V8InspectorSessionImpl::debuggerAgent(session), false) {
             *(*this).hasAgents = true;
         }
@@ -1528,6 +1535,7 @@ impl V8Debugger {
         );
     }
 
+    /// v8::debug::DebugEventListener implementation.
     pub unsafe fn AsyncEventOccurred(
         this: *mut Self,
         type_: DebugAsyncActionType,
@@ -2411,7 +2419,7 @@ impl V8Debugger {
         let shouldPause = (*this).m_pauseOnAsyncCall && contextGroupId == (*this).m_targetContextGroupId;
         if shouldPause {
             (*this).m_pauseOnAsyncCall = false;
-            ClearStepping((*this).m_isolate);
+            ClearStepping((*this).m_isolate); // Cancel step into.
         }
         {
             let mut t_6 = rt::room!(V8DebuggerId);
@@ -2451,7 +2459,7 @@ impl V8Debugger {
             return;
         }
         vector_V8StackTraceId::push_back_V8StackTraceId_ref(&raw mut (*this).m_currentExternalParent, parent);
-        vector_shared_ptr_AsyncStackTrace::__Cr_emplace_back_1088_4a970(&raw mut (*this).m_currentAsyncParent);
+        vector_shared_ptr_AsyncStackTrace::__Cr_emplace_back_1091_4a970(&raw mut (*this).m_currentAsyncParent);
         vector_void_ptr::__Cr_push_back_T_780bf(&raw mut (*this).m_currentTasks, (*parent).id as *mut rt::c_void);
         if !(*parent).should_pause {
             return;
@@ -2578,9 +2586,9 @@ impl V8Debugger {
                 &raw const stack,
             );
         } else {
-            vector_shared_ptr_AsyncStackTrace::__Cr_emplace_back_1088_4a970(&raw mut (*this).m_currentAsyncParent);
+            vector_shared_ptr_AsyncStackTrace::__Cr_emplace_back_1091_4a970(&raw mut (*this).m_currentAsyncParent);
         }
-        vector_V8StackTraceId::__Cr_emplace_back_1088_540c5(&raw mut (*this).m_currentExternalParent);
+        vector_V8StackTraceId::__Cr_emplace_back_1091_540c5(&raw mut (*this).m_currentExternalParent);
     }
 
     pub unsafe fn asyncTaskFinishedForStack(this: *mut Self, task: *mut rt::c_void) {
@@ -2612,7 +2620,7 @@ impl V8Debugger {
         }
         (*this).m_taskWithScheduledBreak = task;
         (*this).m_pauseOnAsyncCall = false;
-        ClearStepping((*this).m_isolate);
+        ClearStepping((*this).m_isolate); // Cancel step into.
     }
 
     pub unsafe fn asyncTaskStartedForStepping(this: *mut Self, task: *mut rt::c_void) {
@@ -3020,20 +3028,23 @@ pub struct V8Debugger {
     pub m_currentExternalParent: vector_V8StackTraceId,
     pub m_asyncParents: unordered_map_i32_weak_ptr_AsyncStackTrace,
     pub m_externalParents: deque_pair_i32_V8StackTraceId,
-    // V8Debugger owns all the async stacks, while most of the other references
-    // are weak, which allows to collect some stacks when there are too many.
+    /// V8Debugger owns all the async stacks, while most of the other references
+    /// are weak, which allows to collect some stacks when there are too many.
     pub m_allAsyncStacks: list_shared_ptr_AsyncStackTrace,
     pub m_maxAsyncCallStackDepthMap: unordered_map_V8DebuggerAgentImpl_ptr_i32,
     pub m_maxCallStackSizeToCaptureMap: unordered_map_V8RuntimeAgentImpl_ptr_i32,
     pub m_taskWithScheduledBreak: *mut rt::c_void,
-    // If any of the following three is true, we schedule pause on next JS
-    // execution using SetBreakOnNextFunctionCall.
+    /// If any of the following three is true, we schedule pause on next JS
+    /// execution using SetBreakOnNextFunctionCall.
+    /// External async task.
     pub m_externalAsyncTaskPauseRequested: bool,
+    /// Local async task.
     pub m_taskWithScheduledBreakPauseRequested: bool,
+    /// setPauseOnNextCall API call.
     pub m_pauseOnNextCallRequested: bool,
     pub m_pauseOnExceptionsState: ExceptionBreakState,
-    // Whether we should pause on async call execution (if any) while stepping in.
-    // See Debugger.stepInto for details.
+    /// Whether we should pause on async call execution (if any) while stepping in.
+    /// See Debugger.stepInto for details.
     pub m_pauseOnAsyncCall: bool,
     pub m_storedStackTraces: unordered_map_usize_weak_ptr_AsyncStackTrace,
     pub m_lastStackTraceId: usize,
@@ -3135,9 +3146,9 @@ impl V8Debugger {
     pub const GENERATOR: V8Debugger_ScopeTargetKind = 1;
 }
 
-// We cache symbolized stack frames by (scriptId,lineNumber,columnNumber)
-// to reduce memory pressure for huge web apps with lots of deep async
-// stacks.
+/// We cache symbolized stack frames by (scriptId,lineNumber,columnNumber)
+/// to reduce memory pressure for huge web apps with lots of deep async
+/// stacks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8Debugger_CachedStackFrameKey {

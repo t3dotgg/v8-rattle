@@ -134,8 +134,8 @@ impl VoidPtr {
 #[inline]
 pub unsafe fn ExtractCharSet_131067(p1: ArgConvertResult<0x1fffb>) -> FormatConversionCharSet { 0x1fffb }
 
-// This function needs to be a template due to ambiguity regarding type
-// conversions.
+/// This function needs to be a template due to ambiguity regarding type
+/// conversions.
 pub unsafe fn FormatConvertImpl_bool_0(
     v: bool,
     conv: FormatConversionSpecImpl,

@@ -27,8 +27,8 @@ pub struct glob_t {
     pub gl_pathv: *mut *mut i8,
     pub gl_offs: usize,
     pub gl_flags: i32,
-    // If the GLOB_ALTDIRFUNC flag is set, the following functions
-    // are used instead of the normal file access functions.
+    /// If the GLOB_ALTDIRFUNC flag is set, the following functions
+    /// are used instead of the normal file access functions.
     pub gl_closedir: Option<unsafe extern "C" fn(*mut rt::c_void)>,
     pub gl_readdir: Option<unsafe extern "C" fn(*mut rt::c_void) -> *mut dirent>,
     pub gl_opendir: Option<unsafe extern "C" fn(*const i8) -> *mut rt::c_void>,

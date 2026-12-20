@@ -55,6 +55,7 @@ impl TrustedSectionSerializer {
         (*this).external_references_sink_ = SnapshotByteSink::new();
     }
 
+    /// Returns the index of |obj| in the exports, adding it if it is new.
     pub unsafe fn Export(this: *mut Self, obj: Tagged_HeapObject) -> u32 {
         rt::check!(OutsideSandbox(obj.address()), V8_Fatal, c"OutsideSandbox(obj.address())");
         let mut index: i32 = 0;
@@ -64,12 +65,13 @@ impl TrustedSectionSerializer {
         checked_cast_u32_CheckOnFailure_i32(index)
     }
 
+    /// Adds an entry to the table of external references and returns its index.
     pub unsafe fn AddExternalReference(
         this: *mut Self,
         reference: ExternalReferenceEncoder_Value,
         tag: ExternalPointerTag,
     ) -> u32 {
-        vector_1b58::__Cr_emplace_back_T_1088_6089d::<
+        vector_1b58::__Cr_emplace_back_T_1091_6089d::<
             SerializerDeserializer_EncodedExternalPointer,
             { base_index_of_type_v_9d5de },
         >(&raw mut (*this).external_references_, {
@@ -84,12 +86,13 @@ impl TrustedSectionSerializer {
         )
     }
 
+    /// Adds an entry for a CppHeap pointer to |reference| and returns its index.
     pub unsafe fn AddCppHeapPointer(
         this: *mut Self,
         reference: ExternalReferenceEncoder_Value,
         tag: CppHeapPointerTag,
     ) -> u32 {
-        vector_1b58::__Cr_emplace_back_T_1088_6089d::<
+        vector_1b58::__Cr_emplace_back_T_1091_6089d::<
             SerializerDeserializer_EncodedCppHeapPointer,
             { base_index_of_type_v_60a18 },
         >(&raw mut (*this).external_references_, {
@@ -104,6 +107,8 @@ impl TrustedSectionSerializer {
         )
     }
 
+    /// Returns the index of the dispatch entry |handle| in the table, adding it if
+    /// it is new.
     pub unsafe fn AddJSDispatchEntry(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> u32 {
         let mut parts = unordered_map_JSDispatchHandle_u32::try_emplace_u32(
             &raw mut (*this).dispatch_entry_indices_,
@@ -116,7 +121,7 @@ impl TrustedSectionSerializer {
             let jdt = Isolate::js_dispatch_table(Serializer::isolate(this as *const Serializer));
             let code = JSDispatchTable::GetCode(jdt, handle);
             rt::check!(Code::is_builtin(code.op_arrow()), V8_Fatal, c"code->is_builtin()");
-            vector_1b58::__Cr_emplace_back_T_1088_6089d::<
+            vector_1b58::__Cr_emplace_back_T_1091_6089d::<
                 SerializerDeserializer_EncodedJSDispatchEntry,
                 { base_index_of_type_v_6f184 },
             >(&raw mut (*this).external_references_, {
@@ -176,6 +181,7 @@ impl TrustedSectionSerializer {
         );
     }
 
+    /// Puts in-sandbox objects into the untrusted section and refers to them.
     pub unsafe fn SerializeUntrustedReference(this: *mut Self, obj: Handle<HeapObject>) -> bool {
         if OutsideSandbox(HeapObject::address(obj.internal_op_arrow_const_3ce6b().op_arrow())) {
             return false;
@@ -242,14 +248,14 @@ impl TrustedSectionSerializer {
     }
 }
 
-// Serializes the trusted section of a snapshot that is split in two:
-// - The untrusted section holds the objects inside the sandbox. It is written
-//   by |untrusted_serializer| and deserialized in a mode that can't write
-//   outside the sandbox. It refers to the trusted section only by index, see
-//   Export, AddExternalReference, AddCppHeapPointer and AddJSDispatchEntry.
-// - The trusted section holds the objects outside the sandbox and the table of
-//   external references, CppHeap pointers and JS dispatch entries. It is
-//   written by this class.
+/// Serializes the trusted section of a snapshot that is split in two:
+/// - The untrusted section holds the objects inside the sandbox. It is written
+///   by |untrusted_serializer| and deserialized in a mode that can't write
+///   outside the sandbox. It refers to the trusted section only by index, see
+///   Export, AddExternalReference, AddCppHeapPointer and AddJSDispatchEntry.
+/// - The trusted section holds the objects outside the sandbox and the table of
+///   external references, CppHeap pointers and JS dispatch entries. It is
+///   written by this class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedSectionSerializer {

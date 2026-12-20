@@ -12,8 +12,10 @@ use crate::src::base::numbers::double::{Double, double_to_uint64};
 use crate::src::common::globals::{kHoleNanInt64, kUndefinedNanInt64};
 use crate::src::utils::ostreams::AsHex;
 
-// Safety wrapper for a 32-bit floating-point value to make sure we don't lose
-// the exact bit pattern during deoptimization when passing this value.
+// TODO(ahaas): Make these classes with the one in double.h
+
+/// Safety wrapper for a 32-bit floating-point value to make sure we don't lose
+/// the exact bit pattern during deoptimization when passing this value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float32 {
@@ -24,10 +26,13 @@ impl Float32 {
     #[inline]
     pub unsafe fn new() -> Self { Self { bit_pattern_: 0 } }
 
-    // This constructor does not guarantee that bit pattern of the input value
-    // is preserved if the input is a NaN.
+    /// This constructor does not guarantee that bit pattern of the input value
+    /// is preserved if the input is a NaN.
     #[inline]
     pub unsafe fn new_f32(value: f32) -> Self {
+        // Check that the provided value is not a NaN, because the bit pattern of a
+        // NaN may be changed by a base::bit_cast, e.g. for signalling NaNs on
+        // ia32.
         Self { bit_pattern_: base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const value) }
     }
 
@@ -73,10 +78,10 @@ impl Float32 {
     #[inline]
     pub unsafe fn FromBits(bits: u32) -> Self { Self::new_u32(bits) }
 
-    // This static constructor allows passing NaNs, but as the signalling bit
-    // might get lost when passing the float parameter we explicitly put this in
-    // the method name, and still DCHECK for it (which might not trigger if a
-    // signalling NaN is implicitly silenced when passed here).
+    /// This static constructor allows passing NaNs, but as the signalling bit
+    /// might get lost when passing the float parameter we explicitly put this in
+    /// the method name, and still DCHECK for it (which might not trigger if a
+    /// signalling NaN is implicitly silenced when passed here).
     #[inline]
     pub unsafe fn FromNonSignallingFloat(value: f32) -> Self {
         let result = Self::FromBits(base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const value));
@@ -107,9 +112,9 @@ pub unsafe fn op_shl(os: *mut ostream, float32: *const Float32) -> *mut ostream 
     )
 }
 
-// Safety wrapper for a 64-bit floating-point value to make sure we don't lose
-// the exact bit pattern during deoptimization when passing this value.
-// TODO(ahaas): Unify this class with Double in double.h
+/// Safety wrapper for a 64-bit floating-point value to make sure we don't lose
+/// the exact bit pattern during deoptimization when passing this value.
+/// TODO(ahaas): Unify this class with Double in double.h
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float64 {
@@ -120,10 +125,13 @@ impl Float64 {
     #[inline]
     pub unsafe fn new() -> Self { Self { bit_pattern_: 0 } }
 
-    // This constructor does not guarantee that bit pattern of the input value
-    // is preserved if the input is a NaN.
+    /// This constructor does not guarantee that bit pattern of the input value
+    /// is preserved if the input is a NaN.
     #[inline]
     pub unsafe fn new_f64(value: f64) -> Self {
+        // Check that the provided value is not a NaN, because the bit pattern of a
+        // NaN may be changed by a base::bit_cast, e.g. for signalling NaNs on
+        // ia32.
         Self { bit_pattern_: base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value) }
     }
 
@@ -181,8 +189,8 @@ impl Float64 {
     #[inline]
     pub unsafe fn FromBits(bits: usize) -> Self { Self::new_usize(bits) }
 
-    // Explicit static constructor that allows NaN values, when we don't care
-    // about the NaN bitpattern.
+    /// Explicit static constructor that allows NaN values, when we don't care
+    /// about the NaN bitpattern.
     #[inline]
     pub unsafe fn FromMaybeNaN(value: f64) -> Self {
         let ret_ = Self::new_usize(double_to_uint64(value));

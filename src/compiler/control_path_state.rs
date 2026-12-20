@@ -22,21 +22,21 @@ pub type NodeUniqueness = u32;
 pub const kUniqueInstance: NodeUniqueness = 0;
 pub const kMultipleInstances: NodeUniqueness = 1;
 
-// Class for tracking information about path state. It is represented as a
-// linked list of {NodeState} blocks, each of which corresponds to a block of
-// code bewteen an IfTrue/IfFalse and a Merge. Each block is in turn represented
-// as a linked list of {NodeState}s.
-// If {node_uniqueness} is {kMultipleInstances}, different states can be
-// assigned to the same node. The most recent state always takes precedence.
-// States still belong to a block and will be removed if the block gets merged.
+/// Class for tracking information about path state. It is represented as a
+/// linked list of {NodeState} blocks, each of which corresponds to a block of
+/// code bewteen an IfTrue/IfFalse and a Merge. Each block is in turn represented
+/// as a linked list of {NodeState}s.
+/// If {node_uniqueness} is {kMultipleInstances}, different states can be
+/// assigned to the same node. The most recent state always takes precedence.
+/// States still belong to a block and will be removed if the block gets merged.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ControlPathState<NodeState, const node_uniqueness: u32> {
+pub struct ControlPathState<NodeState, const NODE_UNIQUENESS: u32> {
     pub blocks_: FunctionalList<FunctionalList<NodeState>>,
-    // This is an auxilliary data structure that provides fast lookups in the
-    // set of states. It should hold at any point that the contents of {blocks_}
-    // and {states_} is the same, which is implemented in
-    // {BlocksAndStatesInvariant}.
+    /// This is an auxilliary data structure that provides fast lookups in the
+    /// set of states. It should hold at any point that the contents of {blocks_}
+    /// and {states_} is the same, which is implemented in
+    /// {BlocksAndStatesInvariant}.
     pub states_: compiler_PersistentMap_7e2e3<pair<*mut Node, usize>, NodeState>,
 }
 
@@ -54,6 +54,8 @@ impl ControlPathState<BranchCondition, 0> {
         (*this).blocks_.op_ne_FunctionalList_FunctionalList_BranchCondition_ref((*other).blocks_)
     }
 
+    /// Returns the {NodeState} assigned to node, or the default value
+    /// {NodeState()} if it is not assigned.
     pub unsafe fn compiler_LookupState_Node_ptr_const_caadc(this: *const Self, node: *mut Node) -> BranchCondition {
         if 0 == kUniqueInstance {
             return *PersistentMap_71cd::Get_pair_Node_ptr_usize_ref(
@@ -75,6 +77,8 @@ impl ControlPathState<BranchCondition, 0> {
         BranchCondition::new()
     }
 
+    /// Adds a state in the current code block, or a new block if the block list is
+    /// empty.
     pub unsafe fn AddState_BranchCondition(
         this: *mut Self,
         zone: *mut Zone,
@@ -110,6 +114,7 @@ impl ControlPathState<BranchCondition, 0> {
         );
     }
 
+    /// Adds a state in a new block.
     pub unsafe fn AddStateInNewBlock_BranchCondition(
         this: *mut Self,
         zone: *mut Zone,
@@ -136,6 +141,8 @@ impl ControlPathState<BranchCondition, 0> {
         FunctionalList::<FunctionalList<BranchCondition>>::PushFront(&raw mut (*this).blocks_, new_block, zone);
     }
 
+    /// Reset this {ControlPathState} to its longest prefix that is common with
+    /// {other}.
     pub unsafe fn ResetToCommonAncestor_ControlPathState_BranchCondition_0(this: *mut Self, mut other: Self) {
         while other.blocks_.Size() > (*this).blocks_.Size() {
             FunctionalList::<FunctionalList<BranchCondition>>::DropFront(&raw mut other.blocks_);
@@ -309,36 +316,36 @@ impl ControlPathState<NodeWithType, 1> {
     }
 }
 
-impl<NodeState: Copy, const node_uniqueness: u32> ControlPathState<NodeState, node_uniqueness> {
+impl<NodeState: Copy, const NODE_UNIQUENESS: u32> ControlPathState<NodeState, NODE_UNIQUENESS> {
     #[inline]
     pub unsafe fn IsEmpty(this: *mut Self) -> bool { (*this).blocks_.Size() == 0 }
 
     #[inline]
     pub unsafe fn depth(this: *mut Self, depth_if_multiple_instances: usize) -> usize {
-        if node_uniqueness == kMultipleInstances { depth_if_multiple_instances } else { 0 }
+        if NODE_UNIQUENESS == kMultipleInstances { depth_if_multiple_instances } else { 0 }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AdvancedReducerWithControlPathState<NodeState, const node_uniqueness: u32> {
+pub struct AdvancedReducerWithControlPathState<NodeState, const NODE_UNIQUENESS: u32> {
     pub base: AdvancedReducer,
     pub zone_: *mut Zone,
-    // Maps each control node to the node's current state.
-    // If the information is nullptr, then we have not calculated the information
-    // yet.
-    pub node_states_: NodeAuxData<ControlPathState<NodeState, node_uniqueness>>,
+    /// Maps each control node to the node's current state.
+    /// If the information is nullptr, then we have not calculated the information
+    /// yet.
+    pub node_states_: NodeAuxData<ControlPathState<NodeState, NODE_UNIQUENESS>>,
     pub reduced_: NodeAuxData<bool>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AdvancedReducerWithControlPathState_vtable<NodeState, const node_uniqueness: u32> {
-    pub destroy: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, node_uniqueness>),
-    pub delete: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, node_uniqueness>),
-    pub reducer_name: unsafe fn(*const AdvancedReducerWithControlPathState<NodeState, node_uniqueness>) -> *const i8,
-    pub Finalize: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, node_uniqueness>),
-    pub Reduce: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, node_uniqueness>, *mut Node) -> Reduction,
+pub struct AdvancedReducerWithControlPathState_vtable<NodeState, const NODE_UNIQUENESS: u32> {
+    pub destroy: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS>),
+    pub delete: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS>),
+    pub reducer_name: unsafe fn(*const AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS>) -> *const i8,
+    pub Finalize: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS>),
+    pub Reduce: unsafe fn(*mut AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS>, *mut Node) -> Reduction,
 }
 
 pub static AdvancedReducerWithControlPathState_BranchCondition_0_VTABLE: rt::Const<(
@@ -401,6 +408,7 @@ impl AdvancedReducerWithControlPathState<BranchCondition, 0> {
         )
     }
 
+    /// Update the state of {state_owner} to {new_state}.
     pub unsafe fn UpdateStates_Node_ptr_ControlPathState_BranchCondition_0(
         this: *mut Self,
         state_owner: *mut Node,
@@ -419,6 +427,9 @@ impl AdvancedReducerWithControlPathState<BranchCondition, 0> {
         Reducer::NoChange()
     }
 
+    /// Update the state of {state_owner} to {prev_states}, plus {additional_state}
+    /// assigned to {additional_node}. Force the new state in a new block if
+    /// {in_new_block}.
     pub unsafe fn UpdateStates_Node_ptr_ControlPathState_BranchCondition_0_Nod(
         this: *mut Self,
         state_owner: *mut Node,
@@ -557,7 +568,7 @@ impl AdvancedReducerWithControlPathState<NodeWithType, 1> {
     }
 }
 
-impl<NodeState: Copy, const node_uniqueness: u32> AdvancedReducerWithControlPathState<NodeState, node_uniqueness> {
+impl<NodeState: Copy, const NODE_UNIQUENESS: u32> AdvancedReducerWithControlPathState<NodeState, NODE_UNIQUENESS> {
     #[inline]
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone_ }
 

@@ -30,6 +30,9 @@ use crate::src::sandbox::segmented_table::{
 use rt::offset_of;
 
 impl WasmCodePointerTableEntry {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Set the entry to point to a given entrypoint.
     #[inline]
     pub unsafe fn MakeCodePointerEntry(this: *mut Self, entrypoint: usize, signature_hash: usize) {
         __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, entrypoint, memory_order_relaxed);
@@ -43,6 +46,7 @@ impl WasmCodePointerTableEntry {
         __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, entrypoint, memory_order_relaxed);
     }
 
+    /// Load code entrypoint pointer stored in this entry.
     #[inline]
     pub unsafe fn GetEntrypointWithoutSignatureCheck(this: *const Self) -> usize {
         __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -51,6 +55,8 @@ impl WasmCodePointerTableEntry {
         )
     }
 
+    /// Make this entry a freelist entry, containing the index of the next entry
+    /// on the freelist.
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
         __atomic_base_usize_0::store(
@@ -61,6 +67,7 @@ impl WasmCodePointerTableEntry {
         (*this).signature_hash_ = kInvalidWasmSignatureHash;
     }
 
+    /// Get the index of the next entry on the freelist.
     #[inline]
     pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> u32 {
         __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -71,6 +78,7 @@ impl WasmCodePointerTableEntry {
 }
 
 impl WasmCodePointerTable {
+    /// Read the entrypoint at a given index.
     #[inline]
     pub unsafe fn GetEntrypointWithoutSignatureCheck(this: *const Self, index: WasmCodePointer) -> usize {
         WasmCodePointerTableEntry::GetEntrypointWithoutSignatureCheck(SegmentedTable::<
@@ -82,6 +90,8 @@ impl WasmCodePointerTable {
         ))
     }
 
+    /// Sets the entrypoint of the entry referenced by the given index.
+    /// You need to hold a `WriteScope` while calling it.
     #[inline]
     pub unsafe fn UpdateEntrypointUnlocked(
         this: *mut Self,
@@ -135,6 +145,7 @@ impl WasmCodePointerTable {
         );
     }
 
+    /// Allocates a new entry in the table and optionally initialize it.
     #[inline]
     pub unsafe fn AllocateAndInitializeEntry(
         this: *mut Self,
@@ -154,6 +165,7 @@ impl WasmCodePointerTable {
         index
     }
 
+    /// Access the Freelist head, retrying if the retry marker is seen.
     #[inline(always)]
     pub unsafe fn ReadFreelistHead(
         this: *mut Self,
@@ -180,6 +192,13 @@ impl WasmCodePointerTable {
             if Self::TryAllocateFromFreelist(this, &raw mut allocated_entry) {
                 return WasmCodePointer::new_u32(allocated_entry);
             }
+            // This is essentially DCLP (see
+            // https://preshing.com/20130930/double-checked-locking-is-fixed-in-cpp11/)
+            // and so requires an acquire load as well as a release store in
+            // AllocateTableSegment() to prevent reordering of memory accesses, which
+            // could for example cause one thread to read a freelist entry before it
+            // has been properly initialized.
+
             // The freelist is empty. We take a lock to avoid another thread from
             // allocating a new segment in the meantime. However, the freelist can
             // still grow if another thread frees an entry, so we'll merge the
@@ -221,6 +240,11 @@ impl WasmCodePointerTable {
         }
     }
 
+    /// Try to allocate the first entry of the freelist.
+    ///
+    /// This method is mostly a wrapper around an atomic compare-and-swap which
+    /// replaces the current freelist head with the next entry in the freelist,
+    /// thereby allocating the entry at the start of the freelist.
     #[inline(always)]
     pub unsafe fn TryAllocateFromFreelist(this: *mut Self, index: *mut u32) -> bool {
         loop {
@@ -262,6 +286,8 @@ impl WasmCodePointerTable {
         }
     }
 
+    /// Not atomic and should only be used if you have exclusive access to the
+    /// freelist.
     #[inline(always)]
     pub unsafe fn AllocateEntryFromFreelistNonAtomic(
         this: *mut Self,
@@ -282,6 +308,7 @@ impl WasmCodePointerTable {
         index
     }
 
+    /// Free an entry, which will add it to the free list.
     #[inline]
     pub unsafe fn FreeEntry(this: *mut Self, entry: WasmCodePointer) {
         // TODO(sroettger): adding to the inline freelist requires a WriteScope. We
@@ -294,6 +321,7 @@ impl WasmCodePointerTable {
         );
     }
 
+    /// Atomically link a freelist into the current freelist head.
     #[inline(always)]
     pub unsafe fn LinkFreelist(
         this: *mut Self,
@@ -317,6 +345,9 @@ impl WasmCodePointerTable {
                     ),
                     current_head.next(),
                 );
+                // This must be a release store since we previously wrote the freelist
+                // entries in AllocateTableSegment() and we need to prevent the writes from
+                // being reordered past this store. See AllocateEntry() for more details.
             }
             if __Cr___atomic_base_FreelistHead_0_031f4::compare_exchange_strong_FreelistHead_ref(
                 &raw mut (*this).freelist_head_.base,
@@ -330,7 +361,9 @@ impl WasmCodePointerTable {
         new_head
     }
 
+    /// The table should be initialized exactly once before use.
     pub unsafe fn Initialize(this: *mut Self) {
+        // no read only size
         SegmentedTableBase::Initialize(
             this as *mut SegmentedTableBase,
             kWasmCodePointerTableReservationSize,
@@ -339,6 +372,7 @@ impl WasmCodePointerTable {
         );
     }
 
+    /// Free any resources used by the table.
     pub unsafe fn TearDown(this: *mut Self) {
         Self::FreeNativeFunctionHandles(this);
         Self::SweepSegments(this, 0);
@@ -360,6 +394,8 @@ pub unsafe fn GetProcessWideWasmCodePointerTable() -> *mut WasmCodePointerTable 
 }
 
 impl WasmCodePointerTable {
+    /// Helper functions for converting a freelist to a vector and back.
+    /// Freelist access is not atomic.
     pub unsafe fn FreelistToVector(
         ret: *mut vector_BigO,
         this: *mut Self,
@@ -409,6 +445,8 @@ impl WasmCodePointerTable {
         new_freelist
     }
 
+    /// Iterate through the freelist to find and unmap empty segments. Will return
+    /// early if there's less than `threshold` many elements in the freelist.
     pub unsafe fn SweepSegments(this: *mut Self, mut threshold: usize) {
         if threshold < SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b {
             // We need at least a whole empty segment if we want to sweep anything.
@@ -421,6 +459,7 @@ impl WasmCodePointerTable {
             if (initial_head.length() as usize) < threshold {
                 return;
             }
+            // Try to unlink the freelist. If it fails, try again.
             if __Cr___atomic_base_FreelistHead_0_031f4::compare_exchange_strong_FreelistHead_ref(
                 &raw mut (*this).freelist_head_.base,
                 &raw mut initial_head,
@@ -430,10 +469,17 @@ impl WasmCodePointerTable {
                 break;
             }
         }
+        // We unlinked the whole free list, so we have exclusive access to it at
+        // this point.
+
+        // Now search for empty segments (== all entries are freelist entries) and
+        // unlink them.
+
         rt::local!(freelist_entries, vector_BigO);
         Self::FreelistToVector(freelist_entries, this, initial_head);
         let _freelist_entries = rt::guard(freelist_entries);
         sort___wrap_iter_u32_ptr(vector_BigO::begin(freelist_entries), vector_BigO::end(freelist_entries));
+        // The minimum threshold is kEntriesPerSegment.
         // We iterate over all freelist entries and copy them over to a new vector,
         // while skipping and unmapping empty segments.
         let mut new_freelist_entries = vector_BigO::new();
@@ -462,6 +508,8 @@ impl WasmCodePointerTable {
         if vector_BigO::empty(&raw const new_freelist_entries) {
             return;
         }
+        // Finally, add the new freelist back.
+
         let last_element = *vector_BigO::back(&raw mut new_freelist_entries);
         let new_freelist: SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728> = {
             rt::temp!(t_1, vector_BigO);
@@ -471,6 +519,7 @@ impl WasmCodePointerTable {
         Self::LinkFreelist(this, new_freelist, last_element);
     }
 
+    /// Add an entry for a native function address, used by the C API.
     pub unsafe fn GetOrCreateHandleForNativeFunction(this: *mut Self, addr: usize) -> WasmCodePointer {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).native_function_map_mutex_));
         let it = map_usize_WasmCodePointer::__Cr_find_usize_ref_61bb7(
@@ -491,6 +540,7 @@ impl WasmCodePointerTable {
         handle
     }
 
+    /// Compare the address of the entry.
     pub unsafe fn EntrypointEqualTo(this: *mut Self, index: WasmCodePointer, address: usize) -> bool {
         WasmCodePointerTableEntry::GetEntrypointWithoutSignatureCheck(SegmentedTable::<
             WasmCodePointerTableEntry,
@@ -501,6 +551,7 @@ impl WasmCodePointerTable {
         )) == address
     }
 
+    /// Free all handles in the `native_function_map_`.
     pub unsafe fn FreeNativeFunctionHandles(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).native_function_map_mutex_));
         let mut begin_1 = map_usize_WasmCodePointer::begin::<__tree_node_c255>(&raw mut (*this).native_function_map_);
@@ -516,12 +567,12 @@ impl WasmCodePointerTable {
     }
 }
 
-// Defines the entries in the WasmCodePointerTable and specifies the encoding.
-// When entries are in use, they contain the address of a valid Wasm code entry,
-// while free entries contain an index to the next element in the freelist.
-//
-// All reads and writes use relaxed memory ordering and need to be synchronized
-// by the caller.
+/// Defines the entries in the WasmCodePointerTable and specifies the encoding.
+/// When entries are in use, they contain the address of a valid Wasm code entry,
+/// while free entries contain an index to the next element in the freelist.
+///
+/// All reads and writes use relaxed memory ordering and need to be synchronized
+/// by the caller.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTableEntry {
@@ -530,28 +581,28 @@ pub struct WasmCodePointerTableEntry {
 }
 
 impl WasmCodePointerTableEntry {
-    // We write-protect the WasmCodePointerTable on platforms that support it for
-    // forward-edge CFI.
+    /// We write-protect the WasmCodePointerTable on platforms that support it for
+    /// forward-edge CFI.
     pub const IsWriteProtected: bool = true;
 }
 
-// A table for storing valid Wasm code entrypoints. This table allows enforcing
-// forward-edge CFI for Wasm calls:
-// * The table gets write-protected (e.g. with pkeys) to prevent corruption of
-//   entries.
-// * At write time, we will check that the value is a valid entrypoint as
-//   tracked in our CFI metadata.
-// * Wasm calls can then be replaced with a bounds-checked table lookup + call
-//   to enforce that only valid entrypoints can be called.
-//
-// All methods are thread-safe if not specified otherwise.
+/// A table for storing valid Wasm code entrypoints. This table allows enforcing
+/// forward-edge CFI for Wasm calls:
+/// * The table gets write-protected (e.g. with pkeys) to prevent corruption of
+///   entries.
+/// * At write time, we will check that the value is a valid entrypoint as
+///   tracked in our CFI metadata.
+/// * Wasm calls can then be replaced with a bounds-checked table lookup + call
+///   to enforce that only valid entrypoints can be called.
+///
+/// All methods are thread-safe if not specified otherwise.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTable {
     pub base: SegmentedTable<WasmCodePointerTableEntry, 134217728>,
     pub freelist_head_: __Cr_atomic_FreelistHead_69598,
-    // The mutex is used to avoid two threads from concurrently allocating
-    // segments and using more memory than needed.
+    /// The mutex is used to avoid two threads from concurrently allocating
+    /// segments and using more memory than needed.
     pub segment_allocation_mutex_: Mutex,
     pub native_function_map_mutex_: Mutex,
     pub native_function_map_: map_usize_WasmCodePointer,
@@ -573,8 +624,8 @@ impl WasmCodePointerTable {
 
     pub const kOffsetOfSignatureHash: i32 = offset_of!(WasmCodePointerTableEntry, signature_hash_) as i32;
 
-    // This marker is used to temporarily unlink the freelist to get exclusive
-    // access.
+    /// This marker is used to temporarily unlink the freelist to get exclusive
+    /// access.
     pub const kRetryMarker: SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728> =
         SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728> {
             next_: 0xffffffff,

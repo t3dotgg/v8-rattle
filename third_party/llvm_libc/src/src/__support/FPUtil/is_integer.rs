@@ -15,8 +15,10 @@
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::countr_zero_usize;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPLayout_2, FPStorage};
 
-// Check if x is an odd integer: its lowest set significand bit must be at the
-// unit position, so x_e + lsb == UNIT_EXPONENT.
+// These helpers require finite inputs.
+
+/// Check if x is an odd integer: its lowest set significand bit must be at the
+/// unit position, so x_e + lsb == UNIT_EXPONENT.
 #[inline]
 pub unsafe fn is_odd_integer_f64(x: f64) -> bool {
     let xbits = FPBits_f64::new_f64_0(x);
@@ -27,8 +29,8 @@ pub unsafe fn is_odd_integer_f64(x: f64) -> bool {
     x_e.wrapping_add(lsb) == UNIT_EXPONENT
 }
 
-// Check if x is an integer: its lowest set significand bit must be at or above
-// the unit position, so x_e + lsb >= UNIT_EXPONENT.
+/// Check if x is an integer: its lowest set significand bit must be at or above
+/// the unit position, so x_e + lsb >= UNIT_EXPONENT.
 #[inline]
 pub unsafe fn is_integer_f64(x: f64) -> bool {
     let xbits = FPBits_f64::new_f64_0(x);

@@ -25,7 +25,7 @@ impl temporal_rs_ArithmeticOverflow {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Constrain } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: ArithmeticOverflow_Value) -> Self { Self { value: v } }
 

@@ -51,6 +51,9 @@ impl FunctionTester {
         rt::check!(_cmp, V8_Fatal, c"0u == flags_ & ~supported_flags");
     }
 
+    /// Assumes JSTrampolineDescriptor call interface.
+    /// TODO(ishell): deduce param count from Code object and make sure it works
+    /// for kDontAdaptArgumentsSentinel.
     pub unsafe fn ctor_DirectHandle_Code(this: *mut Self, code: DirectHandle<Code>, param_count: i32) {
         InitializedHandleScope::ctor(this as *mut InitializedHandleScope, std::ptr::null_mut::<Isolate>());
         (*this).isolate = InitializedHandleScope::main_isolate(this as *mut InitializedHandleScope);

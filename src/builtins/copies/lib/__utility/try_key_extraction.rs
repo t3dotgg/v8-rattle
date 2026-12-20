@@ -51,11 +51,11 @@ pub unsafe fn __try_key_extraction_impl_string_519f(
     )
 }
 
-// This function tries extracting the given _KeyT from _Args...
-// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
-// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
-//
-// Both `__with_key` and `__without_key` must take all arguments by reference.
+/// This function tries extracting the given _KeyT from _Args...
+/// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
+/// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
+///
+/// Both `__with_key` and `__without_key` must take all arguments by reference.
 pub unsafe fn __try_key_extraction_pair_usize_usize_8d9b(
     __with_key: __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078,
     __without_key: __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1090,

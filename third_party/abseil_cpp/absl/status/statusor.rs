@@ -165,11 +165,23 @@ impl BadStatusOrAccess {
         string::ctor(&raw mut (*this).what_);
     }
 
+    /// BadStatusOrAccess::what()
+    ///
+    /// Returns the associated explanatory string of the `absl::StatusOr<T>`
+    /// object's error code. This function contains information about the failing
+    /// status, but its exact formatting may change and should not be depended on.
+    ///
+    /// The pointer of this string is guaranteed to be valid until any non-const
+    /// function is invoked on the exception object.
     pub unsafe fn what(this: *const Self) -> *const i8 {
         Self::InitWhat(this);
         string::__Cr_c_str_const_e0295(&raw const (*(this as *mut Self)).what_)
     }
 
+    /// BadStatusOrAccess::status()
+    ///
+    /// Returns the associated `absl::Status` of the `absl::StatusOr<T>` object's
+    /// error.
     pub unsafe fn status(this: *const Self) -> *const Status { &raw const (*this).status_ }
 
     pub unsafe fn InitWhat(this: *const Self) {
@@ -214,6 +226,7 @@ impl BadStatusOrAccess_InitWhat_Lambda {
 }
 
 impl Helper {
+    /// Move type-agnostic error handling to the .cc.
     pub unsafe fn HandleInvalidStatusCtorArg(status: *mut Status) {
         let mut kMessage: *const i8 = c"An OK status is not a valid constructor argument to StatusOr<T>".as_ptr();
         let absl_raw_log_internal_filename: *const i8 =
@@ -307,22 +320,22 @@ pub unsafe fn ThrowBadStatusOrAccess(status: *mut Status) -> ! {
     rt::trap()
 }
 
-// BadStatusOrAccess
-//
-// This class defines the type of object to throw (if exceptions are enabled),
-// when accessing the value of an `absl::StatusOr<T>` object that does not
-// contain a value. This behavior is analogous to that of
-// `std::bad_optional_access` in the case of accessing an invalid
-// `std::optional` value.
-//
-// Example:
-//
-// try {
-//   absl::StatusOr<int> v = FetchInt();
-//   DoWork(v.value());  // Accessing value() when not "OK" may throw
-// } catch (absl::BadStatusOrAccess& ex) {
-//   LOG(ERROR) << ex.status();
-// }
+/// BadStatusOrAccess
+///
+/// This class defines the type of object to throw (if exceptions are enabled),
+/// when accessing the value of an `absl::StatusOr<T>` object that does not
+/// contain a value. This behavior is analogous to that of
+/// `std::bad_optional_access` in the case of accessing an invalid
+/// `std::optional` value.
+///
+/// Example:
+///
+/// try {
+///   absl::StatusOr<int> v = FetchInt();
+///   DoWork(v.value());  // Accessing value() when not "OK" may throw
+/// } catch (absl::BadStatusOrAccess& ex) {
+///   LOG(ERROR) << ex.status();
+/// }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BadStatusOrAccess {
@@ -369,75 +382,75 @@ impl BadStatusOrAccess {
     }
 }
 
-// absl::StatusOr<T>
-//
-// The `absl::StatusOr<T>` class template is a union of an `absl::Status` object
-// and an object of type `T`. The `absl::StatusOr<T>` models an object that is
-// either a usable object, or an error (of type `absl::Status`) explaining why
-// such an object is not present. An `absl::StatusOr<T>` is typically the return
-// value of a function which may fail.
-//
-// An `absl::StatusOr<T>` can never hold an "OK" status (an
-// `absl::StatusCode::kOk` value); instead, the presence of an object of type
-// `T` indicates success. Instead of checking for a `kOk` value, use the
-// `absl::StatusOr<T>::ok()` member function. (It is for this reason, and code
-// readability, that using the `ok()` function is preferred for `absl::Status`
-// as well.)
-//
-// Example:
-//
-//   StatusOr<Foo> result = DoBigCalculationThatCouldFail();
-//   if (result.ok()) {
-//     result->DoSomethingCool();
-//   } else {
-//     LOG(ERROR) << result.status();
-//   }
-//
-// Accessing the object held by an `absl::StatusOr<T>` should be performed via
-// `operator*` or `operator->`, after a call to `ok()` confirms that the
-// `absl::StatusOr<T>` holds an object of type `T`:
-//
-// Example:
-//
-//   absl::StatusOr<int> i = GetCount();
-//   if (i.ok()) {
-//     updated_total += *i;
-//   }
-//
-// NOTE: using `absl::StatusOr<T>::value()` when no valid value is present will
-// throw an exception if exceptions are enabled or terminate the process when
-// exceptions are not enabled.
-//
-// Example:
-//
-//   StatusOr<Foo> result = DoBigCalculationThatCouldFail();
-//   const Foo& foo = result.value();    // Crash/exception if no value present
-//   foo.DoSomethingCool();
-//
-// A `absl::StatusOr<T*>` can be constructed from a null pointer like any other
-// pointer value, and the result will be that `ok()` returns `true` and
-// `value()` returns `nullptr`. Checking the value of pointer in an
-// `absl::StatusOr<T*>` generally requires a bit more care, to ensure both that
-// a value is present and that value is not null:
-//
-//  StatusOr<std::unique_ptr<Foo>> result = FooFactory::MakeNewFoo(arg);
-//  if (!result.ok()) {
-//    LOG(ERROR) << result.status();
-//  } else if (*result == nullptr) {
-//    LOG(ERROR) << "Unexpected null pointer";
-//  } else {
-//    (*result)->DoSomethingCool();
-//  }
-//
-// Example factory implementation returning StatusOr<T>:
-//
-//  StatusOr<Foo> FooFactory::MakeFoo(int arg) {
-//    if (arg <= 0) {
-//      return absl::Status(absl::StatusCode::kInvalidArgument,
-//                          "Arg must be positive");
-//    }
-//    return Foo(arg);
-//  }
+/// absl::StatusOr<T>
+///
+/// The `absl::StatusOr<T>` class template is a union of an `absl::Status` object
+/// and an object of type `T`. The `absl::StatusOr<T>` models an object that is
+/// either a usable object, or an error (of type `absl::Status`) explaining why
+/// such an object is not present. An `absl::StatusOr<T>` is typically the return
+/// value of a function which may fail.
+///
+/// An `absl::StatusOr<T>` can never hold an "OK" status (an
+/// `absl::StatusCode::kOk` value); instead, the presence of an object of type
+/// `T` indicates success. Instead of checking for a `kOk` value, use the
+/// `absl::StatusOr<T>::ok()` member function. (It is for this reason, and code
+/// readability, that using the `ok()` function is preferred for `absl::Status`
+/// as well.)
+///
+/// Example:
+///
+///   StatusOr<Foo> result = DoBigCalculationThatCouldFail();
+///   if (result.ok()) {
+///     result->DoSomethingCool();
+///   } else {
+///     LOG(ERROR) << result.status();
+///   }
+///
+/// Accessing the object held by an `absl::StatusOr<T>` should be performed via
+/// `operator*` or `operator->`, after a call to `ok()` confirms that the
+/// `absl::StatusOr<T>` holds an object of type `T`:
+///
+/// Example:
+///
+///   absl::StatusOr<int> i = GetCount();
+///   if (i.ok()) {
+///     updated_total += *i;
+///   }
+///
+/// NOTE: using `absl::StatusOr<T>::value()` when no valid value is present will
+/// throw an exception if exceptions are enabled or terminate the process when
+/// exceptions are not enabled.
+///
+/// Example:
+///
+///   StatusOr<Foo> result = DoBigCalculationThatCouldFail();
+///   const Foo& foo = result.value();    // Crash/exception if no value present
+///   foo.DoSomethingCool();
+///
+/// A `absl::StatusOr<T*>` can be constructed from a null pointer like any other
+/// pointer value, and the result will be that `ok()` returns `true` and
+/// `value()` returns `nullptr`. Checking the value of pointer in an
+/// `absl::StatusOr<T*>` generally requires a bit more care, to ensure both that
+/// a value is present and that value is not null:
+///
+///  StatusOr<std::unique_ptr<Foo>> result = FooFactory::MakeNewFoo(arg);
+///  if (!result.ok()) {
+///    LOG(ERROR) << result.status();
+///  } else if (*result == nullptr) {
+///    LOG(ERROR) << "Unexpected null pointer";
+///  } else {
+///    (*result)->DoSomethingCool();
+///  }
+///
+/// Example factory implementation returning StatusOr<T>:
+///
+///  StatusOr<Foo> FooFactory::MakeFoo(int arg) {
+///    if (arg <= 0) {
+///      return absl::Status(absl::StatusCode::kInvalidArgument,
+///                          "Arg must be positive");
+///    }
+///    return Foo(arg);
+///  }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusOr<T, U> {
@@ -455,17 +468,17 @@ impl<T: Copy> StatusOr<T, internal_statusor_StatusOrData_c3f43<T>> {
         );
     }
 
-    // Constructs a new `absl::StatusOr<T>` with a non-ok status. After calling
-    // this constructor, `this->ok()` will be `false` and calls to `value()` will
-    // crash, or produce an exception if exceptions are enabled.
-    //
-    // The constructor also takes any type `U` that is convertible to
-    // `absl::Status`. This constructor is explicit if an only if `U` is not of
-    // type `absl::Status` and the conversion from `U` to `Status` is explicit.
-    //
-    // REQUIRES: !Status(std::forward<U>(v)).ok(). This requirement is DCHECKed.
-    // In optimized builds, passing absl::OkStatus() here will have the effect
-    // of passing absl::StatusCode::kInternal as a fallback.
+    /// Constructs a new `absl::StatusOr<T>` with a non-ok status. After calling
+    /// this constructor, `this->ok()` will be `false` and calls to `value()` will
+    /// crash, or produce an exception if exceptions are enabled.
+    ///
+    /// The constructor also takes any type `U` that is convertible to
+    /// `absl::Status`. This constructor is explicit if an only if `U` is not of
+    /// type `absl::Status` and the conversion from `U` to `Status` is explicit.
+    ///
+    /// REQUIRES: !Status(std::forward<U>(v)).ok(). This requirement is DCHECKed.
+    /// In optimized builds, passing absl::OkStatus() here will have the effect
+    /// of passing absl::StatusCode::kInternal as a fallback.
     #[inline]
     pub unsafe fn absl_ctor_Status_ref_374_99855(this: *mut Self, v: *mut Status) {
         internal_statusor_StatusOrData_c3f43::<T>::internal_statusor_ctor_Status_ref_338_47697(
@@ -482,13 +495,13 @@ impl<T: Copy> StatusOr<T, internal_statusor_StatusOrData_c3f43<T>> {
         );
     }
 
-    // Constructs the inner value `T` in-place using the provided args, using the
-    // `T(U)` (direct-initialization) constructor. This constructor is only valid
-    // if `T` can be constructed from a `U`. Can accept move or copy constructors.
-    //
-    // This constructor is explicit if `U` is not convertible to `T`. To avoid
-    // ambiguity, this constructor is disabled if `U` is a `StatusOr<J>`, where
-    // `J` is convertible to `T`.
+    /// Constructs the inner value `T` in-place using the provided args, using the
+    /// `T(U)` (direct-initialization) constructor. This constructor is only valid
+    /// if `T` can be constructed from a `U`. Can accept move or copy constructors.
+    ///
+    /// This constructor is explicit if `U` is not convertible to `T`. To avoid
+    /// ambiguity, this constructor is disabled if `U` is a `StatusOr<J>`, where
+    /// `J` is convertible to `T`.
     #[inline]
     pub unsafe fn absl_ctor_T_442_15f49(this: *mut Self, u: T) {
         Self::absl_ctor_in_place_t_T_783_661af(this, in_place, u);
@@ -499,9 +512,25 @@ impl<T: Copy> StatusOr<T, internal_statusor_StatusOrData_c3f43<T>> {
         Self::absl_ctor_in_place_t_T_783_faed7(this, in_place, u);
     }
 
+    /// StatusOr<T>::ok()
+    ///
+    /// Returns whether or not this `absl::StatusOr<T>` holds a `T` value. This
+    /// member function is analogous to `absl::Status::ok()` and should be used
+    /// similarly to check the status of return values.
+    ///
+    /// Example:
+    ///
+    /// StatusOr<Foo> result = DoBigCalculationThatCouldFail();
+    /// if (result.ok()) {
+    ///    // Handle result
+    /// else {
+    ///    // Handle error
+    /// }
     #[inline]
     pub unsafe fn absl_ok_const_2a577(this: *const Self) -> bool { Status::ok(&raw const (*this).base.status_) }
 
+    /// Constructs the inner value `T` in-place using the provided args, using the
+    /// `T(args...)` constructor.
     pub unsafe fn absl_ctor_in_place_t_T_783_661af(this: *mut Self, p1: in_place_t, args: T) {
         internal_statusor_StatusOrData_c3f43::<T>::internal_statusor_ctor_in_place_t_T_330_4587f(
             this as *mut internal_statusor_StatusOrData_c3f43<T>,

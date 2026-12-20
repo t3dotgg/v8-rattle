@@ -47,10 +47,10 @@ use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compa
     ChooseOffset, ContainerDictionary, DictionaryEntry, TablesOfRecentCompares,
 };
 
-// Trying to copy a segment from `from` to `to`, with given offsets.
-// Invalid offset that cause boundary check failures will make this function
-// return false. `is_self` tells the function whether `from` and `to` points
-// to the same object. Returns `true` iff copying results in `to` being mutated.
+/// Trying to copy a segment from `from` to `to`, with given offsets.
+/// Invalid offset that cause boundary check failures will make this function
+/// return false. `is_self` tells the function whether `from` and `to` points
+/// to the same object. Returns `true` iff copying results in `to` being mutated.
 pub unsafe fn CopyPart_0_string(
     from: *const string,
     to: *mut string,
@@ -223,11 +223,11 @@ pub unsafe fn CopyPart_0_vector_u16(
     mutated
 }
 
-// Trying to insert a segment from `from` to `to`, with given offsets.
-// Invalid offset that cause boundary check failures will make this function
-// return false. `is_self` tells the function whether `from` and `to` points
-// to the same object. Returns `true` iff insertion results in `to` being
-// mutated.
+/// Trying to insert a segment from `from` to `to`, with given offsets.
+/// Invalid offset that cause boundary check failures will make this function
+/// return false. `is_self` tells the function whether `from` and `to` points
+/// to the same object. Returns `true` iff insertion results in `to` being
+/// mutated.
 pub unsafe fn InsertPart_0_string(
     from: *const string,
     to: *mut string,
@@ -287,7 +287,7 @@ where
         return mutated;
     }
     mutated = true;
-    __Cr_vector_a38e9::<T, allocator<T>>::__Cr_insert_T_T_T_539_3e311(
+    __Cr_vector_a38e9::<T, allocator<T>>::__Cr_insert_T_T_T_542_3e311(
         to,
         __wrap_iter::<*const T>::new_T_56(__Cr_next_T_isize_28_989f9::<T>(
             __Cr_vector_a38e9::<T, allocator<T>>::begin(to),
@@ -318,10 +318,10 @@ pub unsafe fn GetOrGuessPositionHint(
     }
 }
 
-// Try to copy `dict_entry.value` to `val`:
-// If `dict_entry` has a position hint, copy to that offset; otherwise,
-// guess a position hint. Return the copied-to position if mutation succeed,
-// otherwise std::nullopt. Return true iff `val` is successfully mutated.
+/// Try to copy `dict_entry.value` to `val`:
+/// If `dict_entry` has a position hint, copy to that offset; otherwise,
+/// guess a position hint. Return the copied-to position if mutation succeed,
+/// otherwise std::nullopt. Return true iff `val` is successfully mutated.
 pub unsafe fn CopyFromDictionaryEntry_0_string(
     dict_entry: *const DictionaryEntry<string>,
     prng: BitGenRef,
@@ -419,8 +419,8 @@ pub unsafe fn CopyFromDictionaryEntry_0_vector_u16(
     )
 }
 
-// The same as above, but set `permanent_dict_candidate` iff successfully
-// mutated.
+/// The same as above, but set `permanent_dict_candidate` iff successfully
+/// mutated.
 pub unsafe fn CopyFromDictionaryEntry_0_string_optional_DictionaryEntry_string_ref(
     dict_entry: *const DictionaryEntry<string>,
     prng: BitGenRef,
@@ -562,10 +562,10 @@ pub unsafe fn CopyFromDictionaryEntry_0_vector_u16_optional_DictionaryEntry_vect
     mutated
 }
 
-// Try to insert `dict_entry.value` to `val`:
-// If `dict_entry` has a position hint, copy to that offset; otherwise,
-// guess a position hint. Return the inserted-to position if mutation succeed,
-// otherwise std::nullopt. Return true iff successfully mutated.
+/// Try to insert `dict_entry.value` to `val`:
+/// If `dict_entry` has a position hint, copy to that offset; otherwise,
+/// guess a position hint. Return the inserted-to position if mutation succeed,
+/// otherwise std::nullopt. Return true iff successfully mutated.
 pub unsafe fn InsertFromDictionaryEntry_0_string(
     dict_entry: *const DictionaryEntry<string>,
     prng: BitGenRef,
@@ -617,8 +617,8 @@ where
     )
 }
 
-// The same as above, but set `permanent_dict_candidate` iff successfully
-// mutated.
+/// The same as above, but set `permanent_dict_candidate` iff successfully
+/// mutated.
 pub unsafe fn InsertFromDictionaryEntry_0_string_optional_DictionaryEntry_string_ref(
     dict_entry: *const DictionaryEntry<string>,
     prng: BitGenRef,
@@ -713,6 +713,8 @@ pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_string(
     mut max_size: usize,
 ) -> bool {
     let mut mutated = false;
+    // Temporary dictionary replace contents from position hint.
+    // Temporary dictionary insert into position hint.
     internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_a0668(
         prng,
         ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<string> {
@@ -743,6 +745,8 @@ pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_vector_i32(
     mut max_size: usize,
 ) -> bool {
     let mut mutated = false;
+    // Temporary dictionary replace contents from position hint.
+    // Temporary dictionary insert into position hint.
     internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_edc4d(
         prng,
         ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<vector_i32> {
@@ -773,6 +777,8 @@ pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_vector_u8(
     mut max_size: usize,
 ) -> bool {
     let mut mutated = false;
+    // Temporary dictionary replace contents from position hint.
+    // Temporary dictionary insert into position hint.
     internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_f83ac(
         prng,
         ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<vector_JsType> {
@@ -803,6 +809,8 @@ pub unsafe fn ApplyDictionaryMutationAndSavePermanentCandidate_vector_u16(
     mut max_size: usize,
 ) -> bool {
     let mut mutated = false;
+    // Temporary dictionary replace contents from position hint.
+    // Temporary dictionary insert into position hint.
     internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_10b96(
         prng,
         ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<vector_u16> {
@@ -943,7 +951,7 @@ impl<T: Copy> ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<__Cr_v
     }
 }
 
-// Replace or insert the dictionary contents to position hints.
+/// Replace or insert the dictionary contents to position hints.
 pub unsafe fn MemoryDictionaryMutation_string(
     val: *mut string,
     mut prng: BitGenRef,
@@ -997,6 +1005,8 @@ pub unsafe fn MemoryDictionaryMutation_string(
         v_3
     } == 0
     {
+        // Permanent dictionary replace contents from position hint.
+        // Permanent dictionary insert into position hint.
         internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_5c936(
             prng,
             MemoryDictionaryMutation_Lambda_235::<string> {
@@ -1090,6 +1100,8 @@ pub unsafe fn MemoryDictionaryMutation_vector_i32(
         v_3
     } == 0
     {
+        // Permanent dictionary replace contents from position hint.
+        // Permanent dictionary insert into position hint.
         internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_cb9b6(
             prng,
             MemoryDictionaryMutation_Lambda_235::<vector_i32> {
@@ -1188,6 +1200,8 @@ pub unsafe fn MemoryDictionaryMutation_vector_u8(
         v_3
     } == 0
     {
+        // Permanent dictionary replace contents from position hint.
+        // Permanent dictionary insert into position hint.
         internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_2f932(
             prng,
             MemoryDictionaryMutation_Lambda_235::<vector_JsType> {
@@ -1286,6 +1300,8 @@ pub unsafe fn MemoryDictionaryMutation_vector_u16(
         v_3
     } == 0
     {
+        // Permanent dictionary replace contents from position hint.
+        // Permanent dictionary insert into position hint.
         internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_6c49a(
             prng,
             MemoryDictionaryMutation_Lambda_235::<vector_u16> {
@@ -1431,10 +1447,10 @@ impl<T: Copy> MemoryDictionaryMutation_Lambda_240<__Cr_vector_a38e9<T, allocator
     }
 }
 
-// Randomly erases a contiguous chunk of at least 1 and at most half the
-// elements in `val`. The chunk's size is sampled from a distribution that makes
-// smaller chunks more likely. The final size of `val` will be at least
-// `min_size`.
+/// Randomly erases a contiguous chunk of at least 1 and at most half the
+/// elements in `val`. The chunk's size is sampled from a distribution that makes
+/// smaller chunks more likely. The final size of `val` will be at least
+/// `min_size`.
 pub unsafe fn EraseRandomChunk_string(val: *mut string, mut prng: BitGenRef, min_size: usize) {
     if string::__Cr_size_const_a6eef(val) <= min_size {
         return;
@@ -1491,10 +1507,10 @@ pub unsafe fn EraseRandomChunk<T: Copy>(
     );
 }
 
-// Inserts a chunk consisting of `new_element_val` at a random position in
-// `val`. The chunk's size is sampled from a distribution so that the
-// final size of `val` is between `val.size() + 1` and `max_size`, with smaller
-// chunks being more likely.
+/// Inserts a chunk consisting of `new_element_val` at a random position in
+/// `val`. The chunk's size is sampled from a distribution so that the
+/// final size of `val` is between `val.size() + 1` and `max_size`, with smaller
+/// chunks being more likely.
 pub unsafe fn InsertRandomChunk_string_i8(val: *mut string, mut prng: BitGenRef, max_size: usize, new_element_val: i8) {
     if string::__Cr_size_const_a6eef(val) >= max_size {
         return;

@@ -37,36 +37,36 @@ use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 
-// The Message class works like an ostream repeater.
-//
-// Typical usage:
-//
-//   1. You stream a bunch of values to a Message object.
-//      It will remember the text in a stringstream.
-//   2. Then you stream the Message object to an ostream.
-//      This causes the text in the Message to be streamed
-//      to the ostream.
-//
-// For example;
-//
-//   testing::Message foo;
-//   foo << 1 << " != " << 2;
-//   std::cout << foo;
-//
-// will print "1 != 2".
-//
-// Message is not intended to be inherited from.  In particular, its
-// destructor is not virtual.
-//
-// Note that stringstream behaves differently in gcc and in MSVC.  You
-// can stream a NULL char pointer to it in the former, but not in the
-// latter (it causes an access violation if you do).  The Message
-// class hides this difference by treating a NULL char pointer as
-// "(null)".
+/// The Message class works like an ostream repeater.
+///
+/// Typical usage:
+///
+///   1. You stream a bunch of values to a Message object.
+///      It will remember the text in a stringstream.
+///   2. Then you stream the Message object to an ostream.
+///      This causes the text in the Message to be streamed
+///      to the ostream.
+///
+/// For example;
+///
+///   testing::Message foo;
+///   foo << 1 << " != " << 2;
+///   std::cout << foo;
+///
+/// will print "1 != 2".
+///
+/// Message is not intended to be inherited from.  In particular, its
+/// destructor is not virtual.
+///
+/// Note that stringstream behaves differently in gcc and in MSVC.  You
+/// can stream a NULL char pointer to it in the former, but not in the
+/// latter (it causes an access violation if you do).  The Message
+/// class hides this difference by treating a NULL char pointer as
+/// "(null)".
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Message {
-    // We'll hold the text streamed to this object here.
+    /// We'll hold the text streamed to this object here.
     pub ss_: unique_ptr_stringstream,
 }
 
@@ -79,12 +79,13 @@ impl Message {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_stringstream::__Cr_dtor_67040(&raw mut (*this).ss_); }
 
-    // Copy constructor.
+    /// Copy constructor.
     #[inline]
     pub unsafe fn new(msg: *const Self) -> Self {
         let p_1 = rt::operator_new(size_of::<stringstream>()) as *mut stringstream;
         stringstream::ctor(p_1);
         let this = Self { ss_: unique_ptr_stringstream::new_165(p_1) };
+        // NOLINT
         {
             rt::temp!(t_2, string);
             op_shl_i8_char_traits_i8_allocator_i8((this.ss_.op_deref() as *mut u8).add(16) as *mut ostream, {
@@ -95,9 +96,9 @@ impl Message {
         this
     }
 
-    // Streams a non-pointer value to this object. If building a version of
-    // GoogleTest with ABSL, this overload is only enabled if the value does not
-    // have an AbslStringify definition.
+    /// Streams a non-pointer value to this object. If building a version of
+    /// GoogleTest with ABSL, this overload is only enabled if the value does not
+    /// have an AbslStringify definition.
     #[inline]
     pub unsafe fn testing_op_shl_i8_i8_ref_132_fc2ee(this: *mut Self, val: i8) -> *mut Self {
         // Some libraries overload << for STL containers.  These
@@ -281,21 +282,22 @@ impl Message {
         this
     }
 
-    // Streams a pointer value to this object.
-    //
-    // This function is an overload of the previous one.  When you
-    // stream a pointer to a Message, this definition will be used as it
-    // is more specialized.  (The C++ Standard, section
-    // [temp.func.order].)  If you stream a non-pointer, then the
-    // previous definition will be used.
-    //
-    // The reason for this overload is that streaming a NULL pointer to
-    // ostream is undefined behavior.  Depending on the compiler, you
-    // may get "0", "(nil)", "(null)", or an access violation.  To
-    // ensure consistent result across compilers, we always treat NULL
-    // as "(null)".
+    /// Streams a pointer value to this object.
+    ///
+    /// This function is an overload of the previous one.  When you
+    /// stream a pointer to a Message, this definition will be used as it
+    /// is more specialized.  (The C++ Standard, section
+    /// [temp.func.order].)  If you stream a non-pointer, then the
+    /// previous definition will be used.
+    ///
+    /// The reason for this overload is that streaming a NULL pointer to
+    /// ostream is undefined behavior.  Depending on the compiler, you
+    /// may get "0", "(nil)", "(null)", or an access violation.  To
+    /// ensure consistent result across compilers, we always treat NULL
+    /// as "(null)".
     #[inline]
     pub unsafe fn op_shl_i8_i8_ptr_ref(this: *mut Self, pointer: *mut i8) -> *mut Self {
+        // NOLINT
         if pointer.is_null() {
             op_shl_char_traits_i8_i8_ptr(
                 ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
@@ -309,6 +311,7 @@ impl Message {
 
     #[inline]
     pub unsafe fn op_shl_const_i8(this: *mut Self, pointer: *const i8) -> *mut Self {
+        // NOLINT
         if pointer.is_null() {
             op_shl_char_traits_i8_i8_ptr(
                 ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
@@ -320,26 +323,26 @@ impl Message {
         this
     }
 
-    // Since the basic IO manipulators are overloaded for both narrow
-    // and wide streams, we have to provide this specialized definition
-    // of operator <<, even though its body is the same as the
-    // templatized version above.  Without this definition, streaming
-    // endl or other basic IO manipulators to Message will confuse the
-    // compiler.
+    /// Since the basic IO manipulators are overloaded for both narrow
+    /// and wide streams, we have to provide this specialized definition
+    /// of operator <<, even though its body is the same as the
+    /// templatized version above.  Without this definition, streaming
+    /// endl or other basic IO manipulators to Message will confuse the
+    /// compiler.
     #[inline]
     pub unsafe fn op_shl(this: *mut Self, val: Option<unsafe fn(*mut ostream) -> *mut ostream>) -> *mut Self {
         ostream::__Cr_op_shl_fn_54236(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
-    // Instead of 1/0, we want to see true/false for bool values.
+    /// Instead of 1/0, we want to see true/false for bool values.
     #[inline]
     pub unsafe fn op_shl_bool(this: *mut Self, b: bool) -> *mut Self {
         Self::op_shl_const_i8(this, if b { c"true".as_ptr() } else { c"false".as_ptr() })
     }
 }
 
-// Streams a Message to an ostream.
+/// Streams a Message to an ostream.
 #[inline]
 pub unsafe fn op_shl(os: *mut ostream, sb: *const Message) -> *mut ostream {
     rt::temp!(t_1, string);
@@ -347,10 +350,10 @@ pub unsafe fn op_shl(os: *mut ostream, sb: *const Message) -> *mut ostream {
     op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
 }
 
-// Converts a streamable value to an std::string.  A NULL pointer is
-// converted to "(null)".  When the input value is a ::string,
-// ::std::string, ::wstring, or ::std::wstring object, each NUL
-// character in it is replaced with "\\0".
+/// Converts a streamable value to an std::string.  A NULL pointer is
+/// converted to "(null)".  When the input value is a ::string,
+/// ::std::string, ::wstring, or ::std::wstring object, each NUL
+/// character in it is replaced with "\\0".
 pub unsafe fn StreamableToString_i8_ptr(ret: *mut string, streamable: *const *mut i8) {
     {
         rt::temp!(t_1, Message);

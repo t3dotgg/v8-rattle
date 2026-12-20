@@ -263,6 +263,7 @@ impl InstructionOperand {
 }
 
 impl LocationOperand {
+    /// Return true if the locations can be moved to one another.
     pub unsafe fn IsCompatible(this: *mut Self, op: *mut Self) -> bool {
         if InstructionOperand::IsRegister(this as *const InstructionOperand)
             || InstructionOperand::IsStackSlot(this as *const InstructionOperand)
@@ -298,6 +299,7 @@ impl LocationOperand {
 }
 
 impl InstructionOperand {
+    /// APIs to aid debugging. For general-stream APIs, use operator<<.
     pub unsafe fn Print(this: *const Self) {
         {
             rt::temp!(t_1, StdoutStream);
@@ -546,6 +548,7 @@ pub unsafe fn op_shl_InstructionOperand_ref(os: *mut ostream, op: *const Instruc
 }
 
 impl MoveOperands {
+    /// APIs to aid debugging. For general-stream APIs, use operator<<.
     pub unsafe fn Print(this: *const Self) {
         {
             rt::temp!(t_1, StdoutStream);
@@ -588,6 +591,9 @@ impl ParallelMove {
         true
     }
 
+    /// Prepare this ParallelMove to insert move as if it happened in a subsequent
+    /// ParallelMove.  move->source() may be changed.  Any MoveOperands added to
+    /// to_eliminate must be Eliminated.
     pub unsafe fn PrepareInsertAfter(
         this: *const Self,
         move_: *mut MoveOperands,
@@ -607,6 +613,8 @@ impl ParallelMove {
                 continue;
             }
             if InstructionOperand::EqualsCanonicalized(MoveOperands::destination(curr), MoveOperands::source(move_)) {
+                // We must replace move's source with curr's destination in order to
+                // insert it into this ParallelMove.
                 replacement = curr;
                 if no_aliasing && !eliminated.is_null() {
                     break;
@@ -647,6 +655,7 @@ impl ParallelMove {
         true
     }
 
+    /// Eliminate all the MoveOperands in this ParallelMove.
     pub unsafe fn Eliminate(this: *mut Self) {
         for move_ in rt::values(
             ZoneVector::<*mut MoveOperands>::begin(this as *mut ZoneVector<*mut MoveOperands>),
@@ -672,9 +681,11 @@ impl Instruction {
         >(0) | BitField_bool_30_1::base_encode_bool_2f93b::<{ base_kShift_ef6c2 }>(false);
         (*this).reference_map_ = std::ptr::null_mut::<ReferenceMap>();
         (*this).block_ = std::ptr::null_mut::<InstructionBlock>();
-        rt::construct_array(&raw mut (*this).operands_ as *mut InstructionOperand, 1usize, |e_1| {
-            *e_1 = InstructionOperand::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).operands_ as *mut InstructionOperand,
+            rt::len(&raw const (*this).operands_),
+            |e_1| *e_1 = InstructionOperand::new(),
+        );
         (*this).parallel_moves_[0] = std::ptr::null_mut::<ParallelMove>();
         (*this).parallel_moves_[1] = std::ptr::null_mut::<ParallelMove>();
         // PendingOperands are required to be 8 byte aligned.
@@ -706,9 +717,11 @@ impl Instruction {
             | BitField_bool_30_1::base_encode_bool_2f93b::<{ base_kShift_ef6c2 }>(false);
         (*this).reference_map_ = std::ptr::null_mut::<ReferenceMap>();
         (*this).block_ = std::ptr::null_mut::<InstructionBlock>();
-        rt::construct_array(&raw mut (*this).operands_ as *mut InstructionOperand, 1usize, |e_1| {
-            *e_1 = InstructionOperand::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).operands_ as *mut InstructionOperand,
+            rt::len(&raw const (*this).operands_),
+            |e_1| *e_1 = InstructionOperand::new(),
+        );
         (*this).parallel_moves_[0] = std::ptr::null_mut::<ParallelMove>();
         (*this).parallel_moves_[1] = std::ptr::null_mut::<ParallelMove>();
         let mut offset: usize = 0;
@@ -741,6 +754,7 @@ impl Instruction {
         true
     }
 
+    /// APIs to aid debugging. For general-stream APIs, use operator<<.
     pub unsafe fn Print(this: *const Self) {
         {
             rt::temp!(t_1, StdoutStream);
@@ -1560,6 +1574,7 @@ pub unsafe fn op_shl(os: *mut ostream, constant: *const Constant) -> *mut ostrea
         Constant::kExternalReference => {
             return crate::src::codegen::external_reference::op_shl(os, (*constant).ToExternalReference());
         }
+        // Fall through.
         Constant::kHeapObject | Constant::kCompressedHeapObject => {
             return crate::src::objects::objects::op_shl(
                 os,
@@ -1949,6 +1964,7 @@ impl InstructionSequence {
                     rt::each(ZoneVector::<RpoNumber>::begin_const(range_2), ZoneVector::<RpoNumber>::end_const(range_2))
                 {
                     let successor = Self::InstructionBlockAt_const(this, *successor_id);
+                    // Expect precisely one predecessor: "block".
                     rt::check!(
                         InstructionBlock::PredecessorCount(successor) == 1
                             && (*ZoneVector::<RpoNumber>::op_index_const(
@@ -2038,6 +2054,7 @@ impl InstructionSequence {
         }
     }
 
+    /// Puts the deferred blocks last and may rotate loops.
     pub unsafe fn ComputeAssemblyOrder(this: *mut Self) {
         let mut ao: i32 = 0;
         let invalid = RpoNumber::Invalid();
@@ -2053,9 +2070,11 @@ impl InstructionSequence {
             ZoneVector::<*mut InstructionBlock>::end((*this).instruction_blocks_),
         ) {
             if InstructionBlock::IsDeferred(block) {
+                // skip deferred blocks.
                 continue;
             }
             if InstructionBlock::ao_number(block).op_ne(invalid) {
+                // loop rotated.
                 continue;
             }
             if InstructionBlock::IsLoopHeader(block) {
@@ -2066,10 +2085,15 @@ impl InstructionSequence {
                         (*this).instruction_blocks_,
                         InstructionBlock::loop_end(block).ToSize().wrapping_sub(1),
                     );
+                    // Ignore deferred loop ends
+                    // ends with goto
+                    // not a degenerate infinite loop
                     if !InstructionBlock::IsDeferred(loop_end)
                         && InstructionBlock::SuccessorCount(loop_end) == 1
                         && loop_end != block
                     {
+                        // If the last block has an unconditional jump back to the header,
+                        // then move it to be in front of the header in the assembly order.
                         InstructionBlock::set_ao_number(loop_end, RpoNumber::FromInt(ao));
                         ao = ao.wrapping_add(1);
                         ZoneVector::<*mut InstructionBlock>::internal_push_back_T_8c5cf(
@@ -2210,6 +2234,7 @@ impl InstructionSequence {
         Self::EndBlock(this, rpo);
     }
 
+    /// Used by the instruction selector while adding instructions.
     pub unsafe fn AddInstruction(this: *mut Self, instr: *mut Instruction) -> i32 {
         let index = ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32;
         Instruction::set_block(instr, (*this).current_block_);
@@ -2343,6 +2368,7 @@ impl InstructionSequence {
         );
     }
 
+    /// APIs to aid debugging. For general-stream APIs, use operator<<.
     pub unsafe fn Print(this: *const Self) {
         {
             rt::temp!(t_1, StdoutStream);
@@ -2486,9 +2512,17 @@ impl FrameStateDescriptor {
         (*this).wasm_function_index_ = wasm_function_index;
     }
 
+    /// The frame height on the stack, in number of slots, as serialized into a
+    /// Translation and later used by the deoptimizer. Does *not* include
+    /// information from the chain of outer states. Unlike |GetSize| this does not
+    /// always include parameters, locals, and stack slots; instead, the returned
+    /// slot kinds depend on the frame type.
     pub unsafe fn GetHeight(this: *const Self) -> usize {
         match Self::type_(this) {
-            frame_state_type::kUnoptimizedFunction => return Self::locals_count(this),
+            frame_state_type::kUnoptimizedFunction => {
+                // The accumulator is *not* included.
+                return Self::locals_count(this);
+            }
             frame_state_type::kBuiltinContinuation
             | frame_state_type::kJSToWasmBuiltinContinuation
             | frame_state_type::kWasmInlinedIntoJS => {
@@ -2679,6 +2713,10 @@ impl StateValueDescriptor {
     }
 }
 
+// MSVC on x86 has issues with ALIGNAS(8) on InstructionOperand, but does
+// align the object to 8 bytes anyway (covered by a static assert below).
+// See crbug.com/v8/10796
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionOperand {
@@ -2696,6 +2734,7 @@ impl InstructionOperand {
     pub const CONSTANT: InstructionOperand_Kind = 2;
     pub const IMMEDIATE: InstructionOperand_Kind = 3;
     pub const PENDING: InstructionOperand_Kind = 4;
+    /// Location operand kinds.
     pub const ALLOCATED: InstructionOperand_Kind = 5;
     pub const FIRST_LOCATION_OPERAND_KIND: InstructionOperand_Kind = InstructionOperand::ALLOCATED;
 
@@ -2713,20 +2752,58 @@ impl InstructionOperand {
     #[inline]
     pub unsafe fn IsInvalid(self) -> bool { self.kind() == Self::INVALID }
 
+    /// UnallocatedOperands are place-holder operands created before register
+    /// allocation. They later are assigned registers and become AllocatedOperands.
     #[inline]
-    pub unsafe fn IsUnallocated(self) -> bool { self.kind() == Self::UNALLOCATED }
+    pub unsafe fn IsUnallocated(self) -> bool {
+        // UnallocatedOperands are place-holder operands created before register
+        // allocation. They later are assigned registers and become AllocatedOperands.
+        self.kind() == Self::UNALLOCATED
+    }
 
+    /// Constant operands participate in register allocation. They are allocated to
+    /// registers but have a special "spilling" behavior. When a ConstantOperand
+    /// value must be rematerialized, it is loaded from an immediate constant
+    /// rather from an unspilled slot.
     #[inline]
-    pub unsafe fn IsConstant(self) -> bool { self.kind() == Self::CONSTANT }
+    pub unsafe fn IsConstant(self) -> bool {
+        // Constant operands participate in register allocation. They are allocated to
+        // registers but have a special "spilling" behavior. When a ConstantOperand
+        // value must be rematerialized, it is loaded from an immediate constant
+        // rather from an unspilled slot.
+        self.kind() == Self::CONSTANT
+    }
 
+    /// ImmediateOperands do not participate in register allocation and are only
+    /// embedded directly in instructions, e.g. small integers and on some
+    /// platforms Objects.
     #[inline]
-    pub unsafe fn IsImmediate(self) -> bool { self.kind() == Self::IMMEDIATE }
+    pub unsafe fn IsImmediate(self) -> bool {
+        // ImmediateOperands do not participate in register allocation and are only
+        // embedded directly in instructions, e.g. small integers and on some
+        // platforms Objects.
+        self.kind() == Self::IMMEDIATE
+    }
 
+    /// PendingOperands are pending allocation during register allocation and
+    /// shouldn't be seen elsewhere. They chain together multiple operators that
+    /// will be replaced together with the same value when finalized.
     #[inline]
-    pub unsafe fn IsPending(self) -> bool { self.kind() == Self::PENDING }
+    pub unsafe fn IsPending(self) -> bool {
+        // PendingOperands are pending allocation during register allocation and
+        // shouldn't be seen elsewhere. They chain together multiple operators that
+        // will be replaced together with the same value when finalized.
+        self.kind() == Self::PENDING
+    }
 
+    /// AllocatedOperands are registers or stack slots that are assigned by the
+    /// register allocator and are always associated with a virtual register.
     #[inline]
-    pub unsafe fn IsAllocated(self) -> bool { self.kind() == Self::ALLOCATED }
+    pub unsafe fn IsAllocated(self) -> bool {
+        // AllocatedOperands are registers or stack slots that are assigned by the
+        // register allocator and are always associated with a virtual register.
+        self.kind() == Self::ALLOCATED
+    }
 
     #[inline]
     pub unsafe fn New_AllocatedOperand(zone: *mut Zone, op: *const AllocatedOperand) -> *mut AllocatedOperand {
@@ -2798,10 +2875,16 @@ impl UnallocatedOperand {
     pub const SAME_AS_INPUT: UnallocatedOperand_ExtendedPolicy = 7;
 }
 
-// Lifetime of operand inside the instruction.
+/// Lifetime of operand inside the instruction.
 pub type UnallocatedOperand_Lifetime = u32;
 impl UnallocatedOperand {
+    /// USED_AT_START operand is guaranteed to be live only at instruction start.
+    /// The register allocator is free to assign the same register to some other
+    /// operand used inside instruction (i.e. temporary or output).
     pub const USED_AT_START: UnallocatedOperand_Lifetime = 0;
+    /// USED_AT_END operand is treated as live until the end of instruction.
+    /// This means that register allocator will not reuse its register for any
+    /// other operand inside instruction.
     pub const USED_AT_END: UnallocatedOperand_Lifetime = 1;
 
     #[inline]
@@ -2915,7 +2998,7 @@ impl UnallocatedOperand {
         this
     }
 
-    // Predicates for the operand policy.
+    /// Predicates for the operand policy.
     #[inline]
     pub unsafe fn HasRegisterOrSlotPolicy(self) -> bool {
         self.basic_policy() == Self::EXTENDED_POLICY && self.extended_policy() == Self::REGISTER_OR_SLOT
@@ -2978,7 +3061,7 @@ impl UnallocatedOperand {
         >(self.base.value_)
     }
 
-    // [basic_policy]: Distinguish between FIXED_SLOT and all other policies.
+    /// [basic_policy]: Distinguish between FIXED_SLOT and all other policies.
     #[inline]
     pub unsafe fn basic_policy(self) -> UnallocatedOperand_BasicPolicy {
         BitField_BasicPolicy_35_1_usize::base_decode_usize_aee8f::<
@@ -2987,7 +3070,7 @@ impl UnallocatedOperand {
         >(self.base.value_)
     }
 
-    // [extended_policy]: Only for non-FIXED_SLOT. The finer-grained policy.
+    /// [extended_policy]: Only for non-FIXED_SLOT. The finer-grained policy.
     #[inline]
     pub unsafe fn extended_policy(self) -> UnallocatedOperand_ExtendedPolicy {
         BitField_ExtendedPolicy_36_3_usize::base_decode_usize_aee8f::<
@@ -3004,13 +3087,13 @@ impl UnallocatedOperand {
         >(self.base.value_)
     }
 
-    // [fixed_slot_index]: Only for FIXED_SLOT.
+    /// [fixed_slot_index]: Only for FIXED_SLOT.
     #[inline]
     pub unsafe fn fixed_slot_index(self) -> i32 {
         (self.base.value_ as isize).wrapping_shr(base_kShift_fd766 as u32) as i32
     }
 
-    // [fixed_register_index]: Only for FIXED_REGISTER or FIXED_FP_REGISTER.
+    /// [fixed_register_index]: Only for FIXED_REGISTER or FIXED_FP_REGISTER.
     #[inline]
     pub unsafe fn fixed_register_index(self) -> i32 {
         BitField_i32_41_6_usize::base_decode_usize_0498b::<
@@ -3019,7 +3102,7 @@ impl UnallocatedOperand {
         >(self.base.value_)
     }
 
-    // [virtual_register]: The virtual register ID for this operand.
+    /// [virtual_register]: The virtual register ID for this operand.
     #[inline]
     pub unsafe fn virtual_register(self) -> i32 {
         BitField_u32_3_32_usize::base_decode_usize_aee8f::<
@@ -3028,7 +3111,7 @@ impl UnallocatedOperand {
         >(self.base.value_) as i32
     }
 
-    // [lifetime]: Only for non-FIXED_SLOT.
+    /// [lifetime]: Only for non-FIXED_SLOT.
     #[inline]
     pub unsafe fn IsUsedAtStart(self) -> bool {
         self.basic_policy() == Self::EXTENDED_POLICY
@@ -3175,8 +3258,8 @@ impl PendingOperand {
     #[inline]
     pub unsafe fn cast(op: *const InstructionOperand) -> Self { *(op as *const Self) }
 
-    // Operands are uint64_t values and so are aligned to 8 byte boundaries,
-    // therefore we can shift off the bottom three zeros without losing data.
+    /// Operands are uint64_t values and so are aligned to 8 byte boundaries,
+    /// therefore we can shift off the bottom three zeros without losing data.
     pub const kPointerShift: usize = 3;
 }
 
@@ -3226,6 +3309,9 @@ impl LocationOperand {
 
     #[inline]
     pub unsafe fn GetDoubleRegister(self) -> XMMRegister {
+        // On platforms where FloatRegister, DoubleRegister, and Simd128Register
+        // are all the same type, it's convenient to treat everything as a
+        // DoubleRegister, so be lax about type checking here.
         RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(self.register_code() as i8)
     }
 
@@ -3234,7 +3320,7 @@ impl LocationOperand {
         RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(self.register_code() as i8)
     }
 
-    // On x64, Simd256 and Simd128 share the identical register.
+    /// On x64, Simd256 and Simd128 share the identical register.
     #[inline]
     pub unsafe fn GetSimd256RegisterAsSimd128(self) -> XMMRegister {
         RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(self.register_code() as i8)
@@ -3457,6 +3543,8 @@ impl InstructionOperand {
                         canonical = machine_representation::kFloat64;
                     }
                 } else {
+                    // We need to distinguish FP register operands of different reps when
+                    // aliasing is AliasingKind::kCombine (e.g. ARM).
                     canonical = (*LocationOperand::compiler_cast_InstructionOperand_ptr_def07(this)).representation();
                 }
             }
@@ -3489,11 +3577,11 @@ impl InstructionOperand {
     }
 }
 
-// Returns whether a general-purpose {LocationOperand} (register or stack slot)
-// has a 32-bit representation. Note that {ElementSizeInBytes} cannot be used
-// here because under pointer compression {kTagged*} and {kProtectedPointer}
-// have 4-byte on-heap size but occupy full 64-bit registers and stack slots on
-// 64-bit targets.
+/// Returns whether a general-purpose {LocationOperand} (register or stack slot)
+/// has a 32-bit representation. Note that {ElementSizeInBytes} cannot be used
+/// here because under pointer compression {kTagged*} and {kProtectedPointer}
+/// have 4-byte on-heap size but occupy full 64-bit registers and stack slots on
+/// 64-bit targets.
 #[inline]
 pub unsafe fn Is32BitOperand_InstructionOperand_ref(operand: *const InstructionOperand) -> bool {
     let rep = LocationOperand::cast_InstructionOperand_ref(operand).representation();
@@ -3505,7 +3593,7 @@ pub unsafe fn Is32BitOperand(operand: *const InstructionOperand) -> bool {
     Is32BitOperand_InstructionOperand_ref(operand)
 }
 
-// Required for maps that don't care about machine type.
+/// Required for maps that don't care about machine type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompareOperandModuloType {
@@ -3550,8 +3638,8 @@ impl MoveOperands {
     #[inline]
     pub unsafe fn set_destination(this: *mut Self, operand: InstructionOperand) { (*this).destination_ = operand; }
 
-    // The gap resolver marks moves as "in-progress" by clearing the
-    // destination (but not the source).
+    /// The gap resolver marks moves as "in-progress" by clearing the
+    /// destination (but not the source).
     #[inline]
     pub unsafe fn IsPending(this: *const Self) -> bool {
         (*this).destination_.IsInvalid() && !(*this).source_.IsInvalid()
@@ -3560,15 +3648,15 @@ impl MoveOperands {
     #[inline]
     pub unsafe fn SetPending(this: *mut Self) { (*this).destination_ = InstructionOperand::new(); }
 
-    // A move is redundant if it's been eliminated or if its source and
-    // destination are the same.
+    /// A move is redundant if it's been eliminated or if its source and
+    /// destination are the same.
     #[inline]
     pub unsafe fn IsRedundant(this: *const Self) -> bool {
         Self::IsEliminated(this)
             || InstructionOperand::EqualsCanonicalized(&raw const (*this).source_, &raw const (*this).destination_)
     }
 
-    // We clear both operands to indicate move that's been eliminated.
+    /// We clear both operands to indicate move that's been eliminated.
     #[inline]
     pub unsafe fn Eliminate(this: *mut Self) {
         (*this).destination_ = InstructionOperand::new();
@@ -3638,8 +3726,8 @@ impl ParallelMove {
     }
 }
 
-// TODOC(dmercadier): what is a ReferenceMap exactly, what does it contain,
-// when is it created, and what is it used for?
+/// TODOC(dmercadier): what is a ReferenceMap exactly, what does it contain,
+/// when is it created, and what is it used for?
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReferenceMap {
@@ -3819,6 +3907,7 @@ impl Instruction {
         temp_count: usize,
         temps: *mut InstructionOperand,
     ) -> *mut Self {
+        // TODO(turbofan): Handle this gracefully. See crbug.com/582702.
         rt::check!(
             BitField_usize_8_16::base_is_valid_usize_6a083::<{ BitField_usize_8_16::base_kMax_ea57f }>(input_count),
             V8_Fatal,
@@ -3937,7 +4026,7 @@ impl Instruction {
         }
     }
 
-    // For call instructions, computes the index of the CodeEntrypointTag input.
+    /// For call instructions, computes the index of the CodeEntrypointTag input.
     #[inline]
     pub unsafe fn CodeEnrypointTagInputIndex(this: *const Self) -> usize {
         // Keep in sync with instruction-selector.cc where the inputs are assembled.
@@ -3954,8 +4043,8 @@ impl Instruction {
         }
     }
 
-    // For JS call instructions, computes the index of the expected parameter
-    // count input.
+    /// For JS call instructions, computes the index of the expected parameter
+    /// count input.
     #[inline]
     pub unsafe fn JSCallExpectedParameterCountInputIndex(this: *const Self) -> usize {
         // Keep in sync with instruction-selector.cc where the inputs are assembled.
@@ -4006,9 +4095,9 @@ impl Instruction {
     #[inline]
     pub unsafe fn parallel_moves(this: *mut Self) -> *mut *mut ParallelMove { &raw mut (*this).parallel_moves_[0] }
 
-    // The block_id may be invalidated in JumpThreading. It is only important for
-    // register allocation, to avoid searching for blocks from instruction
-    // indexes.
+    /// The block_id may be invalidated in JumpThreading. It is only important for
+    /// register allocation, to avoid searching for blocks from instruction
+    /// indexes.
     #[inline]
     pub unsafe fn block(this: *const Self) -> *mut InstructionBlock { (*this).block_ }
 
@@ -4055,7 +4144,7 @@ impl RpoNumber {
     #[inline]
     pub unsafe fn Next(self) -> Self { Self::new_i32(self.index_.wrapping_add(1)) }
 
-    // Comparison operators.
+    /// Comparison operators.
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool { self.index_ == other.index_ }
 
@@ -4180,10 +4269,15 @@ impl Constant {
     }
 
     #[inline]
-    pub unsafe fn ToFloat32(self) -> f32 { base_bit_cast_T_144_2b5b3::<i32, f32>(&(self.value_ as i32)) }
+    pub unsafe fn ToFloat32(self) -> f32 {
+        // TODO(ahaas): We should remove this function. If value_ has the bit
+        // representation of a signalling NaN, then returning it as float can cause
+        // the signalling bit to flip, and value_ is returned as a quiet NaN.
+        base_bit_cast_T_144_2b5b3::<i32, f32>(&(self.value_ as i32))
+    }
 
-    // TODO(ahaas): All callers of ToFloat32() should call this function instead
-    // to preserve signaling NaNs.
+    /// TODO(ahaas): All callers of ToFloat32() should call this function instead
+    /// to preserve signaling NaNs.
     #[inline]
     pub unsafe fn ToFloat32Safe(self) -> Float32 { Float32::FromBits(self.value_ as u32) }
 
@@ -4347,7 +4441,7 @@ pub struct StateValueList_iterator {
 }
 
 impl StateValueList_iterator {
-    // Bare minimum of operators needed for range iteration.
+    /// Bare minimum of operators needed for range iteration.
     #[inline]
     pub unsafe fn op_ne(self, other: Self) -> bool { self.field_iterator != other.field_iterator }
 
@@ -4532,6 +4626,9 @@ impl FrameStateDescriptor {
 
     #[inline]
     pub unsafe fn HasContext(this: *const Self) -> bool {
+        // TODO(mliedtke): Should we skip the context for the FrameState of
+        // inlined wasm functions?
+        // V8_ENABLE_WEBASSEMBLY
         FrameStateFunctionInfo::IsJSFunctionType((*this).type_)
             || (*this).type_ == frame_state_type::kBuiltinContinuation
             || (*this).type_ == frame_state_type::kJSToWasmBuiltinContinuation
@@ -4540,9 +4637,9 @@ impl FrameStateDescriptor {
             || (*this).type_ == frame_state_type::kConstructInvokeStub
     }
 
-    // Returns an overapproximation of the unoptimized stack frame size in bytes,
-    // as later produced by the deoptimizer. Considers both this and the chain of
-    // outer states.
+    /// Returns an overapproximation of the unoptimized stack frame size in bytes,
+    /// as later produced by the deoptimizer. Considers both this and the chain of
+    /// outer states.
     #[inline]
     pub unsafe fn total_conservative_frame_size_in_bytes(this: *const Self) -> usize {
         (*this).total_conservative_frame_size_in_bytes_
@@ -4581,8 +4678,8 @@ impl JSToWasmFrameStateDescriptor {
     pub unsafe fn return_kind(this: *const Self) -> __Cr_optional_15d95<u8> { (*this).return_kind_ }
 }
 
-// A deoptimization entry is a pair of the reason why we deoptimize and the
-// frame state descriptor that we have to go back to.
+/// A deoptimization entry is a pair of the reason why we deoptimize and the
+/// frame state descriptor that we have to go back to.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizationEntry {
@@ -4633,8 +4730,8 @@ impl PhiInstruction {
     #[inline]
     pub unsafe fn operands(this: *const Self) -> *const ZoneVector<i32> { &raw const (*this).operands_ }
 
-    // TODO(dcarney): this has no real business being here, since it's internal to
-    // the register allocator, but putting it here was convenient.
+    /// TODO(dcarney): this has no real business being here, since it's internal to
+    /// the register allocator, but putting it here was convenient.
     #[inline]
     pub unsafe fn output_const(this: *const Self) -> *const InstructionOperand { &raw const (*this).output_ }
 
@@ -4642,38 +4739,45 @@ impl PhiInstruction {
     pub unsafe fn output(this: *mut Self) -> *mut InstructionOperand { &raw mut (*this).output_ }
 }
 
-// Analogue of BasicBlock for Instructions instead of Nodes.
+/// Analogue of BasicBlock for Instructions instead of Nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionBlock {
     pub successors_: ZoneVector<RpoNumber>,
     pub predecessors_: ZoneVector<RpoNumber>,
     pub phis_: ZoneVector<*mut PhiInstruction>,
+    /// Assembly order number.
     pub ao_number_: RpoNumber,
     pub rpo_number_: RpoNumber,
     pub loop_header_: RpoNumber,
     pub loop_end_: RpoNumber,
     pub pgo_execution_count_: usize,
     pub dominator_: RpoNumber,
+    /// start index of arch-specific code.
     pub code_start_: i32,
+    /// end index of arch-specific code.
     pub code_end_: i32,
     pub bits_132: u8,
     pub bits_133: u8,
 }
 
 impl InstructionBlock {
+    /// Block contains deferred code.
     #[inline(always)]
     pub unsafe fn deferred_(&self) -> bool { rt::bits_get(&raw const self.bits_132, 0, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_deferred_(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_132, 0, 1, value as u8) }
 
+    /// Block is a handler entry point.
     #[inline(always)]
     pub unsafe fn handler_(&self) -> bool { rt::bits_get(&raw const self.bits_132, 1, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_handler_(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_132, 1, 1, value as u8) }
 
+    /// Block is a table switch target, implying an
+    ///  indirect jump.
     #[inline(always)]
     pub unsafe fn table_switch_target_(&self) -> bool { rt::bits_get(&raw const self.bits_132, 2, 1) != 0 }
 
@@ -4682,7 +4786,8 @@ impl InstructionBlock {
         rt::bits_set(&raw mut self.bits_132, 2, 1, value as u8)
     }
 
-    //  indirect jump.
+    /// insert switch target alignment before
+    /// this block
     #[inline(always)]
     pub unsafe fn align_switch_targets_(&self) -> bool { rt::bits_get(&raw const self.bits_132, 3, 1) != 0 }
 
@@ -4691,7 +4796,8 @@ impl InstructionBlock {
         rt::bits_set(&raw mut self.bits_132, 3, 1, value as u8)
     }
 
-    // this block
+    /// insert branch target alignment before
+    /// this block
     #[inline(always)]
     pub unsafe fn align_branch_targets_(&self) -> bool { rt::bits_get(&raw const self.bits_132, 4, 1) != 0 }
 
@@ -4700,7 +4806,8 @@ impl InstructionBlock {
         rt::bits_set(&raw mut self.bits_132, 4, 1, value as u8)
     }
 
-    // this block
+    /// insert loop header alignment before this
+    /// block
     #[inline(always)]
     pub unsafe fn align_loop_headers_(&self) -> bool { rt::bits_get(&raw const self.bits_132, 5, 1) != 0 }
 
@@ -4709,7 +4816,6 @@ impl InstructionBlock {
         rt::bits_set(&raw mut self.bits_132, 5, 1, value as u8)
     }
 
-    // block
     #[inline(always)]
     pub unsafe fn needs_frame_(&self) -> bool { rt::bits_get(&raw const self.bits_132, 6, 1) != 0 }
 
@@ -4732,6 +4838,7 @@ impl InstructionBlock {
         rt::bits_set(&raw mut self.bits_133, 0, 1, value as u8)
     }
 
+    /// Just for cleaner code comments.
     #[inline(always)]
     pub unsafe fn omitted_by_jump_threading_(&self) -> bool { rt::bits_get(&raw const self.bits_133, 1, 1) != 0 }
 
@@ -4742,7 +4849,7 @@ impl InstructionBlock {
 }
 
 impl InstructionBlock {
-    // Instruction indexes (used by the register allocator).
+    /// Instruction indexes (used by the register allocator).
     #[inline]
     pub unsafe fn first_instruction_index(this: *const Self) -> i32 { (*this).code_start_ }
 
@@ -4911,8 +5018,8 @@ pub struct PrintableInstructionBlock {
     pub code_: *const InstructionSequence,
 }
 
-// Represents architecture-specific generated code before, during, and after
-// register allocation.
+/// Represents architecture-specific generated code before, during, and after
+/// register allocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionSequence {
@@ -4931,7 +5038,7 @@ pub struct InstructionSequence {
     pub representations_: ZoneVector<u8>,
     pub representation_mask_: i32,
     pub deoptimization_entries_: ZoneVector<DeoptimizationEntry>,
-    // Used at construction time
+    /// Used at construction time
     pub current_block_: *mut InstructionBlock,
 }
 
@@ -5057,6 +5164,7 @@ impl InstructionSequence {
 
     #[inline]
     pub unsafe fn AddConstant(this: *mut Self, mut virtual_register: i32, mut constant: Constant) {
+        // TODO(titzer): allow RPO numbers as constants?
         unordered_map_i32_Constant_58c4::emplace_i32_ref_Constant_ref(
             &raw mut (*this).constants_.base,
             &raw mut virtual_register,
@@ -5137,8 +5245,8 @@ impl InstructionSequence {
         ZoneVector::<RpoNumber>::internal_resize_usize_eb4f7(Self::rpo_immediates(this), rpo_count);
     }
 
-    // TODO(yolanda): Some of the CHECKs below may be switched to DCHECK. We will
-    // update it after we get some coverage.
+    /// TODO(yolanda): Some of the CHECKs below may be switched to DCHECK. We will
+    /// update it after we get some coverage.
     #[inline]
     pub unsafe fn ReorderBlocks(this: *mut Self, permutation: base_Vector_02473<i32>) {
         let _cmp = CmpEQImpl_usize_usize(
@@ -5229,6 +5337,8 @@ impl InstructionSequence {
             }
             if InstructionBlock::IsLoopHeader(cur_block) {
                 let old_number = InstructionBlock::loop_end(cur_block).ToInt();
+                // Ensure the backedge block is always behind the LoopHeader and update
+                // the loop end for later Loop Rotation.
                 let _cmp = CmpGEImpl_i32_i32(old_number, 1);
                 rt::check!(_cmp, V8_Fatal, c"old_number >= 1");
                 let backedge_block_new_number = InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::at(

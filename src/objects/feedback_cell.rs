@@ -30,6 +30,10 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
 
 impl FeedbackCell {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, map: Tagged_ReadOnly_Map) {
         Struct::ctor(this as *mut Struct, map);
@@ -60,6 +64,7 @@ impl FeedbackCell {
         (*this).interrupt_budget_ = 0;
     }
 
+    /// Accessors
     #[inline]
     pub unsafe fn value(this: *const Self) -> internal_Tagged_351e1<Union_Undefined_b0bf, Tagged_HeapObject> {
         (*this).value_.internal_load_const_f543d()
@@ -162,6 +167,9 @@ impl FeedbackCell {
         Self::set_interrupt_budget(this, 0);
     }
 
+    /// The closure count is encoded in the cell's map, which distinguishes
+    /// between zero, one, or many closures. This function records a new closure
+    /// creation by updating the map.
     #[inline]
     pub unsafe fn IncrementClosureCount(this: *mut Self, isolate: *mut Isolate) -> FeedbackCell_ClosureCountTransition {
         let r = ReadOnlyRoots::new_Isolate_ptr(isolate);

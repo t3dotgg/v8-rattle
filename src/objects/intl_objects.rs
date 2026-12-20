@@ -162,7 +162,7 @@ use crate::src::utils::memcopy::{
     internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_aef68,
 };
 
-// Performs a SBXCHECK-ed conversion from V8 length to ICU length (int32_t).
+/// Performs a SBXCHECK-ed conversion from V8 length to ICU length (int32_t).
 pub unsafe fn to_icu_length(value: u32) -> i32 {
     let result = value as i32;
     let _cmp = CmpLEImpl_i32_i32(0, result);
@@ -170,7 +170,7 @@ pub unsafe fn to_icu_length(value: u32) -> i32 {
     result
 }
 
-// Performs a SBXCHECK-ed conversion from ICU length (int32_t) to V8 length.
+/// Performs a SBXCHECK-ed conversion from ICU length (int32_t) to V8 length.
 pub unsafe fn from_icu_length(value: i32) -> u32 {
     let _cmp = CmpLEImpl_i32_i32(0, value);
     rt::check!(_cmp, V8_Fatal, c"0 <= value");
@@ -200,8 +200,8 @@ pub static kToLower: rt::Const<[u8; 256]> = rt::Const::new([
 #[inline]
 pub unsafe fn ToLatin1Lower(ch: u8) -> u8 { *(kToLower.p() as *const u8).offset(ch as isize) }
 
-// Does not work for U+00DF (sharp-s), U+00B5 (micron), U+00FF, or two-byte
-// values.
+/// Does not work for U+00DF (sharp-s), U+00B5 (micron), U+00FF, or two-byte
+/// values.
 #[inline]
 pub unsafe fn ToLatin1Upper(ch: u8) -> u8 {
     ch & !(((IsAsciiLower_u8(ch) || ((ch & 0xE0) == 0xE0 && ch != 0xF7)) as u8) << 5)
@@ -229,6 +229,8 @@ pub unsafe fn ToUpperFastASCII(src: base_Vector_d161b<u16>, result: DirectHandle
 pub const sharp_s: u16 = 0xDF;
 
 pub unsafe fn ToUpperOneByte_u8(src: base_Vector_d161b<u8>, mut dest: *mut u8, sharp_s_count: *mut u32) -> bool {
+    // Still pretty-fast path for the input with non-ASCII Latin-1 characters.
+
     // There are two special cases.
     //  1. U+00B5 and U+00FF are mapped to a character beyond U+00FF.
     //  2. Lower case sharp-S converts to "SS" (two characters)
@@ -256,6 +258,8 @@ pub unsafe fn ToUpperOneByte_u8(src: base_Vector_d161b<u8>, mut dest: *mut u8, s
 }
 
 pub unsafe fn ToUpperOneByte_u16(src: base_Vector_d161b<u16>, mut dest: *mut u8, sharp_s_count: *mut u32) -> bool {
+    // Still pretty-fast path for the input with non-ASCII Latin-1 characters.
+
     // There are two special cases.
     //  1. U+00B5 and U+00FF are mapped to a character beyond U+00FF.
     //  2. Lower case sharp-S converts to "SS" (two characters)
@@ -420,12 +424,14 @@ pub unsafe fn New_JSNumberFormat(
 }
 
 impl IcuBreakIteratorWithText {
+    /// Adopts the given iterator with an empty string.
     pub unsafe fn ctor(this: *mut Self, mut iterator: unique_ptr_BreakIterator) {
         let _iterator = rt::guard(&raw mut iterator);
         (*this).text_ = unique_ptr_UnicodeString::new_157();
         (*this).iterator_ = unique_ptr_BreakIterator::new(&raw mut iterator);
     }
 
+    /// Clones the given iterator and the string.
     pub unsafe fn ctor_Isolate_ptr(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -481,6 +487,7 @@ impl IcuBreakIteratorWithText {
 impl Intl {
     pub unsafe fn ToLatin1LowerTable() -> *const u8 { &raw const (*kToLower.p())[0] }
 
+    /// Convert a Handle<String> to icu::UnicodeString
     pub unsafe fn ToICUUnicodeString(
         ret: *mut UnicodeString,
         isolate: *mut Isolate,
@@ -515,6 +522,12 @@ impl Intl {
         } else {
             GetUCharBufferFromFlat(&raw const flat, &raw mut sap, length)
         };
+        // As the length is untrusted, we should also double-check the offset here.
+        // Technically it's fine for the offset to go out-of-bounds since it will
+        // only cause an OOB read (not write) outside the sandbox, but we still want
+        // to avoid these issues. An alternative would be for this function to
+        // allocate temporary buffers inside the sandbox, then there would be no need
+        // for additional bounds checks here (since we're using 32-bit sizes/offsets).
         let _cmp = CmpLEImpl_u32_u32(offset, length);
         rt::check!(_cmp, V8_Fatal, c"offset <= length");
         ctor_u16_ptr(ret, uchar_buffer.offset(offset as isize), to_icu_length(length.wrapping_sub(offset)));
@@ -537,6 +550,12 @@ pub unsafe fn ToICUStringPiece(isolate: *mut Isolate, string: DirectHandle<Strin
     if !String_::IsAscii(char_buffer, length) {
         return StringPiece::new();
     }
+    // As the length is untrusted, we should also double-check the offset here.
+    // Technically it's fine for the offset to go out-of-bounds since it will
+    // only cause an OOB read (not write) outside the sandbox, but we still want
+    // to avoid these issues. An alternative would be for this function to
+    // allocate temporary buffers inside the sandbox, then there would be no need
+    // for additional bounds checks here (since we're using 32-bit sizes/offsets).
     let _cmp = CmpLEImpl_u32_u32(offset, length);
     rt::check!(_cmp, V8_Fatal, c"offset <= length");
     StringPiece::new_i8_ptr(char_buffer.offset(offset as isize), to_icu_length(length.wrapping_sub(offset)))
@@ -564,6 +583,8 @@ pub unsafe fn LocaleConvertCase(
     // This is not a real loop. It'll be executed only once (no overflow) or
     // twice (overflow).
     for _ in 0..2i32 {
+        // Case conversion can increase the string length (e.g. sharp-S => SS) so
+        // that we have to handle RangeError exceptions here.
         if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             dest_length,
@@ -595,6 +616,10 @@ pub unsafe fn LocaleConvertCase(
             break;
         }
     }
+    // In most cases, the output will fill the destination buffer completely
+    // leading to an unterminated string (U_STRING_NOT_TERMINATED_WARNING).
+    // Only in rare cases, it'll be shorter than the destination buffer and
+    // |result| has to be truncated.
     if status == U_STRING_NOT_TERMINATED_WARNING {
         return MaybeHandle::<String_>::new_T_39::<SeqTwoByteString>(result);
     }
@@ -606,10 +631,10 @@ pub unsafe fn LocaleConvertCase(
 }
 
 impl Intl {
-    // A stripped-down version of ConvertToLower that can only handle flat one-byte
-    // strings and does not allocate. Note that {src} could still be, e.g., a
-    // one-byte sliced string with a two-byte parent string.
-    // Called from TF builtins.
+    /// A stripped-down version of ConvertToLower that can only handle flat one-byte
+    /// strings and does not allocate. Note that {src} could still be, e.g., a
+    /// one-byte sliced string with a two-byte parent string.
+    /// Called from TF builtins.
     pub unsafe fn ConvertOneByteToLower(
         src: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         dst: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -661,6 +686,17 @@ impl Intl {
             return LocaleConvertCase(isolate, s, false, rt::EMPTY.as_ptr());
         }
         let length = String_::length(s.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        // We depend here on the invariant that the length of a Latin1
+        // string is invariant under ToLowerCase, and the result always
+        // fits in the Latin1 range in the *root locale*. It does not hold
+        // for ToUpperCase even in the root locale.
+
+        // Scan the string for uppercase and non-ASCII characters for strings
+        // shorter than a machine-word without any memory allocation overhead.
+        // TODO(jshin): Apply this to a longer input by breaking FastAsciiConvert()
+        // to two parts, one for scanning the prefix with no change and the other for
+        // handling ASCII-only characters.
+
         let is_short = length < size_of::<usize>() as u32;
         if is_short {
             let is_lower_ascii = FindFirstUpperOrNonAscii(s.internal_op_deref_const_6bcd5(), length) == length;
@@ -779,6 +815,8 @@ impl Intl {
             if sharp_s_count == 0 {
                 return MaybeDirectHandle::<String_>::new_T_263::<SeqOneByteString>(result);
             }
+            // We have sharp_s_count sharp-s characters, but the result is still
+            // in the Latin-1 range.
             if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 length.wrapping_add(sharp_s_count),
@@ -812,6 +850,10 @@ impl Intl {
         MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(LocaleConvertCase(isolate, s, true, rt::EMPTY.as_ptr()))
     }
 
+    /// Get the name of the numbering system from locale.
+    /// ICU doesn't expose numbering system in any way, so we have to assume that
+    /// for given locale NumberingSystem constructor produces the same digits as
+    /// NumberFormat/Calendar would.
     pub unsafe fn GetNumberingSystem(ret: *mut string, icu_locale: *const Locale) {
         // Ugly hack. ICU doesn't expose numbering system in any way, so we have
         // to assume that for given locale NumberingSystem constructor produces the
@@ -843,6 +885,7 @@ pub unsafe fn CreateICULocale(ret: *mut Maybe<Locale>, bcp47_locale: *const stri
 }
 
 impl Intl {
+    /// Helper function to convert a UnicodeString to a Handle<String>
     pub unsafe fn ToString(isolate: *mut Isolate, string: *const UnicodeString) -> MaybeHandle<String_> {
         Factory::NewStringFromTwoByte(
             Isolate::factory(isolate),
@@ -854,6 +897,7 @@ impl Intl {
         )
     }
 
+    /// Helper function to convert a substring of UnicodeString to a Handle<String>
     pub unsafe fn ToString_i32(
         isolate: *mut Isolate,
         string: *const UnicodeString,
@@ -920,6 +964,8 @@ pub unsafe fn InnerAddElement(
 }
 
 impl Intl {
+    /// A helper function to implement formatToParts which add element to array as
+    /// $array[$index] = { type: $field_type_string, value: $value }
     pub unsafe fn AddElement(
         isolate: *mut Isolate,
         array: DirectHandle<JSArray>,
@@ -931,6 +977,11 @@ impl Intl {
         InnerAddElement(isolate, array, index, field_type_string, value);
     }
 
+    /// A helper function to implement formatToParts which add element to array as
+    /// $array[$index] = {
+    ///   type: $field_type_string, value: $value,
+    ///   $additional_property_name: $additional_property_value
+    /// }
     pub unsafe fn AddElement_DirectHandle_String_(
         isolate: *mut Isolate,
         array: DirectHandle<JSArray>,
@@ -961,10 +1012,10 @@ impl Intl {
     }
 }
 
-// Build the shortened locale; eg, convert xx_Yyyy_ZZ  to xx_ZZ.
-//
-// If locale has a script tag then return true and the locale without the
-// script else return false and an empty string.
+/// Build the shortened locale; eg, convert xx_Yyyy_ZZ  to xx_ZZ.
+///
+/// If locale has a script tag then return true and the locale without the
+/// script else return false and an empty string.
 pub unsafe fn RemoveLocaleScriptTag(icu_locale: *const string, locale_less_script: *mut string) -> bool {
     rt::local!(new_locale, Locale);
     createCanonical(new_locale, string::__Cr_c_str_const_e0295(icu_locale));
@@ -1050,6 +1101,10 @@ pub unsafe fn ValidateResource(locale: *mut Locale, path: *const i8, key: *const
 }
 
 impl Intl {
+    /// Build a set of ICU locales from a list of Locales. If there is a locale
+    /// with a script tag then the locales also include a locale without the
+    /// script; eg, pa_Guru_IN (language=Panjabi, script=Gurmukhi, country-India)
+    /// would include pa_IN.
     pub unsafe fn BuildLocaleSet(
         ret: *mut set_string,
         icu_available_locales: *const vector_string,
@@ -1123,7 +1178,16 @@ impl Intl {
         Just_string(ret, &raw const res);
     }
 
-    // See https://tc39.es/ecma402/#legacy-constructor.
+    /// In ECMA 402 v1, Intl constructors supported a mode of operation
+    /// where calling them with an existing object as a receiver would
+    /// transform the receiver into the relevant Intl instance with all
+    /// internal slots. In ECMA 402 v2, this capability was removed, to
+    /// avoid adding internal slots on existing objects. In ECMA 402 v3,
+    /// the capability was re-added as "normative optional" in a mode
+    /// which chains the underlying Intl instance on any object, when the
+    /// constructor is called
+    ///
+    /// See https://tc39.es/ecma402/#legacy-constructor.
     pub unsafe fn LegacyUnwrapReceiver(
         isolate: *mut Isolate,
         receiver: DirectHandle<JSReceiver>,
@@ -1173,6 +1237,7 @@ pub unsafe fn IsTwoLetterLanguage(locale: basic_string_view<i8, char_traits_i8>)
 
 pub unsafe fn IsDeprecatedOrLegacyLanguage(locale: basic_string_view<i8, char_traits_i8>) -> bool {
     //  Check if locale is one of the deprecated language tags:
+    //  Check if locale is one of the legacy language tags:
     op_eq_i8_char_traits_i8_1(
         locale,
         basic_string_view::<i8, char_traits_i8> { __data_: c"in".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
@@ -1206,6 +1271,13 @@ pub unsafe fn IsStructurallyValidLanguageTag(tag: basic_string_view<i8, char_tra
 
 pub unsafe fn CanonicalizeLanguageTag(ret: *mut Maybe<string>, isolate: *mut Isolate, locale_in: DirectHandle<Object>) {
     let mut locale_str = DirectHandle::<String_>::new();
+    // This does part of the validity checking spec'ed in CanonicalizeLocaleList:
+    // 7c ii. If Type(kValue) is not String or Object, throw a TypeError
+    // exception.
+    // 7c iii. Let tag be ? ToString(kValue).
+    // 7c iv. If IsStructurallyValidLanguageTag(tag) is false, throw a
+    // RangeError exception.
+
     if IsString(locale_in.internal_op_deref_const_1a7e3()) {
         locale_str =
             internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(locale_in, SourceLocation::CurrentIfDebug());
@@ -1216,11 +1288,11 @@ pub unsafe fn CanonicalizeLanguageTag(ret: *mut Maybe<string>, isolate: *mut Iso
             return;
         }
     } else {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kLanguageID)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kLanguageID)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -1238,19 +1310,21 @@ pub unsafe fn CanonicalizeLanguageTag(ret: *mut Maybe<string>, isolate: *mut Iso
 }
 
 impl Intl {
-    // static
+    /// Validate and canonicalize the locale.
+    /// https://tc39.es/ecma402/#sec-isstructurallyvalidlanguagetag
+    /// https://tc39.es/ecma402/#sec-canonicalizeunicodelocaleid
     pub unsafe fn ValidateAndCanonicalizeUnicodeLocaleId(
         ret: *mut Maybe<string>,
         isolate: *mut Isolate,
         locale_in: basic_string_view<i8, char_traits_i8>,
     ) {
         if !IsStructurallyValidLanguageTag(locale_in) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kInvalidLanguageTag,
                         Factory::NewStringFromUtf8(Isolate::factory(isolate), locale_in, allocation_type::kYoung)
                             .ToHandleChecked(),
@@ -1304,12 +1378,12 @@ impl Intl {
         forLanguageTag(icu_locale, StringPiece::new_string_ref(locale), &raw mut error);
         let _icu_locale = rt::guard(icu_locale);
         if U_FAILURE(error) != 0 || Locale::isBogus(icu_locale) != 0 {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kInvalidLanguageTag,
                         Factory::NewStringFromUtf8(
                             Isolate::factory(isolate),
@@ -1347,12 +1421,12 @@ impl Intl {
         }
         canonicalize(icu_locale, &raw mut error);
         if U_FAILURE(error) != 0 || Locale::isBogus(icu_locale) != 0 {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kInvalidLanguageTag,
                         Factory::NewStringFromUtf8(
                             Isolate::factory(isolate),
@@ -1375,12 +1449,12 @@ impl Intl {
         Self::ToLanguageTag(maybe_to_language_tag, icu_locale);
         let _maybe_to_language_tag = rt::guard(maybe_to_language_tag);
         if Maybe::<string>::v8_IsNothing_const_6c7a1(maybe_to_language_tag) {
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             Isolate::Throw(
-                isolate___4,
+                isolate_5,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___4),
+                        Isolate::factory(isolate_5),
                         message_template::kInvalidLanguageTag,
                         Factory::NewStringFromUtf8(
                             Isolate::factory(isolate),
@@ -1402,6 +1476,9 @@ impl Intl {
         Maybe::<string>::ctor_Maybe_string_ref(ret, maybe_to_language_tag);
     }
 
+    /// https://tc39.es/ecma402/#sec-canonicalizelocalelist
+    /// {only_return_one_result} is an optimization for callers that only
+    /// care about the first result.
     pub unsafe fn CanonicalizeLocaleList(
         ret: *mut Maybe<vector_string>,
         isolate: *mut Isolate,
@@ -1525,6 +1602,7 @@ impl Intl {
                     );
                     string::__Cr_op_assign_string_ref_7549b(canonicalized_tag, t_3.live());
                 }
+                // 7c iv. Else,
             } else {
                 // 7c iv 1. Let tag be ? ToString(kValue).
                 // 7c v. If IsStructurallyValidLanguageTag(tag) is false, throw a
@@ -1562,8 +1640,8 @@ impl Intl {
         Just_vector_string(ret, &raw const seen);
     }
 
-    // https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
-    // https://tc39.es/ecma402/#sup-string.prototype.tolocaleuppercase
+    /// https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
+    /// https://tc39.es/ecma402/#sup-string.prototype.tolocaleuppercase
     pub unsafe fn LocaleRequiresSpecialCaseMapping(locale: basic_string_view<i8, char_traits_i8>) -> bool {
         let dash = locale.find(b'-' as i8, 0);
         let language = locale.__Cr_substr_usize_usize_const_620df(0, dash);
@@ -1599,6 +1677,8 @@ impl Intl {
         if dash != usize::MAX {
             requested_locale = requested_locale.__Cr_substr_usize_usize_const_620df(0, dash);
         }
+        // Primary language tag can be up to 8 characters long in theory.
+        // https://tools.ietf.org/html/bcp47#section-2.2.1
         s = String_::Flatten_String__DirectHandle(isolate, s, allocation_type::kYoung);
         // All the languages requiring special-handling have two-letter codes.
         // Note that we have to check for '!= 2' here because private-use language
@@ -1633,7 +1713,6 @@ impl Intl {
         }
     }
 
-    // static
     pub unsafe fn CompareStringsOptionsFor_Isolate(
         isolate: *mut Isolate,
         locales: DirectHandle<Object>,
@@ -1721,14 +1800,14 @@ impl Intl {
     }
 }
 
-// Lists all of the available locales that are statically known to fulfill
-// fast path conditions. See the StringLocaleCompareFastPath test as a
-// starting point to update this list.
-//
-// Locale entries are roughly sorted s.t. common locales come first.
-//
-// The actual conditions are verified in debug builds in
-// CollatorAllowsFastComparison.
+/// Lists all of the available locales that are statically known to fulfill
+/// fast path conditions. See the StringLocaleCompareFastPath test as a
+/// starting point to update this list.
+///
+/// Locale entries are roughly sorted s.t. common locales come first.
+///
+/// The actual conditions are verified in debug builds in
+/// CollatorAllowsFastComparison.
 pub static Intl_CompareStringsOptionsFor_kFastLocales: rt::Const<[basic_string_view<i8, char_traits_i8>; 22]> =
     rt::Const::new([
         basic_string_view::<i8, char_traits_i8> {
@@ -1854,7 +1933,47 @@ impl Intl {
     }
 }
 
-// clang-format off
+// Weights for the Unicode Collation Algorithm for charcodes [0x00,0x7F].
+// https://unicode.org/reports/tr10/.
+//
+// Generated from:
+//
+// $ wget http://www.unicode.org/Public/UCA/latest/allkeys.txt
+// $ cat ~/allkeys.txt | grep '^00[0-7].  ;' | sort | sed 's/[*.]/ /g' |\
+//   sed 's/.*\[ \(.*\)\].*/\1/' | python ~/gen_weights.py
+//
+// Where gen_weights.py does an ordinal rank s.t. weights fit in a uint8_t:
+//
+//   import sys
+//
+//   def to_ordinal(ws):
+//       weight_map = {}
+//       weights_uniq_sorted = sorted(set(ws))
+//       for i in range(0, len(weights_uniq_sorted)):
+//           weight_map[weights_uniq_sorted[i]] = i
+//       return [weight_map[x] for x in ws]
+//
+//   def print_weight_list(array_name, ws):
+//       print("constexpr uint8_t %s[256] = {" % array_name, end = "")
+//       i = 0
+//       for w in ws:
+//           if (i % 16) == 0:
+//               print("\n  ", end = "")
+//           print("%3d," % w, end = "")
+//           i += 1
+//       print("\n};\n")
+//
+//   if __name__ == "__main__":
+//       l1s = []
+//       l3s = []
+//       for line in sys.stdin:
+//           weights = line.split()
+//           l1s.append(int(weights[0], 16))
+//           l3s.append(int(weights[2], 16))
+//       print_weight_list("kCollationWeightsL1", to_ordinal(l1s))
+//       print_weight_list("kCollationWeightsL3", to_ordinal(l3s))
+
+/// clang-format off
 pub static kCollationWeightsL1: rt::Const<[u8; 256]> = rt::Const::new(rt::filled(
     [
         0u8, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 12, 16,
@@ -1876,9 +1995,9 @@ pub static kCollationWeightsL3: rt::Const<[u8; 256]> = rt::Const::new(rt::filled
     0u8,
 ));
 
-pub const kCollationWeightsLength: i32 = size_of::<[i8; 256]>() as i32;
+pub const kCollationWeightsLength: i32 = rt::len(kCollationWeightsL1.p()) as i32;
 
-// Converts the result of lhs vs. rhs comparison to UCollationResult.
+/// Converts the result of lhs vs. rhs comparison to UCollationResult.
 #[inline]
 pub unsafe fn ToUCollationResult(lhs: u32, rhs: u32) -> UCollationResult {
     if lhs == rhs {
@@ -1896,7 +2015,7 @@ pub struct FastCompareStringsData {
     pub l1_result: UCollationResult,
     pub l3_result: UCollationResult,
     pub processed_until: u32,
-    // The first relevant diff (L1 if exists, else L3).
+    /// The first relevant diff (L1 if exists, else L3).
     pub first_diff_at: u32,
     pub has_diff: bool,
 }
@@ -2145,55 +2264,55 @@ pub unsafe fn CharCanFastCompareOrOutOfBounds(
     index >= string_length || CanFastCompare_u16(String__FlatContent::Get(string, index))
 }
 
-// Fast comparison is implemented for charcodes for which the L1 collation
-// weight (see kCollationWeightsL1 above) is not 0.
-//
-// Note it's possible to partially process strings as long as their leading
-// characters all satisfy the above criteria. In that case, and if the L3
-// result is EQUAL, we set `processed_until_out` to the first non-processed
-// index - future processing can begin at that offset.
-//
-// This fast path looks somewhat complex; mostly because it combines multiple
-// passes into one. The pseudo-code for simplified multi-pass algorithm is:
-//
-// {
-//   // We can only fast-compare a certain subset of the ASCII range.
-//   // Additionally, unicode characters can change the meaning of preceding
-//   // characters, for example: "o\u0308" is treated like "ö".
-//   //
-//   // Note, in the actual single-pass algorithm below, we tolerate non-ASCII
-//   // contents outside the relevant range.
-//   for (int i = 0; i < string1.length; i++) {
-//     if (!CanFastCompare(string1[i])) return {};
-//   }
-//   for (int i = 0; i < string2.length; i++) {
-//     if (!CanFastCompare(string2[i])) return {};
-//   }
-//
-//   // Apply L1 weights.
-//   for (int i = 0; i < common_length; i++) {
-//     Char1T c1 = string1[i];
-//     Char2T c2 = string2[i];
-//     if (L1Weight[c1] != L1Weight[c2]) {
-//       return L1Weight[c1] - L1Weight[c2];
-//     }
-//   }
-//
-//   // Strings are L1-equal up to the common length; if lengths differ, the
-//   // longer string is treated as 'greater'.
-//   if (string1.length != string2.length) string1.length - string2.length;
-//
-//   // Apply L3 weights.
-//   for (int i = 0; i < common_length; i++) {
-//     Char1T c1 = string1[i];
-//     Char2T c2 = string2[i];
-//     if (L3Weight[c1] != L3Weight[c2]) {
-//       return L3Weight[c1] - L3Weight[c2];
-//     }
-//   }
-//
-//   return UCOL_EQUAL;
-// }
+/// Fast comparison is implemented for charcodes for which the L1 collation
+/// weight (see kCollationWeightsL1 above) is not 0.
+///
+/// Note it's possible to partially process strings as long as their leading
+/// characters all satisfy the above criteria. In that case, and if the L3
+/// result is EQUAL, we set `processed_until_out` to the first non-processed
+/// index - future processing can begin at that offset.
+///
+/// This fast path looks somewhat complex; mostly because it combines multiple
+/// passes into one. The pseudo-code for simplified multi-pass algorithm is:
+///
+/// {
+///   // We can only fast-compare a certain subset of the ASCII range.
+///   // Additionally, unicode characters can change the meaning of preceding
+///   // characters, for example: "o\u0308" is treated like "ö".
+///   //
+///   // Note, in the actual single-pass algorithm below, we tolerate non-ASCII
+///   // contents outside the relevant range.
+///   for (int i = 0; i < string1.length; i++) {
+///     if (!CanFastCompare(string1[i])) return {};
+///   }
+///   for (int i = 0; i < string2.length; i++) {
+///     if (!CanFastCompare(string2[i])) return {};
+///   }
+///
+///   // Apply L1 weights.
+///   for (int i = 0; i < common_length; i++) {
+///     Char1T c1 = string1[i];
+///     Char2T c2 = string2[i];
+///     if (L1Weight[c1] != L1Weight[c2]) {
+///       return L1Weight[c1] - L1Weight[c2];
+///     }
+///   }
+///
+///   // Strings are L1-equal up to the common length; if lengths differ, the
+///   // longer string is treated as 'greater'.
+///   if (string1.length != string2.length) string1.length - string2.length;
+///
+///   // Apply L3 weights.
+///   for (int i = 0; i < common_length; i++) {
+///     Char1T c1 = string1[i];
+///     Char2T c2 = string2[i];
+///     if (L3Weight[c1] != L3Weight[c2]) {
+///       return L3Weight[c1] - L3Weight[c2];
+///     }
+///   }
+///
+///   return UCOL_EQUAL;
+/// }
 pub unsafe fn TryFastCompareStrings(
     isolate: *mut Isolate,
     icu_collator: *const Collator,
@@ -2201,6 +2320,10 @@ pub unsafe fn TryFastCompareStrings(
     string2: DirectHandle<String_>,
     processed_until_out: *mut u32,
 ) -> __Cr_optional_15d95<i32> {
+    // TODO(jgruber): We could avoid the flattening (done by the caller) as well
+    // by implementing comparison through string iteration. This has visible
+    // performance benefits (e.g. 7% on CDJS) but complicates the code. Consider
+    // doing this in the future.
     *processed_until_out = 0;
     let length1 = String_::length(string1.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     let length2 = String_::length(string2.op_arrow().internal_op_arrow_const_e867b().op_arrow());
@@ -2250,13 +2373,11 @@ pub unsafe fn TryFastCompareStrings(
 }
 
 impl Intl {
-    // static
     pub unsafe fn AsciiCollationWeightsL1() -> *const u8 { &raw const (*kCollationWeightsL1.p())[0] }
 
-    // static
     pub unsafe fn AsciiCollationWeightsL3() -> *const u8 { &raw const (*kCollationWeightsL3.p())[0] }
 
-    // https://tc39.es/ecma402/#sec-collator-comparestrings
+    /// https://tc39.es/ecma402/#sec-collator-comparestrings
     pub unsafe fn CompareStrings(
         isolate: *mut Isolate,
         icu_collator: *const Collator,
@@ -2268,6 +2389,9 @@ impl Intl {
         if string1.is_identical_to_711::<String_>(string2) {
             return UCOL_EQUAL;
         }
+        // We cannot return early for 0-length strings because of Unicode
+        // ignorable characters. See also crbug.com/1347690.
+
         string1 = String_::Flatten_String__DirectHandle(isolate, string1, allocation_type::kYoung);
         string2 = String_::Flatten_String__DirectHandle(isolate, string2, allocation_type::kYoung);
         let mut processed_until: u32 = 0;
@@ -2311,7 +2435,7 @@ impl Intl {
         result
     }
 
-    // https://tc39.es/ecma402/#sup-properties-of-the-number-prototype-object
+    /// https://tc39.es/ecma402/#sup-properties-of-the-number-prototype-object
     pub unsafe fn NumberToLocaleString(
         isolate: *mut Isolate,
         num: Handle<Object>,
@@ -2387,12 +2511,14 @@ impl Intl {
                 ),
             );
         }
+        // Return FormatNumber(numberFormat, x).
+
         JSNumberFormat::FormatNumeric(isolate, Managed_Ptr::<LocalizedNumberFormatter>::raw(&raw mut lfmt), numeric_obj)
     }
 }
 
-// 22. is in « 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500,
-// 5000 »
+/// 22. is in « 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500,
+/// 5000 »
 pub unsafe fn IsValidRoundingIncrement(value: i32) -> bool {
     match value {
         1 | 2 | 5 | 10 | 20 | 25 | 50 | 100 | 200 | 250 | 500 | 1000 | 2000 | 2500 | 5000 => true,
@@ -2517,12 +2643,12 @@ impl Intl {
         // 8. If roundingIncrement is not in « 1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
         // 500, 1000, 2000, 2500, 5000 », throw a RangeError exception.
         if !IsValidRoundingIncrement(digit_options.rounding_increment) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kPropertyValueOutOfRange,
                         FactoryBase::<Factory>::internal_roundingIncrement_string_07407(
                             factory as *mut FactoryBase<Factory>,
@@ -2615,6 +2741,9 @@ impl Intl {
             return v8_Nothing_135_40f63::<Intl_NumberFormatDigitOptions>();
         }
         digit_options.rounding_mode = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_rounding_mode);
+        // 10. Let roundingPriority be ? GetOption(options, "roundingPriority",
+        // "string", « "auto", "morePrecision", "lessPrecision" », "auto").
+
         let maybe_rounding_priority = GetStringOption_span_const_string_view(
             isolate,
             options,
@@ -2687,6 +2816,10 @@ impl Intl {
         }
         digit_options.trailing_zero_display =
             Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_trailing_zero_display);
+        // 12. NOTE: All fields required by SetNumberFormatDigitOptions have now been
+        // read from options. The remainder of this AO interprets the options and may
+        // throw exceptions.
+
         // 17. If mnsd is not undefined or mxsd is not undefined, then
         // a. Set hasSd to true.
         // 18. Else,
@@ -2804,12 +2937,14 @@ impl Intl {
                     // mnfd).
                     mxfd = mxfd_default.max(mnfd);
                 } else if mnfd > mxfd {
-                    let isolate___2 = isolate;
+                    // v. Else if mnfd is greater than mxfd, throw a RangeError
+                    // exception.
+                    let isolate_3 = isolate;
                     Isolate::Throw(
-                        isolate___2,
+                        isolate_3,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                                Isolate::factory(isolate___2),
+                                Isolate::factory(isolate_3),
                                 message_template::kPropertyValueOutOfRange,
                                 mxfd_str,
                             )
@@ -2827,6 +2962,7 @@ impl Intl {
                 // vii. Set intlObj.[[MaximumFractionDigits]] to mxfd.
                 digit_options.maximum_fraction_digits = mxfd;
             } else {
+                // b. Else
                 // i. Set intlObj.[[MinimumFractionDigits]] to mnfdDefault.
                 digit_options.minimum_fraction_digits = mnfd_default;
                 // ii. Set intlObj.[[MaximumFractionDigits]] to mxfdDefault.
@@ -2845,15 +2981,19 @@ impl Intl {
             digit_options.maximum_significant_digits = 2;
             // e. Set intlObj.[[RoundingType]] to morePrecision.
             digit_options.rounding_type = intl_rounding_type::kMorePrecision;
+            // 27. Else if roundingPriority is "morePrecision", then
         } else if digit_options.rounding_priority == intl_rounding_priority::kMorePrecision {
             // i. Set intlObj.[[RoundingType]] to morePrecision.
             digit_options.rounding_type = intl_rounding_type::kMorePrecision;
+            // 28. Else if roundingPriority is "lessPrecision", then
         } else if digit_options.rounding_priority == intl_rounding_priority::kLessPrecision {
             // i. Set intlObj.[[RoundingType]] to lessPrecision.
             digit_options.rounding_type = intl_rounding_type::kLessPrecision;
+            // 29. Else if hasSd, then
         } else if has_sd {
             // i. Set intlObj.[[RoundingType]] to significantDigits.
             digit_options.rounding_type = intl_rounding_type::kSignificantDigits;
+            // 30. Else,
         } else {
             // i.Set intlObj.[[RoundingType]] to fractionDigits.
             digit_options.rounding_type = intl_rounding_type::kFractionDigits;
@@ -2863,11 +3003,11 @@ impl Intl {
             // a. If intlObj.[[RoundingType]] is not fractionDigits, throw a TypeError
             // exception.
             if digit_options.rounding_type != intl_rounding_type::kFractionDigits {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kBadRoundingType)
+                        Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kBadRoundingType)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -2880,12 +3020,12 @@ impl Intl {
             // b. If intlObj.[[MaximumFractionDigits]] is not equal to
             // intlObj.[[MinimumFractionDigits]], throw a RangeError exception.
             if digit_options.maximum_fraction_digits != digit_options.minimum_fraction_digits {
-                let isolate___4 = isolate;
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kPropertyValueOutOfRange,
                             mxfd_str,
                         )
@@ -2903,7 +3043,7 @@ impl Intl {
     }
 }
 
-// https://tc39.es/ecma402/#sec-bestavailablelocale
+/// https://tc39.es/ecma402/#sec-bestavailablelocale
 pub unsafe fn BestAvailableLocale(ret: *mut string, available_locales: *const set_string, candidate: *mut string) {
     // 1. Let candidate be locale (passed by value).
     // 2. Repeat,
@@ -2959,17 +3099,20 @@ impl ParsedLocale {
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).no_extensions_locale); }
 }
 
-// Returns a struct containing a bcp47 tag without unicode extensions
-// and the removed unicode extensions.
-//
-// For example, given 'en-US-u-co-emoji' returns 'en-US' and
-// 'u-co-emoji'.
+/// Returns a struct containing a bcp47 tag without unicode extensions
+/// and the removed unicode extensions.
+///
+/// For example, given 'en-US-u-co-emoji' returns 'en-US' and
+/// 'u-co-emoji'.
 pub unsafe fn ParseBCP47Locale(ret: *mut ParsedLocale, locale: basic_string_view<i8, char_traits_i8>) {
     let length = locale.length();
     ParsedLocale::ctor(ret);
     let _parsed_locale = rt::guard(ret);
     // Privateuse or grandfathered locales have no extension sequences.
     if length > 1 && *locale.op_index(1) as u8 == b'-' {
+        // Check to make sure that this really is a grandfathered or
+        // privateuse extension. ICU can sometimes mess up the
+        // canonicalization.
         string::op_assign_string_view_0(&raw mut (*ret).no_extensions_locale, locale);
         core::mem::forget(_parsed_locale);
         return;
@@ -3020,7 +3163,7 @@ pub unsafe fn ParseBCP47Locale(ret: *mut ParsedLocale, locale: basic_string_view
     core::mem::forget(_parsed_locale);
 }
 
-// https://tc39.es/ecma402/#sec-lookupsupportedlocales
+/// https://tc39.es/ecma402/#sec-lookupsupportedlocales
 pub unsafe fn LookupSupportedLocales(
     ret: *mut vector_string,
     available_locales: *const set_string,
@@ -3172,22 +3315,22 @@ impl Iterator_ {
     }
 }
 
-// https://tc39.es/ecma402/#sec-bestfitmatcher
-// The BestFitMatcher abstract operation compares requestedLocales, which must
-// be a List as returned by CanonicalizeLocaleList, against the locales in
-// availableLocales and determines the best available language to meet the
-// request. The algorithm is implementation dependent, but should produce
-// results that a typical user of the requested locales would perceive
-// as at least as good as those produced by the LookupMatcher abstract
-// operation. Options specified through Unicode locale extension sequences must
-// be ignored by the algorithm. Information about such subsequences is returned
-// separately. The abstract operation returns a record with a [[locale]] field,
-// whose value is the language tag of the selected locale, which must be an
-// element of availableLocales. If the language tag of the request locale that
-// led to the selected locale contained a Unicode locale extension sequence,
-// then the returned record also contains an [[extension]] field whose value is
-// the first Unicode locale extension sequence within the request locale
-// language tag.
+/// https://tc39.es/ecma402/#sec-bestfitmatcher
+/// The BestFitMatcher abstract operation compares requestedLocales, which must
+/// be a List as returned by CanonicalizeLocaleList, against the locales in
+/// availableLocales and determines the best available language to meet the
+/// request. The algorithm is implementation dependent, but should produce
+/// results that a typical user of the requested locales would perceive
+/// as at least as good as those produced by the LookupMatcher abstract
+/// operation. Options specified through Unicode locale extension sequences must
+/// be ignored by the algorithm. Information about such subsequences is returned
+/// separately. The abstract operation returns a record with a [[locale]] field,
+/// whose value is the language tag of the selected locale, which must be an
+/// element of availableLocales. If the language tag of the request locale that
+/// led to the selected locale contained a Unicode locale extension sequence,
+/// then the returned record also contains an [[extension]] field whose value is
+/// the first Unicode locale extension sequence within the request locale
+/// language tag.
 pub unsafe fn BestFitMatcher(
     ret: *mut string,
     isolate: *mut Isolate,
@@ -3236,8 +3379,8 @@ pub unsafe fn BestFitMatcher(
     core::mem::forget(_bestfit);
 }
 
-// ECMA 402 9.2.8 BestFitSupportedLocales(availableLocales, requestedLocales)
-// https://tc39.es/ecma402/#sec-bestfitsupportedlocales
+/// ECMA 402 9.2.8 BestFitSupportedLocales(availableLocales, requestedLocales)
+/// https://tc39.es/ecma402/#sec-bestfitsupportedlocales
 pub unsafe fn BestFitSupportedLocales(
     ret: *mut vector_string,
     isolate: *mut Isolate,
@@ -3294,7 +3437,7 @@ pub unsafe fn BestFitSupportedLocales(
     core::mem::forget(_result);
 }
 
-// https://tc39.es/ecma262/#sec-createarrayfromlist
+/// https://tc39.es/ecma262/#sec-createarrayfromlist
 pub unsafe fn CreateArrayFromList(
     isolate: *mut Isolate,
     elements: *mut vector_string,
@@ -3334,8 +3477,8 @@ pub unsafe fn CreateArrayFromList(
     MaybeDirectHandle::<JSArray>::new_T_259::<JSArray>(array)
 }
 
-// ECMA 402 9.2.9 SupportedLocales(availableLocales, requestedLocales, options)
-// https://tc39.es/ecma402/#sec-supportedlocales
+/// ECMA 402 9.2.9 SupportedLocales(availableLocales, requestedLocales, options)
+/// https://tc39.es/ecma402/#sec-supportedlocales
 pub unsafe fn SupportedLocales(
     isolate: *mut Isolate,
     method_name: *const i8,
@@ -3385,7 +3528,7 @@ pub unsafe fn SupportedLocales(
 }
 
 impl Intl {
-    // ecma-402 https://tc39.es/ecma262/#sec-intl.getcanonicallocales
+    /// ecma-402 https://tc39.es/ecma262/#sec-intl.getcanonicallocales
     pub unsafe fn GetCanonicalLocales(
         isolate: *mut Isolate,
         locales: DirectHandle<Object>,
@@ -3412,11 +3555,11 @@ pub unsafe fn AvailableCollations(isolate: *mut Isolate) -> MaybeDirectHandle<JS
         unique_ptr_StringEnumeration::new_165(getKeywordValues(c"collation".as_ptr(), &raw mut status));
     let _enumeration = rt::guard(&raw mut enumeration);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3582,11 +3725,11 @@ pub unsafe fn AvailableNumberingSystems(isolate: *mut Isolate) -> MaybeDirectHan
     let mut enumeration = unique_ptr_StringEnumeration::new_165(getAvailableNames(&raw mut status));
     let _enumeration = rt::guard(&raw mut enumeration);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3660,11 +3803,11 @@ pub unsafe fn AvailableTimeZones(isolate: *mut Isolate) -> MaybeDirectHandle<JSA
     ));
     let _enumeration = rt::guard(&raw mut enumeration);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3726,7 +3869,7 @@ pub unsafe fn AvailableUnits(isolate: *mut Isolate) -> MaybeDirectHandle<JSArray
 }
 
 impl Intl {
-    // ecma-402 https://tc39.es/ecma262/#sec-intl.supportedvaluesof
+    /// ecma-402 https://tc39.es/ecma262/#sec-intl.supportedvaluesof
     pub unsafe fn SupportedValuesOf(
         isolate: *mut Isolate,
         key_obj: DirectHandle<Object>,
@@ -3797,12 +3940,16 @@ impl Intl {
             // a. Let list be ! AvailableUnits( ).
             return AvailableUnits(isolate);
         }
-        let isolate__ = isolate;
+        // 8. Else,
+        // a. Throw a RangeError exception.
+        // 9. Return ! CreateArrayFromList( list ).
+
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_MessageTemplate_T_T_1090::<String_, String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kInvalid,
                     Factory::NewStringFromStaticChars::<4>(
                         factory,
@@ -3821,7 +3968,7 @@ impl Intl {
         MaybeDirectHandle::<JSArray>::new_NullMaybeType(kNullMaybe)
     }
 
-    // ECMA 402 Intl.*.supportedLocalesOf
+    /// ECMA 402 Intl.*.supportedLocalesOf
     pub unsafe fn SupportedLocalesOf(
         isolate: *mut Isolate,
         method_name: *const i8,
@@ -3829,6 +3976,8 @@ impl Intl {
         locales: DirectHandle<Object>,
         options: DirectHandle<Object>,
     ) -> MaybeDirectHandle<JSObject> {
+        // Let availableLocales be %Collator%.[[AvailableLocales]].
+
         // Let requestedLocales be ? CanonicalizeLocaleList(locales).
         rt::local!(requested_locales, Maybe<vector_string>);
         Self::CanonicalizeLocaleList(requested_locales, isolate, locales, false);
@@ -3930,6 +4079,7 @@ pub unsafe fn IsValidExtension_Collator(locale: *const Locale, key: *const i8, v
 }
 
 impl Intl {
+    /// Check the collation is valid or not for that locale.
     pub unsafe fn IsValidCollation(locale: *const Locale, value: *const string) -> bool {
         rt::local!(invalid_values, set_string);
         {
@@ -3953,19 +4103,23 @@ impl Intl {
         IsValidExtension_Collator(locale, c"collation".as_ptr(), value)
     }
 
+    /// Check the calendar is well formed.
     pub unsafe fn IsWellFormedCalendar(value: basic_string_view<i8, char_traits_i8>) -> bool {
         JSLocale::Is38AlphaNumList(value)
     }
 
-    // https://tc39.es/ecma402/#sec-iswellformedcurrencycode
+    /// Check the currency is well formed.
+    /// https://tc39.es/ecma402/#sec-iswellformedcurrencycode
     pub unsafe fn IsWellFormedCurrency(currency: basic_string_view<i8, char_traits_i8>) -> bool {
         JSLocale::Is3Alpha(currency)
     }
 
+    /// Check the calendar is valid or not for that locale.
     pub unsafe fn IsValidCalendar(locale: *const Locale, value: *const string) -> bool {
         IsValidExtension_Calendar(locale, c"calendar".as_ptr(), value)
     }
 
+    /// Check the numberingSystem is valid.
     pub unsafe fn IsValidNumberingSystem(value: *const string) -> bool {
         rt::local!(invalid_values, set_string);
         {
@@ -4198,7 +4352,7 @@ pub unsafe fn LookupAndValidateUnicodeExtensions(
     core::mem::forget(_extensions);
 }
 
-// https://tc39.es/ecma402/#sec-lookupmatcher
+/// https://tc39.es/ecma402/#sec-lookupmatcher
 pub unsafe fn LookupMatcher(
     ret: *mut string,
     isolate: *mut Isolate,
@@ -4257,16 +4411,16 @@ pub unsafe fn LookupMatcher(
 }
 
 impl Intl {
-    // This function doesn't correspond exactly with the spec. Instead
-    // we use ICU to do all the string manipulations that the spec
-    // performs.
-    //
-    // The spec uses this function to normalize values for various
-    // relevant extension keys (such as disallowing "search" for
-    // collation). Instead of doing this here, we let the callers of
-    // this method perform such normalization.
-    //
-    // https://tc39.es/ecma402/#sec-resolvelocale
+    /// This function doesn't correspond exactly with the spec. Instead
+    /// we use ICU to do all the string manipulations that the spec
+    /// performs.
+    ///
+    /// The spec uses this function to normalize values for various
+    /// relevant extension keys (such as disallowing "search" for
+    /// collation). Instead of doing this here, we let the callers of
+    /// this method perform such normalization.
+    ///
+    /// https://tc39.es/ecma402/#sec-resolvelocale
     pub unsafe fn ResolveLocale(
         ret: *mut Maybe<Intl_ResolvedLocale>,
         isolate: *mut Isolate,
@@ -4311,6 +4465,8 @@ impl Intl {
             Maybe::<string>::v8_FromJust_7221e(&raw mut canonicalized_locale, t_3.live());
         }
         let _canonicalized_locale = rt::guard(&raw mut canonicalized_locale);
+        // TODO(gsathya): Remove privateuse subtags from extensions.
+
         {
             rt::temp!(t_4, Intl_ResolvedLocale);
             let v_5 = t_4.p();
@@ -4321,7 +4477,7 @@ impl Intl {
         }
     }
 
-    // https://tc39.es/ecma262/#sec-string.prototype.normalize
+    /// https://tc39.es/ecma262/#sec-string.prototype.normalize
     pub unsafe fn Normalize(
         isolate: *mut Isolate,
         mut string: DirectHandle<String_>,
@@ -4389,12 +4545,12 @@ impl Intl {
                         c"NFC, NFD, NFKC, NFKD".as_ptr() as *const [i8; 21],
                         allocation_type::kYoung,
                     ));
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kNormalizationForm,
                             valid_forms,
                         )
@@ -4420,6 +4576,7 @@ impl Intl {
         let _input = rt::guard(input);
         // Getting a singleton. Should not free it.
         let normalizer = getInstance(std::ptr::null::<i8>(), form_name, form_mode, &raw mut status);
+        // This should only fail on OOM
         rt::check!(U_SUCCESS(status) != 0, V8_Fatal, c"U_SUCCESS(status)");
         let normalized_prefix_length: i32 = ((**(normalizer as *const *const Normalizer2_vtable)).spanQuickCheckYes)(
             normalizer,
@@ -4448,11 +4605,11 @@ impl Intl {
             &raw mut status,
         );
         if U_FAILURE(status) != 0 {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -4466,8 +4623,8 @@ impl Intl {
     }
 }
 
-// ICUTimezoneCache calls out to ICU for TimezoneCache
-// functionality in a straightforward way.
+/// ICUTimezoneCache calls out to ICU for TimezoneCache
+/// functionality in a straightforward way.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ICUTimezoneCache_vtable {
@@ -4625,6 +4782,7 @@ impl Intl {
         }
     }
 
+    /// Shared function to read the "localeMatcher" option.
     pub unsafe fn GetLocaleMatcher(
         isolate: *mut Isolate,
         options: DirectHandle<JSReceiver>,
@@ -4658,6 +4816,7 @@ impl Intl {
         )
     }
 
+    /// Shared function to read the "numberingSystem" option.
     pub unsafe fn GetNumberingSystem_Isolate_ptr(
         isolate: *mut Isolate,
         options: DirectHandle<JSReceiver>,
@@ -4686,12 +4845,12 @@ impl Intl {
                 string::__Cr_op_assign_string_ref_7549b(result, t_1.live());
             }
             if !IsWellFormedNumberingSystem(result) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kInvalid,
                             FactoryBase::<Factory>::internal_numberingSystem_string_b1c4d(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -4750,6 +4909,7 @@ pub static Intl_GetAvailableLocalesForDateFormat_available_locales: rt::Global<L
 pub const kInfinityChar: u16 = 0x221e;
 
 impl Intl {
+    /// Helper function to convert number field id to type string.
     pub unsafe fn NumberFieldToType(
         isolate: *mut Isolate,
         part: *const NumberFormatSpan,
@@ -4765,6 +4925,7 @@ impl Intl {
                         ),
                     );
                 }
+                // en-US-POSIX output "INF" for Infinity
                 if {
                     rt::temp!(t_1, UnicodeString);
                     rt::temp!(t_2, UnicodeString);
@@ -4844,7 +5005,11 @@ impl Intl {
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ),
             ),
-            UNUM_PERMILL_FIELD => rt::fatal!(V8_Fatal, c"unreachable code"),
+            UNUM_PERMILL_FIELD => {
+                // We're not creating any permill formatter, and it's not even clear how
+                // that would be possible with the ICU API.
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
             UNUM_COMPACT_FIELD => DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
                 FactoryBase::<Factory>::internal_compact_string_8fa1e(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -4864,7 +5029,8 @@ impl Intl {
         }
     }
 
-    // A helper function to convert the FormattedValue for several Intl objects.
+    /// Helper function to convert a FormattedValue to String
+    /// A helper function to convert the FormattedValue for several Intl objects.
     pub unsafe fn FormattedToString(
         isolate: *mut Isolate,
         formatted: *const FormattedValue,
@@ -4874,11 +5040,11 @@ impl Intl {
         ((**(formatted as *const *const FormattedValue_vtable)).toString)(result, formatted, &raw mut status);
         let _result = rt::guard(result);
         if U_FAILURE(status) != 0 {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -4947,7 +5113,7 @@ impl Intl {
         strcmp(c"standard".as_ptr(), collation) == 0 || strcmp(c"search".as_ptr(), collation) == 0
     }
 
-    // See the list in https://tc39.es/ecma402/#sec-issanctionedsimpleunitidentifier
+    /// See the list in https://tc39.es/ecma402/#sec-issanctionedsimpleunitidentifier
     pub unsafe fn SanctionedSimpleUnits(ret: *mut set_string) {
         {
             rt::temp!(t_1, [string; 45]);
@@ -5006,6 +5172,8 @@ impl Intl {
     }
 }
 
+// ecma-402/#sec-isvalidtimezonename
+
 pub unsafe fn IsUnicodeStringValidTimeZoneName(id: *const UnicodeString) -> bool {
     let mut status = U_ZERO_ERROR;
     rt::local!(canonical, UnicodeString);
@@ -5031,7 +5199,7 @@ impl Intl {
         IsUnicodeStringValidTimeZoneName(id)
     }
 
-    // Function to support Temporal
+    /// Function to support Temporal
     pub unsafe fn TimeZoneIdFromIndex(ret: *mut string, index: i32) {
         // UTC index is 0
         // TODO(b/401065166) Potentially store constant somewhere
@@ -5065,6 +5233,9 @@ impl Intl {
         string::ctor_0(ret, id, rt::zeroed!(allocator<i8>));
     }
 
+    /// Return the index of timezone which later could be used with
+    /// TimeZoneIdFromIndex. Returns -1 while the identifier is not a built-in
+    /// TimeZone name.
     pub unsafe fn GetTimeZoneIndex(isolate: *mut Isolate, identifier: DirectHandle<String_>) -> i32 {
         if String_::Equals(
             identifier.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -5121,6 +5292,7 @@ impl Intl {
             }
         }
         rt::check!(U_SUCCESS(status) != 0, V8_Fatal, c"U_SUCCESS(status)");
+        // We should not reach here, the !IsValidTimeZoneName should return earlier
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
@@ -5129,8 +5301,7 @@ impl Intl_FormatRangeSourceTracker {
     pub unsafe fn ctor(this: *mut Self) {
         let p_3 = &raw mut (*this).start_[1];
         let p_2 = &raw mut (*this).limit_[0];
-        let p_1 = &raw mut (*this).limit_[1];
-        *p_1 = 0;
+        (*this).limit_[1] = 0;
         *p_2 = 0;
         *p_3 = *p_2;
         (*this).start_[0] = *p_3;
@@ -5249,7 +5420,7 @@ impl Intl {
         Self::ToString(isolate, id)
     }
 
-    // Same logic as above but for std::string
+    /// Same logic as above but for std::string
     pub unsafe fn TimeZoneIdToString(ret: *mut string, id: *const UnicodeString) {
         if {
             rt::temp!(t_3, ConstChar16Ptr);
@@ -5342,12 +5513,12 @@ pub unsafe fn CreateBasicTimeZoneFromIndex(time_zone_index: i32) -> *const Basic
     createTimeZone(t_1.live()) as *const BasicTimeZone
 }
 
-// ICU only support TimeZone information in millisecond but Temporal require
-// nanosecond. For most of the case, we find an approximate millisecond by
-// floor to the millisecond just past the nanosecond_epoch. For negative epoch
-// value, the BigInt Divide will floor closer to zero so we need to minus 1 if
-// the remainder is not zero. For the case of finding previous transition, we
-// need to ceil to the millisecond in the near future of the nanosecond_epoch.
+/// ICU only support TimeZone information in millisecond but Temporal require
+/// nanosecond. For most of the case, we find an approximate millisecond by
+/// floor to the millisecond just past the nanosecond_epoch. For negative epoch
+/// value, the BigInt Divide will floor closer to zero so we need to minus 1 if
+/// the remainder is not zero. For the case of finding previous transition, we
+/// need to ceil to the millisecond in the near future of the nanosecond_epoch.
 pub type Direction = i32;
 pub mod direction {
     pub const kPast: i32 = 0;
@@ -5391,8 +5562,8 @@ pub unsafe fn ApproximateMillisecondEpoch(
     ms
 }
 
-// Helper function to convert the milliseconds in int64_t
-// to a BigInt in nanoseconds.
+/// Helper function to convert the milliseconds in int64_t
+/// to a BigInt in nanoseconds.
 pub unsafe fn MillisecondToNanosecond(isolate: *mut Isolate, ms: isize) -> DirectHandle<BigInt> {
     DirectHandle::<BigInt>::internal_new_T_674_f08ef(
         BigInt::Multiply(
@@ -5413,6 +5584,10 @@ pub unsafe fn MillisecondToNanosecond(isolate: *mut Isolate, ms: isize) -> Direc
 }
 
 impl Intl {
+    // Functions to support Temporal
+
+    /// Return the epoch of transition in BigInt or null if there are no
+    /// transition.
     pub unsafe fn GetTimeZoneOffsetTransitionNanoseconds(
         isolate: *mut Isolate,
         time_zone_index: i32,
@@ -5477,6 +5652,18 @@ impl Intl {
         DirectHandle::<Object>::new_T_669::<BigInt>(MillisecondToNanosecond(isolate, time_ms))
     }
 
+    /// This function may return the result, the std::vector<int64_t> in one of
+    /// the following three conditions:
+    /// 1. While nanosecond_epoch fall into the daylight saving time change
+    /// moment that skipped one (or two or even six, in some Time Zone) hours
+    /// later in local time:
+    ///    [],
+    /// 2. In other moment not during daylight saving time change:
+    ///    [offset_former], and
+    /// 3. when nanosecond_epoch fall into they daylight saving time change hour
+    /// which the clock time roll back one (or two or six, in some Time Zone) hour:
+    ///    [offset_former, offset_later]
+    /// The unit of the return values in BigInt is nanosecond.
     pub unsafe fn GetTimeZonePossibleOffsetNanoseconds(
         ret: *mut DirectHandleVector<BigInt>,
         isolate: *mut Isolate,
@@ -5529,10 +5716,17 @@ impl Intl {
             // or the time zone offset is decreased due to a time zone rule change).
             DirectHandleVector::<BigInt>::push_back(ret, MillisecondToNanosecond(isolate, offset_former));
             DirectHandleVector::<BigInt>::push_back(ret, MillisecondToNanosecond(isolate, offset_latter));
+        } else {
+            // If the offset after the transition is greater than the offset before the
+            // transition, that mean it is in the moment the time "skip" an hour, or two
+            // (or six in a Time Zone in south pole) in that case there are no possible
+            // Time Zone offset for that moment and nothing will be added to the result.
         }
         core::mem::forget(_result);
     }
 
+    /// Return the Time Zone offset, in the unit of nanosecond by int64_t, during
+    /// the time of the nanosecond_epoch.
     pub unsafe fn GetTimeZoneOffsetNanoseconds(
         isolate: *mut Isolate,
         time_zone_index: i32,
@@ -5572,11 +5766,12 @@ impl NumberFormatSpan {
     pub unsafe fn new(field_id: i32, begin_pos: i32, end_pos: i32) -> Self { Self { field_id, begin_pos, end_pos } }
 }
 
-// Owns the ICU break iterator together with the string buffer it refers to.
+/// Owns the ICU break iterator together with the string buffer it refers to.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IcuBreakIteratorWithText {
     pub text_: unique_ptr_UnicodeString,
+    /// may refer to `text_` buffer
     pub iterator_: unique_ptr_BreakIterator,
 }
 
@@ -5602,6 +5797,14 @@ pub mod intl_bound_function_context_slot {
     pub const kLength: i32 = 3;
 }
 
+// [[Notation]] is one of the String values "standard", "scientific",
+// "engineering", or "compact", specifying whether the number should be
+// displayed without scaling, scaled to the units place with the power of ten
+// in scientific notation, scaled to the nearest thousand with the power of
+// ten in scientific notation, or scaled to the nearest locale-dependent
+// compact decimal notation power of ten with the corresponding compact
+// decimal notation affix.
+
 pub type Intl_Notation = i32;
 pub mod intl_notation {
     pub const STANDARD: i32 = 0;
@@ -5610,10 +5813,10 @@ pub mod intl_notation {
     pub const COMPACT: i32 = 3;
 }
 
-// [[CompactDisplay]] is one of the String values "short" or "long",
-// specifying whether to display compact notation affixes in short form ("5K")
-// or long form ("5 thousand") if formatting with the "compact" notation. It
-// is only used when [[Notation]] has the value "compact".
+/// [[CompactDisplay]] is one of the String values "short" or "long",
+/// specifying whether to display compact notation affixes in short form ("5K")
+/// or long form ("5 thousand") if formatting with the "compact" notation. It
+/// is only used when [[Notation]] has the value "compact".
 pub type Intl_CompactDisplay = i32;
 pub mod intl_compact_display {
     pub const SHORT: i32 = 0;
@@ -5634,7 +5837,7 @@ pub struct Intl_FormatRangeSourceTracker {
     pub limit_: [i32; 2],
 }
 
-// For locale sensitive functions
+/// For locale sensitive functions
 pub static Intl_kCaseMappingSpecialLocales: rt::Const<[basic_string_view<i8, char_traits_i8>; 4]> = rt::Const::new([
     basic_string_view::<i8, char_traits_i8> { __data_: c"az".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
     basic_string_view::<i8, char_traits_i8> { __data_: c"el".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
@@ -5648,8 +5851,8 @@ pub mod intl_compare_strings_options {
     pub const kTryFastPath: i32 = 1;
 }
 
-// [[RoundingPriority]] is one of the String values "auto", "morePrecision",
-// or "lessPrecision", specifying the rounding priority for the number.
+/// [[RoundingPriority]] is one of the String values "auto", "morePrecision",
+/// or "lessPrecision", specifying the rounding priority for the number.
 pub type Intl_RoundingPriority = i32;
 pub mod intl_rounding_priority {
     pub const kAuto: i32 = 0;
@@ -5665,9 +5868,9 @@ pub mod intl_rounding_type {
     pub const kLessPrecision: i32 = 3;
 }
 
-// [[RoundingMode]] is one of the String values "ceil", "floor", "expand",
-// "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", or "halfEven",
-// specifying the rounding strategy for the number.
+/// [[RoundingMode]] is one of the String values "ceil", "floor", "expand",
+/// "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", or "halfEven",
+/// specifying the rounding strategy for the number.
 pub type Intl_RoundingMode = i32;
 pub mod intl_rounding_mode {
     pub const kCeil: i32 = 0;
@@ -5681,16 +5884,16 @@ pub mod intl_rounding_mode {
     pub const kHalfEven: i32 = 8;
 }
 
-// [[TrailingZeroDisplay]] is one of the String values "auto" or
-// "stripIfInteger", specifying the strategy for displaying trailing zeros on
-// whole number.
+/// [[TrailingZeroDisplay]] is one of the String values "auto" or
+/// "stripIfInteger", specifying the strategy for displaying trailing zeros on
+/// whole number.
 pub type Intl_TrailingZeroDisplay = i32;
 pub mod intl_trailing_zero_display {
     pub const kAuto: i32 = 0;
     pub const kStripIfInteger: i32 = 1;
 }
 
-// https://tc39.es/ecma402/#sec-setnfdigitoptions
+/// https://tc39.es/ecma402/#sec-setnfdigitoptions
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Intl_NumberFormatDigitOptions {
@@ -5706,7 +5909,7 @@ pub struct Intl_NumberFormatDigitOptions {
     pub trailing_zero_display: Intl_TrailingZeroDisplay,
 }
 
-// enum for "localeMatcher" option: shared by many Intl objects.
+/// enum for "localeMatcher" option: shared by many Intl objects.
 pub type Intl_MatcherOption = i32;
 pub mod intl_matcher_option {
     pub const kBestFit: i32 = 0;
@@ -5756,6 +5959,14 @@ impl Intl_ResolvedLocale {
         string::__Cr_dtor_8796b(&raw mut (*this).locale);
     }
 }
+
+// A helper template to implement the GetAvailableLocales
+// Usage in src/objects/js-XXX.cc
+// const std::set<std::string>& JSXxx::GetAvailableLocales() {
+//   static base::LazyInstance<Intl::AvailableLocales<icu::YYY>>::type
+//       available_locales = LAZY_INSTANCE_INITIALIZER;
+//   return available_locales.Pointer()->Get();
+// }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5971,8 +6182,8 @@ impl<C: Copy> Intl_AvailableLocales<C> {
 impl Intl {
     pub const kAsciiCollationWeightsLength: i32 = 256;
 
-    // Maximum min(left.length, right.length) for which the localeCompare
-    // ASCII fast path is inlined; longer inputs go straight to the builtin.
+    /// Maximum min(left.length, right.length) for which the localeCompare
+    /// ASCII fast path is inlined; longer inputs go straight to the builtin.
     pub const kInlineLocaleCompareMaxMinLength: i32 = 32;
 }
 

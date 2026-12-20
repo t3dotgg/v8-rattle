@@ -44,10 +44,10 @@ impl Object {
         )
     }
 
-    // *
-    // Sets a pointer to a GarbageCollected object in an internal field. To
-    // retrieve such a field, GetPointerFromInternalField must be used, everything
-    // else leads to undefined behavior.
+    /// *
+    /// Sets a pointer to a GarbageCollected object in an internal field. To
+    /// retrieve such a field, GetPointerFromInternalField must be used, everything
+    /// else leads to undefined behavior.
     #[inline]
     pub unsafe fn SetPointerInInternalField_TestGarbagedCollectedData(
         this: *mut Self,
@@ -58,6 +58,10 @@ impl Object {
         Self::SetPointerInInternalFieldInternal(this, index, value as *mut rt::c_void, tag);
     }
 
+    /// *
+    /// Gets a pointer to a GarbageCollected object from an internal field. This
+    /// field must have been set by SetPointerInInternalField, everything else
+    /// leads to undefined behavior.
     #[inline(always)]
     pub unsafe fn GetPointerFromInternalField_TestGarbagedCollectedData(
         this: *mut Self,

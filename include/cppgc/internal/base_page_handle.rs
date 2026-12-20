@@ -7,8 +7,8 @@
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::internal::api_constants::kPageSize;
 
-// The class is needed in the header to allow for fast access to HeapHandle in
-// the write barrier.
+/// The class is needed in the header to allow for fast access to HeapHandle in
+/// the write barrier.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasePageHandle {

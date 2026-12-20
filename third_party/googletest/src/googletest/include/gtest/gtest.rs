@@ -116,32 +116,32 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_print
     internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_82807,
 };
 
-// The upper limit for valid stack trace depths.
+/// The upper limit for valid stack trace depths.
 pub const kMaxStackTraceDepth: i32 = 100;
 
-// The abstract class that all tests inherit from.
-//
-// In Google Test, a unit test program contains one or many TestSuites, and
-// each TestSuite contains one or many Tests.
-//
-// When you define a test using the TEST macro, you don't need to
-// explicitly derive from Test - the TEST macro automatically does
-// this for you.
-//
-// The only time you derive from Test is when defining a test fixture
-// to be used in a TEST_F.  For example:
-//
-//   class FooTest : public testing::Test {
-//    protected:
-//     void SetUp() override { ... }
-//     void TearDown() override { ... }
-//     ...
-//   };
-//
-//   TEST_F(FooTest, Bar) { ... }
-//   TEST_F(FooTest, Baz) { ... }
-//
-// Test is not copyable.
+/// The abstract class that all tests inherit from.
+///
+/// In Google Test, a unit test program contains one or many TestSuites, and
+/// each TestSuite contains one or many Tests.
+///
+/// When you define a test using the TEST macro, you don't need to
+/// explicitly derive from Test - the TEST macro automatically does
+/// this for you.
+///
+/// The only time you derive from Test is when defining a test fixture
+/// to be used in a TEST_F.  For example:
+///
+///   class FooTest : public testing::Test {
+///    protected:
+///     void SetUp() override { ... }
+///     void TearDown() override { ... }
+///     ...
+///   };
+///
+///   TEST_F(FooTest, Bar) { ... }
+///   TEST_F(FooTest, Baz) { ... }
+///
+/// Test is not copyable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Test_vtable {
@@ -177,23 +177,26 @@ pub static Test_VTABLE: rt::Const<(rt::VTable<Test_vtable>,)> = rt::Const::new((
 },));
 
 impl Test {
-    // Sets up the stuff shared by all tests in this test suite.
-    //
-    // Google Test will call Foo::SetUpTestSuite() before running the first
-    // test in test suite Foo.  Hence a sub-class can define its own
-    // SetUpTestSuite() method to shadow the one defined in the super
-    // class.
+    /// Sets up the stuff shared by all tests in this test suite.
+    ///
+    /// Google Test will call Foo::SetUpTestSuite() before running the first
+    /// test in test suite Foo.  Hence a sub-class can define its own
+    /// SetUpTestSuite() method to shadow the one defined in the super
+    /// class.
     #[inline]
     pub unsafe fn SetUpTestSuite() {}
 
-    // Tears down the stuff shared by all tests in this test suite.
-    //
-    // Google Test will call Foo::TearDownTestSuite() after running the last
-    // test in test suite Foo.  Hence a sub-class can define its own
-    // TearDownTestSuite() method to shadow the one defined in the super
-    // class.
+    /// Tears down the stuff shared by all tests in this test suite.
+    ///
+    /// Google Test will call Foo::TearDownTestSuite() after running the last
+    /// test in test suite Foo.  Hence a sub-class can define its own
+    /// TearDownTestSuite() method to shadow the one defined in the super
+    /// class.
     #[inline]
     pub unsafe fn TearDownTestSuite() {}
+
+    // Legacy API is deprecated but still available. Use SetUpTestSuite and
+    // TearDownTestSuite instead.
 
     #[inline]
     pub unsafe fn TearDownTestCase() {}
@@ -207,8 +210,8 @@ impl Test {
 
     pub unsafe fn TestBody_by_pointer(p0: *mut Self) { ((**(p0 as *const *const Test_vtable)).TestBody)(p0) }
 
-    // Deletes self.  We deliberately pick an unusual name for this
-    // internal method to avoid clashing with names used in user TESTs.
+    /// Deletes self.  We deliberately pick an unusual name for this
+    /// internal method to avoid clashing with names used in user TESTs.
     #[inline]
     pub unsafe fn DeleteSelf_(this: *mut Self) {
         if !this.is_null() {
@@ -217,22 +220,22 @@ impl Test {
     }
 }
 
-// Often a user misspells SetUp() as Setup() and spends a long time
-// wondering why it is never called by Google Test.  The declaration of
-// the following method is solely for catching such an error at
-// compile time:
-//
-//   - The return type is deliberately chosen to be not void, so it
-//   will be a conflict if void Setup() is declared in the user's
-//   test fixture.
-//
-//   - This method is private, so it will be another compiler error
-//   if the method is called from the user's test fixture.
-//
-// DO NOT OVERRIDE THIS FUNCTION.
-//
-// If you see an error about overriding the following function or
-// about it being private, you have mis-spelled SetUp() as Setup().
+/// Often a user misspells SetUp() as Setup() and spends a long time
+/// wondering why it is never called by Google Test.  The declaration of
+/// the following method is solely for catching such an error at
+/// compile time:
+///
+///   - The return type is deliberately chosen to be not void, so it
+///   will be a conflict if void Setup() is declared in the user's
+///   test fixture.
+///
+///   - This method is private, so it will be another compiler error
+///   if the method is called from the user's test fixture.
+///
+/// DO NOT OVERRIDE THIS FUNCTION.
+///
+/// If you see an error about overriding the following function or
+/// about it being private, you have mis-spelled SetUp() as Setup().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Test_Setup_should_be_spelled_SetUp {
@@ -246,16 +249,16 @@ impl Test {
     }
 }
 
-// A copyable object representing a user specified test property which can be
-// output as a key/value string pair.
-//
-// Don't inherit from TestProperty as its destructor is not virtual.
+/// A copyable object representing a user specified test property which can be
+/// output as a key/value string pair.
+///
+/// Don't inherit from TestProperty as its destructor is not virtual.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestProperty {
-    // The key supplied by the user.
+    /// The key supplied by the user.
     pub key_: string,
-    // The value supplied by the user.
+    /// The value supplied by the user.
     pub value_: string,
 }
 
@@ -283,9 +286,9 @@ impl TestProperty {
         string::__Cr_dtor_8796b(&raw mut (*this).key_);
     }
 
-    // C'tor.  TestProperty does NOT have a default constructor.
-    // Always use this constructor (with parameters) to create a
-    // TestProperty object.
+    /// C'tor.  TestProperty does NOT have a default constructor.
+    /// Always use this constructor (with parameters) to create a
+    /// TestProperty object.
     #[inline]
     pub unsafe fn ctor_string_view(
         this: *mut Self,
@@ -296,72 +299,73 @@ impl TestProperty {
         string::ctor_string_view_0(&raw mut (*this).value_, a_value, rt::zeroed!(allocator<i8>));
     }
 
-    // Gets the user supplied key.
+    /// Gets the user supplied key.
     #[inline]
     pub unsafe fn key(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).key_) }
 
-    // Gets the user supplied value.
+    /// Gets the user supplied value.
     #[inline]
     pub unsafe fn value(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).value_) }
 
-    // Sets a new value, overriding the one supplied in the constructor.
+    /// Sets a new value, overriding the one supplied in the constructor.
     #[inline]
     pub unsafe fn SetValue(this: *mut Self, new_value: basic_string_view<i8, char_traits_i8>) {
         string::op_assign_string_view_0(&raw mut (*this).value_, new_value);
     }
 }
 
-// The result of a single Test.  This includes a list of
-// TestPartResults, a list of TestProperties, a count of how many
-// death tests there are in the Test, and how much time it took to run
-// the Test.
-//
-// TestResult is not copyable.
+/// The result of a single Test.  This includes a list of
+/// TestPartResults, a list of TestProperties, a count of how many
+/// death tests there are in the Test, and how much time it took to run
+/// the Test.
+///
+/// TestResult is not copyable.
+/// class TestResult
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestResult {
-    // Protects mutable state of the property vector and of owned
-    // properties, whose values may be updated.
+    /// Protects mutable state of the property vector and of owned
+    /// properties, whose values may be updated.
     pub test_properties_mutex_: Mutex,
-    // The vector of TestPartResults
+    /// The vector of TestPartResults
     pub test_part_results_: vector_TestPartResult,
-    // The vector of TestProperties
+    /// The vector of TestProperties
     pub test_properties_: vector_TestProperty,
-    // Running count of death tests.
+    /// Running count of death tests.
     pub death_test_count_: i32,
-    // The start time, in milliseconds since UNIX Epoch.
+    /// The start time, in milliseconds since UNIX Epoch.
     pub start_timestamp_: isize,
-    // The elapsed time, in milliseconds.
+    /// The elapsed time, in milliseconds.
     pub elapsed_time_: isize,
 }
 
 impl TestResult {
-    // Returns true if and only if the test passed (i.e. no test part failed).
+    /// Returns true if and only if the test passed (i.e. no test part failed).
     #[inline]
     pub unsafe fn Passed(this: *const Self) -> bool { !Self::Skipped(this) && !Self::Failed(this) }
 
-    // Returns the elapsed time, in milliseconds.
+    /// Returns the elapsed time, in milliseconds.
     #[inline]
     pub unsafe fn elapsed_time(this: *const Self) -> isize { (*this).elapsed_time_ }
 
-    // Gets the time of the test case start, in ms from the start of the
-    // UNIX epoch.
+    /// Gets the time of the test case start, in ms from the start of the
+    /// UNIX epoch.
     #[inline]
     pub unsafe fn start_timestamp(this: *const Self) -> isize { (*this).start_timestamp_ }
 
-    // Sets the start time.
+    /// Sets the start time.
     #[inline]
     pub unsafe fn set_start_timestamp(this: *mut Self, start: isize) { (*this).start_timestamp_ = start; }
 
-    // Sets the elapsed time.
+    /// Sets the elapsed time.
     #[inline]
     pub unsafe fn set_elapsed_time(this: *mut Self, elapsed: isize) { (*this).elapsed_time_ = elapsed; }
 
-    // Returns the death test count.
+    /// Returns the death test count.
     #[inline]
     pub unsafe fn death_test_count(this: *const Self) -> i32 { (*this).death_test_count_ }
 
-    // Increments the death test count, returning the new count.
+    /// Increments the death test count, returning the new count.
     #[inline]
     pub unsafe fn increment_death_test_count(this: *mut Self) -> i32 {
         (*this).death_test_count_ = (*this).death_test_count_.wrapping_add(1);
@@ -369,55 +373,64 @@ impl TestResult {
     }
 }
 
-// A TestInfo object stores the following information about a test:
-//
-//   Test suite name
-//   Test name
-//   Whether the test should be run
-//   A function pointer that creates the test object when invoked
-//   Test result
-//
-// The constructor of TestInfo registers itself with the UnitTest
-// singleton such that the RUN_ALL_TESTS() macro knows which tests to
-// run.
+/// A TestInfo object stores the following information about a test:
+///
+///   Test suite name
+///   Test name
+///   Whether the test should be run
+///   A function pointer that creates the test object when invoked
+///   Test result
+///
+/// The constructor of TestInfo registers itself with the UnitTest
+/// singleton such that the RUN_ALL_TESTS() macro knows which tests to
+/// run.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestInfo {
-    // These fields are immutable properties of the test.
+    /// These fields are immutable properties of the test.
+    /// test suite name
     pub test_suite_name_: string,
+    /// Test name
     pub name_: string,
-    // Name of the parameter type, or NULL if this is not a typed or a
-    // type-parameterized test.
+    /// Name of the parameter type, or NULL if this is not a typed or a
+    /// type-parameterized test.
     pub type_param_: __Cr_unique_ptr_b9cf3<string>,
-    // Text representation of the value parameter, or NULL if this is not a
-    // value-parameterized test.
+    /// Text representation of the value parameter, or NULL if this is not a
+    /// value-parameterized test.
     pub value_param_: __Cr_unique_ptr_b9cf3<string>,
     pub location_: CodeLocation,
+    /// ID of the test fixture class
     pub fixture_class_id_: *const rt::c_void,
+    /// True if and only if this test should run
     pub should_run_: bool,
+    /// True if and only if this test is disabled
     pub is_disabled_: bool,
+    /// True if this test matches the
+    /// user-specified filter.
     pub matches_filter_: bool,
-    // user-specified filter.
+    /// Will be run in another shard.
     pub is_in_another_shard_: bool,
+    /// The factory that creates
+    /// the test object
     pub factory_: *mut TestFactoryBase,
-    // This field is mutable and needs to be reset before running the
-    // test for the second time.
+    /// This field is mutable and needs to be reset before running the
+    /// test for the second time.
     pub result_: TestResult,
 }
 
 impl TestInfo {
-    // Returns the test suite name.
+    /// Returns the test suite name.
     #[inline]
     pub unsafe fn test_suite_name(this: *const Self) -> *const i8 {
         string::__Cr_c_str_const_e0295(&raw const (*this).test_suite_name_)
     }
 
-    // Returns the test name.
+    /// Returns the test name.
     #[inline]
     pub unsafe fn name(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).name_) }
 
-    // Returns the name of the parameter type, or NULL if this is not a typed
-    // or a type-parameterized test.
+    /// Returns the name of the parameter type, or NULL if this is not a typed
+    /// or a type-parameterized test.
     #[inline]
     pub unsafe fn type_param(this: *const Self) -> *const i8 {
         if !op_eq_const_string_6f57((*this).type_param_, std::ptr::null_mut::<rt::c_void>()) {
@@ -426,8 +439,8 @@ impl TestInfo {
         std::ptr::null::<i8>()
     }
 
-    // Returns the text representation of the value parameter, or NULL if this
-    // is not a value-parameterized test.
+    /// Returns the text representation of the value parameter, or NULL if this
+    /// is not a value-parameterized test.
     #[inline]
     pub unsafe fn value_param(this: *const Self) -> *const i8 {
         if !op_eq_const_string_6f57((*this).value_param_, std::ptr::null_mut::<rt::c_void>()) {
@@ -436,40 +449,40 @@ impl TestInfo {
         std::ptr::null::<i8>()
     }
 
-    // Returns the file name where this test is defined.
+    /// Returns the file name where this test is defined.
     #[inline]
     pub unsafe fn file(this: *const Self) -> *const i8 {
         string::__Cr_c_str_const_e0295(&raw const (*this).location_.file)
     }
 
-    // Returns the line where this test is defined.
+    /// Returns the line where this test is defined.
     #[inline]
     pub unsafe fn line(this: *const Self) -> i32 { (*this).location_.line }
 
-    // Return true if this test should not be run because it's in another shard.
+    /// Return true if this test should not be run because it's in another shard.
     #[inline]
     pub unsafe fn is_in_another_shard(this: *const Self) -> bool { (*this).is_in_another_shard_ }
 
-    // Returns true if this test should run, that is if the test is not
-    // disabled (or it is disabled but the also_run_disabled_tests flag has
-    // been specified) and its full name matches the user-specified filter.
-    //
-    // Google Test allows the user to filter the tests by their full names.
-    // The full name of a test Bar in test suite Foo is defined as
-    // "Foo.Bar".  Only the tests that match the filter will run.
-    //
-    // A filter is a colon-separated list of glob (not regex) patterns,
-    // optionally followed by a '-' and a colon-separated list of
-    // negative patterns (tests to exclude).  A test is run if it
-    // matches one of the positive patterns and does not match any of
-    // the negative patterns.
-    //
-    // For example, *A*:Foo.* is a filter that matches any string that
-    // contains the character 'A' or starts with "Foo.".
+    /// Returns true if this test should run, that is if the test is not
+    /// disabled (or it is disabled but the also_run_disabled_tests flag has
+    /// been specified) and its full name matches the user-specified filter.
+    ///
+    /// Google Test allows the user to filter the tests by their full names.
+    /// The full name of a test Bar in test suite Foo is defined as
+    /// "Foo.Bar".  Only the tests that match the filter will run.
+    ///
+    /// A filter is a colon-separated list of glob (not regex) patterns,
+    /// optionally followed by a '-' and a colon-separated list of
+    /// negative patterns (tests to exclude).  A test is run if it
+    /// matches one of the positive patterns and does not match any of
+    /// the negative patterns.
+    ///
+    /// For example, *A*:Foo.* is a filter that matches any string that
+    /// contains the character 'A' or starts with "Foo.".
     #[inline]
     pub unsafe fn should_run(this: *const Self) -> bool { (*this).should_run_ }
 
-    // Returns true if and only if this test will appear in the XML report.
+    /// Returns true if and only if this test will appear in the XML report.
     #[inline]
     pub unsafe fn is_reportable(this: *const Self) -> bool {
         // The XML report includes tests matching the filter, excluding those
@@ -477,12 +490,12 @@ impl TestInfo {
         (*this).matches_filter_ && !(*this).is_in_another_shard_
     }
 
-    // Returns the result of the test.
+    /// Returns the result of the test.
     #[inline]
     pub unsafe fn result(this: *const Self) -> *const TestResult { &raw const (*this).result_ }
 
-    // Increments the number of death tests encountered in this test so
-    // far.
+    /// Increments the number of death tests encountered in this test so
+    /// far.
     #[inline]
     pub unsafe fn increment_death_test_count(this: *mut Self) -> i32 {
         TestResult::increment_death_test_count(&raw mut (*this).result_)
@@ -492,9 +505,9 @@ impl TestInfo {
     pub unsafe fn ClearTestResult(test_info: *mut Self) { TestResult::Clear(&raw mut (*test_info).result_); }
 }
 
-// A test suite, which consists of a vector of TestInfos.
-//
-// TestSuite is not copyable.
+/// A test suite, which consists of a vector of TestInfos.
+///
+/// TestSuite is not copyable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestSuite_vtable {
@@ -506,30 +519,30 @@ pub struct TestSuite_vtable {
 #[derive(Clone, Copy)]
 pub struct TestSuite {
     pub vptr: *const rt::Table,
-    // Name of the test suite.
+    /// Name of the test suite.
     pub name_: string,
-    // Name of the parameter type, or NULL if this is not a typed or a
-    // type-parameterized test.
+    /// Name of the parameter type, or NULL if this is not a typed or a
+    /// type-parameterized test.
     pub type_param_: __Cr_unique_ptr_b9cf3<string>,
-    // The vector of TestInfos in their original order.  It owns the
-    // elements in the vector.
+    /// The vector of TestInfos in their original order.  It owns the
+    /// elements in the vector.
     pub test_info_list_: vector_TestInfo_ptr,
-    // Provides a level of indirection for the test list to allow easy
-    // shuffling and restoring the test order.  The i-th element in this
-    // vector is the index of the i-th test in the shuffled test list.
+    /// Provides a level of indirection for the test list to allow easy
+    /// shuffling and restoring the test order.  The i-th element in this
+    /// vector is the index of the i-th test in the shuffled test list.
     pub test_indices_: vector_i32,
-    // Pointer to the function that sets up the test suite.
+    /// Pointer to the function that sets up the test suite.
     pub set_up_tc_: Option<unsafe fn()>,
-    // Pointer to the function that tears down the test suite.
+    /// Pointer to the function that tears down the test suite.
     pub tear_down_tc_: Option<unsafe fn()>,
-    // True if and only if any test in this test suite should run.
+    /// True if and only if any test in this test suite should run.
     pub should_run_: bool,
-    // The start time, in milliseconds since UNIX Epoch.
+    /// The start time, in milliseconds since UNIX Epoch.
     pub start_timestamp_: isize,
-    // Elapsed time, in milliseconds.
+    /// Elapsed time, in milliseconds.
     pub elapsed_time_: isize,
-    // Holds test properties recorded during execution of SetUpTestSuite and
-    // TearDownTestSuite.
+    /// Holds test properties recorded during execution of SetUpTestSuite and
+    /// TearDownTestSuite.
     pub ad_hoc_test_result_: TestResult,
 }
 
@@ -546,12 +559,12 @@ pub static TestSuite_VTABLE: rt::Const<(rt::VTable<TestSuite_vtable>,)> = rt::Co
 },));
 
 impl TestSuite {
-    // Gets the name of the TestSuite.
+    /// Gets the name of the TestSuite.
     #[inline]
     pub unsafe fn name(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).name_) }
 
-    // Returns the name of the parameter type, or NULL if this is not a
-    // type-parameterized test suite.
+    /// Returns the name of the parameter type, or NULL if this is not a
+    /// type-parameterized test suite.
     #[inline]
     pub unsafe fn type_param(this: *const Self) -> *const i8 {
         if !op_eq_const_string_6f57((*this).type_param_, std::ptr::null_mut::<rt::c_void>()) {
@@ -560,54 +573,54 @@ impl TestSuite {
         std::ptr::null::<i8>()
     }
 
-    // Returns true if any test in this test suite should run.
+    /// Returns true if any test in this test suite should run.
     #[inline]
     pub unsafe fn should_run(this: *const Self) -> bool { (*this).should_run_ }
 
-    // Returns true if and only if the test suite passed.
+    /// Returns true if and only if the test suite passed.
     #[inline]
     pub unsafe fn Passed(this: *const Self) -> bool { !Self::Failed(this) }
 
-    // Returns true if and only if the test suite failed.
+    /// Returns true if and only if the test suite failed.
     #[inline]
     pub unsafe fn Failed(this: *const Self) -> bool {
         Self::failed_test_count(this) > 0 || TestResult::Failed(Self::ad_hoc_test_result(this))
     }
 
-    // Returns the elapsed time, in milliseconds.
+    /// Returns the elapsed time, in milliseconds.
     #[inline]
     pub unsafe fn elapsed_time(this: *const Self) -> isize { (*this).elapsed_time_ }
 
-    // Gets the time of the test suite start, in ms from the start of the
-    // UNIX epoch.
+    /// Gets the time of the test suite start, in ms from the start of the
+    /// UNIX epoch.
     #[inline]
     pub unsafe fn start_timestamp(this: *const Self) -> isize { (*this).start_timestamp_ }
 
-    // Returns the TestResult that holds test properties recorded during
-    // execution of SetUpTestSuite and TearDownTestSuite.
+    /// Returns the TestResult that holds test properties recorded during
+    /// execution of SetUpTestSuite and TearDownTestSuite.
     #[inline]
     pub unsafe fn ad_hoc_test_result(this: *const Self) -> *const TestResult { &raw const (*this).ad_hoc_test_result_ }
 
-    // Gets the (mutable) vector of TestInfos in this TestSuite.
+    /// Gets the (mutable) vector of TestInfos in this TestSuite.
     #[inline]
     pub unsafe fn test_info_list(this: *mut Self) -> *mut vector_TestInfo_ptr { &raw mut (*this).test_info_list_ }
 
-    // Gets the (immutable) vector of TestInfos in this TestSuite.
+    /// Gets the (immutable) vector of TestInfos in this TestSuite.
     #[inline]
     pub unsafe fn test_info_list_const(this: *const Self) -> *const vector_TestInfo_ptr {
         &raw const (*this).test_info_list_
     }
 
-    // Sets the should_run member.
+    /// Sets the should_run member.
     #[inline]
     pub unsafe fn set_should_run(this: *mut Self, should: bool) { (*this).should_run_ = should; }
 
-    // Clears the results of all tests in the given test suite.
+    /// Clears the results of all tests in the given test suite.
     #[inline]
     pub unsafe fn ClearTestSuiteResult(test_suite: *mut Self) { Self::ClearResult(test_suite); }
 
-    // Runs SetUpTestSuite() for this TestSuite.  This wrapper is needed
-    // for catching exceptions thrown from SetUpTestSuite().
+    /// Runs SetUpTestSuite() for this TestSuite.  This wrapper is needed
+    /// for catching exceptions thrown from SetUpTestSuite().
     #[inline]
     pub unsafe fn RunSetUpTestSuite(this: *mut Self) {
         if !(*this).set_up_tc_.is_none() {
@@ -615,8 +628,8 @@ impl TestSuite {
         }
     }
 
-    // Runs TearDownTestSuite() for this TestSuite.  This wrapper is
-    // needed for catching exceptions thrown from TearDownTestSuite().
+    /// Runs TearDownTestSuite() for this TestSuite.  This wrapper is
+    /// needed for catching exceptions thrown from TearDownTestSuite().
     #[inline]
     pub unsafe fn RunTearDownTestSuite(this: *mut Self) {
         if !(*this).tear_down_tc_.is_none() {
@@ -624,58 +637,58 @@ impl TestSuite {
         }
     }
 
-    // Returns true if and only if test passed.
+    /// Returns true if and only if test passed.
     #[inline]
     pub unsafe fn TestPassed(test_info: *const TestInfo) -> bool {
         TestInfo::should_run(test_info) && TestResult::Passed(TestInfo::result(test_info))
     }
 
-    // Returns true if and only if test skipped.
+    /// Returns true if and only if test skipped.
     #[inline]
     pub unsafe fn TestSkipped(test_info: *const TestInfo) -> bool {
         TestInfo::should_run(test_info) && TestResult::Skipped(TestInfo::result(test_info))
     }
 
-    // Returns true if and only if test failed.
+    /// Returns true if and only if test failed.
     #[inline]
     pub unsafe fn TestFailed(test_info: *const TestInfo) -> bool {
         TestInfo::should_run(test_info) && TestResult::Failed(TestInfo::result(test_info))
     }
 
-    // Returns true if and only if the test is disabled and will be reported in
-    // the XML report.
+    /// Returns true if and only if the test is disabled and will be reported in
+    /// the XML report.
     #[inline]
     pub unsafe fn TestReportableDisabled(test_info: *const TestInfo) -> bool {
         TestInfo::is_reportable(test_info) && (*test_info).is_disabled_
     }
 
-    // Returns true if and only if test is disabled.
+    /// Returns true if and only if test is disabled.
     #[inline]
     pub unsafe fn TestDisabled(test_info: *const TestInfo) -> bool { (*test_info).is_disabled_ }
 
-    // Returns true if and only if this test will appear in the XML report.
+    /// Returns true if and only if this test will appear in the XML report.
     #[inline]
     pub unsafe fn TestReportable(test_info: *const TestInfo) -> bool { TestInfo::is_reportable(test_info) }
 
-    // Returns true if the given test should run.
+    /// Returns true if the given test should run.
     #[inline]
     pub unsafe fn ShouldRunTest(test_info: *const TestInfo) -> bool { TestInfo::should_run(test_info) }
 }
 
-// An Environment object is capable of setting up and tearing down an
-// environment.  You should subclass this to define your own
-// environment(s).
-//
-// An Environment object does the set-up and tear-down in virtual
-// methods SetUp() and TearDown() instead of the constructor and the
-// destructor, as:
-//
-//   1. You cannot safely throw from a destructor.  This is a problem
-//      as in some cases Google Test is used where exceptions are enabled, and
-//      we may want to implement ASSERT_* using exceptions where they are
-//      available.
-//   2. You cannot use ASSERT_* directly in a constructor or
-//      destructor.
+/// An Environment object is capable of setting up and tearing down an
+/// environment.  You should subclass this to define your own
+/// environment(s).
+///
+/// An Environment object does the set-up and tear-down in virtual
+/// methods SetUp() and TearDown() instead of the constructor and the
+/// destructor, as:
+///
+///   1. You cannot safely throw from a destructor.  This is a problem
+///      as in some cases Google Test is used where exceptions are enabled, and
+///      we may want to implement ASSERT_* using exceptions where they are
+///      available.
+///   2. You cannot use ASSERT_* directly in a constructor or
+///      destructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Environment_vtable {
@@ -711,21 +724,21 @@ impl Environment {
     #[inline]
     pub unsafe fn new() -> Self { Self { vptr: &raw const Environment_VTABLE.0.0.slots as *const rt::Table } }
 
-    // The d'tor is virtual as we need to subclass Environment.
+    /// The d'tor is virtual as we need to subclass Environment.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Override this to define how to set up the environment.
+    /// Override this to define how to set up the environment.
     #[inline]
     pub unsafe fn SetUp(this: *mut Self) {}
 
-    // Override this to define how to tear down the environment.
+    /// Override this to define how to tear down the environment.
     #[inline]
     pub unsafe fn TearDown(this: *mut Self) {}
 }
 
-// If you see an error about overriding the following function or
-// about it being private, you have mis-spelled SetUp() as Setup().
+/// If you see an error about overriding the following function or
+/// about it being private, you have mis-spelled SetUp() as Setup().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Environment_Setup_should_be_spelled_SetUp {
@@ -739,8 +752,8 @@ impl Environment {
     }
 }
 
-// The interface for tracing execution of tests. The methods are organized in
-// the order the corresponding events are fired.
+/// The interface for tracing execution of tests. The methods are organized in
+/// the order the corresponding events are fired.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestEventListener_vtable {
@@ -806,30 +819,34 @@ impl TestEventListener {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Fired before the test suite starts.
+    /// Fired before the test suite starts.
     #[inline]
     pub unsafe fn OnTestSuiteStart(this: *mut Self, p1: *const TestSuite) {}
+
+    //  Legacy API is deprecated but still available
 
     #[inline]
     pub unsafe fn OnTestCaseStart(this: *mut Self, p1: *const TestSuite) {}
 
-    // Fired when a test is disabled
+    /// Fired when a test is disabled
     #[inline]
     pub unsafe fn OnTestDisabled(this: *mut Self, p1: *const TestInfo) {}
 
-    // Fired after the test suite ends.
+    /// Fired after the test suite ends.
     #[inline]
     pub unsafe fn OnTestSuiteEnd(this: *mut Self, p1: *const TestSuite) {}
+
+    //  Legacy API is deprecated but still available
 
     #[inline]
     pub unsafe fn OnTestCaseEnd(this: *mut Self, p1: *const TestSuite) {}
 }
 
-// The convenience class for users who need to override just one or two
-// methods and are not concerned that a possible change to a signature of
-// the methods they override will not be caught during the build.  For
-// comments about each method please see the definition of TestEventListener
-// above.
+/// The convenience class for users who need to override just one or two
+/// methods and are not concerned that a possible change to a signature of
+/// the methods they override will not be caught during the build.  For
+/// comments about each method please see the definition of TestEventListener
+/// above.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmptyTestEventListener {
@@ -914,6 +931,8 @@ impl EmptyTestEventListener {
     #[inline]
     pub unsafe fn OnTestSuiteStart(this: *mut Self, p1: *const TestSuite) {}
 
+    //  Legacy API is deprecated but still available
+
     #[inline]
     pub unsafe fn OnTestCaseStart(this: *mut Self, p1: *const TestSuite) {}
 
@@ -948,28 +967,28 @@ impl EmptyTestEventListener {
     pub unsafe fn OnTestProgramEnd(this: *mut Self, p1: *const UnitTest) {}
 }
 
-// TestEventListeners lets users add listeners to track events in Google Test.
+/// TestEventListeners lets users add listeners to track events in Google Test.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestEventListeners {
-    // The actual list of listeners.
+    /// The actual list of listeners.
     pub repeater_: *mut TestEventRepeater,
-    // Listener responsible for the standard result output.
+    /// Listener responsible for the standard result output.
     pub default_result_printer_: *mut TestEventListener,
-    // Listener responsible for the creation of the XML output file.
+    /// Listener responsible for the creation of the XML output file.
     pub default_xml_generator_: *mut TestEventListener,
 }
 
-// A UnitTest consists of a vector of TestSuites.
-//
-// This is a singleton class.  The only instance of UnitTest is
-// created when UnitTest::GetInstance() is first called.  This
-// instance is never deleted.
-//
-// UnitTest is not copyable.
-//
-// This class is thread-safe as long as the methods are called
-// according to their specification.
+/// A UnitTest consists of a vector of TestSuites.
+///
+/// This is a singleton class.  The only instance of UnitTest is
+/// created when UnitTest::GetInstance() is first called.  This
+/// instance is never deleted.
+///
+/// UnitTest is not copyable.
+///
+/// This class is thread-safe as long as the methods are called
+/// according to their specification.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnitTest_vtable {
@@ -981,13 +1000,13 @@ pub struct UnitTest_vtable {
 #[derive(Clone, Copy)]
 pub struct UnitTest {
     pub vptr: *const rt::Table,
-    // Protects mutable state in *impl_.  This is mutable as some const
-    // methods need to lock it too.
+    /// Protects mutable state in *impl_.  This is mutable as some const
+    /// methods need to lock it too.
     pub mutex_: Mutex,
-    // Opaque implementation object.  This field is never changed once
-    // the object is constructed.  We don't mark it as const here, as
-    // doing so will cause a warning in the constructor of UnitTest.
-    // Mutable state in *impl_ is protected by mutex_.
+    /// Opaque implementation object.  This field is never changed once
+    /// the object is constructed.  We don't mark it as const here, as
+    /// doing so will cause a warning in the constructor of UnitTest.
+    /// Mutable state in *impl_ is protected by mutex_.
     pub impl_: *mut UnitTestImpl,
 }
 
@@ -1009,7 +1028,7 @@ pub static UnitTest_VTABLE: rt::Const<(rt::VTable<UnitTest_vtable>,)> = rt::Cons
 },));
 
 impl UnitTest {
-    // Accessors for the implementation object.
+    /// Accessors for the implementation object.
     #[inline]
     pub unsafe fn impl_(this: *mut Self) -> *mut UnitTestImpl { (*this).impl_ }
 
@@ -1017,32 +1036,32 @@ impl UnitTest {
     pub unsafe fn impl__const(this: *const Self) -> *const UnitTestImpl { (*this).impl_ }
 }
 
-// A convenient wrapper for adding an environment for the test
-// program.
-//
-// You should call this before RUN_ALL_TESTS() is called, probably in
-// main().  If you use gtest_main, you need to call this before main()
-// starts for it to take effect.  For example, you can define a global
-// variable like this:
-//
-//   testing::Environment* const foo_env =
-//       testing::AddGlobalTestEnvironment(new FooEnvironment);
-//
-// However, we strongly recommend you to write your own main() and
-// call AddGlobalTestEnvironment() there, as relying on initialization
-// of global variables makes the code harder to read and may cause
-// problems when you register multiple environments from different
-// translation units and the environments have dependencies among them
-// (remember that the compiler doesn't guarantee the order in which
-// global variables from different translation units are initialized).
+/// A convenient wrapper for adding an environment for the test
+/// program.
+///
+/// You should call this before RUN_ALL_TESTS() is called, probably in
+/// main().  If you use gtest_main, you need to call this before main()
+/// starts for it to take effect.  For example, you can define a global
+/// variable like this:
+///
+///   testing::Environment* const foo_env =
+///       testing::AddGlobalTestEnvironment(new FooEnvironment);
+///
+/// However, we strongly recommend you to write your own main() and
+/// call AddGlobalTestEnvironment() there, as relying on initialization
+/// of global variables makes the code harder to read and may cause
+/// problems when you register multiple environments from different
+/// translation units and the environments have dependencies among them
+/// (remember that the compiler doesn't guarantee the order in which
+/// global variables from different translation units are initialized).
 #[inline]
 pub unsafe fn AddGlobalTestEnvironment(env: *mut Environment) -> *mut Environment {
     UnitTest::AddEnvironment(UnitTest::GetInstance(), env)
 }
 
-// Separate the error generating code from the code path to reduce the stack
-// frame size of CmpHelperEQ. This helps reduce the overhead of some sanitizers
-// when calling EXPECT_* in a tight loop.
+/// Separate the error generating code from the code path to reduce the stack
+/// frame size of CmpHelperEQ. This helps reduce the overhead of some sanitizers
+/// when calling EXPECT_* in a tight loop.
 pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_72939<T: Copy, U: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -2469,7 +2488,7 @@ pub unsafe fn CmpHelperEQFailure_void_ptr_void_ptr(
     }
 }
 
-// The helper function for {ASSERT|EXPECT}_EQ.
+/// The helper function for {ASSERT|EXPECT}_EQ.
 pub unsafe fn internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_48c4d<T: Copy>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -3495,7 +3514,7 @@ pub struct EqHelper {
 }
 
 impl EqHelper {
-    // This templatized version is for the general case.
+    /// This templatized version is for the general case.
     #[inline]
     pub unsafe fn internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87<T: Copy>(
         ret: *mut AssertionResult,
@@ -4286,12 +4305,12 @@ impl EqHelper {
         CmpHelperEQ_void_ptr_void_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
-    // With this overloaded version, we allow anonymous enums to be used
-    // in {ASSERT|EXPECT}_EQ when compiled with gcc 4, as anonymous enums can be
-    // implicitly cast to intmax_t.
-    //
-    // Even though its body looks the same as the above version, we
-    // cannot merge the two, as it will make anonymous enums unhappy.
+    /// With this overloaded version, we allow anonymous enums to be used
+    /// in {ASSERT|EXPECT}_EQ when compiled with gcc 4, as anonymous enums can be
+    /// implicitly cast to intmax_t.
+    ///
+    /// Even though its body looks the same as the above version, we
+    /// cannot merge the two, as it will make anonymous enums unhappy.
     #[inline]
     pub unsafe fn Compare(
         ret: *mut AssertionResult,
@@ -4310,9 +4329,9 @@ impl EqHelper {
     }
 }
 
-// Separate the error generating code from the code path to reduce the stack
-// frame size of CmpHelperOP. This helps reduce the overhead of some sanitizers
-// when calling EXPECT_OP in a tight loop.
+/// Separate the error generating code from the code path to reduce the stack
+/// frame size of CmpHelperOP. This helps reduce the overhead of some sanitizers
+/// when calling EXPECT_OP in a tight loop.
 pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_i8_ptr_1448_48555<T: Copy>(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -5153,6 +5172,9 @@ pub unsafe fn CmpHelperOpFailure_void_ptr_ref<T: Copy>(
     }
 }
 
+// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+/// Implements the helper function for {ASSERT|EXPECT}_NE
 pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b<T: Copy>(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -5160,6 +5182,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b<T: 
     val1: *const *const T,
     val2: *const *mut rt::c_void,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val1).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -5181,6 +5206,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_e55d7<T: Copy>(
     val1: *const *mut T,
     val2: *const *mut T,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -5202,6 +5230,9 @@ pub unsafe fn CmpHelperNE_SomeObject_ptr_SomeObject_ptr(
     val1: *const *mut SomeObject,
     val2: *const *mut SomeObject,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -5223,6 +5254,9 @@ pub unsafe fn CmpHelperNE_isize_i32(
     val1: *const isize,
     val2: *const i32,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 as isize {
         AssertionSuccess(ret);
     } else {
@@ -5237,6 +5271,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_819db<T: 
     val1: *const *mut rt::c_void,
     val2: *const *mut T,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -5258,6 +5295,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd<T: 
     val1: *const *mut rt::c_void,
     val2: *const *const T,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -5279,6 +5319,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79<T: 
     val1: *const *mut rt::c_void,
     val2: *const *mut T,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -5300,6 +5343,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239<T: 
     val1: *const *mut rt::c_void,
     val2: *const __Cr_unique_ptr_3dab3<T, destroyer>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !crate::lib::__memory::unique_ptr::op_eq::<T, destroyer>(*val2, std::ptr::null_mut::<rt::c_void>()) {
         AssertionSuccess(ret);
     } else {
@@ -5321,6 +5367,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5<T: 
     val1: *const *mut rt::c_void,
     val2: *const *mut T,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -5342,6 +5391,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_87b83<T: 
     val1: *const __Cr_unique_ptr_3dab3<T, destroyer>,
     val2: *const *mut rt::c_void,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !crate::lib::__memory::unique_ptr::op_eq::<T, destroyer>(*val1, std::ptr::null_mut::<rt::c_void>()) {
         AssertionSuccess(ret);
     } else {
@@ -5364,6 +5416,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_d62a7<T: Copy, U: Copy
     val1: *const TracedReference<T>,
     val2: *const TracedReference<U>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if op_ne((*val1).base.base, val2 as *const TracedReferenceBase) {
         AssertionSuccess(ret);
     } else {
@@ -5385,6 +5440,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_8530b<T1: Copy>(
     val1: *const T1,
     val2: *const T1,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !BitVector_IteratorBase::op_eq(val1 as *const BitVector_IteratorBase, val2 as *const BitVector_IteratorBase) {
         AssertionSuccess(ret);
     } else {
@@ -5406,6 +5464,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_3c793<T: Copy>(
     val1: *const *mut T,
     val2: *const *mut T,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -5427,6 +5488,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_25aff<T: Copy>(
     val1: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
     val2: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if (*val1).base.base.op_ne::<1>((*val2).base.base) {
         AssertionSuccess(ret);
     } else {
@@ -5448,6 +5512,9 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_ba823<T: 
     val1: *const *mut T,
     val2: *const *mut rt::c_void,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val1).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -5469,6 +5536,9 @@ pub unsafe fn CmpHelperNE_const_iterator_ref<T: Copy, const N: usize, const M: u
     val1: *const KnaMap_const_iterator<i32, T, N, M, U>,
     val2: *const KnaMap_const_iterator<i32, T, N, M, U>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if KnaMap_const_iterator::<i32, T, N, M, U>::op_ne(val1, val2) {
         AssertionSuccess(ret);
     } else {
@@ -5486,6 +5556,9 @@ pub unsafe fn CmpHelperNE_void_ptr_ref<T: Copy>(
     val1: *const *mut rt::c_void,
     val2: *const *mut T,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 as *mut rt::c_void {
         AssertionSuccess(ret);
     } else {
@@ -5493,6 +5566,7 @@ pub unsafe fn CmpHelperNE_void_ptr_ref<T: Copy>(
     }
 }
 
+/// Implements the helper function for {ASSERT|EXPECT}_LE
 #[cfg(feature = "unittests")]
 pub unsafe fn CmpHelperLE_Type_ref<const N: usize>(
     ret: *mut AssertionResult,
@@ -5501,6 +5575,7 @@ pub unsafe fn CmpHelperLE_Type_ref<const N: usize>(
     val1: *const FloatType<N>,
     val2: *const Type,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if op_le(val1 as *const Type, val2) {
         AssertionSuccess(ret);
     } else {
@@ -5516,6 +5591,7 @@ pub unsafe fn CmpHelperLE<const N: usize>(
     val1: *const WordType<N>,
     val2: *const WordType<N>,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if op_le(val1 as *const Type, val2 as *const Type) {
         AssertionSuccess(ret);
     } else {
@@ -5530,13 +5606,13 @@ pub unsafe fn CmpHelperLE<const N: usize>(
     }
 }
 
-// Helper template function for comparing floating-points.
-//
-// Template parameter:
-//
-//   RawType: the raw floating-point type (either float or double)
-//
-// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+/// Helper template function for comparing floating-points.
+///
+/// Template parameter:
+///
+///   RawType: the raw floating-point type (either float or double)
+///
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 pub unsafe fn CmpHelperFloatingPointEQ_f64(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -5578,8 +5654,8 @@ pub unsafe fn CmpHelperFloatingPointEQ_f64(
     }
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-// A class that enables one to stream messages to assertion macros
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+/// A class that enables one to stream messages to assertion macros
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssertHelper {
@@ -5591,10 +5667,10 @@ impl rt::Destroy for AssertHelper {
     unsafe fn destroy(this: *mut AssertHelper) { AssertHelper::dtor(this) }
 }
 
-// We put our data in a struct so that the size of the AssertHelper class can
-// be as small as possible.  This is important because gcc is incapable of
-// re-using stack space even for temporary variables, so every EXPECT_EQ
-// reserves stack space for another AssertHelper.
+/// We put our data in a struct so that the size of the AssertHelper class can
+/// be as small as possible.  This is important because gcc is incapable of
+/// re-using stack space even for temporary variables, so every EXPECT_EQ
+/// reserves stack space for another AssertHelper.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssertHelper_AssertHelperData {
@@ -5623,6 +5699,40 @@ impl AssertHelper_AssertHelperData {
     }
 }
 
+// The pure interface class that all value-parameterized tests inherit from.
+// A value-parameterized class must inherit from both ::testing::Test and
+// ::testing::WithParamInterface. In most cases that just means inheriting
+// from ::testing::TestWithParam, but more complicated test hierarchies
+// may need to inherit from Test and WithParamInterface at different levels.
+//
+// This interface has support for accessing the test parameter value via
+// the GetParam() method.
+//
+// Use it with one of the parameter generator defining functions, like Range(),
+// Values(), ValuesIn(), Bool(), Combine(), and ConvertGenerator<T>().
+//
+// class FooTest : public ::testing::TestWithParam<int> {
+//  protected:
+//   FooTest() {
+//     // Can use GetParam() here.
+//   }
+//   ~FooTest() override {
+//     // Can use GetParam() here.
+//   }
+//   void SetUp() override {
+//     // Can use GetParam() here.
+//   }
+//   void TearDown override {
+//     // Can use GetParam() here.
+//   }
+// };
+// TEST_P(FooTest, DoesBar) {
+//   // Can use GetParam() method here.
+//   Foo foo;
+//   ASSERT_TRUE(foo.DoesBar(GetParam()));
+// }
+// INSTANTIATE_TEST_SUITE_P(OneToTenRange, FooTest, ::testing::Range(1, 10));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithParamInterface_vtable<T> {
@@ -5638,6 +5748,9 @@ pub struct WithParamInterface<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
+// Most value-parameterized classes can ignore the existence of
+// WithParamInterface, and can just inherit from ::testing::TestWithParam.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithParam_vtable<T, U> {
@@ -5650,16 +5763,16 @@ pub struct TestWithParam_vtable<T, U> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-// Causes a trace (including the given source file path and line number,
-// and the given message) to be included in every test failure message generated
-// by code in the scope of the lifetime of an instance of this class. The effect
-// is undone with the destruction of the instance.
-//
-// The message argument can be anything streamable to std::ostream.
-//
-// Example:
-//   testing::ScopedTrace trace("file.cc", 123, "message");
-//
+/// Causes a trace (including the given source file path and line number,
+/// and the given message) to be included in every test failure message generated
+/// by code in the scope of the lifetime of an instance of this class. The effect
+/// is undone with the destruction of the instance.
+///
+/// The message argument can be anything streamable to std::ostream.
+///
+/// Example:
+///   testing::ScopedTrace trace("file.cc", 123, "message");
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedTrace {
@@ -5672,7 +5785,7 @@ impl rt::Destroy for ScopedTrace {
 }
 
 impl ScopedTrace {
-    // Optimize for some known types.
+    /// Optimize for some known types.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, file: *const i8, line: i32, message: *const i8) {
         {
@@ -5696,64 +5809,64 @@ impl ScopedTrace {
     }
 }
 
-// Dynamically registers a test with the framework.
-//
-// This is an advanced API only to be used when the `TEST` macros are
-// insufficient. The macros should be preferred when possible, as they avoid
-// most of the complexity of calling this function.
-//
-// The `factory` argument is a factory callable (move-constructible) object or
-// function pointer that creates a new instance of the Test object. It
-// handles ownership to the caller. The signature of the callable is
-// `Fixture*()`, where `Fixture` is the test fixture class for the test. All
-// tests registered with the same `test_suite_name` must return the same
-// fixture type. This is checked at runtime.
-//
-// The framework will infer the fixture class from the factory and will call
-// the `SetUpTestSuite` and `TearDownTestSuite` for it.
-//
-// Must be called before `RUN_ALL_TESTS()` is invoked, otherwise behavior is
-// undefined.
-//
-// Use case example:
-//
-// class MyFixture : public ::testing::Test {
-//  public:
-//   // All of these optional, just like in regular macro usage.
-//   static void SetUpTestSuite() { ... }
-//   static void TearDownTestSuite() { ... }
-//   void SetUp() override { ... }
-//   void TearDown() override { ... }
-// };
-//
-// class MyTest : public MyFixture {
-//  public:
-//   explicit MyTest(int data) : data_(data) {}
-//   void TestBody() override { ... }
-//
-//  private:
-//   int data_;
-// };
-//
-// void RegisterMyTests(const std::vector<int>& values) {
-//   for (int v : values) {
-//     ::testing::RegisterTest(
-//         "MyFixture", ("Test" + std::to_string(v)).c_str(), nullptr,
-//         std::to_string(v).c_str(),
-//         __FILE__, __LINE__,
-//         // Important to use the fixture type as the return type here.
-//         [=]() -> MyFixture* { return new MyTest(v); });
-//   }
-// }
-// ...
-// int main(int argc, char** argv) {
-//   ::testing::InitGoogleTest(&argc, argv);
-//   std::vector<int> values_to_test = LoadValuesFromConfig();
-//   RegisterMyTests(values_to_test);
-//   ...
-//   return RUN_ALL_TESTS();
-// }
-//
+/// Dynamically registers a test with the framework.
+///
+/// This is an advanced API only to be used when the `TEST` macros are
+/// insufficient. The macros should be preferred when possible, as they avoid
+/// most of the complexity of calling this function.
+///
+/// The `factory` argument is a factory callable (move-constructible) object or
+/// function pointer that creates a new instance of the Test object. It
+/// handles ownership to the caller. The signature of the callable is
+/// `Fixture*()`, where `Fixture` is the test fixture class for the test. All
+/// tests registered with the same `test_suite_name` must return the same
+/// fixture type. This is checked at runtime.
+///
+/// The framework will infer the fixture class from the factory and will call
+/// the `SetUpTestSuite` and `TearDownTestSuite` for it.
+///
+/// Must be called before `RUN_ALL_TESTS()` is invoked, otherwise behavior is
+/// undefined.
+///
+/// Use case example:
+///
+/// class MyFixture : public ::testing::Test {
+///  public:
+///   // All of these optional, just like in regular macro usage.
+///   static void SetUpTestSuite() { ... }
+///   static void TearDownTestSuite() { ... }
+///   void SetUp() override { ... }
+///   void TearDown() override { ... }
+/// };
+///
+/// class MyTest : public MyFixture {
+///  public:
+///   explicit MyTest(int data) : data_(data) {}
+///   void TestBody() override { ... }
+///
+///  private:
+///   int data_;
+/// };
+///
+/// void RegisterMyTests(const std::vector<int>& values) {
+///   for (int v : values) {
+///     ::testing::RegisterTest(
+///         "MyFixture", ("Test" + std::to_string(v)).c_str(), nullptr,
+///         std::to_string(v).c_str(),
+///         __FILE__, __LINE__,
+///         // Important to use the fixture type as the return type here.
+///         [=]() -> MyFixture* { return new MyTest(v); });
+///   }
+/// }
+/// ...
+/// int main(int argc, char** argv) {
+///   ::testing::InitGoogleTest(&argc, argv);
+///   std::vector<int> values_to_test = LoadValuesFromConfig();
+///   RegisterMyTests(values_to_test);
+///   ...
+///   return RUN_ALL_TESTS();
+/// }
+///
 pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_0ccb8(
     test_suite_name: *const i8,
     test_name: *const i8,

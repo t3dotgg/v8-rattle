@@ -31,6 +31,8 @@ use crate::test_::cctest::test_api_stack_traces::{DynamicScriptCompiledEvent, Pe
 use crate::test_::cctest::test_disasm_regex_helper::{RegexParser_SymbolInfo, RegexParser_SymbolVectorElem};
 use crate::test_::cctest::test_sampler_api::SamplingTestHelper_CodeEventEntry;
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_4859(
     __location: *mut DefineNamedOwnICInterceptorConfig,
@@ -292,6 +294,11 @@ pub unsafe fn __construct_at_SymbolVectorElem_3d22(
 ) -> *mut RegexParser_SymbolVectorElem {
     construct_at_SymbolVectorElem_b85c(__location, __args)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_0dbe(__loc: *mut DefineNamedOwnICInterceptorConfig) {

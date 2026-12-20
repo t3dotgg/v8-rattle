@@ -16,9 +16,9 @@ use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
 pub static BaseJsonAccessor_TYPE_INFO: rt::Const<rt::TypeInfo> =
     rt::Const::new(rt::TypeInfo::new(c"N2v88internal6torque2ls16BaseJsonAccessorE"));
 
-// Base class for Messages and Objects that are backed by either a
-// JsonValue or a reference to a JsonObject.
-// Helper methods are used by macros to implement typed accessors.
+/// Base class for Messages and Objects that are backed by either a
+/// JsonValue or a reference to a JsonObject.
+/// Helper methods are used by macros to implement typed accessors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseJsonAccessor_vtable {
@@ -246,9 +246,9 @@ impl BaseJsonAccessor {
 pub static Message_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque2ls7MessageE", BaseJsonAccessor_TYPE_INFO.p()));
 
-// Base class for Requests, Responses and Notifications.
-// In contrast to "BaseObject", a Message owns the backing JsonValue of the
-// whole object tree; i.e. value_ serves as root.
+/// Base class for Requests, Responses and Notifications.
+/// In contrast to "BaseObject", a Message owns the backing JsonValue of the
+/// whole object tree; i.e. value_ serves as root.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Message {
@@ -354,9 +354,9 @@ pub static NestedJsonAccessor_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeI
     rt::TypeInfo::with_base(c"N2v88internal6torque2ls18NestedJsonAccessorE", BaseJsonAccessor_TYPE_INFO.p()),
 );
 
-// Base class for complex type that might be part of a Message.
-// Instead of creating theses directly, use the accessors on the
-// root Message or a parent object.
+/// Base class for complex type that might be part of a Message.
+/// Instead of creating theses directly, use the accessors on the
+/// root Message or a parent object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NestedJsonAccessor {
@@ -2333,7 +2333,7 @@ pub static DocumentSymbolResponse_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::T
         Message_TYPE_INFO.p() as *const rt::TypeInfo,
     ));
 
-// Same as "Response" but the result is T[] instead of T.
+/// Same as "Response" but the result is T[] instead of T.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DocumentSymbolResponse {

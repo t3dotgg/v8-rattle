@@ -24,7 +24,7 @@ use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// Helper: Add the offsets from 'other' to 'value'. Also set is_statement.
+/// Helper: Add the offsets from 'other' to 'value'. Also set is_statement.
 pub unsafe fn AddAndSetEntry(value: *mut PositionTableEntry, other: *const PositionTableEntry) {
     (*value).code_offset = (*value).code_offset.wrapping_add((*other).code_offset);
     (*value).source_position = (*value).source_position.wrapping_add((*other).source_position);
@@ -32,7 +32,7 @@ pub unsafe fn AddAndSetEntry(value: *mut PositionTableEntry, other: *const Posit
     (*value).is_breakable = (*other).is_breakable;
 }
 
-// Helper: Subtract the offsets from 'other' from 'value'.
+/// Helper: Subtract the offsets from 'other' from 'value'.
 pub unsafe fn SubtractFromEntry(value: *mut PositionTableEntry, other: *const PositionTableEntry) {
     (*value).code_offset = (*value).code_offset.wrapping_sub((*other).code_offset);
     (*value).source_position = (*value).source_position.wrapping_sub((*other).source_position);
@@ -72,7 +72,7 @@ pub unsafe fn EncodeUInt_usize(bytes: *mut ZoneVector<u8>, mut value: usize) {
     }
 }
 
-// Helper: Encode an integer.
+/// Helper: Encode an integer.
 #[inline]
 pub unsafe fn EncodeInt_isize(bytes: *mut ZoneVector<u8>, mut value: isize) {
     // Zig-zag encoding.
@@ -81,11 +81,12 @@ pub unsafe fn EncodeInt_isize(bytes: *mut ZoneVector<u8>, mut value: isize) {
     EncodeUInt_usize(bytes, encoded);
 }
 
-// Zig-zag encoding.
+/// Zig-zag encoding.
 pub const EncodeInt_isize_kShift: i32 = (size_of::<isize>() * kBitsPerByte as usize - 1) as i32;
 
-// Encode a PositionTableEntry.
+/// Encode a PositionTableEntry.
 pub unsafe fn EncodeEntry(bytes: *mut ZoneVector<u8>, entry: *const PositionTableEntry, is_absolute_source: bool) {
+    // We only accept ascending code offsets.
     // All but the first entry must be *strictly* ascending (no two entries for
     // the same position).
     // TODO(11496): This DCHECK fails tests.
@@ -142,7 +143,7 @@ pub unsafe fn DecodeUInt_usize(bytes: base_Vector_d161b<u8>, index: *mut i32) ->
     decoded
 }
 
-// Helper: Decode an integer.
+/// Helper: Decode an integer.
 pub unsafe fn DecodeInt_isize(bytes: base_Vector_d161b<u8>, index: *mut i32) -> isize {
     let zigzag_value = DecodeUInt_usize(bytes, index);
     let result = ((zigzag_value >> 1) ^ (zigzag_value & 1).wrapping_neg()) as isize;
@@ -269,6 +270,8 @@ impl SourcePositionTableBuilder {
 }
 
 impl SourcePositionTableIterator {
+    /// Initializes the source position interator with the first valid bytecode.
+    /// Also sets the FunctionEntry SourcePosition if it exists.
     pub unsafe fn Initialize(this: *mut Self) {
         Self::Advance(this);
         if (*this).function_entry_filter_ == Self::kSkipFunctionEntry
@@ -279,6 +282,9 @@ impl SourcePositionTableIterator {
         }
     }
 
+    /// Non-handlified iterator does not need a handle scope, but it disallows
+    /// allocation during its lifetime. This is useful if there is no handle
+    /// scope around.
     pub unsafe fn ctor_Tagged_TrustedByteArray(
         this: *mut Self,
         byte_array: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
@@ -294,6 +300,11 @@ impl SourcePositionTableIterator {
         Self::Initialize(this);
     }
 
+    // We expose three flavours of the iterator, depending on the argument passed
+    // to the constructor:
+
+    /// Handlified iterator allows allocation, but it needs a handle (and thus
+    /// a handle scope). This is the preferred version.
     pub unsafe fn ctor_Handle_TrustedByteArray(
         this: *mut Self,
         byte_array: Handle<TrustedByteArray>,
@@ -309,6 +320,8 @@ impl SourcePositionTableIterator {
         Self::Initialize(this);
     }
 
+    /// Handle-safe iterator based on an a vector located outside the garbage
+    /// collected heap, allows allocation during its lifetime.
     pub unsafe fn ctor(
         this: *mut Self,
         bytes: base_Vector_d161b<u8>,
@@ -390,13 +403,19 @@ impl PositionTableEntry {
 pub struct SourcePositionTableBuilder {
     pub mode_: SourcePositionTableBuilder_RecordingMode,
     pub bytes_: ZoneVector<u8>,
+    /// Previously written entry, to compute delta.
     pub previous_: PositionTableEntry,
 }
 
 pub type SourcePositionTableBuilder_RecordingMode = u32;
 impl SourcePositionTableBuilder {
+    /// Indicates that source positions are never to be generated. (Resulting in
+    /// an empty table).
     pub const OMIT_SOURCE_POSITIONS: SourcePositionTableBuilder_RecordingMode = 0;
+    /// Indicates that source positions are not currently required, but may be
+    /// generated later.
     pub const LAZY_SOURCE_POSITIONS: SourcePositionTableBuilder_RecordingMode = 1;
+    /// Indicates that source positions should be immediately generated.
     pub const RECORD_SOURCE_POSITIONS: SourcePositionTableBuilder_RecordingMode = 2;
 
     #[inline]
@@ -414,8 +433,8 @@ pub struct SourcePositionTableIterator {
     pub function_entry_filter_: SourcePositionTableIterator_FunctionEntryFilter,
 }
 
-// Filter that applies when advancing the iterator. If the filter isn't
-// satisfied, we advance the iterator again.
+/// Filter that applies when advancing the iterator. If the filter isn't
+/// satisfied, we advance the iterator again.
 pub type SourcePositionTableIterator_IterationFilter = u32;
 impl SourcePositionTableIterator {
     pub const kJavaScriptOnly: SourcePositionTableIterator_IterationFilter = 0;
@@ -423,16 +442,16 @@ impl SourcePositionTableIterator {
     pub const kAll: SourcePositionTableIterator_IterationFilter = 2;
 }
 
-// Filter that applies only to the first entry of the source position table.
-// If it is kSkipFunctionEntry, it will skip the FunctionEntry entry if it
-// exists.
+/// Filter that applies only to the first entry of the source position table.
+/// If it is kSkipFunctionEntry, it will skip the FunctionEntry entry if it
+/// exists.
 pub type SourcePositionTableIterator_FunctionEntryFilter = u32;
 impl SourcePositionTableIterator {
     pub const kSkipFunctionEntry: SourcePositionTableIterator_FunctionEntryFilter = 0;
     pub const kDontSkipFunctionEntry: SourcePositionTableIterator_FunctionEntryFilter = 1;
 }
 
-// Used for saving/restoring the iterator.
+/// Used for saving/restoring the iterator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTableIterator_IndexAndPositionState {

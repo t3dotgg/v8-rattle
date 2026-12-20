@@ -180,20 +180,20 @@ impl<T: Copy> base_Vector_02473<T> {
     pub unsafe fn new_T_59(span: __Cr_span_af3c9<T, *mut T>) -> Self { Self { span_: span } }
 
     #[inline]
-    pub unsafe fn new_T_64<const n: usize>(arr: *mut __Cr_array_b7f31<T, n>) -> Self {
-        Self { span_: __Cr_span_af3c9::<T, *mut T>::__Cr_new_T_456_04e8d::<n>(arr) }
+    pub unsafe fn new_T_64<const N: usize>(arr: *mut __Cr_array_b7f31<T, N>) -> Self {
+        Self { span_: __Cr_span_af3c9::<T, *mut T>::__Cr_new_T_456_04e8d::<N>(arr) }
     }
 
-    // Returns a vector using the same backing storage as this one,
-    // spanning from and including 'from', to but not including 'to'.
+    /// Returns a vector using the same backing storage as this one,
+    /// spanning from and including 'from', to but not including 'to'.
     #[inline]
     pub unsafe fn SubVector(self, from: usize, to: usize) -> Self { self.subspan(from, to.wrapping_sub(from)) }
 
     #[inline]
     pub unsafe fn SubVectorFrom(self, from: usize) -> Self { self.subspan(from, dynamic_extent) }
 
-    // Returns the length of the vector. Only use this if you really need an
-    // integer return value. Use {size()} otherwise.
+    /// Returns the length of the vector. Only use this if you really need an
+    /// integer return value. Use {size()} otherwise.
     #[inline]
     pub unsafe fn length(self) -> i32 {
         let _cmp = CmpGEImpl_i32_usize(i32::MAX, self.size());
@@ -201,15 +201,15 @@ impl<T: Copy> base_Vector_02473<T> {
         self.size() as i32
     }
 
-    // Returns the length of the vector as a size_t.
+    /// Returns the length of the vector as a size_t.
     #[inline]
     pub unsafe fn size(self) -> usize { self.span_.size() }
 
-    // Returns whether or not the vector is empty.
+    /// Returns whether or not the vector is empty.
     #[inline]
     pub unsafe fn empty(self) -> bool { self.span_.empty() }
 
-    // Access individual vector elements - checks bounds in debug mode.
+    /// Access individual vector elements - checks bounds in debug mode.
     #[inline]
     pub unsafe fn op_index(self, index: usize) -> *mut T { self.span_.__Cr_op_index_usize_const_83f89(index) }
 
@@ -227,15 +227,15 @@ impl<T: Copy> base_Vector_02473<T> {
         Self::new_T_59(self.span_.__Cr_subspan_usize_usize_const_0928d(offset, count))
     }
 
-    // Returns a pointer to the start of the data in the vector.
+    /// Returns a pointer to the start of the data in the vector.
     #[inline]
     pub unsafe fn begin(self) -> *mut T { self.span_.data() }
 
-    // For consistency with other containers, do also provide a {data} accessor.
+    /// For consistency with other containers, do also provide a {data} accessor.
     #[inline]
     pub unsafe fn data(self) -> *mut T { self.span_.data() }
 
-    // Returns a pointer past the end of the data in the vector.
+    /// Returns a pointer past the end of the data in the vector.
     #[inline]
     pub unsafe fn end(self) -> *mut T { self.span_.data().add(self.span_.size()) }
 
@@ -282,8 +282,8 @@ impl<T: Copy> base_Vector_d161b<T> {
     }
 
     #[inline]
-    pub unsafe fn new_T_64<const n: usize>(arr: *mut __Cr_array_b7f31<T, n>) -> Self {
-        Self { span_: __Cr_span_af3c9::<T, *const T>::__Cr_new_T_456_96da9::<n>(arr) }
+    pub unsafe fn new_T_64<const N: usize>(arr: *mut __Cr_array_b7f31<T, N>) -> Self {
+        Self { span_: __Cr_span_af3c9::<T, *const T>::__Cr_new_T_456_96da9::<N>(arr) }
     }
 
     #[inline]
@@ -372,11 +372,11 @@ impl base_Vector_02473<OpIndex> {
         Copy_::<OpIndex>(other.begin(), other.end(), (*this).begin());
     }
 
-    // Implicit conversion from Vector<T> to Vector<const U> if
-    // - T* is convertible to const U*, and
-    // - U and T have the same size.
-    // Note that this conversion is only safe for `*const* U`; writes would
-    // violate covariance.
+    /// Implicit conversion from Vector<T> to Vector<const U> if
+    /// - T* is convertible to const U*, and
+    /// - U and T have the same size.
+    /// Note that this conversion is only safe for `*const* U`; writes would
+    /// violate covariance.
     #[inline]
     pub unsafe fn to_Vector_const_OpIndex_OpIndex(self) -> base_Vector_d161b<OpIndex> {
         base_Vector_d161b::<OpIndex>::new_T_usize(self.span_.data(), self.span_.size())
@@ -661,8 +661,12 @@ impl base_Vector_d161b<ValueType> {
     }
 }
 
-// OneByteVector is never constexpr because the data pointer is
-// {reinterpret_cast}ed.
+// The vectors returned by {OneByteVector} or {StaticOneByteVector} do not
+// contain a null-termination byte. If you want the null byte, use
+// {ArrayVector}.
+
+/// OneByteVector is never constexpr because the data pointer is
+/// {reinterpret_cast}ed.
 #[inline]
 pub unsafe fn OneByteVector_usize(data: *const i8, length: usize) -> base_Vector_d161b<u8> {
     base_Vector_d161b::<u8>::new_T_usize(data as *const u8, length)
@@ -675,8 +679,8 @@ pub unsafe fn StaticOneByteVector<const N: usize>(array: *const [i8; N]) -> base
     OneByteVector_usize(array as *const i8, N - 1)
 }
 
-// For string literals, ArrayVector("foo") returns a vector ['f', 'o', 'o', \0]
-// with length 4 and null-termination.
+/// For string literals, ArrayVector("foo") returns a vector ['f', 'o', 'o', \0]
+/// with length 4 and null-termination.
 #[inline]
 pub unsafe fn base_ArrayVector_T_243_ac2ff<T: Copy, const N: usize>(arr: *mut [T; N]) -> base_Vector_02473<T> {
     base_Vector_02473::<T>::new_T_usize(arr as *mut T, N)
@@ -687,7 +691,7 @@ pub unsafe fn base_ArrayVector_T_243_66e3b<T: Copy, const N: usize>(arr: *const 
     base_Vector_d161b::<T>::new_T_usize(arr as *const T, N)
 }
 
-// Construct a Vector from a start pointer and a size.
+/// Construct a Vector from a start pointer and a size.
 #[inline]
 pub unsafe fn base_VectorOf_T_usize_249_a1b3f<T: Copy>(start: *mut T, size: usize) -> base_Vector_02473<T> {
     base_Vector_02473::<T>::new_T_usize(start, size)
@@ -698,8 +702,8 @@ pub unsafe fn base_VectorOf_T_usize_249_128b5<T: Copy>(start: *const T, size: us
     base_Vector_d161b::<T>::new_T_usize(start, size)
 }
 
-// Construct a Vector from anything compatible with std::data and std::size (ie,
-// an array, or a container providing a {data()} and {size()} accessor).
+/// Construct a Vector from anything compatible with std::data and std::size (ie,
+/// an array, or a container providing a {data()} and {size()} accessor).
 #[inline]
 pub unsafe fn base_VectorOf_T_256_a7b35<T: Copy>(c: __Cr_array_8103f<T, 1>) -> base_Vector_d161b<T> {
     base_VectorOf_T_usize_249_128b5::<T>(__Cr_data_T_31_2a697::<T>(c), __Cr_size_T_29_0350b::<T>(c))
@@ -921,9 +925,9 @@ pub unsafe fn VectorOf_UsePositionVector_ref(
     )
 }
 
-// Construct a Vector from an initializer list. The vector can obviously only be
-// used as long as the initializer list is live. Valid uses include direct use
-// in parameter lists: F(VectorOf({1, 2, 3}));
+/// Construct a Vector from an initializer list. The vector can obviously only be
+/// used as long as the initializer list is live. Valid uses include direct use
+/// in parameter lists: F(VectorOf({1, 2, 3}));
 #[inline]
 pub unsafe fn VectorOf_265<T: Copy>(list: initializer_list<T>) -> base_Vector_d161b<T> {
     base_VectorOf_T_usize_249_128b5::<T>(list.begin(), list.size())

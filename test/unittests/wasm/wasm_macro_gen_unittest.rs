@@ -6707,7 +6707,7 @@ pub static WasmMacroGenTest_LoadsAndStores_Test_VTABLE: rt::Const<(
 impl WasmMacroGenTest_LoadsAndStores_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(kMemTypes.p()) {
             {
                 let code: [u8; 5] = [
                     kExprI32Const as u8,
@@ -6747,7 +6747,7 @@ impl WasmMacroGenTest_LoadsAndStores_Test {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(kMemTypes.p()) {
             {
                 let code: [u8; 7] = [
                     kExprI32Const as u8,
@@ -6892,7 +6892,7 @@ pub static WasmMacroGenTest_LoadsAndStoresWithOffset_Test_VTABLE: rt::Const<(
 impl WasmMacroGenTest_LoadsAndStoresWithOffset_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(kMemTypes.p()) {
             {
                 let code: [u8; 5] = [
                     kExprI32Const as u8,
@@ -6932,7 +6932,7 @@ impl WasmMacroGenTest_LoadsAndStoresWithOffset_Test {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(kMemTypes.p()) {
             {
                 let code: [u8; 7] = [
                     kExprI32Const as u8,

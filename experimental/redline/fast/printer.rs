@@ -36,9 +36,10 @@ use crate::src::base::vector::base_Vector_02473;
 use crate::src::copies::lib::__math::traits::signbit_void_f64;
 use crate::src::numbers::conversions::{DoubleToStringView, kDoubleToStringMinBufferSize};
 
-// Expression precedence levels used by the printer (higher binds tighter).
+/// Expression precedence levels used by the printer (higher binds tighter).
 pub type Precedence = i32;
 pub const kPrecSequence: Precedence = 0;
+/// assignment, arrow, yield
 pub const kPrecAssign: Precedence = 1;
 pub const kPrecConditional: Precedence = 2;
 pub const kPrecNullish: Precedence = 3;
@@ -55,7 +56,9 @@ pub const kPrecMultiplicative: Precedence = 13;
 pub const kPrecExponent: Precedence = 14;
 pub const kPrecUnary: Precedence = 15;
 pub const kPrecPostfix: Precedence = 16;
+/// call, optional chain
 pub const kPrecCall: Precedence = 18;
+/// member, new with arguments, tagged template
 pub const kPrecMember: Precedence = 19;
 pub const kPrecPrimary: Precedence = 20;
 
@@ -193,7 +196,7 @@ impl Printer_SpanScope {
     }
 }
 
-// Clears the "no `in`" restriction inside brackets/braces/function bodies.
+/// Clears the "no `in`" restriction inside brackets/braces/function bodies.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Printer_AllowIn {
@@ -248,9 +251,9 @@ impl Printer {
         }
     }
 
-    // With PrintOptions::node_ids, simple statements get a trailing
-    // `// nN` comment and compound statements (blocks, loops, functions, ...)
-    // a leading `/*nN*/` marker, so that every statement id is visible.
+    /// With PrintOptions::node_ids, simple statements get a trailing
+    /// `// nN` comment and compound statements (blocks, loops, functions, ...)
+    /// a leading `/*nN*/` marker, so that every statement id is visible.
     #[inline]
     pub unsafe fn IsSimpleStatement(kind: NodeKind) -> bool {
         match kind {
@@ -287,6 +290,8 @@ impl Printer {
             }
         }
     }
+
+    // --- program & statements ---
 
     #[inline]
     pub unsafe fn PrintProgram(this: *mut Self, program: *const Program) {
@@ -332,7 +337,7 @@ impl Printer {
         Self::Emit(this, b'}' as i8);
     }
 
-    // Prints the body of if/loops/with/labeled statements.
+    /// Prints the body of if/loops/with/labeled statements.
     #[inline]
     pub unsafe fn PrintBody(this: *mut Self, body: *const Statement) {
         if (*body).base.Is::<{ BlockStatement::kKind }>() {
@@ -350,8 +355,8 @@ impl Printer {
         (*this).indent_ = (*this).indent_.wrapping_sub(1);
     }
 
-    // True if `statement` ends with an `if` without `else` (so that an `else`
-    // following it would bind to the wrong `if`).
+    /// True if `statement` ends with an `if` without `else` (so that an `else`
+    /// following it would bind to the wrong `if`).
     #[inline]
     pub unsafe fn EndsWithDanglingIf(mut statement: *const Statement) -> bool {
         while !statement.is_null() {
@@ -938,6 +943,8 @@ impl Printer {
         }
     }
 
+    // --- functions & classes ---
+
     #[inline]
     pub unsafe fn PrintParams(this: *mut Self, params: *const __Cr_vector_Expression_ptr_1a37f) {
         let _allow_in = rt::scoped(Printer_AllowIn::new(this));
@@ -1246,6 +1253,8 @@ impl Printer {
         }
     }
 
+    // --- object literal properties and patterns ---
+
     #[inline]
     pub unsafe fn PrintProperty(this: *mut Self, property: *const Property) {
         let _span = rt::scoped(Printer_SpanScope::new(this, property as *const Node));
@@ -1340,7 +1349,7 @@ impl Printer {
         Self::PrintPattern(this, (*property).value);
     }
 
-    // Prints a binding/assignment target (patterns or plain expressions).
+    /// Prints a binding/assignment target (patterns or plain expressions).
     #[inline]
     pub unsafe fn PrintPattern(this: *mut Self, pattern: *const Expression) {
         match (*pattern).base.kind {
@@ -1446,6 +1455,8 @@ impl Printer {
         }
     }
 
+    // --- expressions ---
+
     #[inline]
     pub unsafe fn PrecedenceOf(e: *const Expression) -> i32 {
         match (*e).base.kind {
@@ -1482,8 +1493,8 @@ impl Printer {
         }
     }
 
-    // Expression statements may not start with `{`, `function`, `class`,
-    // `async function` or `let [`.
+    /// Expression statements may not start with `{`, `function`, `class`,
+    /// `async function` or `let [`.
     #[inline]
     pub unsafe fn StartsWithForbiddenToken(mut e: *const Expression) -> bool {
         let mut parent: *const Expression = std::ptr::null::<Expression>();
@@ -1600,8 +1611,8 @@ impl Printer {
         }
     }
 
-    // True if the member/call spine of a `new` callee contains a call, which
-    // would otherwise capture the `new` arguments.
+    /// True if the member/call spine of a `new` callee contains a call, which
+    /// would otherwise capture the `new` arguments.
     #[inline]
     pub unsafe fn NewCalleeNeedsParens(mut e: *const Expression) -> bool {
         loop {
@@ -2308,6 +2319,7 @@ impl Printer {
     }
 }
 
+/// Quotes a cooked (WTF-8) string as a double-quoted JS string literal.
 pub unsafe fn QuoteJsString(ret: *mut string, value: basic_string_view<i8, char_traits_i8>) {
     string::ctor(ret);
     let _out = rt::guard(ret);
@@ -2385,6 +2397,8 @@ pub unsafe fn QuoteJsString(ret: *mut string, value: basic_string_view<i8, char_
     core::mem::forget(_out);
 }
 
+/// Shortest round-trip representation of a double as a JS numeric literal
+/// (negative values get a leading '-').
 pub unsafe fn NumberToJs(ret: *mut string, value: f64) {
     if isnan_f64(value) {
         string::ctor_0(ret, c"NaN".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -2417,6 +2431,9 @@ pub unsafe fn NumberToJs(ret: *mut string, value: f64) {
     string::ctor_string_view_0(ret, text, rt::zeroed!(allocator<i8>));
 }
 
+/// Prints a FAST subtree as JavaScript source. The output re-parses to a tree
+/// with identical semantics (parentheses are derived from precedence, ASI
+/// hazards are avoided by always emitting semicolons).
 pub unsafe fn Print(ret: *mut string, node: *const Node, options: *const PrintOptions) {
     Print_vector_NodeSpan_ptr(ret, node, options, std::ptr::null_mut::<vector_NodeSpan>());
 }
@@ -2439,9 +2456,9 @@ pub unsafe fn Print_vector_NodeSpan_ptr(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrintOptions {
-    // Newlines and two-space indentation (otherwise everything on one line).
+    /// Newlines and two-space indentation (otherwise everything on one line).
     pub pretty: bool,
-    // Append `// nN` comments with node ids after each statement.
+    /// Append `// nN` comments with node ids after each statement.
     pub node_ids: bool,
 }
 
@@ -2450,7 +2467,7 @@ impl PrintOptions {
     pub unsafe fn new() -> Self { Self { pretty: true, node_ids: false } }
 }
 
-// Output byte range of a printed node.
+/// Output byte range of a printed node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeSpan {

@@ -56,22 +56,22 @@ impl CompressedTupleImpl_8018 {
     }
 }
 
-// Helper class to perform the Empty Base Class Optimization.
-// Ts can contain classes and non-classes, empty or not. For the ones that
-// are empty classes, we perform the CompressedTuple. If all types in Ts are
-// empty classes, then CompressedTuple<Ts...> is itself an empty class.
-//
-// To access the members, use member .get<N>() function.
-//
-// Eg:
-//   absl::container_internal::CompressedTuple<int, T1, T2, T3> value(7, t1, t2,
-//                                                                    t3);
-//   assert(value.get<0>() == 7);
-//   T1& t1 = value.get<1>();
-//   const T2& t2 = value.get<2>();
-//   ...
-//
-// https://en.cppreference.com/w/cpp/language/ebo
+/// Helper class to perform the Empty Base Class Optimization.
+/// Ts can contain classes and non-classes, empty or not. For the ones that
+/// are empty classes, we perform the CompressedTuple. If all types in Ts are
+/// empty classes, then CompressedTuple<Ts...> is itself an empty class.
+///
+/// To access the members, use member .get<N>() function.
+///
+/// Eg:
+///   absl::container_internal::CompressedTuple<int, T1, T2, T3> value(7, t1, t2,
+///                                                                    t3);
+///   assert(value.get<0>() == 7);
+///   T1& t1 = value.get<1>();
+///   const T2& t2 = value.get<2>();
+///   ...
+///
+/// https://en.cppreference.com/w/cpp/language/ebo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedTuple_checked_compare_acec {

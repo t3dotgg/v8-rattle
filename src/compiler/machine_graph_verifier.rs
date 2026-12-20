@@ -589,6 +589,7 @@ impl MachineRepresentationChecker {
                     | IrOpcode::kWord32ReverseBytes => {
                         Self::CheckValueInputForInt32Op(this, node, 0);
                     }
+                    // Allow tagged pointers to be compared directly, and range checked.
                     IrOpcode::kWord32Equal | IrOpcode::kUint32LessThan | IrOpcode::kUint32LessThanOrEqual => {
                         if Self::Is32() {
                             Self::CheckValueInputIsTaggedOrPointer(this, node, 0);
@@ -1783,8 +1784,8 @@ impl MachineGraphVerifier {
     }
 }
 
-// Verifies properties of a scheduled graph, such as that the nodes' inputs are
-// of the correct type.
+/// Verifies properties of a scheduled graph, such as that the nodes' inputs are
+/// of the correct type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineGraphVerifier {

@@ -19,6 +19,10 @@ use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_0861, Ta
 use crate::src::objects::union::{Union_Smi_57b0, Union_Smi_HeapNumber_912c};
 
 impl PropertyDescriptorObject {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).property_descriptor_object_map());

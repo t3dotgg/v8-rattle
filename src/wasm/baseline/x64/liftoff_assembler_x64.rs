@@ -115,8 +115,8 @@ pub static kOSRTargetSlot: rt::Const<Operand> = rt::Const::new(Operand {
     memory_: Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [69, 224, 0, 0, 0, 0], len: 2 },
 });
 
-// Note: The returned Operand might contain {kScratchRegister2}; make sure not
-// to clobber that until after the last use of the Operand.
+/// Note: The returned Operand might contain {kScratchRegister2}; make sure not
+/// to clobber that until after the last use of the Operand.
 #[inline]
 pub unsafe fn GetMemOp(
     assm: *mut LiftoffAssembler,
@@ -282,9 +282,18 @@ pub unsafe fn push(assm: *mut LiftoffAssembler, reg: LiftoffRegister, kind: Valu
     }
 }
 
+/// 7 bytes for "subq rsp, <imm32>"
 pub const kSubSpSize: i32 = 7;
 
 impl LiftoffAssembler {
+    //
+    // Platform-specific part.        //
+    //
+
+    /// This function emits machine code to prepare the stack frame, before the
+    /// size of the stack frame is known. It returns an offset in the machine code
+    /// which can later be patched (via {PatchPrepareStackFrame)} when the size of
+    /// the frame is known.
     #[inline]
     pub unsafe fn PrepareStackFrame(this: *mut Self) -> i32 {
         let offset = AssemblerBase::pc_offset(this as *const AssemblerBase);
@@ -298,6 +307,9 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn CallFrameSetupStub(this: *mut Self, declared_function_index: i32) {
+        // The standard library used by gcc tryjobs does not consider `std::find` to be
+        // `constexpr`, so wrap it in a `#ifdef __clang__` block.
+
         Self::LoadConstant(this, LiftoffRegister::new_Register(kLiftoffFrameSetupFunctionReg), {
             rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, declared_function_index);
@@ -409,6 +421,19 @@ impl LiftoffAssembler {
             Assembler::sub_sp_32(patching_assembler, frame_size as u32);
             return;
         }
+        // The frame size is bigger than 4KB, so we might overflow the available stack
+        // space if we first allocate the frame and then do the stack check (we will
+        // need some remaining stack space for throwing the exception). That's why we
+        // check the available stack space before we allocate the frame. To do this we
+        // replace the {__ sub(sp, framesize)} with a jump to OOL code that does this
+        // "extended stack check".
+        //
+        // The OOL code can simply be generated here with the normal assembler,
+        // because all other code generation, including OOL code, has already finished
+        // when {PatchPrepareStackFrame} is called. The function prologue then jumps
+        // to the current {pc_offset()} to execute the OOL code for allocating the
+        // large frame.
+
         // Emit the unconditional branch in the function prologue (from {offset} to
         // {pc_offset()}).
         Assembler::jmp_rel(
@@ -517,7 +542,6 @@ impl LiftoffAssembler {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn StaticStackFrameSize() -> i32 { kOSRTargetOffset }
 
@@ -540,7 +564,7 @@ impl LiftoffAssembler {
             instance_data = kScratchRegister;
             Self::LoadInstanceDataFromFrame(this, instance_data);
         }
-        let budget_array = kScratchRegister;
+        let budget_array = kScratchRegister; // Overwriting {instance_data}.
         Assembler::movq_Register_Operand(
             this as *mut Assembler,
             budget_array,
@@ -989,6 +1013,10 @@ impl LiftoffAssembler {
             _ => {}
         }
     }
+
+    // Store the integer or float constant {value} (sign-extended for 64-bit
+    // stores) as an immediate. Only implemented on architectures where
+    // {CanStoreConst} can return true.
 
     #[inline]
     pub unsafe fn StoreConst(
@@ -1796,6 +1824,8 @@ impl LiftoffAssembler {
         LoadFromStack(this, reg, GetStackSlot(offset), kind);
     }
 
+    /// Only used on 32-bit systems: Fill a register from a "half stack slot", i.e.
+    /// 4 bytes on the stack holding half of a 64-bit value.
     #[inline]
     pub unsafe fn FillI64Half(this: *mut Self, p1: Register, offset: i32, p3: RegPairHalf) {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1852,6 +1882,7 @@ impl LiftoffAssembler {
         Assembler::emit_trace_instruction(this as *mut Assembler, Immediate::new(markid as i32));
     }
 
+    /// i32 binops.
     #[inline]
     pub unsafe fn emit_i32_add(this: *mut Self, dst: Register, lhs: Register, rhs: Register) {
         if lhs.base.op_ne(dst.base) {
@@ -2046,6 +2077,10 @@ impl LiftoffAssembler {
         EmitCommutativeBinOp_fe3c(this, dst, lhs, rhs);
     }
 
+    // Some architectures need certain fixed registers to be available for
+    // division instructions. We need the ability to spill them before freezing
+    // the cache state.
+
     #[inline]
     pub unsafe fn SpillDivRegisters(this: *mut Self) { Self::SpillRegisters_Register_Register(this, rax, rdx); }
 }
@@ -2057,7 +2092,7 @@ pub mod div_or_rem {
 }
 
 pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_dd9b7<
-    const div_or_rem: u8,
+    const DIV_OR_REM: u8,
     const N: i8,
 >(
     assm: *mut LiftoffAssembler,
@@ -2067,8 +2102,11 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
     trap_div_by_zero: *mut Label,
     trap_div_unrepresentable: *mut Label,
 ) {
-    let needs_unrepresentable_check = div_or_rem == div_or_rem::kDiv;
-    let special_case_minus_1 = div_or_rem == div_or_rem::kRem;
+    let needs_unrepresentable_check = DIV_OR_REM == div_or_rem::kDiv;
+    let special_case_minus_1 = DIV_OR_REM == div_or_rem::kRem;
+    // For division, the lhs is always taken from {rdx:rax}. Callers need to
+    // make sure these registers are unused. If {rhs} is stored in one of them,
+    // move it to another temporary register.
     if rhs.base.op_eq(rax.base) || rhs.base.op_eq(rdx.base) {
         if size_of::<i32>() == 4 {
             Assembler::movl_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
@@ -2077,6 +2115,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
         }
         rhs = kScratchRegister;
     }
+    // Check for division by zero.
     if size_of::<i32>() == 4 {
         Assembler::testl_Register_Register(assm as *mut Assembler, rhs, rhs);
     } else {
@@ -2093,6 +2132,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
         Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_div, Label::kFar);
+        // {lhs} is min int if {lhs - 1} overflows.
         if size_of::<i32>() == 4 {
             Assembler::cmpl_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
         } else {
@@ -2115,6 +2155,8 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
         Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_rem, Label::kFar);
+        // clang-format off
+        // (conflicts with presubmit checks because it is confused about "xor")
         if size_of::<i32>() == 4 {
             Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
         } else {
@@ -2133,6 +2175,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::movq_Register_Register(assm as *mut Assembler, rax, lhs);
         }
     }
+    // i32
     Assembler::cdq(assm as *mut Assembler);
     Assembler::idivl_Register(assm as *mut Assembler, rhs);
     // Move back the result (in {eax} or {edx}) into the {dst} register.
@@ -2150,7 +2193,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
 }
 
 pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Register_7c3e7<
-    const div_or_rem: u8,
+    const DIV_OR_REM: u8,
     const N: i8,
 >(
     assm: *mut LiftoffAssembler,
@@ -2160,8 +2203,11 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
     trap_div_by_zero: *mut Label,
     trap_div_unrepresentable: *mut Label,
 ) {
-    let needs_unrepresentable_check = div_or_rem == div_or_rem::kDiv;
-    let special_case_minus_1 = div_or_rem == div_or_rem::kRem;
+    let needs_unrepresentable_check = DIV_OR_REM == div_or_rem::kDiv;
+    let special_case_minus_1 = DIV_OR_REM == div_or_rem::kRem;
+    // For division, the lhs is always taken from {rdx:rax}. Callers need to
+    // make sure these registers are unused. If {rhs} is stored in one of them,
+    // move it to another temporary register.
     if rhs.base.op_eq(rax.base) || rhs.base.op_eq(rdx.base) {
         if size_of::<isize>() == 4 {
             Assembler::movl_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
@@ -2170,6 +2216,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
         }
         rhs = kScratchRegister;
     }
+    // Check for division by zero.
     if size_of::<isize>() == 4 {
         Assembler::testl_Register_Register(assm as *mut Assembler, rhs, rhs);
     } else {
@@ -2186,6 +2233,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
         Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_div, Label::kFar);
+        // {lhs} is min int if {lhs - 1} overflows.
         if size_of::<isize>() == 4 {
             Assembler::cmpl_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
         } else {
@@ -2208,6 +2256,8 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
         Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_rem, Label::kFar);
+        // clang-format off
+        // (conflicts with presubmit checks because it is confused about "xor")
         if size_of::<isize>() == 4 {
             Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
         } else {
@@ -2226,6 +2276,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::movq_Register_Register(assm as *mut Assembler, rax, lhs);
         }
     }
+    // i64
     Assembler::cqo(assm as *mut Assembler);
     Assembler::idivq_Register(assm as *mut Assembler, rhs);
     // Move back the result (in {eax} or {edx}) into the {dst} register.
@@ -2252,6 +2303,9 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
 ) {
     let needs_unrepresentable_check = false;
     let special_case_minus_1 = false;
+    // For division, the lhs is always taken from {rdx:rax}. Callers need to
+    // make sure these registers are unused. If {rhs} is stored in one of them,
+    // move it to another temporary register.
     if rhs.base.op_eq(rax.base) || rhs.base.op_eq(rdx.base) {
         if size_of::<u32>() == 4 {
             Assembler::movl_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
@@ -2260,6 +2314,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
         }
         rhs = kScratchRegister;
     }
+    // Check for division by zero.
     if size_of::<u32>() == 4 {
         Assembler::testl_Register_Register(assm as *mut Assembler, rhs, rhs);
     } else {
@@ -2276,6 +2331,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
         Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_div, Label::kFar);
+        // {lhs} is min int if {lhs - 1} overflows.
         if size_of::<u32>() == 4 {
             Assembler::cmpl_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
         } else {
@@ -2298,6 +2354,8 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
         Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_rem, Label::kFar);
+        // clang-format off
+        // (conflicts with presubmit checks because it is confused about "xor")
         if size_of::<u32>() == 4 {
             Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
         } else {
@@ -2316,6 +2374,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::movq_Register_Register(assm as *mut Assembler, rax, lhs);
         }
     }
+    // u32
     Assembler::xorl_Register_Register(assm as *mut Assembler, rdx, rdx);
     Assembler::divl_Register(assm as *mut Assembler, rhs);
     // Move back the result (in {eax} or {edx}) into the {dst} register.
@@ -2342,6 +2401,9 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
 ) {
     let needs_unrepresentable_check = false;
     let special_case_minus_1 = false;
+    // For division, the lhs is always taken from {rdx:rax}. Callers need to
+    // make sure these registers are unused. If {rhs} is stored in one of them,
+    // move it to another temporary register.
     if rhs.base.op_eq(rax.base) || rhs.base.op_eq(rdx.base) {
         if size_of::<usize>() == 4 {
             Assembler::movl_Register_Register(assm as *mut Assembler, kScratchRegister, rhs);
@@ -2350,6 +2412,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
         }
         rhs = kScratchRegister;
     }
+    // Check for division by zero.
     if size_of::<usize>() == 4 {
         Assembler::testl_Register_Register(assm as *mut Assembler, rhs, rhs);
     } else {
@@ -2366,6 +2429,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
         Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_div, Label::kFar);
+        // {lhs} is min int if {lhs - 1} overflows.
         if size_of::<usize>() == 4 {
             Assembler::cmpl_Register_Immediate(assm as *mut Assembler, lhs, Immediate::new(1));
         } else {
@@ -2388,6 +2452,8 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::cmpq_Register_Immediate(assm as *mut Assembler, rhs, Immediate::new(-1));
         }
         Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, &raw mut do_rem, Label::kFar);
+        // clang-format off
+        // (conflicts with presubmit checks because it is confused about "xor")
         if size_of::<usize>() == 4 {
             Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
         } else {
@@ -2406,6 +2472,7 @@ pub unsafe fn liftoff_EmitIntDivOrRem_LiftoffAssembler_ptr_Register_Register_Reg
             Assembler::movq_Register_Register(assm as *mut Assembler, rax, lhs);
         }
     }
+    // u64
     Assembler::xorq_Register_Register(assm as *mut Assembler, rdx, rdx);
     Assembler::divq_Register(assm as *mut Assembler, rhs);
     // Move back the result (in {eax} or {edx}) into the {dst} register.
@@ -2528,7 +2595,7 @@ impl LiftoffAssembler {
 }
 
 #[inline]
-pub unsafe fn EmitShiftOperation<const kind: u8>(
+pub unsafe fn EmitShiftOperation<const KIND: u8>(
     assm: *mut LiftoffAssembler,
     dst: Register,
     mut src: Register,
@@ -2537,15 +2604,15 @@ pub unsafe fn EmitShiftOperation<const kind: u8>(
 ) {
     // If dst is rcx, compute into the scratch register first, then move to rcx.
     if dst.base.op_eq(rcx.base) {
-        LiftoffAssembler::Move_Register(assm, kScratchRegister, src, kind);
+        LiftoffAssembler::Move_Register(assm, kScratchRegister, src, KIND);
         if amount.base.op_ne(rcx.base) {
-            LiftoffAssembler::Move_Register(assm, rcx, amount, kind);
+            LiftoffAssembler::Move_Register(assm, rcx, amount, KIND);
         }
         emit_shift.get::<unsafe fn(*mut Assembler, u8), _>(assm as *mut Assembler)(
             emit_shift.adjust(assm as *mut Assembler),
             rt::same_bytes(kScratchRegister),
         );
-        LiftoffAssembler::Move_Register(assm, rcx, kScratchRegister, kind);
+        LiftoffAssembler::Move_Register(assm, rcx, kScratchRegister, KIND);
         return;
     }
     // Move amount into rcx. If rcx is in use, move its content into the scratch
@@ -2563,11 +2630,11 @@ pub unsafe fn EmitShiftOperation<const kind: u8>(
         if src.base.op_eq(rcx.base) {
             src = kScratchRegister;
         }
-        LiftoffAssembler::Move_Register(assm, rcx, amount, kind);
+        LiftoffAssembler::Move_Register(assm, rcx, amount, KIND);
     }
     // Do the actual shift.
     if dst.base.op_ne(src.base) {
-        LiftoffAssembler::Move_Register(assm, dst, src, kind);
+        LiftoffAssembler::Move_Register(assm, dst, src, KIND);
     }
     emit_shift.get::<unsafe fn(*mut Assembler, u8), _>(assm as *mut Assembler)(
         emit_shift.adjust(assm as *mut Assembler),
@@ -2637,6 +2704,7 @@ impl LiftoffAssembler {
         Assembler::shrl_Register(this as *mut Assembler, dst, Immediate::new(amount & 31));
     }
 
+    /// i32 unops.
     #[inline]
     pub unsafe fn emit_i32_clz(this: *mut Self, dst: Register, src: Register) {
         MacroAssembler::Lzcntl_Register(this as *mut MacroAssembler, dst, src);
@@ -2656,6 +2724,11 @@ impl LiftoffAssembler {
         true
     }
 
+    /// i64 binops.
+    /// Most variants taking an immediate as second input only need to support
+    /// 32-bit immediates, because that't the only type of constant we track.
+    /// Some (like addition) are also called in other situation where we can have
+    /// bigger immediates. In that case we type the immediate as int64_t.
     #[inline]
     pub unsafe fn emit_i64_add(this: *mut Self, dst: LiftoffRegister, lhs: LiftoffRegister, rhs: LiftoffRegister) {
         if lhs.gp().base.op_ne(dst.gp().base) {
@@ -2727,6 +2800,7 @@ pub unsafe fn EmitI64MulWide_mulq(assm: *mut LiftoffAssembler) {
 }
 
 impl LiftoffAssembler {
+    /// i64 wide ops
     #[inline]
     pub unsafe fn emit_i64_mul_wide_s(this: *mut Self) { EmitI64MulWide_imulq_Register(this); }
 
@@ -3017,6 +3091,7 @@ impl LiftoffAssembler {
         Assembler::shrq_Register(this as *mut Assembler, dst.gp(), Immediate::new(amount & 63));
     }
 
+    /// i64 unops.
     #[inline]
     pub unsafe fn emit_i64_clz(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister) {
         MacroAssembler::Lzcntq_Register(this as *mut MacroAssembler, dst.gp(), src.gp());
@@ -3036,6 +3111,7 @@ impl LiftoffAssembler {
         true
     }
 
+    /// Warning: may clobber {dst} on some architectures!
     #[inline]
     pub unsafe fn IncrementSmi(this: *mut Self, dst: LiftoffRegister, offset: i32) {
         MacroAssembler::SmiAddConstant(
@@ -3129,11 +3205,13 @@ impl LiftoffAssembler {
         }
     }
 
+    /// For security hardening: unconditionally clear {dst}'s high word.
     #[inline]
     pub unsafe fn clear_i32_upper_half(this: *mut Self, dst: Register) {
         Assembler::movl_Register_Register(this as *mut Assembler, dst, dst);
     }
 
+    /// f32 binops.
     #[inline]
     pub unsafe fn emit_f32_add(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
@@ -3213,14 +3291,22 @@ pub unsafe fn EmitFloatMinOrMax<type_: Copy>(
     let mut lhs_below_rhs = Label::new();
     let mut lhs_above_rhs = Label::new();
     let mut done = Label::new();
+    // Check the easy cases first: nan (e.g. unordered), smaller and greater.
+    // NaN has to be checked first, because PF=1 implies CF=1.
     if size_of::<type_>() == 4 {
         SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
     } else {
         SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, lhs, rhs);
     }
-    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, &raw mut is_nan, Label::kNear);
-    Assembler::j_Label_ptr(assm as *mut Assembler, below, &raw mut lhs_below_rhs, Label::kNear);
-    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut lhs_above_rhs, Label::kNear);
+    Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, &raw mut is_nan, Label::kNear); // PF=1
+    Assembler::j_Label_ptr(assm as *mut Assembler, below, &raw mut lhs_below_rhs, Label::kNear); // CF=1
+    Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut lhs_above_rhs, Label::kNear); // CF=0 && ZF=0
+    // If we get here, then either
+    // a) {lhs == rhs},
+    // b) {lhs == -0.0} and {rhs == 0.0}, or
+    // c) {lhs == 0.0} and {rhs == -0.0}.
+    // For a), it does not matter whether we return {lhs} or {rhs}. Check the sign
+    // bit of {rhs} to differentiate b) and c).
     if size_of::<type_>() == 4 {
         SharedMacroAssemblerBase::Movmskps_Register_XMMRegister(
             assm as *mut SharedMacroAssemblerBase,
@@ -3238,6 +3324,7 @@ pub unsafe fn EmitFloatMinOrMax<type_: Copy>(
     Assembler::j_Label_ptr(assm as *mut Assembler, zero, &raw mut lhs_below_rhs, Label::kNear);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut lhs_above_rhs, Label::kNear);
     Assembler::bind(assm as *mut Assembler, &raw mut is_nan);
+    // Create a NaN output.
     if size_of::<type_>() == 4 {
         SharedMacroAssemblerBase::Xorps_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, dst, dst);
     } else {
@@ -3332,6 +3419,7 @@ impl LiftoffAssembler {
 pub const LiftoffAssembler_emit_f32_copysign_kF32SignBit: i32 = 1 << 31;
 
 impl LiftoffAssembler {
+    /// f32 unops.
     #[inline]
     pub unsafe fn emit_f32_abs(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         if dst.base.op_eq(src.base) {
@@ -3425,6 +3513,7 @@ impl LiftoffAssembler {
         SharedMacroAssemblerBase::Sqrtss_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, dst, src);
     }
 
+    /// f64 binops.
     #[inline]
     pub unsafe fn emit_f64_add(this: *mut Self, dst: XMMRegister, lhs: XMMRegister, rhs: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
@@ -3509,6 +3598,7 @@ impl LiftoffAssembler {
         EmitFloatMinOrMax::<f64>(this, dst, lhs, rhs, min_or_max::kMax);
     }
 
+    /// f64 unops.
     #[inline]
     pub unsafe fn emit_f64_abs(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         if dst.base.op_eq(src.base) {
@@ -3603,8 +3693,8 @@ impl LiftoffAssembler {
     }
 }
 
-// Used for float to int conversions. If the value in {converted_back} equals
-// {src} afterwards, the conversion succeeded.
+/// Used for float to int conversions. If the value in {converted_back} equals
+/// {src} afterwards, the conversion succeeded.
 #[inline]
 pub unsafe fn ConvertFloatToIntAndBack_i32_f64(
     assm: *mut LiftoffAssembler,
@@ -3612,6 +3702,8 @@ pub unsafe fn ConvertFloatToIntAndBack_i32_f64(
     src: XMMRegister,
     converted_back: XMMRegister,
 ) {
+    // f64
+    // f64 -> i32
     MacroAssembler::Cvttsd2si_XMMRegister(assm as *mut MacroAssembler, dst, src);
     MacroAssembler::Cvtlsi2sd_Register(assm as *mut MacroAssembler, converted_back, dst);
 }
@@ -3623,6 +3715,8 @@ pub unsafe fn ConvertFloatToIntAndBack_i32_f32(
     src: XMMRegister,
     converted_back: XMMRegister,
 ) {
+    // f32
+    // f32 -> i32
     MacroAssembler::Cvttss2si_XMMRegister(assm as *mut MacroAssembler, dst, src);
     MacroAssembler::Cvtlsi2ss_Register(assm as *mut MacroAssembler, converted_back, dst);
 }
@@ -3634,6 +3728,8 @@ pub unsafe fn ConvertFloatToIntAndBack_isize_f64(
     src: XMMRegister,
     converted_back: XMMRegister,
 ) {
+    // f64
+    // f64 -> i64
     MacroAssembler::Cvttsd2siq_XMMRegister(assm as *mut MacroAssembler, dst, src);
     MacroAssembler::Cvtqsi2sd_Register(assm as *mut MacroAssembler, converted_back, dst);
 }
@@ -3645,6 +3741,8 @@ pub unsafe fn ConvertFloatToIntAndBack_isize_f32(
     src: XMMRegister,
     converted_back: XMMRegister,
 ) {
+    // f32
+    // f32 -> i64
     MacroAssembler::Cvttss2siq_XMMRegister(assm as *mut MacroAssembler, dst, src);
     MacroAssembler::Cvtqsi2ss_Register(assm as *mut MacroAssembler, converted_back, dst);
 }
@@ -3656,6 +3754,8 @@ pub unsafe fn ConvertFloatToIntAndBack_u32_f64(
     src: XMMRegister,
     converted_back: XMMRegister,
 ) {
+    // f64
+    // f64 -> u32
     MacroAssembler::Cvttsd2siq_XMMRegister(assm as *mut MacroAssembler, dst, src);
     Assembler::movl_Register_Register(assm as *mut Assembler, dst, dst);
     MacroAssembler::Cvtqsi2sd_Register(assm as *mut MacroAssembler, converted_back, dst);
@@ -3668,6 +3768,8 @@ pub unsafe fn ConvertFloatToIntAndBack_u32_f32(
     src: XMMRegister,
     converted_back: XMMRegister,
 ) {
+    // f32
+    // f32 -> u32
     MacroAssembler::Cvttss2siq_XMMRegister(assm as *mut MacroAssembler, dst, src);
     Assembler::movl_Register_Register(assm as *mut Assembler, dst, dst);
     MacroAssembler::Cvtqsi2ss_Register(assm as *mut MacroAssembler, converted_back, dst);
@@ -3686,6 +3788,7 @@ pub unsafe fn EmitTruncateFloatToInt_i32_f64(
     }
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
+    // f64
     SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3693,11 +3796,14 @@ pub unsafe fn EmitTruncateFloatToInt_i32_f64(
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_i32_f64(assm, dst, rounded, converted_back);
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
+    // equal.
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
     Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
 }
@@ -3715,6 +3821,7 @@ pub unsafe fn EmitTruncateFloatToInt_i32_f32(
     }
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
+    // f32
     SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3722,11 +3829,14 @@ pub unsafe fn EmitTruncateFloatToInt_i32_f32(
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_i32_f32(assm, dst, rounded, converted_back);
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
+    // equal.
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
     Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
 }
@@ -3744,6 +3854,7 @@ pub unsafe fn EmitTruncateFloatToInt_isize_f64(
     }
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
+    // f64
     SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3751,11 +3862,14 @@ pub unsafe fn EmitTruncateFloatToInt_isize_f64(
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_isize_f64(assm, dst, rounded, converted_back);
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
+    // equal.
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
     Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
 }
@@ -3773,6 +3887,7 @@ pub unsafe fn EmitTruncateFloatToInt_isize_f32(
     }
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
+    // f32
     SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3780,11 +3895,14 @@ pub unsafe fn EmitTruncateFloatToInt_isize_f32(
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_isize_f32(assm, dst, rounded, converted_back);
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
+    // equal.
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
     Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
 }
@@ -3802,6 +3920,7 @@ pub unsafe fn EmitTruncateFloatToInt_u32_f64(
     }
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
+    // f64
     SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3809,11 +3928,14 @@ pub unsafe fn EmitTruncateFloatToInt_u32_f64(
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_u32_f64(assm, dst, rounded, converted_back);
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
+    // equal.
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
     Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
 }
@@ -3831,6 +3953,7 @@ pub unsafe fn EmitTruncateFloatToInt_u32_f32(
     }
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
+    // f32
     SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3838,11 +3961,14 @@ pub unsafe fn EmitTruncateFloatToInt_u32_f32(
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_u32_f32(assm, dst, rounded, converted_back);
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Jump to trap if PF is 0 (one of the operands was NaN) or they are not
+    // equal.
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, trap, Label::kFar);
     Assembler::j_Label_ptr(assm as *mut Assembler, not_equal, trap, Label::kFar);
 }
@@ -3859,6 +3985,7 @@ pub unsafe fn EmitSatTruncateFloatToInt_i32_f64(assm: *mut LiftoffAssembler, dst
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
     let zero_reg = kScratchDoubleReg;
+    // f64
     SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3866,23 +3993,29 @@ pub unsafe fn EmitSatTruncateFloatToInt_i32_f64(assm: *mut LiftoffAssembler, dst
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_i32_f64(assm, dst, rounded, converted_back);
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Return 0 if PF is 0 (one of the operands was NaN)
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
     Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
+    // If rounding is as expected, return result
     Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
     Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
     Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    // i32
     Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(i32::MIN));
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
+    // i32
     Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(i32::MAX));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
@@ -3899,6 +4032,7 @@ pub unsafe fn EmitSatTruncateFloatToInt_i32_f32(assm: *mut LiftoffAssembler, dst
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
     let zero_reg = kScratchDoubleReg;
+    // f32
     SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3906,23 +4040,29 @@ pub unsafe fn EmitSatTruncateFloatToInt_i32_f32(assm: *mut LiftoffAssembler, dst
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_i32_f32(assm, dst, rounded, converted_back);
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Return 0 if PF is 0 (one of the operands was NaN)
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
     Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
+    // If rounding is as expected, return result
     Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
     Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
     Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    // i32
     Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(i32::MIN));
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
+    // i32
     Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(i32::MAX));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
@@ -3939,6 +4079,7 @@ pub unsafe fn EmitSatTruncateFloatToInt_isize_f64(assm: *mut LiftoffAssembler, d
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
     let zero_reg = kScratchDoubleReg;
+    // f64
     SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3946,23 +4087,29 @@ pub unsafe fn EmitSatTruncateFloatToInt_isize_f64(assm: *mut LiftoffAssembler, d
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_isize_f64(assm, dst, rounded, converted_back);
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Return 0 if PF is 0 (one of the operands was NaN)
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
     Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
+    // If rounding is as expected, return result
     Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
     Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
     Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    // i64s
     Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(isize::MIN));
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
+    // i64s
     Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(isize::MAX));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
@@ -3979,6 +4126,7 @@ pub unsafe fn EmitSatTruncateFloatToInt_isize_f32(assm: *mut LiftoffAssembler, d
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
     let zero_reg = kScratchDoubleReg;
+    // f32
     SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -3986,23 +4134,29 @@ pub unsafe fn EmitSatTruncateFloatToInt_isize_f32(assm: *mut LiftoffAssembler, d
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_isize_f32(assm, dst, rounded, converted_back);
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Return 0 if PF is 0 (one of the operands was NaN)
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
     Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
+    // If rounding is as expected, return result
     Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
     Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
     Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    // i64s
     Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(isize::MIN));
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
+    // i64s
     Assembler::movq_Register_Immediate64(assm as *mut Assembler, dst, Immediate64::new(isize::MAX));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
@@ -4019,6 +4173,7 @@ pub unsafe fn EmitSatTruncateFloatToInt_u32_f64(assm: *mut LiftoffAssembler, dst
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
     let zero_reg = kScratchDoubleReg;
+    // f64
     SharedMacroAssemblerBase::Roundsd_XMMRegister_038b(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -4026,23 +4181,29 @@ pub unsafe fn EmitSatTruncateFloatToInt_u32_f64(assm: *mut LiftoffAssembler, dst
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_u32_f64(assm, dst, rounded, converted_back);
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Return 0 if PF is 0 (one of the operands was NaN)
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
     Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
+    // If rounding is as expected, return result
     Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
     Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
     Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    // i32
     Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(u32::MIN as i32));
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
+    // i32
     Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(u32::MAX as i32));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
@@ -4059,6 +4220,7 @@ pub unsafe fn EmitSatTruncateFloatToInt_u32_f32(assm: *mut LiftoffAssembler, dst
     let rounded = kScratchDoubleReg;
     let converted_back = kScratchDoubleReg2;
     let zero_reg = kScratchDoubleReg;
+    // f32
     SharedMacroAssemblerBase::Roundss_XMMRegister_24df(
         assm as *mut SharedMacroAssemblerBase,
         rounded,
@@ -4066,23 +4228,29 @@ pub unsafe fn EmitSatTruncateFloatToInt_u32_f32(assm: *mut LiftoffAssembler, dst
         kRoundToZero,
     );
     ConvertFloatToIntAndBack_u32_f32(assm, dst, rounded, converted_back);
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(
         assm as *mut SharedMacroAssemblerBase,
         converted_back,
         rounded,
     );
+    // Return 0 if PF is 0 (one of the operands was NaN)
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_odd, &raw mut not_nan, Label::kFar);
     Assembler::xorl_Register_Register(assm as *mut Assembler, dst, dst);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut not_nan);
+    // If rounding is as expected, return result
     Assembler::j_Label_ptr(assm as *mut Assembler, equal, &raw mut done, Label::kFar);
     Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
     // if out-of-bounds, check if src is positive
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
     Assembler::j_Label_ptr(assm as *mut Assembler, above, &raw mut src_positive, Label::kFar);
+    // i32
     Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(u32::MIN as i32));
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut src_positive);
+    // i32
     Assembler::movl_Register_Immediate(assm as *mut Assembler, dst, Immediate::new(u32::MAX as i32));
     Assembler::bind(assm as *mut Assembler, &raw mut done);
 }
@@ -4098,9 +4266,12 @@ pub unsafe fn EmitSatTruncateFloatToUInt64_f64(assm: *mut LiftoffAssembler, dst:
     let mut overflow = Label::new();
     let zero_reg = kScratchDoubleReg;
     Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    // f64
     SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    // Check if NaN
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, &raw mut neg_or_nan, Label::kFar);
     Assembler::j_Label_ptr(assm as *mut Assembler, below, &raw mut neg_or_nan, Label::kFar);
+    // f64
     MacroAssembler::Cvttsd2uiq_XMMRegister(assm as *mut MacroAssembler, dst, src, &raw mut overflow);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut neg_or_nan);
@@ -4122,9 +4293,12 @@ pub unsafe fn EmitSatTruncateFloatToUInt64_f32(assm: *mut LiftoffAssembler, dst:
     let mut overflow = Label::new();
     let zero_reg = kScratchDoubleReg;
     Assembler::xorpd_XMMRegister(assm as *mut Assembler, zero_reg, zero_reg);
+    // f32
     SharedMacroAssemblerBase::Ucomiss_XMMRegister_XMMRegister(assm as *mut SharedMacroAssemblerBase, src, zero_reg);
+    // Check if NaN
     Assembler::j_Label_ptr(assm as *mut Assembler, parity_even, &raw mut neg_or_nan, Label::kFar);
     Assembler::j_Label_ptr(assm as *mut Assembler, below, &raw mut neg_or_nan, Label::kFar);
+    // f32
     MacroAssembler::Cvttss2uiq_XMMRegister(assm as *mut MacroAssembler, dst, src, &raw mut overflow);
     Assembler::jmp_Label_ptr(assm as *mut Assembler, &raw mut done, Label::kFar);
     Assembler::bind(assm as *mut Assembler, &raw mut neg_or_nan);
@@ -4344,6 +4518,8 @@ impl LiftoffAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, cond, label, Label::kFar);
     }
 
+    /// ptrsize compare+jump, but with 32-bit immediate. This will get
+    /// sign-extended on 64-bit architectures before the comparison.
     #[inline]
     pub unsafe fn emit_ptrsize_cond_jumpi(
         this: *mut Self,
@@ -4357,6 +4533,7 @@ impl LiftoffAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, cond, label, Label::kFar);
     }
 
+    /// Set {dst} to 1 if condition holds, 0 otherwise.
     #[inline]
     pub unsafe fn emit_i32_eqz(this: *mut Self, dst: Register, src: Register) {
         Assembler::testl_Register_Register(this as *mut Assembler, src, src);
@@ -4489,6 +4666,8 @@ impl LiftoffAssembler {
         EmitFloatSetCond_Ucomisd_XMMRegister_XMMRegister(this, cond, dst, lhs, rhs);
     }
 
+    /// Optional select support: Returns false if generic code (via branches)
+    /// should be emitted instead.
     #[inline]
     pub unsafe fn emit_select(
         this: *mut Self,
@@ -4553,6 +4732,8 @@ impl LiftoffAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, condition, target, Label::kFar);
     }
 }
+
+// TODO(fanchenk): Distinguish mov* if data bypass delay matter.
 
 pub unsafe fn EmitSimdCommutativeBinOp_vaddpd_addpd(
     mut assm: *mut LiftoffAssembler,
@@ -8269,6 +8450,7 @@ impl LiftoffAssembler {
         src2: LiftoffRegister,
         mask: LiftoffRegister,
     ) {
+        // Ensure that we don't overwrite any inputs with the movaps below.
         // AVX10 vpternlogd and non-AVX fallback require dst == mask.
         if (UseAvx10_1() || !CpuFeatures::IsSupported(AVX)) && !dst.op_eq(mask) {
             SharedMacroAssemblerBase::Movaps_XMMRegister_XMMRegister(
@@ -8805,7 +8987,7 @@ impl LiftoffAssembler {
             src1.fp(),
             src2.fp(),
             kScratchDoubleReg,
-            true,
+            /* is_signed= */ true,
         );
     }
 
@@ -8822,7 +9004,7 @@ impl LiftoffAssembler {
             src1.fp(),
             src2.fp(),
             kScratchDoubleReg,
-            false,
+            /* is_signed= */ false,
         );
     }
 
@@ -9145,8 +9327,8 @@ impl LiftoffAssembler {
     }
 }
 
-// Helper function to check for register aliasing, AVX support, and moves
-// registers around before calling the actual macro-assembler function.
+/// Helper function to check for register aliasing, AVX support, and moves
+/// registers around before calling the actual macro-assembler function.
 #[inline]
 pub unsafe fn I32x4ExtMulHelper(
     assm: *mut LiftoffAssembler,
@@ -9203,7 +9385,7 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), true, true);
+        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ true, /* is_signed= */ true);
     }
 
     #[inline]
@@ -9213,7 +9395,7 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), true, false);
+        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ true, /* is_signed= */ false);
     }
 
     #[inline]
@@ -9223,7 +9405,7 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), false, true);
+        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ false, /* is_signed= */ true);
     }
 
     #[inline]
@@ -9233,7 +9415,7 @@ impl LiftoffAssembler {
         src1: LiftoffRegister,
         src2: LiftoffRegister,
     ) {
-        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), false, false);
+        I32x4ExtMulHelper(this, dst.fp(), src1.fp(), src2.fp(), /* low= */ false, /* is_signed= */ false);
     }
 
     #[inline]
@@ -9365,8 +9547,8 @@ impl LiftoffAssembler {
             src1.fp(),
             src2.fp(),
             kScratchDoubleReg,
-            true,
-            true,
+            /* low= */ true,
+            /* is_signed= */ true,
         );
     }
 
@@ -9383,8 +9565,8 @@ impl LiftoffAssembler {
             src1.fp(),
             src2.fp(),
             kScratchDoubleReg,
-            true,
-            false,
+            /* low= */ true,
+            /* is_signed= */ false,
         );
     }
 
@@ -9401,8 +9583,8 @@ impl LiftoffAssembler {
             src1.fp(),
             src2.fp(),
             kScratchDoubleReg,
-            false,
-            true,
+            /* low= */ false,
+            /* is_signed= */ true,
         );
     }
 
@@ -9419,8 +9601,8 @@ impl LiftoffAssembler {
             src1.fp(),
             src2.fp(),
             kScratchDoubleReg,
-            false,
-            false,
+            /* low= */ false,
+            /* is_signed= */ false,
         );
     }
 
@@ -9922,15 +10104,15 @@ impl LiftoffAssembler {
             this as *mut SharedMacroAssemblerBase,
             kScratchDoubleReg,
             kScratchDoubleReg,
-        );
+        ); // Zeros.
         SharedMacroAssemblerBase::Pblendw_XMMRegister_XMMRegister_u8(
             this as *mut SharedMacroAssemblerBase,
             kScratchDoubleReg,
             src.fp(),
             0x55,
-        );
+        ); // Get lo 16 bits.
         if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsubd_XMMRegister(this as *mut Assembler, dst.fp(), src.fp(), kScratchDoubleReg);
+            Assembler::vpsubd_XMMRegister(this as *mut Assembler, dst.fp(), src.fp(), kScratchDoubleReg); // Get hi 16 bits.
         } else {
             if dst.fp().base.op_ne(src.fp().base) {
                 Assembler::movaps_XMMRegister(this as *mut Assembler, dst.fp(), src.fp());
@@ -9941,23 +10123,23 @@ impl LiftoffAssembler {
             this as *mut SharedMacroAssemblerBase,
             kScratchDoubleReg,
             kScratchDoubleReg,
-        );
-        SharedMacroAssemblerBase::Psrld_XMMRegister_u8(this as *mut SharedMacroAssemblerBase, dst.fp(), 1);
+        ); // Convert lo exactly.
+        SharedMacroAssemblerBase::Psrld_XMMRegister_u8(this as *mut SharedMacroAssemblerBase, dst.fp(), 1); // Divide by 2 to get in unsigned range.
         SharedMacroAssemblerBase::Cvtdq2ps_XMMRegister_XMMRegister(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             dst.fp(),
-        );
+        ); // Convert hi, exactly.
         SharedMacroAssemblerBase::Addps_XMMRegister_XMMRegister(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             dst.fp(),
-        );
+        ); // Double hi, exactly.
         SharedMacroAssemblerBase::Addps_XMMRegister_XMMRegister(
             this as *mut SharedMacroAssemblerBase,
             dst.fp(),
             kScratchDoubleReg,
-        );
+        ); // Add hi and lo, may round.
     }
 
     #[inline]
@@ -11276,6 +11458,9 @@ impl LiftoffAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, above_equal, trap_label, Label::kFar);
     }
 
+    /// Increment a code coverage counter. Counters are per-NativeModule, not
+    /// per-Isolate, and this operation is not atomic, therefore it is possible to
+    /// have races.
     #[inline]
     pub unsafe fn emit_inc_i32_at(this: *mut Self, address: usize) {
         let counter_addr = kScratchRegister;
@@ -11390,6 +11575,11 @@ impl LiftoffAssembler {
         Assembler::ret_(this as *mut Assembler, (num_stack_slots as i32).wrapping_mul(kSystemPointerSize));
     }
 
+    /// Execute a C call. Arguments are pushed to the stack and a pointer to this
+    /// region is passed to the C function. If {out_argument_kind != kVoid},
+    /// this is the return value of the C function, stored in {rets[0]}. Further
+    /// outputs (specified in {sig->returns()}) are read from the buffer and stored
+    /// in the remaining {rets} registers.
     #[inline]
     pub unsafe fn CallCWithStackBuffer(
         this: *mut Self,
@@ -11445,6 +11635,8 @@ impl LiftoffAssembler {
         Assembler::addq_Register_Immediate(this as *mut Assembler, rsp, Immediate::new(stack_bytes));
     }
 
+    /// Execute a C call with arguments passed according to the C calling
+    /// conventions.
     #[inline]
     pub unsafe fn CallC(this: *mut Self, args: initializer_list<LiftoffVarState>, ext_ref: ExternalReference) {
         // First, prepare the stack for the C call.
@@ -11458,7 +11650,7 @@ impl LiftoffAssembler {
         ParallelMove::ctor(parallel_move, this);
         let _parallel_move = rt::guard(parallel_move);
         for arg in rt::each(args.begin(), args.end()) {
-            if reg_args < size_of::<[i8; 6]>() as i32 {
+            if reg_args < rt::len(kCArgRegs.p()) as i32 {
                 ParallelMove::LoadIntoRegister(
                     parallel_move,
                     LiftoffRegister::new_Register(*(kCArgRegs.p() as *const Register).offset(reg_args as isize)),
@@ -11525,6 +11717,7 @@ impl LiftoffAssembler {
         Assembler::near_call(this as *mut Assembler, builtin as isize, RelocInfo::WASM_STUB_CALL);
     }
 
+    /// Reserve space in the current frame, store address to space in {addr}.
     #[inline]
     pub unsafe fn AllocateStackSlot(this: *mut Self, addr: Register, size: u32) {
         MacroAssembler::AllocateStackSpace(this as *mut MacroAssembler, size as i32);
@@ -11536,6 +11729,7 @@ impl LiftoffAssembler {
         Assembler::addq_Register_Immediate(this as *mut Assembler, rsp, Immediate::new(size as i32));
     }
 
+    /// Instrumentation for shadow-stack-compatible OSR on x64.
     #[inline]
     pub unsafe fn MaybeOSR(this: *mut Self) {
         Assembler::cmpq_Operand_Immediate(this as *mut Assembler, *kOSRTargetSlot.p(), Immediate::new(0));

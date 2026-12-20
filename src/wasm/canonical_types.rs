@@ -180,6 +180,7 @@ impl TypeCanonicalizer {
             let canonical_type = group.types.op_index(i as usize);
             let canonical_id =
                 CanonicalTypeIndex { base: TypeIndex { index: first_new_canonical_index.base.index.wrapping_add(i) } };
+            // {CanonicalGroup} allocates types in the Zone.
             TypeCanonicalizer_CanonicalTypeVector::set(&raw mut (*this).canonical_types_, canonical_id, canonical_type);
             *vector_CanonicalTypeIndex::op_index(
                 &raw mut (*this).canonical_supertypes_,
@@ -191,6 +192,7 @@ impl TypeCanonicalizer {
             ) = canonical_id;
             i = i.wrapping_add(1);
         }
+        // Check that this canonical ID is not used yet.
         unordered_set_CanonicalGroup_470c::emplace_CanonicalGroup_ref(
             &raw mut (*this).canonical_groups_,
             &raw mut group,
@@ -248,6 +250,7 @@ impl TypeCanonicalizer {
             ) = index;
             return;
         }
+        // Check that the new canonical ID is not used yet.
         // {group.type} is stack-allocated, whereas {canonical_singleton_groups_}
         // creates a long-lived zone-allocated copy of it.
         let stored_group = unordered_set_29da::emplace_CanonicalSingletonGroup_ref(
@@ -342,6 +345,8 @@ impl TypeCanonicalizer {
         }
         canonical.function_sig = CanonicalSig_Builder::Get(&raw const builder, new_canonical_index);
         let mut group = TypeCanonicalizer_CanonicalSingletonGroup { type_: canonical, index: new_canonical_index };
+        // Copying the signature shouldn't make a difference: There is no match.
+        // Check that the new canonical ID is not used yet.
         // {group.type} is stack-allocated, whereas {canonical_singleton_groups_}
         // creates a long-lived zone-allocated copy of it.
         let stored_group = unordered_set_29da::emplace_CanonicalSingletonGroup_ref(
@@ -405,7 +410,7 @@ impl TypeCanonicalizer {
             index,
             &raw const (*stored_group).type_,
         );
-        vector_CanonicalTypeIndex::__Cr_emplace_back_T_1088_2584d(
+        vector_CanonicalTypeIndex::__Cr_emplace_back_T_1091_2584d(
             &raw mut (*this).canonical_supertypes_,
             CanonicalTypeIndex { base: kNoSuperType.base },
         );
@@ -465,7 +470,7 @@ pub const TypeCanonicalizer_AddPredefinedTypes_kFinal: bool = true;
 pub const TypeCanonicalizer_AddPredefinedTypes_kNoSuper: CanonicalTypeIndex =
     CanonicalTypeIndex { base: TypeIndex { index: u32::MAX } };
 
-// Array types.
+/// Array types.
 pub static TypeCanonicalizer_AddPredefinedTypes_kPredefinedArrayTypes: rt::Const<[tuple_6b63; 6]> = rt::Const::new([
     tuple_6b63 {
         __base_: __tuple_impl_baca {
@@ -555,7 +560,7 @@ pub static TypeCanonicalizer_AddPredefinedTypes_kPredefinedArrayTypes: rt::Const
 
 pub const TypeCanonicalizer_AddPredefinedTypes_kMutable: bool = true;
 
-// Signature types.
+/// Signature types.
 pub const TypeCanonicalizer_AddPredefinedTypes_kRefExtern: CanonicalValueType =
     CanonicalValueType { base: ValueTypeBase { bit_field_: 6145 } };
 
@@ -1050,6 +1055,10 @@ pub static TypeCanonicalizer_AddPredefinedTypes_kPredefinedSigs: rt::Const<[tupl
 ]);
 
 impl TypeCanonicalizer {
+    /// Returns if {sub_index} is a canonical subtype of {super_type}, which must
+    /// be an indexed type. Interprets {sub_index} as (exact sub_index), which is
+    /// appropriate for checking the actual type of a thing against a required
+    /// type.
     pub unsafe fn IsCanonicalSubtype(
         this: *mut Self,
         sub_index: CanonicalTypeIndex,
@@ -1098,6 +1107,8 @@ impl TypeCanonicalizer {
     }
 
     pub unsafe fn EmptyStorageForTesting(this: *mut Self) {
+        // Any remaining native modules might reference the types we're about to
+        // clear.
         let _cmp = CmpEQImpl_usize_i32(WasmEngine::NativeModuleCount(GetWasmEngine()), 0);
         rt::check!(_cmp, V8_Fatal, c"GetWasmEngine()->NativeModuleCount() == 0");
         let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
@@ -1109,6 +1120,10 @@ impl TypeCanonicalizer {
         Self::AddPredefinedTypes(this);
     }
 
+    /// Canonicalize the module-specific type at `recgroup_start +
+    /// offset_in_recgroup` within the recursion group starting at
+    /// `recgroup_start`, using `canonical_recgroup_start` as the start offset of
+    /// types within the recursion group.
     pub unsafe fn CanonicalizeTypeDef(
         this: *mut Self,
         module: *const WasmModule,
@@ -1298,12 +1313,14 @@ impl TypeCanonicalizer_CanonicalizeTypeDef_Lambda_438 {
 }
 
 impl TypeCanonicalizer {
-    // Returns the index of the canonical representative of the first type in this
-    // group if it exists, and `CanonicalTypeIndex::Invalid()` otherwise.
+    /// Returns the index of the canonical representative of the first type in this
+    /// group if it exists, and `CanonicalTypeIndex::Invalid()` otherwise.
     pub unsafe fn FindCanonicalGroup(
         this: *const Self,
         group: *const TypeCanonicalizer_CanonicalGroup,
     ) -> CanonicalTypeIndex {
+        // Groups of size 0 do not make sense here; groups of size 1 should use
+        // {CanonicalSingletonGroup} (see below).
         let it =
             unordered_set_CanonicalGroup_470c::find_CanonicalGroup_ref(&raw const (*this).canonical_groups_, group);
         if __Cr_op_eq_T_T_6fbb5::<TypeCanonicalizer_CanonicalGroup, TypeCanonicalizer_CanonicalGroup>(
@@ -1316,7 +1333,7 @@ impl TypeCanonicalizer {
         }
     }
 
-    // Returns the canonical index of the given group if it already exists.
+    /// Returns the canonical index of the given group if it already exists.
     pub unsafe fn FindCanonicalGroup_CanonicalSingletonGroup_ref(
         this: *const Self,
         group: *const TypeCanonicalizer_CanonicalSingletonGroup,
@@ -1366,6 +1383,8 @@ pub unsafe fn MaybeGrowRtts(
     id: CanonicalTypeIndex,
     allocation: AllocationType,
 ) -> MaybeDirectHandle<WeakFixedArray> {
+    // The fast path is non-handlified.
+
     // This invocation's {id} may be the next invocation's {old_length}, and
     // the {old_length * 3} computation below must not overflow.
     // Canonical types are zero-indexed.
@@ -1417,7 +1436,6 @@ pub unsafe fn MaybeGrowRtts(
 }
 
 impl TypeCanonicalizer {
-    // static
     pub unsafe fn PrepareForCanonicalTypeId(
         isolate: *mut Isolate,
         id: CanonicalTypeIndex,
@@ -1457,7 +1475,6 @@ impl TypeCanonicalizer {
         }
     }
 
-    // static
     pub unsafe fn ClearWasmCanonicalTypesForTesting(isolate: *mut Isolate) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         Heap::SetWasmCanonicalRtts(
@@ -1491,31 +1508,31 @@ impl TypeCanonicalizer {
     }
 }
 
-// We use ValueType instances constructed from canonical type indices, so we
-// can't let them get bigger than what we have storage space for.
-// We can raise this limit as long as we have unused bits in the ValueType.
+/// We use ValueType instances constructed from canonical type indices, so we
+/// can't let them get bigger than what we have storage space for.
+/// We can raise this limit as long as we have unused bits in the ValueType.
 pub const kMaxCanonicalTypes: usize = 2 * kV8MaxWasmTypes;
 
-// A singleton class, responsible for isorecursive canonicalization of wasm
-// types.
-// A recursive group is a subsequence of types explicitly marked in the type
-// section of a wasm module. Identical recursive groups have to be canonicalized
-// to a single canonical group. Respective types in two identical groups are
-// considered identical for all purposes.
-// Two groups are considered identical if they have the same shape, and all
-// type indices referenced in the same position in both groups reference:
-// - identical types, if those do not belong to the rec. group,
-// - types in the same relative position in the group, if those belong to the
-//   rec. group.
+/// A singleton class, responsible for isorecursive canonicalization of wasm
+/// types.
+/// A recursive group is a subsequence of types explicitly marked in the type
+/// section of a wasm module. Identical recursive groups have to be canonicalized
+/// to a single canonical group. Respective types in two identical groups are
+/// considered identical for all purposes.
+/// Two groups are considered identical if they have the same shape, and all
+/// type indices referenced in the same position in both groups reference:
+/// - identical types, if those do not belong to the rec. group,
+/// - types in the same relative position in the group, if those belong to the
+///   rec. group.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeCanonicalizer {
     pub canonical_supertypes_: vector_CanonicalTypeIndex,
-    // Set of all known canonical recgroups of size >=2.
+    /// Set of all known canonical recgroups of size >=2.
     pub canonical_groups_: unordered_set_CanonicalGroup_470c,
-    // Set of all known canonical recgroups of size 1.
+    /// Set of all known canonical recgroups of size 1.
     pub canonical_singleton_groups_: unordered_set_29da,
-    // Maps canonical indices back to the types.
+    /// Maps canonical indices back to the types.
     pub canonical_types_: TypeCanonicalizer_CanonicalTypeVector,
     pub allocator_: AccountingAllocator,
     pub zone_: Zone,
@@ -1555,9 +1572,9 @@ impl TypeCanonicalizer {
 
     pub const kPredefinedArrayFuncRefIndex: CanonicalTypeIndex = CanonicalTypeIndex { base: TypeIndex { index: 5 } };
 
-    // Function signatures for compile-time builtins.
-    // Shorthands: "r" = nullable "externref", "e" = non-nullable "ref extern",
-    // "s" = "(ref shared null extern)", "t" = "(ref shared extern)".
+    /// Function signatures for compile-time builtins.
+    /// Shorthands: "r" = nullable "externref", "e" = non-nullable "ref extern",
+    /// "s" = "(ref shared null extern)", "t" = "(ref shared extern)".
     pub const kPredefinedSigIndex_e_i: CanonicalTypeIndex = CanonicalTypeIndex { base: TypeIndex { index: 6 } };
 
     pub const kPredefinedSigIndex_t_i: CanonicalTypeIndex = CanonicalTypeIndex { base: TypeIndex { index: 7 } };
@@ -1586,9 +1603,9 @@ impl TypeCanonicalizer {
 
     pub const kPredefinedSigIndex_i_ss: CanonicalTypeIndex = CanonicalTypeIndex { base: TypeIndex { index: 19 } };
 
-    // Shorthands: "a16" = nullable array of i16, "a8" analogous,
-    // "as16" = shared nullable array of i16, "as8" analogous,
-    // "n8" = non-nullable array of i8, "ns8" = non-nullable shared array of i8.
+    /// Shorthands: "a16" = nullable array of i16, "a8" analogous,
+    /// "as16" = shared nullable array of i16, "as8" analogous,
+    /// "n8" = non-nullable array of i8, "ns8" = non-nullable shared array of i8.
     pub const kPredefinedSigIndex_e_a16ii: CanonicalTypeIndex = CanonicalTypeIndex { base: TypeIndex { index: 20 } };
 
     pub const kPredefinedSigIndex_t_as16ii: CanonicalTypeIndex = CanonicalTypeIndex { base: TypeIndex { index: 21 } };
@@ -1614,8 +1631,8 @@ impl TypeCanonicalizer {
 
     pub const kNumberOfPredefinedTypes: u32 = 31;
 
-    // TODO(manoskouk): Implement a fast version of this if we have evidence that
-    // it is needed.
+    /// TODO(manoskouk): Implement a fast version of this if we have evidence that
+    /// it is needed.
     #[inline]
     pub unsafe fn GetSubtypingDepth_Slow(this: *const Self, index: CanonicalTypeIndex) -> u8 {
         let mut depth: u8 = 0;
@@ -1706,6 +1723,8 @@ impl TypeCanonicalizer_CanonicalType_Union {
 }
 
 impl TypeCanonicalizer_CanonicalType {
+    // 1 unused byte in the struct.
+
     #[inline]
     pub unsafe fn new(
         sig: *const CanonicalSig,
@@ -1787,8 +1806,8 @@ impl TypeCanonicalizer_CanonicalType {
     }
 }
 
-// Define the range of a recursion group; for use in {CanonicalHashing} and
-// {CanonicalEquality}.
+/// Define the range of a recursion group; for use in {CanonicalHashing} and
+/// {CanonicalEquality}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeCanonicalizer_RecursionGroupRange {
@@ -1803,8 +1822,8 @@ impl TypeCanonicalizer_RecursionGroupRange {
     }
 }
 
-// Support for hashing of recursion groups, where type indexes have to be
-// hashed relative to the recursion group.
+/// Support for hashing of recursion groups, where type indexes have to be
+/// hashed relative to the recursion group.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeCanonicalizer_CanonicalHashing {
@@ -1919,7 +1938,7 @@ impl TypeCanonicalizer_CanonicalHashing {
                     .wrapping_add(kMaxCanonicalTypes),
             );
         } else {
-            Hasher::Add_u32(&raw mut (*this).hasher, cont_index.base.index);
+            Hasher::Add_u32(&raw mut (*this).hasher, cont_index.base.index); // Not relative to this rec group
         }
     }
 
@@ -1933,12 +1952,12 @@ impl TypeCanonicalizer_CanonicalHashing {
     }
 }
 
-// Support for equality checking of recursion groups, where type indexes have
-// to be compared relative to their respective recursion group.
+/// Support for equality checking of recursion groups, where type indexes have
+/// to be compared relative to their respective recursion group.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeCanonicalizer_CanonicalEquality {
-    // Recursion group bounds for LHS and RHS.
+    /// Recursion group bounds for LHS and RHS.
     pub recgroup1: TypeCanonicalizer_RecursionGroupRange,
     pub recgroup2: TypeCanonicalizer_RecursionGroupRange,
 }
@@ -2076,6 +2095,8 @@ impl TypeCanonicalizer_CanonicalEquality {
         type1: *const CanonicalStructType,
         type2: *const CanonicalStructType,
     ) -> bool {
+        // Compare fields, including a check that the size is the same.
+        // Compare mutabilities, skipping the check for the size.
         equal_5cc3(
             CanonicalStructType::fields(type1).base_begin_const_9c209(),
             CanonicalStructType::fields(type1).base_end_const_3780d(),
@@ -2107,7 +2128,7 @@ impl TypeCanonicalizer_CanonicalEquality {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeCanonicalizer_CanonicalGroup {
-    // The storage of this vector is the TypeCanonicalizer's zone_.
+    /// The storage of this vector is the TypeCanonicalizer's zone_.
     pub types: base_Vector_02473<TypeCanonicalizer_CanonicalType>,
     pub first: CanonicalTypeIndex,
 }
@@ -2115,6 +2136,7 @@ pub struct TypeCanonicalizer_CanonicalGroup {
 impl TypeCanonicalizer_CanonicalGroup {
     #[inline]
     pub unsafe fn new(zone: *mut Zone, size: usize, first: CanonicalTypeIndex) -> Self {
+        // size >= 2; otherwise a `CanonicalSingletonGroup` should have been used.
         Self { types: Zone::AllocateVector::<TypeCanonicalizer_CanonicalType>(zone, size), first }
     }
 
@@ -2191,8 +2213,8 @@ impl TypeCanonicalizer_CanonicalSingletonGroup {
     }
 }
 
-// Conceptually a vector of CanonicalType. Modification generally requires
-// synchronization, read-only access can be done without locking.
+/// Conceptually a vector of CanonicalType. Modification generally requires
+/// synchronization, read-only access can be done without locking.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeCanonicalizer_CanonicalTypeVector {
@@ -2205,7 +2227,7 @@ impl TypeCanonicalizer_CanonicalTypeVector {
     pub unsafe fn ctor(this: *mut Self) {
         rt::construct_array(
             &raw mut (*this).segments_ as *mut __Cr_atomic_d8969<*mut TypeCanonicalizer_CanonicalTypeVector_Segment>,
-            977usize,
+            rt::len(&raw const (*this).segments_),
             |e_1| *e_1 = __Cr_atomic_d8969::<*mut TypeCanonicalizer_CanonicalTypeVector_Segment>::__Cr_new_4d469(),
         );
     }
@@ -2218,6 +2240,8 @@ impl TypeCanonicalizer_CanonicalTypeVector {
     #[inline]
     pub unsafe fn op_index(this: *const Self, index: CanonicalTypeIndex) -> *const TypeCanonicalizer_CanonicalType {
         let segment_idx = index.base.index / Self::kSegmentSize;
+        // Only check against the static constant here; uninitialized segments are
+        // {nullptr}, so accessing them crashes.
         let _cmp = CmpGTImpl_u32_u32(Self::kNumSegments, segment_idx);
         rt::check!(_cmp, V8_Fatal, c"kNumSegments > segment_idx");
         let segment = __atomic_base_Segment_ptr_0::__Cr_load_memory_order_const_a0a8f(
@@ -2228,6 +2252,7 @@ impl TypeCanonicalizer_CanonicalTypeVector {
         );
         let type_ =
             TypeCanonicalizer_CanonicalTypeVector_Segment::op_index(segment, index.base.index % Self::kSegmentSize);
+        // DCHECK is sufficient as returning {nullptr} is safe.
         type_
     }
 
@@ -2305,7 +2330,7 @@ impl TypeCanonicalizer_CanonicalTypeVector_Segment {
     pub unsafe fn ctor(this: *mut Self) {
         rt::construct_array(
             &raw mut (*this).content_ as *mut __Cr_atomic_d8969<*const TypeCanonicalizer_CanonicalType>,
-            2048usize,
+            rt::len(&raw const (*this).content_),
             |e_1| *e_1 = __Cr_atomic_d8969::<*const TypeCanonicalizer_CanonicalType>::__Cr_new_6b459(),
         );
     }

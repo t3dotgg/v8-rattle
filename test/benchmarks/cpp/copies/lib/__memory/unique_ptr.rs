@@ -327,7 +327,7 @@ impl rt::Destroy for unique_ptr_41ae {
 impl unique_ptr_BenchmarkReporter {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_BenchmarkReporter_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_BenchmarkReporter_ptr(this, Self::release(__u));
+        Self::reset_BenchmarkReporter_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 

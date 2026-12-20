@@ -63,6 +63,9 @@ use crate::lib::unordered_set::{
 };
 
 impl MinimizationHelper {
+    // ---------------------------------------------------------------------------
+    // MinimizationHelper
+
     pub unsafe fn ctor(
         this: *mut Self,
         tree: *mut Tree,
@@ -91,6 +94,8 @@ impl MinimizationHelper {
         false
     }
 
+    /// Prints the tree and asks the oracle whether the property still holds.
+    /// Returns false without testing once the budget is exhausted.
     pub unsafe fn Test(this: *mut Self) -> bool {
         if Self::BudgetExhausted(this) {
             (*this).result_.budget_exhausted = true;
@@ -136,6 +141,9 @@ impl MinimizationHelper {
         ok
     }
 }
+
+// ---------------------------------------------------------------------------
+// Tree helpers
 
 pub unsafe fn local_Walk_Lambda_Node_ptr_Lambda_ref_95_b7991(node: *mut Node, f: *mut CollectStatementLists_Lambda) {
     if node.is_null() {
@@ -239,7 +247,7 @@ pub unsafe fn StatementListOf(node: *mut Node) -> *mut __Cr_vector_Statement_ptr
     }
 }
 
-// Every statement list reachable from `root`, outermost first.
+/// Every statement list reachable from `root`, outermost first.
 pub unsafe fn CollectStatementLists(ret: *mut vector_vector_Statement_ptr_ptr, root: *mut Node) {
     *ret = vector_vector_Statement_ptr_ptr::new();
     let _lists = rt::guard(ret);
@@ -264,14 +272,14 @@ impl CollectStatementLists_Lambda {
     }
 }
 
-// The statements of a body: the block's statements or the statement itself.
+/// The statements of a body: the block's statements or the statement itself.
 pub unsafe fn BodyStatements(body: *mut Statement, out: *mut __Cr_vector_Statement_ptr_35b77) {
     if body.is_null() {
         return;
     }
     let block = Node::As::<BlockStatement, { BlockStatement::kKind }>(body as *mut Node);
     if !block.is_null() {
-        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
             out,
             __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(out)),
             __Cr_vector_Statement_ptr_35b77::begin(&raw mut (*block).body),
@@ -287,8 +295,8 @@ pub unsafe fn IsUnlabeledBreak(s: *const Statement) -> bool {
     !b.is_null() && (*b).label.is_null()
 }
 
-// Removes a contiguous range of a list, tests, and restores on failure.
-// Returns whether the removal was kept.
+/// Removes a contiguous range of a list, tests, and restores on failure.
+/// Returns whether the removal was kept.
 pub unsafe fn TryRemoveRange<T: Copy>(
     list: *mut __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
     begin: usize,
@@ -320,7 +328,7 @@ where
     if MinimizationHelper::Test(helper) {
         return true;
     }
-    __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::__Cr_insert_T_T_T_542_c4e87(
         list,
         __wrap_iter::<*const *mut T>::new_T_56(
             __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::begin(list).__Cr_op_add_isize_const_972f5(begin as isize),
@@ -331,9 +339,9 @@ where
     false
 }
 
-// Delta-debugging style trimming of a list: tries to remove chunks of
-// halving size, from the end of the list (later elements rarely have
-// dependants). Never shrinks the list below `min_size`.
+/// Delta-debugging style trimming of a list: tries to remove chunks of
+/// halving size, from the end of the list (later elements rarely have
+/// dependants). Never shrinks the list below `min_size`.
 pub unsafe fn TrimList<T: Copy>(
     list: *mut __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
     min_size: usize,
@@ -380,7 +388,7 @@ where
     accepted
 }
 
-// Removes trailing elements one at a time until the oracle objects.
+/// Removes trailing elements one at a time until the oracle objects.
 pub unsafe fn TrimTrailing_Expression(
     list: *mut __Cr_vector_Expression_ptr_1a37f,
     min_size: usize,
@@ -404,7 +412,7 @@ pub unsafe fn RemoveEmptyStatements(root: *mut Node) {
     {
         rt::local!(range_1, vector_vector_Statement_ptr_ptr);
         CollectStatementLists(range_1, root);
-        let ___range2 = rt::guard(range_1);
+        let _range_1 = rt::guard(range_1);
         for list in rt::values(
             vector_vector_Statement_ptr_ptr::begin(range_1).__i_,
             vector_vector_Statement_ptr_ptr::end(range_1).__i_,
@@ -433,11 +441,14 @@ impl RemoveEmptyStatements_Lambda {
     pub unsafe fn call(this: *const Self, s: *mut Statement) -> bool { (*s).base.Is::<{ EmptyStatement::kKind }>() }
 }
 
-// Keeps the shortest prefix of the top-level statements that still passes
-// the oracle: what comes after the point where the preserved property is
-// reached goes away in about log2(N) tests (binary search on the prefix
-// length). Works with any oracle. Runs before `statements`, which then
-// works on the shorter program.
+// ---------------------------------------------------------------------------
+// Reducers
+
+/// Keeps the shortest prefix of the top-level statements that still passes
+/// the oracle: what comes after the point where the preserved property is
+/// reached goes away in about log2(N) tests (binary search on the prefix
+/// length). Works with any oracle. Runs before `statements`, which then
+/// works on the shorter program.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Truncator {
@@ -524,13 +535,13 @@ impl Truncator {
     }
 }
 
-// Removes the parts of the program that the rest does not use: the
-// top-level statements form a graph in which two statements are connected
-// when one references a binding the other declares (scope analysis
-// resolves every identifier). Each connected part that does not contain
-// every statement is removed with one test. Side effects through globals,
-// prototypes or getters can connect statements that share no binding, so
-// the graph only proposes the cut; the oracle decides.
+/// Removes the parts of the program that the rest does not use: the
+/// top-level statements form a graph in which two statements are connected
+/// when one references a binding the other declares (scope analysis
+/// resolves every identifier). Each connected part that does not contain
+/// every statement is removed with one test. Side effects through globals,
+/// prototypes or getters can connect statements that share no binding, so
+/// the graph only proposes the cut; the oracle decides.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DataflowReducer {
@@ -682,8 +693,8 @@ impl DataflowReducer {
         }
     }
 
-    // The connected parts of the def-use graph of the top-level statements,
-    // each as a sorted list of statement indices.
+    /// The connected parts of the def-use graph of the top-level statements,
+    /// each as a sorted list of statement indices.
     #[inline]
     pub unsafe fn Parts(ret: *mut vector_vector_usize, tree: *mut Tree, body: *const __Cr_vector_Statement_ptr_35b77) {
         // Which top-level statement each node belongs to.
@@ -824,8 +835,8 @@ impl DataflowReducer_Parts_Lambda_362 {
     }
 }
 
-// Removes statements: chunks first, then single statements, outermost
-// lists first. The workhorse; most of the size reduction comes from here.
+/// Removes statements: chunks first, then single statements, outermost
+/// lists first. The workhorse; most of the size reduction comes from here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatementRemover {
@@ -888,7 +899,7 @@ impl StatementRemover {
             {
                 rt::local!(range_1, vector_vector_Statement_ptr_ptr);
                 CollectStatementLists(range_1, Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
-                let ___range3 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for candidate in rt::values(
                     vector_vector_Statement_ptr_ptr::begin(range_1).__i_,
                     vector_vector_Statement_ptr_ptr::end(range_1).__i_,
@@ -908,8 +919,8 @@ impl StatementRemover {
         accepted
     }
 
-    // Removes top-level VariableDeclaration statements whose bindings have
-    // zero references in one probe before TrimList runs.
+    /// Removes top-level VariableDeclaration statements whose bindings have
+    /// zero references in one probe before TrimList runs.
     #[inline]
     pub unsafe fn PruneUnreferencedDeclarations(helper: *mut MinimizationHelper) -> i32 {
         if MinimizationHelper::BudgetExhausted(helper) {
@@ -998,9 +1009,9 @@ impl StatementRemover {
     }
 }
 
-// Replaces a compound statement by (parts of) its body: `if (c) { S }` by
-// `S`, a loop by its body, `try { S } catch {}` by `S`, an IIFE by its
-// statements, and so on. Exposes nested statements to StatementRemover.
+/// Replaces a compound statement by (parts of) its body: `if (c) { S }` by
+/// `S`, a loop by its body, `try { S } catch {}` by `S`, an IIFE by its
+/// statements, and so on. Exposes nested statements to StatementRemover.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Unwrapper {
@@ -1064,7 +1075,7 @@ impl Unwrapper {
                 {
                     rt::local!(range_1, vector_vector_Statement_ptr_ptr);
                     CollectStatementLists(range_1, Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
-                    let ___range3 = rt::guard(range_1);
+                    let _range_1 = rt::guard(range_1);
                     for list in rt::values(
                         vector_vector_Statement_ptr_ptr::begin(range_1).__i_,
                         vector_vector_Statement_ptr_ptr::end(range_1).__i_,
@@ -1096,7 +1107,7 @@ impl Unwrapper {
                                                 .__Cr_op_add_isize_const_972f5(i as isize),
                                         ),
                                     );
-                                    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_3e311(
+                                    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_3e311(
                                         list,
                                         __wrap_iter::<*const *mut Statement>::new_T_56(
                                             __Cr_vector_Statement_ptr_35b77::begin(list)
@@ -1159,22 +1170,22 @@ impl Unwrapper {
             }
             node_kind::kIfStatement => {
                 let n = Node::Cast::<IfStatement>(statement as *mut Node);
-                vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                 BodyStatements((*n).consequent, vector_vector_Statement_ptr::back(out));
                 if !(*n).alternate.is_null() {
-                    vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                    vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                     BodyStatements((*n).alternate, vector_vector_Statement_ptr::back(out));
                 }
             }
             node_kind::kWhileStatement => {
-                vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                 BodyStatements(
                     (*Node::Cast::<WhileStatement>(statement as *mut Node)).body,
                     vector_vector_Statement_ptr::back(out),
                 );
             }
             node_kind::kDoWhileStatement => {
-                vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                 BodyStatements(
                     (*Node::Cast::<DoWhileStatement>(statement as *mut Node)).body,
                     vector_vector_Statement_ptr::back(out),
@@ -1182,7 +1193,7 @@ impl Unwrapper {
             }
             node_kind::kForStatement => {
                 let n = Node::Cast::<ForStatement>(statement as *mut Node);
-                vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                 if !(*n).init.is_null() {
                     if (*(*n).init).IsStatement() {
                         __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
@@ -1213,7 +1224,7 @@ impl Unwrapper {
                     right = (*fo).right;
                     body = (*fo).body;
                 }
-                vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                 // Keep the data flow: bind the loop variable to the iterated value.
                 let decl = Node::As::<VariableDeclaration, { VariableDeclaration::kKind }>(left);
                 if !decl.is_null() {
@@ -1254,7 +1265,7 @@ impl Unwrapper {
                 let n = Node::Cast::<TryStatement>(statement as *mut Node);
                 vector_vector_Statement_ptr::emplace_back_vector_Statement_ptr_ref(out, &raw mut (*(*n).block).body);
                 if !(*n).finalizer.is_null() {
-                    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+                    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
                         vector_vector_Statement_ptr::back(out),
                         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(
                             vector_vector_Statement_ptr::back(out),
@@ -1273,14 +1284,14 @@ impl Unwrapper {
                 }
             }
             node_kind::kLabeledStatement => {
-                vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                 BodyStatements(
                     (*Node::Cast::<LabeledStatement>(statement as *mut Node)).body,
                     vector_vector_Statement_ptr::back(out),
                 );
             }
             node_kind::kWithStatement => {
-                vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                 BodyStatements(
                     (*Node::Cast::<WithStatement>(statement as *mut Node)).body,
                     vector_vector_Statement_ptr::back(out),
@@ -1288,7 +1299,7 @@ impl Unwrapper {
             }
             node_kind::kSwitchStatement => {
                 let n = Node::Cast::<SwitchStatement>(statement as *mut Node);
-                vector_vector_Statement_ptr::__Cr_emplace_back_1088_22537(out);
+                vector_vector_Statement_ptr::__Cr_emplace_back_1091_22537(out);
                 for c in rt::values(
                     vector_SwitchCase_ptr::begin(&raw mut (*n).cases).__i_,
                     vector_SwitchCase_ptr::end(&raw mut (*n).cases).__i_,
@@ -1345,8 +1356,8 @@ impl Unwrapper {
     }
 }
 
-// Shortens lists that are not statement lists: call arguments, array
-// elements, object properties, class members, declarators, parameters.
+/// Shortens lists that are not statement lists: call arguments, array
+/// elements, object properties, class members, declarators, parameters.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ListTrimmer {
@@ -1520,9 +1531,9 @@ pub unsafe fn start_kExpressionsMaxCallArguments() {
     );
 }
 
-// Replaces expressions by one of their operands or by a constant:
-// `a + f(b)` -> `a`, `f(b)` -> `b`, `o.p.q` -> `o.p`, `x ? y : z` -> `y`,
-// anything -> `0` / `undefined`.
+/// Replaces expressions by one of their operands or by a constant:
+/// `a + f(b)` -> `a`, `f(b)` -> `b`, `o.p.q` -> `o.p`, `x ? y : z` -> `y`,
+/// anything -> `0` / `undefined`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionSimplifier {
@@ -1637,6 +1648,7 @@ impl ExpressionSimplifier {
                     alt = alt.wrapping_add(1);
                 }
                 if progress {
+                    // the tree changed: recollect the slots
                     break;
                 }
             }
@@ -1673,8 +1685,8 @@ impl ExpressionSimplifier {
     }
 }
 
-// An expression slot in value position. `loop_test` marks the condition of
-// a loop, which must only be replaced by something that terminates it.
+/// An expression slot in value position. `loop_test` marks the condition of
+/// a loop, which must only be replaced by something that terminates it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionSimplifier_Slot {
@@ -1683,8 +1695,8 @@ pub struct ExpressionSimplifier_Slot {
 }
 
 impl ExpressionSimplifier {
-    // Slots holding an expression in value position whose replacement by an
-    // arbitrary expression keeps the program syntactically valid.
+    /// Slots holding an expression in value position whose replacement by an
+    /// arbitrary expression keeps the program syntactically valid.
     #[inline]
     pub unsafe fn CollectSlots(ret: *mut __Cr_vector_Slot_9e558, root: *mut Node) {
         *ret = __Cr_vector_Slot_9e558::new();
@@ -2102,6 +2114,9 @@ impl ExpressionSimplifier_Alternatives_Lambda {
 }
 
 impl Minimizer {
+    // ---------------------------------------------------------------------------
+    // Minimizer
+
     pub unsafe fn ctor(this: *mut Self, options: MinimizerOptions) {
         (*this).options_ = options;
         Self::CreateDefaultReducers(&raw mut (*this).reducers_);
@@ -2109,7 +2124,7 @@ impl Minimizer {
 
     pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_Reducer::__Cr_dtor_8eda8(&raw mut (*this).reducers_); }
 
-    // static
+    /// Every reducer (the components), in registration order.
     pub unsafe fn CreateDefaultReducers(ret: *mut vector_unique_ptr_Reducer) {
         *ret = vector_unique_ptr_Reducer::new();
         let _reducers = rt::guard(ret);
@@ -2161,7 +2176,7 @@ impl Minimizer {
         core::mem::forget(_reducers);
     }
 
-    // static
+    /// The reducers Minimize() runs when no order is configured, in order.
     pub unsafe fn DefaultOrder() -> *const vector_string_view {
         // Never deleted: no destructor runs when the process exits.
         if Minimizer_DefaultOrder_kOrder_guard.begin() {
@@ -2204,7 +2219,7 @@ impl Minimizer {
     }
 }
 
-// Never deleted: no destructor runs when the process exits.
+/// Never deleted: no destructor runs when the process exits.
 pub static Minimizer_DefaultOrder_kOrder: rt::Late<*const vector_string_view> = rt::Late::zeroed();
 
 pub static Minimizer_DefaultOrder_kOrder_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -2257,6 +2272,8 @@ impl Minimizer {
         core::mem::forget(_components);
     }
 
+    /// Minimizes `tree` in place with all reducers. `checker` (optional)
+    /// filters candidates the V8 parser rejects before they reach the oracle.
     pub unsafe fn Minimize(
         this: *const Self,
         tree: *mut Tree,
@@ -2284,6 +2301,7 @@ impl Minimizer {
         Self::MinimizeWith_MinimizerOptions_ref(this, &raw const reducers, tree, oracle, checker, options)
     }
 
+    /// Same with an explicit reducer sequence.
     pub unsafe fn MinimizeWith(
         this: *const Self,
         reducers: *const vector_Reducer_ptr,
@@ -2353,6 +2371,7 @@ impl Minimizer {
 }
 
 impl MinimizerOptions {
+    /// The test budget for a program that executes in exec_time_us.
     pub unsafe fn TestsFor(this: *const Self, exec_time_us: usize) -> i32 {
         if (*this).target_time_ms == 0 || exec_time_us == 0 {
             return (*this).max_tests;
@@ -2362,6 +2381,7 @@ impl MinimizerOptions {
         tests.max((*this).min_tests.min((*this).max_tests))
     }
 
+    /// These options with max_tests replaced by TestsFor(exec_time_us).
     pub unsafe fn ForProgram(this: *const Self, exec_time_us: usize) -> Self {
         let mut scaled = *this;
         scaled.max_tests = Self::TestsFor(this, exec_time_us);
@@ -2372,17 +2392,17 @@ impl MinimizerOptions {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinimizerOptions {
-    // Oracle calls per minimization. Executions are the expensive part, so
-    // this bounds the cost of adding one program to the corpus.
+    /// Oracle calls per minimization. Executions are the expensive part, so
+    /// this bounds the cost of adding one program to the corpus.
     pub max_tests: i32,
-    // Wall-clock bound per minimization (0 = none).
+    /// Wall-clock bound per minimization (0 = none).
     pub max_time_ms: usize,
-    // Passes over all reducers (a pass that changes nothing ends early).
+    /// Passes over all reducers (a pass that changes nothing ends early).
     pub max_rounds: i32,
-    // Adaptive budget: a program's test budget is max_tests scaled down so
-    // that about target_time_ms are spent (each probe costs one execution
-    // of a program about as slow as the original), but never below
-    // min_tests. 0 disables the scaling.
+    /// Adaptive budget: a program's test budget is max_tests scaled down so
+    /// that about target_time_ms are spent (each probe costs one execution
+    /// of a program about as slow as the original), but never below
+    /// min_tests. 0 disables the scaling.
     pub target_time_ms: usize,
     pub min_tests: i32,
 }
@@ -2397,8 +2417,11 @@ impl MinimizerOptions {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinimizationResult {
+    /// oracle calls
     pub tests: i32,
+    /// ... that kept the property (reductions kept)
     pub accepted: i32,
+    /// candidates the V8 parser refused (not executed)
     pub syntax_rejected: i32,
     pub nodes_before: usize,
     pub nodes_after: usize,
@@ -2421,9 +2444,9 @@ impl MinimizationResult {
     }
 }
 
-// Shared state of one minimization: the tree, the oracle, the budget and
-// the statistics. Reducers edit the tree and call Test(); on a false return
-// they must undo their edit.
+/// Shared state of one minimization: the tree, the oracle, the budget and
+/// the statistics. Reducers edit the tree and call Test(); on a false return
+/// they must undo their edit.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinimizationHelper {
@@ -2450,8 +2473,8 @@ impl MinimizationHelper {
     pub unsafe fn mutable_result(this: *mut Self) -> *mut MinimizationResult { &raw mut (*this).result_ }
 }
 
-// One minimization strategy (statement removal, block unwrapping, ...).
-// Reducers are Components: `redline minimize --reducer=NAME` runs one alone.
+/// One minimization strategy (statement removal, block unwrapping, ...).
+/// Reducers are Components: `redline minimize --reducer=NAME` runs one alone.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Reducer {

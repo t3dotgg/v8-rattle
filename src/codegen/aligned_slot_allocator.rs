@@ -8,6 +8,7 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kSystemPointerSize;
 
 impl AlignedSlotAllocator {
+    /// Gets the starting index of the slots that would be returned by Allocate(n).
     pub unsafe fn NextSlot(this: *const Self, n: i32) -> i32 {
         if n <= 1 && Self::IsValid((*this).next1_) {
             return (*this).next1_;
@@ -18,7 +19,11 @@ impl AlignedSlotAllocator {
         (*this).next4_
     }
 
+    /// Allocates |n| slots, where |n| must be 1, 2, or 4. Padding slots may be
+    /// inserted for alignment.
+    /// Returns the starting index of the slots, which is evenly divisible by |n|.
     pub unsafe fn Allocate(this: *mut Self, n: i32) -> i32 {
+        // Check invariants.
         // The sentinel value kInvalidSlot is used to indicate no slot.
         // next1_ is the index of the 1 slot fragment, or kInvalidSlot.
         // next2_ is the 2-aligned index of the 2 slot fragment, or kInvalidSlot.
@@ -64,7 +69,13 @@ impl AlignedSlotAllocator {
         result
     }
 
+    /// Allocates the given number of slots at the current end of the slot area,
+    /// and returns the starting index of the slots. This resets any fragment
+    /// slots, so subsequent allocations will be after the end of this one.
+    /// AllocateUnaligned(0) can be used to partition the slot area, for example
+    /// to make sure tagged values follow untagged values on a Frame.
     pub unsafe fn AllocateUnaligned(this: *mut Self, n: i32) -> i32 {
+        // Check invariants.
         // Reserve |n| slots at |size_|, invalidate fragments below the new |size_|,
         // and add any new fragments beyond the new |size_|.
         let result = (*this).size_;
@@ -95,6 +106,8 @@ impl AlignedSlotAllocator {
         result
     }
 
+    /// Aligns the slot area so that future allocations begin at the alignment.
+    /// Returns the number of slots needed to align the slot area.
     pub unsafe fn Align(this: *mut Self, n: i32) -> i32 {
         let mask = n.wrapping_sub(1);
         let misalignment = (*this).size_ & mask;
@@ -104,11 +117,11 @@ impl AlignedSlotAllocator {
     }
 }
 
-// An aligned slot allocator. Allocates groups of 1, 2, or 4 slots such that the
-// first slot of the group is aligned to the group size. The allocator can also
-// allocate unaligned groups of arbitrary size, and an align the number of slots
-// to 1, 2, or 4 slots. The allocator tries to be as thrifty as possible by
-// reusing alignment padding slots in subsequent smaller slot allocations.
+/// An aligned slot allocator. Allocates groups of 1, 2, or 4 slots such that the
+/// first slot of the group is aligned to the group size. The allocator can also
+/// allocate unaligned groups of arbitrary size, and an align the number of slots
+/// to 1, 2, or 4 slots. The allocator tries to be as thrifty as possible by
+/// reusing alignment padding slots in subsequent smaller slot allocations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlignedSlotAllocator {
@@ -119,7 +132,7 @@ pub struct AlignedSlotAllocator {
 }
 
 impl AlignedSlotAllocator {
-    // Slots are always multiples of pointer-sized units.
+    /// Slots are always multiples of pointer-sized units.
     pub const kSlotSize: i32 = kSystemPointerSize;
 
     #[inline]
@@ -130,8 +143,8 @@ impl AlignedSlotAllocator {
     #[inline]
     pub unsafe fn new() -> Self { Self { next1_: Self::kInvalidSlot, next2_: Self::kInvalidSlot, next4_: 0, size_: 0 } }
 
-    // Returns the size of the slot area, in slots. This will be greater than any
-    // already allocated slot index.
+    /// Returns the size of the slot area, in slots. This will be greater than any
+    /// already allocated slot index.
     #[inline]
     pub unsafe fn Size(self) -> i32 { self.size_ }
 

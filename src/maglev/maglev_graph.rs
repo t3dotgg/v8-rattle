@@ -186,6 +186,8 @@ impl Graph {
         }
     }
 
+    /// Resolve the scope info of a context value.
+    /// An empty result means we don't statically know the context's scope.
     pub unsafe fn ContextMayAlias(
         this: *mut Self,
         context: *mut ValueNode,
@@ -434,7 +436,7 @@ pub struct Graph {
     pub int32_constants_: ZoneMap_i32_Int32Constant_ptr,
     pub uint32_constants_: ZoneMap_u32_Uint32Constant_ptr,
     pub intptr_constants_: ZoneMap_isize_IntPtrConstant_ptr,
-    // Use the bits of the float as the key.
+    /// Use the bits of the float as the key.
     pub float64_constants_: ZoneMap_usize_Float64Constant_ptr,
     pub holey_float64_constants_: ZoneMap_usize_HoleyFloat64Constant_ptr,
     pub heap_number_constants_: ZoneMap_usize_HeapConstant_ptr,
@@ -470,7 +472,7 @@ impl Graph {
         Zone::New_Graph(MaglevCompilationInfo::zone(info), info)
     }
 
-    // Shouldn't be used directly; public so that Zone::New can access it.
+    /// Shouldn't be used directly; public so that Zone::New can access it.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, info: *mut MaglevCompilationInfo) {
         (*this).compilation_info_ = info;
@@ -532,8 +534,8 @@ impl Graph {
     #[inline]
     pub unsafe fn blocks(this: *mut Self) -> *mut ZoneVector<*mut BasicBlock> { &raw mut (*this).blocks_ }
 
-    // TODO(dmercadier): it would be nice to do better than a linear search here,
-    // for instance by storing their index in each block.
+    /// TODO(dmercadier): it would be nice to do better than a linear search here,
+    /// for instance by storing their index in each block.
     #[inline]
     pub unsafe fn block_offset(this: *mut Self, target: *const BasicBlock) -> i32 {
         for i in 0..Self::num_blocks(this) {
@@ -566,7 +568,9 @@ impl Graph {
 
     #[inline]
     pub unsafe fn Add(this: *mut Self, block: *mut BasicBlock) {
-        if !BasicBlock::has_id(block) {
+        if BasicBlock::has_id(block) {
+            // The inliner adds blocks multiple times.
+        } else {
             let v_1 = (*this).max_block_id_;
             (*this).max_block_id_ = v_1.wrapping_add(1);
             BasicBlock::set_id(block, v_1);
@@ -778,15 +782,15 @@ impl Graph {
         raw_hash_set_687d::container_internal_clear_96387(&raw mut (*this).lazy_deopt_top_frames_.base.base.base);
     }
 
-    // If the key K of the map escape, all the set allocations_escape_map[K] must
-    // also escape.
+    /// If the key K of the map escape, all the set allocations_escape_map[K] must
+    /// also escape.
     #[inline]
     pub unsafe fn allocations_escape_map(this: *mut Self) -> *mut ZoneMap_c792 {
         &raw mut (*this).allocations_escape_map_
     }
 
-    // The K of the map can be elided if it hasn't escaped and all the set
-    // allocations_elide_map[K] can also be elided.
+    /// The K of the map can be elided if it hasn't escaped and all the set
+    /// allocations_elide_map[K] can also be elided.
     #[inline]
     pub unsafe fn allocations_elide_map(this: *mut Self) -> *mut ZoneMap_c792 {
         &raw mut (*this).allocations_elide_map_

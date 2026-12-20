@@ -110,8 +110,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 pub struct WasmSerializationTester {
     pub allocator_: AccountingAllocator,
     pub zone_: Zone,
-    // TODO(14179): Add tests for de/serializing modules with compile-time
-    // imports.
+    /// TODO(14179): Add tests for de/serializing modules with compile-time
+    /// imports.
     pub compile_imports_: CompileTimeImports,
     pub data_: OwnedBuffer,
     pub wire_bytes_: __Cr_span_af3c9<u8, *const u8>,
@@ -369,6 +369,7 @@ impl WasmSerializationTester {
                 ))
                 .0,
             );
+            // Check that the native module exists at this point.
             rt::check!(
                 rt::scoped(weak_ptr::<NativeModule>::lock(&raw const weak_native_module)).0.__Cr_to_bool_const_8afed(),
                 V8_Fatal,
@@ -1632,6 +1633,8 @@ impl WasmSerializationTest_TierDownAfterDeserialization_Test {
         let _cmp = base_CmpEQImpl_T_T_424_d0d1d(execution_tier::kTurbofan, WasmCode::tier(turbofan_code));
         rt::check!(_cmp, V8_Fatal, c"ExecutionTier::kTurbofan == turbofan_code->tier()");
         WasmEngine::EnterDebuggingForIsolate(GetWasmEngine(), isolate);
+        // Entering debugging should delete all code, so that debug code gets compiled
+        // lazily.
         rt::check!(
             NativeModule::GetCode(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module), 0).is_null(),
             V8_Fatal,
@@ -1796,6 +1799,8 @@ impl WasmSerializationTest_SerializeLiftoffModuleFails_Test {
         let mut buffer =
             unique_ptr_u8_array::new_445(rt::operator_new(rt::array_size::<u8>(buffer_size, 0)) as *mut u8);
         let _buffer = rt::guard(&raw mut buffer);
+        // Serialization is expected to fail if there is no TurboFan function to
+        // serialize.
         rt::check!(
             !WasmSerializer::SerializeNativeModule(
                 wasm_serializer,
@@ -1929,7 +1934,7 @@ impl WasmSerializationTest_SerializeTieringBudget_Test {
                 NativeModule::tiering_budget_array(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module))
                     as *mut rt::c_void,
                 &raw mut mock_budget as *const rt::c_void,
-                size_of::<[i8; 3]>() * size_of::<u32>(),
+                rt::len(&raw const mock_budget) * size_of::<u32>(),
             );
             let v8_module_obj =
                 Utils::ToLocal_DirectHandle_JSObject(internal_Cast_T_SourceLocation_520_cef79::<
@@ -1982,7 +1987,7 @@ impl WasmSerializationTest_SerializeTieringBudget_Test {
             WasmModuleObject::native_module(module_object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let _native_module_2 = rt::guard(&raw mut native_module);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const mock_budget) {
             let _cmp = CmpEQImpl_u32_atomic_u32_ref(
                 *(&raw mut mock_budget as *mut u32).add(i),
                 NativeModule::tiering_budget_array(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module))
@@ -2189,8 +2194,8 @@ impl WasmSerializationTest_SerializationFailsOnChangedFlags_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
-// {g_is_trap_handler_enabled} is not a {FlagValue}, so {FlagScope} does not
-// apply here.
+/// {g_is_trap_handler_enabled} is not a {FlagValue}, so {FlagScope} does not
+/// apply here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrapHandlerScope {
@@ -2562,6 +2567,13 @@ pub static WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId
 
 impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // This test compiles and serializes a module with an indirect call, then
+        // resets the type canonicalizer, compiles another module, and then
+        // deserializes the original module. This ensures that a different canonical
+        // signature ID is used for the indirect call.
+        // We then call the deserialized module to check that the right canonical
+        // signature ID is being used.
+
         // Compile with Turbofan right away.
         rt::local!(no_liftoff, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_liftoff, &raw mut (*v8_flags.p()).liftoff, false);
@@ -2595,6 +2607,10 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
             // Add the "call_indirect" function which calls table0[0].
             let sig_id = WasmModuleBuilder::AddSignature(builder, TestSignatures::i_i(), true, kNoSuperType);
             let f = WasmModuleBuilder::AddFunction_ModuleTypeIndex(builder, sig_id);
+            // (i) => i != 0 ? f(i-1) : 42
+            // cond:
+            // if_true:
+            // if_false:
             WasmFunctionBuilder::EmitCode(
                 f,
                 initializer_list::<u8> {
@@ -3003,6 +3019,8 @@ impl WasmSerializationTest_DeserializeIndirectCallWithDifferentCanonicalId_Test 
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// Regression test for https://crbug.com/372840600 /
+/// https://crbug.com/369793713 / https://crbug.com/369869947.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmSerializationTest_SerializeDetectedFeatures_Test {
@@ -3041,6 +3059,11 @@ pub static WasmSerializationTest_SerializeDetectedFeatures_Test_VTABLE: rt::Cons
 
 impl WasmSerializationTest_SerializeDetectedFeatures_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // This test compiles and serializes a module which uses a use-counter-tracked
+        // feature (tail calls). We check that the set of detected features is
+        // preserved across serialization and deserialization. Otherwise we would
+        // fail a DCHECK in lazy compilation later.
+
         rt::local!(tier_up_quickly, FlagScope<i32>);
         FlagScope::<i32>::ctor(tier_up_quickly, &raw mut (*v8_flags.p()).wasm_tiering_budget, 10);
         let _tier_up_quickly = rt::guard(tier_up_quickly);
@@ -3153,6 +3176,7 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
                     )
                     .ToHandleChecked()
                 };
+                // Check that "return_call" is in the set of detected features.
                 let _cmp = CmpEQImpl_9569(
                     WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(
                         EnumSet::<WasmDetectedFeature, usize> { bits_: 262144, _of: std::marker::PhantomData },
@@ -3334,6 +3358,8 @@ impl WasmSerializationTest_SerializeDetectedFeatures_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmSerializationTest_SerializeDetectedFeatures_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for https://crbug.com/372840600 /
+        // https://crbug.com/369793713 / https://crbug.com/369869947.
     }
 }
 

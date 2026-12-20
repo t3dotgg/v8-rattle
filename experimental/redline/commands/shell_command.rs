@@ -62,6 +62,15 @@ use crate::lib::string::{
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fgets;
 
+// "redline shell": an interactive workbench for one program. Load a file,
+// look at it in every representation FAST offers (JavaScript, node ids,
+// AST tree, scopes), apply a named mutator / generator / reducer with a
+// chosen seed, run the result in d8 and see its outcome and coverage,
+// undo, save. Everything the fuzzer does to a program, one step at a time.
+//
+// Reads commands from stdin (interactive with a prompt on a terminal, or
+// scripted through a pipe / here-document).
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"shell".as_ptr());
 
 pub static kUsage: rt::Const<[i8; 746]> = rt::Const::new(rt::chars(b"usage: redline shell [--d8=PATH] [FILE.js]\n\nInteractive workbench for one program: inspect it in every FAST\nrepresentation, apply mutators / generators / reducers one at a time,\nrun the result in d8, undo, save. Commands are read from stdin, so the\nshell can also be scripted (`redline shell f.js <<< 'mutate Splice'`).\nType `help` inside the shell for the command list.\n\nflags:\n  --d8=PATH            enables run/reduce (or $REDLINE_D8)\n  --seed=S             first seed used by mutate/generate/random (1)\n  --no-auto-print      do not print the program after every change\n  --prelude=FILE|none  JS prepended at execution time (default: the\n                       mjsunit shim)\n  --v8-flags=\"...\"     flags for the in-process V8 syntax oracle\n\n"));
@@ -135,7 +144,7 @@ pub unsafe fn Lines(ret: *mut vector_string, text: *const string) {
     core::mem::forget(_lines);
 }
 
-// Minimal LCS line diff, enough to show what one step changed.
+/// Minimal LCS line diff, enough to show what one step changed.
 pub unsafe fn PrintLineDiff(before: *const string, after: *const string) {
     rt::local!(a, vector_string);
     Lines(a, before);
@@ -603,6 +612,8 @@ impl Shell {
             }
         }
     }
+
+    // --- commands ---------------------------------------------------------
 
     #[inline]
     pub unsafe fn Execute(this: *mut Self, line: *const string) -> bool {
@@ -1733,11 +1744,11 @@ impl Shell {
         vector_BigO::__Cr_op_assign_T_3184f(&raw mut (*this).last_edges_, edges);
     }
 
-    // The Accept stage alone: runs the program `runs` times and splits its
-    // edges into deterministic ones (set by every run) and flaky ones (set by
-    // some runs only). Relative to the previous program of the history, the
-    // deterministic edges it gained are what the fuzzer's default criterion
-    // (`new-edges`) would accept and keep through minimization.
+    /// The Accept stage alone: runs the program `runs` times and splits its
+    /// edges into deterministic ones (set by every run) and flaky ones (set by
+    /// some runs only). Relative to the previous program of the history, the
+    /// deterministic edges it gained are what the fuzzer's default criterion
+    /// (`new-edges`) would accept and keep through minimization.
     #[inline]
     pub unsafe fn Accept(this: *mut Self, runs: i32) {
         let mut all = vector_BigO::new();
@@ -1820,7 +1831,7 @@ impl Shell {
             {
                 rt::local!(range_1, vector_BigO);
                 CoverageMap::CurrentEdges(range_1, ScriptRunner::coverage((*this).runner_.op_arrow()));
-                let ___range3 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for e in rt::values(vector_BigO::begin(range_1).__i_, vector_BigO::end(range_1).__i_) {
                     if (e as usize) < vector_JsType::size(seen) {
                         *vector_JsType::op_index(seen, e as usize) = 1;
@@ -1874,7 +1885,7 @@ impl Shell {
             {
                 rt::local!(range_3, vector_string);
                 SplitComma(range_3, which);
-                let ___range4 = rt::guard(range_3);
+                let _range_3 = rt::guard(range_3);
                 for name in rt::each(vector_string::begin(range_3).__i_, vector_string::end(range_3).__i_) {
                     let r = Minimizer::Find(&raw const (*this).minimizer_, string::to_string_view(name));
                     if r.is_null() {
@@ -1989,7 +2000,7 @@ impl Shell {
                     {
                         rt::local!(range_4, vector_BigO);
                         CoverageMap::CurrentEdges(range_4, ScriptRunner::coverage((*this).runner_.op_arrow()));
-                        let ___range5 = rt::guard(range_4);
+                        let _range_4 = rt::guard(range_4);
                         for e in rt::values(vector_BigO::begin(range_4).__i_, vector_BigO::end(range_4).__i_) {
                             if (e as usize) < vector_JsType::size(seen) {
                                 *vector_JsType::op_index(seen, e as usize) = 1;

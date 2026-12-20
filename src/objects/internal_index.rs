@@ -4,9 +4,9 @@
 //
 // From src/objects/internal-index.h
 
-// Simple wrapper around an entry (which is notably different from "index" for
-// dictionary backing stores). Most code should treat this as an opaque
-// wrapper: get it via GetEntryForIndex, pass it on to consumers.
+/// Simple wrapper around an entry (which is notably different from "index" for
+/// dictionary backing stores). Most code should treat this as an opaque
+/// wrapper: get it via GetEntryForIndex, pass it on to consumers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InternalIndex {
@@ -44,7 +44,7 @@ impl InternalIndex {
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool { self.entry_ == other.entry_ }
 
-    // Iteration support.
+    /// Iteration support.
     #[inline]
     pub unsafe fn op_deref(this: *mut Self) -> Self { *this }
 

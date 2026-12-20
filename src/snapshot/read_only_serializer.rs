@@ -74,7 +74,7 @@ use crate::src::utils::utils::PrintF;
 use crate::src::wasm::wasm_objects::WasmNull;
 use rt::offset_of;
 
-// Preprocess an object to prepare it for serialization.
+/// Preprocess an object to prepare it for serialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectPreProcessor {
@@ -134,7 +134,9 @@ impl ObjectPreProcessor {
         }
         if IsCode_InstanceType(itype) {
             Self::PreProcessCode(this, TrustedCast_Tagged_HeapObject::<Code>(o, SourceLocation::CurrentIfDebug()));
+            return;
         }
+        // If we reach here, no preprocessing is needed for this object.
     }
 
     #[inline]
@@ -187,7 +189,7 @@ impl ObjectPreProcessor {
                 TagRange::new(kAccessorInfoGetterTag),
             ),
             AccessorInfo::getter(o.op_arrow(), IsolateForSandbox::new_Isolate((*this).isolate_)),
-        );
+        ); // Pass the non-redirected value.
         Self::EncodeExternalPointerSlot(
             this,
             HeapObject::RawExternalPointerField(
@@ -374,7 +376,7 @@ impl ObjectPreProcessor {
             this,
             ExternalPointerSlot::new_58_58(&raw mut (*o.op_arrow()).callback_),
             FunctionTemplateInfo::callback(o.op_arrow(), IsolateForSandbox::new_Isolate((*this).isolate_)),
-        );
+        ); // Pass the non-redirected value.
     }
 
     #[inline]
@@ -410,9 +412,9 @@ pub struct ReadOnlySegmentForSerialization {
     pub segment_start: usize,
     pub segment_size: usize,
     pub segment_offset: usize,
-    // The (mutated) off-heap copy of the on-heap segment.
+    /// The (mutated) off-heap copy of the on-heap segment.
     pub contents: unique_ptr_u8_array,
-    // The relocation table.
+    /// The relocation table.
     pub tagged_slots: BitSet,
 }
 
@@ -444,6 +446,8 @@ impl ReadOnlySegmentForSerialization {
         (*this).contents =
             unique_ptr_u8_array::new_445(rt::operator_new(rt::array_size::<u8>(segment_size, 0)) as *mut u8);
         (*this).tagged_slots = BitSet::new(segment_size / kTaggedSize as usize);
+        // .. because tagged_slots records a bit for each slot:
+        // Ensure incoming pointers to this page are representable.
         let _cmp = CmpLTImpl_usize_usize(
             ReadOnlySpace::IndexOf(
                 ReadOnlyHeap::read_only_space(Isolate::read_only_heap(isolate)),
@@ -462,6 +466,10 @@ impl ReadOnlySegmentForSerialization {
 
     #[inline]
     pub unsafe fn PreProcessSegment(this: *mut Self, pre_processor: *mut ObjectPreProcessor) {
+        // Iterate the RO page and the contents copy in lockstep, preprocessing
+        // objects as we go along.
+        //
+        // See also ObjectSerializer::OutputRawData.
         let segment_end = (*this).segment_start.wrapping_add((*this).segment_size);
         rt::local!(it, ReadOnlyPageObjectIterator);
         ReadOnlyPageObjectIterator::ctor_usize(
@@ -626,13 +634,21 @@ impl ReadOnlyHeapImageSerializer {
             let obj = ReadOnlyPageObjectIterator::Next(it);
             if obj.is_null() || HeapObject::address(obj.op_arrow()) == BasePage::HighWaterMark(page as *const BasePage)
             {
+                // We have either reached the end of the allocated part of the page,
+                // either by exhausting the iterator, or by hitting the high water mark
+                // filler.
+
                 if obj.is_null() {
+                    // If we reached the end of the page by exhausting the iterator, we
+                    // didn't see a page-ending filler, so our last object must have
+                    // exactly fit the end of the page.
                     let _cmp = CmpEQImpl_usize_usize(
                         BasePage::HighWaterMark(page as *const BasePage),
                         BasePage::area_end(page as *const BasePage),
                     );
                     rt::check!(_cmp, V8_Fatal, c"page->HighWaterMark() == page->area_end()");
                 } else {
+                    // Otherwise, this must be a filler which reaches the end of the page.
                     rt::check!(IsFreeSpaceOrFiller(obj), V8_Fatal, c"IsFreeSpaceOrFiller(obj)");
                     let _cmp = CmpEQImpl_usize_usize(
                         HeapObject::address(obj.op_arrow()).wrapping_add(HeapObject::Size(obj.op_arrow()) as usize),
@@ -765,6 +781,7 @@ impl ReadOnlySerializer {
         RootsSerializer::dtor(this as *mut RootsSerializer);
     }
 
+    /// Serializes the entire ReadOnlySpace as well as the ReadOnlyRoots table.
     pub unsafe fn Serialize(this: *mut Self) {
         ReadOnlyHeapImageSerializer::Serialize(
             Serializer::isolate(this as *const Serializer),
@@ -794,11 +811,11 @@ impl ReadOnlySerializer {
     }
 }
 
-// TODO(jgruber): Now that this does a memcpy-style serialization, there is no
-// longer a fundamental reason to inherit from RootsSerializer. It's still
-// convenient though because callers expect parts of the Serializer interface
-// (e.g.: rehashability, serialization statistics, blob creation).
-// Consider removing this inheritance.
+/// TODO(jgruber): Now that this does a memcpy-style serialization, there is no
+/// longer a fundamental reason to inherit from RootsSerializer. It's still
+/// convenient though because callers expect parts of the Serializer interface
+/// (e.g.: rehashability, serialization statistics, blob creation).
+/// Consider removing this inheritance.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlySerializer {

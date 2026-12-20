@@ -25,110 +25,122 @@ use crate::lib::__atomic::atomic::{
 };
 use crate::opaque::{SynchLocksHeld, SynchWaitParams};
 
-// Used by the implementation of absl::Mutex and absl::CondVar.
+/// Used by the implementation of absl::Mutex and absl::CondVar.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerThreadSynch {
+    /// Circular waiter queue; initialized to 0.
     pub next: *mut PerThreadSynch,
+    /// If non-zero, all entries in Mutex queue
+    /// up to and including "skip" have same
+    /// condition as this, and will be woken later
     pub skip: *mut PerThreadSynch,
-    // up to and including "skip" have same
-    // condition as this, and will be woken later
+    /// if false while on mutex queue, a mutex unlocker
+    /// is using this PerThreadSynch as a terminator.  Its
+    /// skip field must not be filled in because the loop
+    /// might then skip over the terminator.
     pub may_skip: bool,
-    // is using this PerThreadSynch as a terminator.  Its
-    // skip field must not be filled in because the loop
-    // might then skip over the terminator.
+    /// This thread is to be woken from a Mutex.
     pub wake: bool,
-    // If "x" is on a waiter list for a mutex, "x->cond_waiter" is true iff the
-    // waiter is waiting on the mutex as part of a CV Wait or Mutex Await.
-    //
-    // The value of "x->cond_waiter" is meaningless if "x" is not on a
-    // Mutex waiter list.
+    /// If "x" is on a waiter list for a mutex, "x->cond_waiter" is true iff the
+    /// waiter is waiting on the mutex as part of a CV Wait or Mutex Await.
+    ///
+    /// The value of "x->cond_waiter" is meaningless if "x" is not on a
+    /// Mutex waiter list.
     pub cond_waiter: bool,
+    /// Valid at head of Mutex waiter queue;
+    /// true if UnlockSlow could be searching
+    /// for a waiter to wake.  Used for an optimization
+    /// in Enqueue().  true is always a valid value.
+    /// Can be reset to false when the unlocker or any
+    /// writer releases the lock, or a reader fully
+    /// releases the lock.  It may not be set to false
+    /// by a reader that decrements the count to
+    /// non-zero. protected by mutex spinlock
     pub maybe_unlocking: bool,
-    // true if UnlockSlow could be searching
-    // for a waiter to wake.  Used for an optimization
-    // in Enqueue().  true is always a valid value.
-    // Can be reset to false when the unlocker or any
-    // writer releases the lock, or a reader fully
-    // releases the lock.  It may not be set to false
-    // by a reader that decrements the count to
-    // non-zero. protected by mutex spinlock
+    /// If true, try to proceed even in the face
+    /// of broken invariants.  This is used within
+    /// fatal signal handlers to improve the
+    /// chances of debug logging information being
+    /// output successfully.
     pub suppress_fatal_errors: bool,
-    // of broken invariants.  This is used within
-    // fatal signal handlers to improve the
-    // chances of debug logging information being
-    // output successfully.
+    /// Priority of thread (updated every so often).
     pub priority: i32,
     pub state: __Cr_atomic_d82f7<u32, __atomic_base_ForceState_0>,
-    // The wait parameters of the current wait.  waitp is null if the
-    // thread is not waiting. Transitions from null to non-null must
-    // occur before the enqueue commit point (state = kQueued in
-    // Enqueue() and CondVarEnqueue()). Transitions from non-null to
-    // null must occur after the wait is finished (state = kAvailable in
-    // Mutex::Block() and CondVar::WaitCommon()). This field may be
-    // changed only by the thread that describes this PerThreadSynch.  A
-    // special case is Fer(), which calls Enqueue() on another thread,
-    // but with an identical SynchWaitParams pointer, thus leaving the
-    // pointer unchanged.
+    /// The wait parameters of the current wait.  waitp is null if the
+    /// thread is not waiting. Transitions from null to non-null must
+    /// occur before the enqueue commit point (state = kQueued in
+    /// Enqueue() and CondVarEnqueue()). Transitions from non-null to
+    /// null must occur after the wait is finished (state = kAvailable in
+    /// Mutex::Block() and CondVar::WaitCommon()). This field may be
+    /// changed only by the thread that describes this PerThreadSynch.  A
+    /// special case is Fer(), which calls Enqueue() on another thread,
+    /// but with an identical SynchWaitParams pointer, thus leaving the
+    /// pointer unchanged.
     pub waitp: *mut SynchWaitParams,
+    /// Number of readers in mutex.
     pub readers: isize,
-    // When priority will next be read (cycles).
+    /// When priority will next be read (cycles).
     pub next_priority_read_cycles: isize,
-    // Locks held; used during deadlock detection.
-    // Allocated in Synch_GetAllLocks() and freed in ReclaimThreadIdentity().
+    /// Locks held; used during deadlock detection.
+    /// Allocated in Synch_GetAllLocks() and freed in ReclaimThreadIdentity().
     pub all_locks: *mut SynchLocksHeld,
 }
 
-// State values:
-//   kAvailable: This PerThreadSynch is available.
-//   kQueued: This PerThreadSynch is unavailable, it's currently queued on a
-//            Mutex or CondVar waistlist.
-//
-// Transitions from kQueued to kAvailable require a release
-// barrier. This is needed as a waiter may use "state" to
-// independently observe that it's no longer queued.
-//
-// Transitions from kAvailable to kQueued require no barrier, they
-// are externally ordered by the Mutex.
+/// State values:
+///   kAvailable: This PerThreadSynch is available.
+///   kQueued: This PerThreadSynch is unavailable, it's currently queued on a
+///            Mutex or CondVar waistlist.
+///
+/// Transitions from kQueued to kAvailable require a release
+/// barrier. This is needed as a waiter may use "state" to
+/// independently observe that it's no longer queued.
+///
+/// Transitions from kAvailable to kQueued require no barrier, they
+/// are externally ordered by the Mutex.
 pub type PerThreadSynch_State = u32;
 impl PerThreadSynch {
     pub const kAvailable: PerThreadSynch_State = 0;
     pub const kQueued: PerThreadSynch_State = 1;
 }
 
-// The instances of this class are allocated in NewThreadIdentity() with an
-// alignment of PerThreadSynch::kAlignment and never destroyed. Initialization
-// should happen in OneTimeInitThreadIdentity().
-//
-// Instances may be reused by new threads - fields should be reset in
-// ResetThreadIdentityBetweenReuse().
-//
-// NOTE: The layout of fields in this structure is critical, please do not
-//       add, remove, or modify the field placements without fully auditing the
-//       layout.
+/// The instances of this class are allocated in NewThreadIdentity() with an
+/// alignment of PerThreadSynch::kAlignment and never destroyed. Initialization
+/// should happen in OneTimeInitThreadIdentity().
+///
+/// Instances may be reused by new threads - fields should be reset in
+/// ResetThreadIdentityBetweenReuse().
+///
+/// NOTE: The layout of fields in this structure is critical, please do not
+///       add, remove, or modify the field placements without fully auditing the
+///       layout.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIdentity {
-    // Must be the first member.  The Mutex implementation requires that
-    // the PerThreadSynch object associated with each thread is
-    // PerThreadSynch::kAlignment aligned.  We provide this alignment on
-    // ThreadIdentity itself.
+    /// Must be the first member.  The Mutex implementation requires that
+    /// the PerThreadSynch object associated with each thread is
+    /// PerThreadSynch::kAlignment aligned.  We provide this alignment on
+    /// ThreadIdentity itself.
     pub per_thread_synch: PerThreadSynch,
+    /// Private: Reserved for use in Gloop
     pub scheduler_state: ThreadIdentity_SchedulerState,
     pub wait_state: __Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>,
     pub padding: [i8; 64 - ThreadIdentity::kToBePaddedSize],
-    // Private: Reserved for absl::synchronization_internal::Waiter.
+    /// Private: Reserved for absl::synchronization_internal::Waiter.
     pub waiter_state: ThreadIdentity_WaiterState,
-    // Used by PerThreadSem::{Get,Set}ThreadBlockedCounter().
+    /// Used by PerThreadSem::{Get,Set}ThreadBlockedCounter().
     pub blocked_count_ptr: *mut atomic_i32,
-    // The following variables are mostly read/written just by the
-    // thread itself.  The only exception is that these are read by
-    // a ticker thread as a hint.
+    /// The following variables are mostly read/written just by the
+    /// thread itself.  The only exception is that these are read by
+    /// a ticker thread as a hint.
+    /// Tick counter, incremented once per second.
     pub ticker: atomic_i32,
+    /// Ticker value when thread started waiting.
     pub wait_start: atomic_i32,
+    /// Has thread become idle yet?
     pub is_idle: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // For tracking depth of __cxa_guard_acquire.  This used to recognize heap
-    // allocations for function static objects.
+    /// For tracking depth of __cxa_guard_acquire.  This used to recognize heap
+    /// allocations for function static objects.
     pub static_initialization_depth: i32,
     pub next: *mut ThreadIdentity,
 }
@@ -137,32 +149,32 @@ pub struct ThreadIdentity {
 #[derive(Clone, Copy)]
 pub struct ThreadIdentity_SchedulerState {
     pub bound_schedulable: __Cr_atomic_d8969<*mut rt::c_void>,
-    // Storage space for a SpinLock, which is created through a placement new to
-    // break a dependency cycle.
+    /// Storage space for a SpinLock, which is created through a placement new to
+    /// break a dependency cycle.
     pub association_lock_word: u32,
     pub scheduling_disabled_depth: atomic_i32,
     pub potentially_blocking_depth: i32,
     pub schedule_next_state: u32,
-    // When true, current thread is unlocking a mutex and actively waking a
-    // thread that was previously waiting, but that lock has yet more waiters.
-    // Used to signal to schedulers that work being woken should get an
-    // elevated priority.
+    /// When true, current thread is unlocking a mutex and actively waking a
+    /// thread that was previously waiting, but that lock has yet more waiters.
+    /// Used to signal to schedulers that work being woken should get an
+    /// elevated priority.
     pub waking_designated_waker: bool,
 }
 
-// For worker threads that may not be doing any interesting user work, this
-// tracks the current state of the worker. This is used to handle those
-// threads differently e.g. when printing stacktraces.
-//
-// It should only be written to by the thread itself.
-//
-// Note that this is different from the mutex idle bit - threads running user
-// work can be waiting but still be active.
-//
-// Note: not all parts of the code-base may maintain this field correctly and
-// therefore this field should only be used to improve debugging/monitoring.
-//
-// Put it here to reuse some of the padding space.
+/// For worker threads that may not be doing any interesting user work, this
+/// tracks the current state of the worker. This is used to handle those
+/// threads differently e.g. when printing stacktraces.
+///
+/// It should only be written to by the thread itself.
+///
+/// Note that this is different from the mutex idle bit - threads running user
+/// work can be waiting but still be active.
+///
+/// Note: not all parts of the code-base may maintain this field correctly and
+/// therefore this field should only be used to improve debugging/monitoring.
+///
+/// Put it here to reuse some of the padding space.
 pub type ThreadIdentity_WaitState = u8;
 pub mod thread_identity_wait_state {
     pub const kActive: u8 = 0;
@@ -170,14 +182,14 @@ pub mod thread_identity_wait_state {
 }
 
 impl ThreadIdentity {
-    // Add a padding such that scheduler_state is on a different cache line than
-    // waiter state.  We use padding here, so that the size of the structure does
-    // not substantially grow due to the added padding.
+    /// Add a padding such that scheduler_state is on a different cache line than
+    /// waiter state.  We use padding here, so that the size of the structure does
+    /// not substantially grow due to the added padding.
     pub const kToBePaddedSize: usize =
         size_of::<ThreadIdentity_SchedulerState>() + size_of::<__Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>>();
 }
 
-// Private: Reserved for absl::synchronization_internal::Waiter.
+/// Private: Reserved for absl::synchronization_internal::Waiter.
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub struct ThreadIdentity_WaiterState {

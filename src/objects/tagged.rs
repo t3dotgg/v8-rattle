@@ -124,15 +124,15 @@ use crate::test_::unittests::heap::heap_unittest::DeleteNative;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::objects::managed_unittest::{DeleteCounter, WithSharedManagedTag};
 
-// Weak<T> represents a reference to T that is weak.
-//
-// Weak doesn't really exist by itself, but is rather a sentinel type for
-// templates on tagged interfaces (like Tagged). For example, where Tagged<T>
-// represents a strong reference to T, Tagged<Weak<T>> represents a
-// potentially weak reference to T, and it is the responsibility of the Tagged
-// interface to provide some mechanism (likely template specialization) to
-// distinguish between the two and provide accessors to the T reference itself
-// (which will always be strong).
+/// Weak<T> represents a reference to T that is weak.
+///
+/// Weak doesn't really exist by itself, but is rather a sentinel type for
+/// templates on tagged interfaces (like Tagged). For example, where Tagged<T>
+/// represents a strong reference to T, Tagged<Weak<T>> represents a
+/// potentially weak reference to T, and it is the responsibility of the Tagged
+/// interface to provide some mechanism (likely template specialization) to
+/// distinguish between the two and provide accessors to the T reference itself
+/// (which will always be strong).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Weak<T> {
@@ -140,13 +140,13 @@ pub struct Weak<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-// ReadOnly<T> represents a reference to T that is known to live in
-// ReadOnlySpace.
-//
-// Like Weak<T>, ReadOnly<T> is a sentinel type for templates on tagged
-// interfaces (like Tagged and Handle). Because every read-only T is also a
-// valid T, ReadOnly<T> is a subtype of T (as well as ReadOnly<U> for any U
-// that T is a subtype of).
+/// ReadOnly<T> represents a reference to T that is known to live in
+/// ReadOnlySpace.
+///
+/// Like Weak<T>, ReadOnly<T> is a sentinel type for templates on tagged
+/// interfaces (like Tagged and Handle). Because every read-only T is also a
+/// valid T, ReadOnly<T> is a subtype of T (as well as ReadOnly<U> for any U
+/// that T is a subtype of).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnly<T> {
@@ -154,15 +154,15 @@ pub struct ReadOnly<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-// ClearedWeakValue is a sentinel type for cleared weak values.
+/// ClearedWeakValue is a sentinel type for cleared weak values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClearedWeakValue {
     pub _empty: u8,
 }
 
-// Specialization for Object, where it's unknown whether this is a Smi or a
-// HeapObject.
+/// Specialization for Object, where it's unknown whether this is a Smi or a
+/// HeapObject.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tagged_Object {
@@ -170,17 +170,28 @@ pub struct Tagged_Object {
 }
 
 impl Tagged_Object {
+    /// Allow Tagged<Object> to be created from any address.
     #[inline(always)]
     pub unsafe fn new_usize(o: usize) -> Self { Self { base: TaggedImpl::<1, usize>::new_T(o) } }
 
+    /// Allow explicit uninitialized initialization.
+    /// TODO(leszeks): Consider zapping this instead, since it's odd that
+    /// Tagged<Object> implicitly initialises to Smi::zero().
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: TaggedImpl::<1, usize>::new_T(kNullAddress) } }
 
+    /// Allow implicit conversion from const HeapObject* to Tagged<Object>.
+    /// TODO(leszeks): Make this more const-correct.
+    /// TODO(leszeks): Consider making this an explicit conversion.
+    /// NOLINTNEXTLINE
     #[inline(always)]
     pub unsafe fn new_HeapObject_ptr(ptr: *const HeapObject) -> Self {
         Self::new_usize((ptr as usize).wrapping_add(kHeapObjectTag as usize))
     }
 
+    /// Implicit conversion for subclasses -- all classes are subclasses of Object,
+    /// so allow all tagged pointers.
+    /// NOLINTNEXTLINE
     #[inline(always)]
     pub unsafe fn new_TaggedImpl_1_usize(other: TaggedImpl<1, usize>) -> Self {
         Self { base: TaggedImpl::<1, usize>::new_T(other.ptr()) }
@@ -193,8 +204,8 @@ impl Tagged_Object {
     }
 }
 
-// Specialization for Smi disallowing any implicit creation or access via ->,
-// but offering instead a cast from Object and an int32_t value() method.
+/// Specialization for Smi disallowing any implicit creation or access via ->,
+/// but offering instead a cast from Object and an int32_t value() method.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tagged_Smi {
@@ -212,9 +223,9 @@ impl Tagged_Smi {
     pub unsafe fn value(self) -> i32 { Internals::SmiValue(self.base.ptr()) }
 }
 
-// Specialization for TaggedIndex disallowing any implicit creation or access
-// via ->, but offering instead a cast from Object and an intptr_t value()
-// method.
+/// Specialization for TaggedIndex disallowing any implicit creation or access
+/// via ->, but offering instead a cast from Object and an intptr_t value()
+/// method.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tagged_TaggedIndex {
@@ -225,6 +236,7 @@ impl Tagged_TaggedIndex {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: TaggedImpl::<1, usize>::new_T(ptr) } }
 
+    /// Returns the integer value.
     #[inline(always)]
     pub unsafe fn value(self) -> isize {
         // Truncate and shift down (requires >> to be sign extending).
@@ -232,8 +244,8 @@ impl Tagged_TaggedIndex {
     }
 }
 
-// Specialization for HeapObject, to group together functions shared between all
-// HeapObjects
+/// Specialization for HeapObject, to group together functions shared between all
+/// HeapObjects
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tagged_HeapObject {
@@ -244,6 +256,11 @@ impl Tagged_HeapObject {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: TaggedImpl::<1, usize>::internal_new_ad9d5() } }
 
+    /// Allow implicit conversion from const HeapObject* to
+    /// Tagged<HeapObject>.
+    /// TODO(leszeks): Make this more const-correct.
+    /// TODO(leszeks): Consider making this an explicit conversion.
+    /// NOLINTNEXTLINE
     #[inline(always)]
     pub unsafe fn new_HeapObject_ptr(ptr: *const HeapObject) -> Self {
         Self::new_usize((ptr as usize).wrapping_add(kHeapObjectTag as usize))
@@ -262,8 +279,8 @@ impl Tagged_HeapObject {
     pub unsafe fn new_usize(ptr: usize) -> Self { Self { base: TaggedImpl::<1, usize>::new_T(ptr) } }
 }
 
-// Specialization for Weak<HeapObject>, to group together functions shared
-// between all HeapObjects
+/// Specialization for Weak<HeapObject>, to group together functions shared
+/// between all HeapObjects
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tagged_Weak_HeapObject {
@@ -271,7 +288,7 @@ pub struct Tagged_Weak_HeapObject {
 }
 
 impl Tagged_Weak_HeapObject {
-    // Implicit conversion for subclasses.
+    /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn new_T<T: Copy>(other: internal_Tagged_91371<Weak<T>>) -> Self {
         Self { base: TaggedImpl::<0, usize>::new_T(other.base.base.ptr()) }
@@ -284,8 +301,8 @@ impl Tagged_Weak_HeapObject {
     pub unsafe fn new(ptr: usize) -> Self { Self { base: TaggedImpl::<0, usize>::new_T(ptr) } }
 }
 
-// Generic Tagged<T> for Unions. This doesn't allow direct access to the object,
-// aside from casting.
+/// Generic Tagged<T> for Unions. This doesn't allow direct access to the object,
+/// aside from casting.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_Tagged_351e1<T, U> {
@@ -558,7 +575,7 @@ impl<T: Copy> internal_Tagged_351e1<T, Tagged_HeapObject> {
         Self { base: Tagged_HeapObject::new(), _of: std::marker::PhantomData }
     }
 
-    // Implicit conversion for subclasses.
+    /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn internal_new_T_674_418ab<U: Copy>(other: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> Self {
         Self { base: Tagged_HeapObject::new_usize(other.base.base.ptr()), _of: std::marker::PhantomData }
@@ -593,7 +610,7 @@ impl Tagged_MaybeObject {
         Self { base: TaggedImpl::<0, usize>::internal_new_ad9d5(), _of: std::marker::PhantomData }
     }
 
-    // Implicit conversion for subclasses.
+    /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn op_assign_Object(this: *mut Self, other: Tagged_Object) -> *mut Self {
         *this = Self::internal_new_Object_Tagged_Object_674_8c075(other);
@@ -632,6 +649,7 @@ impl Tagged_MaybeObject {
         Self { base: TaggedImpl::<0, usize>::new_T(other.base.ptr()), _of: std::marker::PhantomData }
     }
 
+    /// For the very specific MaybeObject case, allow the public constructor.
     #[inline(always)]
     pub unsafe fn internal_new_usize_ac83d(ptr: usize) -> Self {
         Self { base: TaggedImpl::<0, usize>::new_T(ptr), _of: std::marker::PhantomData }
@@ -786,9 +804,9 @@ impl Tagged_HeapObjectReference {
     }
 }
 
-// Generic Tagged<T> for any T that is a subclass of HeapObject. There are
-// separate Tagged<T> specialaizations for T==Smi and T==Object, so we know that
-// all other Tagged<T> are definitely pointers and not Smis.
+/// Generic Tagged<T> for any T that is a subclass of HeapObject. There are
+/// separate Tagged<T> specialaizations for T==Smi and T==Object, so we know that
+/// all other Tagged<T> are definitely pointers and not Smis.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_Tagged_c3d49<T, U> {
@@ -961,6 +979,10 @@ impl<T: Copy> internal_Tagged_c3d49<T, Tagged_HeapObject> {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: Tagged_HeapObject::new(), _of: std::marker::PhantomData } }
 
+    /// Allow implicit conversion from const T* to Tagged<T>.
+    /// TODO(leszeks): Make this more const-correct.
+    /// TODO(leszeks): Consider making this an explicit conversion.
+    /// NOLINTNEXTLINE
     #[inline(always)]
     pub unsafe fn new_T(ptr: *const T) -> Self {
         Self {
@@ -969,7 +991,7 @@ impl<T: Copy> internal_Tagged_c3d49<T, Tagged_HeapObject> {
         }
     }
 
-    // Implicit conversion for subclasses.
+    /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn internal_op_assign_T_758_80109<U: Copy>(
         this: *mut Self,
@@ -997,7 +1019,7 @@ impl<T: Copy> internal_Tagged_c3d49<T, Tagged_HeapObject> {
         this
     }
 
-    // Implicit conversion for subclasses.
+    /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn internal_new_T_768_ad19d<U: Copy>(
         other: internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>,
@@ -1041,8 +1063,8 @@ impl internal_Tagged_c3d49<FieldType, Tagged_Object> {
     }
 }
 
-// Specialized Tagged<T> for read-only references to T, which are known to be
-// subclasses of HeapObject in ReadOnlySpace.
+/// Specialized Tagged<T> for read-only references to T, which are known to be
+/// subclasses of HeapObject in ReadOnlySpace.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_Tagged_c7fbf<T, U> {
@@ -1210,7 +1232,7 @@ pub type Tagged_ReadOnly_WeakFixedArray =
     internal_Tagged_c7fbf<ReadOnly<WeakFixedArray>, internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>>;
 
 impl Tagged_ReadOnly_Boolean {
-    // Implicit conversion for subclasses.
+    /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn internal_new_T_824_9c2c7<T: Copy>(
         other: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
@@ -1241,10 +1263,10 @@ impl<T: Copy> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged
     }
 }
 
-// Specialized Tagged<T> for cleared weak values. This is only used, in
-// practice, for conversions from Tagged<ClearedWeakValue> to a
-// Tagged<MaybeWeak<T>>, where subtyping rules mean that this works for
-// aribitrary T.
+/// Specialized Tagged<T> for cleared weak values. This is only used, in
+/// practice, for conversions from Tagged<ClearedWeakValue> to a
+/// Tagged<MaybeWeak<T>>, where subtyping rules mean that this works for
+/// aribitrary T.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tagged_ClearedWeakValue {
@@ -1256,8 +1278,8 @@ impl Tagged_ClearedWeakValue {
     pub unsafe fn new(ptr: usize) -> Self { Self { base: TaggedImpl::<0, usize>::new_T(ptr) } }
 }
 
-// Specialized Tagged<T> for weak references to T, which are known to be
-// subclasses of HeapObject (Smis can't be weak).
+/// Specialized Tagged<T> for weak references to T, which are known to be
+/// subclasses of HeapObject (Smis can't be weak).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_Tagged_91371<T> {
@@ -1272,6 +1294,7 @@ impl<T: Copy> internal_Tagged_91371<Weak<T>> {
     }
 }
 
+/// Convert a reference to T into a definitely weak reference to T.
 #[inline]
 pub unsafe fn MakeWeak<T: Copy>(value: internal_Tagged_c3d49<T, Tagged_HeapObject>) -> internal_Tagged_91371<Weak<T>> {
     internal_Tagged_91371::<Weak<T>>::new(value.base.base.ptr() | kWeakHeapObjectTag as usize)
@@ -1292,6 +1315,7 @@ pub unsafe fn MakeWeak_HeapObjectReference(value: Tagged_HeapObjectReference) ->
     Tagged_Weak_HeapObject::new(value.base.ptr() | kWeakHeapObjectTag as usize)
 }
 
+/// Convert a Smi or reference to T into a Smi or weak reference to T.
 #[inline]
 pub unsafe fn MakeWeakOrSmi_Object(value: Tagged_Object) -> Tagged_MaybeObject {
     if value.base.internal_IsSmi_const_be119() {
@@ -1300,6 +1324,7 @@ pub unsafe fn MakeWeakOrSmi_Object(value: Tagged_Object) -> Tagged_MaybeObject {
     Tagged_MaybeObject::internal_new_usize_ac83d(value.base.ptr() | kWeakHeapObjectTag as usize)
 }
 
+/// Convert a (maybe) weak reference to T into a strong reference to T.
 #[inline]
 pub unsafe fn MakeStrong_HeapObject(value: Tagged_HeapObject) -> Tagged_HeapObject {
     // Clearing the weak tag bit would clobber Smi payload bit 1 under 31-bit Smi

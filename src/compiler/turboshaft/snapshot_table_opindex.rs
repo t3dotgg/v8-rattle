@@ -33,9 +33,9 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
-// A Wrapper around a SnapshotTable, which takes care of mapping OpIndex to Key.
-// It uses a ZoneAbslFlatHashMap to store this mapping, and is thus more
-// appropriate for cases where not many OpIndex have a corresponding key.
+/// A Wrapper around a SnapshotTable, which takes care of mapping OpIndex to Key.
+/// It uses a ZoneAbslFlatHashMap to store this mapping, and is thus more
+/// appropriate for cases where not many OpIndex have a corresponding key.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SparseOpIndexSnapshotTable<Value> {

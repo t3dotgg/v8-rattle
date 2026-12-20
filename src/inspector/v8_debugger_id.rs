@@ -59,7 +59,6 @@ impl V8DebuggerId {
         crate::include::v8_inspector::V8DebuggerId::ctor(&raw mut (*this).m_debugger_id, pair);
     }
 
-    // static
     pub unsafe fn generate(inspector: *mut V8InspectorImpl) -> Self {
         rt::local!(v_1, Self);
         Self::ctor_pair_isize_isize(

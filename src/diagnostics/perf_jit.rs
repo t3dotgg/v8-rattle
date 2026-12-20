@@ -78,6 +78,8 @@ use crate::src::utils::ostreams::OFStream;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
 
+// Only compile the {PerfJitLogger} on Linux & Darwin.
+
 pub unsafe fn GetFileMutex() -> *mut LazyRecursiveMutex {
     if GetFileMutex_file_mutex_guard.begin() {
         *GetFileMutex_file_mutex.p() = LazyRecursiveMutex::new();
@@ -165,13 +167,13 @@ pub struct PerfJitCodeUnwindingInfo {
 
 pub static PerfJitLogger_kFilenameFormatString: rt::Const<[i8; 15]> = rt::Const::new(rt::chars(b"%s/jit-%d.dump"));
 
-// Extra padding for the PID in the filename
+/// Extra padding for the PID in the filename
 pub static PerfJitLogger_kFilenameBufferPadding: rt::Const<i32> = rt::Const::new(16);
 
 pub static kStringTerminator: rt::Const<[i8; 1]> = rt::Const::new(rt::zeroed());
 
-// The following static variables are protected by
-// GetFileMutex().
+/// The following static variables are protected by
+/// GetFileMutex().
 pub static PerfJitLogger_process_id_: rt::Global<i32> = rt::Global::new(0);
 
 pub static PerfJitLogger_reference_count_: rt::Global<usize> = rt::Global::new(0);
@@ -218,7 +220,13 @@ impl PerfJitLogger {
                 base_CmpEQImpl_T_T_424_52daf(0, unlink(UniqueArray::<i8, *mut i8>::begin(&raw const perf_dump_name)));
             rt::check!(_cmp, V8_Fatal, c"0 == unlink(perf_dump_name.begin())");
         }
-        let page_size = sysconf(_SC_PAGESIZE as i32);
+        // On Linux, call OpenMarkerFile so that perf knows about the file path via
+        // an MMAP record.
+        // On macOS, don't call OpenMarkerFile because samply has already detected
+        // the file path during the call to `open` above (it interposes `open` with
+        // a preloaded library), and because the mmap call can be slow.
+
+        let page_size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
         let _cmp = CmpNEImpl_i32_isize(-1, page_size);
         rt::check!(_cmp, V8_Fatal, c"-1 != page_size");
         // Mmap the file so that there is a mmap record in the perf_data file.
@@ -242,7 +250,7 @@ impl PerfJitLogger {
         }
         Fclose(*PerfJitLogger_perf_output_handle_.p());
         *PerfJitLogger_perf_output_handle_.p() = std::ptr::null_mut::<_IO_FILE>();
-        let page_size = sysconf(_SC_PAGESIZE as i32);
+        let page_size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
         let _cmp = CmpNEImpl_i32_isize(-1, page_size);
         rt::check!(_cmp, V8_Fatal, c"-1 != page_size");
         munmap(*PerfJitLogger_marker_address_.p(), page_size as usize);
@@ -378,7 +386,7 @@ impl PerfJitLogger {
 
 pub static kUnknownScriptNameString: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"<unknown>"));
 
-pub const kUnknownScriptNameStringLen: usize = size_of::<[i8; 10]>() - 1;
+pub const kUnknownScriptNameStringLen: usize = rt::len(kUnknownScriptNameString.p()) - 1;
 
 pub unsafe fn GetScriptName(
     maybeScript: Tagged_Object,
@@ -726,7 +734,9 @@ impl PerfJitLogger {
     }
 }
 
-// Linux perf tool logging support.
+// {PerfJitLogger} is only implemented on Linux & Darwin.
+
+/// Linux perf tool logging support.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerfJitLogger {
@@ -874,6 +884,7 @@ impl PerfJitLogger {
         from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
     ) {
+        // Unsupported.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -893,8 +904,8 @@ impl PerfJitLogger {
     ) {
     }
 
-    // File buffer size of the low-level log. We don't use the default to
-    // minimize the associated overhead.
+    /// File buffer size of the low-level log. We don't use the default to
+    /// minimize the associated overhead.
     pub const kLogBufferSize: i32 = 2 * MB;
 
     pub const kElfMachX64: u32 = 62;

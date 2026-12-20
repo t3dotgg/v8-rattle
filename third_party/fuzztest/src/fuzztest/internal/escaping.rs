@@ -22,6 +22,7 @@ use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 
+/// Returns a Bourne shell string literal to be expanded into `s`
 pub unsafe fn ShellEscape(ret: *mut string, s: basic_string_view<i8, char_traits_i8>) {
     {
         let mut t_2 = rt::room!([pair_string_view_string_view; 1]);

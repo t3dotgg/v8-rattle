@@ -54,6 +54,7 @@ impl UnifiedHeapMarkingVisitorBase {
         (*this).unified_heap_marking_state_ = unified_heap_marking_state;
     }
 
+    /// C++ handling.
     pub unsafe fn Visit_void_ptr(this: *mut Self, object: *const rt::c_void, desc: TraceDescriptor) {
         MarkingStateBase::MarkAndPush_void_ptr((*this).marking_state_ as *mut MarkingStateBase, object, desc);
     }
@@ -156,6 +157,7 @@ impl UnifiedHeapMarkingVisitorBase {
         BasicMarkingState::RegisterMovableReference((*this).marking_state_, slot);
     }
 
+    /// JS handling.
     pub unsafe fn Visit(this: *mut Self, ref_: *const TracedReferenceBase) {
         UnifiedHeapMarkingState::MarkAndPush((*this).unified_heap_marking_state_, ref_);
     }
@@ -466,11 +468,11 @@ impl MutatorUnifiedHeapMarkingVisitor {
 #[derive(Clone, Copy)]
 pub struct ConcurrentUnifiedHeapMarkingVisitor {
     pub base: UnifiedHeapMarkingVisitorBase,
-    // Visitor owns the local worklist. All remaining items are published on
-    // destruction of the visitor. This is good enough as concurrent visitation
-    // ends before computing the rest of the transitive closure on the main
-    // thread. Dynamically allocated as it is only present when the heaps are
-    // attached.
+    /// Visitor owns the local worklist. All remaining items are published on
+    /// destruction of the visitor. This is good enough as concurrent visitation
+    /// ends before computing the rest of the transitive closure on the main
+    /// thread. Dynamically allocated as it is only present when the heaps are
+    /// attached.
     pub local_marking_worklist_: __Cr_unique_ptr_Local_3566e,
     pub concurrent_unified_heap_marking_state_: UnifiedHeapMarkingState,
     pub current_isolate_scope_:

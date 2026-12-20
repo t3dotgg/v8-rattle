@@ -8,6 +8,6 @@
 //
 // From third_party/libc++/src/include/__utility/element_count.h
 
-// Type used to encode that a function takes an integer that represents a number
-// of elements as opposed to a number of bytes.
+/// Type used to encode that a function takes an integer that represents a number
+/// of elements as opposed to a number of bytes.
 pub type __element_count = usize;

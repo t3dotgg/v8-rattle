@@ -29,6 +29,7 @@ impl atomic_flag {
         __cxx_atomic_store::<bool>(&raw mut (*this).__a_ as *mut __Cr___cxx_atomic_base_impl_4cd1b<bool>, false, __m);
     }
 
+    /// EXTENSION
     #[inline]
     pub unsafe fn new(__b: bool) -> Self { Self { __a_: __cxx_atomic_impl_bool::new(__b) } }
 }

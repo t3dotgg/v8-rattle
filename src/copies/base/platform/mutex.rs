@@ -7,6 +7,15 @@
 use crate::lib::__optional::optional::optional_MutexGuard;
 use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
 
+// LockGuard
+//
+// This class is a mutex wrapper that provides a convenient RAII-style mechanism
+// for owning a mutex for the duration of a scoped block.
+// When a LockGuard object is created, it attempts to take ownership of the
+// mutex it is given. When control leaves the scope in which the LockGuard
+// object was created, the LockGuard is destructed and the mutex is released.
+// The LockGuard class is non-copyable.
+
 impl rt::Destroy for LockGuard<RecursiveMutex> {
     #[inline(always)]
     unsafe fn destroy(this: *mut LockGuard<RecursiveMutex>) { LockGuard::<RecursiveMutex>::base_dtor_3efab(this) }

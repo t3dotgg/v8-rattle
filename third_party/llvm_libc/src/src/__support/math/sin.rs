@@ -46,6 +46,9 @@ pub unsafe fn sin_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *con
     // sin(x) = sin(k * pi/128 + u)
     //        = sin(u) * cos(k*pi/128) + cos(u) * sin(k*pi/128)
     let r = quick_add_128(quick_mul_128(&raw const sin_k_f128, cos_u), quick_mul_128(&raw const cos_k_f128, sin_u));
+    // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
+    // https://github.com/llvm/llvm-project/issues/96452.
+
     DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
 }
 
@@ -82,10 +85,13 @@ pub unsafe fn sin(x: f64) -> f64 {
             if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - 26 {
                 // Signed zeros.
                 if x == 0.0 {
+                    // Make sure it works with FTZ/DAZ.
                     return x + x;
                 }
                 return multiply_add(x, -5.551115123125783e-17, x);
             }
+            // No range reduction needed.
+
             // Use degree-9 polynomial approximation:
             //   sin(x) ~ x + a1 * x^3 + a2 * x^5 + a3 * x^7 + a4 * x^9
             //          ~ x + x^3 * Q(x^2).
@@ -146,10 +152,12 @@ pub unsafe fn sin(x: f64) -> f64 {
     //   sin(y) * cos(k*pi/128) + cos(y) * sin(k*pi/128).
     let mut rr = exact_add_1_f64(sin_k_cos_y.hi, cos_k_sin_y.hi);
     rr.lo += sin_k_cos_y.lo + cos_k_sin_y.lo;
+    // Accurate test and pass for correctly rounded implementation.
+
     let rlp = rr.lo + err;
     let rlm = rr.lo - err;
-    let r_upper = rr.hi + rlp;
-    let r_lower = rr.hi + rlm;
+    let r_upper = rr.hi + rlp; // (rr.lo + ERR);
+    let r_lower = rr.hi + rlm; // (rr.lo - ERR);
     // Ziv's rounding test.
     if r_upper == r_lower {
         return r_upper;
@@ -157,12 +165,14 @@ pub unsafe fn sin(x: f64) -> f64 {
     sin_accurate(x, x_e, k, &raw const range_reduction_large)
 }
 
-// Use degree-9 polynomial approximation:
-//   sin(x) ~ x + a1 * x^3 + a2 * x^5 + a3 * x^7 + a4 * x^9
-//          ~ x + x^3 * Q(x^2).
-// > P = fpminimax(sin(x)/x, [|0, 2, 4, 6, 8|], [|1, D...|], [0, 2^-4]);
-// > dirtyinfnorm((sin(x) - x*P)/sin(x), [-2^-4, 2^-4]);
-// 0x1.3c2e...p-69
-// > P;
+// No range reduction needed.
+
+/// Use degree-9 polynomial approximation:
+///   sin(x) ~ x + a1 * x^3 + a2 * x^5 + a3 * x^7 + a4 * x^9
+///          ~ x + x^3 * Q(x^2).
+/// > P = fpminimax(sin(x)/x, [|0, 2, 4, 6, 8|], [|1, D...|], [0, 2^-4]);
+/// > dirtyinfnorm((sin(x) - x*P)/sin(x), [-2^-4, 2^-4]);
+/// 0x1.3c2e...p-69
+/// > P;
 pub static sin_COEFFS: rt::Const<[f64; 4]> =
     rt::Const::new([-0.16666666666666666, 0.008333333333320677, -0.00019841269299313875, 2.7549179097726733e-06]);

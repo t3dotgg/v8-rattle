@@ -15,19 +15,19 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::src::codegen::compiler::ScriptStreamingData;
 
-// *
-// A container type that holds relevant metadata for module loading.
-//
-// This is passed back to the embedder as part of
-// HostImportModuleDynamicallyCallback for module loading.
+/// *
+/// A container type that holds relevant metadata for module loading.
+///
+/// This is passed back to the embedder as part of
+/// HostImportModuleDynamicallyCallback for module loading.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptOrModule {
     pub _empty: u8,
 }
 
-// *
-// A compiled JavaScript script, not yet tied to a Context.
+/// *
+/// A compiled JavaScript script, not yet tied to a Context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnboundScript {
@@ -38,8 +38,8 @@ impl UnboundScript {
     pub const kNoScriptId: i32 = 0;
 }
 
-// *
-// A compiled JavaScript module, not yet tied to a Context.
+/// *
+/// A compiled JavaScript module, not yet tied to a Context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnboundModuleScript {
@@ -50,8 +50,8 @@ impl UnboundModuleScript {
     pub const kNoScriptId: i32 = 0;
 }
 
-// *
-// A location in JavaScript source.
+/// *
+/// A location in JavaScript source.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Location {
@@ -78,20 +78,20 @@ pub struct ModuleRequest {
     pub _empty: u8,
 }
 
-// *
-// A compiled JavaScript module.
+/// *
+/// A compiled JavaScript module.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Module {
     pub _empty: u8,
 }
 
-// *
-// The different states a module can be in.
-//
-// This corresponds to the states used in ECMAScript except that "evaluated"
-// is split into kEvaluated and kErrored, indicating success and failure,
-// respectively.
+/// *
+/// The different states a module can be in.
+///
+/// This corresponds to the states used in ECMAScript except that "evaluated"
+/// is split into kEvaluated and kErrored, indicating success and failure,
+/// respectively.
 pub type Module_Status = u32;
 impl Module {
     pub const kUninstantiated: Module_Status = 0;
@@ -108,9 +108,9 @@ pub struct CompileHintsCollector {
     pub _empty: u8,
 }
 
-// *
-// A compiled JavaScript script, tied to a Context which was active when the
-// script was compiled.
+/// *
+/// A compiled JavaScript script, tied to a Context which was active when the
+/// script was compiled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Script {
@@ -123,25 +123,25 @@ pub mod script_type {
     pub const kModule: i32 = 1;
 }
 
-// *
-// For compiling scripts.
+/// *
+/// For compiling scripts.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler {
     pub _empty: u8,
 }
 
-// *
-// Compilation data that the embedder can cache and pass back to speed up
-// future compilations. The data is produced if the CompilerOptions passed to
-// the compilation functions in ScriptCompiler contains produce_data_to_cache
-// = true. The data to cache can then can be retrieved from
-// UnboundScript.
+/// *
+/// Compilation data that the embedder can cache and pass back to speed up
+/// future compilations. The data is produced if the CompilerOptions passed to
+/// the compilation functions in ScriptCompiler contains produce_data_to_cache
+/// = true. The data to cache can then can be retrieved from
+/// UnboundScript.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_CachedData {
-    // TODO(marja): Async compilation; add constructors which take a callback
-    // which will be called when V8 no longer needs the data.
+    /// TODO(marja): Async compilation; add constructors which take a callback
+    /// which will be called when V8 no longer needs the data.
     pub data: *const u8,
     pub length: i32,
     pub rejected: bool,
@@ -161,6 +161,8 @@ impl ScriptCompiler_CachedData {
 
 pub type ScriptCompiler_CachedData_CompatibilityCheckResult = u32;
 impl ScriptCompiler_CachedData {
+    /// Don't change order/existing values of this enum since it keys into the
+    /// `code_cache_reject_reason` histogram. Append-only!
     pub const kSuccess: ScriptCompiler_CachedData_CompatibilityCheckResult = 0;
     pub const kMagicNumberMismatch: ScriptCompiler_CachedData_CompatibilityCheckResult = 1;
     pub const kVersionMismatch: ScriptCompiler_CachedData_CompatibilityCheckResult = 2;
@@ -170,19 +172,27 @@ impl ScriptCompiler_CachedData {
     pub const kInvalidHeader: ScriptCompiler_CachedData_CompatibilityCheckResult = 7;
     pub const kLengthMismatch: ScriptCompiler_CachedData_CompatibilityCheckResult = 8;
     pub const kReadOnlySnapshotChecksumMismatch: ScriptCompiler_CachedData_CompatibilityCheckResult = 9;
+    /// This should always point at the last real enum value.
     pub const kLast: ScriptCompiler_CachedData_CompatibilityCheckResult =
         ScriptCompiler_CachedData::kReadOnlySnapshotChecksumMismatch;
 }
 
 pub type ScriptCompiler_InMemoryCacheResult = i32;
 pub mod script_compiler_in_memory_cache_result {
+    /// V8 did not attempt to find this script in its in-memory cache.
     pub const kNotAttempted: i32 = 0;
+    /// V8 found a previously compiled copy of this script in its in-memory
+    /// cache. Any data generated by a streaming compilation or background
+    /// deserialization was abandoned.
     pub const kHit: i32 = 1;
+    /// V8 didn't have any previously compiled data for this script.
     pub const kMiss: i32 = 2;
+    /// V8 had some previously compiled data for an identical script, but the
+    /// data was incomplete.
     pub const kPartial: i32 = 3;
 }
 
-// Details about what happened during a compilation.
+/// Details about what happened during a compilation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_CompilationDetails {
@@ -204,29 +214,29 @@ impl ScriptCompiler_CompilationDetails {
     pub const kTimeNotMeasured: isize = -1;
 }
 
-// *
-// Source code which can be then compiled to a UnboundScript or Script.
+/// *
+/// Source code which can be then compiled to a UnboundScript or Script.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_Source {
     pub source_string: Local<String_>,
-    // Origin information
+    /// Origin information
     pub resource_name: Local<Value>,
     pub resource_line_offset: i32,
     pub resource_column_offset: i32,
     pub resource_options: ScriptOriginOptions,
     pub source_map_url: Local<Value>,
     pub host_defined_options: Local<Data>,
-    // Cached data from previous compilation (if a kConsume*Cache flag is
-    // set), or hold newly generated cache data (kProduce*Cache flags) are
-    // set when calling a compile method.
+    /// Cached data from previous compilation (if a kConsume*Cache flag is
+    /// set), or hold newly generated cache data (kProduce*Cache flags) are
+    /// set when calling a compile method.
     pub cached_data: unique_ptr_CachedData,
     pub consume_cache_task: unique_ptr_ConsumeCodeCacheTask,
-    // For requesting compile hints from the embedder.
+    /// For requesting compile hints from the embedder.
     pub compile_hint_callback: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
     pub compile_hint_callback_data: *mut rt::c_void,
-    // V8 writes this data and never reads it. It exists only to be informative
-    // to the embedder.
+    /// V8 writes this data and never reads it. It exists only to be informative
+    /// to the embedder.
     pub compilation_details: ScriptCompiler_CompilationDetails,
 }
 
@@ -280,9 +290,9 @@ impl ScriptCompiler_ExternalSourceStreamBase {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// For streaming incomplete script data to V8. The embedder should implement a
-// subclass of this class.
+/// *
+/// For streaming incomplete script data to V8. The embedder should implement a
+/// subclass of this class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_ExternalSourceStream {
@@ -326,14 +336,14 @@ impl ScriptCompiler_ExternalSourceStream {
     }
 }
 
-// *
-// For streaming incomplete UTF16-decoded script data to V8 where each chunk
-// can be optionally packed as 1-byte per character if it only contains 1-byte
-// data. The embedder should implement a subclass of this class.
-//
-// V8 doesn't take ownership of chunks received through this class, so the
-// embedder is responsible for keeping the data alive until this stream is
-// destroyed, and freeing it afterwards.
+/// *
+/// For streaming incomplete UTF16-decoded script data to V8 where each chunk
+/// can be optionally packed as 1-byte per character if it only contains 1-byte
+/// data. The embedder should implement a subclass of this class.
+///
+/// V8 doesn't take ownership of chunks received through this class, so the
+/// embedder is responsible for keeping the data alive until this stream is
+/// destroyed, and freeing it afterwards.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_FlexibleExternalSourceStream {
@@ -413,17 +423,17 @@ impl ScriptCompiler_FlexibleExternalSourceStream_Chunk {
     }
 }
 
-// *
-// Source code which can be streamed into V8 in pieces. It will be parsed
-// while streaming and compiled after parsing has completed. StreamedSource
-// must be kept alive while the streaming task is run (see ScriptStreamingTask
-// below).
+/// *
+/// Source code which can be streamed into V8 in pieces. It will be parsed
+/// while streaming and compiled after parsing has completed. StreamedSource
+/// must be kept alive while the streaming task is run (see ScriptStreamingTask
+/// below).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_StreamedSource {
     pub impl_: unique_ptr_ScriptStreamingData,
-    // V8 writes this data and never reads it. It exists only to be informative
-    // to the embedder.
+    /// V8 writes this data and never reads it. It exists only to be informative
+    /// to the embedder.
     pub compilation_details_: ScriptCompiler_CompilationDetails,
 }
 
@@ -449,9 +459,9 @@ impl ScriptCompiler_StreamedSource {
     }
 }
 
-// *
-// A streaming task which the embedder must run on a background thread to
-// stream scripts into V8. Returned by ScriptCompiler::StartStreaming.
+/// *
+/// A streaming task which the embedder must run on a background thread to
+/// stream scripts into V8. Returned by ScriptCompiler::StartStreaming.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_ScriptStreamingTask {
@@ -463,10 +473,10 @@ impl ScriptCompiler_ScriptStreamingTask {
     pub unsafe fn new(data: *mut ScriptStreamingData) -> Self { Self { data_: data } }
 }
 
-// *
-// A task which the embedder must run on a background thread to
-// consume a V8 code cache. Returned by
-// ScriptCompiler::StartConsumingCodeCache.
+/// *
+/// A task which the embedder must run on a background thread to
+/// consume a V8 code cache. Returned by
+/// ScriptCompiler::StartConsumingCodeCache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_ConsumeCodeCacheTask {
@@ -503,8 +513,8 @@ impl ScriptCompiler {
     }
 }
 
-// *
-// The reason for which we are not requesting or providing a code cache.
+/// *
+/// The reason for which we are not requesting or providing a code cache.
 pub type ScriptCompiler_NoCacheReason = u32;
 impl ScriptCompiler {
     pub const kNoCacheNoReason: ScriptCompiler_NoCacheReason = 0;
@@ -527,6 +537,8 @@ impl ScriptCompiler {
 }
 
 impl ScriptCompiler_Source {
+    /// Source takes ownership of both CachedData and CodeCacheConsumeTask.
+    /// The caller *must* ensure that the cached data is from a trusted source.
     #[inline(always)]
     pub unsafe fn new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         string: Local<String_>,
@@ -550,6 +562,7 @@ impl ScriptCompiler_Source {
         }
     }
 
+    /// Source takes ownership of both CachedData and CodeCacheConsumeTask.
     #[inline(always)]
     pub unsafe fn new(
         string: Local<String_>,
@@ -596,6 +609,9 @@ impl ScriptCompiler_Source {
         }
     }
 
+    /// Ownership of the CachedData or its buffers is *not* transferred to the
+    /// caller. The CachedData object is alive as long as the Source object is
+    /// alive.
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn GetCachedData(this: *const Self) -> *const ScriptCompiler_CachedData { (*this).cached_data.get() }

@@ -44,6 +44,10 @@ use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots, RootsTable};
 use crate::src::utils::utils::ComputeSeededHash;
 
 impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ValueAt<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
@@ -55,6 +59,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         )
     }
 
+    /// Returns {} if we would be reading out of the bounds of the object.
     #[inline]
     pub unsafe fn TryValueAt<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
@@ -72,6 +77,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         __Cr_optional_15d95::<Tagged_Object>::__Cr_new_T_389_124fd(Self::ValueAt::<N, M, K>(this, entry))
     }
 
+    /// Set the value for entry.
     #[inline]
     pub unsafe fn ValueAtPut<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
@@ -87,6 +93,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         );
     }
 
+    /// Returns the property details for the property at entry.
     #[inline]
     pub unsafe fn internal_DetailsAt_InternalIndex_247d1<T: Copy, const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
@@ -98,6 +105,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         )
     }
 
+    /// Set the details for entry.
     #[inline]
     pub unsafe fn internal_DetailsAtPut_InternalIndex_PropertyDetails_24077<
         T: Copy,
@@ -142,6 +150,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         );
     }
 
+    /// Sets the entry to (key, value) pair.
     #[inline]
     pub unsafe fn internal_SetEntry_InternalIndex_Tagged_Object_Tagged_Object_Prope_14abb<
         const N: i32,
@@ -210,6 +219,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         }
     }
 
+    /// Garbage collection support.
     #[inline]
     pub unsafe fn RawFieldOfValueAt<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
@@ -332,7 +342,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         }
     }
 
-    // Attempt to shrink the dictionary after deletion of key.
+    /// Attempt to shrink the dictionary after deletion of key.
     #[inline]
     pub unsafe fn Shrink_DirectHandle_DirectHandle_GlobalDictionary(
         isolate: *mut Isolate,
@@ -622,6 +632,7 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
         );
     }
 
+    /// Accessors for next enumeration index.
     #[inline]
     pub unsafe fn next_enumeration_index(this: *mut Self) -> i32 {
         Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -651,6 +662,11 @@ impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
 }
 
 impl NumberDictionary {
+    /// If slow elements are required we will never go back to fast-case
+    /// for the elements kept in this dictionary.  We require slow
+    /// elements if an element has been added at an index larger than
+    /// kRequiresSlowElementsLimit or set_requires_slow_elements() has been called
+    /// when defining a getter or setter with a number key.
     #[inline]
     pub unsafe fn requires_slow_elements(this: *mut Self) -> bool {
         let max_index_object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -663,6 +679,9 @@ impl NumberDictionary {
         0 != (Smi::ToUInt(max_index_object) & Self::kRequiresSlowElementsMask as u32)
     }
 
+    /// Get the value of the max number key that has been added to this
+    /// dictionary.  max_number_key can only be called if
+    /// requires_slow_elements returns false.
     #[inline]
     pub unsafe fn max_number_key(this: *mut Self) -> u32 {
         let max_index_object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -1186,7 +1205,7 @@ impl NameDictionary {
     pub const kInitialCapacity: i32 = 2;
 }
 
-// Note: Flags are stored as smi, so only 31 bits are usable.
+/// Note: Flags are stored as smi, so only 31 bits are usable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameDictionary_Flags {
@@ -1298,21 +1317,21 @@ impl NumberDictionary {
 
     pub const kEntryDetailsIndex: i32 = 2;
 
-    // Bit masks.
+    /// Bit masks.
     pub const kRequiresSlowElementsMask: i32 = 1;
 
     pub const kRequiresSlowElementsTagSize: i32 = 1;
 
     pub const kRequiresSlowElementsLimit: u32 = (1 << 29) - 1;
 
-    // JSObjects prefer dictionary elements if the dictionary saves this much
-    // memory compared to a fast elements backing store.
+    /// JSObjects prefer dictionary elements if the dictionary saves this much
+    /// memory compared to a fast elements backing store.
     pub const kPreferFastElementsSizeFactor: u32 = 3;
 }
 
-// The comparator is passed two indices |a| and |b|, and it returns < 0 when the
-// property at index |a| comes before the property at index |b| in the
-// enumeration order.
+/// The comparator is passed two indices |a| and |b|, and it returns < 0 when the
+/// property at index |a| comes before the property at index |b| in the
+/// enumeration order.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnumIndexComparator<Dictionary> {

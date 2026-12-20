@@ -22,7 +22,7 @@ impl temporal_rs_DisplayCalendar {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Auto } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: DisplayCalendar_Value) -> Self { Self { value: v } }
 

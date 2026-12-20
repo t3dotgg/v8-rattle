@@ -32,6 +32,10 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::objects::union::Union_Map_PropertyCell_1f90;
 use crate::src::zone::zone::ZoneAllocationPolicy;
 
+// The reason we write our own hash map instead of using unordered_map in STL,
+// is that STL containers use a mutex pool on debug build, which will lead to
+// deadlock when we are using async signal handler.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultAllocationPolicy {
@@ -51,14 +55,14 @@ impl DefaultAllocationPolicy {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateHashMapImpl<Key, Value, MatchFun, AllocationPolicy, T> {
-    // To support matcher and allocator that may not be possible to
-    // default-construct, we have to store their instances. Using this to store
-    // all internal state of the hash map and using private inheritance to store
-    // matcher and allocator lets us take advantage of an empty base class
-    // optimization to avoid extra space in the common case when MatchFun and
-    // AllocationPolicy have no state.
-    // TODO(ishell): Once we reach C++20, consider removing the Impl struct and
-    // adding match and allocator as [[no_unique_address]] fields.
+    /// To support matcher and allocator that may not be possible to
+    /// default-construct, we have to store their instances. Using this to store
+    /// all internal state of the hash map and using private inheritance to store
+    /// matcher and allocator lets us take advantage of an empty base class
+    /// optimization to avoid extra space in the common case when MatchFun and
+    /// AllocationPolicy have no state.
+    /// TODO(ishell): Once we reach C++20, consider removing the Impl struct and
+    /// adding match and allocator as [[no_unique_address]] fields.
     pub impl_: T,
     pub _of: std::marker::PhantomData<(Key, Value, MatchFun, AllocationPolicy)>,
 }
@@ -159,9 +163,9 @@ pub type TemplateHashMapImpl_void_ptr_3292 = TemplateHashMapImpl<
     TemplateHashMapImpl_void_ptr_3292_Impl,
 >;
 
-// The default capacity.  This is used by the call sites which want
-// to pass in a non-default AllocationPolicy but want to use the
-// default value of capacity specified by the implementation.
+/// The default capacity.  This is used by the call sites which want
+/// to pass in a non-default AllocationPolicy but want to use the
+/// default value of capacity specified by the implementation.
 pub const kDefaultHashMapCapacity: u32 = 8;
 
 impl TemplateHashMapImpl_void_ptr_3292 {
@@ -176,6 +180,8 @@ impl TemplateHashMapImpl_void_ptr_3292 {
         *TemplateHashMapImpl_void_ptr_3292_Impl::allocator_const(&raw const (*this).impl_)
     }
 
+    /// If an entry with matching key is found, returns that entry.
+    /// Otherwise, nullptr is returned.
     pub unsafe fn base_Lookup_void_ptr_ref_u32_const_ad8cd(
         this: *const Self,
         key: *const *mut rt::c_void,
@@ -189,6 +195,9 @@ impl TemplateHashMapImpl_void_ptr_3292 {
         }
     }
 
+    /// If an entry with matching key is found, returns that entry.
+    /// If no matching entry is found, a new entry is inserted with
+    /// corresponding key, key hash, and default initialized value.
     pub unsafe fn base_LookupOrInsert_void_ptr_ref_u32_57caf(
         this: *mut Self,
         key: *const *mut rt::c_void,
@@ -202,6 +211,9 @@ impl TemplateHashMapImpl_void_ptr_3292 {
         )
     }
 
+    /// If an entry with matching key is found, returns that entry.
+    /// If no matching entry is found, a new entry is inserted with
+    /// corresponding key, key hash, and value created by func.
     pub unsafe fn base_LookupOrInsert_Lambda_void_ptr_ref_u32_Lambda_ref_234_5ebc2(
         this: *mut Self,
         key: *const *mut rt::c_void,
@@ -217,6 +229,16 @@ impl TemplateHashMapImpl_void_ptr_3292 {
         )
     }
 
+    /// Heterogeneous version of LookupOrInsert, which allows a
+    /// different lookup key type than the hashmap's key type.
+    /// The requirement is that MatchFun has an overload:
+    ///
+    ///   operator()(const LookupKey& lookup_key, const Key& entry_key)
+    ///
+    /// If an entry with matching key is found, returns that entry.
+    /// If no matching entry is found, a new entry is inserted with
+    /// a key created by key_func, key hash, and value created by
+    /// value_func.
     pub unsafe fn base_LookupOrInsert_void_ptr_Lambda_Lambda_void_ptr_ref_u32_Lambda_ref_Lambda_ref_244_8bb7f(
         this: *mut Self,
         lookup_key: *const *mut rt::c_void,
@@ -238,6 +260,9 @@ impl TemplateHashMapImpl_void_ptr_3292 {
         )
     }
 
+    /// Removes the entry with matching key.
+    /// It returns the value of the deleted entry
+    /// or null if there is no value for such key.
     pub unsafe fn base_Remove_void_ptr_ref_u32_7b418(
         this: *mut Self,
         key: *const *mut rt::c_void,
@@ -333,12 +358,14 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy>
         base_TemplateHashMapImpl_Impl_c94e1<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>,
     >
 {
-    // Empties the map and makes it unusable for allocation.
+    /// Empties the map and makes it unusable for allocation.
     #[inline]
     pub unsafe fn Invalidate(this: *mut Self) {
         base_TemplateHashMapImpl_Impl_c94e1::<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::op_assign(&raw mut (*this).impl_, &mut base_TemplateHashMapImpl_Impl_c94e1::<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::new(*base_TemplateHashMapImpl_Impl_c94e1::<Key, Value, MatchFun, ZoneAllocationPolicy, ZoneAllocationPolicy>::match_(&raw mut (*this).impl_), ZoneAllocationPolicy::new()));
     }
 
+    /// initial_capacity is the size of the initial hash map;
+    /// it must be a power of 2 (and thus must not be 0).
     pub unsafe fn ctor_u32_T_ZoneAllocationPolicy(
         this: *mut Self,
         initial_capacity: u32,
@@ -374,13 +401,13 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy>
         base_TemplateHashMapImpl_Impl_a6a37<Key, Value, MatchFun, T>,
     >
 {
-    // The number of (non-empty) entries in the table.
+    /// The number of (non-empty) entries in the table.
     #[inline]
     pub unsafe fn base_occupancy_const_809c5(this: *const Self) -> u32 { (*this).impl_.occupancy_ }
 
-    // The capacity of the table. The implementation
-    // makes sure that occupancy is at most 80% of
-    // the table capacity.
+    /// The capacity of the table. The implementation
+    /// makes sure that occupancy is at most 80% of
+    /// the table capacity.
     #[inline]
     pub unsafe fn base_capacity_const_06d4d(this: *const Self) -> u32 { (*this).impl_.capacity_ }
 
@@ -404,6 +431,7 @@ impl<Key: Copy, Value: Copy, MatchFun: Copy, T: Copy>
         }
     }
 
+    /// Empties the hash map (occupancy() == 0).
     pub unsafe fn base_Clear_a1be7(this: *mut Self) {
         // Mark all entries as empty.
         rt::memset(
@@ -1048,8 +1076,22 @@ impl TemplateHashMapImpl_void_ptr_9936 {
         mut p: *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void>,
     ) -> *mut rt::c_void {
         let value = (*p).value;
+        // To remove an entry we need to ensure that it does not create an empty
+        // entry that will cause the search for another entry to stop too soon. If all
+        // the entries between the entry to remove and the next empty slot have their
+        // initial position inside this interval, clearing the entry to remove will
+        // not break the search. If, while searching for the next empty entry, an
+        // entry is encountered which does not have its initial position between the
+        // entry to remove and the position looked at, then this entry can be moved to
+        // the place of the entry to remove without breaking the search for it. The
+        // entry made vacant by this move is now the entry to remove and the process
+        // starts over.
+        // Algorithm from http://en.wikipedia.org/wiki/Open_addressing.
+
+        // This guarantees loop termination as there is at least one empty entry so
+        // eventually the removed entry will have an empty entry after it.
         // p is the candidate entry to clear. q is used to scan forwards.
-        let mut q = p;
+        let mut q = p; // Start at the entry to remove.
         loop {
             // Move q to the next entry.
             q = q.add(1);
@@ -1081,6 +1123,14 @@ impl TemplateHashMapImpl_void_ptr_9936 {
         value
     }
 
+    /// Iteration
+    ///
+    /// for (Entry* p = map.Start(); p != nullptr; p = map.Next(p)) {
+    ///   ...
+    /// }
+    ///
+    /// If entries are inserted during iteration, the effect of
+    /// calling Next() is undefined.
     pub unsafe fn base_Start_const_b3ace(
         this: *const Self,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
@@ -1180,14 +1230,14 @@ impl TemplateHashMapImpl_void_ptr_9936 {
     }
 }
 
-// To support matcher and allocator that may not be possible to
-// default-construct, we have to store their instances. Using this to store
-// all internal state of the hash map and using private inheritance to store
-// matcher and allocator lets us take advantage of an empty base class
-// optimization to avoid extra space in the common case when MatchFun and
-// AllocationPolicy have no state.
-// TODO(ishell): Once we reach C++20, consider removing the Impl struct and
-// adding match and allocator as [[no_unique_address]] fields.
+/// To support matcher and allocator that may not be possible to
+/// default-construct, we have to store their instances. Using this to store
+/// all internal state of the hash map and using private inheritance to store
+/// matcher and allocator lets us take advantage of an empty base class
+/// optimization to avoid extra space in the common case when MatchFun and
+/// AllocationPolicy have no state.
+/// TODO(ishell): Once we reach C++20, consider removing the Impl struct and
+/// adding match and allocator as [[no_unique_address]] fields.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_TemplateHashMapImpl_Impl_a6a37<Key, Value, MatchFun, T> {
@@ -1643,6 +1693,7 @@ impl TemplateHashMapImpl_void_ptr_97a1 {
 }
 
 impl AstRawStringMap {
+    /// Clones the given hashmap and creates a copy with the same entries.
     pub unsafe fn ctor_AstRawStringMap_ptr(this: *mut Self, original: *const Self, allocator: DefaultAllocationPolicy) {
         (*this).impl_ =
             AstRawStringMap_Impl::new(*AstRawStringMap_Impl::match_(&raw const (*original).impl_), allocator);
@@ -2753,8 +2804,22 @@ impl<Key: Copy, T: Copy, MatchFun: Copy, AllocationPolicy: Copy, U: Copy>
 {
     pub unsafe fn Remove(this: *mut Self, mut p: *mut TemplateHashMapEntry<Key, *mut T>) -> *mut T {
         let value = (*p).value;
+        // To remove an entry we need to ensure that it does not create an empty
+        // entry that will cause the search for another entry to stop too soon. If all
+        // the entries between the entry to remove and the next empty slot have their
+        // initial position inside this interval, clearing the entry to remove will
+        // not break the search. If, while searching for the next empty entry, an
+        // entry is encountered which does not have its initial position between the
+        // entry to remove and the position looked at, then this entry can be moved to
+        // the place of the entry to remove without breaking the search for it. The
+        // entry made vacant by this move is now the entry to remove and the process
+        // starts over.
+        // Algorithm from http://en.wikipedia.org/wiki/Open_addressing.
+
+        // This guarantees loop termination as there is at least one empty entry so
+        // eventually the removed entry will have an empty entry after it.
         // p is the candidate entry to clear. q is used to scan forwards.
-        let mut q = p;
+        let mut q = p; // Start at the entry to remove.
         loop {
             // Move q to the next entry.
             q = q.add(1);
@@ -2818,8 +2883,8 @@ impl<MatchFun: Copy, AllocationPolicy: Copy, T: Copy>
     }
 }
 
-// Match function which compares hashes before executing a (potentially
-// expensive) key comparison.
+/// Match function which compares hashes before executing a (potentially
+/// expensive) key comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashEqualityThenKeyMatcher<Key> {
@@ -2860,7 +2925,7 @@ impl HashEqualityThenKeyMatcher<*mut rt::c_void> {
     }
 }
 
-// Hashmap<void*, void*> which takes a custom key comparison function pointer.
+/// Hashmap<void*, void*> which takes a custom key comparison function pointer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomMatcherTemplateHashMapImpl<AllocationPolicy, T> {
@@ -2913,7 +2978,7 @@ impl CustomMatcherTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_
     }
 }
 
-// Match function which compares keys directly by equality.
+/// Match function which compares keys directly by equality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KeyEqualityMatcher<Key> {
@@ -2952,7 +3017,7 @@ impl KeyEqualityMatcher<*mut rt::c_void> {
     }
 }
 
-// Hashmap<void*, void*> which compares the key pointers directly.
+/// Hashmap<void*, void*> which compares the key pointers directly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PointerTemplateHashMapImpl<AllocationPolicy, T> {
@@ -3012,7 +3077,7 @@ impl PointerTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_p
     }
 }
 
-// A hash map for pointer keys and values with an STL-like interface.
+/// A hash map for pointer keys and values with an STL-like interface.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateHashMap<Value> {

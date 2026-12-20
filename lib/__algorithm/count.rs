@@ -19,7 +19,7 @@ use crate::src::builtins::builtins::Builtin;
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::wasm::value_type::ValueType;
 
-// generic implementation
+/// generic implementation
 #[inline]
 pub unsafe fn __count_3602(
     mut __first: *const Builtin,
@@ -83,7 +83,7 @@ pub unsafe fn __count_d44f(mut __first: *mut u8, __last: *mut u8, __value: *cons
     r
 }
 
-// __bit_iterator implementation
+/// __bit_iterator implementation
 #[inline]
 pub unsafe fn __count_bool_0___bitset_1_8_1(mut __first: __bit_iterator___bitset_1_8_1, mut __n: usize) -> isize {
     let bits_per_word: i32 = 64;

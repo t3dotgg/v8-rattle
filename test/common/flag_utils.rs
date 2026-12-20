@@ -7,8 +7,8 @@
 use crate::src::flags::flags::{FindFlagByPointer, FlagValue};
 use crate::src::flags::flags_impl::Flag;
 
-// TODO(clemensb): Replace whole-test usages of {FlagScope} with direct calls to
-// {FlagValue::Set} (since tests run in isolated processes).
+/// TODO(clemensb): Replace whole-test usages of {FlagScope} with direct calls to
+/// {FlagValue::Set} (since tests run in isolated processes).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagScope<T> {

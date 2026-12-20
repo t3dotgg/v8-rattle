@@ -222,31 +222,31 @@ use crate::third_party::abseil_cpp::absl::container::internal::hash_function_def
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash_pair_OpIndex_i32;
 
-// We only allow a maximum of 1 SOO element, which makes the implementation
-// much simpler. Complications with multiple SOO elements include:
-// - Satisfying the guarantee that erasing one element doesn't invalidate
-//   iterators to other elements means we would probably need actual SOO
-//   control bytes.
-// - In order to prevent user code from depending on iteration order for small
-//   tables, we would need to randomize the iteration order somehow.
+/// We only allow a maximum of 1 SOO element, which makes the implementation
+/// much simpler. Complications with multiple SOO elements include:
+/// - Satisfying the guarantee that erasing one element doesn't invalidate
+///   iterators to other elements means we would probably need actual SOO
+///   control bytes.
+/// - In order to prevent user code from depending on iteration order for small
+///   tables, we would need to randomize the iteration order somehow.
 #[inline]
 pub unsafe fn HashtableSooCapacity() -> usize { 1 }
 
-// HashtableTypeInfo bundles the numeric properties of a raw_hash_set<T, ...>
-// instantiation. It is defined here (rather than in raw_hash_set.h) so that
-// hashtablez sampling can receive a pointer to it instead of several separate
-// size arguments.
+/// HashtableTypeInfo bundles the numeric properties of a raw_hash_set<T, ...>
+/// instantiation. It is defined here (rather than in raw_hash_set.h) so that
+/// hashtablez sampling can receive a pointer to it instead of several separate
+/// size arguments.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashtableTypeInfo {
-    // 8 bytes
+    /// 8 bytes
     pub slot_size: u32,
-    // `alignof(slot_type) - 1`. Storing the mask instead of the alignment lets
-    // `AlignUpToMask` compute `(offset + mask) & ~mask` without negation.
+    /// `alignof(slot_type) - 1`. Storing the mask instead of the alignment lets
+    /// `AlignUpToMask` compute `(offset + mask) & ~mask` without negation.
     pub slot_align_mask: u16,
     pub soo_enabled: bool,
     pub bits: u8,
-    // 8 bytes
+    /// 8 bytes
     pub key_size: u32,
     pub value_size: u32,
 }
@@ -260,9 +260,9 @@ impl HashtableTypeInfo {
         rt::bits_set(&raw mut self.bits, 0, 1, value as u8)
     }
 
-    // True if `alignof(slot_type) > alignof(size_t)` or the allocator is not
-    // `std::allocator`. When true, the policy object is an instance of
-    // `CustomAllocPolicy`.
+    /// True if `alignof(slot_type) > alignof(size_t)` or the allocator is not
+    /// `std::allocator`. When true, the policy object is an instance of
+    /// `CustomAllocPolicy`.
     #[inline(always)]
     pub unsafe fn is_custom_alloc(&self) -> bool { rt::bits_get(&raw const self.bits, 1, 1) != 0 }
 
@@ -278,19 +278,19 @@ impl HashtableTypeInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlignedType<const Alignment: usize, T> {
-    // When alignment is sufficient for the allocated memory to store pointers,
-    // include a pointer member so that swisstable backing arrays end up in the
-    // pointer-containing partition for heap partitioning.
+    /// When alignment is sufficient for the allocated memory to store pointers,
+    /// include a pointer member so that swisstable backing arrays end up in the
+    /// pointer-containing partition for heap partitioning.
     pub pointer: T,
 }
 
-// Allocates at least n bytes aligned to the specified alignment.
-// Alignment must be a power of 2. It must be positive.
-//
-// Note that many allocators don't honor alignment requirements above certain
-// threshold (usually either alignof(std::max_align_t) or alignof(void*)).
-// Allocate() doesn't apply alignment corrections. If the underlying allocator
-// returns insufficiently alignment pointer, that's what you are going to get.
+/// Allocates at least n bytes aligned to the specified alignment.
+/// Alignment must be a power of 2. It must be positive.
+///
+/// Note that many allocators don't honor alignment requirements above certain
+/// threshold (usually either alignof(std::max_align_t) or alignof(void*)).
+/// Allocate() doesn't apply alignment corrections. If the underlying allocator
+/// returns insufficiently alignment pointer, that's what you are going to get.
 pub unsafe fn Allocate<T: Copy, U: Copy>(alloc_: *mut allocator<T>, n: usize) -> *mut rt::c_void {
     // On macOS, "mem_alloc" is a #define with one argument defined in
     // rpc/types.h, so we can't name the variable "mem_alloc" and initialize it
@@ -316,13 +316,13 @@ pub unsafe fn Allocate_ZoneAllocator_i8_ptr<T: Copy>(alloc_: *mut ZoneAllocator<
     p
 }
 
-// Returns true if the destruction of the value with given Allocator will be
-// trivial.
+/// Returns true if the destruction of the value with given Allocator will be
+/// trivial.
 #[inline]
 pub unsafe fn IsDestructionTrivial() -> integral_constant<bool> { rt::zeroed!(integral_constant<bool>) }
 
-// The pointer must have been previously obtained by calling
-// Allocate<Alignment>(alloc, n).
+/// The pointer must have been previously obtained by calling
+/// Allocate<Alignment>(alloc, n).
 pub unsafe fn Deallocate<T: Copy, U: Copy>(alloc_: *mut allocator<T>, p: *mut rt::c_void, n: usize) {
     // On macOS, "mem_alloc" is a #define with one argument defined in
     // rpc/types.h, so we can't name the variable "mem_alloc" and initialize it
@@ -335,11 +335,11 @@ pub unsafe fn Deallocate<T: Copy, U: Copy>(alloc_: *mut allocator<T>, p: *mut rt
     );
 }
 
-// Ensures the argument is a std::pair, and returns std::pair::first as const&.
-// Necessary for proper handling of public subclasses of std::pair.
+/// Ensures the argument is a std::pair, and returns std::pair::first as const&.
+/// Necessary for proper handling of public subclasses of std::pair.
 pub unsafe fn PairConstFirst<T1: Copy, T2: Copy>(p: *const pair<T1, T2>) -> *const T1 { &raw const (*p).first }
 
-// A helper function for implementing apply() in map policies.
+/// A helper function for implementing apply() in map policies.
 #[cfg(feature = "v8")]
 pub unsafe fn container_internal_DecomposePair_T_T_266_6527f<T: Copy, U: Copy>(
     f: *mut EqualElement<*const T, HashEq_Eq<*const T>, *const T>,
@@ -572,7 +572,7 @@ pub unsafe fn DecomposePair_HashElement_Hash_OpIndex_1_0_ref<T: Copy>(
     )
 }
 
-// A helper function for implementing apply() in set policies.
+/// A helper function for implementing apply() in set policies.
 #[cfg(feature = "v8")]
 pub unsafe fn container_internal_DecomposeValue_T_T_314_a3915<T: Copy>(
     f: *mut EqualElement<*const T, HashEq_Eq<*const T>, *const T>,
@@ -657,7 +657,7 @@ pub unsafe fn container_internal_DecomposeValue_T_T_314_e38c7<T: Copy>(
     HashElement::<Hash<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>, true, 0>::container_internal_call_T_T_const_580_5611b(f, key, arg)
 }
 
-// Helper functions for asan and msan.
+/// Helper functions for asan and msan.
 #[inline]
 pub unsafe fn SanitizerPoisonMemoryRegion(m: *const rt::c_void, s: usize) {}
 
@@ -731,30 +731,30 @@ pub type IsLayoutCompatible_DeoptFrame_ptr_pair_Register_i32 =
 pub type IsLayoutCompatible_NodeBase_ptr_Snapshot =
     IsLayoutCompatible<*mut NodeBase, SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
 
-// The internal storage type for key-value containers like flat_hash_map.
-//
-// It is convenient for the value_type of a flat_hash_map<K, V> to be
-// pair<const K, V>; the "const K" prevents accidental modification of the key
-// when dealing with the reference returned from find() and similar methods.
-// However, this creates other problems; we want to be able to emplace(K, V)
-// efficiently with move operations, and similarly be able to move a
-// pair<K, V> in insert().
-//
-// The solution is this union, which aliases the const and non-const versions
-// of the pair. This also allows flat_hash_map<const K, V> to work, even though
-// that has the same efficiency issues with move in emplace() and insert() -
-// but people do it anyway.
-//
-// If kMutableKeys is false, only the value member can be accessed.
-//
-// If kMutableKeys is true, key can be accessed through all slots while value
-// and mutable_value must be accessed only via INITIALIZED slots. Slots are
-// created and destroyed via mutable_value so that the key can be moved later.
-//
-// Accessing one of the union fields while the other is active is safe as
-// long as they are layout-compatible, which is guaranteed by the definition of
-// kMutableKeys. For C++11, the relevant section of the standard is
-// https://timsong-cpp.github.io/cppwp/n3337/class.mem#19 (9.2.19)
+/// The internal storage type for key-value containers like flat_hash_map.
+///
+/// It is convenient for the value_type of a flat_hash_map<K, V> to be
+/// pair<const K, V>; the "const K" prevents accidental modification of the key
+/// when dealing with the reference returned from find() and similar methods.
+/// However, this creates other problems; we want to be able to emplace(K, V)
+/// efficiently with move operations, and similarly be able to move a
+/// pair<K, V> in insert().
+///
+/// The solution is this union, which aliases the const and non-const versions
+/// of the pair. This also allows flat_hash_map<const K, V> to work, even though
+/// that has the same efficiency issues with move in emplace() and insert() -
+/// but people do it anyway.
+///
+/// If kMutableKeys is false, only the value member can be accessed.
+///
+/// If kMutableKeys is true, key can be accessed through all slots while value
+/// and mutable_value must be accessed only via INITIALIZED slots. Slots are
+/// created and destroyed via mutable_value so that the key can be moved later.
+///
+/// Accessing one of the union fields while the other is active is safe as
+/// long as they are layout-compatible, which is guaranteed by the definition of
+/// kMutableKeys. For C++11, the relevant section of the standard is
+/// https://timsong-cpp.github.io/cppwp/n3337/class.mem#19 (9.2.19)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct map_slot_type<K, V> {
@@ -1543,8 +1543,8 @@ impl map_slot_policy<*mut Isolate, vector_PooledPage> {
     }
 }
 
-// Variadic arguments hash function that ignore the rest of the arguments.
-// Useful for usage with policy traits.
+/// Variadic arguments hash function that ignore the rest of the arguments.
+/// Useful for usage with policy traits.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashElement<Hash, const kIsAbsl: bool, const kSeedShift: usize> {
@@ -1964,7 +1964,7 @@ impl HashElement_Hasher_0_8 {
     }
 }
 
-// No arguments function hash function for a specific key.
+/// No arguments function hash function for a specific key.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashKey<Hash, Key, const kIsAbsl: bool, const kSeedShift: usize, T> {
@@ -4013,8 +4013,8 @@ impl<T: Copy>
     }
 }
 
-// Variadic arguments equality function that ignore the rest of the arguments.
-// Useful for usage with policy traits.
+/// Variadic arguments equality function that ignore the rest of the arguments.
+/// Useful for usage with policy traits.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EqualElement<K1, KeyEqual, T> {

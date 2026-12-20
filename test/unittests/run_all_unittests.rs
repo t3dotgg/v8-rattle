@@ -189,18 +189,18 @@ pub unsafe fn DrainPipes(ctrl_fd: i32, out_fd: i32, err_fd: i32, out_str: *mut s
     true
 }
 
-// Runs a persistent fork-server loop over the original stdin/stdout pipes:
-//   Request (on stdin):   "<gtest_filter>\n"
-//   Response (on stdout): "RES <exit_code> <stdout_len> <stderr_len>\n"
-//                         followed by <stdout_len> raw stdout bytes and
-//                         <stderr_len> raw stderr bytes.
-//   <exit_code> is the child's exit status, or -<signal> if terminated by a
-//   signal (matching Python's subprocess.Popen.returncode convention).
-//   The protocol is synchronous (one request in flight at a time). Any
-//   activity or EOF on the control pipe while a child is running indicates
-//   that the parent testrunner aborted or died and makes the server kill
-//   the child and exit without a response (hence e.g.
-//   "echo Foo.Bar | v8_unittests --fork-server" produces no output).
+/// Runs a persistent fork-server loop over the original stdin/stdout pipes:
+///   Request (on stdin):   "<gtest_filter>\n"
+///   Response (on stdout): "RES <exit_code> <stdout_len> <stderr_len>\n"
+///                         followed by <stdout_len> raw stdout bytes and
+///                         <stderr_len> raw stderr bytes.
+///   <exit_code> is the child's exit status, or -<signal> if terminated by a
+///   signal (matching Python's subprocess.Popen.returncode convention).
+///   The protocol is synchronous (one request in flight at a time). Any
+///   activity or EOF on the control pipe while a child is running indicates
+///   that the parent testrunner aborted or died and makes the server kill
+///   the child and exit without a response (hence e.g.
+///   "echo Foo.Bar | v8_unittests --fork-server" produces no output).
 pub unsafe fn RunForkServer() -> i32 {
     fflush(*stdout.p());
     fflush(*stderr.p());
@@ -369,7 +369,10 @@ pub unsafe fn RunForkServer() -> i32 {
 pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
     // Strip --fork-server before InitGoogleMock records argv for death tests.
     let use_fork_server = ExtractForkServerFlag(&raw mut argc, argv);
+    // Don't catch SEH exceptions and continue as the following tests might hang
+    // in an broken environment on windows.
     *FLAGS_gtest_catch_exceptions.p() = false;
+    // Most V8 unit-tests are multi-threaded, so enable thread-safe death-tests.
     string::op_assign_i8_ptr(FLAGS_gtest_death_test_style.p(), c"threadsafe".as_ptr());
     InitGoogleMock_i32_ptr_i8_ptr_ptr(&raw mut argc, argv);
     AddGlobalTestEnvironment(rt::new_at(

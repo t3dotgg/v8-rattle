@@ -4,15 +4,24 @@
 //
 // From src/base/macros.h
 
-// Return the largest multiple of m which is <= x.
+/// Return the largest multiple of m which is <= x.
 #[inline]
-pub unsafe fn RoundDown_i32(x: i32, m: isize) -> i32 { x & m.wrapping_neg() as i32 }
+pub unsafe fn RoundDown_i32(x: i32, m: isize) -> i32 {
+    // m must be a power of two.
+    x & m.wrapping_neg() as i32
+}
 
 #[inline]
-pub unsafe fn RoundDown_isize(x: isize, m: isize) -> isize { x & m.wrapping_neg() }
+pub unsafe fn RoundDown_isize(x: isize, m: isize) -> isize {
+    // m must be a power of two.
+    x & m.wrapping_neg()
+}
 
 #[inline]
-pub unsafe fn RoundDown_u32(x: u32, m: isize) -> u32 { x & m.wrapping_neg() as u32 }
+pub unsafe fn RoundDown_u32(x: u32, m: isize) -> u32 {
+    // m must be a power of two.
+    x & m.wrapping_neg() as u32
+}
 
 #[inline]
 pub unsafe fn RoundDown_1048576_usize(x: usize) -> usize {
@@ -68,7 +77,7 @@ pub unsafe fn RoundDown_8_usize(x: usize) -> usize {
     x & 0xfffffffffffffff8
 }
 
-// Return the smallest multiple of m which is >= x.
+/// Return the smallest multiple of m which is >= x.
 #[inline]
 pub unsafe fn RoundUp_i32(x: i32, m: isize) -> i32 { RoundDown_i32(x.wrapping_add((m as i32).wrapping_sub(1)), m) }
 

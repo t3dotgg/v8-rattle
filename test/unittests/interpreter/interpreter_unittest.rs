@@ -1560,11 +1560,11 @@ impl InterpreterTest_InterpreterShiftOpsSmi_Test {
         let mut lhs_inputs: [i32; 5] = [0, -17, -182, 1073741823, -1];
         let mut rhs_inputs: [i32; 11] = [5, 2, 1, -1, -2, 0, 31, 32, -32, 64, 37];
         let mut l: usize = 0;
-        while l < size_of::<[i8; 5]>() {
+        while l < rt::len(&raw const lhs_inputs) {
             let mut r: usize = 0;
-            while r < size_of::<[i8; 11]>() {
+            while r < rt::len(&raw const rhs_inputs) {
                 let mut o: usize = 0;
-                while o < size_of::<[i8; 3]>() {
+                while o < rt::len(kShiftOperators.p()) {
                     {
                         let factory =
                             Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
@@ -1741,11 +1741,11 @@ impl InterpreterTest_InterpreterBinaryOpsSmi_Test {
         let mut lhs_inputs: [i32; 5] = [3266, 1024, 0, -17, -18000];
         let mut rhs_inputs: [i32; 8] = [3266, 5, 4, 3, 2, 1, -1, -2];
         let mut l: usize = 0;
-        while l < size_of::<[i8; 5]>() {
+        while l < rt::len(&raw const lhs_inputs) {
             let mut r: usize = 0;
-            while r < size_of::<[i8; 8]>() {
+            while r < rt::len(&raw const rhs_inputs) {
                 let mut o: usize = 0;
-                while o < size_of::<[i8; 11]>() {
+                while o < rt::len(kArithmeticOperators.p()) {
                     {
                         let factory =
                             Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
@@ -1923,11 +1923,11 @@ impl InterpreterTest_InterpreterBinaryOpsHeapNumber_Test {
         let mut lhs_inputs: [f64; 6] = [3266.101, 1024.12, 0.01, -17.99, -18000.833, 9.1e17];
         let mut rhs_inputs: [f64; 9] = [3266.101, 5.999, 4.778, 3.331, 2.643, 1.1, -1.8, -2.9, 8.3e-27];
         let mut l: usize = 0;
-        while l < size_of::<[i8; 6]>() {
+        while l < rt::len(&raw const lhs_inputs) {
             let mut r: usize = 0;
-            while r < size_of::<[i8; 9]>() {
+            while r < rt::len(&raw const rhs_inputs) {
                 let mut o: usize = 0;
-                while o < size_of::<[i8; 11]>() {
+                while o < rt::len(kArithmeticOperators.p()) {
                     {
                         let factory =
                             Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
@@ -2106,11 +2106,11 @@ impl InterpreterTest_InterpreterBinaryOpsBigInt_Test {
         let mut inputs: [AstBigInt; 3] =
             [AstBigInt::new(c"1".as_ptr()), AstBigInt::new(c"-42".as_ptr()), AstBigInt::new(c"0xFFFF".as_ptr())];
         let mut l: usize = 0;
-        while l < size_of::<[i8; 3]>() {
+        while l < rt::len(&raw const inputs) {
             let mut r: usize = 0;
-            while r < size_of::<[i8; 3]>() {
+            while r < rt::len(&raw const inputs) {
                 let mut o: usize = 0;
-                while o < size_of::<[i8; 11]>() {
+                while o < rt::len(kArithmeticOperators.p()) {
                     'next: {
                         // Skip over unsigned right shift.
                         if *(kArithmeticOperators.p() as *const Token_Value).add(o) == Token::kShr {
@@ -2174,8 +2174,9 @@ impl InterpreterTest_InterpreterBinaryOpsBigInt_Test {
                             tester,
                             *(kArithmeticOperators.p() as *const Token_Value).add(o),
                             bytecode_offset,
-                            2,
+                            /* feedback_value_offset= */ 2,
                         );
+                        // TODO(panq): Create a standalone unit test for kBigInt64.
                         rt::check!(BinaryOperationFeedback::kBigInt64 == embedded_feedback || BinaryOperationFeedback::kBigInt == embedded_feedback, V8_Fatal, c"BinaryOperationFeedback::kBigInt64 == embedded_feedback || BinaryOperationFeedback::kBigInt == embedded_feedback");
                     }
                     o = o.wrapping_add(1);
@@ -2486,7 +2487,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
             ),
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const test_cases) {
             {
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
@@ -2559,7 +2560,7 @@ impl InterpreterTest_InterpreterStringAdd_Test {
                     tester,
                     Token::kAdd,
                     bytecode_offset,
-                    2,
+                    /* feedback_value_offset= */ 2,
                 );
                 let _cmp = base_CmpEQImpl_i32_T_443_090a5(
                     (*(&raw mut test_cases as *mut InterpreterTest_InterpreterStringAdd_Test_TestBody_TestCase).add(i))
@@ -3255,6 +3256,11 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
             )),
         );
         let _ast_factory = rt::guard(ast_factory);
+        // ADD
+        // SUB
+        // MUL
+        // DIV
+        // MOD
         let kTestCases: [InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_TestBody_BinaryOpExpectation; 26] = [
             InterpreterTest_InterpreterBinaryOpTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kAdd,
@@ -3654,7 +3660,7 @@ impl InterpreterTest_InterpreterBinaryOpTypeFeedback_Test {
                 tester,
                 (*test_case).op,
                 bytecode_offset,
-                2,
+                /* feedback_value_offset= */ 2,
             );
             let _cmp = base_CmpEQImpl_i32_T_443_090a5((*test_case).feedback, embedded_feedback);
             rt::check!(_cmp, V8_Fatal, c"test_case.feedback == embedded_feedback");
@@ -3795,6 +3801,12 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
             )),
         );
         let _ast_factory = rt::guard(ast_factory);
+        // ADD
+        // SUB
+        // BIT_OR
+        // BIT_AND
+        // SHL
+        // SAR
         let kTestCases: [InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation; 20] = [
             InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test_TestBody_BinaryOpExpectation {
                 op: Token::kAdd,
@@ -4118,7 +4130,7 @@ impl InterpreterTest_InterpreterBinaryOpSmiTypeFeedback_Test {
                 tester,
                 (*test_case).op,
                 bytecode_offset,
-                2,
+                /* feedback_value_offset= */ 2,
             );
             let _cmp = base_CmpEQImpl_i32_T_443_090a5((*test_case).feedback, embedded_feedback);
             rt::check!(_cmp, V8_Fatal, c"test_case.feedback == embedded_feedback");
@@ -4284,6 +4296,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
             c"42".as_ptr(),
             allocation_type::kYoung,
         );
+        // Testing ADD and BIT_NOT would require generalizing the test setup.
         let kTestCases: [InterpreterTest_InterpreterUnaryOpFeedback_Test_TestBody_TestCase; 3] = [
             InterpreterTest_InterpreterUnaryOpFeedback_Test_TestBody_TestCase {
                 op: Token::kSub,
@@ -4413,7 +4426,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
                 tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[0],
-                1,
+                /* feedback_value_offset= */ 1,
             );
             let _cmp = base_CmpEQImpl_T_T_424_d44c1(BinaryOperationFeedback::kSignedSmall, feedback0);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kSignedSmall == feedback0");
@@ -4421,7 +4434,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
                 tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[1],
-                1,
+                /* feedback_value_offset= */ 1,
             );
             let _cmp = base_CmpEQImpl_T_T_424_d44c1(BinaryOperationFeedback::kNumber, feedback1);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kNumber == feedback1");
@@ -4429,7 +4442,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
                 tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[2],
-                1,
+                /* feedback_value_offset= */ 1,
             );
             let _cmp = base_CmpEQImpl_T_T_424_d44c1(BinaryOperationFeedback::kNumber, feedback2);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kNumber == feedback2");
@@ -4437,7 +4450,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
                 tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[3],
-                1,
+                /* feedback_value_offset= */ 1,
             );
             let _cmp = base_CmpEQImpl_T_T_424_d44c1(BinaryOperationFeedback::kBigInt, feedback3);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kBigInt == feedback3");
@@ -4445,7 +4458,7 @@ impl InterpreterTest_InterpreterUnaryOpFeedback_Test {
                 tester,
                 (*test_case).op,
                 (*unary_bytecode_offsets)[4],
-                1,
+                /* feedback_value_offset= */ 1,
             );
             let _cmp = base_CmpEQImpl_T_T_424_d44c1(BinaryOperationFeedback::kAny, feedback4);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kAny == feedback4");
@@ -4669,13 +4682,19 @@ impl InterpreterTest_InterpreterBitwiseTypeFeedback_Test {
                 Handle::<Object>::new_T_172::<String_>(arg4),
             )
             .ToHandleChecked();
-            let feedback0 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(tester, op, offsets[0], 2);
+            let feedback0 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
+                tester, op, offsets[0], /* feedback_value_offset= */ 2,
+            );
             let _cmp = base_CmpEQImpl_T_T_424_d44c1(BinaryOperationFeedback::kSignedSmall, feedback0);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kSignedSmall == feedback0");
-            let feedback1 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(tester, op, offsets[1], 2);
+            let feedback1 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
+                tester, op, offsets[1], /* feedback_value_offset= */ 2,
+            );
             let _cmp = base_CmpEQImpl_T_T_424_d44c1(BinaryOperationFeedback::kNumber, feedback1);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kNumber == feedback1");
-            let feedback2 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(tester, op, offsets[2], 2);
+            let feedback2 = InterpreterTester::GetEmbeddedFeedback_BinaryOperationFeedback(
+                tester, op, offsets[2], /* feedback_value_offset= */ 2,
+            );
             let _cmp = base_CmpEQImpl_T_T_424_d44c1(BinaryOperationFeedback::kAny, feedback2);
             rt::check!(_cmp, V8_Fatal, c"BinaryOperationFeedback::kAny == feedback2");
         }
@@ -7155,11 +7174,10 @@ impl InterpreterTest_InterpreterJumps_Test {
         let reg = Register::new(0);
         let scratch = Register::new(1);
         let mut loop_header = BytecodeLoopHeader::new();
-        let mut label: [BytecodeLabel; 2] = {
-            let mut v_1 = rt::room!([BytecodeLabel; 2]);
-            rt::construct_array(&raw mut v_1 as *mut BytecodeLabel, 2usize, |e_2| *e_2 = BytecodeLabel::new());
-            v_1
-        };
+        let mut label = rt::room!([BytecodeLabel; 2]);
+        rt::construct_array(&raw mut label as *mut BytecodeLabel, rt::len(&raw const label), |e_1| {
+            *e_1 = BytecodeLabel::new()
+        });
         BytecodeArrayBuilder::Jump(
             BytecodeArrayBuilder::StoreAccumulatorInRegister(
                 BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::zero()),
@@ -7312,11 +7330,10 @@ impl InterpreterTest_InterpreterConditionalJumps_Test {
         let _builder = rt::guard(builder);
         let reg = Register::new(0);
         let scratch = Register::new(1);
-        let mut label: [BytecodeLabel; 2] = {
-            let mut v_1 = rt::room!([BytecodeLabel; 2]);
-            rt::construct_array(&raw mut v_1 as *mut BytecodeLabel, 2usize, |e_2| *e_2 = BytecodeLabel::new());
-            v_1
-        };
+        let mut label = rt::room!([BytecodeLabel; 2]);
+        rt::construct_array(&raw mut label as *mut BytecodeLabel, rt::len(&raw const label), |e_1| {
+            *e_1 = BytecodeLabel::new()
+        });
         let mut done = BytecodeLabel::new();
         let mut done1 = BytecodeLabel::new();
         BytecodeArrayBuilder::JumpIfFalse(
@@ -7467,6 +7484,8 @@ impl InterpreterTest_InterpreterConditionalJumps2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // TODO(oth): Add tests for all conditional jumps near and far.
+
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
@@ -7479,11 +7498,10 @@ impl InterpreterTest_InterpreterConditionalJumps2_Test {
         let _builder = rt::guard(builder);
         let reg = Register::new(0);
         let scratch = Register::new(1);
-        let mut label: [BytecodeLabel; 2] = {
-            let mut v_1 = rt::room!([BytecodeLabel; 2]);
-            rt::construct_array(&raw mut v_1 as *mut BytecodeLabel, 2usize, |e_2| *e_2 = BytecodeLabel::new());
-            v_1
-        };
+        let mut label = rt::room!([BytecodeLabel; 2]);
+        rt::construct_array(&raw mut label as *mut BytecodeLabel, rt::len(&raw const label), |e_1| {
+            *e_1 = BytecodeLabel::new()
+        });
         let mut done = BytecodeLabel::new();
         let mut done1 = BytecodeLabel::new();
         BytecodeArrayBuilder::JumpIfFalse(
@@ -7682,10 +7700,10 @@ impl InterpreterTest_InterpreterJumpConstantWith16BitOperand_Test {
         // Emit more than 16-bit immediate operands worth of code to jump over.
         BytecodeArrayBuilder::Bind(builder, &raw mut fake);
         for _ in 0..6600i32 {
-            BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::zero());
-            BytecodeArrayBuilder::BinaryOperation(builder, Token::kAdd, scratch, kFeedbackIsEmbedded);
-            BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, scratch);
-            BytecodeArrayBuilder::MoveRegister(builder, scratch, reg);
+            BytecodeArrayBuilder::LoadLiteral_Tagged_Smi(builder, Smi::zero()); // 1-byte
+            BytecodeArrayBuilder::BinaryOperation(builder, Token::kAdd, scratch, kFeedbackIsEmbedded); // 4-bytes
+            BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, scratch); // 4-bytes
+            BytecodeArrayBuilder::MoveRegister(builder, scratch, reg); // 6-bytes
         }
         BytecodeArrayBuilder::Bind(builder, &raw mut done);
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg);
@@ -8106,12 +8124,12 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
         let mut inputs: [i32; 14] =
             [kMinInt / 2, kMinInt / 4, -108733832, -999, -42, -2, -1, 0, 1, 2, 42, 12345678, kMaxInt / 4, kMaxInt / 2];
         let mut c: usize = 0;
-        while c < size_of::<[i8; 6]>() {
+        while c < rt::len(kComparisonTypes.p()) {
             let comparison = *(kComparisonTypes.p() as *const Token_Value).add(c);
             let mut i: usize = 0;
-            while i < size_of::<[i8; 14]>() {
+            while i < rt::len(&raw const inputs) {
                 let mut j: usize = 0;
-                while j < size_of::<[i8; 14]>() {
+                while j < rt::len(&raw const inputs) {
                     {
                         rt::local!(feedback_spec, FeedbackVectorSpec);
                         FeedbackVectorSpec::ctor(
@@ -8192,7 +8210,7 @@ impl InterpreterTest_InterpreterSmiComparisons_Test {
                             tester,
                             comparison,
                             comparison_bytecode_offset,
-                            2,
+                            /* feedback_value_offset= */ 2,
                         );
                         rt::check!(
                             CompareOperationFeedback::kSignedSmall == embedded_feedback,
@@ -8310,12 +8328,12 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut inputs: [f64; 7] = [f64::MIN_POSITIVE, f64::MAX, -0.001, 0.01, 0.1000001, 1e99, -1e-99];
         let mut c: usize = 0;
-        while c < size_of::<[i8; 6]>() {
+        while c < rt::len(kComparisonTypes.p()) {
             let comparison = *(kComparisonTypes.p() as *const Token_Value).add(c);
             let mut i: usize = 0;
-            while i < size_of::<[i8; 7]>() {
+            while i < rt::len(&raw const inputs) {
                 let mut j: usize = 0;
-                while j < size_of::<[i8; 7]>() {
+                while j < rt::len(&raw const inputs) {
                     {
                         rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
@@ -8415,7 +8433,7 @@ impl InterpreterTest_InterpreterHeapNumberComparisons_Test {
                             tester,
                             comparison,
                             comparison_bytecode_offset,
-                            2,
+                            /* feedback_value_offset= */ 2,
                         );
                         rt::check!(
                             CompareOperationFeedback::kNumber == embedded_feedback,
@@ -8538,12 +8556,12 @@ impl InterpreterTest_InterpreterBigIntComparisons_Test {
             AstBigInt::new(c"0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF".as_ptr()),
         ];
         let mut c: usize = 0;
-        while c < size_of::<[i8; 6]>() {
+        while c < rt::len(kComparisonTypes.p()) {
             let comparison = *(kComparisonTypes.p() as *const Token_Value).add(c);
             let mut i: usize = 0;
-            while i < size_of::<[i8; 3]>() {
+            while i < rt::len(&raw const inputs) {
                 let mut j: usize = 0;
-                while j < size_of::<[i8; 3]>() {
+                while j < rt::len(&raw const inputs) {
                     {
                         rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
@@ -8631,7 +8649,7 @@ impl InterpreterTest_InterpreterBigIntComparisons_Test {
                             tester,
                             comparison,
                             comparison_bytecode_offset,
-                            2,
+                            /* feedback_value_offset= */ 2,
                         );
                         rt::check!(CompareOperationFeedback::kBigInt == embedded_feedback || CompareOperationFeedback::kBigInt64 == embedded_feedback, V8_Fatal, c"CompareOperationFeedback::kBigInt == embedded_feedback || CompareOperationFeedback::kBigInt64 == embedded_feedback");
                     }
@@ -8751,12 +8769,12 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
         string::ctor_0((inputs as *mut string).add(5), c"Foo".as_ptr(), rt::zeroed!(allocator<i8>));
         let _inputs = rt::guard(inputs);
         let mut c: usize = 0;
-        while c < size_of::<[i8; 6]>() {
+        while c < rt::len(kComparisonTypes.p()) {
             let comparison = *(kComparisonTypes.p() as *const Token_Value).add(c);
             let mut i: usize = 0;
-            while i < size_of::<[i8; 6]>() {
+            while i < rt::len(inputs) {
                 let mut j: usize = 0;
-                while j < size_of::<[i8; 6]>() {
+                while j < rt::len(inputs) {
                     {
                         rt::local!(ast_factory, AstValueFactory);
                         AstValueFactory::ctor(
@@ -8871,7 +8889,7 @@ impl InterpreterTest_InterpreterStringComparisons_Test {
                             tester,
                             comparison,
                             comparison_bytecode_offset,
-                            2,
+                            /* feedback_value_offset= */ 2,
                         );
                         let expected_feedback = if Token::IsOrderedRelationalCompareOp(comparison) {
                             CompareOperationFeedback::kString
@@ -9018,12 +9036,12 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
         let mut inputs: [*const i8; 5] =
             [c"-1.77".as_ptr(), c"-40.333".as_ptr(), c"0.01".as_ptr(), c"55.77e50".as_ptr(), c"2.01".as_ptr()];
         let mut c: usize = 0;
-        while c < size_of::<[i8; 6]>() {
+        while c < rt::len(kComparisonTypes.p()) {
             let comparison = *(kComparisonTypes.p() as *const Token_Value).add(c);
             let mut i: usize = 0;
-            while i < size_of::<[i8; 5]>() {
+            while i < rt::len(&raw const inputs) {
                 let mut j: usize = 0;
-                while j < size_of::<[i8; 5]>() {
+                while j < rt::len(&raw const inputs) {
                     // We test the case where either the lhs or the rhs is a string...
                     {
                         let mut t_1 =
@@ -9092,6 +9110,8 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                         BytecodeArrayBuilder::register_allocator(builder),
                                     );
                                     if which_side == kRhsIsString {
+                                        // Comparison with HeapNumber on the lhs and String on the rhs.
+
                                         BytecodeArrayBuilder::StoreAccumulatorInRegister(
                                             BytecodeArrayBuilder::LoadLiteral(builder, lhs),
                                             lhs_reg,
@@ -9111,6 +9131,8 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                     } else {
                                         let _cmp = base_CmpEQImpl_T_T_424_d44c1(which_side, kLhsIsString);
                                         rt::check!(_cmp, V8_Fatal, c"which_side == kLhsIsString");
+                                        // Comparison with String on the lhs and HeapNumber on the rhs.
+
                                         if string_type == kInternalizedStringConstant {
                                             // lhs string is internalized
                                             BytecodeArrayBuilder::LoadLiteral_AstRawString_ptr(
@@ -9182,8 +9204,9 @@ impl InterpreterTest_InterpreterMixedComparisons_Test {
                                             tester,
                                             comparison,
                                             comparison_bytecode_offset,
-                                            2,
+                                            /* feedback_value_offset= */ 2,
                                         );
+                                    // Comparison with a number and string collects kAny feedback.
                                     let _cmp =
                                         base_CmpEQImpl_T_T_424_d44c1(CompareOperationFeedback::kAny, embedded_feedback);
                                     rt::check!(_cmp, V8_Fatal, c"CompareOperationFeedback::kAny == embedded_feedback");
@@ -9326,9 +9349,9 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
         let mut inputs: [*const i8; 5] =
             [c"-1.77".as_ptr(), c"-40.333".as_ptr(), c"0.01".as_ptr(), c"55.77e5".as_ptr(), c"2.01".as_ptr()];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const inputs) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(&raw const inputs) {
                 let lhs = StringToDouble(*(&raw mut inputs as *mut *const i8).add(i), NO_CONVERSION_FLAG, 0.0);
                 let rhs = StringToDouble(*(&raw mut inputs as *mut *const i8).add(j), NO_CONVERSION_FLAG, 0.0);
                 let lhs_obj =
@@ -9373,9 +9396,9 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
         let mut inputs_str: [*const i8; 6] =
             [c"A".as_ptr(), c"abc".as_ptr(), c"z".as_ptr(), rt::EMPTY.as_ptr(), c"Foo!".as_ptr(), c"Foo".as_ptr()];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const inputs_str) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 6]>() {
+            while j < rt::len(&raw const inputs_str) {
                 let lhs_obj = Handle::<Object>::new_T_172::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         factory as *mut FactoryBase<Factory>,
@@ -9425,9 +9448,9 @@ impl InterpreterTest_InterpreterStrictNotEqual_Test {
         // Test passing doubles.
         let mut inputs_number: [f64; 7] = [f64::MIN_POSITIVE, f64::MAX, -0.001, 0.01, 0.1000001, 1e99, -1e-99];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 7]>() {
+        while i < rt::len(&raw const inputs_number) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 7]>() {
+            while j < rt::len(&raw const inputs_number) {
                 let lhs_obj = Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<
                     Factory,
                 >::NewNumber::<0>(
@@ -9577,7 +9600,7 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
         ));
         let mut inputs: [pair_Handle_Object_LiteralFlag; 12] = [pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Smi>(handle_Smi(Smi::FromInt(24), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)), test_type_of_flags_literal_flag::kNumber), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(factory as *mut FactoryBase<Factory>, 2.5), test_type_of_flags_literal_flag::kNumber), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<String_>(FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"foo".as_ptr(), allocation_type::kYoung), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<String_>(FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(factory as *mut FactoryBase<Factory>, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"foo".as_ptr(), allocation_type::kYoung), FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(factory as *mut FactoryBase<Factory>, c"bar".as_ptr(), allocation_type::kYoung), allocation_type::kYoung).ToHandleChecked(), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<InternalizedString>(FactoryBase::<Factory>::internal_prototype_string_dca74(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kString), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Symbol>(Factory::NewSymbol(factory, allocation_type::kOld), test_type_of_flags_literal_flag::kSymbol), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<True>(FactoryBase::<Factory>::internal_true_value_175bd(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kBoolean), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kBoolean), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kUndefined), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<JSAny>(InterpreterTester::NewObject(c"(function() { return function() {}; })();".as_ptr()), test_type_of_flags_literal_flag::kFunction), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<JSAny>(InterpreterTester::NewObject(c"new Object();".as_ptr()), test_type_of_flags_literal_flag::kObject), pair_Handle_Object_LiteralFlag::new_LiteralFlag_ref::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>), test_type_of_flags_literal_flag::kObject)];
         let mut l: usize = 0;
-        while l < size_of::<[i8; 9]>() {
+        while l < rt::len(InterpreterTest_InterpreterCompareTypeOf_Test_TestBody_kLiterals.p()) {
             'next: {
                 let literal_flag = *(InterpreterTest_InterpreterCompareTypeOf_Test_TestBody_kLiterals.p()
                     as *const TestTypeOfFlags_LiteralFlag)
@@ -9624,7 +9647,7 @@ impl InterpreterTest_InterpreterCompareTypeOf_Test {
                 let mut callable = rt::room!(InterpreterCallableUndefinedReceiver_Handle_Object);
                 InterpreterTester::GetCallable_Handle_Object(&raw mut callable, tester);
                 let mut i: usize = 0;
-                while i < size_of::<[i8; 12]>() {
+                while i < rt::len(&raw const inputs) {
                     let return_value = DirectHandle::<Object>::internal_new_T_674_f08ef(
                         InterpreterCallableUndefinedReceiver_Handle_Object::call(
                             &raw mut callable,
@@ -9795,7 +9818,7 @@ impl InterpreterTest_InterpreterInstanceOf_Test {
             other,
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const cases) {
             {
                 let expected_value = i == 0;
                 rt::local!(feedback_spec, FeedbackVectorSpec);
@@ -9980,7 +10003,7 @@ impl InterpreterTest_InterpreterTestIn_Test {
         // Check for these properties on the array object
         let mut properties: [*const i8; 4] = [c"length".as_ptr(), c"fuzzle".as_ptr(), c"x".as_ptr(), c"0".as_ptr()];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const properties) {
             {
                 rt::local!(ast_factory, AstValueFactory);
                 AstValueFactory::ctor(
@@ -10364,7 +10387,7 @@ impl InterpreterTest_InterpreterUnaryNotNonBoolean_Test {
             ),
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const object_type_tuples) {
             {
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
@@ -10552,7 +10575,7 @@ impl InterpreterTest_InterpreterTypeof_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const typeof_vals) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -11042,7 +11065,7 @@ impl InterpreterTest_InterpreterRegExpLiterals_Test {
             )),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const literals) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -11246,7 +11269,7 @@ impl InterpreterTest_InterpreterArrayLiterals_Test {
             )),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const literals) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -11388,7 +11411,7 @@ impl InterpreterTest_InterpreterObjectLiterals_Test {
         ));
         let mut literals: [pair_const_i8_ptr_Handle_Object; 14] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<17, Handle<Undefined>>(c"return { }.name;".as_ptr() as *const [i8; 17], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<42, Handle<String_>>(c"return { name: 'string', val: 9.2 }.name;".as_ptr() as *const [i8; 42], Factory::NewStringFromStaticChars::<7>(factory, c"string".as_ptr() as *const [i8; 7], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<51, Handle<Smi>>(c"var a = 15; return { name: 'string', val: a }.val;".as_ptr() as *const [i8; 51], handle_Smi(Smi::FromInt(15), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<46, Handle<Smi>>(c"var a = 5; return { val: a, val: a + 1 }.val;".as_ptr() as *const [i8; 46], handle_Smi(Smi::FromInt(6), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<54, Handle<String_>>(c"return { func: function() { return 'test' } }.func();".as_ptr() as *const [i8; 54], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<52, Handle<String_>>(c"return { func(a) { return a + 'st'; } }.func('te');".as_ptr() as *const [i8; 52], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<37, Handle<Smi>>(c"return { get a() { return 22; } }.a;".as_ptr() as *const [i8; 37], handle_Smi(Smi::FromInt(22), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<115, Handle<String_>>(c"var a = { get b() { return this.x + 't'; },\n          set b(val) { this.x = val + 's' } };\na.b = 'te';\nreturn a.b;".as_ptr() as *const [i8; 115], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<33, Handle<Smi>>(c"var a = 123; return { 1: a }[1];".as_ptr() as *const [i8; 33], handle_Smi(Smi::FromInt(123), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Null>(make_pair_i8_array_ref_T_525::<51, Handle<Null>>(c"return Object.getPrototypeOf({ __proto__: null });".as_ptr() as *const [i8; 51], FactoryBase::<Factory>::internal_null_value_df4cf(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<40, Handle<Smi>>(c"var a = 'test'; return { [a]: 1 }.test;".as_ptr() as *const [i8; 40], handle_Smi(Smi::FromInt(1), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<56, Handle<String_>>(c"var a = 'test'; return { b: a, [a]: a + 'ing' }['test']".as_ptr() as *const [i8; 56], Factory::NewStringFromStaticChars::<8>(factory, c"testing".as_ptr() as *const [i8; 8], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<101, Handle<String_>>(c"var a = 'proto_str';\nvar b = { [a]: 1, __proto__: { var : a } };\nreturn Object.getPrototypeOf(b).var".as_ptr() as *const [i8; 101], Factory::NewStringFromStaticChars::<10>(factory, c"proto_str".as_ptr() as *const [i8; 10], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<68, Handle<Smi>>(c"var n = 'name';\nreturn { [n]: 'val', get a() { return 987 } }['a'];".as_ptr() as *const [i8; 68], handle_Smi(Smi::FromInt(987), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 14]>() {
+        while i < rt::len(&raw const literals) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -12079,7 +12102,7 @@ impl InterpreterTest_InterpreterContextVariables_Test {
         }
         let _context_vars = rt::guard(context_vars);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(context_vars) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -12254,7 +12277,7 @@ impl InterpreterTest_InterpreterContextParameters_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const context_params) {
             {
                 let mut source = rt::room!(string);
                 {
@@ -12472,7 +12495,7 @@ impl InterpreterTest_InterpreterOuterContextVariables_Test {
         string::ctor_0(footer, c"  }}  this.getInnerFunc = function() { return new Inner(20).innerFunc; }}var f = new Outer().getInnerFunc();".as_ptr(), rt::zeroed!(allocator<i8>));
         let _footer = rt::guard(footer);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const context_vars) {
             {
                 let mut source = rt::room!(string);
                 {
@@ -12681,7 +12704,7 @@ impl InterpreterTest_InterpreterComma_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const literals) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -12878,7 +12901,7 @@ impl InterpreterTest_InterpreterLogicalOr_Test {
             )),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const literals) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -13101,7 +13124,7 @@ impl InterpreterTest_InterpreterLogicalAnd_Test {
             )),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const literals) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -13239,7 +13262,7 @@ impl InterpreterTest_InterpreterTryCatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut catches: [pair_const_i8_ptr_Handle_Object; 4] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<55, Handle<Smi>>(c"var a = 1; try { a = 2 } catch(e) { a = 3 }; return a;".as_ptr() as *const [i8; 55], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<53, Handle<Smi>>(c"var a; try { undef.x } catch(e) { a = 2 }; return a;".as_ptr() as *const [i8; 53], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<57, Handle<Smi>>(c"var a; try { throw 1 } catch(e) { a = e + 2 }; return a;".as_ptr() as *const [i8; 57], handle_Smi(Smi::FromInt(3), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<103, Handle<Smi>>(c"var a; try { throw 1 } catch(e) { a = e + 2 };       try { throw a } catch(e) { a = e + 3 }; return a;".as_ptr() as *const [i8; 103], handle_Smi(Smi::FromInt(6), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const catches) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -13382,7 +13405,7 @@ impl InterpreterTest_InterpreterTryFinally_Test {
         let mut finallies: [pair_const_i8_ptr_Handle_Object; 9] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<64, Handle<String_>>(c"var a = 1; try { a = a + 1; } finally { a = a + 2; }; return a;".as_ptr() as *const [i8; 64], Factory::NewStringFromStaticChars::<3>(factory, c"R4".as_ptr() as *const [i8; 3], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<66, Handle<String_>>(c"var a = 1; try { a = 2; return 23; } finally { a = 3 }; return a;".as_ptr() as *const [i8; 66], Factory::NewStringFromStaticChars::<4>(factory, c"R23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<65, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { a = 3 }; return a;".as_ptr() as *const [i8; 65], Factory::NewStringFromStaticChars::<4>(factory, c"E23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<59, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { return a; };".as_ptr() as *const [i8; 59], Factory::NewStringFromStaticChars::<3>(factory, c"R2".as_ptr() as *const [i8; 3], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<59, Handle<String_>>(c"var a = 1; try { a = 2; throw 23; } finally { throw 42; };".as_ptr() as *const [i8; 59], Factory::NewStringFromStaticChars::<4>(factory, c"E42".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<103, Handle<String_>>(c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; break; } finally { a = 3; }} return a + i;".as_ptr() as *const [i8; 103], Factory::NewStringFromStaticChars::<4>(factory, c"R13".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<106, Handle<String_>>(c"var a = 1; for (var i = 10; i < 20; i += 5) {  try { a = 2; continue; } finally { a = 3; }} return a + i;".as_ptr() as *const [i8; 106], Factory::NewStringFromStaticChars::<4>(factory, c"R23".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<104, Handle<String_>>(c"var a = 1; try { a = 2;  try { a = 3; throw 23; } finally { a = 4; }} catch(e) { a = a + e; } return a;".as_ptr() as *const [i8; 104], Factory::NewStringFromStaticChars::<4>(factory, c"R27".as_ptr() as *const [i8; 4], allocation_type::kYoung))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<String_>(make_pair_i8_array_ref_T_525::<152, Handle<String_>>(c"var func_name;function tcf2(a) {  try { throw new Error('boom');}   catch(e) {return 153; }   finally {func_name = tcf2.name;}}tcf2();return func_name;".as_ptr() as *const [i8; 152], Factory::NewStringFromStaticChars::<6>(factory, c"Rtcf2".as_ptr() as *const [i8; 6], allocation_type::kYoung)))];
         let try_wrapper: *const i8 = c"(function() { try { return 'R' + f() } catch(e) { return 'E' + e }})()".as_ptr();
         let mut i: usize = 0;
-        while i < size_of::<[i8; 9]>() {
+        while i < rt::len(&raw const finallies) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -13587,7 +13610,7 @@ impl InterpreterTest_InterpreterThrow_Test {
         ];
         let try_wrapper: *const i8 = c"(function() { try { f(); } catch(e) { return e; }})()".as_ptr();
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const throws) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -13956,7 +13979,7 @@ impl InterpreterTest_InterpreterCountOperators_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 21]>() {
+        while i < rt::len(&raw const count_ops) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -14162,7 +14185,7 @@ impl InterpreterTest_InterpreterGlobalCountOperators_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const count_ops) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -14347,7 +14370,7 @@ impl InterpreterTest_InterpreterCompoundExpressions_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const compound_expr) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -14507,7 +14530,7 @@ impl InterpreterTest_InterpreterGlobalCompoundExpressions_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const compound_expr) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -14644,6 +14667,9 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
         let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         ));
+        // Check arguments are mapped in sloppy mode and unmapped in strict.
+        // Check arguments for duplicate parameters in sloppy mode.
+        // check rest parameters
         let mut create_args: [pair<*const i8, i32>; 17] = [
             make_pair_i8_array_ref_T_525::<38, i32>(
                 c"function f() { return arguments[0]; }".as_ptr() as *const [i8; 38],
@@ -14716,7 +14742,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
         ];
         // Test passing no arguments.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 17]>() {
+        while i < rt::len(&raw const create_args) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -14745,7 +14771,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
         }
         // Test passing one argument.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 17]>() {
+        while i < rt::len(&raw const create_args) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -14796,7 +14822,7 @@ impl InterpreterTest_InterpreterCreateArguments_Test {
         }
         // Test passing three argument.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 17]>() {
+        while i < rt::len(&raw const create_args) {
             {
                 let mut args: [Handle<Object>; 3] = [
                     Handle::<Object>::new_T_172::<Smi>(handle_Smi(
@@ -15043,7 +15069,7 @@ impl InterpreterTest_InterpreterConditional_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const conditional) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -15252,7 +15278,7 @@ impl InterpreterTest_InterpreterDelete_Test {
         ];
         // Test delete in sloppy mode
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const test_delete) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -15290,7 +15316,7 @@ impl InterpreterTest_InterpreterDelete_Test {
         }
         // Test delete in strict mode
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const test_delete) {
             {
                 let mut strict_test = rt::room!(string);
                 {
@@ -15445,9 +15471,12 @@ impl InterpreterTest_InterpreterDeleteSloppyUnqualifiedIdentifier_Test {
         ));
         // These tests generate a syntax error for strict mode. We don't
         // test for it here.
+        // TODO(mythria) When try-catch is implemented change the tests to check
+        // if delete actually deletes
+        // "try{return a.x;} catch(e) {return b;}\n"
         let mut test_delete: [pair_const_i8_ptr_Handle_Object; 3] = [make_pair_i8_array_ref_T_525::<141, Handle<Object>>(c"var sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nif (delete sloppy_a) {\n  return undefined;\n} else {\n  return sloppy_a.x;\n}\n".as_ptr() as *const [i8; 141], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(c"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_a;\nreturn sloppy_b;".as_ptr() as *const [i8; 78], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<78, Handle<Boolean>>(c"sloppy_a = { x:10, y:'abc'};\nvar sloppy_b = delete sloppy_c;\nreturn sloppy_b;".as_ptr() as *const [i8; 78], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const test_delete) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -15591,7 +15620,7 @@ impl InterpreterTest_InterpreterGlobalDelete_Test {
         ));
         let mut test_global_delete: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<86, Handle<Undefined>>(c"var a = { x:10, y:'abc', z:30.2 };\nfunction f() {\n  delete a.x;\n  return a.x;\n}\nf();\n".as_ptr() as *const [i8; 86], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), make_pair_i8_array_ref_T_525::<88, Handle<Object>>(c"var b = {1:10, 2:'abc', 3:30.2 };\nfunction f() {\n  delete b[2];\n  return b[1];\n }\nf();\n".as_ptr() as *const [i8; 88], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), make_pair_i8_array_ref_T_525::<102, Handle<Object>>(c"var c = { x:10, y:'abc', z:30.2 };\nfunction f() {\n   var d = c;\n   delete d.y;\n   return d.x;\n}\nf();\n".as_ptr() as *const [i8; 102], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(10).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<65, Handle<Boolean>>(c"e = { x:10, y:'abc' };\nfunction f() {\n  return delete e;\n}\nf();\n".as_ptr() as *const [i8; 65], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<69, Handle<Boolean>>(c"var g = { x:10, y:'abc' };\nfunction f() {\n  return delete g;\n}\nf();\n".as_ptr() as *const [i8; 69], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, false))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<89, Handle<Boolean>>(c"function f() {\n  var obj = {h:10, f1() {return delete this;}};\n  return obj.f1();\n}\nf();".as_ptr() as *const [i8; 89], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Boolean>(make_pair_i8_array_ref_T_525::<147, Handle<Boolean>>(c"function f() {\n  var obj = {h:10,\n             f1() {\n              'use strict';\n              return delete this.h;}};\n  return obj.f1();\n}\nf();".as_ptr() as *const [i8; 147], FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(factory as *mut FactoryBase<Factory>, true)))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 7]>() {
+        while i < rt::len(&raw const test_global_delete) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -15726,7 +15755,7 @@ impl InterpreterTest_InterpreterBasicLoops_Test {
         ));
         let mut loops: [pair_const_i8_ptr_Handle_Object; 11] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<75, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (a) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n".as_ptr() as *const [i8; 75], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(c"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n".as_ptr() as *const [i8; 70], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<61, Handle<HeapNumber>>(c"var b = 1;\nfor ( var a = 10; a; a--) {\n  b *= 2;\n}\nreturn b;".as_ptr() as *const [i8; 61], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<79, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (a > 0) {\n  b = b * 2;\n  a = a - 1;\n};\nreturn b;\n".as_ptr() as *const [i8; 79], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<70, Handle<Smi>>(c"var a = 1; var b = 1;\ndo {\n  b = b * 2;\n  --a;\n} while(a);\nreturn b;\n".as_ptr() as *const [i8; 70], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<65, Handle<HeapNumber>>(c"var b = 1;\nfor ( var a = 10; a > 0; a--) {\n  b *= 2;\n}\nreturn b;".as_ptr() as *const [i8; 65], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<78, Handle<Object>>(c"var a = 10; var b = 1;\nwhile (false) {\n  b = b * 2;\n  a = a - 1;\n}\nreturn b;\n".as_ptr() as *const [i8; 78], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(1).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<108, Handle<HeapNumber>>(c"var a = 10; var b = 1;\nwhile (true) {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;  continue;}\nreturn b;\n".as_ptr() as *const [i8; 108], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<HeapNumber>(make_pair_i8_array_ref_T_525::<100, Handle<HeapNumber>>(c"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(true);\nreturn b;\n".as_ptr() as *const [i8; 100], FactoryBase::<Factory>::NewHeapNumber::<0>(factory as *mut FactoryBase<Factory>, 1024.0))), make_pair_i8_array_ref_T_525::<101, Handle<Object>>(c"var a = 10; var b = 1;\ndo {\n  b = b * 2;\n  a = a - 1;\n  if (a == 0) break;} while(false);\nreturn b;\n".as_ptr() as *const [i8; 101], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(2).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), make_pair_i8_array_ref_T_525::<81, Handle<Object>>(c"var a = 10; var b = 1;\nfor ( a = 1, b = 30; false; ) {\n  b = b * 2;\n}\nreturn b;\n".as_ptr() as *const [i8; 81], Handle::<Object>::new_Tagged_Object_Isolate_ptr(Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(30).base), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 11]>() {
+        while i < rt::len(&raw const loops) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -15862,6 +15891,10 @@ impl InterpreterTest_InterpreterForIn_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // This is to test if value is loaded
+        // back from accumulator before storing
+        // This is to test if value is loaded
+        // back from accumulator before
         let mut for_in_samples: [pair<*const i8, i32>; 18] = [
             pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 54]>(c"var r = -1;\nfor (var a in null) { r = a; }\nreturn r;\n".as_ptr() as *const [i8; 54], -1),
             pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 59]>(c"var r = -1;\nfor (var a in undefined) { r = a; }\nreturn r;\n".as_ptr() as *const [i8; 59], -1),
@@ -15879,8 +15912,8 @@ impl InterpreterTest_InterpreterForIn_Test {
             pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 107]>(c"var r = [ 3 ];\nvar data = {1:0, 10:1, 100:2, 1000:3};\nfor (r['100'] in data) {\n}\nreturn Number(r['100']);\n".as_ptr() as *const [i8; 107], 1000),
             pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 218]>(c"var obj = {}\nvar descObj = new Boolean(false);\nvar accessed = 0;\ndescObj.enumerable = true;\nObject.defineProperties(obj, { prop:descObj });\nfor (var p in obj) {\n  if (p === 'prop') { accessed = 1; }\n}\nreturn accessed;".as_ptr() as *const [i8; 218], 1),
             pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 962]>(c"var appointment = {};\nObject.defineProperty(appointment, 'startTime', {\n    value: 1001,\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\nObject.defineProperty(appointment, 'name', {\n    value: 'NAME',\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\nvar meeting = Object.create(appointment);\nObject.defineProperty(meeting, 'conferenceCall', {\n    value: 'In-person meeting',\n    writable: false,\n    enumerable: false,\n    configurable: true\n});\n\nvar teamMeeting = Object.create(meeting);\n\nvar flags = 0;\nfor (var p in teamMeeting) {\n    if (p === 'startTime') {\n        flags |= 1;\n    }\n    if (p === 'name') {\n        flags |= 2;\n    }\n    if (p === 'conferenceCall') {\n        flags |= 4;\n    }\n}\n\nvar hasOwnProperty = !teamMeeting.hasOwnProperty('name') &&\n    !teamMeeting.hasOwnProperty('startTime') &&\n    !teamMeeting.hasOwnProperty('conferenceCall');\nif (!hasOwnProperty) {\n    flags |= 8;\n}\nreturn flags;\n".as_ptr() as *const [i8; 962], 0),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 136]>(c"var data = {x:23, y:34};\n var result = 0;\nvar o = {};\nvar arr = [o];\nfor (arr[0].p in data)\n  result += data[arr[0].p];\nreturn result;\n".as_ptr() as *const [i8; 136], 57),
-            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 127]>(c"var data = {x:23, y:34};\nvar result = 0;\nvar o = {};\nvar i = 0;\nfor (o[i++] in data)\n  result += data[o[i-1]];\nreturn result;\n".as_ptr() as *const [i8; 127], 57),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 136]>(/* named properties. */ c"var data = {x:23, y:34};\n var result = 0;\nvar o = {};\nvar arr = [o];\nfor (arr[0].p in data)\n  result += data[arr[0].p];\nreturn result;\n".as_ptr() as *const [i8; 136], 57),
+            pair::<*const i8, i32>::__Cr_new_T_T_155_6ee25::<[i8; 127]>(/* storing keyed properties. */ c"var data = {x:23, y:34};\nvar result = 0;\nvar o = {};\nvar i = 0;\nfor (o[i++] in data)\n  result += data[o[i-1]];\nreturn result;\n".as_ptr() as *const [i8; 127], 57),
         ];
         // Two passes are made for this test. On the first, 8-bit register
         // operands are employed, and on the 16-bit register operands are
@@ -15901,7 +15934,7 @@ impl InterpreterTest_InterpreterForIn_Test {
                 }
             }
             let mut i: usize = 0;
-            while i < size_of::<[i8; 18]>() {
+            while i < rt::len(&raw const for_in_samples) {
                 {
                     rt::local!(body_os, ostringstream);
                     ostringstream::ctor(body_os);
@@ -16055,7 +16088,7 @@ impl InterpreterTest_InterpreterForOf_Test {
         ));
         let mut for_of: [pair_const_i8_ptr_Handle_Object; 12] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<81, Smi>(c"function f() {\n  var r = 0;\n  for (var a of [0,6,7,9]) { r += a; }\n  return r;\n}".as_ptr() as *const [i8; 81], handle_Smi(Smi::FromInt(22), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<84, String_>(c"function f() {\n  var r = '';\n  for (var a of 'foobar') { r = a + r; }\n  return r;\n}".as_ptr() as *const [i8; 84], Factory::NewStringFromStaticChars::<7>(factory, c"raboof".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(c"function f() {\n  var a = [1, 2, 3];\n  a.name = 4;\n  var r = 0;\n  for (var x of a) { r += x; }\n  return r;\n}".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(6), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[0]; r += a; } return r; }".as_ptr() as *const [i8; 112], Factory::NewStringFromStaticChars::<4>(factory, c"123".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data[2]; r += a; } return r; }".as_ptr() as *const [i8; 112], Factory::NewStringFromStaticChars::<12>(factory, c"12undefined".as_ptr() as *const [i8; 12], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<109, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3]; \n  for (a of data) { delete data; r += a; } return r; }".as_ptr() as *const [i8; 109], Factory::NewStringFromStaticChars::<4>(factory, c"123".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<133, String_>(c"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') break;\n    r += a;\n  }\n  return r;\n}".as_ptr() as *const [i8; 133], Factory::NewStringFromStaticChars::<4>(factory, c"foo".as_ptr() as *const [i8; 4], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<136, String_>(c"function f() {\n  var r = '';\n  var input = 'foobar';\n  for (var a of input) {\n    if (a == 'b') continue;\n    r += a;\n  }\n  return r;\n}".as_ptr() as *const [i8; 136], Factory::NewStringFromStaticChars::<6>(factory, c"fooar".as_ptr() as *const [i8; 6], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[2] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<7>(factory, c"125674".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[4] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<8>(factory, c"1234567".as_ptr() as *const [i8; 8], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<116, String_>(c"function f() {\n  var r = '';\n  var data = [1, 2, 3, 4]; \n  for (a of data) { data[5] = 567; r += a; }\n  return r;\n}".as_ptr() as *const [i8; 116], Factory::NewStringFromStaticChars::<17>(factory, c"1234undefined567".as_ptr() as *const [i8; 17], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<346, String_>(c"function f() {\n  var r = '';\n  var obj = new Object();\n  obj[Symbol.iterator] = function() { return {\n    index: 3,\n    data: ['a', 'b', 'c', 'd'],    next: function() {      return {        done: this.index == -1,\n        value: this.index < 0 ? undefined : this.data[this.index--]\n      }\n    }\n    }}\n  for (a of obj) { r += a }\n  return r;\n}".as_ptr() as *const [i8; 346], Factory::NewStringFromStaticChars::<5>(factory, c"dcba".as_ptr() as *const [i8; 5], allocation_type::kYoung))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const for_of) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -16192,7 +16225,7 @@ impl InterpreterTest_InterpreterSwitch_Test {
         ));
         let mut switch_ops: [pair_const_i8_ptr_Handle_Object; 8] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: return 2;\n case 2: return 3;\n}\n".as_ptr() as *const [i8; 64], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<81, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 2: a = 2; break;\n case 1: a = 3; break;\n}\nreturn a;".as_ptr() as *const [i8; 81], handle_Smi(Smi::FromInt(3), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<90, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: a = 2; // fall-through\n case 2: a = 3; break;\n}\nreturn a;".as_ptr() as *const [i8; 90], handle_Smi(Smi::FromInt(3), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<87, Handle<Undefined>>(c"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n}\nreturn undefined;".as_ptr() as *const [i8; 87], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<109, Handle<Smi>>(c"var a = 100;\nswitch(a) {\n case 1: return 100;\n case 2: return 200;\n default: return 300;\n}\nreturn undefined;".as_ptr() as *const [i8; 109], handle_Smi(Smi::FromInt(300), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<108, Handle<Smi>>(c"var a = 100;\nswitch(typeof(a)) {\n case 'string': return 1;\n case 'number': return 2;\n default: return 3;\n}\n".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(2), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<123, Handle<Smi>>(c"var a = 100;\nswitch(a) {\n case a += 20: return 1;\n case a -= 10: return 2;\n case a -= 10: return 3;\n default: return 3;\n}\n".as_ptr() as *const [i8; 123], handle_Smi(Smi::FromInt(3), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<164, Handle<Smi>>(c"var a = 1;\nswitch(a) {\n case 1: \n   switch(a + 1) {\n      case 2 : a += 1; break;\n      default : a += 2; break;\n   }  // fall-through\n case 2: a += 3;\n}\nreturn a;".as_ptr() as *const [i8; 164], handle_Smi(Smi::FromInt(5), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const switch_ops) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -16334,7 +16367,7 @@ impl InterpreterTest_InterpreterSloppyThis_Test {
         ));
         let mut sloppy_this: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<64, Handle<Smi>>(c"var global_val = 100;\nfunction f() { return this.global_val; }\n".as_ptr() as *const [i8; 64], handle_Smi(Smi::FromInt(100), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<93, Handle<Smi>>(c"var global_val = 110;\nfunction g() { return this.global_val; };function f() { return g(); }\n".as_ptr() as *const [i8; 93], handle_Smi(Smi::FromInt(110), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Smi>(make_pair_i8_array_ref_T_525::<106, Handle<Smi>>(c"var global_val = 110;\nfunction g() { return this.global_val };function f() { 'use strict'; return g(); }\n".as_ptr() as *const [i8; 106], handle_Smi(Smi::FromInt(110), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<45, Handle<Undefined>>(c"function f() { 'use strict'; return this; }\n".as_ptr() as *const [i8; 45], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>))), pair_const_i8_ptr_Handle_Object::__Cr_new_T_185_8bf81::<Undefined>(make_pair_i8_array_ref_T_525::<74, Handle<Undefined>>(c"function g() { 'use strict'; return this; };function f() { return g(); }\n".as_ptr() as *const [i8; 74], FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>)))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const sloppy_this) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -16767,7 +16800,7 @@ impl InterpreterTest_InterpreterAssignmentInExpressions_Test {
         ];
         let arg_value: i32 = 40;
         let mut i: usize = 0;
-        while i < size_of::<[i8; 21]>() {
+        while i < rt::len(&raw const samples) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -16947,7 +16980,7 @@ impl InterpreterTest_InterpreterToName_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const to_name_tests) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -17090,7 +17123,7 @@ impl InterpreterTest_TemporaryRegisterAllocation_Test {
         ));
         let mut reg_tests: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<106, internal_Union_e13b5<Smi, HeapNumber>>(c"function add(a, b, c) {   return a + b + c;}function f() {  var a = 10, b = 10;   return add(a, b++, b);}".as_ptr() as *const [i8; 106], FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 31)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<131, internal_Union_e13b5<Smi, HeapNumber>>(c"function add(a, b, c, d) {  return a + b + c + d;}function f() {  var x = 10, y = 20, z = 30;  return x + add(x, (y= x++), x, z);}".as_ptr() as *const [i8; 131], FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, 71))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const reg_tests) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -17272,7 +17305,7 @@ impl InterpreterTest_InterpreterLookupSlot_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const lookup_slot) {
             {
                 let mut script = rt::room!(string);
                 {
@@ -17433,6 +17466,8 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
         let inner_function_prologue: *const i8 = c"function inner() {".as_ptr();
         let inner_function_epilogue: *const i8 = c"};".as_ptr();
         let outer_function_epilogue: *const i8 = c"return inner();".as_ptr();
+        // Eval in inner context.
+        // Eval in outer context.
         let mut lookup_slot: [tuple_const_i8_ptr_c33f; 6] = [
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<11, 20>(
@@ -17508,7 +17543,7 @@ impl InterpreterTest_InterpreterLookupContextSlot_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const lookup_slot) {
             {
                 let mut body = rt::room!(string);
                 {
@@ -17707,6 +17742,8 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
         let inner_function_prologue: *const i8 = c"function inner() {".as_ptr();
         let inner_function_epilogue: *const i8 = c"};".as_ptr();
         let outer_function_epilogue: *const i8 = c"return inner();".as_ptr();
+        // Eval in inner context.
+        // Eval in outer context.
         let mut lookup_slot: [tuple_const_i8_ptr_c33f; 6] = [
             tuple_const_i8_ptr_c33f::new_const_i8_ptr_8542(
                 &mut make_tuple_i8_array_ref_i8_array_ref_Handle_Smi_ref_1148::<7, 20>(
@@ -17782,7 +17819,7 @@ impl InterpreterTest_InterpreterLookupGlobalSlot_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const lookup_slot) {
             {
                 let mut body = rt::room!(string);
                 {
@@ -18010,7 +18047,7 @@ impl InterpreterTest_InterpreterCallLookupSlot_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const call_lookup) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -18262,7 +18299,7 @@ impl InterpreterTest_InterpreterLookupSlotWide_Test {
         }
         let _lookup_slot = rt::guard(&raw mut lookup_slot);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const lookup_slot) {
             {
                 let mut script = rt::room!(string);
                 {
@@ -18443,7 +18480,7 @@ impl InterpreterTest_InterpreterDeleteLookupSlot_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const delete_lookup_slot) {
             {
                 let mut script = rt::room!(string);
                 {
@@ -18961,7 +18998,7 @@ impl InterpreterTest_InterpreterEval_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 16]>() {
+        while i < rt::len(&raw const eval) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -19129,7 +19166,7 @@ impl InterpreterTest_InterpreterEvalParams_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const eval_params) {
             {
                 let mut source = rt::room!(string);
                 {
@@ -19304,7 +19341,7 @@ impl InterpreterTest_InterpreterEvalGlobal_Test {
         ));
         let mut eval_global: [pair_const_i8_ptr_Handle_Object; 2] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<118, Smi>(c"function add_global() { eval('function test() { z = 33; }; test()'); };function f() { add_global(); return z; }; f();".as_ptr() as *const [i8; 118], handle_Smi(Smi::FromInt(33), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<164, String_>(c"function add_global() {\n eval('\"use strict\"; function test() { y = 33; };      try { test() } catch(e) {}');\n}\nfunction f() { add_global(); return typeof y; } f();".as_ptr() as *const [i8; 164], Factory::NewStringFromStaticChars::<10>(factory, c"undefined".as_ptr() as *const [i8; 10], allocation_type::kYoung))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const eval_global) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -19438,9 +19475,10 @@ impl InterpreterTest_InterpreterEvalVariableDecl_Test {
         let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         ));
+        // TODO(mythria): Add tests with const declarations.
         let mut eval_global: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<53, Smi>(c"function f() { eval('var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 53], handle_Smi(Smi::FromInt(11), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<65, Smi>(c"function f() { var x = 20; eval('var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 65], handle_Smi(Smi::FromInt(11), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<79, Smi>(c"function f() { var x = 20; eval('\"use strict\"; var x = 10; x++;'); return x; }".as_ptr() as *const [i8; 79], handle_Smi(Smi::FromInt(20), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<75, Smi>(c"function f() { var y = 30; eval('var x = {1:20}; x[2]=y;'); return x[2]; }".as_ptr() as *const [i8; 75], handle_Smi(Smi::FromInt(30), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<64, String_>(c"function f() { eval('var x = {name:\"test\"};'); return x.name; }".as_ptr() as *const [i8; 64], Factory::NewStringFromStaticChars::<5>(factory, c"test".as_ptr() as *const [i8; 5], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<94, String_>(c"function f() {  eval('var x = [{name:\"test\"}, {type:\"cc\"}];');  return x[1].type+x[0].name; }".as_ptr() as *const [i8; 94], Factory::NewStringFromStaticChars::<7>(factory, c"cctest".as_ptr() as *const [i8; 7], allocation_type::kYoung)), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<162, Smi>(c"function f() {\n var x = 3;\n var get_eval_x;\n eval('\"use strict\";       var x = 20;       get_eval_x = function func() {return x;};');\n return get_eval_x() + x;\n}".as_ptr() as *const [i8; 162], handle_Smi(Smi::FromInt(23), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 7]>() {
+        while i < rt::len(&raw const eval_global) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -19573,7 +19611,7 @@ impl InterpreterTest_InterpreterEvalFunctionDecl_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut eval_func_decl: [pair_const_i8_ptr_Handle_Object; 1] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<108, Smi>(c"function f() {\n var x = 3;\n eval('var x = 20;       function get_x() {return x;};');\n return get_x() + x;\n}".as_ptr() as *const [i8; 108], handle_Smi(Smi::FromInt(40), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 1]>() {
+        while i < rt::len(&raw const eval_func_decl) {
             {
                 rt::local!(tester, InterpreterTester);
                 InterpreterTester::ctor(
@@ -19781,6 +19819,8 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
             );
         }
         for i in 0..InterpreterTest_InterpreterWideRegisterArithmetic_Test_TestBody_kMaxRegisterForTest {
+            //
+            //
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_usize(
@@ -19799,7 +19839,7 @@ impl InterpreterTest_InterpreterWideRegisterArithmetic_Test {
                     c";\n".as_ptr(),
                 ),
                 c"  }\n".as_ptr(),
-            );
+            ); //
         }
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  return retval;\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"}\n".as_ptr());
@@ -20553,7 +20593,7 @@ impl InterpreterTest_InterpreterWithStatement_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const with_stmt) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -20691,7 +20731,7 @@ impl InterpreterTest_InterpreterClassLiterals_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut examples: [pair_const_i8_ptr_Handle_Object; 7] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<104, Smi>(c"class C {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nreturn new C(99).method();".as_ptr() as *const [i8; 104], handle_Smi(Smi::FromInt(99), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<115, Smi>(c"class C {\n  constructor(x) { this.x_ = x; }\n  static static_method(x) { return x; }\n}\nreturn C.static_method(101);".as_ptr() as *const [i8; 115], handle_Smi(Smi::FromInt(101), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<55, Smi>(c"class C {\n  get x() { return 102; }\n}\nreturn new C().x".as_ptr() as *const [i8; 55], handle_Smi(Smi::FromInt(102), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<56, Smi>(c"class C {\n  static get x() { return 103; }\n}\nreturn C.x".as_ptr() as *const [i8; 56], handle_Smi(Smi::FromInt(103), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<148, Smi>(c"class C {\n  constructor() { this.x_ = 0; }  set x(value) { this.x_ = value; }\n  get x() { return this.x_; }\n}\nvar c = new C();c.x = 104;return c.x;".as_ptr() as *const [i8; 148], handle_Smi(Smi::FromInt(104), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<112, Smi>(c"var x = 0;class C {\n  static set x(value) { x = value; }\n  static get x() { return x; }\n}\nC.x = 105;return C.x;".as_ptr() as *const [i8; 112], handle_Smi(Smi::FromInt(105), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<78, Smi>(c"var method = 'f';class C {\n  [method]() { return 106; }\n}\nreturn new C().f();".as_ptr() as *const [i8; 78], handle_Smi(Smi::FromInt(106), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 7]>() {
+        while i < rt::len(&raw const examples) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -20830,7 +20870,7 @@ impl InterpreterTest_InterpreterClassAndSuperClass_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut examples: [pair_const_i8_ptr_Handle_Object; 5] = [pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<222, Smi>(c"class A {\n  constructor(x) { this.x_ = x; }\n  method() { return this.x_; }\n}\nclass B extends A {\n   constructor(x, y) { super(x); this.y_ = y; }\n   method() { return super.method() + 1; }\n}\nreturn new B(998, 0).method();\n".as_ptr() as *const [i8; 222], handle_Smi(Smi::FromInt(999), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<197, Smi>(c"class A {\n  constructor() { this.x_ = 2; this.y_ = 3; }\n}\nclass B extends A {\n  constructor() { super(); }  method() { this.x_++; this.y_++; return this.x_ + this.y_; }\n}\nreturn new B().method();\n".as_ptr() as *const [i8; 197], handle_Smi(Smi::FromInt(7), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<138, Smi>(c"var calls = 0;\nclass B {}\nB.prototype.x = 42;\nclass C extends B {\n  constructor() {\n    super();\n    calls++;\n  }\n}\nnew C;\nreturn calls;\n".as_ptr() as *const [i8; 138], handle_Smi(Smi::FromInt(1), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<168, Smi>(c"class A {\n  method() { return 1; }\n  get x() { return 2; }\n}\nclass B extends A {\n  method() { return super.x === 2 ? super.method() : -1; }\n}\nreturn new B().method();\n".as_ptr() as *const [i8; 168], handle_Smi(Smi::FromInt(1), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>))), pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<77, Smi>(c"var object = { setY(v) { super.y = v; }};\nobject.setY(10);\nreturn object.y;\n".as_ptr() as *const [i8; 77], handle_Smi(Smi::FromInt(10), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>)))];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const examples) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -20970,6 +21010,7 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
         let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         ));
+        // const declarations are block scoped.
         let mut const_decl: [pair_const_i8_ptr_Handle_Object; 12] = [
             pair_const_i8_ptr_Handle_Object::new_i8_array_ref_T_155::<23, Smi>(
                 c"const x = 3; return x;".as_ptr() as *const [i8; 23],
@@ -21078,7 +21119,7 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
         ];
         // Tests for sloppy mode.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const const_decl) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -21116,7 +21157,7 @@ impl InterpreterTest_InterpreterConstDeclaration_Test {
         }
         // Tests for strict mode.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const const_decl) {
             {
                 let mut strict_body = rt::room!(string);
                 {
@@ -21302,7 +21343,7 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
         ];
         // Tests for sloppy mode.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const const_decl) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -21340,7 +21381,7 @@ impl InterpreterTest_InterpreterConstDeclarationLookupSlots_Test {
         }
         // Tests for strict mode.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const const_decl) {
             {
                 let mut strict_body = rt::room!(string);
                 {
@@ -21550,7 +21591,7 @@ impl InterpreterTest_InterpreterConstInLookupContextChain_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const const_decl) {
             {
                 let mut script = rt::room!(string);
                 {
@@ -21740,7 +21781,7 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
         ];
         // Tests for sloppy mode.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const const_decl) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -21780,7 +21821,7 @@ impl InterpreterTest_InterpreterIllegalConstDeclaration_Test {
         }
         // Tests for strict mode.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const const_decl) {
             {
                 let mut strict_body = rt::room!(string);
                 {
@@ -21947,7 +21988,7 @@ impl InterpreterTest_InterpreterGenerators_Test {
             ),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const tests) {
             {
                 rt::local!(source, string);
                 InterpreterTester::SourceForBody(
@@ -22824,6 +22865,8 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom1stFrame_Test {
             rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
             rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
+        // The exception was caught but source positions were not retrieved from it so
+        // there should be no source position table.
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(
                 bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -23004,6 +23047,8 @@ impl InterpreterTest_InterpreterCollectSourcePositions_ThrowFrom2ndFrame_Test {
             rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
             rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         }
+        // The exception was caught but source positions were not retrieved from it so
+        // there should be no source position table.
         rt::check!(
             !BytecodeArray::HasSourcePositionTable(
                 bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -23599,7 +23644,7 @@ impl InterpreterTest_UnoptimizedFrameSlotAlignment_Test {
         }
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             *InterpreterTest_UnoptimizedFrameSlotAlignment_Test_TestBody_callback_count.p(),
-            (size_of::<[i8; 7]>() * 2) as i32,
+            (rt::len(&raw const sources) * 2) as i32,
         );
         rt::check!(_cmp, V8_Fatal, c"callback_count == static_cast<int>((sizeof(ArraySizeHelper(sources))) * 2)");
     }

@@ -17,17 +17,17 @@ use crate::src::parsing::parser_base::ParserBase_FunctionState;
 use crate::src::parsing::preparser::{PreParser, PreParserStatement};
 use crate::src::zone::zone_compact_set::ZoneCompactSet_Tag;
 
-// PointerWithPayload combines a PointerType* an a small PayloadType into
-// one. The bits of the storage type get packed into the lower bits of the
-// pointer that are free due to alignment. The user needs to specify how many
-// bits are needed to store the PayloadType, allowing Types that by default are
-// larger to be stored.
-//
-// Example:
-//   PointerWithPayload<int *, bool, 1> data_and_flag;
-//
-//   Here we store a bool that needs 1 bit of storage state into the lower bits
-//   of int *, which points to some int data;
+/// PointerWithPayload combines a PointerType* an a small PayloadType into
+/// one. The bits of the storage type get packed into the lower bits of the
+/// pointer that are free due to alignment. The user needs to specify how many
+/// bits are needed to store the PayloadType, allowing Types that by default are
+/// larger to be stored.
+///
+/// Example:
+///   PointerWithPayload<int *, bool, 1> data_and_flag;
+///
+///   Here we store a bool that needs 1 bit of storage state into the lower bits
+///   of int *, which points to some int data;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PointerWithPayload<PointerType, PayloadType, const NumPayloadBits: i32> {
@@ -81,6 +81,7 @@ impl<PointerType: Copy, const NumPayloadBits: i32> PointerWithPayload<PointerTyp
         Self { pointer_with_payload_: payload as usize, _of: std::marker::PhantomData }
     }
 
+    /// An optimized version of GetPointer for when we know the payload value.
     #[inline(always)]
     pub unsafe fn GetPointerWithKnownPayload<T: Copy>(self, payload: u32) -> *mut T {
         self.pointer_with_payload_.wrapping_sub(payload as usize) as *mut T

@@ -57,6 +57,9 @@ pub const kMaxUtf16CodeUnit: i32 = 0xffff;
 pub const kMaxUtf16CodeUnitU: u32 = 0xffff;
 
 impl Tree {
+    // -------------------------------------------------------------------
+    // Tree to graph conversion
+
     pub unsafe fn ToNode(this: *mut Self, compiler: *mut Compiler, on_success: *mut Node) -> *mut Node {
         // We try to remove entire subbranches of the node structure that can't
         // succeed by returning backtrack nodes instead of nodes that first match
@@ -118,7 +121,7 @@ pub unsafe fn CompareInverseRanges(
     special_class: *const i32,
     mut length: i32,
 ) -> bool {
-    length = length.wrapping_sub(1);
+    length = length.wrapping_sub(1); // Remove final marker.
     if ZoneList::<CharacterRange>::length(ranges) != (length >> 1).wrapping_add(1) {
         return false;
     }
@@ -141,7 +144,7 @@ pub unsafe fn CompareInverseRanges(
 }
 
 pub unsafe fn CompareRanges(ranges: *mut ZoneList<CharacterRange>, special_class: *const i32, mut length: i32) -> bool {
-    length = length.wrapping_sub(1);
+    length = length.wrapping_sub(1); // Remove final marker.
     if ZoneList::<CharacterRange>::length(ranges).wrapping_mul(2) != length {
         return false;
     }
@@ -159,6 +162,8 @@ pub unsafe fn CompareRanges(ranges: *mut ZoneList<CharacterRange>, special_class
 }
 
 impl ClassRanges {
+    /// TODO(lrn): Remove need for complex version if is_standard that
+    /// recognizes a mangled standard set and just do { return set_.is_special(); }
     pub unsafe fn is_standard(this: *mut Self, zone: *mut Zone) -> bool {
         // TODO(lrn): Remove need for this function, by not throwing away information
         // along the way.
@@ -226,6 +231,15 @@ impl UnicodeRangeSplitter {
         SmallVector_CharacterRange_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).lead_surrogates_);
         SmallVector_CharacterRange_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).trail_surrogates_);
         SmallVector_CharacterRange_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).non_bmp_);
+        // The unicode range splitter categorizes given character ranges into:
+        // - Code points from the BMP representable by one code unit.
+        // - Code points outside the BMP that need to be split into
+        // surrogate pairs.
+        // - Lone lead surrogates.
+        // - Lone trail surrogates.
+        // Lone surrogates are valid code points, even though no actual characters.
+        // They require special matching to make sure we do not split surrogate pairs.
+
         let mut i: i32 = 0;
         while i < ZoneList::<CharacterRange>::length(base) {
             Self::AddRange(this, *ZoneList::<CharacterRange>::at(base, i));
@@ -266,9 +280,9 @@ pub static UnicodeRangeSplitter_AddRange_kStarts: rt::Const<[u32; 5]> =
 pub static UnicodeRangeSplitter_AddRange_kEnds: rt::Const<[u32; 5]> =
     rt::Const::new([kLeadSurrogateStart - 1, kLeadSurrogateEnd, kTrailSurrogateEnd, kNonBmpStart - 1, kNonBmpEnd]);
 
-pub const UnicodeRangeSplitter_AddRange_kCount: i32 = size_of::<[i8; 5]>() as i32;
+pub const UnicodeRangeSplitter_AddRange_kCount: i32 = rt::len(UnicodeRangeSplitter_AddRange_kStarts.p()) as i32;
 
-// Translates between new and old V8-isms (SmallVector, ZoneList).
+/// Translates between new and old V8-isms (SmallVector, ZoneList).
 pub unsafe fn ToCanonicalZoneList(
     v: *const SmallVector_CharacterRange_8,
     zone: *mut Zone,
@@ -333,6 +347,19 @@ pub unsafe fn AddNonBmpSurrogatePairs(
     if non_bmp.is_null() {
         return;
     }
+    // Translate each 32-bit code point range into the corresponding 16-bit code
+    // unit representation consisting of the lead- and trail surrogate.
+    //
+    // The generated alternatives are grouped by the leading surrogate to avoid
+    // emitting excessive code. For example, for
+    //
+    //  { \ud800[\udc00-\udc01]
+    //  , \ud800[\udc05-\udc06]
+    //  }
+    //
+    // there's no need to emit matching code for the leading surrogate \ud800
+    // twice. We also create a dedicated grouping for full trailing ranges, i.e.
+    // [dc00-dfff].
     rt::local!(grouped_by_leading, ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr);
     ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr::ctor_Zone_ptr(grouped_by_leading, zone, 0);
     let _grouped_by_leading = rt::guard(grouped_by_leading);
@@ -583,6 +610,7 @@ pub unsafe fn AddLoneTrailSurrogates(
 }
 
 pub unsafe fn UnanchoredAdvance(compiler: *mut Compiler, on_success: *mut Node) -> *mut Node {
+    // This implements ES2015 21.2.5.2.3, AdvanceStringIndex.
     let node = Zone::internal_New_T_102_41a51::<UnanchoredAdvanceNode>(
         Compiler::zone(compiler),
         UnanchoredAdvanceNode::new(on_success, Compiler::flags(compiler)),
@@ -591,8 +619,11 @@ pub unsafe fn UnanchoredAdvance(compiler: *mut Compiler, on_success: *mut Node) 
 }
 
 impl CharacterRange {
-    // static
-    // Only for /ui and /vi, not for /i regexps.
+    /// Add case equivalent code points to ranges. Only used for /ui and /vi, not
+    /// for /i, as the semantics for non-unicode mode are slightly different.
+    /// See https://tc39.es/ecma262/#sec-runtime-semantics-canonicalize-ch Note 4.
+    /// static
+    /// Only for /ui and /vi, not for /i regexps.
     pub unsafe fn AddUnicodeCaseEquivalents(ranges: *mut ZoneList<Self>, zone: *mut Zone) {
         // Micro-optimization to avoid passing large ranges to UnicodeSet::closeOver.
         // See also https://crbug.com/v8/6727.
@@ -662,6 +693,13 @@ impl ClassRanges {
             return result as *mut Node;
         }
         if Self::is_negated(this) {
+            // With /v, character classes are never negated.
+            // https://tc39.es/ecma262/#sec-compileatom
+            // Atom :: CharacterClass
+            //   4. Assert: cc.[[Invert]] is false.
+            // Instead the complement is created when evaluating the class set.
+            // The only exception is the "nothing range" (negated everything), which is
+            // internally created for an empty set.
             let negated = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                 zone,
                 ZoneList::<CharacterRange>::new_i32(2, zone),
@@ -700,6 +738,7 @@ impl ClassRanges {
     }
 }
 
+/// Arbitrary.
 pub const ClassRanges_ToNodeImpl_kMaxRangesToInline: i32 = 32;
 
 impl ClassSetOperand {
@@ -902,7 +941,14 @@ impl ClassSetOperand {
 }
 
 impl ClassSetExpression {
-    // static
+    /// Recursively evaluates the tree rooted at |root|, computing the valid
+    /// CharacterRanges and strings after applying all set operations.
+    /// The original tree will be modified by this method, so don't store pointers
+    /// to inner nodes of the tree somewhere else!
+    /// Modifying the tree in-place saves memory and speeds up multiple calls of
+    /// the method (e.g. when unrolling quantifiers).
+    /// |temp_ranges| is used for intermediate results, passed as parameter to
+    /// avoid allocating new lists all the time.
     pub unsafe fn ComputeExpression(
         root: *mut Tree,
         temp_ranges: *mut ZoneList<CharacterRange>,
@@ -990,9 +1036,9 @@ pub unsafe fn CaseFoldingMode(flags: Flags<i32, i32>) -> CaseFolding_Mode {
     if IsEitherUnicode(flags) { case_folding_mode::kUnicode } else { case_folding_mode::kNonUnicode }
 }
 
-// Use the matcher's case equivalence (see
-// TextNode::GetCaseIndependentLetters). Full case folding would, for example,
-// conflate U+017F and 's' under /i.
+/// Use the matcher's case equivalence (see
+/// TextNode::GetCaseIndependentLetters). Full case folding would, for example,
+/// conflate U+017F and 's' under /i.
 pub unsafe fn CompareCaseInsensitive(mode: CaseFolding_Mode, a: u16, b: u16) -> i32 {
     if a == b {
         return 0;
@@ -1013,6 +1059,7 @@ pub unsafe fn Equals(ignore_case: bool, mode: CaseFolding_Mode, a: u16, b: u16) 
     if ignore_case {
         return CompareCaseInsensitive(mode, a, b) == 0;
     }
+    // Case-sensitive equality already checked above.
     false
 }
 
@@ -1027,9 +1074,9 @@ pub unsafe fn CharAtEquals(
 }
 
 impl Disjunction {
-    // We can stable sort runs of atoms, since the order does not matter if they
-    // start with different characters.
-    // Returns true if any consecutive atoms were found.
+    /// We can stable sort runs of atoms, since the order does not matter if they
+    /// start with different characters.
+    /// Returns true if any consecutive atoms were found.
     pub unsafe fn SortConsecutiveAtoms(this: *mut Self, compiler: *mut Compiler) -> bool {
         let alternatives = Self::alternatives(this);
         let length = ZoneList::<*mut Tree>::length(alternatives);
@@ -1056,6 +1103,9 @@ impl Disjunction {
                 }
                 i = i.wrapping_add(1);
             }
+            // Sort atoms to bring common prefixes together. A case-insensitive sort
+            // must preserve the order of alternatives whose first characters are
+            // equivalent: changing /is|I/ to /I|is/ would change the match result.
             if IsIgnoreCase(Compiler::flags(compiler)) {
                 let mode = CaseFoldingMode(Compiler::flags(compiler));
                 let compare_closure = Disjunction_SortConsecutiveAtoms_Lambda { mode };
@@ -1096,7 +1146,7 @@ impl Disjunction_SortConsecutiveAtoms_Lambda {
 }
 
 impl Disjunction {
-    // Optimizes ab|ac|az to a(?:b|c|d).
+    /// Optimizes ab|ac|az to a(?:b|c|d).
     pub unsafe fn RationalizeConsecutiveAtoms(this: *mut Self, compiler: *mut Compiler) {
         let zone = Compiler::zone(compiler);
         let alternatives = Self::alternatives(this);
@@ -1169,8 +1219,7 @@ impl Disjunction {
                     zone,
                     ZoneList::<*mut Tree>::new_i32(run_length, zone),
                 );
-                let mut j: i32 = 0;
-                while j < run_length {
+                for j in 0..run_length {
                     let this_3 = *ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_with_prefix));
                     if ((**(this_3 as *const *const Tree_vtable)).IsAtom)(this_3) {
                         let this_4 = *ZoneList::<*mut Tree>::at(alternatives, j.wrapping_add(first_with_prefix));
@@ -1217,7 +1266,6 @@ impl Disjunction {
                             );
                         }
                     }
-                    j = j.wrapping_add(1);
                 }
                 ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
                     pair,
@@ -1238,10 +1286,10 @@ impl Disjunction {
                 }
             }
         }
-        ZoneList::<*mut Tree>::Rewind(alternatives, write_posn);
+        ZoneList::<*mut Tree>::Rewind(alternatives, write_posn); // Trim end of array.
     }
 
-    // Optimizes b|c|z to [bcz].
+    /// Optimizes b|c|z to [bcz].
     pub unsafe fn FixSingleCharacterDisjunctions(this: *mut Self, compiler: *mut Compiler) {
         let zone = Compiler::zone(compiler);
         let alternatives = Self::alternatives(this);
@@ -1317,7 +1365,7 @@ impl Disjunction {
                 }
             }
         }
-        ZoneList::<*mut Tree>::Rewind(alternatives, write_posn);
+        ZoneList::<*mut Tree>::Rewind(alternatives, write_posn); // Trim end of array.
     }
 
     pub unsafe fn ToNodeImpl(this: *mut Self, compiler: *mut Compiler, on_success: *mut Node) -> *mut Node {
@@ -1345,8 +1393,7 @@ impl Disjunction {
             Compiler::zone(compiler),
             ChoiceNode::new(length, Compiler::flags(compiler), Compiler::zone(compiler)),
         );
-        let mut i: i32 = 0;
-        while i < length {
+        for i in 0..length {
             let alternative = GuardedAlternative::new(Tree::ToNode(
                 *ZoneList::<*mut Tree>::at(alternatives, i),
                 compiler,
@@ -1356,7 +1403,6 @@ impl Disjunction {
             if !((**(this_1 as *const *const Node_vtable)).IsBacktrack)(this_1) {
                 ChoiceNode::AddAlternative(result, alternative);
             }
-            i = i.wrapping_add(1);
         }
         let node_length = ZoneList::<GuardedAlternative>::length(ChoiceNode::alternatives(result));
         if node_length >= 2 {
@@ -1385,8 +1431,8 @@ impl Quantifier {
     }
 }
 
-// Desugar \b to (?<=\w)(?=\W)|(?<=\W)(?=\w) and
-//         \B to (?<=\w)(?=\w)|(?<=\W)(?=\W)
+/// Desugar \b to (?<=\w)(?=\W)|(?<=\W)(?=\w) and
+///         \B to (?<=\w)(?=\w)|(?<=\W)(?=\W)
 pub unsafe fn BoundaryAssertionAsLookaround(
     compiler: *mut Compiler,
     on_success: *mut Node,
@@ -1586,8 +1632,8 @@ impl Assertion {
                 let submatch_success = ActionNode::PositiveSubmatchSuccess(
                     stack_pointer_register,
                     position_register,
-                    0,
-                    -1,
+                    /* No captures inside. */ 0,
+                    /* Ignored if no captures. */ -1,
                     on_success,
                     Compiler::flags(compiler),
                 );
@@ -1623,7 +1669,7 @@ impl Assertion {
     }
 }
 
-// Alt A: \r\n atom then AT_END (inside the lookahead).
+/// Alt A: \r\n atom then AT_END (inside the lookahead).
 pub static Assertion_ToNodeImpl_kCrlf: rt::Const<[u16; 2]> = rt::Const::new([13, b'\n' as u16]);
 
 impl BackReference {
@@ -1806,7 +1852,6 @@ impl Capture {
         Self::ToNode(Self::body(this), compiler, on_success, this)
     }
 
-    // static
     pub unsafe fn ToNode(
         body: *mut Tree,
         compiler: *mut Compiler,
@@ -1836,8 +1881,8 @@ pub struct AssertionSequenceRewriter {
 }
 
 impl AssertionSequenceRewriter {
-    // TODO(jgruber): Consider moving this to a separate AST tree rewriter pass
-    // instead of sprinkling rewrites into the AST->Node conversion process.
+    /// TODO(jgruber): Consider moving this to a separate AST tree rewriter pass
+    /// instead of sprinkling rewrites into the AST->Node conversion process.
     #[inline]
     pub unsafe fn MaybeRewrite(terms: *mut ZoneList<*mut Tree>, compiler: *mut Compiler) -> *mut ZoneList<*mut Tree> {
         let zone = Compiler::zone(compiler);
@@ -1881,25 +1926,25 @@ impl AssertionSequenceRewriter {
         flattened
     }
 
-    // Appends a term to the flattened list, unwrapping same-flag Groups and
-    // Alternatives while folding consecutive assertions in a single pass.
-    //
-    // All assertions are zero width, so a consecutive sequence of assertions is
-    // order-independent. We optimize consecutive assertions by:
-    // 1. Folding all identical assertions (e.g. \b\b -> \b). Duplicate assertions
-    //    are skipped during list construction without creating Empty AST nodes.
-    // 2. Collapsing conflicting assertion combinations (e.g. \b\B) into a single
-    //    failure node (ClassRanges).
-    //
-    // Note some crucial safety invariants:
-    // 1. Concatenation is associative, so nested Alternatives are completely
-    //    redundant and can be flattened: A(BC)D -> ABCD.
-    // 2. Only same-flags groups are flattened (ensuring flag scoping is
-    //    correct).
-    // 3. Quantified groups, capturing groups, and lookarounds are represented
-    //    by Quantifier, Capture, and Lookaround nodes respectively. Since they
-    //    are not Group nodes, they are naturally shielded from flattening here,
-    //    preserving correct syntax and quantifier bindings.
+    /// Appends a term to the flattened list, unwrapping same-flag Groups and
+    /// Alternatives while folding consecutive assertions in a single pass.
+    ///
+    /// All assertions are zero width, so a consecutive sequence of assertions is
+    /// order-independent. We optimize consecutive assertions by:
+    /// 1. Folding all identical assertions (e.g. \b\b -> \b). Duplicate assertions
+    ///    are skipped during list construction without creating Empty AST nodes.
+    /// 2. Collapsing conflicting assertion combinations (e.g. \b\B) into a single
+    ///    failure node (ClassRanges).
+    ///
+    /// Note some crucial safety invariants:
+    /// 1. Concatenation is associative, so nested Alternatives are completely
+    ///    redundant and can be flattened: A(BC)D -> ABCD.
+    /// 2. Only same-flags groups are flattened (ensuring flag scoping is
+    ///    correct).
+    /// 3. Quantified groups, capturing groups, and lookarounds are represented
+    ///    by Quantifier, Capture, and Lookaround nodes respectively. Since they
+    ///    are not Group nodes, they are naturally shielded from flattening here,
+    ///    preserving correct syntax and quantifier bindings.
     #[inline]
     pub unsafe fn AppendFlattenedAndFold(
         list: *mut ZoneList<*mut Tree>,
@@ -1919,6 +1964,8 @@ impl AssertionSequenceRewriter {
             *seen_assertions |= bit;
             let always_fails_mask = ((1i32 << assertion_type::BOUNDARY) | (1 << assertion_type::NON_BOUNDARY)) as u32;
             if (*seen_assertions & always_fails_mask) == always_fails_mask {
+                // Replace the current assertion sequence with a single node that always
+                // fails.
                 ZoneList::<*mut Tree>::Rewind(list, *sequence_start_idx);
                 let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
                     zone,
@@ -2078,12 +2125,17 @@ impl CharacterRange {
             standard_character_set::kNotDigit => {
                 AddClassNegated(kDigitRanges.p() as *const i32, kDigitRangeCount, ranges, zone);
             }
+            // This is the set of characters matched by the $ and ^ symbols
+            // in multiline mode.
             standard_character_set::kLineTerminator => {
                 AddClass(kLineTerminatorRanges.p() as *const i32, kLineTerminatorRangeCount, ranges, zone);
             }
             standard_character_set::kNotLineTerminator => {
                 AddClassNegated(kLineTerminatorRanges.p() as *const i32, kLineTerminatorRangeCount, ranges, zone);
             }
+            // This is not a character range as defined by the spec but a
+            // convenient shorthand for a character class that matches any
+            // character.
             standard_character_set::kEverything => {
                 ZoneList::<Self>::internal_Add_T_Zone_ptr_a1ac3(ranges, &Self::Everything(), zone);
             }
@@ -2091,8 +2143,8 @@ impl CharacterRange {
         }
     }
 
-    // static
-    // Only for /i, not for /ui or /vi.
+    /// static
+    /// Only for /i, not for /ui or /vi.
     pub unsafe fn AddCaseEquivalents(
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -2179,8 +2231,8 @@ impl CharacterSet {
     }
 }
 
-// Move a number of elements in a zonelist to another position
-// in the same list. Handles overlapping source and target areas.
+/// Move a number of elements in a zonelist to another position
+/// in the same list. Handles overlapping source and target areas.
 pub unsafe fn MoveRanges(list: *mut ZoneList<CharacterRange>, from: i32, to: i32, count: i32) {
     // Ranges are potentially overlapping.
     if from < to {
@@ -2223,6 +2275,13 @@ pub unsafe fn InsertRangeInCanonicalList(
         }
         i = i.wrapping_sub(1);
     }
+    // Inserted range overlaps, or is adjacent to, ranges at positions
+    // [start_pos..end_pos[. Ranges before start_pos or at or after end_pos are
+    // not affected by the insertion.
+    // If start_pos == end_pos, the range must be inserted before start_pos.
+    // if start_pos < end_pos, the entire range from start_pos to end_pos
+    // must be merged with the insert range.
+
     if start_pos == end_pos {
         // Insert between existing ranges at position start_pos.
         if start_pos < count {
@@ -2239,6 +2298,9 @@ pub unsafe fn InsertRangeInCanonicalList(
         *ZoneList::<CharacterRange>::at(list, start_pos) = CharacterRange::Range(new_from as u32, new_to as u32);
         return count;
     }
+    // Replace a number of existing ranges from start_pos to end_pos - 1.
+    // Move the remaining ranges down.
+
     let new_from = (*ZoneList::<CharacterRange>::at(list, start_pos)).from().min(from) as i32;
     let new_to = (*ZoneList::<CharacterRange>::at(list, end_pos.wrapping_sub(1))).to().max(to) as i32;
     if end_pos < count {
@@ -2260,7 +2322,10 @@ impl CharacterSet {
 }
 
 impl CharacterRange {
-    // static
+    /// Convert range list to canonical form. The characters covered by the ranges
+    /// will still be the same, but no character is in more than one range, and
+    /// adjacent ranges are merged. The resulting list may be shorter than the
+    /// original, but cannot be longer.
     pub unsafe fn Canonicalize(character_ranges: *mut ZoneList<Self>) {
         if ZoneList::<Self>::length(character_ranges) <= 1 {
             return;
@@ -2287,8 +2352,8 @@ impl CharacterRange {
         // list, in order).
         // Notice that inserting a range can reduce the number of ranges in the
         // result due to combining of adjacent and overlapping ranges.
-        let mut read = i;
-        let mut num_canonical = i;
+        let mut read = i; // Range to insert.
+        let mut num_canonical = i; // Length of canonicalized part of list.
         loop {
             num_canonical = InsertRangeInCanonicalList(
                 character_ranges,
@@ -2303,7 +2368,7 @@ impl CharacterRange {
         ZoneList::<Self>::Rewind(character_ranges, num_canonical);
     }
 
-    // static
+    /// Negate the contents of a character range in canonical form.
     pub unsafe fn Negate(ranges: *const ZoneList<Self>, negated_ranges: *mut ZoneList<Self>, zone: *mut Zone) {
         let range_count = ZoneList::<Self>::length(ranges);
         let mut from: u32 = 0;
@@ -2331,7 +2396,7 @@ impl CharacterRange {
         }
     }
 
-    // static
+    /// Intersect the contents of two character ranges in canonical form.
     pub unsafe fn Intersect(
         lhs: *const ZoneList<Self>,
         rhs: *const ZoneList<Self>,
@@ -2362,7 +2427,7 @@ impl CharacterRange {
         }
     }
 
-    // static
+    /// Whether two character ranges in canonical form intersect.
     pub unsafe fn Intersects(lhs: *const ZoneList<Self>, rhs: *const ZoneList<Self>) -> bool {
         let mut lhs_index: i32 = 0;
         let mut rhs_index: i32 = 0;
@@ -2381,9 +2446,9 @@ impl CharacterRange {
     }
 }
 
-// Advance |index| and set |from| and |to| to the new range, if not out of
-// bounds of |range|, otherwise |from| is set to a code point beyond the legal
-// unicode character range.
+/// Advance |index| and set |from| and |to| to the new range, if not out of
+/// bounds of |range|, otherwise |from| is set to a code point beyond the legal
+/// unicode character range.
 pub unsafe fn SafeAdvanceRange(range: *const ZoneList<CharacterRange>, index: *mut i32, from: *mut u32, to: *mut u32) {
     *index = (*index).wrapping_add(1);
     if *index < ZoneList::<CharacterRange>::length(range) {
@@ -2395,7 +2460,7 @@ pub unsafe fn SafeAdvanceRange(range: *const ZoneList<CharacterRange>, index: *m
 }
 
 impl CharacterRange {
-    // static
+    /// Subtract the contents of |to_remove| from the contents of |src|.
     pub unsafe fn Subtract(
         src: *const ZoneList<Self>,
         to_remove: *const ZoneList<Self>,
@@ -2469,8 +2534,12 @@ impl CharacterRange {
         }
     }
 
-    // static
+    /// Remove all ranges outside the one-byte range.
     pub unsafe fn ClampToOneByte(ranges: *mut ZoneList<Self>) {
+        // Drop all ranges that don't contain one-byte code units, and clamp the last
+        // range s.t. it likewise only contains one-byte code units. Note this relies
+        // on `ranges` being canonicalized, i.e. sorted and non-overlapping.
+
         let mut n = ZoneList::<Self>::length(ranges);
         while n > 0 {
             let r = ZoneList::<Self>::at(ranges, n.wrapping_sub(1));
@@ -2484,10 +2553,14 @@ impl CharacterRange {
     }
 }
 
+// Drop all ranges that don't contain one-byte code units, and clamp the last
+// range s.t. it likewise only contains one-byte code units. Note this relies
+// on `ranges` being canonicalized, i.e. sorted and non-overlapping.
+
 pub const CharacterRange_ClampToOneByte_max_char: u32 = String_::kMaxOneByteCharCodeU;
 
 impl CharacterRange {
-    // static
+    /// Checks if two ranges (both need to be canonical) are equal.
     pub unsafe fn Equals(lhs: *const ZoneList<Self>, rhs: *const ZoneList<Self>) -> bool {
         if ZoneList::<Self>::length(lhs) != ZoneList::<Self>::length(rhs) {
             return false;
@@ -2501,8 +2574,8 @@ impl CharacterRange {
     }
 }
 
-// Scoped object to keep track of how much we unroll quantifier loops in the
-// regexp graph generator.
+/// Scoped object to keep track of how much we unroll quantifier loops in the
+/// regexp graph generator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpansionLimiter {
@@ -2551,7 +2624,6 @@ impl ExpansionLimiter {
 }
 
 impl Quantifier {
-    // static
     pub unsafe fn ToNode(
         min: i32,
         max: i32,
@@ -2561,11 +2633,28 @@ impl Quantifier {
         on_success: *mut Node,
         not_at_start: bool,
     ) -> *mut Node {
+        // x{f, t} becomes this:
+        //
+        //             (r++)<-.
+        //               |     `
+        //               |     (x)
+        //               v     ^
+        //      (r=0)-->(?)---/ [if r < t]
+        //               |
+        //   [if r >= f] \----> ...
+        //
+
+        // 15.10.2.5 RepeatMatcher algorithm.
+        // The parser has already eliminated the case where max is 0.  In the case
+        // where max_match is zero the parser has removed the quantifier if min was
+        // > 0 and removed the atom if min was 0.  See AddQuantifierToAtom.
+
         // If we know that we cannot match zero length then things are a little
         // simpler since we don't need to make the special zero length match check
         // from step 2.1.  If the min and max are small we can unroll a little in
         // this case.
         if max == 0 {
+            // This can happen due to recursion.
             return on_success;
         }
         let body_can_be_empty = ((**(body as *const *const Tree_vtable)).min_match)(body) == 0;
@@ -2601,10 +2690,11 @@ impl Quantifier {
                     // Recurse once to get the loop or optional matches after the fixed
                     // ones.
                     let mut answer = Self::ToNode(0, new_max, is_greedy, body, compiler, on_success, true);
-                    let mut i: i32 = 0;
-                    while i < min {
+                    // Unroll the forced matches from 0 to min.  This can cause chains of
+                    // TextNodes (which the parser does not generate).  These should be
+                    // combined if it turns out they hinder good code generation.
+                    for _ in 0..min {
                         answer = Tree::ToNode(body, compiler, answer);
-                        i = i.wrapping_add(1);
                     }
                     return answer;
                 }
@@ -2615,8 +2705,7 @@ impl Quantifier {
                 if ExpansionLimiter::ok_to_expand(&raw mut limiter) {
                     // Unroll the optional matches up to max.
                     let mut answer = on_success;
-                    let mut i: i32 = 0;
-                    while i < max {
+                    for _ in 0..max {
                         let alternation = Zone::internal_New_T_102_41a51::<ChoiceNode>(
                             zone,
                             ChoiceNode::new(2, Compiler::flags(compiler), zone),
@@ -2638,7 +2727,6 @@ impl Quantifier {
                         if not_at_start && !Compiler::read_backward(compiler) {
                             ChoiceNode::set_not_at_start(alternation);
                         }
-                        i = i.wrapping_add(1);
                     }
                     return answer;
                 }
@@ -2727,10 +2815,28 @@ impl Quantifier {
     }
 }
 
-// If we know that we cannot match zero length then things are a little
-// simpler since we don't need to make the special zero length match check
-// from step 2.1.  If the min and max are small we can unroll a little in
-// this case.
+// x{f, t} becomes this:
+//
+//             (r++)<-.
+//               |     `
+//               |     (x)
+//               v     ^
+//      (r=0)-->(?)---/ [if r < t]
+//               |
+//   [if r >= f] \----> ...
+//
+
+// 15.10.2.5 RepeatMatcher algorithm.
+// The parser has already eliminated the case where max is 0.  In the case
+// where max_match is zero the parser has removed the quantifier if min was
+// > 0 and removed the atom if min was 0.  See AddQuantifierToAtom.
+
+/// If we know that we cannot match zero length then things are a little
+/// simpler since we don't need to make the special zero length match check
+/// from step 2.1.  If the min and max are small we can unroll a little in
+/// this case.
+/// Unroll (foo)+ and (foo){3,}
 pub const Quantifier_ToNode_kMaxUnrolledMinMatches: i32 = 3;
 
+/// Unroll (foo)? and (foo){x,3}
 pub const Quantifier_ToNode_kMaxUnrolledMaxMatches: i32 = 3;

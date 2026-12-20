@@ -53,7 +53,7 @@ impl Signature<ValueType> {
 }
 
 impl FixedSizeSignature_ValueType_0_1 {
-    // Add return types to this signature (only allowed if there are none yet).
+    /// Add return types to this signature (only allowed if there are none yet).
     #[inline]
     pub unsafe fn Returns_ValueType(
         ret: *mut FixedSizeSignature_ValueType_1_1,
@@ -73,7 +73,7 @@ impl FixedSizeSignature_ValueType_0_1 {
 }
 
 impl internal_FixedSizeSignature_bf14f<ValueType> {
-    // Add return types.
+    /// Add return types.
     #[inline]
     pub unsafe fn Returns_IndependentHeapType(
         ret: *mut FixedSizeSignature_ValueType_1,
@@ -127,7 +127,7 @@ impl internal_FixedSizeSignature_bf14f<ValueType> {
         );
     }
 
-    // Add parameters.
+    /// Add parameters.
     #[inline]
     pub unsafe fn Params_IndependentHeapType(
         ret: *mut FixedSizeSignature_ValueType_0_1,

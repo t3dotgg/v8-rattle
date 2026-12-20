@@ -368,8 +368,8 @@ pub struct CodegenComponent {
     pub frame: *mut Frame,
     pub code_generator: unique_ptr_CodeGenerator,
     pub dependencies: *mut CompilationDependency,
-    // TODO(nicohartmann): Make {osr_helper} an optional once TurboFan's
-    // PipelineData is gone.
+    /// TODO(nicohartmann): Make {osr_helper} an optional once TurboFan's
+    /// PipelineData is gone.
     pub osr_helper: shared_ptr<OsrHelper, *mut OsrHelper>,
     pub jump_optimization_info: *mut JumpOptimizationInfo,
     pub max_unoptimized_frame_height: usize,
@@ -452,15 +452,15 @@ pub mod turboshaft_pipeline_kind {
 #[derive(Clone, Copy)]
 pub struct PipelineData {
     pub zone_stats_: *mut ZoneStats,
-    // The {compilation_zone_} outlives the entire compilation pipeline. It is
-    // shared between all phases (including code gen where the graph zone is gone
-    // already).
+    /// The {compilation_zone_} outlives the entire compilation pipeline. It is
+    /// shared between all phases (including code gen where the graph zone is gone
+    /// already).
     pub compilation_zone_: ZoneWithName,
     pub pipeline_kind_: TurboshaftPipelineKind,
     pub isolate_: *mut Isolate,
     pub info_: *mut OptimizedCompilationInfo,
     pub debug_name_: unique_ptr_i8_array,
-    // TODO(nicohartmann): Use unique_ptr once TurboFan's pipeline data is gone.
+    /// TODO(nicohartmann): Use unique_ptr once TurboFan's pipeline data is gone.
     pub broker_: shared_ptr<JSHeapBroker, *mut JSHeapBroker>,
     pub pipeline_statistics_: *mut TurbofanPipelineStatistics,
     pub dependencies_: *mut CompilationDependencies,
@@ -470,35 +470,35 @@ pub struct PipelineData {
     pub source_position_output_: string,
     pub runtime_call_stats_: *mut RuntimeCallStats,
     pub linkage_: *const Linkage,
-    // Components
+    /// Components
     pub builtin_component_: __Cr_optional_15d95<BuiltinComponent>,
     pub graph_component_: __Cr_optional_695cf<GraphComponent, __optional_move_base_GraphComponent_0>,
     pub codegen_component_: __Cr_optional_695cf<CodegenComponent, __optional_move_base_CodegenComponent_0>,
     pub instruction_component_: __Cr_optional_695cf<InstructionComponent, __optional_move_base_InstructionComponent_0>,
     pub register_component_: __Cr_optional_695cf<RegisterComponent, __optional_move_base_RegisterComponent_0>,
-    // TODO(14108): Consider splitting wasm members into its own WasmPipelineData
-    // if we need many of them.
+    /// TODO(14108): Consider splitting wasm members into its own WasmPipelineData
+    /// if we need many of them.
     pub wasm_module_sig_: *const Signature<ValueType>,
     pub wasm_canonical_sig_: *const CanonicalSig,
     pub wasm_module_: *const WasmModule,
-    // The Wasm instance data of the inlined Wasm module. Set only during
-    // Wasm-in-JS inlining in the JS pipeline.
+    /// The Wasm instance data of the inlined Wasm module. Set only during
+    /// Wasm-in-JS inlining in the JS pipeline.
     pub wasm_instance_: Handle<WasmTrustedInstanceData>,
     pub wasm_shuffle_analyzer_: *mut WasmShuffleAnalyzer,
-    // When creating the Turboshaft graph from Maglev for Turbolev, we record in
-    // {turbolev_graph_has_inlineable_wasm_calls_} whether there are inlineable
-    // Wasm calls. This way, the WasmInJSInliningPhase can be ran conditionally
-    // and avoid a useless CopyingPhase for pure-JS functions, in order to reduce
-    // compile time.
-    // TODO(dmercadier,353475584): once WasmInJSInliningPhase has been merged with
-    // MachineLoweringPhase, we can get rid of this trick, since the
-    // MachineLoweringPhase runs unconditionally anyways.
+    /// When creating the Turboshaft graph from Maglev for Turbolev, we record in
+    /// {turbolev_graph_has_inlineable_wasm_calls_} whether there are inlineable
+    /// Wasm calls. This way, the WasmInJSInliningPhase can be ran conditionally
+    /// and avoid a useless CopyingPhase for pure-JS functions, in order to reduce
+    /// compile time.
+    /// TODO(dmercadier,353475584): once WasmInJSInliningPhase has been merged with
+    /// MachineLoweringPhase, we can get rid of this trick, since the
+    /// MachineLoweringPhase runs unconditionally anyways.
     pub turbolev_graph_has_inlineable_wasm_calls_: bool,
-    // {wasm_in_js_inlined_any_body_} is set to true if we successfully inlined
-    // at least one Wasm body during the WasmInJSInliningPhase. This is used to
-    // predicate the subsequent WasmGCOptimizePhase, avoiding running it if no
-    // Wasm body was inlined (e.g., if we only inlined JS-to-Wasm wrappers but
-    // bailed out of body inlining).
+    /// {wasm_in_js_inlined_any_body_} is set to true if we successfully inlined
+    /// at least one Wasm body during the WasmInJSInliningPhase. This is used to
+    /// predicate the subsequent WasmGCOptimizePhase, avoiding running it if no
+    /// Wasm body was inlined (e.g., if we only inlined JS-to-Wasm wrappers but
+    /// bailed out of body inlining).
     pub wasm_in_js_inlined_any_body_: bool,
     pub wasm_revec_analyzer_: *mut WasmRevecAnalyzer,
     pub wasm_revec_percent_: i32,
@@ -937,9 +937,9 @@ impl PipelineData {
         (*this).runtime_call_stats_ = stats;
     }
 
-    // The {compilation_zone} outlives the entire compilation pipeline. It is
-    // shared between all phases (including code gen where the graph zone is gone
-    // already).
+    /// The {compilation_zone} outlives the entire compilation pipeline. It is
+    /// shared between all phases (including code gen where the graph zone is gone
+    /// already).
     #[inline]
     pub unsafe fn compilation_zone(this: *mut Self) -> *mut ZoneWithName { &raw mut (*this).compilation_zone_ }
 
@@ -959,16 +959,16 @@ impl PipelineData {
     #[inline]
     pub unsafe fn set_linkage(this: *mut Self, linkage: *const Linkage) { (*this).linkage_ = linkage; }
 
-    // Module-specific signature: type indices are only valid in the WasmModule*
-    // they belong to.
+    /// Module-specific signature: type indices are only valid in the WasmModule*
+    /// they belong to.
     #[inline]
     pub unsafe fn wasm_module_sig(this: *const Self) -> *const Signature<ValueType> { (*this).wasm_module_sig_ }
 
     #[inline]
     pub unsafe fn wasm_module(this: *const Self) -> *const WasmModule { (*this).wasm_module_ }
 
-    // The Wasm instance data is only set during Wasm-in-JS inlining in the JS
-    // pipeline. In the Wasm pipeline, it is always null.
+    /// The Wasm instance data is only set during Wasm-in-JS inlining in the JS
+    /// pipeline. In the Wasm pipeline, it is always null.
     #[inline]
     pub unsafe fn wasm_instance(this: *const Self) -> Handle<WasmTrustedInstanceData> { (*this).wasm_instance_ }
 
@@ -978,13 +978,17 @@ impl PipelineData {
         module: *const WasmModule,
         instance: Handle<WasmTrustedInstanceData>,
     ) -> bool {
+        // This is used during Wasm-in-JS body inlining in the JavaScript (!)
+        // pipeline.
         // We should only ever inline functions from one Wasm instance (and thus
         // one Wasm module) in a single JS compilation job.
         if (*this).wasm_instance_.base.is_null() {
+            // First Wasm call being inlined.
             (*this).wasm_module_ = module;
             (*this).wasm_instance_ = instance;
             return true;
         } else if (*this).wasm_instance_.base.address() == instance.base.address() {
+            // Another Wasm call to inline, but from the same instance.
             return true;
         }
         false
@@ -1012,9 +1016,9 @@ impl PipelineData {
         (*this).wasm_revec_analyzer_ = std::ptr::null_mut::<WasmRevecAnalyzer>();
     }
 
-    // Percentage (0-100) of this function's SIMD128 operations combined into
-    // SIMD256. 0 means revec was not performed. Recorded to the
-    // V8.WasmRevecConversionPercent histogram after code generation.
+    /// Percentage (0-100) of this function's SIMD128 operations combined into
+    /// SIMD256. 0 means revec was not performed. Recorded to the
+    /// V8.WasmRevecConversionPercent histogram after code generation.
     #[inline]
     pub unsafe fn wasm_revec_percent(this: *const Self) -> i32 { (*this).wasm_revec_percent_ }
 

@@ -28,6 +28,7 @@ impl SpecialValues<i32> {
     #[inline]
     pub unsafe fn internal_Get_a73c8() -> __Cr_array_b7f31<i32, 4> {
         // NB: std::to_array() is not available until C++20.
+        // For some types, ~T{} is promoted to int. Convert back to T.
         __Cr_array_b7f31::<i32, 4> { __elems_: [0, 1, !0, i32::MAX] }
     }
 }
@@ -36,6 +37,7 @@ impl SpecialValues<u32> {
     #[inline]
     pub unsafe fn internal_Get_50cae() -> __Cr_array_b7f31<u32, 4> {
         // NB: std::to_array() is not available until C++20.
+        // For some types, ~T{} is promoted to int. Convert back to T.
         __Cr_array_b7f31::<u32, 4> { __elems_: [0, 1, !0, u32::MAX >> 1] }
     }
 }
@@ -44,6 +46,7 @@ impl SpecialValues<u16> {
     #[inline]
     pub unsafe fn internal_Get_b0500() -> __Cr_array_b7f31<u16, 4> {
         // NB: std::to_array() is not available until C++20.
+        // For some types, ~T{} is promoted to int. Convert back to T.
         __Cr_array_b7f31::<u16, 4> { __elems_: [0, 1, !0, (u16::MAX as i32 >> 1) as u16] }
     }
 }
@@ -57,6 +60,7 @@ pub struct SpecialValues_f64 {
 impl SpecialValues_f64 {
     #[inline]
     pub unsafe fn Get() -> __Cr_array_b7f31<f64, 8> {
+        // std::nan is double. Cast to T explicitly.
         __Cr_array_b7f31::<f64, 8> {
             __elems_: [0.0, -0.0, 1.0, -1.0, f64::MAX, f64::INFINITY, -f64::INFINITY, nan(rt::EMPTY.as_ptr())],
         }

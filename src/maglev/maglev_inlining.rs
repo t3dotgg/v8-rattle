@@ -457,6 +457,8 @@ impl MaglevInliner {
         let caller_unit = DeoptFrame::GetCompilationUnit(caller_deopt_frame);
         let shared = CallKnownJSFunction::shared_function_info(call_node);
         if call_block.is_null() || BasicBlock::is_dead(call_block) {
+            // The block containing the call is unreachable, and it was previously
+            // removed. Do not try to inline the call.
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_inlining
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
@@ -780,6 +782,9 @@ impl MaglevInliner_BuildInlineFunction_Lambda_406 {
 }
 
 impl MaglevInliner {
+    /// Truncates the graph at the given basic block `block`.  All blocks
+    /// following `block` (exclusive) are removed from the graph and returned.
+    /// `block` itself is removed from the graph and not returned.
     pub unsafe fn TruncateGraphAt(ret: *mut __Cr_vector_BasicBlock_ptr_65289, this: *mut Self, block: *mut BasicBlock) {
         // TODO(victorgomes): Consider using a linked list of basic blocks in Maglev
         // instead of a vector.
@@ -849,7 +854,6 @@ impl MaglevInliner {
         }
     }
 
-    // static
     pub unsafe fn UpdatePredecessorsOf(block: *mut BasicBlock, prev_pred: *mut BasicBlock, new_pred: *mut BasicBlock) {
         if !BasicBlock::has_state(block) {
             BasicBlock::set_predecessor(block, new_pred);
@@ -917,9 +921,9 @@ impl ReturnedValueRepresentationSelector {
     }
 }
 
-// We assume that we have visited all the deopt infos at this point.
-// That means that we don't have any uses of ReturnedValue in deopt infos.
-// If the node has an use > 0, we must create a conversion to tagged.
+/// We assume that we have visited all the deopt infos at this point.
+/// That means that we don't have any uses of ReturnedValue in deopt infos.
+/// If the node has an use > 0, we must create a conversion to tagged.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnedValueRepresentationSelector {

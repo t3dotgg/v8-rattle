@@ -20,7 +20,7 @@ pub unsafe fn op_shl(os: *mut ostream, info: *const BytecodeSourceInfo) -> *mut 
     os
 }
 
-// Source code position information.
+/// Source code position information.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeSourceInfo {
@@ -54,7 +54,7 @@ impl BytecodeSourceInfo {
         }
     }
 
-    // Makes instance into a statement position.
+    /// Makes instance into a statement position.
     #[inline]
     pub unsafe fn MakeStatementPosition(this: *mut Self, source_position: i32, is_breakable: bool) {
         // Statement positions can be replaced by other statement
@@ -67,9 +67,9 @@ impl BytecodeSourceInfo {
         (*this).is_breakable_ = is_breakable;
     }
 
-    // Makes instance into an expression position. Instance should not
-    // be a statement position otherwise it could be lost and impair the
-    // debugging experience.
+    /// Makes instance into an expression position. Instance should not
+    /// be a statement position otherwise it could be lost and impair the
+    /// debugging experience.
     #[inline]
     pub unsafe fn MakeExpressionPosition(this: *mut Self, source_position: i32) {
         (*this).position_type_ = bytecode_source_info_position_type::kExpression;
@@ -77,7 +77,7 @@ impl BytecodeSourceInfo {
         (*this).is_breakable_ = true;
     }
 
-    // Forces an instance into an expression position.
+    /// Forces an instance into an expression position.
     #[inline]
     pub unsafe fn ForceExpressionPosition(this: *mut Self, source_position: i32) {
         (*this).position_type_ = bytecode_source_info_position_type::kExpression;

@@ -9,7 +9,9 @@ use crate::src::bigint::bigint::{
     digit_sub2, kDigitBits,
 };
 
-// Z += X. Returns carry on overflow.
+// Helper functions that operate on {Digits} vectors of digits.
+
+/// Z += X. Returns carry on overflow.
 #[inline]
 pub unsafe fn AddAndReturnOverflow(mut Z: RWDigits, mut X: Digits) -> usize {
     Digits::Normalize(&raw mut X);
@@ -40,7 +42,7 @@ pub unsafe fn AddAndReturnOverflow(mut Z: RWDigits, mut X: Digits) -> usize {
     carry
 }
 
-// Z -= X. Returns borrow on overflow.
+/// Z -= X. Returns borrow on overflow.
 #[inline]
 pub unsafe fn SubAndReturnBorrow(mut Z: RWDigits, mut X: Digits) -> usize {
     Digits::Normalize(&raw mut X);

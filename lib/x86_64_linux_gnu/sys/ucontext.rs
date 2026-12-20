@@ -37,7 +37,7 @@ pub struct _libc_xmmreg {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct _libc_fpstate {
-    // 64-bit FXSAVE format.
+    /// 64-bit FXSAVE format.
     pub cwd: u16,
     pub swd: u16,
     pub ftw: u16,
@@ -55,7 +55,7 @@ pub struct _libc_fpstate {
 #[derive(Clone, Copy)]
 pub struct mcontext_t {
     pub gregs: [i64; 23],
-    // Note that fpregs is a pointer.
+    /// Note that fpregs is a pointer.
     pub fpregs: *mut _libc_fpstate,
     pub __reserved1: [u64; 8],
 }

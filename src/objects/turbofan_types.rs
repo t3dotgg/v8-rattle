@@ -79,6 +79,8 @@ impl TurbofanOtherNumberConstantType {
     }
 }
 
+// Has to be the last include (doesn't have include guards):
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurbofanTypeLowBits {

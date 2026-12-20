@@ -15,7 +15,7 @@ use crate::lib::__atomic::support::c11::{
 #[cfg(feature = "v8")]
 use crate::src::sandbox::segmented_table::SegmentedTable_FreelistHead;
 
-// clang fails to inline the function when the memory order is a constant
+/// clang fails to inline the function when the memory order is a constant
 #[inline(always)]
 pub unsafe fn __Cr___atomic_cas_with_clear_padding_T_T_Lambda_ref_45_3c6cb<_Tp: Copy>(
     __expected: *mut _Tp,

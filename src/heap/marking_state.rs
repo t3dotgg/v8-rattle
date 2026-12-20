@@ -12,7 +12,9 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::Tagged_HeapObject;
 
-impl<ConcreteState: Copy, const access_mode: i32> MarkingStateBase<ConcreteState, access_mode> {
+impl<ConcreteState: Copy, const ACCESS_MODE: i32> MarkingStateBase<ConcreteState, ACCESS_MODE> {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn new(isolate: *const Isolate) -> Self { Self { isolate_: isolate, _of: std::marker::PhantomData } }
 }
 
@@ -32,6 +34,8 @@ impl MarkingStateBase<MarkingState, 0> {
         MarkBit::Set_0(&mut MarkBit::From((*this).isolate_, obj))
     }
 
+    /// Helper method for fully marking an object and accounting its live bytes.
+    /// Should be used to mark individual objects in one-off cases.
     #[inline(always)]
     pub unsafe fn TryMarkAndAccountLiveBytes(this: *mut Self, obj: Tagged_HeapObject) -> bool {
         if Self::TryMark(this, obj) {
@@ -45,6 +49,7 @@ impl MarkingStateBase<MarkingState, 0> {
         false
     }
 
+    /// Same, but does not require the object to be initialized.
     #[inline(always)]
     pub unsafe fn TryMarkAndAccountLiveBytes_u32(this: *mut Self, obj: Tagged_HeapObject, object_size: u32) -> bool {
         if Self::TryMark(this, obj) {
@@ -72,12 +77,12 @@ impl MarkingStateBase<NonAtomicMarkingState, 1> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingStateBase<ConcreteState, const access_mode: i32> {
+pub struct MarkingStateBase<ConcreteState, const ACCESS_MODE: i32> {
     pub isolate_: *const Isolate,
     pub _of: std::marker::PhantomData<ConcreteState>,
 }
 
-// This is used by marking visitors.
+/// This is used by marking visitors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingState {

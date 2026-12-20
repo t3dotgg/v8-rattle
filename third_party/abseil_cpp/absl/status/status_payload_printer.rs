@@ -40,6 +40,8 @@ pub static storage: rt::Global<base_internal_AtomicHook_fn_7630f> =
         default_fn_: Some(base_internal_AtomicHook_fn_7630f::DummyFunction),
     });
 
+/// Sets the global payload printer. Only one printer should be set per process.
+/// If multiple printers are set, it's undefined which one will be used.
 pub unsafe fn SetStatusPayloadPrinter(
     printer: Option<
         unsafe fn(
@@ -52,6 +54,7 @@ pub unsafe fn SetStatusPayloadPrinter(
     base_internal_AtomicHook_fn_7630f::Store(storage.p(), printer);
 }
 
+/// Returns the global payload printer if previously set, otherwise `nullptr`.
 pub unsafe fn GetStatusPayloadPrinter() -> Option<
     unsafe fn(
         *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,

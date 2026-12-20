@@ -33,7 +33,7 @@ impl mt19937 {
         Self::__update_all_states(this);
     }
 
-    // generating functions
+    /// generating functions
     #[inline]
     pub unsafe fn __Cr_call_9d43b(this: *mut Self) -> usize {
         let val = *(&raw mut (*this).__x_ as *mut usize).add((*this).__i_);

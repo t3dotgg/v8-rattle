@@ -24,7 +24,7 @@ pub unsafe fn duration_cast_duration_f64_i64_nano_0(__fd: nanoseconds) -> durati
 }
 
 impl duration_f64 {
-    // conversions
+    /// conversions
     #[inline]
     pub unsafe fn new_i64_nano_0(__d: nanoseconds) -> Self {
         Self { __rep_: duration_cast_duration_f64_i64_nano_0(__d).count(), _of: std::marker::PhantomData }

@@ -43,22 +43,22 @@ pub struct IntervalOpenOpenTag {
     pub _empty: u8,
 }
 
-// The functions
-//    uniform_lower_bound(tag, a, b)
-// and
-//    uniform_upper_bound(tag, a, b)
-// are used as implementation-details for absl::Uniform().
-//
-// Conceptually,
-//    [a, b] == [uniform_lower_bound(IntervalClosedClosed, a, b),
-//               uniform_upper_bound(IntervalClosedClosed, a, b)]
-//    (a, b) == [uniform_lower_bound(IntervalOpenOpen, a, b),
-//               uniform_upper_bound(IntervalOpenOpen, a, b)]
-//    [a, b) == [uniform_lower_bound(IntervalClosedOpen, a, b),
-//               uniform_upper_bound(IntervalClosedOpen, a, b)]
-//    (a, b] == [uniform_lower_bound(IntervalOpenClosed, a, b),
-//               uniform_upper_bound(IntervalOpenClosed, a, b)]
-//
+/// The functions
+///    uniform_lower_bound(tag, a, b)
+/// and
+///    uniform_upper_bound(tag, a, b)
+/// are used as implementation-details for absl::Uniform().
+///
+/// Conceptually,
+///    [a, b] == [uniform_lower_bound(IntervalClosedClosed, a, b),
+///               uniform_upper_bound(IntervalClosedClosed, a, b)]
+///    (a, b) == [uniform_lower_bound(IntervalOpenOpen, a, b),
+///               uniform_upper_bound(IntervalOpenOpen, a, b)]
+///    [a, b) == [uniform_lower_bound(IntervalClosedOpen, a, b),
+///               uniform_upper_bound(IntervalClosedOpen, a, b)]
+///    (a, b] == [uniform_lower_bound(IntervalOpenClosed, a, b),
+///               uniform_upper_bound(IntervalOpenClosed, a, b)]
+///
 pub unsafe fn uniform_lower_bound_i8_IntervalOpenClosedTag(p1: IntervalOpenClosedTag, a: i8, p3: i8) -> i8 {
     (if a < i8::MAX { (a as i32).wrapping_add(1) } else { a as i32 }) as i8
 }
@@ -117,28 +117,28 @@ pub unsafe fn uniform_upper_bound_f64_IntervalOpenClosedTag(p1: IntervalOpenClos
     nextafter(b, f64::MAX)
 }
 
-// Returns whether the bounds are valid for the underlying distribution.
-// Inputs must have already been resolved via uniform_*_bound calls.
-//
-// The c++ standard constraints in [rand.dist.uni.int] are listed as:
-//    requires: lo <= hi.
-//
-// In the uniform_int_distrubtion, {lo, hi} are closed, closed. Thus:
-// [0, 0] is legal.
-// [0, 0) is not legal, but [0, 1) is, which translates to [0, 0].
-// (0, 1) is not legal, but (0, 2) is, which translates to [1, 1].
-// (0, 0] is not legal, but (0, 1] is, which translates to [1, 1].
-//
-// The c++ standard constraints in [rand.dist.uni.real] are listed as:
-//    requires: lo <= hi.
-//    requires: (hi - lo) <= numeric_limits<T>::max()
-//
-// In the uniform_real_distribution, {lo, hi} are closed, open, Thus:
-// [0, 0] is legal, which is [0, 0+epsilon).
-// [0, 0) is legal.
-// (0, 0) is not legal, but (0-epsilon, 0+epsilon) is.
-// (0, 0] is not legal, but (0, 0+epsilon] is.
-//
+/// Returns whether the bounds are valid for the underlying distribution.
+/// Inputs must have already been resolved via uniform_*_bound calls.
+///
+/// The c++ standard constraints in [rand.dist.uni.int] are listed as:
+///    requires: lo <= hi.
+///
+/// In the uniform_int_distrubtion, {lo, hi} are closed, closed. Thus:
+/// [0, 0] is legal.
+/// [0, 0) is not legal, but [0, 1) is, which translates to [0, 0].
+/// (0, 1) is not legal, but (0, 2) is, which translates to [1, 1].
+/// (0, 0] is not legal, but (0, 1] is, which translates to [1, 1].
+///
+/// The c++ standard constraints in [rand.dist.uni.real] are listed as:
+///    requires: lo <= hi.
+///    requires: (hi - lo) <= numeric_limits<T>::max()
+///
+/// In the uniform_real_distribution, {lo, hi} are closed, open, Thus:
+/// [0, 0] is legal, which is [0, 0+epsilon).
+/// [0, 0) is legal.
+/// (0, 0) is not legal, but (0-epsilon, 0+epsilon) is.
+/// (0, 0] is not legal, but (0, 0+epsilon] is.
+///
 pub unsafe fn is_uniform_range_valid_f64(a: f64, b: f64) -> bool { a <= b && isfinite_f64(b - a) }
 
 pub unsafe fn is_uniform_range_valid_i8(a: i8, b: i8) -> bool { a <= b }
@@ -153,11 +153,11 @@ pub unsafe fn is_uniform_range_valid_usize(a: usize, b: usize) -> bool { a <= b 
 
 pub unsafe fn is_uniform_range_valid_u16(a: u16, b: u16) -> bool { a <= b }
 
-// UniformDistributionWrapper is used as the underlying distribution type
-// by the absl::Uniform template function. It selects the proper Abseil
-// uniform distribution and provides constructor overloads that match the
-// expected parameter order as well as adjusting distribution bounds based
-// on the tag.
+/// UniformDistributionWrapper is used as the underlying distribution type
+/// by the absl::Uniform template function. It selects the proper Abseil
+/// uniform distribution and provides constructor overloads that match the
+/// expected parameter order as well as adjusting distribution bounds based
+/// on the tag.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniformDistributionWrapper<NumType, T> {

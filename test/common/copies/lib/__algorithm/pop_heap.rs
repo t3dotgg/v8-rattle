@@ -26,10 +26,11 @@ pub unsafe fn __pop_heap_3d91(
     __comp: *mut InstructionStatistics_WriteTo_Lambda_148,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_bd4d(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -50,10 +51,11 @@ pub unsafe fn __pop_heap_05f8(
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first);
+        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_ce16(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -77,10 +79,11 @@ pub unsafe fn __pop_heap_88a6(
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first);
+        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_9e70(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {

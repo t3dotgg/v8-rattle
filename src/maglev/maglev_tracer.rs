@@ -78,7 +78,7 @@ pub struct TraceVirtualObjects {
     pub virtual_objects: *const VirtualObjectList,
 }
 
-// Trace graph building helpers.
+/// Trace graph building helpers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceNewNode {
@@ -91,7 +91,7 @@ pub struct TraceNewControlNode {
     pub node: *mut ControlNode,
 }
 
-// Trace inlining helpers.
+/// Trace inlining helpers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracePush {
@@ -122,7 +122,7 @@ pub struct TraceInline {
     pub shared: SharedFunctionInfoRef,
 }
 
-// Random helpers.
+/// Random helpers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceIdent {
@@ -197,9 +197,9 @@ impl Tracer {
 #[derive(Clone, Copy)]
 pub struct TraceLogger {
     pub tracer_: *const Tracer,
-    // StdoutStream holds a recursive mutex for its lifetime, which serializes
-    // output from concurrent compilation threads (e.g. turbolev) so that a
-    // full TRACE block is emitted atomically.
+    /// StdoutStream holds a recursive mutex for its lifetime, which serializes
+    /// output from concurrent compilation threads (e.g. turbolev) so that a
+    /// full TRACE block is emitted atomically.
     pub os_: StdoutStream,
 }
 

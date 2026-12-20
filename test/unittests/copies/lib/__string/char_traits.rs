@@ -10,7 +10,7 @@
 
 use crate::lib::__string::char_traits::char_traits_i8;
 
-// __str_find_last_of
+/// __str_find_last_of
 #[inline]
 pub unsafe fn __str_find_last_of_i8_usize_ac27(
     __p: *const i8,

@@ -16,7 +16,7 @@ use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecodes::Bytecodes;
 use crate::src::objects::bytecode_array::BytecodeArray;
 
-// Comparer for PositionTableEntry instances.
+/// Comparer for PositionTableEntry instances.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PositionTableEntryComparer {
@@ -40,30 +40,30 @@ impl PositionTableEntryComparer {
 }
 
 impl SourcePositionMatcher {
-    //
-    // The principles for comparing source positions in bytecode arrays
-    // are:
-    //
-    // 1. The number of statement positions must be the same in both.
-    //
-    // 2. Statement positions may be moved provide they do not affect the
-    //    debuggers causal view of the v8 heap and local state. This means
-    //    statement positions may be moved when their initial position is
-    //    on bytecodes that manipulate the accumulator and temporary
-    //    registers.
-    //
-    // 3. When duplicate expression positions are present, either may
-    //    be dropped.
-    //
-    // 4. Expression positions may be applied to later bytecodes in the
-    //    bytecode array if the current bytecode does not throw.
-    //
-    // 5. Expression positions may be dropped when they are applied to
-    //    bytecodes that manipulate local frame state and immediately
-    //    proceeded by another source position.
-    //
-    // 6. The relative ordering of source positions must be preserved.
-    //
+    ///
+    /// The principles for comparing source positions in bytecode arrays
+    /// are:
+    ///
+    /// 1. The number of statement positions must be the same in both.
+    ///
+    /// 2. Statement positions may be moved provide they do not affect the
+    ///    debuggers causal view of the v8 heap and local state. This means
+    ///    statement positions may be moved when their initial position is
+    ///    on bytecodes that manipulate the accumulator and temporary
+    ///    registers.
+    ///
+    /// 3. When duplicate expression positions are present, either may
+    ///    be dropped.
+    ///
+    /// 4. Expression positions may be applied to later bytecodes in the
+    ///    bytecode array if the current bytecode does not throw.
+    ///
+    /// 5. Expression positions may be dropped when they are applied to
+    ///    bytecodes that manipulate local frame state and immediately
+    ///    proceeded by another source position.
+    ///
+    /// 6. The relative ordering of source positions must be preserved.
+    ///
     pub unsafe fn Match(
         this: *mut Self,
         original_bytecode: Handle<BytecodeArray>,
@@ -143,6 +143,9 @@ impl SourcePositionMatcher {
                 return false;
             }
             last_optimized_bytecode_offset = SourcePositionTableIterator::code_offset(optimized);
+            // TODO(oth): Can we compare statement positions are semantically
+            // equivalent? e.g. before a bytecode that has debugger observable
+            // effects. This is likely non-trivial.
         }
     }
 

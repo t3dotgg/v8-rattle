@@ -65,10 +65,10 @@ impl PlatformEmbeddedFileWriterAIX {
         rt::fprintf((*this).base.fp_, c".xline %d, \"%s\"\n".as_ptr(), rt::va!(line, filename));
     }
 
-    // TODO(mmarchini): investigate emitting size annotations for AIX
+    /// TODO(mmarchini): investigate emitting size annotations for AIX
     pub unsafe fn DeclareFunctionBegin(this: *mut Self, name: *const i8, size: u32) {
         PlatformEmbeddedFileWriterBase::Newline(this as *mut PlatformEmbeddedFileWriterBase);
-        rt::fprintf((*this).base.fp_, c".csect %s[DS]\n".as_ptr(), rt::va!(name));
+        rt::fprintf((*this).base.fp_, c".csect %s[DS]\n".as_ptr(), rt::va!(name)); // function descriptor
         rt::fprintf((*this).base.fp_, c"%s:\n".as_ptr(), rt::va!(name));
         rt::fprintf((*this).base.fp_, c".llong .%s, 0, 0\n".as_ptr(), rt::va!(name));
         Self::SectionText(this);
@@ -79,7 +79,11 @@ impl PlatformEmbeddedFileWriterAIX {
 
     pub unsafe fn FilePrologue(this: *mut Self) {}
 
-    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {}
+    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {
+        // File name cannot be declared with an identifier on AIX.
+        // We use the SourceInfo method to emit debug info in
+        // .xline <line-number> <file-name> format.
+    }
 
     pub unsafe fn FileEpilogue(this: *mut Self) {}
 

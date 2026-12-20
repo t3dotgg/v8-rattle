@@ -48,8 +48,13 @@ use crate::third_party::googletest::src::googletest::src::gtest_internal::{GetUn
 use crate::third_party::googletest::src::googletest::src::gtest_port::FormatFileLocation;
 
 impl TestPartResult {
-    // Gets the summary of the failure message by omitting the stack trace
-    // in it.
+    //
+    // The Google C++ Testing and Mocking Framework (Google Test)
+
+    /// Gets the summary of the failure message by omitting the stack
+    /// trace in it.
+    /// Gets the summary of the failure message by omitting the stack trace
+    /// in it.
     pub unsafe fn ExtractSummary(ret: *mut string, message: basic_string_view<i8, char_traits_i8>) {
         let stack_trace = message.__Cr_find_i8_ptr_usize_const_47807(kStackTraceMarker.p() as *const i8, 0);
         string::ctor_string_view_0(
@@ -60,7 +65,7 @@ impl TestPartResult {
     }
 }
 
-// Prints a TestPartResult object.
+/// Prints a TestPartResult object.
 pub unsafe fn op_shl(os: *mut ostream, result: *const TestPartResult) -> *mut ostream {
     rt::temp!(t_1, string);
     FormatFileLocation(t_1.p(), TestPartResult::file_name(result), TestPartResult::line_number(result));
@@ -88,12 +93,13 @@ pub unsafe fn op_shl(os: *mut ostream, result: *const TestPartResult) -> *mut os
 }
 
 impl TestPartResultArray {
-    // Appends a TestPartResult to the array.
+    /// Appends the given TestPartResult to the array.
+    /// Appends a TestPartResult to the array.
     pub unsafe fn Append(this: *mut Self, result: *const TestPartResult) {
         vector_TestPartResult::push_back_TestPartResult_ref(&raw mut (*this).array_, result);
     }
 
-    // Returns the TestPartResult at the given index (0-based).
+    /// Returns the TestPartResult at the given index (0-based).
     pub unsafe fn GetTestPartResult(this: *const Self, index: i32) -> *const TestPartResult {
         if index < 0 || index >= Self::size(this) {
             rt::printf(c"\nInvalid index (%d) into TestPartResultArray.\n".as_ptr(), rt::va!(index));
@@ -102,7 +108,7 @@ impl TestPartResultArray {
         vector_TestPartResult::op_index_const(&raw const (*this).array_, index as usize)
     }
 
-    // Returns the number of TestPartResult objects in the array.
+    /// Returns the number of TestPartResult objects in the array.
     pub unsafe fn size(this: *const Self) -> i32 { vector_TestPartResult::size(&raw const (*this).array_) as i32 }
 }
 

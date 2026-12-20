@@ -18,12 +18,15 @@ use crate::lib::regex::{extended, match_default, regex};
 use crate::lib::string::string;
 use crate::test_::benchmarks::cpp::copies::lib::regex::regex_search_char_traits_i8_723e;
 
-// A wrapper around the POSIX regular expression API that provides automatic
-// cleanup
+// clang-format on
+
+/// A wrapper around the POSIX regular expression API that provides automatic
+/// cleanup
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regex {
     pub init_: bool,
+    // Underlying regular expression object
     pub re_: regex,
 }
 
@@ -39,6 +42,10 @@ impl Regex {
         regex::ctor(&raw mut (*this).re_);
     }
 
+    /// Compile a regular expression matcher from spec.  Returns true on success.
+    ///
+    /// On failure (and if error is not nullptr), error is populated with a human
+    /// readable error message if an error occurs.
     #[inline]
     pub unsafe fn Init(this: *mut Self, spec_: *const string, error: *mut string) -> bool {
         {
@@ -53,6 +60,7 @@ impl Regex {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { regex::dtor(&raw mut (*this).re_); }
 
+    /// Returns whether str matches the compiled regular expression.
     #[inline]
     pub unsafe fn Match(this: *mut Self, str_: *const string) -> bool {
         if !(*this).init_ {

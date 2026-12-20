@@ -160,48 +160,50 @@ use crate::third_party::googletest::src::googletest::src::gtest_port::{
     OutputFlagAlsoCheckEnvVar, ParseInt32, ReadEntireFile, StringFromGTestEnv,
 };
 
-// A test whose test suite name or test name matches this filter is
-// disabled and not run.
+// Constants.
+
+/// A test whose test suite name or test name matches this filter is
+/// disabled and not run.
 pub static kDisableTestFilter: rt::Const<[i8; 24]> = rt::Const::new(rt::chars(b"DISABLED_*:*/DISABLED_*"));
 
-// A test suite whose name matches this filter is considered a death
-// test suite and will be run before test suites whose name doesn't
-// match this filter.
+/// A test suite whose name matches this filter is considered a death
+/// test suite and will be run before test suites whose name doesn't
+/// match this filter.
 pub static kDeathTestSuiteFilter: rt::Const<[i8; 24]> = rt::Const::new(rt::chars(b"*DeathTest:*DeathTest/*"));
 
-// A test filter that matches everything.
+/// A test filter that matches everything.
 pub static kUniversalFilter: rt::Const<[i8; 2]> = rt::Const::new(rt::chars(b"*"));
 
-// The default output format.
+/// The default output format.
 pub static kDefaultOutputFormat: rt::Const<[i8; 4]> = rt::Const::new(rt::chars(b"xml"));
 
-// The default output file.
+/// The default output file.
 pub static kDefaultOutputFile: rt::Const<[i8; 12]> = rt::Const::new(rt::chars(b"test_detail"));
 
-// These environment variables are set by Bazel.
-// https://bazel.build/reference/test-encyclopedia#initial-conditions
-//
-// The environment variable name for the test shard index.
+/// These environment variables are set by Bazel.
+/// https://bazel.build/reference/test-encyclopedia#initial-conditions
+///
+/// The environment variable name for the test shard index.
 pub static kTestShardIndex: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"GTEST_SHARD_INDEX"));
 
-// The environment variable name for the total number of test shards.
+/// The environment variable name for the total number of test shards.
 pub static kTestTotalShards: rt::Const<[i8; 19]> = rt::Const::new(rt::chars(b"GTEST_TOTAL_SHARDS"));
 
-// The environment variable name for the test shard status file.
+/// The environment variable name for the test shard status file.
 pub static kTestShardStatusFile: rt::Const<[i8; 24]> = rt::Const::new(rt::chars(b"GTEST_SHARD_STATUS_FILE"));
 
-// The environment variable name for the test output warnings file.
+/// The environment variable name for the test output warnings file.
 pub static kTestWarningsOutputFile: rt::Const<[i8; 26]> = rt::Const::new(rt::chars(b"TEST_WARNINGS_OUTPUT_FILE"));
 
-// The text used in failure messages to indicate the start of the
-// stack trace.
+/// The text used in failure messages to indicate the start of the
+/// stack trace.
 pub static kStackTraceMarker: rt::Const<[i8; 15]> = rt::Const::new(rt::chars(b"\nStack trace:\n"));
 
-// g_help_flag is true if and only if the --help flag or an equivalent form
-// is specified on the command line.
+/// g_help_flag is true if and only if the --help flag or an equivalent form
+/// is specified on the command line.
 pub static g_help_flag: rt::Global<bool> = rt::Global::new(false);
 
-// Utility function to Open File for Writing
+/// Utility function to Open File for Writing
 pub unsafe fn OpenFileForWriting(output_file: *const string) -> *mut _IO_FILE {
     let mut fileout: *mut _IO_FILE = std::ptr::null_mut::<_IO_FILE>();
     rt::local!(output_file_path, FilePath);
@@ -238,8 +240,8 @@ pub unsafe fn OpenFileForWriting(output_file: *const string) -> *mut _IO_FILE {
     fileout
 }
 
-// Bazel passes in the argument to '--test_filter' via the TESTBRIDGE_TEST_ONLY
-// environment variable.
+/// Bazel passes in the argument to '--test_filter' via the TESTBRIDGE_TEST_ONLY
+/// environment variable.
 pub unsafe fn GetDefaultFilter() -> *const i8 {
     let testbridge_test_only = GetEnv(c"TESTBRIDGE_TEST_ONLY".as_ptr());
     if !testbridge_test_only.is_null() {
@@ -248,8 +250,8 @@ pub unsafe fn GetDefaultFilter() -> *const i8 {
     kUniversalFilter.p() as *const i8
 }
 
-// Bazel passes in the argument to '--test_runner_fail_fast' via the
-// TESTBRIDGE_TEST_RUNNER_FAIL_FAST environment variable.
+/// Bazel passes in the argument to '--test_runner_fail_fast' via the
+/// TESTBRIDGE_TEST_RUNNER_FAIL_FAST environment variable.
 pub unsafe fn GetDefaultFailFast() -> bool {
     let testbridge_test_runner_fail_fast = GetEnv(c"TESTBRIDGE_TEST_RUNNER_FAIL_FAST".as_ptr());
     if !testbridge_test_runner_fail_fast.is_null() {
@@ -325,6 +327,11 @@ pub unsafe fn start_FLAGS_gtest_install_failure_signal_handler() {
 
 pub static FLAGS_gtest_list_tests: rt::Global<bool> = rt::Global::new(false);
 
+/// The net priority order after flag processing is thus:
+///   --gtest_output command line flag
+///   GTEST_OUTPUT environment variable
+///   XML_OUTPUT_FILE environment variable
+///   ''
 pub static FLAGS_gtest_output: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_gtest_output() {
@@ -431,9 +438,11 @@ pub unsafe fn start_FLAGS_gtest_flagfile() {
 }
 
 impl Random {
-    // Generates a random number from [0, range), using a Linear
-    // Congruential Generator (LCG).  Crashes if 'range' is 0 or greater
-    // than kMaxRange.
+    /// Generates a random number from [0, range).  Crashes if 'range' is
+    /// 0 or greater than kMaxRange.
+    /// Generates a random number from [0, range), using a Linear
+    /// Congruential Generator (LCG).  Crashes if 'range' is 0 or greater
+    /// than kMaxRange.
     pub unsafe fn Generate(this: *mut Self, range: u32) -> u32 {
         // These constants are the same as are used in glibc's rand(3).
         // Use wider types than necessary to prevent unsigned overflow diagnostics.
@@ -496,18 +505,18 @@ impl Random {
     }
 }
 
-// GTestIsInitialized() returns true if and only if the user has initialized
-// Google Test.  Useful for catching the user mistake of not initializing
-// Google Test before calling RUN_ALL_TESTS().
+/// GTestIsInitialized() returns true if and only if the user has initialized
+/// Google Test.  Useful for catching the user mistake of not initializing
+/// Google Test before calling RUN_ALL_TESTS().
 pub unsafe fn GTestIsInitialized() -> bool {
     rt::temp!(t_1, vector_string);
     GetArgvs(t_1.p());
     !vector_string::empty(t_1.live())
 }
 
-// Iterates over a vector of TestSuites, keeping a running sum of the
-// results of calling a given int-returning method on each.
-// Returns the sum.
+/// Iterates over a vector of TestSuites, keeping a running sum of the
+/// results of calling a given int-returning method on each.
+/// Returns the sum.
 pub unsafe fn SumOverTestSuiteList(case_list: *const vector_TestSuite_ptr, method: rt::MemberFn) -> i32 {
     let mut sum: i32 = 0;
     let mut i: usize = 0;
@@ -521,22 +530,22 @@ pub unsafe fn SumOverTestSuiteList(case_list: *const vector_TestSuite_ptr, metho
     sum
 }
 
-// Returns true if and only if the test suite passed.
+/// Returns true if and only if the test suite passed.
 pub unsafe fn TestSuitePassed(test_suite: *const TestSuite) -> bool {
     TestSuite::should_run(test_suite) && TestSuite::Passed(test_suite)
 }
 
-// Returns true if and only if the test suite failed.
+/// Returns true if and only if the test suite failed.
 pub unsafe fn TestSuiteFailed(test_suite: *const TestSuite) -> bool {
     TestSuite::should_run(test_suite) && TestSuite::Failed(test_suite)
 }
 
-// Returns true if and only if test_suite contains at least one test that
-// should run.
+/// Returns true if and only if test_suite contains at least one test that
+/// should run.
 pub unsafe fn ShouldRunTestSuite(test_suite: *const TestSuite) -> bool { TestSuite::should_run(test_suite) }
 
-// Returns true if test part results of type `type` should include a stack
-// trace.
+/// Returns true if test part results of type `type` should include a stack
+/// trace.
 pub unsafe fn ShouldEmitStackTraceForResultType(type_: TestPartResult_Type) -> bool {
     // Suppress emission of the stack trace for SUCCEED() since it likely never
     // requires investigation, and GTEST_SKIP() since skipping is an intentional
@@ -545,7 +554,8 @@ pub unsafe fn ShouldEmitStackTraceForResultType(type_: TestPartResult_Type) -> b
 }
 
 impl AssertHelper {
-    // AssertHelper constructor.
+    /// Constructor.
+    /// AssertHelper constructor.
     pub unsafe fn ctor(this: *mut Self, type_: TestPartResult_Type, file: *const i8, line: i32, message: *const i8) {
         Self::ctor_string_view(
             this,
@@ -583,8 +593,11 @@ impl AssertHelper {
         }
     }
 
-    // Message assignment, for assertion streaming support.
+    /// Message assignment is a semantic trick to enable assertion
+    /// streaming; see the GTEST_MESSAGE_ macro below.
+    /// Message assignment, for assertion streaming support.
     pub unsafe fn op_assign(this: *const Self, message: *const Message) {
+        // Skips the stack frame for this function itself.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
@@ -610,20 +623,20 @@ impl AssertHelper {
                     t_2.live()
                 },
             );
-        }
+        } // NOLINT
     }
 }
 
-// When TEST_P is found without a matching INSTANTIATE_TEST_SUITE_P
-// to creates test cases for it, a synthetic test case is
-// inserted to report ether an error or a log message.
-//
-// This configuration bit will likely be removed at some point.
+/// When TEST_P is found without a matching INSTANTIATE_TEST_SUITE_P
+/// to creates test cases for it, a synthetic test case is
+/// inserted to report ether an error or a log message.
+///
+/// This configuration bit will likely be removed at some point.
 pub const kErrorOnUninstantiatedParameterizedTest: bool = true;
 
 pub const kErrorOnUninstantiatedTypeParameterizedTest: bool = true;
 
-// A test that fails at a given file/line location with a given message.
+/// A test that fails at a given file/line location with a given message.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FailureTest {
@@ -709,7 +722,7 @@ pub unsafe fn GetIgnoredParameterizedTestSuites() -> *mut set_string {
 }
 
 impl MarkAsIgnored {
-    // Add a given test_suit to the list of them allow to go un-instantiated.
+    /// Add a given test_suit to the list of them allow to go un-instantiated.
     pub unsafe fn ctor(this: *mut Self, test_suite: *const i8) {
         {
             rt::temp!(t_1, string);
@@ -721,8 +734,8 @@ impl MarkAsIgnored {
     }
 }
 
-// If this parameterized test suite has no instantiations (and that
-// has not been marked as okay), emit a test case reporting that.
+/// If this parameterized test suite has no instantiations (and that
+/// has not been marked as okay), emit a test case reporting that.
 pub unsafe fn InsertSyntheticTestCase(name: *const string, location: *mut CodeLocation, has_test_p: bool) {
     let ignored = GetIgnoredParameterizedTestSuites() as *const set_string;
     if __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
@@ -761,13 +774,14 @@ pub unsafe fn InsertSyntheticTestCase(name: *const string, location: *mut CodeLo
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut full_name, t_5.live(), c">".as_ptr());
     }
     let _full_name = rt::guard(&raw mut full_name);
+    //
     {
         rt::temp!(t_6, InsertSyntheticTestCase_Lambda);
         testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_0ccb8(
             c"GoogleTestVerification".as_ptr(),
             string::__Cr_c_str_const_e0295(&raw const full_name),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
+            /* No type parameter. */ std::ptr::null::<i8>(),
+            /* No value parameter. */ std::ptr::null::<i8>(),
             string::__Cr_c_str_const_e0295(&raw const (*location).file),
             (*location).line,
             {
@@ -841,6 +855,7 @@ pub unsafe fn RegisterTypeParameterizedTestSuiteInstantiation(case_name: *const 
 }
 
 impl TypeParameterizedTestSuiteRegistry {
+    /// Add a suite definition
     pub unsafe fn RegisterTestSuite(this: *mut Self, test_suite_name: *const i8, code_location: *mut CodeLocation) {
         {
             rt::temp!(t_1, string);
@@ -857,6 +872,7 @@ impl TypeParameterizedTestSuiteRegistry {
         }
     }
 
+    /// Add an instantiation of a suit.
     pub unsafe fn RegisterInstantiation(this: *mut Self, test_suite_name: *const i8) {
         let it: __map_iterator<__tree_iterator_eaa4> = {
             rt::temp!(t_1, string);
@@ -894,6 +910,8 @@ impl TypeParameterizedTestSuiteRegistry {
         }
     }
 
+    /// For each suit repored as defined but not reported as instantiation,
+    /// emit a test that reports that fact (configurably, as an error).
     pub unsafe fn CheckForInstantiations(this: *mut Self) {
         let ignored = GetIgnoredParameterizedTestSuites() as *const set_string;
         let mut begin_1 = map_string_1d64::begin::<__tree_node_050a>(&raw mut (*this).suites_);
@@ -954,13 +972,14 @@ impl TypeParameterizedTestSuiteRegistry {
                     );
                 }
                 let _full_name = rt::guard(&raw mut full_name);
+                //
                 {
                     rt::temp!(t_5, TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda);
                     testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_47abc(
                         c"GoogleTestVerification".as_ptr(),
                         string::__Cr_c_str_const_e0295(&raw const full_name),
-                        std::ptr::null::<i8>(),
-                        std::ptr::null::<i8>(),
+                        /* No type parameter. */ std::ptr::null::<i8>(),
+                        /* No value parameter. */ std::ptr::null::<i8>(),
                         string::__Cr_c_str_const_e0295(&raw const (*testcase).second.code_location.file),
                         (*testcase).second.code_location.line,
                         {
@@ -1021,7 +1040,7 @@ impl TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda {
     }
 }
 
-// A copy of all command line arguments.  Set by InitGoogleTest().
+/// A copy of all command line arguments.  Set by InitGoogleTest().
 pub static g_argvs: rt::Global<vector_string> = rt::Global::zeroed();
 
 pub unsafe fn start_g_argvs() {
@@ -1030,8 +1049,8 @@ pub unsafe fn start_g_argvs() {
 
 pub unsafe fn GetArgvs(ret: *mut vector_string) { vector_string::__Cr_ctor_vector_string_ref_80f08(ret, g_argvs.p()); }
 
-// Returns the current application's name, removing directory path if that
-// is present.
+/// Returns the current application's name, removing directory path if that
+/// is present.
 pub unsafe fn GetCurrentExecutableName(ret: *mut FilePath) {
     rt::local!(result, FilePath);
     FilePath::ctor(result);
@@ -1054,7 +1073,11 @@ pub unsafe fn GetCurrentExecutableName(ret: *mut FilePath) {
 }
 
 impl UnitTestOptions {
-    // Returns the output format, or "" for normal printed output.
+    // Functions for processing the gtest_output flag.
+
+    // Functions for processing the gtest_output flag.
+
+    /// Returns the output format, or "" for normal printed output.
     pub unsafe fn GetOutputFormat(ret: *mut string) {
         rt::local!(s, string);
         string::__Cr_ctor_string_ref_366d5(s, FLAGS_gtest_output.p());
@@ -1073,8 +1096,11 @@ impl UnitTestOptions {
         }
     }
 
-    // Returns the name of the requested output file, or the default if none
-    // was explicitly specified.
+    /// Returns the absolute path of the requested output file, or the
+    /// default (test_detail.xml in the original working directory) if
+    /// none was explicitly specified.
+    /// Returns the name of the requested output file, or the default if none
+    /// was explicitly specified.
     pub unsafe fn GetAbsolutePathToOutputFile(ret: *mut string) {
         rt::local!(s, string);
         string::__Cr_ctor_string_ref_366d5(s, FLAGS_gtest_output.p());
@@ -1183,12 +1209,12 @@ impl UnitTestOptions {
     }
 }
 
-// Returns true if and only if the wildcard pattern matches the string. Each
-// pattern consists of regular characters, single-character wildcards (?), and
-// multi-character wildcards (*).
-//
-// This function implements a linear-time string globbing algorithm based on
-// https://research.swtch.com/glob.
+/// Returns true if and only if the wildcard pattern matches the string. Each
+/// pattern consists of regular characters, single-character wildcards (?), and
+/// multi-character wildcards (*).
+///
+/// This function implements a linear-time string globbing algorithm based on
+/// https://research.swtch.com/glob.
 pub unsafe fn PatternMatchesString(name_str: *const string, mut pattern: *const i8, pattern_end: *const i8) -> bool {
     let mut name = string::__Cr_c_str_const_e0295(name_str);
     let name_begin = name;
@@ -1198,6 +1224,7 @@ pub unsafe fn PatternMatchesString(name_str: *const string, mut pattern: *const 
     while pattern < pattern_end || name < name_end {
         if pattern < pattern_end {
             match *pattern as u8 {
+                // Match any single character.
                 b'?' => {
                     if name < name_end {
                         pattern = pattern.add(1);
@@ -1214,6 +1241,7 @@ pub unsafe fn PatternMatchesString(name_str: *const string, mut pattern: *const 
                     pattern = pattern.add(1);
                     continue;
                 }
+                // Match an ordinary character.
                 _ => {
                     if name < name_end && *name == *pattern {
                         pattern = pattern.add(1);
@@ -1287,7 +1315,7 @@ impl UnitTestFilter {
         Self { glob_patterns_: vector_string::new(), exact_match_patterns_: unordered_set_string::new() }
     }
 
-    // Constructs a filter from a string of patterns separated by `:`.
+    /// Constructs a filter from a string of patterns separated by `:`.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, filter: *const string) {
         (*this).glob_patterns_ = vector_string::new();
@@ -1326,8 +1354,8 @@ impl UnitTestFilter {
         );
     }
 
-    // Returns true if and only if name matches at least one of the patterns in
-    // the filter.
+    /// Returns true if and only if name matches at least one of the patterns in
+    /// the filter.
     #[inline]
     pub unsafe fn MatchesName(this: *const Self, name: *const string) -> bool {
         __Cr_op_ne_T_T_abc4b::<string, string>(
@@ -1377,11 +1405,11 @@ impl PositiveAndNegativeUnitTestFilter {
         UnitTestFilter::dtor(&raw mut (*this).positive_filter_);
     }
 
-    // Constructs a positive and a negative filter from a string. The string
-    // contains a positive filter optionally followed by a '-' character and a
-    // negative filter. In case only a negative filter is provided the positive
-    // filter will be assumed "*".
-    // A filter is a list of patterns separated by ':'.
+    /// Constructs a positive and a negative filter from a string. The string
+    /// contains a positive filter optionally followed by a '-' character and a
+    /// negative filter. In case only a negative filter is provided the positive
+    /// filter will be assumed "*".
+    /// A filter is a list of patterns separated by ':'.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, filter: *const string) {
         (*this).positive_filter_ = UnitTestFilter::new();
@@ -1452,9 +1480,9 @@ impl PositiveAndNegativeUnitTestFilter {
         }
     }
 
-    // Returns true if and only if test name (this is generated by appending test
-    // suit name and test name via a '.' character) matches the positive filter
-    // and does not match the negative filter.
+    /// Returns true if and only if test name (this is generated by appending test
+    /// suit name and test name via a '.' character) matches the positive filter
+    /// and does not match the negative filter.
     #[inline]
     pub unsafe fn MatchesTest(this: *const Self, test_suite_name: *const string, test_name: *const string) -> bool {
         rt::temp!(t_2, string);
@@ -1470,8 +1498,8 @@ impl PositiveAndNegativeUnitTestFilter {
         Self::MatchesName(this, t_1.live())
     }
 
-    // Returns true if and only if name matches the positive filter and does not
-    // match the negative filter.
+    /// Returns true if and only if name matches the positive filter and does not
+    /// match the negative filter.
     #[inline]
     pub unsafe fn MatchesName(this: *const Self, name: *const string) -> bool {
         UnitTestFilter::MatchesName(&raw const (*this).positive_filter_, name)
@@ -1480,6 +1508,8 @@ impl PositiveAndNegativeUnitTestFilter {
 }
 
 impl UnitTestOptions {
+    /// Returns true if "name" matches the ':' separated list of glob-style
+    /// filters in "filter".
     pub unsafe fn MatchesFilter(name_str: *const string, filter: *const i8) -> bool {
         rt::temp!(t_2, string);
         rt::temp!(t_1, UnitTestFilter);
@@ -1490,23 +1520,27 @@ impl UnitTestOptions {
         UnitTestFilter::MatchesName(t_1.live(), name_str)
     }
 
-    // Returns true if and only if the user-specified filter matches the test
-    // suite name and the test name.
+    // Functions for processing the gtest_filter flag.
+
+    /// Returns true if and only if the user-specified filter matches the test
+    /// suite name and the test name.
     pub unsafe fn FilterMatchesTest(test_suite_name: *const string, test_name: *const string) -> bool {
         // Split --gtest_filter at '-', if there is one, to separate into
         // positive filter and negative filter portions
-        {
-            rt::temp!(t_1, PositiveAndNegativeUnitTestFilter);
-            PositiveAndNegativeUnitTestFilter::ctor(t_1.p(), FLAGS_gtest_filter.p());
-            PositiveAndNegativeUnitTestFilter::MatchesTest(t_1.live(), test_suite_name, test_name)
-        }
+        rt::temp!(t_1, PositiveAndNegativeUnitTestFilter);
+        PositiveAndNegativeUnitTestFilter::ctor(t_1.p(), FLAGS_gtest_filter.p());
+        PositiveAndNegativeUnitTestFilter::MatchesTest(t_1.live(), test_suite_name, test_name)
     }
 }
 
 impl ScopedFakeTestPartResultReporter {
-    // The c'tor sets this object as the test part result reporter used by
-    // Google Test.  The 'result' parameter specifies where to report the
-    // results. Intercepts only failures from the current thread.
+    /// The c'tor sets this object as the test part result reporter used
+    /// by Google Test.  The 'result' parameter specifies where to report the
+    /// results. This reporter will only catch failures generated in the current
+    /// thread. DEPRECATED
+    /// The c'tor sets this object as the test part result reporter used by
+    /// Google Test.  The 'result' parameter specifies where to report the
+    /// results. Intercepts only failures from the current thread.
     pub unsafe fn ctor(this: *mut Self, result: *mut TestPartResultArray) {
         *(this as *mut TestPartResultReporterInterface) = TestPartResultReporterInterface::new();
         (*this).base.vptr = &raw const ScopedFakeTestPartResultReporter_VTABLE.0.0.slots as *const rt::Table;
@@ -1515,9 +1549,10 @@ impl ScopedFakeTestPartResultReporter {
         Self::Init(this);
     }
 
-    // The c'tor sets this object as the test part result reporter used by
-    // Google Test.  The 'result' parameter specifies where to report the
-    // results.
+    /// Same as above, but you can choose the interception scope of this object.
+    /// The c'tor sets this object as the test part result reporter used by
+    /// Google Test.  The 'result' parameter specifies where to report the
+    /// results.
     pub unsafe fn ctor_InterceptMode(
         this: *mut Self,
         intercept_mode: ScopedFakeTestPartResultReporter_InterceptMode,
@@ -1544,8 +1579,9 @@ impl ScopedFakeTestPartResultReporter {
         }
     }
 
-    // The d'tor restores the test part result reporter used by Google Test
-    // before.
+    /// The d'tor restores the previous test part result reporter.
+    /// The d'tor restores the test part result reporter used by Google Test
+    /// before.
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ScopedFakeTestPartResultReporter_VTABLE.0.0.slots as *const rt::Table;
         let impl_ = GetUnitTestImpl();
@@ -1557,33 +1593,38 @@ impl ScopedFakeTestPartResultReporter {
         TestPartResultReporterInterface::dtor(this as *mut TestPartResultReporterInterface);
     }
 
-    // Increments the test part result count and remembers the result.
-    // This method is from the TestPartResultReporterInterface interface.
+    /// Appends the TestPartResult object to the TestPartResultArray
+    /// received in the constructor.
+    ///
+    /// This method is from the TestPartResultReporterInterface
+    /// interface.
+    /// Increments the test part result count and remembers the result.
+    /// This method is from the TestPartResultReporterInterface interface.
     pub unsafe fn ReportTestPartResult(this: *mut Self, result: *const TestPartResult) {
         TestPartResultArray::Append((*this).result_, result);
     }
 }
 
-// Returns the type ID of ::testing::Test.  We should always call this
-// instead of GetTypeId< ::testing::Test>() to get the type ID of
-// testing::Test.  This is to work around a suspected linker bug when
-// using Google Test as a framework on Mac OS X.  The bug causes
-// GetTypeId< ::testing::Test>() to return different values depending
-// on whether the call is from the Google Test framework itself or
-// from user test code.  GetTestTypeId() is guaranteed to always
-// return the same value, as it always calls GetTypeId<>() from the
-// gtest.cc, which is within the Google Test framework.
+/// Returns the type ID of ::testing::Test.  We should always call this
+/// instead of GetTypeId< ::testing::Test>() to get the type ID of
+/// testing::Test.  This is to work around a suspected linker bug when
+/// using Google Test as a framework on Mac OS X.  The bug causes
+/// GetTypeId< ::testing::Test>() to return different values depending
+/// on whether the call is from the Google Test framework itself or
+/// from user test code.  GetTestTypeId() is guaranteed to always
+/// return the same value, as it always calls GetTypeId<>() from the
+/// gtest.cc, which is within the Google Test framework.
 pub unsafe fn GetTestTypeId() -> *const rt::c_void { GetTypeId_Test() }
 
-// The value of GetTestTypeId() as seen from within the Google Test
-// library.  This is solely for testing GetTestTypeId().
+/// The value of GetTestTypeId() as seen from within the Google Test
+/// library.  This is solely for testing GetTestTypeId().
 pub static kTestTypeIdInGoogleTest: rt::Late<*const rt::c_void> = rt::Late::zeroed();
 
 pub unsafe fn start_kTestTypeIdInGoogleTest() { *kTestTypeIdInGoogleTest.start() = GetTestTypeId(); }
 
-// This predicate-formatter checks that 'results' contains a test part
-// failure of the given type and that the failure message contains the
-// given substring.
+/// This predicate-formatter checks that 'results' contains a test part
+/// failure of the given type and that the failure message contains the
+/// given substring.
 pub unsafe fn HasOneFailure(
     ret: *mut AssertionResult,
     p1: *const i8,
@@ -1699,9 +1740,10 @@ pub unsafe fn HasOneFailure(
 }
 
 impl SingleFailureChecker {
-    // The constructor of SingleFailureChecker remembers where to look up
-    // test part results, what type of failure we expect, and what
-    // substring the failure message should contain.
+    /// The constructor remembers the arguments.
+    /// The constructor of SingleFailureChecker remembers where to look up
+    /// test part results, what type of failure we expect, and what
+    /// substring the failure message should contain.
     pub unsafe fn ctor(
         this: *mut Self,
         results: *const TestPartResultArray,
@@ -1713,10 +1755,10 @@ impl SingleFailureChecker {
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).substr_, substr);
     }
 
-    // The destructor of SingleFailureChecker verifies that the given
-    // TestPartResultArray contains exactly one failure that has the given
-    // type and contains the given substring.  If that's not the case, a
-    // non-fatal failure will be generated.
+    /// The destructor of SingleFailureChecker verifies that the given
+    /// TestPartResultArray contains exactly one failure that has the given
+    /// type and contains the given substring.  If that's not the case, a
+    /// non-fatal failure will be generated.
     pub unsafe fn dtor(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1758,6 +1800,8 @@ impl DefaultGlobalTestPartResultReporter {
         (*this).unit_test_ = unit_test;
     }
 
+    /// Implements the TestPartResultReporterInterface. Reports the test part
+    /// result in the current test.
     pub unsafe fn ReportTestPartResult(this: *mut Self, result: *const TestPartResult) {
         TestResult::AddTestPartResult(UnitTestImpl::current_test_result((*this).unit_test_), result);
         let this_1 = TestEventListeners::repeater(UnitTestImpl::listeners((*this).unit_test_));
@@ -1772,6 +1816,8 @@ impl DefaultPerThreadTestPartResultReporter {
         (*this).unit_test_ = unit_test;
     }
 
+    /// Implements the TestPartResultReporterInterface. The implementation just
+    /// delegates to the current global test part result reporter of *unit_test_.
     pub unsafe fn ReportTestPartResult(this: *mut Self, result: *const TestPartResult) {
         let this_1 = UnitTestImpl::GetGlobalTestPartResultReporter((*this).unit_test_);
         ((**(this_1 as *const *const TestPartResultReporterInterface_vtable)).ReportTestPartResult)(this_1, result);
@@ -1779,7 +1825,14 @@ impl DefaultPerThreadTestPartResultReporter {
 }
 
 impl UnitTestImpl {
-    // Returns the global test part result reporter.
+    // There are two different ways to register your own TestPartResultReporter.
+    // You can register your own reporter to listen either only for test results
+    // from the current thread or for results from all threads.
+    // By default, each per-thread test result reporter just passes a new
+    // TestPartResult to the global test result reporter, which registers the
+    // test part result for the currently running test.
+
+    /// Returns the global test part result reporter.
     pub unsafe fn GetGlobalTestPartResultReporter(this: *mut Self) -> *mut TestPartResultReporterInterface {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).global_test_part_result_reporter_mutex_.base);
@@ -1787,7 +1840,7 @@ impl UnitTestImpl {
         (*this).global_test_part_result_reporter_
     }
 
-    // Sets the global test part result reporter.
+    /// Sets the global test part result reporter.
     pub unsafe fn SetGlobalTestPartResultReporter(this: *mut Self, reporter: *mut TestPartResultReporterInterface) {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).global_test_part_result_reporter_mutex_.base);
@@ -1795,14 +1848,14 @@ impl UnitTestImpl {
         (*this).global_test_part_result_reporter_ = reporter;
     }
 
-    // Returns the test part result reporter for the current thread.
+    /// Returns the test part result reporter for the current thread.
     pub unsafe fn GetTestPartResultReporterForCurrentThread(this: *mut Self) -> *mut TestPartResultReporterInterface {
         *ThreadLocal::<*mut TestPartResultReporterInterface>::internal_get_const_dd890(
             &raw const (*this).per_thread_test_part_result_reporter_,
         )
     }
 
-    // Sets the test part result reporter for the current thread.
+    /// Sets the test part result reporter for the current thread.
     pub unsafe fn SetTestPartResultReporterForCurrentThread(
         this: *mut Self,
         reporter: *mut TestPartResultReporterInterface,
@@ -1813,28 +1866,28 @@ impl UnitTestImpl {
         );
     }
 
-    // Gets the number of successful test suites.
+    /// Gets the number of successful test suites.
     pub unsafe fn successful_test_suite_count(this: *const Self) -> i32 {
         CountIf::<TestSuite>(&raw const (*this).test_suites_, Some(TestSuitePassed))
     }
 
-    // Gets the number of failed test suites.
+    /// Gets the number of failed test suites.
     pub unsafe fn failed_test_suite_count(this: *const Self) -> i32 {
         CountIf::<TestSuite>(&raw const (*this).test_suites_, Some(TestSuiteFailed))
     }
 
-    // Gets the number of all test suites.
+    /// Gets the number of all test suites.
     pub unsafe fn total_test_suite_count(this: *const Self) -> i32 {
         vector_TestSuite_ptr::size(&raw const (*this).test_suites_) as i32
     }
 
-    // Gets the number of all test suites that contain at least one test
-    // that should run.
+    /// Gets the number of all test suites that contain at least one test
+    /// that should run.
     pub unsafe fn test_suite_to_run_count(this: *const Self) -> i32 {
         CountIf::<TestSuite>(&raw const (*this).test_suites_, Some(ShouldRunTestSuite))
     }
 
-    // Gets the number of successful tests.
+    /// Gets the number of successful tests.
     pub unsafe fn successful_test_count(this: *const Self) -> i32 {
         SumOverTestSuiteList(
             &raw const (*this).test_suites_,
@@ -1842,7 +1895,7 @@ impl UnitTestImpl {
         )
     }
 
-    // Gets the number of skipped tests.
+    /// Gets the number of skipped tests.
     pub unsafe fn skipped_test_count(this: *const Self) -> i32 {
         SumOverTestSuiteList(
             &raw const (*this).test_suites_,
@@ -1850,7 +1903,7 @@ impl UnitTestImpl {
         )
     }
 
-    // Gets the number of failed tests.
+    /// Gets the number of failed tests.
     pub unsafe fn failed_test_count(this: *const Self) -> i32 {
         SumOverTestSuiteList(
             &raw const (*this).test_suites_,
@@ -1858,7 +1911,7 @@ impl UnitTestImpl {
         )
     }
 
-    // Gets the number of disabled tests that will be reported in the XML report.
+    /// Gets the number of disabled tests that will be reported in the XML report.
     pub unsafe fn reportable_disabled_test_count(this: *const Self) -> i32 {
         SumOverTestSuiteList(
             &raw const (*this).test_suites_,
@@ -1866,7 +1919,7 @@ impl UnitTestImpl {
         )
     }
 
-    // Gets the number of disabled tests.
+    /// Gets the number of disabled tests.
     pub unsafe fn disabled_test_count(this: *const Self) -> i32 {
         SumOverTestSuiteList(
             &raw const (*this).test_suites_,
@@ -1874,7 +1927,7 @@ impl UnitTestImpl {
         )
     }
 
-    // Gets the number of tests to be printed in the XML report.
+    /// Gets the number of tests to be printed in the XML report.
     pub unsafe fn reportable_test_count(this: *const Self) -> i32 {
         SumOverTestSuiteList(
             &raw const (*this).test_suites_,
@@ -1882,7 +1935,7 @@ impl UnitTestImpl {
         )
     }
 
-    // Gets the number of all tests.
+    /// Gets the number of all tests.
     pub unsafe fn total_test_count(this: *const Self) -> i32 {
         SumOverTestSuiteList(
             &raw const (*this).test_suites_,
@@ -1890,7 +1943,7 @@ impl UnitTestImpl {
         )
     }
 
-    // Gets the number of tests that should run.
+    /// Gets the number of tests that should run.
     pub unsafe fn test_to_run_count(this: *const Self) -> i32 {
         SumOverTestSuiteList(
             &raw const (*this).test_suites_,
@@ -1898,18 +1951,21 @@ impl UnitTestImpl {
         )
     }
 
-    // Returns the current OS stack trace as an std::string.
-    //
-    // The maximum number of stack frames to be included is specified by
-    // the gtest_stack_trace_depth flag.  The skip_count parameter
-    // specifies the number of top frames to be skipped, which doesn't
-    // count against the number of frames to be included.
-    //
-    // For example, if Foo() calls Bar(), which in turn calls
-    // CurrentOsStackTraceExceptTop(1), Foo() will be included in the
-    // trace but Bar() and CurrentOsStackTraceExceptTop() won't.
+    /// Returns the current OS stack trace as an std::string.
+    ///
+    /// The maximum number of stack frames to be included is specified by
+    /// the gtest_stack_trace_depth flag.  The skip_count parameter
+    /// specifies the number of top frames to be skipped, which doesn't
+    /// count against the number of frames to be included.
+    ///
+    /// For example, if Foo() calls Bar(), which in turn calls
+    /// CurrentOsStackTraceExceptTop(1), Foo() will be included in the
+    /// trace but Bar() and CurrentOsStackTraceExceptTop() won't.
     #[inline(never)]
     pub unsafe fn CurrentOsStackTraceExceptTop(ret: *mut string, this: *mut Self, skip_count: i32) {
+        // Skips the user-specified number of frames plus this function
+        // itself.
+        // NOLINT
         let this_1 = Self::os_stack_trace_getter(this);
         OsStackTraceGetter::CurrentStackTrace(
             ret,
@@ -1920,7 +1976,7 @@ impl UnitTestImpl {
     }
 }
 
-// A helper class for measuring elapsed times.
+/// A helper class for measuring elapsed times.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Timer {
@@ -1931,7 +1987,7 @@ impl Timer {
     #[inline]
     pub unsafe fn new() -> Self { Self { start_: rt::same_bytes(chrono_now_726c2()) } }
 
-    // Return time elapsed in milliseconds since the timer was created.
+    /// Return time elapsed in milliseconds since the timer was created.
     #[inline]
     pub unsafe fn Elapsed(this: *mut Self) -> isize {
         chrono_duration_cast_T_109_e36d3::<1000000000, 1000000, 1000000>(op_sub::<steady_clock, 1000000000>(
@@ -1942,9 +1998,9 @@ impl Timer {
     }
 }
 
-// Returns a timestamp as milliseconds since the epoch. Note this time may jump
-// around subject to adjustments by the system, to measure elapsed time use
-// Timer instead.
+/// Returns a timestamp as milliseconds since the epoch. Note this time may jump
+/// around subject to adjustments by the system, to measure elapsed time use
+/// Timer instead.
 pub unsafe fn GetTimeInMillis() -> isize {
     chrono_duration_cast_T_109_e36d3::<1000000, 1000, 1000>(op_sub::<system_clock, 1000000>(
         rt::same_bytes(chrono_now_0b55f()),
@@ -1954,12 +2010,18 @@ pub unsafe fn GetTimeInMillis() -> isize {
 }
 
 impl String_ {
-    // Compares two C strings.  Returns true if and only if they have the same
-    // content.
-    //
-    // Unlike strcmp(), this function can handle NULL argument(s).  A NULL
-    // C string is considered different to any non-NULL C string,
-    // including the empty string.
+    /// Compares two C strings.  Returns true if and only if they have the same
+    /// content.
+    ///
+    /// Unlike strcmp(), this function can handle NULL argument(s).  A
+    /// NULL C string is considered different to any non-NULL C string,
+    /// including the empty string.
+    /// Compares two C strings.  Returns true if and only if they have the same
+    /// content.
+    ///
+    /// Unlike strcmp(), this function can handle NULL argument(s).  A NULL
+    /// C string is considered different to any non-NULL C string,
+    /// including the empty string.
     pub unsafe fn CStringEquals(lhs: *const i8, rhs: *const i8) -> bool {
         if lhs.is_null() {
             return rhs.is_null();
@@ -1971,11 +2033,12 @@ impl String_ {
     }
 }
 
-// Converts an array of wide chars to a narrow string using the UTF-8
-// encoding, and streams the result to the given Message object.
+/// Converts an array of wide chars to a narrow string using the UTF-8
+/// encoding, and streams the result to the given Message object.
 pub unsafe fn StreamWideCharsToMessage(wstr: *const i32, length: usize, msg: *mut Message) {
     let mut i: usize = 0;
     while i != length {
+        // NOLINT
         if *wstr.add(i) != 0 {
             {
                 rt::temp!(t_1, string);
@@ -1992,6 +2055,8 @@ pub unsafe fn StreamWideCharsToMessage(wstr: *const i32, length: usize, msg: *mu
     }
 }
 
+/// Splits a given string on a given delimiter, populating a given
+/// vector with the fields.
 pub unsafe fn SplitString(str_: *const string, delimiter: i8, dest: *mut vector_string) {
     let mut parsed = vector_string::new();
     let _parsed = rt::guard(&raw mut parsed);
@@ -2018,11 +2083,12 @@ pub unsafe fn SplitString(str_: *const string, delimiter: i8, dest: *mut vector_
 }
 
 impl Message {
-    // Constructs an empty Message.
-    // We allocate the stringstream separately because otherwise each use of
-    // ASSERT/EXPECT in a procedure adds over 200 bytes to the procedure's
-    // stack frame leading to huge stack frames in some cases; gcc does not reuse
-    // the stack space.
+    /// Constructs an empty Message.
+    /// Constructs an empty Message.
+    /// We allocate the stringstream separately because otherwise each use of
+    /// ASSERT/EXPECT in a procedure adds over 200 bytes to the procedure's
+    /// stack frame leading to huge stack frames in some cases; gcc does not reuse
+    /// the stack space.
     pub unsafe fn ctor(this: *mut Self) {
         let p_1 = rt::operator_new(size_of::<stringstream>()) as *mut stringstream;
         stringstream::ctor(p_1);
@@ -2035,8 +2101,8 @@ impl Message {
         );
     }
 
-    // These two overloads allow streaming a wide C string to a Message
-    // using the UTF-8 encoding.
+    /// These two overloads allow streaming a wide C string to a Message
+    /// using the UTF-8 encoding.
     pub unsafe fn testing_op_shl_i32_ptr_834d4(this: *mut Self, wide_c_str: *const i32) -> *mut Self {
         rt::temp!(t_1, string);
         String_::ShowWideCString(t_1.p(), wide_c_str);
@@ -2049,15 +2115,17 @@ impl Message {
         Self::op_shl_string(this, t_1.live())
     }
 
-    // Converts the given wide string to a narrow string using the UTF-8
-    // encoding, and streams the result to this Message object.
+    /// Converts the given wide string to a narrow string using the UTF-8
+    /// encoding, and streams the result to this Message object.
     pub unsafe fn op_shl_wstring_ref(this: *mut Self, wstr: *const wstring) -> *mut Self {
         StreamWideCharsToMessage(wstring::__Cr_c_str_const_a6209(wstr), wstring::__Cr_length_const_89a03(wstr), this);
         this
     }
 
-    // Gets the text streamed to this object so far as an std::string.
-    // Each '\0' character in the buffer is replaced with "\\0".
+    /// Gets the text streamed to this object so far as an std::string.
+    /// Each '\0' character in the buffer is replaced with "\\0".
+    ///
+    /// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
     pub unsafe fn GetString(ret: *mut string, this: *const Self) { StringStreamToString(ret, (*this).ss_.get()); }
 }
 
@@ -2181,7 +2249,7 @@ pub unsafe fn CalculateOptimalEdits(
     core::mem::forget(_best_path);
 }
 
-// Helper class to convert string into ids with deduplication.
+/// Helper class to convert string into ids with deduplication.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InternalStrings {
@@ -2249,10 +2317,10 @@ pub unsafe fn CalculateOptimalEdits_vector_string_ref(
     CalculateOptimalEdits(ret, &raw const left_ids, &raw const right_ids);
 }
 
-// Helper class that holds the state for one hunk and prints it out to the
-// stream.
-// It reorders adds/removes when possible to group all removes before all
-// adds. It also adds the hunk header before printint into the stream.
+/// Helper class that holds the state for one hunk and prints it out to the
+/// stream.
+/// It reorders adds/removes when possible to group all removes before all
+/// adds. It also adds the hunk header before printint into the stream.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Hunk {
@@ -2365,10 +2433,10 @@ impl Hunk {
         );
     }
 
-    // Print a unified diff header for one hunk.
-    // The format is
-    //   "@@ -<left_start>,<left_length> +<right_start>,<right_length> @@"
-    // where the left/right lengths are omitted if unnecessary.
+    /// Print a unified diff header for one hunk.
+    /// The format is
+    ///   "@@ -<left_start>,<left_length> +<right_start>,<right_length> @@"
+    /// where the left/right lengths are omitted if unnecessary.
     #[inline]
     pub unsafe fn PrintHeader(this: *const Self, ss: *mut ostream) {
         let left_length = (*this).removes_.wrapping_add((*this).common_);
@@ -2391,13 +2459,13 @@ impl Hunk {
     }
 }
 
-// Create a list of diff hunks in Unified diff format.
-// Each hunk has a header generated by PrintHeader above plus a body with
-// lines prefixed with ' ' for no change, '-' for deletion and '+' for
-// addition.
-// 'context' represents the desired unchanged prefix/suffix around the diff.
-// If two hunks are close enough that their contexts overlap, then they are
-// joined into one hunk.
+/// Create a list of diff hunks in Unified diff format.
+/// Each hunk has a header generated by PrintHeader above plus a body with
+/// lines prefixed with ' ' for no change, '-' for deletion and '+' for
+/// addition.
+/// 'context' represents the desired unchanged prefix/suffix around the diff.
+/// If two hunks are close enough that their contexts overlap, then they are
+/// joined into one hunk.
 pub unsafe fn CreateUnifiedDiff(
     ret: *mut string,
     left: *const vector_string,
@@ -2488,9 +2556,9 @@ pub unsafe fn CreateUnifiedDiff(
     stringstream::str__const(ret, ss);
 }
 
-// The string representation of the values received in EqFailure() are already
-// escaped. Split them on escaped '\n' boundaries. Leave all other escaped
-// characters the same.
+/// The string representation of the values received in EqFailure() are already
+/// escaped. Split them on escaped '\n' boundaries. Leave all other escaped
+/// characters the same.
 pub unsafe fn SplitEscapedString(ret: *mut vector_string, str_: *const string) {
     *ret = vector_string::new();
     let _lines = rt::guard(ret);
@@ -2534,21 +2602,21 @@ pub unsafe fn SplitEscapedString(ret: *mut vector_string, str_: *const string) {
     core::mem::forget(_lines);
 }
 
-// Constructs and returns the message for an equality assertion
-// (e.g. ASSERT_EQ, EXPECT_STREQ, etc) failure.
-//
-// The first four parameters are the expressions used in the assertion
-// and their values, as strings.  For example, for ASSERT_EQ(foo, bar)
-// where foo is 5 and bar is 6, we have:
-//
-//   lhs_expression: "foo"
-//   rhs_expression: "bar"
-//   lhs_value:      "5"
-//   rhs_value:      "6"
-//
-// The ignoring_case parameter is true if and only if the assertion is a
-// *_STRCASEEQ*.  When it's true, the string "Ignoring case" will
-// be inserted into the message.
+/// Constructs and returns the message for an equality assertion
+/// (e.g. ASSERT_EQ, EXPECT_STREQ, etc) failure.
+///
+/// The first four parameters are the expressions used in the assertion
+/// and their values, as strings.  For example, for ASSERT_EQ(foo, bar)
+/// where foo is 5 and bar is 6, we have:
+///
+///   lhs_expression: "foo"
+///   rhs_expression: "bar"
+///   lhs_value:      "5"
+///   rhs_value:      "6"
+///
+/// The ignoring_case parameter is true if and only if the assertion is a
+/// *_STRCASEEQ*.  When it's true, the string "Ignoring case" will
+/// be inserted into the message.
 pub unsafe fn EqFailure(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -2611,7 +2679,7 @@ pub unsafe fn EqFailure(
     }
 }
 
-// Constructs a failure message for Boolean assertions such as EXPECT_TRUE.
+/// Constructs a failure message for Boolean assertions such as EXPECT_TRUE.
 pub unsafe fn GetBoolAssertionFailureMessage(
     ret: *mut string,
     assertion_result: *const AssertionResult,
@@ -2649,10 +2717,10 @@ pub unsafe fn GetBoolAssertionFailureMessage(
     Message::GetString(ret, msg);
 }
 
-// Helper function for implementing ASSERT_NEAR. Treats infinity as a specific
-// value, such that comparing infinity to infinity is equal, the distance
-// between -infinity and +infinity is infinity, and infinity <= infinity is
-// true.
+/// Helper function for implementing ASSERT_NEAR. Treats infinity as a specific
+/// value, such that comparing infinity to infinity is equal, the distance
+/// between -infinity and +infinity is infinity, and infinity <= infinity is
+/// true.
 pub unsafe fn DoubleNearPredFormat(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -2705,7 +2773,7 @@ pub unsafe fn DoubleNearPredFormat(
     }
 }
 
-// Helper template for implementing FloatLE() and DoubleLE().
+/// Helper template for implementing FloatLE() and DoubleLE().
 pub unsafe fn FloatingPointLE_f64(ret: *mut AssertionResult, expr1: *const i8, expr2: *const i8, val1: f64, val2: f64) {
     // Returns success if val1 is less than val2,
     if val1 < val2 {
@@ -2719,6 +2787,10 @@ pub unsafe fn FloatingPointLE_f64(ret: *mut AssertionResult, expr1: *const i8, e
         AssertionSuccess(ret);
         return;
     }
+    // Note that the above two checks will both fail if either val1 or
+    // val2 is NaN, as the IEEE floating-point standard requires that
+    // any predicate involving a NaN must return false.
+
     rt::local!(val1_ss, stringstream);
     stringstream::ctor(val1_ss);
     let _val1_ss = rt::guard(val1_ss);
@@ -2791,6 +2863,10 @@ pub unsafe fn FloatingPointLE_f32(ret: *mut AssertionResult, expr1: *const i8, e
         AssertionSuccess(ret);
         return;
     }
+    // Note that the above two checks will both fail if either val1 or
+    // val2 is NaN, as the IEEE floating-point standard requires that
+    // any predicate involving a NaN must return false.
+
     rt::local!(val1_ss, stringstream);
     stringstream::ctor(val1_ss);
     let _val1_ss = rt::guard(val1_ss);
@@ -2850,19 +2926,19 @@ pub unsafe fn FloatingPointLE_f32(ret: *mut AssertionResult, expr1: *const i8, e
     }
 }
 
-// Asserts that val1 is less than, or almost equal to, val2.  Fails
-// otherwise.  In particular, it fails if either val1 or val2 is NaN.
+/// Asserts that val1 is less than, or almost equal to, val2.  Fails
+/// otherwise.  In particular, it fails if either val1 or val2 is NaN.
 pub unsafe fn FloatLE(ret: *mut AssertionResult, expr1: *const i8, expr2: *const i8, val1: f32, val2: f32) {
     FloatingPointLE_f32(ret, expr1, expr2, val1, val2);
 }
 
-// Asserts that val1 is less than, or almost equal to, val2.  Fails
-// otherwise.  In particular, it fails if either val1 or val2 is NaN.
+/// Asserts that val1 is less than, or almost equal to, val2.  Fails
+/// otherwise.  In particular, it fails if either val1 or val2 is NaN.
 pub unsafe fn DoubleLE(ret: *mut AssertionResult, expr1: *const i8, expr2: *const i8, val1: f64, val2: f64) {
     FloatingPointLE_f64(ret, expr1, expr2, val1, val2);
 }
 
-// The helper function for {ASSERT|EXPECT}_STREQ.
+/// The helper function for {ASSERT|EXPECT}_STREQ.
 pub unsafe fn CmpHelperSTREQ(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -2892,7 +2968,7 @@ pub unsafe fn CmpHelperSTREQ(
     }
 }
 
-// The helper function for {ASSERT|EXPECT}_STRCASEEQ.
+/// The helper function for {ASSERT|EXPECT}_STRCASEEQ.
 pub unsafe fn CmpHelperSTRCASEEQ(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -2922,7 +2998,7 @@ pub unsafe fn CmpHelperSTRCASEEQ(
     }
 }
 
-// The helper function for {ASSERT|EXPECT}_STRNE.
+/// The helper function for {ASSERT|EXPECT}_STRNE.
 pub unsafe fn CmpHelperSTRNE(
     ret: *mut AssertionResult,
     s1_expression: *const i8,
@@ -2971,7 +3047,7 @@ pub unsafe fn CmpHelperSTRNE(
     }
 }
 
-// The helper function for {ASSERT|EXPECT}_STRCASENE.
+/// The helper function for {ASSERT|EXPECT}_STRCASENE.
 pub unsafe fn CmpHelperSTRCASENE(
     ret: *mut AssertionResult,
     s1_expression: *const i8,
@@ -3020,6 +3096,12 @@ pub unsafe fn CmpHelperSTRCASENE(
     }
 }
 
+// Helper functions for implementing IsSubString() and IsNotSubstring().
+
+// This group of overloaded functions return true if and only if needle
+// is a substring of haystack.  NULL is considered a substring of
+// itself only.
+
 pub unsafe fn IsSubstringPred(needle: *const i8, haystack: *const i8) -> bool {
     if needle.is_null() || haystack.is_null() {
         return needle == haystack;
@@ -3034,7 +3116,7 @@ pub unsafe fn IsSubstringPred_i32_ptr(needle: *const i32, haystack: *const i32) 
     !wcsstr(haystack, needle).is_null()
 }
 
-// StringType here can be either ::std::string or ::std::wstring.
+/// StringType here can be either ::std::string or ::std::wstring.
 pub unsafe fn IsSubstringPred_string(needle: *const string, haystack: *const string) -> bool {
     string::find_string_ref(haystack, needle, 0) != usize::MAX
 }
@@ -3043,10 +3125,10 @@ pub unsafe fn IsSubstringPred_wstring(needle: *const wstring, haystack: *const w
     wstring::find_wstring_ref(haystack, needle, 0) != usize::MAX
 }
 
-// This function implements either IsSubstring() or IsNotSubstring(),
-// depending on the value of the expected_to_be_substring parameter.
-// StringType here can be const char*, const wchar_t*, ::std::string,
-// or ::std::wstring.
+/// This function implements either IsSubstring() or IsNotSubstring(),
+/// depending on the value of the expected_to_be_substring parameter.
+/// StringType here can be const char*, const wchar_t*, ::std::string,
+/// or ::std::wstring.
 pub unsafe fn IsSubstringImpl_const_i8_ptr(
     ret: *mut AssertionResult,
     expected_to_be_substring: bool,
@@ -3351,6 +3433,10 @@ pub unsafe fn IsSubstringImpl_wstring(
     }
 }
 
+// IsSubstring() and IsNotSubstring() check whether needle is a
+// substring of haystack (NULL is considered a substring of itself
+// only), and return an appropriate error message when they fail.
+
 pub unsafe fn IsSubstring(
     ret: *mut AssertionResult,
     needle_expr: *const i8,
@@ -3431,21 +3517,33 @@ pub unsafe fn IsNotSubstring_wstring_ref(
     IsSubstringImpl_wstring(ret, false, needle_expr, haystack_expr, needle, haystack);
 }
 
-// The maximum code-point a one-byte UTF-8 sequence can represent.
+// Utility functions for encoding Unicode text (wide strings) in
+// UTF-8.
+
+// A Unicode code-point can have up to 21 bits, and is encoded in UTF-8
+// like this:
+//
+// Code-point length   Encoding
+//   0 -  7 bits       0xxxxxxx
+//   8 - 11 bits       110xxxxx 10xxxxxx
+//  12 - 16 bits       1110xxxx 10xxxxxx 10xxxxxx
+//  17 - 21 bits       11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
+
+/// The maximum code-point a one-byte UTF-8 sequence can represent.
 pub const kMaxCodePoint1: u32 = (1 << 7) - 1;
 
-// The maximum code-point a two-byte UTF-8 sequence can represent.
+/// The maximum code-point a two-byte UTF-8 sequence can represent.
 pub const kMaxCodePoint2: u32 = (1 << (5i32 + 6)) - 1;
 
-// The maximum code-point a three-byte UTF-8 sequence can represent.
+/// The maximum code-point a three-byte UTF-8 sequence can represent.
 pub const kMaxCodePoint3: u32 = (1 << (4i32 + 2 * 6)) - 1;
 
-// The maximum code-point a four-byte UTF-8 sequence can represent.
+/// The maximum code-point a four-byte UTF-8 sequence can represent.
 pub const kMaxCodePoint4: u32 = (1 << (3i32 + 3 * 6)) - 1;
 
-// Chops off the n lowest bits from a bit pattern.  Returns the n
-// lowest bits.  As a side effect, the original bit pattern will be
-// shifted to the right by n bits.
+/// Chops off the n lowest bits from a bit pattern.  Returns the n
+/// lowest bits.  As a side effect, the original bit pattern will be
+/// shifted to the right by n bits.
 #[inline]
 pub unsafe fn ChopLowBits(bits: *mut u32, n: i32) -> u32 {
     let low_bits = *bits & 1u32.wrapping_shl(n as u32).wrapping_sub(1);
@@ -3453,12 +3551,12 @@ pub unsafe fn ChopLowBits(bits: *mut u32, n: i32) -> u32 {
     low_bits
 }
 
-// Converts a Unicode code point to a narrow string in UTF-8 encoding.
-// code_point parameter is of type uint32_t because wchar_t may not be
-// wide enough to contain a code point.
-// If the code_point is not a valid Unicode code point
-// (i.e. outside of Unicode range U+0 to U+10FFFF) it will be converted
-// to "(Invalid Unicode 0xXXXXXXXX)".
+/// Converts a Unicode code point to a narrow string in UTF-8 encoding.
+/// code_point parameter is of type uint32_t because wchar_t may not be
+/// wide enough to contain a code point.
+/// If the code_point is not a valid Unicode code point
+/// (i.e. outside of Unicode range U+0 to U+10FFFF) it will be converted
+/// to "(Invalid Unicode 0xXXXXXXXX)".
 pub unsafe fn CodePointToUtf8(ret: *mut string, mut code_point: u32) {
     if code_point > kMaxCodePoint4 {
         {
@@ -3472,59 +3570,66 @@ pub unsafe fn CodePointToUtf8(ret: *mut string, mut code_point: u32) {
         }
         return;
     }
-    rt::local!(str_, [i8; 5]);
+    rt::local!(str_, [i8; 5]); // Big enough for the largest valid code point.
     if code_point <= kMaxCodePoint1 {
         (*str_)[1] = 0;
-        (*str_)[0] = code_point as i8;
+        (*str_)[0] = code_point as i8; // 0xxxxxxx
     } else if code_point <= kMaxCodePoint2 {
         (*str_)[2] = 0;
-        (*str_)[1] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8;
-        (*str_)[0] = (0xC0 | code_point) as i8;
+        (*str_)[1] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8; // 10xxxxxx
+        (*str_)[0] = (0xC0 | code_point) as i8; // 110xxxxx
     } else if code_point <= kMaxCodePoint3 {
         (*str_)[3] = 0;
-        (*str_)[2] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8;
-        (*str_)[1] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8;
-        (*str_)[0] = (0xE0 | code_point) as i8;
+        (*str_)[2] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8; // 10xxxxxx
+        (*str_)[1] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8; // 10xxxxxx
+        (*str_)[0] = (0xE0 | code_point) as i8; // 1110xxxx
     } else {
+        // code_point <= kMaxCodePoint4
         (*str_)[4] = 0;
-        (*str_)[3] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8;
-        (*str_)[2] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8;
-        (*str_)[1] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8;
-        (*str_)[0] = (0xF0 | code_point) as i8;
+        (*str_)[3] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8; // 10xxxxxx
+        (*str_)[2] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8; // 10xxxxxx
+        (*str_)[1] = (0x80 | ChopLowBits(&raw mut code_point, 6)) as i8; // 10xxxxxx
+        (*str_)[0] = (0xF0 | code_point) as i8; // 11110xxx
     }
     string::ctor_0(ret, str_ as *const i8, rt::zeroed!(allocator<i8>));
 }
 
-// Determines if the arguments constitute UTF-16 surrogate pair
-// and thus should be combined into a single Unicode code point
-// using CreateCodePointFromUtf16SurrogatePair.
+// The following two functions only make sense if the system
+// uses UTF-16 for wide string encoding. All supported systems
+// with 16 bit wchar_t (Windows, Cygwin) do use UTF-16.
+
+/// Determines if the arguments constitute UTF-16 surrogate pair
+/// and thus should be combined into a single Unicode code point
+/// using CreateCodePointFromUtf16SurrogatePair.
 #[inline]
 pub unsafe fn IsUtf16SurrogatePair(first: i32, second: i32) -> bool {
     size_of::<i32>() == 2 && (first & 0xFC00) == 0xD800 && (second & 0xFC00) == 0xDC00
 }
 
-// Creates a Unicode code point from UTF16 surrogate pair.
+/// Creates a Unicode code point from UTF16 surrogate pair.
 #[inline]
 pub unsafe fn CreateCodePointFromUtf16SurrogatePair(first: i32, second: i32) -> u32 {
     let first_u = first as u32;
     let second_u = second as u32;
     let mask = ((1i32 << 10) - 1) as u32;
+    // This function should not be called when the condition is
+    // false, but we provide a sensible default in case it is.
     if size_of::<i32>() == 2 { (((first_u & mask) << 10) | (second_u & mask)).wrapping_add(0x10000) } else { first_u }
 }
 
-// Converts a wide string to a narrow string in UTF-8 encoding.
-// The wide string is assumed to have the following encoding:
-//   UTF-16 if sizeof(wchar_t) == 2 (on Windows, Cygwin)
-//   UTF-32 if sizeof(wchar_t) == 4 (on Linux)
-// Parameter str points to a null-terminated wide string.
-// Parameter num_chars may additionally limit the number
-// of wchar_t characters processed. -1 is used when the entire string
-// should be processed.
-// If the string contains code points that are not valid Unicode code points
-// (i.e. outside of Unicode range U+0 to U+10FFFF) they will be output
-// as '(Invalid Unicode 0xXXXXXXXX)'. If the string is in UTF16 encoding
-// and contains invalid UTF-16 surrogate pairs, values in those pairs
-// will be encoded as individual Unicode characters from Basic Normal Plane.
+/// Converts a wide string to a narrow string in UTF-8 encoding.
+/// The wide string is assumed to have the following encoding:
+///   UTF-16 if sizeof(wchar_t) == 2 (on Windows, Cygwin)
+///   UTF-32 if sizeof(wchar_t) == 4 (on Linux)
+/// Parameter str points to a null-terminated wide string.
+/// Parameter num_chars may additionally limit the number
+/// of wchar_t characters processed. -1 is used when the entire string
+/// should be processed.
+/// If the string contains code points that are not valid Unicode code points
+/// (i.e. outside of Unicode range U+0 to U+10FFFF) they will be output
+/// as '(Invalid Unicode 0xXXXXXXXX)'. If the string is in UTF16 encoding
+/// and contains invalid UTF-16 surrogate pairs, values in those pairs
+/// will be encoded as individual Unicode characters from Basic Normal Plane.
 pub unsafe fn WideStringToUtf8(ret: *mut string, str_: *const i32, mut num_chars: i32) {
     if num_chars == -1 {
         num_chars = wcslen_i32_ptr(str_) as i32;
@@ -3561,8 +3666,12 @@ pub unsafe fn WideStringToUtf8(ret: *mut string, str_: *const i32, mut num_chars
 }
 
 impl String_ {
-    // Converts a wide C string to an std::string using the UTF-8 encoding.
-    // NULL will be converted to "(null)".
+    /// Converts a wide C string to a String using the UTF-8 encoding.
+    /// NULL will be converted to "(null)".  If an error occurred during
+    /// the conversion, "(failed to convert from wide string)" is
+    /// returned.
+    /// Converts a wide C string to an std::string using the UTF-8 encoding.
+    /// NULL will be converted to "(null)".
     pub unsafe fn ShowWideCString(ret: *mut string, wide_c_str: *const i32) {
         if wide_c_str.is_null() {
             string::ctor_0(ret, c"(null)".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -3571,12 +3680,18 @@ impl String_ {
         WideStringToUtf8(ret, wide_c_str, -1);
     }
 
-    // Compares two wide C strings.  Returns true if and only if they have the
-    // same content.
-    //
-    // Unlike wcscmp(), this function can handle NULL argument(s).  A NULL
-    // C string is considered different to any non-NULL C string,
-    // including the empty string.
+    /// Compares two wide C strings.  Returns true if and only if they have the
+    /// same content.
+    ///
+    /// Unlike wcscmp(), this function can handle NULL argument(s).  A
+    /// NULL C string is considered different to any non-NULL C string,
+    /// including the empty string.
+    /// Compares two wide C strings.  Returns true if and only if they have the
+    /// same content.
+    ///
+    /// Unlike wcscmp(), this function can handle NULL argument(s).  A NULL
+    /// C string is considered different to any non-NULL C string,
+    /// including the empty string.
     pub unsafe fn WideCStringEquals(lhs: *const i32, rhs: *const i32) -> bool {
         if lhs.is_null() {
             return rhs.is_null();
@@ -3588,7 +3703,7 @@ impl String_ {
     }
 }
 
-// Helper function for *_STREQ on wide strings.
+/// Helper function for *_STREQ on wide strings.
 pub unsafe fn CmpHelperSTREQ_i32_ptr(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -3618,7 +3733,7 @@ pub unsafe fn CmpHelperSTREQ_i32_ptr(
     }
 }
 
-// Helper function for *_STRNE on wide strings.
+/// Helper function for *_STRNE on wide strings.
 pub unsafe fn CmpHelperSTRNE_i32_ptr(
     ret: *mut AssertionResult,
     s1_expression: *const i8,
@@ -3673,12 +3788,18 @@ pub unsafe fn CmpHelperSTRNE_i32_ptr(
 }
 
 impl String_ {
-    // Compares two C strings, ignoring case.  Returns true if and only if they have
-    // the same content.
-    //
-    // Unlike strcasecmp(), this function can handle NULL argument(s).  A
-    // NULL C string is considered different to any non-NULL C string,
-    // including the empty string.
+    /// Compares two C strings, ignoring case.  Returns true if and only if
+    /// they have the same content.
+    ///
+    /// Unlike strcasecmp(), this function can handle NULL argument(s).
+    /// A NULL C string is considered different to any non-NULL C string,
+    /// including the empty string.
+    /// Compares two C strings, ignoring case.  Returns true if and only if they have
+    /// the same content.
+    ///
+    /// Unlike strcasecmp(), this function can handle NULL argument(s).  A
+    /// NULL C string is considered different to any non-NULL C string,
+    /// including the empty string.
     pub unsafe fn CaseInsensitiveCStringEquals(lhs: *const i8, rhs: *const i8) -> bool {
         if lhs.is_null() {
             return rhs.is_null();
@@ -3689,18 +3810,30 @@ impl String_ {
         StrCaseCmp(lhs, rhs) == 0
     }
 
-    // Compares two wide C strings, ignoring case.  Returns true if and only if they
-    // have the same content.
-    //
-    // Unlike wcscasecmp(), this function can handle NULL argument(s).
-    // A NULL C string is considered different to any non-NULL wide C string,
-    // including the empty string.
-    // NB: The implementations on different platforms slightly differ.
-    // On windows, this method uses _wcsicmp which compares according to LC_CTYPE
-    // environment variable. On GNU platform this method uses wcscasecmp
-    // which compares according to LC_CTYPE category of the current locale.
-    // On MacOS X, it uses towlower, which also uses LC_CTYPE category of the
-    // current locale.
+    /// Compares two wide C strings, ignoring case.  Returns true if and only if
+    /// they have the same content.
+    ///
+    /// Unlike wcscasecmp(), this function can handle NULL argument(s).
+    /// A NULL C string is considered different to any non-NULL wide C string,
+    /// including the empty string.
+    /// NB: The implementations on different platforms slightly differ.
+    /// On windows, this method uses _wcsicmp which compares according to LC_CTYPE
+    /// environment variable. On GNU platform this method uses wcscasecmp
+    /// which compares according to LC_CTYPE category of the current locale.
+    /// On MacOS X, it uses towlower, which also uses LC_CTYPE category of the
+    /// current locale.
+    /// Compares two wide C strings, ignoring case.  Returns true if and only if they
+    /// have the same content.
+    ///
+    /// Unlike wcscasecmp(), this function can handle NULL argument(s).
+    /// A NULL C string is considered different to any non-NULL wide C string,
+    /// including the empty string.
+    /// NB: The implementations on different platforms slightly differ.
+    /// On windows, this method uses _wcsicmp which compares according to LC_CTYPE
+    /// environment variable. On GNU platform this method uses wcscasecmp
+    /// which compares according to LC_CTYPE category of the current locale.
+    /// On MacOS X, it uses towlower, which also uses LC_CTYPE category of the
+    /// current locale.
     pub unsafe fn CaseInsensitiveWideCStringEquals(lhs: *const i32, rhs: *const i32) -> bool {
         if lhs.is_null() {
             return rhs.is_null();
@@ -3711,8 +3844,10 @@ impl String_ {
         wcscasecmp(lhs, rhs) == 0
     }
 
-    // Returns true if and only if str ends with the given suffix, ignoring case.
-    // Any string is considered to end with an empty suffix.
+    /// Returns true if and only if the given string ends with the given suffix,
+    /// ignoring case. Any string is considered to end with an empty suffix.
+    /// Returns true if and only if str ends with the given suffix, ignoring case.
+    /// Any string is considered to end with an empty suffix.
     pub unsafe fn EndsWithCaseInsensitive(str_: *const string, suffix: *const string) -> bool {
         let str_len = string::__Cr_length_const_f9999(str_);
         let suffix_len = string::__Cr_length_const_f9999(suffix);
@@ -3723,10 +3858,11 @@ impl String_ {
             )
     }
 
-    // Formats an int value as "%02d".
+    /// Formats an int value as "%02d".
+    /// "%02d" for width == 2
     pub unsafe fn FormatIntWidth2(ret: *mut string, value: i32) { Self::FormatIntWidthN(ret, value, 2); }
 
-    // Formats an int value to given width with leading zeros.
+    /// Formats an int value to given width with leading zeros.
     pub unsafe fn FormatIntWidthN(ret: *mut string, value: i32, width: i32) {
         rt::local!(ss, stringstream);
         stringstream::ctor(ss);
@@ -3744,7 +3880,7 @@ impl String_ {
         stringstream::str__const(ret, ss);
     }
 
-    // Formats an int value as "%X".
+    /// Formats an int value as "%X".
     pub unsafe fn FormatHexUInt32(ret: *mut string, value: u32) {
         rt::local!(ss, stringstream);
         stringstream::ctor(ss);
@@ -3759,10 +3895,10 @@ impl String_ {
         stringstream::str__const(ret, ss);
     }
 
-    // Formats an int value as "%X".
+    /// Formats an int value as "%X".
     pub unsafe fn FormatHexInt(ret: *mut string, value: i32) { Self::FormatHexUInt32(ret, value as u32); }
 
-    // Formats a byte as "%02X".
+    /// Formats a byte as "%02X".
     pub unsafe fn FormatByte(ret: *mut string, value: u8) {
         rt::local!(ss, stringstream);
         stringstream::ctor(ss);
@@ -3787,8 +3923,8 @@ impl String_ {
     }
 }
 
-// Converts the buffer in a stringstream to an std::string, converting NUL
-// bytes to "\\0" along the way.
+/// Converts the buffer in a stringstream to an std::string, converting NUL
+/// bytes to "\\0" along the way.
 pub unsafe fn StringStreamToString(ret: *mut string, ss: *mut stringstream) {
     let mut str_ = rt::room!(string);
     stringstream::str__const(&raw mut str_, ss);
@@ -3801,7 +3937,7 @@ pub unsafe fn StringStreamToString(ret: *mut string, ss: *mut stringstream) {
     let mut ch = start;
     while ch != end {
         if *ch == 0 {
-            string::op_add_assign_i8_ptr(ret, c"\\0".as_ptr());
+            string::op_add_assign_i8_ptr(ret, c"\\0".as_ptr()); // Replaces NUL with "\\0";
         } else {
             string::op_add_assign(ret, *ch);
         }
@@ -3810,7 +3946,7 @@ pub unsafe fn StringStreamToString(ret: *mut string, ss: *mut stringstream) {
     core::mem::forget(_result);
 }
 
-// Appends the user-supplied message to the Google-Test-generated message.
+/// Appends the user-supplied message to the Google-Test-generated message.
 pub unsafe fn AppendUserMessage(ret: *mut string, gtest_msg: *const string, user_msg: *const Message) {
     // Appends the user message if it's non-empty.
     rt::local!(user_msg_string, string);
@@ -3832,7 +3968,9 @@ pub unsafe fn AppendUserMessage(ret: *mut string, gtest_msg: *const string, user
 }
 
 impl TestResult {
-    // Creates an empty TestResult.
+    // class TestResult
+
+    /// Creates an empty TestResult.
     pub unsafe fn ctor(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).test_properties_mutex_);
         (*this).test_part_results_ = vector_TestPartResult::new();
@@ -3842,16 +3980,18 @@ impl TestResult {
         (*this).elapsed_time_ = 0;
     }
 
-    // D'tor.
+    /// D'tor.  Do not inherit from TestResult.
     pub unsafe fn dtor(this: *mut Self) {
         vector_TestProperty::__Cr_dtor_eaa43(&raw mut (*this).test_properties_);
         vector_TestPartResult::__Cr_dtor_3435e(&raw mut (*this).test_part_results_);
         Mutex::dtor(&raw mut (*this).test_properties_mutex_);
     }
 
-    // Returns the i-th test part result among all the results. i can
-    // range from 0 to total_part_count() - 1. If i is not in that range,
-    // aborts the program.
+    /// Returns the i-th test part result among all the results. i can range from 0
+    /// to total_part_count() - 1. If i is not in that range, aborts the program.
+    /// Returns the i-th test part result among all the results. i can
+    /// range from 0 to total_part_count() - 1. If i is not in that range,
+    /// aborts the program.
     pub unsafe fn GetTestPartResult(this: *const Self, i: i32) -> *const TestPartResult {
         if i < 0 || i >= Self::total_part_count(this) {
             Abort();
@@ -3859,9 +3999,9 @@ impl TestResult {
         vector_TestPartResult::__Cr_at_usize_const_2bde3(&raw const (*this).test_part_results_, i as usize)
     }
 
-    // Returns the i-th test property. i can range from 0 to
-    // test_property_count() - 1. If i is not in that range, aborts the
-    // program.
+    /// Returns the i-th test property. i can range from 0 to
+    /// test_property_count() - 1. If i is not in that range, aborts the
+    /// program.
     pub unsafe fn GetTestProperty(this: *const Self, i: i32) -> *const TestProperty {
         if i < 0 || i >= Self::test_property_count(this) {
             Abort();
@@ -3869,19 +4009,25 @@ impl TestResult {
         vector_TestProperty::__Cr_at_usize_const_2bde3(&raw const (*this).test_properties_, i as usize)
     }
 
-    // Clears the test part results.
+    /// Clears the test part results.
     pub unsafe fn ClearTestPartResults(this: *mut Self) {
         vector_TestPartResult::__Cr_clear_a1a4b(&raw mut (*this).test_part_results_);
     }
 
-    // Adds a test part result to the list.
+    /// Adds a test part result to the list.
     pub unsafe fn AddTestPartResult(this: *mut Self, test_part_result: *const TestPartResult) {
         vector_TestPartResult::push_back_TestPartResult_ref(&raw mut (*this).test_part_results_, test_part_result);
     }
 
-    // Adds a test property to the list. If a property with the same key as the
-    // supplied property is already represented, the value of this test_property
-    // replaces the old value for that key.
+    /// Adds a test property to the list. The property is validated and may add
+    /// a non-fatal failure if invalid (e.g., if it conflicts with reserved
+    /// key names). If a property is already recorded for the same key, the
+    /// value will be updated, rather than storing multiple values for the same
+    /// key.  xml_element specifies the element for which the property is being
+    /// recorded and is used for validation.
+    /// Adds a test property to the list. If a property with the same key as the
+    /// supplied property is already represented, the value of this test_property
+    /// replaces the old value for that key.
     pub unsafe fn RecordProperty(this: *mut Self, xml_element: *const string, test_property: *const TestProperty) {
         if !Self::ValidateTestProperty(xml_element, test_property) {
             return;
@@ -3918,8 +4064,8 @@ impl TestResult {
     }
 }
 
-// The list of reserved attributes used in the <testsuites> element of XML
-// output.
+/// The list of reserved attributes used in the <testsuites> element of XML
+/// output.
 pub static kReservedTestSuitesAttributes: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"disabled".as_ptr(),
     c"errors".as_ptr(),
@@ -3931,8 +4077,8 @@ pub static kReservedTestSuitesAttributes: rt::Const<[*const i8; 8]> = rt::Const:
     c"timestamp".as_ptr(),
 ]);
 
-// The list of reserved attributes used in the <testsuite> element of XML
-// output.
+/// The list of reserved attributes used in the <testsuite> element of XML
+/// output.
 pub static kReservedTestSuiteAttributes: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"disabled".as_ptr(),
     c"errors".as_ptr(),
@@ -3944,7 +4090,7 @@ pub static kReservedTestSuiteAttributes: rt::Const<[*const i8; 8]> = rt::Const::
     c"skipped".as_ptr(),
 ]);
 
-// The list of reserved attributes used in the <testcase> element of XML output.
+/// The list of reserved attributes used in the <testcase> element of XML output.
 pub static kReservedTestCaseAttributes: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"classname".as_ptr(),
     c"name".as_ptr(),
@@ -3956,8 +4102,8 @@ pub static kReservedTestCaseAttributes: rt::Const<[*const i8; 8]> = rt::Const::n
     c"line".as_ptr(),
 ]);
 
-// Use a slightly different set for allowed output to ensure existing tests can
-// still RecordProperty("result") or RecordProperty("timestamp")
+/// Use a slightly different set for allowed output to ensure existing tests can
+/// still RecordProperty("result") or RecordProperty("timestamp")
 pub static kReservedOutputTestCaseAttributes: rt::Const<[*const i8; 10]> = rt::Const::new([
     c"classname".as_ptr(),
     c"name".as_ptr(),
@@ -4007,8 +4153,8 @@ pub unsafe fn GetReservedAttributesForElement(ret: *mut vector_string, xml_eleme
     *ret = vector_string::new();
 }
 
-// TODO(jdesprez): Merge the two getReserved attributes once skip is improved
-// This function is only used when file systems are enabled.
+/// TODO(jdesprez): Merge the two getReserved attributes once skip is improved
+/// This function is only used when file systems are enabled.
 pub unsafe fn GetReservedOutputAttributesForElement(ret: *mut vector_string, xml_element: *const string) {
     if op_eq_i8_char_traits_i8_allocator_i8(xml_element, c"testsuites".as_ptr()) {
         ArrayAsVector::<8>(ret, kReservedTestSuitesAttributes.p());
@@ -4115,8 +4261,11 @@ pub unsafe fn ValidateTestPropertyName(property_name: *const string, reserved_na
 }
 
 impl TestResult {
-    // Adds a failure if the key is a reserved attribute of the element named
-    // xml_element.  Returns true if the property is valid.
+    /// Adds a failure if the key is a reserved attribute of Google Test
+    /// testsuite tags.  Returns true if the property is valid.
+    /// FIXME: Validate attribute names are legal and human readable.
+    /// Adds a failure if the key is a reserved attribute of the element named
+    /// xml_element.  Returns true if the property is valid.
     pub unsafe fn ValidateTestProperty(xml_element: *const string, test_property: *const TestProperty) -> bool {
         rt::temp!(t_1, string);
         rt::temp!(t_2, vector_string);
@@ -4127,7 +4276,7 @@ impl TestResult {
         })
     }
 
-    // Clears the object.
+    /// Clears the object.
     pub unsafe fn Clear(this: *mut Self) {
         vector_TestPartResult::__Cr_clear_a1a4b(&raw mut (*this).test_part_results_);
         vector_TestProperty::__Cr_clear_daf32(&raw mut (*this).test_properties_);
@@ -4136,17 +4285,17 @@ impl TestResult {
     }
 }
 
-// Returns true off the test part was skipped.
+/// Returns true off the test part was skipped.
 pub unsafe fn TestPartSkipped(result: *const TestPartResult) -> bool { TestPartResult::skipped(result) }
 
 impl TestResult {
-    // Returns true if and only if the test was skipped.
+    /// Returns true if and only if the test was skipped.
     pub unsafe fn Skipped(this: *const Self) -> bool {
         !Self::Failed(this)
             && CountIf_vector_TestPartResult_fn(&raw const (*this).test_part_results_, Some(TestPartSkipped)) > 0
     }
 
-    // Returns true if and only if the test failed.
+    /// Returns true if and only if the test failed.
     pub unsafe fn Failed(this: *const Self) -> bool {
         let mut i: i32 = 0;
         while i < Self::total_part_count(this) {
@@ -4159,41 +4308,46 @@ impl TestResult {
     }
 }
 
-// Returns true if and only if the test part fatally failed.
+/// Returns true if and only if the test part fatally failed.
 pub unsafe fn TestPartFatallyFailed(result: *const TestPartResult) -> bool { TestPartResult::fatally_failed(result) }
 
 impl TestResult {
-    // Returns true if and only if the test fatally failed.
+    /// Returns true if and only if the test fatally failed.
     pub unsafe fn HasFatalFailure(this: *const Self) -> bool {
         CountIf_vector_TestPartResult_fn(&raw const (*this).test_part_results_, Some(TestPartFatallyFailed)) > 0
     }
 }
 
-// Returns true if and only if the test part non-fatally failed.
+/// Returns true if and only if the test part non-fatally failed.
 pub unsafe fn TestPartNonfatallyFailed(result: *const TestPartResult) -> bool {
     TestPartResult::nonfatally_failed(result)
 }
 
 impl TestResult {
-    // Returns true if and only if the test has a non-fatal failure.
+    /// Returns true if and only if the test has a non-fatal failure.
     pub unsafe fn HasNonfatalFailure(this: *const Self) -> bool {
         CountIf_vector_TestPartResult_fn(&raw const (*this).test_part_results_, Some(TestPartNonfatallyFailed)) > 0
     }
 
-    // Gets the number of all test parts.  This is the sum of the number
-    // of successful test parts and the number of failed test parts.
+    /// Gets the number of all test parts.  This is the sum of the number
+    /// of successful test parts and the number of failed test parts.
     pub unsafe fn total_part_count(this: *const Self) -> i32 {
         vector_TestPartResult::size(&raw const (*this).test_part_results_) as i32
     }
 
-    // Returns the number of the test properties.
+    /// Returns the number of the test properties.
     pub unsafe fn test_property_count(this: *const Self) -> i32 {
         vector_TestProperty::size(&raw const (*this).test_properties_) as i32
     }
 }
 
 impl Test {
-    // The c'tor saves the states of all flags.
+    // class Test
+
+    // Creates a Test object.
+
+    /// Creates a Test object.
+    /// The c'tor saves the states of all flags.
     pub unsafe fn ctor(this: *mut Self) {
         (*this).vptr = &raw const Test_VTABLE.0.0.slots as *const rt::Table;
         let p_1 = rt::operator_new(size_of::<GTestFlagSaver>()) as *mut GTestFlagSaver;
@@ -4201,25 +4355,41 @@ impl Test {
         (*this).gtest_flag_saver_ = unique_ptr_GTestFlagSaver::new_165(p_1);
     }
 
-    // The d'tor restores the states of all flags.  The actual work is
-    // done by the d'tor of the gtest_flag_saver_ field, and thus not
-    // visible here.
+    /// The d'tor is virtual as we intend to inherit from Test.
+    /// The d'tor restores the states of all flags.  The actual work is
+    /// done by the d'tor of the gtest_flag_saver_ field, and thus not
+    /// visible here.
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const Test_VTABLE.0.0.slots as *const rt::Table;
         unique_ptr_GTestFlagSaver::__Cr_dtor_e2590(&raw mut (*this).gtest_flag_saver_);
     }
 
-    // Sets up the test fixture.
-    //
-    // A sub-class may override this.
+    /// Sets up the test fixture.
+    /// Sets up the test fixture.
+    ///
+    /// A sub-class may override this.
     pub unsafe fn SetUp(this: *mut Self) {}
 
-    // Tears down the test fixture.
-    //
-    // A sub-class may override this.
+    /// Tears down the test fixture.
+    /// Tears down the test fixture.
+    ///
+    /// A sub-class may override this.
     pub unsafe fn TearDown(this: *mut Self) {}
 
-    // Allows user supplied key value pairs to be recorded for later output.
+    /// Logs a property for the current test, test suite, or for the entire
+    /// invocation of the test program when used outside of the context of a
+    /// test suite.  Only the last value for a given key is remembered.  These
+    /// are public static so they can be called from utility functions that are
+    /// not members of the test fixture.  Calls to RecordProperty made during
+    /// lifespan of the test (from the moment its constructor starts to the
+    /// moment its destructor finishes) will be output in XML as attributes of
+    /// the <testcase> element.  Properties recorded from fixture's
+    /// SetUpTestSuite or TearDownTestSuite are logged as attributes of the
+    /// corresponding <testsuite> element.  Calls to RecordProperty made in the
+    /// global context (before or after invocation of RUN_ALL_TESTS and from
+    /// SetUp/TearDown method of Environment objects registered with Google
+    /// Test) will be output as attributes of the <testsuites> element.
+    /// Allows user supplied key value pairs to be recorded for later output.
     pub unsafe fn RecordProperty(
         key: basic_string_view<i8, char_traits_i8>,
         value: basic_string_view<i8, char_traits_i8>,
@@ -4236,23 +4406,26 @@ pub unsafe fn ReportFailureInUnknownLocation(result_type: TestPartResult_Type, m
         UnitTest::AddTestPartResult(
             UnitTest::GetInstance(),
             result_type,
+            /* No info about the source file where the exception occurred. */
             basic_string_view::<i8, char_traits_i8>::new(),
-            -1,
+            /* We have no info on which line caused the exception. */ -1,
             message,
             {
                 string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
         );
-    }
+    } // No stack trace, either.
 }
 
 impl Test {
-    // Google Test requires all tests in the same test suite to use the same test
-    // fixture class.  This function checks if the current test has the
-    // same fixture class as the first test in the current test suite.  If
-    // yes, it returns true; otherwise it generates a Google Test failure and
-    // returns false.
+    /// Returns true if and only if the current test has the same fixture class
+    /// as the first test in the current test suite.
+    /// Google Test requires all tests in the same test suite to use the same test
+    /// fixture class.  This function checks if the current test has the
+    /// same fixture class as the first test in the current test suite.  If
+    /// yes, it returns true; otherwise it generates a Google Test failure and
+    /// returns false.
     pub unsafe fn HasSameFixtureClass() -> bool {
         let impl_ = GetUnitTestImpl();
         let test_suite = UnitTestImpl::current_test_suite(impl_);
@@ -4271,6 +4444,9 @@ impl Test {
             // Is this test defined using TEST?
             let this_is_TEST = this_fixture_id == GetTestTypeId();
             if first_is_TEST || this_is_TEST {
+                // Both TEST and TEST_F appear in same test suite, which is incorrect.
+                // Tell the user how to fix this.
+
                 // Gets the name of the TEST and the name of the TEST_F.  Note
                 // that first_is_TEST and this_is_TEST cannot both be true, as
                 // the fixture IDs are different for the two tests.
@@ -4291,6 +4467,8 @@ impl Test {
                     AssertHelper::op_assign(t_4.live(), a_3);
                 }
             } else {
+                // Two fixture classes with the same name appear in two different
+                // namespaces, which is not allowed. Tell the user how to fix this.
                 {
                     rt::temp!(t_5, Message);
                     rt::temp!(t_8, AssertHelper);
@@ -4312,11 +4490,14 @@ impl Test {
     }
 }
 
-// Runs the given method and handles SEH exceptions it throws, when
-// SEH is supported; returns the 0-value for type Result in case of an
-// SEH exception.  (Microsoft compilers cannot handle SEH and C++
-// exceptions in the same function.  Therefore, we provide a separate
-// wrapper function for handling SEH exceptions.)
+// We put these helper functions in the internal namespace as IBM's xlC
+// compiler rejects the code if they were declared static.
+
+/// Runs the given method and handles SEH exceptions it throws, when
+/// SEH is supported; returns the 0-value for type Result in case of an
+/// SEH exception.  (Microsoft compilers cannot handle SEH and C++
+/// exceptions in the same function.  Therefore, we provide a separate
+/// wrapper function for handling SEH exceptions.)
 pub unsafe fn internal_HandleSehExceptionsInMethodIfSupported_T_member_i8_ptr_2691_6f68d<T: Copy>(
     object: *mut T,
     method: rt::MemberFn,
@@ -4333,9 +4514,9 @@ pub unsafe fn internal_HandleSehExceptionsInMethodIfSupported_T_member_i8_ptr_26
     method.get::<unsafe fn(*mut T) -> Result_, _>(object)(method.adjust(object))
 }
 
-// Runs the given method and catches and reports C++ and/or SEH-style
-// exceptions, if they are supported; returns the default-value for type
-// Result in case of an SEH exception.
+/// Runs the given method and catches and reports C++ and/or SEH-style
+/// exceptions, if they are supported; returns the default-value for type
+/// Result in case of an SEH exception.
 pub unsafe fn internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91<T: Copy>(
     object: *mut T,
     method: rt::MemberFn,
@@ -4409,7 +4590,8 @@ pub unsafe fn internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_
 }
 
 impl Test {
-    // Runs the test and updates the test result.
+    /// Sets up, executes, and tears down the test.
+    /// Runs the test and updates the test result.
     pub unsafe fn Run(this: *mut Self) {
         if !Self::HasSameFixtureClass() {
             return;
@@ -4445,23 +4627,27 @@ impl Test {
         );
     }
 
-    // Returns true if and only if the current test has a fatal failure.
+    /// Returns true if and only if the current test has a fatal failure.
     pub unsafe fn HasFatalFailure() -> bool {
         TestResult::HasFatalFailure(UnitTestImpl::current_test_result(GetUnitTestImpl()))
     }
 
-    // Returns true if and only if the current test has a non-fatal failure.
+    /// Returns true if and only if the current test has a non-fatal failure.
     pub unsafe fn HasNonfatalFailure() -> bool {
         TestResult::HasNonfatalFailure(UnitTestImpl::current_test_result(GetUnitTestImpl()))
     }
 
-    // Returns true if and only if the current test was skipped.
+    /// Returns true if and only if the current test was skipped.
     pub unsafe fn IsSkipped() -> bool { TestResult::Skipped(UnitTestImpl::current_test_result(GetUnitTestImpl())) }
 }
 
 impl TestInfo {
-    // Constructs a TestInfo object. It assumes ownership of the test factory
-    // object.
+    // class TestInfo
+
+    /// Constructs a TestInfo object. The newly constructed instance assumes
+    /// ownership of the factory object.
+    /// Constructs a TestInfo object. It assumes ownership of the test factory
+    /// object.
     pub unsafe fn ctor(
         this: *mut Self,
         a_test_suite_name: *mut string,
@@ -4498,7 +4684,8 @@ impl TestInfo {
         TestResult::ctor(&raw mut (*this).result_);
     }
 
-    // Destructs a TestInfo object.
+    /// Destructs a TestInfo object.  This function is not virtual, so
+    /// don't inherit from TestInfo.
     pub unsafe fn dtor(this: *mut Self) {
         if !(*this).factory_.is_null() {
             ((**((*this).factory_ as *const *const TestFactoryBase_vtable)).delete)((*this).factory_);
@@ -4512,24 +4699,24 @@ impl TestInfo {
     }
 }
 
-// Creates a new TestInfo object and registers it with Google Test;
-// returns the created object.
-//
-// Arguments:
-//
-//   test_suite_name:  name of the test suite
-//   name:             name of the test
-//   type_param:       the name of the test's type parameter, or NULL if
-//                     this is not a typed or a type-parameterized test.
-//   value_param:      text representation of the test's value parameter,
-//                     or NULL if this is not a value-parameterized test.
-//   code_location:    code location where the test is defined
-//   fixture_class_id: ID of the test fixture class
-//   set_up_tc:        pointer to the function that sets up the test suite
-//   tear_down_tc:     pointer to the function that tears down the test suite
-//   factory:          pointer to the factory that creates a test object.
-//                     The newly created TestInfo instance will assume
-//                     ownership of the factory object.
+/// Creates a new TestInfo object and registers it with Google Test;
+/// returns the created object.
+///
+/// Arguments:
+///
+///   test_suite_name:  name of the test suite
+///   name:             name of the test
+///   type_param:       the name of the test's type parameter, or NULL if
+///                     this is not a typed or a type-parameterized test.
+///   value_param:      text representation of the test's value parameter,
+///                     or NULL if this is not a value-parameterized test.
+///   code_location:    code location where the test is defined
+///   fixture_class_id: ID of the test fixture class
+///   set_up_tc:        pointer to the function that sets up the test suite
+///   tear_down_tc:     pointer to the function that tears down the test suite
+///   factory:          pointer to the factory that creates a test object.
+///                     The newly created TestInfo instance will assume
+///                     ownership of the factory object.
 pub unsafe fn MakeAndRegisterTestInfo(
     test_suite_name: *mut string,
     name: *const i8,
@@ -4643,9 +4830,15 @@ pub unsafe fn ReportInvalidTestSuiteType(test_suite_name: *const i8, code_locati
 }
 
 impl UnitTestImpl {
-    // This method expands all parameterized tests registered with macros TEST_P
-    // and INSTANTIATE_TEST_SUITE_P into regular tests and registers those.
-    // This will be done just once during the program runtime.
+    /// Registers all parameterized tests defined using TEST_P and
+    /// INSTANTIATE_TEST_SUITE_P, creating regular tests for each test/parameter
+    /// combination. This method can be called more then once; it has guards
+    /// protecting from registering the tests more then once.  If
+    /// value-parameterized tests are disabled, RegisterParameterizedTests is
+    /// present but does nothing.
+    /// This method expands all parameterized tests registered with macros TEST_P
+    /// and INSTANTIATE_TEST_SUITE_P into regular tests and registers those.
+    /// This will be done just once during the program runtime.
     pub unsafe fn RegisterParameterizedTests(this: *mut Self) {
         if !(*this).parameterized_tests_registered_ {
             ParameterizedTestSuiteRegistry::RegisterTests(&raw mut (*this).parameterized_test_registry_);
@@ -4658,8 +4851,8 @@ impl UnitTestImpl {
 }
 
 impl TestInfo {
-    // Creates the test object, runs it, records its result, and then
-    // deletes it.
+    /// Creates the test object, runs it, records its result, and then
+    /// deletes it.
     pub unsafe fn Run(this: *mut Self) {
         let repeater = TestEventListeners::repeater(UnitTest::listeners(UnitTest::GetInstance()));
         if !(*this).should_run_ {
@@ -4706,7 +4899,8 @@ impl TestInfo {
         UnitTest::set_current_test_info(UnitTest::GetInstance(), std::ptr::null_mut::<Self>());
     }
 
-    // Skip and records a skipped test result for this object.
+    /// Skip and records the test result for this object.
+    /// Skip and records a skipped test result for this object.
     pub unsafe fn Skip(this: *mut Self) {
         if !(*this).should_run_ {
             return;
@@ -4740,55 +4934,71 @@ impl TestInfo {
 }
 
 impl TestSuite {
-    // Gets the number of successful tests in this test suite.
+    // class TestSuite
+
+    /// Gets the number of successful tests in this test suite.
     pub unsafe fn successful_test_count(this: *const Self) -> i32 {
         CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestPassed))
     }
 
-    // Gets the number of successful tests in this test suite.
+    /// Gets the number of skipped tests in this test suite.
+    /// Gets the number of successful tests in this test suite.
     pub unsafe fn skipped_test_count(this: *const Self) -> i32 {
         CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestSkipped))
     }
 
-    // Gets the number of failed tests in this test suite.
+    /// Gets the number of failed tests in this test suite.
     pub unsafe fn failed_test_count(this: *const Self) -> i32 {
         CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestFailed))
     }
 
-    // Gets the number of disabled tests that will be reported in the XML report.
+    /// Gets the number of disabled tests that will be reported in the XML report.
     pub unsafe fn reportable_disabled_test_count(this: *const Self) -> i32 {
         CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestReportableDisabled))
     }
 
-    // Gets the number of disabled tests in this test suite.
+    /// Gets the number of disabled tests in this test suite.
     pub unsafe fn disabled_test_count(this: *const Self) -> i32 {
         CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestDisabled))
     }
 
-    // Gets the number of tests to be printed in the XML report.
+    /// Gets the number of tests to be printed in the XML report.
     pub unsafe fn reportable_test_count(this: *const Self) -> i32 {
         CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::TestReportable))
     }
 
-    // Get the number of tests in this test suite that should run.
+    /// Get the number of tests in this test suite that should run.
     pub unsafe fn test_to_run_count(this: *const Self) -> i32 {
         CountIf::<TestInfo>(&raw const (*this).test_info_list_, Some(Self::ShouldRunTest))
     }
 
-    // Gets the number of all tests.
+    /// Gets the number of all tests in this test suite.
+    /// Gets the number of all tests.
     pub unsafe fn total_test_count(this: *const Self) -> i32 {
         vector_TestInfo_ptr::size(&raw const (*this).test_info_list_) as i32
     }
 
-    // Creates a TestSuite with the given name.
-    //
-    // Arguments:
-    //
-    //   a_name:       name of the test suite
-    //   a_type_param: the name of the test suite's type parameter, or NULL if
-    //                 this is not a typed or a type-parameterized test suite.
-    //   set_up_tc:    pointer to the function that sets up the test suite
-    //   tear_down_tc: pointer to the function that tears down the test suite
+    /// Creates a TestSuite with the given name.
+    ///
+    /// TestSuite does NOT have a default constructor.  Always use this
+    /// constructor to create a TestSuite object.
+    ///
+    /// Arguments:
+    ///
+    ///   name:         name of the test suite
+    ///   a_type_param: the name of the test's type parameter, or NULL if
+    ///                 this is not a type-parameterized test.
+    ///   set_up_tc:    pointer to the function that sets up the test suite
+    ///   tear_down_tc: pointer to the function that tears down the test suite
+    /// Creates a TestSuite with the given name.
+    ///
+    /// Arguments:
+    ///
+    ///   a_name:       name of the test suite
+    ///   a_type_param: the name of the test suite's type parameter, or NULL if
+    ///                 this is not a typed or a type-parameterized test suite.
+    ///   set_up_tc:    pointer to the function that sets up the test suite
+    ///   tear_down_tc: pointer to the function that tears down the test suite
     pub unsafe fn ctor(
         this: *mut Self,
         a_name: *const string,
@@ -4815,7 +5025,7 @@ impl TestSuite {
         TestResult::ctor(&raw mut (*this).ad_hoc_test_result_);
     }
 
-    // Destructor of TestSuite.
+    /// Destructor of TestSuite.
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const TestSuite_VTABLE.0.0.slots as *const rt::Table;
         // Deletes every Test in the collection.
@@ -4827,8 +5037,8 @@ impl TestSuite {
         string::__Cr_dtor_8796b(&raw mut (*this).name_);
     }
 
-    // Returns the i-th test among all the tests. i can range from 0 to
-    // total_test_count() - 1. If i is not in that range, returns NULL.
+    /// Returns the i-th test among all the tests. i can range from 0 to
+    /// total_test_count() - 1. If i is not in that range, returns NULL.
     pub unsafe fn GetTestInfo(this: *const Self, i: i32) -> *const TestInfo {
         let index = GetElementOr_i32(&raw const (*this).test_indices_, i, -1);
         if index < 0 {
@@ -4838,8 +5048,8 @@ impl TestSuite {
         }
     }
 
-    // Returns the i-th test among all the tests. i can range from 0 to
-    // total_test_count() - 1. If i is not in that range, returns NULL.
+    /// Returns the i-th test among all the tests. i can range from 0 to
+    /// total_test_count() - 1. If i is not in that range, returns NULL.
     pub unsafe fn GetMutableTestInfo(this: *mut Self, i: i32) -> *mut TestInfo {
         let index = GetElementOr_i32(&raw const (*this).test_indices_, i, -1);
         if index < 0 {
@@ -4849,8 +5059,10 @@ impl TestSuite {
         }
     }
 
-    // Adds a test to this test suite.  Will delete the test upon
-    // destruction of the TestSuite object.
+    /// Adds a TestInfo to this test suite.  Will delete the TestInfo upon
+    /// destruction of the TestSuite object.
+    /// Adds a test to this test suite.  Will delete the test upon
+    /// destruction of the TestSuite object.
     pub unsafe fn AddTestInfo(this: *mut Self, test_info: *mut TestInfo) {
         vector_TestInfo_ptr::__Cr_push_back_T_7444b(&raw mut (*this).test_info_list_, test_info);
         vector_i32::__Cr_push_back_T_780bf(
@@ -4859,7 +5071,7 @@ impl TestSuite {
         );
     }
 
-    // Runs every test in this TestSuite.
+    /// Runs every test in this TestSuite.
     pub unsafe fn Run(this: *mut Self) {
         if !(*this).should_run_ {
             return;
@@ -4883,6 +5095,8 @@ impl TestSuite {
         );
         // Call both legacy and the new API
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestSuiteStart)(repeater, this);
+        //  Legacy API is deprecated but still available
+
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestCaseStart)(repeater, this);
         UnitTest::UponLeavingGTest(UnitTest::GetInstance());
         internal_HandleExceptionsInMethodIfSupported_T_member_i8_ptr_2710_2ec91::<Self>(
@@ -4920,6 +5134,8 @@ impl TestSuite {
         );
         // Call both legacy and the new API
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestSuiteEnd)(repeater, this);
+        //  Legacy API is deprecated but still available
+
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestCaseEnd)(repeater, this);
         UnitTest::set_current_test_suite(UnitTest::GetInstance(), std::ptr::null_mut::<Self>());
     }
@@ -4943,7 +5159,8 @@ impl TestSuite_Run_Lambda {
 }
 
 impl TestSuite {
-    // Skips all tests under this TestSuite.
+    /// Skips the execution of tests under this TestSuite
+    /// Skips all tests under this TestSuite.
     pub unsafe fn Skip(this: *mut Self) {
         if !(*this).should_run_ {
             return;
@@ -4952,6 +5169,8 @@ impl TestSuite {
         let repeater = TestEventListeners::repeater(UnitTest::listeners(UnitTest::GetInstance()));
         // Call both legacy and the new API
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestSuiteStart)(repeater, this);
+        //  Legacy API is deprecated but still available
+
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestCaseStart)(repeater, this);
         let mut i: i32 = 0;
         while i < Self::total_test_count(this) {
@@ -4960,22 +5179,24 @@ impl TestSuite {
         }
         // Call both legacy and the new API
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestSuiteEnd)(repeater, this);
+        // Legacy API is deprecated but still available
+
         ((**(repeater as *const *const TestEventListener_vtable)).OnTestCaseEnd)(repeater, this);
         UnitTest::set_current_test_suite(UnitTest::GetInstance(), std::ptr::null_mut::<Self>());
     }
 
-    // Clears the results of all tests in this test suite.
+    /// Clears the results of all tests in this test suite.
     pub unsafe fn ClearResult(this: *mut Self) {
         TestResult::Clear(&raw mut (*this).ad_hoc_test_result_);
         ForEach::<TestInfo>(&raw const (*this).test_info_list_, Some(TestInfo::ClearTestResult));
     }
 
-    // Shuffles the tests in this test suite.
+    /// Shuffles the tests in this test suite.
     pub unsafe fn ShuffleTests(this: *mut Self, random: *mut Random) {
         Shuffle_i32(random, &raw mut (*this).test_indices_);
     }
 
-    // Restores the test order to before the first shuffle.
+    /// Restores the test order to before the first shuffle.
     pub unsafe fn UnshuffleTests(this: *mut Self) {
         let mut i: usize = 0;
         while i < vector_i32::size(&raw const (*this).test_indices_) {
@@ -4985,11 +5206,11 @@ impl TestSuite {
     }
 }
 
-// Formats a countable noun.  Depending on its quantity, either the
-// singular form or the plural form is used. e.g.
-//
-// FormatCountableNoun(1, "formula", "formuli") returns "1 formula".
-// FormatCountableNoun(5, "book", "books") returns "5 books".
+/// Formats a countable noun.  Depending on its quantity, either the
+/// singular form or the plural form is used. e.g.
+///
+/// FormatCountableNoun(1, "formula", "formuli") returns "1 formula".
+/// FormatCountableNoun(5, "book", "books") returns "5 books".
 pub unsafe fn FormatCountableNoun(ret: *mut string, count: i32, singular_form: *const i8, plural_form: *const i8) {
     {
         rt::temp!(t_2, string);
@@ -5010,20 +5231,20 @@ pub unsafe fn FormatCountableNoun(ret: *mut string, count: i32, singular_form: *
     }
 }
 
-// Formats the count of tests.
+/// Formats the count of tests.
 pub unsafe fn FormatTestCount(ret: *mut string, test_count: i32) {
     FormatCountableNoun(ret, test_count, c"test".as_ptr(), c"tests".as_ptr());
 }
 
-// Formats the count of test suites.
+/// Formats the count of test suites.
 pub unsafe fn FormatTestSuiteCount(ret: *mut string, test_suite_count: i32) {
     FormatCountableNoun(ret, test_suite_count, c"test suite".as_ptr(), c"test suites".as_ptr());
 }
 
-// Converts a TestPartResult::Type enum to human-friendly string
-// representation.  Both kNonFatalFailure and kFatalFailure are translated
-// to "Failure", as the user usually doesn't care about the difference
-// between the two when viewing the test result.
+/// Converts a TestPartResult::Type enum to human-friendly string
+/// representation.  Both kNonFatalFailure and kFatalFailure are translated
+/// to "Failure", as the user usually doesn't care about the difference
+/// between the two when viewing the test result.
 pub unsafe fn TestPartResultTypeToString(type_: TestPartResult_Type) -> *const i8 {
     match type_ {
         TestPartResult::kSkip => c"Skipped\n".as_ptr(),
@@ -5041,7 +5262,7 @@ pub mod g_test_color {
     pub const kYellow: i32 = 3;
 }
 
-// Prints a TestPartResult to an std::string.
+/// Prints a TestPartResult to an std::string.
 pub unsafe fn PrintTestPartResultToString(ret: *mut string, test_part_result: *const TestPartResult) {
     {
         rt::temp!(t_1, Message);
@@ -5070,7 +5291,7 @@ pub unsafe fn PrintTestPartResultToString(ret: *mut string, test_part_result: *c
     }
 }
 
-// Prints a TestPartResult.
+/// Prints a TestPartResult.
 pub unsafe fn PrintTestPartResult(test_part_result: *const TestPartResult) {
     rt::local!(result, string);
     PrintTestPartResultToString(result, test_part_result);
@@ -5079,8 +5300,8 @@ pub unsafe fn PrintTestPartResult(test_part_result: *const TestPartResult) {
     fflush(*stdout.p());
 }
 
-// Returns the ANSI color code for the given color. GTestColor::kDefault is
-// an invalid input.
+/// Returns the ANSI color code for the given color. GTestColor::kDefault is
+/// an invalid input.
 pub unsafe fn GetAnsiColorCode(color: GTestColor) -> *const i8 {
     match color {
         g_test_color::kRed => c"1".as_ptr(),
@@ -5090,7 +5311,7 @@ pub unsafe fn GetAnsiColorCode(color: GTestColor) -> *const i8 {
     }
 }
 
-// Returns true if and only if Google Test should use colors in the output.
+/// Returns true if and only if Google Test should use colors in the output.
 pub unsafe fn ShouldUseColor(stdout_is_tty: bool) -> bool {
     rt::local!(c, string);
     string::__Cr_ctor_string_ref_366d5(c, FLAGS_gtest_color.p());
@@ -5132,9 +5353,16 @@ pub unsafe fn ShouldUseColor(stdout_is_tty: bool) -> bool {
         || String_::CStringEquals(gtest_color, c"1".as_ptr())
 }
 
+// Helpers for printing colored strings to stdout. Note that on Windows, we
+// cannot simply emit special characters and have the terminal change colors.
+// This routine must actually emit the characters rather than return a string
+// that would be colored when printed, as can be done on Linux.
+
 pub unsafe fn ColoredPrintf(color: GTestColor, fmt: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
+    // We don't condition this on GTEST_HAS_FILE_SYSTEM because we still need
+    // to be able to detect terminal I/O regardless.
     if ColoredPrintf_in_color_mode_guard.begin() {
         *ColoredPrintf_in_color_mode.start() = ShouldUseColor(IsATTY(FileNo(*stdout.p())) != 0);
         ColoredPrintf_in_color_mode_guard.end();
@@ -5146,15 +5374,15 @@ pub unsafe fn ColoredPrintf(color: GTestColor, fmt: *const i8, va_: rt::Varargs)
     }
     rt::printf(c"\x1b[0;3%sm".as_ptr(), rt::va!(GetAnsiColorCode(color)));
     vprintf(fmt, &raw mut args as *mut __va_list_tag);
-    rt::printf(c"\x1b[m".as_ptr(), rt::va!());
+    rt::printf(c"\x1b[m".as_ptr(), rt::va!()); // Resets the terminal to default.
 }
 
 pub static ColoredPrintf_in_color_mode: rt::Late<bool> = rt::Late::zeroed();
 
 pub static ColoredPrintf_in_color_mode_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-// Text printed in Google Test's text output and --gtest_list_tests
-// output to label the type parameter and value parameter for a test.
+/// Text printed in Google Test's text output and --gtest_list_tests
+/// output to label the type parameter and value parameter for a test.
 pub static kTypeParamLabel: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"TypeParam"));
 
 pub static kValueParamLabel: rt::Const<[i8; 11]> = rt::Const::new(rt::chars(b"GetParam()"));
@@ -5176,9 +5404,9 @@ pub unsafe fn PrintFullTestCommentIfPresent(test_info: *const TestInfo) {
     }
 }
 
-// This class implements the TestEventListener interface.
-//
-// Class PrettyUnitTestResultPrinter is copyable.
+/// This class implements the TestEventListener interface.
+///
+/// Class PrettyUnitTestResultPrinter is copyable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrettyUnitTestResultPrinter {
@@ -5253,7 +5481,7 @@ impl PrettyUnitTestResultPrinter {
         rt::printf(c"%s.%s".as_ptr(), rt::va!(test_suite, test));
     }
 
-    // The following methods override what's in the TestEventListener class.
+    /// The following methods override what's in the TestEventListener class.
     #[inline]
     pub unsafe fn OnTestProgramStart(this: *mut Self, p1: *const UnitTest) {}
 
@@ -5266,7 +5494,7 @@ impl PrettyUnitTestResultPrinter {
     #[inline]
     pub unsafe fn OnTestProgramEnd(this: *mut Self, p1: *const UnitTest) {}
 
-    // Fired before each iteration of tests starts.
+    /// Fired before each iteration of tests starts.
     pub unsafe fn OnTestIterationStart(this: *mut Self, unit_test: *const UnitTest, iteration: i32) {
         if *FLAGS_gtest_repeat.p() != 1 {
             rt::printf(c"\nRepeating all tests (iteration %d) . . .\n\n".as_ptr(), rt::va!(iteration.wrapping_add(1)));
@@ -5357,9 +5585,10 @@ impl PrettyUnitTestResultPrinter {
         fflush(*stdout.p());
     }
 
-    // Called after an assertion failure.
+    /// Called after an assertion failure.
     pub unsafe fn OnTestPartResult(this: *mut Self, result: *const TestPartResult) {
         match TestPartResult::type_(result) {
+            // If the test part succeeded, we don't need to do anything.
             TestPartResult::kSuccess => {}
             _ => {
                 // Print failure message from the assertion
@@ -5438,7 +5667,7 @@ impl PrettyUnitTestResultPrinter {
         fflush(*stdout.p());
     }
 
-    // Internal helper for printing the list of failed tests.
+    /// Internal helper for printing the list of failed tests.
     pub unsafe fn PrintFailedTests(unit_test: *const UnitTest) {
         let failed_test_count = UnitTest::failed_test_count(unit_test);
         ColoredPrintf(g_test_color::kRed, c"[  FAILED  ] ".as_ptr(), rt::va!());
@@ -5482,8 +5711,8 @@ impl PrettyUnitTestResultPrinter {
         );
     }
 
-    // Internal helper for printing the list of test suite failures not covered by
-    // PrintFailedTests.
+    /// Internal helper for printing the list of test suite failures not covered by
+    /// PrintFailedTests.
     pub unsafe fn PrintFailedTestSuites(unit_test: *const UnitTest) {
         let mut suite_failure_count: i32 = 0;
         let mut i: i32 = 0;
@@ -5515,7 +5744,7 @@ impl PrettyUnitTestResultPrinter {
         }
     }
 
-    // Internal helper for printing the list of skipped tests.
+    /// Internal helper for printing the list of skipped tests.
     pub unsafe fn PrintSkippedTests(unit_test: *const UnitTest) {
         let skipped_test_count = UnitTest::skipped_test_count(unit_test);
         if skipped_test_count == 0 {
@@ -5615,7 +5844,7 @@ impl PrettyUnitTestResultPrinter {
         let num_disabled = UnitTest::reportable_disabled_test_count(unit_test);
         if num_disabled != 0 && !*FLAGS_gtest_also_run_disabled_tests.p() {
             if UnitTest::Passed(unit_test) {
-                rt::printf(c"\n".as_ptr(), rt::va!());
+                rt::printf(c"\n".as_ptr(), rt::va!()); // Add a spacer if no FAILURE banner is displayed.
             }
             ColoredPrintf(
                 g_test_color::kYellow,
@@ -5628,9 +5857,11 @@ impl PrettyUnitTestResultPrinter {
     }
 }
 
-// This class implements the TestEventListener interface.
-//
-// Class BriefUnitTestResultPrinter is copyable.
+// End PrettyUnitTestResultPrinter
+
+/// This class implements the TestEventListener interface.
+///
+/// Class BriefUnitTestResultPrinter is copyable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BriefUnitTestResultPrinter {
@@ -5705,7 +5936,7 @@ impl BriefUnitTestResultPrinter {
         rt::printf(c"%s.%s".as_ptr(), rt::va!(test_suite, test));
     }
 
-    // The following methods override what's in the TestEventListener class.
+    /// The following methods override what's in the TestEventListener class.
     #[inline]
     pub unsafe fn OnTestProgramStart(this: *mut Self, p1: *const UnitTest) {}
 
@@ -5739,9 +5970,10 @@ impl BriefUnitTestResultPrinter {
     #[inline]
     pub unsafe fn OnTestProgramEnd(this: *mut Self, p1: *const UnitTest) {}
 
-    // Called after an assertion failure.
+    /// Called after an assertion failure.
     pub unsafe fn OnTestPartResult(this: *mut Self, result: *const TestPartResult) {
         match TestPartResult::type_(result) {
+            // If the test part succeeded, we don't need to do anything.
             TestPartResult::kSuccess => {}
             _ => {
                 // Print failure message from the assertion
@@ -5843,7 +6075,7 @@ impl BriefUnitTestResultPrinter {
         let num_disabled = UnitTest::reportable_disabled_test_count(unit_test);
         if num_disabled != 0 && !*FLAGS_gtest_also_run_disabled_tests.p() {
             if UnitTest::Passed(unit_test) {
-                rt::printf(c"\n".as_ptr(), rt::va!());
+                rt::printf(c"\n".as_ptr(), rt::va!()); // Add a spacer if no FAILURE banner is displayed.
             }
             ColoredPrintf(
                 g_test_color::kYellow,
@@ -5856,17 +6088,19 @@ impl BriefUnitTestResultPrinter {
     }
 }
 
-// class TestEventRepeater
-//
-// This class forwards events to other event listeners.
+// End BriefUnitTestResultPrinter
+
+/// class TestEventRepeater
+///
+/// This class forwards events to other event listeners.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestEventRepeater {
     pub base: TestEventListener,
-    // Controls whether events will be forwarded to listeners_. Set to false
-    // in death test child processes.
+    /// Controls whether events will be forwarded to listeners_. Set to false
+    /// in death test child processes.
     pub forwarding_enabled_: bool,
-    // The list of listeners that receive events.
+    /// The list of listeners that receive events.
     pub listeners_: vector_TestEventListener_ptr,
 }
 
@@ -5934,8 +6168,8 @@ impl TestEventRepeater {
         this
     }
 
-    // Controls whether events will be forwarded to listeners_. Set to false
-    // in death test child processes.
+    /// Controls whether events will be forwarded to listeners_. Set to false
+    /// in death test child processes.
     #[inline]
     pub unsafe fn forwarding_enabled(this: *const Self) -> bool { (*this).forwarding_enabled_ }
 
@@ -5993,7 +6227,13 @@ impl TestEventRepeater {
         }
     }
 
+    //  Legacy API is deprecated but still available
+
+    //  Legacy API is deprecated but still available
+
     pub unsafe fn OnTestCaseStart(this: *mut Self, parameter: *const TestSuite) {
+        //  Legacy API is deprecated but still available
+
         if (*this).forwarding_enabled_ {
             let mut i: usize = 0;
             while i < vector_TestEventListener_ptr::size(&raw const (*this).listeners_) {
@@ -6092,7 +6332,13 @@ impl TestEventRepeater {
         }
     }
 
+    //  Legacy API is deprecated but still available
+
+    //  Legacy API is deprecated but still available
+
     pub unsafe fn OnTestCaseEnd(this: *mut Self, parameter: *const TestSuite) {
+        //  Legacy API is deprecated but still available
+
         if (*this).forwarding_enabled_ {
             let mut i = vector_TestEventListener_ptr::size(&raw const (*this).listeners_);
             while i != 0 {
@@ -6152,12 +6398,14 @@ impl TestEventRepeater {
     }
 }
 
-// This class generates an XML output file.
+// End TestEventRepeater
+
+/// This class generates an XML output file.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct XmlUnitTestResultPrinter {
     pub base: EmptyTestEventListener,
-    // The output file.
+    /// The output file.
     pub output_file_: string,
 }
 
@@ -6252,21 +6500,21 @@ impl XmlUnitTestResultPrinter {
         EmptyTestEventListener::dtor(this as *mut EmptyTestEventListener);
     }
 
-    // Is c a whitespace character that is normalized to a space character
-    // when it appears in an XML attribute value?
+    /// Is c a whitespace character that is normalized to a space character
+    /// when it appears in an XML attribute value?
     #[inline]
     pub unsafe fn IsNormalizableWhitespace(c: u8) -> bool { c == 9 || c == b'\n' || c == 13 }
 
-    // May c appear in a well-formed XML document?
-    // https://www.w3.org/TR/REC-xml/#charsets
+    /// May c appear in a well-formed XML document?
+    /// https://www.w3.org/TR/REC-xml/#charsets
     #[inline]
     pub unsafe fn IsValidXmlCharacter(c: u8) -> bool { Self::IsNormalizableWhitespace(c) || c >= 0x20 }
 
-    // Convenience wrapper around EscapeXml when str is an attribute value.
+    /// Convenience wrapper around EscapeXml when str is an attribute value.
     #[inline]
     pub unsafe fn EscapeXmlAttribute(ret: *mut string, str_: *const string) { Self::EscapeXml(ret, str_, true); }
 
-    // Creates a new XmlUnitTestResultPrinter.
+    /// Creates a new XmlUnitTestResultPrinter.
     pub unsafe fn ctor(this: *mut Self, output_file: *const i8) {
         *(this as *mut EmptyTestEventListener) = EmptyTestEventListener::new();
         (*this).base.base.vptr = &raw const XmlUnitTestResultPrinter_VTABLE.0.0.slots as *const rt::Table;
@@ -6288,7 +6536,7 @@ impl XmlUnitTestResultPrinter {
         }
     }
 
-    // Called after the unit test ends.
+    /// Called after the unit test ends.
     pub unsafe fn OnTestIterationEnd(this: *mut Self, unit_test: *const UnitTest, p2: i32) {
         let xmlout = OpenFileForWriting(&raw const (*this).output_file_);
         rt::local!(stream, stringstream);
@@ -6329,16 +6577,20 @@ impl XmlUnitTestResultPrinter {
         fclose(xmlout);
     }
 
-    // Returns an XML-escaped copy of the input string str.  If is_attribute
-    // is true, the text is meant to appear as an attribute value, and
-    // normalizable whitespace is preserved by replacing it with character
-    // references.
-    //
-    // Invalid XML characters in str, if any, are stripped from the output.
-    // It is expected that most, if not all, of the text processed by this
-    // module will consist of ordinary English text.
-    // If this module is ever modified to produce version 1.1 XML output,
-    // most invalid characters can be retained using character references.
+    /// Returns an XML-escaped copy of the input string str.  If
+    /// is_attribute is true, the text is meant to appear as an attribute
+    /// value, and normalizable whitespace is preserved by replacing it
+    /// with character references.
+    /// Returns an XML-escaped copy of the input string str.  If is_attribute
+    /// is true, the text is meant to appear as an attribute value, and
+    /// normalizable whitespace is preserved by replacing it with character
+    /// references.
+    ///
+    /// Invalid XML characters in str, if any, are stripped from the output.
+    /// It is expected that most, if not all, of the text processed by this
+    /// module will consist of ordinary English text.
+    /// If this module is ever modified to produce version 1.1 XML output,
+    /// most invalid characters can be retained using character references.
     pub unsafe fn EscapeXml(ret: *mut string, str_: *const string, is_attribute: bool) {
         rt::local!(m, Message);
         Message::ctor(m);
@@ -6397,9 +6649,10 @@ impl XmlUnitTestResultPrinter {
         Message::GetString(ret, m);
     }
 
-    // Returns the given string with all characters invalid in XML removed.
-    // Currently invalid characters are dropped from the string. An
-    // alternative is to replace them with certain characters such as . or ?.
+    /// Returns the given string with all characters invalid in XML removed.
+    /// Returns the given string with all characters invalid in XML removed.
+    /// Currently invalid characters are dropped from the string. An
+    /// alternative is to replace them with certain characters such as . or ?.
     pub unsafe fn RemoveInvalidXmlCharacters(ret: *mut string, str_: *const string) {
         string::ctor(ret);
         let _output = rt::guard(ret);
@@ -6415,7 +6668,23 @@ impl XmlUnitTestResultPrinter {
     }
 }
 
-// Formats the given time in milliseconds as seconds.
+// The following routines generate an XML representation of a UnitTest
+// object.
+//
+// This is how Google Test concepts map to the DTD:
+//
+// <testsuites name="AllTests">        <-- corresponds to a UnitTest object
+//   <testsuite name="testcase-name">  <-- corresponds to a TestSuite object
+//     <testcase name="test-name">     <-- corresponds to a TestInfo object
+//       <failure message="...">...</failure>
+//       <failure message="...">...</failure>
+//       <failure message="...">...</failure>
+//                                     <-- individual assertion failures
+//     </testcase>
+//   </testsuite>
+// </testsuites>
+
+/// Formats the given time in milliseconds as seconds.
 pub unsafe fn FormatTimeInMillisAsSeconds(ret: *mut string, ms: isize) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
@@ -6446,8 +6715,8 @@ pub unsafe fn PortableLocaltime(seconds: isize, out: *mut tm) -> bool {
     !localtime_r(&raw const seconds, out).is_null()
 }
 
-// Converts the given epoch time in milliseconds to a date string in the ISO
-// 8601 format, without the timezone information.
+/// Converts the given epoch time in milliseconds to a date string in the ISO
+/// 8601 format, without the timezone information.
 pub unsafe fn FormatEpochTimeInMillisAsIso8601(ret: *mut string, ms: isize) {
     let mut time_struct = rt::room!(tm);
     if !PortableLocaltime(ms / 1000, &raw mut time_struct) {
@@ -6563,7 +6832,7 @@ pub unsafe fn FormatEpochTimeInMillisAsIso8601(ret: *mut string, ms: isize) {
 }
 
 impl XmlUnitTestResultPrinter {
-    // Streams an XML CDATA section, escaping invalid CDATA sequences as needed.
+    /// Streams an XML CDATA section, escaping invalid CDATA sequences as needed.
     pub unsafe fn OutputXmlCDataSection(stream: *mut ostream, data: *const i8) {
         let mut segment = data;
         op_shl_char_traits_i8_i8_ptr(stream, c"<![CDATA[".as_ptr());
@@ -6581,6 +6850,8 @@ impl XmlUnitTestResultPrinter {
         op_shl_char_traits_i8_i8_ptr(stream, c"]]>".as_ptr());
     }
 
+    /// Verifies that the given attribute belongs to the given element and
+    /// streams the attribute as XML.
     pub unsafe fn OutputXmlAttribute(
         stream: *mut ostream,
         element_name: *const string,
@@ -6626,7 +6897,9 @@ impl XmlUnitTestResultPrinter {
         }
     }
 
-    // Streams a test suite XML stanza containing the given test result.
+    /// Streams a test suite XML stanza containing the given test result.
+    ///
+    /// Requires: result.Failed()
     pub unsafe fn OutputXmlTestSuiteForTestResult(stream: *mut ostream, result: *const TestResult) {
         // Output the boilerplate for a minimal test suite with one test.
         op_shl_char_traits_i8_i8_ptr(stream, c"  <testsuite".as_ptr());
@@ -6780,7 +7053,9 @@ impl XmlUnitTestResultPrinter {
         op_shl_char_traits_i8_i8_ptr(stream, c"  </testsuite>\n".as_ptr());
     }
 
-    // Streams a test case XML stanza containing the given test result.
+    /// Streams a test case XML stanza containing the given test result.
+    ///
+    /// Requires: result.Failed()
     pub unsafe fn OutputXmlTestCaseForTestResult(stream: *mut ostream, result: *const TestResult) {
         // Output the boilerplate for a minimal test case with a single test.
         op_shl_char_traits_i8_i8_ptr(stream, c"    <testcase".as_ptr());
@@ -6896,7 +7171,8 @@ impl XmlUnitTestResultPrinter {
         Self::OutputXmlTestResult(stream, result);
     }
 
-    // Prints an XML representation of a TestInfo object.
+    /// Streams an XML representation of a TestInfo object.
+    /// Prints an XML representation of a TestInfo object.
     pub unsafe fn OutputXmlTestInfo(stream: *mut ostream, test_suite_name: *const i8, test_info: *const TestInfo) {
         let result = TestInfo::result(test_info);
         rt::local!(kTestsuite, string);
@@ -7023,6 +7299,7 @@ impl XmlUnitTestResultPrinter {
         Self::OutputXmlTestResult(stream, result);
     }
 
+    /// Streams an XML representation of a TestResult object.
     pub unsafe fn OutputXmlTestResult(stream: *mut ostream, result: *const TestResult) {
         let mut failures: i32 = 0;
         let mut skips: i32 = 0;
@@ -7146,14 +7423,14 @@ impl XmlUnitTestResultPrinter {
             }
             {
                 rt::temp!(t_9, string);
-                string::ctor_0(t_9.p(), c"      ".as_ptr(), rt::zeroed!(allocator<i8>));
+                string::ctor_0(t_9.p(), /* indent= */ c"      ".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::OutputXmlTestProperties(stream, result, t_9.live());
             }
             op_shl_char_traits_i8_i8_ptr(stream, c"    </testcase>\n".as_ptr());
         }
     }
 
-    // Prints an XML representation of a TestSuite object
+    /// Prints an XML representation of a TestSuite object
     pub unsafe fn PrintXmlTestSuite(stream: *mut ostream, test_suite: *const TestSuite) {
         rt::local!(kTestsuite, string);
         string::ctor_0(kTestsuite, c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -7253,7 +7530,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_21, string);
             Self::OutputXmlTestProperties(stream, TestSuite::ad_hoc_test_result(test_suite), {
-                string::ctor_0(t_21.p(), c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
+                string::ctor_0(t_21.p(), /* indent= */ c"    ".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_21.live()
             });
         }
@@ -7273,7 +7550,7 @@ impl XmlUnitTestResultPrinter {
         );
     }
 
-    // Prints an XML summary of unit_test to output stream out.
+    /// Prints an XML summary of unit_test to output stream out.
     pub unsafe fn PrintXmlUnitTest(stream: *mut ostream, unit_test: *const UnitTest) {
         rt::local!(kTestsuites, string);
         string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -7374,7 +7651,7 @@ impl XmlUnitTestResultPrinter {
         {
             rt::temp!(t_21, string);
             Self::OutputXmlTestProperties(stream, UnitTest::ad_hoc_test_result(unit_test), {
-                string::ctor_0(t_21.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
+                string::ctor_0(t_21.p(), /* indent= */ c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_21.live()
             });
         }
@@ -7396,6 +7673,7 @@ impl XmlUnitTestResultPrinter {
         );
     }
 
+    /// Prints an XML summary of all unit tests.
     pub unsafe fn PrintXmlTestsList(stream: *mut ostream, test_suites: *const vector_TestSuite_ptr) {
         rt::local!(kTestsuites, string);
         string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -7440,6 +7718,8 @@ impl XmlUnitTestResultPrinter {
         );
     }
 
+    /// Streams an XML representation of the test properties of a TestResult
+    /// object.
     pub unsafe fn OutputXmlTestProperties(stream: *mut ostream, result: *const TestResult, indent: *const string) {
         rt::local!(kProperties, string);
         string::ctor_0(kProperties, c"properties".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -7511,12 +7791,14 @@ impl XmlUnitTestResultPrinter {
     }
 }
 
-// This class generates an JSON output file.
+// End XmlUnitTestResultPrinter
+
+/// This class generates an JSON output file.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonUnitTestResultPrinter {
     pub base: EmptyTestEventListener,
-    // The output file.
+    /// The output file.
     pub output_file_: string,
 }
 
@@ -7611,7 +7893,7 @@ impl JsonUnitTestResultPrinter {
         EmptyTestEventListener::dtor(this as *mut EmptyTestEventListener);
     }
 
-    // Creates a new JsonUnitTestResultPrinter.
+    /// Creates a new JsonUnitTestResultPrinter.
     pub unsafe fn ctor(this: *mut Self, output_file: *const i8) {
         *(this as *mut EmptyTestEventListener) = EmptyTestEventListener::new();
         (*this).base.base.vptr = &raw const JsonUnitTestResultPrinter_VTABLE.0.0.slots as *const rt::Table;
@@ -7653,7 +7935,7 @@ impl JsonUnitTestResultPrinter {
         fclose(jsonout);
     }
 
-    // Returns an JSON-escaped copy of the input string str.
+    /// Returns an JSON-escaped copy of the input string str.
     pub unsafe fn EscapeJson(ret: *mut string, str_: *const string) {
         rt::local!(m, Message);
         Message::ctor(m);
@@ -7703,7 +7985,10 @@ impl JsonUnitTestResultPrinter {
     }
 }
 
-// Formats the given time in milliseconds as seconds.
+// The following routines generate an JSON representation of a UnitTest
+// object.
+
+/// Formats the given time in milliseconds as seconds.
 pub unsafe fn FormatTimeInMillisAsDuration(ret: *mut string, ms: isize) {
     rt::local!(ss, stringstream);
     stringstream::ctor(ss);
@@ -7715,8 +8000,8 @@ pub unsafe fn FormatTimeInMillisAsDuration(ret: *mut string, ms: isize) {
     stringstream::str__const(ret, ss);
 }
 
-// Converts the given epoch time in milliseconds to a date string in the
-// RFC3339 format, without the timezone information.
+/// Converts the given epoch time in milliseconds to a date string in the
+/// RFC3339 format, without the timezone information.
 pub unsafe fn FormatEpochTimeInMillisAsRFC3339(ret: *mut string, ms: isize) {
     let mut time_struct = rt::room!(tm);
     if !PortableLocaltime(ms / 1000, &raw mut time_struct) {
@@ -7825,6 +8110,8 @@ pub unsafe fn Indent(ret: *mut string, width: usize) {
 }
 
 impl JsonUnitTestResultPrinter {
+    /// Verifies that the given attribute belongs to the given element and
+    /// streams the attribute as JSON.
     pub unsafe fn OutputJsonKey_string_ref(
         stream: *mut ostream,
         element_name: *const string,
@@ -7928,7 +8215,9 @@ impl JsonUnitTestResultPrinter {
         }
     }
 
-    // Streams a test suite JSON stanza containing the given test result.
+    /// Streams a test suite JSON stanza containing the given test result.
+    ///
+    /// Requires: result.Failed()
     pub unsafe fn OutputJsonTestSuiteForTestResult(stream: *mut ostream, result: *const TestResult) {
         // Output the boilerplate for a new test suite.
         {
@@ -8142,7 +8431,9 @@ impl JsonUnitTestResultPrinter {
         }
     }
 
-    // Streams a test case JSON stanza containing the given test result.
+    /// Streams a test case JSON stanza containing the given test result.
+    ///
+    /// Requires: result.Failed()
     pub unsafe fn OutputJsonTestCaseForTestResult(stream: *mut ostream, result: *const TestResult) {
         // Output the boilerplate for a new test case.
         {
@@ -8307,7 +8598,8 @@ impl JsonUnitTestResultPrinter {
         Self::OutputJsonTestResult(stream, result);
     }
 
-    // Prints a JSON representation of a TestInfo object.
+    /// Streams a JSON representation of a TestInfo object.
+    /// Prints a JSON representation of a TestInfo object.
     pub unsafe fn OutputJsonTestInfo(stream: *mut ostream, test_suite_name: *const i8, test_info: *const TestInfo) {
         let result = TestInfo::result(test_info);
         rt::local!(kTestsuite, string);
@@ -8509,6 +8801,7 @@ impl JsonUnitTestResultPrinter {
         Self::OutputJsonTestResult(stream, result);
     }
 
+    /// Streams a JSON representation of a TestResult object.
     pub unsafe fn OutputJsonTestResult(stream: *mut ostream, result: *const TestResult) {
         let mut kIndent = rt::room!(string);
         Indent(&raw mut kIndent, 10);
@@ -8689,7 +8982,8 @@ impl JsonUnitTestResultPrinter {
         }
     }
 
-    // Prints an JSON representation of a TestSuite object
+    /// Prints a JSON representation of a TestSuite object
+    /// Prints an JSON representation of a TestSuite object
     pub unsafe fn PrintJsonTestSuite(stream: *mut ostream, test_suite: *const TestSuite) {
         rt::local!(kTestsuite, string);
         string::ctor_0(kTestsuite, c"testsuite".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -8853,7 +9147,7 @@ impl JsonUnitTestResultPrinter {
         }
     }
 
-    // Prints a JSON summary of unit_test to output stream out.
+    /// Prints a JSON summary of unit_test to output stream out.
     pub unsafe fn PrintJsonUnitTest(stream: *mut ostream, unit_test: *const UnitTest) {
         rt::local!(kTestsuites, string);
         string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -9013,6 +9307,7 @@ impl JsonUnitTestResultPrinter {
         );
     }
 
+    /// Prints an JSON summary of all unit tests.
     pub unsafe fn PrintJsonTestList(stream: *mut ostream, test_suites: *const vector_TestSuite_ptr) {
         rt::local!(kTestsuites, string);
         string::ctor_0(kTestsuites, c"testsuites".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -9079,8 +9374,8 @@ impl JsonUnitTestResultPrinter {
         );
     }
 
-    // Produces a string representing the test properties in a result as
-    // a JSON dictionary.
+    /// Produces a string representing the test properties in a result as
+    /// a JSON dictionary.
     pub unsafe fn TestPropertiesAsJson(ret: *mut string, result: *const TestResult, indent: *const string) {
         rt::local!(attributes, Message);
         Message::ctor(attributes);
@@ -9130,11 +9425,14 @@ impl JsonUnitTestResultPrinter {
 }
 
 impl StreamingListener {
-    // Checks if str contains '=', '&', '%' or '\n' characters. If yes,
-    // replaces them by "%xx" where xx is their hexadecimal value. For
-    // example, replaces "=" with "%3D".  This algorithm is O(strlen(str))
-    // in both time and space -- important as the input str may contain an
-    // arbitrarily long test failure message and stack trace.
+    // End JsonUnitTestResultPrinter
+
+    /// Escapes '=', '&', '%', and '\n' characters in str as "%xx".
+    /// Checks if str contains '=', '&', '%' or '\n' characters. If yes,
+    /// replaces them by "%xx" where xx is their hexadecimal value. For
+    /// example, replaces "=" with "%3D".  This algorithm is O(strlen(str))
+    /// in both time and space -- important as the input str may contain an
+    /// arbitrarily long test failure message and stack trace.
     pub unsafe fn UrlEncode(ret: *mut string, mut str_: *const i8) {
         string::ctor(ret);
         let _result = rt::guard(ret);
@@ -9162,6 +9460,7 @@ impl StreamingListener {
 }
 
 impl StreamingListener_SocketWriter {
+    /// Creates a client socket and connects to the server.
     pub unsafe fn MakeConnection(this: *mut Self) {
         if !IsTrue((*this).sockfd_ == -1) {
             {
@@ -9183,7 +9482,7 @@ impl StreamingListener_SocketWriter {
         }
         let mut hints = rt::room!(addrinfo);
         rt::memset_inline(&raw mut hints as *mut rt::c_void, 0i32, size_of::<addrinfo>());
-        hints.ai_family = 0;
+        hints.ai_family = 0; // To allow both IPv4 and IPv6 addresses.
         hints.ai_socktype = SOCK_STREAM as i32;
         let mut servinfo: *mut addrinfo = std::ptr::null_mut::<addrinfo>();
         // Use the getaddrinfo() to get a linked list of IP addresses for
@@ -9225,7 +9524,7 @@ impl StreamingListener_SocketWriter {
             }
             cur_addr = (*cur_addr).ai_next;
         }
-        freeaddrinfo(servinfo);
+        freeaddrinfo(servinfo); // all done with this structure
         if (*this).sockfd_ == -1 {
             {
                 rt::temp!(t_3, GTestLog);
@@ -9253,6 +9552,10 @@ impl StreamingListener_SocketWriter {
     }
 }
 
+// End of class Streaming Listener
+
+// class OsStackTraceGetter
+
 pub static OsStackTraceGetterInterface_kElidedFramesMarker: rt::Const<*const i8> =
     rt::Const::new(c"... Google Test internal frames ...".as_ptr());
 
@@ -9264,8 +9567,8 @@ impl OsStackTraceGetter {
     pub unsafe fn UponLeavingGTest(this: *mut Self) {}
 }
 
-// A helper class that creates the premature-exit file in its
-// constructor and deletes the file in its destructor.
+/// A helper class that creates the premature-exit file in its
+/// constructor and deletes the file in its destructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedPrematureExitFile {
@@ -9335,6 +9638,8 @@ impl ScopedPrematureExitFile {
 }
 
 impl TestEventListeners {
+    // class TestEventListeners
+
     pub unsafe fn ctor(this: *mut Self) {
         (*this).repeater_ = rt::new_at(
             rt::operator_new(size_of::<TestEventRepeater>()) as *mut TestEventRepeater,
@@ -9350,17 +9655,20 @@ impl TestEventListeners {
         }
     }
 
-    // Returns the standard listener responsible for the default console
-    // output.  Can be removed from the listeners list to shut down default
-    // console output.  Note that removing this object from the listener list
-    // with Release transfers its ownership to the user.
+    /// Appends an event listener to the end of the list. Google Test assumes
+    /// the ownership of the listener (i.e. it will delete the listener when
+    /// the test program finishes).
+    /// Returns the standard listener responsible for the default console
+    /// output.  Can be removed from the listeners list to shut down default
+    /// console output.  Note that removing this object from the listener list
+    /// with Release transfers its ownership to the user.
     pub unsafe fn Append(this: *mut Self, listener: *mut TestEventListener) {
         TestEventRepeater::Append((*this).repeater_, listener);
     }
 
-    // Removes the given event listener from the list and returns it.  It then
-    // becomes the caller's responsibility to delete the listener. Returns
-    // NULL if the listener is not found in the list.
+    /// Removes the given event listener from the list and returns it.  It then
+    /// becomes the caller's responsibility to delete the listener. Returns
+    /// NULL if the listener is not found in the list.
     pub unsafe fn Release(this: *mut Self, listener: *mut TestEventListener) -> *mut TestEventListener {
         if listener == (*this).default_result_printer_ {
             (*this).default_result_printer_ = std::ptr::null_mut::<TestEventListener>();
@@ -9370,15 +9678,15 @@ impl TestEventListeners {
         TestEventRepeater::Release((*this).repeater_, listener)
     }
 
-    // Returns repeater that broadcasts the TestEventListener events to all
-    // subscribers.
+    /// Returns repeater that broadcasts the TestEventListener events to all
+    /// subscribers.
     pub unsafe fn repeater(this: *mut Self) -> *mut TestEventListener { (*this).repeater_ as *mut TestEventListener }
 
-    // Sets the default_result_printer attribute to the provided listener.
-    // The listener is also added to the listener list and previous
-    // default_result_printer is removed from it and deleted. The listener can
-    // also be NULL in which case it will not be added to the list. Does
-    // nothing if the previous and the current listener objects are the same.
+    /// Sets the default_result_printer attribute to the provided listener.
+    /// The listener is also added to the listener list and previous
+    /// default_result_printer is removed from it and deleted. The listener can
+    /// also be NULL in which case it will not be added to the list. Does
+    /// nothing if the previous and the current listener objects are the same.
     pub unsafe fn SetDefaultResultPrinter(this: *mut Self, listener: *mut TestEventListener) {
         if (*this).default_result_printer_ != listener {
             // It is an error to pass this method a listener that is already in the
@@ -9394,11 +9702,11 @@ impl TestEventListeners {
         }
     }
 
-    // Sets the default_xml_generator attribute to the provided listener.  The
-    // listener is also added to the listener list and previous
-    // default_xml_generator is removed from it and deleted. The listener can
-    // also be NULL in which case it will not be added to the list. Does
-    // nothing if the previous and the current listener objects are the same.
+    /// Sets the default_xml_generator attribute to the provided listener.  The
+    /// listener is also added to the listener list and previous
+    /// default_xml_generator is removed from it and deleted. The listener can
+    /// also be NULL in which case it will not be added to the list. Does
+    /// nothing if the previous and the current listener objects are the same.
     pub unsafe fn SetDefaultXmlGenerator(this: *mut Self, listener: *mut TestEventListener) {
         if (*this).default_xml_generator_ != listener {
             // It is an error to pass this method a listener that is already in the
@@ -9414,25 +9722,32 @@ impl TestEventListeners {
         }
     }
 
-    // Controls whether events will be forwarded by the repeater to the
-    // listeners in the list.
+    /// Controls whether events will be forwarded by the repeater to the
+    /// listeners in the list.
     pub unsafe fn EventForwardingEnabled(this: *const Self) -> bool {
         TestEventRepeater::forwarding_enabled((*this).repeater_)
     }
 
+    /// Controls whether events will be forwarded by the repeater to the
+    /// listeners in the list.
     pub unsafe fn SuppressEventForwarding(this: *mut Self, suppress: bool) {
         TestEventRepeater::set_forwarding_enabled((*this).repeater_, !suppress);
     }
 }
 
 impl UnitTest {
-    // Gets the singleton UnitTest object.  The first time this method is
-    // called, a UnitTest object is constructed and returned.  Consecutive
-    // calls will return the same object.
-    //
-    // We don't protect this under mutex_ as a user is not supposed to
-    // call this before main() starts, from which point on the return
-    // value will never change.
+    // class UnitTest
+
+    /// Gets the singleton UnitTest object.  The first time this method
+    /// is called, a UnitTest object is constructed and returned.
+    /// Consecutive calls will return the same object.
+    /// Gets the singleton UnitTest object.  The first time this method is
+    /// called, a UnitTest object is constructed and returned.  Consecutive
+    /// calls will return the same object.
+    ///
+    /// We don't protect this under mutex_ as a user is not supposed to
+    /// call this before main() starts, from which point on the return
+    /// value will never change.
     pub unsafe fn GetInstance() -> *mut Self {
         if UnitTest_GetInstance_instance_guard.begin() {
             Self::ctor(UnitTest_GetInstance_instance.p());
@@ -9448,26 +9763,30 @@ pub static UnitTest_GetInstance_instance: rt::Global<UnitTest> = rt::Global::zer
 pub static UnitTest_GetInstance_instance_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl UnitTest {
-    // Gets the number of successful test suites.
+    /// Gets the number of successful test suites.
     pub unsafe fn successful_test_suite_count(this: *const Self) -> i32 {
         UnitTestImpl::successful_test_suite_count(Self::impl__const(this))
     }
 
-    // Gets the number of failed test suites.
+    /// Gets the number of failed test suites.
     pub unsafe fn failed_test_suite_count(this: *const Self) -> i32 {
         UnitTestImpl::failed_test_suite_count(Self::impl__const(this))
     }
 
-    // Gets the number of all test suites.
+    /// Gets the number of all test suites.
     pub unsafe fn total_test_suite_count(this: *const Self) -> i32 {
         UnitTestImpl::total_test_suite_count(Self::impl__const(this))
     }
 
-    // Gets the number of all test suites that contain at least one test
-    // that should run.
+    /// Gets the number of all test suites that contain at least one test
+    /// that should run.
     pub unsafe fn test_suite_to_run_count(this: *const Self) -> i32 {
         UnitTestImpl::test_suite_to_run_count(Self::impl__const(this))
     }
+
+    //  Legacy API is deprecated but still available
+
+    //  Legacy API is deprecated but still available
 
     pub unsafe fn successful_test_case_count(this: *const Self) -> i32 {
         UnitTestImpl::successful_test_suite_count(Self::impl__const(this))
@@ -9485,87 +9804,95 @@ impl UnitTest {
         UnitTestImpl::test_suite_to_run_count(Self::impl__const(this))
     }
 
-    // Gets the number of successful tests.
+    /// Gets the number of successful tests.
     pub unsafe fn successful_test_count(this: *const Self) -> i32 {
         UnitTestImpl::successful_test_count(Self::impl__const(this))
     }
 
-    // Gets the number of skipped tests.
+    /// Gets the number of skipped tests.
     pub unsafe fn skipped_test_count(this: *const Self) -> i32 {
         UnitTestImpl::skipped_test_count(Self::impl__const(this))
     }
 
-    // Gets the number of failed tests.
+    /// Gets the number of failed tests.
     pub unsafe fn failed_test_count(this: *const Self) -> i32 {
         UnitTestImpl::failed_test_count(Self::impl__const(this))
     }
 
-    // Gets the number of disabled tests that will be reported in the XML report.
+    /// Gets the number of disabled tests that will be reported in the XML report.
     pub unsafe fn reportable_disabled_test_count(this: *const Self) -> i32 {
         UnitTestImpl::reportable_disabled_test_count(Self::impl__const(this))
     }
 
-    // Gets the number of disabled tests.
+    /// Gets the number of disabled tests.
     pub unsafe fn disabled_test_count(this: *const Self) -> i32 {
         UnitTestImpl::disabled_test_count(Self::impl__const(this))
     }
 
-    // Gets the number of tests to be printed in the XML report.
+    /// Gets the number of tests to be printed in the XML report.
     pub unsafe fn reportable_test_count(this: *const Self) -> i32 {
         UnitTestImpl::reportable_test_count(Self::impl__const(this))
     }
 
-    // Gets the number of all tests.
+    /// Gets the number of all tests.
     pub unsafe fn total_test_count(this: *const Self) -> i32 { UnitTestImpl::total_test_count(Self::impl__const(this)) }
 
-    // Gets the number of tests that should run.
+    /// Gets the number of tests that should run.
     pub unsafe fn test_to_run_count(this: *const Self) -> i32 {
         UnitTestImpl::test_to_run_count(Self::impl__const(this))
     }
 
-    // Gets the time of the test program start, in ms from the start of the
-    // UNIX epoch.
+    /// Gets the time of the test program start, in ms from the start of the
+    /// UNIX epoch.
     pub unsafe fn start_timestamp(this: *const Self) -> isize { UnitTestImpl::start_timestamp(Self::impl__const(this)) }
 
-    // Gets the elapsed time, in milliseconds.
+    /// Gets the elapsed time, in milliseconds.
     pub unsafe fn elapsed_time(this: *const Self) -> isize { UnitTestImpl::elapsed_time(Self::impl__const(this)) }
 
-    // Returns true if and only if the unit test passed (i.e. all test suites
-    // passed).
+    /// Returns true if and only if the unit test passed (i.e. all test suites
+    /// passed).
     pub unsafe fn Passed(this: *const Self) -> bool { UnitTestImpl::Passed(Self::impl__const(this)) }
 
-    // Returns true if and only if the unit test failed (i.e. some test suite
-    // failed or something outside of all tests failed).
+    /// Returns true if and only if the unit test failed (i.e. some test suite
+    /// failed or something outside of all tests failed).
     pub unsafe fn Failed(this: *const Self) -> bool { UnitTestImpl::Failed(Self::impl__const(this)) }
 
-    // Gets the i-th test suite among all the test suites. i can range from 0 to
-    // total_test_suite_count() - 1. If i is not in that range, returns NULL.
+    /// Gets the i-th test suite among all the test suites. i can range from 0 to
+    /// total_test_suite_count() - 1. If i is not in that range, returns NULL.
     pub unsafe fn GetTestSuite(this: *const Self, i: i32) -> *const TestSuite {
         UnitTestImpl::GetTestSuite(Self::impl__const(this), i)
     }
+
+    //  Legacy API is deprecated but still available
+
+    //  Legacy API is deprecated but still available
 
     pub unsafe fn GetTestCase(this: *const Self, i: i32) -> *const TestSuite {
         UnitTestImpl::GetTestCase(Self::impl__const(this), i)
     }
 
-    // Returns the TestResult containing information on test failures and
-    // properties logged outside of individual test suites.
+    /// Returns the TestResult containing information on test failures and
+    /// properties logged outside of individual test suites.
     pub unsafe fn ad_hoc_test_result(this: *const Self) -> *const TestResult {
         UnitTestImpl::ad_hoc_test_result(Self::impl__const(this))
     }
 
-    // Gets the i-th test suite among all the test suites. i can range from 0 to
-    // total_test_suite_count() - 1. If i is not in that range, returns NULL.
+    /// Gets the i-th test suite among all the test suites. i can range from 0 to
+    /// total_test_suite_count() - 1. If i is not in that range, returns NULL.
     pub unsafe fn GetMutableTestSuite(this: *mut Self, i: i32) -> *mut TestSuite {
         UnitTestImpl::GetMutableSuiteCase(Self::impl_(this), i)
     }
 
+    /// Invokes OsStackTrackGetterInterface::UponLeavingGTest. UponLeavingGTest()
+    /// should be called immediately before Google Test calls user code. It saves
+    /// some information about the current stack that CurrentStackTrace() will use
+    /// to find and hide Google Test stack frames.
     pub unsafe fn UponLeavingGTest(this: *mut Self) {
         let this_1 = UnitTestImpl::os_stack_trace_getter(Self::impl_(this));
         OsStackTraceGetter::UponLeavingGTest(this_1 as *mut OsStackTraceGetter);
     }
 
-    // Sets the TestSuite object for the test that's currently running.
+    /// Sets the TestSuite object for the test that's currently running.
     pub unsafe fn set_current_test_suite(this: *mut Self, a_current_test_suite: *mut TestSuite) {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).mutex_.base);
@@ -9573,7 +9900,7 @@ impl UnitTest {
         UnitTestImpl::set_current_test_suite((*this).impl_, a_current_test_suite);
     }
 
-    // Sets the TestInfo object for the test that's currently running.
+    /// Sets the TestInfo object for the test that's currently running.
     pub unsafe fn set_current_test_info(this: *mut Self, a_current_test_info: *mut TestInfo) {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).mutex_.base);
@@ -9581,20 +9908,29 @@ impl UnitTest {
         UnitTestImpl::set_current_test_info((*this).impl_, a_current_test_info);
     }
 
-    // Returns the list of event listeners that can be used to track events
-    // inside Google Test.
+    /// Returns the list of event listeners that can be used to track events
+    /// inside Google Test.
     pub unsafe fn listeners(this: *mut Self) -> *mut TestEventListeners { UnitTestImpl::listeners(Self::impl_(this)) }
 
-    // Registers and returns a global test environment.  When a test
-    // program is run, all global test environments will be set-up in the
-    // order they were registered.  After all tests in the program have
-    // finished, all global test environments will be torn-down in the
-    // *reverse* order they were registered.
-    //
-    // The UnitTest object takes ownership of the given environment.
-    //
-    // We don't protect this under mutex_, as we only support calling it
-    // from the main thread.
+    /// Registers and returns a global test environment.  When a test
+    /// program is run, all global test environments will be set-up in
+    /// the order they were registered.  After all tests in the program
+    /// have finished, all global test environments will be torn-down in
+    /// the *reverse* order they were registered.
+    ///
+    /// The UnitTest object takes ownership of the given environment.
+    ///
+    /// This method can only be called from the main thread.
+    /// Registers and returns a global test environment.  When a test
+    /// program is run, all global test environments will be set-up in the
+    /// order they were registered.  After all tests in the program have
+    /// finished, all global test environments will be torn-down in the
+    /// *reverse* order they were registered.
+    ///
+    /// The UnitTest object takes ownership of the given environment.
+    ///
+    /// We don't protect this under mutex_, as we only support calling it
+    /// from the main thread.
     pub unsafe fn AddEnvironment(this: *mut Self, env: *mut Environment) -> *mut Environment {
         if env.is_null() {
             return std::ptr::null_mut::<Environment>();
@@ -9603,10 +9939,14 @@ impl UnitTest {
         env
     }
 
-    // Adds a TestPartResult to the current TestResult object.  All Google Test
-    // assertion macros (e.g. ASSERT_TRUE, EXPECT_EQ, etc) eventually call
-    // this to report their results.  The user code should use the
-    // assertion macros instead of calling this directly.
+    /// Adds a TestPartResult to the current TestResult object.  All
+    /// Google Test assertion macros (e.g. ASSERT_TRUE, EXPECT_EQ, etc)
+    /// eventually call this to report their results.  The user code
+    /// should use the assertion macros instead of calling this directly.
+    /// Adds a TestPartResult to the current TestResult object.  All Google Test
+    /// assertion macros (e.g. ASSERT_TRUE, EXPECT_EQ, etc) eventually call
+    /// this to report their results.  The user code should use the
+    /// assertion macros instead of calling this directly.
     pub unsafe fn AddTestPartResult(
         this: *mut Self,
         result_type: TestPartResult_Type,
@@ -9694,11 +10034,11 @@ impl UnitTest {
         }
     }
 
-    // Adds a TestProperty to the current TestResult object when invoked from
-    // inside a test, to current TestSuite's ad_hoc_test_result_ when invoked
-    // from SetUpTestSuite or TearDownTestSuite, or to the global property set
-    // when invoked elsewhere.  If the result already contains a property with
-    // the same key, the value will be updated.
+    /// Adds a TestProperty to the current TestResult object when invoked from
+    /// inside a test, to current TestSuite's ad_hoc_test_result_ when invoked
+    /// from SetUpTestSuite or TearDownTestSuite, or to the global property set
+    /// when invoked elsewhere.  If the result already contains a property with
+    /// the same key, the value will be updated.
     pub unsafe fn RecordProperty(
         this: *mut Self,
         key: basic_string_view<i8, char_traits_i8>,
@@ -9713,13 +10053,32 @@ impl UnitTest {
         }
     }
 
-    // Runs all tests in this UnitTest object and prints the result.
-    // Returns 0 if successful, or 1 otherwise.
-    //
-    // We don't protect this under mutex_, as we only support calling it
-    // from the main thread.
+    /// Runs all tests in this UnitTest object and prints the result.
+    /// Returns 0 if successful, or 1 otherwise.
+    ///
+    /// This method can only be called from the main thread.
+    ///
+    /// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+    /// Runs all tests in this UnitTest object and prints the result.
+    /// Returns 0 if successful, or 1 otherwise.
+    ///
+    /// We don't protect this under mutex_, as we only support calling it
+    /// from the main thread.
     pub unsafe fn Run(this: *mut Self) -> i32 {
         let in_death_test_child_process = !string::__Cr_empty_const_672c8(FLAGS_gtest_internal_run_death_test.p());
+        // Google Test implements this protocol for catching that a test
+        // program exits before returning control to Google Test:
+        //
+        //   1. Upon start, Google Test creates a file whose absolute path
+        //      is specified by the environment variable
+        //      TEST_PREMATURE_EXIT_FILE.
+        //   2. When Google Test has finished its work, it deletes the file.
+        //
+        // This allows a test runner to set TEST_PREMATURE_EXIT_FILE before
+        // running a Google-Test-based test program and check the existence
+        // of the file at the end of the test execution to see if it has
+        // exited prematurely.
+
         // If we are in the child process of a death test, don't
         // create/delete the premature exit file, as doing so is unnecessary
         // and will confuse the parent process.  Otherwise, create/delete
@@ -9752,20 +10111,26 @@ impl UnitTest {
         }
     }
 
-    // Returns the working directory when the first TEST() or TEST_F() was
-    // executed.
+    /// Returns the working directory when the first TEST() or TEST_F()
+    /// was executed.  The UnitTest object owns the string.
+    /// Returns the working directory when the first TEST() or TEST_F() was
+    /// executed.
     pub unsafe fn original_working_dir(this: *const Self) -> *const i8 {
         FilePath::c_str(&raw const (*(*this).impl_).original_working_dir_)
     }
 
-    // Returns the TestSuite object for the test that's currently running,
-    // or NULL if no test is running.
+    /// Returns the TestSuite object for the test that's currently running,
+    /// or NULL if no test is running.
     pub unsafe fn current_test_suite(this: *const Self) -> *const TestSuite {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*(this as *mut Self)).mutex_.base);
         let _lock = rt::guard(lock);
         UnitTestImpl::current_test_suite((*this).impl_)
     }
+
+    // Legacy API is still available but deprecated
+
+    // Legacy API is still available but deprecated
 
     pub unsafe fn current_test_case(this: *const Self) -> *const TestSuite {
         rt::local!(lock, GTestMutexLock);
@@ -9774,8 +10139,8 @@ impl UnitTest {
         UnitTestImpl::current_test_suite((*this).impl_)
     }
 
-    // Returns the TestInfo object for the test that's currently running,
-    // or NULL if no test is running.
+    /// Returns the TestInfo object for the test that's currently running,
+    /// or NULL if no test is running.
     pub unsafe fn current_test_info(this: *const Self) -> *const TestInfo {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*(this as *mut Self)).mutex_.base);
@@ -9783,16 +10148,20 @@ impl UnitTest {
         UnitTestImpl::current_test_info((*this).impl_)
     }
 
-    // Returns the random seed used at the start of the current test run.
+    /// Returns the random seed used at the start of the current test run.
     pub unsafe fn random_seed(this: *const Self) -> i32 { UnitTestImpl::random_seed((*this).impl_) }
 
-    // Returns ParameterizedTestSuiteRegistry object used to keep track of
-    // value-parameterized tests and instantiate and register them.
+    /// Returns the ParameterizedTestSuiteRegistry object used to keep track of
+    /// value-parameterized tests and instantiate and register them.
+    ///
+    /// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+    /// Returns ParameterizedTestSuiteRegistry object used to keep track of
+    /// value-parameterized tests and instantiate and register them.
     pub unsafe fn parameterized_test_registry(this: *mut Self) -> *mut ParameterizedTestSuiteRegistry {
         UnitTestImpl::parameterized_test_registry((*this).impl_)
     }
 
-    // Creates an empty UnitTest.
+    /// Creates an empty UnitTest.
     pub unsafe fn ctor(this: *mut Self) {
         (*this).vptr = &raw const UnitTest_VTABLE.0.0.slots as *const rt::Table;
         Mutex::ctor(&raw mut (*this).mutex_);
@@ -9801,7 +10170,8 @@ impl UnitTest {
         (*this).impl_ = p_1;
     }
 
-    // Destructor of UnitTest.
+    /// D'tor
+    /// Destructor of UnitTest.
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const UnitTest_VTABLE.0.0.slots as *const rt::Table;
         if !(*this).impl_.is_null() {
@@ -9810,8 +10180,8 @@ impl UnitTest {
         Mutex::dtor(&raw mut (*this).mutex_);
     }
 
-    // Pushes a trace defined by SCOPED_TRACE() on to the per-thread
-    // Google Test trace stack.
+    /// Pushes a trace defined by SCOPED_TRACE() on to the per-thread
+    /// Google Test trace stack.
     pub unsafe fn PushGTestTrace(this: *mut Self, trace: *const TraceInfo) {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).mutex_.base);
@@ -9819,7 +10189,7 @@ impl UnitTest {
         vector_TraceInfo::push_back_TraceInfo_ref(UnitTestImpl::gtest_trace_stack((*this).impl_), trace);
     }
 
-    // Pops a trace from the per-thread Google Test trace stack.
+    /// Pops a trace from the per-thread Google Test trace stack.
     pub unsafe fn PopGTestTrace(this: *mut Self) {
         rt::local!(lock, GTestMutexLock);
         GTestMutexLock::ctor(lock, &raw mut (*this).mutex_.base);
@@ -9913,11 +10283,15 @@ impl UnitTestImpl {
         FilePath::dtor(&raw mut (*this).original_working_dir_);
     }
 
-    // Adds a TestProperty to the current TestResult object when invoked in a
-    // context of a test, to current test suite's ad_hoc_test_result when invoke
-    // from SetUpTestSuite/TearDownTestSuite, or to the global property set
-    // otherwise.  If the result already contains a property with the same key,
-    // the value will be updated.
+    /// Adds a TestProperty to the current TestResult object when invoked in a
+    /// context of a test or a test suite, or to the global property set. If the
+    /// result already contains a property with the same key, the value will be
+    /// updated.
+    /// Adds a TestProperty to the current TestResult object when invoked in a
+    /// context of a test, to current test suite's ad_hoc_test_result when invoke
+    /// from SetUpTestSuite/TearDownTestSuite, or to the global property set
+    /// otherwise.  If the result already contains a property with the same key,
+    /// the value will be updated.
     pub unsafe fn RecordProperty(this: *mut Self, test_property: *const TestProperty) {
         rt::local!(xml_element, string);
         string::ctor(xml_element);
@@ -9931,12 +10305,12 @@ impl UnitTestImpl {
         } else {
             string::op_assign_i8_ptr(xml_element, c"testsuites".as_ptr());
             &raw mut (*this).ad_hoc_test_result_
-        };
+        }; // TestResult appropriate for property recording.
         TestResult::RecordProperty(test_result, xml_element, test_property);
     }
 
-    // Disables event forwarding if the control is currently in a death test
-    // subprocess. Must not be called before InitGoogleTest.
+    /// Disables event forwarding if the control is currently in a death test
+    /// subprocess. Must not be called before InitGoogleTest.
     pub unsafe fn SuppressTestEventsIfInSubprocess(this: *mut Self) {
         if !op_eq::<InternalRunDeathTestFlag, __Cr_default_delete_b7b17<InternalRunDeathTestFlag>>(
             (*this).internal_run_death_test_flag_,
@@ -9946,8 +10320,10 @@ impl UnitTestImpl {
         }
     }
 
-    // Initializes event listeners performing XML output as specified by
-    // UnitTestOptions. Must not be called before InitGoogleTest.
+    /// Initializes the event listener performing XML output as specified by
+    /// UnitTestOptions. Must not be called before InitGoogleTest.
+    /// Initializes event listeners performing XML output as specified by
+    /// UnitTestOptions. Must not be called before InitGoogleTest.
     pub unsafe fn ConfigureXmlOutput(this: *mut Self) {
         rt::local!(output_format, string);
         UnitTestOptions::GetOutputFormat(output_format);
@@ -10007,8 +10383,10 @@ impl UnitTestImpl {
         }
     }
 
-    // Initializes event listeners for streaming test results in string form.
-    // Must not be called before InitGoogleTest.
+    /// Initializes the event listener for streaming test results to a socket.
+    /// Must not be called before InitGoogleTest.
+    /// Initializes event listeners for streaming test results in string form.
+    /// Must not be called before InitGoogleTest.
     pub unsafe fn ConfigureStreamingOutput(this: *mut Self) {
         let target = FLAGS_gtest_stream_result_to.p() as *const string;
         if !string::__Cr_empty_const_672c8(target) {
@@ -10065,11 +10443,11 @@ impl UnitTestImpl {
         }
     }
 
-    // Performs initialization dependent upon flag values obtained in
-    // ParseGoogleTestFlagsOnly.  Is called from InitGoogleTest after the call to
-    // ParseGoogleTestFlagsOnly.  In case a user neglects to call InitGoogleTest
-    // this function is also called from RunAllTests.  Since this function can be
-    // called more than once, it has to be idempotent.
+    /// Performs initialization dependent upon flag values obtained in
+    /// ParseGoogleTestFlagsOnly.  Is called from InitGoogleTest after the call to
+    /// ParseGoogleTestFlagsOnly.  In case a user neglects to call InitGoogleTest
+    /// this function is also called from RunAllTests.  Since this function can be
+    /// called more than once, it has to be idempotent.
     pub unsafe fn PostFlagParsingInit(this: *mut Self) {
         // Ensures that this function does not execute more than once.
         if !(*this).post_flag_parse_init_performed_ {
@@ -10097,18 +10475,28 @@ impl UnitTestImpl {
         }
     }
 
-    // Finds and returns a TestSuite with the given name.  If one doesn't
-    // exist, creates one and returns it.  It's the CALLER'S
-    // RESPONSIBILITY to ensure that this function is only called WHEN THE
-    // TESTS ARE NOT SHUFFLED.
-    //
-    // Arguments:
-    //
-    //   test_suite_name: name of the test suite
-    //   type_param:      the name of the test suite's type parameter, or NULL if
-    //                    this is not a typed or a type-parameterized test suite.
-    //   set_up_tc:       pointer to the function that sets up the test suite
-    //   tear_down_tc:    pointer to the function that tears down the test suite
+    /// Finds and returns a TestSuite with the given name.  If one doesn't
+    /// exist, creates one and returns it.
+    ///
+    /// Arguments:
+    ///
+    ///   test_suite_name: name of the test suite
+    ///   type_param:      the name of the test's type parameter, or NULL if
+    ///                    this is not a typed or a type-parameterized test.
+    ///   set_up_tc:       pointer to the function that sets up the test suite
+    ///   tear_down_tc:    pointer to the function that tears down the test suite
+    /// Finds and returns a TestSuite with the given name.  If one doesn't
+    /// exist, creates one and returns it.  It's the CALLER'S
+    /// RESPONSIBILITY to ensure that this function is only called WHEN THE
+    /// TESTS ARE NOT SHUFFLED.
+    ///
+    /// Arguments:
+    ///
+    ///   test_suite_name: name of the test suite
+    ///   type_param:      the name of the test suite's type parameter, or NULL if
+    ///                    this is not a typed or a type-parameterized test suite.
+    ///   set_up_tc:       pointer to the function that sets up the test suite
+    ///   tear_down_tc:    pointer to the function that tears down the test suite
     pub unsafe fn GetTestSuite_string_ref(
         this: *mut Self,
         test_suite_name: *const string,
@@ -10181,13 +10569,16 @@ impl UnitTestImpl {
     }
 }
 
-// Helpers for setting up / tearing down the given environment.  They
-// are for use in the ForEach() function.
+/// Helpers for setting up / tearing down the given environment.  They
+/// are for use in the ForEach() function.
 pub unsafe fn SetUpEnvironment(env: *mut Environment) { ((**(env as *const *const Environment_vtable)).SetUp)(env); }
 
 pub unsafe fn TearDownEnvironment(env: *mut Environment) {
     ((**(env as *const *const Environment_vtable)).TearDown)(env);
 }
+
+// If the environment variable TEST_WARNINGS_OUTPUT_FILE was provided, appends
+// `str` to the file, creating the file if necessary.
 
 pub unsafe fn AppendToTestWarningsOutputFile(str_: *const string) {
     let filename = GetEnv(kTestWarningsOutputFile.p() as *const i8);
@@ -10234,15 +10625,19 @@ pub unsafe fn AppendToTestWarningsOutputFile(str_: *const string) {
 }
 
 impl UnitTestImpl {
-    // Runs all tests in this UnitTest object, prints the result, and
-    // returns true if all tests are successful.  If any exception is
-    // thrown during a test, the test is considered to be failed, but the
-    // rest of the tests will still be run.
-    //
-    // When parameterized tests are enabled, it expands and registers
-    // parameterized tests first in RegisterParameterizedTests().
-    // All other functions called from RunAllTests() may safely assume that
-    // parameterized tests are ready to be counted and run.
+    /// Runs all tests in this UnitTest object, prints the result, and
+    /// returns true if all tests are successful.  If any exception is
+    /// thrown during a test, this test is considered to be failed, but
+    /// the rest of the tests will still be run.
+    /// Runs all tests in this UnitTest object, prints the result, and
+    /// returns true if all tests are successful.  If any exception is
+    /// thrown during a test, the test is considered to be failed, but the
+    /// rest of the tests will still be run.
+    ///
+    /// When parameterized tests are enabled, it expands and registers
+    /// parameterized tests first in RegisterParameterizedTests().
+    /// All other functions called from RunAllTests() may safely assume that
+    /// parameterized tests are ready to be counted and run.
     pub unsafe fn RunAllTests(this: *mut Self) -> bool {
         // True if and only if Google Test is initialized before RUN_ALL_TESTS() is
         // called.
@@ -10516,7 +10911,7 @@ impl UnitTestImpl {
             AppendToTestWarningsOutputFile(&raw const filter_warning);
         }
         if !gtest_is_initialized_before_run_all_tests {
-            ColoredPrintf(g_test_color::kRed, c"\nIMPORTANT NOTICE - DO NOT IGNORE:\nThis test program did NOT call testing::InitGoogleTest() before calling RUN_ALL_TESTS(). This is INVALID. Soon Google Test will start to enforce the valid usage. Please fix it ASAP, or IT WILL START TO FAIL.\n".as_ptr(), rt::va!());
+            ColoredPrintf(g_test_color::kRed, c"\nIMPORTANT NOTICE - DO NOT IGNORE:\nThis test program did NOT call testing::InitGoogleTest() before calling RUN_ALL_TESTS(). This is INVALID. Soon Google Test will start to enforce the valid usage. Please fix it ASAP, or IT WILL START TO FAIL.\n".as_ptr(), rt::va!()); // NOLINT
         }
         !failed
     }
@@ -10531,14 +10926,14 @@ pub static UnitTestImpl_RunAllTests_kNoTestLinkedFatal: rt::Const<[i8; 69]> =
 pub static UnitTestImpl_RunAllTests_kNoTestLinkedWarning: rt::Const<[i8; 35]> =
     rt::Const::new(rt::chars(b"Please make sure this is intended."));
 
-// If there were no tests to run, bail if we were requested to be
-// strict.
+/// If there were no tests to run, bail if we were requested to be
+/// strict.
 pub static UnitTestImpl_RunAllTests_kNoTestsSelectedMessage: rt::Const<[i8; 345]> = rt::Const::new(rt::chars(b"No tests ran. Check that tests exist and are not disabled or filtered out.\n\nFor sharded runs, this error indicates an empty shard. This can happen if you have more shards than tests, or if --gtest_filter leaves a shard with no tests.\n\nTo permit empty shards (e.g., when debugging with a filter), specify \n--gtest_fail_if_no_test_selected=false."));
 
-// Reads the GTEST_SHARD_STATUS_FILE environment variable, and creates the file
-// if the variable is present. If a file already exists at this location, this
-// function will write over it. If the variable is present, but the file cannot
-// be created, prints an error and exits.
+/// Reads the GTEST_SHARD_STATUS_FILE environment variable, and creates the file
+/// if the variable is present. If a file already exists at this location, this
+/// function will write over it. If the variable is present, but the file cannot
+/// be created, prints an error and exits.
 pub unsafe fn WriteToShardStatusFileIfNeeded() {
     let test_shard_file = GetEnv(kTestShardStatusFile.p() as *const i8);
     if !test_shard_file.is_null() {
@@ -10557,12 +10952,12 @@ pub unsafe fn WriteToShardStatusFileIfNeeded() {
     }
 }
 
-// Checks whether sharding is enabled by examining the relevant command line
-// arguments. If the arguments are present, but inconsistent
-// (i.e., shard_index >= total_shards), prints an error and exits.
-// If in_subprocess_for_death_test, sharding is disabled because it must only
-// be applied to the original test process. Otherwise, we could filter out death
-// tests we intended to execute.
+/// Checks whether sharding is enabled by examining the relevant command line
+/// arguments. If the arguments are present, but inconsistent
+/// (i.e., shard_index >= total_shards), prints an error and exits.
+/// If in_subprocess_for_death_test, sharding is disabled because it must only
+/// be applied to the original test process. Otherwise, we could filter out death
+/// tests we intended to execute.
 pub unsafe fn ShouldShard(in_subprocess_for_death_test: bool) -> bool {
     if in_subprocess_for_death_test {
         return false;
@@ -10717,9 +11112,9 @@ pub unsafe fn ShouldShard(in_subprocess_for_death_test: bool) -> bool {
     total_shards > 1
 }
 
-// Parses the environment variable var as an Int32. If it is unset,
-// returns default_val. If it is not an Int32, prints an error
-// and aborts.
+/// Parses the environment variable var as an Int32. If it is unset,
+/// returns default_val. If it is not an Int32, prints an error
+/// and aborts.
 pub unsafe fn Int32FromEnvOrDie(var: *const i8, default_val: i32) -> i32 {
     let str_val = GetEnv(var);
     if str_val.is_null() {
@@ -10746,22 +11141,28 @@ pub unsafe fn Int32FromEnvOrDie(var: *const i8, default_val: i32) -> i32 {
     result
 }
 
-// Given the total number of shards, the shard index, and the test id,
-// returns true if and only if the test should be run on this shard. The test id
-// is some arbitrary but unique non-negative integer assigned to each test
-// method. Assumes that 0 <= shard_index < total_shards.
+/// Given the total number of shards, the shard index, and the test id,
+/// returns true if and only if the test should be run on this shard. The test id
+/// is some arbitrary but unique non-negative integer assigned to each test
+/// method. Assumes that 0 <= shard_index < total_shards.
 pub unsafe fn ShouldRunTestOnShard(total_shards: i32, shard_index: i32, test_id: i32) -> bool {
     rt::rem(test_id, total_shards) == shard_index
 }
 
 impl UnitTestImpl {
-    // Compares the name of each test with the user-specified filter to
-    // decide whether the test should be run, then records the result in
-    // each TestSuite and TestInfo object.
-    // If shard_tests == true, further filters tests based on sharding
-    // variables in the environment - see
-    // https://github.com/google/googletest/blob/main/docs/advanced.md
-    // . Returns the number of tests that should run.
+    /// Matches the full name of each test against the user-specified
+    /// filter to decide whether the test should run, then records the
+    /// result in each TestSuite and TestInfo object.
+    /// If shard_tests == HONOR_SHARDING_PROTOCOL, further filters tests
+    /// based on sharding variables in the environment.
+    /// Returns the number of tests that should run.
+    /// Compares the name of each test with the user-specified filter to
+    /// decide whether the test should be run, then records the result in
+    /// each TestSuite and TestInfo object.
+    /// If shard_tests == true, further filters tests based on sharding
+    /// variables in the environment - see
+    /// https://github.com/google/googletest/blob/main/docs/advanced.md
+    /// . Returns the number of tests that should run.
     pub unsafe fn FilterTests(this: *mut Self, shard_tests: UnitTestImpl_ReactionToSharding) -> i32 {
         let total_shards: i32 =
             if shard_tests == Self::HONOR_SHARDING_PROTOCOL { *FLAGS_gtest_total_shards.p() } else { -1 };
@@ -10816,10 +11217,12 @@ impl UnitTestImpl {
         num_selected_tests
     }
 
-    // Returns true if a warning should be issued if no tests match the test filter
-    // flag. We can't simply count the number of tests that ran because, for
-    // instance, test sharding and death tests might mean no tests are expected to
-    // run in this process, but will run in another process.
+    /// Returns true if a warning should be issued if no tests match the test
+    /// filter flag.
+    /// Returns true if a warning should be issued if no tests match the test filter
+    /// flag. We can't simply count the number of tests that ran because, for
+    /// instance, test sharding and death tests might mean no tests are expected to
+    /// run in this process, but will run in another process.
     pub unsafe fn ShouldWarnIfNoTestsMatchFilter(this: *const Self) -> bool {
         if Self::total_test_count(this) == 0 {
             // No tests were linked in to program.
@@ -10848,10 +11251,10 @@ impl UnitTestImpl {
     }
 }
 
-// Prints the given C-string on a single line by replacing all '\n'
-// characters with string "\\n".  If the output takes more than
-// max_length characters, only prints the first max_length characters
-// and "...".
+/// Prints the given C-string on a single line by replacing all '\n'
+/// characters with string "\\n".  If the output takes more than
+/// max_length characters, only prints the first max_length characters
+/// and "...".
 pub unsafe fn PrintOnOneLine(mut str_: *const i8, max_length: i32) {
     if !str_.is_null() {
         let mut i: i32 = 0;
@@ -10873,7 +11276,7 @@ pub unsafe fn PrintOnOneLine(mut str_: *const i8, max_length: i32) {
 }
 
 impl UnitTestImpl {
-    // Prints the names of the tests matching the user-specified filter flag.
+    /// Prints the names of the tests matching the user-specified filter flag.
     pub unsafe fn ListTestsMatchingFilter(this: *mut Self) {
         // Print at most this many characters for each type/value parameter.
         let kMaxParamLength: i32 = 250;
@@ -10975,11 +11378,16 @@ impl UnitTestImpl {
         }
     }
 
-    // Sets the OS stack trace getter.
-    //
-    // Does nothing if the input and the current OS stack trace getter are
-    // the same; otherwise, deletes the old getter and makes the input the
-    // current getter.
+    /// Sets the OS stack trace getter.
+    ///
+    /// Does nothing if the input and the current OS stack trace getter
+    /// are the same; otherwise, deletes the old getter and makes the
+    /// input the current getter.
+    /// Sets the OS stack trace getter.
+    ///
+    /// Does nothing if the input and the current OS stack trace getter are
+    /// the same; otherwise, deletes the old getter and makes the input the
+    /// current getter.
     pub unsafe fn set_os_stack_trace_getter(this: *mut Self, getter: *mut OsStackTraceGetterInterface) {
         if (*this).os_stack_trace_getter_ != getter {
             if !(*this).os_stack_trace_getter_.is_null() {
@@ -10991,9 +11399,9 @@ impl UnitTestImpl {
         }
     }
 
-    // Returns the current OS stack trace getter if it is not NULL;
-    // otherwise, creates an OsStackTraceGetter, makes it the current
-    // getter, and returns it.
+    /// Returns the current OS stack trace getter if it is not NULL;
+    /// otherwise, creates an OsStackTraceGetter, makes it the current
+    /// getter, and returns it.
     pub unsafe fn os_stack_trace_getter(this: *mut Self) -> *mut OsStackTraceGetterInterface {
         if (*this).os_stack_trace_getter_.is_null() {
             (*this).os_stack_trace_getter_ = rt::new_at(
@@ -11004,7 +11412,9 @@ impl UnitTestImpl {
         (*this).os_stack_trace_getter_
     }
 
-    // Returns the most specific TestResult currently running.
+    /// Returns the TestResult for the test that's currently running, or
+    /// the TestResult for the ad hoc test if no test is running.
+    /// Returns the most specific TestResult currently running.
     pub unsafe fn current_test_result(this: *mut Self) -> *mut TestResult {
         if !(*this).current_test_info_.is_null() {
             return &raw mut (*(*this).current_test_info_).result_;
@@ -11015,8 +11425,8 @@ impl UnitTestImpl {
         &raw mut (*this).ad_hoc_test_result_
     }
 
-    // Shuffles all test suites, and the tests within each test suite,
-    // making sure that death tests are still run first.
+    /// Shuffles all test suites, and the tests within each test suite,
+    /// making sure that death tests are still run first.
     pub unsafe fn ShuffleTests(this: *mut Self) {
         // Shuffles the death test suites.
         ShuffleRange_i32(
@@ -11041,7 +11451,7 @@ impl UnitTestImpl {
         }
     }
 
-    // Restores the test suites and tests to their order before the first shuffle.
+    /// Restores the test suites and tests to their order before the first shuffle.
     pub unsafe fn UnshuffleTests(this: *mut Self) {
         let mut i: usize = 0;
         while i < vector_TestSuite_ptr::size(&raw const (*this).test_suites_) {
@@ -11054,6 +11464,16 @@ impl UnitTestImpl {
     }
 }
 
+/// Returns the current OS stack trace as an std::string.
+///
+/// The maximum number of stack frames to be included is specified by
+/// the gtest_stack_trace_depth flag.  The skip_count parameter
+/// specifies the number of top frames to be skipped, which doesn't
+/// count against the number of frames to be included.
+///
+/// For example, if Foo() calls Bar(), which in turn calls
+/// GetCurrentOsStackTraceExceptTop(..., 1), Foo() will be included in
+/// the trace but Bar() and GetCurrentOsStackTraceExceptTop() won't.
 #[inline(never)]
 pub unsafe fn GetCurrentOsStackTraceExceptTop(ret: *mut string, skip_count: i32) {
     // We pass skip_count + 1 to skip this wrapper function in addition
@@ -11065,9 +11485,9 @@ pub unsafe fn IsTrue(condition: bool) -> bool { condition }
 
 pub unsafe fn AlwaysTrue() -> bool { true }
 
-// If *pstr starts with the given prefix, modifies *pstr to be right
-// past the prefix and returns true; otherwise leaves *pstr unchanged
-// and returns false.  None of pstr, *pstr, and prefix can be NULL.
+/// If *pstr starts with the given prefix, modifies *pstr to be right
+/// past the prefix and returns true; otherwise leaves *pstr unchanged
+/// and returns false.  None of pstr, *pstr, and prefix can be NULL.
 pub unsafe fn SkipPrefix(prefix: *const i8, pstr: *mut *const i8) -> bool {
     let prefix_len: usize = rt::strlen(prefix);
     if strncmp(*pstr, prefix, prefix_len) == 0 {
@@ -11077,11 +11497,11 @@ pub unsafe fn SkipPrefix(prefix: *const i8, pstr: *mut *const i8) -> bool {
     false
 }
 
-// Parses a string as a command line flag.  The string should have
-// the format "--flag=value".  When def_optional is true, the "=value"
-// part can be omitted.
-//
-// Returns the value of the flag, or NULL if the parsing failed.
+/// Parses a string as a command line flag.  The string should have
+/// the format "--flag=value".  When def_optional is true, the "=value"
+/// part can be omitted.
+///
+/// Returns the value of the flag, or NULL if the parsing failed.
 pub unsafe fn ParseFlagValue(str_: *const i8, flag_name: *const i8, def_optional: bool) -> *const i8 {
     // str and flag must not be NULL.
     if str_.is_null() || flag_name.is_null() {
@@ -11123,16 +11543,16 @@ pub unsafe fn ParseFlagValue(str_: *const i8, flag_name: *const i8, def_optional
     flag_end.add(1)
 }
 
-// Parses a string for a bool flag, in the form of either
-// "--flag=value" or "--flag".
-//
-// In the former case, the value is taken as true as long as it does
-// not start with '0', 'f', or 'F'.
-//
-// In the latter case, the value is taken as true.
-//
-// On success, stores the value of the flag in *value, and returns
-// true.  On failure, returns false without changing *value.
+/// Parses a string for a bool flag, in the form of either
+/// "--flag=value" or "--flag".
+///
+/// In the former case, the value is taken as true as long as it does
+/// not start with '0', 'f', or 'F'.
+///
+/// In the latter case, the value is taken as true.
+///
+/// On success, stores the value of the flag in *value, and returns
+/// true.  On failure, returns false without changing *value.
 pub unsafe fn ParseFlag_bool_ptr(str_: *const i8, flag_name: *const i8, value: *mut bool) -> bool {
     // Gets the value of the flag as a string.
     let value_str = ParseFlagValue(str_, flag_name, true);
@@ -11145,10 +11565,10 @@ pub unsafe fn ParseFlag_bool_ptr(str_: *const i8, flag_name: *const i8, value: *
     true
 }
 
-// Parses a string for an int32_t flag, in the form of "--flag=value".
-//
-// On success, stores the value of the flag in *value, and returns
-// true.  On failure, returns false without changing *value.
+/// Parses a string for an int32_t flag, in the form of "--flag=value".
+///
+/// On success, stores the value of the flag in *value, and returns
+/// true.  On failure, returns false without changing *value.
 pub unsafe fn ParseFlag(str_: *const i8, flag_name: *const i8, value: *mut i32) -> bool {
     // Gets the value of the flag as a string.
     let value_str = ParseFlagValue(str_, flag_name, false);
@@ -11171,10 +11591,10 @@ pub unsafe fn ParseFlag(str_: *const i8, flag_name: *const i8, value: *mut i32) 
     }
 }
 
-// Parses a string for a string flag, in the form of "--flag=value".
-//
-// On success, stores the value of the flag in *value, and returns
-// true.  On failure, returns false without changing *value.
+/// Parses a string for a string flag, in the form of "--flag=value".
+///
+/// On success, stores the value of the flag in *value, and returns
+/// true.  On failure, returns false without changing *value.
 pub unsafe fn ParseFlag_string(str_: *const i8, flag_name: *const i8, value: *mut string) -> bool {
     // Gets the value of the flag as a string.
     let value_str = ParseFlagValue(str_, flag_name, false);
@@ -11187,12 +11607,12 @@ pub unsafe fn ParseFlag_string(str_: *const i8, flag_name: *const i8, value: *mu
     true
 }
 
-// Determines whether a string has a prefix that Google Test uses for its
-// flags, i.e., starts with GTEST_FLAG_PREFIX_ or GTEST_FLAG_PREFIX_DASH_.
-// If Google Test detects that a command line flag has its prefix but is not
-// recognized, it will print its help message. Flags starting with
-// GTEST_INTERNAL_PREFIX_ followed by "internal_" are considered Google Test
-// internal flags and do not trigger the help message.
+/// Determines whether a string has a prefix that Google Test uses for its
+/// flags, i.e., starts with GTEST_FLAG_PREFIX_ or GTEST_FLAG_PREFIX_DASH_.
+/// If Google Test detects that a command line flag has its prefix but is not
+/// recognized, it will print its help message. Flags starting with
+/// GTEST_INTERNAL_PREFIX_ followed by "internal_" are considered Google Test
+/// internal flags and do not trigger the help message.
 pub unsafe fn HasGoogleTestFlagPrefix(mut str_: *const i8) -> bool {
     (SkipPrefix(c"--".as_ptr(), &raw mut str_)
         || SkipPrefix(c"-".as_ptr(), &raw mut str_)
@@ -11201,17 +11621,17 @@ pub unsafe fn HasGoogleTestFlagPrefix(mut str_: *const i8) -> bool {
         && (SkipPrefix(c"gtest_".as_ptr(), &raw mut str_) || SkipPrefix(c"gtest-".as_ptr(), &raw mut str_))
 }
 
-// Prints a string containing code-encoded text.  The following escape
-// sequences can be used in the string to control the text color:
-//
-//   @@    prints a single '@' character.
-//   @R    changes the color to red.
-//   @G    changes the color to green.
-//   @Y    changes the color to yellow.
-//   @D    changes to the default terminal text color.
-//
+/// Prints a string containing code-encoded text.  The following escape
+/// sequences can be used in the string to control the text color:
+///
+///   @@    prints a single '@' character.
+///   @R    changes the color to red.
+///   @G    changes the color to green.
+///   @Y    changes the color to yellow.
+///   @D    changes to the default terminal text color.
+///
 pub unsafe fn PrintColorEncoded(mut str_: *const i8) {
-    let mut color = g_test_color::kDefault;
+    let mut color = g_test_color::kDefault; // The current color.
     // Conceptually, we split the string into segments divided by escape
     // sequences.  Then we print one segment at a time.  At the end of
     // each iteration, the str pointer advances to the beginning of the
@@ -11459,9 +11879,9 @@ pub unsafe fn ParseFlagFileFlag(arg: *const i8) -> bool {
     true
 }
 
-// Parses the command line for Google Test flags, without initializing
-// other parts of Google Test.  The type parameter CharType can be
-// instantiated to either char or wchar_t.
+/// Parses the command line for Google Test flags, without initializing
+/// other parts of Google Test.  The type parameter CharType can be
+/// instantiated to either char or wchar_t.
 pub unsafe fn ParseGoogleTestFlagsOnlyImpl_i8(argc: *mut i32, argv: *mut *mut i8) {
     let mut i: i32 = 1;
     while i < *argc {
@@ -11554,12 +11974,12 @@ pub unsafe fn ParseGoogleTestFlagsOnlyImpl_i32(argc: *mut i32, argv: *mut *mut i
     }
 }
 
-// Parses the command line for Google Test flags, without initializing
-// other parts of Google Test. This function updates argc and argv by removing
-// flags that are known to GoogleTest (including other user flags defined using
-// ABSL_FLAG if GoogleTest is built with GTEST_USE_ABSL). Other arguments
-// remain in place. Unrecognized flags are not reported and do not cause the
-// program to exit.
+/// Parses the command line for Google Test flags, without initializing
+/// other parts of Google Test. This function updates argc and argv by removing
+/// flags that are known to GoogleTest (including other user flags defined using
+/// ABSL_FLAG if GoogleTest is built with GTEST_USE_ABSL). Other arguments
+/// remain in place. Unrecognized flags are not reported and do not cause the
+/// program to exit.
 pub unsafe fn ParseGoogleTestFlagsOnly(argc: *mut i32, argv: *mut *mut i8) {
     ParseGoogleTestFlagsOnlyImpl_i8(argc, argv);
 }
@@ -11568,10 +11988,10 @@ pub unsafe fn ParseGoogleTestFlagsOnly_i32_ptr_ptr(argc: *mut i32, argv: *mut *m
     ParseGoogleTestFlagsOnlyImpl_i32(argc, argv);
 }
 
-// The internal implementation of InitGoogleTest().
-//
-// The type parameter CharType can be instantiated to either char or
-// wchar_t.
+/// The internal implementation of InitGoogleTest().
+///
+/// The type parameter CharType can be instantiated to either char or
+/// wchar_t.
 pub unsafe fn InitGoogleTestImpl_i8(argc: *mut i32, argv: *mut *mut i8) {
     // We don't want to run the initialization code twice.
     if GTestIsInitialized() {
@@ -11616,27 +12036,27 @@ pub unsafe fn InitGoogleTestImpl_i32(argc: *mut i32, argv: *mut *mut i32) {
     UnitTestImpl::PostFlagParsingInit(GetUnitTestImpl());
 }
 
-// Initializes Google Test.  This must be called before calling
-// RUN_ALL_TESTS().  In particular, it parses a command line for the
-// flags that Google Test recognizes.  Whenever a Google Test flag is
-// seen, it is removed from argv, and *argc is decremented.
-//
-// No value is returned.  Instead, the Google Test flag variables are
-// updated.
-//
-// Calling the function for the second time has no user-visible effect.
+/// Initializes Google Test.  This must be called before calling
+/// RUN_ALL_TESTS().  In particular, it parses a command line for the
+/// flags that Google Test recognizes.  Whenever a Google Test flag is
+/// seen, it is removed from argv, and *argc is decremented.
+///
+/// No value is returned.  Instead, the Google Test flag variables are
+/// updated.
+///
+/// Calling the function for the second time has no user-visible effect.
 pub unsafe fn InitGoogleTest_i32_ptr_i8_ptr_ptr(argc: *mut i32, argv: *mut *mut i8) {
     InitGoogleTestImpl_i8(argc, argv);
 }
 
-// This overloaded version can be used in Windows programs compiled in
-// UNICODE mode.
+/// This overloaded version can be used in Windows programs compiled in
+/// UNICODE mode.
 pub unsafe fn InitGoogleTest_i32_ptr_i32_ptr_ptr(argc: *mut i32, argv: *mut *mut i32) {
     InitGoogleTestImpl_i32(argc, argv);
 }
 
-// This overloaded version can be used on Arduino/embedded platforms where
-// there is no argc/argv.
+/// This overloaded version can be used on Arduino/embedded platforms where
+/// there is no argc/argv.
 pub unsafe fn InitGoogleTest() {
     // Since Arduino doesn't have a command line, fake out the argc/argv arguments
     let mut argc: i32 = 1;
@@ -11646,10 +12066,10 @@ pub unsafe fn InitGoogleTest() {
     InitGoogleTestImpl_i8(&raw mut argc, argv);
 }
 
-// Returns the value of the first environment variable that is set and contains
-// a non-empty string. If there are none, returns the "fallback" string. Adds
-// the director-separator character as a suffix if not provided in the
-// environment variable value.
+/// Returns the value of the first environment variable that is set and contains
+/// a non-empty string. If there are none, returns the "fallback" string. Adds
+/// the director-separator character as a suffix if not provided in the
+/// environment variable value.
 pub unsafe fn GetDirFromEnv(
     ret: *mut string,
     environment_variables: initializer_list<*const i8>,
@@ -11686,8 +12106,8 @@ pub unsafe fn TempDir(ret: *mut string) {
     );
 }
 
-// Returns the directory path (including terminating separator) of the current
-// executable as derived from argv[0].
+/// Returns the directory path (including terminating separator) of the current
+/// executable as derived from argv[0].
 pub unsafe fn GetCurrentExecutableDirectory(ret: *mut string) {
     rt::local!(argv_0, FilePath);
     {
@@ -11732,8 +12152,10 @@ pub unsafe fn SrcDir(ret: *mut string) {
 }
 
 impl ScopedTrace {
-    // Pushes the given source file location and message onto a per-thread
-    // trace stack maintained by Google Test.
+    // Class ScopedTrace
+
+    /// Pushes the given source file location and message onto a per-thread
+    /// trace stack maintained by Google Test.
     pub unsafe fn PushTrace(this: *mut Self, file: *const i8, line: i32, message: *mut string) {
         rt::local!(trace, TraceInfo);
         TraceInfo::ctor(trace);
@@ -11744,6 +12166,10 @@ impl ScopedTrace {
         UnitTest::PushGTestTrace(UnitTest::GetInstance(), trace);
     }
 
-    // Pops the info pushed by the c'tor.
+    /// The d'tor pops the info pushed by the c'tor.
+    ///
+    /// Note that the d'tor is not virtual in order to be efficient.
+    /// Don't inherit from ScopedTrace!
+    /// Pops the info pushed by the c'tor.
     pub unsafe fn dtor(this: *mut Self) { UnitTest::PopGTestTrace(UnitTest::GetInstance()); }
 }

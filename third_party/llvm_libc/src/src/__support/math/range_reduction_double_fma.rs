@@ -20,6 +20,8 @@ use crate::third_party::llvm_libc::src::src::__support::math::range_reduction_do
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 
 impl LargeRangeReduction {
+    /// To be implemented in range_reduction_double_fma.h and
+    /// range_reduction_double_nofma.h.
     #[inline]
     pub unsafe fn fast(this: *mut Self, x: f64, u: *mut NumberPair_f64) -> u32 {
         let mut xbits = FPBits_f64::new_f64_0(x);
@@ -52,7 +54,7 @@ impl LargeRangeReduction {
         let sum_hi = ph.lo + pm.hi;
         let kd = nearest_integer(sum_hi);
         // x * 128/pi mod 1 ~ y_hi + y_mid + y_lo
-        (*this).y_hi = ph.lo - kd + pm.hi;
+        (*this).y_hi = ph.lo - kd + pm.hi; // Exact
         (*this).y_mid = exact_add_1_f64(pm.lo, pl.hi);
         (*this).y_lo = pl.lo;
         // y_l = x * c_lo_2 + pl.lo
@@ -77,6 +79,14 @@ impl LargeRangeReduction {
     }
 }
 
+/// Lookup table for sin(k * pi / 128) with k = 0, ..., 255.
+/// Table is generated with Sollya as follow:
+/// > display = hexadecimal;
+/// > for k from 0 to 255 do {
+///     a = D(sin(k * pi/128)); };
+///     b = D(sin(k * pi/128) - a);
+///     print("{", b, ",", a, "},");
+///   };
 pub static SIN_K_PI_OVER_128: rt::Const<[NumberPair_f64; 256]> = rt::Const::new([
     NumberPair_f64 { lo: 0.0, hi: 0.0 },
     NumberPair_f64 { lo: -9.186849012577878e-20, hi: 0.024541228522912288 },

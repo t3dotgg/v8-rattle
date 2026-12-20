@@ -19,6 +19,9 @@ use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__utility::unreachable::__libcpp_unreachable;
 
+// These functions are separated from formatter<bool> to avoid pulling in a bunch of code from <format> that we aren't
+// required to provide in other headers where we need formatter<bool> itself to be complete.
+
 #[inline]
 pub unsafe fn __formatter_bool_parse_i8_format_parse_context(
     __parser_data: *mut __parser_data_i8,

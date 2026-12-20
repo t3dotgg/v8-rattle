@@ -102,6 +102,7 @@ pub unsafe fn __half_inplace_merge<T: Copy>(
         }
         __result = __result.add(1);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 #[cfg(feature = "v8")]
@@ -137,6 +138,7 @@ pub unsafe fn __half_inplace_merge_reverse_iterator_pair_i32_Node_ptr_ptr<T: Cop
         }
         reverse_iterator_pair_i32_Node_ptr_ptr::__Cr_op_inc_a5871(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 #[cfg(feature = "v8")]
@@ -225,11 +227,12 @@ pub unsafe fn __inplace_merge<T: Copy>(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: *mut pair<i32, *mut Node>;
-        let mut m2: *mut pair<i32, *mut Node>;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: *mut pair<i32, *mut Node>; // "median" of [__first, __middle)
+        let mut m2: *mut pair<i32, *mut Node>; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_ed21f::<pair<i32, *mut Node>>(&raw mut m2, len21);
@@ -237,6 +240,7 @@ pub unsafe fn __inplace_merge<T: Copy>(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_4106b::<pair<i32, *mut Node>>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, *mut Node>(__first, __middle);
                 return;
@@ -248,8 +252,8 @@ pub unsafe fn __inplace_merge<T: Copy>(
             m2 = lower_bound_pair_i32_Node_ptr_ptr::<T>(__middle, __last, m1, *__comp);
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_4106b::<pair<i32, *mut Node>>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __rotate_441d(m1, __middle, m2).first;

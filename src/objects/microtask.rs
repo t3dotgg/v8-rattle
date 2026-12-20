@@ -18,6 +18,10 @@ use crate::src::objects::tagged_field::{
 use rt::offset_of;
 
 impl Microtask {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -133,10 +137,12 @@ pub struct AsyncResumeTask {
     pub kind_: TaggedMember_Smi,
 }
 
-// Determines which resume logic the microtask handler executes.
+/// Determines which resume logic the microtask handler executes.
 pub type AsyncResumeTask_Kind = u32;
 impl AsyncResumeTask {
+    /// Async generator yield: resolve iterator result with done=false.
     pub const kYield: AsyncResumeTask_Kind = 0;
+    /// Async function await: resume the generator with kNext.
     pub const kAsyncFunctionAwait: AsyncResumeTask_Kind = 1;
 }
 

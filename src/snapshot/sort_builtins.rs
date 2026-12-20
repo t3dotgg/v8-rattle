@@ -121,6 +121,8 @@ impl BuiltinsSorter {
                 let id = Builtins::FromInt(i as i32);
                 let kind = Builtins::KindOf(id);
                 if kind == Builtins::ASM || kind == Builtins::CPP {
+                    // CHECK there is no data for execution count for non TurboFan compiled
+                    // builtin.
                     let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(
                         *unordered_map_Builtin_u32::__Cr_op_index_Builtin_ref_ce67b(
                             &raw mut (*this).builtin_density_map_,
@@ -625,19 +627,19 @@ impl BuiltinsSorter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallProbability {
-    // There are a caller and a callee, we assume caller was invoked
-    // "caller-count" times, it calls callee "call-count" times, the callee was
-    // invoked "callee-count" times. imcoming_ means the possibity the callee
-    // calls from caller, it was calculted by call-count / callee-count. If
-    // callee-count is 0 (may not be compiled by TurboFan or normalized as 0 due
-    // to too small), we set imcoming_ as -1.
+    /// There are a caller and a callee, we assume caller was invoked
+    /// "caller-count" times, it calls callee "call-count" times, the callee was
+    /// invoked "callee-count" times. imcoming_ means the possibity the callee
+    /// calls from caller, it was calculted by call-count / callee-count. If
+    /// callee-count is 0 (may not be compiled by TurboFan or normalized as 0 due
+    /// to too small), we set imcoming_ as -1.
     pub incoming_: i32,
-    // outgoing_ means the possibity the caller
-    // calls to callee, it was calculted by call-count / caller-count. If
-    // caller-count is 0 (may not be compiled by TurboFan or normalized as 0 due
-    // to too small), we set outgoing_ as -1. We didn't use outgoing_ as condition
-    // for reordering builtins yet, but we could try to do some experiments with
-    // it later for obtaining a better order of builtins.
+    /// outgoing_ means the possibity the caller
+    /// calls to callee, it was calculted by call-count / caller-count. If
+    /// caller-count is 0 (may not be compiled by TurboFan or normalized as 0 due
+    /// to too small), we set outgoing_ as -1. We didn't use outgoing_ as condition
+    /// for reordering builtins yet, but we could try to do some experiments with
+    /// it later for obtaining a better order of builtins.
     pub outgoing_: i32,
 }
 
@@ -667,7 +669,7 @@ impl rt::Destroy for BuiltinsSorter {
     unsafe fn destroy(this: *mut BuiltinsSorter) { BuiltinsSorter::dtor(this) }
 }
 
-// Pair of denstity of builtin and builtin id.
+/// Pair of denstity of builtin and builtin id.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinsSorter_BuiltinDensitySlot {
@@ -683,9 +685,9 @@ impl BuiltinsSorter_BuiltinDensitySlot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cluster {
-    // Max initialized density was normalized as 10000.
+    /// Max initialized density was normalized as 10000.
     pub density_: u32,
-    // Size of the cluster in bytes.
+    /// Size of the cluster in bytes.
     pub size_: u32,
     pub targets_: vector_i32,
     pub sorter_: *mut BuiltinsSorter,

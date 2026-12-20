@@ -158,6 +158,8 @@ use crate::src::zone::zone_containers::{
 };
 
 impl JSHeapBroker {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn FindRootIndex(this: *mut Self, object: HeapObjectRef) -> __Cr_optional_15d95<u16> {
         let mut raw_obj = HeapObjectRef::object(&raw const object).internal_op_deref_const_34859();
@@ -1335,6 +1337,8 @@ impl JSHeapBroker {
         ostringstream::str__const(ret, oss);
     }
 
+    /// Remember the local isolate and initialize its local heap with the
+    /// persistent and canonical handles provided by {info}.
     pub unsafe fn AttachLocalIsolate(
         this: *mut Self,
         info: *mut OptimizedCompilationInfo,
@@ -1347,6 +1351,9 @@ impl JSHeapBroker {
         );
     }
 
+    /// Forget about the local isolate and pass the persistent and canonical
+    /// handles provided back to {info}. {info} is responsible for disposing of
+    /// them.
     pub unsafe fn DetachLocalIsolate(this: *mut Self, info: *mut OptimizedCompilationInfo) {
         let mut ph = LocalHeap::DetachPersistentHandles(LocalIsolate::heap((*this).local_isolate_));
         let _ph = rt::guard(&raw mut ph);
@@ -1437,6 +1444,7 @@ impl JSHeapBroker {
         }
     }
 
+    /// Never returns nullptr.
     pub unsafe fn GetOrCreateData(this: *mut Self, object: Handle<Object>, flags: Flags<u32, u32>) -> *mut ObjectData {
         let return_value = Self::TryGetOrCreateData(this, object, base_op_or_T_T_bc933(flags, kCrashOnError));
         return_value
@@ -1454,6 +1462,9 @@ impl JSHeapBroker {
         }
     }
 
+    /// If this returns false, the object is guaranteed to be fully initialized and
+    /// thus safe to read from a memory safety perspective. The converse does not
+    /// necessarily hold.
     pub unsafe fn ObjectMayBeUninitialized_DirectHandle_Object(
         this: *const Self,
         object: DirectHandle<Object>,
@@ -12376,6 +12387,20 @@ impl ElementAccessFeedback {
         &raw const (*this).transition_groups_
     }
 
+    /// Refine {this} by trying to restrict it to the maps in {inferred_maps}. A
+    /// transition group's target is kept iff it is in {inferred_maps} or if more
+    /// than one of its sources is in {inferred_maps}. Here's an (unrealistic)
+    /// example showing all the possible situations:
+    ///
+    /// inferred_maps = [a0, a2, c1, c2, d1, e0, e1]
+    ///
+    /// Groups before:                     Groups after:
+    /// [a0, a1, a2]                       [a0, a2]
+    /// [b0]
+    /// [c0, c1, c2, c3]                   [c0, c1, c2]
+    /// [d0, d1]                           [d1]
+    /// [e0, e1]                           [e0, e1]
+    ///
     pub unsafe fn Refine_ZoneVector_MapRef_ref(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -12398,6 +12423,8 @@ impl ElementAccessFeedback {
     }
 
     pub unsafe fn Refine(this: *const Self, broker: *mut JSHeapBroker, name: NameRef) -> *const NamedAccessFeedback {
+        // Allow swapping megamorphic elements accesses for named accesses when the
+        // key is know to be a known name.
         rt::check!(
             ZoneVector::<ZoneVector<MapRef>>::empty(&raw const (*this).transition_groups_),
             V8_Fatal,
@@ -12482,6 +12509,7 @@ impl GlobalAccessFeedback {
         (*this).index_and_immutable_ = 0;
     }
 
+    /// Megamorphic
     pub unsafe fn ctor(this: *mut Self, slot_kind: FeedbackSlotKind) {
         ProcessedFeedback::ctor(this as *mut ProcessedFeedback, ProcessedFeedback::kGlobalAccess, slot_kind);
         (*this).cell_or_context_ = OptionalRef::<ObjectRef>::new();
@@ -12550,6 +12578,7 @@ impl GlobalAccessFeedback {
     pub unsafe fn GetConstantHint(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
         if Self::IsPropertyCell(this) {
             let cell_cached = PropertyCellRef::Cache(&Self::property_cell(this), broker);
+            // Can't fail on the main thread.
             rt::check!(cell_cached, V8_Fatal, c"cell_cached");
             OptionalRef::<ObjectRef>::new_ObjectRef(PropertyCellRef::value(&Self::property_cell(this), broker))
         } else if Self::IsScriptContextSlot(this) && Self::immutable(this) {
@@ -12925,6 +12954,7 @@ impl JSHeapBroker {
             return Self::NewInsufficientFeedback(this, kind);
         }
         if name.has_value() {
+            // We rely on this invariant in JSGenericLowering.
             if mode == access_mode::kLoad
                 && ZoneVector::<MapRef>::size(&raw const maps) == 1
                 && MapRef::instance_type(ZoneVector::<MapRef>::op_index(&raw mut maps, 0))
@@ -13019,6 +13049,7 @@ impl JSHeapBroker {
                 kind,
             ) as *const ProcessedFeedback
         } else {
+            // No actionable feedback.
             // TODO(neis): Using ElementAccessFeedback here is kind of an abuse.
             Zone::New_ElementAccessFeedback(
                 Self::zone(this),
@@ -13054,6 +13085,7 @@ impl JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda {
         // May change concurrently at any time - must be guarded by a
         // dependency if non-deprecation is important.
         if MapRef::is_deprecated(&raw const map) {
+            // TODO(ishell): support fast map updating if we enable it.
             rt::check!(!FlagValues::fast_map_update.to_bool(), V8_Fatal, c"!v8_flags.fast_map_update");
             let mut maybe_map = MapUpdater::TryUpdateNoLock(
                 JSHeapBroker::isolate((*this).this_),
@@ -13073,6 +13105,7 @@ impl JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda {
                 }
                 map = maybe_updated_ref.compiler_value_const_c8d05();
             } else {
+                // Couldn't update the deprecated map.
                 return;
             }
             if !MapRef::is_migration_target(&raw const map) {
@@ -13124,7 +13157,9 @@ impl JSHeapBroker {
         }
         let feedback_value = Self::CanonicalPersistentHandle_Object_Tagged_Object(
             this,
-            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectOrSmi(),
+            FeedbackNexus::GetFeedback(nexus)
+                .base
+                .GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
         );
         if IsSmi_Tagged_Object(feedback_value.internal_op_deref_const_2e33d()) {
             // The wanted name belongs to a script-scope variable and the feedback
@@ -13309,6 +13344,8 @@ impl JSHeapBroker {
         Zone::New_JumpLoopFeedback(Self::zone(this), mode, FeedbackNexus::kind(nexus)) as *const ProcessedFeedback
     }
 
+    /// Bottleneck FeedbackNexus access here, for storage in the broker
+    /// or on-the-fly usage elsewhere in the compiler.
     pub unsafe fn ReadFeedbackForArrayOrObjectLiteral(
         this: *mut Self,
         source: *const FeedbackSource,
@@ -13438,6 +13475,9 @@ impl JSHeapBroker {
         let mut target_ref = OptionalRef::<HeapObjectRef>::new();
         let maybe_target = FeedbackNexus::GetFeedback(nexus);
         let mut target_object = Tagged_HeapObject::new();
+        // Eval mutates the context on the function, so block specializing for
+        // these functions to avoid accidentally inlining the context as a
+        // constant.
         if maybe_target
             .base
             .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
@@ -13476,6 +13516,8 @@ impl JSHeapBroker {
             as *const ProcessedFeedback
     }
 
+    /// Binary, comparison and for-in hints can be fully expressed via
+    /// an enum. Insufficient feedback is signaled by <Hint enum>::kNone.
     pub unsafe fn GetFeedbackForBinaryOperation(this: *mut Self, source: *const FeedbackSource) -> BinaryOperationHint {
         let feedback = Self::ProcessFeedbackForBinaryOperation(this, source);
         if (*feedback).IsInsufficient() {
@@ -13643,14 +13685,12 @@ impl JSHeapBroker {
             let feedback = Self::GetFeedback(this, source);
             if (*feedback).kind() == ProcessedFeedback::kProxy {
                 let proxy = ProcessedFeedback::AsProxy(feedback);
-                let this_1 = Self::zone(this);
-                let t_4 = ProxyFeedback::trap_method(proxy);
-                let a_2 = ObjectRef::AsHeapObject(&raw const t_4);
-                let a_3 = ProxyFeedback::frequency(proxy);
                 return Zone::New_CallFeedback(
-                    this_1,
-                    OptionalRef::<HeapObjectRef>::new_HeapObjectRef(a_2),
-                    a_3,
+                    Self::zone(this),
+                    OptionalRef::<HeapObjectRef>::new_HeapObjectRef(ObjectRef::AsHeapObject(
+                        &ProxyFeedback::trap_method(proxy),
+                    )),
+                    ProxyFeedback::frequency(proxy),
                     speculation_mode::kDisallowSpeculation,
                     call_feedback_content::kTarget,
                     feedback_slot_kind::kCall,
@@ -14023,7 +14063,12 @@ impl PropertyAccessTarget_Equal {
 }
 
 pub type GetOrCreateDataFlag = u32;
+/// If set, a failure to create the data object results in a crash.
 pub const kCrashOnError: GetOrCreateDataFlag = 1 << 0;
+/// If set, data construction assumes that the given object is protected by
+/// a memory fence (e.g. acquire-release) and thus fields required for
+/// construction (like Object::map) are safe to read. The protection can
+/// extend to some other situations as well.
 pub const kAssumeMemoryFence: GetOrCreateDataFlag = 1 << 1;
 
 #[inline]
@@ -14045,7 +14090,7 @@ pub struct JSHeapBroker {
     pub code_kind_: CodeKind,
     pub ph_: unique_ptr_PersistentHandles,
     pub local_isolate_: *mut LocalIsolate,
-    // The CanonicalHandlesMap is owned by the compilation info.
+    /// The CanonicalHandlesMap is owned by the compilation info.
     pub canonical_handles_: *mut internal_IdentityMap_77165<*mut usize>,
     pub trace_indentation_: u32,
     pub js_function_cache_worklist_: *mut JSFunctionData,
@@ -15085,20 +15130,20 @@ pub struct JSHeapBroker {
     pub cpp_heap_external_map_: OptionalRef<MapRef>,
     pub cpp_gc_managed_base_map_: OptionalRef<MapRef>,
     pub dependencies_: *mut CompilationDependencies,
-    // The MapUpdater mutex is used in recursive patterns; for example,
-    // ComputePropertyAccessInfo may call itself recursively. Thus we need to
-    // emulate a recursive mutex, which we do by checking if this heap broker
-    // instance already holds the mutex when a lock is requested. This field
-    // holds the locking depth, i.e. how many times the mutex has been
-    // recursively locked. Only the outermost locker actually locks underneath.
+    /// The MapUpdater mutex is used in recursive patterns; for example,
+    /// ComputePropertyAccessInfo may call itself recursively. Thus we need to
+    /// emulate a recursive mutex, which we do by checking if this heap broker
+    /// instance already holds the mutex when a lock is requested. This field
+    /// holds the locking depth, i.e. how many times the mutex has been
+    /// recursively locked. Only the outermost locker actually locks underneath.
     pub map_updater_mutex_depth_: i32,
-    // Likewise for boilerplate migrations.
+    /// Likewise for boilerplate migrations.
     pub boilerplate_migration_mutex_depth_: i32,
 }
 
 impl JSHeapBroker {
-    // For use only in tests, sets default values for some arguments. Avoids
-    // churn when new flags are added.
+    /// For use only in tests, sets default values for some arguments. Avoids
+    /// churn when new flags are added.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, broker_zone: *mut Zone) {
         Self::ctor_bool(
@@ -15110,8 +15155,8 @@ impl JSHeapBroker {
         );
     }
 
-    // The compilation target's native context. We need the setter because at
-    // broker construction time we don't yet have the canonical handle.
+    /// The compilation target's native context. We need the setter because at
+    /// broker construction time we don't yet have the canonical handle.
     #[inline]
     pub unsafe fn target_native_context(this: *const Self) -> NativeContextRef {
         (*this).target_native_context_.compiler_value_const_e8b33()
@@ -15146,8 +15191,8 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn mode(this: *const Self) -> JSHeapBroker_BrokerMode { (*this).mode_ }
 
-    // Attaches the canonical handles map from the compilation info to the broker.
-    // Ownership of the map remains in the compilation info.
+    /// Attaches the canonical handles map from the compilation info to the broker.
+    /// Ownership of the map remains in the compilation info.
     #[inline]
     pub unsafe fn AttachCompilationInfo_OptimizedCompilationInfo(this: *mut Self, info: *mut OptimizedCompilationInfo) {
         Self::set_canonical_handles(this, OptimizedCompilationInfo::canonical_handles(info));
@@ -15280,13 +15325,13 @@ impl JSHeapBroker {
         )
     }
 
-    // Return the corresponding canonical persistent handle for {object}. Create
-    // one if it does not exist.
-    // If a local isolate is attached, we can create the persistent handle through
-    // it. This commonly happens during the Execute phase.
-    // If we don't, that means we are calling this method from serialization. If
-    // that happens, we should be inside a persistent handle scope. Then, we would
-    // just use the regular handle creation.
+    /// Return the corresponding canonical persistent handle for {object}. Create
+    /// one if it does not exist.
+    /// If a local isolate is attached, we can create the persistent handle through
+    /// it. This commonly happens during the Execute phase.
+    /// If we don't, that means we are calling this method from serialization. If
+    /// that happens, we should be inside a persistent handle scope. Then, we would
+    /// just use the regular handle creation.
     #[inline]
     pub unsafe fn compiler_CanonicalPersistentHandle_T_293_084a3<T: Copy>(
         this: *mut Self,
@@ -15404,6 +15449,7 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn CanonicalPersistentHandle_325<T: Copy>(this: *mut Self, object: Handle<T>) -> Handle<T> {
         if object.base.is_null() {
+            // Can't deref a null handle.
             return object;
         }
         Self::compiler_CanonicalPersistentHandle_T_293_084a3::<T>(this, object.internal_op_deref_const_a21ff())
@@ -15454,9 +15500,9 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn local_isolate(this: *const Self) -> *mut LocalIsolate { (*this).local_isolate_ }
 
-    // TODO(jgruber): Consider always having local_isolate_ set to a real value.
-    // This seems not entirely trivial since we currently reset local_isolate_ to
-    // nullptr at some point in the JSHeapBroker lifecycle.
+    /// TODO(jgruber): Consider always having local_isolate_ set to a real value.
+    /// This seems not entirely trivial since we currently reset local_isolate_ to
+    /// nullptr at some point in the JSHeapBroker lifecycle.
     #[inline]
     pub unsafe fn local_isolate_or_isolate(this: *const Self) -> *mut LocalIsolate {
         if !Self::local_isolate(this).is_null() {
@@ -15618,6 +15664,7 @@ impl JSHeapBroker {
         object: Handle<HeapObject>,
     ) -> Handle<HeapObject> {
         if object.base.is_null() {
+            // Can't deref a null handle.
             return object;
         }
         Self::CanonicalPersistentHandle_HeapObject_Tagged_HeapObject(this, object.internal_op_deref_const_34859())
@@ -15626,14 +15673,15 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn CanonicalPersistentHandle_Object(this: *mut Self, object: Handle<Object>) -> Handle<Object> {
         if object.base.is_null() {
+            // Can't deref a null handle.
             return object;
         }
         Self::CanonicalPersistentHandle_Object_Tagged_Object(this, object.internal_op_deref_const_2e33d())
     }
 }
 
-// Locks {mutex} through the duration of this scope iff it is the first
-// occurrence. This is done to have a recursive shared lock on {mutex}.
+/// Locks {mutex} through the duration of this scope iff it is the first
+/// occurrence. This is done to have a recursive shared lock on {mutex}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSHeapBroker_RecursiveMutexGuardIfNeeded {
@@ -15782,13 +15830,13 @@ impl TraceScope {
     pub unsafe fn dtor(this: *mut Self) { JSHeapBroker::DecrementTracingIndentation((*this).broker_); }
 }
 
-// Scope that unparks the LocalHeap, if:
-//   a) We have a JSHeapBroker,
-//   b) Said JSHeapBroker has a LocalIsolate and thus a LocalHeap,
-//   c) Said LocalHeap has been parked and
-//   d) The given condition evaluates to true.
-// Used, for example, when printing the graph with --trace-turbo with a
-// previously parked LocalHeap.
+/// Scope that unparks the LocalHeap, if:
+///   a) We have a JSHeapBroker,
+///   b) Said JSHeapBroker has a LocalIsolate and thus a LocalHeap,
+///   c) Said LocalHeap has been parked and
+///   d) The given condition evaluates to true.
+/// Used, for example, when printing the graph with --trace-turbo with a
+/// previously parked LocalHeap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnparkedScopeIfNeeded {
@@ -16337,14 +16385,14 @@ pub unsafe fn TryMakeRefFromData_WeakHomomorphicFixedArray(
     })
 }
 
-// Usage:
-//
-//  OptionalFooRef ref = TryMakeRef(broker, o);
-//  if (!ref.has_value()) return {};  // bailout
-//
-// or
-//
-//  FooRef ref = MakeRef(broker, o);
+/// Usage:
+///
+///  OptionalFooRef ref = TryMakeRef(broker, o);
+///  if (!ref.has_value()) return {};  // bailout
+///
+/// or
+///
+///  FooRef ref = MakeRef(broker, o);
 pub unsafe fn TryMakeRef_AllocationSite(
     broker: *mut JSHeapBroker,
     object: internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>,

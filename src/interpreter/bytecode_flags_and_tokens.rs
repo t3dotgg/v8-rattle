@@ -14,7 +14,6 @@ use crate::src::base::bit_field::{
 use crate::src::common::globals::{LanguageMode, LookupHoistingMode};
 
 impl CreateArrayLiteralFlags {
-    // static
     pub unsafe fn Encode(use_fast_shallow_clone: bool, runtime_flags: i32) -> u8 {
         let mut result = BitField_i32_0_5_u8::base_encode_i32_d7a86(runtime_flags);
         result |= BitField_bool_5_1_u8::base_encode_bool_14005::<{ base_kShift_aba77 }>(use_fast_shallow_clone);
@@ -23,7 +22,6 @@ impl CreateArrayLiteralFlags {
 }
 
 impl CreateObjectLiteralFlags {
-    // static
     pub unsafe fn Encode(runtime_flags: i32, fast_clone_supported: bool) -> u8 {
         let mut result = BitField_i32_0_5_u8::base_encode_i32_d7a86(runtime_flags);
         result |= BitField_bool_5_1_u8::base_encode_bool_14005::<{ base_kShift_aba77 }>(fast_clone_supported);
@@ -32,14 +30,12 @@ impl CreateObjectLiteralFlags {
 }
 
 impl CreateClosureFlags {
-    // static
     pub unsafe fn Encode(is_function_scope: bool) -> u8 {
         BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(is_function_scope)
     }
 }
 
 impl TestTypeOfFlags {
-    // static
     pub unsafe fn GetFlagForLiteral(
         ast_constants: *const AstStringConstants,
         literal: *mut Literal,
@@ -66,13 +62,10 @@ impl TestTypeOfFlags {
         }
     }
 
-    // static
     pub unsafe fn Encode(literal_flag: TestTypeOfFlags_LiteralFlag) -> u8 { literal_flag }
 
-    // static
     pub unsafe fn Decode(raw_flag: u8) -> TestTypeOfFlags_LiteralFlag { raw_flag }
 
-    // static
     pub unsafe fn ToString(literal_flag: TestTypeOfFlags_LiteralFlag) -> *const i8 {
         match literal_flag {
             test_type_of_flags_literal_flag::kNumber => c"number".as_ptr(),
@@ -94,18 +87,15 @@ pub unsafe fn op_shl(os: *mut ostream, type_: TestTypeOfFlags_LiteralFlag) -> *m
 }
 
 impl StoreLookupSlotFlags {
-    // static
     pub unsafe fn Encode(language_mode: LanguageMode, lookup_hoisting_mode: LookupHoistingMode) -> u8 {
         BitField_bool_0_1_u8::base_encode_LanguageMode_ddffa(language_mode)
             | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(lookup_hoisting_mode != 0)
     }
 
-    // static
     pub unsafe fn GetLanguageMode(flags: u8) -> LanguageMode {
         BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_78c06 }>(flags)
     }
 
-    // static
     pub unsafe fn IsLookupHoistingMode(flags: u8) -> bool {
         BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(flags)
     }
@@ -171,6 +161,13 @@ impl ResolveEvalFlags {
 
 pub type TryFinallyContinuationToken = i32;
 pub mod try_finally_continuation_token {
+    /// Fixed value tokens for paths we know we need.
+    /// Fallthrough is set to -1 to make it the fallthrough case of the jump table,
+    /// where the remaining cases start at 0.
     pub const kFallthroughToken: i32 = -1;
+    /// TODO(leszeks): Rethrow being 0 makes it use up a valuable LdaZero, which
+    /// means that other commands (such as break or return) have to use LdaSmi.
+    /// This can very slightly bloat bytecode, so perhaps token values should all
+    /// be shifted down by 1.
     pub const kRethrowToken: i32 = 0;
 }

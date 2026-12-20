@@ -168,6 +168,10 @@ impl CfgAssembler {
         ));
     }
 
+    /// Goto block while keeping {preserved_slots} many slots on the top and
+    /// deleting additional the slots below these to match the input type of the
+    /// target block.
+    /// Returns the StackRange of the preserved slots in the target block.
     pub unsafe fn Goto_usize(this: *mut Self, block: *mut Block, preserved_slots: usize) -> StackRange {
         rt::ok!(Self::Emit(
             this,
@@ -188,6 +192,8 @@ impl CfgAssembler {
         preserved_slot_range
     }
 
+    /// The condition must be of type bool and on the top of stack. It is removed
+    /// from the stack before branching.
     pub unsafe fn Branch(this: *mut Self, if_true: *mut Block, if_false: *mut Block) {
         rt::ok!(Self::Emit(
             this,
@@ -198,7 +204,7 @@ impl CfgAssembler {
         ));
     }
 
-    // Delete the specified range of slots, moving upper slots to fill the gap.
+    /// Delete the specified range of slots, moving upper slots to fill the gap.
     pub unsafe fn DeleteRange(this: *mut Self, range: StackRange) {
         if range.Size() == 0 {
             return;

@@ -689,6 +689,9 @@ impl PtrComprCageTest_SharedPtrComprCageRace_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Make a bunch of Isolates concurrently as a smoke test against races during
+        // initialization and de-initialization.
+
         // Repeat twice to enforce multiple initializations of CodeRange instances.
         let kRepeats: i32 = 2;
         for _ in 0..kRepeats {

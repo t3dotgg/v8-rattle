@@ -54,6 +54,8 @@ use crate::src::runtime::runtime_literals::{
 };
 use crate::src::utils::boxed_float::Float64;
 
+// Include the non-inl header before the rest of the headers.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FoldedMutableHeapNumberAllocation {
@@ -184,6 +186,8 @@ impl FoldedMutableHeapNumberAllocator {
 }
 
 impl JSDataObjectBuilder {
+    /// Builds and returns an object whose properties are based on a property
+    /// iterator.
     #[inline(always)]
     pub unsafe fn internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_eae32(
         this: *mut Self,
@@ -428,6 +432,8 @@ impl JSDataObjectBuilder {
         get_value: *mut JSDataObjectBuilder_BuildFromIterator_Lambda_126<*mut JsonParser_NamedPropertyIterator<u8>>,
         out_key: *mut DirectHandle<InternalizedString>,
     ) -> bool {
+        // The fast path is only valid as long as we haven't allocated an object
+        // yet.
         let previous_map = (*this).map_;
         let existing_map_found = Self::TryFastTransitionToPropertyKey_u8_Lambda_ref(this, key_chars, get_key, out_key);
         // Unconditionally get the value after getting the transition result.
@@ -460,6 +466,8 @@ impl JSDataObjectBuilder {
         get_value: *mut JSDataObjectBuilder_BuildFromIterator_Lambda_126<*mut JsonParser_NamedPropertyIterator<u16>>,
         out_key: *mut DirectHandle<InternalizedString>,
     ) -> bool {
+        // The fast path is only valid as long as we haven't allocated an object
+        // yet.
         let previous_map = (*this).map_;
         let existing_map_found = Self::TryFastTransitionToPropertyKey_u16_Lambda_ref(this, key_chars, get_key, out_key);
         // Unconditionally get the value after getting the transition result.
@@ -556,6 +564,9 @@ impl JSDataObjectBuilder {
                 Self::RecalculateExtraHeapNumbersNeeded(this);
             }
         }
+        // We've created a map for the first `i` property stack values (which might
+        // be all of them). We need to write these properties to a newly allocated
+        // object.
         if (*this).current_property_index_ < (*this).property_count_in_expected_final_map_ {
             // If we were on the expected map fast path all the way, but never reached
             // the expected final map itself, then finalize the map by rewinding to
@@ -567,6 +578,9 @@ impl JSDataObjectBuilder {
             Self::RewindExpectedFinalMapFastPathToBeforeCurrent(this);
         }
         if Map::is_dictionary_map((*this).map_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            // It's only safe to emit a dictionary map when we've not set up any
+            // properties, as the caller assumes it can set up the first N properties
+            // as fast data properties.
             let object = Factory::NewSlowJSObjectFromMap_i32(
                 Isolate::factory((*this).isolate_),
                 (*this).map_,
@@ -583,6 +597,9 @@ impl JSDataObjectBuilder {
             (*this).object_ = object;
             return;
         }
+        // The map should have as many own descriptors as the number of properties
+        // we've created so far...
+        // ... and all of those properties should be in-object data properties.
         // Create a folded mutable HeapNumber allocation area before allocating the
         // object -- this ensures that there is no allocation between the object
         // allocation and its initial fields being initialised, where the verifier
@@ -694,6 +711,9 @@ impl JSDataObjectBuilder {
                 Self::RecalculateExtraHeapNumbersNeeded(this);
             }
         }
+        // We've created a map for the first `i` property stack values (which might
+        // be all of them). We need to write these properties to a newly allocated
+        // object.
         if (*this).current_property_index_ < (*this).property_count_in_expected_final_map_ {
             // If we were on the expected map fast path all the way, but never reached
             // the expected final map itself, then finalize the map by rewinding to
@@ -705,6 +725,9 @@ impl JSDataObjectBuilder {
             Self::RewindExpectedFinalMapFastPathToBeforeCurrent(this);
         }
         if Map::is_dictionary_map((*this).map_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            // It's only safe to emit a dictionary map when we've not set up any
+            // properties, as the caller assumes it can set up the first N properties
+            // as fast data properties.
             let object = Factory::NewSlowJSObjectFromMap_i32(
                 Isolate::factory((*this).isolate_),
                 (*this).map_,
@@ -721,6 +744,9 @@ impl JSDataObjectBuilder {
             (*this).object_ = object;
             return;
         }
+        // The map should have as many own descriptors as the number of properties
+        // we've created so far...
+        // ... and all of those properties should be in-object data properties.
         // Create a folded mutable HeapNumber allocation area before allocating the
         // object -- this ensures that there is no allocation between the object
         // allocation and its initial fields being initialised, where the verifier
@@ -845,6 +871,7 @@ impl JSDataObjectBuilder {
                         SourceLocation::CurrentIfDebug(),
                     ),
                 );
+                // We were successful and we are done.
                 (*this).map_ = target_map;
                 return true;
             }
@@ -852,6 +879,7 @@ impl JSDataObjectBuilder {
         *out_key = DirectHandle::<InternalizedString>::internal_new_T_674_f08ef(JSDataObjectBuilder_BuildFromIterator_Lambda_123::<*mut JsonParser_NamedPropertyIterator<u8>>::internal_call_Handle_InternalizedString_const_f3070(get_key, expected_key));
         let key = DirectHandle::<String_>::new_T_669::<InternalizedString>(*out_key);
         if key.is_identical_to::<InternalizedString>(expected_key) {
+            // We were successful and we are done.
             (*this).map_ = target_map;
             return true;
         }
@@ -917,6 +945,7 @@ impl JSDataObjectBuilder {
                         SourceLocation::CurrentIfDebug(),
                     ),
                 );
+                // We were successful and we are done.
                 (*this).map_ = target_map;
                 return true;
             }
@@ -924,6 +953,7 @@ impl JSDataObjectBuilder {
         *out_key = DirectHandle::<InternalizedString>::internal_new_T_674_f08ef(JSDataObjectBuilder_BuildFromIterator_Lambda_123::<*mut JsonParser_NamedPropertyIterator<u16>>::internal_call_Handle_InternalizedString_const_c7e99(get_key, expected_key));
         let key = DirectHandle::<String_>::new_T_669::<InternalizedString>(*out_key);
         if key.is_identical_to::<InternalizedString>(expected_key) {
+            // We were successful and we are done.
             (*this).map_ = target_map;
             return true;
         }
@@ -1107,6 +1137,7 @@ impl JSDataObjectBuilder {
                     Self::RegisterFieldNeedsFreshHeapNumber_DirectHandle_Object(this, value);
                 }
             } else {
+                // Do the in-place reconfiguration.
                 let value_type =
                     Object::OptimalType(value.internal_op_deref_const_1a7e3(), (*this).isolate_, representation);
                 MapUpdater::GeneralizeField_Isolate_ptr(
@@ -1255,6 +1286,7 @@ impl JSDataObjectBuilder {
     }
 
     pub unsafe fn InitializeMapFromZero(this: *mut Self) {
+        // Must be called before any properties are registered.
         (*this).map_ = DirectHandle::<Map>::internal_new_T_674_f08ef(Factory::ObjectLiteralMapFromCache(
             Isolate::factory((*this).isolate_),
             DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context((*this).isolate_)),
@@ -1312,9 +1344,9 @@ pub struct JSDataObjectBuilder {
     pub property_count_in_expected_final_map_: i32,
 }
 
-// HeapNumberMode determines whether incoming HeapNumber values will be
-// guaranteed to be uniquely owned by this object, and therefore can be used
-// directly as mutable HeapNumbers for double representation fields.
+/// HeapNumberMode determines whether incoming HeapNumber values will be
+/// guaranteed to be uniquely owned by this object, and therefore can be used
+/// directly as mutable HeapNumbers for double representation fields.
 pub type JSDataObjectBuilder_HeapNumberMode = u32;
 impl JSDataObjectBuilder {
     pub const kNormalHeapNumbers: JSDataObjectBuilder_HeapNumberMode = 0;

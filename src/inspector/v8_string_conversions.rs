@@ -34,17 +34,21 @@ pub unsafe fn inlineUTF8SequenceLength(b0: i8) -> i32 {
     if isASCII(b0 as u16) { 1 } else { inlineUTF8SequenceLengthNonASCII(b0) }
 }
 
-// Once the bits are split out into bytes of UTF-8, this is a mask OR-ed
-// into the first byte, depending on how many bytes follow.  There are
-// as many entries in this table as there are UTF-8 sequence types.
-// (I.e., one byte sequence, two byte... etc.). Remember that sequences
-// for *legal* UTF-8 will be 4 or fewer bytes total.
+/// Once the bits are split out into bytes of UTF-8, this is a mask OR-ed
+/// into the first byte, depending on how many bytes follow.  There are
+/// as many entries in this table as there are UTF-8 sequence types.
+/// (I.e., one byte sequence, two byte... etc.). Remember that sequences
+/// for *legal* UTF-8 will be 4 or fewer bytes total.
 pub static firstByteMark: rt::Const<[u8; 7]> = rt::Const::new([0, 0, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC]);
 
 pub type ConversionResult = u32;
+/// conversion successful
 pub const conversionOK: ConversionResult = 0;
+/// partial character in source, but hit end
 pub const sourceExhausted: ConversionResult = 1;
+/// insuff. room in target for conversion
 pub const targetExhausted: ConversionResult = 2;
+/// source sequence is illegal/malformed
 pub const sourceIllegal: ConversionResult = 3;
 
 pub unsafe fn convertUTF16ToUTF8(
@@ -60,7 +64,7 @@ pub unsafe fn convertUTF16ToUTF8(
     while source < sourceEnd {
         let byteMask: u32 = 0xBF;
         let byteMark: u32 = 0x80;
-        let oldSource = source;
+        let oldSource = source; // In case we have to back up because of target overflow.
         let mut ch = *source as u32;
         source = source.add(1);
         // If we have a surrogate pair, convert to UChar32 first.
@@ -73,19 +77,21 @@ pub unsafe fn convertUTF16ToUTF8(
                     ch = (ch.wrapping_sub(0xD800) << 10).wrapping_add(ch2.wrapping_sub(0xDC00)).wrapping_add(0x0010000);
                     source = source.add(1);
                 } else if strict {
-                    source = source.sub(1);
+                    // it's an unpaired high surrogate
+                    source = source.sub(1); // return to the illegal value itself
                     result = sourceIllegal;
                     break;
                 }
             } else {
-                source = source.sub(1);
+                // We don't have the 16 bits following the high surrogate.
+                source = source.sub(1); // return to the high surrogate
                 result = sourceExhausted;
                 break;
             }
         } else if strict {
             // UTF-16 surrogate values are illegal in UTF-32
             if ch >= 0xDC00 && ch <= 0xDFFF {
-                source = source.sub(1);
+                source = source.sub(1); // return to the illegal value itself
                 result = sourceIllegal;
                 break;
             }
@@ -106,7 +112,7 @@ pub unsafe fn convertUTF16ToUTF8(
         }
         target = target.offset(bytesToWrite as isize);
         if target > targetEnd {
-            source = oldSource;
+            source = oldSource; // Back up source pointer!
             target = target.offset((bytesToWrite as isize).wrapping_neg());
             result = targetExhausted;
             break;
@@ -146,13 +152,46 @@ pub unsafe fn convertUTF16ToUTF8(
     result
 }
 
-// This must be called with the length pre-determined by the first byte.
-// If presented with a length > 4, this returns false.  The Unicode
-// definition of UTF-8 goes up to 4-byte sequences.
+// *
+// Is this code point a BMP code point (U+0000..U+ffff)?
+// @param c 32-bit code point
+// @return TRUE or FALSE
+// @stable ICU 2.8
+
+// *
+// Is this code point a supplementary code point (U+010000..U+10FFFF)?
+// @param c 32-bit code point
+// @return TRUE or FALSE
+// @stable ICU 2.8
+
+// *
+// Is this code point a surrogate (U+d800..U+dfff)?
+// @param c 32-bit code point
+// @return TRUE or FALSE
+// @stable ICU 2.4
+
+// *
+// Get the lead surrogate (0xD800..0xDBFF) for a
+// supplementary code point (0x010000..0x10FFFF).
+// @param supplementary 32-bit code point (U+010000..U+10FFFF)
+// @return lead surrogate (U+D800..U+DBFF) for supplementary
+// @stable ICU 2.4
+
+// *
+// Get the trail surrogate (0xDC00..0xDFFF) for a
+// supplementary code point (0x010000..0x10FFFF).
+// @param supplementary 32-bit code point (U+010000..U+10FFFF)
+// @return trail surrogate (U+DC00..U+DFFF) for supplementary
+// @stable ICU 2.4
+
+/// This must be called with the length pre-determined by the first byte.
+/// If presented with a length > 4, this returns false.  The Unicode
+/// definition of UTF-8 goes up to 4-byte sequences.
 pub unsafe fn isLegalUTF8(source: *const u8, length: i32) -> bool {
     let mut a: u8 = 0;
     let mut srcptr = source.offset(length as isize);
     match length {
+        // Everything else falls through when "true"...
         4 | 3 | 2 | 1 => {
             'case: {
                 'case2: {
@@ -221,9 +260,9 @@ pub unsafe fn isLegalUTF8(source: *const u8, length: i32) -> bool {
     true
 }
 
-// Magic values subtracted from a buffer value during UTF8 conversion.
-// This table contains as many values as there might be trailing bytes
-// in a UTF-8 sequence.
+/// Magic values subtracted from a buffer value during UTF8 conversion.
+/// This table contains as many values as there might be trailing bytes
+/// in a UTF-8 sequence.
 pub static offsetsFromUTF8: rt::Const<[u32; 6]> =
     rt::Const::new([0, 0x00003080, 0x000E2080, 0x03C82080, 0xFA082080, 0x82082080]);
 
@@ -317,7 +356,7 @@ pub unsafe fn convertUTF8ToUTF16(
         }
         let character = readUTF8Sequence(&raw mut source, utf8SequenceLength as usize);
         if target >= targetEnd {
-            source = source.offset((utf8SequenceLength as isize).wrapping_neg());
+            source = source.offset((utf8SequenceLength as isize).wrapping_neg()); // Back up source pointer!
             result = targetExhausted;
             break;
         }
@@ -325,7 +364,7 @@ pub unsafe fn convertUTF8ToUTF16(
             // UTF-16 surrogate values are illegal in UTF-32
             if (character & 0xFFFFF800) == 0xD800 {
                 if strict {
-                    source = source.offset((utf8SequenceLength as isize).wrapping_neg());
+                    source = source.offset((utf8SequenceLength as isize).wrapping_neg()); // return to the illegal value itself
                     result = sourceIllegal;
                     break;
                 }
@@ -336,13 +375,13 @@ pub unsafe fn convertUTF8ToUTF16(
             } else {
                 let v_2 = target;
                 target = v_2.add(1);
-                *v_2 = character as u16;
+                *v_2 = character as u16; // normal case
                 orAllData |= character as u16;
             }
         } else if character.wrapping_sub(0x010000) <= 0xFFFFF {
             // target is a character in range 0xFFFF - 0x10FFFF
             if target.add(1) >= targetEnd {
-                source = source.offset((utf8SequenceLength as isize).wrapping_neg());
+                source = source.offset((utf8SequenceLength as isize).wrapping_neg()); // Back up source pointer!
                 result = targetExhausted;
                 break;
             }
@@ -354,8 +393,9 @@ pub unsafe fn convertUTF8ToUTF16(
             *v_4 = ((character & 0x3FF) | 0xDC00) as u16;
             orAllData = 0xFFFF;
         } else if strict {
-            source = source.offset((utf8SequenceLength as isize).wrapping_neg());
+            source = source.offset((utf8SequenceLength as isize).wrapping_neg()); // return to the start
             result = sourceIllegal;
+            // Bail out; shouldn't continue
             break;
         } else {
             let v_5 = target;
@@ -372,8 +412,8 @@ pub unsafe fn convertUTF8ToUTF16(
     result
 }
 
-// Helper to write a three-byte UTF-8 code point to the buffer, caller must
-// check room is available.
+/// Helper to write a three-byte UTF-8 code point to the buffer, caller must
+/// check room is available.
 #[inline]
 pub unsafe fn putUTF8Triple(buffer: *mut *mut i8, ch: u16) {
     let v_1 = *buffer;
@@ -416,11 +456,19 @@ pub unsafe fn UTF16ToUTF8(ret: *mut string, stringStart: *const u16, length: usi
     let buffer_end = buffer.add(string::__Cr_size_const_a6eef(ret));
     while characters < characters_end {
         // Use strict conversion to detect unpaired surrogates.
-        let result = convertUTF16ToUTF8(&raw mut characters, characters_end, &raw mut buffer, buffer_end, true);
+        let result = convertUTF16ToUTF8(
+            &raw mut characters,
+            characters_end,
+            &raw mut buffer,
+            buffer_end,
+            /* strict= */ true,
+        );
         // Conversion fails when there is an unpaired surrogate.  Put
         // replacement character (U+FFFD) instead of the unpaired
         // surrogate.
         if result != conversionOK {
+            // There should be room left, since one UChar hasn't been
+            // converted.
             putUTF8Triple(&raw mut buffer, replacementCharacter);
             characters = characters.add(1);
         }
@@ -428,6 +476,9 @@ pub unsafe fn UTF16ToUTF8(ret: *mut string, stringStart: *const u16, length: usi
     string::__Cr_resize_usize_e5ae4(ret, rt::ptr_diff(buffer, string::__Cr_data_2ff9e(ret)) as usize);
     core::mem::forget(_output);
 }
+
+// Conversion routines between UT8 and UTF16, used by string-16.{h,cc}. You may
+// want to use string-16.h directly rather than these.
 
 pub unsafe fn UTF8ToUTF16(ret: *mut u16string, stringStart: *const i8, length: usize) {
     if stringStart.is_null() || length == 0 {

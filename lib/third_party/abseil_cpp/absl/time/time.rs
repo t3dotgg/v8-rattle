@@ -71,45 +71,45 @@ pub const kTicksPerNanosecond: isize = 4;
 
 pub const kTicksPerSecond: isize = 1000 * 1000 * 1000 * kTicksPerNanosecond;
 
-// Duration
-//
-// The `absl::Duration` class represents a signed, fixed-length amount of time.
-// A `Duration` is generated using a unit-specific factory function, or is
-// the result of subtracting one `absl::Time` from another. Durations behave
-// like unit-safe integers and they support all the natural integer-like
-// arithmetic operations. Arithmetic overflows and saturates at +/- infinity.
-// `Duration` is trivially destructible and should be passed by value rather
-// than const reference.
-//
-// Factory functions `Nanoseconds()`, `Microseconds()`, `Milliseconds()`,
-// `Seconds()`, `Minutes()`, `Hours()` and `InfiniteDuration()` allow for
-// creation of constexpr `Duration` values
-//
-// Examples:
-//
-//   constexpr absl::Duration ten_ns = absl::Nanoseconds(10);
-//   constexpr absl::Duration min = absl::Minutes(1);
-//   constexpr absl::Duration hour = absl::Hours(1);
-//   absl::Duration dur = 60 * min;  // dur == hour
-//   absl::Duration half_sec = absl::Milliseconds(500);
-//   absl::Duration quarter_sec = 0.25 * absl::Seconds(1);
-//
-// `Duration` values can be easily converted to an integral number of units
-// using the division operator.
-//
-// Example:
-//
-//   constexpr absl::Duration dur = absl::Milliseconds(1500);
-//   int64_t ns = dur / absl::Nanoseconds(1);   // ns == 1500000000
-//   int64_t ms = dur / absl::Milliseconds(1);  // ms == 1500
-//   int64_t sec = dur / absl::Seconds(1);    // sec == 1 (subseconds truncated)
-//   int64_t min = dur / absl::Minutes(1);    // min == 0
-//
-// See the `IDivDuration()` and `FDivDuration()` functions below for details on
-// how to access the fractional parts of the quotient.
-//
-// Alternatively, conversions can be performed using helpers such as
-// `ToInt64Microseconds()` and `ToDoubleSeconds()`.
+/// Duration
+///
+/// The `absl::Duration` class represents a signed, fixed-length amount of time.
+/// A `Duration` is generated using a unit-specific factory function, or is
+/// the result of subtracting one `absl::Time` from another. Durations behave
+/// like unit-safe integers and they support all the natural integer-like
+/// arithmetic operations. Arithmetic overflows and saturates at +/- infinity.
+/// `Duration` is trivially destructible and should be passed by value rather
+/// than const reference.
+///
+/// Factory functions `Nanoseconds()`, `Microseconds()`, `Milliseconds()`,
+/// `Seconds()`, `Minutes()`, `Hours()` and `InfiniteDuration()` allow for
+/// creation of constexpr `Duration` values
+///
+/// Examples:
+///
+///   constexpr absl::Duration ten_ns = absl::Nanoseconds(10);
+///   constexpr absl::Duration min = absl::Minutes(1);
+///   constexpr absl::Duration hour = absl::Hours(1);
+///   absl::Duration dur = 60 * min;  // dur == hour
+///   absl::Duration half_sec = absl::Milliseconds(500);
+///   absl::Duration quarter_sec = 0.25 * absl::Seconds(1);
+///
+/// `Duration` values can be easily converted to an integral number of units
+/// using the division operator.
+///
+/// Example:
+///
+///   constexpr absl::Duration dur = absl::Milliseconds(1500);
+///   int64_t ns = dur / absl::Nanoseconds(1);   // ns == 1500000000
+///   int64_t ms = dur / absl::Milliseconds(1);  // ms == 1500
+///   int64_t sec = dur / absl::Seconds(1);    // sec == 1 (subseconds truncated)
+///   int64_t min = dur / absl::Minutes(1);    // min == 0
+///
+/// See the `IDivDuration()` and `FDivDuration()` functions below for details on
+/// how to access the fractional parts of the quotient.
+///
+/// Alternatively, conversions can be performed using helpers such as
+/// `ToInt64Microseconds()` and `ToDoubleSeconds()`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Duration {
@@ -118,7 +118,8 @@ pub struct Duration {
 }
 
 impl Duration {
-    // Value semantics.
+    /// Value semantics.
+    /// zero-length duration
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         Duration_HiRep::ctor(&raw mut (*this).rep_hi_, 0);
@@ -132,8 +133,8 @@ impl Duration {
     }
 }
 
-// We store `rep_hi_` 4-byte rather than 8-byte aligned to avoid 4 bytes of
-// tail padding.
+/// We store `rep_hi_` 4-byte rather than 8-byte aligned to avoid 4 bytes of
+/// tail padding.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Duration_HiRep {
@@ -194,76 +195,76 @@ pub unsafe fn ZeroDuration() -> Duration {
     *v_1
 }
 
-// Nanoseconds()
-// Microseconds()
-// Milliseconds()
-// Seconds()
-// Minutes()
-// Hours()
-//
-// Factory functions for constructing `Duration` values from an integral number
-// of the unit indicated by the factory function's name. The number must be
-// representable as int64_t.
-//
-// NOTE: no "Days()" factory function exists because "a day" is ambiguous.
-// Civil days are not always 24 hours long, and a 24-hour duration often does
-// not correspond with a civil day. If a 24-hour duration is needed, use
-// `absl::Hours(24)`. If you actually want a civil day, use absl::CivilDay
-// from civil_time.h.
-//
-// Example:
-//
-//   absl::Duration a = absl::Seconds(60);
-//   absl::Duration b = absl::Minutes(1);  // b == a
+/// Nanoseconds()
+/// Microseconds()
+/// Milliseconds()
+/// Seconds()
+/// Minutes()
+/// Hours()
+///
+/// Factory functions for constructing `Duration` values from an integral number
+/// of the unit indicated by the factory function's name. The number must be
+/// representable as int64_t.
+///
+/// NOTE: no "Days()" factory function exists because "a day" is ambiguous.
+/// Civil days are not always 24 hours long, and a 24-hour duration often does
+/// not correspond with a civil day. If a 24-hour duration is needed, use
+/// `absl::Hours(24)`. If you actually want a civil day, use absl::CivilDay
+/// from civil_time.h.
+///
+/// Example:
+///
+///   absl::Duration a = absl::Seconds(60);
+///   absl::Duration b = absl::Minutes(1);  // b == a
 #[inline]
 pub unsafe fn Nanoseconds_usize_0(n: usize) -> Duration {
     FromInt64_1000000000(n as isize, ratio::<1, 1000000000> { _empty: 0 })
 }
 
-// Time
-//
-// An `absl::Time` represents a specific instant in time. Arithmetic operators
-// are provided for naturally expressing time calculations. Instances are
-// created using `absl::Now()` and the `absl::From*()` factory functions that
-// accept the gamut of other time representations. Formatting and parsing
-// functions are provided for conversion to and from strings. `absl::Time` is
-// trivially destructible and should be passed by value rather than const
-// reference.
-//
-// `absl::Time` assumes there are 60 seconds in a minute, which means the
-// underlying time scales must be "smeared" to eliminate leap seconds.
-// See https://developers.google.com/time/smear.
-//
-// Even though `absl::Time` supports a wide range of timestamps, exercise
-// caution when using values in the distant past. `absl::Time` uses the
-// Proleptic Gregorian calendar, which extends the Gregorian calendar backward
-// to dates before its introduction in 1582.
-// See https://en.wikipedia.org/wiki/Proleptic_Gregorian_calendar
-// for more information. Use the ICU calendar classes to convert a date in
-// some other calendar (http://userguide.icu-project.org/datetime/calendar).
-//
-// Similarly, standardized time zones are a reasonably recent innovation, with
-// the Greenwich prime meridian being established in 1884. The TZ database
-// itself does not profess accurate offsets for timestamps prior to 1970. The
-// breakdown of future timestamps is subject to the whim of regional
-// governments.
-//
-// The `absl::Time` class represents an instant in time as a count of clock
-// ticks of some granularity (resolution) from some starting point (epoch).
-//
-// `absl::Time` uses a resolution that is high enough to avoid loss in
-// precision, and a range that is wide enough to avoid overflow, when
-// converting between tick counts in most Google time scales (i.e., resolution
-// of at least one nanosecond, and range +/-100 billion years).  Conversions
-// between the time scales are performed by truncating (towards negative
-// infinity) to the nearest representable point.
-//
-// Examples:
-//
-//   absl::Time t1 = ...;
-//   absl::Time t2 = t1 + absl::Minutes(2);
-//   absl::Duration d = t2 - t1;  // == absl::Minutes(2)
-//
+/// Time
+///
+/// An `absl::Time` represents a specific instant in time. Arithmetic operators
+/// are provided for naturally expressing time calculations. Instances are
+/// created using `absl::Now()` and the `absl::From*()` factory functions that
+/// accept the gamut of other time representations. Formatting and parsing
+/// functions are provided for conversion to and from strings. `absl::Time` is
+/// trivially destructible and should be passed by value rather than const
+/// reference.
+///
+/// `absl::Time` assumes there are 60 seconds in a minute, which means the
+/// underlying time scales must be "smeared" to eliminate leap seconds.
+/// See https://developers.google.com/time/smear.
+///
+/// Even though `absl::Time` supports a wide range of timestamps, exercise
+/// caution when using values in the distant past. `absl::Time` uses the
+/// Proleptic Gregorian calendar, which extends the Gregorian calendar backward
+/// to dates before its introduction in 1582.
+/// See https://en.wikipedia.org/wiki/Proleptic_Gregorian_calendar
+/// for more information. Use the ICU calendar classes to convert a date in
+/// some other calendar (http://userguide.icu-project.org/datetime/calendar).
+///
+/// Similarly, standardized time zones are a reasonably recent innovation, with
+/// the Greenwich prime meridian being established in 1884. The TZ database
+/// itself does not profess accurate offsets for timestamps prior to 1970. The
+/// breakdown of future timestamps is subject to the whim of regional
+/// governments.
+///
+/// The `absl::Time` class represents an instant in time as a count of clock
+/// ticks of some granularity (resolution) from some starting point (epoch).
+///
+/// `absl::Time` uses a resolution that is high enough to avoid loss in
+/// precision, and a range that is wide enough to avoid overflow, when
+/// converting between tick counts in most Google time scales (i.e., resolution
+/// of at least one nanosecond, and range +/-100 billion years).  Conversions
+/// between the time scales are performed by truncating (towards negative
+/// infinity) to the nearest representable point.
+///
+/// Examples:
+///
+///   absl::Time t1 = ...;
+///   absl::Time t2 = t1 + absl::Minutes(2);
+///   absl::Duration d = t2 - t1;  // == absl::Minutes(2)
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Time {
@@ -271,19 +272,21 @@ pub struct Time {
 }
 
 impl Time {
-    // Returns the Unix epoch.  However, those reading your code may not know
-    // or expect the Unix epoch as the default value, so make your code more
-    // readable by explicitly initializing all instances before use.
-    //
-    // Example:
-    //   absl::Time t = absl::UnixEpoch();
-    //   absl::Time t = absl::Now();
-    //   absl::Time t = absl::TimeFromTimeval(tv);
-    //   absl::Time t = absl::InfinitePast();
+    // Value semantics.
+
+    /// Returns the Unix epoch.  However, those reading your code may not know
+    /// or expect the Unix epoch as the default value, so make your code more
+    /// readable by explicitly initializing all instances before use.
+    ///
+    /// Example:
+    ///   absl::Time t = absl::UnixEpoch();
+    ///   absl::Time t = absl::Now();
+    ///   absl::Time t = absl::TimeFromTimeval(tv);
+    ///   absl::Time t = absl::InfinitePast();
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { Duration::ctor(&raw mut (*this).rep_); }
 
-    // Assignment operators.
+    /// Assignment operators.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn op_add_assign(this: *mut Self, d: Duration) -> *mut Self {

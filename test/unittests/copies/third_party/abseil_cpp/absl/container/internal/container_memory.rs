@@ -68,19 +68,19 @@ use crate::third_party::re2::src::re2::regexp::Regexp;
 #[repr(C, align(2))]
 #[derive(Clone, Copy)]
 pub struct AlignedType_2 {
-    // When alignment is sufficient for the allocated memory to store pointers,
-    // include a pointer member so that swisstable backing arrays end up in the
-    // pointer-containing partition for heap partitioning.
+    /// When alignment is sufficient for the allocated memory to store pointers,
+    /// include a pointer member so that swisstable backing arrays end up in the
+    /// pointer-containing partition for heap partitioning.
     pub pointer: i8,
 }
 
-// Allocates at least n bytes aligned to the specified alignment.
-// Alignment must be a power of 2. It must be positive.
-//
-// Note that many allocators don't honor alignment requirements above certain
-// threshold (usually either alignof(std::max_align_t) or alignof(void*)).
-// Allocate() doesn't apply alignment corrections. If the underlying allocator
-// returns insufficiently alignment pointer, that's what you are going to get.
+/// Allocates at least n bytes aligned to the specified alignment.
+/// Alignment must be a power of 2. It must be positive.
+///
+/// Note that many allocators don't honor alignment requirements above certain
+/// threshold (usually either alignof(std::max_align_t) or alignof(void*)).
+/// Allocate() doesn't apply alignment corrections. If the underlying allocator
+/// returns insufficiently alignment pointer, that's what you are going to get.
 pub unsafe fn Allocate_1_allocator_i8(alloc_: *mut allocator<i8>, n: usize) -> *mut rt::c_void {
     // On macOS, "mem_alloc" is a #define with one argument defined in
     // rpc/types.h, so we can't name the variable "mem_alloc" and initialize it
@@ -93,8 +93,8 @@ pub unsafe fn Allocate_1_allocator_i8(alloc_: *mut allocator<i8>, n: usize) -> *
     p
 }
 
-// The pointer must have been previously obtained by calling
-// Allocate<Alignment>(alloc, n).
+/// The pointer must have been previously obtained by calling
+/// Allocate<Alignment>(alloc, n).
 pub unsafe fn Deallocate_1_allocator_i8(alloc_: *mut allocator<i8>, p: *mut rt::c_void, n: usize) {
     // On macOS, "mem_alloc" is a #define with one argument defined in
     // rpc/types.h, so we can't name the variable "mem_alloc" and initialize it
@@ -107,7 +107,7 @@ pub unsafe fn Deallocate_1_allocator_i8(alloc_: *mut allocator<i8>, p: *mut rt::
     );
 }
 
-// A helper function for implementing apply() in map policies.
+/// A helper function for implementing apply() in map policies.
 pub unsafe fn DecomposePair_af1b(f: *mut EqualElement_FastTypeIdType_9acc, p: *mut pair_FastTypeIdType_fn) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
@@ -178,7 +178,7 @@ pub unsafe fn DecomposePair_bafa(
     raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable::call_State_ptr_State_ptr_ref_i32(f, key, k, v)
 }
 
-// A helper function for implementing apply() in set policies.
+/// A helper function for implementing apply() in set policies.
 pub unsafe fn DecomposeValue_f5f0(f: EqualElement_i8_equal_to_u8, arg: *mut u8) -> bool {
     let key = arg as *const u8;
     f.container_internal_call_u8_u8_ref_u8_ref_u8_ref_const_616_9e46e(*key, arg)
@@ -783,7 +783,7 @@ impl HashKey_StringHash_string_1_0 {
         )
     }
 
-    // Static version of the above to pass to type erased functions.
+    /// Static version of the above to pass to type erased functions.
     #[inline]
     pub unsafe fn container_internal_GetHash_void_ptr_usize_9a8a7(data: *mut rt::c_void, seed: usize) -> usize {
         Self::container_internal_call_usize_const_8c9c4(data as *const Self, seed)
@@ -1119,8 +1119,8 @@ impl EqualElement_SnapshotScopeId_b327 {
     }
 }
 
-// Type erased function to apply `Fn` to data inside of the `slot`.
-// The data is expected to have type `T`.
+/// Type erased function to apply `Fn` to data inside of the `slot`.
+/// The data is expected to have type `T`.
 pub unsafe fn TypeErasedApplyToSlotFn_Hash_State_ptr_1_0(
     fn_: *const rt::c_void,
     slot: *mut rt::c_void,

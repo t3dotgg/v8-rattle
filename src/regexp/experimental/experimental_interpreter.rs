@@ -51,6 +51,8 @@ pub unsafe fn SatisfiesAssertion_u8(type_: Assertion_Type, context: base_Vector_
         assertion_type::START_OF_INPUT => return position == 0,
         assertion_type::END_OF_INPUT => return position == context.length(),
         assertion_type::END_OF_BUFFER => {
+            // \Z requires /u, which the experimental engine doesn't accept,
+            // so this assertion type never reaches the interpreter.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         assertion_type::START_OF_LINE => {
@@ -88,6 +90,8 @@ pub unsafe fn SatisfiesAssertion_u16(type_: Assertion_Type, context: base_Vector
         assertion_type::START_OF_INPUT => return position == 0,
         assertion_type::END_OF_INPUT => return position == context.length(),
         assertion_type::END_OF_BUFFER => {
+            // \Z requires /u, which the experimental engine doesn't accept,
+            // so this assertion type never reaches the interpreter.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         assertion_type::START_OF_LINE => {
@@ -156,10 +160,10 @@ pub unsafe fn ToCharacterVector_u16(
 #[derive(Clone, Copy)]
 pub struct FilterGroups {
     pub pc_: i32,
-    // The last clock encountered (either from a quantifier or a capture group).
-    // Any groups whose clock is less then max_clock_ needs to be discarded.
+    /// The last clock encountered (either from a quantifier or a capture group).
+    /// Any groups whose clock is less then max_clock_ needs to be discarded.
     pub max_clock_: usize,
-    // Stores pc_ and max_clock_ when the interpreter enters a node.
+    /// Stores pc_ and max_clock_ when the interpreter enters a node.
     pub pc_stack_: ZoneStack<i32>,
     pub max_clock_stack_: ZoneStack<usize>,
     pub bytecode_: base_Vector_d161b<Instruction>,
@@ -188,6 +192,18 @@ impl FilterGroups {
         bytecode: base_Vector_d161b<Instruction>,
         zone: *mut Zone,
     ) -> base_Vector_02473<i32> {
+        // Capture groups that were not traversed in the last iteration of a
+        // quantifier need to be discarded. In order to determine which groups need
+        // to be discarded, the interpreter maintains a clock, an internal count of
+        // bytecode instructions executed. Whenever it reaches a quantifier or
+        // a capture group, it records the current clock. After a match is found,
+        // the interpreter filters out capture groups that were defined in any other
+        // iteration than the last. To do so, it compares the last clock value of
+        // the group with the last clock value of its parent quantifier/group,
+        // keeping only groups that were defined after the parent quantifier/group
+        // last iteration. The structure of the bytecode used is explained in
+        // `FilterGroupsCompileVisitor` (experimental-compiler.cc).
+
         rt::temp!(t_1, Self);
         Self::ctor(t_1.p(), pc, bytecode, zone);
         Self::Run(t_1.live(), registers, quantifiers_clocks, capture_clocks, lookaround_clocks, filtered_registers)
@@ -202,8 +218,8 @@ impl FilterGroups {
         (*this).bytecode_ = bytecode;
     }
 
-    // Goes back to the parent node, restoring pc_ and max_clock_. If already at
-    // the root of the tree, completes the filtering process.
+    /// Goes back to the parent node, restoring pc_ and max_clock_. If already at
+    /// the root of the tree, completes the filtering process.
     #[inline]
     pub unsafe fn Up(this: *mut Self) {
         if stack_i32_ZoneDeque_i32::__Cr_size_const_0de81(&raw const (*this).pc_stack_.base) > 0 {
@@ -215,7 +231,7 @@ impl FilterGroups {
         }
     }
 
-    // Increments pc_. When at the end of a node, goes back to the parent node.
+    /// Increments pc_. When at the end of a node, goes back to the parent node.
     #[inline]
     pub unsafe fn IncrementPC(this: *mut Self) {
         if Self::IsAtNodeEnd(this) {
@@ -332,65 +348,65 @@ pub struct NfaInterpreter<Character> {
     pub no_gc_: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     pub bytecode_object_: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
     pub bytecode_: base_Vector_d161b<Instruction>,
-    // Number of registers used per thread.
+    /// Number of registers used per thread.
     pub register_count_per_match_: i32,
-    // Number of quantifiers in the regexp.
+    /// Number of quantifiers in the regexp.
     pub quantifier_count_: i32,
     pub input_object_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     pub input_: base_Vector_d161b<Character>,
     pub input_index_: i32,
-    // Global clock counting the total of executed instructions.
+    /// Global clock counting the total of executed instructions.
     pub clock: usize,
-    // pc_last_input_index_[k] records the values of input_index_ the last
-    // time a thread t such that t.pc == k was activated for both values of
-    // consumed_since_last_quantifier. Thus pc_last_input_index.size() ==
-    // bytecode.size(). See also `RunActiveThread`.
+    /// pc_last_input_index_[k] records the values of input_index_ the last
+    /// time a thread t such that t.pc == k was activated for both values of
+    /// consumed_since_last_quantifier. Thus pc_last_input_index.size() ==
+    /// bytecode.size(). See also `RunActiveThread`.
     pub pc_last_input_index_: base_Vector_02473<NfaInterpreter_LastInputIndex<Character>>,
-    // Active threads can potentially (but not necessarily) continue without
-    // input.  Sorted from low to high priority.
+    /// Active threads can potentially (but not necessarily) continue without
+    /// input.  Sorted from low to high priority.
     pub active_threads_: ZoneList<NfaInterpreter_InterpreterThread<Character>>,
-    // The pc of a blocked thread points to an instruction that consumes a
-    // character. Sorted from high to low priority (so the opposite of
-    // `active_threads_`).
+    /// The pc of a blocked thread points to an instruction that consumes a
+    /// character. Sorted from high to low priority (so the opposite of
+    /// `active_threads_`).
     pub blocked_threads_: ZoneList<NfaInterpreter_InterpreterThread<Character>>,
-    // RecyclingZoneAllocator maintains a linked list through freed allocations
-    // for reuse if possible.
+    /// RecyclingZoneAllocator maintains a linked list through freed allocations
+    /// for reuse if possible.
     pub register_array_allocator_: RecyclingZoneAllocator<i32>,
     pub lookaround_match_index_array_allocator_: __Cr_optional_15d95<RecyclingZoneAllocator<i32>>,
     pub lookaround_clock_array_allocator_: __Cr_optional_15d95<RecyclingZoneAllocator<usize>>,
     pub quantifier_array_allocator_: __Cr_optional_15d95<RecyclingZoneAllocator<usize>>,
     pub capture_clock_array_allocator_: __Cr_optional_15d95<RecyclingZoneAllocator<usize>>,
     pub best_match_thread_: __Cr_optional_15d95<NfaInterpreter_InterpreterThread<Character>>,
-    // Stores the match pc, capture pc and direction of each lookaround,
-    // mapped by lookaround id. Computed during the NFA instantiation (see the
-    // constructor). It also serves as a priority list: the compilation ensures
-    // that a lookaround's bytecode appears before the bytecode of all the
-    // lookarounds it contains. Thus lookarounds must be run from the last to the
-    // first (regarding their appearance order) to never execute a lookaround
-    // before one of its child.
+    /// Stores the match pc, capture pc and direction of each lookaround,
+    /// mapped by lookaround id. Computed during the NFA instantiation (see the
+    /// constructor). It also serves as a priority list: the compilation ensures
+    /// that a lookaround's bytecode appears before the bytecode of all the
+    /// lookarounds it contains. Thus lookarounds must be run from the last to the
+    /// first (regarding their appearance order) to never execute a lookaround
+    /// before one of its child.
     pub lookarounds_: ZoneList<NfaInterpreter_LookaroundInfo<Character>>,
-    // Truth table for the lookarounds. lookaround_table_[l][r] indicates
-    // whether the lookaround of index l did complete a match on the position
-    // r.
-    // Only used when `only_captureless_lookbehinds_` is false.
+    /// Truth table for the lookarounds. lookaround_table_[l][r] indicates
+    /// whether the lookaround of index l did complete a match on the position
+    /// r.
+    /// Only used when `only_captureless_lookbehinds_` is false.
     pub lookaround_table_: optional_ZoneVector_ZoneVector_bool,
-    // Truth table for the lookbehinds. lookbehind_table_[k] indicates whether
-    // the lookbehind of index k did complete a match on the current position.
-    // Only used when `only_captureless_lookbehinds_` is true.
+    /// Truth table for the lookbehinds. lookbehind_table_[k] indicates whether
+    /// the lookbehind of index k did complete a match on the current position.
+    /// Only used when `only_captureless_lookbehinds_` is true.
     pub lookbehind_table_: __Cr_optional_695cf<ZoneList<bool>, __optional_move_base_ZoneList_bool_0>,
-    // This indicates whether the regexp only contains captureless lookbehinds. In
-    // that case, it can benefit from a huge optimization, and is available
-    // without the `--experimental_regexp_engine_capture_group_opt` flag.
+    /// This indicates whether the regexp only contains captureless lookbehinds. In
+    /// that case, it can benefit from a huge optimization, and is available
+    /// without the `--experimental_regexp_engine_capture_group_opt` flag.
     pub only_captureless_lookbehinds_: bool,
-    // Whether we are traversing the input from end to start.
+    /// Whether we are traversing the input from end to start.
     pub reverse_: bool,
-    // When computing the `lookaround_table_`, the id of the lookaround
-    // currently being ran.
+    /// When computing the `lookaround_table_`, the id of the lookaround
+    /// currently being ran.
     pub current_lookaround_: i32,
-    // PC of the first FILTER_* instruction. Computed during the NFA
-    // instantiation (see the constructor). May be empty if their are no such
-    // instructions (in the case where there are no capture groups or
-    // quantifiers).
+    /// PC of the first FILTER_* instruction. Computed during the NFA
+    /// instantiation (see the constructor). May be empty if their are no such
+    /// instructions (in the case where there are no capture groups or
+    /// quantifiers).
     pub filter_groups_pc_: __Cr_optional_15d95<i32>,
     pub memory_consumption_per_thread_: usize,
     pub zone_: *mut Zone,
@@ -407,13 +423,13 @@ impl<Character: Copy> NfaInterpreter<Character> {
         optional_ZoneVector_ZoneVector_bool::__Cr_dtor_c5995(&raw mut (*this).lookaround_table_);
     }
 
-    // Change the current input index for future calls to `FindNextMatch`.
+    /// Change the current input index for future calls to `FindNextMatch`.
     #[inline]
     pub unsafe fn SetInputIndex(this: *mut Self, new_input_index: i32) { (*this).input_index_ = new_input_index; }
 
-    // Unblock all blocked_threads_ by feeding them an `input_char`.  Should only
-    // be called with `input_index_` pointing to the character *after*
-    // `input_char` so that `pc_last_input_index_` is updated correctly.
+    /// Unblock all blocked_threads_ by feeding them an `input_char`.  Should only
+    /// be called with `input_index_` pointing to the character *after*
+    /// `input_char` so that `pc_last_input_index_` is updated correctly.
     #[inline]
     pub unsafe fn FlushBlockedThreads(this: *mut Self, input_char: u16) {
         // The threads in blocked_threads_ are sorted from high to low priority,
@@ -472,8 +488,8 @@ impl<Character: Copy> NfaInterpreter<Character> {
         >::__Cr_has_value_const_8f61d(&raw const (*this).best_match_thread_.base.base.base.base.base)
     }
 
-    // Checks that the approximative memory usage does not go past a fixed
-    // threshold. Returns the appropriate error code.
+    /// Checks that the approximative memory usage does not go past a fixed
+    /// threshold. Returns the appropriate error code.
     #[inline]
     pub unsafe fn CheckMemoryConsumption(this: *mut Self) -> i32 {
         // Computes an approximation of the total current memory usage of the
@@ -708,9 +724,9 @@ impl<Character: Copy> NfaInterpreter<Character> {
         );
     }
 
-    // Creates an `InterpreterThread` at the given pc and allocates its arrays.
-    // The register array is initialized to `kUndefinedRegisterValue`. The clocks'
-    // arrays are set to `nullptr` if irrelevant, or initialized to 0.
+    /// Creates an `InterpreterThread` at the given pc and allocates its arrays.
+    /// The register array is initialized to `kUndefinedRegisterValue`. The clocks'
+    /// arrays are set to `nullptr` if irrelevant, or initialized to 0.
     #[inline]
     pub unsafe fn NewEmptyThread(this: *mut Self, pc: i32) -> NfaInterpreter_InterpreterThread<Character> {
         if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
@@ -744,9 +760,9 @@ impl<Character: Copy> NfaInterpreter<Character> {
         }
     }
 
-    // Creates an `InterpreterThread` at the given pc and allocates its arrays.
-    // The clocks' arrays are set to `nullptr` if irrelevant. All arrays are left
-    // uninitialized.
+    /// Creates an `InterpreterThread` at the given pc and allocates its arrays.
+    /// The clocks' arrays are set to `nullptr` if irrelevant. All arrays are left
+    /// uninitialized.
     #[inline]
     pub unsafe fn NewUninitializedThread(this: *mut Self, pc: i32) -> NfaInterpreter_InterpreterThread<Character> {
         if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool() {
@@ -793,19 +809,19 @@ impl<Character: Copy> NfaInterpreter<Character> {
         }
     }
 
-    // It is redundant to have two threads t, t0 execute at the same PC and
-    // consumed_since_last_quantifier values, because one of t, t0 matches iff the
-    // other does.  We can thus discard the one with lower priority.  We check
-    // whether a thread executed at some PC value by recording for every possible
-    // value of PC what the value of input_index_ was the last time a thread
-    // executed at PC. If a thread tries to continue execution at a PC value that
-    // we have seen before at the current input index, we abort it. (We execute
-    // threads with higher priority first, so the second thread is guaranteed to
-    // have lower priority.)
-    //
-    // Check whether we've seen an active thread with a given pc and
-    // consumed_since_last_quantifier value since the last increment of
-    // `input_index_`.
+    /// It is redundant to have two threads t, t0 execute at the same PC and
+    /// consumed_since_last_quantifier values, because one of t, t0 matches iff the
+    /// other does.  We can thus discard the one with lower priority.  We check
+    /// whether a thread executed at some PC value by recording for every possible
+    /// value of PC what the value of input_index_ was the last time a thread
+    /// executed at PC. If a thread tries to continue execution at a PC value that
+    /// we have seen before at the current input index, we abort it. (We execute
+    /// threads with higher priority first, so the second thread is guaranteed to
+    /// have lower priority.)
+    ///
+    /// Check whether we've seen an active thread with a given pc and
+    /// consumed_since_last_quantifier value since the last increment of
+    /// `input_index_`.
     #[inline]
     pub unsafe fn IsPcProcessed(
         this: *mut Self,
@@ -826,8 +842,8 @@ impl<Character: Copy> NfaInterpreter<Character> {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Mark a pc as having been processed since the last increment of
-    // `input_index_`.
+    /// Mark a pc as having been processed since the last increment of
+    /// `input_index_`.
     #[inline]
     pub unsafe fn MarkPcProcessed(
         this: *mut Self,
@@ -848,6 +864,100 @@ impl<Character: Copy> NfaInterpreter<Character> {
 }
 
 impl NfaInterpreter<u8> {
+    // Executes a bytecode program in breadth-first mode, without backtracking.
+    // `Character` can be instantiated with `uint8_t` or `base::uc16` for one byte
+    // or two byte input strings.
+    //
+    // In contrast to the backtracking implementation, this has linear time
+    // complexity in the length of the input string. Breadth-first mode means
+    // that threads are executed in lockstep with respect to their input
+    // position, i.e. the threads share a common input index.  This is similar
+    // to breadth-first simulation of a non-deterministic finite automaton (nfa),
+    // hence the name of the class.
+    //
+    // To follow the semantics of a backtracking VM implementation, we have to be
+    // careful about whether we stop execution when a thread executes ACCEPT.
+    // For example, consider execution of the bytecode generated by the regexp
+    //
+    //   r = /abc|..|[a-c]{10,}/
+    //
+    // on input "abcccccccccccccc".  Clearly the three alternatives
+    // - /abc/
+    // - /../
+    // - /[a-c]{10,}/
+    // all match this input.  A backtracking implementation will report "abc" as
+    // match, because it explores the first alternative before the others.
+    //
+    // However, if we execute breadth first, then we execute the 3 threads
+    // - t1, which tries to match /abc/
+    // - t2, which tries to match /../
+    // - t3, which tries to match /[a-c]{10,}/
+    // in lockstep i.e. by iterating over the input and feeding all threads one
+    // character at a time.  t2 will execute an ACCEPT after two characters,
+    // while t1 will only execute ACCEPT after three characters. Thus we find a
+    // match for the second alternative before a match of the first alternative.
+    //
+    // This shows that we cannot always stop searching as soon as some thread t
+    // executes ACCEPT:  If there is a thread u with higher priority than t, then
+    // it must be finished first.  If u produces a match, then we can discard the
+    // match of t because matches produced by threads with higher priority are
+    // preferred over matches of threads with lower priority.  On the other hand,
+    // we are allowed to abort all threads with lower priority than t if t
+    // produces a match: Such threads can only produce worse matches.  In the
+    // example above, we can abort t3 after two characters because of t2's match.
+    //
+    // Thus the interpreter keeps track of a priority-ordered list of threads.
+    // If a thread ACCEPTs, all threads with lower priority are discarded, and
+    // the search continues with the threads with higher priority.  If no threads
+    // with high priority are left, we return the match that was produced by the
+    // ACCEPTing thread with highest priority.
+    //
+    // The handling of lookarounds is split into two cases: either there are only
+    // captureless lookbehinds, or other lookarounds are present (capturing and/or
+    // lookaheads). The latter case require the
+    // `experimental_regexp_engine_capture_group_opt` flag to be set. The bytecode
+    // for both cases is similar, and the interpreter will choose which algorithm
+    // to use when iterating over the bytecode in the constructor.
+    //
+    // In the first case (caputreless lookbehinds), the interpreter will run each
+    // lookbehinds in a thread, in parrallel to the main expression, and those
+    // threads will write into the `lookbehind_table_` when they find a match.
+    //
+    // In the second case, before running the main expression, the interpreter
+    // builds a table indicating at each index of the input which lookaround does
+    // match, therefore having a size of input_size x lookaround_count. It is
+    // constructed before starting the search, by running each lookaround's
+    // automaton independently on the whole input. Since a lookaround may depend
+    // on others, it is imperative to run them in a correct order, starting from
+    // those not containing any other. This order is inferred from the order in
+    // which the lookarounds' automata appear in the bytecode. Once the table is
+    // completed, the interpreter runs the main expression's bytecode to find a
+    // match.
+    //
+    // The lookaround's automaton ends with the `WRITE_LOOKAROUND_TABLE`
+    // instruction, setting the corresponding boolean of the lookaround table to
+    // true. Since the compiler appends a /.*/ at the beginning of the
+    // lookaround's automaton, the search starts with exactly one thread, and
+    // destroys those after reaching the write instruction. To work on lookaheads,
+    // they need to be ran in reverse, such that they end their match on the input
+    // where they are required, and the compiler produces their automata reversed.
+    //
+    // Once the interpreter has found a match, it still needs to compute the
+    // captures from groups within lookarounds. To achieve this, it runs each
+    // lookaround's automaton on the index where it was matched, and recovers the
+    // resulting capture groups. Once again, the lookarounds need to be run in a
+    // particular order, from parents to children, such that the lookarounds
+    // requiring other ones can add those to the list of lookarounds to capture.
+    // Since the threads only retains the index where the lookaround matched,
+    // lookbehinds need to be reversed. Again the compiler produces their automata
+    // reversed.
+    //
+    // As the lookaround table construction and the capture require automata in
+    // different directions, the compiler produces two automata per lookaround,
+    // delimited by the `START_LOOKAROUND` and `END_LOOKAROUND` instructions, and
+    // with the separation occurring right after the `WRITE_LOOKAROUND_TABLE`
+    // instruction.
+
     #[inline]
     pub unsafe fn local_ctor_Isolate_ptr_CallOrigin_Tagged_TrustedByteArray__18e16(
         this: *mut Self,
@@ -1027,6 +1137,11 @@ impl NfaInterpreter<u8> {
                 &raw mut (*this).capture_clock_array_allocator_,
                 &raw mut (*this).zone_,
             );
+            // RegisterArray
+            // QuantifierClockArray
+            // CaptureClockArray
+            // LookaroundClockArray
+            // LookaroundMatchIndexArray
             (*this).memory_consumption_per_thread_ = ((*this).register_count_per_match_ as usize)
                 .wrapping_mul(size_of::<i32>())
                 .wrapping_add(((*this).quantifier_count_ as usize).wrapping_mul(size_of::<usize>()))
@@ -1048,6 +1163,11 @@ impl NfaInterpreter<u8> {
         );
     }
 
+    /// Finds matches and writes their concatenated capture registers to
+    /// `output_registers`.  `output_registers[i]` has to be valid for all i <
+    /// output_register_count.  The search continues until all remaining matches
+    /// have been found or there is no space left in `output_registers`.  Returns
+    /// the number of matches found.
     #[inline]
     pub unsafe fn local_FindMatches_i32_ptr_i32_2160f(
         this: *mut Self,
@@ -1158,6 +1278,7 @@ impl NfaInterpreter<u8> {
         RegExp::kInternalRegExpSuccess
     }
 
+    /// Update the capture groups for matched lookarounds.
     #[inline]
     pub unsafe fn local_FillLookaroundCaptures_InterpreterThread_ref_ba50b(
         this: *mut Self,
@@ -1219,6 +1340,8 @@ impl NfaInterpreter<u8> {
                 if err_code != RegExp::kInternalRegExpSuccess {
                     return err_code;
                 }
+                // The lookaround has already been matched once on this position during
+                // the match research.
                 NfaInterpreter_InterpreterThread::<u8>::op_assign(
                     main_thread,
                     __Cr_optional_15d95::<NfaInterpreter_InterpreterThread<u8>>::__Cr_op_deref_c7901(
@@ -1282,6 +1405,9 @@ impl NfaInterpreter<u8> {
         RegExp::kInternalRegExpSuccess
     }
 
+    /// Handles pending interrupts if there are any.  Returns
+    /// RegExp::kInternalRegExpSuccess if execution can continue, and an error
+    /// code otherwise.
     #[inline]
     pub unsafe fn local_HandleInterrupts_ab2a8(this: *mut Self) -> i32 {
         let mut check = StackLimitCheck::new((*this).isolate_);
@@ -1341,6 +1467,11 @@ impl NfaInterpreter<u8> {
         RegExp::kInternalRegExpSuccess
     }
 
+    /// Find the next match and return the corresponding capture registers and
+    /// write its capture registers to `best_match_thread_`.  The search starts
+    /// at the current `input_index_`.  Returns RegExp::kInternalRegExpSuccess if
+    /// execution could finish regularly (with or without a match) and an error
+    /// code due to interrupt otherwise.
     #[inline]
     pub unsafe fn local_FindNextMatch_9457c(this: *mut Self) -> i32 {
         // TODO(mbid,v8:10765): Can we get around resetting `pc_last_input_index_`
@@ -1416,6 +1547,12 @@ impl NfaInterpreter<u8> {
         RegExp::kInternalRegExpSuccess
     }
 
+    /// Run an active thread `t` until it executes a CONSUME_RANGE or ACCEPT
+    /// or RANGE_COUNT instruction, or its PC value was already processed.
+    /// - If processing of `t` can't continue because of CONSUME_RANGE or
+    ///   RANGE_COUNT, it is pushed on `blocked_threads_`.
+    /// - If `t` executes ACCEPT, set `best_match` according to `t.match_begin` and
+    ///   the current input index. All remaining `active_threads_` are discarded.
     #[inline]
     pub unsafe fn local_RunActiveThread_InterpreterThread_3e7a5(
         this: *mut Self,
@@ -1427,6 +1564,10 @@ impl NfaInterpreter<u8> {
             let _cmp = CmpLTImpl_i32_usize(t.pc, (*this).bytecode_.size());
             rt::check!(_cmp, V8_Fatal, c"t.pc < bytecode_.size()");
             (*this).clock = (*this).clock.wrapping_add(1);
+            // Since the clock is a `uint64_t`, it is almost guaranteed
+            // not to overflow. An `uint64_t` being at least 64 bits, it
+            // would take at least a hundred years to overflow if the clock was
+            // incremented at each cycle of a 3 GHz processor.
             if Self::IsPcProcessed(this, t.pc, t.consumed_since_last_quantifier) {
                 Self::DestroyThread(this, t);
                 return RegExp::kInternalRegExpSuccess;
@@ -1607,6 +1748,10 @@ impl NfaInterpreter<u8> {
                     return RegExp::kInternalRegExpSuccess;
                 }
                 Instruction::WRITE_LOOKAROUND_TABLE => {
+                    // Reaching this instruction means that the current lookaround thread
+                    // has found a match and needs to be destroyed. Since the lookaround
+                    // is verified at this position, we update the `lookaround_table_`.
+
                     if !(*this).only_captureless_lookbehinds_ {
                         let _cmp = CmpLTImpl_u32_usize(
                             (*this).current_lookaround_ as u32,
@@ -1643,6 +1788,11 @@ impl NfaInterpreter<u8> {
                     return RegExp::kInternalRegExpSuccess;
                 }
                 Instruction::READ_LOOKAROUND_TABLE => {
+                    // Destroy the thread if the corresponding lookaround did or did not
+                    // complete a match at the current position (depending on whether or
+                    // not the lookaround is positive). The lookaround priority list
+                    // ensures that all the relevant lookarounds has already been run.
+
                     if !(*this).only_captureless_lookbehinds_ {
                         let _cmp = CmpLTImpl_u32_usize(
                             (*inst.payload.lookaround()).index(),
@@ -1698,6 +1848,9 @@ impl NfaInterpreter<u8> {
         }
     }
 
+    /// Run each active thread until it can't continue without further input.
+    /// `active_threads_` is empty afterwards.  `blocked_threads_` are sorted from
+    /// low to high priority.
     #[inline]
     pub unsafe fn local_RunActiveThreads_74ee5(this: *mut Self) -> i32 {
         while !ZoneList::<NfaInterpreter_InterpreterThread<u8>>::is_empty(&raw const (*this).active_threads_) {
@@ -1939,6 +2092,11 @@ impl NfaInterpreter<u16> {
                 &raw mut (*this).capture_clock_array_allocator_,
                 &raw mut (*this).zone_,
             );
+            // RegisterArray
+            // QuantifierClockArray
+            // CaptureClockArray
+            // LookaroundClockArray
+            // LookaroundMatchIndexArray
             (*this).memory_consumption_per_thread_ = ((*this).register_count_per_match_ as usize)
                 .wrapping_mul(size_of::<i32>())
                 .wrapping_add(((*this).quantifier_count_ as usize).wrapping_mul(size_of::<usize>()))
@@ -2131,6 +2289,8 @@ impl NfaInterpreter<u16> {
                 if err_code != RegExp::kInternalRegExpSuccess {
                     return err_code;
                 }
+                // The lookaround has already been matched once on this position during
+                // the match research.
                 NfaInterpreter_InterpreterThread::<u16>::op_assign(
                     main_thread,
                     __Cr_optional_15d95::<NfaInterpreter_InterpreterThread<u16>>::__Cr_op_deref_c7901(
@@ -2339,6 +2499,10 @@ impl NfaInterpreter<u16> {
             let _cmp = CmpLTImpl_i32_usize(t.pc, (*this).bytecode_.size());
             rt::check!(_cmp, V8_Fatal, c"t.pc < bytecode_.size()");
             (*this).clock = (*this).clock.wrapping_add(1);
+            // Since the clock is a `uint64_t`, it is almost guaranteed
+            // not to overflow. An `uint64_t` being at least 64 bits, it
+            // would take at least a hundred years to overflow if the clock was
+            // incremented at each cycle of a 3 GHz processor.
             if Self::IsPcProcessed(this, t.pc, t.consumed_since_last_quantifier) {
                 Self::DestroyThread(this, t);
                 return RegExp::kInternalRegExpSuccess;
@@ -2519,6 +2683,10 @@ impl NfaInterpreter<u16> {
                     return RegExp::kInternalRegExpSuccess;
                 }
                 Instruction::WRITE_LOOKAROUND_TABLE => {
+                    // Reaching this instruction means that the current lookaround thread
+                    // has found a match and needs to be destroyed. Since the lookaround
+                    // is verified at this position, we update the `lookaround_table_`.
+
                     if !(*this).only_captureless_lookbehinds_ {
                         let _cmp = CmpLTImpl_u32_usize(
                             (*this).current_lookaround_ as u32,
@@ -2555,6 +2723,11 @@ impl NfaInterpreter<u16> {
                     return RegExp::kInternalRegExpSuccess;
                 }
                 Instruction::READ_LOOKAROUND_TABLE => {
+                    // Destroy the thread if the corresponding lookaround did or did not
+                    // complete a match at the current position (depending on whether or
+                    // not the lookaround is positive). The lookaround priority list
+                    // ensures that all the relevant lookarounds has already been run.
+
                     if !(*this).only_captureless_lookbehinds_ {
                         let _cmp = CmpLTImpl_u32_usize(
                             (*inst.payload.lookaround()).index(),
@@ -2667,33 +2840,33 @@ impl NfaInterpreter<u16> {
     }
 }
 
-// The state of a "thread" executing experimental regexp bytecode.  (Not to
-// be confused with an OS thread.)
+/// The state of a "thread" executing experimental regexp bytecode.  (Not to
+/// be confused with an OS thread.)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NfaInterpreter_InterpreterThread<Character> {
-    // This thread's program counter, i.e. the index within `bytecode_` of the
-    // next instruction to be executed.
+    /// This thread's program counter, i.e. the index within `bytecode_` of the
+    /// next instruction to be executed.
     pub pc: i32,
-    // Pointer to the array of registers, which is always size
-    // `register_count_per_match_`.  Should be deallocated with
-    // `register_array_allocator_`.
+    /// Pointer to the array of registers, which is always size
+    /// `register_count_per_match_`.  Should be deallocated with
+    /// `register_array_allocator_`.
     pub register_array_begin: *mut i32,
-    // Pointer to an array containing the input index when the thread did match
-    // a lookaround. Should be deallocated with
-    // `lookaround_match_index_array_allocator_`.
+    /// Pointer to an array containing the input index when the thread did match
+    /// a lookaround. Should be deallocated with
+    /// `lookaround_match_index_array_allocator_`.
     pub lookaround_match_index_array_begin: *mut i32,
-    // Pointer to an array containing the clock when the
-    // register/quantifier/lookaround was last saved.  Should be deallocated
-    // with, respectively, `quantifier_array_allocator_`,
-    // `capture_clock_array_allocator_` and `lookaround_clock_array_allocator_`.
+    /// Pointer to an array containing the clock when the
+    /// register/quantifier/lookaround was last saved.  Should be deallocated
+    /// with, respectively, `quantifier_array_allocator_`,
+    /// `capture_clock_array_allocator_` and `lookaround_clock_array_allocator_`.
     pub quantifier_clock_array_begin: *mut usize,
     pub captures_clock_array_begin: *mut usize,
     pub lookaround_clock_array_begin: *mut usize,
-    // Describe whether the thread consumed a character since it last entered a
-    // quantifier. Since quantifier iterations that match the empty string are
-    // not allowed, we need to distinguish threads that are allowed to exit a
-    // quantifier iteration from those that are not.
+    /// Describe whether the thread consumed a character since it last entered a
+    /// quantifier. Since quantifier iterations that match the empty string are
+    /// not allowed, we need to distinguish threads that are allowed to exit a
+    /// quantifier iteration from those that are not.
     pub consumed_since_last_quantifier: NfaInterpreter_InterpreterThread_ConsumedCharacter,
     pub _of: std::marker::PhantomData<Character>,
 }
@@ -2742,9 +2915,9 @@ pub mod nfa_interpreter_interpreter_thread_consumed_character {
 
 pub const NfaInterpreter_RunActiveThreadsToEnd_kTicksBetweenInterruptHandling: i32 = 64;
 
-// Stores the last input index at which a thread was activated for a given pc.
-// Two values are stored, depending on the value
-// consumed_since_last_quantifier of the thread.
+/// Stores the last input index at which a thread was activated for a given pc.
+/// Two values are stored, depending on the value
+/// consumed_since_last_quantifier of the thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NfaInterpreter_LastInputIndex<Character> {
@@ -2773,6 +2946,12 @@ pub struct NfaInterpreter_LookaroundInfo<Character> {
 }
 
 impl ExperimentalRegExpInterpreter {
+    /// Executes a bytecode program in breadth-first NFA mode, without
+    /// backtracking, to find matching substrings.  Tries to find up to
+    /// `max_match_num` matches in `input`, starting at `start_index`.  Returns
+    /// the actual number of matches found.  The boundaries of matching subranges
+    /// are written to `matches_out`.  Provided in variants for one-byte and
+    /// two-byte strings.
     pub unsafe fn FindMatches(
         isolate: *mut Isolate,
         call_origin: RegExp_CallOrigin,

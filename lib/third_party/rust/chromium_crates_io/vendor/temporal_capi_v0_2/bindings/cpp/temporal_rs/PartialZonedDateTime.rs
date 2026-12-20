@@ -42,6 +42,10 @@ impl temporal_rs_PartialZonedDateTime {
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_PartialZonedDateTime {
+        // .date =
+        // .time =
+        // .offset =
+        // .timezone =
         capi_PartialZonedDateTime {
             date: temporal_rs_PartialDate::AsFFI(&raw const (*this).date),
             time: temporal_rs_PartialTime::AsFFI(&raw const (*this).time),

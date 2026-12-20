@@ -126,14 +126,14 @@ pub unsafe fn __RT_impl_Runtime_SymbolDescriptiveString(args: Arguments<0>, isol
         );
     }
     IncrementalStringBuilder::AppendCharacter(builder, b')');
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
-    if !IncrementalStringBuilder::Finish(builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_2 = isolate;
+    if !IncrementalStringBuilder::Finish(builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn Runtime_SymbolIsPrivate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {

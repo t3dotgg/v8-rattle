@@ -40,6 +40,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
+/// Verify that Cancel() on a job stops running the worker task and causes
+/// current workers to yield.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_CancelJob_Test {
@@ -79,6 +81,8 @@ impl DefaultJobTest_CancelJob_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const DefaultJobTest_CancelJob_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that Cancel() on a job stops running the worker task and causes
+        // current workers to yield.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -140,6 +144,7 @@ impl DefaultJobTest_CancelJob_Test {
             }
         }
         DefaultJobState::CancelAndWait(state.op_arrow());
+        // Workers should return and this test should not hang.
     }
 }
 
@@ -204,8 +209,8 @@ pub const DefaultJobTest_CancelJob_Test_TestBody_kMaxTask: usize = 4;
 pub static DefaultJobTest_CancelJob_Test_TestBody_kMaxTask_: rt::Const<usize> =
     rt::Const::new(DefaultJobTest_CancelJob_Test_TestBody_kMaxTask);
 
-// This Job notifies |threads_running| once started and loops until
-// ShouldYield() returns true, and then returns.
+/// This Job notifies |threads_running| once started and loops until
+/// ShouldYield() returns true, and then returns.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_CancelJob_Test_TestBody_JobTest {
@@ -283,6 +288,8 @@ impl DefaultJobTest_CancelJob_Test_TestBody_JobTest {
     }
 }
 
+/// Verify that Join() on a job contributes to max concurrency and waits for all
+/// workers to return.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_JoinJobContributes_Test {
@@ -323,6 +330,8 @@ impl DefaultJobTest_JoinJobContributes_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const DefaultJobTest_JoinJobContributes_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that Join() on a job contributes to max concurrency and waits for all
+        // workers to return.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -442,8 +451,8 @@ pub const DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask: usize = 4;
 pub static DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask_: rt::Const<usize> =
     rt::Const::new(DefaultJobTest_JoinJobContributes_Test_TestBody_kMaxTask);
 
-// This Job notifies |threads_running| once started and blocks on a barrier
-// until kMaxTask + 1 threads reach that point, and then returns.
+/// This Job notifies |threads_running| once started and blocks on a barrier
+/// until kMaxTask + 1 threads reach that point, and then returns.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
@@ -520,6 +529,8 @@ impl DefaultJobTest_JoinJobContributes_Test_TestBody_JobTest {
     }
 }
 
+/// Verify that Join() on a job that uses |worker_count| eventually converges
+/// and doesn't hang.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_WorkerCount_Test {
@@ -559,6 +570,8 @@ impl DefaultJobTest_WorkerCount_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const DefaultJobTest_WorkerCount_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that Join() on a job that uses |worker_count| eventually converges
+        // and doesn't hang.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -676,7 +689,7 @@ pub const DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask: usize = 4;
 pub static DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask_: rt::Const<usize> =
     rt::Const::new(DefaultJobTest_WorkerCount_Test_TestBody_kMaxTask);
 
-// This Job spawns a workers until the first worker task completes.
+/// This Job spawns a workers until the first worker task completes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
@@ -747,6 +760,8 @@ impl DefaultJobTest_WorkerCount_Test_TestBody_JobTest {
     }
 }
 
+/// Verify that calling NotifyConcurrencyIncrease() (re-)schedules tasks with the
+/// intended concurrency.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
@@ -789,6 +804,8 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const DefaultJobTest_JobNotifyConcurrencyIncrease_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that calling NotifyConcurrencyIncrease() (re-)schedules tasks with the
+        // intended concurrency.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -945,8 +962,8 @@ pub const DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask: us
 pub static DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask_: rt::Const<usize> =
     rt::Const::new(DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_kMaxTask);
 
-// This Job notifies |threads_running| once started and blocks on a barrier
-// until kMaxTask threads reach that point, and then returns.
+/// This Job notifies |threads_running| once started and blocks on a barrier
+/// until kMaxTask threads reach that point, and then returns.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
@@ -1029,6 +1046,7 @@ impl DefaultJobTest_JobNotifyConcurrencyIncrease_Test_TestBody_JobTest {
     }
 }
 
+/// Verify that Join() doesn't contribute if the Job is already finished.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_FinishBeforeJoin_Test {
@@ -1069,6 +1087,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const DefaultJobTest_FinishBeforeJoin_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that Join() doesn't contribute if the Job is already finished.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1219,7 +1238,7 @@ pub const DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask: usize = 4;
 pub static DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask_: rt::Const<usize> =
     rt::Const::new(DefaultJobTest_FinishBeforeJoin_Test_TestBody_kMaxTask);
 
-// This Job notifies |threads_running| once started and returns.
+/// This Job notifies |threads_running| once started and returns.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
@@ -1282,6 +1301,7 @@ impl DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
         (*this).worker_count = (*this).worker_count.wrapping_add(1);
+        // Assert that main thread doesn't contribute in this test.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_i32_i32(
@@ -1322,6 +1342,8 @@ impl DefaultJobTest_FinishBeforeJoin_Test_TestBody_JobTest {
     }
 }
 
+/// Verify that destroying a DefaultJobHandle triggers a DCHECK if neither Join()
+/// or Cancel() was called.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultJobTest_LeakHandle_Test {
@@ -1361,6 +1383,8 @@ impl DefaultJobTest_LeakHandle_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const DefaultJobTest_LeakHandle_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that destroying a DefaultJobHandle triggers a DCHECK if neither Join()
+        // or Cancel() was called.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

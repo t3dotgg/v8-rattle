@@ -8,8 +8,8 @@ use crate::src::compiler::graph_trimmer::GraphTrimmer;
 use crate::src::compiler::node::Node;
 
 impl GraphTrimmer {
-    // Trim nodes in the {graph} that are not reachable from either {graph->end()}
-    // or any of the roots in the sequence [{begin},{end}[.
+    /// Trim nodes in the {graph} that are not reachable from either {graph->end()}
+    /// or any of the roots in the sequence [{begin},{end}[.
     #[inline]
     pub unsafe fn TrimGraph_const_Node_ptr_ptr(this: *mut Self, mut begin: *const *mut Node, end: *const *mut Node) {
         while begin != end {

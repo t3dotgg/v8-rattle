@@ -2300,6 +2300,7 @@ impl FuncNameInferenceTest_NamedInAnonymousClosure_Test {
     pub unsafe fn dtor(this: *mut Self) { FuncNameInferenceTest::dtor(this as *mut FuncNameInferenceTest); }
 }
 
+/// See http://code.google.com/p/v8/issues/detail?id=380
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuncNameInferenceTest_Issue380_Test {
@@ -2341,6 +2342,7 @@ impl FuncNameInferenceTest_Issue380_Test {
         FuncNameInferenceTest::ctor(this as *mut FuncNameInferenceTest);
         *(this as *mut *const rt::Table) =
             &raw const FuncNameInferenceTest_Issue380_Test_VTABLE.0.0.slots as *const rt::Table;
+        // See http://code.google.com/p/v8/issues/detail?id=380
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

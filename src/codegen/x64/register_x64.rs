@@ -39,8 +39,8 @@ impl Register {
     #[inline]
     pub unsafe fn high_bit(self) -> i32 { self.base.code() as i32 >> 3 }
 
-    // Return the 3 low bits of the register code.  Used when encoding registers
-    // in modR/M, SIB, and opcode bytes.
+    /// Return the 3 low bits of the register code.  Used when encoding registers
+    /// in modR/M, SIB, and opcode bytes.
     #[inline]
     pub unsafe fn low_bits(self) -> i32 { (self.base.code() & 7) as i32 }
 
@@ -48,8 +48,8 @@ impl Register {
     pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase::<Self>::new(code) } }
 }
 
-// Register that store tagged value. Tagged value is in compressed form when
-// pointer compression is enabled.
+/// Register that store tagged value. Tagged value is in compressed form when
+/// pointer compression is enabled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedRegister {
@@ -64,7 +64,7 @@ impl TaggedRegister {
     pub unsafe fn reg(this: *mut Self) -> Register { (*this).reg_ }
 }
 
-// Assign |source| value to |no_reg| and return the |source|'s previous value.
+/// Assign |source| value to |no_reg| and return the |source|'s previous value.
 #[inline]
 pub unsafe fn ReassignRegister_XMMRegister(source: *mut XMMRegister) -> XMMRegister {
     let result = *source;
@@ -107,12 +107,12 @@ pub const rsp: Register = Register { base: RegisterBase::<Register> { reg_code_:
 pub const no_reg: Register =
     Register { base: RegisterBase::<Register> { reg_code_: -1, _of: std::marker::PhantomData } };
 
-// AMD64 calling convention
+/// AMD64 calling convention
 pub static kCArgRegs: rt::Const<[Register; 6]> = rt::Const::new([rdi, rsi, rdx, rcx, r8, r9]);
 
-pub const kRegisterPassedArguments: i32 = size_of::<[i8; 6]>() as i32;
+pub const kRegisterPassedArguments: i32 = rt::len(kCArgRegs.p()) as i32;
 
-// Returns the number of padding slots needed for stack pointer alignment.
+/// Returns the number of padding slots needed for stack pointer alignment.
 #[inline]
 pub unsafe fn ArgumentPaddingSlots(argument_count: i32) -> i32 { 0 }
 
@@ -144,18 +144,18 @@ pub struct XMMRegister {
 }
 
 impl XMMRegister {
-    // Return the fifth bit of the register code as a 0 or 1. Used together with
-    // high_bit() to encode xmm16-31 in the EVEX prefix.
+    /// Return the fifth bit of the register code as a 0 or 1. Used together with
+    /// high_bit() to encode xmm16-31 in the EVEX prefix.
     #[inline]
     pub unsafe fn bit4(self) -> i32 { (self.base.code() as i32 >> 4) & 1 }
 
-    // Return the high bit of the register code as a 0 or 1.  Used often
-    // when constructing the REX prefix byte.
+    /// Return the high bit of the register code as a 0 or 1.  Used often
+    /// when constructing the REX prefix byte.
     #[inline]
     pub unsafe fn high_bit(self) -> i32 { self.base.code() as i32 >> 3 }
 
-    // Return the 3 low bits of the register code.  Used when encoding registers
-    // in modR/M, SIB, and opcode bytes.
+    /// Return the 3 low bits of the register code.  Used when encoding registers
+    /// in modR/M, SIB, and opcode bytes.
     #[inline]
     pub unsafe fn low_bits(self) -> i32 { (self.base.code() & 7) as i32 }
 
@@ -266,6 +266,7 @@ pub const ymm8: YMMRegister = YMMRegister { base: xmm8 };
 
 pub const ymm9: YMMRegister = YMMRegister { base: xmm9 };
 
+/// Define {RegisterName} methods for the register types.
 pub static RegisterName_Names_354: rt::Const<[*const i8; 16]> = rt::Const::new([
     c"rax".as_ptr(),
     c"rcx".as_ptr(),
@@ -287,6 +288,7 @@ pub static RegisterName_Names_354: rt::Const<[*const i8; 16]> = rt::Const::new([
 
 #[inline]
 pub unsafe fn RegisterName(reg: Register) -> *const i8 {
+    // Define {RegisterName} methods for the register types.
     if reg.base.is_valid() {
         *(RegisterName_Names_354.p() as *const *const i8).offset(reg.base.code() as isize)
     } else {
@@ -392,17 +394,19 @@ pub const kWasmImplicitArgRegister: Register = rsi;
 
 pub const kWasmTrapHandlerFaultAddressRegister: Register = r10;
 
-// Default scratch register used by MacroAssembler (and other code that needs
-// a spare register). The register isn't callee save, and not used by the
-// function calling convention.
+/// Default scratch register used by MacroAssembler (and other code that needs
+/// a spare register). The register isn't callee save, and not used by the
+/// function calling convention.
 pub const kScratchRegister: Register = r10;
 
 pub const kScratchDoubleReg: XMMRegister = xmm15;
 
 pub const kScratchSimd256Reg: YMMRegister = ymm15;
 
+/// callee save
 pub const kRootRegister: Register = r13;
 
+/// callee save
 pub const kPtrComprCageBaseRegister: Register = r14;
 
 pub const kFPReturnRegister0: XMMRegister = xmm0;

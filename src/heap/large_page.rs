@@ -26,7 +26,8 @@ use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::allocation::VirtualMemory;
 
 impl LargePage {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn FromHeapObject(i: *mut Isolate, o: Tagged_HeapObject) -> *mut Self {
         SbxCast_LargePage_BasePage(BasePage::FromHeapObject_Isolate_ptr(i, o), SourceLocation::CurrentIfDebug())
@@ -99,9 +100,9 @@ impl LargePage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { MutablePage::dtor(this as *mut MutablePage); }
 
-    // A limit to guarantee that we do not overflow typed slot offset in the old
-    // to old remembered set. Note that this limit is higher than what assembler
-    // already imposes on x64 and ia32 architectures.
+    /// A limit to guarantee that we do not overflow typed slot offset in the old
+    /// to old remembered set. Note that this limit is higher than what assembler
+    /// already imposes on x64 and ia32 architectures.
     pub const kMaxCodePageSize: i32 = 512 * MB;
 
     #[inline]

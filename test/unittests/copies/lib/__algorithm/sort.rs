@@ -32,6 +32,7 @@ use crate::third_party::re2::src::re2::regexp::Regexp;
 use crate::third_party::re2::src::re2::set::RE2_Set_Compile_Lambda;
 use crate::third_party::re2::src::re2::sparse_array::SparseArray_IndexValue;
 
+/// x <= y && y <= z
 #[inline]
 pub unsafe fn __sort3_bd2f(
     __x: *mut RegexpDFA_State_StateTransition,
@@ -39,25 +40,32 @@ pub unsafe fn __sort3_bd2f(
     __z: *mut RegexpDFA_State_StateTransition,
     __c: *mut RegexpDFA_BuildEntireDFA_Lambda_322,
 ) -> bool {
+    // if x <= y
     if !RegexpDFA_BuildEntireDFA_Lambda_322::call(__c, __y, __x) {
+        // if y <= z
         if !RegexpDFA_BuildEntireDFA_Lambda_322::call(__c, __z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if RegexpDFA_BuildEntireDFA_Lambda_322::call(__c, __y, __x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if RegexpDFA_BuildEntireDFA_Lambda_322::call(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if RegexpDFA_BuildEntireDFA_Lambda_322::call(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_StateTransition_ptr_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -69,25 +77,32 @@ pub unsafe fn __sort3_702c(
     __z: *mut pair<string, *mut Regexp>,
     __c: *mut RE2_Set_Compile_Lambda,
 ) -> bool {
+    // if x <= y
     if !RE2_Set_Compile_Lambda::call(__c, __y, __x) {
+        // if y <= z
         if !RE2_Set_Compile_Lambda::call(__c, __z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__y, __z); // x <= z && y < z
+        // if x > y
         if RE2_Set_Compile_Lambda::call(__c, __y, __x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if RE2_Set_Compile_Lambda::call(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if RE2_Set_Compile_Lambda::call(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_b9b1d::<Regexp>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -99,25 +114,32 @@ pub unsafe fn __sort3_0c06(
     __z: *mut SnapshotScopeId,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).call_SnapshotScopeId_SnapshotScopeId(*__y, *__x) {
+        // if y <= z
         if !(*__c).call_SnapshotScopeId_SnapshotScopeId(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).call_SnapshotScopeId_SnapshotScopeId(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).call_SnapshotScopeId_SnapshotScopeId(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).call_SnapshotScopeId_SnapshotScopeId(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SnapshotScopeId>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -129,25 +151,32 @@ pub unsafe fn __sort3_d34c(
     __z: *mut Tagged_Object,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).call_Tagged_Object_Tagged_Object(*__y, *__x) {
+        // if y <= z
         if !(*__c).call_Tagged_Object_Tagged_Object(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).call_Tagged_Object_Tagged_Object(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).call_Tagged_Object_Tagged_Object(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).call_Tagged_Object_Tagged_Object(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Tagged_Object>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -328,8 +357,8 @@ pub unsafe fn __sort5_be59(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.
 pub unsafe fn __insertion_sort_0ad5(
     __first: *mut RegexpDFA_State_StateTransition,
     __last: *mut RegexpDFA_State_StateTransition,
@@ -348,7 +377,7 @@ pub unsafe fn __insertion_sort_0ad5(
                 RegexpDFA_State_StateTransition::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
                     RegexpDFA_State_StateTransition,
                 >(i));
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -391,7 +420,7 @@ pub unsafe fn __insertion_sort_11fb(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -520,11 +549,11 @@ pub unsafe fn __insertion_sort_38e7(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
-// The implementation below has no bounds check (unguarded) for the inner loop.
-// Assumes that there is an element in the position (__first - 1) and that each
-// element in the input range is greater or equal to the element at __first - 1.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
+/// The implementation below has no bounds check (unguarded) for the inner loop.
+/// Assumes that there is an element in the position (__first - 1) and that each
+/// element in the input range is greater or equal to the element at __first - 1.
 pub unsafe fn __insertion_sort_unguarded_20dd(
     __first: *mut RegexpDFA_State_StateTransition,
     __last: *mut RegexpDFA_State_StateTransition,
@@ -542,7 +571,7 @@ pub unsafe fn __insertion_sort_unguarded_20dd(
                 RegexpDFA_State_StateTransition::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
                     RegexpDFA_State_StateTransition,
                 >(i));
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -556,7 +585,7 @@ pub unsafe fn __insertion_sort_unguarded_20dd(
                 if !RegexpDFA_BuildEntireDFA_Lambda_322::call(__comp, &raw const t, k) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             RegexpDFA_State_StateTransition::op_assign(j, &raw mut t);
         }
         i = i.add(1);
@@ -581,7 +610,7 @@ pub unsafe fn __insertion_sort_unguarded_a423(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -595,7 +624,7 @@ pub unsafe fn __insertion_sort_unguarded_a423(
                 if !RE2_Set_Compile_Lambda::call(__comp, t, k) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(j, t);
         }
         i = i.add(1);
@@ -627,7 +656,7 @@ pub unsafe fn __insertion_sort_unguarded_e24c(
                 if !(*__comp).call_SnapshotScopeId_SnapshotScopeId(t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -659,7 +688,7 @@ pub unsafe fn __insertion_sort_unguarded_910f(
                 if !(*__comp).call_Tagged_Object_Tagged_Object(t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -732,7 +761,7 @@ pub unsafe fn __insertion_sort_incomplete_63a3(
                 RegexpDFA_State_StateTransition::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
                     RegexpDFA_State_StateTransition,
                 >(i));
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -830,7 +859,7 @@ pub unsafe fn __insertion_sort_incomplete_ae6f(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -1043,22 +1072,22 @@ pub unsafe fn __insertion_sort_incomplete_a8d4(
     true
 }
 
-// Partition [__first, __last) using the comparator __comp.  *__first has the
-// chosen pivot.  Elements that are equivalent are kept to the right of the
-// pivot.  Returns the iterator for the pivot and a bool value which is true if
-// the provided range is already sorted, false otherwise.  We assume that the
-// length of the range is at least three elements.
+/// Partition [__first, __last) using the comparator __comp.  *__first has the
+/// chosen pivot.  Elements that are equivalent are kept to the right of the
+/// pivot.  Returns the iterator for the pivot and a bool value which is true if
+/// the provided range is already sorted, false otherwise.  We assume that the
+/// length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_33e8(
     mut __first: *mut RegexpDFA_State_StateTransition,
     mut __last: *mut RegexpDFA_State_StateTransition,
     __comp: *mut RegexpDFA_BuildEntireDFA_Lambda_322,
 ) -> pair<*mut RegexpDFA_State_StateTransition, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = RegexpDFA_State_StateTransition::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
         RegexpDFA_State_StateTransition,
     >(__first));
-    let ___pivot = rt::guard(&raw mut pivot);
+    let _pivot = rt::guard(&raw mut pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -1132,14 +1161,14 @@ pub unsafe fn __partition_with_equals_on_right_088e(
     mut __last: *mut pair<string, *mut Regexp>,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) -> pair_pair_string_Regexp_ptr_ptr_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::local!(pivot, pair<string, *mut Regexp>);
     pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
         pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__first),
     );
-    let ___pivot = rt::guard(pivot);
+    let _pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -1213,7 +1242,7 @@ pub unsafe fn __partition_with_equals_on_right_ede1(
     mut __last: *mut SnapshotScopeId,
     __comp: *mut __Cr___less_9257e,
 ) -> pair<*mut SnapshotScopeId, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<SnapshotScopeId>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -1283,7 +1312,7 @@ pub unsafe fn __partition_with_equals_on_right_61b4(
     mut __last: *mut Tagged_Object,
     __comp: *mut __Cr___less_9257e,
 ) -> pair<*mut Tagged_Object, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<Tagged_Object>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -1348,19 +1377,19 @@ pub unsafe fn __partition_with_equals_on_right_61b4(
     __Cr_make_pair_T_T_525_9be21::<*mut Tagged_Object, bool>(pivot_pos, already_partitioned)
 }
 
-// Similar to the above function.  Elements equivalent to the pivot are put to
-// the left of the pivot.  Returns the iterator to the pivot element.
+/// Similar to the above function.  Elements equivalent to the pivot are put to
+/// the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_f42e(
     mut __first: *mut RegexpDFA_State_StateTransition,
     mut __last: *mut RegexpDFA_State_StateTransition,
     __comp: *mut RegexpDFA_BuildEntireDFA_Lambda_322,
 ) -> *mut RegexpDFA_State_StateTransition {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = RegexpDFA_State_StateTransition::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
         RegexpDFA_State_StateTransition,
     >(__first));
-    let ___pivot = rt::guard(&raw mut pivot);
+    let _pivot = rt::guard(&raw mut pivot);
     if RegexpDFA_BuildEntireDFA_Lambda_322::call(__comp, &raw const pivot, __last.sub(1)) {
         // Guarded.
         loop {
@@ -1422,14 +1451,14 @@ pub unsafe fn __partition_with_equals_on_left_9382(
     mut __last: *mut pair<string, *mut Regexp>,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) -> *mut pair<string, *mut Regexp> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::local!(pivot, pair<string, *mut Regexp>);
     pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
         pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__first),
     );
-    let ___pivot = rt::guard(pivot);
+    let _pivot = rt::guard(pivot);
     if RE2_Set_Compile_Lambda::call(__comp, pivot, __last.sub(1)) {
         // Guarded.
         loop {
@@ -1491,7 +1520,7 @@ pub unsafe fn __partition_with_equals_on_left_d7bf(
     mut __last: *mut SnapshotScopeId,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut SnapshotScopeId {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<SnapshotScopeId>(__first);
     if (*__comp).call_SnapshotScopeId_SnapshotScopeId(pivot, *__last.sub(1)) {
@@ -1552,7 +1581,7 @@ pub unsafe fn __partition_with_equals_on_left_c0d5(
     mut __last: *mut Tagged_Object,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut Tagged_Object {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<Tagged_Object>(__first);
     if (*__comp).call_Tagged_Object_Tagged_Object(pivot, *__last.sub(1)) {
@@ -1608,13 +1637,13 @@ pub unsafe fn __partition_with_equals_on_left_c0d5(
     __first
 }
 
-// The main sorting function.  Implements introsort combined with other ideas:
-//  - option of using block quick sort for partitioning,
-//  - guarded and unguarded insertion sort for small lengths,
-//  - Tuckey's ninther technique for computing the pivot,
-//  - check on whether partition was not required.
-// The implementation is partly based on Orson Peters' pattern-defeating
-// quicksort, published at: <https://github.com/orlp/pdqsort>.
+/// The main sorting function.  Implements introsort combined with other ideas:
+///  - option of using block quick sort for partitioning,
+///  - guarded and unguarded insertion sort for small lengths,
+///  - Tuckey's ninther technique for computing the pivot,
+///  - check on whether partition was not required.
+/// The implementation is partly based on Orson Peters' pattern-defeating
+/// quicksort, published at: <https://github.com/orlp/pdqsort>.
 pub unsafe fn __introsort_6d35(
     mut __first: *mut RegexpDFA_State_StateTransition,
     mut __last: *mut RegexpDFA_State_StateTransition,
@@ -1622,7 +1651,9 @@ pub unsafe fn __introsort_6d35(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -1754,7 +1785,9 @@ pub unsafe fn __introsort_f787(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -1886,7 +1919,9 @@ pub unsafe fn __introsort_ed49(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -2023,7 +2058,9 @@ pub unsafe fn __introsort_f977(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -2159,6 +2196,7 @@ pub unsafe fn __sort_dispatch_57a7(
     __last: *mut RegexpDFA_State_StateTransition,
     __comp: *mut RegexpDFA_BuildEntireDFA_Lambda_322,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -2175,6 +2213,7 @@ pub unsafe fn __sort_dispatch_0002(
     __last: *mut pair<string, *mut Regexp>,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -2191,6 +2230,7 @@ pub unsafe fn __sort_dispatch_9f30(
     __last: *mut SnapshotScopeId,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -2207,6 +2247,7 @@ pub unsafe fn __sort_dispatch_a7be(
     __last: *mut Tagged_Object,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }

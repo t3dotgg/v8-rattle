@@ -38,7 +38,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-// A random distribution that produces both small values and arbitrary numbers.
+/// A random distribution that produces both small values and arbitrary numbers.
 pub unsafe fn small_big_distr(rand: *mut RandomNumberGenerator) -> i32 {
     rt::div(RandomNumberGenerator::NextInt(rand), (RandomNumberGenerator::NextInt(rand) / 100).max(1))
 }
@@ -231,7 +231,7 @@ impl PersistentMapTest_RefTest_Test {
             if RandomNumberGenerator::NextInt_i32(rand, 1000) == 0 {
                 // Create empty map.
                 vector_PersistentMap_i32_i32::emplace_back_Zone_ptr(&raw mut pers_maps, zone);
-                vector_map_i32_i32::__Cr_emplace_back_1088_b29a2(ref_maps);
+                vector_map_i32_i32::__Cr_emplace_back_1091_b29a2(ref_maps);
             }
             if RandomNumberGenerator::NextInt_i32(rand, 100) == 0 {
                 // Copy and move around maps.
@@ -770,7 +770,7 @@ impl PersistentMapTest_Zip_Test {
     pub unsafe fn dtor(this: *mut Self) { PersistentMapTest::dtor(this as *mut PersistentMapTest); }
 }
 
-// Provoke hash collisions to stress the iterator.
+/// Provoke hash collisions to stress the iterator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentMapTest_Zip_Test_TestBody_bad_hash {

@@ -22,11 +22,11 @@ pub struct TracedReference_Object_IsDroppable {
 }
 
 impl TracedReference<Value> {
-    // *
-    // Construct a TracedReference from a Local.
-    //
-    // When the Local is non-empty, a new storage cell is created
-    // pointing to the same object.
+    /// *
+    /// Construct a TracedReference from a Local.
+    ///
+    /// When the Local is non-empty, a new storage cell is created
+    /// pointing to the same object.
     #[inline]
     pub unsafe fn ctor_Object_Isolate_ptr_Local_Object_184(
         this: *mut Self,
@@ -50,9 +50,9 @@ impl TracedReference<Value> {
         );
     }
 
-    // *
-    // Move constructor initializing TracedReference from an
-    // existing one.
+    /// *
+    /// Move constructor initializing TracedReference from an
+    /// existing one.
     #[inline(always)]
     pub unsafe fn ctor_Object(this: *mut Self, other: *mut TracedReference<Object>) {
         *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::<Value>::new();
@@ -60,9 +60,9 @@ impl TracedReference<Value> {
         Self::op_assign_Object(this, other);
     }
 
-    // *
-    // Copy constructor initializing TracedReference from an
-    // existing one.
+    /// *
+    /// Copy constructor initializing TracedReference from an
+    /// existing one.
     #[inline(always)]
     pub unsafe fn ctor_Object_253(this: *mut Self, other: *const TracedReference<Object>) {
         *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::<Value>::new();
@@ -70,12 +70,16 @@ impl TracedReference<Value> {
         Self::op_assign_Object_400(this, other);
     }
 
+    /// *
+    /// Move assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn op_assign_Object(this: *mut Self, rhs: *mut TracedReference<Object>) -> *mut Self {
         Self::v8_op_assign_T_fe425(this, TracedReference::<Object>::As::<Value>(rhs));
         this
     }
 
+    /// *
+    /// Copy assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn op_assign_Object_400(this: *mut Self, rhs: *const TracedReference<Object>) -> *mut Self {
         Self::v8_op_assign_T_0fc3d(this, TracedReference::<Object>::As::<Value>(rhs));
@@ -84,13 +88,13 @@ impl TracedReference<Value> {
 }
 
 impl TracedReference<Object> {
-    // *
-    // Construct a droppable TracedReference from a Local. Droppable means that V8
-    // is free to reclaim the pointee if it is unmodified and otherwise
-    // unreachable
-    //
-    // When the Local is non-empty, a new storage cell is created
-    // pointing to the same object.
+    /// *
+    /// Construct a droppable TracedReference from a Local. Droppable means that V8
+    /// is free to reclaim the pointee if it is unmodified and otherwise
+    /// unreachable
+    ///
+    /// When the Local is non-empty, a new storage cell is created
+    /// pointing to the same object.
     #[inline]
     pub unsafe fn ctor_Object_Isolate_ptr_Local_Object_IsDroppable_206(
         this: *mut Self,
@@ -115,6 +119,9 @@ impl TracedReference<Object> {
         );
     }
 
+    /// *
+    /// Move constructor initializing TracedReference from an
+    /// existing one.
     #[inline(always)]
     pub unsafe fn v8_ctor_TracedReference_Object_ref_266b2(this: *mut Self, other: *mut Self) {
         *(this as *mut BasicTracedReference<Object>) = BasicTracedReference::<Object>::new();
@@ -122,6 +129,9 @@ impl TracedReference<Object> {
         Self::v8_op_assign_T_fe425(this, other);
     }
 
+    /// *
+    /// Copy constructor initializing TracedReference from an
+    /// existing one.
     #[inline(always)]
     pub unsafe fn v8_ctor_TracedReference_Object_ref_44ebd(this: *mut Self, other: *const Self) {
         *(this as *mut BasicTracedReference<Object>) = BasicTracedReference::<Object>::new();

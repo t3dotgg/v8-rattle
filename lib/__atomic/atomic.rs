@@ -589,6 +589,8 @@ impl __atomic_base_usize_0 {
     }
 }
 
+// atomic<Integral>
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___atomic_base_b8bb1<_Tp> {
@@ -776,6 +778,8 @@ impl<_Tp: Copy, T: Copy> __Cr_atomic_d82f7<_Tp, T> {
         __d
     }
 }
+
+// atomic<T*>
 
 #[repr(C)]
 #[derive(Clone, Copy)]

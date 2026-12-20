@@ -37,6 +37,8 @@ use crate::src::objects::string::StringCharacterStream;
 use crate::src::strings::char_predicates::IsDecimalDigit;
 use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 
+// Include the non-inl header before the rest of the headers.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TimedScope {
@@ -109,6 +111,7 @@ pub unsafe fn TryAddIntegerIndexChar_u32(index: *mut usize, c: u32) -> bool {
     *index <= kMaxSafeIntegerUint64
 }
 
+/// {index_t} is meant to be {uint32_t} or {size_t}.
 pub unsafe fn StringToIndex_OneByteStringStream_u32_0(stream: *mut OneByteStringStream, index: *mut u32) -> bool {
     let ch = OneByteStringStream::GetNext(stream);
     // If the string begins with a '0' character, it must only consist
@@ -240,6 +243,7 @@ pub unsafe fn PrintF__IO_FILE_ptr(out: *mut _IO_FILE, format: *const i8, va_: rt
     OS::VFPrint(out, format, &raw mut arguments as *mut __va_list_tag);
 }
 
+/// Prepends the current process ID to the output.
 pub unsafe fn PrintPID(format: *const i8, va_: rt::Varargs) {
     OS::Print(c"[%d] ".as_ptr(), rt::va!(OS::GetCurrentProcessId()));
     let mut arguments = rt::room!([__va_list_tag; 1]);
@@ -247,6 +251,7 @@ pub unsafe fn PrintPID(format: *const i8, va_: rt::Varargs) {
     OS::VPrint(format, &raw mut arguments as *mut __va_list_tag);
 }
 
+/// Prepends the current process ID and given isolate pointer to the output.
 pub unsafe fn PrintIsolate(isolate: *mut rt::c_void, format: *const i8, va_: rt::Varargs) {
     OS::Print(c"[%d:%p] ".as_ptr(), rt::va!(OS::GetCurrentProcessId(), isolate));
     let mut arguments = rt::room!([__va_list_tag; 1]);
@@ -254,6 +259,8 @@ pub unsafe fn PrintIsolate(isolate: *mut rt::c_void, format: *const i8, va_: rt:
     OS::VPrint(format, &raw mut arguments as *mut __va_list_tag);
 }
 
+/// Read a line of characters after printing the prompt to stdout. The resulting
+/// char* needs to be disposed off with DeleteArray by the caller.
 pub unsafe fn ReadLine(prompt: *const i8) -> *mut i8 {
     let mut result: *mut i8 = std::ptr::null_mut::<i8>();
     rt::local!(line_buf, [i8; 256]);
@@ -400,6 +407,8 @@ pub unsafe fn ReadFile__IO_FILE_ptr(ret: *mut string, file: *mut _IO_FILE, exist
     VectorToString(ret, result);
 }
 
+/// Write size chars from str to the file given by filename.
+/// The file is overwritten. Returns the number of chars written.
 pub unsafe fn WriteChars(filename: *const i8, str_: *const i8, size: i32, verbose: bool) -> i32 {
     let f = OS::FOpen(filename, c"wb".as_ptr());
     if f.is_null() {
@@ -413,12 +422,14 @@ pub unsafe fn WriteChars(filename: *const i8, str_: *const i8, size: i32, verbos
     written
 }
 
+/// Write size bytes to the file given by filename.
+/// The file is overwritten. Returns the number of bytes written.
 pub unsafe fn WriteBytes(filename: *const i8, bytes: *const u8, size: i32, verbose: bool) -> i32 {
     let str_ = bytes as *const i8;
     WriteChars(filename, str_, size, verbose)
 }
 
-// Returns false iff d is NaN, +0, or -0.
+/// Returns false iff d is NaN, +0, or -0.
 pub unsafe fn DoubleToBoolean(d: f64) -> bool {
     let u = IeeeDoubleLittleEndianArchType { d };
     if u.exp() == 2047 {
@@ -440,18 +451,21 @@ pub unsafe fn DoubleToBoolean(d: f64) -> bool {
 /// kilobytes to the end of the stack, more than any of our frames has, and the parsers ask before each expression: a call would also cost the registers and all that was loaded.
 #[inline(always)]
 pub unsafe fn GetCurrentStackPosition() -> usize {
+    if cfg!(sanitizer) {
+        return rt::frame_address().addr(); // AddressSanitizer has variables on a stack of its own
+    }
     let here = std::mem::MaybeUninit::<usize>::uninit();
     (&raw const here).addr()
 }
 
-// The filter is a pattern that matches function names in this way:
-//   "*"      all; the default
-//   "-"      all but the top-level function
-//   "-name"  all but the function "name"
-//   ""       only the top-level function
-//   "name"   only the function "name"
-//   "name*"  only functions starting with "name"
-//   "~"      none; the tilde is not an identifier
+/// The filter is a pattern that matches function names in this way:
+///   "*"      all; the default
+///   "-"      all but the top-level function
+///   "-name"  all but the function "name"
+///   ""       only the top-level function
+///   "name"   only the function "name"
+///   "name*"  only functions starting with "name"
+///   "~"      none; the tilde is not an identifier
 pub unsafe fn PassesFilter(
     name: basic_string_view<i8, char_traits_i8>,
     filter: basic_string_view<i8, char_traits_i8>,
@@ -477,10 +491,10 @@ pub unsafe fn PassesFilter(
     let prefix_match = *filter.op_index(filter.size().wrapping_sub(1)) as u8 == b'*';
     let mut min_match_length = filter.size();
     if !positive_filter {
-        min_match_length = min_match_length.wrapping_sub(1);
+        min_match_length = min_match_length.wrapping_sub(1); // Subtract 1 for leading '-'.
     }
     if prefix_match {
-        min_match_length = min_match_length.wrapping_sub(1);
+        min_match_length = min_match_length.wrapping_sub(1); // Subtract 1 for trailing '*'.
     }
     if name.size() < min_match_length {
         return !positive_filter;
@@ -504,6 +518,9 @@ pub unsafe fn PassesFilter(
     !positive_filter
 }
 
+// ----------------------------------------------------------------------------
+// General helper functions
+
 pub unsafe fn ArithmeticShiftRight_i32(x: i32, shift: i32) -> i32 {
     if x < 0 {
         // Right shift of signed values is implementation defined. Simulate a
@@ -515,7 +532,7 @@ pub unsafe fn ArithmeticShiftRight_i32(x: i32, shift: i32) -> i32 {
     }
 }
 
-// Returns the maximum of the two parameters according to JavaScript semantics.
+/// Returns the maximum of the two parameters according to JavaScript semantics.
 pub unsafe fn JSMax_f64(x: f64, y: f64) -> f64 {
     if isnan_f64(x) {
         return x;
@@ -542,7 +559,7 @@ pub unsafe fn JSMax_f32(x: f32, y: f32) -> f32 {
     if x > y { x } else { y }
 }
 
-// Returns the maximum of the two parameters according to JavaScript semantics.
+/// Returns the maximum of the two parameters according to JavaScript semantics.
 pub unsafe fn JSMin_f64(x: f64, y: f64) -> f64 {
     if isnan_f64(x) {
         return x;
@@ -569,7 +586,7 @@ pub unsafe fn JSMin_f32(x: f32, y: f32) -> f32 {
     if x > y { y } else { x }
 }
 
-// Returns the absolute value of its argument.
+/// Returns the absolute value of its argument.
 pub unsafe fn Abs_i32(a: i32) -> u32 {
     // This is a branch-free implementation of the absolute value function and is
     // described in Warren's "Hacker's Delight", chapter 2. It avoids undefined
@@ -598,30 +615,33 @@ pub unsafe fn SaturateAdd_u16(a: u16, b: u16) -> u16 {
     a.wrapping_add(b)
 }
 
-// Smi-payload-sized integer hashes. Mask the canonical hash from
-// base::hash32 / base::hash64 with kSmiHashMask so the result is a
-// non-negative Smi payload, safe to pass to Smi::FromInt. Use only when the
-// result will actually be stored as a Smi field; for bucket-modulo or
-// comparison use base::hash32 / base::hash64 directly to preserve entropy.
+// ----------------------------------------------------------------------------
+// Hash function.
+
+/// Smi-payload-sized integer hashes. Mask the canonical hash from
+/// base::hash32 / base::hash64 with kSmiHashMask so the result is a
+/// non-negative Smi payload, safe to pass to Smi::FromInt. Use only when the
+/// result will actually be stored as a Smi field; for bucket-modulo or
+/// comparison use base::hash32 / base::hash64 directly to preserve entropy.
 #[inline]
 pub unsafe fn SmiHash32(key: u32) -> u32 { hash32(key) & kSmiHashMask }
 
 #[inline]
 pub unsafe fn SmiHash64(key: usize) -> u32 { hash64(key) as u32 & kSmiHashMask }
 
-// TODO(jgruber): Rename to reveal Smi-masking (e.g. SmiHashWithSeed).
+/// TODO(jgruber): Rename to reveal Smi-masking (e.g. SmiHashWithSeed).
 #[inline]
 pub unsafe fn ComputeSeededHash(key: u32, seed: usize) -> u32 { SmiHash64(key as usize ^ seed) }
 
-// TODO(jgruber): Rename to reveal Smi-masking (e.g. SmiHashPointer).
+/// TODO(jgruber): Rename to reveal Smi-masking (e.g. SmiHashPointer).
 #[inline]
 pub unsafe fn ComputePointerHash(ptr: *mut rt::c_void) -> u32 { SmiHash32(ptr as usize as u32) }
 
-// TODO(jgruber): Rename to reveal Smi-masking (e.g. SmiHashAddress).
+/// TODO(jgruber): Rename to reveal Smi-masking (e.g. SmiHashAddress).
 #[inline]
 pub unsafe fn ComputeAddressHash(address: usize) -> u32 { SmiHash32((address & 0xFFFFFFFF) as u32) }
 
-// A pointer that can only be set once and doesn't allow NULL values.
+/// A pointer that can only be set once and doesn't allow NULL values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetOncePointer<T, U> {
@@ -660,6 +680,7 @@ impl<T: Copy, U: Copy> SetOncePointer<T, U> {
 #[inline(always)]
 pub unsafe fn SimdMemEqual_u8_usize(lhs: *const u8, rhs: *const u8, count: usize, order: usize) -> bool {
     if order == 5 {
+        // count: [17, 32]
         // Utilize more simd registers for better pipelining.
         let lhs128_start: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(lhs as *const rt::x86::__m128i);
         let lhs128_end: rt::x86::__m128i =
@@ -734,9 +755,13 @@ pub unsafe fn SimdMemEqual_u8(lhs: *const u8, rhs: *const u8, count: usize) -> b
     let order: usize =
         (size_of::<usize>() * 8).wrapping_sub(CountLeadingZeros_usize_64(count.wrapping_sub(1)) as usize);
     match order {
+        // count: [2, 2]
         1 => *(lhs as *const u16) == *(rhs as *const u16),
+        // count: [3, 4]
         2 => OverlappingCompare_u16_u8(lhs, rhs, count),
+        // count: [5, 8]
         3 => OverlappingCompare_u32_u8(lhs, rhs, count),
+        // count: [9, 16]
         4 => OverlappingCompare_usize_u8(lhs, rhs, count),
         _ => SimdMemEqual_u8_usize(lhs, rhs, count, order),
     }
@@ -777,6 +802,9 @@ pub unsafe fn CompareOneAndTwoByteCharsFallback(one_byte: *const u8, two_byte: *
 
 pub const CompareOneAndTwoByteCharsFallback_kSwarChunkSize: usize = 4;
 
+// We intentionally use misaligned reads for the SIMD intrinsics below, disable
+// alignment sanitization explicitly.
+
 #[inline(always)]
 pub unsafe fn CompareOneAndTwoByteChunk(ob: *const u8, tb: *const u16) -> bool {
     let ob8: rt::x86::__m128i = rt::x86::_mm_loadu_si64(ob as *const rt::c_void);
@@ -809,7 +837,7 @@ pub unsafe fn CompareOneAndTwoByteChars(one_byte: *const u8, two_byte: *const u1
 
 pub const CompareOneAndTwoByteChars_kChunkSize: usize = 8;
 
-// Compare 8bit/16bit chars to 8bit/16bit chars.
+/// Compare 8bit/16bit chars to 8bit/16bit chars.
 #[inline]
 pub unsafe fn CompareCharsEqualUnsigned_u8_u8(lhs: *const u8, rhs: *const u8, chars: usize) -> bool {
     SimdMemEqual_u8(lhs, rhs, chars)
@@ -872,7 +900,7 @@ pub unsafe fn CompareCharsEqual_u16_u16(lhs: *const u16, rhs: *const u16, chars:
     CompareCharsEqualUnsigned_u16_u16(lhs, rhs, chars)
 }
 
-// Compare 8bit/16bit chars to 8bit/16bit chars.
+/// Compare 8bit/16bit chars to 8bit/16bit chars.
 #[inline]
 pub unsafe fn CompareCharsUnsigned_u8_u8(mut lhs: *const u8, mut rhs: *const u8, chars: usize) -> i32 {
     if size_of::<u8>() == size_of::<i8>() && size_of::<u8>() == size_of::<i8>() {
@@ -969,7 +997,7 @@ pub unsafe fn CompareChars_u16_u16(lhs: *const u16, rhs: *const u16, chars: usiz
     CompareCharsUnsigned_u16_u16(lhs, rhs, chars)
 }
 
-// Check number width.
+/// Check number width.
 #[inline]
 pub unsafe fn is_intn(x: isize, n: u32) -> bool {
     let limit: isize = 1isize.wrapping_shl(n.wrapping_sub(1));
@@ -1005,6 +1033,8 @@ pub unsafe fn is_uint8_i32(x: i32) -> bool { is_uintn(x as isize, 8) }
 
 #[inline]
 pub unsafe fn truncate_to_int3_u8(x: u8) -> u8 { truncate_to_intn_u8(x, 3) }
+
+// clang-format on
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1077,13 +1107,17 @@ pub unsafe fn hash_value_BytecodeOffset(id: BytecodeOffset) -> usize {
 impl BytecodeOffset {
     pub const kNoneId: i32 = -1;
 
-    // Using 0 could disguise errors.
-    // Builtin continuations bailout ids start here. If you need to add a
-    // non-builtin BytecodeOffset, add it before this id so that this Id has the
-    // highest number.
+    /// Using 0 could disguise errors.
+    /// Builtin continuations bailout ids start here. If you need to add a
+    /// non-builtin BytecodeOffset, add it before this id so that this Id has the
+    /// highest number.
     pub const kFirstBuiltinContinuationId: i32 = 1;
 }
 
+/// Zap the specified area with a specific byte pattern. This currently defaults
+/// to int3 on x64 and ia32. On other architectures this will produce unspecified
+/// instruction sequences.
+/// TODO(jgruber): Better support for other architectures.
 #[inline(always)]
 pub unsafe fn ZapCode(addr: usize, size_in_bytes: usize) {
     rt::memset(addr as *mut rt::c_void, ZapCode_kZapByte, size_in_bytes);

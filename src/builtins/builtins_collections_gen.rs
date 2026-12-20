@@ -236,6 +236,8 @@ use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
 impl BaseCollectionsAssembler {
+    /// Adds an entry to a collection.  For Maps, properly handles extracting the
+    /// key and value from the entry (see LoadKeyValue()).
     pub unsafe fn AddConstructorEntry(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -291,6 +293,8 @@ impl BaseCollectionsAssembler {
         }
     }
 
+    /// Adds constructor entries to a collection.  Choosing a fast path when
+    /// possible.
     pub unsafe fn AddConstructorEntries(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -624,6 +628,8 @@ pub const kFastJSArray: BaseCollectionsAssembler_AddConstructorEntries_Mode = 1;
 pub const kFastCollection: BaseCollectionsAssembler_AddConstructorEntries_Mode = 2;
 
 impl BaseCollectionsAssembler {
+    /// Fast path for adding constructor entries.  Assumes the entries are a fast
+    /// JS array (see CodeStubAssembler::BranchIfFastJSArray()).
     pub unsafe fn AddConstructorEntriesFromFastJSArray(
         this: *mut Self,
         mut variant: BaseCollectionsAssembler_Variant,
@@ -849,6 +855,7 @@ impl BaseCollectionsAssembler_AddConstructorEntriesFromFastJSArray_Lambda_245 {
 }
 
 impl BaseCollectionsAssembler {
+    /// Adds constructor entries to a collection using the iterator protocol.
     pub unsafe fn AddConstructorEntriesFromIterable(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -915,6 +922,7 @@ impl BaseCollectionsAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base, exit);
     }
 
+    /// Gets root index for the name of the add/set function.
     pub unsafe fn GetAddFunctionNameIndex(this: *mut Self, variant: BaseCollectionsAssembler_Variant) -> RootIndex {
         match variant {
             Self::kMap | Self::kWeakMap => return root_index::kset_string,
@@ -924,6 +932,8 @@ impl BaseCollectionsAssembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Checks whether {collection}'s initial add/set function has been modified
+    /// (depending on {variant}, loaded from {native_context}).
     pub unsafe fn GotoIfInitialAddFunctionModified(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -972,14 +982,15 @@ impl BaseCollectionsAssembler {
     }
 }
 
-// TODO(jgruber): Investigate if this should also fall back to full prototype
-// verification.
+/// TODO(jgruber): Investigate if this should also fall back to full prototype
+/// verification.
 pub const BaseCollectionsAssembler_GotoIfInitialAddFunctionModified_flags: Flags<u32, u32> =
     Flags::<u32, u32> { mask_: 1, _of: std::marker::PhantomData };
 
 pub const BaseCollectionsAssembler_GotoIfInitialAddFunctionModified_kNoContextIndex: i32 = -1;
 
 impl BaseCollectionsAssembler {
+    /// Constructs a collection instance. Choosing a fast path when possible.
     pub unsafe fn AllocateJSCollection(
         this: *mut Self,
         context: TNode<Context>,
@@ -1057,6 +1068,8 @@ impl BaseCollectionsAssembler_AllocateJSCollection_Lambda_352 {
 }
 
 impl BaseCollectionsAssembler {
+    /// Fast path for constructing a collection instance if the constructor
+    /// function has not been modified.
     pub unsafe fn AllocateJSCollectionFast(this: *mut Self, constructor: TNode<JSFunction>) -> TNode<JSObject> {
         let initial_map = CodeAssembler_CheckedNode_34a6::to_TNode_Map(&mut CodeAssembler::Cast_T::<
             Union_JSReceiver_Map_Tuple2_TheHole,
@@ -1075,6 +1088,8 @@ impl BaseCollectionsAssembler {
         )
     }
 
+    /// Fallback for constructing a collection instance if the constructor function
+    /// has been modified.
     pub unsafe fn AllocateJSCollectionSlow(
         this: *mut Self,
         context: TNode<Context>,
@@ -1090,6 +1105,7 @@ impl BaseCollectionsAssembler {
         ConstructorBuiltinsAssembler::FastNewObject(constructor_assembler, context, constructor, new_target)
     }
 
+    /// Main entry point for a collection constructor builtin.
     pub unsafe fn GenerateConstructor(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -1184,6 +1200,8 @@ impl BaseCollectionsAssembler {
         );
     }
 
+    /// Retrieves the collection function that adds an entry. `set` for Maps and
+    /// `add` for Sets.
     pub unsafe fn GetAddFunction(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -1257,6 +1275,7 @@ impl BaseCollectionsAssembler {
         add_func
     }
 
+    /// Retrieves the collection constructor function.
     pub unsafe fn GetConstructor(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -1289,6 +1308,9 @@ impl BaseCollectionsAssembler {
         ))
     }
 
+    /// Retrieves the initial collection function that adds an entry. Should only
+    /// be called when it is certain that a collection prototype's map hasn't been
+    /// changed.
     pub unsafe fn GetInitialAddFunction(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -1321,6 +1343,7 @@ impl BaseCollectionsAssembler {
         ))
     }
 
+    /// Retrieves the offset to access the backing table from the collection.
     pub unsafe fn GetTableOffset(this: *mut Self, variant: BaseCollectionsAssembler_Variant) -> i32 {
         match variant {
             Self::kMap => return offset_of!(JSMap, base.table_) as i32,
@@ -1332,7 +1355,7 @@ impl BaseCollectionsAssembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // https://tc39.es/ecma262/#sec-canbeheldweakly
+    /// https://tc39.es/ecma262/#sec-canbeheldweakly
     pub unsafe fn GotoIfCannotBeHeldWeakly(
         this: *mut Self,
         obj: TNode<Object>,
@@ -1438,6 +1461,7 @@ impl BaseCollectionsAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base, end);
     }
 
+    /// Gets the initial prototype map for given collection {variant}.
     pub unsafe fn GetInitialCollectionPrototype(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -1470,6 +1494,7 @@ impl BaseCollectionsAssembler {
         ))
     }
 
+    /// Determines whether the collection's prototype has been modified.
     pub unsafe fn HasInitialCollectionPrototype(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -1502,6 +1527,8 @@ impl BaseCollectionsAssembler {
         )
     }
 
+    /// Loads an element from a fixed array.  If the element is the hole, returns
+    /// `undefined`.
     pub unsafe fn LoadAndNormalizeFixedArrayElement(
         this: *mut Self,
         elements: TNode<FixedArray>,
@@ -1564,6 +1591,8 @@ impl BaseCollectionsAssembler_LoadAndNormalizeFixedArrayElement_Lambda_545 {
 }
 
 impl BaseCollectionsAssembler {
+    /// Loads an element from a fixed double array.  If the element is the hole,
+    /// returns `undefined`.
     pub unsafe fn LoadAndNormalizeFixedDoubleArrayElement(
         this: *mut Self,
         elements: TNode<HeapObject>,
@@ -1599,6 +1628,7 @@ impl BaseCollectionsAssembler {
             if_hole_or_undefined,
             MachineType::Float64(),
         );
+        // not hole
         TypedCodeAssemblerVariable::<Object>::op_assign(
             entry,
             TNode::<Object>::new_T::<HeapNumber>(CodeStubAssembler::AllocateHeapNumberWithValue(
@@ -1619,6 +1649,15 @@ impl BaseCollectionsAssembler {
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// Builds code that finds OrderedHashTable entry for a key with hash code
+    /// {hash} with using the comparison code generated by {key_compare}. The code
+    /// jumps to {entry_found} if the key is found, or to {not_found} if the key
+    /// was not found. In the {entry_found} branch, the variable
+    /// entry_start_position will be bound to the index of the entry (relative to
+    /// OrderedHashTable::kHashTableStartIndex).
+    ///
+    /// The {CollectionType} template parameter stands for the particular instance
+    /// of OrderedHashTable, it should be OrderedHashMap or OrderedHashSet.
     pub unsafe fn FindOrderedHashTableEntry<
         CollectionType: Copy,
         const N: i32,
@@ -1738,6 +1777,7 @@ impl CollectionsBuiltinsAssembler {
                 not_found,
                 goto_hint::kNone,
             );
+            // Make sure the entry index is within range.
             // Compute the index of the entry relative to kHashTableStartIndex.
             entry_start = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
                 &raw mut (*this).base.base.base_CodeAssembler,
@@ -1782,6 +1822,10 @@ impl CollectionsBuiltinsAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, entry_found);
     }
 
+    /// Generates code to store a new entry into {table}, connecting to the bucket
+    /// chain, and updating the bucket head. {store_new_entry} is called to
+    /// generate the code to store the payload (e.g., the key and value for
+    /// OrderedHashMap).
     pub unsafe fn StoreOrderedHashTableNewEntry<
         CollectionType: Copy,
         const N: i32,
@@ -1872,6 +1916,7 @@ impl CollectionsBuiltinsAssembler {
         );
     }
 
+    /// Load payload (key or value) from {table} at {entry}.
     pub unsafe fn LoadKeyFromOrderedHashTableEntry<CollectionType: Copy, const N: i32, const M: i32>(
         this: *mut Self,
         table: TNode<CollectionType>,
@@ -1900,11 +1945,11 @@ impl CollectionsBuiltinsAssembler {
         Self::LoadKeyFromOrderedHashTableEntry::<CollectionType, N, M>(this, table, entry, check_bounds::kDebugOnly)
     }
 
-    // a helper function to unwrap a fast js collection and load its length.
-    // var_entries_table is a variable meant to store the unwrapped collection.
-    // var_number_of_elements is a variable meant to store the length of the
-    // unwrapped collection. the function jumps to if_not_fast_collection if the
-    // collection is not a fast js collection.
+    /// a helper function to unwrap a fast js collection and load its length.
+    /// var_entries_table is a variable meant to store the unwrapped collection.
+    /// var_number_of_elements is a variable meant to store the length of the
+    /// unwrapped collection. the function jumps to if_not_fast_collection if the
+    /// collection is not a fast js collection.
     pub unsafe fn GetEntriesIfFastCollectionOrIterable(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -1949,6 +1994,7 @@ impl CollectionsBuiltinsAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base, exit);
     }
 
+    /// Adds constructor entries to a collection when constructing from a Set
     pub unsafe fn AddConstructorEntriesFromSet(
         this: *mut Self,
         collection: TNode<JSSet>,
@@ -2143,6 +2189,7 @@ impl CollectionsBuiltinsAssembler_AddConstructorEntriesFromSet_Lambda {
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// a helper to load constructor entries from a fast js collection.
     pub unsafe fn AddConstructorEntriesFromFastCollection(
         this: *mut Self,
         variant: BaseCollectionsAssembler_Variant,
@@ -2810,6 +2857,9 @@ impl CollectionsBuiltinsAssembler {
         );
     }
 
+    /// Check whether |iterable| is a JS_MAP_KEY_ITERATOR_TYPE or
+    /// JS_MAP_VALUE_ITERATOR_TYPE object that is not partially consumed and still
+    /// has original iteration behavior.
     pub unsafe fn BranchIfIterableWithOriginalKeyOrValueMapIterator(
         this: *mut Self,
         iterator: TNode<Object>,
@@ -2989,6 +3039,9 @@ impl CollectionsBuiltinsAssembler {
         );
     }
 
+    /// Check whether |iterable| is a JS_SET_TYPE or JS_SET_VALUE_ITERATOR_TYPE
+    /// object that still has original iteration behavior. In case of the iterator,
+    /// the iterator also must not have been partially consumed.
     pub unsafe fn BranchIfIterableWithOriginalValueSetIterator(
         this: *mut Self,
         iterable: TNode<Object>,
@@ -3178,9 +3231,9 @@ pub unsafe fn BranchIfIterableWithOriginalValueSetIterator(
 }
 
 impl CollectionsBuiltinsAssembler {
-    // A helper function to help extract the {table} from either a Set or
-    // SetIterator. The function has a side effect of marking the
-    // SetIterator (if SetIterator is passed) as exhausted.
+    /// A helper function to help extract the {table} from either a Set or
+    /// SetIterator. The function has a side effect of marking the
+    /// SetIterator (if SetIterator is passed) as exhausted.
     pub unsafe fn SetOrSetIteratorToSet(this: *mut Self, iterable: TNode<Object>) -> TNode<OrderedHashSet> {
         rt::local!(var_table, TypedCodeAssemblerVariable<OrderedHashSet>);
         TypedCodeAssemblerVariable::<OrderedHashSet>::ctor::<{ PhiMachineRepresentationOf_OrderedHashSet }>(
@@ -3284,6 +3337,11 @@ impl CollectionsBuiltinsAssembler {
         TypedCodeAssemblerVariable::<OrderedHashSet>::value(var_table)
     }
 
+    /// Create a JSArray with PACKED_ELEMENTS kind from a Map.prototype.keys() or
+    /// Map.prototype.values() iterator. The iterator is assumed to satisfy
+    /// IterableWithOriginalKeyOrValueMapIterator. This function will skip the
+    /// iterator and iterate directly on the underlying hash table. In the end it
+    /// will update the state of the iterator to 'exhausted'.
     pub unsafe fn MapIteratorToList(
         this: *mut Self,
         context: TNode<Context>,
@@ -3627,6 +3685,12 @@ impl MapIteratorToListAssembler {
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// Create a JSArray with PACKED_ELEMENTS kind from a Set.prototype.keys() or
+    /// Set.prototype.values() iterator, or a Set. The |iterable| is assumed to
+    /// satisfy IterableWithOriginalValueSetIterator. This function will skip the
+    /// iterator and iterate directly on the underlying hash table. In the end, if
+    /// |iterable| is an iterator, it will update the state of the iterator to
+    /// 'exhausted'.
     pub unsafe fn SetOrSetIteratorToList(
         this: *mut Self,
         context: TNode<Context>,
@@ -3881,6 +3945,11 @@ impl SetOrSetIteratorToListAssembler {
 
 impl CollectionsBuiltinsAssembler {
     pub unsafe fn ComputeUnseededHash(this: *mut Self, key: TNode<IntPtrT>) -> TNode<Word32T> {
+        // Must match v8::base::hash32 followed by the kSmiHashMask mask (i.e. the
+        // body of SmiHash32 in utils.h). We use rapidhash "mum" on 64-bit targets;
+        // on 32-bit targets the Turboshaft ia32 backend has no 64-bit integer
+        // instruction selection, so we keep Wang's 32-bit mixer.
+
         let k = CodeAssembler::ChangeUint32ToUint64(
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode::<Word32T>::new_T::<Int32T>(CodeStubAssembler::TruncateIntPtrToInt32(
@@ -3918,6 +3987,9 @@ impl CollectionsBuiltinsAssembler {
         )
     }
 
+    /// Specialization for Smi.
+    /// The {result} variable will contain the entry index if the key was found,
+    /// or the hash code otherwise.
     pub unsafe fn FindOrderedHashTableEntryForSmiKey_OrderedHashMap(
         this: *mut Self,
         table: TNode<OrderedHashMap>,
@@ -4032,6 +4104,9 @@ impl<CollectionType: Copy> CollectionsBuiltinsAssembler_FindOrderedHashTableEntr
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// Specialization for string.
+    /// The {result} variable will contain the entry index if the key was found,
+    /// or the hash code otherwise.
     pub unsafe fn FindOrderedHashTableEntryForStringKey_OrderedHashMap(
         this: *mut Self,
         table: TNode<OrderedHashMap>,
@@ -4394,6 +4469,11 @@ impl<CollectionType: Copy> CollectionsBuiltinsAssembler_FindOrderedHashTableEntr
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// Specialization for non-strings, non-numbers. For those we only need
+    /// reference equality to compare the keys.
+    /// The {result} variable will contain the entry index if the key was found,
+    /// or the hash code otherwise. If the hash-code has not been computed, it
+    /// should be Smi -1.
     pub unsafe fn FindOrderedHashTableEntryForOtherKey_OrderedHashMap(
         this: *mut Self,
         table: TNode<OrderedHashMap>,
@@ -4528,6 +4608,9 @@ impl CollectionsBuiltinsAssembler_FindOrderedHashTableEntryForOtherKey_Lambda<Or
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// Specialization for bigints.
+    /// The {result} variable will contain the entry index if the key was found,
+    /// or the hash code otherwise.
     pub unsafe fn SameValueZeroBigInt(
         this: *mut Self,
         key: TNode<BigInt>,
@@ -4581,6 +4664,9 @@ impl CollectionsBuiltinsAssembler {
         );
     }
 
+    /// Specialization for heap numbers.
+    /// The {result} variable will contain the entry index if the key was found,
+    /// or the hash code otherwise.
     pub unsafe fn SameValueZeroHeapNumber(
         this: *mut Self,
         key_float: TNode<Float64T>,
@@ -5618,6 +5704,7 @@ impl CollectionsBuiltinsAssembler {
         tuple_TNode_JSAny_92e7::new_TNode_JSAny_ref_f92a(entry_key, a_2, a_3)
     }
 
+    /// Direct iteration helpers.
     pub unsafe fn NextKeyIndexPairUnmodifiedTable_OrderedHashMap(
         this: *mut Self,
         table: TNode<OrderedHashMap>,
@@ -5626,6 +5713,7 @@ impl CollectionsBuiltinsAssembler {
         index: TNode<IntPtrT>,
         if_end: *mut CodeAssemblerLabel,
     ) -> TorqueStructKeyIndexPair {
+        // Unmodified tables do not have transitions.
         let mut key = TNode::<JSAny>::new();
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut next_index = TNode::<IntPtrT>::new();
@@ -5652,6 +5740,7 @@ impl CollectionsBuiltinsAssembler {
         index: TNode<IntPtrT>,
         if_end: *mut CodeAssemblerLabel,
     ) -> TorqueStructKeyIndexPair {
+        // Unmodified tables do not have transitions.
         let mut key = TNode::<JSAny>::new();
         let mut entry_start_position = TNode::<IntPtrT>::new();
         let mut next_index = TNode::<IntPtrT>::new();
@@ -6212,6 +6301,7 @@ impl CollectionsBuiltinsAssembler {
         )
     }
 
+    /// Normalizes -0 to +0.
     pub unsafe fn NormalizeNumberKey(this: *mut Self, key: TNode<JSAny>) -> TNode<JSAny> {
         rt::local!(result, TypedCodeAssemblerVariable<JSAny>);
         TypedCodeAssemblerVariable::<JSAny>::ctor_T::<{ PhiMachineRepresentationOf_JSAny }>(
@@ -7533,6 +7623,9 @@ impl MapPrototypeGetOrInsertComputedAssembler {
             )),
             TypedCodeAssemblerVariable::<JSAny>::value(key),
         );
+        // NOTE: The Map may have been modified during execution of _callback_.
+        // TODO(olivf): Add a fastcase similar to GetOrInsert for when it doesn't.
+
         CollectionsBuiltinsAssembler::TableSet(
             this as *mut CollectionsBuiltinsAssembler,
             context,
@@ -7579,8 +7672,9 @@ impl MapPrototypeGetOrInsertComputedAssembler {
 }
 
 impl CollectionsBuiltinsAssembler {
-    // This is a helper function to add a new entry to an ordered hash table,
-    // when we are adding new entries from a Set.
+    /// Helper function to store a new entry when constructing sets from sets.
+    /// This is a helper function to add a new entry to an ordered hash table,
+    /// when we are adding new entries from a Set.
     pub unsafe fn AddNewToOrderedHashTable_OrderedHashSet(
         this: *mut Self,
         table: TNode<OrderedHashSet>,
@@ -7797,6 +7891,8 @@ impl CollectionsBuiltinsAssembler {
         );
     }
 
+    /// Store payload (key, value, or both) in {table} at {entry}. Does not connect
+    /// the bucket chain and update the bucket head.
     pub unsafe fn StoreValueInOrderedHashMapEntry(
         this: *mut Self,
         table: TNode<OrderedHashMap>,
@@ -8397,6 +8493,7 @@ pub struct SetPrototypeAddAssembler_GenerateSetPrototypeAddImpl_Lambda_2066 {
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// Adds an element to a set if the element is not already in the set.
     pub unsafe fn AddToSetTable(
         this: *mut Self,
         context: TNode<Object>,
@@ -8642,6 +8739,7 @@ impl SetPrototypeDeleteAssembler {
             instance_types::JS_SET_TYPE,
             c"Set.prototype.delete".as_ptr(),
         );
+        // This check breaks a known exploitation technique. See crbug.com/1263462
         {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
             __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_1d82e(
@@ -8778,8 +8876,10 @@ pub struct SetPrototypeDeleteAssembler_GenerateSetPrototypeDeleteImpl_Lambda {
 }
 
 impl SetPrototypeDeleteAssembler_GenerateSetPrototypeDeleteImpl_Lambda {
+    /// This check breaks a known exploitation technique. See crbug.com/1263462
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
+        // This check breaks a known exploitation technique. See crbug.com/1263462
         CodeStubAssembler::TaggedNotEqual(
             &raw mut (*(*this).this_).base.base.base,
             TNode::<Union_Smi_Object_aab6>::new_T::<JSAny>(*(*this).key),
@@ -8891,7 +8991,9 @@ impl CollectionsBuiltinsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-map.prototype.entries
     pub unsafe fn MapPrototypeEntries(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-map.prototype.entries
         rt::local!(assembler, MapPrototypeEntriesAssembler);
         MapPrototypeEntriesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -9016,6 +9118,7 @@ impl MapPrototypeEntriesAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const MapPrototypeEntriesAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-map.prototype.entries
     }
 
     #[inline]
@@ -9024,6 +9127,7 @@ impl MapPrototypeEntriesAssembler {
         index: Builtin_MapPrototypeEntries_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-map.prototype.entries
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9033,6 +9137,7 @@ impl MapPrototypeEntriesAssembler {
         index: Builtin_MapPrototypeEntries_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-map.prototype.entries
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9043,7 +9148,9 @@ impl MapPrototypeEntriesAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-get-map.prototype.size
     pub unsafe fn MapPrototypeGetSize(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-get-map.prototype.size
         rt::local!(assembler, MapPrototypeGetSizeAssembler);
         MapPrototypeGetSizeAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -9170,6 +9277,7 @@ impl MapPrototypeGetSizeAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const MapPrototypeGetSizeAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-get-map.prototype.size
     }
 
     #[inline]
@@ -9178,6 +9286,7 @@ impl MapPrototypeGetSizeAssembler {
         index: Builtin_MapPrototypeGetSize_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-get-map.prototype.size
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9187,6 +9296,7 @@ impl MapPrototypeGetSizeAssembler {
         index: Builtin_MapPrototypeGetSize_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-get-map.prototype.size
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9197,7 +9307,9 @@ impl MapPrototypeGetSizeAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-map.prototype.forEach
     pub unsafe fn MapPrototypeForEach(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-map.prototype.forEach
         rt::local!(assembler, MapPrototypeForEachAssembler);
         MapPrototypeForEachAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -9462,6 +9574,7 @@ impl MapPrototypeForEachAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const MapPrototypeForEachAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-map.prototype.forEach
     }
 
     #[inline]
@@ -9470,6 +9583,7 @@ impl MapPrototypeForEachAssembler {
         index: Builtin_MapPrototypeForEach_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-map.prototype.forEach
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9478,6 +9592,7 @@ impl MapPrototypeForEachAssembler {
         this: *mut Self,
         index: Builtin_MapPrototypeForEach_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-map.prototype.forEach
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base.base_CodeAssembler, index)
     }
 
@@ -9494,7 +9609,9 @@ pub struct MapPrototypeForEachAssembler_GenerateMapPrototypeForEachImpl_Lambda {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-map.prototype.keys
     pub unsafe fn MapPrototypeKeys(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-map.prototype.keys
         rt::local!(assembler, MapPrototypeKeysAssembler);
         MapPrototypeKeysAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -9619,6 +9736,7 @@ impl MapPrototypeKeysAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const MapPrototypeKeysAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-map.prototype.keys
     }
 
     #[inline]
@@ -9627,6 +9745,7 @@ impl MapPrototypeKeysAssembler {
         index: Builtin_MapPrototypeKeys_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-map.prototype.keys
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9636,6 +9755,7 @@ impl MapPrototypeKeysAssembler {
         index: Builtin_MapPrototypeKeys_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-map.prototype.keys
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9646,7 +9766,9 @@ impl MapPrototypeKeysAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-map.prototype.values
     pub unsafe fn MapPrototypeValues(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-map.prototype.values
         rt::local!(assembler, MapPrototypeValuesAssembler);
         MapPrototypeValuesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -9771,6 +9893,7 @@ impl MapPrototypeValuesAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const MapPrototypeValuesAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-map.prototype.values
     }
 
     #[inline]
@@ -9779,6 +9902,7 @@ impl MapPrototypeValuesAssembler {
         index: Builtin_MapPrototypeValues_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-map.prototype.values
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9788,6 +9912,7 @@ impl MapPrototypeValuesAssembler {
         index: Builtin_MapPrototypeValues_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-map.prototype.values
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -9798,7 +9923,9 @@ impl MapPrototypeValuesAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-%mapiteratorprototype%.next
     pub unsafe fn MapIteratorPrototypeNext(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-%mapiteratorprototype%.next
         rt::local!(assembler, MapIteratorPrototypeNextAssembler);
         MapIteratorPrototypeNextAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -9975,6 +10102,7 @@ impl MapIteratorPrototypeNextAssembler {
                 maybe_receiver,
                 rt::EMPTY.as_ptr(),
             ));
+        // Check if the {receiver} is exhausted.
         rt::local!(var_done, TypedCodeAssemblerVariable<Boolean>);
         TypedCodeAssemblerVariable::<Boolean>::ctor_T::<{ PhiMachineRepresentationOf_Boolean }>(
             var_done,
@@ -10126,6 +10254,7 @@ impl MapIteratorPrototypeNextAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const MapIteratorPrototypeNextAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-%mapiteratorprototype%.next
     }
 
     #[inline]
@@ -10134,6 +10263,7 @@ impl MapIteratorPrototypeNextAssembler {
         index: Builtin_MapIteratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-%mapiteratorprototype%.next
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -10143,6 +10273,7 @@ impl MapIteratorPrototypeNextAssembler {
         index: Builtin_MapIteratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-%mapiteratorprototype%.next
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -10355,6 +10486,7 @@ impl SetPrototypeHasAssembler {
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// Checks if the set/map contains a key.
     pub unsafe fn TableHasKey_TNode_OrderedHashSet(
         this: *mut Self,
         context: TNode<Object>,
@@ -10381,7 +10513,9 @@ impl CollectionsBuiltinsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-set.prototype.entries
     pub unsafe fn SetPrototypeEntries(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-set.prototype.entries
         rt::local!(assembler, SetPrototypeEntriesAssembler);
         SetPrototypeEntriesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -10508,6 +10642,7 @@ impl SetPrototypeEntriesAssembler {
         index: Builtin_SetPrototypeEntries_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-set.prototype.entries
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -10517,6 +10652,7 @@ impl SetPrototypeEntriesAssembler {
         index: Builtin_SetPrototypeEntries_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-set.prototype.entries
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -10524,6 +10660,7 @@ impl SetPrototypeEntriesAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const SetPrototypeEntriesAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-set.prototype.entries
     }
 
     #[inline]
@@ -10533,7 +10670,9 @@ impl SetPrototypeEntriesAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-get-set.prototype.size
     pub unsafe fn SetPrototypeGetSize(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-get-set.prototype.size
         rt::local!(assembler, SetPrototypeGetSizeAssembler);
         SetPrototypeGetSizeAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -10662,6 +10801,7 @@ impl SetPrototypeGetSizeAssembler {
         index: Builtin_SetPrototypeGetSize_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-get-set.prototype.size
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -10671,6 +10811,7 @@ impl SetPrototypeGetSizeAssembler {
         index: Builtin_SetPrototypeGetSize_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-get-set.prototype.size
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -10678,6 +10819,7 @@ impl SetPrototypeGetSizeAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const SetPrototypeGetSizeAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-get-set.prototype.size
     }
 
     #[inline]
@@ -10687,7 +10829,9 @@ impl SetPrototypeGetSizeAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-set.prototype.foreach
     pub unsafe fn SetPrototypeForEach(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-set.prototype.foreach
         rt::local!(assembler, SetPrototypeForEachAssembler);
         SetPrototypeForEachAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -10944,6 +11088,7 @@ impl SetPrototypeForEachAssembler {
         index: Builtin_SetPrototypeForEach_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-set.prototype.foreach
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -10951,6 +11096,7 @@ impl SetPrototypeForEachAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const SetPrototypeForEachAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-set.prototype.foreach
     }
 
     #[inline]
@@ -10958,6 +11104,7 @@ impl SetPrototypeForEachAssembler {
         this: *mut Self,
         index: Builtin_SetPrototypeForEach_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-set.prototype.foreach
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base.base_CodeAssembler, index)
     }
 
@@ -10974,7 +11121,9 @@ pub struct SetPrototypeForEachAssembler_GenerateSetPrototypeForEachImpl_Lambda {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-set.prototype.values
     pub unsafe fn SetPrototypeValues(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-set.prototype.values
         rt::local!(assembler, SetPrototypeValuesAssembler);
         SetPrototypeValuesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -11101,6 +11250,7 @@ impl SetPrototypeValuesAssembler {
         index: Builtin_SetPrototypeValues_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-set.prototype.values
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -11110,6 +11260,7 @@ impl SetPrototypeValuesAssembler {
         index: Builtin_SetPrototypeValues_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-set.prototype.values
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -11117,6 +11268,7 @@ impl SetPrototypeValuesAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const SetPrototypeValuesAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-set.prototype.values
     }
 
     #[inline]
@@ -11126,7 +11278,9 @@ impl SetPrototypeValuesAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-%setiteratorprototype%.next
     pub unsafe fn SetIteratorPrototypeNext(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-%setiteratorprototype%.next
         rt::local!(assembler, SetIteratorPrototypeNextAssembler);
         SetIteratorPrototypeNextAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -11295,6 +11449,7 @@ impl SetIteratorPrototypeNextAssembler {
                 maybe_receiver,
                 rt::EMPTY.as_ptr(),
             ));
+        // Check if the {receiver} is exhausted.
         rt::local!(var_done, TypedCodeAssemblerVariable<Boolean>);
         TypedCodeAssemblerVariable::<Boolean>::ctor_T::<{ PhiMachineRepresentationOf_Boolean }>(
             var_done,
@@ -11427,6 +11582,7 @@ impl SetIteratorPrototypeNextAssembler {
         index: Builtin_SetIteratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-%setiteratorprototype%.next
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -11436,6 +11592,7 @@ impl SetIteratorPrototypeNextAssembler {
         index: Builtin_SetIteratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-%setiteratorprototype%.next
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -11443,6 +11600,7 @@ impl SetIteratorPrototypeNextAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CollectionsBuiltinsAssembler::ctor(this as *mut CollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const SetIteratorPrototypeNextAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // https://tc39.es/ecma262/#sec-%setiteratorprototype%.next
     }
 
     #[inline]
@@ -12308,6 +12466,9 @@ impl FindOrderedHashSetEntryAssembler {
 }
 
 impl CollectionsBuiltinsAssembler {
+    /// Adds {value} to a FixedArray keyed by {key} in {groups}.
+    ///
+    /// Utility used by Object.groupBy and Map.groupBy.
     pub unsafe fn AddValueToKeyedGroup(
         this: *mut Self,
         context: TNode<Context>,
@@ -12609,6 +12770,7 @@ impl WeakCollectionsBuiltinsAssembler {
         variant: BaseCollectionsAssembler_Variant,
         at_least_space_for: TNode<IntPtrT>,
     ) -> TNode<HeapObject> {
+        // See HashTable::New().
         let capacity = CodeStubAssembler::HashTableComputeCapacity(&raw mut (*this).base.base, at_least_space_for);
         // See HashTable::NewInternal().
         let length = Self::KeyIndexFromEntry(this, capacity);
@@ -12675,6 +12837,7 @@ impl WeakCollectionsBuiltinsAssembler {
         TNode::<HeapObject>::new_T::<FixedArray>(table)
     }
 
+    /// Generates and sets the identity for a JSRececiver.
     pub unsafe fn CreateIdentityHash(this: *mut Self, key: TNode<Object>) -> TNode<Smi> {
         let function_addr = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -12839,6 +13002,8 @@ impl WeakCollectionsBuiltinsAssembler {
         key_index
     }
 
+    /// Builds code that finds an EphemeronHashTable entry available for a new
+    /// entry.
     pub unsafe fn FindKeyIndexForInsertion(
         this: *mut Self,
         table: TNode<HeapObject>,
@@ -12858,7 +13023,7 @@ impl WeakCollectionsBuiltinsAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakCollectionsBuiltinsAssembler_FindKeyIndexForInsertion_Lambda {
-    // This is the negative form of BaseShape::IsLive().
+    /// This is the negative form of BaseShape::IsLive().
     pub this_: *mut WeakCollectionsBuiltinsAssembler,
 }
 
@@ -12888,6 +13053,9 @@ impl WeakCollectionsBuiltinsAssembler_FindKeyIndexForInsertion_Lambda {
 }
 
 impl WeakCollectionsBuiltinsAssembler {
+    /// Builds code that finds the EphemeronHashTable entry with key that matches
+    /// {key} and returns the entry's key index. If {key} cannot be found, jumps to
+    /// {if_not_found}.
     pub unsafe fn FindKeyIndexForKey(
         this: *mut Self,
         table: TNode<HeapObject>,
@@ -13065,6 +13233,8 @@ impl WeakCollectionsBuiltinsAssembler {
                 1,
             ),
         );
+        // deleted > half
+        // elements + needed available > capacity
         TNode::<Word32T>::new_T::<BoolT>(CodeAssembler::Word32Or(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler::Int32GreaterThan(
@@ -13161,6 +13331,12 @@ impl WeakCollectionsBuiltinsAssembler {
         // See HashTable::Shrink().
         let quarter_capacity =
             CodeAssembler::WordShr_TNode_IntPtrT(&raw mut (*this).base.base.base_CodeAssembler, capacity, 2);
+        // Shrink to fit the number of elements if only a quarter of the
+        // capacity is filled with elements.
+        // Allocate a new dictionary with room for at least the current
+        // number of elements. The allocation method will make sure that
+        // there is extra room in the dictionary for additions. Don't go
+        // lower than room for 16 elements.
         TNode::<Word32T>::new_T::<BoolT>(CodeAssembler::Word32And_TNode_BoolT(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler::IntPtrLessThanOrEqual(
@@ -14111,7 +14287,11 @@ impl WeakMapPrototypeHasAssembler {
 }
 
 impl Generate {
+    /// Helper that removes the entry with a given key from the backing store
+    /// (EphemeronHashTable) of a WeakMap or WeakSet.
     pub unsafe fn WeakCollectionDelete(state: *mut CodeAssemblerState) {
+        // Helper that removes the entry with a given key from the backing store
+        // (EphemeronHashTable) of a WeakMap or WeakSet.
         rt::local!(assembler, WeakCollectionDeleteAssembler);
         WeakCollectionDeleteAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -14307,6 +14487,8 @@ impl WeakCollectionDeleteAssembler {
         index: WeakCollectionDeleteDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // Helper that removes the entry with a given key from the backing store
+        // (EphemeronHashTable) of a WeakMap or WeakSet.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -14316,6 +14498,8 @@ impl WeakCollectionDeleteAssembler {
         index: WeakCollectionDeleteDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSWeakCollection> {
+        // Helper that removes the entry with a given key from the backing store
+        // (EphemeronHashTable) of a WeakMap or WeakSet.
         CodeAssembler::Parameter_JSWeakCollection(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -14325,6 +14509,8 @@ impl WeakCollectionDeleteAssembler {
         index: WeakCollectionDeleteDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // Helper that removes the entry with a given key from the backing store
+        // (EphemeronHashTable) of a WeakMap or WeakSet.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -14332,6 +14518,8 @@ impl WeakCollectionDeleteAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         WeakCollectionsBuiltinsAssembler::ctor(this as *mut WeakCollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const WeakCollectionDeleteAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // Helper that removes the entry with a given key from the backing store
+        // (EphemeronHashTable) of a WeakMap or WeakSet.
     }
 
     #[inline]
@@ -14465,7 +14653,11 @@ impl WeakCollectionsBuiltinsAssembler {
 }
 
 impl Generate {
+    /// Helper that sets the key and value to the backing store (EphemeronHashTable)
+    /// of a WeakMap or WeakSet.
     pub unsafe fn WeakCollectionSet(state: *mut CodeAssemblerState) {
+        // Helper that sets the key and value to the backing store (EphemeronHashTable)
+        // of a WeakMap or WeakSet.
         rt::local!(assembler, WeakCollectionSetAssembler);
         WeakCollectionSetAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -14597,6 +14789,8 @@ impl WeakCollectionSetAssembler {
         index: WeakCollectionSetDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // Helper that sets the key and value to the backing store (EphemeronHashTable)
+        // of a WeakMap or WeakSet.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -14606,6 +14800,8 @@ impl WeakCollectionSetAssembler {
         index: WeakCollectionSetDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<HeapObject> {
+        // Helper that sets the key and value to the backing store (EphemeronHashTable)
+        // of a WeakMap or WeakSet.
         CodeAssembler::Parameter_HeapObject(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -14615,6 +14811,8 @@ impl WeakCollectionSetAssembler {
         index: WeakCollectionSetDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSWeakCollection> {
+        // Helper that sets the key and value to the backing store (EphemeronHashTable)
+        // of a WeakMap or WeakSet.
         CodeAssembler::Parameter_JSWeakCollection(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -14624,6 +14822,8 @@ impl WeakCollectionSetAssembler {
         index: WeakCollectionSetDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // Helper that sets the key and value to the backing store (EphemeronHashTable)
+        // of a WeakMap or WeakSet.
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -14631,6 +14831,8 @@ impl WeakCollectionSetAssembler {
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         WeakCollectionsBuiltinsAssembler::ctor(this as *mut WeakCollectionsBuiltinsAssembler, state);
         (*this).base.base.vptr = &raw const WeakCollectionSetAssembler_VTABLE.0.0.slots as *const rt::Table;
+        // Helper that sets the key and value to the backing store (EphemeronHashTable)
+        // of a WeakMap or WeakSet.
     }
 
     #[inline]
@@ -14716,6 +14918,7 @@ impl WeakMapPrototypeDeleteAssembler {
             instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.delete".as_ptr(),
         );
+        // This check breaks a known exploitation technique. See crbug.com/1263462
         {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
             __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_eb931(
@@ -14780,8 +14983,10 @@ pub struct WeakMapPrototypeDeleteAssembler_GenerateWeakMapPrototypeDeleteImpl_La
 }
 
 impl WeakMapPrototypeDeleteAssembler_GenerateWeakMapPrototypeDeleteImpl_Lambda {
+    /// This check breaks a known exploitation technique. See crbug.com/1263462
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
+        // This check breaks a known exploitation technique. See crbug.com/1263462
         CodeStubAssembler::TaggedNotEqual(
             (*this).this_ as *mut CodeStubAssembler,
             TNode::<Union_Smi_Object_aab6>::new_T::<Object>(*(*this).key),
@@ -15409,6 +15614,9 @@ impl WeakMapPrototypeGetOrInsertComputedAssembler {
                 )),
                 key,
             ));
+        // NOTE: The WeakMap may have been modified during execution of _callback_.
+        // TODO(olivf): Add a fastcase similar to GetOrInsert for when it doesn't.
+
         CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<JSWeakMap, Object, Object, Object>(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             builtin::WeakCollectionSet,
@@ -15688,6 +15896,7 @@ impl WeakSetPrototypeDeleteAssembler {
             instance_types::JS_WEAK_SET_TYPE,
             c"WeakSet.prototype.delete".as_ptr(),
         );
+        // This check breaks a known exploitation technique. See crbug.com/1263462
         {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
             __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_3f82e(
@@ -15752,8 +15961,10 @@ pub struct WeakSetPrototypeDeleteAssembler_GenerateWeakSetPrototypeDeleteImpl_La
 }
 
 impl WeakSetPrototypeDeleteAssembler_GenerateWeakSetPrototypeDeleteImpl_Lambda {
+    /// This check breaks a known exploitation technique. See crbug.com/1263462
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<BoolT> {
+        // This check breaks a known exploitation technique. See crbug.com/1263462
         CodeStubAssembler::TaggedNotEqual(
             (*this).this_ as *mut CodeStubAssembler,
             TNode::<Union_Smi_Object_aab6>::new_T::<Object>(*(*this).value),
@@ -16094,8 +16305,8 @@ impl CollectionsBuiltinsAssembler {
         (*this).base.vptr = &raw const CollectionsBuiltinsAssembler_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    // Methods after this point should really be protected but are exposed for
-    // Torque.
+    /// Methods after this point should really be protected but are exposed for
+    /// Torque.
     #[inline]
     pub unsafe fn UnsafeStoreValueInOrderedHashMapEntry(
         this: *mut Self,

@@ -251,7 +251,7 @@ impl JSONTurboshaftGraphWriter {
             {
                 rt::local!(range_2, SmallVector_Block_ptr_8);
                 Block::Predecessors(range_2, block);
-                let ___range4 = rt::guard(range_2);
+                let _range_2 = rt::guard(range_2);
                 for at_2 in rt::each(SmallVector_Block_ptr_8::begin(range_2), SmallVector_Block_ptr_8::end(range_2)) {
                     let pred = *at_2 as *const Block;
                     if !first_predecessor {

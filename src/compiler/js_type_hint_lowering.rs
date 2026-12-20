@@ -336,14 +336,14 @@ impl JSSpeculativeBinopBuilder {
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThan(Self::simplified(this), hint);
             }
             IrOpcode::kJSGreaterThan => {
-                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut (*this).left_, &raw mut (*this).right_);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut (*this).left_, &raw mut (*this).right_); // a > b => b < a
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThan(Self::simplified(this), hint);
             }
             IrOpcode::kJSLessThanOrEqual => {
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThanOrEqual(Self::simplified(this), hint);
             }
             IrOpcode::kJSGreaterThanOrEqual => {
-                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut (*this).left_, &raw mut (*this).right_);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut (*this).left_, &raw mut (*this).right_); // a >= b => b <= a
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThanOrEqual(Self::simplified(this), hint);
             }
             _ => {}
@@ -496,6 +496,7 @@ impl JSTypeHintLowering {
         JSHeapBroker::GetFeedbackForCompareOperation(Self::broker(this), source)
     }
 
+    /// Potential reduction of unary operations (e.g. negation).
     pub unsafe fn ReduceTypeOfOperation(
         this: *const Self,
         op: *const Operator,
@@ -693,6 +694,8 @@ impl JSTypeHintLowering {
         JSTypeHintLowering_LoweringResult::NoChange()
     }
 
+    /// Potential reduction of binary (arithmetic, logical, shift and relational
+    /// comparison) operations.
     pub unsafe fn ReduceBinaryOperation(
         this: *const Self,
         op: *const Operator,
@@ -867,6 +870,7 @@ impl JSTypeHintLowering {
         JSTypeHintLowering_LoweringResult::NoChange()
     }
 
+    /// Potential reduction to for..in operations
     pub unsafe fn ReduceForInNextOperation(
         this: *const Self,
         receiver: *mut Node,
@@ -910,6 +914,7 @@ impl JSTypeHintLowering {
         JSTypeHintLowering_LoweringResult::NoChange()
     }
 
+    /// Potential reduction to ToNumber operations
     pub unsafe fn ReduceToNumberOperation(
         this: *const Self,
         input: *mut Node,
@@ -935,6 +940,7 @@ impl JSTypeHintLowering {
         JSTypeHintLowering_LoweringResult::NoChange()
     }
 
+    /// Potential reduction of construct operations.
     pub unsafe fn ReduceConstructOperation(
         this: *const Self,
         op: *const Operator,
@@ -957,6 +963,7 @@ impl JSTypeHintLowering {
         JSTypeHintLowering_LoweringResult::NoChange()
     }
 
+    /// Potential reduction of property access and call operations.
     pub unsafe fn ReduceGetIteratorOperation(
         this: *const Self,
         op: *const Operator,
@@ -979,6 +986,7 @@ impl JSTypeHintLowering {
         JSTypeHintLowering_LoweringResult::NoChange()
     }
 
+    /// Potential reduction of property access operations.
     pub unsafe fn ReduceLoadNamedOperation(
         this: *const Self,
         op: *const Operator,
@@ -1151,17 +1159,17 @@ impl JSTypeHintLowering_BuildDeoptIfFeedbackIsInsufficient_Lambda {
     pub unsafe fn call<const N: u8>(this: *const Self, h: u8) -> bool { h != N }
 }
 
-// The type-hint lowering consumes feedback about high-level operations in order
-// to potentially emit nodes using speculative simplified operators in favor of
-// the generic JavaScript operators.
-//
-// This lowering is implemented as an early reduction and can be applied before
-// nodes are placed into the initial graph. It provides the ability to shortcut
-// the JavaScript-level operators and directly emit simplified-level operators
-// even during initial graph building. This is the reason this lowering doesn't
-// follow the interface of the reducer framework used after graph construction.
-// The result of the lowering is encapsulated in
-// {the JSTypeHintLowering::LoweringResult} class.
+/// The type-hint lowering consumes feedback about high-level operations in order
+/// to potentially emit nodes using speculative simplified operators in favor of
+/// the generic JavaScript operators.
+///
+/// This lowering is implemented as an early reduction and can be applied before
+/// nodes are placed into the initial graph. It provides the ability to shortcut
+/// the JavaScript-level operators and directly emit simplified-level operators
+/// even during initial graph building. This is the reason this lowering doesn't
+/// follow the interface of the reducer framework used after graph construction.
+/// The result of the lowering is encapsulated in
+/// {the JSTypeHintLowering::LoweringResult} class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypeHintLowering {
@@ -1171,25 +1179,25 @@ pub struct JSTypeHintLowering {
     pub feedback_vector_: FeedbackVectorRef,
 }
 
-// Flags that control the mode of operation.
+/// Flags that control the mode of operation.
 pub type JSTypeHintLowering_Flag = u32;
 impl JSTypeHintLowering {
     pub const kNoFlags: JSTypeHintLowering_Flag = 0;
     pub const kBailoutOnUninitialized: JSTypeHintLowering_Flag = 1 << 1;
 }
 
-// {LoweringResult} describes the result of lowering. The following outcomes
-// are possible:
-//
-// - operation was lowered to a side-effect-free operation, the resulting
-//   value, effect and control can be obtained by the {value}, {effect} and
-//   {control} methods.
-//
-// - operation was lowered to a graph exit (deoptimization). The caller
-//   should connect {effect} and {control} nodes to the end.
-//
-// - no lowering happened. The caller needs to create the generic version
-//   of the operation.
+/// {LoweringResult} describes the result of lowering. The following outcomes
+/// are possible:
+///
+/// - operation was lowered to a side-effect-free operation, the resulting
+///   value, effect and control can be obtained by the {value}, {effect} and
+///   {control} methods.
+///
+/// - operation was lowered to a graph exit (deoptimization). The caller
+///   should connect {effect} and {control} nodes to the end.
+///
+/// - no lowering happened. The caller needs to create the generic version
+///   of the operation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypeHintLowering_LoweringResult {

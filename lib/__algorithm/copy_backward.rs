@@ -23,7 +23,7 @@ pub struct __copy_backward_impl__ClassicAlgPolicy {
 }
 
 impl __copy_backward_impl__ClassicAlgPolicy {
-    // At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.
+    /// At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.
     #[inline]
     pub unsafe fn call_const_usize_usize_0(
         self,

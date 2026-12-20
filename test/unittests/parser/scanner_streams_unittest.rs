@@ -84,8 +84,8 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
 
-// Implement ExternalSourceStream based on const char**.
-// This will take each string as one chunk. The last chunk must be empty.
+/// Implement ExternalSourceStream based on const char**.
+/// This will take each string as one chunk. The last chunk must be empty.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ChunkSource {
@@ -332,7 +332,7 @@ impl FlexibleChunkSource {
     }
 }
 
-// Checks that Lock() / Unlock() pairs are balanced. Not thread-safe.
+/// Checks that Lock() / Unlock() pairs are balanced. Not thread-safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LockChecker {
@@ -576,7 +576,8 @@ impl TestExternalOneByteResource {
     pub unsafe fn Unlock(this: *const Self) { LockChecker::Unlock(&raw const (*this).base_LockChecker); }
 }
 
-// A test string with all lengths of utf-8 encodings.
+/// A test string with all lengths of utf-8 encodings.
+/// 3x ascii again.
 pub static unicode_utf8: rt::Const<[i8; 16]> =
     rt::Const::new([97, 98, 99, -61, -92, -30, -88, -96, -16, -97, -110, -87, 100, 101, 102, 0]);
 
@@ -843,8 +844,9 @@ impl ScannerStreamsTest_Utf8StreamBOM_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Construct test string w/ UTF-8 BOM (byte order mark)
-        let mut data: [i8; 3 + size_of::<[i8; 16]>()] = [-17, -69, -65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        strncpy((&raw mut data as *mut i8).add(3), unicode_utf8.p() as *const i8, size_of::<[i8; 16]>());
+        let mut data: [i8; 3 + rt::len(unicode_utf8.p())] =
+            [-17, -69, -65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        strncpy((&raw mut data as *mut i8).add(3), unicode_utf8.p() as *const i8, rt::len(unicode_utf8.p()));
         let mut chunks: [*const i8; 2] = [&raw mut data as *const i8, b"\0\0".as_ptr() as *const i8];
         rt::local!(chunk_source, ChunkSource);
         ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
@@ -877,7 +879,9 @@ impl ScannerStreamsTest_Utf8StreamBOM_Test {
         let _cmp = CmpEQImpl_u16((*unicode_ucs2.p())[5], Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"unicode_ucs2[5] == stream->Advance()");
         // Try again, but make sure we have to seek 'backwards'.
-        while Utf16CharacterStream::kEndOfInput != Utf16CharacterStream::Advance(stream.op_arrow()) {}
+        while Utf16CharacterStream::kEndOfInput != Utf16CharacterStream::Advance(stream.op_arrow()) {
+            // Do nothing. We merely advance the stream to the end of its input.
+        }
         Utf16CharacterStream::Seek(stream.op_arrow(), 5);
         let _cmp = CmpEQImpl_u16((*unicode_ucs2.p())[5], Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"unicode_ucs2[5] == stream->Advance()");
@@ -963,8 +967,8 @@ impl ScannerStreamsTest_Utf8SplitBOM_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Construct chunks with a BOM split into two chunks.
         let mut partial_bom: [i8; 3] = [-17, -69, 0];
-        let mut data: [i8; 1 + size_of::<[i8; 16]>()] = [-65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        strncpy((&raw mut data as *mut i8).add(1), unicode_utf8.p() as *const i8, size_of::<[i8; 16]>());
+        let mut data: [i8; 1 + rt::len(unicode_utf8.p())] = [-65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        strncpy((&raw mut data as *mut i8).add(1), unicode_utf8.p() as *const i8, rt::len(unicode_utf8.p()));
         {
             let mut chunks: [*const i8; 3] =
                 [&raw mut partial_bom as *const i8, &raw mut data as *const i8, b"\0\0".as_ptr() as *const i8];
@@ -1107,6 +1111,7 @@ impl ScannerStreamsTest_Utf8SplitMultiBOM_Test {
             ScriptCompiler_StreamedSource::UTF8,
         ));
         let _stream = rt::guard(&raw mut stream);
+        // Read the data, ensuring we get exactly one of the two BOMs back.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(0xFEFF, Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"0xFEFF == stream->Advance()");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -1194,8 +1199,10 @@ impl ScannerStreamsTest_Utf8AdvanceUntil_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test utf-8 advancing until a certain char.
+
         let line_term = b'\n' as i8;
-        let kLen: usize = size_of::<[i8; 16]>();
+        let kLen: usize = rt::len(unicode_utf8.p());
         rt::local!(data, [i8; 17]);
         strncpy(data as *mut i8, unicode_utf8.p() as *const i8, kLen);
         (*data)[15] = line_term;
@@ -1309,6 +1316,8 @@ impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test if single advance and advanceUntil behave the same
+
         let mut data: [i8; 5] = [b'a' as i8, b'b' as i8, b'\n' as i8, b'c' as i8, 0];
         {
             let mut chunks: [*const i8; 2] = [&raw mut data as *const i8, b"\0\0".as_ptr() as *const i8];
@@ -1338,6 +1347,7 @@ impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
             while !IsLineTerminator(a_c0_ as u32) {
                 a_c0_ = Utf16CharacterStream::Advance(stream_advance.op_arrow()) as i32;
             }
+            // Check both advances methods have the same output
             let _cmp = base_CmpEQImpl_T_T_424_52daf(a_c0_, au_c0_);
             rt::check!(_cmp, V8_Fatal, c"a_c0_ == au_c0_");
             // Check if both set the cursor to the correct position by advancing both
@@ -1440,10 +1450,12 @@ impl ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test utf-8 advancing until a certain char, crossing chunk boundaries.
+
         // Split the test string at each byte and pass it to the stream. This way,
         // we'll have a split at each possible boundary.
         let len: usize = 15;
-        rt::local!(buffer, [i8; size_of::<[i8; 16]>() + 4]);
+        rt::local!(buffer, [i8; rt::len(unicode_utf8.p()) + 4]);
         for i in 1..len {
             // Copy source string into buffer, splitting it at i.
             // Then add three chunks, 0..i-1, i..strlen-1, empty.
@@ -1569,10 +1581,12 @@ impl ScannerStreamsTest_Utf8ChunkBoundaries_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test utf-8 parsing at chunk boundaries.
+
         // Split the test string at each byte and pass it to the stream. This way,
         // we'll have a split at each possible boundary.
         let len: usize = 15;
-        rt::local!(buffer, [i8; size_of::<[i8; 16]>() + 3]);
+        rt::local!(buffer, [i8; rt::len(unicode_utf8.p()) + 3]);
         for i in 1..len {
             // Copy source string into buffer, splitting it at i.
             // Then add three chunks, 0..i-1, i..strlen-1, empty.
@@ -1695,7 +1709,7 @@ impl ScannerStreamsTest_Utf8SingleByteChunks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Have each byte as a single-byte chunk.
         let len: usize = 15;
-        rt::local!(buffer, [i8; size_of::<[i8; 16]>() + 4]);
+        rt::local!(buffer, [i8; rt::len(unicode_utf8.p()) + 4]);
         for i in 1..len.wrapping_sub(1) {
             // Copy source string into buffer, make a single-byte chunk at i.
             rt::memcpy(buffer as *mut rt::c_void, unicode_utf8.p() as *const rt::c_void, i);
@@ -2275,13 +2289,13 @@ impl ScannerStreamsTest_CharacterStreams_Test {
         // 4k large buffer.
         rt::local!(buffer, [i8; 4097]);
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 4097]>() {
+        while (i as usize) < rt::len(buffer) {
             *(buffer as *mut i8).offset(i as isize) = (i & 0x7F) as i8;
             i = i.wrapping_add(1);
         }
         (*buffer)[4096] = 0;
-        TestCharacterStreams(buffer as *const i8, (size_of::<[i8; 4097]>() - 1) as u32, 0, 0);
-        TestCharacterStreams(buffer as *const i8, (size_of::<[i8; 4097]>() - 1) as u32, 576, 3298);
+        TestCharacterStreams(buffer as *const i8, (rt::len(buffer) - 1) as u32, 0, 0);
+        TestCharacterStreams(buffer as *const i8, (rt::len(buffer) - 1) as u32, 576, 3298);
     }
 }
 
@@ -2316,6 +2330,7 @@ impl ScannerStreamsTest_CharacterStreams_Test {
     }
 }
 
+/// Regression test for crbug.com/651333. Read invalid utf-8.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Regress651333_Test {
@@ -2359,13 +2374,14 @@ impl ScannerStreamsTest_Regress651333_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Regress651333_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for crbug.com/651333. Read invalid utf-8.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Run the test for all sub-strings 0..N of bytes, to make sure we hit the
         // error condition in and at chunk boundaries.
         let mut len: usize = 0;
-        while len < size_of::<[i8; 5]>() {
+        while len < rt::len(ScannerStreamsTest_Regress651333_Test_TestBody_bytes.p()) {
             {
                 // Read len bytes from bytes, and compare against the expected unicode
                 // characters. Expect kBadChar ( == Unicode replacement char == code point
@@ -2434,6 +2450,7 @@ impl ScannerStreamsTest_Regress651333_Test {
     }
 }
 
+/// Anad, with n == n-with-tilde.
 pub static ScannerStreamsTest_Regress651333_Test_TestBody_bytes: rt::Const<[u8; 5]> =
     rt::Const::new([65, 241, 97, 100, 0]);
 
@@ -2532,11 +2549,20 @@ impl ScannerStreamsTest_Regress6377_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // first chunk - start of 4-byte seq
+        // second chunk - end of 4-byte seq
+        // first chunk - start of 3-byte seq
+        // second chunk - one-byte end of 3-byte seq
+        // first chunk - start of 2-byte seq
+        // second chunk - end of 2-byte seq
+        // first chunk - start of 4-byte seq
+        // second chunk - one-byte end of 4-byte seq
+        // and an 'a' + start of 2-byte seq
         let mut cases: [*const i8; 4] = [
-            b"\xf0\x90\0\x80\x80a\0\0".as_ptr() as *const i8,
-            b"\xe0\xbf\0\xbfa\0\0".as_ptr() as *const i8,
-            b"\xc3\0\xbfa\0\0".as_ptr() as *const i8,
-            b"\xf0\x90\x80\0\x80a\xc3\0\xbf\0\0".as_ptr() as *const i8,
+            /* and an 'a' */ b"\xf0\x90\0\x80\x80a\0\0".as_ptr() as *const i8,
+            /* and an 'a' */ b"\xe0\xbf\0\xbfa\0\0".as_ptr() as *const i8,
+            /* and an 'a' */ b"\xc3\0\xbfa\0\0".as_ptr() as *const i8,
+            /* third chunk - end of 2-byte seq */ b"\xf0\x90\x80\0\x80a\xc3\0\xbf\0\0".as_ptr() as *const i8,
         ];
         rt::local!(unicode_expected, vector_vector_u16);
         {
@@ -2586,7 +2612,7 @@ impl ScannerStreamsTest_Regress6377_Test {
             );
         }
         let _unicode_expected = rt::guard(unicode_expected);
-        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), size_of::<[i8; 4]>());
+        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), rt::len(&raw const cases));
         rt::check!(_cmp, V8_Fatal, c"unicode_expected.size() == (sizeof(ArraySizeHelper(cases)))");
         TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, unicode_expected);
     }
@@ -2669,6 +2695,11 @@ impl ScannerStreamsTest_Regress6836_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // 0xC2 is a lead byte, but there's no continuation. The bug occurs when
+        // this happens near the chunk end.
+        // Last chunk ends with a 2-byte char lead.
+        // Last chunk ends with a 3-byte char lead and only one continuation
+        // character.
         let mut cases: [*const i8; 3] = [
             b"X\xc2Y\0\0".as_ptr() as *const i8,
             b"X\xc2\0\0".as_ptr() as *const i8,
@@ -2711,7 +2742,7 @@ impl ScannerStreamsTest_Regress6836_Test {
             );
         }
         let _unicode_expected = rt::guard(unicode_expected);
-        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), size_of::<[i8; 3]>());
+        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), rt::len(&raw const cases));
         rt::check!(_cmp, V8_Fatal, c"unicode_expected.size() == (sizeof(ArraySizeHelper(cases)))");
         TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, unicode_expected);
     }
@@ -2796,6 +2827,12 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Overlong 2-byte sequence.
+        // Another overlong 2-byte sequence.
+        // Overlong 3-byte sequence.
+        // Overlong 4-byte sequence.
+        // Invalid 3-byte sequence (reserved for surrogates).
+        // Invalid 4-bytes sequence (value out of range).
         let mut cases: [*const i8; 6] = [
             b"X\xc0\xbfY\0\0".as_ptr() as *const i8,
             b"X\xc1\xbfY\0\0".as_ptr() as *const i8,
@@ -2874,7 +2911,7 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
             );
         }
         let _unicode_expected = rt::guard(unicode_expected);
-        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), size_of::<[i8; 6]>());
+        let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), rt::len(&raw const cases));
         rt::check!(_cmp, V8_Fatal, c"unicode_expected.size() == (sizeof(ArraySizeHelper(cases)))");
         TestChunkStreamAgainstReference(&raw mut cases as *mut *const i8, unicode_expected);
     }
@@ -3096,6 +3133,7 @@ impl ScannerStreamsTest_RelocatingCharacterStream_Test {
                 length,
             ));
             let _two_byte_string_stream_2 = rt::guard(&raw mut two_byte_string_stream);
+            // GC moved the string.
             let _cmp = CmpNEImpl_usize_usize(raw_string_address, two_byte_string.base.address());
             rt::check!(_cmp, V8_Fatal, c"raw_string_address != two_byte_string.address()");
             let _cmp =
@@ -3323,8 +3361,11 @@ impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
                 length,
             ));
             let _two_byte_string_stream_2 = rt::guard(&raw mut two_byte_string_stream);
+            // GC moved the string and buffer was updated to the correct location.
             let _cmp = CmpNEImpl_usize_usize(raw_string_address, two_byte_string.base.address());
             rt::check!(_cmp, V8_Fatal, c"raw_string_address != two_byte_string.address()");
+            // Check that we correctly moved based on buffer_pos_, not based on a
+            // position of zero.
             let _cmp = CmpEQImpl_u16(9731, Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"u'\\u2603' == two_byte_string_stream->Advance()");
             let _cmp = CmpEQImpl_usize_usize(4, Utf16CharacterStream::pos(two_byte_string_stream.op_arrow()));
@@ -3437,6 +3478,8 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
         ));
         let one_byte_source: *const i8 = c"abcdefghi".as_ptr();
         let length = rt::strlen(one_byte_source) as u32;
+        // Check that cloning a character stream does not update
+
         // 2-byte external string
         let mut uc16_buffer =
             unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16);
@@ -3986,6 +4029,9 @@ impl ScannerStreamsTest_Regress523440299_Test {
         // parser desync. With the fix, it correctly realizes chunk 1 did not start in
         // kAccept, and falls back to the exact SkipToPosition logic.
         Utf16CharacterStream::Seek(stream.op_arrow(), 4109);
+        // Character 4109 should be '(' (0x28).
+        // Without the fix, the seek desyncs and skips '(' so it reads 'a' (0x61)
+        // instead.
         let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'(' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == '('");
     }
@@ -4572,6 +4618,8 @@ impl ScannerStreamsTest_FlexibleStreamPastEnd_Test {
             Utf16CharacterStream::kEndOfInput,
         );
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == i::Utf16CharacterStream::kEndOfInput");
+        // Advancing again past the end should return kEndOfInput and not
+        // crash/assert.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Utf16CharacterStream::Advance(stream.op_arrow()),
             Utf16CharacterStream::kEndOfInput,

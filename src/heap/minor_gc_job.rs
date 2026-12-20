@@ -46,21 +46,21 @@ pub unsafe fn YoungGenerationSize(heap: *mut Heap) -> usize {
     }
 }
 
-// Task observer that is registered on creation and automatically unregistered
-// on first step when a task is scheduled. The idea here is to not interrupt the
-// mutator with slow-path allocations for small allocation observer steps but
-// rather only interrupt a single time.
-//
-// A task should be scheduled when young generation size reaches the task
-// trigger, but may also occur before the trigger is reached. For example,
-// this method is called from the allocation observer for new space. The
-// observer step size is detemine based on the current task trigger. However,
-// due to refining allocated bytes after sweeping (allocated bytes after
-// sweeping may be less than live bytes during marking), new space size may
-// decrease while the observer step size remains the same.
-//
-// The job only checks the schedule on step and relies on the minor GC
-// cancelling the job in case it is run.
+/// Task observer that is registered on creation and automatically unregistered
+/// on first step when a task is scheduled. The idea here is to not interrupt the
+/// mutator with slow-path allocations for small allocation observer steps but
+/// rather only interrupt a single time.
+///
+/// A task should be scheduled when young generation size reaches the task
+/// trigger, but may also occur before the trigger is reached. For example,
+/// this method is called from the allocation observer for new space. The
+/// observer step size is detemine based on the current task trigger. However,
+/// due to refining allocated bytes after sweeping (allocated bytes after
+/// sweeping may be less than live bytes during marking), new space size may
+/// decrease while the observer step size remains the same.
+///
+/// The job only checks the schedule on step and relies on the minor GC
+/// cancelling the job in case it is run.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScheduleMinorGCTaskObserver {
@@ -246,6 +246,7 @@ impl MinorGCJob {
         (*this).minor_gc_task_observer_ = unique_ptr_AllocationObserver::new_165(p_1 as *mut AllocationObserver);
     }
 
+    /// Tries to schedule a new minor GC task.
     pub unsafe fn TryScheduleTask(this: *mut Self) {
         if !(*v8_flags.p()).minor_gc_task.to_bool() || Self::IsScheduled(this) || Heap::IsTearingDown((*this).heap_) {
             return;
@@ -270,6 +271,7 @@ impl MinorGCJob {
         }
     }
 
+    /// Cancels any previously scheduled minor GC tasks that have not yet run.
     pub unsafe fn CancelTaskIfScheduled(this: *mut Self) {
         if !Self::IsScheduled(this) {
             return;
@@ -285,6 +287,7 @@ impl MinorGCJob {
 }
 
 impl MinorGCJob_Task {
+    /// CancelableTask overrides.
     pub unsafe fn RunInternal(this: *mut Self) {
         let _state = rt::scoped(VMState::<1>::new(Self::isolate(this)));
         (*(*this).job_).current_task_id_ = CancelableTaskManager::kInvalidTaskId;
@@ -306,12 +309,12 @@ impl MinorGCJob_Task {
     }
 }
 
-// The job allows for running young generation garbage collection via platform
-// foreground tasks.
-//
-// The job automatically adds an observer to schedule a task when
-// `--minor_gc_task_trigger` in percent of the regular limit is reached. The job
-// itself never checks the schedule.
+/// The job allows for running young generation garbage collection via platform
+/// foreground tasks.
+///
+/// The job automatically adds an observer to schedule a task when
+/// `--minor_gc_task_trigger` in percent of the regular limit is reached. The job
+/// itself never checks the schedule.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinorGCJob {

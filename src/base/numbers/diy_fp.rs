@@ -6,11 +6,11 @@
 
 use crate::lib::third_party::abseil_cpp::absl::numeric::int128::{Uint128High64, Uint128Low64, op_mul, uint128};
 
-// This "Do It Yourself Floating Point" class implements a floating-point number
-// with a uint64 significand and an int exponent. Normalized DiyFp numbers will
-// have the most significant bit of the significand set.
-// Multiplication and Subtraction do not normalize their results.
-// DiyFp are not designed to contain special doubles (NaN and Infinity).
+/// This "Do It Yourself Floating Point" class implements a floating-point number
+/// with a uint64 significand and an int exponent. Normalized DiyFp numbers will
+/// have the most significant bit of the significand set.
+/// Multiplication and Subtraction do not normalize their results.
+/// DiyFp are not designed to contain special doubles (NaN and Infinity).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiyFp {
@@ -41,16 +41,16 @@ impl DiyFp {
     #[inline]
     pub unsafe fn new_usize(f: usize, e: i32) -> Self { Self { f_: f, e_: e } }
 
-    // this = this - other.
-    // The exponents of both numbers must be the same and the significand of this
-    // must be bigger than the significand of other.
-    // The result will not be normalized.
+    /// this = this - other.
+    /// The exponents of both numbers must be the same and the significand of this
+    /// must be bigger than the significand of other.
+    /// The result will not be normalized.
     #[inline]
     pub unsafe fn Subtract(this: *mut Self, other: Self) { (*this).f_ = (*this).f_.wrapping_sub(other.f_); }
 
-    // Returns a - b.
-    // The exponents of both numbers must be the same and this must be bigger
-    // than other. The result will not be normalized.
+    /// Returns a - b.
+    /// The exponents of both numbers must be the same and this must be bigger
+    /// than other. The result will not be normalized.
     #[inline]
     pub unsafe fn Minus(a: Self, b: Self) -> Self {
         let mut result = a;
@@ -63,7 +63,7 @@ impl DiyFp {
         Self::base_op_assign_DiyFp_ref_94da7(this, &mut Self::Times(*this, other));
     }
 
-    // returns a * b;
+    /// returns a * b;
     #[inline]
     pub unsafe fn Times(a: Self, b: Self) -> Self {
         let mul = op_mul(uint128::new_usize(a.f_), uint128::new_usize(b.f_));

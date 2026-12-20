@@ -137,6 +137,7 @@ impl WasmCapiTest_Memory_Test {
         let size_func = WasmCapiTest::GetExportedFunction(this as *mut WasmCapiTest, 1);
         let load_func = WasmCapiTest::GetExportedFunction(this as *mut WasmCapiTest, 2);
         let store_func = WasmCapiTest::GetExportedFunction(this as *mut WasmCapiTest, 3);
+        // Try cloning.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
@@ -177,6 +178,7 @@ impl WasmCapiTest_Memory_Test {
                 }
             }
         }
+        // Check initial state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -740,6 +742,7 @@ impl WasmCapiTest_Memory_Test {
                 }
             }
         }
+        // Grow memory.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_bool_bool(

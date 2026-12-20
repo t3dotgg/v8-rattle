@@ -19,7 +19,7 @@ impl TurboshaftWord32RangeType {
 }
 
 impl TurboshaftWord32SetType {
-    // TurboshaftWord32SetType
+    /// TurboshaftWord32SetType
     #[inline]
     pub unsafe fn set_size(this: *const Self) -> u32 { (*this).set_size_ }
 
@@ -47,7 +47,7 @@ impl TurboshaftWord64RangeType {
 }
 
 impl TurboshaftWord64SetType {
-    // TurboshaftWord64SetType
+    /// TurboshaftWord64SetType
     #[inline]
     pub unsafe fn set_size(this: *const Self) -> u32 { (*this).set_size_ }
 
@@ -85,7 +85,7 @@ impl TurboshaftFloat64RangeType {
 }
 
 impl TurboshaftFloat64SetType {
-    // TurboshaftFloat64SetType
+    /// TurboshaftFloat64SetType
     #[inline]
     pub unsafe fn set_size(this: *const Self) -> u32 { (*this).set_size_ }
 
@@ -100,6 +100,8 @@ impl TurboshaftFloat64SetType {
         );
     }
 }
+
+// Has to be the last include (doesn't have include guards):
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -221,10 +223,10 @@ pub struct TurboshaftFloat64Type {
 #[derive(Clone, Copy)]
 pub struct TurboshaftFloat64RangeType {
     pub base: TurboshaftFloat64Type,
-    // Explicit padding to align `min_` / `max_` to an 8-byte boundary,
-    // matching the previous Torque-generated layout. The leading underscore
-    // mirrors the `_padding` field name in the .tq source, which is what
-    // the Torque-generated offset assertion compares against.
+    /// Explicit padding to align `min_` / `max_` to an 8-byte boundary,
+    /// matching the previous Torque-generated layout. The leading underscore
+    /// mirrors the `_padding` field name in the .tq source, which is what
+    /// the Torque-generated offset assertion compares against.
     pub _padding_: u32,
     pub min_: UnalignedDoubleMember,
     pub max_: UnalignedDoubleMember,

@@ -192,6 +192,10 @@ impl TurbolevFrontendPipeline {
                 },
             )
         };
+        // We need to be certain that the parameter count reported by our output
+        // Code object matches what the code we compile expects. Otherwise, this
+        // may lead to effectively signature mismatches during function calls. This
+        // CHECK is a defense-in-depth measure to ensure this doesn't happen.
         let _cmp = CmpEQImpl_u16_usize(
             MaglevCompilationUnit::parameter_count(MaglevCompilationInfo::toplevel_compilation_unit(
                 (*this).compilation_info_.op_arrow(),
@@ -746,7 +750,12 @@ impl PrePhiUntaggingPhase {
         RecomputeKnownNodeAspectsProcessor::ctor(kna_processor, graph, exception_handler_tracker);
         let _kna_processor = rt::guard(kna_processor);
         rt::local!(optimizer, MaglevGraphOptimizer);
-        MaglevGraphOptimizer::ctor(optimizer, graph, kna_processor, std::ptr::null_mut::<NodeRanges>());
+        MaglevGraphOptimizer::ctor(
+            optimizer,
+            graph,
+            kna_processor,
+            /* ranges= */ std::ptr::null_mut::<NodeRanges>(),
+        );
         let _optimizer = rt::guard(optimizer);
         rt::local!(optimization_pass, GraphProcessor<NodeMultiProcessor_5a98>);
         {
@@ -1296,9 +1305,13 @@ impl TurbolevFrontendPipeline {
             }
         }
         if (*v8_flags.p()).turbolev_escape_analysis.to_bool() {
+            // TODO(dmercadier): it would make sense to run this before Phi untagging so
+            // that Phi untagging can untag the Phis created by Escape Analysis.
             if Self::Run_EscapeAnalysisPhase(this) == phase_result::kAbort {
                 return __Cr_optional_15d95::<*mut Graph>::__Cr_new_192e9();
             }
+            // TODO(dmercadier): can we run this PostOptimizerPhase as part of the
+            // Elider phase of escape analysis?
             if Self::Run_PostOptimizerPhase_mutrtcvoid(this, &mut std::ptr::null_mut::<rt::c_void>())
                 == phase_result::kAbort
             {

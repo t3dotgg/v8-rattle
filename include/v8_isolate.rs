@@ -15,19 +15,19 @@ use crate::include::v8_value::Value;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 
-// *
-// A set of constraints that specifies the limits of the runtime's memory use.
-// You must set the heap size before initializing the VM - the size cannot be
-// adjusted after the VM is initialized.
-//
-// If you are using threads then you should hold the V8::Locker lock while
-// setting the stack limit and you must set a non-default stack limit separately
-// for each thread.
-//
-// The arguments for set_max_semi_space_size, set_max_old_space_size,
-// set_max_executable_size, set_code_range_size specify limits in MB.
-//
-// The argument for set_max_semi_space_size_in_kb is in KB.
+/// *
+/// A set of constraints that specifies the limits of the runtime's memory use.
+/// You must set the heap size before initializing the VM - the size cannot be
+/// adjusted after the VM is initialized.
+///
+/// If you are using threads then you should hold the V8::Locker lock while
+/// setting the stack limit and you must set a non-default stack limit separately
+/// for each thread.
+///
+/// The arguments for set_max_semi_space_size, set_max_old_space_size,
+/// set_max_executable_size, set_code_range_size specify limits in MB.
+///
+/// The argument for set_max_semi_space_size_in_kb is in KB.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResourceConstraints {
@@ -54,31 +54,31 @@ impl ResourceConstraints {
         }
     }
 
-    // *
-    // The address beyond which the VM's stack may not grow.
+    /// *
+    /// The address beyond which the VM's stack may not grow.
     #[inline]
     pub unsafe fn stack_limit(this: *const Self) -> *mut u32 { (*this).stack_limit_ }
 
-    // *
-    // The amount of virtual memory reserved for generated code. This is relevant
-    // for 64-bit architectures that rely on code range for calls in code.
-    //
-    // When V8_COMPRESS_POINTERS_IN_SHARED_CAGE is defined, there is a shared
-    // process-wide code range that is lazily initialized. This value is used to
-    // configure that shared code range when the first Isolate is
-    // created. Subsequent Isolates ignore this value.
+    /// *
+    /// The amount of virtual memory reserved for generated code. This is relevant
+    /// for 64-bit architectures that rely on code range for calls in code.
+    ///
+    /// When V8_COMPRESS_POINTERS_IN_SHARED_CAGE is defined, there is a shared
+    /// process-wide code range that is lazily initialized. This value is used to
+    /// configure that shared code range when the first Isolate is
+    /// created. Subsequent Isolates ignore this value.
     #[inline]
     pub unsafe fn code_range_size_in_bytes(this: *const Self) -> usize { (*this).code_range_size_ }
 
     #[inline]
     pub unsafe fn set_code_range_size_in_bytes(this: *mut Self, limit: usize) { (*this).code_range_size_ = limit; }
 
-    // *
-    // The maximum size of the old generation.
-    // When the old generation approaches this limit, V8 will perform series of
-    // garbage collections and invoke the NearHeapLimitCallback.
-    // If the garbage collections do not help and the callback does not
-    // increase the limit, then V8 will crash with V8::FatalProcessOutOfMemory.
+    /// *
+    /// The maximum size of the old generation.
+    /// When the old generation approaches this limit, V8 will perform series of
+    /// garbage collections and invoke the NearHeapLimitCallback.
+    /// If the garbage collections do not help and the callback does not
+    /// increase the limit, then V8 will crash with V8::FatalProcessOutOfMemory.
     #[inline]
     pub unsafe fn max_old_generation_size_in_bytes(this: *const Self) -> usize { (*this).max_old_generation_size_ }
 
@@ -87,10 +87,10 @@ impl ResourceConstraints {
         (*this).max_old_generation_size_ = limit;
     }
 
-    // *
-    // The maximum size of the young generation, which consists of two semi-spaces
-    // and a large object space. This affects frequency of Scavenge garbage
-    // collections and should be typically much smaller that the old generation.
+    /// *
+    /// The maximum size of the young generation, which consists of two semi-spaces
+    /// and a large object space. This affects frequency of Scavenge garbage
+    /// collections and should be typically much smaller that the old generation.
     #[inline]
     pub unsafe fn max_young_generation_size_in_bytes(this: *const Self) -> usize { (*this).max_young_generation_size_ }
 
@@ -123,13 +123,13 @@ impl ResourceConstraints {
     pub unsafe fn physical_memory_size_in_bytes(this: *const Self) -> usize { (*this).physical_memory_size_ }
 }
 
-// *
-// Memory pressure level for the MemoryPressureNotification.
-// kNone hints V8 that there is no memory pressure.
-// kModerate hints V8 to speed up incremental garbage collection at the cost of
-// of higher latency due to garbage collection pauses.
-// kCritical hints V8 to free memory as soon as possible. Garbage collection
-// pauses at this level will be large.
+/// *
+/// Memory pressure level for the MemoryPressureNotification.
+/// kNone hints V8 that there is no memory pressure.
+/// kModerate hints V8 to speed up incremental garbage collection at the cost of
+/// of higher latency due to garbage collection pauses.
+/// kCritical hints V8 to free memory as soon as possible. Garbage collection
+/// pauses at this level will be large.
 pub type MemoryPressureLevel = i32;
 pub mod memory_pressure_level {
     pub const kNone: i32 = 0;
@@ -137,38 +137,41 @@ pub mod memory_pressure_level {
     pub const kCritical: i32 = 2;
 }
 
-// *
-// Signal for dependants of contexts. Useful for
-// `ContextDisposedNotification()` to implement different strategies.
+/// *
+/// Signal for dependants of contexts. Useful for
+/// `ContextDisposedNotification()` to implement different strategies.
 pub type ContextDependants = i32;
 pub mod context_dependants {
+    /// * Context has no dependants. These are usually top-level contexts.
     pub const kNoDependants: i32 = 0;
+    /// * Context has some dependants, i.e., it may depend on other contexts. This
+    /// is usually the case for inner contexts.
     pub const kSomeDependants: i32 = 1;
 }
 
-// *
-// The set of V8 isolates in a process is partitioned into groups. Each group
-// has its own sandbox (if V8 was configured with support for the sandbox) and
-// pointer-compression cage (if configured with pointer compression).
-//
-// By default, all isolates are placed in the same group. This is the most
-// efficient configuration in terms of speed and memory use. However, with
-// pointer compression enabled, total heap usage of isolates in a group
-// cannot exceed 4 GB, not counting array buffers and other off-heap storage.
-// Using multiple isolate groups can allow embedders to allocate more than 4GB
-// of objects with pointer compression enabled, if the embedder's use case can
-// span multiple isolates.
-//
-// Creating an isolate group reserves a range of virtual memory addresses. A
-// group's memory mapping will be released when the last isolate in the group is
-// disposed, and there are no more live IsolateGroup objects that refer to it.
-//
-// Note that Isolate groups are reference counted, and
-// the IsolateGroup type is a reference to one.
-//
-// Note that it's not going to be possible to pass shared JS objects
-// across IsolateGroup boundary.
-//
+/// *
+/// The set of V8 isolates in a process is partitioned into groups. Each group
+/// has its own sandbox (if V8 was configured with support for the sandbox) and
+/// pointer-compression cage (if configured with pointer compression).
+///
+/// By default, all isolates are placed in the same group. This is the most
+/// efficient configuration in terms of speed and memory use. However, with
+/// pointer compression enabled, total heap usage of isolates in a group
+/// cannot exceed 4 GB, not counting array buffers and other off-heap storage.
+/// Using multiple isolate groups can allow embedders to allocate more than 4GB
+/// of objects with pointer compression enabled, if the embedder's use case can
+/// span multiple isolates.
+///
+/// Creating an isolate group reserves a range of virtual memory addresses. A
+/// group's memory mapping will be released when the last isolate in the group is
+/// disposed, and there are no more live IsolateGroup objects that refer to it.
+///
+/// Note that Isolate groups are reference counted, and
+/// the IsolateGroup type is a reference to one.
+///
+/// Note that it's not going to be possible to pass shared JS objects
+/// across IsolateGroup boundary.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateGroup {
@@ -187,73 +190,73 @@ impl IsolateGroup {
     }
 }
 
-// *
-// Isolate represents an isolated instance of the V8 engine.  V8 isolates have
-// completely separate states.  Objects from one isolate must not be used in
-// other isolates.  The embedder can create multiple isolates and use them in
-// parallel in multiple threads.  An isolate can be entered by at most one
-// thread at any given time.  The Locker/Unlocker API must be used to
-// synchronize.
+/// *
+/// Isolate represents an isolated instance of the V8 engine.  V8 isolates have
+/// completely separate states.  Objects from one isolate must not be used in
+/// other isolates.  The embedder can create multiple isolates and use them in
+/// parallel in multiple threads.  An isolate can be entered by at most one
+/// thread at any given time.  The Locker/Unlocker API must be used to
+/// synchronize.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate {
     pub _empty: u8,
 }
 
-// *
-// Initial configuration parameters for a new Isolate.
+/// *
+/// Initial configuration parameters for a new Isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_CreateParams {
-    // *
-    // Allows the host application to provide the address of a function that is
-    // notified each time code is added, moved or removed.
+    /// *
+    /// Allows the host application to provide the address of a function that is
+    /// notified each time code is added, moved or removed.
     pub code_event_handler: Option<unsafe fn(*const JitCodeEvent)>,
-    // *
-    // ResourceConstraints to use for the new Isolate.
+    /// *
+    /// ResourceConstraints to use for the new Isolate.
     pub constraints: ResourceConstraints,
-    // *
-    // Explicitly specify a startup snapshot blob. The embedder owns the blob.
-    // The embedder *must* ensure that the snapshot is from a trusted source.
+    /// *
+    /// Explicitly specify a startup snapshot blob. The embedder owns the blob.
+    /// The embedder *must* ensure that the snapshot is from a trusted source.
     pub snapshot_blob: *const StartupData,
-    // *
-    // Enables the host application to provide a mechanism for recording
-    // statistics counters.
+    /// *
+    /// Enables the host application to provide a mechanism for recording
+    /// statistics counters.
     pub counter_lookup_callback: Option<unsafe fn(*const i8) -> *mut i32>,
-    // *
-    // Enables the host application to provide a mechanism for recording
-    // histograms. The CreateHistogram function returns a
-    // histogram which will later be passed to the AddHistogramSample
-    // function.
+    /// *
+    /// Enables the host application to provide a mechanism for recording
+    /// histograms. The CreateHistogram function returns a
+    /// histogram which will later be passed to the AddHistogramSample
+    /// function.
     pub create_histogram_callback: Option<unsafe fn(*const i8, i32, i32, usize) -> *mut rt::c_void>,
     pub add_histogram_sample_callback: Option<unsafe fn(*mut rt::c_void, i32)>,
-    // *
-    // The ArrayBuffer::Allocator to use for allocating and freeing the backing
-    // store of ArrayBuffers.
-    //
-    // If the shared_ptr version is used, the Isolate instance and every
-    // |BackingStore| allocated using this allocator hold a std::shared_ptr
-    // to the allocator, in order to facilitate lifetime
-    // management for the allocator instance.
+    /// *
+    /// The ArrayBuffer::Allocator to use for allocating and freeing the backing
+    /// store of ArrayBuffers.
+    ///
+    /// If the shared_ptr version is used, the Isolate instance and every
+    /// |BackingStore| allocated using this allocator hold a std::shared_ptr
+    /// to the allocator, in order to facilitate lifetime
+    /// management for the allocator instance.
     pub array_buffer_allocator: *mut ArrayBuffer_Allocator,
     pub array_buffer_allocator_shared: shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>,
-    // *
-    // Specifies an optional nullptr-terminated array of raw addresses in the
-    // embedder that V8 can match against during serialization and use for
-    // deserialization. This array and its content must stay valid for the
-    // entire lifetime of the isolate.
+    /// *
+    /// Specifies an optional nullptr-terminated array of raw addresses in the
+    /// embedder that V8 can match against during serialization and use for
+    /// deserialization. This array and its content must stay valid for the
+    /// entire lifetime of the isolate.
     pub external_references: *const isize,
-    // *
-    // Whether calling Atomics.wait (a function that may block) is allowed in
-    // this isolate. This can also be configured via SetAllowAtomicsWait.
+    /// *
+    /// Whether calling Atomics.wait (a function that may block) is allowed in
+    /// this isolate. This can also be configured via SetAllowAtomicsWait.
     pub allow_atomics_wait: bool,
-    // *
-    // Callbacks to invoke in case of fatal or OOM errors.
+    /// *
+    /// Callbacks to invoke in case of fatal or OOM errors.
     pub fatal_error_callback: Option<unsafe fn(*const i8, *const i8)>,
     pub oom_error_callback: Option<unsafe fn(*const i8, *const OOMDetails)>,
-    // *
-    // A CppHeap used to construct the Isolate. V8 takes ownership of the
-    // CppHeap passed this way.
+    /// *
+    /// A CppHeap used to construct the Isolate. V8 takes ownership of the
+    /// CppHeap passed this way.
     pub cpp_heap: *mut CppHeap,
 }
 
@@ -347,9 +350,9 @@ impl Isolate_CreateParams {
     }
 }
 
-// *
-// Stack-allocated class which sets the isolate for all operations
-// executed within a local scope.
+/// *
+/// Stack-allocated class which sets the isolate for all operations
+/// executed within a local scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_Scope {
@@ -373,8 +376,8 @@ impl Isolate_Scope {
     pub unsafe fn dtor(this: *mut Self) { Isolate::Exit((*this).v8_isolate_); }
 }
 
-// *
-// Assert that no Javascript code is invoked.
+/// *
+/// Assert that no Javascript code is invoked.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_DisallowJavascriptExecutionScope {
@@ -397,8 +400,8 @@ impl Isolate_DisallowJavascriptExecutionScope {
     pub const DUMP_ON_FAILURE: Isolate_DisallowJavascriptExecutionScope_OnFailure = 2;
 }
 
-// *
-// Introduce exception to DisallowJavascriptExecutionScope.
+/// *
+/// Introduce exception to DisallowJavascriptExecutionScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_AllowJavascriptExecutionScope {
@@ -415,9 +418,9 @@ impl rt::Destroy for Isolate_AllowJavascriptExecutionScope {
     }
 }
 
-// *
-// Do not run microtasks while this scope is active, even if microtasks are
-// automatically executed otherwise.
+/// *
+/// Do not run microtasks while this scope is active, even if microtasks are
+/// automatically executed otherwise.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_SuppressMicrotaskExecutionScope {
@@ -433,22 +436,22 @@ impl rt::Destroy for Isolate_SuppressMicrotaskExecutionScope {
     }
 }
 
-// *
-// Types of garbage collections that can be requested via
-// RequestGarbageCollectionForTesting.
+/// *
+/// Types of garbage collections that can be requested via
+/// RequestGarbageCollectionForTesting.
 pub type Isolate_GarbageCollectionType = u32;
 impl Isolate {
     pub const kFullGarbageCollection: Isolate_GarbageCollectionType = 0;
     pub const kMinorGarbageCollection: Isolate_GarbageCollectionType = 1;
 }
 
-// *
-// Features reported via the SetUseCounterCallback callback. Do not change
-// assigned numbers of existing items; add new features to the end of this
-// list.
-// Dead features can be marked `V8_DEPRECATE_SOON`, then `V8_DEPRECATED`, and
-// then finally be renamed to `kOBSOLETE_...` to stop embedders from using
-// them.
+/// *
+/// Features reported via the SetUseCounterCallback callback. Do not change
+/// assigned numbers of existing items; add new features to the end of this
+/// list.
+/// Dead features can be marked `V8_DEPRECATE_SOON`, then `V8_DEPRECATED`, and
+/// then finally be renamed to `kOBSOLETE_...` to stop embedders from using
+/// them.
 pub type Isolate_UseCounterFeature = u32;
 impl Isolate {
     pub const kUseAsm: Isolate_UseCounterFeature = 0;
@@ -644,6 +647,10 @@ impl Isolate {
     pub const kWasmWideArithmetic: Isolate_UseCounterFeature = 190;
     pub const kBigInt: Isolate_UseCounterFeature = 191;
     pub const kExtendingNonExtensibleWithPrivateProxyTrap: Isolate_UseCounterFeature = 192;
+    /// If you add new values here, you'll also need to update Chromium's:
+    /// web_feature.mojom, use_counter_callback.cc, and enums.xml. V8 changes to
+    /// this list need to be landed first, then changes on the Chromium side.
+    /// This enum value must be last.
     pub const kUseCounterFeatureCount: Isolate_UseCounterFeature = 193;
 }
 
@@ -661,19 +668,25 @@ impl Isolate {
         | Isolate::kMessageWarning;
 }
 
-// The different priorities that an isolate can have.
+/// The different priorities that an isolate can have.
 pub type Isolate_Priority = i32;
 pub mod isolate_priority {
+    /// The isolate does not relate to content that is currently important
+    /// to the user. Lowest priority.
     pub const kBestEffort: i32 = 0;
+    /// The isolate contributes to content that is visible to the user, like a
+    /// visible iframe that's not interacted directly with. High priority.
     pub const kUserVisible: i32 = 1;
+    /// The isolate contributes to content that is of the utmost importance to
+    /// the user, like visible content in the focused window. Highest priority.
     pub const kUserBlocking: i32 = 2;
 }
 
 impl Isolate {
-    // *
-    // Schedules a v8::Exception::Error with the given message.
-    // See ThrowException for more details. Templatized to provide compile-time
-    // errors in case of too long strings (see v8::String::NewFromUtf8Literal).
+    /// *
+    /// Schedules a v8::Exception::Error with the given message.
+    /// See ThrowException for more details. Templatized to provide compile-time
+    /// errors in case of too long strings (see v8::String::NewFromUtf8Literal).
     #[inline]
     pub unsafe fn ThrowError_i8_array_ref<const N: usize, const N_2: i32>(
         this: *mut Self,
@@ -685,6 +698,10 @@ impl Isolate {
         )
     }
 
+    /// *
+    /// Return data that was previously attached to the isolate snapshot via
+    /// SnapshotCreator, and removes the reference to it.
+    /// Repeated call with the same index returns an empty MaybeLocal.
     #[inline(always)]
     pub unsafe fn GetDataFromSnapshotOnce_1962<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
         let repr = Self::GetDataFromSnapshotOnce(this, index);
@@ -697,18 +714,18 @@ impl Isolate {
     pub const kMinCodePagesBufferSize: usize = 32;
 }
 
-// *
-// Time zone redetection indicator for
-// DateTimeConfigurationChangeNotification.
-//
-// kSkip indicates V8 that the notification should not trigger redetecting
-// host time zone. kRedetect indicates V8 that host time zone should be
-// redetected, and used to set the default time zone.
-//
-// The host time zone detection may require file system access or similar
-// operations unlikely to be available inside a sandbox. If v8 is run inside a
-// sandbox, the host time zone has to be detected outside the sandbox before
-// calling DateTimeConfigurationChangeNotification function.
+/// *
+/// Time zone redetection indicator for
+/// DateTimeConfigurationChangeNotification.
+///
+/// kSkip indicates V8 that the notification should not trigger redetecting
+/// host time zone. kRedetect indicates V8 that host time zone should be
+/// redetected, and used to set the default time zone.
+///
+/// The host time zone detection may require file system access or similar
+/// operations unlikely to be available inside a sandbox. If v8 is run inside a
+/// sandbox, the host time zone has to be detected outside the sandbox before
+/// calling DateTimeConfigurationChangeNotification function.
 pub type Isolate_TimeZoneDetection = i32;
 pub mod isolate_time_zone_detection {
     pub const kSkip: i32 = 0;
@@ -716,14 +733,23 @@ pub mod isolate_time_zone_detection {
 }
 
 impl Isolate {
+    /// *
+    /// Associate embedder-specific data with the isolate. |slot| has to be
+    /// between 0 and GetNumberOfDataSlots() - 1.
     #[inline(always)]
     pub unsafe fn SetData(this: *mut Self, slot: u32, data: *mut rt::c_void) {
         Internals::SetEmbedderData(this, slot, data);
     }
 
+    /// *
+    /// Retrieve embedder-specific data from the isolate.
+    /// Returns NULL if SetData has never been called for the given |slot|.
     #[inline(always)]
     pub unsafe fn GetData(this: *mut Self, slot: u32) -> *mut rt::c_void { Internals::GetEmbedderData(this, slot) }
 
+    /// *
+    /// Returns the maximum number of available embedder data slots. Valid slots
+    /// are in the range of 0 - GetNumberOfDataSlots() - 1.
     #[inline(always)]
     pub unsafe fn GetNumberOfDataSlots() -> u32 { Internals::kNumIsolateDataSlots }
 }

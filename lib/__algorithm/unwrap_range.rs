@@ -16,6 +16,10 @@ use crate::lib::__algorithm::unwrap_iter::{
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__utility::pair::pair;
 
+// __unwrap_range and __rewrap_range are used to unwrap ranges which may have different iterator and sentinel types.
+// __unwrap_iter and __rewrap_iter don't work for this, because they assume that the iterator and sentinel have
+// the same type. __unwrap_range tries to get two iterators and then forward to __unwrap_iter.
+
 #[inline]
 pub unsafe fn __Cr___unwrap_range_T_T_35_8c377<_Iter: Copy>(__first: _Iter, __last: _Iter) -> pair<_Iter, _Iter> {
     pair::<_Iter, _Iter>::__Cr_new_T_T_155_a811d(

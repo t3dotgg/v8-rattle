@@ -3441,6 +3441,9 @@ impl<_Tp: Copy> shared_ptr<_Tp, *mut _Tp> {
         this
     }
 
+    // LWG-2996
+    // We don't backport because it is an evolutionary change.
+
     #[inline]
     pub unsafe fn new_shared_ptr_UMemory_ref(__r: *mut shared_ptr<UMemory, *mut UMemory>, __p: *mut _Tp) -> Self {
         let this = Self { __ptr_: __p, __cntrl_: (*__r).__cntrl_, _of: std::marker::PhantomData };
@@ -3506,10 +3509,10 @@ impl<_Tp: Copy> shared_ptr<_Tp, *mut _Tp> {
         __cntrl: *mut _CntrlBlk,
     ) -> Self {
         let mut r = Self::__Cr_new_2f63b();
-        let ___r = rt::guard(&raw mut r);
+        let _r = rt::guard(&raw mut r);
         r.__ptr_ = __p;
         r.__cntrl_ = __cntrl as *mut __shared_weak_count;
-        core::mem::forget(___r);
+        core::mem::forget(_r);
         r
     }
 
@@ -3520,11 +3523,11 @@ impl<_Tp: Copy> shared_ptr<_Tp, *mut _Tp> {
         __cntrl: *mut __shared_ptr_emplace<_Tp, N>,
     ) -> Self {
         let mut r = Self::__Cr_new_2f63b();
-        let ___r = rt::guard(&raw mut r);
+        let _r = rt::guard(&raw mut r);
         r.__ptr_ = __p;
         r.__cntrl_ = __cntrl as *mut __shared_weak_count;
         Self::__enable_weak_this(&raw mut r, r.__ptr_ as *const enable_shared_from_this<_Tp>, r.__ptr_);
-        core::mem::forget(___r);
+        core::mem::forget(_r);
         r
     }
 
@@ -4110,6 +4113,10 @@ pub type shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallbac
 pub type shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_e890 =
     shared_ptr___shared_ptr_default_delete<EvaluateCallback, EvaluateCallbackWrapper<Backend_RunScriptCallback>>;
 
+//
+// std::allocate_shared and std::make_shared
+//
+
 #[cfg(feature = "cctest")]
 pub unsafe fn __allocate_shared_impl<const N: usize>(
     __alloc: allocator<string>,
@@ -4117,9 +4124,12 @@ pub unsafe fn __allocate_shared_impl<const N: usize>(
 ) -> shared_ptr<string, *mut string> {
     rt::local!(guard, __allocation_guard_c650);
     __allocation_guard_c650::__Cr_ctor_T_usize_52_dbd29::<string>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_c650::__get(guard);
-    __shared_ptr_emplace::<string, 24>::ctor_allocator_string_i8_array_ref_136::<N>(p_1, __alloc, __args);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<string, 24>::ctor_allocator_string_i8_array_ref_136::<N>(
+        __allocation_guard_c650::__get(guard),
+        __alloc,
+        __args,
+    );
     let control_block = __allocation_guard_c650::__release_ptr(guard);
     shared_ptr::<string, *mut string>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<string, 24>>(
         __shared_ptr_emplace::<string, 24>::__get_elem(control_block),
@@ -4135,9 +4145,13 @@ pub unsafe fn __allocate_shared_impl_allocator_WasmWrapperHandle_ref(
 ) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
     rt::local!(guard, __allocation_guard_bd16);
     __allocation_guard_bd16::__Cr_ctor_T_usize_52_dbd29::<WasmWrapperHandle>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_bd16::__get(guard);
-    __shared_ptr_emplace::<WasmWrapperHandle, 16>::ctor_allocator_WasmWrapperHandle(p_1, __alloc, __args, __args_3);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<WasmWrapperHandle, 16>::ctor_allocator_WasmWrapperHandle(
+        __allocation_guard_bd16::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+    );
     let control_block = __allocation_guard_bd16::__release_ptr(guard);
     shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<WasmWrapperHandle, 16>,
@@ -4154,10 +4168,14 @@ pub unsafe fn __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultP
 ) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
     rt::local!(guard, __allocation_guard_fa51);
     __allocation_guard_fa51::__Cr_ctor_T_usize_52_dbd29::<DefaultJobState>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_fa51::__get(guard);
+    let _guard = rt::guard(guard);
     __shared_ptr_emplace::<DefaultJobState, 104>::__Cr_ctor_allocator_DefaultJobState_DefaultPlatform_ptr_r_f7c21::<T>(
-        p_1, __alloc, __args, __args_3, __args_4, __args_5,
+        __allocation_guard_fa51::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+        __args_4,
+        __args_5,
     );
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr::<DefaultJobState, *mut DefaultJobState>::__create_with_control_block_DefaultJobState_99a1(
@@ -4176,10 +4194,14 @@ pub unsafe fn __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultP
 ) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
     rt::local!(guard, __allocation_guard_fa51);
     __allocation_guard_fa51::__Cr_ctor_T_usize_52_dbd29::<DefaultJobState>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_fa51::__get(guard);
+    let _guard = rt::guard(guard);
     __shared_ptr_emplace::<DefaultJobState, 104>::__Cr_ctor_allocator_DefaultJobState_DefaultPlatform_ptr_r_97513::<T>(
-        p_1, __alloc, __args, __args_3, __args_4, __args_5,
+        __allocation_guard_fa51::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+        __args_4,
+        __args_5,
     );
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
     shared_ptr::<DefaultJobState, *mut DefaultJobState>::__create_with_control_block_DefaultJobState_99a1(
@@ -4309,6 +4331,9 @@ pub unsafe fn static_pointer_cast_shared_ptr_BackingStoreBase_ref<_Tp: Copy>(
     shared_ptr::<_Tp, *mut _Tp>::new_T_T_383::<BackingStoreBase>(__r, __r.get() as *mut _Tp)
 }
 
+// LWG-2996
+// We don't backport because it is an evolutionary change.
+
 pub unsafe fn static_pointer_cast<_Tp: Copy>(__r: *mut shared_ptr<UMemory, *mut UMemory>) -> shared_ptr<_Tp, *mut _Tp> {
     shared_ptr::<_Tp, *mut _Tp>::new_shared_ptr_UMemory_ref(__r, (*__r).get() as *mut _Tp)
 }
@@ -4393,12 +4418,12 @@ impl<_Tp: Copy> weak_ptr<_Tp> {
     #[inline]
     pub unsafe fn lock(this: *const Self) -> shared_ptr<_Tp, *mut _Tp> {
         let mut r = shared_ptr::<_Tp, *mut _Tp>::__Cr_new_2f63b();
-        let ___r = rt::guard(&raw mut r);
+        let _r = rt::guard(&raw mut r);
         r.__cntrl_ = if !(*this).__cntrl_.is_null() { __Cr_lock_ee4ed((*this).__cntrl_) } else { (*this).__cntrl_ };
         if !r.__cntrl_.is_null() {
             r.__ptr_ = (*this).__ptr_;
         }
-        core::mem::forget(___r);
+        core::mem::forget(_r);
         r
     }
 }

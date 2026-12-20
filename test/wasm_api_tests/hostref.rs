@@ -232,6 +232,7 @@ impl WasmCapiTest_HostRef_Test {
         let _host2 = rt::guard(&raw mut host2);
         Ref::set_host_info(host1.op_arrow() as *mut Ref, 1usize as *mut rt::c_void, None);
         Ref::set_host_info(host2.op_arrow() as *mut Ref, 2usize as *mut rt::c_void, None);
+        // Basic checks.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(

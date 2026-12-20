@@ -10,6 +10,7 @@ use crate::lib::__vector::vector::vector_unique_ptr_TraceBufferChunk;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 
 impl TraceBufferRingBuffer {
+    /// Takes ownership of |trace_writer|.
     pub unsafe fn ctor(this: *mut Self, max_chunks: usize, trace_writer: *mut TraceWriter) {
         *(this as *mut TraceBuffer) = TraceBuffer::new();
         (*this).base.vptr = &raw const TraceBufferRingBuffer_VTABLE.0.0.slots as *const rt::Table;
@@ -134,7 +135,9 @@ impl TraceBufferRingBuffer {
 impl TraceBufferChunk {
     pub unsafe fn ctor(this: *mut Self, seq: u32) {
         (*this).next_free_ = 0;
-        rt::construct_array(&raw mut (*this).chunk_ as *mut TraceObject, 64usize, |e_1| TraceObject::ctor(e_1));
+        rt::construct_array(&raw mut (*this).chunk_ as *mut TraceObject, rt::len(&raw const (*this).chunk_), |e_1| {
+            TraceObject::ctor(e_1)
+        });
         (*this).seq_ = seq;
     }
 

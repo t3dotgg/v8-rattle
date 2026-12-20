@@ -9,4 +9,3 @@ pub mod shared_function_info;
 pub mod string;
 pub mod swiss_hash_table_helpers;
 pub mod tagged;
-pub mod tagged_impl;

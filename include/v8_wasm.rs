@@ -16,8 +16,8 @@ use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__utility::exchange::exchange_usize_i32;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 
-// *
-// An owned byte buffer with associated size.
+/// *
+/// An owned byte buffer with associated size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OwnedBuffer {
@@ -69,9 +69,9 @@ impl OwnedBuffer {
     }
 }
 
-// *
-// Wrapper around a compiled WebAssembly module, which is potentially shared by
-// different WasmModuleObjects.
+/// *
+/// Wrapper around a compiled WebAssembly module, which is potentially shared by
+/// different WasmModuleObjects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompiledWasmModule {
@@ -101,42 +101,42 @@ impl CompiledWasmModule {
     pub unsafe fn source_url(this: *const Self) -> *const string { &raw const (*this).source_url_ }
 }
 
-// An instance of WebAssembly.Memory.
+/// An instance of WebAssembly.Memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmMemoryObject {
     pub _empty: u8,
 }
 
-// An instance of WebAssembly.Module.
+/// An instance of WebAssembly.Module.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleObject {
     pub _empty: u8,
 }
 
-// *
-// Options that influence how a Wasm module is compiled. The compile-time
-// import options mirror those accepted by the JS `WebAssembly.Module`
-// constructor (`{ builtins, importedStringConstants }`).
+/// *
+/// Options that influence how a Wasm module is compiled. The compile-time
+/// import options mirror those accepted by the JS `WebAssembly.Module`
+/// constructor (`{ builtins, importedStringConstants }`).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleObject_CompileOptions {
-    // Bitwise-or of `Builtins` values to enable as compile-time imports.
+    /// Bitwise-or of `Builtins` values to enable as compile-time imports.
     pub builtins: i32,
-    // If non-null, enable imported string constants from the named module
-    // (e.g. "wasm:js/string-constants"). The string must be null-terminated and
-    // remain valid for the duration of the compile call.
+    /// If non-null, enable imported string constants from the named module
+    /// (e.g. "wasm:js/string-constants"). The string must be null-terminated and
+    /// remain valid for the duration of the compile call.
     pub imported_string_constants_module: *const i8,
-    // If non-empty, associated with the module's script as its source URL, for
-    // use in stack traces and developer tooling. The string must remain valid
-    // for the duration of the compile call.
+    /// If non-empty, associated with the module's script as its source URL, for
+    /// use in stack traces and developer tooling. The string must remain valid
+    /// for the duration of the compile call.
     pub source_url: basic_string_view<i8, char_traits_i8>,
 }
 
-// Builtin compile-time imports, mirroring the strings accepted in the
-// `builtins` array of the JS `WebAssembly.Module` constructor options.
-// Combine values with bitwise-or to enable multiple builtins.
+/// Builtin compile-time imports, mirroring the strings accepted in the
+/// `builtins` array of the JS `WebAssembly.Module` constructor options.
+/// Combine values with bitwise-or to enable multiple builtins.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleObject_CompileOptions_Builtins {
@@ -146,14 +146,15 @@ pub struct WasmModuleObject_CompileOptions_Builtins {
 pub type WasmModuleObject_CompileOptions_Builtins_Enum = u32;
 impl WasmModuleObject_CompileOptions_Builtins {
     pub const kNone: WasmModuleObject_CompileOptions_Builtins_Enum = 0;
+    /// "js-string"
     pub const kJsString: WasmModuleObject_CompileOptions_Builtins_Enum = 1 << 0;
 }
 
-// *
-// The V8 interface for WebAssembly streaming compilation. When streaming
-// compilation is initiated, V8 passes a {WasmStreaming} object to the embedder
-// such that the embedder can pass the input bytes for streaming compilation to
-// V8.
+/// *
+/// The V8 interface for WebAssembly streaming compilation. When streaming
+/// compilation is initiated, V8 passes a {WasmStreaming} object to the embedder
+/// such that the embedder can pass the input bytes for streaming compilation to
+/// V8.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmStreaming {
@@ -196,11 +197,11 @@ impl WasmStreaming_ModuleCachingInterface {
     }
 }
 
-// *
-// An interface for asynchronous WebAssembly module compilation, to be used e.g.
-// for implementing source phase imports.
-// Note: This interface is experimental and can change or be removed without
-// notice.
+/// *
+/// An interface for asynchronous WebAssembly module compilation, to be used e.g.
+/// for implementing source phase imports.
+/// Note: This interface is experimental and can change or be removed without
+/// notice.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleCompilation {
@@ -212,10 +213,10 @@ impl rt::Destroy for WasmModuleCompilation {
     unsafe fn destroy(this: *mut WasmModuleCompilation) { WasmModuleCompilation::dtor(this) }
 }
 
-// *
-// The V8 interface for a WebAssembly memory map descriptor. This is an
-// experimental feature that may change and be removed without further
-// communication.
+/// *
+/// The V8 interface for a WebAssembly memory map descriptor. This is an
+/// experimental feature that may change and be removed without further
+/// communication.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmMemoryMapDescriptor {

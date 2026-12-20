@@ -145,7 +145,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Adapted from http://en.wikipedia.org/wiki/Multiply-with-carry
+/// Adapted from http://en.wikipedia.org/wiki/Multiply-with-carry
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MyRandomNumberGenerator {
@@ -596,17 +596,17 @@ impl ConsStringStats {
 #[derive(Clone, Copy)]
 pub struct ConsStringGenerationData {
     pub isolate_: *mut crate::src::execution::isolate::Isolate,
-    // Input variables.
+    /// Input variables.
     pub early_termination_threshold_: f64,
     pub leftness_: f64,
     pub rightness_: f64,
     pub empty_leaf_threshold_: f64,
     pub max_leaves_: i32,
-    // Cached data.
+    /// Cached data.
     pub building_blocks_: [Handle<String_>; ConsStringGenerationData::kNumberOfBuildingBlocks as usize],
     pub empty_string_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     pub rng_: MyRandomNumberGenerator,
-    // Stats.
+    /// Stats.
     pub stats_: ConsStringStats,
     pub early_terminations_: i32,
 }
@@ -616,9 +616,11 @@ impl ConsStringGenerationData {
 
     pub unsafe fn ctor(this: *mut Self, isolate: *mut crate::src::execution::isolate::Isolate, long_blocks: bool) {
         (*this).isolate_ = isolate;
-        rt::construct_array(&raw mut (*this).building_blocks_ as *mut Handle<String_>, 256usize, |e_1| {
-            *e_1 = Handle::<String_>::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).building_blocks_ as *mut Handle<String_>,
+            rt::len(&raw const (*this).building_blocks_),
+            |e_1| *e_1 = Handle::<String_>::new(),
+        );
         (*this).empty_string_ = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
         MyRandomNumberGenerator::ctor(&raw mut (*this).rng_);
         ConsStringStats::ctor(&raw mut (*this).stats_);
@@ -737,6 +739,7 @@ pub unsafe fn AccumulateStatsWithOperator(
     let mut offset: u32 = 0;
     let mut string = ConsStringIterator::Next(iter, &raw mut offset);
     while !string.base.is_null() {
+        // Accumulate stats.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(0, offset);
         rt::check!(_cmp, V8_Fatal, c"0 == offset");
         (*stats).leaves_ = (*stats).leaves_.wrapping_add(1);
@@ -746,6 +749,7 @@ pub unsafe fn AccumulateStatsWithOperator(
 }
 
 pub unsafe fn VerifyConsString(root: DirectHandle<String_>, data: *mut ConsStringGenerationData) {
+    // Verify basic data.
     rt::check!(IsConsString(root.internal_op_deref_const_6bcd5().base), V8_Fatal, c"IsConsString(*root)");
     let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(
         String_::length(root.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1240,6 +1244,9 @@ impl StringsTest_ConsStringWithEmptyFirstFlatten_Test {
         let cons =
             internal_Cast_T_SourceLocation_520_d4b93::<String_, ConsString>(str_, SourceLocation::CurrentIfDebug());
         let initial_length = String_::length(cons.internal_op_arrow_const_e867b().op_arrow() as *const String_) as i32;
+        // set_first / set_second does not update the length (which the heap verifier
+        // checks), so we need to ensure the length stays the same.
+
         let new_fst = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
             FactoryBase::<Factory>::internal_empty_string_2ea47(crate::src::execution::isolate::Isolate::factory(
                 isolate,
@@ -1354,6 +1361,7 @@ pub unsafe fn VerifyCharacterStream(
     flat_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     cons_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
 ) {
+    // Do not want to test ConString traversal on flat string.
     rt::check!(
         String_::IsFlat(flat_string.op_arrow()) && !IsConsString(flat_string.base),
         V8_Fatal,
@@ -1709,7 +1717,7 @@ pub unsafe fn InitializeGenerationData(mut test_case: i32, data: *mut ConsString
     (*data).empty_leaf_threshold_ = 0.03 * (test_case % kEmptyLeaves) as f64;
 }
 
-// Spin up the rng to a known location that is unique per test.
+/// Spin up the rng to a known location that is unique per test.
 pub const InitializeGenerationData_kPerTestJump: i32 = 501;
 
 pub unsafe fn BuildRandomConsString(test_case: i32, data: *mut ConsStringGenerationData) -> DirectHandle<String_> {
@@ -2160,20 +2168,20 @@ impl StringsTest_Utf8Conversion_Test {
     }
 }
 
-// A mixed one-byte and two-byte string
-// U+02E4 -> CB A4
-// U+0064 -> 64
-// U+12E4 -> E1 8B A4
-// U+0030 -> 30
-// U+3045 -> E3 81 85
+/// A mixed one-byte and two-byte string
+/// U+02E4 -> CB A4
+/// U+0064 -> 64
+/// U+12E4 -> E1 8B A4
+/// U+0030 -> 30
+/// U+3045 -> E3 81 85
 pub static StringsTest_Utf8Conversion_Test_TestBody_mixed_string: rt::Const<[u16; 5]> =
     rt::Const::new([0x02E4, 0x0064, 0x12E4, 0x0030, 0x3045]);
 
-// The characters we expect to be output
+/// The characters we expect to be output
 pub static StringsTest_Utf8Conversion_Test_TestBody_as_utf8: rt::Const<[u8; 10]> =
     rt::Const::new([0xCB, 0xA4, 0x64, 0xE1, 0x8B, 0xA4, 0x30, 0xE3, 0x81, 0x85]);
 
-// The number of bytes expected to be written for each length
+/// The number of bytes expected to be written for each length
 pub static StringsTest_Utf8Conversion_Test_TestBody_lengths: rt::Const<[u32; 11]> =
     rt::Const::new([0, 0, 2, 3, 3, 3, 6, 7, 7, 7, 10]);
 
@@ -2248,8 +2256,7 @@ impl StringsTest_Utf8ConversionPerf_Test {
         )
         .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
         let size: i32 = rt::f64_to_i32(1E7f64);
-        let n_1 = 4i32.wrapping_mul(size) as usize;
-        let buffer = rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8;
+        let buffer = rt::operator_new(rt::array_size::<i8>(4i32.wrapping_mul(size) as usize, 0)) as *mut i8;
         let mut timer = ElapsedTimer::new();
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
@@ -2745,10 +2752,10 @@ impl StringsTest_ExternalShortStringAdd_Test {
     }
 }
 
-// Make sure we cover all always-flat lengths and at least one above.
+/// Make sure we cover all always-flat lengths and at least one above.
 pub const StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength: i32 = 20;
 
-// Add short external one-byte and two-byte strings checking the result.
+/// Add short external one-byte and two-byte strings checking the result.
 pub static StringsTest_ExternalShortStringAdd_Test_TestBody_source: rt::Global<*const i8> = rt::Global::new(c"function test() {  var one_byte_chars = 'aaaaaaaaaaaaaaaaaaaa';  var non_one_byte_chars = '\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234\\u1234';  if (one_byte_chars.length != max_length) return 1;  if (non_one_byte_chars.length != max_length) return 2;  var one_byte = Array(max_length + 1);  var non_one_byte = Array(max_length + 1);  for (var i = 0; i <= max_length; i++) {    one_byte[i] = one_byte_chars.substring(0, i);    non_one_byte[i] = non_one_byte_chars.substring(0, i);  };  for (var i = 0; i <= max_length; i++) {    if (one_byte[i] != external_one_byte[i]) return 3;    if (non_one_byte[i] != external_non_one_byte[i]) return 4;    for (var j = 0; j < i; j++) {      if (external_one_byte[i] !=          (external_one_byte[j] + external_one_byte[i - j])) return 5;      if (external_non_one_byte[i] !=          (external_non_one_byte[j] + external_non_one_byte[i - j])) return 6;      if (non_one_byte[i] != (non_one_byte[j] + non_one_byte[i - j])) return 7;      if (one_byte[i] != (one_byte[j] + one_byte[i - j])) return 8;      if (one_byte[i] != (external_one_byte[j] + one_byte[i - j])) return 9;      if (one_byte[i] != (one_byte[j] + external_one_byte[i - j])) return 10;      if (non_one_byte[i] !=          (external_non_one_byte[j] + non_one_byte[i - j])) return 11;      if (non_one_byte[i] !=          (non_one_byte[j] + external_non_one_byte[i - j])) return 12;    }  }  return 0;};test()".as_ptr());
 
 #[repr(C)]
@@ -2954,6 +2961,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
                 WithDefaultPlatformMixin<Test>,
             >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
         // Test some leading surrogates (U+D800 to U+DBFF).
+        // U+D800
         let _cmp: bool = {
             rt::temp!(t_1, String__Utf8Value);
             base_CmpEQImpl_T_T_424_52daf(
@@ -2999,6 +3007,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
+        // U+DAAA
         let _cmp: bool = {
             rt::temp!(t_2, String__Utf8Value);
             base_CmpEQImpl_T_T_424_52daf(
@@ -3044,6 +3053,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
+        // U+DBFF
         let _cmp: bool = {
             rt::temp!(t_3, String__Utf8Value);
             base_CmpEQImpl_T_T_424_52daf(
@@ -3090,6 +3100,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
         // Test some trailing surrogates (U+DC00 to U+DFFF).
+        // U+DC00
         let _cmp: bool = {
             rt::temp!(t_4, String__Utf8Value);
             base_CmpEQImpl_T_T_424_52daf(
@@ -3135,6 +3146,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
+        // U+DDDD
         let _cmp: bool = {
             rt::temp!(t_5, String__Utf8Value);
             base_CmpEQImpl_T_T_424_52daf(
@@ -3180,6 +3192,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             V8_Fatal,
             c"v8::JSON::Stringify(context, parsed) .ToLocalChecked() ->Equals(context, json) .FromJust()"
         );
+        // U+DFFF
         let _cmp: bool = {
             rt::temp!(t_6, String__Utf8Value);
             base_CmpEQImpl_T_T_424_52daf(
@@ -3373,14 +3386,16 @@ impl StringsTest_CachedHashOverflow_Test {
             ),
             Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(thirtyseven),
             Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(fortytwo),
-            Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(thirtyseven),
+            Handle::<crate::src::objects::objects::Object>::new_T_172::<Smi>(
+                /* Bug yielded 42 here. */ thirtyseven,
+            ),
         ];
         let context =
             WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
                 WithDefaultPlatformMixin<Test>,
             >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 7]>() {
+        while i < rt::len(&raw const lines) {
             let line = *(&raw mut lines as *mut *const i8).add(i);
             rt::printf(c"%s\n".as_ptr(), rt::va!(line));
             let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
@@ -3567,6 +3582,7 @@ impl StringsTest_SliceFromCons_Test {
         let slice = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewSubString_String__Handle(
             factory, parent, 1, 25,
         ));
+        // After slicing, the original string becomes a flat cons.
         rt::check!(String_::IsFlat(parent.internal_op_arrow_const_e867b().op_arrow()), V8_Fatal, c"parent->IsFlat()");
         rt::check!(
             IsSlicedString_Tagged_HeapObject(slice.internal_op_deref_const_6bcd5().base),
@@ -3574,6 +3590,7 @@ impl StringsTest_SliceFromCons_Test {
             c"IsSlicedString(*slice)"
         );
         // TODO(leszeks): Remove Tagged cast when .first() returns a Tagged.
+        // Parent could have been short-circuited.
         let _cmp = base_CmpEQImpl_T_T_424_74a09::<String_, String_>(
             SlicedString::parent(
                 internal_Cast_T_SourceLocation_520_d1ea1::<String_, SlicedString>(
@@ -4173,7 +4190,7 @@ impl StringsTest_Regress1402187_Test {
     }
 }
 
-// This won't leak; the external string mechanism will call Dispose() on it.
+/// This won't leak; the external string mechanism will call Dispose() on it.
 pub static StringsTest_Regress1402187_Test_TestBody_ext_string_content: rt::Const<[i8; 20]> =
     rt::Const::new(rt::chars(b"prop-1234567890asdf"));
 
@@ -6714,6 +6731,8 @@ impl StringsTest_HashArrayIndexStrings_Test {
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
         let seed = HashSeed::new_Isolate_ptr(isolate);
+        // value
+        // length
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(
                 StringHasher::MakeArrayIndexHash_HashSeed(0, 1, seed),
@@ -6727,6 +6746,8 @@ impl StringsTest_HashArrayIndexStrings_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"Name::HashBits::decode(StringHasher::MakeArrayIndexHash( 0 , 1 , seed)) == isolate->factory()->zero_string()->hash()");
+        // value
+        // length
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>(
                 StringHasher::MakeArrayIndexHash_HashSeed(1, 1, seed),
@@ -6769,6 +6790,7 @@ impl StringsTest_HashArrayIndexStrings_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"1u == StringHasher::DecodeArrayIndexFromHashField( isolate->factory()->one_string()->raw_hash_field(), seed)");
+        // Valid length but not index.
         let mut tests: [IndexData; 16] = [
             IndexData {
                 string: rt::EMPTY.as_ptr(),
@@ -6819,6 +6841,7 @@ impl StringsTest_HashArrayIndexStrings_Test {
                 is_integer_index: true,
                 integer_index: 10000000,
             },
+            /* max cached index */
             IndexData {
                 string: c"16777215".as_ptr(),
                 is_array_index: true,
@@ -6884,7 +6907,7 @@ impl StringsTest_HashArrayIndexStrings_Test {
             },
         ];
         let mut i: i32 = 0;
-        let n = size_of::<[i8; 16]>() as i32;
+        let n = rt::len(&raw const tests) as i32;
         while i < n {
             TestString(isolate, (&raw mut tests as *mut IndexData).offset(i as isize));
             i = i.wrapping_add(1);
@@ -7247,6 +7270,8 @@ impl StringsTest_StringEquals_Test {
     }
 }
 
+/// Show that it is possible to internalize an external string without a copy, as
+/// long as it is not uncached.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalString_Test {
@@ -7290,6 +7315,8 @@ impl StringsTest_InternalizeExternalString_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalString_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Show that it is possible to internalize an external string without a copy, as
+        // long as it is not uncached.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7394,6 +7421,9 @@ impl StringsTest_InternalizeExternalString_Test {
     }
 }
 
+/// Show that it is possible to internalize an external string without a copy, as
+/// long as it is not uncached. Two byte version with genuine non-Latin-1
+/// content; the 2-byte representation is preserved through internalization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalStringTwoByte_Test {
@@ -7438,6 +7468,9 @@ impl StringsTest_InternalizeExternalStringTwoByte_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalStringTwoByte_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Show that it is possible to internalize an external string without a copy, as
+        // long as it is not uncached. Two byte version with genuine non-Latin-1
+        // content; the 2-byte representation is preserved through internalization.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7556,15 +7589,17 @@ impl StringsTest_InternalizeExternalStringTwoByte_Test {
     }
 }
 
-// Build the buffer explicitly rather than via a u"..." literal: the
-// first code unit is a non-Latin-1 character (U+4E2D) so the content
-// stays 2-byte and the test exercises the in-place external -> internalized
-// path (otherwise internalization canonicalizes to a 1-byte copy; see
-// InternalizeExternalStringTwoByteOneByteContent below). MSVC has had
-// bugs parsing UCN escapes inside char16_t literals, so we sidestep that
-// entirely.
+/// Build the buffer explicitly rather than via a u"..." literal: the
+/// first code unit is a non-Latin-1 character (U+4E2D) so the content
+/// stays 2-byte and the test exercises the in-place external -> internalized
+/// path (otherwise internalization canonicalizes to a 1-byte copy; see
+/// InternalizeExternalStringTwoByteOneByteContent below). MSVC has had
+/// bugs parsing UCN escapes inside char16_t literals, so we sidestep that
+/// entirely.
 pub const StringsTest_InternalizeExternalStringTwoByte_Test_TestBody_kLength: usize = 8;
 
+/// An external 2-byte string whose content fits in one byte is canonicalized
+/// to a SeqOneByteString during internalization; identity is NOT preserved.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
@@ -7611,6 +7646,8 @@ impl StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // An external 2-byte string whose content fits in one byte is canonicalized
+        // to a SeqOneByteString during internalization; identity is NOT preserved.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7662,6 +7699,7 @@ impl StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
             c"internal->IsOneByteRepresentation()"
         );
         rt::check!(!string.equals(internal), V8_Fatal, c"!string.equals(internal)");
+        // The original external string is left untouched (no in-place transition).
         rt::check!(
             !IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_6bcd5().base),
             V8_Fatal,
@@ -7820,6 +7858,7 @@ impl UncachedExternalOneByteResource {
     pub unsafe fn IsCacheable(this: *const Self) -> bool { false }
 }
 
+/// Show that we can internalize an external uncached string, by creating a copy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalStringUncachedWithCopy_Test {
@@ -7865,6 +7904,7 @@ impl StringsTest_InternalizeExternalStringUncachedWithCopy_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalStringUncachedWithCopy_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Show that we can internalize an external uncached string, by creating a copy.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8067,6 +8107,8 @@ impl UncachedExternalResource {
     pub unsafe fn IsCacheable(this: *const Self) -> bool { false }
 }
 
+/// Show that we can internalize an external uncached string, by creating a copy.
+/// Two byte version.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
@@ -8113,6 +8155,8 @@ impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Show that we can internalize an external uncached string, by creating a copy.
+        // Two byte version.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8147,6 +8191,7 @@ impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
             V8_Fatal,
             c"external->is_uncached()"
         );
+        // Internalize successfully, with a copy.
         rt::check!(
             !IsInternalizedString_Tagged_HeapObject(external.internal_op_deref_const_a21ff().base),
             V8_Fatal,
@@ -8228,6 +8273,8 @@ impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
     }
 }
 
+/// Show that we cache the data pointer for internal, external and uncached
+/// strings with cacheable resources through MakeExternal. One byte version.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
@@ -8274,6 +8321,8 @@ impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_CheckCachedDataInternalExternalUncachedString_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Show that we cache the data pointer for internal, external and uncached
+        // strings with cacheable resources through MakeExternal. One byte version.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8432,6 +8481,8 @@ impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
     }
 }
 
+/// Show that we cache the data pointer for internal, external and uncached
+/// strings with cacheable resources through MakeExternal. Two byte version.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
@@ -8478,6 +8529,8 @@ impl StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Show that we cache the data pointer for internal, external and uncached
+        // strings with cacheable resources through MakeExternal. Two byte version.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

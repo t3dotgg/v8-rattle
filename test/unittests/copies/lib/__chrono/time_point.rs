@@ -28,6 +28,8 @@ pub unsafe fn op_cmp_steady_clock_be2c(
     op_cmp::<1000000000>(__lhs.time_since_epoch(), __rhs.time_since_epoch())
 }
 
+// time_point operator+(time_point x, duration y);
+
 #[inline]
 pub unsafe fn op_add_steady_clock_8409(
     __lhs: time_point<steady_clock, nanoseconds>,

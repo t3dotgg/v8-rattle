@@ -373,8 +373,8 @@ pub unsafe fn start_register_test_PropertyHandler() {
     rt::at_exit!(register_test_PropertyHandler.p());
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kIntPointerTag: u16 = 12;
 
 pub unsafe fn GetIntValue_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
@@ -1506,6 +1506,9 @@ pub unsafe fn StackCheck(name: Local<Name>, info: *const PropertyCallbackInfo<Va
     while !StackFrameIteratorBase::done(iter as *const StackFrameIteratorBase) {
         let frame = StackFrameIterator::frame(iter);
         if i == 0 {
+            // The topmost frame could be either EXIT frame in case the callback
+            // was called from IC miss or API_NAMED_ACCESSOR_EXIT in case the callback
+            // was called via CallApiGetter builtin.
             rt::check!(
                 StackFrame::is_exit(frame) || StackFrame::is_api_named_accessor_exit(frame),
                 V8_Fatal,
@@ -2278,9 +2281,9 @@ pub unsafe fn start_register_test_ObjectSetLazyDataProperty() {
     rt::at_exit!(register_test_ObjectSetLazyDataProperty.p());
 }
 
-// Despite getting the property multiple times, the getter should only be
-// called once and data property reads should continue to produce the same
-// value.
+/// Despite getting the property multiple times, the getter should only be
+/// called once and data property reads should continue to produce the same
+/// value.
 pub static TestObjectSetLazyDataProperty_getter_call_count: rt::Global<i32> = rt::Global::zeroed();
 
 #[repr(C)]
@@ -2460,9 +2463,9 @@ pub unsafe fn start_register_test_GlobalObjectSetLazyDataProperty() {
     rt::at_exit!(register_test_GlobalObjectSetLazyDataProperty.p());
 }
 
-// Despite getting the property multiple times, the getter should only be
-// called once and data property reads should continue to produce the same
-// value.
+/// Despite getting the property multiple times, the getter should only be
+/// called once and data property reads should continue to produce the same
+/// value.
 pub static TestGlobalObjectSetLazyDataProperty_getter_call_count: rt::Global<i32> = rt::Global::zeroed();
 
 #[repr(C)]

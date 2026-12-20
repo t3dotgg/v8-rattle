@@ -63,6 +63,7 @@ impl DefaultWorkerThreadsTaskRunner {
         vector_unique_ptr_WorkerThread::__Cr_clear_f7412(&raw mut (*this).thread_pool_);
     }
 
+    /// v8::TaskRunner implementation.
     pub unsafe fn PostTaskImpl(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: *const SourceLocation) {
         let _task = rt::guard(&raw mut task);
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
@@ -104,9 +105,11 @@ impl DefaultWorkerThreadsTaskRunner {
 
     pub unsafe fn PostIdleTaskImpl(this: *mut Self, mut task: unique_ptr_IdleTask, location: *const SourceLocation) {
         let _task = rt::guard(&raw mut task);
+        // There are no idle worker tasks.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// v8::TaskRunner implementation.
     pub unsafe fn IdleTasksEnabled(this: *mut Self) -> bool {
         // There are no idle worker tasks.
         false
@@ -137,6 +140,7 @@ impl DefaultWorkerThreadsTaskRunner_WorkerThread {
         Thread::dtor(this as *mut Thread);
     }
 
+    /// This thread attempts to get tasks in a loop from |runner_| and run them.
     pub unsafe fn Run(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).runner_).lock_));
         loop {
@@ -195,12 +199,12 @@ pub struct DefaultWorkerThreadsTaskRunner {
     pub base: TaskRunner,
     pub terminated_: bool,
     pub lock_: Mutex,
-    // Vector of idle threads -- these are pushed in LIFO order, so that the most
-    // recently active thread is the first to be reactivated.
+    /// Vector of idle threads -- these are pushed in LIFO order, so that the most
+    /// recently active thread is the first to be reactivated.
     pub idle_threads_: vector_WorkerThread_ptr,
     pub thread_pool_: vector_unique_ptr_WorkerThread,
-    // Worker threads access this queue, so we can only destroy it after all
-    // workers stopped.
+    /// Worker threads access this queue, so we can only destroy it after all
+    /// workers stopped.
     pub queue_: DelayedTaskQueue,
     pub task_queue_: queue_unique_ptr_Task,
     pub time_function_: Option<unsafe fn() -> f64>,

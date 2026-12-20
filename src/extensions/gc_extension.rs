@@ -136,7 +136,7 @@ impl GCOptions {
         }
     }
 
-    // Used with Nothing<GCOptions>.
+    /// Used with Nothing<GCOptions>.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).filename); }
 
@@ -375,6 +375,8 @@ pub unsafe fn Parse(ret: *mut Maybe<GCOptions>, isolate: *mut Isolate, info: *co
                     string::ctor_0(t_2.p(), buffer.get(), rt::zeroed!(allocator<i8>));
                     string::__Cr_op_assign_string_ref_7549b(&raw mut options.filename, t_2.live());
                 }
+                // Not setting found_options_object as the option only makes sense with
+                // properly set type anyways.
                 rt::check!(found_options_object, V8_Fatal, c"found_options_object");
             }
         }
@@ -464,9 +466,9 @@ pub unsafe fn InvokeGC(isolate: *mut Isolate, gc_options: *mut GCOptions) {
 pub struct AsyncGC {
     pub base: CancelableTask,
     pub isolate_: *mut Isolate,
-    // We use Persistent and not Global here because d8 can terminate the main
-    // thread prematurely (with `d8.terminate()`) while an AsyncGC task is still
-    // scheduled. In such a case we must not destroy the Persistent below.
+    /// We use Persistent and not Global here because d8 can terminate the main
+    /// thread prematurely (with `d8.terminate()`) while an AsyncGC task is still
+    /// scheduled. In such a case we must not destroy the Persistent below.
     pub ctx_: Persistent<Context>,
     pub resolver_: Persistent<Promise_Resolver>,
     pub options_: GCOptions,
@@ -533,6 +535,10 @@ impl AsyncGC {
         if Cancelable::TryRun(this as *mut Cancelable, &raw mut previous) || previous == Cancelable::kRunning {
             PersistentBase::<Context>::Reset(&raw mut (*this).ctx_.base);
             PersistentBase::<Promise_Resolver>::Reset(&raw mut (*this).resolver_.base);
+        } else {
+            // The task is never cancelled manually but only on Isolate tear down
+            // which destroyes the handles unconditionally. As such, this doesn't
+            // create leaks.
         }
         GCOptions::dtor(&raw mut (*this).options_);
         Persistent::<Promise_Resolver>::dtor(&raw mut (*this).resolver_);
@@ -647,40 +653,40 @@ impl GCExtension {
     }
 }
 
-// Provides garbage collection on invoking |fun_name|(options), where
-// - options is a dictionary like object. See supported properties below.
-// - no parameter defaults to options:
-//   {type: 'major', execution: 'sync'}.
-// - truthy parameter that is not setting any options:
-//   {type: 'minor', execution: 'sync'}.
-//
-// Exceptions that occur during parsing the options bag are preserved and result
-// in skipping the GC call.
-//
-// Supported options:
-// - type:
-//     - 'major': Full GC.
-//     - 'minor': Young generation GC.
-//     - 'major-snapshot': Full GC with taking a heap snapshot at the same time.
-// - execution: 'sync' or 'async' for synchronous and asynchronous
-//   execution, respectively.
-// - flavor:
-//     - 'regular': A regular GC.
-//     - 'last-resort': A last resort GC.
-// - filename: Filename for the snapshot in case the type was
-//   'major-snapshot'.
-//
-// Returns a Promise that resolves when GC is done when asynchronous execution
-// is requested, and undefined otherwise.
-//
-// Frequent use cases (assuming --expose-gc):
-// 1. Just perform a GC to check whether things improve: `gc()`
-// 2. Test that certain objects indeed are reclaimed:
-//   `await gc({type:'major', execution:'async'})`
-// 3. Same as 2. but with checking why things did go wrong in a snapshot:
-//   `await gc({type:'major-snapshot', execution:'async'})`
-// 4. Synchronous last resort GC:
-//   `gc({type:'major',execution:'sync',flavor:'last-resort'})`
+/// Provides garbage collection on invoking |fun_name|(options), where
+/// - options is a dictionary like object. See supported properties below.
+/// - no parameter defaults to options:
+///   {type: 'major', execution: 'sync'}.
+/// - truthy parameter that is not setting any options:
+///   {type: 'minor', execution: 'sync'}.
+///
+/// Exceptions that occur during parsing the options bag are preserved and result
+/// in skipping the GC call.
+///
+/// Supported options:
+/// - type:
+///     - 'major': Full GC.
+///     - 'minor': Young generation GC.
+///     - 'major-snapshot': Full GC with taking a heap snapshot at the same time.
+/// - execution: 'sync' or 'async' for synchronous and asynchronous
+///   execution, respectively.
+/// - flavor:
+///     - 'regular': A regular GC.
+///     - 'last-resort': A last resort GC.
+/// - filename: Filename for the snapshot in case the type was
+///   'major-snapshot'.
+///
+/// Returns a Promise that resolves when GC is done when asynchronous execution
+/// is requested, and undefined otherwise.
+///
+/// Frequent use cases (assuming --expose-gc):
+/// 1. Just perform a GC to check whether things improve: `gc()`
+/// 2. Test that certain objects indeed are reclaimed:
+///   `await gc({type:'major', execution:'async'})`
+/// 3. Same as 2. but with checking why things did go wrong in a snapshot:
+///   `await gc({type:'major-snapshot', execution:'async'})`
+/// 4. Synchronous last resort GC:
+///   `gc({type:'major',execution:'sync',flavor:'last-resort'})`
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCExtension_vtable {

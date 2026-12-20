@@ -16,6 +16,7 @@ use crate::src::execution::frame_constants::{
 use crate::src::execution::frames::{JavaScriptFrame, MaglevFrame};
 
 impl JavaScriptFrame {
+    /// Architecture-specific register description.
     pub unsafe fn fp_register() -> Register { rbp }
 
     pub unsafe fn context_register() -> Register { rsi }
@@ -24,15 +25,21 @@ impl JavaScriptFrame {
 }
 
 impl UnoptimizedFrameConstants {
+    /// Returns the number of stack slots needed for 'register_count' registers.
+    /// This is needed because some architectures must pad the stack frame with
+    /// additional stack slots to ensure the stack pointer is aligned.
     pub unsafe fn RegisterStackSlotCount(register_count: i32) -> i32 { register_count }
 }
 
 impl BuiltinContinuationFrameConstants {
+    /// Returns the number of padding stack slots needed when we have
+    /// 'register_count' register slots.
+    /// This is needed on some architectures to ensure the stack pointer is
+    /// aligned.
     pub unsafe fn PaddingSlotCount(register_count: i32) -> i32 { 0 }
 }
 
 impl MaglevFrame {
-    // static
     pub unsafe fn StackGuardFrameSize(register_input_count: i32) -> isize {
         // Include one extra slot for the single argument into StackGuardWithGap +
         // register input count.
@@ -48,14 +55,14 @@ pub struct EntryFrameConstants {
 }
 
 impl EntryFrameConstants {
-    // This is the offset to where JSEntry pushes the current value of
-    // Isolate::c_entry_fp onto the stack.
-    // On x64, there are 5 pushq() and 3 Push() calls between setting up rbp and
-    // pushing the c_entry_fp.
+    /// This is the offset to where JSEntry pushes the current value of
+    /// Isolate::c_entry_fp onto the stack.
+    /// On x64, there are 5 pushq() and 3 Push() calls between setting up rbp and
+    /// pushing the c_entry_fp.
     pub const kNextExitFrameFPOffset: i32 = -3 * kSystemPointerSize + -5 * kSystemPointerSize;
 
-    // This are the offsets to where JSEntry pushes the current values of
-    // IsolateData::fast_c_call_caller_fp and IsolateData::fast_c_call_caller_pc.
+    /// This are the offsets to where JSEntry pushes the current values of
+    /// IsolateData::fast_c_call_caller_fp and IsolateData::fast_c_call_caller_pc.
     pub const kNextFastCallFrameFPOffset: i32 = Self::kNextExitFrameFPOffset - kSystemPointerSize;
 
     pub const kNextFastCallFramePCOffset: i32 = Self::kNextFastCallFrameFPOffset - kSystemPointerSize;
@@ -68,10 +75,10 @@ pub struct WasmLiftoffSetupFrameConstants {
 }
 
 impl WasmLiftoffSetupFrameConstants {
-    // Number of gp parameters, without the instance.
+    /// Number of gp parameters, without the instance.
     pub const kNumberOfSavedGpParamRegs: i32 = 5;
 
-    // There's one spilled value (which doesn't need visiting) below the instance.
+    /// There's one spilled value (which doesn't need visiting) below the instance.
     pub const kCallingPCOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 0 * kSystemPointerSize;
 
     pub const kInstanceSpillOffset: i32 = TypedFrameConstants::kFirstPushedFrameValueOffset - 1 * kSystemPointerSize;
@@ -86,7 +93,7 @@ pub static WasmLiftoffSetupFrameConstants_kParameterSpillsOffset: rt::Const<[i32
 ]);
 
 impl WasmLiftoffSetupFrameConstants {
-    // SP-relative.
+    /// SP-relative.
     pub const kWasmInstanceDataOffset: i32 = 2 * kSystemPointerSize;
 
     pub const kDeclaredFunctionIndexOffset: i32 = 1 * kSystemPointerSize;
@@ -106,9 +113,9 @@ impl WasmLiftoffFrameConstants {
     pub const kInstanceDataOffset: i32 = 2 * kSystemPointerSize;
 }
 
-// Frame constructed by the {WasmDebugBreak} builtin.
-// After pushing the frame type marker, the builtin pushes all Liftoff cache
-// registers (see liftoff-assembler-defs.h).
+/// Frame constructed by the {WasmDebugBreak} builtin.
+/// After pushing the frame type marker, the builtin pushes all Liftoff cache
+/// registers (see liftoff-assembler-defs.h).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmDebugBreakFrameConstants {
@@ -142,7 +149,7 @@ impl WasmDebugBreakFrameConstants {
     pub const kLastPushedFpRegisterOffset: i32 =
         Self::kLastPushedGpRegisterOffset - Self::kNumPushedFpRegisters * kSimd128Size;
 
-    // Offsets are fp-relative.
+    /// Offsets are fp-relative.
     #[inline]
     pub unsafe fn GetPushedGpRegisterOffset(reg_code: i32) -> i32 {
         let lower_regs = Self::kPushedGpRegs.bits() as u32 & 1u32.wrapping_shl(reg_code as u32).wrapping_sub(1);

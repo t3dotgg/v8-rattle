@@ -24,6 +24,7 @@ impl reference_wrapper_Provider {
         Self { __f_: f }
     }
 
+    /// access
     #[inline]
     pub unsafe fn to_Provider_ref(self) -> *mut Provider { self.__f_ }
 }

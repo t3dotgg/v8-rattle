@@ -42,6 +42,8 @@ impl __Cr_deque_04573<string> {
         __Cr___split_buffer_1b0b7::<*mut string>::__Cr_dtor_483f1(&raw mut (*this).__map_);
     }
 
+    // iterators:
+
     #[inline]
     pub unsafe fn __Cr_begin_56054(this: *mut Self) -> __deque_iterator_string_8526 {
         let mp: *mut *mut string =

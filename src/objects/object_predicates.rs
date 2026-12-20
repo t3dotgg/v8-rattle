@@ -21,6 +21,7 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 #[inline(always)]
 pub unsafe fn IsZero(obj: Tagged_Object) -> bool { obj.base.op_eq::<1>(Smi::zero().base) }
 
+/// Same, but only permits JS objects.
 #[inline(always)]
 pub unsafe fn IsJSObjectThatCanBeTrackedAsPrototype(obj: Tagged_Object) -> bool {
     IsHeapObject(obj)
@@ -35,6 +36,7 @@ pub unsafe fn IsJSObjectThatCanBeTrackedAsPrototype_Tagged_HeapObject(obj: Tagge
     IsJSObject_Tagged_HeapObject(obj) && !HeapLayout::InWritableSharedSpace(obj)
 }
 
+/// Returns true for JS and Wasm objects not on the shared heap.
 #[inline(always)]
 pub unsafe fn IsAnyObjectThatCanBeTrackedAsPrototype(obj: Tagged_Object) -> bool {
     IsHeapObject(obj)
@@ -67,6 +69,7 @@ pub unsafe fn IsNumeric(obj: Tagged_Object) -> bool {
     IsHeapNumber_Tagged_HeapObject(heap_object) || IsBigInt_Tagged_HeapObject(heap_object)
 }
 
+/// Returns whether the object is safe to share across Isolates.
 #[inline]
 pub unsafe fn IsShared(obj: Tagged_Object) -> bool {
     // Smis are trivially shared.
@@ -105,11 +108,15 @@ pub unsafe fn IsShared(obj: Tagged_Object) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsObject_1_usize(obj: TaggedImpl<1, usize>) -> bool { obj.IsObject() }
+pub unsafe fn IsObject_1_usize(obj: TaggedImpl<1, usize>) -> bool {
+    obj.IsObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
+}
 
 #[inline(always)]
 pub unsafe fn IsSmi_0_usize(obj: TaggedImpl<0, usize>) -> bool { obj.internal_IsSmi_const_be119() }
 
+/// TODO(leszeks): These exist both as free functions and members of Tagged. They
+/// probably want to be cleaned up at some point.
 #[inline(always)]
 pub unsafe fn IsSmi_Tagged_Object(obj: Tagged_Object) -> bool { obj.base.internal_IsSmi_const_be119() }
 
@@ -117,7 +124,9 @@ pub unsafe fn IsSmi_Tagged_Object(obj: Tagged_Object) -> bool { obj.base.interna
 pub unsafe fn IsSmi(obj: Tagged_Smi) -> bool { true }
 
 #[inline(always)]
-pub unsafe fn IsHeapObject(obj: Tagged_Object) -> bool { obj.base.IsHeapObject() }
+pub unsafe fn IsHeapObject(obj: Tagged_Object) -> bool {
+    obj.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
+}
 
 #[inline(always)]
 pub unsafe fn IsHeapObject_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool { obj.IsHeapObject() }

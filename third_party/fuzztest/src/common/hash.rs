@@ -22,6 +22,7 @@ use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::third_party::fuzztest::src::common::defs::AsByteSpan_string_view;
 use crate::third_party::fuzztest::src::common::sha1::{SHA1, kShaDigestLength};
 
+/// Returns a printable hash of a byte array. Currently sha1 is used.
 pub unsafe fn Hash_Span_const_u8(ret: *mut string, span: Span<u8, *const u8>) {
     // Compute SHA1.
     rt::local!(sha1, [u8; kShaDigestLength]);
@@ -44,9 +45,10 @@ pub unsafe fn Hash_Span_const_u8(ret: *mut string, span: Span<u8, *const u8>) {
 
 pub static Hash_hex: rt::Const<[i8; 16]> = rt::Const::new(rt::chars(b"0123456789abcdef"));
 
+/// Same as above, but for std::string_view.
 pub unsafe fn Hash(ret: *mut string, str_: basic_string_view<i8, char_traits_i8>) {
     Hash_Span_const_u8(ret, AsByteSpan_string_view(str_));
 }
 
-// Hashes are always this many bytes.
+/// Hashes are always this many bytes.
 pub const kHashLen: usize = 40;

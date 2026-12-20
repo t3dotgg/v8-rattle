@@ -34,24 +34,24 @@ use crate::lib::third_party::icu::source::common::unicode::rep::Replaceable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 
 impl UnicodeString {
-    // *
-    // Equality operator. Performs only bitwise comparison with `text`
-    // which is, or which is implicitly convertible to,
-    // a std::u16string_view or (if U_SIZEOF_WCHAR_T==2) std::wstring_view.
-    //
-    // For performance, you can use UTF-16 string literals with compile-time
-    // length determination:
-    // \code
-    // UnicodeString str = ...;
-    // if (str == u"literal") { ... }
-    // \endcode
-    // @param text The string view to compare to this string.
-    // @return true if `text` contains the same characters as this one, false otherwise.
-    // @stable ICU 76
+    /// *
+    /// Equality operator. Performs only bitwise comparison with `text`
+    /// which is, or which is implicitly convertible to,
+    /// a std::u16string_view or (if U_SIZEOF_WCHAR_T==2) std::wstring_view.
+    ///
+    /// For performance, you can use UTF-16 string literals with compile-time
+    /// length determination:
+    /// \code
+    /// UnicodeString str = ...;
+    /// if (str == u"literal") { ... }
+    /// \endcode
+    /// @param text The string view to compare to this string.
+    /// @return true if `text` contains the same characters as this one, false otherwise.
+    /// @stable ICU 76
     #[inline]
     pub unsafe fn op_eq_u16_array_void(this: *const Self, text: *const [u16; 4]) -> bool {
         let sv = toU16StringView(basic_string_view::<u16, char_traits_u16>::new_u16_ptr(text as *const u16));
-        let mut len: u32 = 0;
+        let mut len: u32 = 0; // unsigned to avoid a compiler warning
         Self::isBogus(this) == 0
             && {
                 len = Self::length(this) as u32;
@@ -60,18 +60,18 @@ impl UnicodeString {
             && doEquals(this, sv.data(), len as i32) != 0
     }
 
-    // *
-    // Convert the UnicodeString to UTF-8 and append the result
-    // to a standard string.
-    // Unpaired surrogates are replaced with U+FFFD.
-    // Calls toUTF8().
-    //
-    // @tparam StringClass A std::string or a std::u8string (or a compatible type)
-    // @param result A std::string or a std::u8string (or a compatible object)
-    //       to which the UTF-8 version of the string is appended.
-    // @return The string object.
-    // @stable ICU 4.2
-    // @see toUTF8
+    /// *
+    /// Convert the UnicodeString to UTF-8 and append the result
+    /// to a standard string.
+    /// Unpaired surrogates are replaced with U+FFFD.
+    /// Calls toUTF8().
+    ///
+    /// @tparam StringClass A std::string or a std::u8string (or a compatible type)
+    /// @param result A std::string or a std::u8string (or a compatible object)
+    ///       to which the UTF-8 version of the string is appended.
+    /// @return The string object.
+    /// @stable ICU 4.2
+    /// @see toUTF8
     #[inline]
     pub unsafe fn toUTF8String_string(this: *const Self, result: *mut string) -> *mut string {
         let mut sbs = StringByteSink_string::new_i32(result, Self::length(this));
@@ -80,15 +80,15 @@ impl UnicodeString {
         result
     }
 
-    // *
-    // Assignment operator. Replaces the characters in this UnicodeString
-    // with a copy of the characters from the `src`
-    // which is, or which is implicitly convertible to,
-    // a std::u16string_view or (if U_SIZEOF_WCHAR_T==2) std::wstring_view.
-    //
-    // @param src The string view containing the characters to copy.
-    // @return a reference to this
-    // @stable ICU 76
+    /// *
+    /// Assignment operator. Replaces the characters in this UnicodeString
+    /// with a copy of the characters from the `src`
+    /// which is, or which is implicitly convertible to,
+    /// a std::u16string_view or (if U_SIZEOF_WCHAR_T==2) std::wstring_view.
+    ///
+    /// @param src The string view containing the characters to copy.
+    /// @return a reference to this
+    /// @stable ICU 76
     #[inline]
     pub unsafe fn op_assign_u16_array_void(this: *mut Self, src: *const [u16; 7]) -> *mut Self {
         unBogus(this);
@@ -100,17 +100,17 @@ impl UnicodeString {
         )
     }
 
-    // *
-    // Constructor from `text`
-    // which is, or which is implicitly convertible to,
-    // a std::u16string_view or (if U_SIZEOF_WCHAR_T==2) std::wstring_view.
-    // The string is bogus if the string view is too long.
-    //
-    // If you need a UnicodeString but need not copy the string view contents,
-    // then you can call the UnicodeString::readOnlyAlias() function instead of this constructor.
-    //
-    // @param text UTF-16 string
-    // @stable ICU 76
+    /// *
+    /// Constructor from `text`
+    /// which is, or which is implicitly convertible to,
+    /// a std::u16string_view or (if U_SIZEOF_WCHAR_T==2) std::wstring_view.
+    /// The string is bogus if the string view is too long.
+    ///
+    /// If you need a UnicodeString but need not copy the string view contents,
+    /// then you can call the UnicodeString::readOnlyAlias() function instead of this constructor.
+    ///
+    /// @param text UTF-16 string
+    /// @stable ICU 76
     #[inline]
     pub unsafe fn ctor_u16_array_void(this: *mut Self, text: *const [u16; 21]) {
         *(this as *mut Replaceable) = Replaceable::new();

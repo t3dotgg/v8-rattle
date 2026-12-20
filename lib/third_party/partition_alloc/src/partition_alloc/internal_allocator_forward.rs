@@ -4,7 +4,7 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/internal_allocator_forward.h
 
-// A class that meets C++ named requirements, Allocator.
+/// A class that meets C++ named requirements, Allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InternalAllocator<T> {

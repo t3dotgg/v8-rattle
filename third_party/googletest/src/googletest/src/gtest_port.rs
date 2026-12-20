@@ -78,7 +78,7 @@ pub unsafe fn ReadProcFileField_usize(filename: *const string, mut field: i32) -
     output
 }
 
-// Returns the number of active threads, or 0 when there is an error.
+/// Returns the number of active threads, or 0 when there is an error.
 pub unsafe fn GetThreadCount() -> usize {
     rt::local!(filename, string);
     {
@@ -105,7 +105,7 @@ impl RE {
         string::__Cr_dtor_8796b(&raw mut (*this).pattern_);
     }
 
-    // Returns true if and only if regular expression re matches the entire str.
+    /// Returns true if and only if regular expression re matches the entire str.
     pub unsafe fn FullMatch(str_: *const i8, re: *const Self) -> bool {
         if !(*re).is_valid_ || str_.is_null() {
             return false;
@@ -113,8 +113,8 @@ impl RE {
         regex_match_i8_regex_traits_i8(str_, &raw const (*re).regex_, match_default)
     }
 
-    // Returns true if and only if regular expression re matches a substring of
-    // str (including str itself).
+    /// Returns true if and only if regular expression re matches a substring of
+    /// str (including str itself).
     pub unsafe fn PartialMatch(str_: *const i8, re: *const Self) -> bool {
         if !(*re).is_valid_ || str_.is_null() {
             return false;
@@ -122,7 +122,7 @@ impl RE {
         regex_search_i8_regex_traits_i8(str_, &raw const (*re).regex_, match_default)
     }
 
-    // Initializes an RE from its string representation.
+    /// Initializes an RE from its string representation.
     pub unsafe fn Init(this: *mut Self, regex: *const i8) {
         string::op_assign_i8_ptr(&raw mut (*this).pattern_, if regex.is_null() { rt::EMPTY.as_ptr() } else { regex });
         (*this).is_valid_ = false;
@@ -244,7 +244,7 @@ impl GTestLog {
         }
     }
 
-    // Flushes the buffers and, if severity is GTEST_FATAL, aborts the program.
+    /// Flushes the buffers and, if severity is GTEST_FATAL, aborts the program.
     pub unsafe fn dtor(this: *mut Self) {
         ostream::__Cr_op_shl_fn_54236(Self::GetStream(this), Some(endl_i8_char_traits_i8));
         if (*this).severity_ == GTEST_FATAL {
@@ -254,18 +254,19 @@ impl GTestLog {
     }
 }
 
-// Object that captures an output stream (stdout/stderr).
+/// Object that captures an output stream (stdout/stderr).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CapturedStream {
+    /// A stream to capture.
     pub fd_: i32,
     pub uncaptured_fd_: i32,
-    // Name of the temporary file holding the stderr output.
+    /// Name of the temporary file holding the stderr output.
     pub filename_: string,
 }
 
 impl CapturedStream {
-    // The ctor redirects the stream to a temporary file.
+    /// The ctor redirects the stream to a temporary file.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, fd: i32) {
         (*this).fd_ = fd;
@@ -360,7 +361,7 @@ pub static g_captured_stderr: rt::Global<*mut CapturedStream> = rt::Global::new(
 
 pub static g_captured_stdout: rt::Global<*mut CapturedStream> = rt::Global::new(std::ptr::null_mut::<CapturedStream>());
 
-// Starts capturing an output stream (stdout/stderr).
+/// Starts capturing an output stream (stdout/stderr).
 pub unsafe fn CaptureStream(fd: i32, stream_name: *const i8, stream: *mut *mut CapturedStream) {
     if !(*stream).is_null() {
         {
@@ -385,7 +386,7 @@ pub unsafe fn CaptureStream(fd: i32, stream_name: *const i8, stream: *mut *mut C
     *stream = p_2;
 }
 
-// Stops capturing the output stream and returns the captured string.
+/// Stops capturing the output stream and returns the captured string.
 pub unsafe fn GetCapturedStream(ret: *mut string, captured_stream: *mut *mut CapturedStream) {
     CapturedStream::GetCapturedString(ret, *captured_stream);
     let _content = rt::guard(ret);
@@ -401,16 +402,16 @@ pub const kStdOutFileno: i32 = 1;
 
 pub const kStdErrFileno: i32 = 2;
 
-// Starts capturing stdout.
+/// Starts capturing stdout.
 pub unsafe fn CaptureStdout() { CaptureStream(kStdOutFileno, c"stdout".as_ptr(), g_captured_stdout.p()); }
 
-// Starts capturing stderr.
+/// Starts capturing stderr.
 pub unsafe fn CaptureStderr() { CaptureStream(kStdErrFileno, c"stderr".as_ptr(), g_captured_stderr.p()); }
 
-// Stops capturing stdout and returns the captured string.
+/// Stops capturing stdout and returns the captured string.
 pub unsafe fn GetCapturedStdout(ret: *mut string) { GetCapturedStream(ret, g_captured_stdout.p()); }
 
-// Stops capturing stderr and returns the captured string.
+/// Stops capturing stderr and returns the captured string.
 pub unsafe fn GetCapturedStderr(ret: *mut string) { GetCapturedStream(ret, g_captured_stderr.p()); }
 
 pub unsafe fn GetFileSize(file: *mut _IO_FILE) -> usize {
@@ -421,8 +422,8 @@ pub unsafe fn GetFileSize(file: *mut _IO_FILE) -> usize {
 pub unsafe fn ReadEntireFile(ret: *mut string, file: *mut _IO_FILE) {
     let file_size = GetFileSize(file);
     let buffer = rt::operator_new(rt::array_size::<i8>(file_size, 0)) as *mut i8;
-    let mut bytes_last_read: usize = 0;
-    let mut bytes_read: usize = 0;
+    let mut bytes_last_read: usize = 0; // # of bytes read in the last fread()
+    let mut bytes_read: usize = 0; // # of bytes read so far
     fseek(file, 0, 0);
     // Keeps reading the file until we cannot read further or the
     // pre-determined file size is reached.
@@ -441,6 +442,7 @@ pub unsafe fn ReadEntireFile(ret: *mut string, file: *mut _IO_FILE) {
     core::mem::forget(_content);
 }
 
+/// Owned.
 pub static g_injected_test_argvs: rt::Global<*const vector_string> = rt::Global::new(std::ptr::null::<vector_string>());
 
 pub unsafe fn GetInjectableArgvs(ret: *mut vector_string) {
@@ -451,6 +453,7 @@ pub unsafe fn GetInjectableArgvs(ret: *mut vector_string) {
     GetArgvs(ret);
 }
 
+/// Deprecated: pass the args vector by value instead.
 pub unsafe fn SetInjectableArgvs(new_argvs: *const vector_string) {
     if *g_injected_test_argvs.p() != new_argvs {
         let p_1 = *g_injected_test_argvs.p() as *mut vector_string;
@@ -481,9 +484,9 @@ pub unsafe fn ClearInjectableArgvs() {
     *g_injected_test_argvs.p() = std::ptr::null::<vector_string>();
 }
 
-// Returns the name of the environment variable corresponding to the
-// given flag.  For example, FlagToEnvVar("foo") will return
-// "GTEST_FOO" in the open-source version.
+/// Returns the name of the environment variable corresponding to the
+/// given flag.  For example, FlagToEnvVar("foo") will return
+/// "GTEST_FOO" in the open-source version.
 pub unsafe fn FlagToEnvVar(ret: *mut string, flag: *const i8) {
     rt::local!(full_flag, string);
     {
@@ -512,13 +515,13 @@ pub unsafe fn FlagToEnvVar(ret: *mut string, flag: *const i8) {
     Message::GetString(ret, env_var);
 }
 
-// Parses 'str' for a 32-bit signed integer.  If successful, writes
-// the result to *value and returns true; otherwise leaves *value
-// unchanged and returns false.
+/// Parses 'str' for a 32-bit signed integer.  If successful, writes
+/// the result to *value and returns true; otherwise leaves *value
+/// unchanged and returns false.
 pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut i32) -> bool {
     // Parses the environment variable as a decimal integer.
     let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-    let long_value = strtol(str_, &raw mut end, 10);
+    let long_value = strtol(str_, &raw mut end, 10); // NOLINT
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
         // No - an invalid character was encountered.
@@ -556,6 +559,9 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
     }
     // Is the parsed value in the range of an int32_t?
     let result = long_value as i32;
+    // The parsed value overflows as a long.  (strtol() returns
+    // LONG_MAX or LONG_MIN when the input overflows.)
+    // The parsed value overflows as an int32_t.
     if long_value == isize::MAX || long_value == (-isize::MAX).wrapping_sub(1) || result as isize != long_value {
         rt::local!(msg, Message);
         Message::ctor(msg);
@@ -593,10 +599,12 @@ pub unsafe fn ParseInt32(src_text: *const Message, str_: *const i8, value: *mut 
     true
 }
 
-// Reads and returns the Boolean environment variable corresponding to
-// the given flag; if it's not set, returns default_value.
-//
-// The value is considered true if and only if it's not "0".
+/// Parses a bool/int32_t/string from the environment variable
+/// corresponding to the given Google Test flag.
+/// Reads and returns the Boolean environment variable corresponding to
+/// the given flag; if it's not set, returns default_value.
+///
+/// The value is considered true if and only if it's not "0".
 pub unsafe fn BoolFromGTestEnv(flag: *const i8, default_value: bool) -> bool {
     rt::local!(env_var, string);
     FlagToEnvVar(env_var, flag);
@@ -605,9 +613,9 @@ pub unsafe fn BoolFromGTestEnv(flag: *const i8, default_value: bool) -> bool {
     if string_value.is_null() { default_value } else { strcmp(string_value, c"0".as_ptr()) != 0 }
 }
 
-// Reads and returns a 32-bit integer stored in the environment
-// variable corresponding to the given flag; if it isn't set or
-// doesn't represent a valid 32-bit integer, returns default_value.
+/// Reads and returns a 32-bit integer stored in the environment
+/// variable corresponding to the given flag; if it isn't set or
+/// doesn't represent a valid 32-bit integer, returns default_value.
 pub unsafe fn Int32FromGTestEnv(flag: *const i8, default_value: i32) -> i32 {
     rt::local!(env_var, string);
     FlagToEnvVar(env_var, flag);
@@ -656,14 +664,14 @@ pub unsafe fn Int32FromGTestEnv(flag: *const i8, default_value: i32) -> i32 {
     result
 }
 
-// As a special case for the 'output' flag, if GTEST_OUTPUT is not
-// set, we look for XML_OUTPUT_FILE, which is set by the Bazel build
-// system.  The value of XML_OUTPUT_FILE is a filename without the
-// "xml:" prefix of GTEST_OUTPUT.
-// Note that this is meant to be called at the call site so it does
-// not check that the flag is 'output'
-// In essence this checks an env variable called XML_OUTPUT_FILE
-// and if it is set we prepend "xml:" to its value, if it not set we return ""
+/// As a special case for the 'output' flag, if GTEST_OUTPUT is not
+/// set, we look for XML_OUTPUT_FILE, which is set by the Bazel build
+/// system.  The value of XML_OUTPUT_FILE is a filename without the
+/// "xml:" prefix of GTEST_OUTPUT.
+/// Note that this is meant to be called at the call site so it does
+/// not check that the flag is 'output'
+/// In essence this checks an env variable called XML_OUTPUT_FILE
+/// and if it is set we prepend "xml:" to its value, if it not set we return ""
 pub unsafe fn OutputFlagAlsoCheckEnvVar(ret: *mut string) {
     string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     let _default_value_for_output_flag = rt::guard(ret);
@@ -686,8 +694,8 @@ pub unsafe fn OutputFlagAlsoCheckEnvVar(ret: *mut string) {
     core::mem::forget(_default_value_for_output_flag);
 }
 
-// Reads and returns the string environment variable corresponding to
-// the given flag; if it's not set, returns default_value.
+/// Reads and returns the string environment variable corresponding to
+/// the given flag; if it's not set, returns default_value.
 pub unsafe fn StringFromGTestEnv(flag: *const i8, default_value: *const i8) -> *const i8 {
     rt::local!(env_var, string);
     FlagToEnvVar(env_var, flag);

@@ -167,8 +167,8 @@ pub unsafe fn ValidContinuationSubtypeDefinition(
     )
 }
 
-// For some purposes, we can treat all custom structs like the generic
-// "structref", etc.
+/// For some purposes, we can treat all custom structs like the generic
+/// "structref", etc.
 pub unsafe fn UpcastToStandardType(type_: ValueTypeBase) -> StandardType {
     if !type_.has_index() {
         return type_.standard_type();
@@ -240,8 +240,8 @@ pub unsafe fn CondensedIndex(type_: StandardType) -> u8 {
     *__Cr_array_b7f31::<u8, 31>::op_index_const(kCondensedIndexLookupMap.p(), type_ as usize)
 }
 
-// A 2D map (type, type) -> bool indicating transitive subtype relationships.
-// Keyed by "condensed" indices to save space.
+/// A 2D map (type, type) -> bool indicating transitive subtype relationships.
+/// Keyed by "condensed" indices to save space.
 pub static kSubtypeLookupMap2: rt::Const<array_array_bool_17_17> = rt::Const::new(array_array_bool_17_17 {
     __elems_: [
         __Cr_array_b7f31::<bool, 17> {
@@ -349,7 +349,7 @@ pub static kSubtypeLookupMap2: rt::Const<array_array_bool_17_17> = rt::Const::ne
     ],
 });
 
-// The "public" accessor for looking up subtyping of standard types.
+/// The "public" accessor for looking up subtyping of standard types.
 #[inline]
 pub unsafe fn SubtypeLookup(sub: StandardType, super_: StandardType) -> bool {
     // Note: this implementation strikes a compromise between time and space.
@@ -376,8 +376,8 @@ pub unsafe fn SubtypeLookup(sub: StandardType, super_: StandardType) -> bool {
     )
 }
 
-// A 2D map (type, type) -> type caching the lowest common supertype.
-// Keyed by "condensed" indices to save space.
+/// A 2D map (type, type) -> type caching the lowest common supertype.
+/// Keyed by "condensed" indices to save space.
 pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
     rt::Const::new(array_array_StandardType_17_17 {
         __elems_: [
@@ -741,7 +741,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
         ],
     });
 
-// The "public" accessor for looking up common supertypes of standard types.
+/// The "public" accessor for looking up common supertypes of standard types.
 #[inline]
 pub unsafe fn CommonAncestorLookup(t1: StandardType, t2: StandardType) -> StandardType {
     if t1 == standard_type::kBottom {
@@ -769,6 +769,9 @@ pub unsafe fn CommonAncestorLookup(t1: StandardType, t2: StandardType) -> Standa
         t2_condensed as usize,
     )
 }
+
+//
+// Null-related things.
 
 pub unsafe fn NullSentinelImpl(type_: HeapType) -> HeapType {
     let standard = UpcastToStandardType(type_.base);
@@ -825,7 +828,7 @@ pub unsafe fn ValidSubtypeDefinition(
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Common parts of the implementation for ValueType and CanonicalValueType.
+/// Common parts of the implementation for ValueType and CanonicalValueType.
 pub unsafe fn IsSubtypeOf_CommonImpl(subtype: ValueTypeBase, supertype: ValueTypeBase) -> __Cr_optional_15d95<bool> {
     if subtype.is_bottom() {
         return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(true);
@@ -949,6 +952,12 @@ pub unsafe fn IsSubtypeOfImpl(subtype: CanonicalValueType, supertype: CanonicalV
     TypeCanonicalizer::IsHeapSubtype(GetTypeCanonicalizer(), sub_index, super_index)
 }
 
+/// Checks if type1, defined in module1, is equivalent with type2, defined in
+/// module2.
+/// Type equivalence (~) is described by the following rules:
+/// - Two numeric or generic types are equivalent iff they are equal.
+/// - Two indexed heap types are equivalent iff they are iso-recursively
+///   equivalent (aka their canonicalized indices are equal).
 #[inline(never)]
 pub unsafe fn EquivalentTypes(type1: ValueType, type2: ValueType, module: *const WasmModule) -> bool {
     if type1.op_eq(type2) {
@@ -995,8 +1004,8 @@ pub unsafe fn EquivalentTypes_WasmModule_ptr(
         .op_eq(WasmModule::canonical_type_id(module2, type2.ref_index()))
 }
 
-// Returns the least common ancestor of two type indices, as a type index in
-// {module1}.
+/// Returns the least common ancestor of two type indices, as a type index in
+/// {module1}.
 pub unsafe fn CommonAncestor(type1: HeapType, type2: HeapType, module: *const WasmModule) -> HeapType {
     let both_shared = type1.base.is_shared();
     if !base_op_eq_T_T_b5b25::<SharedFlagTag>(both_shared, type2.base.is_shared()) {
@@ -1028,8 +1037,8 @@ pub unsafe fn CommonAncestor(type1: HeapType, type2: HeapType, module: *const Wa
     HeapType::Generic(ToGenericKind(generic_ancestor), both_shared)
 }
 
-// Returns the least common ancestor of an abstract heap type {type1}, and
-// another heap type {type2}.
+/// Returns the least common ancestor of an abstract heap type {type1}, and
+/// another heap type {type2}.
 pub unsafe fn CommonAncestorWithAbstract(heap1: HeapType, heap2: HeapType) -> HeapType {
     let is_shared = heap1.base.is_shared();
     if !base_op_eq_T_T_b5b25::<SharedFlagTag>(is_shared, heap2.base.is_shared()) {
@@ -1104,6 +1113,8 @@ pub unsafe fn Union(type1: ValueType, type2: ValueType, module: *const WasmModul
     } else {
         CommonAncestor(heap1, heap2, module)
     };
+    // The type could only be kBottom if the input was kBottom but any kBottom
+    // HeapType should be "normalized" to kWasmBottom ValueType.
     if result_type.base.is_top() {
         return TypeInModule::new_ValueType(kWasmTop.base.to_ValueType(), module);
     }
@@ -1155,11 +1166,13 @@ pub unsafe fn Intersection(type1: ValueType, type2: ValueType, module: *const Wa
     TypeInModule::new_ValueType(kWasmBottom.base.to_ValueType(), module)
 }
 
+/// Returns the matching abstract null type (none, nofunc, noextern, ...).
 pub unsafe fn ToNullSentinel(type_: TypeInModule) -> ValueType {
     let null_heap = NullSentinelImpl(type_.type_.heap_type());
     ValueType::RefNull(null_heap)
 }
 
+/// Returns the matching top type (any, func, extern, ...).
 pub unsafe fn ToTopType(type_: ValueType) -> ValueType {
     let standard = UpcastToStandardType(type_.base);
     for candidate in rt::values_in(ToTopType_candidates.p()) {
@@ -1187,6 +1200,33 @@ pub unsafe fn IsSameTypeHierarchy(type1: HeapType, type2: HeapType) -> bool {
     NullSentinelImpl(type1).op_eq(NullSentinelImpl(type2))
 }
 
+/// Checks if {subtype}, defined in {module1}, is a subtype of {supertype},
+/// defined in {module2}.
+/// Subtyping between value types is described by the following rules
+/// (structural subtyping):
+/// - numeric types are subtype-related iff they are equal.
+/// - (ref null ht1) <: (ref null ht2) iff ht1 <: ht2.
+/// - (ref ht1) <: (ref null? ht2) iff ht1 <: ht2.
+/// - rtt1 <: rtt2 iff rtt1 ~ rtt2.
+/// For heap types, the following subtyping rules hold:
+/// - The abstract heap types form the following type hierarchies:
+///
+///                   any               func         extern      waitqueue
+///               /        \             |             |             |
+///             eq          \          nofunc       noextern    nowaitqueue
+///          /   |   \       \
+///       i31  array  struct  string
+///          \___|______|_____/
+///                  |
+///                 none
+///
+/// - All functions are subtypes of func.
+/// - All structs are subtypes of struct.
+/// - All arrays are subtypes of array.
+/// - An indexed heap type h1 is a subtype of indexed heap type h2 if h2 is
+///   transitively an explicit canonical supertype of h1.
+/// Note that {any} includes references introduced by the host which belong to
+/// none of any's subtypes (e.g. JS objects).
 #[inline(always)]
 pub unsafe fn IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
     subtype: ValueType,
@@ -1200,6 +1240,8 @@ pub unsafe fn IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
     IsSubtypeOfImpl_ValueType(subtype, supertype, sub_module, super_module)
 }
 
+/// Checks if {subtype} is a subtype of {supertype} (both defined in {module}).
+/// TODO(369369573): Make sure this overload is not misused.
 #[inline(always)]
 pub unsafe fn IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
     subtype: ValueType,
@@ -1221,6 +1263,7 @@ pub unsafe fn IsSubtypeOf(subtype: CanonicalValueType, supertype: CanonicalValue
     IsSubtypeOfImpl(subtype, supertype)
 }
 
+/// Checks if {subtype} is a subtype of {supertype} (both defined in {module}).
 #[inline(always)]
 pub unsafe fn IsHeapSubtypeOf(subtype: HeapType, supertype: HeapType, module: *const WasmModule) -> bool {
     // If the types are trivially identical, exit early.

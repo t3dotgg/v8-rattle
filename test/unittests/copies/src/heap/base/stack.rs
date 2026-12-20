@@ -44,8 +44,8 @@ use crate::test_::unittests::strings::shared_strings_unittest::{
 };
 
 impl Stack {
-    // Push callee-saved registers to the stack, set the stack marker to the
-    // current stack top and invoke the callback.
+    /// Push callee-saved registers to the stack, set the stack marker to the
+    /// current stack top and invoke the callback.
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_ef517(
         this: *mut Self,

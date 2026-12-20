@@ -11,13 +11,13 @@ use crate::test_::common::collector::{
     Collector, Collector_Chunk, Collector_vtable, SequenceCollector, SequenceCollector_vtable,
 };
 
-// A class that collects values into a backing store.
-// Specialized versions of the class can allow access to the backing store
-// in different ways.
-// There is no guarantee that the backing store is contiguous (and, as a
-// consequence, no guarantees that consecutively added elements are adjacent
-// in memory). The collector may move elements unless it has guaranteed not
-// to.
+/// A class that collects values into a backing store.
+/// Specialized versions of the class can allow access to the backing store
+/// in different ways.
+/// There is no guarantee that the backing store is contiguous (and, as a
+/// consequence, no guarantees that consecutively added elements are adjacent
+/// in memory). The collector may move elements unless it has guaranteed not
+/// to.
 impl rt::Destroy for Collector<i32> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Collector<i32>) { Collector::<i32>::internal_dtor_4f1d1(this) }
@@ -63,8 +63,8 @@ impl Collector<i32> {
         __Cr_vector_Chunk_1a7d1::__Cr_dtor_de261(&raw mut (*this).chunks_);
     }
 
-    // Allocate a single contiguous vector, copy all the collected
-    // elements to the vector, and return it.
+    /// Allocate a single contiguous vector, copy all the collected
+    /// elements to the vector, and return it.
     #[inline]
     pub unsafe fn ToVector(ret: *mut UniqueArray<i32, *mut i32>, this: *mut Self) {
         UniqueArray::<i32, *mut i32>::base_NewForOverwrite_usize_e4919(ret, (*this).size_ as usize);
@@ -76,7 +76,7 @@ impl Collector<i32> {
         core::mem::forget(_new_store);
     }
 
-    // Resets the collector to be empty.
+    /// Resets the collector to be empty.
     #[inline]
     pub unsafe fn internal_Reset_7381a(this: *mut Self) {
         __Cr_vector_Chunk_1a7d1::__Cr_clear_fb903(&raw mut (*this).chunks_);
@@ -84,10 +84,10 @@ impl Collector<i32> {
         (*this).size_ = 0;
     }
 
-    // Before replacing the current chunk, give a subclass the option to move
-    // some of the current data into the new chunk. The function may update
-    // the current index_ value to represent data no longer in the current chunk.
-    // Returns the initial index of the new chunk (after copied data).
+    /// Before replacing the current chunk, give a subclass the option to move
+    /// some of the current data into the new chunk. The function may update
+    /// the current index_ value to represent data no longer in the current chunk.
+    /// Returns the initial index of the new chunk (after copied data).
     #[inline]
     pub unsafe fn internal_NewChunk_i32_3a978(this: *mut Self, new_capacity: i32) {
         let mut new_chunk = rt::room!(UniqueArray<i32, *mut i32>);
@@ -111,10 +111,10 @@ impl Collector<i32> {
 }
 
 impl Collector<i8> {
-    // Add a contiguous block of elements and return a vector backed
-    // by the added block.
-    // A basic Collector will keep this vector valid as long as the Collector
-    // is alive.
+    /// Add a contiguous block of elements and return a vector backed
+    /// by the added block.
+    /// A basic Collector will keep this vector valid as long as the Collector
+    /// is alive.
     #[inline]
     pub unsafe fn AddBlock(this: *mut Self, source: base_Vector_d161b<i8>) -> base_Vector_02473<i8> {
         if source.length()
@@ -135,13 +135,13 @@ impl Collector<i8> {
     }
 }
 
-// A collector that allows sequences of values to be guaranteed to
-// stay consecutive.
-// If the backing store grows while a sequence is active, the current
-// sequence might be moved, but after the sequence is ended, it will
-// not move again.
-// NOTICE: Blocks allocated using Collector::AddBlock(int) can move
-// as well, if inside an active sequence where another element is added.
+/// A collector that allows sequences of values to be guaranteed to
+/// stay consecutive.
+/// If the backing store grows while a sequence is active, the current
+/// sequence might be moved, but after the sequence is ended, it will
+/// not move again.
+/// NOTICE: Blocks allocated using Collector::AddBlock(int) can move
+/// as well, if inside an active sequence where another element is added.
 impl rt::Destroy for SequenceCollector<i8> {
     #[inline(always)]
     unsafe fn destroy(this: *mut SequenceCollector<i8>) { SequenceCollector::<i8>::internal_dtor_9f342(this) }
@@ -202,7 +202,7 @@ impl SequenceCollector<i8> {
         Collector::<i8>::internal_Reset_0162d(this as *mut Collector<i8>);
     }
 
-    // Move the currently active sequence to the new chunk.
+    /// Move the currently active sequence to the new chunk.
     #[inline]
     pub unsafe fn internal_NewChunk_i32_771b6(this: *mut Self, new_capacity: i32) {
         if (*this).sequence_start_ == kNoSequence {

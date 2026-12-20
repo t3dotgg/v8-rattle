@@ -878,6 +878,8 @@ impl GlobalHandlesTest {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
+        // Scavenge clear properly resets the original handle, so we can check the
+        // handle directly here.
         rt::check!(
             survives != survival_mode::kSurvives || !(*fp.op_arrow()).handle.base.base.base.IsEmpty(),
             V8_Fatal,
@@ -949,6 +951,8 @@ impl GlobalHandlesTest {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
+        // Scavenge clear properly resets the original handle, so we can check the
+        // handle directly here.
         rt::check!(
             survives != survival_mode::kSurvives || !(*fp.op_arrow()).handle.base.base.base.IsEmpty(),
             V8_Fatal,
@@ -1018,11 +1022,8 @@ impl GlobalHandlesTest_EternalHandles_Test {
         // Create a number of handles that will not be on a block boundary
         let kArrayLength: i32 = 2048 - 1;
         rt::local!(indices, [i32; 2047]);
-        let mut eternals: [Eternal<Value>; 2047] = {
-            rt::local!(v_1, [Eternal<Value>; 2047]);
-            rt::construct_array(v_1 as *mut Eternal<Value>, 2047usize, |e_2| *e_2 = Eternal::<Value>::new());
-            *v_1
-        };
+        rt::local!(eternals, [Eternal<Value>; 2047]);
+        rt::construct_array(eternals as *mut Eternal<Value>, rt::len(eternals), |e_1| *e_1 = Eternal::<Value>::new());
         let _cmp = CmpEQImpl_i32_usize(0, EternalHandles::handles_count(eternal_handles));
         rt::check!(_cmp, V8_Fatal, c"0 == eternal_handles->handles_count()");
         for i in 0..kArrayLength {
@@ -1047,18 +1048,15 @@ impl GlobalHandlesTest_EternalHandles_Test {
                 ),
                 (indices as *mut i32).offset(i as isize),
             );
+            // Create with external api
             rt::check!(
-                (*(&raw mut eternals as *mut Eternal<Value>).offset(i as isize)).base.IsEmpty(),
+                (*(eternals as *mut Eternal<Value>).offset(i as isize)).base.IsEmpty(),
                 V8_Fatal,
                 c"eternals[i].IsEmpty()"
             );
-            Eternal::<Value>::Set::<Object>(
-                (&raw mut eternals as *mut Eternal<Value>).offset(i as isize),
-                v8_isolate,
-                object,
-            );
+            Eternal::<Value>::Set::<Object>((eternals as *mut Eternal<Value>).offset(i as isize), v8_isolate, object);
             rt::check!(
-                !(*(&raw mut eternals as *mut Eternal<Value>).offset(i as isize)).base.IsEmpty(),
+                !(*(eternals as *mut Eternal<Value>).offset(i as isize)).base.IsEmpty(),
                 V8_Fatal,
                 c"!eternals[i].IsEmpty()"
             );
@@ -1085,7 +1083,7 @@ impl GlobalHandlesTest_EternalHandles_Test {
                     ))
                 } else {
                     // Test external api
-                    Eternal::<Value>::Get((&raw mut eternals as *mut Eternal<Value>).offset(i as isize), v8_isolate)
+                    Eternal::<Value>::Get((eternals as *mut Eternal<Value>).offset(i as isize), v8_isolate)
                 };
                 let object = Local::<Object>::v8_Cast_T_416_d5435::<Value>(local);
                 let value = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(

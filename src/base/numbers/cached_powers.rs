@@ -105,14 +105,18 @@ pub static kCachedPowers: rt::Const<[CachedPower; 87]> = rt::Const::new([
     CachedPower { significand: 0xAF87_023B_9BF0_EE6B, binary_exponent: 1066, decimal_exponent: 340 },
 ]);
 
+/// -1 * the first decimal_exponent.
 pub const kCachedPowersOffset: i32 = 348;
 
+///  1 / lg(10)
 pub const kD_1_LOG2_10: f64 = 0.30102999566398114;
 
-// Difference between the decimal exponents in the table above.
+/// Difference between the decimal exponents in the table above.
 pub static PowersOfTenCache_kDecimalExponentDistance: rt::Const<i32> = rt::Const::new(8);
 
 impl PowersOfTenCache {
+    /// Returns a cached power-of-ten with a binary exponent in the range
+    /// [min_exponent; max_exponent] (boundaries included).
     pub unsafe fn GetCachedPowerForBinaryExponentRange(
         min_exponent: i32,
         max_exponent: i32,

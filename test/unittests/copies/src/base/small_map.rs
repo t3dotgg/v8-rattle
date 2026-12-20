@@ -90,7 +90,7 @@ impl rt::Destroy for SmallMap_1524 {
 }
 
 impl SmallMap_a279 {
-    // Allow copy-constructor and assignment, since STL allows them too.
+    /// Allow copy-constructor and assignment, since STL allows them too.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, src: *const Self) {
         // size_ and functor_ are initted in InitFrom()
@@ -148,7 +148,7 @@ impl SmallMap_a279 {
         SmallMap_a279_const_iterator::base_new_T_2ab5f(((*this).array_() as *const pair<i32, i32>).add((*this).size_))
     }
 
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn base_op_index_i32_ref_7aedb(this: *mut Self, key: *const i32) -> *mut i32 {
         let compare = rt::room!(__Cr_equal_to_7c429<i32>);
@@ -180,7 +180,7 @@ impl SmallMap_a279 {
         .second
     }
 
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn insert(this: *mut Self, x: *const pair<i32, i32>) -> pair<SmallMap_a279_iterator, bool> {
         let compare = rt::room!(__Cr_equal_to_7c429<i32>);
@@ -201,7 +201,7 @@ impl SmallMap_a279 {
             }
         }
         if (*this).size_ == 4 {
-            Self::base_ConvertToRealMap_063cc(this);
+            Self::base_ConvertToRealMap_063cc(this); // Invalidates all iterators!
             let ret_ = unordered_map_i32_i32::__Cr_insert_pair_const_i32_i32_ref_24cac(&raw mut (*this).map_, x);
             return __Cr_make_pair_T_T_525_9be21::<SmallMap_a279_iterator, bool>(
                 SmallMap_a279_iterator::base_new_T_c4bef(ret_.first),
@@ -219,7 +219,7 @@ impl SmallMap_a279 {
         )
     }
 
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn insert_1b7b(
         this: *mut Self,
@@ -315,7 +315,7 @@ impl SmallMap_a279 {
         }
     }
 
-    // Helpers for constructors and destructors.
+    /// Helpers for constructors and destructors.
     #[inline]
     pub unsafe fn InitFrom(this: *mut Self, src: *const Self) {
         (*this).size_ = (*src).size_;
@@ -369,18 +369,15 @@ impl SmallMap_38ac {
             Self::base_ConvertToRealMap_4715f(this);
             return map_i32_MoveOnlyType_i32::__Cr_op_index_i32_ref_743cf(&raw mut (*this).map_, key);
         }
-        {
-            let mut t_2 = rt::room!(MoveOnlyType<i32>);
-            let p_1 = ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add((*this).size_);
-            pair_const_i32_MoveOnlyType_i32::ctor_i32_ref_MoveOnlyType_i32_0(p_1, *key, {
-                t_2 = MoveOnlyType::<i32>::new();
-                &raw mut t_2
-            });
-        }
+        pair_const_i32_MoveOnlyType_i32::ctor_i32_ref_MoveOnlyType_i32_0(
+            ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add((*this).size_),
+            *key,
+            &mut MoveOnlyType::<i32>::new(),
+        );
         &raw mut (*((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add({
-            let v_3 = (*this).size_;
-            (*this).size_ = v_3.wrapping_add(1);
-            v_3
+            let v_2 = (*this).size_;
+            (*this).size_ = v_2.wrapping_add(1);
+            v_2
         }))
         .second
     }
@@ -409,7 +406,7 @@ impl SmallMap_38ac {
         }
     }
 
-    // Invalidates iterators. Returns iterator following the last removed element.
+    /// Invalidates iterators. Returns iterator following the last removed element.
     #[inline]
     pub unsafe fn erase(this: *mut Self, position: *const SmallMap_38ac_iterator) -> SmallMap_38ac_iterator {
         if Self::UsingFullMap(this) {
@@ -421,13 +418,14 @@ impl SmallMap_38ac {
         }
         let i =
             rt::ptr_diff((*position).array_iter_, (*this).array_() as *const pair_const_i32_MoveOnlyType_i32) as usize;
+        // TODO(crbug.com/817982): When we have a checked iterator, this CHECK might
+        // not be necessary.
         let _cmp = CmpLEImpl_usize_usize(i, (*this).size_);
         rt::check!(_cmp, V8_Fatal, c"i <= size_");
         (*this).size_ = (*this).size_.wrapping_sub(1);
         if i != (*this).size_ {
-            let p_1 = ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add(i);
             pair_const_i32_MoveOnlyType_i32::ctor_pair_const_i32_MoveOnlyType_i32_ref(
-                p_1,
+                ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add(i),
                 ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add((*this).size_),
             );
             return SmallMap_38ac_iterator::base_new_T_19fff(
@@ -450,9 +448,8 @@ impl SmallMap_38ac {
         let mut temp = SmallMap_38ac_ConvertToRealMap_Storage::new();
         // Move the current elements into a temporary array.
         for i in 0..2usize {
-            let p_1 = (&raw mut temp.array as *mut pair_const_i32_MoveOnlyType_i32).add(i);
             pair_const_i32_MoveOnlyType_i32::ctor_pair_const_i32_MoveOnlyType_i32_ref(
-                p_1,
+                (&raw mut temp.array as *mut pair_const_i32_MoveOnlyType_i32).add(i),
                 ((*this).array_() as *mut pair_const_i32_MoveOnlyType_i32).add(i),
             );
         }
@@ -658,9 +655,8 @@ impl SmallMap_fb36 {
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
         for i in 0..4usize {
-            let p_1 = (&raw mut (*temp).array as *mut pair<string, TestInstance_CapturedOperation>).add(i);
             pair::<string, TestInstance_CapturedOperation>::ctor_pair_const_string_CapturedOperation_ref(
-                p_1,
+                (&raw mut (*temp).array as *mut pair<string, TestInstance_CapturedOperation>).add(i),
                 (&raw mut (*this).array_ as *mut pair<string, TestInstance_CapturedOperation>).add(i),
             );
             pair::<string, TestInstance_CapturedOperation>::__Cr_dtor_7b4a2(
@@ -727,7 +723,7 @@ impl SmallMap_3b85 {
         )
     }
 
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn emplace_usize_ref_MoveOnlyType_usize(
         this: *mut Self,
@@ -759,15 +755,17 @@ impl SmallMap_3b85 {
             }
         }
         if (*this).size_ == 4 {
-            Self::base_ConvertToRealMap_8f796(this);
+            Self::base_ConvertToRealMap_8f796(this); // Invalidates all iterators!
             let ret_ = map_usize_MoveOnlyType_usize::emplace_fb9c((*this).map_(), x);
             return __Cr_make_pair_T_T_525_9be21::<SmallMap_3b85_iterator, bool>(
                 SmallMap_3b85_iterator::base_new_T_c4bef(ret_.first),
                 ret_.second,
             );
         }
-        let p_1 = (&raw mut (*this).array_ as *mut pair_const_usize_MoveOnlyType_usize).add((*this).size_);
-        pair_const_usize_MoveOnlyType_usize::ctor_pair_const_usize_MoveOnlyType_usize_ref(p_1, x);
+        pair_const_usize_MoveOnlyType_usize::ctor_pair_const_usize_MoveOnlyType_usize_ref(
+            (&raw mut (*this).array_ as *mut pair_const_usize_MoveOnlyType_usize).add((*this).size_),
+            x,
+        );
         let v_2 = (*this).size_;
         (*this).size_ = v_2.wrapping_add(1);
         __Cr_make_pair_T_T_525_9be21::<SmallMap_3b85_iterator, bool>(
@@ -791,9 +789,8 @@ impl SmallMap_3b85 {
         let mut temp = SmallMap_3b85_ConvertToRealMap_Storage::new();
         // Move the current elements into a temporary array.
         for i in 0..4usize {
-            let p_1 = (&raw mut temp.array as *mut pair_const_usize_MoveOnlyType_usize).add(i);
             pair_const_usize_MoveOnlyType_usize::ctor_pair_const_usize_MoveOnlyType_usize_ref(
-                p_1,
+                (&raw mut temp.array as *mut pair_const_usize_MoveOnlyType_usize).add(i),
                 (&raw mut (*this).array_ as *mut pair_const_usize_MoveOnlyType_usize).add(i),
             );
         }
@@ -878,13 +875,15 @@ impl SmallMap_16a0 {
             Self::base_ConvertToRealMap_93894(this);
             return unordered_map_string_i32::__Cr_op_index_string_ref_38967((*this).map_(), key);
         }
-        let mut t_2: i32 = 0;
-        let p_1 = ((*this).array_() as *mut pair<string, i32>).add((*this).size_);
-        pair::<string, i32>::__Cr_ctor_string_ref_T_155_d60c1(p_1, key, &raw mut t_2);
+        pair::<string, i32>::__Cr_ctor_string_ref_T_155_d60c1(
+            ((*this).array_() as *mut pair<string, i32>).add((*this).size_),
+            key,
+            &mut 0,
+        );
         &raw mut (*((*this).array_() as *mut pair<string, i32>).add({
-            let v_3 = (*this).size_;
-            (*this).size_ = v_3.wrapping_add(1);
-            v_3
+            let v_2 = (*this).size_;
+            (*this).size_ = v_2.wrapping_add(1);
+            v_2
         }))
         .second
     }
@@ -944,14 +943,15 @@ impl SmallMap_16a0 {
             ));
         }
         let i = rt::ptr_diff((*position).array_iter_, (*this).array_() as *const pair<string, i32>) as usize;
+        // TODO(crbug.com/817982): When we have a checked iterator, this CHECK might
+        // not be necessary.
         let _cmp = CmpLEImpl_usize_usize(i, (*this).size_);
         rt::check!(_cmp, V8_Fatal, c"i <= size_");
         pair::<string, i32>::__Cr_dtor_aa801(((*this).array_() as *mut pair<string, i32>).add(i));
         (*this).size_ = (*this).size_.wrapping_sub(1);
         if i != (*this).size_ {
-            let p_1 = ((*this).array_() as *mut pair<string, i32>).add(i);
             pair::<string, i32>::__Cr_ctor_T_4c4c3(
-                p_1,
+                ((*this).array_() as *mut pair<string, i32>).add(i),
                 ((*this).array_() as *mut pair<string, i32>).add((*this).size_),
             );
             pair::<string, i32>::__Cr_dtor_aa801(((*this).array_() as *mut pair<string, i32>).add((*this).size_));
@@ -1007,8 +1007,10 @@ impl SmallMap_16a0 {
         let _temp = rt::guard(&raw mut temp);
         // Move the current elements into a temporary array.
         for i in 0..4usize {
-            let p_1 = (&raw mut temp.array as *mut pair<string, i32>).add(i);
-            pair::<string, i32>::__Cr_ctor_T_4c4c3(p_1, ((*this).array_() as *mut pair<string, i32>).add(i));
+            pair::<string, i32>::__Cr_ctor_T_4c4c3(
+                (&raw mut temp.array as *mut pair<string, i32>).add(i),
+                ((*this).array_() as *mut pair<string, i32>).add(i),
+            );
             pair::<string, i32>::__Cr_dtor_aa801(((*this).array_() as *mut pair<string, i32>).add(i));
         }
         // Initialize the map.
@@ -1083,6 +1085,8 @@ impl SmallMap_map_i32_i32_4_equal_to_i32_iterator {
 }
 
 impl SmallMap_a279_const_iterator {
+    /// Non-explicit constructor lets us convert regular iterators to const
+    /// iterators.
     #[inline(always)]
     pub unsafe fn new_iterator_ref(other: SmallMap_a279_iterator) -> Self {
         Self {

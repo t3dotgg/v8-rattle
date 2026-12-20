@@ -44,13 +44,14 @@ pub unsafe fn __RT_impl_Runtime_OrderedHashSetGrow(args: Arguments<0>, isolate: 
     let table_candidate =
         OrderedHashTable::<OrderedHashSet, 1>::EnsureCapacityForAdding_Handle_Handle_OrderedHashSet(isolate, table);
     if !table_candidate.internal_ToHandle_T_const_64_1503d(&raw mut table) {
+        // Replace generic RangeError exception with a more descriptive one.
         Isolate::clear_exception(isolate);
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kOutOfMemory,
                     method_name,
                 )
@@ -84,13 +85,14 @@ pub unsafe fn __RT_impl_Runtime_SetGrow(args: Arguments<0>, isolate: *mut Isolat
     let table_candidate =
         OrderedHashTable::<OrderedHashSet, 1>::EnsureCapacityForAdding_Handle_Handle_OrderedHashSet(isolate, table);
     if !table_candidate.internal_ToHandle_T_const_64_1503d(&raw mut table) {
+        // Replace generic RangeError exception with a more descriptive one.
         Isolate::clear_exception(isolate);
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kCollectionGrowFailed,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -195,13 +197,14 @@ pub unsafe fn __RT_impl_Runtime_MapGrow(args: Arguments<0>, isolate: *mut Isolat
     );
     let table_candidate = OrderedHashTable::<OrderedHashMap, 2>::EnsureCapacityForAdding_Handle(isolate, table);
     if !table_candidate.internal_ToHandle_T_const_64_1503d(&raw mut table) {
+        // Replace generic RangeError exception with a more descriptive one.
         Isolate::clear_exception(isolate);
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kCollectionGrowFailed,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -237,13 +240,14 @@ pub unsafe fn __RT_impl_Runtime_OrderedHashMapGrow(args: Arguments<0>, isolate: 
     let methodName = args.at::<String_>(1);
     let table_candidate = OrderedHashTable::<OrderedHashMap, 2>::EnsureCapacityForAdding_Handle(isolate, table);
     if !table_candidate.internal_ToHandle_T_const_64_1503d(&raw mut table) {
+        // Replace generic RangeError exception with a more descriptive one.
         Isolate::clear_exception(isolate);
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kOutOfMemory,
                     methodName,
                 )

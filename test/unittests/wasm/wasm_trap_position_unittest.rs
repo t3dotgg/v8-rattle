@@ -74,6 +74,7 @@ pub unsafe fn CheckExceptionInfos<const N: usize, const N_2: i32>(
     exc: DirectHandle<Object>,
     excInfos: *const [ExceptionInfo; N],
 ) {
+    // Check that it's indeed an Error object.
     rt::check!(IsJSError(exc.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsJSError(*exc)");
     Print(exc.internal_op_deref_const_1a7e3());
     // Extract stack frame from the exception.
@@ -138,6 +139,7 @@ pub unsafe fn CheckExceptionInfos<const N: usize, const N_2: i32>(
     }
 }
 
+/// Trigger a trap for executing unreachable.
 pub unsafe fn RunWasm_Unreachable(execution_tier: TestExecutionTier) {
     // Create a WasmRunner with stack checks and traps enabled.
     rt::local!(r, wasm_WasmRunner_2f23b<()>);
@@ -181,8 +183,8 @@ pub unsafe fn RunWasm_Unreachable(execution_tier: TestExecutionTier) {
     );
     rt::check!(returnObjMaybe.is_null(), V8_Fatal, c"returnObjMaybe.is_null()");
     let expected_exceptions: [ExceptionInfo; 2] = [
-        ExceptionInfo { func_name: c"main".as_ptr(), line_nr: 1, column: 7 },
-        ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
+        /* -- */ ExceptionInfo { func_name: c"main".as_ptr(), line_nr: 1, column: 7 },
+        /* -- */ ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
     ];
     CheckExceptionInfos::<2, 2>(isolate, maybe_exc.ToHandleChecked(), &raw const expected_exceptions);
 }
@@ -224,13 +226,17 @@ pub static WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_VTABLE: rt::Cons
 },));
 
 impl WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_Unreachable(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Trigger a trap for executing unreachable.
+        RunWasm_Unreachable(test_execution_tier::kLiftoff);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmTrapPositionTest_RunWasmLiftoff_Unreachable_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Trigger a trap for executing unreachable.
     }
 }
 
@@ -326,13 +332,17 @@ pub static WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_VTABLE: rt::Con
 },));
 
 impl WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_Unreachable(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Trigger a trap for executing unreachable.
+        RunWasm_Unreachable(test_execution_tier::kTurbofan);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Trigger a trap for executing unreachable.
     }
 }
 
@@ -390,6 +400,7 @@ impl WasmTrapPositionTest_RunWasmTurbofan_Unreachable_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// Trigger a trap for loading from out-of-bounds.
 pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
     rt::local!(r, wasm_WasmRunner_2f23b<()>);
     wasm_WasmRunner_2f23b::<()>::wasm_ctor_mutrtcvoid_i8_array_ref_TestExecutionTier_mutrtcvoid_ref_i8_array_ref_9_553fd(r, execution_tier, &mut std::ptr::null_mut::<rt::c_void>(), c"main".as_ptr() as *const [i8; 5]);
@@ -465,9 +476,9 @@ pub unsafe fn RunWasm_IllegalLoad(execution_tier: TestExecutionTier) {
     );
     rt::check!(returnObjMaybe.is_null(), V8_Fatal, c"returnObjMaybe.is_null()");
     let expected_exceptions: [ExceptionInfo; 3] = [
-        ExceptionInfo { func_name: c"main".as_ptr(), line_nr: 1, column: 13 },
-        ExceptionInfo { func_name: c"call_main".as_ptr(), line_nr: 1, column: 30 },
-        ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
+        /* -- */ ExceptionInfo { func_name: c"main".as_ptr(), line_nr: 1, column: 13 },
+        /* -- */ ExceptionInfo { func_name: c"call_main".as_ptr(), line_nr: 1, column: 30 },
+        /* -- */ ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
     ];
     CheckExceptionInfos::<3, 3>(isolate, maybe_exc.ToHandleChecked(), &raw const expected_exceptions);
 }
@@ -509,13 +520,17 @@ pub static WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_VTABLE: rt::Cons
 },));
 
 impl WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_IllegalLoad(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Trigger a trap for loading from out-of-bounds.
+        RunWasm_IllegalLoad(test_execution_tier::kLiftoff);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmTrapPositionTest_RunWasmLiftoff_IllegalLoad_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Trigger a trap for loading from out-of-bounds.
     }
 }
 
@@ -611,13 +626,17 @@ pub static WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_VTABLE: rt::Con
 },));
 
 impl WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_IllegalLoad(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Trigger a trap for loading from out-of-bounds.
+        RunWasm_IllegalLoad(test_execution_tier::kTurbofan);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmTrapPositionTest_RunWasmTurbofan_IllegalLoad_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Trigger a trap for loading from out-of-bounds.
     }
 }
 

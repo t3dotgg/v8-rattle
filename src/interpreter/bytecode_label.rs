@@ -28,13 +28,13 @@ impl BytecodeLabels {
     }
 }
 
-// A label representing a loop header in a bytecode array. It is bound before
-// the jump is seen, so its position is always known by the time the jump is
-// reached.
+/// A label representing a loop header in a bytecode array. It is bound before
+/// the jump is seen, so its position is always known by the time the jump is
+/// reached.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeLoopHeader {
-    // The bytecode offset of the loop header.
+    /// The bytecode offset of the loop header.
     pub offset_: usize,
 }
 
@@ -51,15 +51,15 @@ impl BytecodeLoopHeader {
     pub unsafe fn bind_to(this: *mut Self, offset: usize) { (*this).offset_ = offset; }
 }
 
-// A label representing a forward branch target in a bytecode array. When a
-// label is bound, it represents a known position in the bytecode array. A label
-// can only have at most one referrer jump.
+/// A label representing a forward branch target in a bytecode array. When a
+/// label is bound, it represents a known position in the bytecode array. A label
+/// can only have at most one referrer jump.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeLabel {
-    // Set when the label is bound (i.e. the start of the target basic block).
+    /// Set when the label is bound (i.e. the start of the target basic block).
     pub bound_: bool,
-    // Set when the jump referrer is set (i.e. the location of the jump).
+    /// Set when the jump referrer is set (i.e. the location of the jump).
     pub jump_offset_: usize,
 }
 
@@ -82,7 +82,7 @@ impl BytecodeLabel {
     pub unsafe fn set_referrer(this: *mut Self, offset: usize) { (*this).jump_offset_ = offset; }
 }
 
-// Class representing a branch target of multiple jumps.
+/// Class representing a branch target of multiple jumps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeLabels {

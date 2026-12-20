@@ -365,6 +365,7 @@ impl FeedbackVectorTest_VectorStructure_Test {
     pub unsafe fn dtor(this: *mut Self) { FeedbackVectorTest::dtor(this as *mut FeedbackVectorTest); }
 }
 
+/// IC slots need an encoding to recognize what is in there.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackVectorTest_VectorICMetadata_Test {
@@ -406,6 +407,7 @@ impl FeedbackVectorTest_VectorICMetadata_Test {
         FeedbackVectorTest::ctor(this as *mut FeedbackVectorTest);
         *(this as *mut *const rt::Table) =
             &raw const FeedbackVectorTest_VectorICMetadata_Test_VTABLE.0.0.slots as *const rt::Table;
+        // IC slots need an encoding to recognize what is in there.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -675,6 +677,7 @@ impl FeedbackVectorTest_VectorCallICStates_Test {
     pub unsafe fn dtor(this: *mut Self) { FeedbackVectorTest::dtor(this as *mut FeedbackVectorTest); }
 }
 
+/// Test the Call IC states transfer with Function.prototype.apply
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackVectorTest_VectorCallICStateApply_Test {
@@ -717,6 +720,7 @@ impl FeedbackVectorTest_VectorCallICStateApply_Test {
         FeedbackVectorTest::ctor(this as *mut FeedbackVectorTest);
         *(this as *mut *const rt::Table) =
             &raw const FeedbackVectorTest_VectorCallICStateApply_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test the Call IC states transfer with Function.prototype.apply
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -941,6 +945,7 @@ impl FeedbackVectorTest_VectorCallFeedback_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<Isolate>(),
         );
+        // It should stay monomorphic even after a GC.
         let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
@@ -1086,6 +1091,8 @@ impl FeedbackVectorTest_VectorPolymorphicCallFeedback_Test {
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
         rt::check!(IsFeedbackCell_Tagged_HeapObject(heap_object), V8_Fatal, c"IsFeedbackCell(heap_object)");
+        // Ensure this is the feedback cell for the closure returned by
+        // foo_maker.
         let _cmp = CmpEQImpl_Tagged_HeapObject_ref_T_424::<FeedbackCell>(
             heap_object,
             JSFunction::raw_feedback_cell(a_foo.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1243,6 +1250,7 @@ impl FeedbackVectorTest_VectorCallFeedbackForArray_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<Isolate>(),
         );
+        // It should stay monomorphic even after a GC.
         let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
@@ -1870,7 +1878,7 @@ impl FeedbackVectorTest_VectorCallSpeculationModeAndFeedbackContent_Test {
         WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"f({});".as_ptr(),
-        );
+        ); // Deoptimizes.
         let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         let _cmp = base_CmpEQImpl_T_T_424_100d3(
@@ -2468,8 +2476,7 @@ impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
         let number_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
             ReadOnlyRoots::new(heap).heap_number_map(),
         );
-        let a_2 = FeedbackNexus::GetFirstMap(nexus);
-        let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(number_map, a_2);
+        let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(number_map, FeedbackNexus::GetFirstMap(nexus));
         rt::check!(_cmp, V8_Fatal, c"number_map == nexus.GetFirstMap()");
         // Now go polymorphic on o.
         WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(

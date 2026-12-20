@@ -35,7 +35,7 @@ impl __Cr_array_b7f31<BasicMember_df47, 16> {
         Self {
             __elems_: {
                 rt::local!(v_1, [BasicMember_df47; 16]);
-                rt::construct_array(v_1 as *mut BasicMember_df47, 16usize, |e_2| {
+                rt::construct_array(v_1 as *mut BasicMember_df47, rt::len(v_1), |e_2| {
                     *e_2 = BasicMember_df47::internal_new_0c6a5()
                 });
                 *v_1
@@ -47,16 +47,22 @@ impl __Cr_array_b7f31<BasicMember_df47, 16> {
 impl __Cr_array_b7f31<unique_ptr_u8_array, 17> {
     #[inline]
     pub unsafe fn __Cr_ctor_7ae34(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).__elems_ as *mut unique_ptr_u8_array, 17usize, |e_1| {
-            *e_1 = unique_ptr_u8_array::__Cr_new_435_2f58f()
-        });
+        rt::construct_array(
+            &raw mut (*this).__elems_ as *mut unique_ptr_u8_array,
+            rt::len(&raw const (*this).__elems_),
+            |e_1| *e_1 = unique_ptr_u8_array::__Cr_new_435_2f58f(),
+        );
     }
 }
 
 impl __Cr_array_b7f31<GCEpilogue, 3> {
     #[inline]
     pub unsafe fn __Cr_ctor_2059c(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).__elems_ as *mut GCEpilogue, 3usize, |e_1| GCEpilogue::ctor(e_1));
+        rt::construct_array(
+            &raw mut (*this).__elems_ as *mut GCEpilogue,
+            rt::len(&raw const (*this).__elems_),
+            |e_1| GCEpilogue::ctor(e_1),
+        );
     }
 }
 
@@ -66,7 +72,9 @@ impl array_DirectHandle_Map_7 {
         Self {
             __elems_: {
                 rt::local!(v_1, [DirectHandle<Map>; 7]);
-                rt::construct_array(v_1 as *mut DirectHandle<Map>, 7usize, |e_2| *e_2 = DirectHandle::<Map>::new());
+                rt::construct_array(v_1 as *mut DirectHandle<Map>, rt::len(v_1), |e_2| {
+                    *e_2 = DirectHandle::<Map>::new()
+                });
                 *v_1
             },
         }
@@ -79,7 +87,9 @@ impl __Cr_array_b7f31<CharacterRange, 1> {
         Self {
             __elems_: {
                 let mut v_1 = rt::room!([CharacterRange; 1]);
-                rt::construct_array(&raw mut v_1 as *mut CharacterRange, 1usize, |e_2| *e_2 = CharacterRange::new());
+                rt::construct_array(&raw mut v_1 as *mut CharacterRange, rt::len(&raw const v_1), |e_2| {
+                    *e_2 = CharacterRange::new()
+                });
                 v_1
             },
         }
@@ -87,7 +97,7 @@ impl __Cr_array_b7f31<CharacterRange, 1> {
 }
 
 impl __Cr_array_8103f<MachineType, 2> {
-    // iterators:
+    /// iterators:
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut MachineType> {
         __wrap_iter::<*mut MachineType>::new_T(Self::data(this))
@@ -98,7 +108,7 @@ impl __Cr_array_8103f<MachineType, 2> {
         __wrap_iter::<*mut MachineType>::new_T(Self::data(this))
     }
 
-    // element access:
+    /// element access:
     #[inline]
     pub unsafe fn op_index(this: *mut Self, p1: usize) -> *mut MachineType {
         __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"array:428: libc++ Hardening assertion false failed: cannot call array<T, 0>::operator[] on a zero-sized array\n".as_ptr())
@@ -118,7 +128,7 @@ impl __Cr_array_389e5<WasmValue, 20> {
 }
 
 impl __Cr_array_389e5<NonTrivial_i32, 8> {
-    // capacity:
+    /// capacity:
     #[inline]
     pub unsafe fn size(self) -> usize { 0 }
 }

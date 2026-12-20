@@ -292,8 +292,8 @@ impl InObjectSlackTrackingTest {
         true
     }
 
-    // Creates class hierarchy of length matching the |hierarchy_desc| length and
-    // with the number of fields at i'th level equal to |hierarchy_desc[i]|.
+    /// Creates class hierarchy of length matching the |hierarchy_desc| length and
+    /// with the number of fields at i'th level equal to |hierarchy_desc[i]|.
     #[inline]
     pub unsafe fn CreateClassHierarchy(this: *mut Self, hierarchy_desc: *const vector_i32) {
         rt::local!(os, ostringstream);
@@ -366,10 +366,10 @@ impl InObjectSlackTrackingTest {
         }
     }
 
-    // Test that in-object slack tracking works as expected for first |n| classes
-    // in the hierarchy.
-    // This test works only for if the total property count is less than maximum
-    // in-object properties count.
+    /// Test that in-object slack tracking works as expected for first |n| classes
+    /// in the hierarchy.
+    /// This test works only for if the total property count is less than maximum
+    /// in-object properties count.
     #[inline]
     pub unsafe fn TestClassHierarchy(this: *mut Self, hierarchy_desc: *const vector_i32, n: i32) {
         let mut fields_count: i32 = 0;
@@ -379,6 +379,7 @@ impl InObjectSlackTrackingTest {
             let _class_name = rt::guard(class_name);
             let fields_count_at_current_level = *vector_i32::op_index_const(hierarchy_desc, cur_class as usize);
             fields_count = fields_count.wrapping_add(fields_count_at_current_level);
+            // This test is not suitable for in-object properties count overflow case.
             let _cmp = CmpLTImpl_i32_i32(fields_count, kMaxInobjectProperties);
             rt::check!(_cmp, V8_Fatal, c"fields_count < kMaxInobjectProperties");
             // Create |class_name| objects and check slack tracking.
@@ -396,6 +397,7 @@ impl InObjectSlackTrackingTest {
                     this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 ),
             );
+            // There must be at least some slack.
             let _cmp = CmpLTImpl_i32_i32(
                 fields_count,
                 Map::GetInObjectProperties(
@@ -404,6 +406,7 @@ impl InObjectSlackTrackingTest {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"fields_count < obj->map()->GetInObjectProperties()");
+            // One instance was created.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 Map::kSlackTrackingCounterStart - 1,
                 Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -465,6 +468,7 @@ impl InObjectSlackTrackingTest {
                 V8_Fatal,
                 c"!IsObjectShrinkable(*obj)"
             );
+            // No slack left.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 fields_count,
                 Map::GetInObjectProperties(
@@ -529,6 +533,7 @@ impl InObjectSlackTrackingTest {
             }
         }
         let func = Self::GetLexical_JSFunction(this, subclass_name);
+        // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -574,6 +579,7 @@ impl InObjectSlackTrackingTest {
             Map::instance_type(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         rt::check!(_cmp, V8_Fatal, c"instance_type == initial_map->instance_type()");
+        // One instance of a subclass created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 1,
             Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -587,6 +593,7 @@ impl InObjectSlackTrackingTest {
         // Create two instances in order to ensure that |obj|.o is a data field
         // in case of Function subclassing.
         let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::RunI_JSObject(this, new_script));
+        // Two instances of a subclass created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 2,
             Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -597,6 +604,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // There must be at least some slack.
         let _cmp = CmpLTImpl_i32_i32(
             builtin_properties_count.wrapping_add(5),
             Map::GetInObjectProperties(
@@ -653,6 +661,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"!IsObjectShrinkable(*obj)"
         );
+        // No slack left.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             builtin_properties_count.wrapping_add(3),
             Map::GetInObjectProperties(
@@ -682,6 +691,7 @@ impl InObjectSlackTrackingTest {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"A".as_ptr(),
         );
+        // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -700,6 +710,7 @@ impl InObjectSlackTrackingTest {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
         );
+        // One instance created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 1,
             Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -710,6 +721,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // There must be at least some slack.
         let _cmp = CmpLTImpl_i32_i32(
             5,
             Map::GetInObjectProperties(
@@ -763,6 +775,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"!IsObjectShrinkable(*obj)"
         );
+        // No slack left.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             3,
             Map::GetInObjectProperties(
@@ -784,6 +797,7 @@ impl InObjectSlackTrackingTest {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"A".as_ptr(),
         );
+        // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -803,6 +817,7 @@ impl InObjectSlackTrackingTest {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
         );
+        // Three instances created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 3,
             Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -813,6 +828,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // There must be at least some slack.
         let _cmp = CmpLTImpl_i32_i32(
             5,
             Map::GetInObjectProperties(
@@ -867,6 +883,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"!initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // obj1 and obj2 stays shrinkable because we don't clear unused fields.
         rt::check!(
             Self::IsObjectShrinkable(this, obj1.internal_op_deref_const_6bcd5()),
             V8_Fatal,
@@ -963,6 +980,7 @@ impl InObjectSlackTrackingTest {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"A".as_ptr(),
         );
+        // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -981,6 +999,7 @@ impl InObjectSlackTrackingTest {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
         );
+        // One instance created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 1,
             Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -991,6 +1010,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // There must be at least some slack.
         let _cmp = CmpLTImpl_i32_i32(
             5,
             Map::GetInObjectProperties(
@@ -1044,6 +1064,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"!IsObjectShrinkable(*obj)"
         );
+        // No slack left.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             3,
             Map::GetInObjectProperties(
@@ -1056,6 +1077,10 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn TestSubclassBasicNoBaseClassInstances(this: *mut Self) {
+        // Check that base class' and subclass' slack tracking do not interfere with
+        // each other.
+        // In this test we never create base class instances.
+
         let source: *const i8 = c"'use strict';class A {  constructor(...args) {    this.aa = 42;    this.ad = 4.2;    this.ao = this;  }};class B extends A {  constructor(...args) {    super(...args);    this.ba = 142;    this.bd = 14.2;    this.bo = this;  }};".as_ptr();
         TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
             this as *mut TestWithNativeContext,
@@ -1063,6 +1088,7 @@ impl InObjectSlackTrackingTest {
         );
         let a_func = Self::GetLexical_JSFunction(this, c"A".as_ptr());
         let b_func = Self::GetLexical_JSFunction(this, c"B".as_ptr());
+        // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -1097,6 +1123,7 @@ impl InObjectSlackTrackingTest {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
         );
+        // Zero instances of A created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart,
             Map::construction_counter(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1107,6 +1134,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"a_initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // One instance of B created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 1,
             Map::construction_counter(b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1117,6 +1145,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"b_initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // There must be at least some slack.
         let _cmp = CmpLTImpl_i32_i32(
             10,
             Map::GetInObjectProperties(
@@ -1188,6 +1217,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"!IsObjectShrinkable(*obj)"
         );
+        // Zero instances of A created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart,
             Map::construction_counter(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1198,6 +1228,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"a_initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // No slack left.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             6,
             Map::GetInObjectProperties(
@@ -1210,6 +1241,11 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn TestSubclassBasic(this: *mut Self) {
+        // Check that base class' and subclass' slack tracking do not interfere with
+        // each other.
+        // In this test we first create enough base class instances to complete
+        // the slack tracking and then proceed creating subclass instances.
+
         let source: *const i8 = c"'use strict';class A {  constructor(...args) {    this.aa = 42;    this.ad = 4.2;    this.ao = this;  }};class B extends A {  constructor(...args) {    super(...args);    this.ba = 142;    this.bd = 14.2;    this.bo = this;  }};".as_ptr();
         TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
             this as *mut TestWithNativeContext,
@@ -1217,6 +1253,7 @@ impl InObjectSlackTrackingTest {
         );
         let a_func = Self::GetLexical_JSFunction(this, c"A".as_ptr());
         let b_func = Self::GetLexical_JSFunction(this, c"B".as_ptr());
+        // Zero instances were created so far.
         rt::check!(
             !JSFunction::has_initial_map(a_func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -1253,6 +1290,7 @@ impl InObjectSlackTrackingTest {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
         );
+        // One instance of a base class created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 1,
             Map::construction_counter(a_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1263,6 +1301,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"a_initial_map->IsInobjectSlackTrackingInProgress()"
         );
+        // One instance of a subclass created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 1,
             Map::construction_counter(b_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1307,6 +1346,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"!IsObjectShrinkable(*a_obj)"
         );
+        // No slack left.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             3,
             Map::GetInObjectProperties(
@@ -1315,6 +1355,7 @@ impl InObjectSlackTrackingTest {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"3 == a_obj->map()->GetInObjectProperties()");
+        // There must be at least some slack.
         let _cmp = CmpLTImpl_i32_i32(
             10,
             Map::GetInObjectProperties(
@@ -1386,6 +1427,7 @@ impl InObjectSlackTrackingTest {
             V8_Fatal,
             c"!IsObjectShrinkable(*b_obj)"
         );
+        // No slack left.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             6,
             Map::GetInObjectProperties(
@@ -3371,6 +3413,7 @@ impl InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
                     this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 ),
             );
+            // There must be no slack left.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 JSObject::kMaxInstanceSize,
                 Map::instance_size(
@@ -3387,6 +3430,7 @@ impl InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"kMaxInobjectProperties == obj->map()->GetInObjectProperties()");
+            // One instance was created.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 Map::kSlackTrackingCounterStart - 1,
                 Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -3436,6 +3480,7 @@ impl InObjectSlackTrackingTest_InobjectPropetiesCountOverflowInSubclass_Test {
                 V8_Fatal,
                 c"!IsObjectShrinkable(*obj)"
             );
+            // No slack left.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 kMaxInobjectProperties,
                 Map::GetInObjectProperties(
@@ -3561,12 +3606,25 @@ impl InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test {
         ostringstream::ctor(os);
         let _os = rt::guard(os);
         // An index key does not require space in the property backing store.
+        // Allocate for non-index key.
+        // Do not allocate for index key.
+        // Do not allocate for index key.
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f() {\n    var o = {\n      '-1': 42,\n      1: 42,\n      '2': 42\n    };\n    return o;\n  }\n\n  return f();\n} )();".as_ptr());
         InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 1, os);
         // Avoid over-/under-allocation for computed property names.
+        // Do not allocate for index key.
+        // Do not allocate for index key.
+        // Allocate for property with computed name.
+        // Do not allocate for index key.
+        // Do not allocate for index key.
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  'use strict';\n  function f(x) {\n    var o = {\n      1: 42,\n      '2': 42,\n      [x]: 42,\n      3: 42,\n      '4': 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
         InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 1, os);
         // Conversion to index key.
+        // Do not allocate for index key.
+        // Do not allocate for index key.
+        // Allocate for property with computed name.
+        // Do not allocate for index key.
+        // Do not allocate for index key.
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f(x) {\n    var o = {\n      1: 42,\n      '2': 42,\n      [x]: 42,\n      3: 42,\n      get 12() {}\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
         InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 1, os);
         op_shl_char_traits_i8_i8_ptr(
@@ -3575,11 +3633,20 @@ impl InObjectSlackTrackingTest_ObjectLiteralPropertyBackingStoreSize_Test {
         );
         // Empty objects have slack for 4 properties.
         InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 4, os);
+        // Allocate for constant property.
+        // Allocate for property with computed name.
+        // Allocate for constant property.
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      [x]: 42,\n      b: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
         InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 3, os);
+        // Allocate for constant property.
+        // Do not allocate for __proto__.
+        // Allocate for property with computed name.
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      __proto__: 42,\n      [x]: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
         // __proto__ is not allocated in the backing store.
         InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 2, os);
+        // Allocate for constant property.
+        // Allocate for property with computed name.
+        // Do not allocate for __proto__.
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"(function() {\n  function f(x) {\n    var o = {\n      a: 42,\n      [x]: 42,\n      __proto__: 42\n    };\n    return o;\n  }\n\n  var x = 'hello'\n\n  return f(x);\n} )();".as_ptr());
         InObjectSlackTrackingTest::CheckExpectedProperties(this as *mut InObjectSlackTrackingTest, 2, os);
     }
@@ -3729,6 +3796,7 @@ impl InObjectSlackTrackingTest_SlowModeSubclass_Test {
                     this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 ),
             );
+            // Object should go dictionary mode.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 JSObject::kHeaderSize,
                 Map::instance_size(
@@ -3745,6 +3813,7 @@ impl InObjectSlackTrackingTest_SlowModeSubclass_Test {
                 V8_Fatal,
                 c"obj->map()->is_dictionary_map()"
             );
+            // One instance was created.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 Map::kSlackTrackingCounterStart - 1,
                 Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -3794,6 +3863,7 @@ impl InObjectSlackTrackingTest_SlowModeSubclass_Test {
                 V8_Fatal,
                 c"!IsObjectShrinkable(*obj)"
             );
+            // Object should stay in dictionary mode.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 JSObject::kHeaderSize,
                 Map::instance_size(
@@ -6764,6 +6834,7 @@ impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"B".as_ptr(),
         );
+        // Zero instances have been created so far.
         rt::check!(
             !JSFunction::has_initial_map(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -6788,6 +6859,7 @@ impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
             Map::instance_type(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
         rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == initial_map->instance_type()");
+        // One instance of a subclass created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 1,
             Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -6804,6 +6876,7 @@ impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
             this as *mut InObjectSlackTrackingTest,
             new_script,
         ));
+        // Two instances of a subclass created.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::kSlackTrackingCounterStart - 2,
             Map::construction_counter(initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -6859,6 +6932,7 @@ impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
             V8_Fatal,
             c"!IsObjectShrinkable(*obj)"
         );
+        // No slack left.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             21,
             Map::GetInObjectProperties(

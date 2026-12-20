@@ -92,6 +92,7 @@ impl MemoryReducer_TimerTask {
         (*this).memory_reducer_ = memory_reducer;
     }
 
+    /// v8::internal::CancelableTask overrides.
     pub unsafe fn RunInternal(this: *mut Self) {
         let heap = MemoryReducerBase::heap((*this).memory_reducer_ as *mut MemoryReducerBase);
         // Set the current isolate such that trusted pointer tables etc are
@@ -178,6 +179,7 @@ impl MemoryReducer {
         }
     }
 
+    /// Callbacks.
     pub unsafe fn NotifyMarkCompact(this: *mut Self, committed_memory_before: usize) {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
@@ -246,8 +248,10 @@ impl MemoryReducer {
                 > MemoryReducer_State::last_gc_time_ms(state) + *MemoryReducer_kWatchdogDelayMs.p() as f64
     }
 
-    // For specification of this function see the comment for MemoryReducer
-    // class.
+    /// The step function that computes the next state from the current state and
+    /// the incoming event.
+    /// For specification of this function see the comment for MemoryReducer
+    /// class.
     pub unsafe fn Step(state: *const MemoryReducer_State, event: *const MemoryReducer_Event) -> MemoryReducer_State {
         let on_1 = MemoryReducer_State::id(state);
         match on_1 {
@@ -344,6 +348,7 @@ impl MemoryReducer {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Posts a timer task that will call NotifyTimer after the given delay.
     pub unsafe fn ScheduleTimer(this: *mut Self, delay_ms: f64) {
         if Heap::IsTearingDown(MemoryReducerBase::heap(this as *mut MemoryReducerBase)) {
             return;
@@ -358,7 +363,6 @@ impl MemoryReducer {
         );
     }
 
-    // static
     pub unsafe fn MaxNumberOfGCs() -> i32 { (*v8_flags.p()).memory_reducer_gc_count.to_u32() as i32 }
 }
 
@@ -536,71 +540,71 @@ impl MemoryReducerBase {
     pub unsafe fn heap(this: *mut Self) -> *mut Heap { (*this).heap_ }
 }
 
-// The goal of the MemoryReducer class is to detect transition of the
-// mutator from high allocation phase to low allocation phase and to collect
-// potential garbage created in the high allocation phase.
-//
-// The class implements an automaton with the following states and transitions.
-//
-// States:
-// - DONE <last_gc_time_ms>
-// - WAIT <started_gcs> <next_gc_start_ms> <last_gc_time_ms>
-// - RUN <started_gcs> <last_gc_time_ms>
-// The <started_gcs> is an integer in range from 0..kMaxNumberOfGCs that stores
-// the number of GCs initiated by the MemoryReducer since it left the
-// DONE state.
-// The <next_gc_start_ms> is a double that stores the earliest time
-// the next GC can be initiated by the MemoryReducer.
-// The <last_gc_start_ms> is a double that stores the time of the last full GC.
-// The DONE state means that the MemoryReducer is not active.
-// The WAIT state means that the MemoryReducer is waiting for mutator
-// allocation rate to drop. The check for the allocation rate happens in the
-// timer task callback. If the allocation rate does not drop in
-// watchdog_delay_ms since the last GC then transition to the RUN state is
-// forced.
-// The RUN state means that the MemoryReducer started incremental
-// marking and is waiting for it to finish. Incremental marking steps are
-// performed as usual in the idle notification and in the mutator.
-//
-// Transitions:
-// DONE t -> WAIT 0 (now_ms + long_delay_ms) t' happens:
-//     - on context disposal.
-//     - at the end of mark-compact GC initiated by the mutator.
-// This signals that there is potential garbage to be collected.
-//
-// WAIT n x t -> WAIT n (now_ms + long_delay_ms) t' happens:
-//     - on mark-compact GC initiated by the mutator,
-//     - in the timer callback if the mutator allocation rate is high or
-//       incremental GC is in progress or (now_ms - t < watchdog_delay_ms)
-//
-// WAIT n x t -> WAIT (n+1) t happens:
-//     - on background idle notification, which signals that we can start
-//       incremental marking even if the allocation rate is high.
-// The MemoryReducer starts incremental marking on this transition but
-// still has a pending timer task.
-//
-// WAIT n x t -> DONE t happens:
-//     - in the timer callback if n >= kMaxNumberOfGCs.
-//
-// WAIT n x t -> RUN (n+1) t happens:
-//     - in the timer callback if the mutator allocation rate is low
-//       and now_ms >= x and there is no incremental GC in progress.
-//     - in the timer callback if (now_ms - t > watchdog_delay_ms) and
-//       and now_ms >= x and there is no incremental GC in progress.
-// The MemoryReducer starts incremental marking on this transition.
-//
-// RUN n t -> DONE now_ms happens:
-//     - at end of the incremental GC initiated by the MemoryReducer if
-//       (n > 1 and there is no more garbage to be collected) or
-//       n == kMaxNumberOfGCs.
-// RUN n t -> WAIT n (now_ms + short_delay_ms) now_ms happens:
-//     - at end of the incremental GC initiated by the MemoryReducer if
-//       (n == 1 or there is more garbage to be collected) and
-//       n < kMaxNumberOfGCs.
-//
-// now_ms is the current time,
-// t' is t if the current event is not a GC event and is now_ms otherwise,
-// long_delay_ms, short_delay_ms, and watchdog_delay_ms are constants.
+/// The goal of the MemoryReducer class is to detect transition of the
+/// mutator from high allocation phase to low allocation phase and to collect
+/// potential garbage created in the high allocation phase.
+///
+/// The class implements an automaton with the following states and transitions.
+///
+/// States:
+/// - DONE <last_gc_time_ms>
+/// - WAIT <started_gcs> <next_gc_start_ms> <last_gc_time_ms>
+/// - RUN <started_gcs> <last_gc_time_ms>
+/// The <started_gcs> is an integer in range from 0..kMaxNumberOfGCs that stores
+/// the number of GCs initiated by the MemoryReducer since it left the
+/// DONE state.
+/// The <next_gc_start_ms> is a double that stores the earliest time
+/// the next GC can be initiated by the MemoryReducer.
+/// The <last_gc_start_ms> is a double that stores the time of the last full GC.
+/// The DONE state means that the MemoryReducer is not active.
+/// The WAIT state means that the MemoryReducer is waiting for mutator
+/// allocation rate to drop. The check for the allocation rate happens in the
+/// timer task callback. If the allocation rate does not drop in
+/// watchdog_delay_ms since the last GC then transition to the RUN state is
+/// forced.
+/// The RUN state means that the MemoryReducer started incremental
+/// marking and is waiting for it to finish. Incremental marking steps are
+/// performed as usual in the idle notification and in the mutator.
+///
+/// Transitions:
+/// DONE t -> WAIT 0 (now_ms + long_delay_ms) t' happens:
+///     - on context disposal.
+///     - at the end of mark-compact GC initiated by the mutator.
+/// This signals that there is potential garbage to be collected.
+///
+/// WAIT n x t -> WAIT n (now_ms + long_delay_ms) t' happens:
+///     - on mark-compact GC initiated by the mutator,
+///     - in the timer callback if the mutator allocation rate is high or
+///       incremental GC is in progress or (now_ms - t < watchdog_delay_ms)
+///
+/// WAIT n x t -> WAIT (n+1) t happens:
+///     - on background idle notification, which signals that we can start
+///       incremental marking even if the allocation rate is high.
+/// The MemoryReducer starts incremental marking on this transition but
+/// still has a pending timer task.
+///
+/// WAIT n x t -> DONE t happens:
+///     - in the timer callback if n >= kMaxNumberOfGCs.
+///
+/// WAIT n x t -> RUN (n+1) t happens:
+///     - in the timer callback if the mutator allocation rate is low
+///       and now_ms >= x and there is no incremental GC in progress.
+///     - in the timer callback if (now_ms - t > watchdog_delay_ms) and
+///       and now_ms >= x and there is no incremental GC in progress.
+/// The MemoryReducer starts incremental marking on this transition.
+///
+/// RUN n t -> DONE now_ms happens:
+///     - at end of the incremental GC initiated by the MemoryReducer if
+///       (n > 1 and there is no more garbage to be collected) or
+///       n == kMaxNumberOfGCs.
+/// RUN n t -> WAIT n (now_ms + short_delay_ms) now_ms happens:
+///     - at end of the incremental GC initiated by the MemoryReducer if
+///       (n == 1 or there is more garbage to be collected) and
+///       n < kMaxNumberOfGCs.
+///
+/// now_ms is the current time,
+/// t' is t if the current event is not a GC event and is now_ms otherwise,
+/// long_delay_ms, short_delay_ms, and watchdog_delay_ms are constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryReducer {

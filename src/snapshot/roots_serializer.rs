@@ -25,6 +25,8 @@ use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 use crate::src::utils::address_map::RootIndexMap;
 
 impl RootsSerializer {
+    /// The serializer expects that all roots before |first_root_to_be_serialized|
+    /// are already serialized.
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -45,6 +47,7 @@ impl RootsSerializer {
         }
     }
 
+    /// Serializes |object| if not previously seen and returns its cache index.
     pub unsafe fn SerializeInObjectCache(this: *mut Self, heap_object: Handle<HeapObject>) -> i32 {
         let mut index: i32 = 0;
         if !ObjectCacheIndexMap::LookupOrInsert(
@@ -115,8 +118,8 @@ impl RootsSerializer {
     }
 }
 
-// Base class for serializer that iterate over roots. Also maintains a cache
-// that can be used to share non-root objects with other serializers.
+/// Base class for serializer that iterate over roots. Also maintains a cache
+/// that can be used to share non-root objects with other serializers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsSerializer {
@@ -124,8 +127,8 @@ pub struct RootsSerializer {
     pub first_root_to_be_serialized_: RootIndex,
     pub root_has_been_serialized_: bitset_1146,
     pub object_cache_index_map_: ObjectCacheIndexMap,
-    // Indicates whether we only serialized hash tables that we can rehash.
-    // TODO(yangguo): generalize rehashing, and remove this flag.
+    /// Indicates whether we only serialized hash tables that we can rehash.
+    /// TODO(yangguo): generalize rehashing, and remove this flag.
     pub can_be_rehashed_: bool,
 }
 

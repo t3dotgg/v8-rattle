@@ -588,8 +588,8 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_
 };
 
 impl __policy {
-    // Returns a pointer to a static policy object suitable for the functor
-    // type.
+    /// Returns a pointer to a static policy object suitable for the functor
+    /// type.
     #[inline]
     pub unsafe fn __function___create_Lambda_367_967b9() -> *const Self {
         __function___policy___create_Lambda___policy_381_82fea.p()
@@ -15208,9 +15208,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         (*this).__func_ = Some(Self::__function___call_func_Lambda___policy_storage_ptr_450_5d721);
         (*this).__policy_ = __policy::__function___create_Lambda_367_18a89();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            let p_1 = &raw mut (*this).__buf_.__small
-                as *mut CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda;
-            CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda::internal_ctor_Lambda_ref_1ae7a(p_1, __f);
+            CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda::internal_ctor_Lambda_ref_1ae7a(&raw mut (*this).__buf_.__small as *mut CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda, __f);
         } else {
             let p_2 = rt::operator_new(size_of::<
                 CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda,
@@ -15233,9 +15231,7 @@ impl __policy_func<unsafe fn(*const __policy_storage)> {
         (*this).__func_ = Some(Self::__function___call_func_Lambda___policy_storage_ptr_450_f45cf);
         (*this).__policy_ = __policy::__function___create_Lambda_367_80a63();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            let p_1 = &raw mut (*this).__buf_.__small
-                as *mut CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda;
-            CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda::internal_ctor_Lambda_ref_a84e0(p_1, __f);
+            CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda::internal_ctor_Lambda_ref_a84e0(&raw mut (*this).__buf_.__small as *mut CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda, __f);
         } else {
             let p_2 = rt::operator_new(size_of::<
                 CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_TestBody_Lambda,
@@ -19994,6 +19990,7 @@ impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, *mut NewIsolat
 }
 
 impl __Cr_function_8eaa9<*mut Isolate, bool> {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn __Cr_new_59c78() -> Self { Self { __f_: __function___policy_func_fn_b1ca8::__function_new_b9cd7() } }
 
@@ -20027,7 +20024,7 @@ impl __Cr_function_8eaa9<*mut Isolate, bool> {
             ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_b1ca8::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_fd7ed(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -20038,7 +20035,7 @@ impl __Cr_function_8eaa9<*mut Isolate, bool> {
             ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_b1ca8::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_d695e(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -20049,7 +20046,7 @@ impl __Cr_function_8eaa9<*mut Isolate, bool> {
             ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_b1ca8::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_bd9e0(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -20060,7 +20057,7 @@ impl __Cr_function_8eaa9<*mut Isolate, bool> {
             ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_b1ca8::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_5d55c(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -20069,7 +20066,7 @@ impl __Cr_function_8eaa9<*mut Isolate, bool> {
         this: *mut Self,
         mut __f: internal_TypedExpectation_fn_ActionAdaptor_4dfde,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_b1ca8::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_28f11(
             &raw mut (*this).__f_,
             &raw mut __f,
@@ -22974,7 +22971,7 @@ impl __Cr_function_fn_ccfbc {
             ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_f8191::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_bf852(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -22985,7 +22982,7 @@ impl __Cr_function_fn_ccfbc {
             ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_f8191::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_2e45a(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -22996,7 +22993,7 @@ impl __Cr_function_fn_ccfbc {
             ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_f8191::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_a4108(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23007,7 +23004,7 @@ impl __Cr_function_fn_ccfbc {
             ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_f8191::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_a8c04(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23016,7 +23013,7 @@ impl __Cr_function_fn_ccfbc {
         this: *mut Self,
         mut __f: TypedExpectation_ActionAdaptor<Self>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_f8191::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_7e598(
             &raw mut (*this).__f_,
             &raw mut __f,
@@ -23189,7 +23186,7 @@ impl __Cr_function_fn_1027a {
         this: *mut Self,
         mut __f: Action_IgnoreArgs<ReturnAction_Maybe_u32_Impl_Maybe_u32>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_52ef5::ctor_IgnoreArgs_Impl_Maybe_u32_0(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23200,7 +23197,7 @@ impl __Cr_function_fn_1027a {
             OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_52ef5::ctor_a6cf(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23209,7 +23206,7 @@ impl __Cr_function_fn_1027a {
         this: *mut Self,
         mut __f: TypedExpectation_ActionAdaptor<Self>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_52ef5::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_75392(
             &raw mut (*this).__f_,
             &raw mut __f,
@@ -23338,7 +23335,7 @@ impl __Cr_function_fn_96194 {
             ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_d989e::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_f0324(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23349,7 +23346,7 @@ impl __Cr_function_fn_96194 {
             ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_d989e::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_7c33f(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23360,7 +23357,7 @@ impl __Cr_function_fn_96194 {
             ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_d989e::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_1aa4c(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23371,7 +23368,7 @@ impl __Cr_function_fn_96194 {
             ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
         >,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_d989e::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_2afc7(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23380,7 +23377,7 @@ impl __Cr_function_fn_96194 {
         this: *mut Self,
         mut __f: TypedExpectation_ActionAdaptor<Self>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_d989e::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_b2550(
             &raw mut (*this).__f_,
             &raw mut __f,
@@ -23501,7 +23498,7 @@ impl __Cr_function_fn_3eedd {
         this: *mut Self,
         mut __f: Action_IgnoreArgs<ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_252ac::ctor_3051(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23510,7 +23507,7 @@ impl __Cr_function_fn_3eedd {
         this: *mut Self,
         mut __f: OnceAction_StdFunctionAdaptor<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_252ac::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_67095(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23519,7 +23516,7 @@ impl __Cr_function_fn_3eedd {
         this: *mut Self,
         mut __f: TypedExpectation_ActionAdaptor<Self>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_252ac::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_65047(
             &raw mut (*this).__f_,
             &raw mut __f,
@@ -23588,7 +23585,7 @@ impl __Cr_function_8eaa9<*mut Node, Reduction> {
         this: *mut Self,
         mut __f: OnceAction_StdFunctionAdaptor<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_07729::ctor_d2cd(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -23597,7 +23594,7 @@ impl __Cr_function_8eaa9<*mut Node, Reduction> {
         this: *mut Self,
         mut __f: internal_TypedExpectation_fn_ActionAdaptor_24706,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_07729::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_ca9b0(
             &raw mut (*this).__f_,
             &raw mut __f,
@@ -24229,13 +24226,13 @@ impl __Cr_function_fn_d0930 {
         this: *mut Self,
         mut __f: OnceAction_StdFunctionAdaptor<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage)>::__function_ctor_StdFunctionAdaptor_Lambda_0_StdFunctionAdaptor_Lambda_ref_460_00f8a(&raw mut (*this).__f_, &raw mut __f);
     }
 
     #[inline]
     pub unsafe fn ctor_ActionAdaptor_void(this: *mut Self, mut __f: TypedExpectation_ActionAdaptor<Self>) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage)>::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_3525e(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -24513,6 +24510,7 @@ impl __Cr_function_fn_7f912 {
         __function___policy_func_fn_8ea88::__function_dtor_8de7c(&raw mut (*this).__f_);
     }
 
+    /// function invocation:
     #[inline]
     pub unsafe fn call(this: *const Self, __args: i32, __args_2: isize, __args_3: f32, __args_4: f64) -> f64 {
         __function___policy_func_fn_8ea88::__function_call_T_T_T_T_const_7e157(
@@ -25497,7 +25495,7 @@ impl __Cr_function_fn_5b4b3 {
         __args_2: f64,
         __args_3: *const SourceLocation,
     ) {
-        let ___args = rt::guard(&raw mut __args);
+        let _args = rt::guard(&raw mut __args);
         __function___policy_func_fn_dad6a::__function_call_T_T_T_const_19aef(
             &raw const (*this).__f_,
             &raw mut __args,
@@ -26178,7 +26176,7 @@ impl __Cr_function_703b7<*const __policy_storage, *mut NewIsolateScope> {
         this: *mut Self,
         mut __f: WasmSharedEngineTest_RunThreadedExecution_Test_TestBody_Lambda_269,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage, *mut NewIsolateScope)>::__function_ctor_Lambda_0_Lambda_ref_460_e9bfb(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -26187,7 +26185,7 @@ impl __Cr_function_703b7<*const __policy_storage, *mut NewIsolateScope> {
         this: *mut Self,
         mut __f: WasmSharedEngineTest_RunThreadedExecution_Test_TestBody_Lambda_274,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage, *mut NewIsolateScope)>::__function_ctor_Lambda_0_Lambda_ref_460_27a2e(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -26196,7 +26194,7 @@ impl __Cr_function_703b7<*const __policy_storage, *mut NewIsolateScope> {
         this: *mut Self,
         mut __f: WasmSharedEngineTest_RunThreadedTierUp_Test_TestBody_Lambda_298,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage, *mut NewIsolateScope)>::__function_ctor_Lambda_0_Lambda_ref_460_5a8a0(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -26205,7 +26203,7 @@ impl __Cr_function_703b7<*const __policy_storage, *mut NewIsolateScope> {
         this: *mut Self,
         mut __f: WasmSharedEngineTest_RunThreadedTierUp_Test_TestBody_Lambda_308,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage, *mut NewIsolateScope)>::__function_ctor_Lambda_0_Lambda_ref_460_47c7b(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -26230,13 +26228,13 @@ impl __Cr_function_7c2b3<usize> {
 
     #[inline]
     pub unsafe fn ctor_2625(this: *mut Self, mut __f: OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage) -> usize>::ctor_cf7f(&raw mut (*this).__f_, &raw mut __f);
     }
 
     #[inline]
     pub unsafe fn ctor_Impl_usize_void(this: *mut Self, mut __f: ReturnAction_Impl<i32, usize>) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage) -> usize>::ctor_Impl_usize_0(
             &raw mut (*this).__f_,
             &raw mut __f,
@@ -26248,7 +26246,7 @@ impl __Cr_function_7c2b3<usize> {
         this: *mut Self,
         mut __f: TypedExpectation_ActionAdaptor<__Cr_function_7c2b3<usize>>,
     ) {
-        let ___f = rt::guard(&raw mut __f);
+        let _f = rt::guard(&raw mut __f);
         __policy_func::<unsafe fn(*const __policy_storage) -> usize>::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_44149(&raw mut (*this).__f_, &raw mut __f);
     }
 
@@ -26312,7 +26310,7 @@ impl __Cr_function_fn_32a6d {
         this: *const Self,
         mut __args: shared_ptr<NativeModule, *mut NativeModule>,
     ) {
-        let ___args = rt::guard(&raw mut __args);
+        let _args = rt::guard(&raw mut __args);
         __function___policy_func_fn_419b8::__function_call_T_const_1552b(&raw const (*this).__f_, &raw mut __args);
     }
 }

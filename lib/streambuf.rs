@@ -127,6 +127,7 @@ impl streambuf {
         };
     }
 
+    /// 27.6.2.3.2 Get area:
     #[inline]
     pub unsafe fn eback(this: *const Self) -> *mut i8 { (*this).__get_area_.__begin_ }
 
@@ -141,6 +142,7 @@ impl streambuf {
         (*this).__get_area_.__current_ = (*this).__get_area_.__current_.offset(__n as isize);
     }
 
+    /// gbump takes an int, so it might not be able to represent the offset we want to add.
     #[inline]
     pub unsafe fn __gbump_ptrdiff(this: *mut Self, __n: isize) {
         (*this).__get_area_.__current_ = (*this).__get_area_.__current_.offset(__n);
@@ -151,10 +153,11 @@ impl streambuf {
         rt::check!(__is_valid_range::<i8>(__begin, __current), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:301: libc++ Hardening assertion std::__is_valid_range(__begin, __current) failed: [begin, current) must be a valid range\n".as_ptr()));
         rt::check!(__is_valid_range::<i8>(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:302: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
         rt::check!(__is_valid_range::<i8>(__current, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:303: libc++ Hardening assertion std::__is_valid_range(__current, __end) failed: [current, end) must be a valid range\n".as_ptr()));
-        let tmp = streambuf__GetArea { __begin_: __begin, __current_: __current, __end_: __end };
+        let tmp = streambuf__GetArea { __begin_: __begin, __current_: __current, __end_: __end }; // This is a temporary for C++03 compatibility
         (*this).__get_area_ = tmp;
     }
 
+    /// 27.6.2.3.3 Put area:
     #[inline]
     pub unsafe fn pbase(this: *const Self) -> *mut i8 { (*this).__put_area_.__begin_ }
 
@@ -177,16 +180,16 @@ impl streambuf {
     #[inline]
     pub unsafe fn setp(this: *mut Self, __begin: *mut i8, __end: *mut i8) {
         rt::check!(__is_valid_range::<i8>(__begin, __end), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"streambuf:318: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
-        let tmp = streambuf__PutArea { __begin_: __begin, __current_: __begin, __end_: __end };
+        let tmp = streambuf__PutArea { __begin_: __begin, __current_: __begin, __end_: __end }; // This is a temporary for C++03 compatibility
         (*this).__put_area_ = tmp;
     }
 
-    // 27.6.2.4 virtual functions:
-    // 27.6.2.4.1 Locales:
+    /// 27.6.2.4 virtual functions:
+    /// 27.6.2.4.1 Locales:
     #[inline]
     pub unsafe fn imbue(this: *mut Self, p1: *const locale) {}
 
-    // 27.6.2.4.2 Buffer management and positioning:
+    /// 27.6.2.4.2 Buffer management and positioning:
     #[inline]
     pub unsafe fn setbuf(this: *mut Self, p1: *mut i8, p2: isize) -> *mut Self { this }
 
@@ -199,7 +202,7 @@ impl streambuf {
     #[inline]
     pub unsafe fn sync(this: *mut Self) -> i32 { 0 }
 
-    // 27.6.2.4.3 Get area:
+    /// 27.6.2.4.3 Get area:
     #[inline]
     pub unsafe fn showmanyc(this: *mut Self) -> isize { 0 }
 
@@ -246,11 +249,11 @@ impl streambuf {
         c
     }
 
-    // 27.6.2.4.4 Putback:
+    /// 27.6.2.4.4 Putback:
     #[inline]
     pub unsafe fn pbackfail(this: *mut Self, p1: i32) -> i32 { char_traits_i8::__Cr_eof_28de6() }
 
-    // 27.6.2.4.5 Put area:
+    /// 27.6.2.4.5 Put area:
     #[inline]
     pub unsafe fn xsputn(this: *mut Self, mut __s: *const i8, __n: isize) -> isize {
         let mut guard = rt::room!(__scope_guard<streambuf_xsputn_Lambda>);

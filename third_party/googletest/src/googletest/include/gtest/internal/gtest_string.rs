@@ -29,7 +29,21 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-string.h
 
-// String - an abstract class holding static string utilities.
+// The Google C++ Testing and Mocking Framework (Google Test)
+//
+// This header file declares the String class and functions used internally by
+// Google Test.  They are subject to change without notice. They should not used
+// by code external to Google Test.
+//
+// This header file is #included by gtest-internal.h.
+// It should not be #included by other files.
+
+// IWYU pragma: private, include "gtest/gtest.h"
+// IWYU pragma: friend gtest/.*
+// IWYU pragma: friend gmock/.*
+
+/// String - an abstract class holding static string utilities.
+/// class String
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String_ {

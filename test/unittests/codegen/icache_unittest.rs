@@ -77,6 +77,8 @@ pub unsafe fn FloodWithNop(isolate: *mut Isolate, buffer: *mut TestingAssemblerB
     Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
 }
 
+/// Order of operation for this test case:
+///   exec -> perm(RW) -> patch -> flush -> perm(RX) -> exec
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ICacheTest_TestFlushICacheOfWritable_Test {
@@ -120,6 +122,8 @@ impl ICacheTest_TestFlushICacheOfWritable_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ICacheTest_TestFlushICacheOfWritable_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Order of operation for this test case:
+        //   exec -> perm(RW) -> patch -> flush -> perm(RX) -> exec
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -152,6 +156,7 @@ impl ICacheTest_TestFlushICacheOfWritable_Test {
                 }
                     as usize);
             }
+            // Call into generated code.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 23 + kNumInstr,
                 GeneratedCode_i32_i32::internal_Call_i32_dfc49(&raw mut f, 23),
@@ -169,6 +174,7 @@ impl ICacheTest_TestFlushICacheOfWritable_Test {
                 }
                     as usize);
             }
+            // Call into generated code.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(23, GeneratedCode_i32_i32::internal_Call_i32_dfc49(&raw mut f, 23));
             rt::check!(_cmp, V8_Fatal, c"23 == f.Call(23)");
         }
@@ -233,6 +239,19 @@ impl ICacheTest_TestFlushICacheOfWritable_Test {
     }
 }
 
+// Note that this order of operations is not supported on ARM32/64 because on
+// some older ARM32/64 kernels there is a bug which causes an access error on
+// cache flush instructions to trigger access error on non-writable memory.
+// See https://bugs.chromium.org/p/v8/issues/detail?id=8157
+//
+// Also note that this requires {kBufferSize == 8 * KB} to reproduce.
+//
+// The order of operations in V8 is akin to {TestFlushICacheOfWritable} above.
+// It is hence OK to disable the below test on some architectures. Only the
+// above test case should remain enabled on all architectures.
+
+/// Order of operation for this test case:
+///   exec -> perm(RW) -> patch -> perm(RX) -> flush -> exec
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ICacheTest_TestFlushICacheOfExecutable_Test {
@@ -276,6 +295,19 @@ impl ICacheTest_TestFlushICacheOfExecutable_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ICacheTest_TestFlushICacheOfExecutable_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Note that this order of operations is not supported on ARM32/64 because on
+        // some older ARM32/64 kernels there is a bug which causes an access error on
+        // cache flush instructions to trigger access error on non-writable memory.
+        // See https://bugs.chromium.org/p/v8/issues/detail?id=8157
+        //
+        // Also note that this requires {kBufferSize == 8 * KB} to reproduce.
+        //
+        // The order of operations in V8 is akin to {TestFlushICacheOfWritable} above.
+        // It is hence OK to disable the below test on some architectures. Only the
+        // above test case should remain enabled on all architectures.
+
+        // Order of operation for this test case:
+        //   exec -> perm(RW) -> patch -> perm(RX) -> flush -> exec
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -317,6 +349,7 @@ impl ICacheTest_TestFlushICacheOfExecutable_Test {
                 TestingAssemblerBuffer::size(this_7)
             }
                 as usize);
+            // Call into generated code.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 23 + kNumInstr,
                 GeneratedCode_i32_i32::internal_Call_i32_dfc49(&raw mut f, 23),
@@ -343,6 +376,7 @@ impl ICacheTest_TestFlushICacheOfExecutable_Test {
                 TestingAssemblerBuffer::size(this_13)
             }
                 as usize);
+            // Call into generated code.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(23, GeneratedCode_i32_i32::internal_Call_i32_dfc49(&raw mut f, 23));
             rt::check!(_cmp, V8_Fatal, c"23 == f.Call(23)");
         }
@@ -406,6 +440,8 @@ impl ICacheTest_TestFlushICacheOfExecutable_Test {
     }
 }
 
+/// Order of operation for this test case:
+///   perm(RWX) -> exec -> patch -> flush -> exec
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ICacheTest_TestFlushICacheOfWritableAndExecutable_Test {
@@ -451,6 +487,8 @@ impl ICacheTest_TestFlushICacheOfWritableAndExecutable_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ICacheTest_TestFlushICacheOfWritableAndExecutable_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Order of operation for this test case:
+        //   perm(RWX) -> exec -> patch -> flush -> exec
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -484,6 +522,7 @@ impl ICacheTest_TestFlushICacheOfWritableAndExecutable_Test {
                 }
                     as usize);
             }
+            // Call into generated code.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 23 + kNumInstr,
                 GeneratedCode_i32_i32::internal_Call_i32_dfc49(&raw mut f, 23),
@@ -501,6 +540,7 @@ impl ICacheTest_TestFlushICacheOfWritableAndExecutable_Test {
                 }
                     as usize);
             }
+            // Call into generated code.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(23, GeneratedCode_i32_i32::internal_Call_i32_dfc49(&raw mut f, 23));
             rt::check!(_cmp, V8_Fatal, c"23 == f.Call(23)");
         }

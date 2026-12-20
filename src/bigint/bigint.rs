@@ -9,32 +9,39 @@ use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_5c72d, __Cr_unique_ptr_Pl
 use crate::lib::__utility::pair::pair;
 use crate::src::copies::lib::__utility::swap::swap_Digits;
 
-// The thresholds between schoolbook algorithms and the next best alternative
-// are very clear-cut on all platforms.
+// Clang supports this since 3.9, GCC since 4.x.
+
+// Integer division, rounding up.
+
+/// The thresholds between schoolbook algorithms and the next best alternative
+/// are very clear-cut on all platforms.
 pub const kKaratsubaThreshold: u32 = 34;
 
 pub const kBurnikelThreshold: u32 = 57;
 
 pub const kNewtonInversionThreshold: u32 = 25;
 
-// On x64, Toom and Karatsuba have very similar performance between about
-// 200-400 digits; on ia32, Toom tends to win for more than about 200.
+/// On x64, Toom and Karatsuba have very similar performance between about
+/// 200-400 digits; on ia32, Toom tends to win for more than about 200.
 pub const kToomThreshold: u32 = 210;
 
-// 64-bit platform.
+/// 64-bit platform.
 pub const kFftThreshold: u32 = 720;
 
 pub const kFftInnerThreshold: u32 = 200;
 
-// Burnikel and Barrett take turns at winning between 9K-13K digits, above
-// that Barrett is a solid choice.
+/// Burnikel and Barrett take turns at winning between 9K-13K digits, above
+/// that Barrett is a solid choice.
 pub const kBarrettThreshold: u32 = 13000;
 
 pub const kToStringFastThreshold: u32 = 23;
 
 pub const kFromStringLargeThreshold: u32 = 25;
 
-// A minimal subset of std::vector, backed by the {Platform}'s allocator.
+// Support for parsing BigInts from Strings, using an Accumulator object
+// for intermediate state.
+
+/// A minimal subset of std::vector, backed by the {Platform}'s allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GrowableDigitsVector {
@@ -109,10 +116,10 @@ impl GrowableDigitsVector {
     pub unsafe fn data(this: *mut Self) -> *mut usize { (*this).data_ }
 }
 
-// A container object for all metadata required for parsing a BigInt from
-// a string.
-// Aggressively optimized not to waste instructions for small cases, while
-// also scaling transparently to huge cases.
+/// A container object for all metadata required for parsing a BigInt from
+/// a string.
+/// Aggressively optimized not to waste instructions for small cases, while
+/// also scaling transparently to huge cases.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FromStringAccumulator {
@@ -144,15 +151,15 @@ pub mod from_string_accumulator_result_ {
 }
 
 impl FromStringAccumulator {
-    // Step 1: Create a FromStringAccumulator instance. For best performance,
-    // stack allocation is recommended.
-    // {max_digits} is only used for refusing to grow beyond a given size
-    // (see "Step 2" below). It does not cause pre-allocation, so feel free to
-    // specify a large maximum.
-    // TODO(jkummerow): The limit applies to the number of intermediate chunks,
-    // whereas the final result will be slightly smaller (depending on {radix}).
-    // So for sufficiently large N, setting max_digits=N here will not actually
-    // allow parsing BigInts with N digits. We can fix that if/when anyone cares.
+    /// Step 1: Create a FromStringAccumulator instance. For best performance,
+    /// stack allocation is recommended.
+    /// {max_digits} is only used for refusing to grow beyond a given size
+    /// (see "Step 2" below). It does not cause pre-allocation, so feel free to
+    /// specify a large maximum.
+    /// TODO(jkummerow): The limit applies to the number of intermediate chunks,
+    /// whereas the final result will be slightly smaller (depending on {radix}).
+    /// So for sufficiently large N, setting max_digits=N here will not actually
+    /// allow parsing BigInts with N digits. We can fix that if/when anyone cares.
     #[inline]
     pub unsafe fn new(max_digits: u32, platform: *mut Platform) -> Self {
         Self {
@@ -168,8 +175,8 @@ impl FromStringAccumulator {
         }
     }
 
-    // Step 3: Check if a result is available, and determine its required
-    // allocation size (guaranteed to be <= max_digits passed to the constructor).
+    /// Step 3: Check if a result is available, and determine its required
+    /// allocation size (guaranteed to be <= max_digits passed to the constructor).
     #[inline]
     pub unsafe fn result(this: *mut Self) -> FromStringAccumulator_Result_ { (*this).result_ }
 
@@ -178,12 +185,17 @@ impl FromStringAccumulator {
         (*this).stack_parts_used_.max(GrowableDigitsVector::size(&raw const (*this).heap_parts_) as u32)
     }
 
-    // Users may wish to align when to use stack or heap memory.
+    // Step 4: Use BigIntProcessor::FromString() to retrieve the result into an
+    // {RWDigits} struct allocated for the size returned by step 3.
+
+    /// Users may wish to align when to use stack or heap memory.
     pub const kStackParts: u32 = 8;
 }
 
-// Numerical value of the first 127 ASCII characters, using 255 as sentinel
-// for "invalid".
+// Clang supports this since 3.9, GCC since 5.x.
+
+/// Numerical value of the first 127 ASCII characters, using 255 as sentinel
+/// for "invalid".
 pub static kCharValue: rt::Const<[u8; 128]> = rt::Const::new([
     255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
     255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
@@ -192,7 +204,7 @@ pub static kCharValue: rt::Const<[u8; 128]> = rt::Const::new([
     15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 255, 255, 255, 255, 255,
 ]);
 
-// A space- and time-efficient way to map {2,4,8,16,32} to {1,2,3,4,5}.
+/// A space- and time-efficient way to map {2,4,8,16,32} to {1,2,3,4,5}.
 pub static kCharBits: rt::Const<[u8; 9]> = rt::Const::new([1, 2, 3, 0, 4, 0, 0, 0, 5]);
 
 impl FromStringAccumulator {
@@ -211,7 +223,7 @@ impl FromStringAccumulator {
             let mut part: usize = 0;
             bits_left = kDigitBits;
             loop {
-                let mut d: usize = 0;
+                let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
                     d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
@@ -260,7 +272,7 @@ impl FromStringAccumulator {
             let mut part: usize = 0;
             bits_left = kDigitBits;
             loop {
-                let mut d: usize = 0;
+                let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
                     d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
@@ -294,6 +306,12 @@ impl FromStringAccumulator {
         current
     }
 
+    /// Step 2: Call this method to read all characters.
+    /// {CharIt} should be a forward iterator and
+    /// std::iterator_traits<CharIt>::value_type shall be a character type, such as
+    /// uint8_t or uint16_t. {end} should be one past the last character (i.e.
+    /// {start == end} would indicate an empty string). Returns the current
+    /// position when an invalid character is encountered.
     #[inline(always)]
     pub unsafe fn Parse_const_u8_ptr(this: *mut Self, start: *const u8, end: *const u8, radix: usize) -> *const u8 {
         let mut current = start;
@@ -308,7 +326,7 @@ impl FromStringAccumulator {
             let mut multiplier: usize = 1;
             let mut part: usize = 0;
             loop {
-                let mut d: usize = 0;
+                let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
                     d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
@@ -354,7 +372,7 @@ impl FromStringAccumulator {
             let mut multiplier: usize = 1;
             let mut part: usize = 0;
             loop {
-                let mut d: usize = 0;
+                let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
                     d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
@@ -387,8 +405,8 @@ impl FromStringAccumulator {
     }
 }
 
-// The max supported radix is 36, and Math.log2(36) == 5.169..., so we
-// need at most 5.17 bits per char.
+/// The max supported radix is 36, and Math.log2(36) == 5.169..., so we
+/// need at most 5.17 bits per char.
 pub const FromStringAccumulator_Parse_kInlineThreshold: u32 =
     FromStringAccumulator::kStackParts * kDigitBits as u32 * 100 / 517;
 
@@ -454,8 +472,10 @@ impl FromStringAccumulator {
     }
 }
 
-// Different environments disagree on how 64-bit uintptr_t and uint64_t are
-// defined, so we have to use templates to be generic.
+// Inlineable internal helpers.
+
+/// Different environments disagree on how 64-bit uintptr_t and uint64_t are
+/// defined, so we have to use templates to be generic.
 #[inline]
 pub unsafe fn CountLeadingZeros_usize(value: usize) -> i32 { value.leading_zeros() as i32 }
 
@@ -474,7 +494,7 @@ pub const kHalfDigitMask: usize = kHalfDigitBase - 1;
 #[inline]
 pub unsafe fn digit_ismax(x: usize) -> bool { !x == 0 }
 
-// {carry} will be set to 0 or 1.
+/// {carry} will be set to 0 or 1.
 #[inline]
 pub unsafe fn digit_add2(a: usize, b: usize, carry: *mut usize) -> usize {
     let result = (a as u128).wrapping_add(b as u128);
@@ -482,8 +502,8 @@ pub unsafe fn digit_add2(a: usize, b: usize, carry: *mut usize) -> usize {
     result as usize
 }
 
-// This compiles to slightly better machine code than repeated invocations
-// of {digit_add2}.
+/// This compiles to slightly better machine code than repeated invocations
+/// of {digit_add2}.
 #[inline]
 pub unsafe fn digit_add3(a: usize, b: usize, c: usize, carry: *mut usize) -> usize {
     let result = (a as u128).wrapping_add(b as u128).wrapping_add(c as u128);
@@ -491,7 +511,7 @@ pub unsafe fn digit_add3(a: usize, b: usize, c: usize, carry: *mut usize) -> usi
     result as usize
 }
 
-// {borrow} will be set to 0 or 1.
+/// {borrow} will be set to 0 or 1.
 #[inline]
 pub unsafe fn digit_sub(a: usize, b: usize, borrow: *mut usize) -> usize {
     let result = (a as u128).wrapping_sub(b as u128);
@@ -499,7 +519,7 @@ pub unsafe fn digit_sub(a: usize, b: usize, borrow: *mut usize) -> usize {
     result as usize
 }
 
-// {borrow_out} will be set to 0 or 1.
+/// {borrow_out} will be set to 0 or 1.
 #[inline]
 pub unsafe fn digit_sub2(a: usize, b: usize, borrow_in: usize, borrow_out: *mut usize) -> usize {
     let subtrahend = (b as u128).wrapping_add(borrow_in as u128);
@@ -508,7 +528,7 @@ pub unsafe fn digit_sub2(a: usize, b: usize, borrow_in: usize, borrow_out: *mut 
     result as usize
 }
 
-// Returns the low half of the result. High half is in {high}.
+/// Returns the low half of the result. High half is in {high}.
 #[inline]
 pub unsafe fn digit_mul(a: usize, b: usize, high: *mut usize) -> usize {
     let result = (a as u128).wrapping_mul(b as u128);
@@ -516,8 +536,8 @@ pub unsafe fn digit_mul(a: usize, b: usize, high: *mut usize) -> usize {
     result as usize
 }
 
-// Returns the quotient.
-// quotient = (high << kDigitBits + low - remainder) / divisor
+/// Returns the quotient.
+/// quotient = (high << kDigitBits + low - remainder) / divisor
 #[inline]
 pub unsafe fn digit_div(high: usize, low: usize, divisor: usize, remainder: *mut usize) -> usize {
     rt::div_wide(high, low, divisor, remainder)
@@ -525,6 +545,8 @@ pub unsafe fn digit_div(high: usize, low: usize, divisor: usize, remainder: *mut
 
 #[inline]
 pub unsafe fn GreaterThanOrEqual(A: Digits, B: Digits) -> bool { Compare(A, B) >= 0 }
+
+// Inlineable implementations of public functions.
 
 #[inline]
 pub unsafe fn CompareNoNormalize(mut A: Digits, mut B: Digits) -> i32 {
@@ -542,6 +564,23 @@ pub unsafe fn CompareNoNormalize(mut A: Digits, mut B: Digits) -> i32 {
     if Digits::op_index(&raw mut A, i as u32) > Digits::op_index(&raw mut B, i as u32) { 1 } else { -1 }
 }
 
+// These are the operations that this library supports.
+// The signatures follow the convention:
+//
+//   void Operation(RWDigits results, Digits inputs);
+//
+// You must preallocate the result; use the respective {OperationResultLength}
+// function to determine its minimum required length. The actual result may
+// be smaller, so you should call result.Normalize() on the result.
+//
+// The operations are divided into two groups: "fast" (O(n) with small
+// coefficient) operations are exposed directly as free functions, "slow"
+// operations are split into a free function handling simple cases and
+// a method on a {Processor} object for larger cases, which provides
+// support for interrupting execution via the {Platform}'s {InterruptRequested}
+// mechanism when it takes too long. These functions return a {Status} value.
+
+/// Returns r such that r < 0 if A < B; r > 0 if A > B; r == 0 if A == B.
 #[inline]
 pub unsafe fn Compare(mut A: Digits, mut B: Digits) -> i32 {
     Digits::Normalize(&raw mut A);
@@ -592,6 +631,7 @@ pub unsafe fn SubtractWithNormalization(Z: RWDigits, mut X: Digits, mut Y: Digit
     Subtract_Digits(Z, X, Y);
 }
 
+/// Addition of signed integers. Returns true if the result is negative.
 #[inline]
 pub unsafe fn AddSigned(Z: RWDigits, mut X: Digits, x_negative: bool, mut Y: Digits, y_negative: bool) -> bool {
     if x_negative == y_negative {
@@ -608,6 +648,7 @@ pub unsafe fn AddSigned(Z: RWDigits, mut X: Digits, x_negative: bool, mut Y: Dig
     !x_negative
 }
 
+/// Subtraction of signed integers. Returns true if the result is negative.
 #[inline]
 pub unsafe fn SubtractSigned(Z: RWDigits, mut X: Digits, x_negative: bool, mut Y: Digits, y_negative: bool) -> bool {
     if x_negative != y_negative {
@@ -624,6 +665,7 @@ pub unsafe fn SubtractSigned(Z: RWDigits, mut X: Digits, x_negative: bool, mut Y
     !x_negative
 }
 
+/// Z := X + 1
 #[inline]
 pub unsafe fn AddOne(mut Z: RWDigits, mut X: Digits) {
     let mut carry: usize = 1;
@@ -650,6 +692,7 @@ pub unsafe fn AddOne(mut Z: RWDigits, mut X: Digits) {
     }
 }
 
+/// Z := X - 1
 #[inline]
 pub unsafe fn SubtractOne(mut Z: RWDigits, mut X: Digits) {
     let mut borrow: usize = 1;
@@ -672,7 +715,7 @@ pub unsafe fn SubtractOne(mut Z: RWDigits, mut X: Digits) {
     }
 }
 
-// X += y.
+/// X += y.
 #[inline]
 pub unsafe fn Add(mut X: RWDigits, y: usize) {
     let mut carry = y;
@@ -691,7 +734,7 @@ pub unsafe fn Add(mut X: RWDigits, y: usize) {
     }
 }
 
-// X -= y.
+/// X -= y.
 #[inline]
 pub unsafe fn Subtract(mut X: RWDigits, y: usize) {
     let mut borrow = y;
@@ -786,6 +829,10 @@ pub unsafe fn MultiplySpecialLow(Z: RWDigits, X: Digits, Y: Digits) {
     );
 }
 
+// "Small" variants of "slow" operations. They return a pair: if they handled
+// the given input, <true, Z[Z.len()-1]>; otherwise <false, undefined>.
+
+/// Z := X * Y
 #[inline]
 pub unsafe fn MultiplySmall(Z: *mut RWDigits, X: *mut Digits, Y: *mut Digits) -> pair<bool, usize> {
     if Digits::len(X) == 0 || Digits::len(Y) == 0 {
@@ -806,10 +853,10 @@ pub unsafe fn MultiplySmall(Z: *mut RWDigits, X: *mut Digits, Y: *mut Digits) ->
     pair::<bool, usize>::__Cr_new_T_T_155_a811d(true, top)
 }
 
-// Computes Q(uotient) and remainder for A/b, such that
-// Q = (A - remainder) / b, with 0 <= remainder < b.
-// Returns Q's top digit.
-// Q may be the same as A for an in-place division.
+/// Computes Q(uotient) and remainder for A/b, such that
+/// Q = (A - remainder) / b, with 0 <= remainder < b.
+/// Returns Q's top digit.
+/// Q may be the same as A for an in-place division.
 #[inline]
 pub unsafe fn DivideSingle(mut Q: RWDigits, remainder: *mut usize, mut A: Digits, b: usize) -> usize {
     let mut rem: usize = 0;
@@ -897,6 +944,7 @@ pub unsafe fn ModSingle(mut A: Digits, b: usize) -> usize {
     rem
 }
 
+/// Q := A / B
 #[inline]
 pub unsafe fn DivideSmall(Q: *mut RWDigits, A: Digits, B: *mut Digits) -> pair<bool, usize> {
     let cmp = CompareNoNormalize(A, *B);
@@ -923,6 +971,7 @@ pub unsafe fn DivideSmall(Q: *mut RWDigits, A: Digits, B: *mut Digits) -> pair<b
     pair::<bool, usize>::__Cr_new_T_i32_ref_155_2f429(false, 0)
 }
 
+/// R := A % B
 #[inline]
 pub unsafe fn ModuloSmall(R: *mut RWDigits, A: *mut Digits, B: *mut Digits) -> pair<bool, usize> {
     let cmp = CompareNoNormalize(*A, *B);
@@ -962,6 +1011,8 @@ pub unsafe fn ModuloSmall(R: *mut RWDigits, A: *mut Digits, B: *mut Digits) -> p
 }
 
 impl Processor {
+    /// Crandall reduction, used by {CachedMod} when the cached divisor is close
+    /// enough to a power of the digit base for {c} to be armed.
     #[inline(always)]
     pub unsafe fn CachedModFold(this: *mut Self, R: *mut RWDigits, A: *mut Digits, c: usize) -> usize {
         let B = *Self::GetCachedDivisor(this);
@@ -1044,6 +1095,10 @@ pub unsafe fn DivideResultLength(mut A: Digits, mut B: Digits) -> u32 {
     Digits::len(&raw mut A).wrapping_sub(Digits::len(&raw mut B)).wrapping_add(1).wrapping_add(kBarrettExtraScratch)
 }
 
+/// The bitwise operations assume that negative BigInts are represented as
+/// sign+magnitude. Their behavior depends on the sign of the inputs: negative
+/// inputs perform an implicit conversion to two's complement representation.
+/// Z := X & Y
 #[inline]
 pub unsafe fn BitwiseAnd_PosPos(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
     let pairs = Digits::len(&raw mut X).min(Digits::len(&raw mut Y));
@@ -1061,6 +1116,7 @@ pub unsafe fn BitwiseAnd_PosPos(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
     }
 }
 
+/// Call this for a BigInt x = (magnitude=X, negative=true).
 #[inline]
 pub unsafe fn BitwiseAnd_NegNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
     // (-x) & (-y) == ~(x-1) & ~(y-1)
@@ -1094,6 +1150,7 @@ pub unsafe fn BitwiseAnd_NegNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
     Add(Z, 1);
 }
 
+/// Positive X, negative Y. Callers must swap arguments as needed.
 #[inline]
 pub unsafe fn BitwiseAnd_PosNeg(mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
     // x & (-y) == x & ~(y-1)
@@ -1407,7 +1464,7 @@ pub unsafe fn RightShift_ResultLength(mut X: Digits, x_sign: bool, shift: usize,
     result_length
 }
 
-// Z := (least significant n bits of X).
+/// Z := (least significant n bits of X).
 #[inline]
 pub unsafe fn TruncateToNBits(mut Z: RWDigits, mut X: Digits, n: u32) {
     let digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
@@ -1429,7 +1486,7 @@ pub unsafe fn TruncateToNBits(mut Z: RWDigits, mut X: Digits, n: u32) {
     RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, last), msd);
 }
 
-// Z := 2**n - (least significant n bits of X).
+/// Z := 2**n - (least significant n bits of X).
 #[inline]
 pub unsafe fn TruncateAndSubFromPowerOfTwo(mut Z: RWDigits, mut X: Digits, n: u32) {
     let digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
@@ -1469,6 +1526,8 @@ pub unsafe fn TruncateAndSubFromPowerOfTwo(mut Z: RWDigits, mut X: Digits, n: u3
     }
 }
 
+/// Z := (least significant n bits of X, interpreted as a signed n-bit integer).
+/// Returns true if the result is negative; Z will hold the absolute value.
 #[inline]
 pub unsafe fn AsIntN(Z: RWDigits, mut X: Digits, x_negative: bool, n: u32) -> bool {
     let needed_digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
@@ -1492,6 +1551,7 @@ pub unsafe fn AsIntN(Z: RWDigits, mut X: Digits, x_negative: bool, n: u32) -> bo
     }
     TruncateAndSubFromPowerOfTwo(Z, X, n);
     if !x_negative {
+        // Result is negative.
         return true;
     }
     // Scan for the special case (see above): if all bits below the (n-1)th
@@ -1509,7 +1569,8 @@ pub unsafe fn AsIntN(Z: RWDigits, mut X: Digits, x_negative: bool, n: u32) -> bo
     true
 }
 
-// Returns -1 when the operation would return X unchanged.
+/// Returns -1 if this "asIntN" operation would be a no-op.
+/// Returns -1 when the operation would return X unchanged.
 #[inline]
 pub unsafe fn AsIntNResultLength(mut X: Digits, x_negative: bool, n: u32) -> i32 {
     let needed_digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
@@ -1542,7 +1603,8 @@ pub unsafe fn AsIntNResultLength(mut X: Digits, x_negative: bool, n: u32) -> i32
     -1
 }
 
-// Returns -1 when the operation would return X unchanged.
+/// Returns -1 if this "asUintN" operation would be a no-op.
+/// Returns -1 when the operation would return X unchanged.
 #[inline]
 pub unsafe fn AsUintN_Pos_ResultLength(mut X: Digits, n: u32) -> i32 {
     let needed_digits = (n.wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
@@ -1563,9 +1625,11 @@ pub unsafe fn AsUintN_Pos_ResultLength(mut X: Digits, n: u32) -> i32 {
     needed_digits as i32
 }
 
+/// Z := (least significant n bits of X).
 #[inline]
 pub unsafe fn AsUintN_Pos(Z: RWDigits, X: Digits, n: u32) { TruncateToNBits(Z, X, n); }
 
+/// Same, but X is the absolute value of a negative BigInt.
 #[inline]
 pub unsafe fn AsUintN_Neg(Z: RWDigits, X: Digits, n: u32) { TruncateAndSubFromPowerOfTwo(Z, X, n); }
 
@@ -1949,14 +2013,14 @@ unsafe fn fold_digits(r: *mut usize, a: *const usize, a_len: usize, n: usize, c:
     carry
 }
 
-// 64-bit platform.
+/// 64-bit platform.
 pub const kLog2DigitBits: i32 = 6;
 
 pub const kDigitBits: i32 = 1 << kLog2DigitBits;
 
-// Describes an array of digits, also known as a BigInt. Unsigned.
-// Does not own the memory it points at, and only gives read-only access to it.
-// Digits are stored in little-endian order.
+/// Describes an array of digits, also known as a BigInt. Unsigned.
+/// Does not own the memory it points at, and only gives read-only access to it.
+/// Digits are stored in little-endian order.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Digits {
@@ -1972,18 +2036,25 @@ impl Digits {
         this
     }
 
-    // This is the constructor intended for public consumption.
+    /// This is the constructor intended for public consumption.
     #[inline]
     pub unsafe fn bigint_new_usize_ptr_u32_edd9a(mem: *const usize, len: u32) -> Self {
         Self::bigint_new_usize_ptr_u32_1fe30(mem as *mut usize, len)
     }
 
     #[inline]
-    pub unsafe fn bigint_new_usize_ptr_u32_1fe30(mem: *mut usize, len: u32) -> Self { Self { digits_: mem, len_: len } }
+    pub unsafe fn bigint_new_usize_ptr_u32_1fe30(mem: *mut usize, len: u32) -> Self {
+        // Require 4-byte alignment (even on 64-bit platforms).
+        // TODO(jkummerow): See if we can tighten BigInt alignment in V8 to
+        // system pointer size, and raise this requirement to that.
+        Self { digits_: mem, len_: len }
+    }
 
-    // Provides a "slice" view into another Digits object.
+    /// Provides a "slice" view into another Digits object.
     #[inline]
     pub unsafe fn new_Digits(src: Self, offset: u32, len: u32) -> Self {
+        // offset > src.len_ is fine, but if offset looks like an underflow just
+        // happened, that's suspicious.
         Self {
             digits_: src.digits_.offset(offset as isize),
             len_: len.min(if src.len_ > offset { src.len_.wrapping_sub(offset) } else { 0 }),
@@ -1993,25 +2064,25 @@ impl Digits {
     #[inline]
     pub unsafe fn new() -> Self { Self::bigint_new_usize_ptr_u32_1fe30(std::ptr::null_mut::<usize>(), 0) }
 
-    // Alternative way to get a "slice" view into another Digits object.
+    /// Alternative way to get a "slice" view into another Digits object.
     #[inline]
     pub unsafe fn op_add(this: *mut Self, i: u32) -> Self {
         Self::bigint_new_usize_ptr_u32_1fe30((*this).digits_.offset(i as isize), (*this).len_.wrapping_sub(i))
     }
 
-    // Provides access to individual digits.
+    /// Provides access to individual digits.
     #[inline]
     pub unsafe fn op_index(this: *mut Self, i: u32) -> usize { Self::read_4byte_aligned(this, i) }
 
-    // Convenience accessor for the most significant digit.
+    /// Convenience accessor for the most significant digit.
     #[inline]
     pub unsafe fn msd(this: *mut Self) -> usize { Self::read_4byte_aligned(this, (*this).len_.wrapping_sub(1)) }
 
-    // Checks "pointer equality" (does not compare digits contents).
+    /// Checks "pointer equality" (does not compare digits contents).
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool { self.digits_ == other.digits_ && self.len_ == other.len_ }
 
-    // Decrements {len_} until there are no leading zero digits left.
+    /// Decrements {len_} until there are no leading zero digits left.
     #[inline]
     pub unsafe fn Normalize(this: *mut Self) {
         while (*this).len_ > 0 && Self::msd(this) == 0 {
@@ -2019,7 +2090,7 @@ impl Digits {
         }
     }
 
-    // Unconditionally drops exactly one leading zero digit.
+    /// Unconditionally drops exactly one leading zero digit.
     #[inline]
     pub unsafe fn TrimOne(this: *mut Self) { (*this).len_ = (*this).len_.wrapping_sub(1); }
 
@@ -2029,9 +2100,9 @@ impl Digits {
     #[inline]
     pub unsafe fn digits(self) -> *const usize { self.digits_ }
 
-    // We require externally-provided digits arrays to be 4-byte aligned, but
-    // not necessarily 8-byte aligned; so on 64-bit platforms we use memcpy
-    // to allow unaligned reads.
+    /// We require externally-provided digits arrays to be 4-byte aligned, but
+    /// not necessarily 8-byte aligned; so on 64-bit platforms we use memcpy
+    /// to allow unaligned reads.
     #[inline]
     pub unsafe fn read_4byte_aligned(this: *mut Self, i: u32) -> usize {
         if size_of::<usize>() == 4 {
@@ -2043,8 +2114,8 @@ impl Digits {
     }
 }
 
-// Writable version of a Digits array.
-// Does not own the memory it points at.
+/// Writable version of a Digits array.
+/// Does not own the memory it points at.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RWDigits {
@@ -2068,9 +2139,9 @@ impl RWDigits {
     }
 }
 
-// 64-bit platform. We only require digits arrays to be 4-byte aligned,
-// so we use a wrapper class to allow regular array syntax while
-// performing unaligned memory accesses under the hood.
+/// 64-bit platform. We only require digits arrays to be 4-byte aligned,
+/// so we use a wrapper class to allow regular array syntax while
+/// performing unaligned memory accesses under the hood.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RWDigits_WritableDigitReference {
@@ -2078,25 +2149,25 @@ pub struct RWDigits_WritableDigitReference {
 }
 
 impl RWDigits_WritableDigitReference {
-    // Support "X[i] = x" notation.
+    /// Support "X[i] = x" notation.
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, digit: usize) { ((*this).ptr_ as *mut usize).write_unaligned(digit); }
 
-    // Support "X[i] = Y[j]" notation.
+    /// Support "X[i] = Y[j]" notation.
     #[inline]
     pub unsafe fn op_assign_WritableDigitReference_ref(this: *mut Self, src: Self) -> *mut Self {
         rt::memcpy_inline((*this).ptr_ as *mut rt::c_void, src.ptr_ as *const rt::c_void, size_of::<usize>());
         this
     }
 
-    // Support "x = X[i]" notation.
+    /// Support "x = X[i]" notation.
     #[inline]
     pub unsafe fn to_usize(this: *mut Self) -> usize {
         let result: usize = ((*this).ptr_ as *const usize).read_unaligned();
         result
     }
 
-    // Primary constructor.
+    /// Primary constructor.
     #[inline]
     pub unsafe fn new(ptr: *mut usize) -> Self { Self { ptr_: ptr as *mut u32 } }
 }
@@ -2236,8 +2307,8 @@ impl DefaultPlatform {
     pub unsafe fn InterruptRequested(this: *mut Self) -> bool { false }
 }
 
-// RightShiftState is provided by RightShift_ResultLength and used by the actual
-// RightShift to avoid some recomputation.
+/// RightShiftState is provided by RightShift_ResultLength and used by the actual
+/// RightShift to avoid some recomputation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RightShiftState {
@@ -2258,7 +2329,7 @@ pub mod status {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Processor {
-    // TODO(jkummerow): Consider merging ProcessorImpl and Processor.
+    /// TODO(jkummerow): Consider merging ProcessorImpl and Processor.
     pub platform_: __Cr_unique_ptr_Platform_6668f,
     pub status_: Status,
     pub work_estimate_: usize,
@@ -2272,14 +2343,14 @@ pub struct Processor {
 }
 
 impl Processor {
-    // Takes ownership of {platform}.
+    /// Takes ownership of {platform}.
     #[inline]
     pub unsafe fn New(platform: *mut Platform) -> *mut Self {
         rt::new_at(rt::operator_new(size_of::<Self>()) as *mut Self, Self::new(platform))
     }
 }
 
-// Use this for any std::unique_ptr holding an instance of {Processor}.
+/// Use this for any std::unique_ptr holding an instance of {Processor}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Processor_Destroyer {
@@ -2292,20 +2363,20 @@ impl Processor_Destroyer {
 }
 
 impl Processor {
-    // Modulo division that's optimized for small inputs and repeatedly-used
-    // divisors. {CachedMod_MakeInverse} must be called first; the divisor {B}
-    // given to it will be reused by {CachedMod}.
-    // Note: {CachedMod} uses schoolbook multiplication internally, so the
-    // value of {kMaxCachedModDivisorSize} shouldn't be much bigger than
-    // {kKaratsubaThreshold} defined in {bigint-inl.h}.
-    // 32 digits is enough for 2048 bit divisors on a 64-bit platform.
+    /// Modulo division that's optimized for small inputs and repeatedly-used
+    /// divisors. {CachedMod_MakeInverse} must be called first; the divisor {B}
+    /// given to it will be reused by {CachedMod}.
+    /// Note: {CachedMod} uses schoolbook multiplication internally, so the
+    /// value of {kMaxCachedModDivisorSize} shouldn't be much bigger than
+    /// {kKaratsubaThreshold} defined in {bigint-inl.h}.
+    /// 32 digits is enough for 2048 bit divisors on a 64-bit platform.
     pub const kMaxCachedModDivisorSize: u32 = 32;
 
     #[inline]
     pub unsafe fn GetCachedDivisor(this: *mut Self) -> *mut Digits { &raw mut (*this).cached_divisor_.base }
 
-    // To help callers determine divisors that are worth caching, we offer
-    // a counter.
+    /// To help callers determine divisors that are worth caching, we offer
+    /// a counter.
     #[inline]
     pub unsafe fn inc_divisor_count(this: *mut Self) -> i32 {
         (*this).divisor_count_ = (*this).divisor_count_.wrapping_add(1);
@@ -2315,9 +2386,9 @@ impl Processor {
     #[inline]
     pub unsafe fn reset_divisor_count(this: *mut Self) { (*this).divisor_count_ = 1; }
 
-    // Callers that want to ensure that the next small operation won't be the
-    // one that exhausts the interrupt check budget and thereby causes an
-    // interrupt check can call this to reset the budget.
+    /// Callers that want to ensure that the next small operation won't be the
+    /// one that exhausts the interrupt check budget and thereby causes an
+    /// interrupt check can call this to reset the budget.
     #[inline]
     pub unsafe fn ResetInterruptCheckBudget(this: *mut Self) { (*this).work_estimate_ = 0; }
 
@@ -2346,7 +2417,7 @@ impl Processor {
         }
     }
 
-    // Use {Destroy} or {Destroyer} instead of the destructor directly.
+    /// Use {Destroy} or {Destroyer} instead of the destructor directly.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::__Cr_dtor_b0c75(&raw mut (*this).cached_inverse_storage_);
@@ -2354,10 +2425,10 @@ impl Processor {
         __Cr_unique_ptr_Platform_6668f::__Cr_dtor_bb102(&raw mut (*this).platform_);
     }
 
-    // Number of digits to keep around, to reduce the number of allocations.
-    // Arbitrarily chosen; should be large enough to hold a few scratch areas
-    // for commonly-occurring BigInt sizes. In particular, make it large enough
-    // for the needs of {CachedMod}.
+    /// Number of digits to keep around, to reduce the number of allocations.
+    /// Arbitrarily chosen; should be large enough to hold a few scratch areas
+    /// for commonly-occurring BigInt sizes. In particular, make it large enough
+    /// for the needs of {CachedMod}.
     pub const kSmallScratchSize: u32 = 100;
 
     #[inline]

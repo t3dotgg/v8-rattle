@@ -566,6 +566,7 @@ impl RuntimeTest_WasmTableWithoutInstance_Test {
                 return;
             }
         }
+        // ["[[Prototype]]", <map>, "[[Entries]]", <entries>]
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(

@@ -21,7 +21,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     raw_hash_set_2e8c, raw_hash_set_2e8c_iterator,
 };
 
-// A cached map that speeds up `operator[]` if used in LRU fashion.
+/// A cached map that speeds up `operator[]` if used in LRU fashion.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CachedUnorderedMap<_Key, _Value, _Hash> {
@@ -67,6 +67,7 @@ impl CachedUnorderedMap_BasePage_ptr_isize {
 
     #[inline]
     pub unsafe fn op_index(this: *mut Self, key: *const *mut BasePage) -> *mut isize {
+        // nullptr value is used to indicate absence of a last key.
         if *key == (*this).last_key_ {
             return (*this).last_mapped_;
         }
@@ -114,6 +115,7 @@ impl CachedUnorderedMap_MutablePage_ptr_1ffc {
         this: *mut Self,
         key: *const *mut MutablePage,
     ) -> *mut unique_ptr_TypedSlots {
+        // nullptr value is used to indicate absence of a last key.
         if *key == (*this).last_key_ {
             return (*this).last_mapped_;
         }

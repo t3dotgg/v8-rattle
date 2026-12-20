@@ -721,6 +721,7 @@ impl<_ValueType: Copy> __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _
     pub unsafe fn op_add_assign<const N: isize>(this: *mut Self, mut __n: isize) -> *mut Self {
         if __n != 0 {
             __n = __n.wrapping_add(rt::ptr_diff((*this).__ptr_, *(*this).__m_iter_));
+            // (__n < 0)
             if __n > 0 {
                 (*this).__m_iter_ = (*this).__m_iter_.offset(__n / N);
                 (*this).__ptr_ = (*(*this).__m_iter_).offset(__n % N);
@@ -967,6 +968,7 @@ pub type deque_3aec = __Cr_deque_ed089<turboshaft_SnapshotTableEntry_13633<*mut 
 pub type deque_State = __Cr_deque_04573<State>;
 
 impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn new() -> Self {
         Self { __map_: __Cr___split_buffer_1b0b7::<*mut _Tp>::new(), __start_: 0, __size_: 0 }
@@ -986,6 +988,8 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
 
     #[inline]
     pub unsafe fn __alloc(this: *mut Self) -> *mut allocator<_Tp> { this as *mut allocator<_Tp> }
+
+    // iterators:
 
     #[inline]
     pub unsafe fn __Cr_begin_a401d<const N: usize>(this: *mut Self) -> __deque_iterator<_Tp, *mut _Tp, *mut *mut _Tp> {
@@ -1061,7 +1065,7 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
         )
     }
 
-    // capacity:
+    /// capacity:
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { *Self::__size_const(this) }
 
@@ -1131,6 +1135,7 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
         false
     }
 
+    /// element access:
     #[inline]
     pub unsafe fn op_index<const N: usize>(this: *mut Self, __i: usize) -> *mut _Tp {
         rt::check!(
@@ -1257,8 +1262,8 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
         *p_1 = (*p_1).wrapping_add(1);
     }
 
-    // Create back capacity for one block of elements.
-    // Strong guarantee.  Either do it or don't touch anything.
+    /// Create back capacity for one block of elements.
+    /// Strong guarantee.  Either do it or don't touch anything.
     #[cfg(feature = "v8")]
     pub unsafe fn __Cr___add_back_capacity_e283d<const N: usize>(this: *mut Self)
     where
@@ -1268,6 +1273,8 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
         __Cr_unique_ptr_b539b<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
     {
         let a = Self::__alloc(this);
+        // Else if __nb <= __map_.capacity() - __map_.size() then we need to allocate __nb buffers
+        // Else need to allocate 1 buffer, *and* we need to reallocate __map_.
         if Self::__front_spare(this) >= N {
             (*this).__start_ = (*this).__start_.wrapping_sub(N);
             let mut pt = *__Cr___split_buffer_1b0b7::<*mut _Tp>::front(&raw mut (*this).__map_);
@@ -1276,6 +1283,7 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
         } else if __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::size(&raw const (*this).__map_.base)
             < __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::capacity(&raw const (*this).__map_.base)
         {
+            // we can put the new buffer into the map, but don't shift things around
             // until it is allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
             if __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::__back_spare(&raw const (*this).__map_.base) != 0 {
@@ -1308,12 +1316,12 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
                 __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::size(&raw const (*this).__map_.base),
                 *__Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::__get_allocator(&raw mut (*this).__map_.base),
             );
-            let ___buf = rt::guard(buf);
+            let _buf = rt::guard(buf);
             let mut hold = __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>::new_T_T_176(
                 allocator_traits::<allocator<_Tp>>::__Cr_allocate_T_usize_1ae15(a, N),
                 __allocator_destructor::<allocator<_Tp>>::new(a, N),
             );
-            let ___hold = rt::guard(&raw mut hold);
+            let _hold = rt::guard(&raw mut hold);
             __Cr___split_buffer_1b0b7::<*mut _Tp>::__Cr_emplace_back_T_943_48ad5(buf, &mut __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>::__Cr_get_const_01239(&raw const hold));
             __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>::release(&raw mut hold);
             let mut i = __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::end(&raw mut (*this).__map_.base);
@@ -1333,6 +1341,8 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
         __Cr_unique_ptr_b539b<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
     {
         let a: *mut allocator<_Tp> = Self::__alloc(this);
+        // Else if __nb <= __map_.capacity() - __map_.size() then we need to allocate __nb buffers
+        // Else need to allocate 1 buffer, *and* we need to reallocate __map_.
         if Self::__front_spare(this) >= N {
             (*this).__start_ = (*this).__start_.wrapping_sub(N);
             let mut pt = *__Cr___split_buffer_1b0b7::<*mut _Tp>::front(&raw mut (*this).__map_);
@@ -1341,6 +1351,7 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
         } else if __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::size(&raw const (*this).__map_.base)
             < __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::capacity(&raw const (*this).__map_.base)
         {
+            // we can put the new buffer into the map, but don't shift things around
             // until it is allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
             if __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::__back_spare(&raw const (*this).__map_.base) != 0 {
@@ -1373,13 +1384,13 @@ impl<_Tp: Copy> __Cr_deque_04573<_Tp> {
                 __Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::size(&raw const (*this).__map_.base),
                 *__Cr___split_buffer_pointer_layout_dd893::<*mut _Tp>::__get_allocator(&raw mut (*this).__map_.base),
             );
-            let ___buf = rt::guard(buf);
+            let _buf = rt::guard(buf);
             let mut hold: __Cr_unique_ptr_b539b<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp> =
                 __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>::new_T_T_176(
                     allocator_traits::<allocator<_Tp>>::__Cr_allocate_T_usize_3aed9(a, N),
                     __allocator_destructor::<allocator<_Tp>>::new(a, N),
                 );
-            let ___hold = rt::guard(&raw mut hold);
+            let _hold = rt::guard(&raw mut hold);
             __Cr___split_buffer_1b0b7::<*mut _Tp>::__Cr_emplace_back_T_943_54143(buf, &mut __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>::__Cr_get_const_01239(&raw const hold));
             __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>::release(&raw mut hold);
             let mut i: *mut *mut _Tp =
@@ -1755,6 +1766,8 @@ impl<_Tp: Copy> __Cr_deque_ed089<_Tp> {
         __Cr_unique_ptr_b539b<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
     {
         let a = Self::__alloc(this);
+        // Else if __nb <= __map_.capacity() - __map_.size() then we need to allocate __nb buffers
+        // Else need to allocate 1 buffer, *and* we need to reallocate __map_.
         if Self::__front_spare(this) >= N {
             (*this).__start_ = (*this).__start_.wrapping_sub(N);
             let mut pt = *__Cr___split_buffer_f8d29::<*mut _Tp>::front(&raw mut (*this).__map_);
@@ -1763,6 +1776,7 @@ impl<_Tp: Copy> __Cr_deque_ed089<_Tp> {
         } else if __Cr___split_buffer_pointer_layout_422cf::<*mut _Tp>::size(&raw const (*this).__map_.base)
             < __Cr___split_buffer_pointer_layout_422cf::<*mut _Tp>::capacity(&raw const (*this).__map_.base)
         {
+            // we can put the new buffer into the map, but don't shift things around
             // until it is allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
             if __Cr___split_buffer_pointer_layout_422cf::<*mut _Tp>::__back_spare(&raw const (*this).__map_.base) != 0 {
@@ -1792,9 +1806,9 @@ impl<_Tp: Copy> __Cr_deque_ed089<_Tp> {
                 __Cr___split_buffer_pointer_layout_422cf::<*mut _Tp>::size(&raw const (*this).__map_.base),
                 *__Cr___split_buffer_pointer_layout_422cf::<*mut _Tp>::__get_allocator(&raw mut (*this).__map_.base),
             );
-            let ___buf = rt::guard(buf);
+            let _buf = rt::guard(buf);
             let mut hold = __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>::new_T_T_176(allocator_traits::<RecyclingZoneAllocator<_Tp>>::__Cr_allocate_T_usize_5cf85(a, N), __allocator_destructor::<RecyclingZoneAllocator<_Tp>>::new(a, N));
-            let ___hold = rt::guard(&raw mut hold);
+            let _hold = rt::guard(&raw mut hold);
             __Cr___split_buffer_f8d29::<*mut _Tp>::emplace_back(buf, &mut __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>::__Cr_get_const_01239(&raw const hold));
             __Cr_unique_ptr_b539b::<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>::release(
                 &raw mut hold,

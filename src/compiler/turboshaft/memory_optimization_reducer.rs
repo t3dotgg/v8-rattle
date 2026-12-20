@@ -210,9 +210,9 @@ impl MemoryAnalyzer {
         }
     }
 
-    // Update the successor block states based on the state of the current block.
-    // For loop backedges, we need to re-start the analysis from the loop header
-    // unless the backedge state is unchanged.
+    /// Update the successor block states based on the state of the current block.
+    /// For loop backedges, we need to re-start the analysis from the loop header
+    /// unless the backedge state is unchanged.
     pub unsafe fn ProcessBlockTerminator(this: *mut Self, terminator: *const Operation) {
         let goto_op = Operation::turboshaft_TryCast_const_1024_c504d::<
             GotoOp,
@@ -266,7 +266,7 @@ impl MemoryAnalyzer {
         {
             rt::local!(range_2, SmallVector_Block_ptr_4);
             SuccessorBlocks(range_2, terminator);
-            let ___range3 = rt::guard(range_2);
+            let _range_2 = rt::guard(range_2);
             for successor in rt::values(SmallVector_Block_ptr_4::begin(range_2), SmallVector_Block_ptr_4::end(range_2))
             {
                 Self::MergeCurrentStateIntoSuccessor(this, successor);
@@ -274,9 +274,9 @@ impl MemoryAnalyzer {
         }
     }
 
-    // We try to merge the new allocation into a previous dominating allocation.
-    // We also allow folding allocations across blocks, as long as there is a
-    // dominating relationship.
+    /// We try to merge the new allocation into a previous dominating allocation.
+    /// We also allow folding allocations across blocks, as long as there is a
+    /// dominating relationship.
     pub unsafe fn ProcessAllocation(this: *mut Self, alloc_: *const AllocateOp) {
         if ShouldSkipOptimizationStep() {
             return;
@@ -341,6 +341,8 @@ impl MemoryAnalyzer {
                 &raw const store_op_index,
             );
         } else {
+            // We might be re-visiting the current block. In this case, we need to
+            // still update the information.
             raw_hash_set_3a4d::erase_V_None_(
                 &raw mut (*this).skipped_write_barriers.base.base,
                 &raw const store_op_index,
@@ -502,18 +504,18 @@ pub unsafe fn UnwrapAllocate(graph: *const Graph, mut op: *const Operation) -> *
     }
 }
 
-// The main purpose of memory optimization is folding multiple allocations
-// into one. For this, the first allocation reserves additional space, that is
-// consumed by subsequent allocations, which only move the allocation top
-// pointer and are therefore guaranteed to succeed. Another nice side-effect
-// of allocation folding is that more stores are performed on the most recent
-// allocation, which allows us to eliminate the write barrier for the store.
-//
-// This analysis works by keeping track of the most recent non-folded
-// allocation, as well as the number of bytes this allocation needs to reserve
-// to satisfy all subsequent allocations.
-// We can do write barrier elimination across loops if the loop does not
-// contain any potentially allocating operations.
+/// The main purpose of memory optimization is folding multiple allocations
+/// into one. For this, the first allocation reserves additional space, that is
+/// consumed by subsequent allocations, which only move the allocation top
+/// pointer and are therefore guaranteed to succeed. Another nice side-effect
+/// of allocation folding is that more stores are performed on the most recent
+/// allocation, which allows us to eliminate the write barrier for the store.
+///
+/// This analysis works by keeping track of the most recent non-folded
+/// allocation, as well as the number of bytes this allocation needs to reserve
+/// to satisfy all subsequent allocations.
+/// We can do write barrier elimination across loops if the loop does not
+/// contain any potentially allocating operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryAnalyzer {
@@ -779,9 +781,11 @@ impl MemoryOptimizationReducer_9a00 {
             PipelineData::isolate(Assembler_GraphVisitor_0103::data(Self::Asm::<Assembler_GraphVisitor_0103>(this)));
         (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
-        rt::construct_array(&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0, 2usize, |e_1| {
-            *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043()
-        });
+        rt::construct_array(
+            &raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0,
+            rt::len(&raw const (*this).top_),
+            |e_1| *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043(),
+        );
         (*this).skipped_write_barrier_kind_ =
             if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
     }
@@ -793,6 +797,9 @@ impl MemoryOptimizationReducer_9a00 {
         );
         BranchEliminationReducer::<turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>>::turboshaft_dtor_86c7f(this as *mut BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCodeCoverageReducer_4963>>);
     }
+
+    // TODO(dmercadier): Add static_assert that this is ran as part of a
+    // CopyingPhase.
 
     #[inline]
     pub unsafe fn turboshaft_Analyze_54fd6(this: *mut Self) {
@@ -1213,6 +1220,9 @@ impl MemoryOptimizationReducer_9a00 {
         let table = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_LoadOffHeap_OpIndex_i32_MemoryRepresentation_adb6f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, table_address.base, Internals::kExternalEntityTableBasePointerOffset, MemoryRepresentation::UintPtr()));
         let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_ab5ec(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(handle), ConstOrV_Word32_u32::new(kExternalPointerIndexShift));
         let pointer = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_f97a0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, table.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_143b9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)).base), 0, MemoryRepresentation::Uint64()));
+        // We don't expect to see empty fields here. If this is ever needed,
+        // consider using an dedicated empty value entry for those tags instead
+        // (i.e. an entry with the right tag and nullptr payload).
         let done = Assembler_GraphVisitor_0103::NewBlock(Self::Asm::<Assembler_GraphVisitor_0103>(this));
         if tag_range.Size() == 1 {
             // The common and simple case: we expect a specific tag.
@@ -1220,6 +1230,9 @@ impl MemoryOptimizationReducer_9a00 {
             tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_68007(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits), ConstOrV_Word32_u32::new(kExternalPointerTagShift as u32));
             let tag = AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_a6f37(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_0459c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1ff5f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(tag), ConstOrV_Word32_u32::new(tag_range.first as u32)), done, branch_hint::kTrue);
+            // TODO(saelo): it would be nicer to abort here with
+            // AbortReason::kExternalPointerTagMismatch. That might require adding a
+            // builtin call here though, which is not currently available.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Unreachable_f0151(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
                     .base_GraphVisitor_98b2
@@ -1238,6 +1251,7 @@ impl MemoryOptimizationReducer_9a00 {
                     .base,
             );
         } else {
+            // Not currently supported. Implement once needed.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         Assembler_GraphVisitor_0103::BindReachable(Self::Asm::<Assembler_GraphVisitor_0103>(this), done);
@@ -1372,9 +1386,11 @@ impl MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_8925>
             PipelineData::isolate(Assembler_GraphVisitor_1865::data(Self::Asm::<Assembler_GraphVisitor_1865>(this)));
         (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
-        rt::construct_array(&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0, 2usize, |e_1| {
-            *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043()
-        });
+        rt::construct_array(
+            &raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0,
+            rt::len(&raw const (*this).top_),
+            |e_1| *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043(),
+        );
         (*this).skipped_write_barrier_kind_ =
             if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
     }
@@ -1769,6 +1785,9 @@ impl MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_8925>
         let table = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_LoadOffHeap_OpIndex_i32_MemoryRepresentation_9dafe(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, table_address.base, Internals::kExternalEntityTableBasePointerOffset, MemoryRepresentation::UintPtr()));
         let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_382eb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(handle), ConstOrV_Word32_u32::new(kExternalPointerIndexShift));
         let pointer = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_475ad(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, table.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_94df1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)).base), 0, MemoryRepresentation::Uint64()));
+        // We don't expect to see empty fields here. If this is ever needed,
+        // consider using an dedicated empty value entry for those tags instead
+        // (i.e. an entry with the right tag and nullptr payload).
         let done = Assembler_GraphVisitor_1865::NewBlock(Self::Asm::<Assembler_GraphVisitor_1865>(this));
         if tag_range.Size() == 1 {
             // The common and simple case: we expect a specific tag.
@@ -1776,6 +1795,9 @@ impl MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_8925>
             tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_47742(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits), ConstOrV_Word32_u32::new(kExternalPointerTagShift as u32));
             let tag = AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_914ed(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_fed92(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_6deee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(tag), ConstOrV_Word32_u32::new(tag_range.first as u32)), done, branch_hint::kTrue);
+            // TODO(saelo): it would be nicer to abort here with
+            // AbortReason::kExternalPointerTagMismatch. That might require adding a
+            // builtin call here though, which is not currently available.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_Unreachable_8d485(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this))
                     .base_GraphVisitor_6ac1
@@ -1790,6 +1812,7 @@ impl MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_8925>
                     .base,
             );
         } else {
+            // Not currently supported. Implement once needed.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         Assembler_GraphVisitor_1865::BindReachable(Self::Asm::<Assembler_GraphVisitor_1865>(this), done);
@@ -1919,9 +1942,11 @@ impl MemoryOptimizationReducer_7f5c {
             PipelineData::isolate(Assembler_GraphVisitor_83cf::data(Self::Asm::<Assembler_GraphVisitor_83cf>(this)));
         (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
-        rt::construct_array(&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0, 2usize, |e_1| {
-            *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043()
-        });
+        rt::construct_array(
+            &raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0,
+            rt::len(&raw const (*this).top_),
+            |e_1| *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043(),
+        );
         (*this).skipped_write_barrier_kind_ =
             if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
     }
@@ -2336,6 +2361,9 @@ impl MemoryOptimizationReducer_7f5c {
         let table = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_LoadOffHeap_OpIndex_i32_MemoryRepresentation_62e46(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, table_address.base, Internals::kExternalEntityTableBasePointerOffset, MemoryRepresentation::UintPtr()));
         let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_5378d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(handle), ConstOrV_Word32_u32::new(kExternalPointerIndexShift));
         let pointer = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_5efbf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, table.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_a79a4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)).base), 0, MemoryRepresentation::Uint64()));
+        // We don't expect to see empty fields here. If this is ever needed,
+        // consider using an dedicated empty value entry for those tags instead
+        // (i.e. an entry with the right tag and nullptr payload).
         let done = Assembler_GraphVisitor_83cf::NewBlock(Self::Asm::<Assembler_GraphVisitor_83cf>(this));
         if tag_range.Size() == 1 {
             // The common and simple case: we expect a specific tag.
@@ -2343,6 +2371,9 @@ impl MemoryOptimizationReducer_7f5c {
             tag_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_81a1f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits), ConstOrV_Word32_u32::new(kExternalPointerTagShift as u32));
             let tag = AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_80a27(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(tag_bits));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_aae79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_638d2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(tag), ConstOrV_Word32_u32::new(tag_range.first as u32)), done, branch_hint::kTrue);
+            // TODO(saelo): it would be nicer to abort here with
+            // AbortReason::kExternalPointerTagMismatch. That might require adding a
+            // builtin call here though, which is not currently available.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Unreachable_17c7f(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this))
                     .base_GraphVisitor_32bb
@@ -2359,6 +2390,7 @@ impl MemoryOptimizationReducer_7f5c {
                     .base,
             );
         } else {
+            // Not currently supported. Implement once needed.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         Assembler_GraphVisitor_83cf::BindReachable(Self::Asm::<Assembler_GraphVisitor_83cf>(this), done);

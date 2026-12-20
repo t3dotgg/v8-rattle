@@ -42,6 +42,8 @@ impl InvokeCounter {
 
 pub static InvokeCounter_kCallcount: rt::Global<usize> = rt::Global::new(0);
 
+// Regular C++ use cases.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeWithDestructor {
@@ -129,6 +131,8 @@ impl TypeWithVirtualDestructorChild {
         TypeWithVirtualDestructorBase::dtor(this as *mut TypeWithVirtualDestructorBase);
     }
 }
+
+// Manual dispatch to avoid vtables.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

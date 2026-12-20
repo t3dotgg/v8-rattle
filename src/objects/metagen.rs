@@ -200,7 +200,12 @@ use crate::src::wasm::wasm_objects::{
 };
 use rt::offset_of;
 
-// Only Rust has these. C++ can't ask a class for its private fields.
+// Writes what tools/metagen/metagen.py writes, from the types of the heap
+// objects themselves and not from their declarations in C++: layouts.json,
+// which Torque reads, and instance-types.h, also as a source file of Rust,
+// instance_types_of_classes.rs. Usage: metagen FOLDER
+
+/// Only Rust has these. C++ can't ask a class for its private fields.
 pub unsafe fn HeapObjectLayouts() -> *const i8 {
     let config = [
         ("tagged_size", size_of::<u32>()),

@@ -190,6 +190,9 @@ impl InterpreterAssembler_ctor_Lambda_60 {
 
 impl InterpreterAssembler {
     pub unsafe fn dtor(this: *mut Self) {
+        // If the following check fails the handler does not use the
+        // accumulator in the way described in the bytecode definitions in
+        // bytecodes.h.
         CodeAssembler::UnregisterCallGenerationCallbacks(this as *mut CodeAssembler);
         TypedCodeAssemblerVariable::<Object>::dtor(&raw mut (*this).accumulator_);
         TypedCodeAssemblerVariable::<ExternalReference>::dtor(&raw mut (*this).dispatch_table_);
@@ -199,6 +202,8 @@ impl InterpreterAssembler {
         CodeStubAssembler::dtor(this as *mut CodeStubAssembler);
     }
 
+    /// Returns the frame pointer for the interpreted frame of the function being
+    /// interpreted.
     pub unsafe fn GetInterpretedFramePointer(this: *mut Self) -> TNode<RawPtrT> {
         if !CodeAssemblerVariable::IsBound(&raw const (*this).interpreted_frame_pointer_.base) {
             TypedCodeAssemblerVariable::<RawPtrT>::op_assign(
@@ -218,6 +223,7 @@ impl InterpreterAssembler {
         TypedCodeAssemblerVariable::<RawPtrT>::value(&raw const (*this).interpreted_frame_pointer_)
     }
 
+    /// Returns the offset from the BytecodeArrayPointer of the current bytecode.
     pub unsafe fn BytecodeOffset(this: *mut Self) -> TNode<IntPtrT> {
         if Bytecodes::MakesCallAlongCriticalPath((*this).bytecode_)
             && (*this).made_call_
@@ -236,6 +242,7 @@ impl InterpreterAssembler {
         TypedCodeAssemblerVariable::<IntPtrT>::value(&raw const (*this).bytecode_offset_)
     }
 
+    /// Reload the bytecode offset from the interpreter frame.
     pub unsafe fn ReloadBytecodeOffset(this: *mut Self) -> TNode<IntPtrT> {
         let mut offset = Self::LoadAndUntagRegister(this, Register::bytecode_offset());
         if Self::operand_scale(this) != operand_scale::kSingle {
@@ -250,6 +257,7 @@ impl InterpreterAssembler {
         offset
     }
 
+    /// Save the bytecode offset to the interpreter frame.
     pub unsafe fn SaveBytecodeOffset(this: *mut Self) {
         let mut bytecode_offset = Self::BytecodeOffset(this);
         if Self::operand_scale(this) != operand_scale::kSingle {
@@ -294,6 +302,7 @@ impl InterpreterAssembler {
         }
     }
 
+    /// Returns a pointer to the current function's BytecodeArray object.
     pub unsafe fn BytecodeArrayTaggedPointer(this: *mut Self) -> TNode<BytecodeArray> {
         // Force a re-load of the bytecode array after every call in case the debugger
         // has been activated.
@@ -312,6 +321,7 @@ impl InterpreterAssembler {
         TypedCodeAssemblerVariable::<BytecodeArray>::value(&raw const (*this).bytecode_array_)
     }
 
+    /// Update feedback value embedded in BytecodeArray.
     pub unsafe fn UpdateEmbeddedFeedback_BinaryOperationFeedback(
         this: *mut Self,
         feedback: TNode<Smi>,
@@ -340,6 +350,7 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Returns a pointer to first entry in the interpreter dispatch table.
     pub unsafe fn DispatchTablePointer(this: *mut Self) -> TNode<ExternalReference> {
         if Bytecodes::MakesCallAlongCriticalPath((*this).bytecode_)
             && (*this).made_call_
@@ -363,10 +374,14 @@ impl InterpreterAssembler {
         TypedCodeAssemblerVariable::<ExternalReference>::value(&raw const (*this).dispatch_table_)
     }
 
+    /// Returns the accumulator value without checking whether bytecode
+    /// uses it. This is intended to be used only in dispatch and in
+    /// tracing as these need to bypass accumulator use validity checks.
     pub unsafe fn GetAccumulatorUnchecked(this: *mut Self) -> TNode<Object> {
         TypedCodeAssemblerVariable::<Object>::value(&raw const (*this).accumulator_)
     }
 
+    /// Accumulator.
     pub unsafe fn GetAccumulator(this: *mut Self) -> TNode<Object> {
         (*this).implicit_register_use_ = op_or((*this).implicit_register_use_, implicit_register_use::kReadAccumulator);
         Self::GetAccumulatorUnchecked(this)
@@ -384,6 +399,7 @@ impl InterpreterAssembler {
         TypedCodeAssemblerVariable::<Object>::op_assign(&raw mut (*this).accumulator_, clobber_value);
     }
 
+    /// Context.
     pub unsafe fn GetContext(this: *mut Self) -> TNode<Context> {
         CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
@@ -396,6 +412,7 @@ impl InterpreterAssembler {
         Self::StoreRegister(this, TNode::<Object>::new_T::<Context>(value), Register::current_context());
     }
 
+    /// Context at |depth| in the context chain starting at |context|.
     pub unsafe fn GetContextAtDepth(this: *mut Self, context: TNode<Context>, depth: TNode<Uint32T>) -> TNode<Context> {
         rt::local!(cur_context, TypedCodeAssemblerVariable<Context>);
         TypedCodeAssemblerVariable::<Context>::ctor_T::<{ PhiMachineRepresentationOf_Context }>(
@@ -439,6 +456,7 @@ impl InterpreterAssembler {
             context_search,
             branch_hint::kNone,
         );
+        // Loop until the depth is 0.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, context_search);
         TypedCodeAssemblerVariable::<Uint32T>::op_assign(
             cur_depth,
@@ -489,6 +507,7 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Operations on registers.
     pub unsafe fn RegisterLocation(this: *mut Self, reg: Register) -> TNode<IntPtrT> {
         Self::RegisterLocation_TNode_IntPtrT(
             this,
@@ -496,6 +515,7 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns the offset of register |index| relative to RegisterFilePointer().
     pub unsafe fn RegisterFrameOffset(this: *mut Self, index: TNode<IntPtrT>) -> TNode<IntPtrT> {
         CodeStubAssembler::TimesSystemPointerSize_TNode_IntPtrT(this as *mut CodeStubAssembler, index)
     }
@@ -508,6 +528,7 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Loads from and stores to the interpreter register file.
     pub unsafe fn LoadRegister(this: *mut Self, reg: Register) -> TNode<Object> {
         CodeAssembler::LoadFullTagged_TNode_IntPtrT(
             this as *mut CodeAssembler,
@@ -713,6 +734,7 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns the offset of an operand relative to the current bytecode offset.
     pub unsafe fn OperandOffset(this: *mut Self, operand_index: i32) -> TNode<IntPtrT> {
         CodeAssembler::IntPtrConstant(
             this as *mut CodeAssembler,
@@ -720,6 +742,7 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns zero- or sign-extended to word32 value of the operand.
     pub unsafe fn BytecodeOperandUnsignedByte(this: *mut Self, operand_index: i32) -> TNode<Uint8T> {
         let operand_offset = Self::OperandOffset(this, operand_index);
         CodeAssembler::Load_Uint8T_TNode_WordT(
@@ -746,6 +769,11 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns a value built from an sequence of bytes in the bytecode
+    /// array starting at |relative_offset| from the current bytecode.
+    /// The |result_type| determines the size and signedness.  of the
+    /// value read. This method should only be used on architectures that
+    /// do not support unaligned memory accesses.
     pub unsafe fn BytecodeOperandReadUnaligned(
         this: *mut Self,
         relative_offset: i32,
@@ -759,11 +787,13 @@ impl InterpreterAssembler {
         let msb_type: MachineType = if result_type.IsSigned() { MachineType::Int8() } else { MachineType::Uint8() };
         let kStep: i32 = -1;
         let msb_offset = count.wrapping_sub(1);
-        let mut bytes: [TNode<Word32T>; InterpreterAssembler_BytecodeOperandReadUnaligned_kMaxCount as usize] = {
-            let mut v_1 = rt::room!([TNode<Word32T>; 4]);
-            rt::construct_array(&raw mut v_1 as *mut TNode<Word32T>, 4usize, |e_2| *e_2 = TNode::<Word32T>::new());
-            v_1
-        };
+        // Read the most signicant bytecode into bytes[0] and then in order
+        // down to least significant in bytes[count - 1].
+        let mut bytes =
+            rt::room!([TNode<Word32T>; InterpreterAssembler_BytecodeOperandReadUnaligned_kMaxCount as usize]);
+        rt::construct_array(&raw mut bytes as *mut TNode<Word32T>, rt::len(&raw const bytes), |e_1| {
+            *e_1 = TNode::<Word32T>::new()
+        });
         for i in 0..count {
             let machine_type: MachineType = if i == 0 { msb_type } else { MachineType::Uint8() };
             let offset = CodeAssembler::IntPtrConstant(
@@ -888,6 +918,8 @@ impl InterpreterAssembler {
         }
     }
 
+    /// Returns zero- or sign-extended to word32 value of the operand of
+    /// given size.
     pub unsafe fn BytecodeSignedOperand(
         this: *mut Self,
         operand_index: i32,
@@ -930,26 +962,36 @@ impl InterpreterAssembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Returns the 32-bit unsigned count immediate for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandCount(this: *mut Self, operand_index: i32) -> TNode<Uint32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeUnsignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the 32-bit unsigned flag for bytecode operand |operand_index|
+    /// in the current bytecode.
     pub unsafe fn BytecodeOperandFlag8(this: *mut Self, operand_index: i32) -> TNode<Uint32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeUnsignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the 32-bit unsigned 2-byte flag for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandFlag16(this: *mut Self, operand_index: i32) -> TNode<Uint32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeUnsignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the 32-bit unsigned immediate for bytecode operand |operand_index|
+    /// in the current bytecode.
     pub unsafe fn BytecodeOperandUImm(this: *mut Self, operand_index: i32) -> TNode<Uint32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeUnsignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the word-size unsigned immediate for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandUImmWord(this: *mut Self, operand_index: i32) -> TNode<UintPtrT> {
         CodeAssembler::ChangeUint32ToWord(
             this as *mut CodeAssembler,
@@ -957,15 +999,21 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns the unsigned smi immediate for bytecode operand |operand_index| in
+    /// the current bytecode.
     pub unsafe fn BytecodeOperandUImmSmi(this: *mut Self, operand_index: i32) -> TNode<Smi> {
         CodeStubAssembler::SmiFromUint32(this as *mut CodeStubAssembler, Self::BytecodeOperandUImm(this, operand_index))
     }
 
+    /// Returns the 32-bit signed immediate for bytecode operand |operand_index|
+    /// in the current bytecode.
     pub unsafe fn BytecodeOperandImm(this: *mut Self, operand_index: i32) -> TNode<Int32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeSignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the word-size signed immediate for bytecode operand |operand_index|
+    /// in the current bytecode.
     pub unsafe fn BytecodeOperandImmIntPtr(this: *mut Self, operand_index: i32) -> TNode<IntPtrT> {
         CodeAssembler::ChangeInt32ToIntPtr(
             this as *mut CodeAssembler,
@@ -973,10 +1021,14 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns the smi immediate for bytecode operand |operand_index| in the
+    /// current bytecode.
     pub unsafe fn BytecodeOperandImmSmi(this: *mut Self, operand_index: i32) -> TNode<Smi> {
         CodeStubAssembler::SmiFromInt32(this as *mut CodeStubAssembler, Self::BytecodeOperandImm(this, operand_index))
     }
 
+    /// Returns the word zero-extended index immediate for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandConstantPoolIndex(this: *mut Self, operand_index: i32) -> TNode<UintPtrT> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         CodeAssembler::ChangeUint32ToWord(
@@ -1009,6 +1061,8 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns the smi index immediate for bytecode operand |operand_index|
+    /// in the current bytecode.
     pub unsafe fn BytecodeOperandConstantPoolIndexSmi(this: *mut Self, operand_index: i32) -> TNode<Smi> {
         CodeStubAssembler::SmiTag(
             this as *mut CodeStubAssembler,
@@ -1049,6 +1103,8 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns the TaggedIndex immediate for bytecode operand |operand_index|
+    /// in the current bytecode.
     pub unsafe fn BytecodeOperandConstantPoolIndexTaggedIndex(
         this: *mut Self,
         operand_index: i32,
@@ -1084,16 +1140,22 @@ impl InterpreterAssembler {
         CodeStubAssembler::IntPtrToTaggedIndex(this as *mut CodeStubAssembler, index)
     }
 
+    /// Returns the 32-bit unsigned abort reason immediate for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandAbortReason(this: *mut Self, operand_index: i32) -> TNode<Uint32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeUnsignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the 32-bit unsigned 2-byte embedded feedback for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandEmbeddedFeedback(this: *mut Self, operand_index: i32) -> TNode<Uint32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeUnsignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the word-size sign-extended register index for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandReg(this: *mut Self, operand_index: i32) -> TNode<IntPtrT> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         CodeAssembler::ChangeInt32ToIntPtr(
@@ -1102,11 +1164,15 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns the 32-bit unsigned runtime id immediate for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandRuntimeId(this: *mut Self, operand_index: i32) -> TNode<Uint32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeUnsignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the word zero-extended native context index immediate for bytecode
+    /// operand |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandNativeContextIndex(this: *mut Self, operand_index: i32) -> TNode<UintPtrT> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         CodeAssembler::ChangeUint32ToWord(
@@ -1115,11 +1181,15 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Returns the 32-bit unsigned intrinsic id immediate for bytecode operand
+    /// |operand_index| in the current bytecode.
     pub unsafe fn BytecodeOperandIntrinsicId(this: *mut Self, operand_index: i32) -> TNode<Uint32T> {
         let operand_size = Bytecodes::GetOperandSize((*this).bytecode_, operand_index, Self::operand_scale(this));
         Self::BytecodeUnsignedOperand(this, operand_index, operand_size)
     }
 
+    /// Returns the word-size signed bytecode offset of the operand at
+    /// |operand_index|.
     pub unsafe fn BytecodeOperandOffset(this: *mut Self, operand_index: i32) -> TNode<IntPtrT> {
         CodeAssembler::IntPtrAdd_TNode_IntPtrT(
             this as *mut CodeAssembler,
@@ -1128,6 +1198,7 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Load constant at |index| in the constant pool.
     pub unsafe fn LoadConstantPoolEntry(this: *mut Self, index: TNode<WordT>) -> TNode<Object> {
         let constant_pool = CodeStubAssembler::LoadProtectedPointerField_TrustedFixedArray(
             this as *mut CodeStubAssembler,
@@ -1147,6 +1218,7 @@ impl InterpreterAssembler {
         ))
     }
 
+    /// Load and untag constant at |index| in the constant pool.
     pub unsafe fn LoadAndUntagConstantPoolEntry(this: *mut Self, index: TNode<WordT>) -> TNode<IntPtrT> {
         CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
@@ -1158,11 +1230,15 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Load constant at the index specified in operand |operand_index| from the
+    /// constant pool.
     pub unsafe fn LoadConstantPoolEntryAtOperandIndex(this: *mut Self, operand_index: i32) -> TNode<Object> {
         let index = Self::BytecodeOperandConstantPoolIndex(this, operand_index);
         Self::LoadConstantPoolEntry(this, TNode::<WordT>::new_T::<UintPtrT>(index))
     }
 
+    /// Load and untag constant at the index specified in operand |operand_index|
+    /// from the constant pool.
     pub unsafe fn LoadAndUntagConstantPoolEntryAtOperandIndex(this: *mut Self, operand_index: i32) -> TNode<IntPtrT> {
         CodeStubAssembler::SmiUntag(
             this as *mut CodeStubAssembler,
@@ -1182,6 +1258,8 @@ impl InterpreterAssembler {
         ))
     }
 
+    /// Load the FeedbackVector for the current function. The returned node could
+    /// be undefined.
     pub unsafe fn LoadFeedbackVector(this: *mut Self) -> TNode_Union_FeedbackVector_Undefined {
         CodeAssembler_CheckedNode_Object_1::to_TNode_Union_FeedbackVector_Undefined(
             &mut CodeAssembler::Cast_T::<Object>(
@@ -1192,6 +1270,8 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Saves and restores interpreter bytecode offset to the interpreter stack
+    /// frame when performing a call.
     pub unsafe fn CallPrologue(this: *mut Self) {
         if !Bytecodes::MakesCallAlongCriticalPath((*this).bytecode_) {
             // Bytecodes that make a call along the critical path save the bytecode
@@ -1207,6 +1287,9 @@ impl InterpreterAssembler {
 
     pub unsafe fn CallEpilogue(this: *mut Self) {}
 
+    /// Call JSFunction or Callable |function| with |args| arguments, possibly
+    /// including the receiver depending on |receiver_mode|. After the call returns
+    /// directly dispatches to the next bytecode.
     pub unsafe fn CallJSAndDispatch(
         this: *mut Self,
         function: TNode<JSAny>,
@@ -1240,6 +1323,10 @@ impl InterpreterAssembler {
             op_or((*this).implicit_register_use_, implicit_register_use::kWriteAccumulator);
     }
 
+    /// Call JSFunction or Callable |function| with |arg_count| arguments (not
+    /// including receiver) passed as |args|, possibly including the receiver
+    /// depending on |receiver_mode|. After the call returns directly dispatches to
+    /// the next bytecode.
     pub unsafe fn CallJSAndDispatch_TNode_Word32T(
         this: *mut Self,
         function: TNode<JSAny>,
@@ -1356,6 +1443,9 @@ impl InterpreterAssembler {
             op_or((*this).implicit_register_use_, implicit_register_use::kWriteAccumulator);
     }
 
+    /// Call JSFunction or Callable |function| with |args|
+    /// arguments (not including receiver), and the final argument being spread.
+    /// After the call returns directly dispatches to the next bytecode.
     pub unsafe fn CallJSWithSpreadAndDispatch(
         this: *mut Self,
         function: TNode<JSAny>,
@@ -1422,6 +1512,9 @@ impl InterpreterAssembler_CallJSWithSpreadAndDispatch_Lambda {
 }
 
 impl InterpreterAssembler {
+    /// Call constructor |target| with |args| arguments (not including receiver).
+    /// The |new_target| is the same as the |target| for the new keyword, but
+    /// differs for the super keyword.
     pub unsafe fn Construct(
         this: *mut Self,
         target: TNode<JSAny>,
@@ -1595,6 +1688,10 @@ impl InterpreterAssembler {
         TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 
+    /// Call constructor |target| with |args| arguments (not including
+    /// receiver). The last argument is always a spread. The |new_target| is the
+    /// same as the |target| for the new keyword, but differs for the super
+    /// keyword.
     pub unsafe fn ConstructWithSpread(
         this: *mut Self,
         target: TNode<JSAny>,
@@ -1603,6 +1700,9 @@ impl InterpreterAssembler {
         args: *const InterpreterAssembler_RegListNodePair,
         slot_id: TNode<UintPtrT>,
     ) -> TNode<Object> {
+        // TODO(bmeurer): Unify this with the Construct bytecode feedback
+        // above once we have a way to pass the AllocationSite to the Array
+        // constructor _and_ spread the last argument at the same time.
         // TODO(syg): Is the feedback collection logic here the same as
         // CollectConstructFeedback?
         rt::local!(extra_checks, CodeAssemblerLabel);
@@ -1769,6 +1869,8 @@ impl InterpreterAssembler {
                     mark_megamorphic,
                     goto_hint::kNone,
                 );
+                // Check if the {new_target} is a JSFunction or JSBoundFunction
+                // in the current native context.
                 rt::local!(var_current, TypedCodeAssemblerVariable<HeapObject>);
                 TypedCodeAssemblerVariable::<HeapObject>::ctor_T::<{ PhiMachineRepresentationOf_HeapObject }>(
                     var_current,
@@ -1948,8 +2050,10 @@ impl InterpreterAssembler {
         )
     }
 
-    // TODO(v8:13249): Add a FastConstruct variant to avoid pushing arguments twice
-    // (once here, and once again in construct stub).
+    /// Call constructor |target|, forwarding all arguments in the current JS
+    /// frame.
+    /// TODO(v8:13249): Add a FastConstruct variant to avoid pushing arguments twice
+    /// (once here, and once again in construct stub).
     pub unsafe fn ConstructForwardAllArgs(
         this: *mut Self,
         target: TNode<JSAny>,
@@ -2005,6 +2109,7 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Call runtime function with |args| arguments.
     pub unsafe fn CallRuntimeN<T: Copy>(
         this: *mut Self,
         function_id: TNode<Uint32T>,
@@ -2056,6 +2161,8 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Adjusts the interrupt budget by the provided weight. Returns the new
+    /// budget.
     pub unsafe fn UpdateInterruptBudget(this: *mut Self, weight: TNode<Int32T>) -> TNode<Int32T> {
         let function = Self::LoadFunctionClosure(this);
         let feedback_cell = CodeStubAssembler::LoadObjectField_FeedbackCell(
@@ -2098,6 +2205,7 @@ impl InterpreterAssembler {
         rt::local!(interrupt_check, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(interrupt_check, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _interrupt_check = rt::guard(interrupt_check);
+        // Assert that the weight is positive.
         // Make sure we include the current bytecode in the budget calculation.
         let weight_after_bytecode = CodeAssembler::Int32Add(
             this as *mut CodeAssembler,
@@ -2139,10 +2247,14 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Updates and returns BytecodeOffset() advanced by the current bytecode's
+    /// size. Traces the exit of the current bytecode.
     pub unsafe fn Advance(this: *mut Self) -> TNode<IntPtrT> {
         Self::Advance_i32(this, Self::CurrentBytecodeSize(this))
     }
 
+    /// Updates and returns BytecodeOffset() advanced by delta bytecodes.
+    /// Traces the exit of the current bytecode.
     pub unsafe fn Advance_i32(this: *mut Self, delta: i32) -> TNode<IntPtrT> {
         Self::Advance_TNode_IntPtrT(this, CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, delta as isize))
     }
@@ -2154,6 +2266,7 @@ impl InterpreterAssembler {
         next_offset
     }
 
+    /// Jump to a specific bytecode offset.
     pub unsafe fn JumpToOffset(this: *mut Self, new_bytecode_offset: TNode<IntPtrT>) {
         TypedCodeAssemblerVariable::<IntPtrT>::op_assign(&raw mut (*this).bytecode_offset_, new_bytecode_offset);
         let target_bytecode = CodeAssembler::UncheckedCast::<WordT, RawPtrT>(
@@ -2163,6 +2276,7 @@ impl InterpreterAssembler {
         Self::DispatchToBytecode(this, TNode::<WordT>::new_T::<RawPtrT>(target_bytecode), new_bytecode_offset);
     }
 
+    /// Jump forward relative to the current bytecode by the |jump_offset|.
     pub unsafe fn Jump(this: *mut Self, jump_offset: TNode<IntPtrT>) {
         Self::JumpToOffset(
             this,
@@ -2170,6 +2284,7 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Jump backward relative to the current bytecode by the |jump_offset|.
     pub unsafe fn JumpBackward(this: *mut Self, jump_offset: TNode<IntPtrT>) {
         Self::DecreaseInterruptBudget(
             this,
@@ -2182,6 +2297,9 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Jump forward relative to the current bytecode by |jump_offset| if the
+    /// |condition| is true. Helper function for JumpIfTaggedEqual and
+    /// JumpIfTaggedNotEqual.
     pub unsafe fn JumpConditional(this: *mut Self, condition: TNode<BoolT>, jump_offset: TNode<IntPtrT>) {
         rt::local!(match_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(match_, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -2202,6 +2320,9 @@ impl InterpreterAssembler {
         Self::Dispatch(this);
     }
 
+    /// Jump forward relative to the current bytecode by offest specified in
+    /// operand |operand_index| if the |condition| is true. Helper function for
+    /// JumpIfTaggedEqual and JumpIfTaggedNotEqual.
     pub unsafe fn JumpConditionalByImmediateOperand(this: *mut Self, condition: TNode<BoolT>, operand_index: i32) {
         rt::local!(match_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(match_, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -2226,6 +2347,10 @@ impl InterpreterAssembler {
         Self::Dispatch(this);
     }
 
+    /// Jump forward relative to the current bytecode by offest specified from the
+    /// constant pool if the |condition| is true. The constant's index is specified
+    /// in operand |operand_index|. Helper function for JumpIfTaggedEqualConstant
+    /// and JumpIfTaggedNotEqualConstant.
     pub unsafe fn JumpConditionalByConstantOperand(this: *mut Self, condition: TNode<BoolT>, operand_index: i32) {
         rt::local!(match_, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(match_, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -2247,6 +2372,8 @@ impl InterpreterAssembler {
         Self::Dispatch(this);
     }
 
+    /// Jump forward relative to the current bytecode by |jump_offset| if the
+    /// word values |lhs| and |rhs| are equal.
     pub unsafe fn JumpIfTaggedEqual_TNode_IntPtrT(
         this: *mut Self,
         lhs: TNode<Object>,
@@ -2265,6 +2392,8 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Jump forward relative to the current bytecode by offest specified in
+    /// operand |operand_index| if the word values |lhs| and |rhs| are equal.
     pub unsafe fn JumpIfTaggedEqual(this: *mut Self, lhs: TNode<Object>, rhs: TNode<Object>, operand_index: i32) {
         Self::JumpConditionalByImmediateOperand(
             this,
@@ -2278,6 +2407,9 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Jump forward relative to the current bytecode by offest specified from the
+    /// constant pool if the word values |lhs| and |rhs| are equal.
+    /// The constant's index is specified in operand |operand_index|.
     pub unsafe fn JumpIfTaggedEqualConstant(
         this: *mut Self,
         lhs: TNode<Object>,
@@ -2296,6 +2428,8 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Jump forward relative to the current bytecode by |jump_offset| if the
+    /// word values |lhs| and |rhs| are not equal.
     pub unsafe fn JumpIfTaggedNotEqual_TNode_IntPtrT(
         this: *mut Self,
         lhs: TNode<Object>,
@@ -2314,6 +2448,8 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Jump forward relative to the current bytecode by offest specified in
+    /// operand |operand_index| if the word values |lhs| and |rhs| are not equal.
     pub unsafe fn JumpIfTaggedNotEqual(this: *mut Self, lhs: TNode<Object>, rhs: TNode<Object>, operand_index: i32) {
         Self::JumpConditionalByImmediateOperand(
             this,
@@ -2327,6 +2463,9 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Jump forward relative to the current bytecode by offest specified from the
+    /// constant pool if the word values |lhs| and |rhs| are not equal.
+    /// The constant's index is specified in operand |operand_index|.
     pub unsafe fn JumpIfTaggedNotEqualConstant(
         this: *mut Self,
         lhs: TNode<Object>,
@@ -2345,6 +2484,7 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Load the bytecode at |bytecode_offset|.
     pub unsafe fn LoadBytecode(this: *mut Self, bytecode_offset: TNode<IntPtrT>) -> TNode<WordT> {
         let bytecode = CodeAssembler::Load_Uint8T_TNode_WordT(
             this as *mut CodeAssembler,
@@ -2357,6 +2497,7 @@ impl InterpreterAssembler {
         ))
     }
 
+    /// Load the parameter count of the current function from its BytecodeArray.
     pub unsafe fn LoadParameterCountWithoutReceiver(this: *mut Self) -> TNode<IntPtrT> {
         let parameter_count = CodeStubAssembler::LoadBytecodeArrayParameterCountWithoutReceiver(
             this as *mut CodeStubAssembler,
@@ -2368,6 +2509,9 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Look ahead for short Star and inline it in a branch, including subsequent
+    /// dispatch. Anything after this point can assume that the following
+    /// instruction was not a short Star.
     pub unsafe fn StarDispatchLookahead(this: *mut Self, target_bytecode: TNode<WordT>) {
         rt::local!(do_inline_star, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(do_inline_star, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -2411,6 +2555,8 @@ impl InterpreterAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
     }
 
+    /// Build code for short Star at the current BytecodeOffset() and Advance() to
+    /// the next dispatch offset.
     pub unsafe fn InlineShortStar(this: *mut Self, target_bytecode: TNode<WordT>) {
         let previous_bytecode = (*this).bytecode_;
         let previous_acc_use = (*this).implicit_register_use_;
@@ -2425,6 +2571,7 @@ impl InterpreterAssembler {
         (*this).implicit_register_use_ = previous_acc_use;
     }
 
+    /// Dispatch to the bytecode.
     pub unsafe fn Dispatch(this: *mut Self) {
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
@@ -2438,6 +2585,9 @@ impl InterpreterAssembler {
         Self::DispatchToBytecodeWithOptionalStarLookahead(this, target_bytecode);
     }
 
+    /// Dispatches to |target_bytecode| at BytecodeOffset(). Includes short-star
+    /// lookahead if the current bytecode_ is likely followed by a short-star
+    /// instruction.
     pub unsafe fn DispatchToBytecodeWithOptionalStarLookahead(this: *mut Self, target_bytecode: TNode<WordT>) {
         if Bytecodes::IsStarLookahead((*this).bytecode_, (*this).operand_scale_) {
             Self::StarDispatchLookahead(this, target_bytecode);
@@ -2445,6 +2595,8 @@ impl InterpreterAssembler {
         Self::DispatchToBytecode(this, target_bytecode, Self::BytecodeOffset(this));
     }
 
+    /// Dispatch to |target_bytecode| at |new_bytecode_offset|.
+    /// |target_bytecode| should be equivalent to loading from the offset.
     pub unsafe fn DispatchToBytecode(
         this: *mut Self,
         target_bytecode: TNode<WordT>,
@@ -2458,6 +2610,7 @@ impl InterpreterAssembler {
         Self::DispatchToBytecodeHandlerEntry(this, target_code_entry, new_bytecode_offset);
     }
 
+    /// Dispatch to the bytecode handler with code entry point |handler_entry|.
     pub unsafe fn DispatchToBytecodeHandlerEntry(
         this: *mut Self,
         handler_entry: TNode<RawPtrT>,
@@ -2474,7 +2627,15 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Dispatch bytecode as wide operand variant.
     pub unsafe fn DispatchWide(this: *mut Self, operand_scale: OperandScale) {
+        // Dispatching a wide bytecode requires treating the prefix
+        // bytecode a base pointer into the dispatch table and dispatching
+        // the bytecode that follows relative to this base.
+        //
+        //   Indices 0-255 correspond to bytecodes with operand_scale == 0
+        //   Indices 256-511 correspond to bytecodes with operand_scale == 1
+        //   Indices 512-767 correspond to bytecodes with operand_scale == 2
         let next_bytecode_offset = Self::Advance_i32(this, 1);
         let next_bytecode = Self::LoadBytecode(this, next_bytecode_offset);
         let base_index: TNode<IntPtrT> = match operand_scale {
@@ -2499,7 +2660,26 @@ impl InterpreterAssembler {
         Self::DispatchToBytecodeHandlerEntry(this, target_code_entry, next_bytecode_offset);
     }
 
+    /// Updates the profiler interrupt budget for a return.
     pub unsafe fn UpdateInterruptBudgetOnReturn(this: *mut Self) {
+        // TODO(rmcilroy): Investigate whether it is worth supporting self
+        // optimization of primitive functions like FullCodegen.
+
+        // Update profiling count by the number of bytes between the end of the
+        // current bytecode and the start of the first one, to simulate backedge to
+        // start of function.
+        //
+        // With headers and current offset, the bytecode array layout looks like:
+        //
+        //           <---------- simulated backedge ----------
+        // | header | first bytecode | .... | return bytecode |
+        //  |<------ current offset ------->
+        //  ^ tagged bytecode array pointer
+        //
+        // UpdateInterruptBudget already handles adding the bytecode size to the
+        // length of the back-edge, so we just have to correct for the non-zero offset
+        // of the first bytecode.
+
         let profiling_weight = CodeAssembler::Int32Sub(
             this as *mut CodeAssembler,
             CodeStubAssembler::TruncateIntPtrToInt32(this as *mut CodeStubAssembler, Self::BytecodeOffset(this)),
@@ -2524,6 +2704,7 @@ impl InterpreterAssembler {
         )
     }
 
+    /// Abort with the given abort reason.
     pub unsafe fn Abort(this: *mut Self, abort_reason: AbortReason) {
         let abort_id = CodeAssembler::compiler_SmiConstant_T_668_e27d9(this as *mut CodeAssembler, abort_reason);
         CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<Smi, Object>(
@@ -2569,6 +2750,13 @@ impl InterpreterAssembler {
         osr_state: TNode<Int8T>,
         params: InterpreterAssembler_OnStackReplacementParams,
     ) {
+        // Three cases may cause us to attempt OSR, in the following order:
+        //
+        // 1) Presence of cached OSR Turbofan/Maglev code.
+        // 2) The OSR urgency exceeds the current loop depth - in that case, trigger
+        //    a Turbofan/Maglev OSR compilation.
+        // 3) Presence of cached OSR Sparkplug code.
+
         rt::local!(maybe_target_code, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             maybe_target_code,
@@ -2763,6 +2951,7 @@ impl InterpreterAssembler {
         );
     }
 
+    /// Traces the current bytecode by calling |function_id|.
     pub unsafe fn TraceBytecode(this: *mut Self, function_id: Runtime_FunctionId) {
         CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_TNode_Object_1410::<BytecodeArray, Smi>(
             this as *mut CodeAssembler,
@@ -2774,9 +2963,9 @@ impl InterpreterAssembler {
         );
     }
 
-    // static
     pub unsafe fn TargetSupportsUnalignedAccess() -> bool { true }
 
+    /// Abort if |register_count| is invalid for given register file array.
     pub unsafe fn AbortIfRegisterCountInvalid(
         this: *mut Self,
         parameters_and_registers: TNode<FixedArray>,
@@ -2814,6 +3003,11 @@ impl InterpreterAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, ok);
     }
 
+    /// Backup/restore register file to/from a fixed array of the correct length.
+    /// There is an asymmetry between suspend/export and resume/import.
+    /// - Suspend copies arguments and registers to the generator.
+    /// - Resume copies only the registers from the generator, the arguments
+    ///   are copied by the ResumeGenerator trampoline.
     pub unsafe fn ExportParametersAndRegisterFile(
         this: *mut Self,
         array: TNode<FixedArray>,
@@ -2889,6 +3083,9 @@ impl InterpreterAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done_loop);
         }
         {
+            // Iterate over register file and write values into array.
+            // The mapping of register to array index must match that used in
+            // BytecodeGraphBuilder::VisitResumeGenerator.
             rt::local!(var_index, TypedCodeAssemblerVariable<IntPtrT>);
             TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
                 var_index,
@@ -3218,7 +3415,7 @@ pub struct InterpreterAssembler {
     pub bytecode_array_valid_: bool,
 }
 
-// A RegListNodePair provides an abstraction over lists of registers.
+/// A RegListNodePair provides an abstraction over lists of registers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterAssembler_RegListNodePair {
@@ -3246,23 +3443,23 @@ impl InterpreterAssembler {
     }
 }
 
-// Decrements the bytecode array's interrupt budget by a 32-bit unsigned
-// |weight| and calls Runtime::kInterrupt if counter reaches zero.
+/// Decrements the bytecode array's interrupt budget by a 32-bit unsigned
+/// |weight| and calls Runtime::kInterrupt if counter reaches zero.
 pub type InterpreterAssembler_StackCheckBehavior = u32;
 impl InterpreterAssembler {
     pub const kEnableStackCheck: InterpreterAssembler_StackCheckBehavior = 0;
     pub const kDisableStackCheck: InterpreterAssembler_StackCheckBehavior = 1;
 }
 
-// Attempts to OSR.
+/// Attempts to OSR.
 pub type InterpreterAssembler_OnStackReplacementParams = u32;
 impl InterpreterAssembler {
     pub const kBaselineCodeIsCached: InterpreterAssembler_OnStackReplacementParams = 0;
     pub const kDefault: InterpreterAssembler_OnStackReplacementParams = 1;
 
-    // The BytecodeOffset() is the offset from the ByteCodeArray pointer; to
-    // translate into runtime `BytecodeOffset` (defined in utils.h as the offset
-    // from the start of the bytecode section), this constant has to be applied.
+    /// The BytecodeOffset() is the offset from the ByteCodeArray pointer; to
+    /// translate into runtime `BytecodeOffset` (defined in utils.h as the offset
+    /// from the start of the bytecode section), this constant has to be applied.
     pub const kFirstBytecodeOffset: i32 = BytecodeArray::kHeaderSize - kHeapObjectTag;
 
     #[inline]

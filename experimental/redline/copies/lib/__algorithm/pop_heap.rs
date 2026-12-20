@@ -28,10 +28,11 @@ pub unsafe fn __pop_heap_1002(
     __comp: *mut TunableRegistry_All_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_6a12(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -52,13 +53,14 @@ pub unsafe fn __pop_heap_d52a(
     __comp: *mut DataflowReducer_Reduce_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
         let mut top = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(__first),
-        );
-        let ___top = rt::guard(&raw mut top);
+        ); // create a hole at __first
+        let _top = rt::guard(&raw mut top);
         let mut hole = __floyd_sift_down_00f2(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -82,10 +84,11 @@ pub unsafe fn __pop_heap_faff(
     __comp: *mut __Cr_less_755af<RarityState_Entry>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<RarityState_Entry>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<RarityState_Entry>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_622c(__first, comp_ref, __len);
         __wrap_iter::<*mut RarityState_Entry>::__Cr_op_dec_62b7f(&raw mut __last);
         if __Cr_op_eq_T_T_bc68b::<RarityState_Entry>(hole, __last) {

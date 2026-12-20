@@ -9,8 +9,13 @@ use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::{Tagged_ClearedWeakValue, Tagged_MaybeObject, Tagged_Object, Tagged_Smi};
 use crate::src::objects::tagged_field::TaggedMember_MaybeObject;
+use crate::src::objects::tagged_impl::TaggedImpl;
 
 impl Cell {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).cell_map());
@@ -37,6 +42,7 @@ impl Cell {
         TaggedMember_MaybeObject::ctor_Tagged_ClearedWeakValue(&raw mut (*this).maybe_value_, value);
     }
 
+    /// [maybe_value]: field containing a possibly weak reference to an object.
     #[inline]
     pub unsafe fn maybe_value(this: *const Self) -> Tagged_MaybeObject {
         (*this).maybe_value_.internal_load_const_41185()
@@ -57,16 +63,18 @@ impl Cell {
         );
     }
 
+    /// These strong accessors are for the cases when a Cell is known to contain
+    /// only Objects.
     #[inline]
     pub unsafe fn value(this: *const Self) -> Tagged_Object {
         let v = Self::maybe_value(this);
-        v.base.GetHeapObjectOrSmi()
+        v.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
     }
 
     #[inline]
     pub unsafe fn value_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> Tagged_Object {
         let v = Self::maybe_value_RelaxedLoadTag(this, kRelaxedLoad);
-        v.base.GetHeapObjectOrSmi()
+        v.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
     }
 
     #[inline]

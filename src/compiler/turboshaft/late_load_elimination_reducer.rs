@@ -313,6 +313,7 @@ impl LateLoadEliminationAnalyzer {
                 if (*FixedOpIndexSidetable::<SaturatedUint8>::op_index(&raw mut total_use_counts, *load_idx))
                     .Is(SmallMap_map_OpIndex_OpIndex_4_equal_key::size(int32_truncations) as i32)
                 {
+                    // All uses of this load are int32-truncating loads, so we replace them.
                     let mut begin_2 = SmallMap_map_OpIndex_OpIndex_4_equal_key::begin_const(int32_truncations);
                     let end_2 = SmallMap_map_OpIndex_OpIndex_4_equal_key::end_const(int32_truncations);
                     while !SmallMap_map_OpIndex_OpIndex_4_equal_key_const_iterator::base_op_eq_const_iterator_ref_const_181a5(&raw const begin_2, &raw const end_2) {
@@ -395,8 +396,18 @@ impl LateLoadEliminationAnalyzer {
                     | opcode::kDeoptimizeIf
                     | opcode::kComparison
                     | opcode::kTrapIf
-                    | opcode::kWasmTrap => {}
-                    opcode::kDeoptimize | opcode::kReturn => {}
+                    | opcode::kWasmTrap => {
+                        // We explicitly break for these opcodes so that we don't call
+                        // InvalidateAllNonAliasingInputs on their inputs, since they don't
+                        // really create aliases. (and also, they don't write so it's
+                        // fine to break)
+                    }
+                    opcode::kDeoptimize | opcode::kReturn => {
+                        // We explicitly break for these opcodes so that we don't call
+                        // InvalidateAllNonAliasingInputs on their inputs, since they are block
+                        // terminators without successors, meaning that it's not useful for the
+                        // rest of the analysis to invalidate anything here.
+                    }
                     opcode::kAtomicRMW => {
                         Self::ProcessAtomicRMW(this, op_idx, Operation::Cast::<AtomicRMWOp>(op));
                     }
@@ -426,11 +437,11 @@ impl LateLoadEliminationAnalyzer {
                     | opcode::kMemoryCopy
                     | opcode::kMemoryFill
                     | opcode::kWasmIncCoverageCounter
-                    | opcode::kWasmFXArgBuffer => {
-                        // We explicitly break for those operations that have can_write effects
-                        // but don't actually write, or cannot interfere with load elimination.
-                    }
+                    | opcode::kWasmFXArgBuffer => {}
                     _ => {
+                        // Operations that `can_write` should invalidate the state. All such
+                        // operations should be already handled above, which means that we don't
+                        // need a `if (can_write) { Invalidate(); }` here.
                         rt::check!(!Operation::Effects(op).can_write(), V8_Fatal, c"!op.Effects().can_write()");
                         Self::InvalidateAllNonAliasingInputs(this, op);
                     }
@@ -451,12 +462,12 @@ impl LateLoadEliminationAnalyzer {
     }
 }
 
-// Returns true if replacing a Load with a RegisterRepresentation
-// {expected_reg_rep} and MemoryRepresentation of {expected_loaded_repr} with an
-// operation with RegisterRepresentation {actual} is valid. For instance,
-// replacing an operation that returns a Float64 by one that returns a Word64 is
-// not valid. Similarly, replacing a Tagged with an untagged value is probably
-// not valid because of the GC.
+/// Returns true if replacing a Load with a RegisterRepresentation
+/// {expected_reg_rep} and MemoryRepresentation of {expected_loaded_repr} with an
+/// operation with RegisterRepresentation {actual} is valid. For instance,
+/// replacing an operation that returns a Float64 by one that returns a Word64 is
+/// not valid. Similarly, replacing a Tagged with an untagged value is probably
+/// not valid because of the GC.
 pub unsafe fn RepIsCompatible(
     actual: RegisterRepresentation,
     expected_reg_repr: RegisterRepresentation,
@@ -465,6 +476,15 @@ pub unsafe fn RepIsCompatible(
     if expected_loaded_repr.SizeInBytes()
         != MemoryRepresentation::FromRegisterRepresentation(actual, true).SizeInBytes()
     {
+        // The replacement was truncated when being stored or should be truncated
+        // (or sign-extended) during the load. Since we don't have enough
+        // truncations operators in Turboshaft (eg, we don't have Int32 to Int8
+        // truncation), we just prevent load elimination in this case.
+
+        // TODO(dmercadier): add more truncations operators to Turboshaft, and
+        // insert the correct truncation when there is a mismatch between
+        // {expected_loaded_repr} and {actual}.
+
         return false;
     }
     // Ideally, this should be a DCHECK, since MemoryRepresentation is part of
@@ -517,6 +537,12 @@ impl LateLoadEliminationAnalyzer {
         // loop has set it to something else.
         *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, op_idx) =
             LoadEliminationReplacement::None_();
+        // TODO(dmercadier): if we precisely track maps, then we could know from the
+        // map what we are loading in some cases. For instance, if the elements_kind
+        // of the map is *_DOUBLE_ELEMENTS, then a load at offset
+        // JSObject::kElementsOffset always load a FixedDoubleArray, with map
+        // fixed_double_array_map.
+
         let base = Operation::turboshaft_TryCast_1029_2b969::<ConstantOp, { opcode_ }>(Graph::Get(
             (*this).graph_,
             LoadOp::base(load),
@@ -533,6 +559,8 @@ impl LateLoadEliminationAnalyzer {
         map_OpIndex_5337::__Cr_op_index_OpIndex_ref_ce992(&raw mut (*this).int32_truncated_loads_, &raw const op_idx);
         let existing = MemoryContentTable::Find_LoadTrustedPointerOp_ref(&raw mut (*this).memory_, load);
         if existing.valid() {
+            // All trusted loads have the same representation and they can't alias with
+            // any other loads.
             *FixedOpIndexSidetable::<LoadEliminationReplacement>::op_index(&raw mut (*this).replacements_, op_idx) =
                 LoadEliminationReplacement::LoadElimination(existing);
             return;
@@ -552,6 +580,13 @@ impl LateLoadEliminationAnalyzer {
             // need to invalidate all addresses that could be loaded afterwards with a
             // SeqCst Load.
             MemoryContentTable::InvalidateEverything(&raw mut (*this).memory_);
+            // TODO(manoskouk): The optimized approach (harder to implement, but
+            // eliminates more): We need to add a field allow_seq_cst_replacement to
+            // keys. We set this field to true in the beginning.  Only if this field is
+            // true should a seq_cst load be eliminated. The DisallowSeqCstReplacement
+            // should iterate all valid keys, and set their allow_seq_cst_replacement
+            // bit to false.
+
             // Updating aliases if the value stored was known as non-aliasing.
             Self::InvalidateIfAlias(this, StoreOp::value(store));
             return;
@@ -623,10 +658,10 @@ impl LateLoadEliminationAnalyzer {
         Self::InvalidateIfAlias(this, AtomicRMWOp::value(store));
     }
 
-    // Since we only loosely keep track of what can or can't alias, we assume that
-    // anything that was guaranteed to not alias with anything (because it's in
-    // {non_aliasing_objects_}) can alias with anything when coming back from the
-    // call if it was an argument of the call.
+    /// Since we only loosely keep track of what can or can't alias, we assume that
+    /// anything that was guaranteed to not alias with anything (because it's in
+    /// {non_aliasing_objects_}) can alias with anything when coming back from the
+    /// call if it was an argument of the call.
     pub unsafe fn ProcessCall(this: *mut Self, op_idx: OpIndex, op: *const CallOp) {
         let callee = Graph::Get((*this).graph_, CallOp::callee(op).base) as *const Operation;
         // Some builtins do not create aliases and do not invalidate existing
@@ -669,12 +704,12 @@ impl LateLoadEliminationAnalyzer {
         Self::WipeAllMaps(this);
     }
 
-    // The only time an Allocate should flow into a WordBinop is for Smi checks
-    // (which, by the way, should be removed by MachineOptimizationReducer (since
-    // Allocate never returns a Smi), but there is no guarantee that this happens
-    // before load elimination). So, there is no need to invalidate non-aliases, and
-    // we just DCHECK in this function that indeed, nothing else than a Smi check
-    // happens on non-aliasing objects.
+    /// The only time an Allocate should flow into a WordBinop is for Smi checks
+    /// (which, by the way, should be removed by MachineOptimizationReducer (since
+    /// Allocate never returns a Smi), but there is no guarantee that this happens
+    /// before load elimination). So, there is no need to invalidate non-aliases, and
+    /// we just DCHECK in this function that indeed, nothing else than a Smi check
+    /// happens on non-aliasing objects.
     pub unsafe fn DcheckWordBinop(this: *mut Self, op_idx: OpIndex, binop: *const WordBinopOp) {}
 
     pub unsafe fn InvalidateAllNonAliasingInputs(this: *mut Self, op: *const Operation) {
@@ -828,6 +863,11 @@ impl LateLoadEliminationAnalyzer {
         );
     }
 
+    /// Seals the current snapshot, but discards it. This is used when considering
+    /// whether a loop should be revisited or not: we recompute the loop header's
+    /// snapshots, and then revisit the loop if the snapshots contain
+    /// modifications. If the snapshots are unchanged, we discard them and don't
+    /// revisit the loop.
     pub unsafe fn SealAndDiscard(this: *mut Self) {
         SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
         SnapshotTable_MapMaskAndOr::turboshaft_Seal_94597(&raw mut (*this).object_maps_.base);
@@ -868,6 +908,8 @@ impl LateLoadEliminationAnalyzer {
         );
     }
 
+    /// Returns true if the loop's backedge already has snapshot data (meaning that
+    /// it was already visited).
     pub unsafe fn BackedgeHasSnapshot(this: *const Self, loop_header: *const Block) -> bool {
         __Cr___optional_storage_base_Snapshot_90d5f::__Cr_has_value_const_8f61d(
             detail_FixedSidetable_optional_Snapshot_BlockIndex_93324::op_index_BlockIndex_const(
@@ -877,6 +919,8 @@ impl LateLoadEliminationAnalyzer {
         )
     }
 
+    /// BeginBlock initializes the various SnapshotTables for {block}, and returns
+    /// true if {block} is a loop that should be revisited.
     pub unsafe fn BeginBlock_0(this: *mut Self, block: *const Block) -> bool {
         // Collect the snapshots of all predecessors.
         internal_ZoneVector_Snapshot_1d13f::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
@@ -892,6 +936,8 @@ impl LateLoadEliminationAnalyzer {
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index(p),
                 );
+                // When we visit the loop for the first time, the loop header hasn't
+                // been visited yet, so we ignore it.
                 if !__Cr___optional_storage_base_Snapshot_90d5f::__Cr_has_value_const_8f61d(
                     &raw const pred_snapshots.base.base.base.base.base,
                 ) {
@@ -978,6 +1024,8 @@ impl LateLoadEliminationAnalyzer {
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index(p),
                 );
+                // When we visit the loop for the first time, the loop header hasn't
+                // been visited yet, so we ignore it.
                 if !__Cr___optional_storage_base_Snapshot_90d5f::__Cr_has_value_const_8f61d(
                     &raw const pred_snapshots.base.base.base.base.base,
                 ) {
@@ -1052,9 +1100,9 @@ impl LateLoadEliminationAnalyzer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<const for_loop_revisit: bool> {
-    // The backedge doesn't think that {key} is no-alias, but the loop
-    // header previously thought it was --> need to revisit.
+pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<const FOR_LOOP_REVISIT: bool> {
+    /// The backedge doesn't think that {key} is no-alias, but the loop
+    /// header previously thought it was --> need to revisit.
     pub loop_needs_revisit: *mut bool,
 }
 
@@ -1087,7 +1135,7 @@ impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<true> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<const for_loop_revisit: bool> {
+pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<const FOR_LOOP_REVISIT: bool> {
     pub loop_needs_revisit: *mut bool,
 }
 
@@ -1138,10 +1186,10 @@ impl LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<false> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_847<const for_loop_revisit: bool> {
-    // {key} had a value in the loop header, but the backedge and the forward
-    // edge don't agree on its value, which means that the loop invalidated
-    // some memory data, and thus needs to be revisited.
+pub struct LateLoadEliminationAnalyzer_BeginBlock_Lambda_847<const FOR_LOOP_REVISIT: bool> {
+    /// {key} had a value in the loop header, but the backedge and the forward
+    /// edge don't agree on its value, which means that the loop invalidated
+    /// some memory data, and thus needs to be revisited.
     pub loop_needs_revisit: *mut bool,
 }
 
@@ -1227,7 +1275,7 @@ pub unsafe fn CombineMinMax(a: MapMaskAndOr, b: MapMaskAndOr) -> MapMaskAndOr {
     MapMaskAndOr { or_: a.or_ | b.or_, and_: a.and_ & b.and_ }
 }
 
-// Returns true if {a} and {b} could have a map in common.
+/// Returns true if {a} and {b} could have a map in common.
 #[inline]
 pub unsafe fn CouldHaveSameMap(a: MapMaskAndOr, b: MapMaskAndOr) -> bool {
     (a.and_ & b.or_) == a.and_ && (b.and_ & a.or_) == b.and_
@@ -1278,9 +1326,9 @@ pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, mem: *const Memo
 }
 
 impl MemoryAddress {
-    // We want to be able to eliminate loads with different tagged/compressed
-    // representations. Therefore we canonicalize the representation before
-    // creating a MemoryAddress.
+    /// We want to be able to eliminate loads with different tagged/compressed
+    /// representations. Therefore we canonicalize the representation before
+    /// creating a MemoryAddress.
     #[inline]
     pub unsafe fn Canonicalize(repr: MemoryRepresentation) -> MemoryRepresentation {
         match repr.to_Enum() {
@@ -1295,10 +1343,10 @@ impl MemoryAddress {
 #[derive(Clone, Copy)]
 pub struct KeyData {
     pub mem: MemoryAddress,
-    // Pointers to the previous and the next Keys at the same base.
+    /// Pointers to the previous and the next Keys at the same base.
     pub prev_same_base: *mut turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
     pub next_same_base: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-    // Pointers to either the next/previous Keys at the same offset.
+    /// Pointers to either the next/previous Keys at the same offset.
     pub prev_same_offset: *mut turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
     pub next_same_offset: turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
 }
@@ -1356,9 +1404,9 @@ impl BaseListTraits {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseData {
-    // List of every value at this base that has an offset rather than an index.
+    /// List of every value at this base that has an offset rather than an index.
     pub with_offsets: DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>,
-    // List of every value at this base that has a valid index.
+    /// List of every value at this base that has a valid index.
     pub with_indices: DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseListTraits>,
 }
 
@@ -1391,10 +1439,21 @@ pub struct LoadEliminationReplacement {
 
 pub type LoadEliminationReplacement_Kind = i32;
 pub mod load_elimination_replacement_kind {
+    /// We don't replace the operation
     pub const kNone: i32 = 0;
+    /// We load eliminate a load operation
     pub const kLoadElimination: i32 = 1;
+    /// The following replacements are used for the special case optimization:
+    /// TruncateWord64ToWord32(
+    ///     BitcastTaggedToWordPtrForTagAndSmiBits(Load(x, Tagged)))
+    /// =>
+    /// Load(x, Int32)
+    ///
+    /// Turn a tagged load into a direct int32 load.
     pub const kTaggedLoadToInt32Load: i32 = 2;
+    /// Remove this (now unused) bitcast.
     pub const kTaggedBitcastElimination: i32 = 3;
+    /// Replace truncation by the updated load.
     pub const kInt32TruncationElimination: i32 = 4;
 }
 
@@ -1461,14 +1520,14 @@ pub struct MemoryContentTable {
     pub non_aliasing_objects_: *mut SparseOpIndexSnapshotTable<bool>,
     pub object_maps_: *mut SparseOpIndexSnapshotTable<MapMaskAndOr>,
     pub replacements_: *mut FixedOpIndexSidetable<LoadEliminationReplacement>,
-    // A map containing all of the keys, for fast lookup of a specific
-    // MemoryAddress.
+    /// A map containing all of the keys, for fast lookup of a specific
+    /// MemoryAddress.
     pub all_keys_: ZoneAbslFlatHashMap_MemoryAddress_a987,
-    // Map from base OpIndex to keys associated with this base.
+    /// Map from base OpIndex to keys associated with this base.
     pub base_keys_: ZoneAbslFlatHashMap_OpIndex_BaseData_77c1,
-    // Map from offsets to keys associated with this offset.
+    /// Map from offsets to keys associated with this offset.
     pub offset_keys_: ZoneAbslFlatHashMap_i32_7138,
-    // List of all of the keys that have a valid index.
+    /// List of all of the keys that have a valid index.
     pub index_keys_: DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>,
 }
 
@@ -1525,7 +1584,7 @@ impl MemoryContentTable {
         }
     }
 
-    // Invalidate all previous known memory that could alias with {store}.
+    /// Invalidate all previous known memory that could alias with {store}.
     #[inline]
     pub unsafe fn Invalidate(this: *mut Self, store: *const StoreOp) {
         Self::Invalidate_OpIndex(this, StoreOp::base(store), StoreOp::index(store), (*store).offset);
@@ -1602,7 +1661,7 @@ impl MemoryContentTable {
         }
     }
 
-    // Invalidates all Keys that are not known as non-aliasing.
+    /// Invalidates all Keys that are not known as non-aliasing.
     #[inline]
     pub unsafe fn InvalidateMaybeAliasing(this: *mut Self, base: OptionalOpIndex) {
         let base_maps: MapMaskAndOr = if base.has_value() {
@@ -1770,7 +1829,7 @@ impl MemoryContentTable {
     pub unsafe fn Find_LoadTrustedPointerOp_ref(this: *mut Self, load: *const LoadTrustedPointerOp) -> OpIndex {
         let base = Self::ResolveBase(this, LoadTrustedPointerOp::base(load).base);
         let offset = (*load).offset;
-        let kElementSizeLog2: u8 = 0;
+        let kElementSizeLog2: u8 = 0; // Unused;
         let mem = MemoryAddress::new(
             base,
             OptionalOpIndex::new_OpIndex(OpIndex::Invalid()),
@@ -1807,7 +1866,7 @@ impl MemoryContentTable {
     ) {
         let base = Self::ResolveBase(this, LoadTrustedPointerOp::base(load).base);
         let offset = (*load).offset;
-        let kElementSizeLog2: u8 = 0;
+        let kElementSizeLog2: u8 = 0; // Unused;
         if (*load).kind.is_immutable() {
             Self::InsertImmutable(
                 this,
@@ -1860,12 +1919,12 @@ impl MemoryContentTable {
         }
     }
 
-    // To avoid pathological execution times, we cap the maximum number of
-    // keys we track. This is safe, because *not* tracking objects (even
-    // though we could) only makes us miss out on possible optimizations.
-    // TODO(dmercadier/jkummerow): Find a more elegant solution to keep
-    // execution time in check. One example of a test case can be found in
-    // crbug.com/v8/14370.
+    /// To avoid pathological execution times, we cap the maximum number of
+    /// keys we track. This is safe, because *not* tracking objects (even
+    /// though we could) only makes us miss out on possible optimizations.
+    /// TODO(dmercadier/jkummerow): Find a more elegant solution to keep
+    /// execution time in check. One example of a test case can be found in
+    /// crbug.com/v8/14370.
     pub const kMaxKeys: usize = 10000;
 
     #[inline]
@@ -2158,23 +2217,23 @@ pub struct LateLoadEliminationAnalyzer {
     pub broker_: *mut JSHeapBroker,
     pub raw_base_assumption_: LateLoadEliminationAnalyzer_RawBaseAssumption,
     pub replacements_: FixedOpIndexSidetable<LoadEliminationReplacement>,
-    // We map: Load-index -> Change-index -> Bitcast-index
+    /// We map: Load-index -> Change-index -> Bitcast-index
     pub int32_truncated_loads_: map_OpIndex_5337,
-    // TODO(dmercadier): {non_aliasing_objects_} tends to be weak for
-    // backing-stores, because they are often stored into an object right after
-    // being created, and often don't have other aliases throughout their
-    // lifetime. It would be more useful to have a more precise tracking of
-    // aliases. Storing a non-aliasing object into a potentially-aliasing one
-    // probably always means that the former becomes potentially-aliasing.
-    // However, storing a non-aliasing object into another non-aliasing object
-    // should be reasonably not-too-hard to track.
+    /// TODO(dmercadier): {non_aliasing_objects_} tends to be weak for
+    /// backing-stores, because they are often stored into an object right after
+    /// being created, and often don't have other aliases throughout their
+    /// lifetime. It would be more useful to have a more precise tracking of
+    /// aliases. Storing a non-aliasing object into a potentially-aliasing one
+    /// probably always means that the former becomes potentially-aliasing.
+    /// However, storing a non-aliasing object into another non-aliasing object
+    /// should be reasonably not-too-hard to track.
     pub non_aliasing_objects_: SparseOpIndexSnapshotTable<bool>,
     pub object_maps_: SparseOpIndexSnapshotTable<MapMaskAndOr>,
     pub memory_: MemoryContentTable,
     pub block_to_snapshot_mapping_: FixedBlockSidetable<__Cr_optional_15d95<LateLoadEliminationAnalyzer_Snapshot>>,
-    // {predecessor_alias_napshots_}, {predecessor_maps_snapshots_} and
-    // {predecessor_memory_snapshots_} are used as temporary vectors when starting
-    // to process a block. We store them as members to avoid reallocation.
+    /// {predecessor_alias_napshots_}, {predecessor_maps_snapshots_} and
+    /// {predecessor_memory_snapshots_} are used as temporary vectors when starting
+    /// to process a block. We store them as members to avoid reallocation.
     pub predecessor_alias_snapshots_: internal_ZoneVector_Snapshot_1d13f,
     pub predecessor_maps_snapshots_: internal_ZoneVector_Snapshot_e0308,
     pub predecessor_memory_snapshots_: internal_ZoneVector_Snapshot_c8fb9,
@@ -2271,7 +2330,7 @@ pub struct turboshaft_LateLoadEliminationReducer_19d5f<T> {
     pub base: T,
     pub broker: *mut JSHeapBroker,
     pub matcher_: *const OperationMatcher,
-    // Only wasm needs NaNs to be deterministic.
+    /// Only wasm needs NaNs to be deterministic.
     pub ensure_deterministic_nan: bool,
     pub raw_base_assumption_: LateLoadEliminationAnalyzer_RawBaseAssumption,
     pub analyzer_: LateLoadEliminationAnalyzer,

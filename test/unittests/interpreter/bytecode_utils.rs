@@ -13,7 +13,7 @@ pub struct BytecodeUtils {
 }
 
 impl BytecodeUtils {
-    // Expose raw RegisterList construction to tests.
+    /// Expose raw RegisterList construction to tests.
     #[inline]
     pub unsafe fn NewRegisterList(first_reg_index: i32, register_count: i32) -> RegisterList {
         RegisterList::new_i32(first_reg_index, register_count)

@@ -48,7 +48,7 @@ use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::{OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5, op_or};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::processed_feedback::{ElementAccessFeedback, NamedAccessFeedback, ProcessedFeedback};
-use crate::src::compiler::simplified_operator::{FieldAccess, SimplifiedOperatorBuilder};
+use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::write_barrier_kind::kMapWriteBarrier;
 use crate::src::execution::isolate::Isolate;
@@ -541,6 +541,7 @@ impl JSGenericLowering {
         Self::ReplaceWithBuiltinCall(this, node, builtin::AsyncFunctionAwait);
     }
 
+    /// Helpers to replace existing nodes with a generic call.
     pub unsafe fn ReplaceWithBuiltinCall(this: *mut Self, node: *mut Node, builtin: Builtin) {
         let flags = FrameStateFlagForCall(node);
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -645,7 +646,9 @@ impl JSGenericLowering {
         Self::ReplaceWithBuiltinCall(this, node, builtin_without_feedback);
     }
 
+    /// Binary ops.
     pub unsafe fn LowerJSAdd(this: *mut Self, node: *mut Node) {
+        // Binary ops.
         Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Add, builtin::Add_WithFeedback);
     }
 
@@ -698,7 +701,9 @@ impl JSGenericLowering {
         Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Subtract, builtin::Subtract_WithFeedback);
     }
 
+    /// Compare ops.
     pub unsafe fn LowerJSEqual(this: *mut Self, node: *mut Node) {
+        // Compare ops.
         Self::ReplaceBinaryOpWithBuiltinCall(this, node, builtin::Equal, builtin::Equal_WithEmbeddedFeedback);
     }
 
@@ -752,9 +757,9 @@ impl JSGenericLowering {
     }
 }
 
-// The megamorphic load/store builtin can be used as a performance optimization
-// in some cases - unlike the full builtin, the megamorphic builtin does fewer
-// checks and does not collect feedback.
+/// The megamorphic load/store builtin can be used as a performance optimization
+/// in some cases - unlike the full builtin, the megamorphic builtin does fewer
+/// checks and does not collect feedback.
 pub unsafe fn ShouldUseMegamorphicAccessBuiltin(
     source: *const FeedbackSource,
     name: OptionalRef<NameRef>,
@@ -961,39 +966,33 @@ impl JSGenericLowering {
         // Node inputs: receiver, home object, FeedbackVector.
         // LoadSuperIC expects: receiver, lookup start object, name, slot,
         // FeedbackVector.
-        let home_object_map: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Operator_ptr_T_Node_ptr_Node_ptr_70::<Object>(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(JSGraph::simplified(Self::jsgraph(this)), {
-                    t_1 = AccessBuilder::ForMap(
-                        kMapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                    );
-                    &raw const t_1
-                }),
-                n.home_object(),
-                effect,
-                control,
-            );
-            effect
-        };
-        let home_object_proto: *mut Node = {
-            let mut t_2 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(JSGraph::simplified(Self::jsgraph(this)), {
-                    t_2 = AccessBuilder::ForMapPrototype();
-                    &raw const t_2
-                }),
-                home_object_map,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Operator_ptr_T_Node_ptr_Node_ptr_70::<Object>(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                JSGraph::simplified(Self::jsgraph(this)),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            ),
+            n.home_object(),
+            effect,
+            control,
+        );
+        let home_object_map = effect;
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                JSGraph::simplified(Self::jsgraph(this)),
+                &AccessBuilder::ForMapPrototype(),
+            ),
+            home_object_map,
+            effect,
+            control,
+        );
+        let home_object_proto = effect;
         Node::ReplaceInput(n.base.base.op_arrow(), JSLoadNamedFromSuperNode::HomeObjectIndex(), home_object_proto);
         NodeProperties::ReplaceEffectInput(node, effect, 0);
+        // If the code below will be used for the invalid feedback case, it needs to
+        // be double-checked that the FeedbackVector parameter will be the
+        // UndefinedConstant.
         Node::InsertInput(
             node,
             Self::zone(this),
@@ -1068,6 +1067,16 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn LowerJSGetIterator(this: *mut Self, node: *mut Node) {
+        // TODO(v8:9625): Currently, the GetIterator operator is desugared in the
+        // native context specialization phase. Thus, the following generic lowering
+        // is not reachable unless that phase is disabled (e.g. for
+        // native-context-independent code).
+        // We can add a check in native context specialization to avoid desugaring
+        // the GetIterator operator when feedback is megamorphic. This would reduce
+        // the size of the compiled code as it would insert 1 call to the builtin
+        // instead of 2 calls resulting from the generic lowering of the LoadNamed
+        // and Call operators.
+
         let n = JSGetIteratorNode::new(node);
         let p = n.Parameters();
         let load_slot = MachineGraph::TaggedIndexConstant(
@@ -1424,23 +1433,17 @@ impl JSGenericLowering {
         let active_function = NodeProperties::GetValueInput(node, 0);
         let mut effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
-        let function_map: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(JSGraph::simplified(Self::jsgraph(this)), {
-                    t_1 = AccessBuilder::ForMap(
-                        kMapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                    );
-                    &raw const t_1
-                }),
-                active_function,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                JSGraph::simplified(Self::jsgraph(this)),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            ),
+            active_function,
+            effect,
+            control,
+        );
+        let function_map = effect;
         AdvancedReducer::RelaxControls(this as *mut AdvancedReducer, node, std::ptr::null_mut::<Node>());
         Node::ReplaceInput(node, 0, function_map);
         Node::ReplaceInput(node, 1, effect);
@@ -1468,20 +1471,29 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn LowerJSHasContextExtension(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn LowerJSLoadContextNoCell(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn LowerJSLoadContext(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSLoadContext(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn LowerJSStoreContextNoCell(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn LowerJSStoreContext(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSStoreContext(this: *mut Self, node: *mut Node) {
+        // Eliminated in context specialization.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn LowerJSCreate(this: *mut Self, node: *mut Node) {
         Self::ReplaceWithBuiltinCall(this, node, builtin::FastNewObject);
@@ -1515,6 +1527,9 @@ impl JSGenericLowering {
             Operator::properties(Node::op(node)),
             stub_call_mode::kCallCodeObject,
         );
+        // If this fails, we might need to update the parameter reordering code
+        // to ensure that the additional arguments passed via stack are pushed
+        // between top of stack and JS arguments.
         let stub_code = JSGraph::ArrayConstructorStubConstant(Self::jsgraph(this)).to_Node_ptr();
         let stub_arity = MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, JSParameterCount(arity));
         let site = CreateArrayParameters::site(p);
@@ -1536,28 +1551,36 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn LowerJSCreateArrayIterator(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn LowerJSCreateAsyncFunctionObject(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn LowerJSCreateCollectionIterator(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn LowerJSCreateBoundFunction(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn LowerJSObjectIsArray(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSObjectIsArray(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn LowerJSCreateObject(this: *mut Self, node: *mut Node) {
         Self::ReplaceWithBuiltinCall(this, node, builtin::CreateObjectWithoutProperties);
     }
 
     pub unsafe fn LowerJSCreateStringWrapper(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -1631,14 +1654,19 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn LowerJSCreateStringIterator(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn LowerJSCreateKeyValueArray(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn LowerJSCreatePromise(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSCreatePromise(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn LowerJSCreateTypedArray(this: *mut Self, node: *mut Node) {
         Self::ReplaceWithBuiltinCall(this, node, builtin::CreateTypedArray);
@@ -1897,12 +1925,15 @@ impl JSGenericLowering {
         Self::ReplaceWithRuntimeCall(this, node, Runtime::kPushBlockContext, -1);
     }
 
-    // TODO(jgruber,v8:8888): Should this collect feedback?
+    /// TODO(jgruber,v8:8888): Should this collect feedback?
     pub unsafe fn LowerJSConstructForwardVarargs(this: *mut Self, node: *mut Node) {
         let p = *ConstructForwardVarargsParametersOf(Node::op(node));
         let arg_count = p.arity().wrapping_sub(2) as i32;
         let flags = FrameStateFlagForCall(node);
         let callable = CodeFactory::ConstructForwardVarargs(Self::isolate(this));
+        // If this fails, we might need to update the parameter reordering code
+        // to ensure that the additional arguments passed via stack are pushed
+        // between top of stack and JS arguments.
         let call_descriptor = Linkage::GetStubCallDescriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -1925,6 +1956,8 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn LowerJSConstructForwardAllArgs(this: *mut Self, node: *mut Node) {
+        // Inlined JSConstructForwardAllArgs are reduced earlier in the pipeline in
+        // JSCallReducer.
         let n = JSConstructNodeBase::<1003>::compiler_new_Node_ptr_a5509(node);
         // Call a builtin for forwarding the arguments of non-inlined (i.e. outermost)
         // frames.
@@ -1971,6 +2004,8 @@ impl JSGenericLowering {
         Node::InsertInput(node, Self::zone(this), 0, stub_code);
         Node::InsertInput(node, Self::zone(this), 3, stub_arity);
         Node::InsertInput(node, Self::zone(this), 4, receiver);
+        // After: {code, target, new_target, arity, receiver, ...args}.
+
         NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
     }
 }
@@ -1987,6 +2022,9 @@ impl JSGenericLowering {
             .wrapping_sub(JSGenericLowering_LowerJSConstructWithArrayLike_kArgumentList)
             .wrapping_add(JSGenericLowering_LowerJSConstructWithArrayLike_kReceiver);
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::ConstructWithArrayLike);
+        // If this fails, we might need to update the parameter reordering code
+        // to ensure that the additional arguments passed via stack are pushed
+        // between top of stack and JS arguments.
         let call_descriptor = Linkage::GetStubCallDescriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -2001,6 +2039,8 @@ impl JSGenericLowering {
         Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
         Node::InsertInput(node, Self::zone(this), 0, stub_code);
         Node::InsertInput(node, Self::zone(this), 4, receiver);
+        // After: {code, target, new_target, arguments_list, receiver}.
+
         NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
     }
 }
@@ -2019,6 +2059,9 @@ impl JSGenericLowering {
             .wrapping_add(JSGenericLowering_LowerJSConstructWithSpread_kReceiver)
             .wrapping_sub(JSGenericLowering_LowerJSConstructWithSpread_kTheSpread);
         let callable = CodeFactory::ConstructWithSpread(Self::isolate(this));
+        // If this fails, we might need to update the parameter reordering code
+        // to ensure that the additional arguments passed via stack are pushed
+        // between top of stack and JS arguments.
         let call_descriptor = Linkage::GetStubCallDescriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -2041,12 +2084,15 @@ impl JSGenericLowering {
         Node::InsertInput(node, Self::zone(this), 3, stub_arity);
         Node::InsertInput(node, Self::zone(this), 4, spread);
         Node::InsertInput(node, Self::zone(this), 5, receiver);
+        // After: {code, target, new_target, arity, spread, receiver, ...args}.
+
         NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
     }
 }
 
 pub const JSGenericLowering_LowerJSConstructWithSpread_kReceiver: i32 = 1;
 
+/// Included in `arg_count`.
 pub const JSGenericLowering_LowerJSConstructWithSpread_kTheSpread: i32 = 1;
 
 impl JSGenericLowering {
@@ -2120,10 +2166,15 @@ impl JSGenericLowering {
             JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code()));
         let receiver = JSCallNodeBase::<999>::receiver(&raw const n).to_Node_ptr();
         let arguments_list = JSCallOrConstructNode::Argument(&raw const n.base, 0).to_Node_ptr();
+        // Shuffling inputs.
+        // Before: {target, receiver, arguments_list, vector}.
+
         Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
         Node::InsertInput(node, Self::zone(this), 0, stub_code);
         Node::ReplaceInput(node, 2, arguments_list);
         Node::ReplaceInput(node, 3, receiver);
+        // After: {code, target, arguments_list, receiver}.
+
         NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
     }
 }
@@ -2142,6 +2193,9 @@ impl JSGenericLowering {
             .wrapping_sub(JSGenericLowering_LowerJSCallWithSpread_kTheSpread)
             .wrapping_add(JSGenericLowering_LowerJSCallWithSpread_kReceiver);
         let callable = CodeFactory::CallWithSpread(Self::isolate(this));
+        // If this fails, we might need to update the parameter reordering code
+        // to ensure that the additional arguments passed via stack are pushed
+        // between top of stack and JS arguments.
         let call_descriptor = Linkage::GetStubCallDescriptor(
             Self::zone(this),
             &callable.descriptor(),
@@ -2157,11 +2211,16 @@ impl JSGenericLowering {
             Self::jsgraph(this) as *mut MachineGraph,
             JSParameterCount(arg_count.wrapping_sub(JSGenericLowering_LowerJSCallWithSpread_kTheSpread)),
         );
+        // Shuffling inputs.
+        // Before: {target, receiver, ...args, spread, vector}.
+
         Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
         let spread = Node::RemoveInput(node, JSCallOrConstructNode::LastArgumentIndex(&raw const n.base));
         Node::InsertInput(node, Self::zone(this), 0, stub_code);
         Node::InsertInput(node, Self::zone(this), 2, stub_arity);
         Node::InsertInput(node, Self::zone(this), 3, spread);
+        // After: {code, target, arity, spread, receiver, ...args}.
+
         NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
     }
 }
@@ -2176,12 +2235,18 @@ impl JSGenericLowering {
         Self::ReplaceWithRuntimeCall(this, node, (*p).id(), (*p).arity() as i32);
     }
 
-    // Will be lowered in SimplifiedLowering.
+    /// Will be lowered in SimplifiedLowering.
     pub unsafe fn LowerJSWasmCall(this: *mut Self, node: *mut Node) {}
 
-    pub unsafe fn LowerJSForInPrepare(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSForInPrepare(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
-    pub unsafe fn LowerJSForInNext(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSForInNext(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn LowerJSForOfNext(this: *mut Self, node: *mut Node) {
         let n = JSForOfNextNode::new(node);
@@ -2191,37 +2256,59 @@ impl JSGenericLowering {
         Self::ReplaceWithBuiltinCall(this, node, builtin::ForOfNext);
     }
 
-    pub unsafe fn LowerJSLoadMessage(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSLoadMessage(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
-    pub unsafe fn LowerJSStoreMessage(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSStoreMessage(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
-    pub unsafe fn LowerJSLoadModule(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSLoadModule(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
-    pub unsafe fn LowerJSStoreModule(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSStoreModule(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn LowerJSGetImportMeta(this: *mut Self, node: *mut Node) {
         Self::ReplaceWithRuntimeCall(this, node, Runtime::kGetImportMetaObject, -1);
     }
 
-    pub unsafe fn LowerJSGeneratorStore(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSGeneratorStore(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn LowerJSGeneratorRestoreContinuation(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn LowerJSGeneratorRestoreContextNoCell(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn LowerJSGeneratorRestoreInputOrDebugPos(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
     pub unsafe fn LowerJSGeneratorRestoreRegister(this: *mut Self, node: *mut Node) {
+        // Eliminated in typed lowering.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn LowerJSStackCheck(this: *mut Self, node: *mut Node) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn LowerJSStackCheck(this: *mut Self, node: *mut Node) {
+        // Lowered later in Turboshaft.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn LowerJSDebugger(this: *mut Self, node: *mut Node) {
         Self::ReplaceWithRuntimeCall(this, node, Runtime::kHandleDebuggerStatement, -1);
@@ -2244,7 +2331,7 @@ impl JSGenericLowering {
     }
 }
 
-// Lowers JS-level operators to runtime and IC calls in the "generic" case.
+/// Lowers JS-level operators to runtime and IC calls in the "generic" case.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSGenericLowering {

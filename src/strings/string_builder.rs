@@ -40,7 +40,7 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, 
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl ReplacementStringBuilder {
-    // static
+    /// Caution: Callers must ensure the builder has enough capacity.
     #[inline]
     pub unsafe fn AddSubjectSlice_FixedArrayBuilder_ptr(builder: *mut FixedArrayBuilder, from: i32, to: i32) {
         let length = to.wrapping_sub(from);
@@ -65,7 +65,7 @@ impl ReplacementStringBuilder {
 
     #[inline]
     pub unsafe fn AddSubjectSlice(this: *mut Self, from: i32, to: i32) {
-        Self::EnsureCapacity(this, 2);
+        Self::EnsureCapacity(this, 2); // Subject slices are encoded with up to two smis.
         Self::AddSubjectSlice_FixedArrayBuilder_ptr(&raw mut (*this).array_builder_, from, to);
         Self::IncrementCharacterCount(this, to.wrapping_sub(from) as u32);
     }
@@ -265,7 +265,7 @@ impl IncrementalStringBuilder {
         Self::AppendString(this, str_);
     }
 
-    // Change encoding to two-byte.
+    /// Change encoding to two-byte.
     #[inline(always)]
     pub unsafe fn ChangeEncoding(this: *mut Self) {
         Self::ShrinkCurrentPart(this);
@@ -276,6 +276,7 @@ impl IncrementalStringBuilder {
     #[inline(always)]
     pub unsafe fn factory(this: *mut Self) -> *mut Factory { Isolate::factory((*this).isolate_) }
 
+    /// Shrink current part to the right size.
     #[inline(always)]
     pub unsafe fn ShrinkCurrentPart(this: *mut Self) {
         Self::set_current_part(
@@ -401,6 +402,8 @@ pub unsafe fn StringBuilderConcatHelper_u16(
     }
 }
 
+/// Returns the result length of the concatenation.
+/// On illegal argument, -1 is returned.
 pub unsafe fn StringBuilderConcatLength(
     special_length: i32,
     fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
@@ -466,6 +469,7 @@ pub unsafe fn StringBuilderConcatLength(
             return -1;
         }
         if increment > String_::kMaxLength.wrapping_sub(position as u32) {
+            // Provoke throw on allocation.
             return kMaxInt;
         }
         position = position.wrapping_add(increment as i32);
@@ -485,12 +489,16 @@ impl FixedArrayBuilder {
         );
         (*this).length_ = 0;
         (*this).has_non_smi_elements_ = false;
+        // Require a non-zero initial size. Ensures that doubling the size to
+        // extend the array will work.
     }
 
     pub unsafe fn ctor_DirectHandle_FixedArray(this: *mut Self, backing_store: DirectHandle<FixedArray>) {
         (*this).array_ = backing_store;
         (*this).length_ = 0;
         (*this).has_non_smi_elements_ = false;
+        // Require a non-zero initial size. Ensures that doubling the size to
+        // extend the array will work.
     }
 
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
@@ -503,7 +511,8 @@ impl FixedArrayBuilder {
         (*this).has_non_smi_elements_ = false;
     }
 
-    // static
+    /// Creates a FixedArrayBuilder which allocates its backing store lazily when
+    /// EnsureCapacity is called.
     pub unsafe fn Lazy(isolate: *mut Isolate) -> Self {
         rt::local!(v_1, Self);
         Self::ctor(v_1, isolate);
@@ -599,6 +608,8 @@ impl ReplacementStringBuilder {
         (*this).character_count_ = 0;
         (*this).is_one_byte_ =
             String_::IsOneByteRepresentation(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        // Require a non-zero initial size. Ensures that doubling the size to
+        // extend the array will work.
     }
 
     pub unsafe fn EnsureCapacity(this: *mut Self, elements: u32) {
@@ -715,6 +726,7 @@ impl IncrementalStringBuilder {
 
     pub unsafe fn HasValidCurrentIndex(this: *const Self) -> bool { (*this).current_index_ < (*this).part_length_ }
 
+    /// Add the current part to the accumulator.
     pub unsafe fn Accumulate(this: *mut Self, new_part: DirectHandle<String_>) {
         let new_accumulator: DirectHandle<String_>;
         if String_::length(Self::accumulator(this).op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -732,6 +744,7 @@ impl IncrementalStringBuilder {
         Self::set_accumulator(this, new_accumulator);
     }
 
+    /// Finish the current part and allocate a new part.
     pub unsafe fn Extend(this: *mut Self) {
         Self::Accumulate(this, Self::current_part(this));
         if (*this).part_length_ <= Self::kMaxPartLength / Self::kPartLengthGrowthFactor {
@@ -768,10 +781,10 @@ impl IncrementalStringBuilder {
         Self::Accumulate(this, Self::current_part(this));
         if (*this).overflowed_ {
             if should_throw == kThrowOnError {
-                let isolate__ = (*this).isolate_;
+                let isolate = (*this).isolate_;
                 Isolate::Throw(
-                    isolate__,
-                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                    isolate,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
@@ -788,10 +801,10 @@ impl IncrementalStringBuilder {
         MaybeDirectHandle::<String_>::new_T_259::<String_>(Self::accumulator(this))
     }
 
-    // Short strings can be copied directly to {current_part_}.
-    // Requires the IncrementalStringBuilder to either have two byte encoding or
-    // the incoming string to have one byte representation "underneath" (The
-    // one byte check requires the string to be flat).
+    /// Short strings can be copied directly to {current_part_}.
+    /// Requires the IncrementalStringBuilder to either have two byte encoding or
+    /// the incoming string to have one byte representation "underneath" (The
+    /// one byte check requires the string to be flat).
     pub unsafe fn CanAppendByCopy(this: *mut Self, string: DirectHandle<String_>) -> bool {
         let representation_ok = (*this).encoding_ == String_::TWO_BYTE_ENCODING
             || (String_::IsFlat(string.op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -854,11 +867,13 @@ impl IncrementalStringBuilder {
             return;
         }
         Self::ShrinkCurrentPart(this);
-        (*this).part_length_ = Self::kInitialPartLength;
-        Self::Extend(this);
+        (*this).part_length_ = Self::kInitialPartLength; // Allocate conservatively.
+        Self::Extend(this); // Attach current part and allocate new part.
         Self::Accumulate(this, string);
     }
 
+    /// Appends {string} if its length is less than {max_length}, otherwise
+    /// appends that prefix plus "<...>". Useful for error messages.
     pub unsafe fn AppendStringCapped(this: *mut Self, mut string: DirectHandle<String_>, max_length: u32) {
         if String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) <= max_length {
             Self::AppendString_DirectHandle_String_(this, string);
@@ -887,8 +902,8 @@ impl FixedArrayBuilder {
     #[inline]
     pub unsafe fn array(this: *mut Self) -> DirectHandle<FixedArray> { (*this).array_ }
 
-    // The functions return an alias instead of uint32_t to force appropriate
-    // conversions at the callsites.
+    /// The functions return an alias instead of uint32_t to force appropriate
+    /// conversions at the callsites.
     #[inline]
     pub unsafe fn length(this: *mut Self) -> StrongAlias<HeapObjectSizeTag, u32> {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_feac3((*this).length_)
@@ -962,6 +977,6 @@ impl IncrementalStringBuilder {
 
     pub const kPartLengthGrowthFactor: i32 = 2;
 
-    // sizeof(string) includes \0.
+    /// sizeof(string) includes \0.
     pub const kIntToStringViewBufferSize: i32 = (size_of::<[i8; 12]>() - 1) as i32;
 }

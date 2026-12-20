@@ -82,17 +82,45 @@ impl UntypedFixtureDriver {
         (*this).vptr = &raw const UntypedFixtureDriver_VTABLE.0.0.slots as *const rt::Table;
     }
 
+    // DESIGN - FuzzTest runtime and fixture driver should follow the protocol
+    // below to run a fuzz test and its iterations:
+    //
+    // For any fuzz test, runtime calls `RunFuzzTest(run_test)` {
+    //   Fixture driver sets up the per-test fixture;
+    //   Fixture driver calls `run_test` {
+    //     Runtime runs fuzzing loop - for each iteration, runtime calls
+    //     `RunFuzzTestIteration(run_iteration)` {
+    //       Fixture driver sets up per-iteration fixture;
+    //       Fixture driver calls `run_iteration` {
+    //         Runtime calls `Test(...)` {
+    //           Fixture driver runs the property function;
+    //         }
+    //       }
+    //       Fixture driver tears down the per-iteration fixture;
+    //     }
+    //   }
+    //   Fixture driver tears down the per-test fixture;
+    // }
+    //
+    // The reason for the nested callbacks is to support complex setup e.g.
+    // where the fixutre needs to run the test in a thread whose lifetime
+    // is limited within the setup.
+
+    /// SetUp-Run-TearDowns a fuzz test using a move-only callback which should be
+    /// called once and only once.
     pub unsafe fn RunFuzzTest(this: *mut Self, run_test: *mut AnyInvocable<Impl_fn>) {
         Impl_fn::call(run_test as *mut Impl_fn);
     }
 
+    /// SetUp-Run-TearDowns a test iteration using a move-only callback which
+    /// should be called once and only once.
     pub unsafe fn RunFuzzTestIteration(this: *mut Self, run_iteration: *mut AnyInvocable<Impl_fn>) {
         Impl_fn::call(run_iteration as *mut Impl_fn);
     }
 }
 
-// The interface for test fixtures with setup and teardown methods that need to
-// be explicitly called by the testing framework.
+/// The interface for test fixtures with setup and teardown methods that need to
+/// be explicitly called by the testing framework.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixtureWithExplicitSetUp_vtable {
@@ -213,9 +241,9 @@ impl UntypedFixtureDriver {
     pub unsafe fn new() -> Self { Self { vptr: &raw const UntypedFixtureDriver_VTABLE.0.0.slots as *const rt::Table } }
 }
 
-// Typed subinterface with functionality that depends on knowing `ValueType`.
-// `SeedProvider` is the type of the function returning dynamically initialized
-// seeds.
+/// Typed subinterface with functionality that depends on knowing `ValueType`.
+/// `SeedProvider` is the type of the function returning dynamically initialized
+/// seeds.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedFixtureDriver<ValueType> {
@@ -1645,17 +1673,17 @@ pub unsafe fn ForceVectorForStringView<Src: Copy>(src: *mut Src) -> *mut Src {
     src
 }
 
-// Specialization for `TargetFunction = void(BaseFixture::*)(Args...)`
-//
-// The new type parameters are:
-//   - `BaseFixture` -- the class from which `Fixture` is derived and which has
-//                      the target function.
-//   - `Args...` -- the types of the target function's parameters.
+/// Specialization for `TargetFunction = void(BaseFixture::*)(Args...)`
+///
+/// The new type parameters are:
+///   - `BaseFixture` -- the class from which `Fixture` is derived and which has
+///                      the target function.
+///   - `Args...` -- the types of the target function's parameters.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_FixtureDriver_24c93<Fixture, T> {
     pub base: TypedFixtureDriver<T>,
-    // The fixture managed by the fixture driver.
+    /// The fixture managed by the fixture driver.
     pub fixture_: __Cr_unique_ptr_3dab3<Fixture, __Cr_default_delete_b7b17<Fixture>>,
     pub target_function_: rt::MemberFn,
     pub _of: std::marker::PhantomData<T>,
@@ -3685,12 +3713,12 @@ impl FixtureDriver_Test_Lambda_267<SimdCrossCompilerDeterminismTest, tuple_WasmO
     }
 }
 
-// Specialization for `Fixture = NoFixture`.
-// This is used for FUZZ_TEST invocations that do not require a fixture.
-// TargetFunction must be `void(*)(Args...)`
-//
-// The new type parameters are:
-//   - `Args...` -- the types of the target function's parameters.
+/// Specialization for `Fixture = NoFixture`.
+/// This is used for FUZZ_TEST invocations that do not require a fixture.
+/// TargetFunction must be `void(*)(Args...)`
+///
+/// The new type parameters are:
+///   - `Args...` -- the types of the target function's parameters.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_FixtureDriver_9bf09<TargetFunction, T> {
@@ -4052,8 +4080,8 @@ impl FixtureDriver_1bca_Test_Lambda {
     }
 }
 
-// The fixture driver for "NoFixture", which is the tag used for the FUZZ_TEST
-// macro that uses no fixtures. No fixture is created.
+/// The fixture driver for "NoFixture", which is the tag used for the FUZZ_TEST
+/// macro that uses no fixtures. No fixture is created.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_FixtureDriverImpl_62b41<TargetFunction, T> {
@@ -4260,8 +4288,8 @@ impl FixtureDriverImpl_095c {
     }
 }
 
-// The fixture driver for test fixtures with explicit setup that assume the
-// "per-fuzz-test" semantics.
+/// The fixture driver for test fixtures with explicit setup that assume the
+/// "per-fuzz-test" semantics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_FixtureDriverImpl_8bc2b<Fixture, T> {

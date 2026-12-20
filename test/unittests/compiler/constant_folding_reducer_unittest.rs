@@ -1875,6 +1875,9 @@ impl ConstantFoldingReducerTest_ParameterWithUndefined_Test {
     pub unsafe fn dtor(this: *mut Self) { ConstantFoldingReducerTest::dtor(this as *mut ConstantFoldingReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ToBoolean
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantFoldingReducerTest_ToBooleanWithFalsish_Test {
@@ -1917,6 +1920,8 @@ impl ConstantFoldingReducerTest_ToBooleanWithFalsish_Test {
         ConstantFoldingReducerTest::ctor(this as *mut ConstantFoldingReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const ConstantFoldingReducerTest_ToBooleanWithFalsish_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ToBoolean
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

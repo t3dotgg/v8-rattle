@@ -127,9 +127,9 @@ impl BitcastElider {
     pub unsafe fn Reduce(this: *mut Self) { Self::ProcessGraph(this); }
 }
 
-// Elide all the Bitcast and TruncateInt64ToInt32 nodes which are required by
-// MachineGraphVerifier. This avoid generating redundant move instructions in
-// instruction selection phase.
+/// Elide all the Bitcast and TruncateInt64ToInt32 nodes which are required by
+/// MachineGraphVerifier. This avoid generating redundant move instructions in
+/// instruction selection phase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitcastElider {

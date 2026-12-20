@@ -214,6 +214,7 @@ impl StringBuilder_DontLeak_Test {
         let on_stack = StringBuilder::start(sb);
         StringBuilder::allocate(sb, kMoreThanStackBufferSize);
         let on_heap = StringBuilder::start(sb);
+        // If this fails, then kMoreThanStackBufferSize was too small.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_const_i8_ptr_const_i8_ptr(

@@ -10,6 +10,9 @@
 
 use crate::imports::{exception_VTABLE, std__dtor_3cda0};
 
+// On all other platforms, we define our own std::exception and std::bad_exception types
+// regardless of whether exceptions are turned on as a language feature.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct exception {

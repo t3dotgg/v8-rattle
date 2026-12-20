@@ -10,6 +10,10 @@ use crate::tools::debug_helper::debug_helper::TypeCheckResult;
 use crate::tools::debug_helper::get_object_properties::{GetTypedObjectForString_StringGetDispatcher, TypedObject};
 
 impl String_ {
+    /// Similar to the above, but using instance type. Since there is no
+    /// string to cast, the dispatcher has static methods for handling
+    /// each concrete type.
+    /// TODO(leszeks): Remove this, preferring DispatchToSpecificType instead.
     #[inline]
     pub unsafe fn DispatchToSpecificTypeWithoutCast_224d(
         ret: *mut TypedObject,

@@ -38,7 +38,7 @@ impl minstd_rand {
         (*this).__x_ = if __s % 0x7fffffff == 0 { 1 } else { __s % 0x7fffffff };
     }
 
-    // generating functions
+    /// generating functions
     #[inline]
     pub unsafe fn call(this: *mut Self) -> usize {
         (*this).__x_ = __lce_ta_48271_0_c56d::next((*this).__x_ as u64) as usize;

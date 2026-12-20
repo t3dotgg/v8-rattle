@@ -94,7 +94,7 @@ pub unsafe fn Regs() -> *mut __Cr_deque_04573<FuzzTest> {
     *Regs_reg.p()
 }
 
-// We use a deque because FuzzTest is not copyable/movable.
+/// We use a deque because FuzzTest is not copyable/movable.
 pub static Regs_reg: rt::Global<*mut __Cr_deque_04573<FuzzTest>> = rt::Global::zeroed();
 
 pub static Regs_reg_guard: rt::StaticGuard = rt::StaticGuard::new();

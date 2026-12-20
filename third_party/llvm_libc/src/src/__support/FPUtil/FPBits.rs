@@ -39,23 +39,28 @@ impl FPLayout_2 {
     pub const FRACTION_LEN: i32 = Self::SIG_LEN;
 }
 
-// FPStorage derives useful constants from the FPLayout above.
+/// FPStorage derives useful constants from the FPLayout above.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPStorage<const fp_type: i32, T> {
-    // The floating point number representation as an unsigned integer.
+pub struct FPStorage<const FP_TYPE: i32, T> {
+    /// The floating point number representation as an unsigned integer.
     pub bits: T,
 }
 
 impl FPStorage<1, u32> {
+    /// The exponent bias. Always positive.
     pub const internal_EXP_BIAS_9ae97: i32 = ((1u32 << (FPLayout_1::EXP_LEN as u32 - 1)) - 1) as i32;
 
+    /// The bit pattern that keeps only the *significand* part.
     pub const internal_SIG_MASK_ce3e9: u32 = 0x7fffff;
 
+    /// The bit pattern that keeps only the *exponent* part.
     pub const internal_EXP_MASK_3fa08: u32 = 0x7f800000;
 
+    /// The bit pattern that keeps only the *sign* part.
     pub const internal_SIGN_MASK_13314: u32 = 2147483648;
 
+    /// The bit pattern that keeps only the *exponent + significand* part.
     pub const internal_EXP_SIG_MASK_d13a0: u32 = 0x7fffffff;
 
     #[inline]
@@ -67,6 +72,7 @@ impl FPStorage<1, u32> {
     #[inline]
     pub unsafe fn internal_new_d6720() -> Self { Self { bits: 0 } }
 
+    /// Observers
     #[inline]
     pub unsafe fn internal_exp_bits_const_3e3b6(self) -> u32 { self.bits & Self::internal_EXP_MASK_3fa08 }
 
@@ -76,6 +82,7 @@ impl FPStorage<1, u32> {
     #[inline]
     pub unsafe fn internal_exp_sig_bits_const_1eefb(self) -> u32 { self.bits & Self::internal_EXP_SIG_MASK_d13a0 }
 
+    /// Parts
     #[inline]
     pub unsafe fn internal_biased_exponent_const_faaad(self) -> FPStorage_BiasedExponent<1> {
         FPStorage_BiasedExponent::<1>::new(
@@ -100,10 +107,16 @@ impl FPStorage<2, usize> {
 
     pub const internal_EXP_SIG_MASK_53066: usize = 0x7fffffffffffffff;
 
+    /// The bit pattern that keeps only the *sign + exponent + significand* part.
     pub const FP_MASK: usize = usize::MAX;
 
+    /// The bit pattern that keeps only the *fraction* part.
+    /// i.e., the *significand* without the leading one.
     pub const FRACTION_MASK: usize = 0xfffffffffffff;
 
+    /// Merge bits from 'a' and 'b' values according to 'mask'.
+    /// Use 'a' bits when corresponding 'mask' bits are zeroes and 'b' bits when
+    /// corresponding bits are ones.
     #[inline]
     pub unsafe fn merge(a: usize, b: usize, mask: usize) -> usize {
         // https://graphics.stanford.edu/~seander/bithacks.html#MaskedMerge
@@ -174,15 +187,15 @@ impl FPStorage<2, usize> {
     }
 }
 
-// A stongly typed integer that prevents mixing and matching integers with
-// different semantics.
+/// A stongly typed integer that prevents mixing and matching integers with
+/// different semantics.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPStorage_TypedInt<const fp_type: i32, T> {
+pub struct FPStorage_TypedInt<const FP_TYPE: i32, T> {
     pub value: T,
 }
 
-impl<const fp_type: i32, T: Copy> FPStorage_TypedInt<fp_type, T> {
+impl<const FP_TYPE: i32, T: Copy> FPStorage_TypedInt<FP_TYPE, T> {
     #[inline]
     pub unsafe fn new(value: T) -> Self { Self { value } }
 
@@ -190,7 +203,7 @@ impl<const fp_type: i32, T: Copy> FPStorage_TypedInt<fp_type, T> {
     pub unsafe fn internal_to_storage_type_const_cf02f(self) -> T { self.value }
 }
 
-impl<const fp_type: i32> FPStorage_TypedInt<fp_type, i32> {
+impl<const FP_TYPE: i32> FPStorage_TypedInt<FP_TYPE, i32> {
     #[inline]
     pub unsafe fn to_i32(self) -> i32 { self.value }
 }
@@ -204,25 +217,25 @@ impl FPStorage_TypedInt<2, u32> {
 }
 
 #[inline]
-pub unsafe fn op_eq<const fp_type: i32>(
-    a: FPStorage_TypedInt<fp_type, i32>,
-    b: FPStorage_TypedInt<fp_type, i32>,
+pub unsafe fn op_eq<const FP_TYPE: i32>(
+    a: FPStorage_TypedInt<FP_TYPE, i32>,
+    b: FPStorage_TypedInt<FP_TYPE, i32>,
 ) -> bool {
     a.value == b.value
 }
 
-// An opaque type to store a floating point exponent.
-// We define special values but it is valid to create arbitrary values as long
-// as they are in the range [min, max].
+/// An opaque type to store a floating point exponent.
+/// We define special values but it is valid to create arbitrary values as long
+/// as they are in the range [min, max].
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPStorage_Exponent<const fp_type: i32> {
-    pub base: FPStorage_TypedInt<fp_type, i32>,
+pub struct FPStorage_Exponent<const FP_TYPE: i32> {
+    pub base: FPStorage_TypedInt<FP_TYPE, i32>,
 }
 
-impl<const fp_type: i32> FPStorage_Exponent<fp_type> {
+impl<const FP_TYPE: i32> FPStorage_Exponent<FP_TYPE> {
     #[inline]
-    pub unsafe fn new(p1: i32) -> Self { Self { base: FPStorage_TypedInt::<fp_type, i32>::new(p1) } }
+    pub unsafe fn new(p1: i32) -> Self { Self { base: FPStorage_TypedInt::<FP_TYPE, i32>::new(p1) } }
 
     #[inline]
     pub unsafe fn subnormal<const N: i32>() -> Self { Self::new(-N) }
@@ -242,36 +255,37 @@ impl FPStorage_Exponent<2> {
     pub unsafe fn inf() -> Self { Self::new(FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 1) }
 }
 
-// An opaque type to store a floating point biased exponent.
-// We define special values but it is valid to create arbitrary values as long
-// as they are in the range [zero, bits_all_ones].
-// Values greater than bits_all_ones are truncated.
+/// An opaque type to store a floating point biased exponent.
+/// We define special values but it is valid to create arbitrary values as long
+/// as they are in the range [zero, bits_all_ones].
+/// Values greater than bits_all_ones are truncated.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPStorage_BiasedExponent<const fp_type: i32> {
-    pub base: FPStorage_TypedInt<fp_type, u32>,
+pub struct FPStorage_BiasedExponent<const FP_TYPE: i32> {
+    pub base: FPStorage_TypedInt<FP_TYPE, u32>,
 }
 
-impl<const fp_type: i32> FPStorage_BiasedExponent<fp_type> {
+impl<const FP_TYPE: i32> FPStorage_BiasedExponent<FP_TYPE> {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: FPStorage_TypedInt::<fp_type, u32>::new(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: FPStorage_TypedInt::<FP_TYPE, u32>::new(p1) } }
 
     #[inline]
-    pub unsafe fn new_Exponent<const N: i32>(exp: FPStorage_Exponent<fp_type>) -> Self {
-        Self { base: FPStorage_TypedInt::<fp_type, u32>::new(exp.base.to_i32().wrapping_add(N) as u32) }
+    pub unsafe fn new_Exponent<const N: i32>(exp: FPStorage_Exponent<FP_TYPE>) -> Self {
+        Self { base: FPStorage_TypedInt::<FP_TYPE, u32>::new(exp.base.to_i32().wrapping_add(N) as u32) }
     }
 
+    /// Cast operator to get convert from BiasedExponent to Exponent.
     #[inline]
-    pub unsafe fn to_Exponent<const N: i32>(self) -> FPStorage_Exponent<fp_type> {
-        FPStorage_Exponent::<fp_type>::new((self.base.value as i32).wrapping_sub(N))
+    pub unsafe fn to_Exponent<const N: i32>(self) -> FPStorage_Exponent<FP_TYPE> {
+        FPStorage_Exponent::<FP_TYPE>::new((self.base.value as i32).wrapping_sub(N))
     }
 }
 
-// An opaque type to store a floating point significand.
-// We define special values but it is valid to create arbitrary values as long
-// as they are in the range [zero, bits_all_ones].
-// Note that the semantics of the Significand are implementation dependent.
-// Values greater than bits_all_ones are truncated.
+/// An opaque type to store a floating point significand.
+/// We define special values but it is valid to create arbitrary values as long
+/// as they are in the range [zero, bits_all_ones].
+/// Note that the semantics of the Significand are implementation dependent.
+/// Values greater than bits_all_ones are truncated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FPStorage_2_Significand {
@@ -299,13 +313,13 @@ pub unsafe fn op_or(a: FPStorage_2_Significand, b: FPStorage_2_Significand) -> F
     )
 }
 
-// This layer defines all functions that are specific to how the the floating
-// point type is encoded. It enables constructions, modification and observation
-// of values manipulated as 'StorageType'.
+/// This layer defines all functions that are specific to how the the floating
+/// point type is encoded. It enables constructions, modification and observation
+/// of values manipulated as 'StorageType'.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPRepSem<const fp_type: i32, RetT, T> {
-    pub base: FPStorage<fp_type, T>,
+pub struct FPRepSem<const FP_TYPE: i32, RetT, T> {
+    pub base: FPStorage<FP_TYPE, T>,
     pub _of: std::marker::PhantomData<RetT>,
 }
 
@@ -317,6 +331,7 @@ impl FPRepSem_1_FPBits_f32 {
         Self { base: FPStorage::<1, u32>::internal_new_d6720(), _of: std::marker::PhantomData }
     }
 
+    /// Observers
     #[inline]
     pub unsafe fn internal_is_zero_const_4b248(self) -> bool { self.base.internal_exp_sig_bits_const_1eefb() == 0 }
 
@@ -330,6 +345,8 @@ impl FPRepSem_1_FPBits_f32 {
             ))
     }
 
+    /// Returns the mantissa with the implicit bit set iff the current
+    /// value is a valid normal number.
     #[inline]
     pub unsafe fn internal_get_explicit_mantissa_const_e3c95(self) -> u32 {
         if self.internal_is_subnormal_const_b2366() {
@@ -352,6 +369,7 @@ impl FPRepSem_2_FPBits_f64 {
         Self { base: FPStorage::<2, usize>::new_usize(p1), _of: std::marker::PhantomData }
     }
 
+    /// Builders
     #[inline]
     pub unsafe fn zero(sign: Sign) -> FPBits_f64 {
         FPBits_f64::new_usize_0(FPStorage::<2, usize>::encode_Sign(
@@ -489,23 +507,23 @@ impl FPRepSem_2_FPBits_f64 {
     }
 }
 
-// 'FPRepImpl' is the bottom of the class hierarchy that only deals with
-// 'FPType'. The operations dealing with specific float semantics are
-// implemented by 'FPRepSem' above and specialized when needed.
-//
-// The 'RetT' type is being propagated up to 'FPRepSem' so that the functions
-// creating new values (Builders) can return the appropriate type. That is, when
-// creating a value through 'FPBits' below the builder will return an 'FPBits'
-// value.
-// FPBits<float>::zero(); // returns an FPBits<>
-//
-// When we don't care about specific C++ floating point type we can use
-// 'FPRep' and specify the 'FPType' directly.
-// FPRep<FPType::IEEE754_Binary32:>::zero() // returns an FPRep<>
+/// 'FPRepImpl' is the bottom of the class hierarchy that only deals with
+/// 'FPType'. The operations dealing with specific float semantics are
+/// implemented by 'FPRepSem' above and specialized when needed.
+///
+/// The 'RetT' type is being propagated up to 'FPRepSem' so that the functions
+/// creating new values (Builders) can return the appropriate type. That is, when
+/// creating a value through 'FPBits' below the builder will return an 'FPBits'
+/// value.
+/// FPBits<float>::zero(); // returns an FPBits<>
+///
+/// When we don't care about specific C++ floating point type we can use
+/// 'FPRep' and specify the 'FPType' directly.
+/// FPRep<FPType::IEEE754_Binary32:>::zero() // returns an FPRep<>
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPRepImpl<const fp_type: i32, RetT, T> {
-    pub base: FPRepSem<fp_type, RetT, T>,
+pub struct FPRepImpl<const FP_TYPE: i32, RetT, T> {
+    pub base: FPRepSem<FP_TYPE, RetT, T>,
     pub _of: std::marker::PhantomData<RetT>,
 }
 
@@ -514,11 +532,18 @@ pub type FPRepImpl_1_FPBits_f32 = FPRepImpl<1, FPBits_f32, u32>;
 pub type FPRepImpl_2_FPBits_f64 = FPRepImpl<2, FPBits_f64, usize>;
 
 impl FPRepImpl_1_FPBits_f32 {
+    /// CTors
     #[inline]
     pub unsafe fn internal_new_01cb6() -> Self {
         Self { base: FPRepSem_1_FPBits_f32::internal_new_957a0(), _of: std::marker::PhantomData }
     }
 
+    /// If the number is subnormal, the exponent is treated as if it were the
+    /// minimum exponent for a normal number. This is to keep continuity between
+    /// the normal and subnormal ranges, but it causes problems for functions where
+    /// values are calculated from the exponent, since just subtracting the bias
+    /// will give a slightly incorrect result. Additionally, zero has an exponent
+    /// of zero, and that should actually be treated as zero.
     #[inline]
     pub unsafe fn internal_get_explicit_exponent_const_1b004(self) -> i32 {
         let mut exponent = self
@@ -550,9 +575,11 @@ impl FPRepImpl_2_FPBits_f64 {
         Self { base: FPRepSem_2_FPBits_f64::new_usize(x), _of: std::marker::PhantomData }
     }
 
+    /// Representation
     #[inline]
     pub unsafe fn uintval(self) -> usize { self.base.base.bits & FPStorage::<2, usize>::FP_MASK }
 
+    /// Modifiers
     #[inline]
     pub unsafe fn abs(self) -> FPBits_f64 {
         FPBits_f64::new_usize_0(self.base.base.bits & FPStorage::<2, usize>::internal_EXP_SIG_MASK_53066)
@@ -612,6 +639,15 @@ impl FPRepImpl_2_FPBits_f64 {
     #[inline]
     pub unsafe fn get_mantissa(self) -> usize { self.base.base.bits & FPStorage::<2, usize>::FRACTION_MASK }
 
+    /// Unsafe function to create a floating point representation.
+    /// It simply packs the sign, biased exponent and mantissa values without
+    /// checking bound nor normalization.
+    ///
+    /// WARNING: For X86 Extended Precision, implicit bit needs to be set correctly
+    /// in the 'mantissa' by the caller.  This function will not check for its
+    /// validity.
+    ///
+    /// FIXME: Use an uint32_t for 'biased_exp'.
     #[inline]
     pub unsafe fn create_value(sign: Sign, biased_exp: usize, mantissa: usize) -> FPBits_f64 {
         FPBits_f64::new_usize_0(FPStorage::<2, usize>::encode_Sign(
@@ -622,19 +658,20 @@ impl FPRepImpl_2_FPBits_f64 {
     }
 }
 
+/// Comparison
 #[inline]
 pub unsafe fn op_eq_FPRepImpl_2_FPBits_f64(a: FPRepImpl_2_FPBits_f64, b: FPRepImpl_2_FPBits_f64) -> bool {
     a.uintval() == b.uintval()
 }
 
-// -----------------------------------------------------------------------------
-//                               **** WARNING ****
-// This interface is shared with libc++, if you change this interface you need
-// to update it in both libc and libc++. You should also be careful when adding
-// dependencies to this file, since it needs to build for all libc++ targets.
-// -----------------------------------------------------------------------------
-// A generic class to manipulate C++ floating point formats.
-// It derives its functionality to FPRepImpl above.
+/// -----------------------------------------------------------------------------
+///                               **** WARNING ****
+/// This interface is shared with libc++, if you change this interface you need
+/// to update it in both libc and libc++. You should also be careful when adding
+/// dependencies to this file, since it needs to build for all libc++ targets.
+/// -----------------------------------------------------------------------------
+/// A generic class to manipulate C++ floating point formats.
+/// It derives its functionality to FPRepImpl above.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FPBits<T, const N: i32, U> {
@@ -659,6 +696,7 @@ impl FPBits_f64 {
         Self { base: FPRepImpl_2_FPBits_f64::new_usize(x), _of: std::marker::PhantomData }
     }
 
+    /// Floating-point conversions.
     #[inline]
     pub unsafe fn get_val(this: *const Self) -> f64 { bit_cast::<usize, f64>(&raw const (*this).base.base.base.bits) }
 }

@@ -64,10 +64,10 @@ impl ConservativeTracedHandlesMarkingVisitor {
     }
 }
 
-// Marking visitor for conservatively marking handles creates through
-// `TracedHandles`. The visitor assumes that pointers (on stack, or
-// conservatively scanned on-heap) may point into traced handle nodes which
-// requires them to be kept alive.
+/// Marking visitor for conservatively marking handles creates through
+/// `TracedHandles`. The visitor assumes that pointers (on stack, or
+/// conservatively scanned on-heap) may point into traced handle nodes which
+/// requires them to be kept alive.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeTracedHandlesMarkingVisitor {

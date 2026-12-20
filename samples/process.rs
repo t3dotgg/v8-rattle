@@ -67,8 +67,13 @@ use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::src::libplatform::default_platform::{NewDefaultPlatform, PumpMessageLoop};
 
-// *
-// A simplified http request.
+// These interfaces represent an existing request processing interface.
+// The idea is to imagine a real application that uses these interfaces
+// and then add scripting capabilities that allow you to interact with
+// the objects through JavaScript.
+
+/// *
+/// A simplified http request.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HttpRequest_vtable {
@@ -110,8 +115,8 @@ impl HttpRequest {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// The abstract superclass of http request processors.
+/// *
+/// The abstract superclass of http request processors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HttpRequestProcessor_vtable {
@@ -150,8 +155,8 @@ impl HttpRequestProcessor {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// An http request processor that is scriptable using JavaScript.
+/// *
+/// An http request processor that is scriptable using JavaScript.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsHttpRequestProcessor {
@@ -192,8 +197,8 @@ pub static JsHttpRequestProcessor_VTABLE: rt::Const<(rt::VTable<JsHttpRequestPro
     },));
 
 impl JsHttpRequestProcessor {
-    // Creates a new processor that processes requests by invoking the
-    // Process function of the JavaScript script given as an argument.
+    /// Creates a new processor that processes requests by invoking the
+    /// Process function of the JavaScript script given as an argument.
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, script: Local<String_>) -> Self {
         let mut this = Self {
@@ -210,6 +215,10 @@ impl JsHttpRequestProcessor {
     #[inline]
     pub unsafe fn GetIsolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
 }
+
+// -------------------------
+// --- P r o c e s s o r ---
+// -------------------------
 
 pub unsafe fn LogCallback(info: *const FunctionCallbackInfo<Value>) {
     if FunctionCallbackInfo::<Value>::Length(info) < 1 {
@@ -230,7 +239,7 @@ pub unsafe fn LogCallback(info: *const FunctionCallbackInfo<Value>) {
 }
 
 impl JsHttpRequestProcessor {
-    // Execute the script and fetch the Process method.
+    /// Execute the script and fetch the Process method.
     pub unsafe fn Initialize(this: *mut Self, opts: *mut map_string_string, output: *mut map_string_string) -> bool {
         // Create a handle scope to hold the temporary references.
         let _handle_scope = rt::scoped(HandleScope::new(Self::GetIsolate(this)));
@@ -323,6 +332,8 @@ impl JsHttpRequestProcessor {
         true
     }
 
+    /// Execute the script associated with this processor and extract the
+    /// Process function.  Returns true if this succeeded, otherwise false.
     pub unsafe fn ExecuteScript(this: *mut Self, script: Local<String_>) -> bool {
         let _handle_scope = rt::scoped(HandleScope::new(Self::GetIsolate(this)));
         // We're just about to compile the script; set up an error handler to
@@ -361,6 +372,8 @@ impl JsHttpRequestProcessor {
         true
     }
 
+    /// Wrap the options and output map in a JavaScript objects and
+    /// install it in the global namespace as 'options' and 'output'.
     pub unsafe fn InstallMaps(this: *mut Self, opts: *mut map_string_string, output: *mut map_string_string) -> bool {
         let _handle_scope = rt::scoped(HandleScope::new(Self::GetIsolate(this)));
         // Wrap the map object in a JavaScript wrapper
@@ -459,13 +472,19 @@ pub unsafe fn start_JsHttpRequestProcessor_map_template_() {
     rt::at_exit!(JsHttpRequestProcessor_map_template_.p());
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+// -----------------------------------
+// --- A c c e s s i n g   M a p s ---
+// -----------------------------------
+
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kMapTag: u16 = 6;
 
 impl JsHttpRequestProcessor {
-    // Utility function that wraps a C++ http request object in a
-    // JavaScript object.
+    /// Utility methods for wrapping C++ objects as JavaScript objects,
+    /// and going back again.
+    /// Utility function that wraps a C++ http request object in a
+    /// JavaScript object.
     pub unsafe fn WrapMap(this: *mut Self, obj: *mut map_string_string) -> Local<Object> {
         // Local scope for temporary handles.
         rt::local!(handle_scope, EscapableHandleScope);
@@ -506,8 +525,8 @@ impl JsHttpRequestProcessor {
         EscapableHandleScope::Escape::<Object>(handle_scope, result)
     }
 
-    // Utility function that extracts the C++ map pointer from a wrapper
-    // object.
+    /// Utility function that extracts the C++ map pointer from a wrapper
+    /// object.
     pub unsafe fn UnwrapMap(obj: Local<Object>) -> *mut map_string_string {
         let field = Object::GetInternalField(Local::<Object>::op_arrow(&raw const obj), 0)
             .v8_As_const_432_fa655::<Value>()
@@ -517,8 +536,8 @@ impl JsHttpRequestProcessor {
     }
 }
 
-// Convert a JavaScript string to a std::string.  To not bother too
-// much with string encodings we just use ascii.
+/// Convert a JavaScript string to a std::string.  To not bother too
+/// much with string encodings we just use ascii.
 pub unsafe fn ObjectToString(ret: *mut string, isolate: *mut Isolate, value: Local<Value>) {
     rt::local!(utf8_value, String__Utf8Value);
     String__Utf8Value::ctor(utf8_value, isolate, value);
@@ -527,6 +546,7 @@ pub unsafe fn ObjectToString(ret: *mut string, isolate: *mut Isolate, value: Loc
 }
 
 impl JsHttpRequestProcessor {
+    /// Callbacks that access maps
     pub unsafe fn MapGet(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
         if Value::IsSymbol(Local::<Name>::op_arrow(&raw const name) as *const Value) {
             return intercepted::kNo;
@@ -640,12 +660,16 @@ impl JsHttpRequestProcessor {
     }
 }
 
+// -------------------------------------------
+// --- A c c e s s i n g   R e q u e s t s ---
+// -------------------------------------------
+
 pub const kHttpRequestTag: u16 = 7;
 
 impl JsHttpRequestProcessor {
-    // *
-    // Utility function that wraps a C++ http request object in a
-    // JavaScript object.
+    /// *
+    /// Utility function that wraps a C++ http request object in a
+    /// JavaScript object.
     pub unsafe fn WrapRequest(this: *mut Self, request: *mut HttpRequest) -> Local<Object> {
         // Local scope for temporary handles.
         rt::local!(handle_scope, EscapableHandleScope);
@@ -686,9 +710,9 @@ impl JsHttpRequestProcessor {
         EscapableHandleScope::Escape::<Object>(handle_scope, result)
     }
 
-    // *
-    // Utility function that extracts the C++ http request object from a
-    // wrapper object.
+    /// *
+    /// Utility function that extracts the C++ http request object from a
+    /// wrapper object.
     pub unsafe fn UnwrapRequest(obj: Local<Object>) -> *mut HttpRequest {
         let field = Object::GetInternalField(Local::<Object>::op_arrow(&raw const obj), 0)
             .v8_As_const_432_fa655::<Value>()
@@ -697,6 +721,7 @@ impl JsHttpRequestProcessor {
         ptr as *mut HttpRequest
     }
 
+    /// Callbacks that access the individual fields of request objects.
     pub unsafe fn GetPath(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         // Extract the C++ request object from the JavaScript wrapper.
         let request = Self::UnwrapRequest(PropertyCallbackInfo::<Value>::Holder::<
@@ -796,6 +821,8 @@ impl JsHttpRequestProcessor {
         Self::GetUserAgent(rt::same_bytes(p0), p1)
     }
 
+    /// Constructs the template that describes the JavaScript wrapper
+    /// type for requests.
     pub unsafe fn MakeRequestTemplate(isolate: *mut Isolate) -> Local<ObjectTemplate> {
         rt::local!(handle_scope, EscapableHandleScope);
         EscapableHandleScope::ctor(handle_scope, isolate);
@@ -865,11 +892,13 @@ impl JsHttpRequestProcessor {
 }
 
 impl HttpRequestProcessor {
+    // --- Test ---
+
     pub unsafe fn Log(event: *const i8) { rt::printf(c"Logged: %s\n".as_ptr(), rt::va!(event)); }
 }
 
-// *
-// A simplified http request.
+/// *
+/// A simplified http request.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringHttpRequest {
@@ -975,7 +1004,7 @@ pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut map_stri
     }
 }
 
-// Reads a file into a v8 string.
+/// Reads a file into a v8 string.
 pub unsafe fn ReadFile(isolate: *mut Isolate, name: *const string) -> MaybeLocal<String_> {
     let file = fopen(string::__Cr_c_str_const_e0295(name), c"rb".as_ptr());
     if file.is_null() {
@@ -984,8 +1013,8 @@ pub unsafe fn ReadFile(isolate: *mut Isolate, name: *const string) -> MaybeLocal
     fseek(file, 0, 2);
     let size = ftell(file) as usize;
     rewind(file);
-    let n_1 = size.wrapping_add(1);
-    let mut chars = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8);
+    let mut chars =
+        unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(size.wrapping_add(1), 0)) as *mut i8);
     let _chars = rt::guard(&raw mut chars);
     *chars.get().add(size) = 0;
     let mut i: usize = 0;

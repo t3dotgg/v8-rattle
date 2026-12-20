@@ -44,7 +44,7 @@ pub unsafe fn __sift_down_bde2(
         top,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(__first.offset(__start)),
     );
-    let ___top = rt::guard(top);
+    let _top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
@@ -65,6 +65,7 @@ pub unsafe fn __sift_down_bde2(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_e7a7(__first.offset(child), top) {
             break;
         }

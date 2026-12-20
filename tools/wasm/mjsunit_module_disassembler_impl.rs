@@ -188,6 +188,12 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 
+// Provides an implementation of a module disassembler that can produce
+// test cases in "mjsunit format", i.e. using the WasmModuleBuilder from
+// test/mjsunit/wasm/wasm-module-builder.js to define the module.
+//
+// The one relevant public method is MjsunitModuleDis::PrintModule().
+
 pub static kHexChars: rt::Const<[i8; 17]> = rt::Const::new(rt::chars(b"0123456789abcdef"));
 
 #[inline]
@@ -197,10 +203,12 @@ pub unsafe fn op_shl(sb: *mut StringBuilder, chars: base_Vector_d161b<i8>) -> *m
 }
 
 pub type OutputContext = bool;
+/// Print "kAnyRefCode" and "kWasmRef, 1," etc (inside function bodies).
 pub const kEmitWireBytes: OutputContext = true;
+/// Print "kWasmAnyRef" and "wasmRefType(1)" etc (in module builder functions).
 pub const kEmitObjects: OutputContext = false;
 
-// Helper to surround a value by an optional ...wasmUnsignedLeb() call.
+/// Helper to surround a value by an optional ...wasmUnsignedLeb() call.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeLebScope {
@@ -354,6 +362,8 @@ impl MjsunitNamesProvider {
         } else if WasmModule::has_array((*this).module_, index) {
             op_shl_ModuleTypeIndex(op_shl_i8_ptr(out, c"$array".as_ptr()), index);
         } else {
+            // This function is meant for dumping the type section, so we can assume
+            // validity.
             op_shl_ModuleTypeIndex(op_shl_i8_ptr(out, c"$sig".as_ptr()), index);
         }
     }
@@ -402,7 +412,7 @@ impl MjsunitNamesProvider {
         }
     }
 
-    // For the name section.
+    /// For the name section.
     #[inline]
     pub unsafe fn PrintFunctionName(this: *mut Self, out: *mut StringBuilder, index: u32) {
         let ref_ = LazilyGeneratedNames::LookupFunctionName(
@@ -417,7 +427,7 @@ impl MjsunitNamesProvider {
         );
     }
 
-    // For the JS variable referring to the function.
+    /// For the JS variable referring to the function.
     #[inline]
     pub unsafe fn PrintFunctionVariableName(this: *mut Self, out: *mut StringBuilder, index: u32) {
         if index as usize >= vector_WireBytesRef::size(&raw const (*this).function_variable_names_) {
@@ -436,8 +446,8 @@ impl MjsunitNamesProvider {
         }
     }
 
-    // Prints "$func" or "$func.index" depending on whether $func is imported
-    // or defined by `builder.addFunction`.
+    /// Prints "$func" or "$func.index" depending on whether $func is imported
+    /// or defined by `builder.addFunction`.
     #[inline]
     pub unsafe fn PrintFunctionReference(this: *mut Self, out: *mut StringBuilder, index: u32) {
         Self::PrintFunctionVariableName(this, out, index);
@@ -454,7 +464,7 @@ impl MjsunitNamesProvider {
         Self::PrintFunctionReference(this, out, index);
     }
 
-    // We only use this for comments, so it doesn't need to bother with LEBs.
+    /// We only use this for comments, so it doesn't need to bother with LEBs.
     #[inline]
     pub unsafe fn PrintLocalName(this: *mut Self, out: *mut StringBuilder, index: u32) {
         op_shl_u32(op_shl_i8_ptr(out, *MjsunitNamesProvider_kLocalPrefix.p()), index);
@@ -557,10 +567,10 @@ impl MjsunitNamesProvider {
         Self::PrintStringLiteralName(this, out, index);
     }
 
-    // Note: due to module builder peculiarities, this doesn't exactly match
-    // the way the spec slices concepts. For {mode == kEmitObjects}, callers
-    // must take care of exactness and sharedness! Currently there is only one
-    // such caller: {PrintValueType}.
+    /// Note: due to module builder peculiarities, this doesn't exactly match
+    /// the way the spec slices concepts. For {mode == kEmitObjects}, callers
+    /// must take care of exactness and sharedness! Currently there is only one
+    /// such caller: {PrintValueType}.
     #[inline]
     pub unsafe fn PrintHeapType(this: *mut Self, out: *mut StringBuilder, type_: HeapType, mode: OutputContext) {
         if type_.base.is_exact() && mode == kEmitWireBytes {
@@ -825,6 +835,7 @@ impl MjsunitNamesProvider {
     pub unsafe fn PrintValueType(this: *mut Self, out: *mut StringBuilder, type_: ValueType, mode: OutputContext) {
         if type_.base.is_numeric() {
             match type_.base.numeric_kind() {
+                // clang-format off
                 numeric_kind::kI8 => {
                     op_shl_i8_ptr(out, c"kWasmI8".as_ptr());
                     return;
@@ -2140,7 +2151,7 @@ pub unsafe fn PrintI64Const(out: *mut StringBuilder, imm: *mut ImmI64Immediate) 
             (!((*imm).value as usize)).wrapping_add(1),
         );
     }
-    op_shl_i8_ptr(out, c"n)".as_ptr());
+    op_shl_i8_ptr(out, c"n)".as_ptr()); // `n` to make it a BigInt literal.
 }
 
 impl MjsunitFunctionDis {
@@ -2208,6 +2219,8 @@ impl MjsunitFunctionDis {
             (*this).base.base.pc_ = (*this).base.base.pc_.offset(v_1 as isize);
         }
         if StringBuilder::cursor(out) != old_cursor {
+            // If anything was written, then it ends with a comma. Erase that to
+            // replace it with ']' for conciseness.
             StringBuilder::backspace(out);
         }
         op_shl_i8_ptr(out, c"]".as_ptr());
@@ -2441,7 +2454,7 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
 
     #[inline]
     pub unsafe fn SelectType(this: *mut Self, imm: *mut SelectTypeImmediate) {
-        op_shl_i8_ptr((*this).out_, c" 1, ".as_ptr());
+        op_shl_i8_ptr((*this).out_, c" 1, ".as_ptr()); // One type.
         MjsunitNamesProvider::PrintValueType(Self::names(this), (*this).out_, (*imm).type_, kEmitWireBytes);
         op_shl_i8_ptr((*this).out_, c",".as_ptr());
     }
@@ -2739,9 +2752,9 @@ impl MjsunitImmediatesPrinter_FullValidationTag {
 }
 
 impl MjsunitFunctionDis {
-    // For opcodes that produce constants (such as `kExprI32Const`), this prints
-    // more than just the immediate: it also decides whether to use
-    // "kExprI32Const, 0," or "...wasmI32Const(1234567)".
+    /// For opcodes that produce constants (such as `kExprI32Const`), this prints
+    /// more than just the immediate: it also decides whether to use
+    /// "kExprI32Const, 0," or "...wasmI32Const(1234567)".
     #[inline]
     pub unsafe fn PrintMjsunitImmediatesAndGetLength(this: *mut Self, out: *mut StringBuilder) -> u32 {
         let mut imm_printer = MjsunitImmediatesPrinter_FullValidationTag::new(out, this);
@@ -2823,6 +2836,9 @@ impl MjsunitModuleDis {
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"');".as_ptr());
             MultiLineStringBuilder::NextLine((*this).out_, 0);
         }
+        // Types.
+        // TODO(14616): Support shared types.
+
         // Support self-referential and mutually-recursive types.
         rt::local!(needed_at, MjsunitModuleDis_PrintModule_NeededAt);
         MjsunitModuleDis_PrintModule_NeededAt::ctor(
@@ -3104,6 +3120,7 @@ impl MjsunitModuleDis {
             i = i.wrapping_add(1);
         }
         while OffsetsProvider_RecGroup::valid(&raw mut recgroup) {
+            // There could be empty recgroups at the end of the type section.
             op_shl_i8_ptr(
                 (*this).out_ as *mut StringBuilder,
                 c"builder.startRecgroup();\nbuilder.endRecGroup();".as_ptr(),
@@ -3764,6 +3781,7 @@ impl MjsunitModuleDis {
                         ))
                         .imported
                     {
+                        // Handled above.
                         continue;
                     }
                     op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c"builder.addExport('".as_ptr());
@@ -3871,7 +3889,10 @@ impl MjsunitModuleDis {
     }
 }
 
-// Support self-referential and mutually-recursive types.
+// Types.
+// TODO(14616): Support shared types.
+
+/// Support self-referential and mutually-recursive types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MjsunitModuleDis_PrintModule_NeededAt {
@@ -3919,20 +3940,20 @@ impl MjsunitModuleDis_PrintModule_NeededAt {
     }
 }
 
-// Declare functions (without bodies).
-//
-// TODO(jkummerow): We need function variables to be defined in case they
-// are used by init expressions, element segments, or in function bodies.
-// For now, we just declare all functions up front. We could do this
-// selectively (in the interest of conciseness), if we performed a pre-scan
-// of the module to find functions that are referenced by index anywhere.
-//
-// For testing, we ensure that the order of exports remains the same.
-// So when there are non-function imports, we don't annotate functions
-// as exported right away, but postpone that until the exports section.
-// This behavior is not required for correctness, it just helps with
-// differential testing (roundtripping a module through `wami --mjsunit`
-// and `d8 --dump-wasm-module`).
+/// Declare functions (without bodies).
+///
+/// TODO(jkummerow): We need function variables to be defined in case they
+/// are used by init expressions, element segments, or in function bodies.
+/// For now, we just declare all functions up front. We could do this
+/// selectively (in the interest of conciseness), if we performed a pre-scan
+/// of the module to find functions that are referenced by index anywhere.
+///
+/// For testing, we ensure that the order of exports remains the same.
+/// So when there are non-function imports, we don't annotate functions
+/// as exported right away, but postpone that until the exports section.
+/// This behavior is not required for correctness, it just helps with
+/// differential testing (roundtripping a module through `wami --mjsunit`
+/// and `d8 --dump-wasm-module`).
 pub const MjsunitModuleDis_PrintModule_kMaintainExportOrder: bool = true;
 
 impl MjsunitModuleDis {

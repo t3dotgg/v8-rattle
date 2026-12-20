@@ -33,6 +33,8 @@ pub unsafe fn Builtin_Impl_CallAsyncModuleFulfilled(args: BuiltinArguments, isol
         isolate,
     );
     if SourceTextModule::AsyncModuleExecutionFulfilled(isolate, module).v8_IsNothing_const_179c1() {
+        // The evaluation of async module can not throwing a JavaScript observable
+        // exception.
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
@@ -56,6 +58,7 @@ pub unsafe fn Builtin_Impl_CallAsyncModuleRejected(args: BuiltinArguments, isola
         ),
         isolate,
     );
+    // Arguments should be an exception object, with receiver.
     let exception = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     SourceTextModule::AsyncModuleExecutionRejected(isolate, module, exception);
     if Isolate::has_exception(isolate) {

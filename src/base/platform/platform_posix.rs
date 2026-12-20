@@ -117,8 +117,8 @@ pub unsafe fn Allocate(
     result
 }
 
-// TODO(v8:10026): Add the right permission flag to make executable pages
-// guarded.
+/// TODO(v8:10026): Add the right permission flag to make executable pages
+/// guarded.
 pub unsafe fn GetProtectionFromMemoryPermission(access: OS_MemoryPermission) -> i32 {
     match access {
         os_memory_permission::kNoAccess | os_memory_permission::kNoAccessWillJitLater => return 0,
@@ -134,11 +134,19 @@ pub unsafe fn GetProtectionFromMemoryPermission(access: OS_MemoryPermission) -> 
 pub unsafe fn PosixInitializeCommon(gc_fake_mmap: *const i8) { *g_gc_fake_mmap.p() = gc_fake_mmap; }
 
 impl OS {
+    /// Initialize the OS class.
+    /// - gc_fake_mmap: Name of the file for fake gc mmap used in ll_prof.
     pub unsafe fn Initialize(gc_fake_mmap: *const i8) { PosixInitializeCommon(gc_fake_mmap); }
 
+    /// Check whether CET shadow stack is enabled.
     pub unsafe fn IsHardwareEnforcedShadowStacksEnabled() -> bool { false }
 
+    /// Ensure that an alternative stack is available for signal handlers on the
+    /// current thread on platforms that support this. If necessary, this function
+    /// will allocate memory for an alternative stack and register it with the OS.
     pub unsafe fn EnsureAlternativeSignalStackIsAvailableForCurrentThread() {
+        // sigaltstack() is forbidden on tvOS and its usage causes build errors.
+
         let mut ss = rt::room!(stack_t);
         let mut old_ss = rt::room!(stack_t);
         rt::memset_inline(&raw mut ss as *mut rt::c_void, 0i32, size_of::<stack_t>());
@@ -188,6 +196,8 @@ impl OS {
         }
     }
 
+    /// Returns the activation frame alignment constraint or zero if
+    /// the platform doesn't care. Guaranteed to be a power of two.
     pub unsafe fn ActivationFrameAlignment() -> i32 {
         // Otherwise we just assume 16 byte alignment, i.e.:
         // - With gcc 4.4 the tree vectorization optimizer can generate code
@@ -197,7 +207,6 @@ impl OS {
         16
     }
 
-    // static
     pub unsafe fn AllocatePageSize() -> usize {
         if OS_AllocatePageSize_page_size_guard.begin() {
             *OS_AllocatePageSize_page_size.p() = sysconf(_SC_PAGESIZE as i32) as usize;
@@ -212,13 +221,11 @@ pub static OS_AllocatePageSize_page_size: rt::Global<usize> = rt::Global::zeroed
 pub static OS_AllocatePageSize_page_size_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl OS {
-    // static
     pub unsafe fn CommitPageSize() -> usize {
         // Commit and allocate page size are the same on posix.
         Self::AllocatePageSize()
     }
 
-    // static
     pub unsafe fn SetRandomMmapSeed(seed: isize) {
         if seed != 0 {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(rng_mutex.p())));
@@ -226,7 +233,6 @@ impl OS {
         }
     }
 
-    // static
     pub unsafe fn GetRandomMmapAddr() -> *mut rt::c_void {
         let mut raw_addr: usize = 0;
         {
@@ -244,7 +250,8 @@ impl OS {
         raw_addr as *mut rt::c_void
     }
 
-    // static
+    // TODO(bbudge) Move Cygwin and Fuchsia stuff into platform-specific files.
+
     pub unsafe fn Allocate(
         mut hint: *mut rt::c_void,
         size: usize,
@@ -279,6 +286,7 @@ impl OS {
         if aligned_base != base && handle.base.base.base.base.base.__Cr_has_value_const_bef97() {
             // We have to remap because the base of mapping must correspond to the base
             // of the underlying file.
+            // fixed
             let new_base = Allocate(aligned_base as *mut rt::c_void, size, access, page_type, handle, true) as *mut u8;
             if new_base != aligned_base {
                 return std::ptr::null_mut::<rt::c_void>();
@@ -287,7 +295,6 @@ impl OS {
         aligned_base as *mut rt::c_void
     }
 
-    // static
     pub unsafe fn AllocateShared(size: usize, access: OS_MemoryPermission) -> *mut rt::c_void {
         Allocate(
             std::ptr::null_mut::<rt::c_void>(),
@@ -299,13 +306,13 @@ impl OS {
         )
     }
 
-    // static
     pub unsafe fn Free(address: *mut rt::c_void, size: usize) {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, munmap(address, size));
         rt::check!(_cmp, V8_Fatal, c"0 == munmap(address, size)");
     }
 
-    // static
+    // Darwin specific implementation in platform-darwin.cc.
+
     pub unsafe fn AllocateShared_void_ptr(
         hint: *mut rt::c_void,
         size: usize,
@@ -322,19 +329,16 @@ impl OS {
         result
     }
 
-    // static
     pub unsafe fn FreeShared(address: *mut rt::c_void, size: usize) {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, munmap(address, size));
         rt::check!(_cmp, V8_Fatal, c"0 == munmap(address, size)");
     }
 
-    // static
     pub unsafe fn Release(address: *mut rt::c_void, size: usize) {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, munmap(address, size));
         rt::check!(_cmp, V8_Fatal, c"0 == munmap(address, size)");
     }
 
-    // static
     pub unsafe fn SetPermissions(address: *mut rt::c_void, size: usize, access: OS_MemoryPermission) -> bool {
         let prot = GetProtectionFromMemoryPermission(access);
         let ret_ = mprotect(address, size, prot);
@@ -347,13 +351,14 @@ impl OS {
             rt::check!(_cmp, V8_Fatal, c"12 == (*__errno_location ())");
         }
         if ret_ == 0 && access == os_memory_permission::kNoAccess {
+            // This is advisory; ignore errors and continue execution.
             let unused_tmp_array_for_use_macro: [Use; 1] =
                 [Use::new::<bool>(&mut Self::DiscardSystemPages(address, size))];
         }
         ret_ == 0
     }
 
-    // static
+    /// Make part of the process's data memory read-only.
     pub unsafe fn SetDataReadOnly(address: *mut rt::c_void, size: usize) {
         let _cmp = CmpEQImpl_i32_usize(0, rt::rem(address as usize, Self::CommitPageSize()));
         rt::check!(_cmp, V8_Fatal, c"0 == reinterpret_cast<uintptr_t>(address) % CommitPageSize()");
@@ -367,24 +372,29 @@ impl OS {
         }
     }
 
-    // static
+    /// Assign a name to a memory region.
+    ///
+    /// For example on Linux, if the kernel supports this, the name will
+    /// afterwards show up in /proc/$pid/maps.
     pub unsafe fn SetMemoryRegionName(address: *const rt::c_void, size: usize, name: *const i8) -> bool {
         prctl_f3d52(0x53564d41, 0, address, size, name) == 0
     }
 
-    // static
     pub unsafe fn RecommitPages(address: *mut rt::c_void, size: usize, access: OS_MemoryPermission) -> bool { true }
 
-    // static
     pub unsafe fn DiscardSystemPages(address: *mut rt::c_void, size: usize) -> bool {
+        // Roughly based on PartitionAlloc's DiscardSystemPagesInternal
+        // (base/allocator/partition_allocator/page_allocator_internals_posix.h)
         let ret_ = madvise(address, size, 4);
+        // madvise with MADV_DONTNEED only fails on illegal parameters. That's a bug
+        // in the caller.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, ret_);
         rt::check!(_cmp, V8_Fatal, c"0 == ret");
         true
     }
 
-    // See AIX version for details.
-    // static
+    /// See AIX version for details.
+    /// static
     pub unsafe fn DecommitPages(address: *mut rt::c_void, size: usize) -> bool {
         // From https://pubs.opengroup.org/onlinepubs/9699919799/functions/mmap.html:
         // "If a MAP_FIXED request is successful, then any previous mappings [...] for
@@ -394,6 +404,7 @@ impl OS {
         // zero-initialized on next access.
         let ret_ = mmap(address, size, 0, 0x10 | 0x20 | 2, -1, 0);
         if ret_ == usize::MAX as *mut rt::c_void {
+            // Decommitting pages can fail if the limit of VMAs is exceeded.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(12, *__errno_location());
             rt::check!(_cmp, V8_Fatal, c"12 == (*__errno_location ())");
             return false;
@@ -403,13 +414,10 @@ impl OS {
         true
     }
 
-    // static
     pub unsafe fn SealPages(address: *mut rt::c_void, size: usize) -> bool { false }
 
-    // static
     pub unsafe fn CanReserveAddressSpace() -> bool { true }
 
-    // static
     pub unsafe fn CreateAddressSpaceReservation(
         hint: *mut rt::c_void,
         size: usize,
@@ -437,11 +445,15 @@ impl OS {
         ))
     }
 
-    // static
     pub unsafe fn FreeAddressSpaceReservation(reservation: AddressSpaceReservation) {
         Self::Free(reservation.base(), reservation.size());
     }
 
+    // Darwin specific implementation in platform-darwin.cc.
+
+    /// Helpers to create shared memory objects. Currently only used for testing.
+    /// static
+    /// Need to disable CFI_ICALL due to the indirect call to memfd_create.
     pub unsafe fn CreateSharedMemoryHandleForTesting(size: usize) -> __Cr_optional_15d95<SharedMemoryHandle> {
         // Use memfd_create if available, otherwise mkstemp.
         let memfd_create: Option<unsafe fn(*const i8, u32) -> i32> =
@@ -466,20 +478,20 @@ impl OS {
         __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_T_389_124fd(SharedMemoryHandle::FromPlatformHandle(fd))
     }
 
-    // static
     pub unsafe fn DestroySharedMemoryHandle(handle: SharedMemoryHandle) {
         let fd = handle.GetPlatformHandle();
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, close(fd));
         rt::check!(_cmp, V8_Fatal, c"0 == close(fd)");
     }
 
-    // static
     pub unsafe fn HasLazyCommits() -> bool { true }
 
     pub unsafe fn GetGCFakeMMapFile() -> *const i8 { *g_gc_fake_mmap.p() }
 
+    /// Sleep for a specified time interval.
     pub unsafe fn Sleep(interval: TimeDelta) { usleep(TimeDelta::InMicroseconds(&raw const interval) as u32); }
 
+    /// Abort the current process.
     pub unsafe fn Abort() -> ! {
         match *g_abort_mode.p() {
             abort_mode::kExitWithSuccessAndIgnoreDcheckFailures => {
@@ -515,6 +527,7 @@ impl OS_Abort_Lambda {
 }
 
 impl OS {
+    /// Debug break.
     pub unsafe fn DebugBreak() { rt::debug_break(); }
 }
 
@@ -567,7 +580,6 @@ impl PosixMemoryMappedFile {
 }
 
 impl OS_MemoryMappedFile {
-    // static
     pub unsafe fn open(name: *const i8, mode: OS_MemoryMappedFile_FileMode) -> *mut Self {
         let fopen_mode: *const i8 =
             if mode == os_memory_mapped_file_file_mode::kReadOnly { c"r".as_ptr() } else { c"r+".as_ptr() };
@@ -579,7 +591,7 @@ impl OS_MemoryMappedFile {
             let file = fopen(name, fopen_mode);
             if !file.is_null() {
                 if fseek(file, 0, 2) == 0 {
-                    let size = ftell(file);
+                    let size = ftell(file); // NOLINT(runtime/int)
                     if size == 0 {
                         return rt::new_at(
                             rt::operator_new(size_of::<PosixMemoryMappedFile>()) as *mut PosixMemoryMappedFile,
@@ -608,7 +620,6 @@ impl OS_MemoryMappedFile {
         std::ptr::null_mut::<Self>()
     }
 
-    // static
     pub unsafe fn create(name: *const i8, size: usize, initial: *mut rt::c_void) -> *mut Self {
         let file = fopen(name, c"w+".as_ptr());
         if !file.is_null() {
@@ -657,6 +668,14 @@ impl OS {
         _exit(exit_code)
     }
 
+    // ----------------------------------------------------------------------------
+    // POSIX date/time support.
+    //
+
+    /// Returns the accumulated user time for thread. This routine
+    /// can be used for profiling. The implementation should
+    /// strive for high-precision timer resolution, preferable
+    /// micro-second resolution.
     pub unsafe fn GetUserTime(secs: *mut u32, usecs: *mut u32) -> i32 {
         rt::local!(usage, rusage);
         if getrusage(RUSAGE_SELF, usage) < 0 {
@@ -667,6 +686,7 @@ impl OS {
         0
     }
 
+    /// Obtain the peak memory usage in kilobytes
     pub unsafe fn GetPeakMemoryUsageKb() -> i32 {
         rt::local!(usage, rusage);
         if getrusage(RUSAGE_SELF, usage) < 0 {
@@ -676,6 +696,8 @@ impl OS {
         (*usage).ru_maxrss as i32
     }
 
+    /// Returns current time as the number of milliseconds since
+    /// 00:00:00 UTC, January 1, 1970.
     pub unsafe fn TimeCurrentMillis() -> f64 { Time::ToJsTime(&Time::Now()) }
 }
 
@@ -695,7 +717,12 @@ impl PosixTimezoneCache {
 }
 
 impl OS {
+    /// Returns last OS error.
     pub unsafe fn GetLastError() -> i32 { *__errno_location() }
+
+    // ----------------------------------------------------------------------------
+    // POSIX stdio support.
+    //
 
     pub unsafe fn FOpen(path: *const i8, mode: *const i8) -> *mut _IO_FILE {
         let file = fopen(path, mode);
@@ -721,12 +748,16 @@ impl OS {
 
     pub unsafe fn isDirectorySeparator(ch: i8) -> bool { ch == Self::DirectorySeparator() }
 
+    /// Opens a temporary file, the file is auto removed on close.
     pub unsafe fn OpenTemporaryFile() -> *mut _IO_FILE { tmpfile() }
 }
 
 pub static OS_LogFileOpenMode: rt::Const<*const i8> = rt::Const::new(c"w+".as_ptr());
 
 impl OS {
+    /// Print output to console. This is mostly used for debugging output.
+    /// On platforms that has standard terminal output, the output
+    /// should go to stdout.
     pub unsafe fn Print(format: *const i8, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -735,6 +766,7 @@ impl OS {
 
     pub unsafe fn VPrint(format: *const i8, args: *mut __va_list_tag) { vprintf(format, args); }
 
+    /// Print output to a file. This is mostly used for debugging output.
     pub unsafe fn FPrint(out: *mut _IO_FILE, format: *const i8, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -745,6 +777,9 @@ impl OS {
         vfprintf(out, format, args);
     }
 
+    /// Print error output to console. This is mostly used for error message
+    /// output. On platforms that has standard terminal output, the output
+    /// should go to stderr.
     pub unsafe fn PrintError(format: *const i8, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -754,6 +789,8 @@ impl OS {
 
     pub unsafe fn VPrintError(format: *const i8, args: *mut __va_list_tag) { vfprintf(*stderr.p(), format, args); }
 
+    /// Safe formatting print. Ensures that str is always null-terminated.
+    /// Returns the number of chars written, or -1 if output was truncated.
     pub unsafe fn SNPrintF(str_: *mut i8, length: usize, format: *const i8, va_: rt::Varargs) -> i32 {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -774,10 +811,18 @@ impl OS {
         }
     }
 
+    // ----------------------------------------------------------------------------
+    // POSIX string support.
+    //
+
     pub unsafe fn StrNCpy(dest: *mut i8, length: usize, src: *const i8, n: usize) { strncpy(dest, src, n); }
 }
 
 impl AddressSpaceReservation {
+    // ----------------------------------------------------------------------------
+    // POSIX Address space reservation support.
+    //
+
     pub unsafe fn CreateSubReservation(
         this: *mut Self,
         address: *mut rt::c_void,
@@ -799,6 +844,7 @@ impl AddressSpaceReservation {
         size: usize,
         access: OS_MemoryPermission,
     ) -> bool {
+        // The region is already mmap'ed, so it just has to be made accessible now.
         if access == os_memory_permission::kNoAccess {
             // Nothing to do. We don't want to call SetPermissions with kNoAccess here
             // as that will for example mark the pages as discardable, which is
@@ -811,6 +857,10 @@ impl AddressSpaceReservation {
     pub unsafe fn Free(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
         OS::DecommitPages(address, size)
     }
+
+    // z/OS specific implementation in platform-zos.cc.
+
+    // Darwin specific implementation in platform-darwin.cc.
 
     pub unsafe fn AllocateShared(
         this: *mut Self,
@@ -856,11 +906,16 @@ impl AddressSpaceReservation {
     }
 }
 
+// ----------------------------------------------------------------------------
+// POSIX thread support.
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Thread_PlatformData {
+    /// Thread handle for pthread.
     pub thread_: usize,
-    // Synchronizes thread creation
+    /// Synchronizes thread creation
     pub thread_creation_mutex_: Mutex,
 }
 
@@ -876,6 +931,7 @@ impl Thread_PlatformData {
 }
 
 impl Thread {
+    /// Create new thread.
     pub unsafe fn ctor(this: *mut Self, options: *const Thread_Options) {
         (*this).vptr = &raw const Thread_VTABLE.0.0.slots as *const rt::Table;
         let p_1 = rt::operator_new(size_of::<Thread_PlatformData>()) as *mut Thread_PlatformData;
@@ -900,7 +956,10 @@ impl Thread {
     }
 }
 
-pub unsafe fn SetThreadName(name: *const i8) { prctl_dba91(15, name as usize, 0, 0, 0); }
+pub unsafe fn SetThreadName(name: *const i8) {
+    // NOLINT
+    prctl_dba91(15, name as usize, 0, 0, 0);
+}
 
 pub unsafe fn ThreadEntry(arg: *mut rt::c_void) -> *mut rt::c_void {
     Stack::SetCurrentThreadStackStart(Stack::GetCurrentFrameAddress(
@@ -938,6 +997,7 @@ impl Thread {
         (*this).name_[15] = 0;
     }
 
+    /// Start new thread by calling the Run() method on the new thread.
     pub unsafe fn Start(this: *mut Self) -> bool {
         rt::local!(attr, pthread_attr_t);
         rt::memset_inline(attr as *mut rt::c_void, 0i32, size_of::<pthread_attr_t>());
@@ -970,6 +1030,7 @@ impl Thread {
         result == 0
     }
 
+    /// Wait until thread terminates.
     pub unsafe fn Join(this: *mut Self) {
         pthread_join((*(*this).data_).thread_, std::ptr::null_mut::<*mut rt::c_void>());
     }
@@ -980,6 +1041,7 @@ pub unsafe fn PthreadKeyToLocalKey(pthread_key: u32) -> i32 { pthread_key as i32
 pub unsafe fn LocalKeyToPthreadKey(local_key: i32) -> u32 { local_key as u32 }
 
 impl Thread {
+    /// Thread-local storage.
     pub unsafe fn CreateThreadLocalKey() -> i32 {
         let mut key: u32 = 0;
         pthread_key_create(&raw mut key, None);
@@ -1004,7 +1066,7 @@ impl Thread {
 }
 
 impl Stack {
-    // static
+    /// Return the current thread stack start pointer.
     pub unsafe fn ObtainCurrentThreadStackStart() -> Stack_StackSlot {
         rt::local!(attr, pthread_attr_t);
         let mut error = pthread_getattr_np(pthread_self(), attr);
@@ -1029,7 +1091,7 @@ impl Stack {
         Stack_StackSlot::new(stack_start)
     }
 
-    // static
+    /// Lowest address that the stack can grow to.
     pub unsafe fn ObtainCurrentThreadStackReservedLimit() -> Stack_StackSlot {
         rt::local!(attr, pthread_attr_t);
         let mut error = pthread_getattr_np(pthread_self(), attr);
@@ -1044,10 +1106,14 @@ impl Stack {
         Stack_StackSlot::new(base)
     }
 
-    // static
+    /// Sets the TEB's StackLimit and StackBase on Windows.
     pub unsafe fn SetCurrentThreadStackBounds(p1: usize, p2: usize) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
+    /// Returns the current stack top. Works correctly with ASAN and SafeStack.
+    ///
+    /// GetCurrentStackPosition() should not be inlined, because it works on stack
+    /// frames if it were inlined into a function with a huge stack frame it would
+    /// return an address significantly above the actual current stack position.
     #[inline(never)]
     pub unsafe fn GetCurrentStackPosition() -> Stack_StackSlot { Stack_StackSlot::new(rt::frame_address()) }
 }

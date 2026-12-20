@@ -95,7 +95,7 @@ impl GraphTrimmerTest {
         GraphTrimmer::TrimGraph_const_Node_ptr_ptr(
             trimmer,
             &raw const roots[0],
-            (&raw const roots as *const *mut Node).add(size_of::<[i8; 1]>()),
+            (&raw const roots as *const *mut Node).add(rt::len(&raw const roots)),
         );
     }
 

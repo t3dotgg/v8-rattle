@@ -19,6 +19,10 @@ use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
 
 impl<T: Copy> ZoneList<T> {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Adds a copy of the given 'element' to the end of the list,
+    /// expanding the list if necessary.
     pub unsafe fn internal_Add_T_Zone_ptr_6ae47(this: *mut Self, element: T, zone: *mut Zone) {
         if (*this).length_ < (*this).capacity_ {
             *(*this).data_.offset({
@@ -44,6 +48,7 @@ impl<T: Copy> ZoneList<T> {
         }
     }
 
+    /// Add all the elements from the vector to this list.
     pub unsafe fn AddAll(this: *mut Self, other: base_Vector_d161b<T>, zone: *mut Zone) {
         let length = other.length();
         if length == 0 {
@@ -61,12 +66,16 @@ impl<T: Copy> ZoneList<T> {
         (*this).length_ = result_length;
     }
 
-    // Use two layers of inlining so that the non-inlined function can
-    // use the same implementation as the inlined version.
+    /// Increase the capacity of a full list, and add an element.
+    /// List must be full already.
+    /// Use two layers of inlining so that the non-inlined function can
+    /// use the same implementation as the inlined version.
     pub unsafe fn ResizeAdd(this: *mut Self, element: T, zone: *mut Zone) {
         Self::ResizeAddInternal(this, element, zone);
     }
 
+    /// Inlined implementation of ResizeAdd, shared by inlined and
+    /// non-inlined versions of ResizeAdd.
     pub unsafe fn ResizeAddInternal(this: *mut Self, element: T, zone: *mut Zone) {
         // Grow the list capacity by 100%, but make sure to let it grow
         // even when the capacity is zero (possible initial case).
@@ -82,6 +91,7 @@ impl<T: Copy> ZoneList<T> {
         } as isize) = temp;
     }
 
+    /// Resize the list.
     pub unsafe fn Resize(this: *mut Self, new_capacity: i32, zone: *mut Zone) {
         let new_data = Zone::AllocateArray::<T>(zone, new_capacity as usize);
         if (*this).length_ > 0 {
@@ -96,13 +106,15 @@ impl<T: Copy> ZoneList<T> {
         (*this).capacity_ = new_capacity;
     }
 
+    /// Overwrites the element at the specific index.
     pub unsafe fn Set(this: *mut Self, index: i32, elm: T) { *(*this).data_.offset(index as isize) = elm; }
 
+    /// Drops all but the first 'pos' elements from the list.
     #[inline(always)]
     pub unsafe fn Rewind(this: *mut Self, pos: i32) { (*this).length_ = pos; }
 
-    // Construct a new ZoneList with the given capacity; the length is
-    // always zero. The capacity must be non-negative.
+    /// Construct a new ZoneList with the given capacity; the length is
+    /// always zero. The capacity must be non-negative.
     #[inline]
     pub unsafe fn new_i32(capacity: i32, zone: *mut Zone) -> Self {
         let mut this = Self { data_: std::ptr::null_mut::<T>(), capacity_: capacity, length_: 0 };
@@ -124,6 +136,10 @@ impl<T: Copy> ZoneList<T> {
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
+        // We don't have a Zone object, so we'll have to drop the data_ array.
+        // If this assert ever fails, consider calling Clear(Zone*) or
+        // DropAndClear() before the move assignment to make it explicit what's
+        // happenning with the lvalue.
         (*this).data_ = (*other).data_;
         (*this).capacity_ = (*other).capacity_;
         (*this).length_ = (*other).length_;
@@ -131,9 +147,9 @@ impl<T: Copy> ZoneList<T> {
         this
     }
 
-    // Returns a reference to the element at index i. This reference is not safe
-    // to use after operations that can change the list's backing store
-    // (e.g. Add).
+    /// Returns a reference to the element at index i. This reference is not safe
+    /// to use after operations that can change the list's backing store
+    /// (e.g. Add).
     #[inline]
     pub unsafe fn op_index(this: *const Self, i: i32) -> *mut T { (*this).data_.offset(i as isize) }
 
@@ -174,6 +190,9 @@ impl<T: Copy> ZoneList<T> {
         base_Vector_d161b::<T>::new_T_usize((*this).data_, (*this).length_ as usize)
     }
 
+    /// Clears the list but unlike Clear(), it doesn't free the storage memory.
+    /// It's useful when the whole zone containing the backing store will be
+    /// released but the list will be used further.
     #[inline(always)]
     pub unsafe fn DropAndClear(this: *mut Self) {
         (*this).data_ = std::ptr::null_mut::<T>();
@@ -232,6 +251,10 @@ impl<T: Copy> ZoneList<NfaInterpreter_InterpreterThread<T>> {
         );
     }
 
+    /// Removes the i'th element without deleting it even if T is a
+    /// pointer type; moves all elements above i "down". Returns the
+    /// removed element.  This function's complexity is linear in the
+    /// size of the list.
     pub unsafe fn internal_Remove_i32_baf93(this: *mut Self, mut i: i32) -> NfaInterpreter_InterpreterThread<T> {
         let element = *Self::at(this, i);
         (*this).length_ = (*this).length_.wrapping_sub(1);
@@ -245,6 +268,8 @@ impl<T: Copy> ZoneList<NfaInterpreter_InterpreterThread<T>> {
         element
     }
 
+    /// Removes the last element without deleting it even if T is a
+    /// pointer type. Returns the removed element.
     #[inline(always)]
     pub unsafe fn RemoveLast(this: *mut Self) -> NfaInterpreter_InterpreterThread<T> {
         Self::internal_Remove_i32_baf93(this, (*this).length_.wrapping_sub(1))
@@ -252,11 +277,12 @@ impl<T: Copy> ZoneList<NfaInterpreter_InterpreterThread<T>> {
 }
 
 impl ZoneList<*const AstRawString> {
+    /// Add all the elements from the argument list to this list.
     pub unsafe fn AddAll_ZoneList_const_AstRawString_ptr_ref(this: *mut Self, other: *const Self, zone: *mut Zone) {
         Self::AddAll(this, Self::ToVector(other).to_Vector_const_AstRawString_ptr_const_AstRawString_ptr(), zone);
     }
 
-    // Construct a new ZoneList by copying the elements of the given ZoneList.
+    /// Construct a new ZoneList by copying the elements of the given ZoneList.
     #[inline]
     pub unsafe fn new_ZoneList_const_AstRawString_ptr_ref(other: *const Self, zone: *mut Zone) -> Self {
         let mut this = Self::new_i32(Self::length(other), zone);
@@ -272,6 +298,9 @@ impl ZoneList<CharacterRange> {
 }
 
 impl ZoneList<bool> {
+    /// Added 'count' elements with the value 'value' and returns a
+    /// vector that allows access to the elements. The vector is valid
+    /// until the next change is made to this list.
     pub unsafe fn AddBlock(this: *mut Self, value: bool, count: i32, zone: *mut Zone) -> base_Vector_02473<bool> {
         let start = (*this).length_;
         for _ in 0..count {
@@ -282,6 +311,7 @@ impl ZoneList<bool> {
 }
 
 impl ZoneList<*mut Statement> {
+    /// Inserts the element at the specific index.
     pub unsafe fn InsertAt(this: *mut Self, index: i32, elm: *const *mut Statement, zone: *mut Zone) {
         Self::internal_Add_T_Zone_ptr_6ae47(this, *elm, zone);
         let mut i = (*this).length_.wrapping_sub(1);
@@ -347,16 +377,16 @@ impl ZoneList_Tree_ptr_StableSort_fn_Lambda {
     }
 }
 
-// ZoneLists are growable lists with constant-time access to the elements.
-// The list itself and all its elements are supposed to be allocated in zone
-// memory. Unlike ZoneVector container, the ZoneList instance has minimal
-// possible size which makes it a good candidate for embedding into other
-// often-allocated zone objects.
-//
-// Note, ZoneLists' elements cannot be deleted individually and the destructor
-// intentionally does not free the backing store. Because of the latter, the
-// ZoneList must not be used outsize of zone memory. Consider using ZoneVector
-// or other containers instead.
+/// ZoneLists are growable lists with constant-time access to the elements.
+/// The list itself and all its elements are supposed to be allocated in zone
+/// memory. Unlike ZoneVector container, the ZoneList instance has minimal
+/// possible size which makes it a good candidate for embedding into other
+/// often-allocated zone objects.
+///
+/// Note, ZoneLists' elements cannot be deleted individually and the destructor
+/// intentionally does not free the backing store. Because of the latter, the
+/// ZoneList must not be used outsize of zone memory. Consider using ZoneVector
+/// or other containers instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneList<T> {
@@ -366,7 +396,7 @@ pub struct ZoneList<T> {
 }
 
 impl<T: Copy> ZoneList<*mut T> {
-    // Construct a new ZoneList by copying the elements of the given vector.
+    /// Construct a new ZoneList by copying the elements of the given vector.
     #[inline]
     pub unsafe fn new(other: base_Vector_d161b<*mut T>, zone: *mut Zone) -> Self {
         let mut this = Self::new_i32(other.length(), zone);

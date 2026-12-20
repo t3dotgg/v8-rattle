@@ -200,7 +200,7 @@ pub struct Lambda_72 {
     pub _empty: u8,
 }
 
-// Check a line against a pattern.
+/// Check a line against a pattern.
 pub unsafe fn RegexCheckOne(
     line: *const string,
     pattern: *const string,
@@ -232,6 +232,7 @@ pub unsafe fn TestSymbolValue(sym_name: *const string, value: *const string, p: 
     rt::check!(_cmp, V8_Fatal, c"p.GetSymbolMatchedValue(sym_name).compare(value) == 0");
 }
 
+/// clang-format off
 pub unsafe fn TestRegexParserSingleLines() {
     //
     // Simple one-liners for found/not found.
@@ -1255,37 +1256,37 @@ impl TestRegexParserMultiLines_Lambda_285 {
     }
 }
 
-// This class provides methods for regular expression matching with an extra
-// feature of user defined named capture groups which are alive across
-// regex search calls.
-//
-// The main use case for the class is to test multiple-line assembly
-// output with an ability to express dataflow or dependencies by allowing single
-// definition / multiple use symbols. When processing output lines and trying to
-// match them against the set of patterns a user can define a named group - a
-// symbol - and a regex for matching it. If the regex with the definitions is
-// matched then whenever this symbol appears again (no redefinitions though) in
-// the following patterns the parser will replace the symbol reference in the
-// pattern by an actual literal value matched during processing symbol
-// definition. This effectively checks that all of the output lines have
-// the same literal for the described symbol. To track the symbols this class
-// implements a simple single-definition symbol table.
-//
-// Example: Lets consider a case when we want to test that the assembly
-// output consists of two instructions - a load and a store; we also want
-// to check that the loaded value is used as store value for the store,
-// like here:
-//
-//    ldr x3, [x4]
-//    str x3, [x5]
-//
-// Using special syntax for symbol definitions and uses one could write the
-// following regex making sure that the load register is used by the store:
-//
-//    'ldr <<NamedReg:x[0-9]+>>, [x[0-9]+]'
-//    'str <<NamedReg>>, [x[0-9]+]'
-//
-// See 'ProcessPattern' for more details.
+/// This class provides methods for regular expression matching with an extra
+/// feature of user defined named capture groups which are alive across
+/// regex search calls.
+///
+/// The main use case for the class is to test multiple-line assembly
+/// output with an ability to express dataflow or dependencies by allowing single
+/// definition / multiple use symbols. When processing output lines and trying to
+/// match them against the set of patterns a user can define a named group - a
+/// symbol - and a regex for matching it. If the regex with the definitions is
+/// matched then whenever this symbol appears again (no redefinitions though) in
+/// the following patterns the parser will replace the symbol reference in the
+/// pattern by an actual literal value matched during processing symbol
+/// definition. This effectively checks that all of the output lines have
+/// the same literal for the described symbol. To track the symbols this class
+/// implements a simple single-definition symbol table.
+///
+/// Example: Lets consider a case when we want to test that the assembly
+/// output consists of two instructions - a load and a store; we also want
+/// to check that the loaded value is used as store value for the store,
+/// like here:
+///
+///    ldr x3, [x4]
+///    str x3, [x5]
+///
+/// Using special syntax for symbol definitions and uses one could write the
+/// following regex making sure that the load register is used by the store:
+///
+///    'ldr <<NamedReg:x[0-9]+>>, [x[0-9]+]'
+///    'str <<NamedReg>>, [x[0-9]+]'
+///
+/// See 'ProcessPattern' for more details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexParser {
@@ -1316,7 +1317,7 @@ impl RegexParser {
     }
 }
 
-// Status codes used for return values and error diagnostics.
+/// Status codes used for return values and error diagnostics.
 pub type RegexParser_Status = i32;
 pub mod regex_parser_status {
     pub const kSuccess: i32 = 0;
@@ -1326,7 +1327,7 @@ pub mod regex_parser_status {
     pub const kRedefinition: i32 = 4;
 }
 
-// This class holds info on a symbol definition.
+/// This class holds info on a symbol definition.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexParser_SymbolInfo {
@@ -1352,12 +1353,12 @@ impl RegexParser_SymbolInfo {
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).matched_value_, matched_value);
     }
 
-    // Returns an actual matched value for the symbol.
+    /// Returns an actual matched value for the symbol.
     #[inline]
     pub unsafe fn matched_value(this: *const Self) -> *const string { &raw const (*this).matched_value_ }
 }
 
-// This class holds temporary info on a symbol while processing an input line.
+/// This class holds temporary info on a symbol while processing an input line.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexParser_SymbolVectorElem {
@@ -1400,42 +1401,42 @@ impl RegexParser_SymbolVectorElem {
 }
 
 impl RegexParser {
-    // Tries to match (actually search, similar to std::regex_serach) the line
-    // against the pattern (possibly containing symbols references) and if
-    // matched commits symbols definitions from the pattern to the symbol table.
-    //
-    // Returns: status of the matching attempt.
-    //
-    // Important: the format of pattern regexs is based on std::ECMAScript syntax
-    // (http://www.cplusplus.com/reference/regex/ECMAScript/) with a few extra
-    // restrictions:
-    //   * no backreference (or submatch) groups
-    //     - when a group (e.g. "(a|b)+") is needed use a passive group
-    //       (e.g. "(?:a|b)+").
-    //   * special syntax for symbol definitions: <<Name:regex>>
-    //     - 'Name' must be c-ctyle variable name ([a-zA-Z_][a-zA-Z0-9_]*).
-    //     - 'regex' - is a regex for the actual literal expected in the symbol
-    //       definition line. It must not contain any symbol references.
-    //   * special syntax for symbol uses <<Name>>
-    //
-    // Semantical restrictions on symbols references:
-    //   * symbols mustn't be referenced before they are defined.
-    //     - a pattern R1 which uses symbol 'A' mustn't be processed if a pattern
-    //       R2 with the symbol 'A' definition hasn't been yet matched (R1!=R2).
-    //     - A pattern mustn't define a symbol and use it inside the same regex.
-    //   * symbols mustn't be redefined.
-    //     - if a line has been matched against a pattern R1 with symbol 'A'
-    //       then other patterns mustn't define symbol 'A'.
-    //   * symbols defininitions are only committed and registered if the whole
-    //     pattern is successfully matched.
-    //
-    // Notes:
-    //   * A pattern may contain uses of the same or different symbols and
-    //     definitions of different symbols however if a symbol is defined in the
-    //     pattern it can't be used in the same pattern.
-    //
-    // Pattern example: "<<A:[0-9]+>> <<B>>, <<B> <<C:[a-z]+>>" (assuming 'B' is
-    // defined and matched).
+    /// Tries to match (actually search, similar to std::regex_serach) the line
+    /// against the pattern (possibly containing symbols references) and if
+    /// matched commits symbols definitions from the pattern to the symbol table.
+    ///
+    /// Returns: status of the matching attempt.
+    ///
+    /// Important: the format of pattern regexs is based on std::ECMAScript syntax
+    /// (http://www.cplusplus.com/reference/regex/ECMAScript/) with a few extra
+    /// restrictions:
+    ///   * no backreference (or submatch) groups
+    ///     - when a group (e.g. "(a|b)+") is needed use a passive group
+    ///       (e.g. "(?:a|b)+").
+    ///   * special syntax for symbol definitions: <<Name:regex>>
+    ///     - 'Name' must be c-ctyle variable name ([a-zA-Z_][a-zA-Z0-9_]*).
+    ///     - 'regex' - is a regex for the actual literal expected in the symbol
+    ///       definition line. It must not contain any symbol references.
+    ///   * special syntax for symbol uses <<Name>>
+    ///
+    /// Semantical restrictions on symbols references:
+    ///   * symbols mustn't be referenced before they are defined.
+    ///     - a pattern R1 which uses symbol 'A' mustn't be processed if a pattern
+    ///       R2 with the symbol 'A' definition hasn't been yet matched (R1!=R2).
+    ///     - A pattern mustn't define a symbol and use it inside the same regex.
+    ///   * symbols mustn't be redefined.
+    ///     - if a line has been matched against a pattern R1 with symbol 'A'
+    ///       then other patterns mustn't define symbol 'A'.
+    ///   * symbols defininitions are only committed and registered if the whole
+    ///     pattern is successfully matched.
+    ///
+    /// Notes:
+    ///   * A pattern may contain uses of the same or different symbols and
+    ///     definitions of different symbols however if a symbol is defined in the
+    ///     pattern it can't be used in the same pattern.
+    ///
+    /// Pattern example: "<<A:[0-9]+>> <<B>>, <<B> <<C:[a-z]+>>" (assuming 'B' is
+    /// defined and matched).
     #[inline]
     pub unsafe fn ProcessPattern(this: *mut Self, line: *const string, pattern: *const string) -> RegexParser_Status {
         // Processed pattern which is going to be used for std::regex_search; symbol
@@ -1475,7 +1476,7 @@ impl RegexParser {
         regex_parser_status::kSuccess
     }
 
-    // Returns whether a symbol is defined in the symbol name.
+    /// Returns whether a symbol is defined in the symbol name.
     #[inline]
     pub unsafe fn IsSymbolDefined(this: *const Self, symbol_name: *const string) -> bool {
         let symbol_map_iter =
@@ -1486,7 +1487,7 @@ impl RegexParser {
         )
     }
 
-    // Returns the matched value for a symbol.
+    /// Returns the matched value for a symbol.
     #[inline]
     pub unsafe fn GetSymbolMatchedValue(ret: *mut string, this: *const Self, symbol_name: *const string) {
         string::__Cr_ctor_string_ref_366d5(
@@ -1500,7 +1501,7 @@ impl RegexParser {
         );
     }
 
-    // Prints the symbol table.
+    /// Prints the symbol table.
     #[inline]
     pub unsafe fn PrintSymbols(this: *const Self, os: *mut ostream) {
         ostream::__Cr_op_shl_fn_54236(
@@ -1534,7 +1535,7 @@ impl RegexParser {
     }
 }
 
-// Fixed layout for the symbol reference match.
+/// Fixed layout for the symbol reference match.
 pub type RegexParser_SymbolMatchIndex = u32;
 impl RegexParser {
     pub const kFullSubmatch: RegexParser_SymbolMatchIndex = 0;
@@ -1542,9 +1543,9 @@ impl RegexParser {
     pub const kDefRegex: RegexParser_SymbolMatchIndex = 2;
     pub const kSize: RegexParser_SymbolMatchIndex = (RegexParser::kDefRegex as i32 + 1) as u32;
 
-    // Processes a symbol reference: for definitions it adds the symbol regex, for
-    // uses it adds actual literal from a previously matched definition. Also
-    // fills the symbol references vector.
+    /// Processes a symbol reference: for definitions it adds the symbol regex, for
+    /// uses it adds actual literal from a previously matched definition. Also
+    /// fills the symbol references vector.
     #[inline]
     pub unsafe fn ProcessSymbol(
         this: *const Self,
@@ -1570,8 +1571,7 @@ impl RegexParser {
                     vector_SymbolVectorElem::begin(symbols_refs),
                     vector_SymbolVectorElem::end(symbols_refs),
                     {
-                        let v_2 = t_1.p();
-                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).symbol_name, &raw const symbol_name);
+                        string::__Cr_ctor_string_ref_366d5(&raw mut (*t_1.p()).symbol_name, &raw const symbol_name);
                         t_1.live()
                     },
                 )
@@ -1642,8 +1642,8 @@ impl RegexParser_ProcessSymbol_Lambda {
 }
 
 impl RegexParser {
-    // Parses the input pattern regex, processes symbols defs and uses inside
-    // it, fills a raw pattern used for std::regex_search.
+    /// Parses the input pattern regex, processes symbols defs and uses inside
+    /// it, fills a raw pattern used for std::regex_search.
     #[inline]
     pub unsafe fn ParseSymbolsInPattern(
         this: *const Self,
@@ -1689,8 +1689,8 @@ impl RegexParser {
         regex_parser_status::kSuccess
     }
 
-    // Checks that there are no symbol redefinitions and the symbols uses matched
-    // literal values are equal to corresponding matched definitions.
+    /// Checks that there are no symbol redefinitions and the symbols uses matched
+    /// literal values are equal to corresponding matched definitions.
     #[inline]
     pub unsafe fn CheckSymbolsMatchedValues(
         this: *const Self,
@@ -1720,6 +1720,8 @@ impl RegexParser {
                     ) {
                         return regex_parser_status::kRedefinition;
                     }
+                } else {
+                    // We replaced use with matched definition value literal.
                 }
             }
             vec_pos = vec_pos.wrapping_add(1);
@@ -1727,7 +1729,7 @@ impl RegexParser {
         regex_parser_status::kSuccess
     }
 
-    // Commits symbols definitions and their matched values to the symbol table.
+    /// Commits symbols definitions and their matched values to the symbol table.
     #[inline]
     pub unsafe fn CommitSymbolsDefinitions(
         this: *mut Self,
@@ -1764,6 +1766,7 @@ impl RegexParser {
                             },
                         );
                     }
+                    // Silence warning about unused variable.
                 }
             }
             vec_pos = vec_pos.wrapping_add(1);

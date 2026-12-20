@@ -20,27 +20,22 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 
 impl FieldType {
-    // static
     pub unsafe fn None_() -> internal_Tagged_c3d49<Self, Tagged_Object> {
         internal_Tagged_c3d49::<Self, Tagged_Object>::internal_new_usize_4fbfc(Smi::FromInt(2).base.ptr())
     }
 
-    // static
     pub unsafe fn Any() -> internal_Tagged_c3d49<Self, Tagged_Object> {
         internal_Tagged_c3d49::<Self, Tagged_Object>::internal_new_usize_4fbfc(Smi::FromInt(1).base.ptr())
     }
 
-    // static
     pub unsafe fn None__Isolate_ptr(isolate: *mut Isolate) -> DirectHandle<Self> {
         direct_handle_FieldType(Self::None_(), isolate)
     }
 
-    // static
     pub unsafe fn Any_Isolate_ptr(isolate: *mut Isolate) -> DirectHandle<Self> {
         direct_handle_FieldType(Self::Any(), isolate)
     }
 
-    // static
     pub unsafe fn Class(
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
     ) -> internal_Tagged_c3d49<Self, Tagged_Object> {
@@ -50,34 +45,28 @@ impl FieldType {
         )
     }
 
-    // static
     pub unsafe fn Class_DirectHandle_Map(map: DirectHandle<Map>, isolate: *mut Isolate) -> DirectHandle<Self> {
         direct_handle_FieldType(Self::Class(map.internal_op_deref_const_6bcd5()), isolate)
     }
 }
 
-// static
 pub unsafe fn IsClass(obj: internal_Tagged_c3d49<FieldType, Tagged_Object>) -> bool { IsMap(obj.base) }
 
 impl FieldType {
-    // static
     pub unsafe fn AsClass(
         type_: internal_Tagged_c3d49<Self, Tagged_Object>,
     ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
         Cast_Map_FieldType_Tagged(type_, SourceLocation::CurrentIfDebug())
     }
 
-    // static
     pub unsafe fn AsClass_DirectHandle_FieldType(type_: DirectHandle<Self>) -> DirectHandle<Map> {
         internal_Cast_T_SourceLocation_520_cef79::<Self, Map>(type_, SourceLocation::CurrentIfDebug())
     }
 
-    // static
     pub unsafe fn NowStable(type_: internal_Tagged_c3d49<Self, Tagged_Object>) -> bool {
         !IsClass(type_) || Map::is_stable(Self::AsClass(type_).op_arrow())
     }
 
-    // static
     pub unsafe fn NowIs(
         type_: internal_Tagged_c3d49<Self, Tagged_Object>,
         other: internal_Tagged_c3d49<Self, Tagged_Object>,
@@ -97,7 +86,6 @@ impl FieldType {
         type_.base.base.op_eq::<1>(other.base.base)
     }
 
-    // static
     pub unsafe fn Equals(
         type_: internal_Tagged_c3d49<Self, Tagged_Object>,
         other: internal_Tagged_c3d49<Self, Tagged_Object>,
@@ -114,7 +102,6 @@ impl FieldType {
         false
     }
 
-    // static
     pub unsafe fn NowIs_DirectHandle_FieldType(
         type_: internal_Tagged_c3d49<Self, Tagged_Object>,
         other: DirectHandle<Self>,
@@ -122,7 +109,6 @@ impl FieldType {
         Self::NowIs(type_, other.internal_op_deref_const_1055b())
     }
 
-    // static
     pub unsafe fn PrintTo(type_: internal_Tagged_c3d49<Self, Tagged_Object>, os: *mut ostream) {
         if IsAny(type_) {
             op_shl_char_traits_i8_i8_ptr(os, c"Any".as_ptr());
@@ -139,7 +125,6 @@ impl FieldType {
         }
     }
 
-    // static
     pub unsafe fn NowContains(type_: internal_Tagged_c3d49<Self, Tagged_Object>, value: Tagged_Object) -> bool {
         if type_.base.base.op_eq::<1>(Self::Any().base.base) {
             return true;
@@ -164,8 +149,8 @@ pub struct FieldType {
 }
 
 impl FieldType {
-    // If the GC can clear field types we must ensure that every store updates
-    // field types.
+    /// If the GC can clear field types we must ensure that every store updates
+    /// field types.
     pub const kFieldTypesCanBeClearedOnGC: bool = true;
 
     #[inline]

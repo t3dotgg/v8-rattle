@@ -155,8 +155,8 @@ use crate::src::wasm::wasm_objects::{
 };
 use crate::src::wasm::wasm_result::ErrorThrower;
 
-// This is the implementation of the public `WasmStreaming` API, see
-// `include/v8-wasm.h`.
+/// This is the implementation of the public `WasmStreaming` API, see
+/// `include/v8-wasm.h`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmStreaming_WasmStreamingImpl {
@@ -221,6 +221,7 @@ impl WasmStreaming_WasmStreamingImpl {
             *mut WasmStreaming_ModuleCachingInterface,
         >,
     ) {
+        // Finish can only be called on the main thread of the isolate.
         let _cmp = CmpEQImpl_ThreadId_ref_ThreadId_ref(Isolate::thread_id((*this).i_isolate_), ThreadId::Current());
         rt::check!(_cmp, V8_Fatal, c"i_isolate_->thread_id() == base::ThreadId::Current()");
         // Hold a local reference in case the embedder destroys `WasmStreaming`
@@ -351,14 +352,25 @@ impl WasmStreaming {
         (*this).impl_ = unique_ptr_WasmStreamingImpl::new(&raw mut impl_);
     }
 
-    // The destructor is defined here because we have a unique_ptr with forward
-    // declaration.
+    /// The destructor is defined here because we have a unique_ptr with forward
+    /// declaration.
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_WasmStreamingImpl::__Cr_dtor_54072(&raw mut (*this).impl_); }
 
+    /// *
+    /// Pass a new chunk of bytes to WebAssembly streaming compilation.
+    /// The buffer passed into {OnBytesReceived} is owned by the caller.
     pub unsafe fn OnBytesReceived(this: *mut Self, bytes: *const u8, size: usize) {
         WasmStreaming_WasmStreamingImpl::OnBytesReceived((*this).impl_.op_arrow(), bytes, size);
     }
 
+    /// *
+    /// {Finish} should be called after all received bytes where passed to
+    /// {OnBytesReceived} to tell V8 that there will be no more bytes. {Finish}
+    /// must not be called after {Abort} has been called already.
+    /// If {SetHasCompiledModuleBytes()} was called before, a {caching_callback}
+    /// can be passed which can inspect the full received wire bytes and set cached
+    /// module bytes which will be deserialized then. This callback will happen
+    /// synchronously within this call; the callback is not stored.
     pub unsafe fn Finish(
         this: *mut Self,
         caching_callback: *const __Cr_function_703b7<
@@ -369,6 +381,11 @@ impl WasmStreaming {
         WasmStreaming_WasmStreamingImpl::Finish((*this).impl_.op_arrow(), caching_callback);
     }
 
+    /// *
+    /// Abort streaming compilation. If {exception} has a value, then the promise
+    /// associated with streaming compilation is rejected with that value. If
+    /// {exception} does not have value, the promise does not get rejected.
+    /// {Abort} must not be called repeatedly, or after {Finish}.
     pub unsafe fn Abort(this: *mut Self, mut exception: MaybeLocal<Value>) {
         let mut maybe_exception = MaybeHandle::<JSAny>::new();
         if !exception.IsEmpty() {
@@ -385,10 +402,20 @@ impl WasmStreaming {
         WasmStreaming_WasmStreamingImpl::Abort((*this).impl_.op_arrow(), maybe_exception);
     }
 
+    /// *
+    /// Mark that the embedder has (potentially) cached compiled module bytes (i.e.
+    /// a serialized {CompiledWasmModule}) that could match this streaming request.
+    /// This will cause V8 to skip streaming compilation.
+    /// The embedder should then pass a callback to the {Finish} method to pass the
+    /// serialized bytes, after potentially checking their validity against the
+    /// full received wire bytes.
     pub unsafe fn SetHasCompiledModuleBytes(this: *mut Self) {
         WasmStreaming_WasmStreamingImpl::SetHasCompiledModuleBytes((*this).impl_.op_arrow());
     }
 
+    /// *
+    /// Sets a callback which is called whenever a significant number of new
+    /// functions are ready for serialization.
     pub unsafe fn SetMoreFunctionsCanBeSerializedCallback(
         this: *mut Self,
         callback: *mut __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
@@ -404,6 +431,8 @@ impl WasmStreaming {
         );
     }
 
+    /// Sets the UTF-8 encoded source URL for the {Script} object. This must be
+    /// called before {Finish}.
     pub unsafe fn SetUrl(this: *mut Self, url: *const i8, length: usize) {
         WasmStreaming_WasmStreamingImpl::SetUrl(
             (*this).impl_.op_arrow(),
@@ -411,7 +440,10 @@ impl WasmStreaming {
         );
     }
 
-    // static
+    /// *
+    /// Unpacks a {WasmStreaming} object wrapped in a {CppGCManaged} for the
+    /// embedder. Since the embedder is on the other side of the API, it cannot
+    /// unpack the {CppGCManaged} itself.
     pub unsafe fn Unpack(
         isolate: *mut crate::include::v8_isolate::Isolate,
         data: Local<Data>,
@@ -510,7 +542,11 @@ impl WasmModuleCompilation_Impl {
         // `WasmModuleObject` without resolving JS promises or instantiating the
         // module, and Node.js (`DeserializeWasmModule`) relies on synchronous
         // completion when cached module bytes are accepted.
-        StreamingDecoder::Finish(streaming_decoder.op_arrow(), caching_callback, true);
+        StreamingDecoder::Finish(
+            streaming_decoder.op_arrow(),
+            caching_callback,
+            /* can_finish_synchronously= */ true,
+        );
     }
 
     #[inline]
@@ -686,7 +722,12 @@ impl WasmModuleCompilation_Impl_Resolver {
 }
 
 impl WasmModuleCompilation {
-    // TODO(clemensb): Pass enabled features.
+    /// *
+    /// Start an asynchronous module compilation, applying the given compile
+    /// options. This can be called on any thread. Providing
+    /// {CompileOptions::source_url} is equivalent to calling {SetUrl}.
+    /// TODO(clemensb): Add some way to pass enabled features.
+    /// TODO(clemensb): Pass enabled features.
     pub unsafe fn ctor(this: *mut Self, options: *const WasmModuleObject_CompileOptions) {
         (*this).impl_ = {
             rt::temp!(t_1, CompileTimeImports);
@@ -702,10 +743,25 @@ impl WasmModuleCompilation {
 
     pub unsafe fn dtor(this: *mut Self) { __Cr_unique_ptr_Impl_92705::__Cr_dtor_64122(&raw mut (*this).impl_); }
 
+    /// *
+    /// Pass a new chunk of bytes to WebAssembly compilation.
+    /// The buffer passed into {OnBytesReceived} is owned by the caller and will
+    /// not be accessed any more after this call returns.
     pub unsafe fn OnBytesReceived(this: *mut Self, bytes: *const u8, size: usize) {
         WasmModuleCompilation_Impl::OnBytesReceived((*this).impl_.op_arrow(), bytes, size);
     }
 
+    /// *
+    /// {Finish} must be called on the main thread after all bytes were passed to
+    /// {OnBytesReceived}.
+    /// It eventually calls the provided callback to deliver the compiled module or
+    /// an error. This callback will also be called in foreground, but not
+    /// necessarily within this call.
+    /// {Finish} must not be called after {Abort} has been called already.
+    /// If {SetHasCompiledModuleBytes()} was called before, a {caching_callback}
+    /// can be passed which can inspect the full received wire bytes and set cached
+    /// module bytes which will be deserialized then. This callback will happen
+    /// synchronously within this call; the callback is not stored.
     pub unsafe fn Finish(
         this: *mut Self,
         isolate: *mut crate::include::v8_isolate::Isolate,
@@ -718,12 +774,25 @@ impl WasmModuleCompilation {
         WasmModuleCompilation_Impl::Finish((*this).impl_.op_arrow(), isolate, caching_callback, resolution_callback);
     }
 
+    /// *
+    /// Abort compilation. This can be called from any thread.
+    /// {Abort} must not be called repeatedly, or after {Finish}.
     pub unsafe fn Abort(this: *mut Self) { WasmModuleCompilation_Impl::Abort((*this).impl_.op_arrow()); }
 
+    /// *
+    /// Mark that the embedder has (potentially) cached compiled module bytes (i.e.
+    /// a serialized {CompiledWasmModule}) that could match this streaming request.
+    /// This will cause V8 to skip streaming compilation.
+    /// The embedder should then pass a callback to the {Finish} method to pass the
+    /// serialized bytes, after potentially checking their validity against the
+    /// full received wire bytes.
     pub unsafe fn SetHasCompiledModuleBytes(this: *mut Self) {
         WasmModuleCompilation_Impl::SetHasCompiledModuleBytes((*this).impl_.op_arrow());
     }
 
+    /// *
+    /// Sets a callback which is called whenever a significant number of new
+    /// functions are ready for serialization.
     pub unsafe fn SetMoreFunctionsCanBeSerializedCallback(
         this: *mut Self,
         callback: *mut __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
@@ -739,6 +808,8 @@ impl WasmModuleCompilation {
         );
     }
 
+    /// Sets the UTF-8 encoded source URL for the {Script} object. This must be
+    /// called before {Finish}.
     pub unsafe fn SetUrl(this: *mut Self, url: *const i8, length: usize) {
         WasmModuleCompilation_Impl::SetUrl(
             (*this).impl_.op_arrow(),
@@ -899,8 +970,8 @@ pub unsafe fn ImportsAsMaybeReceiver(ffi: DirectHandle<Object>) -> MaybeDirectHa
     >(ffi, SourceLocation::CurrentIfDebug()))
 }
 
-// This class resolves the result of WebAssembly.compile. It just places the
-// compilation result in the supplied {promise}.
+/// This class resolves the result of WebAssembly.compile. It just places the
+/// compilation result in the supplied {promise}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncCompilationResolver_vtable {
@@ -1023,8 +1094,8 @@ impl AsyncCompilationResolver {
 pub static AsyncCompilationResolver_kGlobalPromiseHandle: rt::Const<[i8; 35]> =
     rt::Const::new(rt::chars(b"AsyncCompilationResolver::promise_"));
 
-// This class resolves the result of WebAssembly.instantiate(module, imports).
-// It just places the instantiation result in the supplied {promise}.
+/// This class resolves the result of WebAssembly.instantiate(module, imports).
+/// It just places the instantiation result in the supplied {promise}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstantiateModuleResultResolver_vtable {
@@ -1149,9 +1220,9 @@ impl InstantiateModuleResultResolver {
 pub static InstantiateModuleResultResolver_kGlobalPromiseHandle: rt::Const<[i8; 42]> =
     rt::Const::new(rt::chars(b"InstantiateModuleResultResolver::promise_"));
 
-// This class resolves the result of WebAssembly.instantiate(bytes, imports).
-// For that it creates a new {JSObject} which contains both the provided
-// {WasmModuleObject} and the resulting {WebAssemblyInstanceObject} itself.
+/// This class resolves the result of WebAssembly.instantiate(bytes, imports).
+/// For that it creates a new {JSObject} which contains both the provided
+/// {WasmModuleObject} and the resulting {WebAssemblyInstanceObject} itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstantiateBytesResultResolver_vtable {
@@ -1303,9 +1374,9 @@ pub static InstantiateBytesResultResolver_kGlobalPromiseHandle: rt::Const<[i8; 4
 pub static InstantiateBytesResultResolver_kGlobalModuleHandle: rt::Const<[i8; 40]> =
     rt::Const::new(rt::chars(b"InstantiateBytesResultResolver::module_"));
 
-// This class is the {CompilationResultResolver} for
-// WebAssembly.instantiate(bytes, imports). When compilation finishes,
-// {AsyncInstantiate} is started on the compilation result.
+/// This class is the {CompilationResultResolver} for
+/// WebAssembly.instantiate(bytes, imports). When compilation finishes,
+/// {AsyncInstantiate} is started on the compilation result.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncInstantiateCompileResultResolver_vtable {
@@ -1398,13 +1469,17 @@ impl AsyncInstantiateCompileResultResolver {
                         &raw const (*this).promise_resolver_.base,
                         (*this).isolate_,
                     );
-                    let a_3 = Utils::ToLocal_DirectHandle_Object(internal_Cast_T_SourceLocation_520_cef79::<
-                        WasmModuleObject,
-                        Object,
-                    >(
-                        result, SourceLocation::CurrentIfDebug()
-                    ));
-                    make_unique_InstantiateBytesResultResolver_0((*this).isolate_, a_1, a_2, a_3)
+                    make_unique_InstantiateBytesResultResolver_0(
+                        (*this).isolate_,
+                        a_1,
+                        a_2,
+                        Utils::ToLocal_DirectHandle_Object(internal_Cast_T_SourceLocation_520_cef79::<
+                            WasmModuleObject,
+                            Object,
+                        >(
+                            result, SourceLocation::CurrentIfDebug()
+                        )),
+                    )
                 })
                 .0,
             ),
@@ -1451,8 +1526,8 @@ pub static AsyncInstantiateCompileResultResolver_kGlobalPromiseHandle: rt::Const
 pub static AsyncInstantiateCompileResultResolver_kGlobalImportsHandle: rt::Const<[i8; 47]> =
     rt::Const::new(rt::chars(b"AsyncInstantiateCompileResultResolver::module_"));
 
-// Web IDL: '[EnforceRange] unsigned long'
-// https://heycam.github.io/webidl/#EnforceRange
+/// Web IDL: '[EnforceRange] unsigned long'
+/// https://heycam.github.io/webidl/#EnforceRange
 pub unsafe fn EnforceUint32(
     argument_name: *const i8,
     v: DirectHandle<Object>,
@@ -1479,7 +1554,7 @@ pub unsafe fn EnforceUint32(
     __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(rt::f64_to_u32(double_number))
 }
 
-// First step of AddressValueToU64, for addrtype == "i64".
+/// First step of AddressValueToU64, for addrtype == "i64".
 pub unsafe fn EnforceBigIntUint64(
     argument_name: *const i8,
     v: DirectHandle<Object>,
@@ -1499,8 +1574,8 @@ pub unsafe fn EnforceBigIntUint64(
     __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(result)
 }
 
-// The enum values need to match "WasmCompilationMethod" in
-// tools/metrics/histograms/enums.xml.
+/// The enum values need to match "WasmCompilationMethod" in
+/// tools/metrics/histograms/enums.xml.
 pub type CompilationMethod = u32;
 pub const kSyncCompilation: CompilationMethod = 0;
 pub const kAsyncCompilation: CompilationMethod = 1;
@@ -1512,8 +1587,8 @@ pub unsafe fn RecordCompilationMethod(isolate: *mut Isolate, method: Compilation
     Histogram::AddSample(Counters::wasm_compilation_method(Isolate::counters(isolate)), method as i32);
 }
 
-// A scope object with accessors and destructor DCHECKs to be used in
-// implementations of Wasm JS-API methods.
+/// A scope object with accessors and destructor DCHECKs to be used in
+/// implementations of Wasm JS-API methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmJSApiScope {
@@ -1559,8 +1634,8 @@ impl WasmJSApiScope {
         pair::<*mut Isolate, *mut ErrorThrower>::__Cr_new_T_T_141_d5787((*this).isolate_, &raw mut (*this).thrower_)
     }
 
-    // Accessor for all essential fields. To be decomposed into individual aliases
-    // via structured binding.
+    /// Accessor for all essential fields. To be decomposed into individual aliases
+    /// via structured binding.
     #[inline]
     pub unsafe fn isolates_and_thrower(this: *mut Self) -> tuple_Isolate_ptr_b82d {
         tuple_Isolate_ptr_b82d::new_Isolate_ptr_24d1(
@@ -1576,8 +1651,8 @@ impl WasmJSApiScope {
     }
 }
 
-// Equivalent to WasmJSApiScope for Wasm constructors, which are implemented as
-// CPP builtins rather than v8::FunctionCallbacks.
+/// Equivalent to WasmJSApiScope for Wasm constructors, which are implemented as
+/// CPP builtins rather than v8::FunctionCallbacks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmJSConstructorScope {
@@ -1616,9 +1691,9 @@ impl WasmJSConstructorScope {
     pub unsafe fn thrower(this: *mut Self) -> *mut ErrorThrower { &raw mut (*this).thrower_ }
 }
 
-// Check that the constructor was invoked with `new`. This is separate from
-// GetDerivedMap below because argument validation (which can observably call
-// user JS) must happen before reading `new.target.prototype` in GetDerivedMap.
+/// Check that the constructor was invoked with `new`. This is separate from
+/// GetDerivedMap below because argument validation (which can observably call
+/// user JS) must happen before reading `new.target.prototype` in GetDerivedMap.
 pub unsafe fn CheckConstructCall(args: BuiltinArguments, thrower: *mut ErrorThrower, name: *const i8) -> bool {
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
         ErrorThrower::TypeError(thrower, c"%s must be invoked with 'new'".as_ptr(), rt::va!(name));
@@ -1627,8 +1702,8 @@ pub unsafe fn CheckConstructCall(args: BuiltinArguments, thrower: *mut ErrorThro
     true
 }
 
-// Compute the initial or derived map from `target` and `new.target`.
-// Requires CheckConstructCall to have succeeded first.
+/// Compute the initial or derived map from `target` and `new.target`.
+/// Requires CheckConstructCall to have succeeded first.
 pub unsafe fn GetDerivedMap(isolate: *mut Isolate, args: BuiltinArguments) -> MaybeDirectHandle<Map> {
     MaybeDirectHandle::<Map>::internal_new_T_271_1b3f5(JSFunction::GetDerivedMap(
         isolate,
@@ -1642,13 +1717,13 @@ pub unsafe fn GetDerivedMap(isolate: *mut Isolate, args: BuiltinArguments) -> Ma
     ))
 }
 
-// Adapter to invoke the embedder-supplied Wasm module/instance callback (or
-// the deprecated v8::ExtensionCallback, which expects a
-// v8::FunctionCallbackInfo) from a CPP constructor builtin.
-// Returns true if the callback handled the call (by throwing an exception) and
-// the caller should abort, or false if normal execution should proceed.
-// TODO(crbug.com/572830550): Remove deprecated_callback once embedders have
-// migrated to WasmModuleCallback / WasmInstanceCallback.
+/// Adapter to invoke the embedder-supplied Wasm module/instance callback (or
+/// the deprecated v8::ExtensionCallback, which expects a
+/// v8::FunctionCallbackInfo) from a CPP constructor builtin.
+/// Returns true if the callback handled the call (by throwing an exception) and
+/// the caller should abort, or false if normal execution should proceed.
+/// TODO(crbug.com/572830550): Remove deprecated_callback once embedders have
+/// migrated to WasmModuleCallback / WasmInstanceCallback.
 pub unsafe fn InvokeWasmEmbedderCallback(
     isolate: *mut Isolate,
     callback: Option<unsafe fn(*mut crate::include::v8_isolate::Isolate, usize) -> bool>,
@@ -1676,7 +1751,7 @@ pub unsafe fn InvokeWasmEmbedderCallback(
     rt::known(deprecated_callback)(&raw mut values as *const FunctionCallbackInfo<Value>)
 }
 
-// WebAssembly.compile(bytes, options) -> Promise
+/// WebAssembly.compile(bytes, options) -> Promise
 pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.compile()".as_ptr());
@@ -2001,6 +2076,10 @@ pub unsafe fn StartAsyncCompilationWithResolver(
     ) {
         return;
     }
+    // The parameter may be of type {Response} or of type {Promise<Response>}.
+    // Treat either case of parameter as Promise.resolve(parameter)
+    // as per https://www.w3.org/2001/tag/doc/promises-guide#resolve-arguments
+
     // Ending with:
     //    return Promise.resolve(parameter).then(compile_callback);
     let mut input_resolver = Local::<Promise_Resolver>::new();
@@ -2035,8 +2114,8 @@ pub unsafe fn StartAsyncCompilationWithResolver(
     }
 }
 
-// WebAssembly.compileStreaming(Response | Promise<Response>, options)
-//   -> Promise<WebAssembly.Module>
+/// WebAssembly.compileStreaming(Response | Promise<Response>, options)
+///   -> Promise<WebAssembly.Module>
 pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.compileStreaming()".as_ptr());
@@ -2083,7 +2162,7 @@ pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo<Valu
     );
 }
 
-// WebAssembly.validate(bytes, options) -> bool
+/// WebAssembly.validate(bytes, options) -> bool
 pub unsafe fn WebAssemblyValidateImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.validate()".as_ptr());
@@ -2148,6 +2227,7 @@ pub unsafe fn WebAssemblyValidateImpl(info: *const FunctionCallbackInfo<Value>) 
     ReturnValue::<Value>::Set_bool(&raw mut return_value, validated);
 }
 
+/// new WebAssembly.Module(bytes, options) -> WebAssembly.Module
 pub unsafe fn Builtin_Impl_WebAssemblyModule(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     rt::local!(js_api_scope, WasmJSConstructorScope);
     WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Module()".as_ptr());
@@ -2242,12 +2322,13 @@ pub unsafe fn Builtin_Impl_WebAssemblyModule(args: BuiltinArguments, isolate: *m
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyModule(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // new WebAssembly.Module(bytes, options) -> WebAssembly.Module
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_WebAssemblyModule(args, isolate).base.ptr()
     }
 }
 
-// WebAssembly.Module.imports(module) -> Array<Import>
+/// WebAssembly.Module.imports(module) -> Array<Import>
 pub unsafe fn WebAssemblyModuleImportsImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.imports()".as_ptr());
@@ -2268,7 +2349,7 @@ pub unsafe fn WebAssemblyModuleImportsImpl(info: *const FunctionCallbackInfo<Val
     );
 }
 
-// WebAssembly.Module.exports(module) -> Array<Export>
+/// WebAssembly.Module.exports(module) -> Array<Export>
 pub unsafe fn WebAssemblyModuleExportsImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.exports()".as_ptr());
@@ -2289,7 +2370,7 @@ pub unsafe fn WebAssemblyModuleExportsImpl(info: *const FunctionCallbackInfo<Val
     );
 }
 
-// WebAssembly.Module.customSections(module, name) -> Array<Section>
+/// WebAssembly.Module.customSections(module, name) -> Array<Section>
 pub unsafe fn WebAssemblyModuleCustomSectionsImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Module.customSections()".as_ptr());
@@ -2330,6 +2411,7 @@ pub unsafe fn WebAssemblyModuleCustomSectionsImpl(info: *const FunctionCallbackI
     );
 }
 
+/// new WebAssembly.Instance(module, imports) -> WebAssembly.Instance
 pub unsafe fn Builtin_Impl_WebAssemblyInstance(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     rt::local!(js_api_scope, WasmJSConstructorScope);
     WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Instance()".as_ptr());
@@ -2381,15 +2463,16 @@ pub unsafe fn Builtin_Impl_WebAssemblyInstance(args: BuiltinArguments, isolate: 
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyInstance(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // new WebAssembly.Instance(module, imports) -> WebAssembly.Instance
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_WebAssemblyInstance(args, isolate).base.ptr()
     }
 }
 
-// WebAssembly.instantiateStreaming(
-//     Response | Promise<Response> [, imports [, options]])
-//   -> Promise<ResultObject>
-// (where ResultObject has a "module" and an "instance" field)
+/// WebAssembly.instantiateStreaming(
+///     Response | Promise<Response> [, imports [, options]])
+///   -> Promise<ResultObject>
+/// (where ResultObject has a "module" and an "instance" field)
 pub unsafe fn WebAssemblyInstantiateStreaming(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.instantiateStreaming()".as_ptr());
@@ -2516,9 +2599,9 @@ impl MakeInternalFixedArray_Local_Context_1909_Lambda {
     }
 }
 
-// WebAssembly.instantiate(module, imports) -> WebAssembly.Instance
-// WebAssembly.instantiate(bytes, imports, options) ->
-//     {module: WebAssembly.Module, instance: WebAssembly.Instance}
+/// WebAssembly.instantiate(module, imports) -> WebAssembly.Instance
+/// WebAssembly.instantiate(bytes, imports, options) ->
+///     {module: WebAssembly.Module, instance: WebAssembly.Instance}
 pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.instantiate()".as_ptr());
@@ -2903,9 +2986,9 @@ impl WebAssemblyInstantiateImpl_Lambda_1333 {
     }
 }
 
-// {AddressValueToU64} as defined in the memory64 js-api spec.
-// Returns std::nullopt on error (exception or error set in the thrower), and
-// the address value otherwise.
+/// {AddressValueToU64} as defined in the memory64 js-api spec.
+/// Returns std::nullopt on error (exception or error set in the thrower), and
+/// the address value otherwise.
 pub unsafe fn AddressValueToU64(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
@@ -2928,10 +3011,12 @@ pub unsafe fn AddressValueToU64(
         address_type::kI64 => return EnforceBigIntUint64(property_name, value, isolate, thrower),
         _ => {}
     }
+    // The enum value is coming from inside the sandbox and while the switch is
+    // exhaustive, it's not guaranteed that value is one of the declared values.
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// {AddressValueToU64} plus additional bounds checks.
+/// {AddressValueToU64} plus additional bounds checks.
 pub unsafe fn AddressValueToBoundedU64(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
@@ -2965,9 +3050,9 @@ pub unsafe fn AddressValueToBoundedU64(
     __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(address_value)
 }
 
-// Returns std::nullopt on error (exception or error set in the thrower).
-// The inner optional is std::nullopt if the property did not exist, and the
-// address value otherwise.
+/// Returns std::nullopt on error (exception or error set in the thrower).
+/// The inner optional is std::nullopt if the property did not exist, and the
+/// address value otherwise.
 pub unsafe fn GetOptionalAddressValue(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
@@ -3007,9 +3092,9 @@ pub unsafe fn GetOptionalAddressValue(
     )
 }
 
-// Fetch 'initial' or 'minimum' property from `descriptor`. If both are
-// provided, a TypeError is thrown.
-// Returns std::nullopt on error (exception or error set in the thrower).
+/// Fetch 'initial' or 'minimum' property from `descriptor`. If both are
+/// provided, a TypeError is thrown.
+/// Returns std::nullopt on error (exception or error set in the thrower).
 pub unsafe fn GetInitialOrMinimumProperty(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
@@ -3076,7 +3161,7 @@ pub unsafe fn DefaultReferenceValue(isolate: *mut Isolate, type_: ValueType) -> 
     ))
 }
 
-// Read the address type from a Memory or Table descriptor.
+/// Read the address type from a Memory or Table descriptor.
 pub unsafe fn GetAddressType(
     isolate: *mut Isolate,
     descriptor: DirectHandle<JSReceiver>,
@@ -3124,6 +3209,7 @@ pub unsafe fn GetAddressType(
     __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
 }
 
+/// new WebAssembly.Table(descriptor) -> WebAssembly.Table
 pub unsafe fn Builtin_Impl_WebAssemblyTable(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     rt::local!(js_api_scope, WasmJSConstructorScope);
     WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Table()".as_ptr());
@@ -3236,6 +3322,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(args: BuiltinArguments, isolate: *mu
         );
         return WasmJSConstructorScope::AssertException(js_api_scope);
     };
+    // TODO(14616): Support shared types.
     // Parse the 'address' property of the `descriptor`.
     let mut maybe_address_type =
         GetAddressType(isolate, DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(descriptor), thrower);
@@ -3323,6 +3410,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(args: BuiltinArguments, isolate: *mu
         return WasmJSConstructorScope::AssertException(js_api_scope);
     }
     let mut dispatch_table = DirectHandle::<WasmDispatchTable>::new();
+    // note: unused if previous param is false
     let table_obj = WasmTableObject::New(
         isolate,
         DirectHandle::<WasmTrustedInstanceData>::new(),
@@ -3341,11 +3429,13 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(args: BuiltinArguments, isolate: *mu
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyTable(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // new WebAssembly.Table(descriptor) -> WebAssembly.Table
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_WebAssemblyTable(args, isolate).base.ptr()
     }
 }
 
+/// new WebAssembly.Memory(descriptor) -> WebAssembly.Memory
 pub unsafe fn Builtin_Impl_WebAssemblyMemory(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     rt::local!(js_api_scope, WasmJSConstructorScope);
     WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Memory()".as_ptr());
@@ -3442,17 +3532,19 @@ pub unsafe fn Builtin_Impl_WebAssemblyMemory(args: BuiltinArguments, isolate: *m
         ErrorThrower::RangeError(thrower, c"could not allocate memory".as_ptr(), rt::va!());
         return WasmJSConstructorScope::AssertException(js_api_scope);
     }
+    // The JSArrayBuffer will be allocated lazily later.
     Tagged_Object::new_TaggedImpl_1_usize(memory_obj.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyMemory(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // new WebAssembly.Memory(descriptor) -> WebAssembly.Memory
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_WebAssemblyMemory(args, isolate).base.ptr()
     }
 }
 
-// new WebAssembly.MemoryMapDescriptor(size) -> WebAssembly.MemoryMapDescriptor
+/// new WebAssembly.MemoryMapDescriptor(size) -> WebAssembly.MemoryMapDescriptor
 pub unsafe fn WebAssemblyMemoryMapDescriptorImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
     rt::local!(js_api_scope, WasmJSApiScope);
@@ -3507,10 +3599,10 @@ pub unsafe fn WebAssemblyMemoryMapDescriptorImpl(info: *const FunctionCallbackIn
     );
 }
 
-// Determines the type encoded in a value type property (e.g. type reflection).
-// Returns std::nullopt if there was an exception, or the decoded type upon
-// success (set to {wasm::kWasmVoid} in case the type could not be properly
-// recognized).
+/// Determines the type encoded in a value type property (e.g. type reflection).
+/// Returns std::nullopt if there was an exception, or the decoded type upon
+/// success (set to {wasm::kWasmVoid} in case the type could not be properly
+/// recognized).
 pub unsafe fn GetValueType(
     isolate: *mut Isolate,
     maybe: MaybeDirectHandle<Object>,
@@ -3695,6 +3787,7 @@ pub unsafe fn ToF64(isolate: *mut Isolate, value: DirectHandle<Object>, f64_valu
     true
 }
 
+/// new WebAssembly.Global(descriptor[, value])
 pub unsafe fn Builtin_Impl_WebAssemblyGlobal(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     rt::local!(js_api_scope, WasmJSConstructorScope);
     WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Global()".as_ptr());
@@ -3782,6 +3875,9 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(args: BuiltinArguments, isolate: *m
                 ref_value = DirectHandle::<Object>::new_T_669::<HeapObject>(DefaultReferenceValue(isolate, type_));
             } else {
                 let mut error_message = std::ptr::null::<i8>();
+                // While the JS API generally allows indexed types, it currently has
+                // no way to specify such types in `new WebAssembly.Global(...)`.
+                // TODO(14034): Fix this if that changes.
                 let canonical_type = CanonicalValueType { base: type_.base };
                 if !JSToWasmObject(isolate, value_arg, canonical_type, &raw mut error_message)
                     .internal_ToHandle_T_const_282_87837(&raw mut ref_value)
@@ -3848,6 +3944,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyGlobal(args: BuiltinArguments, isolate: *m
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyGlobal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // new WebAssembly.Global(descriptor[, value])
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_WebAssemblyGlobal(args, isolate).base.ptr()
     }
@@ -3876,6 +3973,7 @@ pub unsafe fn GetIterableLength(isolate: *mut Isolate, iterable: DirectHandle<JS
     length
 }
 
+/// WebAssembly.Tag
 pub unsafe fn Builtin_Impl_WebAssemblyTag(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     rt::local!(js_api_scope, WasmJSConstructorScope);
     WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Tag()".as_ptr());
@@ -3964,6 +4062,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTag(args: BuiltinArguments, isolate: *mut 
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyTag(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // WebAssembly.Tag
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_WebAssemblyTag(args, isolate).base.ptr()
     }
@@ -4074,6 +4173,7 @@ pub unsafe fn EncodeExceptionValues(
     true
 }
 
+/// WebAssembly.Exception
 pub unsafe fn Builtin_Impl_WebAssemblyException(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     rt::local!(js_api_scope, WasmJSConstructorScope);
     WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Exception()".as_ptr());
@@ -4187,12 +4287,13 @@ pub unsafe fn Builtin_Impl_WebAssemblyException(args: BuiltinArguments, isolate:
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblyException(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // WebAssembly.Exception
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_WebAssemblyException(args, isolate).base.ptr()
     }
 }
 
-// WebAssembly.promising(Function) -> Function
+/// WebAssembly.promising(Function) -> Function
 pub unsafe fn WebAssemblyPromising(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.promising()".as_ptr());
@@ -4242,6 +4343,7 @@ pub unsafe fn WebAssemblyPromising(info: *const FunctionCallbackInfo<Value>) {
     );
 }
 
+/// WebAssembly.Suspending(Function) -> Suspending
 pub unsafe fn Builtin_Impl_WebAssemblySuspending(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     rt::local!(js_api_scope, WasmJSConstructorScope);
     WasmJSConstructorScope::ctor(js_api_scope, isolate, c"WebAssembly.Suspending()".as_ptr());
@@ -4278,6 +4380,7 @@ pub unsafe fn Builtin_Impl_WebAssemblySuspending(args: BuiltinArguments, isolate
 
 impl CppBuiltin {
     pub unsafe fn WebAssemblySuspending(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // WebAssembly.Suspending(Function) -> Suspending
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_WebAssemblySuspending(args, isolate).base.ptr()
     }
@@ -4361,7 +4464,7 @@ pub unsafe fn WebAssemblyTableGetLengthImpl(info: *const FunctionCallbackInfo<Va
     );
 }
 
-// WebAssembly.Table.grow(num, init_value = null) -> num
+/// WebAssembly.Table.grow(num, init_value = null) -> num
 pub unsafe fn WebAssemblyTableGrowImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.grow()".as_ptr());
@@ -4512,7 +4615,7 @@ pub unsafe fn WasmObjectToJSReturnValue(
     true
 }
 
-// WebAssembly.Table.get(num) -> any
+/// WebAssembly.Table.get(num) -> any
 pub unsafe fn WebAssemblyTableGetImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.get()".as_ptr());
@@ -4591,7 +4694,7 @@ pub unsafe fn WebAssemblyTableGetImpl(info: *const FunctionCallbackInfo<Value>) 
     ) {}
 }
 
-// WebAssembly.Table.set(num, any)
+/// WebAssembly.Table.set(num, any)
 pub unsafe fn WebAssemblyTableSetImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Table.set()".as_ptr());
@@ -4711,7 +4814,7 @@ pub unsafe fn WebAssemblyTableSetImpl(info: *const FunctionCallbackInfo<Value>) 
     WasmTableObject::Set(*isolate, table_object, dispatch_table, address as u32, element);
 }
 
-// WebAssembly.MemoryMapDescriptor.map()
+/// WebAssembly.MemoryMapDescriptor.map()
 pub unsafe fn WebAssemblyMemoryMapDescriptorMapImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
     rt::local!(js_api_scope, WasmJSApiScope);
@@ -4787,7 +4890,7 @@ pub unsafe fn WebAssemblyMemoryMapDescriptorMapImpl(info: *const FunctionCallbac
     );
 }
 
-// WebAssembly.MemoryMapDescriptor.unmap()
+/// WebAssembly.MemoryMapDescriptor.unmap()
 pub unsafe fn WebAssemblyMemoryMapDescriptorUnmapImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
     rt::local!(js_api_scope, WasmJSApiScope);
@@ -4815,7 +4918,7 @@ pub unsafe fn WebAssemblyMemoryMapDescriptorUnmapImpl(info: *const FunctionCallb
     }
 }
 
-// WebAssembly.Memory.grow(num) -> num
+/// WebAssembly.Memory.grow(num) -> num
 pub unsafe fn WebAssemblyMemoryGrowImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.grow()".as_ptr());
@@ -4888,7 +4991,7 @@ pub unsafe fn WebAssemblyMemoryGrowImpl(info: *const FunctionCallbackInfo<Value>
     );
 }
 
-// WebAssembly.Memory.buffer -> ArrayBuffer
+/// WebAssembly.Memory.buffer -> ArrayBuffer
 pub unsafe fn WebAssemblyMemoryGetBufferImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.buffer".as_ptr());
@@ -4919,7 +5022,7 @@ pub unsafe fn WebAssemblyMemoryGetBufferImpl(info: *const FunctionCallbackInfo<V
     );
 }
 
-// WebAssembly.Memory.toFixedLengthBuffer() -> ArrayBuffer
+/// WebAssembly.Memory.toFixedLengthBuffer() -> ArrayBuffer
 pub unsafe fn WebAssemblyMemoryToFixedLengthBufferImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.toFixedLengthBuffer()".as_ptr());
@@ -4954,7 +5057,7 @@ pub unsafe fn WebAssemblyMemoryToFixedLengthBufferImpl(info: *const FunctionCall
     );
 }
 
-// WebAssembly.Memory.toResizableBuffer() -> ArrayBuffer
+/// WebAssembly.Memory.toResizableBuffer() -> ArrayBuffer
 pub unsafe fn WebAssemblyMemoryToResizableBufferImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Memory.toResizableBuffer()".as_ptr());
@@ -5222,7 +5325,7 @@ pub unsafe fn WebAssemblyGlobalGetValueCommon(js_api_scope: *mut WasmJSApiScope)
     let mut parts = WasmJSApiScope::isolate_and_thrower(js_api_scope);
     let isolate = __Cr_get_T_610_8d36b::<*mut Isolate, *mut ErrorThrower>(&raw mut parts);
     let thrower = __Cr_get_T_610_df36d::<Isolate, ErrorThrower>(&raw mut parts);
-    let info = WasmJSApiScope::callback_info(js_api_scope);
+    let info = WasmJSApiScope::callback_info(js_api_scope); // Needed by EXTRACT_THIS.
     let this_arg = DirectHandle::<Object>::new_T_669::<JSReceiver>(Utils::OpenDirectHandle_Object_ptr(
         Local::<crate::include::v8_object::Object>::op_deref(&FunctionCallbackInfo::<Value>::This::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
@@ -5289,7 +5392,7 @@ pub unsafe fn WebAssemblyGlobalGetValueCommon(js_api_scope: *mut WasmJSApiScope)
     }
 }
 
-// WebAssembly.Global.valueOf() -> num
+/// WebAssembly.Global.valueOf() -> num
 pub unsafe fn WebAssemblyGlobalValueOfImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"WebAssembly.Global.valueOf()".as_ptr());
@@ -5297,7 +5400,7 @@ pub unsafe fn WebAssemblyGlobalValueOfImpl(info: *const FunctionCallbackInfo<Val
     WebAssemblyGlobalGetValueCommon(js_api_scope);
 }
 
-// get WebAssembly.Global.value -> num
+/// get WebAssembly.Global.value -> num
 pub unsafe fn WebAssemblyGlobalGetValueImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"get WebAssembly.Global.value)".as_ptr());
@@ -5305,7 +5408,7 @@ pub unsafe fn WebAssemblyGlobalGetValueImpl(info: *const FunctionCallbackInfo<Va
     WebAssemblyGlobalGetValueCommon(js_api_scope);
 }
 
-// set WebAssembly.Global.value(num)
+/// set WebAssembly.Global.value(num)
 pub unsafe fn WebAssemblyGlobalSetValueImpl(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(js_api_scope, WasmJSApiScope);
     WasmJSApiScope::ctor(js_api_scope, info, c"set WebAssembly.Global.value)".as_ptr());
@@ -5497,8 +5600,8 @@ pub unsafe fn WebAssemblyTableSet(info: *const FunctionCallbackInfo<Value>) { We
 
 pub unsafe fn WebAssemblyValidate(info: *const FunctionCallbackInfo<Value>) { WebAssemblyValidateImpl(info); }
 
-// TODO(titzer): we use the API to create the function template because the
-// internal guts are too ugly to replicate here.
+/// TODO(titzer): we use the API to create the function template because the
+/// internal guts are too ugly to replicate here.
 pub unsafe fn NewFunctionTemplate(
     isolate: *mut Isolate,
     func: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
@@ -5792,7 +5895,6 @@ pub static kWasmExceptionTagSignature: rt::Const<Signature<ValueType>> = rt::Con
 });
 
 impl WasmJs {
-    // static
     pub unsafe fn PrepareForSnapshot(isolate: *mut Isolate) {
         let global = DirectHandle::<JSGlobalObject>::internal_new_T_674_f08ef(Isolate::global_object(isolate));
         let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
@@ -6149,8 +6251,8 @@ impl WasmJs {
 
 pub const WasmJs_PrepareForSnapshot_ro_attributes: PropertyAttributes = DONT_ENUM | READ_ONLY;
 
-// Note the canonical_type_index is reset in WasmJs::Install s.t.
-// type_canonicalizer bookkeeping remains valid.
+/// Note the canonical_type_index is reset in WasmJs::Install s.t.
+/// type_canonicalizer bookkeeping remains valid.
 pub const WasmJs_PrepareForSnapshot_kInitialCanonicalTypeIndex: CanonicalTypeIndex =
     CanonicalTypeIndex { base: TypeIndex { index: 0 } };
 
@@ -6254,7 +6356,6 @@ impl WasmJs {
         );
     }
 
-    // static
     pub unsafe fn Install(isolate: *mut Isolate) {
         let global = DirectHandle::<JSGlobalObject>::internal_new_T_674_f08ef(Isolate::global_object(isolate));
         let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
@@ -6387,7 +6488,6 @@ impl WasmJs {
         }
     }
 
-    // static
     pub unsafe fn InstallConditionalFeatures(isolate: *mut Isolate, context: DirectHandle<NativeContext>) {
         let webassembly = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
             crate::src::objects::contexts::Context::wasm_webassembly_object(
@@ -6408,6 +6508,16 @@ impl WasmJs {
         ) {
             return;
         }
+        // If you need to install some optional features, follow the pattern:
+        //
+        // if (isolate->IsMyWasmFeatureEnabled(context)) {
+        //   DirectHandle<String> feature = isolate->factory()->...;
+        //   if (!JSObject::HasRealNamedProperty(isolate, webassembly, feature)
+        //            .FromMaybe(true)) {
+        //     InstallFeature(isolate, webassembly);
+        //   }
+        // }
+
         // Install JSPI-related features.
         if !FlagValues::wasm_jitless.to_bool() {
             if crate::src::objects::contexts::Context::is_wasm_jspi_installed(
@@ -6429,8 +6539,8 @@ impl WasmJs {
         }
     }
 
-    // static
-    // Return true if this call results in JSPI being installed.
+    /// static
+    /// Return true if this call results in JSPI being installed.
     pub unsafe fn InstallJSPromiseIntegration(isolate: *mut Isolate, webassembly: DirectHandle<JSObject>) -> bool {
         let suspender_string = v8_str(isolate, c"Suspender".as_ptr());
         if JSObject::HasRealNamedProperty(
@@ -6620,7 +6730,6 @@ pub unsafe fn CompileTimeImportsFromOptions(
 }
 
 impl WasmJs {
-    // static
     pub unsafe fn CompileTimeImportsFromArgument(
         ret: *mut CompileTimeImports,
         arg: DirectHandle<Object>,
@@ -6782,7 +6891,6 @@ impl WasmJs {
     }
 }
 
-// static
 pub unsafe fn StartStreamingForTesting(
     isolate: *mut Isolate,
     mut resolver: shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
@@ -6804,7 +6912,7 @@ pub unsafe fn StartStreamingForTesting(
     }
 }
 
-// Exposes a WebAssembly API to JavaScript through the V8 API.
+/// Exposes a WebAssembly API to JavaScript through the V8 API.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmJs {

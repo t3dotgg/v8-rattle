@@ -62,6 +62,13 @@ impl
 }
 
 impl MakeGarbageCollectedTraitBase<GCedWithCppHeapExternalJSRef> {
+    /// *
+    /// Allocates memory for an object of type T.
+    ///
+    /// \param handle AllocationHandle identifying the heap to allocate the object
+    ///  on.
+    /// \param size The size that should be reserved for the object.
+    /// \returns the memory to construct an object of type T on.
     #[inline(always)]
     pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_c6a49(
         handle: *mut AllocationHandle,
@@ -146,13 +153,13 @@ impl MakeGarbageCollectedTrait<TestArrayBuffer_DetachCallback_Wrapped_Wrapper> {
     }
 }
 
-// *
-// Constructs a managed object of type T where T transitively inherits from
-// GarbageCollected.
-//
-// \param args List of arguments with which an instance of T will be
-//  constructed.
-// \returns an instance of type T.
+/// *
+/// Constructs a managed object of type T where T transitively inherits from
+/// GarbageCollected.
+///
+/// \param args List of arguments with which an instance of T will be
+///  constructed.
+/// \returns an instance of type T.
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_1f4e(
     handle: *mut AllocationHandle,

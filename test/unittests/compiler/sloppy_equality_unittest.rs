@@ -202,6 +202,7 @@ impl TestSloppyEqualityFactory_JSEqual_Lambda {
                 }
             }
         }
+        // TODO(paolosev): compare hint
     }
 }
 
@@ -360,6 +361,30 @@ impl SloppyEqualityTest_SloppyEqualityTest_Test {
         let mut f = TestSloppyEqualityFactory::new(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone));
         // TODO(nicohartmann@, v8:5660): Collect more precise feedback for some useful
         // cases.
+        // {"3", "null",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"3", "undefined",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"3", "true",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"3.14", "null",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"3.14", "undefined",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"3.14", "true",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"true", "3",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"true", "null",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"true", "undefined",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"true", "true",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"undefined", "3",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
+        // {"undefined", "true",
+        // f.SpeculativeNumberEqual(NumberOperationHint::kNumberOrOddball)},
         rt::local!(cases, [TestCase; 19]);
         TestCase::ctor(
             cases as *mut TestCase,

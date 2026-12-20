@@ -21,6 +21,7 @@ impl __Cr___bitset_eb375<256, 16383> {
 }
 
 impl bitset_16383 {
+    /// 23.3.5.1 constructors:
     #[inline]
     pub unsafe fn __Cr_ctor_3823c(this: *mut Self) {
         __Cr___bitset_eb375::<256, 16383>::__Cr_ctor_7daab(this as *mut __Cr___bitset_eb375<256, 16383>);

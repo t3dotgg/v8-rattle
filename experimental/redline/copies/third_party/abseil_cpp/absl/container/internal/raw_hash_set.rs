@@ -344,15 +344,15 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const Binding>> {
         Self::insert_range_7a5a(this, first, last);
     }
 
-    // This overload kicks in if we can deduce the key from args. This enables us
-    // to avoid constructing value_type if an entry with the same key already
-    // exists.
-    //
-    // For example:
-    //
-    //   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
-    //   // Creates no std::string copies and makes no heap allocations.
-    //   m.emplace("abc", "xyz");
+    /// This overload kicks in if we can deduce the key from args. This enables us
+    /// to avoid constructing value_type if an entry with the same key already
+    /// exists.
+    ///
+    /// For example:
+    ///
+    ///   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
+    ///   // Creates no std::string copies and makes no heap allocations.
+    ///   m.emplace("abc", "xyz");
     #[inline]
     pub unsafe fn emplace_Binding_ptr_ref_0(
         this: *mut Self,
@@ -367,15 +367,15 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const Binding>> {
         )
     }
 
-    // Extension API: support for heterogeneous keys.
-    //
-    //   std::unordered_set<std::string> s;
-    //   // Turns "abc" into std::string.
-    //   s.count("abc");
-    //
-    //   ch_set<std::string> s;
-    //   // Uses "abc" directly without copying it into std::string.
-    //   s.count("abc");
+    /// Extension API: support for heterogeneous keys.
+    ///
+    ///   std::unordered_set<std::string> s;
+    ///   // Turns "abc" into std::string.
+    ///   s.count("abc");
+    ///
+    ///   ch_set<std::string> s;
+    ///   // Uses "abc" directly without copying it into std::string.
+    ///   s.count("abc");
     #[inline]
     pub unsafe fn container_internal_count_Binding_ptr_Binding_ptr_ref_const_3478_1dc74(
         this: *const Self,
@@ -520,9 +520,9 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const Binding>> {
         }
     }
 
-    // Attempts to find `key` in the table; if it isn't found, returns an iterator
-    // where the value can be inserted into, with the control byte already set to
-    // `key`'s H2. Returns a bool indicating whether an insertion can take place.
+    /// Attempts to find `key` in the table; if it isn't found, returns an iterator
+    /// where the value can be inserted into, with the control byte already set to
+    /// `key`'s H2. Returns a bool indicating whether an insertion can take place.
     #[inline]
     pub unsafe fn container_internal_find_or_prepare_insert_Binding_ptr_Binding_ptr_ref_4048_9444f(
         this: *mut Self,
@@ -535,9 +535,9 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const Binding>> {
         }
     }
 
-    // TODO(b/382423690): Try to type erase entire function or at least type erase
-    // by GetKey + Hash for memcpyable types.
-    // TODO(b/382423690): Try to type erase for big slots: sizeof(slot_type) > 16.
+    /// TODO(b/382423690): Try to type erase entire function or at least type erase
+    /// by GetKey + Hash for memcpyable types.
+    /// TODO(b/382423690): Try to type erase for big slots: sizeof(slot_type) > 16.
     #[inline]
     pub unsafe fn container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_a40eb(
         common: *mut CommonFields,
@@ -637,11 +637,11 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy_string_view> {
         Self::insert_const_iterator(this, first, last);
     }
 
-    // This overload kicks in when the argument is an rvalue of init_type. Its
-    // purpose is to handle brace-init-list arguments.
-    //
-    //   flat_hash_map<std::string, int> s;
-    //   s.insert({"abc", 42});
+    /// This overload kicks in when the argument is an rvalue of init_type. Its
+    /// purpose is to handle brace-init-list arguments.
+    ///
+    ///   flat_hash_map<std::string, int> s;
+    ///   s.insert({"abc", 42});
     #[inline]
     pub unsafe fn insert_string_view(
         this: *mut Self,
@@ -702,8 +702,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy_string_view> {
         }) as usize
     }
 
-    // The API of find() has one extension: the type of the key argument doesn't
-    // have to be key_type. This is so called heterogeneous key support.
+    /// The API of find() has one extension: the type of the key argument doesn't
+    /// have to be key_type. This is so called heterogeneous key support.
     #[inline]
     pub unsafe fn container_internal_find_string_string_ref_3509_f11bb(
         this: *mut Self,
@@ -784,8 +784,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy_string_view> {
         >(&raw mut alloc_, to, from);
     }
 
-    // TODO(b/289225379): consider having a helper class that has the impls for
-    // SOO functionality.
+    /// TODO(b/289225379): consider having a helper class that has the impls for
+    /// SOO functionality.
     #[inline(always)]
     pub unsafe fn container_internal_find_small_string_string_ref_3669_b0b54(
         this: *mut Self,
@@ -1255,14 +1255,14 @@ impl raw_hash_set_ae75 {
         }
     }
 
-    // Constructs the value in the space pointed by the iterator. This only works
-    // after an unsuccessful find_or_prepare_insert() and before any other
-    // modifications happen in the raw_hash_set.
-    //
-    // PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
-    // the key decomposed from `forward<Args>(args)...`, and the bool returned by
-    // find_or_prepare_insert(k) was true.
-    // POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
+    /// Constructs the value in the space pointed by the iterator. This only works
+    /// after an unsuccessful find_or_prepare_insert() and before any other
+    /// modifications happen in the raw_hash_set.
+    ///
+    /// PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
+    /// the key decomposed from `forward<Args>(args)...`, and the bool returned by
+    /// find_or_prepare_insert(k) was true.
+    /// POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
     #[inline]
     pub unsafe fn emplace_at_0368(
         this: *mut Self,
@@ -1272,6 +1272,8 @@ impl raw_hash_set_ae75 {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_3195(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -1368,17 +1370,17 @@ impl raw_hash_set_ae75 {
 }
 
 impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const Node>> {
-    // This overload kicks in when the argument is a bitfield or an lvalue of
-    // insertable and decomposable type.
-    //
-    //   union { int n : 1; };
-    //   flat_hash_set<int> s;
-    //   s.insert(n);
-    //
-    //   flat_hash_set<std::string> s;
-    //   const char* p = "hello";
-    //   s.insert(p);
-    //
+    /// This overload kicks in when the argument is a bitfield or an lvalue of
+    /// insertable and decomposable type.
+    ///
+    ///   union { int n : 1; };
+    ///   flat_hash_set<int> s;
+    ///   s.insert(n);
+    ///
+    ///   flat_hash_set<std::string> s;
+    ///   const char* p = "hello";
+    ///   s.insert(p);
+    ///
     #[inline]
     pub unsafe fn insert_Node_ptr_0(
         this: *mut Self,
@@ -1905,15 +1907,15 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut Binding>> {
 }
 
 impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_view_Binding_ptr> {
-    // Extension API: support for heterogeneous keys.
-    //
-    //   std::unordered_set<std::string> s;
-    //   // Turns "abc" into std::string.
-    //   s.erase("abc");
-    //
-    //   flat_hash_set<std::string> s;
-    //   // Uses "abc" directly without copying it into std::string.
-    //   s.erase("abc");
+    /// Extension API: support for heterogeneous keys.
+    ///
+    ///   std::unordered_set<std::string> s;
+    ///   // Turns "abc" into std::string.
+    ///   s.erase("abc");
+    ///
+    ///   flat_hash_set<std::string> s;
+    ///   // Uses "abc" directly without copying it into std::string.
+    ///   s.erase("abc");
     #[inline]
     pub unsafe fn erase_string_view(this: *mut Self, key: *const basic_string_view<i8, char_traits_i8>) -> usize {
         let it = Self::container_internal_find_string_view_string_view_ref_3509_0f7bc(this, key);
@@ -2483,6 +2485,8 @@ impl raw_hash_set_3ce2 {
         args_3: *mut *mut Node,
     ) {
         Self::construct_Node_ptr_ref_Node_ptr(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]

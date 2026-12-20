@@ -36,25 +36,25 @@ use crate::lib::string::{
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
-// A weighted draw whose weights follow the candidates' recent yield. Every
-// `window_sec` seconds (or every `window` picks, if set), the strategy reads
-// each candidate's ComponentStats, turns the increments since the previous
-// update into a yield (with `reward: edges`, the default: new edges per target
-// execution spent; with `reward: adds`: corpus adds per executed result),
-// smooths it with `prior_executions` pseudo-executions at the overall rate,
-// folds it into an exponential moving average (`ema`), and sets
-//
-//   weight = base * clamp(rate / mean rate, min_factor, max_factor)
-//
-// so productive candidates are drawn more often while every enabled one keeps
-// at least `min_factor` of its base weight (the yield of a candidate changes as
-// the corpus grows, so none is ever starved). The base weights are the
-// built-in ones, overridden by `weights` like the "weighted" strategy.
-//
-// Thread safety: shared by all workers; the state is guarded by a mutex (one
-// pick per mutation, negligible next to an execution).
-//
-// T must provide name(), weight() and stats() (a ComponentStats).
+/// A weighted draw whose weights follow the candidates' recent yield. Every
+/// `window_sec` seconds (or every `window` picks, if set), the strategy reads
+/// each candidate's ComponentStats, turns the increments since the previous
+/// update into a yield (with `reward: edges`, the default: new edges per target
+/// execution spent; with `reward: adds`: corpus adds per executed result),
+/// smooths it with `prior_executions` pseudo-executions at the overall rate,
+/// folds it into an exponential moving average (`ema`), and sets
+///
+///   weight = base * clamp(rate / mean rate, min_factor, max_factor)
+///
+/// so productive candidates are drawn more often while every enabled one keeps
+/// at least `min_factor` of its base weight (the yield of a candidate changes as
+/// the corpus grows, so none is ever starved). The base weights are the
+/// built-in ones, overridden by `weights` like the "weighted" strategy.
+///
+/// Thread safety: shared by all workers; the state is guarded by a mutex (one
+/// pick per mutation, negligible next to an execution).
+///
+/// T must provide name(), weight() and stats() (a ComponentStats).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AdaptiveSelector<T> {
@@ -70,6 +70,7 @@ pub struct AdaptiveSelector<T> {
     pub last_cost_: vector_ElementOfImplCorpusType,
     pub last_gain_: vector_ElementOfImplCorpusType,
     pub picks_since_update_: usize,
+    /// empty: MonotonicNowUs
     pub clock_: __Cr_function_7c2b3<usize>,
     pub last_update_us_: usize,
 }
@@ -204,7 +205,7 @@ impl AdaptiveSelector<FakeComponent> {
         (*this).last_update_us_ = Self::NowUs(this);
     }
 
-    // Test hook: replaces the monotonic clock (microseconds).
+    /// Test hook: replaces the monotonic clock (microseconds).
     #[inline]
     pub unsafe fn SetClockForTesting(this: *mut Self, clock: *mut __Cr_function_7c2b3<usize>) {
         rt::local!(lock, scoped_lock_mutex);
@@ -274,7 +275,7 @@ impl AdaptiveSelector<FakeComponent> {
             __wrap_iter_pair_string_f64_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_FakeComponent_ptr::size(candidates), &1.0);
-        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_FakeComponent_ptr::size(candidates), &-1.0);
+        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_FakeComponent_ptr::size(candidates), &-1.0); // no estimate yet
         vector_ElementOfImplCorpusType::assign_usize_T(
             &raw mut (*this).last_cost_,
             vector_FakeComponent_ptr::size(candidates),
@@ -494,11 +495,11 @@ impl AdaptiveSelector<FakeComponent> {
         false
     }
 
-    // The yield of a candidate over a window is gain / cost. With
-    // reward_edges, gain = the new edges of its corpus programs, plus
-    // target_reward for each new target feature. Then cost = every target
-    // execution it caused (`spent`, or `executed` if nothing was spent).
-    // Otherwise: gain = corpus adds, cost = executed results.
+    /// The yield of a candidate over a window is gain / cost. With
+    /// reward_edges, gain = the new edges of its corpus programs, plus
+    /// target_reward for each new target feature. Then cost = every target
+    /// execution it caused (`spent`, or `executed` if nothing was spent).
+    /// Otherwise: gain = corpus adds, cost = executed results.
     #[inline]
     pub unsafe fn redline_UpdateLocked_5d09e(this: *mut Self) {
         (*this).picks_since_update_ = 0;
@@ -734,7 +735,7 @@ impl AdaptiveSelector<Generator> {
             __wrap_iter_pair_string_f64_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_Generator_ptr::size(candidates), &1.0);
-        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_Generator_ptr::size(candidates), &-1.0);
+        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_Generator_ptr::size(candidates), &-1.0); // no estimate yet
         vector_ElementOfImplCorpusType::assign_usize_T(
             &raw mut (*this).last_cost_,
             vector_Generator_ptr::size(candidates),
@@ -1059,7 +1060,7 @@ impl AdaptiveSelector<Mutator> {
             __wrap_iter_pair_string_f64_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_Mutator_ptr::size(candidates), &1.0);
-        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_Mutator_ptr::size(candidates), &-1.0);
+        vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_Mutator_ptr::size(candidates), &-1.0); // no estimate yet
         vector_ElementOfImplCorpusType::assign_usize_T(
             &raw mut (*this).last_cost_,
             vector_Mutator_ptr::size(candidates),
@@ -1265,14 +1266,17 @@ pub static AdaptiveSelector_kName: rt::Const<basic_string_view<i8, char_traits_i
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AdaptiveSelector_Settings<T> {
+    /// picks between updates; 0: off
     pub window: f64,
+    /// seconds between updates; 0: off
     pub window_sec: f64,
+    /// edges per spent execution (else adds per execution)
     pub reward_edges: bool,
     pub ema: f64,
     pub prior_executions: f64,
     pub min_factor: f64,
     pub max_factor: f64,
-    // Change-based fuzzing: the extra gain of one new target feature, in edges.
+    /// Change-based fuzzing: the extra gain of one new target feature, in edges.
     pub target_reward: f64,
     pub _of: std::marker::PhantomData<T>,
 }

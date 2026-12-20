@@ -187,6 +187,8 @@ impl temporal_rs_Duration_total_with_provider_result {
 }
 
 impl Duration {
+    /// *
+    /// Temporary API until v8 can move off of it
     #[inline]
     pub unsafe fn create(
         ret: *mut result_c981,

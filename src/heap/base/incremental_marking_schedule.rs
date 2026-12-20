@@ -15,14 +15,12 @@ pub const kTimeDeltaForPredictableSchedule: TimeDelta = TimeDelta { delta_: 1000
 pub static kTimeDeltaForPredictableSchedule_: rt::Const<TimeDelta> = rt::Const::new(kTimeDeltaForPredictableSchedule);
 
 impl IncrementalMarkingSchedule {
-    // static
     pub unsafe fn Create(predictable_schedule: bool) -> unique_ptr_IncrementalMarkingSchedule {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1, 0, predictable_schedule);
         unique_ptr_IncrementalMarkingSchedule::new_165(p_1)
     }
 
-    // static
     pub unsafe fn CreateWithMarkedBytesPerStepForTesting(
         min_marked_bytes_per_step: usize,
         predictable_schedule: bool,
@@ -53,6 +51,8 @@ impl IncrementalMarkingSchedule {
         }
     }
 
+    /// Notifies the schedule that incremental marking has been started. Can be
+    /// called multiple times and is a nop after the first notification.
     pub unsafe fn NotifyIncrementalMarkingStart(this: *mut Self) {
         if !(*this).incremental_marking_start_time_.base.IsNull() {
             return;
@@ -60,6 +60,8 @@ impl IncrementalMarkingSchedule {
         (*this).incremental_marking_start_time_ = TimeTicks::Now();
     }
 
+    /// Notifies the schedule that concurrent marking has been started. Can be
+    /// called multiple times and is a nop after the first notification.
     pub unsafe fn NotifyConcurrentMarkingStart(this: *mut Self) {
         if !(*this).last_concurrently_marked_bytes_update_.base.IsNull() {
             return;
@@ -67,10 +69,16 @@ impl IncrementalMarkingSchedule {
         (*this).last_concurrently_marked_bytes_update_ = TimeTicks::Now();
     }
 
+    /// Adds or removes bytes marked on the mutator thread. Must be called from the
+    /// thread owning the schedule. The schedule supports marked bytes being
+    /// adjusted downwards, i.e., going backwards in the schedule.
     pub unsafe fn AddMutatorThreadMarkedBytes(this: *mut Self, marked_bytes: usize) {
         (*this).mutator_thread_marked_bytes_ = (*this).mutator_thread_marked_bytes_.wrapping_add(marked_bytes);
     }
 
+    /// Adds concurrently marked bytes. May be called from any thread. Not required
+    /// to be complete, i.e., it is okay to not report bytes already marked for the
+    /// schedule.
     pub unsafe fn AddConcurrentlyMarkedBytes(this: *mut Self, marked_bytes: usize) {
         __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
             &raw mut (*this).concurrently_marked_bytes_.base,
@@ -79,10 +87,14 @@ impl IncrementalMarkingSchedule {
         );
     }
 
+    /// Returns the reported overall marked bytes including those marked by the
+    /// mutator and concurrently.
     pub unsafe fn GetOverallMarkedBytes(this: *const Self) -> usize {
         (*this).mutator_thread_marked_bytes_.wrapping_add(Self::GetConcurrentlyMarkedBytes(this))
     }
 
+    /// Returns the reported concurrently marked bytes. Only as accurate as
+    /// `AddConcurrentlyMarkedBytes()` is.
     pub unsafe fn GetConcurrentlyMarkedBytes(this: *const Self) -> usize {
         __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).concurrently_marked_bytes_.base.base,
@@ -109,8 +121,13 @@ impl IncrementalMarkingSchedule {
         TimeTicks::Now().base.op_sub_TimeTicks((*this).incremental_marking_start_time_)
     }
 
+    /// Returns the step info for the current step. This function is most useful
+    /// after calling `GetNextIncrementalStepDuration()` to report scheduling
+    /// details.
     pub unsafe fn GetCurrentStepInfo(this: *const Self) -> IncrementalMarkingSchedule_StepInfo { (*this).current_step_ }
 
+    /// Computes the next step duration based on reported marked bytes and the
+    /// current `estimated_live_bytes`.
     pub unsafe fn GetNextIncrementalStepDuration(this: *mut Self, estimated_live_bytes: usize) -> usize {
         (*this).last_estimated_live_bytes_ = estimated_live_bytes;
         let elapsed_time = Self::GetElapsedTimeSinceMarkingStart(this);
@@ -147,6 +164,9 @@ impl IncrementalMarkingSchedule {
         (*this).min_marked_bytes_per_step_.max(expected_marked_bytes.wrapping_sub(actual_marked_bytes))
     }
 
+    /// Returns whether locally cached ephemerons should be flushed and made
+    /// available globally. Will only return true once every
+    /// `kEphemeronPairsFlushingRatioIncrements` percent of overall marked bytes.
     pub unsafe fn ShouldFlushEphemeronPairs(this: *mut Self) -> bool {
         if (Self::GetOverallMarkedBytes(this) as f64)
             < (*this).ephemeron_pairs_flushing_ratio_target_ * (*this).last_estimated_live_bytes_ as f64
@@ -157,6 +177,10 @@ impl IncrementalMarkingSchedule {
         true
     }
 
+    /// Returns the time span since concurrent marking has added marked bytes via
+    /// `AddConcurrentlyMarkedBytes()`. Note that instead of updating the time on
+    /// adding bytes we only update time in
+    /// `GetTimeSinceLastConcurrentMarkingUpdate()`.
     pub unsafe fn GetTimeSinceLastConcurrentMarkingUpdate(this: *mut Self) -> TimeDelta {
         let current_concurrently_marked_bytes = Self::GetConcurrentlyMarkedBytes(this);
         if current_concurrently_marked_bytes > (*this).last_concurrently_marked_bytes_ {
@@ -172,6 +196,8 @@ impl IncrementalMarkingSchedule {
         TimeTicks::Now().base.op_sub_TimeTicks((*this).last_concurrently_marked_bytes_update_)
     }
 
+    /// Sets the elapsed time for testing purposes. Is reset after calling
+    /// `GetNextIncrementalStepDuration()`.
     pub unsafe fn SetElapsedTimeForTesting(this: *mut Self, mut elapsed_time: TimeDelta) {
         __Cr_optional_15d95::<TimeDelta>::__Cr_emplace_T_467_7cb11(
             &raw mut (*this).elapsed_time_override_,
@@ -180,15 +206,15 @@ impl IncrementalMarkingSchedule {
     }
 }
 
-// Incremental marking schedule that assumes a fixed time window for scheduling
-// incremental marking steps.
-//
-// Usage:
-// 1. NotifyIncrementalMarkingStart()
-// 2. Any combination of:
-//   -> UpdateMutatorThreadMarkedBytes(mutator_marked_bytes)
-//   -> AddConcurrentlyMarkedBytes(concurrently_marked_bytes_delta)
-//   -> MarkSynchronously(GetNextIncrementalStepDuration(estimated_live_size))
+/// Incremental marking schedule that assumes a fixed time window for scheduling
+/// incremental marking steps.
+///
+/// Usage:
+/// 1. NotifyIncrementalMarkingStart()
+/// 2. Any combination of:
+///   -> UpdateMutatorThreadMarkedBytes(mutator_marked_bytes)
+///   -> AddConcurrentlyMarkedBytes(concurrently_marked_bytes_delta)
+///   -> MarkSynchronously(GetNextIncrementalStepDuration(estimated_live_size))
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingSchedule {
@@ -232,9 +258,9 @@ impl IncrementalMarkingSchedule_StepInfo {
         (*this).mutator_marked_bytes.wrapping_add((*this).concurrent_marked_bytes)
     }
 
-    // Returns the schedule delta in bytes. Positive and negative delta values
-    // indicate that the marked bytes are ahead and behind the expected
-    // schedule, respectively.
+    /// Returns the schedule delta in bytes. Positive and negative delta values
+    /// indicate that the marked bytes are ahead and behind the expected
+    /// schedule, respectively.
     #[inline]
     pub unsafe fn scheduled_delta_bytes(this: *const Self) -> isize {
         Self::marked_bytes(this).wrapping_sub((*this).expected_marked_bytes) as isize
@@ -242,9 +268,9 @@ impl IncrementalMarkingSchedule_StepInfo {
 }
 
 impl IncrementalMarkingSchedule {
-    // Estimated walltime duration of incremental marking per GC cycle. This value
-    // determines how the mutator thread will try to catch up on incremental
-    // marking steps.
+    /// Estimated walltime duration of incremental marking per GC cycle. This value
+    /// determines how the mutator thread will try to catch up on incremental
+    /// marking steps.
     pub const kEstimatedMarkingTime: TimeDelta = TimeDelta { delta_: 500000 };
 }
 
@@ -252,8 +278,8 @@ pub static IncrementalMarkingSchedule_kEstimatedMarkingTime_: rt::Const<TimeDelt
     rt::Const::new(IncrementalMarkingSchedule::kEstimatedMarkingTime);
 
 impl IncrementalMarkingSchedule {
-    // Step size used when no progress is being made. This step size should allow
-    // for finalizing marking.
+    /// Step size used when no progress is being made. This step size should allow
+    /// for finalizing marking.
     pub const kStepSizeWhenNotMakingProgress: usize = 64 * 1024;
 
     pub const kEphemeronPairsFlushingRatioIncrements: f64 = 0.25;

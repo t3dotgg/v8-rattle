@@ -107,8 +107,8 @@ pub const kTurboFanFunction: u8 = 4;
 
 pub static kTurboFanFunction_: rt::Const<u8> = rt::Const::new(kTurboFanFunction);
 
-// TODO(bbudge) Try to unify the various implementations of readers and writers
-// in Wasm, e.g. StreamProcessor and ZoneBuffer, with these.
+/// TODO(bbudge) Try to unify the various implementations of readers and writers
+/// in Wasm, e.g. StreamProcessor and ZoneBuffer, with these.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Writer {
@@ -597,6 +597,9 @@ impl Reader {
 }
 
 pub unsafe fn MeasureHeader(compile_imports: *const CompileTimeImports) -> usize {
+    // magic number, version hash, cpu features, flags
+    // hash, enabled features (incl. trap handler)
+    // length of constants_module.
     ((5 * kUInt32Size) as usize + size_of::<i32>() + size_of::<u32>())
         .wrapping_add(string::__Cr_size_const_a6eef(CompileTimeImports::constants_module_const(compile_imports)))
 }
@@ -625,11 +628,11 @@ pub unsafe fn WriteHeader(
     Writer::WriteVector::<i8>(writer, base_VectorOf_string_ref_string_ref_256_1bdf2(constants_module));
 }
 
-// On Intel, call sites are encoded as a displacement. For linking and for
-// serialization/deserialization, we want to store/retrieve a tag (the function
-// index). On Intel, that means accessing the raw displacement.
-// On ARM64, call sites are encoded as either a literal load or a direct branch.
-// Other platforms simply require accessing the target address.
+/// On Intel, call sites are encoded as a displacement. For linking and for
+/// serialization/deserialization, we want to store/retrieve a tag (the function
+/// index). On Intel, that means accessing the raw displacement.
+/// On ARM64, call sites are encoded as either a literal load or a direct branch.
+/// Other platforms simply require accessing the target address.
 pub unsafe fn SetWasmCalleeTag(rinfo: *mut WritableRelocInfo, tag: u32) {
     base_WriteUnalignedValue_usize_T_53_e5471::<u32>(RelocInfo::target_address_address(rinfo as *mut RelocInfo), tag);
 }
@@ -638,6 +641,7 @@ pub unsafe fn GetWasmCalleeTag(rinfo: *mut RelocInfo) -> u32 {
     base_ReadUnalignedValue_usize_28_77a81::<u32>(RelocInfo::target_address_address(rinfo))
 }
 
+/// tier
 pub const kCodeHeaderSize: usize = size_of::<u8>()
     + size_of::<i32>()
     + size_of::<i32>()
@@ -658,8 +662,8 @@ pub const kCodeHeaderSize: usize = size_of::<u8>()
     + size_of::<WasmCode_Kind>()
     + size_of::<ExecutionTier>();
 
-// A List of all isolate-independent external references. This is used to create
-// a tag from the Address of an external reference and vice versa.
+/// A List of all isolate-independent external references. This is used to create
+/// a tag from the Address of an external reference and vice versa.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalReferenceList {
@@ -706,17 +710,18 @@ impl ExternalReferenceList {
         if ExternalReferenceList_Get_list_guard.begin() {
             Self::ctor(ExternalReferenceList_Get_list.p());
             ExternalReferenceList_Get_list_guard.end();
-        }
+        } // Lazily initialized.
         ExternalReferenceList_Get_list.p()
     }
 }
 
+/// Lazily initialized.
 pub static ExternalReferenceList_Get_list: rt::Global<ExternalReferenceList> = rt::Global::zeroed();
 
 pub static ExternalReferenceList_Get_list_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl ExternalReferenceList {
-    // Private constructor. There will only be a single instance of this object.
+    /// Private constructor. There will only be a single instance of this object.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).external_reference_by_tag_ = [
@@ -1769,8 +1774,8 @@ impl ExternalReferenceList {
     pub const kNumExternalReferences: u32 = Self::kNumExternalReferencesList + Self::kNumExternalReferencesIntrinsics;
 }
 
-// Translate the signature IDs in the effect handler table from canonical to
-// module-relative or vice-versa.
+/// Translate the signature IDs in the effect handler table from canonical to
+/// module-relative or vice-versa.
 pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_336_80e61(
     ret: *mut UniqueArray<u8, *mut u8>,
     effect_handlers: base_Vector_d161b<u8>,
@@ -1796,7 +1801,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
         rt::local!(buf, [u8; kMaxVarInt32Size]);
         let mut ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, pc_offset);
-        vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
             &raw mut result,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
             buf as *mut u8,
@@ -1804,7 +1809,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
         );
         ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, tag_and_kind_val);
-        vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
             &raw mut result,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
             buf as *mut u8,
@@ -1819,7 +1824,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, handler_pos);
-            vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+            vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
                 &raw mut result,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
                 buf as *mut u8,
@@ -1827,7 +1832,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, new_sig_id);
-            vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+            vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
                 &raw mut result,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
                 buf as *mut u8,
@@ -1866,7 +1871,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
         rt::local!(buf, [u8; kMaxVarInt32Size]);
         let mut ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, pc_offset);
-        vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
             &raw mut result,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
             buf as *mut u8,
@@ -1874,7 +1879,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
         );
         ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, tag_and_kind_val);
-        vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
             &raw mut result,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
             buf as *mut u8,
@@ -1889,7 +1894,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, handler_pos);
-            vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+            vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
                 &raw mut result,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
                 buf as *mut u8,
@@ -1897,7 +1902,7 @@ pub unsafe fn local_TranslateEffectHandlersTable_Lambda_Vector_const_u8_Lambda_3
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, new_sig_id);
-            vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+            vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
                 &raw mut result,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut result)),
                 buf as *mut u8,
@@ -1917,10 +1922,10 @@ pub struct NativeModuleSerializer {
     pub native_module_: *const NativeModule,
     pub code_table_: base_Vector_d161b<*mut WasmCode>,
     pub import_statuses_: base_Vector_d161b<u8>,
-    // Map back canonical signature IDs to module-local IDs. Initialized lazily.
+    /// Map back canonical signature IDs to module-local IDs. Initialized lazily.
     pub canonical_sig_ids_to_module_local_ids_: unordered_map_u32_u32,
-    // Effect handler tables with canonical signature indices translated to
-    // module-relative indices.
+    /// Effect handler tables with canonical signature indices translated to
+    /// module-relative indices.
     pub translated_effect_handlers_: unordered_map_dce0,
     pub write_called_: bool,
     pub total_written_code_: usize,
@@ -1953,6 +1958,8 @@ impl NativeModuleSerializer {
         (*this).write_called_ = false;
         (*this).total_written_code_ = 0;
         (*this).num_turbofan_functions_ = 0;
+        // TODO(mtrofin): persist the export wrappers. Ideally, we'd only persist
+        // the unique ones, i.e. the cache.
     }
 
     pub unsafe fn MeasureCode(this: *mut Self, mut code: *const WasmCode) -> usize {
@@ -1990,6 +1997,9 @@ impl NativeModuleSerializer {
     }
 
     pub unsafe fn Measure(this: *mut Self) -> usize {
+        // From {WriteHeader}:
+        // From {NativeModuleSerializer::WriteHeader}:
+        // total code size
         let mut size = MeasureHeader(NativeModule::compile_imports((*this).native_module_))
             .wrapping_add(size_of::<usize>())
             .wrapping_add(size_of::<usize>())
@@ -2089,6 +2099,8 @@ impl NativeModuleSerializer {
         Writer::Write(writer, &(WasmCode::deopt_data(code).size() as u32));
         Writer::Write(writer, &(WasmCode::trapping_instructions_data(code).size() as u32));
         let it = unordered_map_dce0::__Cr_find_T_df6a7(&raw mut (*this).translated_effect_handlers_, &raw const code);
+        // We always call Measure() before serializing the module, so the map should
+        // already be filled.
         let effect_handlers = base_Vector_d161b::<u8>::base_new_T_59_166bb(
             UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(&raw const (*it.op_arrow()).second),
         );
@@ -2343,6 +2355,7 @@ impl NativeModuleSerializer {
                 return false;
             }
         }
+        // Make sure that the serialized total code size was correct.
         let _cmp = CmpEQImpl_usize_usize((*this).total_written_code_, total_code_size);
         rt::check!(_cmp, V8_Fatal, c"total_written_code_ == total_code_size");
         Self::WriteTieringBudget(this, writer);
@@ -2367,6 +2380,7 @@ impl WasmSerializer {
         }
     }
 
+    /// Measure the required buffer size needed for serialization.
     pub unsafe fn GetSerializedNativeModuleSize(this: *const Self) -> usize {
         rt::local!(serializer, NativeModuleSerializer);
         NativeModuleSerializer::ctor(
@@ -2379,6 +2393,8 @@ impl WasmSerializer {
         NativeModuleSerializer::Measure(serializer)
     }
 
+    /// Serialize the {NativeModule} into the provided {buffer}. Returns true on
+    /// success and false if the given buffer it too small for serialization.
     pub unsafe fn SerializeNativeModule(this: *const Self, buffer: base_Vector_02473<u8>) -> bool {
         rt::local!(serializer, NativeModuleSerializer);
         NativeModuleSerializer::ctor(
@@ -2534,7 +2550,7 @@ impl DeserializationQueue {
 #[derive(Clone, Copy)]
 pub struct NativeModuleDeserializer {
     pub native_module_: *mut NativeModule,
-    // Updated in {ReadCode}.
+    /// Updated in {ReadCode}.
     pub remaining_code_size_: usize,
     pub current_code_space_: base_Vector_02473<u8>,
     pub current_jump_tables_: NativeModule_JumpTablesRef,
@@ -2695,6 +2711,7 @@ impl DeserializeCodeTask {
             if __atomic_base_bool_0::exchange(&raw mut (*this).publishing_.base, true, memory_order_relaxed) {
                 break;
             }
+            // We successfully reset {publishing_} from {false} to {true}.
         }
         false
     }
@@ -2756,6 +2773,8 @@ impl NativeModuleDeserializer {
                 ((**(this_1 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_1);
             }
         }
+        // We should have read the expected amount of code now, and should have fully
+        // utilized the allocated code space.
         if !vector_DeserializationUnit::empty(&raw const batch) {
             DeserializationQueue::Add(
                 reloc_queue,
@@ -2768,6 +2787,8 @@ impl NativeModuleDeserializer {
         let this_3 = job_handle.op_arrow();
         ((**(this_3 as *const *const JobHandle_vtable)).Join)(this_3);
         Self::ReadTieringBudget(this, reader);
+        // Hard fail if there's additional data. We assume that embedders pass valid
+        // bytes, as we can only check very few things about it anyway.
         let _cmp = CmpEQImpl_i32_usize(0, Reader::current_size(reader));
         rt::check!(_cmp, V8_Fatal, c"0 == reader->current_size()");
     }
@@ -2777,6 +2798,8 @@ impl NativeModuleDeserializer {
             WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(
                 EnumSet::<WasmDetectedFeature, usize>::FromIntegral(Reader::Read_usize(reader)),
             );
+        // Ignore the return value of UpdateDetectedFeatures; all features will be
+        // published after deserialization anyway.
         {
             let unused_tmp_array_for_use_macro: [Use; 1] =
                 [Use::new::<WasmDetectedFeatures>(&mut CompilationState::UpdateDetectedFeatures(
@@ -3209,6 +3232,8 @@ pub unsafe fn DeserializeNativeModule(
         &raw mut detected_features,
     );
     let _decode_result = rt::guard(decode_result);
+    // The wire bytes were previously considered valid for the same enabled
+    // features (checked above).
     rt::check!(!Result__shared_ptr_WasmModule::failed(decode_result), V8_Fatal, c"!decode_result.failed()");
     let mut module = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_T_8c1f9(Result__shared_ptr_WasmModule::value(
         decode_result,
@@ -3280,6 +3305,7 @@ pub unsafe fn DeserializeNativeModule(
             NativeModuleDeserializer::lazy_functions(deserializer),
             NativeModuleDeserializer::eager_functions(deserializer),
         );
+        // error
         &mut rt::scoped(WasmEngine::UpdateNativeModuleCache(
             wasm_engine,
             false,
@@ -3302,14 +3328,14 @@ pub unsafe fn DeserializeNativeModule(
     MaybeDirectHandle::<WasmModuleObject>::new_T_259::<WasmModuleObject>(module_object)
 }
 
-// Support for serializing WebAssembly {NativeModule} objects. This class takes
-// a snapshot of the module state at instantiation, and other code that modifies
-// the module after that won't affect the serialized result.
+/// Support for serializing WebAssembly {NativeModule} objects. This class takes
+/// a snapshot of the module state at instantiation, and other code that modifies
+/// the module after that won't affect the serialized result.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmSerializer {
     pub native_module_: *mut NativeModule,
-    // The {WasmCodeRefScope} keeps the pointers in {code_table_} alive.
+    /// The {WasmCodeRefScope} keeps the pointers in {code_table_} alive.
     pub code_ref_scope_: WasmCodeRefScope,
     pub code_table_: vector_WasmCode_ptr,
     pub import_statuses_: vector_JsType,
@@ -3328,13 +3354,13 @@ impl WasmSerializer {
         WasmCodeRefScope::dtor(&raw mut (*this).code_ref_scope_);
     }
 
-    // The data header consists of (see {WriteHeader}):
-    // [0] magic number (uint32_t)
-    // [1] version hash (uint32_t)
-    // [2] supported CPU features (uint32_t)
-    // [3] flag hash (uint32_t)
-    // [4] enabled features (via flags and OT), with the trap handler state in the
-    //     most significant bit (uint32_t)
-    // [5] compile time imports (variable size)
+    /// The data header consists of (see {WriteHeader}):
+    /// [0] magic number (uint32_t)
+    /// [1] version hash (uint32_t)
+    /// [2] supported CPU features (uint32_t)
+    /// [3] flag hash (uint32_t)
+    /// [4] enabled features (via flags and OT), with the trap handler state in the
+    ///     most significant bit (uint32_t)
+    /// [5] compile time imports (variable size)
     pub const kVersionHashOffset: usize = kUInt32Size as usize;
 }

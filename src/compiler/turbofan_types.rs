@@ -35,6 +35,9 @@ use crate::src::wasm::wasm_subtyping::{IsSubtypeOf_ValueType_ValueType_WasmModul
 use crate::src::zone::zone::Zone;
 
 impl RangeType_Limits {
+    // -----------------------------------------------------------------------------
+    // Range-related helper functions.
+
     pub unsafe fn IsEmpty(this: *mut Self) -> bool { (*this).min > (*this).max }
 
     pub unsafe fn Intersect(lhs: Self, rhs: Self) -> Self {
@@ -78,6 +81,13 @@ impl Type {
         RangeType::Min(lhs) <= RangeType::Min(rhs) && RangeType::Max(rhs) <= RangeType::Max(lhs)
     }
 
+    // -----------------------------------------------------------------------------
+    // Min and Max computation.
+
+    /// Minimum and maximum of a numeric type.
+    /// These functions do not distinguish between -0 and +0.  NaN is ignored.
+    /// Only call them on subtypes of Number whose intersection with OrderedNumber
+    /// is not empty.
     pub unsafe fn Min(this: *const Self) -> f64 {
         if (*this).IsBitset() {
             return BitsetType::Min((*this).AsBitset());
@@ -126,12 +136,17 @@ impl Type {
         (*Self::AsOtherNumberConstant(this)).Value()
     }
 
-    // The largest bitset subsumed by this type.
+    // -----------------------------------------------------------------------------
+    // Glb and lub computation.
+
+    /// greatest lower bound that's a bitset
+    /// The largest bitset subsumed by this type.
     pub unsafe fn BitsetGlb(this: *const Self) -> usize {
         // Fast case.
         if (*this).IsBitset() {
             (*this).AsBitset()
         } else if (*this).IsUnion() {
+            // Shortcut.
             Self::BitsetGlb(&(*Self::AsUnion(this)).base.Get(0)) | Self::BitsetGlb(&(*Self::AsUnion(this)).base.Get(1))
         } else if (*this).IsRange() {
             let glb = BitsetType::Glb(RangeType::Min(Self::AsRange(this)), RangeType::Max(Self::AsRange(this)));
@@ -141,7 +156,8 @@ impl Type {
         }
     }
 
-    // The smallest bitset subsuming this type, possibly not a proper one.
+    /// least upper bound that's a bitset
+    /// The smallest bitset subsuming this type, possibly not a proper one.
     pub unsafe fn BitsetLub(this: *const Self) -> usize {
         if (*this).IsBitset() {
             return (*this).AsBitset();
@@ -179,8 +195,8 @@ impl Type {
 }
 
 impl BitsetType {
-    // TODO(neis): Once the broker mode kDisabled is gone, change the input type to
-    // MapRef and get rid of the HeapObjectType class.
+    /// TODO(neis): Once the broker mode kDisabled is gone, change the input type to
+    /// MapRef and get rid of the HeapObjectType class.
     pub unsafe fn Lub_HeapObjectType(map: HeapObjectType, broker: *mut JSHeapBroker) -> usize {
         // LINT.IfChange(bitset_type_lub)
         match map.instance_type() {
@@ -220,7 +236,11 @@ impl BitsetType {
                 }
                 rt::fatal!(V8_Fatal, c"unreachable code")
             }
-            instance_types::HOLE_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
+            instance_types::HOLE_TYPE => {
+                // Holes have a single map and we should have distinguished them earlier
+                // by pointer comparison on the value.
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
             instance_types::HEAP_NUMBER_TYPE => Self::kNumber,
             instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => Self::kOtherInternal,
             instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE
@@ -244,6 +264,10 @@ impl BitsetType {
             | instance_types::JS_SPECIAL_API_OBJECT_TYPE
             | instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE => {
                 if HeapObjectType::is_undetectable(&raw const map) {
+                    // Currently we assume that every undetectable receiver is also
+                    // callable, which is what we need to support document.all.  We
+                    // could add another Type bit to support other use cases in the
+                    // future if necessary.
                     return Self::kOtherUndetectable;
                 }
                 if HeapObjectType::is_callable(&raw const map) {
@@ -429,6 +453,8 @@ impl BitsetType {
             | instance_types::IR_REG_EXP_DATA_TYPE
             | instance_types::CONTEXT_CELL_TYPE
             | instance_types::WASM_TYPE_INFO_TYPE => Self::kOtherInternal,
+            // Remaining instance types are unsupported for now. If any of them do
+            // require bit set types, they should get kOtherInternal.
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
     }
@@ -472,7 +498,11 @@ impl BitsetType {
                 }
                 rt::fatal!(V8_Fatal, c"unreachable code")
             }
-            instance_types::HOLE_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
+            instance_types::HOLE_TYPE => {
+                // Holes have a single map and we should have distinguished them earlier
+                // by pointer comparison on the value.
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
             instance_types::HEAP_NUMBER_TYPE => Self::kNumber,
             instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => Self::kOtherInternal,
             instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE
@@ -496,6 +526,10 @@ impl BitsetType {
             | instance_types::JS_SPECIAL_API_OBJECT_TYPE
             | instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE => {
                 if MapRef::is_undetectable(&raw const map) {
+                    // Currently we assume that every undetectable receiver is also
+                    // callable, which is what we need to support document.all.  We
+                    // could add another Type bit to support other use cases in the
+                    // future if necessary.
                     return Self::kOtherUndetectable;
                 }
                 if MapRef::is_callable(&raw const map) {
@@ -681,6 +715,8 @@ impl BitsetType {
             | instance_types::IR_REG_EXP_DATA_TYPE
             | instance_types::CONTEXT_CELL_TYPE
             | instance_types::WASM_TYPE_INFO_TYPE => Self::kOtherInternal,
+            // Remaining instance types are unsupported for now. If any of them do
+            // require bit set types, they should get kOtherInternal.
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
     }
@@ -699,7 +735,7 @@ impl BitsetType {
     }
 }
 
-// Minimum values of plain numeric bitsets.
+/// Minimum values of plain numeric bitsets.
 pub static BitsetType_BoundariesArray: rt::Const<[BitsetType_Boundary; 7]> = rt::Const::new([
     BitsetType_Boundary {
         internal: BitsetType::kOtherNumber,
@@ -737,6 +773,7 @@ impl BitsetType {
 
     pub unsafe fn ExpandInternals(mut bits: usize) -> usize {
         if (bits & Self::kPlainNumber) == 0 {
+            // Shortcut.
             return bits;
         }
         let boundaries = Self::Boundaries();
@@ -829,7 +866,6 @@ impl BitsetType {
 }
 
 impl OtherNumberConstantType {
-    // static
     pub unsafe fn IsOtherNumberConstant(value: f64) -> bool {
         // Not an integer, not NaN, and not -0.
         !isnan_f64(value) && !RangeType::IsInteger(value) && !IsMinusZero(value)
@@ -847,6 +883,9 @@ impl HeapConstantType {
 }
 
 impl Type {
+    // -----------------------------------------------------------------------------
+    // Predicates.
+
     pub unsafe fn SimplyEquals(this: *const Self, that: Self) -> bool {
         if (*this).IsHeapConstant() {
             return that.IsHeapConstant()
@@ -885,7 +924,7 @@ impl Type {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Check if [this] <= [that].
+    /// Check if [this] <= [that].
     pub unsafe fn SlowIs(this: *const Self, that: Self) -> bool {
         // Fast bitset cases
         if that.IsBitset() {
@@ -915,6 +954,7 @@ impl Type {
                     return true;
                 }
                 if i > 1 && (*this).IsRange() {
+                    // Shortcut.
                     return false;
                 }
                 i = i.wrapping_add(1);
@@ -943,7 +983,7 @@ impl Type {
         Self::SimplyEquals(this, that)
     }
 
-    // Check if [this] and [that] overlap.
+    /// Check if [this] and [that] overlap.
     pub unsafe fn Maybe(this: *const Self, that: Self) -> bool {
         if BitsetType::IsNone(Self::BitsetLub(this) & Self::BitsetLub(&raw const that)) {
             return false;
@@ -990,6 +1030,7 @@ impl Type {
             }
         }
         if that.IsRange() {
+            // This case is handled above.
             return Self::Maybe(&raw const that, *this);
         }
         if (*this).IsBitset() || that.IsBitset() {
@@ -998,7 +1039,9 @@ impl Type {
         Self::SimplyEquals(this, that)
     }
 
-    // Return the range in [this], or [nullptr].
+    /// Extracts a range from the type: if the type is a range or a union
+    /// containing a range, that range is returned; otherwise, nullptr is returned.
+    /// Return the range in [this], or [nullptr].
     pub unsafe fn GetRange(this: *const Self) -> Self {
         if (*this).IsRange() {
             return *this;
@@ -1011,10 +1054,23 @@ impl Type {
 }
 
 impl UnionType {
-    pub unsafe fn Wellformed(this: *const Self) -> bool { true }
+    pub unsafe fn Wellformed(this: *const Self) -> bool {
+        // This checks the invariants of the union representation:
+        // 1. There are at least two elements.
+        // 2. The first element is a bitset, no other element is a bitset.
+        // 3. At most one element is a range, and it must be the second one.
+        // 4. No element is itself a union.
+        // 5. No element (except the bitset) is a subtype of any other.
+        // 6. If there is a range, then the bitset type does not contain
+        //    plain number bits.
+        true
+    }
 }
 
 impl Type {
+    // -----------------------------------------------------------------------------
+    // Union and intersection
+
     pub unsafe fn Intersect(mut type1: Self, mut type2: Self, zone: *mut Zone) -> Self {
         // Fast case: bit sets.
         if type1.IsBitset() && type2.IsBitset() {
@@ -1022,9 +1078,11 @@ impl Type {
         }
         // Fast case: top or bottom types.
         if type1.IsNone() || type2.IsAny() {
+            // Shortcut.
             return type1;
         }
         if type2.IsNone() || type1.IsAny() {
+            // Shortcut.
             return type2;
         }
         // Semi-fast case.
@@ -1034,6 +1092,8 @@ impl Type {
         if Self::Is(&raw const type2, type1) {
             return type2;
         }
+        // Slow case: create union.
+
         // Semantic subtyping check - this is needed for consistency with the
         // semi-fast case above.
         if Self::Is(&raw const type1, type2) {
@@ -1169,10 +1229,10 @@ impl Type {
         size
     }
 
-    // Make sure that we produce a well-formed range and bitset:
-    // If the range is non-empty, the number bits in the bitset should be
-    // clear. Moreover, if we have a canonical range (such as Signed32),
-    // we want to produce a bitset rather than a range.
+    /// Make sure that we produce a well-formed range and bitset:
+    /// If the range is non-empty, the number bits in the bitset should be
+    /// clear. Moreover, if we have a canonical range (such as Signed32),
+    /// we want to produce a bitset rather than a range.
     pub unsafe fn NormalizeRangeAndBitset(range: Self, bits: *mut usize, zone: *mut Zone) -> Self {
         // Fast path: If the bitset does not mention numbers, we can just keep the
         // range.
@@ -1329,8 +1389,8 @@ impl Type {
         Self::NormalizeUnion(result, size, zone)
     }
 
-    // Add [type] to [result] unless [type] is bitset, range, or already subsumed.
-    // Return new size of [result].
+    /// Add [type] to [result] unless [type] is bitset, range, or already subsumed.
+    /// Return new size of [result].
     pub unsafe fn AddToUnion(type_: Self, result: *mut UnionType, mut size: i32, zone: *mut Zone) -> i32 {
         if type_.IsBitset() || type_.IsRange() {
             return size;
@@ -1395,6 +1455,9 @@ impl Type {
 }
 
 impl BitsetType {
+    // -----------------------------------------------------------------------------
+    // Printing.
+
     pub unsafe fn Name(bits: usize) -> *const i8 {
         match bits {
             Self::kNone => c"None".as_ptr(),
@@ -1511,9 +1574,11 @@ impl BitsetType {
             return;
         }
         // clang-format off
+        // clang-format on
+
         let mut is_first = true;
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
-        let mut i = (size_of::<[i8; 103]>() - 1) as i32;
+        let mut i = (rt::len(BitsetType_Print_named_bitsets.p()) - 1) as i32;
         while bits != 0 && i >= 0 {
             let subset = *(BitsetType_Print_named_bitsets.p() as *const usize).offset(i as isize);
             if (bits & subset) == subset {
@@ -1530,7 +1595,7 @@ impl BitsetType {
     }
 }
 
-// clang-format off
+/// clang-format off
 pub static BitsetType_Print_named_bitsets: rt::Const<[usize; 103]> = rt::Const::new([
     BitsetType::kOtherUnsigned31,
     BitsetType::kOtherUnsigned32,
@@ -1638,6 +1703,8 @@ pub static BitsetType_Print_named_bitsets: rt::Const<[usize; 103]> = rt::Const::
 ]);
 
 impl Type {
+    // Printing.
+
     pub unsafe fn PrintTo(this: *const Self, os: *mut ostream) {
         if (*this).IsBitset() {
             BitsetType::Print(os, (*this).AsBitset());
@@ -1726,7 +1793,6 @@ impl BitsetType {
 }
 
 impl Type {
-    // static
     pub unsafe fn Tuple_Type(first: Self, second: Self, third: Self, zone: *mut Zone) -> Self {
         let tuple = TupleType::New(3, zone);
         TupleType::InitElement(tuple, 0, first);
@@ -1742,12 +1808,10 @@ impl Type {
         Self::FromTypeBase(&raw mut (*tuple).base.base)
     }
 
-    // static
     pub unsafe fn OtherNumberConstant(value: f64, zone: *mut Zone) -> Self {
         Self::FromTypeBase(OtherNumberConstantType::New(value, zone) as *mut TypeBase)
     }
 
-    // static
     pub unsafe fn HeapConstant(value: HeapObjectRef, broker: *mut JSHeapBroker, zone: *mut Zone) -> Self {
         let bitset =
             BitsetType::Lub_HeapObjectType_ref(HeapObjectRef::GetHeapObjectType(&raw const value, broker), broker);
@@ -1757,12 +1821,10 @@ impl Type {
         Self::new_TypeBase_ptr(HeapConstantType::New(value, bitset, zone) as *mut TypeBase)
     }
 
-    // static
     pub unsafe fn Range_f64(min: f64, max: f64, zone: *mut Zone) -> Self {
         Self::FromTypeBase(RangeType::New_f64(min, max, zone) as *mut TypeBase)
     }
 
-    // static
     pub unsafe fn Range(lims: RangeType_Limits, zone: *mut Zone) -> Self {
         Self::FromTypeBase(RangeType::New(lims, zone) as *mut TypeBase)
     }
@@ -1781,12 +1843,10 @@ impl Type {
 
     pub unsafe fn AsUnion(this: *const Self) -> *const UnionType { (*this).ToTypeBase() as *const UnionType }
 
-    // static
     pub unsafe fn Wasm_ValueType(value_type: ValueType, module: *const WasmModule, zone: *mut Zone) -> Self {
         Self::FromTypeBase(WasmType::New(value_type, module, zone) as *mut TypeBase)
     }
 
-    // static
     pub unsafe fn Wasm(type_in_module: TypeInModule, zone: *mut Zone) -> Self {
         Self::Wasm_ValueType(type_in_module.type_, type_in_module.module, zone)
     }
@@ -1855,10 +1915,14 @@ impl Type {
                 allocation_type::kYoung,
             ))
         } else {
+            // Other types are not supported for type assertions.
             rt::fatal!(V8_Fatal, c"unreachable code")
         }
     }
 }
+
+// -----------------------------------------------------------------------------
+// Bitset types (internal).
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2026,8 +2090,8 @@ pub struct BitsetType_Boundary {
     pub min: f64,
 }
 
-// -----------------------------------------------------------------------------
-// Superclass for non-bitset types (internal).
+/// -----------------------------------------------------------------------------
+/// Superclass for non-bitset types (internal).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeBase {
@@ -2049,6 +2113,9 @@ impl TypeBase {
     #[inline]
     pub unsafe fn new(kind: TypeBase_Kind) -> Self { Self { kind_: kind } }
 }
+
+// -----------------------------------------------------------------------------
+// Range types.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2086,7 +2153,10 @@ impl RangeType {
     pub unsafe fn Max(this: *const Self) -> f64 { (*this).limits_.max }
 
     #[inline]
-    pub unsafe fn IsInteger(x: f64) -> bool { rt::math::nearbyint(x) == x && !IsMinusZero(x) }
+    pub unsafe fn IsInteger(x: f64) -> bool {
+        // Allows for infinities.
+        rt::math::nearbyint(x) == x && !IsMinusZero(x)
+    }
 
     #[inline]
     pub unsafe fn New_f64(min: f64, max: f64, zone: *mut Zone) -> *mut Self {
@@ -2140,11 +2210,14 @@ impl WasmType {
     }
 }
 
+// -----------------------------------------------------------------------------
+// The actual type.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Type {
-    // If LSB is set, the payload is a bitset; if LSB is clear, the payload is
-    // a pointer to a subtype of the TypeBase class.
+    /// If LSB is set, the payload is a bitset; if LSB is clear, the payload is
+    /// a pointer to a subtype of the TypeBase class.
     pub payload_: usize,
 }
 
@@ -2457,7 +2530,7 @@ impl Type {
         Self::NewBitset(BitsetType::ExpandInternals(BitsetType::Lub_MapRef_JSHeapBroker_ptr(type_, broker)))
     }
 
-    // Predicates.
+    /// Predicates.
     #[inline]
     pub unsafe fn IsNone(self) -> bool { self.payload_ == Self::None_().payload_ }
 
@@ -2474,7 +2547,7 @@ impl Type {
         Self::Is(this, that) && Self::Is(&raw const that, *this)
     }
 
-    // Inspection.
+    /// Inspection.
     #[inline]
     pub unsafe fn IsBitset(self) -> bool { (self.payload_ & 1) != 0 }
 
@@ -2518,7 +2591,7 @@ impl Type {
     #[inline]
     pub unsafe fn op_ne(self, other: Self) -> bool { self.payload_ != other.payload_ }
 
-    // Helpers for testing.
+    /// Helpers for testing.
     #[inline]
     pub unsafe fn IsUnionForTesting(this: *mut Self) -> bool { (*this).IsUnion() }
 
@@ -2540,7 +2613,7 @@ impl Type {
     #[inline]
     pub unsafe fn new_TypeBase_ptr(type_base: *mut TypeBase) -> Self { Self { payload_: type_base as usize } }
 
-    // Internal inspection.
+    /// Internal inspection.
     #[inline]
     pub unsafe fn IsKind(self, kind: TypeBase_Kind) -> bool {
         if self.IsBitset() {
@@ -2571,6 +2644,9 @@ impl Type {
 
 #[inline]
 pub unsafe fn hash_value(type_: Type) -> usize { type_.payload_ }
+
+// -----------------------------------------------------------------------------
+// Constant types.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2620,8 +2696,8 @@ impl HeapConstantType {
     pub unsafe fn Lub(this: *const Self) -> usize { (*this).bitset_ }
 }
 
-// -----------------------------------------------------------------------------
-// Superclass for types with variable number of type fields.
+/// -----------------------------------------------------------------------------
+/// Superclass for types with variable number of type fields.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StructuralType {
@@ -2656,6 +2732,9 @@ impl StructuralType {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Tuple types.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleType {
@@ -2685,13 +2764,13 @@ impl TupleType {
     }
 }
 
-// -----------------------------------------------------------------------------
-// Union types (internal).
-// A union is a structured type with the following invariants:
-// - its length is at least 2
-// - at most one field is a bitset, and it must go into index 0
-// - no field is a union
-// - no field is a subtype of any other field
+/// -----------------------------------------------------------------------------
+/// Union types (internal).
+/// A union is a structured type with the following invariants:
+/// - its length is at least 2
+/// - at most one field is a bitset, and it must go into index 0
+/// - no field is a union
+/// - no field is a subtype of any other field
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnionType {

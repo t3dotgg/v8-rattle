@@ -190,10 +190,10 @@ pub unsafe fn Base64Encode(ret: *mut string, input: basic_string_view<i8, char_t
     core::mem::forget(_output);
 }
 
-// Returns the path of `file` as recorded in the Torque CLI invocation (with any
-// relative `../` or `./` prefixes stripped), preserving the repository root
-// prefix passed via `-v8-root` (e.g. `third_party/v8/HEAD/...`) so that
-// generated Kythe VNames match the paths indexed by Kythe extractors.
+/// Returns the path of `file` as recorded in the Torque CLI invocation (with any
+/// relative `../` or `./` prefixes stripped), preserving the repository root
+/// prefix passed via `-v8-root` (e.g. `third_party/v8/HEAD/...`) so that
+/// generated Kythe VNames match the paths indexed by Kythe extractors.
 pub unsafe fn KytheSourceFilePath(ret: *mut string, file: SourceId) {
     rt::local!(abs_path, string);
     SourceFileMap::AbsolutePath(abs_path, file);
@@ -479,7 +479,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_1, vector_const_ClassType_ptr);
             TypeOracle::GetClasses(range_1);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for type_ in rt::values(
                 vector_const_ClassType_ptr::begin(range_1).__i_,
                 vector_const_ClassType_ptr::end(range_1).__i_,
@@ -495,7 +495,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_2, vector_SourceId);
             SourceFileMap::AllSources(range_2);
-            let ___range2_2 = rt::guard(range_2);
+            let _range_2 = rt::guard(range_2);
             for source in rt::values(vector_SourceId::begin(range_2).__i_, vector_SourceId::end(range_2).__i_) {
                 let streams: *mut GlobalContext_PerFileStreams = GlobalContext::GeneratedPerFile(source);
                 // Output beginning of CSA .cc file.
@@ -682,7 +682,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_1, vector_SourceId);
             SourceFileMap::AllSources(range_1);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for file in rt::values(vector_SourceId::begin(range_1).__i_, vector_SourceId::end(range_1).__i_) {
                 let streams: *mut GlobalContext_PerFileStreams = GlobalContext::GeneratedPerFile(file);
                 // Output ending of CSA .cc file.
@@ -856,7 +856,7 @@ impl ImplementationVisitor {
     }
 }
 
-// A constexpr value that only C++ knows.
+/// A constexpr value that only C++ knows.
 pub unsafe fn CppConstant(ret: *mut VisitResult, type_: *const Type, cpp: *const string) {
     {
         rt::temp!(t_1, string);
@@ -871,7 +871,7 @@ pub unsafe fn CppConstant(ret: *mut VisitResult, type_: *const Type, cpp: *const
     }
 }
 
-// A constexpr string, for a literal in quotes, and back.
+/// A constexpr string, for a literal in quotes, and back.
 pub unsafe fn ConstexprString(ret: *mut string, quoted: *const string) {
     if GlobalContext::output_rust() {
         RustBorder::StringLiteral(ret, quoted);
@@ -1178,6 +1178,8 @@ impl ImplementationVisitor {
                     true
                 ));
             }
+            // TODO(v8:12261): Tracking 'this'-binding for kythe led to a few weird
+            // issues. Review to fully support 'this' in methods.
         }
         let mut count: usize = 0;
         for arg in
@@ -4163,6 +4165,7 @@ impl ImplementationVisitor {
             }
             return rt::ok!(TypeOracle::GetVoidType());
         }
+        // When the sandbox is off, sbxchecks become dchecks.
         let do_check =
             (*stmt).kind != assert_statement_assert_kind::kDcheck || GlobalContext::force_assert_statements();
         let mut resume_block = std::ptr::null_mut::<Block>();
@@ -4813,8 +4816,8 @@ impl ImplementationVisitor {
         }
     }
 
-    // This is used to generate field references during initialization, where we can
-    // reuse the offsets used for computing the allocation size.
+    /// This is used to generate field references during initialization, where we can
+    /// reuse the offsets used for computing the allocation size.
     pub unsafe fn GenerateFieldReferenceForInit(
         ret: *mut LocationReference,
         this: *mut Self,
@@ -5167,7 +5170,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_1, vector_Field);
             rt::ok!(ClassType::ComputeAllFields(range_1, class_type));
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for f in rt::each(vector_Field::begin(range_1).__i_, vector_Field::end(range_1).__i_) {
                 if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     &raw const (*field).name_and_type.name,
@@ -5331,7 +5334,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_1, vector_Field);
             rt::ok!(ClassType::ComputeAllFields(range_1, class_type));
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for f in rt::each(vector_Field::begin(range_1).__i_, vector_Field::end(range_1).__i_) {
                 if __Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_to_bool_const_7821f(&raw const (*f).index) {
                     break;
@@ -5420,7 +5423,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_1, vector_Field);
             rt::ok!(ClassType::ComputeAllFields(range_1, class_type));
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             let mut begin_1: __wrap_iter<*mut Field> = vector_Field::begin(range_1);
             let end_1: __wrap_iter<*mut Field> = vector_Field::end(range_1);
             while !__Cr_op_eq_T_T_bc68b::<Field>(begin_1, end_1) {
@@ -6196,7 +6199,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_1, vector_SourceId);
             SourceFileMap::AllSources(range_1);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for file in rt::values(vector_SourceId::begin(range_1).__i_, vector_SourceId::end(range_1).__i_) {
                 let mut code = rt::room!(string);
                 stringstream::str__const(&raw mut code, &raw const (*GlobalContext::GeneratedPerFile(file)).rust_file);
@@ -6209,7 +6212,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_2, map_string_string);
             rt::ok!(RustBorder::Files(range_2));
-            let ___range2_2 = rt::guard(range_2);
+            let _range_2 = rt::guard(range_2);
             let mut begin_2: __map_iterator<__tree_iterator_af2b> =
                 map_string_string::begin::<__tree_node_1f21>(range_2);
             let end_2: __map_iterator<__tree_iterator_af2b> = map_string_string::end::<__tree_node_1f21>(range_2);
@@ -6250,7 +6253,7 @@ impl ImplementationVisitor {
         {
             rt::local!(range_1, vector_SourceId);
             SourceFileMap::AllSources(range_1);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for file in rt::values(vector_SourceId::begin(range_1).__i_, vector_SourceId::end(range_1).__i_) {
                 let mut base_filename = rt::room!(string);
                 {
@@ -6461,8 +6464,8 @@ impl ImplementationVisitor {
                 },
                 Callable::signature(macro_ as *const Callable),
                 Callable::parameter_names(macro_ as *const Callable),
-                true,
-                std::ptr::null_mut::<vector_string>()
+                /* pass_code_assembler_state= */ true,
+                /* generated_parameter_names= */ std::ptr::null_mut::<vector_string>()
             ));
         }
         let _f = rt::guard(ret);
@@ -6698,6 +6701,8 @@ impl ImplementationVisitor {
         } else {
             ignore_first_parameter = false;
         }
+        // TODO(torque-builder): Consider an overload for AddParameter that handles
+        // this.
         let mut i: usize = 0;
         while i < vector_const_Type_ptr::size(Signature::types(signature)) {
             {
@@ -7036,9 +7041,9 @@ impl ImplementationVisitor {
         (*label).block
     }
 
-    // Try to lookup a callable with the provided argument types. Do not report
-    // an error if no matching callable was found, but return false instead.
-    // This is used to test the presence of overloaded field accessors.
+    /// Try to lookup a callable with the provided argument types. Do not report
+    /// an error if no matching callable was found, but return false instead.
+    /// This is used to test the presence of overloaded field accessors.
     pub unsafe fn TestLookupCallable(
         this: *mut Self,
         name: *const QualifiedName,
@@ -7271,6 +7276,7 @@ impl ImplementationVisitor {
             )
         )
         .op_deref();
+        // This check is contained in libstdc++'s std::min_element.
         for candidate in rt::values(
             vector_ElementOfImplCorpusType::begin(&raw mut candidates).__i_,
             vector_ElementOfImplCorpusType::end(&raw mut candidates).__i_,
@@ -7536,6 +7542,7 @@ impl ImplementationVisitor {
             )
         )
         .op_deref();
+        // This check is contained in libstdc++'s std::min_element.
         for candidate in rt::values(
             vector_ElementOfImplCorpusType::begin(&raw mut candidates).__i_,
             vector_ElementOfImplCorpusType::end(&raw mut candidates).__i_,
@@ -8107,7 +8114,7 @@ impl ImplementationVisitor {
                                     );
                                     t_28.live()
                                 },
-                                true
+                                /* starts_as_zero= */ true
                             ));
                             t_26.live()
                         });
@@ -9199,6 +9206,7 @@ impl ImplementationVisitor {
                 LocationReference::ReferencedType(reference)
             ));
             if referenced_type == rt::ok!(TypeOracle::GetFloat64OrUndefinedOrHoleType()) {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 {
                     rt::temp!(t_3, [string; 1]);
                     rt::temp!(t_2, vector_string);
@@ -9511,6 +9519,7 @@ impl ImplementationVisitor {
                 }
             }
             if referenced_type == rt::ok!(TypeOracle::GetFloat64OrUndefinedOrHoleType()) {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 {
                     rt::temp!(t_10, [string; 1]);
                     rt::temp!(t_9, vector_string);
@@ -11343,7 +11352,11 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            Macro::SetUsed(getter);
+                            Macro::SetUsed(getter); // Prevent warnings about unused macros.
+                            // Now that we've looked up the getter macro, we have to convert the
+                            // arguments again, so that, for example, constexpr arguments can be
+                            // coerced to non-constexpr types and put on the stack.
+
                             let mut converted_arguments_for_getter: vector_VisitResult = vector_VisitResult::new();
                             let _converted_arguments_for_getter = rt::guard(&raw mut converted_arguments_for_getter);
                             let mut argument_range_for_getter: StackRange =
@@ -11373,7 +11386,7 @@ impl ImplementationVisitor {
                                         &raw mut converted_arguments_for_getter,
                                         &raw mut argument_range_for_getter,
                                         &raw mut constexpr_arguments_for_getter,
-                                        false
+                                        /* inline_macro= */ false
                                     ));
                                 }
                             }
@@ -11451,7 +11464,7 @@ impl ImplementationVisitor {
                                     },
                                     field,
                                     class_type,
-                                    true
+                                    /* treat_optional_as_indexed= */ true
                                 ));
                             }
                             let _ref = rt::guard(ref_);
@@ -12259,6 +12272,7 @@ impl ImplementationVisitor {
                     Binding::<LocalLabel>::declaration_position(label),
                 );
             }
+            // TODO(v8:12261): Might have to track KytheData here.
         }
         core::mem::forget(_result);
     }
@@ -12420,6 +12434,7 @@ impl ImplementationVisitor {
     }
 }
 
+/// Determine if a callable should be considered as an overload.
 pub unsafe fn IsCompatibleSignature(
     sig: *const Signature,
     types: *const vector_const_Type_ptr,
@@ -12665,6 +12680,7 @@ impl ImplementationVisitor {
                 if let Some(caught) =
                     rt::caught::<TorqueAbortCompilation>(c"N2v88internal6torque22TorqueAbortCompilationE")
                 {
+                    // Recover from compile errors here. The error is recorded already.
                     break 'tried;
                 }
                 return rt::nothing();
@@ -12699,6 +12715,7 @@ impl ImplementationVisitor {
                 if let Some(caught_2) =
                     rt::caught::<TorqueAbortCompilation>(c"N2v88internal6torque22TorqueAbortCompilationE")
                 {
+                    // Recover from compile errors here. The error is recorded already.
                     break 'tried;
                 }
                 return rt::nothing();
@@ -13975,6 +13992,8 @@ impl ClassFieldOffsetGenerator {
 
     #[inline]
     pub unsafe fn WriteFieldOffsetGetter(this: *mut Self, f: *const Field) {
+        // A static constexpr int is more convenient than a getter if the offset is
+        // known.
         // Only reached for fields with runtime-computed (conditional-slice)
         // offsets -- e.g. ScopeInfo's `module_variable_count?` or indexed
         // fields whose length is a flag-controlled Smi.
@@ -14249,8 +14268,8 @@ impl CppClassGenerator {
                     t_1.live()
                 },
                 ClassType::GetSuperClass((*this).type_),
-                false,
-                true
+                /* use_templates= */ false,
+                /* for_cpp_object_layout= */ true
             ));
         }
         let _g = rt::guard(g);
@@ -14529,7 +14548,7 @@ impl ImplementationVisitor {
             {
                 rt::local!(range_1, vector_const_ClassType_ptr);
                 TypeOracle::GetClasses(range_1);
-                let ___range3 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for type_ in rt::values(
                     vector_const_ClassType_ptr::begin(range_1).__i_,
                     vector_const_ClassType_ptr::end(range_1).__i_,
@@ -14571,7 +14590,7 @@ impl ImplementationVisitor {
             {
                 rt::local!(range_3, vector_const_ClassType_ptr);
                 TypeOracle::GetClasses(range_3);
-                let ___range3_2 = rt::guard(range_3);
+                let _range_3 = rt::guard(range_3);
                 for type_ in rt::values(
                     vector_const_ClassType_ptr::begin(range_3).__i_,
                     vector_const_ClassType_ptr::end(range_3).__i_,
@@ -14906,7 +14925,7 @@ impl ImplementationVisitor {
             {
                 rt::local!(range_2, vector_SourceId);
                 SourceFileMap::AllSources(range_2);
-                let ___range3 = rt::guard(range_2);
+                let _range_2 = rt::guard(range_2);
                 for file in rt::values(vector_SourceId::begin(range_2).__i_, vector_SourceId::end(range_2).__i_) {
                     {
                         rt::temp!(t_5, string);
@@ -15437,7 +15456,7 @@ impl ImplementationVisitor {
                 {
                     rt::local!(range_3, vector_const_Type_ptr);
                     rt::ok!(LowerType(range_3, struct_type as *const Type));
-                    let ___range4 = rt::guard(range_3);
+                    let _range_3 = rt::guard(range_3);
                     for lowered_type in
                         rt::values(vector_const_Type_ptr::begin(range_3).__i_, vector_const_Type_ptr::end(range_3).__i_)
                     {
@@ -15618,11 +15637,11 @@ impl ReportAllUnusedMacros_Lambda {
     pub unsafe fn call(this: *const Self, prefix: *const string) -> bool { StringStartsWith((*this).name, prefix) }
 }
 
-// LocationReference is the representation of an l-value, so a value that might
-// allow for assignment. For uniformity, this class can also represent
-// unassignable temporaries. Assignable values fall in two categories:
-//   - stack ranges that represent mutable variables, including structs.
-//   - field or element access expressions that generate operator calls.
+/// LocationReference is the representation of an l-value, so a value that might
+/// allow for assignment. For uniformity, this class can also represent
+/// unassignable temporaries. Assignable values fall in two categories:
+///   - stack ranges that represent mutable variables, including structs.
+///   - field or element access expressions that generate operator calls.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocationReference {
@@ -15636,10 +15655,10 @@ pub struct LocationReference {
     pub assign_function_: __Cr_optional_695cf<string, __optional_move_base_string_0>,
     pub call_arguments_: VisitResultVector,
     pub binding_: __Cr_optional_15d95<*mut Binding<LocalValue>>,
-    // The location of the bitfield struct that contains this bitfield, if this
-    // reference is a bitfield access. Uses a shared_ptr so that LocationReference
-    // is copyable, allowing us to set this field equal to a copy of a
-    // stack-allocated LocationReference.
+    /// The location of the bitfield struct that contains this bitfield, if this
+    /// reference is a bitfield access. Uses a shared_ptr so that LocationReference
+    /// is copyable, allowing us to set this field equal to a copy of a
+    /// stack-allocated LocationReference.
     pub bit_field_struct_: shared_ptr<LocationReference, *const LocationReference>,
     pub bit_field_: __Cr_optional_695cf<BitField, __optional_move_base_BitField_0>,
 }
@@ -15785,7 +15804,7 @@ impl LocationReference {
         );
     }
 
-    // An assignable stack range.
+    /// An assignable stack range.
     #[inline]
     pub unsafe fn VariableAccess(
         ret: *mut Self,
@@ -15802,7 +15821,7 @@ impl LocationReference {
         core::mem::forget(_result);
     }
 
-    // An unassignable value. {description} is only used for error messages.
+    /// An unassignable value. {description} is only used for error messages.
     #[inline]
     pub unsafe fn Temporary(ret: *mut Self, temporary: *mut VisitResult, description: *mut string) {
         Self::ctor(ret);
@@ -15818,8 +15837,8 @@ impl LocationReference {
         core::mem::forget(_result);
     }
 
-    // A heap reference, that is, a tagged value and an offset to encode an inner
-    // pointer.
+    /// A heap reference, that is, a tagged value and an offset to encode an inner
+    /// pointer.
     #[inline]
     pub unsafe fn HeapReference(
         ret: *mut Self,
@@ -15836,8 +15855,8 @@ impl LocationReference {
         core::mem::forget(_result);
     }
 
-    // A reference to an array on the heap. That is, a tagged value, an offset to
-    // encode an inner pointer, and the number of elements.
+    /// A reference to an array on the heap. That is, a tagged value, an offset to
+    /// encode an inner pointer, and the number of elements.
     #[inline]
     pub unsafe fn HeapSlice(ret: *mut Self, heap_slice: *mut VisitResult) {
         Self::ctor(ret);
@@ -16119,7 +16138,7 @@ impl LocationReference {
         Self::temporary(this)
     }
 
-    // For error reporting.
+    /// For error reporting.
     #[inline]
     pub unsafe fn temporary_description(this: *const Self) -> *const string {
         __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(
@@ -16976,17 +16995,17 @@ pub struct ImplementationVisitor {
     pub assembler_: __Cr_optional_695cf<CfgAssembler, __optional_move_base_CfgAssembler_0>,
     pub null_stream_: NullOStream,
     pub is_dry_run_: bool,
-    // Just for allowing us to emit warnings. After visiting an Expression, if
-    // that Expression is a bitfield load, plus an optional inversion or an
-    // equality check with a constant, then that Expression will be present in
-    // this map. The Identifier associated is the bitfield struct that contains
-    // the value to load.
+    /// Just for allowing us to emit warnings. After visiting an Expression, if
+    /// that Expression is a bitfield load, plus an optional inversion or an
+    /// equality check with a constant, then that Expression will be present in
+    /// this map. The Identifier associated is the bitfield struct that contains
+    /// the value to load.
     pub bitfield_expressions_: unordered_map_9a6c,
-    // For emitting warnings. Contains the current set of macros being inlined in
-    // calls to InlineMacro.
+    /// For emitting warnings. Contains the current set of macros being inlined in
+    /// calls to InlineMacro.
     pub inlining_macros_: unordered_set_const_Macro_ptr,
-    // The contents of the debug macros output files. These contain all Torque
-    // macros that have been generated using the C++ backend with debug purpose.
+    /// The contents of the debug macros output files. These contain all Torque
+    /// macros that have been generated using the C++ backend with debug purpose.
     pub debug_macros_cc_: stringstream,
     pub debug_macros_h_: stringstream,
     pub output_type_: OutputType,
@@ -17084,6 +17103,7 @@ impl ImplementationVisitor {
 
     #[inline]
     pub unsafe fn Visit_TypeswitchStatement_ptr(this: *mut Self, stmt: *mut TypeswitchStatement) -> *const Type {
+        // This should have been desugared before.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
@@ -17118,9 +17138,9 @@ pub struct ImplementationVisitor_CurrentReturnValue {
     pub _empty: u8,
 }
 
-// A BindingsManagersScope has to be active for local bindings to be created.
-// Shadowing an existing BindingsManagersScope by creating a new one hides all
-// existing bindings while the additional BindingsManagersScope is active.
+/// A BindingsManagersScope has to be active for local bindings to be created.
+/// Shadowing an existing BindingsManagersScope by creating a new one hides all
+/// existing bindings while the additional BindingsManagersScope is active.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplementationVisitor_BindingsManagersScope {
@@ -17155,20 +17175,20 @@ impl ImplementationVisitor {
     pub unsafe fn SetDryRun(this: *mut Self, is_dry_run: bool) { (*this).is_dry_run_ = is_dry_run; }
 }
 
-// {StackScope} records the stack height at creation time and reconstructs it
-// when being destructed by emitting a {DeleteRangeInstruction}, except for
-// the slots protected by {StackScope::Yield}. Calling {Yield(v)} deletes all
-// slots above the initial stack height except for the slots of {v}, which are
-// moved to form the only slots above the initial height and marks them to
-// survive destruction of the {StackScope}. A typical pattern is the
-// following:
-//
-// VisitResult result;
-// {
-//   StackScope stack_scope(this);
-//   // ... create temporary slots ...
-//   result = stack_scope.Yield(surviving_slots);
-// }
+/// {StackScope} records the stack height at creation time and reconstructs it
+/// when being destructed by emitting a {DeleteRangeInstruction}, except for
+/// the slots protected by {StackScope::Yield}. Calling {Yield(v)} deletes all
+/// slots above the initial stack height except for the slots of {v}, which are
+/// moved to form the only slots above the initial height and marks them to
+/// survive destruction of the {StackScope}. A typical pattern is the
+/// following:
+///
+/// VisitResult result;
+/// {
+///   StackScope stack_scope(this);
+///   // ... create temporary slots ...
+///   result = stack_scope.Yield(surviving_slots);
+/// }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplementationVisitor_StackScope {

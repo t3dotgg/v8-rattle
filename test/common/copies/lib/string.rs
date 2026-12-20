@@ -24,6 +24,8 @@ impl wstring {
         Self::__init_i32_ptr(this, __s, char_traits_i32::__Cr_length_i32_ptr_47f49(__s));
     }
 
+    // find
+
     #[inline]
     pub unsafe fn find_wstring_ref(this: *const Self, __str: *const Self, __pos: usize) -> usize {
         Self::find_i32_ptr(this, Self::__Cr_data_const_6b763(__str), __pos, Self::__Cr_size_const_46945(__str))
@@ -75,7 +77,7 @@ impl string {
                 __last,
                 allocator::<i8> { _empty: 0, _of: std::marker::PhantomData },
             );
-            let ___temp = rt::guard(temp);
+            let _temp = rt::guard(temp);
             Self::append_i8_ptr_usize(this, Self::__Cr_data_const_40dc9(temp), Self::__Cr_size_const_a6eef(temp))
         }
     }

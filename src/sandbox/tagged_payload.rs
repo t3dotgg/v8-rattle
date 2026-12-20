@@ -14,11 +14,11 @@ use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry_Exter
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry_TrustedPointerTaggingScheme;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 
-// A generic payload struct to use for the entries of a pointer table.
-// It encodes (1) the pointer (2) the type tag and (3) the marking bit. The
-// exact layout of the pointer, tag, and marking bit within the word is
-// determined by the `PayloadTaggingScheme` template parameter, making this
-// struct highly flexible and configurable for different requirements.
+/// A generic payload struct to use for the entries of a pointer table.
+/// It encodes (1) the pointer (2) the type tag and (3) the marking bit. The
+/// exact layout of the pointer, tag, and marking bit within the word is
+/// determined by the `PayloadTaggingScheme` template parameter, making this
+/// struct highly flexible and configurable for different requirements.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedPayload<PayloadTaggingScheme> {
@@ -229,7 +229,7 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     #[inline]
     pub unsafe fn HasMarkBitSet<const N: usize>(self) -> bool { (self.encoded_word_ & N) != 0 }
 
-    // Extracts the freelist pointer if this entry is a freelist entry.
+    /// Extracts the freelist pointer if this entry is a freelist entry.
     #[inline]
     pub unsafe fn ExtractFreelistLink<const N: usize, const M: usize, const K: u16, const L: usize, const N2: usize>(
         self,

@@ -76,8 +76,8 @@ pub struct NodeRanges {
     pub graph_: *mut Graph,
     pub block_states_: base_Vector_02473<u8>,
     pub ranges_: Vector_HAMT_ValueNode_ptr_Range,
-    // This is a very naive way to avoid CheckInt32Condition after a
-    // BranchIfInt32Compare(LessThan).
+    /// This is a very naive way to avoid CheckInt32Condition after a
+    /// BranchIfInt32Compare(LessThan).
     pub less_equals_: base_Vector_02473<ThreadedListBase_LessEqualConstraint_EmptyBase>,
 }
 
@@ -238,10 +238,10 @@ impl NodeRanges {
         {
             let mut begin_1 = rt::room!(HAMT_Iterator_<*mut ValueNode, Range>);
             HAMT::<*mut ValueNode, Range>::begin(&raw mut begin_1, map);
-            let ___begin3 = rt::guard(&raw mut begin_1);
+            let _begin_1 = rt::guard(&raw mut begin_1);
             let mut end_1 = rt::room!(HAMT_Iterator_<*mut ValueNode, Range>);
             HAMT::<*mut ValueNode, Range>::end(&raw mut end_1, map);
-            let ___end3 = rt::guard(&raw mut end_1);
+            let _end_1 = rt::guard(&raw mut end_1);
             while HAMT_Iterator_::<*mut ValueNode, Range>::op_ne(&raw const begin_1, &raw const end_1) {
                 let mut parts = HAMT_Iterator_::<*mut ValueNode, Range>::op_deref(&raw const begin_1);
                 let node = __Cr_get_T_610_8d36b::<*mut ValueNode, Range>(&raw mut parts);
@@ -527,20 +527,20 @@ impl NodeRanges {
         false
     }
 
-    // The graph optimizer that consumes these ranges can splice in new basic
-    // blocks (e.g. when expanding a node into a subgraph). Since range analysis
-    // does not run again over those blocks, they fall outside the analyzed id
-    // range and have no recorded ranges. Such untracked blocks are handled
-    // conservatively by returning the widest possible (static) range for their
-    // nodes.
+    /// The graph optimizer that consumes these ranges can splice in new basic
+    /// blocks (e.g. when expanding a node into a subgraph). Since range analysis
+    /// does not run again over those blocks, they fall outside the analyzed id
+    /// range and have no recorded ranges. Such untracked blocks are handled
+    /// conservatively by returning the widest possible (static) range for their
+    /// nodes.
     #[inline]
     pub unsafe fn IsBlockTracked(this: *const Self, block: *mut BasicBlock) -> bool {
         BasicBlock::id(block) < (*this).block_states_.size() as u32
     }
 }
 
-// A block's RangeMap is first copied from a predecessor (kInitialized),
-// then also holds the block's own Phis and definitions (kProcessed).
+/// A block's RangeMap is first copied from a predecessor (kInitialized),
+/// then also holds the block's own Phis and definitions (kProcessed).
 pub type NodeRanges_BlockState = u8;
 pub mod node_ranges_block_state {
     pub const kUninitialized: u8 = 0;
@@ -636,6 +636,7 @@ impl RangeProcessor_PostProcessBasicBlock_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, succ: *mut BasicBlock) {
         NodeRanges::Join((*(*this).this_).ranges_, succ, *(*this).block);
+        // Because of split-edge, {succ} cannot have phis.
         RangeProcessor::ProcessNodeBase((*this).this_, BasicBlock::control_node(*(*this).block), succ);
     }
 }
@@ -1352,11 +1353,16 @@ impl RangeProcessor {
 
     #[inline]
     pub unsafe fn UnionUpdateInt32(this: *mut Self, node: *mut ValueNode, range: Range) {
+        // WARNING: This entails that the current range analysis cannot be used to
+        // identify truncation, since we always intersect Int32 operations range.
         NodeRanges::UnionUpdate((*this).ranges_, (*this).current_block_, node, Range::Intersect(Range::Int32(), range));
     }
 
     #[inline]
     pub unsafe fn UnionUpdateTruncatingInt32(this: *mut Self, node: *mut ValueNode, range: Range) {
+        // Nodes with Int32 value representation without overflow check will
+        // truncate their values back to Int32. If they overflow, their ranges are
+        // approximated to Range::Int32().
         NodeRanges::UnionUpdate(
             (*this).ranges_,
             (*this).current_block_,
@@ -1376,6 +1382,8 @@ impl RangeProcessor {
 
     #[inline]
     pub unsafe fn UnionUpdateUint32(this: *mut Self, node: *mut ValueNode, range: Range) {
+        // WARNING: This entails that the current range analysis cannot be used to
+        // identify truncation, since we always intersect Int32 operations range.
         NodeRanges::UnionUpdate(
             (*this).ranges_,
             (*this).current_block_,
@@ -1401,6 +1409,7 @@ impl RangeProcessor {
             for i in 0..pred_count {
                 let pred = BasicBlock::predecessor_at(block, i);
                 if !NodeRanges::IsInitialized((*this).ranges_, pred) {
+                    // Live forward preds are processed before `block`.
                     continue;
                 }
                 let mut input_range =
@@ -1454,7 +1463,7 @@ impl RangeProcessor {
         }
     }
 
-    // Returns true if the loop reach a fixpoint.
+    /// Returns true if the loop reach a fixpoint.
     #[inline]
     pub unsafe fn ProcessLoopPhisBackedge(
         this: *mut Self,

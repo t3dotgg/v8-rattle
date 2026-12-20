@@ -47,6 +47,10 @@ impl KeepLocationPolicy {
     #[inline]
     pub unsafe fn new_SourceLocation(location: SourceLocation) -> Self { Self { location_: location } }
 
+    /// When used in a CrossThreadPersistent the object could already be poisoned
+    /// (e.g. when stored on a remote heap). In that case we would get an ASAN
+    /// error when the local heap invokes this method before the remote heap runs
+    /// the destructor.
     #[inline]
     pub unsafe fn LocationFromGC(self) -> SourceLocation { self.location_ }
 }

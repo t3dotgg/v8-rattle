@@ -4790,11 +4790,11 @@ pub unsafe fn __try_key_extraction_impl_void_ptr_2048(
     )
 }
 
-// This function tries extracting the given _KeyT from _Args...
-// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
-// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
-//
-// Both `__with_key` and `__without_key` must take all arguments by reference.
+/// This function tries extracting the given _KeyT from _Args...
+/// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
+/// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
+///
+/// Both `__with_key` and `__without_key` must take all arguments by reference.
 pub unsafe fn __try_key_extraction_u16_Lambda_Lambda_u16_ref(
     __with_key: __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1186,
     __without_key: __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1202,

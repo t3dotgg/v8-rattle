@@ -69,12 +69,15 @@ impl IsolateSafepoint {
         (*this).active_safepoint_scopes_ = 0;
     }
 
+    /// Methods for entering/leaving local safepoint scopes.
     pub unsafe fn EnterLocalSafepointScope(this: *mut Self) {
+        // Safepoints need to be initiated on some main thread.
         Self::LockMutex(this, Isolate::main_thread_local_heap(Self::isolate(this)));
         (*this).active_safepoint_scopes_ = (*this).active_safepoint_scopes_.wrapping_add(1);
         if (*this).active_safepoint_scopes_ > 1 {
             return;
         }
+        // Local safepoint can only be initiated on the isolate's main thread.
         let _timer = rt::scoped(TimedHistogramScope::new(
             Counters::gc_time_to_safepoint(Isolate::counters(Self::isolate(this))),
             std::ptr::null_mut::<Isolate>(),
@@ -195,7 +198,7 @@ impl GlobalSafepointInterruptTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
 
-    // v8::internal::CancelableTask overrides.
+    /// v8::internal::CancelableTask overrides.
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self) {
         let local_heap = Heap::main_thread_local_heap((*this).heap_);
@@ -205,6 +208,7 @@ impl GlobalSafepointInterruptTask {
 }
 
 impl IsolateSafepoint {
+    /// Methods for entering/leaving global safepoint scopes.
     pub unsafe fn InitiateGlobalSafepointScope(
         this: *mut Self,
         initiator: *mut Isolate,
@@ -258,6 +262,7 @@ impl IsolateSafepoint {
         include_main_thread: IsolateSafepoint_IncludeMainThread,
         running_local_heaps: *mut SmallVector_LocalHeap_ptr_4,
     ) {
+        // There needs to be at least one LocalHeap for the main thread.
         let mut local_heap = (*this).local_heaps_head_;
         while !local_heap.is_null() {
             'next: {
@@ -355,14 +360,18 @@ impl IsolateSafepoint {
         }
     }
 
+    /// Enter the safepoint from a running thread.
     pub unsafe fn WaitInSafepoint(this: *mut Self) {
         IsolateSafepoint_Barrier::WaitInSafepoint(&raw mut (*this).barrier_);
     }
 
+    /// Wait until unpark operation is safe again.
     pub unsafe fn WaitInUnpark(this: *mut Self) { IsolateSafepoint_Barrier::WaitInUnpark(&raw mut (*this).barrier_); }
 
+    /// Running thread reached a safepoint by parking itself.
     pub unsafe fn NotifyPark(this: *mut Self) { IsolateSafepoint_Barrier::NotifyPark(&raw mut (*this).barrier_); }
 
+    /// Blocks until all running threads reached a safepoint.
     pub unsafe fn WaitUntilRunningThreadsInSafepoint(this: *mut Self, client_data: *const PerClientSafepointData) {
         IsolateSafepoint_Barrier::WaitUntilRunningThreadsInSafepoint(
             &raw mut (*this).barrier_,
@@ -434,6 +443,7 @@ impl IsolateSafepoint_Barrier {
 }
 
 impl IsolateSafepoint {
+    /// Iterate handles in local heaps
     pub unsafe fn Iterate(this: *mut Self, visitor: *mut RootVisitor) {
         let mut current = (*this).local_heaps_head_;
         while !current.is_null() {
@@ -446,6 +456,9 @@ impl IsolateSafepoint {
 
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { Heap::isolate((*this).heap_) }
 
+    /// This method ensures a safepoint for this Isolate but only if it can avoid a
+    /// GC. This will always succeed without a shared heap but it might fail when a
+    /// shared GC already locked this local_heaps_mutex_.
     pub unsafe fn ReachSafepointWithoutTriggeringGC(
         ret: *mut __Cr_optional_695cf<IsolateSafepointScope, __optional_move_base_IsolateSafepointScope_0>,
         this: *mut Self,
@@ -528,6 +541,7 @@ impl GlobalSafepoint {
     pub unsafe fn AssertNoClientsOnTearDown(this: *mut Self) {}
 
     pub unsafe fn EnterGlobalSafepointScope(this: *mut Self, initiator: *mut Isolate) {
+        // Safepoints need to be initiated on some main thread.
         if !RecursiveMutex::TryLock(&raw mut (*this).clients_mutex_) {
             let _ignore_gc_requests = rt::scoped(IgnoreLocalGCRequests::new(Isolate::heap(initiator)));
             LocalHeap::internal_ExecuteWhileParked_Lambda_Lambda_87_cb762(
@@ -589,7 +603,7 @@ pub struct GlobalSafepoint_EnterGlobalSafepointScope_Lambda_406 {
 impl GlobalSafepoint_EnterGlobalSafepointScope_Lambda_406 {
     #[inline]
     pub unsafe fn call(this: *const Self, client: *mut Isolate) {
-        vector_PerClientSafepointData::emplace_back_Isolate_ptr_ref_Isolate_ptr_ref_1088((*this).clients, client);
+        vector_PerClientSafepointData::emplace_back_Isolate_ptr_ref_Isolate_ptr_ref_1091((*this).clients, client);
         IsolateSafepoint::InitiateGlobalSafepointScope(
             Heap::safepoint(Isolate::heap(client)),
             (*this).initiator,
@@ -678,15 +692,15 @@ impl SafepointScope {
     }
 }
 
-// Used to bring all threads with heap access in an isolate to a safepoint such
-// that e.g. a garbage collection can be performed.
+/// Used to bring all threads with heap access in an isolate to a safepoint such
+/// that e.g. a garbage collection can be performed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateSafepoint {
     pub barrier_: IsolateSafepoint_Barrier,
     pub heap_: *mut Heap,
-    // Mutex is used both for safepointing and adding/removing threads. A
-    // RecursiveMutex is needed since we need to support nested SafepointScopes.
+    /// Mutex is used both for safepointing and adding/removing threads. A
+    /// RecursiveMutex is needed since we need to support nested SafepointScopes.
     pub local_heaps_mutex_: RecursiveMutex,
     pub local_heaps_head_: *mut LocalHeap,
     pub active_safepoint_scopes_: i32,
@@ -699,7 +713,7 @@ impl IsolateSafepoint {
         IsolateSafepoint_Barrier::dtor(&raw mut (*this).barrier_);
     }
 
-    // Iterate local heaps
+    /// Iterate local heaps
     #[inline]
     pub unsafe fn internal_IterateLocalHeaps_Lambda_Lambda_40_39217(
         this: *mut Self,
@@ -977,14 +991,14 @@ impl rt::Destroy for IsolateSafepointScope {
     unsafe fn destroy(this: *mut IsolateSafepointScope) { IsolateSafepointScope::dtor(this) }
 }
 
-// Used for reaching a global safepoint, a safepoint across all client isolates
-// of the shared isolate.
+/// Used for reaching a global safepoint, a safepoint across all client isolates
+/// of the shared isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalSafepoint {
     pub group_: *mut IsolateGroup,
-    // RecursiveMutex is needed since we need to support nested
-    // GlobalSafepointScopes.
+    /// RecursiveMutex is needed since we need to support nested
+    /// GlobalSafepointScopes.
     pub clients_mutex_: RecursiveMutex,
     pub clients_head_: *mut Isolate,
     pub active_safepoint_scopes_: i32,

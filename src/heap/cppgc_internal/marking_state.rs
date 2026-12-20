@@ -179,7 +179,7 @@ impl BasicMarkingState {
         {
             let mut range_1 = rt::room!(flat_hash_map_BasePage_ptr_6c47);
             CachedUnorderedMap_BasePage_ptr_isize::Take(&raw mut range_1, &raw mut (*this).marked_bytes_map_);
-            let ___range2 = rt::guard(&raw mut range_1);
+            let _range_1 = rt::guard(&raw mut range_1);
             let mut begin_1 = raw_hash_set_1302::begin(&raw mut range_1.base.base);
             let end_1 = raw_hash_set_1302::end::<map_slot_type<*mut BasePage, isize>>(&raw mut range_1.base.base);
             while container_internal_op_ne_iterator_ref_iterator_ref_79a49::<
@@ -198,6 +198,8 @@ impl BasicMarkingState {
 }
 
 impl MutatorMarkingState {
+    /// Moves objects in not_fully_constructed_worklist_ to
+    /// previously_not_full_constructed_worklists_.
     pub unsafe fn FlushNotFullyConstructedObjects(this: *mut Self) {
         let mut objects = rt::room!(flat_hash_set_c5c4);
         MarkingWorklists_ExternalMarkingWorklist::Extract_1(
@@ -227,6 +229,8 @@ impl MutatorMarkingState {
         }
     }
 
+    /// Moves ephemeron pairs in discovered_ephemeron_pairs_worklist_ to
+    /// ephemeron_pairs_for_processing_worklist_.
     pub unsafe fn FlushDiscoveredEphemeronPairs(this: *mut Self) {
         let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             HeapBase::stats_collector((*this).base.base.heap_),
@@ -251,7 +255,7 @@ impl MutatorMarkingState {
     }
 }
 
-// C++ marking implementation.
+/// C++ marking implementation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingStateBase_vtable {
@@ -323,6 +327,9 @@ impl MarkingStateBase {
 
     #[inline]
     pub unsafe fn MarkNoPush(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
+        // A GC should only mark the objects that belong in its heap.
+        // Never mark free space objects. This would e.g. hint to marking a promptly
+        // freed backing store.
         HeapObjectHeader::TryMarkAtomic(header)
     }
 
@@ -361,8 +368,8 @@ pub struct BasicMarkingState {
     pub discovered_ephemeron_pairs_worklist_: Worklist_Local<MarkingWorklists_EphemeronPairItem, 64>,
     pub ephemeron_pairs_for_processing_worklist_: Worklist_Local<MarkingWorklists_EphemeronPairItem, 64>,
     pub weak_containers_worklist_: *mut MarkingWorklists_ExternalMarkingWorklist,
-    // Existence of the worklist (|movable_slot_worklist_| != nullptr) denotes
-    // that compaction is currently enabled and slots must be recorded.
+    /// Existence of the worklist (|movable_slot_worklist_| != nullptr) denotes
+    /// that compaction is currently enabled and slots must be recorded.
     pub movable_slots_worklist_: __Cr_unique_ptr_Local_73533,
     pub marked_bytes_: usize,
     pub last_marked_bytes_: usize,
@@ -409,8 +416,8 @@ impl BasicMarkingState {
     #[inline]
     pub unsafe fn marked_bytes(this: *const Self) -> usize { (*this).marked_bytes_ }
 
-    // Returns marked_bytes() and resets the counter internally, basically
-    // consuming the value of the marked bytes.
+    /// Returns marked_bytes() and resets the counter internally, basically
+    /// consuming the value of the marked bytes.
     #[inline]
     pub unsafe fn RecentlyMarkedBytes(this: *mut Self) -> usize {
         (*this).marked_bytes_.wrapping_sub(__Cr_exchange_T_T_42_637ed::<usize>(
@@ -527,6 +534,10 @@ impl BasicMarkingState {
         MarkingWorklists_ExternalMarkingWorklist::Push_1((*this).weak_containers_worklist_, header);
     }
 
+    /// Weak containers are special in that they may require re-tracing if
+    /// reachable through stack, even if the container was already traced before.
+    /// ProcessWeakContainer records which weak containers were already marked so
+    /// that conservative stack scanning knows to retrace them.
     #[inline]
     pub unsafe fn ProcessWeakContainer(
         this: *mut Self,
@@ -569,6 +580,8 @@ impl BasicMarkingState {
         value_desc: TraceDescriptor,
         visitor: *mut Visitor,
     ) {
+        // ProcessEphemeron is not expected to find new ephemerons recursively, which
+        // would break the main marking loop.
         (*this).in_ephemeron_processing_ = true;
         // Keys are considered live even in incremental/concurrent marking settings
         // because the write barrier for WeakMember ensures that any newly set value
@@ -628,10 +641,10 @@ impl BasicMarkingState {
 #[derive(Clone, Copy)]
 pub struct MutatorMarkingState {
     pub base: BasicMarkingState,
-    // Weak containers are strongly retraced during conservative stack scanning.
-    // Stack scanning happens once per GC at the start of the atomic pause.
-    // Because the visitor is not retained between GCs, there is no need to clear
-    // the set at the end of GC.
+    /// Weak containers are strongly retraced during conservative stack scanning.
+    /// Stack scanning happens once per GC at the start of the atomic pause.
+    /// Because the visitor is not retained between GCs, there is no need to clear
+    /// the set at the end of GC.
     pub recently_retraced_weak_containers_: MutatorMarkingState_RecentlyRetracedWeakContainers,
     pub retrace_marked_objects_worklist_: Worklist_Local<*mut HeapObjectHeader, 16>,
 }
@@ -692,10 +705,10 @@ impl MutatorMarkingState {
     }
 }
 
-// Weak containers are strongly retraced during conservative stack scanning.
-// Stack scanning happens once per GC at the start of the atomic pause.
-// Because the visitor is not retained between GCs, there is no need to clear
-// the set at the end of GC.
+/// Weak containers are strongly retraced during conservative stack scanning.
+/// Stack scanning happens once per GC at the start of the atomic pause.
+/// Because the visitor is not retained between GCs, there is no need to clear
+/// the set at the end of GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutatorMarkingState_RecentlyRetracedWeakContainers {
@@ -849,6 +862,8 @@ impl ConcurrentMarkingState {
 
     #[inline]
     pub unsafe fn AccountDeferredMarkedBytes(this: *mut Self, base_page: *mut BasePage, deferred_bytes: usize) {
+        // AccountDeferredMarkedBytes is called from Trace methods, which are always
+        // called after AccountMarkedBytes, so there should be no underflow here.
         (*this).base.marked_bytes_ = (*this).base.marked_bytes_.wrapping_sub(deferred_bytes);
         let p_1 = CachedUnorderedMap_BasePage_ptr_isize::op_index(
             &raw mut (*this).base.marked_bytes_map_,

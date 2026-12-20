@@ -16,7 +16,6 @@ use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Fixture;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 
-// static
 pub static BenchmarkWithHeap_platform_: rt::Global<shared_ptr<TestPlatform, *mut TestPlatform>> = rt::Global::zeroed();
 
 pub unsafe fn start_BenchmarkWithHeap_platform_() {
@@ -24,7 +23,6 @@ pub unsafe fn start_BenchmarkWithHeap_platform_() {
 }
 
 impl BenchmarkWithHeap {
-    // static
     pub unsafe fn InitializeProcess() {
         shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr_op_assign_T_9eac1(
             BenchmarkWithHeap_platform_.p(),
@@ -34,7 +32,6 @@ impl BenchmarkWithHeap {
         InitializeProcess(DefaultPlatform::GetPageAllocator(this_1), 0);
     }
 
-    // static
     pub unsafe fn ShutdownProcess() {
         ShutdownProcess();
         shared_ptr::<TestPlatform, *mut TestPlatform>::reset(BenchmarkWithHeap_platform_.p());

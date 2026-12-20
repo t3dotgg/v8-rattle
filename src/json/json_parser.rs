@@ -156,7 +156,7 @@ use crate::third_party::highway::src::hwy::ops::x86_128::{
     LoadU, Or_1978, Set_Simd_u16_8_0, Set_Simd_u8_16_0,
 };
 
-// Table of one-character tokens, by character (0x00..0xFF only).
+/// Table of one-character tokens, by character (0x00..0xFF only).
 pub static one_char_json_tokens: rt::Const<[JsonToken; 256]> = rt::Const::new([
     json_token::ILLEGAL,
     json_token::ILLEGAL,
@@ -443,7 +443,7 @@ pub unsafe fn IsNumberContinuation(flags: u8) -> bool {
     BitField_bool_4_1_u8::base_decode_u8_9a98b::<{ BitField_bool_4_1_u8::base_kMask_59d4d }>(flags)
 }
 
-// Table of one-character scan flags, by character (0x00..0xFF only).
+/// Table of one-character scan flags, by character (0x00..0xFF only).
 pub static character_json_scan_flags: rt::Const<[u8; 256]> = rt::Const::new([
     8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 0, 0, 9, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 16, 1, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0,
@@ -567,7 +567,7 @@ impl JsonParseInternalizer {
         }
     }
 
-    pub unsafe fn InternalizeJsonProperty<const reviver_mode_2: u32, const N: u32>(
+    pub unsafe fn InternalizeJsonProperty<const REVIVER_MODE: u32, const N: u32>(
         this: *mut Self,
         holder: DirectHandle<JSReceiver>,
         name: DirectHandle<String_>,
@@ -589,12 +589,12 @@ impl JsonParseInternalizer {
         // When reviver_mode == kWithSource, the source text is passed
         // to the reviver if the reviver has not mucked with the originally parsed
         // value.
-        let reviver_mode: JsonParseInternalizer_ReviverMode = if reviver_mode_2 == Self::kWithSource
+        let reviver_mode: JsonParseInternalizer_ReviverMode = if REVIVER_MODE == Self::kWithSource
             && !Object::SameValue(value.internal_op_deref_const_2e33d(), snapshot.internal_op_deref_const_1a7e3())
         {
-            Self::NoSource(reviver_mode_2)
+            Self::NoSource(REVIVER_MODE)
         } else {
-            reviver_mode_2
+            REVIVER_MODE
         };
         if IsJSReceiver(value.internal_op_deref_const_2e33d()) {
             // Value is non-primitive, so we may have to recurse deeper.
@@ -799,6 +799,8 @@ impl JsonParseInternalizer {
                 }
             }
         }
+        // Done recursing.
+
         if reviver_mode == Self::kWithoutContext {
             let mut args: [DirectHandle<Object>; 2] = [
                 DirectHandle::<Object>::new_T_669::<String_>(name),
@@ -867,7 +869,7 @@ impl JsonParseInternalizer {
         ))
     }
 
-    pub unsafe fn RecurseAndApply<const reviver_mode: u32, const N: u32>(
+    pub unsafe fn RecurseAndApply<const REVIVER_MODE: u32, const N: u32>(
         this: *mut Self,
         holder: Handle<JSReceiver>,
         name: Handle<String_>,
@@ -881,7 +883,7 @@ impl JsonParseInternalizer {
             return false;
         }
         let mut result = DirectHandle::<Object>::new();
-        if !Self::InternalizeJsonProperty::<reviver_mode, N>(
+        if !Self::InternalizeJsonProperty::<REVIVER_MODE, N>(
             this,
             DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(holder),
             DirectHandle::<String_>::internal_new_T_674_f08ef(name),
@@ -967,6 +969,9 @@ impl JsonParser<u8> {
         } else {
             (*this).source_ = String_::Flatten_String__Handle(isolate, source, allocation_type::kYoung);
         }
+        // JsonParser with --shared-string-table is currently not supported on worker
+        // threads due to known issues (see crbug.com/486551890).
+        // We still allow fuzzers to explore this path further.
         if StringShape::new_Tagged_String_((*this).source_.internal_op_deref_const_a21ff()).IsExternal() {
             (*this).chars_ = ExternalOneByteString::GetChars(
                 internal_Cast_T_SourceLocation_520_d1ea1::<String_, ExternalOneByteString>(
@@ -1117,6 +1122,8 @@ impl JsonParser<u8> {
         message
     }
 
+    /// Calculate line and column based on the current cursor position.
+    /// Both values start at 1.
     pub unsafe fn internal_CalculateFileLocation_DirectHandle_Object_ref_DirectHandle_Object_ref_06295(
         this: *mut Self,
         line: *mut DirectHandle<Object>,
@@ -1140,7 +1147,7 @@ impl JsonParser<u8> {
         } as isize);
         let mut last_line_break = start;
         let mut cursor = start;
-        let end = (*this).cursor_;
+        let end = (*this).cursor_; // cursor_ points to the position of the error.
         while cursor < end {
             if *cursor == 13 && cursor < end.sub(1) && *cursor.add(1) == b'\n' {
                 // \r\n counts as a single line terminator, as of
@@ -1163,6 +1170,7 @@ impl JsonParser<u8> {
         ));
     }
 
+    /// Mark that a parsing error has happened at the current token.
     pub unsafe fn internal_ReportUnexpectedToken_JsonToken_optional_MessageTemplate_90170(
         this: *mut Self,
         token: JsonToken,
@@ -1268,7 +1276,7 @@ impl JsonParser<u8> {
         MessageLocation::ctor_Handle_Script_i32_i32(location, script, pos, pos.wrapping_add(1));
         let mut args: [DirectHandle<Object>; 3] = [arg, arg2, arg3];
         let mut num_args: usize = 0;
-        while num_args < size_of::<[i8; 3]>()
+        while num_args < rt::len(&raw const args)
             && !(*(&raw mut args as *mut DirectHandle<Object>).add(num_args)).is_null()
         {
             num_args = num_args.wrapping_add(1);
@@ -1292,6 +1300,7 @@ impl JsonParser<u8> {
         (*this).cursor_ = (*this).end_;
     }
 
+    /// Mark that a parsing error has happened at the current character.
     pub unsafe fn internal_ReportUnexpectedCharacter_u32_0b434(this: *mut Self, c: u32) {
         let mut token = json_token::ILLEGAL;
         if c == kEndOfString {
@@ -1325,6 +1334,12 @@ impl JsonParser<u8> {
         SmallVector_Handle_Object_128::base_dtor_3888b(&raw mut (*this).element_stack_);
     }
 
+    /// Parse a string containing a single JSON value.  If
+    /// collect_source_strings is true then we also build the data structures
+    /// for the reviver callback.  This includes both the source strings for
+    /// primitive values, and also the val_nodes for non-primitive objects, used
+    /// for detecting whether the user has changed the deserialized 'this'
+    /// object that was implicitly passed to the reviver key-value callback.
     pub unsafe fn internal_ParseJson_bool_56743(
         this: *mut Self,
         should_track_json_source: bool,
@@ -1353,6 +1368,9 @@ impl JsonParser<u8> {
         MaybeHandle::<Object>::new_T_39::<Object>(result)
     }
 
+    /// The JSON lexical grammar is specified in the ECMAScript 5 standard,
+    /// section 15.12.1.1. The only allowed whitespace characters between tokens
+    /// are tab, carriage-return, newline and space.
     pub unsafe fn internal_GetNextNonWhitespaceToken_f926a(this: *mut Self) {
         let mut local_next = json_token::EOS;
         (*this).cursor_ = __Cr_find_if_const_u8_ptr_Lambda_u8_ptr_u8_ptr_Lambda_37_4b518(
@@ -1378,7 +1396,7 @@ impl JsonParser<u8> {
         value
     }
 
-    // Parse any JSON value.
+    /// Parse any JSON value.
     pub unsafe fn internal_ScanJsonPropertyKey_JsonContinuation_ptr_6d00d(
         this: *mut Self,
         cont: *mut JsonParser_JsonContinuation<u8>,
@@ -1466,6 +1484,7 @@ impl JsonParser<u8> {
             && !feedback_was_deprecated
             && IsFastElementsKind(Map::elements_kind(feedback.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
         {
+            // fast_keys_matched guarantees exact descriptor count alignment.
             let mut fast_path_valid = true;
             let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
                 Map::instance_descriptors(feedback.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1480,6 +1499,8 @@ impl JsonParser<u8> {
                     descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     descriptor_index,
                 );
+                // Fast iterable keys (kJsonFast) are guaranteed to be in-object data
+                // fields.
                 let mut value = (*SmallVector_JsonProperty_32::op_index(
                     &raw mut (*this).property_stack_,
                     start.wrapping_add(i as usize),
@@ -1693,6 +1714,7 @@ impl JsonParser<u8> {
             && !feedback_was_deprecated
             && IsFastElementsKind(Map::elements_kind(feedback.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
         {
+            // fast_keys_matched guarantees exact descriptor count alignment.
             let mut fast_path_valid = true;
             let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
                 Map::instance_descriptors(feedback.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1707,6 +1729,8 @@ impl JsonParser<u8> {
                     descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     descriptor_index,
                 );
+                // Fast iterable keys (kJsonFast) are guaranteed to be in-object data
+                // fields.
                 let mut value = (*SmallVector_JsonProperty_32::op_index(
                     &raw mut (*this).property_stack_,
                     start.wrapping_add(i as usize),
@@ -1893,7 +1917,7 @@ impl JsonParser<u8> {
         JSDataObjectBuilder::internal_BuildFromIterator_NamedPropertyIterator_ref_NamedPropertyIterator_ref_MaybeDirectHandle_Fix_eae32(js_data_object_builder, &raw mut it, MaybeDirectHandle::<FixedArrayBase>::new_T_263::<FixedArrayBase>(elements))
     }
 
-    // Parse rawJSON value.
+    /// Parse rawJSON value.
     pub unsafe fn internal_ParseRawJson_a600d(this: *mut Self) -> bool {
         if Self::is_at_end(this) {
             Isolate::Throw(
@@ -2163,6 +2187,9 @@ impl JsonParser<u8> {
         ))
     }
 
+    /// General number parser when an inline Smi scan in
+    /// `ParseFastJsonPropertyValue` encounters a decimal point, exponent, or >9
+    /// digits starting at `start`.
     pub unsafe fn ParseGeneralJsonNumber(this: *mut Self, start: *const u8) -> MaybeHandle<Object> {
         let mut double_number = 0.0f64;
         let mut smi_number: i32 = 0;
@@ -2356,12 +2383,13 @@ impl JsonParser<u8> {
                 let key = JsonString::new_u32_u32_bool_bool_bool(
                     rt::ptr_diff(*LocalCursor::<u8>::to_u8_ptr_ref(&raw mut cursor), (*this).chars_) as u32,
                     key_length,
-                    size_of::<u8>() == 2,
-                    true,
-                    false,
+                    /* needs_conversion = */ size_of::<u8>() == 2,
+                    /* internalize = */ true,
+                    /* has_escape = */ false,
                 );
                 InternalIndex::op_inc(&raw mut idx);
                 LocalCursor::<u8>::op_add_assign(&raw mut cursor, key_length as isize);
+                // Consume the closing double quote.
                 LocalCursor::<u8>::op_inc(&raw mut cursor);
                 if !Self::ParseFastJsonPropertyValue(this, &raw mut cursor, &raw const key) {
                     return false;
@@ -2702,6 +2730,8 @@ impl JsonParser<u8> {
             }
         }
         if success {
+            // We managed to parse the whole array either as Smis or doubles. Empty
+            // arrays are handled above, so here we will have some elements.
             let length = SmallVector_i32_64::size(&raw const (*this).smi_elements_)
                 .wrapping_add(SmallVector_f64_64::size(&raw const (*this).double_elements_))
                 as i32;
@@ -2831,6 +2861,9 @@ impl JsonParser<u8> {
         ))
     }
 
+    /// Parse a single JSON value from input (grammar production JSONValue).
+    /// A JSON value is either a (double-quoted) string literal, a number literal,
+    /// one of "true", "false", or "null", or an object or array literal.
     pub unsafe fn internal_ParseJsonValue_0_1723_5d151(this: *mut Self) -> MaybeHandle<Object> {
         rt::local!(cont, JsonParser_JsonContinuations<u8>);
         JsonParser_JsonContinuations::<u8>::ctor(cont, (*this).isolate_);
@@ -2861,6 +2894,7 @@ impl JsonParser<u8> {
         //
         // For information about snapshotting, see below.
         // Record the start position and end position for the primitive values.
+        // Workaround for -Wunused-but-set-variable on old gcc versions (version < 8).
         // element_val_node_stack is used to track all the elements's
         // parse nodes. And we use this to construct the JSArray's
         // parse node and value snapshot.
@@ -2881,6 +2915,9 @@ impl JsonParser<u8> {
             // is completed.
             'outer: loop {
                 Self::internal_GetNextNonWhitespaceToken_f926a(this);
+                // The switch is immediately followed by 'break' so we can use 'break' to
+                // break out of the loop, and 'continue' to continue the loop.
+
                 match Self::peek(this) {
                     json_token::STRING => {
                         Self::Consume(this, json_token::STRING);
@@ -2913,6 +2950,9 @@ impl JsonParser<u8> {
                             kObjectProperty,
                             SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
                         );
+                        // Parse the property key.
+                        // GetNextNonWhitespaceToken was already performed by
+                        // Check(JsonToken::RBRACE).
                         if !Self::internal_Expect_optional_MessageTemplate_524_f6377::<1>(
                             this,
                             __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
@@ -3026,6 +3066,7 @@ impl JsonParser<u8> {
                         // Store the previous property value into its property info.
                         (*SmallVector_JsonProperty_32::back(&raw mut (*this).property_stack_)).value = value;
                         if Self::internal_Check_518_273db::<44>(this) {
+                            // Parse the property key.
                             if !Self::internal_ExpectNext_optional_MessageTemplate_540_16abf::<34>(
                                 this,
                                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
@@ -3166,6 +3207,7 @@ impl JsonParser<u8> {
         let mut val_node = Handle::<Object>::new();
         // Record the start position and end position for the primitive values.
         let mut start_position: u32 = 0;
+        // Workaround for -Wunused-but-set-variable on old gcc versions (version < 8).
         // element_val_node_stack is used to track all the elements's
         // parse nodes. And we use this to construct the JSArray's
         // parse node and value snapshot.
@@ -3186,6 +3228,9 @@ impl JsonParser<u8> {
             // is completed.
             'outer: loop {
                 Self::internal_GetNextNonWhitespaceToken_f926a(this);
+                // The switch is immediately followed by 'break' so we can use 'break' to
+                // break out of the loop, and 'continue' to continue the loop.
+
                 start_position = Self::position(this);
                 match Self::peek(this) {
                     json_token::STRING => {
@@ -3248,6 +3293,9 @@ impl JsonParser<u8> {
                             kObjectProperty,
                             SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
                         );
+                        // Parse the property key.
+                        // GetNextNonWhitespaceToken was already performed by
+                        // Check(JsonToken::RBRACE).
                         if !Self::internal_Expect_optional_MessageTemplate_524_f6377::<1>(
                             this,
                             __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
@@ -3396,6 +3444,7 @@ impl JsonParser<u8> {
                         (*SmallVector_JsonProperty_32::back(&raw mut (*this).property_stack_)).value = value;
                         *SmallVector_Handle_Object_16::back(property_val_node_stack) = val_node;
                         if Self::internal_Check_518_273db::<44>(this) {
+                            // Parse the property key.
                             if !Self::internal_ExpectNext_optional_MessageTemplate_540_16abf::<34>(
                                 this,
                                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
@@ -3604,6 +3653,12 @@ impl JsonParser<u8> {
         }
     }
 
+    /// A JSON number (production JSONNumber) is a subset of the valid JavaScript
+    /// decimal number literals.
+    /// It includes an optional minus sign, must have at least one
+    /// digit before and after a decimal point, may not have prefixed zeros (unless
+    /// the integer part is zero), and may include an exponent part (e.g., "e-10").
+    /// Hexadecimal and octal numbers are not allowed.
     pub unsafe fn internal_ParseJsonNumber_78842(this: *mut Self) -> Handle<Object> {
         let mut double_number = 0.0f64;
         let mut smi_number: i32 = 0;
@@ -3620,6 +3675,9 @@ impl JsonParser<u8> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(smi_number), (*this).isolate_))
     }
 
+    /// Parses a number either as a double or a Smi, trying a fast 1-9 digit Smi
+    /// scan first before falling back to `ParseGeneralJsonNumberAsDoubleOrSmi`.
+    /// Returns true if it was a double, false if it was a Smi.
     #[inline(always)]
     pub unsafe fn internal_ParseJsonNumberAsDoubleOrSmi_f64_ptr_i32_ptr_d8fd6(
         this: *mut Self,
@@ -3662,6 +3720,9 @@ impl JsonParser<u8> {
         Self::ParseGeneralJsonNumberAsDoubleOrSmi(this, result_double, result_smi, start)
     }
 
+    /// Parses a general JSON number starting at `start` via `fast_float` (and
+    /// canonicalizes Smi-representable results such as `1e2` into `*result_smi`).
+    /// Returns true if it was a double, false if it was a Smi.
     pub unsafe fn ParseGeneralJsonNumberAsDoubleOrSmi(
         this: *mut Self,
         result_double: *mut f64,
@@ -3765,6 +3826,9 @@ impl JsonParser<u8> {
                 );
                 return true;
             }
+            // We only reach here if a valid number with an exponent is immediately
+            // followed by another 'e'/'E' (e.g. "1e1e"). The number itself is valid;
+            // return false so the outer parser rejects the trailing 'e'.
             return false;
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -4164,6 +4228,10 @@ impl JsonParser<u8> {
         }
     }
 
+    /// A JSON string (production JSONString) is subset of valid JavaScript string
+    /// literals. The string must only be double-quoted (not single-quoted), and
+    /// the only allowed backslash-escapes are ", /, \, b, f, n, r, t and
+    /// four-digit hex escapes (uXXXX). Any other use of backslashes is invalid.
     pub unsafe fn internal_ScanJsonString_bool_7cf16(this: *mut Self, needs_internalization: bool) -> JsonString {
         let start = Self::position(this);
         let mut offset = start;
@@ -4471,6 +4539,9 @@ impl JsonParser<u16> {
         } else {
             (*this).source_ = String_::Flatten_String__Handle(isolate, source, allocation_type::kYoung);
         }
+        // JsonParser with --shared-string-table is currently not supported on worker
+        // threads due to known issues (see crbug.com/486551890).
+        // We still allow fuzzers to explore this path further.
         if StringShape::new_Tagged_String_((*this).source_.internal_op_deref_const_a21ff()).IsExternal() {
             (*this).chars_ = ExternalTwoByteString::GetChars(
                 internal_Cast_T_SourceLocation_520_d1ea1::<String_, ExternalTwoByteString>(
@@ -4644,7 +4715,7 @@ impl JsonParser<u16> {
         } as isize);
         let mut last_line_break = start;
         let mut cursor = start;
-        let end = (*this).cursor_;
+        let end = (*this).cursor_; // cursor_ points to the position of the error.
         while cursor < end {
             if *cursor == 13 && cursor < end.sub(1) && *cursor.add(1) == b'\n' as u16 {
                 // \r\n counts as a single line terminator, as of
@@ -4772,7 +4843,7 @@ impl JsonParser<u16> {
         MessageLocation::ctor_Handle_Script_i32_i32(location, script, pos, pos.wrapping_add(1));
         let mut args: [DirectHandle<Object>; 3] = [arg, arg2, arg3];
         let mut num_args: usize = 0;
-        while num_args < size_of::<[i8; 3]>()
+        while num_args < rt::len(&raw const args)
             && !(*(&raw mut args as *mut DirectHandle<Object>).add(num_args)).is_null()
         {
             num_args = num_args.wrapping_add(1);
@@ -4969,6 +5040,7 @@ impl JsonParser<u16> {
             && !feedback_was_deprecated
             && IsFastElementsKind(Map::elements_kind(feedback.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
         {
+            // fast_keys_matched guarantees exact descriptor count alignment.
             let mut fast_path_valid = true;
             let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
                 Map::instance_descriptors(feedback.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -4983,6 +5055,8 @@ impl JsonParser<u16> {
                     descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     descriptor_index,
                 );
+                // Fast iterable keys (kJsonFast) are guaranteed to be in-object data
+                // fields.
                 let mut value = (*SmallVector_JsonProperty_32::op_index(
                     &raw mut (*this).property_stack_,
                     start.wrapping_add(i as usize),
@@ -5196,6 +5270,7 @@ impl JsonParser<u16> {
             && !feedback_was_deprecated
             && IsFastElementsKind(Map::elements_kind(feedback.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
         {
+            // fast_keys_matched guarantees exact descriptor count alignment.
             let mut fast_path_valid = true;
             let descriptors = DirectHandle::<DescriptorArray>::internal_new_T_Isolate_ptr_439a9(
                 Map::instance_descriptors(feedback.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -5210,6 +5285,8 @@ impl JsonParser<u16> {
                     descriptors.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     descriptor_index,
                 );
+                // Fast iterable keys (kJsonFast) are guaranteed to be in-object data
+                // fields.
                 let mut value = (*SmallVector_JsonProperty_32::op_index(
                     &raw mut (*this).property_stack_,
                     start.wrapping_add(i as usize),
@@ -5848,12 +5925,13 @@ impl JsonParser<u16> {
                 let key = JsonString::new_u32_u32_bool_bool_bool(
                     rt::ptr_diff(*LocalCursor::<u16>::to_u16_ptr_ref(&raw mut cursor), (*this).chars_) as u32,
                     key_length,
-                    size_of::<u16>() == 2,
-                    true,
-                    false,
+                    /* needs_conversion = */ size_of::<u16>() == 2,
+                    /* internalize = */ true,
+                    /* has_escape = */ false,
                 );
                 InternalIndex::op_inc(&raw mut idx);
                 LocalCursor::<u16>::op_add_assign(&raw mut cursor, key_length as isize);
+                // Consume the closing double quote.
                 LocalCursor::<u16>::op_inc(&raw mut cursor);
                 if !Self::ParseFastJsonPropertyValue_LocalCursor_u16_ref(this, &raw mut cursor, &raw const key) {
                     return false;
@@ -6194,6 +6272,8 @@ impl JsonParser<u16> {
             }
         }
         if success {
+            // We managed to parse the whole array either as Smis or doubles. Empty
+            // arrays are handled above, so here we will have some elements.
             let length = SmallVector_i32_64::size(&raw const (*this).smi_elements_)
                 .wrapping_add(SmallVector_f64_64::size(&raw const (*this).double_elements_))
                 as i32;
@@ -6353,6 +6433,7 @@ impl JsonParser<u16> {
         //
         // For information about snapshotting, see below.
         // Record the start position and end position for the primitive values.
+        // Workaround for -Wunused-but-set-variable on old gcc versions (version < 8).
         // element_val_node_stack is used to track all the elements's
         // parse nodes. And we use this to construct the JSArray's
         // parse node and value snapshot.
@@ -6373,6 +6454,9 @@ impl JsonParser<u16> {
             // is completed.
             'outer: loop {
                 Self::internal_GetNextNonWhitespaceToken_f4388(this);
+                // The switch is immediately followed by 'break' so we can use 'break' to
+                // break out of the loop, and 'continue' to continue the loop.
+
                 match Self::peek(this) {
                     json_token::STRING => {
                         Self::Consume(this, json_token::STRING);
@@ -6405,6 +6489,9 @@ impl JsonParser<u16> {
                             kObjectProperty,
                             SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
                         );
+                        // Parse the property key.
+                        // GetNextNonWhitespaceToken was already performed by
+                        // Check(JsonToken::RBRACE).
                         if !Self::internal_Expect_optional_MessageTemplate_524_c8ed7::<1>(
                             this,
                             __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
@@ -6518,6 +6605,7 @@ impl JsonParser<u16> {
                         // Store the previous property value into its property info.
                         (*SmallVector_JsonProperty_32::back(&raw mut (*this).property_stack_)).value = value;
                         if Self::internal_Check_518_94c7d::<44>(this) {
+                            // Parse the property key.
                             if !Self::internal_ExpectNext_optional_MessageTemplate_540_0ed39::<34>(
                                 this,
                                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
@@ -6660,6 +6748,7 @@ impl JsonParser<u16> {
         let mut val_node = Handle::<Object>::new();
         // Record the start position and end position for the primitive values.
         let mut start_position: u32 = 0;
+        // Workaround for -Wunused-but-set-variable on old gcc versions (version < 8).
         // element_val_node_stack is used to track all the elements's
         // parse nodes. And we use this to construct the JSArray's
         // parse node and value snapshot.
@@ -6680,6 +6769,9 @@ impl JsonParser<u16> {
             // is completed.
             'outer: loop {
                 Self::internal_GetNextNonWhitespaceToken_f4388(this);
+                // The switch is immediately followed by 'break' so we can use 'break' to
+                // break out of the loop, and 'continue' to continue the loop.
+
                 start_position = Self::position(this);
                 match Self::peek(this) {
                     json_token::STRING => {
@@ -6742,6 +6834,9 @@ impl JsonParser<u16> {
                             kObjectProperty,
                             SmallVector_JsonProperty_32::size(&raw const (*this).property_stack_),
                         );
+                        // Parse the property key.
+                        // GetNextNonWhitespaceToken was already performed by
+                        // Check(JsonToken::RBRACE).
                         if !Self::internal_Expect_optional_MessageTemplate_524_c8ed7::<1>(
                             this,
                             __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
@@ -6890,6 +6985,7 @@ impl JsonParser<u16> {
                         (*SmallVector_JsonProperty_32::back(&raw mut (*this).property_stack_)).value = value;
                         *SmallVector_Handle_Object_16::back(property_val_node_stack) = val_node;
                         if Self::internal_Check_518_94c7d::<44>(this) {
+                            // Parse the property key.
                             if !Self::internal_ExpectNext_optional_MessageTemplate_540_0ed39::<34>(
                                 this,
                                 __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(
@@ -7261,6 +7357,9 @@ impl JsonParser<u16> {
                 );
                 return true;
             }
+            // We only reach here if a valid number with an exponent is immediately
+            // followed by another 'e'/'E' (e.g. "1e1e"). The number itself is valid;
+            // return false so the outer parser rejects the trailing 'e'.
             return false;
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -7980,7 +8079,10 @@ pub unsafe fn GetTokenForCharacter_u16(c: u16) -> JsonToken {
 
 impl<Char: Copy> JsonParser<Char> {
     #[inline(always)]
-    pub unsafe fn peek(this: *const Self) -> JsonToken { (*this).next_ }
+    pub unsafe fn peek(this: *const Self) -> JsonToken {
+        // Check that the next token was scanned before using peek().
+        (*this).next_
+    }
 
     pub unsafe fn BuildJsonArray(this: *mut Self, start: usize) -> Handle<Object> {
         let length = SmallVector_Handle_Object_128::size(&raw const (*this).element_stack_).wrapping_sub(start) as u32;
@@ -8133,9 +8235,9 @@ impl JsonParser_ScanJsonPropertyKey_Lambda<u16> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamedPropertyValueIterator {
-    // We need to store both the current iterator and the iterator end, since we
-    // don't want to iterate past the end on operator++ if the last property is an
-    // index property.
+    /// We need to store both the current iterator and the iterator end, since we
+    /// don't want to iterate past the end on operator++ if the last property is an
+    /// index property.
     pub it_: *const JsonProperty,
     pub end_: *const JsonProperty,
 }
@@ -8335,11 +8437,11 @@ impl JsonParser<u8> {
     }
 
     #[inline]
-    pub unsafe fn internal_Expect_optional_MessageTemplate_524_f6377<const token: u8>(
+    pub unsafe fn internal_Expect_optional_MessageTemplate_524_f6377<const TOKEN: u8>(
         this: *mut Self,
         errorMessage: __Cr_optional_15d95<i32>,
     ) -> bool {
-        if Self::peek(this) == token {
+        if Self::peek(this) == TOKEN {
             Self::advance(this);
             return true;
         }
@@ -8464,11 +8566,11 @@ impl JsonParser<u16> {
     }
 
     #[inline]
-    pub unsafe fn internal_Expect_optional_MessageTemplate_524_c8ed7<const token: u8>(
+    pub unsafe fn internal_Expect_optional_MessageTemplate_524_c8ed7<const TOKEN: u8>(
         this: *mut Self,
         errorMessage: __Cr_optional_15d95<i32>,
     ) -> bool {
-        if Self::peek(this) == token {
+        if Self::peek(this) == TOKEN {
             Self::advance(this);
             return true;
         }
@@ -8702,8 +8804,13 @@ impl JsonParseInternalizer {
 
 pub type JsonParseInternalizer_ReviverMode = u32;
 impl JsonParseInternalizer {
+    /// Two-arg reviver callback, no context argument.
     pub const kWithoutContext: JsonParseInternalizer_ReviverMode = 0;
+    /// Three-arg reviver callback, context argument has no
+    /// source property.
     pub const kWithoutSource: JsonParseInternalizer_ReviverMode = 1;
+    /// Three-arg reviver callback, context object has source
+    /// property.
     pub const kWithSource: JsonParseInternalizer_ReviverMode = 2;
 
     #[inline]
@@ -8733,26 +8840,26 @@ pub mod json_token {
     pub const EOS: u8 = 13;
 }
 
-// Caches `JsonParser::cursor_` in a local variable during hot scanning loops
-// and writes it back on exit. Because `LocalCursor` does not escape the
-// function, Scalar Replacement of Aggregates (SROA) breaks the struct into
-// scalar values and keeps `cursor_` in a register on the fast path.
-//
-// Updating `this->cursor_` directly forces memory loads and stores in the loop
-// for two reasons:
-// 1. Each fast-path step can bail out to cold helper methods on `this` that
-//    read `this->cursor_`. Clang will not sink a memory store out of the hot
-//    loop into those cold bailout paths (Partial Dead Store Elimination), so
-//    updating `this->cursor_` directly writes to memory before every branch.
-// 2. V8 builds with `-fno-strict-aliasing` and `this` escapes, so Clang cannot
-//    prove that other writes in the loop (such as allocating a Handle or
-//    pushing to `property_stack_`) do not alias `this->cursor_`.
-//
-// Helpers taking `LocalCursor&` must be `V8_INLINE` so `LocalCursor` stays in a
-// register. Before calling a method that uses `this->cursor_` directly or may
-// trigger GC (which updates `this->cursor_` if the input string moves), use
-// `Suspend()` to write the local cursor back beforehand and reload it after, or
-// `Release()` when exiting `LocalCursor`'s scope without using it again.
+/// Caches `JsonParser::cursor_` in a local variable during hot scanning loops
+/// and writes it back on exit. Because `LocalCursor` does not escape the
+/// function, Scalar Replacement of Aggregates (SROA) breaks the struct into
+/// scalar values and keeps `cursor_` in a register on the fast path.
+///
+/// Updating `this->cursor_` directly forces memory loads and stores in the loop
+/// for two reasons:
+/// 1. Each fast-path step can bail out to cold helper methods on `this` that
+///    read `this->cursor_`. Clang will not sink a memory store out of the hot
+///    loop into those cold bailout paths (Partial Dead Store Elimination), so
+///    updating `this->cursor_` directly writes to memory before every branch.
+/// 2. V8 builds with `-fno-strict-aliasing` and `this` escapes, so Clang cannot
+///    prove that other writes in the loop (such as allocating a Handle or
+///    pushing to `property_stack_`) do not alias `this->cursor_`.
+///
+/// Helpers taking `LocalCursor&` must be `V8_INLINE` so `LocalCursor` stays in a
+/// register. Before calling a method that uses `this->cursor_` directly or may
+/// trigger GC (which updates `this->cursor_` if the input string moves), use
+/// `Suspend()` to write the local cursor back beforehand and reload it after, or
+/// `Release()` when exiting `LocalCursor`'s scope without using it again.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalCursor<Char> {
@@ -8816,9 +8923,9 @@ impl<Char: Copy> LocalCursor<Char> {
     pub unsafe fn op_deref(this: *const Self) -> Char { *(*this).cursor_ }
 }
 
-// Flushes the local cursor to `JsonParser::cursor_` on construction and
-// reloads it on destruction for calls that access `JsonParser::cursor_` or
-// may trigger GC.
+/// Flushes the local cursor to `JsonParser::cursor_` on construction and
+/// reloads it on destruction for calls that access `JsonParser::cursor_` or
+/// may trigger GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalCursor_SuspendScope<Char> {
@@ -8852,42 +8959,42 @@ impl LocalCursor<u16> {
     pub unsafe fn to_u16_ptr_ref(this: *mut Self) -> *mut *const u16 { &raw mut (*this).cursor_ }
 }
 
-// A json parser.
+/// A json parser.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonParser<Char> {
     pub isolate_: *mut Isolate,
     pub next_: JsonToken,
-    // Indicates whether the bytes underneath source_ can relocate during GC.
+    /// Indicates whether the bytes underneath source_ can relocate during GC.
     pub chars_may_relocate_: bool,
     pub object_constructor_: Handle<JSFunction>,
     pub original_source_: Handle<String_>,
     pub source_: Handle<String_>,
-    // Script details for error reporting. When provided, error Script
-    // objects will use this information instead of inferring from the
-    // stack frame.
+    /// Script details for error reporting. When provided, error Script
+    /// objects will use this information instead of inferring from the
+    /// stack frame.
     pub script_details_: __Cr_optional_695cf<ScriptDetails, __optional_move_base_ScriptDetails_1>,
-    // The parsed value's source to be passed to the reviver, if the reviver is
-    // callable.
+    /// The parsed value's source to be passed to the reviver, if the reviver is
+    /// callable.
     pub parsed_val_node_: MaybeHandle<Object>,
-    // Inline capacities sized to avoid heap reallocations on medium-sized JSON
-    // arrays and objects (~100 elements) while keeping the stack-allocated
-    // JsonParser modest (~2.5 KiB of inline buffers; JsonParser is not
-    // instantiated recursively).
+    /// Inline capacities sized to avoid heap reallocations on medium-sized JSON
+    /// arrays and objects (~100 elements) while keeping the stack-allocated
+    /// JsonParser modest (~2.5 KiB of inline buffers; JsonParser is not
+    /// instantiated recursively).
     pub element_stack_: SmallVector_Handle_Object_128,
     pub property_stack_: SmallVector_JsonProperty_32,
     pub double_elements_: SmallVector_f64_64,
     pub smi_elements_: SmallVector_i32_64,
-    // Cached pointer to the raw chars in source. In case source is on-heap, we
-    // register an UpdatePointers callback. For this reason, chars_, cursor_ and
-    // end_ should never be locally cached across a possible allocation. The scope
-    // in which we cache chars has to be guarded by a DisallowGarbageCollection
-    // scope.
+    /// Cached pointer to the raw chars in source. In case source is on-heap, we
+    /// register an UpdatePointers callback. For this reason, chars_, cursor_ and
+    /// end_ should never be locally cached across a possible allocation. The scope
+    /// in which we cache chars has to be guarded by a DisallowGarbageCollection
+    /// scope.
     pub cursor_: *const Char,
     pub end_: *const Char,
     pub chars_: *const Char,
-    // Remaining budget for heuristic internalization of non-key, short one-byte
-    // strings.
+    /// Remaining budget for heuristic internalization of non-key, short one-byte
+    /// strings.
     pub remaining_heuristic_internalizations_: u32,
 }
 
@@ -8911,9 +9018,9 @@ pub struct JsonParser_JsonContinuation<Char> {
     pub scope: HandleScope,
     pub max_index: u32,
     pub elements: u32,
-    // True if ParseFastJsonObjectProperties matched all property keys against
-    // the feedback map in exact sequence with no trailing properties. Used by
-    // BuildJsonObject for direct layout allocation.
+    /// True if ParseFastJsonObjectProperties matched all property keys against
+    /// the feedback map in exact sequence with no trailing properties. Used by
+    /// BuildJsonObject for direct layout allocation.
     pub fast_keys_matched: bool,
     pub type_and_index_: u32,
     pub _of: std::marker::PhantomData<Char>,
@@ -9070,10 +9177,10 @@ impl<Char: Copy> JsonParser_JsonContinuations<Char> {
         pair_Handle_Object_Handle_Object::__Cr_new_T_T_155_a811d(escaped_value, escaped_val_node)
     }
 
-    // Pops the current continuation (closing its HandleScope) and recreates the
-    // handle(s) in the restored parent HandleScope. Using CloseAndEscape
-    // followed by Pop would redundantly close the current HandleScope twice (or
-    // three times when escaping two handles).
+    /// Pops the current continuation (closing its HandleScope) and recreates the
+    /// handle(s) in the restored parent HandleScope. Using CloseAndEscape
+    /// followed by Pop would redundantly close the current HandleScope twice (or
+    /// three times when escaping two handles).
     #[inline]
     pub unsafe fn PopAndEscape(this: *mut Self, value: Handle<Object>) -> Handle<Object> {
         let raw_value = value.internal_op_deref_const_2e33d();

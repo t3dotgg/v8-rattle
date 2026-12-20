@@ -47,6 +47,7 @@ impl SetMessage_Lambda {
     }
 }
 
+/// Prefix status error message with `prefix`, if `status` is not OK.
 pub unsafe fn Prefix(ret: *mut Status, status: *const Status, prefix: basic_string_view<i8, char_traits_i8>) {
     if Status::ok(status) || prefix.empty() {
         *ret = Status::absl_new_Status_ref_6cf16(status);
@@ -76,6 +77,7 @@ pub unsafe fn Prefix(ret: *mut Status, status: *const Status, prefix: basic_stri
     }
 }
 
+/// Postfix status error message with `postfix`, if `status` is not OK.
 pub unsafe fn Postfix(ret: *mut Status, status: *const Status, postfix: basic_string_view<i8, char_traits_i8>) {
     if Status::ok(status) || postfix.empty() {
         *ret = Status::absl_new_Status_ref_6cf16(status);

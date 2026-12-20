@@ -10978,7 +10978,9 @@ impl<T: Copy> __Cr_tuple_39ed7<base_SmallVector_fb147<V<T>, 2, 8>> {
         __Cr___tuple_impl_5e553::<base_SmallVector_fb147<V<T>, 2, 8>>::__Cr_dtor_a05eb(&raw mut (*this).__base_);
     }
 
-    // tuple() constructors (including allocator_arg_t variants)
+    // [tuple.cnstr]
+
+    /// tuple() constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn ctor_583(this: *mut Self) {
         __Cr___tuple_impl_5e553::<base_SmallVector_fb147<V<T>, 2, 8>>::ctor(&raw mut (*this).__base_);
@@ -13447,6 +13449,7 @@ impl<T: Copy> __Cr_tuple_39ed7<V<T>> {
         }
     }
 
+    /// [tuple.assign]
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, __tuple: *const Self) -> *mut Self {
         __memberwise_copy_assign::<T>(this, __tuple, rt::zeroed!(__integer_sequence_usize_0));
@@ -13455,7 +13458,7 @@ impl<T: Copy> __Cr_tuple_39ed7<V<T>> {
 }
 
 impl<_Tp0: Copy> __Cr_tuple_39ed7<_Tp0> {
-    // tuple(const T&...) constructors (including allocator_arg_t variants)
+    /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn __Cr_new_T_596_c27a1(__t: _Tp0) -> Self {
         Self {
@@ -14679,6 +14682,8 @@ impl tuple_fde6 {
 pub struct __Cr_tuple_ae173 {
     pub _empty: u8,
 }
+
+// get
 
 #[inline]
 pub unsafe fn __Cr_get_T_1086_31771<_Tp0: Copy, _Tp1: Copy, T: Copy>(
@@ -16373,6 +16378,8 @@ pub unsafe fn __Cr_get_T_1102_483ed(__t: *mut tuple_bool_ref_d44d) -> *mut V<Wor
 pub unsafe fn __Cr_get_T_1102_075cf(__t: *mut tuple_bool_ref_d44d) -> *mut V<WordWithBits<32>> {
     __tuple_leaf_3_V_Word32_ref_0::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_3_V_Word32_ref_0)
 }
+
+// tie
 
 #[inline]
 pub unsafe fn tie_FindInfo_e5b3(__t: *mut FindInfo, __t_2: *mut NonIterableBitMask_u32_16) -> tuple_FindInfo_ref_e4d3 {

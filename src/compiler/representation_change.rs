@@ -64,6 +64,7 @@ use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::utils::SetOncePointer;
 
 impl Truncation {
+    /// Debug utilities.
     pub unsafe fn description(this: *const Self) -> *const i8 {
         let on_1 = (*this).kind();
         match on_1 {
@@ -105,7 +106,28 @@ impl Truncation {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
+    // Partial order for truncations:
+    //
+    //               kAny <-------+
+    //                 ^          |
+    //                 |          |
+    //  kOddballAndBigIntToNumber |
+    //               ^            |
+    //               /            |
+    //        kWord64             |
+    //             ^              |
+    //             |              |
+    //        kWord32           kBool
+    //              ^            ^
+    //              \            /
+    //               \          /
+    //                \        /
+    //                 \      /
+    //                  \    /
+    //                  kNone
+    //
+    // TODO(jarin) We might consider making kBool < kOddballAndBigIntToNumber.
+
     pub unsafe fn Generalize_TruncationKind(
         rep1: Truncation_TruncationKind,
         rep2: Truncation_TruncationKind,
@@ -128,15 +150,14 @@ impl Truncation {
         {
             return truncation_truncation_kind::kAny;
         }
+        // All other combinations are illegal.
         rt::fatal!(V8_Fatal, c"Tried to combine incompatible truncations")
     }
 
-    // static
     pub unsafe fn GeneralizeIdentifyZeros(i1: IdentifyZeros, i2: IdentifyZeros) -> IdentifyZeros {
         if i1 == i2 { i1 } else { kDistinguishZeros }
     }
 
-    // static
     pub unsafe fn LessGeneral(rep1: Truncation_TruncationKind, rep2: Truncation_TruncationKind) -> bool {
         match rep1 {
             truncation_truncation_kind::kNone => return true,
@@ -171,7 +192,6 @@ impl Truncation {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn LessGeneralIdentifyZeros(i1: IdentifyZeros, i2: IdentifyZeros) -> bool {
         i1 == i2 || i1 == kIdentifyZeros
     }
@@ -208,10 +228,14 @@ impl RepresentationChanger {
             SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
     }
 
-    // Changes representation from {output_rep} to {use_rep}. The {truncation}
-    // parameter is only used for checking - if the changer cannot figure
-    // out signedness for the word32->float64 conversion, then we check that the
-    // uses truncate to word32 (so they do not care about signedness).
+    /// Changes representation from {output_type} to {use_rep}. The {truncation}
+    /// parameter is only used for checking - if the changer cannot figure
+    /// out signedness for the word32->float64 conversion, then we check that the
+    /// uses truncate to word32 (so they do not care about signedness).
+    /// Changes representation from {output_rep} to {use_rep}. The {truncation}
+    /// parameter is only used for checking - if the changer cannot figure
+    /// out signedness for the word32->float64 conversion, then we check that the
+    /// uses truncate to word32 (so they do not care about signedness).
     pub unsafe fn GetRepresentationFor(
         this: *mut Self,
         mut node: *mut Node,
@@ -220,6 +244,8 @@ impl RepresentationChanger {
         use_node: *mut Node,
         use_info: UseInfo,
     ) -> *mut Node {
+        // We are currently not inserting conversions in machine graphs.
+        // We might add that, though.
         if output_rep == machine_representation::kNone && !output_type.IsNone() {
             // The output representation should be set if the type is inhabited (i.e.,
             // if the value is possible).
@@ -247,6 +273,8 @@ impl RepresentationChanger {
             }
             output_rep = machine_representation::kTaggedPointer;
         } else if output_rep == machine_representation::kFloat16RawBits {
+            // Float16Array elements are loaded as raw bits in a word16 then converted
+            // to float64, since architectures have spotty support for fp16.
             if MachineOperatorBuilder::ChangeFloat16RawBitsToFloat64(Self::machine(this)).IsSupported() {
                 node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
@@ -259,6 +287,10 @@ impl RepresentationChanger {
             output_rep = machine_representation::kFloat64;
         }
         // Handle the no-op shortcuts when no checking is necessary.
+        // TODO(nicohartmann@, chromium:1077804): Ignoring {use_info.type_check()}
+        // in case the representation already matches is not correct. For now,
+        // this behavior is disabled only for TypeCheckKind::kBigInt, but should
+        // be fixed for all other type checks.
         if UseInfo::type_check(&raw const use_info) == type_check_kind::kNone
             || (output_rep != machine_representation::kWord32
                 && (UseInfo::type_check(&raw const use_info) != type_check_kind::kAdditiveSafeInteger
@@ -536,6 +568,7 @@ impl RepresentationChanger {
                 if TypeCheckIsBigInt(UseInfo::type_check(&raw const use_info)) {
                     break 'switch;
                 }
+                // No change necessary.
                 return node;
             }
             IrOpcode::kInt32Constant | IrOpcode::kFloat64Constant | IrOpcode::kFloat32Constant => {
@@ -703,7 +736,10 @@ impl RepresentationChanger {
     ) -> *mut Node {
         // Eagerly fold representation changes for constants.
         match Node::opcode(node) {
-            IrOpcode::kNumberConstant | IrOpcode::kHeapConstant => return node,
+            IrOpcode::kNumberConstant | IrOpcode::kHeapConstant => {
+                // No change necessary.
+                return node;
+            }
             IrOpcode::kInt32Constant | IrOpcode::kFloat64Constant | IrOpcode::kFloat32Constant => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
@@ -782,6 +818,7 @@ impl RepresentationChanger {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTagged);
             }
         } else if output_rep == machine_representation::kFloat32 {
+            // float32 -> float64 -> tagged
             node = Self::InsertChangeFloat32ToFloat64(this, node);
             SimplifiedOperatorBuilder::ChangeFloat64ToTagged(
                 Self::simplified(this),
@@ -793,12 +830,15 @@ impl RepresentationChanger {
             )
         } else if output_rep == machine_representation::kFloat64 {
             if Type::Is(&raw const output_type, Type::Signed31()) {
+                // float64 -> int32 -> tagged
                 node = Self::InsertChangeFloat64ToInt32(this, node);
                 SimplifiedOperatorBuilder::ChangeInt31ToTaggedSigned(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Signed32()) {
+                // float64 -> int32 -> tagged
                 node = Self::InsertChangeFloat64ToInt32(this, node);
                 SimplifiedOperatorBuilder::ChangeInt32ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Unsigned32()) {
+                // float64 -> uint32 -> tagged
                 node = Self::InsertChangeFloat64ToUint32(this, node);
                 SimplifiedOperatorBuilder::ChangeUint32ToTagged(Self::simplified(this))
             } else if Type::Is(&raw const output_type, Type::Number())
@@ -931,6 +971,9 @@ impl RepresentationChanger {
                 );
                 op = MachineOperatorBuilder::TruncateFloat64ToFloat32(Self::machine(this));
             } else if Type::Is(&raw const output_type, Type::Unsigned32()) || truncation.IsUsedAsWord32() {
+                // Either the output is uint32 or the uses only care about the
+                // low 32 bits (so we can pick uint32 safely).
+
                 // uint32 -> float64 -> float32
                 op = MachineOperatorBuilder::ChangeUint32ToFloat64(Self::machine(this));
                 node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
@@ -989,6 +1032,7 @@ impl RepresentationChanger {
     ) -> *mut Node {
         let m = FloatMatcher::<f64, 23>::compiler_new_Node_ptr_1260b(node);
         if ValueMatcher::<f64, 23>::compiler_HasResolvedValue_const_eb855(&raw const m.base) {
+            // BigInts are not used as number constants.
             match UseInfo::type_check(&raw const use_info) {
                 type_check_kind::kNone
                 | type_check_kind::kNumber
@@ -1337,7 +1381,7 @@ impl RepresentationChanger {
                 return Self::TypeError(this, node, output_rep, output_type, machine_representation::kWord32);
             }
         } else if output_rep == machine_representation::kFloat32 {
-            node = Self::InsertChangeFloat32ToFloat64(this, node);
+            node = Self::InsertChangeFloat32ToFloat64(this, node); // float32 -> float64 -> int32
             if Type::Is(&raw const output_type, Type::Signed32()) {
                 op = MachineOperatorBuilder::ChangeFloat64ToInt32(Self::machine(this));
             } else if UseInfo::type_check(&raw const use_info) == type_check_kind::kSignedSmall
@@ -1848,6 +1892,7 @@ impl RepresentationChanger {
             );
         } else if IsWord(output_rep) {
             if Type::Is(&raw const output_type, Type::Unsigned32OrMinusZero()) {
+                // uint32 -> uint64
                 rt::check!(
                     !Type::Maybe(&raw const output_type, Type::MinusZero())
                         || UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero(),
@@ -2169,10 +2214,12 @@ impl RepresentationChanger {
 
     pub unsafe fn Int32OperatorFor(this: *mut Self, opcode: IrOpcode_Value) -> *const Operator {
         match opcode {
+            // Fall through.
             IrOpcode::kSpeculativeNumberAdd
             | IrOpcode::kSpeculativeAdditiveSafeIntegerAdd
             | IrOpcode::kSpeculativeSmallIntegerAdd
             | IrOpcode::kNumberAdd => MachineOperatorBuilder::Int32Add(Self::machine(this)),
+            // Fall through.
             IrOpcode::kSpeculativeNumberSubtract
             | IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract
             | IrOpcode::kSpeculativeSmallIntegerSubtract
@@ -2186,12 +2233,15 @@ impl RepresentationChanger {
             IrOpcode::kSpeculativeNumberModulus | IrOpcode::kNumberModulus => {
                 MachineOperatorBuilder::Int32Mod(Self::machine(this))
             }
+            // Fall through.
             IrOpcode::kSpeculativeNumberBitwiseOr | IrOpcode::kNumberBitwiseOr => {
                 MachineOperatorBuilder::Word32Or(Self::machine(this))
             }
+            // Fall through.
             IrOpcode::kSpeculativeNumberBitwiseXor | IrOpcode::kNumberBitwiseXor => {
                 MachineOperatorBuilder::Word32Xor(Self::machine(this))
             }
+            // Fall through.
             IrOpcode::kSpeculativeNumberBitwiseAnd | IrOpcode::kNumberBitwiseAnd => {
                 MachineOperatorBuilder::Word32And(Self::machine(this))
             }
@@ -2234,10 +2284,12 @@ impl RepresentationChanger {
 
     pub unsafe fn Int64OperatorFor(this: *mut Self, opcode: IrOpcode_Value) -> *const Operator {
         match opcode {
+            // Fall through.
             IrOpcode::kSpeculativeNumberAdd
             | IrOpcode::kSpeculativeSmallIntegerAdd
             | IrOpcode::kNumberAdd
             | IrOpcode::kSpeculativeBigIntAdd => MachineOperatorBuilder::Int64Add(Self::machine(this)),
+            // Fall through.
             IrOpcode::kSpeculativeNumberSubtract
             | IrOpcode::kSpeculativeSmallIntegerSubtract
             | IrOpcode::kNumberSubtract
@@ -2603,6 +2655,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeFloat16RawBitsToFloat64Fallback(this: *mut Self, node: *mut Node) -> *mut Node {
+        // Replace the op directly if the underlying architecture has support.
         // On architectures that don't have fp16 support, Float16Array elements are
         // loaded as raw bits in a word16, converted to float32 in software, then
         // converted to float64.
@@ -2623,6 +2676,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertTruncateFloat64ToFloat16RawBitsFallback(this: *mut Self, node: *mut Node) -> *mut Node {
+        // Use the op directly if the underlying architecture has support.
         // On architectures that don't have fp16 support, the input to be stored in
         // Float16Array elements are converted from float64 to float16 in software.
         TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -2652,9 +2706,9 @@ impl RepresentationChanger {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { JSHeapBroker::isolate((*this).broker_) }
 }
 
-// Contains logic related to changing the representation of values for constants
-// and other nodes, as well as lowering Simplified->Machine operators.
-// Eagerly folds any representation changes for constants.
+/// Contains logic related to changing the representation of values for constants
+/// and other nodes, as well as lowering Simplified->Machine operators.
+/// Eagerly folds any representation changes for constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RepresentationChanger {
@@ -2662,7 +2716,9 @@ pub struct RepresentationChanger {
     pub jsgraph_: *mut JSGraph,
     pub broker_: *mut JSHeapBroker,
     pub verifier_: *mut SimplifiedLoweringVerifier,
+    /// If {true}, don't abort on a type error.
     pub testing_type_errors_: bool,
+    /// Set when a type error is detected.
     pub type_error_: bool,
     pub ieee754_fp16_raw_bits_to_fp32_raw_bits_code_: SetOncePointer<Node, *mut Node>,
     pub ieee754_fp64_to_fp16_raw_bits_code_: SetOncePointer<Node, *mut Node>,

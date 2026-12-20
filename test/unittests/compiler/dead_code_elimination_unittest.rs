@@ -149,6 +149,9 @@ pub unsafe fn start_kOp0() {
     );
 }
 
+// -----------------------------------------------------------------------------
+// General dead propagation
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_GeneralDeadPropagation_Test {
@@ -191,6 +194,8 @@ impl DeadCodeEliminationTest_GeneralDeadPropagation_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_GeneralDeadPropagation_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // General dead propagation
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -331,6 +336,9 @@ impl DeadCodeEliminationTest_GeneralDeadPropagation_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Branch
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_BranchWithDeadControlInput_Test {
@@ -374,6 +382,8 @@ impl DeadCodeEliminationTest_BranchWithDeadControlInput_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_BranchWithDeadControlInput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Branch
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -554,6 +564,9 @@ impl DeadCodeEliminationTest_BranchWithDeadControlInput_Test {
 pub static DeadCodeEliminationTest_BranchWithDeadControlInput_Test_TestBody_kHints: rt::Const<[BranchHint; 3]> =
     rt::Const::new([branch_hint::kNone, branch_hint::kTrue, branch_hint::kFalse]);
 
+// -----------------------------------------------------------------------------
+// IfTrue
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_IfTrueWithDeadInput_Test {
@@ -596,6 +609,8 @@ impl DeadCodeEliminationTest_IfTrueWithDeadInput_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_IfTrueWithDeadInput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // IfTrue
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -733,6 +748,9 @@ impl DeadCodeEliminationTest_IfTrueWithDeadInput_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// IfFalse
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_IfFalseWithDeadInput_Test {
@@ -775,6 +793,8 @@ impl DeadCodeEliminationTest_IfFalseWithDeadInput_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_IfFalseWithDeadInput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // IfFalse
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -912,6 +932,9 @@ impl DeadCodeEliminationTest_IfFalseWithDeadInput_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// IfSuccess
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_IfSuccessWithDeadInput_Test {
@@ -954,6 +977,8 @@ impl DeadCodeEliminationTest_IfSuccessWithDeadInput_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_IfSuccessWithDeadInput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // IfSuccess
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1091,6 +1116,9 @@ impl DeadCodeEliminationTest_IfSuccessWithDeadInput_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// IfException
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_IfExceptionWithDeadControlInput_Test {
@@ -1135,6 +1163,8 @@ impl DeadCodeEliminationTest_IfExceptionWithDeadControlInput_Test {
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_IfExceptionWithDeadControlInput_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // IfException
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1276,6 +1306,9 @@ impl DeadCodeEliminationTest_IfExceptionWithDeadControlInput_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// End
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_EndWithDeadAndStart_Test {
@@ -1318,6 +1351,8 @@ impl DeadCodeEliminationTest_EndWithDeadAndStart_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_EndWithDeadAndStart_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // End
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1690,6 +1725,9 @@ impl DeadCodeEliminationTest_EndWithOnlyDeadInputs_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Merge
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_MergeWithOnlyDeadInputs_Test {
@@ -1732,6 +1770,8 @@ impl DeadCodeEliminationTest_MergeWithOnlyDeadInputs_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_MergeWithOnlyDeadInputs_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Merge
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2596,6 +2636,9 @@ impl DeadCodeEliminationTest_MergeWithTwoLiveAndTwoDeadInputs_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Loop
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_LoopWithDeadFirstInput_Test {
@@ -2638,6 +2681,8 @@ impl DeadCodeEliminationTest_LoopWithDeadFirstInput_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_LoopWithDeadFirstInput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Loop
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3766,6 +3811,9 @@ impl DeadCodeEliminationTest_LoopWithTwoLiveAndTwoDeadInputs_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Phi
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
@@ -3808,6 +3856,8 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_PhiWithDeadControlInput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Phi
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4008,6 +4058,9 @@ impl DeadCodeEliminationTest_PhiWithDeadControlInput_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// EffectPhi
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test {
@@ -4051,6 +4104,8 @@ impl DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // EffectPhi
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4242,6 +4297,9 @@ impl DeadCodeEliminationTest_EffectPhiWithDeadControlInput_Test {
     pub unsafe fn dtor(this: *mut Self) { DeadCodeEliminationTest::dtor(this as *mut DeadCodeEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Terminate
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationTest_TerminateWithDeadControlInput_Test {
@@ -4285,6 +4343,8 @@ impl DeadCodeEliminationTest_TerminateWithDeadControlInput_Test {
         DeadCodeEliminationTest::ctor(this as *mut DeadCodeEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const DeadCodeEliminationTest_TerminateWithDeadControlInput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Terminate
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

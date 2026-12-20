@@ -134,6 +134,10 @@ impl __shared_ptr_emplace<TestResolver, 64> {
     }
 }
 
+//
+// std::allocate_shared and std::make_shared
+//
+
 pub unsafe fn __allocate_shared_impl_704e(
     __alloc: allocator<AsyncFuzzerResolver>,
     __args: *mut Isolate,
@@ -141,9 +145,13 @@ pub unsafe fn __allocate_shared_impl_704e(
 ) -> shared_ptr<AsyncFuzzerResolver, *mut AsyncFuzzerResolver> {
     rt::local!(guard, __allocation_guard_a78a);
     __allocation_guard_a78a::__Cr_ctor_T_usize_52_dbd29::<AsyncFuzzerResolver>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_a78a::__get(guard);
-    __shared_ptr_emplace::<AsyncFuzzerResolver, 32>::ctor_Isolate_ptr_ref_bool_ptr(p_1, __alloc, __args, __args_3);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<AsyncFuzzerResolver, 32>::ctor_Isolate_ptr_ref_bool_ptr(
+        __allocation_guard_a78a::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+    );
     let control_block = __allocation_guard_a78a::__release_ptr(guard);
     shared_ptr::<AsyncFuzzerResolver, *mut AsyncFuzzerResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<AsyncFuzzerResolver, 32>,
@@ -156,9 +164,12 @@ pub unsafe fn __allocate_shared_impl_b4c8(
 ) -> shared_ptr<TestResolver, *mut TestResolver> {
     rt::local!(guard, __allocation_guard_edcf);
     __allocation_guard_edcf::__Cr_ctor_T_usize_52_dbd29::<TestResolver>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_edcf::__get(guard);
-    __shared_ptr_emplace::<TestResolver, 64>::ctor_Isolate_ptr_ref(p_1, __alloc, __args);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<TestResolver, 64>::ctor_Isolate_ptr_ref(
+        __allocation_guard_edcf::__get(guard),
+        __alloc,
+        __args,
+    );
     let control_block = __allocation_guard_edcf::__release_ptr(guard);
     shared_ptr::<TestResolver, *mut TestResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<TestResolver, 64>,

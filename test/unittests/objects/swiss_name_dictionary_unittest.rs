@@ -50,7 +50,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Executes tests by executing C++ versions of dictionary operations.
+/// Executes tests by executing C++ versions of dictionary operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeTestRunner {
@@ -73,8 +73,8 @@ impl RuntimeTestRunner {
         this
     }
 
-    // The runtime implementations does not depend on the CPU features and
-    // therefore always work.
+    /// The runtime implementations does not depend on the CPU features and
+    /// therefore always work.
     #[inline]
     pub unsafe fn IsEnabled() -> bool { true }
 
@@ -98,6 +98,9 @@ impl RuntimeTestRunner {
         )
     }
 
+    /// Retrieves data associated with |entry|, which must be an index pointing to
+    /// an existing entry. The returned array contains key, value, property details
+    /// in that order.
     pub unsafe fn GetData(this: *mut Self, entry: InternalIndex) -> DirectHandle<FixedArray> {
         if entry.is_found() {
             let data = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
@@ -146,6 +149,7 @@ impl RuntimeTestRunner {
         }
     }
 
+    /// Updates the value and property details of the given entry.
     pub unsafe fn Put(
         this: *mut Self,
         entry: InternalIndex,
@@ -170,6 +174,8 @@ impl RuntimeTestRunner {
         (*this).table = SwissNameDictionary::DeleteEntry_DirectHandle((*this).isolate_, (*this).table, entry);
     }
 
+    /// Tests that the current table has the given capacity, and number of
+    /// (deleted) elements, based on which optional values are present.
     pub unsafe fn CheckCounts(
         this: *mut Self,
         mut capacity: __Cr_optional_15d95<u32>,
@@ -203,6 +209,8 @@ impl RuntimeTestRunner {
         }
     }
 
+    /// Checks that |expected_keys| contains exactly the keys in the current table,
+    /// in the given order.
     pub unsafe fn CheckEnumerationOrder(this: *mut Self, expected_keys: *const vector_string) {
         let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
         let mut i: usize = 0;
@@ -273,6 +281,7 @@ impl RuntimeTestRunner {
 
     pub unsafe fn VerifyHeap(this: *mut Self) {}
 
+    /// Just for debugging.
     pub unsafe fn PrintTable(this: *mut Self) {}
 }
 
@@ -589,13 +598,23 @@ impl SwissNameDictionaryTest_SizeFor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // prefix:
+        // capacity:
+        // meta table:
         let baseline = (size_of::<HeapObject>() + 4 + 4 + kTaggedSize as usize) as u32;
+        // ctrl table:
         let size_0 = baseline.wrapping_add(SwissNameDictionary::kGroupWidth);
+        // data table:
+        // ctrl table:
+        // property details table:
         let size_4 = baseline
             .wrapping_add((4 * 2 * kTaggedSize) as u32)
             .wrapping_add(4)
             .wrapping_add(SwissNameDictionary::kGroupWidth)
             .wrapping_add(4);
+        // data table:
+        // ctrl table:
+        // property details table:
         let size_8 = baseline
             .wrapping_add((8 * 2 * kTaggedSize) as u32)
             .wrapping_add(8)
@@ -669,6 +688,10 @@ impl SwissNameDictionaryTest_SizeFor_Test {
     }
 }
 
+/// Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+/// they were defined in this file, using the RuntimeTestRunner. See comments in
+/// swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+/// for details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwissNameDictionaryTest_AddAtBoundaries_Test {
@@ -712,9 +735,17 @@ impl SwissNameDictionaryTest_AddAtBoundaries_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_AddAtBoundaries_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestAddAtBoundaries_Isolate_ptr_ab606(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -823,9 +854,17 @@ impl SwissNameDictionaryTest_Allocation_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_Allocation_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestAllocation_Isolate_ptr_02980(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -935,9 +974,17 @@ impl SwissNameDictionaryTest_AtFullCapacity_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_AtFullCapacity_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestAtFullCapacity_Isolate_ptr_59360(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1047,9 +1094,17 @@ impl SwissNameDictionaryTest_BeyondInitialGroup_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_BeyondInitialGroup_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestBeyondInitialGroup_Isolate_ptr_29d29(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1158,9 +1213,17 @@ impl SwissNameDictionaryTest_Copy_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_Copy_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestCopy_Isolate_ptr_6c97a(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1271,9 +1334,17 @@ impl SwissNameDictionaryTest_DeleteAtBoundaries_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_DeleteAtBoundaries_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestDeleteAtBoundaries_Isolate_ptr_83565(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1382,9 +1453,17 @@ impl SwissNameDictionaryTest_Empty_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_Empty_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestEmpty_Isolate_ptr_b1880(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1494,9 +1573,17 @@ impl SwissNameDictionaryTest_EnumerationOrder_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_EnumerationOrder_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestEnumerationOrder_Isolate_ptr_e64a9(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1607,9 +1694,17 @@ impl SwissNameDictionaryTest_OverwritePresentAtBoundaries_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_OverwritePresentAtBoundaries_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestOverwritePresentAtBoundaries_Isolate_ptr_2e783(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
     }
 }
@@ -1717,9 +1812,17 @@ impl SwissNameDictionaryTest_ReAddSameKey_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_ReAddSameKey_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestReAddSameKey_Isolate_ptr_3c820(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1829,9 +1932,17 @@ impl SwissNameDictionaryTest_RehashInplace_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_RehashInplace_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestRehashInplace_Isolate_ptr_804a5(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1940,9 +2051,17 @@ impl SwissNameDictionaryTest_Resize1_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_Resize1_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestResize1_Isolate_ptr_310a6(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2053,9 +2172,17 @@ impl SwissNameDictionaryTest_Resize2_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_Resize2_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestResize2_Isolate_ptr_99a12(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2166,9 +2293,17 @@ impl SwissNameDictionaryTest_SameH2_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_SameH2_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestSameH2_Isolate_ptr_17b8f(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2279,9 +2414,17 @@ impl SwissNameDictionaryTest_ShrinkOnDelete_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_ShrinkOnDelete_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestShrinkOnDelete_Isolate_ptr_37fd6(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2390,9 +2533,17 @@ impl SwissNameDictionaryTest_ShrinkToInitial_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_ShrinkToInitial_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestShrinkToInitial_Isolate_ptr_e9311(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2501,9 +2652,17 @@ impl SwissNameDictionaryTest_Shrink_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_Shrink_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestShrink_Isolate_ptr_0420c(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2614,9 +2773,17 @@ impl SwissNameDictionaryTest_SimpleAdd_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_SimpleAdd_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestSimpleAdd_Isolate_ptr_1bf4b(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2726,9 +2893,17 @@ impl SwissNameDictionaryTest_SimpleDelete_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_SimpleDelete_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestSimpleDelete_Isolate_ptr_826e9(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2838,9 +3013,17 @@ impl SwissNameDictionaryTest_SimpleUpdate_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_SimpleUpdate_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestSimpleUpdate_Isolate_ptr_eedb1(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -2951,9 +3134,17 @@ impl SwissNameDictionaryTest_UpdateAtBoundaries_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_UpdateAtBoundaries_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestUpdateAtBoundaries_Isolate_ptr_1c3ad(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -3062,9 +3253,17 @@ impl SwissNameDictionaryTest_WrapAround_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SwissNameDictionaryTest_WrapAround_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Executes the tests defined in swiss-name-dictionary-shared-tests.h as if
+        // they were defined in this file, using the RuntimeTestRunner. See comments in
+        // swiss-name-dictionary-shared-tests.h and in swiss-name-dictionary-infra.h
+        // for details.
         SharedSwissTableTests::<RuntimeTestRunner>::test_swiss_hash_table_TestWrapAround_Isolate_ptr_c092e(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,

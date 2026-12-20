@@ -10,21 +10,21 @@ use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedC
 use crate::test_::cctest::test_api_array_buffer::TestArrayBuffer_DetachCallback_Wrapped_Wrapper;
 
 impl TraceTraitBase<GCedWithCppHeapExternalJSRef> {
-    // *
-    // Accessor for retrieving a TraceDescriptor to process an object of type T.
-    //
-    // \param self The object to be processed.
-    // \returns a TraceDescriptor to process the object.
+    /// *
+    /// Accessor for retrieving a TraceDescriptor to process an object of type T.
+    ///
+    /// \param self The object to be processed.
+    /// \returns a TraceDescriptor to process the object.
     #[inline]
     pub unsafe fn internal_GetTraceDescriptor_void_ptr_de0a4(self_: *const rt::c_void) -> TraceDescriptor {
         internal_TraceTraitImpl_14d4b::<GCedWithCppHeapExternalJSRef>::internal_GetTraceDescriptor_void_ptr_82e62(self_)
     }
 
-    // *
-    // Function invoking the tracing for an object of type T.
-    //
-    // \param visitor The visitor to dispatch to.
-    // \param self The object to invoke tracing on.
+    /// *
+    /// Function invoking the tracing for an object of type T.
+    ///
+    /// \param visitor The visitor to dispatch to.
+    /// \param self The object to invoke tracing on.
     #[inline]
     pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_94ba4(visitor: *mut Visitor, self_: *const rt::c_void) {
         GCedWithCppHeapExternalJSRef::Trace(self_ as *const GCedWithCppHeapExternalJSRef, visitor);

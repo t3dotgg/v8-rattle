@@ -14,6 +14,8 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::logging::counters::Counters;
 use crate::src::logging::counters_scopes::PauseNestedTimedHistogramScope;
 
+// Include the non-inl header before the rest of the headers.
+
 #[inline]
 pub unsafe fn ToString(state: StateTag) -> *const i8 {
     match state {
@@ -86,10 +88,10 @@ impl ExternalCallbackScope {
     pub unsafe fn JSStackComparableAddress(this: *mut Self) -> usize { this as usize }
 }
 
-// Logging and profiling. A StateTag represents a possible state of the VM. The
-// logger maintains a stack of these. Creating a VMState object enters a state
-// by pushing on the stack, and destroying a VMState object leaves a state by
-// popping the current state from the stack.
+/// Logging and profiling. A StateTag represents a possible state of the VM. The
+/// logger maintains a stack of these. Creating a VMState object enters a state
+/// by pushing on the stack, and destroying a VMState object leaves a state by
+/// popping the current state from the stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VMState<const Tag: u16> {
@@ -106,7 +108,7 @@ impl<const Tag: u16> rt::Destroy for VMState<Tag> {
 #[derive(Clone, Copy)]
 pub struct ExternalCallbackScope {
     pub callback_: usize,
-    // v8::FunctionCallbackInfo* or v8::PropertyCallbackInfo* or nullptr.
+    /// v8::FunctionCallbackInfo* or v8::PropertyCallbackInfo* or nullptr.
     pub callback_info_: *const rt::c_void,
     pub previous_scope_: *mut ExternalCallbackScope,
     pub vm_state_: VMState<6>,

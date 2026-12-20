@@ -27,6 +27,8 @@ pub struct FreeList_Entry {
 impl FreeList_Entry {
     #[inline]
     pub unsafe fn CreateAt(memory: *mut rt::c_void, size: usize) -> *mut Self {
+        // Make sure the freelist header is writable. SET_MEMORY_ACCESSIBLE is not
+        // needed as we write the whole payload of Entry.
         let p_1 = memory as *mut Self;
         Self::ctor(p_1, size);
         p_1
@@ -76,8 +78,12 @@ impl FreeList {
         this
     }
 
+    /// Adds block to the freelist. The minimal block size is a words. Regular
+    /// entries have two words and unusable filler entries have a single word.
     pub unsafe fn Add(this: *mut Self, block: FreeList_Block) { Self::AddReturningUnusedBounds(this, block); }
 
+    /// Same as `Add()` but also returns the bounds of memory that is not required
+    /// for free list management.
     pub unsafe fn AddReturningUnusedBounds(this: *mut Self, block: FreeList_Block) -> pair<*mut u8, *mut u8> {
         let size = block.size;
         if size < size_of::<FreeList_Entry>() {
@@ -105,6 +111,7 @@ impl FreeList {
         pair::<*mut u8, *mut u8>::__Cr_new_T_T_155_a811d(entry.add(1) as *mut u8, (entry as *mut u8).add(size))
     }
 
+    /// Append other freelist into this.
     pub unsafe fn Append(this: *mut Self, other: *mut Self) {
         // Newly created entries get added to the head.
         let mut index: usize = 0;
@@ -134,6 +141,7 @@ impl FreeList {
         (*other).biggest_free_list_index_ = 0;
     }
 
+    /// Allocates entries which are at least of the provided size.
     pub unsafe fn Allocate(this: *mut Self, allocation_size: usize) -> FreeList_Block {
         // Try reusing a block from the largest bin. The underlying reasoning
         // being that we want to amortize this slow allocation call by carving
@@ -313,7 +321,7 @@ impl Filler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FreeList {
-    // All |Entry|s in the nth list have size >= 2^n.
+    /// All |Entry|s in the nth list have size >= 2^n.
     pub free_list_heads_: __Cr_array_b7f31<*mut FreeList_Entry, 17>,
     pub free_list_tails_: __Cr_array_b7f31<*mut FreeList_Entry, 17>,
     pub biggest_free_list_index_: usize,
@@ -327,9 +335,10 @@ pub struct FreeList_Block {
 }
 
 impl Filler {
-    // static
     #[inline]
     pub unsafe fn CreateAt(memory: *mut rt::c_void, size: usize) -> *mut Self {
+        // The memory area only needs to unpoisoned when running with ASAN. Zapped
+        // values (DEBUG) or uninitialized values (MSAN) are overwritten below.
         let p_1 = memory as *mut Self;
         Self::ctor(p_1, size);
         p_1

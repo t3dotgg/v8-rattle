@@ -1185,6 +1185,8 @@ impl HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test {
                 }
             }
         }
+        // Size shares the same bitfield and should be unaffected by
+        // MarkObjectAsFullyConstructed.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1390,6 +1392,8 @@ impl HeapObjectHeaderTest_TryMark_Test {
                 }
             }
         }
+        // GCInfoIndex shares the same bitfield and should be unaffected by
+        // TryMarkAtomic.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(
@@ -1454,6 +1458,8 @@ impl HeapObjectHeaderTest_TryMark_Test {
                 }
             }
         }
+        // GCInfoIndex shares the same bitfield and should be unaffected by
+        // TryMarkAtomic.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(
@@ -1760,6 +1766,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
             }
         }
         HeapObjectHeader::Unmark_0(header);
+        // GCInfoIndex shares the same bitfield and should be unaffected by Unmark.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(
@@ -1938,6 +1945,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
             }
         }
         HeapObjectHeader::Unmark_1(header2);
+        // GCInfoIndex shares the same bitfield and should be unaffected by Unmark.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(

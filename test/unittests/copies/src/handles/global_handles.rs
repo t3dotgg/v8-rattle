@@ -13,6 +13,8 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
 
 impl GlobalHandles {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn Create_HeapObject(this: *mut Self, value: Tagged_HeapObject) -> Handle<HeapObject> {
         // The compiler should only pick this method if T is not Object.

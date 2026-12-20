@@ -92,7 +92,7 @@ pub unsafe fn FindFirstNonEmptySlot(instr: *const Instruction) -> i32 {
                 }
                 MoveOperands::Eliminate(move_);
             }
-            ZoneVector::<*mut MoveOperands>::internal_clear_b4641(moves as *mut ZoneVector<*mut MoveOperands>);
+            ZoneVector::<*mut MoveOperands>::internal_clear_b4641(moves as *mut ZoneVector<*mut MoveOperands>); // Clear this redundant move.
         }
         i = i.wrapping_add(1);
     }
@@ -216,6 +216,9 @@ impl MoveOptimizer {
         }
     }
 
+    /// Push down those moves in the gap of from that do not change the
+    /// semantics of the from instruction, nor the semantics of the moves
+    /// that remain behind.
     pub unsafe fn MigrateMoves(this: *mut Self, to: *mut Instruction, from: *mut Instruction) {
         if Instruction::IsCall(from) {
             return;
@@ -359,10 +362,10 @@ impl MoveOptimizer {
     }
 }
 
-// This set is usually small, e.g., for JetStream2 it has 16 elements or less
-// in 99.99% of the cases, hence use inline storage and fast linear search.
-// It is encoded as a `SmallMap` to `Dummy` values, since we don't have an
-// equivalent `SmallSet` type.
+/// This set is usually small, e.g., for JetStream2 it has 16 elements or less
+/// in 99.99% of the cases, hence use inline storage and fast linear search.
+/// It is encoded as a `SmallMap` to `Dummy` values, since we don't have an
+/// equivalent `SmallSet` type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveOptimizer_MigrateMoves_Dummy {
@@ -370,6 +373,7 @@ pub struct MoveOptimizer_MigrateMoves_Dummy {
 }
 
 impl MoveOptimizer {
+    /// Consolidate moves into the first gap.
     pub unsafe fn CompressMoves(this: *mut Self, left: *mut ParallelMove, right: *mut ZoneVector<*mut MoveOperands>) {
         if right.is_null() {
             return;
@@ -411,6 +415,7 @@ impl MoveOptimizer {
         ZoneVector::<*mut MoveOperands>::internal_clear_b4641(right);
     }
 
+    /// Consolidate moves into the first gap.
     pub unsafe fn CompressGaps(this: *mut Self, instruction: *mut Instruction) {
         let i = FindFirstNonEmptySlot(instruction);
         if i == Instruction::LAST_GAP_POSITION as i32 {
@@ -433,6 +438,7 @@ impl MoveOptimizer {
         Instruction::parallel_moves(instruction).offset(Instruction::LAST_GAP_POSITION as isize);
     }
 
+    /// Attempt to push down to the last instruction those moves that can.
     pub unsafe fn CompressBlock(this: *mut Self, block: *mut InstructionBlock) {
         let first_instr_index = InstructionBlock::first_instruction_index(block);
         let last_instr_index = InstructionBlock::last_instruction_index(block);
@@ -465,6 +471,7 @@ impl MoveOptimizer {
         )
     }
 
+    /// Consolidate common moves appearing across all predecessors of a block.
     pub unsafe fn OptimizeMerge(this: *mut Self, block: *mut InstructionBlock) {
         // Ensure that the last instruction in all incoming blocks don't contain
         // things that would prevent moving gap moves across them.
@@ -501,6 +508,7 @@ impl MoveOptimizer {
         // This map is usually small, e.g., for JetStream2 in 99.5% of the cases it
         // has 16 elements or less. Hence use a `SmallMap` with inline storage and
         // fast linear search in the common case.
+        // count
         rt::local!(move_map, SmallZoneMap_MoveKey_usize_16);
         SmallZoneMap_MoveKey_usize_16::internal_ctor_Zone_ptr_58df7(move_map, Self::local_zone(this));
         let _move_map = rt::guard(move_map);
@@ -721,8 +729,8 @@ pub unsafe fn LoadCompare(a: *const MoveOperands, b: *const MoveOperands) -> boo
 }
 
 impl MoveOptimizer {
-    // Split multiple loads of the same constant or stack slot off into the second
-    // slot and keep remaining moves in the first slot.
+    /// Split multiple loads of the same constant or stack slot off into the second
+    /// slot and keep remaining moves in the first slot.
     pub unsafe fn FinalizeMoves(this: *mut Self, instr: *mut Instruction) {
         let loads = Self::local_vector(this);
         let parallel_moves = *Instruction::parallel_moves(instr).add(0);
@@ -773,8 +781,11 @@ impl MoveOptimizer {
                 continue;
             }
             // Insert new move into slot 1.
-            let slot_1 = Instruction::GetOrCreateParallelMove(instr, 1, Self::code_zone(this));
-            ParallelMove::AddMove(slot_1, MoveOperands::destination(group_begin), MoveOperands::destination(load));
+            ParallelMove::AddMove(
+                Instruction::GetOrCreateParallelMove(instr, 1, Self::code_zone(this)),
+                MoveOperands::destination(group_begin),
+                MoveOperands::destination(load),
+            );
             MoveOperands::Eliminate(load);
         }
         ZoneVector::<*mut MoveOperands>::internal_clear_b4641(loads);
@@ -787,8 +798,8 @@ pub struct MoveOptimizer {
     pub local_zone_: *mut Zone,
     pub code_: *mut InstructionSequence,
     pub local_vector_: ZoneVector<*mut MoveOperands>,
-    // Reusable buffers for storing operand sets. We need at most two sets
-    // at any given time, so we create two buffers.
+    /// Reusable buffers for storing operand sets. We need at most two sets
+    /// at any given time, so we create two buffers.
     pub operand_buffer1: ZoneVector<InstructionOperand>,
     pub operand_buffer2: ZoneVector<InstructionOperand>,
 }

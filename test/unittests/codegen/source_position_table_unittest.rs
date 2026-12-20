@@ -106,7 +106,7 @@ impl SourcePositionTableTest {
     pub unsafe fn builder(this: *mut Self) -> *mut SourcePositionTableBuilder { &raw mut (*this).builder_ }
 }
 
-// Some random offsets, mostly at 'suspicious' bit boundaries.
+/// Some random offsets, mostly at 'suspicious' bit boundaries.
 pub static offsets: rt::Global<[i32; 22]> = rt::Global::new([
     0, 1, 2, 3, 4, 30, 31, 32, 33, 62, 63, 64, 65, 126, 127, 128, 129, 250, 1000, 9999, 12000, 31415926,
 ]);
@@ -156,7 +156,7 @@ impl SourcePositionTableTest_EncodeStatement_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(offsets.p()) {
             SourcePositionTableBuilder::AddPosition(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
                 *(offsets.p() as *mut i32).add(i) as usize,
@@ -166,6 +166,8 @@ impl SourcePositionTableTest_EncodeStatement_Test {
             );
             i = i.wrapping_add(1);
         }
+        // To test correctness, we rely on the assertions in ToSourcePositionTable().
+        // (Also below.)
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
@@ -284,7 +286,7 @@ impl SourcePositionTableTest_EncodeStatementDuplicates_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(offsets.p()) {
             SourcePositionTableBuilder::AddPosition(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
                 *(offsets.p() as *mut i32).add(i) as usize,
@@ -304,6 +306,8 @@ impl SourcePositionTableTest_EncodeStatementDuplicates_Test {
             );
             i = i.wrapping_add(1);
         }
+        // To test correctness, we rely on the assertions in ToSourcePositionTable().
+        // (Also below.)
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
@@ -421,7 +425,7 @@ impl SourcePositionTableTest_EncodeExpression_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(offsets.p()) {
             SourcePositionTableBuilder::AddPosition(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
                 *(offsets.p() as *mut i32).add(i) as usize,
@@ -550,7 +554,7 @@ impl SourcePositionTableTest_EncodeAscendingPositive_Test {
         let mut code_offset: i32 = 0;
         let mut source_position: i32 = 0;
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(offsets.p()) {
             code_offset = code_offset.wrapping_add(*(offsets.p() as *mut i32).add(i));
             source_position = source_position.wrapping_add(*(offsets.p() as *mut i32).add(i));
             if i % 2 != 0 {
@@ -693,7 +697,7 @@ impl SourcePositionTableTest_EncodeAscendingNegative_Test {
         // Start with a big source position, then decrement it.
         let mut source_position: i32 = 1 << 26;
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(offsets.p()) {
             code_offset = code_offset.wrapping_add(*(offsets.p() as *mut i32).add(i));
             source_position = source_position.wrapping_sub(*(offsets.p() as *mut i32).add(i));
             if i % 2 != 0 {

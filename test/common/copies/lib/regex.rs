@@ -66,9 +66,9 @@ impl regex_traits_i8 {
     ) {
         rt::local!(s, string);
         string::ctor___wrap_iter_const_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator<i8>));
-        let ___s = rt::guard(s);
+        let _s = rt::guard(s);
         string::ctor(ret);
-        let ___r = rt::guard(ret);
+        let _r = rt::guard(ret);
         if !string::__Cr_empty_const_672c8(s) {
             {
                 rt::temp!(t_1, string);
@@ -93,7 +93,7 @@ impl regex_traits_i8 {
                 }
             }
         }
-        core::mem::forget(___r);
+        core::mem::forget(_r);
     }
 
     pub unsafe fn __lookup_classname___wrap_iter_const_i8_ptr(
@@ -105,7 +105,7 @@ impl regex_traits_i8 {
     ) -> u16 {
         rt::local!(s, string);
         string::ctor___wrap_iter_const_i8_ptr_0(s, __f, __l, rt::zeroed!(allocator<i8>));
-        let ___s = rt::guard(s);
+        let _s = rt::guard(s);
         ctype_i8::tolower_i8_ptr(
             (*this).__ct_,
             string::__Cr_op_index_usize_7901d(s, 0),
@@ -131,8 +131,8 @@ impl regex {
         this
     }
 
-    //     basic_regex(const basic_regex&) = default;
-    //     basic_regex(basic_regex&&) = default;
+    ///     basic_regex(const basic_regex&) = default;
+    ///     basic_regex(basic_regex&&) = default;
     #[inline]
     pub unsafe fn ctor_char_traits_i8_allocator_i8(this: *mut Self, __p: *const string, __f: syntax_option_type) {
         regex_traits_i8::ctor(&raw mut (*this).__traits_);
@@ -173,7 +173,7 @@ impl regex {
                 rt::operator_new(size_of::<__end_state_i8>()) as *mut __end_state_i8,
                 __end_state_i8::new(),
             ) as *mut __node_i8);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             shared_ptr::<__empty_state_i8, *mut __empty_state_i8>::reset___empty_state_i8_0(
                 &raw mut (*this).__start_,
                 rt::new_at(
@@ -657,7 +657,7 @@ impl regex {
                         );
                         __first = temp;
                     } else {
-                        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __first);
+                        __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __first); // consume ','
                         let mut max: i32 = -1;
                         __first = Self::__parse_DUP_COUNT___wrap_iter_const_i8_ptr(this, __first, __last, &raw mut max);
                         temp = Self::__parse_Back_close_brace___wrap_iter_const_i8_ptr(this, __first, __last);
@@ -926,7 +926,7 @@ impl regex {
             let mut temp = __Cr_next_T_isize_28_0b063::<i8>(__first, 1);
             rt::local!(start_range, string);
             string::ctor(start_range);
-            let ___start_range = rt::guard(start_range);
+            let _start_range = rt::guard(start_range);
             if !__Cr_op_eq_T_T_1f82b::<i8>(temp, __last) && *__first.op_deref() as u8 == b'[' {
                 if *temp.op_deref() as u8 == b'=' {
                     return Self::__parse_equivalence_class___wrap_iter_const_i8_ptr(
@@ -984,7 +984,7 @@ impl regex {
                     // parse a range
                     rt::local!(end_range, string);
                     string::ctor(end_range);
-                    let ___end_range = rt::guard(end_range);
+                    let _end_range = rt::guard(end_range);
                     __first = temp;
                     __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut temp);
                     if !__Cr_op_eq_T_T_1f82b::<i8>(temp, __last)
@@ -1188,14 +1188,11 @@ impl regex {
         }
         if b'0' as i8 <= *__first.op_deref() && *__first.op_deref() <= b'7' as i8 {
             let mut val = (*__first.op_deref() as u32).wrapping_sub(b'0' as u32);
-            let p_1 = __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __first) as *const __wrap_iter<*const i8>;
-            if !__Cr_op_eq_T_T_1f82b::<i8>(*p_1, __last)
+            if !__Cr_op_eq_T_T_1f82b::<i8>(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __first), __last)
                 && (b'0' as i8 <= *__first.op_deref() && *__first.op_deref() <= b'7' as i8)
             {
                 val = 8u32.wrapping_mul(val).wrapping_add(*__first.op_deref() as u32).wrapping_sub(b'0' as u32);
-                let p_3 =
-                    __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __first) as *const __wrap_iter<*const i8>;
-                if !__Cr_op_eq_T_T_1f82b::<i8>(*p_3, __last)
+                if !__Cr_op_eq_T_T_1f82b::<i8>(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __first), __last)
                     && (b'0' as i8 <= *__first.op_deref() && *__first.op_deref() <= b'7' as i8)
                 {
                     val = 8u32
@@ -1244,7 +1241,7 @@ impl regex {
             __first,
             temp,
         );
-        let ___collate_name = rt::guard(&raw mut collate_name);
+        let _collate_name = rt::guard(&raw mut collate_name);
         if string::__Cr_empty_const_672c8(&raw const collate_name) {
             __throw_regex_error();
         }
@@ -1255,7 +1252,7 @@ impl regex {
             string::__Cr_begin_97e26(&raw mut collate_name),
             string::end(&raw mut collate_name),
         );
-        let ___equiv_name = rt::guard(&raw mut equiv_name);
+        let _equiv_name = rt::guard(&raw mut equiv_name);
         if !string::__Cr_empty_const_672c8(&raw const equiv_name) {
             __bracket_expression_i8_regex_traits_i8::__add_equivalence(__ml, &raw const equiv_name);
         } else {
@@ -1480,14 +1477,15 @@ impl regex {
                 b'(' => {
                     let mut temp_2 = __Cr_next_T_isize_28_0b063::<i8>(__first, 1);
                     if !__Cr_op_eq_T_T_1f82b::<i8>(temp_2, __last) && *temp_2.op_deref() as u8 == b'?' {
-                        let p_1 = __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut temp_2)
-                            as *const __wrap_iter<*const i8>;
-                        if !__Cr_op_eq_T_T_1f82b::<i8>(*p_1, __last) {
+                        if !__Cr_op_eq_T_T_1f82b::<i8>(
+                            *__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut temp_2),
+                            __last,
+                        ) {
                             match *temp_2.op_deref() as u8 {
                                 b'=' => {
                                     rt::local!(exp, Self);
                                     Self::ctor(exp);
-                                    let ___exp = rt::guard(exp);
+                                    let _exp = rt::guard(exp);
                                     (*exp).__flags_ = (*this).__flags_;
                                     temp_2 = Self::__parse___wrap_iter_const_i8_ptr(
                                         exp,
@@ -1505,7 +1503,7 @@ impl regex {
                                 b'!' => {
                                     rt::local!(exp_2, Self);
                                     Self::ctor(exp_2);
-                                    let ___exp_2 = rt::guard(exp_2);
+                                    let _exp_2 = rt::guard(exp_2);
                                     (*exp_2).__flags_ = (*this).__flags_;
                                     temp_2 = Self::__parse___wrap_iter_const_i8_ptr(
                                         exp_2,
@@ -1757,8 +1755,7 @@ impl regex {
                 }
                 b'c' => {
                     t = __Cr_next_T_isize_28_0b063::<i8>(__first, 1);
-                    let p_1 = &raw mut t as *const __wrap_iter<*const i8>;
-                    if !__Cr_op_eq_T_T_1f82b::<i8>(*p_1, __last) {
+                    if !__Cr_op_eq_T_T_1f82b::<i8>(*&raw mut t, __last) {
                         if (b'A' as i8 <= *t.op_deref() && *t.op_deref() <= b'Z' as i8)
                             || (b'a' as i8 <= *t.op_deref() && *t.op_deref() <= b'z' as i8)
                         {
@@ -1954,9 +1951,11 @@ pub unsafe fn regex_search_i8_8c67(
 #[inline]
 pub unsafe fn regex_search_i8_regex_traits_i8(__str: *const i8, __e: *const regex, __flags: match_flag_type) -> bool {
     let mut m = match_results::<*const i8>::__Cr_new_2ab3a();
-    let ___m = rt::guard(&raw mut m);
+    let _m = rt::guard(&raw mut m);
     regex_search_i8_8c67(__str, &raw mut m, __e, __flags)
 }
+
+// regex_match
 
 pub unsafe fn regex_match_const_i8_ptr_5b08(
     __first: *const i8,
@@ -1983,7 +1982,7 @@ pub unsafe fn regex_match_const_i8_ptr_i8_regex_traits_i8(
     __flags: match_flag_type,
 ) -> bool {
     let mut m = match_results::<*const i8>::__Cr_new_2ab3a();
-    let ___m = rt::guard(&raw mut m);
+    let _m = rt::guard(&raw mut m);
     regex_match_const_i8_ptr_5b08(__first, __last, &raw mut m, __e, __flags)
 }
 

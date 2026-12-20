@@ -358,7 +358,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
             [ThreadWithMutexAndConditionVariable;
                 ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test_TestBody_kThreadCount as usize]
         );
-        rt::construct_array(threads as *mut ThreadWithMutexAndConditionVariable, 128usize, |e_1| {
+        rt::construct_array(threads as *mut ThreadWithMutexAndConditionVariable, rt::len(threads), |e_1| {
             ThreadWithMutexAndConditionVariable::ctor(e_1)
         });
         let _threads = rt::guard(threads);
@@ -1002,7 +1002,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                 ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_TestBody_kThreadCount
                     as usize]
         );
-        rt::construct_array(threads as *mut ThreadWithSharedMutexAndConditionVariable, 128usize, |e_1| {
+        rt::construct_array(threads as *mut ThreadWithSharedMutexAndConditionVariable, rt::len(threads), |e_1| {
             ThreadWithSharedMutexAndConditionVariable::ctor(e_1)
         });
         let _threads = rt::guard(threads);

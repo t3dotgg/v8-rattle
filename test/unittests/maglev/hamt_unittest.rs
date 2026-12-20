@@ -90,7 +90,7 @@ impl HAMTTest {
         );
     }
 
-    // Helper to collect all items into a std::map for easy verification
+    /// Helper to collect all items into a std::map for easy verification
     #[inline]
     pub unsafe fn ToMap(ret: *mut map_i32_i32, this: *mut Self, hamt: *const HAMT<i32, i32>) {
         map_i32_i32::ctor(ret);
@@ -415,6 +415,7 @@ impl HAMTTest_BasicInsertAndFind_Test {
                 }
             }
         }
+        // Verify h0 is still empty (Persistence/Immutability)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1415_2fffd::<i32>(
@@ -505,6 +506,7 @@ impl HAMTTest_BasicInsertAndFind_Test {
                 }
             }
         }
+        // Verify h1 didn't change
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1415_2fffd::<i32>(
@@ -1027,6 +1029,11 @@ impl HAMTTest_ForceHashCollision_Chaining_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Scenario: Two different keys have the EXACT same hash.
+        // Expectation: They should live in the same Leaf node via the 'next' pointer.
+        // We don't have access to internal Node pointers easily, but we verify
+        // that both keys are retrievable despite the collision.
+
         let mut hamt = HAMT::<i32, i32>::new();
         let kFixedHash: usize = 0xDEADBEEF;
         // Insert Key 1
@@ -1134,6 +1141,7 @@ impl HAMTTest_ForceHashCollision_Chaining_Test {
                 }
             }
         }
+        // Verify non-existent key with same hash returns null
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1415_2fffd::<i32>(
@@ -1262,6 +1270,10 @@ impl HAMTTest_ForceHashCollision_BranchSplit_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Scenario: Two keys collide on the first 5 bits (Level 0),
+        // but differ on the next 5 bits (Level 1).
+        // Expectation: The HAMT should grow a new Branch node at Level 1.
+
         let mut hamt = HAMT::<i32, i32>::new();
         // Hash A: ...00000 00000 (0)
         let hashA: usize = 0;
@@ -1271,6 +1283,7 @@ impl HAMTTest_ForceHashCollision_BranchSplit_Test {
         let hashB = (1i32 << 5) as usize;
         hamt = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut hamt, 1, 10, hashA);
         hamt = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut hamt, 2, 20, hashB);
+        // Both should be found
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1426,11 +1439,14 @@ impl HAMTTest_ForceHashCollision_DeepRecursion_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Scenario: Force a collision that persists for several levels
+        // to ensure the recursive InsertRec logic works.
+
         let mut h0 = HAMT::<i32, i32>::new();
         // Both hashes are 0 for the first 10 bits (Level 0 and Level 1).
         // They diverge at Level 2 (bits 10-14).
         let hashA: usize = 0;
-        let hashB = (1i32 << 10) as usize;
+        let hashB = (1i32 << 10) as usize; // 1024
         let mut h1 = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut h0, 1, 100, hashA);
         let h2 = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut h1, 2, 200, hashB);
         {
@@ -1695,6 +1711,10 @@ impl HAMTTest_UpdateInCollisionChain_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Scenario: We have a linked list of collisions. We update one of them.
+        // This verifies that `InsertInCollisionListRec` handles immutable updates
+        // correctly (copying the path down the linked list).
+
         let mut h0 = HAMT::<i32, i32>::new();
         let kHash: usize = 0x555;
         // Create chain: [Key1] -> [Key2] -> [Key3]
@@ -1703,6 +1723,7 @@ impl HAMTTest_UpdateInCollisionChain_Test {
         h0 = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut h0, 3, 30, kHash);
         // Update Key 2 (middle of chain)
         let h1 = HAMTTest::InsertWithHash(this as *mut HAMTTest, &raw mut h0, 2, 222, kHash);
+        // Verify h1 (New Tree)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1937,6 +1958,8 @@ impl HAMTTest_MergeIntoIsLeftJoin_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Left Join (Keep all from A, update from B).
+
         let mut hA = HAMT::<i32, i32>::new();
         hA = HAMT::<i32, i32>::insert(
             &raw const hA,
@@ -1982,6 +2005,7 @@ impl HAMTTest_MergeIntoIsLeftJoin_Test {
                 hB,
                 &raw mut summer,
             );
+        // 1 was in A, not B. Should remain 10.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<i32>(
@@ -2037,6 +2061,7 @@ impl HAMTTest_MergeIntoIsLeftJoin_Test {
                 }
             }
         }
+        // 2 was in both. Should be 20 + 200 = 220.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<i32>(
@@ -2092,6 +2117,8 @@ impl HAMTTest_MergeIntoIsLeftJoin_Test {
                 }
             }
         }
+        // 3 was in B only. Since implementation iterates mapA (LHS),
+        // it should NOT be in the result.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1415_2fffd::<i32>(
@@ -2887,6 +2914,9 @@ impl HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test {
             }
             i = i.wrapping_add(1);
         }
+        // Only the path to the changed key is rebuilt, not the whole map. The bound
+        // is deliberately loose; the point is that it does not scale with the size
+        // of the map.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLT_usize_u32(
@@ -3025,14 +3055,14 @@ impl HAMTMismatchedShapesTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { HAMTTest::dtor(this as *mut HAMTTest); }
 
-    // Hashes are picked so that key 1 is a lone leaf in {small} but shares a
-    // level-1 branch with key 3 in {big}:
-    //   0x01: level 0 bit 1, level 1 bit 0
-    //   0x21: level 0 bit 1, level 1 bit 1
-    //   0x02: level 0 bit 2
-    //
-    //   small: root{1: Leaf(1), 2: Leaf(2)}
-    //   big:   root{1: Branch{0: Leaf(1), 1: Leaf(3)}, 2: Leaf(2)}
+    /// Hashes are picked so that key 1 is a lone leaf in {small} but shares a
+    /// level-1 branch with key 3 in {big}:
+    ///   0x01: level 0 bit 1, level 1 bit 0
+    ///   0x21: level 0 bit 1, level 1 bit 1
+    ///   0x02: level 0 bit 2
+    ///
+    ///   small: root{1: Leaf(1), 2: Leaf(2)}
+    ///   big:   root{1: Branch{0: Leaf(1), 1: Leaf(3)}, 2: Leaf(2)}
     pub const kHash1: usize = 1;
 
     pub const kHash2: usize = 2;
@@ -5829,6 +5859,7 @@ impl HAMTTest_IteratorDeepStructure_Test {
                 HAMT_Iterator_::<i32, i32>::op_ne(&raw const it, t_1.live())
             } {
                 items_seen = items_seen.wrapping_add(1);
+                // Verify key integrity
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(

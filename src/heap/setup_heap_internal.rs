@@ -6267,6 +6267,8 @@ impl SetupIsolateDelegate {
 }
 
 impl Heap {
+    /// Bootstraps the object heap with the core set of objects required to run.
+    /// Returns whether it succeeded.
     pub unsafe fn CreateReadOnlyHeapObjects(this: *mut Self) -> bool {
         // Create initial maps and important objects.
         if !Self::CreateEarlyReadOnlyMapsAndObjects(this) {
@@ -6324,7 +6326,12 @@ impl Heap {
         true
     }
 
-    // Allocates contextless map in read-only or map (old) space.
+    // ===========================================================================
+    // Allocation methods. =======================================================
+    // ===========================================================================
+
+    /// Allocates a JS Map in the heap.
+    /// Allocates contextless map in read-only or map (old) space.
     pub unsafe fn AllocateMap(
         this: *mut Self,
         allocation_type: AllocationType,
@@ -6354,7 +6361,7 @@ impl Heap {
             elements_kind,
             inobject_properties,
             roots,
-            true,
+            /* during_bootstrap= */ true,
         );
         AllocationResult::FromObject(map.base)
     }
@@ -6398,6 +6405,7 @@ pub unsafe fn InitializePartialMap(
 }
 
 impl Heap {
+    /// Allocates a partial map for bootstrapping.
     pub unsafe fn AllocatePartialMap(
         this: *mut Self,
         instance_type: InstanceType,
@@ -6452,6 +6460,7 @@ impl Heap {
         Map::init_prototype_and_constructor_or_back_pointer_during_bootstrap(map.op_arrow(), roots);
     }
 
+    /// Allocates a heap object based on the map.
     pub unsafe fn Allocate(
         this: *mut Self,
         map: DirectHandle<Map>,
@@ -6479,6 +6488,30 @@ impl Heap {
         // Setup maps and objects which are used often, or used in
         // CreateImportantReadOnlyObjects.
         let roots = ReadOnlyRoots::new(this);
+        // First create the following, in the following order:
+        //   - Undefined value
+        //   - Null value
+        //   - Empty string
+        //   - False value
+        //   - True value
+        //   - /String maps
+        //     \...
+        //   - Symbol map
+        //   - Meta-map
+        //   - Undefined map
+        //   - Null map
+        //   - Boolean map
+        //
+        // This is so that:
+        //   1. The falsy values are the first in the space, allowing ToBoolean false
+        //      checks to be a single less-than.
+        //   2. The true value is immediately after the falsy values, so that we can
+        //      use a single compare's condition flags to check both falsy and true.
+        //   3. The string maps are all together, and are the first maps, allowing
+        //      them to be checked with a single less-than if we know we have a map.
+        //   4. The symbol map is with the string maps, for similarly fast Name
+        //      checks.
+
         let mut obj = Tagged_HeapObject::new();
         // We're a bit loose with raw pointers here for readability -- this is all
         // guaranteed to be safe anyway since the allocations can't cause a GC, so
@@ -6581,6 +6614,8 @@ impl Heap {
         }
         let meta_map = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj);
         Self::set_meta_map(this, meta_map);
+        // Keep HeapNumber and Oddball maps together for cheap NumberOrOddball
+        // checks.
         let alloc_ = Self::AllocateRaw(
             this,
             Map::kSize,
@@ -6605,6 +6640,8 @@ impl Heap {
         }
         let null_map = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj);
         Self::set_null_map(this, null_map);
+        // Keep HeapNumber and Boolean maps together for cheap NumberOrBoolean
+        // checks.
         let alloc_ = Self::AllocateRaw(
             this,
             Map::kSize,
@@ -6617,6 +6654,7 @@ impl Heap {
         }
         let boolean_map = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj);
         Self::set_boolean_map(this, boolean_map);
+        // Keep HeapNumber and BigInt maps together for cheaper numerics checks.
         let alloc_ = Self::AllocateRaw(
             this,
             Map::kSize,
@@ -6641,6 +6679,8 @@ impl Heap {
         }
         let bigint_map = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj);
         Self::set_bigint_map(this, bigint_map);
+        // Keep FreeSpace and filler maps together for cheap
+        // `IsFreeSpaceOrFiller()`.
         let alloc_ = Self::AllocateRaw(
             this,
             Map::kSize,
@@ -6756,17 +6796,16 @@ impl Heap {
         Map::SetConstructorFunctionIndex(symbol_map.op_arrow(), Context::SYMBOL_FUNCTION_INDEX as i32);
         // Finally, initialise the non-map objects using those maps.
         let witness = AllocationWitness::new(undefined_value.base, roots, allocation_type::kReadOnly);
-        let p_1 = HeapObject::op_new(size_of::<Undefined>(), &raw const witness) as *mut Undefined;
-        Undefined::ctor(p_1, &raw const witness);
+        Undefined::ctor(
+            HeapObject::op_new(size_of::<Undefined>(), &raw const witness) as *mut Undefined,
+            &raw const witness,
+        );
         let witness = AllocationWitness::new(null_value.base, roots, allocation_type::kReadOnly);
-        let p_2 = HeapObject::op_new(size_of::<Null>(), &raw const witness) as *mut Null;
-        Null::ctor(p_2, &raw const witness);
+        Null::ctor(HeapObject::op_new(size_of::<Null>(), &raw const witness) as *mut Null, &raw const witness);
         let witness = AllocationWitness::new(true_value.base, roots, allocation_type::kReadOnly);
-        let p_3 = HeapObject::op_new(size_of::<True>(), &raw const witness) as *mut True;
-        True::ctor(p_3, &raw const witness);
+        True::ctor(HeapObject::op_new(size_of::<True>(), &raw const witness) as *mut True, &raw const witness);
         let witness = AllocationWitness::new(false_value.base, roots, allocation_type::kReadOnly);
-        let p_4 = HeapObject::op_new(size_of::<False>(), &raw const witness) as *mut False;
-        False::ctor(p_4, &raw const witness);
+        False::ctor(HeapObject::op_new(size_of::<False>(), &raw const witness) as *mut False, &raw const witness);
         // The empty string is initialised with an empty hash despite being
         // internalized -- this will be calculated once the hashseed is available.
         // TODO(leszeks): Unify this initialisation with normal string
@@ -6789,6 +6828,7 @@ impl Heap {
         );
         String_::set_length(empty_string.op_arrow() as *mut String_, 0);
         Name::set_raw_hash_field(empty_string.op_arrow() as *mut Name, Name::kEmptyHashField as u32);
+        // Partial map allocation
         let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
         if !Self::AllocatePartialMap(this, instance_types::FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
@@ -7171,6 +7211,7 @@ impl Heap {
                 ),
             );
         }
+        // Map allocation
         let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
         if !Self::AllocateMap(
             this,
@@ -7467,6 +7508,8 @@ impl Heap {
             return false;
         }
         Self::set_global_property_cell_map(this, map);
+        // Allocated early so that its address fits an arm64 compare immediate;
+        // optimized code compares context slots against it.
         let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
         if !Self::AllocateMap(
             this,
@@ -7481,6 +7524,8 @@ impl Heap {
             return false;
         }
         Self::set_context_cell_map(this, map);
+        // The "no closures" and "one closure" FeedbackCell maps need
+        // to be marked unstable because their objects can change maps.
         let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
         if !Self::AllocateMap(
             this,
@@ -7745,6 +7790,7 @@ impl Heap {
             }
             *RootsTable::op_index(Self::roots_table(this), (*entry).index) = map.base.base.ptr();
         }
+        // The DescriptorArray map is pre-allocated and initialized above.
         let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
         if !Self::AllocateMap(
             this,
@@ -8577,6 +8623,10 @@ impl Heap {
     pub unsafe fn CreateLateReadOnlyJSReceiverMaps(this: *mut Self) -> bool {
         let _late_jsreceiver_maps_handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
         let roots = ReadOnlyRoots::new(this);
+        // JSMessageObject and JSExternalObject types are wrappers around a set
+        // of primitive values and exist only for the purpose of passing the data
+        // across V8 Api. They are not supposed to be leaked to user JS code
+        // except from d8 tests and they are not proper JSReceivers.
         let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
         if !Self::AllocateMap(
             this,
@@ -8640,8 +8690,9 @@ impl Heap {
         true
     }
 
-    // For static roots we need the r/o space to have identical layout on all
-    // compile targets. Varying objects are padded to their biggest size.
+    /// For static-roots builds, pads the object to the required size.
+    /// For static roots we need the r/o space to have identical layout on all
+    /// compile targets. Varying objects are padded to their biggest size.
     pub unsafe fn StaticRootsEnsureAllocatedSize(this: *mut Self, obj: DirectHandle<HeapObject>, required: i32) {
         let obj_size = HeapObject::Size(obj.op_arrow().internal_op_arrow_const_3ce6b().op_arrow());
         if required == obj_size {
@@ -8684,6 +8735,8 @@ impl Heap {
         let mut obj = Tagged_HeapObject::new();
         let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
         let _initial_objects_handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
+        // Hash seed for strings
+
         let factory = Isolate::factory(Self::isolate(this));
         Self::set_hash_seed(this, Factory::NewHashSeedWrapper(factory).internal_op_deref_const_a21ff());
         HashSeed::InitializeRoots(Self::isolate(this));
@@ -8708,6 +8761,7 @@ impl Heap {
                     HeapObject::ptr(str_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
             }
         }
+        // not used
         let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewPrivateSymbol(
             Isolate::factory(Self::isolate(this)),
             allocation_type::kReadOnly,
@@ -8738,6 +8792,7 @@ impl Heap {
         ));
         *RootsTable::op_index(Self::roots_table(this), root_index::kmega_dom_symbol) =
             HeapObject::ptr(symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
+        // SYMBOL_INIT used again later.
         // Empty elements
         let empty_property_dictionary =
             DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(NameDictionary::New_Isolate(
@@ -9161,6 +9216,7 @@ impl Heap {
         );
         {
             let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
+            // not used
             let symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewPrivateSymbol(
                 Isolate::factory(Self::isolate(this)),
                 allocation_type::kReadOnly,
@@ -9338,6 +9394,7 @@ impl Heap {
         }
         {
             let _handle_scope_2 = rt::scoped(HandleScope::new(Self::isolate(this)));
+            // not used
             let async_iterator_symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewSymbol(
                 factory,
                 allocation_type::kReadOnly,
@@ -9496,6 +9553,7 @@ impl Heap {
             *RootsTable::op_index(Self::roots_table(this), root_index::kasync_dispose_symbol) = HeapObject::ptr(
                 async_dispose_symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
             );
+            // not used
             let has_instance_symbol = DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewSymbol(
                 factory,
                 allocation_type::kReadOnly,
@@ -9556,6 +9614,7 @@ impl Heap {
                 true,
             );
         }
+        // not used
         Factory::InternalizeUtf8String(
             factory,
             basic_string_view::<i8, char_traits_i8> {
@@ -9596,6 +9655,7 @@ impl Heap {
                 _of: std::marker::PhantomData,
             },
         );
+        // not used
         Factory::InternalizeUtf8String(
             factory,
             basic_string_view::<i8, char_traits_i8> {
@@ -9604,6 +9664,7 @@ impl Heap {
                 _of: std::marker::PhantomData,
             },
         );
+        // not used
         Factory::InternalizeUtf8String(
             factory,
             basic_string_view::<i8, char_traits_i8> {
@@ -9612,6 +9673,7 @@ impl Heap {
                 _of: std::marker::PhantomData,
             },
         );
+        // not used
         let constructor_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
             basic_string_view::<i8, char_traits_i8> {
@@ -9663,6 +9725,7 @@ impl Heap {
         ));
         *RootsTable::op_index(Self::roots_table(this), root_index::kvalueOf_string) =
             HeapObject::ptr(valueOf_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
+        // not used
         let iterator_symbol =
             DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewSymbol(factory, allocation_type::kReadOnly));
         let iterator_symbold = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
@@ -9759,6 +9822,7 @@ impl Heap {
         );
         *RootsTable::op_index(Self::roots_table(this), root_index::ksplit_symbol) =
             HeapObject::ptr(split_symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
+        // not used
         let to_primitive_symbol =
             DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewSymbol(factory, allocation_type::kReadOnly));
         let to_primitive_symbold = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
@@ -9779,6 +9843,7 @@ impl Heap {
         *RootsTable::op_index(Self::roots_table(this), root_index::kto_primitive_symbol) = HeapObject::ptr(
             to_primitive_symbol.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
         );
+        // not used
         let is_concat_spreadable_symbol =
             DirectHandle::<Symbol>::internal_new_T_674_f08ef(Factory::NewSymbol(factory, allocation_type::kReadOnly));
         let is_concat_spreadable_symbold =
@@ -9857,7 +9922,7 @@ impl Heap {
                     AllocationHint::new(),
                 );
             rt::local!(arr, [i8; 16]);
-            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, size_of::<[i8; 16]>());
+            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, rt::len(arr));
             for i in 0..10i32 {
                 let root_index = RootsTable::SingleCharacterStringIndex((b'0' as i32).wrapping_add(i));
                 let str_ = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
@@ -10020,6 +10085,10 @@ impl Heap {
             ArrayList::New_Isolate(Self::isolate(this), 2, allocation_type::kOld).internal_op_deref_const_6bcd5(),
         );
     }
+
+    //
+    // Support for the API.
+    //
 
     pub unsafe fn CreateReadOnlyApiObjects(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(Self::isolate(this)));
@@ -10605,6 +10674,7 @@ impl Heap {
     pub unsafe fn CreateInternalAccessorInfoObjects(this: *mut Self) {
         let isolate = Self::isolate(this);
         let _scope = rt::scoped(HandleScope::new(isolate));
+        // not used
         let mut accessor_info = Accessors::MakeArgumentsIteratorInfo(isolate);
         *RootsTable::op_index(Self::roots_table(this), root_index::kArgumentsIteratorAccessor) =
             HeapObject::ptr(accessor_info.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
@@ -10644,6 +10714,7 @@ impl Heap {
         accessor_info = Accessors::MakeInstantiateLazyClosureInfo(isolate);
         *RootsTable::op_index(Self::roots_table(this), root_index::kInstantiateLazyClosureAccessor) =
             HeapObject::ptr(accessor_info.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
+        // not used
         AccessorInfo::set_getter_side_effect_type(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorInfo>(
                 Tagged_Object::new_usize(*RootsTable::op_index(

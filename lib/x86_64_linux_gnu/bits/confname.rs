@@ -18,7 +18,7 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/confname.h
 
-// Values for the argument to `sysconf'.
+/// Values for the argument to `sysconf'.
 pub type Enum = u32;
 pub const _SC_ARG_MAX: Enum = 0;
 pub const _SC_CHILD_MAX: Enum = 1;
@@ -56,6 +56,8 @@ pub const _SC_SEM_NSEMS_MAX: Enum = 32;
 pub const _SC_SEM_VALUE_MAX: Enum = 33;
 pub const _SC_SIGQUEUE_MAX: Enum = 34;
 pub const _SC_TIMER_MAX: Enum = 35;
+/// Values for the argument to `sysconf'
+/// corresponding to _POSIX2_* symbols.
 pub const _SC_BC_BASE_MAX: Enum = 36;
 pub const _SC_BC_DIM_MAX: Enum = 37;
 pub const _SC_BC_SCALE_MAX: Enum = 38;
@@ -88,6 +90,7 @@ pub const _SC_PII_OSI_COTS: Enum = 63;
 pub const _SC_PII_OSI_CLTS: Enum = 64;
 pub const _SC_PII_OSI_M: Enum = 65;
 pub const _SC_T_IOV_MAX: Enum = 66;
+/// Values according to POSIX 1003.1c (POSIX threads).
 pub const _SC_THREADS: Enum = 67;
 pub const _SC_THREAD_SAFE_FUNCTIONS: Enum = 68;
 pub const _SC_GETGR_R_SIZE_MAX: Enum = 69;
@@ -221,6 +224,8 @@ pub const _SC_LEVEL3_CACHE_LINESIZE: Enum = 196;
 pub const _SC_LEVEL4_CACHE_SIZE: Enum = 197;
 pub const _SC_LEVEL4_CACHE_ASSOC: Enum = 198;
 pub const _SC_LEVEL4_CACHE_LINESIZE: Enum = 199;
+// Leave room here, maybe we need a few more cache levels some day.
+
 pub const _SC_IPV6: Enum = (_SC_LEVEL1_ICACHE_SIZE as i32 + 50) as u32;
 pub const _SC_RAW_SOCKETS: Enum = 236;
 pub const _SC_V7_ILP32_OFF32: Enum = 237;

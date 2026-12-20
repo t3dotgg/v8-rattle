@@ -297,6 +297,9 @@ impl ResourceConstraints_ConfigureDefaultsFromHeapSizeLarge_Test {
             (8 * MB as u32) as usize,
             heap_max_size.wrapping_add(expected_young_gen_max_size),
         );
+        // Check that for large heap sizes max semi space size is set to the maximum
+        // supported capacity (i.e. 8MB with pointer compression and 16MB without;
+        // MinorMS supports double capacity).
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -353,6 +356,8 @@ impl ResourceConstraints_ConfigureDefaultsFromHeapSizeLarge_Test {
                 return;
             }
         }
+        // Check that for small initial heap sizes initial semi space size is set to
+        // the minimum supported capacity.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

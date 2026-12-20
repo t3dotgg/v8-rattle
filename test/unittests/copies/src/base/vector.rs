@@ -48,11 +48,11 @@ impl base_Vector_d161b<i8> {
 }
 
 impl base_Vector_02473<Float32> {
-    // Implicit conversion from Vector<T> to Vector<const U> if
-    // - T* is convertible to const U*, and
-    // - U and T have the same size.
-    // Note that this conversion is only safe for `*const* U`; writes would
-    // violate covariance.
+    /// Implicit conversion from Vector<T> to Vector<const U> if
+    /// - T* is convertible to const U*, and
+    /// - U and T have the same size.
+    /// Note that this conversion is only safe for `*const* U`; writes would
+    /// violate covariance.
     #[inline]
     pub unsafe fn to_Vector_const_Float32_Float32(self) -> base_Vector_d161b<Float32> {
         base_Vector_d161b::<Float32>::new_T_usize(self.span_.data(), self.span_.size())
@@ -80,8 +80,8 @@ impl base_Vector_d161b<DebugSideTable_Entry_Value> {
     }
 }
 
-// Construct a Vector from anything compatible with std::data and std::size (ie,
-// an array, or a container providing a {data()} and {size()} accessor).
+/// Construct a Vector from anything compatible with std::data and std::size (ie,
+/// an array, or a container providing a {data()} and {size()} accessor).
 #[inline]
 pub unsafe fn VectorOf_array_NonTrivial_i32_0_ref(
     c: *mut __Cr_array_389e5<NonTrivial_i32, 8>,

@@ -18,12 +18,12 @@ use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::fast_uniform_bits::FastUniformBits;
 
-// absl::bernoulli_distribution is a drop in replacement for
-// std::bernoulli_distribution. It guarantees that (given a perfect
-// UniformRandomBitGenerator) the acceptance probability is *exactly* equal to
-// the given double.
-//
-// The implementation assumes that double is IEEE754
+/// absl::bernoulli_distribution is a drop in replacement for
+/// std::bernoulli_distribution. It guarantees that (given a perfect
+/// UniformRandomBitGenerator) the acceptance probability is *exactly* equal to
+/// the given double.
+///
+/// The implementation assumes that double is IEEE754
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct bernoulli_distribution {
@@ -50,17 +50,21 @@ impl bernoulli_distribution {
 
     #[inline]
     pub unsafe fn call_BitGenRef(this: *mut Self, g: *mut BitGenRef) -> bool {
+        // NOLINT(runtime/references)
         Self::Generate_BitGenRef((*this).param_.p(), g)
     }
 
     #[inline]
     pub unsafe fn call_mt19937(this: *mut Self, g: *mut mt19937) -> bool {
+        // NOLINT(runtime/references)
         Self::Generate_mt19937((*this).param_.p(), g)
     }
 
     pub const kP32: usize = 1 << 32;
 
+    /// NOLINT(runtime/references)
     pub unsafe fn Generate_BitGenRef(mut p: f64, g: *mut BitGenRef) -> bool {
+        // NOLINT(runtime/references)
         let mut fast_u32 = rt::room!(FastUniformBits<u32>);
         loop {
             // There are two aspects of the definition of `c` below that are worth
@@ -127,6 +131,7 @@ impl bernoulli_distribution {
     }
 
     pub unsafe fn Generate_mt19937(mut p: f64, g: *mut mt19937) -> bool {
+        // NOLINT(runtime/references)
         let mut fast_u32 = rt::room!(FastUniformBits<u32>);
         loop {
             // There are two aspects of the definition of `c` below that are worth

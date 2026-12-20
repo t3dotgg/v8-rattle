@@ -30,6 +30,10 @@
 
 use crate::src::base::vector::base_Vector_d161b;
 
+// This file contains 100.000 decimal representations of random doubles. They
+// have been generated using Gay's dtoa to produce the precision representation:
+//         dtoa(v, 2, number_digits, &decimal_point, &sign, nullptr);
+
 pub static kPrecisionTestNumbers: rt::Const<[PrecomputedPrecision; 100000]> = rt::Const::new([
     PrecomputedPrecision {
         v: 2.302466963632431e-83,
@@ -597628,6 +597632,8 @@ pub static kPrecisionTestNumbers: rt::Const<[PrecomputedPrecision; 100000]> = rt
     },
 ]);
 
+/// Returns precomputed values of dtoa. The strings have been generated using
+/// Gay's dtoa in mode "precision".
 pub unsafe fn PrecomputedPrecisionRepresentations() -> base_Vector_d161b<PrecomputedPrecision> {
     let number_elements = (size_of::<[PrecomputedPrecision; 100000]>() / size_of::<PrecomputedPrecision>()) as i32;
     base_Vector_d161b::<PrecomputedPrecision>::new_T_usize(

@@ -45,8 +45,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::RegisterTypeParameterizedTestSuite;
 use crate::third_party::googletest::src::googletest::src::gtest_port::FormatFileLocation;
 
-// Skips to the first non-space char in str. Returns an empty string if str
-// contains only whitespace characters.
+/// Skips to the first non-space char in str. Returns an empty string if str
+/// contains only whitespace characters.
 pub unsafe fn SkipSpaces(mut str_: *const i8) -> *const i8 {
     while IsSpace(*str_) {
         str_ = str_.add(1);
@@ -74,9 +74,9 @@ pub unsafe fn SplitIntoTestNames(ret: *mut vector_string, mut src: *const i8) {
 }
 
 impl TypedTestSuitePState {
-    // Verifies that registered_tests match the test names in
-    // registered_tests_; returns registered_tests if successful, or
-    // aborts the program otherwise.
+    /// Verifies that registered_tests match the test names in
+    /// registered_tests_; returns registered_tests if successful, or
+    /// aborts the program otherwise.
     pub unsafe fn VerifyRegisteredTestNames(
         this: *mut Self,
         test_suite_name: *const i8,

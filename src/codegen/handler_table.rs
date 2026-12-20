@@ -81,9 +81,11 @@ impl HandlerTable {
             / size_of::<i32>()) as u32;
         (*this).raw_encoded_data_ = handler_table;
         // Check padding.
+        // For return address encoding, maximum padding is 4; otherwise, there should
+        // be no padding.
     }
 
-    // static
+    /// Gets entry size based on mode.
     pub unsafe fn EntrySizeFromMode(mode: HandlerTable_EncodingMode) -> i32 {
         match mode {
             Self::kReturnAddressBasedEncoding => return Self::kReturnEntrySize,
@@ -93,6 +95,7 @@ impl HandlerTable {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Getters for handler table based on ranges.
     pub unsafe fn GetRangeStart(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeStartIndex as u32);
         *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())))
@@ -121,6 +124,7 @@ impl HandlerTable {
         *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())))
     }
 
+    /// Getters for handler table based on ranges.
     pub unsafe fn GetRangePrediction(this: *const Self, index: u32) -> HandlerTable_CatchPrediction {
         BitField_CatchPrediction_0_3::base_decode_u32_f0a0f::<
             { BitField_CatchPrediction_0_3::base_kMask_4bd1d },
@@ -147,6 +151,7 @@ impl HandlerTable {
         );
     }
 
+    /// Getters for handler table based on return addresses.
     pub unsafe fn GetReturnOffset(this: *const Self, index: u32) -> i32 {
         let offset = index.wrapping_mul(Self::kReturnEntrySize as u32).wrapping_add(Self::kReturnOffsetIndex as u32);
         *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>())))
@@ -159,6 +164,7 @@ impl HandlerTable {
         ) as u32)
     }
 
+    /// Setters for handler table based on ranges.
     pub unsafe fn SetRangeStart(this: *mut Self, index: u32, value: i32) {
         let offset = index.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_add(Self::kRangeStartIndex as u32);
         *Memory::<i32>((*this).raw_encoded_data_.wrapping_add((offset as usize).wrapping_mul(size_of::<i32>()))) =
@@ -177,6 +183,8 @@ impl HandlerTable {
         handler_offset: i32,
         prediction: HandlerTable_CatchPrediction,
     ) {
+        // Use CHECK_NO_SECURITY_IMPACT to prevent fuzzers from reporting bitfield
+        // overflow on large functions as a security bug.
         if !BitField_i32_4_28::base_is_valid_i32_66427::<{ BitField_i32_4_28::base_kMax_48336 }>(handler_offset) {
             FatalNoSecurityImpact(c"HandlerOffsetField::is_valid(handler_offset)".as_ptr(), rt::va!());
         }
@@ -197,12 +205,12 @@ impl HandlerTable {
             value;
     }
 
-    // static
+    /// Returns the required length of the underlying byte array.
     pub unsafe fn LengthForRange(entries: u32) -> u32 {
         entries.wrapping_mul(Self::kRangeEntrySize as u32).wrapping_mul(size_of::<i32>() as u32)
     }
 
-    // static
+    /// Emitters for handler table based on return addresses.
     pub unsafe fn EmitReturnTableStart(masm: *mut Assembler) -> i32 {
         Assembler::DataAlign(masm, InstructionStream::kMetadataAlignment);
         AssemblerBase::RecordComment(
@@ -218,7 +226,6 @@ impl HandlerTable {
         table_start
     }
 
-    // static
     pub unsafe fn EmitReturnEntry(masm: *mut Assembler, offset: i32, handler: i32) {
         Assembler::dd(masm, offset as u32);
         Assembler::dd(
@@ -229,10 +236,14 @@ impl HandlerTable {
         );
     }
 
+    /// Returns the number of entries in the table.
     pub unsafe fn NumberOfRangeEntries(this: *const Self) -> u32 { (*this).number_of_entries_ }
 
     pub unsafe fn NumberOfReturnEntries(this: *const Self) -> u32 { (*this).number_of_entries_ }
 
+    /// Lookup handler in a table based on ranges. The {pc_offset} is an offset to
+    /// the start of the potentially throwing instruction (using return addresses
+    /// for this value would be invalid).
     pub unsafe fn LookupHandlerIndexForRange(this: *const Self, pc_offset: i32) -> i32 {
         let mut innermost_handler = Self::kNoHandlerFound;
         let mut i: u32 = 0;
@@ -253,6 +264,7 @@ impl HandlerTable {
         innermost_handler
     }
 
+    /// Lookup handler in a table based on return addresses.
     pub unsafe fn LookupReturn(this: *mut Self, pc_offset: i32) -> i32 {
         // We only implement the methods needed by the standard libraries we care
         // about. This is not technically a full random access iterator by the spec.
@@ -266,8 +278,8 @@ impl HandlerTable {
     }
 }
 
-// We only implement the methods needed by the standard libraries we care
-// about. This is not technically a full random access iterator by the spec.
+/// We only implement the methods needed by the standard libraries we care
+/// about. This is not technically a full random access iterator by the spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandlerTable_LookupReturn_Iterator_ {
@@ -304,39 +316,49 @@ impl HandlerTable_LookupReturn_Iterator_ {
     pub unsafe fn op_sub(self, other: Self) -> isize { self.index.wrapping_sub(other.index) as isize }
 }
 
-// HandlerTable is a byte array containing entries for exception handlers in
-// the code object it is associated with. The tables come in two flavors:
-// 1) Based on ranges: Used for unoptimized code. Stored in a
-//   {TrustedByteArray} that is attached to each {BytecodeArray}. Contains one
-//   entry per exception handler and a range representing the try-block covered
-//   by that handler. Layout looks as follows:
-//      [ range-start , range-end , handler-offset , handler-data ]
-// 2) Based on return addresses: Used for turbofanned code. Stored directly in
-//    the instruction stream of the {InstructionStream} object. Contains one
-//    entry per call-site that could throw an exception. Layout looks as
-//    follows:
-//      [ return-address-offset , handler-offset ]
+/// HandlerTable is a byte array containing entries for exception handlers in
+/// the code object it is associated with. The tables come in two flavors:
+/// 1) Based on ranges: Used for unoptimized code. Stored in a
+///   {TrustedByteArray} that is attached to each {BytecodeArray}. Contains one
+///   entry per exception handler and a range representing the try-block covered
+///   by that handler. Layout looks as follows:
+///      [ range-start , range-end , handler-offset , handler-data ]
+/// 2) Based on return addresses: Used for turbofanned code. Stored directly in
+///    the instruction stream of the {InstructionStream} object. Contains one
+///    entry per call-site that could throw an exception. Layout looks as
+///    follows:
+///      [ return-address-offset , handler-offset ]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandlerTable {
-    // Number of entries in the loaded handler table.
+    /// Number of entries in the loaded handler table.
     pub number_of_entries_: u32,
-    // Direct pointer into the encoded data. This pointer potentially points into
-    // objects on the GC heap (either {TrustedByteArray} or {InstructionStream})
-    // and could become stale during a collection. Hence we disallow any
-    // allocation.
+    /// Direct pointer into the encoded data. This pointer potentially points into
+    /// objects on the GC heap (either {TrustedByteArray} or {InstructionStream})
+    /// and could become stale during a collection. Hence we disallow any
+    /// allocation.
     pub raw_encoded_data_: usize,
 }
 
-// Conservative prediction whether a given handler will locally catch an
-// exception or cause a re-throw to outside the code boundary. Since this is
-// undecidable it is merely an approximation (e.g. useful for debugger).
+/// Conservative prediction whether a given handler will locally catch an
+/// exception or cause a re-throw to outside the code boundary. Since this is
+/// undecidable it is merely an approximation (e.g. useful for debugger).
 pub type HandlerTable_CatchPrediction = u32;
 impl HandlerTable {
+    /// The handler will (likely) rethrow the exception.
     pub const UNCAUGHT: HandlerTable_CatchPrediction = 0;
+    /// The exception will be caught by the handler.
     pub const CAUGHT: HandlerTable_CatchPrediction = 1;
+    /// The exception will be caught and cause a promise rejection.
     pub const PROMISE: HandlerTable_CatchPrediction = 2;
+    /// The exception will be caught and cause a promise rejection
+    /// in the desugaring of an async function, so special
+    /// async/await handling in the debugger can take place.
     pub const ASYNC_AWAIT: HandlerTable_CatchPrediction = 3;
+    /// The exception will be caught and cause a promise
+    /// rejection in the desugaring of an async REPL
+    /// script. The corresponding message object needs to
+    /// be kept alive on the Isolate though.
     pub const UNCAUGHT_ASYNC_AWAIT: HandlerTable_CatchPrediction = 4;
 }
 
@@ -347,7 +369,7 @@ impl HandlerTable {
 
     pub const kNoHandlerFound: i32 = -1;
 
-    // Layout description for handler table based on ranges.
+    /// Layout description for handler table based on ranges.
     pub const kRangeStartIndex: i32 = 0;
 
     pub const kRangeEndIndex: i32 = 1;
@@ -358,7 +380,7 @@ impl HandlerTable {
 
     pub const kRangeEntrySize: i32 = 4;
 
-    // Layout description for handler table based on return addresses.
+    /// Layout description for handler table based on return addresses.
     pub const kReturnOffsetIndex: i32 = 0;
 
     pub const kReturnHandlerIndex: i32 = 1;

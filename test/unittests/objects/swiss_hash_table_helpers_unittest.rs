@@ -146,6 +146,9 @@ impl SwissTableGroupTest<GroupSse2Polyfill> {
     pub unsafe fn swiss_table_dtor_90e65(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// Tests imported from Abseil's raw_hash_set_test.cc, modified to be
+// parameterized.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwissTableGroupTest_EmptyGroup_Test<gtest_TypeParam_> {
@@ -194,6 +197,8 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl> {
         );
         (*this).base.base.vptr =
             &raw const SwissTableGroupTest_EmptyGroup_Test_GroupPortableImpl_VTABLE.0.0.slots as *const rt::Table;
+        // Tests imported from Abseil's raw_hash_set_test.cc, modified to be
+        // parameterized.
     }
 
     pub unsafe fn swiss_table_TestBody_aafc4(this: *mut Self) {
@@ -278,6 +283,8 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl> {
         SwissTableGroupTest::<GroupSse2Impl>::swiss_table_ctor_216c0(this as *mut SwissTableGroupTest<GroupSse2Impl>);
         (*this).base.base.vptr =
             &raw const SwissTableGroupTest_EmptyGroup_Test_GroupSse2Impl_VTABLE.0.0.slots as *const rt::Table;
+        // Tests imported from Abseil's raw_hash_set_test.cc, modified to be
+        // parameterized.
     }
 
     pub unsafe fn swiss_table_TestBody_fb2b8(this: *mut Self) {
@@ -360,6 +367,8 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill> {
         );
         (*this).base.base.vptr =
             &raw const SwissTableGroupTest_EmptyGroup_Test_GroupSse2Polyfill_VTABLE.0.0.slots as *const rt::Table;
+        // Tests imported from Abseil's raw_hash_set_test.cc, modified to be
+        // parameterized.
     }
 
     pub unsafe fn swiss_table_TestBody_d5173(this: *mut Self) {

@@ -465,6 +465,8 @@ use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::turboshaft::opmask_unittest::MyFakeOp;
 
 impl Operation {
+    // For InWritableSharedSpace
+
     pub unsafe fn Print(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(op_shl_Operation_ref(cout.p(), this), c"\n".as_ptr());
     }
@@ -834,7 +836,6 @@ pub unsafe fn turboshaft_op_shl_ostream_ref_Kind_3354e(os: *mut ostream, kind: F
 }
 
 impl FloatUnaryOp {
-    // static
     pub unsafe fn IsSupported(kind: FloatUnaryOp_Kind, rep: FloatRepresentation) -> bool {
         match rep.value() {
             2 => match kind {
@@ -858,7 +859,6 @@ impl FloatUnaryOp {
 }
 
 impl WordUnaryOp {
-    // static
     pub unsafe fn IsSupported(kind: WordUnaryOp_Kind, rep: WordRepresentation) -> bool {
         match kind {
             word_unary_op_kind::kCountLeadingZeros
@@ -3907,9 +3907,17 @@ impl StoreOp {
 impl TaggedBitcastOp {
     pub unsafe fn Validate(this: *const Self, graph: *const Graph) {
         if (*this).kind != tagged_bitcast_op_kind::kSmi {
+            // TODO(nicohartmann@): Without implicit truncation, the first case might
+            // not be correct anymore.
             if op_eq_MaybeRegisterRepresentation((*this).to.base, RegisterRepresentation::Tagged().base)
                 || op_eq_MaybeRegisterRepresentation((*this).to.base, RegisterRepresentation::Compressed().base)
             {
+                // We shouldn't bitcast-to-tagged load results. Instead, we should
+                // correctly load tagged values as RegisterRepresentation::Tagged().
+                // There is one exception to this rule: tagged atomic loads, which aren't
+                // supported by the instruction selector and thus need to be bitcasted to
+                // Tagged. This is safe for load elimination because we don't
+                // load-eliminate atomic loads anyways.
             }
         }
     }
@@ -4410,7 +4418,7 @@ pub unsafe fn op_shl_OpEffects(os: *mut ostream, effects: OpEffects) -> *mut ost
             effects.consumes.load_off_heap_memory(),
         ),
     );
-    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
+    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()); // em space
     op_shl_char_traits_i8_i8_ptr(
         os,
         op_shl_Lambda::call(
@@ -4427,7 +4435,7 @@ pub unsafe fn op_shl_OpEffects(os: *mut ostream, effects: OpEffects) -> *mut ost
             effects.consumes.store_off_heap_memory(),
         ),
     );
-    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
+    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()); // em space
     op_shl_char_traits_i8_i8_ptr(
         os,
         op_shl_Lambda::call(
@@ -4444,7 +4452,7 @@ pub unsafe fn op_shl_OpEffects(os: *mut ostream, effects: OpEffects) -> *mut ost
             effects.consumes.after_raw_heap_access(),
         ),
     );
-    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
+    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()); // em space
     op_shl_char_traits_i8_i8_ptr(
         os,
         op_shl_Lambda::call(
@@ -4453,7 +4461,7 @@ pub unsafe fn op_shl_OpEffects(os: *mut ostream, effects: OpEffects) -> *mut ost
             effects.consumes.control_flow(),
         ),
     );
-    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr());
+    op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()); // em space
     op_shl_char_traits_i8(os, if effects.can_create_identity() { b'i' as i8 } else { b'_' as i8 });
     op_shl_char_traits_i8(
         op_shl_char_traits_i8(os, b' ' as i8),
@@ -5126,9 +5134,9 @@ pub const RepresentationFor_kSimd128: RegisterRepresentation = RegisterRepresent
 
 pub static RepresentationFor_kSimd128_: rt::Const<RegisterRepresentation> = rt::Const::new(RepresentationFor_kSimd128);
 
-pub unsafe fn PrintSimdValue<const size: usize, const N: i32>(
+pub unsafe fn PrintSimdValue<const SIZE: usize, const N: i32>(
     os: *mut ostream,
-    value: *const __Cr_array_b7f31<u8, size>,
+    value: *const __Cr_array_b7f31<u8, SIZE>,
 ) {
     crate::lib::iomanip::op_shl_char_traits_i8(
         ostream::__Cr_op_shl_fn_912af(op_shl_char_traits_i8_i8_ptr(os, c"0x".as_ptr()), Some(hex)),
@@ -5138,7 +5146,7 @@ pub unsafe fn PrintSimdValue<const size: usize, const N: i32>(
     while i >= 0 {
         ostream::op_shl_i32(
             op_shl_i8_char_traits_i8(os, setw(2)),
-            *__Cr_array_b7f31::<u8, size>::op_index_const(value, i as usize) as i32,
+            *__Cr_array_b7f31::<u8, SIZE>::op_index_const(value, i as usize) as i32,
         );
         i = i.wrapping_sub(1);
     }
@@ -6478,24 +6486,24 @@ pub unsafe fn SuccessorBlocks_Block_ref(ret: *mut SmallVector_Block_ptr_4, block
 }
 
 impl SupportedOperations {
-    // static
     pub unsafe fn IsUnalignedLoadSupported(repr: MemoryRepresentation) -> bool {
         InstructionSelector::AlignmentRequirements().IsUnalignedLoadSupported(repr.ToMachineType().representation())
     }
 
-    // static
     pub unsafe fn IsUnalignedStoreSupported(repr: MemoryRepresentation) -> bool {
         InstructionSelector::AlignmentRequirements().IsUnalignedStoreSupported(repr.ToMachineType().representation())
     }
 
-    // static
+    /// Unaligned Load and Store support for all MemoryRepresentations.
     pub unsafe fn HasFullUnalignedSupport() -> bool {
         InstructionSelector::AlignmentRequirements().HasFullUnalignedSupport()
     }
 }
 
 impl CheckExceptionOp {
-    pub unsafe fn Validate(this: *const Self, graph: *const Graph) {}
+    pub unsafe fn Validate(this: *const Self, graph: *const Graph) {
+        // `CheckException` should follow right after the throwing operation.
+    }
 }
 
 pub unsafe fn index_for_bound_block(block: *const Block) -> BlockIndex {
@@ -7029,11 +7037,14 @@ pub static kCompilationZoneName: rt::Const<[i8; 17]> = rt::Const::new(rt::chars(
 pub type HashingStrategy = i32;
 pub mod hashing_strategy {
     pub const kDefault: i32 = 0;
+    /// This strategy requires that hashing a graph during builtin construction
+    /// (mksnapshot) produces the same hash for repeated runs of mksnapshot. This
+    /// requires that no pointers and external constants are used in hashes.
     pub const kMakeSnapshotStable: i32 = 1;
 }
 
-// This belongs to `VariableReducer` in `variable-reducer.h`. It is defined here
-// because of cyclic header dependencies.
+/// This belongs to `VariableReducer` in `variable-reducer.h`. It is defined here
+/// because of cyclic header dependencies.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableData {
@@ -7541,7 +7552,7 @@ pub unsafe fn IsBlockTerminator(opcode: Opcode) -> bool {
     (OpcodeIndex(opcode) as i32) < kNumberOfBlockTerminatorOpcodes as i32
 }
 
-// Operations that need to be followed by `DidntThrowOp`.
+/// Operations that need to be followed by `DidntThrowOp`.
 #[inline]
 pub unsafe fn MayThrow(opcode: Opcode) -> bool {
     match opcode {
@@ -7621,8 +7632,8 @@ pub struct EffectDimensions {
 }
 
 impl EffectDimensions {
-    // Produced by loads, consumed by operations that should not move before loads
-    // because they change memory.
+    /// Produced by loads, consumed by operations that should not move before loads
+    /// because they change memory.
     #[inline(always)]
     pub unsafe fn load_heap_memory(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
 
@@ -7637,8 +7648,8 @@ impl EffectDimensions {
         rt::bits_set(&raw mut self.bits, 1, 1, value as u8)
     }
 
-    // Produced by stores, consumed by operations that should not move before
-    // stores because they load or store memory.
+    /// Produced by stores, consumed by operations that should not move before
+    /// stores because they load or store memory.
     #[inline(always)]
     pub unsafe fn store_heap_memory(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
 
@@ -7653,10 +7664,10 @@ impl EffectDimensions {
         rt::bits_set(&raw mut self.bits, 3, 1, value as u8)
     }
 
-    // Operations that perform raw heap access (like initialization) consume
-    // `before_raw_heap_access` and produce `after_raw_heap_access`.
-    // Operations that need the heap to be in a consistent state produce
-    // `before_raw_heap_access` and consume `after_raw_heap_access`.
+    /// Operations that perform raw heap access (like initialization) consume
+    /// `before_raw_heap_access` and produce `after_raw_heap_access`.
+    /// Operations that need the heap to be in a consistent state produce
+    /// `before_raw_heap_access` and consume `after_raw_heap_access`.
     #[inline(always)]
     pub unsafe fn before_raw_heap_access(&self) -> bool { rt::bits_get(&raw const self.bits, 4, 1) != 0 }
 
@@ -7665,9 +7676,9 @@ impl EffectDimensions {
         rt::bits_set(&raw mut self.bits, 4, 1, value as u8)
     }
 
-    // Produced by operations that access raw/untagged pointers into the
-    // heap or keep such a pointer alive, consumed by operations that can GC to
-    // ensure they don't move before the raw access.
+    /// Produced by operations that access raw/untagged pointers into the
+    /// heap or keep such a pointer alive, consumed by operations that can GC to
+    /// ensure they don't move before the raw access.
     #[inline(always)]
     pub unsafe fn after_raw_heap_access(&self) -> bool { rt::bits_get(&raw const self.bits, 5, 1) != 0 }
 
@@ -7676,19 +7687,19 @@ impl EffectDimensions {
         rt::bits_set(&raw mut self.bits, 5, 1, value as u8)
     }
 
-    // Produced by any operation that can affect whether subsequent operations are
-    // executed, for example by branching, deopting, throwing or aborting.
-    // Consumed by all operations that should not be hoisted before a check
-    // because they rely on it. For example, loads usually rely on the shape of
-    // the heap object or the index being in bounds.
+    /// Produced by any operation that can affect whether subsequent operations are
+    /// executed, for example by branching, deopting, throwing or aborting.
+    /// Consumed by all operations that should not be hoisted before a check
+    /// because they rely on it. For example, loads usually rely on the shape of
+    /// the heap object or the index being in bounds.
     #[inline(always)]
     pub unsafe fn control_flow(&self) -> bool { rt::bits_get(&raw const self.bits, 6, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_control_flow(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 6, 1, value as u8) }
 
-    // We need to ensure that the padding bits have a specified value, as they are
-    // observable in bitwise operations.
+    /// We need to ensure that the padding bits have a specified value, as they are
+    /// observable in bitwise operations.
     #[inline(always)]
     pub unsafe fn unused_padding(&self) -> u8 { rt::bits_get(&raw const self.bits, 7, 1) as u8 }
 
@@ -7704,47 +7715,47 @@ impl EffectDimensions {
     pub unsafe fn bits(this: *const Self) -> u8 { base_bit_cast_T_144_2b5b3::<Self, u8>(this) }
 }
 
-// Possible reorderings are restricted using two bit vectors: `produces` and
-// `consumes`. Two operations cannot be reordered if the first operation
-// produces an effect dimension that the second operation consumes. This is not
-// necessarily symmetric. For example, it is possible to reorder
-//     Load(x)
-//     CheckMaps(y)
-// to become
-//     CheckMaps(x)
-//     Load(y)
-// because the load cannot affect the map check. But the other direction could
-// be unsound, if the load depends on the map check having been executed. The
-// former reordering is useful to push a load across a check into a branch if
-// it is only needed there. The effect system expresses this by having the map
-// check produce `EffectDimensions::control_flow` and the load consuming
-// `EffectDimensions::control_flow`. If the producing operation comes before the
-// consuming operation, then this order has to be preserved. But if the
-// consuming operation comes first, then we are free to reorder them. Operations
-// that produce and consume the same effect dimension always have a fixed order
-// among themselves. For example, stores produce and consume the store
-// dimensions. It is possible for operations to be reorderable unless certain
-// other operations appear in-between. This way, the IR can be generous with
-// reorderings as long as all operations are high-level, but become more
-// restrictive as soon as low-level operations appear. For example, allocations
-// can be freely reordered. Tagged bitcasts can be reordered with other tagged
-// bitcasts. But a tagged bitcast cannot be reordered with allocations, as this
-// would mean that an untagged pointer can be alive while a GC is happening. The
-// way this works is that allocations produce the `before_raw_heap_access`
-// dimension and consume the `after_raw_heap_access` dimension to stay either
-// before or after a raw heap access. This means that there are no ordering
-// constraints between allocations themselves. Bitcasts should not
-// be moved accross an allocation. We treat them as raw heap access by letting
-// them consume `before_raw_heap_access` and produce `after_raw_heap_access`.
-// This way, allocations cannot be moved across bitcasts. Similarily,
-// initializing stores and uninitialized allocations are classified as raw heap
-// access, to prevent any operation that relies on a consistent heap state to be
-// scheduled in the middle of an inline allocation. As long as we didn't lower
-// to raw heap accesses yet, pure allocating operations or operations reading
-// immutable memory can float freely. As soon as there are raw heap accesses,
-// they become more restricted in their movement. Note that calls are not the
-// most side-effectful operations, as they do not leave the heap in an
-// inconsistent state, so they do not need to be marked as raw heap access.
+/// Possible reorderings are restricted using two bit vectors: `produces` and
+/// `consumes`. Two operations cannot be reordered if the first operation
+/// produces an effect dimension that the second operation consumes. This is not
+/// necessarily symmetric. For example, it is possible to reorder
+///     Load(x)
+///     CheckMaps(y)
+/// to become
+///     CheckMaps(x)
+///     Load(y)
+/// because the load cannot affect the map check. But the other direction could
+/// be unsound, if the load depends on the map check having been executed. The
+/// former reordering is useful to push a load across a check into a branch if
+/// it is only needed there. The effect system expresses this by having the map
+/// check produce `EffectDimensions::control_flow` and the load consuming
+/// `EffectDimensions::control_flow`. If the producing operation comes before the
+/// consuming operation, then this order has to be preserved. But if the
+/// consuming operation comes first, then we are free to reorder them. Operations
+/// that produce and consume the same effect dimension always have a fixed order
+/// among themselves. For example, stores produce and consume the store
+/// dimensions. It is possible for operations to be reorderable unless certain
+/// other operations appear in-between. This way, the IR can be generous with
+/// reorderings as long as all operations are high-level, but become more
+/// restrictive as soon as low-level operations appear. For example, allocations
+/// can be freely reordered. Tagged bitcasts can be reordered with other tagged
+/// bitcasts. But a tagged bitcast cannot be reordered with allocations, as this
+/// would mean that an untagged pointer can be alive while a GC is happening. The
+/// way this works is that allocations produce the `before_raw_heap_access`
+/// dimension and consume the `after_raw_heap_access` dimension to stay either
+/// before or after a raw heap access. This means that there are no ordering
+/// constraints between allocations themselves. Bitcasts should not
+/// be moved accross an allocation. We treat them as raw heap access by letting
+/// them consume `before_raw_heap_access` and produce `after_raw_heap_access`.
+/// This way, allocations cannot be moved across bitcasts. Similarily,
+/// initializing stores and uninitialized allocations are classified as raw heap
+/// access, to prevent any operation that relies on a consistent heap state to be
+/// scheduled in the middle of an inline allocation. As long as we didn't lower
+/// to raw heap accesses yet, pure allocating operations or operations reading
+/// immutable memory can float freely. As soon as there are raw heap accesses,
+/// they become more restricted in their movement. Note that calls are not the
+/// most side-effectful operations, as they do not leave the heap in an
+/// inconsistent state, so they do not need to be marked as raw heap access.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OpEffects {
@@ -7755,13 +7766,13 @@ pub struct OpEffects {
 }
 
 impl OpEffects {
-    // Operations that cannot be merged because they produce identity.  That is,
-    // every repetition can produce a different result, but the order in which
-    // they are executed does not matter. All we care about is that they are
-    // different. Producing a random number or allocating an object with
-    // observable pointer equality are examples. Producing identity doesn't
-    // restrict reordering in straight-line code, but we must prevent using GVN or
-    // moving identity-producing operations in- or out of loops.
+    /// Operations that cannot be merged because they produce identity.  That is,
+    /// every repetition can produce a different result, but the order in which
+    /// they are executed does not matter. All we care about is that they are
+    /// different. Producing a random number or allocating an object with
+    /// observable pointer equality are examples. Producing identity doesn't
+    /// restrict reordering in straight-line code, but we must prevent using GVN or
+    /// moving identity-producing operations in- or out of loops.
     #[inline(always)]
     pub unsafe fn can_create_identity(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
 
@@ -7770,15 +7781,15 @@ impl OpEffects {
         rt::bits_set(&raw mut self.bits, 0, 1, value as u8)
     }
 
-    // If the operation can allocate and therefore can trigger GC.
+    /// If the operation can allocate and therefore can trigger GC.
     #[inline(always)]
     pub unsafe fn can_allocate(&self) -> bool { rt::bits_get(&raw const self.bits, 1, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_can_allocate(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 1, 1, value as u8) }
 
-    // Instructions that have no uses but are `required_when_unused` should not be
-    // removed.
+    /// Instructions that have no uses but are `required_when_unused` should not be
+    /// removed.
     #[inline(always)]
     pub unsafe fn required_when_unused(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
 
@@ -7787,9 +7798,9 @@ impl OpEffects {
         rt::bits_set(&raw mut self.bits, 2, 1, value as u8)
     }
 
-    // We need to ensure that the padding bits have a specified value, as they are
-    // observable in bitwise operations.  This is split into two fields so that
-    // also MSVC creates the correct object layout.
+    /// We need to ensure that the padding bits have a specified value, as they are
+    /// observable in bitwise operations.  This is split into two fields so that
+    /// also MSVC creates the correct object layout.
     #[inline(always)]
     pub unsafe fn unused_padding_1(&self) -> u8 { rt::bits_get(&raw const self.bits, 3, 5) as u8 }
 
@@ -7820,10 +7831,10 @@ impl OpEffects {
         result
     }
 
-    // Like `CanAllocate()`, but allocated values must be immutable and not have
-    // identity (for example `HeapNumber`).
-    // Note that if we first allocate something as mutable and later make it
-    // immutable, we have to allocate it with identity.
+    /// Like `CanAllocate()`, but allocated values must be immutable and not have
+    /// identity (for example `HeapNumber`).
+    /// Note that if we first allocate something as mutable and later make it
+    /// immutable, we have to allocate it with identity.
     #[inline]
     pub unsafe fn CanAllocateWithoutIdentity(self) -> Self {
         let mut result = self.AssumesConsistentHeap();
@@ -7831,13 +7842,13 @@ impl OpEffects {
         result
     }
 
-    // Allocations change the GC state and can trigger GC, as well as produce a
-    // fresh identity.
+    /// Allocations change the GC state and can trigger GC, as well as produce a
+    /// fresh identity.
     #[inline]
     pub unsafe fn CanAllocate(self) -> Self { self.CanAllocateWithoutIdentity().CanCreateIdentity() }
 
-    // The operation can leave the heap in an incosistent state or have untagged
-    // pointers into the heap as input or output.
+    /// The operation can leave the heap in an incosistent state or have untagged
+    /// pointers into the heap as input or output.
     #[inline]
     pub unsafe fn CanDoRawHeapAccess(self) -> Self {
         let mut result = self;
@@ -7847,7 +7858,7 @@ impl OpEffects {
         result
     }
 
-    // Reading mutable heap memory. Reading immutable memory doesn't count.
+    /// Reading mutable heap memory. Reading immutable memory doesn't count.
     #[inline]
     pub unsafe fn CanReadHeapMemory(self) -> Self {
         let mut result = self;
@@ -7857,8 +7868,8 @@ impl OpEffects {
         result
     }
 
-    // Reading mutable off-heap memory or other input. Reading immutable memory
-    // doesn't count.
+    /// Reading mutable off-heap memory or other input. Reading immutable memory
+    /// doesn't count.
     #[inline]
     pub unsafe fn CanReadOffHeapMemory(self) -> Self {
         let mut result = self;
@@ -7868,7 +7879,7 @@ impl OpEffects {
         result
     }
 
-    // Writing any off-memory or other output.
+    /// Writing any off-memory or other output.
     #[inline]
     pub unsafe fn CanWriteOffHeapMemory(self) -> Self {
         let mut result = self;
@@ -7883,8 +7894,8 @@ impl OpEffects {
         result
     }
 
-    // Writing heap memory that existed before the operation started. Initializing
-    // newly allocated memory doesn't count.
+    /// Writing heap memory that existed before the operation started. Initializing
+    /// newly allocated memory doesn't count.
     #[inline]
     pub unsafe fn CanWriteHeapMemory(self) -> Self {
         let mut result = self;
@@ -7899,27 +7910,27 @@ impl OpEffects {
         result
     }
 
-    // Writing any memory or other output, on- or off-heap.
+    /// Writing any memory or other output, on- or off-heap.
     #[inline]
     pub unsafe fn CanWriteMemory(self) -> Self { self.CanWriteHeapMemory().CanWriteOffHeapMemory() }
 
-    // Reading any memory or other input, on- or off-heap.
+    /// Reading any memory or other input, on- or off-heap.
     #[inline]
     pub unsafe fn CanReadMemory(self) -> Self { self.CanReadHeapMemory().CanReadOffHeapMemory() }
 
-    // The operation might read immutable data from the heap, so it can be freely
-    // reordered with operations that keep the heap in a consistent state. But we
-    // must prevent the operation from observing an incompletely initialized
-    // object.
+    /// The operation might read immutable data from the heap, so it can be freely
+    /// reordered with operations that keep the heap in a consistent state. But we
+    /// must prevent the operation from observing an incompletely initialized
+    /// object.
     #[inline]
     pub unsafe fn CanReadImmutableMemory(self) -> Self {
         let result = self.AssumesConsistentHeap();
         result
     }
 
-    // Partial operations that are only safe to execute after we performed certain
-    // checks, for example loads may only be safe after a corresponding bound or
-    // map checks.
+    /// Partial operations that are only safe to execute after we performed certain
+    /// checks, for example loads may only be safe after a corresponding bound or
+    /// map checks.
     #[inline]
     pub unsafe fn CanDependOnChecks(self) -> Self {
         let mut result = self;
@@ -7927,7 +7938,7 @@ impl OpEffects {
         result
     }
 
-    // The operation can affect control flow (like branch, deopt, throw or crash).
+    /// The operation can affect control flow (like branch, deopt, throw or crash).
     #[inline]
     pub unsafe fn CanChangeControlFlow(self) -> Self {
         let mut result = self;
@@ -7941,20 +7952,23 @@ impl OpEffects {
         result
     }
 
-    // Execution of the current function may end with this operation, for example
-    // because of return, deopt, exception throw or abort/trap.
+    /// Execution of the current function may end with this operation, for example
+    /// because of return, deopt, exception throw or abort/trap.
     #[inline]
     pub unsafe fn CanLeaveCurrentFunction(self) -> Self {
         // All memory becomes observable.
         self.AssumesConsistentHeap().CanChangeControlFlow().CanReadMemory().RequiredWhenUnused()
     }
 
-    // The operation can deopt.
+    /// The operation can deopt.
     #[inline]
-    pub unsafe fn CanDeopt(self) -> Self { self.CanLeaveCurrentFunction().CanDependOnChecks() }
+    pub unsafe fn CanDeopt(self) -> Self {
+        // We might depend on previous checks to avoid deopting.
+        self.CanLeaveCurrentFunction().CanDependOnChecks()
+    }
 
-    // Producing identity doesn't prevent reorderings, but it prevents GVN from
-    // de-duplicating identical operations.
+    /// Producing identity doesn't prevent reorderings, but it prevents GVN from
+    /// de-duplicating identical operations.
     #[inline]
     pub unsafe fn CanCreateIdentity(self) -> Self {
         let mut result = self;
@@ -7962,7 +7976,7 @@ impl OpEffects {
         result
     }
 
-    // The set of all possible effects.
+    /// The set of all possible effects.
     #[inline]
     pub unsafe fn CanCallAnything(self) -> Self {
         self.CanReadMemory()
@@ -7980,12 +7994,12 @@ impl OpEffects {
         result
     }
 
-    // Operations that can be removed if their result is not used. Unused
-    // allocations can be removed.
+    /// Operations that can be removed if their result is not used. Unused
+    /// allocations can be removed.
     #[inline]
     pub unsafe fn is_required_when_unused(self) -> bool { self.required_when_unused() }
 
-    // Operations that can be moved before a preceding branch or check.
+    /// Operations that can be moved before a preceding branch or check.
     #[inline]
     pub unsafe fn hoistable_before_a_branch(this: *const Self) -> bool {
         // Since this excludes `CanDependOnChecks()`, most loads actually cannot be
@@ -8033,13 +8047,13 @@ pub unsafe fn CannotSwapTrappingLoads(first: OpEffects, second: OpEffects) -> bo
     (EffectDimensions::bits(&raw const produces) & EffectDimensions::bits(&raw const second.consumes)) != 0
 }
 
-// SaturatedUint8 is a wrapper around a uint8_t, which can be incremented and
-// decremented with the `Incr` and `Decr` methods. These methods prevent over-
-// and underflow, and saturate once the uint8_t reaches the maximum (255):
-// future increment and decrement will not change the value then.
-// We purposefuly do not expose the uint8_t directly, so that users go through
-// Incr/Decr/SetToZero/SetToOne to manipulate it, so that the saturation and
-// lack of over/underflow is always respected.
+/// SaturatedUint8 is a wrapper around a uint8_t, which can be incremented and
+/// decremented with the `Incr` and `Decr` methods. These methods prevent over-
+/// and underflow, and saturate once the uint8_t reaches the maximum (255):
+/// future increment and decrement will not change the value then.
+/// We purposefuly do not expose the uint8_t directly, so that users go through
+/// Incr/Decr/SetToZero/SetToOne to manipulate it, so that the saturation and
+/// lack of over/underflow is always respected.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SaturatedUint8 {
@@ -8095,19 +8109,19 @@ impl SaturatedUint8 {
     pub const kMax: u8 = u8::MAX;
 }
 
-// Baseclass for all Turboshaft operations.
-// The `alignas(OpIndex)` is necessary because it is followed by an array of
-// `OpIndex` inputs.
+/// Baseclass for all Turboshaft operations.
+/// The `alignas(OpIndex)` is necessary because it is followed by an array of
+/// `OpIndex` inputs.
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
 pub struct Operation {
     pub opcode: Opcode,
-    // The number of uses of this operation in the current graph.
-    // Instead of overflowing, we saturate the value if it reaches the maximum. In
-    // this case, the true number of uses is unknown.
-    // We use such a small type to save memory and because nodes with a high
-    // number of uses are rare. Additionally, we usually only care if the number
-    // of uses is 0, 1 or bigger than 1.
+    /// The number of uses of this operation in the current graph.
+    /// Instead of overflowing, we saturate the value if it reaches the maximum. In
+    /// this case, the true number of uses is unknown.
+    /// We use such a small type to save memory and because nodes with a high
+    /// number of uses are rare. Additionally, we usually only care if the number
+    /// of uses is 0, 1 or bigger than 1.
     pub saturated_use_count: SaturatedUint8,
     pub input_count: u16,
 }
@@ -8206,8 +8220,8 @@ impl Operation {
     #[inline]
     pub unsafe fn IsRequiredWhenUnused(this: *const Self) -> bool { Self::Effects(this).is_required_when_unused() }
 
-    // Operation objects store their inputs behind the object. Therefore, they can
-    // only be constructed as part of a Graph.
+    /// Operation objects store their inputs behind the object. Therefore, they can
+    /// only be constructed as part of a Graph.
     #[inline]
     pub unsafe fn new(opcode: Opcode, input_count: usize) -> Self {
         Self { opcode, saturated_use_count: SaturatedUint8::new(), input_count: input_count as u16 }
@@ -9117,11 +9131,11 @@ pub unsafe fn OptionsTupleEquals_tuple_ValueType_0(
     OptionEquals_ValueType(*__Cr_get_T_1094_2d401::<ValueType>(a), *__Cr_get_T_1094_2d401::<ValueType>(b))
 }
 
-// This template knows the complete type of the operation and is plugged into
-// the inheritance hierarchy. It removes boilerplate from the concrete
-// `Operation` subclasses, defining everything that can be expressed
-// generically. It overshadows many methods from `Operation` with ones that
-// exploit additional static information.
+/// This template knows the complete type of the operation and is plugged into
+/// the inheritance hierarchy. It removes boilerplate from the concrete
+/// `Operation` subclasses, defining everything that can be expressed
+/// generically. It overshadows many methods from `Operation` with ones that
+/// exploit additional static information.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OperationT<Derived> {
@@ -9147,6 +9161,8 @@ impl OperationT<AbortCSADcheckOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut AbortCSADcheckOp;
         AbortCSADcheckOp::ctor(result, args.to_V_String__String_());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -9235,6 +9251,8 @@ impl OperationT<AllocateOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut AllocateOp;
         AllocateOp::ctor(result, args.to_V_Word64_Word64(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -9307,6 +9325,8 @@ impl OperationT<AnyConvertExternOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut AnyConvertExternOp;
         AnyConvertExternOp::ctor(result, args.to_V_Object_Object(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -9381,6 +9401,8 @@ impl OperationT<ArgumentsLengthOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ArgumentsLengthOp;
         ArgumentsLengthOp::ctor(result, args, args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -9487,7 +9509,7 @@ impl OperationT<AssertNotNullOp> {
         __Cr_optional_15d95::<OpEffects>::__Cr_new_T_389_124fd(Self::turboshaft_Effects_106cd())
     }
 
-    // Shadow Operation::inputs to exploit static knowledge about object size.
+    /// Shadow Operation::inputs to exploit static knowledge about object size.
     #[inline]
     pub unsafe fn turboshaft_inputs_da9da(this: *mut Self) -> base_Vector_02473<OpIndex> {
         base_Vector_02473::<OpIndex>::new_T_usize(
@@ -9521,6 +9543,8 @@ impl OperationT<AssertNotNullOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut AssertNotNullOp;
         AssertNotNullOp::ctor(result, args, args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -9654,6 +9678,8 @@ impl OperationT<AssumeMapOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut AssumeMapOp;
         AssumeMapOp::ctor(result, args.to_V_HeapObject_HeapObject(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -9739,6 +9765,8 @@ impl OperationT<BigIntBinopOp> {
             args_5.to_V_EagerFrameState_EagerFrameState(),
             args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -9851,6 +9879,8 @@ impl OperationT<BigIntComparisonOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut BigIntComparisonOp;
         BigIntComparisonOp::ctor(result, args.to_V_BigInt_BigInt(), args_4.to_V_BigInt_BigInt(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -9962,6 +9992,8 @@ impl OperationT<BigIntUnaryOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut BigIntUnaryOp;
         BigIntUnaryOp::ctor(result, args.to_V_BigInt_BigInt(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10073,6 +10105,8 @@ impl OperationT<BitcastWord32PairToFloat64Op> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut BitcastWord32PairToFloat64Op;
         BitcastWord32PairToFloat64Op::ctor(result, args.to_V_Word32_Word32(), args_4.to_V_Word32_Word32());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10165,6 +10199,8 @@ impl OperationT<BranchOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut BranchOp;
         BranchOp::ctor(result, args.to_V_Word32_Word32(), args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10273,6 +10309,8 @@ impl OperationT<CatchBlockBeginOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut CatchBlockBeginOp;
         CatchBlockBeginOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10334,6 +10372,8 @@ impl OperationT<ChangeOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ChangeOp;
         ChangeOp::ctor(result, args.to_V_Untagged_Untagged(), args_4, args_5, args_6.base, args_7.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10350,6 +10390,8 @@ impl OperationT<ChangeOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ChangeOp;
         ChangeOp::ctor(result, args.to_V_Untagged_Untagged(), args_4, args_5, args_6.base, args_7.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10366,6 +10408,8 @@ impl OperationT<ChangeOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ChangeOp;
         ChangeOp::ctor(result, args.to_V_Untagged_Untagged(), args_4, args_5, args_6, args_7);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10382,6 +10426,8 @@ impl OperationT<ChangeOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ChangeOp;
         ChangeOp::ctor(result, args.to_V_Untagged_Untagged(), args_4, args_5, args_6.base, args_7.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10398,6 +10444,8 @@ impl OperationT<ChangeOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ChangeOp;
         ChangeOp::ctor(result, args.to_V_Untagged_Untagged(), args_4, args_5, args_6.base, args_7.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10537,6 +10585,8 @@ impl OperationT<ChangeOrDeoptOp> {
             args_6,
             &raw const args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10659,6 +10709,8 @@ impl OperationT<CheckEqualsInternalizedStringOp> {
             args_4.to_V_Object_Object(),
             args_5.to_V_EagerFrameState_EagerFrameState(),
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10763,6 +10815,8 @@ impl OperationT<CheckHomomorphicOp> {
             args_8,
             &raw const args_9,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -10894,6 +10948,8 @@ impl OperationT<CheckMaglevTypeOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut CheckMaglevTypeOp;
         CheckMaglevTypeOp::ctor(result, args.to_V_Object_Object(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11020,6 +11076,8 @@ impl OperationT<CheckMapsOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut CheckMapsOp;
         CheckMapsOp::ctor(result, args, args_4, args_5, args_6, args_7, args_8);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11112,6 +11170,8 @@ impl OperationT<CheckTurboshaftTypeOfOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut CheckTurboshaftTypeOfOp;
         CheckTurboshaftTypeOfOp::ctor(result, args.base, args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11234,6 +11294,8 @@ impl OperationT<CheckedClosureOp> {
             args_4.to_V_EagerFrameState_EagerFrameState(),
             args_5,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11339,6 +11401,8 @@ impl OperationT<CommentOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut CommentOp;
         CommentOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11419,6 +11483,8 @@ impl OperationT<CompareMapsOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut CompareMapsOp;
         CompareMapsOp::ctor(result, args, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11517,6 +11583,8 @@ impl OperationT<ComparisonOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ComparisonOp;
         ComparisonOp::ctor(result, args.to_V_Any_Any(), args_4.to_V_Any_Any(), args_5, args_6.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11532,6 +11600,8 @@ impl OperationT<ComparisonOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ComparisonOp;
         ComparisonOp::ctor(result, args.to_V_Any_Any(), args_4.to_V_Any_Any(), args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11547,6 +11617,8 @@ impl OperationT<ComparisonOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ComparisonOp;
         ComparisonOp::ctor(result, args.to_V_Any_Any(), args_4.to_V_Any_Any(), args_5, args_6.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11661,6 +11733,8 @@ impl OperationT<ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConstantOp;
         ConstantOp::ctor(result, args, ConstantOp_Storage::new(args_4 as usize));
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11674,6 +11748,8 @@ impl OperationT<ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConstantOp;
         ConstantOp::ctor(result, args, ConstantOp_Storage::new(args_4));
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11687,6 +11763,8 @@ impl OperationT<ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConstantOp;
         ConstantOp::ctor(result, args, ConstantOp_Storage::new_ExternalReference(args_4));
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11700,6 +11778,8 @@ impl OperationT<ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConstantOp;
         ConstantOp::ctor(result, args, ConstantOp_Storage::new_Float32(args_4));
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11713,6 +11793,8 @@ impl OperationT<ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConstantOp;
         ConstantOp::ctor(result, args, ConstantOp_Storage::new_Float64(args_4));
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11726,6 +11808,8 @@ impl OperationT<ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConstantOp;
         ConstantOp::ctor(result, args, ConstantOp_Storage::new_Handle_HeapObject(args_4));
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11739,6 +11823,8 @@ impl OperationT<ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConstantOp;
         ConstantOp::ctor(result, args, ConstantOp_Storage::new_Tagged_Smi(args_4));
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11752,6 +11838,8 @@ impl OperationT<ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConstantOp;
         ConstantOp::ctor(result, args, args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11820,6 +11908,8 @@ impl OperationT<ConvertJSPrimitiveToObjectOp> {
             args_5.to_V_JSGlobalProxy_JSGlobalProxy(),
             args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -11931,6 +12021,8 @@ impl OperationT<ConvertJSPrimitiveToUntaggedOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConvertJSPrimitiveToUntaggedOp;
         ConvertJSPrimitiveToUntaggedOp::ctor(result, args.to_V_JSPrimitive_JSPrimitive(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12066,6 +12158,8 @@ impl OperationT<ConvertJSPrimitiveToUntaggedOrDeoptOp> {
             args_7,
             &raw const args_8,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12196,6 +12290,8 @@ impl OperationT<ConvertOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConvertOp;
         ConvertOp::ctor(result, args.to_V_Object_Object(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12321,6 +12417,8 @@ impl OperationT<ConvertUntaggedToJSPrimitiveOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ConvertUntaggedToJSPrimitiveOp;
         ConvertUntaggedToJSPrimitiveOp::ctor(result, args.to_V_Untagged_Untagged(), args_4, args_5, args_6, args_7);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12463,6 +12561,8 @@ impl OperationT<ConvertWordToSmiOrDeoptOp> {
             args_6,
             &raw const args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12577,6 +12677,8 @@ impl OperationT<DeadOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut DeadOp;
         DeadOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12662,6 +12764,8 @@ impl OperationT<DebugBreakOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut DebugBreakOp;
         DebugBreakOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12760,6 +12864,8 @@ impl OperationT<DebugPrintOp> {
         Self::turboshaft_inputs_96cba(Self::derived_this(this) as *mut Self).op_index(i)
     }
 
+    /// TODO(chromium:331100916): remove this V<Any> overload once all users use
+    /// the more specific V<T> overload.
     #[inline(always)]
     pub unsafe fn turboshaft_input_usize_const_3628e(this: *const Self, i: usize) -> V<Any> {
         V::<Any>::new_OpIndex(
@@ -12785,6 +12891,8 @@ impl OperationT<DebugPrintOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut DebugPrintOp;
         DebugPrintOp::ctor(result, args, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12903,6 +13011,8 @@ impl OperationT<DeoptimizeIfOp> {
             args_5,
             args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12928,6 +13038,8 @@ impl OperationT<DeoptimizeOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut DeoptimizeOp;
         DeoptimizeOp::ctor(result, args.to_V_EagerFrameState_EagerFrameState(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -12983,6 +13095,8 @@ impl OperationT<DoubleArrayMinMaxOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut DoubleArrayMinMaxOp;
         DoubleArrayMinMaxOp::ctor(result, args.to_V_JSArray_JSArray(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13094,6 +13208,8 @@ impl OperationT<EnsureWritableFastElementsOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut EnsureWritableFastElementsOp;
         EnsureWritableFastElementsOp::ctor(result, args.base, args_4.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13184,6 +13300,8 @@ impl OperationT<ExternConvertAnyOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ExternConvertAnyOp;
         ExternConvertAnyOp::ctor(result, args.to_V_Object_Object(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13275,6 +13393,8 @@ impl OperationT<FastApiCallOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut FastApiCallOp;
         FastApiCallOp::ctor(result, args, args_4, args_5, args_6, args_7, args_8);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13381,6 +13501,8 @@ impl OperationT<Float64SameValueOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Float64SameValueOp;
         Float64SameValueOp::ctor(result, args.to_V_Float64_Float64(), args_4.to_V_Float64_Float64());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13470,6 +13592,8 @@ impl OperationT<FloatBinopOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut FloatBinopOp;
         FloatBinopOp::ctor(result, args.to_V_Float_Float(), args_4.to_V_Float_Float(), args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13545,6 +13669,8 @@ impl OperationT<FloatIsOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut FloatIsOp;
         FloatIsOp::ctor(result, args.to_V_Float_Float(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13631,6 +13757,8 @@ impl OperationT<FloatUnaryOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut FloatUnaryOp;
         FloatUnaryOp::ctor(result, args.to_V_Float_Float(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13753,6 +13881,8 @@ impl OperationT<FrameConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut FrameConstantOp;
         FrameConstantOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -13881,6 +14011,8 @@ impl OperationT<FrameStateOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut FrameStateOp;
         FrameStateOp::ctor(result, args.to_Vector_const_OpIndex(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14002,6 +14134,8 @@ impl OperationT<GenericBinopOp> {
             args_7,
             args_8,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14099,6 +14233,8 @@ impl OperationT<GenericUnopOp> {
             args_6,
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14184,6 +14320,8 @@ impl OperationT<GetContinuationPreservedEmbedderDataOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut GetContinuationPreservedEmbedderDataOp;
         GetContinuationPreservedEmbedderDataOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14271,6 +14409,8 @@ impl OperationT<GlobalGetOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut GlobalGetOp;
         GlobalGetOp::ctor(result, args.to_V_WasmTrustedInstanceData_WasmTrustedInstanceData(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14364,6 +14504,8 @@ impl OperationT<GlobalSetOp> {
             args_4.to_V_Any_Any(),
             args_5,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14451,6 +14593,8 @@ impl OperationT<GotoOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut GotoOp;
         GotoOp::ctor(result, args, args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14540,6 +14684,8 @@ impl OperationT<IsNullOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut IsNullOp;
         IsNullOp::ctor(result, args.to_V_Object_Object(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14627,6 +14773,8 @@ impl OperationT<IsRootConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut IsRootConstantOp;
         IsRootConstantOp::ctor(result, args.to_V_Object_Object(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14717,6 +14865,8 @@ impl OperationT<LoadDataViewElementOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadDataViewElementOp;
         LoadDataViewElementOp::ctor(result, args.base, args_4.base, args_5.base, args_6.base, args_7);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14826,6 +14976,8 @@ impl OperationT<LoadDictionaryFieldOp> {
             args_10,
             args_11,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14932,6 +15084,8 @@ impl OperationT<LoadExternalPointerOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadExternalPointerOp;
         LoadExternalPointerOp::ctor(result, args.to_V_Word32_Word32(), TagRange::new(args_4));
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -14945,6 +15099,8 @@ impl OperationT<LoadExternalPointerOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadExternalPointerOp;
         LoadExternalPointerOp::ctor(result, args.to_V_Word32_Word32(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15022,6 +15178,8 @@ impl OperationT<LoadFieldByIndexOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadFieldByIndexOp;
         LoadFieldByIndexOp::ctor(result, args.base, args_4.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15108,6 +15266,8 @@ impl OperationT<LoadMessageOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadMessageOp;
         LoadMessageOp::ctor(result, args.to_V_Word64_Word64());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15193,6 +15353,8 @@ impl OperationT<LoadRootRegisterOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadRootRegisterOp;
         LoadRootRegisterOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15280,6 +15442,8 @@ impl OperationT<LoadStackArgumentOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadStackArgumentOp;
         LoadStackArgumentOp::ctor(result, args.base, args_4.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15365,6 +15529,8 @@ impl OperationT<LoadStackPointerOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadStackPointerOp;
         LoadStackPointerOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15455,6 +15621,8 @@ impl OperationT<LoadTypedElementOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadTypedElementOp;
         LoadTypedElementOp::ctor(result, args.base, args_4.base, args_5.base, args_6.base, args_7);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15544,6 +15712,8 @@ impl OperationT<MajorGCForCompilerTestingOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut MajorGCForCompilerTestingOp;
         MajorGCForCompilerTestingOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15663,6 +15833,8 @@ impl OperationT<MakeTupleOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut MakeTupleOp;
         MakeTupleOp::ctor(result, args.to_Vector_const_V_Any_Any());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15807,6 +15979,8 @@ impl OperationT<MaybeGrowFastElementsOp> {
             args_8,
             &raw const args_9,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15913,6 +16087,8 @@ impl OperationT<MemoryBarrierOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut MemoryBarrierOp;
         MemoryBarrierOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -15988,6 +16164,8 @@ impl OperationT<MemoryCopyOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut MemoryCopyOp;
         MemoryCopyOp::ctor(result, args.base, args_4.base, args_5.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16076,6 +16254,8 @@ impl OperationT<MemoryFillOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut MemoryFillOp;
         MemoryFillOp::ctor(result, args.to_V_Word64_Word64(), args_4.to_V_Word32_Word32(), args_5.to_V_Word64_Word64());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16164,6 +16344,8 @@ impl OperationT<NewArgumentsElementsOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut NewArgumentsElementsOp;
         NewArgumentsElementsOp::ctor(result, args.base, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16285,6 +16467,8 @@ impl OperationT<NewArrayOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut NewArrayOp;
         NewArrayOp::ctor(result, args.base, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16408,6 +16592,8 @@ impl OperationT<NewConsStringOp> {
             args_4.to_V_String__String_(),
             args_5.to_V_String__String_(),
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16490,6 +16676,8 @@ impl OperationT<NullOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut NullOp;
         NullOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16578,6 +16766,8 @@ impl OperationT<ObjectIsNumericValueOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ObjectIsNumericValueOp;
         ObjectIsNumericValueOp::ctor(result, args.to_V_Object_Object(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16664,6 +16854,8 @@ impl OperationT<ObjectIsOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ObjectIsOp;
         ObjectIsOp::ctor(result, args.to_V_Object_Object(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16776,6 +16968,8 @@ impl OperationT<OsrValueOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut OsrValueOp;
         OsrValueOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16879,6 +17073,8 @@ impl OperationT<OverflowCheckedBinopOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut OverflowCheckedBinopOp;
         OverflowCheckedBinopOp::ctor(result, args.to_V_Word_Word(), args_4.to_V_Word_Word(), args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -16954,6 +17150,8 @@ impl OperationT<OverflowCheckedUnaryOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut OverflowCheckedUnaryOp;
         OverflowCheckedUnaryOp::ctor(result, args.to_V_Word_Word(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17074,6 +17272,8 @@ impl OperationT<ParameterOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ParameterOp;
         ParameterOp::ctor(result, args, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17140,6 +17340,8 @@ impl OperationT<PauseOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut PauseOp;
         PauseOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17227,6 +17429,8 @@ impl OperationT<PendingLoopPhiOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut PendingLoopPhiOp;
         PendingLoopPhiOp::ctor(result, args.base, args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17317,6 +17521,8 @@ impl OperationT<PhiOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut PhiOp;
         PhiOp::ctor(result, args.to_Vector_const_OpIndex(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17448,6 +17654,8 @@ impl OperationT<PrepareForLoopOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut PrepareForLoopOp;
         PrepareForLoopOp::ctor(result, args.to_V_EagerFrameState_EagerFrameState(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17552,6 +17760,8 @@ impl OperationT<ProcessWasmArgumentOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ProcessWasmArgumentOp;
         ProcessWasmArgumentOp::ctor(result, args.to_V_Object_Object(), args_4.to_V_EagerFrameState_EagerFrameState());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17640,6 +17850,8 @@ impl OperationT<ProjectionOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ProjectionOp;
         ProjectionOp::ctor(result, args.to_V_Any_Any(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17754,6 +17966,8 @@ impl OperationT<RetainOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut RetainOp;
         RetainOp::ctor(result, args.to_V_Object_Object());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17864,6 +18078,8 @@ impl OperationT<ReturnOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ReturnOp;
         ReturnOp::ctor(result, args, args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -17936,6 +18152,8 @@ impl OperationT<RootConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut RootConstantOp;
         RootConstantOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18023,6 +18241,8 @@ impl OperationT<RttCanonOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut RttCanonOp;
         RttCanonOp::ctor(result, args.to_V_FixedArray_FixedArray(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18122,6 +18342,8 @@ impl OperationT<RuntimeAbortOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut RuntimeAbortOp;
         RuntimeAbortOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18224,6 +18446,8 @@ impl OperationT<SameValueOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut SameValueOp;
         SameValueOp::ctor(result, args.to_V_Object_Object(), args_4.to_V_Object_Object(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18337,6 +18561,8 @@ impl OperationT<SelectOp> {
             args_7,
             args_8,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18449,6 +18675,8 @@ impl OperationT<SetContinuationPreservedEmbedderDataOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut SetContinuationPreservedEmbedderDataOp;
         SetContinuationPreservedEmbedderDataOp::ctor(result, args.to_V_Object_Object());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18535,6 +18763,8 @@ impl OperationT<SetStackPointerOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut SetStackPointerOp;
         SetStackPointerOp::ctor(result, args.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18624,6 +18854,8 @@ impl OperationT<ShiftOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ShiftOp;
         ShiftOp::ctor(result, args.to_V_Word_Word(), args_4.to_V_Word32_Word32(), args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18744,6 +18976,8 @@ impl OperationT<Simd128BinopOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128BinopOp;
         Simd128BinopOp::ctor(result, args.to_V_Simd128_Simd128(), args_4.to_V_Simd128_Simd128(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18854,6 +19088,8 @@ impl OperationT<Simd128ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128ConstantOp;
         Simd128ConstantOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18866,6 +19102,8 @@ impl OperationT<Simd128ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128ConstantOp;
         Simd128ConstantOp::ctor_array_u8_16_ref(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -18938,6 +19176,8 @@ impl OperationT<Simd128ExtractLaneOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128ExtractLaneOp;
         Simd128ExtractLaneOp::ctor(result, args.to_V_Simd128_Simd128(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19025,6 +19265,8 @@ impl OperationT<Simd128MoveLaneOp> {
             args_6,
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19096,6 +19338,8 @@ impl OperationT<Simd128ReduceOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128ReduceOp;
         Simd128ReduceOp::ctor(result, args.to_V_Simd128_Simd128(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19209,6 +19453,8 @@ impl OperationT<Simd128ReplaceLaneOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128ReplaceLaneOp;
         Simd128ReplaceLaneOp::ctor(result, args.to_V_Simd128_Simd128(), args_4.to_V_Any_Any(), args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19287,6 +19533,8 @@ impl OperationT<Simd128ShiftOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128ShiftOp;
         Simd128ShiftOp::ctor(result, args.to_V_Simd128_Simd128(), args_4.to_V_Word32_Word32(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19400,6 +19648,8 @@ impl OperationT<Simd128ShuffleOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128ShuffleOp;
         Simd128ShuffleOp::ctor(result, args.to_V_Simd128_Simd128(), args_4.to_V_Simd128_Simd128(), args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19421,6 +19671,8 @@ impl OperationT<Simd128ShuffleOp> {
             args_5,
             &raw const args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19495,6 +19747,8 @@ impl OperationT<Simd128SplatOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128SplatOp;
         Simd128SplatOp::ctor(result, args.to_V_Any_Any(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19614,6 +19868,8 @@ impl OperationT<Simd128TernaryOp> {
             args_5.to_V_Simd128_Simd128(),
             args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19725,6 +19981,8 @@ impl OperationT<Simd128TestOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128TestOp;
         Simd128TestOp::ctor(result, args.to_V_Simd128_Simd128(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19836,6 +20094,8 @@ impl OperationT<Simd128UnaryOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128UnaryOp;
         Simd128UnaryOp::ctor(result, args.to_V_Simd128_Simd128(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -19948,6 +20208,8 @@ impl OperationT<Simd256BinopOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256BinopOp;
         Simd256BinopOp::ctor(result, args.base, args_4.base, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20058,6 +20320,8 @@ impl OperationT<Simd256ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256ConstantOp;
         Simd256ConstantOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20070,6 +20334,8 @@ impl OperationT<Simd256ConstantOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256ConstantOp;
         Simd256ConstantOp::ctor_array_u8_32_ref(result, &raw const args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20141,6 +20407,8 @@ impl OperationT<Simd256Extract128LaneOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256Extract128LaneOp;
         Simd256Extract128LaneOp::ctor(result, args.to_V_Simd256_Simd256(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20219,6 +20487,8 @@ impl OperationT<Simd256ShiftOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256ShiftOp;
         Simd256ShiftOp::ctor(result, args.to_V_Simd256_Simd256(), args_4.to_V_Word32_Word32(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20330,6 +20600,8 @@ impl OperationT<Simd256ShufdOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256ShufdOp;
         Simd256ShufdOp::ctor(result, args.to_V_Simd256_Simd256(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20408,6 +20680,8 @@ impl OperationT<Simd256ShufpsOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256ShufpsOp;
         Simd256ShufpsOp::ctor(result, args.to_V_Simd256_Simd256(), args_4.to_V_Simd256_Simd256(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20485,6 +20759,8 @@ impl OperationT<Simd256SplatOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256SplatOp;
         Simd256SplatOp::ctor(result, args.base, args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20604,6 +20880,8 @@ impl OperationT<Simd256TernaryOp> {
             args_5.to_V_Simd256_Simd256(),
             args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20715,6 +20993,8 @@ impl OperationT<Simd256UnaryOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256UnaryOp;
         Simd256UnaryOp::ctor(result, args.base, args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20827,6 +21107,8 @@ impl OperationT<Simd256UnpackOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd256UnpackOp;
         Simd256UnpackOp::ctor(result, args.to_V_Simd256_Simd256(), args_4.to_V_Simd256_Simd256(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -20938,6 +21220,8 @@ impl OperationT<SimdPack128To256Op> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut SimdPack128To256Op;
         SimdPack128To256Op::ctor(result, args.to_V_Simd128_Simd128(), args_4.to_V_Simd128_Simd128());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21025,6 +21309,8 @@ impl OperationT<StackPointerGreaterThanOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StackPointerGreaterThanOp;
         StackPointerGreaterThanOp::ctor(result, args.to_V_Word64_Word64(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21130,6 +21416,8 @@ impl OperationT<StackSlotOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StackSlotOp;
         StackSlotOp::ctor(result, args, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21244,6 +21532,8 @@ impl OperationT<StaticAssertOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StaticAssertOp;
         StaticAssertOp::ctor(result, args.to_V_Word32_Word32(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21335,6 +21625,8 @@ impl OperationT<StoreDataViewElementOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StoreDataViewElementOp;
         StoreDataViewElementOp::ctor(result, args.base, args_4.base, args_5.base, args_6.base, args_7.base, args_8);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21426,6 +21718,8 @@ impl OperationT<StoreMessageOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StoreMessageOp;
         StoreMessageOp::ctor(result, args.to_V_Word64_Word64(), args_4.to_V_Object_Object());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21517,6 +21811,8 @@ impl OperationT<StoreTypedElementOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StoreTypedElementOp;
         StoreTypedElementOp::ctor(result, args.base, args_4.base, args_5.base, args_6.base, args_7.base, args_8);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21607,6 +21903,8 @@ impl OperationT<StringAsWtf16Op> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StringAsWtf16Op;
         StringAsWtf16Op::ctor(result, args.to_V_String__String_());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21695,6 +21993,8 @@ impl OperationT<StringAtOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StringAtOp;
         StringAtOp::ctor(result, args.to_V_String__String_(), args_4.to_V_Word64_Word64(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21807,6 +22107,8 @@ impl OperationT<StringComparisonOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StringComparisonOp;
         StringComparisonOp::ctor(result, args.to_V_String__String_(), args_4.to_V_String__String_(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -21919,6 +22221,8 @@ impl OperationT<StringConcatOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StringConcatOp;
         StringConcatOp::ctor(result, args.to_V_Smi_Smi(), args_4.to_V_String__String_(), args_5.to_V_String__String_());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22006,6 +22310,8 @@ impl OperationT<StringFromCodePointAtOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StringFromCodePointAtOp;
         StringFromCodePointAtOp::ctor(result, args.to_V_String__String_(), args_4.to_V_Word64_Word64());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22099,6 +22405,8 @@ impl OperationT<StringIndexOfOp> {
             args_4.to_V_String__String_(),
             args_5.to_V_Smi_Smi(),
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22185,6 +22493,8 @@ impl OperationT<StringLengthOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StringLengthOp;
         StringLengthOp::ctor(result, args.to_V_String__String_());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22309,6 +22619,8 @@ impl OperationT<StringLocaleCompareIntlOp> {
             args_8.to_V_Context_Context(),
             args_9,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22410,6 +22722,8 @@ impl OperationT<StringOrOddballStrictEqualOp> {
             args.to_V_HeapObject_HeapObject(),
             args_4.to_V_HeapObject_HeapObject(),
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22499,6 +22813,8 @@ impl OperationT<StringPrepareForGetCodeUnitOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StringPrepareForGetCodeUnitOp;
         StringPrepareForGetCodeUnitOp::ctor(result, args.to_V_Object_Object());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22563,6 +22879,8 @@ impl OperationT<StringSliceOp> {
             args_4.to_V_Word32_Word32(),
             args_5.to_V_Word32_Word32(),
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22656,6 +22974,8 @@ impl OperationT<StringSubstringOp> {
             args_4.to_V_Word32_Word32(),
             args_5.to_V_Word32_Word32(),
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22753,6 +23073,8 @@ impl OperationT<StringToCaseIntlOp> {
             args_6,
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22842,6 +23164,8 @@ impl OperationT<SwitchOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut SwitchOp;
         SwitchOp::ctor(result, args.to_V_Word32_Word32(), args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -22925,6 +23249,8 @@ impl OperationT<TailCallOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut TailCallOp;
         TailCallOp::ctor(result, args, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23002,6 +23328,8 @@ impl OperationT<ToNumberOrNumericOp> {
             args_6,
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23099,6 +23427,8 @@ impl OperationT<TransitionAndStoreArrayElementOp> {
             args_7,
             args_8,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23215,6 +23545,8 @@ impl OperationT<TransitionElementsKindOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut TransitionElementsKindOp;
         TransitionElementsKindOp::ctor(result, args.base, &raw const args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23330,6 +23662,8 @@ impl OperationT<TransitionElementsKindOrCheckMapOp> {
             args_5.to_V_EagerFrameState_EagerFrameState(),
             &raw const args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23460,6 +23794,8 @@ impl OperationT<TrapIfOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut TrapIfOp;
         TrapIfOp::ctor(result, args, args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23591,6 +23927,8 @@ impl OperationT<TruncateJSPrimitiveToUntaggedOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut TruncateJSPrimitiveToUntaggedOp;
         TruncateJSPrimitiveToUntaggedOp::ctor(result, args.to_V_JSPrimitive_JSPrimitive(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23722,6 +24060,8 @@ impl OperationT<TruncateJSPrimitiveToWord32OrDeoptOp> {
             args_5,
             &raw const args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23841,6 +24181,8 @@ impl OperationT<TryChangeOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut TryChangeOp;
         TryChangeOp::ctor(result, args.to_V_Float_Float(), args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -23960,6 +24302,8 @@ impl OperationT<TypedArrayLengthOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut TypedArrayLengthOp;
         TypedArrayLengthOp::ctor(result, args.to_V_JSTypedArray_JSTypedArray(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24059,6 +24403,8 @@ impl OperationT<UnreachableOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut UnreachableOp;
         UnreachableOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24118,6 +24464,8 @@ impl OperationT<WasmAllocateArrayOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmAllocateArrayOp;
         WasmAllocateArrayOp::ctor(result, args.to_V_Map_Map(), args_4.to_V_Word32_Word32(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24196,6 +24544,8 @@ impl OperationT<WasmAllocateStructOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmAllocateStructOp;
         WasmAllocateStructOp::ctor(result, args.to_V_Map_Map(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24265,6 +24615,8 @@ impl OperationT<WasmFXArgBufferOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmFXArgBufferOp;
         WasmFXArgBufferOp::ctor(result);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24347,6 +24699,8 @@ impl OperationT<WasmIncCoverageCounterOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmIncCoverageCounterOp;
         WasmIncCoverageCounterOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24418,6 +24772,8 @@ impl OperationT<WasmRefFuncOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmRefFuncOp;
         WasmRefFuncOp::ctor(result, args.to_V_WasmTrustedInstanceData_WasmTrustedInstanceData(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24547,6 +24903,8 @@ impl OperationT<WasmTrapOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmTrapOp;
         WasmTrapOp::ctor(result, args, args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24638,6 +24996,8 @@ impl OperationT<WasmTypeAnnotationOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmTypeAnnotationOp;
         WasmTypeAnnotationOp::ctor(result, args.to_V_Object_Object(), args_4);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24748,6 +25108,8 @@ impl OperationT<WasmTypeCastOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmTypeCastOp;
         WasmTypeCastOp::ctor(result, args, args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24880,6 +25242,8 @@ impl OperationT<WasmTypeCheckOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmTypeCheckOp;
         WasmTypeCheckOp::ctor(result, args, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -24990,6 +25354,8 @@ impl OperationT<WeakCollectionGetOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WeakCollectionGetOp;
         WeakCollectionGetOp::ctor(result, args.to_V_JSWeakCollection_JSWeakCollection(), args_4.to_V_Object_Object());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -25087,6 +25453,8 @@ impl OperationT<Word32PairBinopOp> {
             args_6.to_V_Word32_Word32(),
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -25165,6 +25533,8 @@ impl OperationT<Word64Add3Op> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Word64Add3Op;
         Word64Add3Op::ctor(result, args.to_V_Word64_Word64(), args_4.to_V_Word64_Word64(), args_5.to_V_Word64_Word64());
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -25269,6 +25639,8 @@ impl OperationT<Word64AddSub128BinopOp> {
             args_6.to_V_Word64_Word64(),
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -25347,6 +25719,8 @@ impl OperationT<Word64MulWideOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Word64MulWideOp;
         Word64MulWideOp::ctor(result, args.to_V_Word64_Word64(), args_4.to_V_Word64_Word64(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -25438,6 +25812,8 @@ impl OperationT<WordBinopDeoptOnOverflowOp> {
             args_8,
             args_9,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -25514,6 +25890,8 @@ impl OperationT<WordBinopOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WordBinopOp;
         WordBinopOp::ctor(result, args.to_V_Word_Word(), args_4.to_V_Word_Word(), args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -25589,6 +25967,8 @@ impl OperationT<WordUnaryOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WordUnaryOp;
         WordUnaryOp::ctor(result, args.to_V_Word_Word(), args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -26226,6 +26606,8 @@ impl OperationT<ArrayAtomicRMWOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ArrayAtomicRMWOp;
         ArrayAtomicRMWOp::ctor(result, args, args_4, args_5, args_6, args_7, args_8, args_9, args_10);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -26386,6 +26768,8 @@ impl OperationT<ArrayLengthOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut ArrayLengthOp;
         ArrayLengthOp::ctor(result, args, args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -26552,6 +26936,8 @@ impl OperationT<AtomicRMWOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut AtomicRMWOp;
         AtomicRMWOp::ctor(result, args, args_4.base, args_5, args_6, args_7, args_8, args_9, args_10, args_11);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -26642,6 +27028,8 @@ impl OperationT<AtomicWord32PairOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut AtomicWord32PairOp;
         AtomicWord32PairOp::ctor(result, args, args_4, args_5, args_6, args_7, args_8, args_9, args_10);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -26737,6 +27125,8 @@ impl OperationT<CallOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut CallOp;
         CallOp::ctor(result, args, args_4, args_5, args_6, args_7);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -26826,6 +27216,8 @@ impl OperationT<JSStackCheckOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut JSStackCheckOp;
         JSStackCheckOp::ctor(result, args, args_4, args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -26957,6 +27349,8 @@ impl OperationT<LoadOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut LoadOp;
         LoadOp::ctor(result, args, args_4, args_5, args_6, args_7, args_8, args_9);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27057,6 +27451,8 @@ impl OperationT<StoreOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StoreOp;
         StoreOp::ctor(result, args, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12, args_13);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27162,6 +27558,8 @@ impl OperationT<StructAtomicRMWOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StructAtomicRMWOp;
         StructAtomicRMWOp::ctor(result, args, args_4.base, args_5, args_6, args_7, args_8, args_9, args_10, args_11);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27340,6 +27738,8 @@ impl OperationT<StructGetOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StructGetOp;
         StructGetOp::ctor(result, args, args_4, args_5, args_6, args_7, args_8, args_9, args_10);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27458,6 +27858,8 @@ impl OperationT<StructSetOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut StructSetOp;
         StructSetOp::ctor(result, args, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27703,6 +28105,8 @@ impl OperationT<ArrayGetOp> {
             args_7,
             args_8,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27782,6 +28186,8 @@ impl OperationT<ArraySetOp> {
             args_9,
             args_10,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27847,6 +28253,8 @@ impl OperationT<CheckExceptionOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut CheckExceptionOp;
         CheckExceptionOp::ctor(result, args.to_V_Any_Any(), args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27945,6 +28353,8 @@ impl OperationT<DidntThrowOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut DidntThrowOp;
         DidntThrowOp::ctor(result, args.base, args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -27960,6 +28370,8 @@ impl OperationT<DidntThrowOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut DidntThrowOp;
         DidntThrowOp::ctor(result, args.base, args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28032,6 +28444,8 @@ impl OperationT<FindOrderedHashEntryOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut FindOrderedHashEntryOp;
         FindOrderedHashEntryOp::ctor(result, args.base, args_4.to_V_Word32_Word32(), args_5);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28148,6 +28562,8 @@ impl OperationT<LoadTrustedPointerOp> {
             args_6,
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28217,6 +28633,8 @@ impl OperationT<Simd128LaneMemoryOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut Simd128LaneMemoryOp;
         Simd128LaneMemoryOp::ctor(result, args.base, args_4.base, args_5.base, args_6, args_7, args_8, args_9, args_10);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28294,6 +28712,8 @@ impl OperationT<Simd128LoadPairDeinterleaveOp> {
             args_5,
             args_6,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28376,6 +28796,8 @@ impl OperationT<Simd128LoadTransformOp> {
             args_6,
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28455,6 +28877,8 @@ impl OperationT<Simd256LoadTransformOp> {
             args_6,
             args_7,
         );
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28526,6 +28950,8 @@ impl OperationT<TaggedBitcastOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut TaggedBitcastOp;
         TaggedBitcastOp::ctor(result, args.base, args_4, args_5, args_6);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28636,6 +29062,8 @@ impl OperationT<WasmStackCheckOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut WasmStackCheckOp;
         WasmStackCheckOp::ctor(result, args);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 
@@ -28711,7 +29139,7 @@ pub struct FixedArityOperationT<const InputCount: usize, Derived> {
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-// Shadow Operation::input_count to exploit static knowledge.
+/// Shadow Operation::input_count to exploit static knowledge.
 pub const turboshaft_input_count_5f8c3: u16 = 0;
 
 pub static turboshaft_FixedArityOperationT_input_count__d473e: rt::Const<u16> =
@@ -28777,7 +29205,7 @@ impl FixedArityOperationT<6, StringLocaleCompareIntlOp> {
         i = i.wrapping_add(1);
     }
 
-    // Redefine the input initialization to tell C++ about the static input size.
+    /// Redefine the input initialization to tell C++ about the static input size.
     #[inline]
     pub unsafe fn New_ShadowyOpIndex_b188(
         graph: *mut Graph,
@@ -176095,11 +176523,11 @@ pub static MaybeRepVector_0_rep_array: rt::Const<__Cr_array_b7f31<MaybeRegisterR
 pub static MaybeRepVector_rep_array: rt::Const<__Cr_array_8103f<MaybeRegisterRepresentation, 1>> =
     rt::Const::new(rt::zeroed());
 
-// DeadOp is a special operation that can be used by analyzers to mark
-// operations as being dead (typically, it should be used by calling the Graph's
-// KillOperation method, which will Replace the old operation by a DeadOp).
-// CopyingPhase and Analyzers should ignore Dead operations. A Dead operation
-// should never be the input of a non-dead operation.
+/// DeadOp is a special operation that can be used by analyzers to mark
+/// operations as being dead (typically, it should be used by calling the Graph's
+/// KillOperation method, which will Replace the old operation by a DeadOp).
+/// CopyingPhase and Analyzers should ignore Dead operations. A Dead operation
+/// should never be the input of a non-dead operation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadOp {
@@ -176449,7 +176877,7 @@ pub mod word_binop_op_kind {
 }
 
 impl WordBinopOp {
-    // We must avoid division by 0.
+    /// We must avoid division by 0.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 64 },
@@ -176705,7 +177133,7 @@ impl Word32PairBinopOp {
     }
 }
 
-// Multiplies 2 Word64 values and produces a 128-bit result in 2 Word64 values
+/// Multiplies 2 Word64 values and produces a 128-bit result in 2 Word64 values
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Word64MulWideOp {
@@ -176769,9 +177197,9 @@ impl Word64MulWideOp {
     }
 }
 
-// 3-way 64-bit addition: computes (a + b + c) returning a pair of Word64:
-// - projection 0: low 64-bit sum ((a + b + c) mod 2^64)
-// - projection 1: carry-out ((a + b + c) >> 64, with values in {0, 1, 2})
+/// 3-way 64-bit addition: computes (a + b + c) returning a pair of Word64:
+/// - projection 0: low 64-bit sum ((a + b + c) mod 2^64)
+/// - projection 1: carry-out ((a + b + c) >> 64, with values in {0, 1, 2})
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Word64Add3Op {
@@ -177227,9 +177655,13 @@ pub mod float_unary_op_kind {
     pub const kAbs: u8 = 0;
     pub const kNegate: u8 = 1;
     pub const kSilenceNaN: u8 = 2;
+    /// round towards -infinity
     pub const kRoundDown: u8 = 3;
+    /// round towards +infinity
     pub const kRoundUp: u8 = 4;
+    /// round towards 0
     pub const kRoundToZero: u8 = 5;
+    /// break ties by rounding towards the next even number
     pub const kRoundTiesEven: u8 = 6;
     pub const kLog: u8 = 7;
     pub const kLog2: u8 = 8;
@@ -177370,8 +177802,8 @@ impl ShiftOp {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // The Word32 and Word64 versions of the operator compute the same result when
-    // truncated to 32 bit.
+    /// The Word32 and Word64 versions of the operator compute the same result when
+    /// truncated to 32 bit.
     #[inline]
     pub unsafe fn AllowsWord64ToWord32Truncation(kind: ShiftOp_Kind) -> bool {
         match kind {
@@ -177486,8 +177918,8 @@ impl ComparisonOp {
 pub struct ChangeOp {
     pub base: FixedArityOperationT<1, ChangeOp>,
     pub kind: ChangeOp_Kind,
-    // Reversible means undefined behavior if value cannot be represented
-    // precisely.
+    /// Reversible means undefined behavior if value cannot be represented
+    /// precisely.
     pub assumption: ChangeOp_Assumption,
     pub from: RegisterRepresentation,
     pub to: RegisterRepresentation,
@@ -177495,35 +177927,54 @@ pub struct ChangeOp {
 
 pub type ChangeOp_Kind = u8;
 pub mod change_op_kind {
+    /// convert between different floating-point types. Note that the
+    /// Float64->Float32 conversion is truncating.
     pub const kFloatConversion: u8 = 0;
+    /// overflow guaranteed to result in the minimal integer
     pub const kSignedFloatTruncateOverflowToMin: u8 = 1;
     pub const kUnsignedFloatTruncateOverflowToMin: u8 = 2;
+    /// JS semantics float64 to word32 truncation
+    /// https://tc39.es/ecma262/#sec-touint32
     pub const kJSFloatTruncate: u8 = 3;
+    /// convert float64 to float16, then bitcast word32. Used for storing into
+    /// Float16Array and Math.fround16.
     pub const kJSFloat16TruncateWithBitcast: u8 = 4;
+    /// bitcast word32 to float16 and convert to float64. Used for loading from
+    /// Float16Array and Math.fround16.
     pub const kJSFloat16ChangeWithBitcast: u8 = 5;
+    /// convert (un)signed integer to floating-point value
     pub const kSignedToFloat: u8 = 6;
     pub const kUnsignedToFloat: u8 = 7;
+    /// extract half of a float64 value
     pub const kExtractHighHalf: u8 = 8;
     pub const kExtractLowHalf: u8 = 9;
+    /// increase bit-width for unsigned integer values
     pub const kZeroExtend: u8 = 10;
+    /// increase bid-width for signed integer values
     pub const kSignExtend: u8 = 11;
+    /// truncate word64 to word32
     pub const kTruncate: u8 = 12;
+    /// preserve bits, change meaning
     pub const kBitcast: u8 = 13;
 }
 
-// Violated assumptions result in undefined behavior.
+/// Violated assumptions result in undefined behavior.
 pub type ChangeOp_Assumption = u8;
 pub mod change_op_assumption {
     pub const kNoAssumption: u8 = 0;
+    /// Used for conversions from floating-point to integer, assumes that the
+    /// value doesn't exceed the integer range.
     pub const kNoOverflow: u8 = 1;
+    /// Assume that the original value can be recovered by a corresponding
+    /// reverse transformation.
     pub const kReversible: u8 = 2;
 }
 
 impl ChangeOp {
-    // Returns true if change<reverse_kind>(change<kind>(a)) == a for all a.
-    // This assumes that change<reverse_kind> uses the inverted {from} and {to}
-    // representations, i.e. the input to the inner change op has the same
-    // representation as the result of the outer change op.
+    /// Returns true if change<reverse_kind>(change<kind>(a)) == a for all a.
+    /// This assumes that change<reverse_kind> uses the inverted {from} and {to}
+    /// representations, i.e. the input to the inner change op has the same
+    /// representation as the result of the outer change op.
     #[inline]
     pub unsafe fn IsReversible(
         kind: ChangeOp_Kind,
@@ -177774,8 +178225,8 @@ impl ChangeOrDeoptOp {
     }
 }
 
-// Perform a conversion and return a pair of the result and a bit if it was
-// successful.
+/// Perform a conversion and return a pair of the result and a bit if it was
+/// successful.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryChangeOp {
@@ -177791,6 +178242,7 @@ impl TryChangeOp {
 
 pub type TryChangeOp_Kind = u8;
 pub mod try_change_op_kind {
+    /// The result of the truncation is undefined if the result is out of range.
     pub const kSignedFloatTruncateOverflowUndefined: u8 = 0;
     pub const kUnsignedFloatTruncateOverflowUndefined: u8 = 1;
 }
@@ -177908,8 +178360,12 @@ pub struct TaggedBitcastOp {
 
 pub type TaggedBitcastOp_Kind = u8;
 pub mod tagged_bitcast_op_kind {
+    /// This is a bitcast from a Word to a Smi or from a Smi to a Word
     pub const kSmi: u8 = 0;
+    /// This is a bitcast from or to a Heap Object
     pub const kHeapObject: u8 = 1;
+    /// This is a bitcast where only access to the tag and the
+    /// smi bits (if it's a smi) are valid
     pub const kTagAndSmiBits: u8 = 2;
     pub const kAny: u8 = 3;
 }
@@ -178069,9 +178525,9 @@ pub struct PhiOp {
 }
 
 impl PhiOp {
-    // Phis have to remain at the beginning of the current block. As effects
-    // cannot express this completely, we just mark them as having no effects but
-    // treat them specially when scheduling operations.
+    /// Phis have to remain at the beginning of the current block. As effects
+    /// cannot express this completely, we just mark them as having no effects but
+    /// treat them specially when scheduling operations.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 0 },
@@ -178122,9 +178578,9 @@ impl PhiOp {
         inputs
     }
 
-    // Helpers to access loop phis forward/backedge. These should only be used for
-    // loop phis (which isn't trivial to DCHECK since PhiOp doesn't know if it's a
-    // loop phi or not).
+    /// Helpers to access loop phis forward/backedge. These should only be used for
+    /// loop phis (which isn't trivial to DCHECK since PhiOp doesn't know if it's a
+    /// loop phi or not).
     pub const kLoopPhiForwardEdgeIndex: usize = 0;
 
     pub const kLoopPhiBackEdgeIndex: usize = 1;
@@ -178165,9 +178621,9 @@ impl PhiOp {
     }
 }
 
-// Used as a placeholder for a loop-phi while building the graph, replaced with
-// a normal `PhiOp` before graph building is over, so it should never appear in
-// a complete graph.
+/// Used as a placeholder for a loop-phi while building the graph, replaced with
+/// a normal `PhiOp` before graph building is over, so it should never appear in
+/// a complete graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PendingLoopPhiOp {
@@ -178232,6 +178688,7 @@ pub mod constant_op_kind {
     pub const kFloat32: u8 = 2;
     pub const kFloat64: u8 = 3;
     pub const kSmi: u8 = 4;
+    /// TODO(tebbi): See if we can avoid number constants.
     pub const kNumber: u8 = 5;
     pub const kTaggedIndex: u8 = 6;
     pub const kExternal: u8 = 7;
@@ -178518,12 +178975,12 @@ impl ConstantOp {
     }
 }
 
-// Load `loaded_rep` from: base + offset + index * 2^element_size_log2.
-// For Kind::tagged_base: subtract kHeapObjectTag,
-//                        `base` has to be the object start.
-// For (u)int8/16, the value will be sign- or zero-extended to Word32.
-// When result_rep is RegisterRepresentation::Compressed(), then the load does
-// not decompress the value.
+/// Load `loaded_rep` from: base + offset + index * 2^element_size_log2.
+/// For Kind::tagged_base: subtract kHeapObjectTag,
+///                        `base` has to be the object start.
+/// For (u)int8/16, the value will be sign- or zero-extended to Word32.
+/// When result_rep is RegisterRepresentation::Compressed(), then the load does
+/// not decompress the value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadOp {
@@ -178531,7 +178988,9 @@ pub struct LoadOp {
     pub kind: LoadOp_Kind,
     pub loaded_rep: MemoryRepresentation,
     pub result_rep: RegisterRepresentation,
+    /// multiply index with 2^element_size_log2
     pub element_size_log2: u8,
+    /// add offset to scaled index
     pub offset: i32,
 }
 
@@ -178542,78 +179001,78 @@ pub struct LoadOp_Kind {
 }
 
 impl LoadOp_Kind {
-    // The `base` input is a tagged pointer to a HeapObject.
+    /// The `base` input is a tagged pointer to a HeapObject.
     #[inline(always)]
     pub unsafe fn tagged_base(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_tagged_base(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 0, 1, value as u8) }
 
-    // The effective address might be unaligned. This is only set to true if
-    // the platform does not support unaligned loads for the given
-    // MemoryRepresentation natively.
+    /// The effective address might be unaligned. This is only set to true if
+    /// the platform does not support unaligned loads for the given
+    /// MemoryRepresentation natively.
     #[inline(always)]
     pub unsafe fn maybe_unaligned(&self) -> bool { rt::bits_get(&raw const self.bits, 1, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_maybe_unaligned(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 1, 1, value as u8) }
 
-    // There is a Wasm trap handler for out-of-bounds accesses.
+    /// There is a Wasm trap handler for out-of-bounds accesses.
     #[inline(always)]
     pub unsafe fn with_trap_handler(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_with_trap_handler(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 2, 1, value as u8) }
 
-    // If {load_eliminable} is true, then:
-    //   - Stores/Loads at this address cannot overlap. Concretely, it means
-    //     that something like this cannot happen:
-    //
-    //         const u32s = Uint32Array.of(3, 8);
-    //         const u8s = new Uint8Array(u32s.buffer);
-    //         u32s[0] = 0xffffffff;
-    //         u8s[1] = 0; // Overlaps with previous store!
-    //
-    //   - Stores/Loads at this address have a canonical base. Concretely, it
-    //     means that something like this cannot happen:
-    //
-    //         let buffer = new ArrayBuffer(10000);
-    //         let ta1 = new Int32Array(buffer, 0/*offset*/);
-    //         let ta2 = new Int32Array(buffer, 100*4/*offset*/);
-    //         ta2[0] = 0xff;
-    //         ta1[100] = 42; // Same destination as the previous store!
-    //
-    //   - No other thread can modify the underlying value. E.g. in the case of
-    //     loading the wasm stack limit, other threads can modify the loaded
-    //     value, so we always have to reload it.
-    //
-    // This is mainly used for load elimination: when stores/loads don't have
-    // the {load_eliminable} bit set to true, more things need to be
-    // invalidated.
-    // In the main JS pipeline, only ArrayBuffers (= TypedArray/DataView)
-    // loads/stores have this {load_eliminable} set to false,
-    // and all other loads have it to true.
+    /// If {load_eliminable} is true, then:
+    ///   - Stores/Loads at this address cannot overlap. Concretely, it means
+    ///     that something like this cannot happen:
+    ///
+    ///         const u32s = Uint32Array.of(3, 8);
+    ///         const u8s = new Uint8Array(u32s.buffer);
+    ///         u32s[0] = 0xffffffff;
+    ///         u8s[1] = 0; // Overlaps with previous store!
+    ///
+    ///   - Stores/Loads at this address have a canonical base. Concretely, it
+    ///     means that something like this cannot happen:
+    ///
+    ///         let buffer = new ArrayBuffer(10000);
+    ///         let ta1 = new Int32Array(buffer, 0/*offset*/);
+    ///         let ta2 = new Int32Array(buffer, 100*4/*offset*/);
+    ///         ta2[0] = 0xff;
+    ///         ta1[100] = 42; // Same destination as the previous store!
+    ///
+    ///   - No other thread can modify the underlying value. E.g. in the case of
+    ///     loading the wasm stack limit, other threads can modify the loaded
+    ///     value, so we always have to reload it.
+    ///
+    /// This is mainly used for load elimination: when stores/loads don't have
+    /// the {load_eliminable} bit set to true, more things need to be
+    /// invalidated.
+    /// In the main JS pipeline, only ArrayBuffers (= TypedArray/DataView)
+    /// loads/stores have this {load_eliminable} set to false,
+    /// and all other loads have it to true.
     #[inline(always)]
     pub unsafe fn load_eliminable(&self) -> bool { rt::bits_get(&raw const self.bits, 3, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_load_eliminable(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 3, 1, value as u8) }
 
-    // The loaded value may not change.
+    /// The loaded value may not change.
     #[inline(always)]
     pub unsafe fn is_immutable(&self) -> bool { rt::bits_get(&raw const self.bits, 4, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_is_immutable(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 4, 1, value as u8) }
 
-    // The load should be atomic.
+    /// The load should be atomic.
     #[inline(always)]
     pub unsafe fn is_atomic(&self) -> bool { rt::bits_get(&raw const self.bits, 5, 1) != 0 }
 
     #[inline(always)]
     pub unsafe fn set_is_atomic(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 5, 1, value as u8) }
 
-    // The `base` input *may* be a tagged pointer to a shared HeapObject.
+    /// The `base` input *may* be a tagged pointer to a shared HeapObject.
     #[inline(always)]
     pub unsafe fn shared_base(&self) -> bool { rt::bits_get(&raw const self.bits, 6, 1) != 0 }
 
@@ -179613,8 +180072,8 @@ impl AtomicRMWOp {
         OperationT::<Self>::turboshaft_input_usize_const_1217_dfac9::<Any>(this as *const OperationT<Self>, 0)
     }
 
-    // The offset from base. Note that for tagged bases this offset does include
-    // the pointer untagging, differently to e.g. loads and stores!
+    /// The offset from base. Note that for tagged bases this offset does include
+    /// the pointer untagging, differently to e.g. loads and stores!
     #[inline]
     pub unsafe fn index(this: *const Self) -> V<WordWithBits<64>> {
         OperationT::<Self>::turboshaft_input_usize_const_1217_dfac9::<WordWithBits<64>>(
@@ -181085,15 +181544,25 @@ impl AtomicWord32PairOp {
     #[inline]
     pub unsafe fn InputCount(kind: AtomicWord32PairOp_Kind, has_index: bool) -> usize {
         match kind {
-            atomic_word32_pair_op_kind::kLoad => return 1i32.wrapping_add(has_index as i32) as usize,
+            atomic_word32_pair_op_kind::kLoad => {
+                // base, index?
+                return 1i32.wrapping_add(has_index as i32) as usize;
+            }
             atomic_word32_pair_op_kind::kAdd
             | atomic_word32_pair_op_kind::kSub
             | atomic_word32_pair_op_kind::kAnd
             | atomic_word32_pair_op_kind::kOr
             | atomic_word32_pair_op_kind::kXor
             | atomic_word32_pair_op_kind::kExchange
-            | atomic_word32_pair_op_kind::kStore => return 3i32.wrapping_add(has_index as i32) as usize,
-            atomic_word32_pair_op_kind::kCompareExchange => return 5i32.wrapping_add(has_index as i32) as usize,
+            | atomic_word32_pair_op_kind::kStore => {
+                // base, index?, value_low, value_high
+                return 3i32.wrapping_add(has_index as i32) as usize;
+            }
+            atomic_word32_pair_op_kind::kCompareExchange => {
+                // base, index?, value_low, value_high,
+                // expected_low, expected_high
+                return 5i32.wrapping_add(has_index as i32) as usize;
+            }
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -181178,8 +181647,8 @@ impl MemoryBarrierOp {
     }
 }
 
-// "Pause" operation used to indicate the thread is doing something of
-// low-importance, e.g. a spinlock, see also the x86 pause instruction.
+/// "Pause" operation used to indicate the thread is doing something of
+/// low-importance, e.g. a spinlock, see also the x86 pause instruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PauseOp {
@@ -181187,8 +181656,8 @@ pub struct PauseOp {
 }
 
 impl PauseOp {
-    // While this operation doesn't have any observable side effects, it should
-    // not be optimized away (its whole purpose is to affect the generated code.)
+    /// While this operation doesn't have any observable side effects, it should
+    /// not be optimized away (its whole purpose is to affect the generated code.)
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 0 },
@@ -181220,9 +181689,9 @@ impl PauseOp {
     pub unsafe fn options(this: *const Self) -> __Cr_tuple_ae173 { rt::zeroed!(__Cr_tuple_ae173) }
 }
 
-// Store `value` to: base + offset + index * 2^element_size_log2.
-// For Kind::tagged_base: subtract kHeapObjectTag,
-//                        `base` has to be the object start.
+/// Store `value` to: base + offset + index * 2^element_size_log2.
+/// For Kind::tagged_base: subtract kHeapObjectTag,
+///                        `base` has to be the object start.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StoreOp {
@@ -181230,9 +181699,12 @@ pub struct StoreOp {
     pub kind: LoadOp_Kind,
     pub stored_rep: MemoryRepresentation,
     pub write_barrier: WriteBarrierKind,
+    /// multiply index with 2^element_size_log2
     pub element_size_log2: u8,
+    /// add offset to scaled index
     pub offset: i32,
     pub maybe_initializing_or_transitioning: bool,
+    /// use the padding after prev field
     pub memory_order_: AtomicMemoryOrder,
     pub trusted_pointer_tag_: u16,
 }
@@ -181245,6 +181717,12 @@ impl StoreOp {
         }
         __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
     }
+
+    // TODO(saelo): now that we have a pointer tag in these low-level operations,
+    // we could also consider passing the external pointer tag (for external
+    // pointers) through to the macro assembler (where we have routines to work
+    // with external pointers) instead of handling those earlier in the compiler.
+    // We might lose the ability to hardcode the table address though.
 
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects {
@@ -182098,10 +182576,10 @@ pub struct LoadExternalPointerOp {
 }
 
 impl LoadExternalPointerOp {
-    // Accessing external pointers is only safe if the garbage collected pointer
-    // keeping the external pointer alive is retained for the length of the
-    // operation. For this, it is essential that we use a `Retain` operation
-    // placed after the last access to the external data.
+    /// Accessing external pointers is only safe if the garbage collected pointer
+    /// keeping the external pointer alive is retained for the length of the
+    /// operation. For this, it is essential that we use a `Retain` operation
+    /// placed after the last access to the external data.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 0 },
@@ -182480,7 +182958,7 @@ impl JSStackCheckOp {
     }
 }
 
-// Retain a HeapObject to prevent it from being garbage collected too early.
+/// Retain a HeapObject to prevent it from being garbage collected too early.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RetainOp {
@@ -182493,8 +182971,8 @@ impl RetainOp {
         OperationT::<Self>::turboshaft_input_usize_const_1217_9b3b7::<Object>(&raw const (*this).base.base, 0)
     }
 
-    // Retain doesn't actually write, it just keeps a value alive. However, since
-    // this must not be reordered with reading operations, we mark it as writing.
+    /// Retain doesn't actually write, it just keeps a value alive. However, since
+    /// this must not be reordered with reading operations, we mark it as writing.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 12 },
         consumes: EffectDimensions { bits: 79 },
@@ -182527,8 +183005,8 @@ impl RetainOp {
     pub unsafe fn options(this: *const Self) -> __Cr_tuple_ae173 { rt::zeroed!(__Cr_tuple_ae173) }
 }
 
-// We compare the stack pointer register with the given limit and a
-// codegen-dependant adjustment.
+/// We compare the stack pointer register with the given limit and a
+/// codegen-dependant adjustment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackPointerGreaterThanOp {
@@ -182537,8 +183015,8 @@ pub struct StackPointerGreaterThanOp {
 }
 
 impl StackPointerGreaterThanOp {
-    // Since the frame size of optimized functions is constant, this behaves like
-    // a pure operation.
+    /// Since the frame size of optimized functions is constant, this behaves like
+    /// a pure operation.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 0 },
@@ -182577,9 +183055,9 @@ impl StackPointerGreaterThanOp {
     }
 }
 
-// Allocate a piece of memory in the current stack frame. Every operation
-// in the IR is a separate stack slot, but repeated execution in a loop
-// produces the same stack slot.
+/// Allocate a piece of memory in the current stack frame. Every operation
+/// in the IR is a separate stack slot, but repeated execution in a loop
+/// produces the same stack slot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackSlotOp {
@@ -182590,8 +183068,8 @@ pub struct StackSlotOp {
 }
 
 impl StackSlotOp {
-    // We can freely reorder stack slot operations, but must not de-duplicate
-    // them.
+    /// We can freely reorder stack slot operations, but must not de-duplicate
+    /// them.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 0 },
@@ -182626,9 +183104,9 @@ impl StackSlotOp {
     }
 }
 
-// Values that are constant for the current stack frame/invocation.
-// Therefore, they behaves like a constant, even though they are different for
-// every invocation.
+/// Values that are constant for the current stack frame/invocation.
+/// Therefore, they behaves like a constant, even though they are different for
+/// every invocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameConstantOp {
@@ -182970,7 +183448,7 @@ impl PrepareForLoopOp {
     }
 }
 
-// A WebAssembly stack check operation.
+/// A WebAssembly stack check operation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmStackCheckOp {
@@ -183849,7 +184327,7 @@ pub struct MemoryCopyOp {
 }
 
 impl MemoryCopyOp {
-    // Depends on one or more bounds checks.
+    /// Depends on one or more bounds checks.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 15 },
         consumes: EffectDimensions { bits: 79 },
@@ -183888,7 +184366,7 @@ pub struct MemoryFillOp {
 }
 
 impl MemoryFillOp {
-    // Depends on one or more bounds checks.
+    /// Depends on one or more bounds checks.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 12 },
         consumes: EffectDimensions { bits: 79 },
@@ -183928,9 +184406,9 @@ impl MemoryFillOp {
     pub unsafe fn options(this: *const Self) -> __Cr_tuple_ae173 { rt::zeroed!(__Cr_tuple_ae173) }
 }
 
-// Materialize the arg buffer passed from the suspend instruction to the
-// target effect handler, similar to how we materialize the exception or
-// continuation object in CatchBlockBeginOp.
+/// Materialize the arg buffer passed from the suspend instruction to the
+/// target effect handler, similar to how we materialize the exception or
+/// continuation object in CatchBlockBeginOp.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFXArgBufferOp {
@@ -183938,9 +184416,9 @@ pub struct WasmFXArgBufferOp {
 }
 
 impl WasmFXArgBufferOp {
-    // This op should always appear at the start of a wasm effect handler block,
-    // when the fixed register has not been clobbered yet.
-    // Conservatively assume arbitrary side effects to prevent reordering.
+    /// This op should always appear at the start of a wasm effect handler block,
+    /// when the fixed register has not been clobbered yet.
+    /// Conservatively assume arbitrary side effects to prevent reordering.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
@@ -184086,6 +184564,7 @@ impl ParameterOp {
         this: *const Self,
         storage: *mut ZoneVector<MaybeRegisterRepresentation>,
     ) -> base_Vector_d161b<MaybeRegisterRepresentation> {
+        // On the callee side a parameter doesn't have an input.
         base_Vector_d161b::<MaybeRegisterRepresentation>::new()
     }
 
@@ -184157,13 +184636,13 @@ pub struct TSCallDescriptor {
     pub out_reps: base_Vector_d161b<RegisterRepresentation>,
     pub can_throw: StrongAlias<CanThrowTag, bool>,
     pub lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    // TODO(dlehmann,353475584): Since the `JSWasmCallParameters` are specific to
-    // one particular call site, this assumes that (only works correctly if)
-    // `TSCallDescriptor`s are not shared across different calls (which they are
-    // not at the moment).
-    // For sharing call descriptors, the `JSWasmCallParameters` need to be moved
-    // to the CallOp, which causes a lot of code churn (needs touching all
-    // `REDUCE(Call)`).
+    /// TODO(dlehmann,353475584): Since the `JSWasmCallParameters` are specific to
+    /// one particular call site, this assumes that (only works correctly if)
+    /// `TSCallDescriptor`s are not shared across different calls (which they are
+    /// not at the moment).
+    /// For sharing call descriptors, the `JSWasmCallParameters` need to be moved
+    /// to the CallOp, which causes a lot of code churn (needs touching all
+    /// `REDUCE(Call)`).
     pub js_wasm_call_parameters: *const JSWasmCallParameters,
 }
 
@@ -184259,7 +184738,7 @@ impl CallOp {
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects { (*this).callee_effects }
 
-    // The outputs are produced by the `DidntThrow` operation.
+    /// The outputs are produced by the `DidntThrow` operation.
     #[inline]
     pub unsafe fn outputs_rep(this: *const Self) -> base_Vector_d161b<RegisterRepresentation> {
         base_Vector_d161b::<RegisterRepresentation>::new()
@@ -184414,9 +184893,9 @@ impl CallOp {
         )
     }
 
-    // TODO(mliedtke): Should the hash function be overwritten, so that calls (and
-    // potentially tail calls) can participate in GVN? Right now this is prevented
-    // by every call descriptor being a different pointer.
+    /// TODO(mliedtke): Should the hash function be overwritten, so that calls (and
+    /// potentially tail calls) can participate in GVN? Right now this is prevented
+    /// by every call descriptor being a different pointer.
     #[inline]
     pub unsafe fn options(this: *const Self) -> tuple_0317 {
         tuple_0317::new__And_0_TSCallDescriptor_ptr_ref((*this).descriptor, (*this).callee_effects)
@@ -184428,7 +184907,7 @@ impl CallOp {
 pub struct EffectHandler {
     pub tag_and_kind: EffectHandlerTagIndex,
     pub block: *mut Block,
-    // TODO(thibaudm): Move the whole struct behind the guard.
+    /// TODO(thibaudm): Move the whole struct behind the guard.
     pub sig: CanonicalTypeIndex,
 }
 
@@ -184440,18 +184919,18 @@ impl EffectHandler {
     pub unsafe fn tag_index(this: *const Self) -> u32 { (*this).tag_and_kind.index() }
 }
 
-// Catch an exception from the first operation of the `successor` block and
-// continue execution in `catch_block` in this case.
+/// Catch an exception from the first operation of the `successor` block and
+/// continue execution in `catch_block` in this case.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckExceptionOp {
     pub base: FixedArityOperationT<1, CheckExceptionOp>,
     pub didnt_throw_block: *mut Block,
     pub catch_block: *mut Block,
-    // For WasmFX: an optional effect handler.
-    // A CheckExceptionOp is inserted if the operation must handle either
-    // exceptions, effects, or both. So users of this op must handle the case
-    // where {catch_block} is null or {effect_handler} is empty.
+    /// For WasmFX: an optional effect handler.
+    /// A CheckExceptionOp is inserted if the operation must handle either
+    /// exceptions, effects, or both. So users of this op must handle the case
+    /// where {catch_block} is null or {effect_handler} is empty.
     pub effect_handlers: base_Vector_02473<EffectHandler>,
 }
 
@@ -184501,8 +184980,8 @@ impl CheckExceptionOp {
     }
 }
 
-// This is a pseudo-operation that marks the beginning of a catch block. It
-// returns the caught exception.
+/// This is a pseudo-operation that marks the beginning of a catch block. It
+/// returns the caught exception.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CatchBlockBeginOp {
@@ -184539,45 +185018,45 @@ impl CatchBlockBeginOp {
     pub unsafe fn options(this: *const Self) -> __Cr_tuple_ae173 { rt::zeroed!(__Cr_tuple_ae173) }
 }
 
-// Throwing operations always appear together with `DidntThrowOp`, which
-// produces the value in case that no exception was thrown. If the callsite is
-// non-catching, then `DidntThrowOp` follows right after the throwing operation:
-//
-//   100: Call(...)
-//   101: DidntThrow(100)
-//   102: Foo(101)
-//
-// If the callsite can catch, then the
-// pattern is as follows:
-//
-//   100: Call(...)
-//   101: CheckException(B10, B11)
-//
-//   B10:
-//   102: DidntThrow(100)
-//   103: Foo(102)
-//
-//   B11:
-//   200: CatchBlockBegin()
-//   201: ...
-//
-// This complexity is mostly hidden from graph creation, with
-// `DidntThrowOp` and `CheckExceptionOp` being inserted automatically.
-// The correct way to produce `CheckExceptionOp` is to create an
-// `Assembler::CatchScope`, which will cause all throwing operations
-// to add a `CheckExceptionOp` automatically while the scope is active.
-// Since `CopyingPhase` does this automatically, lowering throwing
-// operations into an arbitrary subgraph works automatically.
+/// Throwing operations always appear together with `DidntThrowOp`, which
+/// produces the value in case that no exception was thrown. If the callsite is
+/// non-catching, then `DidntThrowOp` follows right after the throwing operation:
+///
+///   100: Call(...)
+///   101: DidntThrow(100)
+///   102: Foo(101)
+///
+/// If the callsite can catch, then the
+/// pattern is as follows:
+///
+///   100: Call(...)
+///   101: CheckException(B10, B11)
+///
+///   B10:
+///   102: DidntThrow(100)
+///   103: Foo(102)
+///
+///   B11:
+///   200: CatchBlockBegin()
+///   201: ...
+///
+/// This complexity is mostly hidden from graph creation, with
+/// `DidntThrowOp` and `CheckExceptionOp` being inserted automatically.
+/// The correct way to produce `CheckExceptionOp` is to create an
+/// `Assembler::CatchScope`, which will cause all throwing operations
+/// to add a `CheckExceptionOp` automatically while the scope is active.
+/// Since `CopyingPhase` does this automatically, lowering throwing
+/// operations into an arbitrary subgraph works automatically.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DidntThrowOp {
     pub base: FixedArityOperationT<1, DidntThrowOp>,
     pub throwing_op_effects: OpEffects,
-    // If there is a `CheckException` operation with a catch block for
-    // `throwing_operation`.
+    /// If there is a `CheckException` operation with a catch block for
+    /// `throwing_operation`.
     pub has_catch_block: bool,
-    // This is a pointer to a vector instead of a vector to save a bit of memory,
-    // using optimal 16 bytes instead of 24.
+    /// This is a pointer to a vector instead of a vector to save a bit of memory,
+    /// using optimal 16 bytes instead of 24.
     pub results_rep: *const base_Vector_d161b<RegisterRepresentation>,
 }
 
@@ -185324,7 +185803,7 @@ impl TailCallOp {
     }
 }
 
-// Control-flow should never reach here.
+/// Control-flow should never reach here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnreachableOp {
@@ -185392,7 +185871,7 @@ impl ReturnOp {
         MaybeRepVector_0()
     }
 
-    // Number of additional stack slots to be removed.
+    /// Number of additional stack slots to be removed.
     #[inline]
     pub unsafe fn pop_count(this: *const Self) -> V<WordWithBits<32>> {
         OperationT::<Self>::input_Word32(this as *const OperationT<Self>, 0)
@@ -186374,8 +186853,8 @@ pub unsafe fn SuccessorBlocks(ret: *mut SmallVector_Block_ptr_4, op: *const Oper
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Tuples are only used to lower operations with multiple outputs.
-// `MakeTupleOp` should be folded away by subsequent `ProjectionOp`s.
+/// Tuples are only used to lower operations with multiple outputs.
+/// `MakeTupleOp` should be folded away by subsequent `ProjectionOp`s.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MakeTupleOp {
@@ -186846,8 +187325,8 @@ impl MakeTupleOp {
     pub unsafe fn options(this: *const Self) -> __Cr_tuple_ae173 { rt::zeroed!(__Cr_tuple_ae173) }
 }
 
-// For operations that produce multiple results, we use `ProjectionOp` to
-// distinguish them.
+/// For operations that produce multiple results, we use `ProjectionOp` to
+/// distinguish them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProjectionOp {
@@ -187037,9 +187516,9 @@ pub mod object_is_op_input_assumptions {
 }
 
 impl ObjectIsOp {
-    // All type checks performed by this operator are regarding immutable
-    // properties. Therefore, it can be considered pure. Input assumptions,
-    // howerever, can rely on being scheduled after checks.
+    /// All type checks performed by this operator are regarding immutable
+    /// properties. Therefore, it can be considered pure. Input assumptions,
+    /// howerever, can rely on being scheduled after checks.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
         consumes: EffectDimensions { bits: 96 },
@@ -187158,8 +187637,8 @@ impl ObjectIsNumericValueOp {
         (*this).input_rep = input_rep;
     }
 
-    // Heap numbers are immutable, so reading from them is pure. We might rely on
-    // checks to assume that the input is a heap number.
+    /// Heap numbers are immutable, so reading from them is pure. We might rely on
+    /// checks to assume that the input is a heap number.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
         consumes: EffectDimensions { bits: 96 },
@@ -187205,7 +187684,7 @@ pub mod convert_op_kind {
 }
 
 impl ConvertOp {
-    // All properties/values we read are immutable.
+    /// All properties/values we read are immutable.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
         consumes: EffectDimensions { bits: 96 },
@@ -187274,7 +187753,7 @@ pub mod convert_untagged_to_js_primitive_op_input_interpretation {
 }
 
 impl ConvertUntaggedToJSPrimitiveOp {
-    // The input is untagged and the results are identityless primitives.
+    /// The input is untagged and the results are identityless primitives.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
         consumes: EffectDimensions { bits: 32 },
@@ -187344,8 +187823,8 @@ pub mod convert_word_to_smi_or_deopt_op_input_interpretation {
 }
 
 impl ConvertWordToSmiOrDeoptOp {
-    // We currently only convert Word representations to Smi or deopt. We need to
-    // change the effects if we add more kinds.
+    /// We currently only convert Word representations to Smi or deopt. We need to
+    /// change the effects if we add more kinds.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -187422,8 +187901,8 @@ pub mod convert_js_primitive_to_untagged_op_input_assumptions {
 }
 
 impl ConvertJSPrimitiveToUntaggedOp {
-    // This operation can read memory, but only immutable aspects, so it counts as
-    // pure.
+    /// This operation can read memory, but only immutable aspects, so it counts as
+    /// pure.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 64 },
@@ -187507,8 +187986,8 @@ pub mod convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind {
 }
 
 impl ConvertJSPrimitiveToUntaggedOrDeoptOp {
-    // This operation can read memory, but only immutable aspects, so it counts as
-    // pure.
+    /// This operation can read memory, but only immutable aspects, so it counts as
+    /// pure.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -187599,8 +188078,8 @@ pub mod truncate_js_primitive_to_untagged_op_input_assumptions {
 }
 
 impl TruncateJSPrimitiveToUntaggedOp {
-    // This operation can read memory, but only immutable aspects, so it counts as
-    // pure.
+    /// This operation can read memory, but only immutable aspects, so it counts as
+    /// pure.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 64 },
@@ -187903,8 +188382,8 @@ impl DoubleArrayMinMaxOp {
     }
 }
 
-// TODO(nicohartmann@): We should consider getting rid of the LoadFieldByIndex
-// operation.
+/// TODO(nicohartmann@): We should consider getting rid of the LoadFieldByIndex
+/// operation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadFieldByIndexOp {
@@ -188035,7 +188514,7 @@ pub struct DebugBreakOp {
 }
 
 impl DebugBreakOp {
-    // Prevent any reordering.
+    /// Prevent any reordering.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -188075,11 +188554,11 @@ pub struct DebugPrintOp {
 }
 
 impl DebugPrintOp {
-    // We just need to ensure that the debug print stays in the same block and
-    // observes the right memory state. It doesn't actually change control flow,
-    // but pretending so ensures the we do not remove the debug print even though
-    // it is unused. We assume that the debug print doesn't affect memory so that
-    // the scheduling of loads is not affected.
+    /// We just need to ensure that the debug print stays in the same block and
+    /// observes the right memory state. It doesn't actually change control flow,
+    /// but pretending so ensures the we do not remove the debug print even though
+    /// it is unused. We assume that the debug print doesn't affect memory so that
+    /// the scheduling of loads is not affected.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 67 },
         consumes: EffectDimensions { bits: 76 },
@@ -188559,7 +189038,7 @@ pub mod big_int_binop_op_kind {
 }
 
 impl BigIntBinopOp {
-    // These operations can deopt (abort), allocate and read immutable data.
+    /// These operations can deopt (abort), allocate and read immutable data.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -188856,11 +189335,11 @@ impl StringToCaseIntlOp {
     }
 }
 
-// Inlines the ASCII fast path of String.prototype.localeCompare. Lowering
-// emits a runtime check + byte-equality prefix loop, falling back to the
-// kStringFastLocaleCompare builtin on bailout. `left` and `right` are
-// V<Object>: the spec performs ToString on both, so non-strings flow through
-// the bailout.
+/// Inlines the ASCII fast path of String.prototype.localeCompare. Lowering
+/// emits a runtime check + byte-equality prefix loop, falling back to the
+/// kStringFastLocaleCompare builtin on bailout. `left` and `right` are
+/// V<Object>: the spec performs ToString on both, so non-strings flow through
+/// the bailout.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringLocaleCompareIntlOp {
@@ -188869,7 +189348,7 @@ pub struct StringLocaleCompareIntlOp {
 }
 
 impl StringLocaleCompareIntlOp {
-    // TODO(jgruber): Narrow effects when both inputs are known strings.
+    /// TODO(jgruber): Narrow effects when both inputs are known strings.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
@@ -189319,6 +189798,7 @@ impl StringOrOddballStrictEqualOp {
 pub struct ArgumentsLengthOp {
     pub base: FixedArityOperationT<0, ArgumentsLengthOp>,
     pub kind: ArgumentsLengthOp_Kind,
+    /// This field is unused for kind == kArguments.
     pub formal_parameter_count: i32,
 }
 
@@ -189566,7 +190046,7 @@ pub struct LoadStackArgumentOp {
 }
 
 impl LoadStackArgumentOp {
-    // Stack arguments are immutable, so reading them is pure.
+    /// Stack arguments are immutable, so reading them is pure.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 64 },
@@ -190301,7 +190781,7 @@ pub struct CheckMapsOp {
 }
 
 impl CheckMapsOp {
-    // TODO(tebbi): Map checks without map transitions have less effects.
+    /// TODO(tebbi): Map checks without map transitions have less effects.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
         consumes: EffectDimensions { bits: 109 },
@@ -190936,10 +191416,10 @@ impl CheckHomomorphicOp {
     }
 }
 
-// AssumeMaps are inserted after CheckMaps have been lowered, in order to keep
-// map information around and easily accessible for subsequent optimization
-// passes (Load Elimination for instance can then use those AssumeMap to
-// determine that some objects don't alias because they have different maps).
+/// AssumeMaps are inserted after CheckMaps have been lowered, in order to keep
+/// map information around and easily accessible for subsequent optimization
+/// passes (Load Elimination for instance can then use those AssumeMap to
+/// determine that some objects don't alias because they have different maps).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssumeMapOp {
@@ -190948,7 +191428,7 @@ pub struct AssumeMapOp {
 }
 
 impl AssumeMapOp {
-    // AssumeMap should not be scheduled before the preceding CheckMaps
+    /// AssumeMap should not be scheduled before the preceding CheckMaps
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 65 },
         consumes: EffectDimensions { bits: 76 },
@@ -190997,7 +191477,7 @@ pub struct CheckedClosureOp {
 }
 
 impl CheckedClosureOp {
-    // We only check immutable aspects of the incoming value.
+    /// We only check immutable aspects of the incoming value.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -191281,11 +191761,11 @@ impl FastApiCallOp {
         unused_padding_2: 0,
     };
 
-    // There are three inputs that are not parameters, the frame state, the data
-    // argument, and the context.
+    /// There are three inputs that are not parameters, the frame state, the data
+    /// argument, and the context.
     pub const kNumNonParamInputs: i32 = 3;
 
-    // The outputs are produced by the `DidntThrow` operation.
+    /// The outputs are produced by the `DidntThrow` operation.
     #[inline]
     pub unsafe fn outputs_rep(this: *const Self) -> base_Vector_d161b<RegisterRepresentation> {
         base_Vector_d161b::<RegisterRepresentation>::new()
@@ -192315,7 +192795,7 @@ impl FastApiCallOp {
         )
     }
 
-    // out_reps[0] is always word32.
+    /// out_reps[0] is always word32.
     #[inline]
     pub unsafe fn options(this: *const Self) -> tuple_919a {
         tuple_919a::new__And_0_FastApiCallParameters_ptr_ref(
@@ -192375,7 +192855,7 @@ pub struct EnsureWritableFastElementsOp {
 }
 
 impl EnsureWritableFastElementsOp {
-    // TODO(tebbi): Can we have more precise effects here?
+    /// TODO(tebbi): Can we have more precise effects here?
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
@@ -192416,7 +192896,7 @@ pub struct MaybeGrowFastElementsOp {
 }
 
 impl MaybeGrowFastElementsOp {
-    // TODO(tebbi): Can we have more precise effects here?
+    /// TODO(tebbi): Can we have more precise effects here?
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
@@ -192680,7 +193160,7 @@ pub struct CommentOp {
 }
 
 impl CommentOp {
-    // Comments should not be removed.
+    /// Comments should not be removed.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 0 },
@@ -193026,8 +193506,8 @@ impl IsNullOp {
     }
 }
 
-// Traps on a null input, otherwise returns the input, type-cast to the
-// respective non-nullable type.
+/// Traps on a null input, otherwise returns the input, type-cast to the
+/// respective non-nullable type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssertNotNullOp {
@@ -193037,7 +193517,7 @@ pub struct AssertNotNullOp {
 }
 
 impl AssertNotNullOp {
-    // Lowers to a trap and inherits {TrapIf}'s effects.
+    /// Lowers to a trap and inherits {TrapIf}'s effects.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -193530,10 +194010,10 @@ impl AssertNotNullOp {
     }
 }
 
-// The runtime type (RTT) is a value representing a concrete type (in this case
-// heap-type). The canonical RTTs are implicitly created values and invisible to
-// the user in wasm-gc MVP. (See
-// https://github.com/WebAssembly/gc/blob/main/proposals/gc/MVP.md#runtime-types)
+/// The runtime type (RTT) is a value representing a concrete type (in this case
+/// heap-type). The canonical RTTs are implicitly created values and invisible to
+/// the user in wasm-gc MVP. (See
+/// https://github.com/WebAssembly/gc/blob/main/proposals/gc/MVP.md#runtime-types)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RttCanonOp {
@@ -194578,9 +195058,9 @@ impl WasmTypeCastOp {
     }
 }
 
-// Annotate a value with a wasm type.
-// This is a helper operation to propagate type information from the graph
-// builder to type-based optimizations and will then be removed.
+/// Annotate a value with a wasm type.
+/// This is a helper operation to propagate type information from the graph
+/// builder to type-based optimizations and will then be removed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTypeAnnotationOp {
@@ -194627,11 +195107,11 @@ impl WasmTypeAnnotationOp {
     }
 }
 
-// Identity operation that carries a pre-call FrameState for JS-to-Wasm wrapper
-// inlining. Emitted before the Call for each numeric wasm argument so the
-// wasm-in-js-inlining reducer can extract the FrameState and pass it to
-// parameter conversion builtins, allowing correct lazy deoptimization when a
-// JSReceiver triggers valueOf (crbug.com/493307329).
+/// Identity operation that carries a pre-call FrameState for JS-to-Wasm wrapper
+/// inlining. Emitted before the Call for each numeric wasm argument so the
+/// wasm-in-js-inlining reducer can extract the FrameState and pass it to
+/// parameter conversion builtins, allowing correct lazy deoptimization when a
+/// JSReceiver triggers valueOf (crbug.com/493307329).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProcessWasmArgumentOp {
@@ -194639,9 +195119,9 @@ pub struct ProcessWasmArgumentOp {
 }
 
 impl ProcessWasmArgumentOp {
-    // Pure identity operation: carries a frame state for the reducer to extract,
-    // but has no runtime effects. Gets dead-code eliminated after the reducer
-    // unwraps it.
+    /// Pure identity operation: carries a frame state for the reducer to extract,
+    /// but has no runtime effects. Gets dead-code eliminated after the reducer
+    /// unwraps it.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 0 },
@@ -194756,9 +195236,9 @@ pub struct ExternConvertAnyOp {
 }
 
 impl ExternConvertAnyOp {
-    // Cares about non-null values actually being non-null. We could eliminate
-    // the dependency on "checks" if we marked this as a trapping instruction
-    // when necessary.
+    /// Cares about non-null values actually being non-null. We could eliminate
+    /// the dependency on "checks" if we marked this as a trapping instruction
+    /// when necessary.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
         consumes: EffectDimensions { bits: 64 },
@@ -194812,6 +195292,7 @@ impl ExternConvertAnyOp {
 #[derive(Clone, Copy)]
 pub struct StructGetOp {
     pub base: OperationT<StructGetOp>,
+    /// `false` only for unsigned i8/i16 accesses.
     pub is_signed: bool,
     pub null_check: CheckForNull,
     pub type_: *const StructType,
@@ -194821,12 +195302,13 @@ pub struct StructGetOp {
 }
 
 impl StructGetOp {
-    // We represent `ref.get_desc` as a special form of StructGetOp, because
-    // the concept is so similar: have an object, load a value from it.
+    /// We represent `ref.get_desc` as a special form of StructGetOp, because
+    /// the concept is so similar: have an object, load a value from it.
     pub const kDescFieldIndex: i32 = -1;
 
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects {
+        // This should not float above a protective null check.
         let mut result = OpEffects::new().CanDependOnChecks().CanReadMemory();
         if (*this).null_check == kWithNullCheck {
             // This may trap.
@@ -195477,8 +195959,8 @@ impl StructGetOp {
 #[derive(Clone, Copy)]
 pub struct StructSetOp {
     pub base: OperationT<StructSetOp>,
-    // TODO(jkummerow): If we stored the ValueType here, that would save a few
-    // lookups later.
+    /// TODO(jkummerow): If we stored the ValueType here, that would save a few
+    /// lookups later.
     pub type_index: ModuleTypeIndex,
     pub type_: *const StructType,
     pub field_index: i32,
@@ -195501,8 +195983,8 @@ impl StructSetOp {
     pub unsafe fn set_kind(&mut self, value: StructSetOp_Kind) { rt::bits_set(&raw mut self.bits, 1, 1, value as u8) }
 }
 
-// Initialization has stricter OpEffects limiting e.g. the rescheduling of the
-// operation.
+/// Initialization has stricter OpEffects limiting e.g. the rescheduling of the
+/// operation.
 pub type StructSetOp_Kind = u8;
 pub mod struct_set_op_kind {
     pub const kInitialize: u8 = 0;
@@ -195512,6 +195994,7 @@ pub mod struct_set_op_kind {
 impl StructSetOp {
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects {
+        // This should not float above a protective null check.
         let mut result = OpEffects::new().CanDependOnChecks().CanWriteMemory();
         if (*this).kind() == struct_set_op_kind::kInitialize {
             result = result.CanDoRawHeapAccess();
@@ -196204,6 +196687,7 @@ pub struct StructAtomicRMWOp {
 impl StructAtomicRMWOp {
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects {
+        // This should not float above a protective null check.
         let mut result = OpEffects::new().CanDependOnChecks().CanReadMemory().CanWriteMemory();
         if (*this).null_check == kWithNullCheck {
             // This may trap.
@@ -196892,13 +197376,15 @@ pub struct ArrayGetOp {
     pub is_signed: bool,
     pub array_type: *const ArrayType,
     pub memory_order: __Cr_optional_15d95<u8>,
+    /// Currently only used for TSAN.
     pub shared_base: StrongAlias<SharedFlagTag, bool>,
 }
 
 impl ArrayGetOp {
-    // ArrayGetOp may never trap as it is always protected by a length check.
+    /// ArrayGetOp may never trap as it is always protected by a length check.
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects {
+        // This should not float above a protective null/length check.
         let mut result = OpEffects::new().CanDependOnChecks().CanReadMemory();
         if (*this).memory_order.base.base.base.base.base.__Cr_has_value_const_bef97() {
             // Pretending that the op can write prevents reordering / GVN.
@@ -196974,8 +197460,8 @@ pub struct ArraySetOp {
     pub kind: ArraySetOp_Kind,
 }
 
-// Initialization has stricter OpEffects limiting e.g. the rescheduling of the
-// operation.
+/// Initialization has stricter OpEffects limiting e.g. the rescheduling of the
+/// operation.
 pub type ArraySetOp_Kind = bool;
 pub mod array_set_op_kind {
     pub const kInitialize: bool = false;
@@ -196985,6 +197471,7 @@ pub mod array_set_op_kind {
 impl ArraySetOp {
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects {
+        // This should not float above a protective null/length check.
         let mut result = OpEffects::new().CanDependOnChecks().CanWriteMemory();
         if (*this).kind == array_set_op_kind::kInitialize {
             result = result.CanDoRawHeapAccess();
@@ -197071,6 +197558,7 @@ pub struct ArrayAtomicRMWOp {
 impl ArrayAtomicRMWOp {
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects {
+        // This should not float above a protective null check.
         OpEffects::new().CanDependOnChecks().CanReadMemory().CanWriteMemory()
     }
 
@@ -197740,12 +198228,14 @@ impl ArrayAtomicRMWOp {
 pub struct ArrayLengthOp {
     pub base: OperationT<ArrayLengthOp>,
     pub null_check: CheckForNull,
+    /// Currently only used for TSAN.
     pub shared_base: StrongAlias<SharedFlagTag, bool>,
 }
 
 impl ArrayLengthOp {
     #[inline]
     pub unsafe fn Effects(this: *const Self) -> OpEffects {
+        // This should not float above a protective null check.
         let mut result = OpEffects::new().CanDependOnChecks().CanReadMemory();
         if (*this).null_check == kWithNullCheck {
             // This may trap.
@@ -198381,9 +198871,9 @@ impl WasmRefFuncOp {
     }
 }
 
-// Casts a JavaScript string to a flattened wtf16 string.
-// TODO(14108): Can we optimize stringref operations without adding this as a
-// special operations?
+/// Casts a JavaScript string to a flattened wtf16 string.
+/// TODO(14108): Can we optimize stringref operations without adding this as a
+/// special operations?
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringAsWtf16Op {
@@ -198426,8 +198916,8 @@ impl StringAsWtf16Op {
     pub unsafe fn options(this: *const Self) -> __Cr_tuple_ae173 { rt::zeroed!(__Cr_tuple_ae173) }
 }
 
-// Takes a flattened string and extracts the first string pointer, the base
-// offset and the character width shift.
+/// Takes a flattened string and extracts the first string pointer, the base
+/// offset and the character width shift.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringPrepareForGetCodeUnitOp {
@@ -198537,10 +199027,11 @@ impl Simd128ConstantOp {
 #[derive(Clone, Copy)]
 pub struct Simd128BinopOp {
     pub base: FixedArityOperationT<2, Simd128BinopOp>,
+    // clang-format on
     pub kind: Simd128BinopOp_Kind,
 }
 
-// clang-format off
+/// clang-format off
 pub type Simd128BinopOp_Kind = u8;
 pub mod simd128_binop_op_kind {
     pub const kI8x16Eq: u8 = 0;
@@ -198674,6 +199165,7 @@ impl Simd128BinopOp {
     #[inline]
     pub unsafe fn IsCommutative(kind: Simd128BinopOp_Kind) -> bool {
         match kind {
+            // TODO(14108): Explicitly list all commutative SIMD operations.
             simd128_binop_op_kind::kI64x2Add
             | simd128_binop_op_kind::kI32x4Add
             | simd128_binop_op_kind::kI16x8Add
@@ -199010,10 +199502,11 @@ impl Simd128BinopOp {
 #[derive(Clone, Copy)]
 pub struct Simd128UnaryOp {
     pub base: FixedArityOperationT<1, Simd128UnaryOp>,
+    // clang-format on
     pub kind: Simd128UnaryOp_Kind,
 }
 
-// clang-format off
+/// clang-format off
 pub type Simd128UnaryOp_Kind = u8;
 pub mod simd128_unary_op_kind {
     pub const kS128Not: u8 = 0;
@@ -199992,11 +200485,11 @@ impl Simd128MoveLaneOp {
     }
 }
 
-// If `mode` is `kLoad`, load a value from `base() + index() + offset`, whose
-// size is determinded by `lane_kind`, and return the Simd128 `value()` with
-// the lane specified by `lane_kind` and `lane` replaced with the loaded value.
-// If `mode` is `kStore`, extract the lane specified by `lane` with size
-// `lane_kind` from `value()`, and store it to `base() + index() + offset`.
+/// If `mode` is `kLoad`, load a value from `base() + index() + offset`, whose
+/// size is determinded by `lane_kind`, and return the Simd128 `value()` with
+/// the lane specified by `lane_kind` and `lane` replaced with the loaded value.
+/// If `mode` is `kStore`, extract the lane specified by `lane` with size
+/// `lane_kind` from `value()`, and store it to `base() + index() + offset`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Simd128LaneMemoryOp {
@@ -200014,7 +200507,7 @@ pub mod simd128_lane_memory_op_mode {
     pub const kStore: bool = true;
 }
 
-// The values encode the element_size_log2.
+/// The values encode the element_size_log2.
 pub type Simd128LaneMemoryOp_LaneKind = u8;
 pub mod simd128_lane_memory_op_lane_kind {
     pub const k8: u8 = 0;
@@ -200114,16 +200607,16 @@ impl Simd128LaneMemoryOp {
     }
 }
 
-// Load a value from `base() + index() + offset`, whose size is determinded by
-// `transform_kind`, and generate a Simd128 value as follows:
-// - From 8x8S to 32x2U (extend kinds), the loaded value has size 8. It is
-//   interpreted as a vector of values according to the size of the kind, which
-//   populate the even lanes of the generated value. The odd lanes are zero- or
-//   sign-extended according to the kind.
-// - For splat kinds, the loaded value's size is determined by the kind, all
-//   lanes of the generated value are populated with the loaded value.
-// - For "zero" kinds, the loaded value's size is determined by the kind, and
-//   the generated value zero-extends the loaded value.
+/// Load a value from `base() + index() + offset`, whose size is determinded by
+/// `transform_kind`, and generate a Simd128 value as follows:
+/// - From 8x8S to 32x2U (extend kinds), the loaded value has size 8. It is
+///   interpreted as a vector of values according to the size of the kind, which
+///   populate the even lanes of the generated value. The odd lanes are zero- or
+///   sign-extended according to the kind.
+/// - For splat kinds, the loaded value's size is determined by the kind, all
+///   lanes of the generated value are populated with the loaded value.
+/// - For "zero" kinds, the loaded value's size is determined by the kind, and
+///   the generated value zero-extends the loaded value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Simd128LoadTransformOp {
@@ -200205,9 +200698,9 @@ impl Simd128LoadTransformOp {
     }
 }
 
-// Takes two Simd128 inputs and generates a Simd128 value. The 8-bit lanes of
-// both inputs are numbered 0-31, and each output 8-bit lane is selected from
-// among the input lanes according to `shuffle`.
+/// Takes two Simd128 inputs and generates a Simd128 value. The 8-bit lanes of
+/// both inputs are numbered 0-31, and each output 8-bit lane is selected from
+/// among the input lanes according to `shuffle`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Simd128ShuffleOp {
@@ -200313,9 +200806,9 @@ impl Simd128ShuffleOp {
     }
 }
 
-// Load from memory and write the result into two registers, the first
-// containing the even numbered elements and the other containing the odd
-// elements.
+/// Load from memory and write the result into two registers, the first
+/// containing the even numbered elements and the other containing the odd
+/// elements.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Simd128LoadPairDeinterleaveOp {
@@ -200572,10 +201065,11 @@ impl Simd256LoadTransformOp {
 #[derive(Clone, Copy)]
 pub struct Simd256UnaryOp {
     pub base: FixedArityOperationT<1, Simd256UnaryOp>,
+    // clang-format on
     pub kind: Simd256UnaryOp_Kind,
 }
 
-// clang-format off
+/// clang-format off
 pub type Simd256UnaryOp_Kind = u8;
 pub mod simd256_unary_op_kind {
     pub const kS256Not: u8 = 0;
@@ -200658,10 +201152,11 @@ impl Simd256UnaryOp {
 #[derive(Clone, Copy)]
 pub struct Simd256BinopOp {
     pub base: FixedArityOperationT<2, Simd256BinopOp>,
+    // clang-format on
     pub kind: Simd256BinopOp_Kind,
 }
 
-// clang-format off
+/// clang-format off
 pub type Simd256BinopOp_Kind = u8;
 pub mod simd256_binop_op_kind {
     pub const kI8x32Eq: u8 = 0;
@@ -201232,7 +201727,7 @@ impl LoadStackPointerOp {
         );
     }
 
-    // TODO(nicohartmann@): Review effects.
+    /// TODO(nicohartmann@): Review effects.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
         consumes: EffectDimensions { bits: 12 },
@@ -201262,7 +201757,7 @@ pub struct SetStackPointerOp {
 }
 
 impl SetStackPointerOp {
-    // TODO(nicohartmann@): Review effects.
+    /// TODO(nicohartmann@): Review effects.
     pub const effects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
@@ -206641,6 +207136,8 @@ pub static kOperationSizeDividedBySizeofOpIndexTable: rt::Const<[usize; 188]> = 
 ]);
 
 impl Operation {
+    /// The inputs are stored adjacent in memory, right behind the `Operation`
+    /// object.
     #[inline]
     pub unsafe fn inputs(this: *const Self) -> base_Vector_d161b<OpIndex> {
         // This is actually undefined behavior, since we use the `this` pointer to
@@ -206695,7 +207192,6 @@ impl Operation {
         }
     }
 
-    // static
     #[inline]
     pub unsafe fn StorageSlotCount(opcode: Opcode, input_count: usize) -> usize {
         let size =
@@ -208244,14 +208740,14 @@ pub unsafe fn ShouldSkipOperation(op: *const Operation) -> bool {
     (*op).saturated_use_count.Is(0) && !Operation::IsRequiredWhenUnused(op)
 }
 
-// All parameters that are not OpIndex and should thus not count towards the
-// "input_count" of the operations.
+/// All parameters that are not OpIndex and should thus not count towards the
+/// "input_count" of the operations.
 #[inline]
 pub unsafe fn input_count_T_11227<T: Copy>(p1: T) -> usize { 0 }
 
-// TODO(42203211): The first parameter should be just DirectHandle<T> and
-// MaybeDirectHandle<T> but now it does not compile with implicit Handle to
-// DirectHandle conversions.
+/// TODO(42203211): The first parameter should be just DirectHandle<T> and
+/// MaybeDirectHandle<T> but now it does not compile with implicit Handle to
+/// DirectHandle conversions.
 #[inline]
 pub unsafe fn input_count_T_11237<T: Copy>(p1: T) -> usize { 0 }
 
@@ -208331,7 +208827,7 @@ pub unsafe fn input_count_optional_AtomicMemoryOrder(p1: __Cr_optional_15d95<u8>
 #[inline]
 pub unsafe fn input_count_ModuleTypeIndex(p1: ModuleTypeIndex) -> usize { 0 }
 
-// All parameters that are OpIndex-like (ie, OpIndex, and OpIndex containers)
+/// All parameters that are OpIndex-like (ie, OpIndex, and OpIndex containers)
 #[inline]
 pub unsafe fn input_count_OpIndex(p1: OpIndex) -> usize { 1 }
 
@@ -208353,6 +208849,10 @@ pub unsafe fn CreateOperation_AbortCSADcheckOp_V_String_(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut AbortCSADcheckOp;
     AbortCSADcheckOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208369,6 +208869,10 @@ pub unsafe fn CreateOperation_AllocateOp_1183(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut AllocateOp;
     AllocateOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208383,6 +208887,10 @@ pub unsafe fn CreateOperation_ArgumentsLengthOp_Kind_i32(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ArgumentsLengthOp;
     ArgumentsLengthOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208422,6 +208930,10 @@ pub unsafe fn CreateOperation_AtomicRMWOp_f41a(
         args_9,
         args_10,
     );
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208448,6 +208960,10 @@ pub unsafe fn CreateOperation_1ee2(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut AtomicWord32PairOp;
     AtomicWord32PairOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208466,6 +208982,10 @@ pub unsafe fn CreateOperation_BigIntBinopOp_b646(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut BigIntBinopOp;
     BigIntBinopOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208482,6 +209002,10 @@ pub unsafe fn CreateOperation_6d09(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut BigIntComparisonOp;
     BigIntComparisonOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208495,6 +209019,10 @@ pub unsafe fn CreateOperation_BigIntUnaryOp_V_BigInt_Kind(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut BigIntUnaryOp;
     BigIntUnaryOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208509,6 +209037,10 @@ pub unsafe fn CreateOperation_e537(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut BitcastWord32PairToFloat64Op;
     BitcastWord32PairToFloat64Op::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208527,6 +209059,10 @@ pub unsafe fn CreateOperation_BranchOp_c239(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut BranchOp;
     BranchOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208547,6 +209083,10 @@ pub unsafe fn CreateOperation_CallOp_0adb(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut CallOp;
     CallOp::ctor(op, args, args_3, args_4, args_5, args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208556,6 +209096,10 @@ pub unsafe fn CreateOperation_CatchBlockBeginOp(storage: *mut SmallVector_usize_
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut CatchBlockBeginOp;
     CatchBlockBeginOp::ctor(op);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208576,6 +209120,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ChangeOp;
     ChangeOp::ctor(op, V_Untagged::new_T::<FloatWithBits<N>>(args), args_3, args_4, args_5.base, args_6.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208596,6 +209144,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ChangeOp;
     ChangeOp::ctor(op, V_Untagged::new_T::<FloatWithBits<N>>(args), args_3, args_4, args_5.base, args_6.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208616,6 +209168,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ChangeOp;
     ChangeOp::ctor(op, V_Untagged::new_T::<WordWithBits<N>>(args), args_3, args_4, args_5.base, args_6.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208636,6 +209192,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumpt
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ChangeOp;
     ChangeOp::ctor(op, V_Untagged::new_T::<WordWithBits<N>>(args), args_3, args_4, args_5.base, args_6.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208656,6 +209216,10 @@ pub unsafe fn CreateOperation_ChangeOrDeoptOp_8a11(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ChangeOrDeoptOp;
     ChangeOrDeoptOp::ctor(op, args, args_3, args_4, args_5, &raw const args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208675,6 +209239,10 @@ pub unsafe fn CreateOperation_17d9(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut CheckEqualsInternalizedStringOp;
     CheckEqualsInternalizedStringOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208708,6 +209276,10 @@ pub unsafe fn CreateOperation_5b57(
         args_7,
         &raw const args_8,
     );
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208730,6 +209302,10 @@ pub unsafe fn CreateOperation_CheckMapsOp_ccb6(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut CheckMapsOp;
     CheckMapsOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208748,6 +209324,10 @@ pub unsafe fn CreateOperation_be1f(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut CheckTurboshaftTypeOfOp;
     CheckTurboshaftTypeOfOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208764,6 +209344,10 @@ pub unsafe fn CreateOperation_CheckedClosureOp_faee(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut CheckedClosureOp;
     CheckedClosureOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208776,6 +209360,10 @@ pub unsafe fn CreateOperation_CommentOp_const_i8_ptr(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut CommentOp;
     CommentOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208792,6 +209380,10 @@ pub unsafe fn CreateOperation_CompareMapsOp_acaa(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut CompareMapsOp;
     CompareMapsOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208810,6 +209402,10 @@ pub unsafe fn CreateOperation_ComparisonOp_a2aa(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ComparisonOp;
     ComparisonOp::ctor(op, V::<Any>::new_OpIndex(args), V::<Any>::new_OpIndex(args_3), args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208834,6 +209430,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_Float
         args_4,
         args_5.base,
     );
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208852,6 +209452,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ComparisonOp;
     ComparisonOp::ctor(op, V::<Any>::new_T::<T>(args), V::<Any>::new_T::<T>(args_3), args_4, args_5.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208865,6 +209469,10 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_usize(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new(args_3));
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208879,6 +209487,10 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_7b60(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_ExternalReference(args_3));
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208893,6 +209505,10 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_Float32(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_Float32(args_3));
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208907,6 +209523,10 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_Float64(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_Float64(args_3));
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208921,6 +209541,10 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_c8bb(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_Handle_HeapObject(args_3));
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208935,6 +209559,10 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_Tagged_Smi(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, ConstantOp_Storage::new_Tagged_Smi(args_3));
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208948,6 +209576,10 @@ pub unsafe fn CreateOperation_ConstantOp_Kind_Storage(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConstantOp;
     ConstantOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208967,6 +209599,10 @@ pub unsafe fn CreateOperation_ef3f(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConvertJSPrimitiveToObjectOp;
     ConvertJSPrimitiveToObjectOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -208984,6 +209620,10 @@ pub unsafe fn CreateOperation_57bb(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConvertJSPrimitiveToUntaggedOp;
     ConvertJSPrimitiveToUntaggedOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209009,6 +209649,10 @@ pub unsafe fn CreateOperation_13bd(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConvertJSPrimitiveToUntaggedOrDeoptOp;
     ConvertJSPrimitiveToUntaggedOrDeoptOp::ctor(op, args, args_3, args_4, args_5, args_6, &raw const args_7);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209025,6 +209669,10 @@ pub unsafe fn CreateOperation_ConvertOp_V_Object_Kind_Kind(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConvertOp;
     ConvertOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209046,6 +209694,10 @@ pub unsafe fn CreateOperation_d2bb(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConvertUntaggedToJSPrimitiveOp;
     ConvertUntaggedToJSPrimitiveOp::ctor(op, args, args_3, args_4, args_5, args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209067,6 +209719,10 @@ pub unsafe fn CreateOperation_e9e2(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ConvertWordToSmiOrDeoptOp;
     ConvertWordToSmiOrDeoptOp::ctor(op, args, args_3, args_4, args_5, &raw const args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209076,6 +209732,10 @@ pub unsafe fn CreateOperation_DebugBreakOp(storage: *mut SmallVector_usize_32) -
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut DebugBreakOp;
     DebugBreakOp::ctor(op);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209094,6 +209754,10 @@ pub unsafe fn CreateOperation_DeoptimizeIfOp_976d(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut DeoptimizeIfOp;
     DeoptimizeIfOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209107,6 +209771,10 @@ pub unsafe fn CreateOperation_DeoptimizeOp_e73a(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut DeoptimizeOp;
     DeoptimizeOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209121,6 +209789,10 @@ pub unsafe fn CreateOperation_205f(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut DoubleArrayMinMaxOp;
     DoubleArrayMinMaxOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209135,6 +209807,10 @@ pub unsafe fn CreateOperation_9623(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut EnsureWritableFastElementsOp;
     EnsureWritableFastElementsOp::ctor(op, args.base, args_3.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209157,6 +209833,10 @@ pub unsafe fn CreateOperation_FastApiCallOp_233e(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut FastApiCallOp;
     FastApiCallOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209173,6 +209853,10 @@ pub unsafe fn CreateOperation_b381(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut FindOrderedHashEntryOp;
     FindOrderedHashEntryOp::ctor(op, args.base, V::<WordWithBits<32>>::new_OpIndex(args_3), args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209186,6 +209870,10 @@ pub unsafe fn CreateOperation_622b(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Float64SameValueOp;
     Float64SameValueOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209210,6 +209898,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_Float
         args_4,
         args_5,
     );
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209226,6 +209918,10 @@ pub unsafe fn CreateOperation_FloatIsOp_6e65(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut FloatIsOp;
     FloatIsOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209242,6 +209938,10 @@ pub unsafe fn CreateOperation_FloatRepresentation<const N: usize>(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut FloatUnaryOp;
     FloatUnaryOp::ctor(op, V::<Float>::new_T::<FloatWithBits<N>>(args), args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209254,6 +209954,10 @@ pub unsafe fn CreateOperation_FrameConstantOp_Kind(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut FrameConstantOp;
     FrameConstantOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209270,6 +209974,10 @@ pub unsafe fn CreateOperation_FrameStateOp_de82(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut FrameStateOp;
     FrameStateOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209282,6 +209990,10 @@ pub unsafe fn CreateOperation_b538(storage: *mut SmallVector_usize_32) -> *mut G
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut GetContinuationPreservedEmbedderDataOp;
     GetContinuationPreservedEmbedderDataOp::ctor(op);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209295,6 +210007,10 @@ pub unsafe fn CreateOperation_GotoOp_Block_ptr_bool(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut GotoOp;
     GotoOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209311,6 +210027,10 @@ pub unsafe fn CreateOperation_JSStackCheckOp_adf9(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut JSStackCheckOp;
     JSStackCheckOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209331,6 +210051,10 @@ pub unsafe fn CreateOperation_3f87(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadDataViewElementOp;
     LoadDataViewElementOp::ctor(op, args.base, args_3.base, args_4.base, args_5.base, args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209359,6 +210083,10 @@ pub unsafe fn CreateOperation_af33(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadDictionaryFieldOp;
     LoadDictionaryFieldOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, &raw const args_8, args_9, args_10);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209372,6 +210100,10 @@ pub unsafe fn CreateOperation_f2cf(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadExternalPointerOp;
     LoadExternalPointerOp::ctor(op, args, TagRange::new(args_3));
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209385,6 +210117,10 @@ pub unsafe fn CreateOperation_cd7a(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadFieldByIndexOp;
     LoadFieldByIndexOp::ctor(op, args.base, args_3.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209397,6 +210133,10 @@ pub unsafe fn CreateOperation_LoadMessageOp_V_Word64(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadMessageOp;
     LoadMessageOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209421,6 +210161,10 @@ pub unsafe fn CreateOperation_LoadOp_OpIndex_ef9d(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadOp;
     LoadOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209430,6 +210174,10 @@ pub unsafe fn CreateOperation_LoadRootRegisterOp(storage: *mut SmallVector_usize
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadRootRegisterOp;
     LoadRootRegisterOp::ctor(op);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209443,6 +210191,10 @@ pub unsafe fn CreateOperation_65b1(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadStackArgumentOp;
     LoadStackArgumentOp::ctor(op, args.base, args_3.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209452,6 +210204,10 @@ pub unsafe fn CreateOperation_LoadStackPointerOp(storage: *mut SmallVector_usize
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadStackPointerOp;
     LoadStackPointerOp::ctor(op);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209472,6 +210228,10 @@ pub unsafe fn CreateOperation_3a4f(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadTrustedPointerOp;
     LoadTrustedPointerOp::ctor(op, args, args_3, args_4, args_5, args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209492,6 +210252,10 @@ pub unsafe fn CreateOperation_a2bc(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut LoadTypedElementOp;
     LoadTypedElementOp::ctor(op, args, args_3.base, args_4.base, args_5.base, args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209504,6 +210268,10 @@ pub unsafe fn CreateOperation_MajorGCForCompilerTestingOp(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut MajorGCForCompilerTestingOp;
     MajorGCForCompilerTestingOp::ctor(op);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209516,6 +210284,10 @@ pub unsafe fn CreateOperation_MakeTupleOp_Vector_const_V_Any(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut MakeTupleOp;
     MakeTupleOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209540,6 +210312,10 @@ pub unsafe fn CreateOperation_8661(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut MaybeGrowFastElementsOp;
     MaybeGrowFastElementsOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, &raw const args_8);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209552,6 +210328,10 @@ pub unsafe fn CreateOperation_MemoryBarrierOp_372a(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut MemoryBarrierOp;
     MemoryBarrierOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209568,6 +210348,10 @@ pub unsafe fn CreateOperation_febc(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut NewArgumentsElementsOp;
     NewArgumentsElementsOp::ctor(op, args.base, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209584,6 +210368,10 @@ pub unsafe fn CreateOperation_NewArrayOp_d312(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut NewArrayOp;
     NewArrayOp::ctor(op, args.base, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209600,6 +210388,10 @@ pub unsafe fn CreateOperation_NewConsStringOp_1f10(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut NewConsStringOp;
     NewConsStringOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209616,6 +210408,10 @@ pub unsafe fn CreateOperation_60ad(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ObjectIsNumericValueOp;
     ObjectIsNumericValueOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209632,6 +210428,10 @@ pub unsafe fn CreateOperation_ObjectIsOp_c965(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ObjectIsOp;
     ObjectIsOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209641,6 +210441,10 @@ pub unsafe fn CreateOperation_OsrValueOp_i32(storage: *mut SmallVector_usize_32,
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut OsrValueOp;
     OsrValueOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209665,6 +210469,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
         args_4,
         args_5,
     );
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209681,6 +210489,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRep
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut OverflowCheckedUnaryOp;
     OverflowCheckedUnaryOp::ctor(op, V::<Word>::new_T::<WordWithBits<N>>(args), args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209697,6 +210509,10 @@ pub unsafe fn CreateOperation_ParameterOp_i32_d238(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ParameterOp;
     ParameterOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209710,6 +210526,10 @@ pub unsafe fn CreateOperation_PendingLoopPhiOp_c24f(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut PendingLoopPhiOp;
     PendingLoopPhiOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209723,6 +210543,10 @@ pub unsafe fn CreateOperation_PhiOp_0e1b(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut PhiOp;
     PhiOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209736,6 +210560,10 @@ pub unsafe fn CreateOperation_PrepareForLoopOp_49dc(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut PrepareForLoopOp;
     PrepareForLoopOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209752,6 +210580,10 @@ pub unsafe fn CreateOperation_ProjectionOp_038f(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ProjectionOp;
     ProjectionOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209761,6 +210593,10 @@ pub unsafe fn CreateOperation_RetainOp_V_Object(storage: *mut SmallVector_usize_
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut RetainOp;
     RetainOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209774,6 +210610,10 @@ pub unsafe fn CreateOperation_ReturnOp_08ff(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ReturnOp;
     ReturnOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209787,6 +210627,10 @@ pub unsafe fn CreateOperation_RttCanonOp_e8bd(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut RttCanonOp;
     RttCanonOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209799,6 +210643,10 @@ pub unsafe fn CreateOperation_RuntimeAbortOp_AbortReason(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut RuntimeAbortOp;
     RuntimeAbortOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209815,6 +210663,10 @@ pub unsafe fn CreateOperation_SameValueOp_c1b4(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut SameValueOp;
     SameValueOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209837,6 +210689,10 @@ pub unsafe fn CreateOperation_SmallVector_usize_32_ref_V_Word32_T_T_RegisterR<T:
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut SelectOp;
     SelectOp::ctor(op, args, V::<Any>::new_T::<T>(args_3), V::<Any>::new_T::<U>(args_4), args_5, args_6, args_7);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209859,6 +210715,10 @@ pub unsafe fn CreateOperation_SelectOp_3491(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut SelectOp;
     SelectOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209874,6 +210734,10 @@ pub unsafe fn CreateOperation_bd7f(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut SetContinuationPreservedEmbedderDataOp;
     SetContinuationPreservedEmbedderDataOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209886,6 +210750,10 @@ pub unsafe fn CreateOperation_SetStackPointerOp_V_Word64(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut SetStackPointerOp;
     SetStackPointerOp::ctor(op, args.base);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209904,6 +210772,10 @@ pub unsafe fn CreateOperation_ShiftOp_V_Word_d2fd(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ShiftOp;
     ShiftOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209922,6 +210794,10 @@ pub unsafe fn CreateOperation_SmallVector_usize_32_ref_T_V_Word32_Kind_WordRe<co
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut ShiftOp;
     ShiftOp::ctor(op, V::<Word>::new_T::<WordWithBits<N>>(args), args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209938,6 +210814,10 @@ pub unsafe fn CreateOperation_Simd128BinopOp_fdc3(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Simd128BinopOp;
     Simd128BinopOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209954,6 +210834,10 @@ pub unsafe fn CreateOperation_b11a(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Simd128ExtractLaneOp;
     Simd128ExtractLaneOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209972,6 +210856,10 @@ pub unsafe fn CreateOperation_6102(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Simd128ReplaceLaneOp;
     Simd128ReplaceLaneOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -209988,6 +210876,10 @@ pub unsafe fn CreateOperation_Simd128ShiftOp_49fd(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Simd128ShiftOp;
     Simd128ShiftOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210001,6 +210893,10 @@ pub unsafe fn CreateOperation_Simd128SplatOp_V_Any_Kind(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Simd128SplatOp;
     Simd128SplatOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210019,6 +210915,10 @@ pub unsafe fn CreateOperation_Simd128TernaryOp_14a6(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Simd128TernaryOp;
     Simd128TernaryOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210032,6 +210932,10 @@ pub unsafe fn CreateOperation_Simd128TestOp_V_Simd128_Kind(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Simd128TestOp;
     Simd128TestOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210045,6 +210949,10 @@ pub unsafe fn CreateOperation_Simd128UnaryOp_V_Simd128_Kind(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Simd128UnaryOp;
     Simd128UnaryOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210059,6 +210967,10 @@ pub unsafe fn CreateOperation_e086(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StackPointerGreaterThanOp;
     StackPointerGreaterThanOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210075,6 +210987,10 @@ pub unsafe fn CreateOperation_StackSlotOp_i32_i32_bool(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StackSlotOp;
     StackSlotOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210088,6 +211004,10 @@ pub unsafe fn CreateOperation_StaticAssertOp_dcd2(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StaticAssertOp;
     StaticAssertOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210110,6 +211030,10 @@ pub unsafe fn CreateOperation_a736(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StoreDataViewElementOp;
     StoreDataViewElementOp::ctor(op, args.base, args_3.base, args_4.base, args_5, args_6.base, args_7);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210123,6 +211047,10 @@ pub unsafe fn CreateOperation_StoreMessageOp_V_Word64_V_Object(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StoreMessageOp;
     StoreMessageOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210155,6 +211083,10 @@ pub unsafe fn CreateOperation_StoreOp_OpIndex_a619(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StoreOp;
     StoreOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11, args_12);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210177,6 +211109,10 @@ pub unsafe fn CreateOperation_e653(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StoreTypedElementOp;
     StoreTypedElementOp::ctor(op, args, args_3.base, args_4.base, args_5.base, args_6, args_7);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210193,6 +211129,10 @@ pub unsafe fn CreateOperation_StringAtOp_7605(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringAtOp;
     StringAtOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210209,6 +211149,10 @@ pub unsafe fn CreateOperation_f600(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringComparisonOp;
     StringComparisonOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210225,6 +211169,10 @@ pub unsafe fn CreateOperation_StringConcatOp_eae4(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringConcatOp;
     StringConcatOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210238,6 +211186,10 @@ pub unsafe fn CreateOperation_4593(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringFromCodePointAtOp;
     StringFromCodePointAtOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210254,6 +211206,10 @@ pub unsafe fn CreateOperation_StringIndexOfOp_829a(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringIndexOfOp;
     StringIndexOfOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210266,6 +211222,10 @@ pub unsafe fn CreateOperation_StringLengthOp_V_String_(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringLengthOp;
     StringLengthOp::ctor(op, args);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210291,6 +211251,10 @@ pub unsafe fn CreateOperation_b25b(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringLocaleCompareIntlOp;
     StringLocaleCompareIntlOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210309,6 +211273,10 @@ pub unsafe fn CreateOperation_8726(
         V::<HeapObject>::new_T::<String_>(args),
         V::<HeapObject>::new_T::<String_>(args_3),
     );
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210325,6 +211293,10 @@ pub unsafe fn CreateOperation_f5ee(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringSubstringOp;
     StringSubstringOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210345,6 +211317,10 @@ pub unsafe fn CreateOperation_d92b(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut StringToCaseIntlOp;
     StringToCaseIntlOp::ctor(op, args, args_3, args_4, args_5, args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210363,6 +211339,10 @@ pub unsafe fn CreateOperation_SwitchOp_cc92(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut SwitchOp;
     SwitchOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210381,6 +211361,10 @@ pub unsafe fn CreateOperation_TaggedBitcastOp_e256(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TaggedBitcastOp;
     TaggedBitcastOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210397,6 +211381,10 @@ pub unsafe fn CreateOperation_TailCallOp_918d(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TailCallOp;
     TailCallOp::ctor(op, args.base, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210422,6 +211410,10 @@ pub unsafe fn CreateOperation_39dd(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TransitionAndStoreArrayElementOp;
     TransitionAndStoreArrayElementOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210436,6 +211428,10 @@ pub unsafe fn CreateOperation_437e(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TransitionElementsKindOp;
     TransitionElementsKindOp::ctor(op, args.base, &raw const args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210457,6 +211453,10 @@ pub unsafe fn CreateOperation_4a6f(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TransitionElementsKindOrCheckMapOp;
     TransitionElementsKindOrCheckMapOp::ctor(op, args, args_3, args_4, &raw const args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210475,6 +211475,10 @@ pub unsafe fn CreateOperation_TrapIfOp_0d06(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TrapIfOp;
     TrapIfOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210494,6 +211498,10 @@ pub unsafe fn CreateOperation_ad7c(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TruncateJSPrimitiveToUntaggedOp;
     TruncateJSPrimitiveToUntaggedOp::ctor(op, args, args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210515,6 +211523,10 @@ pub unsafe fn CreateOperation_7281(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TruncateJSPrimitiveToWord32OrDeoptOp;
     TruncateJSPrimitiveToWord32OrDeoptOp::ctor(op, args, args_3, args_4, &raw const args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210533,6 +211545,10 @@ pub unsafe fn CreateOperation_TryChangeOp_734a(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TryChangeOp;
     TryChangeOp::ctor(op, args, args_3, args_4, args_5);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210546,6 +211562,10 @@ pub unsafe fn CreateOperation_fe05(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut TypedArrayLengthOp;
     TypedArrayLengthOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210555,6 +211575,10 @@ pub unsafe fn CreateOperation_UnreachableOp(storage: *mut SmallVector_usize_32) 
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut UnreachableOp;
     UnreachableOp::ctor(op);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210568,6 +211592,10 @@ pub unsafe fn CreateOperation_7d0d(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut WeakCollectionGetOp;
     WeakCollectionGetOp::ctor(op, args, args_3);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210588,6 +211616,10 @@ pub unsafe fn CreateOperation_4901(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut Word32PairBinopOp;
     Word32PairBinopOp::ctor(op, args, args_3, args_4, args_5, args_6);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210613,6 +211645,10 @@ pub unsafe fn CreateOperation_6a55(
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut WordBinopDeoptOnOverflowOp;
     WordBinopDeoptOnOverflowOp::ctor(op, args, args_3, args_4, args_5, args_6, args_7, args_8);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210637,6 +211673,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordR
         args_4,
         args_5,
     );
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -210653,6 +211693,10 @@ pub unsafe fn turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRep
     SmallVector_usize_32::base_resize_usize_0a733(storage, size);
     let op = SmallVector_usize_32::data(storage) as *mut WordUnaryOp;
     WordUnaryOp::ctor(op, V::<Word>::new_T::<WordWithBits<N>>(args), args_3, args_4);
+    // Checking that the {input_count} we computed is at least the actual
+    // input_count of the operation. {input_count} could be greater in the case of
+    // OptionalOpIndex: they count for 1 input when computing {input_count} here,
+    // but in Operations, they only count for 1 input when they are valid.
     op
 }
 
@@ -211481,9 +212525,9 @@ pub unsafe fn VisitOperation_Lambda(op: *const Operation, f: *mut HashGraphForPG
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// DecideObjectIsSmi tries to figure out if an OpIndex can be a Smi or not. For
-// instance, a SmiConstant is always a Smi, and a HeapObject constant is never a
-// Smi.
+/// DecideObjectIsSmi tries to figure out if an OpIndex can be a Smi or not. For
+/// instance, a SmiConstant is always a Smi, and a HeapObject constant is never a
+/// Smi.
 pub type IsSmiDecision = u8;
 pub mod is_smi_decision {
     pub const kUnknown: u8 = 0;

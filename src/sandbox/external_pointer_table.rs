@@ -44,6 +44,10 @@ use crate::src::sandbox::segmented_table::{
 use crate::src::sandbox::tagged_payload::TaggedPayload;
 
 impl ExternalPointerTableEntry {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Make this entry an external pointer entry containing the given pointer
+    /// tagged with the given tag.
     #[inline]
     pub unsafe fn MakeExternalPointerEntry(
         this: *mut Self,
@@ -51,6 +55,7 @@ impl ExternalPointerTableEntry {
         tag: ExternalPointerTag,
         mark_as_alive: bool,
     ) {
+        // The 2nd most significant byte must be empty as we store the tag in int.
         let mut new_payload = TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::new::<
             {
                 TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kPayloadShift_13cbe
@@ -69,6 +74,10 @@ impl ExternalPointerTableEntry {
         __atomic_base_42d4::store(&raw mut (*this).payload_.base, new_payload, memory_order_release);
     }
 
+    /// Load and untag the external pointer stored in this entry.
+    /// This entry must be an external pointer entry.
+    /// If the specified tag doesn't match the actual tag of this entry, the
+    /// resulting pointer will be invalid and cannot be dereferenced.
     #[inline]
     pub unsafe fn GetExternalPointer(this: *const Self, tag_range: TagRange) -> usize {
         let payload = __atomic_base_42d4::__Cr_load_memory_order_const_a0a8f(
@@ -78,6 +87,7 @@ impl ExternalPointerTableEntry {
         payload.Untag_ExternalPointerTagRange(tag_range)
     }
 
+    /// Returns true if this entry contains an external pointer with the given tag.
     #[inline]
     pub unsafe fn HasExternalPointer(this: *const Self, tag_range: TagRange) -> bool {
         let payload = __atomic_base_42d4::__Cr_load_memory_order_const_a0a8f(
@@ -87,8 +97,13 @@ impl ExternalPointerTableEntry {
         payload.IsTaggedWithTagIn::<{ TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagMask_cbbd2 }, { TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagShift_26930 }>(tag_range)
     }
 
+    /// Exchanges the external pointer stored in this entry with the provided one.
+    /// Returns the old external pointer. This entry must be an external pointer
+    /// entry. If the provided tag doesn't match the tag of the old entry, the
+    /// returned pointer will be invalid.
     #[inline]
     pub unsafe fn ExchangeExternalPointer(this: *mut Self, value: usize, tag: ExternalPointerTag) -> usize {
+        // The 2nd most significant byte must be empty as we store the tag in int.
         let mut old_payload = __atomic_base_42d4::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).payload_.base,
             memory_order_relaxed,
@@ -118,11 +133,15 @@ impl ExternalPointerTableEntry {
         }
     }
 
+    /// Tag and store the given external pointer in this entry.
+    /// This entry must be an external pointer entry.
     #[inline]
     pub unsafe fn SetExternalPointer(this: *mut Self, value: usize, tag: ExternalPointerTag) {
         Self::ExchangeExternalPointer(this, value, tag);
     }
 
+    /// Load the tag of the external pointer stored in this entry.
+    /// This entry must be an external pointer entry.
     #[inline]
     pub unsafe fn GetExternalPointerTag(this: *const Self) -> ExternalPointerTag {
         let payload = __atomic_base_42d4::__Cr_load_memory_order_const_a0a8f(
@@ -132,6 +151,8 @@ impl ExternalPointerTableEntry {
         payload.ExtractTag::<{ TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagMask_cbbd2 }, { TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagShift_26930 }>()
     }
 
+    /// Returns the address of the managed resource contained in this entry or
+    /// nullptr if this entry does not reference a managed resource.
     #[inline]
     pub unsafe fn ExtractManagedResourceOrNull(this: *const Self) -> usize {
         let payload = __atomic_base_42d4::__Cr_load_memory_order_const_a0a8f(
@@ -145,6 +166,8 @@ impl ExternalPointerTableEntry {
         kNullAddress
     }
 
+    /// Invalidate the entry. Any access to a zapped entry will result in an
+    /// invalid pointer that will crash upon dereference.
     #[inline]
     pub unsafe fn MakeZappedEntry(this: *mut Self) {
         let new_payload = TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::new::<
@@ -158,6 +181,8 @@ impl ExternalPointerTableEntry {
         __atomic_base_42d4::store(&raw mut (*this).payload_.base, new_payload, memory_order_relaxed);
     }
 
+    /// Make this entry a freelist entry, containing the index of the next entry
+    /// on the freelist.
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
         // The next freelist entry is stored in the lower bits of the entry.
@@ -172,6 +197,10 @@ impl ExternalPointerTableEntry {
         __atomic_base_42d4::store(&raw mut (*this).payload_.base, new_payload, memory_order_relaxed);
     }
 
+    /// Get the index of the next entry on the freelist. This method may be
+    /// called even when the entry is not a freelist entry. However, the result
+    /// is only valid if this is a freelist entry. This behaviour is required
+    /// for efficient entry allocation, see TryAllocateEntryFromFreelist.
     #[inline]
     pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> __Cr_optional_15d95<u32> {
         let payload = __atomic_base_42d4::__Cr_load_memory_order_const_a0a8f(
@@ -181,6 +210,8 @@ impl ExternalPointerTableEntry {
         payload.ExtractFreelistLink::<{ TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagMask_cbbd2 }, { TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagShift_26930 }, { TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kFreeEntryTag_f5229 }, { TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kPayloadMask_3c905 }, { TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kPayloadShift_13cbe }>()
     }
 
+    /// Mark this entry as alive during table garbage collection. Returns true if
+    /// the entry transitioned from un-marked to marked, and false otherwise.
     #[inline]
     pub unsafe fn Mark(this: *mut Self, tag_range: TagRange) -> bool {
         let mut old_payload = __atomic_base_42d4::__Cr_load_memory_order_const_a0a8f(
@@ -188,6 +219,9 @@ impl ExternalPointerTableEntry {
             memory_order_relaxed,
         );
         loop {
+            // Some entry types (e.g. ArrayBufferExtension) are managed and require that
+            // the EPT mark bit and the speicifc type handling (e.g. marking an
+            // ArrayBufferExtension) stay in sync.
             rt::check!(old_payload.IsTaggedWithTagIn::<{ TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagMask_cbbd2 }, { TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagShift_26930 }>(tag_range), V8_Fatal, c"old_payload.IsTaggedWithTagIn(tag_range)");
             if old_payload.HasMarkBitSet::<{ TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kMarkBit_fed9b }>() {
                 return false;
@@ -209,6 +243,8 @@ impl ExternalPointerTableEntry {
         }
     }
 
+    /// Make this entry an evacuation entry containing the address of the handle to
+    /// the entry being evacuated.
     #[inline]
     pub unsafe fn MakeEvacuationEntry(this: *mut Self, handle_location: usize) {
         let new_payload = TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::new::<
@@ -222,12 +258,16 @@ impl ExternalPointerTableEntry {
         __atomic_base_42d4::store(&raw mut (*this).payload_.base, new_payload, memory_order_relaxed);
     }
 
+    /// Move the content of this entry into the provided entry, possibly clearing
+    /// the marking bit. Used during table compaction and during promotion.
+    /// Invalidates the source entry.
     #[inline]
     pub unsafe fn Evacuate(this: *mut Self, dest: *mut Self, mode: EvacuateMarkMode) {
         let mut payload = __atomic_base_42d4::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).payload_.base,
             memory_order_relaxed,
         );
+        // We expect to only evacuate entries containing external pointers.
         match mode {
             evacuate_mark_mode::kLeaveUnmarked => {
                 rt::check!(!payload.HasMarkBitSet::<{ TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kMarkBit_fed9b }>(), V8_Fatal, c"!payload.HasMarkBitSet()");
@@ -248,6 +288,9 @@ impl ExternalPointerTableEntry {
 }
 
 impl ExternalPointerTable {
+    /// Retrieves the entry referenced by the given handle.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Get(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
         let index = Self::HandleToIndex(handle);
@@ -257,6 +300,9 @@ impl ExternalPointerTable {
         )
     }
 
+    /// Sets the entry referenced by the given handle.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Set(this: *mut Self, handle: u32, value: usize, tag: ExternalPointerTag) {
         let index = Self::HandleToIndex(handle);
@@ -268,6 +314,11 @@ impl ExternalPointerTable {
         );
     }
 
+    /// Exchanges the entry referenced by the given handle with the given value,
+    /// returning the previous value. The same tag is applied both to decode the
+    /// previous value and encode the given value.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Exchange(this: *mut Self, handle: u32, value: usize, tag: ExternalPointerTag) -> usize {
         let index = Self::HandleToIndex(handle);
@@ -279,6 +330,9 @@ impl ExternalPointerTable {
         )
     }
 
+    /// Retrieves the tag used for the entry referenced by the given handle.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn GetTag(this: *const Self, handle: u32) -> ExternalPointerTag {
         let index = Self::HandleToIndex(handle);
@@ -287,6 +341,7 @@ impl ExternalPointerTable {
         )
     }
 
+    /// Invalidates the entry referenced by the given handle.
     #[inline]
     pub unsafe fn Zap(this: *mut Self, handle: u32) {
         // Zapping the null entry is a nop. This is useful as we reset the handle of
@@ -302,6 +357,10 @@ impl ExternalPointerTable {
         ));
     }
 
+    /// Allocates a new entry in the given space. The caller must provide the
+    /// initial value and tag for the entry.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn AllocateAndInitializeEntry(
         this: *mut Self,
@@ -326,6 +385,14 @@ impl ExternalPointerTable {
         handle
     }
 
+    /// Marks the specified entry as alive.
+    ///
+    /// If the space to which the entry belongs is currently being compacted, this
+    /// may also mark the entry for evacuation for which the location of the
+    /// handle is required. See the comments about the compaction algorithm for
+    /// more details.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Mark(
         this: *mut Self,
@@ -339,6 +406,13 @@ impl ExternalPointerTable {
             return;
         }
         let index = Self::HandleToIndex(handle);
+        // In legitimate execution, host objects only reference handles allocated in
+        // their own EPT space (e.g. young host -> young space, old host -> old
+        // space).
+        //
+        // Space membership is not security-critical for the sandbox as it merely
+        // creates corruptions that can already appear by swapping around untrusted
+        // handles.
         // Bail out in case the entry was already marked.
         if !ExternalPointerTableEntry::Mark(
             SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(&raw mut (*this).base.base.base, index),
@@ -353,6 +427,8 @@ impl ExternalPointerTable {
         CompactibleExternalEntityTable::<ExternalPointerTableEntry>::internal_MaybeCreateEvacuationEntry_Space_ptr_u32_usize_8a64e(this as *mut CompactibleExternalEntityTable<ExternalPointerTableEntry>, space as *mut CompactibleExternalEntityTable_Space<ExternalPointerTableEntry>, index, handle_location);
     }
 
+    /// Evacuate the specified entry from one space to another, updating the handle
+    /// location in place and returning the valid evacuated handle.
     #[inline]
     pub unsafe fn Evacuate(
         this: *mut Self,
@@ -408,6 +484,10 @@ impl ExternalPointerTable {
                 TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kTagShift_26930
             },
         >(kNullAddress, kExternalPointerZappedEntryTag);
+        // In legitimate execution, handles and slots are 1:1, so exactly one thread
+        // evacuates this entry. Atomically claim and zap the young entry. If multiple
+        // handles point to the same entry (due to sandbox heap corruption), the CAS
+        // fails and safely traps via SBXCHECK.
         rt::check!(
             __atomic_base_42d4::compare_exchange_strong(
                 &raw mut (*SegmentedTable::<ExternalPointerTableEntry, 536870912>::at(
@@ -454,21 +534,18 @@ impl ExternalPointerTable {
         new_handle
     }
 
-    // static
     #[inline]
     pub unsafe fn IsValidHandle(handle: u32) -> bool {
         let index = handle.wrapping_shr(kExternalPointerIndexShift);
         handle == index.wrapping_shl(kExternalPointerIndexShift)
     }
 
-    // static
     #[inline]
     pub unsafe fn HandleToIndex(handle: u32) -> u32 {
         let index = handle.wrapping_shr(kExternalPointerIndexShift);
         index
     }
 
-    // static
     #[inline]
     pub unsafe fn IndexToHandle(index: u32) -> u32 {
         let handle = index.wrapping_shl(kExternalPointerIndexShift);
@@ -477,8 +554,20 @@ impl ExternalPointerTable {
 }
 
 impl ExternalPointerTable_Space {
+    /// During table compaction, we may record the addresses of fields
+    /// containing external pointer handles (if they are evacuation candidates).
+    /// As such, if such a field is invalidated (for example because the host
+    /// object is converted to another object type), we need to be notified of
+    /// that. Note that we do not need to care about "re-validated" fields here:
+    /// if an external pointer field is first converted to different kind of
+    /// field, then again converted to a external pointer field, then it will be
+    /// re-initialized, at which point it will obtain a new entry in the
+    /// external pointer table which cannot be a candidate for evacuation.
     #[inline]
     pub unsafe fn NotifyExternalPointerFieldInvalidated(this: *mut Self, field_address: usize, tag_range: TagRange) {
+        // We do not currently support invalidating fields containing managed
+        // external pointers. If this is ever needed, we would probably need to free
+        // the managed object here as we may otherwise fail to do so during sweeping.
         CompactibleExternalEntityTable_Space::<ExternalPointerTableEntry>::AddInvalidatedField(
             this as *mut CompactibleExternalEntityTable_Space<ExternalPointerTableEntry>,
             field_address,
@@ -487,6 +576,8 @@ impl ExternalPointerTable_Space {
 }
 
 impl ExternalPointerTable_ManagedResource {
+    /// This method must be called before destroying the external resource.
+    /// When the sandbox is enabled, it will take care of zapping its EPT entry.
     #[inline]
     pub unsafe fn ZapExternalPointerTableEntry(this: *mut Self) {
         if !(*this).owning_table_.is_null() {
@@ -495,6 +586,9 @@ impl ExternalPointerTable_ManagedResource {
         (*this).ept_entry_ = kNullExternalPointerHandle;
     }
 
+    /// Clears the EPT entry's pointer to kNullAddress while preserving its tag
+    /// and mark bit, and unlinks this resource from the entry. Used when a
+    /// resource is retired while its owning heap object may remain reachable.
     #[inline]
     pub unsafe fn ClearExternalPointerTableEntry(this: *mut Self) {
         if !(*this).owning_table_.is_null() && (*this).ept_entry_ != kNullExternalPointerHandle {
@@ -542,6 +636,14 @@ impl ExternalPointerTable {
         ));
         if addr != 0 {
             let resource = addr as *mut ExternalPointerTable_ManagedResource;
+            // This can currently only happen during snapshot stress mode as we cannot
+            // normally serialized managed resources. In snapshot stress mode, the new
+            // isolate will be destroyed and the old isolate (really, the old isolate's
+            // external pointer table) therefore effectively retains ownership of the
+            // resource. As such, we need to save and restore the relevant fields of
+            // the external resource. Once the external pointer table itself destroys
+            // the managed resource when freeing the corresponding table entry, this
+            // workaround can be removed again.
             (*resource).ept_entry_ = kNullExternalPointerHandle;
         }
     }
@@ -591,6 +693,7 @@ impl ExternalEntityTableCompactionTraits_ExternalPointerTableEntry {
 }
 
 impl ExternalPointerTable {
+    /// Initializes all slots in the RO space from pre-existing artifacts.
     pub unsafe fn SetUpFromReadOnlyArtifacts(
         this: *mut Self,
         read_only_space: *mut ExternalPointerTable_Space,
@@ -611,18 +714,18 @@ impl ExternalPointerTable {
     }
 }
 
-// An iterator over a set of sets of segments that returns a total ordering of
-// segments in highest to lowest address order.  This lets us easily build a
-// sorted singly-linked freelist.
-//
-// When given a single set of segments, it's the same as iterating over
-// std::set<Segment> in reverse order.
-//
-// With multiple segment sets, we still produce a total order.  Sets are
-// annotated so that we can associate some data with their segments.  This is
-// useful when evacuating the young ExternalPointerTable::Space into the old
-// generation in a major collection, as both spaces could have been compacting,
-// with different starts to the evacuation area.
+/// An iterator over a set of sets of segments that returns a total ordering of
+/// segments in highest to lowest address order.  This lets us easily build a
+/// sorted singly-linked freelist.
+///
+/// When given a single set of segments, it's the same as iterating over
+/// std::set<Segment> in reverse order.
+///
+/// With multiple segment sets, we still produce a total order.  Sets are
+/// annotated so that we can associate some data with their segments.  This is
+/// useful when evacuating the young ExternalPointerTable::Space into the old
+/// generation in a major collection, as both spaces could have been compacting,
+/// with different starts to the evacuation area.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SegmentsIterator_Segment_CompactionResult {
@@ -725,6 +828,22 @@ impl SegmentsIterator_Segment_CompactionResult_Stream {
 }
 
 impl ExternalPointerTable {
+    /// Evacuate all segments from from_space to to_space, leaving from_space empty
+    /// with an empty free list.  Then free unmarked entries, finishing compaction
+    /// if it was running, and collecting freed entries onto to_space's free list.
+    ///
+    /// The from_space will be left empty with an empty free list.
+    ///
+    /// This method must only be called while mutator threads are stopped as it is
+    /// not safe to allocate table entries while the table is being swept.
+    ///
+    /// SweepAndCompact is the same as EvacuateAndSweepAndCompact, except without
+    /// the evacuation phase.
+    ///
+    /// Sweep is the same as SweepAndCompact, but assumes that compaction was not
+    /// running.
+    ///
+    /// Returns the number of live entries after sweeping.
     pub unsafe fn EvacuateAndSweepAndCompact(
         this: *mut Self,
         space: *mut ExternalPointerTable_Space,
@@ -893,6 +1012,12 @@ impl ExternalPointerTable {
         Self::SweepAndCompact(this, space, counters)
     }
 
+    /// Verifies that all entries in the given space are valid.
+    ///
+    /// In practice, this means that every active entry must point to a valid
+    /// (e.g. not freed or corrupted) object of the expected type. As a general
+    /// rule, the table must be in a consistent state (and so pass verification)
+    /// whenever we can execute JS or Wasm code.
     pub unsafe fn Verify(this: *mut Self, isolate: *mut Isolate, space: *mut ExternalPointerTable_Space) {
         ExternalEntityTable::<ExternalPointerTableEntry, 536870912>::internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_3ff99(&raw mut (*this).base.base, space as *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>, ExternalPointerTable_Verify_Lambda { this_: this });
     }
@@ -918,29 +1043,35 @@ impl ExternalPointerTable_Verify_Lambda {
             return;
         }
         let pointer = payload.Untag_ExternalPointerTag(tag);
-        if pointer == kNullAddress {}
+        if pointer == kNullAddress {
+            return;
+        }
+        // We don't know the C++ type of the referenced object, so we cannot do
+        // much verification on it. What we can do is try to load the first byte of
+        // the object (we assume we don't have zero-sized objects). This way, we
+        // can at least detect issues like use-after-free on ASan builds.
     }
 }
 
-// *
-// The entries of an ExternalPointerTable.
-//
-// Each entry consists of a single pointer-sized word containing the external
-// pointer, the marking bit, and a type tag. An entry can either be:
-// - A "regular" entry, containing the external pointer together with a type
-//   tag and the marking bit in the unused upper bits, or
-// - A freelist entry, tagged with the kExternalPointerFreeEntryTag and
-//   containing the index of the next free entry in the lower 32 bits, or
-// - An evacuation entry, tagged with the kExternalPointerEvacuationEntryTag
-//   and containing the address of the ExternalPointerSlot referencing the
-//   entry that will be evacuated into this entry. See the compaction
-//   algorithm overview for more details about these entries.
+/// *
+/// The entries of an ExternalPointerTable.
+///
+/// Each entry consists of a single pointer-sized word containing the external
+/// pointer, the marking bit, and a type tag. An entry can either be:
+/// - A "regular" entry, containing the external pointer together with a type
+///   tag and the marking bit in the unused upper bits, or
+/// - A freelist entry, tagged with the kExternalPointerFreeEntryTag and
+///   containing the index of the next free entry in the lower 32 bits, or
+/// - An evacuation entry, tagged with the kExternalPointerEvacuationEntryTag
+///   and containing the address of the ExternalPointerSlot referencing the
+///   entry that will be evacuated into this entry. See the compaction
+///   algorithm overview for more details about these entries.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerTableEntry {
-    // ExternalPointerTable entries consist of a single pointer-sized word
-    // containing a tag and marking bit together with the actual content (e.g. an
-    // external pointer).
+    /// ExternalPointerTable entries consist of a single pointer-sized word
+    /// containing a tag and marking bit together with the actual content (e.g. an
+    /// external pointer).
     pub payload_: atomic_26d2,
 }
 
@@ -991,8 +1122,8 @@ impl ExternalPointerTableEntry {
     }
 }
 
-// *
-// Trait used to implement table compaction for ExternalPointerTableEntry.
+/// *
+/// Trait used to implement table compaction for ExternalPointerTableEntry.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalEntityTableCompactionTraits_ExternalPointerTableEntry {
@@ -1003,72 +1134,72 @@ impl ExternalEntityTableCompactionTraits_ExternalPointerTableEntry {
     pub const kNullHandle: u32 = kNullExternalPointerHandle;
 }
 
-// *
-// A table storing pointers to objects outside the V8 heap.
-//
-// When V8_ENABLE_SANDBOX, its primary use is for pointing to objects outside
-// the sandbox, as described below.
-// When V8_COMPRESS_POINTERS, external pointer tables are used to store all
-// tagged external pointer fields as 32-bit handles, reducing object size and
-// easing alignment requirements in heap object fields via indirection.
-//
-// A table's role for the V8 Sandbox:
-// --------------------------------
-// An external pointer table provides the basic mechanisms to ensure
-// memory-safe access to objects located outside the sandbox, but referenced
-// from within it. When an external pointer table is used, objects located
-// inside the sandbox reference outside objects through indices into the table.
-//
-// Type safety can be ensured by using type-specific tags for the external
-// pointers. These tags will be ORed into the unused top bits of the pointer
-// when storing them and will be ANDed away when loading the pointer later
-// again. If a pointer of the wrong type is accessed, some of the top bits will
-// remain in place, rendering the pointer inaccessible.
-//
-// Temporal memory safety is achieved through garbage collection of the table,
-// which ensures that every entry is either an invalid pointer or a valid
-// pointer pointing to a live object.
-//
-// Spatial memory safety can, if necessary, be ensured either by storing the
-// size of the referenced object together with the object itself outside the
-// sandbox, or by storing both the pointer and the size in one (double-width)
-// table entry.
-//
-// Table memory management:
-// ------------------------
-// The garbage collection algorithm works as follows:
-// - One bit of every entry is reserved for the marking bit.
-// - Every store to an entry automatically sets the marking bit when ORing
-//   with the tag. This avoids the need for write barriers.
-// - Every load of an entry automatically removes the marking bit when ANDing
-//   with the inverted tag.
-// - When the GC marking visitor finds a live object with an external pointer,
-//   it marks the corresponding entry as alive through Mark(), which sets the
-//   marking bit using an atomic CAS operation.
-// - When marking is finished, SweepAndCompact() iterates over a Space once
-//   while the mutator is stopped and builds a freelist from all dead entries
-//   while also possibly clearing the marking bit from any live entry.
-//
-// Generational collection for tables:
-// -----------------------------------
-// Young-generation objects with external pointer slots allocate their
-// ExternalPointerTable entries in a spatially partitioned young external
-// pointer space.  There are two different mechanisms:
-// - When using the semi-space nursery, promoting an object evacuates its EPT
-//   entries to the old external pointer space.
-// - For the in-place MinorMS nursery, possibly-concurrent marking populates
-//   the SURVIVOR_TO_EXTERNAL_POINTER remembered sets.  In the pause, promoted
-//   objects use this remembered set to evacuate their EPT entries to the old
-//   external pointer space.  Survivors have their EPT entries are left in
-//   place.
-// In a full collection, segments from the young EPT space are eagerly promoted
-// during the pause, leaving the young generation empty.
-//
-// Table compaction:
-// -----------------
-// Additionally, the external pointer table supports compaction.
-// For details about the compaction algorithm see the
-// CompactibleExternalEntityTable class.
+/// *
+/// A table storing pointers to objects outside the V8 heap.
+///
+/// When V8_ENABLE_SANDBOX, its primary use is for pointing to objects outside
+/// the sandbox, as described below.
+/// When V8_COMPRESS_POINTERS, external pointer tables are used to store all
+/// tagged external pointer fields as 32-bit handles, reducing object size and
+/// easing alignment requirements in heap object fields via indirection.
+///
+/// A table's role for the V8 Sandbox:
+/// --------------------------------
+/// An external pointer table provides the basic mechanisms to ensure
+/// memory-safe access to objects located outside the sandbox, but referenced
+/// from within it. When an external pointer table is used, objects located
+/// inside the sandbox reference outside objects through indices into the table.
+///
+/// Type safety can be ensured by using type-specific tags for the external
+/// pointers. These tags will be ORed into the unused top bits of the pointer
+/// when storing them and will be ANDed away when loading the pointer later
+/// again. If a pointer of the wrong type is accessed, some of the top bits will
+/// remain in place, rendering the pointer inaccessible.
+///
+/// Temporal memory safety is achieved through garbage collection of the table,
+/// which ensures that every entry is either an invalid pointer or a valid
+/// pointer pointing to a live object.
+///
+/// Spatial memory safety can, if necessary, be ensured either by storing the
+/// size of the referenced object together with the object itself outside the
+/// sandbox, or by storing both the pointer and the size in one (double-width)
+/// table entry.
+///
+/// Table memory management:
+/// ------------------------
+/// The garbage collection algorithm works as follows:
+/// - One bit of every entry is reserved for the marking bit.
+/// - Every store to an entry automatically sets the marking bit when ORing
+///   with the tag. This avoids the need for write barriers.
+/// - Every load of an entry automatically removes the marking bit when ANDing
+///   with the inverted tag.
+/// - When the GC marking visitor finds a live object with an external pointer,
+///   it marks the corresponding entry as alive through Mark(), which sets the
+///   marking bit using an atomic CAS operation.
+/// - When marking is finished, SweepAndCompact() iterates over a Space once
+///   while the mutator is stopped and builds a freelist from all dead entries
+///   while also possibly clearing the marking bit from any live entry.
+///
+/// Generational collection for tables:
+/// -----------------------------------
+/// Young-generation objects with external pointer slots allocate their
+/// ExternalPointerTable entries in a spatially partitioned young external
+/// pointer space.  There are two different mechanisms:
+/// - When using the semi-space nursery, promoting an object evacuates its EPT
+///   entries to the old external pointer space.
+/// - For the in-place MinorMS nursery, possibly-concurrent marking populates
+///   the SURVIVOR_TO_EXTERNAL_POINTER remembered sets.  In the pause, promoted
+///   objects use this remembered set to evacuate their EPT entries to the old
+///   external pointer space.  Survivors have their EPT entries are left in
+///   place.
+/// In a full collection, segments from the young EPT space are eagerly promoted
+/// during the pause, leaving the young generation empty.
+///
+/// Table compaction:
+/// -----------------
+/// Additionally, the external pointer table supports compaction.
+/// For details about the compaction algorithm see the
+/// CompactibleExternalEntityTable class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerTable {
@@ -1080,7 +1211,7 @@ impl ExternalPointerTable {
     pub unsafe fn new() -> Self { Self { base: CompactibleExternalEntityTable::<ExternalPointerTableEntry>::new() } }
 }
 
-// The Spaces used by an ExternalPointerTable.
+/// The Spaces used by an ExternalPointerTable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerTable_Space {
@@ -1102,7 +1233,7 @@ impl ExternalPointerTable_Space {
         );
     }
 
-    // Not atomic.  Mutators and concurrent marking must be paused.
+    /// Not atomic.  Mutators and concurrent marking must be paused.
     #[inline]
     pub unsafe fn AssertEmpty(this: *mut Self) {
         rt::check!(
@@ -1115,21 +1246,21 @@ impl ExternalPointerTable_Space {
     }
 }
 
-// A resource outside of the V8 heap whose lifetime is tied to something
-// inside the V8 heap. This class makes that relationship explicit.
-//
-// Knowing about such objects is important for the sandbox to guarantee
-// memory safety. In particular, it is necessary to prevent issues where the
-// external resource is destroyed before the entry in the
-// ExternalPointerTable (EPT) that references it is freed. In that case, the
-// EPT entry would then contain a dangling pointer which could be abused by
-// an attacker to cause a use-after-free outside of the sandbox.
-//
-// Currently, this is solved by remembering the EPT entry in the external
-// object and zapping/invalidating it when the resource is destroyed. An
-// alternative approach that might be preferable in the future would be to
-// destroy the external resource only when the EPT entry is freed. This would
-// avoid the need to manually keep track of the entry, for example.
+/// A resource outside of the V8 heap whose lifetime is tied to something
+/// inside the V8 heap. This class makes that relationship explicit.
+///
+/// Knowing about such objects is important for the sandbox to guarantee
+/// memory safety. In particular, it is necessary to prevent issues where the
+/// external resource is destroyed before the entry in the
+/// ExternalPointerTable (EPT) that references it is freed. In that case, the
+/// EPT entry would then contain a dangling pointer which could be abused by
+/// an attacker to cause a use-after-free outside of the sandbox.
+///
+/// Currently, this is solved by remembering the EPT entry in the external
+/// object and zapping/invalidating it when the resource is destroyed. An
+/// alternative approach that might be preferable in the future would be to
+/// destroy the external resource only when the EPT entry is freed. This would
+/// avoid the need to manually keep track of the entry, for example.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerTable_ManagedResource {

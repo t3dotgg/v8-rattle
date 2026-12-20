@@ -27,7 +27,11 @@ pub static Deoptimizer_kLazyDeoptExitSize: rt::Const<i32> = rt::Const::new(4);
 pub static Deoptimizer_kAdaptShadowStackOffsetToSubtract: rt::Const<i32> = rt::Const::new(0);
 
 impl Deoptimizer {
-    // static
+    /// Overwrites the code range from start to end with trapping instructions. The
+    /// RelocIterator is needed to avoid overwriting GC-relevant reloc info. If the
+    /// GC-relevant code segments get overwritten with zap values, the GC would
+    /// interpret the zap value as references and behave incorrectly. Note that the
+    /// GC may access the code object concurrently to code zapping.
     pub unsafe fn ZapCode(start: usize, end: usize, it: *mut RelocIterator) {
         let _rwx_write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Patch jump to deopt trampoline".as_ptr()));
         let kExtra: i32 = 32;
@@ -76,7 +80,8 @@ impl Deoptimizer {
         FlushInstructionCache(start, end.wrapping_sub(start));
     }
 
-    // static
+    /// Patch the generated code to jump to a safepoint entry. This is used only
+    /// when Shadow Stack is enabled.
     pub unsafe fn PatchToJump(pc: usize, new_pc: usize) {
         if Assembler::IsJmpRel(pc) {
             // The place holder has been patched already.
@@ -141,6 +146,7 @@ impl FrameDescription {
     pub unsafe fn SetCallerFp(this: *mut Self, offset: u32, value: isize) { Self::SetFrameSlot(this, offset, value); }
 
     pub unsafe fn SetCallerConstantPool(this: *mut Self, offset: u32, value: isize) {
+        // No embedded constant pool support.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 

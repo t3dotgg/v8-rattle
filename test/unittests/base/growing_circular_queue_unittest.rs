@@ -361,6 +361,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                 }
             }
         }
+        // Capacity is retained after draining.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -706,6 +707,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                     }
                 }
             }
+            // Dequeue two, enqueue two (wrapping tail around the end of the buffer).
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -1508,13 +1510,11 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut queue = base_GrowingCircularQueue_213cd::<unique_ptr_i32>::new();
         let _queue = rt::guard(&raw mut queue);
-        let mut i: i32 = 0;
-        while i < 10 {
+        for i in 0..10i32 {
             base_GrowingCircularQueue_213cd::<unique_ptr_i32>::Enqueue_unique_ptr_i32(
                 &raw mut queue,
                 make_unique_T_712::<i32>(i),
             );
-            i = i.wrapping_add(1);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);

@@ -18,12 +18,12 @@ impl TimeDelta {
 }
 
 impl TimeBase<TimeTicks> {
-    // The amount of time since the origin (or "zero") point. This is a syntactic
-    // convenience to aid in code readability, mainly for debugging/testing use
-    // cases.
-    //
-    // Warning: While the Time subclass has a fixed origin point, the origin for
-    // the other subclasses can vary each time the application is restarted.
+    /// The amount of time since the origin (or "zero") point. This is a syntactic
+    /// convenience to aid in code readability, mainly for debugging/testing use
+    /// cases.
+    ///
+    /// Warning: While the Time subclass has a fixed origin point, the origin for
+    /// the other subclasses can vary each time the application is restarted.
     #[inline]
     pub unsafe fn since_origin(self) -> TimeDelta { TimeDelta::FromMicroseconds(self.us_) }
 

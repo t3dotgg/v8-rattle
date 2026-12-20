@@ -16,6 +16,12 @@ use crate::third_party::inspector_protocol::crdtp::cbor::EnvelopeHeader;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 impl Status {
+    // =============================================================================
+    // Status and Error codes
+    // =============================================================================
+
+    /// Returns 7 bit US-ASCII string, either "OK" or an error message without
+    /// position.
     pub unsafe fn Message(ret: *mut string, this: *const Self) {
         match (*this).error {
             error::OK => {
@@ -236,6 +242,8 @@ impl Status {
         string::ctor_0(ret, c"INVALID ERROR CODE".as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
+    /// Returns a 7 bit US-ASCII string, either "OK" or an error message that
+    /// includes the position.
     pub unsafe fn ToASCIIString(ret: *mut string, this: *const Self) {
         if (*this).ok() {
             string::ctor_0(ret, c"OK".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -261,9 +269,15 @@ impl Status {
     }
 }
 
+// =============================================================================
+// Status and Error codes
+// =============================================================================
+
 pub type Error = i32;
 pub mod error {
     pub const OK: i32 = 0;
+    /// JSON parsing errors; checked when parsing / converting from JSON.
+    /// See json.{h,cc}.
     pub const JSON_PARSER_UNPROCESSED_INPUT_REMAINS: i32 = 1;
     pub const JSON_PARSER_STACK_LIMIT_EXCEEDED: i32 = 2;
     pub const JSON_PARSER_NO_INPUT: i32 = 3;
@@ -277,6 +291,7 @@ pub mod error {
     pub const JSON_PARSER_UNEXPECTED_MAP_END: i32 = 0x0b;
     pub const JSON_PARSER_COMMA_OR_MAP_END_EXPECTED: i32 = 0x0c;
     pub const JSON_PARSER_VALUE_EXPECTED: i32 = 0x0d;
+    /// CBOR parsing errors; checked when parsing / converting from CBOR.
     pub const CBOR_INVALID_INT32: i32 = 0x0e;
     pub const CBOR_INVALID_DOUBLE: i32 = 0x0f;
     pub const CBOR_INVALID_ENVELOPE: i32 = 0x10;
@@ -299,6 +314,9 @@ pub mod error {
     pub const CBOR_MAP_STOP_EXPECTED: i32 = 0x21;
     pub const CBOR_ARRAY_START_EXPECTED: i32 = 0x22;
     pub const CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED: i32 = 0x23;
+    /// Message errors are constraints we place on protocol messages coming
+    /// from a protocol client; these are checked in crdtp::Dispatchable
+    /// (see dispatch.h) as it performs a shallow parse.
     pub const MESSAGE_MUST_BE_AN_OBJECT: i32 = 0x24;
     pub const MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY: i32 = 0x25;
     pub const MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY: i32 = 0x26;
@@ -316,8 +334,8 @@ pub mod error {
     pub const BINDINGS_INVALID_BASE64_STRING: i32 = 0x38;
 }
 
-// A status value with position that can be copied. The default status
-// is OK. Usually, error status values should come with a valid position.
+/// A status value with position that can be copied. The default status
+/// is OK. Usually, error status values should come with a valid position.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Status {

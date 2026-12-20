@@ -34,7 +34,7 @@ use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
 
-// Well-known file descriptor numbers on the child side.
+/// Well-known file descriptor numbers on the child side.
 pub const kChildCtrlIn: i32 = 100;
 
 pub const kChildCtrlOut: i32 = 101;
@@ -43,11 +43,11 @@ pub const kChildDataIn: i32 = 102;
 
 pub const kChildDataOut: i32 = 103;
 
-// Maximum size of a data channel (and thus of a script / of captured
-// output). Same value as Fuzzilli's REPRL_MAX_DATA_SIZE.
+/// Maximum size of a data channel (and thus of a script / of captured
+/// output). Same value as Fuzzilli's REPRL_MAX_DATA_SIZE.
 pub const kMaxDataSize: usize = 16 << 20;
 
-// poll(2) takes an int number of milliseconds.
+/// poll(2) takes an int number of milliseconds.
 pub const kMaxTimeoutUs: usize = 2147483647 * 1000;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"reprl".as_ptr());
@@ -93,10 +93,10 @@ pub unsafe fn WriteExact(fd: i32, src: *const rt::c_void, len: usize) -> bool {
     true
 }
 
-// Reserves the well-known fds once per process so that no other descriptor
-// of ours can collide with them (which would break the dup2 dance during
-// spawning), and ignores SIGPIPE since we may write to a pipe whose child
-// has already died.
+/// Reserves the well-known fds once per process so that no other descriptor
+/// of ours can collide with them (which would break the dup2 dance during
+/// spawning), and ignores SIGPIPE since we may write to a pipe whose child
+/// has already died.
 pub unsafe fn InitializeProcessOnce() {
     __Cr_call_once_Lambda_once_flag_ref_Lambda_ref_132_98632(
         InitializeProcessOnce_once.p(),
@@ -134,11 +134,11 @@ impl InitializeProcessOnce_Lambda {
     }
 }
 
-// A unidirectional channel for larger amounts of data, implemented as a
-// RAM-backed file whose descriptor is shared with the child and which is
-// mapped into our address space. Because the child's descriptor is a dup of
-// ours, both share the file offset: the child simply read(2)s / write(2)s
-// and we learn how much it wrote from lseek(SEEK_CUR).
+/// A unidirectional channel for larger amounts of data, implemented as a
+/// RAM-backed file whose descriptor is shared with the child and which is
+/// mapped into our address space. Because the child's descriptor is a dup of
+/// ours, both share the file offset: the child simply read(2)s / write(2)s
+/// and we learn how much it wrote from lseek(SEEK_CUR).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DataChannel {
@@ -226,7 +226,6 @@ impl DataChannel {
 }
 
 impl ReprlChild {
-    // static
     pub unsafe fn Create(options: *mut ReprlChild_Options, error: *mut string) -> unique_ptr_ReprlChild {
         InitializeProcessOnce();
         let mut child: unique_ptr_ReprlChild = {
@@ -368,6 +367,7 @@ impl ReprlChild {
         (*this).ctrl_in_ = -1;
     }
 
+    /// Terminates the current child, if any.
     pub unsafe fn Kill(this: *mut Self) {
         if (*this).pid_ == 0 {
             return;
@@ -379,6 +379,7 @@ impl ReprlChild {
         Self::OnChildTerminated(this);
     }
 
+    /// Builds argv_ from the executable, random_args_ and the options.
     pub unsafe fn BuildArgv(this: *mut Self) {
         vector_string::__Cr_clear_1091c(&raw mut (*this).argv_storage_);
         vector_i8_ptr::__Cr_clear_b473f(&raw mut (*this).argv_);
@@ -389,7 +390,7 @@ impl ReprlChild {
         {
             rt::local!(range_1, vector_string);
             Self::CurrentArgs(range_1, this);
-            let ___range1 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for arg in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*this).argv_storage_, arg);
             }
@@ -415,6 +416,10 @@ impl ReprlChild {
         core::mem::forget(_args);
     }
 
+    /// Keeps the random flags of the current child for the next children,
+    /// until Pin(false). Most executions run pinned (the reruns and the
+    /// minimizer), so most respawns happen there. Thus Pin(false) kills the
+    /// child if its flags ran max_execs_before_respawn executions.
     pub unsafe fn Pin(this: *mut Self, pinned: bool) {
         (*this).pinned_ = pinned;
         // The respawns while pinned kept the flags. Replace a child whose flags
@@ -654,6 +659,11 @@ impl ReprlChild {
         }
     }
 
+    /// Executes `script`, spawning a child first if none is running. Returns
+    /// true if the execution happened (whatever its outcome). Returns false
+    /// on an infrastructure failure (cannot spawn, protocol violation) with a
+    /// description in *error; the child, if any, has been killed in that case
+    /// and the next call will spawn a fresh one.
     pub unsafe fn Execute(
         this: *mut Self,
         script: basic_string_view<i8, char_traits_i8>,
@@ -855,25 +865,25 @@ impl ReprlChild {
     }
 }
 
-// Drives one target process over the REPRL ("read-eval-print-reset-loop")
-// protocol implemented by d8 when built with v8_redline=true. This is a C++
-// port of Fuzzilli's libreprl and speaks exactly the same protocol:
-//
-//  - The child is started with four well-known file descriptors:
-//      100: control pipe, child reads commands ("exec" + 8 byte script size)
-//      101: control pipe, child writes a 4 byte status word per execution
-//      102: data channel, child reads the script source
-//      103: data channel, child writes redline('REDLINE_PRINT') output
-//    plus an "SHM_ID" environment variable naming the coverage bitmap.
-//  - After startup the child writes "HELO" on 101 and expects "HELO" on 100.
-//  - Per execution the parent writes the script into the 102 channel, sends
-//    "exec" and the size, waits for the status word (or a timeout, or EOF
-//    which means the child died). The status word is `exit_code << 8`;
-//    children that die report their wait status (signal in the low byte).
-//  - The same child is reused for many executions; it is killed on timeouts,
-//    crashes, and after max_execs_before_respawn executions.
-//
-// Instances are not thread-safe: use one per worker thread.
+/// Drives one target process over the REPRL ("read-eval-print-reset-loop")
+/// protocol implemented by d8 when built with v8_redline=true. This is a C++
+/// port of Fuzzilli's libreprl and speaks exactly the same protocol:
+///
+///  - The child is started with four well-known file descriptors:
+///      100: control pipe, child reads commands ("exec" + 8 byte script size)
+///      101: control pipe, child writes a 4 byte status word per execution
+///      102: data channel, child reads the script source
+///      103: data channel, child writes redline('REDLINE_PRINT') output
+///    plus an "SHM_ID" environment variable naming the coverage bitmap.
+///  - After startup the child writes "HELO" on 101 and expects "HELO" on 100.
+///  - Per execution the parent writes the script into the 102 channel, sends
+///    "exec" and the size, waits for the status word (or a timeout, or EOF
+///    which means the child died). The status word is `exit_code << 8`;
+///    children that die report their wait status (signal in the low byte).
+///  - The same child is reused for many executions; it is killed on timeouts,
+///    crashes, and after max_execs_before_respawn executions.
+///
+/// Instances are not thread-safe: use one per worker thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReprlChild {
@@ -884,12 +894,16 @@ pub struct ReprlChild {
     pub envp_: vector_i8_ptr,
     pub random_args_: vector_string,
     pub pinned_: bool,
+    /// parent -> child (fd 102)
     pub script_channel_: unique_ptr_DataChannel,
+    /// child -> parent (fd 103)
     pub fuzzout_channel_: unique_ptr_DataChannel,
     pub stdout_channel_: unique_ptr_DataChannel,
     pub stderr_channel_: unique_ptr_DataChannel,
     pub pid_: i32,
+    /// we read status words here
     pub ctrl_in_: i32,
+    /// we write commands here
     pub ctrl_out_: i32,
     pub execs_since_spawn_: i32,
     pub execs_since_draw_: i32,
@@ -901,21 +915,22 @@ pub struct ReprlChild {
 #[derive(Clone, Copy)]
 pub struct ReprlChild_Options {
     pub executable: string,
+    /// without argv[0]
     pub args: vector_string,
-    // Complete environment of the child (this class adds nothing itself).
+    /// Complete environment of the child (this class adds nothing itself).
     pub env: vector_pair_string_string,
     pub capture_stdout: bool,
     pub capture_stderr: bool,
-    // Kill and respawn the child after this many executions to bound the
-    // amount of state that accumulates in the target. 0 disables this.
+    /// Kill and respawn the child after this many executions to bound the
+    /// amount of state that accumulates in the target. 0 disables this.
     pub max_execs_before_respawn: i32,
-    // How long to wait for the HELO handshake after spawning.
+    /// How long to wait for the HELO handshake after spawning.
     pub startup_timeout_us: usize,
-    // If set, each new child gets the flags that this function returns,
-    // before `args`, so that a flag in `args` wins. While the child is
-    // pinned (Pin()), a new child gets the flags of the last one instead.
-    // Pin(false) kills a child whose flags ran max_execs_before_respawn
-    // executions, so that the next child gets new flags.
+    /// If set, each new child gets the flags that this function returns,
+    /// before `args`, so that a flag in `args` wins. While the child is
+    /// pinned (Pin()), a new child gets the flags of the last one instead.
+    /// Pin(false) kills a child whose flags ran max_execs_before_respawn
+    /// executions, so that the next child gets new flags.
     pub random_args: __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
 }
 
@@ -979,11 +994,11 @@ impl ReprlChild {
     #[inline]
     pub unsafe fn pinned(this: *const Self) -> bool { (*this).pinned_ }
 
-    // Executions since the last draw of random flags.
+    /// Executions since the last draw of random flags.
     #[inline]
     pub unsafe fn execs_since_draw(this: *const Self) -> i32 { (*this).execs_since_draw_ }
 
-    // The random flags of the current (or last) child, and all its flags.
+    /// The random flags of the current (or last) child, and all its flags.
     #[inline]
     pub unsafe fn random_args(this: *const Self) -> *const vector_string { &raw const (*this).random_args_ }
 }

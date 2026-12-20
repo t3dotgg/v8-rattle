@@ -88,7 +88,7 @@ impl EhFrameWriterTest {
         );
     }
 
-    // Being a 7bit positive integer, this also serves as its ULEB128 encoding.
+    /// Being a 7bit positive integer, this also serves as its ULEB128 encoding.
     pub const kTestRegisterCode: i32 = 0;
 
     #[inline]
@@ -3686,6 +3686,8 @@ impl EhFrameWriterTest_EhFrameHdrLayout_Test {
         EhFrameWriter::Initialize(writer);
         EhFrameWriter::Finish(writer, EhFrameWriterTest_EhFrameHdrLayout_Test_TestBody_kCodeSize);
         let mut iterator = EhFrameWriterTest::MakeIterator(writer);
+        // Skip the .eh_frame.
+
         let encoded_cie_size = EhFrameIterator::GetNextUInt32(&raw mut iterator) as i32;
         EhFrameIterator::Skip(&raw mut iterator, encoded_cie_size);
         let cie_size = encoded_cie_size.wrapping_add(kInt32Size);
@@ -3694,6 +3696,42 @@ impl EhFrameWriterTest_EhFrameHdrLayout_Test {
         let fde_size = encoded_fde_size.wrapping_add(kInt32Size);
         EhFrameIterator::Skip(&raw mut iterator, EhFrameConstants::kEhFrameTerminatorSize);
         let eh_frame_size = cie_size.wrapping_add(fde_size).wrapping_add(EhFrameConstants::kEhFrameTerminatorSize);
+        //
+        // Plugging some numbers in the DSO layout shown in eh-frame.cc:
+        //
+        //  |      ...      |
+        //  +---------------+ <-- (E) ---------
+        //  |               |                 ^
+        //  |  Instructions |  10 bytes       | .text
+        //  |               |                 v
+        //  +---------------+ <----------------
+        //  |///////////////|
+        //  |////Padding////|   6 bytes
+        //  |///////////////|
+        //  +---------------+ <---(D)----------
+        //  |               |                 ^
+        //  |      CIE      | cie_size bytes* |
+        //  |               |                 |
+        //  +---------------+ <-- (C)         |
+        //  |               |                 | .eh_frame
+        //  |      FDE      | fde_size bytes  |
+        //  |               |                 |
+        //  +---------------+                 |
+        //  |   terminator  |   4 bytes       v
+        //  +---------------+ <-- (B) ---------
+        //  |    version    |                 ^
+        //  +---------------+   4 bytes       |
+        //  |   encoding    |                 |
+        //  |  specifiers   |                 |
+        //  +---------------+ <---(A)         | .eh_frame_hdr
+        //  |   offset to   |                 |
+        //  |   .eh_frame   |                 |
+        //  +---------------+                 |
+        //  |      ...      |                ...
+        //
+        //  (*) the size of the CIE is platform dependent.
+        //
+
         let eh_frame_hdr_version = EhFrameIterator::GetNextByte(&raw mut iterator) as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3722,6 +3760,7 @@ impl EhFrameWriterTest_EhFrameHdrLayout_Test {
                 }
             }
         }
+        // .eh_frame pointer encoding specifier.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_u8(
@@ -3749,6 +3788,7 @@ impl EhFrameWriterTest_EhFrameHdrLayout_Test {
                 }
             }
         }
+        // Lookup table size encoding specifier.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_DwarfEncodingSpecifiers_u8(
@@ -3776,6 +3816,7 @@ impl EhFrameWriterTest_EhFrameHdrLayout_Test {
                 }
             }
         }
+        // Lookup table pointers encoding specifier.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_u8(

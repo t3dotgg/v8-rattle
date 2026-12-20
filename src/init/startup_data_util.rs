@@ -59,6 +59,13 @@ pub unsafe fn LoadFromFile(snapshot_blob: *const i8) {
     atexit(rt::c_callback(Some(FreeStartupData as unsafe fn())));
 }
 
+// Helper functions to load external startup data.
+//
+// This is meant as a convenience for stand-alone binaries like d8, cctest,
+// unittest. A V8 embedder would likely either handle startup data on their
+// own or just disable the feature if they don't want to handle it at all,
+// while tools like cctest need to work in either configuration.
+
 pub unsafe fn InitializeExternalStartupData(directory_path: *const i8) {
     let snapshot_name: *const i8 = c"snapshot_blob.bin".as_ptr();
     let mut snapshot = RelativePath(directory_path, snapshot_name);

@@ -2381,6 +2381,8 @@ impl BignumTest_AddBignum_Test {
             }
         }
         Bignum::ShiftLeft(other, 64);
+        // other == "10000000000000000000000000000"
+
         Bignum::AssignUInt16(bignum, 1);
         Bignum::AddBignum(bignum, other);
         {
@@ -3550,6 +3552,8 @@ impl BignumTest_SubtractBignum_Test {
         }
         AssignHexString(other, c"1000000000000".as_ptr());
         Bignum::ShiftLeft(other, 48);
+        // other == "1000000000000000000000000"
+
         Bignum::AssignUInt16(bignum, 1);
         Bignum::ShiftLeft(bignum, 100);
         // bignum == "10000000000000000000000000"

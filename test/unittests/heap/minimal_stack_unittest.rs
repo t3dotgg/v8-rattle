@@ -256,6 +256,7 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
             ) as *mut rt::c_void,
         );
+        // Just for sanity.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::IsNumber(Local::<Value>::op_arrow(
@@ -323,6 +324,7 @@ impl MinimalStackTest_MinimalStackInTurbofanAllocate_Test {
                 }
             }
         }
+        // Assert that the run() method is reported on the stack trace.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_8, string);

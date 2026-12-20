@@ -51,6 +51,7 @@ impl __atomic_ref_base<u16> {
         __success: i32,
         __failure: i32,
     ) -> bool {
+        // NOLINT(readability-simplify-boolean-expr)
         rt::atomic_compare_exchange_strong(__ptr, __expected, *__desired, __success, __failure)
     }
 

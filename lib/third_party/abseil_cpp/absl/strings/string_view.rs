@@ -26,11 +26,11 @@
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 
-// NullSafeStringView()
-//
-// Creates an `absl::string_view` from a pointer `p` even if it's null-valued.
-// This function should be used where an `absl::string_view` can be created from
-// a possibly-null pointer.
+/// NullSafeStringView()
+///
+/// Creates an `absl::string_view` from a pointer `p` even if it's null-valued.
+/// This function should be used where an `absl::string_view` can be created from
+/// a possibly-null pointer.
 #[inline]
 pub unsafe fn NullSafeStringView(p: *const i8) -> basic_string_view<i8, char_traits_i8> {
     if !p.is_null() {

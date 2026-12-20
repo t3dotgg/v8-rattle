@@ -306,6 +306,10 @@ pub unsafe fn AssignOpOfToken(tok: Tok, op: *mut AssignOp) -> bool {
     }
 }
 
+// ---------------------------------------------------------------------------
+// ParseError
+
+/// Computes line/column for a byte offset.
 pub unsafe fn ComputeLineColumn(
     source: basic_string_view<i8, char_traits_i8>,
     position: i32,
@@ -339,6 +343,10 @@ impl ParseError {
 }
 
 impl Parser {
+    // ---------------------------------------------------------------------------
+    // Entry points
+
+    /// Parses a script. Returns nullptr and fills `error` on failure.
     pub unsafe fn ParseScript(
         source: basic_string_view<i8, char_traits_i8>,
         options: *const ParseOptions,
@@ -361,6 +369,7 @@ impl Parser {
         unique_ptr_Tree::new(&raw mut tree)
     }
 
+    /// Parses a single expression (for the shell). Returns nullptr on failure.
     pub unsafe fn ParseExpressionInto(
         tree: *mut Tree,
         source: basic_string_view<i8, char_traits_i8>,
@@ -403,6 +412,9 @@ impl Parser {
         (*this).depth_ = 0;
         (*this).function_state_.strict = (*options).strict;
     }
+
+    // ---------------------------------------------------------------------------
+    // Token helpers
 
     pub unsafe fn Advance(this: *mut Self) {
         (*this).prev_token_end_ = (*Self::cur(this)).end;
@@ -458,6 +470,7 @@ impl Parser {
         Self::FailUnexpected(this)
     }
 
+    /// Looks at the token after the current one without consuming anything.
     pub unsafe fn PeekNext(ret: *mut Token, this: *mut Self) {
         let mut state = rt::room!(Lexer_State);
         Lexer::Save(&raw mut state, &raw const (*this).lexer_);
@@ -479,6 +492,7 @@ impl Parser {
         core::mem::forget(_next2);
     }
 
+    /// Errors.
     pub unsafe fn Fail(this: *mut Self, message: *const string, position: i32) -> bool {
         if !(*this).failed_ {
             (*this).failed_ = true;
@@ -567,6 +581,9 @@ impl Parser {
         Self::Fail(this, message, (*token).start)
     }
 
+    // ---------------------------------------------------------------------------
+    // Identifier classification
+
     pub unsafe fn IsReservedWordInContext(this: *const Self, name: basic_string_view<i8, char_traits_i8>) -> bool {
         if op_eq_i8_char_traits_i8_1(
             name,
@@ -594,11 +611,14 @@ impl Parser {
         false
     }
 
+    /// Identifier classification.
+    /// kName usable as a binding/reference
     pub unsafe fn IsIdentifierToken(this: *const Self) -> bool {
         if !Self::Check(this, tok::kName) {
             return false;
         }
         if (*Self::cur(this)).has_escape {
+            // lenient
             return true;
         }
         !Self::IsReservedWordInContext(this, string::to_string_view(&raw const (*Self::cur(this)).value))
@@ -695,6 +715,10 @@ impl Parser {
         }
     }
 
+    // ---------------------------------------------------------------------------
+    // Program and statements
+
+    /// --- program & statements ---
     pub unsafe fn ParseProgram(this: *mut Self) -> *mut Program {
         let program = Self::New_Program(this, 0);
         Self::Advance(this);
@@ -720,8 +744,8 @@ impl Parser {
         program
     }
 
-    // Parses leading string-literal expression statements. Sets *strict when a
-    // "use strict" directive is found (and switches the parser to strict mode).
+    /// Parses leading string-literal expression statements. Sets *strict when a
+    /// "use strict" directive is found (and switches the parser to strict mode).
     pub unsafe fn ParseDirectivePrologue(
         this: *mut Self,
         body: *mut __Cr_vector_Statement_ptr_35b77,
@@ -748,6 +772,7 @@ impl Parser {
                 || (*literal).base.base.start != start
                 || (*literal).base.base.end != (*string_token).end
             {
+                // e.g. "a" + b; or "a".length; -- not a directive
                 return true;
             }
             (*expression_statement).is_directive = true;
@@ -770,10 +795,10 @@ impl Parser {
 
     pub unsafe fn ParseStatementListItem(this: *mut Self) -> *mut Statement { Self::ParseStatement(this, false) }
 
-    // `single_statement` is true for the body of if/loops/with/labels, where
-    // declarations are not allowed (`if (x) let y;` is `let` the identifier
-    // followed by an error, `if (x) const y = 1;` is a SyntaxError). Annex B
-    // allows plain function declarations there in sloppy mode.
+    /// `single_statement` is true for the body of if/loops/with/labels, where
+    /// declarations are not allowed (`if (x) let y;` is `let` the identifier
+    /// followed by an error, `if (x) const y = 1;` is a SyntaxError). Annex B
+    /// allows plain function declarations there in sloppy mode.
     pub unsafe fn ParseStatement(this: *mut Self, single_statement: bool) -> *mut Statement {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
@@ -967,7 +992,7 @@ impl Parser {
                         Self::PeekNext2(next2, this);
                         let _next2 = rt::guard(next2);
                         if (*next2).type_ == tok::kName && !(*next2).newline_before {
-                            Self::Advance(this);
+                            Self::Advance(this); // await
                             return Self::ParseVariableStatement(this, variable_kind::kAwaitUsing, start);
                         }
                     }
@@ -999,7 +1024,7 @@ impl Parser {
     }
 
     pub unsafe fn ParseVariableStatement(this: *mut Self, kind: VariableKind, start: i32) -> *mut Statement {
-        Self::Advance(this);
+        Self::Advance(this); // var / let / const / using
         let declaration = Self::ParseVariableDeclarationList(this, kind, start, false, false);
         if declaration.is_null() {
             return std::ptr::null_mut::<Statement>();
@@ -1079,7 +1104,7 @@ impl Parser {
 
     pub unsafe fn ParseForStatement(this: *mut Self) -> *mut Statement {
         let start = Self::start_pos(this);
-        Self::Advance(this);
+        Self::Advance(this); // for
         let mut is_await = false;
         if Self::CheckName(
             this,
@@ -1154,66 +1179,66 @@ impl Parser {
                 }
             }
         }
-        if !Self::Check(this, tok::kSemicolon) {
-            if is_declaration {
-                let declaration_start = Self::start_pos(this);
-                Self::Advance(this);
-                let declaration = Self::ParseVariableDeclarationList(this, kind, declaration_start, true, true);
-                if declaration.is_null() {
-                    return std::ptr::null_mut::<Statement>();
-                }
-                if Self::Check(this, tok::kIn)
-                    || Self::CheckName(
-                        this,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"of".as_ptr(),
-                            __size_: 2,
-                            _of: std::marker::PhantomData,
-                        },
-                    )
-                {
-                    left = &raw mut (*declaration).base.base;
-                } else {
-                    init = &raw mut (*declaration).base.base;
-                }
+        if Self::Check(this, tok::kSemicolon) {
+            // for (;;)
+        } else if is_declaration {
+            let declaration_start = Self::start_pos(this);
+            Self::Advance(this); // var / let / const / using
+            let declaration = Self::ParseVariableDeclarationList(this, kind, declaration_start, true, true);
+            if declaration.is_null() {
+                return std::ptr::null_mut::<Statement>();
+            }
+            if Self::Check(this, tok::kIn)
+                || Self::CheckName(
+                    this,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"of".as_ptr(),
+                        __size_: 2,
+                        _of: std::marker::PhantomData,
+                    },
+                )
+            {
+                left = &raw mut (*declaration).base.base;
             } else {
-                let mut expression = Self::ParseExpression(this, true);
-                if expression.is_null() {
-                    return std::ptr::null_mut::<Statement>();
-                }
-                if Self::Check(this, tok::kIn)
-                    || Self::CheckName(
-                        this,
-                        basic_string_view::<i8, char_traits_i8> {
-                            __data_: c"of".as_ptr(),
-                            __size_: 2,
-                            _of: std::marker::PhantomData,
-                        },
-                    )
+                init = &raw mut (*declaration).base.base;
+            }
+        } else {
+            let mut expression = Self::ParseExpression(this, true);
+            if expression.is_null() {
+                return std::ptr::null_mut::<Statement>();
+            }
+            if Self::Check(this, tok::kIn)
+                || Self::CheckName(
+                    this,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"of".as_ptr(),
+                        __size_: 2,
+                        _of: std::marker::PhantomData,
+                    },
+                )
+            {
+                if (*expression).base.Is::<{ ObjectExpression::kKind }>()
+                    || (*expression).base.Is::<{ ArrayExpression::kKind }>()
                 {
-                    if (*expression).base.Is::<{ ObjectExpression::kKind }>()
-                        || (*expression).base.Is::<{ ArrayExpression::kKind }>()
-                    {
-                        expression = Self::ToPattern(this, expression, false);
-                        if expression.is_null() {
-                            return std::ptr::null_mut::<Statement>();
-                        }
-                    } else if !Self::IsValidSimpleAssignmentTarget(this, expression) {
-                        {
-                            rt::temp!(t_1, string);
-                            string::ctor_0(
-                                t_1.p(),
-                                c"Invalid left-hand side in for-loop".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            Self::Fail(this, t_1.live(), (*expression).base.start);
-                        }
+                    expression = Self::ToPattern(this, expression, false);
+                    if expression.is_null() {
                         return std::ptr::null_mut::<Statement>();
                     }
-                    left = expression as *mut Node;
-                } else {
-                    init = expression as *mut Node;
+                } else if !Self::IsValidSimpleAssignmentTarget(this, expression) {
+                    {
+                        rt::temp!(t_1, string);
+                        string::ctor_0(
+                            t_1.p(),
+                            c"Invalid left-hand side in for-loop".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        Self::Fail(this, t_1.live(), (*expression).base.start);
+                    }
+                    return std::ptr::null_mut::<Statement>();
                 }
+                left = expression as *mut Node;
+            } else {
+                init = expression as *mut Node;
             }
         }
         if !left.is_null() {
@@ -1225,7 +1250,7 @@ impl Parser {
                     _of: std::marker::PhantomData,
                 },
             );
-            Self::Advance(this);
+            Self::Advance(this); // in / of
             let right: *mut Expression =
                 if is_of { Self::ParseAssignment(this, false) } else { Self::ParseExpression(this, false) };
             if right.is_null() {
@@ -1527,7 +1552,7 @@ impl Parser {
                 if (*statement).label.is_null() {
                     return std::ptr::null_mut::<Statement>();
                 }
-                Self::Advance(this);
+                Self::Advance(this); // ':'
                 (*statement).body = Self::ParseStatement(this, true);
                 if (*statement).body.is_null() {
                     return std::ptr::null_mut::<Statement>();
@@ -1549,7 +1574,7 @@ impl Parser {
     pub unsafe fn ParseFunctionDeclaration(this: *mut Self, start: i32, is_async: bool) -> *mut Statement {
         let fn_ = Self::New_FunctionDeclaration(this, start);
         (*fn_).base_FunctionData.is_async = is_async;
-        Self::Advance(this);
+        Self::Advance(this); // function
         (*fn_).base_FunctionData.is_generator = Self::Eat(this, tok::kMul);
         (*fn_).base_FunctionData.name = Self::ParseBindingIdentifier(this);
         if (*fn_).base_FunctionData.name.is_null() {
@@ -1590,6 +1615,10 @@ impl Parser {
         Self::Finish_ClassDeclaration(this, cls) as *mut Statement
     }
 
+    // ---------------------------------------------------------------------------
+    // Functions and classes
+
+    /// --- functions & classes ---
     pub unsafe fn ParseFunctionRest(
         this: *mut Self,
         fn_: *mut FunctionData,
@@ -1761,7 +1790,7 @@ impl Parser {
             }
             return false;
         }
-        Self::Advance(this);
+        Self::Advance(this); // class
         let saved_strict = (*this).function_state_.strict;
         (*this).function_state_.strict = true;
         if Self::Check(this, tok::kName)
@@ -1826,7 +1855,7 @@ impl Parser {
                 // static { ... }
                 Self::Advance(this);
                 let block = Self::New_StaticBlock(this, start);
-                Self::Advance(this);
+                Self::Advance(this); // '{'
                 vector_FunctionState::__Cr_push_back_T_7444b(&raw mut (*this).function_stack_, (*this).function_state_);
                 let mut state = Parser_FunctionState::new();
                 state.in_function = true;
@@ -1851,7 +1880,7 @@ impl Parser {
                 if !ok {
                     return std::ptr::null_mut::<Node>();
                 }
-                Self::Advance(this);
+                Self::Advance(this); // '}'
                 return Self::Finish_StaticBlock(this, block) as *mut Node;
             }
             let mut is_modifier = !((*next).type_ == tok::kLeftParen
@@ -2085,6 +2114,10 @@ impl Parser {
         }
     }
 
+    // ---------------------------------------------------------------------------
+    // Expressions
+
+    /// --- expressions ---
     pub unsafe fn ParseExpression(this: *mut Self, no_in: bool) -> *mut Expression {
         let start = Self::start_pos(this);
         let expression = Self::ParseAssignment(this, no_in);
@@ -2156,7 +2189,7 @@ impl Parser {
                 if param.is_null() {
                     return std::ptr::null_mut::<Expression>();
                 }
-                Self::Advance(this);
+                Self::Advance(this); // =>
                 return {
                     let mut t_3 = rt::room!([*mut Expression; 1]);
                     rt::temp!(t_2, __Cr_vector_Expression_ptr_1a37f);
@@ -2193,7 +2226,7 @@ impl Parser {
                 if param.is_null() {
                     return std::ptr::null_mut::<Expression>();
                 }
-                Self::Advance(this);
+                Self::Advance(this); // =>
                 return {
                     let mut t_5 = rt::room!([*mut Expression; 1]);
                     rt::temp!(t_4, __Cr_vector_Expression_ptr_1a37f);
@@ -2215,7 +2248,7 @@ impl Parser {
                 Self::PeekNext2(next2, this);
                 let _next2 = rt::guard(next2);
                 if (*next2).type_ == tok::kArrow && !(*next2).newline_before {
-                    Self::Advance(this);
+                    Self::Advance(this); // async
                     vector_FunctionState::__Cr_push_back_T_7444b(
                         &raw mut (*this).function_stack_,
                         (*this).function_state_,
@@ -2227,7 +2260,7 @@ impl Parser {
                     if param.is_null() {
                         return std::ptr::null_mut::<Expression>();
                     }
-                    Self::Advance(this);
+                    Self::Advance(this); // =>
                     return {
                         let mut t_7 = rt::room!([*mut Expression; 1]);
                         rt::temp!(t_6, __Cr_vector_Expression_ptr_1a37f);
@@ -2273,7 +2306,7 @@ impl Parser {
             }
             return std::ptr::null_mut::<Expression>();
         }
-        Self::Advance(this);
+        Self::Advance(this); // operator
         let assignment = Self::New_AssignmentExpression(this, (*left).base.start);
         (*assignment).op = op;
         (*assignment).left = left;
@@ -2286,7 +2319,7 @@ impl Parser {
 
     pub unsafe fn ParseYield(this: *mut Self, no_in: bool) -> *mut Expression {
         let yield_ = Self::New_YieldExpression(this, Self::start_pos(this));
-        Self::Advance(this);
+        Self::Advance(this); // yield
         if (*Self::cur(this)).newline_before {
             return Self::Finish_YieldExpression(this, yield_) as *mut Expression;
         }
@@ -2649,7 +2682,7 @@ impl Parser {
                     return std::ptr::null_mut::<Expression>();
                 }
                 if maybe_async_arrow && Self::Check(this, tok::kArrow) && !(*Self::cur(this)).newline_before {
-                    Self::Advance(this);
+                    Self::Advance(this); // =>
                     return Self::ParseArrowFromParams(
                         this,
                         &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut arguments)).0,
@@ -2751,7 +2784,7 @@ impl Parser {
             return std::ptr::null_mut::<Expression>();
         }
         let start = Self::start_pos(this);
-        Self::Advance(this);
+        Self::Advance(this); // new
         if Self::Eat(this, tok::kPeriod) {
             if !Self::CheckName(
                 this,
@@ -2828,7 +2861,7 @@ impl Parser {
 
     pub unsafe fn ParseImportExpressionOrMeta(this: *mut Self) -> *mut Expression {
         let start = Self::start_pos(this);
-        Self::Advance(this);
+        Self::Advance(this); // import
         let mut is_defer = false;
         if Self::Eat(this, tok::kPeriod) {
             if Self::CheckName(
@@ -2881,7 +2914,7 @@ impl Parser {
 
     pub unsafe fn ParseNativeCall(this: *mut Self) -> *mut Expression {
         let call = Self::New_NativeCallExpression(this, Self::start_pos(this));
-        Self::Advance(this);
+        Self::Advance(this); // %
         if !Self::Check(this, tok::kName) && !IsKeyword(Self::peek_type(this)) {
             Self::FailUnexpected(this);
             return std::ptr::null_mut::<Expression>();
@@ -2990,7 +3023,7 @@ impl Parser {
                     Self::PeekNext(next, this);
                     let _next = rt::guard(next);
                     if (*next).type_ == tok::kFunction && !(*next).newline_before {
-                        Self::Advance(this);
+                        Self::Advance(this); // async
                         return Self::ParseFunctionExpression(this, start, true);
                     }
                 }
@@ -3014,6 +3047,7 @@ impl Parser {
         Self::Finish_Identifier(this, id) as *mut Expression
     }
 
+    /// any name incl. reserved words
     pub unsafe fn ParseIdentifierName(this: *mut Self) -> *mut Identifier {
         if !Self::Check(this, tok::kName) && !IsKeyword(Self::peek_type(this)) {
             Self::FailUnexpected(this);
@@ -3036,6 +3070,7 @@ impl Parser {
         Self::Finish_Identifier(this, id)
     }
 
+    /// Identifier / ObjectPattern / ArrayPattern
     pub unsafe fn ParseBindingPattern(this: *mut Self) -> *mut Expression {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
@@ -3177,6 +3212,7 @@ impl Parser {
         Self::ParseBindingIdentifier(this) as *mut Expression
     }
 
+    /// pattern with optional default
     pub unsafe fn ParseBindingElement(this: *mut Self) -> *mut Expression {
         let start = Self::start_pos(this);
         let target = Self::ParseBindingPattern(this);
@@ -3198,7 +3234,7 @@ impl Parser {
 
     pub unsafe fn ParseParenthesized(this: *mut Self) -> *mut Expression {
         let start = Self::start_pos(this);
-        Self::Advance(this);
+        Self::Advance(this); // (
         let mut items = __Cr_vector_Expression_ptr_1a37f::new();
         let _items = rt::guard(&raw mut items);
         let mut has_rest = false;
@@ -3244,7 +3280,7 @@ impl Parser {
             return std::ptr::null_mut::<Expression>();
         }
         if Self::Check(this, tok::kArrow) && !(*Self::cur(this)).newline_before {
-            Self::Advance(this);
+            Self::Advance(this); // =>
             return Self::ParseArrowFromParams(
                 this,
                 &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut items)).0,
@@ -3283,7 +3319,7 @@ impl Parser {
 
     pub unsafe fn ParseArrayLiteral(this: *mut Self) -> *mut Expression {
         let array = Self::New_ArrayExpression(this, Self::start_pos(this));
-        Self::Advance(this);
+        Self::Advance(this); // [
         while !Self::Check(this, tok::kRightBracket) {
             if Self::has_error(this) {
                 return std::ptr::null_mut::<Expression>();
@@ -3305,13 +3341,13 @@ impl Parser {
                 return std::ptr::null_mut::<Expression>();
             }
         }
-        Self::Advance(this);
+        Self::Advance(this); // ]
         Self::Finish_ArrayExpression(this, array) as *mut Expression
     }
 
     pub unsafe fn ParseObjectLiteral(this: *mut Self) -> *mut Expression {
         let object = Self::New_ObjectExpression(this, Self::start_pos(this));
-        Self::Advance(this);
+        Self::Advance(this); // {
         while !Self::Check(this, tok::kRightBrace) {
             if Self::has_error(this) {
                 return std::ptr::null_mut::<Expression>();
@@ -3325,7 +3361,7 @@ impl Parser {
                 return std::ptr::null_mut::<Expression>();
             }
         }
-        Self::Advance(this);
+        Self::Advance(this); // }
         Self::Finish_ObjectExpression(this, object) as *mut Expression
     }
 
@@ -3472,7 +3508,7 @@ impl Parser {
             Self::Advance(this);
             return Self::Finish_TemplateLiteral(this, literal) as *mut Expression;
         }
-        Self::Advance(this);
+        Self::Advance(this); // past the head
         loop {
             if Self::has_error(this) {
                 return std::ptr::null_mut::<Expression>();
@@ -3559,7 +3595,7 @@ impl Parser {
     pub unsafe fn ParseFunctionExpression(this: *mut Self, start: i32, is_async: bool) -> *mut Expression {
         let fn_ = Self::New_FunctionExpression(this, start);
         (*fn_).base_FunctionData.is_async = is_async;
-        Self::Advance(this);
+        Self::Advance(this); // function
         (*fn_).base_FunctionData.is_generator = Self::Eat(this, tok::kMul);
         if !Self::Check(this, tok::kLeftParen) {
             // The name of a function expression is bound inside the function, so
@@ -3589,13 +3625,20 @@ impl Parser {
         Self::Finish_FunctionExpression(this, fn_) as *mut Expression
     }
 
+    // ---------------------------------------------------------------------------
+    // Cover grammar
+
     pub unsafe fn IsValidSimpleAssignmentTarget(this: *const Self, expression: *mut Expression) -> bool {
         match (*expression).base.kind {
+            // Web compat: V8 accepts `f() = 1`, `f() += 1`, `f()++` and
+            // `for (f() in o)` in any mode and throws a ReferenceError at runtime.
             node_kind::kIdentifier | node_kind::kMemberExpression | node_kind::kCallExpression => true,
             _ => false,
         }
     }
 
+    /// Cover grammar: reinterprets an expression as an assignment/binding
+    /// pattern. Returns nullptr (with an error) if that is not possible.
     pub unsafe fn ToPattern(this: *mut Self, expression: *mut Expression, binding: bool) -> *mut Expression {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
@@ -3769,9 +3812,9 @@ impl Parser {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseOptions {
-    // Accept `%RuntimeFunction(...)` calls (d8 --allow-natives-syntax).
+    /// Accept `%RuntimeFunction(...)` calls (d8 --allow-natives-syntax).
     pub allow_natives_syntax: bool,
-    // Parse as strict code from the start.
+    /// Parse as strict code from the start.
     pub strict: bool,
 }
 
@@ -3784,8 +3827,11 @@ impl ParseOptions {
 #[derive(Clone, Copy)]
 pub struct ParseError {
     pub message: string,
+    /// byte offset
     pub position: i32,
+    /// 1-based
     pub line: i32,
+    /// 1-based, in bytes
     pub column: i32,
 }
 
@@ -3816,12 +3862,12 @@ impl ParseError {
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
 }
 
-// A recursive-descent parser for ECMAScript scripts (ES2024 plus the V8
-// extensions used by tests: natives syntax, `using` declarations, HTML
-// comments). It is deliberately lenient about early errors that do not
-// affect the tree shape (the target engine reports those); it must reject
-// what it cannot represent and must never produce a tree that prints to a
-// program with different semantics than the input.
+/// A recursive-descent parser for ECMAScript scripts (ES2024 plus the V8
+/// extensions used by tests: natives syntax, `using` declarations, HTML
+/// comments). It is deliberately lenient about early errors that do not
+/// affect the tree shape (the target engine reports those); it must reject
+/// what it cannot represent and must never produce a tree that prints to a
+/// program with different semantics than the input.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Parser {
@@ -3834,7 +3880,7 @@ pub struct Parser {
     pub error_: ParseError,
     pub function_state_: Parser_FunctionState,
     pub function_stack_: vector_FunctionState,
-    // Nesting depth guard against pathological inputs.
+    /// Nesting depth guard against pathological inputs.
     pub depth_: i32,
 }
 
@@ -3858,6 +3904,7 @@ pub struct Parser_FunctionState {
     pub is_async: bool,
     pub is_generator: bool,
     pub is_arrow: bool,
+    /// false at the top level
     pub in_function: bool,
     pub in_class_field_init: bool,
     pub in_static_block: bool,
@@ -3880,7 +3927,7 @@ impl Parser_FunctionState {
 }
 
 impl Parser {
-    // --- token helpers ---
+    /// --- token helpers ---
     #[inline]
     pub unsafe fn cur(this: *const Self) -> *const Token { Lexer::current(&raw const (*this).lexer_) }
 
@@ -3906,9 +3953,9 @@ impl Parser {
     #[inline]
     pub unsafe fn prev_end(this: *const Self) -> i32 { (*this).prev_token_end_ }
 
-    // True if `e` is an arrow function that was not wrapped in parentheses:
-    // nothing (no operator, subscript or `?`) may follow it. A parenthesized
-    // arrow ends before the `)` that was consumed after it.
+    /// True if `e` is an arrow function that was not wrapped in parentheses:
+    /// nothing (no operator, subscript or `?`) may follow it. A parenthesized
+    /// arrow ends before the `)` that was consumed after it.
     #[inline]
     pub unsafe fn IsBareArrow(this: *const Self, e: *const Expression) -> bool {
         (*e).base.Is::<{ ArrowFunctionExpression::kKind }>() && (*e).base.end == Self::prev_end(this)

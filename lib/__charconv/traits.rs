@@ -22,11 +22,11 @@ pub struct __traits_base_u32 {
 }
 
 impl __traits_base_u32 {
-    // The width estimation using a log10 algorithm.
-    //
-    // The algorithm is based on
-    // http://graphics.stanford.edu/~seander/bithacks.html#IntegerLog10
-    // Instead of using IntegerLogBase2 it uses __countl_zero.
+    /// The width estimation using a log10 algorithm.
+    ///
+    /// The algorithm is based on
+    /// http://graphics.stanford.edu/~seander/bithacks.html#IntegerLog10
+    /// Instead of using IntegerLogBase2 it uses __countl_zero.
     #[inline]
     pub unsafe fn __width(__v: u32) -> i32 {
         let t: i32 = 32i32.wrapping_sub(__countl_zero(__v | 1)).wrapping_mul(1233) >> 12;
@@ -46,11 +46,11 @@ pub struct __traits_base_usize {
 }
 
 impl __traits_base_usize {
-    // The width estimation using a log10 algorithm.
-    //
-    // The algorithm is based on
-    // http://graphics.stanford.edu/~seander/bithacks.html#IntegerLog10
-    // Instead of using IntegerLogBase2 it uses __countl_zero.
+    /// The width estimation using a log10 algorithm.
+    ///
+    /// The algorithm is based on
+    /// http://graphics.stanford.edu/~seander/bithacks.html#IntegerLog10
+    /// Instead of using IntegerLogBase2 it uses __countl_zero.
     #[inline]
     pub unsafe fn __width(__v: usize) -> i32 {
         let t: i32 = 64i32.wrapping_sub(__countl_zero_usize(__v | 1)).wrapping_mul(1233) >> 12;

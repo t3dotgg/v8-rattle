@@ -9,8 +9,8 @@ use crate::third_party::fast_float::src::include::fast_float::float_common::{
 #[inline(always)]
 pub unsafe fn has_simd_opt<const N: bool>() -> bool { N }
 
-// Next function can be micro-optimized, but compilers are entirely
-// able to optimize it well.
+/// Next function can be micro-optimized, but compilers are entirely
+/// able to optimize it well.
 #[inline(always)]
 pub unsafe fn is_integer_u16(c: u16) -> bool {
     // UC can be signed (wchar_t is a signed int on Linux and macOS), and the
@@ -29,7 +29,7 @@ pub unsafe fn is_integer_i8(c: i8) -> bool {
     (c as u8).wrapping_sub(b'0') <= 9
 }
 
-// Read 8 UC into a u64. Truncates UC if not char.
+/// Read 8 UC into a u64. Truncates UC if not char.
 #[inline(always)]
 pub unsafe fn read8_to_u64_u16(mut chars: *const u16) -> usize {
     let mut val: usize = 0;
@@ -54,7 +54,7 @@ pub unsafe fn read8_to_u64_i8(mut chars: *const i8) -> usize {
     val
 }
 
-// Read 4 UC into a u32. Truncates UC if not char.
+/// Read 4 UC into a u32. Truncates UC if not char.
 #[inline(always)]
 pub unsafe fn read4_to_u32_i8(mut chars: *const i8) -> u32 {
     if cpp20_and_in_constexpr() {
@@ -82,21 +82,23 @@ pub unsafe fn simd_read8_to_u64_u16_ptr(chars: *const u16) -> usize {
 
 pub unsafe fn simd_read8_to_u64_i8_0(p1: *const i8) -> usize { 0 }
 
+/// credit  @aqrit
 #[inline(always)]
 pub unsafe fn parse_eight_digits_unrolled(mut val: usize) -> u32 {
     let mask: usize = 0x000000FF000000FF;
-    let mul1: usize = 0x000F424000000064;
-    let mul2: usize = 0x0000271000000001;
+    let mul1: usize = 0x000F424000000064; // 100 + (1000000ULL << 32)
+    let mul2: usize = 0x0000271000000001; // 1 + (10000ULL << 32)
     val = val.wrapping_sub(0x3030303030303030);
-    val = val.wrapping_mul(10).wrapping_add(val >> 8);
+    val = val.wrapping_mul(10).wrapping_add(val >> 8); // val = (val * 2561) >> 8;
     val = (val & mask).wrapping_mul(mul1).wrapping_add(((val >> 16) & mask).wrapping_mul(mul2)) >> 32;
     val as u32
 }
 
-// Call this if chars are definitely 8 digits.
+/// Call this if chars are definitely 8 digits.
 #[inline(always)]
 pub unsafe fn parse_eight_digits_unrolled_u16(chars: *const u16) -> u32 {
     if cpp20_and_in_constexpr() || !has_simd_opt::<true>() {
+        // truncation okay
         return parse_eight_digits_unrolled(read8_to_u64_u16(chars));
     }
     parse_eight_digits_unrolled(simd_read8_to_u64_u16_ptr(chars))
@@ -105,11 +107,13 @@ pub unsafe fn parse_eight_digits_unrolled_u16(chars: *const u16) -> u32 {
 #[inline(always)]
 pub unsafe fn parse_eight_digits_unrolled_i8(chars: *const i8) -> u32 {
     if cpp20_and_in_constexpr() || !has_simd_opt::<false>() {
+        // truncation okay
         return parse_eight_digits_unrolled(read8_to_u64_i8(chars));
     }
     parse_eight_digits_unrolled(simd_read8_to_u64_i8_0(chars))
 }
 
+/// credit @aqrit
 #[inline(always)]
 pub unsafe fn is_made_of_eight_digits_fast(val: usize) -> bool {
     ((val.wrapping_add(0x4646464646464646) | val.wrapping_sub(0x3030303030303030)) & 0x8080808080808080) == 0
@@ -127,6 +131,9 @@ pub unsafe fn parse_four_digits_unrolled(mut val: u32) -> u32 {
     ((val & 0x00FF00FF).wrapping_mul(0x00640001) >> 16) & 0xFFFF
 }
 
+/// Call this if chars might not be 8 digits.
+/// Using this style (instead of is_made_of_eight_digits_fast() then
+/// parse_eight_digits_unrolled()) ensures we don't load SIMD registers twice.
 #[inline(always)]
 pub unsafe fn simd_parse_if_eight_digits_unrolled(chars: *const u16, i: *mut usize) -> bool {
     if cpp20_and_in_constexpr() {
@@ -151,6 +158,7 @@ pub unsafe fn loop_parse_if_eight_digits_u16_0(p: *mut *const u16, pend: *const 
         return;
     }
     while __Cr_distance_T_T_73_8171f::<u16>(*p, pend) >= 8 && simd_parse_if_eight_digits_unrolled(*p, i) {
+        // in rare cases, this will overflow, but that's ok
         *p = (*p).add(8);
     }
 }
@@ -159,7 +167,7 @@ pub unsafe fn loop_parse_if_eight_digits_u16_0(p: *mut *const u16, pend: *const 
 pub unsafe fn loop_parse_if_eight_digits(p: *mut *const i8, pend: *const i8, i: *mut usize) {
     // optimizes better than parse_if_eight_digits_unrolled() for UC = char.
     while __Cr_distance_T_T_73_8171f::<i8>(*p, pend) >= 8 && is_made_of_eight_digits_fast(read8_to_u64_i8(*p)) {
-        *i = (*i).wrapping_mul(100000000).wrapping_add(parse_eight_digits_unrolled(read8_to_u64_i8(*p)) as usize);
+        *i = (*i).wrapping_mul(100000000).wrapping_add(parse_eight_digits_unrolled(read8_to_u64_i8(*p)) as usize); // in rare cases, this will overflow, but that's ok
         *p = (*p).add(8);
     }
     // Consume a remaining 4-7 digit run in a single SWAR step instead of
@@ -170,7 +178,7 @@ pub unsafe fn loop_parse_if_eight_digits(p: *mut *const i8, pend: *const i8, i: 
     if rt::ptr_diff(pend, *p) >= 4 {
         let val4 = read4_to_u32_i8(*p);
         if is_made_of_four_digits_fast(val4) {
-            *i = (*i).wrapping_mul(10000).wrapping_add(parse_four_digits_unrolled(val4) as usize);
+            *i = (*i).wrapping_mul(10000).wrapping_add(parse_four_digits_unrolled(val4) as usize); // may overflow, that's ok
             *p = (*p).add(4);
         }
     }
@@ -179,13 +187,24 @@ pub unsafe fn loop_parse_if_eight_digits(p: *mut *const i8, pend: *const i8, i: 
 pub type parse_error = i32;
 pub mod parse_error_ {
     pub const no_error: i32 = 0;
+    /// [JSON-only] The minus sign must be followed by an integer.
     pub const missing_integer_after_sign: i32 = 1;
+    /// A sign must be followed by an integer or dot.
     pub const missing_integer_or_dot_after_sign: i32 = 2;
+    /// [JSON/JavaScript-only] The integer part must not have leading zeros.
     pub const leading_zeros_in_integer_part: i32 = 3;
+    /// [JSON-only] The integer part must have at least one digit.
     pub const no_digits_in_integer_part: i32 = 4;
+    /// [JSON-only] If there is a decimal point, there must be digits in the
+    /// fractional part.
     pub const no_digits_in_fractional_part: i32 = 5;
+    /// The mantissa must have at least one digit.
     pub const no_digits_in_mantissa: i32 = 6;
+    /// Scientific notation requires an exponential part.
     pub const missing_exponential_part: i32 = 7;
+    /// [JavaScript-only, sloppy mode] The integer part is a legacy octal literal
+    /// (a leading zero followed by octal digits only), which is not a decimal
+    /// number. Parse it in base 8 instead.
     pub const legacy_octal_integer_part: i32 = 8;
 }
 
@@ -195,15 +214,17 @@ pub struct parsed_number_string_t<UC> {
     pub exponent: isize,
     pub mantissa: usize,
     pub lastmatch: *const UC,
-    // The field order matters: placing 'error' next to the booleans avoids
-    // padding, keeping the struct at 64 bytes on 64-bit systems instead of 72.
-    // See https://github.com/fastfloat/fast_float/issues/418
+    /// The field order matters: placing 'error' next to the booleans avoids
+    /// padding, keeping the struct at 64 bytes on 64-bit systems instead of 72.
+    /// See https://github.com/fastfloat/fast_float/issues/418
     pub error: parse_error,
     pub negative: bool,
     pub valid: bool,
     pub too_many_digits: bool,
-    // contains the range of the significant digits
+    /// contains the range of the significant digits
+    /// non-nullable
     pub integer: span<UC>,
+    /// nullable
     pub fraction: span<UC>,
 }
 
@@ -233,15 +254,15 @@ pub unsafe fn report_parse_error<UC: Copy>(p: *const UC, error: parse_error) -> 
     answer
 }
 
-// Assuming that you use no more than 19 digits, this will
-// parse an ASCII string.
-//
-// store_spans is a *runtime* flag (not a template parameter, deliberately: a
-// template would create a second instantiation of this whole function and the
-// extra icache pressure wipes out the gain). When false, the integer/fraction
-// spans (read only by the rare digit_comp slow path) are not materialized,
-// which keeps the fat parsed_number_string_t off the hot path. The caller
-// re-parses with store_spans=true if the slow path is actually reached.
+/// Assuming that you use no more than 19 digits, this will
+/// parse an ASCII string.
+///
+/// store_spans is a *runtime* flag (not a template parameter, deliberately: a
+/// template would create a second instantiation of this whole function and the
+/// extra icache pressure wipes out the gain). When false, the integer/fraction
+/// spans (read only by the rare digit_comp slow path) are not materialized,
+/// which keeps the fat parsed_number_string_t off the hot path. The caller
+/// re-parses with store_spans=true if the slow path is actually reached.
 #[inline(always)]
 pub unsafe fn parse_number_string_impl_0_0_u16(
     mut p: *const u16,
@@ -263,11 +284,12 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
             return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
         if !is_integer_u16(*p) && *p != decimal_point {
+            // a sign must be followed by an integer or the dot
             return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
     }
     let start_digits = p;
-    let mut i: usize = 0;
+    let mut i: usize = 0; // an unsigned int avoids signed overflows (which are bad)
     // Straight-line unroll of the integer-part scan: most integer parts are
     // 1-5 digits, so peeling the first iterations eliminates the loop back-edge
     // for the common case. Semantics are identical to the original `while` loop:
@@ -290,7 +312,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
                         while p != pend && is_integer_u16(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -314,7 +336,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
-            i = i.wrapping_mul(10).wrapping_add(digit as usize);
+            i = i.wrapping_mul(10).wrapping_add(digit as usize); // in rare cases, this will overflow, but that's ok
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
@@ -323,9 +345,10 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
         digit_count = digit_count.wrapping_sub(exponent);
     }
     if digit_count == 0 {
+        // we must have encountered at least one integer!
         return report_parse_error::<u16>(p, parse_error_::no_digits_in_mantissa);
     }
-    let mut exp_number: isize = 0;
+    let mut exp_number: isize = 0; // explicit exponential part
     if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
         || (op_and(fmt, basic_fortran_fmt) != 0
             && p != pend
@@ -340,6 +363,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
             neg_exp = true;
             p = p.add(1);
         } else if p != pend && b'+' as u16 == *p {
+            // '+' on exponent is allowed by C++17 20.19.3.(7.1)
             p = p.add(1);
         }
         if p == pend || !is_integer_u16(*p) {
@@ -378,6 +402,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
     //
     // We can deal with up to 19 digits.
     if digit_count > 19 {
+        // this is uncommon
         // It is possible that the integer had an overflow.
         // We have to handle the case where we have 0.0000somenumber.
         // We need to be mindful of the case where we only have zeroes...
@@ -408,8 +433,10 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
+                    // We have a big integer
                     exponent = rt::ptr_diff(end_of_integer_part, p).wrapping_add(exp_number);
                 } else {
+                    // We have a value with a fractional component.
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
@@ -418,6 +445,7 @@ pub unsafe fn parse_number_string_impl_0_0_u16(
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
                 }
+                // We have now corrected both exponent and i, to a truncated value
             }
         }
     }
@@ -447,11 +475,12 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
             return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
         if !is_integer_i8(*p) && *p != decimal_point {
+            // a sign must be followed by an integer or the dot
             return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
     }
     let start_digits = p;
-    let mut i: usize = 0;
+    let mut i: usize = 0; // an unsigned int avoids signed overflows (which are bad)
     // Straight-line unroll of the integer-part scan: most integer parts are
     // 1-5 digits, so peeling the first iterations eliminates the loop back-edge
     // for the common case. Semantics are identical to the original `while` loop:
@@ -474,7 +503,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
                         while p != pend && is_integer_i8(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -498,7 +527,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
-            i = i.wrapping_mul(10).wrapping_add(digit as usize);
+            i = i.wrapping_mul(10).wrapping_add(digit as usize); // in rare cases, this will overflow, but that's ok
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
@@ -507,9 +536,10 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
         digit_count = digit_count.wrapping_sub(exponent);
     }
     if digit_count == 0 {
+        // we must have encountered at least one integer!
         return report_parse_error::<i8>(p, parse_error_::no_digits_in_mantissa);
     }
-    let mut exp_number: isize = 0;
+    let mut exp_number: isize = 0; // explicit exponential part
     if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
         || (op_and(fmt, basic_fortran_fmt) != 0
             && p != pend
@@ -524,6 +554,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
             neg_exp = true;
             p = p.add(1);
         } else if p != pend && b'+' == *p as u8 {
+            // '+' on exponent is allowed by C++17 20.19.3.(7.1)
             p = p.add(1);
         }
         if p == pend || !is_integer_i8(*p) {
@@ -562,6 +593,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
     //
     // We can deal with up to 19 digits.
     if digit_count > 19 {
+        // this is uncommon
         // It is possible that the integer had an overflow.
         // We have to handle the case where we have 0.0000somenumber.
         // We need to be mindful of the case where we only have zeroes...
@@ -592,8 +624,10 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
+                    // We have a big integer
                     exponent = rt::ptr_diff(end_of_integer_part, p).wrapping_add(exp_number);
                 } else {
+                    // We have a value with a fractional component.
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
@@ -602,6 +636,7 @@ pub unsafe fn parse_number_string_impl_0_0_i8(
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
                 }
+                // We have now corrected both exponent and i, to a truncated value
             }
         }
     }
@@ -631,11 +666,12 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
             return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
         if !is_integer_u16(*p) && *p != decimal_point {
+            // a sign must be followed by an integer or the dot
             return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
     }
     let start_digits = p;
-    let mut i: usize = 0;
+    let mut i: usize = 0; // an unsigned int avoids signed overflows (which are bad)
     // Straight-line unroll of the integer-part scan: most integer parts are
     // 1-5 digits, so peeling the first iterations eliminates the loop back-edge
     // for the common case. Semantics are identical to the original `while` loop:
@@ -658,7 +694,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
                         while p != pend && is_integer_u16(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -704,7 +740,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
-            i = i.wrapping_mul(10).wrapping_add(digit as usize);
+            i = i.wrapping_mul(10).wrapping_add(digit as usize); // in rare cases, this will overflow, but that's ok
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
@@ -713,9 +749,10 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
         digit_count = digit_count.wrapping_sub(exponent);
     }
     if digit_count == 0 {
+        // we must have encountered at least one integer!
         return report_parse_error::<u16>(p, parse_error_::no_digits_in_mantissa);
     }
-    let mut exp_number: isize = 0;
+    let mut exp_number: isize = 0; // explicit exponential part
     if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
         || (op_and(fmt, basic_fortran_fmt) != 0
             && p != pend
@@ -730,6 +767,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
             neg_exp = true;
             p = p.add(1);
         } else if p != pend && b'+' as u16 == *p {
+            // '+' on exponent is allowed by C++17 20.19.3.(7.1)
             p = p.add(1);
         }
         if p == pend || !is_integer_u16(*p) {
@@ -768,6 +806,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
     //
     // We can deal with up to 19 digits.
     if digit_count > 19 {
+        // this is uncommon
         // It is possible that the integer had an overflow.
         // We have to handle the case where we have 0.0000somenumber.
         // We need to be mindful of the case where we only have zeroes...
@@ -798,8 +837,10 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
+                    // We have a big integer
                     exponent = rt::ptr_diff(end_of_integer_part, p).wrapping_add(exp_number);
                 } else {
+                    // We have a value with a fractional component.
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
@@ -808,6 +849,7 @@ pub unsafe fn parse_number_string_impl_0_1_u16(
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
                 }
+                // We have now corrected both exponent and i, to a truncated value
             }
         }
     }
@@ -837,11 +879,12 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
             return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
         if !is_integer_i8(*p) && *p != decimal_point {
+            // a sign must be followed by an integer or the dot
             return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
     }
     let start_digits = p;
-    let mut i: usize = 0;
+    let mut i: usize = 0; // an unsigned int avoids signed overflows (which are bad)
     // Straight-line unroll of the integer-part scan: most integer parts are
     // 1-5 digits, so peeling the first iterations eliminates the loop back-edge
     // for the common case. Semantics are identical to the original `while` loop:
@@ -864,7 +907,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
                         while p != pend && is_integer_i8(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -910,7 +953,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
-            i = i.wrapping_mul(10).wrapping_add(digit as usize);
+            i = i.wrapping_mul(10).wrapping_add(digit as usize); // in rare cases, this will overflow, but that's ok
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
@@ -919,9 +962,10 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
         digit_count = digit_count.wrapping_sub(exponent);
     }
     if digit_count == 0 {
+        // we must have encountered at least one integer!
         return report_parse_error::<i8>(p, parse_error_::no_digits_in_mantissa);
     }
-    let mut exp_number: isize = 0;
+    let mut exp_number: isize = 0; // explicit exponential part
     if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
         || (op_and(fmt, basic_fortran_fmt) != 0
             && p != pend
@@ -936,6 +980,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
             neg_exp = true;
             p = p.add(1);
         } else if p != pend && b'+' == *p as u8 {
+            // '+' on exponent is allowed by C++17 20.19.3.(7.1)
             p = p.add(1);
         }
         if p == pend || !is_integer_i8(*p) {
@@ -974,6 +1019,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
     //
     // We can deal with up to 19 digits.
     if digit_count > 19 {
+        // this is uncommon
         // It is possible that the integer had an overflow.
         // We have to handle the case where we have 0.0000somenumber.
         // We need to be mindful of the case where we only have zeroes...
@@ -1004,8 +1050,10 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
+                    // We have a big integer
                     exponent = rt::ptr_diff(end_of_integer_part, p).wrapping_add(exp_number);
                 } else {
+                    // We have a value with a fractional component.
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
@@ -1014,6 +1062,7 @@ pub unsafe fn parse_number_string_impl_0_1_i8(
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
                 }
+                // We have now corrected both exponent and i, to a truncated value
             }
         }
     }
@@ -1043,11 +1092,12 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
             return report_parse_error::<u16>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
         if !is_integer_u16(*p) {
+            // a sign must be followed by an integer
             return report_parse_error::<u16>(p, parse_error_::missing_integer_after_sign);
         }
     }
     let start_digits = p;
-    let mut i: usize = 0;
+    let mut i: usize = 0; // an unsigned int avoids signed overflows (which are bad)
     // Straight-line unroll of the integer-part scan: most integer parts are
     // 1-5 digits, so peeling the first iterations eliminates the loop back-edge
     // for the common case. Semantics are identical to the original `while` loop:
@@ -1070,7 +1120,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
                         while p != pend && is_integer_u16(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -1101,7 +1151,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
-            i = i.wrapping_mul(10).wrapping_add(digit as usize);
+            i = i.wrapping_mul(10).wrapping_add(digit as usize); // in rare cases, this will overflow, but that's ok
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
@@ -1113,7 +1163,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
     if has_decimal_point && exponent == 0 {
         return report_parse_error::<u16>(p, parse_error_::no_digits_in_fractional_part);
     }
-    let mut exp_number: isize = 0;
+    let mut exp_number: isize = 0; // explicit exponential part
     if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' as u16 == *p || b'E' as u16 == *p))
         || (op_and(fmt, basic_fortran_fmt) != 0
             && p != pend
@@ -1128,6 +1178,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
             neg_exp = true;
             p = p.add(1);
         } else if p != pend && b'+' as u16 == *p {
+            // '+' on exponent is allowed by C++17 20.19.3.(7.1)
             p = p.add(1);
         }
         if p == pend || !is_integer_u16(*p) {
@@ -1166,6 +1217,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
     //
     // We can deal with up to 19 digits.
     if digit_count > 19 {
+        // this is uncommon
         // It is possible that the integer had an overflow.
         // We have to handle the case where we have 0.0000somenumber.
         // We need to be mindful of the case where we only have zeroes...
@@ -1196,8 +1248,10 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
+                    // We have a big integer
                     exponent = rt::ptr_diff(end_of_integer_part, p).wrapping_add(exp_number);
                 } else {
+                    // We have a value with a fractional component.
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
@@ -1206,6 +1260,7 @@ pub unsafe fn parse_number_string_impl_1_0_u16(
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
                 }
+                // We have now corrected both exponent and i, to a truncated value
             }
         }
     }
@@ -1235,11 +1290,12 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
             return report_parse_error::<i8>(p, parse_error_::missing_integer_or_dot_after_sign);
         }
         if !is_integer_i8(*p) {
+            // a sign must be followed by an integer
             return report_parse_error::<i8>(p, parse_error_::missing_integer_after_sign);
         }
     }
     let start_digits = p;
-    let mut i: usize = 0;
+    let mut i: usize = 0; // an unsigned int avoids signed overflows (which are bad)
     // Straight-line unroll of the integer-part scan: most integer parts are
     // 1-5 digits, so peeling the first iterations eliminates the loop back-edge
     // for the common case. Semantics are identical to the original `while` loop:
@@ -1262,7 +1318,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
                         while p != pend && is_integer_i8(*p) {
                             // a multiplication by 10 is cheaper than an arbitrary integer
                             // multiplication
-                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize);
+                            i = 10usize.wrapping_mul(i).wrapping_add((*p as i32).wrapping_sub(b'0' as i32) as usize); // might overflow, handled later
                             p = p.add(1);
                         }
                     }
@@ -1293,7 +1349,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
-            i = i.wrapping_mul(10).wrapping_add(digit as usize);
+            i = i.wrapping_mul(10).wrapping_add(digit as usize); // in rare cases, this will overflow, but that's ok
         }
         exponent = rt::ptr_diff(before, p);
         if store_spans {
@@ -1305,7 +1361,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
     if has_decimal_point && exponent == 0 {
         return report_parse_error::<i8>(p, parse_error_::no_digits_in_fractional_part);
     }
-    let mut exp_number: isize = 0;
+    let mut exp_number: isize = 0; // explicit exponential part
     if (op_and(fmt, chars_format_::scientific) != 0 && p != pend && (b'e' == *p as u8 || b'E' == *p as u8))
         || (op_and(fmt, basic_fortran_fmt) != 0
             && p != pend
@@ -1320,6 +1376,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
             neg_exp = true;
             p = p.add(1);
         } else if p != pend && b'+' == *p as u8 {
+            // '+' on exponent is allowed by C++17 20.19.3.(7.1)
             p = p.add(1);
         }
         if p == pend || !is_integer_i8(*p) {
@@ -1358,6 +1415,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
     //
     // We can deal with up to 19 digits.
     if digit_count > 19 {
+        // this is uncommon
         // It is possible that the integer had an overflow.
         // We have to handle the case where we have 0.0000somenumber.
         // We need to be mindful of the case where we only have zeroes...
@@ -1388,8 +1446,10 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
                     p = p.add(1);
                 }
                 if i >= minimal_nineteen_digit_integer {
+                    // We have a big integer
                     exponent = rt::ptr_diff(end_of_integer_part, p).wrapping_add(exp_number);
                 } else {
+                    // We have a value with a fractional component.
                     p = answer.fraction.ptr;
                     let frac_end = p.add(answer.fraction.len());
                     while i < minimal_nineteen_digit_integer && p != frac_end {
@@ -1398,6 +1458,7 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
                     }
                     exponent = rt::ptr_diff(answer.fraction.ptr, p).wrapping_add(exp_number);
                 }
+                // We have now corrected both exponent and i, to a truncated value
             }
         }
     }
@@ -1406,10 +1467,10 @@ pub unsafe fn parse_number_string_impl_1_0_i8(
     answer
 }
 
-// Cold instantiation of the parser: the ECMAScript integer-part rule costs two
-// error returns plus the Annex B octal scan, and parse_number_string_impl is
-// force-inlined, so an inlined javascript body would enlarge the frame of every
-// caller that never asks for it. Out of line, it costs those callers nothing.
+/// Cold instantiation of the parser: the ECMAScript integer-part rule costs two
+/// error returns plus the Annex B octal scan, and parse_number_string_impl is
+/// force-inlined, so an inlined javascript body would enlarge the frame of every
+/// caller that never asks for it. Out of line, it costs those callers nothing.
 #[inline(never)]
 pub unsafe fn parse_number_string_javascript_u16(
     p: *const u16,

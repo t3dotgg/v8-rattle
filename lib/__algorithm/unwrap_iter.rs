@@ -131,7 +131,14 @@ use crate::src::wasm::wasm_serialization::DeserializationUnit;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_value::WasmValue;
 
-// Default case - we can't unwrap anything
+// TODO: Change the name of __unwrap_iter_impl to something more appropriate
+// The job of __unwrap_iter is to remove iterator wrappers (like reverse_iterator or __wrap_iter),
+// to reduce the number of template instantiations and to enable pointer-based optimizations e.g. in std::copy.
+//
+// Some algorithms (e.g. std::copy, but not std::sort) need to convert an
+// "unwrapped" result back into the original iterator type. Doing that is the job of __rewrap_iter.
+
+/// Default case - we can't unwrap anything
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___unwrap_iter_impl_e5975<_Iter> {
@@ -196,7 +203,10 @@ impl<_Iter: Copy> __Cr___unwrap_iter_impl_e5975<_Iter> {
     pub unsafe fn __unwrap(__i: _Iter) -> _Iter { __i }
 }
 
-// It's a contiguous iterator, so we can use a raw pointer instead
+// TODO(hardening): make sure that the following unwrapping doesn't unexpectedly turn hardened iterators into raw
+// pointers.
+
+/// It's a contiguous iterator, so we can use a raw pointer instead
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___unwrap_iter_impl_55043<_Iter> {
@@ -581,15 +591,23 @@ impl<T: Copy> __Cr___unwrap_iter_impl_55043<__wrap_iter<T>> {
 }
 
 #[inline]
-pub unsafe fn __Cr___unwrap_iter_T_62_5a597<_Iter: Copy>(__i: _Iter) -> _Iter { __i }
+pub unsafe fn __Cr___unwrap_iter_T_62_5a597<_Iter: Copy>(__i: _Iter) -> _Iter {
+    // Allow input_iterators to be passed to __unwrap_iter (but not __rewrap_iter)
+
+    __i
+}
 
 #[inline]
 pub unsafe fn __Cr___unwrap_iter_T_62_4b333<_Iter: Copy>(__i: _Iter) -> _Iter {
+    // Allow input_iterators to be passed to __unwrap_iter (but not __rewrap_iter)
+
     __Cr___unwrap_iter_impl_e5975::<_Iter>::__unwrap(__i)
 }
 
 #[inline]
 pub unsafe fn __Cr___unwrap_iter_T_62_94129<T: Copy>(__i: __wrap_iter<T>) -> T {
+    // Allow input_iterators to be passed to __unwrap_iter (but not __rewrap_iter)
+
     __Cr___unwrap_iter_impl_55043::<__wrap_iter<T>>::__unwrap(__i)
 }
 

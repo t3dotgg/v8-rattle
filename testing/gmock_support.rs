@@ -140,8 +140,14 @@ impl CaptureEqMatcher_Node_ptr {
     }
 }
 
+/// Creates a polymorphic matcher that matches anything whose bit representation
+/// is equal to that of {x}.
 #[inline]
-pub unsafe fn BitEq<x_type: Copy>(gmock_p0: x_type) -> BitEqMatcherP<x_type> { BitEqMatcherP::<x_type>::new(gmock_p0) }
+pub unsafe fn BitEq<x_type: Copy>(gmock_p0: x_type) -> BitEqMatcherP<x_type> {
+    // Creates a polymorphic matcher that matches anything whose bit representation
+    // is equal to that of {x}.
+    BitEqMatcherP::<x_type>::new(gmock_p0)
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -160,6 +166,8 @@ impl<x_type: Copy> BitEqMatcherP<x_type> {
 #[derive(Clone, Copy)]
 pub struct BitEqMatcherP_gmock_Impl<x_type, arg_type> {
     pub base: MatcherInterface<*const x_type>,
+    /// Creates a polymorphic matcher that matches anything whose bit representation
+    /// is equal to that of {x}.
     pub x: x_type,
     pub _of: std::marker::PhantomData<arg_type>,
 }
@@ -186,6 +194,8 @@ pub static BitEqMatcherP_f64_gmock_Impl_f64_ref_VTABLE: rt::Const<(rt::VTable<Bi
 impl BitEqMatcherP_gmock_Impl<f64, *const f64> {
     #[inline]
     pub unsafe fn testing_DescribeNegationTo_ostream_ptr_const_a5c65(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches anything whose bit representation
+        // is equal to that of {x}.
         {
             rt::temp!(t_1, string);
             Self::testing_FormatDescription_bool_const_64415(t_1.p(), this, true);
@@ -195,6 +205,8 @@ impl BitEqMatcherP_gmock_Impl<f64, *const f64> {
 
     #[inline]
     pub unsafe fn testing_DescribeTo_ostream_ptr_const_efd1d(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches anything whose bit representation
+        // is equal to that of {x}.
         {
             rt::temp!(t_1, string);
             Self::testing_FormatDescription_bool_const_64415(t_1.p(), this, false);
@@ -230,6 +242,8 @@ impl BitEqMatcherP_gmock_Impl<f64, *const f64> {
 impl<arg_type: Copy> BitEqMatcherP_gmock_Impl<f64, arg_type> {
     #[inline]
     pub unsafe fn testing_FormatDescription_bool_const_64415(ret: *mut string, this: *const Self, negation: bool) {
+        // Creates a polymorphic matcher that matches anything whose bit representation
+        // is equal to that of {x}.
         rt::local!(gmock_description, string);
         string::ctor(gmock_description);
         let _gmock_description = rt::guard(gmock_description);
@@ -322,6 +336,8 @@ pub static BitEqMatcherP_f64_gmock_Impl_f64_VTABLE: rt::Const<
 impl BitEqMatcherP_gmock_Impl<f64, f64> {
     #[inline]
     pub unsafe fn testing_DescribeNegationTo_ostream_ptr_const_f5e2f(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches anything whose bit representation
+        // is equal to that of {x}.
         {
             rt::temp!(t_1, string);
             Self::testing_FormatDescription_bool_const_64415(t_1.p(), this, true);
@@ -331,6 +347,8 @@ impl BitEqMatcherP_gmock_Impl<f64, f64> {
 
     #[inline]
     pub unsafe fn testing_DescribeTo_ostream_ptr_const_ec0d4(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches anything whose bit representation
+        // is equal to that of {x}.
         {
             rt::temp!(t_1, string);
             Self::testing_FormatDescription_bool_const_64415(t_1.p(), this, false);
@@ -384,6 +402,8 @@ pub static BitEqMatcherP_f32_gmock_Impl_f32_VTABLE: rt::Const<
 impl BitEqMatcherP_gmock_Impl<f32, f32> {
     #[inline]
     pub unsafe fn testing_DescribeNegationTo_ostream_ptr_const_64580(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches anything whose bit representation
+        // is equal to that of {x}.
         {
             rt::temp!(t_1, string);
             Self::testing_FormatDescription_bool_const_ba636(t_1.p(), this, true);
@@ -393,6 +413,8 @@ impl BitEqMatcherP_gmock_Impl<f32, f32> {
 
     #[inline]
     pub unsafe fn testing_DescribeTo_ostream_ptr_const_63236(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches anything whose bit representation
+        // is equal to that of {x}.
         {
             rt::temp!(t_1, string);
             Self::testing_FormatDescription_bool_const_ba636(t_1.p(), this, false);
@@ -402,6 +424,8 @@ impl BitEqMatcherP_gmock_Impl<f32, f32> {
 
     #[inline]
     pub unsafe fn testing_FormatDescription_bool_const_ba636(ret: *mut string, this: *const Self, negation: bool) {
+        // Creates a polymorphic matcher that matches anything whose bit representation
+        // is equal to that of {x}.
         rt::local!(gmock_description, string);
         string::ctor(gmock_description);
         let _gmock_description = rt::guard(gmock_description);
@@ -496,8 +520,12 @@ impl BitEqMatcherP_gmock_Impl<f32, f32> {
     }
 }
 
+/// Creates a polymorphic matcher that matches JSValue to Int32.
 #[inline]
-pub unsafe fn IsInt32_i32(gmock_p0: i32) -> IsInt32MatcherP_i32 { IsInt32MatcherP_i32::new(gmock_p0) }
+pub unsafe fn IsInt32_i32(gmock_p0: i32) -> IsInt32MatcherP_i32 {
+    // Creates a polymorphic matcher that matches JSValue to Int32.
+    IsInt32MatcherP_i32::new(gmock_p0)
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -514,6 +542,7 @@ impl IsInt32MatcherP_i32 {
 #[derive(Clone, Copy)]
 pub struct IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
     pub base: MatcherInterface<*const Local<Value>>,
+    /// Creates a polymorphic matcher that matches JSValue to Int32.
     pub expected: i32,
 }
 
@@ -551,6 +580,7 @@ pub static IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref_VTABLE: rt::Const<(
 impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches JSValue to Int32.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
@@ -560,6 +590,7 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
 
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches JSValue to Int32.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
@@ -569,6 +600,7 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
 
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
+        // Creates a polymorphic matcher that matches JSValue to Int32.
         rt::local!(gmock_description, string);
         string::ctor(gmock_description);
         let _gmock_description = rt::guard(gmock_description);
@@ -664,8 +696,10 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
     }
 }
 
+/// Creates a polymorphic matcher that matches JSValue to String.
 #[inline]
 pub unsafe fn IsString_const_i8_ptr(gmock_p0: *const i8) -> IsStringMatcherP_const_i8_ptr {
+    // Creates a polymorphic matcher that matches JSValue to String.
     IsStringMatcherP_const_i8_ptr::new(gmock_p0)
 }
 
@@ -686,6 +720,7 @@ impl IsStringMatcherP_const_i8_ptr {
 #[derive(Clone, Copy)]
 pub struct IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
     pub base: MatcherInterface<*const Local<Value>>,
+    /// Creates a polymorphic matcher that matches JSValue to String.
     pub expected: *const i8,
 }
 
@@ -723,6 +758,7 @@ pub static IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref_VTABLE: rt::
 impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches JSValue to String.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
@@ -732,6 +768,7 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
 
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches JSValue to String.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
@@ -741,6 +778,7 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
 
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
+        // Creates a polymorphic matcher that matches JSValue to String.
         rt::local!(gmock_description, string);
         string::ctor(gmock_description);
         let _gmock_description = rt::guard(gmock_description);
@@ -838,8 +876,12 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
     }
 }
 
+/// Creates a polymorphic matcher that matches JSValue to Undefined.
 #[inline]
-pub unsafe fn IsUndefined() -> IsUndefinedMatcher { IsUndefinedMatcher { _empty: 0 } }
+pub unsafe fn IsUndefined() -> IsUndefinedMatcher {
+    // Creates a polymorphic matcher that matches JSValue to Undefined.
+    IsUndefinedMatcher { _empty: 0 }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -887,6 +929,7 @@ pub static IsUndefinedMatcher_gmock_Impl_Local_Value_ref_VTABLE: rt::Const<(
 impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches JSValue to Undefined.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
@@ -896,6 +939,7 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
 
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches JSValue to Undefined.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
@@ -905,6 +949,7 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
 
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
+        // Creates a polymorphic matcher that matches JSValue to Undefined.
         let mut gmock_description = rt::room!(string);
         {
             rt::temp!(t_1, string);
@@ -955,8 +1000,8 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
     }
 }
 
-// CaptureEq(capture) captures the value passed in during matching as long as it
-// is unset, and once set, compares the value for equality with the argument.
+/// CaptureEq(capture) captures the value passed in during matching as long as it
+/// is unset, and once set, compares the value for equality with the argument.
 #[inline]
 pub unsafe fn CaptureEq_Node_ptr(ret: *mut Matcher<*mut Node, *mut Node>, capture: *mut Capture_Node_ptr) {
     MakeMatcher_Node_ptr(
@@ -968,8 +1013,12 @@ pub unsafe fn CaptureEq_Node_ptr(ret: *mut Matcher<*mut Node, *mut Node>, captur
     );
 }
 
+/// Creates a polymorphic matcher that matches any floating point NaN value.
 #[inline]
-pub unsafe fn IsNaN() -> IsNaNMatcher { IsNaNMatcher { _empty: 0 } }
+pub unsafe fn IsNaN() -> IsNaNMatcher {
+    // Creates a polymorphic matcher that matches any floating point NaN value.
+    IsNaNMatcher { _empty: 0 }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1018,6 +1067,7 @@ pub static IsNaNMatcher_gmock_Impl_f64_ref_VTABLE: rt::Const<
 impl IsNaNMatcher_gmock_Impl<*const f64> {
     #[inline]
     pub unsafe fn testing_DescribeNegationTo_ostream_ptr_const_1fdf3(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches any floating point NaN value.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
@@ -1027,6 +1077,7 @@ impl IsNaNMatcher_gmock_Impl<*const f64> {
 
     #[inline]
     pub unsafe fn testing_DescribeTo_ostream_ptr_const_cf616(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches any floating point NaN value.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);
@@ -1059,6 +1110,7 @@ impl IsNaNMatcher_gmock_Impl<*const f64> {
 impl<arg_type: Copy> IsNaNMatcher_gmock_Impl<arg_type> {
     #[inline]
     pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
+        // Creates a polymorphic matcher that matches any floating point NaN value.
         let mut gmock_description = rt::room!(string);
         {
             rt::temp!(t_1, string);
@@ -1109,6 +1161,7 @@ pub static IsNaNMatcher_gmock_Impl_f64_VTABLE: rt::Const<(rt::VTable<IsNaNMatche
 impl IsNaNMatcher_gmock_Impl<f64> {
     #[inline]
     pub unsafe fn testing_DescribeNegationTo_ostream_ptr_const_e467e(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches any floating point NaN value.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, true);
@@ -1118,6 +1171,7 @@ impl IsNaNMatcher_gmock_Impl<f64> {
 
     #[inline]
     pub unsafe fn testing_DescribeTo_ostream_ptr_const_6b537(this: *const Self, gmock_os: *mut ostream) {
+        // Creates a polymorphic matcher that matches any floating point NaN value.
         {
             rt::temp!(t_1, string);
             Self::FormatDescription(t_1.p(), this, false);

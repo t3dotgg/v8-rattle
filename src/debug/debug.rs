@@ -196,10 +196,10 @@ pub struct Debug_TemporaryObjectsTracker_vtable {
 pub struct Debug_TemporaryObjectsTracker {
     pub base: HeapObjectAllocationTracker,
     pub disabled: bool,
-    // Tracking addresses is not enough, because a single allocation may combine
-    // multiple objects due to allocation folding. We track both start and end
-    // (exclusive) address of regions. We index by end address for faster lookup.
-    // Map: end address => start address
+    /// Tracking addresses is not enough, because a single allocation may combine
+    /// multiple objects due to allocation folding. We track both start and end
+    /// (exclusive) address of regions. We index by end address for faster lookup.
+    /// Map: end address => start address
     pub regions_: map_usize_usize,
     pub mutex_: Mutex,
 }
@@ -295,15 +295,16 @@ impl Debug_TemporaryObjectsTracker {
     pub unsafe fn HasRegionContainingObject(this: *const Self, start: usize, end: usize) -> bool {
         // Check if there is a region that contains (overlaps) this object's space.
         let it = Self::FindOverlappingRegion(this, start, end, false);
+        // If there is, we expect the region to contain the entire object.
         __Cr_op_ne_T_T_02a41::<usize, usize, __tree_node_5714>(
             it,
             map_usize_usize::end_const::<__tree_node_5714>(&raw const (*this).regions_),
         )
     }
 
-    // This function returns any one of the overlapping regions (there might be
-    // multiple). If {include_adjacent} is true, it will also consider regions
-    // that have no overlap but are directly connected.
+    /// This function returns any one of the overlapping regions (there might be
+    /// multiple). If {include_adjacent} is true, it will also consider regions
+    /// that have no overlap but are directly connected.
     #[inline]
     pub unsafe fn FindOverlappingRegion(
         this: *const Self,
@@ -836,6 +837,9 @@ impl BreakLocation {
         if DebugInfo::CanBreakAtEntry(debug_info.internal_op_arrow_const_e867b().op_arrow()) {
             DebugInfo::BreakAtEntry(debug_info.internal_op_arrow_const_e867b().op_arrow())
         } else {
+            // Then check whether a break point at that source position would have
+            // the same code offset. Otherwise it's just a break location that we can
+            // step to, but not actually a location where we can put a break point.
             rt::local!(it, BreakIterator);
             BreakIterator::ctor(it, debug_info);
             let _it = rt::guard(it);
@@ -852,6 +856,7 @@ impl BreakLocation {
             DEBUGGER_STATEMENT => kDebuggerStatementBreakLocation,
             DEBUG_BREAK_SLOT_AT_CALL => kCallBreakLocation,
             DEBUG_BREAK_SLOT_AT_RETURN => kReturnBreakLocation,
+            // Externally, suspend breaks should look like normal breaks.
             _ => kCommonBreakLocation,
         }
     }
@@ -983,6 +988,9 @@ impl BreakIterator {
         } else if bytecode == bytecode::kReturn {
             DEBUG_BREAK_SLOT_AT_RETURN
         } else if bytecode == bytecode::kSuspendGenerator {
+            // SuspendGenerator should always only carry an expression position that
+            // is used in stack trace construction, but should never be a breakable
+            // position reported to the debugger front-end.
             DEBUG_BREAK_SLOT_AT_SUSPEND
         } else if Bytecodes::IsCallOrConstruct(bytecode) {
             DEBUG_BREAK_SLOT_AT_CALL
@@ -1040,6 +1048,11 @@ impl BreakIterator {
         let mut generator_object_reg_index: i32 = -1;
         let mut generator_suspend_id: i32 = -1;
         if type_ == DEBUG_BREAK_SLOT_AT_SUSPEND {
+            // For suspend break, we'll need the generator object to be able to step
+            // over the suspend as if it didn't return. We get the interpreter register
+            // index that holds the generator object by reading it directly off the
+            // bytecode array, and we'll read the actual generator object off the
+            // interpreter stack frame in GetGeneratorObjectForSuspendedFrame.
             let generator_obj_reg = BytecodeArrayIterator::GetRegisterOperand(&raw const (*this).bytecode_iterator_, 0);
             generator_object_reg_index = generator_obj_reg.index();
             // Also memorize the suspend ID, to be able to decide whether
@@ -1059,7 +1072,7 @@ impl BreakIterator {
 }
 
 impl Debug {
-    // Threading support.
+    /// Threading support.
     pub unsafe fn ThreadInit(this: *mut Self) {
         (*this).thread_local_.break_frame_id_ = NO_ID;
         (*this).thread_local_.last_step_action_ = StepNone;
@@ -1082,6 +1095,7 @@ impl Debug {
         (*this).thread_local_.muted_position_ = -1;
     }
 
+    /// Threading support.
     pub unsafe fn ArchiveDebug(this: *mut Self, storage: *mut i8) -> *mut i8 {
         MemCopy(
             storage as *mut rt::c_void,
@@ -1321,6 +1335,8 @@ impl Debug {
         )
     }
 
+    /// The break target may not be the top-most frame, since we may be
+    /// breaking before entering a function that cannot contain break points.
     pub unsafe fn Break(this: *mut Self, frame: *mut JavaScriptFrame, break_target: DirectHandle<JSFunction>) {
         // Just continue if breaks are disabled or debugger cannot be loaded.
         if Self::break_disabled(this) || Self::IsRestartFrameScheduled(this) {
@@ -1459,6 +1475,8 @@ impl Debug {
         // StepOut at not return position was requested and return break locations
         // were flooded with one shots.
         if (*this).thread_local_.fast_forward_to_return_ {
+            // We might hit an instrumentation breakpoint before running into a
+            // return/suspend location.
             // We have to ignore recursive calls to function.
             if current_frame_count > target_frame_count {
                 return;
@@ -1626,11 +1644,11 @@ impl Debug {
         false
     }
 
-    // Find break point objects for this location, if any, and evaluate them.
-    // Return an array of break point objects that evaluated true, or an empty
-    // handle if none evaluated true.
-    // has_break_points will be true, if there is any (non-instrumentation)
-    // breakpoint.
+    /// Find break point objects for this location, if any, and evaluate them.
+    /// Return an array of break point objects that evaluated true, or an empty
+    /// handle if none evaluated true.
+    /// has_break_points will be true, if there is any (non-instrumentation)
+    /// breakpoint.
     pub unsafe fn CheckBreakPoints(
         this: *mut Self,
         debug_info: Handle<DebugInfo>,
@@ -1656,6 +1674,14 @@ impl Debug {
         function: DirectHandle<SharedFunctionInfo>,
         locations: *const __Cr_vector_BreakLocation_dc3ae,
     ) -> bool {
+        // A break location is considered muted if break locations on the current
+        // statement have at least one break point, and all of these break points
+        // evaluate to false. Aside from not triggering a debug break event at the
+        // break location, we also do not trigger one for debugger statements, nor
+        // an exception event on exception at this location.
+        // This should have been computed at last break, and we should just
+        // check that we are not at that location.
+
         if IsSmi_Tagged_Object((*this).thread_local_.muted_function_)
             || function.internal_op_deref_const_6bcd5().base.base.op_ne::<1>((*this).thread_local_.muted_function_.base)
         {
@@ -1672,6 +1698,7 @@ impl Debug {
         false
     }
 
+    /// Mute additional pauses from this Wasm location.
     pub unsafe fn SetMutedWasmLocation(this: *mut Self, script: DirectHandle<Script>, position: i32) {
         Tagged_Object::op_assign(
             &raw mut (*this).thread_local_.muted_function_,
@@ -1690,7 +1717,7 @@ impl Debug {
     }
 }
 
-// Convenience helper for easier std::optional translation.
+/// Convenience helper for easier std::optional translation.
 pub unsafe fn ToHandle(
     isolate: *mut Isolate,
     mut debug_info: optional_Tagged_DebugInfo,
@@ -1707,7 +1734,9 @@ pub unsafe fn ToHandle(
 }
 
 impl Debug {
-    // Check whether a single break point object is triggered.
+    /// Check whether a BreakPoint object is hit. Evaluate condition depending
+    /// on whether this is a regular break location or a break at function entry.
+    /// Check whether a single break point object is triggered.
     pub unsafe fn CheckBreakPoint(
         this: *mut Self,
         break_point: DirectHandle<BreakPoint>,
@@ -1805,6 +1834,7 @@ impl Debug {
             )),
             (*this).isolate_,
         );
+        // Source positions starts with zero.
         // Find the break point and change it.
         *source_position = Self::FindBreakablePosition(this, debug_info, *source_position);
         DebugInfo::SetBreakPoint(
@@ -1813,6 +1843,7 @@ impl Debug {
             *source_position,
             break_point,
         );
+        // At least one active break point now.
         Self::ClearBreakPoints(this, debug_info);
         Self::ApplyBreakPoints(this, debug_info);
         true
@@ -1864,6 +1895,7 @@ impl Debug {
         Self::SetBreakpoint(this, shared, break_point, source_position)
     }
 
+    /// Find the closest source position for a break point for a given position.
     pub unsafe fn FindBreakablePosition(this: *mut Self, debug_info: Handle<DebugInfo>, source_position: i32) -> i32 {
         if DebugInfo::CanBreakAtEntry(debug_info.internal_op_arrow_const_e867b().op_arrow()) {
             Self::kBreakAtEntryPosition
@@ -1876,6 +1908,7 @@ impl Debug {
         }
     }
 
+    /// Instrument code to break at break points.
     pub unsafe fn ApplyBreakPoints(this: *mut Self, debug_info: Handle<DebugInfo>) {
         if DebugInfo::CanBreakAtEntry(debug_info.internal_op_arrow_const_e867b().op_arrow()) {
             DebugInfo::SetBreakAtEntry(debug_info.internal_op_arrow_const_e867b().op_arrow());
@@ -1920,6 +1953,7 @@ impl Debug {
         );
     }
 
+    /// Clear code from instrumentation.
     pub unsafe fn ClearBreakPoints(this: *mut Self, debug_info: Handle<DebugInfo>) {
         if DebugInfo::CanBreakAtEntry(debug_info.internal_op_arrow_const_e867b().op_arrow()) {
             DebugInfo::ClearBreakAtEntry(debug_info.internal_op_arrow_const_e867b().op_arrow());
@@ -2028,6 +2062,7 @@ impl Debug {
             let function_data =
                 SharedFunctionInfo::wasm_exported_function_data(shared.internal_op_arrow_const_e867b().op_arrow());
             let func_index = WasmExportedFunctionData::function_index(function_data.op_arrow());
+            // TODO(42204563): Avoid crashing if the instance object is not available.
             rt::check!(
                 WasmTrustedInstanceData::has_instance_object(
                     WasmExportedFunctionData::instance_data(function_data.op_arrow()).op_arrow()
@@ -2134,7 +2169,8 @@ impl Debug {
         }
     }
 
-    // Clear out all the debug break code.
+    /// Clear all code from instrumentation.
+    /// Clear out all the debug break code.
     pub unsafe fn ClearAllBreakPoints(this: *mut Self) {
         {
             rt::temp!(t_1, __Cr_function_fn_1f131);
@@ -2195,6 +2231,7 @@ impl Debug_ClearAllBreakPoints_Lambda {
 }
 
 impl Debug {
+    /// Instrument a function with one-shots. Blackboxed functions are ignored.
     pub unsafe fn FloodWithOneShot(this: *mut Self, shared: Handle<SharedFunctionInfo>, returns_only: bool) {
         if Self::IsBlackboxed(this, DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared)) {
             return;
@@ -2202,6 +2239,7 @@ impl Debug {
         Self::FloodWithOneShotIncludingBlackboxed(this, shared, returns_only);
     }
 
+    /// Same as {FloodWithOneShot}, but also instruments blackboxed functions.
     pub unsafe fn FloodWithOneShotIncludingBlackboxed(
         this: *mut Self,
         shared: Handle<SharedFunctionInfo>,
@@ -2222,6 +2260,7 @@ impl Debug {
             )),
             (*this).isolate_,
         );
+        // Flood the function with break points.
         {
             rt::local!(it, BreakIterator);
             BreakIterator::ctor(it, debug_info);
@@ -2254,6 +2293,10 @@ impl Debug {
         }
     }
 
+    /// Find breakpoints from the debug info and the break location and check
+    /// whether they are hit. Return an empty handle if not, or a FixedArray with
+    /// hit BreakPoint objects. has_break_points is set to true if position has
+    /// any non-instrumentation breakpoint.
     pub unsafe fn GetHitBreakPoints(
         this: *mut Self,
         debug_info: DirectHandle<DebugInfo>,
@@ -2591,6 +2634,7 @@ impl Debug {
         }
     }
 
+    /// Stepping handling.
     pub unsafe fn PrepareStep(this: *mut Self, mut step_action: StepAction) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         // Get the frame where the execution has stopped and skip the debug frame if
@@ -2757,16 +2801,7 @@ impl Debug {
                                     .base
                                     .IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
                                 {
-                                    let awaited_by = DirectHandle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(
-                                        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                                            weak_fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
-                                            0,
-                                        )
-                                        .base
-                                        .GetHeapObjectAssumeWeak_Isolate_ptr((*this).isolate_),
-                                        (*this).isolate_,
-                                    );
+                                    let awaited_by = DirectHandle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(weak_fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject, 0).base.GetHeapObjectAssumeWeak_Isolate_ptr::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>((*this).isolate_), (*this).isolate_);
                                     if IsJSGeneratorObject_Tagged_HeapObject(awaited_by.internal_op_deref_const_e170f())
                                     {
                                         Tagged_Object::op_assign(
@@ -2851,8 +2886,8 @@ impl Debug {
         }
     }
 
-    // Simple function for returning the source positions for active break points.
-    // static
+    /// Simple function for returning the source positions for active break points.
+    /// static
     pub unsafe fn GetSourceBreakLocations(
         isolate: *mut Isolate,
         shared: DirectHandle<SharedFunctionInfo>,
@@ -2944,9 +2979,10 @@ impl Debug {
         Self::UpdateHookOnFunctionCall(this);
     }
 
-    // Clears all the one-shot break points that are currently set. Normally this
-    // function is called each time a break point is hit as one shot break points
-    // are used to support stepping.
+    /// Clear all one-shot instrumentations, but restore break points.
+    /// Clears all the one-shot break points that are currently set. Normally this
+    /// function is called each time a break point is hit as one shot break points
+    /// are used to support stepping.
     pub unsafe fn ClearOneShot(this: *mut Self) {
         // The current implementation just runs through all the breakpoints. When the
         // last break point for a function is removed that function is automatically
@@ -2961,11 +2997,13 @@ impl Debug {
         }
     }
 
+    /// Clear information pertaining to break location muting.
     pub unsafe fn ClearMutedLocation(this: *mut Self) {
         Tagged_Object::op_assign(&raw mut (*this).thread_local_.muted_function_, Smi::zero().base);
         (*this).thread_local_.muted_position_ = -1;
     }
 
+    /// Mute additional pauses from this JavaScript location.
     pub unsafe fn SetMutedLocation(
         this: *mut Self,
         function: DirectHandle<SharedFunctionInfo>,
@@ -3241,6 +3279,9 @@ impl Debug {
     }
 
     pub unsafe fn PrepareFunctionForDebugExecution(this: *mut Self, shared: DirectHandle<SharedFunctionInfo>) {
+        // To prepare bytecode for debugging, we already need to have the debug
+        // info (containing the debug copy) upfront, but since we do not recompile,
+        // preparing for break points cannot fail.
         let debug_info = DirectHandle::<DebugInfo>::internal_new_T_Isolate_ptr_439a9(
             *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Self::TryGetDebugInfo(
                 this,
@@ -3448,7 +3489,7 @@ impl Debug {
                                 ) {
                                     break 'next;
                                 }
-                                vector_7679::__Cr_emplace_back_T_T_1088_e37cb(
+                                vector_7679::__Cr_emplace_back_T_T_1091_e37cb(
                                     &raw mut needs_instantiate,
                                     internal_handle_T_Isolate_ptr_72_3c72b::<AccessorPair>(
                                         accessor_pair,
@@ -3922,6 +3963,8 @@ impl Debug {
                     (*this).isolate_,
                 );
                 if !is_compiled_scope.is_compiled() {
+                    // InstructionStream that cannot be compiled lazily are internal and not
+                    // debuggable.
                     if !Compiler::Compile_Handle_SharedFunctionInfo(
                         (*this).isolate_,
                         *candidate,
@@ -3990,12 +4033,13 @@ impl Debug {
         MaybeDirectHandle::<SharedFunctionInfo>::internal_new_T_271_1b3f5(shared)
     }
 
-    // We need to find a SFI for a literal that may not yet have been compiled yet,
-    // and there may not be a JSFunction referencing it. Find the SFI closest to
-    // the given position, compile it to reveal possible inner SFIs and repeat.
-    // While we are at this, also ensure code with debug break slots so that we do
-    // not have to compile a SFI without JSFunction, which is paifu for those that
-    // cannot be compiled without context (need to find outer compilable SFI etc.)
+    /// This function is used in FunctionNameUsing* tests.
+    /// We need to find a SFI for a literal that may not yet have been compiled yet,
+    /// and there may not be a JSFunction referencing it. Find the SFI closest to
+    /// the given position, compile it to reveal possible inner SFIs and repeat.
+    /// While we are at this, also ensure code with debug break slots so that we do
+    /// not have to compile a SFI without JSFunction, which is paifu for those that
+    /// cannot be compiled without context (need to find outer compilable SFI etc.)
     pub unsafe fn FindInnermostContainingFunctionInfo(
         this: *mut Self,
         script: Handle<Script>,
@@ -4004,6 +4048,11 @@ impl Debug {
         let mut iteration: i32 = 0;
         'outer: loop {
             'next: {
+                // Go through all shared function infos associated with this script to
+                // find the innermost function containing this position.
+                // If there is no shared function info for this script at all, there is
+                // no point in looking for it by walking the heap.
+
                 let shared = FindSharedFunctionInfoCandidate(
                     position,
                     DirectHandle::<Script>::internal_new_T_674_f08ef(script),
@@ -4046,6 +4095,8 @@ impl Debug {
                 }
                 // If not, compile to reveal inner functions.
                 let _scope = rt::scoped(HandleScope::new((*this).isolate_));
+                // InstructionStream that cannot be compiled lazily are internal and not
+                // debuggable.
                 if !Compiler::Compile_Handle_SharedFunctionInfo(
                     (*this).isolate_,
                     internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(shared, (*this).isolate_),
@@ -4063,7 +4114,8 @@ impl Debug {
         ))
     }
 
-    // Ensures the debug information is present for shared.
+    /// Returns whether the operation succeeded.
+    /// Ensures the debug information is present for shared.
     pub unsafe fn EnsureBreakInfo(this: *mut Self, shared: Handle<SharedFunctionInfo>) -> bool {
         // Return if we already have the break info for shared.
         if SharedFunctionInfo::HasBreakInfo(shared.internal_op_arrow_const_e867b().op_arrow(), (*this).isolate_) {
@@ -4107,6 +4159,8 @@ impl Debug {
             return false;
         }
         let debug_info = DirectHandle::<DebugInfo>::internal_new_T_674_f08ef(Self::GetOrCreateDebugInfo(this, shared));
+        // Initialize with break information.
+
         let factory = Isolate::factory((*this).isolate_);
         let break_points = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
@@ -4250,6 +4304,7 @@ impl Debug {
         }
     }
 
+    /// Check whether this frame is just about to return.
     pub unsafe fn IsBreakAtReturn(this: *mut Self, frame: *mut JavaScriptFrame) -> bool {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         // Get the executing function in which the debug break occurred.
@@ -4271,6 +4326,7 @@ impl Debug {
         BreakLocation::IsReturn(&raw const location)
     }
 
+    /// Scripts handling.
     pub unsafe fn GetLoadedScripts(this: *mut Self) -> DirectHandle<FixedArray> {
         Heap::CollectAllGarbage(
             Isolate::heap((*this).isolate_),
@@ -4323,6 +4379,7 @@ impl Debug {
         ))
     }
 
+    /// DebugInfo accessors.
     pub unsafe fn TryGetDebugInfo(
         this: *mut Self,
         sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
@@ -4546,6 +4603,7 @@ impl Debug {
                             if Self::IsMutedAtAnyBreakLocation(this, shared, &raw const break_locations) {
                                 return;
                             }
+                            // Stop at first debuggable function
                             break 'outer;
                         }
                     } else if StackFrame::is_wasm(StackFrameIterator::frame(it)) {
@@ -4565,6 +4623,7 @@ impl Debug {
                 StackFrameIterator::Advance(it);
             }
             if StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+                // Do not trigger an event with an empty stack.
                 return;
             }
         }
@@ -4630,6 +4689,7 @@ impl Debug_OnException_Lambda {
 }
 
 impl Debug {
+    /// Debug event triggers.
     pub unsafe fn OnDebugBreak(
         this: *mut Self,
         break_points_hit: DirectHandle<FixedArray>,
@@ -4679,6 +4739,11 @@ impl Debug {
         );
     }
 
+    /// Must only be called for breaks that are caused purely by stepping (i.e.
+    /// not by breakpoints, debugger statements, scheduled pauses, asserts, ...)
+    /// after stepping was cleared. If the current location is covered by the skip
+    /// list of the last StepInto/StepOver, stepping is re-armed and true is
+    /// returned. In that case the caller must not pause.
     pub unsafe fn ContinueSteppingIfSkipped(this: *mut Self, last_step_action: StepAction) -> bool {
         // The skip list only applies to StepInto and StepOver.
         if last_step_action != StepOver && last_step_action != StepInto {
@@ -4851,6 +4916,7 @@ impl Debug {
         )
     }
 
+    /// Walks the call stack to see if any frames are not ignore listed.
     pub unsafe fn AllFramesOnStackAreBlackboxed(this: *mut Self) -> bool {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         {
@@ -4876,6 +4942,7 @@ impl Debug {
         if SharedFunctionInfo::native(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             || SharedFunctionInfo::IsApiFunction(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         {
+            // Functions that are subject to debugging can have regular breakpoints.
             return true;
         }
         false
@@ -4932,10 +4999,12 @@ impl Debug {
         );
     }
 
+    /// Return the number of virtual frames below debugger entry.
     pub unsafe fn CurrentFrameCount(this: *mut Self) -> i32 {
         rt::local!(it, DebuggableStackFrameIterator);
         DebuggableStackFrameIterator::ctor(it, (*this).isolate_);
         if Self::break_frame_id(this) != NO_ID {
+            // Skip to break frame.
             while !DebuggableStackFrameIterator::done(it)
                 && StackFrame::id(DebuggableStackFrameIterator::frame(it) as *const StackFrame)
                     != Self::break_frame_id(this)
@@ -4982,6 +5051,10 @@ impl Debug {
             || (*this).thread_local_.break_on_next_function_call_;
     }
 
+    /// Breaks execution at the current statement if possible, or schedules a break
+    /// on function entry / next function call. Returns true if the break was
+    /// delivered or scheduled; false if it was dropped (e.g. breaks disabled,
+    /// ignore_events, or stack overflow).
     pub unsafe fn HandleDebugBreak(
         this: *mut Self,
         ignore_break_mode: IgnoreBreakMode,
@@ -5518,6 +5591,8 @@ impl Debug {
                 if !SharedFunctionInfo::HasBytecodeArray(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                     return Self::PerformSideEffectCheckForObject(this, receiver);
                 }
+                // If function has bytecode array then prepare function for debug
+                // execution to perform runtime side effect checks.
                 Self::PrepareFunctionForDebugExecution(this, shared);
                 Self::ApplySideEffectChecks(this, debug_info);
                 true
@@ -5566,8 +5641,16 @@ impl Debug {
             AccessorInfo::getter_side_effect_type(accessor_info.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         };
         match side_effect_type {
-            side_effect_type::kHasNoSideEffect => return true,
+            side_effect_type::kHasNoSideEffect => {
+                // We do not support setter accessors with no side effects, since
+                // calling set accessors go through a store bytecode. Store bytecodes
+                // are considered to cause side effects (to non-temporary objects).
+                return true;
+            }
             side_effect_type::kHasSideEffectToReceiver => {
+                // For the setter case receiver is the holder but for the getter case
+                // the actual receiver is not available. So, for getters we treat this
+                // side effect type as "has side effect to holder".
                 if Self::PerformSideEffectCheckForObject(this, holder) {
                     return true;
                 }
@@ -5597,7 +5680,10 @@ impl Debug {
         false
     }
 
+    /// Make a one-time exception for a next call to given side-effectful API
+    /// function.
     pub unsafe fn IgnoreSideEffectsOnNextCallTo(this: *mut Self, function: Handle<FunctionTemplateInfo>) {
+        // There must be only one such call handler info.
         rt::check!(
             (*this).ignore_side_effects_for_function_template_info_.base.is_null(),
             V8_Fatal,
@@ -5616,6 +5702,8 @@ impl Debug {
             return true;
         }
         if !(*this).ignore_side_effects_for_function_template_info_.base.is_null() {
+            // If the |ignore_side_effects_for_function_template_info_| is set then
+            // the next API callback call must be made to this function.
             rt::check!(
                 (*this).ignore_side_effects_for_function_template_info_.base.is_identical_to(function.base),
                 V8_Fatal,
@@ -5682,8 +5770,10 @@ impl Debug {
             (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
             (*this).isolate_,
         );
-        let a_2 = UnoptimizedJSFrame::GetBytecodeArray(frame as *const UnoptimizedJSFrame);
-        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(debug_bytecode, a_2);
+        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(
+            debug_bytecode,
+            UnoptimizedJSFrame::GetBytecodeArray(frame as *const UnoptimizedJSFrame),
+        );
         rt::check!(_cmp, V8_Fatal, c"debug_bytecode == frame->GetBytecodeArray()");
         let bytecode_array = DebugInfo::OriginalBytecodeArray(
             (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
@@ -5783,21 +5873,26 @@ impl Debug {
     }
 }
 
-// Step actions.
+/// Step actions.
 pub type StepAction = i8;
+/// Stepping not prepared.
 pub const StepNone: StepAction = -1;
+/// Step out of the current function.
 pub const StepOut: StepAction = 0;
+/// Step to the next statement in the current function.
 pub const StepOver: StepAction = 1;
+/// Step into new functions invoked or the next statement
+/// in the current function.
 pub const StepInto: StepAction = 2;
 pub const LastStepAction: StepAction = StepInto;
 
-// Type of exception break. NOTE: These values are in macros.py as well.
+/// Type of exception break. NOTE: These values are in macros.py as well.
 pub type ExceptionBreakType = u32;
 pub const BreakCaughtException: ExceptionBreakType = 0;
 pub const BreakUncaughtException: ExceptionBreakType = 1;
 
-// Type of debug break. NOTE: The order matters for the predicates
-// below inside BreakLocation, so be careful when adding / removing.
+/// Type of debug break. NOTE: The order matters for the predicates
+/// below inside BreakLocation, so be careful when adding / removing.
 pub type DebugBreakType = u32;
 pub const NOT_DEBUG_BREAK: DebugBreakType = 0;
 pub const DEBUG_BREAK_AT_ENTRY: DebugBreakType = 1;
@@ -5950,18 +6045,18 @@ impl BreakIterator {
     pub unsafe fn statement_position(this: *const Self) -> i32 { (*this).statement_position_ }
 }
 
-// Holds all active DebugInfo objects. This is a composite data structure
-// consisting of
-//
-// - an unsorted list-like structure for fast iteration and
-//   deletion-during-iteration, and
-// - a map-like structure for fast SharedFunctionInfo-DebugInfo lookups.
-//
-// DebugInfos are held strongly through global handles.
-//
-// TODO(jgruber): Now that we use an unordered_map as the map-like structure,
-// which supports deletion-during-iteration, the list-like part of this data
-// structure could be removed.
+/// Holds all active DebugInfo objects. This is a composite data structure
+/// consisting of
+///
+/// - an unsorted list-like structure for fast iteration and
+///   deletion-during-iteration, and
+/// - a map-like structure for fast SharedFunctionInfo-DebugInfo lookups.
+///
+/// DebugInfos are held strongly through global handles.
+///
+/// TODO(jgruber): Now that we use an unordered_map as the map-like structure,
+/// which supports deletion-during-iteration, the list-like part of this data
+/// structure could be removed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugInfoCollection {
@@ -5990,6 +6085,7 @@ impl DebugInfoCollection {
 #[derive(Clone, Copy)]
 pub struct DebugInfoCollection_Iterator_ {
     pub collection_: *mut DebugInfoCollection,
+    /// `int` because deletion may rewind to -1.
     pub index_: i32,
 }
 
@@ -6016,70 +6112,70 @@ impl DebugInfoCollection_Iterator_ {
     #[inline]
     pub unsafe fn DeleteNext(this: *mut Self) {
         DebugInfoCollection::DeleteIndex((*this).collection_, (*this).index_ as usize);
-        (*this).index_ = (*this).index_.wrapping_sub(1);
+        (*this).index_ = (*this).index_.wrapping_sub(1); // `Advance` must be called next.
     }
 }
 
-// This class contains the debugger support. The main purpose is to handle
-// setting break points in the code.
-//
-// This class controls the debug info for all functions which currently have
-// active breakpoints in them. This debug info is held in the heap root object
-// debug_info which is a FixedArray. Each entry in this list is of class
-// DebugInfo.
+/// This class contains the debugger support. The main purpose is to handle
+/// setting break points in the code.
+///
+/// This class controls the debug info for all functions which currently have
+/// active breakpoints in them. This debug info is held in the heap root object
+/// debug_info which is a FixedArray. Each entry in this list is of class
+/// DebugInfo.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Debug {
     pub debug_delegate_: *mut DebugDelegate,
-    // Debugger is active, i.e. there is a debug event listener attached.
-    // This field is atomic because background compilation jobs can read it
-    // through Isolate::NeedsDetailedOptimizedCodeLineInfo.
+    /// Debugger is active, i.e. there is a debug event listener attached.
+    /// This field is atomic because background compilation jobs can read it
+    /// through Isolate::NeedsDetailedOptimizedCodeLineInfo.
     pub is_active_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // Debugger needs to be notified on every new function call.
-    // Used for stepping and read-only checks
+    /// Debugger needs to be notified on every new function call.
+    /// Used for stepping and read-only checks
     pub hook_on_function_call_: bool,
-    // Suppress debug events.
+    /// Suppress debug events.
     pub is_suppressed_: bool,
-    // Do not trigger debug break events.
+    /// Do not trigger debug break events.
     pub break_disabled_: bool,
-    // Do not break on break points.
+    /// Do not break on break points.
     pub break_points_active_: bool,
-    // Trigger debug break events for caught exceptions.
+    /// Trigger debug break events for caught exceptions.
     pub break_on_caught_exception_: bool,
-    // Trigger debug break events for uncaught exceptions.
+    /// Trigger debug break events for uncaught exceptions.
     pub break_on_uncaught_exception_: bool,
-    // Termination exception because side effect check has failed.
+    /// Termination exception because side effect check has failed.
     pub side_effect_check_failed_: bool,
-    // List of active debug info objects.
+    /// List of active debug info objects.
     pub debug_infos_: DebugInfoCollection,
     pub temporary_objects_: unique_ptr_TemporaryObjectsTracker,
     pub regexp_match_info_: Handle<RegExpMatchInfo>,
-    // Storage location for registers when handling debug break calls
+    /// Storage location for registers when handling debug break calls
     pub thread_local_: Debug_ThreadLocal,
-    // This is a global handle, lazily initialized.
+    /// This is a global handle, lazily initialized.
     pub wasm_scripts_with_break_points_: Handle<WeakArrayList>,
-    // Ephemeron table caching DebugScriptScopeInfo for Scripts.
-    // This is a global handle, lazily initialized.
+    /// Ephemeron table caching DebugScriptScopeInfo for Scripts.
+    /// This is a global handle, lazily initialized.
     pub script_scope_infos_: Handle<EphemeronHashTable>,
-    // Ephemeron table mapping Scripts to WeakArrayLists of NativeContexts.
-    // This is a global handle, lazily initialized.
-    // Unlike script_scope_infos_, this intentionally survives Debug::Unload():
-    // it is populated regardless of whether a delegate is attached, since it has
-    // to be able to reconstruct the mapping on a later Debugger.enable.
+    /// Ephemeron table mapping Scripts to WeakArrayLists of NativeContexts.
+    /// This is a global handle, lazily initialized.
+    /// Unlike script_scope_infos_, this intentionally survives Debug::Unload():
+    /// it is populated regardless of whether a delegate is attached, since it has
+    /// to be able to reconstruct the mapping on a later Debugger.enable.
     pub script_to_contexts_: Handle<EphemeronHashTable>,
-    // This is a part of machinery for allowing to ignore side effects for one
-    // call to this API function. See Function::NewInstanceWithSideEffectType().
-    // Since the FunctionTemplateInfo is allowlisted right before the call to
-    // constructor there must be never more than one such object at a time.
+    /// This is a part of machinery for allowing to ignore side effects for one
+    /// call to this API function. See Function::NewInstanceWithSideEffectType().
+    /// Since the FunctionTemplateInfo is allowlisted right before the call to
+    /// constructor there must be never more than one such object at a time.
     pub ignore_side_effects_for_function_template_info_: Handle<FunctionTemplateInfo>,
     pub isolate_: *mut Isolate,
-    // The isolate id is set by the inspector via an embedder provided RNG
-    // (if provided) but stored in debug instance so we can access it internally
-    // in V8.
+    /// The isolate id is set by the inspector via an embedder provided RNG
+    /// (if provided) but stored in debug instance so we can access it internally
+    /// in V8.
     pub isolate_id_: usize,
 }
 
-// Break point handling.
+/// Break point handling.
 pub type Debug_BreakPointKind = u32;
 impl Debug {
     pub const kRegular: Debug_BreakPointKind = 0;
@@ -6096,7 +6192,7 @@ impl Debug {
     #[inline]
     pub unsafe fn CheckExecutionState(this: *mut Self) -> bool { Self::is_active(this) }
 
-    // Flags and states.
+    /// Flags and states.
     #[inline]
     pub unsafe fn is_active(this: *const Self) -> bool {
         __atomic_base_bool_0::to_bool(&raw const (*this).is_active_.base)
@@ -6127,7 +6223,7 @@ impl Debug {
         (*this).thread_local_.return_value_ = value;
     }
 
-    // Support for embedding into generated code.
+    /// Support for embedding into generated code.
     #[inline]
     pub unsafe fn is_active_address(this: *mut Self) -> usize { &raw mut (*this).is_active_ as usize }
 
@@ -6154,7 +6250,7 @@ impl Debug {
         (*this).thread_local_.step_over_enters_functions_ = value;
     }
 
-    // Whether the current StepOver enters functions selected by the delegate.
+    /// Whether the current StepOver enters functions selected by the delegate.
     #[inline]
     pub unsafe fn step_over_enters_functions(this: *const Self) -> bool {
         (*this).thread_local_.last_step_action_ == StepOver && (*this).thread_local_.step_over_enters_functions_
@@ -6170,17 +6266,17 @@ impl Debug {
         (*this).thread_local_.scheduled_break_on_next_function_call_
     }
 
-    // Raw state, for Debug-internal checks right after a delegate callback
-    // returns while a DebugScope is still on the stack (e.g.
-    // OnInstrumentationBreak).
+    /// Raw state, for Debug-internal checks right after a delegate callback
+    /// returns while a DebugScope is still on the stack (e.g.
+    /// OnInstrumentationBreak).
     #[inline]
     pub unsafe fn has_scheduled_restart_frame(this: *const Self) -> bool {
         (*this).thread_local_.restart_frame_id_ != NO_ID
     }
 
-    // For code that runs JS or unwinds frames. False while a DebugScope is
-    // active, so embedder JS that runs from inspector notifications does not see
-    // the pending restart.
+    /// For code that runs JS or unwinds frames. False while a DebugScope is
+    /// active, so embedder JS that runs from inspector notifications does not see
+    /// the pending restart.
     #[inline]
     pub unsafe fn IsRestartFrameScheduled(this: *const Self) -> bool {
         !Self::in_debug_scope(this) && Self::has_scheduled_restart_frame(this)
@@ -6205,11 +6301,11 @@ impl Debug {
     #[inline]
     pub unsafe fn break_disabled(this: *const Self) -> bool { (*this).break_disabled_ }
 
-    // For functions in which we cannot set a break point, use a canonical
-    // source position for break points.
+    /// For functions in which we cannot set a break point, use a canonical
+    /// source position for break points.
     pub const kBreakAtEntryPosition: i32 = 0;
 
-    // Use -1 to encode instrumentation breakpoints.
+    /// Use -1 to encode instrumentation breakpoints.
     pub const kInstrumentationId: i32 = -1;
 
     #[inline]
@@ -6236,64 +6332,64 @@ impl Debug {
     }
 }
 
-// Per-thread data.
+/// Per-thread data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Debug_ThreadLocal {
-    // Top debugger entry.
+    /// Top debugger entry.
     pub current_debug_scope_: isize,
-    // Frame id for the frame of the current break.
+    /// Frame id for the frame of the current break.
     pub break_frame_id_: StackFrameId,
-    // Step action for last step performed.
+    /// Step action for last step performed.
     pub last_step_action_: StepAction,
-    // If set, next PrepareStepIn will ignore this function until stepped into
-    // another function, at which point this will be cleared.
+    /// If set, next PrepareStepIn will ignore this function until stepped into
+    /// another function, at which point this will be cleared.
     pub ignore_step_into_function_: Tagged_Object,
-    // If set then we need to repeat StepOut action at return.
+    /// If set then we need to repeat StepOut action at return.
     pub fast_forward_to_return_: bool,
-    // If set, StepOver also enters functions selected by the delegate. Set by
-    // StepOver with enter_functions and preserved across internally re-prepared
-    // steps (e.g. stepping out of entered functions or generator initial
-    // yield).
+    /// If set, StepOver also enters functions selected by the delegate. Set by
+    /// StepOver with enter_functions and preserved across internally re-prepared
+    /// steps (e.g. stepping out of entered functions or generator initial
+    /// yield).
     pub step_over_enters_functions_: bool,
-    // Source statement position from last step next action.
+    /// Source statement position from last step next action.
     pub last_statement_position_: i32,
-    // Bytecode offset from last step next action.
+    /// Bytecode offset from last step next action.
     pub last_bytecode_offset_: i32,
-    // Frame pointer from last step next or step frame action.
+    /// Frame pointer from last step next or step frame action.
     pub last_frame_count_: i32,
-    // Frame pointer of the target frame we want to arrive at.
+    /// Frame pointer of the target frame we want to arrive at.
     pub target_frame_count_: i32,
-    // Value of the accumulator at the point of entering the debugger.
+    /// Value of the accumulator at the point of entering the debugger.
     pub return_value_: Tagged_Object,
-    // The suspended generator object to track when stepping.
+    /// The suspended generator object to track when stepping.
     pub suspended_generator_: Tagged_Object,
-    // Last used inspector breakpoint id.
+    /// Last used inspector breakpoint id.
     pub last_breakpoint_id_: i32,
-    // This flag is true when SetBreakOnNextFunctionCall is called and it forces
-    // debugger to break on next function call.
+    /// This flag is true when SetBreakOnNextFunctionCall is called and it forces
+    /// debugger to break on next function call.
     pub break_on_next_function_call_: bool,
-    // Non-empty when we break via stack check (BreakReason::kScheduled or
-    // BreakReason::kOOM). We don't stay paused there but instead "step in" to
-    // the function similar to what "BreakOnNextFunctionCall" does.
+    /// Non-empty when we break via stack check (BreakReason::kScheduled or
+    /// BreakReason::kOOM). We don't stay paused there but instead "step in" to
+    /// the function similar to what "BreakOnNextFunctionCall" does.
     pub scheduled_break_on_next_function_call_: EnumSet<u8, i32>,
-    // Frame ID for the frame that needs to be restarted. StackFrameId::NO_ID
-    // otherwise. The unwinder uses the id to restart execution in this frame
-    // instead of any potential catch handler.
+    /// Frame ID for the frame that needs to be restarted. StackFrameId::NO_ID
+    /// otherwise. The unwinder uses the id to restart execution in this frame
+    /// instead of any potential catch handler.
     pub restart_frame_id_: StackFrameId,
-    // If `restart_frame_id_` is an optimized frame, then this index denotes
-    // which of the inlined frames we actually want to restart. The
-    // deoptimizer uses the info to materialize and drop execution into the
-    // right frame.
+    /// If `restart_frame_id_` is an optimized frame, then this index denotes
+    /// which of the inlined frames we actually want to restart. The
+    /// deoptimizer uses the info to materialize and drop execution into the
+    /// right frame.
     pub restart_inline_frame_index_: i32,
-    // If the most recent breakpoint did not result in a break because its
-    // condition was false, we will mute other break reasons if we are still at
-    // the same location. In that case, this points to the SharedFunctionInfo
-    // (if JavaScript) or Script (if Wasm) of the location where stopping has
-    // been muted; otherwise it is Smi::zero().
+    /// If the most recent breakpoint did not result in a break because its
+    /// condition was false, we will mute other break reasons if we are still at
+    /// the same location. In that case, this points to the SharedFunctionInfo
+    /// (if JavaScript) or Script (if Wasm) of the location where stopping has
+    /// been muted; otherwise it is Smi::zero().
     pub muted_function_: Tagged_Object,
-    // The source position at which breaking is muted. Only relevant if
-    // muted_function_ is set.
+    /// The source position at which breaking is muted. Only relevant if
+    /// muted_function_ is set.
     pub muted_position_: i32,
 }
 
@@ -6324,16 +6420,18 @@ impl Debug_ThreadLocal {
     }
 }
 
-// This scope is used to load and enter the debug context and create a new
-// break state.  Leaving the scope will restore the previous state.
+/// This scope is used to load and enter the debug context and create a new
+/// break state.  Leaving the scope will restore the previous state.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugScope {
     pub debug_: *mut Debug,
+    /// Previous scope if entered recursively.
     pub prev_: *mut DebugScope,
+    /// Previous break frame id.
     pub break_frame_id_: StackFrameId,
     pub no_interrupts_: PostponeInterruptsScope,
-    // This is used as a boolean.
+    /// This is used as a boolean.
     pub terminate_on_resume_: bool,
 }
 
@@ -6342,14 +6440,15 @@ impl rt::Destroy for DebugScope {
     unsafe fn destroy(this: *mut DebugScope) { DebugScope::dtor(this) }
 }
 
-// This scope is used to handle return values in nested debug break points.
-// When there are nested debug breaks, we use this to restore the return
-// value to the previous state. This is not merged with DebugScope because
-// return_value_ will not be cleared when we use DebugScope.
+/// This scope is used to handle return values in nested debug break points.
+/// When there are nested debug breaks, we use this to restore the return
+/// value to the previous state. This is not merged with DebugScope because
+/// return_value_ will not be cleared when we use DebugScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnValueScope {
     pub debug_: *mut Debug,
+    /// Previous result.
     pub return_value_: Handle<Object>,
 }
 
@@ -6358,7 +6457,7 @@ impl rt::Destroy for ReturnValueScope {
     unsafe fn destroy(this: *mut ReturnValueScope) { ReturnValueScope::dtor(this) }
 }
 
-// Stack allocated class for disabling break.
+/// Stack allocated class for disabling break.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisableBreak {
@@ -6383,7 +6482,7 @@ impl DisableBreak {
     pub unsafe fn dtor(this: *mut Self) { (*(*this).debug_).break_disabled_ = (*this).previous_break_disabled_; }
 }
 
-// Stack allocated class for disabling temporary object tracking.
+/// Stack allocated class for disabling temporary object tracking.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisableTemporaryObjectTracking {

@@ -639,6 +639,7 @@ impl InstructionScheduler {
             | kAtomicStoreWord16
             | kAtomicStoreWord32
             | kArchLoadTrustedPointer => {
+                // Already covered in architecture independent code.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}

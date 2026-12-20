@@ -11,8 +11,8 @@ use crate::src::api::api::Utils;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::js_array_buffer::JSArrayBuffer;
 
-// Utility to free the allocated memory for a buffer that is manually
-// externalized in a test.
+/// Utility to free the allocated memory for a buffer that is manually
+/// externalized in a test.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManuallyExternalizedBuffer {

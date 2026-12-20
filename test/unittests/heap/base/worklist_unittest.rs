@@ -2276,6 +2276,7 @@ impl WorkListTest_LocalClear_Test {
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut object = std::ptr::null_mut::<SomeObject>();
         object = &raw mut object as *mut SomeObject;
+        // Check push segment:
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(

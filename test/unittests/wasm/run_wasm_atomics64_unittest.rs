@@ -9341,8 +9341,8 @@ pub unsafe fn RunWasm_I64AtomicStoreLoad8U(execution_tier: TestExecutionTier) {
     }
 }
 
-// Drop tests verify atomic operations are run correctly when the
-// entire 64-bit output is optimized out
+/// Drop tests verify atomic operations are run correctly when the
+/// entire 64-bit output is optimized out
 pub unsafe fn RunDropTest(
     execution_tier: TestExecutionTier,
     wasm_op: WasmOpcode,
@@ -11971,8 +11971,8 @@ pub unsafe fn RunWasm_I64AtomicLoadConvertDrop(execution_tier: TestExecutionTier
     rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(initial) == r.Call(initial)");
 }
 
-// Convert tests verify atomic operations are run correctly when the
-// upper half of the 64-bit output is optimized out
+/// Convert tests verify atomic operations are run correctly when the
+/// upper half of the 64-bit output is optimized out
 pub unsafe fn RunConvertTest(
     execution_tier: TestExecutionTier,
     wasm_op: WasmOpcode,
@@ -13575,8 +13575,8 @@ pub unsafe fn RunWasm_I64AtomicConvertCompareExchange(execution_tier: TestExecut
     rt::check!(_cmp, V8_Fatal, c"expected == r.builder().ReadMemory(&memory[0])");
 }
 
-// The WASM_I64_EQ operation is used here to test that the index node
-// is lowered correctly.
+/// The WASM_I64_EQ operation is used here to test that the index node
+/// is lowered correctly.
 pub unsafe fn RunNonConstIndexTest(
     execution_tier: TestExecutionTier,
     wasm_op: WasmOpcode,
@@ -17347,6 +17347,7 @@ pub unsafe fn RunWasm_I64AtomicCompareExchangeFail(execution_tier: TestExecution
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"initial == r.Call(test, local)");
+    // No memory change on failed compare exchange
     let _cmp = CmpEQImpl_usize_usize(
         initial,
         TestingModuleBuilder::ReadMemory::<usize>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0)),
@@ -17611,6 +17612,7 @@ pub unsafe fn RunWasm_I64AtomicCompareExchange32UFail(execution_tier: TestExecut
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(initial) == r.Call(test, local)");
+    // No memory change on failed compare exchange
     let _cmp = CmpEQImpl_usize_usize(
         initial,
         TestingModuleBuilder::ReadMemory::<usize>(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0)),
@@ -17833,13 +17835,14 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_AtomicStoreNoConsideredEffectful_Test 
 }
 
 pub unsafe fn RunWasm_AtomicStoreNoConsideredEffectful(execution_tier: TestExecutionTier) {
+    // Use {Load} instead of {TrappingLoad}.
     rt::local!(scope_wasm_enforce_bounds_checks0, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_wasm_enforce_bounds_checks0,
         &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
         true,
     );
-    let ___scope_wasm_enforce_bounds_checks0 = rt::guard(scope_wasm_enforce_bounds_checks0);
+    let _scope_wasm_enforce_bounds_checks0 = rt::guard(scope_wasm_enforce_bounds_checks0);
     rt::local!(r, wasm_WasmRunner_2f23b<u32>);
     wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, execution_tier);
     let _r = rt::guard(r);
@@ -17888,13 +17891,14 @@ pub unsafe fn RunWasm_AtomicStoreNoConsideredEffectful(execution_tier: TestExecu
 }
 
 pub unsafe fn RunNoEffectTest(execution_tier: TestExecutionTier, wasm_op: WasmOpcode) {
+    // Use {Load} instead of {TrappingLoad}.
     rt::local!(scope_wasm_enforce_bounds_checks1, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_wasm_enforce_bounds_checks1,
         &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
         true,
     );
-    let ___scope_wasm_enforce_bounds_checks1 = rt::guard(scope_wasm_enforce_bounds_checks1);
+    let _scope_wasm_enforce_bounds_checks1 = rt::guard(scope_wasm_enforce_bounds_checks1);
     rt::local!(r, wasm_WasmRunner_2f23b<u32>);
     wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, execution_tier);
     let _r = rt::guard(r);
@@ -18603,13 +18607,14 @@ impl RunWasmAtomics64Test_RunWasmTurbofan_AtomicCompareExchangeNoConsideredEffec
 }
 
 pub unsafe fn RunWasm_AtomicCompareExchangeNoConsideredEffectful(execution_tier: TestExecutionTier) {
+    // Use {Load} instead of {TrappingLoad}.
     rt::local!(scope_wasm_enforce_bounds_checks2, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_wasm_enforce_bounds_checks2,
         &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
         true,
     );
-    let ___scope_wasm_enforce_bounds_checks2 = rt::guard(scope_wasm_enforce_bounds_checks2);
+    let _scope_wasm_enforce_bounds_checks2 = rt::guard(scope_wasm_enforce_bounds_checks2);
     rt::local!(r, wasm_WasmRunner_2f23b<u32>);
     wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, execution_tier);
     let _r = rt::guard(r);

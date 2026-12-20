@@ -96,6 +96,7 @@ impl __lazy_compare_result<PositionTableEntryComparer, PositionTableEntry> {
 }
 
 impl __lazy_synth_three_way_comparator_less_f32_f32 {
+    /// Same comment as above.
     #[inline]
     pub unsafe fn call_f32_ref(__lhs: f32, __rhs: f32) -> __eager_compare_result {
         __eager_compare_result::__Cr_new_i32_0cfb6(__Cr___default_three_way_comparator_51a15::<f32>::call_f32(

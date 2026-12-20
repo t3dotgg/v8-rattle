@@ -11,8 +11,10 @@ use crate::include::v8_primitive::{
 };
 use crate::include::v8_template::FunctionTemplate;
 
-// *
-// Ignore
+// --- Extensions ---
+
+/// *
+/// Ignore
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Extension_vtable {

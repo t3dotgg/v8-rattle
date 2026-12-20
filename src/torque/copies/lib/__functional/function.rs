@@ -37,8 +37,8 @@ use crate::src::torque::implementation_visitor::{
 use crate::src::torque::ls::json::JsonValue;
 
 impl __policy {
-    // Returns a pointer to a static policy object suitable for the functor
-    // type.
+    /// Returns a pointer to a static policy object suitable for the functor
+    /// type.
     #[inline]
     pub unsafe fn __function___create_Lambda_367_da7cc() -> *const Self {
         __function___policy___create_Lambda___policy_381_7643b.p()
@@ -664,6 +664,7 @@ impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, *mut JsonValue
 }
 
 impl __Cr_function_fn_be217 {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn new() -> Self { Self { __f_: __function___policy_func_fn_99882::__function_new_bdbda() } }
 
@@ -724,6 +725,7 @@ impl __Cr_function_703b7<*mut LocationReference, *const __policy_storage> {
         );
     }
 
+    /// function invocation:
     #[inline]
     pub unsafe fn __Cr_call_const_3eebf(ret: *mut LocationReference, this: *const Self) {
         rt::ok!(

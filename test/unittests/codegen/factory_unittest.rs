@@ -188,8 +188,8 @@ impl FactoryCodeBuilderTest_Factory_CodeBuilder_Test {
     }
 }
 
-// This needs to be large enough to create a new nosnap Isolate, but smaller
-// than kMaximalCodeRangeSize so we can recover from the OOM.
+/// This needs to be large enough to create a new nosnap Isolate, but smaller
+/// than kMaximalCodeRangeSize so we can recover from the OOM.
 pub const kInstructionSize: i32 = 100 * MB;
 
 pub unsafe fn NearHeapLimitCallback(
@@ -259,7 +259,7 @@ impl FactoryCodeBuilderOOMTest {
         FlagValue::<usize>::Set_usize(
             &raw mut (*v8_flags.p()).max_old_space_size,
             (kInstructionSize / MB / 2) as usize,
-        );
+        ); // In MB.
         // Keep semi-space size small so that the heuristics don't think we have
         // enough combined space for the allocation.
         FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).max_semi_space_size, 8);

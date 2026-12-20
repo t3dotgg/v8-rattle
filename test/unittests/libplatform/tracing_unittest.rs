@@ -253,6 +253,8 @@ impl PlatformTracingTest_TestTraceConfig_Test {
     pub unsafe fn dtor(this: *mut Self) { PlatformTracingTest::dtor(this as *mut PlatformTracingTest); }
 }
 
+// Perfetto doesn't use TraceObject.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformTracingTest_TestTraceObject_Test {
@@ -294,6 +296,7 @@ impl PlatformTracingTest_TestTraceObject_Test {
         PlatformTracingTest::ctor(this as *mut PlatformTracingTest);
         *(this as *mut *const rt::Table) =
             &raw const PlatformTracingTest_TestTraceObject_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Perfetto doesn't use TraceObject.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -552,6 +555,8 @@ impl MockTraceWriter {
     }
 }
 
+// Perfetto doesn't use the ring buffer.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformTracingTest_TestTraceBufferRingBuffer_Test {
@@ -594,6 +599,7 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
         PlatformTracingTest::ctor(this as *mut PlatformTracingTest);
         *(this as *mut *const rt::Table) =
             &raw const PlatformTracingTest_TestTraceBufferRingBuffer_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Perfetto doesn't use the ring buffer.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -603,7 +609,7 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
             rt::new_at(rt::operator_new(size_of::<MockTraceWriter>()) as *mut MockTraceWriter, MockTraceWriter::new());
         let ring_buffer = TraceBuffer::CreateTraceBufferRingBuffer(2, writer as *mut TraceWriter);
         rt::local!(names, [string; 129]);
-        rt::construct_array(names as *mut string, 129usize, |e_2| string::ctor(e_2));
+        rt::construct_array(names as *mut string, rt::len(names), |e_2| string::ctor(e_2));
         let _names = rt::guard(names);
         for i in 0..HANDLES_COUNT {
             {
@@ -685,6 +691,7 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
                 *vector_ElementOfImplCorpusType::op_index(handles, i),
             );
             rt::check!(!trace_object.is_null(), V8_Fatal, c"(trace_object) != nullptr");
+            // The object properties should be correct.
             let _cmp = CmpEQImpl_i8_i8(b'X' as i8, TraceObject::phase(trace_object));
             rt::check!(_cmp, V8_Fatal, c"'X' == trace_object->phase()");
             let _cmp: bool = {
@@ -772,6 +779,8 @@ impl PlatformTracingTest_TestTraceBufferRingBuffer_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { PlatformTracingTest::dtor(this as *mut PlatformTracingTest); }
 }
+
+// Perfetto has an internal JSON exporter.
 
 pub unsafe fn PopulateJSONWriter(writer: *mut TraceWriter) {
     let old_platform = V8::GetCurrentPlatform();
@@ -1112,6 +1121,8 @@ pub unsafe fn GetJSONStrings(
     }
 }
 
+// With Perfetto the tracing controller doesn't observe events.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformTracingTest_TestTracingController_Test {
@@ -1154,6 +1165,7 @@ impl PlatformTracingTest_TestTracingController_Test {
         PlatformTracingTest::ctor(this as *mut PlatformTracingTest);
         *(this as *mut *const rt::Table) =
             &raw const PlatformTracingTest_TestTracingController_Test_VTABLE.0.0.slots as *const rt::Table;
+        // With Perfetto the tracing controller doesn't observe events.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1219,6 +1231,7 @@ impl PlatformTracingTest_TestTracingController_Test {
                 h,
             );
         }
+        // cat category is not included in default config
         let mut trace_event_unique_category_group_enabled253 = Acquire_Load_isize(
             PlatformTracingTest_TestTracingController_Test_TestBody_trace_event_unique_atomic253.p(),
         ) as usize as *const u8;
@@ -1392,6 +1405,7 @@ impl PlatformTracingTest_TestTracingController_Test {
 pub static PlatformTracingTest_TestTracingController_Test_TestBody_trace_event_unique_atomic251: rt::Global<isize> =
     rt::Global::new(0);
 
+/// cat category is not included in default config
 pub static PlatformTracingTest_TestTracingController_Test_TestBody_trace_event_unique_atomic253: rt::Global<isize> =
     rt::Global::new(0);
 
@@ -2205,6 +2219,7 @@ impl PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test {
                         h,
                     );
                 }
+                // Check copies are correct.
                 let mut trace_event_unique_category_group_enabled332 = Acquire_Load_isize(PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_TestBody_trace_event_unique_atomic332.p()) as usize as *const u8;
                 if trace_event_unique_category_group_enabled332.is_null() {
                     let this_22 = TraceEventHelper::GetTracingController();
@@ -2642,6 +2657,7 @@ pub static PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_Tes
 pub static PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_TestBody_trace_event_unique_atomic329:
     rt::Global<isize> = rt::Global::new(0);
 
+/// Check copies are correct.
 pub static PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_TestBody_trace_event_unique_atomic332:
     rt::Global<isize> = rt::Global::new(0);
 
@@ -2653,6 +2669,10 @@ pub static PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_Tes
 
 pub static PlatformTracingTest_TestTracingControllerMultipleArgsAndCopy_Test_TestBody_trace_event_unique_atomic344:
     rt::Global<isize> = rt::Global::new(0);
+
+// In Perfetto build there are no TracingObservers. Instead the code relies on
+// TrackEventSessionObserver to track tracing sessions, which is tested
+// upstream.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2886,6 +2906,8 @@ impl PlatformTracingTest_TracingObservers_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { PlatformTracingTest::dtor(this as *mut PlatformTracingTest); }
 }
+
+// With Perfetto the tracing controller doesn't observe events.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

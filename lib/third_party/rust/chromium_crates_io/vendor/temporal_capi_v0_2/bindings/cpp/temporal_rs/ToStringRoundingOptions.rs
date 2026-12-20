@@ -29,6 +29,9 @@ pub struct temporal_rs_ToStringRoundingOptions {
 impl temporal_rs_ToStringRoundingOptions {
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_ToStringRoundingOptions {
+        // .precision =
+        // .smallest_unit =
+        // .rounding_mode =
         capi_ToStringRoundingOptions {
             precision: temporal_rs_Precision::AsFFI(&raw const (*this).precision),
             smallest_unit: if (*this).smallest_unit.base.base.base.base.base.__Cr_has_value_const_bef97() {

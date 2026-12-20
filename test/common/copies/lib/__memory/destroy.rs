@@ -15,7 +15,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::Test
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::src::gtest_internal::TraceInfo;
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_allocator_path_path_ptr_path_ptr(
     __alloc: *mut allocator<path>,

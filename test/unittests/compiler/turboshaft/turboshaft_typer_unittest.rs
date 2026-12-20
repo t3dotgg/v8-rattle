@@ -240,8 +240,8 @@ pub unsafe fn op_shl<const N: usize>(os: *mut ostream, slices: *const Slices<Wor
     op_shl_char_traits_i8_i8_ptr(os, c"}".as_ptr())
 }
 
-// We define operator<= here for Type so that we can use gtest's EXPECT_LE to
-// check for subtyping and have the default printing.
+/// We define operator<= here for Type so that we can use gtest's EXPECT_LE to
+/// check for subtyping and have the default printing.
 #[inline]
 pub unsafe fn op_le(lhs: *const Type, rhs: *const Type) -> bool { Type::IsSubtypeOf(lhs, rhs) }
 
@@ -335,6 +335,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
             ];
         }
         // Adding any.
+        // Any + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<32>(
@@ -397,6 +398,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 }
             }
         }
+        // c + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<32>(
@@ -465,6 +467,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 }
             }
         }
+        // {x1, ..., xn} + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<32>(
@@ -539,6 +542,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 }
             }
         }
+        // [a, b] + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<32>(
@@ -610,6 +614,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
             }
         }
         // Adding constants.
+        // c' + c
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<32>(
@@ -4431,6 +4436,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 }
             }
         }
+        // [a, b](wrapping) + [c, d](wrapping)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<32>(
@@ -4717,6 +4723,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
             ];
         }
         // Adding any.
+        // Any + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<64>(
@@ -4779,6 +4786,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                 }
             }
         }
+        // c + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<64>(
@@ -4847,6 +4855,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                 }
             }
         }
+        // {x1, ..., xn} + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<64>(&raw mut gtest_ar, c"T::Any()".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({8, 11, 922}), T::Any(), this->zone())".as_ptr(), &WordType::<64>::turboshaft_Any_2fdb6(), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[8usize, 11, 922] as *const [usize; 3] as *const usize, __size_: 3 }), &WordType::<64>::turboshaft_Any_2fdb6(), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
@@ -4889,6 +4898,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                 }
             }
         }
+        // [a, b] + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<64>(
@@ -4960,6 +4970,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
             }
         }
         // Adding constants.
+        // c' + c
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<64>(
@@ -8024,6 +8035,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                 }
             }
         }
+        // [a, b](wrapping) + [c, d](wrapping)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE::<64>(
@@ -8449,6 +8461,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             SizeOf: &raw mut SizeOf,
             _of: std::marker::PhantomData,
         };
+        // c W set
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_4ec1b::<WordType<32>>::call(
             &raw const Constant,
             0,
@@ -8945,6 +8958,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                 }
             }
         }
+        // c W range
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_4ec1b::<WordType<32>>::call(
             &raw const Constant,
             0,
@@ -9634,6 +9648,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                 }
             }
         }
+        // set W set
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f::<WordType<32>>::call(
             &raw const Set,
             initializer_list::<u32> { __begin_: &[0u32, 1] as *const [u32; 2] as *const u32, __size_: 2 },
@@ -10127,6 +10142,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                 }
             }
         }
+        // set W range
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f::<WordType<32>>::call(
             &raw const Set,
             initializer_list::<u32> { __begin_: &[3u32, 5, 7, 11] as *const [u32; 4] as *const u32, __size_: 4 },
@@ -10717,6 +10733,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                 }
             }
         }
+        // range W range
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_1e803::<WordType<32>>::call(
             &raw const Range,
             0,
@@ -12378,6 +12395,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             SizeOf: &raw mut SizeOf,
             _of: std::marker::PhantomData,
         };
+        // c W set
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_4ec1b::<WordType<64>>::call_usize(
             &raw const Constant,
             0,
@@ -12853,6 +12871,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                 }
             }
         }
+        // c W range
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_4ec1b::<WordType<64>>::call_usize(
             &raw const Constant,
             0,
@@ -13542,6 +13561,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                 }
             }
         }
+        // set W set
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1] as *const [usize; 2] as *const usize, __size_: 2 });
         let nt = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 2] as *const [usize; 3] as *const usize, __size_: 3 });
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
@@ -14002,6 +14022,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                 }
             }
         }
+        // set W range
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 5, 7, 11] as *const [usize; 4] as *const usize, __size_: 4 });
         let nt = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_1e803::<WordType<64>>::call_usize(
             &raw const Range,
@@ -14574,6 +14595,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                 }
             }
         }
+        // range W range
         let ot = turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_1e803::<WordType<64>>::call_usize(
             &raw const Range,
             0,
@@ -16444,6 +16466,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                 ),
             ];
         }
+        // 0 / x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_Type_ref::<32>(
@@ -16896,6 +16919,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                 }
             }
         }
+        // x / 0
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_Type_ref::<32>(
@@ -17400,6 +17424,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                 }
             }
         }
+        // 0 / 0
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_Type_ref::<32>(
@@ -17580,6 +17605,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                 }
             }
         }
+        // inf / inf
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_Type_ref::<32>(
@@ -17916,6 +17942,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                 ),
             ];
         }
+        // 0 / x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Constant(0.0), T::Any(), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, 0.0), &FloatType::<64>::turboshaft_Any_u32_09bcf(crate::src::compiler::turboshaft::types::kNaN | kMinusZero), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
@@ -18223,6 +18250,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                 }
             }
         }
+        // x / 0
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_Type_ref::<64>(
@@ -18619,6 +18647,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                 }
             }
         }
+        // 0 / 0
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_Type_ref::<64>(
@@ -18777,6 +18806,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                 }
             }
         }
+        // inf / inf
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_Type_ref::<64>(

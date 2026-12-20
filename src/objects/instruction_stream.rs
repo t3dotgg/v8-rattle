@@ -50,6 +50,12 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::utils::memcopy::CopyBytes;
 
 impl InstructionStream {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// The size of the entire body section, containing instructions and inlined
+    /// metadata.
     #[inline]
     pub unsafe fn body_size(this: *const Self) -> u32 {
         HeapObject::ReadField::<u32>(&raw const (*this).base.base, Self::kBodySizeOffset as usize)
@@ -58,7 +64,6 @@ impl InstructionStream {
     #[inline]
     pub unsafe fn constant_pool(this: *const Self) -> usize { kNullAddress }
 
-    // static
     #[inline(always)]
     pub unsafe fn Initialize(
         self_: Tagged_HeapObject,
@@ -118,36 +123,36 @@ impl InstructionStream {
         istream
     }
 
-    // Copy from compilation artifacts stored in CodeDesc to the target on-heap
-    // objects.
-    //
-    // Note this is quite convoluted for historical reasons. The CodeDesc buffer
-    // contains instructions, a part of inline metadata, and the relocation info.
-    // Additionally, the unwinding_info is stored in a separate buffer
-    // `desc.unwinding_info`. In this method, we copy all these parts into the
-    // final on-heap representation.
-    //
-    // The off-heap representation:
-    //
-    // CodeDesc.buffer:
-    //
-    // +-------------------
-    // | instructions
-    // +-------------------
-    // | inline metadata
-    // | .. safepoint table
-    // | .. handler table
-    // | .. constant pool
-    // | .. code comments
-    // +-------------------
-    // | reloc info
-    // +-------------------
-    //
-    // CodeDesc.unwinding_info:  .. the unwinding info.
-    //
-    // This is transformed into the on-heap representation, where
-    // InstructionStream contains all instructions and inline metadata, and a
-    // pointer to the relocation info byte array.
+    /// Copy from compilation artifacts stored in CodeDesc to the target on-heap
+    /// objects.
+    ///
+    /// Note this is quite convoluted for historical reasons. The CodeDesc buffer
+    /// contains instructions, a part of inline metadata, and the relocation info.
+    /// Additionally, the unwinding_info is stored in a separate buffer
+    /// `desc.unwinding_info`. In this method, we copy all these parts into the
+    /// final on-heap representation.
+    ///
+    /// The off-heap representation:
+    ///
+    /// CodeDesc.buffer:
+    ///
+    /// +-------------------
+    /// | instructions
+    /// +-------------------
+    /// | inline metadata
+    /// | .. safepoint table
+    /// | .. handler table
+    /// | .. constant pool
+    /// | .. code comments
+    /// +-------------------
+    /// | reloc info
+    /// +-------------------
+    ///
+    /// CodeDesc.unwinding_info:  .. the unwinding info.
+    ///
+    /// This is transformed into the on-heap representation, where
+    /// InstructionStream contains all instructions and inline metadata, and a
+    /// pointer to the relocation info byte array.
     #[inline(always)]
     pub unsafe fn Finalize(
         this: *mut Self,
@@ -158,6 +163,8 @@ impl InstructionStream {
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut promise = optional_WriteBarrierPromise::__Cr_new_5e949();
+        // Copy the relocation info first before we unlock the Jit allocation.
+        // TODO(sroettger): reloc info should live in protected memory.
         CopyBytes::<u8>(
             PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
                 reloc_info.op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
@@ -246,6 +253,10 @@ impl InstructionStream {
         internal_UncheckedCast_Tagged_Object_244_822fb::<internal_Union_e13b5<Smi, Code>>(value)
     }
 
+    /// [code]: The associated Code object.
+    ///
+    /// Set to Smi::zero() during initialization. Heap iterators may see
+    /// InstructionStream objects in this state.
     #[inline]
     pub unsafe fn code(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
         internal_TrustedCast_T_SourceLocation_390_44d53::<Code, Code>(
@@ -254,6 +265,7 @@ impl InstructionStream {
         )
     }
 
+    /// Use when the InstructionStream may be uninitialized:
     #[inline]
     pub unsafe fn TryGetCode(
         this: *const Self,
@@ -281,6 +293,7 @@ impl InstructionStream {
         true
     }
 
+    /// [relocation_info]: InstructionStream relocation information.
     #[inline]
     pub unsafe fn relocation_info(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
         TrustedObject::ReadProtectedPointerField::<TrustedByteArray>(
@@ -294,6 +307,7 @@ impl InstructionStream {
         HeapObject::field_address(&raw const (*this).base.base, Self::kHeaderSize as usize)
     }
 
+    /// Unchecked accessor to be used during GC.
     #[inline]
     pub unsafe fn unchecked_relocation_info(
         this: *const Self,
@@ -330,7 +344,6 @@ impl InstructionStream {
     #[inline]
     pub unsafe fn Size(this: *const Self) -> i32 { Self::SizeFor(Self::body_size(this) as i32) }
 
-    // static
     #[inline]
     pub unsafe fn FromTargetAddress(address: usize) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         // TODO(jgruber,v8:6666): Support embedded builtins here. We'd need to pass
@@ -344,7 +357,6 @@ impl InstructionStream {
         internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Self>(code)
     }
 
-    // static
     #[inline]
     pub unsafe fn FromEntryAddress(location_of_address: usize) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         let code_entry = *Memory::<usize>(location_of_address);
@@ -354,6 +366,7 @@ impl InstructionStream {
         internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Self>(code)
     }
 
+    /// Relocate the code by delta bytes.
     pub unsafe fn Relocate(this: *mut Self, jit_allocation: *mut WritableJitAllocation, delta: isize) {
         let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
         if !Self::TryGetCodeUnchecked(this, &raw mut code, kAcquireLoad) {
@@ -383,9 +396,15 @@ impl InstructionStream {
         FlushInstructionCache(Self::instruction_start(this), Self::body_size(this) as usize);
     }
 
-    // This function performs the relocations but doesn't trigger any write barriers
-    // yet. We skip the write barriers here using SKIP_WRITE_BARRIER_SCOPE but the
-    // caller needs to call RelocateFromDescWriteBarriers afterwards.
+    /// Migrate code from desc without flushing the instruction cache. This
+    /// function will not trigger any write barriers and the caller needs to call
+    /// RelocateFromDescWriteBarriers afterwards. This is split into two functions,
+    /// since the former needs write access to executable memory and we need to
+    /// keep this critical section minimal since any memory write poses attack
+    /// surface for CFI and will require special validation.
+    /// This function performs the relocations but doesn't trigger any write barriers
+    /// yet. We skip the write barriers here using SKIP_WRITE_BARRIER_SCOPE but the
+    /// caller needs to call RelocateFromDescWriteBarriers afterwards.
     pub unsafe fn RelocateFromDesc(
         this: *mut Self,
         jit_allocation: *mut WritableJitAllocation,
@@ -408,6 +427,9 @@ impl InstructionStream {
                 mode_mask,
             );
             while !RelocIteratorBase::<WritableRelocInfo>::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
+                // IMPORTANT:
+                // this code needs be stay in sync with RelocateFromDescWriteBarriers below.
+
                 let mode = RelocInfo::rmode(RelocIteratorBase::<WritableRelocInfo>::rinfo(
                     it as *mut RelocIteratorBase<WritableRelocInfo>,
                 ) as *const RelocInfo);
@@ -504,6 +526,9 @@ impl InstructionStream {
             rt::local!(it, RelocIterator);
             RelocIterator::ctor_Tagged_Code(it, Self::code(this, kAcquireLoad), mode_mask);
             while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
+                // IMPORTANT:
+                // this code needs be stay in sync with RelocateFromDesc above.
+
                 let mode =
                     RelocInfo::rmode(RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>));
                 if RelocInfo::IsEmbeddedObjectMode(mode) {
@@ -563,7 +588,7 @@ pub struct InstructionStream {
 }
 
 impl InstructionStream {
-    // The metadata section is aligned to this value.
+    /// The metadata section is aligned to this value.
     pub const kMetadataAlignment: i32 = kIntSize;
 
     #[inline]
@@ -605,13 +630,13 @@ impl InstructionStream {
     pub const kHeaderSize: InstructionStream_Enum = 16;
     pub const kHeaderSizeEnd: InstructionStream_Enum = (InstructionStream::kHeaderSize as usize + 0 - 1) as u32;
 
-    // We do two things to ensure kCodeAlignment of the entry address:
-    // 1) Add kCodeAlignmentMinusCodeHeader padding once in the beginning of every
-    //    MemoryChunk.
-    // 2) Round up all IStream allocations to a multiple of kCodeAlignment, see
-    //    TrailingPaddingSizeFor.
-    // Together, the IStream object itself will always start at offset
-    // kCodeAlignmentMinusCodeHeader, which aligns the entry to kCodeAlignment.
+    /// We do two things to ensure kCodeAlignment of the entry address:
+    /// 1) Add kCodeAlignmentMinusCodeHeader padding once in the beginning of every
+    ///    MemoryChunk.
+    /// 2) Round up all IStream allocations to a multiple of kCodeAlignment, see
+    ///    TrailingPaddingSizeFor.
+    /// Together, the IStream object itself will always start at offset
+    /// kCodeAlignmentMinusCodeHeader, which aligns the entry to kCodeAlignment.
     pub const kCodeAlignmentMinusCodeHeader: i32 = (kCodeAlignment - Self::kHeaderSize as isize) as i32;
 }
 

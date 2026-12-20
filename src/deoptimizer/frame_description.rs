@@ -15,6 +15,15 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use rt::offset_of;
 
+// Classes in this file describe the physical stack frame state.
+//
+// RegisterValues: stores gp and fp register values. Can be filled in either by
+// the DeoptimizationEntry builtin (which fills in the input state of the
+// optimized frame); or by the FrameWriter (fills in the output state of the
+// interpreted frame).
+//
+// - FrameDescription: contains RegisterValues and other things.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterValues {
@@ -25,7 +34,11 @@ pub struct RegisterValues {
 impl RegisterValues {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).simd128_registers_ as *mut Simd128, 16usize, |e_1| *e_1 = Simd128::new());
+        rt::construct_array(
+            &raw mut (*this).simd128_registers_ as *mut Simd128,
+            rt::len(&raw const (*this).simd128_registers_),
+            |e_1| *e_1 = Simd128::new(),
+        );
     }
 
     #[inline]
@@ -52,9 +65,10 @@ impl RegisterValues {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameDescription {
-    // Frame_size_ must hold a uint32_t value.  It is only a uintptr_t to
-    // keep the variable-size array frame_content_ of type intptr_t at
-    // the end of the structure aligned.
+    /// Frame_size_ must hold a uint32_t value.  It is only a uintptr_t to
+    /// keep the variable-size array frame_content_ of type intptr_t at
+    /// the end of the structure aligned.
+    /// Number of bytes.
     pub frame_size_: usize,
     pub parameter_count_: i32,
     pub register_values_: RegisterValues,
@@ -64,11 +78,11 @@ pub struct FrameDescription {
     pub constant_pool_: isize,
     pub caller_pc_: isize,
     pub isolate_: *mut Isolate,
-    // Continuation is the PC where the execution continues after
-    // deoptimizing.
+    /// Continuation is the PC where the execution continues after
+    /// deoptimizing.
     pub continuation_: isize,
-    // This must be at the end of the object as the object is allocated larger
-    // than its definition indicates to extend this array.
+    /// This must be at the end of the object as the object is allocated larger
+    /// than its definition indicates to extend this array.
     pub frame_content_: [isize; 1],
 }
 
@@ -117,15 +131,15 @@ impl FrameDescription {
         *Self::GetFrameSlotPointer(this, offset) = value;
     }
 
-    // Same as SetFrameSlot but only writes 32 bits. This is needed as liftoff
-    // has 32 bit frame slots.
+    /// Same as SetFrameSlot but only writes 32 bits. This is needed as liftoff
+    /// has 32 bit frame slots.
     #[inline]
     pub unsafe fn SetLiftoffFrameSlot32(this: *mut Self, offset: u32, value: i32) {
         WriteUnalignedValue_i8_ptr::<i32>(Self::GetFrameSlotPointer(this, offset) as *mut i8, value);
     }
 
-    // Same as SetFrameSlot but also supports the offset to be unaligned (4 Byte
-    // aligned) as liftoff doesn't align frame slots if they aren't references.
+    /// Same as SetFrameSlot but also supports the offset to be unaligned (4 Byte
+    /// aligned) as liftoff doesn't align frame slots if they aren't references.
     #[inline]
     pub unsafe fn SetLiftoffFrameSlot64(this: *mut Self, offset: u32, value: isize) {
         WriteUnalignedValue_i8_ptr::<isize>(Self::GetFrameSlotPointer(this, offset) as *mut i8, value);
@@ -184,7 +198,7 @@ impl FrameDescription {
     #[inline]
     pub unsafe fn SetContinuation(this: *mut Self, pc: isize) { (*this).continuation_ = pc; }
 
-    // Argument count, including receiver.
+    /// Argument count, including receiver.
     #[inline]
     pub unsafe fn parameter_count(this: *mut Self) -> i32 { (*this).parameter_count_ }
 

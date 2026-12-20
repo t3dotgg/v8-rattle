@@ -4,15 +4,18 @@
 //
 // From src/strings/string-search.h
 
-use crate::lib::string::memchr_void_ptr_i32_usize_a01e3;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::{V8_Fatal, check};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::string::String_;
 
-// Class holding constants and methods that apply to all string search variants,
-// independently of subject and pattern char size.
+// ---------------------------------------------------------------------
+// String Search object.
+// ---------------------------------------------------------------------
+
+/// Class holding constants and methods that apply to all string search variants,
+/// independently of subject and pattern char size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringSearchBase {
@@ -20,26 +23,26 @@ pub struct StringSearchBase {
 }
 
 impl StringSearchBase {
-    // Cap on the maximal shift in the Boyer-Moore implementation. By setting a
-    // limit, we can fix the size of tables. For a needle longer than this limit,
-    // search will not be optimal, since we only build tables for a suffix
-    // of the string, but it is a safe approximation.
+    /// Cap on the maximal shift in the Boyer-Moore implementation. By setting a
+    /// limit, we can fix the size of tables. For a needle longer than this limit,
+    /// search will not be optimal, since we only build tables for a suffix
+    /// of the string, but it is a safe approximation.
     pub const kBMMaxShift: i32 = Isolate::kBMMaxShift;
 
-    // Reduce alphabet to this size.
-    // One of the tables used by Boyer-Moore and Boyer-Moore-Horspool has size
-    // proportional to the input alphabet. We reduce the alphabet size by
-    // equating input characters modulo a smaller alphabet size. This gives
-    // a potentially less efficient searching, but is a safe approximation.
-    // For needles using only characters in the same Unicode 256-code point page,
-    // there is no search speed degradation.
+    /// Reduce alphabet to this size.
+    /// One of the tables used by Boyer-Moore and Boyer-Moore-Horspool has size
+    /// proportional to the input alphabet. We reduce the alphabet size by
+    /// equating input characters modulo a smaller alphabet size. This gives
+    /// a potentially less efficient searching, but is a safe approximation.
+    /// For needles using only characters in the same Unicode 256-code point page,
+    /// there is no search speed degradation.
     pub const kLatin1AlphabetSize: i32 = 256;
 
     pub const kUC16AlphabetSize: i32 = Isolate::kUC16AlphabetSize;
 
-    // Bad-char shift table stored in the state. It's length is the alphabet size.
-    // For patterns below this length, the skip length of Boyer-Moore is too short
-    // to compensate for the algorithmic overhead compared to simple brute force.
+    /// Bad-char shift table stored in the state. It's length is the alphabet size.
+    /// For patterns below this length, the skip length of Boyer-Moore is too short
+    /// to compensate for the algorithmic overhead compared to simple brute force.
     pub const kBMMinPatternLength: i32 = 7;
 
     #[inline]
@@ -55,12 +58,12 @@ impl StringSearchBase {
 #[derive(Clone, Copy)]
 pub struct StringSearch<PatternChar, SubjectChar> {
     pub isolate_: *mut Isolate,
-    // The pattern to search for.
+    /// The pattern to search for.
     pub pattern_: base_Vector_d161b<PatternChar>,
-    // Pointer to implementation of the search.
+    /// Pointer to implementation of the search.
     pub strategy_:
         Option<unsafe fn(*mut StringSearch<PatternChar, SubjectChar>, base_Vector_d161b<SubjectChar>, i32) -> i32>,
-    // Cache value of max(0, pattern_length() - kBMMaxShift)
+    /// Cache value of max(0, pattern_length() - kBMMaxShift)
     pub start_: i32,
 }
 
@@ -98,6 +101,10 @@ impl StringSearch<u8, u8> {
     #[inline]
     pub unsafe fn FailSearch(p1: *mut Self, p2: base_Vector_d161b<u8>, p3: i32) -> i32 { -1 }
 
+    // ---------------------------------------------------------------------
+    // Single Character Pattern Search Strategy
+    // ---------------------------------------------------------------------
+
     pub unsafe fn SingleCharSearch(search: *mut Self, subject: base_Vector_d161b<u8>, index: i32) -> i32 {
         let pattern_first_char = *(*search).pattern_.op_index(0);
         if size_of::<u8>() > size_of::<u8>() {
@@ -110,28 +117,24 @@ impl StringSearch<u8, u8> {
 
     // Simple linear search for short patterns. Never bails out.
     pub unsafe fn LinearSearch(search: *mut Self, subject: base_Vector_d161b<u8>, index: i32) -> i32 {
-        let pattern = (*search).pattern_;
-        let pattern_length = pattern.length();
-        let mut i = index;
-        let n = subject.length().wrapping_sub(pattern_length);
-        while i <= n {
-            i = FindFirstCharacter_u8_u8(pattern, subject, i);
-            if i == -1 {
-                return -1;
-            }
-            i = i.wrapping_add(1);
-            // Loop extracted to separate function to allow using return to do
-            // a deeper break.
-            if CharCompare_u8_u8(
-                pattern.begin().add(1),
-                subject.begin().offset(i as isize),
-                pattern_length.wrapping_sub(1),
-            ) {
-                return i.wrapping_sub(1);
-            }
+        let pattern = base_Vector_d161b::<u8>::begin((*search).pattern_);
+        let length = base_Vector_d161b::<u8>::size((*search).pattern_) as i32;
+        let places =
+            (base_Vector_d161b::<u8>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+        if places <= 0 {
+            return -1;
         }
-        -1
+        let text = base_Vector_d161b::<u8>::begin(subject).add(index as usize);
+        let (first, last) = (*pattern as u8, *pattern.add(length.wrapping_sub(1) as usize) as u8);
+        match find_pattern(text, places as usize, pattern, length as usize, first, last, Endless) {
+            Ok(found) if found != NOWHERE => index.wrapping_add(found as i32),
+            _ => -1,
+        }
     }
+
+    // ---------------------------------------------------------------------
+    // Boyer-Moore string search
+    // ---------------------------------------------------------------------
 
     pub unsafe fn BoyerMooreSearch(search: *mut Self, subject: base_Vector_d161b<u8>, start_index: i32) -> i32 {
         let pattern = (*search).pattern_;
@@ -192,6 +195,10 @@ impl StringSearch<u8, u8> {
         -1
     }
 
+    // ---------------------------------------------------------------------
+    // Boyer-Moore-Horspool string search.
+    // ---------------------------------------------------------------------
+
     pub unsafe fn BoyerMooreHorspoolSearch(search: *mut Self, subject: base_Vector_d161b<u8>, start_index: i32) -> i32 {
         let pattern = (*search).pattern_;
         let subject_length = subject.length();
@@ -209,7 +216,7 @@ impl StringSearch<u8, u8> {
         let last_char_shift =
             pattern_length.wrapping_sub(1).wrapping_sub(Self::CharOccurrence(char_occurrences, last_char));
         // Perform search
-        let mut index = start_index;
+        let mut index = start_index; // No matches found prior to this index.
         while index <= subject_length.wrapping_sub(pattern_length) {
             let mut j = pattern_length.wrapping_sub(1);
             let mut subject_char: i32 = 0;
@@ -220,7 +227,7 @@ impl StringSearch<u8, u8> {
                 let bc_occ = Self::CharOccurrence(char_occurrences, subject_char as u8);
                 let shift = j.wrapping_sub(bc_occ);
                 index = index.wrapping_add(shift);
-                badness = badness.wrapping_add(1i32.wrapping_sub(shift));
+                badness = badness.wrapping_add(1i32.wrapping_sub(shift)); // at most zero, so badness cannot increase.
                 if index > subject_length.wrapping_sub(pattern_length) {
                     return -1;
                 }
@@ -248,54 +255,34 @@ impl StringSearch<u8, u8> {
         -1
     }
 
-    // Simple linear search for short patterns, which bails out if the string
-    // isn't found very early in the subject. Upgrades to BoyerMooreHorspool.
+    // Linear search, which bails out if there are many places where the pattern
+    // could be and isn't. Upgrades to BoyerMooreHorspool.
     pub unsafe fn InitialSearch(search: *mut Self, subject: base_Vector_d161b<u8>, index: i32) -> i32 {
-        let pattern = (*search).pattern_;
-        let pattern_length = pattern.length();
-        let _cmp = CmpGEImpl_i32_i32(index, 0);
-        rt::check!(_cmp, V8_Fatal, c"index >= 0");
-        let _cmp = CmpGEImpl_i32_i32(pattern_length, StringSearchBase::kBMMinPatternLength);
-        rt::check!(_cmp, V8_Fatal, c"pattern_length >= kBMMinPatternLength");
-        let pattern_data = pattern.data();
-        let subject_data = subject.data();
-        // Badness is a count of how much work we have done.  When we have
-        // done enough work we decide it's probably worth switching to a better
-        // algorithm.
-        let mut badness: i32 = (-10i32).wrapping_sub(pattern_length << 2);
-        // We know our pattern is at least 2 characters, we cache the first so
-        // the common case of the first character not matching is faster.
-        let mut i = index;
-        let n = subject.length().wrapping_sub(pattern_length);
-        while i <= n {
-            badness = badness.wrapping_add(1);
-            if badness <= 0 {
-                i = FindFirstCharacter_u8_u8(pattern, subject, i);
-                if i == -1 {
-                    return -1;
+        let pattern = base_Vector_d161b::<u8>::begin((*search).pattern_);
+        let length = base_Vector_d161b::<u8>::size((*search).pattern_) as i32;
+        check!(index >= 0, c"index >= 0");
+        check!(length >= StringSearchBase::kBMMinPatternLength, c"pattern_length >= kBMMinPatternLength");
+        let places =
+            (base_Vector_d161b::<u8>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+        if places <= 0 {
+            return -1;
+        }
+        let text = base_Vector_d161b::<u8>::begin(subject).add(index as usize);
+        let (first, last) = (*pattern as u8, *pattern.add(length.wrapping_sub(1) as usize) as u8);
+        match find_pattern(text, places as usize, pattern, length as usize, first, last, Limited { cost: 0 }) {
+            Ok(found) => {
+                if found == NOWHERE {
+                    -1
+                } else {
+                    index.wrapping_add(found as i32)
                 }
-                let mut j: i32 = 1;
-                loop {
-                    if *pattern_data.offset(j as isize) != *subject_data.offset(i.wrapping_add(j) as isize) {
-                        break;
-                    }
-                    j = j.wrapping_add(1);
-                    if j >= pattern_length {
-                        break;
-                    }
-                }
-                if j == pattern_length {
-                    return i;
-                }
-                badness = badness.wrapping_add(j);
-            } else {
+            }
+            Err(at) => {
                 Self::internal_PopulateBoyerMooreHorspoolTable_300f3(search);
                 (*search).strategy_ = Some(Self::BoyerMooreHorspoolSearch);
-                return Self::BoyerMooreHorspoolSearch(search, subject, i);
+                Self::BoyerMooreHorspoolSearch(search, subject, index.wrapping_add(at as i32))
             }
-            i = i.wrapping_add(1);
         }
-        -1
     }
 }
 
@@ -352,27 +339,19 @@ impl StringSearch<u8, u16> {
         subject: base_Vector_d161b<u16>,
         index: i32,
     ) -> i32 {
-        let pattern = (*search).pattern_;
-        let pattern_length = pattern.length();
-        let mut i = index;
-        let n = subject.length().wrapping_sub(pattern_length);
-        while i <= n {
-            i = FindFirstCharacter_u8_u16(pattern, subject, i);
-            if i == -1 {
-                return -1;
-            }
-            i = i.wrapping_add(1);
-            // Loop extracted to separate function to allow using return to do
-            // a deeper break.
-            if CharCompare_u8_u16(
-                pattern.begin().add(1),
-                subject.begin().offset(i as isize),
-                pattern_length.wrapping_sub(1),
-            ) {
-                return i.wrapping_sub(1);
-            }
+        let pattern = base_Vector_d161b::<u8>::begin((*search).pattern_);
+        let length = base_Vector_d161b::<u8>::size((*search).pattern_) as i32;
+        let places =
+            (base_Vector_d161b::<u16>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+        if places <= 0 {
+            return -1;
         }
-        -1
+        let text = base_Vector_d161b::<u16>::begin(subject).add(index as usize);
+        let (first, last) = (*pattern as u16, *pattern.add(length.wrapping_sub(1) as usize) as u16);
+        match find_pattern(text, places as usize, pattern, length as usize, first, last, Endless) {
+            Ok(found) if found != NOWHERE => index.wrapping_add(found as i32),
+            _ => -1,
+        }
     }
 
     pub unsafe fn BoyerMooreSearch_StringSearch_u8_u16_ptr(
@@ -461,7 +440,7 @@ impl StringSearch<u8, u16> {
         let last_char_shift =
             pattern_length.wrapping_sub(1).wrapping_sub(Self::CharOccurrence_u16(char_occurrences, last_char as u16));
         // Perform search
-        let mut index = start_index;
+        let mut index = start_index; // No matches found prior to this index.
         while index <= subject_length.wrapping_sub(pattern_length) {
             let mut j = pattern_length.wrapping_sub(1);
             let mut subject_char: i32 = 0;
@@ -472,7 +451,7 @@ impl StringSearch<u8, u16> {
                 let bc_occ = Self::CharOccurrence_u16(char_occurrences, subject_char as u16);
                 let shift = j.wrapping_sub(bc_occ);
                 index = index.wrapping_add(shift);
-                badness = badness.wrapping_add(1i32.wrapping_sub(shift));
+                badness = badness.wrapping_add(1i32.wrapping_sub(shift)); // at most zero, so badness cannot increase.
                 if index > subject_length.wrapping_sub(pattern_length) {
                     return -1;
                 }
@@ -508,53 +487,31 @@ impl StringSearch<u8, u16> {
         subject: base_Vector_d161b<u16>,
         index: i32,
     ) -> i32 {
-        let pattern = (*search).pattern_;
-        let pattern_length = pattern.length();
-        let _cmp = CmpGEImpl_i32_i32(index, 0);
-        rt::check!(_cmp, V8_Fatal, c"index >= 0");
-        let _cmp = CmpGEImpl_i32_i32(pattern_length, StringSearchBase::kBMMinPatternLength);
-        rt::check!(_cmp, V8_Fatal, c"pattern_length >= kBMMinPatternLength");
-        let pattern_data = pattern.data();
-        let subject_data = subject.data();
-        // Badness is a count of how much work we have done.  When we have
-        // done enough work we decide it's probably worth switching to a better
-        // algorithm.
-        let mut badness: i32 = (-10i32).wrapping_sub(pattern_length << 2);
-        // We know our pattern is at least 2 characters, we cache the first so
-        // the common case of the first character not matching is faster.
-        let mut i = index;
-        let n = subject.length().wrapping_sub(pattern_length);
-        while i <= n {
-            badness = badness.wrapping_add(1);
-            if badness <= 0 {
-                i = FindFirstCharacter_u8_u16(pattern, subject, i);
-                if i == -1 {
-                    return -1;
+        let pattern = base_Vector_d161b::<u8>::begin((*search).pattern_);
+        let length = base_Vector_d161b::<u8>::size((*search).pattern_) as i32;
+        check!(index >= 0, c"index >= 0");
+        check!(length >= StringSearchBase::kBMMinPatternLength, c"pattern_length >= kBMMinPatternLength");
+        let places =
+            (base_Vector_d161b::<u16>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+        if places <= 0 {
+            return -1;
+        }
+        let text = base_Vector_d161b::<u16>::begin(subject).add(index as usize);
+        let (first, last) = (*pattern as u16, *pattern.add(length.wrapping_sub(1) as usize) as u16);
+        match find_pattern(text, places as usize, pattern, length as usize, first, last, Limited { cost: 0 }) {
+            Ok(found) => {
+                if found == NOWHERE {
+                    -1
+                } else {
+                    index.wrapping_add(found as i32)
                 }
-                let mut j: i32 = 1;
-                loop {
-                    if *pattern_data.offset(j as isize) as i32
-                        != *subject_data.offset(i.wrapping_add(j) as isize) as i32
-                    {
-                        break;
-                    }
-                    j = j.wrapping_add(1);
-                    if j >= pattern_length {
-                        break;
-                    }
-                }
-                if j == pattern_length {
-                    return i;
-                }
-                badness = badness.wrapping_add(j);
-            } else {
+            }
+            Err(at) => {
                 Self::internal_PopulateBoyerMooreHorspoolTable_300f3(search);
                 (*search).strategy_ = Some(Self::BoyerMooreHorspoolSearch_StringSearch_u8_u16_ptr);
-                return Self::BoyerMooreHorspoolSearch_StringSearch_u8_u16_ptr(search, subject, i);
+                Self::BoyerMooreHorspoolSearch_StringSearch_u8_u16_ptr(search, subject, index.wrapping_add(at as i32))
             }
-            i = i.wrapping_add(1);
         }
-        -1
     }
 }
 
@@ -611,27 +568,19 @@ impl StringSearch<u16, u8> {
         subject: base_Vector_d161b<u8>,
         index: i32,
     ) -> i32 {
-        let pattern = (*search).pattern_;
-        let pattern_length = pattern.length();
-        let mut i = index;
-        let n = subject.length().wrapping_sub(pattern_length);
-        while i <= n {
-            i = FindFirstCharacter_u16_u8(pattern, subject, i);
-            if i == -1 {
-                return -1;
-            }
-            i = i.wrapping_add(1);
-            // Loop extracted to separate function to allow using return to do
-            // a deeper break.
-            if CharCompare_u16_u8(
-                pattern.begin().add(1),
-                subject.begin().offset(i as isize),
-                pattern_length.wrapping_sub(1),
-            ) {
-                return i.wrapping_sub(1);
-            }
+        let pattern = base_Vector_d161b::<u16>::begin((*search).pattern_);
+        let length = base_Vector_d161b::<u16>::size((*search).pattern_) as i32;
+        let places =
+            (base_Vector_d161b::<u8>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+        if places <= 0 {
+            return -1;
         }
-        -1
+        let text = base_Vector_d161b::<u8>::begin(subject).add(index as usize);
+        let (first, last) = (*pattern as u8, *pattern.add(length.wrapping_sub(1) as usize) as u8);
+        match find_pattern(text, places as usize, pattern, length as usize, first, last, Endless) {
+            Ok(found) if found != NOWHERE => index.wrapping_add(found as i32),
+            _ => -1,
+        }
     }
 
     pub unsafe fn BoyerMooreSearch_StringSearch_u16_u8_ptr(
@@ -720,7 +669,7 @@ impl StringSearch<u16, u8> {
         let last_char_shift =
             pattern_length.wrapping_sub(1).wrapping_sub(Self::CharOccurrence(char_occurrences, last_char as u8));
         // Perform search
-        let mut index = start_index;
+        let mut index = start_index; // No matches found prior to this index.
         while index <= subject_length.wrapping_sub(pattern_length) {
             let mut j = pattern_length.wrapping_sub(1);
             let mut subject_char: i32 = 0;
@@ -731,7 +680,7 @@ impl StringSearch<u16, u8> {
                 let bc_occ = Self::CharOccurrence(char_occurrences, subject_char as u8);
                 let shift = j.wrapping_sub(bc_occ);
                 index = index.wrapping_add(shift);
-                badness = badness.wrapping_add(1i32.wrapping_sub(shift));
+                badness = badness.wrapping_add(1i32.wrapping_sub(shift)); // at most zero, so badness cannot increase.
                 if index > subject_length.wrapping_sub(pattern_length) {
                     return -1;
                 }
@@ -767,53 +716,31 @@ impl StringSearch<u16, u8> {
         subject: base_Vector_d161b<u8>,
         index: i32,
     ) -> i32 {
-        let pattern = (*search).pattern_;
-        let pattern_length = pattern.length();
-        let _cmp = CmpGEImpl_i32_i32(index, 0);
-        rt::check!(_cmp, V8_Fatal, c"index >= 0");
-        let _cmp = CmpGEImpl_i32_i32(pattern_length, StringSearchBase::kBMMinPatternLength);
-        rt::check!(_cmp, V8_Fatal, c"pattern_length >= kBMMinPatternLength");
-        let pattern_data = pattern.data();
-        let subject_data = subject.data();
-        // Badness is a count of how much work we have done.  When we have
-        // done enough work we decide it's probably worth switching to a better
-        // algorithm.
-        let mut badness: i32 = (-10i32).wrapping_sub(pattern_length << 2);
-        // We know our pattern is at least 2 characters, we cache the first so
-        // the common case of the first character not matching is faster.
-        let mut i = index;
-        let n = subject.length().wrapping_sub(pattern_length);
-        while i <= n {
-            badness = badness.wrapping_add(1);
-            if badness <= 0 {
-                i = FindFirstCharacter_u16_u8(pattern, subject, i);
-                if i == -1 {
-                    return -1;
+        let pattern = base_Vector_d161b::<u16>::begin((*search).pattern_);
+        let length = base_Vector_d161b::<u16>::size((*search).pattern_) as i32;
+        check!(index >= 0, c"index >= 0");
+        check!(length >= StringSearchBase::kBMMinPatternLength, c"pattern_length >= kBMMinPatternLength");
+        let places =
+            (base_Vector_d161b::<u8>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+        if places <= 0 {
+            return -1;
+        }
+        let text = base_Vector_d161b::<u8>::begin(subject).add(index as usize);
+        let (first, last) = (*pattern as u8, *pattern.add(length.wrapping_sub(1) as usize) as u8);
+        match find_pattern(text, places as usize, pattern, length as usize, first, last, Limited { cost: 0 }) {
+            Ok(found) => {
+                if found == NOWHERE {
+                    -1
+                } else {
+                    index.wrapping_add(found as i32)
                 }
-                let mut j: i32 = 1;
-                loop {
-                    if *pattern_data.offset(j as isize) as i32
-                        != *subject_data.offset(i.wrapping_add(j) as isize) as i32
-                    {
-                        break;
-                    }
-                    j = j.wrapping_add(1);
-                    if j >= pattern_length {
-                        break;
-                    }
-                }
-                if j == pattern_length {
-                    return i;
-                }
-                badness = badness.wrapping_add(j);
-            } else {
+            }
+            Err(at) => {
                 Self::internal_PopulateBoyerMooreHorspoolTable_d3547(search);
                 (*search).strategy_ = Some(Self::BoyerMooreHorspoolSearch_StringSearch_u16_u8_ptr);
-                return Self::BoyerMooreHorspoolSearch_StringSearch_u16_u8_ptr(search, subject, i);
+                Self::BoyerMooreHorspoolSearch_StringSearch_u16_u8_ptr(search, subject, index.wrapping_add(at as i32))
             }
-            i = i.wrapping_add(1);
         }
-        -1
     }
 }
 
@@ -870,27 +797,19 @@ impl StringSearch<u16, u16> {
         subject: base_Vector_d161b<u16>,
         index: i32,
     ) -> i32 {
-        let pattern = (*search).pattern_;
-        let pattern_length = pattern.length();
-        let mut i = index;
-        let n = subject.length().wrapping_sub(pattern_length);
-        while i <= n {
-            i = FindFirstCharacter_u16_u16(pattern, subject, i);
-            if i == -1 {
-                return -1;
-            }
-            i = i.wrapping_add(1);
-            // Loop extracted to separate function to allow using return to do
-            // a deeper break.
-            if CharCompare_u16_u16(
-                pattern.begin().add(1),
-                subject.begin().offset(i as isize),
-                pattern_length.wrapping_sub(1),
-            ) {
-                return i.wrapping_sub(1);
-            }
+        let pattern = base_Vector_d161b::<u16>::begin((*search).pattern_);
+        let length = base_Vector_d161b::<u16>::size((*search).pattern_) as i32;
+        let places =
+            (base_Vector_d161b::<u16>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+        if places <= 0 {
+            return -1;
         }
-        -1
+        let text = base_Vector_d161b::<u16>::begin(subject).add(index as usize);
+        let (first, last) = (*pattern as u16, *pattern.add(length.wrapping_sub(1) as usize) as u16);
+        match find_pattern(text, places as usize, pattern, length as usize, first, last, Endless) {
+            Ok(found) if found != NOWHERE => index.wrapping_add(found as i32),
+            _ => -1,
+        }
     }
 
     pub unsafe fn BoyerMooreSearch_StringSearch_u16_u16_ptr(
@@ -979,7 +898,7 @@ impl StringSearch<u16, u16> {
         let last_char_shift =
             pattern_length.wrapping_sub(1).wrapping_sub(Self::CharOccurrence_u16(char_occurrences, last_char));
         // Perform search
-        let mut index = start_index;
+        let mut index = start_index; // No matches found prior to this index.
         while index <= subject_length.wrapping_sub(pattern_length) {
             let mut j = pattern_length.wrapping_sub(1);
             let mut subject_char: i32 = 0;
@@ -990,7 +909,7 @@ impl StringSearch<u16, u16> {
                 let bc_occ = Self::CharOccurrence_u16(char_occurrences, subject_char as u16);
                 let shift = j.wrapping_sub(bc_occ);
                 index = index.wrapping_add(shift);
-                badness = badness.wrapping_add(1i32.wrapping_sub(shift));
+                badness = badness.wrapping_add(1i32.wrapping_sub(shift)); // at most zero, so badness cannot increase.
                 if index > subject_length.wrapping_sub(pattern_length) {
                     return -1;
                 }
@@ -1023,51 +942,31 @@ impl StringSearch<u16, u16> {
         subject: base_Vector_d161b<u16>,
         index: i32,
     ) -> i32 {
-        let pattern = (*search).pattern_;
-        let pattern_length = pattern.length();
-        let _cmp = CmpGEImpl_i32_i32(index, 0);
-        rt::check!(_cmp, V8_Fatal, c"index >= 0");
-        let _cmp = CmpGEImpl_i32_i32(pattern_length, StringSearchBase::kBMMinPatternLength);
-        rt::check!(_cmp, V8_Fatal, c"pattern_length >= kBMMinPatternLength");
-        let pattern_data = pattern.data();
-        let subject_data = subject.data();
-        // Badness is a count of how much work we have done.  When we have
-        // done enough work we decide it's probably worth switching to a better
-        // algorithm.
-        let mut badness: i32 = (-10i32).wrapping_sub(pattern_length << 2);
-        // We know our pattern is at least 2 characters, we cache the first so
-        // the common case of the first character not matching is faster.
-        let mut i = index;
-        let n = subject.length().wrapping_sub(pattern_length);
-        while i <= n {
-            badness = badness.wrapping_add(1);
-            if badness <= 0 {
-                i = FindFirstCharacter_u16_u16(pattern, subject, i);
-                if i == -1 {
-                    return -1;
+        let pattern = base_Vector_d161b::<u16>::begin((*search).pattern_);
+        let length = base_Vector_d161b::<u16>::size((*search).pattern_) as i32;
+        check!(index >= 0, c"index >= 0");
+        check!(length >= StringSearchBase::kBMMinPatternLength, c"pattern_length >= kBMMinPatternLength");
+        let places =
+            (base_Vector_d161b::<u16>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+        if places <= 0 {
+            return -1;
+        }
+        let text = base_Vector_d161b::<u16>::begin(subject).add(index as usize);
+        let (first, last) = (*pattern as u16, *pattern.add(length.wrapping_sub(1) as usize) as u16);
+        match find_pattern(text, places as usize, pattern, length as usize, first, last, Limited { cost: 0 }) {
+            Ok(found) => {
+                if found == NOWHERE {
+                    -1
+                } else {
+                    index.wrapping_add(found as i32)
                 }
-                let mut j: i32 = 1;
-                loop {
-                    if *pattern_data.offset(j as isize) != *subject_data.offset(i.wrapping_add(j) as isize) {
-                        break;
-                    }
-                    j = j.wrapping_add(1);
-                    if j >= pattern_length {
-                        break;
-                    }
-                }
-                if j == pattern_length {
-                    return i;
-                }
-                badness = badness.wrapping_add(j);
-            } else {
+            }
+            Err(at) => {
                 Self::internal_PopulateBoyerMooreHorspoolTable_d3547(search);
                 (*search).strategy_ = Some(Self::BoyerMooreHorspoolSearch_StringSearch_u16_u16_ptr);
-                return Self::BoyerMooreHorspoolSearch_StringSearch_u16_u16_ptr(search, subject, i);
+                Self::BoyerMooreHorspoolSearch_StringSearch_u16_u16_ptr(search, subject, index.wrapping_add(at as i32))
             }
-            i = i.wrapping_add(1);
         }
-        -1
     }
 }
 
@@ -1094,13 +993,17 @@ impl<PatternChar: Copy, SubjectChar: Copy> StringSearch<PatternChar, SubjectChar
     #[inline]
     pub unsafe fn exceedsOneByte_u16(c: u16) -> bool { c as u32 > String_::kMaxOneByteCharCodeU }
 
-    // Store for the BoyerMoore(Horspool) bad char shift table.
-    // Return a table covering the last kBMMaxShift+1 positions of
-    // pattern.
+    // The following tables are shared by all searches.
+    // TODO(lrn): Introduce a way for a pattern to keep its tables
+    // between searches (e.g., for an Atom RegExp).
+
+    /// Store for the BoyerMoore(Horspool) bad char shift table.
+    /// Return a table covering the last kBMMaxShift+1 positions of
+    /// pattern.
     #[inline]
     pub unsafe fn bad_char_table(this: *mut Self) -> *mut i32 { Isolate::bad_char_shift_table((*this).isolate_) }
 
-    // Store for the BoyerMoore good suffix shift table.
+    /// Store for the BoyerMoore good suffix shift table.
     #[inline]
     pub unsafe fn good_suffix_shift_table(this: *mut Self) -> *mut i32 {
         // Return biased pointer that maps the range  [start_..pattern_.length()
@@ -1108,8 +1011,8 @@ impl<PatternChar: Copy, SubjectChar: Copy> StringSearch<PatternChar, SubjectChar
         Isolate::good_suffix_shift_table((*this).isolate_).offset(((*this).start_ as isize).wrapping_neg())
     }
 
-    // Table used temporarily while building the BoyerMoore good suffix
-    // shift table.
+    /// Table used temporarily while building the BoyerMoore good suffix
+    /// shift table.
     #[inline]
     pub unsafe fn suffix_table(this: *mut Self) -> *mut i32 {
         // Return biased pointer that maps the range  [start_..pattern_.length()
@@ -1157,57 +1060,21 @@ impl<PatternChar: Copy> StringSearch<PatternChar, u16> {
 }
 
 #[inline]
-pub unsafe fn AlignDown<T: Copy>(value: *const T, alignment: usize) -> *const T {
-    (value as usize & !alignment.wrapping_sub(1)) as *const T
-}
-
-#[inline]
-pub unsafe fn GetHighestValueByte(character: u16) -> u8 {
-    ((character & 0xFF) as u8).max((character as i32 >> 8) as u8)
-}
-
-#[inline]
 pub unsafe fn FindFirstCharacter_u8_u8(
     pattern: base_Vector_d161b<u8>,
     subject: base_Vector_d161b<u8>,
     index: i32,
 ) -> i32 {
-    let pattern_first_char = *pattern.op_index(0);
-    let max_n = subject.length().wrapping_sub(pattern.length()).wrapping_add(1);
-    if size_of::<u8>() == 2 && pattern_first_char == 0 {
-        // Special-case looking for the 0 char in other than one-byte strings.
-        // memchr mostly fails in this case due to every other byte being 0 in text
-        // that is mostly ascii characters.
-        for i in index..max_n {
-            if *subject.op_index(i as usize) == 0 {
-                return i;
-            }
-        }
+    let first = *base_Vector_d161b::<u8>::begin(pattern) as u8;
+    let length = base_Vector_d161b::<u8>::size(pattern) as i32;
+    let places =
+        (base_Vector_d161b::<u8>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+    if places <= 0 {
         return -1;
     }
-    let search_byte = pattern_first_char;
-    let search_char = pattern_first_char;
-    let mut pos = index;
-    loop {
-        let mut char_pos = memchr_void_ptr_i32_usize_a01e3(
-            subject.begin().offset(pos as isize) as *const rt::c_void,
-            search_byte as i32,
-            (max_n.wrapping_sub(pos) as usize).wrapping_mul(size_of::<u8>()),
-        ) as *const u8;
-        if char_pos.is_null() {
-            return -1;
-        }
-        char_pos = AlignDown::<u8>(char_pos, size_of::<u8>());
-        pos = rt::ptr_diff(char_pos, subject.begin()) as i32;
-        if *subject.op_index(pos as usize) == search_char {
-            return pos;
-        }
-        pos = pos.wrapping_add(1);
-        if pos >= max_n {
-            break;
-        }
-    }
-    -1
+    let text = base_Vector_d161b::<u8>::begin(subject).add(index as usize);
+    let found = find_character::<u8>(text, places as usize, first);
+    if found == NOWHERE { -1 } else { index.wrapping_add(found as i32) }
 }
 
 #[inline]
@@ -1216,42 +1083,16 @@ pub unsafe fn FindFirstCharacter_u8_u16(
     subject: base_Vector_d161b<u16>,
     index: i32,
 ) -> i32 {
-    let pattern_first_char = *pattern.op_index(0);
-    let max_n = subject.length().wrapping_sub(pattern.length()).wrapping_add(1);
-    if size_of::<u16>() == 2 && pattern_first_char == 0 {
-        // Special-case looking for the 0 char in other than one-byte strings.
-        // memchr mostly fails in this case due to every other byte being 0 in text
-        // that is mostly ascii characters.
-        for i in index..max_n {
-            if *subject.op_index(i as usize) == 0 {
-                return i;
-            }
-        }
+    let first = *base_Vector_d161b::<u8>::begin(pattern) as u16;
+    let length = base_Vector_d161b::<u8>::size(pattern) as i32;
+    let places =
+        (base_Vector_d161b::<u16>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+    if places <= 0 {
         return -1;
     }
-    let search_byte = pattern_first_char;
-    let search_char = pattern_first_char as u16;
-    let mut pos = index;
-    loop {
-        let mut char_pos = memchr_void_ptr_i32_usize_a01e3(
-            subject.begin().offset(pos as isize) as *const rt::c_void,
-            search_byte as i32,
-            (max_n.wrapping_sub(pos) as usize).wrapping_mul(size_of::<u16>()),
-        ) as *const u16;
-        if char_pos.is_null() {
-            return -1;
-        }
-        char_pos = AlignDown::<u16>(char_pos, size_of::<u16>());
-        pos = rt::ptr_diff(char_pos, subject.begin()) as i32;
-        if *subject.op_index(pos as usize) == search_char {
-            return pos;
-        }
-        pos = pos.wrapping_add(1);
-        if pos >= max_n {
-            break;
-        }
-    }
-    -1
+    let text = base_Vector_d161b::<u16>::begin(subject).add(index as usize);
+    let found = find_character::<u16>(text, places as usize, first);
+    if found == NOWHERE { -1 } else { index.wrapping_add(found as i32) }
 }
 
 #[inline]
@@ -1260,42 +1101,16 @@ pub unsafe fn FindFirstCharacter_u16_u8(
     subject: base_Vector_d161b<u8>,
     index: i32,
 ) -> i32 {
-    let pattern_first_char = *pattern.op_index(0);
-    let max_n = subject.length().wrapping_sub(pattern.length()).wrapping_add(1);
-    if size_of::<u8>() == 2 && pattern_first_char == 0 {
-        // Special-case looking for the 0 char in other than one-byte strings.
-        // memchr mostly fails in this case due to every other byte being 0 in text
-        // that is mostly ascii characters.
-        for i in index..max_n {
-            if *subject.op_index(i as usize) == 0 {
-                return i;
-            }
-        }
+    let first = *base_Vector_d161b::<u16>::begin(pattern) as u8;
+    let length = base_Vector_d161b::<u16>::size(pattern) as i32;
+    let places =
+        (base_Vector_d161b::<u8>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+    if places <= 0 {
         return -1;
     }
-    let search_byte = GetHighestValueByte(pattern_first_char);
-    let search_char = pattern_first_char as u8;
-    let mut pos = index;
-    loop {
-        let mut char_pos = memchr_void_ptr_i32_usize_a01e3(
-            subject.begin().offset(pos as isize) as *const rt::c_void,
-            search_byte as i32,
-            (max_n.wrapping_sub(pos) as usize).wrapping_mul(size_of::<u8>()),
-        ) as *const u8;
-        if char_pos.is_null() {
-            return -1;
-        }
-        char_pos = AlignDown::<u8>(char_pos, size_of::<u8>());
-        pos = rt::ptr_diff(char_pos, subject.begin()) as i32;
-        if *subject.op_index(pos as usize) == search_char {
-            return pos;
-        }
-        pos = pos.wrapping_add(1);
-        if pos >= max_n {
-            break;
-        }
-    }
-    -1
+    let text = base_Vector_d161b::<u8>::begin(subject).add(index as usize);
+    let found = find_character::<u8>(text, places as usize, first);
+    if found == NOWHERE { -1 } else { index.wrapping_add(found as i32) }
 }
 
 #[inline]
@@ -1304,102 +1119,16 @@ pub unsafe fn FindFirstCharacter_u16_u16(
     subject: base_Vector_d161b<u16>,
     index: i32,
 ) -> i32 {
-    let pattern_first_char = *pattern.op_index(0);
-    let max_n = subject.length().wrapping_sub(pattern.length()).wrapping_add(1);
-    if size_of::<u16>() == 2 && pattern_first_char == 0 {
-        // Special-case looking for the 0 char in other than one-byte strings.
-        // memchr mostly fails in this case due to every other byte being 0 in text
-        // that is mostly ascii characters.
-        for i in index..max_n {
-            if *subject.op_index(i as usize) == 0 {
-                return i;
-            }
-        }
+    let first = *base_Vector_d161b::<u16>::begin(pattern) as u16;
+    let length = base_Vector_d161b::<u16>::size(pattern) as i32;
+    let places =
+        (base_Vector_d161b::<u16>::size(subject) as i32).wrapping_sub(length).wrapping_add(1).wrapping_sub(index);
+    if places <= 0 {
         return -1;
     }
-    let search_byte = GetHighestValueByte(pattern_first_char);
-    let search_char = pattern_first_char;
-    let mut pos = index;
-    loop {
-        let mut char_pos = memchr_void_ptr_i32_usize_a01e3(
-            subject.begin().offset(pos as isize) as *const rt::c_void,
-            search_byte as i32,
-            (max_n.wrapping_sub(pos) as usize).wrapping_mul(size_of::<u16>()),
-        ) as *const u16;
-        if char_pos.is_null() {
-            return -1;
-        }
-        char_pos = AlignDown::<u16>(char_pos, size_of::<u16>());
-        pos = rt::ptr_diff(char_pos, subject.begin()) as i32;
-        if *subject.op_index(pos as usize) == search_char {
-            return pos;
-        }
-        pos = pos.wrapping_add(1);
-        if pos >= max_n {
-            break;
-        }
-    }
-    -1
-}
-
-#[inline]
-pub unsafe fn CharCompare_u8_u8(pattern: *const u8, subject: *const u8, length: i32) -> bool {
-    let mut pos: i32 = 0;
-    loop {
-        if *pattern.offset(pos as isize) != *subject.offset(pos as isize) {
-            return false;
-        }
-        pos = pos.wrapping_add(1);
-        if pos >= length {
-            break;
-        }
-    }
-    true
-}
-
-#[inline]
-pub unsafe fn CharCompare_u8_u16(pattern: *const u8, subject: *const u16, length: i32) -> bool {
-    let mut pos: i32 = 0;
-    loop {
-        if *pattern.offset(pos as isize) as i32 != *subject.offset(pos as isize) as i32 {
-            return false;
-        }
-        pos = pos.wrapping_add(1);
-        if pos >= length {
-            break;
-        }
-    }
-    true
-}
-
-#[inline]
-pub unsafe fn CharCompare_u16_u8(pattern: *const u16, subject: *const u8, length: i32) -> bool {
-    let mut pos: i32 = 0;
-    loop {
-        if *pattern.offset(pos as isize) as i32 != *subject.offset(pos as isize) as i32 {
-            return false;
-        }
-        pos = pos.wrapping_add(1);
-        if pos >= length {
-            break;
-        }
-    }
-    true
-}
-
-#[inline]
-pub unsafe fn CharCompare_u16_u16(pattern: *const u16, subject: *const u16, length: i32) -> bool {
-    let mut pos: i32 = 0;
-    loop {
-        if *pattern.offset(pos as isize) != *subject.offset(pos as isize) {
-            return false;
-        }
-        pos = pos.wrapping_add(1);
-        if pos >= length {
-            break;
-        }
-    }
-    true
+    let text = base_Vector_d161b::<u16>::begin(subject).add(index as usize);
+    let found = find_character::<u16>(text, places as usize, first);
+    if found == NOWHERE { -1 } else { index.wrapping_add(found as i32) }
 }
 
 impl<SubjectChar: Copy> StringSearch<u8, SubjectChar> {
@@ -1488,6 +1217,7 @@ impl<SubjectChar: Copy> StringSearch<u8, SubjectChar> {
         // Notice: Doesn't include the last character.
         let table_size = Self::AlphabetSize();
         if start == 0 {
+            // All patterns less than kBMMaxShift in length.
             rt::memset(
                 bad_char_occurrence as *mut rt::c_void,
                 -1i32,
@@ -1592,6 +1322,7 @@ impl<SubjectChar: Copy> StringSearch<u16, SubjectChar> {
         // Notice: Doesn't include the last character.
         let table_size = Self::AlphabetSize();
         if start == 0 {
+            // All patterns less than kBMMaxShift in length.
             rt::memset(
                 bad_char_occurrence as *mut rt::c_void,
                 -1i32,
@@ -1610,10 +1341,10 @@ impl<SubjectChar: Copy> StringSearch<u16, SubjectChar> {
     }
 }
 
-// Perform a a single stand-alone search.
-// If searching multiple times for the same pattern, a search
-// object should be constructed once and the Search function then called
-// for each search.
+/// Perform a a single stand-alone search.
+/// If searching multiple times for the same pattern, a search
+/// object should be constructed once and the Search function then called
+/// for each search.
 pub unsafe fn SearchString_u8_u8(
     isolate: *mut Isolate,
     subject: base_Vector_d161b<u8>,
@@ -1654,9 +1385,9 @@ pub unsafe fn SearchString_u16_u16(
     StringSearch::<u16, u16>::Search(&raw mut search, subject, start_index)
 }
 
-// A wrapper function around SearchString that wraps raw pointers to the subject
-// and pattern as vectors before calling SearchString. Used from the
-// StringIndexOf builtin.
+/// A wrapper function around SearchString that wraps raw pointers to the subject
+/// and pattern as vectors before calling SearchString. Used from the
+/// StringIndexOf builtin.
 pub unsafe fn SearchStringRaw_const_u8_const_u8(
     isolate: *mut Isolate,
     subject_ptr: *const u8,
@@ -1707,4 +1438,260 @@ pub unsafe fn SearchStringRaw_const_u16_const_u16(
     let subject = base_Vector_d161b::<u16>::new_T_usize(subject_ptr, subject_length as usize);
     let pattern = base_Vector_d161b::<u16>::new_T_usize(pattern_ptr, pattern_length as usize);
     SearchString_u16_u16(isolate, subject, pattern, start_index) as isize
+}
+
+/// Behind all places.
+const NOWHERE: usize = usize::MAX;
+
+/// A character of a subject.
+trait Character: Copy + PartialEq {
+    fn everywhere(self) -> rt::x86::__m256i;
+    /// All ones where a character of `text` is equal to that of `wanted`.
+    unsafe fn equal(text: *const Self, wanted: rt::x86::__m256i) -> rt::x86::__m256i;
+    fn code(self) -> u32;
+}
+
+impl Character for u8 {
+    #[inline(always)]
+    fn everywhere(self) -> rt::x86::__m256i { unsafe { rt::x86::_mm256_set1_epi8(self as i8) } }
+
+    #[inline(always)]
+    unsafe fn equal(text: *const u8, wanted: rt::x86::__m256i) -> rt::x86::__m256i {
+        rt::x86::_mm256_cmpeq_epi8(rt::x86::_mm256_loadu_si256(text.cast()), wanted)
+    }
+
+    #[inline(always)]
+    fn code(self) -> u32 { self as u32 }
+}
+
+impl Character for u16 {
+    #[inline(always)]
+    fn everywhere(self) -> rt::x86::__m256i { unsafe { rt::x86::_mm256_set1_epi16(self as i16) } }
+
+    #[inline(always)]
+    unsafe fn equal(text: *const u16, wanted: rt::x86::__m256i) -> rt::x86::__m256i {
+        rt::x86::_mm256_cmpeq_epi16(rt::x86::_mm256_loadu_si256(text.cast()), wanted)
+    }
+
+    #[inline(always)]
+    fn code(self) -> u32 { self as u32 }
+}
+
+/// Whether the 32 bytes from here on are on one page.
+#[inline(always)]
+fn is_on_one_page<T>(text: *const T) -> bool { text as usize & 4095 <= 4096 - 32 }
+
+/// Where the first `wanted` of the `count` characters from `text` on is.
+#[inline(always)]
+unsafe fn find_character<T: Character>(text: *const T, count: usize, wanted: T) -> usize {
+    let lanes = 32 / size_of::<T>();
+    let everywhere = wanted.everywhere();
+    if count < lanes {
+        if count == 0 {
+            return NOWHERE;
+        }
+        if is_on_one_page(text) {
+            let equal = rt::x86::_mm256_movemask_epi8(T::equal(text, everywhere)) as u32;
+            // Without any bit this is the number of lanes.
+            let found = equal.trailing_zeros() as usize / size_of::<T>();
+            return if found < count { found } else { NOWHERE };
+        }
+        for at in 0..count {
+            if *text.add(at) == wanted {
+                return at;
+            }
+        }
+        return NOWHERE;
+    }
+    let mut at = 0;
+    // 128 bytes at once, until it is in there.
+    while count.wrapping_sub(at) >= 4 * lanes {
+        let place = text.add(at);
+        let first = rt::x86::_mm256_or_si256(T::equal(place, everywhere), T::equal(place.add(lanes), everywhere));
+        let second = rt::x86::_mm256_or_si256(
+            T::equal(place.add(2 * lanes), everywhere),
+            T::equal(place.add(3 * lanes), everywhere),
+        );
+        if rt::x86::_mm256_movemask_epi8(rt::x86::_mm256_or_si256(first, second)) != 0 {
+            break;
+        }
+        at = at.wrapping_add(4 * lanes);
+    }
+    loop {
+        if count.wrapping_sub(at) < lanes {
+            if at == count {
+                return NOWHERE;
+            }
+            // Some of these have been asked before.
+            at = count.wrapping_sub(lanes);
+        }
+        let equal = rt::x86::_mm256_movemask_epi8(T::equal(text.add(at), everywhere)) as u32;
+        if equal != 0 {
+            return at.wrapping_add(equal.trailing_zeros() as usize / size_of::<T>());
+        }
+        at = at.wrapping_add(lanes);
+    }
+}
+
+/// All ones for the places from `text` on, a vector full, with `first` there and `last` `distance` characters behind it.
+#[inline(always)]
+unsafe fn pairs<T: Character>(
+    text: *const T,
+    distance: usize,
+    first: rt::x86::__m256i,
+    last: rt::x86::__m256i,
+) -> rt::x86::__m256i {
+    rt::x86::_mm256_and_si256(T::equal(text, first), T::equal(text.add(distance), last))
+}
+
+/// How long a search with two characters may take. It is the best one unless many places have both and no pattern.
+trait Patience {
+    /// `cost` is what a candidate took that wasn't one.
+    fn was_wrong(&mut self, cost: usize);
+    /// Whether to go on behind the first `places` places.
+    fn goes_on(&self, places: usize) -> bool;
+}
+
+/// For patterns of a few characters.
+struct Endless;
+
+impl Patience for Endless {
+    #[inline(always)]
+    fn was_wrong(&mut self, _: usize) {}
+
+    #[inline(always)]
+    fn goes_on(&self, _: usize) -> bool { true }
+}
+
+/// As much work as places, and some more at the start.
+struct Limited {
+    cost: usize,
+}
+
+impl Patience for Limited {
+    #[inline(always)]
+    fn was_wrong(&mut self, cost: usize) { self.cost = self.cost.wrapping_add(cost); }
+
+    #[inline(always)]
+    fn goes_on(&self, places: usize) -> bool { self.cost <= places.wrapping_add(256) }
+}
+
+/// The pattern's `count` characters, at least two, against those at `text`, of which the first and the last are known to fit. 0 if they are the same, else about how long that took.
+#[inline(always)]
+unsafe fn compare<P: Character, S: Character>(pattern: *const P, text: *const S, count: usize) -> usize {
+    if size_of::<P>() == size_of::<S>() {
+        let (pattern, text) = (pattern.cast::<u8>(), text.cast::<u8>());
+        let bytes = count.wrapping_mul(size_of::<S>());
+        // The last piece may lie over the one before it.
+        if bytes >= 8 {
+            let last = bytes.wrapping_sub(8);
+            let mut at = 0;
+            while at < last {
+                if pattern.add(at).cast::<u64>().read_unaligned() != text.add(at).cast::<u64>().read_unaligned() {
+                    return at / 8 + 4;
+                }
+                at = at.wrapping_add(8);
+            }
+            return if pattern.add(last).cast::<u64>().read_unaligned() == text.add(last).cast::<u64>().read_unaligned()
+            {
+                0
+            } else {
+                at / 8 + 4
+            };
+        }
+        let differences = if bytes >= 4 {
+            let last = bytes.wrapping_sub(4);
+            pattern.cast::<u32>().read_unaligned() ^ text.cast::<u32>().read_unaligned()
+                | pattern.add(last).cast::<u32>().read_unaligned() ^ text.add(last).cast::<u32>().read_unaligned()
+        } else {
+            let last = bytes.wrapping_sub(2);
+            (pattern.cast::<u16>().read_unaligned() ^ text.cast::<u16>().read_unaligned()
+                | pattern.add(last).cast::<u16>().read_unaligned() ^ text.add(last).cast::<u16>().read_unaligned())
+                as u32
+        };
+        return if differences == 0 { 0 } else { 4 };
+    }
+    for at in 1..count.wrapping_sub(1) {
+        if (*pattern.add(at)).code() != (*text.add(at)).code() {
+            return at.wrapping_add(4);
+        }
+    }
+    0
+}
+
+/// The first of the `places` places from `text` on where the pattern of `length` characters stands, all of which are in the text at each place. `Err` is a place before which there is none: from
+/// there on another search may be better.
+#[inline(always)]
+unsafe fn find_pattern<P: Character, S: Character>(
+    text: *const S,
+    places: usize,
+    pattern: *const P,
+    length: usize,
+    first: S,
+    last: S,
+    mut patience: impl Patience,
+) -> Result<usize, usize> {
+    let lanes = 32 / size_of::<S>();
+    let distance = length.wrapping_sub(1);
+    let (first_everywhere, last_everywhere) = (first.everywhere(), last.everywhere());
+    let is_short = places < lanes;
+    if is_short && !is_on_one_page(text.add(distance)) {
+        for at in 0..places {
+            let place = text.add(at);
+            if *place == first && *place.add(distance) == last && compare(pattern, place, length) == 0 {
+                return Ok(at);
+            }
+        }
+        return Ok(NOWHERE);
+    }
+    let mut at = 0;
+    loop {
+        // Four vectors at once, until there is a candidate in them.
+        while places.wrapping_sub(at) >= 4 * lanes {
+            let place = text.add(at);
+            let near = rt::x86::_mm256_or_si256(
+                pairs(place, distance, first_everywhere, last_everywhere),
+                pairs(place.add(lanes), distance, first_everywhere, last_everywhere),
+            );
+            let far = rt::x86::_mm256_or_si256(
+                pairs(place.add(2 * lanes), distance, first_everywhere, last_everywhere),
+                pairs(place.add(3 * lanes), distance, first_everywhere, last_everywhere),
+            );
+            if rt::x86::_mm256_movemask_epi8(rt::x86::_mm256_or_si256(near, far)) != 0 {
+                break;
+            }
+            at = at.wrapping_add(4 * lanes);
+        }
+        let end = at.wrapping_add(4 * lanes).min(places);
+        while at < end {
+            if places.wrapping_sub(at) < lanes && !is_short {
+                // Some of these have been asked before.
+                at = places.wrapping_sub(lanes);
+            }
+            // The lowest bit of a character stands for its place.
+            let mut mask =
+                rt::x86::_mm256_movemask_epi8(pairs(text.add(at), distance, first_everywhere, last_everywhere)) as u32
+                    & if size_of::<S>() == 1 { 0xffff_ffff } else { 0x5555_5555 };
+            while mask != 0 {
+                let found = at.wrapping_add(mask.trailing_zeros() as usize / size_of::<S>());
+                // Only behind a short text.
+                if found >= places {
+                    break;
+                }
+                let cost = compare(pattern, text.add(found), length);
+                if cost == 0 {
+                    return Ok(found);
+                }
+                patience.was_wrong(cost);
+                mask &= mask.wrapping_sub(1);
+            }
+            at = at.wrapping_add(lanes);
+        }
+        if at >= places {
+            return Ok(NOWHERE);
+        }
+        if !patience.goes_on(at) {
+            return Err(at);
+        }
+    }
 }

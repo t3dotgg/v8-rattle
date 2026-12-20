@@ -23,6 +23,9 @@ use crate::third_party::re2::src::re2::regexp::{
 };
 use crate::third_party::re2::src::re2::walker::Regexp_Walker;
 
+// Format a regular expression structure as a string.
+// Tested by parse_test.cc
+
 pub type Enum = u32;
 pub const PrecAtom: Enum = 0;
 pub const PrecUnary: Enum = 1;
@@ -32,14 +35,15 @@ pub const PrecEmpty: Enum = 4;
 pub const PrecParen: Enum = 5;
 pub const PrecToplevel: Enum = 6;
 
-// Walker to generate string in s_.
-// The arg pointers are actually integers giving the
-// context precedence.
-// The child_args are always NULL.
+/// Walker to generate string in s_.
+/// The arg pointers are actually integers giving the
+/// context precedence.
+/// The child_args are always NULL.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToStringWalker {
     pub base: Regexp_Walker<i32>,
+    /// The string the walker appends to.
     pub t_: *mut string,
 }
 
@@ -93,6 +97,8 @@ impl ToStringWalker {
 }
 
 impl Regexp {
+    /// Returns a string representation of the current regexp,
+    /// using as few parentheses as possible.
     pub unsafe fn ToString(ret: *mut string, this: *mut Self) {
         string::ctor(ret);
         let _t = rt::guard(ret);
@@ -107,8 +113,8 @@ impl Regexp {
 }
 
 impl ToStringWalker {
-    // Visits re before children are processed.
-    // Appends ( if needed and passes new precedence to children.
+    /// Visits re before children are processed.
+    /// Appends ( if needed and passes new precedence to children.
     pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, parent_arg: i32, stop: *mut bool) -> i32 {
         let prec = parent_arg;
         let mut nprec = PrecAtom as i32;
@@ -194,9 +200,9 @@ pub unsafe fn AppendLiteral(t: *mut string, mut r: i32, foldcase: bool) {
 }
 
 impl ToStringWalker {
-    // Visits re after children are processed.
-    // For childless regexps, all the work is done here.
-    // For regexps with children, append any unary suffixes or ).
+    /// Visits re after children are processed.
+    /// For childless regexps, all the work is done here.
+    /// For regexps with children, append any unary suffixes or ).
     pub unsafe fn PostVisit(
         this: *mut Self,
         re: *mut Regexp,
@@ -471,7 +477,7 @@ impl ToStringWalker {
     }
 }
 
-// Appends a rune for use in a character class to the string t.
+/// Appends a rune for use in a character class to the string t.
 pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
     if 0x20 <= r && r <= 0x7E {
         if !strchr_i8_ptr_i32_83a14(c"[]^-\\".as_ptr(), r).is_null() {
@@ -538,6 +544,7 @@ pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
     }
 }
 
+/// Helper function.  See description below.
 pub unsafe fn AppendCCRange(t: *mut string, lo: i32, hi: i32) {
     if lo > hi {
         return;

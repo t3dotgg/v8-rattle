@@ -11,6 +11,18 @@ use crate::src::flags::flags::{FlagValue, FlagValues};
 use crate::src::wasm::wasm_constants::kGenericWrapperBudget;
 use crate::src::wasm::wasm_limits::{kV8MaxWasmDefinedFunctions, kV8MaxWasmModuleSize, kV8MaxWasmTableSize};
 
+//
+// Flags in all modes.
+//
+
+/// Experimental features: Features that are still considered experimental and
+/// which are not ready for fuzz testing should be defined using this macro. The
+/// feature will then imply --experimental, which will indicate to the user that
+/// they are running an experimental configuration of V8. Experimental features
+/// are always disabled by default. When these features mature, the flag should
+/// first turn into a regular feature flag (still disabled by default) and then
+/// ideally be staged behind (for example) --future before being enabled by
+/// default.
 pub const FLAGDEFAULT_experimental: bool = false;
 
 pub static FLAGDEFAULT_experimental_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_experimental);
@@ -20,6 +32,12 @@ pub const FLAGDEFAULT_array_destructure_bytecode: bool = false;
 pub static FLAGDEFAULT_array_destructure_bytecode_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_array_destructure_bytecode);
 
+/// Test-only and unsafe flags: Flags that expose unsafe and/or unsupported
+/// configurations. Defining a flag with DEFINE_UNSAFE_FLAG or marking an
+/// existing flag with DISALLOW_UNSAFE_FLAG / DISALLOW_UNSAFE_FLAG_IF will:
+/// 1. Imply --test-only-unsafe when the flag is set to an unsafe value (which
+///    causes d8 to print a warning).
+/// 2. Prohibit/reset the flag when --disallow-unsafe-flags is set.
 pub const FLAGDEFAULT_test_only_unsafe: bool = false;
 
 pub static FLAGDEFAULT_test_only_unsafe_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_test_only_unsafe);
@@ -28,6 +46,10 @@ pub const FLAGDEFAULT_disallow_unsafe_flags: bool = false;
 
 pub static FLAGDEFAULT_disallow_unsafe_flags_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_disallow_unsafe_flags);
 
+/// Developer features: These flags expose features that are only meant to be
+/// used by developers for diagnosing purposes. These features should be robust
+/// but crashes will not be considered security problems as they do not affect
+/// users in production.
 pub const FLAGDEFAULT_developer_only_features: bool = false;
 
 pub static FLAGDEFAULT_developer_only_features_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_developer_only_features);
@@ -39,6 +61,7 @@ pub static FLAGDEFAULT_disallow_developer_only_features_: rt::Const<bool> =
 
 pub static FLAGDEFAULT_flag_processing_mode: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
 
+/// Flags for language modes and experimental language features.
 pub const FLAGDEFAULT_use_strict: bool = false;
 
 pub static FLAGDEFAULT_use_strict_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_use_strict);
@@ -56,6 +79,10 @@ pub const FLAGDEFAULT_builtin_subclassing: bool = true;
 
 pub static FLAGDEFAULT_builtin_subclassing_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_builtin_subclassing);
 
+/// If the following flag is set to `true`, the SharedArrayBuffer constructor is
+/// enabled per context depending on the callback set via
+/// `SetSharedArrayBufferConstructorEnabledCallback`. If no callback is set, the
+/// SharedArrayBuffer constructor is disabled.
 pub const FLAGDEFAULT_enable_sharedarraybuffer_per_context: bool = false;
 
 pub static FLAGDEFAULT_enable_sharedarraybuffer_per_context_: rt::Const<bool> =
@@ -236,6 +263,8 @@ pub const FLAGDEFAULT_optimize_on_next_call_optimizes_to_maglev: bool = false;
 pub static FLAGDEFAULT_optimize_on_next_call_optimizes_to_maglev_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_optimize_on_next_call_optimizes_to_maglev);
 
+/// We stress maglev by setting a very low interrupt budget for maglev. This
+/// way, we still gather *some* feedback before compiling optimized code.
 pub const FLAGDEFAULT_stress_maglev: bool = false;
 
 pub static FLAGDEFAULT_stress_maglev_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_stress_maglev);
@@ -318,6 +347,8 @@ pub const FLAGDEFAULT_turbolev_truncated_int32_phis: bool = true;
 pub static FLAGDEFAULT_turbolev_truncated_int32_phis_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_turbolev_truncated_int32_phis);
 
+/// TODO(victorgomes): Consider renaming this to turbolev range analysis, since
+/// it doesn't not enable this pass in the maglev pipeline?
 pub const FLAGDEFAULT_maglev_range_analysis: bool = true;
 
 pub static FLAGDEFAULT_maglev_range_analysis_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_maglev_range_analysis);
@@ -394,6 +425,8 @@ pub const FLAGDEFAULT_min_maglev_inlining_frequency: f64 = 0.95;
 pub static FLAGDEFAULT_min_maglev_inlining_frequency_: rt::Const<f64> =
     rt::Const::new(FLAGDEFAULT_min_maglev_inlining_frequency);
 
+/// This is just to avoid some corner cases, especially since we allow
+/// recursive inlining.
 pub const FLAGDEFAULT_max_turbolev_inline_depth: i32 = 50;
 
 pub static FLAGDEFAULT_max_turbolev_inline_depth_: rt::Const<i32> =
@@ -570,6 +603,7 @@ pub const FLAGDEFAULT_maglev_stats_nvp: bool = false;
 
 pub static FLAGDEFAULT_maglev_stats_nvp_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_maglev_stats_nvp);
 
+/// TODO(v8:7700): Remove once stable.
 pub const FLAGDEFAULT_maglev_function_context_specialization: bool = true;
 
 pub static FLAGDEFAULT_maglev_function_context_specialization_: rt::Const<bool> =
@@ -612,6 +646,8 @@ pub const FLAGDEFAULT_function_context_cells: bool = true;
 
 pub static FLAGDEFAULT_function_context_cells_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_function_context_cells);
 
+/// JS3/UniPoker improves with size >= 2 and SP3/Charts-observable-plot
+/// regresses with size > 3. Be careful when changing this.
 pub const FLAGDEFAULT_function_context_cells_max_size: i32 = 2;
 
 pub static FLAGDEFAULT_function_context_cells_max_size_: rt::Const<i32> =
@@ -637,6 +673,7 @@ pub const FLAGDEFAULT_trace_json_parse_internalization: bool = false;
 pub static FLAGDEFAULT_trace_json_parse_internalization_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_json_parse_internalization);
 
+/// TODO(jgruber): Remove this flag.
 pub const FLAGDEFAULT_cache_property_key_string_adds: bool = true;
 
 pub static FLAGDEFAULT_cache_property_key_string_adds_: rt::Const<bool> =
@@ -677,6 +714,8 @@ pub const FLAGDEFAULT_max_opt: u32 = 999;
 
 pub static FLAGDEFAULT_max_opt_: rt::Const<u32> = rt::Const::new(FLAGDEFAULT_max_opt);
 
+/// Flags to override efficiency and battery saver mode settings for debugging
+/// and testing.
 pub static FLAGDEFAULT_efficiency_mode: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
 pub static FLAGDEFAULT_battery_saver_mode: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
@@ -693,6 +732,7 @@ pub const FLAGDEFAULT_efficiency_mode_delay_turbofan_multiply: i32 = 3;
 pub static FLAGDEFAULT_efficiency_mode_delay_turbofan_multiply_: rt::Const<i32> =
     rt::Const::new(FLAGDEFAULT_efficiency_mode_delay_turbofan_multiply);
 
+/// Flag to select wasm trace mark type
 pub static FLAGDEFAULT_wasm_trace_native: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
 
 pub const FLAGDEFAULT_jitless: bool = false;
@@ -721,6 +761,7 @@ pub const FLAGDEFAULT_turboshaft_assert_types: bool = false;
 
 pub static FLAGDEFAULT_turboshaft_assert_types_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_turboshaft_assert_types);
 
+/// Enable verification of SimplifiedLowering in debug builds.
 pub const FLAGDEFAULT_verify_simplified_lowering: bool = false;
 
 pub static FLAGDEFAULT_verify_simplified_lowering_: rt::Const<bool> =
@@ -740,6 +781,7 @@ pub const FLAGDEFAULT_allocation_site_tracking: bool = true;
 pub static FLAGDEFAULT_allocation_site_tracking_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_allocation_site_tracking);
 
+/// Flags for experimental implementation features.
 pub const FLAGDEFAULT_page_promotion: bool = true;
 
 pub static FLAGDEFAULT_page_promotion_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_page_promotion);
@@ -811,6 +853,7 @@ impl FlagValues {
     pub const minor_ms_shortcut_strings: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
+/// TODO(jkummerow): This currently adds too much load on the stub cache.
 pub const FLAGDEFAULT_internalize_on_the_fly: bool = true;
 
 pub static FLAGDEFAULT_internalize_on_the_fly_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_internalize_on_the_fly);
@@ -819,6 +862,7 @@ impl FlagValues {
     pub const internalize_on_the_fly: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
+/// Flags for data representation optimizations
 pub const FLAGDEFAULT_unbox_double_arrays: bool = true;
 
 pub static FLAGDEFAULT_unbox_double_arrays_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_unbox_double_arrays);
@@ -831,6 +875,7 @@ impl FlagValues {
     pub const string_slices: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
+/// Tiering: Sparkplug / feedback vector allocation.
 pub const FLAGDEFAULT_invocation_count_for_feedback_allocation: i32 = 8;
 
 pub static FLAGDEFAULT_invocation_count_for_feedback_allocation_: rt::Const<i32> =
@@ -859,6 +904,7 @@ pub const FLAGDEFAULT_always_osr_from_maglev: bool = false;
 
 pub static FLAGDEFAULT_always_osr_from_maglev_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_always_osr_from_maglev);
 
+/// Tiering: Turbofan.
 pub const FLAGDEFAULT_invocation_count_for_turbofan: i32 = 3000;
 
 pub static FLAGDEFAULT_invocation_count_for_turbofan_: rt::Const<i32> =
@@ -887,6 +933,18 @@ pub const FLAGDEFAULT_minimum_invocations_before_optimization: i32 = 2;
 pub static FLAGDEFAULT_minimum_invocations_before_optimization_: rt::Const<i32> =
     rt::Const::new(FLAGDEFAULT_minimum_invocations_before_optimization);
 
+/// Tiering: JIT fuzzing.
+///
+/// When --jit-fuzzing is enabled, various tiering related thresholds are
+/// lowered so that the different JIT tiers are reached roughly within a few
+/// dozen executions of the code instead of a few hundred or thousand. As a rule
+/// of thumb, aiming for things to happen 5x to 10x sooner in this mode than
+/// they otherwise would is probably not unreasonable.
+///
+/// WARNING: Avoid adding implications to this flag unless they always make
+/// sense. Unnecessary implications reduce default configuration coverage and
+/// limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+/// instead.
 pub const FLAGDEFAULT_jit_fuzzing: bool = false;
 
 pub static FLAGDEFAULT_jit_fuzzing_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_jit_fuzzing);
@@ -895,10 +953,14 @@ pub const FLAGDEFAULT_use_std_math_pow: bool = true;
 
 pub static FLAGDEFAULT_use_std_math_pow_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_use_std_math_pow);
 
+/// Flags for inline caching and feedback vectors.
 pub const FLAGDEFAULT_use_ic: bool = true;
 
 pub static FLAGDEFAULT_use_ic_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_use_ic);
 
+/// Note: when fuzzing, it's typically desired to disable it as that allows
+/// reaching higher JIT tiers faster (although a hard implication isn't used, to
+/// avoid having production path untested).
 pub const FLAGDEFAULT_lazy_feedback_allocation: bool = true;
 
 pub static FLAGDEFAULT_lazy_feedback_allocation_: rt::Const<bool> =
@@ -908,6 +970,7 @@ pub const FLAGDEFAULT_stress_ic: bool = false;
 
 pub static FLAGDEFAULT_stress_ic_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_stress_ic);
 
+/// Flags for Ignition.
 pub const FLAGDEFAULT_ignition_elide_noneffectful_bytecodes: bool = true;
 
 pub static FLAGDEFAULT_ignition_elide_noneffectful_bytecodes_: rt::Const<bool> =
@@ -941,11 +1004,21 @@ pub const FLAGDEFAULT_enable_lazy_source_positions: bool = true;
 pub static FLAGDEFAULT_enable_lazy_source_positions_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_enable_lazy_source_positions);
 
+/// Note: when fuzzing, it's typically desired to enable it (except for sandbox
+/// fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+/// violations).
 pub const FLAGDEFAULT_stress_lazy_source_positions: bool = false;
 
 pub static FLAGDEFAULT_stress_lazy_source_positions_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_stress_lazy_source_positions);
 
+/// Compile functions twice and ensure that the generated bytecode is the same.
+/// This can help find bugs such as crbug.com/1394403 as it avoids the need for
+/// bytecode aging to kick in to trigger the recomplication.
+///
+/// Note: when fuzzing, it's typically desired to enable it (except for sandbox
+/// fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+/// violations).
 pub const FLAGDEFAULT_stress_lazy: bool = false;
 
 pub static FLAGDEFAULT_stress_lazy_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_stress_lazy);
@@ -973,6 +1046,8 @@ pub const FLAGDEFAULT_trace_generalization: bool = false;
 
 pub static FLAGDEFAULT_trace_generalization_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_generalization);
 
+// Flags for Sparkplug
+
 pub const FLAGDEFAULT_sparkplug: bool = true;
 
 pub static FLAGDEFAULT_sparkplug_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_sparkplug);
@@ -981,6 +1056,9 @@ pub const FLAGDEFAULT_always_sparkplug: bool = false;
 
 pub static FLAGDEFAULT_always_sparkplug_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_always_sparkplug);
 
+/// Note: when fuzzing, it's typically desired to disable it as that allows
+/// reaching higher JIT tiers faster (although a hard implication isn't used, to
+/// avoid having production path untested).
 pub const FLAGDEFAULT_baseline_batch_compilation: bool = true;
 
 pub static FLAGDEFAULT_baseline_batch_compilation_: rt::Const<bool> =
@@ -1021,6 +1099,7 @@ pub const FLAGDEFAULT_trace_baseline_batch_compilation: bool = false;
 pub static FLAGDEFAULT_trace_baseline_batch_compilation_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_baseline_batch_compilation);
 
+/// Internalize into a shared string table in the shared isolate
 pub const FLAGDEFAULT_shared_strings: bool = false;
 
 pub static FLAGDEFAULT_shared_strings_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_shared_strings);
@@ -1059,6 +1138,7 @@ pub const FLAGDEFAULT_concurrent_builtin_generation: bool = false;
 pub static FLAGDEFAULT_concurrent_builtin_generation_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_concurrent_builtin_generation);
 
+/// Flags for concurrent recompilation.
 pub const FLAGDEFAULT_concurrent_recompilation: bool = true;
 
 pub static FLAGDEFAULT_concurrent_recompilation_: rt::Const<bool> =
@@ -1121,6 +1201,7 @@ pub const FLAGDEFAULT_trace_heap_broker: bool = false;
 
 pub static FLAGDEFAULT_trace_heap_broker_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_heap_broker);
 
+/// Flags for stress-testing the compiler.
 pub const FLAGDEFAULT_stress_runs: i32 = 0;
 
 pub static FLAGDEFAULT_stress_runs_: rt::Const<i32> = rt::Const::new(FLAGDEFAULT_stress_runs);
@@ -1137,6 +1218,8 @@ pub const FLAGDEFAULT_disable_loop_stack_checks: bool = false;
 
 pub static FLAGDEFAULT_disable_loop_stack_checks_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_disable_loop_stack_checks);
+
+// Flags for TurboFan.
 
 pub const FLAGDEFAULT_turbofan: bool = true;
 
@@ -1256,6 +1339,11 @@ pub const FLAGDEFAULT_trace_turbo_stack_accesses: bool = false;
 pub static FLAGDEFAULT_trace_turbo_stack_accesses_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_turbo_stack_accesses);
 
+/// When fuzzing and concurrent compilation is enabled, disable Turbofan
+/// tracing flags since reading/printing heap state is not thread-safe and
+/// leads to false positives on TSAN bots.
+/// TODO(chromium:1205289): Teach relevant fuzzers to not pass TF tracing
+/// flags instead, and remove this section.
 pub const FLAGDEFAULT_fuzzing_and_concurrent_recompilation: bool = true;
 
 pub static FLAGDEFAULT_fuzzing_and_concurrent_recompilation_: rt::Const<bool> =
@@ -1267,6 +1355,8 @@ pub static FLAGDEFAULT_turbo_verify_: rt::Const<bool> = rt::Const::new(FLAGDEFAU
 
 pub static FLAGDEFAULT_turbo_verify_machine_graph: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
 
+/// Define the flag as read-only-false so that code still compiles even in the
+/// non-ENABLE_VERIFY_CSA configuration.
 pub const FLAGDEFAULT_verify_csa: bool = false;
 
 pub static FLAGDEFAULT_verify_csa_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_verify_csa);
@@ -1329,6 +1419,14 @@ pub const FLAGDEFAULT_max_inlined_bytecode_size: i32 = 460;
 pub static FLAGDEFAULT_max_inlined_bytecode_size_: rt::Const<i32> =
     rt::Const::new(FLAGDEFAULT_max_inlined_bytecode_size);
 
+/// {max_inlined_bytecode_size_cumulative} and
+/// {max_inlined_bytecode_size_absolute} are the inlining limits for the regular
+/// case. By being not too high, we ensure that Turbofan compilation doesn't take
+/// too long.
+/// Still, inlining very small functions is usually very beneficial (removes call
+/// overhead, enable better load elimination and escape analysis, removes heap
+/// number allocations...), so small functions usually ignore the limits above
+/// and use {max_inlined_bytecode_size_small_total} instead.
 pub const FLAGDEFAULT_max_inlined_bytecode_size_cumulative: i32 = 920;
 
 pub static FLAGDEFAULT_max_inlined_bytecode_size_cumulative_: rt::Const<i32> =
@@ -1394,6 +1492,9 @@ pub const FLAGDEFAULT_maglev_osr: bool = true;
 
 pub static FLAGDEFAULT_maglev_osr_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_maglev_osr);
 
+/// Threshold to determine if a function is eager or non-eager inlined. Separate
+/// cumulative budgets (small vs. large) still apply regardless of the inlining
+/// type.
 pub const FLAGDEFAULT_max_maglev_eager_inlined_bytecode_size: i32 = 30;
 
 pub static FLAGDEFAULT_max_maglev_eager_inlined_bytecode_size_: rt::Const<i32> =
@@ -1422,6 +1523,7 @@ pub const FLAGDEFAULT_trace_maglev_escape_analysis: bool = false;
 pub static FLAGDEFAULT_trace_maglev_escape_analysis_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_maglev_escape_analysis);
 
+/// TODO(dmercadier): fix and re-enable string builder.
 pub const FLAGDEFAULT_turbo_string_builder: bool = false;
 
 pub static FLAGDEFAULT_turbo_string_builder_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_turbo_string_builder);
@@ -1786,6 +1888,7 @@ pub const FLAGDEFAULT_invocation_count_for_maglev_with_delay: i32 = 600;
 pub static FLAGDEFAULT_invocation_count_for_maglev_with_delay_: rt::Const<i32> =
     rt::Const::new(FLAGDEFAULT_invocation_count_for_maglev_with_delay);
 
+/// Favor memory over execution speed.
 pub const FLAGDEFAULT_optimize_for_size: bool = false;
 
 pub static FLAGDEFAULT_optimize_for_size_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_optimize_for_size);
@@ -1794,11 +1897,20 @@ pub const FLAGDEFAULT_reopt_after_lazy_deopts: bool = true;
 
 pub static FLAGDEFAULT_reopt_after_lazy_deopts_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_reopt_after_lazy_deopts);
 
+/// This verification doesn't work for debugger tests which set breakpoints
+/// into builtin functions and thus make certain core JS builtins look like
+/// they are not used.
 pub const FLAGDEFAULT_verify_get_js_builtin_state: bool = false;
 
 pub static FLAGDEFAULT_verify_get_js_builtin_state_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_verify_get_js_builtin_state);
 
+// Declare command-line flags for V8 features.
+
+/// This flag implies experimental features for our fuzzers without needing to
+/// stage them yet. Once sufficiently stable, they should be moved to
+/// --future, --wasm-staging or a similar flag that indicates its readiness
+/// for staging.
 pub const FLAGDEFAULT_experimental_fuzzing: bool = false;
 
 pub static FLAGDEFAULT_experimental_fuzzing_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_experimental_fuzzing);
@@ -1983,6 +2095,8 @@ pub const FLAGDEFAULT_wasm_legacy_eh: bool = true;
 
 pub static FLAGDEFAULT_wasm_legacy_eh_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_wasm_legacy_eh);
 
+// Non-feature flags for WebAssembly.
+
 pub const FLAGDEFAULT_wasm_generic_wrapper: bool = true;
 
 pub static FLAGDEFAULT_wasm_generic_wrapper_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_wasm_generic_wrapper);
@@ -2033,6 +2147,7 @@ pub const FLAGDEFAULT_wasm_native_module_cache: bool = true;
 pub static FLAGDEFAULT_wasm_native_module_cache_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_wasm_native_module_cache);
 
+/// The actual value used at runtime is clamped to kV8MaxWasmMemory{32,64}Pages.
 pub const FLAGDEFAULT_wasm_max_mem_pages: u32 = kMaxUInt32;
 
 pub static FLAGDEFAULT_wasm_max_mem_pages_: rt::Const<u32> = rt::Const::new(FLAGDEFAULT_wasm_max_mem_pages);
@@ -2080,6 +2195,9 @@ pub const FLAGDEFAULT_wasm_caching_threshold: i32 = 1_000;
 
 pub static FLAGDEFAULT_wasm_caching_threshold_: rt::Const<i32> = rt::Const::new(FLAGDEFAULT_wasm_caching_threshold);
 
+/// Note: wasm_caching_hard_threshold should always be larger than
+/// wasm_caching_threshold. If wasm_caching_timeout_ms is 0, the hard threshold
+/// will be ignored.
 pub const FLAGDEFAULT_wasm_caching_hard_threshold: i32 = 1_000_000;
 
 pub static FLAGDEFAULT_wasm_caching_hard_threshold_: rt::Const<i32> =
@@ -2187,6 +2305,9 @@ pub const FLAGDEFAULT_trace_wasm_globals: bool = false;
 
 pub static FLAGDEFAULT_trace_wasm_globals_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_wasm_globals);
 
+/// Fuzzers use {wasm_tier_mask_for_testing} and {wasm_debug_mask_for_testing}
+/// together with {liftoff} and {no_wasm_tier_up} to force some functions to be
+/// compiled with TurboFan or for debug.
 pub const FLAGDEFAULT_wasm_tier_mask_for_testing: i32 = 0;
 
 pub static FLAGDEFAULT_wasm_tier_mask_for_testing_: rt::Const<i32> =
@@ -2227,11 +2348,14 @@ pub const FLAGDEFAULT_wasm_deopt: bool = true;
 
 pub static FLAGDEFAULT_wasm_deopt_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_wasm_deopt);
 
+/// Note that this limit doesn't guarantee an upper bound, as e.g. with multiple
+/// frames of the same function on the stack, many more deopts can happen.
 pub const FLAGDEFAULT_wasm_deopts_per_function_limit: usize = 10;
 
 pub static FLAGDEFAULT_wasm_deopts_per_function_limit_: rt::Const<usize> =
     rt::Const::new(FLAGDEFAULT_wasm_deopts_per_function_limit);
 
+/// Unsafe additions to the GC proposal for performance experiments.
 pub const FLAGDEFAULT_wasm_assume_ref_cast_succeeds: bool = false;
 
 pub static FLAGDEFAULT_wasm_assume_ref_cast_succeeds_: rt::Const<bool> =
@@ -2249,6 +2373,7 @@ pub const FLAGDEFAULT_wasm_skip_bounds_checks: bool = false;
 
 pub static FLAGDEFAULT_wasm_skip_bounds_checks_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_wasm_skip_bounds_checks);
 
+/// Experimental variants of the Custom Descriptors prototype implementation.
 pub const FLAGDEFAULT_wasm_js_interop: bool = false;
 
 pub static FLAGDEFAULT_wasm_js_interop_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_wasm_js_interop);
@@ -2285,6 +2410,12 @@ pub const FLAGDEFAULT_wasm_enforce_bounds_checks: bool = false;
 pub static FLAGDEFAULT_wasm_enforce_bounds_checks_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_wasm_enforce_bounds_checks);
 
+/// The Arm architecture does not specify the results in memory of
+/// partially-in-bound writes, which does not align with the wasm spec. This
+/// affects when trap handlers can be used for OOB detection; however, Mac
+/// systems with Apple silicon currently do provide trapping behaviour for
+/// partially-out-of-bound writes, so we assume we can rely on that on MacOS,
+/// since doing so provides better performance for writes.
 pub const FLAGDEFAULT_wasm_partial_oob_writes_are_noops: bool = true;
 
 pub static FLAGDEFAULT_wasm_partial_oob_writes_are_noops_: rt::Const<bool> =
@@ -2440,6 +2571,7 @@ pub const FLAGDEFAULT_trace_wasm: bool = false;
 
 pub static FLAGDEFAULT_trace_wasm_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_wasm);
 
+/// wasm instance management
 pub const FLAGDEFAULT_trace_wasm_instances: bool = false;
 
 pub static FLAGDEFAULT_trace_wasm_instances_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_wasm_instances);
@@ -2447,6 +2579,8 @@ pub static FLAGDEFAULT_trace_wasm_instances_: rt::Const<bool> = rt::Const::new(F
 impl FlagValues {
     pub const trace_wasm_instances: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
+
+// Flags for WASM SIMD256 revectorize
 
 pub const FLAGDEFAULT_trace_wasm_revectorize: bool = false;
 
@@ -2505,6 +2639,7 @@ pub const FLAGDEFAULT_stress_sampling_allocation_profiler: i32 = 0;
 pub static FLAGDEFAULT_stress_sampling_allocation_profiler_: rt::Const<i32> =
     rt::Const::new(FLAGDEFAULT_stress_sampling_allocation_profiler);
 
+/// Garbage collections flags.
 pub const FLAGDEFAULT_lazy_new_space_shrinking: bool = false;
 
 pub static FLAGDEFAULT_lazy_new_space_shrinking_: rt::Const<bool> =
@@ -2547,6 +2682,10 @@ pub const FLAGDEFAULT_gc_global: bool = false;
 
 pub static FLAGDEFAULT_gc_global_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_gc_global);
 
+/// TODO(12950): The next three flags only have an effect if
+/// V8_ENABLE_ALLOCATION_TIMEOUT is set, so we should only define them in that
+/// config. That currently breaks Node's parallel/test-domain-error-types test
+/// though.
 pub const FLAGDEFAULT_random_gc_interval: i32 = 0;
 
 pub static FLAGDEFAULT_random_gc_interval_: rt::Const<i32> = rt::Const::new(FLAGDEFAULT_random_gc_interval);
@@ -2766,6 +2905,8 @@ pub const FLAGDEFAULT_enforce_global_heap_limit: bool = false;
 pub static FLAGDEFAULT_enforce_global_heap_limit_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_enforce_global_heap_limit);
 
+/// Since the maximum v8_limit is 4Gb, this aligns with
+/// ArrayBuffer::kMaxByteLength.
 pub const FLAGDEFAULT_maximum_global_heap_limit_factor: i32 = 8;
 
 pub static FLAGDEFAULT_maximum_global_heap_limit_factor_: rt::Const<i32> =
@@ -3162,6 +3303,8 @@ pub const FLAGDEFAULT_trace_context_disposal: bool = false;
 
 pub static FLAGDEFAULT_trace_context_disposal_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_context_disposal);
 
+/// v8::CppHeap flags that allow fine-grained control of how C++ memory is
+/// reclaimed in the garbage collector.
 pub const FLAGDEFAULT_cppheap_incremental_marking: bool = false;
 
 pub static FLAGDEFAULT_cppheap_incremental_marking_: rt::Const<bool> =
@@ -3299,11 +3442,13 @@ pub const FLAGDEFAULT_intel_jcc_erratum_mitigation: bool = true;
 pub static FLAGDEFAULT_intel_jcc_erratum_mitigation_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_intel_jcc_erratum_mitigation);
 
+/// Controlling source positions for Torque/CSA code.
 pub const FLAGDEFAULT_enable_source_at_csa_bind: bool = false;
 
 pub static FLAGDEFAULT_enable_source_at_csa_bind_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_enable_source_at_csa_bind);
 
+/// Deprecated ARM flags (replaced by arm_arch).
 pub static FLAGDEFAULT_enable_armv7: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
 pub static FLAGDEFAULT_enable_vfp3: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
@@ -3316,11 +3461,13 @@ pub static FLAGDEFAULT_enable_sudiv: rt::Const<__Cr_optional_15d95<bool>> = rt::
 
 pub static FLAGDEFAULT_enable_armv8: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
+/// regexp-macro-assembler-*.cc
 pub const FLAGDEFAULT_enable_regexp_unaligned_accesses: bool = true;
 
 pub static FLAGDEFAULT_enable_regexp_unaligned_accesses_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_enable_regexp_unaligned_accesses);
 
+/// api.cc
 pub const FLAGDEFAULT_script_streaming: bool = true;
 
 pub static FLAGDEFAULT_script_streaming_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_script_streaming);
@@ -3344,6 +3491,7 @@ pub const FLAGDEFAULT_verify_code_merge: bool = false;
 
 pub static FLAGDEFAULT_verify_code_merge_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_verify_code_merge);
 
+/// bootstrapper.cc
 pub const FLAGDEFAULT_expose_gc: bool = false;
 
 pub static FLAGDEFAULT_expose_gc_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_expose_gc);
@@ -3393,6 +3541,7 @@ pub const FLAGDEFAULT_experimental_report_exceptions_from_callbacks: bool = true
 pub static FLAGDEFAULT_experimental_report_exceptions_from_callbacks_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_experimental_report_exceptions_from_callbacks);
 
+/// builtins.cc
 pub const FLAGDEFAULT_allow_unsafe_function_constructor: bool = false;
 
 pub static FLAGDEFAULT_allow_unsafe_function_constructor_: rt::Const<bool> =
@@ -3420,6 +3569,7 @@ pub const FLAGDEFAULT_inline_new: bool = true;
 
 pub static FLAGDEFAULT_inline_new_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_inline_new);
 
+/// bytecode-generator.cc
 pub const FLAGDEFAULT_switch_table_spread_threshold: i32 = 3;
 
 pub static FLAGDEFAULT_switch_table_spread_threshold_: rt::Const<i32> =
@@ -3429,14 +3579,18 @@ pub const FLAGDEFAULT_switch_table_min_cases: u32 = 6;
 
 pub static FLAGDEFAULT_switch_table_min_cases_: rt::Const<u32> = rt::Const::new(FLAGDEFAULT_switch_table_min_cases);
 
+/// Note that enabling this stress mode might result in a failure to compile
+/// even a top-level code.
 pub const FLAGDEFAULT_stress_lazy_compilation: u32 = 0;
 
 pub static FLAGDEFAULT_stress_lazy_compilation_: rt::Const<u32> = rt::Const::new(FLAGDEFAULT_stress_lazy_compilation);
 
+/// codegen-ia32.cc / codegen-arm.cc
 pub const FLAGDEFAULT_trace: bool = false;
 
 pub static FLAGDEFAULT_trace_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace);
 
+/// codegen.cc
 pub const FLAGDEFAULT_lazy: bool = true;
 
 pub static FLAGDEFAULT_lazy_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_lazy);
@@ -3497,6 +3651,9 @@ pub const FLAGDEFAULT_trace_serializer: bool = false;
 
 pub static FLAGDEFAULT_trace_serializer_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_serializer);
 
+// Dumpling flags end.
+
+/// compilation-cache.cc
 pub const FLAGDEFAULT_compilation_cache: bool = true;
 
 pub static FLAGDEFAULT_compilation_cache_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_compilation_cache);
@@ -3506,6 +3663,7 @@ pub const FLAGDEFAULT_cache_prototype_transitions: bool = true;
 pub static FLAGDEFAULT_cache_prototype_transitions_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_cache_prototype_transitions);
 
+/// lazy-compile-dispatcher.cc
 pub const FLAGDEFAULT_lazy_compile_dispatcher: bool = false;
 
 pub static FLAGDEFAULT_lazy_compile_dispatcher_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_lazy_compile_dispatcher);
@@ -3530,11 +3688,13 @@ pub const FLAGDEFAULT_parallel_compile_tasks_for_lazy: bool = false;
 pub static FLAGDEFAULT_parallel_compile_tasks_for_lazy_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_parallel_compile_tasks_for_lazy);
 
+/// cpu-profiler.cc
 pub const FLAGDEFAULT_cpu_profiler_sampling_interval: u32 = 1000;
 
 pub static FLAGDEFAULT_cpu_profiler_sampling_interval_: rt::Const<u32> =
     rt::Const::new(FLAGDEFAULT_cpu_profiler_sampling_interval);
 
+/// debugger
 pub const FLAGDEFAULT_simulator_debugger: bool = false;
 
 pub static FLAGDEFAULT_simulator_debugger_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_simulator_debugger);
@@ -3553,24 +3713,37 @@ pub const FLAGDEFAULT_fuzzilli_enable_optimized_code_coverage: bool = false;
 pub static FLAGDEFAULT_fuzzilli_enable_optimized_code_coverage_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_fuzzilli_enable_optimized_code_coverage);
 
+/// disassembler
 pub const FLAGDEFAULT_log_colour: bool = true;
 
 pub static FLAGDEFAULT_log_colour_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_log_colour);
 
+/// inspector
 pub const FLAGDEFAULT_expose_inspector_scripts: bool = false;
 
 pub static FLAGDEFAULT_expose_inspector_scripts_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_expose_inspector_scripts);
 
+/// execution.cc
+///
+/// Note: the value of this flag may not match what is actually available. In
+/// particular, on MacOS, so-called "secondary threads" only get 512kB by
+/// default - and this is smaller than V8_DEFAULT_STACK_SIZE_KB. See e.g.
+/// Blink's V8Initializer::InitializeWorker function for a place where custom
+/// thread stack sizes are configured.
+///
+/// In other words, be careful about using this process-wide flag.
 pub const FLAGDEFAULT_stack_size: i32 = 984;
 
 pub static FLAGDEFAULT_stack_size_: rt::Const<i32> = rt::Const::new(FLAGDEFAULT_stack_size);
 
+/// frames.cc
 pub const FLAGDEFAULT_max_stack_trace_source_length: i32 = 300;
 
 pub static FLAGDEFAULT_max_stack_trace_source_length_: rt::Const<i32> =
     rt::Const::new(FLAGDEFAULT_max_stack_trace_source_length);
 
+/// execution.cc, messages.cc
 pub const FLAGDEFAULT_clear_exceptions_on_js_entry: bool = false;
 
 pub static FLAGDEFAULT_clear_exceptions_on_js_entry_: rt::Const<bool> =
@@ -3581,10 +3754,12 @@ pub const FLAGDEFAULT_use_original_message_for_stack_trace: bool = true;
 pub static FLAGDEFAULT_use_original_message_for_stack_trace_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_use_original_message_for_stack_trace);
 
+/// counters.cc
 pub const FLAGDEFAULT_histogram_interval: i32 = 600000;
 
 pub static FLAGDEFAULT_histogram_interval_: rt::Const<i32> = rt::Const::new(FLAGDEFAULT_histogram_interval);
 
+/// heap-snapshot-generator.cc
 pub const FLAGDEFAULT_heap_profiler_trace_objects: bool = false;
 
 pub static FLAGDEFAULT_heap_profiler_trace_objects_: rt::Const<bool> =
@@ -3614,11 +3789,13 @@ pub const FLAGDEFAULT_profile_heap_snapshot: bool = false;
 
 pub static FLAGDEFAULT_profile_heap_snapshot_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_profile_heap_snapshot);
 
+/// sampling-heap-profiler.cc
 pub const FLAGDEFAULT_sampling_heap_profiler_suppress_randomness: bool = false;
 
 pub static FLAGDEFAULT_sampling_heap_profiler_suppress_randomness_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_sampling_heap_profiler_suppress_randomness);
 
+/// ic.cc
 pub const FLAGDEFAULT_log_ic: bool = false;
 
 pub static FLAGDEFAULT_log_ic_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_log_ic);
@@ -3641,6 +3818,7 @@ pub const FLAGDEFAULT_clone_object_sidestep_transitions: bool = true;
 pub static FLAGDEFAULT_clone_object_sidestep_transitions_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_clone_object_sidestep_transitions);
 
+/// map-inl.h
 pub const FLAGDEFAULT_fast_properties_soft_limit: i32 = 12;
 
 pub static FLAGDEFAULT_fast_properties_soft_limit_: rt::Const<i32> =
@@ -3662,6 +3840,7 @@ pub const FLAGDEFAULT_homomorphic_ic_count: u32 = 8;
 
 pub static FLAGDEFAULT_homomorphic_ic_count_: rt::Const<u32> = rt::Const::new(FLAGDEFAULT_homomorphic_ic_count);
 
+/// objects.cc
 pub const FLAGDEFAULT_trace_prototype_users: bool = false;
 
 pub static FLAGDEFAULT_trace_prototype_users_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_prototype_users);
@@ -3678,6 +3857,7 @@ pub const FLAGDEFAULT_log_maps_details: bool = true;
 
 pub static FLAGDEFAULT_log_maps_details_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_log_maps_details);
 
+/// parser.cc
 pub const FLAGDEFAULT_allow_natives_syntax: bool = false;
 
 pub static FLAGDEFAULT_allow_natives_syntax_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_allow_natives_syntax);
@@ -3691,6 +3871,7 @@ pub const FLAGDEFAULT_parse_only: bool = false;
 
 pub static FLAGDEFAULT_parse_only_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_parse_only);
 
+/// isolate.cc
 pub const FLAGDEFAULT_async_stack_traces: bool = true;
 
 pub static FLAGDEFAULT_async_stack_traces_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_async_stack_traces);
@@ -3752,6 +3933,8 @@ pub const FLAGDEFAULT_experimental_flush_embedded_blob_icache: bool = true;
 pub static FLAGDEFAULT_experimental_flush_embedded_blob_icache_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_experimental_flush_embedded_blob_icache);
 
+// Flags for short builtin calls feature
+
 pub const FLAGDEFAULT_short_builtin_calls: bool = true;
 
 pub static FLAGDEFAULT_short_builtin_calls_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_short_builtin_calls);
@@ -3770,6 +3953,7 @@ pub const FLAGDEFAULT_abort_on_far_code_range: bool = false;
 
 pub static FLAGDEFAULT_abort_on_far_code_range_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_abort_on_far_code_range);
 
+/// runtime.cc
 pub const FLAGDEFAULT_runtime_call_stats: bool = false;
 
 pub static FLAGDEFAULT_runtime_call_stats_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_runtime_call_stats);
@@ -3782,6 +3966,7 @@ pub const FLAGDEFAULT_rcs_cpu_time: bool = false;
 
 pub static FLAGDEFAULT_rcs_cpu_time_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_rcs_cpu_time);
 
+/// snapshot-common.cc
 pub const FLAGDEFAULT_verify_snapshot_checksum: bool = false;
 
 pub static FLAGDEFAULT_verify_snapshot_checksum_: rt::Const<bool> =
@@ -3800,6 +3985,7 @@ pub const FLAGDEFAULT_serialization_statistics: bool = false;
 pub static FLAGDEFAULT_serialization_statistics_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_serialization_statistics);
 
+/// Regexp
 pub const FLAGDEFAULT_regexp_optimization: bool = true;
 
 pub static FLAGDEFAULT_regexp_optimization_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_regexp_optimization);
@@ -3824,6 +4010,17 @@ pub const FLAGDEFAULT_regexp_interpret_all: bool = false;
 
 pub static FLAGDEFAULT_regexp_interpret_all_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_regexp_interpret_all);
 
+/// The regexp engine runs in one of three modes. The default is single-tier:
+/// compile directly to native code on first use, expressed as tier-up with a
+/// zero-tick threshold so that regexp_tier_up_ticks stays a usable knob. A
+/// nonzero tick count selects the two-tier pipeline (interpret, then compile);
+/// regexp_interpret_all never compiles to native code (and is implied by
+/// jitless).
+///
+/// regexp_jit_all is an explicit alias for the single-tier default. Its
+/// implications are strong on purpose: layering a second, conflicting mode on
+/// top of it (e.g. --regexp-jit-all --regexp-interpret-all) is then a flag
+/// contradiction rather than silently resolving to one of them.
 pub const FLAGDEFAULT_regexp_tier_up: bool = true;
 
 pub static FLAGDEFAULT_regexp_tier_up_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_regexp_tier_up);
@@ -3836,6 +4033,7 @@ pub const FLAGDEFAULT_regexp_jit_all: bool = false;
 
 pub static FLAGDEFAULT_regexp_jit_all_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_regexp_jit_all);
 
+/// clang-format on
 pub const FLAGDEFAULT_regexp_peephole_optimization: bool = true;
 
 pub static FLAGDEFAULT_regexp_peephole_optimization_: rt::Const<bool> =
@@ -3962,6 +4160,7 @@ pub const FLAGDEFAULT_trace_read_only_promotion_verbose: bool = false;
 pub static FLAGDEFAULT_trace_read_only_promotion_verbose_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_read_only_promotion_verbose);
 
+/// Testing flags for flag-definitions-unittest.cc
 pub const FLAGDEFAULT_testing_bool_flag: bool = true;
 
 pub static FLAGDEFAULT_testing_bool_flag_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_testing_bool_flag);
@@ -3982,6 +4181,7 @@ pub const FLAGDEFAULT_testing_prng_seed: i32 = 42;
 
 pub static FLAGDEFAULT_testing_prng_seed_: rt::Const<i32> = rt::Const::new(FLAGDEFAULT_testing_prng_seed);
 
+/// Testing flags for testing implicaton order in flag-definitions-unittest.cc
 pub const FLAGDEFAULT_testing_bool_flag_A: bool = false;
 
 pub static FLAGDEFAULT_testing_bool_flag_A_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_testing_bool_flag_A);
@@ -3999,6 +4199,10 @@ pub const FLAGDEFAULT_strict_termination_checks: bool = false;
 pub static FLAGDEFAULT_strict_termination_checks_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_strict_termination_checks);
 
+/// WARNING: Avoid adding implications to this flag unless they always make
+/// sense. Unnecessary implications reduce default configuration coverage and
+/// limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+/// instead.
 pub const FLAGDEFAULT_fuzzing: bool = false;
 
 pub static FLAGDEFAULT_fuzzing_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_fuzzing);
@@ -4088,6 +4292,7 @@ impl FlagValues {
     pub const cet_compatible: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
+/// mksnapshot.cc
 pub static FLAGDEFAULT_embedded_src: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
 
 pub static FLAGDEFAULT_embedded_variant: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
@@ -4108,10 +4313,14 @@ pub static FLAGDEFAULT_turbo_profiling_input: rt::Const<*const i8> = rt::Const::
 
 pub static FLAGDEFAULT_turbo_log_builtins_count_input: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
 
+/// On some platforms, the .text section only has execute permissions.
 pub const FLAGDEFAULT_text_is_readable: bool = true;
 
 pub static FLAGDEFAULT_text_is_readable_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_text_is_readable);
 
+///
+/// Minor mark sweep collector flags.
+///
 pub const FLAGDEFAULT_trace_minor_ms_parallel_marking: bool = false;
 
 pub static FLAGDEFAULT_trace_minor_ms_parallel_marking_: rt::Const<bool> =
@@ -4164,6 +4373,10 @@ pub const FLAGDEFAULT_handle_weak_ref_weakly_in_minor_gc: bool = true;
 pub static FLAGDEFAULT_handle_weak_ref_weakly_in_minor_gc_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_handle_weak_ref_weakly_in_minor_gc);
 
+//
+// Dev shell flags
+//
+
 pub const FLAGDEFAULT_help: bool = false;
 
 pub static FLAGDEFAULT_help_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_help);
@@ -4177,6 +4390,7 @@ pub const FLAGDEFAULT_print_feature_flags_json: bool = false;
 pub static FLAGDEFAULT_print_feature_flags_json_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_print_feature_flags_json);
 
+/// Slow histograms are also enabled via --dump-counters in d8.
 pub const FLAGDEFAULT_slow_histograms: bool = false;
 
 pub static FLAGDEFAULT_slow_histograms_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_slow_histograms);
@@ -4201,6 +4415,10 @@ pub const FLAGDEFAULT_multi_mapped_mock_allocator: bool = false;
 
 pub static FLAGDEFAULT_multi_mapped_mock_allocator_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_multi_mapped_mock_allocator);
+
+//
+// GDB JIT integration flags.
+//
 
 pub const FLAGDEFAULT_gdbjit: bool = false;
 
@@ -4241,6 +4459,7 @@ impl FlagValues {
 pub static FlagValues_enable_slow_asserts_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::enable_slow_asserts);
 
+/// codegen-ia32.cc / codegen-arm.cc / macro-assembler-*.cc
 pub const FLAGDEFAULT_print_ast: bool = false;
 
 pub static FLAGDEFAULT_print_ast_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_ast);
@@ -4251,6 +4470,7 @@ impl FlagValues {
 
 pub static FlagValues_print_ast_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_ast);
 
+/// compiler.cc
 pub const FLAGDEFAULT_print_scopes: bool = false;
 
 pub static FLAGDEFAULT_print_scopes_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_scopes);
@@ -4261,6 +4481,7 @@ impl FlagValues {
 
 pub static FlagValues_print_scopes_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_scopes);
 
+/// contexts.cc
 pub const FLAGDEFAULT_trace_contexts: bool = false;
 
 pub static FLAGDEFAULT_trace_contexts_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_contexts);
@@ -4271,6 +4492,7 @@ impl FlagValues {
 
 pub static FlagValues_trace_contexts_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::trace_contexts);
 
+/// heap.cc
 pub const FLAGDEFAULT_code_stats: bool = false;
 
 pub static FLAGDEFAULT_code_stats_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_code_stats);
@@ -4306,6 +4528,7 @@ impl FlagValues {
 pub static FlagValues_print_global_handles_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::print_global_handles);
 
+/// TurboFan debug-only flags.
 pub const FLAGDEFAULT_trace_turbo_escape: bool = false;
 
 pub static FLAGDEFAULT_trace_turbo_escape_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_turbo_escape);
@@ -4316,6 +4539,7 @@ impl FlagValues {
 
 pub static FlagValues_trace_turbo_escape_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::trace_turbo_escape);
 
+/// objects.cc
 pub const FLAGDEFAULT_trace_module_status: bool = false;
 
 pub static FLAGDEFAULT_trace_module_status_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_module_status);
@@ -4338,6 +4562,7 @@ impl FlagValues {
 pub static FlagValues_trace_normalization_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::trace_normalization);
 
+/// runtime.cc
 pub const FLAGDEFAULT_trace_lazy: bool = false;
 
 pub static FLAGDEFAULT_trace_lazy_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_lazy);
@@ -4348,6 +4573,7 @@ impl FlagValues {
 
 pub static FlagValues_trace_lazy_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::trace_lazy);
 
+/// spaces.cc
 pub const FLAGDEFAULT_trace_isolates: bool = false;
 
 pub static FLAGDEFAULT_trace_isolates_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_isolates);
@@ -4358,6 +4584,7 @@ impl FlagValues {
 
 pub static FlagValues_trace_isolates_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::trace_isolates);
 
+/// Regexp
 pub const FLAGDEFAULT_regexp_possessive_quantifier: bool = false;
 
 pub static FLAGDEFAULT_regexp_possessive_quantifier_: rt::Const<bool> =
@@ -4367,6 +4594,7 @@ impl FlagValues {
     pub const regexp_possessive_quantifier: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
+/// Debugger
 pub const FLAGDEFAULT_print_break_location: bool = false;
 
 pub static FLAGDEFAULT_print_break_location_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_break_location);
@@ -4378,6 +4606,15 @@ impl FlagValues {
 pub static FlagValues_print_break_location_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::print_break_location);
 
+//
+// Logging and profiling flags
+//
+// Logging flag dependencies are also set separately in
+// V8::InitializeOncePerProcessImpl. Please add your flag to the log_all_flags
+// list in v8.cc to properly set v8_flags.log and automatically enable it with
+// --log-all.
+
+/// log.cc
 pub static FLAGDEFAULT_logfile: rt::Const<*const i8> = rt::Const::new(c"v8.log".as_ptr());
 
 pub const FLAGDEFAULT_logfile_per_isolate: bool = true;
@@ -4437,6 +4674,9 @@ pub const FLAGDEFAULT_perfetto_code_logger: bool = false;
 
 pub static FLAGDEFAULT_perfetto_code_logger_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_perfetto_code_logger);
 
+// Phones and tablets have processors that are much slower than desktop
+// and laptop computers for which current heuristics are tuned.
+
 pub const FLAGDEFAULT_prof_sampling_interval: i32 = 1000;
 
 pub static FLAGDEFAULT_prof_sampling_interval_: rt::Const<i32> = rt::Const::new(FLAGDEFAULT_prof_sampling_interval);
@@ -4453,6 +4693,10 @@ pub const FLAGDEFAULT_prof: bool = false;
 
 pub static FLAGDEFAULT_prof_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_prof);
 
+/// Enable low-level linux profiler.
+/// When active, V8 will log code events (like code creation and code moving)
+/// to v8.log and will signal code-moving GC events to synchronize system-level
+/// profilers (like Linux perf) with V8's heap relocations via fake mmaps.
 pub const FLAGDEFAULT_ll_prof: bool = false;
 
 pub static FLAGDEFAULT_ll_prof_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_ll_prof);
@@ -4487,6 +4731,10 @@ pub const FLAGDEFAULT_perf_prof_unwinding_info: bool = false;
 pub static FLAGDEFAULT_perf_prof_unwinding_info_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_perf_prof_unwinding_info);
 
+/// Specify the name of the file for fake gc mmap used in ll_prof.
+/// V8 will perform a temporary mmap/munmap on this file during a code-moving GC
+/// event, which injects a marker into the system-level profiler (e.g. perf)
+/// stream to align/synchronize V8 code log timestamps with the system trace.
 pub static FLAGDEFAULT_gc_fake_mmap: rt::Const<*const i8> = rt::Const::new(c"/tmp/__v8_gc__".as_ptr());
 
 pub const FLAGDEFAULT_redirect_code_traces: bool = false;
@@ -4531,6 +4779,11 @@ pub const FLAGDEFAULT_print_builtin_size: bool = false;
 
 pub static FLAGDEFAULT_print_builtin_size_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_builtin_size);
 
+//
+// Disassembler only flags
+//
+
+/// elements.cc
 pub const FLAGDEFAULT_trace_elements_transitions: bool = false;
 
 pub static FLAGDEFAULT_trace_elements_transitions_: rt::Const<bool> =
@@ -4620,6 +4873,10 @@ impl FlagValues {
 pub static FlagValues_print_regexp_bytecode_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::print_regexp_bytecode);
 
+//
+// Predictable mode related flags.
+//
+
 pub const FLAGDEFAULT_predictable: bool = false;
 
 pub static FLAGDEFAULT_predictable_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_predictable);
@@ -4628,10 +4885,17 @@ pub const FLAGDEFAULT_predictable_gc_schedule: bool = false;
 
 pub static FLAGDEFAULT_predictable_gc_schedule_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_predictable_gc_schedule);
 
+//
+// Threading related flags.
+//
+
 pub const FLAGDEFAULT_single_threaded: bool = false;
 
 pub static FLAGDEFAULT_single_threaded_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_single_threaded);
 
+///
+/// Parallel and concurrent GC (Orinoco) related flags.
+///
 pub const FLAGDEFAULT_single_threaded_gc: bool = false;
 
 pub static FLAGDEFAULT_single_threaded_gc_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_single_threaded_gc);
@@ -4694,10 +4958,35 @@ pub const FLAGDEFAULT_is_standalone_d8_shell: bool = false;
 
 pub static FLAGDEFAULT_is_standalone_d8_shell_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_is_standalone_d8_shell);
 
+/// Runs a program as security POC. This mode is used to determine whether a bug
+/// in a program is a security problem. V8 supports many different configurations
+/// and modes that are sometimes incomplete or incompatible. The flag aims at
+/// providing guidance on what is actually considered a security issue. The flag
+/// must be passed as first argument.
+///
+/// Note: The mode may be insufficient and/or incomplete. Passing this flag does
+/// not guarantee a bug will be classified as a valid vulnerability. The V8 team
+/// reserves the right to make the final determination on security impact during
+/// triage. See docs/security/triaging.md.
+/// Note: Unsafe-flag implications for `run_as_security_poc` and
+/// `run_as_sandbox_security_poc` are defined near `disallow_unsafe_flags` above
+/// so they take effect before `DISALLOW_UNSAFE_FLAG` implications.
 pub const FLAGDEFAULT_run_as_security_poc: bool = false;
 
 pub static FLAGDEFAULT_run_as_security_poc_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_run_as_security_poc);
 
+/// Runs a program as sandbox security POC. This mode is used to determine
+/// whether a bug in a program can lead to a sandbox violation. The mode enables
+/// the memory corruption APIs and as such allows to directly modify untrusted V8
+/// heap contents. V8 supports many different configurations and modes that are
+/// sometimes incomplete or incompatible. The flag aims at providing guidance on
+/// what is actually considered a security issue. The flag must be passed as
+/// first argument.
+///
+/// Note: The mode may be insufficient and/or incomplete. Passing this flag does
+/// not guarantee a bug will be classified as a valid vulnerability. The V8 team
+/// reserves the right to make the final determination on security impact during
+/// triage. See docs/security/triaging.md.
 pub const FLAGDEFAULT_run_as_sandbox_security_poc: bool = false;
 
 pub static FLAGDEFAULT_run_as_sandbox_security_poc_: rt::Const<bool> =

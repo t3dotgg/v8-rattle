@@ -135,7 +135,7 @@ impl shared_ptr<Program, *mut Program> {
     #[inline]
     pub unsafe fn new_Program_0(__p: *mut Program) -> Self {
         let mut hold = unique_ptr_Program::new_165(__p);
-        let ___hold = rt::guard(&raw mut hold);
+        let _hold = rt::guard(&raw mut hold);
         let this = Self {
             __ptr_: __p,
             __cntrl_: rt::new_at(
@@ -162,15 +162,18 @@ impl shared_ptr<Program, *const Program> {
     }
 }
 
+//
+// std::allocate_shared and std::make_shared
+//
+
 pub unsafe fn __allocate_shared_impl_b5d5(
     __alloc: allocator<RarityState>,
     __args: *const RarityState_Params,
 ) -> shared_ptr<RarityState, *mut RarityState> {
     rt::local!(guard, __allocation_guard_cfb1);
     __allocation_guard_cfb1::__Cr_ctor_T_usize_52_dbd29::<RarityState>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_cfb1::__get(guard);
-    __shared_ptr_emplace::<RarityState, 288>::ctor_Params_ref(p_1, __alloc, __args);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<RarityState, 288>::ctor_Params_ref(__allocation_guard_cfb1::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_cfb1::__release_ptr(guard);
     shared_ptr::<RarityState, *mut RarityState>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<RarityState, 288>,

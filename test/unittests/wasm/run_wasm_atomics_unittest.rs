@@ -8602,6 +8602,11 @@ pub unsafe fn RunWasm_AtomicFence(execution_tier: TestExecutionTier) {
     rt::local!(r, wasm_WasmRunner_2f23b<u32>);
     wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, execution_tier);
     let _r = rt::guard(r);
+    // Note that this test specifically doesn't use a shared memory, as the fence
+    // instruction does not target a particular linear memory. It may occur in
+    // modules which declare no memory, or a non-shared memory, without causing a
+    // validation error.
+
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
@@ -8836,13 +8841,14 @@ impl RunWasmAtomicsTest_RunWasmTurbofan_AtomicStoreNoConsideredEffectful_Test {
 }
 
 pub unsafe fn RunWasm_AtomicStoreNoConsideredEffectful(execution_tier: TestExecutionTier) {
+    // Use {Load} instead of {TrappingLoad}.
     rt::local!(scope_wasm_enforce_bounds_checks0, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_wasm_enforce_bounds_checks0,
         &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
         true,
     );
-    let ___scope_wasm_enforce_bounds_checks0 = rt::guard(scope_wasm_enforce_bounds_checks0);
+    let _scope_wasm_enforce_bounds_checks0 = rt::guard(scope_wasm_enforce_bounds_checks0);
     rt::local!(r, wasm_WasmRunner_2f23b<u32>);
     wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, execution_tier);
     let _r = rt::guard(r);
@@ -8882,13 +8888,14 @@ pub unsafe fn RunWasm_AtomicStoreNoConsideredEffectful(execution_tier: TestExecu
 }
 
 pub unsafe fn RunNoEffectTest(execution_tier: TestExecutionTier, wasm_op: WasmOpcode) {
+    // Use {Load} instead of {TrappingLoad}.
     rt::local!(scope_wasm_enforce_bounds_checks1, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_wasm_enforce_bounds_checks1,
         &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
         true,
     );
-    let ___scope_wasm_enforce_bounds_checks1 = rt::guard(scope_wasm_enforce_bounds_checks1);
+    let _scope_wasm_enforce_bounds_checks1 = rt::guard(scope_wasm_enforce_bounds_checks1);
     rt::local!(r, wasm_WasmRunner_2f23b<u32>);
     wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, execution_tier);
     let _r = rt::guard(r);
@@ -9583,13 +9590,14 @@ impl RunWasmAtomicsTest_RunWasmTurbofan_AtomicCompareExchangeNoConsideredEffectf
 }
 
 pub unsafe fn RunWasm_AtomicCompareExchangeNoConsideredEffectful(execution_tier: TestExecutionTier) {
+    // Use {Load} instead of {TrappingLoad}.
     rt::local!(scope_wasm_enforce_bounds_checks2, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_wasm_enforce_bounds_checks2,
         &raw mut (*v8_flags.p()).wasm_enforce_bounds_checks,
         true,
     );
-    let ___scope_wasm_enforce_bounds_checks2 = rt::guard(scope_wasm_enforce_bounds_checks2);
+    let _scope_wasm_enforce_bounds_checks2 = rt::guard(scope_wasm_enforce_bounds_checks2);
     rt::local!(r, wasm_WasmRunner_2f23b<u32>);
     wasm_WasmRunner_2f23b::<u32>::wasm_ctor_TestExecutionTier_91_74aa3(r, execution_tier);
     let _r = rt::guard(r);

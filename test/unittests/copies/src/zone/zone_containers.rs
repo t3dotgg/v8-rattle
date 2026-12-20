@@ -16,26 +16,26 @@ use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAs
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_dae9;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_u32_Hash_u32_bae3;
 
-// A drop-in replacement for std::vector that uses a Zone for its allocations,
-// and (contrary to a std::vector subclass with custom allocator) gives us
-// precise control over its implementation and performance characteristics.
-//
-// When working on this code, keep the following rules of thumb in mind:
-// - Everything between {data_} and {end_} (exclusive) is a live instance of T.
-//   When writing to these slots, use the {CopyingOverwrite} or
-//   {MovingOverwrite} helpers.
-// - Everything between {end_} (inclusive) and {capacity_} (exclusive) is
-//   considered uninitialized memory. When writing to these slots, use the
-//   {CopyToNewStorage} or {MoveToNewStorage} helpers. Obviously, also use
-//   these helpers to initialize slots in newly allocated backing stores.
-// - When shrinking, call ~T on all slots between the new and the old position
-//   of {end_} to maintain the above invariant. Also call ~T on all slots in
-//   discarded backing stores.
-// - The interface offered by {ZoneVector} should be a subset of
-//   {std::vector}'s API, so that calling code doesn't need to be aware of
-//   ZoneVector's implementation details and can assume standard C++ behavior.
-//   (It's okay if we don't support everything that std::vector supports; we
-//   can fill such gaps when use cases arise.)
+/// A drop-in replacement for std::vector that uses a Zone for its allocations,
+/// and (contrary to a std::vector subclass with custom allocator) gives us
+/// precise control over its implementation and performance characteristics.
+///
+/// When working on this code, keep the following rules of thumb in mind:
+/// - Everything between {data_} and {end_} (exclusive) is a live instance of T.
+///   When writing to these slots, use the {CopyingOverwrite} or
+///   {MovingOverwrite} helpers.
+/// - Everything between {end_} (inclusive) and {capacity_} (exclusive) is
+///   considered uninitialized memory. When writing to these slots, use the
+///   {CopyToNewStorage} or {MoveToNewStorage} helpers. Obviously, also use
+///   these helpers to initialize slots in newly allocated backing stores.
+/// - When shrinking, call ~T on all slots between the new and the old position
+///   of {end_} to maintain the above invariant. Also call ~T on all slots in
+///   discarded backing stores.
+/// - The interface offered by {ZoneVector} should be a subset of
+///   {std::vector}'s API, so that calling code doesn't need to be aware of
+///   ZoneVector's implementation details and can assume standard C++ behavior.
+///   (It's okay if we don't support everything that std::vector supports; we
+///   can fill such gaps when use cases arise.)
 impl rt::Destroy for ZoneVector<CopyAssignable> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ZoneVector<CopyAssignable>) { ZoneVector::<CopyAssignable>::internal_dtor_43d6a(this) }
@@ -52,8 +52,8 @@ impl rt::Destroy for ZoneVector<NotAssignable> {
 }
 
 impl ZoneVector<CopyAssignable> {
-    // Constructs a new vector and fills it with {size} elements, each
-    // having the value {def}.
+    /// Constructs a new vector and fills it with {size} elements, each
+    /// having the value {def}.
     #[inline]
     pub unsafe fn new_usize_CopyAssignable_Zone_ptr(size: usize, def: *mut CopyAssignable, zone: *mut Zone) -> Self {
         let mut this = Self {
@@ -76,8 +76,8 @@ impl ZoneVector<CopyAssignable> {
         this
     }
 
-    // Constructs a new vector and fills it with the contents of the given
-    // initializer list.
+    /// Constructs a new vector and fills it with the contents of the given
+    /// initializer list.
     #[inline]
     pub unsafe fn new_initializer_list_CopyAssignable(list: initializer_list<CopyAssignable>, zone: *mut Zone) -> Self {
         let mut this = Self {
@@ -131,12 +131,14 @@ impl ZoneVector<CopyAssignable> {
         if !(*this).data_.is_null() {}
     }
 
-    // Assignment operators.
+    /// Assignment operators.
     #[inline]
     pub unsafe fn internal_op_assign_ZoneVector_CopyAssignable_ref_29260(
         this: *mut Self,
         other: *const Self,
     ) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
         let mut src = (*other).data_;
         if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
             let mut dst = (*this).data_;
@@ -187,6 +189,7 @@ impl ZoneVector<CopyAssignable> {
         this: *mut Self,
         other: *mut Self,
     ) -> *mut Self {
+        // Self-assignment would cause undefined behavior, and is probably a bug.
         // Move-assigning vectors from different zones would have surprising
         // lifetime semantics regardless of how we choose to implement it (keep
         // the old zone? Take the new zone?).
@@ -447,7 +450,7 @@ impl ZoneVector<CopyAssignable> {
         let index = rt::ptr_diff(pos, (*this).data_) as usize;
         let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
         if Self::capacity(this) < Self::size(this).wrapping_add(count) {
-            *assignable = 0;
+            *assignable = 0; // Fresh memory is not assignable (must be constructed).
             let old_data = (*this).data_;
             let old_end = (*this).end_;
             let old_size = Self::size(this);
@@ -505,6 +508,8 @@ impl ZoneVector<CopyAssignable> {
                 src = src.sub(1);
                 Self::MoveToNewStorage_CopyAssignable_ptr_CopyAssignable_ptr(this, dst, src);
             }
+            // Move (by assignment) elements into previously used area. This is
+            // "DEFG" in "case 2" in the example above.
             while src as *const CopyAssignable > pos {
                 dst = dst.sub(1);
                 src = src.sub(1);
@@ -631,6 +636,8 @@ impl ZoneVector<MoveAssignable> {
         this: *mut Self,
         other: *const Self,
     ) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
         let mut src = (*other).data_;
         if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
             let mut dst = (*this).data_;
@@ -675,6 +682,7 @@ impl ZoneVector<MoveAssignable> {
         this: *mut Self,
         other: *mut Self,
     ) -> *mut Self {
+        // Self-assignment would cause undefined behavior, and is probably a bug.
         // Move-assigning vectors from different zones would have surprising
         // lifetime semantics regardless of how we choose to implement it (keep
         // the old zone? Take the new zone?).
@@ -950,7 +958,7 @@ impl ZoneVector<MoveAssignable> {
         let index = rt::ptr_diff(pos, (*this).data_) as usize;
         let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
         if Self::capacity(this) < Self::size(this).wrapping_add(count) {
-            *assignable = 0;
+            *assignable = 0; // Fresh memory is not assignable (must be constructed).
             let old_data = (*this).data_;
             let old_end = (*this).end_;
             let old_size = Self::size(this);
@@ -1008,6 +1016,8 @@ impl ZoneVector<MoveAssignable> {
                 src = src.sub(1);
                 Self::MoveToNewStorage_MoveAssignable_ptr_MoveAssignable_ptr(this, dst, src);
             }
+            // Move (by assignment) elements into previously used area. This is
+            // "DEFG" in "case 2" in the example above.
             while src as *const MoveAssignable > pos {
                 dst = dst.sub(1);
                 src = src.sub(1);
@@ -1143,6 +1153,8 @@ impl ZoneVector<NotAssignable> {
         this: *mut Self,
         other: *const Self,
     ) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
         let mut src = (*other).data_;
         if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
             let mut dst = (*this).data_;
@@ -1187,6 +1199,7 @@ impl ZoneVector<NotAssignable> {
         this: *mut Self,
         other: *mut Self,
     ) -> *mut Self {
+        // Self-assignment would cause undefined behavior, and is probably a bug.
         // Move-assigning vectors from different zones would have surprising
         // lifetime semantics regardless of how we choose to implement it (keep
         // the old zone? Take the new zone?).
@@ -1458,7 +1471,7 @@ impl ZoneVector<NotAssignable> {
         let index = rt::ptr_diff(pos, (*this).data_) as usize;
         let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
         if Self::capacity(this) < Self::size(this).wrapping_add(count) {
-            *assignable = 0;
+            *assignable = 0; // Fresh memory is not assignable (must be constructed).
             let old_data = (*this).data_;
             let old_end = (*this).end_;
             let old_size = Self::size(this);
@@ -1516,6 +1529,8 @@ impl ZoneVector<NotAssignable> {
                 src = src.sub(1);
                 Self::MoveToNewStorage_NotAssignable_ptr_NotAssignable_ptr(this, dst, src);
             }
+            // Move (by assignment) elements into previously used area. This is
+            // "DEFG" in "case 2" in the example above.
             while src as *const NotAssignable > pos {
                 dst = dst.sub(1);
                 src = src.sub(1);
@@ -1611,10 +1626,10 @@ impl ZoneAbslFlatHashMap_ae9c {
     }
 }
 
-// A wrapper subclass for absl::flat_hash_set to make it easy to construct one
-// that uses a zone allocator. If you want to use a user-defined type as key
-// (K), you'll need to define a AbslHashValue function for it (see
-// https://abseil.io/docs/cpp/guides/hash).
+/// A wrapper subclass for absl::flat_hash_set to make it easy to construct one
+/// that uses a zone allocator. If you want to use a user-defined type as key
+/// (K), you'll need to define a AbslHashValue function for it (see
+/// https://abseil.io/docs/cpp/guides/hash).
 impl rt::Destroy for ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32 {
     #[inline(always)]
     unsafe fn destroy(this: *mut ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32) {

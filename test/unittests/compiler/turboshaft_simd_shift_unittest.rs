@@ -37,6 +37,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 
 pub unsafe fn SimdIsSupported() -> bool { CpuFeatures::SupportsSimd128() }
 
+/// Tests for I8x16ShrS (8-bit lane signed right shift)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
@@ -102,7 +103,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
                 .base,
             7,
         )
-        .base;
+        .base; // lane_size - 1 for 8-bit lane
         let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Simd128Shift_V_Simd128_V_Word32_Kind_497d1(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, V::<WordWithBits<128>>::new_OpIndex(input), V::<WordWithBits<32>>::new_OpIndex(shift), simd128_shift_op_kind::kI8x16ShrS).base;
         RawMachineAssemblerTester_i32::Store(m, machine_representation::kSimd128, dst_ptr, result, kNoWriteBarrier);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(
@@ -152,6 +153,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Tests for I8x16ShrS (8-bit lane signed right shift)
     }
 }
 
@@ -571,6 +573,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
     }
 }
 
+/// Tests for I16x8ShrS (16-bit lane signed right shift)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
@@ -636,7 +639,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
                 .base,
             15,
         )
-        .base;
+        .base; // lane_size - 1 for 16-bit lane
         let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Simd128Shift_V_Simd128_V_Word32_Kind_497d1(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, V::<WordWithBits<128>>::new_OpIndex(input), V::<WordWithBits<32>>::new_OpIndex(shift), simd128_shift_op_kind::kI16x8ShrS).base;
         RawMachineAssemblerTester_i32::Store(m, machine_representation::kSimd128, dst_ptr, result, kNoWriteBarrier);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(
@@ -686,6 +689,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Tests for I16x8ShrS (16-bit lane signed right shift)
     }
 }
 
@@ -1106,6 +1110,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
     }
 }
 
+/// Tests for I32x4ShrS (32-bit lane signed right shift)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
@@ -1171,7 +1176,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
                 .base,
             31,
         )
-        .base;
+        .base; // lane_size - 1 for 32-bit lane
         let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Simd128Shift_V_Simd128_V_Word32_Kind_497d1(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, V::<WordWithBits<128>>::new_OpIndex(input), V::<WordWithBits<32>>::new_OpIndex(shift), simd128_shift_op_kind::kI32x4ShrS).base;
         RawMachineAssemblerTester_i32::Store(m, machine_representation::kSimd128, dst_ptr, result, kNoWriteBarrier);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(
@@ -1221,6 +1226,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Tests for I32x4ShrS (32-bit lane signed right shift)
     }
 }
 
@@ -1640,6 +1646,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
     }
 }
 
+/// Tests for I64x2ShrS (64-bit lane signed right shift)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
@@ -1705,7 +1712,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
                 .base,
             63,
         )
-        .base;
+        .base; // lane_size - 1 for 64-bit lane
         let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Simd128Shift_V_Simd128_V_Word32_Kind_497d1(&raw mut (*m).base_Assembler_LoadStoreSimplificationReducer.base_LoadStoreSimplificationReducer_f9ee.base.base.base, V::<WordWithBits<128>>::new_OpIndex(input), V::<WordWithBits<32>>::new_OpIndex(shift), simd128_shift_op_kind::kI64x2ShrS).base;
         RawMachineAssemblerTester_i32::Store(m, machine_representation::kSimd128, dst_ptr, result, kNoWriteBarrier);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_379c>>::turboshaft_Return_OpIndex_98461(
@@ -1755,6 +1762,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Tests for I64x2ShrS (64-bit lane signed right shift)
     }
 }
 

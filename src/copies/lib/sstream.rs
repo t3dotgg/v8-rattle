@@ -44,13 +44,15 @@ impl stringbuf {
             &raw mut (*this).__str_,
             string::get_allocator(&raw const (*this).__str_),
         );
-        let ___result = rt::guard(ret);
+        let _result = rt::guard(ret);
         string::__Cr_resize_usize_e5ae4(ret, pos.wrapping_add(view.size()));
         string::erase_usize(ret, 0, pos);
         Self::__init_buf_ptrs(this);
-        core::mem::forget(___result);
+        core::mem::forget(_result);
     }
 }
+
+// Class template basic_istringstream [istringstream]
 
 #[repr(C)]
 #[derive(Clone, Copy)]

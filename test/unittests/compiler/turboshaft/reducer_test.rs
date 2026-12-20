@@ -3182,6 +3182,9 @@ impl TestInstance {
             )
             .base,
         );
+        // TODO(nicohartmann@): Parameters, Context, Locals, Accumulator if
+        // necessary.
+
         let function_info = Zone::internal_New_T_102_41a51::<FrameStateFunctionInfo>(
             (*this).zone_,
             FrameStateFunctionInfo::new(

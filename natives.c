@@ -169,6 +169,10 @@ extern char v8r_ecb62229be5677b2[];
 void* address_of_v8r_ecb62229be5677b2(void) { return v8r_ecb62229be5677b2; }
 #ifdef RT_LIBRARY
 // Hidden, since a program can load several such libraries.
-__attribute__((visibility("hidden"))) void rt_start_library(void);
-__attribute__((constructor)) static void start_library(void) { rt_start_library(); }
+__attribute__((visibility("hidden"))) unsigned long rt_first_call(void);
+__attribute__((visibility("hidden"))) void rt_library_begins(unsigned long), rt_start_library(void);
+__attribute__((constructor)) static void start_library(void) {
+    rt_library_begins(rt_first_call());
+    rt_start_library();
+}
 #endif

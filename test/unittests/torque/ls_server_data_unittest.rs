@@ -612,6 +612,7 @@ impl LanguageServer_GotoTypeDefinitionNoDataForFile_Test {
             string::ctor_0(t_1.p(), c"test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::AddSource(t_1.live())
         };
+        // Regression test, this step should not crash.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_optional_SourcePosition_0(
@@ -708,6 +709,10 @@ impl LanguageServer_GotoTypeDefinitionNoDataForFile_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// TODO(almuthanna): This test was skipped because it causes a crash when it is
+// ran on Fuchsia. This issue should be solved later on
+// Ticket: https://crbug.com/1028617
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LanguageServer_GotoLabelDefinitionInSignature_Test {
@@ -750,6 +755,9 @@ impl LanguageServer_GotoLabelDefinitionInSignature_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const LanguageServer_GotoLabelDefinitionInSignature_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(almuthanna): This test was skipped because it causes a crash when it is
+        // ran on Fuchsia. This issue should be solved later on
+        // Ticket: https://crbug.com/1028617
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1064,6 +1072,10 @@ impl LanguageServer_GotoLabelDefinitionInTryBlock_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// TODO(almuthanna): This test was skipped because it causes a crash when it is
+// ran on Fuchsia. This issue should be solved later on
+// Ticket: https://crbug.com/1028617
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LanguageServer_GotoDefinitionClassSuperType_Test {
@@ -1106,6 +1118,9 @@ impl LanguageServer_GotoDefinitionClassSuperType_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const LanguageServer_GotoDefinitionClassSuperType_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(almuthanna): This test was skipped because it causes a crash when it is
+        // ran on Fuchsia. This issue should be solved later on
+        // Ticket: https://crbug.com/1028617
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

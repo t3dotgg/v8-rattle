@@ -132,7 +132,7 @@ impl BlockingCompilationJob {
     #[inline]
     pub unsafe fn Signal(this: *mut Self) { Semaphore::Signal(&raw mut (*this).semaphore_); }
 
-    // OptimiziedCompilationJob implementation.
+    /// OptimiziedCompilationJob implementation.
     #[inline]
     pub unsafe fn PrepareJobImpl(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
         rt::fatal!(V8_Fatal, c"unreachable code")

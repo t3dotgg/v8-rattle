@@ -173,6 +173,8 @@ impl VariableReducer<EmitProjectionReducer_5904> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),

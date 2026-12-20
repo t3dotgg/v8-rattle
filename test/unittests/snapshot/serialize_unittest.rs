@@ -287,8 +287,8 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
 
-// A convenience struct to simplify management of the blobs required to
-// deserialize an isolate.
+/// A convenience struct to simplify management of the blobs required to
+/// deserialize an isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StartupBlobs {
@@ -311,8 +311,8 @@ impl StartupBlobs {
     }
 }
 
-// TestSerializer is used for testing isolate serialization.
-// Kept in v8::internal to match `friend class TestSerializer` in Isolate.
+/// TestSerializer is used for testing isolate serialization.
+/// Kept in v8::internal to match `friend class TestSerializer` in Isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestSerializer {
@@ -347,9 +347,9 @@ impl TestSerializer {
         v8_isolate
     }
 
-    // Wraps v8::Isolate::New, but with a test isolate under the hood.
-    // Allows flexibility to bootstrap with or without snapshot even when
-    // the production Isolate class has one or the other behavior baked in.
+    /// Wraps v8::Isolate::New, but with a test isolate under the hood.
+    /// Allows flexibility to bootstrap with or without snapshot even when
+    /// the production Isolate class has one or the other behavior baked in.
     #[inline]
     pub unsafe fn NewIsolate_CreateParams_ref(params: *const Isolate_CreateParams) -> *mut Isolate {
         let kEnableSerializer = false;
@@ -386,7 +386,7 @@ impl TestSerializer {
         v8_isolate
     }
 
-    // Creates an Isolate instance configured for testing.
+    /// Creates an Isolate instance configured for testing.
     #[inline]
     pub unsafe fn NewIsolate(with_serializer: bool) -> *mut Isolate {
         let isolate = crate::src::execution::isolate::Isolate::New();
@@ -555,7 +555,7 @@ pub unsafe fn WritePayload(ret: *mut UniqueArray<u8, *const u8>, payload: base_V
     }
 }
 
-// Convenience wrapper around the convenience wrapper.
+/// Convenience wrapper around the convenience wrapper.
 pub unsafe fn CreateSnapshotDataBlob(embedded_source: *const i8) -> StartupData {
     let data = CreateSnapshotDataBlobInternal(
         snapshot_creator_function_code_handling::kClear,
@@ -598,6 +598,8 @@ pub unsafe fn Serialize(ret: *mut StartupBlobs, isolate: *mut Isolate) {
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMemoryReducingMajorGCs(i_isolate);
     }
+    // Note this effectively reimplements Snapshot::Create, keep in sync.
+
     rt::local!(safepoint, SafepointScope);
     SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
         safepoint,
@@ -1732,6 +1734,10 @@ pub unsafe fn SerializeCustomContext(
                     Utils::OpenPersistent::<Context>(&raw const env.base).internal_op_deref_const_2e33d(),
                     SourceLocation::CurrentIfDebug(),
                 );
+            // On purpose we do not reset the global context here --- env.Reset() ---
+            // so that it is found below, during heap verification at the GC before
+            // isolate disposal.
+
             rt::local!(safepoint, SafepointScope);
             SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
                 safepoint,
@@ -1827,6 +1833,7 @@ pub unsafe fn SerializeCustomContext(
         // At this point, the heap must be in a consistent state and this GC must
         // not crash, even with the live handle to the global environment.
         InvokeMajorGC(i_isolate);
+        // We reset the global context, before isolate disposal.
     }
     Isolate::Dispose(isolate);
 }
@@ -3350,7 +3357,7 @@ impl UninitializedSerializeTest_SnapshotChecksum_Test {
         DisableEmbeddedBlobRefcounting();
         let data1 = CreateSnapshotDataBlob(source1);
         rt::check!(Snapshot::VerifyChecksum(&raw const data1), V8_Fatal, c"i::Snapshot::VerifyChecksum(&data1)");
-        *(data1.data as *mut i8).add(142) = *data1.data.add(142) ^ 4;
+        *(data1.data as *mut i8).add(142) = *data1.data.add(142) ^ 4; // Flip a bit.
         rt::check!(!Snapshot::VerifyChecksum(&raw const data1), V8_Fatal, c"!i::Snapshot::VerifyChecksum(&data1)");
         if !(data1.data as *mut i8).is_null() {
             rt::operator_delete(data1.data as *mut rt::c_void);
@@ -3433,6 +3440,8 @@ pub unsafe fn serialize_unittest_SerializeInternalFields_Local_Object_i32_void_p
     data: *mut rt::c_void,
 ) -> StartupData {
     if data == 2000usize as *mut rt::c_void {
+        // Used for SnapshotCreatorTemplates test. We check that none of the fields
+        // have been cleared yet.
         rt::check!(
             !crate::include::v8_object::Object::GetAlignedPointerFromInternalField(
                 Local::<crate::include::v8_object::Object>::op_arrow(&raw const holder),
@@ -3639,6 +3648,7 @@ pub unsafe fn TypedArrayTestHelper(
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             crate::include::v8_snapshot::DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
+        // We do not expect any embedder data.
         rt::check!(vector_InternalFieldData_ptr::empty(deserialized_data.p()), V8_Fatal, c"deserialized_data.empty()");
         rt::local!(c_scope, Context_Scope);
         Context_Scope::ctor(c_scope, context);
@@ -5030,6 +5040,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArray_Test
                 CompileRun(isolate, code);
                 TestInt32Expectations(isolate, expectations);
                 let mut buffer = GetBufferFromTypedArray(isolate, CompileRun(isolate, c"x".as_ptr()));
+                // The resulting buffer should be on-heap.
                 rt::check!(
                     JSArrayBuffer::IsEmpty(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     V8_Fatal,
@@ -5081,6 +5092,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArray_Test
             let _c_scope = rt::guard(c_scope);
             TestInt32Expectations(isolate, expectations);
             let mut buffer = GetBufferFromTypedArray(isolate, CompileRun(isolate, c"x".as_ptr()));
+            // The resulting buffer should be on-heap.
             rt::check!(
                 JSArrayBuffer::IsEmpty(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 V8_Fatal,
@@ -5093,6 +5105,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArray_Test
                 c"buffer->IsEmpty()"
             );
             buffer = GetBufferFromTypedArray(isolate, CompileRun(isolate, c"z".as_ptr()));
+            // The resulting buffer should be off-heap.
             rt::check!(
                 !JSArrayBuffer::IsEmpty(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 V8_Fatal,
@@ -6146,6 +6159,8 @@ impl UninitializedSerializeTest_SnapshotDataBlobWithWarmup_Test {
             rt::local!(c_scope, Context_Scope);
             Context_Scope::ctor(c_scope, context);
             let _c_scope = rt::guard(c_scope);
+            // Running the warmup script has effect on whether functions are
+            // pre-compiled, but does not pollute the context.
             rt::check!(IsCompiled(isolate, c"Math.abs".as_ptr()), V8_Fatal, c"IsCompiled(isolate, \"Math.abs\")");
             rt::check!(IsCompiled(isolate, c"String.raw".as_ptr()), V8_Fatal, c"IsCompiled(isolate, \"String.raw\")");
             rt::check!(
@@ -6300,6 +6315,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobWithWarmup_Test {
             rt::local!(c_scope, Context_Scope);
             Context_Scope::ctor(c_scope, context);
             let _c_scope = rt::guard(c_scope);
+            // Running the warmup script has effect on whether functions are
+            // pre-compiled, but does not pollute the context.
             rt::check!(IsCompiled(isolate, c"f".as_ptr()), V8_Fatal, c"IsCompiled(isolate, \"f\")");
             rt::check!(IsCompiled(isolate, c"Math.abs".as_ptr()), V8_Fatal, c"IsCompiled(isolate, \"Math.abs\")");
             rt::check!(!IsCompiled(isolate, c"g".as_ptr()), V8_Fatal, c"!IsCompiled(isolate, \"g\")");
@@ -7248,7 +7265,7 @@ impl SerializeTest_CodeSerializerWithProfiler_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -7310,6 +7327,8 @@ impl SerializeTest_CodeSerializerWithProfiler_Test {
             ScriptCompiler::kConsumeCodeCache,
             script_compiler_in_memory_cache_result::kMiss,
         );
+        // Since the profiler is now enabled, source positions should be collected
+        // after deserialization.
         rt::check!(
             BytecodeArray::HasSourcePositionTable(
                 SharedFunctionInfo::GetBytecodeArray_Isolate(
@@ -7377,7 +7396,7 @@ pub unsafe fn TestCodeSerializerOnePlusOneImpl(
     rt::local!(context_scope, Context_Scope);
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
-    CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+    CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
     let _scope = rt::scoped(HandleScope::new(v8_isolate));
     let source: *const i8 = c"1 + 1".as_ptr();
     let orig_source = Factory::NewStringFromUtf8(
@@ -7585,6 +7604,7 @@ impl SerializeTest_CodeSerializerOnePlusOne_Test {
     }
 }
 
+/// See bug v8:9122
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTest_CodeSerializerOnePlusOneWithInterpretedFramesNativeStack_Test {
@@ -7629,6 +7649,7 @@ impl SerializeTest_CodeSerializerOnePlusOneWithInterpretedFramesNativeStack_Test
         *(this as *mut *const rt::Table) =
             &raw const SerializeTest_CodeSerializerOnePlusOneWithInterpretedFramesNativeStack_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // See bug v8:9122
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9288,7 +9309,7 @@ impl SerializeTest_CodeSerializerInternalizedString_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -9524,7 +9545,7 @@ impl SerializeTest_CodeSerializerLargeCodeObject_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -9572,6 +9593,8 @@ impl SerializeTest_CodeSerializerLargeCodeObject_Test {
             ScriptCompiler::kNoCompileOptions,
             script_compiler_in_memory_cache_result::kMiss,
         );
+        // The object may end up in LO_SPACE or TRUSTED_LO_SPACE depending on whether
+        // the sandbox is enabled.
         rt::check!(Heap::InSpace(crate::src::execution::isolate::Isolate::heap(isolate), SharedFunctionInfo::abstract_code(orig.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate).base, LO_SPACE) || Heap::InSpace(crate::src::execution::isolate::Isolate::heap(isolate), SharedFunctionInfo::abstract_code(orig.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate).base, TRUSTED_LO_SPACE), V8_Fatal, c"isolate->heap()->InSpace(orig->abstract_code(isolate), LO_SPACE) || isolate->heap()->InSpace(orig->abstract_code(isolate), TRUSTED_LO_SPACE)");
         let copy: DirectHandle<SharedFunctionInfo> = {
             rt::local!(no_compile_expected, DisallowCompilation);
@@ -9728,7 +9751,7 @@ impl SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test {
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
         let heap = crate::src::execution::isolate::Isolate::heap(isolate);
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -9794,6 +9817,8 @@ impl SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test {
             ScriptCompiler::kNoCompileOptions,
             script_compiler_in_memory_cache_result::kMiss,
         );
+        // The object may end up in LO_SPACE or TRUSTED_LO_SPACE depending on whether
+        // the sandbox is enabled.
         rt::check!(Heap::InSpace(heap, SharedFunctionInfo::abstract_code(orig.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate).base, LO_SPACE) || Heap::InSpace(heap, SharedFunctionInfo::abstract_code(orig.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate).base, TRUSTED_LO_SPACE), V8_Fatal, c"heap->InSpace(orig->abstract_code(isolate), LO_SPACE) || heap->InSpace(orig->abstract_code(isolate), TRUSTED_LO_SPACE)");
         // Pretend that incremental marking is on when deserialization begins.
         TestWithHeapInternals::ForceEvacuationCandidate(this as *mut TestWithHeapInternals, ec_page);
@@ -9948,7 +9973,7 @@ impl SerializeTest_CodeSerializerLargeStrings_Test {
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
         let f = crate::src::execution::isolate::Isolate::factory(isolate);
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -10120,6 +10145,7 @@ impl SerializeTest_CodeSerializerLargeStrings_Test {
             V8_Fatal,
             c"isolate->heap()->InSpace(Cast<HeapObject>(*property), LO_SPACE)"
         );
+        // Make sure we don't include the source string.
         let _cmp = CmpLTImpl_i32_i32(AlignedCachedData::length(cache), 13000000);
         rt::check!(_cmp, V8_Fatal, c"cache->length() < 13000000");
         if !cache.is_null() {
@@ -10207,7 +10233,7 @@ impl SerializeTest_CodeSerializerThreeBigStrings_Test {
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
         let f = crate::src::execution::isolate::Isolate::factory(isolate);
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -10724,7 +10750,7 @@ impl SerializeTest_CodeSerializerExternalString_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -10913,11 +10939,11 @@ impl SerializeTest_CodeSerializerExternalString_Test {
     }
 }
 
-// The addresses of these resources are registered as API external references
-// below, so that ObjectSerializer::SerializeExternalString() takes the "known
-// resource" path for the strings backed by them. This is the state an embedder
-// ends up in when it externalizes strings it also hands to the compiler, e.g.
-// builtin module sources that are later turned into a code cache.
+/// The addresses of these resources are registered as API external references
+/// below, so that ObjectSerializer::SerializeExternalString() takes the "known
+/// resource" path for the strings backed by them. This is the state an embedder
+/// ends up in when it externalizes strings it also hands to the compiler, e.g.
+/// builtin module sources that are later turned into a code cache.
 pub static kExternalCodeCacheSource: rt::Const<[i8; 45]> =
     rt::Const::new(rt::chars(b"function f() { return 'abc'; }; f() + 'def';"));
 
@@ -10943,6 +10969,9 @@ pub static external_code_cache_references: rt::ConstWords<[isize; 3], 3> = rt::C
     0usize as *const (),
 ]);
 
+/// Serializing a live cached ExternalString must leave its resource_data_
+/// (cached data pointer) external pointer handle intact, so that reads of the
+/// string's characters from generated code keep working afterwards.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTest_CodeSerializerExternalStringResourceDataRestored_Test {
@@ -11015,6 +11044,7 @@ impl UninitializedSerializeTest_CodeSerializerExternalStringResourceDataRestored
                 isolate,
                 external_code_cache_name_resource.p() as *mut String__ExternalOneByteStringResource,
             ));
+            // Only cached external strings have a resource_data_ field.
             rt::check!(
                 !ExternalString::is_uncached(
                     internal_Cast_T_SourceLocation_520_d1ea1::<crate::src::objects::string::String_, ExternalString>(
@@ -11117,6 +11147,9 @@ impl UninitializedSerializeTest_CodeSerializerExternalStringResourceDataRestored
         (*this).base.base.vptr =
             &raw const UninitializedSerializeTest_CodeSerializerExternalStringResourceDataRestored_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Serializing a live cached ExternalString must leave its resource_data_
+        // (cached data pointer) external pointer handle intact, so that reads of the
+        // string's characters from generated code keep working afterwards.
     }
 }
 
@@ -11179,6 +11212,7 @@ impl UninitializedSerializeTest_CodeSerializerExternalStringResourceDataRestored
     }
 }
 
+/// The resource of an external string is restored from the code cache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTest_CodeSerializerExternalStringRoundTrip_Test {
@@ -11361,6 +11395,7 @@ impl UninitializedSerializeTest_CodeSerializerExternalStringRoundTrip_Test {
         (*this).base.base.vptr =
             &raw const UninitializedSerializeTest_CodeSerializerExternalStringRoundTrip_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // The resource of an external string is restored from the code cache.
     }
 }
 
@@ -11470,7 +11505,7 @@ impl SerializeTest_CodeSerializerLargeExternalString_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let f = crate::src::execution::isolate::Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -11686,7 +11721,7 @@ impl SerializeTest_CodeSerializerExternalScriptName_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let f = crate::src::execution::isolate::Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
@@ -12767,7 +12802,7 @@ impl UninitializedSerializeTest_CodeSerializerFlagChange_Test {
             &raw mut (*v8_flags.p()).allow_natives_syntax,
             true,
         );
-        let _allow_natives_syntax = rt::guard(allow_natives_syntax);
+        let _allow_natives_syntax = rt::guard(allow_natives_syntax); // Flag change should trigger cache reject.
         FlagList::EnforceFlagImplications();
         {
             let _iscope = rt::scoped(Isolate_Scope::new(isolate2));
@@ -13029,7 +13064,7 @@ impl UninitializedSerializeTest_CachedDataCompatibilityCheck_Test {
                 &raw mut (*v8_flags.p()).allow_natives_syntax,
                 true,
             );
-            let _allow_natives_syntax = rt::guard(allow_natives_syntax);
+            let _allow_natives_syntax = rt::guard(allow_natives_syntax); // Flag change should trigger cache reject.
             FlagList::EnforceFlagImplications();
             rt::local!(create_params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(create_params);
@@ -13277,6 +13312,7 @@ impl UninitializedSerializeTest_CodeSerializerEmbedderString_Test {
     }
 }
 
+/// The trusted section must be part of the payload.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTest_CodeSerializerTrustedSectionLengthMismatch_Test {
@@ -13321,6 +13357,7 @@ impl SerializeTest_CodeSerializerTrustedSectionLengthMismatch_Test {
         *(this as *mut *const rt::Table) =
             &raw const SerializeTest_CodeSerializerTrustedSectionLengthMismatch_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // The trusted section must be part of the payload.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -13379,6 +13416,7 @@ impl SerializeTest_CodeSerializerTrustedSectionLengthMismatch_Test {
     }
 }
 
+/// The checksum covers the trusted section.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTest_CodeSerializerTrustedSectionBitFlip_Test {
@@ -13422,6 +13460,7 @@ impl SerializeTest_CodeSerializerTrustedSectionBitFlip_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const SerializeTest_CodeSerializerTrustedSectionBitFlip_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The checksum covers the trusted section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -13696,6 +13735,8 @@ pub unsafe fn ConsumeCodeCache(
     script
 }
 
+/// Objects from the trusted section refer to the untrusted section, and the
+/// SharedFunctionInfo and BytecodeWrapper share one export.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTest_CodeSerializerTrustedSectionRoundTrip_Test {
@@ -13739,6 +13780,8 @@ impl SerializeTest_CodeSerializerTrustedSectionRoundTrip_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const SerializeTest_CodeSerializerTrustedSectionRoundTrip_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Objects from the trusted section refer to the untrusted section, and the
+        // SharedFunctionInfo and BytecodeWrapper share one export.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -13846,6 +13889,7 @@ impl SerializeTest_CodeSerializerTrustedSectionRoundTrip_Test {
     }
 }
 
+/// The job is written as null without modifying the live object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTest_CodeSerializerUncompiledDataJob_Test {
@@ -13888,6 +13932,7 @@ impl SerializeTest_CodeSerializerUncompiledDataJob_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const SerializeTest_CodeSerializerUncompiledDataJob_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The job is written as null without modifying the live object.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -14095,6 +14140,7 @@ impl SerializeTest_CodeSerializerUncompiledDataJob_Test {
     }
 }
 
+/// InterpreterData is serialized as its bytecode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeTest_CodeSerializerInterpreterData_Test {
@@ -14137,6 +14183,7 @@ impl SerializeTest_CodeSerializerInterpreterData_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const SerializeTest_CodeSerializerInterpreterData_Test_VTABLE.0.0.slots as *const rt::Table;
+        // InterpreterData is serialized as its bytecode.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -14654,7 +14701,7 @@ pub unsafe fn CodeSerializerMergeDeserializedScript(
                 kFunctionLiteralIdTopLevel as u32,
             )
             .base
-            .GetHeapObjectAssumeWeak(),
+            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             isolate,
         );
     }
@@ -14683,6 +14730,7 @@ pub unsafe fn CodeSerializerMergeDeserializedScript(
         AlignedCachedData::dtor(cached_data);
         rt::operator_delete(cached_data as *mut rt::c_void);
     }
+    // The existing Script was reused.
     let _cmp = CmpEQImpl_T_Tagged_HeapObject_ref_424::<crate::src::objects::script::Script>(
         script.internal_op_deref_const_6bcd5(),
         SharedFunctionInfo::script(copy.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -14748,7 +14796,7 @@ impl SerializeTest_CodeSerializerMergeDeserializedScript_Test {
             WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
             ),
-            false,
+            /* retain_toplevel_sfi= */ false,
         );
     }
 }
@@ -14834,7 +14882,7 @@ impl SerializeTest_CodeSerializerMergeDeserializedScriptRetainingToplevelSfi_Tes
             WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
             ),
-            true,
+            /* retain_toplevel_sfi= */ true,
         );
     }
 }
@@ -14955,6 +15003,8 @@ impl UninitializedSerializeTest_SnapshotCreatorBlobNotCreated_Test {
                 );
                 rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             }
+            // SnapshotCreator should be destroyed just fine even when no
+            // blob is created.
         }
         FreeCurrentEmbeddedBlob();
     }
@@ -15756,8 +15806,8 @@ impl UninitializedSerializeTest_SnapshotCreatorMultipleContexts_Test {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kIntPointerTag: u16 = 28;
 
 pub static serialized_static_field: rt::Global<i32> = rt::Global::new(314);
@@ -15922,8 +15972,8 @@ pub unsafe fn start_serializable_two_byte_resource() {
     rt::at_exit!(serializable_two_byte_resource.p());
 }
 
-// Resources with the same lengths but different contents, which replace the
-// ones above in `replaced_external_references`.
+/// Resources with the same lengths but different contents, which replace the
+/// ones above in `replaced_external_references`.
 pub static replacement_one_byte_resource: rt::Global<SerializerOneByteResource> = rt::Global::zeroed();
 
 pub unsafe fn start_replacement_one_byte_resource() {
@@ -16377,6 +16427,8 @@ impl UninitializedSerializeTest_SnapshotCreatorExternalReferences_Test {
     }
 }
 
+/// Internalized strings, including external ones, are in the shared heap
+/// snapshot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test {
@@ -16458,6 +16510,7 @@ impl UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test {
                     UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test_TestBody_resource.p()
                         as *mut String__ExternalOneByteStringResource,
                 ));
+                // Using the string as a key internalizes it in place.
                 rt::check!(
                     Maybe::<bool>::v8_FromJust_d919d(
                         &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
@@ -16560,6 +16613,8 @@ impl UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test {
         (*this).base.base.vptr =
             &raw const UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Internalized strings, including external ones, are in the shared heap
+        // snapshot.
     }
 }
 
@@ -17721,6 +17776,8 @@ impl UninitializedSerializeTest_SnapshotCreatorDuplicateFunctions_Test {
     }
 }
 
+// We do not support building multiple snapshots when read-only heap is shared.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomFail1_Test {
@@ -17805,6 +17862,7 @@ impl UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomFail1_T
         (*this).base.base.vptr =
             &raw const UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomFail1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // We do not support building multiple snapshots when read-only heap is shared.
     }
 }
 
@@ -18658,6 +18716,7 @@ pub unsafe fn TestSnapshotCreatorTemplates(promote_templates_to_read_only: bool)
                     V8_Fatal,
                     c"c2->IsInt32() && c2->Int32Value(context).FromJust() == 35"
                 );
+                // Calling GetDataFromSnapshotOnce again returns an empty MaybeLocal.
                 rt::check!(
                     Isolate::GetDataFromSnapshotOnce_1962::<ObjectTemplate>(isolate, 1).IsEmpty(),
                     V8_Fatal,
@@ -18923,7 +18982,7 @@ impl UninitializedSerializeTest_SnapshotCreatorTemplatesReadOnlyPromotion_Test {
     }
 }
 
-// Data passed to callbacks.
+/// Data passed to callbacks.
 pub static serialize_internal_fields_data: rt::Global<i32> = rt::Global::new(2016);
 
 pub static serialize_context_data_data: rt::Global<i32> = rt::Global::new(2017);
@@ -19464,6 +19523,9 @@ impl UninitializedSerializeTest_SerializeContextData_Test {
             rt::operator_delete(blob.data as *mut rt::c_void);
         }
         {
+            // Check that embedder pointers set on a context serialize into a snapshot
+            // as nullptr if a context_data_serializer is not provided.
+
             let mut raw_data: [i8; 12] = const { rt::chars(b"hey hey hey") };
             let blob: StartupData = {
                 rt::local!(params, SnapshotCreatorParams);
@@ -19598,6 +19660,9 @@ impl UninitializedSerializeTest_SerializeContextData_Test {
                         V8_Fatal,
                         c"(context->GetAlignedPointerFromEmbedderData(0, kRawDataTag)) == nullptr"
                     );
+                    // Embedder pointers stored in embedder slots are always cleared during
+                    // snapshot serialization if no custom serializer/deserializer is
+                    // provided.
                     rt::check!(
                         Context::GetAlignedPointerFromEmbedderData(
                             Local::<Context>::op_arrow(&raw const context),
@@ -19816,6 +19881,9 @@ impl UninitializedSerializeTest_SerializeApiWrapperData_Test {
         let platform = V8::GetCurrentPlatform();
         let blob: StartupData;
         {
+            // Create a blob with API wrapper objects. One of the objects is marked as
+            // special which results in providing a tag via embedder callbacks.
+
             rt::local!(params, SnapshotCreatorParams);
             SnapshotCreatorParams::ctor(params, std::ptr::null::<isize>(), std::ptr::null::<StartupData>());
             let _params = rt::guard(params);
@@ -19942,6 +20010,8 @@ impl UninitializedSerializeTest_SerializeApiWrapperData_Test {
             rt::check!(_cmp, V8_Fatal, c"special_objects_encountered == 1");
         }
         {
+            // Initialize an Isolate from the blob.
+
             rt::local!(params, Isolate_CreateParams);
             Isolate_CreateParams::ctor(params);
             let _params_2 = rt::guard(params);
@@ -21845,7 +21915,9 @@ impl UninitializedSerializeTest_SnapshotCreatorSerializeInterceptorInOldSpace_Te
                     None,
                     None,
                     None,
-                    Local::<Data>::new_T_373::<String_>(v8_str(isolate, c"test".as_ptr())),
+                    Local::<Data>::new_T_373::<String_>(
+                        /* Stop it from being promoted to RO space. */ v8_str(isolate, c"test".as_ptr()),
+                    ),
                     property_handler_flags::kHasNoSideEffect,
                 );
                 ObjectTemplate::SetHandler(
@@ -21941,7 +22013,7 @@ impl UninitializedSerializeTest_SnapshotCreatorSerializeInterceptorInOldSpace_Te
                     V8_Fatal,
                     c"i_isolate->heap()->InOldSpace( i_isolate->global_object()->GetNamedInterceptor())"
                 );
-                ExpectInt32(isolate, c"x".as_ptr(), 2016);
+                ExpectInt32(isolate, c"x".as_ptr(), 2016); // Check deserialized getter.
                 // Check the unset interceptors.
                 CompileRun(
                     isolate,
@@ -22140,6 +22212,7 @@ impl UninitializedSerializeTest_ReinitializeHashSeedJSCollectionRehashable_Test 
         let isolate = Isolate::New(create_params);
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+            // Check that rehashing has been performed.
             let _cmp = CmpEQImpl_usize_usize(
                 1337,
                 HashSeed::new_Isolate_ptr(isolate as *mut crate::src::execution::isolate::Isolate).seed(),
@@ -22353,6 +22426,7 @@ impl UninitializedSerializeTest_ReinitializeHashSeedNameToIndexRehashable_Test {
         let isolate = Isolate::New(create_params);
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+            // Check that rehashing has been performed.
             let _cmp = CmpEQImpl_usize_usize(
                 1337,
                 HashSeed::new_Isolate_ptr(isolate as *mut crate::src::execution::isolate::Isolate).seed(),
@@ -22538,6 +22612,7 @@ impl UninitializedSerializeTest_ReinitializeHashSeedRehashable_Test {
                 Context_Scope::ctor(context_scope, context);
                 let _context_scope = rt::guard(context_scope);
                 // Create dictionary mode object.
+                // Test rehashing of transition arrays.
                 CompileRun(isolate, c"var a = new Array(10000);%NormalizeElements(a);a[133] = 1;a[177] = 2;a[971] = 3;a[7997] = 4;a[2111] = 5;var o = {};%OptimizeObjectForAddingMultipleProperties(o, 3);o.a = 1;o.b = 2;o.c = 3;var p = { foo: 1 };p = JSON.parse('{\"foo\": {\"x\": 1}}');".as_ptr());
                 let i_a = Utils::OpenDirectHandle_Data_ptr(
                     Local::<Value>::op_deref(&CompileRun(isolate, c"a".as_ptr())) as *const Data,
@@ -22602,6 +22677,7 @@ impl UninitializedSerializeTest_ReinitializeHashSeedRehashable_Test {
         let isolate = Isolate::New(create_params);
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+            // Check that rehashing has been performed.
             let _cmp = CmpEQImpl_usize_usize(
                 1337,
                 HashSeed::new_Isolate_ptr(isolate as *mut crate::src::execution::isolate::Isolate).seed(),
@@ -24325,7 +24401,7 @@ pub unsafe fn CheckInfosAreWeak(
             i,
         );
         let mut heap_object = Tagged_HeapObject::new();
-        rt::check!(!maybe_object.base.GetHeapObjectIfWeak_Isolate_ptr(isolate, &raw mut heap_object) || (maybe_object.base.GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object) && IsUndefined_Tagged_HeapObject(heap_object)) || Is_SharedFunctionInfo_HeapObject(heap_object) || Is_ScopeInfo_HeapObject(heap_object), V8_Fatal, c"!maybe_object.GetHeapObjectIfWeak(isolate, &heap_object) || (maybe_object.GetHeapObjectIfStrong(&heap_object) && IsUndefined(heap_object)) || Is<SharedFunctionInfo>(heap_object) || Is<ScopeInfo>(heap_object)");
+        rt::check!(!maybe_object.base.GetHeapObjectIfWeak_Isolate_ptr::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(isolate, &raw mut heap_object) || (maybe_object.base.GetHeapObjectIfStrong::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object) && IsUndefined_Tagged_HeapObject(heap_object)) || Is_SharedFunctionInfo_HeapObject(heap_object) || Is_ScopeInfo_HeapObject(heap_object), V8_Fatal, c"!maybe_object.GetHeapObjectIfWeak(isolate, &heap_object) || (maybe_object.GetHeapObjectIfStrong(&heap_object) && IsUndefined(heap_object)) || Is<SharedFunctionInfo>(heap_object) || Is<ScopeInfo>(heap_object)");
         if maybe_object.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             no_of_weak = no_of_weak.wrapping_add(1);
         }
@@ -24809,7 +24885,7 @@ impl SerializeTest_CachedFunctionHostDefinedOption_Test {
         let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(i_isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(i_isolate)); // Disable same-isolate code cache.
         Isolate::SetHostImportModuleDynamicallyCallback(isolate, Some(TestHostDefinedOptionFromCachedScript_plain));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let source = v8_str(isolate, c"return import(x)".as_ptr());
@@ -24824,16 +24900,16 @@ impl SerializeTest_CachedFunctionHostDefinedOption_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(v8_str(isolate, c"test_hdo".as_ptr())),
-            0,
-            0,
-            false,
-            -1,
-            Local::<Value>::new(),
-            false,
-            false,
-            false,
-            Local::<Data>::new_T_373::<PrimitiveArray>(hdo),
+            Local::<Value>::new_T_373::<String_>(/* resource_name */ v8_str(isolate, c"test_hdo".as_ptr())),
+            /* resource_line_offset */ 0,
+            /* resource_column_offset */ 0,
+            /* resource_is_shared_cross_origin */ false,
+            /* script_id */ -1,
+            /* source_map_url */ Local::<Value>::new(),
+            /* resource_is_opaque */ false,
+            /* is_wasm */ false,
+            /* is_module */ false,
+            Local::<Data>::new_T_373::<PrimitiveArray>(/* host_defined_options */ hdo),
         );
         let cache: *mut ScriptCompiler_CachedData = {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -24996,7 +25072,7 @@ impl SerializeTest_CachedUnboundScriptHostDefinedOption_Test {
         let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(i_isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(i_isolate)); // Disable same-isolate code cache.
         Isolate::SetHostImportModuleDynamicallyCallback(isolate, Some(TestHostDefinedOptionFromCachedScript_plain));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let source = v8_str(isolate, c"globalThis.foo =import('foo')".as_ptr());
@@ -25010,16 +25086,16 @@ impl SerializeTest_CachedUnboundScriptHostDefinedOption_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(v8_str(isolate, c"test_hdo".as_ptr())),
-            0,
-            0,
-            false,
-            -1,
-            Local::<Value>::new(),
-            false,
-            false,
-            false,
-            Local::<Data>::new_T_373::<PrimitiveArray>(hdo),
+            Local::<Value>::new_T_373::<String_>(/* resource_name */ v8_str(isolate, c"test_hdo".as_ptr())),
+            /* resource_line_offset */ 0,
+            /* resource_column_offset */ 0,
+            /* resource_is_shared_cross_origin */ false,
+            /* script_id */ -1,
+            /* source_map_url */ Local::<Value>::new(),
+            /* resource_is_opaque */ false,
+            /* is_wasm */ false,
+            /* is_module */ false,
+            Local::<Data>::new_T_373::<PrimitiveArray>(/* host_defined_options */ hdo),
         );
         let cache: *mut ScriptCompiler_CachedData = {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -25200,7 +25276,7 @@ impl SerializeTest_CachedModuleScriptFunctionHostDefinedOption_Test {
         let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(i_isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(i_isolate)); // Disable same-isolate code cache.
         Isolate::SetHostImportModuleDynamicallyCallback(isolate, Some(TestHostDefinedOptionFromCachedScript_plain));
         let _scope = rt::scoped(HandleScope::new(isolate));
         let source = v8_str(isolate, c"globalThis.foo = import('foo')".as_ptr());
@@ -25214,16 +25290,16 @@ impl SerializeTest_CachedModuleScriptFunctionHostDefinedOption_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(v8_str(isolate, c"test_hdo".as_ptr())),
-            0,
-            0,
-            false,
-            -1,
-            Local::<Value>::new(),
-            false,
-            false,
-            true,
-            Local::<Data>::new_T_373::<PrimitiveArray>(hdo),
+            Local::<Value>::new_T_373::<String_>(/* resource_name */ v8_str(isolate, c"test_hdo".as_ptr())),
+            /* resource_line_offset */ 0,
+            /* resource_column_offset */ 0,
+            /* resource_is_shared_cross_origin */ false,
+            /* script_id */ -1,
+            /* source_map_url */ Local::<Value>::new(),
+            /* resource_is_opaque */ false,
+            /* is_wasm */ false,
+            /* is_module */ true,
+            Local::<Data>::new_T_373::<PrimitiveArray>(/* host_defined_options */ hdo),
         );
         let cache: *mut ScriptCompiler_CachedData = {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -25400,7 +25476,7 @@ impl SerializeTest_CachedCompileFunction_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -25566,7 +25642,7 @@ impl SerializeTest_InvalidCachedCompileFunction_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -25613,6 +25689,7 @@ impl SerializeTest_InvalidCachedCompileFunction_Test {
             ));
             // Check that the cached data can be re-created.
             fun_cache = ScriptCompiler::CreateCodeCacheForFunction(fun);
+            // Check that the cached data without wrapped arguments is rejected.
             rt::check!(
                 (*ScriptCompiler_Source::GetCachedData(&raw const script_source)).rejected,
                 V8_Fatal,
@@ -25676,6 +25753,7 @@ impl SerializeTest_InvalidCachedCompileFunction_Test {
             ));
             // Check that the cached data can be re-created.
             script_cache = ScriptCompiler::CreateCodeCache(script);
+            // Check that the cached data with wrapped arguments is rejected.
             rt::check!(
                 (*ScriptCompiler_Source::GetCachedData(&raw const script_source)).rejected,
                 V8_Fatal,
@@ -26451,8 +26529,8 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
     }
 }
 
-// Use a 600-character string (> ConsString::kMinLength == 13) so
-// ConsString flattening and SlicedString handling are exercised.
+/// Use a 600-character string (> ConsString::kMinLength == 13) so
+/// ConsString flattening and SlicedString handling are exercised.
 pub const SerializeTest_CodeCacheSha256SourceHash_Test_TestBody_kPartLength: i32 = 300;
 
 pub const SerializeTest_CodeCacheSha256SourceHash_Test_TestBody_kTotalLength: i32 = 300 * 2;
@@ -26506,7 +26584,7 @@ impl SerializeTest_CachedCompileFunctionRespectsEager_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
-        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate));
+        CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(isolate)); // Disable same-isolate code cache.
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
@@ -26561,6 +26639,7 @@ impl SerializeTest_CachedCompileFunctionRespectsEager_Test {
                     Utils::OpenHandle_Data_ptr(Local::<Value>::op_deref(&raw const fun) as *const Data, false),
                     SourceLocation::CurrentIfDebug(),
                 );
+                // Function should be compiled iff kEagerCompile was used.
                 let _cmp = CmpEQImpl_bool_bool(
                     SharedFunctionInfo::is_compiled(
                         JSFunction::shared(i_fun.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
@@ -27875,7 +27954,7 @@ impl UninitializedSerializeTest_SerializeWeakRootArrayConstantsLeak_Test {
                     c"elem0.IsWeak()"
                 );
                 let _cmp = CmpEQImpl_e672(
-                    elem0.base.GetHeapObjectAssumeWeak(),
+                    elem0.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     crate::src::execution::isolate::Isolate::root(i_isolate, root_index::kHeapNumberMap),
                 );
                 rt::check!(

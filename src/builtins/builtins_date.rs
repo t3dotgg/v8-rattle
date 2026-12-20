@@ -45,6 +45,9 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 
+// -----------------------------------------------------------------------------
+// ES6 section 20.3 Date Objects
+
 pub unsafe fn SetLocalDateValue(isolate: *mut Isolate, date: DirectHandle<JSDate>, mut time_val: f64) -> Tagged_Object {
     if time_val >= -DateCache::kMaxTimeBeforeUTCInMs as f64 && time_val <= DateCache::kMaxTimeBeforeUTCInMs as f64 {
         time_val = DateCache::ToUTC(Isolate::date_cache(isolate), rt::f64_to_isize(time_val)) as f64;
@@ -77,7 +80,9 @@ pub unsafe fn SetDateValue(isolate: *mut Isolate, date: DirectHandle<JSDate>, mu
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma262/#sec-date-constructor
     pub unsafe fn DateConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma262/#sec-date-constructor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateConstructor(args, isolate).base.ptr()
     }
@@ -90,8 +95,8 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
         rt::local!(buffer, SmallVector_i8_128);
         ToDateString(buffer, time_val, Isolate::date_cache(isolate), to_date_string_mode::kLocalDateAndTime);
         let _buffer = rt::guard(buffer);
-        let mut result__ = Handle::<String_>::new();
-        let isolate__ = isolate;
+        let mut result = Handle::<String_>::new();
+        let isolate_2 = isolate;
         if !Factory::NewStringFromUtf8(
             Isolate::factory(isolate),
             basic_string_view::<i8, char_traits_i8>::new_T(
@@ -100,13 +105,13 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
             ),
             allocation_type::kYoung,
         )
-        .internal_To_T_const_80_722a3(&raw mut result__)
+        .internal_To_T_const_80_722a3(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
-        return Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base);
     }
     // [Construct]
     let argc = args.length().wrapping_sub(1);
@@ -131,12 +136,12 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
                     .op_arrow(),
             );
         } else {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             if !Object::ToPrimitive_Object_DirectHandle(isolate, value, to_primitive_hint::kDefault)
                 .internal_To_T_const_289_0bbc7(&raw mut value)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                 );
             }
             if IsString(value.internal_op_deref_const_1a7e3()) {
@@ -148,12 +153,12 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
                     ),
                 );
             } else {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, value)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut value)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
                 time_val = Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3());
@@ -161,21 +166,21 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
         }
     } else {
         let mut year_object = DirectHandle::<Object>::new();
-        let isolate___4 = isolate;
+        let isolate_5 = isolate;
         if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(1))
             .internal_To_T_const_85_94851::<Object>(&raw mut year_object)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
             );
         }
         let mut month_object = DirectHandle::<Object>::new();
-        let isolate___5 = isolate;
+        let isolate_6 = isolate;
         if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(2))
             .internal_To_T_const_85_94851::<Object>(&raw mut month_object)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
             );
         }
         let mut year = Object::NumberValue_Tagged_Object(year_object.internal_op_deref_const_1a7e3());
@@ -187,56 +192,56 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
         let mut ms: f64 = 0.0;
         if argc >= 3 {
             let mut date_object = DirectHandle::<Object>::new();
-            let isolate___6 = isolate;
+            let isolate_7 = isolate;
             if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(3))
                 .internal_To_T_const_85_94851::<Object>(&raw mut date_object)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
                 );
             }
             date = Object::NumberValue_Tagged_Object(date_object.internal_op_deref_const_1a7e3());
             if argc >= 4 {
                 let mut hours_object = DirectHandle::<Object>::new();
-                let isolate___7 = isolate;
+                let isolate_8 = isolate;
                 if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(4))
                     .internal_To_T_const_85_94851::<Object>(&raw mut hours_object)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___7).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_8).exception().base.base.base,
                     );
                 }
                 hours = Object::NumberValue_Tagged_Object(hours_object.internal_op_deref_const_1a7e3());
                 if argc >= 5 {
                     let mut minutes_object = DirectHandle::<Object>::new();
-                    let isolate___8 = isolate;
+                    let isolate_9 = isolate;
                     if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(5))
                         .internal_To_T_const_85_94851::<Object>(&raw mut minutes_object)
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
                         );
                     }
                     minutes = Object::NumberValue_Tagged_Object(minutes_object.internal_op_deref_const_1a7e3());
                     if argc >= 6 {
                         let mut seconds_object = DirectHandle::<Object>::new();
-                        let isolate___9 = isolate;
+                        let isolate_10 = isolate;
                         if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(6))
                             .internal_To_T_const_85_94851::<Object>(&raw mut seconds_object)
                         {
                             return Tagged_Object::new_TaggedImpl_1_usize(
-                                ReadOnlyRoots::new_Isolate_ptr(isolate___9).exception().base.base.base,
+                                ReadOnlyRoots::new_Isolate_ptr(isolate_10).exception().base.base.base,
                             );
                         }
                         seconds = Object::NumberValue_Tagged_Object(seconds_object.internal_op_deref_const_1a7e3());
                         if argc >= 7 {
                             let mut ms_object = DirectHandle::<Object>::new();
-                            let isolate___10 = isolate;
+                            let isolate_11 = isolate;
                             if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(7))
                                 .internal_To_T_const_85_94851::<Object>(&raw mut ms_object)
                             {
                                 return Tagged_Object::new_TaggedImpl_1_usize(
-                                    ReadOnlyRoots::new_Isolate_ptr(isolate___10).exception().base.base.base,
+                                    ReadOnlyRoots::new_Isolate_ptr(isolate_11).exception().base.base.base,
                                 );
                             }
                             ms = Object::NumberValue_Tagged_Object(ms_object.internal_op_deref_const_1a7e3());
@@ -260,18 +265,20 @@ pub unsafe fn Builtin_Impl_DateConstructor(args: BuiltinArguments, isolate: *mut
             time_val = f64::NAN;
         }
     }
-    let mut result___2 = DirectHandle::<JSDate>::new();
-    let isolate___11 = isolate;
-    if !JSDate::New(isolate, target, new_target, time_val).internal_To_T_const_289_0bbc7(&raw mut result___2) {
+    let mut result_2 = DirectHandle::<JSDate>::new();
+    let isolate_12 = isolate;
+    if !JSDate::New(isolate, target, new_target, time_val).internal_To_T_const_289_0bbc7(&raw mut result_2) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___11).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_12).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result___2.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.3.1 Date.now ( )
     pub unsafe fn DateNow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.3.1 Date.now ( )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateNow(args, isolate).base.ptr()
     }
@@ -288,7 +295,9 @@ pub unsafe fn Builtin_Impl_DateNow(args: BuiltinArguments, isolate: *mut Isolate
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.3.2 Date.parse ( string )
     pub unsafe fn DateParse(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.3.2 Date.parse ( string )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateParse(args, isolate).base.ptr()
     }
@@ -297,12 +306,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DateParse(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut string = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, args.atOrUndefined(isolate, 1))
         .internal_To_T_const_85_50569(&raw mut string)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     FactoryBase::<Factory>::NewNumber::<0>(
@@ -314,7 +323,9 @@ pub unsafe fn Builtin_Impl_DateParse(args: BuiltinArguments, isolate: *mut Isola
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.3.4 Date.UTC (year,month,date,hours,minutes,seconds,ms)
     pub unsafe fn DateUTC(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.3.4 Date.UTC (year,month,date,hours,minutes,seconds,ms)
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateUTC(args, isolate).base.ptr()
     }
@@ -332,78 +343,78 @@ pub unsafe fn Builtin_Impl_DateUTC(args: BuiltinArguments, isolate: *mut Isolate
     let mut ms: f64 = 0.0;
     if argc >= 1 {
         let mut year_object = DirectHandle::<Object>::new();
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(1))
             .internal_To_T_const_85_94851::<Object>(&raw mut year_object)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
         year = Object::NumberValue_Tagged_Object(year_object.internal_op_deref_const_1a7e3());
         if argc >= 2 {
             let mut month_object = DirectHandle::<Object>::new();
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(2))
                 .internal_To_T_const_85_94851::<Object>(&raw mut month_object)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                 );
             }
             month = Object::NumberValue_Tagged_Object(month_object.internal_op_deref_const_1a7e3());
             if argc >= 3 {
                 let mut date_object = DirectHandle::<Object>::new();
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(3))
                     .internal_To_T_const_85_94851::<Object>(&raw mut date_object)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
                 date = Object::NumberValue_Tagged_Object(date_object.internal_op_deref_const_1a7e3());
                 if argc >= 4 {
                     let mut hours_object = DirectHandle::<Object>::new();
-                    let isolate___4 = isolate;
+                    let isolate_5 = isolate;
                     if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(4))
                         .internal_To_T_const_85_94851::<Object>(&raw mut hours_object)
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
                         );
                     }
                     hours = Object::NumberValue_Tagged_Object(hours_object.internal_op_deref_const_1a7e3());
                     if argc >= 5 {
                         let mut minutes_object = DirectHandle::<Object>::new();
-                        let isolate___5 = isolate;
+                        let isolate_6 = isolate;
                         if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(5))
                             .internal_To_T_const_85_94851::<Object>(&raw mut minutes_object)
                         {
                             return Tagged_Object::new_TaggedImpl_1_usize(
-                                ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+                                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
                             );
                         }
                         minutes = Object::NumberValue_Tagged_Object(minutes_object.internal_op_deref_const_1a7e3());
                         if argc >= 6 {
                             let mut seconds_object = DirectHandle::<Object>::new();
-                            let isolate___6 = isolate;
+                            let isolate_7 = isolate;
                             if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(6))
                                 .internal_To_T_const_85_94851::<Object>(&raw mut seconds_object)
                             {
                                 return Tagged_Object::new_TaggedImpl_1_usize(
-                                    ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+                                    ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
                                 );
                             }
                             seconds = Object::NumberValue_Tagged_Object(seconds_object.internal_op_deref_const_1a7e3());
                             if argc >= 7 {
                                 let mut ms_object = DirectHandle::<Object>::new();
-                                let isolate___7 = isolate;
+                                let isolate_8 = isolate;
                                 if !Object::ToNumber_Object_Handle(isolate, args.at::<Object>(7))
                                     .internal_To_T_const_85_94851::<Object>(&raw mut ms_object)
                                 {
                                     return Tagged_Object::new_TaggedImpl_1_usize(
-                                        ReadOnlyRoots::new_Isolate_ptr(isolate___7).exception().base.base.base,
+                                        ReadOnlyRoots::new_Isolate_ptr(isolate_8).exception().base.base.base,
                                     );
                                 }
                                 ms = Object::NumberValue_Tagged_Object(ms_object.internal_op_deref_const_1a7e3());
@@ -432,7 +443,9 @@ pub unsafe fn Builtin_Impl_DateUTC(args: BuiltinArguments, isolate: *mut Isolate
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.20 Date.prototype.setDate ( date )
     pub unsafe fn DatePrototypeSetDate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.20 Date.prototype.setDate ( date )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetDate(args, isolate).base.ptr()
     }
@@ -441,12 +454,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetDate(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -467,10 +480,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetDate(args: BuiltinArguments, isolate:
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, value).internal_To_T_const_289_76f8d::<Object>(&raw mut value) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     if isnan_f64(time_val) {
@@ -494,7 +507,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetDate(args: BuiltinArguments, isolate:
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.21 Date.prototype.setFullYear (year, month, date)
     pub unsafe fn DatePrototypeSetFullYear(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.21 Date.prototype.setFullYear (year, month, date)
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetFullYear(args, isolate).base.ptr()
     }
@@ -503,12 +518,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetFullYear(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -529,10 +544,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetFullYear(args: BuiltinArguments, isol
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let argc = args.length().wrapping_sub(1);
     let mut year = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, year).internal_To_T_const_289_76f8d::<Object>(&raw mut year) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let year_double = Object::NumberValue_Tagged_Object(year.internal_op_deref_const_1a7e3());
@@ -559,21 +574,21 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetFullYear(args: BuiltinArguments, isol
     }
     if argc >= 2 {
         let mut month = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, month).internal_To_T_const_289_76f8d::<Object>(&raw mut month)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         month_double = Object::NumberValue_Tagged_Object(month.internal_op_deref_const_1a7e3());
         if argc >= 3 {
             let mut day = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             if !Object::ToNumber_Object_DirectHandle(isolate, day).internal_To_T_const_289_76f8d::<Object>(&raw mut day)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
                 );
             }
             day_double = Object::NumberValue_Tagged_Object(day.internal_op_deref_const_1a7e3());
@@ -584,7 +599,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetFullYear(args: BuiltinArguments, isol
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.22 Date.prototype.setHours(hour, min, sec, ms)
     pub unsafe fn DatePrototypeSetHours(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.22 Date.prototype.setHours(hour, min, sec, ms)
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetHours(args, isolate).base.ptr()
     }
@@ -593,12 +610,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetHours(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -620,10 +637,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetHours(args: BuiltinArguments, isolate
     let argc = args.length().wrapping_sub(1);
     let mut hour = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, hour).internal_To_T_const_289_76f8d::<Object>(&raw mut hour) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let h = Object::NumberValue_Tagged_Object(hour.internal_op_deref_const_1a7e3());
@@ -632,10 +649,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetHours(args: BuiltinArguments, isolate
     let mut milli = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     if argc >= 2 {
         let mut min = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, min).internal_To_T_const_289_76f8d::<Object>(&raw mut min) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         m = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -643,11 +660,11 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetHours(args: BuiltinArguments, isolate
         ));
         if argc >= 3 {
             let mut sec = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             if !Object::ToNumber_Object_DirectHandle(isolate, sec).internal_To_T_const_289_76f8d::<Object>(&raw mut sec)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
                 );
             }
             s = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -655,12 +672,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetHours(args: BuiltinArguments, isolate
             ));
             if argc >= 4 {
                 let mut ms = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(4));
-                let isolate___5 = isolate;
+                let isolate_6 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, ms)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut ms)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
                     );
                 }
                 milli = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -694,11 +711,13 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetHours(args: BuiltinArguments, isolate
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.23 Date.prototype.setMilliseconds(ms)
     pub unsafe fn DatePrototypeSetMilliseconds(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // ES6 section 20.3.4.23 Date.prototype.setMilliseconds(ms)
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetMilliseconds(args, isolate).base.ptr()
     }
@@ -710,12 +729,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetMilliseconds(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -736,10 +755,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetMilliseconds(
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let mut ms = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, ms).internal_To_T_const_289_76f8d::<Object>(&raw mut ms) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     if isnan_f64(time_val) {
@@ -762,7 +781,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetMilliseconds(
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.24 Date.prototype.setMinutes ( min, sec, ms )
     pub unsafe fn DatePrototypeSetMinutes(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.24 Date.prototype.setMinutes ( min, sec, ms )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetMinutes(args, isolate).base.ptr()
     }
@@ -771,12 +792,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetMinutes(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -798,20 +819,20 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetMinutes(args: BuiltinArguments, isola
     let argc = args.length().wrapping_sub(1);
     let mut min = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, min).internal_To_T_const_289_76f8d::<Object>(&raw mut min) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let mut s = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     let mut milli = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     if argc >= 2 {
         let mut sec = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, sec).internal_To_T_const_289_76f8d::<Object>(&raw mut sec) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         s = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -819,10 +840,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetMinutes(args: BuiltinArguments, isola
         ));
         if argc >= 3 {
             let mut ms = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             if !Object::ToNumber_Object_DirectHandle(isolate, ms).internal_To_T_const_289_76f8d::<Object>(&raw mut ms) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
                 );
             }
             milli = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -854,7 +875,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetMinutes(args: BuiltinArguments, isola
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.25 Date.prototype.setMonth ( month, date )
     pub unsafe fn DatePrototypeSetMonth(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.25 Date.prototype.setMonth ( month, date )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetMonth(args, isolate).base.ptr()
     }
@@ -863,12 +886,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetMonth(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -890,19 +913,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetMonth(args: BuiltinArguments, isolate
     let argc = args.length().wrapping_sub(1);
     let mut month = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(this_date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, month).internal_To_T_const_289_76f8d::<Object>(&raw mut month) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let mut dt = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     if argc >= 2 {
         let mut date = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, date).internal_To_T_const_289_76f8d::<Object>(&raw mut date) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         dt = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -931,7 +954,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetMonth(args: BuiltinArguments, isolate
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.26 Date.prototype.setSeconds ( sec, ms )
     pub unsafe fn DatePrototypeSetSeconds(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.26 Date.prototype.setSeconds ( sec, ms )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetSeconds(args, isolate).base.ptr()
     }
@@ -940,12 +965,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetSeconds(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -967,19 +992,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetSeconds(args: BuiltinArguments, isola
     let argc = args.length().wrapping_sub(1);
     let mut sec = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, sec).internal_To_T_const_289_76f8d::<Object>(&raw mut sec) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let mut milli = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     if argc >= 2 {
         let mut ms = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, ms).internal_To_T_const_289_76f8d::<Object>(&raw mut ms) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         milli = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -1011,7 +1036,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetSeconds(args: BuiltinArguments, isola
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.27 Date.prototype.setTime ( time )
     pub unsafe fn DatePrototypeSetTime(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.27 Date.prototype.setTime ( time )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetTime(args, isolate).base.ptr()
     }
@@ -1020,12 +1047,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetTime(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1045,10 +1072,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetTime(args: BuiltinArguments, isolate:
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, value).internal_To_T_const_289_76f8d::<Object>(&raw mut value) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let value_double = Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3());
@@ -1076,7 +1103,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetTime(args: BuiltinArguments, isolate:
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.28 Date.prototype.setUTCDate ( date )
     pub unsafe fn DatePrototypeSetUTCDate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.28 Date.prototype.setUTCDate ( date )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetUTCDate(args, isolate).base.ptr()
     }
@@ -1085,12 +1114,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetUTCDate(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1111,10 +1140,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCDate(args: BuiltinArguments, isola
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, value).internal_To_T_const_289_76f8d::<Object>(&raw mut value) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     if isnan_f64(time_val) {
@@ -1137,11 +1166,13 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCDate(args: BuiltinArguments, isola
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.29 Date.prototype.setUTCFullYear (year, month, date)
     pub unsafe fn DatePrototypeSetUTCFullYear(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // ES6 section 20.3.4.29 Date.prototype.setUTCFullYear (year, month, date)
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetUTCFullYear(args, isolate).base.ptr()
     }
@@ -1150,12 +1181,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetUTCFullYear(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1176,10 +1207,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCFullYear(args: BuiltinArguments, i
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let argc = args.length().wrapping_sub(1);
     let mut year = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, year).internal_To_T_const_289_76f8d::<Object>(&raw mut year) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let year_double = Object::NumberValue_Tagged_Object(year.internal_op_deref_const_1a7e3());
@@ -1205,21 +1236,21 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCFullYear(args: BuiltinArguments, i
     }
     if argc >= 2 {
         let mut month = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, month).internal_To_T_const_289_76f8d::<Object>(&raw mut month)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         month_double = Object::NumberValue_Tagged_Object(month.internal_op_deref_const_1a7e3());
         if argc >= 3 {
             let mut day = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             if !Object::ToNumber_Object_DirectHandle(isolate, day).internal_To_T_const_289_76f8d::<Object>(&raw mut day)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
                 );
             }
             day_double = Object::NumberValue_Tagged_Object(day.internal_op_deref_const_1a7e3());
@@ -1230,7 +1261,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCFullYear(args: BuiltinArguments, i
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.30 Date.prototype.setUTCHours(hour, min, sec, ms)
     pub unsafe fn DatePrototypeSetUTCHours(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.30 Date.prototype.setUTCHours(hour, min, sec, ms)
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetUTCHours(args, isolate).base.ptr()
     }
@@ -1239,12 +1272,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetUTCHours(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1266,10 +1299,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCHours(args: BuiltinArguments, isol
     let argc = args.length().wrapping_sub(1);
     let mut hour = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, hour).internal_To_T_const_289_76f8d::<Object>(&raw mut hour) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let h = Object::NumberValue_Tagged_Object(hour.internal_op_deref_const_1a7e3());
@@ -1278,10 +1311,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCHours(args: BuiltinArguments, isol
     let mut milli = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     if argc >= 2 {
         let mut min = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, min).internal_To_T_const_289_76f8d::<Object>(&raw mut min) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         m = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -1289,11 +1322,11 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCHours(args: BuiltinArguments, isol
         ));
         if argc >= 3 {
             let mut sec = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             if !Object::ToNumber_Object_DirectHandle(isolate, sec).internal_To_T_const_289_76f8d::<Object>(&raw mut sec)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
                 );
             }
             s = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -1301,12 +1334,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCHours(args: BuiltinArguments, isol
             ));
             if argc >= 4 {
                 let mut ms = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(4));
-                let isolate___5 = isolate;
+                let isolate_6 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, ms)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut ms)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
                     );
                 }
                 milli = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -1339,11 +1372,13 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCHours(args: BuiltinArguments, isol
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.31 Date.prototype.setUTCMilliseconds(ms)
     pub unsafe fn DatePrototypeSetUTCMilliseconds(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // ES6 section 20.3.4.31 Date.prototype.setUTCMilliseconds(ms)
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetUTCMilliseconds(args, isolate).base.ptr()
     }
@@ -1355,12 +1390,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMilliseconds(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1381,10 +1416,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMilliseconds(
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let mut ms = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, ms).internal_To_T_const_289_76f8d::<Object>(&raw mut ms) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     if isnan_f64(time_val) {
@@ -1406,11 +1441,13 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMilliseconds(
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.32 Date.prototype.setUTCMinutes ( min, sec, ms )
     pub unsafe fn DatePrototypeSetUTCMinutes(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // ES6 section 20.3.4.32 Date.prototype.setUTCMinutes ( min, sec, ms )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetUTCMinutes(args, isolate).base.ptr()
     }
@@ -1419,12 +1456,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMinutes(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1446,20 +1483,20 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMinutes(args: BuiltinArguments, is
     let argc = args.length().wrapping_sub(1);
     let mut min = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, min).internal_To_T_const_289_76f8d::<Object>(&raw mut min) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let mut s = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     let mut milli = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     if argc >= 2 {
         let mut sec = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, sec).internal_To_T_const_289_76f8d::<Object>(&raw mut sec) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         s = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -1467,10 +1504,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMinutes(args: BuiltinArguments, is
         ));
         if argc >= 3 {
             let mut ms = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             if !Object::ToNumber_Object_DirectHandle(isolate, ms).internal_To_T_const_289_76f8d::<Object>(&raw mut ms) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
                 );
             }
             milli = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -1501,7 +1538,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMinutes(args: BuiltinArguments, is
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.31 Date.prototype.setUTCMonth ( month, date )
     pub unsafe fn DatePrototypeSetUTCMonth(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.31 Date.prototype.setUTCMonth ( month, date )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetUTCMonth(args, isolate).base.ptr()
     }
@@ -1510,12 +1549,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMonth(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1537,19 +1576,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMonth(args: BuiltinArguments, isol
     let argc = args.length().wrapping_sub(1);
     let mut month = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(this_date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, month).internal_To_T_const_289_76f8d::<Object>(&raw mut month) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let mut dt = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     if argc >= 2 {
         let mut date = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, date).internal_To_T_const_289_76f8d::<Object>(&raw mut date) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         dt = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -1577,11 +1616,13 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCMonth(args: BuiltinArguments, isol
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.34 Date.prototype.setUTCSeconds ( sec, ms )
     pub unsafe fn DatePrototypeSetUTCSeconds(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // ES6 section 20.3.4.34 Date.prototype.setUTCSeconds ( sec, ms )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetUTCSeconds(args, isolate).base.ptr()
     }
@@ -1590,12 +1631,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetUTCSeconds(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1617,19 +1658,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCSeconds(args: BuiltinArguments, is
     let argc = args.length().wrapping_sub(1);
     let mut sec = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, sec).internal_To_T_const_289_76f8d::<Object>(&raw mut sec) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let mut milli = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
     if argc >= 2 {
         let mut ms = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, ms).internal_To_T_const_289_76f8d::<Object>(&raw mut ms) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         milli = __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Object::NumberValue_Tagged_Object(
@@ -1660,7 +1701,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetUTCSeconds(args: BuiltinArguments, is
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.35 Date.prototype.toDateString ( )
     pub unsafe fn DatePrototypeToDateString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.35 Date.prototype.toDateString ( )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToDateString(args, isolate).base.ptr()
     }
@@ -1669,12 +1712,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeToDateString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1701,8 +1744,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToDateString(args: BuiltinArguments, iso
         to_date_string_mode::kLocalDate,
     );
     let _buffer = rt::guard(buffer);
-    let mut result__ = Handle::<String_>::new();
-    let isolate___2 = isolate;
+    let mut result = Handle::<String_>::new();
+    let isolate_3 = isolate;
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
@@ -1711,17 +1754,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeToDateString(args: BuiltinArguments, iso
         ),
         allocation_type::kYoung,
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.36 Date.prototype.toISOString ( )
     pub unsafe fn DatePrototypeToISOString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.36 Date.prototype.toISOString ( )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToISOString(args, isolate).base.ptr()
     }
@@ -1730,12 +1775,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeToISOString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1756,11 +1801,11 @@ pub unsafe fn Builtin_Impl_DatePrototypeToISOString(args: BuiltinArguments, isol
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let time_val = JSDate::value(date.internal_op_arrow_const_e867b().op_arrow());
     if isnan_f64(time_val) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -1772,8 +1817,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToISOString(args: BuiltinArguments, isol
     rt::local!(buffer, SmallVector_i8_128);
     ToDateString(buffer, time_val, Isolate::date_cache(isolate), to_date_string_mode::kISODateAndTime);
     let _buffer = rt::guard(buffer);
-    let mut result__ = Handle::<String_>::new();
-    let isolate___3 = isolate;
+    let mut result = Handle::<String_>::new();
+    let isolate_4 = isolate;
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
@@ -1782,17 +1827,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeToISOString(args: BuiltinArguments, isol
         ),
         allocation_type::kYoung,
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.41 Date.prototype.toString ( )
     pub unsafe fn DatePrototypeToString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.41 Date.prototype.toString ( )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToString(args, isolate).base.ptr()
     }
@@ -1801,12 +1848,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeToString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1833,8 +1880,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToString(args: BuiltinArguments, isolate
         to_date_string_mode::kLocalDateAndTime,
     );
     let _buffer = rt::guard(buffer);
-    let mut result__ = Handle::<String_>::new();
-    let isolate___2 = isolate;
+    let mut result = Handle::<String_>::new();
+    let isolate_3 = isolate;
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
@@ -1843,17 +1890,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeToString(args: BuiltinArguments, isolate
         ),
         allocation_type::kYoung,
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.42 Date.prototype.toTimeString ( )
     pub unsafe fn DatePrototypeToTimeString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.42 Date.prototype.toTimeString ( )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToTimeString(args, isolate).base.ptr()
     }
@@ -1862,12 +1911,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeToTimeString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1894,8 +1943,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTimeString(args: BuiltinArguments, iso
         to_date_string_mode::kLocalTime,
     );
     let _buffer = rt::guard(buffer);
-    let mut result__ = Handle::<String_>::new();
-    let isolate___2 = isolate;
+    let mut result = Handle::<String_>::new();
+    let isolate_3 = isolate;
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
@@ -1904,21 +1953,23 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTimeString(args: BuiltinArguments, iso
         ),
         allocation_type::kYoung,
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sup-date.prototype.tolocaledatestring
     pub unsafe fn DatePrototypeToLocaleDateString(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sup-date.prototype.tolocaledatestring
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToLocaleDateString(args, isolate).base.ptr()
     }
@@ -1932,12 +1983,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleDateString(
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kDateToLocaleDateString);
     let method_name: *const i8 = c"Date.prototype.toLocaleDateString".as_ptr();
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1956,8 +2007,14 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleDateString(
     }
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    // method_name
+    // date
+    // locales
+    // options
+    // required
+    // defaults
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_3 = isolate;
     if !JSDateTimeFormat::ToLocaleDateTime(
         isolate,
         DirectHandle::<Object>::internal_new_T_674_84c5b::<JSDate>(date),
@@ -1967,21 +2024,23 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleDateString(
         js_date_time_format_defaults_option::kDate,
         method_name,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sup-date.prototype.tolocalestring
     pub unsafe fn DatePrototypeToLocaleString(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sup-date.prototype.tolocalestring
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToLocaleString(args, isolate).base.ptr()
     }
@@ -1992,12 +2051,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleString(args: BuiltinArguments, i
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kDateToLocaleString);
     let method_name: *const i8 = c"Date.prototype.toLocaleString".as_ptr();
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2016,8 +2075,14 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleString(args: BuiltinArguments, i
     }
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    // method_name
+    // date
+    // locales
+    // options
+    // required
+    // defaults
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_3 = isolate;
     if !JSDateTimeFormat::ToLocaleDateTime(
         isolate,
         DirectHandle::<Object>::internal_new_T_674_84c5b::<JSDate>(date),
@@ -2027,21 +2092,23 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleString(args: BuiltinArguments, i
         js_date_time_format_defaults_option::kAll,
         method_name,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sup-date.prototype.tolocaletimestring
     pub unsafe fn DatePrototypeToLocaleTimeString(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sup-date.prototype.tolocaletimestring
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToLocaleTimeString(args, isolate).base.ptr()
     }
@@ -2055,12 +2122,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleTimeString(
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kDateToLocaleTimeString);
     let method_name: *const i8 = c"Date.prototype.toLocaleTimeString".as_ptr();
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2079,8 +2146,14 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleTimeString(
     }
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    // method_name
+    // date
+    // locales
+    // options
+    // required
+    // defaults
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_3 = isolate;
     if !JSDateTimeFormat::ToLocaleDateTime(
         isolate,
         DirectHandle::<Object>::internal_new_T_674_84c5b::<JSDate>(date),
@@ -2090,17 +2163,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeToLocaleTimeString(
         js_date_time_format_defaults_option::kTime,
         method_name,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.43 Date.prototype.toUTCString ( )
     pub unsafe fn DatePrototypeToUTCString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.43 Date.prototype.toUTCString ( )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToUTCString(args, isolate).base.ptr()
     }
@@ -2109,12 +2184,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeToUTCString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2141,8 +2216,8 @@ pub unsafe fn Builtin_Impl_DatePrototypeToUTCString(args: BuiltinArguments, isol
         to_date_string_mode::kUTCDateAndTime,
     );
     let _buffer = rt::guard(buffer);
-    let mut result__ = Handle::<String_>::new();
-    let isolate___2 = isolate;
+    let mut result = Handle::<String_>::new();
+    let isolate_3 = isolate;
     if !Factory::NewStringFromUtf8(
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8>::new_T(
@@ -2151,17 +2226,19 @@ pub unsafe fn Builtin_Impl_DatePrototypeToUTCString(args: BuiltinArguments, isol
         ),
         allocation_type::kYoung,
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
 impl CppBuiltin {
+    /// ES6 section B.2.4.1 Date.prototype.getYear ( )
     pub unsafe fn DatePrototypeGetYear(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section B.2.4.1 Date.prototype.getYear ( )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeGetYear(args, isolate).base.ptr()
     }
@@ -2170,12 +2247,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeGetYear(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2211,7 +2288,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeGetYear(args: BuiltinArguments, isolate:
 }
 
 impl CppBuiltin {
+    /// ES6 section B.2.4.2 Date.prototype.setYear ( year )
     pub unsafe fn DatePrototypeSetYear(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section B.2.4.2 Date.prototype.setYear ( year )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeSetYear(args, isolate).base.ptr()
     }
@@ -2220,12 +2299,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DatePrototypeSetYear(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2245,10 +2324,10 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetYear(args: BuiltinArguments, isolate:
     let date =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     let mut year = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, year).internal_To_T_const_289_76f8d::<Object>(&raw mut year) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let mut month_double: f64 = 0.0;
@@ -2284,7 +2363,9 @@ pub unsafe fn Builtin_Impl_DatePrototypeSetYear(args: BuiltinArguments, isolate:
 }
 
 impl CppBuiltin {
+    /// ES6 section 20.3.4.37 Date.prototype.toJSON ( key )
     pub unsafe fn DatePrototypeToJson(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.3.4.37 Date.prototype.toJSON ( key )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToJson(args, isolate).base.ptr()
     }
@@ -2294,21 +2375,21 @@ pub unsafe fn Builtin_Impl_DatePrototypeToJson(args: BuiltinArguments, isolate: 
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 0));
     let mut receiver_obj = DirectHandle::<JSReceiver>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToObject_Object_DirectHandle(isolate, receiver, std::ptr::null::<i8>())
         .internal_To_T_const_289_0bbc7(&raw mut receiver_obj)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     let mut primitive = DirectHandle::<Object>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToPrimitive_JSReceiver_DirectHandle(isolate, receiver_obj, to_primitive_hint::kNumber)
         .internal_To_T_const_289_0bbc7(&raw mut primitive)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     if IsNumber(primitive.internal_op_deref_const_1a7e3())
@@ -2324,7 +2405,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToJson(args: BuiltinArguments, isolate: 
             ),
         );
         let mut function = DirectHandle::<Object>::new();
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::GetProperty_Isolate_ptr(
             isolate,
             DirectHandle::<JSAny>::new_T_669::<JSReceiver>(receiver_obj),
@@ -2333,16 +2414,16 @@ pub unsafe fn Builtin_Impl_DatePrototypeToJson(args: BuiltinArguments, isolate: 
         .internal_To_T_const_85_50569(&raw mut function)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         if !IsCallable(function.internal_op_deref_const_1a7e3()) {
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             return Isolate::Throw(
-                isolate___4,
+                isolate_5,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                        Isolate::factory(isolate___4),
+                        Isolate::factory(isolate_5),
                         message_template::kCalledNonCallable,
                         name,
                     )
@@ -2354,30 +2435,32 @@ pub unsafe fn Builtin_Impl_DatePrototypeToJson(args: BuiltinArguments, isolate: 
                 false,
             );
         }
-        let mut result__ = Handle::<Object>::new();
-        let isolate___5 = isolate;
+        let mut result = Handle::<Object>::new();
+        let isolate_6 = isolate;
         if !Execution::Call(
             isolate,
             function,
             DirectHandle::<Object>::new_T_669::<JSReceiver>(receiver_obj),
             base_Vector_d161b::<DirectHandle<Object>>::new(),
         )
-        .internal_To_T_const_80_722a3(&raw mut result__)
+        .internal_To_T_const_80_722a3(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
             );
         }
-        result__.internal_op_deref_const_2e33d()
+        result.internal_op_deref_const_2e33d()
     }
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-temporal/#sec-date.prototype.totemporalinstant
     pub unsafe fn DatePrototypeToTemporalInstant(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-temporal/#sec-date.prototype.totemporalinstant
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DatePrototypeToTemporalInstant(args, isolate).base.ptr()
     }
@@ -2389,12 +2472,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTemporalInstant(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDate(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2415,7 +2498,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTemporalInstant(
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSDate>(args.receiver(), SourceLocation::CurrentIfDebug());
     // 1. Let t be ? thisTimeValue(this value).
     let mut t = DirectHandle::<BigInt>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !BigInt::FromNumber(
         isolate,
         DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
@@ -2428,12 +2511,12 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTemporalInstant(
     .internal_To_T_const_85_50569(&raw mut t)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     // 2. Let ns be ? NumberToBigInt(t) × 10^6.
     let mut ns = DirectHandle::<BigInt>::new();
-    let isolate___3 = isolate;
+    let isolate_4 = isolate;
     if !BigInt::Multiply(
         isolate,
         t,
@@ -2446,7 +2529,7 @@ pub unsafe fn Builtin_Impl_DatePrototypeToTemporalInstant(
     .internal_To_T_const_85_50569(&raw mut ns)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
     // 3. Return ! CreateTemporalInstant(ns).

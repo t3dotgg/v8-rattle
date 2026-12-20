@@ -11,10 +11,10 @@ use crate::src::copies::lib::tuple::tie_u32_u32;
 use crate::src::zone::zone::Zone;
 
 impl WordOperationTyper<32> {
-    // Performs exponential widening, which means that the number of values
-    // described by the resulting type is at least doubled with respect to the
-    // {old_type}. If {new_type} is already twice the size of {old_type},
-    // {new_type} may be returned directly.
+    /// Performs exponential widening, which means that the number of values
+    /// described by the resulting type is at least doubled with respect to the
+    /// {old_type}. If {new_type} is already twice the size of {old_type},
+    /// {new_type} may be returned directly.
     #[inline]
     pub unsafe fn WidenExponential(
         old_type: *const WordType<32>,
@@ -80,9 +80,11 @@ impl WordOperationTyper<32> {
         // If old is wrapping (and so is new).
         if Self::is_wrapping_u32(old_from, old_to) {
             if new_from < old_from {
+                // We widen the `from` (although `to` might have grown, too).
                 let result_from: u32 = u32::MAX.wrapping_sub(min_size.wrapping_sub(new_to));
                 return WordType::<32>::Range(result_from, new_to, zone);
             } else {
+                // We widen the `to`.
                 let result_to = min_size.wrapping_sub(u32::MAX.wrapping_sub(new_from));
                 return WordType::<32>::Range(new_from, result_to, zone);
             }
@@ -90,9 +92,13 @@ impl WordOperationTyper<32> {
         // If old is not wrapping, but new is.
         if Self::is_wrapping_u32(new_from, new_to) {
             if new_to < old_to {
+                // If wrapping was caused by to growing over max, grow `to` further
+                // (although `from` might have grown, too).
                 let result_to = min_size.wrapping_sub(u32::MAX.wrapping_sub(new_from));
                 return WordType::<32>::Range(new_from, result_to, zone);
             } else {
+                // If wrapping was caused by `from` growing below 0, grow `from`
+                // further.
                 let result_from: u32 = u32::MAX.wrapping_sub(min_size.wrapping_sub(new_to));
                 return WordType::<32>::Range(result_from, new_to, zone);
             }
@@ -188,9 +194,11 @@ impl WordOperationTyper<64> {
         // If old is wrapping (and so is new).
         if Self::is_wrapping_usize(old_from, old_to) {
             if new_from < old_from {
+                // We widen the `from` (although `to` might have grown, too).
                 let result_from: usize = usize::MAX.wrapping_sub(min_size.wrapping_sub(new_to));
                 return WordType::<64>::Range_usize(result_from, new_to, zone);
             } else {
+                // We widen the `to`.
                 let result_to = min_size.wrapping_sub(usize::MAX.wrapping_sub(new_from));
                 return WordType::<64>::Range_usize(new_from, result_to, zone);
             }
@@ -198,9 +206,13 @@ impl WordOperationTyper<64> {
         // If old is not wrapping, but new is.
         if Self::is_wrapping_usize(new_from, new_to) {
             if new_to < old_to {
+                // If wrapping was caused by to growing over max, grow `to` further
+                // (although `from` might have grown, too).
                 let result_to = min_size.wrapping_sub(usize::MAX.wrapping_sub(new_from));
                 return WordType::<64>::Range_usize(new_from, result_to, zone);
             } else {
+                // If wrapping was caused by `from` growing below 0, grow `from`
+                // further.
                 let result_from: usize = usize::MAX.wrapping_sub(min_size.wrapping_sub(new_to));
                 return WordType::<64>::Range_usize(result_from, new_to, zone);
             }

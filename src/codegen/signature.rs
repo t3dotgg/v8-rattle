@@ -175,7 +175,7 @@ impl<SigT: Copy, T: Copy> SignatureBuilder<SigT, T> {
     pub unsafe fn Get(this: *const Self) -> *mut SigT { (*this).sig_ }
 }
 
-// Describes the inputs and outputs of a function or call.
+/// Describes the inputs and outputs of a function or call.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Signature<T> {
@@ -198,6 +198,8 @@ impl<T: Copy> Signature<T> {
 
     #[inline]
     pub unsafe fn GetParam(this: *const Self, index: usize) -> T {
+        // If heap memory is corrupted, we may get confused about the number of
+        // parameters during compilation. These SBXCHECKs defend against that.
         let _cmp = CmpLTImpl_usize_usize(index, (*this).parameter_count_);
         rt::check!(_cmp, V8_Fatal, c"index < parameter_count_");
         *(*this).reps_.add((*this).return_count_.wrapping_add(index))
@@ -210,7 +212,7 @@ impl<T: Copy> Signature<T> {
         *(*this).reps_.add(index)
     }
 
-    // Iteration support.
+    /// Iteration support.
     #[inline]
     pub unsafe fn parameters(this: *const Self) -> base_Vector_d161b<T> {
         base_Vector_d161b::<T>::new_T_usize((*this).reps_.add((*this).return_count_), (*this).parameter_count_)
@@ -324,7 +326,7 @@ pub type FixedSizeSignature_ValueType_2 = internal_FixedSizeSignature_4f20b<Valu
 pub type FixedSizeSignature_ValueType_3 = internal_FixedSizeSignature_4f20b<ValueType, 3, 0, 3>;
 
 impl FixedSizeSignature_ValueKind_0_5 {
-    // Add return types to this signature (only allowed if there are none yet).
+    /// Add return types to this signature (only allowed if there are none yet).
     #[inline]
     pub unsafe fn Returns_ValueKind(
         ret: *mut FixedSizeSignature_ValueKind_1_5,
@@ -344,7 +346,7 @@ impl FixedSizeSignature_ValueKind_0_5 {
 }
 
 impl FixedSizeSignature_MachineType_1 {
-    // Add parameters to this signature (only allowed if there are none yet).
+    /// Add parameters to this signature (only allowed if there are none yet).
     #[inline]
     pub unsafe fn Params_MachineType_70d7(
         ret: *mut FixedSizeSignature_MachineType_1_6,
@@ -578,7 +580,9 @@ impl<const kNumReturns: usize, const kNumParams: usize, const N: usize>
     pub unsafe fn ctor_MachineType_ptr(this: *mut Self, returns: *const MachineType, params: *const MachineType) {
         *(this as *mut Signature<MachineType>) =
             Signature::<MachineType>::new(kNumReturns, kNumParams, &raw mut (*this).reps_ as *const MachineType);
-        rt::construct_array(&raw mut (*this).reps_ as *mut MachineType, N, |e_1| *e_1 = MachineType::new());
+        rt::construct_array(&raw mut (*this).reps_ as *mut MachineType, rt::len(&raw const (*this).reps_), |e_1| {
+            *e_1 = MachineType::new()
+        });
         __Cr_copy_T_T_T_128_abaf9::<MachineType>(
             returns,
             returns.add(kNumReturns),
@@ -619,7 +623,9 @@ impl<const kNumReturns: usize, const kNumParams: usize, const N: usize>
     pub unsafe fn ctor_ValueType_ptr(this: *mut Self, returns: *const ValueType, params: *const ValueType) {
         *(this as *mut Signature<ValueType>) =
             Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut (*this).reps_ as *const ValueType);
-        rt::construct_array(&raw mut (*this).reps_ as *mut ValueType, N, |e_1| *e_1 = ValueType::new());
+        rt::construct_array(&raw mut (*this).reps_ as *mut ValueType, rt::len(&raw const (*this).reps_), |e_1| {
+            *e_1 = ValueType::new()
+        });
         __Cr_copy_T_T_T_128_abaf9::<ValueType>(
             returns,
             returns.add(kNumReturns),
@@ -633,7 +639,7 @@ impl<const kNumReturns: usize, const kNumParams: usize, const N: usize>
     }
 }
 
-// Specialization for zero-sized signatures.
+/// Specialization for zero-sized signatures.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_FixedSizeSignature_bf14f<T> {
@@ -644,7 +650,7 @@ impl internal_FixedSizeSignature_bf14f<ValueKind> {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: Signature::<u8>::new(0, 0, std::ptr::null::<ValueKind>()) } }
 
-    // Add return types.
+    /// Add return types.
     #[inline]
     pub unsafe fn Returns_ValueKind_ValueKind(
         ret: *mut FixedSizeSignature_ValueKind_2,
@@ -675,7 +681,7 @@ impl internal_FixedSizeSignature_bf14f<ValueKind> {
         );
     }
 
-    // Add parameters.
+    /// Add parameters.
     #[inline]
     pub unsafe fn Params_ValueKind_4cfd(
         ret: *mut FixedSizeSignature_ValueKind_0_6,

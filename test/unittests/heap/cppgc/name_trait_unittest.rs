@@ -367,6 +367,8 @@ impl NameTraitTest_DefaultName_Test {
                 }
             }
         }
+        // The following ignores `NameProvider::SupportsCppClassNamesAsObjectNames()`
+        // and just always returns the hidden name, independent of the build support.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperSTREQ(

@@ -643,6 +643,7 @@ impl ProfilerListener {
         Self::DispatchCodeEvent(this, evt_rec);
     }
 
+    /// Invoked after a mark-sweep cycle.
     pub unsafe fn CodeSweepEvent(this: *mut Self) {
         WeakCodeRegistry::Sweep((*this).weak_code_registry_, &raw mut (*this).base_Listener);
     }
@@ -755,9 +756,10 @@ impl ProfilerListener {
                             code.internal_op_deref_const_6bcd5(),
                         );
                         let _stack = rt::guard(stack);
-                        let n_1 = vector_SourcePositionInfo::size(stack);
-                        let deopt_frames = rt::operator_new(rt::array_size::<CpuProfileDeoptFrame>(n_1, 0))
-                            as *mut CpuProfileDeoptFrame;
+                        let deopt_frames = rt::operator_new(rt::array_size::<CpuProfileDeoptFrame>(
+                            vector_SourcePositionInfo::size(stack),
+                            0,
+                        )) as *mut CpuProfileDeoptFrame;
                         let mut deopt_frame_count: i32 = 0;
                         for pos_info in rt::each(
                             vector_SourcePositionInfo::begin(stack).__i_,

@@ -303,6 +303,7 @@ impl FieldStatsCollector {
             (object_size_in_words as usize).wrapping_sub(tagged_fields_count_in_object);
         if IsJSObject_Tagged_HeapObject(host) {
             let field_stats = Self::GetInobjectFieldStats(this, HeapObject::map(host.op_arrow()));
+            // Embedder fields are already included into pointer words.
             tagged_fields_count_in_object =
                 tagged_fields_count_in_object.wrapping_sub(field_stats.embedded_fields_count_() as usize);
             *(*this).tagged_fields_count_ =
@@ -383,6 +384,8 @@ impl FieldStatsCollector {
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         rinfo: *mut RelocInfo,
     ) {
+        // InstructionStream target is most likely encoded as a relative 32-bit
+        // offset and not as a full tagged value, so there's nothing to count.
     }
 
     #[inline]
@@ -395,7 +398,9 @@ impl FieldStatsCollector {
     }
 
     #[inline]
-    pub unsafe fn VisitMapPointer(this: *mut Self, host: Tagged_HeapObject) {}
+    pub unsafe fn VisitMapPointer(this: *mut Self, host: Tagged_HeapObject) {
+        // Just do nothing, but avoid the inherited UNREACHABLE implementation.
+    }
 }
 
 #[repr(C, align(4))]
@@ -526,6 +531,9 @@ impl ObjectStats {
     }
 }
 
+/// Tell the compiler to never inline this: occasionally, the optimizer will
+/// decide to inline this and unroll the loop, making the compiled code more than
+/// 100KB larger.
 #[inline(never)]
 pub unsafe fn PrintJSONArray(array: *mut usize, len: i32) {
     PrintF(c"[ ".as_ptr(), rt::va!());
@@ -558,6 +566,8 @@ impl ObjectStats {
         );
     }
 
+    /// The following functions are excluded from inline to reduce the overall
+    /// binary size of VB. On x64 this save around 80KB.
     #[inline(never)]
     pub unsafe fn PrintInstanceTypeJSON(
         this: *mut Self,
@@ -5738,7 +5748,7 @@ impl ObjectStats {
             return;
         }
         if TaggedImpl::<1, usize>::IsInMainCageBase(&raw mut obj.base) {
-            vector_ObjectData::__Cr_emplace_back_T_1088_6fb65(
+            vector_ObjectData::__Cr_emplace_back_T_1091_6fb65(
                 &raw mut (*this).objects_main_,
                 &mut ObjectStats_ObjectData {
                     address: V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.address()),
@@ -5747,7 +5757,7 @@ impl ObjectStats {
                 },
             );
         } else if TaggedImpl::<1, usize>::IsInTrustedCageBase(&raw mut obj.base) {
-            vector_ObjectData::__Cr_emplace_back_T_1088_6fb65(
+            vector_ObjectData::__Cr_emplace_back_T_1091_6fb65(
                 &raw mut (*this).objects_trusted_,
                 &mut ObjectStats_ObjectData {
                     address: V8HeapCompressionSchemeImpl::<TrustedCage>::CompressObject(obj.address()),
@@ -5756,7 +5766,7 @@ impl ObjectStats {
                 },
             );
         } else {
-            vector_ObjectData::__Cr_emplace_back_T_1088_6fb65(
+            vector_ObjectData::__Cr_emplace_back_T_1091_6fb65(
                 &raw mut (*this).objects_code_,
                 &mut ObjectStats_ObjectData {
                     address: ExternalCodeCompressionScheme::CompressObject(obj.address()),
@@ -5884,6 +5894,9 @@ impl ObjectStatsCollectorImpl {
         );
     }
 
+    /// Blocklist for objects that should not be recorded using
+    /// VirtualObjectStats and RecordSimpleVirtualObjectStats. For recording those
+    /// objects dispatch to the low level ObjectStats::RecordObjectStats manually.
     pub unsafe fn ShouldRecordObject(
         this: *mut Self,
         obj: Tagged_HeapObject,
@@ -5914,6 +5927,7 @@ impl ObjectStatsCollectorImpl {
         true
     }
 
+    /// For HashTable it is possible to compute over allocated memory.
     pub unsafe fn RecordHashTableVirtualObjectStats<Dictionary: Copy, const N: i32>(
         this: *mut Self,
         parent: Tagged_HeapObject,
@@ -5939,6 +5953,7 @@ impl ObjectStatsCollectorImpl {
         );
     }
 
+    /// Gets size from |ob| and assumes no over allocating.
     pub unsafe fn RecordSimpleVirtualObjectStats(
         this: *mut Self,
         parent: Tagged_HeapObject,
@@ -5956,10 +5971,14 @@ impl ObjectStatsCollectorImpl {
         )
     }
 
+    /// Records space wasted for property details and value (field type) slots
+    /// in DescriptorArrays.
     pub unsafe fn RecordPotentialDescriptorArraySavingsStats(
         this: *mut Self,
         obj: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
     ) {
+        // The caller ensures that these stats were not recorded for this object yet.
+
         let mut wasted_value_slots_count = DescriptorArray::number_of_slack_descriptors(obj.op_arrow()) as i32;
         let mut range_1 = InternalIndex_Range::new(DescriptorArray::number_of_descriptors(obj.op_arrow()) as usize);
         let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
@@ -6048,6 +6067,7 @@ impl ObjectStatsCollectorImpl {
         }
     }
 
+    /// Details.
     pub unsafe fn RecordVirtualAllocationSiteDetails(
         this: *mut Self,
         site: internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>,
@@ -6063,6 +6083,7 @@ impl ObjectStatsCollectorImpl {
                 boilerplate.base,
                 object_stats_virtual_instance_type::JS_ARRAY_BOILERPLATE_TYPE,
             );
+            // Array boilerplates cannot have properties.
         } else {
             Self::RecordVirtualObjectStats(
                 this,
@@ -6293,7 +6314,7 @@ pub unsafe fn GetFeedbackSlotType(
     if maybe_obj.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
         return object_stats_virtual_instance_type::FEEDBACK_VECTOR_SLOT_OTHER_TYPE;
     }
-    let obj = maybe_obj.base.GetHeapObjectOrSmi();
+    let obj = maybe_obj.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
     match kind {
         feedback_slot_kind::kCall => {
             if obj.base.op_eq::<1>(
@@ -6711,6 +6732,8 @@ impl ObjectStatsCollectorImpl {
     }
 
     pub unsafe fn RecordVirtualMapDetails(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+        // TODO(mlippautz): map->dependent_code(): DEPENDENT_CODE_TYPE.
+
         // For Map we want to distinguish between various different states
         // to get a better picture of what's going on in MapSpace. This
         // method computes the virtual instance type to use for a given map,
@@ -6759,12 +6782,14 @@ impl ObjectStatsCollectorImpl {
                 map.base,
                 object_stats_virtual_instance_type::MAP_STABLE_TYPE,
             );
+        } else {
+            // This will be logged as MAP_TYPE in Phase2.
         }
+        // V8_ENABLE_WEBASSEMBLY
         let mut array = internal_Tagged_c3d49::<DescriptorArray, Tagged_HeapObject>::new();
         if Map::owns_descriptors(map.op_arrow()) && !IsAnyWasmObjectMap(map) && {
             array = Map::instance_descriptors(map.op_arrow());
-            let this_1 = &raw const array.base.base;
-            (*this_1).op_ne::<1>(ReadOnlyRoots::new((*this).heap_).empty_descriptor_array().base.base.base)
+            array.base.base.op_ne::<1>(ReadOnlyRoots::new((*this).heap_).empty_descriptor_array().base.base.base)
         } {
             // Generally DescriptorArrays have their own instance type already
             // (DESCRIPTOR_ARRAY_TYPE), but we'd like to be able to tell which
@@ -6879,6 +6904,8 @@ impl ObjectStatsCollectorImpl {
         this: *mut Self,
         string: internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
     ) {
+        // Track the external string resource size in a separate category.
+
         let resource = ExternalString::resource(string.op_arrow(), Self::isolate(this)) as usize;
         let off_heap_size = ExternalString::ExternalPayloadSize(string.op_arrow()) as usize;
         Self::RecordExternalResourceStats(
@@ -6920,6 +6947,8 @@ impl ObjectStatsCollectorImpl {
         );
     }
 
+    /// Specific recursion into constant pool or embedded code objects. Records
+    /// FixedArrays and Tuple2.
     pub unsafe fn RecordVirtualObjectsForConstantPoolOrEmbeddedObjects(
         this: *mut Self,
         parent: Tagged_HeapObject,
@@ -7210,6 +7239,8 @@ pub unsafe fn IterateHeap(heap: *mut Heap, visitor: *mut ObjectStatsVisitor) {
 }
 
 impl ObjectStatsCollector {
+    /// Collects type information of live and dead objects. Requires mark bits to
+    /// be present.
     pub unsafe fn Collect(this: *mut Self) {
         rt::local!(live_collector, ObjectStatsCollectorImpl);
         ObjectStatsCollectorImpl::ctor(live_collector, (*this).heap_, (*this).live_);
@@ -7234,14 +7265,14 @@ impl ObjectStatsCollector {
 #[derive(Clone, Copy)]
 pub struct ObjectStats {
     pub heap_: *mut Heap,
-    // Object counts and used memory by InstanceType.
+    /// Object counts and used memory by InstanceType.
     pub object_counts_: [usize; ObjectStats::OBJECT_STATS_COUNT as usize],
     pub object_counts_last_time_: [usize; ObjectStats::OBJECT_STATS_COUNT as usize],
     pub object_sizes_: [usize; ObjectStats::OBJECT_STATS_COUNT as usize],
     pub object_sizes_last_time_: [usize; ObjectStats::OBJECT_STATS_COUNT as usize],
-    // Approximation of overallocated memory by InstanceType.
+    /// Approximation of overallocated memory by InstanceType.
     pub over_allocated_: [usize; ObjectStats::OBJECT_STATS_COUNT as usize],
-    // Detailed histograms by InstanceType.
+    /// Detailed histograms by InstanceType.
     pub size_histogram_: [[usize; ObjectStats::kNumberOfBuckets as usize]; ObjectStats::OBJECT_STATS_COUNT as usize],
     pub over_allocated_histogram_:
         [[usize; ObjectStats::kNumberOfBuckets as usize]; ObjectStats::OBJECT_STATS_COUNT as usize],
@@ -7286,7 +7317,7 @@ impl ObjectStats {
     }
 }
 
-// See description on VIRTUAL_INSTANCE_TYPE_LIST.
+/// See description on VIRTUAL_INSTANCE_TYPE_LIST.
 pub type ObjectStats_VirtualInstanceType = i32;
 pub mod object_stats_virtual_instance_type {
     pub const BYTECODE_HANDLER: i32 = 0;
@@ -7376,9 +7407,9 @@ pub mod object_stats_virtual_instance_type {
 }
 
 impl ObjectStats {
-    // ObjectStats are kept in two arrays, counts and sizes. Related stats are
-    // stored in a contiguous linear buffer. Stats groups are stored one after
-    // another.
+    /// ObjectStats are kept in two arrays, counts and sizes. Related stats are
+    /// stored in a contiguous linear buffer. Stats groups are stored one after
+    /// another.
     pub const FIRST_VIRTUAL_TYPE: i32 = instance_types::LAST_TYPE as i32 + 1;
 
     pub const OBJECT_STATS_COUNT: i32 =
@@ -7397,8 +7428,10 @@ impl ObjectStats {
     #[inline]
     pub unsafe fn heap(this: *mut Self) -> *mut Heap { (*this).heap_ }
 
+    /// <32
     pub const kFirstBucketShift: i32 = 5;
 
+    /// >=1M
     pub const kLastBucketShift: i32 = 20;
 
     pub const kNumberOfBuckets: i32 = Self::kLastBucketShift - Self::kFirstBucketShift + 1;

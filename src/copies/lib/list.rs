@@ -81,7 +81,7 @@ impl __list_imp_ba95 {
             allocator::<__list_node_d1f4> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -152,7 +152,7 @@ impl __list_imp_a14b {
             allocator::<__list_node<unique_ptr_BasicBlockProfilerData>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -215,7 +215,7 @@ impl __list_imp_Request_allocator_Request {
             allocator::<__list_node<MemoryMeasurement_Request>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -382,7 +382,7 @@ impl __list_imp_EntryBuilder_9422 {
             allocator::<__list_node<DebugSideTableBuilder_EntryBuilder>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -482,8 +482,8 @@ impl list_shared_ptr_AsyncStackTrace {
     ) {
         let node = __list_imp_ba95::__create_node_shared_ptr_AsyncStackTrace(
             this as *mut __list_imp_ba95,
-            std::ptr::null_mut::<__list_node_base_4327>(),
-            std::ptr::null_mut::<__list_node_base_4327>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base_4327>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base_4327>(),
             __x,
         );
         let nl = __list_node_d1f4::__as_link(node);
@@ -539,8 +539,8 @@ impl list_Request {
     pub unsafe fn push_back_Request_ref(this: *mut Self, __x: *mut MemoryMeasurement_Request) {
         let node = __list_imp_Request_allocator_Request::__create_node_Request(
             this as *mut __list_imp_Request_allocator_Request,
-            std::ptr::null_mut::<__list_node_base<MemoryMeasurement_Request>>(),
-            std::ptr::null_mut::<__list_node_base<MemoryMeasurement_Request>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<MemoryMeasurement_Request>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<MemoryMeasurement_Request>>(),
             __x,
         );
         let nl = __list_node::<MemoryMeasurement_Request>::__as_link(node);
@@ -608,8 +608,8 @@ impl list_EntryBuilder {
     ) -> *mut DebugSideTableBuilder_EntryBuilder {
         let node = __list_imp_EntryBuilder_9422::__create_node_i32_ref_i32_vector_Value(
             this as *mut __list_imp_EntryBuilder_9422,
-            std::ptr::null_mut::<__list_node_base<DebugSideTableBuilder_EntryBuilder>>(),
-            std::ptr::null_mut::<__list_node_base<DebugSideTableBuilder_EntryBuilder>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<DebugSideTableBuilder_EntryBuilder>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<DebugSideTableBuilder_EntryBuilder>>(),
             __args,
             __args_2,
             __args_3,
@@ -625,7 +625,7 @@ impl list_Bracket_ZoneAllocator_Bracket {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).base.__size_ }
 
-    // Link in nodes [__f, __l] just prior to __p
+    /// Link in nodes [__f, __l] just prior to __p
     #[inline]
     pub unsafe fn __link_nodes(
         __p: *mut __list_node_base<ControlEquivalence_Bracket>,
@@ -641,8 +641,8 @@ impl list_Bracket_ZoneAllocator_Bracket {
     pub unsafe fn push_back_Bracket_ref(this: *mut Self, __x: *const ControlEquivalence_Bracket) {
         let node = __list_imp_Bracket_ZoneAllocator_Bracket::__create_node_Bracket_ref(
             this as *mut __list_imp_Bracket_ZoneAllocator_Bracket,
-            std::ptr::null_mut::<__list_node_base<ControlEquivalence_Bracket>>(),
-            std::ptr::null_mut::<__list_node_base<ControlEquivalence_Bracket>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<ControlEquivalence_Bracket>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<ControlEquivalence_Bracket>>(),
             __x,
         );
         let nl = __list_node::<ControlEquivalence_Bracket>::__as_link(node);
@@ -679,8 +679,8 @@ impl list_Lookaround_ptr_fa1f {
     pub unsafe fn push_back_Lookaround_ptr_ref(this: *mut Self, __x: *const *mut Lookaround) {
         let node = __list_imp_Lookaround_ptr_f2d3::__create_node_Lookaround_ptr_ref(
             this as *mut __list_imp_Lookaround_ptr_f2d3,
-            std::ptr::null_mut::<__list_node_base<*mut Lookaround>>(),
-            std::ptr::null_mut::<__list_node_base<*mut Lookaround>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<*mut Lookaround>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<*mut Lookaround>>(),
             __x,
         );
         let nl = __list_node::<*mut Lookaround>::__as_link(node);
@@ -710,8 +710,8 @@ impl list_d9b3 {
     ) {
         let node = __list_imp_a14b::__create_node_3143(
             this as *mut __list_imp_a14b,
-            std::ptr::null_mut::<__list_node_base<unique_ptr_BasicBlockProfilerData>>(),
-            std::ptr::null_mut::<__list_node_base<unique_ptr_BasicBlockProfilerData>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<unique_ptr_BasicBlockProfilerData>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<unique_ptr_BasicBlockProfilerData>>(),
             __x,
         );
         let nl = __list_node::<unique_ptr_BasicBlockProfilerData>::__as_link(node);
@@ -724,8 +724,8 @@ impl list_u32_ZoneAllocator_u32 {
     pub unsafe fn push_back_u32_ref(this: *mut Self, __x: *mut u32) {
         let node = __list_imp_u32_ZoneAllocator_u32::__create_node_u32(
             this as *mut __list_imp_u32_ZoneAllocator_u32,
-            std::ptr::null_mut::<__list_node_base<u32>>(),
-            std::ptr::null_mut::<__list_node_base<u32>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<u32>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<u32>>(),
             __x,
         );
         let nl = __list_node::<u32>::__as_link(node);
@@ -738,8 +738,8 @@ impl list_BytecodeLabel_bafd {
     pub unsafe fn emplace_back_BytecodeLabel(this: *mut Self, __args: *mut BytecodeLabel) -> *mut BytecodeLabel {
         let node = __list_imp_BytecodeLabel_94ee::__create_node_BytecodeLabel(
             this as *mut __list_imp_BytecodeLabel_94ee,
-            std::ptr::null_mut::<__list_node_base<BytecodeLabel>>(),
-            std::ptr::null_mut::<__list_node_base<BytecodeLabel>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<BytecodeLabel>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<BytecodeLabel>>(),
             __args,
         );
         let nl = __list_node::<BytecodeLabel>::__as_link(node);

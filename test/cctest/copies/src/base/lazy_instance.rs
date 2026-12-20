@@ -17,11 +17,10 @@ impl StaticallyAllocatedInstanceTrait<map_string_CcTest_ptr> {
 }
 
 impl DefaultConstructTrait<map_string_CcTest_ptr> {
-    // Constructs the provided object which was already allocated.
+    /// Constructs the provided object which was already allocated.
     #[inline]
     pub unsafe fn base_Construct_void_ptr_8280c(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut map_string_CcTest_ptr;
-        map_string_CcTest_ptr::ctor(p_1);
+        map_string_CcTest_ptr::ctor(allocated_ptr as *mut map_string_CcTest_ptr);
     }
 }
 

@@ -35,6 +35,12 @@ use crate::third_party::re2::src::re2::sparse_array::{SparseArray, SparseArray_I
 use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 
 impl Prog_Inst {
+    // Compiled regular expression representation.
+    // Tested by compile_test.cc
+
+    // Constructors per Inst opcode
+
+    /// Constructors per opcode
     pub unsafe fn InitAlt(this: *mut Self, out: u32, out1: u32) {
         Self::set_out_opcode(this, out as i32, kInstAlt);
         (*this).out1_ = out1;
@@ -66,6 +72,7 @@ impl Prog_Inst {
 
     pub unsafe fn InitFail(this: *mut Self) { Self::set_opcode(this, kInstFail); }
 
+    /// Returns string representation for debugging.
     pub unsafe fn Dump(ret: *mut string, this: *mut Self) {
         match Self::opcode(this) {
             kInstAlt => {
@@ -274,6 +281,7 @@ pub unsafe fn FlattenedProgToString(ret: *mut string, prog: *mut Prog, start: i3
 }
 
 impl Prog {
+    /// Returns string representation of program for debugging.
     pub unsafe fn Dump(ret: *mut string, this: *mut Self) {
         if (*this).did_flatten_ {
             FlattenedProgToString(ret, this, (*this).start_);
@@ -329,7 +337,7 @@ impl Prog {
     }
 }
 
-// Is ip a guaranteed match at end of text, perhaps after some capturing?
+/// Is ip a guaranteed match at end of text, perhaps after some capturing?
 pub unsafe fn IsMatch(prog: *mut Prog, mut ip: *mut Prog_Inst) -> bool {
     loop {
         match Prog_Inst::opcode(ip) {
@@ -362,7 +370,8 @@ pub unsafe fn IsMatch(prog: *mut Prog, mut ip: *mut Prog_Inst) -> bool {
 }
 
 impl Prog {
-    // Peep-hole optimizer.
+    /// Run peep-hole optimizer on program.
+    /// Peep-hole optimizer.
     pub unsafe fn Optimize(this: *mut Self) {
         let mut q = SparseSet::new((*this).size_);
         let _q = rt::guard(&raw mut q);
@@ -445,6 +454,8 @@ impl Prog {
         }
     }
 
+    /// Returns the set of kEmpty flags that are in effect at
+    /// position p within context.
     pub unsafe fn EmptyFlags(text: basic_string_view<i8, char_traits_i8>, p: *const i8) -> u32 {
         let mut flags: i32 = 0;
         // ^ and \A
@@ -460,18 +471,18 @@ impl Prog {
             flags |= kEmptyEndLine as i32;
         }
         // \b and \B
-        if !(p == text.data() && p == text.data().add(text.size())) {
-            if p == text.data() {
-                if Self::IsWordChar(*p.add(0) as u8) {
-                    flags |= kEmptyWordBoundary as i32;
-                }
-            } else if p == text.data().add(text.size()) {
-                if Self::IsWordChar(*p.offset(-1) as u8) {
-                    flags |= kEmptyWordBoundary as i32;
-                }
-            } else if Self::IsWordChar(*p.offset(-1) as u8) != Self::IsWordChar(*p.add(0) as u8) {
+        if p == text.data() && p == text.data().add(text.size()) {
+            // no word boundary here
+        } else if p == text.data() {
+            if Self::IsWordChar(*p.add(0) as u8) {
                 flags |= kEmptyWordBoundary as i32;
             }
+        } else if p == text.data().add(text.size()) {
+            if Self::IsWordChar(*p.offset(-1) as u8) {
+                flags |= kEmptyWordBoundary as i32;
+            }
+        } else if Self::IsWordChar(*p.offset(-1) as u8) != Self::IsWordChar(*p.add(0) as u8) {
+            flags |= kEmptyWordBoundary as i32;
         }
         if (flags & kEmptyWordBoundary as i32) == 0 {
             flags |= kEmptyNonWordBoundary as i32;
@@ -480,22 +491,22 @@ impl Prog {
     }
 }
 
-// ByteMapBuilder implements a coloring algorithm.
-//
-// The first phase is a series of "mark and merge" batches: we mark one or more
-// [lo-hi] ranges, then merge them into our internal state. Batching is not for
-// performance; rather, it means that the ranges are treated indistinguishably.
-//
-// Internally, the ranges are represented using a bitmap that stores the splits
-// and a vector that stores the colors; both of them are indexed by the ranges'
-// last bytes. Thus, in order to merge a [lo-hi] range, we split at lo-1 and at
-// hi (if not already split), then recolor each range in between. The color map
-// (i.e. from the old color to the new color) is maintained for the lifetime of
-// the batch and so underpins this somewhat obscure approach to set operations.
-//
-// The second phase builds the bytemap from our internal state: we recolor each
-// range, then store the new color (which is now the byte class) in each of the
-// corresponding array elements. Finally, we output the number of byte classes.
+/// ByteMapBuilder implements a coloring algorithm.
+///
+/// The first phase is a series of "mark and merge" batches: we mark one or more
+/// [lo-hi] ranges, then merge them into our internal state. Batching is not for
+/// performance; rather, it means that the ranges are treated indistinguishably.
+///
+/// Internally, the ranges are represented using a bitmap that stores the splits
+/// and a vector that stores the colors; both of them are indexed by the ranges'
+/// last bytes. Thus, in order to merge a [lo-hi] range, we split at lo-1 and at
+/// hi (if not already split), then recolor each range in between. The color map
+/// (i.e. from the old color to the new color) is maintained for the lifetime of
+/// the batch and so underpins this somewhat obscure approach to set operations.
+///
+/// The second phase builds the bytemap from our internal state: we recolor each
+/// range, then store the new color (which is now the byte class) in each of the
+/// corresponding array elements. Finally, we output the number of byte classes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ByteMapBuilder {
@@ -537,7 +548,7 @@ impl ByteMapBuilder {
         if lo == 0 && hi == 255 {
             return;
         }
-        vector_pair_i32_i32::__Cr_emplace_back_T_T_1088_e37cb(&raw mut (*this).ranges_, lo, hi);
+        vector_pair_i32_i32::__Cr_emplace_back_T_T_1091_e37cb(&raw mut (*this).ranges_, lo, hi);
     }
 
     pub unsafe fn Merge(this: *mut Self) {
@@ -603,7 +614,7 @@ impl ByteMapBuilder {
         }
         let newcolor = (*this).nextcolor_;
         (*this).nextcolor_ = (*this).nextcolor_.wrapping_add(1);
-        vector_pair_i32_i32::__Cr_emplace_back_T_T_1088_e37cb(&raw mut (*this).colormap_, oldcolor, newcolor);
+        vector_pair_i32_i32::__Cr_emplace_back_T_T_1091_e37cb(&raw mut (*this).colormap_, oldcolor, newcolor);
         newcolor
     }
 }
@@ -622,6 +633,7 @@ impl ByteMapBuilder_Recolor_Lambda {
 }
 
 impl Prog {
+    /// Compute bytemap.
     pub unsafe fn ComputeByteMap(this: *mut Self) {
         // Fill in bytemap with byte classes for the program.
         // Ranges of bytes that are treated indistinguishably
@@ -708,41 +720,43 @@ impl Prog {
         ByteMapBuilder::Build(builder, &raw mut (*this).bytemap_ as *mut u8, &raw mut (*this).bytemap_range_);
     }
 
-    // Prog::Flatten() implements a graph rewriting algorithm.
-    //
-    // The overall process is similar to epsilon removal, but retains some epsilon
-    // transitions: those from Capture and EmptyWidth instructions; and those from
-    // nullable subexpressions. (The latter avoids quadratic blowup in transitions
-    // in the worst case.) It might be best thought of as Alt instruction elision.
-    //
-    // In conceptual terms, it divides the Prog into "trees" of instructions, then
-    // traverses the "trees" in order to produce "lists" of instructions. A "tree"
-    // is one or more instructions that grow from one "root" instruction to one or
-    // more "leaf" instructions; if a "tree" has exactly one instruction, then the
-    // "root" is also the "leaf". In most cases, a "root" is the successor of some
-    // "leaf" (i.e. the "leaf" instruction's out() returns the "root" instruction)
-    // and is considered a "successor root". A "leaf" can be a ByteRange, Capture,
-    // EmptyWidth or Match instruction. However, this is insufficient for handling
-    // nested nullable subexpressions correctly, so in some cases, a "root" is the
-    // dominator of the instructions reachable from some "successor root" (i.e. it
-    // has an unreachable predecessor) and is considered a "dominator root". Since
-    // only Alt instructions can be "dominator roots" (other instructions would be
-    // "leaves"), only Alt instructions are required to be marked as predecessors.
-    //
-    // Dividing the Prog into "trees" comprises two passes: marking the "successor
-    // roots" and the predecessors; and marking the "dominator roots". Sorting the
-    // "successor roots" by their bytecode offsets enables iteration in order from
-    // greatest to least during the second pass; by working backwards in this case
-    // and flooding the graph no further than "leaves" and already marked "roots",
-    // it becomes possible to mark "dominator roots" without doing excessive work.
-    //
-    // Traversing the "trees" is just iterating over the "roots" in order of their
-    // marking and flooding the graph no further than "leaves" and "roots". When a
-    // "leaf" is reached, the instruction is copied with its successor remapped to
-    // its "root" number. When a "root" is reached, a Nop instruction is generated
-    // with its successor remapped similarly. As each "list" is produced, its last
-    // instruction is marked as such. After all of the "lists" have been produced,
-    // a pass over their instructions remaps their successors to bytecode offsets.
+    /// Flattens the Prog from "tree" form to "list" form. This is an in-place
+    /// operation in the sense that the old instructions are lost.
+    /// Prog::Flatten() implements a graph rewriting algorithm.
+    ///
+    /// The overall process is similar to epsilon removal, but retains some epsilon
+    /// transitions: those from Capture and EmptyWidth instructions; and those from
+    /// nullable subexpressions. (The latter avoids quadratic blowup in transitions
+    /// in the worst case.) It might be best thought of as Alt instruction elision.
+    ///
+    /// In conceptual terms, it divides the Prog into "trees" of instructions, then
+    /// traverses the "trees" in order to produce "lists" of instructions. A "tree"
+    /// is one or more instructions that grow from one "root" instruction to one or
+    /// more "leaf" instructions; if a "tree" has exactly one instruction, then the
+    /// "root" is also the "leaf". In most cases, a "root" is the successor of some
+    /// "leaf" (i.e. the "leaf" instruction's out() returns the "root" instruction)
+    /// and is considered a "successor root". A "leaf" can be a ByteRange, Capture,
+    /// EmptyWidth or Match instruction. However, this is insufficient for handling
+    /// nested nullable subexpressions correctly, so in some cases, a "root" is the
+    /// dominator of the instructions reachable from some "successor root" (i.e. it
+    /// has an unreachable predecessor) and is considered a "dominator root". Since
+    /// only Alt instructions can be "dominator roots" (other instructions would be
+    /// "leaves"), only Alt instructions are required to be marked as predecessors.
+    ///
+    /// Dividing the Prog into "trees" comprises two passes: marking the "successor
+    /// roots" and the predecessors; and marking the "dominator roots". Sorting the
+    /// "successor roots" by their bytecode offsets enables iteration in order from
+    /// greatest to least during the second pass; by working backwards in this case
+    /// and flooding the graph no further than "leaves" and already marked "roots",
+    /// it becomes possible to mark "dominator roots" without doing excessive work.
+    ///
+    /// Traversing the "trees" is just iterating over the "roots" in order of their
+    /// marking and flooding the graph no further than "leaves" and "roots". When a
+    /// "leaf" is reached, the instruction is copied with its successor remapped to
+    /// its "root" number. When a "root" is reached, a Nop instruction is generated
+    /// with its successor remapped similarly. As each "list" is produced, its last
+    /// instruction is marked as such. After all of the "lists" have been produced,
+    /// a pass over their instructions remaps their successors to bytecode offsets.
     pub unsafe fn Flatten(this: *mut Self) {
         if (*this).did_flatten_ {
             return;
@@ -827,6 +841,7 @@ impl Prog {
         let mut id: i32 = 0;
         while id < vector_Inst::size(&raw const flat) as i32 {
             let ip = vector_Inst::op_index(&raw mut flat, id as usize);
+            // handled in EmitList()
             if Prog_Inst::opcode(ip) != kInstAltMatch {
                 Prog_Inst::set_out(ip, *vector_i32::op_index(flatmap, Prog_Inst::out(ip) as usize));
             }
@@ -876,11 +891,14 @@ impl Prog {
         }
         // BitState allocates a bitmap of size list_count_ * (text.size()+1)
         // for tracking pairs of possibilities that it has already explored.
-        let kBitStateBitmapMaxSize = (256i32 * 1024) as usize;
+        let kBitStateBitmapMaxSize = (256i32 * 1024) as usize; // max size in bits
         (*this).bit_state_text_max_size_ =
             rt::div(kBitStateBitmapMaxSize, (*this).list_count_ as usize).wrapping_sub(1);
     }
 
+    /// Walks the Prog; the "successor roots" or predecessors of the reachable
+    /// instructions are marked in rootmap or predmap/predvec, respectively.
+    /// reachable and stk are preallocated scratch structures.
     pub unsafe fn MarkSuccessors(
         this: *mut Self,
         rootmap: *mut SparseArray<i32>,
@@ -925,9 +943,9 @@ impl Prog {
                                         out,
                                         &(vector_vector_i32::size(predvec) as i32),
                                     );
-                                    vector_vector_i32::__Cr_emplace_back_1088_22537(predvec);
+                                    vector_vector_i32::__Cr_emplace_back_1091_22537(predvec);
                                 }
-                                vector_i32::__Cr_emplace_back_T_1088_2584d(
+                                vector_i32::__Cr_emplace_back_T_1091_2584d(
                                     vector_vector_i32::op_index(
                                         predvec,
                                         *SparseArray::<i32>::get_existing(predmap, out) as usize,
@@ -979,6 +997,9 @@ impl Prog {
         }
     }
 
+    /// Walks the Prog from the given "root" instruction; the "dominator root"
+    /// of the reachable instructions (if such exists) is marked in rootmap.
+    /// reachable and stk are preallocated scratch structures.
     pub unsafe fn MarkDominator(
         this: *mut Self,
         root: i32,
@@ -1056,6 +1077,9 @@ impl Prog {
         }
     }
 
+    /// Walks the Prog from the given "root" instruction; the reachable
+    /// instructions are emitted in "list" form and appended to flat.
+    /// reachable and stk are preallocated scratch structures.
     pub unsafe fn EmitList(
         this: *mut Self,
         root: i32,
@@ -1078,7 +1102,7 @@ impl Prog {
                 if id != root && SparseArray::<i32>::has_index(rootmap, id) {
                     // We reached another "tree" via epsilon transition. Emit a kInstNop
                     // instruction so that the Prog does not become quadratically larger.
-                    vector_Inst::__Cr_emplace_back_1088_21f75(flat);
+                    vector_Inst::__Cr_emplace_back_1091_21f75(flat);
                     Prog_Inst::set_opcode(vector_Inst::back(flat), kInstNop);
                     Prog_Inst::set_out(vector_Inst::back(flat), *SparseArray::<i32>::get_existing(rootmap, id));
                     continue 'outer;
@@ -1088,7 +1112,7 @@ impl Prog {
                 match on_2 {
                     kInstAltMatch | kInstAlt => {
                         if on_2 == kInstAltMatch {
-                            vector_Inst::__Cr_emplace_back_1088_21f75(flat);
+                            vector_Inst::__Cr_emplace_back_1091_21f75(flat);
                             Prog_Inst::set_opcode(vector_Inst::back(flat), kInstAltMatch);
                             Prog_Inst::set_out(vector_Inst::back(flat), vector_Inst::size(flat) as i32);
                             (*vector_Inst::back(flat)).out1_ = (vector_Inst::size(flat) as u32).wrapping_add(1);
@@ -1098,7 +1122,7 @@ impl Prog {
                         continue;
                     }
                     kInstByteRange | kInstCapture | kInstEmptyWidth => {
-                        vector_Inst::__Cr_emplace_back_1088_21f75(flat);
+                        vector_Inst::__Cr_emplace_back_1091_21f75(flat);
                         rt::memmove_inline(
                             vector_Inst::back(flat) as *mut rt::c_void,
                             ip as *const rt::c_void,
@@ -1114,7 +1138,7 @@ impl Prog {
                         continue;
                     }
                     kInstMatch | kInstFail => {
-                        vector_Inst::__Cr_emplace_back_1088_21f75(flat);
+                        vector_Inst::__Cr_emplace_back_1091_21f75(flat);
                         rt::memmove_inline(
                             vector_Inst::back(flat) as *mut rt::c_void,
                             ip as *const rt::c_void,
@@ -1143,14 +1167,15 @@ impl Prog {
         }
     }
 
-    // For each ByteRange instruction in [begin, end), computes a hint to execution
-    // engines: the delta to the next instruction (in flat) worth exploring iff the
-    // current instruction matched.
-    //
-    // Implements a coloring algorithm related to ByteMapBuilder, but in this case,
-    // colors are instructions and recoloring ranges precisely identifies conflicts
-    // between instructions. Iterating backwards over [begin, end) is guaranteed to
-    // identify the nearest conflict (if any) with only linear complexity.
+    /// Computes hints for ByteRange instructions in [begin, end).
+    /// For each ByteRange instruction in [begin, end), computes a hint to execution
+    /// engines: the delta to the next instruction (in flat) worth exploring iff the
+    /// current instruction matched.
+    ///
+    /// Implements a coloring algorithm related to ByteMapBuilder, but in this case,
+    /// colors are instructions and recoloring ranges precisely identifies conflicts
+    /// between instructions. Iterating backwards over [begin, end) is guaranteed to
+    /// identify the nearest conflict (if any) with only linear complexity.
     pub unsafe fn ComputeHints(this: *mut Self, flat: *mut vector_Inst, begin: i32, end: i32) {
         let mut splits = Bitmap256::new();
         rt::local!(colors, [i32; 256]);
@@ -1214,7 +1239,7 @@ impl Prog {
 pub struct Prog_ComputeHints_Lambda {
     pub splits: *mut Bitmap256,
     pub colors: *mut [i32; 256],
-    // Ratchet backwards...
+    /// Ratchet backwards...
     pub first: *mut i32,
     pub id: *mut i32,
 }
@@ -1249,12 +1274,12 @@ impl Prog_ComputeHints_Lambda {
     }
 }
 
-// The final state will always be this, which frees up a register for the hot
-// loop and thus avoids the spilling that can occur when building with Clang.
+/// The final state will always be this, which frees up a register for the hot
+/// loop and thus avoids the spilling that can occur when building with Clang.
 pub const kShiftDFAFinal: usize = 9;
 
-// This function takes the prefix as std::string (i.e. not const std::string&
-// as normal) because it's going to clobber it, so a temporary is convenient.
+/// This function takes the prefix as std::string (i.e. not const std::string&
+/// as normal) because it's going to clobber it, so a temporary is convenient.
 pub unsafe fn BuildShiftDFA(prefix: *mut string) -> *mut usize {
     // This constant is for convenience now and also for correctness later when
     // we clobber the prefix, but still need to know how long it was initially.
@@ -1346,6 +1371,7 @@ pub unsafe fn BuildShiftDFA(prefix: *mut string) -> *mut usize {
 }
 
 impl Prog {
+    /// Configures prefix accel using the analysis performed during compilation.
     pub unsafe fn ConfigurePrefixAccel(this: *mut Self, prefix: *const string, prefix_foldcase: bool) {
         (*this).prefix_foldcase_ = prefix_foldcase;
         (*this).prefix_size_ = string::__Cr_size_const_a6eef(prefix);
@@ -1368,6 +1394,8 @@ impl Prog {
         }
     }
 
+    /// An implementation of prefix accel that uses prefix_dfa_ to perform
+    /// case-insensitive search.
     pub unsafe fn PrefixAccel_ShiftDFA(
         this: *mut Self,
         mut data: *const rt::c_void,
@@ -1461,10 +1489,12 @@ impl Prog {
     }
 }
 
-// Finds the least significant non-zero bit in n.
+/// Finds the least significant non-zero bit in n.
 pub unsafe fn FindLSBSet(n: u32) -> i32 { rt::ctz(n) }
 
 impl Prog {
+    /// An implementation of prefix accel that looks for prefix_front_ and
+    /// prefix_back_ to return fewer false positives than memchr(3) alone.
     pub unsafe fn PrefixAccel_FrontAndBack(
         this: *mut Self,
         mut data: *const rt::c_void,
@@ -1493,6 +1523,7 @@ impl Prog {
                     let b_cmpeq: rt::x86::__m256i = rt::x86::_mm256_cmpeq_epi8(b_set1, b_loadu);
                     let fb_testz: i32 = rt::x86::_mm256_testz_si256(f_cmpeq, b_cmpeq);
                     if fb_testz == 0 {
+                        // ZF: 1 means zero, 0 means non-zero.
                         let fb_and: rt::x86::__m256i = rt::x86::_mm256_and_si256(f_cmpeq, b_cmpeq);
                         let fb_movemask: i32 = rt::x86::_mm256_movemask_epi8(fb_and);
                         let fb_ctz = FindLSBSet(fb_movemask as u32);
@@ -1522,91 +1553,149 @@ impl Prog {
     }
 }
 
-// Opcodes for Inst
+// Compiled representation of regular expressions.
+// See regexp.h for the Regexp class, which represents a regular
+// expression symbolically.
+
+/// Opcodes for Inst
 pub type InstOp = u32;
+/// choose between out_ and out1_
 pub const kInstAlt: InstOp = 0;
+/// Alt: out_ is [00-FF] and back, out1_ is match; or vice versa.
 pub const kInstAltMatch: InstOp = 1;
+/// next (possible case-folded) byte must be in [lo_, hi_]
 pub const kInstByteRange: InstOp = 2;
+/// capturing parenthesis number cap_
 pub const kInstCapture: InstOp = 3;
+/// empty-width special (^ $ ...); bit(s) set in empty_
 pub const kInstEmptyWidth: InstOp = 4;
+/// found a match!
 pub const kInstMatch: InstOp = 5;
+/// no-op; occasionally unavoidable
 pub const kInstNop: InstOp = 6;
+/// never match; occasionally unavoidable
 pub const kInstFail: InstOp = 7;
 pub const kNumInst: InstOp = 8;
 
-// Bit flags for empty-width specials
+/// Bit flags for empty-width specials
 pub type EmptyOp = u32;
+/// ^ - beginning of line
 pub const kEmptyBeginLine: EmptyOp = 1 << 0;
+/// $ - end of line
 pub const kEmptyEndLine: EmptyOp = 1 << 1;
+/// \A - beginning of text
 pub const kEmptyBeginText: EmptyOp = 1 << 2;
+/// \z - end of text
 pub const kEmptyEndText: EmptyOp = 1 << 3;
+/// \b - word boundary
 pub const kEmptyWordBoundary: EmptyOp = 1 << 4;
+/// \B - not \b
 pub const kEmptyNonWordBoundary: EmptyOp = 1 << 5;
 pub const kEmptyAllFlags: EmptyOp = (1 << 6) - 1;
 
-// Compiled form of regexp program.
+/// Compiled form of regexp program.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Prog {
+    /// regexp has explicit start anchor
     pub anchor_start_: bool,
+    /// regexp has explicit end anchor
     pub anchor_end_: bool,
+    /// whether program runs backward over input
     pub reversed_: bool,
+    /// has Flatten been called?
     pub did_flatten_: bool,
+    /// has IsOnePass been called?
     pub did_onepass_: bool,
+    /// entry point for program
     pub start_: i32,
+    /// unanchored entry point for program
     pub start_unanchored_: i32,
+    /// number of instructions
     pub size_: i32,
+    /// bytemap_[x] < bytemap_range_
     pub bytemap_range_: i32,
+    /// whether prefix is case-insensitive
     pub prefix_foldcase_: bool,
+    /// size of prefix (0 if no prefix)
     pub prefix_size_: usize,
+    /// "Shift DFA" for prefix
     pub prefix_dfa_: *mut usize,
+    /// count of lists (see above)
     pub list_count_: i32,
+    /// count of instructions by opcode
     pub inst_count_: [i32; kNumInst as usize],
+    /// sparse array enumerating list heads
+    /// not populated if size_ is overly large
     pub list_heads_: PODArray<u16>,
-    // not populated if size_ is overly large
+    /// upper bound (inclusive) on text.size()
     pub bit_state_text_max_size_: usize,
+    /// pointer to instruction array
     pub inst_: PODArray<Prog_Inst>,
+    /// data for OnePass nodes
     pub onepass_nodes_: PODArray<u8>,
+    /// Maximum memory for DFAs.
     pub dfa_mem_: isize,
+    /// DFA cached for kFirstMatch/kManyMatch
     pub dfa_first_: *mut DFA,
+    /// DFA cached for kLongestMatch/kFullMatch
     pub dfa_longest_: *mut DFA,
+    /// map from input bytes to byte classes
     pub bytemap_: [u8; 256],
     pub dfa_first_once_: once_flag,
     pub dfa_longest_once_: once_flag,
 }
 
 impl Prog {
+    /// first byte of prefix
     #[inline(always)]
     pub unsafe fn prefix_front_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(40) as *mut i32 }
 
+    /// last byte of prefix
     #[inline(always)]
     pub unsafe fn prefix_back_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(44) as *mut i32 }
 }
 
-// Single instruction in regexp program.
+/// Single instruction in regexp program.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Prog_Inst {
+    /// 28 bits: out, 1 bit: last, 3 (low) bits: opcode
     pub out_opcode_: u32,
+    /// opcode == kInstAlt
+    ///   alternate next instruction
     pub out1_: u32,
 }
 
 impl Prog_Inst {
+    /// opcode == kInstCapture
+    ///   Index of capture register (holds text
+    ///   position recorded by capturing parentheses).
+    ///   For \n (the submatch for the nth parentheses),
+    ///   the left parenthesis captures into register 2*n
+    ///   and the right one captures into register 2*n+1.
     #[inline(always)]
     pub unsafe fn cap_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(4) as *mut i32 }
 
+    /// opcode == kInstMatch
+    ///   Match ID to identify this match (for re2::Set).
     #[inline(always)]
     pub unsafe fn match_id_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(4) as *mut i32 }
 
+    ///   byte range is lo_-hi_ inclusive
     #[inline(always)]
     pub unsafe fn lo_(&self) -> *mut u8 { (&raw const *self as *mut u8).add(4) }
 
+    ///
     #[inline(always)]
     pub unsafe fn hi_(&self) -> *mut u8 { (&raw const *self as *mut u8).add(5) }
 
+    /// 15 bits: hint, 1 (low) bit: foldcase
     #[inline(always)]
     pub unsafe fn hint_foldcase_(&self) -> *mut u16 { (&raw const *self as *mut u8).add(6) as *mut u16 }
 
+    /// opcode == kInstEmptyWidth
+    ///   empty_ is bitwise OR of kEmpty* flags above.
     #[inline(always)]
     pub unsafe fn empty_(&self) -> *mut EmptyOp { (&raw const *self as *mut u8).add(4) as *mut EmptyOp }
 }
@@ -1652,7 +1741,7 @@ impl Prog_Inst {
                 && Self::opcode(Prog::inst(p, Self::out(Prog::inst(p, Self::out(this))))) == kInstByteRange)
     }
 
-    // Does this inst (an kInstByteRange) match c?
+    /// Does this inst (an kInstByteRange) match c?
     #[inline]
     pub unsafe fn Matches(this: *mut Self, mut c: i32) -> bool {
         if Self::foldcase(this) != 0 && b'A' as i32 <= c && c <= b'Z' as i32 {
@@ -1661,8 +1750,8 @@ impl Prog_Inst {
         *(*this).lo_() as i32 <= c && c <= *(*this).hi_() as i32
     }
 
-    // Maximum instruction id.
-    // (Must fit in out_opcode_. PatchList/last steal another bit.)
+    /// Maximum instruction id.
+    /// (Must fit in out_opcode_. PatchList/last steal another bit.)
     pub const kMaxInst: i32 = (1 << 28) - 1;
 
     #[inline]
@@ -1686,30 +1775,36 @@ impl Prog_Inst {
     }
 }
 
-// Whether to anchor the search.
+/// Whether to anchor the search.
 pub type Prog_Anchor = u32;
 impl Prog {
+    /// match anywhere
     pub const kUnanchored: Prog_Anchor = 0;
+    /// match only starting at beginning of text
     pub const kAnchored: Prog_Anchor = 1;
 }
 
-// Kind of match to look for (for anchor != kFullMatch)
-//
-// kLongestMatch mode finds the overall longest
-// match but still makes its submatch choices the way
-// Perl would, not in the way prescribed by POSIX.
-// The POSIX rules are much more expensive to implement,
-// and no one has needed them.
-//
-// kFullMatch is not strictly necessary -- we could use
-// kLongestMatch and then check the length of the match -- but
-// the matching code can run faster if it knows to consider only
-// full matches.
+/// Kind of match to look for (for anchor != kFullMatch)
+///
+/// kLongestMatch mode finds the overall longest
+/// match but still makes its submatch choices the way
+/// Perl would, not in the way prescribed by POSIX.
+/// The POSIX rules are much more expensive to implement,
+/// and no one has needed them.
+///
+/// kFullMatch is not strictly necessary -- we could use
+/// kLongestMatch and then check the length of the match -- but
+/// the matching code can run faster if it knows to consider only
+/// full matches.
 pub type Prog_MatchKind = u32;
 impl Prog {
+    /// like Perl, PCRE
     pub const kFirstMatch: Prog_MatchKind = 0;
+    /// like egrep or POSIX
     pub const kLongestMatch: Prog_MatchKind = 1;
+    /// match only entire text; implies anchor==kAnchored
     pub const kFullMatch: Prog_MatchKind = 2;
+    /// for SearchDFA, records set of matches
     pub const kManyMatch: Prog_MatchKind = 3;
 
     #[inline]
@@ -1774,8 +1869,8 @@ impl Prog {
     #[inline]
     pub unsafe fn can_prefix_accel(this: *mut Self) -> bool { (*this).prefix_size_ != 0 }
 
-    // Accelerates to the first likely occurrence of the prefix.
-    // Returns a pointer to the first byte or NULL if not found.
+    /// Accelerates to the first likely occurrence of the prefix.
+    /// Returns a pointer to the first byte or NULL if not found.
     #[inline]
     pub unsafe fn PrefixAccel(this: *mut Self, data: *const rt::c_void, size: usize) -> *const rt::c_void {
         if (*this).prefix_foldcase_ {
@@ -1787,30 +1882,31 @@ impl Prog {
         }
     }
 
-    // Returns whether byte c is a word character: ASCII only.
-    // Used by the implementation of \b and \B.
-    // This is not right for Unicode, but:
-    //   - it's hard to get right in a byte-at-a-time matching world
-    //     (the DFA has only one-byte lookahead).
-    //   - even if the lookahead were possible, the Progs would be huge.
-    // This crude approximation is the same one PCRE uses.
+    /// Returns whether byte c is a word character: ASCII only.
+    /// Used by the implementation of \b and \B.
+    /// This is not right for Unicode, but:
+    ///   - it's hard to get right in a byte-at-a-time matching world
+    ///     (the DFA has only one-byte lookahead).
+    ///   - even if the lookahead were possible, the Progs would be huge.
+    /// This crude approximation is the same one PCRE uses.
     #[inline]
     pub unsafe fn IsWordChar(c: u8) -> bool {
         (b'A' <= c && c <= b'Z') || (b'a' <= c && c <= b'z') || (b'0' <= c && c <= b'9') || c == b'_'
     }
 
-    // Bit-state backtracking.  Fast on small cases but uses memory
-    // proportional to the product of the list count and the text size.
+    /// Bit-state backtracking.  Fast on small cases but uses memory
+    /// proportional to the product of the list count and the text size.
     #[inline]
     pub unsafe fn CanBitState(this: *mut Self) -> bool { !(*this).list_heads_.data().is_null() }
 
+    /// $0 through $4
     pub const kMaxOnePassCapture: i32 = 5;
 }
 
-// std::string_view in MSVC has iterators that aren't just pointers and
-// that don't allow comparisons between different objects - not even if
-// those objects are views into the same string! Thus, we provide these
-// conversion functions for convenience.
+/// std::string_view in MSVC has iterators that aren't just pointers and
+/// that don't allow comparisons between different objects - not even if
+/// those objects are views into the same string! Thus, we provide these
+/// conversion functions for convenience.
 #[inline]
 pub unsafe fn BeginPtr(s: basic_string_view<i8, char_traits_i8>) -> *const i8 { s.data() }
 

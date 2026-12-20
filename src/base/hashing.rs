@@ -24,6 +24,7 @@ use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::{V, WordWithBits};
 
+/// Combine two hash values together. This code was taken from MurmurHash.
 #[inline(always)]
 pub unsafe fn hash_combine(mut seed: usize, mut hash: usize) -> usize {
     let m: usize = 0xC6A4A7935BD1E995;
@@ -38,8 +39,8 @@ pub unsafe fn hash_combine(mut seed: usize, mut hash: usize) -> usize {
 
 pub const kCollidingHash: i32 = 1234;
 
-// base::Hasher makes it easier to combine multiple fields into one hash and
-// avoids the ambiguity of the different {hash_combine} methods.
+/// base::Hasher makes it easier to combine multiple fields into one hash and
+/// avoids the ambiguity of the different {hash_combine} methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Hasher {
@@ -53,18 +54,18 @@ impl Hasher {
     #[inline]
     pub unsafe fn new_usize(seed: usize) -> Self { Self { hash_: seed } }
 
-    // Retrieve the current hash.
+    /// Retrieve the current hash.
     #[inline]
     pub unsafe fn hash(self) -> usize { self.hash_ }
 
-    // Combine an existing hash value into this hasher's hash.
+    /// Combine an existing hash value into this hasher's hash.
     #[inline]
     pub unsafe fn AddHash(this: *mut Self, other_hash: usize) -> *mut Self {
         (*this).hash_ = hash_combine((*this).hash_, other_hash);
         this
     }
 
-    // Hash a value {t} and combine its hash into this hasher's hash.
+    /// Hash a value {t} and combine its hash into this hasher's hash.
     #[inline]
     pub unsafe fn base_Add_T_128_02531<T: Copy>(this: *mut Self, t: *const T) -> *mut Self {
         Self::AddHash(this, hash::<*const T> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_3fd89(t))
@@ -260,7 +261,7 @@ impl Hasher {
         Self::AddHash(this, hash::<T> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_21f4f(t))
     }
 
-    // Hash multiple values and combine their hashes.
+    /// Hash multiple values and combine their hashes.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn base_Combine_T_151_a3dcf<const N: usize>(ts: __Cr_span_a3ba1<f64, N, *mut f64>) -> usize {
@@ -372,16 +373,25 @@ impl Hasher {
     }
 }
 
-// rapidhash "mum" mixer secrets. Shared with the CSA / Turboshaft
-// integer-hash emitters in builtins-collections-gen.cc and
-// machine-lowering-reducer-inl.h; all implementations must agree
-// bit-for-bit per-target so Map/Set and Dictionary lookups stay consistent
-// between C++ and generated code. Aliased from the vendored rapidhash
-// default secret so there is a single source of truth.
+/// rapidhash "mum" mixer secrets. Shared with the CSA / Turboshaft
+/// integer-hash emitters in builtins-collections-gen.cc and
+/// machine-lowering-reducer-inl.h; all implementations must agree
+/// bit-for-bit per-target so Map/Set and Dictionary lookups stay consistent
+/// between C++ and generated code. Aliased from the vendored rapidhash
+/// default secret so there is a single source of truth.
 pub const kRapidhashSecret1: usize = 3257665815644502181;
 
 pub const kRapidhashSecret2: usize = 10067880064238660809;
 
+/// Canonical integer hash. Uses the rapidhash "mum" mixer
+/// ((key ^ s1) * (key ^ s2) -> high64 ^ low64) on 64-bit targets. On 32-bit
+/// targets we fall back to Thomas Wang's integer hash functions to avoid a
+/// software 64x64->128 multiply. Distinct names per input width so the
+/// caller picks deliberately and no implicit-widening overload binding can
+/// silently change the mixer. The CSA mirror in
+/// CollectionsBuiltinsAssembler::ComputeUnseededHash and the Turboshaft mirror
+/// in MachineLoweringReducer::ComputeUnseededHash must stay in sync with
+/// hash32 followed by the kSmiHashMask mask (see SmiHash32 in utils.h).
 #[inline(always)]
 pub unsafe fn hash64(key: usize) -> usize { rapid_mix(key ^ kRapidhashSecret1, key ^ kRapidhashSecret2) }
 
@@ -394,37 +404,61 @@ pub unsafe fn hash_value_bool(v: bool) -> usize { v as usize }
 #[inline(always)]
 pub unsafe fn hash_value_u8(v: u8) -> usize { v as usize }
 
+/// NOLINT(runtime/int)
 #[inline(always)]
-pub unsafe fn hash_value_u16(v: u16) -> usize { v as usize }
+pub unsafe fn hash_value_u16(v: u16) -> usize {
+    // NOLINT(runtime/int)
+    v as usize
+}
 
 #[inline(always)]
 pub unsafe fn hash_value_u32(v: u32) -> usize { hash32(v) as usize }
 
 #[inline(always)]
-pub unsafe fn hash_value_usize(v: usize) -> usize { hash64(v) }
+pub unsafe fn hash_value_usize(v: usize) -> usize {
+    // NOLINT(runtime/int)
+    hash64(v)
+}
 
 #[inline(always)]
-pub unsafe fn hash_value_u64(v: u64) -> usize { hash64(v as usize) }
+pub unsafe fn hash_value_u64(v: u64) -> usize {
+    // NOLINT(runtime/int)
+    hash64(v as usize)
+}
 
 #[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn hash_value(v: i8) -> usize { hash_value_u8(base_bit_cast_T_144_2b5b3::<i8, u8>(&raw const v)) }
 
+/// NOLINT(runtime/int)
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn hash_value_i16(v: i16) -> usize { hash_value_u16(base_bit_cast_T_144_2b5b3::<i16, u16>(&raw const v)) }
+pub unsafe fn hash_value_i16(v: i16) -> usize {
+    // NOLINT(runtime/int)
+    hash_value_u16(base_bit_cast_T_144_2b5b3::<i16, u16>(&raw const v))
+}
 
+/// NOLINT(runtime/int)
 #[inline(always)]
-pub unsafe fn hash_value_i32(v: i32) -> usize { hash_value_u32(base_bit_cast_T_144_2b5b3::<i32, u32>(&raw const v)) }
+pub unsafe fn hash_value_i32(v: i32) -> usize {
+    // NOLINT(runtime/int)
+    hash_value_u32(base_bit_cast_T_144_2b5b3::<i32, u32>(&raw const v))
+}
 
+/// NOLINT(runtime/int)
 #[inline(always)]
 pub unsafe fn hash_value_isize(v: isize) -> usize {
+    // NOLINT(runtime/int)
     hash_value_usize(base_bit_cast_T_144_2b5b3::<isize, usize>(&raw const v))
 }
 
+/// NOLINT(runtime/int)
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn hash_value_i64(v: i64) -> usize { hash_value_u64(base_bit_cast_T_144_2b5b3::<i64, u64>(&raw const v)) }
+pub unsafe fn hash_value_i64(v: i64) -> usize {
+    // NOLINT(runtime/int)
+    hash_value_u64(base_bit_cast_T_144_2b5b3::<i64, u64>(&raw const v))
+}
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
@@ -529,7 +563,7 @@ pub unsafe fn base_hash_value_T_296_3a601(v: u32) -> usize { hash_value_u32(v) }
 #[inline(always)]
 pub unsafe fn base_hash_value_T_296_dce81(v: u16) -> usize { hash_value_u16(v) }
 
-// Provide a hash_value function for each T with a hash_value member function.
+/// Provide a hash_value function for each T with a hash_value member function.
 #[inline(always)]
 pub unsafe fn base_hash_value_T_307_ff775(v: TagRange) -> usize { v.hash_value() }
 
@@ -539,7 +573,7 @@ pub unsafe fn base_hash_value_T_307_a62fd<T: Copy>(v: *const T) -> usize {
     ObjectRef::hash_value(v as *const ObjectRef)
 }
 
-// Define base::hash to call the hash_value function.
+/// Define base::hash to call the hash_value function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct hash<A0> {
@@ -793,6 +827,7 @@ pub struct bit_hash_u8 {
     pub _empty: u8,
 }
 
+/// NOLINT(runtime/int)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct bit_equal_to_i16 {
@@ -805,6 +840,7 @@ pub struct bit_hash_i16 {
     pub _empty: u8,
 }
 
+/// NOLINT(runtime/int)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct bit_equal_to_u16 {
@@ -841,6 +877,7 @@ pub struct bit_hash_u32 {
     pub _empty: u8,
 }
 
+/// NOLINT(runtime/int)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct bit_equal_to_isize {
@@ -853,6 +890,7 @@ pub struct bit_hash_isize {
     pub _empty: u8,
 }
 
+/// NOLINT(runtime/int)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct bit_equal_to_usize {
@@ -865,6 +903,7 @@ pub struct bit_hash_usize {
     pub _empty: u8,
 }
 
+/// NOLINT(runtime/int)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct bit_equal_to_i64 {
@@ -877,6 +916,7 @@ pub struct bit_hash_i64 {
     pub _empty: u8,
 }
 
+/// NOLINT(runtime/int)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct bit_equal_to_u64 {

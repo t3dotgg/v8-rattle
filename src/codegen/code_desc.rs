@@ -8,7 +8,6 @@ use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 
 impl CodeDesc {
-    // static
     pub unsafe fn Initialize(
         desc: *mut Self,
         assembler: *mut Assembler,
@@ -40,12 +39,31 @@ impl CodeDesc {
     }
 }
 
+// A CodeDesc describes a buffer holding instructions and relocation
+// information. The instructions start at the beginning of the buffer
+// and grow forward, the relocation information starts at the end of
+// the buffer and grows backward. Inlined metadata sections may exist
+// at the end of the instructions.
+//
+//  |<--------------- buffer_size ----------------------------------->|
+//  |<---------------- instr_size ------------->|      |<-reloc_size->|
+//  |--------------+----------------------------+------+--------------|
+//  | instructions |         data               | free |  reloc info  |
+//  +--------------+----------------------------+------+--------------+
+
+// TODO(jgruber): Add a single chokepoint for specifying the instruction area
+// layout (i.e. the order of inlined metadata fields).
+// TODO(jgruber): Systematically maintain inlined metadata offsets and sizes
+// to simplify CodeDesc initialization.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeDesc {
     pub buffer: *mut u8,
     pub buffer_size: i32,
+    // The instruction area contains executable code plus inlined metadata.
     pub instr_size: i32,
+    // Metadata packed into the instructions area.
     pub safepoint_table_offset: i32,
     pub safepoint_table_size: i32,
     pub handler_table_offset: i32,
@@ -56,8 +74,11 @@ pub struct CodeDesc {
     pub code_comments_size: i32,
     pub jump_table_info_offset: i32,
     pub jump_table_info_size: i32,
+    // Relocation info is located at the end of the buffer and not part of the
+    // instructions area.
     pub reloc_offset: i32,
     pub reloc_size: i32,
+    // Unwinding information.
     pub unwinding_info: *mut u8,
     pub unwinding_info_size: i32,
     pub origin: *mut Assembler,
@@ -88,8 +109,8 @@ impl CodeDesc {
         }
     }
 
-    // TODO(jgruber,v8:11036): Remove these functions once CodeDesc fields have
-    // been made consistent with InstructionStream layout.
+    /// TODO(jgruber,v8:11036): Remove these functions once CodeDesc fields have
+    /// been made consistent with InstructionStream layout.
     #[inline]
     pub unsafe fn body_size(this: *const Self) -> i32 { (*this).instr_size.wrapping_add((*this).unwinding_info_size) }
 

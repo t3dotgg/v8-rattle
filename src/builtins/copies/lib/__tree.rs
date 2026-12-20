@@ -62,7 +62,7 @@ impl __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_4a9c::__Cr___construct_node_T_2042_5c5b1((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_4a9c::__insert_node_at(
                 (*this).this_,
                 *parent,

@@ -7,6 +7,12 @@
 #include <stdatomic.h>
 #include <stdint.h>
 #include <sys/mman.h>
+#ifdef RT_LIBRARY
+#include <dlfcn.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/auxv.h>
+#endif
 
 // What Rattle's runtime knows of a thread (compiler/backend/abi/ffi/hosted/src/enter.rt), as the value of a pthread key. For a thread that C started it
 // makes one at the first call of an `extern "C" fn`, in a mapping with the thread's thread locals behind it, and as it doesn't know that thread's stack, it
@@ -34,6 +40,63 @@ static struct {
     uintptr_t first_local;
 } runtime;
 enum { UNKNOWN, KNOWN, OTHERWISE }; // OTHERWISE: it isn't as we think, and all threads go the runtime's way
+
+#ifdef RT_LIBRARY
+// A library is called on threads that it didn't start, and on stacks that it can't know, as those of coroutines. V8 has to find its frames there, so no call
+// may borrow a stack. One record does for all of them: a call stays where it is if the word that the record names lies above it, and that word is the lowest
+// address which our functions may use, where 0 is no limit, as in C++. No stack is above the first thread's, and the kernel ends that one with 8 zeros.
+static uint64_t *above_stacks;
+
+static void find_end_of_stacks(void) {
+    const char *file = (const char *)getauxval(AT_EXECFN);
+    above_stacks = file ? (uint64_t *)(file + strlen(file) + 1) : 0;
+    if (above_stacks && ((uintptr_t)above_stacks + 8) % PAGE == 0 && !*above_stacks) return;
+    // Or the end of what the kernel tells a new process, which is above all that `main` calls: argc, argv, the environment, and pairs up to one of zeros.
+    uintptr_t *at = (uintptr_t *)__libc_stack_end;
+    at += *at + 2;
+    while (*at) at++;
+    for (at++; *at; at += 2) {}
+    above_stacks = (uint64_t *)at;
+}
+
+// The first call on this thread. Gives its r14.
+__attribute__((visibility("hidden"))) uintptr_t rt_adopt_thread(void) {
+    ours.record.r14 = (uintptr_t)ours.locals - runtime.first_local;
+    ours.record.stack = ours.record.own_stack = above_stacks;
+    if (pthread_setspecific(runtime.key, &ours.record)) abort();
+    return rt_r14 = ours.record.r14;
+}
+
+// The runtime asks this for a thread's record in each call of an `extern "C"` function, which may be the first one here on this thread, by a table of virtual
+// functions. All other code of the library may ask it, too.
+static void *(*look_up)(pthread_key_t);
+__attribute__((visibility("hidden"))) void *rt_getspecific(pthread_key_t key) __asm__("pthread_getspecific");
+void *rt_getspecific(pthread_key_t key) {
+    if (!look_up) look_up = (void *(*)(pthread_key_t))dlsym(RTLD_NEXT, "pthread_getspecific");
+    void *value = look_up(key);
+    if (value || key != runtime.key || atomic_load_explicit(&runtime.state, memory_order_acquire) != KNOWN) return value;
+    rt_adopt_thread();
+    return &ours.record;
+}
+
+// When the library is loaded, after the first call of an `extern "C"` function in it, which gave the address of a thread local. So the runtime has made a
+// record, and from that we learn its key and where it thinks that the thread locals begin.
+__attribute__((visibility("hidden"))) void rt_library_begins(uintptr_t local) {
+    find_end_of_stacks();
+    for (pthread_key_t key = 0; key < PTHREAD_KEYS_MAX; key++) {
+        struct record *made = rt_getspecific(key);
+        if (!made || (uintptr_t)made % PAGE || local - (uintptr_t)made - PAGE >= ROOM || made->mapped - PAGE > ROOM) continue;
+        runtime.key = key;
+        runtime.first_local = (uintptr_t)made + PAGE - made->r14;
+        ours.record.spare = made->spare; // the stack that the call has borrowed
+        munmap(made, made->mapped);
+        rt_adopt_thread();
+        atomic_store_explicit(&runtime.state, KNOWN, memory_order_release);
+        return;
+    }
+    abort();
+}
+#endif
 
 // Before a thread starts another: looks up what the runtime makes, by letting it make a second record for this thread, which Rattle started (the main thread
 // is one). `prepare` is an `extern "C" fn` of Rattle that calls `prepare_thread` and gives a thread local's address.
@@ -95,6 +158,10 @@ size_t rt_stack_size(const pthread_attr_t *attributes) {
 
 // Runs first on a new thread.
 void rt_thread_begins(uintptr_t (*prepare)(void), size_t stack_size) {
+#ifdef RT_LIBRARY
+    rt_adopt_thread();
+    return;
+#endif
     if (atomic_load_explicit(&runtime.state, memory_order_acquire) == KNOWN) {
         ours.record.r14 = (uintptr_t)ours.locals - runtime.first_local;
         name_stack(&ours.record, stack_size);

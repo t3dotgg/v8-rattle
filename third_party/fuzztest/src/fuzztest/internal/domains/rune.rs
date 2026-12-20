@@ -23,17 +23,30 @@ pub const Bit2: Enum_24 = 5;
 pub const Bit3: Enum_24 = 4;
 pub const Bit4: Enum_24 = 3;
 pub const Bit5: Enum_24 = 2;
+/// 0000 0000
 pub const T1: Enum_24 = (((1i32 << (Bit1 as i32 + 1)) - 1) ^ 0xFF) as u32;
+/// 1000 0000
 pub const Tx: Enum_24 = (((1i32 << (Bitx as i32 + 1)) - 1) ^ 0xFF) as u32;
+/// 1100 0000
 pub const T2: Enum_24 = (((1i32 << (Bit2 as i32 + 1)) - 1) ^ 0xFF) as u32;
+/// 1110 0000
 pub const T3: Enum_24 = (((1i32 << (Bit3 as i32 + 1)) - 1) ^ 0xFF) as u32;
+/// 1111 0000
 pub const T4: Enum_24 = (((1i32 << (Bit4 as i32 + 1)) - 1) ^ 0xFF) as u32;
+/// 1111 1000
 pub const T5: Enum_24 = (((1i32 << (Bit5 as i32 + 1)) - 1) ^ 0xFF) as u32;
+/// 0000 0000 0111 1111
 pub const Rune1: Enum_24 = ((1i32 << (Bit1 as i32 + 0 * Bitx as i32)) - 1) as u32;
+/// 0000 0111 1111 1111
 pub const Rune2: Enum_24 = ((1i32 << (Bit2 as i32 + 1 * Bitx as i32)) - 1) as u32;
+/// 1111 1111 1111 1111
 pub const Rune3: Enum_24 = ((1i32 << (Bit3 as i32 + 2 * Bitx as i32)) - 1) as u32;
 pub const Rune4: Enum_24 = ((1i32 << (Bit4 as i32 + 3 * Bitx as i32)) - 1) as u32;
+// 0001 1111 1111 1111 1111 1111
+
+/// 0011 1111
 pub const Maskx: Enum_24 = ((1i32 << Bitx as i32) - 1) as u32;
+/// 1100 0000
 pub const Testx: Enum_24 = Maskx ^ 0xFF;
 pub const Bad: Enum_24 = Runeerror;
 
@@ -95,6 +108,9 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
             return 4;
         }
     }
+    // Support for 5-byte or longer UTF-8 would go here, but
+    // since we don't have that, we'll just fall through to bad.
+
     // bad decoding
     *rune = Bad as i32;
     1
@@ -141,8 +157,13 @@ pub unsafe fn runetochar(str_: *mut i8, rune: *const i32) -> i32 {
 }
 
 pub type Enum_25 = u32;
+/// maximum bytes per rune
 pub const UTFmax: Enum_25 = 4;
+/// cannot represent part of a UTF sequence (<)
 pub const Runesync: Enum_25 = 0x80;
+/// rune and UTF sequences are the same (<)
 pub const Runeself: Enum_25 = 0x80;
+/// decoding error in UTF
 pub const Runeerror: Enum_25 = 0xFFFD;
+/// maximum rune value
 pub const Runemax: Enum_25 = 0x10FFFF;

@@ -91,8 +91,13 @@ impl MacroAssemblerBase {
         EmbeddedData::InstructionStartOf(&raw const d, builtin)
     }
 
+    /// Loads the given constant or external reference without embedding its direct
+    /// pointer. The produced code is isolate-independent.
     pub unsafe fn IndirectLoadConstant(this: *mut Self, destination: Register, object: Handle<HeapObject>) {
         rt::check!((*this).root_array_available_, V8_Fatal, c"root_array_available_");
+        // Before falling back to the (fairly slow) lookup from the constants table,
+        // check if any of the fast paths can be applied.
+
         let mut builtin: Builtin = 0;
         let mut root_index: RootIndex = 0;
         if RootsTable::IsRootHandle_HeapObject(Isolate::roots_table(Self::isolate(this)), object, &raw mut root_index) {
@@ -148,15 +153,13 @@ impl MacroAssemblerBase {
         }
     }
 
-    // static
     pub unsafe fn RootRegisterOffsetForRootIndex(root_index: RootIndex) -> i32 {
         IsolateData::root_slot_offset(root_index)
     }
 
-    // static
     pub unsafe fn RootRegisterOffsetForBuiltin(builtin: Builtin) -> i32 { IsolateData::BuiltinSlotOffset(builtin) }
 
-    // static
+    /// Returns the root-relative offset to reference.address().
     pub unsafe fn RootRegisterOffsetForExternalReference(
         isolate: *mut Isolate,
         reference: *const ExternalReference,
@@ -167,7 +170,8 @@ impl MacroAssemblerBase {
         ExternalReference::address(reference).wrapping_sub(Isolate::isolate_root(isolate)) as isize
     }
 
-    // static
+    /// Returns the root-relative offset to the external reference table entry,
+    /// which itself contains reference.address().
     pub unsafe fn RootRegisterOffsetForExternalReferenceTableEntry(
         isolate: *mut Isolate,
         reference: *const ExternalReference,
@@ -182,7 +186,8 @@ impl MacroAssemblerBase {
             .wrapping_add(ExternalReferenceTable::OffsetOfEntry(v.index()) as i32)
     }
 
-    // static
+    /// An address is addressable through kRootRegister if it is located within
+    /// isolate->root_register_addressable_region().
     pub unsafe fn IsAddressableThroughRootRegister(isolate: *mut Isolate, reference: *const ExternalReference) -> bool {
         if (*reference).IsIsolateFieldId() {
             return true;
@@ -194,7 +199,6 @@ impl MacroAssemblerBase {
         Isolate::root_register_addressable_region(isolate).contains(address)
     }
 
-    // static
     pub unsafe fn ReadOnlyRootPtr_Isolate_ptr(index: RootIndex, isolate: *mut Isolate) -> u32 {
         let obj = Isolate::root(isolate, index);
         rt::check!(IsHeapObject(obj), V8_Fatal, c"IsHeapObject(obj)");
@@ -206,29 +210,29 @@ impl MacroAssemblerBase {
     }
 }
 
-// Common base class for platform-specific MacroAssemblers containing
-// platform-independent bits.
-// TODO(victorgomes): We should use LocalIsolate instead of Isolate in the
-// methods of this class.
+/// Common base class for platform-specific MacroAssemblers containing
+/// platform-independent bits.
+/// TODO(victorgomes): We should use LocalIsolate instead of Isolate in the
+/// methods of this class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MacroAssemblerBase {
     pub base: Assembler,
     pub isolate_: *mut Isolate,
-    // This handle will be patched with the code object on installation.
+    /// This handle will be patched with the code object on installation.
     pub code_object_: Handle<HeapObject>,
-    // Whether kRootRegister has been initialized.
+    /// Whether kRootRegister has been initialized.
     pub root_array_available_: bool,
-    // Emit a C call to abort instead of a runtime call.
+    /// Emit a C call to abort instead of a runtime call.
     pub hard_abort_: bool,
     pub has_frame_: bool,
-    // The sandboxing mode of the generated code.
-    //
-    // By default, we assume that the generated code runs sandboxed (e.g. when
-    // generating JS- or Wasm code at runtime) but we will update this for
-    // example when generating code for an unsandboxed builtin.
+    /// The sandboxing mode of the generated code.
+    ///
+    /// By default, we assume that the generated code runs sandboxed (e.g. when
+    /// generating JS- or Wasm code at runtime) but we will update this for
+    /// example when generating code for an unsandboxed builtin.
     pub sandboxing_mode_: CodeSandboxingMode,
-    // May be set while generating builtins.
+    /// May be set while generating builtins.
     pub maybe_builtin_: Builtin,
     pub comment_depth_: i32,
 }
@@ -273,8 +277,8 @@ impl MacroAssemblerBase {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Assembler::dtor(this as *mut Assembler); }
 
-    // Constructors are declared public to inherit them in derived classes
-    // with `using` directive.
+    /// Constructors are declared public to inherit them in derived classes
+    /// with `using` directive.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -311,7 +315,7 @@ impl MacroAssemblerBase {
         );
     }
 
-    // For isolate-less users.
+    /// For isolate-less users.
     #[inline]
     pub unsafe fn ctor_variant_Zone_ptr_AccountingAllocator_ptr_Assemb(
         this: *mut Self,
@@ -349,8 +353,8 @@ impl MacroAssemblerBase {
     #[inline]
     pub unsafe fn set_abort_hard(this: *mut Self, v: bool) { (*this).hard_abort_ = v; }
 
-    // Must be called before generating any code as this affects the sandboxing
-    // mode of the generated code.
+    /// Must be called before generating any code as this affects the sandboxing
+    /// mode of the generated code.
     #[inline]
     pub unsafe fn set_builtin(this: *mut Self, builtin: Builtin) {
         (*this).maybe_builtin_ = builtin;
@@ -362,15 +366,15 @@ impl MacroAssemblerBase {
     #[inline]
     pub unsafe fn builtin(this: *const Self) -> Builtin { (*this).maybe_builtin_ }
 
-    // Returns the sandboxing mode of the code being assembled.
+    /// Returns the sandboxing mode of the code being assembled.
     #[inline]
     pub unsafe fn sandboxing_mode(this: *const Self) -> CodeSandboxingMode { (*this).sandboxing_mode_ }
 
-    // Changes the current sandboxing mode.
-    //
-    // This is used by builtins that need to transition the sandboxing mode for
-    // their execution, such as JSEntry (which changes from unsandboxed to
-    // sandboxed execution mode). It should not be used by any other builtins.
+    /// Changes the current sandboxing mode.
+    ///
+    /// This is used by builtins that need to transition the sandboxing mode for
+    /// their execution, such as JSEntry (which changes from unsandboxed to
+    /// sandboxed execution mode). It should not be used by any other builtins.
     #[inline]
     pub unsafe fn SetSandboxingModeForCurrentBuiltin(this: *mut Self, mode: CodeSandboxingMode) {
         (*this).sandboxing_mode_ = mode;
@@ -386,8 +390,8 @@ impl MacroAssemblerBase {
     pub unsafe fn CanBeImmediate(index: RootIndex) -> bool { RootsTable::IsReadOnly(index) }
 }
 
-// Avoids emitting calls to the {Builtin::kAbort} builtin when emitting
-// debug code during the lifetime of this scope object.
+/// Avoids emitting calls to the {Builtin::kAbort} builtin when emitting
+/// debug code during the lifetime of this scope object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HardAbortScope {

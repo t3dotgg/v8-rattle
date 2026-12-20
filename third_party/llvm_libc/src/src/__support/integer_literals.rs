@@ -14,7 +14,7 @@
 
 use crate::third_party::llvm_libc::src::src::__support::ctype_utils::b36_char_to_int;
 
-// Creates a T by reading digits from an array.
+/// Creates a T by reading digits from an array.
 #[inline]
 pub unsafe fn accumulate_u128(base: i32, mut digits: *const u8, mut size: usize) -> u128 {
     let mut value: u128 = 0;
@@ -27,15 +27,19 @@ pub unsafe fn accumulate_u128(base: i32, mut digits: *const u8, mut size: usize)
     value
 }
 
-// A static buffer to hold the digits for a T.
+/// A static buffer to hold the digits for a T.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DigitBuffer<const base: i32, const N: usize> {
+pub struct DigitBuffer<const BASE: i32, const N: usize> {
     pub digits: [u8; N],
     pub size: usize,
 }
 
 impl DigitBuffer<10, 42> {
+    /// One character provides log2(base) bits.
+    /// Base 2 and 16 provide exactly one and four bits per character respectively.
+    /// For base 10, a character provides log2(10) ≈ 3.32... which we round to 3
+    /// for the purpose of buffer allocation.
     pub const internal_BITS_PER_DIGIT_66800: usize = 3;
 
     pub const internal_MAX_DIGITS_ed9c5: usize = size_of::<u128>() * 8 / Self::internal_BITS_PER_DIGIT_66800;
@@ -65,7 +69,7 @@ impl DigitBuffer<2, 128> {
 
 pub const INVALID_DIGIT: u8 = 255;
 
-impl<const base: i32, const N: usize> DigitBuffer<base, N> {
+impl<const BASE: i32, const N: usize> DigitBuffer<BASE, N> {
     #[inline]
     pub unsafe fn new<const M: usize>(mut str_: *const i8) -> Self {
         let mut this = Self { digits: [0; N], size: 0 };
@@ -76,19 +80,22 @@ impl<const base: i32, const N: usize> DigitBuffer<base, N> {
         this
     }
 
+    /// Adds a single character to this buffer.
     #[inline]
     pub unsafe fn push<const M: usize>(this: *mut Self, c: i8) {
         if c == 39 {
+            // ' is valid but not taken into account.
             return;
         }
         let b36_val = b36_char_to_int(c);
         let value =
-            if b36_val < base && (b36_val != 0 || c as u8 == b'0') { b36_val } else { INVALID_DIGIT as i32 } as u8;
+            if b36_val < BASE && (b36_val != 0 || c as u8 == b'0') { b36_val } else { INVALID_DIGIT as i32 } as u8;
         if value == INVALID_DIGIT || (*this).size >= M {
             // During constant evaluation `__builtin_unreachable` will halt the
             // compiler as it is not executable. This is preferable over `assert` that
             // will only trigger in debug mode. Also we can't use `static_assert`
             // because `value` and `size` are not constant.
+            // invalid or too many characters.
             rt::unreachable();
         }
         *(&raw mut (*this).digits as *mut u8).add((*this).size) = value;
@@ -96,8 +103,8 @@ impl<const base: i32, const N: usize> DigitBuffer<base, N> {
     }
 }
 
-// Generic implementation for native types (including __uint128_t or ExtInt
-// where available).
+/// Generic implementation for native types (including __uint128_t or ExtInt
+/// where available).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Parser_u128 {
@@ -106,9 +113,9 @@ pub struct Parser_u128 {
 
 impl Parser_u128 {
     #[inline]
-    pub unsafe fn parse<const base: i32, const N: usize, const M: usize>(str_: *const i8) -> u128 {
-        let buffer = DigitBuffer::<base, N>::new::<M>(str_);
-        accumulate_u128(base, &raw const buffer.digits as *const u8, buffer.size)
+    pub unsafe fn parse<const BASE: i32, const N: usize, const M: usize>(str_: *const i8) -> u128 {
+        let buffer = DigitBuffer::<BASE, N>::new::<M>(str_);
+        accumulate_u128(BASE, &raw const buffer.digits as *const u8, buffer.size)
     }
 
     #[inline]
@@ -119,7 +126,7 @@ impl Parser_u128 {
     }
 }
 
-// Detects the base of the number and dispatches to the right implementation.
+/// Detects the base of the number and dispatches to the right implementation.
 #[inline]
 pub unsafe fn parse_with_prefix_u128(ptr: *const i8) -> u128 {
     if ptr.is_null() {

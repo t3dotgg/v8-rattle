@@ -96,9 +96,9 @@ impl Ephemeron {
     pub unsafe fn new() -> Self { Self { key: Tagged_HeapObject::new(), value: Tagged_HeapObject::new() } }
 }
 
-// SlotType will be HeapObjectSlot, which is defined in "globals.h" as an
-// incomplete type. Its definition depends on whether pointer compression
-// is used. It needs to be defined before this type is used.
+/// SlotType will be HeapObjectSlot, which is defined in "globals.h" as an
+/// incomplete type. Its definition depends on whether pointer compression
+/// is used. It needs to be defined before this type is used.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectAndSlotPOD<TSlotType> {

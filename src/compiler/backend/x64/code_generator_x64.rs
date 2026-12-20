@@ -217,18 +217,27 @@ use rt::offset_of;
 
 pub type FirstMacroFusionInstKind = i32;
 pub mod first_macro_fusion_inst_kind {
+    /// TEST
     pub const kTest: i32 = 0;
+    /// CMP
     pub const kCmp: i32 = 1;
+    /// AND
     pub const kAnd: i32 = 2;
+    /// ADD, SUB
     pub const kAddSub: i32 = 3;
+    /// INC, DEC
     pub const kIncDec: i32 = 4;
+    /// Not valid as a first macro fusion instruction.
     pub const kInvalid: i32 = 5;
 }
 
 pub type SecondMacroFusionInstKind = i32;
 pub mod second_macro_fusion_inst_kind {
+    /// JA, JB and variants.
     pub const kAB: i32 = 0;
+    /// JE, JL, JG and variants.
     pub const kELG: i32 = 1;
+    /// Not a fusible jump.
     pub const kInvalid: i32 = 2;
 }
 
@@ -248,12 +257,22 @@ pub unsafe fn IsMacroFused(first_kind: FirstMacroFusionInstKind, second_kind: Se
 
 pub unsafe fn GetSecondMacroFusionInstKind(condition: FlagsCondition) -> SecondMacroFusionInstKind {
     match condition {
+        // JE,JZ
+        // JNE,JNZ
+        // JL,JNGE
+        // JLE,JNG
+        // JG,JNLE
+        // JGE,JNL
         kEqual
         | kNotEqual
         | kSignedLessThan
         | kSignedLessThanOrEqual
         | kSignedGreaterThan
         | kSignedGreaterThanOrEqual => second_macro_fusion_inst_kind::kELG,
+        // JB,JC
+        // JNA,JBE
+        // JA,JNBE
+        // JAE,JNC,JNB
         kUnsignedLessThan | kUnsignedLessThanOrEqual | kUnsignedGreaterThan | kUnsignedGreaterThanOrEqual => {
             second_macro_fusion_inst_kind::kAB
         }
@@ -280,7 +299,7 @@ pub unsafe fn ShouldAlignForJCCErratum(instr: *mut Instruction, first_kind: Firs
     false
 }
 
-// Adds X64 specific methods for decoding operands.
+/// Adds X64 specific methods for decoding operands.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct X64OperandConverter {
@@ -435,6 +454,7 @@ impl X64OperandConverter {
                 };
             }
             kMode_M2 => {
+                // Should use kModeMR with more compact encoding instead
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             kMode_M4 | kMode_M8 => {
@@ -537,24 +557,24 @@ pub unsafe fn HasRegisterInput(instr: *mut Instruction, index: usize) -> bool {
     InstructionOperand::IsRegister(Instruction::InputAt(instr, index))
 }
 
-// Returns the number of padding slots (0 or 1) that must be reserved in
-// addition to {extra_slots} slots that the caller is about to push, so that
-// rsp is correctly aligned at the call. Must be called while assembling the
-// instruction that triggers the call, since it inspects the current
-// {FrameAccessState}:
-//
-//  When V8_X64_16BYTE_STACK_ALIGNMENT_BOOL is true:
-//  - With a frame, the total frame size is even after Frame::AlignFrame, so
-//    rsp is aligned in the body of the function.
-//  - Without a frame, only the return address has been pushed since the
-//    (aligned) call into this code, so rsp is misaligned by 8.
-//  - {sp_delta} counts the slots pushed since then.
-//
-// Always returns 0 when the flag is off.
+/// Returns the number of padding slots (0 or 1) that must be reserved in
+/// addition to {extra_slots} slots that the caller is about to push, so that
+/// rsp is correctly aligned at the call. Must be called while assembling the
+/// instruction that triggers the call, since it inspects the current
+/// {FrameAccessState}:
+///
+///  When V8_X64_16BYTE_STACK_ALIGNMENT_BOOL is true:
+///  - With a frame, the total frame size is even after Frame::AlignFrame, so
+///    rsp is aligned in the body of the function.
+///  - Without a frame, only the return address has been pushed since the
+///    (aligned) call into this code, so rsp is misaligned by 8.
+///  - {sp_delta} counts the slots pushed since then.
+///
+/// Always returns 0 when the flag is off.
 pub unsafe fn CallAlignmentPaddingSlots(state: *mut FrameAccessState, extra_slots: i32) -> i32 { 0 }
 
-// If {needs_padding} is true, emits code to reserve a stack padding slot on
-// construction and reclaim it on destruction.
+/// If {needs_padding} is true, emits code to reserve a stack padding slot on
+/// construction and reclaim it on destruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlignStackForOutOfLineCallScope {
@@ -709,7 +729,7 @@ pub struct OutOfLineTruncateDoubleToI {
     pub unwinding_info_writer_: *mut UnwindingInfoWriter,
     pub isolate_: *mut Isolate,
     pub zone_: *mut Zone,
-    // Bytes reserved below rsp around the call (input slot + optional padding).
+    /// Bytes reserved below rsp around the call (input slot + optional padding).
     pub stack_space_: i32,
 }
 
@@ -763,6 +783,15 @@ impl OutOfLineTruncateDoubleToI {
 
     #[inline]
     pub unsafe fn Generate(this: *mut Self) {
+        // Stack layout at the call to DoubleToI:
+        //
+        //   [padding]          <- only with 16-byte stack alignment, if needed
+        //   input double       <- rsp (16-byte aligned with the flag on)
+        //   (return address)   <- pushed by the call
+        //
+        // The double has to be at [rsp] (the builtin reads it at a fixed offset
+        // above its return address), so the padding goes above it, at the
+        // highest address, like argument padding elsewhere.
         MacroAssembler::AllocateStackSpace(OutOfLineCode::masm(this as *mut OutOfLineCode), (*this).stack_space_);
         UnwindingInfoWriter::MaybeIncreaseBaseOffsetAt(
             (*this).unwinding_info_writer_,
@@ -779,12 +808,17 @@ impl OutOfLineTruncateDoubleToI {
             (*this).input_,
         );
         if (*this).stub_mode_ == stub_call_mode::kCallWasmRuntimeStub {
+            // A direct call to a builtin. Just encode the builtin index. This will be
+            // patched when the code is added to the native module and copied into
+            // wasm code space.
             Assembler::near_call(
                 OutOfLineCode::masm(this as *mut OutOfLineCode) as *mut Assembler,
                 builtin::DoubleToI as isize,
                 RelocInfo::WASM_STUB_CALL,
             );
         } else {
+            // With embedded builtins we do not need the isolate here. This allows
+            // the call to be generated asynchronously.
             MacroAssembler::CallBuiltin(OutOfLineCode::masm(this as *mut OutOfLineCode), builtin::DoubleToI);
         }
         Assembler::movl_Register_Operand(
@@ -928,6 +962,8 @@ impl OutOfLineRecordWrite {
                 save_fp_mode,
             );
         } else if (*this).mode_ == record_write_mode::kValueIsTrustedPointer {
+            // We must have a valid trusted pointer tag here. Otherwise, we risk not
+            // invoking the correct write barrier, which may lead to subtle issues.
             rt::check!(
                 IsValidTrustedPointerTag((*this).trusted_pointer_tag_),
                 V8_Fatal,
@@ -941,6 +977,9 @@ impl OutOfLineRecordWrite {
                 (*this).trusted_pointer_tag_,
             );
         } else if (*this).stub_mode_ == stub_call_mode::kCallWasmRuntimeStub {
+            // A direct call to a wasm runtime stub defined in this module.
+            // Just encode the stub index. This will be patched when the code
+            // is added to the native module and copied into wasm code space.
             MacroAssembler::CallRecordWriteStubSaveRegisters(
                 OutOfLineCode::masm(this as *mut OutOfLineCode),
                 (*this).object_,
@@ -1116,14 +1155,14 @@ impl OutOfLineVerifySkippedTrustedWriteBarrier {
     }
 }
 
-pub unsafe fn EmitStore<const order: u32>(
+pub unsafe fn EmitStore<const ORDER: u32>(
     masm: *mut MacroAssembler,
     operand: Operand,
     value: Register,
     rep: MachineRepresentation,
 ) -> i32 {
     let mut store_instr_offset: i32 = 0;
-    if order == memory_order_relaxed || order == memory_order_release {
+    if ORDER == memory_order_relaxed || ORDER == memory_order_release {
         store_instr_offset = AssemblerBase::pc_offset(masm as *const AssemblerBase);
         match rep {
             machine_representation::kWord8 => {
@@ -1274,6 +1313,9 @@ impl WasmOutOfLineTrap {
     #[inline]
     pub unsafe fn GenerateCallToTrap(this: *mut Self, trap_id: TrapId) {
         CodeGenerator::AssembleSourcePosition_Instruction_ptr((*this).gen_, (*this).instr_);
+        // A direct call to a wasm runtime stub defined in this module.
+        // Just encode the stub index. This will be patched when the code
+        // is added to the native module and copied into wasm code space.
         Assembler::near_call(
             OutOfLineCode::masm(this as *mut OutOfLineCode) as *mut Assembler,
             trap_id as isize,
@@ -1313,7 +1355,7 @@ pub unsafe fn EmitTSANAwareStore_0_Immediate(
     }
 }
 
-pub unsafe fn EmitTSANAwareStore<const order: u32>(
+pub unsafe fn EmitTSANAwareStore<const ORDER: u32>(
     zone: *mut Zone,
     codegen: *mut CodeGenerator,
     masm: *mut MacroAssembler,
@@ -1324,7 +1366,7 @@ pub unsafe fn EmitTSANAwareStore<const order: u32>(
     rep: MachineRepresentation,
     instr: *mut Instruction,
 ) {
-    let store_instr_off = EmitStore::<order>(masm, operand, value, rep);
+    let store_instr_off = EmitStore::<ORDER>(masm, operand, value, rep);
     if Instruction::HasMemoryAccessMode(instr) {
         RecordTrapInfoIfNeeded(zone, codegen, Instruction::opcode(instr), instr, store_instr_off);
     }
@@ -1381,6 +1423,7 @@ impl CodeGenerator {
         Assembler::popq_Register(Self::masm(this) as *mut Assembler, rbp);
     }
 
+    /// Generates code to manipulate the stack in preparation for a tail call.
     pub unsafe fn AssemblePrepareTailCall(this: *mut Self) {
         if FrameAccessState::has_frame(Self::frame_access_state(this)) {
             Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, rbp, {
@@ -1403,6 +1446,11 @@ pub unsafe fn AdjustStackPointerForTailCall(
     allow_shrinkage: bool,
 ) {
     let stack_slot_delta: i32 = if Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kIsTailCallForTierUp) {
+        // For this special tail-call mode, the callee has the same arguments and
+        // linkage as the caller, and arguments adapter frames must be preserved.
+        // Thus we simply have reset the stack pointer register to its original
+        // value before frame construction.
+        // See also: AssembleConstructFrame.
         Frame::GetTotalFrameSlotCount(FrameAccessState::frame(state))
             .wrapping_sub(kReturnAddressStackSlotCount)
             .wrapping_mul(-1)
@@ -1476,6 +1524,9 @@ impl SetupSimd256ImmediateInRegister_Lambda {
 }
 
 impl CodeGenerator {
+    /// Called before a tail call |instr|'s gap moves are assembled and allows
+    /// gap-specific pre-processing, e.g. adjustment of the sp for tail calls that
+    /// need it before gap moves or conversion of certain gap moves into pushes.
     pub unsafe fn AssembleTailCallBeforeGap(this: *mut Self, instr: *mut Instruction, first_unused_slot_offset: i32) {
         let flags = Flags::<u32, u32>::base_new_T_8f479(Self::kImmediatePush | Self::kScalarPush);
         let mut pushes = ZoneVector::<*mut MoveOperands>::new(Self::zone(this));
@@ -1522,6 +1573,7 @@ impl CodeGenerator {
                         ),
                     );
                 } else {
+                    // Pushes of non-scalar data types is not supported.
                     FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                 }
                 FrameAccessState::IncreaseSPDelta(Self::frame_access_state(this), 1);
@@ -1539,6 +1591,9 @@ impl CodeGenerator {
         );
     }
 
+    /// Called after a tail call |instr|'s gap moves are assembled and allows
+    /// gap-specific post-processing, e.g. adjustment of the sp for tail calls that
+    /// need it after gap moves.
     pub unsafe fn AssembleTailCallAfterGap(this: *mut Self, instr: *mut Instruction, first_unused_slot_offset: i32) {
         AdjustStackPointerForTailCall(
             instr,
@@ -1551,13 +1606,17 @@ impl CodeGenerator {
         );
     }
 
-    // Check that {kJavaScriptCallCodeStartRegister} is correct.
+    /// Generates code to check whether the {kJavaScriptCallCodeStartRegister}
+    /// contains the expected pointer to the start of the instruction stream.
+    /// Check that {kJavaScriptCallCodeStartRegister} is correct.
     pub unsafe fn AssembleCodeStartRegisterCheck(this: *mut Self) {
         MacroAssembler::ComputeCodeStartAddress(Self::masm(this), rbx);
         Assembler::cmpq_Register_Register(Self::masm(this) as *mut Assembler, rbx, kJavaScriptCallCodeStartRegister);
     }
 
-    // Check that {kJavaScriptCallDispatchHandleRegister} is correct.
+    /// Generates code to check whether the {kJavaScriptCallDispatchHandleRegister}
+    /// references a valid entry compatible with this code.
+    /// Check that {kJavaScriptCallDispatchHandleRegister} is correct.
     pub unsafe fn AssembleDispatchHandleRegisterCheck(this: *mut Self) {
         // We currently don't check this for JS builtins as those are sometimes
         // called directly (e.g. from other builtins) and not through the dispatch
@@ -1567,6 +1626,9 @@ impl CodeGenerator {
         if Builtins::IsBuiltinId_Builtin(OptimizedCompilationInfo::builtin(Self::info(this))) {
             return;
         }
+        // For now, we only ensure that the register references a valid dispatch
+        // entry with the correct parameter count. In the future, we may also be able
+        // to check that the entry points back to this code.
         MacroAssembler::LoadParameterCountFromJSDispatchTable(
             Self::masm(this),
             rbx,
@@ -1607,6 +1669,8 @@ pub unsafe fn ShouldClearOutputRegisterBeforeInstruction(g: *mut CodeGenerator, 
 }
 
 impl CodeGenerator {
+    /// Assemble NOP instruction for lazy deoptimization. This place will be
+    /// patched later as a jump instruction to deoptimization trampoline.
     pub unsafe fn AssemblePlaceHolderForLazyDeopt(this: *mut Self, instr: *mut Instruction) {
         if OptimizedCompilationInfo::shadow_stack_compliant_lazy_deopt(Self::info(this))
             && Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kNeedsFrameState)
@@ -1636,7 +1700,12 @@ pub unsafe fn MakeSharedBaseTsanArgument(
 }
 
 impl CodeGenerator {
-    // Assembles an instruction after register allocation, producing machine code.
+    // ===========================================================================
+    // ============= Architecture-specific code generation methods. ==============
+    // ===========================================================================
+
+    /// Assembles an instruction after register allocation, producing machine code.
+    /// NOLadability/fn_size)
     pub unsafe fn AssembleArchInstruction(this: *mut Self, instr: *mut Instruction) -> CodeGenerator_CodeGenResult {
         let mut i = X64OperandConverter::new(this, instr);
         let opcode = Instruction::opcode(instr);
@@ -1674,6 +1743,8 @@ impl CodeGenerator {
                 );
                 if HasImmediateInput(instr, 0) {
                     let code = InstructionOperandConverter::InputCode(&raw mut i.base, 0);
+                    // TODO(ishell, http://crbug.com/435630464): move this check to
+                    // MacroAssembler::Call().
                     let _cmp =
                         CmpEQImpl_6a02(Code::entrypoint_tag(code.internal_op_arrow_const_e867b().op_arrow()), tag);
                     rt::check!(_cmp, V8_Fatal, c"code->entrypoint_tag() == tag");
@@ -1701,6 +1772,8 @@ impl CodeGenerator {
             }
             kArchCallWasmFunction | kArchCallWasmFunctionIndirect => {
                 if arch_opcode == kArchCallWasmFunction {
+                    // This should always use immediate inputs since we don't have a
+                    // constant pool on this arch.
                     let constant = i.base.ToConstant(Instruction::InputAt(instr, 0));
                     let wasm_code = constant.ToInt64() as usize;
                     if Self::DetermineStubCallMode(this) == stub_call_mode::kCallWasmRuntimeStub {
@@ -1760,6 +1833,8 @@ impl CodeGenerator {
                 );
                 if HasImmediateInput(instr, 0) {
                     let code = InstructionOperandConverter::InputCode(&raw mut i.base, 0);
+                    // TODO(ishell, http://crbug.com/435630464): move this check to
+                    // MacroAssembler::Jump().
                     let _cmp =
                         CmpEQImpl_6a02(Code::entrypoint_tag(code.internal_op_arrow_const_e867b().op_arrow()), tag);
                     rt::check!(_cmp, V8_Fatal, c"code->entrypoint_tag() == tag");
@@ -1839,6 +1914,7 @@ impl CodeGenerator {
                 } else {
                     let func = i.base.InputRegister(0);
                     if FlagValues::debug_code.to_bool() {
+                        // Check the function's context matches the context argument.
                         Assembler::cmp_tagged_Register_Operand(
                             Self::masm(this) as *mut Assembler,
                             rsi,
@@ -1898,6 +1974,7 @@ impl CodeGenerator {
                 let mut return_location = Label::new();
                 let mut set_isolate_data_slots = set_isolate_data_slots::kYes;
                 if CallDescriptor::IsWasmCapiFunction(Linkage::GetIncomingDescriptor(Self::linkage(this))) {
+                    // Put the return address in a stack slot.
                     Assembler::leaq_Register_Operand(
                         Self::masm(this) as *mut Assembler,
                         kScratchRegister,
@@ -2079,6 +2156,10 @@ impl CodeGenerator {
                 }
             }
             kArchStackPointerGreaterThan => {
+                // Potentially apply an offset to the current stack pointer before the
+                // comparison to consider the size difference of an optimized frame versus
+                // the contained unoptimized frames.
+
                 let mut lhs_register = rsp;
                 let mut offset: u32 = 0;
                 if Self::ShouldApplyOffsetToStackCheck(this, instr, &raw mut offset) {
@@ -2114,16 +2195,16 @@ impl CodeGenerator {
             kArchTruncateDoubleToI => {
                 let result = i.base.OutputRegister(0);
                 let input = InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 0);
-                let this_4 = Self::zone(this);
-                let a_5 = Self::DetermineStubCallMode(this);
                 let ool = Zone::New_OutOfLineTruncateDoubleToI(
-                    this_4,
+                    Self::zone(this),
                     this,
                     result,
                     input,
-                    a_5,
+                    Self::DetermineStubCallMode(this),
                     &raw mut (*this).unwinding_info_writer_,
                 );
+                // We use Cvttsd2siq instead of Cvttsd2si due to performance reasons. The
+                // use of Cvttsd2siq requires the movl below to avoid sign extension.
                 MacroAssembler::Cvttsd2siq_XMMRegister(Self::masm(this), result, input);
                 Assembler::cmpq_Register_Immediate(Self::masm(this) as *mut Assembler, result, Immediate::new(1));
                 Assembler::j_Label_ptr(
@@ -2135,6 +2216,7 @@ impl CodeGenerator {
                 Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
                 Assembler::movl_Register_Register(Self::masm(this) as *mut Assembler, result, result);
             }
+            // Fall through.
             kArchStoreWithWriteBarrier | kArchAtomicStoreWithWriteBarrier => {
                 // {EmitTSANAwareStore} calls RecordTrapInfoIfNeeded. No need to do it
                 // here.
@@ -2142,6 +2224,7 @@ impl CodeGenerator {
                     { RecordWriteModeField::base_kMask_413c4 },
                     { base_kShift_ac8b2 },
                 >(Instruction::opcode(instr));
+                // Indirect pointer writes must use a different opcode.
                 let object = i.base.InputRegister(0);
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
@@ -2149,13 +2232,13 @@ impl CodeGenerator {
                 let scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
                 let scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
                 if FlagValues::debug_code.to_bool() {
+                    // Checking that |value| is not a cleared weakref: our write barrier
+                    // does not support that for now.
                     MacroAssembler::Cmp(Self::masm(this), value, kClearedWeakHeapObjectLower32 as i32);
                     MacroAssembler::Check(Self::masm(this), not_equal, abort_reason::kOperandIsCleared);
                 }
-                let this_6 = Self::zone(this);
-                let a_7 = Self::DetermineStubCallMode(this);
                 let ool = Zone::New_OutOfLineRecordWrite(
-                    this_6,
+                    Self::zone(this),
                     this,
                     object,
                     operand,
@@ -2163,7 +2246,7 @@ impl CodeGenerator {
                     scratch0,
                     scratch1,
                     mode,
-                    a_7,
+                    Self::DetermineStubCallMode(this),
                     kTrustedPointerNullTag,
                 );
                 if arch_opcode == kArchStoreWithWriteBarrier {
@@ -2216,6 +2299,7 @@ impl CodeGenerator {
                 );
                 Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
             }
+            // Fall through.
             kArchStoreSkippedWriteBarrier | kArchAtomicStoreSkippedWriteBarrier => {
                 // {EmitTSANAwareStore} calls RecordTrapInfoIfNeeded. No need to do it
                 // here.
@@ -2289,16 +2373,23 @@ impl CodeGenerator {
                 let object = i.base.InputRegister(0);
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
-                let v_8 = index;
-                index = v_8.wrapping_add(1);
-                let value = i.base.InputRegister(v_8);
+                let v_4 = index;
+                index = v_4.wrapping_add(1);
+                let value = i.base.InputRegister(v_4);
                 let tag = InstructionOperandConverter::InputInt64(&raw mut i.base, index) as TrustedPointerTag;
                 let scratch0 = InstructionOperandConverter::TempRegister(&raw mut i.base, 0);
                 let scratch1 = InstructionOperandConverter::TempRegister(&raw mut i.base, 1);
-                let this_10 = Self::zone(this);
-                let a_11 = Self::DetermineStubCallMode(this);
                 let ool = Zone::New_OutOfLineRecordWrite(
-                    this_10, this, object, operand, value, scratch0, scratch1, mode, a_11, tag,
+                    Self::zone(this),
+                    this,
+                    object,
+                    operand,
+                    value,
+                    scratch0,
+                    scratch1,
+                    mode,
+                    Self::DetermineStubCallMode(this),
+                    tag,
                 );
                 EmitTSANAwareStore::<0>(
                     Self::zone(this),
@@ -2322,9 +2413,9 @@ impl CodeGenerator {
                 let object = i.base.InputRegister(0);
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
-                let v_12 = index;
-                index = v_12.wrapping_add(1);
-                let value = i.base.InputRegister(v_12);
+                let v_6 = index;
+                index = v_6.wrapping_add(1);
+                let value = i.base.InputRegister(v_6);
                 let ool = Zone::New_f98b(Self::zone(this), this, object, value);
                 Assembler::jmp_Label_ptr(
                     Self::masm(this) as *mut Assembler,
@@ -2357,9 +2448,9 @@ impl CodeGenerator {
                 );
                 let base: Register = if FrameOffset::from_stack_pointer(&raw mut offset) { rsp } else { rbp };
                 Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, i.base.OutputRegister(0), {
-                    rt::local!(v_14, Operand);
-                    Operand::ctor_Register_i32(v_14, base, FrameOffset::offset(&raw mut offset));
-                    *v_14
+                    rt::local!(v_8, Operand);
+                    Operand::ctor_Register_i32(v_8, base, FrameOffset::offset(&raw mut offset));
+                    *v_8
                 });
             }
             kIeee754Float64Acos => {
@@ -2732,16 +2823,16 @@ impl CodeGenerator {
                         Self::masm(this) as *mut Assembler,
                         low_out,
                         X64OperandConverter::InputImmediate(&raw mut i, {
-                            let v_15 = index;
-                            index = v_15.wrapping_add(1);
-                            v_15
+                            let v_9 = index;
+                            index = v_9.wrapping_add(1);
+                            v_9
                         }),
                     );
                 } else if HasRegisterInput(instr, index) {
                     Assembler::addq_Register_Register(Self::masm(this) as *mut Assembler, low_out, {
-                        let v_16 = index;
-                        index = v_16.wrapping_add(1);
-                        i.base.InputRegister(v_16)
+                        let v_10 = index;
+                        index = v_10.wrapping_add(1);
+                        i.base.InputRegister(v_10)
                     });
                 } else {
                     Assembler::addq_Register_Operand(
@@ -2750,17 +2841,17 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(
                             &raw mut i,
                             {
-                                let v_18 = index;
-                                index = v_18.wrapping_add(1);
-                                v_18
+                                let v_12 = index;
+                                index = v_12.wrapping_add(1);
+                                v_12
                             },
                             0,
                         ),
                     );
                 }
-                let v_19 = index;
-                index = v_19.wrapping_add(1);
-                let a_high = i.base.InputRegister(v_19);
+                let v_13 = index;
+                index = v_13.wrapping_add(1);
+                let a_high = i.base.InputRegister(v_13);
                 let _cmp = CmpNEImpl_Register_ref_Register_ref(a_high, low_out);
                 rt::check!(_cmp, V8_Fatal, c"a_high != low_out");
                 let b_high_mode = BitField_i32_23_9::base_decode_u32_94e85::<
@@ -2787,16 +2878,16 @@ impl CodeGenerator {
                                 Self::masm(this) as *mut Assembler,
                                 high_out,
                                 X64OperandConverter::InputImmediate(&raw mut i, {
-                                    let v_21 = index;
-                                    index = v_21.wrapping_add(1);
-                                    v_21
+                                    let v_15 = index;
+                                    index = v_15.wrapping_add(1);
+                                    v_15
                                 }),
                             );
                         } else if HasRegisterInput(instr, index) {
                             Assembler::adcq_Register_Register(Self::masm(this) as *mut Assembler, high_out, {
-                                let v_22 = index;
-                                index = v_22.wrapping_add(1);
-                                i.base.InputRegister(v_22)
+                                let v_16 = index;
+                                index = v_16.wrapping_add(1);
+                                i.base.InputRegister(v_16)
                             });
                         } else {
                             Assembler::adcq_Register_Operand(
@@ -2805,9 +2896,9 @@ impl CodeGenerator {
                                 X64OperandConverter::InputOperand(
                                     &raw mut i,
                                     {
-                                        let v_24 = index;
-                                        index = v_24.wrapping_add(1);
-                                        v_24
+                                        let v_18 = index;
+                                        index = v_18.wrapping_add(1);
+                                        v_18
                                     },
                                     0,
                                 ),
@@ -2828,16 +2919,16 @@ impl CodeGenerator {
                         Self::masm(this) as *mut Assembler,
                         low_out,
                         X64OperandConverter::InputImmediate(&raw mut i, {
-                            let v_25 = index;
-                            index = v_25.wrapping_add(1);
-                            v_25
+                            let v_19 = index;
+                            index = v_19.wrapping_add(1);
+                            v_19
                         }),
                     );
                 } else if HasRegisterInput(instr, index) {
                     Assembler::subq_Register_Register(Self::masm(this) as *mut Assembler, low_out, {
-                        let v_26 = index;
-                        index = v_26.wrapping_add(1);
-                        i.base.InputRegister(v_26)
+                        let v_20 = index;
+                        index = v_20.wrapping_add(1);
+                        i.base.InputRegister(v_20)
                     });
                 } else {
                     Assembler::subq_Register_Operand(
@@ -2846,17 +2937,17 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(
                             &raw mut i,
                             {
-                                let v_28 = index;
-                                index = v_28.wrapping_add(1);
-                                v_28
+                                let v_22 = index;
+                                index = v_22.wrapping_add(1);
+                                v_22
                             },
                             0,
                         ),
                     );
                 }
-                let v_29 = index;
-                index = v_29.wrapping_add(1);
-                let a_high = i.base.InputRegister(v_29);
+                let v_23 = index;
+                index = v_23.wrapping_add(1);
+                let a_high = i.base.InputRegister(v_23);
                 let _cmp = CmpNEImpl_Register_ref_Register_ref(a_high, low_out);
                 rt::check!(_cmp, V8_Fatal, c"a_high != low_out");
                 let b_high_mode = BitField_i32_23_9::base_decode_u32_94e85::<
@@ -2883,16 +2974,16 @@ impl CodeGenerator {
                                 Self::masm(this) as *mut Assembler,
                                 high_out,
                                 X64OperandConverter::InputImmediate(&raw mut i, {
-                                    let v_31 = index;
-                                    index = v_31.wrapping_add(1);
-                                    v_31
+                                    let v_25 = index;
+                                    index = v_25.wrapping_add(1);
+                                    v_25
                                 }),
                             );
                         } else if HasRegisterInput(instr, index) {
                             Assembler::sbbq_Register_Register(Self::masm(this) as *mut Assembler, high_out, {
-                                let v_32 = index;
-                                index = v_32.wrapping_add(1);
-                                i.base.InputRegister(v_32)
+                                let v_26 = index;
+                                index = v_26.wrapping_add(1);
+                                i.base.InputRegister(v_26)
                             });
                         } else {
                             Assembler::sbbq_Register_Operand(
@@ -2901,9 +2992,9 @@ impl CodeGenerator {
                                 X64OperandConverter::InputOperand(
                                     &raw mut i,
                                     {
-                                        let v_34 = index;
-                                        index = v_34.wrapping_add(1);
-                                        v_34
+                                        let v_28 = index;
+                                        index = v_28.wrapping_add(1);
+                                        v_28
                                     },
                                     0,
                                 ),
@@ -2920,6 +3011,7 @@ impl CodeGenerator {
                 let use_out_high = Instruction::OutputCount(instr) > 1;
                 if use_out_high {
                     out_high = i.base.OutputRegister(1);
+                    // GCC style: just addc, no setcc.
                     Assembler::xorq_Register_Register(Self::masm(this) as *mut Assembler, out_high, out_high);
                 }
                 let mut index: usize = 1;
@@ -2931,16 +3023,16 @@ impl CodeGenerator {
                         Self::masm(this) as *mut Assembler,
                         out_low,
                         X64OperandConverter::InputImmediate(&raw mut i, {
-                            let v_35 = index;
-                            index = v_35.wrapping_add(1);
-                            v_35
+                            let v_29 = index;
+                            index = v_29.wrapping_add(1);
+                            v_29
                         }),
                     );
                 } else if HasRegisterInput(instr, index) {
                     Assembler::addq_Register_Register(Self::masm(this) as *mut Assembler, out_low, {
-                        let v_36 = index;
-                        index = v_36.wrapping_add(1);
-                        i.base.InputRegister(v_36)
+                        let v_30 = index;
+                        index = v_30.wrapping_add(1);
+                        i.base.InputRegister(v_30)
                     });
                 } else {
                     Assembler::addq_Register_Operand(
@@ -2949,9 +3041,9 @@ impl CodeGenerator {
                         X64OperandConverter::InputOperand(
                             &raw mut i,
                             {
-                                let v_38 = index;
-                                index = v_38.wrapping_add(1);
-                                v_38
+                                let v_32 = index;
+                                index = v_32.wrapping_add(1);
+                                v_32
                             },
                             0,
                         ),
@@ -4810,38 +4902,42 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                     kDoubleSize,
                 );
+                // Move values to st(0) and st(1).
                 SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
-                        rt::local!(v_39, Operand);
-                        Operand::ctor_Register_i32(v_39, rsp, 0);
-                        *v_39
+                        rt::local!(v_33, Operand);
+                        Operand::ctor_Register_i32(v_33, rsp, 0);
+                        *v_33
                     },
                     InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 1),
                 );
                 Assembler::fld_d(Self::masm(this) as *mut Assembler, {
-                    rt::local!(v_40, Operand);
-                    Operand::ctor_Register_i32(v_40, rsp, 0);
-                    *v_40
+                    rt::local!(v_34, Operand);
+                    Operand::ctor_Register_i32(v_34, rsp, 0);
+                    *v_34
                 });
                 SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     {
-                        rt::local!(v_41, Operand);
-                        Operand::ctor_Register_i32(v_41, rsp, 0);
-                        *v_41
+                        rt::local!(v_35, Operand);
+                        Operand::ctor_Register_i32(v_35, rsp, 0);
+                        *v_35
                     },
                     InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 0),
                 );
                 Assembler::fld_d(Self::masm(this) as *mut Assembler, {
-                    rt::local!(v_42, Operand);
-                    Operand::ctor_Register_i32(v_42, rsp, 0);
-                    *v_42
+                    rt::local!(v_36, Operand);
+                    Operand::ctor_Register_i32(v_36, rsp, 0);
+                    *v_36
                 });
                 // Loop while fprem isn't done.
                 let mut mod_loop = Label::new();
                 Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut mod_loop);
+                // This instructions traps on all kinds inputs, but we are assuming the
+                // floating point control word is set to ignore them all.
                 Assembler::fprem(Self::masm(this) as *mut Assembler);
+                // The following 2 instruction implicitly use rax.
                 Assembler::fnstsw_ax(Self::masm(this) as *mut Assembler);
                 if CpuFeatures::IsSupported(SAHF) {
                     Assembler::sahf(Self::masm(this) as *mut Assembler);
@@ -4862,19 +4958,20 @@ impl CodeGenerator {
                     );
                 }
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, parity_even, &raw mut mod_loop, Label::kFar);
+                // Move output to stack and clean up.
                 Assembler::fstp(Self::masm(this) as *mut Assembler, 1);
                 Assembler::fstp_d(Self::masm(this) as *mut Assembler, {
-                    rt::local!(v_43, Operand);
-                    Operand::ctor_Register_i32(v_43, rsp, 0);
-                    *v_43
+                    rt::local!(v_37, Operand);
+                    Operand::ctor_Register_i32(v_37, rsp, 0);
+                    *v_37
                 });
                 SharedMacroAssemblerBase::Movsd_XMMRegister_Operand(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                     {
-                        rt::local!(v_44, Operand);
-                        Operand::ctor_Register_i32(v_44, rsp, 0);
-                        *v_44
+                        rt::local!(v_38, Operand);
+                        Operand::ctor_Register_i32(v_38, rsp, 0);
+                        *v_38
                     },
                 );
                 Assembler::addq_Register_Immediate(
@@ -5248,10 +5345,14 @@ impl CodeGenerator {
                             X64OperandConverter::InputOperand(&raw mut i, 0, 0),
                             kRoundToZero,
                         );
+                        // Convert {rounded} instead of the input operand, to avoid another
+                        // load.
                         MacroAssembler::Cvttsd2si_XMMRegister(Self::masm(this), output_reg, rounded);
                     }
                     let converted_back = InstructionOperandConverter::TempSimd128Register(&raw mut i.base, 0);
                     MacroAssembler::Cvtlsi2sd_Register(Self::masm(this), converted_back, output_reg);
+                    // Compare the converted back value to the rounded value, set
+                    // success_reg to 0 if they differ, or 1 on success.
                     MacroAssembler::Cmpeqsd(Self::masm(this), converted_back, rounded);
                     MacroAssembler::Movq(Self::masm(this), success_reg, converted_back);
                     SharedMacroAssemblerBase::And(
@@ -5295,18 +5396,22 @@ impl CodeGenerator {
                             X64OperandConverter::InputOperand(&raw mut i, 0, 0),
                         );
                     }
+                    // If the input is NaN, then the conversion fails.
                     Assembler::j_Label_ptr(
                         Self::masm(this) as *mut Assembler,
                         parity_even,
                         &raw mut fail,
                         Label::kNear,
                     );
+                    // If the input is INT32_MIN, then the conversion succeeds.
                     Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, equal, &raw mut done, Label::kNear);
                     Assembler::cmpl_Register_Immediate(
                         Self::masm(this) as *mut Assembler,
                         output_reg,
                         Immediate::new(1),
                     );
+                    // If the conversion results in INT32_MIN, but the input was not
+                    // INT32_MIN, then the conversion fails.
                     Assembler::j_Label_ptr(
                         Self::masm(this) as *mut Assembler,
                         no_overflow,
@@ -5387,10 +5492,14 @@ impl CodeGenerator {
                             X64OperandConverter::InputOperand(&raw mut i, 0, 0),
                             kRoundToZero,
                         );
+                        // Convert {rounded} instead of the input operand, to avoid another
+                        // load.
                         MacroAssembler::Cvttss2siq_XMMRegister(Self::masm(this), output_reg, rounded);
                     }
                     let converted_back = InstructionOperandConverter::TempSimd128Register(&raw mut i.base, 0);
                     MacroAssembler::Cvtqsi2ss_Register(Self::masm(this), converted_back, output_reg);
+                    // Compare the converted back value to the rounded value, set
+                    // success_reg to 0 if they differ, or 1 on success.
                     MacroAssembler::Cmpeqss(Self::masm(this), converted_back, rounded);
                     MacroAssembler::Movq(Self::masm(this), success_reg, converted_back);
                     SharedMacroAssemblerBase::And(
@@ -5434,18 +5543,22 @@ impl CodeGenerator {
                             X64OperandConverter::InputOperand(&raw mut i, 0, 0),
                         );
                     }
+                    // If the input is NaN, then the conversion fails.
                     Assembler::j_Label_ptr(
                         Self::masm(this) as *mut Assembler,
                         parity_even,
                         &raw mut fail,
                         Label::kNear,
                     );
+                    // If the input is INT64_MIN, then the conversion succeeds.
                     Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, equal, &raw mut done, Label::kNear);
                     Assembler::cmpq_Register_Immediate(
                         Self::masm(this) as *mut Assembler,
                         output_reg,
                         Immediate::new(1),
                     );
+                    // If the conversion results in INT64_MIN, but the input was not
+                    // INT64_MIN, then the conversion fails.
                     Assembler::j_Label_ptr(
                         Self::masm(this) as *mut Assembler,
                         no_overflow,
@@ -5497,10 +5610,14 @@ impl CodeGenerator {
                             X64OperandConverter::InputOperand(&raw mut i, 0, 0),
                             kRoundToZero,
                         );
+                        // Convert {rounded} instead of the input operand, to avoid another
+                        // load.
                         MacroAssembler::Cvttsd2siq_XMMRegister(Self::masm(this), output_reg, rounded);
                     }
                     let converted_back = InstructionOperandConverter::TempSimd128Register(&raw mut i.base, 0);
                     MacroAssembler::Cvtqsi2sd_Register(Self::masm(this), converted_back, output_reg);
+                    // Compare the converted back value to the rounded value, set
+                    // success_reg to 0 if they differ, or 1 on success.
                     MacroAssembler::Cmpeqsd(Self::masm(this), converted_back, rounded);
                     MacroAssembler::Movq(Self::masm(this), success_reg, converted_back);
                     SharedMacroAssemblerBase::And(
@@ -5544,18 +5661,22 @@ impl CodeGenerator {
                             X64OperandConverter::InputOperand(&raw mut i, 0, 0),
                         );
                     }
+                    // If the input is NaN, then the conversion fails.
                     Assembler::j_Label_ptr(
                         Self::masm(this) as *mut Assembler,
                         parity_even,
                         &raw mut fail,
                         Label::kNear,
                     );
+                    // If the input is INT64_MIN, then the conversion succeeds.
                     Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, equal, &raw mut done, Label::kNear);
                     Assembler::cmpq_Register_Immediate(
                         Self::masm(this) as *mut Assembler,
                         output_reg,
                         Immediate::new(1),
                     );
+                    // If the conversion results in INT64_MIN, but the input was not
+                    // INT64_MIN, then the conversion fails.
                     Assembler::j_Label_ptr(
                         Self::masm(this) as *mut Assembler,
                         no_overflow,
@@ -6154,6 +6275,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Abs
                             SharedMacroAssembler_MacroAssembler::Absps(
                                 Self::masm(this) as *mut SharedMacroAssembler_MacroAssembler,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -6162,6 +6284,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x2Abs
                             SharedMacroAssembler_MacroAssembler::Abspd(
                                 Self::masm(this) as *mut SharedMacroAssembler_MacroAssembler,
                                 InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
@@ -6280,6 +6403,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Neg
                             SharedMacroAssembler_MacroAssembler::Negps(
                                 Self::masm(this) as *mut SharedMacroAssembler_MacroAssembler,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -6288,6 +6412,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x2Neg
                             SharedMacroAssembler_MacroAssembler::Negpd(
                                 Self::masm(this) as *mut SharedMacroAssembler_MacroAssembler,
                                 InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
@@ -6302,6 +6427,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Neg
                             MacroAssembler::Negps(
                                 Self::masm(this),
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -6310,6 +6436,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Neg
                             MacroAssembler::Negpd(
                                 Self::masm(this),
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -6750,9 +6877,9 @@ impl CodeGenerator {
                     AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
                 );
                 Assembler::movl_Register_Operand(Self::masm(this) as *mut Assembler, handle, {
-                    rt::local!(v_45, Operand);
-                    Operand::ctor_Register_i32(v_45, base, offset);
-                    *v_45
+                    rt::local!(v_39, Operand);
+                    Operand::ctor_Register_i32(v_39, base, offset);
+                    *v_39
                 });
                 Assembler::shrl_Register(
                     Self::masm(this) as *mut Assembler,
@@ -6760,9 +6887,9 @@ impl CodeGenerator {
                     Immediate::new(kTrustedPointerHandleShift as i32),
                 );
                 Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, destination, {
-                    rt::local!(v_46, Operand);
-                    Operand::ctor_Register_Register_ScaleFactor_i32(v_46, table, handle, times_8, 0);
-                    *v_46
+                    rt::local!(v_40, Operand);
+                    Operand::ctor_Register_Register_ScaleFactor_i32(v_40, table, handle, times_8, 0);
+                    *v_40
                 });
                 if IsFastTrustedPointerTagRange(tag_range) {
                     let mut mask = ComputeUntaggingMaskForFastTrustedPointerTag(tag_range);
@@ -6777,7 +6904,7 @@ impl CodeGenerator {
                         kScratchRegister,
                     );
                 } else {
-                    let tag = handle;
+                    let tag = handle; // Reuse handle for tag
                     Assembler::movq_Register_Register(Self::masm(this) as *mut Assembler, tag, destination);
                     Assembler::shrq_Register(
                         Self::masm(this) as *mut Assembler,
@@ -6890,6 +7017,8 @@ impl CodeGenerator {
                 }
             }
             kX64MovqCompressTagged => {
+                // {EmitTSANAwareStore} calls RecordTrapInfoIfNeeded. No need to do it
+                // here.
                 rt::check!(!Instruction::HasOutput(instr), V8_Fatal, c"!instr->HasOutput()");
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::MemoryOperand_usize_ptr(&raw mut i, &raw mut index);
@@ -7433,20 +7562,21 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_53, Operand);
-                                Operand::ctor_Register_i32(v_53, rsp, 0);
-                                *v_53
+                                rt::local!(v_47, Operand);
+                                Operand::ctor_Register_i32(v_47, rsp, 0);
+                                *v_47
                             },
                             InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 1),
                         );
                     } else if InstructionOperand::CanBeSimd128Register(input) {
                         MacroAssembler::AllocateStackSpace(Self::masm(this), stack_decrement);
+                        // TODO(bbudge) Use Movaps when slots are aligned.
                         SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_54, Operand);
-                                Operand::ctor_Register_i32(v_54, rsp, 0);
-                                *v_54
+                                rt::local!(v_48, Operand);
+                                Operand::ctor_Register_i32(v_48, rsp, 0);
+                                *v_48
                             },
                             InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                         );
@@ -7463,6 +7593,9 @@ impl CodeGenerator {
                             X64OperandConverter::InputOperand(&raw mut i, 1, 0),
                         );
                     } else {
+                        // Simd256 stack slots can be used as Simd128 since the lower
+                        // 128 bits are at the base address, analogous to register aliasing.
+                        // TODO(bbudge) Use Movaps when slots are aligned.
                         SharedMacroAssemblerBase::Movups_XMMRegister_Operand(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             kScratchDoubleReg,
@@ -7472,9 +7605,9 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movups_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_55, Operand);
-                                Operand::ctor_Register_i32(v_55, rsp, 0);
-                                *v_55
+                                rt::local!(v_49, Operand);
+                                Operand::ctor_Register_i32(v_49, rsp, 0);
+                                *v_49
                             },
                             kScratchDoubleReg,
                         );
@@ -7496,9 +7629,9 @@ impl CodeGenerator {
                     Assembler::movq_Operand_Immediate(
                         Self::masm(this) as *mut Assembler,
                         {
-                            rt::local!(v_56, Operand);
-                            Operand::ctor_Register_i32(v_56, rsp, slot.wrapping_mul(kSystemPointerSize));
-                            *v_56
+                            rt::local!(v_50, Operand);
+                            Operand::ctor_Register_i32(v_50, rsp, slot.wrapping_mul(kSystemPointerSize));
+                            *v_50
                         },
                         X64OperandConverter::InputImmediate(&raw mut i, 0),
                     );
@@ -7509,9 +7642,9 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_57, Operand);
-                                Operand::ctor_Register_i32(v_57, rsp, slot.wrapping_mul(kSystemPointerSize));
-                                *v_57
+                                rt::local!(v_51, Operand);
+                                Operand::ctor_Register_i32(v_51, rsp, slot.wrapping_mul(kSystemPointerSize));
+                                *v_51
                             },
                             InstructionOperandConverter::InputDoubleRegister(&raw mut i.base, 0),
                         );
@@ -7519,9 +7652,9 @@ impl CodeGenerator {
                         SharedMacroAssemblerBase::Movss_Operand_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             {
-                                rt::local!(v_58, Operand);
-                                Operand::ctor_Register_i32(v_58, rsp, slot.wrapping_mul(kSystemPointerSize));
-                                *v_58
+                                rt::local!(v_52, Operand);
+                                Operand::ctor_Register_i32(v_52, rsp, slot.wrapping_mul(kSystemPointerSize));
+                                *v_52
                             },
                             InstructionOperandConverter::InputFloatRegister(&raw mut i.base, 0),
                         );
@@ -7530,9 +7663,9 @@ impl CodeGenerator {
                     Assembler::movq_Operand_Register(
                         Self::masm(this) as *mut Assembler,
                         {
-                            rt::local!(v_59, Operand);
-                            Operand::ctor_Register_i32(v_59, rsp, slot.wrapping_mul(kSystemPointerSize));
-                            *v_59
+                            rt::local!(v_53, Operand);
+                            Operand::ctor_Register_i32(v_53, rsp, slot.wrapping_mul(kSystemPointerSize));
+                            *v_53
                         },
                         i.base.InputRegister(0),
                     );
@@ -7550,9 +7683,9 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
                             {
-                                rt::local!(v_60, Operand);
-                                Operand::ctor_Register_i32(v_60, rbp, offset);
-                                *v_60
+                                rt::local!(v_54, Operand);
+                                Operand::ctor_Register_i32(v_54, rbp, offset);
+                                *v_54
                             },
                         );
                     } else if (*op).representation() == machine_representation::kFloat32 {
@@ -7560,9 +7693,9 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputFloatRegister(&raw mut i.base, 0),
                             {
-                                rt::local!(v_61, Operand);
-                                Operand::ctor_Register_i32(v_61, rbp, offset);
-                                *v_61
+                                rt::local!(v_55, Operand);
+                                Operand::ctor_Register_i32(v_55, rbp, offset);
+                                *v_55
                             },
                         );
                     } else {
@@ -7570,17 +7703,17 @@ impl CodeGenerator {
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
                             InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
                             {
-                                rt::local!(v_62, Operand);
-                                Operand::ctor_Register_i32(v_62, rbp, offset);
-                                *v_62
+                                rt::local!(v_56, Operand);
+                                Operand::ctor_Register_i32(v_56, rbp, offset);
+                                *v_56
                             },
                         );
                     }
                 } else {
                     Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, i.base.OutputRegister(0), {
-                        rt::local!(v_63, Operand);
-                        Operand::ctor_Register_i32(v_63, rbp, offset);
-                        *v_63
+                        rt::local!(v_57, Operand);
+                        Operand::ctor_Register_i32(v_57, rbp, offset);
+                        *v_57
                     });
                 }
             }
@@ -7603,6 +7736,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Splat
                             SharedMacroAssemblerBase::F32x4Splat(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -7647,6 +7781,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x8Splat
                             MacroAssembler::F32x8Splat(
                                 Self::masm(this),
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -7654,6 +7789,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64X4Splat
                             MacroAssembler::F64x4Splat(
                                 Self::masm(this),
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -7699,6 +7835,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4ExtractLane
                             SharedMacroAssemblerBase::F32x4ExtractLane(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputFloatRegister(&raw mut i.base, 0),
@@ -7707,6 +7844,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64X2ExtractLane
                             SharedMacroAssemblerBase::F64x2ExtractLane(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputDoubleRegister(&raw mut i.base, 0),
@@ -7777,6 +7915,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64X2ReplaceLane
                             SharedMacroAssemblerBase::F64x2ReplaceLane(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -7830,6 +7969,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // F32x4Sqrt
                             SharedMacroAssemblerBase::Sqrtps_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -7837,6 +7977,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x2Sqrt
                             SharedMacroAssemblerBase::Sqrtpd_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -7852,9 +7993,11 @@ impl CodeGenerator {
                     let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Sqrt
                             Assembler::vsqrtps_YMMRegister_YMMRegister(Self::masm(this) as *mut Assembler, dst, src);
                         }
                         lane_size::kL64 => {
+                            // F64x4Sqrt
                             Assembler::vsqrtpd_YMMRegister_YMMRegister(Self::masm(this) as *mut Assembler, dst, src);
                         }
                         _ => {
@@ -7913,6 +8056,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // F32x4Add
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vaddps_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -7929,6 +8073,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64x2Add
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vaddpd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -7951,6 +8096,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Add
                             Assembler::vaddps_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -7959,6 +8105,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Add
                             Assembler::vaddpd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8022,6 +8169,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // F32x4Sub
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vsubps_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8038,6 +8186,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64x2Sub
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vsubpd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8060,6 +8209,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Sub
                             Assembler::vsubps_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8068,6 +8218,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Sub
                             Assembler::vsubpd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8131,6 +8282,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // F32x4Mul
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vmulps_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8147,6 +8299,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64x2Mul
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vmulpd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8169,6 +8322,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL64 => {
+                            // F64x4Mul
                             Assembler::vmulpd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8177,6 +8331,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x8Mul
                             Assembler::vmulps_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8240,6 +8395,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // F32x4Div
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vdivps_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8256,6 +8412,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64x2Div
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vdivpd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8278,6 +8435,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Div
                             Assembler::vdivps_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8286,6 +8444,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Div
                             Assembler::vdivpd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8329,6 +8488,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Min
                             SharedMacroAssemblerBase::F32x4Min(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -8338,6 +8498,8 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x2Min
+                            // Avoids a move in no-AVX case if dst = src0.
                             SharedMacroAssemblerBase::F64x2Min(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -8353,6 +8515,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Min
                             MacroAssembler::F32x8Min(
                                 Self::masm(this),
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8362,6 +8525,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Min
                             MacroAssembler::F64x4Min(
                                 Self::masm(this),
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8406,6 +8570,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Max
                             SharedMacroAssemblerBase::F32x4Max(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -8415,6 +8580,8 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x2Max
+                            // Avoids a move in no-AVX case if dst = src0.
                             SharedMacroAssemblerBase::F64x2Max(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -8430,6 +8597,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Max
                             MacroAssembler::F32x8Max(
                                 Self::masm(this),
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8439,6 +8607,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Max
                             MacroAssembler::F64x4Max(
                                 Self::masm(this),
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8467,6 +8636,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
+                            // F16x8Eq
                             let tmp1 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 0);
                             let tmp2 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 1);
                             Assembler::vcvtph2ps_YMMRegister(
@@ -8489,6 +8659,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Eq
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vcmpeqps_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8505,6 +8676,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64x2Eq
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vcmpeqpd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8527,6 +8699,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Eq
                             Assembler::vcmpeqps_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8535,6 +8708,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Eq
                             Assembler::vcmpeqpd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8562,6 +8736,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
+                            // F16x8Ne
                             let tmp1 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 0);
                             let tmp2 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 1);
                             Assembler::vcvtph2ps_YMMRegister(
@@ -8584,6 +8759,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Ne
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vcmpneqps_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8600,6 +8776,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64x2Ne
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vcmpneqpd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8622,6 +8799,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Ne
                             Assembler::vcmpneqps_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8630,6 +8808,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Ne
                             Assembler::vcmpneqpd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8657,6 +8836,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
+                            // F16x8Lt
                             let tmp1 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 0);
                             let tmp2 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 1);
                             Assembler::vcvtph2ps_YMMRegister(
@@ -8679,6 +8859,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Lt
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vcmpltps_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8695,6 +8876,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64x2Lt
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vcmpltpd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8717,6 +8899,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Lt
                             Assembler::vcmpltps_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8725,6 +8908,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x8Lt
                             Assembler::vcmpltpd_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8752,6 +8936,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
+                            // F16x8Le
                             let tmp1 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 0);
                             let tmp2 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 1);
                             Assembler::vcvtph2ps_YMMRegister(
@@ -8779,6 +8964,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // F32x4Le
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vcmpleps_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8795,6 +8981,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // F64x2Le
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vcmplepd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -8817,6 +9004,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // F32x8Le
                             Assembler::vcmpleps_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -8825,6 +9013,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // F64x4Le
                             Assembler::vcmplepd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -9015,11 +9204,14 @@ impl CodeGenerator {
                     src,
                     1,
                 );
+                // Cvtpd2ph requires dst and src to not overlap.
                 MacroAssembler::Cvtpd2ph(Self::masm(this), ftmp2, ftmp, tmp);
                 MacroAssembler::Cvtpd2ph(Self::masm(this), dst, src, tmp);
                 Assembler::vmovd_Register_XMMRegister(Self::masm(this) as *mut Assembler, tmp, ftmp2);
                 Assembler::vpinsrw_Register(Self::masm(this) as *mut Assembler, dst, dst, tmp, 1);
+                // Set ftmp to 0.
                 Assembler::pxor_XMMRegister(Self::masm(this) as *mut Assembler, ftmp, ftmp);
+                // Reset all unaffected lanes.
                 SharedMacroAssemblerBase::F64x2ReplaceLane(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
@@ -9042,43 +9234,43 @@ impl CodeGenerator {
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     kScratchDoubleReg,
                     kScratchDoubleReg,
-                );
+                ); // zeros
                 SharedMacroAssemblerBase::Pblendw_XMMRegister_XMMRegister_u8(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     kScratchDoubleReg,
                     dst,
                     0x55,
-                );
+                ); // get lo 16 bits
                 SharedMacroAssemblerBase::Psubd_XMMRegister_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
                     kScratchDoubleReg,
-                );
+                ); // get hi 16 bits
                 SharedMacroAssemblerBase::Cvtdq2ps_XMMRegister_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     kScratchDoubleReg,
                     kScratchDoubleReg,
-                );
+                ); // convert lo exactly
                 SharedMacroAssemblerBase::Psrld_XMMRegister_u8(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
                     1,
-                );
+                ); // divide by 2 to get in unsigned range
                 SharedMacroAssemblerBase::Cvtdq2ps_XMMRegister_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
                     dst,
-                );
+                ); // convert hi exactly
                 SharedMacroAssemblerBase::Addps_XMMRegister_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
                     dst,
-                );
+                ); // double hi, exactly
                 SharedMacroAssemblerBase::Addps_XMMRegister_XMMRegister(
                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                     dst,
                     kScratchDoubleReg,
-                );
+                ); // add hi and lo, may round.
             }
             kX64F32x8UConvertI32x8 => {
                 let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
@@ -9087,28 +9279,28 @@ impl CodeGenerator {
                     kScratchSimd256Reg,
                     kScratchSimd256Reg,
                     kScratchSimd256Reg,
-                );
+                ); // zeros
                 Assembler::vpblendw_YMMRegister_YMMRegister_YMMRegister_u8(
                     Self::masm(this) as *mut Assembler,
                     kScratchSimd256Reg,
                     kScratchSimd256Reg,
                     dst,
                     0x55,
-                );
-                Assembler::vpsubd_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, kScratchSimd256Reg);
+                ); // get lo 16 bits
+                Assembler::vpsubd_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, kScratchSimd256Reg); // get hi 16 bits
                 Assembler::vcvtdq2ps_YMMRegister_YMMRegister(
                     Self::masm(this) as *mut Assembler,
                     kScratchSimd256Reg,
                     kScratchSimd256Reg,
-                );
-                Assembler::vpsrld_YMMRegister_YMMRegister_u8(Self::masm(this) as *mut Assembler, dst, dst, 1);
-                Assembler::vcvtdq2ps_YMMRegister_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst);
+                ); // convert lo exactly
+                Assembler::vpsrld_YMMRegister_YMMRegister_u8(Self::masm(this) as *mut Assembler, dst, dst, 1); // divide by 2 to get in unsigned range
+                Assembler::vcvtdq2ps_YMMRegister_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst); // convert hi
                 Assembler::vaddps_YMMRegister_YMMRegister_YMMRegister(
                     Self::masm(this) as *mut Assembler,
                     dst,
                     dst,
                     dst,
-                );
+                ); // double hi
                 Assembler::vaddps_YMMRegister_YMMRegister_YMMRegister(
                     Self::masm(this) as *mut Assembler,
                     dst,
@@ -9575,6 +9767,8 @@ impl CodeGenerator {
                                     i.base.InputRegister(0),
                                 );
                             } else {
+                                // TODO(v8:9198): Pshufd can load from aligned memory once
+                                // supported.
                                 SharedMacroAssemblerBase::Movd_XMMRegister_Operand(
                                     Self::masm(this) as *mut SharedMacroAssemblerBase,
                                     dst,
@@ -9684,6 +9878,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL32 => {
+                            // I32x4ExtractLane
                             SharedMacroAssembler_MacroAssembler::Pextrd(
                                 Self::masm(this) as *mut SharedMacroAssembler_MacroAssembler,
                                 i.base.OutputRegister(0),
@@ -9692,6 +9887,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // I64X2ExtractLane
                             MacroAssembler::Pextrq(
                                 Self::masm(this),
                                 i.base.OutputRegister(0),
@@ -9721,6 +9917,7 @@ impl CodeGenerator {
                     let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0);
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16Abs
                             SharedMacroAssemblerBase::Pabsb_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -9728,6 +9925,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x8Abs
                             SharedMacroAssemblerBase::Pabsw_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -9735,6 +9933,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x4Abs
                             SharedMacroAssemblerBase::Pabsd_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -9742,6 +9941,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // I64x2Abs
                             MacroAssembler::I64x2Abs(Self::masm(this), dst, src, kScratchDoubleReg);
                         }
                         _ => {
@@ -9753,15 +9953,19 @@ impl CodeGenerator {
                     let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32Abs
                             Assembler::vpabsb_YMMRegister_YMMRegister(Self::masm(this) as *mut Assembler, dst, src);
                         }
                         lane_size::kL16 => {
+                            // I16x16Abs
                             Assembler::vpabsw_YMMRegister(Self::masm(this) as *mut Assembler, dst, src);
                         }
                         lane_size::kL32 => {
+                            // I32x8Abs
                             Assembler::vpabsd_YMMRegister(Self::masm(this) as *mut Assembler, dst, src);
                         }
                         lane_size::kL64 => {
+                            // I64x4Abs
                             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                         }
                         _ => {
@@ -9864,6 +10068,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2Neg
                             SharedMacroAssemblerBase::I64x2Neg(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -9940,6 +10145,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2Neg
                             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                         }
                         _ => {
@@ -9962,6 +10168,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16BitMask
                             SharedMacroAssemblerBase::Pmovmskb_Register_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 i.base.OutputRegister(0),
@@ -9984,6 +10191,7 @@ impl CodeGenerator {
                             Assembler::shrq_Register(Self::masm(this) as *mut Assembler, dst, Immediate::new(8));
                         }
                         lane_size::kL32 => {
+                            // I632x4BitMask
                             SharedMacroAssemblerBase::Movmskps_Register_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 i.base.OutputRegister(0),
@@ -9991,6 +10199,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // I64x2BitMask
                             SharedMacroAssemblerBase::Movmskpd_Register_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 i.base.OutputRegister(0),
@@ -10042,6 +10251,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8Shl
+                            // Take shift value modulo 2^4.
                             let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
                                 if CpuFeatures::IsSupported(AVX) {
@@ -10088,6 +10299,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4Shl
+                            // Take shift value modulo 2^5.
                             let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
                                 if CpuFeatures::IsSupported(AVX) {
@@ -10134,6 +10347,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2Shl
+                            // Take shift value modulo 2^6.
                             let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
                                 if CpuFeatures::IsSupported(AVX) {
@@ -10186,9 +10401,12 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32Shl
                             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                         }
                         lane_size::kL16 => {
+                            // I16x16Shl
+                            // Take shift value modulo 2^4.
                             let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                             let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
@@ -10220,6 +10438,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x8Shl
+                            // Take shift value modulo 2^5.
                             let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                             let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
@@ -10251,6 +10471,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x4Shl
+                            // Take shift value modulo 2^6.
                             let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                             let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
@@ -10325,6 +10547,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8ShrS
+                            // Take shift value modulo 2^4.
                             let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
                                 if CpuFeatures::IsSupported(AVX) {
@@ -10371,6 +10595,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4ShrS
+                            // Take shift value modulo 2^5.
                             let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
                                 if CpuFeatures::IsSupported(AVX) {
@@ -10452,9 +10678,12 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32ShrS
                             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                         }
                         lane_size::kL16 => {
+                            // I16x8ShrS
+                            // Take shift value modulo 2^4.
                             let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                             let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
@@ -10486,6 +10715,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4ShrS
+                            // Take shift value modulo 2^5.
                             let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                             let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
@@ -10517,6 +10748,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2ShrS
                             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                         }
                         _ => {
@@ -10539,6 +10771,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16Add
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpaddb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10555,6 +10788,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8Add
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpaddw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10571,6 +10805,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4Add
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpaddd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10587,6 +10822,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2Add
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpaddq_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10609,6 +10845,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL64 => {
+                            // I64x4Add
                             Assembler::vpaddq_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10617,6 +10854,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8Add
                             Assembler::vpaddd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10625,6 +10863,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16Add
                             Assembler::vpaddw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10633,6 +10872,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL8 => {
+                            // I8x32Add
                             Assembler::vpaddb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10660,6 +10900,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16Sub
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpsubb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10676,6 +10917,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8Sub
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpsubw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10692,6 +10934,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4Sub
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpsubd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10708,6 +10951,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2Sub
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpsubq_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10730,6 +10974,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL64 => {
+                            // I64x4Sub
                             Assembler::vpsubq_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10738,6 +10983,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8Sub
                             Assembler::vpsubd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10746,6 +10992,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16Sub
                             Assembler::vpsubw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10754,6 +11001,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL8 => {
+                            // I8x32Sub
                             Assembler::vpsubb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10781,6 +11029,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL16 => {
+                            // I16x8Mul
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpmullw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10836,6 +11085,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL16 => {
+                            // I16x16Mul
                             Assembler::vpmullw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10844,6 +11094,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8Mul
                             Assembler::vpmulld_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10887,6 +11138,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16Eq
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpcmpeqb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10903,6 +11155,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8Eq
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpcmpeqw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10919,6 +11172,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4Eq
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpcmpeqd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -10958,6 +11212,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32Eq
                             Assembler::vpcmpeqb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10966,6 +11221,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16Eq
                             Assembler::vpcmpeqw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10974,6 +11230,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8Eq
                             Assembler::vpcmpeqd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -10982,6 +11239,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // I64x4Eq
                             Assembler::vpcmpeqq_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11046,6 +11304,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x4Ne
                             SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -11063,6 +11322,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // I64x2Ne
                             SharedMacroAssemblerBase::Pcmpeqq_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -11087,6 +11347,7 @@ impl CodeGenerator {
                     let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32Ne
                             Assembler::vpcmpeqb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 dst,
@@ -11107,6 +11368,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16Ne
                             Assembler::vpcmpeqw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 dst,
@@ -11127,6 +11389,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8Ne
                             Assembler::vpcmpeqd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 dst,
@@ -11147,6 +11410,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // I64x4Ne
                             Assembler::vpcmpeqq_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 dst,
@@ -11186,6 +11450,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16GtS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpcmpgtb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -11202,6 +11467,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8GtS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpcmpgtw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -11218,6 +11484,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4GtS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpcmpgtd_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -11234,6 +11501,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2GtS
                             SharedMacroAssemblerBase::I64x2GtS(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -11249,6 +11517,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32GtS
                             Assembler::vpcmpgtb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11257,6 +11526,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16GtS
                             Assembler::vpcmpgtw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11265,6 +11535,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8GtS
                             Assembler::vpcmpgtd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11273,6 +11544,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // I64x4GtS
                             Assembler::vpcmpgtq_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11345,6 +11617,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL64 => {
+                            // I64x2GeS
                             SharedMacroAssemblerBase::I64x2GeS(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -11362,18 +11635,22 @@ impl CodeGenerator {
                     let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 1);
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32GeS
                             Assembler::vpminsb_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqb_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                         }
                         lane_size::kL16 => {
+                            // I16x16GeS
                             Assembler::vpminsw_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqw_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                         }
                         lane_size::kL32 => {
+                            // I32x8GeS
                             Assembler::vpminsd_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqd_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                         }
                         lane_size::kL64 => {
+                            // I64x4GeS
                             Assembler::vpcmpgtq_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 dst,
@@ -11438,6 +11715,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8ShrU
+                            // Take shift value modulo 2^4.
                             let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
                                 if CpuFeatures::IsSupported(AVX) {
@@ -11484,6 +11763,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4ShrU
+                            // Take shift value modulo 2^5.
                             let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
                                 if CpuFeatures::IsSupported(AVX) {
@@ -11530,6 +11811,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2ShrU
+                            // Take shift value modulo 2^6.
                             let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
                                 if CpuFeatures::IsSupported(AVX) {
@@ -11582,9 +11865,12 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32ShrU
                             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                         }
                         lane_size::kL16 => {
+                            // I16x8ShrU
+                            // Take shift value modulo 2^4.
                             let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                             let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
@@ -11616,6 +11902,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4ShrU
+                            // Take shift value modulo 2^5.
                             let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                             let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
@@ -11647,6 +11935,8 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2ShrU
+                            // Take shift value modulo 2^6.
                             let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 0);
                             let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                             if HasImmediateInput(instr, 1) {
@@ -11692,8 +11982,8 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    true,
-                    true,
+                    /* low= */ true,
+                    /* is_signed= */ true,
                 );
             }
             kX64I64x2ExtMulHighI32x4S => {
@@ -11703,8 +11993,8 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    false,
-                    true,
+                    /* low= */ false,
+                    /* is_signed= */ true,
                 );
             }
             kX64I64x2ExtMulLowI32x4U => {
@@ -11714,8 +12004,8 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    true,
-                    false,
+                    /* low= */ true,
+                    /* is_signed= */ false,
                 );
             }
             kX64I64x2ExtMulHighI32x4U => {
@@ -11725,8 +12015,8 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    false,
-                    false,
+                    /* low= */ false,
+                    /* is_signed= */ false,
                 );
             }
             kX64I64x2SConvertI32x4Low => {
@@ -11840,6 +12130,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8MinS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpminsw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -11879,6 +12170,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32MinS
                             Assembler::vpminsb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11887,6 +12179,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16MinS
                             Assembler::vpminsw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11895,6 +12188,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8MinS
                             Assembler::vpminsd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11939,6 +12233,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8MaxS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpmaxsw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -11978,6 +12273,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32MaxS
                             Assembler::vpmaxsb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11986,6 +12282,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16MaxS
                             Assembler::vpmaxsw_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -11994,6 +12291,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8MaxS
                             Assembler::vpmaxsd_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12025,6 +12323,7 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                 let tmp1 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 0);
                 let tmp2 = InstructionOperandConverter::TempSimd256Register(&raw mut i.base, 1);
+                // NAN->0, negative->0
                 Assembler::vpxor_YMMRegister(Self::masm(this) as *mut Assembler, tmp2, tmp2, tmp2);
                 Assembler::vmaxps_YMMRegister_YMMRegister_YMMRegister(
                     Self::masm(this) as *mut Assembler,
@@ -12032,9 +12331,13 @@ impl CodeGenerator {
                     dst,
                     tmp2,
                 );
+                // scratch: float representation of max_signed
                 Assembler::vpcmpeqd_YMMRegister(Self::masm(this) as *mut Assembler, tmp2, tmp2, tmp2);
-                Assembler::vpsrld_YMMRegister_YMMRegister_u8(Self::masm(this) as *mut Assembler, tmp2, tmp2, 1);
-                Assembler::vcvtdq2ps_YMMRegister_YMMRegister(Self::masm(this) as *mut Assembler, tmp2, tmp2);
+                Assembler::vpsrld_YMMRegister_YMMRegister_u8(Self::masm(this) as *mut Assembler, tmp2, tmp2, 1); // 0x7fffffff
+                Assembler::vcvtdq2ps_YMMRegister_YMMRegister(Self::masm(this) as *mut Assembler, tmp2, tmp2); // 0x4f000000
+                // tmp1: convert (src-max_signed).
+                // Positive overflow lanes -> 0x7FFFFFFF
+                // Negative lanes -> 0
                 Assembler::vmovaps_YMMRegister(Self::masm(this) as *mut Assembler, tmp1, dst);
                 Assembler::vsubps_YMMRegister_YMMRegister_YMMRegister(
                     Self::masm(this) as *mut Assembler,
@@ -12052,7 +12355,9 @@ impl CodeGenerator {
                 Assembler::vpxor_YMMRegister(Self::masm(this) as *mut Assembler, tmp1, tmp1, tmp2);
                 Assembler::vpxor_YMMRegister(Self::masm(this) as *mut Assembler, tmp2, tmp2, tmp2);
                 Assembler::vpmaxsd_YMMRegister(Self::masm(this) as *mut Assembler, tmp1, tmp1, tmp2);
+                // convert. Overflow lanes above max_signed will be 0x80000000
                 Assembler::vcvttps2dq_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst);
+                // Add (src-max_signed) for overflow lanes.
                 Assembler::vpaddd_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, tmp1);
             }
             kX64I32x4UConvertI16x8Low => {
@@ -12089,6 +12394,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16MinU
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpminub_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -12145,6 +12451,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32MinU
                             Assembler::vpminub_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12153,6 +12460,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16MinU
                             Assembler::vpminuw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12161,6 +12469,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8MinU
                             Assembler::vpminud_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12188,6 +12497,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16MaxU
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpmaxub_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -12244,6 +12554,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32MaxU
                             Assembler::vpmaxub_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12252,6 +12563,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16MaxU
                             Assembler::vpmaxuw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12260,6 +12572,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8MaxU
                             Assembler::vpmaxud_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12311,6 +12624,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x8GtU
                             SharedMacroAssemblerBase::Pmaxuw_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -12333,6 +12647,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x4GtU
                             SharedMacroAssemblerBase::Pmaxud_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -12363,6 +12678,7 @@ impl CodeGenerator {
                     let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 1);
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32GtU
                             Assembler::vpmaxub_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqb_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqb_YMMRegister(
@@ -12379,6 +12695,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16GtU
                             Assembler::vpmaxuw_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqw_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqw_YMMRegister(
@@ -12395,6 +12712,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x8GtU
                             Assembler::vpmaxud_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqd_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqd_YMMRegister(
@@ -12432,6 +12750,7 @@ impl CodeGenerator {
                     let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1);
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16GeU
                             SharedMacroAssemblerBase::Pminub_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -12444,6 +12763,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x8GeU
                             SharedMacroAssemblerBase::Pminuw_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -12456,6 +12776,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL32 => {
+                            // I32x4GeU
                             SharedMacroAssemblerBase::Pminud_XMMRegister_XMMRegister(
                                 Self::masm(this) as *mut SharedMacroAssemblerBase,
                                 dst,
@@ -12476,14 +12797,17 @@ impl CodeGenerator {
                     let src = InstructionOperandConverter::InputSimd256Register(&raw mut i.base, 1);
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32GeU
                             Assembler::vpminub_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqb_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                         }
                         lane_size::kL16 => {
+                            // I16x16GeU
                             Assembler::vpminuw_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                             Assembler::vpcmpeqw_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, src);
                         }
                         lane_size::kL32 => {
+                            // I32x8GeU
                             Assembler::vpminud_YMMRegister_YMMRegister_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 dst,
@@ -12623,6 +12947,7 @@ impl CodeGenerator {
                     { base_kShift_65137 },
                 >(opcode);
                 if vec_len == vector_length::kV128 {
+                    // S128Zero
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -12630,6 +12955,7 @@ impl CodeGenerator {
                         dst,
                     );
                 } else if vec_len == vector_length::kV256 {
+                    // S256Zero
                     let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                     Assembler::vpxor_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, dst);
                 } else {
@@ -12642,6 +12968,7 @@ impl CodeGenerator {
                     { base_kShift_65137 },
                 >(opcode);
                 if vec_len == vector_length::kV128 {
+                    // S128AllOnes
                     let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                     SharedMacroAssemblerBase::Pcmpeqd_XMMRegister_XMMRegister(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -12649,12 +12976,14 @@ impl CodeGenerator {
                         dst,
                     );
                 } else if vec_len == vector_length::kV256 {
+                    // S256AllOnes
                     let dst = InstructionOperandConverter::OutputSimd256Register(&raw mut i.base);
                     Assembler::vpcmpeqd_YMMRegister(Self::masm(this) as *mut Assembler, dst, dst, dst);
                 } else {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
             }
+            // case kX64I16x8ExtractLaneS: {
             kX64IExtractLaneS => {
                 let lane_size = LaneSizeField::base_decode_u32_b9b77::<
                     { LaneSizeField::base_kMask_103e5 },
@@ -12745,6 +13074,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16AddSatS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpaddsb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -12761,6 +13091,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8AddSatS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpaddsw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -12783,6 +13114,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32AddSatS
                             Assembler::vpaddsb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12791,6 +13123,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16AddSatS
                             Assembler::vpaddsw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12818,6 +13151,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16SubSatS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpsubsb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -12834,6 +13168,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8SubSatS
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpsubsw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -12856,6 +13191,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32SubSatS
                             Assembler::vpsubsb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12864,6 +13200,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16SubSatS
                             Assembler::vpsubsw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12929,6 +13266,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16AddSatU
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpaddusb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -12945,6 +13283,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8AddSatU
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpaddusw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -12967,6 +13306,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32AddSatU
                             Assembler::vpaddusb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -12975,6 +13315,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16AddSatU
                             Assembler::vpaddusw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13002,6 +13343,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16SubSatU
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpsubusb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -13018,6 +13360,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8SubSatU
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpsubusw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -13040,6 +13383,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32SubSatU
                             Assembler::vpsubusb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13048,6 +13392,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16SubSatU
                             Assembler::vpsubusw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13075,6 +13420,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16RoundingAverageU
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpavgb_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -13091,6 +13437,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8RoundingAverageU
                             if CpuFeatures::IsSupported(AVX) {
                                 Assembler::vpavgw_XMMRegister(
                                     Self::masm(this) as *mut Assembler,
@@ -13113,6 +13460,7 @@ impl CodeGenerator {
                 } else if vec_len == vector_length::kV256 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x32RoundingAverageU
                             Assembler::vpavgb_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13121,6 +13469,7 @@ impl CodeGenerator {
                             );
                         }
                         lane_size::kL16 => {
+                            // I16x16RoundingAverageU
                             Assembler::vpavgw_YMMRegister(
                                 Self::masm(this) as *mut Assembler,
                                 InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13143,7 +13492,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    true,
+                    /* is_signed= */ true,
                 );
             }
             kX64I16x8ExtMulHighI8x16S => {
@@ -13162,7 +13511,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    false,
+                    /* is_signed= */ false,
                 );
             }
             kX64I16x8ExtMulHighI8x16U => {
@@ -13527,8 +13876,8 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    true,
-                    true,
+                    /* low= */ true,
+                    /* is_signed= */ true,
                 );
             }
             kX64I32x4ExtMulHighI16x8S => {
@@ -13538,8 +13887,8 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    false,
-                    true,
+                    /* low= */ false,
+                    /* is_signed= */ true,
                 );
             }
             kX64I32x4ExtMulLowI16x8U => {
@@ -13549,8 +13898,8 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    true,
-                    false,
+                    /* low= */ true,
+                    /* is_signed= */ false,
                 );
             }
             kX64I32x4ExtMulHighI16x8U => {
@@ -13560,8 +13909,8 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchDoubleReg,
-                    false,
-                    false,
+                    /* low= */ false,
+                    /* is_signed= */ false,
                 );
             }
             kX64SAnd => {
@@ -13570,6 +13919,7 @@ impl CodeGenerator {
                     { base_kShift_65137 },
                 >(opcode);
                 if vec_len == vector_length::kV128 {
+                    // S128And
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vpand_XMMRegister(
                             Self::masm(this) as *mut Assembler,
@@ -13585,6 +13935,7 @@ impl CodeGenerator {
                         );
                     }
                 } else if vec_len == vector_length::kV256 {
+                    // S256And
                     Assembler::vpand_YMMRegister(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13601,6 +13952,7 @@ impl CodeGenerator {
                     { base_kShift_65137 },
                 >(opcode);
                 if vec_len == vector_length::kV128 {
+                    // S128Or
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vpor_XMMRegister(
                             Self::masm(this) as *mut Assembler,
@@ -13616,6 +13968,7 @@ impl CodeGenerator {
                         );
                     }
                 } else if vec_len == vector_length::kV256 {
+                    // S256Or
                     Assembler::vpor_YMMRegister(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13632,6 +13985,7 @@ impl CodeGenerator {
                     { base_kShift_65137 },
                 >(opcode);
                 if vec_len == vector_length::kV128 {
+                    // S128Xor
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vpxor_XMMRegister(
                             Self::masm(this) as *mut Assembler,
@@ -13647,6 +14001,7 @@ impl CodeGenerator {
                         );
                     }
                 } else if vec_len == vector_length::kV256 {
+                    // S256Xor
                     Assembler::vpxor_YMMRegister(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13663,6 +14018,7 @@ impl CodeGenerator {
                     { base_kShift_65137 },
                 >(opcode);
                 if vec_len == vector_length::kV128 {
+                    // S128Not
                     MacroAssembler::S128Not(
                         Self::masm(this),
                         InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -13670,6 +14026,7 @@ impl CodeGenerator {
                         kScratchDoubleReg,
                     );
                 } else if vec_len == vector_length::kV256 {
+                    // S256Not
                     MacroAssembler::S256Not(
                         Self::masm(this),
                         InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13686,6 +14043,7 @@ impl CodeGenerator {
                     { base_kShift_65137 },
                 >(opcode);
                 if vec_len == vector_length::kV128 {
+                    // S128Select
                     MacroAssembler::S128Select(
                         Self::masm(this),
                         InstructionOperandConverter::OutputSimd128Register(&raw mut i.base),
@@ -13695,6 +14053,7 @@ impl CodeGenerator {
                         kScratchDoubleReg,
                     );
                 } else if vec_len == vector_length::kV256 {
+                    // S256Select
                     MacroAssembler::S256Select(
                         Self::masm(this),
                         InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13713,6 +14072,9 @@ impl CodeGenerator {
                     { base_kShift_65137 },
                 >(opcode);
                 if vec_len == vector_length::kV128 {
+                    // S128AndNot
+                    // The inputs have been inverted by instruction selector, so we can call
+                    // andnps here without any modifications.
                     if CpuFeatures::IsSupported(AVX) {
                         Assembler::vandnps_XMMRegister(
                             Self::masm(this) as *mut Assembler,
@@ -13728,6 +14090,9 @@ impl CodeGenerator {
                         );
                     }
                 } else if vec_len == vector_length::kV256 {
+                    // S256AndNot
+                    // The inputs have been inverted by instruction selector, so we can call
+                    // andnps here without any modifications.
                     Assembler::vandnps_YMMRegister_YMMRegister_YMMRegister(
                         Self::masm(this) as *mut Assembler,
                         InstructionOperandConverter::OutputSimd256Register(&raw mut i.base),
@@ -13767,6 +14132,7 @@ impl CodeGenerator {
                 let dst = InstructionOperandConverter::OutputSimd128Register(&raw mut i.base);
                 let tmp_simd = InstructionOperandConverter::TempSimd128Register(&raw mut i.base, 0);
                 if Instruction::InputCount(instr) == 5 {
+                    // only one input operand
                     let mut mask: [u32; 4] = [0; 4];
                     let mut j: i32 = 4;
                     while j > 0 {
@@ -13781,6 +14147,7 @@ impl CodeGenerator {
                         tmp_simd,
                     );
                 } else {
+                    // two input operands
                     if InstructionOperand::CanBeSimd128Register(Instruction::InputAt(instr, 0)) {
                         SharedMacroAssemblerBase::Movdqu_XMMRegister_XMMRegister(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14080,6 +14447,7 @@ impl CodeGenerator {
                 let src = InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0);
                 let mut mask = InstructionOperandConverter::InputUint8(&raw mut i.base, 1);
                 if dst.base.op_eq(src.base) {
+                    // 1-byte shorter encoding than pshufd.
                     SharedMacroAssemblerBase::Shufps(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
                         dst,
@@ -14905,6 +15273,10 @@ impl CodeGenerator {
                     Assembler::setcc(Self::masm(this) as *mut Assembler, not_equal, dst);
                 }
             }
+            // Need to split up all the different lane structures because the
+            // comparison instruction used matters, e.g. given 0xff00, pcmpeqb returns
+            // 0x0011, pcmpeqw returns 0x0000, ptest will set ZF to 0 and 1
+            // respectively.
             kX64IAllTrue => {
                 let lane_size = LaneSizeField::base_decode_u32_b9b77::<
                     { LaneSizeField::base_kMask_103e5 },
@@ -14917,6 +15289,7 @@ impl CodeGenerator {
                 if vec_len == vector_length::kV128 {
                     match lane_size {
                         lane_size::kL8 => {
+                            // I8x16AllTrue
                             let dst = i.base.OutputRegister(0);
                             if UseApxSetzucc() {
                                 SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
@@ -14956,6 +15329,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL16 => {
+                            // I16x8AllTrue
                             let dst = i.base.OutputRegister(0);
                             if UseApxSetzucc() {
                                 SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
@@ -14995,6 +15369,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL32 => {
+                            // I32x4AllTrue
                             let dst = i.base.OutputRegister(0);
                             if UseApxSetzucc() {
                                 SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
@@ -15034,6 +15409,7 @@ impl CodeGenerator {
                             }
                         }
                         lane_size::kL64 => {
+                            // I64x2AllTrue
                             let dst = i.base.OutputRegister(0);
                             if UseApxSetzucc() {
                                 SharedMacroAssemblerBase::Pxor_XMMRegister_XMMRegister(
@@ -15437,19 +15813,16 @@ impl CodeGenerator {
                     break 'switch;
                 }
                 // Emit write barrier.
-                let this_64 = Self::zone(this);
-                let a_65 = X64OperandConverter::MemoryOperand(&raw mut i, 1);
-                let a_66 = Self::DetermineStubCallMode(this);
                 let ool = Zone::New_OutOfLineRecordWrite(
-                    this_64,
+                    Self::zone(this),
                     this,
                     object,
-                    a_65,
+                    X64OperandConverter::MemoryOperand(&raw mut i, 1),
                     written_value,
                     scratch0,
                     scratch1,
                     record_write_mode::kValueIsAny,
-                    a_66,
+                    Self::DetermineStubCallMode(this),
                     kTrustedPointerNullTag,
                 );
                 MacroAssembler::JumpIfSmi(
@@ -15577,6 +15950,7 @@ impl CodeGenerator {
                 >(opcode)
                     == atomic_width::kWord64
                 {
+                    // Zero-extend the 32 bit value to 64 bit.
                     Assembler::movl_Register_Register(Self::masm(this) as *mut Assembler, rax, rax);
                 }
             }
@@ -15606,19 +15980,16 @@ impl CodeGenerator {
                 );
                 // Emit write barrier.
                 if !FlagValues::disable_write_barriers.to_bool() {
-                    let this_67 = Self::zone(this);
-                    let a_68 = X64OperandConverter::MemoryOperand(&raw mut i, 2);
-                    let a_69 = Self::DetermineStubCallMode(this);
                     let ool = Zone::New_OutOfLineRecordWrite(
-                        this_67,
+                        Self::zone(this),
                         this,
                         object,
-                        a_68,
+                        X64OperandConverter::MemoryOperand(&raw mut i, 2),
                         written_value,
                         scratch0,
                         scratch1,
                         record_write_mode::kValueIsAny,
-                        a_69,
+                        Self::DetermineStubCallMode(this),
                         kTrustedPointerNullTag,
                     );
                     Assembler::j_Label_ptr(
@@ -15644,6 +16015,8 @@ impl CodeGenerator {
                     );
                     Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
                 }
+                // Decompress pointer if not yet decompressed. (It is already
+                // decompressed if the compared value matches the memory location.)
                 Assembler::orq_Register_Register(
                     Self::masm(this) as *mut Assembler,
                     i.base.OutputRegister(0),
@@ -17480,6 +17853,7 @@ impl CodeGenerator {
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, not_equal, &raw mut binop, Label::kFar);
             }
             kAtomicLoadInt8 | kAtomicLoadUint8 | kAtomicLoadInt16 | kAtomicLoadUint16 | kAtomicLoadWord32 => {
+                // Won't be generated by instruction selector.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             kX64I32x8DotI16x16S => {
@@ -17613,7 +17987,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchSimd256Reg,
-                    true,
+                    /* is_signed= */ true,
                 );
             }
             kX64I64x4ExtMulI32x4U => {
@@ -17623,7 +17997,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchSimd256Reg,
-                    false,
+                    /* is_signed= */ false,
                 );
             }
             kX64I32x8ExtMulI16x8S => {
@@ -17633,7 +18007,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchSimd256Reg,
-                    true,
+                    /* is_signed= */ true,
                 );
             }
             kX64I32x8ExtMulI16x8U => {
@@ -17643,7 +18017,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchSimd256Reg,
-                    false,
+                    /* is_signed= */ false,
                 );
             }
             kX64I16x16ExtMulI8x16S => {
@@ -17653,7 +18027,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchSimd256Reg,
-                    true,
+                    /* is_signed= */ true,
                 );
             }
             kX64I16x16ExtMulI8x16U => {
@@ -17663,7 +18037,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 0),
                     InstructionOperandConverter::InputSimd128Register(&raw mut i.base, 1),
                     kScratchSimd256Reg,
-                    false,
+                    /* is_signed= */ false,
                 );
             }
             kX64S256Load8x16S => {
@@ -17834,7 +18208,7 @@ pub unsafe fn FlagsConditionToCondition(condition: FlagsCondition) -> Condition 
 }
 
 impl CodeGenerator {
-    // Assembles branches after this instruction.
+    /// Assembles branches after this instruction.
     pub unsafe fn AssembleArchBranch(this: *mut Self, instr: *mut Instruction, branch: *mut BranchInfo) {
         let flabel_distance: Label_Distance = if (*branch).fallthru { Label::kNear } else { Label::kFar };
         let tlabel = (*branch).true_label;
@@ -17892,6 +18266,7 @@ impl CodeGenerator {
         }
     }
 
+    /// Generates special branch for deoptimization condition.
     pub unsafe fn AssembleArchDeoptBranch(this: *mut Self, instr: *mut Instruction, branch: *mut BranchInfo) {
         let flabel_distance: Label_Distance = if (*branch).fallthru { Label::kNear } else { Label::kFar };
         let tlabel = (*branch).true_label;
@@ -17944,6 +18319,7 @@ impl CodeGenerator {
         }
         if (*v8_flags.p()).deopt_every_n_times.to_i32() > 0 {
             let counter = ExternalReference::Create_IsolateFieldId(isolate_field_id::kStressDeoptCount);
+            // pushfq / popfq to avoid modifying flags.
             Assembler::pushfq(Self::masm(this) as *mut Assembler);
             Assembler::decl_Operand(
                 Self::masm(this) as *mut Assembler,
@@ -18018,7 +18394,7 @@ impl CodeGenerator {
         Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut end);
     }
 
-    // Assembles boolean materializations after this instruction.
+    /// Assembles boolean materializations after this instruction.
     pub unsafe fn AssembleArchBoolean(this: *mut Self, instr: *mut Instruction, condition: FlagsCondition) {
         let i = X64OperandConverter::new(this, instr);
         let mut done = Label::new();
@@ -18138,14 +18514,24 @@ impl CodeGenerator {
         );
         Assembler::leaq_Register_Operand(Self::masm(this) as *mut Assembler, kScratchRegister, Operand::new(table, 0));
         if Builtins::IsBuiltinId_Builtin(MacroAssemblerBase::builtin(&raw const (*this).masm_.base.base.base)) {
+            // For builtins, the value in the table is 'target_address - table_address'
+            // (4 bytes) Load the value in the table with index.
+            // value = [table +index*4]
             Assembler::movsxlq(Self::masm(this) as *mut Assembler, input, {
                 rt::local!(v_1, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_1, kScratchRegister, input, times_4, 0);
                 *v_1
             });
+            // Calculate the absolute address of target:
+            // target = table + (target - table)
             Assembler::addq_Register_Register(Self::masm(this) as *mut Assembler, input, kScratchRegister);
-            Assembler::jmp_Register(Self::masm(this) as *mut Assembler, input, true);
+            // Jump to the target.
+
+            // Add the notrack prefix to disable landing pad enforcement.
+            Assembler::jmp_Register(Self::masm(this) as *mut Assembler, input, /* notrack= */ true);
         } else {
+            // For non builtins, the value in the table is 'target_address' (8 bytes)
+            // jmp [table + index*8]
             Assembler::jmp(
                 Self::masm(this) as *mut Assembler,
                 {
@@ -18153,7 +18539,7 @@ impl CodeGenerator {
                     Operand::ctor_Register_Register_ScaleFactor_i32(v_2, kScratchRegister, input, times_8, 0);
                     *v_2
                 },
-                true,
+                /* notrack= */ true,
             );
         }
     }
@@ -18166,6 +18552,10 @@ impl CodeGenerator {
         let use_apx_cmovcc = UseApxCmovcc();
         let false_value_index = Instruction::InputCount(instr).wrapping_sub(2);
         let last_input = Instruction::InputCount(instr).wrapping_sub(1);
+        // kUnorderedNotEqual can be implemented more efficiently than
+        // kUnorderedEqual. As the OR of two flags, it can be done with just two
+        // cmovs. If the condition was originally a kUnorderedEqual, expect the
+        // instruction selector to have inverted it and swapped the input.
         if rep == machine_representation::kWord32 {
             if HasRegisterInput(instr, last_input) {
                 if use_apx_cmovcc {
@@ -18307,10 +18697,12 @@ impl CodeGenerator {
 pub const kQuadWordSize: i32 = 16;
 
 impl CodeGenerator {
+    /// Architecture - specific frame finalization.
     pub unsafe fn FinishFrame(this: *mut Self, frame: *mut Frame) {
         let call_descriptor = Linkage::GetIncomingDescriptor(Self::linkage(this));
         let saves_fp = CallDescriptor::CalleeSavedFPRegisters(call_descriptor);
         if !saves_fp.is_empty() {
+            // Save callee-saved XMM registers.
             Frame::AlignSavedCalleeRegisterSlots(frame, kDoubleSize);
             let saves_fp_count = saves_fp.Count();
             Frame::AllocateSavedCalleeRegisterSlots(
@@ -18320,10 +18712,13 @@ impl CodeGenerator {
         }
         let saves = CallDescriptor::CalleeSavedRegisters(call_descriptor);
         if !saves.is_empty() {
+            // Save callee-saved registers.
             Frame::AllocateSavedCalleeRegisterSlots(frame, saves.Count() as i32);
         }
     }
 
+    /// Generates an architecture-specific, descriptor-specific prologue
+    /// to set up a stack frame.
     pub unsafe fn AssembleConstructFrame(this: *mut Self) {
         let call_descriptor = Linkage::GetIncomingDescriptor(Self::linkage(this));
         let pc_base = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
@@ -18335,6 +18730,7 @@ impl CodeGenerator {
                     Self::masm(this),
                     Immediate::new(StackFrame::TypeToMarker(StackFrame::C_WASM_ENTRY)),
                 );
+                // Reserve stack space for saving the c_entry_fp later.
                 MacroAssembler::AllocateStackSpace(Self::masm(this), kSystemPointerSize);
             }
         } else if CallDescriptor::IsJSFunctionCall(call_descriptor) {
@@ -18348,9 +18744,14 @@ impl CodeGenerator {
                 || CallDescriptor::IsWasmImportWrapper(call_descriptor)
                 || CallDescriptor::IsWasmCapiFunction(call_descriptor)
             {
+                // For import wrappers and C-API functions, this stack slot is only used
+                // for printing stack traces in V8. Also, it holds a WasmImportData
+                // instead of the trusted instance data, which is taken care of in the
+                // frames accessors.
                 Assembler::pushq_Register(Self::masm(this) as *mut Assembler, kWasmImplicitArgRegister);
             }
             if CallDescriptor::IsWasmCapiFunction(call_descriptor) {
+                // Reserve space for saving the PC later.
                 MacroAssembler::AllocateStackSpace(Self::masm(this), kSystemPointerSize);
             }
         }
@@ -18358,7 +18759,12 @@ impl CodeGenerator {
         let mut required_slots =
             Frame::GetTotalFrameSlotCount(Self::frame(this)).wrapping_sub(Frame::GetFixedSlotCount(Self::frame(this)));
         if OptimizedCompilationInfo::is_osr(Self::info(this)) {
+            // TurboFan OSR-compiled functions cannot be entered directly.
             MacroAssembler::Abort(Self::masm(this), abort_reason::kShouldNotDirectlyEnterOsrFunction);
+            // Unoptimized code jumps directly to this entrypoint while the unoptimized
+            // frame is still on the stack. Optimized code uses OSR values directly from
+            // the unoptimized frame. Thus, all that needs to be done is to allocate the
+            // remaining stack slots.
             AssemblerBase::RecordComment(
                 Self::masm(this) as *mut AssemblerBase,
                 basic_string_view::<i8, char_traits_i8> {
@@ -18420,6 +18826,8 @@ impl CodeGenerator {
                     );
                     Assembler::cmpq_Register_Register(Self::masm(this) as *mut Assembler, rsp, kScratchRegister);
                 }
+                // With 16-byte stack alignment, the slow path below may be a few bytes
+                // longer (padding around the calls), so don't rely on a near jump.
                 Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, above_equal, &raw mut done, Label::kNear);
             }
             // rsp is only aligned here if the fixed frame header below rbp
@@ -18532,8 +18940,10 @@ impl CodeGenerator {
             MacroAssembler::AllocateStackSpace(Self::masm(this), required_slots.wrapping_mul(kSystemPointerSize));
         }
         if !saves_fp.is_empty() {
+            // Save callee-saved XMM registers.
             let saves_fp_count = saves_fp.Count();
             let stack_size = (saves_fp_count as i32).wrapping_mul(kQuadWordSize);
+            // Adjust the stack pointer.
             MacroAssembler::AllocateStackSpace(Self::masm(this), stack_size);
             // Store the registers on the stack.
             let mut slot_idx: i32 = 0;
@@ -18555,6 +18965,7 @@ impl CodeGenerator {
             }
         }
         if !saves.is_empty() {
+            // Save callee-saved registers.
             let range_4 = base_Reversed_T_104_8ff35::<Register>(saves);
             let mut begin_4 = range_4.base_begin_const_9c209();
             let end_4 = range_4.base_end_const_3780d();
@@ -18590,6 +19001,8 @@ impl CodeGenerator {
         }
     }
 
+    /// Generates an architecture-specific, descriptor-specific return sequence
+    /// to tear down a stack frame.
     pub unsafe fn AssembleReturn(this: *mut Self, additional_pop_count: *mut InstructionOperand) {
         let call_descriptor = Linkage::GetIncomingDescriptor(Self::linkage(this));
         // Restore registers.
@@ -18633,6 +19046,7 @@ impl CodeGenerator {
                 slot_idx = slot_idx.wrapping_add(1);
                 RegListBase_Iterator_::<XMMRegister>::internal_op_inc_31aaf(&raw mut begin_2);
             }
+            // Adjust the stack pointer.
             Assembler::addq_Register_Immediate(Self::masm(this) as *mut Assembler, rsp, Immediate::new(stack_size));
         }
         UnwindingInfoWriter::MarkBlockWillExit(&raw mut (*this).unwinding_info_writer_);
@@ -18687,6 +19101,7 @@ impl CodeGenerator {
                 }
             }
             if drop_jsargs {
+                // Get the actual argument count.
                 Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, argc_reg, {
                     rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
@@ -18708,6 +19123,8 @@ impl CodeGenerator {
                 Immediate::new(parameter_slots),
             );
             Assembler::j_Label_ptr(Self::masm(this) as *mut Assembler, greater, &raw mut mismatch_return, Label::kNear);
+            // With 16-byte stack alignment, also drop the caller's padding slot (like
+            // DropArguments below and like arm64).
             MacroAssembler::Ret_i32(
                 Self::masm(this),
                 AddArgumentPaddingSlots(parameter_slots).wrapping_mul(kSystemPointerSize),
@@ -18715,6 +19132,7 @@ impl CodeGenerator {
             );
             Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut mismatch_return);
             MacroAssembler::DropArguments_Register(Self::masm(this), argc_reg, scratch_reg);
+            // We use a return instead of a jump for better return address prediction.
             MacroAssembler::Ret(Self::masm(this));
         } else if (*additional_pop_count).IsImmediate() {
             let scratch_reg = r10;
@@ -18809,6 +19227,8 @@ impl CodeGenerator {
             Assembler::pushq(Self::masm(this) as *mut Assembler, X64OperandConverter::ToOperand(&raw mut g, source, 0));
             FrameAccessState::IncreaseSPDelta(Self::frame_access_state(this), new_slots);
         } else {
+            // No push instruction for xmm registers / 128-bit memory operands. Bump
+            // the stack pointer and assemble the move.
             Assembler::subq_Register_Immediate(
                 Self::masm(this) as *mut Assembler,
                 rsp,
@@ -18861,6 +19281,7 @@ impl CodeGenerator {
     }
 
     pub unsafe fn MoveToTempLocation(this: *mut Self, source: *mut InstructionOperand, rep: MachineRepresentation) {
+        // Must be kept in sync with {MoveTempLocationTo}.
         if (IsFloatingPoint(rep) && !(*this).move_cycle_.pending_double_scratch_register_use)
             || (!IsFloatingPoint(rep) && !(*this).move_cycle_.pending_scratch_register_use)
         {
@@ -18911,19 +19332,24 @@ impl CodeGenerator {
     }
 }
 
-// When we need only 32 bits, move only 32 bits. Benefits:
-// - Save a byte here and there (depending on the destination
-//   register; "movl eax, ..." is smaller than "movq rax, ...").
-// - Safeguard against accidental decompression of compressed slots.
-// We must check both {source} and {destination} to be 32-bit values,
-// because treating 32-bit sources as 64-bit values can be perfectly
-// fine as a result of virtual register renaming (to avoid redundant
-// explicit zero-extensions that also happen implicitly).
+/// When we need only 32 bits, move only 32 bits. Benefits:
+/// - Save a byte here and there (depending on the destination
+///   register; "movl eax, ..." is smaller than "movq rax, ...").
+/// - Safeguard against accidental decompression of compressed slots.
+/// We must check both {source} and {destination} to be 32-bit values,
+/// because treating 32-bit sources as 64-bit values can be perfectly
+/// fine as a result of virtual register renaming (to avoid redundant
+/// explicit zero-extensions that also happen implicitly).
 pub unsafe fn Use32BitMove(source: *mut InstructionOperand, destination: *mut InstructionOperand) -> bool {
     Is32BitOperand(source) && Is32BitOperand(destination)
 }
 
 impl CodeGenerator {
+    // ===========================================================================
+    // ============== Architecture-specific gap resolver methods. ================
+    // ===========================================================================
+
+    /// Interface used by the gap resolver to emit moves and swaps.
     pub unsafe fn AssembleMove(this: *mut Self, source: *mut InstructionOperand, destination: *mut InstructionOperand) {
         let mut g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
         // Helper function to write the given constant to the dst register.
@@ -19084,6 +19510,8 @@ impl CodeGenerator {
                     } else {
                         Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, kScratchRegister, src);
                     }
+                    // Always write the full 64-bit to avoid leaving stale bits in the upper
+                    // 32-bit on the stack.
                     Assembler::movq_Operand_Register(Self::masm(this) as *mut Assembler, dst, kScratchRegister);
                 } else {
                     let src_rep =
@@ -19140,6 +19568,7 @@ impl CodeGenerator {
                 } else {
                     let dst = InstructionOperandConverter::ToDoubleRegister(&raw mut g.base, destination);
                     if src.type_() == Constant::kFloat32 {
+                        // TODO(turbofan): Can we do better here?
                         MacroAssembler::Move_XMMRegister_u32(
                             Self::masm(this),
                             dst,
@@ -19260,6 +19689,7 @@ impl CodeGenerator_AssembleMove_Lambda_9063 {
                 }
             }
             Constant::kRpoNumber => {
+                // TODO(dcarney): load of labels on x64.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -19412,8 +19842,13 @@ impl CodeGenerator {
                 let dst = X64OperandConverter::ToOperand(&raw mut g, destination, 0);
                 let rep = (*LocationOperand::compiler_cast_InstructionOperand_ptr_5f266(source)).representation();
                 if rep == machine_representation::kSimd128 {
-                    Assembler::movups_XMMRegister_Operand(Self::masm(this) as *mut Assembler, kScratchDoubleReg, dst);
-                    Assembler::pushq(Self::masm(this) as *mut Assembler, src);
+                    // Without AVX, misaligned reads and writes will trap. Move using the
+                    // stack, in two parts.
+                    // The XOR trick can be used if AVX is supported, but it needs more
+                    // instructions, and may introduce performance penalty if the memory
+                    // reference splits a cache line.
+                    Assembler::movups_XMMRegister_Operand(Self::masm(this) as *mut Assembler, kScratchDoubleReg, dst); // Save dst in scratch register.
+                    Assembler::pushq(Self::masm(this) as *mut Assembler, src); // Then use stack to copy src to destination.
                     UnwindingInfoWriter::MaybeIncreaseBaseOffsetAt(
                         &raw mut (*this).unwinding_info_writer_,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
@@ -19454,26 +19889,26 @@ impl CodeGenerator {
                         kScratchSimd256Reg,
                         kScratchSimd256Reg,
                         dst,
-                    );
+                    ); // scratch contains src ^ dst.
                     Assembler::vmovups_Operand_YMMRegister(Self::masm(this) as *mut Assembler, src, kScratchSimd256Reg);
                     Assembler::vxorps_YMMRegister_YMMRegister_Operand(
                         Self::masm(this) as *mut Assembler,
                         kScratchSimd256Reg,
                         kScratchSimd256Reg,
                         dst,
-                    );
+                    ); // scratch contains src.
                     Assembler::vmovups_Operand_YMMRegister(Self::masm(this) as *mut Assembler, dst, kScratchSimd256Reg);
                     Assembler::vxorps_YMMRegister_YMMRegister_Operand(
                         Self::masm(this) as *mut Assembler,
                         kScratchSimd256Reg,
                         kScratchSimd256Reg,
                         src,
-                    );
+                    ); // scratch contains dst.
                     Assembler::vmovups_Operand_YMMRegister(Self::masm(this) as *mut Assembler, src, kScratchSimd256Reg);
                 } else {
                     let tmp = kScratchRegister;
                     Assembler::movq_Register_Operand(Self::masm(this) as *mut Assembler, tmp, dst);
-                    Assembler::pushq(Self::masm(this) as *mut Assembler, src);
+                    Assembler::pushq(Self::masm(this) as *mut Assembler, src); // Then use stack to copy src to destination.
                     UnwindingInfoWriter::MaybeIncreaseBaseOffsetAt(
                         &raw mut (*this).unwinding_info_writer_,
                         AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase),
@@ -19494,6 +19929,7 @@ impl CodeGenerator {
         }
     }
 
+    /// Emits a jump table.
     pub unsafe fn AssembleJumpTable(this: *mut Self, targets: base_Vector_02473<*mut Label>) {
         // For builtins, the value in table is `target_address - table_address`.
         // The reason is that the builtins code position may be changed so the table

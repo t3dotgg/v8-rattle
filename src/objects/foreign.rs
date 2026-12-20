@@ -13,6 +13,11 @@ use crate::src::sandbox::external_pointer::internal_ExternalPointerMember_b9afb;
 use crate::src::sandbox::isolate::{GetCurrentIsolateForSandbox, IsolateForSandbox};
 
 impl Foreign {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// [foreign_address]: field containing the address.
     #[inline]
     pub unsafe fn foreign_address_IsolateForSandbox<const N: u16>(
         this: *const Self,
@@ -21,6 +26,7 @@ impl Foreign {
         internal_ExternalPointerMember_b9afb::load::<N>(&raw const (*this).foreign_address_, isolate)
     }
 
+    /// Deprecated. Prefer to use the variant above with an isolate parameter.
     #[inline]
     pub unsafe fn foreign_address<const N: u16>(this: *const Self) -> usize {
         let isolate = GetCurrentIsolateForSandbox();
@@ -28,12 +34,12 @@ impl Foreign {
     }
 
     #[inline]
-    pub unsafe fn init_foreign_address<const tag: u16>(
+    pub unsafe fn init_foreign_address<const TAG: u16>(
         this: *mut Self,
         isolate: IsolateForSandbox,
         initial_value: usize,
     ) {
-        internal_ExternalPointerMember_b9afb::Init_24::<tag>(
+        internal_ExternalPointerMember_b9afb::Init_24::<TAG>(
             &raw mut (*this).foreign_address_,
             HeapObject::address(this as *const HeapObject),
             isolate,
@@ -41,6 +47,9 @@ impl Foreign {
         );
     }
 
+    /// Get the tag of this foreign from the external pointer table.
+    /// Non-pointer-compression builds will always return
+    /// {kExternalPointerNullTag}.
     #[inline]
     pub unsafe fn GetTag(this: *const Self) -> ExternalPointerTag {
         let handle = internal_ExternalPointerMember_b9afb::load_encoded(&raw const (*this).foreign_address_);
@@ -54,6 +63,7 @@ impl Foreign {
 }
 
 impl TrustedForeign {
+    /// [foreign_address]: field containing the address of a C object.
     #[inline]
     pub unsafe fn foreign_address(this: *const Self) -> usize {
         UnalignedValueMember::<usize, 8>::internal_value_const_7f954(&raw const (*this).foreign_address_)

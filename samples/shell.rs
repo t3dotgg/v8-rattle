@@ -108,7 +108,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     result
 }
 
-// Extracts a C string from a V8 Utf8Value.
+/// Extracts a C string from a V8 Utf8Value.
 pub unsafe fn ToCString(value: *const String__Utf8Value) -> *const i8 {
     if !String__Utf8Value::op_deref_const(value).is_null() {
         String__Utf8Value::op_deref_const(value)
@@ -117,8 +117,15 @@ pub unsafe fn ToCString(value: *const String__Utf8Value) -> *const i8 {
     }
 }
 
-// Creates a new execution environment containing the built-in
-// functions.
+// *
+// This sample program shows how to implement a simple javascript shell
+// based on V8.  This includes initializing V8 with command line options,
+// creating global functions, compiling and executing strings.
+//
+// For a more sophisticated shell, consider using the debug shell D8.
+
+/// Creates a new execution environment containing the built-in
+/// functions.
 pub unsafe fn CreateShellContext(ret: *mut Global<Context>, isolate: *mut Isolate) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // Create a template for the global object.
@@ -237,9 +244,9 @@ pub unsafe fn CreateShellContext(ret: *mut Global<Context>, isolate: *mut Isolat
     *ret = Global::<Context>::new_Isolate_ptr_T_367(isolate, context);
 }
 
-// The callback that is invoked by v8 whenever the JavaScript 'print'
-// function is called.  Prints its arguments on stdout separated by
-// spaces and ending with a newline.
+/// The callback that is invoked by v8 whenever the JavaScript 'print'
+/// function is called.  Prints its arguments on stdout separated by
+/// spaces and ending with a newline.
 pub unsafe fn Print(info: *const FunctionCallbackInfo<Value>) {
     let mut first = true;
     let mut i: i32 = 0;
@@ -274,9 +281,9 @@ pub unsafe fn Print(info: *const FunctionCallbackInfo<Value>) {
     fflush(*stdout.p());
 }
 
-// The callback that is invoked by v8 whenever the JavaScript 'read'
-// function is called.  This function loads the content of the file named in
-// the argument into a JavaScript string.
+/// The callback that is invoked by v8 whenever the JavaScript 'read'
+/// function is called.  This function loads the content of the file named in
+/// the argument into a JavaScript string.
 pub unsafe fn Read(info: *const FunctionCallbackInfo<Value>) {
     if FunctionCallbackInfo::<Value>::Length(info) != 1 {
         Isolate::ThrowError_i8_array_ref::<15, 15>(
@@ -334,9 +341,9 @@ pub unsafe fn Read(info: *const FunctionCallbackInfo<Value>) {
     );
 }
 
-// The callback that is invoked by v8 whenever the JavaScript 'load'
-// function is called.  Loads, compiles and executes its argument
-// JavaScript file.
+/// The callback that is invoked by v8 whenever the JavaScript 'load'
+/// function is called.  Loads, compiles and executes its argument
+/// JavaScript file.
 pub unsafe fn Load(info: *const FunctionCallbackInfo<Value>) {
     let mut i: i32 = 0;
     while i < FunctionCallbackInfo::<Value>::Length(info) {
@@ -408,8 +415,8 @@ pub unsafe fn Load(info: *const FunctionCallbackInfo<Value>) {
     }
 }
 
-// The callback that is invoked by v8 whenever the JavaScript 'quit'
-// function is called.  Quits.
+/// The callback that is invoked by v8 whenever the JavaScript 'quit'
+/// function is called.  Quits.
 pub unsafe fn Quit(info: *const FunctionCallbackInfo<Value>) {
     // If not arguments are given info[0] will yield undefined which
     // converts to the integer value 0.
@@ -428,8 +435,8 @@ pub unsafe fn Quit(info: *const FunctionCallbackInfo<Value>) {
     exit(exit_code)
 }
 
-// The callback that is invoked by v8 whenever the JavaScript 'version'
-// function is called.  Returns a string containing the current V8 version.
+/// The callback that is invoked by v8 whenever the JavaScript 'version'
+/// function is called.  Returns a string containing the current V8 version.
 pub unsafe fn Version(info: *const FunctionCallbackInfo<Value>) {
     ReturnValue::<Value>::Set_T::<String_>(
         &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
@@ -446,7 +453,7 @@ pub unsafe fn Version(info: *const FunctionCallbackInfo<Value>) {
     );
 }
 
-// Reads a file into a v8 string.
+/// Reads a file into a v8 string.
 pub unsafe fn ReadFile(isolate: *mut Isolate, name: *const i8) -> MaybeLocal<String_> {
     let file = fopen(name, c"rb".as_ptr());
     if file.is_null() {
@@ -455,8 +462,7 @@ pub unsafe fn ReadFile(isolate: *mut Isolate, name: *const i8) -> MaybeLocal<Str
     fseek(file, 0, 2);
     let size = ftell(file) as usize;
     rewind(file);
-    let n_1 = size.wrapping_add(1);
-    let chars = rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8;
+    let chars = rt::operator_new(rt::array_size::<i8>(size.wrapping_add(1), 0)) as *mut i8;
     *chars.add(size) = 0;
     let mut i: usize = 0;
     while i < size {
@@ -474,7 +480,7 @@ pub unsafe fn ReadFile(isolate: *mut Isolate, name: *const i8) -> MaybeLocal<Str
     result
 }
 
-// Process remaining command line arguments and execute files
+/// Process remaining command line arguments and execute files
 pub unsafe fn RunMain(
     isolate: *mut Isolate,
     context: *const Global<Context>,
@@ -567,7 +573,7 @@ pub unsafe fn RunMain(
     0
 }
 
-// The read-eval-execute loop of the shell.
+/// The read-eval-execute loop of the shell.
 pub unsafe fn RunShell(isolate: *mut Isolate, context: *const Global<Context>, platform: *mut Platform) {
     rt::fprintf(*stderr.p(), c"V8 version %s [sample shell]\n".as_ptr(), rt::va!(V8::GetVersion()));
     loop {
@@ -613,7 +619,7 @@ pub unsafe fn RunShell(isolate: *mut Isolate, context: *const Global<Context>, p
 
 pub const RunShell_kBufferSize: i32 = 256;
 
-// Executes a string within the current v8 context.
+/// Executes a string within the current v8 context.
 pub unsafe fn ExecuteString(
     isolate: *mut Isolate,
     source: Local<String_>,

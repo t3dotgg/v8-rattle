@@ -8,7 +8,7 @@ use crate::src::base::hashmap::{
     DefaultAllocationPolicy, PointerTemplateHashMapImpl, TemplateHashMapImpl_void_ptr_9936_Impl,
 };
 
-// Hashmap<void*, void*> which compares the key pointers directly.
+/// Hashmap<void*, void*> which compares the key pointers directly.
 impl rt::Destroy for PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl> {
     #[inline(always)]
     unsafe fn destroy(

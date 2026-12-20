@@ -61,8 +61,8 @@ impl StringView {
     #[inline]
     pub unsafe fn length(this: *const Self) -> usize { (*this).m_length }
 
-    // TODO(dgozman): add DCHECK(m_is8Bit) to accessors once platform can be used
-    // here.
+    /// TODO(dgozman): add DCHECK(m_is8Bit) to accessors once platform can be used
+    /// here.
     #[inline]
     pub unsafe fn characters8(this: *const Self) -> *const u8 { (*this).m_characters8 }
 
@@ -109,7 +109,7 @@ impl StringBuffer {
 #[derive(Clone, Copy)]
 pub struct V8ContextInfo {
     pub context: Local<Context>,
-    // Each v8::Context is a part of a group. The group id must be non-zero.
+    /// Each v8::Context is a part of a group. The group id must be non-zero.
     pub contextGroupId: i32,
     pub humanReadableName: StringView,
     pub origin: StringView,
@@ -131,12 +131,12 @@ impl V8ContextInfo {
     }
 }
 
-// This debugger id tries to be unique by generating two random
-// numbers, which should most likely avoid collisions.
-// Debugger id has a 1:1 mapping to context group. It is used to
-// attribute stack traces to a particular debugging, when doing any
-// cross-debugger operations (e.g. async step in).
-// See also Runtime.UniqueDebuggerId in the protocol.
+/// This debugger id tries to be unique by generating two random
+/// numbers, which should most likely avoid collisions.
+/// Debugger id has a 1:1 mapping to context group. It is used to
+/// attribute stack traces to a particular debugging, when doing any
+/// cross-debugger operations (e.g. async step in).
+/// See also Runtime.UniqueDebuggerId in the protocol.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8DebuggerId {
@@ -301,7 +301,7 @@ impl V8InspectorSession {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Cross-context inspectable values (DOM nodes in different worlds, etc.).
+/// Cross-context inspectable values (DOM nodes in different worlds, etc.).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8InspectorSession_Inspectable_vtable {
@@ -375,7 +375,7 @@ impl DeepSerializedValue {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeepSerializationResult {
-    // Use std::variant when available.
+    /// Use std::variant when available.
     pub serializedValue: __Cr_unique_ptr_DeepSerializedValue_a42c1,
     pub errorMessage: unique_ptr_StringBuffer,
     pub isSuccess: bool,
@@ -596,7 +596,7 @@ impl V8InspectorClient {
     #[inline]
     pub unsafe fn installAdditionalCommandLineAPI(this: *mut Self, p1: Local<Context>, p2: Local<Object>) {}
 
-    // Deprecated. Use version with contextId.
+    /// Deprecated. Use version with contextId.
     #[inline]
     pub unsafe fn consoleAPIMessage(
         this: *mut Self,
@@ -666,8 +666,8 @@ impl V8InspectorClient {
     #[inline]
     pub unsafe fn cancelTimer(this: *mut Self, data: *mut rt::c_void) {}
 
-    // TODO(dgozman): this was added to support service worker shadow page. We
-    // should not connect at all.
+    /// TODO(dgozman): this was added to support service worker shadow page. We
+    /// should not connect at all.
     #[inline]
     pub unsafe fn canExecuteScripts(this: *mut Self, contextGroupId: i32) -> bool { true }
 
@@ -679,8 +679,8 @@ impl V8InspectorClient {
         unique_ptr_StringBuffer::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
-    // The caller would defer to generating a random 64 bit integer if
-    // this method returns 0.
+    /// The caller would defer to generating a random 64 bit integer if
+    /// this method returns 0.
     #[inline]
     pub unsafe fn generateUniqueId(this: *mut Self) -> isize { 0 }
 
@@ -688,9 +688,9 @@ impl V8InspectorClient {
     pub unsafe fn dispatchError(this: *mut Self, p1: Local<Context>, p2: Local<Message>, p3: Local<Value>) {}
 }
 
-// These stack trace ids are intended to be passed between debuggers and be
-// resolved later. This allows to track cross-debugger calls and step between
-// them if a single client connects to multiple debuggers.
+/// These stack trace ids are intended to be passed between debuggers and be
+/// resolved later. This allows to track cross-debugger calls and step between
+/// them if a single client connects to multiple debuggers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8StackTraceId {
@@ -875,7 +875,7 @@ impl V8Inspector {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Connection.
+/// Connection.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8Inspector_Channel_vtable {

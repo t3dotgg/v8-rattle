@@ -42,17 +42,17 @@ pub unsafe fn op_shl_PropertyAttributes_ref(os: *mut ostream, attributes: *const
         os,
         if (*attributes & READ_ONLY) == 0 { c"W".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
             as *const i8,
-    );
+    ); // writable
     op_shl_char_traits_i8_i8_ptr(
         os,
         if (*attributes & DONT_ENUM) == 0 { c"E".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
             as *const i8,
-    );
+    ); // enumerable
     op_shl_char_traits_i8_i8_ptr(
         os,
         if (*attributes & DONT_DELETE) == 0 { c"C".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
             as *const i8,
-    );
+    ); // configurable
     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
     os
 }
@@ -212,7 +212,7 @@ impl Descriptor {
 }
 
 impl PropertyDetails {
-    // Outputs PropertyDetails as a dictionary details.
+    /// Outputs PropertyDetails as a dictionary details.
     pub unsafe fn PrintAsSlowTo(this: *mut Self, os: *mut ostream, print_dict_index: bool) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         if (*this).constness() == property_constness::kConst {
@@ -237,7 +237,7 @@ impl PropertyDetails {
         );
     }
 
-    // Outputs PropertyDetails as a descriptor array details.
+    /// Outputs PropertyDetails as a descriptor array details.
     pub unsafe fn PrintAsFastTo(this: *mut Self, os: *mut ostream, mode: PropertyDetails_PrintMode) {
         op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
         if (*this).constness() == property_constness::kConst {
@@ -278,11 +278,11 @@ impl PropertyDetails {
     }
 }
 
-// Abstraction for elements in instance-descriptor arrays.
-//
-// Each descriptor has a key, property attributes, property type,
-// property index (in the actual instance-descriptor array) and
-// optionally a piece of data.
+/// Abstraction for elements in instance-descriptor arrays.
+///
+/// Each descriptor has a key, property attributes, property type,
+/// property index (in the actual instance-descriptor array) and
+/// optionally a piece of data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Descriptor {

@@ -21,7 +21,7 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Number, Tagged_Objec
 use crate::src::objects::union::internal_Union_e13b5;
 
 impl Object {
-    // static
+    /// Extract the double value of a Number (Smi or HeapNumber).
     #[inline]
     pub unsafe fn NumberValue_Tagged_Number(obj: Tagged_Number) -> f64 {
         if IsSmi_Tagged_Object(obj.base) {
@@ -32,8 +32,8 @@ impl Object {
         )
     }
 
-    // TODO(leszeks): Remove in favour of Tagged<Number>
-    // static
+    /// TODO(leszeks): Remove in favour of Tagged<Number>
+    /// static
     #[inline]
     pub unsafe fn NumberValue_Tagged_Object(obj: Tagged_Object) -> f64 {
         Self::NumberValue_Tagged_Number(internal_UncheckedCast_Tagged_Object_244_822fb::<
@@ -56,7 +56,6 @@ impl Object {
         >(obj))
     }
 
-    // static
     #[inline]
     pub unsafe fn ToUint32(obj: Tagged_Object, value: *mut u32) -> bool {
         if IsSmi_Tagged_Object(obj) {
@@ -80,17 +79,21 @@ impl Object {
         false
     }
 
-    // static
+    /// Tries to convert an object to an array length. Returns true and sets the
+    /// output parameter if it succeeds.
     #[inline]
     pub unsafe fn ToArrayLength(obj: Tagged_Object, index: *mut u32) -> bool { Self::ToUint32(obj, index) }
 
-    // static
+    /// Tries to convert an object to an array index. Returns true and sets the
+    /// output parameter if it succeeds. Equivalent to ToArrayLength, but does not
+    /// allow kMaxUInt32.
     #[inline]
     pub unsafe fn ToArrayIndex(obj: Tagged_Object, index: *mut u32) -> bool {
         Self::ToUint32(obj, index) && *index != kMaxUInt32
     }
 
-    // static
+    /// Tries to convert an object to an index (in the range 0..size_t::max).
+    /// Returns true and sets the output parameter if it succeeds.
     #[inline]
     pub unsafe fn ToIntegerIndex(obj: Tagged_Object, index: *mut usize) -> bool {
         if IsSmi_Tagged_Object(obj) {
@@ -110,14 +113,17 @@ impl Object {
                 .op_arrow(),
             );
             if !(num >= 0.0) {
+                // Negation to catch NaNs.
                 return false;
             }
+            // The maximum size_t is reserved as "invalid" sentinel.
             let max: f64 = 9007199254740991.0;
             if num > max {
                 return false;
             }
             let result: usize = rt::f64_to_usize(num);
             if num != result as f64 {
+                // Conversion lost fractional precision.
                 return false;
             }
             *index = result;

@@ -49,7 +49,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashWithSeed;
 
-// A helper function for implementing apply() in map policies.
+/// A helper function for implementing apply() in map policies.
 pub unsafe fn DecomposePair_9735(f: *mut EqualElement_Identifier_ptr_Eq, p: *mut pair<*const Node, *mut Node>) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
@@ -88,7 +88,7 @@ pub unsafe fn DecomposePair_b83d(
     )
 }
 
-// A helper function for implementing apply() in set policies.
+/// A helper function for implementing apply() in set policies.
 pub unsafe fn DecomposeValue_46fb(f: *mut EqualElement_Identifier_ptr_Eq, arg: *mut *const Node) -> bool {
     let key = arg as *const *const Node;
     EqualElement_Identifier_ptr_Eq::call_const_Node_ptr_Node_ptr_ref(f, *key, arg)
@@ -384,7 +384,7 @@ impl HashElement_StringHash_1_0 {
 }
 
 impl container_internal_HashKey_Hash_Binding_ptr_1_0_28521 {
-    // Static version of the above to pass to type erased functions.
+    /// Static version of the above to pass to type erased functions.
     #[inline]
     pub unsafe fn container_internal_GetHash_void_ptr_usize_03636(data: *mut rt::c_void, seed: usize) -> usize {
         Self::container_internal_call_usize_const_0d767(data as *const Self, seed)
@@ -463,8 +463,8 @@ impl EqualElement_string_view_StringEq {
     }
 }
 
-// Type erased function to apply `Fn` to data inside of the `slot`.
-// The data is expected to have type `T`.
+/// Type erased function to apply `Fn` to data inside of the `slot`.
+/// The data is expected to have type `T`.
 pub unsafe fn TypeErasedApplyToSlotFn_Hash_const_Binding_ptr_1_0(
     fn_: *const rt::c_void,
     slot: *mut rt::c_void,

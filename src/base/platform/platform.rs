@@ -10,18 +10,18 @@ use crate::src::base::logging::{CmpLEImpl_const_void_ptr_const_void_ptr, V8_Fata
 use crate::src::base::platform::platform_posix::Thread_PlatformData;
 use crate::src::base::platform::semaphore::Semaphore;
 
-// A pointer to current thread's stack beginning, as reported by the OS.
+/// A pointer to current thread's stack beginning, as reported by the OS.
 rt::thread_local! { pub static os_thread_stack_start: *mut rt::c_void; }
 
-// A pointer to current thread's stack start, as overridden by V8 or by the
-// embedder.
+/// A pointer to current thread's stack start, as overridden by V8 or by the
+/// embedder.
 rt::thread_local! { pub static custom_thread_stack_start: *mut rt::c_void; }
 
-// A pointer to current thread's reserved stack limit.
+/// A pointer to current thread's reserved stack limit.
 rt::thread_local! { pub static thread_reserved_stack_limit: *mut rt::c_void; }
 
 impl Stack {
-    // static
+    /// Gets the lowest address that the stack can grow to.
     pub unsafe fn GetReservedStackLimit() -> Stack_StackSlot {
         if (*thread_reserved_stack_limit.p()).is_null() {
             *thread_reserved_stack_limit.p() = Self::ObtainCurrentThreadStackReservedLimit().to_void_ptr();
@@ -29,7 +29,7 @@ impl Stack {
         Stack_StackSlot::new(*thread_reserved_stack_limit.p())
     }
 
-    // static
+    /// Gets the start of the stack of the current thread.
     pub unsafe fn GetStackStart() -> Stack_StackSlot {
         if (*os_thread_stack_start.p()).is_null() {
             *os_thread_stack_start.p() = Self::ObtainCurrentThreadStackStart().to_void_ptr();
@@ -37,7 +37,8 @@ impl Stack {
         Stack_StackSlot::new(*os_thread_stack_start.p())
     }
 
-    // static
+    /// Gets the custom start of the stack of the current thread if set, otherwise
+    /// the OS-reported stack start.
     pub unsafe fn GetEffectiveStackStart() -> Stack_StackSlot {
         if !(*custom_thread_stack_start.p()).is_null() {
             return Stack_StackSlot::new(*custom_thread_stack_start.p());
@@ -45,7 +46,8 @@ impl Stack {
         Self::GetStackStart()
     }
 
-    // static
+    /// Sets the start of the stack of the current thread and returns the previous
+    /// value.
     pub unsafe fn SetCurrentThreadStackStart(stack_start: Stack_StackSlot) -> Stack_StackSlot {
         if !op_eq_mutrtcvoid(stack_start, std::ptr::null_mut::<rt::c_void>()) {}
         let previous = Stack_StackSlot::new(*custom_thread_stack_start.p());
@@ -53,10 +55,11 @@ impl Stack {
         previous
     }
 
-    // static
+    /// TODO(540324230): Remove once Blink correctly sets the stack start for
+    /// all non-main threads.
     pub unsafe fn HasCustomCurrentThreadStackStart() -> bool { !(*custom_thread_stack_start.p()).is_null() }
 
-    // static
+    /// Checks that [top, start) is a valid stack segment.
     pub unsafe fn ValidateStackSegment(start: *const rt::c_void, top: *const rt::c_void, check_for_tls: bool) {
         rt::check!(!start.is_null(), V8_Fatal, c"(start) != nullptr");
         rt::check!(!top.is_null(), V8_Fatal, c"(top) != nullptr");
@@ -87,7 +90,6 @@ impl Stack {
 }
 
 impl OS {
-    // static
     pub unsafe fn GetCurrentThreadId() -> i32 {
         if !*OS_GetCurrentThreadId_id_guard.p() {
             *OS_GetCurrentThreadId_id.p() = Self::GetCurrentThreadIdInternal();
@@ -101,14 +103,21 @@ rt::thread_local! { pub static OS_GetCurrentThreadId_id_guard: bool; }
 
 rt::thread_local! { pub static OS_GetCurrentThreadId_id: i32; }
 
+// ----------------------------------------------------------------------------
+// OS
+//
+// This class has static methods for the different platform specific
+// functions. Add methods here to cope with differences between the
+// supported platforms.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OS {
     pub _empty: u8,
 }
 
-// Memory permissions. These should be kept in sync with the ones in
-// v8::PageAllocator and v8::PagePermissions.
+/// Memory permissions. These should be kept in sync with the ones in
+/// v8::PageAllocator and v8::PagePermissions.
 pub type OS_MemoryPermission = i32;
 pub mod os_memory_permission {
     pub const kNoAccess: i32 = 0;
@@ -116,6 +125,8 @@ pub mod os_memory_permission {
     pub const kReadWrite: i32 = 2;
     pub const kReadWriteExecute: i32 = 3;
     pub const kReadExecute: i32 = 4;
+    /// TODO(jkummerow): Remove this when Wasm has a platform-independent
+    /// w^x implementation.
     pub const kNoAccessWillJitLater: i32 = 5;
 }
 
@@ -165,8 +176,8 @@ impl OS_MemoryMappedFile {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Support for the profiler.  Can do nothing, in which case ticks
-// occurring in shared libraries will not be properly accounted for.
+/// Support for the profiler.  Can do nothing, in which case ticks
+/// occurring in shared libraries will not be properly accounted for.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OS_SharedLibraryAddress {
@@ -204,15 +215,15 @@ pub struct OS_MemoryRange {
     pub end: usize,
 }
 
-// ----------------------------------------------------------------------------
-// AddressSpaceReservation
-//
-// This class provides the same memory management functions as OS but operates
-// inside a previously reserved contiguous region of virtual address space.
-//
-// Reserved address space in which no pages have been allocated is guaranteed
-// to be inaccessible and cause a fault on access. As such, creating guard
-// regions requires no further action.
+/// ----------------------------------------------------------------------------
+/// AddressSpaceReservation
+///
+/// This class provides the same memory management functions as OS but operates
+/// inside a previously reserved contiguous region of virtual address space.
+///
+/// Reserved address space in which no pages have been allocated is guaranteed
+/// to be inaccessible and cause a fault on access. As such, creating guard
+/// regions requires no further action.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddressSpaceReservation {
@@ -235,6 +246,14 @@ impl AddressSpaceReservation {
     #[inline]
     pub unsafe fn new(base: *mut rt::c_void, size: usize) -> Self { Self { base_: base, size_: size } }
 }
+
+// ----------------------------------------------------------------------------
+// Thread
+//
+// Thread objects are used for creating and running threads. When the start()
+// method is called the new thread starts running the run() method in the new
+// thread. The Thread object should not be deallocated before the thread has
+// terminated.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -272,8 +291,8 @@ pub static Thread_VTABLE: rt::Const<(rt::VTable<Thread_vtable>,)> = rt::Const::n
     },
 },));
 
-// Priority class for the thread. Use kDefault to keep the priority
-// unchanged.
+/// Priority class for the thread. Use kDefault to keep the priority
+/// unchanged.
 pub type Thread_Priority = i32;
 pub mod thread_priority {
     pub const kBestEffort: i32 = 0;
@@ -315,7 +334,7 @@ impl Thread_Options {
 }
 
 impl Thread {
-    // Start new thread and wait until Run() method is called on the new thread.
+    /// Start new thread and wait until Run() method is called on the new thread.
     #[inline]
     pub unsafe fn StartSynchronously(this: *mut Self) -> bool {
         let p_1 = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
@@ -342,8 +361,8 @@ impl Thread {
     #[inline]
     pub unsafe fn GetExistingThreadLocal(key: i32) -> *mut rt::c_void { Self::GetThreadLocal(key) }
 
-    // The thread name length is limited to 16 based on Linux's implementation of
-    // prctl().
+    /// The thread name length is limited to 16 based on Linux's implementation of
+    /// prctl().
     pub const kMaxThreadNameLength: i32 = 16;
 
     #[inline]
@@ -360,13 +379,13 @@ impl Thread {
         ((**(this as *const *const Thread_vtable)).Dispatch)(this);
     }
 
-    // The default implementation simply calls Run().
-    // This can be overridden to perform initialization before Run() is called.
+    /// The default implementation simply calls Run().
+    /// This can be overridden to perform initialization before Run() is called.
     #[inline]
     pub unsafe fn Dispatch(this: *mut Self) { ((**(this as *const *const Thread_vtable)).Run)(this); }
 }
 
-// TODO(v8:10354): Make use of the stack utilities here in V8.
+/// TODO(v8:10354): Make use of the stack utilities here in V8.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Stack {
@@ -379,8 +398,8 @@ pub struct Stack_PreventNonDefaultParameters {
     pub _empty: u8,
 }
 
-// Convenience wrapper to use stack slots as unsigned values or void*
-// pointers.
+/// Convenience wrapper to use stack slots as unsigned values or void*
+/// pointers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Stack_StackSlot {
@@ -388,14 +407,15 @@ pub struct Stack_StackSlot {
 }
 
 impl Stack_StackSlot {
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new(value: *mut rt::c_void) -> Self { Self { value: value as usize } }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn to_void_ptr(self) -> *mut rt::c_void { self.value as *mut rt::c_void }
 
+    /// NOLINT
     #[inline]
     pub unsafe fn to_usize(self) -> usize { self.value }
 }
@@ -406,9 +426,9 @@ pub unsafe fn op_eq_mutrtcvoid(slot: Stack_StackSlot, other: *mut rt::c_void) ->
 }
 
 impl Stack {
-    // Same as `GetCurrentStackPosition()` with the difference that it uses a
-    // default parameter value and thus always returns the current frame's stack
-    // top even if this method is not inlined.
+    /// Same as `GetCurrentStackPosition()` with the difference that it uses a
+    /// default parameter value and thus always returns the current frame's stack
+    /// top even if this method is not inlined.
     #[inline(always)]
     pub unsafe fn GetCurrentFrameAddress(
         p1: Stack_PreventNonDefaultParameters,
@@ -417,8 +437,8 @@ impl Stack {
         Stack_StackSlot::new(frame_address)
     }
 
-    // Returns the real stack frame if slot is part of a fake frame, and slot
-    // otherwise.
+    /// Returns the real stack frame if slot is part of a fake frame, and slot
+    /// otherwise.
     #[inline]
     pub unsafe fn GetRealStackAddressForSlot(slot: Stack_StackSlot) -> Stack_StackSlot { slot }
 }

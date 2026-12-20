@@ -29,8 +29,8 @@ use crate::src::objects::tagged::{
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
-// Use RefillCache on 32-bit architecture since CSA/Torque can't generate
-// code operating with 64-bit values.
+/// Use RefillCache on 32-bit architecture since CSA/Torque can't generate
+/// code operating with 64-bit values.
 pub const kUseRefillCache: bool = kSystemPointerSize == 4;
 
 impl MathRandom {
@@ -87,6 +87,8 @@ impl MathRandom {
         );
     }
 
+    /// Takes native context as a raw Address for ExternalReference usage.
+    /// Returns a tagged Smi as a raw Address.
     pub unsafe fn InitializeAndMaybeRefillCache(isolate: *mut Isolate, raw_native_context: usize) -> usize {
         let native_context = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
             Tagged_Object::new_usize(raw_native_context),

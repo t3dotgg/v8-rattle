@@ -110,7 +110,7 @@ pub unsafe fn buildInspectorObjectCommon(
         if !debugger.is_null() && !V8Debugger::inspector(debugger).is_null() {
             client = V8InspectorImpl::client(V8Debugger::inspector(debugger));
         }
-        __Cr_vector_unique_ptr_CallFrame_bff3d::__Cr_emplace_back_T_1088_e9251(
+        __Cr_vector_unique_ptr_CallFrame_bff3d::__Cr_emplace_back_T_1091_e9251(
             inspectorFrames.op_arrow(),
             &mut rt::scoped(StackFrame::buildInspectorObject((*frame).op_arrow(), client)).0,
         );
@@ -397,8 +397,10 @@ impl StackFrame {
 
     pub unsafe fn sourceURL(this: *const Self) -> *const String16 { &raw const (*this).m_sourceURL }
 
+    /// 0-based.
     pub unsafe fn lineNumber(this: *const Self) -> i32 { (*this).m_lineNumber }
 
+    /// 0-based.
     pub unsafe fn columnNumber(this: *const Self) -> i32 { (*this).m_columnNumber }
 
     pub unsafe fn isScriptOpaque(this: *const Self) -> bool { (*this).m_isScriptOpaque }
@@ -475,7 +477,6 @@ impl StackFrame {
 }
 
 impl V8StackTraceImpl {
-    // static
     pub unsafe fn create(
         debugger: *mut V8Debugger,
         v8StackTrace: Local<StackTrace>,
@@ -528,7 +529,6 @@ impl V8StackTraceImpl {
         }
     }
 
-    // static
     pub unsafe fn capture(debugger: *mut V8Debugger, maxStackSize: i32) -> unique_ptr_V8StackTraceImpl {
         let isolate = V8Debugger::isolate(debugger);
         let _handleScope = rt::scoped(HandleScope::new(isolate));
@@ -562,6 +562,8 @@ impl V8StackTraceImpl {
         V8StackTrace::dtor(this as *mut V8StackTrace);
     }
 
+    /// V8StackTrace implementation.
+    /// This method drops the async stack trace.
     pub unsafe fn clone(this: *mut Self) -> unique_ptr_V8StackTrace {
         rt::local!(t_3, V8StackTraceId);
         rt::temp!(t_2, vector_shared_ptr_StackFrame);
@@ -596,6 +598,7 @@ impl V8StackTraceImpl {
         ))
     }
 
+    /// 1-based.
     pub unsafe fn topLineNumber(this: *const Self) -> i32 {
         StackFrame::lineNumber(
             (*vector_shared_ptr_StackFrame::op_index_const(&raw const (*this).m_frames, 0)).op_arrow(),
@@ -603,6 +606,7 @@ impl V8StackTraceImpl {
         .wrapping_add(1)
     }
 
+    /// 1-based.
     pub unsafe fn topColumnNumber(this: *const Self) -> i32 {
         StackFrame::columnNumber(
             (*vector_shared_ptr_StackFrame::op_index_const(&raw const (*this).m_frames, 0)).op_arrow(),
@@ -638,7 +642,7 @@ impl V8StackTraceImpl {
             vector_shared_ptr_StackFrame::end_const(&raw const (*this).m_frames).__i_,
         ) {
             if (*frame).__Cr_to_bool_const_8afed() {
-                vector_V8StackFrame::__Cr_emplace_back_T_1088_6fb65(
+                vector_V8StackFrame::__Cr_emplace_back_T_1091_6fb65(
                     ret,
                     &mut V8StackFrame {
                         sourceURL: toStringView(StackFrame::sourceURL((*frame).op_arrow())),
@@ -797,7 +801,6 @@ impl V8StackTraceImpl_StackFrameIterator {
 }
 
 impl AsyncStackTrace {
-    // static
     pub unsafe fn capture(
         debugger: *mut V8Debugger,
         description: *const String16,
@@ -924,7 +927,9 @@ pub struct StackFrame {
     pub m_functionName: String16,
     pub m_scriptId: i32,
     pub m_sourceURL: String16,
+    /// 0-based.
     pub m_lineNumber: i32,
+    /// 0-based.
     pub m_columnNumber: i32,
     pub m_hasSourceURLComment: bool,
     pub m_isScriptOpaque: bool,

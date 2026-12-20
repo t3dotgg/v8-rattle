@@ -61,7 +61,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-// kCycles is large enough to ensure we see every state we are interested in.
+/// kCycles is large enough to ensure we see every state we are interested in.
 pub const kCycles: i32 = 1000;
 
 pub static all_states_seen: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> = rt::Global::zeroed();
@@ -74,8 +74,8 @@ pub struct FeedbackVectorExplorationThread {
     pub feedback_vector_: Handle<FeedbackVector>,
     pub ph_: unique_ptr_PersistentHandles,
     pub sema_started_: *mut Semaphore,
-    // These two semaphores control the explicit handshaking mode in case we
-    // didn't see all states within kCycles loops.
+    /// These two semaphores control the explicit handshaking mode in case we
+    /// didn't see all states within kCycles loops.
     pub vector_ready_: *mut Semaphore,
     pub vector_consumed_: *mut Semaphore,
 }
@@ -552,6 +552,8 @@ pub unsafe fn CheckedWait(semaphore: *mut Semaphore) {
     }
 }
 
+/// Verify that a LoadIC can be cycled through different states and safely
+/// read on a background thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
@@ -596,6 +598,8 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentFeedbackVectorTest_CheckLoadICStates_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Verify that a LoadIC can be cycled through different states and safely
+        // read on a background thread.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -805,6 +809,8 @@ impl ConcurrentFeedbackVectorTest_CheckLoadICStates_Test {
             }
         }
         Semaphore::Wait(sema_started);
+        // Cycle the IC through all states repeatedly.
+
         // {dummy_handler} is just an arbitrary value to associate with a map in order
         // to fill in the feedback vector slots in a minimally acceptable way.
         let dummy_handler = MaybeObjectDirectHandle::new_Object(

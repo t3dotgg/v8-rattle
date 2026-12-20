@@ -99,16 +99,13 @@ impl SymbolsTest_Create_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kNumSymbols: i32 = 30;
-        let mut symbols: [Handle<Symbol>; 30] = {
-            rt::local!(v_1, [Handle<Symbol>; 30]);
-            rt::construct_array(v_1 as *mut Handle<Symbol>, 30usize, |e_2| *e_2 = Handle::<Symbol>::new());
-            *v_1
-        };
+        rt::local!(symbols, [Handle<Symbol>; 30]);
+        rt::construct_array(symbols as *mut Handle<Symbol>, rt::len(symbols), |e_1| *e_1 = Handle::<Symbol>::new());
         rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         for i in 0..kNumSymbols {
-            *(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize) =
+            *(symbols as *mut Handle<Symbol>).offset(i as isize) =
                 Factory::NewSymbol(
                     Isolate::factory(WithInternalIsolateMixin::<
                         WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -121,45 +118,37 @@ impl SymbolsTest_Create_Test {
                 );
             rt::check!(
                 IsName_Tagged_HeapObject(
-                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
-                        .internal_op_deref_const_a21ff()
-                        .base
+                    (*(symbols as *mut Handle<Symbol>).offset(i as isize)).internal_op_deref_const_a21ff().base
                 ),
                 V8_Fatal,
                 c"IsName(*symbols[i])"
             );
             rt::check!(
                 IsSymbol_Tagged_HeapObject(
-                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
-                        .internal_op_deref_const_a21ff()
-                        .base
+                    (*(symbols as *mut Handle<Symbol>).offset(i as isize)).internal_op_deref_const_a21ff().base
                 ),
                 V8_Fatal,
                 c"IsSymbol(*symbols[i])"
             );
             rt::check!(
                 Name::HasHashCode(
-                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
-                        .internal_op_arrow_const_e867b()
-                        .op_arrow() as *const Name
+                    (*(symbols as *mut Handle<Symbol>).offset(i as isize)).internal_op_arrow_const_e867b().op_arrow()
+                        as *const Name
                 ),
                 V8_Fatal,
                 c"symbols[i]->HasHashCode()"
             );
             rt::check!(
                 IsUniqueName_Tagged_HeapObject(
-                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
-                        .internal_op_deref_const_a21ff()
-                        .base
+                    (*(symbols as *mut Handle<Symbol>).offset(i as isize)).internal_op_deref_const_a21ff().base
                 ),
                 V8_Fatal,
                 c"IsUniqueName(*symbols[i])"
             );
             let _cmp = CmpGTImpl_u32_u32(
                 Name::hash(
-                    (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
-                        .internal_op_arrow_const_e867b()
-                        .op_arrow() as *const Name,
+                    (*(symbols as *mut Handle<Symbol>).offset(i as isize)).internal_op_arrow_const_e867b().op_arrow()
+                        as *const Name,
                 ),
                 0,
             );
@@ -168,7 +157,7 @@ impl SymbolsTest_Create_Test {
                 op_shl(
                     os as *mut ostream,
                     &Brief::new::<1>(
-                        (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                        (*(symbols as *mut Handle<Symbol>).offset(i as isize))
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -190,13 +179,13 @@ impl SymbolsTest_Create_Test {
             rt::check!(
                 Object::SameValue(
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                        (*(symbols as *mut Handle<Symbol>).offset(i as isize))
                             .internal_op_deref_const_a21ff()
                             .base
                             .base
                     ),
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                        (*(symbols as *mut Handle<Symbol>).offset(i as isize))
                             .internal_op_deref_const_a21ff()
                             .base
                             .base
@@ -209,13 +198,13 @@ impl SymbolsTest_Create_Test {
                 rt::check!(
                     !Object::SameValue(
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            (*(&raw mut symbols as *mut Handle<Symbol>).offset(i as isize))
+                            (*(symbols as *mut Handle<Symbol>).offset(i as isize))
                                 .internal_op_deref_const_a21ff()
                                 .base
                                 .base
                         ),
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            (*(&raw mut symbols as *mut Handle<Symbol>).offset(j as isize))
+                            (*(symbols as *mut Handle<Symbol>).offset(j as isize))
                                 .internal_op_deref_const_a21ff()
                                 .base
                                 .base

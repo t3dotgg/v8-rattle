@@ -58828,7 +58828,7 @@ impl __Cr_unique_ptr_Task_abff1 {
 impl unique_ptr_MutexTestThread {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MutexTestThread_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MutexTestThread_ptr(this, Self::release(__u));
+        Self::reset_MutexTestThread_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -58860,7 +58860,7 @@ impl unique_ptr_MutexTestThread {
 impl unique_ptr_Marker {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Marker_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Marker_ptr(this, Self::release(__u));
+        Self::reset_Marker_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -58868,7 +58868,7 @@ impl unique_ptr_Marker {
 impl unique_ptr_SimpleBlobFileReader {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SimpleBlobFileReader_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SimpleBlobFileReader_ptr(this, Self::release(__u));
+        Self::reset_SimpleBlobFileReader_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -58897,7 +58897,7 @@ impl unique_ptr_SimpleBlobFileReader {
 impl unique_ptr_MoveOnlyAny {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MoveOnlyAny_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MoveOnlyAny_ptr(this, Self::release(__u));
+        Self::reset_MoveOnlyAny_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -58920,7 +58920,7 @@ impl unique_ptr_MoveOnlyAny {
 impl unique_ptr_map_string_i32 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_map_string_i32_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_map_string_i32_ptr(this, Self::release(__u));
+        Self::reset_map_string_i32_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -58943,7 +58943,7 @@ impl unique_ptr_map_string_i32 {
 impl unique_ptr_JSONTest {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_JSONTest_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_JSONTest_ptr(this, Self::release(__u));
+        Self::reset_JSONTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -58969,7 +58969,7 @@ impl unique_ptr_JSONTest {
 impl unique_ptr_ModuleGraphFuzzTest {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ModuleGraphFuzzTest_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ModuleGraphFuzzTest_ptr(this, Self::release(__u));
+        Self::reset_ModuleGraphFuzzTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -58998,7 +58998,7 @@ impl unique_ptr_ModuleGraphFuzzTest {
 impl unique_ptr_RegExpOneByteTest {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_RegExpOneByteTest_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_RegExpOneByteTest_ptr(this, Self::release(__u));
+        Self::reset_RegExpOneByteTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59027,7 +59027,7 @@ impl unique_ptr_RegExpOneByteTest {
 impl unique_ptr_RegExpTwoByteTest {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_RegExpTwoByteTest_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_RegExpTwoByteTest_ptr(this, Self::release(__u));
+        Self::reset_RegExpTwoByteTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59056,7 +59056,7 @@ impl unique_ptr_RegExpTwoByteTest {
 impl __Cr_unique_ptr_CppHeap_ec652 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CppHeap_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_CppHeap_ptr_bb25e(this, Self::release(__u));
+        Self::__Cr_reset_CppHeap_ptr_bb25e(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -59064,7 +59064,7 @@ impl __Cr_unique_ptr_CppHeap_ec652 {
 impl unique_ptr_IdleTask {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_IdleTask_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_IdleTask_ptr(this, Self::release(__u));
+        Self::reset_IdleTask_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -59072,7 +59072,7 @@ impl unique_ptr_IdleTask {
 impl __Cr_unique_ptr_JobTask_1a2db {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_JobTask_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_JobTask_ptr_ce45a(this, Self::release(__u));
+        Self::__Cr_reset_JobTask_ptr_ce45a(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -59080,7 +59080,7 @@ impl __Cr_unique_ptr_JobTask_1a2db {
 impl unique_ptr_ConsumeCodeCacheTask {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ConsumeCodeCacheTask_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ConsumeCodeCacheTask_ptr(this, Self::release(__u));
+        Self::reset_ConsumeCodeCacheTask_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -59088,7 +59088,7 @@ impl unique_ptr_ConsumeCodeCacheTask {
 impl unique_ptr_WasmModuleCompilation {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_WasmModuleCompilation_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_WasmModuleCompilation_ptr(this, Self::release(__u));
+        Self::reset_WasmModuleCompilation_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59111,7 +59111,7 @@ impl unique_ptr_WasmModuleCompilation {
 impl __Cr_unique_ptr_3dab3<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter> {
     #[inline]
     pub unsafe fn op_assign_ObjectPropertiesResultPtr_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_ObjectPropertiesResult_ptr_479c1(this, Self::release(__u));
+        Self::__Cr_reset_ObjectPropertiesResult_ptr_479c1(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59133,7 +59133,7 @@ impl __Cr_unique_ptr_3dab3<ObjectPropertiesResult, DebugHelperObjectPropertiesRe
 impl unique_ptr_Entry {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Entry_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Entry_ptr(this, Self::release(__u));
+        Self::reset_Entry_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59156,7 +59156,7 @@ impl unique_ptr_Entry {
 impl unique_ptr_GcHistogram {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_GcHistogram_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_GcHistogram_ptr(this, Self::release(__u));
+        Self::reset_GcHistogram_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59179,7 +59179,7 @@ impl unique_ptr_GcHistogram {
 impl unique_ptr_MemoryAllocator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MemoryAllocator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MemoryAllocator_ptr(this, Self::release(__u));
+        Self::reset_MemoryAllocator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -59187,7 +59187,7 @@ impl unique_ptr_MemoryAllocator {
 impl unique_ptr_ParseInfo {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ParseInfo_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ParseInfo_ptr(this, Self::release(__u));
+        Self::reset_ParseInfo_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59212,7 +59212,7 @@ impl unique_ptr_ReusableUnoptimizedCompileState {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_ReusableUnoptimizedCompileState_ptr(this, Self::release(__u));
+        Self::reset_ReusableUnoptimizedCompileState_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59238,7 +59238,7 @@ impl unique_ptr_ReusableUnoptimizedCompileState {
 impl unique_ptr_SafepointTableFuzzTest {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SafepointTableFuzzTest_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SafepointTableFuzzTest_ptr(this, Self::release(__u));
+        Self::reset_SafepointTableFuzzTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59267,7 +59267,7 @@ impl unique_ptr_SafepointTableFuzzTest {
 impl unique_ptr_Scanner {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Scanner_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Scanner_ptr(this, Self::release(__u));
+        Self::reset_Scanner_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59287,7 +59287,7 @@ impl unique_ptr_Scanner {
 impl unique_ptr_TestingAssemblerBuffer {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_TestingAssemblerBuffer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_TestingAssemblerBuffer_ptr(this, Self::release(__u));
+        Self::reset_TestingAssemblerBuffer_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59310,7 +59310,7 @@ impl unique_ptr_TestingAssemblerBuffer {
 impl unique_ptr_ThreadIdValidationThread {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ThreadIdValidationThread_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ThreadIdValidationThread_ptr(this, Self::release(__u));
+        Self::reset_ThreadIdValidationThread_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59333,7 +59333,7 @@ impl unique_ptr_ThreadIdValidationThread {
 impl unique_ptr_UnoptimizedCompileState {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_UnoptimizedCompileState_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_UnoptimizedCompileState_ptr(this, Self::release(__u));
+        Self::reset_UnoptimizedCompileState_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59356,7 +59356,7 @@ impl unique_ptr_UnoptimizedCompileState {
 impl unique_ptr_Utf16CharacterStream {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Utf16CharacterStream_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Utf16CharacterStream_ptr(this, Self::release(__u));
+        Self::reset_Utf16CharacterStream_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -59364,7 +59364,7 @@ impl unique_ptr_Utf16CharacterStream {
 impl __Cr_unique_ptr_Data_acd81 {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_Data_ref_5dc91(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Data_ptr_b6135(this, Self::release(__u));
+        Self::__Cr_reset_Data_ptr_b6135(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59393,7 +59393,7 @@ impl __Cr_unique_ptr_Data_acd81 {
 impl unique_ptr_SimplifiedLoweringFuzzTest {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SimplifiedLoweringFuzzTest_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SimplifiedLoweringFuzzTest_ptr(this, Self::release(__u));
+        Self::reset_SimplifiedLoweringFuzzTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59422,7 +59422,7 @@ impl unique_ptr_SimplifiedLoweringFuzzTest {
 impl __Cr_unique_ptr_Data_a2d4e {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_Data_ref_e0a91(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Data_ptr_3965e(this, Self::release(__u));
+        Self::__Cr_reset_Data_ptr_3965e(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59451,7 +59451,7 @@ impl __Cr_unique_ptr_Data_a2d4e {
 impl unique_ptr_PipelineData {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PipelineData_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PipelineData_ptr(this, Self::release(__u));
+        Self::reset_PipelineData_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -59459,7 +59459,7 @@ impl unique_ptr_PipelineData {
 impl unique_ptr_WasmRevecVerifier {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_WasmRevecVerifier_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_WasmRevecVerifier_ptr(this, Self::release(__u));
+        Self::reset_WasmRevecVerifier_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59482,7 +59482,7 @@ impl unique_ptr_WasmRevecVerifier {
 impl unique_ptr_aab0 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_aab0_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Float32CrossCompilerDeterminismTest_ptr(this, Self::release(__u));
+        Self::reset_Float32CrossCompilerDeterminismTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59526,7 +59526,7 @@ impl unique_ptr_SimdCrossCompilerDeterminismTest {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_SimdCrossCompilerDeterminismTest_ptr(this, Self::release(__u));
+        Self::reset_SimdCrossCompilerDeterminismTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59564,7 +59564,7 @@ impl unique_ptr_SimdCrossCompilerDeterminismTest {
 impl unique_ptr_TypeCanonicalizerTest {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_TypeCanonicalizerTest_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_TypeCanonicalizerTest_ptr(this, Self::release(__u));
+        Self::reset_TypeCanonicalizerTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59593,7 +59593,7 @@ impl unique_ptr_TypeCanonicalizerTest {
 impl unique_ptr_ModuleGenerationTest {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ModuleGenerationTest_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ModuleGenerationTest_ptr(this, Self::release(__u));
+        Self::reset_ModuleGenerationTest_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59625,7 +59625,7 @@ impl unique_ptr_Regress577353387OneByteResource {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_Regress577353387OneByteResource_ptr(this, Self::release(__u));
+        Self::reset_Regress577353387OneByteResource_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -59654,7 +59654,7 @@ impl unique_ptr_Regress577353387TwoByteResource {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_Regress577353387TwoByteResource_ptr(this, Self::release(__u));
+        Self::reset_Regress577353387TwoByteResource_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 

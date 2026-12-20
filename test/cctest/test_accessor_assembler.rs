@@ -43,6 +43,7 @@ use crate::src::objects::oddball::Boolean;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Union_Smi_Cell};
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{JSAny, MaybeObject, Union_Smi_Object_aab6};
 use crate::test_::cctest::cctest::CcTest;
 use crate::test_::cctest::compiler::function_tester::FunctionTester;
@@ -157,10 +158,10 @@ pub unsafe fn TestStubCacheOffsetCalculation(table: StubCache_Table) {
         FactoryBase::<Factory>::internal_sloppy_arguments_elements_map_c43bb(factory as *mut FactoryBase<Factory>),
     ];
     let mut name_index: usize = 0;
-    while name_index < size_of::<[i8; 10]>() {
+    while name_index < rt::len(&raw const names) {
         let name = *(&raw mut names as *mut Handle<Name>).add(name_index);
         let mut map_index: usize = 0;
-        while map_index < size_of::<[i8; 10]>() {
+        while map_index < rt::len(&raw const maps) {
             let map = *(&raw mut maps as *mut Handle<Map>).add(map_index);
             let primary_offset = StubCache::PrimaryOffsetForTesting(
                 name.internal_op_deref_const_a21ff(),
@@ -225,9 +226,9 @@ pub unsafe fn start_register_test_StubCacheSecondaryOffset() {
     rt::at_exit!(register_test_StubCacheSecondaryOffset.p());
 }
 
-// Here we create a dummy handler object. With pointer compression, it is
-// important that this lives in the regular cage (not the code cage), as
-// we will store such objects to the StubCache which expects it to be so.
+/// Here we create a dummy handler object. With pointer compression, it is
+/// important that this lives in the regular cage (not the code cage), as
+/// we will store such objects to the StubCache which expects it to be so.
 pub unsafe fn CreateDummyHandler() -> Handle<DataHandler> {
     let isolate = CcTest::InitIsolateOnce();
     let result = Handle::<DataHandler>::new_T_172::<LoadHandler>(Factory::NewLoadHandler(
@@ -532,8 +533,10 @@ pub unsafe fn TestTryProbeStubCache() {
         } else {
             queried_existing = true;
         }
-        let expected_handler =
-            Handle::<Object>::new_Tagged_Object_Isolate_ptr(handler.base.GetHeapObjectOrSmi(), isolate);
+        let expected_handler = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
+            handler.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
+            isolate,
+        );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
             ft,
             Handle::<Object>::new_T_172::<JSObject>(receiver),
@@ -562,8 +565,10 @@ pub unsafe fn TestTryProbeStubCache() {
         } else {
             queried_existing = true;
         }
-        let expected_handler =
-            Handle::<Object>::new_Tagged_Object_Isolate_ptr(handler.base.GetHeapObjectOrSmi(), isolate);
+        let expected_handler = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
+            handler.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
+            isolate,
+        );
         FunctionTester::CheckTrue_Handle_Object_Handle_Object_Handle_Object(
             ft,
             Handle::<Object>::new_T_172::<JSObject>(receiver),
@@ -571,6 +576,7 @@ pub unsafe fn TestTryProbeStubCache() {
             expected_handler,
         );
     }
+    // Ensure we performed both kind of queries.
     rt::check!(queried_existing && queried_non_existing, V8_Fatal, c"queried_existing && queried_non_existing");
 }
 

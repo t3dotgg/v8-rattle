@@ -68,6 +68,9 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
 
+// In official builds we drop the message in CHECK_WITH_MSG so we cannot check
+// for it in these tests.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeVerifierTest {
@@ -1204,7 +1207,7 @@ impl BytecodeVerifierTest_SwitchToInvalidOffset_Test {
             constant_pool.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_bb52,
             1,
             Smi::FromInt(0xff),
-        );
+        ); // Invalid target
         let handler_table = FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
             factory as *mut FactoryBase<Factory>,
             0,
@@ -1214,8 +1217,13 @@ impl BytecodeVerifierTest_SwitchToInvalidOffset_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             kRawBytes,
             initializer_list::<u8> {
-                __begin_: &[bytecode::kSwitchOnSmiNoFeedback, 0, 2, 0, bytecode::kReturn] as *const [u8; 5]
-                    as *const u8,
+                __begin_: &[
+                    bytecode::kSwitchOnSmiNoFeedback,
+                    /* jump_table_index */ 0,
+                    /* jump_table_size */ 2,
+                    /* case_value_base */ 0,
+                    bytecode::kReturn,
+                ] as *const [u8; 5] as *const u8,
                 __size_: 5,
             },
         );
@@ -1414,7 +1422,7 @@ impl BytecodeVerifierTest_SwitchToMisalignedOffset_Test {
             constant_pool.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_bb52,
             0,
             Smi::FromInt(1),
-        );
+        ); // Misaligned target
         let handler_table = FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
             factory as *mut FactoryBase<Factory>,
             0,
@@ -1424,8 +1432,13 @@ impl BytecodeVerifierTest_SwitchToMisalignedOffset_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             kRawBytes,
             initializer_list::<u8> {
-                __begin_: &[bytecode::kSwitchOnSmiNoFeedback, 0, 1, 0, bytecode::kReturn] as *const [u8; 5]
-                    as *const u8,
+                __begin_: &[
+                    bytecode::kSwitchOnSmiNoFeedback,
+                    /* jump_table_index */ 0,
+                    /* jump_table_size */ 1,
+                    /* case_value_base */ 0,
+                    bytecode::kReturn,
+                ] as *const [u8; 5] as *const u8,
                 __size_: 5,
             },
         );
@@ -2054,8 +2067,13 @@ impl BytecodeVerifierTest_SwitchToInvalidIndex_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             kRawBytes,
             initializer_list::<u8> {
-                __begin_: &[bytecode::kSwitchOnSmiNoFeedback, 0, 0xff, 0, bytecode::kReturn] as *const [u8; 5]
-                    as *const u8,
+                __begin_: &[
+                    bytecode::kSwitchOnSmiNoFeedback,
+                    /* jump_table_index */ 0,
+                    /* jump_table_size */ 0xff,
+                    /* case_value_base */ 0,
+                    bytecode::kReturn,
+                ] as *const [u8; 5] as *const u8,
                 __size_: 5,
             },
         );
@@ -2274,8 +2292,13 @@ impl BytecodeVerifierTest_SwitchToNonSmi_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             kRawBytes,
             initializer_list::<u8> {
-                __begin_: &[bytecode::kSwitchOnSmiNoFeedback, 0, 1, 0, bytecode::kReturn] as *const [u8; 5]
-                    as *const u8,
+                __begin_: &[
+                    bytecode::kSwitchOnSmiNoFeedback,
+                    /* jump_table_index */ 0,
+                    /* jump_table_size */ 1,
+                    /* case_value_base */ 0,
+                    bytecode::kReturn,
+                ] as *const [u8; 5] as *const u8,
                 __size_: 5,
             },
         );
@@ -2481,7 +2504,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidRange_Test {
             rt::local!(table, HandlerTable);
             HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.internal_op_deref_const_a21ff());
             HandlerTable::SetRangeStart(table, 0, 1);
-            HandlerTable::SetRangeEnd(table, 0, 0);
+            HandlerTable::SetRangeEnd(table, 0, 0); // Invalid range: start > end
             HandlerTable::SetRangeHandler(table, 0, 0, HandlerTable::CAUGHT);
             HandlerTable::SetRangeData(table, 0, 0);
         }
@@ -2708,7 +2731,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test {
             HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.internal_op_deref_const_a21ff());
             HandlerTable::SetRangeStart(table, 0, kLdaZeroOffset);
             HandlerTable::SetRangeEnd(table, 0, kBytecodeSize);
-            HandlerTable::SetRangeHandler(table, 0, kReturnOffset, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeHandler(table, 0, kReturnOffset, HandlerTable::CAUGHT); // handler < end
             HandlerTable::SetRangeData(table, 0, 0);
         }
         let bc: Handle<BytecodeArray> = {
@@ -2927,7 +2950,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test {
             HandlerTable::SetRangeStart(table, 0, kLdaZeroOffset);
             HandlerTable::SetRangeEnd(table, 0, kReturnOffset);
             HandlerTable::SetRangeHandler(table, 0, kReturnOffset, HandlerTable::CAUGHT);
-            HandlerTable::SetRangeData(table, 0, 1000);
+            HandlerTable::SetRangeData(table, 0, 1000); // Invalid data (register 1000)
         }
         let bc: Handle<BytecodeArray> = {
             rt::temp!(t_1, vector_JsType);
@@ -3567,7 +3590,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidHandler_Test {
             HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.internal_op_deref_const_a21ff());
             HandlerTable::SetRangeStart(table, 0, 0);
             HandlerTable::SetRangeEnd(table, 0, 1);
-            HandlerTable::SetRangeHandler(table, 0, 0xff, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeHandler(table, 0, 0xff, HandlerTable::CAUGHT); // Invalid handler
             HandlerTable::SetRangeData(table, 0, 0);
         }
         rt::local!(kRawBytes, vector_JsType);
@@ -3781,7 +3804,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_Test {
             HandlerTable::ctor_Tagged_TrustedByteArray(table, handler_table.internal_op_deref_const_a21ff());
             HandlerTable::SetRangeStart(table, 0, 0);
             HandlerTable::SetRangeEnd(table, 0, 1);
-            HandlerTable::SetRangeHandler(table, 0, 1, HandlerTable::CAUGHT);
+            HandlerTable::SetRangeHandler(table, 0, 1, HandlerTable::CAUGHT); // Misaligned handler
             HandlerTable::SetRangeData(table, 0, 0);
         }
         // kLdaConstant takes 1 operand (1 byte), so it is 2 bytes long.
@@ -5273,7 +5296,12 @@ impl BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             kRawBytes,
             initializer_list::<u8> {
-                __begin_: &[bytecode::kStaGlobal, 0, 0, bytecode::kReturn] as *const [u8; 4] as *const u8,
+                __begin_: &[
+                    bytecode::kStaGlobal,
+                    /* Name Index (OOB for size 0) */ 0,
+                    /* Slot Index */ 0,
+                    bytecode::kReturn,
+                ] as *const [u8; 4] as *const u8,
                 __size_: 4,
             },
         );
@@ -6696,11 +6724,11 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test {
                     0,
                     0,
                     0,
-                    0x40,
+                    /* RegList operand (0x40000000) */ 0x40,
                     0,
                     0,
                     0,
-                    0x80,
+                    /* RegCount operand (0x80000000) */ 0x80,
                     bytecode::kReturn,
                 ] as *const [u8; 13] as *const u8,
                 __size_: 13,
@@ -6926,7 +6954,7 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test {
                     1,
                     0,
                     0,
-                    0x80,
+                    /* RegCount operand (0x80000001) */ 0x80,
                     bytecode::kReturn,
                 ] as *const [u8; 13] as *const u8,
                 __size_: 13,
@@ -7071,6 +7099,11 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test {
     pub unsafe fn dtor(this: *mut Self) { BytecodeVerifierTest::dtor(this as *mut BytecodeVerifierTest); }
 }
 
+/// The incoming new.target or generator register should not be a special
+/// register like the current context or the function closure, nor should it
+/// be an out-of-bounds parameter. Since these registers are written to during
+/// graph building, allowing them would result in out-of-bounds writes in the
+/// compiler environment's values vector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
@@ -7114,6 +7147,11 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
         BytecodeVerifierTest::ctor(this as *mut BytecodeVerifierTest);
         *(this as *mut *const rt::Table) =
             &raw const BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The incoming new.target or generator register should not be a special
+        // register like the current context or the function closure, nor should it
+        // be an out-of-bounds parameter. Since these registers are written to during
+        // graph building, allowing them would result in out-of-bounds writes in the
+        // compiler environment's values vector.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7148,8 +7186,8 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
                 t_1.live(),
                 constant_pool,
                 handler_table,
-                32,
-                1,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 1,
                 0,
             )
         };
@@ -7232,8 +7270,8 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
                 t_6.live(),
                 constant_pool,
                 handler_table,
-                32,
-                1,
+                /* frame_size= */ 32,
+                /* parameter_count= */ 1,
                 0,
             )
         };
@@ -7411,6 +7449,8 @@ impl BytecodeVerifierTest_SpecialRegistersAreNegative_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // All special registers must have negative indices so they are treated
+        // as parameters by the verifier and thus subject to boundary checks.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLT_i32_i32(
@@ -7743,8 +7783,8 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
                     t_1.live(),
                     constant_pool,
                     handler_table,
-                    32,
-                    3,
+                    /* frame_size= */ 32,
+                    /* parameter_count= */ 3,
                     0,
                 )
             };
@@ -7836,8 +7876,8 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
                     t_6.live(),
                     constant_pool,
                     handler_table,
-                    32,
-                    3,
+                    /* frame_size= */ 32,
+                    /* parameter_count= */ 3,
                     0,
                 )
             };
@@ -7935,8 +7975,8 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
                     t_11.live(),
                     constant_pool,
                     handler_table,
-                    32,
-                    3,
+                    /* frame_size= */ 32,
+                    /* parameter_count= */ 3,
                     0,
                 )
             };
@@ -8037,8 +8077,8 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
                     t_16.live(),
                     constant_pool,
                     handler_table,
-                    32,
-                    3,
+                    /* frame_size= */ 32,
+                    /* parameter_count= */ 3,
                     0,
                 )
             };
@@ -8075,8 +8115,8 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
                     t_17.live(),
                     constant_pool,
                     handler_table,
-                    32,
-                    3,
+                    /* frame_size= */ 32,
+                    /* parameter_count= */ 3,
                     0,
                 )
             };
@@ -8296,8 +8336,8 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
                     t_1.live(),
                     constant_pool,
                     handler_table,
-                    32,
-                    3,
+                    /* frame_size= */ 32,
+                    /* parameter_count= */ 3,
                     0,
                 )
             };
@@ -8388,8 +8428,8 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
                     t_6.live(),
                     constant_pool,
                     handler_table,
-                    32,
-                    3,
+                    /* frame_size= */ 32,
+                    /* parameter_count= */ 3,
                     0,
                 )
             };
@@ -8480,8 +8520,8 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
                     t_11.live(),
                     constant_pool,
                     handler_table,
-                    32,
-                    3,
+                    /* frame_size= */ 32,
+                    /* parameter_count= */ 3,
                     0,
                 )
             };

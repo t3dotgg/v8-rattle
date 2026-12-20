@@ -9,15 +9,15 @@ use crate::lib::__memory::uninitialized_algorithms::__Cr_uninitialized_move_T_T_
 use crate::src::base::logging::{CmpLEImpl_usize_usize, V8_Fatal};
 use crate::src::heap::heap::StrongRootAllocator_usize;
 
-// A dynamically growing FIFO circular queue backed by an `Allocator`-allocated
-// buffer and two pointers (`head_` and `tail_`).
-//
-// Invariants:
-// - When empty: `head_ == nullptr` (`tail_` is `nullptr` if unallocated, or in
-//   `[buffer_, buffer_end_)` if allocated).
-// - When non-empty: `head_` points to the next element to be dequeued, and
-//   `tail_` points to the next slot to be written on enqueue.
-// - When full (or unallocated): `head_ == tail_`.
+/// A dynamically growing FIFO circular queue backed by an `Allocator`-allocated
+/// buffer and two pointers (`head_` and `tail_`).
+///
+/// Invariants:
+/// - When empty: `head_ == nullptr` (`tail_` is `nullptr` if unallocated, or in
+///   `[buffer_, buffer_end_)` if allocated).
+/// - When non-empty: `head_` points to the next element to be dequeued, and
+///   `tail_` points to the next slot to be written on enqueue.
+/// - When full (or unallocated): `head_ == tail_`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_GrowingCircularQueue_213cd<T> {

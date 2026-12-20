@@ -35,6 +35,7 @@ impl BaseSpace {
         vector_BasePage_ptr::__Cr_dtor_6810b(&raw mut (*this).pages_);
     }
 
+    /// Page manipulation functions.
     pub unsafe fn AddPage(this: *mut Self, page: *mut BasePage) {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).pages_mutex_));
         vector_BasePage_ptr::__Cr_push_back_T_7444b(&raw mut (*this).pages_, page);
@@ -74,7 +75,7 @@ impl LargePageSpace {
     }
 }
 
-// BaseSpace is responsible for page management.
+/// BaseSpace is responsible for page management.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseSpace_vtable {

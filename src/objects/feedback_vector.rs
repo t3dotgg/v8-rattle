@@ -149,16 +149,19 @@ impl FeedbackMetadata {
         rt::memset(data_start as *mut u8 as *mut rt::c_void, 0i32, data_size as usize);
     }
 
+    /// Get slot_count using an acquire load.
     #[inline]
     pub unsafe fn slot_count_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> i32 {
         AsAtomicImpl::<i32>::Acquire_Load_const_i32(&raw const (*this).slot_count_)
     }
 
+    /// Get create_closure_slot_count using an acquire load.
     #[inline]
     pub unsafe fn create_closure_slot_count_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> i32 {
         AsAtomicImpl::<i32>::Acquire_Load_const_i32(&raw const (*this).create_closure_slot_count_)
     }
 
+    /// Raw accessors to the encoded slot data.
     #[inline]
     pub unsafe fn get(this: *const Self, index: i32) -> i32 {
         let _cmp = CmpLTImpl_u32_u32(index as u32, Self::word_count_const(this) as u32);
@@ -173,6 +176,9 @@ impl FeedbackMetadata {
         base_WriteUnalignedValue_usize_T_53_e5471::<i32>((this as usize).wrapping_add(offset as usize), value);
     }
 
+    /// Garbage collection support.
+    /// This includes any necessary padding at the end of the object for pointer
+    /// size alignment.
     #[inline]
     pub unsafe fn AllocatedSize(this: *mut Self) -> i32 {
         Self::SizeFor(
@@ -184,6 +190,7 @@ impl FeedbackMetadata {
     #[inline]
     pub unsafe fn word_count_const(this: *const Self) -> i32 { Self::word_count(Self::slot_count(this)) }
 
+    /// Returns number of feedback vector elements used by given slot kind.
     #[inline]
     pub unsafe fn GetSlotSize(kind: FeedbackSlotKind) -> i32 {
         match kind {
@@ -368,6 +375,7 @@ impl FeedbackVector {
         (*this).parent_feedback_cell_.internal_load_const_2c95f()
     }
 
+    /// Relaxed tail access, used internally by Get/SynchronizedGet/Set.
     #[inline]
     pub unsafe fn raw_feedback_slots_i32(this: *const Self, i: i32, p2: RelaxedLoadTag) -> Tagged_MaybeObject {
         TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
@@ -407,6 +415,10 @@ impl FeedbackVector {
         Self::maybe_has_maglev_osr_code(this) || Self::maybe_has_turbofan_osr_code(this)
     }
 
+    /// Whether this vector may contain cached optimized osr code for *any* slot.
+    /// May diverge from the state of the world; the invariant is that if
+    /// `maybe_has_(maglev|turbofan)_osr_code` is false, no optimized osr code
+    /// exists.
     #[inline]
     pub unsafe fn maybe_has_maglev_osr_code(this: *const Self) -> bool {
         Self::osr_state(this).maybe_has_maglev_osr_code()
@@ -442,6 +454,15 @@ impl FeedbackVector {
     #[inline]
     pub unsafe fn tiering_in_progress(this: *const Self) -> bool { Self::flags(this).tiering_in_progress() }
 
+    /// Optimized OSR'd code is cached in JumpLoop feedback vector slots. The
+    /// slots either contain a Code object or the ClearedValue.
+    ///
+    /// These all run on the main thread only, which is the sole writer of feedback
+    /// slots, so reading a slot needs no synchronization. Writing one does:
+    /// background compilation threads read JumpLoop slots as a pair under
+    /// feedback_vector_access (NexusConfig::GetFeedbackPair), so every write has
+    /// to hold that mutex. Note that GetOptimizedOsrCode writes too: it clears the
+    /// slot if the cached code was deoptimized.
     #[inline]
     pub unsafe fn GetOptimizedOsrCode(
         this: *mut Self,
@@ -485,6 +506,8 @@ impl FeedbackVector {
         optional_Tagged_Code::__Cr_new_0c043()
     }
 
+    /// Acquires feedback_vector_access whenever it has to clear a slot, so it must
+    /// not be called while holding it.
     #[inline]
     pub unsafe fn RecomputeOptimizedOsrCodeFlags(
         this: *mut Self,
@@ -524,8 +547,9 @@ impl FeedbackVector {
         }
     }
 
-    // Conversion from an integer index to either a slot or an ic slot.
-    // static
+    /// Conversion from an integer index to the underlying array to a slot.
+    /// Conversion from an integer index to either a slot or an ic slot.
+    /// static
     #[inline]
     pub unsafe fn ToSlot(index: isize) -> FeedbackSlot {
         if index == FeedbackSlot::Invalid().ToInt() as isize {
@@ -551,9 +575,11 @@ impl FeedbackVector {
         )
     }
 
+    /// Use only for 1-sized slots. For longer slots, use FeedbackNexus helpers.
     #[inline]
     pub unsafe fn SynchronizedGet(this: *const Self, slot: FeedbackSlot) -> Tagged_MaybeObject {
         let i = slot.ToInt();
+        // See comment in SynchronizedSet.
         let value = TaggedMember_MaybeObject::internal_Acquire_Load_const_fb74b(
             (Self::raw_feedback_slots_const(this) as *const TaggedMember_MaybeObject).offset(i as isize),
         );
@@ -568,6 +594,16 @@ impl FeedbackVector {
         mode: WriteBarrierMode,
     ) {
         let i = slot.ToInt();
+        // Release-acquire semantics are only used for C++ accesses to slots of size
+        // 1. Longer slots are read as a group under the feedback_vector_access mutex
+        // (NexusConfig::GetFeedbackPair), so C++ writes must hold that mutex.
+        //
+        // Generated code is an exception and accesses slots without the mutex or
+        // release-acquire; its safety has to be checked case-by-case.
+        //
+        // Note that only the first slot of a group has a kind; accessing any of the
+        // following ones returns FeedbackSlotKind::kInvalid and fails the DCHECK_NE
+        // below.
         TaggedMember_MaybeObject::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
             (Self::raw_feedback_slots(this) as *mut TaggedMember_MaybeObject).offset(i as isize),
             this as *mut HeapObject,
@@ -576,18 +612,20 @@ impl FeedbackVector {
         );
     }
 
+    /// Private for initializing stores in FeedbackVector::New().
     #[inline]
     pub unsafe fn Set(this: *mut Self, slot: FeedbackSlot, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
         Self::set_raw_feedback_slots(this, Self::GetIndex(slot), value, kRelaxedStore, mode);
     }
 
+    /// Gives access to raw memory which stores the array's data.
     #[inline]
     pub unsafe fn slots_start(this: *mut Self) -> CompressedMaybeObjectSlot {
         CompressedMaybeObjectSlot::new(Self::raw_feedback_slots(this) as *mut TaggedMember_MaybeObject as usize)
     }
 }
 
-// Helper function to transform the feedback to BinaryOperationHint.
+/// Helper function to transform the feedback to BinaryOperationHint.
 #[inline]
 pub unsafe fn BinaryOperationHintFromFeedback(type_feedback: i32) -> BinaryOperationHint {
     match type_feedback as BinaryOperationFeedback_Type {
@@ -605,7 +643,7 @@ pub unsafe fn BinaryOperationHintFromFeedback(type_feedback: i32) -> BinaryOpera
     }
 }
 
-// Helper function to transform the feedback to CompareOperationHint.
+/// Helper function to transform the feedback to CompareOperationHint.
 pub unsafe fn Is<const N: i32>(type_feedback: i32) -> bool { (type_feedback & !N) == 0 }
 
 #[inline]
@@ -647,7 +685,7 @@ pub unsafe fn CompareOperationHintFromFeedback(type_feedback: i32) -> CompareOpe
     compare_operation_hint::kAny
 }
 
-// Helper function to transform the feedback to ForInHint.
+/// Helper function to transform the feedback to ForInHint.
 #[inline]
 pub unsafe fn ForInHintFromFeedback(type_feedback: ForInFeedback) -> ForInHint {
     match type_feedback {
@@ -661,6 +699,7 @@ pub unsafe fn ForInHintFromFeedback(type_feedback: ForInFeedback) -> ForInHint {
 }
 
 impl FeedbackVector {
+    /// The object that indicates an uninitialized cache.
     #[inline]
     pub unsafe fn UninitializedSentinel(isolate: *mut Isolate) -> DirectHandle<Symbol> {
         DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_uninitialized_symbol_c3e11(
@@ -668,11 +707,13 @@ impl FeedbackVector {
         ))
     }
 
+    /// The object that indicates a megamorphic state.
     #[inline]
     pub unsafe fn MegamorphicSentinel(isolate: *mut Isolate) -> Handle<Symbol> {
         FactoryBase::<Factory>::internal_megamorphic_symbol_7fd30(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
     }
 
+    /// The object that indicates a MegaDOM state.
     #[inline]
     pub unsafe fn MegaDOMSentinel(isolate: *mut Isolate) -> DirectHandle<Symbol> {
         DirectHandle::<Symbol>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_mega_dom_symbol_04395(
@@ -680,6 +721,8 @@ impl FeedbackVector {
         ))
     }
 
+    /// A raw version of the uninitialized sentinel that's safe to read during
+    /// garbage collection (e.g., for patching the cache).
     #[inline]
     pub unsafe fn RawUninitializedSentinel(isolate: *mut Isolate) -> internal_Tagged_c3d49<Symbol, Tagged_HeapObject> {
         internal_Tagged_c3d49::<Symbol, Tagged_HeapObject>::internal_new_T_768_ad19d::<Symbol>(
@@ -702,6 +745,7 @@ impl FeedbackMetadataIterator {
         (*this).cur_slot_
     }
 
+    /// Returns entry size of the last slot returned by Next().
     #[inline]
     pub unsafe fn entry_size(this: *const Self) -> i32 { FeedbackMetadata::GetSlotSize(Self::kind(this)) }
 }
@@ -757,6 +801,7 @@ impl FeedbackNexus {
         )
     }
 
+    /// Helpers to maintain feedback_cache_.
     #[inline]
     pub unsafe fn FromHandle(this: *const Self, slot: MaybeObjectDirectHandle) -> Tagged_MaybeObject {
         if slot.is_null() { Tagged_MaybeObject::new_Tagged_ClearedWeakValue(ClearedValue()) } else { slot.op_deref() }
@@ -1080,6 +1125,8 @@ impl FeedbackNexus {
         );
     }
 
+    /// Used to obtain maps and handlers. This is used by compilers to get all the
+    /// feedback stored in the vector.
     pub unsafe fn IterateMapsWithUnclearedHandler_Lambda(
         this: *const Self,
         function: JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda,
@@ -1220,7 +1267,7 @@ impl FeedbackMetadata {
         HeapObject::WriteField::<u16>(this as *const HeapObject, offset as usize, parameter_count);
     }
 
-    // static
+    /// If {spec} is null, then it is considered empty.
     pub unsafe fn New_Isolate(isolate: *mut Isolate, spec_: *const FeedbackVectorSpec) -> Handle<Self> {
         let factory = Isolate::factory(isolate);
         let slot_count = FeedbackVectorSpec::slot_count(spec_);
@@ -1354,7 +1401,6 @@ impl FeedbackVector {
 }
 
 impl ClosureFeedbackCellArray {
-    // static
     pub unsafe fn New(
         isolate: *mut Isolate,
         shared: DirectHandle<SharedFunctionInfo>,
@@ -1418,7 +1464,6 @@ impl ClosureFeedbackCellArray {
 }
 
 impl FeedbackVector {
-    // static
     pub unsafe fn New(
         isolate: *mut Isolate,
         shared: DirectHandle<SharedFunctionInfo>,
@@ -1557,7 +1602,6 @@ impl FeedbackVector {
         vector
     }
 
-    // static
     pub unsafe fn NewForTesting(isolate: *mut Isolate, spec_: *const FeedbackVectorSpec) -> Handle<Self> {
         let metadata =
             DirectHandle::<FeedbackMetadata>::internal_new_T_674_f08ef(FeedbackMetadata::New_Isolate(isolate, spec_));
@@ -1592,7 +1636,6 @@ impl FeedbackVector {
         Self::New(isolate, shared, closure_feedback_cell_array, parent_cell, &raw mut is_compiled_scope)
     }
 
-    // static
     pub unsafe fn NewWithOneBinarySlotForTesting(zone: *mut Zone, isolate: *mut Isolate) -> Handle<Self> {
         rt::local!(one_slot, FeedbackVectorSpec);
         FeedbackVectorSpec::ctor(one_slot, zone);
@@ -1600,7 +1643,6 @@ impl FeedbackVector {
         Self::NewForTesting(isolate, one_slot)
     }
 
-    // static
     pub unsafe fn NewWithOneCompareSlotForTesting(zone: *mut Zone, isolate: *mut Isolate) -> Handle<Self> {
         rt::local!(one_slot, FeedbackVectorSpec);
         FeedbackVectorSpec::ctor(one_slot, zone);
@@ -1608,7 +1650,6 @@ impl FeedbackVector {
         Self::NewForTesting(isolate, one_slot)
     }
 
-    // static
     pub unsafe fn AddToVectorsForProfilingTools(isolate: *mut Isolate, vector: DirectHandle<Self>) {
         if !SharedFunctionInfo::IsSubjectToDebugging(
             Self::shared_function_info(vector.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
@@ -1644,6 +1685,7 @@ impl FeedbackVector {
         slot: FeedbackSlot,
         code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
     ) {
+        // The synchronization mechanism to use here depends on the slot size:
         let mut current = Self::GetOptimizedOsrCode(this, isolate, Handle::<BytecodeArray>::new(), slot);
         if current.__Cr_to_bool_const_b2e93()
             && Code::kind((*optional_Tagged_Code::__Cr_value_f7c19(&raw mut current)).op_arrow())
@@ -1719,11 +1761,16 @@ impl NexusConfig {
             start_slot.WithOffset(1).ToInt(),
         );
         rt::check!(_cmp, V8_Fatal, c"vector->length().value() > start_slot.WithOffset(1).ToInt()");
+        // This function (and locking the feedback_vector_access mutex) only makes
+        // sense for slots longer than 1.
         let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::feedback_vector_access((*this).isolate())));
         FeedbackVector::Set(vector.op_arrow(), start_slot, feedback, mode);
         FeedbackVector::Set(vector.op_arrow(), start_slot.WithOffset(1), feedback_extra, mode_extra);
     }
 
+    /// Writes only the extra slot, leaving the main slot as it is. Like
+    /// SetFeedbackPair, this takes the feedback_vector_access mutex, which is what
+    /// readers of the slot group rely on.
     pub unsafe fn SetFeedbackExtra(
         this: *const Self,
         vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
@@ -1737,6 +1784,8 @@ impl NexusConfig {
             start_slot.WithOffset(1).ToInt(),
         );
         rt::check!(_cmp, V8_Fatal, c"vector->length().value() > start_slot.WithOffset(1).ToInt()");
+        // This function (and locking the feedback_vector_access mutex) only makes
+        // sense for slots longer than 1.
         let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::feedback_vector_access((*this).isolate())));
         FeedbackVector::Set(vector.op_arrow(), start_slot.WithOffset(1), feedback_extra, mode_extra);
     }
@@ -1746,6 +1795,8 @@ impl NexusConfig {
         vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
         slot: FeedbackSlot,
     ) -> pair<Tagged_MaybeObject, Tagged_MaybeObject> {
+        // This function (and locking the feedback_vector_access mutex) only makes
+        // sense for slots longer than 1.
         rt::local!(guard, MutexGuardIf);
         MutexGuardIf::ctor(
             guard,
@@ -1760,6 +1811,7 @@ impl NexusConfig {
 }
 
 impl FeedbackNexus {
+    /// For use on the main thread. A null {vector} is accepted as well.
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, vector: Handle<FeedbackVector>, slot: FeedbackSlot) {
         (*this).vector_handle_ = vector;
         (*this).vector_ = internal_Tagged_c3d49::<FeedbackVector, Tagged_HeapObject>::new();
@@ -1791,6 +1843,8 @@ impl FeedbackNexus {
         };
     }
 
+    /// For use on the main or background thread as configured by {config}.
+    /// {vector} must be valid.
     pub unsafe fn ctor_Handle_FeedbackVector(
         this: *mut Self,
         vector: Handle<FeedbackVector>,
@@ -1809,6 +1863,7 @@ impl FeedbackNexus {
         (*this).config_ = *config;
     }
 
+    /// Create an array. The caller must install it in a feedback vector slot.
     pub unsafe fn CreateArrayOfSize(this: *mut Self, length: u32) -> DirectHandle<WeakFixedArray> {
         let array = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
@@ -1880,6 +1935,7 @@ impl FeedbackNexus {
         }
     }
 
+    /// Clear() returns true if the state of the underlying vector was changed.
     pub unsafe fn Clear(this: *mut Self, behavior: ClearBehavior) -> bool {
         let mut feedback_updated = false;
         match Self::kind(this) {
@@ -1887,11 +1943,11 @@ impl FeedbackNexus {
             | feedback_slot_kind::kForIn
             | feedback_slot_kind::kBinaryOp
             | feedback_slot_kind::kTypeOf => {
-                if behavior != clear_behavior::kDefault {
-                    if !Self::IsCleared(this) {
-                        Self::SetFeedback_Smi(this, Smi::zero(), SKIP_WRITE_BARRIER);
-                        feedback_updated = true;
-                    }
+                if behavior == clear_behavior::kDefault {
+                    // We don't clear these, either.
+                } else if !Self::IsCleared(this) {
+                    Self::SetFeedback_Smi(this, Smi::zero(), SKIP_WRITE_BARRIER);
+                    feedback_updated = true;
                 }
             }
             feedback_slot_kind::kLiteral => {
@@ -1925,17 +1981,17 @@ impl FeedbackNexus {
                 }
             }
             feedback_slot_kind::kStringAddAndInternalize => {
-                if behavior != clear_behavior::kDefault {
-                    if !Self::IsCleared(this) {
-                        Self::SetFeedback_Smi_MaybeObject(
-                            this,
-                            Smi::zero(),
-                            SKIP_WRITE_BARRIER,
-                            Self::UninitializedSentinel(this),
-                            SKIP_WRITE_BARRIER,
-                        );
-                        feedback_updated = true;
-                    }
+                if behavior == clear_behavior::kDefault {
+                    // We don't clear these, either.
+                } else if !Self::IsCleared(this) {
+                    Self::SetFeedback_Smi_MaybeObject(
+                        this,
+                        Smi::zero(),
+                        SKIP_WRITE_BARRIER,
+                        Self::UninitializedSentinel(this),
+                        SKIP_WRITE_BARRIER,
+                    );
+                    feedback_updated = true;
                 }
             }
             feedback_slot_kind::kInvalid => {
@@ -1946,6 +2002,8 @@ impl FeedbackNexus {
         feedback_updated
     }
 
+    /// ConfigureMegamorphic() returns true if the state of the underlying vector
+    /// was changed. Extra feedback is cleared if the 0 parameter version is used.
     pub unsafe fn ConfigureMegamorphic(this: *mut Self) -> bool {
         let sentinel = Self::MegamorphicSentinel(this);
         if Self::GetFeedback(this).base.op_ne::<0>(sentinel.base) {
@@ -2004,6 +2062,7 @@ impl FeedbackNexus {
         update_required
     }
 
+    /// For map-based ICs (load, keyed-load, store, keyed-store).
     pub unsafe fn GetFirstMap(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
         rt::local!(it, FeedbackIterator);
         FeedbackIterator::ctor(it, this);
@@ -2094,6 +2153,7 @@ impl FeedbackNexus {
                 }
                 // TODO(1393773): Remove once the issue is solved.
                 let vector_ptr = Self::vector(this).base.base.ptr();
+                // Include part of the feedback vector containing the slot.
                 Isolate::PushParamsAndDie(
                     (*this).config_.isolate(),
                     c"unexpected feedback vector IC state".as_ptr(),
@@ -2273,6 +2333,7 @@ impl FeedbackNexus {
         Self::ic_handler_Tagged_MaybeObject(Self::GetFeedbackExtra(this), Self::kind(this))
     }
 
+    /// For Global Load and Store ICs.
     pub unsafe fn ConfigurePropertyCellMode(this: *mut Self, cell: DirectHandle<PropertyCell>) {
         Self::internal_SetFeedback_T_WriteBarrierMode_Tagged_MaybeObject_WriteBarr_ed8a5::<PropertyCell>(
             this,
@@ -2283,6 +2344,7 @@ impl FeedbackNexus {
         );
     }
 
+    /// Returns false if given combination of indices is not allowed.
     pub unsafe fn ConfigureLexicalVarMode(
         this: *mut Self,
         script_context_index: u32,
@@ -2497,6 +2559,7 @@ impl FeedbackNexus_ConfigureCloneObject_Lambda {
 }
 
 impl FeedbackNexus {
+    /// For StringAddAndInternalize ICs.
     pub unsafe fn ConfigureStringAddInternalizeCache(
         this: *mut Self,
         cache: internal_Tagged_c3d49<SimpleNameDictionary, Tagged_HeapObject>,
@@ -2506,6 +2569,7 @@ impl FeedbackNexus {
         Self::SetFeedbackExtra_SimpleNameDictionary(this, cache, UPDATE_WRITE_BARRIER);
     }
 
+    /// For Call ICs.
     pub unsafe fn GetCallCount(this: *mut Self) -> i32 {
         let call_count = internal_Cast_T_SourceLocation_520_82c5b::<MaybeObject>(
             Self::GetFeedbackExtra(this),
@@ -2549,6 +2613,7 @@ impl FeedbackNexus {
         BitField_i32_0_2::base_decode_u32_94e85::<{ BitField_i32_0_2::base_kMask_0f0ab }, { base_kShift_185f4 }>(value)
     }
 
+    /// For JumpLoop.
     pub unsafe fn GetOptimizedOsrCode(this: *const Self, isolate: IsolateForSandbox) -> optional_Tagged_Code {
         let maybe_code = Self::GetFeedback(this);
         let mut heap_object = Tagged_HeapObject::new();
@@ -2581,11 +2646,14 @@ impl FeedbackNexus {
         >(value)
     }
 
+    /// Compute the call frequency based on the call count and the invocation
+    /// count (taken from the type feedback vector).
     pub unsafe fn ComputeCallFrequency(this: *mut Self) -> f32 {
         let invocation_count =
             FeedbackVector::invocation_count_RelaxedLoadTag(Self::vector(this).op_arrow(), kRelaxedLoad) as f64;
         let call_count = Self::GetCallCount(this) as f64;
         if invocation_count == 0.0 {
+            // Prevent division by 0.
             return 0.0;
         }
         (call_count / invocation_count) as f32
@@ -2844,6 +2912,7 @@ impl FeedbackNexus {
         internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new()
     }
 
+    /// For KeyedLoad ICs.
     pub unsafe fn GetKeyedAccessLoadMode(this: *const Self) -> KeyedAccessLoadMode {
         // TODO(victorgomes): The KeyedAccessLoadMode::kInBounds is doing double duty
         // here. It shouldn't be used for property loads.
@@ -2912,6 +2981,7 @@ pub unsafe fn KeyedAccessStoreModeForBuiltin(builtin: Builtin) -> KeyedAccessSto
 }
 
 impl FeedbackNexus {
+    /// For KeyedStore ICs.
     pub unsafe fn GetKeyedAccessStoreMode(this: *const Self) -> KeyedAccessStoreMode {
         let mut mode = keyed_access_store_mode::kInBounds;
         if Self::GetKeyType(this) == ic_check_type::kProperty {
@@ -3014,6 +3084,9 @@ impl FeedbackNexus {
     }
 
     pub unsafe fn IsOneMapManyNames(this: *const Self) -> bool {
+        // "1 map, many names" mode is currently only used for Wasm maps, and
+        // {IsAnyWasmObjectMap} is currently only defined for Wasm-enabled builds.
+
         if !IsKeyedLoadICKind(Self::kind(this)) && !IsKeyedStoreICKind(Self::kind(this)) {
             return false;
         }
@@ -3043,6 +3116,7 @@ impl FeedbackNexus {
             || handler.base.op_eq::<1>(StoreHandler::StoreGeneric().base)
     }
 
+    /// For KeyedLoad and KeyedStore ICs.
     pub unsafe fn GetKeyType(this: *const Self) -> IcCheckType {
         let mut pair = Self::GetFeedbackPair(this);
         let mut feedback = pair.first;
@@ -3083,6 +3157,7 @@ impl FeedbackNexus {
         ForInHintFromFeedback(feedback as ForInFeedback)
     }
 
+    /// For InstanceOf ICs.
     pub unsafe fn GetConstructorFeedback(this: *const Self) -> MaybeDirectHandle<JSObject> {
         let feedback = Self::GetFeedback(this);
         let mut heap_object = Tagged_HeapObject::new();
@@ -3217,20 +3292,26 @@ pub mod update_feedback_mode {
     pub const kNoFeedback: i32 = 2;
 }
 
-// Which feedback slots to clear in Clear().
+/// Which feedback slots to clear in Clear().
 pub type ClearBehavior = i32;
 pub mod clear_behavior {
     pub const kDefault: i32 = 0;
+    /// .. also ForIn, CompareOp, BinaryOp.
     pub const kClearAll: i32 = 1;
 }
 
 pub type FeedbackSlotKind = u8;
 pub mod feedback_slot_kind {
+    /// This kind means that the slot points to the middle of other slot
+    /// which occupies more than one feedback vector element.
+    /// There must be no such slots in the system.
     pub const kInvalid: u8 = 0;
+    /// Sloppy kinds come first, for easy language mode testing.
     pub const kStoreGlobalSloppy: u8 = 1;
     pub const kSetNamedSloppy: u8 = 2;
     pub const kSetKeyedSloppy: u8 = 3;
     pub const kLastSloppyKind: u8 = kSetKeyedSloppy;
+    /// Strict and language mode unaware kinds.
     pub const kCall: u8 = 4;
     pub const kLoadProperty: u8 = 5;
     pub const kLoadGlobalNotInsideTypeof: u8 = 6;
@@ -3253,6 +3334,7 @@ pub mod feedback_slot_kind {
     pub const kCloneObject: u8 = 23;
     pub const kStringAddAndInternalize: u8 = 24;
     pub const kJumpLoop: u8 = 25;
+    /// Always update this if the list above changes.
     pub const kLast: u8 = kJumpLoop;
 }
 
@@ -3572,23 +3654,23 @@ impl FeedbackVector_Flags {
 }
 
 impl FeedbackVector {
-    // The [osr_urgency] controls when OSR is attempted, and is incremented as
-    // the function becomes hotter. When the current loop depth is less than the
-    // osr_urgency, JumpLoop calls into runtime to attempt OSR optimization.
+    /// The [osr_urgency] controls when OSR is attempted, and is incremented as
+    /// the function becomes hotter. When the current loop depth is less than the
+    /// osr_urgency, JumpLoop calls into runtime to attempt OSR optimization.
     pub const kMaxOsrUrgency: i32 = 6;
 
-    // Conversion from a slot to an integer index to the underlying array.
+    /// Conversion from a slot to an integer index to the underlying array.
     #[inline]
     pub unsafe fn GetIndex(slot: FeedbackSlot) -> i32 { slot.ToInt() }
 
-    // Clears the vector slots. Return true if feedback has changed.
+    /// Clears the vector slots. Return true if feedback has changed.
     #[inline]
     pub unsafe fn ClearSlots(this: *mut Self, isolate: *mut Isolate) -> bool {
         Self::ClearSlots_ClearBehavior(this, isolate, clear_behavior::kDefault)
     }
 
-    // As above, but clears *all* slots - even those that we usually keep (e.g.:
-    // BinaryOp feedback).
+    /// As above, but clears *all* slots - even those that we usually keep (e.g.:
+    /// BinaryOp feedback).
     #[inline]
     pub unsafe fn ClearAllSlotsForTesting(this: *mut Self, isolate: *mut Isolate) -> bool {
         Self::ClearSlots_ClearBehavior(this, isolate, clear_behavior::kClearAll)
@@ -3636,7 +3718,7 @@ impl FeedbackVector {
 #[derive(Clone, Copy)]
 pub struct FeedbackVectorSpec {
     pub slot_kinds_: ZoneVector<u8>,
-    // A vector containing the parameter count for every create closure slot.
+    /// A vector containing the parameter count for every create closure slot.
     pub create_closure_parameter_counts_: ZoneVector<u16>,
 }
 
@@ -3720,8 +3802,8 @@ impl FeedbackVectorSpec {
         Self::AddSlot(this, feedback_slot_kind::kDefineNamedOwn)
     }
 
-    // Similar to DefinedNamedOwn, but will throw if a private field already
-    // exists.
+    /// Similar to DefinedNamedOwn, but will throw if a private field already
+    /// exists.
     #[inline]
     pub unsafe fn AddDefineKeyedOwnICSlot(this: *mut Self) -> FeedbackSlot {
         Self::AddSlot(this, feedback_slot_kind::kDefineKeyedOwn)
@@ -3804,7 +3886,7 @@ impl FeedbackVectorSpec {
     }
 }
 
-// Helper class that creates a feedback slot on-demand.
+/// Helper class that creates a feedback slot on-demand.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedFeedbackSlot {
@@ -3814,7 +3896,7 @@ pub struct SharedFeedbackSlot {
 }
 
 impl SharedFeedbackSlot {
-    // FeedbackSlot default constructor constructs an invalid slot.
+    /// FeedbackSlot default constructor constructs an invalid slot.
     #[inline]
     pub unsafe fn new(spec_: *mut FeedbackVectorSpec, kind: FeedbackSlotKind) -> Self {
         Self { kind_: kind, slot_: FeedbackSlot::new(), spec_ }
@@ -3838,14 +3920,14 @@ pub struct FeedbackMetadata {
 }
 
 impl FeedbackMetadata {
-    // The number of slots that this metadata contains. Stored as an int32.
+    /// The number of slots that this metadata contains. Stored as an int32.
     #[inline]
     pub unsafe fn slot_count(this: *const Self) -> i32 { (*this).slot_count_ }
 
-    // The number of feedback cells required for create closures. Stored as an
-    // int32.
-    // TODO(mythria): Consider using 16 bits for this and slot_count so that we
-    // can save 4 bytes.
+    /// The number of feedback cells required for create closures. Stored as an
+    /// int32.
+    /// TODO(mythria): Consider using 16 bits for this and slot_count so that we
+    /// can save 4 bytes.
     #[inline]
     pub unsafe fn create_closure_slot_count(this: *const Self) -> i32 { (*this).create_closure_slot_count_ }
 
@@ -3858,8 +3940,8 @@ impl FeedbackMetadata {
             & !kObjectAlignmentMask) as i32
     }
 
-    // The number of int32 data fields needed to store {slot_count} slots.
-    // Does not include any extra padding for pointer size alignment.
+    /// The number of int32 data fields needed to store {slot_count} slots.
+    /// Does not include any extra padding for pointer size alignment.
     #[inline]
     pub unsafe fn word_count(slot_count: i32) -> i32 {
         BitSetComputer_FeedbackSlotKind_5_32_u32::word_count::<
@@ -3873,9 +3955,9 @@ impl FeedbackMetadata {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackMetadataIterator {
-    // The reason for having a handle and a raw pointer to the meta data is
-    // to have a single iterator implementation for both "handlified" and raw
-    // pointer use cases.
+    /// The reason for having a handle and a raw pointer to the meta data is
+    /// to have a single iterator implementation for both "handlified" and raw
+    /// pointer use cases.
     pub metadata_handle_: Handle<FeedbackMetadata>,
     pub metadata_: internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject>,
     pub cur_slot_: FeedbackSlot,
@@ -3910,7 +3992,7 @@ impl FeedbackMetadataIterator {
         }
     }
 
-    // Returns slot kind of the last slot returned by Next().
+    /// Returns slot kind of the last slot returned by Next().
     #[inline]
     pub unsafe fn kind(this: *const Self) -> FeedbackSlotKind { (*this).slot_kind_ }
 
@@ -3924,18 +4006,18 @@ impl FeedbackMetadataIterator {
     }
 }
 
-// NexusConfig adapts the FeedbackNexus to be used on the main thread
-// or a background thread. It controls the actual read and writes of
-// the underlying feedback vector, manages the creation of handles, and
-// expresses capabilities available in the very different contexts of
-// main and background thread. Here are the differences:
-//
-// Capability:      MainThread           BackgroundThread
-// Write to vector  Allowed              Not allowed
-// Handle creation  Via Isolate          Via LocalHeap
-// Reads of vector  "Live"               Cached after initial read
-// Thread safety    Exclusive write,     Shared read only
-//                  shared read
+/// NexusConfig adapts the FeedbackNexus to be used on the main thread
+/// or a background thread. It controls the actual read and writes of
+/// the underlying feedback vector, manages the creation of handles, and
+/// expresses capabilities available in the very different contexts of
+/// main and background thread. Here are the differences:
+///
+/// Capability:      MainThread           BackgroundThread
+/// Write to vector  Allowed              Not allowed
+/// Handle creation  Via Isolate          Via LocalHeap
+/// Reads of vector  "Live"               Cached after initial read
+/// Thread safety    Exclusive write,     Shared read only
+///                  shared read
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NexusConfig {
@@ -3980,20 +4062,20 @@ impl NexusConfig {
     }
 }
 
-// A FeedbackNexus is the combination of a FeedbackVector and a slot.
+/// A FeedbackNexus is the combination of a FeedbackVector and a slot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackNexus {
-    // The reason for having a vector handle and a raw pointer is that we can and
-    // should use handles during IC miss, but not during GC when we clear ICs. If
-    // you have a handle to the vector that is better because more operations can
-    // be done, like allocation.
+    /// The reason for having a vector handle and a raw pointer is that we can and
+    /// should use handles during IC miss, but not during GC when we clear ICs. If
+    /// you have a handle to the vector that is better because more operations can
+    /// be done, like allocation.
     pub vector_handle_: Handle<FeedbackVector>,
     pub vector_: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
     pub slot_: FeedbackSlot,
     pub kind_: FeedbackSlotKind,
-    // When using the background-thread configuration, a cache is used to
-    // guarantee a consistent view of the feedback to FeedbackNexus methods.
+    /// When using the background-thread configuration, a cache is used to
+    /// guarantee a consistent view of the feedback to FeedbackNexus methods.
     pub feedback_cache_: optional_209d,
     pub config_: NexusConfig,
 }
@@ -4031,7 +4113,7 @@ impl FeedbackNexus {
         !(*v8_flags.p()).use_ic.to_bool() || state == inline_cache_state::UNINITIALIZED
     }
 
-    // For CloneObject ICs
+    /// For CloneObject ICs
     pub const kCloneObjectPolymorphicEntrySize: u32 = 2;
 }
 

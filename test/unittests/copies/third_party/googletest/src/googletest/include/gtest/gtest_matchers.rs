@@ -261,8 +261,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::IsTrue;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
 
 impl MatchResultListener {
-    // Streams x to the underlying ostream; does nothing if the ostream
-    // is NULL.
+    /// Streams x to the underlying ostream; does nothing if the ostream
+    /// is NULL.
     #[inline]
     pub unsafe fn op_shl_const_CallDescriptor_ptr(this: *mut Self, x: *const *const CallDescriptor) -> *mut Self {
         if !(*this).stream_.is_null() {
@@ -408,7 +408,7 @@ impl MatchResultListener {
     }
 }
 
-// The implementation of a matcher.
+/// The implementation of a matcher.
 pub static MatcherInterface_i8_ptr_ref_VTABLE: rt::Const<(rt::VTable<MatcherInterface_vtable<*const *mut i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -2087,9 +2087,9 @@ impl SharedPayload_2252 {
     }
 }
 
-// An internal class for implementing Matcher<T>, which will derive
-// from it.  We put functionalities common to all Matcher<T>
-// specializations here to avoid code duplication.
+/// An internal class for implementing Matcher<T>, which will derive
+/// from it.  We put functionalities common to all Matcher<T>
+/// specializations here to avoid code duplication.
 pub static MatcherBase_i8_ptr_ref_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<*const *mut i8, *mut i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -3389,7 +3389,7 @@ pub static MatcherBase_Status_VTABLE: rt::Const<(rt::VTable<MatcherBase_vtable<S
     },));
 
 impl MatcherBase<*const *mut i8, *mut i8> {
-    // Describes this matcher to an ostream.
+    /// Describes this matcher to an ostream.
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_ae6e7(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -3410,7 +3410,7 @@ impl MatcherBase<*const *mut i8, *mut i8> {
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
 
-    // Describes the negation of this matcher to an ostream.
+    /// Describes the negation of this matcher to an ostream.
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_f8a64(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -3431,7 +3431,7 @@ impl MatcherBase<*const *mut i8, *mut i8> {
         rt::known((*(*this).vtable_).describe)(this, os, true);
     }
 
-    // Constructs a matcher from its implementation.
+    /// Constructs a matcher from its implementation.
     #[inline]
     pub unsafe fn ctor_i8_ptr_ref(this: *mut Self, mut impl_: *const MatcherInterface<*const *mut i8>) {
         *(this as *mut MatcherDescriberInterface) = MatcherDescriberInterface::new();
@@ -3666,6 +3666,7 @@ impl MatcherBase<*const i32, i32> {
         (*this).base.vptr = &raw const MatcherBase_EmbedderStackState_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const i32, i32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const i32>);
+        // NOLINT
         Self::Init_EqMatcher_EmbedderStackState(this, m);
     }
 
@@ -3678,6 +3679,7 @@ impl MatcherBase<*const i32, i32> {
         (*this).base.vptr = &raw const MatcherBase_i32_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const i32, i32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const i32>);
+        // NOLINT
         Self::internal_Init_EqMatcher_i32_EqMatcher_i32_ref_439_eb9c7(this, m);
     }
 
@@ -3687,6 +3689,7 @@ impl MatcherBase<*const i32, i32> {
         (*this).base.vptr = &raw const MatcherBase_TryAbortResult_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const i32, i32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const i32>);
+        // NOLINT
         Self::Init_EqMatcher_TryAbortResult_ref(this, m);
     }
 
@@ -4108,6 +4111,7 @@ impl MatcherBase<*const f64, f64> {
         (*this).base.vptr = &raw const MatcherBase_f64_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const f64, f64>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const f64>);
+        // NOLINT
         Self::internal_Init_EqMatcher_f64_EqMatcher_f64_ref_439_1009f(this, m);
     }
 
@@ -4395,6 +4399,7 @@ impl MatcherBase_dd2b {
         (*this).base.vptr = &raw const MatcherBase_dd2b_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_dd2b_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_dd2b_Buffer);
+        // NOLINT
         Self::Init_e466(this, m);
     }
 
@@ -4418,7 +4423,7 @@ impl MatcherBase_dd2b {
         MatcherDescriberInterface::dtor(this as *mut MatcherDescriberInterface);
     }
 
-    // If the implementation uses a listener, call that.
+    /// If the implementation uses a listener, call that.
     #[inline]
     pub unsafe fn MatchAndExplainImpl_4620(
         m: *const Self,
@@ -4755,6 +4760,7 @@ impl MatcherBase<*const __Cr_tuple_ae173, __Cr_tuple_ae173> {
         (*this).base.vptr = &raw const MatcherBase_tuple_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const __Cr_tuple_ae173, __Cr_tuple_ae173>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const __Cr_tuple_ae173>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_cf40b(this, m);
     }
 
@@ -4940,6 +4946,7 @@ impl MatcherBase_tuple_GCConfig_ref {
         (*this).base.vptr = &raw const MatcherBase_tuple_GCConfig_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_tuple_GCConfig_ref_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const __Cr_tuple_39ed7<GCConfig>>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_ac1c4(this, m);
     }
 
@@ -5060,6 +5067,7 @@ impl MatcherBase_tuple_f64_ref {
         (*this).base.vptr = &raw const MatcherBase_tuple_f64_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_tuple_f64_ref_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const __Cr_tuple_39ed7<f64>>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_a8c2a(this, m);
     }
 
@@ -5229,6 +5237,7 @@ impl MatcherBase<*const tuple_unique_ptr_Task_e724, tuple_unique_ptr_Task_e724> 
         (*this).vtable_ =
             std::ptr::null::<MatcherBase_VTable<*const tuple_unique_ptr_Task_e724, tuple_unique_ptr_Task_e724>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const tuple_unique_ptr_Task_e724>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_64334(this, m);
     }
 
@@ -5398,6 +5407,7 @@ impl MatcherBase_tuple_usize_ref {
         (*this).base.vptr = &raw const MatcherBase_tuple_usize_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_tuple_usize_ref_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const __Cr_tuple_39ed7<usize>>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_da754(this, m);
     }
 
@@ -5518,6 +5528,7 @@ impl MatcherBase<*const tuple_Isolate_ptr_u32, tuple_Isolate_ptr_u32> {
         (*this).base.vptr = &raw const MatcherBase_tuple_Isolate_ptr_u32_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const tuple_Isolate_ptr_u32, tuple_Isolate_ptr_u32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const tuple_Isolate_ptr_u32>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_f1b9c(this, m);
     }
 
@@ -5648,6 +5659,7 @@ impl MatcherBase<*const tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_Local_
             MatcherBase_VTable<*const tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_Local_Object>,
         >();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const tuple_Isolate_ptr_Local_Object>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_90384(this, m);
     }
 
@@ -5774,6 +5786,7 @@ impl MatcherBase<*const tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_8b82> {
         (*this).base.vptr = &raw const MatcherBase_c2c4_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_8b82>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const tuple_Isolate_ptr_8b82>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_fe12c(this, m);
     }
 
@@ -5902,6 +5915,7 @@ impl MatcherBase_tuple_Isolate_ptr_ref {
         (*this).base.vptr = &raw const MatcherBase_tuple_Isolate_ptr_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_tuple_Isolate_ptr_ref_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const __Cr_tuple_39ed7<*mut Isolate>>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_eefae(this, m);
     }
 
@@ -6124,6 +6138,7 @@ impl MatcherBase<*const tuple_Node_ptr_458a, tuple_Node_ptr_458a> {
         (*this).base.vptr = &raw const MatcherBase_cd6b_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const tuple_Node_ptr_458a, tuple_Node_ptr_458a>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const tuple_Node_ptr_458a>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_1f055(this, m);
     }
 
@@ -6253,6 +6268,7 @@ impl MatcherBase<*const tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr> {
         (*this).vtable_ =
             std::ptr::null::<MatcherBase_VTable<*const tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const tuple_Node_ptr_Node_ptr>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_7cdb8(this, m);
     }
 
@@ -6381,6 +6397,7 @@ impl MatcherBase_tuple_Node_ptr_ref {
         (*this).base.vptr = &raw const MatcherBase_tuple_Node_ptr_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_tuple_Node_ptr_ref_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const __Cr_tuple_39ed7<*mut Node>>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_f1639(this, m);
     }
 
@@ -7174,6 +7191,7 @@ impl MatcherBase<*const u8, u8> {
         (*this).base.vptr = &raw const MatcherBase_u8_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const u8, u8>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const u8>);
+        // NOLINT
         Self::Init_EqMatcher_u8(this, m);
     }
 
@@ -7321,6 +7339,7 @@ impl MatcherBase<*const u32, u32> {
         (*this).base.vptr = &raw const MatcherBase_u32_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const u32, u32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const u32>);
+        // NOLINT
         Self::internal_Init_EqMatcher_u32_EqMatcher_u32_ref_439_8b0dd(this, m);
     }
 
@@ -7572,6 +7591,7 @@ impl MatcherBase<*const usize, usize> {
         (*this).base.vptr = &raw const MatcherBase_usize_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const usize, usize>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const usize>);
+        // NOLINT
         Self::Init_EqMatcher_u32_ref(this, m);
     }
 
@@ -7709,6 +7729,7 @@ impl MatcherBase<*const u16, u16> {
         (*this).base.vptr = &raw const MatcherBase_u16_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const u16, u16>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const u16>);
+        // NOLINT
         Self::Init_EqMatcher_u16(this, m);
     }
 
@@ -7948,6 +7969,7 @@ impl MatcherBase<*const SourceLocation, SourceLocation> {
         (*this).base.vptr = &raw const MatcherBase_SourceLocation_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const SourceLocation, SourceLocation>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const SourceLocation>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_7aa0d(this, m);
     }
 
@@ -9454,6 +9476,7 @@ impl MatcherBase<*const CallDescriptor, *const CallDescriptor> {
         (*this).base.vptr = &raw const MatcherBase_const_CallDescriptor_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const CallDescriptor, *const CallDescriptor>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const CallDescriptor>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_d17e9(this, m);
     }
 
@@ -10193,6 +10216,7 @@ impl MatcherBase<i32, i32> {
         (*this).base.vptr = &raw const MatcherBase_i32_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<i32, i32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<i32>);
+        // NOLINT
         Self::internal_Init_EqMatcher_i32_EqMatcher_i32_ref_439_170fc(this, m);
     }
 
@@ -10348,6 +10372,7 @@ impl MatcherBase<GCConfig, GCConfig> {
         (*this).base.vptr = &raw const MatcherBase_GCConfig_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<GCConfig, GCConfig>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<GCConfig>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_f3396(this, m);
     }
 
@@ -10573,6 +10598,7 @@ impl MatcherBase<f64, f64> {
         (*this).base.vptr = &raw const MatcherBase_f64_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f64, f64>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<f64>);
+        // NOLINT
         Self::internal_Init_EqMatcher_f64_EqMatcher_f64_ref_439_714ce(this, m);
     }
 
@@ -10830,6 +10856,7 @@ impl MatcherBase<f32, f32> {
         (*this).base.vptr = &raw const MatcherBase_f32_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<f32, f32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<f32>);
+        // NOLINT
         Self::Init_EqMatcher_f32(this, m);
     }
 
@@ -11025,6 +11052,7 @@ impl MatcherBase<isize, isize> {
         (*this).base.vptr = &raw const MatcherBase_isize_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<isize, isize>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<isize>);
+        // NOLINT
         Self::Init_EqMatcher_isize(this, m);
     }
 
@@ -11225,6 +11253,7 @@ impl MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1> {
         (*this).vtable_ =
             std::ptr::null::<MatcherBase_VTable<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<__Cr_unique_ptr_Task_abff1>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_01a35(this, m);
     }
 
@@ -11394,6 +11423,7 @@ impl MatcherBase<u32, u32> {
         (*this).base.vptr = &raw const MatcherBase_u32_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u32, u32>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<u32>);
+        // NOLINT
         Self::internal_Init_EqMatcher_u32_EqMatcher_u32_ref_439_cc8d4(this, m);
     }
 
@@ -11540,6 +11570,7 @@ impl MatcherBase<usize, usize> {
         (*this).base.vptr = &raw const MatcherBase_usize_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<usize, usize>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<usize>);
+        // NOLINT
         Self::Init_EqMatcher_usize(this, m);
     }
 
@@ -11700,6 +11731,7 @@ impl MatcherBase<*mut Isolate, *mut Isolate> {
         (*this).base.vptr = &raw const MatcherBase_Isolate_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Isolate, *mut Isolate>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Isolate>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_3d5bd(this, m);
     }
 
@@ -11709,6 +11741,7 @@ impl MatcherBase<*mut Isolate, *mut Isolate> {
         (*this).base.vptr = &raw const MatcherBase_Isolate_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Isolate, *mut Isolate>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Isolate>);
+        // NOLINT
         Self::Init_EqMatcher_Isolate_ptr(this, m);
     }
 
@@ -11907,6 +11940,7 @@ impl MatcherBase_Local_Object {
         (*this).base.vptr = &raw const MatcherBase_Local_Object_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_Local_Object_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<Local<crate::include::v8_object::Object>>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_00c67(this, m);
     }
 
@@ -12071,6 +12105,7 @@ impl MatcherBase_Local_SharedArrayBuffer {
         (*this).base.vptr = &raw const MatcherBase_Local_SharedArrayBuffer_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_Local_SharedArrayBuffer_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<Local<SharedArrayBuffer>>);
+        // NOLINT
         Self::Init_36ea(this, m);
     }
 
@@ -12289,6 +12324,7 @@ impl MatcherBase<ExternalReference, ExternalReference> {
         (*this).base.vptr = &raw const MatcherBase_ExternalReference_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<ExternalReference, ExternalReference>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<ExternalReference>);
+        // NOLINT
         Self::Init_EqMatcher_ExternalReference(this, m);
     }
 
@@ -12438,6 +12474,7 @@ impl MatcherBase_Handle_HeapObject {
         (*this).base.vptr = &raw const MatcherBase_Handle_HeapObject_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_Handle_HeapObject_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<Handle<HeapObject>>);
+        // NOLINT
         Self::Init_EqMatcher_Handle_HeapObject(this, m);
     }
 
@@ -12639,6 +12676,7 @@ impl MatcherBase<u8, u8> {
         (*this).base.vptr = &raw const MatcherBase_MachineRepresentation_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u8, u8>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<u8>);
+        // NOLINT
         Self::Init_EqMatcher_MachineRepresentation(this, m);
     }
 
@@ -12648,6 +12686,7 @@ impl MatcherBase<u8, u8> {
         (*this).base.vptr = &raw const MatcherBase_NumberOperationHint_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<u8, u8>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<u8>);
+        // NOLINT
         Self::Init_EqMatcher_NumberOperationHint(this, m);
     }
 
@@ -12855,6 +12894,7 @@ impl MatcherBase<MachineType, MachineType> {
         (*this).base.vptr = &raw const MatcherBase_MachineType_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<MachineType, MachineType>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<MachineType>);
+        // NOLINT
         Self::Init_EqMatcher_MachineType(this, m);
     }
 
@@ -13004,6 +13044,7 @@ impl MatcherBase<*const *mut BasicBlock, *mut BasicBlock> {
         (*this).base.vptr = &raw const MatcherBase_BasicBlock_ptr_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const *mut BasicBlock, *mut BasicBlock>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const *mut BasicBlock>);
+        // NOLINT
         Self::Init_EqMatcher_BasicBlock_ptr(this, m);
     }
 
@@ -13282,6 +13323,7 @@ impl MatcherBase<FieldAccess, FieldAccess> {
         (*this).base.vptr = &raw const MatcherBase_FieldAccess_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<FieldAccess, FieldAccess>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<FieldAccess>);
+        // NOLINT
         Self::Init_EqMatcher_FieldAccess(this, m);
     }
 
@@ -13511,6 +13553,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::internal_Init_AnythingMatcher_ref_AnythingMatcher_ref_439_8b304(this, m);
     }
 
@@ -13523,6 +13566,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::internal_Init_EqMatcher_mutrtcvoid_EqMatcher_mutrtcvoid_ref_439_da452(this, m);
     }
 
@@ -13532,6 +13576,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::Init_EqMatcher_TNode_Context(this, m);
     }
 
@@ -13541,6 +13586,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::Init_EqMatcher_TNode_HeapObject(this, m);
     }
 
@@ -13550,6 +13596,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::Init_EqMatcher_TNode_IntPtrT(this, m);
     }
 
@@ -13559,6 +13606,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::Init_EqMatcher_TNode_Object(this, m);
     }
 
@@ -13568,6 +13616,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::Init_EqMatcher_TNode_Uint32T(this, m);
     }
 
@@ -13577,6 +13626,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::Init_EqMatcher_TNode_Word32T(this, m);
     }
 
@@ -13589,6 +13639,7 @@ impl MatcherBase<*mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*mut Node>);
+        // NOLINT
         Self::internal_Init_EqMatcher_Node_ptr_EqMatcher_Node_ptr_ref_439_799f3(this, m);
     }
 
@@ -14256,6 +14307,7 @@ impl MatcherBase<*const *mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const *mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const *mut Node>);
+        // NOLINT
         Self::internal_Init_EqMatcher_mutrtcvoid_EqMatcher_mutrtcvoid_ref_439_30f45(this, m);
     }
 
@@ -14268,6 +14320,7 @@ impl MatcherBase<*const *mut Node, *mut Node> {
         (*this).base.vptr = &raw const MatcherBase_Node_ptr_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const *mut Node, *mut Node>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const *mut Node>);
+        // NOLINT
         Self::internal_Init_EqMatcher_Node_ptr_EqMatcher_Node_ptr_ref_439_cdc64(this, m);
     }
 
@@ -14656,6 +14709,7 @@ impl MatcherBase<StoreRepresentation, StoreRepresentation> {
         (*this).base.vptr = &raw const MatcherBase_StoreRepresentation_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<StoreRepresentation, StoreRepresentation>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<StoreRepresentation>);
+        // NOLINT
         Self::Init_EqMatcher_StoreRepresentation(this, m);
     }
 
@@ -14896,6 +14950,7 @@ impl MatcherBase<*const string, string> {
         (*this).base.vptr = &raw const MatcherBase_string_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const string, string>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const string>);
+        // NOLINT
         Self::Init_EqMatcher_const_i8_ptr_ref(this, m);
     }
 
@@ -14905,6 +14960,7 @@ impl MatcherBase<*const string, string> {
         (*this).base.vptr = &raw const MatcherBase_string_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const string, string>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const string>);
+        // NOLINT
         Self::Init_EqMatcher_string_ref(this, m);
     }
 
@@ -15866,10 +15922,10 @@ impl MatcherBase_FieldAccess_ValuePolicy_EqMatcher_FieldAccess_0 {
     }
 }
 
-// A Matcher<T> is a copyable and IMMUTABLE (except by assignment)
-// object that can check whether a value of type T matches.  The
-// implementation of Matcher<T> is just a std::shared_ptr to const
-// MatcherInterface<T>.  Don't inherit from Matcher!
+/// A Matcher<T> is a copyable and IMMUTABLE (except by assignment)
+/// object that can check whether a value of type T matches.  The
+/// implementation of Matcher<T> is just a std::shared_ptr to const
+/// MatcherInterface<T>.  Don't inherit from Matcher!
 impl rt::Destroy for Matcher<*const *mut i8, *mut i8> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Matcher<*const *mut i8, *mut i8>) {
@@ -15909,7 +15965,7 @@ impl Matcher<*const *mut i8, *mut i8> {
         MatcherBase::<*const *mut i8, *mut i8>::internal_dtor_dd318(this as *mut MatcherBase<*const *mut i8, *mut i8>);
     }
 
-    // Constructs a matcher from its implementation.
+    /// Constructs a matcher from its implementation.
     #[inline]
     pub unsafe fn ctor_MatcherInterface_i8_ptr_ref_ptr(
         this: *mut Self,
@@ -15974,14 +16030,18 @@ impl Matcher<*const EmbedderStackState, EmbedderStackState> {
         MatcherBase::<*const i32, i32>::internal_dtor_3094a(this as *mut MatcherBase<*const i32, i32>);
     }
 
+    /// NOLINT
     #[inline]
     pub unsafe fn ctor_90d3(this: *mut Self, m: *mut EqMatcher<i32>) {
         MatcherBase::<*const i32, i32>::ctor_4a1f(this as *mut MatcherBase<*const i32, i32>, m);
         (*this).base.base.vptr = &raw const Matcher_EmbedderStackState_ref_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    // Constructs a Matcher<T> from a 'value' of type T. The constructed
-    // matcher matches any value that's equal to 'value'.
+    /// Implicit constructor here allows people to write
+    /// EXPECT_CALL(foo, Bar(5)) instead of EXPECT_CALL(foo, Bar(Eq(5))) sometimes
+    /// NOLINT
+    /// Constructs a Matcher<T> from a 'value' of type T. The constructed
+    /// matcher matches any value that's equal to 'value'.
     pub unsafe fn ctor_EmbedderStackState_ref(this: *mut Self, value: EmbedderStackState) {
         *(this as *mut MatcherBase<*const i32, i32>) = MatcherBase::<*const i32, i32>::internal_new_e1117();
         (*this).base.base.vptr = &raw const Matcher_EmbedderStackState_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -20324,9 +20384,10 @@ impl Matcher<*mut Node, *mut Node> {
         MatcherBase::<*mut Node, *mut Node>::internal_dtor_636d0(this as *mut MatcherBase<*mut Node, *mut Node>);
     }
 
-    // Constructs a null matcher.  Needed for storing Matcher objects in STL
-    // containers.  A default-constructed matcher is not yet initialized.  You
-    // cannot use it until a valid value has been assigned to it.
+    /// Constructs a null matcher.  Needed for storing Matcher objects in STL
+    /// containers.  A default-constructed matcher is not yet initialized.  You
+    /// cannot use it until a valid value has been assigned to it.
+    /// NOLINT
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this =
@@ -20461,6 +20522,11 @@ impl Matcher<*mut Node, *mut Node> {
         }
     }
 
+    /// Implicit constructor here allows people to write
+    /// EXPECT_THAT(foo, nullptr) instead of EXPECT_THAT(foo, IsNull()) for smart
+    /// pointer types.
+    ///
+    /// The second argument is needed to avoid capturing literal '0'.
     pub unsafe fn testing_ctor_mutrtcvoid_mutrtcvoid_void_ptr_925_cb6f8(
         this: *mut Self,
         p1: *mut rt::c_void,
@@ -20929,18 +20995,18 @@ impl Matcher_string_ref {
     }
 }
 
-// The PolymorphicMatcher class template makes it easy to implement a
-// polymorphic matcher (i.e. a matcher that can match values of more
-// than one type, e.g. Eq(n) and NotNull()).
-//
-// To define a polymorphic matcher, a user should provide an Impl
-// class that has a DescribeTo() method and a DescribeNegationTo()
-// method, and define a member function (or member function template)
-//
-//   bool MatchAndExplain(const Value& value,
-//                        MatchResultListener* listener) const;
-//
-// See the definition of NotNull() for a complete example.
+/// The PolymorphicMatcher class template makes it easy to implement a
+/// polymorphic matcher (i.e. a matcher that can match values of more
+/// than one type, e.g. Eq(n) and NotNull()).
+///
+/// To define a polymorphic matcher, a user should provide an Impl
+/// class that has a DescribeTo() method and a DescribeNegationTo()
+/// method, and define a member function (or member function template)
+///
+///   bool MatchAndExplain(const Value& value,
+///                        MatchResultListener* listener) const;
+///
+/// See the definition of NotNull() for a complete example.
 impl rt::Destroy for PolymorphicMatcher<EndsWithMatcher_string> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PolymorphicMatcher<EndsWithMatcher_string>) {
@@ -21653,12 +21719,12 @@ impl PolymorphicMatcher_MonomorphicImpl<StrEqualityMatcher_string, *const *mut i
     }
 }
 
-// Creates a matcher from its implementation.
-// DEPRECATED: Especially in the generic code, prefer:
-//   Matcher<T>(new MyMatcherImpl<const T&>(...));
-//
-// MakeMatcher may create a Matcher that accepts its argument by value, which
-// leads to unnecessary copies & lack of support for non-copyable types.
+/// Creates a matcher from its implementation.
+/// DEPRECATED: Especially in the generic code, prefer:
+///   Matcher<T>(new MyMatcherImpl<const T&>(...));
+///
+/// MakeMatcher may create a Matcher that accepts its argument by value, which
+/// leads to unnecessary copies & lack of support for non-copyable types.
 #[inline]
 pub unsafe fn MakeMatcher_f64_ref(ret: *mut Matcher<*const f64, f64>, impl_: *const MatcherInterface<*const f64>) {
     Matcher::<*const f64, f64>::testing_ctor_MatcherInterface_f64_ref_ptr_f3dc0(ret, impl_);
@@ -21683,13 +21749,13 @@ pub unsafe fn MakeMatcher_Status(ret: *mut Matcher<Status, Status>, impl_: *cons
     Matcher::<Status, Status>::ctor_Status(ret, impl_, std::ptr::null_mut::<rt::c_void>());
 }
 
-// Creates a polymorphic matcher from its implementation.  This is
-// easier to use than the PolymorphicMatcher<Impl> constructor as it
-// doesn't require you to explicitly write the template argument, e.g.
-//
-//   MakePolymorphicMatcher(foo);
-// vs
-//   PolymorphicMatcher<TypeOfFoo>(foo);
+/// Creates a polymorphic matcher from its implementation.  This is
+/// easier to use than the PolymorphicMatcher<Impl> constructor as it
+/// doesn't require you to explicitly write the template argument, e.g.
+///
+///   MakePolymorphicMatcher(foo);
+/// vs
+///   PolymorphicMatcher<TypeOfFoo>(foo);
 #[inline]
 pub unsafe fn MakePolymorphicMatcher_EndsWithMatcher_string(
     ret: *mut PolymorphicMatcher<EndsWithMatcher_string>,
@@ -22189,10 +22255,10 @@ impl EqMatcher<FieldAccess> {
 }
 
 impl MatchesRegexMatcher {
-    // Matches anything that can convert to std::string.
-    //
-    // This is a template, not just a plain function with const std::string&,
-    // because std::string_view has some interfering non-explicit constructors.
+    /// Matches anything that can convert to std::string.
+    ///
+    /// This is a template, not just a plain function with const std::string&,
+    /// because std::string_view has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
         rt::local!(s2, string);
@@ -22222,9 +22288,9 @@ pub unsafe fn ContainsRegex_string(regex: *const string) -> PolymorphicMatcher<M
     ContainsRegex(p_1)
 }
 
-// Creates a polymorphic matcher that matches anything equal to x.
-// Note: if the parameter of Eq() were declared as const T&, Eq("foo")
-// wouldn't compile.
+/// Creates a polymorphic matcher that matches anything equal to x.
+/// Note: if the parameter of Eq() were declared as const T&, Eq("foo")
+/// wouldn't compile.
 #[inline]
 pub unsafe fn Eq_mutrtcvoid(x: *mut rt::c_void) -> EqMatcher<*mut rt::c_void> {
     EqMatcher::<*mut rt::c_void>::new_mutrtcvoid_ref(&raw const x)

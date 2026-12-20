@@ -55,6 +55,13 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::Tagged_HeapObject;
 
 impl HeapAllocator {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Returns the maximum size a regular (non-large) object can have for the
+    /// given allocation type. This takes into account allocating in the code
+    /// space, for which the size of the allocatable space per V8 page may depend
+    /// on the OS page size at runtime. You may use kMaxRegularHeapObjectSize as a
+    /// constant instead if you know the allocation isn't in the code spaces.
     #[inline(always)]
     pub unsafe fn MaxRegularHeapObjectSize(this: *const Self, allocation: AllocationType) -> i32 {
         if allocation == allocation_type::kCode {
@@ -107,8 +114,11 @@ impl HeapAllocator {
         ReadOnlySpace::writable(Self::read_only_space(this))
     }
 
+    /// Supports all `AllocationType` types. Use when type is statically known.
+    ///
+    /// Returns a failed result on an unsuccessful allocation attempt.
     #[inline(always)]
-    pub unsafe fn AllocateRaw<const type_: u8>(
+    pub unsafe fn AllocateRaw<const TYPE_: u8>(
         this: *mut Self,
         size_in_bytes: i32,
         origin: AllocationOrigin,
@@ -120,7 +130,8 @@ impl HeapAllocator {
             V8_Fatal,
             c"AllowHeapAllocationInRelease::IsAllowed()"
         );
-        if FlagValues::single_generation.value() && type_ == allocation_type::kYoung {
+        // We need to have entered the isolate before allocating.
+        if FlagValues::single_generation.value() && TYPE_ == allocation_type::kYoung {
             return Self::AllocateRaw_AllocationType(
                 this,
                 size_in_bytes,
@@ -138,17 +149,17 @@ impl HeapAllocator {
         if Heap::CanSafepoint((*this).heap_) {
             LocalHeap::Safepoint((*this).local_heap_);
         }
-        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, type_) as usize;
+        let large_object_threshold = Self::MaxRegularHeapObjectSize(this, TYPE_) as usize;
         let large_object = size_in_bytes as usize > large_object_threshold;
         let mut object = Tagged_HeapObject::new();
         let mut allocation = AllocationResult::new();
         if large_object {
-            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, type_, origin, alignment, hint);
+            allocation = Self::AllocateRawLargeInternal(this, size_in_bytes, TYPE_, origin, alignment, hint);
         } else {
             // After checking against the large object threshold, we know that this is a
             // regular object size.
             let regular_size_in_bytes = StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(size_in_bytes as u32);
-            match type_ as AllocationType {
+            match TYPE_ as AllocationType {
                 allocation_type::kYoung => {
                     allocation = MainAllocator::AllocateRaw(
                         __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_op_arrow_f3827(
@@ -222,7 +233,7 @@ impl HeapAllocator {
             }
         }
         if allocation.To_HeapObject(&raw mut object) {
-            if ShouldZapGarbage() && allocation_type::kCode == type_ {
+            if ShouldZapGarbage() && allocation_type::kCode == TYPE_ {
                 ZapCodeBlock(object.address(), size_in_bytes);
             }
             if LocalHeap::is_main_thread((*this).local_heap_) {
@@ -241,8 +252,9 @@ impl HeapAllocator {
         allocation
     }
 
+    /// Supports all `AllocationType` types and allows specifying retry handling.
     #[inline(always)]
-    pub unsafe fn AllocateRawWith<const mode: u32>(
+    pub unsafe fn AllocateRawWith<const MODE: u32>(
         this: *mut Self,
         mut size: i32,
         allocation: AllocationType,
@@ -255,9 +267,12 @@ impl HeapAllocator {
         if object != kNullAddress {
             return HeapObject::FromAddress(object);
         }
-        Self::AllocateRawOrRetry(this, mode, size, allocation, origin, alignment, hint)
+        Self::AllocateRawOrRetry(this, MODE, size, allocation, origin, alignment, hint)
     }
 
+    /// Supports all `AllocationType` types.
+    ///
+    /// Returns a failed result on an unsuccessful allocation attempt.
     #[inline(always)]
     pub unsafe fn AllocateRaw_AllocationType(
         this: *mut Self,
@@ -284,6 +299,9 @@ impl HeapAllocator {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Allocates in the linear allocation area of the young or the old space if
+    /// nothing else has to be done, or gives null. AllocateRaw() does the same and
+    /// everything else.
     #[inline(always)]
     pub unsafe fn TryBumpPointer(
         this: *mut Self,
@@ -328,6 +346,7 @@ impl HeapAllocator {
         (*this).allocation_timeout_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
     }
 
+    /// Set up all LABs for this LocalHeap.
     pub unsafe fn Setup(this: *mut Self) {
         (*this).max_regular_code_object_size_ = MemoryChunkLayout::MaxRegularCodeObjectSize();
         let mut i = FIRST_SPACE as i32;
@@ -566,6 +585,7 @@ impl HeapAllocator {
         }
     }
 
+    /// AllocateRawWith() where TryBumpPointer() didn't do.
     #[inline(never)]
     pub unsafe fn AllocateRawOrRetry(
         this: *mut Self,
@@ -641,6 +661,8 @@ pub struct HeapAllocator_AllocateRawSlowPath_Lambda {
 impl HeapAllocator_AllocateRawSlowPath_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
+        // Initially flags on the LocalHeap are always disabled. They are only
+        // active while this method is running.
         LocalHeap::SetRetryOfFailedAllocation((*(*this).this_).local_heap_, true);
         *(*this).result = HeapAllocator::AllocateRaw_AllocationType(
             (*this).this_,
@@ -656,6 +678,8 @@ impl HeapAllocator_AllocateRawSlowPath_Lambda {
 }
 
 impl HeapAllocator {
+    /// Returns true if a large object can be resized in-place to
+    /// |new_object_size|. On failure the return value is false.
     pub unsafe fn TryResizeLargeObject(
         this: *mut Self,
         object: Tagged_HeapObject,
@@ -694,6 +718,7 @@ impl HeapAllocator {
         true
     }
 
+    /// Make all LABs iterable.
     pub unsafe fn MakeLinearAllocationAreasIterable(this: *mut Self) {
         if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
             &raw const (*this).new_space_allocator_,
@@ -745,6 +770,8 @@ impl HeapAllocator {
         }
     }
 
+    /// Mark/Unmark all LABs except for new and shared space. Use for black
+    /// allocation with sticky mark bits.
     pub unsafe fn MarkLinearAllocationAreasBlack(this: *mut Self) {
         MainAllocator::MarkLinearAllocationAreaBlack(__Cr_optional_695cf::<
             MainAllocator,
@@ -766,6 +793,8 @@ impl HeapAllocator {
         ));
     }
 
+    /// Mark/Unmark linear allocation areas in shared heap black. Used for black
+    /// allocation with sticky mark bits.
     pub unsafe fn MarkSharedLinearAllocationAreasBlack(this: *mut Self) {
         if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
             &raw const (*this).shared_space_allocator_,
@@ -789,6 +818,7 @@ impl HeapAllocator {
         }
     }
 
+    /// Free linear allocation areas and reset free-lists.
     pub unsafe fn FreeLinearAllocationAreasAndResetFreeLists(this: *mut Self) {
         MainAllocator::FreeLinearAllocationAreaAndResetFreeList(__Cr_optional_695cf::<
             MainAllocator,
@@ -833,6 +863,7 @@ impl HeapAllocator {
         }
     }
 
+    /// Give up all LABs. Used for e.g. full GCs.
     pub unsafe fn FreeLinearAllocationAreas(this: *mut Self) {
         if __Cr_optional_695cf::<MainAllocator, __optional_move_base_MainAllocator_0>::__Cr_to_bool_const_a816d(
             &raw const (*this).new_space_allocator_,
@@ -1052,10 +1083,8 @@ impl HeapAllocator {
         >::__Cr_op_arrow_f3827(&raw mut (*this).code_space_allocator_));
     }
 
-    // static
     pub unsafe fn InitializeOncePerProcess() { Self::SetAllocationGcInterval((*v8_flags.p()).gc_interval.to_i32()); }
 
-    // static
     pub unsafe fn SetAllocationGcInterval(allocation_gc_interval: i32) {
         __atomic_base_i32_0::store(
             &raw mut (*HeapAllocator_allocation_gc_interval_.p()).base.base,
@@ -1065,7 +1094,6 @@ impl HeapAllocator {
     }
 }
 
-// static
 pub static HeapAllocator_allocation_gc_interval_: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
     base: __Cr___atomic_base_b8bb1::<i32> {
         base: __atomic_base_i32_0 {
@@ -1080,6 +1108,7 @@ pub static HeapAllocator_allocation_gc_interval_: rt::Global<atomic_i32> = rt::G
 });
 
 impl HeapAllocator {
+    /// See `allocation_timeout_`.
     pub unsafe fn SetAllocationTimeout(this: *mut Self, allocation_timeout: i32) {
         if allocation_timeout > 0 {
             (*this).allocation_timeout_ = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(allocation_timeout);
@@ -1184,6 +1213,8 @@ impl HeapAllocator {
         false
     }
 
+    /// Performs a GC and retries the allocation in a loop. The caller of this
+    /// method needs to perform the heap limit check.
     pub unsafe fn CollectGarbageAndRetryAllocation(
         this: *mut Self,
         allocate: FunctionRef<unsafe fn(usize) -> bool>,
@@ -1212,8 +1243,8 @@ impl HeapAllocator {
     }
 }
 
-// Allocator for the main thread. All exposed functions internally call the
-// right bottleneck.
+/// Allocator for the main thread. All exposed functions internally call the
+/// right bottleneck.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapAllocator {
@@ -1228,20 +1259,20 @@ pub struct HeapAllocator {
     pub old_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
     pub trusted_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
     pub code_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
-    // Allocators and large-object spaces for the shared spaces. Remain
-    // std::nullopt / nullptr when `!isolate->has_shared_space()`; nullptr
-    // initialization is required so unexpected shared allocations triggered by
-    // in-sandbox corruption fail safely on a null dereference.
+    /// Allocators and large-object spaces for the shared spaces. Remain
+    /// std::nullopt / nullptr when `!isolate->has_shared_space()`; nullptr
+    /// initialization is required so unexpected shared allocations triggered by
+    /// in-sandbox corruption fail safely on a null dereference.
     pub shared_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
     pub shared_trusted_space_allocator_: __Cr_optional_695cf<MainAllocator, __optional_move_base_MainAllocator_0>,
     pub shared_lo_space_: *mut OldLargeObjectSpace,
     pub shared_trusted_lo_space_: *mut SharedTrustedLargeObjectSpace,
     pub last_young_allocation_: __Cr_optional_15d95<usize>,
     pub last_young_allocation_pointer_: *mut usize,
-    // Specifies how many allocations should be performed until returning
-    // allocation failure (which will eventually lead to garbage collection).
-    // Allocation will fail for any values <=0. See `UpdateAllocationTimeout()`
-    // for how the new timeout is computed.
+    /// Specifies how many allocations should be performed until returning
+    /// allocation failure (which will eventually lead to garbage collection).
+    /// Allocation will fail for any values <=0. See `UpdateAllocationTimeout()`
+    /// for how the new timeout is computed.
     pub allocation_timeout_: __Cr_optional_15d95<i32>,
 }
 

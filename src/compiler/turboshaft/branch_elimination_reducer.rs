@@ -55,9 +55,9 @@ use crate::src::zone::zone_containers::ZoneVector;
 #[derive(Clone, Copy)]
 pub struct BranchEliminationReducer<Next> {
     pub base: Next,
-    // TODO(dmercadier): use the SnapshotTable to replace {dominator_path_} and
-    // {known_conditions_}, and to reuse the existing merging/replay logic of the
-    // SnapshotTable.
+    /// TODO(dmercadier): use the SnapshotTable to replace {dominator_path_} and
+    /// {known_conditions_}, and to reuse the existing merging/replay logic of the
+    /// SnapshotTable.
     pub dominator_path_: ZoneVector<*mut Block>,
     pub known_conditions_: LayeredHashMap<BranchEliminationReducer_KnownCondition<Next>>,
 }
@@ -82,6 +82,9 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
         );
     }
 
+    // TODO(dmercadier): Add static_assert that this is ran as part of a
+    // CopyingPhase.
+
     #[inline]
     pub unsafe fn turboshaft_Bind_Block_ptr_0385a(this: *mut Self, new_block: *mut Block) {
         ValueNumberingReducer_dc90::turboshaft_Bind_Block_ptr_57ab7(this as *mut ValueNumberingReducer_dc90, new_block);
@@ -101,6 +104,8 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
         Self::turboshaft_ReplayMissingPredecessors_Block_ptr_88744(this, new_block);
         Self::StartLayer(this, new_block);
         if Block::IsBranchTarget(new_block) {
+            // The current block is a branch target, so we add the branch condition
+            // along with its value in {known_conditions_}.
             let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
                 Block::LastPredecessor(new_block),
                 Assembler_GraphVisitor_0a00::output_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
@@ -157,6 +162,8 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
                             return;
                         }
                     }
+                    // We are in the default case, which means that we are not learning
+                    // anything about `switch_op->input()`.
                 }
             }
         }
@@ -198,6 +205,8 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
                         return V::<None_>::Invalid();
                     }
                 }
+                // No case matched the current value of the input, which means that we'll
+                // end up in the default case.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Goto_Block_ptr_7b922(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this))
                         .base_GraphVisitor_dc2a
@@ -277,6 +286,7 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
                             merge_block,
                             Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
                         ) {
+                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Goto_Block_ptr_7b922(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::MapToNewGraph(&raw const (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, merge_block));
                             return V::<None_>::Invalid();
                         }
@@ -286,6 +296,9 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
             let mut cond_value =
                 turboshaft_LayeredHashMap_V_Word32_KnownCondition_7c44a::Get(&raw mut (*this).known_conditions_, cond);
             if cond_value.__Cr_to_bool_const_b2e93() {
+                // We already know the value of {cond}. We thus remove the branch (this is
+                // the "first" optimization in the documentation at the top of this
+                // module).
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_Goto_Block_ptr_7b922(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this))
                         .base_GraphVisitor_dc2a
@@ -432,6 +445,10 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
                         // we don't know its value right now.
                         break 'no_change;
                     }
+                    // The next block {new_dst} is a Merge, and ends with a Branch whose
+                    // condition is already known. As per the 2nd optimization, we'll
+                    // process {new_dst} right away, and we'll end it with a Goto instead of
+                    // its current Branch.
                     GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_CloneBlockAndGoto_Block_ptr_c60df(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, destination_origin);
                     return V::<None_>::new();
                 } else {
@@ -458,6 +475,9 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
                             false,
                             0,
                         ) {
+                            // If the {cond} only uses constant Phis that come from the current
+                            // block, it's probably worth it to clone the block in order to
+                            // constant-fold away the Branch.
                             GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_CloneBlockAndGoto_Block_ptr_c60df(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a, destination_origin);
                             return V::<None_>::new();
                         } else {
@@ -672,47 +692,47 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
         ))
     }
 
-    // ReplayMissingPredecessors adds to {known_conditions_} and {dominator_path_}
-    // the conditions/blocks that related to the dominators of {block} that are
-    // not already present. This can happen when control-flow changes during the
-    // CopyingPhase, which results in a block being visited not right after
-    // its dominator. For instance, when optimizing a double-diamond like:
-    //
-    //                  B0
-    //                 /  \
-    //                /    \
-    //               B1    B2
-    //                \    /
-    //                 \  /
-    //                  B3
-    //                 /  \
-    //                /    \
-    //               B4    B5
-    //                \    /
-    //                 \  /
-    //                  B6
-    //                 /  \
-    //                /    \
-    //               B7    B8
-    //                \    /
-    //                 \  /
-    //                  B9
-    //
-    // In this example, where B0, B3 and B6 branch on the same condition, the
-    // blocks are actually visited in the following order: B0 - B1 - B3/1 - B2 -
-    // B3/2 - B4 - B5 - ... (note how B3 is duplicated and visited twice because
-    // from B1/B2 its branch condition is already known; I've noted the duplicated
-    // blocks as B3/1 and B3/2). In the new graph, the dominator of B4 is B3/1 and
-    // the dominator of B5 is B3/2. Except that upon visiting B4, the last visited
-    // block is not B3/1 but rather B3/2, so, we have to reset {known_conditions_}
-    // to B0, and thus miss that we actually know branch condition of B0/B3/B6 and
-    // we thus won't optimize the 3rd diamond.
-    //
-    // To overcome this issue, ReplayMissingPredecessors will add the information
-    // of the missing predecessors of the current block to {known_conditions_}. In
-    // the example above, this means that when visiting B4,
-    // ReplayMissingPredecessors will add the information of B3/1 to
-    // {known_conditions_}.
+    /// ReplayMissingPredecessors adds to {known_conditions_} and {dominator_path_}
+    /// the conditions/blocks that related to the dominators of {block} that are
+    /// not already present. This can happen when control-flow changes during the
+    /// CopyingPhase, which results in a block being visited not right after
+    /// its dominator. For instance, when optimizing a double-diamond like:
+    ///
+    ///                  B0
+    ///                 /  \
+    ///                /    \
+    ///               B1    B2
+    ///                \    /
+    ///                 \  /
+    ///                  B3
+    ///                 /  \
+    ///                /    \
+    ///               B4    B5
+    ///                \    /
+    ///                 \  /
+    ///                  B6
+    ///                 /  \
+    ///                /    \
+    ///               B7    B8
+    ///                \    /
+    ///                 \  /
+    ///                  B9
+    ///
+    /// In this example, where B0, B3 and B6 branch on the same condition, the
+    /// blocks are actually visited in the following order: B0 - B1 - B3/1 - B2 -
+    /// B3/2 - B4 - B5 - ... (note how B3 is duplicated and visited twice because
+    /// from B1/B2 its branch condition is already known; I've noted the duplicated
+    /// blocks as B3/1 and B3/2). In the new graph, the dominator of B4 is B3/1 and
+    /// the dominator of B5 is B3/2. Except that upon visiting B4, the last visited
+    /// block is not B3/1 but rather B3/2, so, we have to reset {known_conditions_}
+    /// to B0, and thus miss that we actually know branch condition of B0/B3/B6 and
+    /// we thus won't optimize the 3rd diamond.
+    ///
+    /// To overcome this issue, ReplayMissingPredecessors will add the information
+    /// of the missing predecessors of the current block to {known_conditions_}. In
+    /// the example above, this means that when visiting B4,
+    /// ReplayMissingPredecessors will add the information of B3/1 to
+    /// {known_conditions_}.
     #[inline]
     pub unsafe fn turboshaft_ReplayMissingPredecessors_Block_ptr_88744(this: *mut Self, new_block: *mut Block) {
         // Collect blocks that need to be replayed.
@@ -812,12 +832,12 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
         }
     }
 
-    // Checks that {idx} only depends on only on Constants or on Phi whose input
-    // from the current block is a Constant, and on a least one Phi (whose input
-    // from the current block is a Constant). If it is the case and {idx} is used
-    // in a Branch, then the Branch's block could be cloned in the current block,
-    // and {idx} could then be constant-folded away such that the Branch becomes a
-    // Goto.
+    /// Checks that {idx} only depends on only on Constants or on Phi whose input
+    /// from the current block is a Constant, and on a least one Phi (whose input
+    /// from the current block is a Constant). If it is the case and {idx} is used
+    /// in a Branch, then the Branch's block could be cloned in the current block,
+    /// and {idx} could then be constant-folded away such that the Branch becomes a
+    /// Goto.
     #[inline]
     pub unsafe fn turboshaft_CanBeConstantFolded_OpIndex_Block_ptr_bool_i32_28737(
         this: *mut Self,
@@ -854,7 +874,7 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_dc90>>
                 this,
                 Operation::input(op, curr_block_pred_idx as usize),
                 cond_input_block,
-                true,
+                /* has_phi */ true,
                 depth,
             );
         } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op) {
@@ -959,6 +979,8 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>>
         Self::turboshaft_ReplayMissingPredecessors_Block_ptr_e3e7f(this, new_block);
         Self::StartLayer(this, new_block);
         if Block::IsBranchTarget(new_block) {
+            // The current block is a branch target, so we add the branch condition
+            // along with its value in {known_conditions_}.
             let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
                 Block::LastPredecessor(new_block),
                 Assembler_GraphVisitor_9ab6::output_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
@@ -1015,6 +1037,8 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>>
                             return;
                         }
                     }
+                    // We are in the default case, which means that we are not learning
+                    // anything about `switch_op->input()`.
                 }
             }
         }
@@ -1055,6 +1079,8 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>>
                         return V::<None_>::Invalid();
                     }
                 }
+                // No case matched the current value of the input, which means that we'll
+                // end up in the default case.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_Goto_Block_ptr_ae0d4(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
                         .base_GraphVisitor_2c35
@@ -1131,6 +1157,7 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>>
                             merge_block,
                             Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
                         ) {
+                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_Goto_Block_ptr_ae0d4(
                                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
                                     .base_GraphVisitor_2c35
@@ -1156,6 +1183,9 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>>
             let mut cond_value =
                 turboshaft_LayeredHashMap_V_Word32_KnownCondition_9c91f::Get(&raw mut (*this).known_conditions_, cond);
             if cond_value.__Cr_to_bool_const_b2e93() {
+                // We already know the value of {cond}. We thus remove the branch (this is
+                // the "first" optimization in the documentation at the top of this
+                // module).
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_Goto_Block_ptr_ae0d4(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this))
                         .base_GraphVisitor_2c35
@@ -1303,6 +1333,10 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>>
                         // we don't know its value right now.
                         break 'no_change;
                     }
+                    // The next block {new_dst} is a Merge, and ends with a Branch whose
+                    // condition is already known. As per the 2nd optimization, we'll
+                    // process {new_dst} right away, and we'll end it with a Goto instead of
+                    // its current Branch.
                     GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_CloneBlockAndGoto_Block_ptr_1fd8f(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35,
                         destination_origin,
@@ -1332,6 +1366,9 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>>
                             false,
                             0,
                         ) {
+                            // If the {cond} only uses constant Phis that come from the current
+                            // block, it's probably worth it to clone the block in order to
+                            // constant-fold away the Branch.
                             GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_CloneBlockAndGoto_Block_ptr_1fd8f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35, destination_origin);
                             return V::<None_>::new();
                         } else {
@@ -1685,7 +1722,7 @@ impl BranchEliminationReducer<EmitProjectionReducer<ValueNumberingReducer_eec5>>
                 this,
                 Operation::input(op, curr_block_pred_idx as usize),
                 cond_input_block,
-                true,
+                /* has_phi */ true,
                 depth,
             );
         } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op) {
@@ -1778,6 +1815,8 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
         Self::turboshaft_ReplayMissingPredecessors_Block_ptr_1495a(this, new_block);
         Self::StartLayer(this, new_block);
         if Block::IsBranchTarget(new_block) {
+            // The current block is a branch target, so we add the branch condition
+            // along with its value in {known_conditions_}.
             let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(
                 Block::LastPredecessor(new_block),
                 Assembler_GraphVisitor_0103::output_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
@@ -1838,6 +1877,8 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
                             return;
                         }
                     }
+                    // We are in the default case, which means that we are not learning
+                    // anything about `switch_op->input()`.
                 }
             }
         }
@@ -1882,6 +1923,8 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
                         return V::<None_>::Invalid();
                     }
                 }
+                // No case matched the current value of the input, which means that we'll
+                // end up in the default case.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
                         .base_GraphVisitor_98b2
@@ -1962,6 +2005,7 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
                             merge_block,
                             Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
                         ) {
+                            // Using `ReduceInputGraphGoto()` here enables more optimizations.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
                                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
                                     .base_GraphVisitor_98b2
@@ -1991,6 +2035,9 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
             let mut cond_value =
                 turboshaft_LayeredHashMap_V_Word32_KnownCondition_5155e::Get(&raw mut (*this).known_conditions_, cond);
             if cond_value.__Cr_to_bool_const_b2e93() {
+                // We already know the value of {cond}. We thus remove the branch (this is
+                // the "first" optimization in the documentation at the top of this
+                // module).
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_Goto_Block_ptr_2459e(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this))
                         .base_GraphVisitor_98b2
@@ -2146,6 +2193,10 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
                         // we don't know its value right now.
                         break 'no_change;
                     }
+                    // The next block {new_dst} is a Merge, and ends with a Branch whose
+                    // condition is already known. As per the 2nd optimization, we'll
+                    // process {new_dst} right away, and we'll end it with a Goto instead of
+                    // its current Branch.
                     GraphVisitor_98b2::turboshaft_CloneBlockAndGoto_Block_ptr_69a7d(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
                         destination_origin,
@@ -2178,6 +2229,9 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
                             false,
                             0,
                         ) {
+                            // If the {cond} only uses constant Phis that come from the current
+                            // block, it's probably worth it to clone the block in order to
+                            // constant-fold away the Branch.
                             GraphVisitor_98b2::turboshaft_CloneBlockAndGoto_Block_ptr_69a7d(
                                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2,
                                 destination_origin,
@@ -2554,7 +2608,7 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
                 this,
                 Operation::input(op, curr_block_pred_idx as usize),
                 cond_input_block,
-                true,
+                /* has_phi */ true,
                 depth,
             );
         } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(op) {
@@ -2602,11 +2656,182 @@ impl BranchEliminationReducer<turboshaft_LateLoadEliminationReducer_5058f<WasmCo
 }
 
 impl<Next: Copy> BranchEliminationReducer<Next> {
+    // # General overview
+    //
+    // BranchEliminationAssembler optimizes branches in a few ways:
+    //
+    //   1- When a branch is nested in another branch and uses the same condition,
+    //     then we can get rid of this branch and keep only the correct target.
+    //     For instance:
+    //
+    //         if (cond) {
+    //              if (cond) print("B1");
+    //              else print("B2");
+    //         } else {
+    //              if (cond) print("B3");
+    //              else print("B4");
+    //         }
+    //
+    //     Will be simplified to:
+    //
+    //         if (cond) {
+    //              print("B1");
+    //         } else {
+    //              print("B4");
+    //         }
+    //
+    //     Because the 1st nested "if (cond)" is always true, and the 2nd is
+    //     always false.
+    //
+    //     Or, if you prefer a more graph-oriented visual representation:
+    //
+    //           condition                             condition
+    //           |   |   |                                 |
+    //       -----   |   ------                            |
+    //       |       |        |                            |
+    //       |       v        |                            v
+    //       |     branch     |                         branch
+    //       |     /     \    |                          /   \
+    //       |    /       \   |                         /     \
+    //       v   /         \  v         becomes        v       v
+    //       branch      branch         ======>       B1       B4
+    //        /  \        /  \
+    //       /    \      /    \
+    //      B1     B2   B3     B4
+    //
+    //
+    //   2- When 2 consecutive branches (where the 2nd one is after the merging of
+    //     the 1st one) have the same condition, we can pull up the 2nd branch to
+    //     get rid of the merge of the 1st branch and the branch of the 2nd
+    //     branch. For instance:
+    //
+    //         if (cond) {
+    //             B1;
+    //         } else {
+    //             B2;
+    //         }
+    //         B3;
+    //         if (cond) {
+    //             B4;
+    //         } else {
+    //             B5;
+    //         }
+    //
+    //     Will be simplified to:
+    //
+    //         if (cond) {
+    //             B1;
+    //             B3;
+    //             B4;
+    //         } else {
+    //             B2;
+    //             B3;
+    //             B5;
+    //         }
+    //
+    //     Or, if you prefer a more graph-oriented visual representation:
+    //
+    //           condition                           condition
+    //           |     |                                 |
+    //     -------     |                                 |
+    //     |           v                                 v
+    //     |        branch                            branch
+    //     |         /  \                              /  \
+    //     |        /    \                            /    \
+    //     |       B1    B2                          B1    B2
+    //     |        \    /                           |     |
+    //     |         \  /         becomes            |     |
+    //     |        merge1        ======>            B3    B3
+    //     |          B3                             |     |
+    //     -------> branch                           |     |
+    //               /  \                            B4    B5
+    //              /    \                            \    /
+    //             B4    B5                            \  /
+    //              \    /                             merge
+    //               \  /
+    //              merge2
+    //
+    //   2bis- In the 2nd optimization, if `cond` is a Phi of 2 values that come
+    //   from B1 and B2, then the same optimization can be applied for a similar
+    //   result. For instance:
+    //
+    //     if (cond) {                                if (cond) {
+    //       x = 1                                        x = 1;
+    //     } else {                becomes                B1
+    //       x = 0                 ======>            } else {
+    //     }                                              x = 0;
+    //     if (x) B1 else B2                              B2;
+    //                                                }
+    //
+    //   If `x` is more complex than a simple boolean, then the 2nd branch will
+    //   remain, except that it will be on `x`'s value directly rather than on a
+    //   Phi (so, it avoids creating a Phi, and it will probably be better for
+    //   branch prediction).
+    //
+    //
+    //   3- Optimizing {Return} nodes through merges. It checks that
+    //    the return value is actually a {Phi} and the Return is dominated
+    //    only by the Phi.
+    //
+    //    if (c) {                         if (c) {
+    //       v = 42;            ====>         v = 42;
+    //    } else {                            return v;
+    //       v = 5;                        } else {
+    //    }                                   v = 5;
+    //    return v;                           return v;
+    //                                     }
+    //
+    //    And here's the graph representation:
+    //
+    //    +----B1----+    <Some other           +----B1'----+     +----B2'----+
+    //    | p1 = ... |      block(s):           | p1 = ...  |     | p2 = ...  |
+    //    | <...>    |      B2,...>             | <...>     |     | <...>     |
+    //    +----------+        /                 | return p1 |     | return p2 |
+    //         \             /                  +-----------+     +-----------+
+    //          \           /          =====>
+    //           \         /
+    //            \       |
+    //        +--------B3-------+
+    //        | p = Phi(p1,...) |
+    //        | <...>           |
+    //        | return p        |
+    //        +-----------------+
+    //
+    //
+    //    4- Eliminating merges: if the 2 merged branches are empty,
+    //    and the merge block doesn't have a Phi (which is either the first
+    //    operation or is only preceded by FrameState operations),
+    //    we can remove the merge and instead Goto the block from the new graph.
+    //
+    //    5- Eliminating unneeded control flow edges: if a block has only one
+    //    successor and the successor only has one predecessor, we can merge these
+    //    blocks.
+    //
+    // # Technical overview of the implementation
+    //
+    // We iterate the graph in dominator order, and maintain a hash map of
+    // conditions with a resolved value along the current path. For instance, if
+    // we have:
+    //     if (c) { B1 } else { B2 }
+    // when iterating B1, we'll know that |c| is true, while when iterating
+    // over B2, we'll know that |c| is false.
+    // When reaching a Branch, we'll insert the condition in the hash map, while
+    // when reaching a Merge, we'll remove it.
+    //
+    // Then, the 1st optimization (nested branches with the same condition) is
+    // trivial: we just look in the hashmap if the condition is known, and only
+    // generate the right branch target without generating the branch itself.
+    //
+    // For the 2nd optimization, when generating a Goto, we check if the
+    // destination block ends with a branch whose condition is already known. If
+    // that's the case, then we copy the destination block, and the 1st
+    // optimization will replace its final Branch by a Goto when reaching it.
+
     #[inline]
     pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
 
-    // Resets {known_conditions_} and {dominator_path_} up to the 1st dominator of
-    // {block} that they contain.
+    /// Resets {known_conditions_} and {dominator_path_} up to the 1st dominator of
+    /// {block} that they contain.
     #[inline]
     pub unsafe fn ResetToBlock(this: *mut Self, block: *mut Block) {
         let mut target =
@@ -2641,7 +2866,7 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
         }
     }
 
-    // Removes the latest entry in {known_conditions_} and {dominator_path_}.
+    /// Removes the latest entry in {known_conditions_} and {dominator_path_}.
     #[inline]
     pub unsafe fn ClearCurrentEntries(this: *mut Self) {
         LayeredHashMap::<BranchEliminationReducer_KnownCondition<Next>>::DropLastLayer(
@@ -2679,20 +2904,20 @@ impl<Next: Copy> BranchEliminationReducer<Next> {
     }
 }
 
-// Maximum size up to which we allow cloning a block. Cloning too large
-// blocks will lead to increasing the size of the graph too much, which will
-// lead to slower compile time, and larger generated code.
-// TODO(dmercadier): we might want to exclude Phis from this, since they are
-// typically removed when we clone a block. However, computing the number of
-// operations in a block excluding Phis is more costly (because we'd have to
-// iterate all of the operations one by one).
-// TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
-// reasonable). It could be useful to run a few benchmarks to see if we can
-// find a more optimal number.
+/// Maximum size up to which we allow cloning a block. Cloning too large
+/// blocks will lead to increasing the size of the graph too much, which will
+/// lead to slower compile time, and larger generated code.
+/// TODO(dmercadier): we might want to exclude Phis from this, since they are
+/// typically removed when we clone a block. However, computing the number of
+/// operations in a block excluding Phis is more costly (because we'd have to
+/// iterate all of the operations one by one).
+/// TODO(dmercadier): this "13" was selected fairly arbitrarily (= it sounded
+/// reasonable). It could be useful to run a few benchmarks to see if we can
+/// find a more optimal number.
 pub const BranchEliminationReducer_ReduceGoto_kMaxOpCountForCloning: i32 = 13;
 
-// We limit the depth of the search to {kMaxDepth} in order to avoid
-// potentially visiting a lot of nodes.
+/// We limit the depth of the search to {kMaxDepth} in order to avoid
+/// potentially visiting a lot of nodes.
 pub const BranchEliminationReducer_CanBeConstantFolded_kMaxDepth: i32 = 4;
 
 pub type BranchEliminationReducer_KnownConditionType = u8;
@@ -2706,13 +2931,14 @@ pub mod branch_elimination_reducer_known_condition_type {
 #[derive(Clone, Copy)]
 pub struct BranchEliminationReducer_KnownCondition<Next> {
     pub type_: BranchEliminationReducer_KnownConditionType,
+    /// Only set if {type} is kExact.
     pub value_: i32,
     pub _of: std::marker::PhantomData<Next>,
 }
 
 impl<Next: Copy> BranchEliminationReducer_KnownCondition<Next> {
-    // TODO(dmercadier): remove this constructor once we've moved to using a
-    // SnapshotTable instead of a LayeredHashMap.
+    /// TODO(dmercadier): remove this constructor once we've moved to using a
+    /// SnapshotTable instead of a LayeredHashMap.
     #[inline]
     pub unsafe fn new() -> Self {
         Self {

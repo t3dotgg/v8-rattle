@@ -194,6 +194,7 @@ impl CppgcAllocationTest_MakeGarbageCollectedPreservesPayload_Test {
         // Allocate an object in the heap.
         let array =
             MakeGarbageCollected_HeapAllocatedArray(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
+        // Sanity check of the contents in the heap.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i32_i8_i8_ptr_i8_ptr_i32_ref_i8_ref_1415_128fc(
@@ -717,6 +718,11 @@ impl CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotReclaimObject_Test
     pub unsafe fn call(this: *const Self) { TestWithHeap::ConservativeGC(&raw mut (*(*this).this_).base.base); }
 }
 
+// The test below requires that a large object is reused in the GC. This only
+// reliably works on 64-bit builds using caged heap. On 32-bit builds large
+// objects are mapped in individually and returned to the OS as a whole on
+// reclamation.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LargeObjectCheckingPayloadForZeroMemory {
@@ -850,6 +856,8 @@ impl CppgcAllocationTest_LargePagesAreZeroedOut_Test {
             }
         }
         let new_object = MakeGarbageCollected_1c54(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
+        // If the following check fails, then the GC didn't reuse the underlying page
+        // and the test doesn't check anything.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<LargeObjectCheckingPayloadForZeroMemory>(
@@ -978,6 +986,7 @@ impl LargeDoubleWordAligned {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomPadding_16 {
+    /// Gets allocated in using RegularSpaceType::kNormal4.
     pub base_size: [i8; 128],
     pub padding: [i8; 16],
 }
@@ -985,6 +994,7 @@ pub struct CustomPadding_16 {
 #[repr(C, align(16))]
 #[derive(Clone, Copy)]
 pub struct AlignedCustomPadding_16 {
+    /// Gets allocated in using RegularSpaceType::kNormal4.
     pub base_size: [i8; 128],
     pub padding: [i8; 16],
 }
@@ -1375,6 +1385,8 @@ impl CppgcAllocationTest_AlignToDoubleWordFromUnaligned_Test {
             }
         }
         if !padding_object.is_null() {
+            // Test only yielded a reliable result if objects are adjacent to each
+            // other.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -1582,6 +1594,8 @@ impl CppgcAllocationTest_AlignToDoubleWordFromAligned_Test {
             }
         }
         if !padding_object.is_null() {
+            // Test only yielded a reliable result if objects are adjacent to each
+            // other.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(&raw mut gtest_ar, c"reinterpret_cast<uintptr_t>(padding_object) + sizeof(PaddingObject) + 2 * sizeof(HeapObjectHeader)".as_ptr(), c"reinterpret_cast<uintptr_t>(aligned_object)".as_ptr(), &(padding_object as usize).wrapping_add(size_of::<CustomPadding_16>()).wrapping_add(2 * size_of::<HeapObjectHeader>()), &(aligned_object as usize));
@@ -1816,7 +1830,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut sampler = TestAllocationSampler::new();
         let _sampler = rt::guard(&raw mut sampler);
-        sampler.sample_interval = 1024;
+        sampler.sample_interval = 1024; // Clamp LAB to 1KB.
         let mut platform = make_shared_TestPlatform_0();
         let _platform = rt::guard(&raw mut platform);
         let mut options = Heap_HeapOptions::new();

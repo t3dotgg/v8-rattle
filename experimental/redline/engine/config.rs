@@ -84,12 +84,14 @@ pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: *const string) {
     core::mem::forget(_out);
 }
 
-// "init": {"strategy": "generate"|"import", "params": {...}} (DESIGN.md 5.1).
-// Both strategies set the fields the engine already uses:
-//   generate: {"programs": N}                    -> initial_programs
-//   import:   {"paths": [...], "root": DIR,      -> imports, import_root,
-//              "keep": "new-coverage"|"all",     -> import_all
-//              "minimize": BOOL}                 -> minimize_imports
+// --- selection -------------------------------------------------------------
+
+/// "init": {"strategy": "generate"|"import", "params": {...}} (DESIGN.md 5.1).
+/// Both strategies set the fields the engine already uses:
+///   generate: {"programs": N}                    -> initial_programs
+///   import:   {"paths": [...], "root": DIR,      -> imports, import_root,
+///              "keep": "new-coverage"|"all",     -> import_all
+///              "minimize": BOOL}                 -> minimize_imports
 pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: *mut string) -> bool {
     if JsonValue::is_null(init) {
         return true;
@@ -152,8 +154,7 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
     if op_eq_i8_char_traits_i8_allocator_i8(strategy, c"generate".as_ptr()) {
         {
             rt::temp!(t_1, [string; 1]);
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_0(a_2, c"programs".as_ptr(), rt::zeroed!(allocator<i8>));
+            string::ctor_0(t_1.p() as *mut string, c"programs".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::op_assign_initializer_list_string(
                 &raw mut allowed,
                 initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 1 },
@@ -334,10 +335,10 @@ pub unsafe fn ReadInitConfig(init: *const JsonValue, c: *mut FuzzConfig, error: 
     true
 }
 
-// "accept": {"strategy": "new-edges"} (DESIGN.md 5.5). The criterion that
-// admits a sample into the corpus; its determinism check is configured in
-// stages.check. `new-edges` is the only criterion today: a new one adds a
-// name here and returns its frozen reason to Commit (the minimizer oracle).
+/// "accept": {"strategy": "new-edges"} (DESIGN.md 5.5). The criterion that
+/// admits a sample into the corpus; its determinism check is configured in
+/// stages.check. `new-edges` is the only criterion today: a new one adds a
+/// name here and returns its frozen reason to Commit (the minimizer oracle).
 pub unsafe fn ReadAcceptConfig(accept: *const JsonValue, c: *mut FuzzConfig, error: *mut string) -> bool {
     if JsonValue::is_null(accept) {
         return true;
@@ -410,8 +411,8 @@ pub unsafe fn ReadAcceptConfig(accept: *const JsonValue, c: *mut FuzzConfig, err
     true
 }
 
-// "amplify": {"strategy": "flags"|"none", "params": {...}} (DESIGN.md 5.8).
-// The strategy validates its params when it is built.
+/// "amplify": {"strategy": "flags"|"none", "params": {...}} (DESIGN.md 5.8).
+/// The strategy validates its params when it is built.
 pub unsafe fn ReadAmplifyConfig(amplify: *const JsonValue, c: *mut FuzzConfig, error: *mut string) -> bool {
     if JsonValue::is_null(amplify) {
         return true;
@@ -496,11 +497,11 @@ pub unsafe fn ReadAmplifyConfig(amplify: *const JsonValue, c: *mut FuzzConfig, e
     true
 }
 
-// "coverage": {"targets": FILE, "watch_optimized": BOOL, "focus": BOOL,
-// "focus_optimized": BOOL, "drop_unfocused": BOOL, "target_boost": N,
-// "weights": {"builtins": N,
-// "optimized": N, "bucket": N, "unfocused": N}} (exec/coverage.h,
-// corpus/feature_weights.h).
+/// "coverage": {"targets": FILE, "watch_optimized": BOOL, "focus": BOOL,
+/// "focus_optimized": BOOL, "drop_unfocused": BOOL, "target_boost": N,
+/// "weights": {"builtins": N,
+/// "optimized": N, "bucket": N, "unfocused": N}} (exec/coverage.h,
+/// corpus/feature_weights.h).
 pub unsafe fn ReadCoverageConfig(coverage: *const JsonValue, c: *mut FuzzConfig, error: *mut string) -> bool {
     if JsonValue::is_null(coverage) {
         return true;
@@ -692,8 +693,8 @@ pub unsafe fn ReadCoverageConfig(coverage: *const JsonValue, c: *mut FuzzConfig,
     true
 }
 
-// Reads one {"strategy": NAME, "params": {...}} object into `out`. A plain
-// string is accepted as a strategy name without parameters.
+/// Reads one {"strategy": NAME, "params": {...}} object into `out`. A plain
+/// string is accepted as a strategy name without parameters.
 pub unsafe fn ReadSelectionConfig(
     object: *const JsonValue,
     point: *const i8,
@@ -772,8 +773,8 @@ pub unsafe fn ReadSelectionConfig(
     true
 }
 
-// Merges name -> weight pairs into cfg->params.weights (later pairs win).
-// JsonValue has no setters, so the object is rebuilt as text and parsed.
+/// Merges name -> weight pairs into cfg->params.weights (later pairs win).
+/// JsonValue has no setters, so the object is rebuilt as text and parsed.
 pub unsafe fn AddWeightOverrides(
     cfg: *mut SelectionConfig,
     pairs: *const vector_pair_string_f64,
@@ -869,7 +870,7 @@ pub unsafe fn AddWeightOverrides(
     }
 }
 
-// Reads the legacy {"Name": weight} object under `key` into `pairs`.
+/// Reads the legacy {"Name": weight} object under `key` into `pairs`.
 pub unsafe fn ReadLegacyWeights(
     object: *const JsonValue,
     key: *const i8,
@@ -962,7 +963,7 @@ pub unsafe fn SelectionConfigJson(
     JsonObject::ToString(ret, o);
 }
 
-// Parses "Name=W,Name2=W2" from the command line.
+/// Parses "Name=W,Name2=W2" from the command line.
 pub unsafe fn ParseWeightList(
     items: *const vector_string,
     out: *mut vector_pair_string_f64,
@@ -1007,7 +1008,7 @@ pub unsafe fn ParseWeightList(
         {
             rt::temp!(t_4, string);
             string::__Cr_substr_usize_usize_const_bd081(t_4.p(), item, 0, eq);
-            vector_pair_string_f64::emplace_back_string_ref_T_1088(out, t_4.live(), &raw mut weight);
+            vector_pair_string_f64::emplace_back_string_ref_T_1091(out, t_4.live(), &raw mut weight);
         }
     }
     true
@@ -1116,7 +1117,9 @@ pub unsafe fn MinimizerOptionsJson(ret: *mut string, m: *const MinimizerOptions)
     JsonObject::ToString(ret, o);
 }
 
-// Reads the three common knobs of a stage ("log", "capture", "stats").
+// --- stages ----------------------------------------------------------------
+
+/// Reads the three common knobs of a stage ("log", "capture", "stats").
 pub unsafe fn ReadStageOptions(
     stage: Stage,
     object: *const JsonValue,
@@ -1228,7 +1231,7 @@ pub unsafe fn ReadStageOptions(
     true
 }
 
-// The names of a constant list of keys, for an error message.
+/// The names of a constant list of keys, for an error message.
 pub unsafe fn JoinKeys(ret: *mut string, keys: initializer_list_string_view) {
     {
         rt::temp!(t_1, vector_string);
@@ -1237,8 +1240,8 @@ pub unsafe fn JoinKeys(ret: *mut string, keys: initializer_list_string_view) {
     }
 }
 
-// The "stages" block: every stage with its own parameters (which are the
-// policy fields of FuzzConfig) plus log/capture/stats.
+/// The "stages" block: every stage with its own parameters (which are the
+/// policy fields of FuzzConfig) plus log/capture/stats.
 pub unsafe fn ReadStages(json: *const JsonValue, c: *mut FuzzConfig, error: *mut string) -> bool {
     let stages = JsonValue::Get(
         json,
@@ -1556,8 +1559,8 @@ pub unsafe fn ReadStages(json: *const JsonValue, c: *mut FuzzConfig, error: *mut
     true
 }
 
-// Known parameter keys per stage; "log", "capture" and "stats" are
-// common to all.
+/// Known parameter keys per stage; "log", "capture" and "stats" are
+/// common to all.
 pub static ReadStages_kCommon: rt::Const<initializer_list_string_view> = rt::Const::new(initializer_list_string_view {
     __begin_: ReadStages_kCommon_value.p() as *const basic_string_view<i8, char_traits_i8>,
     __size_: 3,
@@ -2100,9 +2103,9 @@ impl StagesJson_Lambda {
     }
 }
 
-// Applies one layer of JSON configuration to `c`. If `kept_extra_args` is
-// not null, it collects the "d8_extra_args" that are still in the d8 flags
-// after this layer.
+/// Applies one layer of JSON configuration to `c`. If `kept_extra_args` is
+/// not null, it collects the "d8_extra_args" that are still in the d8 flags
+/// after this layer.
 pub unsafe fn ApplyJson(
     json: *const JsonValue,
     c: *mut FuzzConfig,
@@ -2817,7 +2820,9 @@ pub unsafe fn ApplyJson(
 }
 
 impl FuzzConfig {
-    // static
+    /// Applies --config (a file, or inline JSON starting with '{') then the
+    /// command line flags. `for_run` is false only for --dump-config: then no
+    /// target is needed and no clock seed is drawn.
     pub unsafe fn Load(flags: *const Flags, c: *mut Self, error: *mut string, for_run: bool) -> bool {
         TunableRegistry::Reset(TunableRegistry::Instance());
         {
@@ -3126,7 +3131,7 @@ impl FuzzConfig {
                     );
                     SplitWhitespace(range_1, t_22.live());
                 }
-                let ___range2 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for arg in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                     vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*c).target.args, arg);
                 }
@@ -3143,7 +3148,7 @@ impl FuzzConfig {
                     },
                     b',' as i8,
                 );
-                let ___range2_2 = rt::guard(range_2);
+                let _range_2 = rt::guard(range_2);
                 for entry in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
                     let eq = string::find(entry, b'=' as i8, 0);
                     if eq == usize::MAX {
@@ -3776,7 +3781,7 @@ impl FuzzConfig {
                 },
                 b',' as i8,
             );
-            let ___range1 = rt::guard(range_4);
+            let _range_4 = rt::guard(range_4);
             for path in rt::each(vector_string::begin(range_4).__i_, vector_string::end(range_4).__i_) {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*c).imports, path);
             }
@@ -3811,7 +3816,7 @@ impl FuzzConfig {
                 },
                 b',' as i8,
             );
-            let ___range1_2 = rt::guard(range_5);
+            let _range_5 = rt::guard(range_5);
             for name in rt::each(vector_string::begin(range_5).__i_, vector_string::end(range_5).__i_) {
                 vector_pair_string_f64::emplace_back_string_ref_f64(&raw mut pairs, name, &mut 0.0);
             }
@@ -3848,7 +3853,7 @@ impl FuzzConfig {
                 },
                 b',' as i8,
             );
-            let ___range1_3 = rt::guard(range_6);
+            let _range_6 = rt::guard(range_6);
             for name in rt::each(vector_string::begin(range_6).__i_, vector_string::end(range_6).__i_) {
                 vector_pair_string_f64::emplace_back_string_ref_f64(&raw mut pairs, name, &mut 0.0);
             }
@@ -3904,7 +3909,7 @@ impl FuzzConfig {
                 },
                 b';' as i8,
             );
-            let ___range1_4 = rt::guard(range_7);
+            let _range_7 = rt::guard(range_7);
             for rule in rt::each(vector_string::begin(range_7).__i_, vector_string::end(range_7).__i_) {
                 let mut stage: Stage = 0;
                 let mut capture = CaptureRule::new();
@@ -3963,7 +3968,7 @@ impl FuzzConfig {
                 },
                 b',' as i8,
             );
-            let ___range1_5 = rt::guard(range_8);
+            let _range_8 = rt::guard(range_8);
             for name in rt::each(vector_string::begin(range_8).__i_, vector_string::end(range_8).__i_) {
                 let mut stage: Stage = 0;
                 if !ParseStage(string::to_string_view(name), &raw mut stage) {
@@ -4114,14 +4119,14 @@ impl FuzzConfig {
         Self::ValidateSelection(&raw const (*c).selection, error)
     }
 
-    // static
+    /// Reports a reducer name in stages.minimize.reducers that does not exist.
     pub unsafe fn ValidateReducers(names: *const vector_string, error: *mut string) -> bool {
         let mut known = vector_string::new();
         let _known = rt::guard(&raw mut known);
         {
             rt::local!(range_1, vector_unique_ptr_Reducer);
             Minimizer::CreateDefaultReducers(range_1);
-            let ___range1 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for reducer in
                 rt::each(vector_unique_ptr_Reducer::begin(range_1).__i_, vector_unique_ptr_Reducer::end(range_1).__i_)
             {
@@ -4184,15 +4189,17 @@ impl FuzzConfig {
     }
 }
 
-// The selectors built from `selection` exactly as the fuzzer builds them:
-// validation and the full configuration dump both go through here, so what
-// is reported is what will run.
+/// The selectors built from `selection` exactly as the fuzzer builds them:
+/// validation and the full configuration dump both go through here, so what
+/// is reported is what will run.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltSelectors {
     pub seeds: unique_ptr_Selector_const_Program,
     pub partners: unique_ptr_Selector_const_Program,
+    /// owns the mutator selector
     pub mutators: unique_ptr_MutatorSet,
+    /// owns the generator selector
     pub generators: unique_ptr_GeneratorSet,
 }
 
@@ -5266,12 +5273,14 @@ impl FuzzConfig_ToJson_Lambda {
 }
 
 impl FuzzConfig {
-    // static
+    /// The JSON part of Load() alone (no flags, no prelude, no validation),
+    /// for the selftest.
     pub unsafe fn LoadJsonForTest(json: *const JsonValue, config: *mut Self, error: *mut string) -> bool {
         ApplyJson(json, config, error, std::ptr::null_mut::<vector_string>())
     }
 
-    // static
+    /// Builds the configured selectors once to report an unknown strategy,
+    /// parameter or weight name (called by Load).
     pub unsafe fn ValidateSelection(selection: *const FuzzConfig_SelectionSettings, error: *mut string) -> bool {
         // Build every selector once, exactly as the fuzzer will, so that an
         // unknown strategy, parameter or weight name is reported before any
@@ -5281,7 +5290,7 @@ impl FuzzConfig {
         BuildSelectors(selection, &raw mut built, error)
     }
 
-    // static
+    /// Documentation of the config file, for `redline help fuzz`.
     pub unsafe fn JsonHelp(ret: *mut string) {
         string::ctor_0(ret, c"config file (--config=FILE or --config='{...}', JSON; flags override it, and it\noverrides --preset=NAME|FILE, a configuration per area in experimental/redline/presets;\n`redline fuzz --dump-config` prints the complete effective configuration with\nevery default, ready to be edited and passed back):\n  {\n    \"d8\": \"out/fuzzbuild/d8\", \"d8_args\": [\"--expose-gc\", ...],\n    \"d8_extra_args\": [\"--maglev\"],  // appended to d8_args (like --d8-extra-args)\n    \"randomize_d8_flags\": false,     // random extra d8 flags for each new d8 (flags.* tunables)\n    \"d8_flag_profile\": \"maglev\",    // the random flags: \"maglev\" or \"turbolev\"\n    \"timeout_ms\": 1000, \"jobs\": 8, \"seed\": 1, \"out_dir\": \"redline-out\",\n    \"imports\": [\"test/mjsunit\"], \"import_root\": \".\", \"prelude\": \"default\",\n    \"duration_sec\": 0, \"max_execs\": 0, \"stats_interval_sec\": 30,\n    \"introspect\": true, \"introspect_timeout_ms\": 20000,\n    \"syntax_check\": false,           // parse mutants in-process before executing them\n    \"stages\": {                       // the worker loop, stage by stage\n      \"pick\":     {\"stats\": true},\n      \"prefix\":   {\"enabled\": true, \"min_values\": 10, \"extra_values\": 5,\n                   \"from_scratch\": true},  // also prefix the empty program\n      \"mutate\":   {\"consecutive\": 5, \"rounds\": 0, \"log\": \"off\",\n                   \"scratch_codegen\": 3,  // CodeGen-only links from scratch\n                   \"capture\": {\"on\": [\"timeout\"], \"mutators\": [\"Splice\"], \"max\": 50}},\n      \"check\":    {\"min_reruns\": 5, \"min_stable_reruns\": 1, \"max_reruns\": 50,\n                   \"flaky_threshold\": 50, \"capture\": {\"on\": [\"flaky\"], \"max\": 20}},\n      \"minimize\": {\"enabled\": true, \"max_tests\": 300, \"max_time_ms\": 30000,\n                   \"max_rounds\": 3, \"target_time_ms\": 6000, \"min_tests\": 40,\n                   \"probe_timeout_factor\": 5, \"probe_timeout_extra_ms\": 20,\n                   \"probe_timeout_min_ms\": 50, \"verify_attempts\": 3,\n                   \"reducers\": [\"statements\", \"unwrap\", \"lists\", \"expressions\"]},\n      \"publish\":  {\"save_corpus\": true}\n    },\n    \"minimize_crashes\": true, \"minimize_imports\": false,\n    \"crash_reruns\": 3, \"crash_reruns_stop_after\": 2, \"max_crashes_per_signature\": 5,\n    \"minimize_crashes_per_signature\": 2, \"crash_history\": 100,\n    \"crash_history_budget_sec\": 90, \"crash_bundle_runs\": 3,\n    \"crash_minimizer\": {\"max_tests\": 1000, \"max_time_ms\": 120000, \"max_rounds\": 4,\n                        \"target_time_ms\": 30000, \"min_tests\": 200},\n    \"import_all\": false, \"initial_programs\": 32, \"save_corpus\": true,\n    \"init\": {\"strategy\": \"import\",      // or \"generate\" with {\"programs\": N}\n             \"params\": {\"paths\": [\"test/mjsunit\"], \"root\": \".\",\n                        \"keep\": \"new-coverage\", \"minimize\": false}},  // keep: or \"all\"\n    \"accept\": {\"strategy\": \"new-edges\"},\n    \"selection\": {\n      \"seeds\":      {\"strategy\": \"uniform\"},\n      \"partners\":   {\"strategy\": \"uniform-partner\", \"params\": {\"tries\": 4}},\n      \"mutators\":   {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splice\": 4, \"Reorder\": 0}}},\n      \"generators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"JitOptimize\": 10}}}\n    }\n  }\n\n  Every stage takes \"log\": \"events\"|\"off\" (one JSONL event per occurrence),\n  \"capture\": {\"on\": [trigger, ...], \"mutators\": [...], \"max\": N} (save the\n  programs of the stage to OUT/captures/<stage>/ when a trigger fires; triggers:\n  mutate: timeout crash failed invalid noop interesting; check: flaky timeout;\n  minimize: rejected timeout; prefix: noop) and \"stats\": true|false (row in the\n  stages table). Flags: --capture=STAGE:TRIGGER[,..][:MUTATOR[,..]][:MAX] (';' between\n  rules), --stage-log=STAGE[,..]. The flat keys consecutive_mutations, mutation_rounds,\n  min_reruns, min_stable_reruns, max_reruns, flaky_threshold, value_prefix, minimize,\n  minimizer, save_corpus are still accepted as shorthands for the stage parameters.\n\n  \"tunables\": {\"name\": value} sets the numbers inside generators, mutators and\n  reducers (also --tunable=name=value,...); redline fuzz --help-tunables lists\n  them with defaults, ranges and documentation. Unknown names and values outside\n  the range are errors.\n\n  \"init\" sets imports, import_root, import_all and minimize_imports (generate\n  clears the imports); the flags --import, --import-all, --initial-programs set the\n  same values. \"accept\" names the corpus admission criterion (new-edges only).\n  stages.minimize.reducers lists the reducers in order (also truncate, dataflow);\n  without it the four above run. Unknown names are errors.\n\n  Shorthands: \"scheduler\": NAME (= selection.seeds.strategy), \"mutators\" and\n  \"generators\": {\"Name\": weight} (= params.weights of the weighted strategy;\n  weight 0 disables). Unknown strategies, parameters and names are errors.\n\n  Selection strategies and their parameters (name = default  description):\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _help = rt::guard(ret);
@@ -5329,7 +5338,7 @@ impl FuzzConfig {
         {
             rt::local!(range_1, vector_AmplifyStrategyInfo);
             AmplifyStrategies(range_1);
-            let ___range1 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for info in
                 rt::each(vector_AmplifyStrategyInfo::begin(range_1).__i_, vector_AmplifyStrategyInfo::end(range_1).__i_)
             {
@@ -5374,192 +5383,201 @@ impl FuzzConfig {
     }
 }
 
-// Everything a fuzzing session is parameterized by. Four layers, later
-// ones win: built-in defaults, the preset (--preset), the JSON given with
-// --config, and the command line. The effective configuration is written
-// to the event log so that a run can be reproduced.
-//
-// JSON keys mirror the field names below (snake_case). The selection
-// strategies are configured under "selection" (see SelectionSettings); the
-// older top-level keys "scheduler", "mutators" and "generators" are still
-// accepted as shorthands for them.
+/// Everything a fuzzing session is parameterized by. Four layers, later
+/// ones win: built-in defaults, the preset (--preset), the JSON given with
+/// --config, and the command line. The effective configuration is written
+/// to the event log so that a run can be reproduced.
+///
+/// JSON keys mirror the field names below (snake_case). The selection
+/// strategies are configured under "selection" (see SelectionSettings); the
+/// older top-level keys "scheduler", "mutators" and "generators" are still
+/// accepted as shorthands for them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzConfig {
-    // --- target -------------------------------------------------------------
+    /// --- target -------------------------------------------------------------
     pub target: TargetOptions,
+    /// JS prepended to every execution (not mutated)
     pub prelude: string,
+    /// "default", "none" or the file it came from
     pub prelude_source: string,
-    // Flags for the in-process V8 (syntax oracle). Must accept everything the
-    // target accepts: natives syntax and staged language features.
+    /// Flags for the in-process V8 (syntax oracle). Must accept everything the
+    /// target accepts: natives syntax and staged language features.
     pub v8_flags: string,
-    // Parse every mutant and every minimizer probe with the in-process V8
-    // before executing it, so that syntactically invalid programs never
-    // reach the target and are counted as `invalid` per mutator. Off by
-    // default: the mutators produce 0.02% invalid programs and the minimizer
-    // 0.04% invalid probes, while the parse costs as much worker CPU as the
-    // mutation itself. Without it, an invalid program fails in the target
-    // (a SyntaxError at parse time, as cheap as the check) and is counted
-    // as `invalid` from the target's error message.
+    /// Parse every mutant and every minimizer probe with the in-process V8
+    /// before executing it, so that syntactically invalid programs never
+    /// reach the target and are counted as `invalid` per mutator. Off by
+    /// default: the mutators produce 0.02% invalid programs and the minimizer
+    /// 0.04% invalid probes, while the parse costs as much worker CPU as the
+    /// mutation itself. Without it, an invalid program fails in the target
+    /// (a SyntaxError at parse time, as cheap as the check) and is counted
+    /// as `invalid` from the target's error message.
     pub syntax_check: bool,
-    // --- session ------------------------------------------------------------
+    /// --- session ------------------------------------------------------------
     pub jobs: i32,
+    /// 0: derived from the clock
     pub seed: usize,
     pub out_dir: string,
+    /// .js files or directories
     pub imports: vector_string,
+    /// base for load("...") paths (default: cwd)
     pub import_root: string,
+    /// 0: until interrupted
     pub duration_sec: f64,
+    /// 0: unlimited
     pub max_execs: usize,
     pub stats_interval_sec: f64,
+    /// per-mutator/generator tables with the stats
     pub component_stats: bool,
     pub save_corpus: bool,
+    /// no periodic stats on stderr
     pub quiet: bool,
-    // Enumerate the target's globals at startup
-    // (Environment::IntrospectionScript)
-    // ...
+    /// Enumerate the target's globals at startup
+    /// (Environment::IntrospectionScript)
+    /// ...
     pub introspect: bool,
-    // ... giving the script this long; it walks every builtin.
+    /// ... giving the script this long; it walks every builtin.
     pub introspect_timeout_ms: f64,
-    // --- policy -------------------------------------------------------------
-    // Mutations applied in a row to one parent, each executed (Fuzzilli's
-    // numConsecutiveMutations); the chain continues from the child only if
-    // it ran successfully.
+    /// --- policy -------------------------------------------------------------
+    /// Mutations applied in a row to one parent, each executed (Fuzzilli's
+    /// numConsecutiveMutations); the chain continues from the child only if
+    /// it ran successfully.
     pub consecutive_mutations: i32,
-    // Sub-mutations per mutator application. 0: drawn uniformly from
-    // 1..Mutator::max_simultaneous() (7 for in-place and splice mutators, 3
-    // for code generation, 1 for runtime-assisted and whole-program ones),
-    // like Fuzzilli's BaseInstructionMutator. N > 0: exactly N.
+    /// Sub-mutations per mutator application. 0: drawn uniformly from
+    /// 1..Mutator::max_simultaneous() (7 for in-place and splice mutators, 3
+    /// for code generation, 1 for runtime-assisted and whole-program ones),
+    /// like Fuzzilli's BaseInstructionMutator. N > 0: exactly N.
     pub mutation_rounds: i32,
-    // Determinism check (Fuzzilli's processMaybeInteresting): a candidate is
-    // re-executed at least min_reruns times and until the set of its new
-    // edges that survived every re-execution did not change for
-    // min_stable_reruns re-executions in a row; edges that disappear are
-    // dropped. A candidate that has not converged after max_reruns is
-    // discarded.
+    /// Determinism check (Fuzzilli's processMaybeInteresting): a candidate is
+    /// re-executed at least min_reruns times and until the set of its new
+    /// edges that survived every re-execution did not change for
+    /// min_stable_reruns re-executions in a row; edges that disappear are
+    /// dropped. A candidate that has not converged after max_reruns is
+    /// discarded.
     pub min_reruns: i32,
     pub min_stable_reruns: i32,
     pub max_reruns: i32,
-    // Edges that failed the determinism check this many times are treated as
-    // seen forever (they only cost re-runs). They are not counted as found.
+    /// Edges that failed the determinism check this many times are treated as
+    /// seen forever (they only cost re-runs). They are not counted as found.
     pub flaky_threshold: i32,
-    // Prepend fresh value declarations to the parent of every mutation chain
-    // (prefix stage): between prefix_min_values and
-    // prefix_min_values + prefix_extra_values of them (Fuzzilli: 10-15).
+    /// Prepend fresh value declarations to the parent of every mutation chain
+    /// (prefix stage): between prefix_min_values and
+    /// prefix_min_values + prefix_extra_values of them (Fuzzilli: 10-15).
     pub value_prefix: bool,
     pub prefix_min_values: i32,
     pub prefix_extra_values: i32,
-    // Also prefix the empty program when a chain starts from scratch, like
-    // Fuzzilli's GenerativeEngine (buildPrefix() before build()). Then the
-    // first generators of a new program have values to use.
+    /// Also prefix the empty program when a chain starts from scratch, like
+    /// Fuzzilli's GenerativeEngine (buildPrefix() before build()). Then the
+    /// first generators of a new program have values to use.
     pub prefix_from_scratch: bool,
-    // A chain from the empty program uses only the CodeGen mutator until
-    // this many of its links ran without an error (min 1). Then a new
-    // program gets several rounds of generated code, like the 10
-    // instructions of Fuzzilli's GenerativeEngine.
+    /// A chain from the empty program uses only the CodeGen mutator until
+    /// this many of its links ran without an error (min 1). Then a new
+    /// program gets several rounds of generated code, like the 10
+    /// instructions of Fuzzilli's GenerativeEngine.
     pub scratch_codegen_links: i32,
     pub minimize: bool,
-    // Minimizer probes run with a timeout derived from the execution time of
-    // the program being reduced:
-    //   clamp(probe_timeout_factor * exec_time + probe_timeout_extra_ms,
-    //         probe_timeout_min_ms, timeout_ms)
-    // Generous enough for JIT-tier variance, short enough that a probe which
-    // turned a terminating loop into an endless one is cheap.
+    /// Minimizer probes run with a timeout derived from the execution time of
+    /// the program being reduced:
+    ///   clamp(probe_timeout_factor * exec_time + probe_timeout_extra_ms,
+    ///         probe_timeout_min_ms, timeout_ms)
+    /// Generous enough for JIT-tier variance, short enough that a probe which
+    /// turned a terminating loop into an endless one is cheap.
     pub probe_timeout_factor: f64,
     pub probe_timeout_extra_ms: f64,
     pub probe_timeout_min_ms: f64,
-    // A minimized program must still qualify (reach its edges, or crash the
-    // same way) in one of this many re-executions; otherwise the unminimized
-    // program is kept. More than one because the target's own
-    // non-determinism (concurrent GC, compilation) occasionally hides an edge.
+    /// A minimized program must still qualify (reach its edges, or crash the
+    /// same way) in one of this many re-executions; otherwise the unminimized
+    /// program is kept. More than one because the target's own
+    /// non-determinism (concurrent GC, compilation) occasionally hides an edge.
     pub verify_attempts: i32,
     pub minimize_crashes: bool,
     pub minimize_imports: bool,
-    // Keep imported programs that run successfully even without new edges.
+    /// Keep imported programs that run successfully even without new edges.
     pub import_all: bool,
-    // Programs generated from scratch when there is nothing to import.
+    /// Programs generated from scratch when there is nothing to import.
     pub initial_programs: i32,
-    // The "init" block of the configuration (DESIGN.md 5.1) sets the import
-    // fields above. The "accept" block names the Accept criterion (5.5);
-    // `new-edges` is the only one today.
+    /// The "init" block of the configuration (DESIGN.md 5.1) sets the import
+    /// fields above. The "accept" block names the Accept criterion (5.5);
+    /// `new-edges` is the only one today.
     pub accept_strategy: string,
-    // The "amplify" block (DESIGN.md 5.8): the strategy that searches extra
-    // d8 flags for a crash that does not reproduce in a fresh target, and its
-    // params as JSON text (engine/amplifier.h). "none" turns the step off.
+    /// The "amplify" block (DESIGN.md 5.8): the strategy that searches extra
+    /// d8 flags for a crash that does not reproduce in a fresh target, and its
+    /// params as JSON text (engine/amplifier.h). "none" turns the step off.
     pub amplify_strategy: string,
     pub amplify_params: string,
-    // The "coverage" block: coverage counters and change-based fuzzing
-    // (exec/coverage.h, corpus/feature_weights.h). They need a d8 built with
-    // sanitizer_coverage_flags="inline-8bit-counters,pc-table". `targets_file`
-    // is a file of tools/change_targets.py (empty: no targets).
+    /// The "coverage" block: coverage counters and change-based fuzzing
+    /// (exec/coverage.h, corpus/feature_weights.h). They need a d8 built with
+    /// sanitizer_coverage_flags="inline-8bit-counters,pc-table". `targets_file`
+    /// is a file of tools/change_targets.py (empty: no targets).
     pub targets_file: string,
     pub watch_optimized: bool,
-    // Change-based fuzzing: use the focus of the targets file
-    // (corpus/feature_weights.h).
+    /// Change-based fuzzing: use the focus of the targets file
+    /// (corpus/feature_weights.h).
     pub focus: bool,
-    // Report the crashes of minimizer probes and determinism reruns too.
+    /// Report the crashes of minimizer probes and determinism reruns too.
     pub harvest_crashes: bool,
-    // Give each new target process a random set of extra d8 flags
-    // (engine/d8_flags.h). The reruns, the minimization and the crash triage
-    // of a program keep the flags of the process that ran it.
+    /// Give each new target process a random set of extra d8 flags
+    /// (engine/d8_flags.h). The reruns, the minimization and the crash triage
+    /// of a program keep the flags of the process that ran it.
     pub randomize_d8_flags: bool,
-    // The flag profile of randomize_d8_flags: "maglev" or "turbolev"
-    // (engine/d8_flags.h).
+    /// The flag profile of randomize_d8_flags: "maglev" or "turbolev"
+    /// (engine/d8_flags.h).
     pub d8_flag_profile: string,
-    // Coverage counters: the minimizer keeps only the new code edges and the
-    // target features of a program (Worker::MinimizationProperty).
+    /// Coverage counters: the minimizer keeps only the new code edges and the
+    /// target features of a program (Worker::MinimizationProperty).
     pub minimize_code_edges: bool,
     pub feature_weights: FeatureWeights_Params,
     pub minimizer: MinimizerOptions,
-    // The minimizer's reducers, in the order they run (stages.minimize.reducers).
-    // Empty: the default order (Minimizer::DefaultOrder).
+    /// The minimizer's reducers, in the order they run (stages.minimize.reducers).
+    /// Empty: the default order (Minimizer::DefaultOrder).
     pub minimizer_reducers: vector_string,
     pub selection: FuzzConfig_SelectionSettings,
-    // --- stages -------------------------------------------------------------
-    // The log/capture/stats switches of every stage (engine/stages.h). The
-    // stage parameters are the policy fields above; the "stages" block of
-    // the configuration groups them by stage:
-    //   "stages": {
-    //     "prefix":   {"enabled": true, "min_values": 10, "extra_values": 5,
-    //                  "from_scratch": true},
-    //     "mutate":   {"consecutive": 5, "rounds": 0, "scratch_codegen": 3,
-    //                  "log": "events",
-    //                  "capture": {"on": ["timeout"], "mutators": ["Splice"],
-    //                  "max": 50}},
-    //     "check":    {"min_reruns": 5, "min_stable_reruns": 1, "max_reruns": 50,
-    //     "flaky_threshold": 50}, "minimize": {"enabled": true, "max_tests": 300,
-    //     ..., "probe_timeout_factor": 5,
-    //                  "verify_attempts": 3, "capture": {"on": ["rejected"]}},
-    //     "publish":  {"save_corpus": true}
-    //   }
-    // Flags: --capture=STAGE:TRIGGER[,..][:MUTATOR[,..]][:MAX] (several,
-    // separated by ';'), --stage-log=STAGE[,STAGE..].
+    /// --- stages -------------------------------------------------------------
+    /// The log/capture/stats switches of every stage (engine/stages.h). The
+    /// stage parameters are the policy fields above; the "stages" block of
+    /// the configuration groups them by stage:
+    ///   "stages": {
+    ///     "prefix":   {"enabled": true, "min_values": 10, "extra_values": 5,
+    ///                  "from_scratch": true},
+    ///     "mutate":   {"consecutive": 5, "rounds": 0, "scratch_codegen": 3,
+    ///                  "log": "events",
+    ///                  "capture": {"on": ["timeout"], "mutators": ["Splice"],
+    ///                  "max": 50}},
+    ///     "check":    {"min_reruns": 5, "min_stable_reruns": 1, "max_reruns": 50,
+    ///     "flaky_threshold": 50}, "minimize": {"enabled": true, "max_tests": 300,
+    ///     ..., "probe_timeout_factor": 5,
+    ///                  "verify_attempts": 3, "capture": {"on": ["rejected"]}},
+    ///     "publish":  {"save_corpus": true}
+    ///   }
+    /// Flags: --capture=STAGE:TRIGGER[,..][:MUTATOR[,..]][:MAX] (several,
+    /// separated by ';'), --stage-log=STAGE[,STAGE..].
     pub stages: [StageOptions; kNumStages as usize],
-    // --- crashes ------------------------------------------------------------
-    // Re-executions of a crashing program in a fresh target. The crash counts
-    // as reproducible if any of them crashes again (with any signature) ...
+    /// --- crashes ------------------------------------------------------------
+    /// Re-executions of a crashing program in a fresh target. The crash counts
+    /// as reproducible if any of them crashes again (with any signature) ...
     pub crash_reruns: i32,
-    // ... and the re-executions stop early once this many crashed again:
-    // that is deterministic enough.
+    /// ... and the re-executions stop early once this many crashed again:
+    /// that is deterministic enough.
     pub crash_reruns_stop_after: i32,
-    // Crash files saved per signature; later crashes with the same signature
-    // are only counted. The first `minimize_crashes_per_signature` of them
-    // are minimized (if they reproduce).
+    /// Crash files saved per signature; later crashes with the same signature
+    /// are only counted. The first `minimize_crashes_per_signature` of them
+    /// are minimized (if they reproduce).
     pub max_crashes_per_signature: i32,
     pub minimize_crashes_per_signature: i32,
-    // For crashes that do not reproduce in a fresh target: up to this many of
-    // the programs the same target executed before the crash are replayed in
-    // front of it, to find out whether the crash depends on state left behind
-    // by earlier programs (0 disables the replay) ...
+    /// For crashes that do not reproduce in a fresh target: up to this many of
+    /// the programs the same target executed before the crash are replayed in
+    /// front of it, to find out whether the crash depends on state left behind
+    /// by earlier programs (0 disables the replay) ...
     pub crash_history: i32,
-    // ... spending at most this long per crash.
+    /// ... spending at most this long per crash.
     pub crash_history_budget_sec: f64,
-    // A state-dependent crash also gets NAME.bundle.js, a d8 bundle of the
-    // needed history and the crash program for `d8 --bundle-reprl`. Redline
-    // runs it in up to this many plain d8 processes, within
-    // crash_history_budget_sec, and writes how many crashed (0: no runs).
+    /// A state-dependent crash also gets NAME.bundle.js, a d8 bundle of the
+    /// needed history and the crash program for `d8 --bundle-reprl`. Redline
+    /// runs it in up to this many plain d8 processes, within
+    /// crash_history_budget_sec, and writes how many crashed (0: no runs).
     pub crash_bundle_runs: i32,
-    // Budget for minimizing crashes (they are rare and worth more tests than
-    // corpus programs).
+    /// Budget for minimizing crashes (they are rare and worth more tests than
+    /// corpus programs).
     pub crash_minimizer: MinimizerOptions,
 }
 
@@ -5627,7 +5645,9 @@ impl FuzzConfig {
         (*this).minimizer = MinimizerOptions::new();
         (*this).minimizer_reducers = vector_string::new();
         FuzzConfig_SelectionSettings::ctor(&raw mut (*this).selection);
-        rt::construct_array(&raw mut (*this).stages as *mut StageOptions, 6usize, |e_1| *e_1 = StageOptions::new());
+        rt::construct_array(&raw mut (*this).stages as *mut StageOptions, rt::len(&raw const (*this).stages), |e_1| {
+            *e_1 = StageOptions::new()
+        });
         (*this).crash_reruns = 3;
         (*this).crash_reruns_stop_after = 2;
         (*this).max_crashes_per_signature = 5;
@@ -5705,7 +5725,7 @@ impl FuzzConfig {
             &raw const (*p1).selection,
         );
         let mut i_1: usize = 0;
-        while i_1 < 6 {
+        while i_1 < rt::len(&raw const (*this).stages) {
             StageOptions::ctor(
                 (&raw mut (*this).stages as *mut StageOptions).add(i_1),
                 (&raw const (*p1).stages as *const StageOptions).add(i_1),
@@ -5780,7 +5800,7 @@ impl FuzzConfig {
             &raw mut (*p1).selection,
         );
         let mut i_1: usize = 0;
-        while i_1 < 6 {
+        while i_1 < rt::len(&raw const (*this).stages) {
             *(&raw mut (*this).stages as *mut StageOptions).add(i_1) =
                 StageOptions::new_StageOptions_ref((&raw mut (*p1).stages as *mut StageOptions).add(i_1));
             i_1 = i_1.wrapping_add(1);
@@ -5797,7 +5817,7 @@ impl FuzzConfig {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        rt::destroy_array(&raw mut (*this).stages as *mut StageOptions, 6usize);
+        rt::destroy_array(&raw mut (*this).stages as *mut StageOptions, rt::len(&raw const (*this).stages));
         FuzzConfig_SelectionSettings::dtor(&raw mut (*this).selection);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).minimizer_reducers);
         string::__Cr_dtor_8796b(&raw mut (*this).d8_flag_profile);
@@ -5815,15 +5835,15 @@ impl FuzzConfig {
     }
 }
 
-// Which strategy picks seeds, partners, mutators and generators, and
-// with which parameters (core/selection.h). JSON:
-//   "selection": {"mutators": {"strategy": "weighted",
-//                              "params": {"weights": {"Splice": 4, "Reorder":
-//                              0}}}}
-// Shorthands: "scheduler": NAME (seeds), "mutators"/"generators":
-// {"Name": weight} and the --scheduler/--mutator-weights/
-// --generator-weights/--disable-* flags. Validated when loaded: an
-// unknown strategy, parameter or weight name is an error.
+/// Which strategy picks seeds, partners, mutators and generators, and
+/// with which parameters (core/selection.h). JSON:
+///   "selection": {"mutators": {"strategy": "weighted",
+///                              "params": {"weights": {"Splice": 4, "Reorder":
+///                              0}}}}
+/// Shorthands: "scheduler": NAME (seeds), "mutators"/"generators":
+/// {"Name": weight} and the --scheduler/--mutator-weights/
+/// --generator-weights/--disable-* flags. Validated when loaded: an
+/// unknown strategy, parameter or weight name is an error.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzConfig_SelectionSettings {
@@ -5882,12 +5902,12 @@ impl FuzzConfig {
     }
 }
 
-// The effective configuration as JSON (one object). The compact form
-// (the `start` event) lists only the tunables that were changed and the
-// selection parameters that were given; the full form (--dump-config)
-// lists every tunable and every parameter of the chosen strategies, so
-// it documents all the defaults and can be edited and passed back with
-// --config.
+/// The effective configuration as JSON (one object). The compact form
+/// (the `start` event) lists only the tunables that were changed and the
+/// selection parameters that were given; the full form (--dump-config)
+/// lists every tunable and every parameter of the chosen strategies, so
+/// it documents all the defaults and can be edited and passed back with
+/// --config.
 pub type FuzzConfig_Detail = i32;
 pub mod fuzz_config_detail {
     pub const kCompact: i32 = 0;

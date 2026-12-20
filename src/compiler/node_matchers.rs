@@ -94,7 +94,7 @@ impl DiamondMatcher {
     }
 }
 
-// A pattern matcher for nodes.
+/// A pattern matcher for nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeMatcher {
@@ -300,12 +300,12 @@ pub unsafe fn SkipValueIdentities(mut node: *mut Node) -> *mut Node {
     node
 }
 
-// A pattern matcher for arbitrary value constants.
-//
-// Note that value identities on the input node are skipped when matching. The
-// resolved value may not be a parameter of the input node. The node() method
-// returns the unmodified input node. This is by design, as reducers may wish to
-// match value constants but delay reducing the node until a later phase.
+/// A pattern matcher for arbitrary value constants.
+///
+/// Note that value identities on the input node are skipped when matching. The
+/// resolved value may not be a parameter of the input node. The node() method
+/// returns the unmodified input node. This is by design, as reducers may wish to
+/// match value constants but delay reducing the node until a later phase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueMatcher<T, const kOpcode: u32> {
@@ -495,7 +495,7 @@ impl ValueMatcher<usize, 28> {
     }
 }
 
-// A pattern matcher for integer constants.
+/// A pattern matcher for integer constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntMatcher<T, const kOpcode: u32> {
@@ -673,7 +673,7 @@ impl IntMatcher<usize, 28> {
     }
 }
 
-// A pattern matcher for floating point constants.
+/// A pattern matcher for floating point constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatMatcher<T, const kOpcode: u32> {
@@ -753,7 +753,7 @@ impl FloatMatcher<f64, 23> {
     }
 }
 
-// A pattern matcher for floating point constants.
+/// A pattern matcher for floating point constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float64Matcher {
@@ -830,7 +830,7 @@ impl Float64Matcher {
     }
 }
 
-// A pattern matcher for heap object constants.
+/// A pattern matcher for heap object constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectMatcher {
@@ -882,7 +882,7 @@ impl HeapObjectMatcher {
     }
 }
 
-// A pattern matcher for external reference constants.
+/// A pattern matcher for external reference constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalReferenceMatcher {
@@ -908,12 +908,12 @@ impl ExternalReferenceMatcher {
     }
 }
 
-// For shorter pattern matching code, this struct matches both the left and
-// right hand sides of a binary operation and can put constants on the right
-// if they appear on the left hand side of a commutative operation.
+/// For shorter pattern matching code, this struct matches both the left and
+/// right hand sides of a binary operation and can put constants on the right
+/// if they appear on the left hand side of a commutative operation.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BinopMatcher<Left, const rep: u8> {
+pub struct BinopMatcher<Left, const REP: u8> {
     pub base: NodeMatcher,
     pub left_: Left,
     pub right_: Left,
@@ -1100,7 +1100,7 @@ impl Uint64BinopMatcher {
     }
 }
 
-impl<Left: Copy, const rep: u8> BinopMatcher<Left, rep> {
+impl<Left: Copy, const REP: u8> BinopMatcher<Left, REP> {
     #[inline]
     pub unsafe fn left(this: *const Self) -> *const Left { &raw const (*this).left_ }
 
@@ -1133,7 +1133,7 @@ impl<T: Copy> BinopMatcher<IntMatcher<T, 27>, 4> {
     }
 }
 
-impl<T: Copy, const N: u32, const rep: u8> BinopMatcher<IntMatcher<T, N>, rep> {
+impl<T: Copy, const N: u32, const REP: u8> BinopMatcher<IntMatcher<T, N>, REP> {
     #[inline]
     pub unsafe fn LeftEqualsRight(this: *const Self) -> bool {
         (*Self::left(this)).base.base.node() == (*Self::right(this)).base.base.node()
@@ -1523,8 +1523,8 @@ impl<T: Copy, const N: u32, const M: u8, const K: u32, const L: u32, const N2: u
     #[inline]
     pub unsafe fn displacement_mode(this: *const Self) -> DisplacementMode { (*this).displacement_mode_ }
 
-    // Warning: When {node} is used by a Add/Sub instruction, this function does
-    // not guarantee the Add/Sub will be part of a addressing operand.
+    /// Warning: When {node} is used by a Add/Sub instruction, this function does
+    /// not guarantee the Add/Sub will be part of a addressing operand.
     #[inline]
     pub unsafe fn OwnedByAddressingOperand(node: *mut Node) -> bool {
         let range_1 = Node::use_edges(node);

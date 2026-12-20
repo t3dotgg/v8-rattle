@@ -47,6 +47,8 @@ pub struct istream_sentry {
 }
 
 impl istream_sentry {
+    //    ~sentry() = default;
+
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool { (*this).__ok_ }
 
@@ -160,7 +162,7 @@ pub unsafe fn getline_i8_char_traits_i8_allocator_i8_i8(
                         rt::ptr_diff(last, first),
                     );
                     if !match_.is_null() {
-                        getline_i8_char_traits_i8_allocator_i8_Lambda::call(&raw const bump_stream, 1);
+                        getline_i8_char_traits_i8_allocator_i8_Lambda::call(&raw const bump_stream, 1); // Remove the matched character
                         break;
                     }
                 } else {

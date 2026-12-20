@@ -54,9 +54,9 @@ use crate::src::zone::zone_containers::{
 use crate::test_::unittests::compiler::persistent_unittest::PersistentMapTest_Zip_Test_TestBody_bad_hash;
 use rt::offset_of;
 
-// A fast and possibly incomplete equality check. If it returns false, the
-// values are certainly not equal, otherwise we do not know. The template is
-// intended to be specialized for types with expensive equality checks.
+/// A fast and possibly incomplete equality check. If it returns false, the
+/// values are certainly not equal, otherwise we do not know. The template is
+/// intended to be specialized for types with expensive equality checks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct compiler_may_be_unequal_445ab<T> {
@@ -109,22 +109,22 @@ impl compiler_may_be_unequal_445ab<WasmLoadElimination_FieldOrElementValue> {
     }
 }
 
-// PersistentMap is a persistent map datastructure based on hash trees (a binary
-// tree using the bits of a hash value as addresses). The map is a conceptually
-// infinite: All keys are initially mapped to a default value, values are
-// deleted by overwriting them with the default value. The iterators produce
-// exactly the keys that are not the default value. The hash values should have
-// high variance in their high bits, so dense integers are a bad choice.
-// Complexity:
-// - Copy and assignment: O(1)
-// - access: O(log n)
-// - update: O(log n) time and space
-// - iteration: amortized O(1) per step
-// - Zip: O(n)
-// - equality check: O(n)
-// TODO(turbofan): Cache map transitions to avoid re-allocation of the same map.
-// TODO(turbofan): Implement an O(1) equality check based on hash consing or
-//              something similar.
+/// PersistentMap is a persistent map datastructure based on hash trees (a binary
+/// tree using the bits of a hash value as addresses). The map is a conceptually
+/// infinite: All keys are initially mapped to a default value, values are
+/// deleted by overwriting them with the default value. The iterators produce
+/// exactly the keys that are not the default value. The hash values should have
+/// high variance in their high bits, so dense integers are a bad choice.
+/// Complexity:
+/// - Copy and assignment: O(1)
+/// - access: O(log n)
+/// - update: O(log n) time and space
+/// - iteration: amortized O(1) per step
+/// - Zip: O(n)
+/// - equality check: O(n)
+/// TODO(turbofan): Cache map transitions to avoid re-allocation of the same map.
+/// TODO(turbofan): Implement an O(1) equality check based on hash consing or
+///              something similar.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct compiler_PersistentMap_7814f<Value, Hasher> {
@@ -291,6 +291,7 @@ impl PersistentMap_i32_5ccd {
         )
     }
 
+    /// Add or overwrite an existing key-value pair.
     pub unsafe fn Set_i32(
         this: *mut Self,
         key: i32,
@@ -303,6 +304,8 @@ impl PersistentMap_i32_5ccd {
         );
     }
 
+    /// Modify an entry in-place, avoiding repeated search.
+    /// `F` is a functional that expects a `Value*` parameter to modify it.
     pub unsafe fn Modify_Lambda(this: *mut Self, mut key: i32, f: PersistentMap_i32_5ccd_Set_Lambda) {
         let key_hash = PersistentMap_i32_5ccd_HashValue::new(rt::zeroed!(hash<i32>).call_i32_ref(key));
         rt::local!(path, __Cr_array_b7f31<*const PersistentMap_i32_5ccd_FocusedTree, 32>);
@@ -363,6 +366,7 @@ impl PersistentMap_i32_5ccd {
         *this = Self::new_FocusedTree_ptr(tree, (*this).zone_, (*this).def_value_);
     }
 
+    /// Load value from the leaf node on the focused path of {tree}.
     pub unsafe fn GetFocusedValue(
         this: *const Self,
         tree: *const PersistentMap_i32_5ccd_FocusedTree,
@@ -1181,6 +1185,9 @@ impl PersistentMap_Node_ptr_b61d {
         Self { tree_: tree, def_value_: def_value, zone_: zone }
     }
 
+    /// Return the {FocusedTree} representing the left (bit==kLeft) or right
+    /// (bit==kRight) child of the node on the path of {tree} at tree level
+    /// {level}.
     pub unsafe fn GetChild(
         tree: *const PersistentMap_Node_ptr_b61d_FocusedTree,
         level_: i32,
@@ -1195,6 +1202,9 @@ impl PersistentMap_Node_ptr_b61d {
         }
     }
 
+    /// Find the leftmost path in the tree, starting at the node at tree level
+    /// {level} on the path of {start}. Output the level of the leaf to {level} and
+    /// the path to {path}.
     pub unsafe fn FindLeftmost(
         start: *const PersistentMap_Node_ptr_b61d_FocusedTree,
         level_: *mut i32,
@@ -1443,6 +1453,7 @@ impl<Value: Copy, Hasher: Copy> compiler_PersistentMap_7814f<Value, Hasher> {
         Self { tree_: tree, def_value_: def_value, zone_: zone, _of: std::marker::PhantomData }
     }
 
+    /// Find the {FocusedTree} that contains a key-value pair with key hash {hash}.
     pub unsafe fn FindHash(
         this: *const Self,
         hash: PersistentMap_HashValue<i32, Value, Hasher>,
@@ -1465,6 +1476,11 @@ impl<Value: Copy, Hasher: Copy> compiler_PersistentMap_7814f<Value, Hasher> {
         tree
     }
 
+    /// Find the {FocusedTree} that contains a key-value pair with key hash {hash}.
+    /// Output the path to this {FocusedTree} and its length. If no such
+    /// {FocusedTree} exists, return {nullptr} and output the path to the last node
+    /// with a matching hash prefix. Note that {length} is the length of the found
+    /// path and may be less than the length of the found {FocusedTree}.
     pub unsafe fn FindHash_array_const_FocusedTree_ptr_32_ptr(
         this: *const Self,
         hash: PersistentMap_HashValue<i32, Value, Hasher>,
@@ -1906,7 +1922,7 @@ impl<Key: Copy, Value: Copy> compiler_PersistentMap_7e2e3<Key, Value> {
     }
 }
 
-// An iterable to iterate over the two maps in lockstep.
+/// An iterable to iterate over the two maps in lockstep.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentMap_ZipIterable<Key, Value, Hasher, T> {
@@ -2180,35 +2196,35 @@ impl<T: Copy> compiler_may_be_unequal_31287<compiler_PersistentMap_7e2e3<*mut No
     }
 }
 
-// This structure represents a hash tree with one focused path to a specific
-// leaf. For the focused leaf, it stores key, value and key hash. The path is
-// defined by the hash bits of the focused leaf. In a traditional tree
-// datastructure, the nodes of a path form a linked list with the values being
-// the pointers outside of this path. Instead of storing all of these nodes,
-// we store an array of the pointers pointing outside of the path. This is
-// similar to the stack used when doing DFS traversal of a tree. The hash of
-// the leaf is used to know if the pointers point to the left or the
-// right of the path. As there is no explicit representation of a tree node,
-// this structure also represents all the nodes on its path. The intended node
-// depends on the tree depth, which is always clear from the referencing
-// context. So the pointer to a {FocusedTree} stored in the
-// {PersistentMap.tree_} always references the root, while a pointer from a
-// focused node of another {FocusedTree} always references to one tree level
-// lower than before.
+/// This structure represents a hash tree with one focused path to a specific
+/// leaf. For the focused leaf, it stores key, value and key hash. The path is
+/// defined by the hash bits of the focused leaf. In a traditional tree
+/// datastructure, the nodes of a path form a linked list with the values being
+/// the pointers outside of this path. Instead of storing all of these nodes,
+/// we store an array of the pointers pointing outside of the path. This is
+/// similar to the stack used when doing DFS traversal of a tree. The hash of
+/// the leaf is used to know if the pointers point to the left or the
+/// right of the path. As there is no explicit representation of a tree node,
+/// this structure also represents all the nodes on its path. The intended node
+/// depends on the tree depth, which is always clear from the referencing
+/// context. So the pointer to a {FocusedTree} stored in the
+/// {PersistentMap.tree_} always references the root, while a pointer from a
+/// focused node of another {FocusedTree} always references to one tree level
+/// lower than before.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentMap_FocusedTree<Key, Value, Hasher, T> {
     pub key_value: PersistentMap_KeyValue<Key, Value, Hasher>,
-    // The depth of the focused path, that is, the number of pointers stored in
-    // this structure.
+    /// The depth of the focused path, that is, the number of pointers stored in
+    /// this structure.
     pub length: i8,
     pub key_hash: PersistentMap_HashValue<Key, Value, Hasher>,
-    // Out-of-line storage for hash collisions.
+    /// Out-of-line storage for hash collisions.
     pub more: *const T,
-    // {path_array} has to be the last member: To store an array inline, we
-    // over-allocate memory for this structure and access memory beyond
-    // {path_array}. This corresponds to a flexible array member as defined in
-    // C99.
+    /// {path_array} has to be the last member: To store an array inline, we
+    /// over-allocate memory for this structure and access memory beyond
+    /// {path_array}. This corresponds to a flexible array member as defined in
+    /// C99.
     pub path_array: [*const PersistentMap_FocusedTree<Key, Value, Hasher, T>; 1],
     pub _of: std::marker::PhantomData<Hasher>,
 }

@@ -27,6 +27,7 @@ use crate::src::maglev::maglev_node_type::{
 use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_Tagged_Object_SourceLocation_520_19179};
 use crate::src::objects::heap_object::IsMap;
 use crate::src::objects::map::Map;
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::roots::roots::{RootsTable, op_inc, root_index};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MaglevTest;
 use crate::test_::unittests::maglev::maglev_test::MaglevTest;
@@ -127,6 +128,7 @@ impl MaglevTest_NodeTypeSmokeTests_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // A couple of quick sanity checks that the type inference works.
         rt::check!(
             NodeTypeIs(node_type::kNumberOrBoolean, node_type::kNumberOrOddball, node_type_is_variant::kAllowNone),
             V8_Fatal,
@@ -329,8 +331,8 @@ impl MaglevTest_EmptyTypeIsAnything_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevTest::dtor(this as *mut MaglevTest); }
 }
 
-// Allow-list of types we have consciously omitted from the combined types since
-// they are not needed often.
+/// Allow-list of types we have consciously omitted from the combined types since
+/// they are not needed often.
 pub static kMissingEntries: rt::Global<unordered_set_u32> = rt::Global::zeroed();
 
 pub unsafe fn start_kMissingEntries() {
@@ -347,6 +349,7 @@ pub unsafe fn start_kMissingEntries() {
     rt::at_exit!(kMissingEntries.p());
 }
 
+/// The missing node types must be inhabited.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevTest_NodeTypeMissingEntriesExist_Test {
@@ -388,6 +391,7 @@ impl MaglevTest_NodeTypeMissingEntriesExist_Test {
         MaglevTest::ctor(this as *mut MaglevTest);
         *(this as *mut *const rt::Table) =
             &raw const MaglevTest_NodeTypeMissingEntriesExist_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The missing node types must be inhabited.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -459,6 +463,7 @@ impl MaglevTest_NodeTypeMissingEntriesExist_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevTest::dtor(this as *mut MaglevTest); }
 }
 
+/// Ensure StaticTypeForConstant is consistent with actual objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test {
@@ -502,6 +507,7 @@ impl MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test {
         MaglevTest::ctor(this as *mut MaglevTest);
         *(this as *mut *const rt::Table) =
             &raw const MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Ensure StaticTypeForConstant is consistent with actual objects.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -522,7 +528,9 @@ impl MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test {
                         this as *const TestWithNativeContext,
                     ),
                 ));
-                if obj.base.ptr() == kNullAddress || !obj.base.IsHeapObject() {
+                if obj.base.ptr() == kNullAddress
+                    || !obj.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
+                {
                     break 'next;
                 }
                 let ref_ = MakeRef_HeapObject_Tagged_HeapObject(
@@ -606,6 +614,7 @@ impl MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevTest::dtor(this as *mut MaglevTest); }
 }
 
+/// Ensure StaticTypeForMap is consistent with actual maps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevTest_NodeTypeApproximationIsConsistent_Test {
@@ -648,6 +657,7 @@ impl MaglevTest_NodeTypeApproximationIsConsistent_Test {
         MaglevTest::ctor(this as *mut MaglevTest);
         *(this as *mut *const rt::Table) =
             &raw const MaglevTest_NodeTypeApproximationIsConsistent_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Ensure StaticTypeForMap is consistent with actual maps.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -746,6 +756,7 @@ impl MaglevTest_NodeTypeApproximationIsConsistent_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevTest::dtor(this as *mut MaglevTest); }
 }
 
+/// Ensure IntersectType is consistent with actual maps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevTest_NodeTypeIntersectIsConsistent_Test {
@@ -787,6 +798,7 @@ impl MaglevTest_NodeTypeIntersectIsConsistent_Test {
         MaglevTest::ctor(this as *mut MaglevTest);
         *(this as *mut *const rt::Table) =
             &raw const MaglevTest_NodeTypeIntersectIsConsistent_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Ensure IntersectType is consistent with actual maps.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -889,6 +901,7 @@ impl MaglevTest_NodeTypeIntersectIsConsistent_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevTest::dtor(this as *mut MaglevTest); }
 }
 
+/// Ensure UnionType is consistent with actual maps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevTest_NodeTypeUnionIsConsistent_Test {
@@ -930,6 +943,7 @@ impl MaglevTest_NodeTypeUnionIsConsistent_Test {
         MaglevTest::ctor(this as *mut MaglevTest);
         *(this as *mut *const rt::Table) =
             &raw const MaglevTest_NodeTypeUnionIsConsistent_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Ensure UnionType is consistent with actual maps.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1045,6 +1059,8 @@ impl MaglevTest_NodeTypeUnionIsConsistent_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevTest::dtor(this as *mut MaglevTest); }
 }
 
+/// Ensure that we can never get a NodeTypeIsNeverStandalone violation with
+/// a CombineType.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test {
@@ -1088,6 +1104,8 @@ impl MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test {
         MaglevTest::ctor(this as *mut MaglevTest);
         *(this as *mut *const rt::Table) =
             &raw const MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Ensure that we can never get a NodeTypeIsNeverStandalone violation with
+        // a CombineType.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

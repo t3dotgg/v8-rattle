@@ -23,6 +23,10 @@ use crate::lib::set::set_u32;
 use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
+// "redline exec": runs one or more JavaScript files through the target and
+// reports outcome, timing and coverage for each. The simplest way to check
+// what the fuzzer sees for a given program.
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"exec".as_ptr());
 
 pub unsafe fn PrintOutput(label: *const i8, text: *const string) {
@@ -102,7 +106,9 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
     }
     let mut events = JsonlWriter::new();
     let _events = rt::guard(&raw mut events);
-    if !string::__Cr_empty_const_672c8(events_path) && !JsonlWriter::Open(&raw mut events, events_path, true) {
+    if !string::__Cr_empty_const_672c8(events_path)
+        && !JsonlWriter::Open(&raw mut events, events_path, /* truncate= */ true)
+    {
         return kExitFailure;
     }
     let mut runner = ScriptRunner::Create(target, 0, error);

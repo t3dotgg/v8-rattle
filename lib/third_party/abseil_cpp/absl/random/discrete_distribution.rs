@@ -22,23 +22,23 @@ use crate::lib::third_party::abseil_cpp::absl::random::bernoulli_distribution::b
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::uniform_int_distribution::uniform_int_distribution;
 
-// absl::discrete_distribution
-//
-// A discrete distribution produces random integers i, where 0 <= i < n
-// distributed according to the discrete probability function:
-//
-//     P(i|p0,...,pn-1)=pi
-//
-// This class is an implementation of discrete_distribution (see
-// [rand.dist.samp.discrete]).
-//
-// The algorithm used is Walker's Aliasing algorithm, described in Knuth, Vol 2.
-// absl::discrete_distribution takes O(N) time to precompute the probabilities
-// (where N is the number of possible outcomes in the distribution) at
-// construction, and then takes O(1) time for each variate generation.  Many
-// other implementations also take O(N) time to construct an ordered sequence of
-// partial sums, plus O(log N) time per variate to binary search.
-//
+/// absl::discrete_distribution
+///
+/// A discrete distribution produces random integers i, where 0 <= i < n
+/// distributed according to the discrete probability function:
+///
+///     P(i|p0,...,pn-1)=pi
+///
+/// This class is an implementation of discrete_distribution (see
+/// [rand.dist.samp.discrete]).
+///
+/// The algorithm used is Walker's Aliasing algorithm, described in Knuth, Vol 2.
+/// absl::discrete_distribution takes O(N) time to precompute the probabilities
+/// (where N is the number of possible outcomes in the distribution) at
+/// construction, and then takes O(1) time for each variate generation.  Many
+/// other implementations also take O(N) time to construct an ordered sequence of
+/// partial sums, plus O(log N) time per variate to binary search.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct discrete_distribution {
@@ -78,14 +78,16 @@ impl discrete_distribution {
         discrete_distribution_param_type::ctor___wrap_iter_f64_ptr(&raw mut (*this).param_, begin, end);
     }
 
-    // generating functions
+    /// generating functions
     #[inline]
     pub unsafe fn call_BitGenRef(this: *mut Self, g: *mut BitGenRef) -> i32 {
+        // NOLINT(runtime/references)
         Self::call_BitGenRef_param_type_ref(this, g, &raw const (*this).param_)
     }
 
     #[inline]
     pub unsafe fn call_mt19937(this: *mut Self, g: *mut mt19937) -> i32 {
+        // NOLINT(runtime/references)
         Self::call_mt19937_param_type_ref(this, g, &raw const (*this).param_)
     }
 
@@ -121,7 +123,9 @@ impl discrete_distribution {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct discrete_distribution_param_type {
+    /// normalized probabilities
     pub p_: vector_f64,
+    /// (acceptance, alternate) pairs
     pub q_: vector_pair_f64_usize,
 }
 

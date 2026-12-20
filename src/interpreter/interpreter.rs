@@ -146,6 +146,7 @@ impl Interpreter {
         Builtins::code(Isolate::builtins((*this).isolate_), builtin)
     }
 
+    /// Set the bytecode handler for |bytecode| and |operand_scale|.
     pub unsafe fn SetBytecodeHandler(
         this: *mut Self,
         bytecode: Bytecode,
@@ -156,7 +157,7 @@ impl Interpreter {
         *(&raw mut (*this).dispatch_table_ as *mut usize).add(index) = Code::instruction_start(handler.op_arrow());
     }
 
-    // static
+    /// Get dispatch table index of bytecode.
     pub unsafe fn GetDispatchTableIndex(bytecode: Bytecode, operand_scale: OperandScale) -> usize {
         let index = bytecode as usize;
         index.wrapping_add(
@@ -244,6 +245,7 @@ impl InterpreterCompilationJob {
     }
 
     pub unsafe fn ExecuteJobImpl(this: *mut Self) -> CompilationJob_Status {
+        // TODO(lpy): add support for background compilation RCS trace.
         // Print AST if flag is enabled. Note, if compiling on a background thread
         // then ASTs from different functions may be intersperse when printed.
         MaybePrintAst(
@@ -454,6 +456,9 @@ impl InterpreterCompilationJob {
 }
 
 impl Interpreter {
+    /// Creates a compilation job which will generate bytecode for |literal|.
+    /// Additionally, if |eager_inner_literals| is not null, adds any eagerly
+    /// compilable inner FunctionLiterals to this list.
     pub unsafe fn NewCompilationJob(
         parse_info: *mut ParseInfo,
         literal: *mut FunctionLiteral,
@@ -475,6 +480,8 @@ impl Interpreter {
         )
     }
 
+    /// Creates a compilation job which will generate source positions for
+    /// |literal| and when finalized, store the result into |existing_bytecode|.
     pub unsafe fn NewSourcePositionCollectionJob(
         parse_info: *mut ParseInfo,
         literal: *mut FunctionLiteral,

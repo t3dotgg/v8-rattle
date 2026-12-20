@@ -40,6 +40,8 @@ impl LoopFinder {
         }
     }
 
+    /// If Config contains kFindCalls, then CollectLoopInfo looks at the operations
+    /// in {block} to see if any of them is a Call.
     pub unsafe fn CollectLoopInfo(this: *mut Self, block: *const Block, info: *mut LoopFinder_LoopInfo) {
         if !(*this).config_.base_contains_T_const_8b8d1(loop_finder_config_flags::kFindCalls) {
             return;
@@ -61,8 +63,8 @@ impl LoopFinder {
         }
     }
 
-    // Update the `parent_loops_` of all of the blocks that are inside of the loop
-    // that starts on `header`.
+    /// Update the `parent_loops_` of all of the blocks that are inside of the loop
+    /// that starts on `header`.
     pub unsafe fn VisitLoop(this: *mut Self, header: *const Block) -> LoopFinder_LoopInfo {
         let backedge = Block::LastPredecessor(header);
         let mut info = LoopFinder_LoopInfo::new();
@@ -119,6 +121,8 @@ impl LoopFinder {
             Self::CollectLoopInfo(this, curr, &raw mut info);
             let mut pred_start = Block::LastPredecessor(curr) as *const Block;
             if Block::IsLoop(curr) {
+                // Skipping the backedge of inner loops since we don't want to visit inner
+                // loops now (they should already have been visited).
                 pred_start = Block::NeighboringPredecessor(pred_start);
                 info.has_inner_loops = true;
             }
@@ -176,20 +180,20 @@ pub struct LoopFinder {
     pub phase_zone_: *mut Zone,
     pub input_graph_: *const Graph,
     pub config_: EnumSet<u8, i8>,
-    // Map from block to the loop header of the closest enclosing loop. For loop
-    // headers, this map contains the enclosing loop header, rather than the
-    // identity.
-    // For instance, if a loop B1 contains a loop B2 which contains a block B3,
-    // {loop_headers_} will map:
-    //   B3 -> B2
-    //   B2 -> B1
-    //   B1 -> nullptr (if B1 is an outermost loop)
+    /// Map from block to the loop header of the closest enclosing loop. For loop
+    /// headers, this map contains the enclosing loop header, rather than the
+    /// identity.
+    /// For instance, if a loop B1 contains a loop B2 which contains a block B3,
+    /// {loop_headers_} will map:
+    ///   B3 -> B2
+    ///   B2 -> B1
+    ///   B1 -> nullptr (if B1 is an outermost loop)
     pub loop_headers_: FixedBlockSidetable<*const Block>,
-    // Map from Loop headers to the LoopInfo for their loops. Only Loop blocks
-    // have entries in this map.
+    /// Map from Loop headers to the LoopInfo for their loops. Only Loop blocks
+    /// have entries in this map.
     pub loop_header_info_: ZoneUnorderedMap_const_Block_ptr_LoopInfo,
-    // {queue_} is used in `VisitLoop`, but is declared as a class variable to
-    // reuse memory.
+    /// {queue_} is used in `VisitLoop`, but is declared as a class variable to
+    /// reuse memory.
     pub queue_: ZoneVector<*const Block>,
 }
 
@@ -205,6 +209,36 @@ impl LoopFinder {
     }
 }
 
+// This analyzer finds which loop each Block of a graph belongs to, and
+// computes a list of all of the loops headers.
+//
+// A block is considered to "belong to a loop" if there is a forward-path (ie,
+// without taking backedges) from this block to the backedge of the loop.
+//
+// This analysis runs in O(number of blocks), iterating each block once, and
+// iterating blocks that are in a loop twice.
+//
+// Implementation:
+// LoopFinder::Run walks the blocks of the graph backwards, and when it
+// reaches a LoopHeader, it calls LoopFinder::VisitLoop.
+// LoopFinder::VisitLoop iterates all of the blocks of the loop backwards,
+// starting from the backedge, and stopping upon reaching the loop header. It
+// marks the blocks that don't have a `parent_loops_` set as being part of the
+// current loop (= sets their `parent_loops_` to the current loop header). If
+// it finds a block that already has a `parent_loops_` set, it means that this
+// loop contains an inner loop, so we skip this inner block as set the
+// `has_inner_loops` bit.
+//
+// By iterating the blocks backwards in Run, we are guaranteed that inner
+// loops are visited before their outer loops. Walking the graph forward
+// doesn't work quite as nicely:
+//  - When seeing loop headers for the 1st time, we wouldn't have visited
+//    their inner loops yet.
+//  - If we decided to still iterate forward but to call VisitLoop when
+//    reaching their backedge rather than their header, it would work in most
+//    cases but not all, since the backedge of an outer loop can have a
+//    BlockIndex that is smaller than the one of an inner loop.
+
 pub type LoopFinder_ConfigFlags = u8;
 pub mod loop_finder_config_flags {
     pub const kFindCalls: u8 = 0;
@@ -216,14 +250,17 @@ pub struct LoopFinder_LoopInfo {
     pub start: *const Block,
     pub end: *const Block,
     pub has_inner_loops: bool,
+    /// Number of blocks in this loop
+    /// (excluding inner loops)
     pub block_count: usize,
-    // (excluding inner loops)
+    /// Upper bound on the number of operations in this
+    /// loop (excluding inner loops). This is computed
+    /// using "end - begin" for each block, which can be
+    /// more than the number of operations when some
+    /// operations are large (like CallOp and
+    /// FrameStateOp typically).
     pub op_count: usize,
-    // loop (excluding inner loops). This is computed
-    // using "end - begin" for each block, which can be
-    // more than the number of operations when some
-    // operations are large (like CallOp and
-    // FrameStateOp typically).
+    /// True if this loop contains a Call.
     pub has_any_call: bool,
 }
 

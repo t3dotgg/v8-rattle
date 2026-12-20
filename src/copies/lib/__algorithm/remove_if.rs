@@ -62,10 +62,10 @@ pub unsafe fn remove_if_c66d(
     __first = find_if_ba12(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut i) as *const __deque_iterator_31f5;
-            __Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(
+            *__deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut i),
+            __last,
+        ) {
             if !OptimizingCompileInputQueue_FlushJobsForIsolate_Lambda::call(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut __first);
@@ -84,10 +84,7 @@ pub unsafe fn remove_if___wrap_iter_i8_ptr_Lambda(
     __first = find_if___wrap_iter_i8_ptr_Lambda_ref(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<i8>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut i8>;
-            __Cr_op_eq_T_T_bc68b::<i8>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<i8>(*__wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !NormalizePhaseName_Lambda_61::call(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -106,10 +103,10 @@ pub unsafe fn remove_if_5896(
     __first = find_if_f6fc(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter_eba5::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter_eba5;
-            __Cr_op_eq_T_T_bc68b::<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>(
+            *__wrap_iter_eba5::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !Isolate_CompactMicrotaskQueues_Lambda::call_5312(&raw const __pred, i.op_deref()) {
                 BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_op_assign_T_4863d(
                     __first.op_deref(),
@@ -135,10 +132,7 @@ pub unsafe fn __Cr_remove_if___wrap_iter_f64_ptr_Lambda___wrap_iter_f64_ptr___wr
     );
     if !__Cr_op_eq_T_T_bc68b::<f64>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
-            __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !FloatOperationTyper_Set_Lambda_427::<64>::call_f64(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -161,10 +155,7 @@ pub unsafe fn __Cr_remove_if___wrap_iter_f64_ptr_Lambda___wrap_iter_f64_ptr___wr
     );
     if !__Cr_op_eq_T_T_bc68b::<f64>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
-            __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !FloatOperationTyper_Set_Lambda_430::<64>::call_f64(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -187,10 +178,7 @@ pub unsafe fn __Cr_remove_if___wrap_iter_f64_ptr_Lambda___wrap_iter_f64_ptr___wr
     );
     if !__Cr_op_eq_T_T_bc68b::<f64>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
-            __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !FloatOperationTyper_ProductSet_Lambda_496::<64>::call_f64(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -213,10 +201,7 @@ pub unsafe fn __Cr_remove_if___wrap_iter_f64_ptr_Lambda___wrap_iter_f64_ptr___wr
     );
     if !__Cr_op_eq_T_T_bc68b::<f64>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
-            __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !FloatOperationTyper_ProductSet_Lambda_499::<64>::call_f64(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -239,10 +224,7 @@ pub unsafe fn __Cr_remove_if___wrap_iter_f32_ptr_Lambda___wrap_iter_f32_ptr___wr
     );
     if !__Cr_op_eq_T_T_bc68b::<f32>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f32>;
-            __Cr_op_eq_T_T_bc68b::<f32>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f32>(*__wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !FloatOperationTyper_Set_Lambda_427::<32>::call(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -265,10 +247,7 @@ pub unsafe fn __Cr_remove_if___wrap_iter_f32_ptr_Lambda___wrap_iter_f32_ptr___wr
     );
     if !__Cr_op_eq_T_T_bc68b::<f32>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f32>;
-            __Cr_op_eq_T_T_bc68b::<f32>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f32>(*__wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !FloatOperationTyper_Set_Lambda_430::<32>::call(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -291,10 +270,7 @@ pub unsafe fn __Cr_remove_if___wrap_iter_f32_ptr_Lambda___wrap_iter_f32_ptr___wr
     );
     if !__Cr_op_eq_T_T_bc68b::<f32>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f32>;
-            __Cr_op_eq_T_T_bc68b::<f32>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f32>(*__wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !FloatOperationTyper_ProductSet_Lambda_496::<32>::call(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -317,10 +293,7 @@ pub unsafe fn __Cr_remove_if___wrap_iter_f32_ptr_Lambda___wrap_iter_f32_ptr___wr
     );
     if !__Cr_op_eq_T_T_bc68b::<f32>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f32>;
-            __Cr_op_eq_T_T_bc68b::<f32>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f32>(*__wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !FloatOperationTyper_ProductSet_Lambda_499::<32>::call(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -339,11 +312,10 @@ pub unsafe fn remove_if_6f48(
     __first = find_if_360a(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<unique_ptr_array_PersistentNode_256>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut unique_ptr_array_PersistentNode_256>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut unique_ptr_array_PersistentNode_256>;
-            __Cr_op_eq_T_T_bc68b::<unique_ptr_array_PersistentNode_256>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<unique_ptr_array_PersistentNode_256>(
+            *__wrap_iter::<*mut unique_ptr_array_PersistentNode_256>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !PersistentRegionBase_Iterate_Lambda::call_4139(&raw const __pred, *i.op_deref()) {
                 unique_ptr_array_PersistentNode_256::__Cr_op_assign_T_93b4f(__first.op_deref(), i.op_deref());
                 __wrap_iter::<*mut unique_ptr_array_PersistentNode_256>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -362,11 +334,10 @@ pub unsafe fn remove_if_9047(
     __first = find_if_5ee7(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<unique_ptr_CompilationEventCallback>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut unique_ptr_CompilationEventCallback>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut unique_ptr_CompilationEventCallback>;
-            __Cr_op_eq_T_T_bc68b::<unique_ptr_CompilationEventCallback>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<unique_ptr_CompilationEventCallback>(
+            *__wrap_iter::<*mut unique_ptr_CompilationEventCallback>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !CompilationStateImpl_TriggerCallbacks_Lambda::call_b590(&raw const __pred, *i.op_deref()) {
                 unique_ptr_CompilationEventCallback::op_assign_unique_ptr_CompilationEventCallback_ref(
                     __first.op_deref(),
@@ -388,11 +359,10 @@ pub unsafe fn remove_if_6ff9(
     __first = find_if_d043(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<AllocationCounter_AllocationObserverCounter>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut AllocationCounter_AllocationObserverCounter>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut AllocationCounter_AllocationObserverCounter>;
-            __Cr_op_eq_T_T_bc68b::<AllocationCounter_AllocationObserverCounter>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<AllocationCounter_AllocationObserverCounter>(
+            *__wrap_iter::<*mut AllocationCounter_AllocationObserverCounter>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !AllocationCounter_InvokeAllocationObservers_Lambda::call(&raw const __pred, i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut AllocationCounter_AllocationObserverCounter>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -411,11 +381,10 @@ pub unsafe fn remove_if_5508(
     __first = find_if_1878(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<*mut Cluster>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut *mut Cluster>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut *mut Cluster>;
-            __Cr_op_eq_T_T_bc68b::<*mut Cluster>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<*mut Cluster>(
+            *__wrap_iter::<*mut *mut Cluster>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !BuiltinsSorter_SortClusters_Lambda_150::call(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut *mut Cluster>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -434,11 +403,10 @@ pub unsafe fn remove_if_249f(
     __first = find_if_6b5f(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<*mut LargePage>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut *mut LargePage>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut *mut LargePage>;
-            __Cr_op_eq_T_T_bc68b::<*mut LargePage>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<*mut LargePage>(
+            *__wrap_iter::<*mut *mut LargePage>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !MemoryPool_LargePagePoolImpl_Add_Lambda::call(&raw const __pred, *i.op_deref()) {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut *mut LargePage>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -457,11 +425,10 @@ pub unsafe fn remove_if_3fa8(
     __first = find_if_7bac(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<MemoryPool_PooledVirtualMemory>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut MemoryPool_PooledVirtualMemory>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut MemoryPool_PooledVirtualMemory>;
-            __Cr_op_eq_T_T_bc68b::<MemoryPool_PooledVirtualMemory>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<MemoryPool_PooledVirtualMemory>(
+            *__wrap_iter::<*mut MemoryPool_PooledVirtualMemory>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !MemoryPool_PoolImpl_ReleaseUpTo_Lambda::<MemoryPool_PooledVirtualMemory>::call_PooledVirtualMemory_ref(
                 &raw const __pred,
                 i.op_deref(),
@@ -483,11 +450,10 @@ pub unsafe fn remove_if_347e(
     __first = find_if_2c6a(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<PooledPage>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 =
-                __wrap_iter::<*mut PooledPage>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut PooledPage>;
-            __Cr_op_eq_T_T_bc68b::<PooledPage>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<PooledPage>(
+            *__wrap_iter::<*mut PooledPage>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !MemoryPool_PoolImpl_ReleaseUpTo_Lambda::<PooledPage>::call(&raw const __pred, i.op_deref()) {
                 PooledPage::op_assign(__first.op_deref(), i.op_deref());
                 __wrap_iter::<*mut PooledPage>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -506,11 +472,10 @@ pub unsafe fn remove_if_4f2d(
     __first = find_if_22d1(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<PooledPage>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 =
-                __wrap_iter::<*mut PooledPage>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut PooledPage>;
-            __Cr_op_eq_T_T_bc68b::<PooledPage>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<PooledPage>(
+            *__wrap_iter::<*mut PooledPage>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !MemoryPool_LargePagePoolImpl_ReleaseUpTo_Lambda::call_PooledPage(&raw const __pred, i.op_deref()) {
                 PooledPage::op_assign(__first.op_deref(), i.op_deref());
                 __wrap_iter::<*mut PooledPage>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -529,11 +494,10 @@ pub unsafe fn remove_if_09ab(
     __first = find_if_af9a(__first, __last, &raw mut __pred);
     if !__Cr_op_eq_T_T_bc68b::<WeakScriptHandle>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut WeakScriptHandle>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut WeakScriptHandle>;
-            __Cr_op_eq_T_T_bc68b::<WeakScriptHandle>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<WeakScriptHandle>(
+            *__wrap_iter::<*mut WeakScriptHandle>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !WasmEngine_GetOrCreateScript_Lambda::call(&raw const __pred, i.op_deref()) {
                 WeakScriptHandle::op_assign(__first.op_deref(), i.op_deref());
                 __wrap_iter::<*mut WeakScriptHandle>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -552,11 +516,10 @@ pub unsafe fn remove_if_2c14(
     __first = find_if_1a40(__first, __last, &raw mut __pred);
     if __Cr_op_ne_T_T_222_5f9c1::<PreFinalizer>(__first, __last) {
         let mut i = __first;
-        while {
-            let p_1 = reverse_iterator::<__wrap_iter<*mut PreFinalizer>>::__Cr_op_inc_993af(&raw mut i)
-                as *const reverse_iterator<__wrap_iter<*mut PreFinalizer>>;
-            __Cr_op_ne_T_T_222_5f9c1::<PreFinalizer>(*p_1, __last)
-        } {
+        while __Cr_op_ne_T_T_222_5f9c1::<PreFinalizer>(
+            *reverse_iterator::<__wrap_iter<*mut PreFinalizer>>::__Cr_op_inc_993af(&raw mut i),
+            __last,
+        ) {
             if !PreFinalizerHandler_InvokePreFinalizers_Lambda::call(&raw const __pred, *i.__Cr_op_deref_const_390b9())
             {
                 *__first.__Cr_op_deref_const_390b9() = *i.__Cr_op_deref_const_390b9();

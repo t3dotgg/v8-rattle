@@ -110,8 +110,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 
-// Light N-dimensional array of function pointers. Used in place of std::array to avoid
-// adding a dependency.
+/// Light N-dimensional array of function pointers. Used in place of std::array to avoid
+/// adding a dependency.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __farray<_Tp, const _Size: usize> {
@@ -5123,6 +5123,9 @@ impl __visitation___variant {
         __variant___value_visitor::<__convert_to_bool<T>> { __visitor }
     }
 }
+
+// Adding semi-colons in macro expansions helps clang-format to do a better job.
+// This macro is used to avoid compilation errors due to "stray" semi-colons.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -16679,6 +16682,7 @@ impl<T: Copy>
             p1,
             p2,
         );
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -16768,6 +16772,7 @@ impl<T: Copy>
             p1,
             p2,
         );
+        // get in_place_index_t constructor & friends
     }
 }
 
@@ -16993,6 +16998,7 @@ impl __impl_Ok__string_Err__TemporalError {
     #[inline]
     pub unsafe fn ctor_in_place_index_t_0(this: *mut Self, p1: in_place_index_t<0>, p2: *mut Ok_<string>) {
         __copy_assignment_1d63::ctor_in_place_index_t_0_Ok__string_ref(this as *mut __copy_assignment_1d63, p1, p2);
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -21954,12 +21960,21 @@ pub unsafe fn visit_Lambda_1422(__visitor: *mut hash_value_Lambda, __vs: *const 
     // Use __LINE__ to avoid hardcoding numbers that might become stale
     let on_1 = (*__vs).__Cr_index_const_3a0eb();
     match on_1 {
-        0 => __Cr___invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_88_7edd4(
-            __visitor,
-            (*__access___variant::__get_alt_0_334c(__vs)).__value,
-        ),
-        1 => __Cr___invoke_Lambda_ref_T_88_4e449(__visitor, (*__access___variant::__get_alt_1_01a8(__vs)).__value),
-        2 => __Cr___invoke_Lambda_ref_T_88_4e449(__visitor, (*__access___variant::__get_alt_2_58e7(__vs)).__value),
+        0 => {
+            // New line required
+            __Cr___invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_88_7edd4(
+                __visitor,
+                (*__access___variant::__get_alt_0_334c(__vs)).__value,
+            )
+        }
+        1 => {
+            // New line required
+            __Cr___invoke_Lambda_ref_T_88_4e449(__visitor, (*__access___variant::__get_alt_1_01a8(__vs)).__value)
+        }
+        2 => {
+            // New line required
+            __Cr___invoke_Lambda_ref_T_88_4e449(__visitor, (*__access___variant::__get_alt_2_58e7(__vs)).__value)
+        }
         _ => {
             match on_1 {
                 3 => {}
@@ -21985,15 +22000,18 @@ pub unsafe fn visit_Lambda_84fe(__visitor: *mut op_shl_Lambda, __vs: *const vari
     let on_1 = (*__vs).__Cr_index_const_3a0eb();
     match on_1 {
         0 => {
+            // New line required
             __Cr___invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_88_a67e8(
                 __visitor,
                 (*__access___variant::__get_alt_0_334c(__vs)).__value,
             );
         }
         1 => {
+            // New line required
             __invoke_Lambda_CompareOperationHint_ref(__visitor, (*__access___variant::__get_alt_1_01a8(__vs)).__value);
         }
         2 => {
+            // New line required
             __invoke_Lambda_BinaryOperationHint_ref(__visitor, (*__access___variant::__get_alt_2_58e7(__vs)).__value);
         }
         _ => {
@@ -22023,18 +22041,27 @@ pub unsafe fn visit_Lambda_be21(
     // Use __LINE__ to avoid hardcoding numbers that might become stale
     let on_1 = (*__vs).__Cr_index_const_3a0eb();
     match on_1 {
-        0 => __Cr___invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_88_768fc(
-            __visitor,
-            (*__access___variant::__get_alt_0_334c(__vs)).__value,
-        ),
-        1 => __Cr___invoke_Lambda_ref_T_88_c0d25::<{ compare_operation_hint::kNone }>(
-            __visitor,
-            (*__access___variant::__get_alt_1_01a8(__vs)).__value,
-        ),
-        2 => __Cr___invoke_Lambda_ref_T_88_c0d25::<{ binary_operation_hint::kNone }>(
-            __visitor,
-            (*__access___variant::__get_alt_2_58e7(__vs)).__value,
-        ),
+        0 => {
+            // New line required
+            __Cr___invoke_Lambda_monostate_ref_Lambda_ref_monostate_ref_88_768fc(
+                __visitor,
+                (*__access___variant::__get_alt_0_334c(__vs)).__value,
+            )
+        }
+        1 => {
+            // New line required
+            __Cr___invoke_Lambda_ref_T_88_c0d25::<{ compare_operation_hint::kNone }>(
+                __visitor,
+                (*__access___variant::__get_alt_1_01a8(__vs)).__value,
+            )
+        }
+        2 => {
+            // New line required
+            __Cr___invoke_Lambda_ref_T_88_c0d25::<{ binary_operation_hint::kNone }>(
+                __visitor,
+                (*__access___variant::__get_alt_2_58e7(__vs)).__value,
+            )
+        }
         _ => {
             match on_1 {
                 3 => {}

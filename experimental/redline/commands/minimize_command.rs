@@ -39,6 +39,9 @@ use crate::lib::string::{
 };
 use crate::lib::string_view::basic_string_view;
 
+// redline minimize: run the minimizer (or single reducers) on a program
+// against a chosen oracle, outside of a fuzzing session.
+
 pub static kLog: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"minimize"));
 
 pub static kUsage: rt::Const<[i8; 1626]> = rt::Const::new(rt::chars(b"usage: redline minimize --d8=PATH [options] FILE.js\n\nMinimizes FILE.js while an oracle keeps holding, and prints the result\n(or writes it with --out=FILE). Oracles:\n  --oracle=edges      (default) the edges the program reaches on its\n                      first run and that survive --reruns re-executions\n                      must still be reached, by a successful execution.\n                      With --baseline=FILE,... only the edges that none\n                      of the baseline programs reach count (this is what\n                      the fuzzer preserves: the edges new w.r.t. the\n                      parent)\n  --oracle=crash      the program must still crash\n  --oracle=fail       the program must still fail (uncaught exception)\n  --oracle=output     stdout of the program must stay identical\n\noptions:\n  --baseline=FILE,... programs whose edges are subtracted (edges oracle)\n  --reducer=NAME,...  run only these reducers, in this order (see --list)\n  --max-tests=N       oracle executions (default 300)\n  --max-time-ms=N     wall-clock bound (default 30000)\n  --reruns=N          re-runs to settle the edge set (default 2)\n  --probe-timeout-ms=N  timeout for the reduced candidates (default:\n                      5x the program's run time + 20 ms, at least 50 ms;\n                      a reduction can create an endless loop)\n  --prelude=FILE|none JS prepended at execution time (default: the\n                      mjsunit shim)\n  --out=FILE          write the result to FILE instead of stdout\n  --list              list the reducers and exit\n  --v8-flags=\"...\"    flags for the in-process V8 syntax oracle\n\n"));
@@ -140,7 +143,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             },
             b',' as i8,
         );
-        let ___range2 = rt::guard(range_2);
+        let _range_2 = rt::guard(range_2);
         for name in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
             let reducer = Minimizer::Find(minimizer, string::to_string_view(name));
             if reducer.is_null() {
@@ -420,7 +423,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
                         {
                             rt::local!(range_5, vector_BigO);
                             CoverageMap::CurrentEdges(range_5, ScriptRunner::coverage(runner.op_arrow()));
-                            let ___range6 = rt::guard(range_5);
+                            let _range_5 = rt::guard(range_5);
                             for edge in rt::values(vector_BigO::begin(range_5).__i_, vector_BigO::end(range_5).__i_) {
                                 if (edge as usize) < vector_JsType::size(seen) {
                                     *vector_JsType::op_index(seen, edge as usize) = 1;

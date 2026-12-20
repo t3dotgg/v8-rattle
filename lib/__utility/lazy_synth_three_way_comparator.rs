@@ -345,9 +345,9 @@ impl<T: Copy, const N: i32> __lazy_compare_result<ParserImpl_CaptureNameLess<T, 
     }
 }
 
-// This class provides three way comparison between _LHS and _RHS as efficiently as possible. This can be specialized if
-// a comparator only compares part of the object, potentially allowing an efficient three way comparison between the
-// subobjects. The specialization should use the __lazy_synth_three_way_comparator for the subobjects to achieve this.
+/// This class provides three way comparison between _LHS and _RHS as efficiently as possible. This can be specialized if
+/// a comparator only compares part of the object, potentially allowing an efficient three way comparison between the
+/// subobjects. The specialization should use the __lazy_synth_three_way_comparator for the subobjects to achieve this.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___lazy_synth_three_way_comparator_e8545<_Comparator, _LHS> {
@@ -680,11 +680,14 @@ pub type __lazy_synth_three_way_comparator_less_usize_usize =
     __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, usize, usize>;
 
 impl<_Comparator: Copy, _LHS: Copy, _RHS: Copy> __Cr___lazy_synth_three_way_comparator_5b513<_Comparator, _LHS, _RHS> {
+    /// This lifetimebound annotation is technically incorrect, but other specializations actually capture the lifetime of
+    /// the comparator.
     #[inline]
     pub unsafe fn new(p1: _Comparator) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
 }
 
 impl<_Comparator: Copy> __Cr___lazy_synth_three_way_comparator_5b513<_Comparator, u16, u16> {
+    /// Same comment as above.
     #[inline]
     pub unsafe fn call_u16_ref(__lhs: u16, __rhs: u16) -> __eager_compare_result {
         __eager_compare_result::__Cr_new_i32_0cfb6(__Cr___default_three_way_comparator_51a15::<u16>::call_u16(

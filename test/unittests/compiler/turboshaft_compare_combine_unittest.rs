@@ -121,9 +121,9 @@ pub static kInvertPatterns: rt::Const<[InvertPattern; 6]> = rt::Const::new([
 
 pub static kBranchPatterns: rt::Const<[BranchPattern; 4]> = rt::Const::new([kNone, kDirect, kEqualZero, kNotEqualZero]);
 
-// These are shorter versions of ValueHelper::uint32_vector() and
-// ValueHelper::uint64_vector() (which are used by FOR_UINT32_INPUTS and
-// FOR_UINT64_INPUTS).
+/// These are shorter versions of ValueHelper::uint32_vector() and
+/// ValueHelper::uint64_vector() (which are used by FOR_UINT32_INPUTS and
+/// FOR_UINT64_INPUTS).
 pub static uint32_test_array: rt::Const<[u32; 13]> = rt::Const::new([
     0, 1, 0xFFFFFFFF, 0x1B09788B, 5, 8, 0x273A798E, 0x56123761, 0xFFFFFFFD, 0x001FFFFF, 0x0007FFFF, 0x7FC00000,
     0x7F876543,
@@ -216,6 +216,179 @@ pub static float64_test_vector: rt::Const<base_Vector_d161b<f64>> = rt::Const::n
         _of: std::marker::PhantomData,
     },
 });
+
+// Given kGraphShapes and kInvertPatterns, defined above, the graphs produced by
+// the test framework, with four compares, are illustrated below. In the cases
+// where we insert a branch, this takes the final logic node as the input.
+
+// kBalanced - kNoInvert
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//     --> logic <--             --> logic <--
+//           |                         |
+//           ---------> logic <--------
+//
+
+// kBalanced - kInvertCompare
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//    not           |           not           |
+//     |            |            |            |
+//     --> logic <--             --> logic <--
+//           |                         |
+//           |                         |
+//           ---------> logic <--------
+
+// kBalanced - kInvertCompareDouble
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//    not           |           not           |
+//     |            |            |            |
+//    not           |           not           |
+//     |            |            |            |
+//     --> logic <--             --> logic <--
+//           |                         |
+//           |                         |
+//           ---------> logic <--------
+
+// kBalanced - kInvertLogic
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//     --> logic <--             --> logic <--
+//           |                         |
+//          not                        |
+//           ---------> logic <--------
+
+// kBalanced - kInvertLogicDouble
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//     --> logic <--             --> logic <--
+//           |                         |
+//          not                        |
+//           |                         |
+//          not                        |
+//           ---------> logic <--------
+
+// kBalanced - kInvertCompareAndLogic
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//    not           |           not           |
+//     |            |            |            |
+//     --> logic <--             --> logic <--
+//           |                         |
+//          not                        |
+//           ---------> logic <--------
+
+// kUnbalanced - kNoInvert
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//     --> logic <--             |            |
+//           |                   |            |
+//            --------> logic <--             |
+//                        |                   |
+//                         -----> logic <-----
+
+// kUnbalanced - kInvertCompare
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//    not           |           not           |
+//     |            |            |            |
+//     --> logic <--             |            |
+//           |                   |            |
+//            --------> logic <--             |
+//                        |                   |
+//                         -----> logic <-----
+
+// kUnbalanced - kInvertCompareDouble
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//    not           |           not           |
+//     |            |            |            |
+//    not           |           not           |
+//     |            |            |            |
+//     --> logic <--             |            |
+//           |                   |            |
+//            --------> logic <--             |
+//                        |                   |
+//                         -----> logic <-----
+
+// kUnbalanced - kInvertLogic
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//     --> logic <--             |            |
+//           |                   |            |
+//          not                  |            |
+//            --------> logic <--             |
+//                        |                   |
+//                       not                  |
+//                        |                   |
+//                         -----> logic <-----
+
+// kUnbalanced - kInvertLogicDouble
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//     --> logic <--             |            |
+//           |                   |            |
+//          not                  |            |
+//           |                   |            |
+//          not                  |            |
+//            --------> logic <--             |
+//                        |                   |
+//                       not                  |
+//                        |                   |
+//                       not                  |
+//                        |                   |
+//                         -----> logic <-----
+
+// kUnbalanced - kInvertCompareAndLogic
+// a       b    c       d    a        b   c       d
+// |       |    |       |    |        |   |       |
+// |       |    |       |    |        |   |       |
+// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-
+//     |            |            |            |
+//    not           |           not           |
+//     |            |            |            |
+//     --> logic <--             |            |
+//           |                   |            |
+//          not                  |            |
+//            --------> logic <--             |
+//                        |                   |
+//                       not                  |
+//                        |                   |
+//                         -----> logic <-----
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -448,6 +621,15 @@ pub const turboshaft_compare_combine_unittest_NumCompares_d0e20: u32 = 3 + 1;
 
 impl CombineCompares_4_u32 {
     pub const turboshaft_compare_combine_unittest_NumCompares_f6550: u32 = 4 + 1;
+
+    // a       b    c       d    a        b       NumInputs = 4
+    // |       |    |       |    |        |
+    // |       |    |       |    |        |
+    // -> cmp <-    -> cmp <-    -> cmp <-        NumCompares = 3
+    //     |            |            |
+    //     --> logic <--             |            ---------
+    //           |                   |            NumLogic = 2
+    //           ------> logic <-----             ---------
 
     #[inline]
     pub unsafe fn new_array_TurboshaftBinop_4(
@@ -5553,6 +5735,18 @@ impl TurboshaftCompareCombineTest_CombineCompareWord64Logic3ThirtyTwo_Test {
     }
 }
 
+/// a       b    b       a    a        b   b       a   a       b
+/// |       |    |       |    |        |   |       |   |       |
+/// |       |    |       |    |        |   |       |   |       |
+/// -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-   -> cmp <-
+///     |            |            |            |           |
+///     ---> and <---             |            |           |
+///           |                   |            |           |
+///            ---------> or <----             |           |
+///                        |                   |           |
+///                         ------> and <------            |
+///                                  |                     |
+///                                  --------> or <--------
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
@@ -5681,6 +5875,18 @@ impl TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test {
         TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftCompareCombineTest_CombineCompareMaxDepth_Test_VTABLE.0.0.slots as *const rt::Table;
+        // a       b    b       a    a        b   b       a   a       b
+        // |       |    |       |    |        |   |       |   |       |
+        // |       |    |       |    |        |   |       |   |       |
+        // -> cmp <-    -> cmp <-    -> cmp <-    -> cmp <-   -> cmp <-
+        //     |            |            |            |           |
+        //     ---> and <---             |            |           |
+        //           |                   |            |           |
+        //            ---------> or <----             |           |
+        //                        |                   |           |
+        //                         ------> and <------            |
+        //                                  |                     |
+        //                                  --------> or <--------
     }
 }
 

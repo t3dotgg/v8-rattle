@@ -25,59 +25,91 @@ pub struct wasm_limits_t {
     pub max: u32,
 }
 
+// Value Types
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_valtype_vec_t {
+    // Value Types
     pub size: usize,
+    // Value Types
     pub data: *mut *mut wasm_valtype_t,
 }
+
+// Function Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_functype_vec_t {
+    // Function Types
     pub size: usize,
+    // Function Types
     pub data: *mut *mut wasm_functype_t,
 }
+
+// Global Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_globaltype_vec_t {
+    // Global Types
     pub size: usize,
+    // Global Types
     pub data: *mut *mut wasm_globaltype_t,
 }
+
+// Table Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_tabletype_vec_t {
+    // Table Types
     pub size: usize,
+    // Table Types
     pub data: *mut *mut wasm_tabletype_t,
 }
+
+// Memory Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_memorytype_vec_t {
+    // Memory Types
     pub size: usize,
+    // Memory Types
     pub data: *mut *mut wasm_memorytype_t,
 }
+
+// Extern Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_externtype_vec_t {
+    // Extern Types
     pub size: usize,
+    // Extern Types
     pub data: *mut *mut wasm_externtype_t,
 }
+
+// Import Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_importtype_vec_t {
+    // Import Types
     pub size: usize,
+    // Import Types
     pub data: *mut *mut wasm_importtype_t,
 }
+
+// Export Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_exporttype_vec_t {
+    // Export Types
     pub size: usize,
+    // Export Types
     pub data: *mut *mut wasm_exporttype_t,
 }
 
@@ -128,6 +160,8 @@ pub struct wasm_extern_vec_t {
     pub size: usize,
     pub data: *mut *mut wasm_extern_t,
 }
+
+// Vectors
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -382,7 +416,7 @@ impl<T: Copy> vec<__Cr_unique_ptr_3dab3<T, destroyer>> {
         *ret = Self::wasm_new_usize_cf65f(size);
     }
 
-    // TODO(mvsc): MVSC requires this special case:
+    /// TODO(mvsc): MVSC requires this special case:
     #[inline]
     pub unsafe fn wasm_make_096d5(ret: *mut Self) { *ret = Self::wasm_new_usize_cf65f(0); }
 }
@@ -605,7 +639,7 @@ impl vec<*mut Extern> {
 }
 
 impl vec_unique_ptr_ValType_destroyer {
-    // TODO: This can't be used for e.g. vec<Val>
+    /// TODO: This can't be used for e.g. vec<Val>
     #[inline]
     pub unsafe fn deep_copy(ret: *mut Self, this: *const Self) {
         *ret = Self::wasm_new_usize_cf65f((*this).size_);
@@ -780,6 +814,8 @@ impl vec<*mut Extern> {
     }
 }
 
+// Ownership
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct destroyer {
@@ -919,11 +955,18 @@ pub unsafe fn make_own<T: Copy>(ptr: *mut T) -> __Cr_unique_ptr_3dab3<T, destroy
     __Cr_unique_ptr_3dab3::<T, destroyer>::new_165(ptr)
 }
 
+//
+// Runtime Environment
+
+// Configuration
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Config {
     pub _empty: u8,
 }
+
+// Engine
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -931,11 +974,18 @@ pub struct Engine {
     pub _empty: u8,
 }
 
+// Store
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Store {
     pub _empty: u8,
 }
+
+//
+// Type Representations
+
+// Type attributes
 
 pub type Mutability = u8;
 pub mod mutability {
@@ -954,6 +1004,8 @@ impl Limits {
     #[inline]
     pub unsafe fn new(min: u32, max: u32) -> Self { Self { min, max } }
 }
+
+// Value Types
 
 pub type ValKind = u8;
 pub mod val_kind {
@@ -979,6 +1031,8 @@ impl ValType {
     pub unsafe fn is_ref(this: *const Self) -> bool { is_ref(Self::kind(this)) }
 }
 
+// External Types
+
 pub type ExternKind = u8;
 pub mod extern_kind {
     pub const FUNC: u8 = 0;
@@ -993,11 +1047,15 @@ pub struct ExternType {
     pub _empty: u8,
 }
 
+// Function Types
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuncType {
     pub _empty: u8,
 }
+
+// Global Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1005,11 +1063,15 @@ pub struct GlobalType {
     pub _empty: u8,
 }
 
+// Table Types
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TableType {
     pub _empty: u8,
 }
+
+// Memory Types
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1023,17 +1085,26 @@ pub struct ImportType {
     pub _empty: u8,
 }
 
+// Export Types
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExportType {
     pub _empty: u8,
 }
 
+//
+// Runtime Objects
+
+// References
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Ref {
     pub _empty: u8,
 }
+
+// Values
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1227,11 +1298,15 @@ pub struct Module {
     pub _empty: u8,
 }
 
+// Shared objects
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Shared_Module {
     pub _empty: u8,
 }
+
+// Foreign Objects
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1245,11 +1320,15 @@ pub struct Extern {
     pub _empty: u8,
 }
 
+// Function Instances
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Func {
     pub _empty: u8,
 }
+
+// Global Instances
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1257,17 +1336,23 @@ pub struct Global {
     pub _empty: u8,
 }
 
+// Table Instances
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Table {
     pub _empty: u8,
 }
 
+// Memory Instances
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Memory {
     pub _empty: u8,
 }
+
+// Module Instances
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -44,6 +44,8 @@ pub unsafe fn exp2(x: f64) -> f64 {
             return set_exceptional(x);
         }
     }
+    // Now -1075 < x < -2^-54 or 2^-54 < x < 1024.
+
     // Range reduction:
     // Let x = k * 2^-N + dx
     // in which:
@@ -63,7 +65,7 @@ pub unsafe fn exp2(x: f64) -> f64 {
     let k_bits = bit_cast::<f64, usize>(&raw const k_biased);
     let hi = ((k_bits >> 19) as i32).wrapping_shr((13 + EXP_N_BITS) as u32);
     let idx = ((k_bits >> 32) as i32 & EXP_MASK) as u32;
-    let dx = multiply_add(kd, -EXP_SCALE_INV, x);
+    let dx = multiply_add(kd, -EXP_SCALE_INV, x); // exact
     let mut u = exact_mult_f64_27(dx, LOG_2.hi);
     u.lo = multiply_add(dx, LOG_2.lo, u.lo);
     exp2_eval(x, u, hi, idx, EXP2_ERR_D, std::ptr::null::<ExpBase192>())

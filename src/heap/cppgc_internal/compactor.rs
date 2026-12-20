@@ -32,31 +32,31 @@ use crate::src::heap::cppgc_internal::object_start_bitmap::ObjectStartBitmap;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_InternalScope};
 
-// Freelist size threshold that must be exceeded before compaction
-// should be considered.
+/// Freelist size threshold that must be exceeded before compaction
+/// should be considered.
 pub const kFreeListSizeThreshold: usize = 512 * kKB;
 
-// The real worker behind heap compaction, recording references to movable
-// objects ("slots".) When the objects end up being compacted and moved,
-// relocate() will adjust the slots to point to the new location of the
-// object along with handling references for interior pointers.
-//
-// The MovableReferences object is created and maintained for the lifetime
-// of one heap compaction-enhanced GC.
+/// The real worker behind heap compaction, recording references to movable
+/// objects ("slots".) When the objects end up being compacted and moved,
+/// relocate() will adjust the slots to point to the new location of the
+/// object along with handling references for interior pointers.
+///
+/// The MovableReferences object is created and maintained for the lifetime
+/// of one heap compaction-enhanced GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MovableReferences {
     pub heap_: *mut HeapBase,
-    // Map from movable reference (value) to its slot. Upon moving an object its
-    // slot pointing to it requires updating. Movable reference should currently
-    // have only a single movable reference to them registered.
+    /// Map from movable reference (value) to its slot. Upon moving an object its
+    /// slot pointing to it requires updating. Movable reference should currently
+    /// have only a single movable reference to them registered.
     pub movable_references_: unordered_map_const_void_ptr_void_ptr_ptr,
-    // Map of interior slots to their final location. Needs to be an ordered map
-    // as it is used to walk through slots starting at a given memory address.
-    // Requires log(n) lookup to make the early bailout reasonably fast.
-    //
-    // - The initial value for a given key is nullptr.
-    // - Upon moving an object this value is adjusted accordingly.
+    /// Map of interior slots to their final location. Needs to be an ordered map
+    /// as it is used to walk through slots starting at a given memory address.
+    /// Requires log(n) lookup to make the early bailout reasonably fast.
+    ///
+    /// - The initial value for a given key is nullptr.
+    /// - Upon moving an object this value is adjusted accordingly.
     pub interior_movable_references_: map_void_ptr_ptr_u8_ptr,
     pub heap_has_move_listeners_: bool,
 }
@@ -81,6 +81,7 @@ impl MovableReferences {
         (*this).heap_has_move_listeners_ = HeapBase::HasMoveListeners(heap);
     }
 
+    /// Adds a slot for compaction. Filters slots in dead objects.
     pub unsafe fn AddOrFilter(this: *mut Self, mut slot: *mut *const rt::c_void) {
         let slot_page =
             BasePage::internal_FromInnerAddress_HeapBase_ptr_void_ptr_5a1ea((*this).heap_, slot as *mut rt::c_void)
@@ -90,6 +91,12 @@ impl MovableReferences {
         if value.is_null() {
             return;
         }
+        // All slots and values are part of Oilpan's heap.
+        // - Slots may be contained within dead objects if e.g. the write barrier
+        //   registered the slot while backing itself has not been marked live in
+        //   time. Slots in dead objects are filtered below.
+        // - Values may only be contained in or point to live objects.
+
         let slot_header =
             BasePage::ObjectHeaderFromInnerAddress::<0>(slot_page, slot as *mut rt::c_void) as *const HeapObjectHeader;
         // Filter the slot since the object that contains the slot is dead.
@@ -145,6 +152,7 @@ impl MovableReferences {
         );
     }
 
+    /// Relocates a backing store |from| -> |to|.
     pub unsafe fn Relocate(this: *mut Self, from: *mut u8, to: *mut u8, size_including_header: usize) {
         if (*this).heap_has_move_listeners_ {
             HeapBase::CallMoveListeners(
@@ -198,10 +206,12 @@ impl MovableReferences {
                 slot = slot_location;
             }
         }
+        // Compaction is atomic so slot should not be updated during compaction.
         // Update the slots new value.
         *slot = to as *const rt::c_void;
     }
 
+    /// Relocates interior slots in a backing store that is moved |from| -> |to|.
     pub unsafe fn RelocateInteriorReferences(this: *mut Self, from: *mut u8, to: *mut u8, size: usize) {
         // |from| is a valid address for a slot.
         let mut interior_it = map_void_ptr_ptr_u8_ptr::lower_bound_void_ptr_ptr_ref(
@@ -259,12 +269,12 @@ impl MovableReferences {
 pub struct CompactionState {
     pub space_: *mut NormalPageSpace,
     pub movable_references_: *mut MovableReferences,
-    // Page into which compacted object will be written to.
+    /// Page into which compacted object will be written to.
     pub current_page_: *mut NormalPage,
-    // Offset into |current_page_| to the next free address.
+    /// Offset into |current_page_| to the next free address.
     pub used_bytes_in_current_page_: usize,
-    // Additional pages in the current space that can be used as compaction
-    // targets. Pages that remain available at the compaction can be released.
+    /// Additional pages in the current space that can be used as compaction
+    /// targets. Pages that remain available at the compaction can be released.
     pub available_pages_: __Cr_vector_NormalPage_ptr_9e04b,
 }
 
@@ -385,6 +395,7 @@ pub unsafe fn CompactPage(page: *mut NormalPage, compaction_state: *mut Compacti
         let header = header_address as *mut HeapObjectHeader;
         let size = HeapObjectHeader::AllocatedSize_0(header);
         if HeapObjectHeader::IsFree_0(header) {
+            // Unpoison the freelist entry so that we can compact into it as wanted.
             header_address = header_address.add(size);
             continue;
         }
@@ -396,9 +407,13 @@ pub unsafe fn CompactPage(page: *mut NormalPage, compaction_state: *mut Compacti
             header_address = header_address.add(size);
             continue;
         }
+        // Object is marked.
+
         if sticky_bits == sticky_bits::kDisabled {
             HeapObjectHeader::Unmark_0(header);
         }
+        // Potentially unpoison the live object as well as it is the source of
+        // the copy.
         {
             let unused_tmp_array_for_use_macro: [Use; 2] = [
                 Use::new::<*mut u8>(&mut HeapObjectHeader::ObjectStart(header)),
@@ -417,6 +432,32 @@ pub unsafe fn CompactSpace(
     sticky_bits: StickyBits,
 ) {
     FreeList::Clear(NormalPageSpace::free_list(space));
+    // Compaction generally follows Jonker's algorithm for fast garbage
+    // compaction. Compaction is performed in-place, sliding objects down over
+    // unused holes for a smaller heap page footprint and improved locality. A
+    // "compaction pointer" is consequently kept, pointing to the next available
+    // address to move objects down to. It will belong to one of the already
+    // compacted pages for this space, but as compaction proceeds, it will not
+    // belong to the same page as the one being currently compacted.
+    //
+    // The compaction pointer is represented by the
+    // |(current_page_, used_bytes_in_current_page_)| pair, with
+    // |used_bytes_in_current_page_| being the offset into |current_page_|, making
+    // up the next available location. When the compaction of an arena page causes
+    // the compaction pointer to exhaust the current page it is compacting into,
+    // page compaction will advance the current page of the compaction
+    // pointer, as well as the allocation point.
+    //
+    // By construction, the page compaction can be performed without having
+    // to allocate any new pages. So to arrange for the page compaction's
+    // supply of freed, available pages, we chain them together after each
+    // has been "compacted from". The page compaction will then reuse those
+    // as needed, and once finished, the chained, available pages can be
+    // released back to the OS.
+    //
+    // To ease the passing of the compaction state when iterating over an
+    // arena's pages, package it up into a |CompactionState|.
+
     rt::local!(pages, vector_BasePage_ptr);
     BaseSpace::RemoveAllPages(pages, space as *mut BaseSpace);
     let _pages = rt::guard(pages);
@@ -431,6 +472,7 @@ pub unsafe fn CompactSpace(
         CompactPage(NormalPage::internal_From_BasePage_ptr_53d57(page), &raw mut compaction_state, sticky_bits);
     }
     CompactionState::FinishCompactingSpace(&raw mut compaction_state);
+    // Sweeping will verify object start bitmap of compacted space.
 }
 
 pub unsafe fn UpdateHeapResidency(spaces: *const vector_NormalPageSpace_ptr) -> usize {
@@ -486,6 +528,8 @@ impl Compactor {
             || (marking_type == heap_marking_type::kAtomic
                 && stack_state == embedder_stack_state::kMayContainHeapPointers)
         {
+            // The following check ensures that tests that want to test compaction are
+            // not interrupted by garbage collections that cannot use compaction.
             return false;
         }
         if (*this).enable_for_next_gc_for_testing_ {
@@ -523,6 +567,8 @@ impl Compactor {
         (*this).is_enabled_ = false;
     }
 
+    /// Returns whether spaces need to be processed by the Sweeper after
+    /// compaction.
     pub unsafe fn CompactSpacesIfEnabled(this: *mut Self) -> SweepingConfig_CompactableSpaceHandling {
         if (*this).is_cancelled_ && (*this).compaction_worklists_.to_bool() {
             Worklist::<*mut *const rt::c_void, 256>::Clear(CompactionWorklists::movable_slots_worklist(
@@ -574,7 +620,7 @@ impl Compactor {
 #[derive(Clone, Copy)]
 pub struct Compactor {
     pub heap_: *mut RawHeap,
-    // Compactor does not own the compactable spaces. The heap owns all spaces.
+    /// Compactor does not own the compactable spaces. The heap owns all spaces.
     pub compactable_spaces_: vector_NormalPageSpace_ptr,
     pub compaction_worklists_: unique_ptr_CompactionWorklists,
     pub is_enabled_: bool,

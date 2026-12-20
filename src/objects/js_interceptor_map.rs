@@ -17,6 +17,10 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::{TaggedMember_Cell, TaggedMember_InterceptorInfo};
 
 impl JSInterceptorMap {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn named_interceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject> {
         (*this).named_interceptor_.internal_load_const_2c95f()
@@ -99,6 +103,7 @@ impl JSInterceptorMap {
 }
 
 impl Map {
+    /// Retrieve interceptors.
     #[inline]
     pub unsafe fn GetNamedInterceptor(this: *const Self) -> internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject> {
         let interceptor_info = JSInterceptorMap::named_interceptor(

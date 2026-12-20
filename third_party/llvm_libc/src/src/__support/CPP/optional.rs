@@ -10,26 +10,27 @@
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::utility::in_place::{in_place, in_place_t};
 
-// Trivial nullopt_t struct.
+/// Trivial nullopt_t struct.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct nullopt_t {
     pub _empty: u8,
 }
 
+/// nullopt that can be used and returned.
 pub const nullopt: nullopt_t = nullopt_t { _empty: 0 };
 
-// This is very simple implementation of the std::optional class. It makes
-// several assumptions that the underlying type is trivially constructible,
-// copyable, or movable.
+/// This is very simple implementation of the std::optional class. It makes
+/// several assumptions that the underlying type is trivially constructible,
+/// copyable, or movable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct optional_f64 {
     pub storage: optional_f64_OptionalStorage_f64_0,
 }
 
-// The only difference is that this type U doesn't have a nontrivial
-// destructor.
+/// The only difference is that this type U doesn't have a nontrivial
+/// destructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct optional_f64_OptionalStorage_f64_0 {

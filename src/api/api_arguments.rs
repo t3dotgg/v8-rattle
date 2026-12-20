@@ -47,6 +47,8 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
 impl PropertyCallbackArguments {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn GetReturnValue<T: Copy>(this: *const Self) -> Handle<T> {
         // Check the ReturnValue.
         let slot = Self::slot_at(this, Self::kReturnValueIndex);
@@ -56,14 +58,14 @@ impl PropertyCallbackArguments {
         )
     }
 
-    // TODO(ishell): cleanup this hack by embedding the PropertyCallbackInfo
-    // into PropertyCallbackArguments object.
+    /// TODO(ishell): cleanup this hack by embedding the PropertyCallbackInfo
+    /// into PropertyCallbackArguments object.
     #[inline]
     pub unsafe fn GetPropertyCallbackInfo<T: Copy>(this: *mut Self) -> *const PropertyCallbackInfo<T> {
         &raw mut (*this).values_[0] as *const PropertyCallbackInfo<T>
     }
 
-    // Returns InterceptorInfo stored in v8::PropertyCallbackInfo<T>.
+    /// Returns InterceptorInfo stored in v8::PropertyCallbackInfo<T>.
     #[inline]
     pub unsafe fn GetInterceptorInfo<T: Copy>(info: *const PropertyCallbackInfo<T>) -> DirectHandle<InterceptorInfo> {
         internal_Cast_T_SourceLocation_520_cef79::<Object, InterceptorInfo>(
@@ -75,14 +77,14 @@ impl PropertyCallbackArguments {
         )
     }
 
-    // Returns whether given v8::PropertyCallbackInfo<T> object is named/indexed.
+    /// Returns whether given v8::PropertyCallbackInfo<T> object is named/indexed.
     #[inline]
     pub unsafe fn IsNamed<T: Copy, const N: u32>(info: *const PropertyCallbackInfo<T>) -> bool {
         PropertyCallbackInfo::<T>::IsNamed::<N>(info)
     }
 
-    // Returns property name stored in v8::PropertyCallbackInfo<T> (for named
-    // accessors/interceptors).
+    /// Returns property name stored in v8::PropertyCallbackInfo<T> (for named
+    /// accessors/interceptors).
     #[inline]
     pub unsafe fn GetPropertyName<T: Copy>(info: *const PropertyCallbackInfo<T>) -> DirectHandle<Name> {
         internal_Cast_T_SourceLocation_520_cef79::<Object, Name>(
@@ -91,12 +93,15 @@ impl PropertyCallbackArguments {
         )
     }
 
+    /// Returns true if it's an arguments object for named callback, otherwise
+    /// it's one for an indexed callback.
     #[inline]
     pub unsafe fn is_named(this: *const Self) -> bool {
         let frame_type = Smi::ToInt(Tagged_Object::new_usize((*this).values_[2]));
         frame_type == StackFrame::API_NAMED_ACCESSOR_EXIT as i32
     }
 
+    /// Set property key and a respective frame type (named vs. indexed).
     #[inline]
     pub unsafe fn set_property_key_Tagged_Name(this: *mut Self, name: internal_Tagged_c3d49<Name, Tagged_HeapObject>) {
         (*this).values_[0] = HeapObject::ptr(name.op_arrow() as *const HeapObject);
@@ -120,6 +125,7 @@ impl PropertyCallbackArguments {
 }
 
 impl FunctionCallbackArguments {
+    /// Arguments for [[Call]] operation.
     #[inline]
     pub unsafe fn ctor_usize(
         this: *mut Self,
@@ -162,6 +168,7 @@ impl FunctionCallbackArguments {
         );
     }
 
+    /// Arguments for [[Construct]] operation.
     #[inline]
     pub unsafe fn ctor_usize_Tagged_HeapObject(
         this: *mut Self,
@@ -239,6 +246,8 @@ impl FunctionCallbackArguments {
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base.ptr();
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kContextIndex as isize) =
             Isolate::context(isolate).base.base.ptr();
+        // Make sure the Isolate slot is safe to visit by GC (Isolate pointer
+        // is guaranteed to be page aligned).
         // Initialize JS arguments part.
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex as isize) =
             receiver.base.ptr();
@@ -283,6 +292,8 @@ impl FunctionCallbackArguments {
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base.ptr();
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kContextIndex as isize) =
             Isolate::context(isolate).base.base.ptr();
+        // Make sure the Isolate slot is safe to visit by GC (Isolate pointer
+        // is guaranteed to be page aligned).
         // Initialize JS arguments part.
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex as isize) =
             receiver.base.ptr();
@@ -328,6 +339,8 @@ impl FunctionCallbackArguments {
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base.ptr();
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kContextIndex as isize) =
             Isolate::context(isolate).base.base.ptr();
+        // Make sure the Isolate slot is safe to visit by GC (Isolate pointer
+        // is guaranteed to be page aligned).
         // Initialize JS arguments part.
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex as isize) =
             receiver.base.ptr();
@@ -373,6 +386,8 @@ impl FunctionCallbackArguments {
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base.ptr();
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kContextIndex as isize) =
             Isolate::context(isolate).base.base.ptr();
+        // Make sure the Isolate slot is safe to visit by GC (Isolate pointer
+        // is guaranteed to be page aligned).
         // Initialize JS arguments part.
         *values.offset(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex as isize) =
             receiver.base.ptr();
@@ -391,6 +406,11 @@ impl FunctionCallbackArguments {
         Relocatable::dtor(this as *mut Relocatable);
     }
 
+    /// Performs [[Call]] of [[Construct]] operation for a given function
+    /// and new_target.
+    /// Exception is supposed to be checked by the caller.
+    /// It explicitly returns raw value in order to enforce the caller to create
+    /// a handle if necessary.
     #[inline]
     pub unsafe fn CallOrConstruct(
         this: *mut Self,
@@ -432,6 +452,12 @@ impl FunctionCallbackArguments {
 }
 
 impl PropertyCallbackArguments {
+    /// This constructor leaves kPropertyKeyIndex, kReturnValueIndex and
+    /// kCallbackInfoIndex slots uninitialized in order to let them be
+    /// initialized by the subsequent CallXXX(..) and avoid double initialization.
+    /// As a consequence, there must be no GC call between this constructor and
+    /// CallXXX(..). In debug mode these slots are zapped, so GC should be able
+    /// to detect misuse of this object.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -472,11 +498,18 @@ impl PropertyCallbackArguments {
     ) {
         (*this).values_[5] = isolate as usize;
         (*this).values_[8] = holder.base.base.ptr();
+        // Make sure the Isolate slot is safe to visit by GC (Isolate pointer
+        // is guaranteed to be page aligned).
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Relocatable::dtor(this as *mut Relocatable); }
 
+    /// Converts the result of Setter/Definer/Deleter interceptor callback to
+    /// Maybe<InterceptorResult>.
+    /// Currently, in certain scenarios the actual boolean result returned by
+    /// the Setter/Definer operation is ignored and thus we don't need to process
+    /// the actual return value.
     #[inline]
     pub unsafe fn GetBooleanReturnValue(
         this: *mut Self,
@@ -491,6 +524,7 @@ impl PropertyCallbackArguments {
             return v8_Nothing_135_38e2d();
         }
         if intercepted == intercepted::kNo {
+            // Not intercepted, there must be no side effects including exceptions.
             return v8_Just_T_148_b0ff5::<InterceptorResult>(interceptor_result::kNotIntercepted);
         }
         if ignore_return_value {
@@ -505,6 +539,10 @@ impl PropertyCallbackArguments {
         })
     }
 
+    // -------------------------------------------------------------------------
+    // Named Interceptor callbacks.
+
+    /// Returns JSArray-like object with property names or undefined.
     #[inline]
     pub unsafe fn CallNamedEnumerator(
         this: *mut Self,
@@ -514,7 +552,12 @@ impl PropertyCallbackArguments {
         Self::CallPropertyEnumerator(this, isolate, interceptor)
     }
 
-    // TODO(ishell): return std::optional<PropertyAttributes>.
+    // -------------------------------------------------------------------------
+    // Named Interceptor Callbacks
+
+    /// Empty handle means that the request was not intercepted.
+    /// Pending exception handling should be done by the caller.
+    /// TODO(ishell): return std::optional<PropertyAttributes>.
     #[inline]
     pub unsafe fn CallNamedQuery(
         this: *mut Self,
@@ -594,6 +637,8 @@ impl PropertyCallbackArguments {
         DirectHandle::<JSAny>::internal_new_T_674_f08ef(Self::GetReturnValue::<JSAny>(this))
     }
 
+    /// Empty handle means that the request was not intercepted.
+    /// Pending exception handling should be done by the caller.
     #[inline]
     pub unsafe fn CallNamedDescriptor(
         this: *mut Self,
@@ -634,6 +679,10 @@ impl PropertyCallbackArguments {
         Self::GetReturnValue::<JSAny>(this)
     }
 
+    /// Calls Setter/Definer/Deleter callback and returns whether the request
+    /// was intercepted.
+    /// Pending exception handling and interpretation of the result should be
+    /// done by the caller using GetBooleanReturnValue(..).
     #[inline]
     pub unsafe fn CallNamedSetter(
         this: *mut Self,
@@ -761,6 +810,10 @@ impl PropertyCallbackArguments {
         intercepted
     }
 
+    // -------------------------------------------------------------------------
+    // Indexed Interceptor callbacks.
+
+    /// Returns JSArray-like object with property names or undefined.
     #[inline]
     pub unsafe fn CallIndexedEnumerator(
         this: *mut Self,
@@ -770,7 +823,12 @@ impl PropertyCallbackArguments {
         Self::CallPropertyEnumerator(this, isolate, interceptor)
     }
 
-    // TODO(ishell): return std::optional<PropertyAttributes>.
+    // -------------------------------------------------------------------------
+    // Indexed Interceptor Callbacks
+
+    /// Empty handle means that the request was not intercepted.
+    /// Pending exception handling should be done by the caller.
+    /// TODO(ishell): return std::optional<PropertyAttributes>.
     #[inline]
     pub unsafe fn CallIndexedQuery(
         this: *mut Self,
@@ -850,6 +908,8 @@ impl PropertyCallbackArguments {
         DirectHandle::<JSAny>::internal_new_T_674_f08ef(Self::GetReturnValue::<JSAny>(this))
     }
 
+    /// Empty handle means that the request was not intercepted.
+    /// Pending exception handling should be done by the caller.
     #[inline]
     pub unsafe fn CallIndexedDescriptor(
         this: *mut Self,
@@ -890,6 +950,10 @@ impl PropertyCallbackArguments {
         Self::GetReturnValue::<JSAny>(this)
     }
 
+    /// Calls Setter/Definer/Deleter callback and returns whether the request
+    /// was intercepted.
+    /// Pending exception handling and interpretation of the result should be
+    /// done by the caller using GetBooleanReturnValue(..).
     #[inline]
     pub unsafe fn CallIndexedSetter(
         this: *mut Self,
@@ -1013,6 +1077,7 @@ impl PropertyCallbackArguments {
         intercepted
     }
 
+    /// Returns JSArray-like object with property names or undefined.
     #[inline]
     pub unsafe fn CallPropertyEnumerator(
         this: *mut Self,
@@ -1066,6 +1131,7 @@ impl PropertyCallbackArguments {
         )
     }
 
+    /// Pending exception handling should be done by the caller.
     #[inline]
     pub unsafe fn CallIndexedIndexOf(
         this: *mut Self,
@@ -1113,6 +1179,7 @@ impl PropertyCallbackArguments {
         )
     }
 
+    /// Pending exception handling should be done by the caller.
     #[inline]
     pub unsafe fn CallIndexedIterableToList(
         this: *mut Self,
@@ -1149,6 +1216,15 @@ impl PropertyCallbackArguments {
         DirectHandle::<JSAny>::internal_new_T_674_f08ef(Self::GetReturnValue::<JSAny>(this))
     }
 
+    // -------------------------------------------------------------------------
+    // Accessor Callbacks
+
+    // -------------------------------------------------------------------------
+    // Accessors
+
+    /// Returns the result of [[Get]] operation or throws an exception.
+    /// In case of exception empty handle is returned.
+    /// TODO(ishell, 328490288): stop returning empty handles.
     #[inline]
     pub unsafe fn CallAccessorGetter(
         this: *mut Self,
@@ -1193,6 +1269,7 @@ impl PropertyCallbackArguments {
         DirectHandle::<JSAny>::internal_new_T_674_f08ef(Self::GetReturnValue::<JSAny>(this))
     }
 
+    /// Returns the result of [[Set]] operation or throws an exception.
     #[inline]
     pub unsafe fn CallAccessorSetter(
         this: *mut Self,
@@ -1320,14 +1397,14 @@ impl PropertyCallbackArguments {
     }
 }
 
-// This class also serves as a side effects detection scope (JavaScript code
-// execution). It is used for ensuring correctness of the interceptor callback
-// implementations. The idea is that the interceptor callback that does not
-// intercept an operation must not produce side effects. If the callback
-// signals that it has handled the operation (by either returning a respective
-// result or by throwing an exception) then the AcceptSideEffects() method
-// must be called to "accept" the side effects that have happened during the
-// lifetime of the PropertyCallbackArguments object.
+/// This class also serves as a side effects detection scope (JavaScript code
+/// execution). It is used for ensuring correctness of the interceptor callback
+/// implementations. The idea is that the interceptor callback that does not
+/// intercept an operation must not produce side effects. If the callback
+/// signals that it has handled the operation (by either returning a respective
+/// result or by throwing an exception) then the AcceptSideEffects() method
+/// must be called to "accept" the side effects that have happened during the
+/// lifetime of the PropertyCallbackArguments object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyCallbackArguments {
@@ -1379,7 +1456,7 @@ impl PropertyCallbackArguments {
 
     pub const kValueIndex: i32 = PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kValueIndex as i32;
 
-    // Returns AccessorInfo stored in v8::PropertyCallbackInfo<T>.
+    /// Returns AccessorInfo stored in v8::PropertyCallbackInfo<T>.
     #[inline]
     pub unsafe fn GetAccessorInfo_Value(info: *const PropertyCallbackInfo<Value>) -> DirectHandle<AccessorInfo> {
         internal_Cast_T_SourceLocation_520_cef79::<Object, AccessorInfo>(
@@ -1391,8 +1468,8 @@ impl PropertyCallbackArguments {
         )
     }
 
-    // Returns property index stored in v8::PropertyCallbackInfo<T> (for indexed
-    // interceptors).
+    /// Returns property index stored in v8::PropertyCallbackInfo<T> (for indexed
+    /// interceptors).
     #[inline]
     pub unsafe fn GetPropertyIndex_Value(info: *const PropertyCallbackInfo<Value>) -> u32 {
         (*(info as *mut PropertyCallbackInfo<Value>)).args_[0] as u32
@@ -1400,6 +1477,8 @@ impl PropertyCallbackArguments {
 
     #[inline]
     pub unsafe fn slot_at(this: *const Self, index: i32) -> FullObjectSlot {
+        // This allows index == kFullArgsLength so "one past the end" slots
+        // can be retrieved for iterating purposes.
         FullObjectSlot::new_usize_ptr((&raw const (*this).values_ as *const usize).offset(index as isize))
     }
 }
@@ -1408,7 +1487,7 @@ impl PropertyCallbackArguments {
 #[derive(Clone, Copy)]
 pub struct FunctionCallbackArguments {
     pub base: Relocatable,
-    // This default size is enough for passing up to 4 JS arguments.
+    /// This default size is enough for passing up to 4 JS arguments.
     pub values_: SmallVector_usize_16,
 }
 
@@ -1447,8 +1526,8 @@ impl FunctionCallbackArguments {
     pub const kFirstJSArgumentIndex: i32 =
         FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex;
 
-    // Unofficial way of getting target FunctionTemplateInfo from
-    // v8::FunctionCallbackInfo<T>.
+    /// Unofficial way of getting target FunctionTemplateInfo from
+    /// v8::FunctionCallbackInfo<T>.
     #[inline]
     pub unsafe fn GetTarget_Value(info: *const FunctionCallbackInfo<Value>) -> Tagged_Object {
         Tagged_Object::new_usize(
@@ -1462,6 +1541,8 @@ impl FunctionCallbackArguments {
         // Shift index to accommodate for unconditionally allocated "optional" part.
         index = index
             .wrapping_add(FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kOptionalArgsLength as u32);
+        // This allows index == values_.size() so "one past the end" slots
+        // can be retrieved for iterating purposes.
         // Don't use operator[] because it doesn't allow one past end index.
         FullObjectSlot::new_usize_ptr(
             SmallVector_usize_16::data_const(&raw const (*this).values_).offset(index as isize),

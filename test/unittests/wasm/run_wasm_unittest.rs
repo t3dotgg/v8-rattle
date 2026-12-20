@@ -224,6 +224,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// for even shorter tests.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmTest_RunWasmLiftoff_Int32Const_Test {
@@ -265,9 +267,14 @@ impl RunWasmTest_RunWasmLiftoff_Int32Const_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmTest_RunWasmLiftoff_Int32Const_Test_VTABLE.0.0.slots as *const rt::Table;
+        // for even shorter tests.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_Int32Const(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // for even shorter tests.
+
+        RunWasm_Int32Const(test_execution_tier::kLiftoff);
+    }
 }
 
 pub static RunWasmTest_RunWasmLiftoff_Int32Const_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
@@ -364,9 +371,14 @@ impl RunWasmTest_RunWasmTurbofan_Int32Const_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmTest_RunWasmTurbofan_Int32Const_Test_VTABLE.0.0.slots as *const rt::Table;
+        // for even shorter tests.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_Int32Const(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // for even shorter tests.
+
+        RunWasm_Int32Const(test_execution_tier::kTurbofan);
+    }
 }
 
 pub static RunWasmTest_RunWasmTurbofan_Int32Const_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
@@ -3135,9 +3147,9 @@ pub unsafe fn propagate_f32_binop_nan(lhs: Float32, rhs: Float32) -> __Cr_option
     __Cr_optional_15d95::<Float32>::__Cr_new_0c043()
 }
 
-// Compute the expected result of a float binop.
-// The Wasm spec is pretty relaxed on this, but we want a deterministic result,
-// in particular to be able to do differential fuzzing across tiers.
+/// Compute the expected result of a float binop.
+/// The Wasm spec is pretty relaxed on this, but we want a deterministic result,
+/// in particular to be able to do differential fuzzing across tiers.
 pub unsafe fn f32_add_result(lhs: Float32, rhs: Float32) -> Float32 {
     let mut maybe_nan = propagate_f32_binop_nan(lhs, rhs);
     if maybe_nan.__Cr_to_bool_const_b2e93() {
@@ -3193,6 +3205,7 @@ pub unsafe fn f32_div_result_plain(p0: u32, p1: u32) -> Float32 {
 }
 
 pub unsafe fn TestF32BinopOnConsts(tier: TestExecutionTier, opcode: u8, expected_fn: base_FunctionRef_fn_50d3d) {
+    // Floating point inputs.
     let range_1 = ValueHelper::float32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
         let range_2 = ValueHelper::float32_vector();
@@ -3230,6 +3243,7 @@ pub unsafe fn TestF32BinopOnConsts(tier: TestExecutionTier, opcode: u8, expected
             rt::check!(_cmp, V8_Fatal, c"FloatWrapper(expected.get_scalar()) == FloatWrapper(r.Call())");
         }
     }
+    // Integer inputs.
     let range_3 = ValueHelper::uint32_vector();
     for i in rt::values(range_3.begin(), range_3.end()) {
         let range_4 = ValueHelper::uint32_vector();
@@ -3262,10 +3276,12 @@ pub unsafe fn TestF32BinopOnConsts(tier: TestExecutionTier, opcode: u8, expected
                 },
             );
             let expected = expected_fn.call_Float32(Float32::FromBits(i), Float32::FromBits(j));
-            let a_2 = Float32::FromBits(wasm_CommonWasmRunner_43501::<u32>::wasm_Call_d6b87(
-                r as *mut wasm_CommonWasmRunner_43501<u32>,
-            ));
-            let _cmp = CmpEQImpl_Float32_ref_Float32_ref(expected, a_2);
+            let _cmp = CmpEQImpl_Float32_ref_Float32_ref(
+                expected,
+                Float32::FromBits(wasm_CommonWasmRunner_43501::<u32>::wasm_Call_d6b87(
+                    r as *mut wasm_CommonWasmRunner_43501<u32>,
+                )),
+            );
             rt::check!(_cmp, V8_Fatal, c"expected == Float32::FromBits(r.Call())");
         }
     }
@@ -3325,18 +3341,21 @@ pub unsafe fn TestF32BinopOnParams(tier: TestExecutionTier, opcode: u8, expected
         let range_4 = ValueHelper::uint32_vector();
         for j in rt::values(range_4.begin(), range_4.end()) {
             let expected = expected_fn.call_Float32(Float32::FromBits(i), Float32::FromBits(j));
-            let a_2 = Float32::FromBits(CommonWasmRunner_u32_u32_u32::wasm_Call_u32_u32_9e937(
-                r2 as *mut CommonWasmRunner_u32_u32_u32,
-                i,
-                j,
-            ));
-            let _cmp = CmpEQImpl_Float32_ref_Float32_ref(expected, a_2);
+            let _cmp = CmpEQImpl_Float32_ref_Float32_ref(
+                expected,
+                Float32::FromBits(CommonWasmRunner_u32_u32_u32::wasm_Call_u32_u32_9e937(
+                    r2 as *mut CommonWasmRunner_u32_u32_u32,
+                    i,
+                    j,
+                )),
+            );
             rt::check!(_cmp, V8_Fatal, c"expected == Float32::FromBits(r2.Call(i, j))");
         }
     }
 }
 
 pub unsafe fn TestF32BinopOnConstAndParam(tier: TestExecutionTier, opcode: u8, expected_fn: base_FunctionRef_fn_50d3d) {
+    // Floating point inputs.
     let range_1 = ValueHelper::float32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
         rt::local!(r, wasm_WasmRunner_97b6d<f32, f32>);
@@ -3372,6 +3391,7 @@ pub unsafe fn TestF32BinopOnConstAndParam(tier: TestExecutionTier, opcode: u8, e
             rt::check!(_cmp, V8_Fatal, c"FloatWrapper(expected.get_scalar()) == FloatWrapper(r.Call(j))");
         }
     }
+    // Integer inputs.
     let range_3 = ValueHelper::uint32_vector();
     for i in rt::values(range_3.begin(), range_3.end()) {
         rt::local!(r, wasm_WasmRunner_97b6d<u32, u32>);
@@ -3400,17 +3420,20 @@ pub unsafe fn TestF32BinopOnConstAndParam(tier: TestExecutionTier, opcode: u8, e
         let range_4 = ValueHelper::uint32_vector();
         for j in rt::values(range_4.begin(), range_4.end()) {
             let expected = expected_fn.call_Float32(Float32::FromBits(i), Float32::FromBits(j));
-            let a_2 = Float32::FromBits(wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_Call_u32_0db4a(
-                r as *mut wasm_CommonWasmRunner_ed68f<u32, u32>,
-                j,
-            ));
-            let _cmp = CmpEQImpl_Float32_ref_Float32_ref(expected, a_2);
+            let _cmp = CmpEQImpl_Float32_ref_Float32_ref(
+                expected,
+                Float32::FromBits(wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_Call_u32_0db4a(
+                    r as *mut wasm_CommonWasmRunner_ed68f<u32, u32>,
+                    j,
+                )),
+            );
             rt::check!(_cmp, V8_Fatal, c"expected == Float32::FromBits(r.Call(j))");
         }
     }
 }
 
 pub unsafe fn TestF32BinopOnParamAndConst(tier: TestExecutionTier, opcode: u8, expected_fn: base_FunctionRef_fn_50d3d) {
+    // Floating point inputs.
     let range_1 = ValueHelper::float32_vector();
     for j in rt::values(range_1.begin(), range_1.end()) {
         rt::local!(r, wasm_WasmRunner_97b6d<f32, f32>);
@@ -3446,6 +3469,7 @@ pub unsafe fn TestF32BinopOnParamAndConst(tier: TestExecutionTier, opcode: u8, e
             rt::check!(_cmp, V8_Fatal, c"FloatWrapper(expected.get_scalar()) == FloatWrapper(r.Call(i))");
         }
     }
+    // Integer inputs.
     let range_3 = ValueHelper::uint32_vector();
     for j in rt::values(range_3.begin(), range_3.end()) {
         rt::local!(r, wasm_WasmRunner_97b6d<u32, u32>);
@@ -3474,11 +3498,13 @@ pub unsafe fn TestF32BinopOnParamAndConst(tier: TestExecutionTier, opcode: u8, e
         let range_4 = ValueHelper::uint32_vector();
         for i in rt::values(range_4.begin(), range_4.end()) {
             let expected = expected_fn.call_Float32(Float32::FromBits(i), Float32::FromBits(j));
-            let a_2 = Float32::FromBits(wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_Call_u32_0db4a(
-                r as *mut wasm_CommonWasmRunner_ed68f<u32, u32>,
-                i,
-            ));
-            let _cmp = CmpEQImpl_Float32_ref_Float32_ref(expected, a_2);
+            let _cmp = CmpEQImpl_Float32_ref_Float32_ref(
+                expected,
+                Float32::FromBits(wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_Call_u32_0db4a(
+                    r as *mut wasm_CommonWasmRunner_ed68f<u32, u32>,
+                    i,
+                )),
+            );
             rt::check!(_cmp, V8_Fatal, c"expected == Float32::FromBits(r.Call(i))");
         }
     }
@@ -7082,8 +7108,8 @@ pub unsafe fn RunWasm_Float64Add(execution_tier: TestExecutionTier) {
     rt::check!(_cmp, V8_Fatal, c"57 == r.Call()");
 }
 
-// clang-format messes up the FOR_INT32_INPUTS macros.
-// clang-format off
+/// clang-format messes up the FOR_INT32_INPUTS macros.
+/// clang-format off
 pub unsafe fn TestInt32Binop_i32(
     execution_tier: TestExecutionTier,
     opcode: WasmOpcode,
@@ -17918,11 +17944,11 @@ pub unsafe fn RunWasm_IfElse_P(execution_tier: TestExecutionTier) {
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
             __begin_: &[
-                kExprLocalGet as u8,
+                /* -- */ kExprLocalGet as u8,
                 0,
                 kExprIf as u8,
                 kI32Code,
-                kExprI32Const as u8,
+                /* -- */ kExprI32Const as u8,
                 (11i32 & ((1 << 7) - 1)) as u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
@@ -17931,7 +17957,7 @@ pub unsafe fn RunWasm_IfElse_P(execution_tier: TestExecutionTier) {
             ] as *const [u8; 10] as *const u8,
             __size_: 10,
         },
-    );
+    ); // --
     let range_1 = ValueHelper::int32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
         let expected: i32 = if i != 0 { 11 } else { 22 };
@@ -19565,11 +19591,11 @@ pub unsafe fn RunWasm_IfElse_Unreachable1(execution_tier: TestExecutionTier) {
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
             __begin_: &[
-                kExprI32Const as u8,
+                /* -- */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprIf as u8,
                 kI32Code,
-                kExprUnreachable as u8,
+                /* -- */ kExprUnreachable as u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
                 (27i32 & ((1 << 7) - 1)) as u8,
@@ -19577,7 +19603,7 @@ pub unsafe fn RunWasm_IfElse_Unreachable1(execution_tier: TestExecutionTier) {
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
         },
-    );
+    ); // --
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         27,
         wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>),
@@ -19795,11 +19821,11 @@ pub unsafe fn RunWasm_IfElse_Unreachable2(execution_tier: TestExecutionTier) {
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
             __begin_: &[
-                kExprI32Const as u8,
+                /* -- */ kExprI32Const as u8,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kExprIf as u8,
                 kI32Code,
-                kExprI32Const as u8,
+                /* -- */ kExprI32Const as u8,
                 (28i32 & ((1 << 7) - 1)) as u8,
                 kExprElse as u8,
                 kExprUnreachable as u8,
@@ -19807,7 +19833,7 @@ pub unsafe fn RunWasm_IfElse_Unreachable2(execution_tier: TestExecutionTier) {
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
         },
-    );
+    ); // --
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         28,
         wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>),
@@ -25780,7 +25806,7 @@ pub unsafe fn RunWasm_Regression_660262(execution_tier: TestExecutionTier) {
             ] as *const [u8; 11] as *const u8,
             __size_: 11,
         },
-    );
+    ); // entries=0
     wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>);
 }
 
@@ -29174,6 +29200,8 @@ pub unsafe fn RunWasm_F32ReinterpretI32(execution_tier: TestExecutionTier) {
     }
 }
 
+// Do not run this test in a simulator because of signalling NaN issues on ia32.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmTest_RunWasmLiftoff_SignallingNanSurvivesI32ReinterpretF32_Test {
@@ -29218,9 +29246,12 @@ impl RunWasmTest_RunWasmLiftoff_SignallingNanSurvivesI32ReinterpretF32_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmTest_RunWasmLiftoff_SignallingNanSurvivesI32ReinterpretF32_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Do not run this test in a simulator because of signalling NaN issues on ia32.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Do not run this test in a simulator because of signalling NaN issues on ia32.
+
         RunWasm_SignallingNanSurvivesI32ReinterpretF32(test_execution_tier::kLiftoff);
     }
 }
@@ -29325,9 +29356,12 @@ impl RunWasmTest_RunWasmTurbofan_SignallingNanSurvivesI32ReinterpretF32_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmTest_RunWasmTurbofan_SignallingNanSurvivesI32ReinterpretF32_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Do not run this test in a simulator because of signalling NaN issues on ia32.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Do not run this test in a simulator because of signalling NaN issues on ia32.
+
         RunWasm_SignallingNanSurvivesI32ReinterpretF32(test_execution_tier::kTurbofan);
     }
 }
@@ -29400,6 +29434,7 @@ pub unsafe fn RunWasm_SignallingNanSurvivesI32ReinterpretF32(execution_tier: Tes
             __size_: 6,
         },
     );
+    // This is a signalling nan.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0x7FA00000,
         wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>),
@@ -29625,9 +29660,9 @@ pub unsafe fn RunWasm_LoadMaxUint32Offset(execution_tier: TestExecutionTier) {
             __begin_: &[
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                LoadStoreOpcodeOf(MachineType::Int32(), false) as u8,
+                LoadStoreOpcodeOf(/* type */ MachineType::Int32(), false) as u8,
                 0,
-                ((0xFFFFFFFFu32 & ((1 << 7) - 1)) | 0x80) as u8,
+                /* offset */ ((0xFFFFFFFFu32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0xFFFFFFFFu32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0xFFFFFFFFu32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0xFFFFFFFFu32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -29635,7 +29670,7 @@ pub unsafe fn RunWasm_LoadMaxUint32Offset(execution_tier: TestExecutionTier) {
             ] as *const [u8; 9] as *const u8,
             __size_: 9,
         },
-    );
+    ); // index
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         base_bit_cast_T_144_2b5b3::<i32, u32>(&wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(
@@ -34218,15 +34253,16 @@ pub unsafe fn RunWasm_Block_If_P(execution_tier: TestExecutionTier) {
     wasm_WasmRunner_97b6d::<i32, i32>::wasm_ctor_TestExecutionTier_91_7322b(r, execution_tier);
     let _r = rt::guard(r);
     // block { if (p0) break 51; 52; }
+    // --
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
             __begin_: &[
                 kExprBlock as u8,
                 kI32Code,
-                kExprLocalGet as u8,
+                /* -- */ kExprLocalGet as u8,
                 0,
-                kExprIf as u8,
+                /* -- */ kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
                 (51i32 & ((1 << 7) - 1)) as u8,
@@ -34239,7 +34275,7 @@ pub unsafe fn RunWasm_Block_If_P(execution_tier: TestExecutionTier) {
             ] as *const [u8; 14] as *const u8,
             __size_: 14,
         },
-    );
+    ); // --
     let range_1 = ValueHelper::int32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
         let expected: i32 = if i != 0 { 51 } else { 52 };
@@ -36550,14 +36586,14 @@ pub unsafe fn RunWasm_Block_IfElse_P_assign(execution_tier: TestExecutionTier) {
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
             __begin_: &[
-                kExprLocalGet as u8,
+                /* -- */ kExprLocalGet as u8,
                 0u8,
-                kExprIf as u8,
+                /* -- */ kExprIf as u8,
                 kVoidCode,
                 kExprI32Const as u8,
                 ((71i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((71i32 >> 7) & ((1 << 7) - 1)) as u8,
-                kExprLocalSet as u8,
+                /* -- */ kExprLocalSet as u8,
                 0u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
@@ -36799,11 +36835,11 @@ pub unsafe fn RunWasm_Block_IfElse_P_return(execution_tier: TestExecutionTier) {
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
             __begin_: &[
-                kExprLocalGet as u8,
+                /* -- */ kExprLocalGet as u8,
                 0,
-                kExprIf as u8,
+                /* -- */ kExprIf as u8,
                 kVoidCode,
-                kExprI32Const as u8,
+                /* -- */ kExprI32Const as u8,
                 ((81i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((81i32 >> 7) & ((1 << 7) - 1)) as u8,
                 kExprReturn as u8,
@@ -36818,7 +36854,7 @@ pub unsafe fn RunWasm_Block_IfElse_P_return(execution_tier: TestExecutionTier) {
             ] as *const [u8; 16] as *const u8,
             __size_: 16,
         },
-    );
+    ); // --
     let range_1 = ValueHelper::int32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
         let expected: i32 = if i != 0 { 81 } else { 82 };
@@ -37514,11 +37550,11 @@ pub unsafe fn RunWasm_ExprIf_P(execution_tier: TestExecutionTier) {
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
             __begin_: &[
-                kExprLocalGet as u8,
+                /* -- */ kExprLocalGet as u8,
                 0,
                 kExprIf as u8,
                 kI32Code,
-                kExprI32Const as u8,
+                /* -- */ kExprI32Const as u8,
                 (11i32 & ((1 << 7) - 1)) as u8,
                 kExprElse as u8,
                 kExprI32Const as u8,
@@ -37527,7 +37563,7 @@ pub unsafe fn RunWasm_ExprIf_P(execution_tier: TestExecutionTier) {
             ] as *const [u8; 10] as *const u8,
             __size_: 10,
         },
-    );
+    ); // --
     let range_1 = ValueHelper::int32_vector();
     for i in rt::values(range_1.begin(), range_1.end()) {
         let expected: i32 = if i != 0 { 11 } else { 22 };
@@ -40856,7 +40892,7 @@ impl RunWasmTest_RunWasmTurbofan_LoadMem_offset_oob_Test {
 pub unsafe fn RunWasm_LoadMem_offset_oob(execution_tier: TestExecutionTier) {
     let num_bytes = kWasmPageSize;
     let mut m: usize = 0;
-    while m < size_of::<[i8; 10]>() {
+    while m < rt::len(RunWasm_LoadMem_offset_oob_machineTypes.p()) {
         {
             rt::local!(r, wasm_WasmRunner_97b6d<i32, u32>);
             wasm_WasmRunner_97b6d::<i32, u32>::wasm_ctor_TestExecutionTier_91_f329e(r, execution_tier);
@@ -40893,6 +40929,7 @@ pub unsafe fn RunWasm_LoadMem_offset_oob(execution_tier: TestExecutionTier) {
                     __size_: 8,
                 },
             );
+            // in bounds.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 wasm_CommonWasmRunner_ed68f::<i32, u32>::wasm_Call_u32_dbcb7(
@@ -40902,6 +40939,7 @@ pub unsafe fn RunWasm_LoadMem_offset_oob(execution_tier: TestExecutionTier) {
             );
             rt::check!(_cmp, V8_Fatal, c"0 == r.Call(boundary)");
             for offset in boundary.wrapping_add(1)..boundary.wrapping_add(19) {
+                // out of bounds.
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     0xDEADBEEF,
                     base_bit_cast_T_144_2b5b3::<i32, u32>(
@@ -42511,7 +42549,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
     // 64-bit cases are handled in test-run-wasm-64.cc
     let num_bytes = kWasmPageSize;
     let mut m: usize = 0;
-    while m < size_of::<[i8; 8]>() {
+    while m < rt::len(RunWasm_StoreMem_offset_oob_machineTypes.p()) {
         {
             rt::local!(r, wasm_WasmRunner_97b6d<i32, u32>);
             wasm_WasmRunner_97b6d::<i32, u32>::wasm_ctor_TestExecutionTier_91_f329e(r, execution_tier);
@@ -42553,6 +42591,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
             );
             let memsize = (*(RunWasm_StoreMem_offset_oob_machineTypes.p() as *const MachineType).add(m)).MemSize();
             let boundary = (kWasmPageSize - 8).wrapping_sub(memsize as usize) as u32;
+            // in bounds.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 wasm_CommonWasmRunner_ed68f::<i32, u32>::wasm_Call_u32_dbcb7(
@@ -42571,6 +42610,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
             );
             rt::check!(_cmp, V8_Fatal, c"0 == memcmp(&memory[0], &memory[8 + boundary], memsize)");
             for offset in boundary.wrapping_add(1)..boundary.wrapping_add(19) {
+                // out of bounds.
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     0xDEADBEEF,
                     base_bit_cast_T_144_2b5b3::<i32, u32>(
@@ -42587,7 +42627,7 @@ pub unsafe fn RunWasm_StoreMem_offset_oob(execution_tier: TestExecutionTier) {
     }
 }
 
-// 64-bit cases are handled in test-run-wasm-64.cc
+/// 64-bit cases are handled in test-run-wasm-64.cc
 pub static RunWasm_StoreMem_offset_oob_machineTypes: rt::Const<[MachineType; 8]> = rt::Const::new([
     MachineType { representation_: machine_representation::kWord8, semantic_: machine_semantic::kInt32 },
     MachineType { representation_: machine_representation::kWord8, semantic_: machine_semantic::kUint32 },
@@ -42818,19 +42858,19 @@ pub unsafe fn RunWasm_Store_i32_narrowed(execution_tier: TestExecutionTier) {
             r as *mut WasmRunnerBase,
             initializer_list::<u8> {
                 __begin_: &[
-                    kExprLocalGet as u8,
+                    /* index */ kExprLocalGet as u8,
                     0,
-                    kExprLocalGet as u8,
+                    /* value */ kExprLocalGet as u8,
                     1,
                     opcode,
                     0,
-                    0,
+                    /* store */ 0,
                     kExprI32Const as u8,
                     (0i32 & ((1 << 7) - 1)) as u8,
                 ] as *const [u8; 9] as *const u8,
                 __size_: 9,
             },
-        );
+        ); // return value
         let mut i: i32 = 0;
         while i <= kBytes.wrapping_sub(stored_size_in_bytes) {
             let pattern = RotateLeft32(kPattern, (i % 32) as u32);
@@ -43574,6 +43614,8 @@ pub unsafe fn RunWasm_CheckMachIntsZero(execution_tier: TestExecutionTier) {
         (kWasmPageSize / size_of::<u32>()) as u32,
         address_type::kI32,
     );
+    // clang-format off
+    // clang-format on
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
@@ -46979,6 +47021,7 @@ pub unsafe fn RunWasm_Infinite_Loop_not_taken1(execution_tier: TestExecutionTier
             __size_: 12,
         },
     );
+    // Run the code, but don't go into the infinite loop.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         45,
         wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
@@ -47227,6 +47270,7 @@ pub unsafe fn RunWasm_Infinite_Loop_not_taken2(execution_tier: TestExecutionTier
             __size_: 20,
         },
     );
+    // Run the code, but don't go into the infinite loop.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         45,
         wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
@@ -47473,6 +47517,7 @@ pub unsafe fn RunWasm_Infinite_Loop_not_taken2_brif(execution_tier: TestExecutio
             __size_: 14,
         },
     );
+    // Run the code, but don't go into the infinite loop.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         45,
         wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
@@ -50220,15 +50265,12 @@ pub unsafe fn RunWasm_CallF32StackParameter(execution_tier: TestExecutionTier) {
     wasm_WasmRunner_2f23b::<f32>::wasm_ctor_TestExecutionTier_91_89529(r, execution_tier);
     let _r = rt::guard(r);
     // Build the target function.
-    let mut param_types: [ValueType; 20] = {
-        rt::local!(v_1, [ValueType; 20]);
-        rt::construct_array(v_1 as *mut ValueType, 20usize, |e_2| *e_2 = ValueType::new());
-        *v_1
-    };
+    rt::local!(param_types, [ValueType; 20]);
+    rt::construct_array(param_types as *mut ValueType, rt::len(param_types), |e_1| *e_1 = ValueType::new());
     for i in 0..20i32 {
-        *(&raw mut param_types as *mut ValueType).offset(i as isize) = kWasmF32.to_ValueType();
+        *(param_types as *mut ValueType).offset(i as isize) = kWasmF32.to_ValueType();
     }
-    let sig = Signature::<ValueType>::new(1, 19, &raw mut param_types as *const ValueType);
+    let sig = Signature::<ValueType>::new(1, 19, param_types as *const ValueType);
     let t = WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
     WasmFunctionCompiler::Build_initializer_list_const_u8(
         t,
@@ -50554,15 +50596,12 @@ pub unsafe fn RunWasm_CallF64StackParameter(execution_tier: TestExecutionTier) {
     wasm_WasmRunner_2f23b::<f64>::wasm_ctor_TestExecutionTier_91_ec777(r, execution_tier);
     let _r = rt::guard(r);
     // Build the target function.
-    let mut param_types: [ValueType; 20] = {
-        rt::local!(v_1, [ValueType; 20]);
-        rt::construct_array(v_1 as *mut ValueType, 20usize, |e_2| *e_2 = ValueType::new());
-        *v_1
-    };
+    rt::local!(param_types, [ValueType; 20]);
+    rt::construct_array(param_types as *mut ValueType, rt::len(param_types), |e_1| *e_1 = ValueType::new());
     for i in 0..20i32 {
-        *(&raw mut param_types as *mut ValueType).offset(i as isize) = kWasmF64.to_ValueType();
+        *(param_types as *mut ValueType).offset(i as isize) = kWasmF64.to_ValueType();
     }
-    let sig = Signature::<ValueType>::new(1, 19, &raw mut param_types as *const ValueType);
+    let sig = Signature::<ValueType>::new(1, 19, param_types as *const ValueType);
     let t = WasmRunnerBase::NewFunction(r as *mut WasmRunnerBase, &raw const sig, std::ptr::null::<i8>());
     WasmFunctionCompiler::Build_initializer_list_const_u8(
         t,
@@ -51803,6 +51842,7 @@ pub unsafe fn factorial_u32(v: u32) -> u32 {
 
 pub unsafe fn sum_1_to_n_i32(v: i32) -> i32 { v.wrapping_mul(v.wrapping_add(1)) / 2 }
 
+/// We use unsigned arithmetic because of ubsan validation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmTest_RunWasmLiftoff_Regular_Factorial_Test {
@@ -51845,9 +51885,13 @@ impl RunWasmTest_RunWasmLiftoff_Regular_Factorial_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmTest_RunWasmLiftoff_Regular_Factorial_Test_VTABLE.0.0.slots as *const rt::Table;
+        // We use unsigned arithmetic because of ubsan validation.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_Regular_Factorial(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // We use unsigned arithmetic because of ubsan validation.
+        RunWasm_Regular_Factorial(test_execution_tier::kLiftoff);
+    }
 }
 
 pub static RunWasmTest_RunWasmLiftoff_Regular_Factorial_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
@@ -51945,9 +51989,13 @@ impl RunWasmTest_RunWasmTurbofan_Regular_Factorial_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmTest_RunWasmTurbofan_Regular_Factorial_Test_VTABLE.0.0.slots as *const rt::Table;
+        // We use unsigned arithmetic because of ubsan validation.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_Regular_Factorial(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // We use unsigned arithmetic because of ubsan validation.
+        RunWasm_Regular_Factorial(test_execution_tier::kTurbofan);
+    }
 }
 
 pub static RunWasmTest_RunWasmTurbofan_Regular_Factorial_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
@@ -52077,6 +52125,12 @@ pub unsafe fn RunWasm_Regular_Factorial(execution_tier: TestExecutionTier) {
         rt::check!(_cmp, V8_Fatal, c"factorial(v) == r.Call(v)");
     }
 }
+
+// Tail-recursive variation on factorial:
+// fact(N) => f(N,1).
+//
+// f(N,X) where N=<1 => X
+// f(N,X) => f(N-1,X*N).
 
 pub unsafe fn GetStackSizeKB() -> i32 {
     Stack::GetStackStart().to_usize().wrapping_sub(Stack::GetCurrentStackPosition().to_usize()) as i32 / KB
@@ -52390,6 +52444,12 @@ pub unsafe fn RunWasm_ReturnCall_Factorial(execution_tier: TestExecutionTier) {
     }
 }
 
+// Mutually recursive factorial mixing it up
+// f(0,X)=>X
+// f(N,X) => g(X*N,N-1)
+// g(X,0) => X.
+// g(X,N) => f(N-1,X*N).
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_MutualFactorial_Test {
@@ -52436,9 +52496,22 @@ impl RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_MutualFactorial_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_MutualFactorial_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Mutually recursive factorial mixing it up
+        // f(0,X)=>X
+        // f(N,X) => g(X*N,N-1)
+        // g(X,0) => X.
+        // g(X,N) => f(N-1,X*N).
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_ReturnCall_MutualFactorial(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Mutually recursive factorial mixing it up
+        // f(0,X)=>X
+        // f(N,X) => g(X*N,N-1)
+        // g(X,0) => X.
+        // g(X,N) => f(N-1,X*N).
+
+        RunWasm_ReturnCall_MutualFactorial(test_execution_tier::kLiftoff);
+    }
 }
 
 pub static RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_MutualFactorial_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -52547,9 +52620,22 @@ impl RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_MutualFactorial_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_MutualFactorial_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Mutually recursive factorial mixing it up
+        // f(0,X)=>X
+        // f(N,X) => g(X*N,N-1)
+        // g(X,0) => X.
+        // g(X,N) => f(N-1,X*N).
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_ReturnCall_MutualFactorial(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Mutually recursive factorial mixing it up
+        // f(0,X)=>X
+        // f(N,X) => g(X*N,N-1)
+        // g(X,0) => X.
+        // g(X,N) => f(N-1,X*N).
+
+        RunWasm_ReturnCall_MutualFactorial(test_execution_tier::kTurbofan);
+    }
 }
 
 pub static RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_MutualFactorial_Test_test_info_: rt::Late<
@@ -52739,6 +52825,12 @@ pub unsafe fn RunWasm_ReturnCall_MutualFactorial(execution_tier: TestExecutionTi
     }
 }
 
+// Indirect variant of factorial. Pass the function ID as an argument:
+// fact(N) => f(N,1,f).
+//
+// f(N,X,_) where N=<1 => X
+// f(N,X,F) => F(N-1,X*N,F).
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_IndirectFactorial_Test {
@@ -52785,9 +52877,22 @@ impl RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_IndirectFactorial_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_IndirectFactorial_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Indirect variant of factorial. Pass the function ID as an argument:
+        // fact(N) => f(N,1,f).
+        //
+        // f(N,X,_) where N=<1 => X
+        // f(N,X,F) => F(N-1,X*N,F).
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_ReturnCall_IndirectFactorial(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Indirect variant of factorial. Pass the function ID as an argument:
+        // fact(N) => f(N,1,f).
+        //
+        // f(N,X,_) where N=<1 => X
+        // f(N,X,F) => F(N-1,X*N,F).
+
+        RunWasm_ReturnCall_IndirectFactorial(test_execution_tier::kLiftoff);
+    }
 }
 
 pub static RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_IndirectFactorial_Test_test_info_: rt::Late<
@@ -52897,9 +53002,22 @@ impl RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_IndirectFactorial_Test 
         *(this as *mut *const rt::Table) =
             &raw const RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_IndirectFactorial_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Indirect variant of factorial. Pass the function ID as an argument:
+        // fact(N) => f(N,1,f).
+        //
+        // f(N,X,_) where N=<1 => X
+        // f(N,X,F) => F(N-1,X*N,F).
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_ReturnCall_IndirectFactorial(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Indirect variant of factorial. Pass the function ID as an argument:
+        // fact(N) => f(N,1,f).
+        //
+        // f(N,X,_) where N=<1 => X
+        // f(N,X,F) => F(N-1,X*N,F).
+
+        RunWasm_ReturnCall_IndirectFactorial(test_execution_tier::kTurbofan);
+    }
 }
 
 pub static RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_IndirectFactorial_Test_test_info_: rt::Late<
@@ -52989,7 +53107,7 @@ pub unsafe fn RunWasm_ReturnCall_IndirectFactorial(execution_tier: TestExecution
     TestingModuleBuilder::AddIndirectFunctionTable(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         &raw mut indirect_function_table as *const u16,
-        size_of::<[i8; 1]>() as u32,
+        rt::len(&raw const indirect_function_table) as u32,
         kWasmFuncRef.base.to_ValueType(),
     );
     WasmRunnerBase::Build_initializer_list_const_u8(
@@ -53073,6 +53191,10 @@ pub unsafe fn RunWasm_ReturnCall_IndirectFactorial(execution_tier: TestExecution
     }
 }
 
+// This is 'more stable' (does not degenerate so quickly) than factorial
+// sum(N,k) where N<1 =>k.
+// sum(N,k) => sum(N-1,k+N).
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_Sum_Test {
@@ -53118,9 +53240,18 @@ impl RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_Sum_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_Sum_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This is 'more stable' (does not degenerate so quickly) than factorial
+        // sum(N,k) where N<1 =>k.
+        // sum(N,k) => sum(N-1,k+N).
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_ReturnCall_Sum(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // This is 'more stable' (does not degenerate so quickly) than factorial
+        // sum(N,k) where N<1 =>k.
+        // sum(N,k) => sum(N-1,k+N).
+
+        RunWasm_ReturnCall_Sum(test_execution_tier::kLiftoff);
+    }
 }
 
 pub static RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_Sum_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -53229,9 +53360,18 @@ impl RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_Sum_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_Sum_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // This is 'more stable' (does not degenerate so quickly) than factorial
+        // sum(N,k) where N<1 =>k.
+        // sum(N,k) => sum(N-1,k+N).
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_ReturnCall_Sum(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // This is 'more stable' (does not degenerate so quickly) than factorial
+        // sum(N,k) where N<1 =>k.
+        // sum(N,k) => sum(N-1,k+N).
+
+        RunWasm_ReturnCall_Sum(test_execution_tier::kTurbofan);
+    }
 }
 
 pub static RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_Sum_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -53381,6 +53521,16 @@ pub unsafe fn RunWasm_ReturnCall_Sum(execution_tier: TestExecutionTier) {
     }
 }
 
+// 'Bouncing' mutual recursive sum with different #s of arguments
+// b1(N,k) where N<1 =>k.
+// b1(N,k) => b2(N-1,N,k+N).
+
+// b2(N,_,k) where N<1 =>k.
+// b2(N,l,k) => b3(N-1,N,l,k+N).
+
+// b3(N,_,_,k) where N<1 =>k.
+// b3(N,_,_,k) => b1(N-1,k+N).
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_Bounce_Sum_Test {
@@ -53427,9 +53577,30 @@ impl RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_Bounce_Sum_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_Bounce_Sum_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // 'Bouncing' mutual recursive sum with different #s of arguments
+        // b1(N,k) where N<1 =>k.
+        // b1(N,k) => b2(N-1,N,k+N).
+
+        // b2(N,_,k) where N<1 =>k.
+        // b2(N,l,k) => b3(N-1,N,l,k+N).
+
+        // b3(N,_,_,k) where N<1 =>k.
+        // b3(N,_,_,k) => b1(N-1,k+N).
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_ReturnCall_Bounce_Sum(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // 'Bouncing' mutual recursive sum with different #s of arguments
+        // b1(N,k) where N<1 =>k.
+        // b1(N,k) => b2(N-1,N,k+N).
+
+        // b2(N,_,k) where N<1 =>k.
+        // b2(N,l,k) => b3(N-1,N,l,k+N).
+
+        // b3(N,_,_,k) where N<1 =>k.
+        // b3(N,_,_,k) => b1(N-1,k+N).
+
+        RunWasm_ReturnCall_Bounce_Sum(test_execution_tier::kLiftoff);
+    }
 }
 
 pub static RunWasmUninitializedTest_RunWasmLiftoff_ReturnCall_Bounce_Sum_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -53538,9 +53709,30 @@ impl RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_Bounce_Sum_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_Bounce_Sum_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // 'Bouncing' mutual recursive sum with different #s of arguments
+        // b1(N,k) where N<1 =>k.
+        // b1(N,k) => b2(N-1,N,k+N).
+
+        // b2(N,_,k) where N<1 =>k.
+        // b2(N,l,k) => b3(N-1,N,l,k+N).
+
+        // b3(N,_,_,k) where N<1 =>k.
+        // b3(N,_,_,k) => b1(N-1,k+N).
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_ReturnCall_Bounce_Sum(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // 'Bouncing' mutual recursive sum with different #s of arguments
+        // b1(N,k) where N<1 =>k.
+        // b1(N,k) => b2(N-1,N,k+N).
+
+        // b2(N,_,k) where N<1 =>k.
+        // b2(N,l,k) => b3(N-1,N,l,k+N).
+
+        // b3(N,_,_,k) where N<1 =>k.
+        // b3(N,_,_,k) => b1(N-1,k+N).
+
+        RunWasm_ReturnCall_Bounce_Sum(test_execution_tier::kTurbofan);
+    }
 }
 
 pub static RunWasmUninitializedTest_RunWasmTurbofan_ReturnCall_Bounce_Sum_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -53780,7 +53972,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
     let kExpected: i32 = 6333;
     let kElemSize: i32 = 8;
     // 64-bit cases handled in test-run-wasm-64.cc.
-    let num_params = (size_of::<[i8; 11]>() as i32).wrapping_sub(start);
+    let num_params = (rt::len(Run_WasmMixedCall_N_mixed.p()) as i32).wrapping_sub(start);
     for which in 0..num_params {
         rt::local!(allocator, AccountingAllocator);
         AccountingAllocator::ctor(allocator);
@@ -53840,6 +54032,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf as *mut u8).add(__i));
             }
         }
+        // Call the selector function.
         {
             let mut buf_2: [u8; 2] = [kExprCallFunction as u8, WasmFunctionCompiler::function_index(f) as u8];
             for __i in 0..size_of::<[u8; 2]>() {
@@ -53854,6 +54047,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_3 as *mut u8).add(__i));
             }
         }
+        // Store the result in memory.
         {
             let mut buf_4: [u8; 7] = [
                 kExprI32Const as u8,
@@ -53868,6 +54062,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
                 vector_JsType::__Cr_push_back_T_7444b(&raw mut code, *(&raw mut buf_4 as *mut u8).add(__i));
             }
         }
+        // Return the expected value.
         {
             let mut buf_5: [u8; 3] = [
                 kExprI32Const as u8,
@@ -53905,7 +54100,7 @@ pub unsafe fn Run_WasmMixedCall_N(execution_tier: TestExecutionTier, start: i32)
     }
 }
 
-// 64-bit cases handled in test-run-wasm-64.cc.
+/// 64-bit cases handled in test-run-wasm-64.cc.
 pub static Run_WasmMixedCall_N_mixed: rt::Global<[MachineType; 11]> = rt::Global::new([
     MachineType { representation_: machine_representation::kWord32, semantic_: machine_semantic::kInt32 },
     MachineType { representation_: machine_representation::kFloat32, semantic_: machine_semantic::kNumber },
@@ -55234,7 +55429,7 @@ pub unsafe fn RunMultiReturnSelect_f64(execution_tier: TestExecutionTier, inputs
     let type_ = ValueType::For(MachineTypeForC_f64());
     let mut storage: [ValueType; 6] = [type_, type_, type_, type_, type_, type_];
     let kNumReturns: usize = 2;
-    let kNumParams: usize = 4;
+    let kNumParams: usize = rt::len(&raw const storage).wrapping_sub(kNumReturns);
     let sig = Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut storage as *const ValueType);
     for i in 0..kNumParams {
         for j in 0..kNumParams {
@@ -55317,7 +55512,7 @@ pub unsafe fn RunMultiReturnSelect_f32(execution_tier: TestExecutionTier, inputs
     let type_ = ValueType::For(MachineTypeForC_f32());
     let mut storage: [ValueType; 6] = [type_, type_, type_, type_, type_, type_];
     let kNumReturns: usize = 2;
-    let kNumParams: usize = 4;
+    let kNumParams: usize = rt::len(&raw const storage).wrapping_sub(kNumReturns);
     let sig = Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut storage as *const ValueType);
     for i in 0..kNumParams {
         for j in 0..kNumParams {
@@ -55400,7 +55595,7 @@ pub unsafe fn RunMultiReturnSelect_i32(execution_tier: TestExecutionTier, inputs
     let type_ = ValueType::For(MachineTypeForC_i32());
     let mut storage: [ValueType; 6] = [type_, type_, type_, type_, type_, type_];
     let kNumReturns: usize = 2;
-    let kNumParams: usize = 4;
+    let kNumParams: usize = rt::len(&raw const storage).wrapping_sub(kNumReturns);
     let sig = Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut storage as *const ValueType);
     for i in 0..kNumParams {
         for j in 0..kNumParams {
@@ -55483,7 +55678,7 @@ pub unsafe fn RunMultiReturnSelect_isize(execution_tier: TestExecutionTier, inpu
     let type_ = ValueType::For(MachineTypeForC_isize());
     let mut storage: [ValueType; 6] = [type_, type_, type_, type_, type_, type_];
     let kNumReturns: usize = 2;
-    let kNumParams: usize = 4;
+    let kNumParams: usize = rt::len(&raw const storage).wrapping_sub(kNumReturns);
     let sig = Signature::<ValueType>::new(kNumReturns, kNumParams, &raw mut storage as *const ValueType);
     for i in 0..kNumParams {
         for j in 0..kNumParams {
@@ -56193,7 +56388,7 @@ pub unsafe fn RunWasm_MultiReturnSelect_i64(execution_tier: TestExecutionTier) {
     RunMultiReturnSelect_isize(execution_tier, RunWasm_MultiReturnSelect_i64_inputs.p() as *const isize);
 }
 
-// TODO(titzer): implement int64-lowering for multiple return values
+/// TODO(titzer): implement int64-lowering for multiple return values
 pub static RunWasm_MultiReturnSelect_i64_inputs: rt::Const<[isize; 4]> =
     rt::Const::new([33333338888, 44444446666, -555555553333, -77777771111]);
 
@@ -59060,7 +59255,7 @@ pub unsafe fn RunWasm_SimpleCallIndirect(execution_tier: TestExecutionTier) {
     TestingModuleBuilder::AddIndirectFunctionTable(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         &raw mut indirect_function_table as *const u16,
-        size_of::<[i8; 2]>() as u32,
+        rt::len(&raw const indirect_function_table) as u32,
         kWasmFuncRef.base.to_ValueType(),
     );
     // Build the caller function.
@@ -59346,7 +59541,7 @@ pub unsafe fn RunWasm_MultipleCallIndirect(execution_tier: TestExecutionTier) {
     TestingModuleBuilder::AddIndirectFunctionTable(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         &raw mut indirect_function_table as *const u16,
-        size_of::<[i8; 2]>() as u32,
+        rt::len(&raw const indirect_function_table) as u32,
         kWasmFuncRef.base.to_ValueType(),
     );
     // Build the caller function.
@@ -59977,7 +60172,7 @@ pub unsafe fn RunWasm_CallIndirect_canonical(execution_tier: TestExecutionTier) 
     TestingModuleBuilder::AddIndirectFunctionTable(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         &raw mut indirect_function_table as *const u16,
-        size_of::<[i8; 5]>() as u32,
+        rt::len(&raw const indirect_function_table) as u32,
         kWasmFuncRef.base.to_ValueType(),
     );
     // Build the caller function.
@@ -67992,6 +68187,12 @@ pub unsafe fn RunWasm_BrToLoopWithValue(execution_tier: TestExecutionTier) {
     WasmRunner_i32_i32_i32::wasm_ctor_TestExecutionTier_91_dde95(r, execution_tier);
     let _r = rt::guard(r);
     // Subtracts <1> times 3 from <0> and returns the result.
+    // loop i32
+    // decrement <0> by 3.
+    // decrement <1> by 1.
+    // load return value <0>, br_if will drop if if the branch is taken.
+    // continue loop if <1> is != 0.
+    // end of loop, value loaded above is the return value.
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
@@ -68243,24 +68444,24 @@ pub unsafe fn RunWasm_BrToLoopWithoutValue(execution_tier: TestExecutionTier) {
         initializer_list::<u8> {
             __begin_: &[
                 kExprLoop as u8,
-                kI32Code,
+                /* loop i32 */ kI32Code,
                 kExprLocalGet as u8,
                 0,
                 kExprI32Const as u8,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kExprI32Sub as u8,
-                kExprLocalSet as u8,
+                /* dec <0> */ kExprLocalSet as u8,
                 0,
                 kExprLocalGet as u8,
                 0,
-                kExprBrIf as u8,
+                /* br_if <0> != 0 */ kExprBrIf as u8,
                 0,
-                kExprUnreachable as u8,
+                /* unreachable */ kExprUnreachable as u8,
                 kExprEnd as u8,
             ] as *const [u8; 15] as *const u8,
             __size_: 15,
         },
-    );
+    ); // end
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         base_bit_cast_T_144_2b5b3::<i32, u32>(&wasm_CommonWasmRunner_ed68f::<i32, i32>::wasm_Call_i32_70a3e(
@@ -69386,6 +69587,9 @@ pub unsafe fn RunWasm_BranchOverUnreachableCode(execution_tier: TestExecutionTie
     rt::local!(r, wasm_WasmRunner_2f23b<i32>);
     wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
+    // Start a block which breaks in the middle (hence unreachable code
+    // afterwards) and continue execution after this block.
+    // Add one to the 17 returned from the block.
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
@@ -69628,6 +69832,11 @@ pub unsafe fn RunWasm_BranchOverUnreachableCodeInLoop0(execution_tier: TestExecu
     rt::local!(r, wasm_WasmRunner_2f23b<i32>);
     wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
+    // Start a loop which breaks in the middle (hence unreachable code
+    // afterwards) and continue execution after this loop.
+    // This should validate even though there is no value on the stack
+    // at the end of the loop.
+    // Add one to the 17 returned from the block.
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
@@ -69872,6 +70081,10 @@ pub unsafe fn RunWasm_BranchOverUnreachableCodeInLoop1(execution_tier: TestExecu
     rt::local!(r, wasm_WasmRunner_2f23b<i32>);
     wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
+    // Start a loop which breaks in the middle (hence unreachable code
+    // afterwards) and continue execution after this loop.
+    // Even though unreachable, the loop leaves one value on the stack.
+    // Add one to the 17 returned from the block.
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
@@ -70118,6 +70331,11 @@ pub unsafe fn RunWasm_BranchOverUnreachableCodeInLoop2(execution_tier: TestExecu
     rt::local!(r, wasm_WasmRunner_2f23b<i32>);
     wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(r, execution_tier);
     let _r = rt::guard(r);
+    // Start a loop which breaks in the middle (hence unreachable code
+    // afterwards) and continue execution after this loop.
+    // The unreachable code is allowed to pop non-existing values off
+    // the stack and push back the result.
+    // Add one to the 17 returned from the block.
     WasmRunnerBase::Build_initializer_list_const_u8(
         r as *mut WasmRunnerBase,
         initializer_list::<u8> {
@@ -71096,11 +71314,11 @@ pub unsafe fn RunWasm_IndirectNullTyped(execution_tier: TestExecutionTier) {
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call())) & 0xFFFFFFFF");
 }
 
-// This test targets binops in Liftoff.
-// Initialize a number of local variables to force them into different
-// registers, then perform a binary operation on two of the locals.
-// Afterwards, write back all locals to memory, to check that their value was
-// not overwritten.
+/// This test targets binops in Liftoff.
+/// Initialize a number of local variables to force them into different
+/// registers, then perform a binary operation on two of the locals.
+/// Afterwards, write back all locals to memory, to check that their value was
+/// not overwritten.
 pub unsafe fn BinOpOnDifferentRegisters_i32(
     execution_tier: TestExecutionTier,
     type_: ValueType,
@@ -71167,6 +71385,8 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
                 vector_JsType::__Cr_ctor_T_b7b0f(code, &raw const init_locals_code);
                 let _code = rt::guard(code);
                 {
+                    // Store the result of the binary operation at memory[0].
+                    // Return 0.
                     let mut buf_3: [u8; 12] = [
                         kExprI32Const as u8,
                         (0i32 & ((1 << 7) - 1)) as u8,
@@ -71185,7 +71405,7 @@ pub unsafe fn BinOpOnDifferentRegisters_i32(
                         vector_JsType::__Cr_push_back_T_7444b(code, *(&raw mut buf_3 as *mut u8).add(__i));
                     }
                 }
-                vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+                vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                     code,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(code)),
                     vector_JsType::begin(&raw mut write_locals_code),
@@ -71326,6 +71546,8 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
                 vector_JsType::__Cr_ctor_T_b7b0f(code, &raw const init_locals_code);
                 let _code = rt::guard(code);
                 {
+                    // Store the result of the binary operation at memory[0].
+                    // Return 0.
                     let mut buf_3: [u8; 12] = [
                         kExprI32Const as u8,
                         (0i32 & ((1 << 7) - 1)) as u8,
@@ -71344,7 +71566,7 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
                         vector_JsType::__Cr_push_back_T_7444b(code, *(&raw mut buf_3 as *mut u8).add(__i));
                     }
                 }
-                vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+                vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                     code,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(code)),
                     vector_JsType::begin(&raw mut write_locals_code),
@@ -71420,8 +71642,8 @@ pub unsafe fn BinOpOnDifferentRegisters_isize(
 
 pub const BinOpOnDifferentRegisters_kMaxNumLocals: i32 = 8;
 
-// Keep this list small, the BinOpOnDifferentRegisters test is running long
-// enough already.
+/// Keep this list small, the BinOpOnDifferentRegisters test is running long
+/// enough already.
 pub static kSome32BitInputs: rt::Const<[i32; 5]> = rt::Const::new([0, 1, -1, 31, -15654349]);
 
 pub static kSome64BitInputs: rt::Const<[isize; 7]> =

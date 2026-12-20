@@ -36,8 +36,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 
 impl AssertionResult {
-    // AssertionResult constructors.
-    // Used in EXPECT_TRUE/FALSE(assertion_result).
+    // The Google C++ Testing and Mocking Framework (Google Test)
+    //
+    // This file defines the AssertionResult type.
+
+    /// Copy constructor.
+    /// Used in EXPECT_TRUE/FALSE(assertion_result).
+    /// AssertionResult constructors.
+    /// Used in EXPECT_TRUE/FALSE(assertion_result).
     pub unsafe fn ctor(this: *mut Self, other: *const Self) {
         (*this).success_ = (*other).success_;
         (*this).message_ = unique_ptr_string::new_165(
@@ -54,13 +60,14 @@ impl AssertionResult {
         );
     }
 
-    // Swaps two AssertionResults.
+    /// Swap the contents of this AssertionResult with other.
+    /// Swaps two AssertionResults.
     pub unsafe fn swap(this: *mut Self, other: *mut Self) {
         __Cr_swap_T_T_41_4e003::<bool>(&raw mut (*this).success_, &raw mut (*other).success_);
         swap::<string>(&raw mut (*this).message_, &raw mut (*other).message_);
     }
 
-    // Returns the assertion's negation. Used with EXPECT/ASSERT_FALSE.
+    /// Returns the assertion's negation. Used with EXPECT/ASSERT_FALSE.
     pub unsafe fn op_lnot(ret: *mut Self, this: *const Self) {
         *ret = Self::new_bool_0(!(*this).success_);
         let _negation = rt::guard(ret);
@@ -71,14 +78,14 @@ impl AssertionResult {
     }
 }
 
-// Makes a successful assertion result.
+/// Makes a successful assertion result.
 pub unsafe fn AssertionSuccess(ret: *mut AssertionResult) { *ret = AssertionResult::new_bool_0(true); }
 
-// Makes a failed assertion result.
+/// Makes a failed assertion result.
 pub unsafe fn AssertionFailure(ret: *mut AssertionResult) { *ret = AssertionResult::new_bool_0(false); }
 
-// Makes a failed assertion result with the given failure message.
-// Deprecated; use AssertionFailure() << message.
+/// Makes a failed assertion result with the given failure message.
+/// Deprecated; use AssertionFailure() << message.
 pub unsafe fn AssertionFailure_Message_ref(ret: *mut AssertionResult, message: *const Message) {
     {
         rt::temp!(t_1, AssertionResult);

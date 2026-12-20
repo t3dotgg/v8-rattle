@@ -55,6 +55,8 @@ impl LocalFactory {
         (*this).roots_ = ReadOnlyRoots::new_Isolate_ptr(isolate);
     }
 
+    // ------
+
     pub unsafe fn ProcessNewScript(this: *mut Self, script: DirectHandle<Script>, script_event_type: ScriptEventType) {
         // TODO(leszeks): Actually add the script to the main Isolate's script list,
         // in a thread-safe way.
@@ -72,6 +74,8 @@ impl LocalFactory {
         }
     }
 
+    /// ------
+    /// Customization points for FactoryBase.
     pub unsafe fn AllocateRaw(
         this: *mut Self,
         size: i32,
@@ -93,6 +97,7 @@ impl LocalFactory {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalFactory {
+    // ------
     pub roots_: ReadOnlyRoots,
 }
 
@@ -100,8 +105,8 @@ impl LocalFactory {
     #[inline]
     pub unsafe fn read_only_roots(self) -> ReadOnlyRoots { self.roots_ }
 
-    // The parser shouldn't allow the LocalFactory to get into a state where
-    // it generates errors.
+    /// The parser shouldn't allow the LocalFactory to get into a state where
+    /// it generates errors.
     #[inline]
     pub unsafe fn NewInvalidStringLengthError(this: *mut Self) -> DirectHandle<Object> {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -118,6 +123,7 @@ impl LocalFactory {
         // avoid undefined behavior (as static_cast cannot cast across private
         // bases).
         // NOLINTNEXTLINE (google-readability-casting)
+        // NOLINT(readability/casting)
         this as *mut LocalIsolate
     }
 

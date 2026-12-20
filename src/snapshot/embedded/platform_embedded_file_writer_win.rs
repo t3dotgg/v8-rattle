@@ -33,13 +33,16 @@ impl PlatformEmbeddedFileWriterWin {
     ) {
     }
 
-    // The directives for text section prefix come from the COFF
-    // (Common Object File Format) standards:
-    // https://llvm.org/docs/Extensions.html
-    //
-    // .text$hot means this section contains hot code.
-    // x means executable section.
-    // r means read-only section.
+    // All Windows builds without MSVC.
+    // -----------------------------------------------------------------------------
+
+    /// The directives for text section prefix come from the COFF
+    /// (Common Object File Format) standards:
+    /// https://llvm.org/docs/Extensions.html
+    ///
+    /// .text$hot means this section contains hot code.
+    /// x means executable section.
+    /// r means read-only section.
     pub unsafe fn SectionText(this: *mut Self) {
         rt::fprintf((*this).base.fp_, c".section .text$hot,\"xr\"\n".as_ptr(), rt::va!());
     }
@@ -70,6 +73,8 @@ impl PlatformEmbeddedFileWriterWin {
 
     pub unsafe fn DeclareExternalFunction(this: *mut Self, name: *const i8) {}
 
+    /// Emits an RVA (address relative to the module load address) specified as an
+    /// offset from a given symbol.
     pub unsafe fn DeclareRvaToSymbol(this: *mut Self, name: *const i8, offset: usize) {
         if offset > 0 {
             rt::fprintf((*this).base.fp_, c".rva %s + %lu\n".as_ptr(), rt::va!(name, offset));
@@ -102,11 +107,15 @@ impl PlatformEmbeddedFileWriterWin {
         rt::fprintf((*this).base.fp_, c"%s%s:\n".as_ptr(), rt::va!(rt::EMPTY.as_ptr(), name));
     }
 
-    pub unsafe fn SourceInfo(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {}
+    pub unsafe fn SourceInfo(this: *mut Self, fileid: i32, filename: *const i8, line: i32) {
+        // BUG(9944): Use .cv_loc to ensure CodeView information is used on
+        // Windows.
+    }
 
-    // TODO(mmarchini): investigate emitting size annotations for Windows
+    /// TODO(mmarchini): investigate emitting size annotations for Windows
     pub unsafe fn DeclareFunctionBegin(this: *mut Self, name: *const i8, size: u32) {
         Self::DeclareLabel(this, name);
+        // V8_ENABLE_DRUMBRAKE
         if (*this).target_arch_ == embedded_target_arch::kArm64 {
             // Windows ARM64 assembly is in GAS syntax, but ".type" is invalid directive
             // in PE/COFF for Windows.
@@ -135,7 +144,10 @@ impl PlatformEmbeddedFileWriterWin {
 
     pub unsafe fn FilePrologue(this: *mut Self) {}
 
-    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {}
+    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {
+        // BUG(9944): Use .cv_filename to ensure CodeView information is used on
+        // Windows.
+    }
 
     pub unsafe fn FileEpilogue(this: *mut Self) {}
 

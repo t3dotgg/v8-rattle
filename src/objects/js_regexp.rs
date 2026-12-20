@@ -79,6 +79,10 @@ use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
 use crate::src::sandbox::trusted_pointer_tag::kRegExpDataTrustedPointerTag;
 
 impl JSRegExp {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn last_index(this: *const Self) -> Tagged_Object {
         TaggedField_Object_20::internal_load_Tagged_HeapObject_i32_bd42d::<20>(
@@ -101,6 +105,9 @@ impl JSRegExp {
         );
     }
 
+    /// Instance fields accessors.
+    /// Returns the escaped source as specced by
+    /// https://tc39.es/ecma262/#sec-escaperegexppattern.
     #[inline]
     pub unsafe fn source(
         this: *const Self,
@@ -151,7 +158,6 @@ impl JSRegExp {
         TrustedPointerMember::<RegExpData>::clear(&raw mut (*this).data_, &raw mut (*this).base.base.base);
     }
 
-    // static
     #[inline]
     pub unsafe fn FlagsToString(flags: Flags<u32, u32>, out_buffer: *mut __Cr_array_b7f31<i8, 10>) -> *const i8 {
         let mut cursor: i32 = 0;
@@ -654,6 +660,7 @@ impl IrRegExpData {
         );
     }
 
+    /// Number of captures (without the match itself).
     #[inline]
     pub unsafe fn capture_count(this: *const Self) -> i32 { (*this).capture_count_.internal_load_const_f32e3().value() }
 
@@ -986,7 +993,6 @@ impl JSRegExpResultIndices {
 }
 
 impl JSRegExp {
-    // static
     pub unsafe fn FlagsFromString(isolate: *mut Isolate, flags: DirectHandle<String_>) -> optional_Flags_Flag_u32 {
         let length = String_::length(flags.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
         // A longer flags string cannot be valid.
@@ -1008,6 +1014,7 @@ impl JSRegExp {
             }
             if base_op_and_T_T_10d27(value, *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut flag)).to_i32() != 0
             {
+                // Duplicate.
                 return optional_Flags_Flag_u32::__Cr_new_0c043();
             }
             Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
@@ -1018,7 +1025,6 @@ impl JSRegExp {
         optional_Flags_Flag_u32::__Cr_new_T_389_124fd(Self::AsJSRegExpFlags(value))
     }
 
-    // static
     pub unsafe fn StringFromFlags(isolate: *mut Isolate, flags: Flags<u32, u32>) -> DirectHandle<String_> {
         rt::local!(buffer, __Cr_array_b7f31<i8, 10>);
         DirectHandle::<String_>::internal_new_T_674_f08ef(
@@ -1030,7 +1036,6 @@ impl JSRegExp {
         )
     }
 
-    // static
     pub unsafe fn New(
         isolate: *mut Isolate,
         original_source: DirectHandle<String_>,
@@ -1054,7 +1059,6 @@ impl JSRegExp {
         Self::Initialize_Flags_Flag_u32(isolate, regexp, original_source, flags, backtrack_limit)
     }
 
-    // static
     pub unsafe fn Initialize(
         isolate: *mut Isolate,
         regexp: DirectHandle<Self>,
@@ -1065,12 +1069,12 @@ impl JSRegExp {
         if !flags.base.base.base.base.base.__Cr_has_value_const_bef97()
             || !RegExp::VerifyFlags(Self::AsRegExpFlags(*optional_Flags_Flag_u32::__Cr_value_f7c19(&raw mut flags)))
         {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewSyntaxError_DirectHandle_String_(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kInvalidRegExpFlags,
                         flags_string,
                     )
@@ -1092,7 +1096,6 @@ impl JSRegExp {
         )
     }
 
-    // static
     pub unsafe fn Initialize_Flags_Flag_u32(
         isolate: *mut Isolate,
         regexp: DirectHandle<Self>,
@@ -1138,22 +1141,25 @@ impl JSRegExp {
                 Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(Self::kInitialLastIndexValue).base),
                 SKIP_WRITE_BARRIER,
             );
-        } else if Object::SetProperty_Isolate_ptr(
-            isolate,
-            DirectHandle::<JSAny>::new_T_669::<Self>(regexp),
-            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
-                FactoryBase::<Factory>::internal_lastIndex_string_c2485(factory as *mut FactoryBase<Factory>),
-            ),
-            DirectHandle::<Object>::new_T_669::<Smi>(DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
-                Smi::FromInt(Self::kInitialLastIndexValue),
+        } else {
+            // Map has changed, so use generic, but slower, method.
+            if Object::SetProperty_Isolate_ptr(
                 isolate,
-            )),
-            store_origin::kMaybeKeyed,
-            v8_Nothing_135_f3b17(),
-        )
-        .IsEmpty()
-        {
-            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
+                DirectHandle::<JSAny>::new_T_669::<Self>(regexp),
+                DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_lastIndex_string_c2485(factory as *mut FactoryBase<Factory>),
+                ),
+                DirectHandle::<Object>::new_T_669::<Smi>(DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
+                    Smi::FromInt(Self::kInitialLastIndexValue),
+                    isolate,
+                )),
+                store_origin::kMaybeKeyed,
+                v8_Nothing_135_f3b17(),
+            )
+            .IsEmpty()
+            {
+                return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
+            }
         }
         MaybeDirectHandle::<Self>::new_T_259::<Self>(regexp)
     }
@@ -1168,6 +1174,9 @@ impl RegExpData {
         IrRegExpData::has_latin1_code(re_data.op_arrow()) || IrRegExpData::has_uc16_code(re_data.op_arrow())
     }
 
+    /// True iff the quick-check filters prove that no match can begin at
+    /// |subject[index]|.  |subject| must be one-byte and flat.  Mirrored by
+    /// RegExpExecInternal in builtins-regexp-gen.cc; keep the two in sync.
     pub unsafe fn QuickCheckRejects(this: *const Self, subject: base_Vector_d161b<u8>, index: i32) -> bool {
         if (Self::internal_flags(this) & Self::kHasQuickCheck) == 0 {
             return false;
@@ -1196,14 +1205,14 @@ impl RegExpData {
 }
 
 impl IrRegExpData {
-    // Only irregexps are subject to tier-up.
+    /// Only irregexps are subject to tier-up.
     pub unsafe fn CanTierUp(this: *mut Self) -> bool {
         (*v8_flags.p()).regexp_tier_up.to_bool()
             && RegExpData::type_tag(this as *const RegExpData) == reg_exp_data_type::IRREGEXP
     }
 
-    // An irregexp is considered to be marked for tier up if the tier-up ticks
-    // value reaches zero.
+    /// An irregexp is considered to be marked for tier up if the tier-up ticks
+    /// value reaches zero.
     pub unsafe fn MarkedForTierUp(this: *mut Self) -> bool {
         if !Self::CanTierUp(this) {
             return false;
@@ -1238,6 +1247,8 @@ impl IrRegExpData {
         Self::clear_uc16_bytecode(this);
     }
 
+    /// Sets the bytecode as well as initializing trampoline slots to the
+    /// RegExpExperimentalTrampoline.
     pub unsafe fn SetBytecodeForExperimental(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1299,27 +1310,27 @@ impl JSRegExp {
         f
     }
 
-    // Each capture (including the match itself) needs two registers.
+    /// Each capture (including the match itself) needs two registers.
     #[inline]
     pub unsafe fn RegistersForCaptureCount(count: i32) -> i32 { count.wrapping_add(1).wrapping_mul(2) }
 
     #[inline]
     pub unsafe fn CaptureCountForRegisters(register_count: i32) -> i32 { register_count.wrapping_sub(2) / 2 }
 
-    // ATOM regexps don't have captures.
+    /// ATOM regexps don't have captures.
     pub const kAtomCaptureCount: i32 = 0;
 
     pub const kAtomRegisterCount: i32 = 2;
 
     pub const kInObjectFieldCount: i32 = 1;
 
-    // The initial value of the last_index field on a new JSRegExp instance.
+    /// The initial value of the last_index field on a new JSRegExp instance.
     pub const kInitialLastIndexValue: i32 = 0;
 
     #[inline]
     pub unsafe fn Size() -> i32 { Self::kSize }
 
-    // Descriptor array index to important methods in the prototype.
+    /// Descriptor array index to important methods in the prototype.
     pub const kExecFunctionDescriptorIndex: i32 = 1;
 
     pub const kSymbolMatchFunctionDescriptorIndex: i32 = 15;
@@ -1332,14 +1343,14 @@ impl JSRegExp {
 
     pub const kSymbolSplitFunctionDescriptorIndex: i32 = 19;
 
-    // The uninitialized value for a regexp code object.
+    /// The uninitialized value for a regexp code object.
     pub const kUninitializedValue: i32 = -1;
 
-    // If the backtrack limit is set to this marker value, no limit is applied.
+    /// If the backtrack limit is set to this marker value, no limit is applied.
     pub const kNoBacktrackLimit: u32 = 0;
 
-    // The heuristic value for the length of the subject string for which we
-    // tier-up to the compiler immediately, instead of using the interpreter.
+    /// The heuristic value for the length of the subject string for which we
+    /// tier-up to the compiler immediately, instead of using the interpreter.
     pub const kTierUpForSubjectLengthValue: i32 = 1000;
 
     pub const kHeaderSize: i32 = size_of::<Self>() as i32;
@@ -1365,35 +1376,38 @@ pub struct RegExpData {
     pub wrapper_: TaggedMember_RegExpDataWrapper,
     pub quick_check_mask_: u32,
     pub quick_check_value_: u32,
-    // One bit per latin-1 character.  Set means no match can begin with that
-    // character; clear means "maybe".
-    //
-    // TODO(jgruber): Move the quick-check fields down to IrRegExpData.  Only
-    // Irregexp ever fills them in, so ATOM data pays 40 bytes for nothing.
-    // EXPERIMENTAL data is already an IrRegExpData, but shares the exec path's
-    // check with IRREGEXP and does not fill the fields in either, so the fields
-    // stay dead there whichever class they live on.
+    /// One bit per latin-1 character.  Set means no match can begin with that
+    /// character; clear means "maybe".
+    ///
+    /// TODO(jgruber): Move the quick-check fields down to IrRegExpData.  Only
+    /// Irregexp ever fills them in, so ATOM data pays 40 bytes for nothing.
+    /// EXPERIMENTAL data is already an IrRegExpData, but shares the exec path's
+    /// check with IRREGEXP and does not fill the fields in either, so the fields
+    /// stay dead there whichever class they live on.
     pub quick_check_reject_bitset_: [u32; RegExpData::kQuickCheckBitsetWords as usize],
     pub internal_flags_: u32,
 }
 
 pub type RegExpData_Type = u8;
 pub mod reg_exp_data_type {
+    /// A simple string match.
     pub const ATOM: u8 = 0;
+    /// Compiled with Irregexp (code or bytecode).
     pub const IRREGEXP: u8 = 1;
+    /// Compiled to use the experimental linear time engine.
     pub const EXPERIMENTAL: u8 = 2;
 }
 
 impl RegExpData {
-    // The first-character bitset covers the latin-1 range, one bit per character.
+    /// The first-character bitset covers the latin-1 range, one bit per character.
     pub const kQuickCheckBitsetChars: i32 = 256;
 
     pub const kQuickCheckBitsetBitsPerWord: i32 = 32;
 
     pub const kQuickCheckBitsetWords: i32 = Self::kQuickCheckBitsetChars / Self::kQuickCheckBitsetBitsPerWord;
 
-    // Where |c| lives in the bitset: which word to load, and which bit to test
-    // in it.  For 'a' (97) that is word 3, bit 1.
+    /// Where |c| lives in the bitset: which word to load, and which bit to test
+    /// in it.  For 'a' (97) that is word 3, bit 1.
     #[inline]
     pub unsafe fn QuickCheckBitsetBit(c: u8) -> pair<i32, u32> {
         pair::<i32, u32>::__Cr_new_T_T_155_a811d(
@@ -1403,10 +1417,13 @@ impl RegExpData {
     }
 }
 
-// Flags not exposed to JS, stored separately from flags_ above.
-// TODO(jgruber): Merge these into flags_, which has spare bits.
+/// Flags not exposed to JS, stored separately from flags_ above.
+/// TODO(jgruber): Merge these into flags_, which has spare bits.
 pub type RegExpData_InternalFlag = u32;
 impl RegExpData {
+    /// Set if either quick-check filter was built.  Most regexps get neither,
+    /// so this lets the exec path skip straight past both with one test
+    /// instead of loading the subject and running the bitset check to find out.
     pub const kHasQuickCheck: RegExpData_InternalFlag = 1 << 0;
 
     #[inline]
@@ -1482,7 +1499,11 @@ pub struct JSRegExpResult {
 }
 
 impl JSRegExpResult {
-    // Slot indices of the in-object properties, relative to JSArray::kHeaderSize.
+    // TODO(joshualitt): We would like to add printers and verifiers to
+    // JSRegExpResult, and maybe JSRegExpResultIndices, but both have the same
+    // instance type as JSArray.
+
+    /// Slot indices of the in-object properties, relative to JSArray::kHeaderSize.
     pub const kIndexSlotIndex: i32 = 0;
 
     pub const kInputSlotIndex: i32 = 1;
@@ -1515,7 +1536,7 @@ pub struct JSRegExpResultWithIndices {
 }
 
 impl JSRegExpResultWithIndices {
-    // Additional in-object property past JSRegExpResult's fields.
+    /// Additional in-object property past JSRegExpResult's fields.
     pub const kAdditionalInObjectPropertyCount: i32 = 1;
 
     pub const kIndicesOffset: i32 = JSRegExpResult::kSize;
@@ -1538,7 +1559,7 @@ impl JSRegExpResultIndices {
 
     pub const kSize: i32 = JSArray::kHeaderSize + Self::kInObjectPropertyCount * kTaggedSize;
 
-    // Descriptor index of groups.
+    /// Descriptor index of groups.
     pub const kGroupsDescriptorIndex: i32 = 1;
 }
 

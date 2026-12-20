@@ -346,6 +346,7 @@ pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
     );
     // All zeroes.
     CheckMemoryEqualsZero(WasmRunnerBase::builder(r as *mut WasmRunnerBase), 0, kWasmPageSize);
+    // Copy all bytes from data segment 0, to memory at [10, 20).
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 10, 0, 10),
@@ -368,6 +369,7 @@ pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
             t_1.live()
         });
     }
+    // Copy bytes in range [5, 10) from data segment 0, to memory at [0, 5).
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0, 5, 5),
@@ -390,6 +392,7 @@ pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
             t_3.live()
         });
     }
+    // Copy 0 bytes does nothing.
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 10, 1, 0),
@@ -412,6 +415,7 @@ pub unsafe fn RunWasm_MemoryInit(execution_tier: TestExecutionTier) {
             t_5.live()
         });
     }
+    // Copy 0 at end of memory region or data segment is OK.
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -682,6 +686,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBoundsData(execution_tier: TestExecutionTie
         },
     );
     let last_5_bytes = (kWasmPageSize - 5) as u32;
+    // Failing memory.init should not have any effect.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -983,6 +988,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBounds(execution_tier: TestExecutionTier) {
     );
     // OK, copy the full data segment to memory.
     CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0, 0, kWasmPageSize as u32);
+    // Source range must not be out of bounds.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -1013,6 +1019,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == r.Call(0, kWasmPageSize, 1)");
+    // Destination range must not be out of bounds.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -1043,6 +1050,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == r.Call(kWasmPageSize, 0, 1)");
+    // Copy 0 out-of-bounds fails if target is invalid.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -1063,6 +1071,7 @@ pub unsafe fn RunWasm_MemoryInitOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == r.Call(0, kWasmPageSize + 1, 0)");
+    // Make sure bounds aren't checked with 32-bit wrapping.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 1, 1, 0xFFFFFFFF),
@@ -1311,6 +1320,7 @@ pub unsafe fn RunWasm_MemoryCopy(execution_tier: TestExecutionTier) {
         RunWasm_MemoryCopy_initial.p() as *const rt::c_void,
         size_of::<[u8; 8]>(),
     );
+    // Copy from [1, 8] to [10, 16].
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 10, 1, 8),
@@ -1333,6 +1343,7 @@ pub unsafe fn RunWasm_MemoryCopy(execution_tier: TestExecutionTier) {
             t_1.live()
         });
     }
+    // Copy 0 bytes does nothing.
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 10, 2, 0),
@@ -1355,6 +1366,7 @@ pub unsafe fn RunWasm_MemoryCopy(execution_tier: TestExecutionTier) {
             t_3.live()
         });
     }
+    // Copy 0 at end of memory region is OK.
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -1625,6 +1637,8 @@ pub unsafe fn RunWasm_MemoryCopyOverlapping(execution_tier: TestExecutionTier) {
         RunWasm_MemoryCopyOverlapping_initial.p() as *const rt::c_void,
         size_of::<[u8; 3]>(),
     );
+    // Copy from [0, 3] -> [2, 5]. The copy must not overwrite 30 before copying
+    // it (i.e. cannot copy forward in this case).
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 2, 0, 3),
@@ -1647,6 +1661,8 @@ pub unsafe fn RunWasm_MemoryCopyOverlapping(execution_tier: TestExecutionTier) {
             t_1.live()
         });
     }
+    // Copy from [2, 5] -> [0, 3]. The copy must not write the first 10 (i.e.
+    // cannot copy backward in this case).
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0, 2, 3),
@@ -2271,6 +2287,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBounds(execution_tier: TestExecutionTier) {
             __size_: 12,
         },
     );
+    // Copy full range is OK.
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -2281,6 +2298,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0 == r.Call(0, 0, kWasmPageSize)");
+    // Source range must not be out of bounds.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -2311,6 +2329,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == r.Call(0, kWasmPageSize, 1)");
+    // Destination range must not be out of bounds.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -2341,6 +2360,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == r.Call(kWasmPageSize, 0, 1)");
+    // Copy 0 out-of-bounds fails if target is invalid.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -2361,6 +2381,7 @@ pub unsafe fn RunWasm_MemoryCopyOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == r.Call(0, kWasmPageSize + 1, 0)");
+    // Make sure bounds aren't checked with 32-bit wrapping.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 1, 1, 0xFFFFFFFF),
@@ -2645,6 +2666,7 @@ pub unsafe fn RunWasm_MemoryFill(execution_tier: TestExecutionTier) {
             t_3.live()
         });
     }
+    // Fill 0 bytes does nothing.
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 4, 66, 0),
@@ -2667,6 +2689,7 @@ pub unsafe fn RunWasm_MemoryFill(execution_tier: TestExecutionTier) {
             t_5.live()
         });
     }
+    // Fill 0 at end of memory region is OK.
     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
         0,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -3455,6 +3478,7 @@ pub unsafe fn RunWasm_MemoryFillOutOfBounds(execution_tier: TestExecutionTier) {
         },
     );
     let v: u8 = 123;
+    // Destination range must not be out of bounds.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -3485,6 +3509,7 @@ pub unsafe fn RunWasm_MemoryFillOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == r.Call(kWasmPageSize, v, 1)");
+    // Fill 0 out-of-bounds still fails.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(
@@ -3495,6 +3520,7 @@ pub unsafe fn RunWasm_MemoryFillOutOfBounds(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == r.Call(kWasmPageSize + 1, v, 0)");
+    // Make sure bounds aren't checked with 32-bit wrapping.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0xDEADBEEF,
         CommonWasmRunner_u32_u32_u32_u32::Call_u32(r as *mut CommonWasmRunner_u32_u32_u32_u32, 1, v as u32, 0xFFFFFFFF),
@@ -4041,7 +4067,7 @@ pub unsafe fn TestTableCopyInbounds(execution_tier: TestExecutionTier, table_dst
     );
     let mut i: u32 = 0;
     while i <= kTableSize {
-        CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0.0, 0, 0, i);
+        CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0.0, 0, 0, i); // nop
         CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(
             r as *mut CommonWasmRunner_u32_u32_u32_u32,
             0.0,
@@ -7955,8 +7981,8 @@ pub unsafe fn TestTableCopyOob1(execution_tier: TestExecutionTier, table_dst: i3
             __size_: 12,
         },
     );
-    CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0.0, 0, 0, 1);
-    CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0.0, 0, 0, kTableSize);
+    CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0.0, 0, 0, 1); // nop
+    CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(r as *mut CommonWasmRunner_u32_u32_u32_u32, 0.0, 0, 0, kTableSize); // nop
     CommonWasmRunner_u32_u32_u32_u32::CheckCallViaJS(
         r as *mut CommonWasmRunner_u32_u32_u32_u32,
         3735928559.0,

@@ -42,8 +42,8 @@ use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, unordered_map_u32_u32, unordered_map_u32_vector_usize};
 
-// Every program is equally likely. The baseline every other strategy is
-// measured against.
+/// Every program is equally likely. The baseline every other strategy is
+/// measured against.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniformSeeds {
@@ -154,8 +154,8 @@ impl UniformSeeds {
     pub unsafe fn Params(ret: *mut JsonObject, this: *const Self) { JsonObject::ctor(ret); }
 }
 
-// Part of the picks go to the newest programs (the coverage frontier), the
-// rest are uniform.
+/// Part of the picks go to the newest programs (the coverage frontier), the
+/// rest are uniform.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecencySeeds {
@@ -405,10 +405,10 @@ impl RecencySeeds {
     }
 }
 
-// Tournament selection on the number of times a program was already
-// mutated: of `size` random candidates, the least mutated one wins. Gives
-// every program a fair number of mutations (Fuzzilli's
-// minMutationsPerSample) without any bookkeeping beyond a counter.
+/// Tournament selection on the number of times a program was already
+/// mutated: of `size` random candidates, the least mutated one wins. Gives
+/// every program a fair number of mutations (Fuzzilli's
+/// minMutationsPerSample) without any bookkeeping beyond a counter.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TournamentSeeds {
@@ -593,9 +593,9 @@ impl TournamentSeeds {
     }
 }
 
-// Prefers programs whose mutations already produced new corpus programs:
-// of `size` random candidates, the one with most children wins (ties: least
-// mutated), so that it stays O(1).
+/// Prefers programs whose mutations already produced new corpus programs:
+/// of `size` random candidates, the one with most children wins (ties: least
+/// mutated), so that it stays O(1).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProductiveSeeds {
@@ -798,8 +798,8 @@ impl ProductiveSeeds {
     }
 }
 
-// Partner strategy: a uniform pick that is not the anchor, in at most
-// `tries` attempts (none: no partner, the mutation is skipped).
+/// Partner strategy: a uniform pick that is not the anchor, in at most
+/// `tries` attempts (none: no partner, the mutation is skipped).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniformPartners {
@@ -983,42 +983,42 @@ impl UniformPartners {
     }
 }
 
-// --- rarity -----------------------------------------------------------------
-//
-// Fuzzilli's RarityCorpus (Sources/Fuzzilli/Corpus/RarityCorpus.swift), on
-// Redline's shared corpus (so it is also the --sharedCorpus variant):
-//
-//   energy(p) = rarity(p) / ((age(p) + 1)^age_exponent *
-//                            (1 + ln(size(p))^size_exponent) *
-//                            (1 + (exec_time_ms(p) /
-//                            time_unit_ms)^time_exponent))
-//   rarity(p) = sum over the tracked edges e of p with count(e) <
-//   rare_edge_limit
-//               (or IsTarget(e)) of w(e) / count(e)^rarity_exponent
-//
-// count(e) is the number of corpus programs that reach e deterministically.
-// Non-target features saturate at rare_edge_limit. Target features saturate
-// at UINT16_MAX and stay active in rarity(p). A program tracks at most
-// max_tracked_edges of its features. Target features come first, followed by
-// the highest weighted rarity. The seed pick takes the program with the
-// highest energy and ages it by 1. The partner pick is a tournament of
-// partner_pool programs with non-zero energy and ages the winner by
-// partner_age_increment. Energies only decrease as counts and ages grow, so a
-// lazy max-heap is exact. A popped entry whose energy dropped is re-inserted
-// with its current value.
-//
-// Change-based fuzzing: a share target_pick of the seed and partner picks
-// takes a program that reaches a target feature. Each target feature keeps its
-// target_favored cheapest programs (size times execution time, the "top
-// rated" entries of AFL). The pick takes the rarest of target_tournament
-// random reached target features, and its least used favored program. It
-// skips the common target features: those that more than
-// target_common_share of the imported seeds reach. They run in most
-// compilations and do not tell the programs apart. If only common target
-// features were reached, the pick is a normal one.
-// Thus the picks go to the rare parts of the change, and the picked programs
-// stay small. A tournament on energy prefers the large programs that reach
-// many targets, and the corpus then grows big and slow.
+/// --- rarity -----------------------------------------------------------------
+///
+/// Fuzzilli's RarityCorpus (Sources/Fuzzilli/Corpus/RarityCorpus.swift), on
+/// Redline's shared corpus (so it is also the --sharedCorpus variant):
+///
+///   energy(p) = rarity(p) / ((age(p) + 1)^age_exponent *
+///                            (1 + ln(size(p))^size_exponent) *
+///                            (1 + (exec_time_ms(p) /
+///                            time_unit_ms)^time_exponent))
+///   rarity(p) = sum over the tracked edges e of p with count(e) <
+///   rare_edge_limit
+///               (or IsTarget(e)) of w(e) / count(e)^rarity_exponent
+///
+/// count(e) is the number of corpus programs that reach e deterministically.
+/// Non-target features saturate at rare_edge_limit. Target features saturate
+/// at UINT16_MAX and stay active in rarity(p). A program tracks at most
+/// max_tracked_edges of its features. Target features come first, followed by
+/// the highest weighted rarity. The seed pick takes the program with the
+/// highest energy and ages it by 1. The partner pick is a tournament of
+/// partner_pool programs with non-zero energy and ages the winner by
+/// partner_age_increment. Energies only decrease as counts and ages grow, so a
+/// lazy max-heap is exact. A popped entry whose energy dropped is re-inserted
+/// with its current value.
+///
+/// Change-based fuzzing: a share target_pick of the seed and partner picks
+/// takes a program that reaches a target feature. Each target feature keeps its
+/// target_favored cheapest programs (size times execution time, the "top
+/// rated" entries of AFL). The pick takes the rarest of target_tournament
+/// random reached target features, and its least used favored program. It
+/// skips the common target features: those that more than
+/// target_common_share of the imported seeds reach. They run in most
+/// compilations and do not tell the programs apart. If only common target
+/// features were reached, the pick is a normal one.
+/// Thus the picks go to the rare parts of the change, and the picked programs
+/// stay small. A tournament on energy prefers the large programs that reach
+/// many targets, and the corpus then grows big and slow.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RarityState {
@@ -1026,11 +1026,11 @@ pub struct RarityState {
     pub counts_: vector_u16,
     pub heap_: priority_queue_Entry_vector_Entry_less_Entry,
     pub target_programs_: vector_ElementOfImplCorpusType,
-    // Change-based fuzzing: the favored programs of each reached target feature,
-    // and the reached target features in the order of their first program.
+    /// Change-based fuzzing: the favored programs of each reached target feature,
+    /// and the reached target features in the order of their first program.
     pub favored_: unordered_map_u32_vector_usize,
     pub reached_targets_: vector_BigO,
-    // The imported seeds, and how many of them reach each target feature.
+    /// The imported seeds, and how many of them reach each target feature.
     pub imports_: usize,
     pub import_target_hits_: unordered_map_u32_u32,
 }
@@ -1058,15 +1058,15 @@ pub struct RarityState_Params {
     pub size_unit: f64,
     pub partner_pool: i32,
     pub partner_age_increment: f64,
-    // Change-based fuzzing (corpus/feature_weights.h): the probability that a
-    // seed or partner pick takes a program that reaches a target.
+    /// Change-based fuzzing (corpus/feature_weights.h): the probability that a
+    /// seed or partner pick takes a program that reaches a target.
     pub target_pick: f64,
     pub target_tournament: i32,
-    // Change-based fuzzing: the number of cheapest programs that each target
-    // feature keeps for the target picks (0: a tournament on energy instead).
+    /// Change-based fuzzing: the number of cheapest programs that each target
+    /// feature keeps for the target picks (0: a tournament on energy instead).
     pub target_favored: i32,
-    // Change-based fuzzing: a target feature that more than this share of the
-    // imported seeds reach is common, and the target picks skip it (0: off).
+    /// Change-based fuzzing: a target feature that more than this share of the
+    /// imported seeds reach is common, and the target picks skip it (0: off).
     pub target_common_share: f64,
     pub time_exponent: f64,
     pub time_unit_ms: f64,
@@ -1535,16 +1535,16 @@ impl RarityState_OnAdded_Lambda {
 }
 
 impl RarityState {
-    // The cost of a program for the favored lists: its size times its
-    // execution time, like the "top rated" entries of AFL.
+    /// The cost of a program for the favored lists: its size times its
+    /// execution time, like the "top rated" entries of AFL.
     #[inline]
     pub unsafe fn Cost(this: *const Self, program: *const Program) -> f64 {
         let ms = (*program).exec_time_us as f64 / 1000.0;
         rt::max(1.0f64, Program::node_count(program) as f64) * (1.0 + ms / (*this).params_.time_unit_ms)
     }
 
-    // Keeps the target_favored cheapest programs that reach `edge`, cheapest
-    // first.
+    /// Keeps the target_favored cheapest programs that reach `edge`, cheapest
+    /// first.
     #[inline]
     pub unsafe fn AddFavored(this: *mut Self, candidates: *const vector_const_Program_ptr, edge: u32, index: usize) {
         if (*this).params_.target_favored <= 0 {
@@ -1594,10 +1594,10 @@ impl RarityState_AddFavored_Lambda {
 }
 
 impl RarityState {
-    // True if more than target_common_share of the imported seeds reach the
-    // target feature `edge`. Such a feature runs in most compilations, so it
-    // does not tell the programs apart. The seeds are a sample that the
-    // target picks did not bias.
+    /// True if more than target_common_share of the imported seeds reach the
+    /// target feature `edge`. Such a feature runs in most compilations, so it
+    /// does not tell the programs apart. The seeds are a sample that the
+    /// target picks did not bias.
     #[inline]
     pub unsafe fn CommonTarget(this: *const Self, edge: u32) -> bool {
         if (*this).imports_ == 0 || (*this).params_.target_common_share <= 0.0 {
@@ -1611,10 +1611,10 @@ impl RarityState {
             && (*it.op_arrow()).second as f64 > (*this).params_.target_common_share * (*this).imports_ as f64
     }
 
-    // A favored program of a reached target feature, other than `anchor`
-    // (kNoChoice if none). The feature is the rarest of target_tournament
-    // random reached target features that are not common (CommonTarget). The
-    // program is the least used one of the feature.
+    /// A favored program of a reached target feature, other than `anchor`
+    /// (kNoChoice if none). The feature is the rarest of target_tournament
+    /// random reached target features that are not common (CommonTarget). The
+    /// program is the least used one of the feature.
     #[inline]
     pub unsafe fn PickFavored(
         this: *const Self,
@@ -1668,10 +1668,10 @@ impl RarityState {
         pick
     }
 
-    // Change-based fuzzing: with probability target_pick, a program that reaches
-    // a target (kNoChoice otherwise). With target_favored, a favored program of a
-    // rare reached target feature (PickFavored). Otherwise the best of
-    // target_tournament random programs that reach a target.
+    /// Change-based fuzzing: with probability target_pick, a program that reaches
+    /// a target (kNoChoice otherwise). With target_favored, a favored program of a
+    /// rare reached target feature (PickFavored). Otherwise the best of
+    /// target_tournament random programs that reach a target.
     #[inline]
     pub unsafe fn PickTarget(this: *mut Self, candidates: *const vector_const_Program_ptr, rng: *mut Random) -> usize {
         if vector_ElementOfImplCorpusType::empty(&raw const (*this).target_programs_)
@@ -1708,8 +1708,8 @@ impl RarityState {
         best
     }
 
-    // Fuzzilli's RarityCorpus counts the edges of a reproducible crash as
-    // seen once more, which lowers the energy of the programs leading there.
+    /// Fuzzilli's RarityCorpus counts the edges of a reproducible crash as
+    /// seen once more, which lowers the energy of the programs leading there.
     #[inline]
     pub unsafe fn RecordCrashEdges(this: *mut Self, edges: *const vector_BigO) {
         let limit = (*this).params_.rare_edge_limit as u16;
@@ -1727,8 +1727,8 @@ impl RarityState {
         }
     }
 
-    // The contribution of one feature to the rarity of a program: its weight
-    // (corpus/feature_weights.h) divided by count^rarity_exponent.
+    /// The contribution of one feature to the rarity of a program: its weight
+    /// (corpus/feature_weights.h) divided by count^rarity_exponent.
     #[inline]
     pub unsafe fn Score(this: *const Self, edge: u32, weights: *const FeatureWeights) -> f64 {
         let w: f64 = if !weights.is_null() { FeatureWeights::Of(weights, edge) } else { 1.0 };
@@ -1769,8 +1769,8 @@ impl RarityState {
                 * time_pen)
     }
 
-    // The seed pick: highest current energy (kNoChoice if every program's
-    // energy is 0; the caller then picks uniformly).
+    /// The seed pick: highest current energy (kNoChoice if every program's
+    /// energy is 0; the caller then picks uniformly).
     #[inline]
     pub unsafe fn PickSeed(this: *mut Self, candidates: *const vector_const_Program_ptr) -> usize {
         while !priority_queue_Entry_vector_Entry_less_Entry::__Cr_empty_const_b9449(&raw const (*this).heap_) {
@@ -1778,6 +1778,7 @@ impl RarityState {
             priority_queue_Entry_vector_Entry_less_Entry::__Cr_pop_1a988(&raw mut (*this).heap_);
             let current = Self::Energy(this, *vector_const_Program_ptr::op_index_const(candidates, top.index));
             if current <= 0.0 {
+                // never schedulable again: drop it from the heap
                 continue;
             }
             if current < top.energy * (1.0 - 1e-9) {
@@ -1798,8 +1799,8 @@ impl RarityState {
         kNoChoice
     }
 
-    // The partner pick: the best of `partner_pool` random programs with
-    // energy (uniform among all if none has energy left).
+    /// The partner pick: the best of `partner_pool` random programs with
+    /// energy (uniform among all if none has energy left).
     #[inline]
     pub unsafe fn PickPartner(
         this: *mut Self,
@@ -2029,8 +2030,8 @@ impl RaritySeeds {
     }
 }
 
-// The partner side of "rarity": shares the seed strategy's state (counts and
-// ages) when the seeds use "rarity" too, otherwise keeps its own.
+/// The partner side of "rarity": shares the seed strategy's state (counts and
+/// ages) when the seeds use "rarity" too, otherwise keeps its own.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RarityPartners {
@@ -2216,9 +2217,9 @@ impl RarityPartners {
     }
 }
 
-// Seeds and partners share one registry (both pick corpus programs); the
-// seed strategies ignore the anchor and the partner strategy has a plain
-// Pick() too, so either can be configured at either point.
+/// Seeds and partners share one registry (both pick corpus programs); the
+/// seed strategies ignore the anchor and the partner strategy has a plain
+/// Pick() too, so either can be configured at either point.
 pub unsafe fn RegisterBuiltinSelectors_const_Program(registry: *mut SelectorRegistry<Program>) {
     {
         rt::temp!(t_1, SelectorRegistry_Entry<Program>);
@@ -2546,6 +2547,9 @@ impl RegisterBuiltinSelectors_const_Program_Lambda_856 {
 }
 
 impl Corpus {
+    // ---------------------------------------------------------------------------
+    // Corpus
+
     pub unsafe fn ctor(
         this: *mut Self,
         mut seeds: unique_ptr_Selector_const_Program,
@@ -2579,6 +2583,7 @@ impl Corpus {
         );
     }
 
+    /// True if a strategy needs Program::hit_edges filled before Add().
     pub unsafe fn WantsHitEdges(this: *const Self) -> bool {
         let this_1 = (*this).seeds_.op_arrow() as *const Selector<Program>;
         ((**(this_1 as *const *const Selector_vtable<Program, *const Program>)).WantsHitEdges)(this_1) || {
@@ -2587,6 +2592,7 @@ impl Corpus {
         }
     }
 
+    /// The edges of a crash that reproduces (see Selector::OnCrashEdges).
     pub unsafe fn RecordCrashEdges(this: *mut Self, edges: *const vector_BigO) {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -2605,6 +2611,7 @@ impl Corpus {
         vector_ProgramPtr::__Cr_dtor_9a447(&raw mut (*this).programs_);
     }
 
+    /// Assigns an id and publishes the program. Returns the published pointer.
     pub unsafe fn Add(
         this: *mut Self,
         mut program: shared_ptr<Program, *mut Program>,
@@ -2651,6 +2658,8 @@ impl Corpus {
         published
     }
 
+    /// Picks a parent for mutation (nullptr if the corpus is empty) and counts
+    /// the pick on the program.
     pub unsafe fn Pick(this: *mut Self, rng: *mut Random) -> shared_ptr<Program, *const Program> {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -2708,6 +2717,7 @@ impl Corpus_Pick_Lambda {
 }
 
 impl Corpus {
+    /// Picks a partner for `parent` (nullptr if there is no other program).
     pub unsafe fn PickPartner(
         this: *mut Self,
         parent: *const Program,
@@ -2767,6 +2777,7 @@ impl Corpus_PickPartner_Lambda {
 }
 
 impl Corpus {
+    /// Reports the outcome of a mutation of `parent` back to the strategies.
     pub unsafe fn OnResult(this: *mut Self, parent: *const Program, interesting: bool) {
         if interesting {
             __Cr___atomic_base_b8bb1::<u32>::fetch_add_u32(
@@ -2817,14 +2828,15 @@ impl Corpus {
     }
 }
 
-// The set of programs known to reach new coverage. Append-only and shared
-// between all workers; programs are immutable so readers only need the lock
-// for the vector itself.
+/// The set of programs known to reach new coverage. Append-only and shared
+/// between all workers; programs are immutable so readers only need the lock
+/// for the vector itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Corpus {
     pub mutex_: mutex,
     pub programs_: vector_ProgramPtr,
+    /// programs_ as the selectors see them
     pub candidates_: vector_const_Program_ptr,
     pub seeds_: unique_ptr_Selector_const_Program,
     pub partners_: unique_ptr_Selector_const_Program,
@@ -2845,9 +2857,9 @@ impl Corpus {
     #[inline]
     pub unsafe fn partners(this: *const Self) -> *const Selector<Program> { (*this).partners_.op_deref() }
 
-    // Statistics of the seed picks, named after the strategy, for the stats
-    // tables (invocations = picks, interesting = picks whose mutation
-    // produced a new corpus program).
+    /// Statistics of the seed picks, named after the strategy, for the stats
+    /// tables (invocations = picks, interesting = picks whose mutation
+    /// produced a new corpus program).
     #[inline]
     pub unsafe fn seed_stats(this: *const Self) -> *const Component { &raw const (*this).seed_stats_ }
 }

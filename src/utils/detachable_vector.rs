@@ -31,7 +31,7 @@ impl DetachableVectorBase {
     #[inline]
     pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<rt::c_void>(), capacity_: 0, size_: 0 } }
 
-    // Clear our reference to the backing store. Does not delete it!
+    /// Clear our reference to the backing store. Does not delete it!
     #[inline]
     pub unsafe fn detach(this: *mut Self) {
         (*this).data_ = std::ptr::null_mut::<rt::c_void>();
@@ -52,11 +52,11 @@ impl DetachableVectorBase {
     pub unsafe fn empty(this: *const Self) -> bool { (*this).size_ == 0 }
 }
 
-// This class wraps an array and provides a few of the common member
-// functions for accessing the data. Two extra methods are also provided: free()
-// and detach(), which allow for manual control of the backing store. This is
-// currently required for use in the HandleScopeImplementer. Any other class
-// should just use a std::vector.
+/// This class wraps an array and provides a few of the common member
+/// functions for accessing the data. Two extra methods are also provided: free()
+/// and detach(), which allow for manual control of the backing store. This is
+/// currently required for use in the HandleScopeImplementer. Any other class
+/// should just use a std::vector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DetachableVector<T> {
@@ -97,7 +97,7 @@ impl<T: Copy> DetachableVector<T> {
         (*this).base.size_ = (*this).base.size_.wrapping_add(1);
     }
 
-    // Free the backing store and clear our reference to it.
+    /// Free the backing store and clear our reference to it.
     #[inline]
     pub unsafe fn free(this: *mut Self) {
         let p_1 = Self::data(this);

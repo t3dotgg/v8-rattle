@@ -20,6 +20,7 @@ use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__system_error::error_code::error_code;
 use crate::opaque::recursive_directory_iterator___shared_imp;
 
+/// class recursive_directory_iterator
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct recursive_directory_iterator {
@@ -33,6 +34,7 @@ impl rt::Destroy for recursive_directory_iterator {
 }
 
 impl recursive_directory_iterator {
+    /// constructors and destructor
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
@@ -102,12 +104,12 @@ pub unsafe fn op_ne(__lhs: *const recursive_directory_iterator, __rhs: *const re
 
 #[inline]
 pub unsafe fn begin(mut __iter: recursive_directory_iterator) -> recursive_directory_iterator {
-    let ___iter = rt::guard(&raw mut __iter);
+    let _iter = rt::guard(&raw mut __iter);
     recursive_directory_iterator::filesystem_new_recursive_directory_iterator_ref_70e2d(&raw mut __iter)
 }
 
 #[inline]
 pub unsafe fn end(mut p1: recursive_directory_iterator) -> recursive_directory_iterator {
-    let unused_ = rt::guard(&raw mut p1);
+    let _unnamed = rt::guard(&raw mut p1);
     recursive_directory_iterator::new()
 }

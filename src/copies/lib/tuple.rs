@@ -14766,7 +14766,9 @@ impl tuple_fe7c {
     #[inline]
     pub unsafe fn __Cr_dtor_0008f(this: *mut Self) { __tuple_impl_0f16::dtor(&raw mut (*this).__base_); }
 
-    // tuple() constructors (including allocator_arg_t variants)
+    // [tuple.cnstr]
+
+    /// tuple() constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn ctor_2167(this: *mut Self) { __tuple_impl_0f16::ctor(&raw mut (*this).__base_); }
 }
@@ -14796,7 +14798,7 @@ impl tuple_V_Object_V_Word32_V_Word32 {
     #[inline]
     pub unsafe fn new_447d() -> Self { Self { __base_: __tuple_impl_9997::new(), _of: std::marker::PhantomData } }
 
-    // tuple(const T&...) constructors (including allocator_arg_t variants)
+    /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn new__And_0_V_Object_ref(
         __t: V<Object>,
@@ -14809,6 +14811,7 @@ impl tuple_V_Object_V_Word32_V_Word32 {
         }
     }
 
+    /// [tuple.assign]
     #[inline]
     pub unsafe fn op_assign_tuple_V_Object_V_Word32_V_Word32_ref(this: *mut Self, __tuple: *const Self) -> *mut Self {
         __memberwise_copy_assign_9049(this, __tuple, rt::zeroed!(__integer_sequence_usize_0_1_2));
@@ -19051,7 +19054,7 @@ impl tuple_i16_i16_u16_50c0 {
         );
     }
 
-    // Copy and move constructors (including the allocator_arg_t variants)
+    /// Copy and move constructors (including the allocator_arg_t variants)
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         __tuple_impl_1c10::ctor(&raw mut (*this).__base_, &raw const (*p1).__base_);
@@ -23002,6 +23005,8 @@ impl __Cr_tuple_Register_ref_Register_ref_bc214 {
         this
     }
 }
+
+// get
 
 #[inline]
 pub unsafe fn get_0_bool_6b95(__t: *mut tuple_bool_f777) -> *mut bool {
@@ -35045,6 +35050,8 @@ pub unsafe fn get_ValueNode_ptr_ValueNode_ptr_i32(__tup: *const tuple_ValueNode_
     get_0_ValueNode_ptr_i32_1094(__tup)
 }
 
+// tie
+
 #[inline]
 pub unsafe fn tie_const___ignore_type_usize(
     __t: *const __ignore_type,
@@ -37147,6 +37154,8 @@ pub unsafe fn op_eq_ValueNode_ptr_51f4(
 ) -> bool {
     __tuple_compare_equal_2_0660(__x, __y)
 }
+
+// operator<=>
 
 #[inline]
 pub unsafe fn op_cmp_Kind_ad79(__x: *const tuple_Kind_d70f, __y: *const tuple_Kind_d70f) -> strong_ordering {

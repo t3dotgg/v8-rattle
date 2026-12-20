@@ -191,11 +191,11 @@ pub unsafe fn GetSortedBlockData(
     core::mem::forget(_result);
 }
 
-// A utility class to simplify logic for performing passes over block coverage
-// ranges. Provides access to the implicit tree structure of ranges (i.e. access
-// to parent and sibling blocks), and supports efficient in-place editing and
-// deletion. The underlying backing store is the array of CoverageBlocks stored
-// on the CoverageFunction.
+/// A utility class to simplify logic for performing passes over block coverage
+/// ranges. Provides access to the implicit tree structure of ranges (i.e. access
+/// to parent and sibling blocks), and supports efficient in-place editing and
+/// deletion. The underlying backing store is the array of CoverageBlocks stored
+/// on the CoverageFunction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoverageBlockIterator {
@@ -250,14 +250,14 @@ impl CoverageBlockIterator {
         Self::MaybeWriteCurrent(this);
         if (*this).read_index_ == -1 {
             // Initialize the nesting stack with the function range.
-            vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1088(
+            vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1091(
                 &raw mut (*this).nesting_stack_,
                 (*(*this).function_).start,
                 (*(*this).function_).end,
                 (*(*this).function_).count,
             );
         } else if !(*this).delete_current_ {
-            vector_CoverageBlock::__Cr_emplace_back_T_1088_2584d(
+            vector_CoverageBlock::__Cr_emplace_back_T_1091_2584d(
                 &raw mut (*this).nesting_stack_,
                 *Self::GetBlock(this),
             );
@@ -307,8 +307,8 @@ impl CoverageBlockIterator {
     #[inline]
     pub unsafe fn GetSiblingOrChild(this: *mut Self) -> *mut CoverageBlock { Self::GetNextBlock(this) }
 
-    // A range is considered to be at top level if its parent range is the
-    // function range.
+    /// A range is considered to be at top level if its parent range is the
+    /// function range.
     #[inline]
     pub unsafe fn IsTopLevel(this: *const Self) -> bool {
         vector_CoverageBlock::size(&raw const (*this).nesting_stack_) == 1
@@ -331,7 +331,9 @@ impl CoverageBlockIterator {
 
     #[inline]
     pub unsafe fn Finalize(this: *mut Self) {
-        while Self::Next(this) {}
+        while Self::Next(this) {
+            // Just iterate to the end.
+        }
         vector_CoverageBlock::__Cr_resize_usize_92f40(
             &raw mut (*(*this).function_).blocks,
             (*this).write_index_ as usize,
@@ -357,10 +359,10 @@ pub unsafe fn MergeDuplicateRanges(function: *mut CoverageFunction) {
     }
 }
 
-// Rewrite position singletons (produced by unconditional control flow
-// like return statements, and by continuation counters) into source
-// ranges that end at the next sibling range or the end of the parent
-// range, whichever comes first.
+/// Rewrite position singletons (produced by unconditional control flow
+/// like return statements, and by continuation counters) into source
+/// ranges that end at the next sibling range or the end of the parent
+/// range, whichever comes first.
 pub unsafe fn RewritePositionSingletonsToRanges(function: *mut CoverageFunction) {
     let mut iter = CoverageBlockIterator::new(function);
     let _iter = rt::guard(&raw mut iter);
@@ -418,6 +420,7 @@ pub unsafe fn MergeNestedRanges(function: *mut CoverageFunction) {
 }
 
 pub unsafe fn RewriteFunctionScopeCounter(function: *mut CoverageFunction) {
+    // Every function must have at least the top-level function counter.
     let mut iter = CoverageBlockIterator::new(function);
     let _iter = rt::guard(&raw mut iter);
     if CoverageBlockIterator::Next(&raw mut iter) {
@@ -440,13 +443,17 @@ pub unsafe fn RewriteFunctionScopeCounter(function: *mut CoverageFunction) {
 pub unsafe fn FilterAliasedSingletons(function: *mut CoverageFunction) {
     let mut iter = CoverageBlockIterator::new(function);
     let _iter = rt::guard(&raw mut iter);
-    CoverageBlockIterator::Next(&raw mut iter);
+    CoverageBlockIterator::Next(&raw mut iter); // Advance once since we reference the previous block later.
     while CoverageBlockIterator::Next(&raw mut iter) {
         let previous_block = CoverageBlockIterator::GetPreviousBlock(&raw mut iter);
         let block = CoverageBlockIterator::GetBlock(&raw mut iter);
         let is_singleton = (*block).end == kNoSourcePosition;
         let aliases_start = (*block).start == (*previous_block).start;
         if is_singleton && aliases_start {
+            // The previous block must have a full range since duplicate singletons
+            // have already been merged.
+            // Likewise, the next block must have another start position since
+            // singletons are sorted to the end.
             CoverageBlockIterator::DeleteBlock(&raw mut iter);
         }
     }
@@ -626,6 +633,7 @@ pub unsafe fn CollectAndMaybeResetCounts(
         | coverage_mode::kBlockCount
         | coverage_mode::kPreciseBinary
         | coverage_mode::kPreciseCount => {
+            // Feedback vectors are already listed to prevent losing them to GC.
             let list = internal_Cast_T_SourceLocation_520_d4b93::<Object, ArrayList>(
                 Factory::feedback_vectors_for_profiling_tools(Isolate::factory(isolate)),
                 SourceLocation::CurrentIfDebug(),
@@ -718,8 +726,8 @@ pub unsafe fn CollectAndMaybeResetCounts(
     }
 }
 
-// A {SFI, count} tuple is used to sort by source range (stored on
-// the SFI) and call count (in the counter map).
+/// A {SFI, count} tuple is used to sort by source range (stored on
+/// the SFI) and call count (in the counter map).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedFunctionInfoAndCount {
@@ -749,11 +757,11 @@ impl SharedFunctionInfoAndCount {
         }
     }
 
-    // Sort by:
-    // - start, ascending.
-    // - end, descending.
-    // - info.is_toplevel() first
-    // - count, descending.
+    /// Sort by:
+    /// - start, ascending.
+    /// - end, descending.
+    /// - info.is_toplevel() first
+    /// - count, descending.
     #[inline]
     pub unsafe fn op_lt(this: *const Self, that: *const Self) -> bool {
         if (*this).start != (*that).start {
@@ -772,6 +780,11 @@ impl SharedFunctionInfoAndCount {
 }
 
 impl Coverage {
+    /// Collecting precise coverage only works if the modes kPreciseCount or
+    /// kPreciseBinary is selected. The invocation count is reset on collection.
+    /// In case of kPreciseCount, an updated count since last collection is
+    /// returned. In case of kPreciseBinary, a count of 1 is returned if a
+    /// function has been executed for the first time since last collection.
     pub unsafe fn CollectPrecise(isolate: *mut Isolate) -> unique_ptr_Coverage {
         let mut result = Self::Collect(isolate, Isolate::code_coverage_mode(isolate));
         let _result = rt::guard(&raw mut result);
@@ -789,11 +802,15 @@ impl Coverage {
         result
     }
 
+    /// Collecting best effort coverage always works, but may be imprecise
+    /// depending on selected mode. The invocation count is not reset.
     pub unsafe fn CollectBestEffort(isolate: *mut Isolate) -> unique_ptr_Coverage {
         Self::Collect(isolate, coverage_mode::kBestEffort)
     }
 
     pub unsafe fn CollectWasmData(isolate: *mut Isolate) -> unique_ptr_Coverage {
+        // Unsupported if jitless mode is enabled at build-time since related
+        // optimizations deactivate invocation count updates.
         // Iterate shared function infos of every script and build a mapping
         // between source ranges and invocation counts.
         let mut result =
@@ -852,7 +869,7 @@ impl Coverage {
                                 NamesProvider::kDevTools,
                                 NamesProvider::kDontPrintIndex,
                             );
-                            vector_string::__Cr_emplace_back_const_i8_ptr_usize_i8_ptr_ref_usize_ref_1088_8ae9f(
+                            vector_string::__Cr_emplace_back_const_i8_ptr_usize_i8_ptr_ref_usize_ref_1091_8ae9f(
                                 &raw mut function_names,
                                 &mut StringBuilder::start(sb),
                                 &mut StringBuilder::length(sb),
@@ -877,7 +894,7 @@ impl Coverage {
                                 for i_code_range in 0..code_ranges.size() {
                                     let code_range = *code_ranges.op_index(i_code_range);
                                     let counters = WasmFunctionCoverageData::counters(function_coverage);
-                                    vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1088(
+                                    vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1091(
                                         &raw mut function.blocks,
                                         code_range.start,
                                         code_range.end,
@@ -919,6 +936,8 @@ impl Coverage {
     }
 
     pub unsafe fn Collect(isolate: *mut Isolate, collection_mode: CoverageMode) -> unique_ptr_Coverage {
+        // Unsupported if jitless mode is enabled at build-time since related
+        // optimizations deactivate invocation count updates.
         // Collect call counts for all functions.
         rt::local!(counter_map, SharedToCounterMap);
         SharedToCounterMap::ctor(counter_map);
@@ -1226,7 +1245,7 @@ pub struct CoverageFunction {
     pub end: i32,
     pub count: u32,
     pub name: Handle<String_>,
-    // Blocks are sorted by start position, from outer to inner blocks.
+    /// Blocks are sorted by start position, from outer to inner blocks.
     pub blocks: vector_CoverageBlock,
     pub has_block_coverage: bool,
 }
@@ -1280,7 +1299,7 @@ impl CoverageFunction {
 #[derive(Clone, Copy)]
 pub struct CoverageScript {
     pub script: Handle<Script>,
-    // Functions are sorted by start position, from outer to inner function.
+    /// Functions are sorted by start position, from outer to inner function.
     pub functions: vector_CoverageFunction,
 }
 
@@ -1293,7 +1312,7 @@ impl CoverageScript {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { vector_CoverageFunction::__Cr_dtor_02ebe(&raw mut (*this).functions); }
 
-    // Initialize top-level function in case it has been garbage-collected.
+    /// Initialize top-level function in case it has been garbage-collected.
     #[inline]
     pub unsafe fn new(s: Handle<Script>) -> Self { Self { script: s, functions: vector_CoverageFunction::new() } }
 }

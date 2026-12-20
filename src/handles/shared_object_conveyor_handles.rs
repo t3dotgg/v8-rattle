@@ -11,8 +11,8 @@ use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::tagged::Tagged_HeapObject;
 
 impl SharedObjectConveyorHandles {
-    // TODO(v8:12547): Currently the shared isolate owns all the conveyors. Change
-    // the owner to the main isolate once the shared isolate is removed.
+    /// TODO(v8:12547): Currently the shared isolate owns all the conveyors. Change
+    /// the owner to the main isolate once the shared isolate is removed.
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).persistent_handles_ = Isolate::NewPersistentHandles(Isolate::shared_space_isolate(isolate));
         (*this).shared_objects_ = vector_Handle_HeapObject::new();
@@ -28,17 +28,17 @@ impl SharedObjectConveyorHandles {
     }
 }
 
-// Wrapper around PersistentHandles that is used to convey shared objects
-// (i.e. keep them alive) from a ValueSerializer to a ValueDeserializer for APIs
-// like postMessage.
-//
-// The conveyor must be allocated in an isolate that remains alive until the
-// ValueDeserializer in the receiving isolate finishes processing the message.
-//
-// Each shared object gets an id that is stable across GCs.
-//
-// The embedder owns the lifetime of instances of this class. See
-// v8::SharedValueConveyor.
+/// Wrapper around PersistentHandles that is used to convey shared objects
+/// (i.e. keep them alive) from a ValueSerializer to a ValueDeserializer for APIs
+/// like postMessage.
+///
+/// The conveyor must be allocated in an isolate that remains alive until the
+/// ValueDeserializer in the receiving isolate finishes processing the message.
+///
+/// Each shared object gets an id that is stable across GCs.
+///
+/// The embedder owns the lifetime of instances of this class. See
+/// v8::SharedValueConveyor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedObjectConveyorHandles {

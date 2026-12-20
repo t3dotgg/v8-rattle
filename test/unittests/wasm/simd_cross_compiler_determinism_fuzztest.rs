@@ -158,7 +158,7 @@ pub struct FuzzExtMulPairwiseTree {
     pub right_branch: FuzzExtMulPairwiseOp,
     pub final_binop_opcode: WasmOpcode,
     pub final_rhs_local: u8,
-    // Add a side user of the root add by feeding it into another SIMD binop.
+    /// Add a side user of the root add by feeding it into another SIMD binop.
     pub use_root_add_again: bool,
     pub root_add_reuse_binop_opcode: WasmOpcode,
     pub suppress_final_binop: bool,
@@ -1132,6 +1132,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -1226,6 +1227,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
@@ -1267,6 +1269,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -1361,6 +1364,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
@@ -1402,6 +1406,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -1496,6 +1501,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
@@ -1537,6 +1543,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -1631,6 +1638,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
@@ -1672,6 +1680,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_220);
         SmallVector_u8_220::ctor::<{ SmallVector_u8_220::base_kInlineSize_e220d }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_220::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -1766,6 +1775,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_220::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 220, 220>(bytecode).to_Vector_const_u8_u8(),
@@ -1776,7 +1786,7 @@ impl SimdCrossCompilerDeterminismTest {
         *memory.add(0)
     }
 
-    // Test shuffle patterns.
+    /// Test shuffle patterns.
     #[inline]
     pub unsafe fn GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0(
         this: *mut Self,
@@ -1823,6 +1833,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_652);
         SmallVector_u8_652::ctor::<{ SmallVector_u8_652::base_kInlineSize_1b8c6 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -2228,6 +2239,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_652::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 652, 652>(bytecode).to_Vector_const_u8_u8(),
@@ -2284,6 +2296,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_652);
         SmallVector_u8_652::ctor::<{ SmallVector_u8_652::base_kInlineSize_1b8c6 }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_652::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -2689,6 +2702,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_652::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 652, 652>(bytecode).to_Vector_const_u8_u8(),
@@ -2719,9 +2733,9 @@ impl<const N: usize>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_294<Config> {
-    // Add unary, binary, and ternary s128->s128 operations between shuffle
-    // levels. When these are pass-through operations, the shuffle reducer's
-    // demanded-byte analysis should be able to continue through them.
+    /// Add unary, binary, and ternary s128->s128 operations between shuffle
+    /// levels. When these are pass-through operations, the shuffle reducer's
+    /// demanded-byte analysis should be able to continue through them.
     pub bytecode: *mut SmallVector_u8_652,
     pub locals_idx: *mut SimdCrossCompilerDeterminismTest_GetShuffleTreeResult_Lambda_257<Config>,
     pub unop: *mut WasmOpcode,
@@ -2832,8 +2846,8 @@ impl<const N: usize>
 }
 
 impl SimdCrossCompilerDeterminismTest {
-    // To test unary reduces, form the tree of binary ops on lanes that reduce
-    // down to the ReduceOp: (the ReduceOp is never named in the test)
+    /// To test unary reduces, form the tree of binary ops on lanes that reduce
+    /// down to the ReduceOp: (the ReduceOp is never named in the test)
     #[inline]
     pub unsafe fn Get32x4BinopTreeResult_InputLocationsImpl_1_0(
         this: *mut Self,
@@ -2843,6 +2857,23 @@ impl SimdCrossCompilerDeterminismTest {
         input: Simd128,
         random_binop_ops: *const vector_FuzzBinopOp,
     ) -> i32 {
+        // Explanation of how the random code generation works in this fuzzer:
+        // n === number_of_nodes_to_use
+        // 1 Simd128 input is given. This is extracted into each of its 4 32x4
+        // lanes. let nodes = array of said extracts' results. repeat n times:
+        //  Pick any two nodes, perform a binop between them.
+        //  There is an (nth root of 0.5) chance this is uses `opcode`,
+        //  otherwise it uses a random choice from `additional_opcodes`
+        //  The result of this binop is also added to the nodes array.
+        // The final binop's result is the return value.
+        // Each for each node, the value/connection represented there is stored to a
+        // local. 2 <= n <= 6, for a range of shapes. This aims to generate the
+        // positive case tree a reasonable amount of the time, and to generate very
+        // similar looking trees in terms of input lane selection, reusing
+        // intermediate results, and different binops interspersed. These
+        // differences are applied with independent probabilities, trying to cover
+        // many edge cases.
+
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
@@ -2999,6 +3030,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_255::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 255, 255>(bytecode).to_Vector_const_u8_u8(),
@@ -3018,6 +3050,23 @@ impl SimdCrossCompilerDeterminismTest {
         input: Simd128,
         random_binop_ops: *const vector_FuzzBinopOp,
     ) -> i32 {
+        // Explanation of how the random code generation works in this fuzzer:
+        // n === number_of_nodes_to_use
+        // 1 Simd128 input is given. This is extracted into each of its 4 32x4
+        // lanes. let nodes = array of said extracts' results. repeat n times:
+        //  Pick any two nodes, perform a binop between them.
+        //  There is an (nth root of 0.5) chance this is uses `opcode`,
+        //  otherwise it uses a random choice from `additional_opcodes`
+        //  The result of this binop is also added to the nodes array.
+        // The final binop's result is the return value.
+        // Each for each node, the value/connection represented there is stored to a
+        // local. 2 <= n <= 6, for a range of shapes. This aims to generate the
+        // positive case tree a reasonable amount of the time, and to generate very
+        // similar looking trees in terms of input lane selection, reusing
+        // intermediate results, and different binops interspersed. These
+        // differences are applied with independent probabilities, trying to cover
+        // many edge cases.
+
         // Instantiate a runner with some memory for storing dynamic inputs and the
         // result.
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
@@ -3174,6 +3223,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_255::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 255, 255>(bytecode).to_Vector_const_u8_u8(),
@@ -3231,6 +3281,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_402);
         SmallVector_u8_402::ctor::<{ SmallVector_u8_402::base_kInlineSize_2872a }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -3677,6 +3728,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_402::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 402, 402>(bytecode).to_Vector_const_u8_u8(),
@@ -3721,6 +3773,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_402);
         SmallVector_u8_402::ctor::<{ SmallVector_u8_402::base_kInlineSize_2872a }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -4167,6 +4220,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_402::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 402, 402>(bytecode).to_Vector_const_u8_u8(),
@@ -4211,6 +4265,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_402);
         SmallVector_u8_402::ctor::<{ SmallVector_u8_402::base_kInlineSize_2872a }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -4657,6 +4712,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_402::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 402, 402>(bytecode).to_Vector_const_u8_u8(),
@@ -4701,6 +4757,7 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(bytecode, SmallVector_u8_402);
         SmallVector_u8_402::ctor::<{ SmallVector_u8_402::base_kInlineSize_2872a }>(bytecode);
         let _bytecode = rt::guard(bytecode);
+        // Preconsume some registers.
         for _ in 0..preconsumed_liftoff_regs {
             SmallVector_u8_402::insert_u8_ptr_initializer_list_const_u8(
                 bytecode,
@@ -5147,6 +5204,7 @@ impl SimdCrossCompilerDeterminismTest {
         );
         // Explicitly return (ignoring left-over constants pushed above).
         SmallVector_u8_402::push_back(bytecode, kExprReturn as u8);
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 402, 402>(bytecode).to_Vector_const_u8_u8(),
@@ -5411,6 +5469,15 @@ impl SimdCrossCompilerDeterminismTest {
     ) {
         let _avx_support = rt::scoped(AVXSupport::new(allow_avx));
         // Remember all values from all configurations.
+        // Liftoff does not special-handle SIMD constants, so we only test this
+        // one Liftoff mode (but with a dynamic amount of preconsumed registers).
+        // Different Turbofan configs, embedding inputs as constants or having
+        // dynamic inputs.
+        // - all inputs constant
+        // - first input constant, rest dynamic
+        // - second input constant, rest dynamic
+        // - third input constant, rest dynamic
+        // - all inputs dynamic
         let mut results: [Simd128; 6] = [
             Self::GetTernOpResult_InputLocationsImpl_3_0_0_0(
                 this,
@@ -5500,6 +5567,9 @@ impl SimdCrossCompilerDeterminismTest {
 
 #[inline]
 pub unsafe fn ArbitrarySimd(ret: *mut Domain<Simd128>) {
+    // Mapping function.
+    // Inverse mapping function, for mapping back initial seeds.
+    // Input to the mapping function.
     *ret = {
         rt::temp!(t_3, ArbitraryImpl<i32>);
         rt::temp!(t_2, AggregateOfImpl_array_i32_4_0_8b08);
@@ -5731,6 +5801,9 @@ impl SimdCrossCompilerDeterminismTest {
         allow_avx: bool,
     ) {
         let _avx_support = rt::scoped(AVXSupport::new(allow_avx));
+        // Liftoff reference.
+        // Use both constant folding and mixed input.
+        // Dynamic inputs to stop the pattern being constant-folded.
         let mut results: [Simd128; 5] = [
             Self::GetHalvingAddResult_InputLocationsImpl_2_0_0(
                 this,
@@ -6726,6 +6799,14 @@ impl SimdCrossCompilerDeterminismTest {
     ) {
         let _avx_support = rt::scoped(AVXSupport::new(allow_avx));
         // Remember all values from all configurations.
+        // Liftoff does not special-handle SIMD constants, so we only test this
+        // one Liftoff mode (but with a dynamic amount of preconsumed registers).
+        // Different Turbofan configs, embedding inputs as constants or having
+        // dynamic inputs.
+        // - all inputs constant
+        // - first two inputs constant, rest dynamic
+        // - first two inputs dynamic, rest constant
+        // - all inputs dynamic
         let mut results: [Simd128; 5] = [
             Self::GetExtMulPairwiseTreeResult_InputLocationsImpl_4_0_0_0_0(
                 this,
@@ -6890,6 +6971,10 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain<FuzzExtMulPairwiseTree>) {
     // and s128 results, so they fit the same generated bytecode shape.
     // Model a tree as simple scalar choices so fuzztest can mutate and shrink
     // each opcode, input-local index, and optional side user independently.
+    // Branch inputs refer to the four initial s128 locals loaded from the
+    // fuzzed Simd128 inputs.
+    // When the optional final binop is emitted, its RHS is another one of
+    // the four original s128 input locals.
     rt::local!(random_tree, MapImpl_Lambda_e246);
     {
         rt::temp!(t_1, ElementOfImpl_WasmOpcode);
@@ -6989,9 +7074,9 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain<FuzzExtMulPairwiseTree>) {
     };
 }
 
-// ExtMul opcodes cover both input widths, signedness variants, and low/high
-// halves. Pairing these independently with the pairwise-add opcodes below
-// lets the fuzzer exercise a broad set of wasm SIMD shapes.
+/// ExtMul opcodes cover both input widths, signedness variants, and low/high
+/// halves. Pairing these independently with the pairwise-add opcodes below
+/// lets the fuzzer exercise a broad set of wasm SIMD shapes.
 pub static ExtMulPairwiseTree_kExtMulOps: rt::Const<__Cr_array_b7f31<WasmOpcode, 8>> =
     rt::Const::new(__Cr_array_b7f31::<WasmOpcode, 8> {
         __elems_: [
@@ -7006,9 +7091,9 @@ pub static ExtMulPairwiseTree_kExtMulOps: rt::Const<__Cr_array_b7f31<WasmOpcode,
         ],
     });
 
-// Pairwise-add opcodes are generated separately from extmul opcodes because
-// this test is interested in compiler determinism across many SIMD trees, not
-// only the hand-written dot-product-shaped trees below.
+/// Pairwise-add opcodes are generated separately from extmul opcodes because
+/// this test is interested in compiler determinism across many SIMD trees, not
+/// only the hand-written dot-product-shaped trees below.
 pub static ExtMulPairwiseTree_kExtAddPairwiseOps: rt::Const<__Cr_array_b7f31<u32, 4>> =
     rt::Const::new(__Cr_array_b7f31::<u32, 4> {
         __elems_: [
@@ -7019,9 +7104,9 @@ pub static ExtMulPairwiseTree_kExtAddPairwiseOps: rt::Const<__Cr_array_b7f31<u32
         ],
     });
 
-// After the two extmul/pairwise branches are added together, optionally feed
-// that root through another SIMD binop. All selected opcodes have s128 inputs
-// and s128 results, so they fit the same generated bytecode shape.
+/// After the two extmul/pairwise branches are added together, optionally feed
+/// that root through another SIMD binop. All selected opcodes have s128 inputs
+/// and s128 results, so they fit the same generated bytecode shape.
 pub static ExtMulPairwiseTree_kExtMulPairwiseFinalBinOps: rt::Const<__Cr_array_b7f31<WasmOpcode, 11>> =
     rt::Const::new(__Cr_array_b7f31::<WasmOpcode, 11> {
         __elems_: [
@@ -7208,6 +7293,12 @@ impl SimdCrossCompilerDeterminismTest {
     ) {
         let _avx_support = rt::scoped(AVXSupport::new(allow_avx));
         // Remember all values from all configurations.
+        // Liftoff does not special-handle SIMD constants, so we only test this
+        // one Liftoff mode (but with a dynamic amount of preconsumed registers).
+        // Different Turbofan configs, embedding inputs as constants or having
+        // dynamic inputs.
+        // - input constant
+        // - input dynamic
         let mut results: [Simd128; 3] = [
             Self::GetShuffleTreeResult_InputLocationsImpl_4_0_0_0_0(
                 this,
@@ -7675,6 +7766,12 @@ impl SimdCrossCompilerDeterminismTest {
         random_binop_ops: *mut vector_FuzzBinopOp,
     ) {
         // Remember all values from all configurations.
+        // Liftoff does not special-handle SIMD constants, so we only test this
+        // one Liftoff mode (but with a dynamic amount of preconsumed registers).
+        // Different Turbofan configs, embedding inputs as constants or having
+        // dynamic inputs.
+        // - input constant
+        // - input dynamic
         let mut results: [i32; 3] = [
             Self::Get32x4BinopTreeResult_InputLocationsImpl_1_0(
                 this,
@@ -7773,6 +7870,8 @@ impl SimdCrossCompilerDeterminismTest {
 
 #[inline]
 pub unsafe fn ArbitraryBinopStructure(ret: *mut Domain<FuzzBinopOp>) {
+    // 50% = 0.5 chance to use the positive opcode in 4 cases
+    // => 4throot(0.5) = 0.84 chance to use it per case
     *ret = {
         rt::temp!(t_2, InRangeImpl<i32>);
         rt::temp!(t_3, InRangeImpl<i32>);
@@ -7818,6 +7917,9 @@ pub static kPositiveScalarBinOps: rt::Const<__Cr_array_b7f31<u32, 1>> =
 pub static kScalarBinOps: rt::Const<__Cr_array_b7f31<u32, 2>> =
     rt::Const::new(__Cr_array_b7f31::<u32, 2> { __elems_: [kExprI32Add, kExprI32Sub] });
 
+/// Test a tree of scalar binary operations, on assorted extractlane results.
+/// This tests turboshaft machine optimization reductions,
+/// such as AddReduce I32x4 (which goes to ADDV on arm64).
 pub static fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4BinopTree: rt::Global<RegistrationToken> =
     rt::Global::zeroed();
 

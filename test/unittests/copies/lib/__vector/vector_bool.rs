@@ -62,6 +62,7 @@ impl vector_bool {
     ) {
         __copy_const_bool_ptr_b7b7(__first, __last, Self::end(this));
         (*this).__size_ = (*this).__size_.wrapping_add(__n);
+        // Ensure uninitialized leading bits in the last word are set to zero
         if Self::end(this).__ctz_ != 0 {
             fill_n_0ba8(Self::end(this), 64u32.wrapping_sub(Self::end(this).__ctz_), &0);
         }
@@ -76,6 +77,7 @@ impl vector_bool {
     ) {
         __copy_d4a6(__first, __last, Self::end(this));
         (*this).__size_ = (*this).__size_.wrapping_add(__n);
+        // Ensure uninitialized leading bits in the last word are set to zero
         if Self::end(this).__ctz_ != 0 {
             fill_n_0ba8(Self::end(this), 64u32.wrapping_sub(Self::end(this).__ctz_), &0);
         }

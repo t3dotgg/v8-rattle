@@ -188,6 +188,9 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_ma
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_acbb;
 
 impl DisjointAllocationPool {
+    /// Merge the parameter region into this object. The assumption is that the
+    /// passed parameter is not intersecting this object - for example, it was
+    /// obtained from a previous Allocate. Returns the merged region.
     pub unsafe fn Merge(this: *mut Self, new_region: AddressRegion) -> AddressRegion {
         // Find the possible insertion position by identifying the first region whose
         // start address is not less than that of {new_region}. Since there cannot be
@@ -262,6 +265,7 @@ impl DisjointAllocationPool {
         }
         let mut below = above;
         __tree_const_iterator_AddressRegion_518b::op_dec(&raw mut below);
+        // Consistency check:
         // Adjacent to {below}: merge and done.
         if (*__tree_const_iterator_AddressRegion_518b::__Cr_op_arrow_const_8eb23(&raw const below)).end()
             == new_region.begin()
@@ -282,6 +286,7 @@ impl DisjointAllocationPool {
             );
             return merged_region;
         }
+        // Not adjacent to any existing region: insert between {below} and {above}.
         set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_cdf55(
             &raw mut (*this).regions_,
             above,
@@ -290,10 +295,14 @@ impl DisjointAllocationPool {
         new_region
     }
 
+    /// Allocate a contiguous region of size {size}. Return an empty region on
+    /// failure.
     pub unsafe fn Allocate(this: *mut Self, size: usize) -> AddressRegion {
         Self::AllocateInRegion(this, size, AddressRegion::new_usize(kNullAddress, usize::MAX))
     }
 
+    /// Allocate a contiguous region of size {size} within {region}. Return an
+    /// empty region on failure.
     pub unsafe fn AllocateInRegion(this: *mut Self, size: usize, region: AddressRegion) -> AddressRegion {
         // Get an iterator to the first contained region whose start address is not
         // smaller than the start address of {region}. Start the search from the
@@ -325,19 +334,19 @@ impl DisjointAllocationPool {
                 let insert_pos = set_AddressRegion_StartAddressLess::__Cr_erase_T_56d1d::<
                     __Cr___tree_node_c55ed<AddressRegion, AddressRegion>,
                 >(&raw mut (*this).regions_, it);
-                if size != old.size() {
-                    if ret_.begin() == old.begin() {
-                        // We return a region at the start --> shrink old region from front.
-                        set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_f9d28(&raw mut (*this).regions_, insert_pos, &mut AddressRegion::new_usize(old.begin().wrapping_add(size), old.size().wrapping_sub(size)));
-                    } else if ret_.end() == old.end() {
-                        // We return a region at the end --> shrink remaining region.
-                        set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_f9d28(&raw mut (*this).regions_, insert_pos, &mut AddressRegion::new_usize(old.begin(), old.size().wrapping_sub(size)));
-                    } else {
-                        // We return something in the middle --> split the remaining region
-                        // (insert the region with smaller address first).
-                        set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_f9d28(&raw mut (*this).regions_, insert_pos, &mut AddressRegion::new_usize(old.begin(), ret_.begin().wrapping_sub(old.begin())));
-                        set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_f9d28(&raw mut (*this).regions_, insert_pos, &mut AddressRegion::new_usize(ret_.end(), old.end().wrapping_sub(ret_.end())));
-                    }
+                if size == old.size() {
+                    // We use the full region --> nothing to add back.
+                } else if ret_.begin() == old.begin() {
+                    // We return a region at the start --> shrink old region from front.
+                    set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_f9d28(&raw mut (*this).regions_, insert_pos, &mut AddressRegion::new_usize(old.begin().wrapping_add(size), old.size().wrapping_sub(size)));
+                } else if ret_.end() == old.end() {
+                    // We return a region at the end --> shrink remaining region.
+                    set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_f9d28(&raw mut (*this).regions_, insert_pos, &mut AddressRegion::new_usize(old.begin(), old.size().wrapping_sub(size)));
+                } else {
+                    // We return something in the middle --> split the remaining region
+                    // (insert the region with smaller address first).
+                    set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_f9d28(&raw mut (*this).regions_, insert_pos, &mut AddressRegion::new_usize(old.begin(), ret_.begin().wrapping_sub(old.begin())));
+                    set_AddressRegion_StartAddressLess::__Cr_insert___tree_const_iterator_AddressRegion_518b_Addres_f9d28(&raw mut (*this).regions_, insert_pos, &mut AddressRegion::new_usize(ret_.end(), old.end().wrapping_sub(ret_.end())));
                 }
                 return ret_;
             }
@@ -388,6 +397,7 @@ impl WasmCode {
         let mut ptr = result.get();
         for vec in rt::each(vectors.begin(), vectors.end()) {
             if (*vec).empty() {
+                // Avoid nullptr in {memcpy}.
                 continue;
             }
             rt::memcpy(ptr as *mut rt::c_void, (*vec).begin() as *const rt::c_void, (*vec).size());
@@ -396,6 +406,8 @@ impl WasmCode {
         unique_ptr_const_u8_array::new_u8_array_4f44(&raw mut result)
     }
 
+    /// Register trapping instruction information with the trap handler. Sets
+    /// trap_handler_index.
     pub unsafe fn RegisterTrapHandlerData(this: *mut Self) {
         if Self::kind(this) != Self::kWasmFunction {
             return;
@@ -408,6 +420,7 @@ impl WasmCode {
         let protected_instruction_data = Self::trapping_instructions(this);
         let index =
             RegisterHandlerData(base, size, protected_instruction_data.size(), protected_instruction_data.begin());
+        // TODO(eholk): if index is negative, fail.
         let _cmp = CmpLEImpl_i32_i32(0, index);
         rt::check!(_cmp, V8_Fatal, c"0 <= index");
         Self::set_trap_handler_index(this, index);
@@ -420,6 +433,8 @@ impl WasmCode {
         Isolate::IsLoggingCodeCreation(isolate)
     }
 
+    /// Tries to get a reasonable name. Lazily looks up the name section, and falls
+    /// back to the function index. Return value is guaranteed to not be empty.
     pub unsafe fn DebugName(ret: *mut string, this: *const Self) {
         match Self::kind(this) {
             Self::kWasmToCapiWrapper => {
@@ -659,6 +674,7 @@ impl WasmCode {
     }
 }
 
+/// Return a textual description of the kind.
 pub unsafe fn GetWasmCodeKindAsString(kind: WasmCode_Kind) -> *const i8 {
     match kind {
         WasmCode::kWasmFunction => return c"wasm function".as_ptr(),
@@ -679,12 +695,15 @@ impl WasmCode {
         unique_ptr_const_u8_array::__Cr_dtor_a338f(&raw mut (*this).meta_data_);
     }
 
+    /// Slow path for {DecRef}: The code becomes potentially dead. Schedule it
+    /// for consideration in the next Code GC cycle.
     #[inline(never)]
     pub unsafe fn DecRefOnPotentiallyDeadCode(this: *mut Self) {
         WasmEngine::AddPotentiallyDeadCode(GetWasmEngine(), this);
     }
 
-    // static
+    /// Decrement the ref count on a set of {WasmCode} objects, potentially
+    /// belonging to different {NativeModule}s. Dead code will be deleted.
     pub unsafe fn DecrementRefCount(code_vec: base_Vector_d161b<*mut Self>) {
         // Decrement the ref counter of all given code objects. Keep the ones whose
         // ref count drops to zero.
@@ -696,6 +715,7 @@ impl WasmCode {
         let _dead_stack_wrappers = rt::guard(&raw mut dead_stack_wrappers);
         for code in rt::values(code_vec.begin(), code_vec.end()) {
             if !Self::DecRef(code) {
+                // Remaining references.
                 continue;
             }
             let native_module = Self::native_module(code);
@@ -727,6 +747,7 @@ impl WasmCode {
         );
     }
 
+    /// Returns the last source position before {offset}.
     pub unsafe fn GetSourcePositionBefore(this: *mut Self, code_offset: i32) -> SourcePosition {
         let mut position = SourcePosition::new(kNoSourcePosition, SourcePosition::kNotInlined);
         {
@@ -785,6 +806,9 @@ impl WasmCode {
 }
 
 impl WasmCodeAllocator {
+    /// The passed {DelayedCounterUpdates} object must outlive the
+    /// {WasmCodeAllocator}. It's typically a field in the class which also holds
+    /// the code allocator.
     pub unsafe fn ctor(this: *mut Self, counter_updates: *mut DelayedCounterUpdates) {
         DisjointAllocationPool::ctor(&raw mut (*this).free_code_space_);
         DisjointAllocationPool::ctor(&raw mut (*this).freed_code_space_);
@@ -808,6 +832,8 @@ impl WasmCodeAllocator {
         DisjointAllocationPool::dtor(&raw mut (*this).free_code_space_);
     }
 
+    /// Call before use, after the {NativeModule} / {WasmImportWrapperCache} is set
+    /// up completely.
     pub unsafe fn Init(this: *mut Self, code_space: *mut VirtualMemory) {
         if VirtualMemory::IsReserved(code_space) {
             DisjointAllocationPool::Merge(&raw mut (*this).free_code_space_, *VirtualMemory::region(code_space));
@@ -880,8 +906,8 @@ pub unsafe fn NumWasmFunctionsInFarJumpTable(num_declared_functions: u32) -> i32
     if NativeModule::kNeedsFarJumpsBetweenCodeSpaces { num_declared_functions as i32 } else { 0 }
 }
 
-// Returns an overapproximation of the code size overhead per new code space
-// created by the jump tables.
+/// Returns an overapproximation of the code size overhead per new code space
+/// created by the jump tables.
 pub unsafe fn OverheadPerCodeSpace(num_declared_functions: u32) -> usize {
     // Overhead for the jump table.
     let mut overhead = RoundUp_64_u32(JumpTableAssembler::SizeForNumberOfSlots(num_declared_functions)) as usize;
@@ -893,9 +919,9 @@ pub unsafe fn OverheadPerCodeSpace(num_declared_functions: u32) -> usize {
     overhead
 }
 
-// Returns an estimate how much code space should be reserved, taking overhead
-// per code space into account (for jump tables). This can be smaller than the
-// passed-in {needed_size}, see comments in the code.
+/// Returns an estimate how much code space should be reserved, taking overhead
+/// per code space into account (for jump tables). This can be smaller than the
+/// passed-in {needed_size}, see comments in the code.
 pub unsafe fn ReservationSizeForWasmCode(
     needed_size: usize,
     num_declared_functions: i32,
@@ -937,7 +963,7 @@ pub unsafe fn ReservationSizeForWasmCode(
     max_code_space_size.min(suggested_size)
 }
 
-// Same as above, but for wrapper code space which does not have jump tables.
+/// Same as above, but for wrapper code space which does not have jump tables.
 pub unsafe fn ReservationSizeForWrappers(mut needed_size: usize, total_reserved_so_far: usize) -> usize {
     needed_size = RoundUp_64_usize(needed_size);
     // Reserve the maximum of
@@ -962,13 +988,16 @@ pub unsafe fn ReservationSizeForWrappers(mut needed_size: usize, total_reserved_
     max_code_space_size.min(suggested_size)
 }
 
-// Sentinel value to be used for {AllocateForCodeInRegion} for specifying no
-// restriction on the region to allocate in.
+/// Sentinel value to be used for {AllocateForCodeInRegion} for specifying no
+/// restriction on the region to allocate in.
 pub const kUnrestrictedRegion: AddressRegion = AddressRegion { address_: kNullAddress, size_: usize::MAX };
 
 impl WasmCodeAllocator {
+    /// Call on newly allocated code ranges, to write platform-specific headers.
     pub unsafe fn InitializeCodeRange(this: *mut Self, native_module: *mut NativeModule, region: AddressRegion) {}
 
+    /// Allocate code space. Returns a valid buffer or fails with OOM (crash).
+    /// Hold the {NativeModule}'s {allocation_mutex_} when calling this method.
     pub unsafe fn AllocateForCode(
         this: *mut Self,
         native_module: *mut NativeModule,
@@ -977,11 +1006,15 @@ impl WasmCodeAllocator {
         Self::AllocateForCodeInRegion(this, native_module, size, kUnrestrictedRegion)
     }
 
+    /// Same, but for wrappers (which are shared across NativeModules).
     pub unsafe fn AllocateForWrapper(this: *mut Self, size: usize) -> base_Vector_02473<u8> {
         Self::AllocateForCodeInRegion(this, std::ptr::null_mut::<NativeModule>(), size, kUnrestrictedRegion)
     }
 
-    // {native_module} may be {nullptr} when allocating wrapper code.
+    /// Allocate code space within a specific region. Returns a valid buffer or
+    /// fails with OOM (crash).
+    /// Hold the {NativeModule}'s {allocation_mutex_} when calling this method.
+    /// {native_module} may be {nullptr} when allocating wrapper code.
     pub unsafe fn AllocateForCodeInRegion(
         this: *mut Self,
         native_module: *mut NativeModule,
@@ -992,6 +1025,9 @@ impl WasmCodeAllocator {
         size = RoundUp_64_usize(size);
         let mut code_space = DisjointAllocationPool::AllocateInRegion(&raw mut (*this).free_code_space_, size, region);
         if code_space.is_empty() {
+            // Only allocations without a specific region are allowed to fail. Otherwise
+            // the region must have been allocated big enough to hold all initial
+            // allocations (jump tables etc).
             let _cmp = CmpEQImpl_d0a9(kUnrestrictedRegion, region);
             rt::check!(_cmp, V8_Fatal, c"kUnrestrictedRegion == region");
             let mut total_reserved: usize = 0;
@@ -1080,7 +1116,7 @@ impl WasmCodeAllocator {
                     AddressRegion::new_usize(commit_start, commit_end.wrapping_sub(commit_start)),
                     &raw const (*this).owned_code_space_,
                 );
-                let ___range3 = rt::guard(range_2);
+                let _range_2 = rt::guard(range_2);
                 for split_range in
                     rt::values(SmallVector_AddressRegion_1::begin(range_2), SmallVector_AddressRegion_1::end(range_2))
                 {
@@ -1092,6 +1128,7 @@ impl WasmCodeAllocator {
                 commit_end.wrapping_sub(commit_start),
                 memory_order_seq_cst,
             );
+            // Committed code cannot grow bigger than maximum code space size.
         }
         __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
             &raw mut (*this).generated_code_size_.base,
@@ -1104,6 +1141,8 @@ impl WasmCodeAllocator {
         base_Vector_02473::<u8>::new_T_usize(code_space.begin() as *mut u8, code_space.size())
     }
 
+    /// Free memory pages of all given code objects. Used for wasm code GC.
+    /// Hold the {NativeModule}'s {allocation_mutex_} when calling this method.
     pub unsafe fn FreeCode(this: *mut Self, codes: base_Vector_d161b<*mut WasmCode>) {
         // Zap code area and collect freed code regions.
         rt::local!(freed_regions, DisjointAllocationPool);
@@ -1180,7 +1219,7 @@ impl WasmCodeAllocator {
             {
                 rt::local!(range_4, SmallVector_AddressRegion_1);
                 SplitRangeByReservationsIfNeeded(range_4, region, &raw const (*this).owned_code_space_);
-                let ___range3 = rt::guard(range_4);
+                let _range_4 = rt::guard(range_4);
                 for split_range in
                     rt::values(SmallVector_AddressRegion_1::begin(range_4), SmallVector_AddressRegion_1::end(range_4))
                 {
@@ -1191,6 +1230,8 @@ impl WasmCodeAllocator {
         }
     }
 
+    /// Retrieve the number of separately reserved code spaces.
+    /// Hold the {NativeModule}'s {allocation_mutex_} when calling this method.
     pub unsafe fn GetNumCodeSpaces(this: *const Self) -> usize {
         vector_VirtualMemory::size(&raw const (*this).owned_code_space_)
     }
@@ -1254,6 +1295,10 @@ impl CoverageFileWriter {
 }
 
 impl NativeModule {
+    /// Returns the number of lines generated in the disassembly of the whole
+    /// module.
+    /// {bytecode_disasm_offsets} maps the bytecode offset of a Wasm instruction
+    /// into the corresponding line in the disassembler text output.
     pub unsafe fn DisassembleForLcov(
         this: *mut Self,
         out: *mut ostream,
@@ -1269,6 +1314,7 @@ impl NativeModule {
         CoverageFileWriter::GetLineCount(&raw const coverage_file_writer)
     }
 
+    /// Private constructor, called via {WasmCodeManager::NewNativeModule()}.
     pub unsafe fn ctor(
         this: *mut Self,
         enabled_features: WasmEnabledFeatures,
@@ -1317,6 +1363,8 @@ impl NativeModule {
         DelayedCounterUpdates::ctor(&raw mut (*this).counter_updates_);
         Mutex::ctor(&raw mut (*this).stack_wrapper_mutex_);
         (*this).stack_entry_wrappers_ = unordered_set_shared_ptr_WasmWrapperHandle::new();
+        // We receive a pointer to an empty {std::shared_ptr}, and install ourselve
+        // there.
         shared_ptr::<Self, *mut Self>::reset_NativeModule_0(shared_this, this);
         unique_ptr_CompilationState::op_assign_unique_ptr_CompilationState_ref(
             &raw mut (*this).compilation_state_,
@@ -1410,6 +1458,9 @@ impl NativeModule {
         Self::SetWasmSourceMapIfUnset(this, make_unique_WasmModuleSourceMap_0(v8_isolate, source_map_str));
     }
 
+    /// Log all owned code in the given isolate, using the given script as the
+    /// containing script. Use this after transferring the module to a new isolate
+    /// or when enabling a component that needs all code to be logged (profiler).
     pub unsafe fn LogWasmCodes(this: *mut Self, isolate: *mut Isolate, script: DirectHandle<Script>) {
         if !WasmCode::ShouldBeLogged(isolate) {
             return;
@@ -1439,7 +1490,7 @@ impl NativeModule {
         {
             rt::local!(range_1, vector_WasmCode_ptr);
             Self::SnapshotAllOwnedCode(range_1, this);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for code in rt::each(vector_WasmCode_ptr::begin(range_1).__i_, vector_WasmCode_ptr::end(range_1).__i_) {
                 WasmCode::LogCode(
                     *code,
@@ -1451,6 +1502,10 @@ impl NativeModule {
         }
     }
 
+    /// Apply relocations to newly copied code in {dst_code_bytes}.
+    /// {reserved_code} is the pre-allocated memory for the {WasmCode} object,
+    /// needed for self-referential WASM_CODE_POINTER relocations. Does not require
+    /// {allocation_mutex_}.
     pub unsafe fn ApplyRelocations(
         this: *const Self,
         jit_allocation: *mut WritableJitAllocation,
@@ -1531,6 +1586,8 @@ impl NativeModule {
         }
     }
 
+    /// Adds anonymous code for testing purposes. Requires an active
+    /// {WasmCodeRefScope} and a successful {result} without assumptions.
     pub unsafe fn AddCodeForTesting(
         this: *mut Self,
         result: *const WasmCompilationResult,
@@ -1618,6 +1675,7 @@ impl NativeModule {
         let _unique_code = rt::guard(&raw mut unique_code);
         WasmCode::MaybePrint(unique_code.op_arrow());
         WasmCode::Validate(unique_code.op_arrow());
+        // Test code is anonymous and does not participate in assumption tracking.
         Self::PublishCodeLocked(
             this,
             unique_ptr_WasmCode::new(&raw mut unique_code),
@@ -1626,6 +1684,8 @@ impl NativeModule {
         )
     }
 
+    /// Allocates and initializes the {lazy_compile_table_} and initializes the
+    /// first jump table with jumps to the {lazy_compile_table_}.
     pub unsafe fn InitializeJumpTableForLazyCompilation(this: *mut Self, num_wasm_functions: u32) {
         if num_wasm_functions == 0 {
             return;
@@ -1676,7 +1736,13 @@ impl NativeModule {
         }
     }
 
+    /// Use {UseLazyStubLocked} to setup lazy compilation per function. It will use
+    /// the existing {WasmCode::kWasmCompileLazy} runtime stub and populate the
+    /// jump table with trampolines accordingly.
     pub unsafe fn UseLazyStubLocked(this: *mut Self, func_index: u32) {
+        // Avoid opening a new write scope per function. The caller should hold the
+        // scope instead.
+
         // Add jump table entry for jump to the lazy compile stub.
         let slot_index = declared_function_index(Self::module(this), func_index as i32) as u32;
         let jump_table_target = WasmCode::instruction_start((*this).main_jump_table_)
@@ -1704,6 +1770,7 @@ impl NativeModule {
         (*this).code_pointer_handles_size_ = 0;
     }
 
+    /// Initialize/Free the code pointer table handles for declared functions.
     pub unsafe fn InitializeCodePointerTableHandles(this: *mut Self, num_wasm_functions: u32) {
         if (*this).code_pointer_handles_size_ != 0 {
             // During testing, we might already have code pointer handles allocated.
@@ -1812,6 +1879,11 @@ impl NativeModule {
         unique_code
     }
 
+    /// {PublishCode} makes the code available to the system by entering it into
+    /// the code table and patching the jump table. It returns a raw pointer to the
+    /// {WasmCode} object in the argument. Ownership is transferred to the
+    /// {NativeModule}. Returns {nullptr} if the {AssumptionsJournal} in the
+    /// argument is non-nullptr and contains invalid assumptions.
     pub unsafe fn PublishCode(this: *mut Self, mut unpublished_code: UnpublishedWasmCode) -> *mut WasmCode {
         let _unpublished_code = rt::guard(&raw mut unpublished_code);
         let _lock = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).allocation_mutex_));
@@ -1841,6 +1913,7 @@ impl NativeModule {
                 (*unpublished_code).for_deopt,
             );
             if code.is_null() {
+                // There were invalid assumptions in the code.
                 continue;
             }
             vector_WasmCode_ptr::__Cr_push_back_T_7444b(ret, code);
@@ -1848,6 +1921,8 @@ impl NativeModule {
         core::mem::forget(_published_code);
     }
 
+    /// Clears outdated code as necessary when a new instantiation's imports
+    /// conflict with previously seen well-known imports.
     pub unsafe fn UpdateWellKnownImports(this: *mut Self, entries: base_Vector_02473<u8>) {
         // The {~WasmCodeRefScope} destructor must run after releasing the {lock},
         // to avoid lock order inversion.
@@ -1875,6 +1950,11 @@ pub unsafe fn GetCodeKind(result: *const WasmCompilationResult) -> WasmCode_Kind
 }
 
 impl NativeModule {
+    /// Hold the {allocation_mutex_} when calling {PublishCodeLocked}.
+    /// This takes the code by value because ownership will be transferred to the
+    /// {NativeModule}. The {AssumptionsJournal} (if provided) will be checked
+    /// before publishing the code, but should only be deallocated by the caller
+    /// after releasing the lock, to keep the critical section small.
     pub unsafe fn PublishCodeLocked(
         this: *mut Self,
         mut owned_code: unique_ptr_WasmCode,
@@ -1883,6 +1963,9 @@ impl NativeModule {
     ) -> *mut WasmCode {
         let _owned_code = rt::guard(&raw mut owned_code);
         if !assumptions.is_null() {
+            // We should not allocate an empty set to avoid unnecessary overhead.
+            // Only Turbofan makes assumptions.
+            // Assumptions are not used for imports.
             let current = &raw mut (*((*this).module_.op_arrow() as *mut WasmModule)).type_feedback.well_known_imports;
             let range_1 = AssumptionsJournal::import_statuses(assumptions);
             let mut begin_1 = vector_pair_u32_u8::begin_const(range_1);
@@ -1902,7 +1985,12 @@ impl NativeModule {
             }
         }
         let code = owned_code.get();
-        vector_unique_ptr_WasmCode::__Cr_emplace_back_T_1088_e9251(
+        // Establish a release-acquire relationship with find_wasmfx_handler_stack.
+        // Although hardware synchronization is guaranteed transitively via the
+        // instruction cache flushing barriers (or x64 TSO) when publishing JIT code,
+        // C++ compilers and TSan do not understand this JIT-to-C++ data flow and
+        // report a false positive data race.
+        vector_unique_ptr_WasmCode::__Cr_emplace_back_T_1091_e9251(
             &raw mut (*this).new_owned_code_,
             &raw mut owned_code,
         );
@@ -1981,6 +2069,11 @@ impl NativeModule {
         true
     }
 
+    /// ReinstallDebugCode does a subset of PublishCode: It installs the code in
+    /// the code table and patches the jump table. The given code must be debug
+    /// code (with breakpoints) and must be owned by this {NativeModule} already.
+    /// This method is used to re-instantiate code that was removed from the code
+    /// table and jump table via another {PublishCode}.
     pub unsafe fn ReinstallDebugCode(this: *mut Self, code: *mut WasmCode) {
         let _lock = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).allocation_mutex_));
         // If the module is tiered up by now, do not reinstall debug code.
@@ -2068,6 +2161,9 @@ impl NativeModule {
         unique_ptr_WasmCode::new_165(p_1)
     }
 
+    /// Creates a snapshot of the current state of the code table, along with the
+    /// current import statuses that these code objects depend on. This is useful
+    /// to get a consistent view of the table (e.g. used by the serializer).
     pub unsafe fn SnapshotCodeTable(ret: *mut pair<vector_WasmCode_ptr, vector_JsType>, this: *const Self) {
         let _lock = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
             &raw mut (*(this as *mut Self)).allocation_mutex_,
@@ -2101,6 +2197,8 @@ impl NativeModule {
         };
     }
 
+    /// Creates a snapshot of all {owned_code_}, will transfer new code (if any) to
+    /// {owned_code_}.
     pub unsafe fn SnapshotAllOwnedCode(ret: *mut vector_WasmCode_ptr, this: *const Self) {
         let _lock = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
             &raw mut (*(this as *mut Self)).allocation_mutex_,
@@ -2163,6 +2261,8 @@ impl NativeModule {
         !(*(*this).code_table_.__Cr_op_index_usize_const_49957(declared_function_index(Self::module(this), index as i32) as usize)).is_null() && WasmCode::tier(*(*this).code_table_.__Cr_op_index_usize_const_49957(declared_function_index(Self::module(this), index as i32) as usize)) == tier
     }
 
+    /// Protected by {allocation_mutex_}.
+    /// Does nothing if {source_map_} is already populated.
     pub unsafe fn SetWasmSourceMapIfUnset(this: *mut Self, mut source_map: unique_ptr_WasmModuleSourceMap) {
         let _source_map = rt::guard(&raw mut source_map);
         let _guard =
@@ -2211,6 +2311,7 @@ impl NativeModule {
         region: AddressRegion,
         type_: NativeModule_JumpTableType,
     ) -> *mut WasmCode {
+        // Only call this if we really need a jump table.
         let code_space = WasmCodeAllocator::AllocateForCodeInRegion(
             &raw mut (*this).code_allocator_,
             this,
@@ -2232,31 +2333,31 @@ impl NativeModule {
         let p_1 = rt::operator_new(size_of::<WasmCode>()) as *mut WasmCode;
         WasmCode::ctor(
             p_1,
-            this,
-            kAnonymousFuncIndex,
-            code_space,
-            0,
-            0,
-            0,
-            0,
-            jump_table_size,
-            jump_table_size,
-            jump_table_size,
-            jump_table_size,
-            jump_table_size,
-            base_Vector_d161b::<u8>::new(),
-            base_Vector_d161b::<u8>::new(),
-            base_Vector_d161b::<u8>::new(),
-            base_Vector_d161b::<u8>::new(),
-            base_Vector_d161b::<u8>::new(),
-            WasmCode::kJumpTable,
-            execution_tier::kNone,
-            kNotForDebugging,
-            0,
+            /* native_module */ this,
+            /* index */ kAnonymousFuncIndex,
+            /* instructions */ code_space,
+            /* stack_slots */ 0,
+            /* ool_spills */ 0,
+            /* tagged_parameter_slots */ 0,
+            /* safepoint_table_offset */ 0,
+            /* handler_table_offset */ jump_table_size,
+            /* constant_pool_offset */ jump_table_size,
+            /* code_comments_offset */ jump_table_size,
+            /* jump_table_info_offset */ jump_table_size,
+            /* unpadded_binary_size */ jump_table_size,
+            /* trapping_instructions */ base_Vector_d161b::<u8>::new(),
+            /* reloc_info */ base_Vector_d161b::<u8>::new(),
+            /* source_pos */ base_Vector_d161b::<u8>::new(),
+            /* inlining pos */ base_Vector_d161b::<u8>::new(),
+            /* deopt data */ base_Vector_d161b::<u8>::new(),
+            /* kind */ WasmCode::kJumpTable,
+            /* tier */ execution_tier::kNone,
+            /* for_debugging */ kNotForDebugging,
+            /* signature_hash */ 0,
             base_Vector_d161b::<u8>::new(),
             false,
         );
-        let mut code = unique_ptr_WasmCode::new_165(p_1);
+        let mut code = unique_ptr_WasmCode::new_165(p_1); // effect handlers
         let _code = rt::guard(&raw mut code);
         Self::PublishCodeLocked(
             this,
@@ -2266,6 +2367,13 @@ impl NativeModule {
         )
     }
 
+    /// Hold the {allocation_mutex_} when calling one of these methods.
+    /// {slot_index} is the index in the declared functions, i.e. function index
+    /// minus the number of imported functions.
+    /// The {code_pointer_table_target} will be used to update the code pointer
+    /// table. It should usually be the same as target, except for jump to the lazy
+    /// compile table which doesn't have the bti instruction on ARM and is thus not
+    /// a valid target for indirect branches.
     pub unsafe fn PatchJumpTablesLocked(
         this: *mut Self,
         slot_index: u32,
@@ -2283,6 +2391,7 @@ impl NativeModule {
             vector_CodeSpaceData::begin(&raw mut (*this).code_space_data_).__i_,
             vector_CodeSpaceData::end(&raw mut (*this).code_space_data_).__i_,
         ) {
+            // TODO(sroettger): need to unlock both jump tables together
             if (*code_space_data).jump_table.is_null() {
                 continue;
             }
@@ -2324,7 +2433,12 @@ impl NativeModule {
         JumpTableAssembler::PatchJumpTableSlot(jump_table_pair, jump_table_slot, far_jump_table_slot, target);
     }
 
+    /// Called by the {WasmCodeAllocator} to register a new code space.
     pub unsafe fn AddCodeSpaceLocked(this: *mut Self, region: AddressRegion) {
+        // We do not need a code space if the NativeModule does not hold any
+        // functions (wrappers live in the wrapper cache).
+        // Each code space must be at least twice as large as the overhead per code
+        // space. Otherwise, we are wasting too much memory.
         rt::local!(code_ref_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(code_ref_scope);
         let _code_ref_scope = rt::guard(code_ref_scope);
@@ -2548,6 +2662,7 @@ impl NativeModule {
         }
     }
 
+    /// Transfer owned code from {new_owned_code_} to {owned_code_}.
     pub unsafe fn TransferNewOwnedCodeLocked(this: *const Self) {
         // Sort the {new_owned_code_} vector reversed, such that the position of the
         // previously inserted element can be used as a hint for the next element. If
@@ -2564,6 +2679,7 @@ impl NativeModule {
             vector_unique_ptr_WasmCode::begin(&raw mut (*(this as *mut Self)).new_owned_code_).__i_,
             vector_unique_ptr_WasmCode::end(&raw mut (*(this as *mut Self)).new_owned_code_).__i_,
         ) {
+            // Check plausibility of the insertion hint.
             insertion_hint = map_usize_unique_ptr_WasmCode::emplace_hint_usize_unique_ptr_WasmCode(
                 &raw mut (*(this as *mut Self)).owned_code_,
                 __map_const_iterator::<__tree_const_iterator_238d>::__Cr_new_T_d1179(insertion_hint),
@@ -2618,6 +2734,10 @@ impl NativeModule {
         candidate
     }
 
+    /// Finds the jump tables that should be used for given code region. This
+    /// information is then passed to {GetNearCallTargetForFunction} and
+    /// {GetNearRuntimeStubEntry} to avoid the overhead of looking this information
+    /// up there. Return an empty struct if no suitable jump tables exist.
     pub unsafe fn FindJumpTablesForRegionLocked(
         this: *const Self,
         code_region: AddressRegion,
@@ -2693,6 +2813,8 @@ impl NativeModule_FindJumpTablesForRegionLocked_Lambda {
 }
 
 impl NativeModule {
+    /// Get the call target in the jump table previously looked up via
+    /// {FindJumpTablesForRegionLocked}.
     pub unsafe fn GetNearCallTargetForFunction(
         this: *const Self,
         func_index: u32,
@@ -2702,6 +2824,7 @@ impl NativeModule {
         (*jump_tables).jump_table_start.wrapping_add(slot_offset as usize)
     }
 
+    /// Get the slot offset in the far jump table that jumps to the given builtin.
     pub unsafe fn GetJumpTableEntryForBuiltin(
         this: *const Self,
         builtin: Builtin,
@@ -2712,6 +2835,8 @@ impl NativeModule {
         (*jump_tables).far_jump_table_start.wrapping_add(offset as usize)
     }
 
+    /// Reverse lookup from a given call target (which must be a jump table slot)
+    /// to a function index.
     pub unsafe fn GetFunctionIndexFromJumpTableSlot(this: *const Self, slot_address: usize) -> u32 {
         rt::local!(code_refs, WasmCodeRefScope);
         WasmCodeRefScope::ctor(code_refs);
@@ -2740,6 +2865,8 @@ impl NativeModule {
         core::mem::forget(_lookup_map);
     }
 
+    /// Returns the builtin that corresponds to the given address (which
+    /// must be a far jump table slot). Returns {kNoBuiltinId} on failure.
     pub unsafe fn GetBuiltinInJumptableSlot(this: *const Self, target: usize) -> Builtin {
         let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
             &raw mut (*(this as *mut Self)).allocation_mutex_,
@@ -2845,6 +2972,8 @@ impl WasmCodeManager {
                 .GetRandomMmapAddr)(
                 this_1
             ) as usize);
+        // Check that --wasm-max-code-space-size-mb is not set bigger than the default
+        // value. Otherwise we run into DCHECKs or other crashes later.
         if kDefaultMaxWasmCodeSpaceSizeMb < (*v8_flags.p()).wasm_max_code_space_size_mb.to_u32() {
             FatalNoSecurityImpact(
                 c"kDefaultMaxWasmCodeSpaceSizeMb >= v8_flags.wasm_max_code_space_size_mb".as_ptr(),
@@ -2854,6 +2983,7 @@ impl WasmCodeManager {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
+        // No more committed code space.
         map_usize_6abe::__Cr_dtor_d75ed(&raw mut (*this).lookup_map_);
         Mutex::dtor(&raw mut (*this).native_modules_mutex_);
     }
@@ -2971,6 +3101,8 @@ impl WasmCodeManager {
             size,
             memory_order_relaxed,
         );
+        // When we start exposing Wasm in jitless mode, then the jitless flag
+        // will have to determine whether we set kMapAsJittable or not.
         rt::local!(mem, VirtualMemory);
         VirtualMemory::ctor_PageAllocator_ptr(
             mem,
@@ -3010,6 +3142,11 @@ impl WasmCodeManager {
                 memory_order_relaxed,
             );
         }
+        // Don't pre-commit the code cage on Windows since it uses memory and it's not
+        // required for recommit.
+        // iOS cannot adjust page permissions for MAP_JIT'd pages, they are set as RWX
+        // at the start.
+
         let success: bool = if Self::MemoryProtectionKeysEnabled() {
             if ThreadIsolation::Enabled() {
                 ThreadIsolation::MakeExecutable(VirtualMemory::address(mem), VirtualMemory::size(mem))
@@ -3059,6 +3196,24 @@ impl WasmCodeManager {
     }
 }
 
+// The numbers here are rough estimates, used to calculate the size of the
+// initial code reservation and for estimating the amount of external memory
+// reported to the GC.
+// They do not need to be accurate. Choosing them too small will result in
+// separate code spaces being allocated (compile time and runtime overhead),
+// choosing them too large results in over-reservation (virtual address space
+// only).
+// In doubt, choose the numbers slightly too large on 64-bit systems (where
+// {kNeedsFarJumpsBetweenCodeSpaces} is {true}). Over-reservation is less
+// critical in a 64-bit address space, but separate code spaces cause overhead.
+// On 32-bit systems (where {kNeedsFarJumpsBetweenCodeSpaces} is {false}), the
+// opposite is true: Multiple code spaces are cheaper, and address space is
+// scarce, hence choose numbers slightly too small.
+//
+// Numbers can be determined by running benchmarks with
+// --trace-wasm-compilation-times, and piping the output through
+// tools/wasm/code-size-factors.py.
+
 pub const kTurbofanFunctionOverhead: usize = 24;
 
 pub const kTurbofanCodeSizeMultiplier: usize = 3;
@@ -3068,13 +3223,14 @@ pub const kLiftoffFunctionOverhead: usize = 56;
 pub const kLiftoffCodeSizeMultiplier: usize = 4;
 
 impl WasmCodeManager {
-    // static
+    /// Estimate the needed code space for a Liftoff function based on the size of
+    /// the function body (wasm byte code).
     pub unsafe fn EstimateLiftoffCodeSize(body_size: i32) -> usize {
         (kLiftoffFunctionOverhead + (kCodeAlignment / 2) as usize)
             .wrapping_add((body_size as usize).wrapping_mul(kLiftoffCodeSizeMultiplier))
     }
 
-    // static
+    /// Estimate the needed code space from a completely decoded module.
     pub unsafe fn EstimateNativeModuleCodeSize(module: *const WasmModule) -> usize {
         let mut code_section_length: i32 = 0;
         if (*module).num_declared_functions > 0 {
@@ -3088,7 +3244,8 @@ impl WasmCodeManager {
         Self::EstimateNativeModuleCodeSize_i32((*module).num_declared_functions as i32, code_section_length as usize)
     }
 
-    // static
+    /// Estimate the needed code space from the number of functions and total code
+    /// section length.
     pub unsafe fn EstimateNativeModuleCodeSize_i32(num_functions: i32, code_section_length: usize) -> usize {
         // It can happen that even without any functions we still have a code section
         // of size 1, defining 0 function bodies. Still report 0 overall in this case.
@@ -3127,14 +3284,17 @@ impl WasmCodeManager {
         lazy_compile_table_size.wrapping_add(size_of_liftoff).wrapping_add(size_of_turbofan)
     }
 
-    // static
+    /// Estimate the size of metadata needed for the NativeModule, excluding
+    /// generated code. This data is stored on the C++ heap.
     pub unsafe fn EstimateNativeModuleMetaDataSize(module: *const WasmModule) -> usize {
         let wasm_module_estimate = WasmModule::EstimateStoredSize(module);
         let num_wasm_functions = (*module).num_declared_functions;
         // TODO(wasm): Include wire bytes size.
+        // NativeModule struct
+        // code table size
         let native_module_estimate: usize = size_of::<NativeModule>()
             .wrapping_add(size_of::<*mut WasmCode>().wrapping_mul(num_wasm_functions as usize))
-            .wrapping_add(size_of::<WasmCode>().wrapping_mul(num_wasm_functions as usize));
+            .wrapping_add(size_of::<WasmCode>().wrapping_mul(num_wasm_functions as usize)); // code object size
         let jump_table_size = RoundUp_64_u32(JumpTableAssembler::SizeForNumberOfSlots(num_wasm_functions)) as usize;
         let far_jump_table_size = RoundUp_64_u32(JumpTableAssembler::SizeForNumberOfFarJumpSlots(
             BuiltinLookup::BuiltinCount(),
@@ -3146,22 +3306,28 @@ impl WasmCodeManager {
             .wrapping_add(far_jump_table_size)
     }
 
-    // static
+    /// Returns true if there is hardware support for PKU. Use
+    /// {MemoryProtectionKeysEnabled} to also check if PKU usage is enabled via
+    /// flags.
     pub unsafe fn HasMemoryProtectionKeySupport() -> bool { RwxMemoryWriteScope::IsSupported() }
 
-    // static
+    /// Returns true if PKU should be used.
     pub unsafe fn MemoryProtectionKeysEnabled() -> bool { Self::HasMemoryProtectionKeySupport() }
 
-    // static
+    /// Returns {true} if the memory protection key is write-enabled for the
+    /// current thread.
+    /// Can only be called if {HasMemoryProtectionKeySupport()} is {true}.
     pub unsafe fn MemoryProtectionKeyWritable() -> bool { RwxMemoryWriteScope::IsPKUWritable() }
 }
 
-// Get a pointer to the current isolate, to be used for running a GC.
-// TODO(clemensb): Introduce wasm-engine-wide GCs.
+/// Get a pointer to the current isolate, to be used for running a GC.
+/// TODO(clemensb): Introduce wasm-engine-wide GCs.
 pub unsafe fn GetCurrentIsolateForGc() -> *mut Isolate {
     // If we have entered an isolate, run GC in that isolate.
     let isolate = Isolate::TryGetCurrent();
     if !isolate.is_null() {
+        // Note: instead of failing, this CHECK could also crash if `isolate` was
+        // deallocated in the meantime (and hence is *not* the current isolate).
         let _cmp = CmpEQImpl_ThreadId_ref_ThreadId_ref(Isolate::thread_id(isolate), ThreadId::Current());
         rt::check!(_cmp, V8_Fatal, c"isolate->thread_id() == base::ThreadId::Current()");
         return isolate;
@@ -3296,6 +3462,7 @@ impl WasmCodeManager {
                 &raw mut ret_,
             );
         }
+        // The constructor initialized the shared_ptr.
         if FlagValues::trace_wasm_native_heap.to_bool() {
             PrintF(
                 c"New NativeModule %p: Mem: 0x%lx,+%zu\n".as_ptr(),
@@ -3338,6 +3505,7 @@ impl WasmCodeManager_NewNativeModule_Lambda {
 }
 
 impl NativeModule {
+    /// Sample the current code size of this modules to the given counters.
     pub unsafe fn SampleCodeSize(this: *const Self, counters: *mut Counters) {
         let code_size = WasmCodeAllocator::committed_code_space(&raw const (*this).code_allocator_);
         let code_size_mb = (code_size / MB as usize) as i32;
@@ -3433,6 +3601,8 @@ impl NativeModule {
                             },
                         );
                     } else {
+                        // Otherwise make this a CHECK failure so we see if this is happening
+                        // in the wild or in tests.
                         rt::fatal!(V8_Fatal, c"A single code object needs more than half of the code space size");
                     }
                 }
@@ -3466,6 +3636,10 @@ impl NativeModule {
             // Lookup the jump tables to use once, then use for all code objects.
             jump_tables = Self::FindJumpTablesForRegionLocked(this, AddressRegionOf_Vector_u8_ref(code_space));
         }
+        // If we happen to have a {total_code_space} which is bigger than
+        // {kMaxCodeSpaceSize}, we would not find valid jump tables for the whole
+        // region. If this ever happens, we need to handle this case (by splitting the
+        // {results} vector in smaller chunks).
         rt::check!(jump_tables.is_valid(), V8_Fatal, c"jump_tables.is_valid()");
         let mut sizes = vector_ElementOfImplCorpusType::new();
         let _sizes = rt::guard(&raw mut sizes);
@@ -3520,9 +3694,13 @@ impl NativeModule {
                 &raw mut (*result).assumptions,
             );
         }
+        // Check that we added the expected amount of code objects, even if we split
+        // the {results} vector.
         core::mem::forget(_generated_code);
     }
 
+    /// Set a new debugging state, but don't trigger any recompilation;
+    /// recompilation happens lazily.
     pub unsafe fn SetDebugState(this: *mut Self, new_debug_state: DebugState) {
         let _lock = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).allocation_mutex_));
         (*this).debug_state_ = new_debug_state;
@@ -3546,6 +3724,8 @@ pub unsafe fn ShouldRemoveCode(code: *mut WasmCode, filter: NativeModule_RemoveF
 }
 
 impl NativeModule {
+    /// Remove all compiled code based on the `filter` from the {NativeModule} and
+    /// replace it with {CompileLazy} builtins.
     pub unsafe fn RemoveCompiledCode(this: *mut Self, filter: NativeModule_RemoveFilter) {
         let num_imports = (*(*this).module_.op_arrow()).num_imported_functions;
         let num_functions = (*(*this).module_.op_arrow()).num_declared_functions;
@@ -3564,6 +3744,8 @@ impl NativeModule {
                     Self::UseLazyStubLocked(this, func_index);
                 }
             }
+            // To avoid lock order inversion, release the {allocation_mutex_} before
+            // acquiring the {type_feedback.mutex} inside {AllowAnother...} below.
         }
         // When resuming optimized execution after a debugging session ends, or when
         // discarding optimized code that made outdated assumptions, allow another
@@ -3575,6 +3757,7 @@ impl NativeModule {
         }
     }
 
+    /// Returns the code size of all Liftoff compiled functions.
     pub unsafe fn SumLiftoffCodeSizeForTesting(this: *const Self) -> usize {
         let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
             &raw mut (*(this as *mut Self)).allocation_mutex_,
@@ -3590,6 +3773,11 @@ impl NativeModule {
         codesize_liftoff
     }
 
+    /// Free a set of functions of this module. Uncommits whole pages if possible.
+    /// The given vector must be ordered by the instruction start address, and all
+    /// {WasmCode} objects must not be used any more.
+    /// Should only be called via {WasmEngine::FreeDeadCode}, so the engine can do
+    /// its accounting.
     pub unsafe fn FreeCode(this: *mut Self, codes: base_Vector_d161b<*mut WasmCode>) {
         let _guard =
             rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).allocation_mutex_));
@@ -3613,6 +3801,7 @@ impl NativeModule {
         }
     }
 
+    /// Retrieve the number of separately reserved code spaces for this module.
     pub unsafe fn GetNumberOfCodeSpacesForTesting(this: *const Self) -> usize {
         let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
             &raw mut (*(this as *mut Self)).allocation_mutex_,
@@ -3620,6 +3809,7 @@ impl NativeModule {
         WasmCodeAllocator::GetNumCodeSpaces(&raw const (*this).code_allocator_)
     }
 
+    /// Check whether there is DebugInfo for this NativeModule.
     pub unsafe fn HasDebugInfo(this: *const Self) -> bool {
         let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
             &raw mut (*(this as *mut Self)).allocation_mutex_,
@@ -3630,6 +3820,7 @@ impl NativeModule {
         )
     }
 
+    /// Get or create the debug info for this NativeModule.
     pub unsafe fn GetDebugInfo(this: *mut Self) -> *mut DebugInfo {
         let _guard =
             rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).allocation_mutex_));
@@ -3642,6 +3833,7 @@ impl NativeModule {
         (*this).debug_info_.get()
     }
 
+    /// Get or create the NamesProvider. Requires {HasWireBytes()}.
     pub unsafe fn GetNamesProvider(this: *mut Self) -> *mut NamesProvider {
         let _guard =
             rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).allocation_mutex_));
@@ -3654,6 +3846,7 @@ impl NativeModule {
         (*this).names_provider_.get()
     }
 
+    /// Returns an approximation of current off-heap memory used by this module.
     pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
         let mut result: usize = size_of::<Self>();
         let mut wire_bytes = atomic_load_UniqueArray_const_u8(&raw const (*this).wire_bytes_);
@@ -3773,6 +3966,7 @@ impl NativeModule {
         result
     }
 
+    /// Print the current memory consumption estimate to standard output.
     pub unsafe fn PrintCurrentMemoryConsumptionEstimate(this: *const Self) {
         PrintF(
             c"Off-heap memory size of NativeModule: %zu\n".as_ptr(),
@@ -3813,6 +4007,10 @@ impl WasmCodeManager {
         );
     }
 
+    /// Returns the NativeModule that contains the given address. Note that the
+    /// returned pointer is borrowed and not reference-counted. Callers MUST ensure
+    /// that the target NativeModule is kept alive (e.g. by an active call stack,
+    /// owning pointer, or WasmCodeRefScope).
     pub unsafe fn LookupNativeModule(this: *const Self, pc: usize) -> *mut NativeModule {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).native_modules_mutex_));
         if map_usize_6abe::empty(&raw const (*this).lookup_map_) {
@@ -3846,6 +4044,9 @@ impl WasmCodeManager {
         if region_start <= pc && pc < region_end { candidate } else { std::ptr::null_mut::<NativeModule>() }
     }
 
+    /// Non-cached version of LookupCode for contexts where no Isolate is available
+    /// (e.g., in the disassembler). The caller must have an active
+    /// WasmCodeRefScope. Returns a borrowed pointer.
     pub unsafe fn LookupCode(this: *const Self, pc: usize) -> *mut WasmCode {
         let candidate = Self::LookupNativeModule(this, pc);
         if !candidate.is_null() {
@@ -3865,6 +4066,9 @@ impl WasmCodeManager {
         )
     }
 
+    /// Returns the Wasm code that contains the given address. The result is cached
+    /// in the given isolate's lookup cache. Note that the returned pointer is
+    /// borrowed and not reference-counted. The {isolate} must not be nullptr.
     pub unsafe fn LookupCode_Isolate_ptr(this: *const Self, isolate: *mut Isolate, pc: usize) -> *mut WasmCode {
         // Since kNullAddress is used as a sentinel value, we should not try
         // to look it up in the cache.
@@ -3874,6 +4078,8 @@ impl WasmCodeManager {
         (*WasmCodeLookupCache::GetCacheEntry(Isolate::wasm_code_look_up_cache(isolate), pc)).code
     }
 
+    /// The referenced {SafepointEntry} is owned by the cache. The next call
+    /// to this function must be assumed to invalidate the reference.
     pub unsafe fn LookupCodeAndSafepoint(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -3944,14 +4150,17 @@ impl WasmCodeRefScope {
         vector_WasmCode_ptr::__Cr_dtor_6810b(&raw mut (*this).code_ptrs_);
     }
 
-    // static
+    /// Register a {WasmCode} reference in the current {WasmCodeRefScope}. Fails if
+    /// there is no current scope.
     pub unsafe fn AddRef(code: *mut WasmCode) {
         let current_scope = *current_code_refs_scope.p();
         vector_WasmCode_ptr::__Cr_push_back_T_7444b(&raw mut (*current_scope).code_ptrs_, code);
         WasmCode::IncRef(code);
     }
 
-    // static
+    /// Same, but conditional:
+    /// - if the {code} is marked as dying, do nothing, return nullptr.
+    /// - otherwise add a ref and return {code}.
     pub unsafe fn AddRefIfNotDying(code: *mut WasmCode) -> *mut WasmCode {
         let current_scope = *current_code_refs_scope.p();
         if !WasmCode::IncRefIfNotDying(code) {
@@ -4010,9 +4219,9 @@ impl FastApiData {
     }
 }
 
-// Sorted, disjoint and non-overlapping memory regions. A region is of the
-// form [start, end). So there's no [start, end), [end, other_end),
-// because that should have been reduced to [start, other_end).
+/// Sorted, disjoint and non-overlapping memory regions. A region is of the
+/// form [start, end). So there's no [start, end), [end, other_end),
+/// because that should have been reduced to [start, other_end).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisjointAllocationPool {
@@ -4066,12 +4275,12 @@ pub struct WasmCode {
     pub native_module_: *mut NativeModule,
     pub instructions_: *mut u8,
     pub signature_hash_: usize,
-    // {meta_data_} contains several byte vectors concatenated into one:
-    //  - trapping instructions data of size {trapping_instructions_size_}
-    //  - relocation info of size {reloc_info_size_}
-    //  - source positions of size {source_positions_size_}
-    //  - deopt data of size {deopt_data_size_}
-    // Note that the trapping instructions come first to ensure alignment.
+    /// {meta_data_} contains several byte vectors concatenated into one:
+    ///  - trapping instructions data of size {trapping_instructions_size_}
+    ///  - relocation info of size {reloc_info_size_}
+    ///  - source positions of size {source_positions_size_}
+    ///  - deopt data of size {deopt_data_size_}
+    /// Note that the trapping instructions come first to ensure alignment.
     pub meta_data_: unique_ptr_const_u8_array,
     pub instructions_size_: u32,
     pub reloc_info_size_: u32,
@@ -4079,16 +4288,17 @@ pub struct WasmCode {
     pub inlining_positions_size_: u32,
     pub deopt_data_size_: u32,
     pub trapping_instructions_size_: u32,
+    /// The wasm function-index within the module.
     pub index_: i32,
     pub constant_pool_offset_: i32,
     pub stack_slots_: i32,
     pub ool_spills_: i32,
-    // Number and position of tagged parameters passed to this function via the
-    // stack, packed into a single uint32. These values are used by the stack
-    // walker (e.g. GC) to find references.
+    /// Number and position of tagged parameters passed to this function via the
+    /// stack, packed into a single uint32. These values are used by the stack
+    /// walker (e.g. GC) to find references.
     pub tagged_parameter_slots_: u32,
-    // We care about safepoint data for wasm-to-js functions, since there may be
-    // stack/register tagged values for large number conversions.
+    /// We care about safepoint data for wasm-to-js functions, since there may be
+    /// stack/register tagged values for large number conversions.
     pub safepoint_table_offset_: i32,
     pub handler_table_offset_: i32,
     pub code_comments_offset_: i32,
@@ -4096,6 +4306,7 @@ pub struct WasmCode {
     pub unpadded_binary_size_: i32,
     pub trap_handler_index_: i32,
     pub effect_handlers_size_: u32,
+    /// Bit field, see below.
     pub flags_: u8,
     pub ref_count_bitfield_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
 }
@@ -4158,7 +4369,7 @@ impl WasmCode {
     #[inline]
     pub unsafe fn index(this: *const Self) -> i32 { (*this).index_ }
 
-    // Anonymous functions are functions that don't carry an index.
+    /// Anonymous functions are functions that don't carry an index.
     #[inline]
     pub unsafe fn IsAnonymous(this: *const Self) -> bool { (*this).index_ == kAnonymousFuncIndex }
 
@@ -4232,8 +4443,8 @@ impl WasmCode {
             && pc < (*this).instructions_.offset((*this).instructions_size_ as isize) as usize
     }
 
-    // Only Liftoff code that was generated for debugging can be inspected
-    // (otherwise debug side table positions would not match up).
+    /// Only Liftoff code that was generated for debugging can be inspected
+    /// (otherwise debug side table positions would not match up).
     #[inline]
     pub unsafe fn is_inspectable(this: *const Self) -> bool { Self::is_liftoff(this) && Self::for_debugging(this) != 0 }
 
@@ -4263,7 +4474,7 @@ impl WasmCode {
         );
     }
 
-    // Returns true if the refcount was incremented, false if {this->is_dying()}.
+    /// Returns true if the refcount was incremented, false if {this->is_dying()}.
     #[inline]
     pub unsafe fn IncRefIfNotDying(this: *mut Self) -> bool {
         let mut old_field = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
@@ -4285,6 +4496,8 @@ impl WasmCode {
         }
     }
 
+    /// Decrement the ref count. Returns whether this code becomes dead and needs
+    /// to be freed.
     #[inline]
     pub unsafe fn DecRef(this: *mut Self) -> bool {
         let mut old_field = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
@@ -4324,8 +4537,8 @@ impl WasmCode {
         }
     }
 
-    // Decrement the ref count on code that is known to be in use (i.e. the ref
-    // count cannot drop to zero here).
+    /// Decrement the ref count on code that is known to be in use (i.e. the ref
+    /// count cannot drop to zero here).
     #[inline]
     pub unsafe fn DecRefOnLiveCode(this: *mut Self) {
         __Cr___atomic_base_b8bb1::<u32>::fetch_sub_u32(
@@ -4335,6 +4548,9 @@ impl WasmCode {
         );
     }
 
+    /// Decrement the ref count on code that is known to be dead, even though there
+    /// might still be C++ references. Returns whether this drops the last
+    /// reference and the code needs to be freed.
     #[inline]
     pub unsafe fn DecRefOnDeadCode(this: *mut Self) -> bool {
         let old_bitfield_value = __Cr___atomic_base_b8bb1::<u32>::fetch_sub_u32(
@@ -4345,9 +4561,9 @@ impl WasmCode {
         Self::refcount(old_bitfield_value) == 1
     }
 
-    // Returns whether this code was generated for debugging. If this returns
-    // {kForDebugging}, but {tier()} is not {kLiftoff}, then Liftoff compilation
-    // bailed out.
+    /// Returns whether this code was generated for debugging. If this returns
+    /// {kForDebugging}, but {tier()} is not {kLiftoff}, then Liftoff compilation
+    /// bailed out.
     #[inline]
     pub unsafe fn for_debugging(this: *const Self) -> ForDebugging {
         BitField_ForDebugging_5_2_u8::base_decode_u8_f8263::<
@@ -4370,9 +4586,9 @@ impl WasmCode {
     #[inline]
     pub unsafe fn refcount(bit_field_value: u32) -> u32 { bit_field_value & !Self::kIsDyingMask }
 
-    // Returns {true} for Liftoff code that sets up a feedback vector slot in its
-    // stack frame.
-    // TODO(jkummerow): This can be dropped when we ship Wasm inlining.
+    /// Returns {true} for Liftoff code that sets up a feedback vector slot in its
+    /// stack frame.
+    /// TODO(jkummerow): This can be dropped when we ship Wasm inlining.
     #[inline]
     pub unsafe fn frame_has_feedback_slot(this: *const Self) -> bool {
         BitField_bool_7_1_u8::base_decode_u8_9a98b::<{ BitField_bool_7_1_u8::base_kMask_96ccf }>((*this).flags_)
@@ -4447,9 +4663,9 @@ impl WasmCode {
         (*this).ref_count_bitfield_ = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(1);
     }
 
-    // Code objects that have been registered with the global trap
-    // handler within this process, will have a {trap_handler_index} associated
-    // with them.
+    /// Code objects that have been registered with the global trap
+    /// handler within this process, will have a {trap_handler_index} associated
+    /// with them.
     #[inline]
     pub unsafe fn trap_handler_index(this: *const Self) -> i32 {
         rt::check!(Self::has_trap_handler_index(this), V8_Fatal, c"has_trap_handler_index()");
@@ -4465,24 +4681,24 @@ impl WasmCode {
     #[inline]
     pub unsafe fn has_trap_handler_index(this: *const Self) -> bool { (*this).trap_handler_index_ >= 0 }
 
-    // WasmCode is ref counted. Counters are held by:
-    //   1) The jump table / code table.
-    //   2) {WasmCodeRefScope}s.
-    //   3) The set of potentially dead code in the {WasmEngine}.
-    // If a decrement of (1) would drop the ref count to 0, that code becomes a
-    // candidate for garbage collection. At that point, we add a ref count for (3)
-    // *before* decrementing the counter to ensure the code stays alive as long as
-    // it's being used. Once the ref count drops to zero (i.e. after being removed
-    // from (3) and all (2)), the code object is deleted and the memory for the
-    // machine code is freed.
-    // The topmost bit is used to indicate that the code is in (3). It is stored
-    // in this same field to avoid race conditions between atomic updates to
-    // that state and the refcount.
+    /// WasmCode is ref counted. Counters are held by:
+    ///   1) The jump table / code table.
+    ///   2) {WasmCodeRefScope}s.
+    ///   3) The set of potentially dead code in the {WasmEngine}.
+    /// If a decrement of (1) would drop the ref count to 0, that code becomes a
+    /// candidate for garbage collection. At that point, we add a ref count for (3)
+    /// *before* decrementing the counter to ensure the code stays alive as long as
+    /// it's being used. Once the ref count drops to zero (i.e. after being removed
+    /// from (3) and all (2)), the code object is deleted and the memory for the
+    /// machine code is freed.
+    /// The topmost bit is used to indicate that the code is in (3). It is stored
+    /// in this same field to avoid race conditions between atomic updates to
+    /// that state and the refcount.
     pub const kIsDyingMask: u32 = 0x8000_0000;
 }
 
-// Unpublished code is still tied to the assumptions made when generating this
-// code; those will be checked right before publishing.
+/// Unpublished code is still tied to the assumptions made when generating this
+/// code; those will be checked right before publishing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnpublishedWasmCode {
@@ -4527,19 +4743,23 @@ impl UnpublishedWasmCode {
 pub static UnpublishedWasmCode_kNoAssumptions: rt::Const<*mut AssumptionsJournal> =
     rt::Const::new(std::ptr::null_mut::<AssumptionsJournal>());
 
-// Manages the code reservations and allocations of a single {NativeModule} or
-// the {WasmImportWrapperCache}.
+/// Manages the code reservations and allocations of a single {NativeModule} or
+/// the {WasmImportWrapperCache}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodeAllocator {
-    // Code space that was reserved and is available for allocations
-    // (subset of {owned_code_space_}).
+    //
+    // These fields are protected by the mutex in {NativeModule}.
+    /// Code space that was reserved and is available for allocations
+    /// (subset of {owned_code_space_}).
     pub free_code_space_: DisjointAllocationPool,
-    // Code space that was allocated before but is dead now. Full
-    // pages within this region are discarded. It's still a subset of
-    // {owned_code_space_}.
+    /// Code space that was allocated before but is dead now. Full
+    /// pages within this region are discarded. It's still a subset of
+    /// {owned_code_space_}.
     pub freed_code_space_: DisjointAllocationPool,
     pub owned_code_space_: vector_VirtualMemory,
+    // End of fields protected by {mutex_}.
+    //
     pub committed_code_space_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub generated_code_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub freed_code_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
@@ -4575,101 +4795,106 @@ impl WasmCodeAllocator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeModule {
-    // Keep the engine alive as long as this NativeModule is alive. In its
-    // destructor, the NativeModule still communicates with the WasmCodeManager,
-    // owned by the engine. This fields comes before other fields which also still
-    // access the engine (like the code allocator), so that it's destructor runs
-    // last.
+    // -- Fields of {NativeModule} start here.
+    /// Keep the engine alive as long as this NativeModule is alive. In its
+    /// destructor, the NativeModule still communicates with the WasmCodeManager,
+    /// owned by the engine. This fields comes before other fields which also still
+    /// access the engine (like the code allocator), so that it's destructor runs
+    /// last.
     pub engine_scope_: OperationsBarrier_Token,
-    // Features enabled for this module. We keep a copy of the features that
-    // were enabled at the time of the creation of this native module,
-    // to be consistent across asynchronous compilations later.
+    /// Features enabled for this module. We keep a copy of the features that
+    /// were enabled at the time of the creation of this native module,
+    /// to be consistent across asynchronous compilations later.
     pub enabled_features_: WasmEnabledFeatures,
-    // Compile-time imports requested for this module.
+    /// Compile-time imports requested for this module.
     pub compile_imports_: CompileTimeImports,
-    // The decoded module, stored in a shared_ptr such that background compile
-    // tasks can keep this alive.
+    /// The decoded module, stored in a shared_ptr such that background compile
+    /// tasks can keep this alive.
     pub module_: shared_ptr<WasmModule, *const WasmModule>,
-    // Wire bytes, held in a shared_ptr so they can be kept alive by the
-    // {WireBytesStorage}, held by background compile tasks.
+    /// Wire bytes, held in a shared_ptr so they can be kept alive by the
+    /// {WireBytesStorage}, held by background compile tasks.
     pub wire_bytes_: shared_ptr_UniqueArray_const_u8,
-    // The first allocated jump table. Always used by external calls (from JS).
-    // Wasm calls might use one of the other jump tables stored in
-    // {code_space_data_}.
+    /// The first allocated jump table. Always used by external calls (from JS).
+    /// Wasm calls might use one of the other jump tables stored in
+    /// {code_space_data_}.
     pub main_jump_table_: *mut WasmCode,
-    // The first allocated far jump table.
+    /// The first allocated far jump table.
     pub main_far_jump_table_: *mut WasmCode,
-    // Lazy compile stub table, containing entries to jump to the
-    // {WasmCompileLazy} builtin, passing the function index.
+    /// Lazy compile stub table, containing entries to jump to the
+    /// {WasmCompileLazy} builtin, passing the function index.
     pub lazy_compile_table_: *mut WasmCode,
-    // The compilation state keeps track of compilation tasks for this module.
-    // Note that its destructor blocks until all tasks are finished/aborted and
-    // hence needs to be destructed first when this native module dies.
+    /// The compilation state keeps track of compilation tasks for this module.
+    /// Note that its destructor blocks until all tasks are finished/aborted and
+    /// hence needs to be destructed first when this native module dies.
     pub compilation_state_: unique_ptr_CompilationState,
-    // Array to handle number of function calls.
+    /// Array to handle number of function calls.
     pub tiering_budgets_: unique_ptr_atomic_u32_array,
-    // This mutex protects concurrent calls to {AddCode} and friends.
-    // TODO(dlehmann): Revert this to a regular {Mutex} again.
-    // This needs to be a {RecursiveMutex} only because of {CodeSpaceWriteScope}
-    // usages, which are (1) either at places that already hold the
-    // {allocation_mutex_} or (2) because of multiple open {CodeSpaceWriteScope}s
-    // in the call hierarchy. Both are fixable.
+    /// This mutex protects concurrent calls to {AddCode} and friends.
+    /// TODO(dlehmann): Revert this to a regular {Mutex} again.
+    /// This needs to be a {RecursiveMutex} only because of {CodeSpaceWriteScope}
+    /// usages, which are (1) either at places that already hold the
+    /// {allocation_mutex_} or (2) because of multiple open {CodeSpaceWriteScope}s
+    /// in the call hierarchy. Both are fixable.
     pub allocation_mutex_: RecursiveMutex,
-    // Holds allocated code objects for fast lookup and deletion. For lookup based
-    // on pc, the key is the instruction start address of the value. Filled lazily
-    // from {new_owned_code_} (below).
+    //
+    // Protected by {allocation_mutex_}:
+    /// Holds allocated code objects for fast lookup and deletion. For lookup based
+    /// on pc, the key is the instruction start address of the value. Filled lazily
+    /// from {new_owned_code_} (below).
     pub owned_code_: map_usize_unique_ptr_WasmCode,
-    // Holds owned code which is not inserted into {owned_code_} yet. It will be
-    // inserted on demand. This has much better performance than inserting
-    // individual code objects.
+    /// Holds owned code which is not inserted into {owned_code_} yet. It will be
+    /// inserted on demand. This has much better performance than inserting
+    /// individual code objects.
     pub new_owned_code_: vector_unique_ptr_WasmCode,
-    // Table of the latest code object per function, updated on initial
-    // compilation and tier up. The number of entries is
-    // {WasmModule::num_declared_functions}, i.e. there are no entries for
-    // imported functions.
+    /// Table of the latest code object per function, updated on initial
+    /// compilation and tier up. The number of entries is
+    /// {WasmModule::num_declared_functions}, i.e. there are no entries for
+    /// imported functions.
     pub code_table_: unique_ptr_WasmCode_ptr_array,
-    // CodePointerTable handles for all declared functions. The entries are
-    // initialized to point to the lazy compile table and will later be updated to
-    // point to the compiled code.
+    /// CodePointerTable handles for all declared functions. The entries are
+    /// initialized to point to the lazy compile table and will later be updated to
+    /// point to the compiled code.
     pub code_pointer_handles_: unique_ptr_WasmCodePointer_array,
-    // The size will usually be num_declared_functions, except that we sometimes
-    // allocate larger arrays for testing.
+    /// The size will usually be num_declared_functions, except that we sometimes
+    /// allocate larger arrays for testing.
     pub code_pointer_handles_size_: usize,
-    // Data (especially jump table) per code space.
+    /// Data (especially jump table) per code space.
     pub code_space_data_: vector_CodeSpaceData,
-    // Debug information for this module. You only need to hold the allocation
-    // mutex while getting the {DebugInfo} pointer, or initializing this field.
-    // Further accesses to the {DebugInfo} do not need to be protected by the
-    // mutex.
+    /// Debug information for this module. You only need to hold the allocation
+    /// mutex while getting the {DebugInfo} pointer, or initializing this field.
+    /// Further accesses to the {DebugInfo} do not need to be protected by the
+    /// mutex.
     pub debug_info_: unique_ptr_DebugInfo,
     pub source_map_: unique_ptr_WasmModuleSourceMap,
     pub names_provider_: unique_ptr_NamesProvider,
-    // {WasmCodeAllocator} manages all code reservations and allocations for this
-    // {NativeModule}. It must be declared after {owned_code_} so that its
-    // destructor runs before {owned_code_}, removing memory ranges from the
-    // global {WasmCodeManager::lookup_map_} before code objects are freed.
+    /// {WasmCodeAllocator} manages all code reservations and allocations for this
+    /// {NativeModule}. It must be declared after {owned_code_} so that its
+    /// destructor runs before {owned_code_}, removing memory ranges from the
+    /// global {WasmCodeManager::lookup_map_} before code objects are freed.
     pub code_allocator_: WasmCodeAllocator,
     pub debug_state_: DebugState,
+    // End of fields protected by {allocation_mutex_}.
+    //
     pub lazy_compile_frozen_: bool,
     pub liftoff_bailout_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Whether the next instantiation should trigger repeated output of PGO data
-    // (if --wasm-pgo-to-file is enabled).
+    /// Whether the next instantiation should trigger repeated output of PGO data
+    /// (if --wasm-pgo-to-file is enabled).
     pub should_pgo_data_be_written_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // A lock-free quick-access flag to indicate whether code for this
-    // NativeModule might need to be logged in any isolate. This is updated by the
-    // {WasmEngine}, which keeps the source of truth. After checking this flag,
-    // you would typically call into {WasmEngine::LogCode} which then checks
-    // (under a mutex) which isolate needs logging.
+    /// A lock-free quick-access flag to indicate whether code for this
+    /// NativeModule might need to be logged in any isolate. This is updated by the
+    /// {WasmEngine}, which keeps the source of truth. After checking this flag,
+    /// you would typically call into {WasmEngine::LogCode} which then checks
+    /// (under a mutex) which isolate needs logging.
     pub log_code_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub fast_api_data_: shared_ptr_FastApiData_array,
     pub coverage_data_: shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData>,
-    // The native module does not belong to an isolate, so we cannot immediately
-    // update counters in an isolate. Store them here instead and publish them the
-    // next time we get hold of an isolate.
+    /// The native module does not belong to an isolate, so we cannot immediately
+    /// update counters in an isolate. Store them here instead and publish them the
+    /// next time we get hold of an isolate.
     pub counter_updates_: DelayedCounterUpdates,
-    // The stack wrappers are compiled lazily and shared across modules, but the
-    // cache itself only holds weak pointers. Keep strong pointers in the module
-    // to keep them alive.
+    /// The stack wrappers are compiled lazily and shared across modules, but the
+    /// cache itself only holds weak pointers. Keep strong pointers in the module
+    /// to keep them alive.
     pub stack_wrapper_mutex_: Mutex,
     pub stack_entry_wrappers_: unordered_set_shared_ptr_WasmWrapperHandle,
 }
@@ -4761,8 +4986,8 @@ impl NativeModule {
         )
     }
 
-    // Scheduling a repeated task to write out PGO data is only
-    // needed once per module, not per instantiation.
+    /// Scheduling a repeated task to write out PGO data is only
+    /// needed once per module, not per instantiation.
     #[inline]
     pub unsafe fn ShouldPgoDataBeWritten(this: *mut Self) -> bool {
         __atomic_base_bool_0::exchange(&raw mut (*this).should_pgo_data_be_written_.base, false, memory_order_relaxed)
@@ -4792,7 +5017,7 @@ impl NativeModule {
         &raw const (*this).compile_imports_
     }
 
-    // Check whether this modules is in debug state.
+    /// Check whether this modules is in debug state.
     #[inline]
     pub unsafe fn IsInDebugState(this: *const Self) -> DebugState {
         let _lock = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
@@ -4846,12 +5071,12 @@ pub mod native_module_jump_table_type {
 }
 
 impl NativeModule {
-    // This function tries to set the fast API call target of function import
-    // `index`. If the call target has been set before with a different value,
-    // then this function returns false, and this import will be marked as not
-    // suitable for well-known imports, i.e. all existing compiled code of the
-    // module gets flushed, and future calls to this import will not use fast API
-    // calls.
+    /// This function tries to set the fast API call target of function import
+    /// `index`. If the call target has been set before with a different value,
+    /// then this function returns false, and this import will be marked as not
+    /// suitable for well-known imports, i.e. all existing compiled code of the
+    /// module gets flushed, and future calls to this import will not use fast API
+    /// calls.
     #[inline]
     pub unsafe fn TrySetFastApiCallTarget(this: *mut Self, func_index: i32, target: usize) -> bool {
         let mut old_val = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -4887,10 +5112,10 @@ impl NativeModule {
         &raw const (*this).fast_api_data_
     }
 
-    // Stores the signature of the C++ call target of an imported web API
-    // function. The signature got copied from the `FunctionTemplateInfo` object
-    // of the web API function into the `signature_storage` of the `WasmModule` so
-    // that it stays alive as long as the `WasmModule` exists.
+    /// Stores the signature of the C++ call target of an imported web API
+    /// function. The signature got copied from the `FunctionTemplateInfo` object
+    /// of the web API function into the `signature_storage` of the `WasmModule` so
+    /// that it stays alive as long as the `WasmModule` exists.
     #[inline]
     pub unsafe fn set_fast_api_signature(this: *mut Self, func_index: i32, sig: *const Signature<MachineType>) {
         __Cr_atomic_d8969::<*const Signature<MachineType>>::op_assign(
@@ -4944,19 +5169,23 @@ pub struct NativeModule_CodeSpaceData {
 pub struct WasmCodeManager {
     pub max_committed_code_space_: usize,
     pub total_committed_code_space_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // If the committed code space exceeds {critical_committed_code_space_}, then
-    // we trigger a GC before creating the next module. This value is set to the
-    // currently committed space plus 50% of the available code space on creation
-    // and updated after each GC.
+    /// If the committed code space exceeds {critical_committed_code_space_}, then
+    /// we trigger a GC before creating the next module. This value is set to the
+    /// currently committed space plus 50% of the available code space on creation
+    /// and updated after each GC.
     pub critical_committed_code_space_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub native_modules_mutex_: Mutex,
+    //
+    // Protected by {native_modules_mutex_}:
     pub lookup_map_: map_usize_6abe,
-    // We remember the end address of the last allocated code space and use that
-    // as a hint for the next code space. As the WasmCodeManager is shared by the
-    // whole process this ensures that Wasm code spaces are allocated next to each
-    // other with a high likelyhood. This improves the performance of cross-module
-    // calls as the branch predictor can only predict indirect call targets within
-    // a certain range around the call instruction.
+    // End of fields protected by {native_modules_mutex_}.
+    //
+    /// We remember the end address of the last allocated code space and use that
+    /// as a hint for the next code space. As the WasmCodeManager is shared by the
+    /// whole process this ensures that Wasm code spaces are allocated next to each
+    /// other with a high likelyhood. This improves the performance of cross-module
+    /// calls as the branch predictor can only predict indirect call targets within
+    /// a certain range around the call instruction.
     pub next_code_space_hint_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
@@ -4970,9 +5199,9 @@ impl WasmCodeManager {
     }
 }
 
-// {WasmCodeRefScope}s form a perfect stack. New {WasmCode} pointers generated
-// by e.g. creating new code or looking up code by its address are added to the
-// top-most {WasmCodeRefScope}.
+/// {WasmCodeRefScope}s form a perfect stack. New {WasmCode} pointers generated
+/// by e.g. creating new code or looking up code by its address are added to the
+/// top-most {WasmCodeRefScope}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodeRefScope {
@@ -4994,14 +5223,19 @@ pub struct WasmCodeLookupCache {
 impl WasmCodeLookupCache {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        rt::destroy_array(&raw mut (*this).cache_ as *mut WasmCodeLookupCache_CacheEntry, 1024usize);
+        rt::destroy_array(
+            &raw mut (*this).cache_ as *mut WasmCodeLookupCache_CacheEntry,
+            rt::len(&raw const (*this).cache_),
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).cache_ as *mut WasmCodeLookupCache_CacheEntry, 1024usize, |e_1| {
-            *e_1 = WasmCodeLookupCache_CacheEntry::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).cache_ as *mut WasmCodeLookupCache_CacheEntry,
+            rt::len(&raw const (*this).cache_),
+            |e_1| *e_1 = WasmCodeLookupCache_CacheEntry::new(),
+        );
         Self::Flush(this);
     }
 }

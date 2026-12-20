@@ -1049,6 +1049,7 @@ impl ConstantArrayBuilderTest_AllocateEntriesWithIdx8Reservations_Test {
                     (2 * ConstantArrayBuilderTest::k8BitCapacity).wrapping_add(reserved),
                 );
                 rt::check!(_cmp, V8_Fatal, c"builder.size() == 2 * k8BitCapacity + reserved");
+                // Commit reserved entries with duplicates and check size does not change.
                 let duplicates_in_idx8_space =
                     reserved.min(ConstantArrayBuilderTest::k8BitCapacity.wrapping_sub(reserved));
                 for i in 0..duplicates_in_idx8_space {
@@ -1937,6 +1938,7 @@ impl ConstantArrayBuilderTest_HolesWithUnusedReservations_Test {
             rt::check!(_cmp, V8_Fatal, c"builder.Insert(i + 0.5) == static_cast<size_t>(i)");
             i = i.wrapping_add(1);
         }
+        // The next value is pushed into the next slice.
         let _cmp = CmpEQImpl_usize_u32(
             ConstantArrayBuilder::Insert(
                 builder,

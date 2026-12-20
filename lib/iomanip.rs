@@ -14,6 +14,8 @@ use crate::lib::ios::{ios, ios_base};
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::iomanip::__quoted_output_i8_char_traits_i8;
 
+// setfill
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __iom_t4_i8 {
@@ -33,6 +35,8 @@ pub unsafe fn op_shl_char_traits_i8(__os: *mut ostream, __x: __iom_t4_i8) -> *mu
 
 #[inline]
 pub unsafe fn setfill_i8(__c: i8) -> __iom_t4_i8 { __iom_t4_i8::new(__c) }
+
+// setprecision
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -59,6 +63,8 @@ pub unsafe fn __Cr_setprecision_i32_5d1db(__n: i32) -> __iom_t5 { __iom_t5::__Cr
 
 #[inline]
 pub unsafe fn __Cr_setprecision_i32_62ece(__n: i32) -> __iom_t5 { __iom_t5::__Cr_new_i32_ab2e9(__n) }
+
+// setw
 
 #[repr(C)]
 #[derive(Clone, Copy)]

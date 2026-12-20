@@ -76,6 +76,12 @@ pub unsafe fn va_start(list: *mut VaList, given: Varargs) {
     *list = VaList::new(given);
 }
 
+/// The same in a library that programs in C++ use (tools/cpp2rt/exports.cc). They give the address of a `va_list` of C's, plus 1.
+#[inline(always)]
+pub unsafe fn va_start_of_any(list: *mut VaList, given: Varargs) {
+    *list = if given as usize & 1 == 0 { VaList::new(given) } else { *((given as usize - 1) as *const VaList) };
+}
+
 #[inline(always)]
 pub unsafe fn va_copy(to: *mut VaList, from: *const VaList) {
     *to = *from;

@@ -11,6 +11,10 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::TaggedMember_NativeContext;
 
 impl JSShadowRealm {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
         (*this).native_context_.internal_load_const_2c95f()

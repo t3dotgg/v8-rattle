@@ -862,6 +862,7 @@ impl LoggingTest_CompareAgainstStaticConstPointer_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // These used to produce link errors before http://crrev.com/2524093002.
         let error_message = CheckEQImpl_Tagged_Smi_Tagged_Smi(Smi::zero(), Smi::FromInt(17), rt::EMPTY.as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1061,6 +1062,7 @@ impl LoggingTest_CompareWithDifferentSignedness_Test {
         let u32_: u32 = 20;
         let i64_: isize = 30;
         let mut u64_: usize = 40;
+        // All these checks should compile (!) and succeed.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(i32_.wrapping_add(10), u32_);
         rt::check!(_cmp, V8_Fatal, c"i32 + 10 == u32");
         let _cmp = CmpLTImpl_i32_usize(i32_, u64_);
@@ -1070,6 +1072,7 @@ impl LoggingTest_CompareWithDifferentSignedness_Test {
         rt::check!(i32_ == 0 || i64_ != 0, V8_Fatal, c"i32 implies i64");
         rt::check!(u32_ == 0 || i64_ != 0, V8_Fatal, c"u32 implies i64");
         rt::check!(u32_ != 0 || i64_ == 0, V8_Fatal, c"!u32 implies !i64");
+        // Check that the values are output correctly on error.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1253,12 +1256,14 @@ impl LoggingTest_CompareWithReferenceType_Test {
         let u32_: u32 = 20;
         let i64_: isize = 30;
         let mut u64_: usize = 40;
+        // All these checks should compile (!) and succeed.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(i32_.wrapping_add(10), u32_);
         rt::check!(_cmp, V8_Fatal, c"i32 + 10 == *&u32");
         let _cmp = CmpLTImpl_i32_usize(i32_, u64_);
         rt::check!(_cmp, V8_Fatal, c"*&i32 < u64");
         rt::check!(i32_ == 0 || i64_ != 0, V8_Fatal, c"*&i32 implies i64");
         rt::check!(i32_ == 0 || u64_ != 0, V8_Fatal, c"*&i32 implies u64");
+        // Check that the values are output correctly on error.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1458,6 +1463,7 @@ impl LoggingTest_CompareEnumTypes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // All these checks should compile (!) and succeed.
         let _cmp = base_CmpEQImpl_T_T_424_d44c1(ONE, ONE);
         rt::check!(_cmp, V8_Fatal, c"ONE == ONE");
         let _cmp = CmpLTImpl_TestEnum1_TestEnum1(ONE, TWO);
@@ -1613,10 +1619,13 @@ impl LoggingTest_CompareClassTypes_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
+        // All these checks should compile (!) and succeed.
         let _cmp = CmpEQImpl_TestClass1_ref_TestClass1_ref(TestClass1 { _empty: 0 }, TestClass1 { _empty: 0 });
         rt::check!(_cmp, V8_Fatal, c"TestClass1{} == TestClass1{}");
         let _cmp = CmpLTImpl_TestClass2_ref_TestClass2_ref(TestClass2::new(2), TestClass2::new(7));
         rt::check!(_cmp, V8_Fatal, c"TestClass2{2} < TestClass2{7}");
+        // Check that the values are output correctly on error.
+        // TestClass1 is unprintable, so no values are output.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1682,6 +1691,7 @@ impl LoggingTest_CompareClassTypes_Test {
             }
             break;
         }
+        // TestClass2 is printable.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1743,6 +1753,7 @@ impl LoggingTest_CompareClassTypes_Test {
             }
             break;
         }
+        // Printable vs unprintable.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2964,7 +2975,7 @@ impl LoggingDeathTest_OutputLongValues_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let kMaxInlineLength: usize = 50;
+        let kMaxInlineLength: usize = 50; // see logging.h
         rt::local!(str1, string);
         string::ctor(str1);
         let _str1 = rt::guard(str1);
@@ -3397,7 +3408,9 @@ impl LoggingDeathTest_DcheckIsOnlyFatalInDebug_Test {
             &raw const LoggingDeathTest_DcheckIsOnlyFatalInDebug_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {}
+    pub unsafe fn TestBody(this: *mut Self) {
+        // DCHECK should be non-fatal if DEBUG is undefined.
+    }
 }
 
 pub static LoggingDeathTest_DcheckIsOnlyFatalInDebug_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
@@ -3501,6 +3514,7 @@ impl LoggingDeathTest_V8_DcheckCanBeOverridden_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
+        // Default DCHECK state should be fatal.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -3564,6 +3578,8 @@ impl LoggingDeathTest_V8_DcheckCanBeOverridden_Test {
         }
         loop {
             if jump == 0 && AlwaysTrue() {
+                // This should be non-fatal.
+                // Restore default behavior, and assert on lethality.
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t_5, Matcher_string_ref);

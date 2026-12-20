@@ -14,22 +14,24 @@ use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 
-// Contains data transferred between threads for background merging between a
-// newly compiled or deserialized script and an existing script from the Isolate
-// compilation cache.
+/// Contains data transferred between threads for background merging between a
+/// newly compiled or deserialized script and an existing script from the Isolate
+/// compilation cache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTask {
     pub persistent_handles_: unique_ptr_PersistentHandles,
+    // Data from main thread:
     pub cached_script_: MaybeHandle<Script>,
-    // The top-level SharedFunctionInfo from the cached script, if one existed,
-    // just to keep it alive.
+    // Data from background thread:
+    /// The top-level SharedFunctionInfo from the cached script, if one existed,
+    /// just to keep it alive.
     pub toplevel_sfi_from_cached_script_: MaybeHandle<SharedFunctionInfo>,
-    // New SharedFunctionInfos which are used because there was no corresponding
-    // SharedFunctionInfo in the cached script. The main thread must:
-    // 1. Check whether the cached script gained corresponding SharedFunctionInfos
-    //    for any of these, and if so, redo the merge.
-    // 2. Update the cached script's infos list to refer to these.
+    /// New SharedFunctionInfos which are used because there was no corresponding
+    /// SharedFunctionInfo in the cached script. The main thread must:
+    /// 1. Check whether the cached script gained corresponding SharedFunctionInfos
+    ///    for any of these, and if so, redo the merge.
+    /// 2. Update the cached script's infos list to refer to these.
     pub used_new_sfis_: vector_Handle_SharedFunctionInfo,
     pub used_new_scope_infos_: vector_Handle_ScopeInfo,
     pub new_compiled_data_for_cached_sfis_: vector_NewCompiledDataForCachedSfi,
@@ -71,11 +73,11 @@ impl BackgroundMergeTask {
     pub unsafe fn HasPendingForegroundWork(this: *const Self) -> bool { (*this).state_ == Self::kPendingForegroundWork }
 }
 
-// SharedFunctionInfos from the cached script which were not compiled, with
-// the corresponding new SharedFunctionInfo. If the SharedFunctionInfo from
-// the cached script is still uncompiled when finishing, the main thread must
-// copy all fields from the new SharedFunctionInfo to the SharedFunctionInfo
-// from the cached script.
+/// SharedFunctionInfos from the cached script which were not compiled, with
+/// the corresponding new SharedFunctionInfo. If the SharedFunctionInfo from
+/// the cached script is still uncompiled when finishing, the main thread must
+/// copy all fields from the new SharedFunctionInfo to the SharedFunctionInfo
+/// from the cached script.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTask_NewCompiledDataForCachedSfi {

@@ -15,7 +15,7 @@ use crate::lib::__type_traits::invoke::__invoke___identity_ref;
 use crate::lib::deque::{__Cr_op_eq_T_T_4611b, __deque_iterator_i32_i32_ptr_4e4a};
 use crate::src::compiler::backend::instruction::InstructionOperand;
 
-// generic implementation
+/// generic implementation
 #[inline]
 pub unsafe fn __count_3504(
     mut __first: *const InstructionOperand,

@@ -267,10 +267,10 @@ impl __tree_b5b3 {
         (*__lhs).second = (*__rhs).second;
     }
 
-    // This copy construction will always produce a correct red-black-tree assuming the incoming tree is correct, since we
-    // copy the exact structure 1:1. Since this is for copy construction _only_ we know that we get a correct tree. If we
-    // didn't get a correct tree, the invariants of __tree are broken and we have a much bigger problem than an improperly
-    // balanced tree.
+    /// This copy construction will always produce a correct red-black-tree assuming the incoming tree is correct, since we
+    /// copy the exact structure 1:1. Since this is for copy construction _only_ we know that we get a correct tree. If we
+    /// didn't get a correct tree, the invariants of __tree are broken and we have a much bigger problem than an improperly
+    /// balanced tree.
     #[inline]
     pub unsafe fn __construct_from_tree_Lambda___tree_node_8d61_ptr(
         this: *mut Self,
@@ -284,7 +284,7 @@ impl __tree_b5b3 {
             &raw const __construct,
             __tree_node_8d61::__get_value(__src),
         );
-        let ___new_node = rt::guard(&raw mut new_node);
+        let _new_node = rt::guard(&raw mut new_node);
         let mut left = unique_ptr_3582::new_T_T_176(
             Self::__construct_from_tree_Lambda___tree_node_8d61_ptr(
                 this,
@@ -295,7 +295,7 @@ impl __tree_b5b3 {
             ),
             __tree_b5b3___tree_deleter::new(this as *mut allocator<__tree_node_8d61>),
         );
-        let ___left = rt::guard(&raw mut left);
+        let _left = rt::guard(&raw mut left);
         let right = Self::__construct_from_tree_Lambda___tree_node_8d61_ptr(
             this,
             __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_8d61>(
@@ -372,6 +372,7 @@ impl __tree_b5b3 {
                 __assign,
                 __construct_subtree,
             ));
+            // Otherwise, we must create new nodes; copy-construct from here on
         } else if !(*__src).base.base.__left_.is_null() {
             let new_left = __tree_b5b3___copy_assign_tree_Lambda_1657::call___tree_node_8d61_ptr(
                 &raw const __construct_subtree,
@@ -531,10 +532,10 @@ impl __tree_b5b3 {
             allocator_traits::<allocator<__tree_node_8d61>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_8d61>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_4167(unique_ptr_4e76::op_deref(&raw const h), *na, __args);
         (*unique_ptr_4e76::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -549,10 +550,10 @@ impl __tree_b5b3 {
             allocator_traits::<allocator<__tree_node_8d61>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_8d61>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_9fc1(unique_ptr_4e76::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_4e76::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -601,10 +602,10 @@ impl __tree_28bb {
             allocator_traits::<allocator_e322>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator_e322>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_e247(unique_ptr_305c::op_deref(&raw const h), *na, *__args, __args_2);
         (*unique_ptr_305c::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -650,10 +651,10 @@ impl __tree_e2ee {
             allocator_traits::<allocator<__tree_node_d867>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_d867>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_046e(unique_ptr_fd72::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_fd72::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -747,10 +748,10 @@ impl __tree_4626 {
             allocator_traits::<allocator<__tree_node_3459>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_3459>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_0d57(__Cr_unique_ptr_7dd3_27dd3::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*__Cr_unique_ptr_7dd3_27dd3::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -764,10 +765,10 @@ impl __tree_4626 {
             allocator_traits::<allocator<__tree_node_3459>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_3459>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_a105(__Cr_unique_ptr_7dd3_27dd3::op_deref(&raw const h), *na, __args, __args_2);
         (*__Cr_unique_ptr_7dd3_27dd3::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -817,10 +818,10 @@ impl __tree_2d39 {
             allocator_traits::<allocator<__tree_node_1f21>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_1f21>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_7473(__Cr_unique_ptr_473f_6473f::op_deref(&raw const h), *na, __args, __args_2);
         (*__Cr_unique_ptr_473f_6473f::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -834,10 +835,10 @@ impl __tree_2d39 {
             allocator_traits::<allocator<__tree_node_1f21>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_1f21>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_1804(__Cr_unique_ptr_473f_6473f::op_deref(&raw const h), *na, __args, __args_2);
         (*__Cr_unique_ptr_473f_6473f::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -865,7 +866,7 @@ impl __tree_28bb___emplace_unique_495c_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_28bb::__construct_node_3cc6((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_28bb::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -903,7 +904,7 @@ impl __tree_e2ee___emplace_unique_4e4b_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_e2ee::__construct_node_b8d5((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_e2ee::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -940,7 +941,7 @@ impl __tree_4626___emplace_unique_149b_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_4626::__construct_node_1106((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_4626::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -976,7 +977,7 @@ impl __tree_4626___emplace_unique_string_ref_CounterStat_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_4626::__construct_node_string_ref_CounterStat((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_4626::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1013,7 +1014,7 @@ impl __tree_b5b3___emplace_unique_d396_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_b5b3::__construct_node_396d((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_b5b3::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1053,7 +1054,7 @@ impl __Cr___tree_2d39___emplace_unique_string_ref_string_ref_Lambda_1078_24d07 {
                 __args2,
                 __args2_3,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_2d39::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1089,7 +1090,7 @@ impl __tree_2d39___emplace_unique_string_string_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_2d39::__construct_node_string_string((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_2d39::__insert_node_at(
                 (*this).this_,
                 *parent,

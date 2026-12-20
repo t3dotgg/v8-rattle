@@ -185,7 +185,7 @@ impl MockStreamingProcessor {
         true
     }
 
-    // Process all sections but the code section.
+    /// Process all sections but the code section.
     #[inline]
     pub unsafe fn ProcessSection(
         this: *mut Self,
@@ -206,11 +206,11 @@ impl MockStreamingProcessor {
         code_section_start: usize,
         code_section_length: usize,
     ) -> bool {
-        let unused_ = rt::guard(&raw mut p3);
+        let _unnamed = rt::guard(&raw mut p3);
         true
     }
 
-    // Process a function body.
+    /// Process a function body.
     #[inline]
     pub unsafe fn ProcessFunctionBody(this: *mut Self, bytes: base_Vector_d161b<u8>, offset: u32) -> bool {
         (*(*this).result_).num_functions = (*(*this).result_).num_functions.wrapping_add(1);
@@ -220,7 +220,7 @@ impl MockStreamingProcessor {
     #[inline]
     pub unsafe fn OnFinishedChunk(this: *mut Self) {}
 
-    // Finish the processing of the stream.
+    /// Finish the processing of the stream.
     #[inline]
     pub unsafe fn OnFinishedStream(this: *mut Self, bytes: *mut UniqueArray<u8, *const u8>, after_error: bool) {
         UniqueArray::<u8, *const u8>::base_op_assign_T_85_47bdb(&raw mut (*(*this).result_).received_bytes, bytes);
@@ -1601,8 +1601,8 @@ impl WasmStreamingDecoderTest_OneShortSection_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmStreamingDecoderTest::dtor(this as *mut WasmStreamingDecoderTest); }
 }
 
-// Short section means that section length + payload is less than 5 bytes,
-// which is the maximum size of the length field.
+/// Short section means that section length + payload is less than 5 bytes,
+/// which is the maximum size of the length field.
 pub static WasmStreamingDecoderTest_OneShortSection_Test_TestBody_data: rt::Const<[u8; 12]> = rt::Const::new([
     kWasmMagic as u8,
     (kWasmMagic >> 8) as u8,

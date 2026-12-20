@@ -92,6 +92,10 @@ use crate::src::wasm::wasm_module::{GetSourcePosition, GetWasmFunctionOffset};
 use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject, WasmTrustedInstanceData};
 
 impl CallSiteInfo {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn IsWasm(this: *const Self) -> bool { Self::flags(this).is_wasm() }
 
@@ -185,7 +189,6 @@ impl CallSiteInfo {
         SmiBitFieldMember::<CallSiteInfo_Flags>::internal_store_Flags_a3065(&raw mut (*this).flags_, value);
     }
 
-    // static
     pub unsafe fn ConstructFromRawData(
         isolate: *mut Isolate,
         frames: DirectHandle<FixedArray>,
@@ -279,7 +282,10 @@ impl CallSiteInfo {
         ))
     }
 
-    // static
+    /// Expand a raw stack-capture array that may contain deferred entries
+    /// (optimized/baseline frames that were not Summarize'd at capture time)
+    /// into a fully-resolved raw array where every entry corresponds to one
+    /// logical JS frame.  Non-deferred entries are copied as-is.
     pub unsafe fn ExpandDeferredFrames(isolate: *mut Isolate, raw_data: Handle<FixedArray>) -> Handle<FixedArray> {
         let entry_count = (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
             raw_data.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
@@ -310,6 +316,7 @@ impl CallSiteInfo {
                     raw_data.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     (base as u32).wrapping_add(Self::kOffset),
                 ));
+                // pc_offset is not trusted, make sure it matches the code.
                 let _cmp = CmpLTImpl_u32_i32(pc_offset, Code::instruction_size(code.op_arrow()));
                 rt::check!(_cmp, V8_Fatal, c"pc_offset < code->instruction_size()");
                 let bytecode_array = Code::GetBaselineBytecodeArray(code.op_arrow());
@@ -427,7 +434,6 @@ impl CallSiteInfo {
             || IsNullOrUndefined(Self::receiver_or_instance(this).base)
     }
 
-    // static
     pub unsafe fn GetLineNumber(info: DirectHandle<Self>) -> i32 {
         let isolate = Isolate::Current();
         if Self::IsWasm(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -446,7 +452,6 @@ impl CallSiteInfo {
         Message::kNoLineNumberInfo
     }
 
-    // static
     pub unsafe fn GetColumnNumber(callsite_info: DirectHandle<Self>) -> i32 {
         let isolate = Isolate::Current();
         let position = Self::GetSourcePosition(callsite_info);
@@ -475,7 +480,6 @@ impl CallSiteInfo {
         Message::kNoColumnInfo
     }
 
-    // static
     pub unsafe fn GetEnclosingLineNumber(info: DirectHandle<Self>) -> i32 {
         let isolate = Isolate::Current();
         if Self::IsWasm(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -491,7 +495,6 @@ impl CallSiteInfo {
         Script::GetLineNumber_DirectHandle_Script(script, position).wrapping_add(1)
     }
 
-    // static
     pub unsafe fn GetEnclosingColumnNumber(info: DirectHandle<Self>) -> i32 {
         let isolate = Isolate::Current();
         if Self::IsWasm(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -568,7 +571,6 @@ impl CallSiteInfo {
         )
     }
 
-    // static
     pub unsafe fn GetScriptHash(info: DirectHandle<Self>) -> DirectHandle<String_> {
         let mut script = DirectHandle::<Script>::new();
         let isolate = Isolate::Current();
@@ -580,7 +582,7 @@ impl CallSiteInfo {
             );
         }
         if Script::HasValidSource(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            return Script::GetScriptHash(isolate, script, false);
+            return Script::GetScriptHash(isolate, script, /* forceForInspector: */ false);
         }
         DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
             FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -706,7 +708,6 @@ pub unsafe fn AppendEvalOrigin(
 }
 
 impl CallSiteInfo {
-    // static
     pub unsafe fn GetEvalOrigin(info: DirectHandle<Self>) -> MaybeDirectHandle<PrimitiveHeapObject> {
         let isolate = Isolate::Current();
         let mut script = DirectHandle::<Script>::new();
@@ -740,7 +741,6 @@ impl CallSiteInfo {
         ))
     }
 
-    // static
     pub unsafe fn GetFunctionName(info: DirectHandle<Self>) -> DirectHandle<PrimitiveHeapObject> {
         let isolate = Isolate::Current();
         if Self::IsWasm(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -826,7 +826,6 @@ impl CallSiteInfo {
         )
     }
 
-    // static
     pub unsafe fn GetFunctionDebugName(info: DirectHandle<Self>) -> DirectHandle<String_> {
         let isolate = Isolate::Current();
         if Self::IsWasm(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -1128,7 +1127,6 @@ pub unsafe fn InferMethodName(
 }
 
 impl CallSiteInfo {
-    // static
     pub unsafe fn GetMethodName(info: DirectHandle<Self>) -> DirectHandle<Object> {
         let isolate = Isolate::Current();
         let receiver_or_instance = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
@@ -1281,7 +1279,6 @@ impl CallSiteInfo {
         ))
     }
 
-    // static
     pub unsafe fn GetTypeName(info: DirectHandle<Self>) -> DirectHandle<Object> {
         let isolate = Isolate::Current();
         if !Self::IsMethodCall(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -1324,6 +1321,7 @@ impl CallSiteInfo {
         DirectHandle::<Object>::new_T_669::<String_>(JSReceiver::GetConstructorName(isolate, receiver))
     }
 
+    /// These methods are only valid for Wasm frames.
     pub unsafe fn GetWasmFunctionIndex(this: *const Self) -> u32 {
         Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(
             internal_Cast_T_SourceLocation_520_16ead::<internal_Union_e13b5<JSFunction, Smi>>(
@@ -1341,7 +1339,6 @@ impl CallSiteInfo {
         )
     }
 
-    // static
     pub unsafe fn GetWasmModuleName(info: DirectHandle<Self>) -> DirectHandle<Object> {
         let isolate = Isolate::Current();
         if Self::IsWasm(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -1363,7 +1360,10 @@ impl CallSiteInfo {
         ))
     }
 
-    // static
+    /// Returns the 0-based source position, which is the offset into the Script in
+    /// case of JavaScript, and the wire byte offset in the module in case of Wasm.
+    /// In case of async promise combinator frames, this returns the index of the
+    /// promise.
     pub unsafe fn GetSourcePosition(info: DirectHandle<Self>) -> i32 {
         let flags = Self::flags(info.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if flags.is_source_position_computed() {
@@ -1385,7 +1385,8 @@ impl CallSiteInfo {
         source_position
     }
 
-    // static
+    /// Attempts to fill the |location| based on the |info|, and avoids
+    /// triggering source position table building for JavaScript frames.
     pub unsafe fn ComputeLocation(info: DirectHandle<Self>, location: *mut MessageLocation) -> bool {
         let isolate = Isolate::Current();
         if Self::IsWasm(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -1460,7 +1461,6 @@ impl CallSiteInfo {
         true
     }
 
-    // static
     pub unsafe fn ComputeSourcePosition(info: DirectHandle<Self>, offset: i32) -> i32 {
         let isolate = Isolate::Current();
         if Self::IsWasm(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -1539,7 +1539,8 @@ impl CallSiteInfo {
         )
     }
 
-    // static
+    /// Returns the script ID if one is attached,
+    /// Message::kNoScriptIdInfo otherwise.
     pub unsafe fn GetScript_Isolate_ptr(isolate: *mut Isolate, info: DirectHandle<Self>) -> MaybeDirectHandle<Script> {
         let mut script = Self::GetScript(info.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if script.__Cr_to_bool_const_b2e93() {
@@ -1608,9 +1609,9 @@ pub unsafe fn AppendFileLocation(
     }
 }
 
-// Returns true iff
-// 1. the subject ends with '.' + pattern or ' ' + pattern, or
-// 2. subject == pattern.
+/// Returns true iff
+/// 1. the subject ends with '.' + pattern or ' ' + pattern, or
+/// 2. subject == pattern.
 pub unsafe fn StringEndsWithMethodName(
     isolate: *mut Isolate,
     subject: DirectHandle<String_>,
@@ -1969,8 +1970,8 @@ impl CallSiteInfo {
     pub const kIsDeferredBaselineFrame: CallSiteInfo_Flag = BitField_bool_6_1::base_kMask_f0941;
 }
 
-// For delayed CallSiteInfo creation (storing the raw data for several
-// CallSiteInfos in a FixedArray).
+/// For delayed CallSiteInfo creation (storing the raw data for several
+/// CallSiteInfos in a FixedArray).
 pub type CallSiteInfo_Fields = u32;
 impl CallSiteInfo {
     pub const kCode: CallSiteInfo_Fields = 0;
@@ -1980,7 +1981,7 @@ impl CallSiteInfo {
     pub const kFlags: CallSiteInfo_Fields = 4;
     pub const kCount: CallSiteInfo_Fields = 5;
 
-    // Deferred flags: defined in the Torque bitfield, but only meaningful in
-    // raw capture arrays.  Stripped before creating actual CallSiteInfo objects.
+    /// Deferred flags: defined in the Torque bitfield, but only meaningful in
+    /// raw capture arrays.  Stripped before creating actual CallSiteInfo objects.
     pub const kDeferredFlagsMask: i32 = Self::kIsDeferredBaselineFrame as i32;
 }

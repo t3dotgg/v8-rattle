@@ -46,9 +46,9 @@ use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::opaque::__value_type_string_view_i32;
 use crate::src::copies::lib::__algorithm::find::find___wrap_iter_string_ptr_string;
 
-// Reports each missing property an object is asked for, once, as
-// "PROBE_HIT: {"id": ..., "kind": "get"|"set", "key": ...}". Well-known
-// symbols are reported by their description ("Symbol.toPrimitive").
+/// Reports each missing property an object is asked for, once, as
+/// "PROBE_HIT: {"id": ..., "kind": "get"|"set", "key": ...}". Well-known
+/// symbols are reported by their description ("Symbol.toPrimitive").
 pub static kProbeRuntime: rt::Const<[i8; 2430]> = rt::Const::new(rt::chars(b"const __redline_probe = (function() {\n  const ReflectGet = Reflect.get;\n  const ReflectSet = Reflect.set;\n  const ReflectHas = Reflect.has;\n  const ObjectGetPrototypeOf = Object.getPrototypeOf;\n  const ObjectSetPrototypeOf = Object.setPrototypeOf;\n  const ProxyConstructor = Proxy;\n  const JSONStringify = JSON.stringify;\n  const emit = typeof redline === 'function' ? function(s) { redline('REDLINE_PRINT', s); }\n                                              : function(s) {};\n  const seen = {__proto__: null};\n  let reporting = false;\n  function record(id, kind, target, key) {\n    if (reporting) return;\n    reporting = true;\n    try {\n      if (ReflectHas(target, key) &&\n          (kind !== 'get' ||\n           (key !== 'valueOf' && key !== 'toString' && key !== 'constructor'))) {\n        return;\n      }\n      let name = key;\n      if (typeof key === 'symbol') {\n        const d = key.description;\n        if (typeof d !== 'string' || d.length < 8 || d.substring(0, 7) !== 'Symbol.') return;\n        name = d;\n      } else if (typeof key !== 'string' || key.length === 0 || key.length > 40) {\n        return;\n      }\n      const token = id + '|' + kind + '|' + name;\n      if (seen[token]) return;\n      seen[token] = true;\n      emit('PROBE_HIT: ' + JSONStringify({id: id, kind: kind, key: name}));\n    } catch (e) {\n    } finally {\n      reporting = false;\n    }\n  }\n  function probe(id, v) {\n    if (v === null || (typeof v !== 'object' && typeof v !== 'function')) return;\n    let proto, newProto;\n    const handler = {\n      get(target, key, receiver) {\n        if (key === '__proto__' && receiver === v) return proto;\n        if (receiver === newProto) return ReflectGet(target, key);\n        record(id, 'get', target, key);\n        return ReflectGet(target, key, receiver);\n      },\n      set(target, key, value, receiver) {\n        if (receiver === newProto) return ReflectSet(target, key, value);\n        record(id, 'set', target, key);\n        return ReflectSet(target, key, value, receiver);\n      },\n      has(target, key) {\n        record(id, 'get', target, key);\n        return ReflectHas(target, key);\n      },\n    };\n    try {\n      proto = ObjectGetPrototypeOf(v);\n      newProto = new ProxyConstructor(proto === null ? {__proto__: null} : proto, handler);\n      ObjectSetPrototypeOf(v, newProto);\n    } catch (e) {}\n  }\n  return probe;\n})();\ntry { %NeverOptimizeFunction(__redline_probe); } catch (e) {}\n"));
 
 pub unsafe fn ProbeWorthy(v: *const Variable) -> bool {
@@ -82,6 +82,7 @@ pub unsafe fn ProbeWorthy(v: *const Variable) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Hit {
+    /// "get" or "set"
     pub kind: string,
     pub key: string,
 }
@@ -105,7 +106,7 @@ impl Hit {
     }
 }
 
-// `v.key = value`, `v["key"] = value`, or `v[Symbol.name] = value`.
+/// `v.key = value`, `v["key"] = value`, or `v[Symbol.name] = value`.
 pub unsafe fn Target(
     t: *mut Tree,
     variable: basic_string_view<i8, char_traits_i8>,
@@ -166,7 +167,7 @@ pub unsafe fn KeyExpression(t: *mut Tree, key: *const string) -> *mut Expression
     Str(t, string::to_string_view(key)) as *mut Expression
 }
 
-// A function suitable as the value of a well-known symbol property.
+/// A function suitable as the value of a well-known symbol property.
 pub unsafe fn SymbolHook(cg: *mut CodeGen, t: *mut Tree, key: *const string) -> *mut Expression {
     let mut body = __Cr_vector_Statement_ptr_35b77::new();
     let _body = rt::guard(&raw mut body);
@@ -192,7 +193,7 @@ pub unsafe fn SymbolHook(cg: *mut CodeGen, t: *mut Tree, key: *const string) -> 
             &mut rt::scoped(vector_string_view::new()).0,
             &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut body)).0,
             op_eq_i8_char_traits_i8_allocator_i8(key, c"Symbol.asyncIterator".as_ptr()),
-            true,
+            /* is_generator= */ true,
         ) as *mut Expression;
     }
     if op_eq_i8_char_traits_i8_allocator_i8(key, c"Symbol.hasInstance".as_ptr()) {
@@ -405,7 +406,7 @@ impl ProbingMutator {
                 );
                 Builder::Collect(range_1, b, t_1.live());
             }
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for n in rt::values(
                 __Cr_vector_Node_ptr_bfb49::begin(range_1).__i_,
                 __Cr_vector_Node_ptr_bfb49::end(range_1).__i_,
@@ -668,7 +669,7 @@ pub unsafe fn start_kProbingMethodMaxStatements() {
     );
 }
 
-// Whether the engine or a builtin expects a function when it reads `key`.
+/// Whether the engine or a builtin expects a function when it reads `key`.
 pub unsafe fn IsCallableProperty(key: basic_string_view<i8, char_traits_i8>) -> bool {
     op_eq_i8_char_traits_i8_1(
         key,
@@ -1194,28 +1195,28 @@ pub static ProbingMutator_Apply_kHit: rt::Const<basic_string_view<i8, char_trait
         _of: std::marker::PhantomData,
     });
 
-// The runtime-assisted "Probing" mutator, after Fuzzilli's ProbingMutator.
-//
-// Where Explore asks "what can be done with this value", Probing asks "what
-// does the program try to do with it that does not exist yet":
-//
-//  1. Mutate(): turns a few object-valued variables into probes with
-//     `__redline_probe("pN", v)`: the probe swaps the object's prototype for
-//     a Proxy around the original one, which sees every load, store and
-//     `in` test of a property the object does not have.
-//  2. The worker executes the instrumented program with kProbeRuntime
-//     prepended; each distinct missing property is reported once as
-//     "PROBE_HIT: {"id","kind","key"}" on fuzzout (string keys and
-//     well-known symbols only).
-//  3. ApplyProbeActions() replaces each probe by code that installs one or
-//     two of the reported properties on the object: a plain value, an
-//     accessor pair via Object.defineProperty, or a well-known-symbol
-//     method (Symbol.toPrimitive, Symbol.iterator, ...). Probes without
-//     hits are removed.
-//
-// Installing exactly the properties the program looks for exercises the
-// engine's property lookup, IC and prototype-chain machinery along paths
-// that generated code rarely reaches by accident.
+/// The runtime-assisted "Probing" mutator, after Fuzzilli's ProbingMutator.
+///
+/// Where Explore asks "what can be done with this value", Probing asks "what
+/// does the program try to do with it that does not exist yet":
+///
+///  1. Mutate(): turns a few object-valued variables into probes with
+///     `__redline_probe("pN", v)`: the probe swaps the object's prototype for
+///     a Proxy around the original one, which sees every load, store and
+///     `in` test of a property the object does not have.
+///  2. The worker executes the instrumented program with kProbeRuntime
+///     prepended; each distinct missing property is reported once as
+///     "PROBE_HIT: {"id","kind","key"}" on fuzzout (string keys and
+///     well-known symbols only).
+///  3. ApplyProbeActions() replaces each probe by code that installs one or
+///     two of the reported properties on the object: a plain value, an
+///     accessor pair via Object.defineProperty, or a well-known-symbol
+///     method (Symbol.toPrimitive, Symbol.iterator, ...). Probes without
+///     hits are removed.
+///
+/// Installing exactly the properties the program looks for exercises the
+/// engine's property lookup, IC and prototype-chain machinery along paths
+/// that generated code rarely reaches by accident.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProbingMutator {

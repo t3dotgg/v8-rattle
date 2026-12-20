@@ -41,10 +41,10 @@ use crate::src::zone::zone_containers::{ZoneLinkedList, ZoneVector, internal_Zon
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArgument {
-    // TODO(jgruber): This should store {offset,type} as well.
-    // TODO(jgruber): Consider changing offset_ to be relative to the current
-    // bytecode instead of the start of the bytecode sequence that is being
-    // optimized. It is confusing that src/dst offsets have different semantics.
+    /// TODO(jgruber): This should store {offset,type} as well.
+    /// TODO(jgruber): Consider changing offset_ to be relative to the current
+    /// bytecode instead of the start of the bytecode sequence that is being
+    /// optimized. It is confusing that src/dst offsets have different semantics.
     pub offset_: i32,
     pub length_: i32,
 }
@@ -60,7 +60,7 @@ impl BytecodeArgument {
     pub unsafe fn length(self) -> i32 { self.length_ }
 }
 
-// Describes a bytecode operand for use in a peephole sequence.
+/// Describes a bytecode operand for use in a peephole sequence.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OpInfo {
@@ -72,9 +72,9 @@ impl OpInfo {
     #[inline]
     pub unsafe fn size(self) -> i32 { Bytecodes::Size_BytecodeOperandType(self.type_) as i32 }
 
-    // Usage:
-    //   OpInfo::Get<BytecodeOperands<BYTECODE>,
-    //   BytecodeOperands<BYTECODE>::Operand::OPERAND>()
+    /// Usage:
+    ///   OpInfo::Get<BytecodeOperands<BYTECODE>,
+    ///   BytecodeOperands<BYTECODE>::Operand::OPERAND>()
     #[inline]
     pub unsafe fn Get<const N: i32, const M: u8>() -> Self { Self { offset: N as u16, type_: M } }
 }
@@ -203,7 +203,7 @@ impl BytecodeArgumentCheck {
     }
 }
 
-// Trie-Node for storing bytecode sequences we want to optimize.
+/// Trie-Node for storing bytecode sequences we want to optimize.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeSequenceNode {
@@ -216,10 +216,10 @@ pub struct BytecodeSequenceNode {
     pub argument_mapping_: vector_BytecodeArgumentMapping,
     pub argument_check_: vector_BytecodeArgumentCheck,
     pub argument_ignored_: vector_BytecodeArgument,
-    // True, iff the node has been fully created (including conditions). This
-    // implies that it is invalid to add further conditions.
-    // Note that it currently *is* valid to define the replacement bytecode and
-    // its arguments mappings after a node has been sealed.
+    /// True, iff the node has been fully created (including conditions). This
+    /// implies that it is invalid to add further conditions.
+    /// Note that it currently *is* valid to define the replacement bytecode and
+    /// its arguments mappings after a node has been sealed.
     pub sealed_: bool,
 }
 
@@ -249,22 +249,22 @@ impl BytecodePeepholeSequences {
 pub struct BytecodePeephole {
     pub dst_writer_: *mut BytecodeWriter,
     pub src_writer_: *const BytecodeWriter,
-    // TODO(jgruber): We should also replace all of these raw offsets with
-    // OpInfo. That should allow us to not expose the "raw" Emit publicly in the
-    // Writer.
-    // Number of times a jump destination is used within the bytecode.
-    // Key: Jump destination (offset in old bytecode).
-    // Value: Number of times jump destination is used.
+    /// TODO(jgruber): We should also replace all of these raw offsets with
+    /// OpInfo. That should allow us to not expose the "raw" Emit publicly in the
+    /// Writer.
+    /// Number of times a jump destination is used within the bytecode.
+    /// Key: Jump destination (offset in old bytecode).
+    /// Value: Number of times jump destination is used.
     pub jump_usage_counts_: internal_ZoneMap_10317<i32, i32>,
-    // Maps offsets in old bytecode to fixups of destinations (delta to new
-    // bytecode).
-    // Key: Offset in old bytecode from where the fixup is valid.
-    // Value: Delta to map jump destinations from old bytecode to new bytecode in
-    // bytes.
+    /// Maps offsets in old bytecode to fixups of destinations (delta to new
+    /// bytecode).
+    /// Key: Offset in old bytecode from where the fixup is valid.
+    /// Value: Delta to map jump destinations from old bytecode to new bytecode in
+    /// bytes.
     pub jump_destination_fixups_: internal_ZoneMap_10317<i32, i32>,
     pub zone_: *mut Zone,
-    // Points at the first pc in src_writer that has not yet been emitted. Used
-    // for batch copying unchanged regions of the incoming bytecodes.
+    /// Points at the first pc in src_writer that has not yet been emitted. Used
+    /// for batch copying unchanged regions of the incoming bytecodes.
     pub next_src_pc_to_emit_: i32,
 }
 
@@ -308,6 +308,7 @@ impl BytecodeSequenceNode {
         (*this).sealed_ = false;
     }
 
+    /// Adds a new node as child of the current node if it isn't a child already.
     pub unsafe fn FollowedBy(this: *mut Self, bytecode: Bytecode) -> *mut Self {
         (*this).sealed_ = true;
         if __Cr_op_eq_T_T_95895::<Bytecode, unique_ptr_BytecodeSequenceNode>(
@@ -333,14 +334,35 @@ impl BytecodeSequenceNode {
         let node =
             (*unordered_map_Bytecode_ba85::op_index_Bytecode_ref(&raw mut (*this).children_, &raw const bytecode))
                 .get();
+        // If this fails, the node was previously created as part of another
+        // sequence. We can reuse it, but only if there are no condition for both the
+        // previous and the current use.
+        // TODO(jgruber): We could also reuse the node if non-empty previous and
+        // current conditions are identical, but that's harder to check.
+        // TODO(jgruber): Ideally conditions would become part of the tree (ie nodes
+        // with different conditions are siblings), but this changes runtime behavior
+        // of the peephole scanning algorithm to DFS. Sequence creation would also
+        // need to handle deduplication. All possible, but not trivial.
         node
     }
 
+    /// Marks the end of a sequence and sets optimized bytecode to replace all
+    /// bytecodes of the sequence with.
     pub unsafe fn ReplaceWith(this: *mut Self, bytecode: Bytecode) -> *mut Self {
         (*this).bytecode_replacement_ = __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bytecode);
         this
     }
 
+    /// Maps arguments of bytecodes in the sequence to the optimized bytecode.
+    /// Order of invocation determines order of arguments in the optimized
+    /// bytecode.
+    /// Invoking this method is only allowed on nodes that mark the end of a valid
+    /// sequence (i.e. after ReplaceWith()).
+    /// to_op_info: Operand info of the argument in the optimized bytecode.
+    /// from_bytecode_sequence_index: Zero-based index of the referred bytecode
+    /// within the sequence (e.g. the bytecode passed to CreateSequence() has
+    /// index 0).
+    /// from_op_info: Operand info of the argument in the referred bytecode.
     pub unsafe fn MapArgument(
         this: *mut Self,
         to_op_info: OpInfo,
@@ -358,6 +380,12 @@ impl BytecodeSequenceNode {
         this
     }
 
+    /// Emits the offset after the whole sequence.
+    /// This should be used for every sequence that doesn't end in an unconditional
+    /// jump. The offset isn't statically known, as bytecodes might be preserved
+    /// after the sequence if they were jump targets from bytecodes outside the
+    /// sequence. The emitted offset is after these potentially preserved
+    /// bytecodes.
     pub unsafe fn EmitOffsetAfterSequence(this: *mut Self, op_info: OpInfo) -> *mut Self {
         vector_BytecodeArgumentMapping::__Cr_push_back_T_780bf(
             &raw mut (*this).argument_mapping_,
@@ -366,6 +394,14 @@ impl BytecodeSequenceNode {
         this
     }
 
+    /// Adds a check to the sequence node making it only a valid sequence when the
+    /// argument of the current bytecode at the specified offset matches the offset
+    /// to check against.
+    /// op_info: Operand info of the argument to check.
+    /// check_byte_offset: Zero-based offset relative to the beginning of the
+    /// sequence that needs to match the value given by argument_offset. (e.g.
+    /// check_byte_offset 0 matches the address of the first bytecode in the
+    /// sequence).
     pub unsafe fn IfArgumentEqualsOffset(this: *mut Self, op_info: OpInfo, check_byte_offset: i32) -> *mut Self {
         let size = op_info.size();
         let offset = op_info.offset as i32;
@@ -377,6 +413,11 @@ impl BytecodeSequenceNode {
         this
     }
 
+    /// Adds a check to the sequence node making it only a valid sequence when the
+    /// argument of the current bytecode at the specified offset matches the
+    /// argument of another bytecode in the sequence.
+    /// This is similar to IfArgumentEqualsOffset, except that this method matches
+    /// the values of both arguments.
     pub unsafe fn IfArgumentEqualsValueAtOffset(
         this: *mut Self,
         this_op_info: OpInfo,
@@ -400,6 +441,12 @@ impl BytecodeSequenceNode {
         this
     }
 
+    /// Marks an argument as unused.
+    /// All arguments that are not mapped explicitly have to be marked as unused.
+    /// bytecode_index_in_sequence: Zero-based index of the referred bytecode
+    /// within the sequence (e.g. the bytecode passed to CreateSequence() has
+    /// index 0).
+    /// op_info: Operand info of the argument to ignore.
     pub unsafe fn IgnoreArgument(this: *mut Self, bytecode_index_in_sequence: i32, op_info: OpInfo) -> *mut Self {
         let size = op_info.size();
         let offset = op_info.offset as i32;
@@ -412,6 +459,9 @@ impl BytecodeSequenceNode {
         this
     }
 
+    /// Checks if the current node is valid for the sequence. I.e. all conditions
+    /// set by IfArgumentEqualsOffset and IfArgumentEquals are fulfilled by this
+    /// node for the actual bytecode sequence.
     pub unsafe fn CheckArguments(this: *const Self, bytecode: *const u8, pc: i32) -> bool {
         let mut is_valid = true;
         let mut check_iter = vector_BytecodeArgumentCheck::begin_const(&raw const (*this).argument_check_);
@@ -442,20 +492,26 @@ impl BytecodeSequenceNode {
         is_valid
     }
 
+    /// Returns whether this node marks the end of a valid sequence (i.e. can be
+    /// replaced with an optimized bytecode).
     pub unsafe fn IsSequence(this: *const Self) -> bool {
         (*this).bytecode_replacement_.base.base.base.base.base.__Cr_has_value_const_bef97()
     }
 
+    /// Returns the length of the sequence in bytes.
     pub unsafe fn SequenceLength(this: *const Self) -> i32 {
         (*this).start_offset_.wrapping_add(Bytecodes::Size_Bytecode(*__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(
             &raw const (*this).bytecode_,
         )) as i32)
     }
 
+    /// Returns the optimized bytecode for the node.
     pub unsafe fn OptimizedBytecode(this: *const Self) -> Bytecode {
         *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const (*this).bytecode_replacement_)
     }
 
+    /// Returns the child of the current node matching the given bytecode or
+    /// nullptr if no such child is found.
     pub unsafe fn Find(this: *const Self, bytecode: Bytecode) -> *mut Self {
         let found =
             unordered_map_Bytecode_ba85::find_Bytecode_ref_const(&raw const (*this).children_, &raw const bytecode);
@@ -468,14 +524,21 @@ impl BytecodeSequenceNode {
         (*found.op_arrow()).second.get()
     }
 
+    /// Returns number of arguments mapped to the current node.
+    /// Invoking this method is only allowed on nodes that mark the end of a valid
+    /// sequence (i.e. if IsSequence())
     pub unsafe fn ArgumentSize(this: *const Self) -> usize {
         vector_BytecodeArgumentMapping::size(&raw const (*this).argument_mapping_)
     }
 
+    /// Returns the argument-mapping of the argument at index.
+    /// Invoking this method is only allowed on nodes that mark the end of a valid
+    /// sequence (i.e. if IsSequence())
     pub unsafe fn ArgumentMapping(this: *const Self, index: usize) -> BytecodeArgumentMapping {
         *vector_BytecodeArgumentMapping::__Cr_at_usize_const_2bde3(&raw const (*this).argument_mapping_, index)
     }
 
+    /// Returns a node in the sequence specified by its index within the sequence.
     pub unsafe fn GetNodeByIndexInSequence(this: *mut Self, index_in_sequence: i32) -> *mut Self {
         if index_in_sequence < (*this).index_in_sequence_ {
             Self::GetNodeByIndexInSequence((*this).parent_, index_in_sequence)
@@ -542,6 +605,8 @@ impl BytecodePeephole {
             &mut -1,
             &mut 0,
         );
+        // Sentinel fixups at end of (old) bytecode so we don't have to check for
+        // end of iterator inside the fixup loop.
         map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_fd7fd::<i32, i32>(
             &raw mut (*this).jump_destination_fixups_.base,
             &mut (BytecodeWriter::length((*this).src_writer_) as i32),
@@ -552,6 +617,9 @@ impl BytecodePeephole {
 
 impl BytecodePeepholeSequences {
     pub unsafe fn DefineStandardSequences(this: *mut Self) {
+        // Commonly used sequences can be found by creating regexp bytecode traces
+        // (--trace-regexp-bytecodes) and using v8/tools/regexp-sequences.py.
+
         BytecodeSequenceNode::IgnoreArgument(
             BytecodeSequenceNode::MapArgument(
                 BytecodeSequenceNode::MapArgument(
@@ -844,7 +912,17 @@ impl BytecodePeepholeSequences {
             3,
             OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(),
         );
+        // Sequence is only valid if the jump target of kCheckCharacterGT is the
+        // first bytecode AFTER the whole sequence.
+        // Sequence is only valid if the jump target of kCheckBitInTable is
+        // the kAdvanceCpAndGoto bytecode at the end of the sequence.
+        // Sequence is only valid if the jump target of kGoTo is the same as the
+        // jump target of kCheckCharacterGT (i.e. both jump to the first
+        // bytecode AFTER the whole sequence.
         BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::ReplaceWith(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsValueAtOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(Self::CreateSequence(this, bytecode::kLoadCurrentCharacter), bytecode::kCheckCharacterGT), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 60), bytecode::kCheckBitInTable), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 52), bytecode::kGoTo), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), bytecode::kAdvanceCpAndGoto), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 0), BytecodePeepholeSequences_DefineStandardSequences_Target_665), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_bccbe }>(), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_f10f6 }, { local_OpInfo_Get_kType_59_2ee74 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_2ee74 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_9f0cc }>(), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_9f0cc }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_4a4b9 }, { local_OpInfo_Get_kType_59_e8a31 }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c8fa2 }, { local_OpInfo_Get_kType_59_10732 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_77780 }, { local_OpInfo_Get_kType_59_10732 }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>()), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>());
+        // Jump target is the offset of the next AndCheck4Chars (right after
+        // AdvanceCpAndGoto).
+        // Jump target is AdvanceCpAndGoto.
         BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::IgnoreArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::EmitOffsetAfterSequence(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::MapArgument(BytecodeSequenceNode::ReplaceWith(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(BytecodeSequenceNode::IfArgumentEqualsOffset(BytecodeSequenceNode::FollowedBy(Self::CreateSequence(this, bytecode::kLoad4CurrentChars), bytecode::kAndCheck4Chars), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>(), 0x24), bytecode::kAdvanceCpAndGoto), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>(), 0), bytecode::kAndCheck4Chars), bytecode::kAndCheckNot4Chars), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>(), 0x1c), BytecodePeepholeSequences_DefineStandardSequences_Target_697), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_bccbe }>(), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c7c40 }, { local_OpInfo_Get_kType_59_bccbe }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_22032 }>(), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_5f649 }, { local_OpInfo_Get_kType_59_e8a31 }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_e8a31 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_f8384 }, { local_OpInfo_Get_kType_59_22032 }>(), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_4a4b9 }, { local_OpInfo_Get_kType_59_22032 }>(), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c8fa2 }, { local_OpInfo_Get_kType_59_22032 }>(), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_77780 }, { local_OpInfo_Get_kType_59_22032 }>(), 4, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_22032 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_c69c9 }, { local_OpInfo_Get_kType_59_10732 }>(), 3, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_1c864 }, { local_OpInfo_Get_kType_59_10732 }>()), OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_2d8e1 }, { local_OpInfo_Get_kType_59_10732 }>(), 0, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_3ce9e }, { local_OpInfo_Get_kType_59_10732 }>()), 2, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_242fa }, { local_OpInfo_Get_kType_59_10732 }>()), 1, OpInfo::Get::<{ local_OpInfo_Get_kOffset_58_ae04b }, { local_OpInfo_Get_kType_59_10732 }>());
         // The original bytecode sequence for kSkipUntilOneOfMasked3 is:
         //
@@ -925,6 +1003,9 @@ pub const BytecodePeepholeSequences_DefineStandardSequences_Target_741: Bytecode
 pub const BytecodePeepholeSequences_DefineStandardSequences_kOffsetOfBc4Load4CurrentChars: i32 = 0x48;
 
 impl BytecodePeephole {
+    /// Parses bytecode and fills the internal buffer with the potentially
+    /// optimized bytecode. Returns true when optimizations were performed, false
+    /// otherwise.
     pub unsafe fn OptimizeBytecode(
         zone: *mut Zone,
         src_writer: *const BytecodeWriter,
@@ -979,6 +1060,8 @@ pub unsafe fn GetStandardSequences() -> *mut BytecodePeepholeSequences {
 }
 
 impl BytecodePeephole {
+    /// Checks for optimization candidates at pc and emits optimized bytecode to
+    /// the internal buffer. Returns the length of replaced bytecodes in bytes.
     pub unsafe fn TryOptimizeSequence(
         this: *mut Self,
         bytecode: *const u8,
@@ -1010,6 +1093,9 @@ impl BytecodePeephole {
         0
     }
 
+    /// Emits optimized bytecode to the internal buffer. start_pc points to the
+    /// start of the sequence in bytecode and last_node is the last
+    /// BytecodeSequenceNode of the matching sequence found.
     pub unsafe fn EmitOptimization(
         this: *mut Self,
         start_pc: i32,
@@ -1128,6 +1214,7 @@ impl BytecodePeephole {
             // destination inside the optimized sequence before the current position we
             // want to preserve. If so we have to preserve all bytecodes starting at
             // this jump destination.
+            // jump source
             let mut jump_iter = map_i32_i32_less_i32_9142::lower_bound_const(
                 BytecodeWriter::jump_edges_const((*this).src_writer_) as *const map_i32_i32_less_i32_9142,
                 &raw const preserve_from,
@@ -1189,6 +1276,9 @@ impl BytecodePeephole {
         }
     }
 
+    /// Adds a relative jump destination fixup at pos.
+    /// Jump destination fixups are used to find offsets in the new bytecode that
+    /// can be jumped to.
     pub unsafe fn AddJumpDestinationFixup(this: *mut Self, fixup: i32, pos: i32) {
         let mut previous_fixup =
             map_i32_i32_less_i32_9142::lower_bound(&raw mut (*this).jump_destination_fixups_.base, &raw const pos);
@@ -1202,6 +1292,7 @@ impl BytecodePeephole {
         ) = previous_fixup_value.wrapping_add(fixup);
     }
 
+    /// Sets an absolute jump destination fixup at pos.
     pub unsafe fn SetJumpDestinationFixup(this: *mut Self, mut fixup: i32, mut pos: i32) {
         let mut previous_fixup =
             map_i32_i32_less_i32_9142::lower_bound(&raw mut (*this).jump_destination_fixups_.base, &raw const pos);
@@ -1221,6 +1312,7 @@ impl BytecodePeephole {
         );
     }
 
+    /// Updates all jump targets in the new bytecode.
     pub unsafe fn FixJumps(this: *mut Self) {
         let range_1 = BytecodeWriter::jump_edges((*this).dst_writer_);
         let mut begin_1 = map_i32_i32_less_i32_9142::begin(range_1 as *mut map_i32_i32_less_i32_9142);
@@ -1240,6 +1332,8 @@ impl BytecodePeephole {
                 )))
                 .second,
             );
+            // TODO(pthier): This check could be better if we track the bytecodes
+            // actually used and check if we jump to one of them.
             if jump_destination != fixed_jump_destination {
                 BytecodeWriter::PatchJump((*this).dst_writer_, fixed_jump_destination, jump_source);
             }
@@ -1317,7 +1411,8 @@ impl BytecodePeephole {
 }
 
 impl BytecodePeepholeOptimization {
-    // static
+    /// Performs peephole optimization on the bytecode in the given src_writer and
+    /// returns the optimized bytecode.
     pub unsafe fn OptimizeBytecode(
         isolate: *mut Isolate,
         mut zone: *mut Zone,
@@ -1387,9 +1482,9 @@ impl BytecodePeepholeOptimization {
     }
 }
 
-// Peephole optimization for regexp interpreter bytecode.
-// Pre-defined bytecode sequences occuring in the bytecode generated by the
-// BytecodeGenerator can be optimized into a single bytecode.
+/// Peephole optimization for regexp interpreter bytecode.
+/// Pre-defined bytecode sequences occuring in the bytecode generated by the
+/// BytecodeGenerator can be optimized into a single bytecode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodePeepholeOptimization {

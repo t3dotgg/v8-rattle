@@ -9,8 +9,8 @@
 // From third_party/libc++/src/include/__algorithm/copy_n.h
 
 use crate::lib::__algorithm::copy::{
-    __Cr___copy_T_T_T_122_18303, __Cr___copy_T_T_T_122_54d8b, __Cr___copy_T_T_T_122_651b5, __Cr___copy_T_T_T_122_99031,
-    __Cr___copy_T_T_T_122_bf46f, __Cr___copy_T_T_T_122_e0bed, __Cr___copy_T_T_T_122_e380f,
+    __Cr___copy_T_T_T_122_18303, __Cr___copy_T_T_T_122_54d8b, __Cr___copy_T_T_T_122_651b5, __Cr___copy_T_T_T_122_79495,
+    __Cr___copy_T_T_T_122_99031, __Cr___copy_T_T_T_122_bf46f, __Cr___copy_T_T_T_122_e380f,
 };
 use crate::lib::__algorithm::in_out_result::__in_out_result;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
@@ -32,18 +32,6 @@ pub unsafe fn __Cr___copy_n_T_isize_T_35_9d6fd<T: Copy>(
         return __in_out_result::<*mut T, *mut T> { __in_: __first, __out_: __result };
     }
     __Cr___copy_T_T_T_122_651b5::<T>(__first, __first.offset(__n), __result)
-}
-
-#[inline]
-pub unsafe fn __Cr___copy_n_T_isize_T_35_d2fe7<T: Copy>(
-    __first: *const T,
-    __n: isize,
-    __result: *mut T,
-) -> __in_out_result<*const T, *mut T> {
-    if __n <= 0 {
-        return __in_out_result::<*const T, *mut T> { __in_: __first, __out_: __result };
-    }
-    __Cr___copy_T_T_T_122_e0bed::<T>(__first, __first.offset(__n), __result)
 }
 
 #[inline]
@@ -80,6 +68,18 @@ pub unsafe fn __Cr___copy_n_T_isize_T_35_40b45<T: Copy, U: Copy>(
         return __in_out_result::<*const pair<T, U>, *mut pair<T, U>> { __in_: __first, __out_: __result };
     }
     __Cr___copy_T_T_T_122_54d8b::<T, U>(__first, __first.offset(__n), __result)
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_n_T_isize_T_35_d0743<T: Copy>(
+    __first: *const T,
+    __n: isize,
+    __result: *mut T,
+) -> __in_out_result<*const T, *mut T> {
+    if __n <= 0 {
+        return __in_out_result::<*const T, *mut T> { __in_: __first, __out_: __result };
+    }
+    __Cr___copy_T_T_T_122_79495::<T>(__first, __first.offset(__n), __result)
 }
 
 #[inline]
@@ -138,25 +138,13 @@ pub unsafe fn __Cr_copy_n_T_usize_T_85_60261<T: Copy>(__first: *mut T, __n: usiz
 }
 
 #[inline]
-pub unsafe fn copy_n_const_i8_ptr_i32_i8_ptr_0(__first: *const i8, __n: i32, __result: *mut i8) -> *mut i8 {
-    let converted = __n;
-    __Cr___copy_n_T_isize_T_35_d2fe7::<i8>(__first, converted as isize, __result).__out_
-}
-
-#[inline]
-pub unsafe fn __Cr_copy_n_T_i32_T_85_f2a71<T: Copy>(__first: *const T, __n: i32, __result: *mut T) -> *mut T {
-    let converted = __n;
-    __Cr___copy_n_T_isize_T_35_a3d21::<T>(__first, converted as isize, __result).__out_
-}
-
-#[inline]
 pub unsafe fn __Cr_copy_n_T_usize_T_85_fb7cf<T: Copy>(__first: *const T, __n: usize, __result: *mut T) -> *mut T {
     let converted = __n;
     __Cr___copy_n_T_isize_T_35_a3d21::<T>(__first, converted as isize, __result).__out_
 }
 
 #[inline]
-pub unsafe fn __Cr_copy_n_T_i32_T_85_c6649<T: Copy>(__first: *mut T, __n: i32, __result: *mut T) -> *mut T {
+pub unsafe fn copy_n<T: Copy>(__first: *mut T, __n: i32, __result: *mut T) -> *mut T {
     let converted = __n;
     __Cr___copy_n_T_isize_T_35_9d6fd::<T>(__first, converted as isize, __result).__out_
 }

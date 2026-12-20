@@ -676,8 +676,8 @@ pub struct AsyncHooks {
     pub trigger_id_symbol: Persistent<Private>,
     pub asyncContexts: stack_AsyncContext,
     pub current_async_id: f64,
-    // We might end up in an invalid state after skipping steps due to
-    // terminations.
+    /// We might end up in an invalid state after skipping steps due to
+    /// terminations.
     pub skip_after_termination_: bool,
 }
 

@@ -20,11 +20,11 @@ use crate::src::copies::base::logging::CmpGEImpl_i32_usize;
 use crate::src::sandbox::code_entrypoint_tag::kInvalidEntrypointTag;
 use crate::src::zone::zone::Zone;
 
-// As defined in https://www.agner.org/optimize/calling_conventions.pdf,
-// Section 7, Linux and Mac place parameters in consecutive registers,
-// differentiating between GP and FP params. That's why we maintain two
-// separate counters here. This also applies to Arm systems following
-// the AAPCS and Windows on Arm.
+/// As defined in https://www.agner.org/optimize/calling_conventions.pdf,
+/// Section 7, Linux and Mac place parameters in consecutive registers,
+/// differentiating between GP and FP params. That's why we maintain two
+/// separate counters here. This also applies to Arm systems following
+/// the AAPCS and Windows on Arm.
 pub unsafe fn BuildParameterLocations(
     msig: *const Signature<MachineType>,
     kFPParamRegisterCount: usize,
@@ -68,7 +68,11 @@ pub unsafe fn BuildParameterLocations(
 }
 
 impl Linkage {
-    // General code uses the above configuration data.
+    /// Creates a call descriptor for simplified C calls that is appropriate
+    /// for the host platform. This simplified calling convention only supports
+    /// integers and pointers of one word size each, i.e. no floating point,
+    /// structs, pointers to members, etc.
+    /// General code uses the above configuration data.
     pub unsafe fn GetSimplifiedCDescriptor(
         zone: *mut Zone,
         msig: *const Signature<MachineType>,
@@ -107,9 +111,9 @@ impl Linkage {
             );
         }
         let kParamRegisters: [Register; 6] = [rdi, rsi, rdx, rcx, r8, r9];
-        let kParamRegisterCount = size_of::<[i8; 6]>() as i32;
+        let kParamRegisterCount = rt::len(&raw const kParamRegisters) as i32;
         let kFPParamRegisters: [XMMRegister; 8] = [xmm0, xmm1, xmm2, xmm3, xmm4, xmm5, xmm6, xmm7];
-        let kFPParamRegisterCount: usize = size_of::<[i8; 8]>();
+        let kFPParamRegisterCount: usize = rt::len(&raw const kFPParamRegisters);
         // Add register and/or stack parameter(s).
         BuildParameterLocations(
             msig,
@@ -127,6 +131,16 @@ impl Linkage {
         Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kNoAllocate);
         // Use kInvalidEntrypointTag since C call functions are never supposed
         // to be called indirectly through Code objects.
+        // --
+        // kind
+        // tag
+        // target MachineType
+        // target location
+        // location_sig
+        // stack_parameter_count
+        // properties
+        // callee-saved registers
+        // callee-saved fp regs
         Zone::New_CallDescriptor(
             zone,
             CallDescriptor::kCallAddress,

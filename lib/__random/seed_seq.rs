@@ -47,6 +47,7 @@ impl seed_seq {
         }
     }
 
+    /// generating functions
     pub unsafe fn generate_u32_ptr(this: *mut Self, __first: *mut u32, __last: *mut u32) {
         if __first != __last {
             __Cr_fill_T_T_T_57_ecb6f::<u32>(__first, __last, &0x8b8b8b8b);
@@ -77,10 +78,10 @@ impl seed_seq {
             *__first.add(0) = r;
             // Initialize indexing terms used with if statements as an optimization to
             // avoid calculating modulo n on every loop iteration for each term.
-            let mut kmodn: usize = 0;
-            let mut k1modn = n.wrapping_sub(1);
-            let mut kpmodn: usize = rt::rem(p, n);
-            let mut kqmodn: usize = rt::rem(q, n);
+            let mut kmodn: usize = 0; // __k % __n
+            let mut k1modn = n.wrapping_sub(1); // (__k - 1) % __n
+            let mut kpmodn: usize = rt::rem(p, n); // (__k + __p) % __n
+            let mut kqmodn: usize = rt::rem(q, n); // (__k + __q) % __n
             let mut k: usize = 1;
             while k <= s {
                 kmodn = kmodn.wrapping_add(1);

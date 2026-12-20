@@ -63,6 +63,8 @@ pub type TestAlignment = u32;
 pub const kAligned: TestAlignment = 0;
 pub const kUnaligned: TestAlignment = 1;
 
+// This is America!
+
 pub unsafe fn ComputeOffset(real_address: *mut rt::c_void, offset: i32) -> *mut u8 {
     (real_address as usize).wrapping_sub(offset as usize) as *mut u8
 }
@@ -123,7 +125,7 @@ impl RunLoadStoreTest {
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
-        let mut p1: i32 = 0;
+        let mut p1: i32 = 0; // loads directly from this location.
         if t == kAligned {
             RawMachineAssembler::Return(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -158,10 +160,10 @@ impl RunLoadStoreTest {
 
     #[inline]
     pub unsafe fn RunLoadInt32Offset(this: *mut Self, t: TestAlignment) {
-        let mut p1: i32 = 0;
+        let mut p1: i32 = 0; // loads directly from this location.
         let mut offsets: [i32; 10] = [-2000000, -100, -101, 1, 3, 7, 120, 2000, 2000000000, 0xFF];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const offsets) {
             {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
@@ -214,8 +216,8 @@ impl RunLoadStoreTest {
 
     #[inline]
     pub unsafe fn RunLoadStoreFloat32Offset(this: *mut Self, t: TestAlignment) {
-        let mut p1: f32 = 0.0;
-        let mut p2: f32 = 0.0;
+        let mut p1: f32 = 0.0; // loads directly from this location.
+        let mut p2: f32 = 0.0; // and stores directly into this location.
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let magic = AddWithWraparound_i32(0x2342AABB, MulWithWraparound_i32(i, 3));
@@ -294,8 +296,8 @@ impl RunLoadStoreTest {
 
     #[inline]
     pub unsafe fn RunLoadStoreFloat64Offset(this: *mut Self, t: TestAlignment) {
-        let mut p1: f64 = 0.0;
-        let mut p2: f64 = 0.0;
+        let mut p1: f64 = 0.0; // loads directly from this location.
+        let mut p2: f64 = 0.0; // and stores directly into this location.
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let magic = AddWithWraparound_i32(0x2342AABB, MulWithWraparound_i32(i, 3));
@@ -369,8 +371,8 @@ impl RunLoadStoreTest {
         }
     }
 
-    // Initializes the buffer with some raw data respecting requested
-    // representation of the values.
+    /// Initializes the buffer with some raw data respecting requested
+    /// representation of the values.
     #[inline]
     pub unsafe fn InitBuffer<CType: Copy>(this: *mut Self, buffer: *mut CType, length: usize, type_: MachineType) {
         let kBufferSize: usize = size_of::<CType>().wrapping_mul(length);
@@ -1091,17 +1093,9 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_Tagged_HeapObject(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        let mut buffer: [Tagged_HeapObject; 16] = {
-            rt::local!(v_1, [Tagged_HeapObject; 16]);
-            rt::construct_array(v_1 as *mut Tagged_HeapObject, 16usize, |e_2| *e_2 = Tagged_HeapObject::new());
-            *v_1
-        };
-        Self::InitBuffer::<Tagged_HeapObject>(
-            this,
-            &raw mut buffer as *mut Tagged_HeapObject,
-            kNumElems as usize,
-            type_,
-        );
+        rt::local!(buffer, [Tagged_HeapObject; 16]);
+        rt::construct_array(buffer as *mut Tagged_HeapObject, rt::len(buffer), |e_1| *e_1 = Tagged_HeapObject::new());
+        Self::InitBuffer::<Tagged_HeapObject>(this, buffer as *mut Tagged_HeapObject, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
@@ -1116,7 +1110,7 @@ impl RunLoadStoreTest {
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
-                    &raw mut buffer[0] as *mut rt::c_void,
+                    &raw mut (*buffer)[0] as *mut rt::c_void,
                     offset.wrapping_mul(size_of::<Tagged_HeapObject>() as i32),
                 ) as *mut Tagged_HeapObject;
                 if type_.IsTagged() {
@@ -1157,7 +1151,7 @@ impl RunLoadStoreTest {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 CheckEq_Tagged_HeapObject(
-                    *(&raw mut buffer as *mut Tagged_HeapObject).offset(i as isize),
+                    *(buffer as *mut Tagged_HeapObject).offset(i as isize),
                     BufferedRawMachineAssemblerTester::<Tagged_HeapObject>::compiler_Call_155_05a93(m),
                 );
             }
@@ -1168,12 +1162,9 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_Tagged_Object(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        let mut buffer: [Tagged_Object; 16] = {
-            rt::local!(v_1, [Tagged_Object; 16]);
-            rt::construct_array(v_1 as *mut Tagged_Object, 16usize, |e_2| *e_2 = Tagged_Object::new());
-            *v_1
-        };
-        Self::InitBuffer::<Tagged_Object>(this, &raw mut buffer as *mut Tagged_Object, kNumElems as usize, type_);
+        rt::local!(buffer, [Tagged_Object; 16]);
+        rt::construct_array(buffer as *mut Tagged_Object, rt::len(buffer), |e_1| *e_1 = Tagged_Object::new());
+        Self::InitBuffer::<Tagged_Object>(this, buffer as *mut Tagged_Object, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
@@ -1188,7 +1179,7 @@ impl RunLoadStoreTest {
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
-                    &raw mut buffer[0] as *mut rt::c_void,
+                    &raw mut (*buffer)[0] as *mut rt::c_void,
                     offset.wrapping_mul(size_of::<Tagged_Object>() as i32),
                 ) as *mut Tagged_Object;
                 if type_.IsTagged() {
@@ -1229,7 +1220,7 @@ impl RunLoadStoreTest {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 CheckEq_Tagged_Object(
-                    *(&raw mut buffer as *mut Tagged_Object).offset(i as isize),
+                    *(buffer as *mut Tagged_Object).offset(i as isize),
                     BufferedRawMachineAssemblerTester::<Tagged_Object>::compiler_Call_155_55c56(m),
                 );
             }
@@ -1240,12 +1231,9 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadImmIndex_Tagged_Smi(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        let mut buffer: [Tagged_Smi; 16] = {
-            rt::local!(v_1, [Tagged_Smi; 16]);
-            rt::construct_array(v_1 as *mut Tagged_Smi, 16usize, |e_2| *e_2 = Tagged_Smi::new());
-            *v_1
-        };
-        Self::InitBuffer_Tagged_Smi(this, &raw mut buffer as *mut Tagged_Smi, kNumElems as usize, type_);
+        rt::local!(buffer, [Tagged_Smi; 16]);
+        rt::construct_array(buffer as *mut Tagged_Smi, rt::len(buffer), |e_1| *e_1 = Tagged_Smi::new());
+        Self::InitBuffer_Tagged_Smi(this, buffer as *mut Tagged_Smi, kNumElems as usize, type_);
         // Test with various large and small offsets.
         let mut offset: i32 = -1;
         while offset <= 200000 {
@@ -1260,7 +1248,7 @@ impl RunLoadStoreTest {
                 );
                 let _m = rt::guard(m);
                 let mut base_pointer = ComputeOffset(
-                    &raw mut buffer[0] as *mut rt::c_void,
+                    &raw mut (*buffer)[0] as *mut rt::c_void,
                     offset.wrapping_mul(size_of::<Tagged_Smi>() as i32),
                 ) as *mut Tagged_Smi;
                 if type_.IsTagged() {
@@ -1301,7 +1289,7 @@ impl RunLoadStoreTest {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 CheckEq_Tagged_Smi(
-                    *(&raw mut buffer as *mut Tagged_Smi).offset(i as isize),
+                    *(buffer as *mut Tagged_Smi).offset(i as isize),
                     BufferedRawMachineAssemblerTester::<Tagged_Smi>::compiler_Call_155_efe32(m),
                 );
             }
@@ -2227,16 +2215,14 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_Tagged_HeapObject(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        let mut in_buffer: [Tagged_HeapObject; 16] = {
-            rt::local!(v_1, [Tagged_HeapObject; 16]);
-            rt::construct_array(v_1 as *mut Tagged_HeapObject, 16usize, |e_2| *e_2 = Tagged_HeapObject::new());
-            *v_1
-        };
-        let mut out_buffer: [Tagged_HeapObject; 16] = {
-            rt::local!(v_3, [Tagged_HeapObject; 16]);
-            rt::construct_array(v_3 as *mut Tagged_HeapObject, 16usize, |e_4| *e_4 = Tagged_HeapObject::new());
-            *v_3
-        };
+        rt::local!(in_buffer, [Tagged_HeapObject; 16]);
+        rt::construct_array(in_buffer as *mut Tagged_HeapObject, rt::len(in_buffer), |e_1| {
+            *e_1 = Tagged_HeapObject::new()
+        });
+        rt::local!(out_buffer, [Tagged_HeapObject; 16]);
+        rt::construct_array(out_buffer as *mut Tagged_HeapObject, rt::len(out_buffer), |e_2| {
+            *e_2 = Tagged_HeapObject::new()
+        });
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value = Tagged_HeapObject::new();
         MemCopy(
@@ -2244,12 +2230,7 @@ impl RunLoadStoreTest {
             &raw mut zap_data as *const rt::c_void,
             size_of::<Tagged_HeapObject>(),
         );
-        Self::InitBuffer::<Tagged_HeapObject>(
-            this,
-            &raw mut in_buffer as *mut Tagged_HeapObject,
-            kNumElems as usize,
-            type_,
-        );
+        Self::InitBuffer::<Tagged_HeapObject>(this, in_buffer as *mut Tagged_HeapObject, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
@@ -2265,7 +2246,7 @@ impl RunLoadStoreTest {
             let OK: i32 = 0x29000i32.wrapping_add(x);
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                &raw mut in_buffer as *mut rt::c_void,
+                in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2273,7 +2254,7 @@ impl RunLoadStoreTest {
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                &raw mut out_buffer as *mut rt::c_void,
+                out_buffer as *mut rt::c_void,
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2314,11 +2295,11 @@ impl RunLoadStoreTest {
                 RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, OK),
             );
             for z in 0..kNumElems {
-                *(&raw mut out_buffer as *mut Tagged_HeapObject).offset(z as isize) = zap_value;
+                *(out_buffer as *mut Tagged_HeapObject).offset(z as isize) = zap_value;
             }
             let _cmp = CmpNEImpl_b115(
-                *(&raw mut in_buffer as *mut Tagged_HeapObject).offset(x as isize),
-                *(&raw mut out_buffer as *mut Tagged_HeapObject).offset(y as isize),
+                *(in_buffer as *mut Tagged_HeapObject).offset(x as isize),
+                *(out_buffer as *mut Tagged_HeapObject).offset(y as isize),
             );
             rt::check!(_cmp, V8_Fatal, c"in_buffer[x] != out_buffer[y]");
             let _cmp =
@@ -2326,13 +2307,12 @@ impl RunLoadStoreTest {
             rt::check!(_cmp, V8_Fatal, c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
             CheckEq_Tagged_HeapObject(
-                *(&raw mut in_buffer as *mut Tagged_HeapObject).offset(x as isize),
-                *(&raw mut out_buffer as *mut Tagged_HeapObject).offset(y as isize),
+                *(in_buffer as *mut Tagged_HeapObject).offset(x as isize),
+                *(out_buffer as *mut Tagged_HeapObject).offset(y as isize),
             );
             for z in 0..kNumElems {
                 if z != y {
-                    let _cmp =
-                        CmpEQImpl_b471(zap_value, *(&raw mut out_buffer as *mut Tagged_HeapObject).offset(z as isize));
+                    let _cmp = CmpEQImpl_b471(zap_value, *(out_buffer as *mut Tagged_HeapObject).offset(z as isize));
                     rt::check!(_cmp, V8_Fatal, c"zap_value == out_buffer[z]");
                 }
             }
@@ -2342,16 +2322,10 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_Tagged_Object(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        let mut in_buffer: [Tagged_Object; 16] = {
-            rt::local!(v_1, [Tagged_Object; 16]);
-            rt::construct_array(v_1 as *mut Tagged_Object, 16usize, |e_2| *e_2 = Tagged_Object::new());
-            *v_1
-        };
-        let mut out_buffer: [Tagged_Object; 16] = {
-            rt::local!(v_3, [Tagged_Object; 16]);
-            rt::construct_array(v_3 as *mut Tagged_Object, 16usize, |e_4| *e_4 = Tagged_Object::new());
-            *v_3
-        };
+        rt::local!(in_buffer, [Tagged_Object; 16]);
+        rt::construct_array(in_buffer as *mut Tagged_Object, rt::len(in_buffer), |e_1| *e_1 = Tagged_Object::new());
+        rt::local!(out_buffer, [Tagged_Object; 16]);
+        rt::construct_array(out_buffer as *mut Tagged_Object, rt::len(out_buffer), |e_2| *e_2 = Tagged_Object::new());
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value = Tagged_Object::new();
         MemCopy(
@@ -2359,7 +2333,7 @@ impl RunLoadStoreTest {
             &raw mut zap_data as *const rt::c_void,
             size_of::<Tagged_Object>(),
         );
-        Self::InitBuffer::<Tagged_Object>(this, &raw mut in_buffer as *mut Tagged_Object, kNumElems as usize, type_);
+        Self::InitBuffer::<Tagged_Object>(this, in_buffer as *mut Tagged_Object, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
@@ -2375,7 +2349,7 @@ impl RunLoadStoreTest {
             let OK: i32 = 0x29000i32.wrapping_add(x);
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                &raw mut in_buffer as *mut rt::c_void,
+                in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2383,7 +2357,7 @@ impl RunLoadStoreTest {
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                &raw mut out_buffer as *mut rt::c_void,
+                out_buffer as *mut rt::c_void,
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2424,11 +2398,11 @@ impl RunLoadStoreTest {
                 RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, OK),
             );
             for z in 0..kNumElems {
-                *(&raw mut out_buffer as *mut Tagged_Object).offset(z as isize) = zap_value;
+                *(out_buffer as *mut Tagged_Object).offset(z as isize) = zap_value;
             }
             let _cmp = CmpNEImpl_2ff3(
-                *(&raw mut in_buffer as *mut Tagged_Object).offset(x as isize),
-                *(&raw mut out_buffer as *mut Tagged_Object).offset(y as isize),
+                *(in_buffer as *mut Tagged_Object).offset(x as isize),
+                *(out_buffer as *mut Tagged_Object).offset(y as isize),
             );
             rt::check!(_cmp, V8_Fatal, c"in_buffer[x] != out_buffer[y]");
             let _cmp =
@@ -2436,13 +2410,12 @@ impl RunLoadStoreTest {
             rt::check!(_cmp, V8_Fatal, c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
             CheckEq_Tagged_Object(
-                *(&raw mut in_buffer as *mut Tagged_Object).offset(x as isize),
-                *(&raw mut out_buffer as *mut Tagged_Object).offset(y as isize),
+                *(in_buffer as *mut Tagged_Object).offset(x as isize),
+                *(out_buffer as *mut Tagged_Object).offset(y as isize),
             );
             for z in 0..kNumElems {
                 if z != y {
-                    let _cmp =
-                        CmpEQImpl_5af9(zap_value, *(&raw mut out_buffer as *mut Tagged_Object).offset(z as isize));
+                    let _cmp = CmpEQImpl_5af9(zap_value, *(out_buffer as *mut Tagged_Object).offset(z as isize));
                     rt::check!(_cmp, V8_Fatal, c"zap_value == out_buffer[z]");
                 }
             }
@@ -2452,20 +2425,14 @@ impl RunLoadStoreTest {
     #[inline]
     pub unsafe fn RunLoadStore_Tagged_Smi(this: *mut Self, type_: MachineType, t: TestAlignment) {
         let kNumElems: i32 = 16;
-        let mut in_buffer: [Tagged_Smi; 16] = {
-            rt::local!(v_1, [Tagged_Smi; 16]);
-            rt::construct_array(v_1 as *mut Tagged_Smi, 16usize, |e_2| *e_2 = Tagged_Smi::new());
-            *v_1
-        };
-        let mut out_buffer: [Tagged_Smi; 16] = {
-            rt::local!(v_3, [Tagged_Smi; 16]);
-            rt::construct_array(v_3 as *mut Tagged_Smi, 16usize, |e_4| *e_4 = Tagged_Smi::new());
-            *v_3
-        };
+        rt::local!(in_buffer, [Tagged_Smi; 16]);
+        rt::construct_array(in_buffer as *mut Tagged_Smi, rt::len(in_buffer), |e_1| *e_1 = Tagged_Smi::new());
+        rt::local!(out_buffer, [Tagged_Smi; 16]);
+        rt::construct_array(out_buffer as *mut Tagged_Smi, rt::len(out_buffer), |e_2| *e_2 = Tagged_Smi::new());
         let mut zap_data: [usize; 2] = [kZapValue, kZapValue];
         let mut zap_value = Tagged_Smi::new();
         MemCopy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<Tagged_Smi>());
-        Self::InitBuffer_Tagged_Smi(this, &raw mut in_buffer as *mut Tagged_Smi, kNumElems as usize, type_);
+        Self::InitBuffer_Tagged_Smi(this, in_buffer as *mut Tagged_Smi, kNumElems as usize, type_);
         let offset: i32 = 0;
         for x in 0..kNumElems {
             let y = kNumElems.wrapping_sub(x).wrapping_sub(1);
@@ -2481,7 +2448,7 @@ impl RunLoadStoreTest {
             let OK: i32 = 0x29000i32.wrapping_add(x);
             let in_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                &raw mut in_buffer as *mut rt::c_void,
+                in_buffer as *mut rt::c_void,
             );
             let in_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2489,7 +2456,7 @@ impl RunLoadStoreTest {
             );
             let out_base = RawMachineAssembler::PointerConstant(
                 &raw mut (*m).base_RawMachineAssembler,
-                &raw mut out_buffer as *mut rt::c_void,
+                out_buffer as *mut rt::c_void,
             );
             let out_index = RawMachineAssembler::IntPtrConstant(
                 &raw mut (*m).base_RawMachineAssembler,
@@ -2530,11 +2497,11 @@ impl RunLoadStoreTest {
                 RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, OK),
             );
             for z in 0..kNumElems {
-                *(&raw mut out_buffer as *mut Tagged_Smi).offset(z as isize) = zap_value;
+                *(out_buffer as *mut Tagged_Smi).offset(z as isize) = zap_value;
             }
             let _cmp = CmpNEImpl_Tagged_Smi_ref_Tagged_Smi_ref(
-                *(&raw mut in_buffer as *mut Tagged_Smi).offset(x as isize),
-                *(&raw mut out_buffer as *mut Tagged_Smi).offset(y as isize),
+                *(in_buffer as *mut Tagged_Smi).offset(x as isize),
+                *(out_buffer as *mut Tagged_Smi).offset(y as isize),
             );
             rt::check!(_cmp, V8_Fatal, c"in_buffer[x] != out_buffer[y]");
             let _cmp =
@@ -2542,14 +2509,14 @@ impl RunLoadStoreTest {
             rt::check!(_cmp, V8_Fatal, c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
             CheckEq_Tagged_Smi(
-                *(&raw mut in_buffer as *mut Tagged_Smi).offset(x as isize),
-                *(&raw mut out_buffer as *mut Tagged_Smi).offset(y as isize),
+                *(in_buffer as *mut Tagged_Smi).offset(x as isize),
+                *(out_buffer as *mut Tagged_Smi).offset(y as isize),
             );
             for z in 0..kNumElems {
                 if z != y {
                     let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref(
                         zap_value,
-                        *(&raw mut out_buffer as *mut Tagged_Smi).offset(z as isize),
+                        *(out_buffer as *mut Tagged_Smi).offset(z as isize),
                     );
                     rt::check!(_cmp, V8_Fatal, c"zap_value == out_buffer[z]");
                 }
@@ -3438,7 +3405,9 @@ impl RunLoadStoreTest {
     }
 
     #[inline]
-    pub unsafe fn RunLoadStoreSignExtend64(this: *mut Self, t: TestAlignment) {}
+    pub unsafe fn RunLoadStoreSignExtend64(this: *mut Self, t: TestAlignment) {
+        // TODO(titzer): sign extension of loads to 64-bit.
+    }
 
     #[inline]
     pub unsafe fn RunLoadStoreZeroExtend64(this: *mut Self, t: TestAlignment) {
@@ -4639,6 +4608,7 @@ impl RunLoadStoreTest_RunLoadImmIndex_Test {
         RunLoadStoreTest::RunLoadImmIndex_f32(this as *mut RunLoadStoreTest, MachineType::Float32(), kAligned);
         RunLoadStoreTest::RunLoadImmIndex_f64(this as *mut RunLoadStoreTest, MachineType::Float64(), kAligned);
         RunLoadStoreTest::RunLoadImmIndex_isize(this as *mut RunLoadStoreTest, MachineType::Int64(), kAligned);
+        // TODO(titzer): test various indexing modes.
     }
 }
 
@@ -4750,6 +4720,7 @@ impl RunLoadStoreTest_RunUnalignedLoadImmIndex_Test {
         RunLoadStoreTest::RunLoadImmIndex_f32(this as *mut RunLoadStoreTest, MachineType::Float32(), kUnaligned);
         RunLoadStoreTest::RunLoadImmIndex_f64(this as *mut RunLoadStoreTest, MachineType::Float64(), kUnaligned);
         RunLoadStoreTest::RunLoadImmIndex_isize(this as *mut RunLoadStoreTest, MachineType::Int64(), kUnaligned);
+        // TODO(titzer): test various indexing modes.
     }
 }
 

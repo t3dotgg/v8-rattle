@@ -279,6 +279,7 @@ pub unsafe fn InvokeParseFlag_Duration(
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
+    // Is T missing AbslParseFlag?
     AbslParseFlag_Duration_ptr(input, dst, err)
 }
 
@@ -289,6 +290,7 @@ pub unsafe fn InvokeParseFlag_bool(
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
+    // Is T missing AbslParseFlag?
     AbslParseFlag(input, dst, err)
 }
 
@@ -299,6 +301,7 @@ pub unsafe fn InvokeParseFlag_TimeBudgetType(
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
+    // Is T missing AbslParseFlag?
     crate::third_party::fuzztest::src::fuzztest::internal::configuration::AbslParseFlag(input, dst, err)
 }
 
@@ -309,6 +312,7 @@ pub unsafe fn InvokeParseFlag_optional_bool(
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
+    // Is T missing AbslParseFlag?
     AbslParseFlag_bool(input, dst, err)
 }
 
@@ -319,6 +323,7 @@ pub unsafe fn InvokeParseFlag_optional_string(
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
+    // Is T missing AbslParseFlag?
     AbslParseFlag_string(input, dst, err)
 }
 
@@ -329,6 +334,7 @@ pub unsafe fn InvokeParseFlag_optional_usize(
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
+    // Is T missing AbslParseFlag?
     AbslParseFlag_usize(input, dst, err)
 }
 
@@ -339,6 +345,7 @@ pub unsafe fn InvokeParseFlag_string(
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
+    // Is T missing AbslParseFlag?
     AbslParseFlag_string_ptr(input, dst, err)
 }
 
@@ -349,6 +356,7 @@ pub unsafe fn InvokeParseFlag_usize(
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
+    // Is T missing AbslParseFlag?
     AbslParseFlag_usize_ptr(input, dst, err)
 }
 
@@ -385,18 +393,21 @@ pub unsafe fn AbslUnparseFlag_usize(ret: *mut string, f: *const __Cr_optional_15
 pub unsafe fn Unparse_Duration(ret: *mut string, v: Duration) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
+    // Is T missing AbslUnparseFlag?
     AbslUnparseFlag(ret, v);
 }
 
 pub unsafe fn Unparse_TimeBudgetType(ret: *mut string, v: TimeBudgetType) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
+    // Is T missing AbslUnparseFlag?
     crate::third_party::fuzztest::src::fuzztest::internal::configuration::AbslUnparseFlag(ret, v);
 }
 
 pub unsafe fn Unparse_optional_bool(ret: *mut string, v: *const __Cr_optional_15d95<bool>) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
+    // Is T missing AbslUnparseFlag?
     AbslUnparseFlag_bool(ret, v);
 }
 
@@ -406,30 +417,35 @@ pub unsafe fn Unparse_optional_string(
 ) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
+    // Is T missing AbslUnparseFlag?
     AbslUnparseFlag_string(ret, v);
 }
 
 pub unsafe fn Unparse_optional_usize(ret: *mut string, v: *const __Cr_optional_15d95<usize>) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
+    // Is T missing AbslUnparseFlag?
     AbslUnparseFlag_usize(ret, v);
 }
 
 pub unsafe fn Unparse_string(ret: *mut string, v: *const string) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
+    // Is T missing AbslUnparseFlag?
     AbslUnparseFlag_string_view(ret, string::to_string_view(v));
 }
 
-// ParseFlag()
-//
-// Parses a string value into a flag value of type `T`. Do not add overloads of
-// this function for your type directly; instead, add an `AbslParseFlag()`
-// free function as documented above.
-//
-// Some implementations of `AbslParseFlag()` for types which consist of other,
-// constituent types which already have Abseil flag support, may need to call
-// `absl::ParseFlag()` on those consituent string values. (See above.)
+/// Forward declaration to be used inside composable flag parse/unparse
+/// implementations
+/// ParseFlag()
+///
+/// Parses a string value into a flag value of type `T`. Do not add overloads of
+/// this function for your type directly; instead, add an `AbslParseFlag()`
+/// free function as documented above.
+///
+/// Some implementations of `AbslParseFlag()` for types which consist of other,
+/// constituent types which already have Abseil flag support, may need to call
+/// `absl::ParseFlag()` on those consituent string values. (See above.)
 #[inline]
 pub unsafe fn ParseFlag_Duration(
     input: basic_string_view<i8, char_traits_i8>,
@@ -498,15 +514,15 @@ pub unsafe fn ParseFlag_usize(
     InvokeParseFlag_usize(input, dst, error)
 }
 
-// UnparseFlag()
-//
-// Unparses a flag value of type `T` into a string value. Do not add overloads
-// of this function for your type directly; instead, add an `AbslUnparseFlag()`
-// free function as documented above.
-//
-// Some implementations of `AbslUnparseFlag()` for types which consist of other,
-// constituent types which already have Abseil flag support, may want to call
-// `absl::UnparseFlag()` on those constituent types. (See above.)
+/// UnparseFlag()
+///
+/// Unparses a flag value of type `T` into a string value. Do not add overloads
+/// of this function for your type directly; instead, add an `AbslUnparseFlag()`
+/// free function as documented above.
+///
+/// Some implementations of `AbslUnparseFlag()` for types which consist of other,
+/// constituent types which already have Abseil flag support, may want to call
+/// `absl::UnparseFlag()` on those constituent types. (See above.)
 #[inline]
 pub unsafe fn UnparseFlag_Duration(ret: *mut string, v: Duration) { Unparse_Duration(ret, v); }
 

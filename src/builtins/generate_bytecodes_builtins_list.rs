@@ -4053,8 +4053,8 @@ pub unsafe fn WriteHeader(header_filename: *const i8) {
     );
 }
 
-// The same list for Rust, for port/modules/builtin_definitions.rs: a handler's
-// name, the scale of its operands and its bytecode.
+/// The same list for Rust, for port/modules/builtin_definitions.rs: a handler's
+/// name, the scale of its operands and its bytecode.
 pub unsafe fn WriteRust(filename: *const i8) {
     rt::local!(out, ofstream);
     ofstream::ctor_i8_ptr(out, filename, ios_base::out);

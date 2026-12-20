@@ -137,9 +137,9 @@ pub unsafe fn IsAddressWithinFuncCode_Local_Context(
     IsAddressWithinFuncCode(js_func, isolate, addr)
 }
 
-// This C++ function is called as a constructor, to grab the frame pointer
-// from the calling function.  When this function runs, the stack contains
-// a C_Entry frame and a Construct frame above the calling function's frame.
+/// This C++ function is called as a constructor, to grab the frame pointer
+/// from the calling function.  When this function runs, the stack contains
+/// a C_Entry frame and a Construct frame above the calling function's frame.
 pub unsafe fn construct_call(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
     let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
@@ -172,6 +172,7 @@ pub unsafe fn construct_call(info: *const FunctionCallbackInfo<Value>) {
     fp = fp.wrapping_shr((kSmiValueSize - 1) as u32);
     let high_bits = (fp & kSmiValueMask) as i32;
     fp = fp.wrapping_shr((kSmiValueSize - 1) as u32);
+    // Ensure all the bits are successfully encoded.
     let _cmp = CmpEQImpl_usize_i32(fp, 0);
     rt::check!(_cmp, V8_Fatal, c"fp == 0");
     Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
@@ -200,7 +201,7 @@ pub unsafe fn construct_call(info: *const FunctionCallbackInfo<Value>) {
     );
 }
 
-// Use the API to create a JSFunction object that calls the above C++ function.
+/// Use the API to create a JSFunction object that calls the above C++ function.
 pub unsafe fn CreateFramePointerGrabberConstructor(context: Local<Context>, constructor_name: *const i8) {
     let constructor_template = FunctionTemplate::New(
         Isolate::GetCurrent(),
@@ -231,9 +232,9 @@ pub unsafe fn CreateFramePointerGrabberConstructor(context: Local<Context>, cons
     ));
 }
 
-// Creates a global function named 'func_name' that calls the tracing
-// function 'trace_func_name' with an actual EBP register value,
-// encoded as one or two Smis.
+/// Creates a global function named 'func_name' that calls the tracing
+/// function 'trace_func_name' with an actual EBP register value,
+/// encoded as one or two Smis.
 pub unsafe fn CreateTraceCallerFunction(context: Local<Context>, func_name: *const i8, trace_func_name: *const i8) {
     rt::local!(trace_call_buf, __Cr_array_b7f31<i8, 256>);
     SNPrintF(
@@ -248,6 +249,10 @@ pub unsafe fn CreateTraceCallerFunction(context: Local<Context>, func_name: *con
     CompileRun(__Cr_array_b7f31::<i8, 256>::data(trace_call_buf));
 }
 
+/// This test verifies that stack tracing works when called during
+/// execution of a native function called from JS code. In this case,
+/// TickSample::Trace uses Isolate::c_entry_fp as a starting point for stack
+/// walking.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogStackTracerTest_CFromJSStackTrace_Test {
@@ -291,6 +296,10 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const LogStackTracerTest_CFromJSStackTrace_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test verifies that stack tracing works when called during
+        // execution of a native function called from JS code. In this case,
+        // TickSample::Trace uses Isolate::c_entry_fp as a starting point for stack
+        // walking.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -313,6 +322,14 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
         CreateTraceCallerFunction(context, c"JSFuncDoTrace".as_ptr(), c"trace".as_ptr());
         let result = CompileRun(c"function JSTrace() {         JSFuncDoTrace();};\nJSTrace();\ntrue;".as_ptr());
         rt::check!(!result.base.base.IsEmpty(), V8_Fatal, c"!result.IsEmpty()");
+        // When stack tracer is invoked, the stack should look as follows:
+        // script [JS]
+        //   JSTrace() [JS]
+        //     JSFuncDoTrace() [JS] [captures EBP value and encodes it as Smi]
+        //       trace(EBP) [native (extension)]
+        //         DoTrace(EBP) [native]
+        //           TickSample::Trace
+
         rt::check!((*sample).has_external_callback, V8_Fatal, c"sample.has_external_callback");
         let _cmp = CmpEQImpl_usize_usize(
             rt::fn_address(TraceExtension::Trace as unsafe fn(*const FunctionCallbackInfo<Value>)),
@@ -381,6 +398,11 @@ impl LogStackTracerTest_CFromJSStackTrace_Test {
     }
 }
 
+/// This test verifies that stack tracing works when called during
+/// execution of JS code. However, as calling TickSample::Trace requires
+/// entering native code, we can only emulate pure JS by erasing
+/// Isolate::c_entry_fp value. In this case, TickSample::Trace uses passed frame
+/// pointer value as a starting point for stack walking.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogStackTracerTest_PureJSStackTrace_Test {
@@ -424,6 +446,11 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const LogStackTracerTest_PureJSStackTrace_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test verifies that stack tracing works when called during
+        // execution of JS code. However, as calling TickSample::Trace requires
+        // entering native code, we can only emulate pure JS by erasing
+        // Isolate::c_entry_fp value. In this case, TickSample::Trace uses passed frame
+        // pointer value as a starting point for stack walking.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -447,6 +474,16 @@ impl LogStackTracerTest_PureJSStackTrace_Test {
         CreateTraceCallerFunction(context, c"JSFuncDoTrace".as_ptr(), c"js_trace".as_ptr());
         let result = CompileRun(c"function JSTrace() {         JSFuncDoTrace();};\nfunction OuterJSTrace() {         JSTrace();};\nOuterJSTrace();\ntrue;".as_ptr());
         rt::check!(!result.base.base.IsEmpty(), V8_Fatal, c"!result.IsEmpty()");
+        // When stack tracer is invoked, the stack should look as follows:
+        // script [JS]
+        //   OuterJSTrace() [JS]
+        //     JSTrace() [JS]
+        //       JSFuncDoTrace() [JS]
+        //         js_trace(EBP) [native (extension)]
+        //           DoTraceHideCEntryFPAddress(EBP) [native]
+        //             TickSample::Trace
+        //
+
         rt::check!((*sample).has_external_callback, V8_Fatal, c"sample.has_external_callback");
         let _cmp = CmpEQImpl_usize_usize(
             rt::fn_address(TraceExtension::JSTrace as unsafe fn(*const FunctionCallbackInfo<Value>)),
@@ -529,6 +566,9 @@ pub unsafe fn CFunc(depth: i32) -> i32 {
     }
 }
 
+/// This test verifies that stack tracing doesn't crash when called on
+/// pure native code. TickSample::Trace only unrolls JS code, so we can't
+/// get any meaningful info here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogStackTracerTest_PureCStackTrace_Test {
@@ -572,6 +612,9 @@ impl LogStackTracerTest_PureCStackTrace_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const LogStackTracerTest_PureCStackTrace_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test verifies that stack tracing doesn't crash when called on
+        // pure native code. TickSample::Trace only unrolls JS code, so we can't
+        // get any meaningful info here.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -587,6 +630,7 @@ impl LogStackTracerTest_PureCStackTrace_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
+        // Check that sampler doesn't crash
         let _cmp = base_CmpEQImpl_T_T_424_52daf(10, CFunc(10));
         rt::check!(_cmp, V8_Fatal, c"10 == CFunc(10)");
     }

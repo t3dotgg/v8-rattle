@@ -338,6 +338,8 @@ impl DemandedByteAnalysis {
         }
     }
 
+    /// For the given op, return whether we have now visited it from all of its
+    /// users and so we know all of the used bytes.
     pub unsafe fn AddUserAndCheckFoundAll(
         this: *mut Self,
         op: *const Operation,
@@ -689,6 +691,30 @@ impl WasmShuffleAnalyzer_Reduction {
         this: *mut Self,
         binop: *const Simd128BinopOp,
     ) -> WasmShuffleAnalyzer_Reduction_SearchResult {
+        // Starting at the input to an I32x4AddReduce, walk backwards through a
+        // reduction tree:
+        //   * I32x4Add keeps the search inside the tree by visiting both inputs.
+        //   * I32x4DotI8x16S is a leaf candidate. We only record it when both inputs
+        //     are the canonical generated shuffle used before dot-product lowering.
+        //
+        // Dots already accepted by an earlier reduction search abort this search.
+        //
+        // Example:
+        //                     -----
+        //                     |   |
+        //                     v   |
+        //                    Phi  |
+        //          Sub  Dot /     |
+        //           \   /  /      |
+        // Mul  Dot   Add  /       ^
+        //   \  /      \  /        |
+        //   Add       Add         |
+        //      \     /            |
+        //        Add -------->-----
+        //         |
+        //     AddReduce
+        // TODO(sparker): Is it worth exploring through Sub operations?
+
         let binop_index = Graph::Index(Self::input_graph(this), &raw const (*binop).base.base.base);
         if !unordered_set_OpIndex_1ff8::__Cr_insert_OpIndex_ref_5f0dc(
             &raw mut (*this).visited_.base,
@@ -735,6 +761,10 @@ impl WasmShuffleAnalyzer_Reduction {
                 { OperationT::<Simd128ShuffleOp>::turboshaft_opcode_d97ad },
             >(right);
             if IsTopBottomInterleave(shuffle_left) && IsTopBottomInterleave(shuffle_right) {
+                // When we generate kI32x4DotI8x16S, we use shuffles to reorder the
+                // inputs to preserve the semantics. But now that we've discovered that
+                // the result is being horizontally reduced, we know the order of the
+                // summation is not important. So, we can remove those shuffles.
                 if (*v8_flags.p()).trace_wasm_simd_shuffle.to_bool() {
                     PrintF(
                         c"Found a Dot candidate: %d\n".as_ptr(),
@@ -779,9 +809,9 @@ impl WasmShuffleAnalyzer_Reduction {
         wasm_shuffle_analyzer_reduction_search_result::kContinue
     }
 
-    // Iterate through all the discovered nodes and look at their users, which we
-    // should have discovered them all. The other manual checks are for reduce node
-    // users.
+    /// Iterate through all the discovered nodes and look at their users, which we
+    /// should have discovered them all. The other manual checks are for reduce node
+    /// users.
     pub unsafe fn UsesStayInReduction(this: *const Self, use_map: *const Simd128UseMap) -> bool {
         let mut begin_1 = unordered_set_OpIndex_1ff8::__Cr_begin_const_35b2f(&raw const (*this).nodes_.base);
         let end_1 = unordered_set_OpIndex_1ff8::__Cr_end_const_392e8(&raw const (*this).nodes_.base);
@@ -843,6 +873,8 @@ impl WasmShuffleAnalyzer {
                 reverse_iterator::<Graph_OpIndexIterator>::__Cr_op_inc_f389a(&raw mut begin_1);
             }
             DemandedByteAnalysis::Revisit(&raw mut (*this).demanded_byte_analysis_);
+            // TODO(sparker): Reset the state after each block? Currently our testing
+            // requires being able to look at demanded_bytes.
             processed = processed.wrapping_sub(1);
         }
     }
@@ -975,14 +1007,14 @@ pub struct ShuffleWindows {
     pub shuffle_in_window: WasmShuffleAnalyzer_ShuffleWindow,
 }
 
-// Searches for a contiguous window of size `shuffle_in_demanded` within
-// `shuffle` such that all elements in the window are sourced from `side`, and
-// all elements outside of the window are sourced from the other side. Returns
-// both the matching output window and the corresponding input window if one
-// exists. Examples accepted for the left side are: [ 9 ] [ 8, 9 ]
-// [ 2, 3, 4, 5 ] [ 5, 4, 3, 2 ] [ 3, 2, 5, 4 ] [ 3, 3, 3, 3 ]
-// [ 0, 2, 4, 6, 8, 10, 12, 14 ]. In these cases, we also have to ensure
-// that there's not another instance of a value 0-15 in the shuffle.
+/// Searches for a contiguous window of size `shuffle_in_demanded` within
+/// `shuffle` such that all elements in the window are sourced from `side`, and
+/// all elements outside of the window are sourced from the other side. Returns
+/// both the matching output window and the corresponding input window if one
+/// exists. Examples accepted for the left side are: [ 9 ] [ 8, 9 ]
+/// [ 2, 3, 4, 5 ] [ 5, 4, 3, 2 ] [ 3, 2, 5, 4 ] [ 3, 3, 3, 3 ]
+/// [ 0, 2, 4, 6, 8, 10, 12, 14 ]. In these cases, we also have to ensure
+/// that there's not another instance of a value 0-15 in the shuffle.
 pub unsafe fn GetWindows(
     shuffle_in: *const Simd128ShuffleOp,
     shuffle_out: *const Simd128ShuffleOp,
@@ -1042,12 +1074,58 @@ impl GetWindows_Lambda {
 }
 
 impl WasmShuffleAnalyzer {
+    /// Return true if shuffle_op will be reduced.
     pub unsafe fn ProcessShuffleOfShuffle(
         this: *mut Self,
         shuffle_in: *const Simd128ShuffleOp,
         shuffle_out: *const Simd128ShuffleOp,
         side: ShuffleSide,
     ) -> bool {
+        // Suppose we have two 16-byte shuffles:
+        // |---a1---|---b3---|--------|--------|  shuffle_in = (a, b)
+        //
+        // |---a1---|---b3---|---c?---|---c?---|  shuffle_out = (shuffle_in, c)
+        //
+        // As only half of the shuffle_in is used, it means that half the work of
+        // shuffle_in is wasted so, here, we try to reduce shuffle_in to a more narrow
+        // kind. In the case above we can simply truncate shuffle_in.shuffle but
+        // there are other situations which involve more work:
+        //
+        // In the following case, shuffle_in.shuffle needs to be shifted left so that
+        // it writes the required bytes to the low half of the result. This then means
+        // that shuffle_out.shuffle needs to be updated to read from the low half.
+        //
+        // |--------|--------|---a1---|---b3---|  shuffle_in = (a, b)
+        //
+        // |---a1---|---b3---|---c?---|---c?---|  shuffle_out = (shuffle_in, c)
+        //
+        // And we're not restricted to half vectors. If `GetWindows` returns a
+        // value, it marks both the exclusive window, in shuffle_out, that is defined
+        // by shuffle_in and the corresponding input window in shuffle_in. So, for the
+        // below shuffle we'd find that shuffle_out.left() could be reduced to
+        // DemandedBytes::Low(8) because there's a single 8-byte window, in
+        // shuffle_out, that reads from its left input.
+        //
+        // shuffle_out = [ 19, 18, 17, 16, 2, 3, 2, 3, 2, 3, 2, 3, 20, 21, 22, 23 ]
+        //                                 ^
+        //                                 |
+        //      GetWindows().shuffle_out_window.begin_index() = 4
+        //
+        // Once we create a ShuffleWindow, from shuffle_out, it can be deduced that
+        // only two bytes of shuffle_in are used. So:
+        // shuffle_out_window.begin_index() == 4.
+        // shuffle_out_window.LowestInputByte() == 2
+        // shuffle_out_window.InputDemanded() == 2.
+        //
+        // shuffle_in_window.begin_index() == 2
+        // shuffle_in_window.demanded_bytes() == 2
+        //
+        // shuffle_in will be added to the shuffle_to_shift list, with
+        // DemandedBytes::Low(2), and its begin_index set to 2. When this shuffle
+        // is reduced, it will now write bytes 2 and 3 into bytes 0 and 1.
+        // shuffle_out will be added to the shuffles_to_read_shifted list which will
+        // update its shuffle array to look at indices 0 and 1, instead of 2 and 3.
+
         // If shuffle_out is already scheduled to be shifted to expose a specific
         // window at index 0, its unshifted elements cannot be used as shuffle_out
         // without conflicting coordinate transformations.
@@ -1128,9 +1206,15 @@ impl WasmShuffleAnalyzer {
                             );
                         }
                     }
+                    // The incoming shuffle can be reduced because, at least a part of, it
+                    // defines a consecutive part of shuffle_out.
+
                     if shuffle_in_window.OutputDemanded().IsAll() {
                         continue;
                     }
+                    // Use shuffle_out_window to obtain the begin index of shuffle_in. And we
+                    // look at the indices used by shuffle_out to recalculate DemandedBytes
+                    // for shuffle_in too.
                     if (*v8_flags.p()).trace_wasm_simd_shuffle.to_bool() {
                         PrintF(
                             c"Incoming ShuffleOp can be reduced to %d bytes, from byte %d\n".as_ptr(),
@@ -1401,8 +1485,8 @@ impl WasmShuffleAnalyzer_ProcessShuffleOfLoads_Lambda {
 }
 
 impl WasmShuffleAnalyzer {
-    // If 'input' is only used by 'shuffle' we may be able to reduce input
-    // based upon the most-significant byte used by shuffle.
+    /// If 'input' is only used by 'shuffle' we may be able to reduce input
+    /// based upon the most-significant byte used by shuffle.
     pub unsafe fn TryReduceFromMSB(
         this: *mut Self,
         input: OpIndex,
@@ -1430,6 +1514,7 @@ impl WasmShuffleAnalyzer {
             }
         }
         if max.__Cr_to_bool_const_b2e93() {
+            // input can be reduced.
             if (*v8_flags.p()).trace_wasm_simd_shuffle.to_bool() {
                 PrintF(
                     c"Can reduce Op %d based upon max used index: %d\n".as_ptr(),
@@ -1608,8 +1693,8 @@ impl GetNarrowShuffleMask_Lambda<2> {
 }
 
 impl WasmShuffleAnalyzer {
-    // Reduce low-half widens, lower/upper-half shuffles and narrowing with the
-    // same signedness into one shuffle of the byte or half-word inputs.
+    /// Reduce low-half widens, lower/upper-half shuffles and narrowing with the
+    /// same signedness into one shuffle of the byte or half-word inputs.
     pub unsafe fn ProcessNarrowShuffle(this: *mut Self, binop: *const Simd128BinopOp) {
         let low_widen_kind: Simd128UnaryOp_Kind = match (*binop).kind {
             simd128_binop_op_kind::kI8x16SConvertI16x8 => simd128_unary_op_kind::kI16x8SConvertI8x16Low,
@@ -1688,6 +1773,28 @@ impl WasmShuffleAnalyzer {
     }
 }
 
+// The aim of this reducer is to reduce the size of shuffles, by looking at
+// what elements are required and we do this by looking at their users:
+// - Simd128UnaryOp ConvertLow ops
+// - Simd128BinaryOp ExtMulLow ops
+// - Simd128ShuffleOps
+// If a shuffle is only used by an operation which only reads the low half of
+// shuffle input, then we can reduce the shuffle to one which shuffles fewer
+// bytes. When multiple ConvertLow and/or ExtMulLow are chained, then the
+// required width of the shuffle can be further reduced.
+// If a shuffle is only used by a shuffle which only uses half of a shuffle
+// input, that input shuffle can also reduced.
+// If lower and upper shuffles are used between the widening and narrowing of
+// two vectors whose elements are bytes or half-words, with equal shuffle and
+// widening widths, equal signedness of the widening and narrowing instructions
+// and the shuffles preserve whole widened lanes, this can be replaced with a
+// mask operating on byte indices. The upper shuffle only operates on the upper
+// half of the lanes that extend the signedness, causing the widen and narrow
+// operations to be redundant too.
+
+// Used by the analysis to search back from uses to their defs, looking for
+// shuffles that could be reduced.
+
 pub type ShuffleSide = u8;
 pub mod shuffle_side {
     pub const kLeft: u8 = 0;
@@ -1715,7 +1822,7 @@ pub struct DemandedBytes {
 
 impl DemandedBytes {
     #[inline]
-    pub unsafe fn Low<const num_bytes: u8>() -> Self { Self::new(num_bytes) }
+    pub unsafe fn Low<const NUM_BYTES: u8>() -> Self { Self::new(NUM_BYTES) }
 
     #[inline]
     pub unsafe fn All() -> Self { Self::Low::<16>() }
@@ -1746,7 +1853,7 @@ impl DemandedBytes {
         Self::Low_u8(bit_ceil_u8(1i32.wrapping_add(index as i32 % kSimd128Size) as u8))
     }
 
-    // Halve the number of demanded low bytes, to a limit.
+    /// Halve the number of demanded low bytes, to a limit.
     #[inline]
     pub unsafe fn HalveWithLimit(this: *mut Self, min_bytes: u8) {
         if (*this).bytes() <= min_bytes {
@@ -2076,8 +2183,8 @@ pub struct WasmShuffleAnalyzer_NarrowShuffleCandidate {
     pub shuffle: __Cr_array_b7f31<u8, 16>,
 }
 
-// To represent a shuffle that has one, or more, shuffles as inputs, or a
-// shuffle that is used by another shuffle.
+/// To represent a shuffle that has one, or more, shuffles as inputs, or a
+/// shuffle that is used by another shuffle.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmShuffleAnalyzer_ShuffleWindow {
@@ -2092,22 +2199,24 @@ impl WasmShuffleAnalyzer_ShuffleWindow {
         Self { shuffle_: shuffle, begin_index_: begin_index, demanded_: demanded }
     }
 
-    // Calculate DemandedBytes of the input from the span of indices that
-    // this shuffle uses.
+    /// Calculate DemandedBytes of the input from the span of indices that
+    /// this shuffle uses.
     #[inline]
     pub unsafe fn InputDemanded(self) -> DemandedBytes {
+        // Check that the range covered by this window is exclusively reading from
+        // either the left or right input.
         let input_msb = *max_element_const_u8_ptr(self.begin(), self.end());
         let span = input_msb.wrapping_sub(self.LowestInputByte()).wrapping_add(1);
         DemandedBytes::LowFromTotalBytes(span)
     }
 
-    // Demanded bytes of shuffle.
+    /// Demanded bytes of shuffle.
     #[inline]
     pub unsafe fn OutputDemanded(self) -> DemandedBytes { self.demanded_ }
 
-    // If LSB used byte of the input isn't 0 or 16, which would be the LSB of
-    // the left or right input, then the input shuffle will need to be shifted
-    // left.
+    /// If LSB used byte of the input isn't 0 or 16, which would be the LSB of
+    /// the left or right input, then the input shuffle will need to be shifted
+    /// left.
     #[inline]
     pub unsafe fn InputRequiresShift(self) -> bool { self.LowestInputByte() as i32 % kSimd128Size != 0 }
 
@@ -2151,18 +2260,18 @@ impl WasmShuffleAnalyzer_ShuffleWindow {
         );
     }
 
-    // The least-significant byte of the input which is used by the shuffle, in
-    // the inclusive range: 0-31.
+    /// The least-significant byte of the input which is used by the shuffle, in
+    /// the inclusive range: 0-31.
     #[inline]
     pub unsafe fn LowestInputByte(self) -> u8 { *min_element_const_u8_ptr(self.begin(), self.end()) }
 
-    // Pointer to the beginning of the window.
+    /// Pointer to the beginning of the window.
     #[inline]
     pub unsafe fn begin(self) -> *const u8 {
         __Cr_array_b7f31::<u8, 16>::data_const(&raw const (*self.shuffle_).shuffle).offset(self.begin_index() as isize)
     }
 
-    // Pointer to the past-the-end element of the window.
+    /// Pointer to the past-the-end element of the window.
     #[inline]
     pub unsafe fn end(self) -> *const u8 {
         if (self.begin_index() as i32).wrapping_add(self.OutputDemanded().bytes() as i32) >= kSimd128Size {
@@ -2172,7 +2281,7 @@ impl WasmShuffleAnalyzer_ShuffleWindow {
         self.begin().offset(self.OutputDemanded().bytes() as isize)
     }
 
-    // The index into the shuffle byte array.
+    /// The index into the shuffle byte array.
     #[inline]
     pub unsafe fn begin_index(self) -> u8 { self.begin_index_ }
 
@@ -2188,32 +2297,32 @@ pub struct WasmShuffleAnalyzer_DotCandidate {
     pub right: OpIndex,
 }
 
-// Represents one candidate dot-product reduction rooted at an
-// I32x4AddReduce. The search walks backwards through a tree of I32x4Add,
-// Phi, and I32x4DotI8x16S operations, collecting dots whose generated input
-// shuffles can be removed. For each discovered Dot we may remove the input
-// shuffles, which are introduced in the machine-optimization-reducer, because
-// we know that we have a partial sum and each addition can be performed in
-// any lane.
-//
-// The use map is intentionally not needed during the backwards search. It is
-// created lazily only after the cheap search finds at least one dot, and is
-// then used to prove that all live uses of the discovered add/Phi/dot nodes
-// stay inside the reduction, except for I32x4AddReduce users.
+/// Represents one candidate dot-product reduction rooted at an
+/// I32x4AddReduce. The search walks backwards through a tree of I32x4Add,
+/// Phi, and I32x4DotI8x16S operations, collecting dots whose generated input
+/// shuffles can be removed. For each discovered Dot we may remove the input
+/// shuffles, which are introduced in the machine-optimization-reducer, because
+/// we know that we have a partial sum and each addition can be performed in
+/// any lane.
+///
+/// The use map is intentionally not needed during the backwards search. It is
+/// created lazily only after the cheap search finds at least one dot, and is
+/// then used to prove that all live uses of the discovered add/Phi/dot nodes
+/// stay inside the reduction, except for I32x4AddReduce users.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmShuffleAnalyzer_Reduction {
     pub input_graph_: *const Graph,
-    // The set of I32x4DotI8x16S operations that we've previously discovered
-    // in a different search.
+    /// The set of I32x4DotI8x16S operations that we've previously discovered
+    /// in a different search.
     pub existing_dot_candidates_: *const ZoneUnorderedSet_OpIndex,
     pub phase_zone_: *mut Zone,
-    // All the operations that we've discovered during the search.
+    /// All the operations that we've discovered during the search.
     pub visited_: ZoneUnorderedSet_OpIndex,
-    // All the operations that are considered a part of the reduction, which
-    // are: I32x4Add, I32x4DotI8x16S and Phis.
+    /// All the operations that are considered a part of the reduction, which
+    /// are: I32x4Add, I32x4DotI8x16S and Phis.
     pub nodes_: ZoneUnorderedSet_OpIndex,
-    // The list of candidates that this search discovers.
+    /// The list of candidates that this search discovers.
     pub dot_candidates_: SmallVector_DotCandidate_2,
 }
 

@@ -439,7 +439,7 @@ pub struct GlobalContext_PerFileStreams {
     pub class_definition_ccfile: stringstream,
     pub class_definition_cc: File,
     pub required_builtin_includes: set_SourceId,
-    // With -output-rust, this one in place of the others.
+    /// With -output-rust, this one in place of the others.
     pub rust_file: stringstream,
 }
 

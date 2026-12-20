@@ -183,16 +183,17 @@ use crate::src::zone::zone_containers::{
 };
 use rt::offset_of;
 
-// The scope's captured nodes become inputs of the cloned deopt frame, so they
-// need a deopt use each. Without it, reducing the current node can drop their
-// last regular use, letting dead node sweeping remove a node that the frame
-// still references.
+/// The scope's captured nodes become inputs of the cloned deopt frame, so they
+/// need a deopt use each. Without it, reducing the current node can drop their
+/// last regular use, letting dead node sweeping remove a node that the frame
+/// still references.
 pub unsafe fn AddDeoptUseToScopeData(
     data: *const DiscriminatedUnion_FrameType_93eb,
     virtual_objects: *const VirtualObjectList,
 ) {
     match DiscriminatedUnion_FrameType_93eb::tag(data) {
         deopt_frame_frame_type::kInterpretedFrame | deopt_frame_frame_type::kInlinedArgumentsFrame => {
+            // These frames are never created as deopt scope.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         deopt_frame_frame_type::kConstructInvokeStubFrame => {
@@ -435,6 +436,7 @@ pub unsafe fn ValueRepresentationFromUse(repr: UseRepresentation) -> ValueRepres
         use_representation::kFloat64 => return value_representation::kFloat64,
         use_representation::kHoleyFloat64 => return value_representation::kHoleyFloat64,
         use_representation::kNonTruncated => {
+            // Hint-only representation, never used as an actual conversion target.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         _ => {}
@@ -452,8 +454,8 @@ impl Subgraph_MaglevGraphOptimizer {
                     MaglevReducer_MaglevGraphOptimizer::graph(reducer),
                 )),
                 variable_count,
-                0,
-                0,
+                /* parameter_count= */ 0,
+                /* max_arguments= */ 0,
             ),
         );
         (*this).zone_ = MaglevReducer_MaglevGraphOptimizer::zone(reducer);
@@ -481,7 +483,7 @@ impl Subgraph_MaglevGraphOptimizer {
         let entry = Zone::internal_New_T_102_41a51::<BasicBlock>(
             MaglevReducer_MaglevGraphOptimizer::zone((*this).base.reducer_),
             BasicBlock::new(
-                std::ptr::null_mut::<MergePointInterpreterFrameState>(),
+                /* state= */ std::ptr::null_mut::<MergePointInterpreterFrameState>(),
                 MaglevReducer_MaglevGraphOptimizer::zone((*this).base.reducer_),
             ),
         );
@@ -546,6 +548,8 @@ impl Subgraph_MaglevGraphOptimizer {
                         (*this).base.reducer_,
                         BasicBlockPosition::End(),
                     );
+                    // KNA stays as exit_block's merged aspects (set during Bind); our
+                    // saved_kna_ is automatically returned to the pool by ~Subgraph().
                     break 'body;
                 }
                 if __Cr___optional_storage_base_PendingSplice_a3966::__Cr_has_value_const_c7ad7(
@@ -620,7 +624,7 @@ impl Subgraph_MaglevGraphOptimizer_dtor_Lambda {
             Zone::internal_New_T_102_41a51::<BasicBlockRef>((*(*this).this_).zone_, BasicBlockRef::new());
         let jump = NodeBase::maglev_New_Zone_ptr_usize_BasicBlockRef_ptr_ref_2083_a7f35(
             (*(*this).this_).zone_,
-            0,
+            /* input_count= */ 0,
             &raw mut jump_ref,
         );
         BasicBlockRef::Bind(jump_ref, *(*this).entry_block);
@@ -645,11 +649,11 @@ impl Subgraph_MaglevGraphOptimizer {
             (*label).variable_merge_state_ = MergePointInterpreterFrameState::New(
                 (*this).base.dummy_unit_,
                 &raw const (*this).base.variable_frame_,
-                0,
+                /* merge_offset= */ 0,
                 SubgraphBase_Label::<Self, MaglevGraphOptimizer>::predecessor_count(label),
                 predecessor,
                 (*label).variable_liveness_,
-                ContextScopeInfo::new_nullopt_t(nullopt),
+                ContextScopeInfo::new_nullopt_t(/* context_scope_info= */ nullopt),
             );
         } else {
             MergePointInterpreterFrameState::Merge(
@@ -670,6 +674,7 @@ impl Subgraph_MaglevGraphOptimizer {
 
     pub unsafe fn Goto(this: *mut Self, label: *mut SubgraphBase_Label<Self, MaglevGraphOptimizer>) {
         let prev = MaglevReducer_MaglevGraphOptimizer::current_block((*this).base.reducer_);
+        // inputs=
         rt::check!(!MaglevReducer_MaglevGraphOptimizer::maglev_AddNewControlNode_Jump_BasicBlockRef_ptr_initializer_list_ValueNode_ptr_BasicBlockRef_pt_a0019((*this).base.reducer_, initializer_list::<*mut ValueNode>::new(), &mut SubgraphBase_Label::<Self, MaglevGraphOptimizer>::ref_(label)).base.IsDoneWithAbort(), V8_Fatal, c"!reducer_->AddNewControlNode<Jump>( {}, label->ref()) .IsDoneWithAbort()");
         MaglevReducer_MaglevGraphOptimizer::FlushNodesToBlock((*this).base.reducer_);
         Self::MergeIntoLabel(this, label, prev);
@@ -697,7 +702,7 @@ impl Subgraph_MaglevGraphOptimizer {
             &raw mut (*this).base.variable_frame_,
             (*this).base.dummy_unit_,
             merge_state,
-            true,
+            /* preserve_known_node_aspects= */ true,
         );
         MaglevReducer_MaglevGraphOptimizer::set_known_node_aspects(
             (*this).base.reducer_,
@@ -725,7 +730,7 @@ impl Subgraph_MaglevGraphOptimizer {
         let prev = MaglevReducer_MaglevGraphOptimizer::current_block((*this).base.reducer_);
         let fallthrough = Zone::internal_New_T_102_41a51::<BasicBlock>(
             (*this).zone_,
-            BasicBlock::new(std::ptr::null_mut::<MergePointInterpreterFrameState>(), (*this).zone_),
+            BasicBlock::new(/* state= */ std::ptr::null_mut::<MergePointInterpreterFrameState>(), (*this).zone_),
         );
         let fallthrough_ref = Zone::internal_New_T_102_41a51::<BasicBlockRef>((*this).zone_, BasicBlockRef::new());
         let mut true_ref: *mut BasicBlockRef = if jump_on_true {
@@ -768,7 +773,7 @@ impl Subgraph_MaglevGraphOptimizer {
         let prev = MaglevReducer_MaglevGraphOptimizer::current_block((*this).base.reducer_);
         let fallthrough = Zone::internal_New_T_102_41a51::<BasicBlock>(
             (*this).zone_,
-            BasicBlock::new(std::ptr::null_mut::<MergePointInterpreterFrameState>(), (*this).zone_),
+            BasicBlock::new(/* state= */ std::ptr::null_mut::<MergePointInterpreterFrameState>(), (*this).zone_),
         );
         let fallthrough_ref = Zone::internal_New_T_102_41a51::<BasicBlockRef>((*this).zone_, BasicBlockRef::new());
         let mut true_ref: *mut BasicBlockRef = if jump_on_true {
@@ -811,7 +816,7 @@ impl Subgraph_MaglevGraphOptimizer {
         let prev = MaglevReducer_MaglevGraphOptimizer::current_block((*this).base.reducer_);
         let fallthrough = Zone::internal_New_T_102_41a51::<BasicBlock>(
             (*this).zone_,
-            BasicBlock::new(std::ptr::null_mut::<MergePointInterpreterFrameState>(), (*this).zone_),
+            BasicBlock::new(/* state= */ std::ptr::null_mut::<MergePointInterpreterFrameState>(), (*this).zone_),
         );
         let fallthrough_ref = Zone::internal_New_T_102_41a51::<BasicBlockRef>((*this).zone_, BasicBlockRef::new());
         let mut true_ref: *mut BasicBlockRef = if jump_on_true {
@@ -850,7 +855,13 @@ impl Subgraph_MaglevGraphOptimizer {
         control_inputs: initializer_list<*mut ValueNode>,
         args: *mut Operation,
     ) -> ReduceResult {
-        Self::GotoIfImpl_BranchIfFloat64Compare_Operation(this, true_target, true, control_inputs, args)
+        Self::GotoIfImpl_BranchIfFloat64Compare_Operation(
+            this,
+            true_target,
+            /* jump_on_true= */ true,
+            control_inputs,
+            args,
+        )
     }
 
     pub unsafe fn GotoIfTrue_d24e(
@@ -859,7 +870,7 @@ impl Subgraph_MaglevGraphOptimizer {
         control_inputs: initializer_list<*mut ValueNode>,
         args: *mut Operation,
     ) -> ReduceResult {
-        Self::GotoIfImpl_c7db(this, true_target, true, control_inputs, args)
+        Self::GotoIfImpl_c7db(this, true_target, /* jump_on_true= */ true, control_inputs, args)
     }
 
     pub unsafe fn GotoIfTrue_ea00(
@@ -868,7 +879,7 @@ impl Subgraph_MaglevGraphOptimizer {
         control_inputs: initializer_list<*mut ValueNode>,
         args: *mut Operation,
     ) -> ReduceResult {
-        Self::GotoIfImpl_7473(this, true_target, true, control_inputs, args)
+        Self::GotoIfImpl_7473(this, true_target, /* jump_on_true= */ true, control_inputs, args)
     }
 
     pub unsafe fn GotoIfFalse_BranchIfFloat64Compare_Operation(
@@ -877,7 +888,13 @@ impl Subgraph_MaglevGraphOptimizer {
         control_inputs: initializer_list<*mut ValueNode>,
         args: *mut Operation,
     ) -> ReduceResult {
-        Self::GotoIfImpl_BranchIfFloat64Compare_Operation(this, false_target, false, control_inputs, args)
+        Self::GotoIfImpl_BranchIfFloat64Compare_Operation(
+            this,
+            false_target,
+            /* jump_on_true= */ false,
+            control_inputs,
+            args,
+        )
     }
 
     pub unsafe fn GotoIfFalse_65a7(
@@ -886,7 +903,7 @@ impl Subgraph_MaglevGraphOptimizer {
         control_inputs: initializer_list<*mut ValueNode>,
         args: *mut Operation,
     ) -> ReduceResult {
-        Self::GotoIfImpl_c7db(this, false_target, false, control_inputs, args)
+        Self::GotoIfImpl_c7db(this, false_target, /* jump_on_true= */ false, control_inputs, args)
     }
 
     pub unsafe fn GotoIfFalse_ae90(
@@ -895,7 +912,7 @@ impl Subgraph_MaglevGraphOptimizer {
         control_inputs: initializer_list<*mut ValueNode>,
         args: *mut Operation,
     ) -> ReduceResult {
-        Self::GotoIfImpl_7473(this, false_target, false, control_inputs, args)
+        Self::GotoIfImpl_7473(this, false_target, /* jump_on_true= */ false, control_inputs, args)
     }
 }
 
@@ -1025,6 +1042,8 @@ impl MaglevGraphOptimizer {
         }
     }
 
+    /// Phis are treated differently since they are not stored directly in the
+    /// basic block.
     pub unsafe fn PreProcessNode(this: *mut Self, phi: *mut Phi, state: *const ProcessingState) {
         if Self::is_tracing(this) {
             {
@@ -1053,6 +1072,7 @@ impl MaglevGraphOptimizer {
 
     pub unsafe fn PostProcessNode(this: *mut Self, p1: *mut Phi) {}
 
+    /// Control nodes are singletons in the basic block.
     pub unsafe fn PreProcessNode_ControlNode_ptr(
         this: *mut Self,
         node: *mut ControlNode,
@@ -1221,6 +1241,7 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn ReplaceWith(this: *mut Self, node: *mut ValueNode) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1254,6 +1275,7 @@ impl MaglevGraphOptimizer {
             RecomputeKnownNodeAspectsProcessor::ProcessThrowingNode(
                 (*this).kna_processor_,
                 Self::current_node(this),
+                /* mark_handler_reachable= */
                 MaglevReducer_MaglevGraphOptimizer::period_added_throwing_node(&raw const (*this).reducer_),
             );
         }
@@ -1301,6 +1323,7 @@ impl MaglevGraphOptimizer {
     }
 
     pub unsafe fn ReplaceWith_Int32Add(this: *mut Self, inputs: initializer_list<*mut ValueNode>) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1346,6 +1369,7 @@ impl MaglevGraphOptimizer {
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
     ) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1392,6 +1416,7 @@ impl MaglevGraphOptimizer {
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
     ) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1438,6 +1463,7 @@ impl MaglevGraphOptimizer {
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
     ) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1484,6 +1510,7 @@ impl MaglevGraphOptimizer {
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
     ) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1529,6 +1556,7 @@ impl MaglevGraphOptimizer {
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
     ) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1574,6 +1602,7 @@ impl MaglevGraphOptimizer {
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
     ) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1614,6 +1643,7 @@ impl MaglevGraphOptimizer {
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
     ) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1654,6 +1684,7 @@ impl MaglevGraphOptimizer {
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
     ) -> ProcessResult {
+        // If current node is not a value node, we shouldn't try to replace it.
         rt::check!(
             !NodeBase::Cast::<ValueNode>(Self::current_node(this)).is_null(),
             V8_Fatal,
@@ -1772,12 +1803,14 @@ impl MaglevGraphOptimizer {
     }
 }
 
-// Returns the type check that `alt` is guaranteed to have already performed
-// on its tagged input node.
+/// Returns the type check that `alt` is guaranteed to have already performed
+/// on its tagged input node.
 pub unsafe fn GuaranteedInputType(repr: UseRepresentation, alt: *mut ValueNode) -> NodeType {
     match repr {
         use_representation::kInt32 | use_representation::kFloat64 => return node_type::kNumber,
         use_representation::kHoleyFloat64 => return node_type::kNumberOrUndefined,
+        // Unlike Int32/Float64, a Truncate node doesn't have a single fixed check,
+        // it depends on its assumed_input_type.
         use_representation::kTruncatedInt32 => {
             let t = NodeBase::TryCast::<TruncateCheckedNumberOrOddballToInt32, { NodeBase::opcode_of_45c8 }>(
                 &raw mut (*alt).base.base,
@@ -1805,6 +1838,8 @@ pub unsafe fn GuaranteedInputType(repr: UseRepresentation, alt: *mut ValueNode) 
 }
 
 impl MaglevGraphOptimizer {
+    /// Returns true if reusing the cached conversion 'alt' safely preserves all
+    /// required type checks for 'node'.
     pub unsafe fn CanReuseAlternative(
         this: *mut Self,
         node: *mut ValueNode,
@@ -1829,6 +1864,8 @@ impl MaglevGraphOptimizer {
         )
     }
 
+    /// Returns a variant of the node with the value representation given. It
+    /// returns nullptr if we need to emit a tagged conversion.
     pub unsafe fn GetUntaggedValueWithRepresentation(
         this: *mut Self,
         mut node: *mut ValueNode,
@@ -1886,6 +1923,10 @@ impl MaglevGraphOptimizer {
                 node_type_is_variant::kAllowNone,
             )
         {
+            // HoleyFloat64 can hold the hole or undefined, whereas the replaced node
+            // checked that the input is a number (or boolean, which cannot occur in
+            // HoleyFloat64). Convert to Float64 first so CheckedHoleyFloat64ToFloat64
+            // preserves the check that subsequent operations may rely on.
             let res = MaglevReducer_MaglevGraphOptimizer::maglev_GetFloat64ForToNumber_ValueNode_ptr_NodeType_8f61f(
                 &raw mut (*this).reducer_,
                 node,
@@ -2079,6 +2120,8 @@ impl MaglevGraphOptimizer {
         __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(Self::ReplaceWith(this, float64_result.base.value()))
     }
 
+    /// Records the untagged input of a tagging conversion as the matching
+    /// untagged alternative of `tagged`, so a later untagging use can reuse it.
     pub unsafe fn RegisterUntaggedAlternative<const kRepresentation: u8>(this: *mut Self, tagged: *mut ValueNode) {
         let input = NodeBase::input_node(&raw mut (*tagged).base.base, 0);
         let alternative = NodeInfo::alternative(KnownNodeAspects::GetOrCreateInfoFor(
@@ -2113,10 +2156,10 @@ impl MaglevGraphOptimizer {
         }
     }
 
-    // Called by the reducer for every node emitted while lowering. Such nodes
-    // (e.g. the specific call a generic call is reduced to) bypass
-    // PostProcessNode, so mirror its allocation-folding barrier here: a
-    // side-effecting node must stop folding into the current allocation block.
+    /// Called by the reducer for every node emitted while lowering. Such nodes
+    /// (e.g. the specific call a generic call is reduced to) bypass
+    /// PostProcessNode, so mirror its allocation-folding barrier here: a
+    /// side-effecting node must stop folding into the current allocation block.
     #[inline]
     pub unsafe fn MarkPossibleSideEffect<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
         MaglevReducer_MaglevGraphOptimizer::ClearCurrentAllocationBlock(&raw mut (*this).reducer_);
@@ -2130,6 +2173,10 @@ impl MaglevGraphOptimizer {
         if result.IsDoneWithAbort() {
             return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(process_result::kTruncateBlock);
         }
+        // ShiftRightLogical returns an Uint32 instead of an Int32. We don't have
+        // any peephole optimizations for ShiftRightLogical, if we managed to fold
+        // it, it must have been because both inputs were constants and we got a
+        // Uint32Constant.
         rt::check!(
             NodeBase::Is::<{ NodeBase::opcode_of_Uint32Constant }>(&raw const (*result.value()).base.base),
             V8_Fatal,
@@ -2206,6 +2253,8 @@ impl MaglevGraphOptimizer {
         if !BasicBlock::has_state(unreachable_block) {
             BasicBlock::set_predecessor(unreachable_block, std::ptr::null_mut::<BasicBlock>());
         } else {
+            // Split-edge form guarantees that {unreachable_block} has a single
+            // predecessor, which is {current}.
             MergePointInterpreterFrameState::RemovePredecessorAt(BasicBlock::state(unreachable_block), 0);
         }
         // Update control node.
@@ -3805,6 +3854,10 @@ impl MaglevGraphOptimizer {
         *KnownNodeAspects::virtual_objects(call_aspects.op_arrow()) = DeoptFrame::GetVirtualObjects(
             DeoptInfo::top_frame(NodeBase::lazy_deopt_info(&raw mut (*new_call_node).base.base) as *mut DeoptInfo),
         );
+        // loop_effects
+        // unobserved_context_slot_stores
+        // peeled_iteration_count
+        // is_eager_inline
         let call_site: *mut MaglevCallSiteInfo = {
             rt::temp!(t_7, MaglevCallerDetails);
             Zone::New_MaglevCallerDetails_ref(
@@ -4021,6 +4074,8 @@ impl MaglevGraphOptimizer {
                     .op_arrow(),
             )
         {
+            // The invariant of such builtin targets is that the return value is a
+            // JSReceiver. Set the type accordingly here.
             let _cmp = base_CmpNEImpl_T_T_425_301d5(
                 KnownNodeAspects::EnsureType(
                     Self::known_node_aspects(this),
@@ -5291,6 +5346,7 @@ impl MaglevGraphOptimizer {
         node: *mut Uint32ToNumber,
         state: *const ProcessingState,
     ) -> ProcessResult {
+        // No untagged alternative slot for uint32, so nothing to register.
         let res = Self::TrySmiTag_UnsafeSmiTagUint32(this, Uint32ToNumber::ValueInput(node));
         if IsDoneWithValue(res) {
             return Self::ReplaceWith(this, res);
@@ -5305,6 +5361,7 @@ impl MaglevGraphOptimizer {
         node: *mut IntPtrToNumber,
         state: *const ProcessingState,
     ) -> ProcessResult {
+        // No untagged alternative slot for intptr, so nothing to register.
         let res = Self::TrySmiTag_UnsafeSmiTagIntPtr(this, IntPtrToNumber::ValueInput(node));
         if IsDoneWithValue(res) {
             return Self::ReplaceWith(this, res);
@@ -5622,6 +5679,11 @@ impl MaglevGraphOptimizer {
                 ) as *mut ValueNode,
             );
         }
+        // TODO(b/496266449): The current optimization is unsound, since the input of
+        // this node could flow to a StoreTaggedFieldNoWriteBarrier, which expects a
+        // Smi, not a Smi-sized number, which could be a HeapNumber.
+        // Re-enable this optimization once we add a Smi value representation.
+
         // MaybeReduceResult maybe_input = GetUntaggedValueWithRepresentation(
         //     node->input_node(0), UseRepresentation::kInt32, {});
         // if (maybe_input.IsDoneWithValue()) {
@@ -7708,7 +7770,8 @@ impl MaglevGraphOptimizer {
         if __Cr_optional_15d95::<Range>::__Cr_to_bool_const_7821f(&raw const r1)
             && __Cr_optional_15d95::<Range>::__Cr_to_bool_const_7821f(&raw const r2)
         {
-            let condition = AssertConditionFromOperation(BranchIfInt32Compare::operation(node), false);
+            let condition =
+                AssertConditionFromOperation(BranchIfInt32Compare::operation(node), /* is_unsigned= */ false);
             let mut result = TryFoldCompareWithRanges(
                 condition,
                 *__Cr_optional_15d95::<Range>::__Cr_op_deref_c7901(&raw mut r1),
@@ -7752,7 +7815,8 @@ impl MaglevGraphOptimizer {
         if __Cr_optional_15d95::<Range>::__Cr_to_bool_const_7821f(&raw const r1)
             && __Cr_optional_15d95::<Range>::__Cr_to_bool_const_7821f(&raw const r2)
         {
-            let condition = AssertConditionFromOperation(BranchIfUint32Compare::operation(node), true);
+            let condition =
+                AssertConditionFromOperation(BranchIfUint32Compare::operation(node), /* is_unsigned= */ true);
             let mut result = TryFoldCompareWithRanges(
                 condition,
                 *__Cr_optional_15d95::<Range>::__Cr_op_deref_c7901(&raw mut r1),
@@ -7936,8 +8000,8 @@ impl MaglevGraphOptimizer {
         process_result::kContinue
     }
 
-    // TODO(victorgomes): Use UNTAGGING_CASE and investigating why Int32ToNumber as
-    // input as not been unwrapped.
+    /// TODO(victorgomes): Use UNTAGGING_CASE and investigating why Int32ToNumber as
+    /// input as not been unwrapped.
     pub unsafe fn VisitTruncateCheckedNumberAsSafeIntToInt32(
         this: *mut Self,
         node: *mut TruncateCheckedNumberAsSafeIntToInt32,
@@ -7966,8 +8030,8 @@ impl MaglevGraphOptimizer {
         process_result::kContinue
     }
 
-    // TODO(victorgomes): Use UNTAGGING_CASE and investigating why Int32ToNumber as
-    // input as not been unwrapped.
+    /// TODO(victorgomes): Use UNTAGGING_CASE and investigating why Int32ToNumber as
+    /// input as not been unwrapped.
     pub unsafe fn VisitTruncateUnsafeNumberAsSafeIntToInt32(
         this: *mut Self,
         node: *mut TruncateUnsafeNumberAsSafeIntToInt32,
@@ -8062,12 +8126,12 @@ pub struct MaglevGraphOptimizer {
     pub kna_processor_: *mut RecomputeKnownNodeAspectsProcessor,
     pub ranges_: *mut NodeRanges,
     pub loop_depth_: i32,
-    // Range analysis doesn't support changing/updating a range in the middle of
-    // the block, it only records entry/exit block ranges. We use a separate map
-    // for refinements done in the middle of the block.
+    /// Range analysis doesn't support changing/updating a range in the middle of
+    /// the block, it only records entry/exit block ranges. We use a separate map
+    /// for refinements done in the middle of the block.
     pub block_range_refinements_: ZoneMap_ValueNode_ptr_Range,
-    // Identities removed from the graph, whose forwarding use is dropped in
-    // PostProcessGraph. See VisitIdentity.
+    /// Identities removed from the graph, whose forwarding use is dropped in
+    /// PostProcessGraph. See VisitIdentity.
     pub removed_identities_: ZoneVector<*mut Identity>,
     pub current_node_: *mut NodeBase,
 }
@@ -14576,8 +14640,8 @@ impl MaglevGraphOptimizer {
         );
     }
 
-    // GetDeoptFrameForEagerDeopt can only clone an existing eager deopt frame, so
-    // reductions of nodes that don't have one must not emit eager deopting nodes.
+    /// GetDeoptFrameForEagerDeopt can only clone an existing eager deopt frame, so
+    /// reductions of nodes that don't have one must not emit eager deopting nodes.
     #[inline]
     pub unsafe fn CanEagerDeopt(this: *const Self) -> bool {
         NodeBase::properties((*this).current_node_).has_eager_deopt_info()
@@ -14639,10 +14703,10 @@ impl MaglevGraphOptimizer {
     }
 }
 
-// Optimizer-side Subgraph: synthesises an off-graph CFG (entry / branches /
-// labels / join) and records a pending splice when it goes out of scope, so
-// the GraphProcessor can stitch the new blocks into the live graph at the
-// node currently being visited.
+/// Optimizer-side Subgraph: synthesises an off-graph CFG (entry / branches /
+/// labels / join) and records a pending splice when it goes out of scope, so
+/// the GraphProcessor can stitch the new blocks into the live graph at the
+/// node currently being visited.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Subgraph_MaglevGraphOptimizer {
@@ -14652,7 +14716,7 @@ pub struct Subgraph_MaglevGraphOptimizer {
     pub saved_block_: *mut BasicBlock,
     pub saved_position_: BasicBlockPosition,
     pub saved_kna_: __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter>,
-    // Enclosing subgraph, or nullptr if this is a top-level subgraph.
+    /// Enclosing subgraph, or nullptr if this is a top-level subgraph.
     pub parent_: *mut Subgraph_MaglevGraphOptimizer,
     pub stashed_nodes_at_: ZoneVector_pair_i32_Node_ptr,
     pub stashed_nodes_at_end_: ZoneVector<*mut Node>,

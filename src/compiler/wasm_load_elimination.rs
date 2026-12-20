@@ -36,6 +36,8 @@ use crate::src::wasm::wasm_subtyping::{IsSubtypeOf_ValueType_ValueType_WasmModul
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneUnorderedSet_Node_ptr;
 
+// *** Helpers ***
+
 pub unsafe fn TypesUnrelated_ValueType(type1: ValueType, type2: ValueType, module: *const WasmModule) -> bool {
     !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(type1, type2, module)
         && !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(type2, type1, module)
@@ -80,8 +82,8 @@ pub unsafe fn ResolveAliases(mut node: *mut Node) -> *mut Node {
     node
 }
 
-// We model array length and string canonicalization as fields at negative
-// indices.
+/// We model array length and string canonicalization as fields at negative
+/// indices.
 pub const kArrayLengthFieldIndex: i32 = -1;
 
 pub const kStringPrepareForGetCodeunitIndex: i32 = -2;
@@ -115,6 +117,10 @@ impl WasmLoadElimination {
         Reducer::NoChange()
     }
 
+    /// Returns the replacement value and effect for a load given an initial value
+    /// node, after optional {TypeGuard}ing and i8/i16 adaptation to i32. Returns
+    /// {dead(), dead()} if the types prove the load is unreachable, or
+    /// {nullptr, nullptr} if replacement must be skipped.
     pub unsafe fn TruncateAndExtendOrType(
         this: *mut Self,
         value: *mut Node,
@@ -203,8 +209,12 @@ impl WasmLoadElimination {
         tuple_Node_ptr_Node_ptr::new_Node_ptr_ref(value, effect)
     }
 
+    // **** Reductions ****
+
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        (*v8_flags.p()).trace_turbo_load_elimination.to_bool();
+        if (*v8_flags.p()).trace_turbo_load_elimination.to_bool() {
+            // TODO(manoskouk): Add some tracing.
+        }
         match Node::opcode(node) {
             IrOpcode::kWasmStructGet => Self::ReduceWasmStructGet(this, node),
             IrOpcode::kWasmStructSet => Self::ReduceWasmStructSet(this, node),
@@ -289,6 +299,8 @@ impl WasmLoadElimination {
             Node::Kill(node);
             return AdvancedReducer::Replace(Self::dead(this));
         }
+        // If the input type is not (ref null? none) or bottom and we don't have type
+        // inconsistencies, then the result type must be valid.
         let mut half_state: *const WasmLoadElimination_HalfState =
             if is_mutable { &raw const (*state).mutable_state } else { &raw const (*state).immutable_state };
         let lookup_result = WasmLoadElimination_HalfState::LookupField(half_state, (*field_info).field_index, object);
@@ -443,6 +455,7 @@ impl WasmLoadElimination {
             ) as *const WasmLoadElimination_AbstractState;
             Self::UpdateState(this, node, new_state)
         } else {
+            // We should not initialize the same immutable field twice.
             let immutable_state = WasmLoadElimination_HalfState::AddField(
                 &raw const (*state).immutable_state,
                 (*field_info).field_index,
@@ -458,7 +471,11 @@ impl WasmLoadElimination {
         }
     }
 
+    /// Reduce an operation that could be treated as a load from an immutable
+    /// object.
     pub unsafe fn ReduceLoadLikeFromImmutable(this: *mut Self, node: *mut Node, index: i32) -> Reduction {
+        // The index must be negative as it is not a real load, to not confuse it with
+        // actual loads.
         let object = ResolveAliases(NodeProperties::GetValueInput(node, 0));
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
@@ -506,6 +523,7 @@ impl WasmLoadElimination {
         if state.is_null() {
             return Reducer::NoChange();
         }
+        // We should not initialize the length twice.
         let immutable_state = WasmLoadElimination_HalfState::AddField(
             &raw const (*state).immutable_state,
             kArrayLengthFieldIndex,
@@ -674,6 +692,8 @@ impl WasmLoadElimination {
 }
 
 impl WasmLoadElimination_HalfState {
+    // **** AbstractState implementation ****
+
     pub unsafe fn LookupField(
         this: *const Self,
         field_index: i32,
@@ -781,6 +801,8 @@ impl WasmLoadElimination {
                             *new_mutable_state,
                             (*state).immutable_state,
                         );
+                    } else {
+                        // TODO(manoskouk): DCHECK
                     }
                 } else if !Operator::HasProperty(Node::op(current), Operator::kNoWrite) {
                     return Zone::internal_New_AbstractState_HalfState_HalfState_102_92b7a(
@@ -839,7 +861,7 @@ impl WasmLoadElimination_HalfState {
 }
 
 impl WasmLoadElimination {
-    // **** Constructor/ trivial accessors ****
+    /// **** Constructor/ trivial accessors ****
     pub unsafe fn ctor(this: *mut Self, editor: *mut AdvancedReducer_Editor, jsgraph: *mut JSGraph, zone: *mut Zone) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
         (*this).base.base.vptr = &raw const WasmLoadElimination_VTABLE.0.0.slots as *const rt::Table;
@@ -989,7 +1011,7 @@ impl WasmLoadElimination_HalfState {
         )
     }
 
-    // Update {map} so that {map.Get(outer_key).Get(inner_key)} returns {info}.
+    /// Update {map} so that {map.Get(outer_key).Get(inner_key)} returns {info}.
     #[inline]
     pub unsafe fn Update_i32(
         map: *mut PersistentMap_i32_5ccd,
@@ -1003,9 +1025,9 @@ impl WasmLoadElimination_HalfState {
     }
 }
 
-// An {AbstractState} consists of two {HalfState}s, representing the sets of
-// known mutable and immutable struct fields, respectively. The two
-// half-states should not overlap.
+/// An {AbstractState} consists of two {HalfState}s, representing the sets of
+/// known mutable and immutable struct fields, respectively. The two
+/// half-states should not overlap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmLoadElimination_AbstractState {

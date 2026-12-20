@@ -77,19 +77,19 @@ pub unsafe fn __RT_impl_Runtime_GetSubstitution(args: Arguments<0>, isolate: *mu
         String_::length(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
     );
     let mut match_ = __RT_impl_Runtime_GetSubstitution_SimpleMatch::new(matched, prefix, suffix);
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_2 = isolate;
     if !String_::GetSubstitution(isolate, &raw mut match_ as *mut String__Match, replacement, start_index as u32)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
-// A simple match without captures.
+/// A simple match without captures.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __RT_impl_Runtime_GetSubstitution_SimpleMatch_vtable {
@@ -175,6 +175,7 @@ impl __RT_impl_Runtime_GetSubstitution_SimpleMatch {
     #[inline]
     pub unsafe fn GetCapture(this: *mut Self, i: i32, capture_exists: *mut bool) -> MaybeDirectHandle<String_> {
         *capture_exists = false;
+        // Return arbitrary string handle.
         MaybeDirectHandle::<String_>::new_T_259::<String_>((*this).match_)
     }
 
@@ -188,8 +189,8 @@ impl __RT_impl_Runtime_GetSubstitution_SimpleMatch {
     }
 }
 
-// This may return an empty MaybeDirectHandle if an exception is thrown or
-// we abort due to reaching the recursion limit.
+/// This may return an empty MaybeDirectHandle if an exception is thrown or
+/// we abort due to reaching the recursion limit.
 pub unsafe fn StringReplaceOneCharWithString(
     isolate: *mut Isolate,
     subject: DirectHandle<String_>,
@@ -349,12 +350,12 @@ pub unsafe fn __RT_impl_Runtime_StringAdd(args: Arguments<0>, isolate: *mut Isol
     let _scope = rt::scoped(HandleScope::new(isolate));
     let str1 = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
     let str2 = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
-    if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(Isolate::factory(isolate) as *mut FactoryBase<Factory>, str1, str2, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut result__) {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base);
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_2 = isolate;
+    if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(Isolate::factory(isolate) as *mut FactoryBase<Factory>, str1, str2, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut result) {
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base);
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn StringAdd_StringConstant_Internalize(
@@ -375,20 +376,23 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
             SourceLocation::CurrentIfDebug(),
         );
     } else {
-        let isolate__ = isolate;
+        // According to spec we first have to do ToPrimitive and only then
+        // ToString.
+        // https://tc39.es/ecma262/#sec-applystringornumericbinaryoperator
+        let isolate_2 = isolate;
         if !Object::ToPrimitive_Object_DirectHandle(isolate, other_operand, to_primitive_hint::kDefault)
             .internal_To_T_const_289_0bbc7(&raw mut other_operand)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, other_operand)
             .internal_To_T_const_289_0bbc7(&raw mut other_operand_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
     }
@@ -423,9 +427,9 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
     };
     if IsUndefined_Tagged_HeapObject(maybe_feedback_vector.internal_op_deref_const_34859()) {
         let mut cons = DirectHandle::<String_>::new();
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(f as *mut FactoryBase<Factory>, lhs_internalize, rhs_internalize, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut cons) {
-            return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base);
+            return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base);
         }
         return Tagged_Object::new_TaggedImpl_1_usize(
             Factory::InternalizeString_String__DirectHandle_String_(f, cons).internal_op_deref_const_6bcd5().base.base,
@@ -483,9 +487,9 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
         return result;
     }
     let mut cons = DirectHandle::<String_>::new();
-    let isolate___4 = isolate;
+    let isolate_5 = isolate;
     if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(f as *mut FactoryBase<Factory>, lhs_internalize, rhs_internalize, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut cons) {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base);
     }
     let internalized = Factory::InternalizeString_String__DirectHandle_String_(f, cons);
     let new_cache = SimpleNameDictionary::Set(
@@ -647,6 +651,7 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
     let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(args.at::<FixedArray>(0));
     let array_length = args.smi_value_at(1);
     let special = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(2));
+    // This assumption is used by the slice encoding in one or two smis.
     let special_length = String_::length(special.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
     let mut one_byte = String_::IsOneByteRepresentation(special.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     let fixed_array = array.internal_op_deref_const_6bcd5();
@@ -681,7 +686,7 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
     }
     if one_byte {
         let mut answer = DirectHandle::<SeqOneByteString>::new();
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length as u32,
@@ -691,7 +696,7 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
         .internal_To_T_const_85_50569(&raw mut answer)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -704,7 +709,7 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
         Tagged_Object::new_TaggedImpl_1_usize(answer.internal_op_deref_const_6bcd5().base.base)
     } else {
         let mut answer = DirectHandle::<SeqTwoByteString>::new();
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length as u32,
@@ -714,7 +719,7 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
         .internal_To_T_const_85_50569(&raw mut answer)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -728,7 +733,11 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
     }
 }
 
+/// Converts a String to JSArray.
+/// For example, "foo" => ["f", "o", "o"].
 pub unsafe fn Runtime_StringToArray(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Converts a String to JSArray.
+    // For example, "foo" => ["f", "o", "o"].
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_StringToArray(args, isolate).base.ptr()
 }
@@ -980,7 +989,7 @@ pub unsafe fn CopyEscapedRaw_replacement_u8_SmallVector_i32_2(
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
     let replacement_length: usize = 6;
-    let mut prev_index: i32 = -1;
+    let mut prev_index: i32 = -1; // Start at -1 to avoid special-casing the first match.
     let mut dst_index: i32 = 0;
     for index in rt::values(SmallVector_i32_2::begin_const(indices), SmallVector_i32_2::end_const(indices)) {
         let slice_start = prev_index.wrapping_add(1);
@@ -1016,7 +1025,7 @@ pub unsafe fn CopyEscapedRaw_replacement_u16_382b(
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
     let replacement_length: usize = 6;
-    let mut prev_index: i32 = -1;
+    let mut prev_index: i32 = -1; // Start at -1 to avoid special-casing the first match.
     let mut dst_index: i32 = 0;
     for index in rt::values(SmallVector_i32_2::begin_const(indices), SmallVector_i32_2::end_const(indices)) {
         let slice_start = prev_index.wrapping_add(1);
@@ -1053,6 +1062,9 @@ pub unsafe fn Runtime_StringEscapeQuotes(args_length: i32, args_object: *mut usi
 pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut string = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
+    // Equivalent to global replacement `string.replace(/"/g, "&quot")`, but this
+    // does not modify any global state (e.g. the regexp match info).
+
     let string_length = String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
     let quotes = DirectHandle::<String_>::internal_new_T_674_f08ef(
         FactoryBase::<Factory>::internal_LookupSingleCharacterStringFromCode_u16_1a98a(
@@ -1081,6 +1093,7 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: 
         }
         SmallVector_i32_2::base_emplace_back_T_219_b70d1(indices, &raw mut quote_index);
     }
+    // original '"'
     let replace_length_factor: usize = 5;
     let result_length = (string_length as usize)
         .wrapping_add((SmallVector_i32_2::size(indices) as u32 as usize).wrapping_mul(replace_length_factor))
@@ -1088,7 +1101,7 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: 
     let is_one_byte = String_::IsOneByteRepresentationUnderneath(string.internal_op_deref_const_6bcd5());
     let mut result = DirectHandle::<String_>::new();
     if is_one_byte {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             result_length,
@@ -1098,11 +1111,11 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: 
         .internal_To_T_const_85_94851::<String_>(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
     } else {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             result_length,
@@ -1112,7 +1125,7 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: 
         .internal_To_T_const_85_94851::<String_>(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
     }
@@ -1181,6 +1194,7 @@ pub unsafe fn __RT_impl_Runtime_StringToWellFormed(args: Arguments<0>, isolate: 
     if String_::IsWellFormedUnicode(isolate, source) {
         return Tagged_Object::new_TaggedImpl_1_usize(source.internal_op_deref_const_6bcd5().base.base);
     }
+    // String::IsWellFormedUnicode would have returned true above otherwise.
     let length = String_::length(source.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
     let dest = DirectHandle::<SeqTwoByteString>::internal_new_T_674_f08ef(
         FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(

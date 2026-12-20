@@ -9,14 +9,15 @@ use crate::lib::__vector::vector::vector_i8_ptr;
 use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
-// Similar to std::ostringstream, but about 4x faster.
-// This base class works best for small-ish strings (up to kChunkSize); for
-// producing large amounts of text, you probably want a subclass like
-// MultiLineStringBuilder.
+/// Similar to std::ostringstream, but about 4x faster.
+/// This base class works best for small-ish strings (up to kChunkSize); for
+/// producing large amounts of text, you probably want a subclass like
+/// MultiLineStringBuilder.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuilder {
     pub stack_buffer_: [i8; StringBuilder::kStackSize],
+    /// A very simple Zone, essentially.
     pub chunks_: vector_i8_ptr,
     pub start_: *mut i8,
     pub cursor_: *mut i8,
@@ -59,9 +60,9 @@ impl StringBuilder {
         vector_i8_ptr::__Cr_dtor_6810b(&raw mut (*this).chunks_);
     }
 
-    // Reserves space for {n} characters and returns a pointer to its beginning.
-    // Clients *must* write all {n} characters after calling this!
-    // Don't call this directly, use operator<< overloads instead.
+    /// Reserves space for {n} characters and returns a pointer to its beginning.
+    /// Clients *must* write all {n} characters after calling this!
+    /// Don't call this directly, use operator<< overloads instead.
     #[inline]
     pub unsafe fn allocate(this: *mut Self, n: usize) -> *mut i8 {
         if (*this).remaining_bytes_ < n {
@@ -73,7 +74,7 @@ impl StringBuilder {
         result
     }
 
-    // Convenience wrappers.
+    /// Convenience wrappers.
     #[inline]
     pub unsafe fn write_u8_ptr(this: *mut Self, data: *const u8, n: usize) {
         let ptr = Self::allocate(this, n);
@@ -101,8 +102,8 @@ impl StringBuilder {
         (*this).cursor_ = (*this).start_;
     }
 
-    // Erases the last character that was written. Calling this repeatedly
-    // isn't safe due to internal chunking of the backing store.
+    /// Erases the last character that was written. Calling this repeatedly
+    /// isn't safe due to internal chunking of the backing store.
     #[inline]
     pub unsafe fn backspace(this: *mut Self) {
         (*this).cursor_ = (*this).cursor_.sub(1);
@@ -115,7 +116,7 @@ impl StringBuilder {
     pub const kKeepOldChunks: StringBuilder_OnGrowth = false;
     pub const kReplacePreviousChunk: StringBuilder_OnGrowth = true;
 
-    // Useful for subclasses that divide the text into ranges, e.g. lines.
+    /// Useful for subclasses that divide the text into ranges, e.g. lines.
     #[inline]
     pub unsafe fn ctor_OnGrowth(this: *mut Self, on_growth: StringBuilder_OnGrowth) {
         (*this).chunks_ = vector_i8_ptr::new();
@@ -157,10 +158,10 @@ impl StringBuilder {
         (*this).remaining_bytes_ = chunk_size.wrapping_sub(used);
     }
 
-    // Start small, to be cheap for the common case.
+    /// Start small, to be cheap for the common case.
     pub const kStackSize: usize = 256;
 
-    // If we have to grow, grow in big steps.
+    /// If we have to grow, grow in big steps.
     pub const kChunkSize: usize = 1024 * 1024;
 }
 
@@ -211,6 +212,7 @@ pub unsafe fn op_shl_u32(sb: *mut StringBuilder, mut n: u32) -> *mut StringBuild
     sb
 }
 
+/// Just enough for a uint32.
 pub const op_shl_kBufferSize: usize = 10;
 
 #[inline]

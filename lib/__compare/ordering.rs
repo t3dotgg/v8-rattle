@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__compare/ordering.h
 
-// exposition only
+/// exposition only
 pub type _OrdResult = i8;
 pub mod _ord_result {
     pub const __less: i8 = -1;
@@ -112,6 +112,7 @@ pub struct strong_ordering {
 }
 
 impl strong_ordering {
+    /// conversions
     #[inline]
     pub unsafe fn to_partial_ordering(self) -> partial_ordering {
         if self.__value_ == 0 {

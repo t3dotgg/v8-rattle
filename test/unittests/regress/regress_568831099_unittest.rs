@@ -32,6 +32,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::script::{Script, script_compilation_kind};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1};
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::Union_BytecodeArray_0e2d;
 use crate::src::parsing::parse_info::UnoptimizedCompileFlags;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
@@ -279,7 +280,7 @@ impl Regress568831099Test_ReparseFunctionConstructorToplevel_Test {
         );
         let toplevel_sfi = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                maybe_toplevel.base.GetHeapObjectAssumeWeak(),
+                maybe_toplevel.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 SourceLocation::CurrentIfDebug(),
             ),
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(

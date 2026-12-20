@@ -23,11 +23,13 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::ReadOnlyRoots;
 
+/// TODO(5530): Remove once uses in debug.js are gone.
 pub unsafe fn Runtime_FunctionGetScriptSource(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // TODO(5530): Remove once uses in debug.js are gone.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_FunctionGetScriptSource(args, isolate).base.ptr()
 }
@@ -207,19 +209,19 @@ pub unsafe fn __RT_impl_Runtime_Call(args: Arguments<0>, isolate: *mut Isolate) 
         *DirectHandleVector::<Object>::op_index(arguments, i as usize) =
             DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2i32.wrapping_add(i)));
     }
-    let mut result__ = Handle::<Object>::new();
-    let isolate__ = isolate;
+    let mut result = Handle::<Object>::new();
+    let isolate_2 = isolate;
     if !Execution::Call(
         isolate,
         target,
         receiver,
         VectorOf_DirectHandleVector_Object_ref(arguments).to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_2e33d()
+    result.internal_op_deref_const_2e33d()
 }

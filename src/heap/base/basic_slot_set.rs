@@ -42,12 +42,12 @@ pub type SlotCallbackResult = u32;
 pub const KEEP_SLOT: SlotCallbackResult = 0;
 pub const REMOVE_SLOT: SlotCallbackResult = 1;
 
-// Data structure for maintaining a set of slots.
-//
-// On a high-level the set implements a 2-level bitmap. The set assumes that the
-// slots are `SlotGranularity`-aligned and splits the valid slot offset range
-// into buckets. Each bucket is a bitmap with a bit corresponding to a single
-// slot offset.
+/// Data structure for maintaining a set of slots.
+///
+/// On a high-level the set implements a 2-level bitmap. The set assumes that the
+/// slots are `SlotGranularity`-aligned and splits the valid slot offset range
+/// into buckets. Each bucket is a bitmap with a bit corresponding to a single
+/// slot offset.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicSlotSet<const SlotGranularity: usize> {
@@ -61,7 +61,9 @@ pub const ATOMIC: BasicSlotSet_AccessMode = 0;
 pub const NON_ATOMIC: BasicSlotSet_AccessMode = 1;
 
 pub type BasicSlotSet_EmptyBucketMode = u32;
+/// An empty bucket will be deallocated immediately.
 pub const FREE_EMPTY_BUCKETS: BasicSlotSet_EmptyBucketMode = 0;
+/// An empty bucket will be kept.
 pub const KEEP_EMPTY_BUCKETS: BasicSlotSet_EmptyBucketMode = 1;
 
 impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
@@ -104,9 +106,9 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
         AlignedFree((slot_set as *mut u8).offset((kNumBucketsSize as isize).wrapping_neg()) as *mut rt::c_void);
     }
 
-    // The slot offset specifies a slot at address page_start_ + slot_offset.
-    // AccessMode defines whether there can be concurrent access on the buckets
-    // or not.
+    /// The slot offset specifies a slot at address page_start_ + slot_offset.
+    /// AccessMode defines whether there can be concurrent access on the buckets
+    /// or not.
     #[inline]
     pub unsafe fn Insert<const N: i32>(this: *mut Self, slot_offset: usize) {
         let mut bucket_index: usize = 0;
@@ -127,14 +129,16 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
                 bucket = Self::LoadBucket(this, bucket_index);
             }
         }
+        // Check that monotonicity is preserved, i.e., once a bucket is set we do
+        // not free it concurrently.
         let mask: u32 = 1u32.wrapping_shl(bit_index as u32);
         if (BasicSlotSet_Bucket::<SlotGranularity>::LoadCell(bucket, cell_index) & mask) == 0 {
             BasicSlotSet_Bucket::<SlotGranularity>::SetCellBits(bucket, cell_index, mask);
         }
     }
 
-    // The slot offsets specify a range of slots at addresses:
-    // [page_start_ + start_offset ... page_start_ + end_offset).
+    /// The slot offsets specify a range of slots at addresses:
+    /// [page_start_ + start_offset ... page_start_ + end_offset).
     #[inline]
     pub unsafe fn RemoveRange<const N: i32, const M: i32>(
         this: *mut Self,
@@ -208,6 +212,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
             }
             current_bucket = current_bucket.wrapping_add(1);
         }
+        // All buckets between start_bucket and end_bucket are cleared.
         if current_bucket == buckets {
             return;
         }
@@ -219,6 +224,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
             BasicSlotSet_Bucket::<SlotGranularity>::StoreCell(bucket, current_cell, 0);
             current_cell = current_cell.wrapping_add(1);
         }
+        // All cells between start_cell and end_cell are cleared.
         BasicSlotSet_Bucket::<SlotGranularity>::ClearCellBits(bucket, end_cell, !end_mask);
     }
 
@@ -283,13 +289,13 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
     }
 
     #[inline]
-    pub unsafe fn SwapInNewBucket<const access_mode: u8>(
+    pub unsafe fn SwapInNewBucket<const ACCESS_MODE: u8>(
         this: *mut Self,
         bucket_index: usize,
         value: *mut BasicSlotSet_Bucket<SlotGranularity>,
     ) -> bool {
         let b = Self::bucket(this, bucket_index);
-        if access_mode == ATOMIC {
+        if ACCESS_MODE == ATOMIC {
             AsAtomicImpl::<isize>::Release_CompareAndSwap::<BasicSlotSet_Bucket<SlotGranularity>>(
                 b,
                 std::ptr::null_mut::<BasicSlotSet_Bucket<SlotGranularity>>(),
@@ -302,7 +308,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
         }
     }
 
-    // Converts the slot offset into bucket/cell/bit index.
+    /// Converts the slot offset into bucket/cell/bit index.
     #[inline]
     pub unsafe fn SlotToIndices<const N: i32>(
         this: *mut Self,
@@ -313,6 +319,7 @@ impl<const SlotGranularity: usize> BasicSlotSet<SlotGranularity> {
     ) {
         let slot = slot_offset / SlotGranularity;
         *bucket_index = slot.wrapping_shr(N as u32);
+        // No SBXCHECK() in base.
         rt::check!(*bucket_index < Self::num_buckets(this), V8_Fatal, c"*bucket_index < (num_buckets())");
         *cell_index = slot.wrapping_shr(kBitsPerCellLog2 as u32) as i32 & (kCellsPerBucket - 1);
         *bit_index = slot as i32 & (kBitsPerCell - 1);
@@ -339,7 +346,7 @@ impl BasicSlotSet<4> {
             / (4 * Self::base_kBitsPerBucket_b945e as usize)
     }
 
-    // Converts bucket index into slot offset.
+    /// Converts bucket index into slot offset.
     #[inline]
     pub unsafe fn OffsetForBucket(bucket_index: usize) -> usize {
         bucket_index.wrapping_mul(4).wrapping_mul(Self::base_kBitsPerBucket_b945e as usize)
@@ -370,25 +377,27 @@ impl BasicSlotSet<4> {
                 bucket = Self::LoadBucket(this, bucket_index);
             }
         }
+        // Check that monotonicity is preserved, i.e., once a bucket is set we do
+        // not free it concurrently.
         let mask: u32 = 1u32.wrapping_shl(bit_index as u32);
         BasicSlotSet_Bucket::<4>::SetCellBits_1(bucket, cell_index, mask);
     }
 
-    // Iterate over all slots in the set and for each slot invoke the callback.
-    // If the callback returns REMOVE_SLOT then the slot is removed from the set.
-    // Returns the new number of slots.
-    //
-    // Iteration can be performed concurrently with other operations that use
-    // atomic access mode such as insertion and removal. However there is no
-    // guarantee about ordering and linearizability.
-    //
-    // Sample usage:
-    // Iterate([](Address slot) {
-    //    if (good(slot)) return KEEP_SLOT;
-    //    else return REMOVE_SLOT;
-    // });
-    //
-    // Releases memory for empty buckets with FREE_EMPTY_BUCKETS.
+    /// Iterate over all slots in the set and for each slot invoke the callback.
+    /// If the callback returns REMOVE_SLOT then the slot is removed from the set.
+    /// Returns the new number of slots.
+    ///
+    /// Iteration can be performed concurrently with other operations that use
+    /// atomic access mode such as insertion and removal. However there is no
+    /// guarantee about ordering and linearizability.
+    ///
+    /// Sample usage:
+    /// Iterate([](Address slot) {
+    ///    if (good(slot)) return KEEP_SLOT;
+    ///    else return REMOVE_SLOT;
+    /// });
+    ///
+    /// Releases memory for empty buckets with FREE_EMPTY_BUCKETS.
     #[inline]
     pub unsafe fn base_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_266_15735(
         this: *mut Self,
@@ -1293,7 +1302,7 @@ impl BasicSlotSet<4> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicSlotSet_Iterate_Lambda<const SlotGranularity: usize, const access_mode: u8, Callback> {
+pub struct BasicSlotSet_Iterate_Lambda<const SlotGranularity: usize, const ACCESS_MODE: u8, Callback> {
     pub this_: *mut BasicSlotSet<SlotGranularity>,
     pub mode: BasicSlotSet_EmptyBucketMode,
     pub _of: std::marker::PhantomData<Callback>,
@@ -1317,8 +1326,8 @@ pub type base_BasicSlotSet_4_Iterate_0_Lambda_Lambda_270_1a01d =
 pub type BasicSlotSet_4_Iterate_1_Lambda_Lambda =
     BasicSlotSet_Iterate_Lambda<4, 1, MinorMarkSweepCollector_EvacuateExternalPointerReferencesDuringSweeping_Lambda>;
 
-impl<const SlotGranularity: usize, const access_mode: u8, Callback: Copy>
-    BasicSlotSet_Iterate_Lambda<SlotGranularity, access_mode, Callback>
+impl<const SlotGranularity: usize, const ACCESS_MODE: u8, Callback: Copy>
+    BasicSlotSet_Iterate_Lambda<SlotGranularity, ACCESS_MODE, Callback>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {

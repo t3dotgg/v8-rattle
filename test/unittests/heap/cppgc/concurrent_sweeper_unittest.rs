@@ -342,6 +342,7 @@ impl ConcurrentSweeperTest {
                 BasePage::internal_FromPayload_void_ptr_18f29(object),
                 object,
             ) as *const HeapObjectHeader;
+            // TryObjectHeaderFromInnerAddress returns nullptr for freelist entries.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<HeapObjectHeader>(
@@ -468,6 +469,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
         ConcurrentSweeperTest::MarkObject(this as *mut ConcurrentSweeperTest, marked_object as *mut rt::c_void);
         let page = BasePage::internal_FromPayload_void_ptr_18f29(unmarked_object as *mut rt::c_void);
         let space = BasePage::space(page);
+        // The test requires objects to be allocated on the same page;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<BasePage>(
@@ -505,6 +507,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
             &raw const (*this).base.base,
         )) as *const HeapBase)
         {
+            // Check that the marked object is still marked.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(hoh)),
@@ -543,6 +546,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
                 }
             }
         } else {
+            // Check that the marked object was unmarked.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(hoh)),
@@ -654,6 +658,8 @@ impl ConcurrentSweeperTest_BackgroundSweepOfNormalPage_Test {
             }
         }
         ConcurrentSweeperTest::FinishSweeping(this as *mut ConcurrentSweeperTest);
+        // Check that finalizable objects are swept and put into the freelist of the
+        // corresponding space.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 let mut t_21 = rt::room!([*mut rt::c_void; 1]);
@@ -859,6 +865,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
             &raw const (*this).base.base,
         )) as *const HeapBase)
         {
+            // Check that the marked object is still marked.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(hoh)),
@@ -897,6 +904,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                 }
             }
         } else {
+            // Check that the marked object was unmarked.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(hoh)),
@@ -935,6 +943,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                 }
             }
         }
+        // The page should not have been removed on the background threads.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ConcurrentSweeperTest::PageInBackend(
@@ -976,6 +985,8 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
             }
         }
         ConcurrentSweeperTest::FinishSweeping(this as *mut ConcurrentSweeperTest);
+        // Check that free list entries are created right away for non-finalizable
+        // objects, but not immediately returned to the space's freelist.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ConcurrentSweeperTest::PageInBackend(
@@ -1016,6 +1027,7 @@ impl ConcurrentSweeperTest_BackgroundSweepOfLargePage_Test {
                 }
             }
         }
+        // Check that marked pages are returned to space right away.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_c566(
@@ -1211,6 +1223,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
             }
             __tree_const_iterator_BasePage_ptr_d6b5::op_inc(&raw mut begin_1);
         }
+        // Check that finalizable objects are left intact in pages.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ConcurrentSweeperTest::FreeListContains(
@@ -1252,6 +1265,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
                 }
             }
         }
+        // No finalizers have been executed.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1282,6 +1296,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
         ConcurrentSweeperTest::FinishSweeping(this as *mut ConcurrentSweeperTest);
         // Check that finalizable objects are swept and turned into freelist entries.
         ConcurrentSweeperTest::CheckFreeListEntries(this as *mut ConcurrentSweeperTest, &raw const objects);
+        // Check that space's freelist contains these entries.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ConcurrentSweeperTest::FreeListContains(
@@ -1323,6 +1338,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfNormalPage_Test {
                 }
             }
         }
+        // Check that finalizers have been executed.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1467,6 +1483,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test {
         ConcurrentSweeperTest::StartSweeping(this as *mut ConcurrentSweeperTest);
         // Wait for concurrent sweeping to finish.
         ConcurrentSweeperTest::WaitForConcurrentSweeping(this as *mut ConcurrentSweeperTest);
+        // Check that the page is not returned to the space.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_bea55::<*mut BasePage>(
@@ -1494,6 +1511,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test {
                 }
             }
         }
+        // Check that no destructors have been executed yet.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1522,6 +1540,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test {
             }
         }
         ConcurrentSweeperTest::FinishSweeping(this as *mut ConcurrentSweeperTest);
+        // Check that the destructor was executed.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1549,6 +1568,7 @@ impl ConcurrentSweeperTest_DeferredFinalizationOfLargePage_Test {
                 }
             }
         }
+        // Check that page was unmapped.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ConcurrentSweeperTest::PageInBackend(
@@ -1705,6 +1725,7 @@ impl ConcurrentSweeperTest_DestroyLargePageOnMainThread_Test {
         // Wait for concurrent sweeping to finish.
         ConcurrentSweeperTest::WaitForConcurrentSweeping(this as *mut ConcurrentSweeperTest);
         ConcurrentSweeperTest::FinishSweeping(this as *mut ConcurrentSweeperTest);
+        // Check that page was unmapped.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ConcurrentSweeperTest::PageInBackend(
@@ -2358,6 +2379,7 @@ impl ConcurrentSweeperTest_SweepOnAllocationReturnEmptyPage_Test {
         // Allocate and sweep.
         let allocated_after_sweeping =
             MakeGarbageCollected_NormalFinalizable(TestWithHeap::GetAllocationHandle(&raw const (*this).base.base));
+        // Check that the empty page of finalizable objects was returned.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<BasePage>(
@@ -2449,7 +2471,7 @@ impl ConcurrentSweeperTest_SweepOnAllocationReturnEmptyPage_Test {
     pub unsafe fn dtor(this: *mut Self) { ConcurrentSweeperTest::dtor(this as *mut ConcurrentSweeperTest); }
 }
 
-// Start the GC without sweeping.
+/// Start the GC without sweeping.
 pub const ConcurrentSweeperTest_SweepOnAllocationReturnEmptyPage_Test_TestBody_config: GCConfig = GCConfig {
     collection_type: collection_type::kMajor,
     stack_state: embedder_stack_state::kNoHeapPointers,

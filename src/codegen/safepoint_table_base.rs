@@ -4,17 +4,17 @@
 //
 // From src/codegen/safepoint-table-base.h
 
-// Both Turbofan and Maglev safepoint tables store the stack slots as the first
-// data entry in the header.
+/// Both Turbofan and Maglev safepoint tables store the stack slots as the first
+/// data entry in the header.
 pub const kSafepointTableStackSlotsOffset: i32 = 0;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SafepointEntryBase {
     pub pc_: i32,
-    // The default values are only used by the default constructor, which is
-    // only used for uninitialized entries. Allowing the compiler to zero out
-    // the entire memory range is more useful than initializing to {kNo...}.
+    /// The default values are only used by the default constructor, which is
+    /// only used for uninitialized entries. Allowing the compiler to zero out
+    /// the entire memory range is more useful than initializing to {kNo...}.
     pub deopt_index_: i32,
     pub trampoline_pc_: i32,
 }

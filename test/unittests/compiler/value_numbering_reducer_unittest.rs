@@ -799,7 +799,7 @@ impl ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test {
             [*mut Node; ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test_TestBody_kMaxInputCount]
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 16]>() {
+        while i < rt::len(inputs) {
             let opcode = ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test_TestBody_kMaxInputCount
                 .wrapping_add(i) as u16;
             *(inputs as *mut *mut Node).add(i) = TFGraph::NewNode(
@@ -817,7 +817,7 @@ impl ValueNumberingReducerTest_OperatorEqualityNotIdentity_Test {
             i = i.wrapping_add(1);
         }
         let mut input_count_i: usize = 0;
-        while input_count_i <= size_of::<[i8; 16]>() {
+        while input_count_i <= rt::len(inputs) {
             let mut input_count_done = false;
             while !input_count_done {
                 let input_count = input_count_i;
@@ -1070,7 +1070,7 @@ impl ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test {
             [*mut Node; ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test_TestBody_kMaxInputCount]
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 16]>() {
+        while i < rt::len(inputs) {
             let opcode = 2usize.wrapping_add(i) as u16;
             *(inputs as *mut *mut Node).add(i) = TFGraph::NewNode(
                 ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
@@ -1087,7 +1087,7 @@ impl ValueNumberingReducerTest_SubsequentReductionsYieldTheSameNode_Test {
             i = i.wrapping_add(1);
         }
         let mut input_count_i: usize = 0;
-        while input_count_i <= size_of::<[i8; 16]>() {
+        while input_count_i <= rt::len(inputs) {
             let mut input_count_done = false;
             while !input_count_done {
                 let input_count = input_count_i;

@@ -6209,6 +6209,7 @@ pub unsafe fn TestOnHeapHasBuffer(array_name: *const i8, elem_size: usize) {
         let _cmp =
             CmpEQImpl_usize_usize(length, TypedArray::Length(Local::<TypedArray>::op_arrow(&raw const typed_array)));
         rt::check!(_cmp, V8_Fatal, c"length == typed_array->Length()");
+        // Should not (yet) have a buffer.
         rt::check!(
             !ArrayBufferView::HasBuffer(Local::<TypedArray>::op_arrow(&raw const typed_array) as *const ArrayBufferView),
             V8_Fatal,
@@ -6271,6 +6272,7 @@ pub unsafe fn TestOffHeapHasBuffer(array_name: *const i8, elem_size: usize) {
         let _cmp =
             CmpEQImpl_usize_usize(length, TypedArray::Length(Local::<TypedArray>::op_arrow(&raw const typed_array)));
         rt::check!(_cmp, V8_Fatal, c"length == typed_array->Length()");
+        // Should already have a buffer.
         rt::check!(
             ArrayBufferView::HasBuffer(Local::<TypedArray>::op_arrow(&raw const typed_array) as *const ArrayBufferView),
             V8_Fatal,

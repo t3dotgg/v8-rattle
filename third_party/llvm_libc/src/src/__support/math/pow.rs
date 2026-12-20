@@ -37,6 +37,104 @@ use crate::third_party::llvm_libc::src::src::__support::math::pow_utils::{
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, op_eq};
 
+// Overview of the main part of pow(x, y) = x^y computations.
+//
+// Let x = 2^(e_x) * m_x > 0.  Then:
+//   x^y = 2^( y * log2(x) )
+//       = 2^( y * ( e_x + log2(m_x) ) )
+//       = 2^( e_h + e_l )
+//       = 2^(e_h) * 2^(e_l)
+// where:
+//   e_h = round(y * log2(x)),
+//   e_l = {y * log2(x)} = y * log2(x) - e_h.
+//
+// In particular, e_h is an integer, and |e_l| <= 0.5.
+//
+// For the final result to be fit in double precision, the exponent field can be
+// bounded by:
+//   -1075 <= e_h <= 1024,
+// and anything outside that can be passed to quick overflow/underflow logic.
+//
+// Since |e_l| <= 0.5:
+//   0.5 < 2^(e_l) < 2,
+// the relative error of x^y = 2^(e_h) * 2^(e_l) is about
+//    ~ absolute error of e_l
+//    ~ absolute error of y * log2(x)
+//    ~ relative error(log2(x)) * |y|
+//    ~ relative error(log2(x)) * |e_h|
+//    < relative error(log2(x)) * 2^11.
+//
+// Roughly speaking, to compute x^y with relative error < 2^(-n), we will need
+// to compute log2(x) with relative error < 2^(-n - 11), approximately.
+//
+// To compute log2(x), we will perform range reduction for log2(m_x):
+//   dx = r * m_x - 1.
+// Then m_x = (1 + dx) / r, and
+//   log2(m_x) = log2( (1 + dx) / r )
+//             = log2(1 + dx) - log2(r),
+// where -log2(r) is obtained from look up tables.
+// The computation of dx = r * m_x - 1 is exact, and we choose the size of the
+// look up table for r's such that:
+//    -2^-8 <= dx < 2^-7.
+// Combining them together, we have that:
+//   log2(x) = e_x - log2(r) + log2(1 + dx)
+//           = e_x - log2(r) + log2(e) * (dx - dx^2/2 + dx^3/3 - ...)
+// So in the worst case, where e_x = log2(r) = 0, the relative error of log2(x)
+// computation will be:
+//   ~ absolute_error(log2(1 + dx)) / |dx|.
+// So if we compute log2(1 + dx) accurately up to dx^n term, and use a
+// polynomial approximation for the dx^(n + 1) and higher terms:
+//   log2(1 + dx) ~ log2(e) * (dx - dx^2/2 + ... + (-1)^(n + 1) dx^n / n) +
+//                  dx^(n + 1) * P(dx)
+// such that the absolute error of P(dx) is smaller than double precision ulp,
+// then the overall relative error of our log2(1 + dx) approximation is:
+//   ~ ulp(dx^(n + 1)) / |dx| ~ 2^(-52) * |dx^n|
+//
+// Let's consider 3 cases:
+// - For a fast path of a correctly rounded implementation, we will want the
+//   relative error of x^y bounded above by:
+//     ~ 2^(-precision - 10) = 2^(-53 - 10) = 2^(-63)
+//   so that the Ziv accuracy test passes with probability > 1 - 2^-10 ~ 99.99%.
+//   And from the above argument, we need to compute log2(1 + dx) with relative
+//   error ~ 2^(-63 - 11) = 2^(-74).
+//   So we will need to compute log2(1 + dx) accurately up to dx^n such that:
+//     2^(-52) * |dx^n| ~ 2^(-74).
+//   Or equivalently:
+//     |dx^n| < 2^(-22).
+//   With our bounds from range reduction |dx| < 2^(-7), n = 3 will be quite
+//   close to our desired precision needed.
+//
+//   In summary, for a fast path of correctly rounded implementation, we will
+//   compute log2(e) * (dx - dx^2/2 + dx^3/3) accurately, and approximate higher
+//   terms with dx^4 * P(dx), where:
+//     |(log2(1 + dx) - log2(e) * (dx - dx^2/2 + dx^3/3))/dx^4 - P(dx)| < 2^-53.
+//
+// - For a strictly < 1 ULP error fast version across the full exponent range
+//   (as implemented in pow_fast), we will want the relative error of x^y
+//   bounded above by:
+//     ~ 2^(-precision) = 2^(-53).
+//   So the relative error needed to approximate log2(1 + dx) is:
+//     ~ 2^(-53 - 11) = 2^(-64),
+//   and we will need to compute log2(1 + dx) accurately up to dx^n such that:
+//     2^(-52) * |dx^n| ~ 2^(-64),
+//   or equivalently:
+//     |dx^n| < 2^-12.
+//   With |dx| < 2^(-7), n = 2 satisfies |dx^2| < 2^(-14) < 2^(-12).
+//   Hence, we compute log2(e) * (dx - dx^2/2) accurately in DoubleDouble, and
+//   approximate higher terms with dx^3 * P(dx), where:
+//     |(log2(1 + dx) - log2(e) * (dx - dx^2/2))/dx^3 - P(dx)| < 2^-53.
+//   This guarantees error < 1 ULP everywhere (empirically bounded by 0.75 ULP).
+//
+// - If we were to choose n = 1 (computing only log2(e) * dx accurately, and
+//   approximating higher terms with dx^2 * P(dx)), the relative error of
+//   log2(1 + dx) is only bounded by:
+//     ~ 2^(-52) * |dx| < 2^(-52) * 2^(-7) = 2^(-59).
+//   The resulting relative error of x^y is about:
+//     ~ 2^(-59) * |e_h|.
+//   While this achieves < 1 ULP for typical inputs with |e_h| <= 64, near
+//   extreme exponent boundaries (|e_h| ~ 2^10 and |dx| ~ 2^-7) the error can
+//   drift up to ~7.8 ULPs (bounded theoretically by ~16 ULPs).
+
 #[inline]
 pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
@@ -71,11 +169,29 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
             return *optional_f64::value(&raw mut r);
         }
     }
+    // x^y = 2^( y * log2(x) )
+    //     = 2^( y * ( e_x + log2(m_x) ) )
+    // First we compute log2(x) = e_x + log2(m_x)
+
+    // Extract exponent field of x.
+
     // Use the highest 7 fractional bits of m_x as the index for look up tables.
     let idx_x = x_mant.wrapping_shr((FPLayout_2::FRACTION_LEN - 7) as u32) as u32;
     // Add the hidden bit to the mantissa.
     // 1 <= m_x < 2
     let m_x = FPBits_f64::new_usize_0(x_mant | 0x3ff0_0000_0000_0000);
+    // Reduced argument for log2(m_x):
+    //   dx = r * m_x - 1.
+    // The computation is exact, and -2^-8 <= dx < 2^-7.
+    // Then m_x = (1 + dx) / r, and
+    //   log2(m_x) = log2( (1 + dx) / r )
+    //             = log2(1 + dx) - log2(r).
+
+    // As analyzed in the overview comment above, we evaluate the cubic part
+    // (dx * C1 + dx^2 * C2 + dx^3 * C3) accurately using DoubleDouble (n = 3)
+    // and approximate higher terms with dx^4 * P(dx) to ensure relative error
+    // < 2^-63 for this fast path.
+
     // Degree-5 polynomial approximation for:
     //   P(dx) ~ (log2(1 + dx) - (dx - dx^2/2 + dx^3/3)/log(2)) / dx^4
     // Generated by Sollya with:
@@ -94,10 +210,15 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let C2 = NumberPair_f64 { lo: -1.0177636870465517e-17, hi: -0.7213475204444817 };
     // C3 = 1 / (3 * log(2))
     let C3 = NumberPair_f64 { lo: 1.5240898915680242e-15, hi: 0.4808983469629863 };
-    let dx = multiply_add(*(RD.p() as *const f64).offset(idx_x as isize), FPBits_f64::get_val(&raw const m_x), -1.0);
+    // Perform exact range reduction.
+
+    let dx = multiply_add(*(RD.p() as *const f64).offset(idx_x as isize), FPBits_f64::get_val(&raw const m_x), -1.0); // Exact
+    // Evaluate the cubic part (dx * C1 + dx^2 * C2 + dx^3 * C3) and polynomial
+    // tail using a parallel Double-Double Estrin scheme.
+
     // Error-free transformation for r = C1.hi + dx * C2.hi:
     let r_hi = multiply_add(dx, C2.hi, C1.hi);
-    let r_lo = multiply_add(dx, C2.hi, C1.hi - r_hi);
+    let r_lo = multiply_add(dx, C2.hi, C1.hi - r_hi); // Exact error
     // Low parts polynomial evaluated in parallel:
     //   C1.lo + dx * (C2.lo + dx * C3.lo) + r_lo
     let lo_tail = multiply_add(dx, C3.lo, C2.lo);
@@ -123,17 +244,86 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let log2_x_lo = log2_1p.lo + (*(LOG2_R_DD.p() as *const NumberPair_f64).offset(idx_x as isize)).lo;
     let mut log2_x = exact_add_1_f64(log2_x_hi.hi, log2_x_lo);
     log2_x.lo += log2_x_hi.lo;
+    // To compute 2^(y * log2(x)), we break the exponent into 3 parts:
+    //   y * log2(x) = hi + mid + lo, where
+    //   hi is an integer
+    //   mid * 2^6 is an integer
+    //   |lo| <= 2^-7
+    // Then:
+    //   x^y = 2^(y * log2(x)) = 2^hi * 2^mid * 2^lo,
+    // In which 2^mid is obtained from a look-up table of size 2^6 = 64 elements,
+    // and 2^lo ~ 1 + lo * P(lo).
+    // Thus, we have:
+    //   hi + mid = 2^-6 * round( 2^6 * y * log2(x) )
+    // If we restrict the output such that |hi| < 512, (hi + mid) uses (9 + 6)
+    // bits, hence, if we use double precision to perform
+    //   round( 2^6 * y * log2(x))
+    // the lo part is bounded by 2^-7 + 2^(-(52 - 15)) = 2^-7 + 2^-37
+
     // In the following computations:
     //   y6  = 2^6 * y
     //   hm  = 2^6 * (hi + mid) = round(2^6 * y * log2(x)) ~ round(y6 * s)
     //   lo6 = 2^6 * lo = 2^6 * (y - (hi + mid)) = y6 * log2(x) - hm.
     let SCALE: f64 = 64.0;
-    let y6 = y * SCALE;
+    let y6 = y * SCALE; // Exact.
     let mut y6_log2_x = exact_mult_f64_27(y6, log2_x.hi);
     y6_log2_x.lo = multiply_add(y6, log2_x.lo, y6_log2_x.lo);
     // Check overflow/underflow.
     let mut scale: f64 = 1.0;
     let mut is_denorm = false;
+    // |2^(hi + mid) - exp2_hi_mid| <= ulp(exp2_hi_mid) / 2
+
+    // The fast computation for 2^hi below requires that:
+    //   |hi| < 512, or equivalently, |hm| < 512 * 2^6.
+    // This guarantees that the biased exponent:
+    //   exp_biased = (hm_i >> 6) + EXP_BIAS = hi + 1023
+    // is strictly within the normal double range:
+    //   1023 - 511 <= exp_biased <= 1023 + 511, or 512 <= exp_biased <= 1534.
+    // Hence, 2^hi is always a normal, non-zero, finite power of 2, and the
+    // multiplication upper * exp2_hi is exact and never underflows or overflows.
+    //
+    // From the edge case checks above:
+    //   2^(-54) / 1074       <= |y|       <= 1075 * 2^53, and
+    //   |log_2(1 - 2^(-53))| <= |log2(x)| <= 1074.
+    // So their product is bounded by:
+    //   2^-117 < |y * log2(x)| < 2^74.
+    //
+    // The meaningful range for y * log2(x) in double precision is:
+    //   -1075 <= y * log2(x) <= 1024.
+    // Any value > 1024 overflows, and any value < -1075 underflows.
+    //
+    // When |y * log2(x)| >= 511, we shift the exponent by an offset S:
+    //   y * log2(x) = (y * log2(x) - S) + S
+    // and multiply by scale = 2^S at the end.
+    // To ensure the shifted exponent (y * log2(x) - S) stays within [-511, 511]:
+    // - For positive range [511, 1024]:
+    //     511 - S > -511  ==>  S < 1022
+    //    1024 - S <  511  ==>  S > 513
+    // - For negative range [-1076, -511]:
+    //    -511 + S <  511  ==>  S <= 1022
+    //   -1076 + S > -511  ==>  S >= 565
+    // Combined, the shift must satisfy: 565 <= S <= 1022.
+    // We choose S = 600, which yields:
+    //   y * log2(x) - 600 in [-89, 424] for the positive range, and
+    //   y * log2(x) + 600 in [-476, 89] for the negative range,
+    // both fitting well within [-511, 511].
+    //
+    // For exponents that are completely out of range:
+    //   y * log2(x) > 1025  or  y * log2(x) < -1076,
+    // the product can be as large as 2^74, so subtracting or adding 600 * 64
+    // would still overflow a 32-bit int when computing hm_i.
+    // We return early with overflow or underflow in these cases.
+    //
+    // Alternatively, for less branching or in SIMD / vector implementations, one
+    // could clamp y6_log2_x.hi to:
+    // - UPPER_EXP_BOUND (511 * 64) for overflow, which when multiplied by
+    //   scale = 2^600 yields 2^1111 and correctly overflows.
+    // - -500 * 64 for underflow, which when multiplied by scale = 2^-600 yields
+    //   2^-1100 and correctly underflows.
+    // However, in this correctly rounded version, such clamping can cause the
+    // Ziv accuracy test to fail on the clamped exponent, unnecessarily
+    // triggering the slow accurate paths for overflow or underflow cases.
+
     let UPPER_EXP_BOUND: f64 = 32704.0;
     if FPBits_f64::get_val(&FPBits_f64::new_f64_0(y6_log2_x.hi).base.abs()) >= UPPER_EXP_BOUND {
         if op_eq(FPBits_f64::new_f64_0(y6_log2_x.hi).base.base.base.internal_sign_const_a8b5d(), Sign::POS) {
@@ -197,6 +387,12 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     let f1 = multiply_add(lo6_sq, e2, e1);
     lo_log_2_p1.lo = multiply_add(lo6_4, f1, f0);
     let mut r = quick_mult_27(exp2_mid, lo_log_2_p1);
+    // Absolute error bound for r:
+    // - Base error from exp2 stage is bounded by 0x1.0p-64.
+    // - Propagated error from log2(x):
+    //     |y| * err(log2(x)) * (2^mid * log(2)) <= |y| * 2^-73.5
+    // Dynamic error bound adapting to exponent scale |y|:
+
     let err_r = multiply_add(
         FPBits_f64::get_val(&FPBits_f64::new_f64_0(y).base.abs()),
         1.5881867761018131e-22,
@@ -268,17 +464,29 @@ pub unsafe fn pow(mut x: f64, mut y: f64) -> f64 {
     pow_accurate(x, y, is_neg, rt::f64_to_i32(e_x), idx_x, dx)
 }
 
-// Degree-5 polynomial approximation for:
-//   P(dx) ~ (log2(1 + dx) - (dx - dx^2/2 + dx^3/3)/log(2)) / dx^4
-// Generated by Sollya with:
-// > P = fpminimax((log2(1 + x) - (x - x^2/2 + x^3/3)/log(2))/x^4, 5,
-//                 [|D...|], [-2^-8, 2^-7]);
-// > dirtyinfnorm((log2(1 + x) - (x - x^2/2 + x^3/3)/log(2))/x - x^3*P,
-//                [-2^-8, 2^-7]);
-//   0x1.a643c...p-74
-// > dirtyinfnorm((log2(1 + x) - (x - x^2/2 + x^3/3)/log(2))/x^4 - P,
-//                [-2^-8, 2^-7]);
-//   0x1.b81c5...p-53
+// Reduced argument for log2(m_x):
+//   dx = r * m_x - 1.
+// The computation is exact, and -2^-8 <= dx < 2^-7.
+// Then m_x = (1 + dx) / r, and
+//   log2(m_x) = log2( (1 + dx) / r )
+//             = log2(1 + dx) - log2(r).
+
+// As analyzed in the overview comment above, we evaluate the cubic part
+// (dx * C1 + dx^2 * C2 + dx^3 * C3) accurately using DoubleDouble (n = 3)
+// and approximate higher terms with dx^4 * P(dx) to ensure relative error
+// < 2^-63 for this fast path.
+
+/// Degree-5 polynomial approximation for:
+///   P(dx) ~ (log2(1 + dx) - (dx - dx^2/2 + dx^3/3)/log(2)) / dx^4
+/// Generated by Sollya with:
+/// > P = fpminimax((log2(1 + x) - (x - x^2/2 + x^3/3)/log(2))/x^4, 5,
+///                 [|D...|], [-2^-8, 2^-7]);
+/// > dirtyinfnorm((log2(1 + x) - (x - x^2/2 + x^3/3)/log(2))/x - x^3*P,
+///                [-2^-8, 2^-7]);
+///   0x1.a643c...p-74
+/// > dirtyinfnorm((log2(1 + x) - (x - x^2/2 + x^3/3)/log(2))/x^4 - P,
+///                [-2^-8, 2^-7]);
+///   0x1.b81c5...p-53
 pub static pow_COEFFS: rt::Const<[f64; 6]> = rt::Const::new([
     -0.3606737602222408,
     0.28853900817761663,
@@ -288,12 +496,12 @@ pub static pow_COEFFS: rt::Const<[f64; 6]> = rt::Const::new([
     0.15864221285355748,
 ]);
 
-// Degree-3 polynomial approximation for (2^(lo6/64) - 1 - lo6*log(2)/64) /
-// lo6^2: Generated by Sollya with:
-//   > f = (2^(x/64) - 1 - x*log(2)/64) / x^2;
-//   > P = fpminimax(f, 5, [|D...|], [-0.5, 0.5]);
-//   > dirtyinfnorm((f - P) * x^2, [-0.5, 0.5]);
-//     0x1.1778...p-73
+/// Degree-3 polynomial approximation for (2^(lo6/64) - 1 - lo6*log(2)/64) /
+/// lo6^2: Generated by Sollya with:
+///   > f = (2^(x/64) - 1 - x*log(2)/64) / x^2;
+///   > P = fpminimax(f, 5, [|D...|], [-0.5, 0.5]);
+///   > dirtyinfnorm((f - P) * x^2, [-0.5, 0.5]);
+///     0x1.1778...p-73
 pub static pow_EXP2_COEFFS: rt::Const<[f64; 6]> = rt::Const::new([
     5.86490495505617e-05,
     2.1173137155464776e-07,

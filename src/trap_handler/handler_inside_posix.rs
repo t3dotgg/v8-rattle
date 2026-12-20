@@ -15,6 +15,28 @@ use crate::src::trap_handler::handler_outside_posix::RemoveTrapHandler;
 use crate::src::trap_handler::handler_shared::gLandingPad;
 use crate::src::trap_handler::trap_handler_internal::TrapHandlerGuard;
 
+// PLEASE READ BEFORE CHANGING THIS FILE!
+//
+// This file implements the out of bounds signal handler for
+// WebAssembly. Signal handlers are notoriously difficult to get
+// right, and getting it wrong can lead to security
+// vulnerabilities. In order to minimize this risk, here are some
+// rules to follow.
+//
+// 1. Do not introduce any new external dependencies. This file needs
+//    to be self contained so it is easy to audit everything that a
+//    signal handler might do.
+//
+// 2. Any changes must be reviewed by someone from the crash reporting
+//    or security team. See OWNERS for suggested reviewers.
+//
+// For more information, see:
+// https://docs.google.com/document/d/17y4kxuHFrVxAiuCP_FFtFA2HP5sNPsCD10KEx17Hz6M
+//
+// This file contains most of the code that actually runs in a signal handler
+// context. Some additional code is used both inside and outside the signal
+// handler. This code can be found in handler-shared.cc.
+
 pub unsafe fn IsKernelGeneratedSignal(info: *mut siginfo_t) -> bool {
     // On macOS, only `info->si_code > 0` is relevant, because macOS leaves
     // si_code at its default of 0 for signals that don’t originate in hardware.
@@ -117,6 +139,7 @@ pub unsafe fn HandleSignal(signum: i32, info: *mut siginfo_t, context: *mut rt::
             raise(signum);
         }
     }
+    // TryHandleSignal modifies context to change where we return to.
 }
 
 pub const kOobSignal: i32 = 11;

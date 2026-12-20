@@ -707,6 +707,7 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_204 {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *mut Isolate, p2: GCType, p3: GCCallbackFlags) {
         let mut jump: i32 = 0;
+        // Adding a new property to a fast-mode JSObject.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -776,6 +777,7 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_204 {
             }
             break;
         }
+        // Adding an indexed element to a fast-mode JSObject.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -845,6 +847,7 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_204 {
             }
             break;
         }
+        // Reconfiguring an existing property on a fast-mode JSObject.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -915,6 +918,7 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_204 {
             }
             break;
         }
+        // Deleting a property from a fast-mode JSObject.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -983,6 +987,7 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_204 {
             }
             break;
         }
+        // Adding a property to a dictionary-mode JSObject.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1052,6 +1057,7 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_204 {
             }
             break;
         }
+        // Deleting a property from a dictionary-mode JSObject.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1138,6 +1144,8 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_230 {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *mut Isolate, p2: GCType, p3: GCCallbackFlags) {
         let mut jump: i32 = 0;
+        // Run a single representative check in epilogue to avoid spawning 6 more
+        // "threadsafe" death-test subprocesses.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();

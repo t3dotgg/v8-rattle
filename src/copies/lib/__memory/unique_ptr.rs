@@ -11432,7 +11432,7 @@ impl __Cr_unique_ptr_Task_abff1 {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_Task_ref_7f4da(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Task_ptr_6c454(this, Self::release(__u));
+        Self::__Cr_reset_Task_ptr_6c454(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11520,7 +11520,7 @@ impl unique_ptr_DecodingState {
 
     #[inline]
     pub unsafe fn op_assign_unique_ptr_DecodingState_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_DecodingState_ptr(this, Self::release(__u));
+        Self::reset_DecodingState_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11591,7 +11591,7 @@ impl unique_ptr_ValueMirror {
 
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ValueMirror_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ValueMirror_ptr(this, Self::release(__u));
+        Self::reset_ValueMirror_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11737,7 +11737,7 @@ impl __Cr_unique_ptr_Domain_c2cac {
 impl unique_ptr_CompactionWorklists {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CompactionWorklists_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CompactionWorklists_ptr(this, Self::release(__u));
+        Self::reset_CompactionWorklists_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11760,7 +11760,7 @@ impl unique_ptr_CompactionWorklists {
 impl unique_ptr_MetricRecorder {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MetricRecorder_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MetricRecorder_ptr(this, Self::release(__u));
+        Self::reset_MetricRecorder_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11783,7 +11783,7 @@ impl unique_ptr_MetricRecorder {
 impl unique_ptr_SlotSet_SlotSetDeleter {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SlotSet_SlotSetDeleter_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SlotSet_ptr(this, Self::release(__u));
+        Self::reset_SlotSet_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         (*this).__deleter_ = *Self::get_deleter(__u);
         this
     }
@@ -11810,7 +11810,7 @@ impl unique_ptr_SlotSet_SlotSetDeleter {
 impl __Cr_unique_ptr_Local_73533 {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_Local_ref_9ed14(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Local_ptr_82d25(this, Self::release(__u));
+        Self::__Cr_reset_Local_ptr_82d25(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11832,7 +11832,7 @@ impl __Cr_unique_ptr_Local_73533 {
 impl unique_ptr_8dff {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_8dff_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_6ea35(this, Self::release(__u));
+        Self::__Cr_reset_T_6ea35(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -11840,7 +11840,7 @@ impl unique_ptr_8dff {
 impl unique_ptr_BreakIterator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_BreakIterator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_BreakIterator_ptr(this, Self::release(__u));
+        Self::reset_BreakIterator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11863,7 +11863,7 @@ impl unique_ptr_BreakIterator {
 impl unique_ptr_Calendar {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Calendar_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Calendar_ptr(this, Self::release(__u));
+        Self::reset_Calendar_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11883,7 +11883,7 @@ impl unique_ptr_Calendar {
 impl unique_ptr_PluralRules {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PluralRules_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PluralRules_ptr(this, Self::release(__u));
+        Self::reset_PluralRules_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11906,7 +11906,7 @@ impl unique_ptr_PluralRules {
 impl unique_ptr_SimpleDateFormat {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SimpleDateFormat_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SimpleDateFormat_ptr(this, Self::release(__u));
+        Self::reset_SimpleDateFormat_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11929,7 +11929,7 @@ impl unique_ptr_SimpleDateFormat {
 impl unique_ptr_TimeZone {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_TimeZone_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_TimeZone_ptr(this, Self::release(__u));
+        Self::reset_TimeZone_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11949,7 +11949,7 @@ impl unique_ptr_TimeZone {
 impl unique_ptr_UnicodeString {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_UnicodeString_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_UnicodeString_ptr(this, Self::release(__u));
+        Self::reset_UnicodeString_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -11972,7 +11972,7 @@ impl unique_ptr_UnicodeString {
 impl unique_ptr_vector_i32 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_vector_i32_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_1e675(this, Self::release(__u));
+        Self::__Cr_reset_T_1e675(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -11983,7 +11983,7 @@ impl unique_ptr_vector_unique_ptr_BreakLocation {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_BreakLocation_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_BreakLocation_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12012,7 +12012,7 @@ impl __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100 {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::__Cr_reset_vector_unique_ptr_CallFrame_ptr_61bd7(this, Self::release(__u));
+        Self::__Cr_reset_vector_unique_ptr_CallFrame_ptr_61bd7(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12047,7 +12047,7 @@ impl unique_ptr_vector_unique_ptr_DebugSymbols {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_DebugSymbols_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_DebugSymbols_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12070,7 +12070,7 @@ impl unique_ptr_vector_unique_ptr_DebugSymbols {
 impl unique_ptr_vector_unique_ptr_Location {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_vector_unique_ptr_Location_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_Location_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_Location_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12096,7 +12096,7 @@ impl unique_ptr_vector_unique_ptr_LocationRange {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_LocationRange_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_LocationRange_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12122,7 +12122,7 @@ impl unique_ptr_vector_unique_ptr_LocationRange {
 impl unique_ptr_vector_unique_ptr_Scope {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_vector_unique_ptr_Scope_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_Scope_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_Scope_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12148,7 +12148,7 @@ impl unique_ptr_vector_unique_ptr_ScriptPosition {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_ScriptPosition_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_ScriptPosition_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12177,7 +12177,7 @@ impl unique_ptr_vector_unique_ptr_ScriptPosition {
 impl unique_ptr_vector_unique_ptr_SearchMatch {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_vector_unique_ptr_SearchMatch_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_SearchMatch_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_SearchMatch_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12209,7 +12209,7 @@ impl unique_ptr_vector_unique_ptr_SearchMatch {
 impl unique_ptr_13db {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_13db_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_002f_ptr(this, Self::release(__u));
+        Self::reset_vector_002f_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12232,7 +12232,7 @@ impl unique_ptr_13db {
 impl unique_ptr_c51f {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_c51f_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_c41a_ptr(this, Self::release(__u));
+        Self::reset_vector_c41a_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12258,7 +12258,7 @@ impl unique_ptr_vector_unique_ptr_CoverageRange {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_CoverageRange_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_CoverageRange_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12284,7 +12284,7 @@ impl unique_ptr_vector_unique_ptr_CoverageRange {
 impl unique_ptr_d8fe {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_d8fe_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_FunctionCoverage_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_FunctionCoverage_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12316,7 +12316,7 @@ impl unique_ptr_d8fe {
 impl unique_ptr_61b4 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_61b4_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_PositionTickInfo_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_PositionTickInfo_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12348,7 +12348,7 @@ impl unique_ptr_61b4 {
 impl unique_ptr_vector_unique_ptr_ProfileNode {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_vector_unique_ptr_ProfileNode_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_ProfileNode_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_ProfileNode_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12374,7 +12374,7 @@ impl unique_ptr_vector_unique_ptr_ScriptCoverage {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_ScriptCoverage_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_ScriptCoverage_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12406,7 +12406,7 @@ impl unique_ptr_vector_unique_ptr_CallArgument {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_CallArgument_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_CallArgument_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12432,7 +12432,7 @@ impl __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78 {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::__Cr_reset_vector_unique_ptr_CallFrame_ptr_45022(this, Self::release(__u));
+        Self::__Cr_reset_vector_unique_ptr_CallFrame_ptr_45022(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12467,7 +12467,7 @@ impl unique_ptr_vector_unique_ptr_EntryPreview {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_EntryPreview_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_EntryPreview_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12490,7 +12490,7 @@ impl unique_ptr_vector_unique_ptr_EntryPreview {
 impl unique_ptr_f3a3 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_f3a3_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_db6f_ptr(this, Self::release(__u));
+        Self::reset_vector_db6f_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12513,7 +12513,7 @@ impl unique_ptr_f3a3 {
 impl __Cr_unique_ptr_51e9_751e9 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_51e9_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_0004_ptr(this, Self::release(__u));
+        Self::reset_vector_0004_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12536,7 +12536,7 @@ impl __Cr_unique_ptr_51e9_751e9 {
 impl unique_ptr_37ce {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_37ce_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_PropertyDescriptor_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_PropertyDescriptor_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12568,7 +12568,7 @@ impl unique_ptr_37ce {
 impl unique_ptr_1129 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_1129_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_PropertyPreview_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_PropertyPreview_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12600,7 +12600,7 @@ impl unique_ptr_vector_unique_ptr_RemoteObject {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_vector_unique_ptr_RemoteObject_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_RemoteObject_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12629,7 +12629,7 @@ impl unique_ptr_vector_unique_ptr_RemoteObject {
 impl unique_ptr_vector_unique_ptr_Domain {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_vector_unique_ptr_Domain_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_unique_ptr_Domain_ptr(this, Self::release(__u));
+        Self::reset_vector_unique_ptr_Domain_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12655,7 +12655,7 @@ impl unique_ptr_vector_unique_ptr_Domain {
 impl unique_ptr_vector_String16 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_vector_String16_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_vector_String16_ptr(this, Self::release(__u));
+        Self::reset_vector_String16_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12678,7 +12678,7 @@ impl unique_ptr_vector_String16 {
 impl unique_ptr_Duration {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Duration_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Duration_ptr(this, Self::release(__u));
+        Self::reset_Duration_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12698,7 +12698,7 @@ impl unique_ptr_Duration {
 impl unique_ptr_Instant {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Instant_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Instant_ptr(this, Self::release(__u));
+        Self::reset_Instant_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12718,7 +12718,7 @@ impl unique_ptr_Instant {
 impl unique_ptr_ParsedDate {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ParsedDate_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ParsedDate_ptr(this, Self::release(__u));
+        Self::reset_ParsedDate_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12741,7 +12741,7 @@ impl unique_ptr_ParsedDate {
 impl unique_ptr_ParsedDateTime {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ParsedDateTime_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ParsedDateTime_ptr(this, Self::release(__u));
+        Self::reset_ParsedDateTime_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12764,7 +12764,7 @@ impl unique_ptr_ParsedDateTime {
 impl unique_ptr_ParsedZonedDateTime {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ParsedZonedDateTime_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ParsedZonedDateTime_ptr(this, Self::release(__u));
+        Self::reset_ParsedZonedDateTime_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12787,7 +12787,7 @@ impl unique_ptr_ParsedZonedDateTime {
 impl unique_ptr_PlainDate {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PlainDate_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PlainDate_ptr(this, Self::release(__u));
+        Self::reset_PlainDate_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12809,7 +12809,7 @@ impl unique_ptr_PlainDate {
 impl unique_ptr_PlainDateTime {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PlainDateTime_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PlainDateTime_ptr(this, Self::release(__u));
+        Self::reset_PlainDateTime_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12832,7 +12832,7 @@ impl unique_ptr_PlainDateTime {
 impl unique_ptr_PlainMonthDay {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PlainMonthDay_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PlainMonthDay_ptr(this, Self::release(__u));
+        Self::reset_PlainMonthDay_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12855,7 +12855,7 @@ impl unique_ptr_PlainMonthDay {
 impl unique_ptr_PlainTime {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PlainTime_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PlainTime_ptr(this, Self::release(__u));
+        Self::reset_PlainTime_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12877,7 +12877,7 @@ impl unique_ptr_PlainTime {
 impl unique_ptr_PlainYearMonth {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PlainYearMonth_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PlainYearMonth_ptr(this, Self::release(__u));
+        Self::reset_PlainYearMonth_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12900,7 +12900,7 @@ impl unique_ptr_PlainYearMonth {
 impl unique_ptr_Provider {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Provider_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Provider_ptr(this, Self::release(__u));
+        Self::reset_Provider_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12926,7 +12926,7 @@ impl unique_ptr_Provider {
 impl unique_ptr_ZonedDateTime {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ZonedDateTime_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ZonedDateTime_ptr(this, Self::release(__u));
+        Self::reset_ZonedDateTime_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12949,7 +12949,7 @@ impl unique_ptr_ZonedDateTime {
 impl unique_ptr_ConvertableToTraceFormat {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ConvertableToTraceFormat_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ConvertableToTraceFormat_ptr(this, Self::release(__u));
+        Self::reset_ConvertableToTraceFormat_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12972,7 +12972,7 @@ impl unique_ptr_ConvertableToTraceFormat {
 impl unique_ptr_Global_Script {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Global_Script_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Global_Script_ptr(this, Self::release(__u));
+        Self::reset_Global_Script_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -12995,7 +12995,7 @@ impl unique_ptr_Global_Script {
 impl unique_ptr_JobHandle {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_JobHandle_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_JobHandle_ptr(this, Self::release(__u));
+        Self::reset_JobHandle_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13017,7 +13017,7 @@ impl unique_ptr_JobHandle {
 impl __Cr_unique_ptr_Platform_41566 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Platform_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Platform_ptr_060ba(this, Self::release(__u));
+        Self::__Cr_reset_Platform_ptr_060ba(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13040,7 +13040,7 @@ impl __Cr_unique_ptr_Platform_41566 {
 impl unique_ptr_ScopedBoostablePriority {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ScopedBoostablePriority_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ScopedBoostablePriority_ptr(this, Self::release(__u));
+        Self::reset_ScopedBoostablePriority_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13063,7 +13063,7 @@ impl unique_ptr_ScopedBoostablePriority {
 impl __Cr_unique_ptr_TracingController_f7ec3 {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_TracingController_ref_49e81(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_TracingController_ptr_ac03b(this, Self::release(__u));
+        Self::__Cr_reset_TracingController_ptr_ac03b(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13086,7 +13086,7 @@ impl __Cr_unique_ptr_TracingController_f7ec3 {
 impl unique_ptr_VirtualAddressSpace {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_VirtualAddressSpace_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_VirtualAddressSpace_ptr(this, Self::release(__u));
+        Self::reset_VirtualAddressSpace_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13103,7 +13103,7 @@ impl unique_ptr_VirtualAddressSpace {
 impl unique_ptr_BoundedPageAllocator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_BoundedPageAllocator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_BoundedPageAllocator_ptr(this, Self::release(__u));
+        Self::reset_BoundedPageAllocator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13126,7 +13126,7 @@ impl unique_ptr_BoundedPageAllocator {
 impl unique_ptr_RegionAllocator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_RegionAllocator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_RegionAllocator_ptr(this, Self::release(__u));
+        Self::reset_RegionAllocator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13149,7 +13149,7 @@ impl unique_ptr_RegionAllocator {
 impl unique_ptr_ScopeIterator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ScopeIterator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ScopeIterator_ptr(this, Self::release(__u));
+        Self::reset_ScopeIterator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13172,7 +13172,7 @@ impl unique_ptr_ScopeIterator {
 impl unique_ptr_SweepingState {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SweepingState_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SweepingState_ptr(this, Self::release(__u));
+        Self::reset_SweepingState_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13195,7 +13195,7 @@ impl unique_ptr_SweepingState {
 impl unique_ptr_AssemblerBuffer {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_AssemblerBuffer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_AssemblerBuffer_ptr(this, Self::release(__u));
+        Self::reset_AssemblerBuffer_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13218,7 +13218,7 @@ impl unique_ptr_AssemblerBuffer {
 impl unique_ptr_BackgroundCompileTask {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_BackgroundCompileTask_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_BackgroundCompileTask_ptr(this, Self::release(__u));
+        Self::reset_BackgroundCompileTask_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13241,7 +13241,7 @@ impl unique_ptr_BackgroundCompileTask {
 impl __Cr_unique_ptr_BackingStore_43bf7 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_BackingStore_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_BackingStore_ptr_57b89(this, Self::release(__u));
+        Self::__Cr_reset_BackingStore_ptr_57b89(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13264,7 +13264,7 @@ impl __Cr_unique_ptr_BackingStore_43bf7 {
 impl unique_ptr_CodeAddressMap {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CodeAddressMap_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CodeAddressMap_ptr(this, Self::release(__u));
+        Self::reset_CodeAddressMap_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13287,7 +13287,7 @@ impl unique_ptr_CodeAddressMap {
 impl unique_ptr_7166 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_7166_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ConservativeTracedHandlesMarkingVisitor_ptr(this, Self::release(__u));
+        Self::reset_ConservativeTracedHandlesMarkingVisitor_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13319,7 +13319,7 @@ impl unique_ptr_7166 {
 impl unique_ptr_Coverage {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Coverage_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Coverage_ptr(this, Self::release(__u));
+        Self::reset_Coverage_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13339,7 +13339,7 @@ impl unique_ptr_Coverage {
 impl unique_ptr_CpuProfile {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CpuProfile_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CpuProfile_ptr(this, Self::release(__u));
+        Self::reset_CpuProfile_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13362,7 +13362,7 @@ impl unique_ptr_CpuProfile {
 impl unique_ptr_EmbedderStackStateScope {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_EmbedderStackStateScope_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_EmbedderStackStateScope_ptr(this, Self::release(__u));
+        Self::reset_EmbedderStackStateScope_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13385,7 +13385,7 @@ impl unique_ptr_EmbedderStackStateScope {
 impl unique_ptr_GlobalSafepoint {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_GlobalSafepoint_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_GlobalSafepoint_ptr(this, Self::release(__u));
+        Self::reset_GlobalSafepoint_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13408,7 +13408,7 @@ impl unique_ptr_GlobalSafepoint {
 impl unique_ptr_AllocationTrackerForDebugging {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_AllocationTrackerForDebugging_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_AllocationTrackerForDebugging_ptr(this, Self::release(__u));
+        Self::reset_AllocationTrackerForDebugging_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13437,7 +13437,7 @@ impl unique_ptr_AllocationTrackerForDebugging {
 impl unique_ptr_HeapProfiler {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_HeapProfiler_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_HeapProfiler_ptr(this, Self::release(__u));
+        Self::reset_HeapProfiler_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13463,7 +13463,7 @@ impl unique_ptr_HeapProfilerNativeMoveListener {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_HeapProfilerNativeMoveListener_ptr(this, Self::release(__u));
+        Self::reset_HeapProfilerNativeMoveListener_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13486,7 +13486,7 @@ impl unique_ptr_HeapProfilerNativeMoveListener {
 impl unique_ptr_HeapSnapshot {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_HeapSnapshot_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_HeapSnapshot_ptr(this, Self::release(__u));
+        Self::reset_HeapSnapshot_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13509,7 +13509,7 @@ impl unique_ptr_HeapSnapshot {
 impl unique_ptr_CanonicalHandlesMap {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CanonicalHandlesMap_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CanonicalHandlesMap_ptr(this, Self::release(__u));
+        Self::reset_CanonicalHandlesMap_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13535,7 +13535,7 @@ impl unique_ptr_CanonicalHandlesMap {
 impl unique_ptr_JitLogger {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_JitLogger_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_JitLogger_ptr(this, Self::release(__u));
+        Self::reset_JitLogger_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13557,7 +13557,7 @@ impl unique_ptr_JitLogger {
 impl unique_ptr_LazyCompileDispatcher {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_LazyCompileDispatcher_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_LazyCompileDispatcher_ptr(this, Self::release(__u));
+        Self::reset_LazyCompileDispatcher_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13580,7 +13580,7 @@ impl unique_ptr_LazyCompileDispatcher {
 impl unique_ptr_LogFile {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_LogFile_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_LogFile_ptr(this, Self::release(__u));
+        Self::reset_LogFile_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13600,7 +13600,7 @@ impl unique_ptr_LogFile {
 impl unique_ptr_LowLevelLogger {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_LowLevelLogger_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_LowLevelLogger_ptr(this, Self::release(__u));
+        Self::reset_LowLevelLogger_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13623,7 +13623,7 @@ impl unique_ptr_LowLevelLogger {
 impl unique_ptr_MainMarkingVisitor {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MainMarkingVisitor_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MainMarkingVisitor_ptr(this, Self::release(__u));
+        Self::reset_MainMarkingVisitor_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13646,7 +13646,7 @@ impl unique_ptr_MainMarkingVisitor {
 impl unique_ptr_MarkingBarrier {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MarkingBarrier_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MarkingBarrier_ptr(this, Self::release(__u));
+        Self::reset_MarkingBarrier_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13669,7 +13669,7 @@ impl unique_ptr_MarkingBarrier {
 impl unique_ptr_MarkingWorklists {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MarkingWorklists_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MarkingWorklists_ptr(this, Self::release(__u));
+        Self::reset_MarkingWorklists_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13692,7 +13692,7 @@ impl unique_ptr_MarkingWorklists {
 impl __Cr_unique_ptr_Local_3566e {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_Local_ref_b63d2(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Local_ptr_9d447(this, Self::release(__u));
+        Self::__Cr_reset_Local_ptr_9d447(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13715,7 +13715,7 @@ impl __Cr_unique_ptr_Local_3566e {
 impl unique_ptr_MemoryPool {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MemoryPool_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MemoryPool_ptr(this, Self::release(__u));
+        Self::reset_MemoryPool_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13738,7 +13738,7 @@ impl unique_ptr_MemoryPool {
 impl unique_ptr_MemoryReducerBase {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MemoryReducerBase_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MemoryReducerBase_ptr(this, Self::release(__u));
+        Self::reset_MemoryReducerBase_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13761,7 +13761,7 @@ impl unique_ptr_MemoryReducerBase {
 impl unique_ptr_ObjectIterator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ObjectIterator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ObjectIterator_ptr(this, Self::release(__u));
+        Self::reset_ObjectIterator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13784,7 +13784,7 @@ impl unique_ptr_ObjectIterator {
 impl unique_ptr_OptimizingCompileTaskExecutor {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_OptimizingCompileTaskExecutor_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_OptimizingCompileTaskExecutor_ptr(this, Self::release(__u));
+        Self::reset_OptimizingCompileTaskExecutor_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13807,7 +13807,7 @@ impl unique_ptr_OptimizingCompileTaskExecutor {
 impl unique_ptr_PerfBasicLogger {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PerfBasicLogger_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PerfBasicLogger_ptr(this, Self::release(__u));
+        Self::reset_PerfBasicLogger_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13830,7 +13830,7 @@ impl unique_ptr_PerfBasicLogger {
 impl unique_ptr_PerfJitLogger {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PerfJitLogger_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PerfJitLogger_ptr(this, Self::release(__u));
+        Self::reset_PerfJitLogger_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13853,7 +13853,7 @@ impl unique_ptr_PerfJitLogger {
 impl unique_ptr_PersistentHandles {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PersistentHandles_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PersistentHandles_ptr(this, Self::release(__u));
+        Self::reset_PersistentHandles_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13876,7 +13876,7 @@ impl unique_ptr_PersistentHandles {
 impl unique_ptr_Profiler {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Profiler_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Profiler_ptr(this, Self::release(__u));
+        Self::reset_Profiler_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13896,7 +13896,7 @@ impl unique_ptr_Profiler {
 impl unique_ptr_ReadOnlyArtifacts {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ReadOnlyArtifacts_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ReadOnlyArtifacts_ptr(this, Self::release(__u));
+        Self::reset_ReadOnlyArtifacts_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13919,7 +13919,7 @@ impl unique_ptr_ReadOnlyArtifacts {
 impl unique_ptr_ReadOnlyHeap {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ReadOnlyHeap_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ReadOnlyHeap_ptr(this, Self::release(__u));
+        Self::reset_ReadOnlyHeap_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13942,7 +13942,7 @@ impl unique_ptr_ReadOnlyHeap {
 impl unique_ptr_SharedObjectConveyorHandles {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SharedObjectConveyorHandles_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SharedObjectConveyorHandles_ptr(this, Self::release(__u));
+        Self::reset_SharedObjectConveyorHandles_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13965,7 +13965,7 @@ impl unique_ptr_SharedObjectConveyorHandles {
 impl unique_ptr_SharedReadOnlySpace {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SharedReadOnlySpace_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SharedReadOnlySpace_ptr(this, Self::release(__u));
+        Self::reset_SharedReadOnlySpace_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -13988,7 +13988,7 @@ impl unique_ptr_SharedReadOnlySpace {
 impl unique_ptr_StringForwardingTable {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_StringForwardingTable_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_StringForwardingTable_ptr(this, Self::release(__u));
+        Self::reset_StringForwardingTable_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14011,7 +14011,7 @@ impl unique_ptr_StringForwardingTable {
 impl unique_ptr_StringTable {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_StringTable_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_StringTable_ptr(this, Self::release(__u));
+        Self::reset_StringTable_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14034,7 +14034,7 @@ impl unique_ptr_StringTable {
 impl __Cr_unique_ptr_Data_995ad {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_Data_ref_233a7(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Data_ptr_e62c9(this, Self::release(__u));
+        Self::__Cr_reset_Data_ptr_e62c9(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14057,7 +14057,7 @@ impl __Cr_unique_ptr_Data_995ad {
 impl unique_ptr_Ticker {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Ticker_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Ticker_ptr(this, Self::release(__u));
+        Self::reset_Ticker_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14077,7 +14077,7 @@ impl unique_ptr_Ticker {
 impl unique_ptr_UnoptimizedCompilationJob {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_UnoptimizedCompilationJob_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_UnoptimizedCompilationJob_ptr(this, Self::release(__u));
+        Self::reset_UnoptimizedCompilationJob_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14100,7 +14100,7 @@ impl unique_ptr_UnoptimizedCompilationJob {
 impl __Cr_unique_ptr_Local_e0e41 {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_Local_ref_70cdc(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Local_ptr_bfa65(this, Self::release(__u));
+        Self::__Cr_reset_Local_ptr_bfa65(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14126,7 +14126,7 @@ impl unique_ptr_YoungGenerationMarkingVisitor_0 {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_YoungGenerationMarkingVisitor_0_ptr(this, Self::release(__u));
+        Self::reset_YoungGenerationMarkingVisitor_0_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14152,7 +14152,7 @@ impl unique_ptr_YoungGenerationMarkingVisitor_0 {
 impl __Cr_unique_ptr_7f51_77f51 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_7f51_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_YoungGenerationRememberedSetsMarkingWorklist_ptr(this, Self::release(__u));
+        Self::reset_YoungGenerationRememberedSetsMarkingWorklist_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14184,7 +14184,7 @@ impl __Cr_unique_ptr_7f51_77f51 {
 impl unique_ptr_YoungPendingAllocations {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_YoungPendingAllocations_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_YoungPendingAllocations_ptr(this, Self::release(__u));
+        Self::reset_YoungPendingAllocations_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14207,7 +14207,7 @@ impl unique_ptr_YoungPendingAllocations {
 impl unique_ptr_BaselineBatchCompilerJob {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_BaselineBatchCompilerJob_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_BaselineBatchCompilerJob_ptr(this, Self::release(__u));
+        Self::reset_BaselineBatchCompilerJob_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14230,7 +14230,7 @@ impl unique_ptr_BaselineBatchCompilerJob {
 impl unique_ptr_BytecodeOffsetIterator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_BytecodeOffsetIterator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_BytecodeOffsetIterator_ptr(this, Self::release(__u));
+        Self::reset_BytecodeOffsetIterator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14253,7 +14253,7 @@ impl unique_ptr_BytecodeOffsetIterator {
 impl unique_ptr_ConcurrentBaselineCompiler {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ConcurrentBaselineCompiler_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ConcurrentBaselineCompiler_ptr(this, Self::release(__u));
+        Self::reset_ConcurrentBaselineCompiler_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14276,7 +14276,7 @@ impl unique_ptr_ConcurrentBaselineCompiler {
 impl __Cr_unique_ptr_8f9f_18f9f {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_8f9f_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CodeAssemblerExceptionHandlerLabel_ptr(this, Self::release(__u));
+        Self::reset_CodeAssemblerExceptionHandlerLabel_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14308,7 +14308,7 @@ impl __Cr_unique_ptr_8f9f_18f9f {
 impl unique_ptr_CodeGenerator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CodeGenerator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CodeGenerator_ptr(this, Self::release(__u));
+        Self::reset_CodeGenerator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14331,7 +14331,7 @@ impl unique_ptr_CodeGenerator {
 impl unique_ptr_TurbofanPipelineStatistics {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_TurbofanPipelineStatistics_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_TurbofanPipelineStatistics_ptr(this, Self::release(__u));
+        Self::reset_TurbofanPipelineStatistics_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14354,7 +14354,7 @@ impl unique_ptr_TurbofanPipelineStatistics {
 impl unique_ptr_PrototypeAssignments {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PrototypeAssignments_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PrototypeAssignments_ptr(this, Self::release(__u));
+        Self::reset_PrototypeAssignments_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14377,7 +14377,7 @@ impl unique_ptr_PrototypeAssignments {
 impl __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_KnownNodeAspects_Deleter_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_KnownNodeAspects_ptr(this, Self::release(__u));
+        Self::reset_KnownNodeAspects_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14405,7 +14405,7 @@ impl __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter> {
 impl unique_ptr_MaglevCodeGenerator {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MaglevCodeGenerator_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MaglevCodeGenerator_ptr(this, Self::release(__u));
+        Self::reset_MaglevCodeGenerator_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14428,7 +14428,7 @@ impl unique_ptr_MaglevCodeGenerator {
 impl unique_ptr_MaglevCompilationJob {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MaglevCompilationJob_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MaglevCompilationJob_ptr(this, Self::release(__u));
+        Self::reset_MaglevCompilationJob_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14451,7 +14451,7 @@ impl unique_ptr_MaglevCompilationJob {
 impl unique_ptr_BytecodeSequenceNode {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_BytecodeSequenceNode_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_BytecodeSequenceNode_ptr(this, Self::release(__u));
+        Self::reset_BytecodeSequenceNode_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14474,7 +14474,7 @@ impl unique_ptr_BytecodeSequenceNode {
 impl unique_ptr_RegExpMacroAssembler {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_RegExpMacroAssembler_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_RegExpMacroAssembler_ptr(this, Self::release(__u));
+        Self::reset_RegExpMacroAssembler_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14497,7 +14497,7 @@ impl unique_ptr_RegExpMacroAssembler {
 impl unique_ptr_CompilationUnitBuilder {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CompilationUnitBuilder_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CompilationUnitBuilder_ptr(this, Self::release(__u));
+        Self::reset_CompilationUnitBuilder_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14520,7 +14520,7 @@ impl unique_ptr_CompilationUnitBuilder {
 impl unique_ptr_DebugSideTableBuilder {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_DebugSideTableBuilder_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_DebugSideTableBuilder_ptr(this, Self::release(__u));
+        Self::reset_DebugSideTableBuilder_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14543,7 +14543,7 @@ impl unique_ptr_DebugSideTableBuilder {
 impl unique_ptr_AssumptionsJournal {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_AssumptionsJournal_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_AssumptionsJournal_ptr(this, Self::release(__u));
+        Self::reset_AssumptionsJournal_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14566,7 +14566,7 @@ impl unique_ptr_AssumptionsJournal {
 impl unique_ptr_AsyncCompileJob {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_AsyncCompileJob_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_AsyncCompileJob_ptr(this, Self::release(__u));
+        Self::reset_AsyncCompileJob_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14589,7 +14589,7 @@ impl unique_ptr_AsyncCompileJob {
 impl unique_ptr_CompilationEventCallback {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CompilationEventCallback_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CompilationEventCallback_ptr(this, Self::release(__u));
+        Self::reset_CompilationEventCallback_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14612,7 +14612,7 @@ impl unique_ptr_CompilationEventCallback {
 impl unique_ptr_CompilationState {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CompilationState_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CompilationState_ptr(this, Self::release(__u));
+        Self::reset_CompilationState_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14635,7 +14635,7 @@ impl unique_ptr_CompilationState {
 impl unique_ptr_DebugInfo {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_DebugInfo_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_DebugInfo_ptr(this, Self::release(__u));
+        Self::reset_DebugInfo_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14657,7 +14657,7 @@ impl unique_ptr_DebugInfo {
 impl unique_ptr_DebugSideTable {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_DebugSideTable_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_DebugSideTable_ptr(this, Self::release(__u));
+        Self::reset_DebugSideTable_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14683,7 +14683,7 @@ impl unique_ptr_LiftoffFrameDescriptionForDeopt {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_LiftoffFrameDescriptionForDeopt_ptr(this, Self::release(__u));
+        Self::reset_LiftoffFrameDescriptionForDeopt_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14709,7 +14709,7 @@ impl unique_ptr_LiftoffFrameDescriptionForDeopt {
 impl unique_ptr_NamesProvider {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_NamesProvider_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_NamesProvider_ptr(this, Self::release(__u));
+        Self::reset_NamesProvider_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14732,7 +14732,7 @@ impl unique_ptr_NamesProvider {
 impl unique_ptr_OffsetsProvider {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_OffsetsProvider_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_OffsetsProvider_ptr(this, Self::release(__u));
+        Self::reset_OffsetsProvider_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14755,7 +14755,7 @@ impl unique_ptr_OffsetsProvider {
 impl unique_ptr_ProfileInformation {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ProfileInformation_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ProfileInformation_ptr(this, Self::release(__u));
+        Self::reset_ProfileInformation_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14778,7 +14778,7 @@ impl unique_ptr_ProfileInformation {
 impl unique_ptr_StackMemory {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_StackMemory_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_StackMemory_ptr(this, Self::release(__u));
+        Self::reset_StackMemory_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14801,7 +14801,7 @@ impl unique_ptr_StackMemory {
 impl unique_ptr_StreamingProcessor {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_StreamingProcessor_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_StreamingProcessor_ptr(this, Self::release(__u));
+        Self::reset_StreamingProcessor_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14824,7 +14824,7 @@ impl unique_ptr_StreamingProcessor {
 impl unique_ptr_WasmCode {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_WasmCode_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_WasmCode_ptr(this, Self::release(__u));
+        Self::reset_WasmCode_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14844,7 +14844,7 @@ impl unique_ptr_WasmCode {
 impl unique_ptr_WasmFunctionCoverageData {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_WasmFunctionCoverageData_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_WasmFunctionCoverageData_ptr(this, Self::release(__u));
+        Self::reset_WasmFunctionCoverageData_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14867,7 +14867,7 @@ impl unique_ptr_WasmFunctionCoverageData {
 impl unique_ptr_WasmModuleSourceMap {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_WasmModuleSourceMap_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_WasmModuleSourceMap_ptr(this, Self::release(__u));
+        Self::reset_WasmModuleSourceMap_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14890,7 +14890,7 @@ impl unique_ptr_WasmModuleSourceMap {
 impl unique_ptr_DomainDispatcher {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_DomainDispatcher_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_DomainDispatcher_ptr(this, Self::release(__u));
+        Self::reset_DomainDispatcher_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14913,7 +14913,7 @@ impl unique_ptr_DomainDispatcher {
 impl unique_ptr_Serializable {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Serializable_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Serializable_ptr(this, Self::release(__u));
+        Self::reset_Serializable_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14936,7 +14936,7 @@ impl unique_ptr_Serializable {
 impl unique_ptr_DisassemblyCollectorImpl {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_DisassemblyCollectorImpl_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_DisassemblyCollectorImpl_ptr(this, Self::release(__u));
+        Self::reset_DisassemblyCollectorImpl_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14959,7 +14959,7 @@ impl unique_ptr_DisassemblyCollectorImpl {
 impl unique_ptr_StringBuffer {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_StringBuffer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_StringBuffer_ptr(this, Self::release(__u));
+        Self::reset_StringBuffer_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -14982,7 +14982,7 @@ impl unique_ptr_StringBuffer {
 impl unique_ptr_V8Inspector {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_V8Inspector_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_V8Inspector_ptr(this, Self::release(__u));
+        Self::reset_V8Inspector_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15005,7 +15005,7 @@ impl unique_ptr_V8Inspector {
 impl __Cr_unique_ptr_Inspectable_231ba {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Inspectable_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Inspectable_ptr_ef9f6(this, Self::release(__u));
+        Self::__Cr_reset_Inspectable_ptr_ef9f6(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15028,7 +15028,7 @@ impl __Cr_unique_ptr_Inspectable_231ba {
 impl unique_ptr_V8Regex {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_V8Regex_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_V8Regex_ptr(this, Self::release(__u));
+        Self::reset_V8Regex_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15054,7 +15054,7 @@ impl unique_ptr_V8Regex {
 impl unique_ptr_V8StackTraceImpl {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_V8StackTraceImpl_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_V8StackTraceImpl_ptr(this, Self::release(__u));
+        Self::reset_V8StackTraceImpl_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15077,7 +15077,7 @@ impl unique_ptr_V8StackTraceImpl {
 impl unique_ptr_WrapOptions {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_WrapOptions_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_WrapOptions_ptr(this, Self::release(__u));
+        Self::reset_WrapOptions_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15100,7 +15100,7 @@ impl unique_ptr_WrapOptions {
 impl unique_ptr_Location {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Location_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Location_ptr(this, Self::release(__u));
+        Self::reset_Location_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15120,7 +15120,7 @@ impl unique_ptr_Location {
 impl unique_ptr_LocationRange {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_LocationRange_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_LocationRange_ptr(this, Self::release(__u));
+        Self::reset_LocationRange_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15143,7 +15143,7 @@ impl unique_ptr_LocationRange {
 impl unique_ptr_Scope {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Scope_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Scope_ptr(this, Self::release(__u));
+        Self::reset_Scope_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15163,7 +15163,7 @@ impl unique_ptr_Scope {
 impl unique_ptr_ScriptPosition {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ScriptPosition_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ScriptPosition_ptr(this, Self::release(__u));
+        Self::reset_ScriptPosition_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15186,7 +15186,7 @@ impl unique_ptr_ScriptPosition {
 impl unique_ptr_WasmDisassemblyChunk {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_WasmDisassemblyChunk_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_WasmDisassemblyChunk_ptr(this, Self::release(__u));
+        Self::reset_WasmDisassemblyChunk_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15209,7 +15209,7 @@ impl unique_ptr_WasmDisassemblyChunk {
 impl unique_ptr_DictionaryValue {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_DictionaryValue_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_DictionaryValue_ptr(this, Self::release(__u));
+        Self::reset_DictionaryValue_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15232,7 +15232,7 @@ impl unique_ptr_DictionaryValue {
 impl unique_ptr_SamplingHeapProfile {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SamplingHeapProfile_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SamplingHeapProfile_ptr(this, Self::release(__u));
+        Self::reset_SamplingHeapProfile_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15255,7 +15255,7 @@ impl unique_ptr_SamplingHeapProfile {
 impl unique_ptr_SamplingHeapProfileNode {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SamplingHeapProfileNode_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SamplingHeapProfileNode_ptr(this, Self::release(__u));
+        Self::reset_SamplingHeapProfileNode_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15278,7 +15278,7 @@ impl unique_ptr_SamplingHeapProfileNode {
 impl unique_ptr_SamplingHeapProfileSample {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SamplingHeapProfileSample_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SamplingHeapProfileSample_ptr(this, Self::release(__u));
+        Self::reset_SamplingHeapProfileSample_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15301,7 +15301,7 @@ impl unique_ptr_SamplingHeapProfileSample {
 impl unique_ptr_ListValue {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ListValue_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ListValue_ptr(this, Self::release(__u));
+        Self::reset_ListValue_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15323,7 +15323,7 @@ impl unique_ptr_ListValue {
 impl unique_ptr_Object {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Object_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Object_ptr(this, Self::release(__u));
+        Self::reset_Object_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15343,7 +15343,7 @@ impl unique_ptr_Object {
 impl unique_ptr_CoverageRange {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CoverageRange_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CoverageRange_ptr(this, Self::release(__u));
+        Self::reset_CoverageRange_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15366,7 +15366,7 @@ impl unique_ptr_CoverageRange {
 impl unique_ptr_FunctionCoverage {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_FunctionCoverage_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_FunctionCoverage_ptr(this, Self::release(__u));
+        Self::reset_FunctionCoverage_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15389,7 +15389,7 @@ impl unique_ptr_FunctionCoverage {
 impl unique_ptr_PositionTickInfo {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PositionTickInfo_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PositionTickInfo_ptr(this, Self::release(__u));
+        Self::reset_PositionTickInfo_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15412,7 +15412,7 @@ impl unique_ptr_PositionTickInfo {
 impl unique_ptr_Profile {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Profile_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Profile_ptr(this, Self::release(__u));
+        Self::reset_Profile_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15432,7 +15432,7 @@ impl unique_ptr_Profile {
 impl unique_ptr_ProfileNode {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ProfileNode_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ProfileNode_ptr(this, Self::release(__u));
+        Self::reset_ProfileNode_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15455,7 +15455,7 @@ impl unique_ptr_ProfileNode {
 impl unique_ptr_TerminateExecutionCallback {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_TerminateExecutionCallback_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_TerminateExecutionCallback_ptr(this, Self::release(__u));
+        Self::reset_TerminateExecutionCallback_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15481,7 +15481,7 @@ impl unique_ptr_TerminateExecutionCallback {
 impl unique_ptr_CallArgument {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CallArgument_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CallArgument_ptr(this, Self::release(__u));
+        Self::reset_CallArgument_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15504,7 +15504,7 @@ impl unique_ptr_CallArgument {
 impl __Cr_unique_ptr_CallFrame_2b440 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CallFrame_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_CallFrame_ptr_3a08a(this, Self::release(__u));
+        Self::__Cr_reset_CallFrame_ptr_3a08a(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15536,7 +15536,7 @@ impl __Cr_unique_ptr_CallFrame_2b440 {
 impl unique_ptr_CustomPreview {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CustomPreview_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CustomPreview_ptr(this, Self::release(__u));
+        Self::reset_CustomPreview_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15559,7 +15559,7 @@ impl unique_ptr_CustomPreview {
 impl __Cr_unique_ptr_DeepSerializedValue_2f7ec {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_DeepSerializedValue_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_DeepSerializedValue_ptr_2d025(this, Self::release(__u));
+        Self::__Cr_reset_DeepSerializedValue_ptr_2d025(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15591,7 +15591,7 @@ impl __Cr_unique_ptr_DeepSerializedValue_2f7ec {
 impl unique_ptr_EntryPreview {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_EntryPreview_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_EntryPreview_ptr(this, Self::release(__u));
+        Self::reset_EntryPreview_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15614,7 +15614,7 @@ impl unique_ptr_EntryPreview {
 impl unique_ptr_ExceptionDetails {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ExceptionDetails_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ExceptionDetails_ptr(this, Self::release(__u));
+        Self::reset_ExceptionDetails_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15637,7 +15637,7 @@ impl unique_ptr_ExceptionDetails {
 impl unique_ptr_ObjectPreview {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ObjectPreview_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ObjectPreview_ptr(this, Self::release(__u));
+        Self::reset_ObjectPreview_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15660,7 +15660,7 @@ impl unique_ptr_ObjectPreview {
 impl unique_ptr_PropertyPreview {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_PropertyPreview_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_PropertyPreview_ptr(this, Self::release(__u));
+        Self::reset_PropertyPreview_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15683,7 +15683,7 @@ impl unique_ptr_PropertyPreview {
 impl __Cr_unique_ptr_RemoteObject_46b3c {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_RemoteObject_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_RemoteObject_ptr_2c65f(this, Self::release(__u));
+        Self::__Cr_reset_RemoteObject_ptr_2c65f(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15706,7 +15706,7 @@ impl __Cr_unique_ptr_RemoteObject_46b3c {
 impl unique_ptr_SerializationOptions {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SerializationOptions_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SerializationOptions_ptr(this, Self::release(__u));
+        Self::reset_SerializationOptions_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15729,7 +15729,7 @@ impl unique_ptr_SerializationOptions {
 impl __Cr_unique_ptr_StackTrace_d8333 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_StackTrace_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_StackTrace_ptr(this, Self::release(__u));
+        Self::reset_StackTrace_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15752,7 +15752,7 @@ impl __Cr_unique_ptr_StackTrace_d8333 {
 impl __Cr_unique_ptr_StackTraceId_8b5b0 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_StackTraceId_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_StackTraceId_ptr(this, Self::release(__u));
+        Self::reset_StackTraceId_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -15775,7 +15775,7 @@ impl __Cr_unique_ptr_StackTraceId_8b5b0 {
 impl unique_ptr_Value {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Value_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Value_ptr(this, Self::release(__u));
+        Self::reset_Value_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -23745,7 +23745,7 @@ impl unique_ptr_OptimizingCompileTaskState_array {
         this: *mut Self,
         __u: *mut Self,
     ) -> *mut Self {
-        Self::reset_OptimizingCompileTaskState_ptr_0(this, Self::__Cr_release_abd2b(__u));
+        Self::reset_OptimizingCompileTaskState_ptr_0(this, Self::__Cr_release_abd2b(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 

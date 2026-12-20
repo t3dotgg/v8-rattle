@@ -132,15 +132,15 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     0
 }
 
-// Use the JavaScript API to generate a WebAssembly module.
-//
-// |bytes| contains the binary format for the following module:
-//
-//     (func (export "add") (param i32 i32) (result i32)
-//       get_local 0
-//       get_local 1
-//       i32.add)
-//
+/// Use the JavaScript API to generate a WebAssembly module.
+///
+/// |bytes| contains the binary format for the following module:
+///
+///     (func (export "add") (param i32 i32) (result i32)
+///       get_local 0
+///       get_local 1
+///       i32.add)
+///
 pub static main__csource: rt::Const<[i8; 487]> = rt::Const::new(unsafe {
     rt::chars(b"\n        let bytes = new Uint8Array([\n          0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x07, 0x01,\n          0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f, 0x03, 0x02, 0x01, 0x00, 0x07,\n          0x07, 0x01, 0x03, 0x61, 0x64, 0x64, 0x00, 0x00, 0x0a, 0x09, 0x01,\n          0x07, 0x00, 0x20, 0x00, 0x20, 0x01, 0x6a, 0x0b\n        ]);\n        let module = new WebAssembly.Module(bytes);\n        let instance = new WebAssembly.Instance(module);\n        instance.exports.add(3, 4);\n      ")
 });

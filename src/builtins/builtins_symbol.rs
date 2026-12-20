@@ -25,15 +25,23 @@ use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_String__Undefined};
 use crate::src::roots::roots::{ReadOnlyRoots, root_index};
 
+// -----------------------------------------------------------------------------
+// https://tc39.es/ecma262/#sec-symbol-objects
+
+// -----------------------------------------------------------------------------
+// https://tc39.es/ecma262/#sec-symbol-objects
+
+/// https://tc39.es/ecma262/#sec-symbol-constructor
 pub unsafe fn Builtin_Impl_SymbolConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Construct]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotConstructor,
                     FactoryBase::<Factory>::internal_Symbol_string_797b6(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -54,12 +62,12 @@ pub unsafe fn Builtin_Impl_SymbolConstructor(args: BuiltinArguments, isolate: *m
     ));
     let mut description = args.atOrUndefined(isolate, 1);
     if !IsUndefined(description.internal_op_deref_const_2e33d()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if !Object::ToString_Object_Handle(isolate, description)
             .internal_To_T_const_80_6436d::<Object>(&raw mut description)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
         Symbol::set_description(
@@ -78,19 +86,24 @@ pub unsafe fn Builtin_Impl_SymbolConstructor(args: BuiltinArguments, isolate: *m
 
 impl CppBuiltin {
     pub unsafe fn SymbolConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // -----------------------------------------------------------------------------
+        // https://tc39.es/ecma262/#sec-symbol-objects
+
+        // https://tc39.es/ecma262/#sec-symbol-constructor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SymbolConstructor(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma262/#sec-symbol.for
 pub unsafe fn Builtin_Impl_SymbolFor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let key_obj = args.atOrUndefined(isolate, 1);
     let mut key = Handle::<String_>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, key_obj).internal_To_T_const_80_722a3(&raw mut key) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -103,20 +116,22 @@ pub unsafe fn Builtin_Impl_SymbolFor(args: BuiltinArguments, isolate: *mut Isola
 
 impl CppBuiltin {
     pub unsafe fn SymbolFor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma262/#sec-symbol.for
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SymbolFor(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma262/#sec-symbol.keyfor
 pub unsafe fn Builtin_Impl_SymbolKeyFor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let obj = args.atOrUndefined(isolate, 1);
     if !IsSymbol(obj.internal_op_deref_const_2e33d()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_Object(Isolate::factory(isolate__), message_template::kSymbolKeyFor, obj)
+                Factory::NewTypeError_Handle_Object(Isolate::factory(isolate_2), message_template::kSymbolKeyFor, obj)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -143,6 +158,7 @@ pub unsafe fn Builtin_Impl_SymbolKeyFor(args: BuiltinArguments, isolate: *mut Is
 
 impl CppBuiltin {
     pub unsafe fn SymbolKeyFor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma262/#sec-symbol.keyfor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SymbolKeyFor(args, isolate).base.ptr()
     }

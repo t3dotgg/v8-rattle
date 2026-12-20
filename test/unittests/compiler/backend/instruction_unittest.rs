@@ -95,7 +95,7 @@ pub unsafe fn Contains(
     false
 }
 
-// A testing helper for the register code abstraction.
+/// A testing helper for the register code abstraction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionTester {
@@ -1661,14 +1661,16 @@ impl InstructionTest_PrepareInsertAfter_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[r1, r0, r2, r0, d1, d0, d2, d0] as *const [InstructionOperand; 8]
-                        as *const InstructionOperand,
+                    __begin_: &[
+                        r1, /* r1 <- r0 */ r0, r2, /* r2 <- r0 */ r0, d1, /* d1 <- d0 */ d0, d2,
+                        /* d2 <- d0 */ d0,
+                    ] as *const [InstructionOperand; 8] as *const InstructionOperand,
                     __size_: 8,
                 },
             );
             let _moves = rt::guard(moves);
             let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, moves);
-            let mut m1 = MoveOperands::new(r1, r2);
+            let mut m1 = MoveOperands::new(r1, r2); // r2 <- r1
             ParallelMove::PrepareInsertAfter(pm, &raw mut m1, &raw mut to_eliminate);
             rt::check!(
                 InstructionOperand::Equals(MoveOperands::source(&raw mut m1), &raw const r0),
@@ -1680,7 +1682,7 @@ impl InstructionTest_PrepareInsertAfter_Test {
                 V8_Fatal,
                 c"Contains(&to_eliminate, r2, r0)"
             );
-            let mut m2 = MoveOperands::new(d1, d2);
+            let mut m2 = MoveOperands::new(d1, d2); // d2 <- d1
             ParallelMove::PrepareInsertAfter(pm, &raw mut m2, &raw mut to_eliminate);
             rt::check!(
                 InstructionOperand::Equals(MoveOperands::source(&raw mut m2), &raw const d0),
@@ -1707,15 +1709,19 @@ impl InstructionTest_PrepareInsertAfter_Test {
                 vector_InstructionOperand::__Cr_ctor_T_494ed(
                     moves,
                     initializer_list::<InstructionOperand> {
-                        __begin_: &[s0.base.base, s2.base.base, s1.base.base, s2.base.base]
-                            as *const [InstructionOperand; 4]
+                        __begin_: &[
+                            s0.base.base,
+                            /* s0 <- s2 */ s2.base.base,
+                            s1.base.base,
+                            /* s1 <- s2 */ s2.base.base,
+                        ] as *const [InstructionOperand; 4]
                             as *const InstructionOperand,
                         __size_: 4,
                     },
                 );
                 let _moves_2 = rt::guard(moves);
                 let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, moves);
-                let mut m1 = MoveOperands::new(d1, d0);
+                let mut m1 = MoveOperands::new(d1, d0); // d0 <- d1
                 ParallelMove::PrepareInsertAfter(pm, &raw mut m1, &raw mut to_eliminate);
                 rt::check!(
                     Contains(&raw const to_eliminate, &raw const s0.base.base, &raw const s2.base.base),
@@ -1757,7 +1763,7 @@ impl InstructionTest_PrepareInsertAfter_Test {
                     __size_: 2,
                 },
             );
-            let _moves_3 = rt::guard(moves);
+            let _moves_3 = rt::guard(moves); // q1 <- q0
             for i in 0..kSimd128Slots {
                 let narrow_slot =
                     AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord32, i).base.base;
@@ -1765,7 +1771,7 @@ impl InstructionTest_PrepareInsertAfter_Test {
                 vector_InstructionOperand::__Cr_push_back_T_7444b(moves, r0);
             }
             let pm = InstructionTest::CreateParallelMove(this as *mut InstructionTest, moves);
-            let mut m_wide = MoveOperands::new(q1, s128_top);
+            let mut m_wide = MoveOperands::new(q1, s128_top); // [stack:top|s128] <- q1
             ParallelMove::PrepareInsertAfter(pm, &raw mut m_wide, &raw mut to_eliminate);
             rt::check!(
                 InstructionOperand::Equals(MoveOperands::source(&raw mut m_wide), &raw const q0),
@@ -1941,7 +1947,7 @@ impl InstructionCodegenTest_InstructionBasic_Test {
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         for i in 0..10i32 {
-            InstructionTester::Int32Constant(R, i);
+            InstructionTester::Int32Constant(R, i); // Add some nodes to the graph.
         }
         let mut last = Schedule::start(&raw mut (*R).schedule);
         for _ in 0..5i32 {
@@ -2707,11 +2713,11 @@ impl InstructionTest_InstructionOperands_Test {
             UnallocatedOperand::new_ExtendedPolicy_i32(UnallocatedOperand::MUST_HAVE_REGISTER, vreg).base,
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const outputs) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 4]>() {
+            while j < rt::len(&raw const inputs) {
                 let mut k: usize = 0;
-                while k < size_of::<[i8; 4]>() {
+                while k < rt::len(&raw const temps) {
                     let m = Instruction::New_usize(
                         WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                             this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,

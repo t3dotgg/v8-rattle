@@ -8,8 +8,8 @@ use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_value::Value;
 
-// *
-// The optional attributes of ScriptOrigin.
+/// *
+/// The optional attributes of ScriptOrigin.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptOriginOptions {
@@ -62,8 +62,8 @@ impl ScriptOriginOptions {
     pub const kIsModule: ScriptOriginOptions_Enum = 1 << 3;
 }
 
-// *
-// The origin, within a file, of a script.
+/// *
+/// The origin, within a file, of a script.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptOrigin {
@@ -106,8 +106,8 @@ impl ScriptOrigin {
     pub unsafe fn Options(this: *const Self) -> ScriptOriginOptions { (*this).options_ }
 }
 
-// *
-// An error message.
+/// *
+/// An error message.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Message {

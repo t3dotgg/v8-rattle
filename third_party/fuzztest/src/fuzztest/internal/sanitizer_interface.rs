@@ -193,6 +193,13 @@ pub unsafe fn MaybeExtractTsanCrashType(
     optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
 
+/// Parses the crash type from the sanitizer error summary.
+/// The summary is expected to be in the format:
+/// "SUMMARY: SomeSanitizer: some-crash-type ..."
+///
+/// The returned `absl::string_view` points either to a static string literal or
+/// into `error_summary`, and remains valid for as long as `error_summary` is
+/// valid.
 pub unsafe fn ParseCrashTypeFromSanitizerSummary(
     ret: *mut StatusOr_string_view,
     mut error_summary: basic_string_view<i8, char_traits_i8>,
@@ -329,6 +336,14 @@ pub unsafe fn __sanitizer_report_error_summary(error_summary: *const i8) {
     rt::known(callback)(resolved_crash_type.data(), resolved_crash_type.size());
 }
 
+/// Registers a callback to be invoked with the parsed crash type whenever the
+/// sanitizer runtime reports an error summary.
+///
+/// The `(crash_type_data, crash_type_size)` slice passed to `callback` is
+/// non-null and non-empty (`crash_type_size > 0`), points either to a static
+/// string literal or into the `error_summary` buffer passed by the sanitizer
+/// runtime, and is valid for reads for the duration of the callback invocation
+/// (or longer if the input `error_summary` outlives the call).
 pub unsafe fn FuzzTestSetSanitizerErrorSummaryCallback(callback: Option<unsafe fn(*const i8, usize)>) {
     // Ensure the sanitizer error summary hook is retained by the linker (e.g.,
     // under -Wl,--gc-sections) whenever a callback is registered.

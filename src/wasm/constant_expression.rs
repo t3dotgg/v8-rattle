@@ -50,6 +50,10 @@ impl ConstantExpression {
     }
 }
 
+/// Evaluates a constant expression.
+/// Returns a {WasmValue} if the evaluation succeeds, or an error as a
+/// {MessageTemplate} if it fails.
+/// Resets {zone} so make sure it contains no useful data.
 pub unsafe fn EvaluateConstantExpression(
     zone: *mut Zone,
     expr: ConstantExpression,
@@ -144,16 +148,14 @@ pub unsafe fn EvaluateConstantExpression(
                 );
                 let _decoder = rt::guard(decoder);
                 WasmFullDecoder_a2bc::wasm_DecodeFunctionBody_71aee(decoder);
-                {
-                    let mut t_4 = rt::room!(WasmValue);
-                    if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(decoder)) {
-                        variant_WasmValue_PrintSymbol::__Cr_new_T_1199_7e8d7(ConstantExpressionInterface::error(
-                            WasmFullDecoder_a2bc::interface(decoder),
-                        ))
-                    } else {
-                        t_4 = ConstantExpressionInterface::computed_value(WasmFullDecoder_a2bc::interface(decoder));
-                        variant_WasmValue_PrintSymbol::new_WasmValue_ref(&raw mut t_4)
-                    }
+                if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(decoder)) {
+                    variant_WasmValue_PrintSymbol::__Cr_new_T_1199_7e8d7(ConstantExpressionInterface::error(
+                        WasmFullDecoder_a2bc::interface(decoder),
+                    ))
+                } else {
+                    variant_WasmValue_PrintSymbol::new_WasmValue_ref(&mut ConstantExpressionInterface::computed_value(
+                        WasmFullDecoder_a2bc::interface(decoder),
+                    ))
                 }
             };
             Zone::Reset(zone);
@@ -164,8 +166,8 @@ pub unsafe fn EvaluateConstantExpression(
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// A representation of a constant expression. The most common expression types
-// are hard-coded, while the rest are represented as a {WireBytesRef}.
+/// A representation of a constant expression. The most common expression types
+/// are hard-coded, while the rest are represented as a {WireBytesRef}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantExpression {

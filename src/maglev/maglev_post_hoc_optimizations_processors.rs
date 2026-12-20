@@ -187,14 +187,14 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     raw_hash_set_7646, raw_hash_set_80a2,
 };
 
-// Recomputes the use hints for all Phi nodes in the graph. This is
-// necessary after inlining, as the original use hints may be out of date.
-// For example, a Phi node in the caller's graph might now be used by a node
-// from the inlined function, and this new use needs to be recorded.
-//
-// This processor first clears all existing use hints on all Phi nodes. Then,
-// it iterates through all nodes in the graph and re-calculates the use hints
-// for any Phi nodes that are used as inputs.
+/// Recomputes the use hints for all Phi nodes in the graph. This is
+/// necessary after inlining, as the original use hints may be out of date.
+/// For example, a Phi node in the caller's graph might now be used by a node
+/// from the inlined function, and this new use needs to be recorded.
+///
+/// This processor first clears all existing use hints on all Phi nodes. Then,
+/// it iterates through all nodes in the graph and re-calculates the use hints
+/// for any Phi nodes that are used as inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecomputePhiUseHintsProcessor {
@@ -304,7 +304,11 @@ impl RecomputePhiUseHintsProcessor_PostProcessGraph_Lambda {
         if phi.is_null() {
             return;
         }
-        Phi::RecordUseReprHint(phi, EnumSet::<u8, i8> { bits_: -128, _of: std::marker::PhantomData }, false);
+        Phi::RecordUseReprHint(
+            phi,
+            EnumSet::<u8, i8> { bits_: -128, _of: std::marker::PhantomData },
+            /* force_same_loop= */ false,
+        );
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
@@ -652,7 +656,7 @@ impl AnyUseMarkingProcessor {
         __Cr_vector_Node_ptr_0d15a::__Cr_dtor_6810b(&raw mut (*this).stores_to_allocations_);
     }
 
-    // TODO(victorgomes): extract the escape analysis to a separate processor.
+    /// TODO(victorgomes): extract the escape analysis to a separate processor.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, run_maglev_escape_analysis: bool) {
         (*this).stores_to_allocations_ = __Cr_vector_Node_ptr_0d15a::new();
@@ -1031,9 +1035,9 @@ impl DeadNodeSweepingProcessor {
     }
 }
 
-// Tracks which exception handlers are reachable by collecting catch blocks
-// from throwing nodes. Unreachable exception handlers (and their successors)
-// are aborted and marked dead.
+/// Tracks which exception handlers are reachable by collecting catch blocks
+/// from throwing nodes. Unreachable exception handlers (and their successors)
+/// are aborted and marked dead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReachableExceptionHandlerTracker {
@@ -1161,20 +1165,6 @@ impl CommonSubexpressionEliminationProcessor_f600 {
         node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        process_result::kContinue
-    }
-
-    #[inline]
-    pub unsafe fn maglev_Process_T_ProcessingState_ref_549_bed2f<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // A value node is CSE'd by overwriting it in place with an Identity to
-        // its equivalent. The Identity stores the equivalent in input slot 0, so
-        // a zero-input value cannot be eliminated here. Checks produce no value
-        // and are just removed, so they stay eligible regardless of input count.
-        // TODO(victorgomes): Support CSE of zero-input value nodes.
         process_result::kContinue
     }
 
@@ -4971,12 +4961,12 @@ impl CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda {
     }
 }
 
-// TODO(victorgomes): This eliminator is block-local -- it clears its state at
-// every basic-block boundary (PreProcessBasicBlock), so a bounds check only
-// subsumes redundant checks, and only certifies Smi-safe indices, within the
-// same block. Extend it to a dominator-tree / whole-graph walk so a check in a
-// dominating block can eliminate checks (and fold Smi-size artifacts) in
-// dominated successor blocks.
+/// TODO(victorgomes): This eliminator is block-local -- it clears its state at
+/// every basic-block boundary (PreProcessBasicBlock), so a bounds check only
+/// subsumes redundant checks, and only certifies Smi-safe indices, within the
+/// same block. Extend it to a dominator-tree / whole-graph walk so a check in a
+/// dominating block can eliminate checks (and fold Smi-size artifacts) in
+/// dominated successor blocks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BoundsCheckEliminationProcessor {
@@ -5137,6 +5127,10 @@ impl BoundsCheckEliminationProcessor {
             (*parts).emitted = true;
             return false;
         } else if index > (*parts).max_index {
+            // This bounds check did not exist when FindMaxConstantIndicesInBlock was
+            // called. Its index is larger than the maximum we found then, so we have
+            // to emit a bounds check.
+
             // Future bounds checks can be elided if their index is less than the
             // index of this bounds check.
             (*parts).max_index = index;
@@ -5186,8 +5180,8 @@ impl BoundsCheckEliminationProcessor {
         false
     }
 
-    // TODO(ahaas): This is a copy of MaglevReducer::TryGetInt32Constant. We
-    // should share this logic.
+    /// TODO(ahaas): This is a copy of MaglevReducer::TryGetInt32Constant. We
+    /// should share this logic.
     #[inline]
     pub unsafe fn TryGetInt32Constant(this: *mut Self, value: *mut ValueNode) -> __Cr_optional_15d95<i32> {
         match NodeBase::opcode(&raw const (*value).base.base) {
@@ -5247,6 +5241,7 @@ impl BoundsCheckEliminationProcessor {
         // constant index is encountered. We can insert it directly into the map. We
         // then have to scan the rest of the block for other bounds checks with
         // constant indices.
+        // emitted=
         map_ValueNode_ptr_6f3b::__Cr_insert_T_4f065(
             &raw mut (*this).current_block_bounds_checks_.base,
             &mut pair::<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>::__Cr_new_T_T_155_a811d(
@@ -5284,6 +5279,7 @@ impl BoundsCheckEliminationProcessor {
                                 .max_index
                                 .max(index);
                     } else {
+                        // emitted=
                         map_ValueNode_ptr_6f3b::__Cr_insert_T_4f065(&raw mut (*this).current_block_bounds_checks_.base, &mut pair::<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo>::__Cr_new_T_T_155_a811d(length, BoundsCheckEliminationProcessor_BoundsCheckInfo { max_index: index, emitted: false }));
                     }
                 }

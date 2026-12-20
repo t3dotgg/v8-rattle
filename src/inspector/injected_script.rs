@@ -129,7 +129,6 @@ pub unsafe fn isResolvableNumberLike(query: *mut String16) -> bool {
 }
 
 impl EvaluateCallback {
-    // static
     pub unsafe fn sendSuccess(
         mut callback: weak_ptr<Self>,
         injectedScript: *mut InjectedScript,
@@ -155,7 +154,6 @@ impl EvaluateCallback {
         );
     }
 
-    // static
     pub unsafe fn sendFailure(
         mut callback: weak_ptr<Self>,
         injectedScript: *mut InjectedScript,
@@ -226,6 +224,7 @@ impl InjectedScript_ProtocolPromiseHandler {
             // If value is a promise, we can chain the handlers directly onto `value`.
             value.v8_As_const_432_fa655::<Promise>()
         } else {
+            // Otherwise we do `Promise.resolve(value)`.
             rt::check!(!replMode, V8_Fatal, c"!replMode");
             if !MaybeLocal::<Promise_Resolver>::v8_ToLocal_T_const_756_2b9e9(
                 &Promise_Resolver::New(context),
@@ -514,6 +513,7 @@ impl InjectedScript_ProtocolPromiseHandler {
         let _wrappedValue = rt::guard(&raw mut wrappedValue);
         let mut exceptionDetails = unique_ptr_ExceptionDetails::new_157();
         let _exceptionDetails = rt::guard(&raw mut exceptionDetails);
+        // throwOnSideEffect
         {
             rt::temp!(t_1, DispatchResponse);
             InjectedScript::wrapEvaluateResult(
@@ -1180,7 +1180,7 @@ impl InjectedScript {
                 );
                 PropertyDescriptor::setWasThrown(descriptor.op_arrow(), true);
             }
-            vector_unique_ptr_PropertyDescriptor::__Cr_emplace_back_T_1088_e9251(
+            vector_unique_ptr_PropertyDescriptor::__Cr_emplace_back_T_1091_e9251(
                 (*properties).op_arrow(),
                 &raw mut descriptor,
             );
@@ -1307,7 +1307,7 @@ impl InjectedScript {
                     DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
                     return;
                 }
-                vector_db6f::__Cr_emplace_back_T_1088_e9251(
+                vector_db6f::__Cr_emplace_back_T_1091_e9251(
                     (*internalProperties).op_arrow(),
                     &mut rt::scoped(InternalPropertyDescriptor_InternalPropertyDescriptorBuilder::<2>::build(
                         InternalPropertyDescriptor_InternalPropertyDescriptorBuilder::<2>::setValue(
@@ -1567,7 +1567,7 @@ impl InjectedScript {
                     __Cr_unique_ptr_RemoteObject_46b3c::new(&raw mut remoteObject),
                 );
             }
-            vector_0004::__Cr_emplace_back_T_1088_e9251((*privateProperties).op_arrow(), &raw mut descriptor);
+            vector_0004::__Cr_emplace_back_T_1091_e9251((*privateProperties).op_arrow(), &raw mut descriptor);
         }
         DispatchResponse::Success(ret);
     }
@@ -1907,6 +1907,7 @@ impl InjectedScript {
         let mut preview = unique_ptr_ObjectPreview::new_157();
         let _preview = rt::guard(&raw mut preview);
         let mut limit: i32 = 1000;
+        // generatePreviewForTable
         let this_4 = mirror.op_arrow() as *const ValueMirror;
         ((**(this_4 as *const *const ValueMirror_vtable)).buildObjectPreview)(
             this_4,
@@ -2075,6 +2076,9 @@ impl InjectedScript {
             replMode,
             weak_ptr::<EvaluateCallback>::__Cr_new_T_fe45d(weak_callback),
         );
+        // Do not add any code here! `this` might be invalid.
+        // `ProtocolPromiseHandler::add` calls into JS which could kill this
+        // `InjectedScript`.
     }
 
     pub unsafe fn discardEvaluateCallbacks(this: *mut Self) {
@@ -3131,7 +3135,6 @@ impl InjectedScript {
         RemoteObjectId::serialize(ret, Self::isolateId(this), InspectedContext::contextId((*this).m_context), id);
     }
 
-    // static
     pub unsafe fn bindRemoteObjectIfNeeded(
         ret: *mut DispatchResponse,
         sessionId: i32,
@@ -3624,20 +3627,20 @@ impl InjectedScript_CallFrameScope {
     pub unsafe fn frameOrdinal(this: *const Self) -> usize { (*this).m_frameOrdinal }
 }
 
-// Owns and tracks the life-time of {ProtocolPromiseHandler} instances.
-// Each Runtime#evaluate, Runtime#awaitPromise or Runtime#callFunctionOn
-// can create a {ProtocolPromiseHandler} to send the CDP response once it's
-// ready.
-//
-// A {ProtocolPromiseHandler} can be destroyed by various events:
-//
-//   1) The evaluation promise fulfills (and we send the CDP response).
-//   2) The evaluation promise gets GC'ed
-//   3) The {PromiseHandlerTracker} owning the {ProtocolPromiseHandler} dies.
-//
-// We keep the logic of {PromiseHandlerTracker} separate so it's
-// easier to move it. E.g. we could keep it on the inspector, session or
-// inspected context level.
+/// Owns and tracks the life-time of {ProtocolPromiseHandler} instances.
+/// Each Runtime#evaluate, Runtime#awaitPromise or Runtime#callFunctionOn
+/// can create a {ProtocolPromiseHandler} to send the CDP response once it's
+/// ready.
+///
+/// A {ProtocolPromiseHandler} can be destroyed by various events:
+///
+///   1) The evaluation promise fulfills (and we send the CDP response).
+///   2) The evaluation promise gets GC'ed
+///   3) The {PromiseHandlerTracker} owning the {ProtocolPromiseHandler} dies.
+///
+/// We keep the logic of {PromiseHandlerTracker} separate so it's
+/// easier to move it. E.g. we could keep it on the inspector, session or
+/// inspected context level.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PromiseHandlerTracker {
@@ -3645,10 +3648,10 @@ pub struct PromiseHandlerTracker {
     pub m_lastUsedId: isize,
 }
 
-// Any reason other then kFulfilled will send a CDP error response as to
-// not keep the request pending forever. Depending on when the
-// {PromiseHandlerTracker} is destructed, the {EvaluateCallback} might
-// already be dead and we can't send the error response (but that's fine).
+/// Any reason other then kFulfilled will send a CDP error response as to
+/// not keep the request pending forever. Depending on when the
+/// {PromiseHandlerTracker} is destructed, the {EvaluateCallback} might
+/// already be dead and we can't send the error response (but that's fine).
 pub type PromiseHandlerTracker_DiscardReason = i32;
 pub mod promise_handler_tracker_discard_reason {
     pub const kFulfilled: i32 = 0;

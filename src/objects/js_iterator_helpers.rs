@@ -29,7 +29,7 @@ pub mod js_iterator_zip_helper_mode {
 #[derive(Clone, Copy)]
 pub struct JSIteratorHelper {
     pub base: JSObject,
-    // SmiTagged<JSIteratorHelperState>.
+    /// SmiTagged<JSIteratorHelperState>.
     pub state_: TaggedMember_Smi,
 }
 
@@ -40,8 +40,8 @@ pub struct JSIteratorHelperSimple {
     pub underlying_iterator_: JSIteratorHelperSimple_IteratorRecord,
 }
 
-// Match iterator::IteratorRecord as one struct-typed field. Keep it nested
-// because the CSA record already uses v8::internal::IteratorRecord.
+/// Match iterator::IteratorRecord as one struct-typed field. Keep it nested
+/// because the CSA record already uses v8::internal::IteratorRecord.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorHelperSimple_IteratorRecord {
@@ -101,7 +101,7 @@ pub struct JSIteratorConcatHelper {
 pub struct JSIteratorZipHelper {
     pub base: JSIteratorHelper,
     pub underlying_iterators_: TaggedMember_FixedArray,
-    // SmiTagged<JSIteratorZipHelperMode>.
+    /// SmiTagged<JSIteratorZipHelperMode>.
     pub mode_: TaggedMember_Smi,
     pub active_count_: TaggedMember_Smi,
     pub padding_: TaggedMember_FixedArray,

@@ -27,29 +27,29 @@ use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::fast_uniform_bits::FastUniformBits;
 
-// -----------------------------------------------------------------------------
-// absl::BitGenRef
-// -----------------------------------------------------------------------------
-//
-// `absl::BitGenRef` is a type-erasing class that provides a generator-agnostic
-// non-owning "reference" interface for use in place of any specific uniform
-// random bit generator (URBG). This class may be used for both Abseil
-// (e.g. `absl::BitGen`, `absl::InsecureBitGen`) and Standard library (e.g
-// `std::mt19937`, `std::minstd_rand`) bit generators.
-//
-// Like other reference classes, `absl::BitGenRef` does not own the
-// underlying bit generator, and the underlying instance must outlive the
-// `absl::BitGenRef`.
-//
-// `absl::BitGenRef` is particularly useful when used with an
-// `absl::MockingBitGen` to test specific paths in functions which use random
-// values.
-//
-// Example:
-//    void TakesBitGenRef(absl::BitGenRef gen) {
-//      int x = absl::Uniform<int>(gen, 0, 1000);
-//    }
-//
+/// -----------------------------------------------------------------------------
+/// absl::BitGenRef
+/// -----------------------------------------------------------------------------
+///
+/// `absl::BitGenRef` is a type-erasing class that provides a generator-agnostic
+/// non-owning "reference" interface for use in place of any specific uniform
+/// random bit generator (URBG). This class may be used for both Abseil
+/// (e.g. `absl::BitGen`, `absl::InsecureBitGen`) and Standard library (e.g
+/// `std::mt19937`, `std::minstd_rand`) bit generators.
+///
+/// Like other reference classes, `absl::BitGenRef` does not own the
+/// underlying bit generator, and the underlying instance must outlive the
+/// `absl::BitGenRef`.
+///
+/// `absl::BitGenRef` is particularly useful when used with an
+/// `absl::MockingBitGen` to test specific paths in functions which use random
+/// values.
+///
+/// Example:
+///    void TakesBitGenRef(absl::BitGenRef gen) {
+///      int x = absl::Uniform<int>(gen, 0, 1000);
+///    }
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitGenRef {
@@ -104,6 +104,7 @@ impl BitGenRef {
         >((*this).mock_call_))
             == rt::fn_address(Self::NotAMock_plain as unsafe fn(usize, usize, *mut rt::c_void, *mut rt::c_void) -> bool)
         {
+            // avoids an indirect call.
             return false;
         }
         rt::known((*this).mock_call_)((*this).t_erased_gen_ptr_, rt::same_bytes(key_id), args_tuple, result)

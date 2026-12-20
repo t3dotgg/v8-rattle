@@ -88,8 +88,8 @@ pub unsafe fn Truncated(ret: *mut string, text: basic_string_view<i8, char_trait
     }
 }
 
-// Frames of the crash machinery itself, libc and the sanitizer runtime are
-// not part of the signature.
+/// Frames of the crash machinery itself, libc and the sanitizer runtime are
+/// not part of the signature.
 pub unsafe fn IsNoiseFrame(function: *const string, module: basic_string_view<i8, char_traits_i8>) -> bool {
     if string::__Cr_empty_const_672c8(function) {
         return true;
@@ -136,10 +136,10 @@ pub static IsNoiseFrame_kPrefixes: rt::Const<[*const i8; 18]> = rt::Const::new([
     c"__libc_start".as_ptr(),
 ]);
 
-// Parses one line of a glibc/V8 backtrace:
-// "<module>(<symbol>+0x<off>)[0x<addr>]" or "<module>(<symbol>+0x<off>)
-// [0x<addr>]". Returns false if the line is not a frame. `symbol` may be empty
-// (no symbol for that address).
+/// Parses one line of a glibc/V8 backtrace:
+/// "<module>(<symbol>+0x<off>)[0x<addr>]" or "<module>(<symbol>+0x<off>)
+/// [0x<addr>]". Returns false if the line is not a frame. `symbol` may be empty
+/// (no symbol for that address).
 pub unsafe fn ParseBacktraceFrame(
     line: basic_string_view<i8, char_traits_i8>,
     module: *mut string,
@@ -184,8 +184,8 @@ pub unsafe fn ParseBacktraceFrame(
     true
 }
 
-// Parses a sanitizer frame: "#3 0x7f... in v8::internal::Foo(...)
-// file.cc:12:3".
+/// Parses a sanitizer frame: "#3 0x7f... in v8::internal::Foo(...)
+/// file.cc:12:3".
 pub unsafe fn ParseSanitizerFrame(line: basic_string_view<i8, char_traits_i8>, symbol: *mut string) -> bool {
     if line.empty() || *line.op_index(0) as u8 != b'#' {
         return false;
@@ -223,6 +223,10 @@ pub unsafe fn ParseSanitizerFrame(line: basic_string_view<i8, char_traits_i8>, s
     !string::__Cr_empty_const_672c8(symbol)
 }
 
+/// Demangles an Itanium C++ symbol and strips the parameter list, so that
+/// "_ZN2v88internal6Parser17GetBigIntAsSymbolEv" becomes
+/// "v8::internal::Parser::GetBigIntAsSymbol". Non-mangled input is returned
+/// unchanged (minus a parameter list, if it has one).
 pub unsafe fn ShortFunctionName(ret: *mut string, symbol: *const string) {
     string::__Cr_ctor_string_ref_366d5(ret, symbol);
     let _name = rt::guard(ret);
@@ -277,6 +281,8 @@ pub unsafe fn ShortFunctionName(ret: *mut string, symbol: *const string) {
     core::mem::forget(_name);
 }
 
+/// The frames of a V8 "==== C stack trace ====" block (or a sanitizer stack)
+/// that name a function, innermost first, already shortened.
 pub unsafe fn CrashFrames(ret: *mut vector_string, stderr_text: *const string) {
     *ret = vector_string::new();
     let _frames = rt::guard(ret);
@@ -289,7 +295,7 @@ pub unsafe fn CrashFrames(ret: *mut vector_string, stderr_text: *const string) {
     {
         rt::local!(range_1, vector_string_view);
         Lines(range_1, string::to_string_view(stderr_text));
-        let ___range1 = rt::guard(range_1);
+        let _range_1 = rt::guard(range_1);
         for line in rt::values(vector_string_view::begin(range_1).__i_, vector_string_view::end(range_1).__i_) {
             if ParseBacktraceFrame(line, module, symbol) {
                 rt::local!(function, string);
@@ -320,6 +326,10 @@ pub unsafe fn CrashFrames(ret: *mut vector_string, stderr_text: *const string) {
     core::mem::forget(_frames);
 }
 
+/// The functions of a recursion that fills the trace: those appearing at least
+/// kMinRecursionRepeats times, sorted by name (so the result does not depend
+/// on where the stack ran out), at most kMaxRecursionCycleFunctions of them.
+/// Empty unless they make up at least half of the frames.
 pub unsafe fn RecursionCycle(ret: *mut vector_string, frames: *const vector_string) {
     rt::local!(counts, map_string_usize);
     map_string_usize::ctor(counts);
@@ -331,6 +341,7 @@ pub unsafe fn RecursionCycle(ret: *mut vector_string, frames: *const vector_stri
     let mut cycle = vector_string::new();
     let _cycle = rt::guard(&raw mut cycle);
     let mut covered: usize = 0;
+    // sorted by name
     let mut begin_2 = map_string_usize::begin::<__tree_node_2ade>(counts);
     let end_2 = map_string_usize::end::<__tree_node_2ade>(counts);
     while __Cr_op_ne_T_T_c0603::<string, usize, __tree_node_2ade>(begin_2, end_2) {
@@ -357,12 +368,11 @@ pub unsafe fn RecursionCycle(ret: *mut vector_string, frames: *const vector_stri
 }
 
 impl CrashSignature {
-    // static
     pub unsafe fn FromExecution(ret: *mut Self, execution: *const Execution) {
         Self::FromOutput(ret, (*execution).signal, (*execution).exit_code, &raw const (*execution).stderr_output);
     }
 
-    // static
+    /// Also exposed for tests: builds the signature from the raw stderr text.
     pub unsafe fn FromOutput(ret: *mut Self, signal: i32, exit_code: i32, stderr_text: *const string) {
         Self::ctor(ret);
         let _signature = rt::guard(ret);
@@ -734,6 +744,12 @@ pub static CrashSignature_FromOutput_kSignal: rt::Const<basic_string_view<i8, ch
         _of: std::marker::PhantomData,
     });
 
+/// Makes a d8 bundle with one script part for each of `scripts`, in their
+/// order. `d8 --bundle-reprl` runs each part in the same way as one REPRL
+/// execution. Thus the bundle reproduces a crash that needs the earlier
+/// programs of its target in one file. Each line of `header` must be a "//"
+/// comment. Returns false if a script or the header contains
+/// kBundleMarkerPrefix, or if a header line is not a comment.
 pub unsafe fn MakeReprlBundle(header: *const string, scripts: *const vector_string, bundle: *mut string) -> bool {
     if string::find_i8_ptr_usize_const(header, kBundleMarkerPrefix.p() as *const i8, 0) != usize::MAX {
         return false;
@@ -771,26 +787,26 @@ pub unsafe fn MakeReprlBundle(header: *const string, scripts: *const vector_stri
     true
 }
 
-// A stable summary of a crash, derived from what the target printed. Two
-// crashes with the same signature are the same bug for the purpose of
-// deduplication (the saved-crash budget, the per-signature statistics and
-// the minimizer's oracle, which must not wander off into a different bug).
-//
-// Recognized formats (in this order):
-//  - V8 fatal errors:  "# Fatal error in ../../src/foo.cc, line 123" plus
-//    the following "Check failed: ..." / "Debug check failed: ..." line, if
-//    any. Signature: "fatal foo.cc:123 <check>".
-//  - Sanitizer reports: "ERROR: AddressSanitizer: heap-use-after-free ..."
-//    plus the function of the first frame. Signature: "asan <kind> <fn>".
-//  - Signals: "Received signal 11 SEGV_MAPERR ..." plus the first three
-//    frames of the C stack trace that name a function (frames without a
-//    symbol, the stack-trace machinery itself and libc are skipped).
-//    Signature: "sig11 SEGV_MAPERR fn1 < fn2 < fn3".
-//    A stack overflow faults wherever the stack runs out, so its first
-//    frames differ from crash to crash; when the trace is dominated by
-//    functions that repeat (see RecursionCycle), those name the crash
-//    instead: "sig11 SEGV_MAPERR stack-overflow fnA | fnB | fnC".
-//  - Anything else: "sig<N>" (or "exit<code>") alone.
+/// A stable summary of a crash, derived from what the target printed. Two
+/// crashes with the same signature are the same bug for the purpose of
+/// deduplication (the saved-crash budget, the per-signature statistics and
+/// the minimizer's oracle, which must not wander off into a different bug).
+///
+/// Recognized formats (in this order):
+///  - V8 fatal errors:  "# Fatal error in ../../src/foo.cc, line 123" plus
+///    the following "Check failed: ..." / "Debug check failed: ..." line, if
+///    any. Signature: "fatal foo.cc:123 <check>".
+///  - Sanitizer reports: "ERROR: AddressSanitizer: heap-use-after-free ..."
+///    plus the function of the first frame. Signature: "asan <kind> <fn>".
+///  - Signals: "Received signal 11 SEGV_MAPERR ..." plus the first three
+///    frames of the C stack trace that name a function (frames without a
+///    symbol, the stack-trace machinery itself and libc are skipped).
+///    Signature: "sig11 SEGV_MAPERR fn1 < fn2 < fn3".
+///    A stack overflow faults wherever the stack runs out, so its first
+///    frames differ from crash to crash; when the trace is dominated by
+///    functions that repeat (see RecursionCycle), those name the crash
+///    instead: "sig11 SEGV_MAPERR stack-overflow fnA | fnB | fnC".
+///  - Anything else: "sig<N>" (or "exit<code>") alone.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CrashSignature {
@@ -834,15 +850,15 @@ impl CrashSignature {
     pub unsafe fn op_ne(this: *const Self, other: *const Self) -> bool { (*this).hash != (*other).hash }
 }
 
-// A function counts as part of a recursion when it appears at least this
-// many times among the frames of one trace.
+/// A function counts as part of a recursion when it appears at least this
+/// many times among the frames of one trace.
 pub const kMinRecursionRepeats: usize = 8;
 
 pub const kMaxRecursionCycleFunctions: usize = 4;
 
-// The marker prefix of the parts of a d8 bundle. d8 splits a bundle at each
-// occurrence of this prefix.
+/// The marker prefix of the parts of a d8 bundle. d8 splits a bundle at each
+/// occurrence of this prefix.
 pub static kBundleMarkerPrefix: rt::Const<[i8; 14]> = rt::Const::new(rt::chars(b"// JS_BUNDLE_"));
 
-// The marker of a script part of a d8 bundle.
+/// The marker of a script part of a d8 bundle.
 pub static kBundleScriptMarker: rt::Const<[i8; 20]> = rt::Const::new(rt::chars(b"// JS_BUNDLE_SCRIPT"));

@@ -14,11 +14,11 @@ use crate::lib::__functional::identity::__identity;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::test_::unittests::copies::lib::__algorithm::mismatch::mismatch_i8_ptr_i8_ptr;
 
-// If the comparison operation is equivalent to < and that is a total order, we know that we can use equality comparison
-// on that type instead to extract some information. Furthermore, if equality comparison on that type is trivial, the
-// user can't observe that we're calling it. So instead of using the user-provided total order, we use std::mismatch,
-// which uses equality comparison (and is vertorized). Additionally, if the type is trivially lexicographically
-// comparable, we can go one step further and use std::memcmp directly instead of calling std::mismatch.
+/// If the comparison operation is equivalent to < and that is a total order, we know that we can use equality comparison
+/// on that type instead to extract some information. Furthermore, if equality comparison on that type is trivial, the
+/// user can't observe that we're calling it. So instead of using the user-provided total order, we use std::mismatch,
+/// which uses equality comparison (and is vertorized). Additionally, if the type is trivially lexicographically
+/// comparable, we can go one step further and use std::memcmp directly instead of calling std::mismatch.
 #[inline]
 pub unsafe fn __lexicographical_compare_i8___identity_5f40(
     __first1: *mut i8,
@@ -29,6 +29,7 @@ pub unsafe fn __lexicographical_compare_i8___identity_5f40(
     p6: __identity,
     p7: __identity,
 ) -> bool {
+    // _LIBCPP_HAS_WIDE_CHARACTERS
     let res = mismatch_i8_ptr_i8_ptr(__first1, __last1, __first2, __last2);
     if res.second == __last2 {
         return false;

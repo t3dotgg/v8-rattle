@@ -89,6 +89,10 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 };
 
 impl AssemblerOptions {
+    // The original source code covered by the above license above has been
+    // modified significantly by Google Inc.
+    // Copyright 2012 the V8 project authors. All rights reserved.
+
     pub unsafe fn Default_(isolate: *mut Isolate) -> Self {
         let mut options = Self::new();
         let serializer = Isolate::serializer_enabled(isolate);
@@ -97,6 +101,7 @@ impl AssemblerOptions {
         options.enable_root_relative_access = !serializer && !generating_embedded_builtin;
         options.generating_embedded_builtin = generating_embedded_builtin;
         options.code_range_base = Heap::code_range_base(Isolate::heap(isolate));
+        // Serialization of NEAR_BUILTIN_ENTRY reloc infos is not supported yet.
         let short_builtin_calls = Isolate::is_short_builtin_calls_enabled(isolate)
             && !generating_embedded_builtin
             && options.code_range_base != kNullAddress
@@ -320,6 +325,7 @@ impl AssemblerBase {
         new_size_64 as i32
     }
 
+    /// Debugging
     pub unsafe fn Print(this: *mut Self, isolate: *mut Isolate) {
         rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
@@ -358,6 +364,10 @@ impl HeapNumberRequest {
 }
 
 impl Assembler {
+    // Platform specific but identical code for all the platforms.
+
+    /// Record a deoptimization reason that can be used by a log or cpu profiler.
+    /// Use --trace-deopt to enable.
     pub unsafe fn RecordDeoptReason(
         this: *mut Self,
         reason: DeoptimizeReason,
@@ -375,6 +385,8 @@ impl Assembler {
         Self::RecordRelocInfo(this, RelocInfo::DEOPT_ID, id as isize);
     }
 
+    /// Insert the smallest number of zero bytes possible to align the pc offset
+    /// to a multiple of m. m must be a power of 2 (>= 2).
     pub unsafe fn DataAlign(this: *mut Self, m: i32) {
         while (AssemblerBase::pc_offset(this as *const AssemblerBase) & m.wrapping_sub(1)) != 0 {
             // Pad with 0xcc (= int3 on ia32 and x64); the primary motivation is that
@@ -386,6 +398,11 @@ impl Assembler {
 }
 
 impl AssemblerBase {
+    /// {RequestHeapNumber} records the need for a future heap number allocation,
+    /// code stub generation or string allocation. After code assembly, each
+    /// platform's {Assembler::AllocateAndInstallRequestedHeapNumbers} will
+    /// allocate these objects and place them where they are expected (determined
+    /// by the pc offset associated with each request).
     pub unsafe fn RequestHeapNumber(this: *mut Self, mut request: HeapNumberRequest) {
         HeapNumberRequest::set_offset(&raw mut request, Self::pc_offset(this));
         forward_list_HeapNumberRequest::push_front_HeapNumberRequest_ref(
@@ -447,6 +464,8 @@ impl AssemblerBase {
         }
     }
 
+    /// Add 'target' to the {code_targets_} vector, if necessary, and return the
+    /// offset at which it is stored.
     pub unsafe fn AddCodeTarget(this: *mut Self, target: Handle<Code>) -> i32 {
         let current = vector_Handle_Code::size(&raw const (*this).code_targets_) as i32;
         if current > 0
@@ -516,22 +535,25 @@ impl Assembler {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Optimization for far-jmp like instructions that can be replaced by shorter.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpOptimizationInfo {
-    // Used to verify the instruction sequence is always the same in two stages.
+    /// Used to verify the instruction sequence is always the same in two stages.
     pub stage: JumpOptimizationInfo_Enum,
     pub hash_code: usize,
-    // {position: align_size}
+    /// {position: align_size}
     pub align_pos_size: map_i32_i32,
     pub farjmp_num: i32,
-    // For collecting stage, should contains all far jump information after
-    // collecting.
+    /// For collecting stage, should contains all far jump information after
+    /// collecting.
     pub farjmps: vector_JumpInfo,
     pub optimizable: bool,
-    // {index: JumpInfo}
+    /// {index: JumpInfo}
     pub may_optimizable_farjmp: map_i32_JumpInfo,
-    // For label binding.
+    /// For label binding.
     pub label_farjmp_maps: map_Label_ptr_vector_i32,
 }
 
@@ -567,7 +589,7 @@ impl JumpOptimizationInfo {
 pub struct JumpOptimizationInfo_JumpInfo {
     pub pos: i32,
     pub opcode_size: i32,
-    // target_address-address_after_jmp_instr, 0 when distance not bind.
+    /// target_address-address_after_jmp_instr, 0 when distance not bind.
     pub distance: i32,
 }
 
@@ -607,7 +629,7 @@ impl JumpOptimizationInfo {
     }
 }
 
-// Used to verify the instruction sequence is always the same in two stages.
+/// Used to verify the instruction sequence is always the same in two stages.
 pub type JumpOptimizationInfo_Enum = u32;
 impl JumpOptimizationInfo {
     pub const kCollection: JumpOptimizationInfo_Enum = 0;
@@ -625,7 +647,7 @@ impl HeapNumberRequest {
     #[inline]
     pub unsafe fn heap_number(self) -> f64 { self.value_ }
 
-    // The code buffer offset at the time of the request.
+    /// The code buffer offset at the time of the request.
     #[inline]
     pub unsafe fn offset(self) -> i32 { self.offset_ }
 
@@ -635,50 +657,65 @@ impl HeapNumberRequest {
 
 pub type BuiltinCallJumpMode = i32;
 pub mod builtin_call_jump_mode {
+    /// The builtin entry point address is embedded into the instruction stream as
+    /// an absolute address.
     pub const kAbsolute: i32 = 0;
+    /// Generate builtin calls/jumps using PC-relative instructions. This mode
+    /// assumes that the target is guaranteed to be within the
+    /// kMaxPCRelativeCodeRangeInMB distance.
     pub const kPCRelative: i32 = 1;
+    /// Generate builtin calls/jumps as an indirect instruction which loads the
+    /// target address from the builtins entry point table.
     pub const kIndirect: i32 = 2;
+    /// Same as kPCRelative but used only for generating embedded builtins.
+    /// Currently we use RelocInfo::RUNTIME_ENTRY for generating kPCRelative but
+    /// it's not supported yet for mksnapshot yet because of various reasons:
+    /// 1) we encode the target as an offset from the code range which is not
+    /// always available (32-bit architectures don't have it),
+    /// 2) serialization of RelocInfo::RUNTIME_ENTRY is not implemented yet.
+    /// TODO(v8:11527): Address the reasons above and remove the kForMksnapshot in
+    /// favor of kPCRelative or kIndirect.
     pub const kForMksnapshot: i32 = 3;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerOptions {
-    // Recording reloc info for external references and off-heap targets is
-    // needed whenever code is serialized, e.g. into the snapshot or as a Wasm
-    // module. This flag allows this reloc info to be disabled for code that
-    // will not survive process destruction.
+    /// Recording reloc info for external references and off-heap targets is
+    /// needed whenever code is serialized, e.g. into the snapshot or as a Wasm
+    /// module. This flag allows this reloc info to be disabled for code that
+    /// will not survive process destruction.
     pub record_reloc_info_for_serialization: bool,
-    // Enables root-relative access to arbitrary untagged addresses (usually
-    // external references). Only valid if code will not survive the process.
+    /// Enables root-relative access to arbitrary untagged addresses (usually
+    /// external references). Only valid if code will not survive the process.
     pub enable_root_relative_access: bool,
-    // Enables specific assembler sequences only used for the simulator.
+    /// Enables specific assembler sequences only used for the simulator.
     pub enable_simulator_code: bool,
-    // Enables use of isolate-independent constants, indirected through the
-    // root array.
-    // (macro assembler feature).
+    /// Enables use of isolate-independent constants, indirected through the
+    /// root array.
+    /// (macro assembler feature).
     pub isolate_independent_code: bool,
-    // Defines how builtin calls and tail calls should be generated.
+    /// Defines how builtin calls and tail calls should be generated.
     pub builtin_call_jump_mode: BuiltinCallJumpMode,
-    // Mksnapshot ensures that the code range is small enough to guarantee that
-    // PC-relative call/jump instructions can be used for builtin to builtin
-    // calls/tail calls. The embedded builtins blob generator also ensures that.
-    // However, there are serializer tests, where we force isolate creation at
-    // runtime and at this point, Code space isn't restricted to a size s.t.
-    // PC-relative calls may be used. So, we fall back to an indirect mode.
-    // TODO(v8:11527): remove once kForMksnapshot is removed.
+    /// Mksnapshot ensures that the code range is small enough to guarantee that
+    /// PC-relative call/jump instructions can be used for builtin to builtin
+    /// calls/tail calls. The embedded builtins blob generator also ensures that.
+    /// However, there are serializer tests, where we force isolate creation at
+    /// runtime and at this point, Code space isn't restricted to a size s.t.
+    /// PC-relative calls may be used. So, we fall back to an indirect mode.
+    /// TODO(v8:11527): remove once kForMksnapshot is removed.
     pub use_pc_relative_calls_and_jumps_for_mksnapshot: bool,
-    // Generating builtins with mksnapshot, this option can be used when the
-    // isolate isn't available.
+    /// Generating builtins with mksnapshot, this option can be used when the
+    /// isolate isn't available.
     pub generating_embedded_builtin: bool,
-    // On some platforms, all code is created within a certain address range in
-    // the process, and the base of this code range is configured here.
+    /// On some platforms, all code is created within a certain address range in
+    /// the process, and the base of this code range is configured here.
     pub code_range_base: usize,
-    // Enables the collection of information useful for the generation of unwind
-    // info. This is useful in some platform (Win64) where the unwind info depends
-    // on a function prologue/epilogue.
+    /// Enables the collection of information useful for the generation of unwind
+    /// info. This is useful in some platform (Win64) where the unwind info depends
+    /// on a function prologue/epilogue.
     pub collect_win64_unwind_info: bool,
-    // Whether to emit code comments.
+    /// Whether to emit code comments.
     pub emit_code_comments: bool,
     pub is_wasm: bool,
 }
@@ -741,14 +778,14 @@ impl AssemblerBuffer {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Describes a HeapObject slot containing a pointer to another HeapObject. Such
-// a slot can either contain a direct/tagged pointer, or an indirect pointer
-// (i.e. an index into a pointer table, which then contains the actual pointer
-// to the object) together with a specific TrustedPointerTag.
+/// Describes a HeapObject slot containing a pointer to another HeapObject. Such
+/// a slot can either contain a direct/tagged pointer, or an indirect pointer
+/// (i.e. an index into a pointer table, which then contains the actual pointer
+/// to the object) together with a specific TrustedPointerTag.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SlotDescriptor {
-    // If the tag is null, this object describes a direct pointer slot.
+    /// If the tag is null, this object describes a direct pointer slot.
     pub trusted_pointer_tag_: TrustedPointerTag,
 }
 
@@ -782,37 +819,37 @@ pub struct AssemblerBase_vtable {
 #[derive(Clone, Copy)]
 pub struct AssemblerBase {
     pub vptr: *const rt::Table,
-    // The buffer into which code and relocation info are generated.
+    /// The buffer into which code and relocation info are generated.
     pub buffer_: unique_ptr_AssemblerBuffer,
-    // Cached from {buffer_->start()}, for faster access.
+    /// Cached from {buffer_->start()}, for faster access.
     pub buffer_start_: *mut u8,
     pub heap_number_requests_: forward_list_HeapNumberRequest,
-    // The program counter, which points into the buffer above and moves forward.
-    // TODO(jkummerow): This should probably have type {Address}.
+    /// The program counter, which points into the buffer above and moves forward.
+    /// TODO(jkummerow): This should probably have type {Address}.
     pub pc_: *mut u8,
     pub code_comments_writer_: CodeCommentsWriter,
-    // Before we copy code into the code space, we sometimes cannot encode
-    // call/jump code targets as we normally would, as the difference between the
-    // instruction's location in the temporary buffer and the call target is not
-    // guaranteed to fit in the instruction's offset field. We keep track of the
-    // code handles we encounter in calls in this vector, and encode the index of
-    // the code handle in the vector instead.
+    /// Before we copy code into the code space, we sometimes cannot encode
+    /// call/jump code targets as we normally would, as the difference between the
+    /// instruction's location in the temporary buffer and the call target is not
+    /// guaranteed to fit in the instruction's offset field. We keep track of the
+    /// code handles we encounter in calls in this vector, and encode the index of
+    /// the code handle in the vector instead.
     pub code_targets_: vector_Handle_Code,
-    // If an assembler needs a small number to refer to a heap object handle
-    // (for example, because there are only 32bit available on a 64bit arch), the
-    // assembler adds the object into this vector using AddEmbeddedObject, and
-    // may then refer to the heap object using the handle's index in this vector.
+    /// If an assembler needs a small number to refer to a heap object handle
+    /// (for example, because there are only 32bit available on a 64bit arch), the
+    /// assembler adds the object into this vector using AddEmbeddedObject, and
+    /// may then refer to the heap object using the handle's index in this vector.
     pub embedded_objects_: vector_Handle_HeapObject,
-    // Embedded objects are deduplicated based on handle location. This is a
-    // compromise that is almost as effective as deduplication based on actual
-    // heap object addresses maintains GC safety.
+    /// Embedded objects are deduplicated based on handle location. This is a
+    /// compromise that is almost as effective as deduplication based on actual
+    /// heap object addresses maintains GC safety.
     pub embedded_objects_map_: unordered_map_0420,
     pub js_dispatch_handles_: vector_pair_JSDispatchHandle_u16,
     pub options_: AssemblerOptions,
     pub enabled_cpu_features_: usize,
     pub predictable_code_size_: bool,
-    // Indicates whether the constant pool can be accessed, which is only possible
-    // if the pp register points to the current code object's constant pool.
+    /// Indicates whether the constant pool can be accessed, which is only possible
+    /// if the pp register points to the current code object's constant pool.
     pub constant_pool_available_: bool,
     pub jump_optimization_info_: *mut JumpOptimizationInfo,
 }
@@ -848,10 +885,10 @@ impl AssemblerBase {
     #[inline]
     pub unsafe fn predictable_code_size(this: *const Self) -> bool { (*this).predictable_code_size_ }
 
-    // Features are usually enabled by CpuFeatureScope, which also asserts that
-    // the features are supported before they are enabled.
-    // IMPORTANT:  IsEnabled() should only be used by DCHECKs. For real feature
-    // detection, use IsSupported().
+    /// Features are usually enabled by CpuFeatureScope, which also asserts that
+    /// the features are supported before they are enabled.
+    /// IMPORTANT:  IsEnabled() should only be used by DCHECKs. For real feature
+    /// detection, use IsSupported().
     #[inline]
     pub unsafe fn IsEnabled(this: *mut Self, f: CpuFeature) -> bool {
         ((*this).enabled_cpu_features_ & 1usize.wrapping_shl(f)) != 0
@@ -910,11 +947,13 @@ impl AssemblerBase {
         buffer
     }
 
-    // This function is called when code generation is aborted, so that
-    // the assembler could clean up internal data structures.
+    /// This function is called when code generation is aborted, so that
+    /// the assembler could clean up internal data structures.
     #[inline]
     pub unsafe fn AbortedCodeGeneration(this: *mut Self) {}
 
+    /// Record an inline code comment that can be used by a disassembler.
+    /// Use --code-comments to enable.
     #[inline(always)]
     pub unsafe fn RecordComment(this: *mut Self, comment: basic_string_view<i8, char_traits_i8>, loc: SourceLocation) {
         // Set explicit dependency on --code-comments for dead-code elimination in
@@ -964,12 +1003,12 @@ impl AssemblerBase {
         }
     }
 
-    // The minimum buffer size. Should be at least two times the platform-specific
-    // {Assembler::kGap}.
+    /// The minimum buffer size. Should be at least two times the platform-specific
+    /// {Assembler::kGap}.
     pub const kMinimalBufferSize: i32 = 128;
 
-    // The default buffer size used if we do not know the final size of the
-    // generated code.
+    /// The default buffer size used if we do not know the final size of the
+    /// generated code.
     pub const kDefaultBufferSize: i32 = 4 * KB;
 
     #[inline]
@@ -996,7 +1035,7 @@ impl AssemblerBase {
     }
 }
 
-// Enable a specified feature within a scope.
+/// Enable a specified feature within a scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuFeatureScope {

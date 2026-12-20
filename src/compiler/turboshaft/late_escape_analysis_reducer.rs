@@ -53,7 +53,7 @@ impl LateEscapeAnalysisAnalyzer {
         ZoneVector::<OpIndex>::internal_push_back_T_8c5cf(uses, &raw const use_);
     }
 
-    // Collects the Allocate Operations and their uses.
+    /// Collects the Allocate Operations and their uses.
     pub unsafe fn CollectUsesAndAllocations(this: *mut Self) {
         let range_1 = Graph::AllOperations((*this).graph_);
         let mut begin_1 =
@@ -123,8 +123,8 @@ impl LateEscapeAnalysisAnalyzer {
         false
     }
 
-    // Returns true if {using_op_idx} is an operation that forces {alloc} to be
-    // emitted.
+    /// Returns true if {using_op_idx} is an operation that forces {alloc} to be
+    /// emitted.
     pub unsafe fn EscapesThroughUse(this: *mut Self, alloc_: OpIndex, using_op_idx: OpIndex) -> bool {
         if ShouldSkipOperation(Graph::Get((*this).graph_, alloc_)) {
             // {using_op_idx} is an Allocate itself, which has been removed.
@@ -180,16 +180,19 @@ impl LateEscapeAnalysisAnalyzer {
     }
 }
 
+// LateEscapeAnalysis removes allocation that have no uses besides the stores
+// initializing the object.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateEscapeAnalysisAnalyzer {
     pub graph_: *mut Graph,
     pub phase_zone_: *mut Zone,
-    // {alloc_uses_} records all the uses of each AllocateOp.
+    /// {alloc_uses_} records all the uses of each AllocateOp.
     pub alloc_uses_: ZoneAbslFlatHashMap_OpIndex_3844,
-    // {allocs_} is filled with all of the AllocateOp of the graph, and then
-    // iterated upon to determine which allocations can be removed and which
-    // cannot.
+    /// {allocs_} is filled with all of the AllocateOp of the graph, and then
+    /// iterated upon to determine which allocations can be removed and which
+    /// cannot.
     pub allocs_: ZoneVector<OpIndex>,
 }
 

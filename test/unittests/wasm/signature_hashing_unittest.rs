@@ -136,16 +136,32 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
         let d = kWasmF64.to_ValueType();
         let s = kWasmS128.to_ValueType();
         let r = kWasmExternRef.base.to_ValueType();
+        // Some simple signatures.
+        // These two have the same number of parameters, but need different
+        // numbers of stack slots for them. Assume that no more than 8
+        // untagged params can be passed in registers; the 9th must be on the
+        // stack.
+        // These platforms have separate SIMD registers and thus doesn't use a
+        // slot.
+        // V8_TARGET_RISCV32 || V8_TARGET_RISCV64
+        // Same, but only relevant for 32-bit platforms.
+        // --
+        // V8_TARGET_ARCH_32_BIT
+        // Same, but for returns. We only use 2 return registers.
+        // These two have the same number of stack parameters, but some are
+        // tagged.
         rt::local!(distinct_hashes, vector_ElementOfImplCorpusType);
         vector_ElementOfImplCorpusType::__Cr_ctor_T_494ed(
             distinct_hashes,
             initializer_list::<usize> {
                 __begin_: &[
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType>::new(),
                         initializer_list::<ValueType>::new(),
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType> {
@@ -154,6 +170,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                         },
                         initializer_list::<ValueType>::new(),
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType> {
@@ -162,6 +179,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                         },
                         initializer_list::<ValueType>::new(),
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType>::new(),
@@ -170,6 +188,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                             __size_: 1,
                         },
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType>::new(),
@@ -178,6 +197,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                             __size_: 1,
                         },
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType> {
@@ -186,6 +206,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                         },
                         initializer_list::<ValueType>::new(),
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType> {
@@ -194,6 +215,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                         },
                         initializer_list::<ValueType>::new(),
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType>::new(),
@@ -202,6 +224,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                             __size_: 4,
                         },
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType>::new(),
@@ -210,6 +233,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                             __size_: 4,
                         },
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType> {
@@ -218,6 +242,7 @@ impl WasmSignatureHashingTest_SignatureHashing_Test {
                         },
                         initializer_list::<ValueType>::new(),
                     ),
+                    /* -- */
                     WasmSignatureHashingTest::H(
                         this as *mut WasmSignatureHashingTest,
                         initializer_list::<ValueType> {
@@ -391,6 +416,9 @@ impl WasmSignatureHashingTest_NoPaddingSlotCollision_Test {
             },
             initializer_list::<ValueType>::new(),
         );
+        // On ARM64, sigA has 1 untagged stack slot, padded to 2.
+        // sigB has 1 untagged stack slot and 1 tagged stack slot (total 2).
+        // The bug was that sigA's padding slot was counted as tagged.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(

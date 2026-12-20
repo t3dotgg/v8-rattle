@@ -226,21 +226,34 @@ pub unsafe fn op_shl(os: *mut ostream, kind: ElementsKind) -> *mut ostream {
 }
 
 pub type ElementsKind = u8;
+/// The "fast" kind for elements that only contain SMI values. Must be first
+/// to make it possible to efficiently check maps for this kind.
 pub const PACKED_SMI_ELEMENTS: ElementsKind = 0;
 pub const HOLEY_SMI_ELEMENTS: ElementsKind = 1;
+/// The "fast" kind for tagged values. Must be second to make it possible to
+/// efficiently check maps for this and the PACKED_SMI_ELEMENTS kind
+/// together at once.
 pub const PACKED_ELEMENTS: ElementsKind = 2;
 pub const HOLEY_ELEMENTS: ElementsKind = 3;
+/// The "fast" kind for unwrapped, non-tagged double values.
 pub const PACKED_DOUBLE_ELEMENTS: ElementsKind = 4;
 pub const HOLEY_DOUBLE_ELEMENTS: ElementsKind = 5;
+/// The nonextensible kind for elements.
 pub const PACKED_NONEXTENSIBLE_ELEMENTS: ElementsKind = 6;
 pub const HOLEY_NONEXTENSIBLE_ELEMENTS: ElementsKind = 7;
+/// The sealed kind for elements.
 pub const PACKED_SEALED_ELEMENTS: ElementsKind = 8;
 pub const HOLEY_SEALED_ELEMENTS: ElementsKind = 9;
+/// The frozen kind for elements.
 pub const PACKED_FROZEN_ELEMENTS: ElementsKind = 10;
 pub const HOLEY_FROZEN_ELEMENTS: ElementsKind = 11;
+/// The "slow" kind.
 pub const DICTIONARY_ELEMENTS: ElementsKind = 12;
+/// Elements kind of the "arguments" object (only in sloppy mode).
 pub const FAST_SLOPPY_ARGUMENTS_ELEMENTS: ElementsKind = 13;
 pub const SLOW_SLOPPY_ARGUMENTS_ELEMENTS: ElementsKind = 14;
+/// For string wrapper objects ("new String('...')"), the string's characters
+/// are overlaid onto a regular elements backing store.
 pub const FAST_STRING_WRAPPER_ELEMENTS: ElementsKind = 15;
 pub const SLOW_STRING_WRAPPER_ELEMENTS: ElementsKind = 16;
 pub const UINT8_ELEMENTS: ElementsKind = 17;
@@ -267,8 +280,12 @@ pub const RAB_GSAB_UINT8_CLAMPED_ELEMENTS: ElementsKind = 37;
 pub const RAB_GSAB_FLOAT32_ELEMENTS: ElementsKind = 38;
 pub const RAB_GSAB_FLOAT64_ELEMENTS: ElementsKind = 39;
 pub const RAB_GSAB_FLOAT16_ELEMENTS: ElementsKind = 40;
+/// WasmObject elements kind. The actual elements type is read from the
+/// respective WasmTypeInfo.
 pub const WASM_ARRAY_ELEMENTS: ElementsKind = 41;
+/// Sentinel ElementsKind for objects with no elements.
 pub const NO_ELEMENTS: ElementsKind = 42;
+/// Derived constants from ElementsKind.
 pub const FIRST_ELEMENTS_KIND: ElementsKind = PACKED_SMI_ELEMENTS;
 pub const LAST_ELEMENTS_KIND: ElementsKind = RAB_GSAB_FLOAT16_ELEMENTS;
 pub const FIRST_FAST_ELEMENTS_KIND: ElementsKind = PACKED_SMI_ELEMENTS;
@@ -282,6 +299,8 @@ pub const FIRST_ANY_NONEXTENSIBLE_ELEMENTS_KIND: ElementsKind = PACKED_NONEXTENS
 pub const LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND: ElementsKind = HOLEY_FROZEN_ELEMENTS;
 pub const FIRST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND: ElementsKind = UINT8_ELEMENTS;
 pub const LAST_VALID_ATOMICS_TYPED_ARRAY_ELEMENTS_KIND: ElementsKind = BIGINT64_ELEMENTS;
+// Alias for kSystemPointerSize-sized elements
+
 pub const SYSTEM_POINTER_ELEMENTS: ElementsKind = PACKED_DOUBLE_ELEMENTS;
 
 pub const kElementsKindCount: i32 = LAST_ELEMENTS_KIND as i32 - FIRST_ELEMENTS_KIND as i32 + 1;
@@ -446,7 +465,7 @@ pub unsafe fn IsDoubleElementsKind(kind: ElementsKind) -> bool {
     base_IsInRange_T_T_T_20_971a3(kind, PACKED_DOUBLE_ELEMENTS, HOLEY_DOUBLE_ELEMENTS)
 }
 
-// This predicate is used for disabling respective functionality in builtins.
+/// This predicate is used for disabling respective functionality in builtins.
 #[inline]
 pub unsafe fn IsAnyNonextensibleElementsKindUnchecked(kind: ElementsKind) -> bool {
     base_IsInRange_T_T_T_20_971a3(kind, FIRST_ANY_NONEXTENSIBLE_ELEMENTS_KIND, LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND)

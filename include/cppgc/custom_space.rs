@@ -4,8 +4,8 @@
 //
 // From include/cppgc/custom-space.h
 
-// *
-// Index identifying a custom space.
+/// *
+/// Index identifying a custom space.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomSpaceIndex {
@@ -13,13 +13,14 @@ pub struct CustomSpaceIndex {
 }
 
 impl CustomSpaceIndex {
+    /// NOLINT
     #[inline]
     pub unsafe fn new(value: usize) -> Self { Self { value } }
 }
 
-// *
-// Top-level base class for custom spaces. Users must inherit from CustomSpace
-// below.
+/// *
+/// Top-level base class for custom spaces. Users must inherit from CustomSpace
+/// below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomSpaceBase_vtable {
@@ -57,22 +58,22 @@ impl CustomSpaceBase {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// Base class custom spaces should directly inherit from. The class inheriting
-// from `CustomSpace` must define `kSpaceIndex` as unique space index. These
-// indices need for form a sequence starting at 0.
-//
-// Example:
-// \code
-// class CustomSpace1 : public CustomSpace<CustomSpace1> {
-// public:
-//  static constexpr CustomSpaceIndex kSpaceIndex = 0;
-// };
-// class CustomSpace2 : public CustomSpace<CustomSpace2> {
-// public:
-//  static constexpr CustomSpaceIndex kSpaceIndex = 1;
-// };
-// \endcode
+/// *
+/// Base class custom spaces should directly inherit from. The class inheriting
+/// from `CustomSpace` must define `kSpaceIndex` as unique space index. These
+/// indices need for form a sequence starting at 0.
+///
+/// Example:
+/// \code
+/// class CustomSpace1 : public CustomSpace<CustomSpace1> {
+/// public:
+///  static constexpr CustomSpaceIndex kSpaceIndex = 0;
+/// };
+/// class CustomSpace2 : public CustomSpace<CustomSpace2> {
+/// public:
+///  static constexpr CustomSpaceIndex kSpaceIndex = 1;
+/// };
+/// \endcode
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomSpace<ConcreteCustomSpace> {

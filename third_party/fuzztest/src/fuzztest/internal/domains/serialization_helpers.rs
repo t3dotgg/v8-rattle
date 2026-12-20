@@ -261,6 +261,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 
+// Helper serialization functions for common patterns: optional/variant/tuple.
+
 pub unsafe fn SerializeWithDomainVariant_Domain_Value_3917(
     ret: *mut IRObject,
     domains: *const tuple_Domain_Value_85b8,
@@ -5690,7 +5692,7 @@ impl SerializeWithDomainTuple_2f7d_Lambda {
     }
 }
 
-// Parse a corpus given a tuple of domains, skipping the first `skip` subs.
+/// Parse a corpus given a tuple of domains, skipping the first `skip` subs.
 pub unsafe fn ParseWithDomainTuple_Domain_Value(
     ret: *mut optional_tuple_CopyableAny,
     domains: *const __Cr_tuple_39ed7<Domain<Value>>,

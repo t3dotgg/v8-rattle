@@ -945,13 +945,14 @@ pub static WasmModuleVerifyTest_OneGlobal_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_OneGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // --
         if WasmModuleVerifyTest_OneGlobal_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_OneGlobal_Test_TestBody_data.start() = [
-                kGlobalSectionCode as u8,
+                /* init */ kGlobalSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                0,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* local type */ kI32Code,
+                /* immutable */ 0,
                 kExprI32Const as u8,
                 (13i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
@@ -1172,7 +1173,7 @@ impl WasmModuleVerifyTest_OneGlobal_Test {
             }
         }
         let mut _length: usize = 1;
-        while _length < size_of::<[i8; 8]>() {
+        while _length < rt::len(WasmModuleVerifyTest_OneGlobal_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -1333,13 +1334,14 @@ pub static WasmModuleVerifyTest_S128Global_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_S128Global_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut v = __Cr_array_b7f31::<u8, 16> { __elems_: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0] };
+        // --
         if WasmModuleVerifyTest_S128Global_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_S128Global_Test_TestBody_data.start() = [
                 kGlobalSectionCode as u8,
                 23,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kS128Code,
-                0,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* memory type */ kS128Code,
+                /* immutable */ 0,
                 kSimdPrefix as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
@@ -2462,6 +2464,7 @@ pub static WasmModuleVerifyTest_ExactFuncRefGlobal_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExactFuncRefGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Same as above, but now the globals have exact reference types.
         let _custom_descriptors_scope = rt::scoped(WasmFeatureScope::new(
             &raw mut (*this).base.enabled_features_,
             wasm_enabled_feature::custom_descriptors,
@@ -3693,13 +3696,14 @@ pub static WasmModuleVerifyTest_GlobalInvalidType_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_GlobalInvalidType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // --
         if WasmModuleVerifyTest_GlobalInvalidType_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_GlobalInvalidType_Test_TestBody_data.start() = [
-                kGlobalSectionCode as u8,
+                /* init */ kGlobalSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                64,
-                1,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* invalid value type */ 64,
+                /* mutable */ 1,
                 kExprI32Const as u8,
                 (33i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
@@ -3861,13 +3865,14 @@ pub static WasmModuleVerifyTest_GlobalInvalidType2_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_GlobalInvalidType2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // --
         if WasmModuleVerifyTest_GlobalInvalidType2_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_GlobalInvalidType2_Test_TestBody_data.start() = [
-                kGlobalSectionCode as u8,
+                /* init */ kGlobalSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kVoidCode,
-                1,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* invalid value type */ kVoidCode,
+                /* mutable */ 1,
                 kExprI32Const as u8,
                 (33i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
@@ -4195,14 +4200,15 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 }
             }
         }
+        // --
         if WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers_no_end_guard.begin() {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers_no_end.start() = [
-                kGlobalSectionCode as u8,
+                /* another value is too much */ kGlobalSectionCode as u8,
                 7,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                1,
-                kExprI32Const as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kI32Code,
+                /* mutable */ 1,
+                /* one value is good */ kExprI32Const as u8,
                 (42i32 & ((1 << 7) - 1)) as u8,
                 kExprI32Const as u8,
                 (43i32 & ((1 << 7) - 1)) as u8,
@@ -4293,16 +4299,17 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 }
             }
         }
+        // --
         if WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers_guard.begin() {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_too_many_initializers.start() = [
                 kGlobalSectionCode as u8,
                 8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                1,
-                kExprI32Const as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kI32Code,
+                /* mutable */ 1,
+                /* one value is good */ kExprI32Const as u8,
                 (42i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* another value is too much */ kExprI32Const as u8,
                 (43i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
             ];
@@ -4393,13 +4400,14 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 }
             }
         }
+        // --
         if WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_missing_end_opcode_guard.begin() {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_missing_end_opcode.start() = [
-                kGlobalSectionCode as u8,
+                /* init value */ kGlobalSectionCode as u8,
                 5,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                1,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kI32Code,
+                /* mutable */ 1,
                 kExprI32Const as u8,
                 (42i32 & ((1 << 7) - 1)) as u8,
             ];
@@ -4572,16 +4580,16 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
         }
         if WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_undefined_global_guard.begin() {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_undefined_global.start() = [
-                kGlobalSectionCode as u8,
+                /* init value */ kGlobalSectionCode as u8,
                 15,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                0,
+                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kI32Code,
+                /* mutable */ 0,
                 kExprGlobalGet as u8,
                 1,
-                kExprEnd as u8,
-                kI32Code,
-                0,
+                /* init value */ kExprEnd as u8,
+                /* type */ kI32Code,
+                /* mutable */ 0,
                 kExprI32Const as u8,
                 ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4681,20 +4689,20 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
                 kWasmArrayTypeCode,
                 kI32Code,
                 1,
-                kGlobalSectionCode as u8,
+                /* init value */ kGlobalSectionCode as u8,
                 19,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
-                0,
-                0,
+                /* type */ 0,
+                /* mutable */ 0,
                 kExprGlobalGet as u8,
                 1,
-                kGCPrefix as u8,
+                /* -- */ kGCPrefix as u8,
                 kExprArrayNewDefault as u8,
-                ToByte(0),
-                kExprEnd as u8,
-                kI32Code,
-                0,
+                ToByte(/* init value */ 0),
+                /* -- */ kExprEnd as u8,
+                /* type */ kI32Code,
+                /* mutable */ 0,
                 kExprI32Const as u8,
                 ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -4788,20 +4796,20 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
         }
         if WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_mutable_global_guard.begin() {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_mutable_global.start() = [
-                kGlobalSectionCode as u8,
+                /* init value */ kGlobalSectionCode as u8,
                 15,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                1,
+                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kI32Code,
+                /* mutable */ 1,
                 kExprI32Const as u8,
                 ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                kExprEnd as u8,
-                kI32Code,
-                0,
+                /* init value */ kExprEnd as u8,
+                /* type */ kI32Code,
+                /* mutable */ 0,
                 kExprGlobalGet as u8,
                 0,
                 kExprEnd as u8,
@@ -5008,20 +5016,20 @@ impl WasmModuleVerifyTest_GlobalInitializer_Test {
         }
         if WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_local_global_guard.begin() {
             *WasmModuleVerifyTest_GlobalInitializer_Test_TestBody_referencing_local_global.start() = [
-                kGlobalSectionCode as u8,
+                /* init value */ kGlobalSectionCode as u8,
                 15,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                0,
+                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kI32Code,
+                /* mutable */ 0,
                 kExprI32Const as u8,
                 ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-                kExprEnd as u8,
-                kI32Code,
-                0,
+                /* init value */ kExprEnd as u8,
+                /* type */ kI32Code,
+                /* mutable */ 0,
                 kExprGlobalGet as u8,
                 0,
                 kExprEnd as u8,
@@ -5395,25 +5403,27 @@ pub static WasmModuleVerifyTest_ExportMutableGlobal_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // --
+        // --
         if WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_guard_714.begin() {
             *WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_714.start() = [
-                kGlobalSectionCode as u8,
+                /* init */ kGlobalSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                0,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* local type */ kI32Code,
+                /* immutable */ 0,
                 kExprI32Const as u8,
                 (13i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExportSectionCode as u8,
+                /* global index */ kExportSectionCode as u8,
                 8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                4,
+                /* export count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* name */ 4,
                 b'n',
                 b'a',
                 b'm',
                 b'e',
-                kExternalGlobal,
+                /* global */ kExternalGlobal,
                 0,
             ];
             WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_guard_714.end();
@@ -5448,25 +5458,27 @@ impl WasmModuleVerifyTest_ExportMutableGlobal_Test {
                 return;
             }
         }
+        // --
+        // --
         if WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_guard_729.begin() {
             *WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_729.start() = [
-                kGlobalSectionCode as u8,
+                /* init */ kGlobalSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                1,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* local type */ kI32Code,
+                /* mutable */ 1,
                 kExprI32Const as u8,
                 (13i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExportSectionCode as u8,
+                /* global index */ kExportSectionCode as u8,
                 8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                4,
+                /* export count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* name */ 4,
                 b'n',
                 b'a',
                 b'm',
                 b'e',
-                kExternalGlobal,
+                /* global */ kExternalGlobal,
                 0,
             ];
             WasmModuleVerifyTest_ExportMutableGlobal_Test_TestBody_data_guard_729.end();
@@ -5644,9 +5656,9 @@ impl WasmModuleVerifyTest_NGlobals_Test {
                     vector_JsType::__Cr_push_back_T_7444b(&raw mut buffer, *(&raw const globals as *const u8).add(g));
                     g = g.wrapping_add(1);
                 }
-                AppendUint32v(&raw mut buffer, i);
+                AppendUint32v(&raw mut buffer, i); // Number of globals.
                 for _ in 0..i {
-                    vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+                    vector_JsType::__Cr_insert_T_T_T_542_8ec91(
                         &raw mut buffer,
                         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut buffer)),
                         WasmModuleVerifyTest_NGlobals_Test_TestBody_data.p() as *const u8,
@@ -6096,7 +6108,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
             }
         }
         let mut _length: usize = 1;
-        while _length < size_of::<[i8; 23]>() {
+        while _length < rt::len(WasmModuleVerifyTest_TwoGlobals_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -6215,6 +6227,7 @@ impl WasmModuleVerifyTest_TwoGlobals_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// --
 pub static WasmModuleVerifyTest_TwoGlobals_Test_TestBody_data: rt::Const<[u8; 23]> = rt::Const::new([
     kGlobalSectionCode as u8,
     21,
@@ -6798,17 +6811,17 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             *WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_basic.start() = [
                 kTypeSectionCode as u8,
                 5,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kWasmStructTypeCode,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kI32Code,
                 1,
                 kGlobalSectionCode as u8,
                 14,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 0,
-                0,
+                /* type, mutability */ 0,
                 kExprI32Const as u8,
                 ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -6854,22 +6867,22 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             *WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_global_args.start() = [
                 kTypeSectionCode as u8,
                 5,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kWasmStructTypeCode,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kI32Code,
                 1,
                 kGlobalSectionCode as u8,
                 15,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
                 kI32Code,
-                0,
-                kExprI32Const as u8,
+                /* type, mutability */ 0,
+                /* -- */ kExprI32Const as u8,
                 (10i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
                 kRefCode,
                 0,
-                0,
+                /* type, mutability */ 0,
                 kExprGlobalGet as u8,
                 0,
                 kGCPrefix as u8,
@@ -6913,7 +6926,7 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
             *WasmModuleVerifyTest_StructNewInitExpr_Test_TestBody_type_error.start() = [
                 kTypeSectionCode as u8,
                 9,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
                 kWasmStructTypeCode,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kI32Code,
@@ -6924,10 +6937,10 @@ impl WasmModuleVerifyTest_StructNewInitExpr_Test {
                 1,
                 kGlobalSectionCode as u8,
                 14,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 1,
-                0,
+                /* type, mutability */ 0,
                 kExprI32Const as u8,
                 ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7151,10 +7164,10 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 1,
                 kGlobalSectionCode as u8,
                 27,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 0,
-                0,
+                /* type, mutability */ 0,
                 kExprI32Const as u8,
                 ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7221,10 +7234,10 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 1,
                 kGlobalSectionCode as u8,
                 27,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 0,
-                0,
+                /* type, mutability */ 0,
                 kExprI32Const as u8,
                 ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7291,10 +7304,10 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 0,
                 kGlobalSectionCode as u8,
                 27,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 0,
-                0,
+                /* type, mutability */ 0,
                 kExprI32Const as u8,
                 ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7355,7 +7368,7 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
             *WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test_TestBody_type_error.start() = [
                 kTypeSectionCode as u8,
                 8,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
                 kWasmArrayTypeCode,
                 kI32Code,
                 1,
@@ -7365,10 +7378,10 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 1,
                 kGlobalSectionCode as u8,
                 15,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 1,
-                0,
+                /* type, mutability */ 0,
                 kExprI32Const as u8,
                 ((42i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7478,10 +7491,10 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 1,
                 kGlobalSectionCode as u8,
                 26,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 0,
-                0,
+                /* type, mutability */ 0,
                 kExprI64Const as u8,
                 ((42isize & ((1 << 7) - 1)) | 0x80) as u8,
                 (((42isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7602,10 +7615,10 @@ impl WasmModuleVerifyTest_ArrayNewFixedInitExpr_Test {
                 1,
                 kGlobalSectionCode as u8,
                 27,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 0,
-                0,
+                /* type, mutability */ 0,
                 kExprI32Const as u8,
                 ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -7944,6 +7957,7 @@ impl WasmModuleVerifyTest_EmptyStruct_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// field count
 pub static WasmModuleVerifyTest_EmptyStruct_Test_TestBody_empty_struct: rt::Const<[u8; 5]> =
     rt::Const::new([kTypeSectionCode as u8, 3, 1 & ((1 << 7) - 1), kWasmStructTypeCode, 0 & ((1 << 7) - 1)]);
 
@@ -8645,6 +8659,7 @@ impl WasmModuleVerifyTest_InvalidStructTypeDef_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_all_good: rt::Const<[u8; 7]> = rt::Const::new([
     kTypeSectionCode as u8,
     5,
@@ -8655,6 +8670,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_all_good: rt:
     1,
 ]);
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_invalid_field_type: rt::Const<[u8; 7]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -8666,6 +8682,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_invalid_field
         1,
     ]);
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_field_type_oob_ref: rt::Const<[u8; 8]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -8678,6 +8695,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_field_type_oo
         1,
     ]);
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_field_type_invalid_ref: rt::Const<[u8; 11]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -8693,6 +8711,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_field_type_in
         1,
     ]);
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_field_type_invalid_ref2: rt::Const<[u8; 8]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -8705,6 +8724,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_field_type_in
         1,
     ]);
 
+/// mutability 1
 pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_not_enough_field_types: rt::Const<[u8; 7]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -8716,6 +8736,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_not_enough_fi
         1,
     ]);
 
+/// field type 2
 pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_not_enough_field_types2: rt::Const<[u8; 8]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -8728,6 +8749,7 @@ pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_not_enough_fi
         kI32Code,
     ]);
 
+/// invalid mutability value
 pub static WasmModuleVerifyTest_InvalidStructTypeDef_Test_TestBody_invalid_mutability: rt::Const<[u8; 7]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -9304,15 +9326,19 @@ impl WasmModuleVerifyTest_InvalidArrayTypeDef_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_all_good: rt::Const<[u8; 6]> =
     rt::Const::new([kTypeSectionCode as u8, 4, 1 & ((1 << 7) - 1), kWasmArrayTypeCode, kI32Code, 1]);
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_invalid_field_type: rt::Const<[u8; 6]> =
     rt::Const::new([kTypeSectionCode as u8, 4, 1 & ((1 << 7) - 1), kWasmArrayTypeCode, kWasmArrayTypeCode, 1]);
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_field_type_oob_ref: rt::Const<[u8; 7]> =
     rt::Const::new([kTypeSectionCode as u8, 5, 1 & ((1 << 7) - 1), kWasmArrayTypeCode, kRefNullCode, 3, 1]);
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_field_type_invalid_ref: rt::Const<[u8; 9]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -9326,12 +9352,15 @@ pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_field_type_inv
         1,
     ]);
 
+/// mutability
 pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_field_type_invalid_ref2: rt::Const<[u8; 7]> =
     rt::Const::new([kTypeSectionCode as u8, 5, 1 & ((1 << 7) - 1), kWasmArrayTypeCode, kRefNullCode, kI32Code, 1]);
 
+/// invalid mutability value
 pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_invalid_mutability: rt::Const<[u8; 6]> =
     rt::Const::new([kTypeSectionCode as u8, 4, 1 & ((1 << 7) - 1), kWasmArrayTypeCode, kI32Code, 2]);
 
+/// immmutability
 pub static WasmModuleVerifyTest_InvalidArrayTypeDef_Test_TestBody_immutable: rt::Const<[u8; 6]> =
     rt::Const::new([kTypeSectionCode as u8, 4, 1 & ((1 << 7) - 1), kWasmArrayTypeCode, kI32Code, 0]);
 
@@ -9373,6 +9402,8 @@ pub static WasmModuleVerifyTest_TypeCanonicalization_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_TypeCanonicalization_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // two identical rec. groups
+        // --
         if WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_identical_group_guard.begin() {
             *WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_identical_group.start() = [
                 kTypeSectionCode as u8,
@@ -9388,12 +9419,12 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                 kWasmArrayTypeCode,
                 kI32Code,
                 0,
-                kGlobalSectionCode as u8,
+                /* initial value */ kGlobalSectionCode as u8,
                 15,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 0,
-                0,
+                /* Type, mutability */ 0,
                 kExprI32Const as u8,
                 ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -9408,6 +9439,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
             ];
             WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_identical_group_guard.end();
         }
+        // Global initializer should verify as identical type in other group
         {
             let mut _result = rt::room!(Result__shared_ptr_WasmModule);
             WasmModuleVerifyTest::DecodeModule(
@@ -9438,6 +9470,8 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                 return;
             }
         }
+        // two distrinct rec. groups
+        // --
         if WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_non_identical_group_guard.begin() {
             *WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_non_identical_group.start() = [
                 kTypeSectionCode as u8,
@@ -9455,12 +9489,12 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
                 0,
                 kWasmStructTypeCode,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                kGlobalSectionCode as u8,
+                /* initial value */ kGlobalSectionCode as u8,
                 15,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kRefCode,
                 0,
-                0,
+                /* Type, mutability */ 0,
                 kExprI32Const as u8,
                 ((10i32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((10i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
@@ -9475,6 +9509,7 @@ impl WasmModuleVerifyTest_TypeCanonicalization_Test {
             ];
             WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_non_identical_group_guard.end();
         }
+        // Global initializer should not verify as type in distinct rec. group.
         {
             let mut _result = rt::room!(Result__shared_ptr_WasmModule);
             WasmModuleVerifyTest::DecodeModule(
@@ -9716,6 +9751,7 @@ pub static WasmModuleVerifyTest_TypeCanonicalization_Test_TestBody_mixed_empty_a
     0,
 ]);
 
+/// Tests that all types in a rec. group are checked for supertype validity.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
@@ -9845,6 +9881,7 @@ impl WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test {
         WasmModuleVerifyTest::ctor(this as *mut WasmModuleVerifyTest);
         *(this as *mut *const rt::Table) =
             &raw const WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that all types in a rec. group are checked for supertype validity.
     }
 }
 
@@ -9922,6 +9959,7 @@ pub static WasmModuleVerifyTest_InvalidSupertypeInRecGroup_Test_TestBody_invalid
         0,
     ]);
 
+/// Tests supertype declaration with 0 supertypes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test {
@@ -9999,6 +10037,7 @@ impl WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmModuleVerifyTest_SuperTypeDeclarationWith0Supertypes_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Tests supertype declaration with 0 supertypes.
     }
 }
 
@@ -11049,6 +11088,7 @@ impl WasmModuleVerifyTest_OneI32Exception_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// except[0] (sig#0)
 pub static WasmModuleVerifyTest_OneI32Exception_Test_TestBody_data: rt::Const<[u8; 12]> = rt::Const::new([
     kTypeSectionCode as u8,
     5,
@@ -11334,6 +11374,7 @@ impl WasmModuleVerifyTest_TwoExceptions_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// except[1] (sig#0)
 pub static WasmModuleVerifyTest_TwoExceptions_Test_TestBody_data: rt::Const<[u8; 19]> = rt::Const::new([
     kTypeSectionCode as u8,
     10,
@@ -11537,6 +11578,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_index_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// except[0] (sig#23 [out-of-bounds])
 pub static WasmModuleVerifyTest_Exception_invalid_sig_index_Test_TestBody_data: rt::Const<[u8; 11]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -11732,6 +11774,7 @@ impl WasmModuleVerifyTest_Exception_invalid_sig_return_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// except[0] (sig#0 [invalid-return-type])
 pub static WasmModuleVerifyTest_Exception_invalid_sig_return_Test_TestBody_data: rt::Const<[u8; 13]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -12135,6 +12178,7 @@ impl WasmModuleVerifyTest_Exception_invalid_attribute_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// except[0] (sig#0) [invalid-attribute]
 pub static WasmModuleVerifyTest_Exception_invalid_attribute_Test_TestBody_data: rt::Const<[u8; 13]> = rt::Const::new([
     kTypeSectionCode as u8,
     6,
@@ -13035,6 +13079,7 @@ impl WasmModuleVerifyTest_TagImport_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// except[0] (sig#0)
 pub static WasmModuleVerifyTest_TagImport_Test_TestBody_data: rt::Const<[u8; 17]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -13702,7 +13747,7 @@ impl WasmModuleVerifyTest_MultipleSignatures_Test {
             }
         }
         let mut _length: usize = 1;
-        while _length < size_of::<[i8; 17]>() {
+        while _length < rt::len(WasmModuleVerifyTest_MultipleSignatures_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -14406,7 +14451,7 @@ impl WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Import 2 globals so that we can initialize data with a global index != 0.
+/// Import 2 globals so that we can initialize data with a global index != 0.
 pub static WasmModuleVerifyTest_DataSegmentWithImmutableImportedGlobal_Test_TestBody_data: rt::Const<[u8; 34]> =
     rt::Const::new([
         kImportSectionCode as u8,
@@ -14603,7 +14648,7 @@ impl WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Only an immutable global can be used as an init_expr.
+/// Only an immutable global can be used as an init_expr.
 pub static WasmModuleVerifyTest_DataSegmentWithMutableImportedGlobal_Test_TestBody_data: rt::Const<[u8; 27]> =
     rt::Const::new([
         kImportSectionCode as u8,
@@ -14682,24 +14727,24 @@ impl WasmModuleVerifyTest_DataSegmentWithImmutableGlobal_Test {
             kWithMaximum,
             28,
             28,
-            kGlobalSectionCode as u8,
+            /* init */ kGlobalSectionCode as u8,
             8,
             (1i32 & ((1 << 7) - 1)) as u8,
-            kI32Code,
-            0,
+            /* local type */ kI32Code,
+            /* immutable */ 0,
             kExprI32Const as u8,
             ((0x9BBAAi32 & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x9BBAAi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x9BBAAi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            kDataSectionCode as u8,
+            /* data bytes */ kDataSectionCode as u8,
             9,
             (1i32 & ((1 << 7) - 1)) as u8,
             0,
-            kExprGlobalGet as u8,
+            /* dest addr */ kExprGlobalGet as u8,
             0,
             kExprEnd as u8,
-            (3i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ (3i32 & ((1 << 7) - 1)) as u8,
             b'a',
             b'b',
             b'c',
@@ -14838,16 +14883,16 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
             kWithMaximum,
             28,
             28,
-            kDataSectionCode as u8,
+            /* data bytes */ kDataSectionCode as u8,
             11,
             (1i32 & ((1 << 7) - 1)) as u8,
             0,
-            kExprI32Const as u8,
+            /* dest addr */ kExprI32Const as u8,
             ((0x9BBAAi32 & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x9BBAAi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x9BBAAi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            (3i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ (3i32 & ((1 << 7) - 1)) as u8,
             b'a',
             b'b',
             b'c',
@@ -15056,7 +15101,7 @@ impl WasmModuleVerifyTest_OneDataSegment_Test {
             }
         }
         let mut _length: usize = 14;
-        while _length < size_of::<[i8; 19]>() {
+        while _length < rt::len(&raw const data) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -15217,27 +15262,27 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
             kWithMaximum,
             28,
             28,
-            kDataSectionCode as u8,
+            /* data bytes */ kDataSectionCode as u8,
             29,
-            (2i32 & ((1 << 7) - 1)) as u8,
+            /* segment count */ (2i32 & ((1 << 7) - 1)) as u8,
             0,
-            kExprI32Const as u8,
+            /* #0: dest addr */ kExprI32Const as u8,
             ((0x7FFEEi32 & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x7FFEEi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x7FFEEi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            (4i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ (4i32 & ((1 << 7) - 1)) as u8,
             1,
             2,
             3,
-            4,
+            /* data bytes */ 4,
             0,
-            kExprI32Const as u8,
+            /* #1: dest addr */ kExprI32Const as u8,
             ((0x6DDCCi32 & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x6DDCCi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x6DDCCi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            (10i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ (10i32 & ((1 << 7) - 1)) as u8,
             1,
             2,
             3,
@@ -15484,7 +15529,7 @@ impl WasmModuleVerifyTest_TwoDataSegments_Test {
             }
         }
         let mut _length: usize = 14;
-        while _length < size_of::<[i8; 37]>() {
+        while _length < rt::len(&raw const data) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -15637,16 +15682,16 @@ pub static WasmModuleVerifyTest_DataWithoutMemory_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_DataWithoutMemory_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let data: [u8; 13] = [
-            kDataSectionCode as u8,
+            /* data bytes */ kDataSectionCode as u8,
             11,
             (1i32 & ((1 << 7) - 1)) as u8,
             0,
-            kExprI32Const as u8,
+            /* dest addr */ kExprI32Const as u8,
             ((0x9BBAAi32 & ((1 << 7) - 1)) | 0x80) as u8,
             (((0x9BBAAi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
             ((0x9BBAAi32 >> 14) & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
-            (3i32 & ((1 << 7) - 1)) as u8,
+            /* source size */ (3i32 & ((1 << 7) - 1)) as u8,
             b'a',
             b'b',
             b'c',
@@ -16367,6 +16412,8 @@ pub static WasmModuleVerifyTest_DataSegmentEndOverflow_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_DataSegmentEndOverflow_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // memory section
+        // data section
         let data: [u8; 18] = [
             kMemorySectionCode as u8,
             4,
@@ -16374,11 +16421,11 @@ impl WasmModuleVerifyTest_DataSegmentEndOverflow_Test {
             kWithMaximum,
             28,
             28,
-            kDataSectionCode as u8,
+            /* size */ kDataSectionCode as u8,
             10,
-            (1i32 & ((1 << 7) - 1)) as u8,
-            0,
-            kExprI32Const as u8,
+            /* one entry */ (1i32 & ((1 << 7) - 1)) as u8,
+            /* mem index */ 0,
+            /* offset */ kExprI32Const as u8,
             (0i32 & ((1 << 7) - 1)) as u8,
             kExprEnd as u8,
             ((0xFFFFFFFFu32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -17224,7 +17271,7 @@ impl WasmModuleVerifyTest_ElementSectionWithoutTable_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Test that an element section without a table causes a validation error.
+/// Test that an element section without a table causes a validation error.
 pub static WasmModuleVerifyTest_ElementSectionWithoutTable_Test_TestBody_data: rt::Const<[u8; 6]> =
     rt::Const::new([kElementSectionCode as u8, 4, 1 & ((1 << 7) - 1), 0, 0, 0]);
 
@@ -17266,6 +17313,10 @@ pub static WasmModuleVerifyTest_Regression_735887_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_Regression_735887_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test with an invalid function index in the element section.
+        // sig#0 ---------------------------------------------------------------
+        // funcs ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
         if WasmModuleVerifyTest_Regression_735887_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_Regression_735887_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -17284,14 +17335,14 @@ impl WasmModuleVerifyTest_Regression_735887_Test {
                 kFuncRefCode,
                 kNoMaximum,
                 1,
-                kElementSectionCode as u8,
+                /* invalid I32V as function index */ kElementSectionCode as u8,
                 7,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
                 0,
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
+                /* elements count */ 1,
                 0x9A,
             ];
             WasmModuleVerifyTest_Regression_735887_Test_TestBody_data_guard.end();
@@ -17410,7 +17461,7 @@ impl WasmModuleVerifyTest_Regression_735887_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Test with an invalid function index in the element section.
+/// Test with an invalid function index in the element section.
 pub static WasmModuleVerifyTest_Regression_735887_Test_TestBody_data: rt::Late<[u8; 25]> = rt::Late::zeroed();
 
 pub static WasmModuleVerifyTest_Regression_735887_Test_TestBody_data_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -17454,6 +17505,11 @@ pub static WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_VTABLE: rt::C
 
 impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // sig#0 ---------------------------------------------------------------
+        // funcs ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
+        // code ----------------------------------------------------------------
         if WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -17474,12 +17530,12 @@ impl WasmModuleVerifyTest_OneIndirectFunction_one_entry_Test {
                 1,
                 kElementSectionCode as u8,
                 7,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
                 0,
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
+                /* elements count */ 1,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kCodeSectionCode as u8,
                 2,
@@ -17742,12 +17798,16 @@ pub static WasmModuleVerifyTest_MultipleIndirectFunctions_Test_VTABLE: rt::Const
 
 impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // sig#0 -------------------------------------------------------
+        // funcs ------------------------------------------------------
+        // table declaration -------------------------------------------
+        // table elements ----------------------------------------------
         if WasmModuleVerifyTest_MultipleIndirectFunctions_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_MultipleIndirectFunctions_Test_TestBody_data.start() = [
-                kTypeSectionCode as u8,
+                /* void -> i32 */ kTypeSectionCode as u8,
                 8,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                kWasmFunctionTypeCode,
+                /* -- */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* void -> void */ kWasmFunctionTypeCode,
                 0,
                 0,
                 kWasmFunctionTypeCode,
@@ -17769,7 +17829,7 @@ impl WasmModuleVerifyTest_MultipleIndirectFunctions_Test {
                 8,
                 kElementSectionCode as u8,
                 14,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
                 0,
                 kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
@@ -18048,6 +18108,11 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTables_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that if we have multiple tables, in the element section we can target
         // and initialize all tables.
+        // sig#0 ---------------------------------------------------------------
+        // funcs ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
+        // code ----------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionMultipleTables_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionMultipleTables_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -18060,32 +18125,32 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTables_Test {
                 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                kTableSectionCode as u8,
+                /* table 1 */ kTableSectionCode as u8,
                 7,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
                 kFuncRefCode,
                 kNoMaximum,
-                5,
+                /* table 0 */ 5,
                 kFuncRefCode,
                 kNoMaximum,
                 9,
-                kElementSectionCode as u8,
+                /* entry 1 */ kElementSectionCode as u8,
                 16,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* entry count */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 0 */ 0,
+                /* index */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* elements count */ 1,
+                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (7i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                2,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kExternalFunction,
+                /* elements count */ 2,
+                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kCodeSectionCode as u8,
                 2,
@@ -18188,8 +18253,8 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTables_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Test that if we have multiple tables, in the element section we can target
-// and initialize all tables.
+/// Test that if we have multiple tables, in the element section we can target
+/// and initialize all tables.
 pub static WasmModuleVerifyTest_ElementSectionMultipleTables_Test_TestBody_data: rt::Late<[u8; 41]> =
     rt::Late::zeroed();
 
@@ -18236,6 +18301,12 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that if we have multiple tables, both imported and module-defined, in
         // the element section we can target and initialize all tables.
+        // sig#0 ---------------------------------------------------------------
+        // imports -------------------------------------------------------------
+        // funcs ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
+        // code ----------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionMixedTables_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionMixedTables_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -18244,72 +18315,72 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
                 kWasmFunctionTypeCode,
                 0,
                 0,
-                kImportSectionCode as u8,
+                /* initial size */ kImportSectionCode as u8,
                 17,
                 (2i32 & ((1 << 7) - 1)) as u8,
-                1,
+                /* module name */ 1,
                 b'm',
-                1,
+                /* table name */ 1,
                 b't',
-                kExternalTable,
-                kFuncRefCode,
-                kNoMaximum,
-                5,
-                1,
+                /* import kind */ kExternalTable,
+                /* elem_type */ kFuncRefCode,
+                /* maximum */ kNoMaximum,
+                /* initial size */ 5,
+                /* module name */ 1,
                 b'm',
-                1,
+                /* table name */ 1,
                 b's',
-                kExternalTable,
-                kFuncRefCode,
-                kNoMaximum,
+                /* import kind */ kExternalTable,
+                /* elem_type */ kFuncRefCode,
+                /* maximum */ kNoMaximum,
                 10,
                 kFunctionSectionCode as u8,
                 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                kTableSectionCode as u8,
+                /* table 1 */ kTableSectionCode as u8,
                 7,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
                 kFuncRefCode,
                 kNoMaximum,
-                15,
+                /* table 0 */ 15,
                 kFuncRefCode,
                 kNoMaximum,
                 19,
-                kElementSectionCode as u8,
+                /* entry 1 */ kElementSectionCode as u8,
                 33,
-                4,
-                0,
-                kExprI32Const as u8,
+                /* entry count */ 4,
+                /* element for table 0 */ 0,
+                /* index */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* elements count */ 1,
+                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (7i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                2,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* type */ kExternalFunction,
+                /* elements count */ 2,
+                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 1 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 2 */ 2,
                 (2i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (12i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                1,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* type */ kExternalFunction,
+                /* elements count */ 1,
+                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 2,
                 (3i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (17i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                2,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kExternalFunction,
+                /* elements count */ 2,
+                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kCodeSectionCode as u8,
                 2,
@@ -18411,8 +18482,8 @@ impl WasmModuleVerifyTest_ElementSectionMixedTables_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Test that if we have multiple tables, both imported and module-defined, in
-// the element section we can target and initialize all tables.
+/// Test that if we have multiple tables, both imported and module-defined, in
+/// the element section we can target and initialize all tables.
 pub static WasmModuleVerifyTest_ElementSectionMixedTables_Test_TestBody_data: rt::Late<[u8; 77]> = rt::Late::zeroed();
 
 pub static WasmModuleVerifyTest_ElementSectionMixedTables_Test_TestBody_data_guard: rt::StaticGuard =
@@ -18459,6 +18530,11 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that the order in which tables are targeted in the element secion
         // can be arbitrary.
+        // sig#0 ---------------------------------------------------------------
+        // funcs ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
+        // code ----------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -18471,38 +18547,38 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test {
                 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                kTableSectionCode as u8,
+                /* table 1 */ kTableSectionCode as u8,
                 7,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
                 kFuncRefCode,
                 kNoMaximum,
-                5,
+                /* table 0 */ 5,
                 kFuncRefCode,
                 kNoMaximum,
                 9,
-                kElementSectionCode as u8,
+                /* function */ kElementSectionCode as u8,
                 22,
-                (3i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* entry count */ (3i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 0,
+                /* index */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* elements count */ 1,
+                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 0 */ 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (7i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                2,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* type */ kExternalFunction,
+                /* elements count */ 2,
+                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 1 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 0,
+                /* index */ kExprI32Const as u8,
                 (3i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
+                /* elements count */ 1,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kCodeSectionCode as u8,
                 2,
@@ -18608,8 +18684,8 @@ impl WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Test that the order in which tables are targeted in the element secion
-// can be arbitrary.
+/// Test that the order in which tables are targeted in the element secion
+/// can be arbitrary.
 pub static WasmModuleVerifyTest_ElementSectionMultipleTablesArbitraryOrder_Test_TestBody_data: rt::Late<[u8; 47]> =
     rt::Late::zeroed();
 
@@ -18657,6 +18733,12 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that the order in which tables are targeted in the element secion can
         // be arbitrary. In this test, tables can be both imported and module-defined.
+        // sig#0 ---------------------------------------------------------------
+        // imports -------------------------------------------------------------
+        // funcs ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
+        // code ----------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -18665,72 +18747,72 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
                 kWasmFunctionTypeCode,
                 0,
                 0,
-                kImportSectionCode as u8,
+                /* initial size */ kImportSectionCode as u8,
                 17,
                 (2i32 & ((1 << 7) - 1)) as u8,
-                1,
+                /* module name */ 1,
                 b'm',
-                1,
+                /* table name */ 1,
                 b't',
-                kExternalTable,
-                kFuncRefCode,
-                kNoMaximum,
-                5,
-                1,
+                /* import kind */ kExternalTable,
+                /* elem_type */ kFuncRefCode,
+                /* maximum */ kNoMaximum,
+                /* initial size */ 5,
+                /* module name */ 1,
                 b'm',
-                1,
+                /* table name */ 1,
                 b's',
-                kExternalTable,
-                kFuncRefCode,
-                kNoMaximum,
+                /* import kind */ kExternalTable,
+                /* elem_type */ kFuncRefCode,
+                /* maximum */ kNoMaximum,
                 10,
                 kFunctionSectionCode as u8,
                 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                kTableSectionCode as u8,
+                /* table 1 */ kTableSectionCode as u8,
                 7,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
                 kFuncRefCode,
                 kNoMaximum,
-                15,
+                /* table 0 */ 15,
                 kFuncRefCode,
                 kNoMaximum,
                 19,
-                kElementSectionCode as u8,
+                /* entry 1 */ kElementSectionCode as u8,
                 33,
-                4,
-                2,
+                /* entry count */ 4,
+                /* element for table 0 */ 2,
                 (2i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (10i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                1,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* type */ kExternalFunction,
+                /* elements count */ 1,
+                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 2,
                 (3i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (17i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                2,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* type */ kExternalFunction,
+                /* elements count */ 2,
+                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* entry 1 */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 2 */ 0,
+                /* index */ kExprI32Const as u8,
                 (2i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* elements count */ 1,
+                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (7i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                2,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kExternalFunction,
+                /* elements count */ 2,
+                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kCodeSectionCode as u8,
                 2,
@@ -18836,8 +18918,8 @@ impl WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Test that the order in which tables are targeted in the element secion can
-// be arbitrary. In this test, tables can be both imported and module-defined.
+/// Test that the order in which tables are targeted in the element secion can
+/// be arbitrary. In this test, tables can be both imported and module-defined.
 pub static WasmModuleVerifyTest_ElementSectionMixedTablesArbitraryOrder_Test_TestBody_data: rt::Late<[u8; 77]> =
     rt::Late::zeroed();
 
@@ -18883,6 +18965,11 @@ pub static WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test
 
 impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // sig#0 ---------------------------------------------------------------
+        // funcs ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
+        // code ----------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -18895,32 +18982,32 @@ impl WasmModuleVerifyTest_ElementSectionInitExternRefTableWithFuncRef_Test {
                 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                kTableSectionCode as u8,
+                /* table 1 */ kTableSectionCode as u8,
                 7,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
                 kExternRefCode,
                 kNoMaximum,
-                5,
+                /* table 0 */ 5,
                 kFuncRefCode,
                 kNoMaximum,
                 9,
-                kElementSectionCode as u8,
+                /* entry 1 */ kElementSectionCode as u8,
                 16,
-                (2i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* entry count */ (2i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 0 */ 0,
+                /* index */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* elements count */ 1,
+                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (7i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                2,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kExternalFunction,
+                /* elements count */ 2,
+                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kCodeSectionCode as u8,
                 2,
@@ -19122,6 +19209,9 @@ pub static WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_T
 
 impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // sig#0 ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -19130,21 +19220,21 @@ impl WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test {
                 kWasmFunctionTypeCode,
                 0,
                 0,
-                kTableSectionCode as u8,
+                /* table 1 */ kTableSectionCode as u8,
                 5,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (1i32 & ((1 << 7) - 1)) as u8,
                 kRefNullCode,
                 0,
                 kNoMaximum,
                 9,
-                kElementSectionCode as u8,
+                /* function */ kElementSectionCode as u8,
                 7,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 0 */ 0,
+                /* index */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
+                /* elements count */ 1,
                 (0i32 & ((1 << 7) - 1)) as u8,
             ];
             WasmModuleVerifyTest_ElementSectionIndexElementsTableWithNarrowType_Test_TestBody_data_guard.end();
@@ -19343,24 +19433,26 @@ pub static WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Te
 
 impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithFuncRefNull_Test_TestBody_data.start() = [
-                kTableSectionCode as u8,
+                /* table 0 */ kTableSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (1i32 & ((1 << 7) - 1)) as u8,
                 kFuncRefCode,
                 kNoMaximum,
                 9,
-                kElementSectionCode as u8,
+                /* function */ kElementSectionCode as u8,
                 11,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
                 6,
-                0,
-                kExprI32Const as u8,
+                /* element for table 0 */ 0,
+                /* index */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kFuncRefCode,
-                1,
+                /* . */ kFuncRefCode,
+                /* elements count */ 1,
                 kExprRefNull as u8,
                 ToByte_ValueTypeCode(kFuncRefCode),
                 kExprEnd as u8,
@@ -19509,24 +19601,26 @@ pub static WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_
 
 impl WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionInitFuncRefTableWithExternRefNull_Test_TestBody_data.start() = [
-                kTableSectionCode as u8,
+                /* table 0 */ kTableSectionCode as u8,
                 4,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (1i32 & ((1 << 7) - 1)) as u8,
                 kFuncRefCode,
                 kNoMaximum,
                 9,
-                kElementSectionCode as u8,
+                /* function */ kElementSectionCode as u8,
                 11,
-                (1i32 & ((1 << 7) - 1)) as u8,
+                /* entry count */ (1i32 & ((1 << 7) - 1)) as u8,
                 6,
-                0,
-                kExprI32Const as u8,
+                /* element for table 0 */ 0,
+                /* index */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kFuncRefCode,
-                1,
+                /* . */ kFuncRefCode,
+                /* elements count */ 1,
                 kExprRefNull as u8,
                 ToByte_ValueTypeCode(kExternRefCode),
                 kExprEnd as u8,
@@ -19733,6 +19827,11 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that imported tables of type ExternRef cannot be initialized in the
         // elements section.
+        // sig#0 ---------------------------------------------------------------
+        // imports -------------------------------------------------------------
+        // funcs ---------------------------------------------------------------
+        // table declaration ---------------------------------------------------
+        // elements ------------------------------------------------------------
         if WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -19741,55 +19840,55 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
                 kWasmFunctionTypeCode,
                 0,
                 0,
-                kImportSectionCode as u8,
+                /* initial size */ kImportSectionCode as u8,
                 17,
                 (2i32 & ((1 << 7) - 1)) as u8,
-                1,
+                /* module name */ 1,
                 b'm',
-                1,
+                /* table name */ 1,
                 b't',
-                kExternalTable,
-                kFuncRefCode,
-                kNoMaximum,
-                5,
-                1,
+                /* import kind */ kExternalTable,
+                /* elem_type */ kFuncRefCode,
+                /* maximum */ kNoMaximum,
+                /* initial size */ 5,
+                /* module name */ 1,
                 b'm',
-                1,
+                /* table name */ 1,
                 b's',
-                kExternalTable,
-                kExternRefCode,
-                kNoMaximum,
+                /* import kind */ kExternalTable,
+                /* elem_type */ kExternRefCode,
+                /* maximum */ kNoMaximum,
                 10,
                 kFunctionSectionCode as u8,
                 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                kTableSectionCode as u8,
+                /* table 1 */ kTableSectionCode as u8,
                 7,
-                (2i32 & ((1 << 7) - 1)) as u8,
+                /* section header */ (2i32 & ((1 << 7) - 1)) as u8,
                 kFuncRefCode,
                 kNoMaximum,
-                15,
+                /* table 0 */ 15,
                 kFuncRefCode,
                 kNoMaximum,
                 19,
-                kElementSectionCode as u8,
+                /* entry 1 */ kElementSectionCode as u8,
                 16,
-                (4i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* entry count */ (4i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 0 */ 0,
+                /* index */ kExprI32Const as u8,
                 (10i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                1,
-                (0i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* elements count */ 1,
+                /* function */ (0i32 & ((1 << 7) - 1)) as u8,
+                /* element for table 1 */ 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                kExprI32Const as u8,
+                /* index */ kExprI32Const as u8,
                 (17i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                kExternalFunction,
-                2,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* type */ kExternalFunction,
+                /* elements count */ 2,
+                /* entry 0 */ (0i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
             ];
             WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_TestBody_data_guard.end();
@@ -19913,8 +20012,8 @@ impl WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Test that imported tables of type ExternRef cannot be initialized in the
-// elements section.
+/// Test that imported tables of type ExternRef cannot be initialized in the
+/// elements section.
 pub static WasmModuleVerifyTest_ElementSectionDontInitExternRefImportedTable_Test_TestBody_data: rt::Late<[u8; 56]> =
     rt::Late::zeroed();
 
@@ -20108,6 +20207,7 @@ impl WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// initial value
 pub static WasmModuleVerifyTest_ElementSectionGlobalGetOutOfBounds_Test_TestBody_data: rt::Const<[u8; 9]> =
     rt::Const::new([
         kElementSectionCode as u8,
@@ -21450,6 +21550,7 @@ impl WasmModuleVerifyTest_TypedFunctionTable_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// table 0: limits
 pub static WasmModuleVerifyTest_TypedFunctionTable_Test_TestBody_data: rt::Const<[u8; 14]> = rt::Const::new([
     kTypeSectionCode as u8,
     5,
@@ -21657,6 +21758,7 @@ impl WasmModuleVerifyTest_NullableTableIllegalInitializer_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// table 0: initializer
 pub static WasmModuleVerifyTest_NullableTableIllegalInitializer_Test_TestBody_data: rt::Const<[u8; 20]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -21761,8 +21863,10 @@ impl WasmModuleVerifyTest_IllegalTableTypes_Test {
                 },
             );
             let _data = rt::guard(data);
+            // Last elements are section size and entry count
+
             // Add table type
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 data,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(data)),
                 vector_JsType::begin(type_),
@@ -22495,6 +22599,7 @@ impl WasmModuleVerifyTest_NonNullableTableNoInitializer_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// table 1: limits
 pub static WasmModuleVerifyTest_NonNullableTableNoInitializer_Test_TestBody_data: rt::Const<[u8; 18]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -22554,6 +22659,14 @@ pub static WasmModuleVerifyTest_BranchHinting_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_BranchHinting_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // func_index
+        // if offset
+        // reserved
+        // likely
+        // func_index
+        // br_if offset
+        // reserved
+        // unlikely
         if WasmModuleVerifyTest_BranchHinting_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_BranchHinting_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -22610,7 +22723,7 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
                 20,
                 (2i32 & ((1 << 7) - 1)) as u8,
                 8,
-                0,
+                /* no locals */ 0,
                 kExprI32Const as u8,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kExprIf as u8,
@@ -22619,7 +22732,7 @@ impl WasmModuleVerifyTest_BranchHinting_Test {
                 kExprEnd as u8,
                 kExprEnd as u8,
                 9,
-                0,
+                /* no locals */ 0,
                 kExprBlock as u8,
                 kVoidCode,
                 kExprI32Const as u8,
@@ -23450,6 +23563,10 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
         }
         {
             // Branch hints section after Code section is ignored.
+            // func_index
+            // offset
+            // reserved
+            // likely
             if WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_guard.begin() {
                 *WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2338.start() = [
                     kTypeSectionCode as u8,
@@ -23633,7 +23750,7 @@ impl WasmModuleVerifyTest_BranchHintingBad_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Section is present but has no entries.
+/// Section is present but has no entries.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2241: rt::Const<[u8; 45]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -23682,7 +23799,7 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2241: rt::Co
     kExprEnd as u8,
 ]);
 
-// There's an entry for function 0, but no branch entries in it.
+/// There's an entry for function 0, but no branch entries in it.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2251: rt::Const<[u8; 47]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -23733,8 +23850,8 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2251: rt::Co
     kExprEnd as u8,
 ]);
 
-// An entry for a bogus branch offset is fine.
-// An entry for a nonexistent function is fine.
+/// An entry for a bogus branch offset is fine.
+/// An entry for a nonexistent function is fine.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2264: rt::Const<[u8; 55]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -23793,7 +23910,7 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2264: rt::Co
     kExprEnd as u8,
 ]);
 
-// Invalid branch entry size.
+/// Invalid branch entry size.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2280: rt::Const<[u8; 51]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -23848,7 +23965,7 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2280: rt::Co
     kExprEnd as u8,
 ]);
 
-// Invalid branch entry value.
+/// Invalid branch entry value.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2291: rt::Const<[u8; 50]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -23902,7 +24019,7 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2291: rt::Co
     kExprEnd as u8,
 ]);
 
-// Function entries in the wrong order.
+/// Function entries in the wrong order.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2302: rt::Const<[u8; 53]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -23959,7 +24076,7 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2302: rt::Co
     kExprEnd as u8,
 ]);
 
-// Branch entries in the wrong order.
+/// Branch entries in the wrong order.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2314: rt::Const<[u8; 53]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -24016,7 +24133,7 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2314: rt::Co
     kExprEnd as u8,
 ]);
 
-// Repeated/conflicting branch entry.
+/// Repeated/conflicting branch entry.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2326: rt::Const<[u8; 53]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -24073,7 +24190,7 @@ pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2326: rt::Co
     kExprEnd as u8,
 ]);
 
-// Branch hints section after Code section is ignored.
+/// Branch hints section after Code section is ignored.
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_2338: rt::Late<[u8; 56]> = rt::Late::zeroed();
 
 pub static WasmModuleVerifyTest_BranchHintingBad_Test_TestBody_data_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -25119,6 +25236,9 @@ pub static WasmModuleVerifyTest_CompilationPriorityAdditionalBytesAfterOptimizat
     kExprEnd as u8,
 ]);
 
+// Failing compilation-priority tests. Compilation succeeds because this is just
+// a custom section, but no hints should be parsed.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test {
@@ -25228,6 +25348,8 @@ impl WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmModuleVerifyTest_CompilationPriorityAdditionalBytes_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Failing compilation-priority tests. Compilation succeeds because this is just
+        // a custom section, but no hints should be parsed.
     }
 }
 
@@ -30699,7 +30821,7 @@ impl WasmSignatureDecodeTest_Ok_v_v_Test {
             this as *mut WasmSignatureDecodeTest,
             base_ArrayVector_T_243_66e3b::<u8, 3>(WasmSignatureDecodeTest_Ok_v_v_Test_TestBody_data.p()),
         );
-        let unused_ = rt::guard(&raw mut parts);
+        let _parts = rt::guard(&raw mut parts);
         let sig = __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -30909,7 +31031,7 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
             true,
         ));
         let mut i: usize = 0;
-        while i < size_of::<[i8; 21]>() {
+        while i < rt::len(kValueTypes.p()) {
             {
                 let ret_type = *(kValueTypes.p() as *mut ValueTypePair).add(i);
                 let data: [u8; 4] = [kWasmFunctionTypeCode, 0, 1, ret_type.code];
@@ -30919,7 +31041,7 @@ impl WasmSignatureDecodeTest_Ok_t_v_Test {
                     this as *mut WasmSignatureDecodeTest,
                     base_ArrayVector_T_243_66e3b::<u8, 4>(&raw const data),
                 );
-                let unused_ = rt::guard(&raw mut parts);
+                let _parts = rt::guard(&raw mut parts);
                 let sig =
                     __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                 rt::local!(gtest_trace_2964, ScopedTrace);
@@ -31175,7 +31297,7 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
             true,
         ));
         let mut i: usize = 0;
-        while i < size_of::<[i8; 21]>() {
+        while i < rt::len(kValueTypes.p()) {
             {
                 let param_type = *(kValueTypes.p() as *mut ValueTypePair).add(i);
                 let data: [u8; 4] = [kWasmFunctionTypeCode, 1, param_type.code, 0];
@@ -31185,7 +31307,7 @@ impl WasmSignatureDecodeTest_Ok_v_t_Test {
                     this as *mut WasmSignatureDecodeTest,
                     base_ArrayVector_T_243_66e3b::<u8, 4>(&raw const data),
                 );
-                let unused_ = rt::guard(&raw mut parts);
+                let _parts = rt::guard(&raw mut parts);
                 let sig =
                     __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                 rt::local!(gtest_trace_2980, ScopedTrace);
@@ -31441,10 +31563,10 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
             true,
         ));
         let mut i: usize = 0;
-        while i < size_of::<[i8; 21]>() {
+        while i < rt::len(kValueTypes.p()) {
             let ret_type = *(kValueTypes.p() as *mut ValueTypePair).add(i);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 21]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let param_type = *(kValueTypes.p() as *mut ValueTypePair).add(j);
                     let data: [u8; 5] = [kWasmFunctionTypeCode, 1, param_type.code, 1, ret_type.code];
@@ -31454,7 +31576,7 @@ impl WasmSignatureDecodeTest_Ok_t_t_Test {
                         this as *mut WasmSignatureDecodeTest,
                         base_ArrayVector_T_243_66e3b::<u8, 5>(&raw const data),
                     );
-                    let unused_ = rt::guard(&raw mut parts);
+                    let _parts = rt::guard(&raw mut parts);
                     let sig =
                         __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                     rt::local!(gtest_trace_2998, ScopedTrace);
@@ -31739,10 +31861,10 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
             true,
         ));
         let mut i: usize = 0;
-        while i < size_of::<[i8; 21]>() {
+        while i < rt::len(kValueTypes.p()) {
             let p0_type = *(kValueTypes.p() as *mut ValueTypePair).add(i);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 21]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let p1_type = *(kValueTypes.p() as *mut ValueTypePair).add(j);
                     let data: [u8; 6] = [kWasmFunctionTypeCode, 2, p0_type.code, p1_type.code, 1, kI32Code];
@@ -31752,7 +31874,7 @@ impl WasmSignatureDecodeTest_Ok_i_tt_Test {
                         this as *mut WasmSignatureDecodeTest,
                         base_ArrayVector_T_243_66e3b::<u8, 6>(&raw const data),
                     );
-                    let unused_ = rt::guard(&raw mut parts);
+                    let _parts = rt::guard(&raw mut parts);
                     let sig =
                         __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                     rt::local!(gtest_trace_3020, ScopedTrace);
@@ -32072,10 +32194,10 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
             true,
         ));
         let mut i: usize = 0;
-        while i < size_of::<[i8; 21]>() {
+        while i < rt::len(kValueTypes.p()) {
             let p0_type = *(kValueTypes.p() as *mut ValueTypePair).add(i);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 21]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let p1_type = *(kValueTypes.p() as *mut ValueTypePair).add(j);
                     let data: [u8; 7] =
@@ -32086,7 +32208,7 @@ impl WasmSignatureDecodeTest_Ok_tt_tt_Test {
                         this as *mut WasmSignatureDecodeTest,
                         base_ArrayVector_T_243_66e3b::<u8, 7>(&raw const data),
                     );
-                    let unused_ = rt::guard(&raw mut parts);
+                    let _parts = rt::guard(&raw mut parts);
                     let sig =
                         __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
                     rt::local!(gtest_trace_3042, ScopedTrace);
@@ -32489,7 +32611,7 @@ impl WasmSignatureDecodeTest_Simd_Test {
                 this as *mut WasmSignatureDecodeTest,
                 base_ArrayVector_T_243_66e3b::<u8, 4>(WasmSignatureDecodeTest_Simd_Test_TestBody_data.p()),
             );
-            let unused_ = rt::guard(&raw mut parts);
+            let _parts = rt::guard(&raw mut parts);
             let sig = __Cr_get_T_610_04e97::<WasmModuleSignatureStorage, *const Signature<ValueType>>(&raw mut parts);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -33032,6 +33154,7 @@ impl WasmSignatureDecodeTest_Fail_off_end_Test {
             }
             (*data)[0] = p as u8;
             for _ in 0..p.wrapping_add(1) {
+                // Should fall off the end for all signatures.
                 {
                     let mut gtest_are_ = rt::room!(AssertionResultExpectation);
                     WasmSignatureDecodeTest::DecodeSigError(
@@ -33182,7 +33305,7 @@ impl WasmSignatureDecodeTest_Fail_invalid_type_Test {
         loop {
             {
                 let mut data: [u8; 6] = [kWasmFunctionTypeCode, 2, kI32Code, kI32Code, 1, kI32Code];
-                if i >= size_of::<[i8; 6]>() {
+                if i >= rt::len(&raw const data) {
                     break;
                 }
                 *(&raw mut data as *mut u8).add(i) = kInvalidType;
@@ -34044,8 +34167,8 @@ impl WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// An empty custom section is invalid, because at least one byte for the
-// length of the custom section name is required.
+/// An empty custom section is invalid, because at least one byte for the
+/// length of the custom section name is required.
 pub static WasmModuleVerifyTest_EmptyCustomSectionIsInvalid_Test_TestBody_data: rt::Const<[u8; 2]> =
     rt::Const::new(rt::zeroed());
 
@@ -35124,12 +35247,12 @@ impl WasmModuleVerifyTest_UnknownSectionSkipped_Test {
                 b'u',
                 b'l',
                 b'z',
-                0,
-                kGlobalSectionCode as u8,
+                /* one byte section */ 0,
+                /* init */ kGlobalSectionCode as u8,
                 6,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                kI32Code,
-                0,
+                /* memory type */ kI32Code,
+                /* exported */ 0,
                 kExprI32Const as u8,
                 (33i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
@@ -36648,8 +36771,8 @@ pub static WasmModuleVerifyTest_ImportTable_off_end_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ImportTable_off_end_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut _length: usize = size_of::<[i8; 15]>() - 3;
-        while _length < size_of::<[i8; 15]>() {
+        let mut _length: usize = rt::len(WasmModuleVerifyTest_ImportTable_off_end_Test_TestBody_data.p()) - 3;
+        while _length < rt::len(WasmModuleVerifyTest_ImportTable_off_end_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -38121,6 +38244,7 @@ pub static WasmModuleVerifyTest_ExportTableThreeOne_Test_VTABLE: rt::Const<(
 impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for i in 0..6i32 {
+            // signatures
             let data: [u8; 26] = [
                 kTypeSectionCode as u8,
                 4,
@@ -38134,10 +38258,10 @@ impl WasmModuleVerifyTest_ExportTableThreeOne_Test {
                 (0i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
-                kExportSectionCode as u8,
+                /* -- */ kExportSectionCode as u8,
                 6,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                2,
+                /* exports */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ 2,
                 b'e',
                 b'x',
                 kExternalFunction,
@@ -38330,8 +38454,8 @@ pub static WasmModuleVerifyTest_ExportTableOne_off_end_Test_VTABLE: rt::Const<(
 
 impl WasmModuleVerifyTest_ExportTableOne_off_end_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut _length: usize = size_of::<[i8; 19]>() - 3;
-        while _length < size_of::<[i8; 19]>() {
+        let mut _length: usize = rt::len(WasmModuleVerifyTest_ExportTableOne_off_end_Test_TestBody_data.p()) - 3;
+        while _length < rt::len(WasmModuleVerifyTest_ExportTableOne_off_end_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -38621,6 +38745,7 @@ impl WasmModuleVerifyTest_Regression_648070_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// --
 pub static WasmModuleVerifyTest_Regression_648070_Test_TestBody_data: rt::Const<[u8; 10]> = rt::Const::new([
     kTypeSectionCode as u8,
     1,
@@ -38786,7 +38911,7 @@ impl WasmModuleVerifyTest_Regression_738097_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// The function body size caused an integer overflow in the module decoder.
+/// The function body size caused an integer overflow in the module decoder.
 pub static WasmModuleVerifyTest_Regression_738097_Test_TestBody_data: rt::Const<[u8; 19]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -38852,24 +38977,25 @@ impl WasmModuleVerifyTest_FunctionBodySizeLimit_Test {
             ..kV8MaxWasmFunctionSize.wrapping_add(delta as usize) as u32
         {
             let mut data: [u8; 22] = [
-                kTypeSectionCode as u8,
+                /* -- */ kTypeSectionCode as u8,
                 4,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kWasmFunctionTypeCode,
                 0,
                 0,
-                kFunctionSectionCode as u8,
+                /* -- */ kFunctionSectionCode as u8,
                 2,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 0,
-                kCodeSectionCode as u8,
+                /* code section */ kCodeSectionCode as u8,
+                /* section size */
                 ((1u32.wrapping_add(body_size).wrapping_add(5) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
                 (((1u32.wrapping_add(body_size).wrapping_add(5) >> 7) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
                 (((1u32.wrapping_add(body_size).wrapping_add(5) >> 14) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
                 (((1u32.wrapping_add(body_size).wrapping_add(5) >> 21) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
                 ((1u32.wrapping_add(body_size).wrapping_add(5) >> 28) & ((1i32 << 7) - 1) as u32) as u8,
-                1,
-                ((body_size & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
+                /* # functions */ 1,
+                /* body size */ ((body_size & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
                 (((body_size >> 7) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
                 (((body_size >> 14) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
                 (((body_size >> 21) & ((1i32 << 7) - 1) as u32) | 0x80) as u8,
@@ -40283,8 +40409,8 @@ impl WasmModuleVerifyTest_Names_one_empty_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// TODO(wasm): This test does not test anything (corrupt name section does not
-// fail validation).
+/// TODO(wasm): This test does not test anything (corrupt name section does not
+/// fail validation).
 pub static WasmModuleVerifyTest_Names_one_empty_Test_TestBody_data: rt::Const<[u8; 27]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -40446,8 +40572,8 @@ impl WasmModuleVerifyTest_Names_two_empty_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// TODO(wasm): This test does not test anything (corrupt name section does not
-// fail validation).
+/// TODO(wasm): This test does not test anything (corrupt name section does not
+/// fail validation).
 pub static WasmModuleVerifyTest_Names_two_empty_Test_TestBody_data: rt::Const<[u8; 34]> = rt::Const::new([
     kTypeSectionCode as u8,
     4,
@@ -41316,7 +41442,7 @@ impl WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Regression test for https://crbug.com/1342274.
+/// Regression test for https://crbug.com/1342274.
 pub static WasmModuleVerifyTest_DoubleNonEmptyFunctionSection_Test_TestBody_data: rt::Const<[u8; 14]> =
     rt::Const::new([
         kTypeSectionCode as u8,
@@ -41474,6 +41600,10 @@ impl WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test {
 pub static WasmModuleVerifyTest_EmptyCodeSectionWithoutFunctionSection_Test_TestBody_data: rt::Const<[u8; 3]> =
     rt::Const::new([kCodeSectionCode as u8, 1, 0 & ((1 << 7) - 1)]);
 
+// TODO(manoskouk): Reintroduce tests deleted in
+// https://chromium-review.googlesource.com/c/v8/v8/+/2972910 in some other
+// form.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleVerifyTest_Multiple_Named_Sections_Test {
@@ -41549,6 +41679,9 @@ impl WasmModuleVerifyTest_Multiple_Named_Sections_Test {
         WasmModuleVerifyTest::ctor(this as *mut WasmModuleVerifyTest);
         *(this as *mut *const rt::Table) =
             &raw const WasmModuleVerifyTest_Multiple_Named_Sections_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(manoskouk): Reintroduce tests deleted in
+        // https://chromium-review.googlesource.com/c/v8/v8/+/2972910 in some other
+        // form.
     }
 }
 
@@ -42060,7 +42193,7 @@ impl WasmModuleCustomSectionTest_ThreeUnknownSections_Test {
                 WasmModuleCustomSectionTest_ThreeUnknownSections_Test_TestBody_data.p(),
             ),
             WasmModuleCustomSectionTest_ThreeUnknownSections_Test_TestBody_expected.p() as *const CustomSectionOffset,
-            size_of::<[i8; 3]>(),
+            rt::len(WasmModuleCustomSectionTest_ThreeUnknownSections_Test_TestBody_expected.p()),
         );
     }
 
@@ -42230,7 +42363,7 @@ impl WasmModuleCustomSectionTest_TwoKnownTwoUnknownSections_Test {
             ),
             WasmModuleCustomSectionTest_TwoKnownTwoUnknownSections_Test_TestBody_expected.p()
                 as *const CustomSectionOffset,
-            size_of::<[i8; 2]>(),
+            rt::len(WasmModuleCustomSectionTest_TwoKnownTwoUnknownSections_Test_TestBody_expected.p()),
         );
     }
 
@@ -43818,8 +43951,8 @@ impl WasmModuleVerifyTest_PassiveDataSegment_Test {
                 return;
             }
         }
-        let mut _length: usize = size_of::<[i8; 12]>() - 5;
-        while _length < size_of::<[i8; 12]>() {
+        let mut _length: usize = rt::len(WasmModuleVerifyTest_PassiveDataSegment_Test_TestBody_data.p()) - 5;
+        while _length < rt::len(WasmModuleVerifyTest_PassiveDataSegment_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -43990,6 +44123,11 @@ pub static WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_VTABLE: rt
 
 impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // sig#0 -----------------------------------------------------------------
+        // funcs -----------------------------------------------------------------
+        // table declaration -----------------------------------------------------
+        // element segments  -----------------------------------------------------
+        // code ------------------------------------------------------------------
         if WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data.start() = [
                 kTypeSectionCode as u8,
@@ -44064,8 +44202,9 @@ impl WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test {
                 return;
             }
         }
-        let mut _length: usize = size_of::<[i8; 39]>() - 5;
-        while _length < size_of::<[i8; 39]>() {
+        let mut _length: usize =
+            rt::len(WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data.p()) - 5;
+        while _length < rt::len(WasmModuleVerifyTest_ActiveElementSegmentWithElements_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -44243,6 +44382,11 @@ impl WasmModuleVerifyTest_Table64ActiveElementSegmentWithElements_Test {
                     let range_2 = initializer_list::<bool> { __begin_: &raw mut t_2 as *const bool, __size_: 2 };
                     for use_table64 in rt::values(range_2.begin(), range_2.end()) {
                         let const_opcode = if use_table64 { kExprI64Const } else { kExprI32Const } as u8;
+                        // sig#0 -------------------------------------------------------
+                        // funcs -------------------------------------------------------
+                        // table declaration -------------------------------------------
+                        // element segments --------------------------------------------
+                        // code --------------------------------------------------------
                         let data: [u8; 40] = [
                             kTypeSectionCode as u8,
                             4,
@@ -44632,8 +44776,8 @@ impl WasmModuleVerifyTest_PassiveElementSegment_Test {
                 return;
             }
         }
-        let mut _length: usize = size_of::<[i8; 35]>() - 5;
-        while _length < size_of::<[i8; 35]>() {
+        let mut _length: usize = rt::len(WasmModuleVerifyTest_PassiveElementSegment_Test_TestBody_data.p()) - 5;
+        while _length < rt::len(WasmModuleVerifyTest_PassiveElementSegment_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -45020,8 +45164,9 @@ impl WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test {
                 return;
             }
         }
-        let mut _length: usize = size_of::<[i8; 29]>() - 5;
-        while _length < size_of::<[i8; 29]>() {
+        let mut _length: usize =
+            rt::len(WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_TestBody_data.p()) - 5;
+        while _length < rt::len(WasmModuleVerifyTest_PassiveElementSegmentWithIndices_Test_TestBody_data.p()) {
             {
                 let mut _result = rt::room!(Result__shared_ptr_WasmModule);
                 WasmModuleVerifyTest::DecodeModule(
@@ -46504,18 +46649,18 @@ impl WasmModuleVerifyTest_DataCountSegmentCountMatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         if WasmModuleVerifyTest_DataCountSegmentCountMatch_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_DataCountSegmentCountMatch_Test_TestBody_data.start() = [
-                kMemorySectionCode as u8,
+                /* Memory section. */ kMemorySectionCode as u8,
                 3,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kNoMaximum,
                 1,
-                kDataCountSectionCode as u8,
+                /* DataCount section. */ kDataCountSectionCode as u8,
                 1,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kDataSectionCode as u8,
                 8,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                0,
+                /* Data section. */ 0,
                 kExprI32Const as u8,
                 (12i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
@@ -46807,6 +46952,7 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_greater_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
+/// Data section.
 pub static WasmModuleVerifyTest_DataCountSegmentCount_greater_Test_TestBody_data: rt::Const<[u8; 11]> =
     rt::Const::new([
         kMemorySectionCode as u8,
@@ -46862,18 +47008,18 @@ impl WasmModuleVerifyTest_DataCountSegmentCount_less_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         if WasmModuleVerifyTest_DataCountSegmentCount_less_Test_TestBody_data_guard.begin() {
             *WasmModuleVerifyTest_DataCountSegmentCount_less_Test_TestBody_data.start() = [
-                kMemorySectionCode as u8,
+                /* Memory section. */ kMemorySectionCode as u8,
                 3,
                 (1i32 & ((1 << 7) - 1)) as u8,
                 kNoMaximum,
                 1,
-                kDataCountSectionCode as u8,
+                /* DataCount section. */ kDataCountSectionCode as u8,
                 1,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kDataSectionCode as u8,
                 9,
                 (1i32 & ((1 << 7) - 1)) as u8,
-                0,
+                /* Data section. */ 0,
                 kExprI32Const as u8,
                 (12i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
@@ -48760,14 +48906,14 @@ impl WasmModuleVerifyTest_Memory64DataSegment_Test {
                             if enable_memory64 { kMemory64WithMaximum } else { kWithMaximum },
                             28,
                             28,
-                            kDataSectionCode as u8,
+                            /* data bytes */ kDataSectionCode as u8,
                             9,
                             (1i32 & ((1 << 7) - 1)) as u8,
-                            0,
+                            /* - */ 0,
                             const_opcode,
                             0,
-                            kExprEnd as u8,
-                            (3i32 & ((1 << 7) - 1)) as u8,
+                            /* dest addr */ kExprEnd as u8,
+                            /* source size */ (3i32 & ((1 << 7) - 1)) as u8,
                             b'a',
                             b'b',
                             b'c',
@@ -49226,7 +49372,7 @@ impl WasmModuleVerifyTest_InvalidSharedType_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Fails if the feature is not enabled.
+/// Fails if the feature is not enabled.
 pub static WasmModuleVerifyTest_InvalidSharedType_Test_TestBody_data: rt::Const<[u8; 8]> = rt::Const::new([
     kTypeSectionCode as u8,
     6,
@@ -49414,7 +49560,7 @@ impl WasmModuleVerifyTest_InvalidSharedGlobal_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Fails if the feature is not enabled.
+/// Fails if the feature is not enabled.
 pub static WasmModuleVerifyTest_InvalidSharedGlobal_Test_TestBody_data: rt::Const<[u8; 7]> =
     rt::Const::new([kGlobalSectionCode as u8, 5, 1 & ((1 << 7) - 1), kI32Code, 3, kExprI32Const as u8, 0]);
 
@@ -49555,7 +49701,7 @@ impl WasmModuleVerifyTest_ContTypesBasic_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Test a fairly generic cont pattern
+/// Test a fairly generic cont pattern
 pub static WasmModuleVerifyTest_ContTypesBasic_Test_TestBody_cont_group: rt::Const<[u8; 19]> = rt::Const::new([
     kTypeSectionCode as u8,
     17,
@@ -49825,7 +49971,7 @@ impl WasmModuleVerifyTest_ContTypesNonFunc_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Invalid cont type definition: must reference a function type
+/// Invalid cont type definition: must reference a function type
 pub static WasmModuleVerifyTest_ContTypesNonFunc_Test_TestBody_bad_cont_group: rt::Const<[u8; 7]> = rt::Const::new([
     kTypeSectionCode as u8,
     5,
@@ -49836,7 +49982,7 @@ pub static WasmModuleVerifyTest_ContTypesNonFunc_Test_TestBody_bad_cont_group: r
     0,
 ]);
 
-// 'exact' prefix is not allowed in a cont type definition.
+/// 'exact' prefix is not allowed in a cont type definition.
 pub static WasmModuleVerifyTest_ContTypesNonFunc_Test_TestBody_exact_cont_group: rt::Const<[u8; 9]> = rt::Const::new([
     kTypeSectionCode as u8,
     7,
@@ -49985,7 +50131,7 @@ impl WasmModuleVerifyTest_ContTypesSubtype_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Subtyping of continuation types
+/// Subtyping of continuation types
 pub static WasmModuleVerifyTest_ContTypesSubtype_Test_TestBody_cont_sub_group: rt::Const<[u8; 28]> = rt::Const::new([
     kTypeSectionCode as u8,
     26,
@@ -50225,7 +50371,7 @@ impl WasmModuleVerifyTest_ContTypesNotSubtype_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmModuleVerifyTest::dtor(this as *mut WasmModuleVerifyTest); }
 }
 
-// Continuation types must subtype other continuation types
+/// Continuation types must subtype other continuation types
 pub static WasmModuleVerifyTest_ContTypesNotSubtype_Test_TestBody_cont_bad_sub_group: rt::Const<[u8; 19]> =
     rt::Const::new([
         kTypeSectionCode as u8,

@@ -24,26 +24,26 @@ use crate::lib::third_party::abseil_cpp::absl::random::internal::generate_real::
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
-// absl::poisson_distribution:
-// Generates discrete variates conforming to a Poisson distribution.
-//   p(n) = (mean^n / n!) exp(-mean)
-//
-// Depending on the parameter, the distribution selects one of the following
-// algorithms:
-// * The standard algorithm, attributed to Knuth, extended using a split method
-// for larger values
-// * The "Ratio of Uniforms as a convenient method for sampling from classical
-// discrete distributions", Stadlober, 1989.
-// http://www.sciencedirect.com/science/article/pii/0377042790903495
-//
-// NOTE: param_type.mean() is a double, which permits values larger than
-// poisson_distribution<IntType>::max(), however this should be avoided and
-// the distribution results are limited to the max() value.
-//
-// The goals of this implementation are to provide good performance while still
-// being thread-safe: This limits the implementation to not using lgamma
-// provided by <math.h>.
-//
+/// absl::poisson_distribution:
+/// Generates discrete variates conforming to a Poisson distribution.
+///   p(n) = (mean^n / n!) exp(-mean)
+///
+/// Depending on the parameter, the distribution selects one of the following
+/// algorithms:
+/// * The standard algorithm, attributed to Knuth, extended using a split method
+/// for larger values
+/// * The "Ratio of Uniforms as a convenient method for sampling from classical
+/// discrete distributions", Stadlober, 1989.
+/// http://www.sciencedirect.com/science/article/pii/0377042790903495
+///
+/// NOTE: param_type.mean() is a double, which permits values larger than
+/// poisson_distribution<IntType>::max(), however this should be avoided and
+/// the distribution results are limited to the max() value.
+///
+/// The goals of this implementation are to provide good performance while still
+/// being thread-safe: This limits the implementation to not using lgamma
+/// provided by <math.h>.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct poisson_distribution<IntType> {
@@ -56,7 +56,9 @@ pub struct poisson_distribution<IntType> {
 #[derive(Clone, Copy)]
 pub struct poisson_distribution_param_type<IntType> {
     pub mean_: f64,
+    /// e ^ -mean_
     pub emu_: f64,
+    /// ln(mean_)
     pub lmu_: f64,
     pub s_: f64,
     pub log_k_: f64,
@@ -76,9 +78,10 @@ impl<IntType: Copy> poisson_distribution<IntType> {
 }
 
 impl poisson_distribution<i8> {
-    // generating functions
+    /// generating functions
     #[inline]
     pub unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream) -> i8 {
+        // NOLINT(runtime/references)
         Self::call_param_type_ref(this, g, &raw const (*this).param_)
     }
 
@@ -109,7 +112,7 @@ impl poisson_distribution<i8> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -137,16 +140,17 @@ impl poisson_distribution<i8> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -161,6 +165,7 @@ impl poisson_distribution<i8> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_40f27(this) as f64 {
                     Self::absl_max_const_40f27(this)
                 } else {
@@ -174,6 +179,7 @@ impl poisson_distribution<i8> {
 impl poisson_distribution<i32> {
     #[inline]
     pub unsafe fn call_BitGenRef(this: *mut Self, g: *mut BitGenRef) -> i32 {
+        // NOLINT(runtime/references)
         Self::call_BitGenRef_param_type_ref(this, g, &raw const (*this).param_)
     }
 
@@ -182,6 +188,7 @@ impl poisson_distribution<i32> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> i32 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_46d54(
             this,
             g,
@@ -222,7 +229,7 @@ impl poisson_distribution<i32> {
                             g,
                         ),
                         0,
-                    );
+                    ); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -250,16 +257,17 @@ impl poisson_distribution<i32> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_BitGenRef_BitGenRef_ref_122_a8f79(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -274,6 +282,7 @@ impl poisson_distribution<i32> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_c1bcb(this) as f64 {
                     Self::absl_max_const_c1bcb(this)
                 } else {
@@ -307,7 +316,7 @@ impl poisson_distribution<i32> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -335,16 +344,17 @@ impl poisson_distribution<i32> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -359,6 +369,7 @@ impl poisson_distribution<i32> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_c1bcb(this) as f64 {
                     Self::absl_max_const_c1bcb(this)
                 } else {
@@ -375,6 +386,7 @@ impl poisson_distribution<i64> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> i64 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_28c67(
             this,
             g,
@@ -409,7 +421,7 @@ impl poisson_distribution<i64> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -437,16 +449,17 @@ impl poisson_distribution<i64> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -461,6 +474,7 @@ impl poisson_distribution<i64> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_beb5e(this) as f64 {
                     Self::absl_max_const_beb5e(this)
                 } else {
@@ -477,6 +491,7 @@ impl poisson_distribution<isize> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> isize {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_ba545(
             this,
             g,
@@ -511,7 +526,7 @@ impl poisson_distribution<isize> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -539,16 +554,17 @@ impl poisson_distribution<isize> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -563,6 +579,7 @@ impl poisson_distribution<isize> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_b2a60(this) as f64 {
                     Self::absl_max_const_b2a60(this)
                 } else {
@@ -579,6 +596,7 @@ impl poisson_distribution<i16> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> i16 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_02a33(
             this,
             g,
@@ -613,7 +631,7 @@ impl poisson_distribution<i16> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -641,16 +659,17 @@ impl poisson_distribution<i16> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -665,6 +684,7 @@ impl poisson_distribution<i16> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_f5c7f(this) as f64 {
                     Self::absl_max_const_f5c7f(this)
                 } else {
@@ -681,6 +701,7 @@ impl poisson_distribution<u8> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u8 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_a7c69(
             this,
             g,
@@ -715,7 +736,7 @@ impl poisson_distribution<u8> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -743,16 +764,17 @@ impl poisson_distribution<u8> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -767,6 +789,7 @@ impl poisson_distribution<u8> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_52176(this) as f64 {
                     Self::absl_max_const_52176(this)
                 } else {
@@ -783,6 +806,7 @@ impl poisson_distribution<u32> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u32 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_576f1(
             this,
             g,
@@ -817,7 +841,7 @@ impl poisson_distribution<u32> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -845,16 +869,17 @@ impl poisson_distribution<u32> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -869,6 +894,7 @@ impl poisson_distribution<u32> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_4b1cc(this) as f64 {
                     Self::absl_max_const_4b1cc(this)
                 } else {
@@ -885,6 +911,7 @@ impl poisson_distribution<u64> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u64 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_86c81(
             this,
             g,
@@ -919,7 +946,7 @@ impl poisson_distribution<u64> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -947,16 +974,17 @@ impl poisson_distribution<u64> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -971,6 +999,7 @@ impl poisson_distribution<u64> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_25d07(this) as f64 {
                     Self::absl_max_const_25d07(this)
                 } else {
@@ -987,6 +1016,7 @@ impl poisson_distribution<usize> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> usize {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_1e4d0(
             this,
             g,
@@ -1021,7 +1051,7 @@ impl poisson_distribution<usize> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -1049,16 +1079,17 @@ impl poisson_distribution<usize> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -1073,6 +1104,7 @@ impl poisson_distribution<usize> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_d65af(this) as f64 {
                     Self::absl_max_const_d65af(this)
                 } else {
@@ -1089,6 +1121,7 @@ impl poisson_distribution<u16> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u16 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_168_3ed8e(
             this,
             g,
@@ -1123,7 +1156,7 @@ impl poisson_distribution<u16> {
             while split > 0 {
                 let mut r: f64 = 1.0;
                 loop {
-                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0);
+                    r *= GenerateRealFromBits_f64_GeneratePositiveTag_1(FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(&raw mut (*this).fast_u64_, g), 0); // U(-1, 0)
                     n = n.wrapping_add(1);
                     if !(r > (*p).emu_) {
                         break;
@@ -1151,16 +1184,17 @@ impl poisson_distribution<u16> {
                     g,
                 ),
                 0,
-            );
+            ); // U(0, 1)
             let v = GenerateRealFromBits_f64_GenerateSignedTag_0(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
                     &raw mut (*this).fast_u64_,
                     g,
                 ),
                 0,
-            );
+            ); // U(-1, 1)
             let x: f64 = rt::math::floor((*p).s_ * v / u + a);
             if x < 0.0 {
+                // f(negative) = 0
                 continue;
             }
             let rhs = x * (*p).lmu_;
@@ -1175,6 +1209,7 @@ impl poisson_distribution<u16> {
             // clang-format on
             let lhs: f64 = 2.0 * log_f64(u) + (*p).log_k_ + s;
             if lhs < rhs {
+                // f(x)/k >= u^2
                 return if x > Self::absl_max_const_78c98(this) as f64 {
                     Self::absl_max_const_78c98(this)
                 } else {
@@ -1186,9 +1221,16 @@ impl poisson_distribution<u16> {
 }
 
 impl<IntType: Copy> poisson_distribution_param_type<IntType> {
+    // -----------------------------------------------------------------------------
+    // Implementation details follow
+    // -----------------------------------------------------------------------------
+
     pub unsafe fn new(mean: f64) -> Self {
         let mut this =
             Self { mean_: mean, emu_: 0.0, lmu_: 0.0, s_: 0.0, log_k_: 0.0, split_: 0, _of: std::marker::PhantomData };
+        // As a defensive measure, avoid large values of the mean.  The rejection
+        // algorithm used does not support very large values well.  It my be worth
+        // changing algorithms to better deal with these cases.
         if this.mean_ < 1e01 {
             // For small lambda, use the knuth method.
             this.split_ = 1;

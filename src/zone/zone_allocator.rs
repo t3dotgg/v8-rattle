@@ -613,10 +613,10 @@ impl<T: Copy> ZoneAllocator<T> {
     pub unsafe fn zone(self) -> *mut Zone { self.zone_ }
 }
 
-// A recycling zone allocator maintains a free list of deallocated chunks
-// to reuse on subsequent allocations. The free list management is purposely
-// very simple and works best for data-structures which regularly allocate and
-// free blocks of similar sized memory (such as std::deque).
+/// A recycling zone allocator maintains a free list of deallocated chunks
+/// to reuse on subsequent allocations. The free list management is purposely
+/// very simple and works best for data-structures which regularly allocate and
+/// free blocks of similar sized memory (such as std::deque).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecyclingZoneAllocator<T> {
@@ -817,6 +817,7 @@ impl<T: Copy> RecyclingZoneAllocator<T> {
         // Only add block to free_list if it is equal or larger than previous block
         // so that allocation stays O(1) only having to look at the top block.
         if (*this).free_list_.is_null() || (*(*this).free_list_).size <= n {
+            // Store the free-list within the block being deallocated.
             let new_free_block = p as *mut RecyclingZoneAllocator_FreeBlock<T>;
             (*new_free_block).size = n;
             (*new_free_block).next = (*this).free_list_;

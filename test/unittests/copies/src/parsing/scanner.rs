@@ -17,9 +17,9 @@ use crate::test_::unittests::parser::scanner_streams_unittest::{
 };
 
 impl Utf16CharacterStream {
-    // Returns and advances past the next UTF-16 code unit in the input stream
-    // that meets the checks requirement. If there are no more code units it
-    // returns kEndOfInput.
+    /// Returns and advances past the next UTF-16 code unit in the input stream
+    /// that meets the checks requirement. If there are no more code units it
+    /// returns kEndOfInput.
     #[inline(always)]
     pub unsafe fn internal_AdvanceUntil_Lambda_Lambda_77_6e591(
         this: *mut Self,

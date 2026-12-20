@@ -1123,6 +1123,9 @@ pub unsafe fn start_gtest_MachineOperatorTestMachineLoadOperatorTest_dummy_() {
     };
 }
 
+// -----------------------------------------------------------------------------
+// Store operator.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineStoreOperatorTest {
@@ -2097,6 +2100,9 @@ pub unsafe fn start_gtest_MachineOperatorTestMachineStoreOperatorTest_dummy_() {
         )
     };
 }
+
+// -----------------------------------------------------------------------------
+// Pure operators.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3150,6 +3156,8 @@ impl MachinePureOperatorTest_PureOperators_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { MachinePureOperatorTest::dtor(this as *mut MachinePureOperatorTest); }
 }
+
+// Optional operators.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

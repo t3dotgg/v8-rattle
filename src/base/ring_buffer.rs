@@ -73,9 +73,11 @@ impl RingBuffer<f64> {
 impl RingBuffer<BytesAndDuration> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).elements_ as *mut BytesAndDuration, 10usize, |e_1| {
-            *e_1 = BytesAndDuration::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).elements_ as *mut BytesAndDuration,
+            rt::len(&raw const (*this).elements_),
+            |e_1| *e_1 = BytesAndDuration::new(),
+        );
         (*this).pos_ = 0;
         (*this).is_full_ = false;
     }

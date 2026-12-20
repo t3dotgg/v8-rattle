@@ -80,10 +80,30 @@ pub fn stack_pointer() -> usize {
 }
 
 /// Calls `f(a, b, stack)`. Between `stack` and the caller's frame lie the registers that a function has to keep, so whoever scans the stack
-/// from there on finds all pointers of the callers. `f` is an `unsafe fn(*mut A, *mut c_void, *const c_void)`, or an `Option` of one.
+/// from there on finds all pointers of the callers.
 #[inline]
-pub unsafe fn push_registers<A, F: Copy>(a: *mut A, b: *mut c_void, f: F) {
-    rt_push_registers(a.cast(), b, stub_for(fn_address(f)));
+pub unsafe fn push_registers<A, F: StackCallback>(a: *mut A, b: *mut c_void, f: F) {
+    rt_push_registers(a.cast(), b, f.code());
+}
+
+/// The function that `push_registers` calls. In a library for programs in C++ it can be one of theirs.
+pub trait StackCallback {
+    /// Where C calls it.
+    fn code(self) -> usize;
+}
+
+impl<A> StackCallback for Option<unsafe fn(*mut A, *mut c_void, *const c_void)> {
+    #[inline]
+    fn code(self) -> usize {
+        stub_for(fn_address(self))
+    }
+}
+
+impl<A> StackCallback for Option<unsafe extern "C" fn(*mut A, *mut c_void, *const c_void)> {
+    #[inline]
+    fn code(self) -> usize {
+        fn_address(self)
+    }
 }
 
 /// Writes zeros into all registers for floats, to find machine code that relies on them over a call.

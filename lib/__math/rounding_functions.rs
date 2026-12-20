@@ -25,9 +25,13 @@ pub unsafe fn floor(__x: f32) -> f32 { rt::math::floorf(__x) }
 #[inline]
 pub unsafe fn nearbyint(__x: f32) -> f32 { rt::math::nearbyintf(__x) }
 
+// nextafter
+
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn nextafter(__x: f32, __y: f32) -> f32 { nextafterf(__x, __y) }
+
+// nexttoward
 
 #[cfg(feature = "unittests")]
 #[inline]

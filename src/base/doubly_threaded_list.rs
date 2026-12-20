@@ -31,14 +31,14 @@ impl<T: Copy> DoublyThreadedListTraits<*mut T> {
     pub unsafe fn non_empty(t: *mut T) -> bool { !t.is_null() }
 }
 
-// `DoublyThreadedList` is an intrusive doubly-linked list that threads through
-// its nodes, somewhat like `v8::base::ThreadedList`.
-//
-// Of interest is the fact that instead of having regular next/prev pointers,
-// nodes have a regular "next" pointer, but their "prev" pointer contains the
-// address of the "next" of the previous element. This way, removing an element
-// doesn't require special treatment for the head of the list, and does not
-// even require to know the head of the list.
+/// `DoublyThreadedList` is an intrusive doubly-linked list that threads through
+/// its nodes, somewhat like `v8::base::ThreadedList`.
+///
+/// Of interest is the fact that instead of having regular next/prev pointers,
+/// nodes have a regular "next" pointer, but their "prev" pointer contains the
+/// address of the "next" of the previous element. This way, removing an element
+/// doesn't require special treatment for the head of the list, and does not
+/// even require to know the head of the list.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DoublyThreadedList<T, DTLTraits> {
@@ -58,8 +58,8 @@ pub type base_DoublyThreadedList_Elem_ptr_54511 = DoublyThreadedList<
     DoublyThreadedListTraits<*mut DoublyThreadedListTest_BasicTest_Test_TestBody_Elem>,
 >;
 
-// Since C++17, it is possible to have a sentinel end-iterator that is not an
-// iterator itself.
+/// Since C++17, it is possible to have a sentinel end-iterator that is not an
+/// iterator itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DoublyThreadedList_end_iterator<T, DTLTraits> {
@@ -226,8 +226,8 @@ impl<DTLTraits: Copy> DoublyThreadedList_iterator<*mut TracedNodeBlock, DTLTrait
 }
 
 impl DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_OverallListTraits> {
-    // Removes `x` from the list. Iterators that are currently on `x` are
-    // invalidated. To remove while iterating, use RemoveAt.
+    /// Removes `x` from the list. Iterators that are currently on `x` are
+    /// invalidated. To remove while iterating, use RemoveAt.
     #[inline]
     pub unsafe fn base_Remove_TracedNodeBlock_ptr_59556(x: *mut TracedNodeBlock) {
         if (*TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_prev_TracedNodeBlock_ptr_68708(x)).is_null() {
@@ -248,8 +248,8 @@ impl DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_OverallListTraits>
         ) = std::ptr::null_mut::<TracedNodeBlock>();
     }
 
-    // Add `x` at the beginning of the list. `x` will not be visible to any
-    // existing iterator. Does not invalidate any existing iterator.
+    /// Add `x` at the beginning of the list. `x` will not be visible to any
+    /// existing iterator. Does not invalidate any existing iterator.
     #[inline]
     pub unsafe fn base_PushFront_TracedNodeBlock_ptr_50293(this: *mut Self, x: *mut TracedNodeBlock) {
         *TracedNodeBlock_BaseListTraits::<TracedNodeBlock_OverallListTraits>::internal_next_TracedNodeBlock_ptr_621e5(
@@ -361,9 +361,9 @@ impl DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits> {
         (*this).head_ = x;
     }
 
-    // Removes the element at `it`, and make `it` point to the next element.
-    // Iterators on the same element as `it` are invalidated. Other iterators are
-    // not affected.
+    /// Removes the element at `it`, and make `it` point to the next element.
+    /// Iterators on the same element as `it` are invalidated. Other iterators are
+    /// not affected.
     #[inline]
     pub unsafe fn base_RemoveAt_iterator_ref_2b7fb(
         this: *mut Self,
@@ -398,9 +398,9 @@ impl DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, BaseL
         *BaseListTraits::next(x) = turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new();
     }
 
-    // Defining move constructor so that when resizing container, the prev pointer
-    // of the next(head_) doesn't point to the old head_ but rather to the new
-    // one.
+    /// Defining move constructor so that when resizing container, the prev pointer
+    /// of the next(head_) doesn't point to the old head_ but rather to the new
+    /// one.
     #[inline]
     pub unsafe fn ctor_DoublyThreadedList_b283_ref(this: *mut Self, other: *mut Self) {
         (*this).head_ = turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new();

@@ -60,17 +60,20 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: basic_strin
     let mut i: i32 = 0;
     while (i as usize) < entry.size() {
         if *entry.op_index(i as usize) != 92 {
+            // Handle unescaped character
             string::push_back(parsed_entry, *entry.op_index(i as usize));
             i = i.wrapping_add(1);
         } else if (i.wrapping_add(1) as usize) < entry.size()
             && (*entry.op_index(i.wrapping_add(1) as usize) == 92
                 || *entry.op_index(i.wrapping_add(1) as usize) as u8 == b'"')
         {
+            // Handle \\ and \"
             string::push_back(parsed_entry, *entry.op_index(i.wrapping_add(1) as usize));
             i = i.wrapping_add(2);
         } else if (i.wrapping_add(3) as usize) < entry.size()
             && *entry.op_index(i.wrapping_add(1) as usize) as u8 == b'x'
         {
+            // Handle \xHH escape sequence
             rt::local!(unescaped_hex, string);
             string::ctor(unescaped_hex);
             let _unescaped_hex = rt::guard(unescaped_hex);
@@ -158,6 +161,7 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: basic_strin
             string::append_string_ref(parsed_entry, unescaped_hex);
             i = i.wrapping_add(4);
         } else {
+            // No other escape sequences are allowed.
             {
                 let mut t_13 = rt::room!(AlphaNum);
                 let mut t_14 = rt::room!(AlphaNum);
@@ -194,6 +198,17 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: basic_strin
     StatusOr_string::ctor_string_0(ret, parsed_entry);
 }
 
+/// Reads files from the directory `dir` recursively. Returns the content strings
+/// as a vector usable by .WithSeeds().
+///
+/// Example:
+///
+///   void MyThingNeverCrashes(const std::string& s) {
+///     DoThingsWith(s);
+///   }
+///   FUZZ_TEST(MySuite, MyThingNeverCrashes)
+///     .WithSeeds(ReadFilesFromDirectory(kCorpusPath));
+///
 pub unsafe fn ReadFilesFromDirectory(ret: *mut vector_tuple_string, dir: basic_string_view<i8, char_traits_i8>) {
     {
         rt::temp!(t_1, __Cr_function_fn_b280d);
@@ -216,6 +231,19 @@ impl ReadFilesFromDirectory_Lambda {
     pub unsafe fn call(this: *const Self, p1: basic_string_view<i8, char_traits_i8>) -> bool { true }
 }
 
+/// Reads files from the directory `dir` recursively, if the file name matches
+/// the `filter` function. Returns the content strings as a vector usable by
+/// .WithSeeds().
+///
+/// For example to read .xml files as string seeds:
+///
+///   void MyThingNeverCrashes(const std::string& xml) {
+///     DoThingsWith(xml);
+///   }
+///   FUZZ_TEST(MySuite, MyThingNeverCrashes)
+///     .WithSeeds(ReadFilesFromDirectory(
+///        kCorpusPath,
+///        [](std::string_view name) { return absl::EndsWith(name, ".xml"; });
 pub unsafe fn ReadFilesFromDirectory_function_fn(
     ret: *mut vector_tuple_string,
     dir: basic_string_view<i8, char_traits_i8>,
@@ -254,15 +282,15 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
     {
         let mut range_1 = rt::room!(recursive_directory_iterator);
         recursive_directory_iterator::ctor(&raw mut range_1, fs_dir, directory_options_::none);
-        let ___range1 = rt::guard(&raw mut range_1);
+        let _range_1 = rt::guard(&raw mut range_1);
         let mut begin_1 = begin(recursive_directory_iterator::filesystem_new_recursive_directory_iterator_ref_81a1b(
             &raw const range_1,
         ));
-        let ___begin1 = rt::guard(&raw mut begin_1);
+        let _begin_1 = rt::guard(&raw mut begin_1);
         let mut end_1 = end(recursive_directory_iterator::filesystem_new_recursive_directory_iterator_ref_81a1b(
             &raw const range_1,
         ));
-        let ___end1 = rt::guard(&raw mut end_1);
+        let _end_1 = rt::guard(&raw mut end_1);
         while op_ne(&raw const begin_1, &raw const end_1) {
             'next: {
                 let entry = recursive_directory_iterator::op_deref(&raw const begin_1);
@@ -314,7 +342,7 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                 {
                     rt::temp!(t_6, string);
                     stringstream::str_(t_6.p(), buffer);
-                    vector_tuple_string::__Cr_emplace_back_string_string_ref_1088_eb27e(ret, t_6.live());
+                    vector_tuple_string::__Cr_emplace_back_string_string_ref_1091_eb27e(ret, t_6.live());
                 }
             }
             recursive_directory_iterator::op_inc(&raw mut begin_1);
@@ -323,6 +351,9 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
     core::mem::forget(_out);
 }
 
+/// Returns parsed dictionary entries from fuzzer dictionary definition in the
+/// format specified at https://llvm.org/docs/LibFuzzer.html#dictionaries.
+/// If dictionary is in wrong format, return error status.
 pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: basic_string_view<i8, char_traits_i8>) {
     let mut parsed_entries = vector_string::new();
     let _parsed_entries = rt::guard(&raw mut parsed_entries);
@@ -474,7 +505,7 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: basic_stri
                 }
                 return;
             }
-            vector_string::__Cr_emplace_back_string_string_ref_1088_fd5af(
+            vector_string::__Cr_emplace_back_string_string_ref_1091_fd5af(
                 &raw mut parsed_entries,
                 OperatorBase::<string>::internal_statusor_op_deref_a93c3(parsed_entry as *mut OperatorBase<string>),
             );
@@ -484,6 +515,20 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: basic_stri
     StatusOr_vector_string::absl_ctor_T_442_8166d(ret, &raw mut parsed_entries);
 }
 
+/// Reads entries from `dictionary_file` and returns a vector usable by
+/// .WithDictionary().
+///
+/// The dictionary file should be in the format specified at
+/// https://llvm.org/docs/LibFuzzer.html#dictionaries.
+///
+/// Example:
+///
+///   void MyThingNeverCrashes(const std::string& s) {
+///     DoThingsWith(s);
+///   }
+///   FUZZ_TEST(MySuite, MyThingNeverCrashes)
+///     .WithDomains(String().WithDictionary(
+///       ReadDictionaryFromFile(kDictionaryPath)));
 pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: basic_string_view<i8, char_traits_i8>) {
     {
         rt::temp!(t_1, path);
@@ -592,4 +637,12 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: b
     );
 }
 
+/// When called during the fixture setup (in the constructor or SetUp()), skips
+/// calling property functions until the matching teardown (destructor or
+/// TearDown()). When called in a property function, skips adding the current
+/// input to the corpus when fuzzing.
+///
+/// Note that this function should not be called frequently due to engine
+/// limitation and efficiency reasons. Consider refining the domain definitions
+/// to restrict input generation if possible.
 pub unsafe fn SkipTestsOrCurrentInput() { Runtime::SetSkippingRequested(Runtime::instance(), true); }

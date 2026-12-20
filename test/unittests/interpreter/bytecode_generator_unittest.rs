@@ -264,7 +264,7 @@ pub unsafe fn BuildExpected(
     ostringstream::str__const(ret, expected_stream);
 }
 
-// inplace left trim
+/// inplace left trim
 #[inline]
 pub unsafe fn ltrim(str_: *mut string) {
     string::erase___wrap_iter_const_i8_ptr(
@@ -289,7 +289,7 @@ impl ltrim_Lambda {
     pub unsafe fn call(this: *const Self, ch: u8) -> bool { isspace(ch as i32) == 0 }
 }
 
-// inplace right trim
+/// inplace right trim
 #[inline]
 pub unsafe fn rtrim(str_: *mut string) {
     string::erase___wrap_iter_const_i8_ptr(
@@ -978,7 +978,12 @@ pub unsafe fn gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName_(
     ret: *mut string,
     info: *const TestParamInfo<path>,
 ) {
+    // A CHECK_EQ here breaks the macro expansion somehow.
     if AlwaysFalse() {
+        // Run the BytecodeGeneratorTest for each golden file
+        // in the golden file directory.
+        // Print the golden file's filename, without the
+        // extension, as the test value.
         TestNotEmpty::<interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_d6b3f>(
             &interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_d6b3f { _empty: 0 },
         );
@@ -1011,6 +1016,7 @@ impl interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_1
         rt::local!(file, path);
         path::filesystem_ctor_path_ref_0a18a(file, &raw const (*info).param);
         let _file = rt::guard(file);
+        // A CHECK_EQ here breaks the macro expansion somehow.
         rt::check!(
             !{
                 rt::temp!(t_2, path);
@@ -1033,6 +1039,8 @@ impl interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_1
 }
 
 pub unsafe fn gtest_AllGoldenBytecodeGeneratorTest_EvalGenerator_(ret: *mut ParamGenerator<path>) {
+    // Run the BytecodeGeneratorTest for each golden file
+    // in the golden file directory.
     {
         rt::temp!(t_1, vector_path);
         CollectGoldenFiles(t_1.p(), *kGoldenFileDirectory.p());

@@ -141,9 +141,14 @@ impl ConstructionTransaction_allocator_u8 {
 }
 
 impl Storage_u8_2048_allocator_u8 {
+    // ---------------------------------------------------------------------------
+    // Storage Constructors and Destructor
+    // ---------------------------------------------------------------------------
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).metadata_ = CompressedTuple_allocator_u8_usize::new(rt::zeroed!(allocator<u8>), 0);
+        (*this).metadata_ =
+            CompressedTuple_allocator_u8_usize::new(rt::zeroed!(allocator<u8>), /* size and is_allocated */ 0);
     }
 
     #[inline]
@@ -160,6 +165,8 @@ impl Storage_u8_2048_allocator_u8 {
 
     #[inline]
     pub unsafe fn inlined_vector_internal_GetAllocatedData_d7f68(this: *mut Self) -> *mut u8 {
+        // GCC 12 has a false-positive -Wmaybe-uninitialized warning here.
+
         (*(*this).data_.allocated()).allocated_data
     }
 
@@ -168,6 +175,12 @@ impl Storage_u8_2048_allocator_u8 {
         (*(*this).data_.allocated()).allocated_data
     }
 
+    /// ABSL_ATTRIBUTE_NO_SANITIZE_CFI is used because the memory pointed to may be
+    /// uninitialized, a common pattern in allocate()+construct() APIs.
+    /// https://clang.llvm.org/docs/ControlFlowIntegrity.html#bad-cast-checking
+    /// NOTE: When this was written, LLVM documentation did not explicitly
+    /// mention that casting `char*` and using `reinterpret_cast` qualifies
+    /// as a bad cast.
     #[inline]
     pub unsafe fn inlined_vector_internal_GetInlinedData_65ff0(this: *mut Self) -> *mut u8 {
         &raw mut (*this).data_.inlined.inlined_data as *mut u8
@@ -222,9 +235,9 @@ impl Storage_u8_2048_allocator_u8 {
         }
     }
 
-    // `kOptimalInlinedSize` is an automatically adjusted inlined capacity of the
-    // `InlinedVector`. Sometimes, it is possible to increase the capacity (from
-    // the user requested `N`) without increasing the size of the `InlinedVector`.
+    /// `kOptimalInlinedSize` is an automatically adjusted inlined capacity of the
+    /// `InlinedVector`. Sometimes, it is possible to increase the capacity (from
+    /// the user requested `N`) without increasing the size of the `InlinedVector`.
     pub const inlined_vector_internal_kOptimalInlinedSize_df5d9: usize = 2048;
 
     pub unsafe fn Insert_CopyValueAdapter_allocator_u8(

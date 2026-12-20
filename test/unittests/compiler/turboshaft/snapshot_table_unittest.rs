@@ -593,6 +593,7 @@ impl SnapshotTableTest_BasicTest_Test {
         }
         let s2 = SnapshotTable_i32::turboshaft_Seal_94597(table);
         SnapshotTable_i32::StartNewSnapshot(table, s2, &NoChangeCallback { _empty: 0 });
+        // Assignments of the same value are ignored.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -621,6 +622,7 @@ impl SnapshotTableTest_BasicTest_Test {
             }
         }
         SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 11);
+        // Sealing an empty snapshot does not produce a new snapshot.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Snapshot_Snapshot(
@@ -1895,6 +1897,8 @@ impl SnapshotTableTest_BasicTest_Test {
         // the log.
         let s7 = SnapshotTable_i32::turboshaft_Seal_94597(table);
         SnapshotTable_i32::StartNewSnapshot(table, s7, &NoChangeCallback { _empty: 0 });
+        // We're checking that {s7} did indeed capture the merge entries, despite
+        // that we didn't do any explicit Set.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(

@@ -385,6 +385,8 @@ impl EscapeAnalysisData {
         std::ptr::null_mut::<InlinedAllocation>()
     }
 
+    /// {value} is being stored into {base}. As a result, if {base} is not
+    /// escaped, then {value} cannot be escaped either.
     pub unsafe fn RecordDependentAllocation(
         this: *mut Self,
         base: *mut InlinedAllocation,
@@ -450,6 +452,7 @@ impl EscapeAnalysisData {
         }
         *raw_hash_map_7b28::at(&raw mut (*this).candidates.base.base, &raw const alloc_) =
             candidate_status::kCannotElide;
+        // Trigger revisits
         let defining_loop = *raw_hash_map_2dff::at(&raw mut (*this).alloc_definition_loop.base.base, &raw const alloc_);
         let range_1 = base_Reversed_T_104_4e1c9::<EscapeAnalysisData_LoopHeader>(&raw mut (*this).loop_stack);
         let mut begin_1 = range_1.base_begin_const_9c209();
@@ -502,6 +505,9 @@ pub unsafe fn AddUsesToInputs(
     vobj: *mut VirtualObject,
     vobj_map: *const unordered_map_ValueNode_ptr_VirtualObject_ptr,
 ) {
+    // Because VirtualObjects could be recursive (or mutually recursive), we use
+    // {seen} to prevent infinite loop while visiting inputs of VirtualObjects.
+
     // TODO(dmercadier): Use Zone structures for {seen} and {worklist} and
     // allocate them in a way that the memory can be reused every time we call
     // AddUsesToInputs (eg, make this function a member of EscapeAnalysisData and
@@ -640,8 +646,8 @@ pub unsafe fn UpdateBuiltinContinuationFrame(
     }
 }
 
-// TODO(dmercadier): UpdateFrameState could probably reuse
-// DeoptInfoVisitor::VisitSingleFrame.
+/// TODO(dmercadier): UpdateFrameState could probably reuse
+/// DeoptInfoVisitor::VisitSingleFrame.
 pub unsafe fn UpdateFrameState(
     frame_state: *mut DeoptFrame,
     vobj_map: *const unordered_map_ValueNode_ptr_VirtualObject_ptr,
@@ -725,14 +731,17 @@ pub unsafe fn CloneInlinedArgumentsFrame(
     parent: *mut DeoptFrame,
     zone: *mut Zone,
 ) -> *mut InlinedArgumentsDeoptFrame {
-    let p_1 = InlinedArgumentsDeoptFrame::unit(input_frame);
-    let a_2 = InlinedArgumentsDeoptFrame::bytecode_position(input_frame);
-    let a_3 = InlinedArgumentsDeoptFrame::closure_const(input_frame);
-    let a_4 = Zone::internal_CloneVector_T_149_dd0fb::<*mut ValueNode>(
+    Zone::New_InlinedArgumentsDeoptFrame(
         zone,
-        InlinedArgumentsDeoptFrame::arguments(input_frame),
-    );
-    Zone::New_InlinedArgumentsDeoptFrame(zone, p_1, a_2, a_3, a_4, parent)
+        InlinedArgumentsDeoptFrame::unit(input_frame),
+        InlinedArgumentsDeoptFrame::bytecode_position(input_frame),
+        InlinedArgumentsDeoptFrame::closure_const(input_frame),
+        Zone::internal_CloneVector_T_149_dd0fb::<*mut ValueNode>(
+            zone,
+            InlinedArgumentsDeoptFrame::arguments(input_frame),
+        ),
+        parent,
+    )
 }
 
 pub unsafe fn CloneConstructInvokeStubFrame(
@@ -769,8 +778,8 @@ pub unsafe fn CloneBuiltinContinuationFrame(
     Zone::New_BuiltinContinuationDeoptFrame(zone, *p_1, a_2, a_3, a_4, parent)
 }
 
-// TODO(dmercadier): share the frame cloning helpers with MaglevLoopPeeler
-// (which has CloneDeoptFrame).
+/// TODO(dmercadier): share the frame cloning helpers with MaglevLoopPeeler
+/// (which has CloneDeoptFrame).
 pub unsafe fn DeepClone(input_frame: *const DeoptFrame, zone: *mut Zone) -> *mut DeoptFrame {
     // TODO(dmercadier): we don't really need to clone all DeoptFrames: we just
     // need to clone the ones that have elided InlinedAllocation inputs.
@@ -831,19 +840,19 @@ impl EscapeAnalysis {
     }
 }
 
-// The AnalyzerPrePass is a simple straightword pass over the graph whose goal
-// is to:
-//
-//    1. Figure out whether any allocation is not guaranteed to escape. If we
-//       find such an allocation, then EscapeAnalysis::AnalyzeCandidates will
-//       run the CandidateAnalyzer which will do more expensive state tracking
-//       and loop fixpoints to figure precisely what can definitely be elided
-//       and how.
-//
-//    2. Figure out which allocations are guaranteed to eventually escape. The
-//       CandidateAnalyzer can then ignore them, thus saving memory (no need to
-//       track their fields) and time (no need to revisit loops because of
-//       them).
+/// The AnalyzerPrePass is a simple straightword pass over the graph whose goal
+/// is to:
+///
+///    1. Figure out whether any allocation is not guaranteed to escape. If we
+///       find such an allocation, then EscapeAnalysis::AnalyzeCandidates will
+///       run the CandidateAnalyzer which will do more expensive state tracking
+///       and loop fixpoints to figure precisely what can definitely be elided
+///       and how.
+///
+///    2. Figure out which allocations are guaranteed to eventually escape. The
+///       CandidateAnalyzer can then ignore them, thus saving memory (no need to
+///       track their fields) and time (no need to revisit loops because of
+///       them).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnalyzerPrePass {
@@ -1042,11 +1051,17 @@ impl AnalyzerPrePass {
         mut node: *mut InlinedAllocation,
         p2: *const ProcessingState,
     ) -> ProcessResult {
-        raw_hash_map_7b28::try_emplace_d65d(
+        let mut parts = raw_hash_map_7b28::try_emplace_d65d(
             &raw mut (*(*this).data_).candidates.base.base,
             &raw mut node,
             &mut candidate_status::kCanMaybeElide,
         );
+        let inserted = __Cr_get_T_610_04e97::<raw_hash_set_872d_iterator, bool>(&raw mut parts);
+        if !*inserted {
+            // If {node} is already recorded, it must be because it got marked as
+            // CannotElide as the backedge of a loop phi (since otherwise we always
+            // visit definitions before uses).
+        }
         process_result::kContinue
     }
 
@@ -1182,6 +1197,14 @@ impl CandidateAnalyzer {
                 );
             }
         }
+        // The GraphBuilder never creates ConsStrings for Turbolev since Turboshaft
+        // has a StringEscapeAnalysis phase that takes care of elided non-escaping
+        // NewConsString and StringConcat.
+        // TODO(dmercadier): handle ConsStrings here as well; now that there is this
+        // analysis there is no point in keeping StringEscapeAnalysis in Turboshaft.
+        // If we're revisiting a loop, then {node} could already have an entry in
+        // {candidates}, in which case its status shouldn't be kCannoElide
+        // (otherwise the initial `if` in this function should have early-returned).
         // Recording as a new candidate for eliding. Note that, as mentioned above,
         // their might already be an entry for {node} in {candidates}, but we can
         // just safely override it.
@@ -1562,6 +1585,9 @@ impl CandidateAnalyzer {
         );
         if !index_node.is_null() {
             let index = Int32Constant::value(index_node);
+            // Note that in unreachable code, {index} could be negative or too large,
+            // but this shouldn't be possible here, since the GraphOptimizer should
+            // truncate the graph in such cases.
             rt::check!(
                 index >= 0 && index as u32 <= FixedArray::kMaxLength,
                 V8_Fatal,
@@ -1629,6 +1655,9 @@ impl CandidateAnalyzer {
         );
         if !index_node.is_null() {
             let index = Int32Constant::value(index_node);
+            // Note that in unreachable code, {index} could be negative or too large,
+            // but this shouldn't be possible here, since the GraphOptimizer should
+            // truncate the graph in such cases.
             rt::check!(
                 index >= 0 && index as u32 <= FixedArray::kMaxLength,
                 V8_Fatal,
@@ -1701,6 +1730,9 @@ impl CandidateAnalyzer {
         );
         if !index_node.is_null() {
             let index = Int32Constant::value(index_node);
+            // Note that in unreachable code, {index} could be negative or too large,
+            // but this shouldn't be possible here, since the GraphOptimizer should
+            // truncate the graph in such cases.
             rt::check!(
                 index >= 0 && index as u32 <= kMaxLength,
                 V8_Fatal,
@@ -1924,6 +1956,12 @@ impl CandidateAnalyzer {
                 }
             }
             if !Self::IsGuaranteedToPassMapCheck(this, alloc_, CheckMaps::maps(node)) {
+                // TODO(dmercadier): we could also make sure that at least one of
+                // {possible_maps} is in {allowed_map}; otherwise we can just deopt (but
+                // it might still be worth to elide the object, since this might be a
+                // path that's never reached at runtime!). Well not quite: this is also
+                // called from CheckMapsWithMigration, which shouldn't deopt when the
+                // map is wrong but instead try to migrate it...
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
@@ -2021,6 +2059,12 @@ impl CandidateAnalyzer {
                 }
             }
             if !Self::IsGuaranteedToPassMapCheck(this, alloc_, CheckMapsWithMigration::maps(node)) {
+                // TODO(dmercadier): we could also make sure that at least one of
+                // {possible_maps} is in {allowed_map}; otherwise we can just deopt (but
+                // it might still be worth to elide the object, since this might be a
+                // path that's never reached at runtime!). Well not quite: this is also
+                // called from CheckMapsWithMigration, which shouldn't deopt when the
+                // map is wrong but instead try to migrate it...
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
@@ -2118,6 +2162,12 @@ impl CandidateAnalyzer {
                 }
             }
             if !Self::IsGuaranteedToPassMapCheck(this, alloc_, CheckMapsWithMigrationAndDeopt::maps(node)) {
+                // TODO(dmercadier): we could also make sure that at least one of
+                // {possible_maps} is in {allowed_map}; otherwise we can just deopt (but
+                // it might still be worth to elide the object, since this might be a
+                // path that's never reached at runtime!). Well not quite: this is also
+                // called from CheckMapsWithMigration, which shouldn't deopt when the
+                // map is wrong but instead try to migrate it...
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
@@ -2299,6 +2349,11 @@ impl CandidateAnalyzer {
 
     #[inline]
     pub unsafe fn ProcessPhi(this: *mut Self, phi: *mut Phi) {
+        // TODO(dmercadier): enable merging escape analysis candidates when they
+        // flow into Phis.
+        // When visiting a loop header for the 1st time, the backedge predecessor
+        // has no snapshot yet, and thus no value to look up: its inputs are handled
+        // by MarkEscapingLoopPhiBackedges when reaching the JumpLoop instead.
         let mut i: i32 = 0;
         while i < (*(*this).data_).merged_predecessor_count {
             let input = NodeBase::input_node(&raw mut (*phi).base.base, i);
@@ -2324,6 +2379,9 @@ impl CandidateAnalyzer {
         node: *mut NodeT,
         p2: *const ProcessingState,
     ) -> ProcessResult {
+        // TODO(dmercadier): consider running proper DCE before escape analysis
+        // to not block escape analysis on dead nodes.
+
         let mut range_1 = NodeBase::inputs(node as *mut NodeBase);
         let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
         let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
@@ -2342,6 +2400,9 @@ impl CandidateAnalyzer {
         node: *mut NodeT,
         p2: *const ProcessingState,
     ) -> ProcessResult {
+        // TODO(dmercadier): consider running proper DCE before escape analysis
+        // to not block escape analysis on dead nodes.
+
         let mut range_1 = NodeBase::inputs(node as *mut NodeBase);
         let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
         let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
@@ -2362,6 +2423,9 @@ impl CandidateAnalyzer {
 
     #[inline]
     pub unsafe fn Process_NodeBase(this: *mut Self, node: *mut NodeBase, p2: *const ProcessingState) -> ProcessResult {
+        // TODO(dmercadier): consider running proper DCE before escape analysis
+        // to not block escape analysis on dead nodes.
+
         let mut range_1 = NodeBase::inputs(node);
         let mut begin_1 = transform_view::<NodeBase_inputs_Lambda_2206>::begin(&raw mut range_1);
         let end_1 = transform_view::<NodeBase_inputs_Lambda_2206>::end(&raw mut range_1);
@@ -2374,7 +2438,7 @@ impl CandidateAnalyzer {
         process_result::kContinue
     }
 
-    // TODO(dmercadier): could this use DeoptInfoVisitor::VisitSingleFrame?
+    /// TODO(dmercadier): could this use DeoptInfoVisitor::VisitSingleFrame?
     #[inline]
     pub unsafe fn MarkFrameStateReceiverAndFunctionAsEscaping(this: *mut Self, frame: *const DeoptFrame) {
         if !DeoptFrame::parent_const(frame).is_null() {
@@ -2415,6 +2479,9 @@ pub struct CandidateAnalyzer_MarkFrameStateReceiverAndFunctionAsEscaping_Lambda 
 impl CandidateAnalyzer_MarkFrameStateReceiverAndFunctionAsEscaping_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut ValueNode, reg: Register) {
+        // TODO(dmercadier): maglev checks function_closure here, but I
+        // don't think that's possible right? Or, if it is, it should be a
+        // duplicate with interprete_frame.closure, no?
         if reg.op_eq(Register::receiver()) || reg.op_eq(Register::function_closure()) {
             EscapeAnalysisData::MarkAsEscapedIfCandidate((*(*this).this_).data_, node, -1);
         }
@@ -2438,19 +2505,19 @@ pub struct FieldValuesTracker {
     pub base: CandidateAnalyzer,
     pub data_: *mut EscapeAnalysisData,
     pub block_snapshots_: ZoneAbslFlatHashMap_BasicBlock_ptr_0d2e,
-    // Stores the Phi nodes created at the loop header during the previous
-    // iteration of the loop analysis.
-    //
-    // When merging the loop entry and backedge values on a revisit, we look up
-    // the keys in this vector to reuse the existing Phis (updating their backedge
-    // inputs in-place if they changed) rather than allocating new ones.
-    // This is required to:
-    //   1) Prevent duplicating Phi nodes in the Zone on every revisit.
-    //   2) Ensure the loop analysis converges (otherwise, creating new Phis on
-    //   every merge would trigger infinite loop revisits).
-    //
-    // This must be cleared before analyzing non-loop merges to prevent loop Phis
-    // from being incorrectly reused inside the loop body.
+    /// Stores the Phi nodes created at the loop header during the previous
+    /// iteration of the loop analysis.
+    ///
+    /// When merging the loop entry and backedge values on a revisit, we look up
+    /// the keys in this vector to reuse the existing Phis (updating their backedge
+    /// inputs in-place if they changed) rather than allocating new ones.
+    /// This is required to:
+    ///   1) Prevent duplicating Phi nodes in the Zone on every revisit.
+    ///   2) Ensure the loop analysis converges (otherwise, creating new Phis on
+    ///   every merge would trigger infinite loop revisits).
+    ///
+    /// This must be cleared before analyzing non-loop merges to prevent loop Phis
+    /// from being incorrectly reused inside the loop body.
     pub old_phis_: ZoneVector_pair_Phi_ptr_Key,
     pub tracer_: Tracer,
 }
@@ -2519,6 +2586,7 @@ impl FieldValuesTracker {
                 &raw mut (*Self::new_phis(this)).base.base.base,
             ),
         ) {
+            // We are revisiting this block because of a loop.
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
                 && Tracer::IsEnabled(&raw const (*this).tracer_)
             {
@@ -2545,6 +2613,7 @@ impl FieldValuesTracker {
                 );
             }
         }
+        // The PrePass should make escape analysis bail on exception handlers.
         Self::CreateSnapshotFor(this, block, false);
         block_process_result::kContinue
     }
@@ -2611,6 +2680,9 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1010 {
             *raw_hash_map_c881::op_index_4f73(&raw mut (*(*this).this_).block_snapshots_.base.base, &raw mut pred);
         if pred_snapshot.has_value() {
             SmallVector_Snapshot_4::push_back((*this).predecessors_snapshots, pred_snapshot.value());
+        } else {
+            // If we are visiting a loop header for the 1st time, then the backedge
+            // predecessor won't have a value yet.
         }
     }
 }
@@ -2640,6 +2712,10 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
         for pred in rt::values(predecessors.begin(), predecessors.end()) {
             if pred.is_null() {
                 if BasicBlock::is_loop(*(*this).block) && !(*predecessors.op_index(0)).is_null() {
+                    // The allocation had a value for this field when entering the loop,
+                    // but doesn't have one on the backedge (which can happen when a
+                    // generator resume jumps into the middle of the loop, bypassing
+                    // the allocation).
                     EscapeAnalysisData::MarkAsEscaped((*(*this).this_).data_, (*Key::data(&raw mut key)).base);
                     *(*this).need_revisit = true;
                 }
@@ -2680,6 +2756,7 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
             }
             return *predecessors.op_index(0);
         }
+        // Check representation mismatch
         let first_pred_repr = ValueNode::value_representation(*predecessors.op_index(0));
         let mut representation_mismatch = false;
         for i in 1..*(*this).predecessor_count {
@@ -2689,6 +2766,9 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
             }
         }
         if representation_mismatch {
+            // This can happen due to type confusion on dead branches where we
+            // perform type-unsafe stores (e.g. storing a Float64 to a field that
+            // is tracked as Tagged on another path).
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*(*this).this_).tracer_))).trace_escape_analysis
                 && Tracer::IsEnabled(&raw const (*(*this).this_).tracer_)
             {
@@ -2783,6 +2863,9 @@ impl FieldValuesTracker_CreateSnapshotFor_Lambda_1033 {
         // Turbolev). As such, we can use anything for the owner, and thus use
         // `Register::invalid_value`.
         let kFakeOwner = Register { index_: i32::MAX };
+        // A loop header has a single forward edge, so its first visit merges a
+        // single predecessor and returns above without reaching this point. By
+        // the time a loop phi is created here, the backedge has been visited too.
         // TODO(dmercadier): instead of creating a proper Phi (which are 64 bytes
         // long + inputs!), we could have a custom "PseudoPhi" (name tbd)
         // structure that contains the bare minimum and would basically just be a
@@ -3073,11 +3156,11 @@ impl FieldValuesTracker {
         FieldValuesTable::turboshaft_Seal_6d017(Self::field_values(this));
     }
 
-    // Invalidates any candidate that flows into a loop phi. This might trigger a
-    // loop revisit via has_escaped_candidate if the allocation was defined
-    // outside the current loop.
-    // TODO(dmercadier): try to merge objects in that case, instead of
-    // marking them as escaping.
+    /// Invalidates any candidate that flows into a loop phi. This might trigger a
+    /// loop revisit via has_escaped_candidate if the allocation was defined
+    /// outside the current loop.
+    /// TODO(dmercadier): try to merge objects in that case, instead of
+    /// marking them as escaping.
     #[inline]
     pub unsafe fn MarkEscapingLoopPhiBackedges(this: *mut Self, loop_header: *mut BasicBlock) {
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
@@ -3172,10 +3255,10 @@ impl FieldValuesTracker {
         CandidateAnalyzer::Process_AssertEscapeAnalysisElided_ptr(this as *mut CandidateAnalyzer, node, state)
     }
 
-    // Phis don't go through the generic NodeT overload below because we don't
-    // want to create new snapshots for each Phi, because this will prevent using
-    // GetPredecessorAt, which we need in order to update Phi inputs that depend
-    // on elided values in predecessors.
+    /// Phis don't go through the generic NodeT overload below because we don't
+    /// want to create new snapshots for each Phi, because this will prevent using
+    /// GetPredecessorAt, which we need in order to update Phi inputs that depend
+    /// on elided values in predecessors.
     #[inline]
     pub unsafe fn Process(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult {
         CandidateAnalyzer::Process(this as *mut CandidateAnalyzer, node, state)
@@ -17534,6 +17617,8 @@ impl FieldValuesTracker {
 }
 
 impl EscapeAnalysis {
+    /// Iterate the graph forward, tracking every field of each candidate to
+    /// determine if they can be elided or not.
     pub unsafe fn AnalyzeCandidates(this: *mut Self) {
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
             && Tracer::IsEnabled(&raw const (*this).tracer_)
@@ -17550,6 +17635,11 @@ impl EscapeAnalysis {
                 );
             }
         }
+        // Running a very quick pre-pass over the graph to spot candidates that
+        // definitely escape and that thus don't need to be tracked. This makes the
+        // main analysis faster and in some cases we can even just not run the main
+        // analysis at all because the pre-pass will figure out that all candidates
+        // actually escape.
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
@@ -17616,8 +17706,12 @@ impl EscapeAnalysis {
         );
         let _main_analysis = rt::guard(main_analysis);
         GraphProcessor::<FieldValuesTracker>::maglev_ProcessGraph_Graph_ptr_d6f49(main_analysis, (*this).data_.graph);
+        // Sanity check: {loop_stack} should be empty (except for its dummy initial
+        // input), since for each loop we should have pushed once at the beginning and
+        // popped once at the end.
     }
 
+    /// Returns true if any elidable candidate is recorded in {data_}.
     pub unsafe fn HasElidableCandidates(this: *const Self) -> bool {
         if (*this).data_.has_exception_handler {
             return false;
@@ -17647,13 +17741,13 @@ impl EscapeAnalysis {
     }
 }
 
-// Updating DeoptFrames is done by the DeoptFrameUpdater rather than by the
-// Elider in order to make it hard to forget to update the DeoptFrame of a given
-// node: the Elider has a lot of Process overloads for various node types, and
-// so it would be easy to forget to update a DeoptFrame in one of those
-// overloads. By contrast, the DeoptFrameUpdater only has a single Process
-// method, which just updates DeoptFrames, and so it's not possible to forget to
-// process a given node type.
+/// Updating DeoptFrames is done by the DeoptFrameUpdater rather than by the
+/// Elider in order to make it hard to forget to update the DeoptFrame of a given
+/// node: the Elider has a lot of Process overloads for various node types, and
+/// so it would be easy to forget to update a DeoptFrame in one of those
+/// overloads. By contrast, the DeoptFrameUpdater only has a single Process
+/// method, which just updates DeoptFrames, and so it's not possible to forget to
+/// process a given node type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptFrameUpdater {
@@ -17859,6 +17953,12 @@ impl DeoptFrameUpdater {
         let mut virtual_objects = VirtualObjectList::new();
         let mut vobj_map = unordered_map_ValueNode_ptr_VirtualObject_ptr::new();
         let _vobj_map = rt::guard(&raw mut vobj_map);
+        // New VirtualObjects are created in 2 steps: the first one allocates the
+        // VirtualObjects and doesn't set any fields, while the second one sets
+        // their fields. This is needed to handle recursive (and in particular
+        // mutually recursive) objects.
+
+        // Step 1: allocating the virtual object.
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
@@ -18009,6 +18109,7 @@ impl DeoptFrameUpdater {
             }
             raw_hash_set_872d_iterator::op_inc(&raw mut begin_1);
         }
+        // Step 2: setting the field values.
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
@@ -18116,6 +18217,8 @@ impl DeoptFrameUpdater {
                     let offset = VirtualObject::FieldForSlot(vobj, i).offset;
                     let field_value = EscapeAnalysisData::Get((*this).data_, *node, offset);
                     if field_value.is_null() {
+                        // TODO(dmercadier): if we only snapshot VirtualObjects that are
+                        // required by the current DeoptFrame, we shouldn't need this bailout.
                         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_)))
                             .trace_escape_analysis
                             && Tracer::IsEnabled(&raw const (*this).tracer_)
@@ -18229,6 +18332,9 @@ impl Elider {
 
     #[inline]
     pub unsafe fn PostProcessBasicBlock(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+        // New phis are only inserted after {block} has been processed so that they
+        // aren't visited.
+
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
             && Tracer::IsEnabled(&raw const (*this).tracer_)
         {
@@ -18983,6 +19089,13 @@ impl Elider {
                 return process_result::kRevisit;
             }
             if !Self::IsStillInTheGraph(this, replacement) {
+                // {replacement} isn't in the graph anymore, so we don't overwrite the
+                // current node with an Identity to it. It might be tempting to kill the
+                // current node (with a ClearInput and OverwriteWith<Dead>), but this
+                // would lead to issues down the line since it can still have uses that
+                // will want to inspect it to know what to do (for instance, if it's
+                // used in an AssumeMap, the AssumeMap will look at what this node is in
+                // order to know if it should be elided or not).
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
                     && Tracer::IsEnabled(&raw const (*this).tracer_)
                 {
@@ -19055,6 +19168,12 @@ impl Elider {
                 );
             }
         }
+        // TODO(dmercadier): it would be nice to clear unused nodes, but it's not
+        // necessarily trivial, since for instance a HeapConstant could be unused
+        // when processed in the Process(HeapConstant*) call but then we could add a
+        // use for it when emitting a FrameState later on (if it's a Map for
+        // instance).
+
         process_result::kContinue
     }
 
@@ -19126,8 +19245,8 @@ impl Elider {
         true
     }
 
-    // We constant-fold BranchIfReferenceEqual if either its left or right input
-    // is an elided object.
+    /// We constant-fold BranchIfReferenceEqual if either its left or right input
+    /// is an elided object.
     #[inline]
     pub unsafe fn Process_BranchIfReferenceEqual_ptr(
         this: *mut Self,
@@ -19212,6 +19331,12 @@ impl Elider {
                 );
             }
         }
+        // TODO(dmercadier): it would be nice to clear unused nodes, but it's not
+        // necessarily trivial, since for instance a HeapConstant could be unused
+        // when processed in the Process(HeapConstant*) call but then we could add a
+        // use for it when emitting a FrameState later on (if it's a Map for
+        // instance).
+
         process_result::kContinue
     }
 
@@ -19227,9 +19352,9 @@ impl Elider {
     pub unsafe fn labeller(this: *mut Self) -> *mut MaglevGraphLabeller { EscapeAnalysisData::labeller((*this).data_) }
 }
 
-// The main part of the eliding is done by the Elider processor, but it's called
-// through EliderWrapper which takes care of opening and closing memory
-// snapshots.
+/// The main part of the eliding is done by the Elider processor, but it's called
+/// through EliderWrapper which takes care of opening and closing memory
+/// snapshots.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldValuesRestorer {
@@ -27988,6 +28113,7 @@ impl FieldValuesRestorer {
 }
 
 impl EscapeAnalysis {
+    /// Actually does the eliding of objects that can be escape-analyzed away.
     pub unsafe fn ElideCandidates(this: *mut Self) {
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_escape_analysis
             && Tracer::IsEnabled(&raw const (*this).tracer_)
@@ -28053,8 +28179,51 @@ impl EscapeAnalysis {
     }
 }
 
-// A candidate starts with status kCanMaybeElide. If we ever find out that it's
-// not possible to elide it, it will switch to state kCannotElide.
+// Design doc:
+// https://docs.google.com/document/d/1pUpSxmyUAje8lXQf22cTUTIwGPbZQvIrZ7qPv_QEdDs/edit?usp=sharing
+
+// # Summary
+//
+// The goal of escape analysis is to remove allocations that don't escape the
+// current function (which means that they are not visible outside of the
+// current function). For instance, in this function
+//
+//     function foo() {
+//       let obj = { a : 42 };
+//       return obj.a;
+//     }
+//
+// `obj` doesn't escape and its definition (allocation+initialization) can thus
+// be removed from the graph, after which the function would become a simple
+//
+//     function foo() {
+//       return 42;
+//     }
+//
+//
+// # Implementation
+//
+// Escape Analysis happens in 3 phases:
+//
+//   * `AnalyzerPrePass` does a single forward pass over the graph to check if
+//     there are any objects that might not escape (if not, we stop here) and to
+//     mark objects that definitely escape as escaping so that
+//     `CandidateAnalyzer` doesn't both tracking them from the start.
+//
+//   * `CandidateAnalyzer` looks at the graph, computes which objects are
+//     escaping, and decides which objects to elide. It also computes the value
+//     of every field of elided objects at a given point of the program.
+//
+//   * `Elider` actually removes the objects from the graph and update the nodes
+//     that reference them (in particular Stores and Loads, since those objects
+//     are guaranteed to not escape the current function).
+//
+//
+// More implementation details & choices can be found in the design doc (linked
+// at the top of the file).
+
+/// A candidate starts with status kCanMaybeElide. If we ever find out that it's
+/// not possible to elide it, it will switch to state kCannotElide.
 pub type CandidateStatus = i32;
 pub mod candidate_status {
     pub const kCanMaybeElide: i32 = 0;
@@ -28088,32 +28257,32 @@ pub struct EscapeAnalysisData {
     pub tracer_: Tracer,
     pub candidates: Candidates,
     pub field_values: FieldValuesTable,
-    // Number of predecessor snapshots that were merged to create the current
-    // snapshot. This is the predecessor count of the current block, except when
-    // visiting a loop header for the 1st time, where the backedge predecessor
-    // hasn't been visited yet and thus has no snapshot.
+    /// Number of predecessor snapshots that were merged to create the current
+    /// snapshot. This is the predecessor count of the current block, except when
+    /// visiting a loop header for the 1st time, where the backedge predecessor
+    /// hasn't been visited yet and thus has no snapshot.
     pub merged_predecessor_count: i32,
     pub snapshots: ZoneAbslFlatHashMap_NodeBase_ptr_Snapshot_Hash_Eq,
     pub keys_mappings: ZoneAbslFlatHashMap_ObjectField_Key_0bf9,
-    // In order to handle exception handlers (which have no explicit predecessors
-    // in Maglev), we would need to compute the state from the predecessors, but
-    // predecessors are not available. For now, we just don't do any escape
-    // analysis if the graph has an exception handler.
-    // TODO(dmercadier): while iterating the graph, we could record exception
-    // handlers predecessors in a side table fairly easily.
+    /// In order to handle exception handlers (which have no explicit predecessors
+    /// in Maglev), we would need to compute the state from the predecessors, but
+    /// predecessors are not available. For now, we just don't do any escape
+    /// analysis if the graph has an exception handler.
+    /// TODO(dmercadier): while iterating the graph, we could record exception
+    /// handlers predecessors in a side table fairly easily.
     pub has_exception_handler: bool,
-    // When the CandidateAnalyzer encounters a LoadTaggedField, it must resolve it
-    // right away, rather than resolving it once its users are visited, so that if
-    // we have a store in between the load and its users, users still see the
-    // right value (cf escape-analysis-regress-531021852-1.js for an example).
+    /// When the CandidateAnalyzer encounters a LoadTaggedField, it must resolve it
+    /// right away, rather than resolving it once its users are visited, so that if
+    /// we have a store in between the load and its users, users still see the
+    /// right value (cf escape-analysis-regress-531021852-1.js for an example).
     pub loaded_values: ZoneAbslFlatHashMap_1501,
-    // If there is a key `alloc1` with values `{ alloc2, alloc3 }`, then it means
-    // that if `alloc1` cannot be elided, then neither can `alloc2` and `alloc3`.
+    /// If there is a key `alloc1` with values `{ alloc2, alloc3 }`, then it means
+    /// that if `alloc1` cannot be elided, then neither can `alloc2` and `alloc3`.
     pub alloc_dependencies: ZoneUnorderedMap_3e96,
-    // {new_phis} is a map from BasicBlock to the new phis that need to be
-    // inserted in this basic block. It's populated by CandidateAnalyzer, but phis
-    // are only inserted later by the Elider. {new_phis} also stores the Key so
-    // that FixLoopPhis can find out the backedge value for the new phis.
+    /// {new_phis} is a map from BasicBlock to the new phis that need to be
+    /// inserted in this basic block. It's populated by CandidateAnalyzer, but phis
+    /// are only inserted later by the Elider. {new_phis} also stores the Key so
+    /// that FixLoopPhis can find out the backedge value for the new phis.
     pub new_phis: ZoneAbslFlatHashMap_BasicBlock_ptr_5568,
     pub loop_stack: ZoneVector<EscapeAnalysisData_LoopHeader>,
     pub alloc_definition_loop: ZoneAbslFlatHashMap_7a60,
@@ -28184,24 +28353,24 @@ impl EscapeAnalysisData {
     }
 }
 
-// When an object gets marked as escaped inside of a loop, this loop needs to
-// be revisited, as well as the outer loops. Unless the object was defined
-// inside of the current loop: in that case it wouldn't have any loop phi and
-// thus marking it as escaping won't invalidate anything that was computed
-// earlier. Here is how we track which loops need to be revisited during the
-// analysis phase:
-//
-//   1. When we enter a loop, we push it to {loop_stack}.
-//
-//   2. When we encounter an InlinedAllocation, we look in {loop_stack} what
-//      the current loop is, and we record it in {alloc_definition_loop}.
-//
-//   3. When we escape an InlinedAllocation, we set the
-//      `has_escaped_candidate` field of all loops in {loop_stack} to true,
-//      until we reach its defining loop (which won't need revisit).
-//
-//   4. When we reach a loop backedge, we pop it from {loop_stack} and check
-//      if it needs revisit based on its `has_escaped_candidate` field.
+/// When an object gets marked as escaped inside of a loop, this loop needs to
+/// be revisited, as well as the outer loops. Unless the object was defined
+/// inside of the current loop: in that case it wouldn't have any loop phi and
+/// thus marking it as escaping won't invalidate anything that was computed
+/// earlier. Here is how we track which loops need to be revisited during the
+/// analysis phase:
+///
+///   1. When we enter a loop, we push it to {loop_stack}.
+///
+///   2. When we encounter an InlinedAllocation, we look in {loop_stack} what
+///      the current loop is, and we record it in {alloc_definition_loop}.
+///
+///   3. When we escape an InlinedAllocation, we set the
+///      `has_escaped_candidate` field of all loops in {loop_stack} to true,
+///      until we reach its defining loop (which won't need revisit).
+///
+///   4. When we reach a loop backedge, we pop it from {loop_stack} and check
+///      if it needs revisit based on its `has_escaped_candidate` field.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EscapeAnalysisData_LoopHeader {
@@ -28238,20 +28407,20 @@ impl EscapeAnalysisData {
         !Self::GetFieldValue(this, key).is_null()
     }
 
-    // Reads the value of a field, unwrapping any Identity nodes.
-    //
-    // Identity nodes can appear here because LoadFloat64 and
-    // LoadFixedDoubleArrayElement are not eagerly resolved during the
-    // CandidateAnalyzer phase (unlike LoadTaggedField) and are instead
-    // overwritten with Identity by the Elider. When an elided object's field
-    // stores the result of such a load, its field_values entry holds the raw
-    // load node, which turns into an Identity when the load is elided.
-    //
-    // Note: An alternative approach of eagerly resolving LoadFloat64 and
-    // LoadFixedDoubleArrayElement in CandidateAnalyzer (similar to
-    // LoadTaggedField) was explored in https://crrev.com/c/8287966, but
-    // unwrapping identities here is significantly simpler and avoids having to
-    // track additional load opcodes in loaded_values.
+    /// Reads the value of a field, unwrapping any Identity nodes.
+    ///
+    /// Identity nodes can appear here because LoadFloat64 and
+    /// LoadFixedDoubleArrayElement are not eagerly resolved during the
+    /// CandidateAnalyzer phase (unlike LoadTaggedField) and are instead
+    /// overwritten with Identity by the Elider. When an elided object's field
+    /// stores the result of such a load, its field_values entry holds the raw
+    /// load node, which turns into an Identity when the load is elided.
+    ///
+    /// Note: An alternative approach of eagerly resolving LoadFloat64 and
+    /// LoadFixedDoubleArrayElement in CandidateAnalyzer (similar to
+    /// LoadTaggedField) was explored in https://crrev.com/c/8287966, but
+    /// unwrapping identities here is significantly simpler and avoids having to
+    /// track additional load opcodes in loaded_values.
     #[inline]
     pub unsafe fn GetFieldValue(this: *mut Self, key: Key) -> *mut ValueNode {
         let value = *FieldValuesTable::turboshaft_Get_T_const_6e83d(&raw const (*this).field_values, key);

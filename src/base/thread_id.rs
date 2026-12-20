@@ -26,12 +26,10 @@ pub static next_thread_id: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
 });
 
 impl ThreadId {
-    // static
     pub unsafe fn TryGetCurrent() -> Self {
         if *thread_id.p() == 0 { Self::Invalid() } else { Self::new(*thread_id.p()) }
     }
 
-    // static
     pub unsafe fn GetCurrentThreadId() -> i32 {
         if *thread_id.p() == 0 {
             *thread_id.p() = __Cr___atomic_base_b8bb1::<i32>::fetch_add(
@@ -46,7 +44,7 @@ impl ThreadId {
     }
 }
 
-// Platform-independent, unique thread identifier.
+/// Platform-independent, unique thread identifier.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadId {
@@ -54,11 +52,11 @@ pub struct ThreadId {
 }
 
 impl ThreadId {
-    // Returns ThreadId for current thread.
+    /// Returns ThreadId for current thread.
     #[inline]
     pub unsafe fn Current() -> Self { Self::new(Self::GetCurrentThreadId()) }
 
-    // Returns invalid ThreadId (guaranteed not to be equal to any thread).
+    /// Returns invalid ThreadId (guaranteed not to be equal to any thread).
     #[inline]
     pub unsafe fn Invalid() -> Self { Self::new(Self::kInvalidId) }
 
@@ -68,11 +66,11 @@ impl ThreadId {
     #[inline]
     pub unsafe fn op_ne(self, other: Self) -> bool { self.id_ != other.id_ }
 
-    // Checks whether this ThreadId refers to any thread.
+    /// Checks whether this ThreadId refers to any thread.
     #[inline]
     pub unsafe fn IsValid(self) -> bool { self.id_ != Self::kInvalidId }
 
-    // Converts ThreadId to an integer representation.
+    /// Converts ThreadId to an integer representation.
     #[inline]
     pub unsafe fn ToInteger(self) -> i32 { self.id_ }
 

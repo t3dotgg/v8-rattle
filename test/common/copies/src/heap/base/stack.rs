@@ -13,8 +13,8 @@ use crate::src::heap::local_heap::LocalHeap_ExecuteWhileParked_Lambda;
 use crate::test_::inspector::task_runner::TaskRunner_GetNext_Lambda;
 
 impl Stack {
-    // Push callee-saved registers to the stack, set the stack marker to the
-    // current stack top and invoke the callback.
+    /// Push callee-saved registers to the stack, set the stack marker to the
+    /// current stack top and invoke the callback.
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_ed398(
         this: *mut Self,

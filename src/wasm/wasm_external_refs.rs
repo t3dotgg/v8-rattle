@@ -1010,6 +1010,7 @@ pub unsafe fn EffectiveAddress(
     mem_index: u32,
     index: usize,
 ) -> *mut u8 {
+    // `index` was bounds-checked in the caller.
     WasmTrustedInstanceData::memory_base(trusted_data.op_arrow(), mem_index).add(index)
 }
 
@@ -1032,6 +1033,8 @@ pub unsafe fn data_drop_wrapper(trusted_data_addr: usize, segment_index: u32) {
     );
 }
 
+/// The return type is {int32_t} instead of {bool} to enforce the compiler to
+/// zero-extend the result in the return register.
 pub unsafe fn memory_init_wrapper(
     trusted_data_addr: usize,
     mem_index: u32,
@@ -1066,6 +1069,8 @@ pub unsafe fn memory_init_wrapper(
     kMemOpSuccess
 }
 
+/// The return type is {int32_t} instead of {bool} to enforce the compiler to
+/// zero-extend the result in the return register.
 pub unsafe fn memory_copy_wrapper(
     trusted_data_addr: usize,
     dst_mem_index: u32,
@@ -1095,6 +1100,8 @@ pub unsafe fn memory_copy_wrapper(
     kMemOpSuccess
 }
 
+/// The return type is {int32_t} instead of {bool} to enforce the compiler to
+/// zero-extend the result in the return register.
 pub unsafe fn memory_fill_wrapper(trusted_data_addr: usize, mem_index: u32, dst: usize, value: u8, size: usize) -> i32 {
     let trusted_data = internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmTrustedInstanceData>(
         Tagged_Object::new_usize(trusted_data_addr),
@@ -1123,6 +1130,7 @@ pub unsafe fn ArrayElementAddress(
         .wrapping_add(index.wrapping_mul(element_size_bytes as u32) as usize) as *mut rt::c_void
 }
 
+/// Assumes copy ranges are in-bounds and length > 0.
 pub unsafe fn array_copy_wrapper(
     raw_dst_array: usize,
     dst_index: u32,
@@ -1183,6 +1191,8 @@ pub unsafe fn array_copy_wrapper(
     }
 }
 
+/// The initial value is passed as an int64_t on the stack. Cannot handle s128
+/// other than 0.
 pub unsafe fn array_fill_wrapper(
     raw_array: usize,
     index: u32,
@@ -1198,6 +1208,9 @@ pub unsafe fn array_fill_wrapper(
     let type_ = ValueType::FromRawBitField(raw_type);
     let initial_element_address = ArrayElementAddress(array, index, type_.base.value_kind_size() as i32) as *mut i8;
     let bytes_to_set = length.wrapping_mul(type_.base.value_kind_size() as u32) as i32;
+    // We implement the general case by setting the first 8 bytes manually, then
+    // filling the rest by exponentially growing {memcpy}s.
+
     let _cmp = CmpGEImpl_usize_usize(bytes_to_set as usize, size_of::<isize>());
     rt::check!(_cmp, V8_Fatal, c"static_cast<size_t>(bytes_to_set) >= sizeof(int64_t)");
     match type_.base.kind() {
@@ -1259,6 +1272,7 @@ pub unsafe fn array_fill_wrapper(
             *base.add(0) = *p_5;
         }
         kS128 => {
+            // S128 can only be filled with zeros.
             rt::memset(initial_element_address as *mut rt::c_void, 0i32, bytes_to_set as usize);
             return;
         }
@@ -1328,6 +1342,9 @@ pub unsafe fn ReturnStack(isolate: *mut Isolate, from: *mut StackMemory, to: *mu
     Isolate::SwitchStacks_3_2(isolate, from, to, kNullAddress, kNullAddress, kNullAddress);
 }
 
+/// Called from the stack switching builtins to handle some of the
+/// platform-independent stack switching logic: updating the stack limit,
+/// validating the switch, debug traces, managing the stack memory, etc.
 pub unsafe fn start_stack(isolate: *mut Isolate, to: *mut StackMemory, sp: usize, fp: usize, pc: usize) {
     let from = IsolateData::active_stack(Isolate::isolate_data(isolate));
     if FlagValues::trace_wasm_stack_switching.to_bool() {
@@ -1340,8 +1357,8 @@ pub unsafe fn start_stack(isolate: *mut Isolate, to: *mut StackMemory, sp: usize
     ResumeStack(isolate, from, to, sp, fp, pc);
 }
 
-// The active stack is checked inline in the wasm-to-js wrapper. This only
-// checks the inactive stacks.
+/// The active stack is checked inline in the wasm-to-js wrapper. This only
+/// checks the inactive stacks.
 pub unsafe fn suspender_has_js_frames(isolate: *mut Isolate) -> i32 {
     let from_stack = IsolateData::active_stack(Isolate::isolate_data(isolate));
     let suspender = IsolateData::active_suspender(Isolate::isolate_data(isolate));
@@ -1443,6 +1460,9 @@ pub unsafe fn find_wasmfx_handler_stack(
             (*target_fp).wrapping_add(CommonFrameConstants::kContextOrFrameTypeOffset as usize),
         ));
         if type_ != StackFrame::WASM_STACK_EXIT {
+            // Only a WasmFX or JSPI builtin frame can appear at the top of a stack.
+            // If this is a JSPI frame, we are about to suspend past JS frames which
+            // is not allowed, stop the search.
             let _cmp = base_CmpEQImpl_T_T_424_cba87(type_, StackFrame::WASM_JSPI);
             rt::check!(_cmp, V8_Fatal, c"type == StackFrame::WASM_JSPI");
             break;
@@ -1459,6 +1479,12 @@ pub unsafe fn find_wasmfx_handler_stack(
         rt::check!(_cmp, V8_Fatal, c"type == StackFrame::WASM");
         // Get the handler table and search for a matching tag.
         let wasm_code = StackMemory::wasm_code(to);
+        // Establish a release-acquire relationship with
+        // NativeModule::PublishCodeLocked. Although hardware synchronization is
+        // guaranteed transitively via the instruction cache flushing barriers (or
+        // x64 TSO) when publishing JIT code, C++ compilers and TSan do not
+        // understand this JIT-to-C++ data flow and report a false positive data
+        // race.
         let effect_handlers = WasmCode::effect_handlers(wasm_code);
         let trusted_instance_data_obj = Tagged_Object::new_usize(*Memory::<usize>(
             (*target_fp).wrapping_add(WasmFrameConstants::kWasmInstanceDataOffset as usize),
@@ -1719,7 +1745,7 @@ pub unsafe fn switch_from_the_central_stack_for_js(isolate: *mut Isolate) {
     StackGuard::SetStackLimitForStackSwitching(stack_guard, StackMemory::jslimit(stack) as usize);
 }
 
-// frame_size includes param slots area, return values and frame size.
+/// frame_size includes param slots area, return values and frame size.
 pub unsafe fn grow_stack(
     isolate: *mut Isolate,
     current_sp: *mut rt::c_void,
@@ -1794,7 +1820,7 @@ pub unsafe fn grow_stack(
     0
 }
 
-// Drop top-most segment in the stack.
+/// Drop top-most segment in the stack.
 pub unsafe fn shrink_stack(isolate: *mut Isolate, current_sp: *mut rt::c_void) -> usize {
     rt::check!(!Isolate::IsOnCentralStack(isolate), V8_Fatal, c"!isolate->IsOnCentralStack()");
     let active_stack = IsolateData::active_stack(Isolate::isolate_data(isolate));

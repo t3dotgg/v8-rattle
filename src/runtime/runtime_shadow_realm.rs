@@ -40,21 +40,23 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmWrappedFunctionCreate(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(args.at::<NativeContext>(0));
     let value = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(1));
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
-    if !JSWrappedFunction::Create(isolate, native_context, value).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
+    if !JSWrappedFunction::Create(isolate, native_context, value).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
+/// https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
 pub unsafe fn Runtime_ShadowRealmImportValue(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ShadowRealmImportValue(args, isolate).base.ptr()
 }
@@ -66,7 +68,7 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmImportValue(args: Arguments<0>, isola
     let mut inner_capability = DirectHandle::<JSPromise>::new();
     let import_options = MaybeDirectHandle::<Object>::new();
     let referrer = MaybeDirectHandle::<Script>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Isolate::RunHostImportModuleDynamicallyCallback(
         isolate,
         referrer,
@@ -77,9 +79,10 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmImportValue(args: Arguments<0>, isola
     .internal_To_T_const_289_0bbc7(&raw mut inner_capability)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
+    // Check that the promise is created in the eval_context.
     Tagged_Object::new_TaggedImpl_1_usize(inner_capability.internal_op_deref_const_6bcd5().base.base)
 }
 
@@ -103,12 +106,12 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmThrow(args: Arguments<0>, isolate: *m
     }
     let message_id = MessageTemplateFromInt(message_id_smi);
     let string = Object::NoSideEffectsToString(isolate, value);
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::ShadowRealmNewTypeErrorCopy_DirectHandle_String_(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 value,
                 message_id,
                 string,

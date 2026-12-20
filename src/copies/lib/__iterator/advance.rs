@@ -140,7 +140,7 @@ pub unsafe fn advance_9a33(__i: *mut *mut *mut InstructionScheduler_ScheduleGrap
 }
 
 impl ranges___advance {
-    // Preconditions: If `I` does not model `bidirectional_iterator`, `n` is not negative.
+    /// Preconditions: If `I` does not model `bidirectional_iterator`, `n` is not negative.
     #[inline]
     pub unsafe fn call_const_LoopInfo_ptr(self, __i: *mut *const LoopInfo, __n: isize) {
         // If `I` models `random_access_iterator`, equivalent to `i += n`.

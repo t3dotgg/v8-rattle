@@ -147,6 +147,7 @@ impl ConcurrentSearchThread {
         let end_1 = vector_Handle_JSObject::end(&raw mut (*this).handles_);
         while !__Cr_op_eq_T_T_bc68b::<Handle<JSObject>>(begin_1, end_1) {
             let handle = DirectHandle::<JSObject>::internal_new_T_674_f08ef(*begin_1.op_deref());
+            // Lookup the named property on the {map}.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(IsUniqueName(
@@ -275,6 +276,7 @@ impl ConcurrentSearchThread {
     }
 }
 
+/// Uses linear search on a flat object, with up to 8 elements.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
@@ -320,6 +322,7 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Uses linear search on a flat object, with up to 8 elements.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -552,6 +555,7 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_Test {
     }
 }
 
+/// Uses linear search on a flat object, which has more than 8 elements.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
@@ -598,6 +602,7 @@ impl ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test {
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentDescriptorArrayTest_LinearSearchFlatObject_ManyElements_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Uses linear search on a flat object, which has more than 8 elements.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

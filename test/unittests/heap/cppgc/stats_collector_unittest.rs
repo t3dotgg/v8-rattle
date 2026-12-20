@@ -2298,6 +2298,7 @@ pub struct AllocationObserverTriggeringGC_vtable {
 #[derive(Clone, Copy)]
 pub struct AllocationObserverTriggeringGC {
     pub base: StatsCollector_AllocationObserver,
+    /// // Mock out the rest to trigger warnings if used.
     pub gmock01_AllocatedObjectSizeDecreased_198: FunctionMocker,
     pub gmock01_ResetAllocatedObjectSize_199: FunctionMocker,
     pub increase_call_count: usize,
@@ -2362,8 +2363,10 @@ impl AllocationObserverTriggeringGC {
         }
     }
 
+    /// // Mock out the rest to trigger warnings if used.
     #[inline]
     pub unsafe fn AllocatedObjectSizeDecreased(this: *mut Self, gmock_a0: usize) {
+        // // Mock out the rest to trigger warnings if used.
         UntypedFunctionMockerBase::SetOwnerAndName(
             &raw mut (*this).gmock01_AllocatedObjectSizeDecreased_198.base,
             this as *const rt::c_void,
@@ -2460,6 +2463,7 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
             &raw mut (*this).base.stats,
             mock_observer as *mut StatsCollector_AllocationObserver,
         );
+        // Both observers see the exact allocated object size byte count.
         {
             rt::temp!(t_2, Matcher<usize, usize>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_usize>);
@@ -2504,6 +2508,9 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
                 c"ResetAllocatedObjectSize(kMinReportedSize * kSurvivalRatio)".as_ptr(),
             );
         }
+        // Since the GC clears counters, mock_observer should see an increase call
+        // with a delta of zero bytes. This expectation makes use of the internal
+        // detail that first registered observer triggers GC.
         {
             rt::temp!(t_8, Matcher<usize, usize>);
             rt::temp!(t_7, MockSpec<tuple_Matcher_usize>);

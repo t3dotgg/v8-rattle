@@ -1154,6 +1154,7 @@ impl StaticRootsTableGen {
         }
     }
 
+    /// The source file static_roots.rs, once the read-only heap is there.
     pub unsafe fn write_rust(isolate: *mut Isolate) {
         rt::local!(out, ofstream);
         ofstream::ctor_i8_ptr(out, c"static_roots.rs".as_ptr(), ios_base::binary);

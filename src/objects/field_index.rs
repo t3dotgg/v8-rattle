@@ -21,6 +21,8 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::utils::utils::PrintF;
 
 impl FieldIndex {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn ForInObjectOffset(offset: i32, encoding: FieldIndex_Encoding) -> Self {
         Self::new_bool(true, offset, encoding, 0, 0)
@@ -49,9 +51,9 @@ impl FieldIndex {
         Self::new_bool(is_inobject, offset, encoding, inobject_property_count, first_field_offset_in_storage)
     }
 
-    // Returns the index format accepted by the LoadFieldByIndex instruction.
-    // (In-object: zero-based from (object start + JSObject::kHeaderSize),
-    // out-of-object: zero-based from OFFSET_OF_DATA_START(PropertyArray).)
+    /// Returns the index format accepted by the LoadFieldByIndex instruction.
+    /// (In-object: zero-based from (object start + JSObject::kHeaderSize),
+    /// out-of-object: zero-based from OFFSET_OF_DATA_START(PropertyArray).)
     #[inline]
     pub unsafe fn GetLoadByFieldIndex(self) -> i32 {
         // For efficiency, the LoadByFieldIndex instruction takes an index that is
@@ -98,10 +100,10 @@ impl FieldIndex {
     }
 }
 
-// Wrapper class to hold a field index, usually but not necessarily generated
-// from a property index. When available, the wrapper class captures additional
-// information to allow the field index to be translated back into the property
-// index it was originally generated from.
+/// Wrapper class to hold a field index, usually but not necessarily generated
+/// from a property index. When available, the wrapper class captures additional
+/// information to allow the field index to be translated back into the property
+/// index it was originally generated from.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldIndex {
@@ -133,9 +135,9 @@ impl FieldIndex {
             == Self::kDouble
     }
 
-    // Offset from beginning of the storage object. This is the JSObject for
-    // in-object properties (is_inobject == true) and the PropertyArray for
-    // out-of-object properties (is_inobject == false).
+    /// Offset from beginning of the storage object. This is the JSObject for
+    /// in-object properties (is_inobject == true) and the PropertyArray for
+    /// out-of-object properties (is_inobject == false).
     #[inline]
     pub unsafe fn offset(self) -> i32 {
         BitField_i32_0_13_usize::base_decode_usize_0498b::<
@@ -147,8 +149,8 @@ impl FieldIndex {
     #[inline]
     pub unsafe fn bit_field(self) -> usize { self.bit_field_ }
 
-    // Zero-indexed from beginning of the storage object. Matches the
-    // field_offset() in the PropertyDetails.
+    /// Zero-indexed from beginning of the storage object. Matches the
+    /// field_offset() in the PropertyDetails.
     #[inline]
     pub unsafe fn offset_in_words(self) -> i32 { self.offset() / kTaggedSize }
 
@@ -157,8 +159,8 @@ impl FieldIndex {
         (self.offset() / kTaggedSize).wrapping_sub(FieldStorageLocation::kFirstOutOfObjectOffsetInWords as i32)
     }
 
-    // Zero-based from the first in-object property. Overflows to out-of-object
-    // properties.
+    /// Zero-based from the first in-object property. Overflows to out-of-object
+    /// properties.
     #[inline]
     pub unsafe fn property_index(self) -> i32 {
         let mut index = self.offset().wrapping_sub(self.first_field_offset_in_storage()) / kTaggedSize;

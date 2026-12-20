@@ -28,20 +28,20 @@ use crate::third_party::inspector_protocol::crdtp::protocol_core::DeserializerSt
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::status::{Status, error};
 
-// Uses the parsing events received from driver of |ParserHandler|
-// (e.g. cbor::ParseCBOR) into a protocol::Value instance.
+/// Uses the parsing events received from driver of |ParserHandler|
+/// (e.g. cbor::ParseCBOR) into a protocol::Value instance.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueParserHandler {
     pub base: ParserHandler,
-    // |status_.ok()| is the default; if we receive an error event
-    // we keep the first one and stop modifying any other state.
+    /// |status_.ok()| is the default; if we receive an error event
+    /// we keep the first one and stop modifying any other state.
     pub status_: Status,
-    // The root of the parsed protocol::Value tree.
+    /// The root of the parsed protocol::Value tree.
     pub root_: unique_ptr_Value,
     pub stack_: vector_ContainerState,
-    // For maps, keys and values are alternating events, so we keep the
-    // key around and process it when the value arrives.
+    /// For maps, keys and values are alternating events, so we keep the
+    /// key around and process it when the value arrives.
     pub key_is_pending_: bool,
     pub pending_key_: String16,
 }
@@ -116,17 +116,17 @@ impl ValueParserHandler {
         ParserHandler::dtor(this as *mut ParserHandler);
     }
 
-    // Provides the parsed protocol::Value.
+    /// Provides the parsed protocol::Value.
     #[inline]
     pub unsafe fn ReleaseRoot(this: *mut Self) -> unique_ptr_Value { unique_ptr_Value::new(&raw mut (*this).root_) }
 
-    // The first parsing error encountered; |status().ok()| is the default.
+    /// The first parsing error encountered; |status().ok()| is the default.
     #[inline]
     pub unsafe fn status(this: *const Self) -> Status { (*this).status_ }
 
-    //
-    // Implementation of  ParserHandler.
-    //
+    ///
+    /// Implementation of  ParserHandler.
+    ///
     #[inline]
     pub unsafe fn HandleMapBegin(this: *mut Self) {
         if !(*this).status_.ok() {
@@ -231,11 +231,11 @@ impl ValueParserHandler {
     #[inline]
     pub unsafe fn HandleError(this: *mut Self, error: Status) { (*this).status_ = error; }
 
-    //
-    // Adding strings and values to the parent value.
-    // Strings are handled separately because they can be keys for
-    // dictionary values.
-    //
+    ///
+    /// Adding strings and values to the parent value.
+    /// Strings are handled separately because they can be keys for
+    /// dictionary values.
+    ///
     #[inline]
     pub unsafe fn AddStringToParent(this: *mut Self, str_: *mut String16) {
         if !(*this).status_.ok() {
@@ -261,6 +261,7 @@ impl ValueParserHandler {
                 (*this).key_is_pending_ = true;
             }
         } else {
+            // Top of the stack is a list.
             ListValue::pushValue(
                 *(*vector_ContainerState::back(&raw mut (*this).stack_)).list(),
                 unique_ptr_Value::__Cr_new_T_192_5224d::<StringValue>(
@@ -286,6 +287,7 @@ impl ValueParserHandler {
             );
             (*this).key_is_pending_ = false;
         } else {
+            // Top of the stack is a list.
             ListValue::pushValue(
                 *(*vector_ContainerState::back(&raw mut (*this).stack_)).list(),
                 unique_ptr_Value::new(&raw mut value),
@@ -294,8 +296,8 @@ impl ValueParserHandler {
     }
 }
 
-// If root_ is a list or a dictionary, this stack keeps track of
-// the container we're currently parsing as well as its ancestors.
+/// If root_ is a list or a dictionary, this stack keeps track of
+/// the container we're currently parsing as well as its ancestors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueParserHandler_ContainerState {
@@ -321,7 +323,6 @@ impl ValueParserHandler_ContainerState {
 }
 
 impl Value {
-    // static
     pub unsafe fn parseBinary(data: *const u8, size: usize) -> unique_ptr_Value {
         rt::local!(handler, ValueParserHandler);
         ValueParserHandler::ctor(handler);
@@ -432,18 +433,18 @@ impl StringValue {
     }
 }
 
-// This routine distinguishes between the current encoding for a given
-// string |s|, and calls encoding routines that will
-// - Ensure that all ASCII strings end up being encoded as UTF8 in
-//   the wire format - e.g., EncodeFromUTF16 will detect ASCII and
-//   do the (trivial) transcode to STRING8 on the wire, but if it's
-//   not ASCII it'll do STRING16.
-// - Select a format that's cheap to convert to. E.g., we don't
-//   have LATIN1 on the wire, so we call EncodeFromLatin1 which
-//   transcodes to UTF8 if needed.
+/// This routine distinguishes between the current encoding for a given
+/// string |s|, and calls encoding routines that will
+/// - Ensure that all ASCII strings end up being encoded as UTF8 in
+///   the wire format - e.g., EncodeFromUTF16 will detect ASCII and
+///   do the (trivial) transcode to STRING8 on the wire, but if it's
+///   not ASCII it'll do STRING16.
+/// - Select a format that's cheap to convert to. E.g., we don't
+///   have LATIN1 on the wire, so we call EncodeFromLatin1 which
+///   transcodes to UTF8 if needed.
 pub unsafe fn EncodeString(s: *const String16, out: *mut vector_JsType) {
     if StringUtil::CharacterCount(s) == 0 {
-        EncodeString8(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d(), out);
+        EncodeString8(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d(), out); // Empty string.
     } else if !StringUtil::CharactersLatin1(s).is_null() {
         EncodeFromLatin1(
             __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
@@ -760,6 +761,14 @@ impl ListValue {
 }
 
 impl Object {
+    // This file is generated by Object_cpp.template.
+
+    // Copyright 2016 The Chromium Authors
+    // Use of this source code is governed by a BSD-style license that can be
+    // found in the LICENSE file.
+
+    // #include "Object.h"
+
     pub unsafe fn fromValue(value: *mut Value, errors: *mut ErrorSupport) -> unique_ptr_Object {
         let mut dictionary = DictionaryValue::cast(value);
         if dictionary.is_null() {
@@ -773,7 +782,7 @@ impl Object {
         unique_ptr_Object::new_165(p_1)
     }
 
-    // Implements Serializable.
+    /// Implements Serializable.
     pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
         let this_1 = (*this).m_object.op_arrow() as *const DictionaryValue;
         DictionaryValue::AppendSerialized(this_1, out);
@@ -804,6 +813,8 @@ impl Object {
         Serializable::dtor(this as *mut Serializable);
     }
 }
+
+// using v8_inspector::protocol::EncodeString;
 
 pub unsafe fn ReadValue(state: *mut DeserializerState) -> unique_ptr_Value {
     let tokenizer = DeserializerState::tokenizer(state);
@@ -845,6 +856,8 @@ pub unsafe fn ReadValue(state: *mut DeserializerState) -> unique_ptr_Value {
             let env = CBORTokenizer::GetEnvelope(tokenizer);
             Value::parseBinary(env.data(), env.size())
         }
+        // Intentionally not supported.
+        // Should not be encountered outside of envelope.
         _ => {
             DeserializerState::RegisterError(state, error::CBOR_UNSUPPORTED_VALUE);
             unique_ptr_Value::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
@@ -853,7 +866,6 @@ pub unsafe fn ReadValue(state: *mut DeserializerState) -> unique_ptr_Value {
 }
 
 impl ProtocolTypeTraits_unique_ptr_Value {
-    // static
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_Value) -> bool {
         let mut result = ReadValue(state);
         let _result = rt::guard(&raw mut result);
@@ -864,7 +876,6 @@ impl ProtocolTypeTraits_unique_ptr_Value {
         true
     }
 
-    // static
     pub unsafe fn Serialize(value: *const unique_ptr_Value, bytes: *mut vector_JsType) {
         let this_1 = (*value).op_arrow() as *const Value;
         ((**(this_1 as *const *const Value_vtable)).AppendSerialized)(this_1, bytes);
@@ -872,7 +883,6 @@ impl ProtocolTypeTraits_unique_ptr_Value {
 }
 
 impl ProtocolTypeTraits_unique_ptr_DictionaryValue {
-    // static
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_DictionaryValue) -> bool {
         let mut res = unique_ptr_Value::new_157();
         let _res = rt::guard(&raw mut res);
@@ -890,7 +900,6 @@ impl ProtocolTypeTraits_unique_ptr_DictionaryValue {
         true
     }
 
-    // static
     pub unsafe fn Serialize(value: *const unique_ptr_DictionaryValue, bytes: *mut vector_JsType) {
         let this_1 = (*value).op_arrow() as *const DictionaryValue;
         DictionaryValue::AppendSerialized(this_1, bytes);
@@ -898,7 +907,6 @@ impl ProtocolTypeTraits_unique_ptr_DictionaryValue {
 }
 
 impl ProtocolTypeTraits_unique_ptr_Object {
-    // static
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut unique_ptr_Object) -> bool {
         let mut res = DictionaryValue::create();
         let _res = rt::guard(&raw mut res);
@@ -1408,6 +1416,16 @@ impl ListValue {
     }
 }
 
+// This file is generated by Object_h.template.
+
+// Copyright 2016 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// #include "ErrorSupport.h"
+// #include "Forward.h"
+// #include "Values.h"
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Object_vtable {
@@ -1462,7 +1480,7 @@ pub struct ProtocolTypeTraits_unique_ptr_DictionaryValue {
     pub _empty: u8,
 }
 
-// TODO(caseq): get rid of it, it's just a DictionaryValue really.
+/// TODO(caseq): get rid of it, it's just a DictionaryValue really.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProtocolTypeTraits_unique_ptr_Object {

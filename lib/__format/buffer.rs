@@ -19,20 +19,20 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 use crate::test_::shared::copies::lib::__algorithm::transform::transform___wrap_iter_i8_ptr_i8_ptr_fn;
 
-// A helper to limit the total size of code units written.
+/// A helper to limit the total size of code units written.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __max_output_size {
     pub __max_size_: usize,
-    // The code units that would have been written if there was no limit.
-    // format_to_n returns this value.
+    /// The code units that would have been written if there was no limit.
+    /// format_to_n returns this value.
     pub __code_units_written_: usize,
 }
 
 impl __max_output_size {
-    // This function adjusts the size of a (bulk) write operations. It ensures the
-    // number of code units written by a __output_buffer never exceeds
-    // __max_size_ code units.
+    /// This function adjusts the size of a (bulk) write operations. It ensures the
+    /// number of code units written by a __output_buffer never exceeds
+    /// __max_size_ code units.
     #[inline]
     pub unsafe fn __write_request(this: *mut Self, __code_units: usize) -> usize {
         let result: usize = if (*this).__code_units_written_ < (*this).__max_size_ {
@@ -45,106 +45,106 @@ impl __max_output_size {
     }
 }
 
-// A "buffer" that handles writing to the proper iterator.
-//
-// This helper is used together with the @ref back_insert_iterator to offer
-// type-erasure for the formatting functions. This reduces the number to
-// template instantiations.
-//
-// The design is the following:
-// - There is an external object that connects the buffer to the output.
-// - This buffer object:
-//   - inherits publicly from this class.
-//   - has a static or dynamic buffer.
-//   - has a static member function to make space in its buffer write
-//     operations. This can be done by increasing the size of the internal
-//     buffer or by writing the contents of the buffer to the output iterator.
-//
-//     This member function is a constructor argument, so its name is not
-//     fixed. The code uses the name __prepare_write.
-// - The number of output code units can be limited by a __max_output_size
-//   object. This is used in format_to_n This object:
-//   - Contains the maximum number of code units to be written.
-//   - Contains the number of code units that are requested to be written.
-//     This number is returned to the user of format_to_n.
-//   - The write functions call the object's __request_write member function.
-//     This function:
-//     - Updates the number of code units that are requested to be written.
-//     - Returns the number of code units that can be written without
-//       exceeding the maximum number of code units to be written.
-//
-// Documentation for the buffer usage members:
-// - __ptr_
-//   The start of the buffer.
-// - __capacity_
-//   The number of code units that can be written. This means
-//   [__ptr_, __ptr_ + __capacity_) is a valid range to write to.
-// - __size_
-//   The number of code units written in the buffer. The next code unit will
-//   be written at __ptr_ + __size_. This __size_ may NOT contain the total
-//   number of code units written by the __output_buffer. Whether or not it
-//   does depends on the sub-class used. Typically the total number of code
-//   units written is not interesting. It is interesting for format_to_n which
-//   has its own way to track this number.
-//
-// Documentation for the modifying buffer operations:
-// The subclasses have a function with the following signature:
-//
-//   static void __prepare_write(
-//     __output_buffer<_CharT>& __buffer, size_t __code_units);
-//
-// This function is called when a write function writes more code units than
-// the buffer's available space. When an __max_output_size object is provided
-// the number of code units is the number of code units returned from
-// __max_output_size::__request_write function.
-//
-// - The __buffer contains *this. Since the class containing this function
-//   inherits from __output_buffer it's safe to cast it to the subclass being
-//   used.
-// - The __code_units is the number of code units the caller will write + 1.
-//   - This value does not take the available space of the buffer into account.
-//   - The push_back function is more efficient when writing before resizing,
-//     this means the buffer should always have room for one code unit. Hence
-//     the + 1 is the size.
-// - When the function returns there is room for at least one additional code
-//   unit. There is no requirement there is room for __code_units code units:
-//   - The class has some "bulk" operations. For example, __copy which copies
-//     the contents of a basic_string_view to the output. If the sub-class has
-//     a fixed size buffer the size of the basic_string_view may be larger
-//     than the buffer. In that case it's impossible to honor the requested
-//     size.
-//   - When the buffer has room for at least one code unit the function may be
-//     a no-op.
-// - When the function makes space for more code units it uses one for these
-//   functions to signal the change:
-//   - __buffer_flushed()
-//     - This function is typically used for a fixed sized buffer.
-//     - The current contents of [__ptr_, __ptr_ + __size_) have been
-//       processed.
-//     - __ptr_ remains unchanged.
-//     - __capacity_ remains unchanged.
-//     - __size_ will be set to 0.
-//   - __buffer_moved(_CharT* __ptr, size_t __capacity)
-//     - This function is typically used for a dynamic sized buffer. There the
-//       location of the buffer changes due to reallocations.
-//     - __ptr_ will be set to __ptr. (This value may be the old value of
-//       __ptr_).
-//     - __capacity_ will be set to __capacity. (This value may be the old
-//       value of __capacity_).
-//     - __size_ remains unchanged,
-//     - The range [__ptr, __ptr + __size_) contains the original data of the
-//       range [__ptr_, __ptr_ + __size_).
-//
-// The push_back function expects a valid buffer and a capacity of at least 1.
-// This means:
-// - The class is constructed with a valid buffer,
-// - __buffer_moved is called with a valid buffer is used before the first
-//   write operation,
-// - no write function is ever called, or
-// - the class is constructed with a __max_output_size object with __max_size 0.
-//
-// The latter option allows formatted_size to use the output buffer without
-// ever writing anything to the buffer.
+/// A "buffer" that handles writing to the proper iterator.
+///
+/// This helper is used together with the @ref back_insert_iterator to offer
+/// type-erasure for the formatting functions. This reduces the number to
+/// template instantiations.
+///
+/// The design is the following:
+/// - There is an external object that connects the buffer to the output.
+/// - This buffer object:
+///   - inherits publicly from this class.
+///   - has a static or dynamic buffer.
+///   - has a static member function to make space in its buffer write
+///     operations. This can be done by increasing the size of the internal
+///     buffer or by writing the contents of the buffer to the output iterator.
+///
+///     This member function is a constructor argument, so its name is not
+///     fixed. The code uses the name __prepare_write.
+/// - The number of output code units can be limited by a __max_output_size
+///   object. This is used in format_to_n This object:
+///   - Contains the maximum number of code units to be written.
+///   - Contains the number of code units that are requested to be written.
+///     This number is returned to the user of format_to_n.
+///   - The write functions call the object's __request_write member function.
+///     This function:
+///     - Updates the number of code units that are requested to be written.
+///     - Returns the number of code units that can be written without
+///       exceeding the maximum number of code units to be written.
+///
+/// Documentation for the buffer usage members:
+/// - __ptr_
+///   The start of the buffer.
+/// - __capacity_
+///   The number of code units that can be written. This means
+///   [__ptr_, __ptr_ + __capacity_) is a valid range to write to.
+/// - __size_
+///   The number of code units written in the buffer. The next code unit will
+///   be written at __ptr_ + __size_. This __size_ may NOT contain the total
+///   number of code units written by the __output_buffer. Whether or not it
+///   does depends on the sub-class used. Typically the total number of code
+///   units written is not interesting. It is interesting for format_to_n which
+///   has its own way to track this number.
+///
+/// Documentation for the modifying buffer operations:
+/// The subclasses have a function with the following signature:
+///
+///   static void __prepare_write(
+///     __output_buffer<_CharT>& __buffer, size_t __code_units);
+///
+/// This function is called when a write function writes more code units than
+/// the buffer's available space. When an __max_output_size object is provided
+/// the number of code units is the number of code units returned from
+/// __max_output_size::__request_write function.
+///
+/// - The __buffer contains *this. Since the class containing this function
+///   inherits from __output_buffer it's safe to cast it to the subclass being
+///   used.
+/// - The __code_units is the number of code units the caller will write + 1.
+///   - This value does not take the available space of the buffer into account.
+///   - The push_back function is more efficient when writing before resizing,
+///     this means the buffer should always have room for one code unit. Hence
+///     the + 1 is the size.
+/// - When the function returns there is room for at least one additional code
+///   unit. There is no requirement there is room for __code_units code units:
+///   - The class has some "bulk" operations. For example, __copy which copies
+///     the contents of a basic_string_view to the output. If the sub-class has
+///     a fixed size buffer the size of the basic_string_view may be larger
+///     than the buffer. In that case it's impossible to honor the requested
+///     size.
+///   - When the buffer has room for at least one code unit the function may be
+///     a no-op.
+/// - When the function makes space for more code units it uses one for these
+///   functions to signal the change:
+///   - __buffer_flushed()
+///     - This function is typically used for a fixed sized buffer.
+///     - The current contents of [__ptr_, __ptr_ + __size_) have been
+///       processed.
+///     - __ptr_ remains unchanged.
+///     - __capacity_ remains unchanged.
+///     - __size_ will be set to 0.
+///   - __buffer_moved(_CharT* __ptr, size_t __capacity)
+///     - This function is typically used for a dynamic sized buffer. There the
+///       location of the buffer changes due to reallocations.
+///     - __ptr_ will be set to __ptr. (This value may be the old value of
+///       __ptr_).
+///     - __capacity_ will be set to __capacity. (This value may be the old
+///       value of __capacity_).
+///     - __size_ remains unchanged,
+///     - The range [__ptr, __ptr + __size_) contains the original data of the
+///       range [__ptr_, __ptr_ + __size_).
+///
+/// The push_back function expects a valid buffer and a capacity of at least 1.
+/// This means:
+/// - The class is constructed with a valid buffer,
+/// - __buffer_moved is called with a valid buffer is used before the first
+///   write operation,
+/// - no write function is ever called, or
+/// - the class is constructed with a __max_output_size object with __max_size 0.
+///
+/// The latter option allows formatted_size to use the output buffer without
+/// ever writing anything to the buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __output_buffer_i8 {
@@ -183,6 +183,7 @@ impl __output_buffer_i8 {
         back_insert_iterator::<Self>::new(this)
     }
 
+    /// Used in std::back_insert_iterator.
     #[inline]
     pub unsafe fn push_back(this: *mut Self, __c: i8) {
         if !(*this).__max_output_size_.is_null()
@@ -202,10 +203,10 @@ impl __output_buffer_i8 {
         }
     }
 
-    // Copies the input __str to the buffer.
-    //
-    // Since some of the input is generated by std::to_chars, there needs to be a
-    // conversion when _CharT is wchar_t.
+    /// Copies the input __str to the buffer.
+    ///
+    /// Since some of the input is generated by std::to_chars, there needs to be a
+    /// conversion when _CharT is wchar_t.
     #[inline]
     pub unsafe fn __copy_i8(this: *mut Self, __str: basic_string_view<i8, char_traits_i8>) {
         // When the underlying iterator is a simple iterator the __capacity_ is
@@ -240,9 +241,9 @@ impl __output_buffer_i8 {
         }
     }
 
-    // A std::transform wrapper.
-    //
-    // Like @ref __copy it may need to do type conversion.
+    /// A std::transform wrapper.
+    ///
+    /// Like @ref __copy it may need to do type conversion.
     #[inline]
     pub unsafe fn __transform___wrap_iter_i8_ptr_fn_i8(
         this: *mut Self,
@@ -275,6 +276,7 @@ impl __output_buffer_i8 {
         }
     }
 
+    /// A \c fill_n wrapper.
     #[inline]
     pub unsafe fn __fill(this: *mut Self, mut __n: usize, __value: i8) {
         if !(*this).__max_output_size_.is_null() {
@@ -314,7 +316,7 @@ impl __output_buffer_i8 {
     }
 }
 
-// A dynamically growing buffer.
+/// A dynamically growing buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __allocating_buffer_i8 {

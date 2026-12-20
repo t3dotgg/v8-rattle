@@ -66,34 +66,34 @@ use crate::lib::third_party::abseil_cpp::absl::strings::internal::cordz_update_t
     CordzUpdateTracker, CordzUpdateTracker_MethodIdentifier,
 };
 
-// Cord
-//
-// A Cord is a sequence of characters, designed to be more efficient than a
-// `std::string` in certain circumstances: namely, large string data that needs
-// to change over its lifetime or shared, especially when such data is shared
-// across API boundaries.
-//
-// A Cord stores its character data in a structure that allows efficient prepend
-// and append operations. This makes a Cord useful for large string data sent
-// over in a wire format that may need to be prepended or appended at some point
-// during the data exchange (e.g. HTTP, protocol buffers). For example, a
-// Cord is useful for storing an HTTP request, and prepending an HTTP header to
-// such a request.
-//
-// Cords should not be used for storing general string data, however. They
-// require overhead to construct and are slower than strings for random access.
-//
-// The Cord API provides the following common API operations:
-//
-// * Create or assign Cords out of existing string data, memory, or other Cords
-// * Append and prepend data to an existing Cord
-// * Create new Sub-Cords from existing Cord data
-// * Swap Cord data and compare Cord equality
-// * Write out Cord data by constructing a `std::string`
-//
-// Additionally, the API provides iterator utilities to iterate through Cord
-// data via chunks or character bytes.
-//
+/// Cord
+///
+/// A Cord is a sequence of characters, designed to be more efficient than a
+/// `std::string` in certain circumstances: namely, large string data that needs
+/// to change over its lifetime or shared, especially when such data is shared
+/// across API boundaries.
+///
+/// A Cord stores its character data in a structure that allows efficient prepend
+/// and append operations. This makes a Cord useful for large string data sent
+/// over in a wire format that may need to be prepended or appended at some point
+/// during the data exchange (e.g. HTTP, protocol buffers). For example, a
+/// Cord is useful for storing an HTTP request, and prepending an HTTP header to
+/// such a request.
+///
+/// Cords should not be used for storing general string data, however. They
+/// require overhead to construct and are slower than strings for random access.
+///
+/// The Cord API provides the following common API operations:
+///
+/// * Create or assign Cords out of existing string data, memory, or other Cords
+/// * Append and prepend data to an existing Cord
+/// * Create new Sub-Cords from existing Cord data
+/// * Swap Cord data and compare Cord equality
+/// * Write out Cord data by constructing a `std::string`
+///
+/// Additionally, the API provides iterator utilities to iterate through Cord
+/// data via chunks or character bytes.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cord {
@@ -106,10 +106,10 @@ impl rt::Destroy for Cord {
 }
 
 impl Cord {
-    // Creates a Cord from an existing Cord. Cord is copyable and efficiently
-    // movable. The moved-from state is valid but unspecified.
-    // Moves need to be declared since they are otherwise inhibited via the
-    // declaration of the destructor.
+    /// Creates a Cord from an existing Cord. Cord is copyable and efficiently
+    /// movable. The moved-from state is valid but unspecified.
+    /// Moves need to be declared since they are otherwise inhibited via the
+    /// declaration of the destructor.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         Cord_InlineRep::ctor(&raw mut (*this).contents_, &raw const (*p1).contents_);
@@ -124,9 +124,9 @@ impl Cord {
         this
     }
 
-    // Cord::~Cord()
-    //
-    // Destructs the Cord.
+    /// Cord::~Cord()
+    ///
+    /// Destructs the Cord.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         if Cord_InlineRep::is_tree(&raw const (*this).contents_) {
@@ -135,11 +135,11 @@ impl Cord {
     }
 }
 
-// Actual cord contents are hidden inside the following simple
-// class so that we can isolate the bulk of cord.cc from changes
-// to the representation.
-//
-// InlineRep holds either a tree pointer, or an array of kMaxInline bytes.
+/// Actual cord contents are hidden inside the following simple
+/// class so that we can isolate the bulk of cord.cc from changes
+/// to the representation.
+///
+/// InlineRep holds either a tree pointer, or an array of kMaxInline bytes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cord_InlineRep {
@@ -194,6 +194,7 @@ impl Cord_InlineRep {
     #[inline]
     pub unsafe fn as_tree(this: *const Self) -> *mut CordRep { (*this).data_.as_tree() }
 
+    /// Returns nullptr if holding bytes
     #[inline]
     pub unsafe fn tree(this: *const Self) -> *mut CordRep {
         if Self::is_tree(this) { Self::as_tree(this) } else { std::ptr::null_mut::<CordRep>() }
@@ -204,6 +205,8 @@ impl Cord_InlineRep {
         if Self::is_tree(this) { (*Self::as_tree(this)).length } else { Self::inline_size(this) }
     }
 
+    /// Identical to EmplaceTree, except that it copies the parent stack from
+    /// the provided `parent` data if the parent is sampled.
     #[inline]
     pub unsafe fn EmplaceTree(
         this: *mut Self,
@@ -217,6 +220,9 @@ impl Cord_InlineRep {
 }
 
 impl Cord {
+    /// Cord::size()
+    ///
+    /// Returns the size of the Cord.
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
         // Length is 1st field in str.rep_
@@ -224,7 +230,7 @@ impl Cord {
     }
 }
 
-// Nonmember Cord-to-Cord relational operators.
+/// Nonmember Cord-to-Cord relational operators.
 #[inline]
 pub unsafe fn op_eq(lhs: *const Cord, rhs: *const Cord) -> bool {
     if Cord_InlineRep::IsSame(&raw const (*lhs).contents_, &raw const (*rhs).contents_) {

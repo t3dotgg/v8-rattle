@@ -94,9 +94,28 @@ use rt::offset_of;
 
 pub type StoreMode = i32;
 pub mod store_mode {
+    /// kSet implements [[Set]] in the spec and traverses the prototype
+    /// chain to invoke setters. it's used by KeyedStoreIC and StoreIC to
+    /// set the properties when there is no feedback.
     pub const kSet: i32 = 0;
+    /// kDefineKeyedOwnInLiteral implements [[CreateDataProperty]] in the spec,
+    /// and it assumes that the receiver is a JSObject that is created by us.
+    /// It is used by Object.fromEntries(), CloneObjectIC and
+    /// StoreInArrayLiteralIC to define a property in an object without
+    /// traversing the prototype chain.
+    /// TODO(v8:12548): merge this into the more generic kDefineKeyedOwn.
     pub const kDefineKeyedOwnInLiteral: i32 = 1;
+    /// kDefineNamedOwn implements [[CreateDataProperty]] but it can deal with
+    /// user-defined receivers such as a JSProxy. It also assumes that the key
+    /// is statically known. It's used to initialize named roperties in object
+    /// literals and named public class fields.
     pub const kDefineNamedOwn: i32 = 2;
+    /// kDefineKeyedOwn implements [[CreateDataProperty]], but it can deal with
+    /// user-defined receivers such as a JSProxy, and for private class fields,
+    /// it will throw if the field does already exist. It's different from
+    /// kDefineNamedOwn in that it does not assume the key is statically known.
+    /// It's used to initialized computed public class fields and private
+    /// class fields.
     pub const kDefineKeyedOwn: i32 = 3;
 }
 
@@ -188,11 +207,17 @@ impl KeyedStoreGenericAssembler {
     pub unsafe fn ShouldCallSetter(this: *const Self) -> bool { Self::IsSet(this) }
 
     #[inline]
-    pub unsafe fn ShouldCheckPrototypeValidity(this: *const Self) -> bool { Self::IsSet(this) }
+    pub unsafe fn ShouldCheckPrototypeValidity(this: *const Self) -> bool {
+        // We don't do this for "in-literal" stores, because it is impossible for
+        // the target object to be a "prototype".
+        // We don't need the prototype validity check for "own" stores, because
+        // we don't care about the prototype chain.
+        // Thus, we need the prototype check only for ordinary stores.
+        Self::IsSet(this)
+    }
 }
 
 impl KeyedStoreMegamorphicGenerator {
-    // static
     pub unsafe fn Generate(state: *mut CodeAssemblerState) {
         rt::local!(assembler, KeyedStoreGenericAssembler);
         KeyedStoreGenericAssembler::ctor(assembler, state, store_mode::kSet);
@@ -202,7 +227,6 @@ impl KeyedStoreMegamorphicGenerator {
 }
 
 impl KeyedStoreGenericGenerator {
-    // static
     pub unsafe fn Generate(state: *mut CodeAssemblerState) {
         rt::local!(assembler, KeyedStoreGenericAssembler);
         KeyedStoreGenericAssembler::ctor(assembler, state, store_mode::kSet);
@@ -212,7 +236,6 @@ impl KeyedStoreGenericGenerator {
 }
 
 impl DefineKeyedOwnGenericGenerator {
-    // static
     pub unsafe fn Generate(state: *mut CodeAssemblerState) {
         rt::local!(assembler, KeyedStoreGenericAssembler);
         KeyedStoreGenericAssembler::ctor(assembler, state, store_mode::kDefineKeyedOwn);
@@ -222,7 +245,6 @@ impl DefineKeyedOwnGenericGenerator {
 }
 
 impl StoreICNoFeedbackGenerator {
-    // static
     pub unsafe fn Generate(state: *mut CodeAssemblerState) {
         rt::local!(assembler, KeyedStoreGenericAssembler);
         KeyedStoreGenericAssembler::ctor(assembler, state, store_mode::kSet);
@@ -232,7 +254,6 @@ impl StoreICNoFeedbackGenerator {
 }
 
 impl DefineNamedOwnICNoFeedbackGenerator {
-    // static
     pub unsafe fn Generate(state: *mut CodeAssemblerState) {
         // TODO(v8:12548): it's a hack to reuse KeyedStoreGenericAssembler for
         // DefineNamedOwnIC, we should separate it out.
@@ -244,7 +265,7 @@ impl DefineNamedOwnICNoFeedbackGenerator {
 }
 
 impl KeyedStoreGenericGenerator {
-    // static
+    /// Building block for fast path of Object.assign implementation.
     pub unsafe fn SetProperty_TNode_JSReceiver(
         state: *mut CodeAssemblerState,
         context: TNode<Context>,
@@ -268,7 +289,8 @@ impl KeyedStoreGenericGenerator {
         );
     }
 
-    // static
+    /// Same as above but more generic. I.e. the receiver can by anything and the
+    /// key does not have to be unique. Essentially the same as KeyedStoreGeneric.
     pub unsafe fn SetProperty(
         state: *mut CodeAssemblerState,
         context: TNode<Context>,
@@ -283,7 +305,6 @@ impl KeyedStoreGenericGenerator {
         KeyedStoreGenericAssembler::StoreProperty(assembler, context, receiver, key, value, language_mode);
     }
 
-    // static
     pub unsafe fn CreateDataProperty(
         state: *mut CodeAssemblerState,
         context: TNode<Context>,
@@ -443,6 +464,7 @@ impl KeyedStoreGenericAssembler {
             )),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, perform_transition);
+        // Check if the receiver has the default |holey_from_kind| map.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, check_holey_map);
         let holey_map = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
             &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -473,6 +495,7 @@ impl KeyedStoreGenericAssembler {
             )),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, perform_transition);
+        // Found a supported transition target map, perform the transition!
         CodeStubAssembler::Bind(&raw mut (*this).base.base, perform_transition);
         if CodeStubAssembler::IsDoubleElementsKind(&raw mut (*this).base.base, from_kind)
             != CodeStubAssembler::IsDoubleElementsKind(&raw mut (*this).base.base, to_kind)
@@ -1041,6 +1064,7 @@ impl KeyedStoreGenericAssembler {
                 target_kind,
                 slow,
             );
+            // The elements backing store didn't change, no reload necessary.
             CodeAssembler::Store_Node_ptr(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 elements.to_Node_ptr(),
@@ -1119,6 +1143,7 @@ impl KeyedStoreGenericAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _undefined_value = rt::guard(undefined_value);
+            // V8_ENABLE_UNDEFINED_DOUBLE
             let mut double_value = CodeStubAssembler::TryTaggedToFloat64(
                 &raw mut (*this).base.base,
                 value,
@@ -1148,6 +1173,8 @@ impl KeyedStoreGenericAssembler {
                 double_value.to_Node_ptr(),
             );
             Self::MaybeUpdateLengthAndReturn(this, receiver, index, value, update_length);
+            // Convert undefined to double value.
+
             CodeStubAssembler::Bind(&raw mut (*this).base.base, undefined_value);
             // If we're about to introduce undefined, ensure holey elements.
             Self::TryChangeToHoleyMap(
@@ -1421,6 +1448,10 @@ impl KeyedStoreGenericAssembler {
             slow,
             Self::kBumpLengthWithGap,
         );
+        // Out-of-capacity accesses (index >= capacity) jump here. Additionally,
+        // an ElementsKind transition might be necessary.
+        // The index can also be negative or larger than kMaxElementIndex at this
+        // point! Jump to the runtime in that case to convert it to a named property.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_grow);
         CodeAssembler::Comment(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -1431,6 +1462,8 @@ impl KeyedStoreGenericAssembler {
         );
         // TODO(jkummerow): Support inline backing store growth.
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, slow);
+        // Any ElementsKind > LAST_FAST_ELEMENTS_KIND jumps here for further
+        // dispatch.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_nonfast);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -1802,6 +1835,10 @@ impl KeyedStoreGenericAssembler {
             TNode::<HeapObject>::new_T::<Map>(map),
             offset_of!(Map, transitions_or_prototype_info_) as i32,
         );
+        // Smi -> slow,
+        // Cleared weak reference -> slow
+        // weak reference -> simple_transition
+        // strong reference -> transition_array
         rt::local!(var_transition_map_or_array, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_transition_map_or_array,
@@ -1911,6 +1948,8 @@ impl KeyedStoreGenericAssembler {
         TypedCodeAssemblerVariable::<Map>::value(var_transition_map)
     }
 
+    /// If language mode is not provided it is deduced from the feedback slot's
+    /// kind.
     pub unsafe fn EmitGenericPropertyStore_ExitPoint_ptr(
         this: *mut Self,
         receiver: TNode<JSReceiver>,
@@ -1922,6 +1961,8 @@ impl KeyedStoreGenericAssembler {
         maybe_language_mode: Maybe<bool>,
         use_stub_cache: KeyedStoreGenericAssembler_UseStubCache,
     ) {
+        // TODO(rmcilroy) Type as Struct once we use a trimmed down
+        // LoadAccessorFromFastObject instead of LoadPropertyFromFastObject.
         rt::local!(var_accessor_pair, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_accessor_pair,
@@ -2124,6 +2165,9 @@ impl KeyedStoreGenericAssembler {
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a3443.p() }),
                 ),
             );
+            // We checked for LAST_CUSTOM_ELEMENTS_RECEIVER before, which rules out
+            // seeing global objects here (which would need special handling).
+
             rt::local!(var_name_index, TypedCodeAssemblerVariable<IntPtrT>);
             TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
                 var_name_index,
@@ -2605,7 +2649,9 @@ impl KeyedStoreGenericAssembler {
         }
     }
 
-    // Helper that is used by the public KeyedStoreGeneric and by StoreProperty.
+    /// Helper that is used by the public KeyedStoreGeneric, KeyedStoreMegamorphic
+    /// and StoreProperty.
+    /// Helper that is used by the public KeyedStoreGeneric and by StoreProperty.
     pub unsafe fn KeyedStoreGeneric_TNode_Context(
         this: *mut Self,
         context: TNode<Context>,
@@ -2776,6 +2822,7 @@ impl KeyedStoreGenericAssembler {
         }
         CodeStubAssembler::Bind(&raw mut (*this).base.base, slow);
         if Self::IsSet(this) || Self::IsDefineNamedOwn(this) {
+            // The DefineNamedOwnIC hacky reuse should never reach here.
             CodeAssembler::Comment(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssembler_MessageWithSourceLocation::new(
@@ -2906,6 +2953,10 @@ impl KeyedStoreGenericAssembler {
         );
     }
 
+    /// This does [[Set]] or [[CreateDataProperty]] but it's more generic than
+    /// the above. It is essentially the same as "KeyedStoreGeneric" but does not
+    /// use feedback slot and uses a hardcoded LanguageMode instead of trying
+    /// to deduce it from the feedback slot's kind.
     pub unsafe fn StoreProperty(
         this: *mut Self,
         context: TNode<Context>,
@@ -3042,6 +3093,9 @@ impl KeyedStoreGenericAssembler {
         );
     }
 
+    /// Generates code for [[Set]] or [[CreateDataProperty]] operation,
+    /// the |unique_name| is supposed to be unique otherwise this code will
+    /// always go to runtime.
     pub unsafe fn StoreProperty_TNode_JSReceiver(
         this: *mut Self,
         context: TNode<Context>,

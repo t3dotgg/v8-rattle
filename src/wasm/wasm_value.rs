@@ -32,7 +32,7 @@ use crate::third_party::libc__::src::src::string::{
     to_string, to_string_f64, to_string_i32, to_string_isize, to_string_usize,
 };
 
-// A wasm value with type information.
+/// A wasm value with type information.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmValue {
@@ -248,7 +248,7 @@ impl WasmValue {
     #[inline]
     pub unsafe fn type_(this: *const Self) -> CanonicalValueType { (*this).type_ }
 
-    // Checks equality of type and bit pattern (also for float and double values).
+    /// Checks equality of type and bit pattern (also for float and double values).
     #[inline]
     pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
         (*this).type_.op_eq((*other).type_)
@@ -272,8 +272,8 @@ impl WasmValue {
         );
     }
 
-    // If {packed_type.is_packed()}, create a new value of {packed_type}.
-    // Otherwise, return this object.
+    /// If {packed_type.is_packed()}, create a new value of {packed_type}.
+    /// Otherwise, return this object.
     #[inline]
     pub unsafe fn Packed(this: *const Self, packed_type: ValueType) -> Self {
         if kWasmI8.op_eq(packed_type) {
@@ -343,7 +343,7 @@ impl WasmValue {
                 vector_JsType::__Cr_ctor_T_T_211_ffbdf(
                     native_pattern,
                     &raw const (*this).bit_pattern_ as *const u8,
-                    (&raw const (*this).bit_pattern_ as *const u8).add(size_of::<[i8; 16]>()),
+                    (&raw const (*this).bit_pattern_ as *const u8).add(rt::len(&raw const (*this).bit_pattern_)),
                 );
                 let _native_pattern = rt::guard(native_pattern);
                 __Cr_reverse_T_T_54_97efd::<u8>(

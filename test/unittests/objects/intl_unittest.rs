@@ -68,8 +68,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// This operator overloading enables CHECK_EQ to be used with
-// std::vector<NumberFormatSpan>
+/// This operator overloading enables CHECK_EQ to be used with
+/// std::vector<NumberFormatSpan>
 pub unsafe fn op_eq(lhs: *const NumberFormatSpan, rhs: *const NumberFormatSpan) -> bool {
     rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, size_of::<NumberFormatSpan>()) == 0
 }
@@ -1086,6 +1086,8 @@ impl IntlTest_GetAvailableLocales_Test {
     }
 }
 
+/// Tests that the LocaleCompare fast path and generic path return the same
+/// comparison results for all ASCII strings.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntlTest_StringLocaleCompareFastPath_Test {
@@ -1129,6 +1131,8 @@ impl IntlTest_StringLocaleCompareFastPath_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const IntlTest_StringLocaleCompareFastPath_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that the LocaleCompare fast path and generic path return the same
+        // comparison results for all ASCII strings.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1436,6 +1440,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"    +1234567890123456789012345678901234567890e987654321  ".as_ptr(),
             },
+            /* space between digit is invalid */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1445,6 +1450,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"    +12   345 67  ".as_ptr(),
             },
+            /* space between digit is invalid */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1553,6 +1559,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"1234567890123456789012345678901234567890.".as_ptr(),
             },
+            /* two '.' */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1562,6 +1569,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"1234567.90123456789012345678901234567.890".as_ptr(),
             },
+            /* two '.' */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1661,6 +1669,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"        -Infinity ".as_ptr(),
             },
+            /* not digits */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1706,6 +1715,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  0B01010001 ".as_ptr(),
             },
+            /* invalid binary becaues of - */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1715,6 +1725,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  -0b01010001 ".as_ptr(),
             },
+            /* invalid binary becaues of - */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1724,6 +1735,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  -0B01010001 ".as_ptr(),
             },
+            /* invalid binary becaues of 2 */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1733,6 +1745,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  0b01010002 ".as_ptr(),
             },
+            /* invalid binary becaues of 3 */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1760,6 +1773,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  0O76543210 ".as_ptr(),
             },
+            /* invalid oct becaues of - */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1769,6 +1783,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  -0o01234567 ".as_ptr(),
             },
+            /* invalid oct becaues of - */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1778,6 +1793,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  -0O76543210 ".as_ptr(),
             },
+            /* invalid oct becaues of 8 */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1787,6 +1803,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  0o012345678 ".as_ptr(),
             },
+            /* invalid oct becaues of 8 */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1814,6 +1831,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: true,
                 string: c"  0X123456789AbCdEf ".as_ptr(),
             },
+            /* invalid hex because of - */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1823,6 +1841,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  -0x123456789aBcDeF ".as_ptr(),
             },
+            /* invalid hex because of - */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1832,6 +1851,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  -0X123456789AbCdEf ".as_ptr(),
             },
+            /* invalid hex because xyz */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,
@@ -1841,6 +1861,7 @@ impl IntlTest_IntlMathematicalValueFromString_Test {
                 is_mathematical_value: false,
                 string: c"  0x012345678xyz ".as_ptr(),
             },
+            /* invalid hex because xyz */
             IntlTest_IntlMathematicalValueFromString_Test_TestBody_TestCase {
                 is_nan: true,
                 is_minus_zero: false,

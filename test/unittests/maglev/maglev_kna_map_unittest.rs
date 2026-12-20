@@ -3104,6 +3104,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                     }
                 }
             }
+            // No-op EraseIf preserves root sharing.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_u32(
@@ -3175,6 +3176,9 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 }
             }
         }
+        // After all maps in the scope are destroyed, every allocated leaf and
+        // internal node must be on the pool's freelists, so rebuilding the same
+        // 100-key tree allocates 0 new bytes from the Zone.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGT_usize_u32(
@@ -4135,6 +4139,8 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
         }
         let mut saw_unstable = false;
         KnaMap_i32_MockNodeInfo_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_i32_MockNodeInfo_4_ref_Lambda_ref_NeverK_ea028(&raw mut infos1, &raw const infos2, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439 { saw_unstable: &raw mut saw_unstable }, &mut NeverKeepLhsOnly { _empty: 0 });
+        // Shared-root fast path must still invoke the callback on the unstable entry
+        // to preserve `side_effects_require_invalidation_` while keeping root shared.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(saw_unstable),
@@ -4293,6 +4299,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
         let _exprs1 = rt::guard(&raw mut exprs1);
         let mut i: u32 = 0;
         while i < 20 {
+            // effect_epoch=
             *KnaMap_u32_MockAvailableExpression_4::op_index_u32_ref(&raw mut exprs1, &raw const i) =
                 MockAvailableExpression { node_id: i as i32, effect_epoch: 10 };
             i = i.wrapping_add(1);

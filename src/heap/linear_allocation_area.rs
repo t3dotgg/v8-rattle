@@ -7,20 +7,23 @@
 use crate::include::v8_internal::kNullAddress;
 use rt::offset_of;
 
-// A linear allocation area to allocate objects from.
-//
-// Invariant that must hold at all times:
-//   start <= top <= limit
+// This header file is included outside of src/heap/.
+// Avoid including src/heap/ internals.
+
+/// A linear allocation area to allocate objects from.
+///
+/// Invariant that must hold at all times:
+///   start <= top <= limit
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinearAllocationArea {
-    // The start of the LAB. Initially coincides with `top_`. As top is moved
-    // ahead, the area [start_, top_[ denotes a range of new objects. This range
-    // is reset with `ResetStart()`.
+    /// The start of the LAB. Initially coincides with `top_`. As top is moved
+    /// ahead, the area [start_, top_[ denotes a range of new objects. This range
+    /// is reset with `ResetStart()`.
     pub start_: usize,
-    // The top of the LAB that is used for allocation.
+    /// The top of the LAB that is used for allocation.
     pub top_: usize,
-    // Limit of the LAB the denotes the end of the valid range for allocation.
+    /// Limit of the LAB the denotes the end of the valid range for allocation.
     pub limit_: usize,
 }
 

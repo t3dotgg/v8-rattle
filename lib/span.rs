@@ -226,7 +226,7 @@ impl<_Tp: Copy, const _Extent: usize, T: Copy> __Cr_span_a3ba1<_Tp, _Extent, T> 
     #[inline]
     pub unsafe fn data(self) -> T { self.__data_ }
 
-    // [span.iter], span iterator support
+    /// [span.iter], span iterator support
     #[inline]
     pub unsafe fn begin(self) -> __wrap_iter<T> { __wrap_iter::<T>::new_T(self.data()) }
 }
@@ -534,6 +534,7 @@ pub type __Cr_span_LastInputIndex_22c5e =
     __Cr_span_af3c9<NfaInterpreter_LastInputIndex<u16>, *mut NfaInterpreter_LastInputIndex<u16>>;
 
 impl<_Tp: Copy> __Cr_span_af3c9<_Tp, *mut _Tp> {
+    /// [span.cons], span constructors, copy, assignment, and destructor
     #[inline]
     pub unsafe fn __Cr_new_eeca1() -> Self {
         Self { __data_: std::ptr::null_mut::<_Tp>(), __size_: 0, _of: std::marker::PhantomData }
@@ -774,7 +775,7 @@ impl<_Tp: Copy, T: Copy> __Cr_span_af3c9<_Tp, T> {
     #[inline]
     pub unsafe fn data(self) -> T { self.__data_ }
 
-    // [span.iter], span iterator support
+    /// [span.iter], span iterator support
     #[inline]
     pub unsafe fn begin(self) -> __wrap_iter<T> { __wrap_iter::<T>::new_T(self.data()) }
 }

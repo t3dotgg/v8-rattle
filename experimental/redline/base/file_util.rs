@@ -17,6 +17,7 @@ use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::lib::x86_64_linux_gnu::bits::unistd::readlink;
 
+/// Reads a whole file. Returns false with a message if it cannot be read.
 pub unsafe fn ReadFileToString(path: *const string, contents: *mut string, error: *mut string) -> bool {
     let file = fopen(string::__Cr_c_str_const_e0295(path), c"rbe".as_ptr());
     if file.is_null() {
@@ -58,6 +59,7 @@ pub unsafe fn ReadFileToString(path: *const string, contents: *mut string, error
     ok
 }
 
+/// Writes `contents` to `path`, replacing any existing file.
 pub unsafe fn WriteStringToFile(
     path: *const string,
     contents: basic_string_view<i8, char_traits_i8>,
@@ -94,6 +96,7 @@ pub unsafe fn WriteStringToFile(
     ok
 }
 
+/// Creates `path` and all missing parents. Succeeds if it already exists.
 pub unsafe fn MakeDirectories(path: *const string, error: *mut string) -> bool {
     if string::__Cr_empty_const_672c8(path) {
         return true;
@@ -195,6 +198,9 @@ pub unsafe fn ListFilesInto(directory: *const string, suffix: *const string, out
     closedir(dir);
 }
 
+/// Lists regular files below `directory` (recursively, following symlinks)
+/// whose names end with `suffix`, sorted by path. If `directory` is itself a
+/// matching file, returns just that file.
 pub unsafe fn ListFiles(ret: *mut vector_string, directory: *const string, suffix: *const string) {
     *ret = vector_string::new();
     let _files = rt::guard(ret);
@@ -221,6 +227,7 @@ pub unsafe fn ListFiles(ret: *mut vector_string, directory: *const string, suffi
     core::mem::forget(_files);
 }
 
+/// Last path component.
 pub unsafe fn BaseName(ret: *mut string, path: *const string) {
     let slash = string::find_last_of(path, b'/' as i8, usize::MAX);
     if slash == usize::MAX {
@@ -230,6 +237,10 @@ pub unsafe fn BaseName(ret: *mut string, path: *const string) {
     string::__Cr_substr_usize_usize_const_bd081(ret, path, slash.wrapping_add(1), usize::MAX);
 }
 
+/// A data directory of redline (`testdata`, `presets`) found from the location
+/// of the binary: next to it (a deployed bundle), or in the source tree
+/// (out/<dir>/redline -> ../../experimental/redline/<name>). Empty if neither
+/// exists.
 pub unsafe fn RedlineDataDir(ret: *mut string, name: *const string) {
     rt::local!(buffer, [i8; 4096]);
     let n = readlink(c"/proc/self/exe".as_ptr(), buffer as *mut i8, size_of::<[i8; 4096]>() - 1);

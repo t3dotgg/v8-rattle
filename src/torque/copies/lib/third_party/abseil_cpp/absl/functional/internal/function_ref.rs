@@ -20,11 +20,11 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKey_b7f8, HashKey_hash_Item_Item_0_8,
 };
 
-//
-// InvokeObject and InvokeFunction provide static "Invoke" functions that can be
-// used as Invokers for objects or functions respectively.
-//
-// static_cast<R> handles the case the return type is void.
+///
+/// InvokeObject and InvokeFunction provide static "Invoke" functions that can be
+/// used as Invokers for objects or functions respectively.
+///
+/// static_cast<R> handles the case the return type is void.
 pub unsafe fn InvokeObject_8056(ptr: VoidPtr, args: usize) -> usize { invoke_9d79(ptr.obj as *mut HashKey_b7f8, args) }
 
 pub unsafe fn InvokeObject_8056_plain(p0: usize, p1: usize) -> usize { InvokeObject_8056(rt::same_bytes(p0), p1) }

@@ -8,7 +8,6 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 
 impl IntrinsicsHelper {
-    // static
     pub unsafe fn IsSupported(function_id: Runtime_FunctionId) -> bool {
         match function_id {
             Runtime::kInlineAsyncFunctionAwait
@@ -32,7 +31,6 @@ impl IntrinsicsHelper {
         }
     }
 
-    // static
     pub unsafe fn FromRuntimeId(function_id: Runtime_FunctionId) -> IntrinsicsHelper_IntrinsicId {
         match function_id {
             Runtime::kInlineAsyncFunctionAwait => intrinsics_helper_intrinsic_id::kAsyncFunctionAwait,
@@ -60,7 +58,6 @@ impl IntrinsicsHelper {
         }
     }
 
-    // static
     pub unsafe fn ToRuntimeId(intrinsic_id: IntrinsicsHelper_IntrinsicId) -> Runtime_FunctionId {
         match intrinsic_id {
             intrinsics_helper_intrinsic_id::kAsyncFunctionAwait => Runtime::kInlineAsyncFunctionAwait,

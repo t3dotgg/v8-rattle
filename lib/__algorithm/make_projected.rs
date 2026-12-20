@@ -18,6 +18,7 @@ use crate::src::copies::lib::__type_traits::invoke::__Cr___invoke_member_ref_Loo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct _ProjectedPred_less_member {
+    /// Can be a unary or a binary predicate.
     pub __pred: *mut less,
     pub __proj: *mut rt::MemberFn,
 }
@@ -49,9 +50,9 @@ pub unsafe fn __make_projected_less_member_0(
     _ProjectedPred_less_member::new(__pred, __proj)
 }
 
-// Avoid creating the functor and just use the pristine comparator -- for certain algorithms, this would enable
-// optimizations that rely on the type of the comparator. Additionally, this results in less layers of indirection in
-// the call stack when the comparator is invoked, even in an unoptimized build.
+/// Avoid creating the functor and just use the pristine comparator -- for certain algorithms, this would enable
+/// optimizations that rely on the type of the comparator. Additionally, this results in less layers of indirection in
+/// the call stack when the comparator is invoked, even in an unoptimized build.
 #[inline]
 pub unsafe fn __make_projected_greater_i32_identity_0(__pred: *mut greater<i32>, p2: identity) -> *mut greater<i32> {
     __pred

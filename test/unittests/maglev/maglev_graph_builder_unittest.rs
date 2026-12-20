@@ -740,6 +740,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemoval_Test {
         let _callee = rt::guard(&raw mut callee);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"f".as_ptr(), callee.get()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"f\", callee.get())");
+        // First arg has been eliminated.
         let _cmp = CmpEQImpl_RootIndex_RootIndex(
             RootConstant::index(NodeBase::Cast::<RootConstant>(
                 &raw mut (*VarargsNodeTMixin_4_a083::maglev_arg_i32_46553::<{ maglev_kFixedInputCount_8db4f }>(
@@ -810,6 +811,9 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemoval_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevGraphBuilderTest::dtor(this as *mut MaglevGraphBuilderTest); }
 }
 
+/// Regression test for the unused-parameter replacement loop bounding on
+/// `sizeof(unused_parameter_bits)` (== 4) instead of the highest set bit. An
+/// unused parameter at an index >= 4 must still be replaced by OptimizedOut.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test {
@@ -853,6 +857,9 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test {
         MaglevGraphBuilderTest::ctor(this as *mut MaglevGraphBuilderTest);
         *(this as *mut *const rt::Table) =
             &raw const MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for the unused-parameter replacement loop bounding on
+        // `sizeof(unused_parameter_bits)` (== 4) instead of the highest set bit. An
+        // unused parameter at an index >= 4 must still be replaced by OptimizedOut.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -894,6 +901,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test {
         let _graph_builder = rt::guard(graph_builder);
         rt::check!(MaglevGraphBuilder::Build(graph_builder), V8_Fatal, c"graph_builder.Build()");
         let func = getUniqueNode::<CallKnownJSFunction, { NodeBase::opcode_of_CallKnownJSFunction }>(graph);
+        // No trailing arguments to remove: all 6 are formal parameters.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             6,
             VarargsNodeTMixin_4_a083::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_8db4f }>(
@@ -913,6 +921,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test {
         let _callee = rt::guard(&raw mut callee);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"f".as_ptr(), callee.get()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"f\", callee.get())");
+        // The unused parameter at index 5 must have been replaced.
         let _cmp = CmpEQImpl_RootIndex_RootIndex(
             RootConstant::index(NodeBase::Cast::<RootConstant>(
                 &raw mut (*VarargsNodeTMixin_4_a083::maglev_arg_i32_46553::<{ maglev_kFixedInputCount_8db4f }>(
@@ -986,6 +995,10 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalHighIndex_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevGraphBuilderTest::dtor(this as *mut MaglevGraphBuilderTest); }
 }
 
+/// Regression test for the truncation path: when the callee is invoked with more
+/// arguments than it has formal parameters, the trailing arguments are dropped
+/// and unused parameters (including ones at high indices) must still be replaced
+/// by OptimizedOut, without indexing past the truncated argument list.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test {
@@ -1030,6 +1043,10 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test {
         *(this as *mut *const rt::Table) =
             &raw const MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for the truncation path: when the callee is invoked with more
+        // arguments than it has formal parameters, the trailing arguments are dropped
+        // and unused parameters (including ones at high indices) must still be replaced
+        // by OptimizedOut, without indexing past the truncated argument list.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1072,6 +1089,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test {
         let _graph_builder = rt::guard(graph_builder);
         rt::check!(MaglevGraphBuilder::Build(graph_builder), V8_Fatal, c"graph_builder.Build()");
         let func = getUniqueNode::<CallKnownJSFunction, { NodeBase::opcode_of_CallKnownJSFunction }>(graph);
+        // The trailing 6th argument has been dropped, leaving the 5 formal params.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             5,
             VarargsNodeTMixin_4_a083::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_8db4f }>(
@@ -1091,6 +1109,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test {
         let _callee = rt::guard(&raw mut callee);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"f".as_ptr(), callee.get()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"f\", callee.get())");
+        // The unused parameter at index 4 must have been replaced.
         let _cmp = CmpEQImpl_RootIndex_RootIndex(
             RootConstant::index(NodeBase::Cast::<RootConstant>(
                 &raw mut (*VarargsNodeTMixin_4_a083::maglev_arg_i32_46553::<{ maglev_kFixedInputCount_8db4f }>(
@@ -1164,6 +1183,11 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalWithTruncation_Test {
     pub unsafe fn dtor(this: *mut Self) { MaglevGraphBuilderTest::dtor(this as *mut MaglevGraphBuilderTest); }
 }
 
+/// Regression test for `unused_parameter_bits` being stored as a 31-bit pattern
+/// in a Smi: reading it back used to sign-extend bit 30 into the upper bits.
+/// With exactly 31 used-or-tracked parameters where the 31st parameter (index
+/// 30) is unused, the sign extension would incorrectly mark the 32nd parameter
+/// (index 31) as unused and replace it with OptimizedOut.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevGraphBuilderTest_UnusedArgumentsRemovalSignExtension_Test {
@@ -1208,6 +1232,11 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalSignExtension_Test {
         *(this as *mut *const rt::Table) =
             &raw const MaglevGraphBuilderTest_UnusedArgumentsRemovalSignExtension_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for `unused_parameter_bits` being stored as a 31-bit pattern
+        // in a Smi: reading it back used to sign-extend bit 30 into the upper bits.
+        // With exactly 31 used-or-tracked parameters where the 31st parameter (index
+        // 30) is unused, the sign extension would incorrectly mark the 32nd parameter
+        // (index 31) as unused and replace it with OptimizedOut.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1285,6 +1314,7 @@ impl MaglevGraphBuilderTest_UnusedArgumentsRemovalSignExtension_Test {
             V8_Fatal,
             c"arg31 == nullptr || arg31->index() != RootIndex::kOptimizedOut"
         );
+        // The unused parameter at index 30 must have been replaced.
         let _cmp = CmpEQImpl_RootIndex_RootIndex(
             RootConstant::index(NodeBase::Cast::<RootConstant>(
                 &raw mut (*VarargsNodeTMixin_4_a083::maglev_arg_i32_46553::<{ maglev_kFixedInputCount_8db4f }>(
@@ -1847,7 +1877,7 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 0,
             >(this as *const TestWithNativeContext)));
             let mut parts = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class A {}\n      class B {}\n      class Base1 {\n        constructor(ctor) { return new ctor(); }\n      }\n      function f1(ctor) { return new Base1(ctor); }\n      %PrepareFunctionForOptimization(Base1);\n      %PrepareFunctionForOptimization(f1);\n      f1(A);\n      f1(B);\n      (f1)\n    ".as_ptr());
-            let unused_ = rt::guard(&raw mut parts);
+            let _parts = rt::guard(&raw mut parts);
             let graph = __Cr_get_T_610_04e97::<unique_ptr_MaglevCompilationInfo, *mut Graph>(&raw mut parts);
             let _cmp = base_CmpEQImpl_T_T_424_52daf(1, countNodes::<{ NodeBase::opcode_of_Construct }>(*graph));
             rt::check!(_cmp, V8_Fatal, c"1 == countNodes<Construct>(graph)");
@@ -1861,7 +1891,7 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 0,
             >(this as *const TestWithNativeContext)));
             let mut parts_2 = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class Base2 {\n        constructor(ctor, arr) { return new ctor(...arr); }\n      }\n      function f2(ctor, arr) { return new Base2(ctor, arr); }\n      %PrepareFunctionForOptimization(Base2);\n      %PrepareFunctionForOptimization(f2);\n      f2(A, [1]);\n      f2(B, [1, 2]);\n      (f2)\n    ".as_ptr());
-            let __2 = rt::guard(&raw mut parts_2);
+            let _parts_2 = rt::guard(&raw mut parts_2);
             let graph = __Cr_get_T_610_04e97::<unique_ptr_MaglevCompilationInfo, *mut Graph>(&raw mut parts_2);
             let _cmp =
                 base_CmpEQImpl_T_T_424_52daf(1, countNodes::<{ NodeBase::opcode_of_ConstructWithSpread }>(*graph));
@@ -1876,7 +1906,7 @@ impl MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test {
                 0,
             >(this as *const TestWithNativeContext)));
             let mut parts_3 = MaglevGraphBuilderTest_ConstructNodesHaveJSReceiverStaticType_Test_TestBody_Lambda::call(&raw const BuildGraphFor, c"\n      class Base3 {\n        constructor(ctor, args) { return new ctor(...args); }\n      }\n      function f3(ctor, ...args) { return new Base3(ctor, args); }\n      %PrepareFunctionForOptimization(Base3);\n      %PrepareFunctionForOptimization(f3);\n      f3(A, 1);\n      f3(B, 1, 2);\n      (f3)\n    ".as_ptr());
-            let __3 = rt::guard(&raw mut parts_3);
+            let _parts_3 = rt::guard(&raw mut parts_3);
             let graph = __Cr_get_T_610_04e97::<unique_ptr_MaglevCompilationInfo, *mut Graph>(&raw mut parts_3);
             let _cmp =
                 base_CmpEQImpl_T_T_424_52daf(1, countNodes::<{ NodeBase::opcode_of_ConstructForwardVarargs }>(*graph));

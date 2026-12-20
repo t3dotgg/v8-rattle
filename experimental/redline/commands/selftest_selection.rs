@@ -71,8 +71,8 @@ use crate::lib::string::{
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::libc__::src::src::string::to_string_f64;
 
-// The fixed seed and sizes of the traces. Changing any of them invalidates
-// the golden files (regenerate with --write-golden and explain why).
+/// The fixed seed and sizes of the traces. Changing any of them invalidates
+/// the golden files (regenerate with --write-golden and explain why).
 pub const kSeed: usize = 20261011;
 
 pub const kMutatorPicks: i32 = 2000;
@@ -85,8 +85,8 @@ pub const kCorpusPrograms: i32 = 50;
 
 pub const kCorpusPicks: i32 = 1000;
 
-// A program with a few variables of different types, so that every
-// generator finds something to work with.
+/// A program with a few variables of different types, so that every
+/// generator finds something to work with.
 pub static kProgram: rt::Const<*const i8> = rt::Const::new(c"let n = 42;\nlet s = \"text\";\nlet a = [1, 2, 3];\nlet o = {x: 1, y: \"two\"};\nfunction f(p, q) {\n    let t = p + q;\n    for (let i = 0; i < 3; i++) {\n        t += a[i];\n    }\n    return t;\n}\nlet r = f(n, 7);\nclass C {\n    constructor(v) { this.v = v; }\n    get value() { return this.v; }\n}\nlet c = new C(r);\n".as_ptr());
 
 pub unsafe fn ParseOrDie(source: *const string, origin: *const string) -> shared_ptr<Program, *mut Program> {
@@ -122,7 +122,9 @@ pub unsafe fn ParseOrDie(source: *const string, origin: *const string) -> shared
     program
 }
 
-// Which mutator is applied: MutatorSet::Pick with and without a partner.
+// --- the four traces ------------------------------------------------------
+
+/// Which mutator is applied: MutatorSet::Pick with and without a partner.
 pub unsafe fn TraceMutatorPicks(ret: *mut string, mutators: *const MutatorSet) {
     let mut rng = Random::new(kSeed);
     string::ctor(ret);
@@ -151,8 +153,8 @@ pub unsafe fn TraceMutatorPicks(ret: *mut string, mutators: *const MutatorSet) {
     core::mem::forget(_trace);
 }
 
-// Which generator is chosen for a random insertion slot of the fixed
-// program: GeneratorSet::Pick.
+/// Which generator is chosen for a random insertion slot of the fixed
+/// program: GeneratorSet::Pick.
 pub unsafe fn TraceGeneratorPicks(ret: *mut string, generators: *const GeneratorSet, env: *const Environment) {
     let mut rng = Random::new(kSeed);
     let mut program: shared_ptr<Program, *const Program> = {
@@ -208,8 +210,8 @@ pub unsafe fn TraceGeneratorPicks(ret: *mut string, generators: *const Generator
     core::mem::forget(_trace);
 }
 
-// Which generators CodeGen inserts, through the whole mutator (its own
-// generator filter and slot choice included): the `detail` of each mutation.
+/// Which generators CodeGen inserts, through the whole mutator (its own
+/// generator filter and slot choice included): the `detail` of each mutation.
 pub unsafe fn TraceCodeGen(
     ret: *mut string,
     mutators: *const MutatorSet,
@@ -257,7 +259,7 @@ pub unsafe fn TraceCodeGen(
             &raw mut rng,
             env,
             generators,
-            1,
+            /* rounds= */ 1,
             detail,
             std::ptr::null_mut::<vector_ExploreProbe>(),
         );
@@ -282,9 +284,9 @@ pub unsafe fn TraceCodeGen(
     core::mem::forget(_trace);
 }
 
-// Which corpus program a scheduler picks next and which partner it offers,
-// with the feedback a fuzzing session would give (every 7th mutation
-// "interesting").
+/// Which corpus program a scheduler picks next and which partner it offers,
+/// with the feedback a fuzzing session would give (every 7th mutation
+/// "interesting").
 pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
     rt::local!(error, string);
     string::ctor(error);
@@ -389,6 +391,13 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
     core::mem::forget(_trace);
 }
 
+// --- component outputs
+// --------------------------------------------------------
+//
+// The output of every generator and every mutator for a fixed seed: pins
+// the numbers inside them (the tunables), not only which one is picked. One
+// line per output: name, index, FNV-1a hash of the program, a glimpse.
+
 pub const kOutputsPerComponent: i32 = 5;
 
 pub unsafe fn Glimpse(ret: *mut string, source: *const string) {
@@ -403,9 +412,9 @@ pub unsafe fn Glimpse(ret: *mut string, source: *const string) {
     core::mem::forget(_out);
 }
 
-// Sample `i` of generator `g`: inserts its code at a random place of a copy
-// of `program`. Returns the tree and the generated statements in `*out`, or
-// nullptr if the generator produced nothing.
+/// Sample `i` of generator `g`: inserts its code at a random place of a copy
+/// of `program`. Returns the tree and the generated statements in `*out`, or
+/// nullptr if the generator produced nothing.
 pub unsafe fn GenerateSample(
     g: *mut Generator,
     i: i32,
@@ -546,7 +555,7 @@ pub unsafe fn TraceMutatorOutputs(
                 &raw mut rng,
                 env,
                 generators,
-                1,
+                /* rounds= */ 1,
                 detail,
                 std::ptr::null_mut::<vector_ExploreProbe>(),
             );
@@ -582,7 +591,9 @@ pub unsafe fn TraceMutatorOutputs(
     core::mem::forget(_trace);
 }
 
-// Returns the first line that differs, formatted for a FAIL message.
+// --- golden comparison ------------------------------------------------------
+
+/// Returns the first line that differs, formatted for a FAIL message.
 pub unsafe fn FirstDifference(ret: *mut string, expected: *const string, actual: *const string) {
     let mut line: usize = 1;
     let mut i: usize = 0;
@@ -638,8 +649,8 @@ impl FirstDifference_Lambda {
     }
 }
 
-// Removes the spaces and tabs at the end of each line. Gerrit marks trailing
-// whitespace, so the golden files must not have it.
+/// Removes the spaces and tabs at the end of each line. Gerrit marks trailing
+/// whitespace, so the golden files must not have it.
 pub unsafe fn StripTrailingWhitespace(ret: *mut string, text: *const string) {
     string::ctor(ret);
     let _out = rt::guard(ret);
@@ -765,8 +776,8 @@ pub unsafe fn CompareOrWrite(
     }
 }
 
-// Parses a JSON `selection` block the way FuzzConfig::Load does and runs the
-// startup validation. Returns the error message ("" when accepted).
+/// Parses a JSON `selection` block the way FuzzConfig::Load does and runs the
+/// startup validation. Returns the error message ("" when accepted).
 pub unsafe fn SelectionError(ret: *mut string, selection_json: *const string) {
     let mut text = rt::room!(string);
     {
@@ -836,13 +847,14 @@ pub struct CheckConfigErrors_Case {
     pub name: *const i8,
     pub json: *const i8,
     pub accepted: bool,
+    /// substring of the error message
     pub expect: *const i8,
 }
 
 pub static CheckConfigErrors_cases: rt::Const<[CheckConfigErrors_Case; 9]> = rt::Const::new([CheckConfigErrors_Case { name: c"selection: default block is accepted".as_ptr(), json: c"{}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckConfigErrors_Case { name: c"selection: all built-in strategies with parameters are accepted".as_ptr(), json: c"{\"seeds\": {\"strategy\": \"recency\", \"params\": {\"recent_share\": 0.3}},\n             \"partners\": {\"strategy\": \"uniform-partner\", \"params\": {\"tries\": 2}},\n             \"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splice\": 4, \"Reorder\": 0}}},\n             \"generators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"JitOptimize\": 10}}}}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckConfigErrors_Case { name: c"selection: unknown strategy is an error".as_ptr(), json: c"{\"seeds\": {\"strategy\": \"ml-magic\"}}".as_ptr(), accepted: false, expect: c"unknown selection strategy 'ml-magic'".as_ptr() }, CheckConfigErrors_Case { name: c"selection: unknown parameter is an error".as_ptr(), json: c"{\"seeds\": {\"strategy\": \"tournament\", \"params\": {\"sizes\": 3}}}".as_ptr(), accepted: false, expect: c"unknown parameter 'sizes'".as_ptr() }, CheckConfigErrors_Case { name: c"selection: wrong parameter type is an error".as_ptr(), json: c"{\"partners\": {\"strategy\": \"uniform-partner\", \"params\": {\"tries\": \"four\"}}}".as_ptr(), accepted: false, expect: c"must be a number".as_ptr() }, CheckConfigErrors_Case { name: c"selection: unknown mutator in weights is an error".as_ptr(), json: c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splicer\": 4}}}}".as_ptr(), accepted: false, expect: c"unknown mutator in weights: Splicer".as_ptr() }, CheckConfigErrors_Case { name: c"selection: unknown generator in weights is an error".as_ptr(), json: c"{\"generators\": {\"params\": {\"weights\": {\"JitOptimise\": 1}}}}".as_ptr(), accepted: false, expect: c"unknown generator in weights: JitOptimise".as_ptr() }, CheckConfigErrors_Case { name: c"selection: a parameter the strategy does not take is an error".as_ptr(), json: c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"tries\": 1}}}".as_ptr(), accepted: false, expect: c"unknown parameter 'tries'".as_ptr() }, CheckConfigErrors_Case { name: c"selection: a weight that is not a number is an error".as_ptr(), json: c"{\"mutators\": {\"strategy\": \"weighted\", \"params\": {\"weights\": {\"Splice\": \"many\"}}}}".as_ptr(), accepted: false, expect: c"weight of 'Splice' must be a non-negative number".as_ptr() }]);
 
-// The "stages" block: parameters land in the right fields, the block wins
-// over the flat keys, and mistakes are reported.
+/// The "stages" block: parameters land in the right fields, the block wins
+/// over the flat keys, and mistakes are reported.
 pub unsafe fn CheckStageConfig(checker: *mut Checker) {
     let load = CheckStageConfig_Lambda { _empty: 0 };
     {
@@ -875,8 +887,11 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
                             t_2.p(),
                             initializer_list::<string> {
                                 __begin_: {
-                                    let a_4 = t_3.p() as *mut string;
-                                    string::ctor_0(a_4, c"Input".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    string::ctor_0(
+                                        t_3.p() as *mut string,
+                                        c"Input".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_3.live()
                                 } as *const string,
                                 __size_: 1,
@@ -1194,8 +1209,8 @@ pub static CheckStageConfig_cases: rt::Const<[CheckStageConfig_Case; 6]> = rt::C
     },
 ]);
 
-// Tunables (core/tunable.h): set from the config, validated, reported.
-// A component for the adaptive selector tests.
+/// Tunables (core/tunable.h): set from the config, validated, reported.
+/// A component for the adaptive selector tests.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FakeComponent {
@@ -1466,13 +1481,14 @@ pub struct CheckAmplifyConfig_Case {
     pub strategy: *const i8,
     pub params: *const i8,
     pub accepted: bool,
+    /// substring of the error message
     pub expect: *const i8,
 }
 
 pub static CheckAmplifyConfig_cases: rt::Const<[CheckAmplifyConfig_Case; 7]> = rt::Const::new([CheckAmplifyConfig_Case { name: c"amplify: the default strategy is accepted".as_ptr(), strategy: c"flags".as_ptr(), params: c"{}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckAmplifyConfig_Case { name: c"amplify: none is accepted".as_ptr(), strategy: c"none".as_ptr(), params: c"{}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckAmplifyConfig_Case { name: c"amplify: rules are accepted".as_ptr(), strategy: c"flags".as_ptr(), params: c"{\"rules\": [{\"frames\": [\"Heap::\"], \"args\": \"--stress-compaction\"}], \"processes\": 3, \"min_hits\": 2}".as_ptr(), accepted: true, expect: rt::EMPTY.as_ptr() }, CheckAmplifyConfig_Case { name: c"amplify: unknown strategy is an error".as_ptr(), strategy: c"magic".as_ptr(), params: c"{}".as_ptr(), accepted: false, expect: c"unknown amplify strategy".as_ptr() }, CheckAmplifyConfig_Case { name: c"amplify: unknown param is an error".as_ptr(), strategy: c"flags".as_ptr(), params: c"{\"retries\": 3}".as_ptr(), accepted: false, expect: c"unknown amplify param".as_ptr() }, CheckAmplifyConfig_Case { name: c"amplify: min_hits above processes is an error".as_ptr(), strategy: c"flags".as_ptr(), params: c"{\"processes\": 3, \"min_hits\": 4}".as_ptr(), accepted: false, expect: c"min_hits <= processes".as_ptr() }, CheckAmplifyConfig_Case { name: c"amplify: a rule without args is an error".as_ptr(), strategy: c"flags".as_ptr(), params: c"{\"rules\": [{\"frames\": [\"Heap::\"]}]}".as_ptr(), accepted: false, expect: c"needs \"frames\"".as_ptr() }]);
 
-// WrapInTry on a real script (Redline's own prelude): the result parses, and
-// everything except a leading directive prologue is in one try statement.
+/// WrapInTry on a real script (Redline's own prelude): the result parses, and
+/// everything except a leading directive prologue is in one try statement.
 pub unsafe fn CheckWrapInTry(checker: *mut Checker) {
     rt::local!(wrapped, string);
     {
@@ -1705,9 +1721,9 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
     TunableRegistry::Reset(registry);
 }
 
-// The engine options that used to be constants, inline --config JSON, and
-// the full configuration dump: complete, loadable, identical after a round
-// trip.
+/// The engine options that used to be constants, inline --config JSON, and
+/// the full configuration dump: complete, loadable, identical after a round
+/// trip.
 pub unsafe fn CheckConfigDump(checker: *mut Checker) {
     TunableRegistry::Reset(TunableRegistry::Instance());
     rt::local!(error, string);
@@ -1744,7 +1760,7 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
         rt::local!(config, FuzzConfig);
         FuzzConfig::ctor(config);
         let _config_2 = rt::guard(config);
-        let mut ok = FuzzConfig::Load(flags, config, error, false) && (*config).verify_attempts == 7;
+        let mut ok = FuzzConfig::Load(flags, config, error, /* for_run= */ false) && (*config).verify_attempts == 7;
         Checker::Check(checker, c"config: --config accepts inline JSON".as_ptr(), ok, error);
         let mut bad: [*const i8; 3] =
             [c"redline".as_ptr(), c"fuzz".as_ptr(), c"--config={\"stages\": nonsense}".as_ptr()];
@@ -1753,7 +1769,7 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
             Flags::Parse(t_1.p(), 3, &raw mut bad as *const *const i8, 2);
             Flags::op_assign(flags, t_1.live());
         }
-        ok = !FuzzConfig::Load(flags, config, error, false)
+        ok = !FuzzConfig::Load(flags, config, error, /* for_run= */ false)
             && string::find_i8_ptr_usize_const(error, c"--config:".as_ptr(), 0) != usize::MAX;
         Checker::Check(checker, c"config: malformed inline JSON is an error naming --config".as_ptr(), ok, error);
     }
@@ -1957,13 +1973,13 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
     TunableRegistry::Reset(TunableRegistry::Instance());
 }
 
-// A --config flag with the two d8 keys, for the checks of the d8 flags.
+/// A --config flag with the two d8 keys, for the checks of the d8 flags.
 pub static kD8ArgsConfig: rt::Const<*const i8> =
     rt::Const::new(c"--config={\"d8_args\": [\"--file-a\"], \"d8_extra_args\": [\"--extra-a\"]}".as_ptr());
 
-// Loads the configuration of `redline fuzz ARGS` and returns its d8 flags,
-// with a space between two flags. If the configuration is not correct, it
-// returns the error.
+/// Loads the configuration of `redline fuzz ARGS` and returns its d8 flags,
+/// with a space between two flags. If the configuration is not correct, it
+/// returns the error.
 pub unsafe fn LoadedD8Args(ret: *mut string, args: initializer_list<string>) {
     rt::local!(argv, vector_const_i8_ptr);
     vector_const_i8_ptr::__Cr_ctor_T_494ed(
@@ -1986,7 +2002,7 @@ pub unsafe fn LoadedD8Args(ret: *mut string, args: initializer_list<string>) {
     rt::local!(error, string);
     string::ctor(error);
     let _error = rt::guard(error);
-    if !FuzzConfig::Load(flags, config, error, false) {
+    if !FuzzConfig::Load(flags, config, error, /* for_run= */ false) {
         op_add_i8_char_traits_i8_allocator_i8(ret, c"error: ".as_ptr(), error);
         return;
     }
@@ -2009,8 +2025,8 @@ pub unsafe fn LoadedD8Args(ret: *mut string, args: initializer_list<string>) {
     core::mem::forget(_joined);
 }
 
-// The flag --d8-args replaces the d8_args key of the configuration. The
-// d8_extra_args key of the configuration stays after the flags of --d8-args.
+/// The flag --d8-args replaces the d8_args key of the configuration. The
+/// d8_extra_args key of the configuration stays after the flags of --d8-args.
 pub unsafe fn CheckD8ArgLayers(checker: *mut Checker) {
     rt::local!(got, string);
     {
@@ -2031,8 +2047,8 @@ pub unsafe fn CheckD8ArgLayers(checker: *mut Checker) {
     TunableRegistry::Reset(TunableRegistry::Instance());
 }
 
-// The "init" and "accept" blocks and stages.minimize.reducers: values land
-// in their fields, mistakes are reported.
+/// The "init" and "accept" blocks and stages.minimize.reducers: values land
+/// in their fields, mistakes are reported.
 pub unsafe fn CheckStrategyBlocks(checker: *mut Checker) {
     let load = CheckStrategyBlocks_Lambda { _empty: 0 };
     {
@@ -2202,12 +2218,14 @@ pub static CheckStrategyBlocks_cases: rt::Const<[CheckStrategyBlocks_Case; 5]> =
     },
 ]);
 
-// Samples per generator for the node-kind check. Fixed seeds: the result
-// only changes when a generator changes.
+// --- FAST node kinds --------------------------------------------------------
+
+/// Samples per generator for the node-kind check. Fixed seeds: the result
+/// only changes when a generator changes.
 pub const kKindSamples: i32 = 40;
 
-// The node kinds that no generator produces, with the reason. A kind that
-// a generator starts to produce must leave this list (the check says so).
+/// The node kinds that no generator produces, with the reason. A kind that
+/// a generator starts to produce must leave this list (the check says so).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UngeneratedKind {
@@ -2231,7 +2249,7 @@ pub static kUngeneratedKinds: rt::Const<[UngeneratedKind; 4]> = rt::Const::new([
     },
 ]);
 
-// Which node kinds appear in the code of any generator.
+/// Which node kinds appear in the code of any generator.
 pub unsafe fn GeneratedKinds(ret: *mut vector_bool) {
     let mut generators = GeneratorSet::CreateDefault();
     let _generators = rt::guard(&raw mut generators);
@@ -2651,6 +2669,19 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
     }
 }
 
+/// Offline checks (no target needed) of the four selection points: which
+/// corpus program is mutated next, which partner Splice/Combine get, which
+/// mutator is applied, and which generators CodeGen inserts.
+///
+/// Every check drives the real selection code with a fixed seed and writes
+/// what was picked, one line per pick, into a text trace. The trace is
+/// compared with the file of the same name in `testdata_dir/selection/`.
+/// Those golden files were recorded before the selection code was moved
+/// behind the strategy interface, so a passing check proves that the default
+/// strategies pick exactly what the old code picked, draw for draw.
+///
+/// With `write_golden` the traces are written instead of compared (only for
+/// deliberate behaviour changes; say so in the CL description).
 pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const string, write_golden: bool) {
     // Defaults everywhere before the traces are compared.
     TunableRegistry::Reset(TunableRegistry::Instance());
@@ -2845,6 +2876,9 @@ pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const str
     CheckEdgeCases(checker);
 }
 
+/// Offline: every FAST node kind comes out of at least one generator, except
+/// the kinds on a short list with a reason each (DESIGN.md 9). A new node
+/// kind fails this check until a generator produces it or it is listed.
 pub unsafe fn RunNodeKindChecks(checker: *mut Checker) {
     TunableRegistry::Reset(TunableRegistry::Instance());
     rt::local!(seen, vector_bool);
@@ -2862,10 +2896,10 @@ pub unsafe fn RunNodeKindChecks(checker: *mut Checker) {
             RunNodeKindChecks_Lambda_1144 { name: &raw mut name },
         );
         if !vector_bool::op_index_const(seen, i as usize) && !listed {
-            vector_string::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1088_5fba9(&raw mut missing, &raw mut name);
+            vector_string::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1091_5fba9(&raw mut missing, &raw mut name);
         }
         if vector_bool::op_index_const(seen, i as usize) && listed {
-            vector_string::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1088_5fba9(&raw mut stale, &raw mut name);
+            vector_string::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1091_5fba9(&raw mut stale, &raw mut name);
         }
     }
     let join = RunNodeKindChecks_Lambda_1152 { _empty: 0 };
@@ -2968,6 +3002,9 @@ impl RunNodeKindChecks_Lambda_1152 {
     }
 }
 
+/// Offline: every preset in experimental/redline/presets loads and names only
+/// existing strategies, mutators and generators. Skipped if the directory is not
+/// found.
 pub unsafe fn RunPresetChecks(checker: *mut Checker) {
     rt::local!(dir, string);
     {
@@ -3010,7 +3047,7 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
         rt::local!(error, string);
         string::ctor(error);
         let _error = rt::guard(error);
-        let ok = FuzzConfig::Load(flags, config, error, false);
+        let ok = FuzzConfig::Load(flags, config, error, /* for_run= */ false);
         {
             rt::temp!(t_5, string);
             rt::temp!(t_4, string);

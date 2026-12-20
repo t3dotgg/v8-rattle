@@ -156,11 +156,11 @@ impl TestingAssemblerBuffer {
     }
 }
 
-// This scope class is mostly necesasry for arm64 tests running on Apple Silicon
-// (M1) which prohibits reconfiguration of page permissions for RWX pages.
-// Instead of altering the page permissions one must flip the X-W state by
-// calling pthread_jit_write_protect_np() function.
-// See RwxMemoryWriteScope for details.
+/// This scope class is mostly necesasry for arm64 tests running on Apple Silicon
+/// (M1) which prohibits reconfiguration of page permissions for RWX pages.
+/// Instead of altering the page permissions one must flip the X-W state by
+/// calling pthread_jit_write_protect_np() function.
+/// See RwxMemoryWriteScope for details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerBufferWriteScope {

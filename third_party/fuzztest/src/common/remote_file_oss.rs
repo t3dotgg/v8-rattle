@@ -583,6 +583,8 @@ impl LocalRemoteFile {
     }
 }
 
+/// Creates a (potentially remote) directory 'dir_path', as well as any missing
+/// parent directories. No-op if the directory already exists.
 pub unsafe fn RemoteMkdir(ret: *mut Status, path: basic_string_view<i8, char_traits_i8>) {
     if path.empty() {
         InvalidArgumentError(
@@ -651,18 +653,24 @@ pub unsafe fn RemoteMkdir(ret: *mut Status, path: basic_string_view<i8, char_tra
     OkStatus(ret);
 }
 
+/// Returns true if `path` exists.
 pub unsafe fn RemotePathExists(path: basic_string_view<i8, char_traits_i8>) -> bool {
     rt::temp!(t_1, path);
     path::ctor_string_view_void(t_1.p(), path, path::auto_format);
     exists(t_1.live())
 }
 
+/// Returns true if `path` is a directory.
 pub unsafe fn RemotePathIsDirectory(path: basic_string_view<i8, char_traits_i8>) -> bool {
     rt::temp!(t_1, path);
     path::ctor_string_view_void(t_1.p(), path, path::auto_format);
     is_directory(t_1.live())
 }
 
+/// Lists all files within `path`, recursively expanding subdirectories if
+/// `recursively` is true. Does not return any directories. Returns an empty
+/// vector if `path` is an empty directory, or `path` does not exist. Returns
+/// `{path}` if `path` is a non-directory.
 pub unsafe fn RemoteListFiles(
     ret: *mut StatusOr_vector_string,
     path: basic_string_view<i8, char_traits_i8>,
@@ -718,9 +726,9 @@ impl RemoteListFiles_Lambda {
         let _ret = rt::guard(&raw mut ret_);
         {
             let mut begin_1 = begin(directory_iterator::filesystem_new_directory_iterator_ref_42798(dir_iter));
-            let ___begin1 = rt::guard(&raw mut begin_1);
+            let _begin_1 = rt::guard(&raw mut begin_1);
             let mut end_1 = end(directory_iterator::filesystem_new_directory_iterator_ref_42798(dir_iter));
-            let ___end1 = rt::guard(&raw mut end_1);
+            let _end_1 = rt::guard(&raw mut end_1);
             while op_ne(begin_1, end_1) {
                 'next: {
                     let entry = directory_iterator::op_deref(&raw const begin_1);
@@ -756,13 +764,13 @@ impl RemoteListFiles_Lambda {
                     &raw const dir_iter,
                 ),
             );
-            let ___begin1 = rt::guard(&raw mut begin_1);
+            let _begin_1 = rt::guard(&raw mut begin_1);
             let mut end_1 = crate::lib::__filesystem::recursive_directory_iterator::end(
                 recursive_directory_iterator::filesystem_new_recursive_directory_iterator_ref_81a1b(
                     &raw const dir_iter,
                 ),
             );
-            let ___end1 = rt::guard(&raw mut end_1);
+            let _end_1 = rt::guard(&raw mut end_1);
             while crate::lib::__filesystem::recursive_directory_iterator::op_ne(&raw const begin_1, &raw const end_1) {
                 'next: {
                     let entry = recursive_directory_iterator::op_deref(&raw const begin_1);
@@ -784,6 +792,7 @@ impl RemoteListFiles_Lambda {
     }
 }
 
+/// Renames a file from `from` to `to`.
 pub unsafe fn RemoteFileRename(
     ret: *mut Status,
     from: basic_string_view<i8, char_traits_i8>,
@@ -858,6 +867,7 @@ pub unsafe fn RemoteFileRename(
     OkStatus(ret);
 }
 
+/// Copies a file from `from` to `to`.
 pub unsafe fn RemoteFileCopy(
     ret: *mut Status,
     from: basic_string_view<i8, char_traits_i8>,
@@ -933,6 +943,7 @@ pub unsafe fn RemoteFileCopy(
     OkStatus(ret);
 }
 
+/// Updates the last-modified time of `path` to the current time.
 pub unsafe fn RemotePathTouchExistingFile(ret: *mut Status, path: basic_string_view<i8, char_traits_i8>) {
     if !RemotePathExists(path) {
         {
@@ -1015,6 +1026,8 @@ pub unsafe fn RemotePathTouchExistingFile(ret: *mut Status, path: basic_string_v
     OkStatus(ret);
 }
 
+/// Deletes `path`. If `path` is a directory and `recursively` is true,
+/// recursively deletes all files and subdirectories within `path`.
 pub unsafe fn RemotePathDelete(ret: *mut Status, path: basic_string_view<i8, char_traits_i8>, recursively: bool) {
     let mut error = error_code::new();
     if recursively {
@@ -1075,9 +1088,11 @@ pub unsafe fn RemotePathDelete(ret: *mut Status, path: basic_string_view<i8, cha
     OkStatus(ret);
 }
 
-// TODO(ussuri): For now, simulate the old behavior, where a failure to open
-//  a file returned nullptr. Adjust the clients to expect non-null and use a
-//  normal ctor with a FUZZTEST_CHECK instead of `Create()` here instead.
+/// Opens a (potentially remote) file 'file_path' and returns a handle to it.
+/// Supported modes: "r", "a", "w", same as in C FILE API.
+/// TODO(ussuri): For now, simulate the old behavior, where a failure to open
+///  a file returned nullptr. Adjust the clients to expect non-null and use a
+///  normal ctor with a FUZZTEST_CHECK instead of `Create()` here instead.
 pub unsafe fn RemoteFileOpen(
     ret: *mut StatusOr_RemoteFile_ptr,
     path: basic_string_view<i8, char_traits_i8>,
@@ -1098,6 +1113,7 @@ pub unsafe fn RemoteFileOpen(
     }
 }
 
+/// Closes the file previously opened by RemoteFileOpen.
 pub unsafe fn RemoteFileClose(ret: *mut Status, f: *mut RemoteFile) {
     let file = f as *mut LocalRemoteFile;
     {
@@ -1115,22 +1131,33 @@ pub unsafe fn RemoteFileClose(ret: *mut Status, f: *mut RemoteFile) {
     OkStatus(ret);
 }
 
+/// Adjusts the buffered I/O capacity for a file opened for writing. By default,
+/// the internal buffer of size `BUFSIZ` is used. May only be used after opening
+/// a file, but before performing any other operations on it. Violating this
+/// requirement in general can cause undefined behavior.
 pub unsafe fn RemoteFileSetWriteBufferSize(ret: *mut Status, f: *mut RemoteFile, size: usize) {
     LocalRemoteFile::SetWriteBufSize(ret, f as *mut LocalRemoteFile, size);
 }
 
+/// Appends bytes from 'contents' to 'f'.
 pub unsafe fn RemoteFileAppend(ret: *mut Status, f: *mut RemoteFile, contents: Span<u8, *const u8>) {
     LocalRemoteFile::Write(ret, f as *mut LocalRemoteFile, contents);
 }
 
+/// Flushes the file's internal buffer. Some dynamic results of a running
+/// pipeline are consumed by itself (e.g. shard cross-pollination) and can be
+/// consumed by external processes (e.g. monitoring): for such files, call this
+/// API after every write to ensure that they are in a valid state.
 pub unsafe fn RemoteFileFlush(ret: *mut Status, f: *mut RemoteFile) {
     LocalRemoteFile::Flush(ret, f as *mut LocalRemoteFile);
 }
 
+/// Reads all current contents of 'f' into 'ba'.
 pub unsafe fn RemoteFileRead(ret: *mut Status, f: *mut RemoteFile, ba: *mut vector_JsType) {
     LocalRemoteFile::Read(ret, f as *mut LocalRemoteFile, ba);
 }
 
+/// Returns the size of the file at `path` in bytes. The file must exist.
 pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_view<i8, char_traits_i8>) {
     let f = fopen(path.data(), c"r".as_ptr());
     if f.is_null() {
@@ -1270,6 +1297,8 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_vie
     StatusOr_isize::absl_ctor_T_442_15f49(ret, sz);
 }
 
+/// Returns the last modification time of the file at `path`.
+/// The file must exist.
 pub unsafe fn RemoteFileGetMTime(ret: *mut StatusOr_Time, path: basic_string_view<i8, char_traits_i8>) {
     rt::local!(st, stat);
     if {
@@ -1455,7 +1484,7 @@ pub unsafe fn RemoteGlobMatch(
     }
     let mut i: i32 = 0;
     while (i as usize) < glob_ret.gl_pathc {
-        vector_string::emplace_back_i8_ptr_ref_1088(matches, glob_ret.gl_pathv.offset(i as isize));
+        vector_string::emplace_back_i8_ptr_ref_1091(matches, glob_ret.gl_pathv.offset(i as isize));
         i = i.wrapping_add(1);
     }
     globfree(&raw mut glob_ret);

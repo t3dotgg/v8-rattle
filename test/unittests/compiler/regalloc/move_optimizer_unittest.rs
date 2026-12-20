@@ -89,7 +89,7 @@ impl MoveOptimizerTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InstructionSequenceTest::dtor(this as *mut InstructionSequenceTest); }
 
-    // FP register indices which don't interfere under simple or complex aliasing.
+    /// FP register indices which don't interfere under simple or complex aliasing.
     pub const kF64_1: i32 = 0;
 
     pub const kF64_2: i32 = 1;
@@ -109,10 +109,10 @@ impl MoveOptimizerTest {
         ))
     }
 
-    // Unlike Const(), which encodes the virtual register only, this registers
-    // an actual constant value for it, as required by paths that inspect the
-    // value (such as the one-instruction-constant heuristic on arm64). Unlike
-    // InstructionSequenceTest::DefineConstant(), it emits no instruction.
+    /// Unlike Const(), which encodes the virtual register only, this registers
+    /// an actual constant value for it, as required by paths that inspect the
+    /// value (such as the one-instruction-constant heuristic on arm64). Unlike
+    /// InstructionSequenceTest::DefineConstant(), it emits no instruction.
     #[inline]
     pub unsafe fn ConstWithValue(this: *mut Self, value: i32) -> InstructionSequenceTest_TestOperand {
         let virtual_register = InstructionSequence::NextVirtualRegister(InstructionSequenceTest::sequence(
@@ -186,7 +186,7 @@ impl MoveOptimizerTest {
         false
     }
 
-    // TODO(dcarney): add a verifier.
+    /// TODO(dcarney): add a verifier.
     #[inline]
     pub unsafe fn Optimize(this: *mut Self) {
         InstructionSequenceTest::WireBlocks(this as *mut InstructionSequenceTest);

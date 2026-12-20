@@ -48,6 +48,9 @@ pub unsafe fn exp(x: f64) -> f64 {
             return set_exceptional(x);
         }
     }
+    // Now -0x1.74910d52d3052p+9 < x <= -0x1.0p-53 or
+    //      0x1.0p-53 <= x < 0x1.62e42fefa39f0p+9.
+
     // Range reduction:
     // Let x = k * (log(2) / 2^N) + u
     // in which:
@@ -93,7 +96,7 @@ pub unsafe fn exp(x: f64) -> f64 {
     //   |t1^2 * P(t1) * d| < 2^-63.
     let MLOG_2_HI_53: f64 = -0.0054152123481245725;
     let MLOG_2_LO_53: f64 = -1.8117553233174215e-19;
-    let t1 = multiply_add(kd, MLOG_2_HI_53, x);
+    let t1 = multiply_add(kd, MLOG_2_HI_53, x); // exact
     let d = kd * MLOG_2_LO_53;
     let u_lo = multiply_add(t1, d, d);
     let u = NumberPair_f64 { lo: u_lo, hi: t1 };

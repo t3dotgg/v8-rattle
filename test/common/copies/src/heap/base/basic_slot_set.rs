@@ -15,7 +15,7 @@ use crate::test_::unittests::heap::base::basic_slot_set_unittest::{
 };
 
 impl BasicSlotSet<8> {
-    // The slot offset specifies a slot at address page_start_ + slot_offset.
+    /// The slot offset specifies a slot at address page_start_ + slot_offset.
     #[inline]
     pub unsafe fn Remove(this: *mut Self, slot_offset: usize) {
         let mut bucket_index: usize = 0;
@@ -38,7 +38,7 @@ impl BasicSlotSet<8> {
         }
     }
 
-    // The slot offset specifies a slot at address page_start_ + slot_offset.
+    /// The slot offset specifies a slot at address page_start_ + slot_offset.
     #[inline]
     pub unsafe fn Lookup(this: *mut Self, slot_offset: usize) -> bool {
         let mut bucket_index: usize = 0;
@@ -58,21 +58,21 @@ impl BasicSlotSet<8> {
         (BasicSlotSet_Bucket::<8>::LoadCell(bucket, cell_index) & 1u32.wrapping_shl(bit_index as u32)) != 0
     }
 
-    // Iterate over all slots in the set and for each slot invoke the callback.
-    // If the callback returns REMOVE_SLOT then the slot is removed from the set.
-    // Returns the new number of slots.
-    //
-    // Iteration can be performed concurrently with other operations that use
-    // atomic access mode such as insertion and removal. However there is no
-    // guarantee about ordering and linearizability.
-    //
-    // Sample usage:
-    // Iterate([](Address slot) {
-    //    if (good(slot)) return KEEP_SLOT;
-    //    else return REMOVE_SLOT;
-    // });
-    //
-    // Releases memory for empty buckets with FREE_EMPTY_BUCKETS.
+    /// Iterate over all slots in the set and for each slot invoke the callback.
+    /// If the callback returns REMOVE_SLOT then the slot is removed from the set.
+    /// Returns the new number of slots.
+    ///
+    /// Iteration can be performed concurrently with other operations that use
+    /// atomic access mode such as insertion and removal. However there is no
+    /// guarantee about ordering and linearizability.
+    ///
+    /// Sample usage:
+    /// Iterate([](Address slot) {
+    ///    if (good(slot)) return KEEP_SLOT;
+    ///    else return REMOVE_SLOT;
+    /// });
+    ///
+    /// Releases memory for empty buckets with FREE_EMPTY_BUCKETS.
     #[inline]
     pub unsafe fn base_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_266_1927e(
         this: *mut Self,

@@ -13,7 +13,7 @@ use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::test_::cctest::test_api_stack_traces::{DynamicScriptCompiledEvent, PersistentScriptData};
 use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolVectorElem;
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_8c10(
     __alloc: *mut allocator<DynamicScriptCompiledEvent>,

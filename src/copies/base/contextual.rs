@@ -11,11 +11,11 @@ use crate::src::compiler::turboshaft::type_inference_reducer::{
     TypeInferenceReducerArgs, TypeInferenceReducerArgs_InputGraphTyping, TypeInferenceReducerArgs_OutputGraphTyping,
 };
 
-// A {Scope} contains a new object of type {VarType} and gives
-// ContextualVariable::Get() access to it. Upon destruction, the contextual
-// variable is restored to the state before the {Scope} was created. Scopes
-// have to follow a stack discipline:  A {Scope} has to be destructed before
-// any older scope is destructed.
+/// A {Scope} contains a new object of type {VarType} and gives
+/// ContextualVariable::Get() access to it. Upon destruction, the contextual
+/// variable is restored to the state before the {Scope} was created. Scopes
+/// have to follow a stack discipline:  A {Scope} has to be destructed before
+/// any older scope is destructed.
 impl rt::Destroy for ContextualVariable_Scope<Tracing, Tracing> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariable_Scope<Tracing, Tracing>) {
@@ -40,6 +40,7 @@ impl ContextualVariable_Scope<Tracing, Tracing> {
 
     #[inline]
     pub unsafe fn base_dtor_ba84a(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<Tracing, Tracing>::base_Top_63c0b() = (*this).previous_;
     }
 }
@@ -58,6 +59,7 @@ impl ContextualVariable_Scope<TypeInferenceReducerArgs, TypeInferenceReducerArgs
 
     #[inline]
     pub unsafe fn base_dtor_82f9d(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<TypeInferenceReducerArgs, TypeInferenceReducerArgs>::base_Top_6d1b9() = (*this).previous_;
     }
 }

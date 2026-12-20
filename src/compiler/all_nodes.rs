@@ -13,6 +13,8 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
 impl AllNodes {
+    /// Constructor. Traverses the graph and builds the {reachable} set of nodes
+    /// reachable from the End node.
     pub unsafe fn ctor(this: *mut Self, local_zone: *mut Zone, graph: *const TFGraph, only_inputs: bool) {
         (*this).reachable = ZoneVector::<*mut Node>::new(local_zone);
         BitVector::ctor_i32(&raw mut (*this).is_reachable_, TFGraph::NodeCount(graph) as i32, local_zone);
@@ -20,6 +22,9 @@ impl AllNodes {
         Self::Mark(this, local_zone, TFGraph::end(graph), graph);
     }
 
+    /// Constructor. Traverses the graph and builds the {reachable} set of nodes
+    /// reachable from {end}. When {only_inputs} is true, find the nodes
+    /// reachable through input edges; these are all live nodes.
     pub unsafe fn ctor_Node_ptr(
         this: *mut Self,
         local_zone: *mut Zone,
@@ -85,11 +90,12 @@ impl AllNodes {
     }
 }
 
-// A helper utility that traverses the graph and gathers all nodes reachable
-// from end.
+/// A helper utility that traverses the graph and gathers all nodes reachable
+/// from end.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllNodes {
+    /// Nodes reachable from end.
     pub reachable: ZoneVector<*mut Node>,
     pub is_reachable_: BitVector,
     pub only_inputs_: bool,

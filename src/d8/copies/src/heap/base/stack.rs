@@ -12,8 +12,8 @@ use crate::src::heap::base::stack::Stack;
 use crate::src::heap::local_heap::LocalHeap_ExecuteMainThreadWhileParked_Lambda;
 
 impl Stack {
-    // Push callee-saved registers to the stack, set the stack marker to the
-    // current stack top and invoke the callback.
+    /// Push callee-saved registers to the stack, set the stack marker to the
+    /// current stack top and invoke the callback.
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_2a4d8(
         this: *mut Self,

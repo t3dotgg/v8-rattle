@@ -11,21 +11,39 @@
 
 use crate::lib::third_party::icu::source::common::ucmndata::{DataHeader, commonDataFuncs};
 
+// ----------------------------------------------------------------------------------
+//
+// UDataMemory     A class-like struct that serves as a handle to a piece of memory
+//                 that contains some ICU data (resource, converters, whatever.)
+//
+//                 When an application opens ICU data (with udata_open, for example,
+//                 a UDataMemory * is returned.
+//
+// ----------------------------------------------------------------------------------
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UDataMemory {
+    /// Function Pointers for accessing TOC
     pub vFuncs: *const commonDataFuncs,
+    /// Header of the memory being described by this    */
+    ///  UDataMemory object.
     pub pHeader: *const DataHeader,
-    // UDataMemory object.
+    /// For common memory, table of contents for        */
+    ///  the pieces within.
     pub toc: *const rt::c_void,
-    // the pieces within.
+    /// True if this UDataMemory Object is on the
     pub heapAllocated: i8,
+    // heap and thus needs to be deleted when closed.
+    /// For mapped or allocated memory, the start addr. */
+    /// Only non-null if a close operation should unmap */
+    /// the associated data.
     pub mapAddr: *mut rt::c_void,
-    // Only non-null if a close operation should unmap
-    // the associated data.
+    /// Handle, or other data, OS dependent.            */
+    /// Only non-null if a close operation should unmap */
+    /// the associated data, and additional info       */
+    ///  beyond the mapAddr is needed to do that.
     pub map: *mut rt::c_void,
-    // Only non-null if a close operation should unmap
-    // the associated data, and additional info
-    // beyond the mapAddr is needed to do that.
+    /// Length of the data in bytes; -1 if unknown.
     pub length: i32,
 }

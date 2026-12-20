@@ -338,6 +338,7 @@ impl TypeswitchTest_Simple_Test_TestBody_Lambda {
                     BigInt::FromInt64_Isolate((*this).isolate, 888, allocation_type::kYoung),
                 );
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_4200d(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::ConvertBooleanToWord32(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_BigIntEqual_V_BigInt_V_BigInt_84762(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, *bi, bi888)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1002));
+                // Otherwise unhandled.
                 TypeswitchBuilder_Assembler_VariableReducer_ref::EndCase(typeswitch_xx, 32);
                 *emit = false;
             }
@@ -350,6 +351,7 @@ impl TypeswitchTest_Simple_Test_TestBody_Lambda {
             }
             let mut emit = TypeswitchBuilder_Assembler_VariableReducer_ref::BeginDefault(typeswitch_xx);
             while emit {
+                // Fall through.
                 TypeswitchBuilder_Assembler_VariableReducer_ref::EndDefault(typeswitch_xx);
                 emit = false;
             }

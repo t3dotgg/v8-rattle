@@ -31,7 +31,7 @@ impl __list_imp_3857 {
             allocator::<__list_node<CodeAssemblerLabel>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -99,8 +99,8 @@ impl list_CodeAssemblerLabel {
     ) -> *mut CodeAssemblerLabel {
         let node = __list_imp_3857::__create_node_ArrayBuiltinsAssembler_ptr(
             this as *mut __list_imp_3857,
-            std::ptr::null_mut::<__list_node_base<CodeAssemblerLabel>>(),
-            std::ptr::null_mut::<__list_node_base<CodeAssemblerLabel>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<CodeAssemblerLabel>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<CodeAssemblerLabel>>(),
             __args,
         );
         let nl = __list_node::<CodeAssemblerLabel>::__as_link(node);

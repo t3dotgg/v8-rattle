@@ -41,6 +41,7 @@ pub type __independent_bits_engine_RandomNumberGenerator_usize =
     __independent_bits_engine<RandomNumberGenerator, usize, u32>;
 
 impl<_Engine: Copy> __independent_bits_engine<_Engine, usize, usize> {
+    /// constructors and seeding functions
     pub unsafe fn ctor(this: *mut Self, __e: *mut _Engine, __w: usize) {
         (*this).__e_ = __e;
         (*this).__w_ = __w;
@@ -143,6 +144,8 @@ impl<_IntType: Copy> uniform_int_distribution_param_type<_IntType> {
 }
 
 impl uniform_int_distribution<isize> {
+    // constructors and reset functions
+
     #[inline]
     pub unsafe fn new() -> Self { Self::new_T(0, isize::MAX) }
 }

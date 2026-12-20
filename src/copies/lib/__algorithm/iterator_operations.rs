@@ -18,13 +18,13 @@ use crate::src::copies::lib::__iterator::distance::__Cr_distance_Iterator__Itera
 use crate::src::execution::frames::FrameSummary;
 
 impl _IterOps__ClassicAlgPolicy {
-    // advance
+    /// advance
     #[inline]
     pub unsafe fn advance_Iterator__isize(__iter: *mut HandlerTable_LookupReturn_Iterator_, __count: isize) {
         advance_Iterator__isize_isize_0(__iter, __count);
     }
 
-    // distance
+    /// distance
     #[inline]
     pub unsafe fn distance_Iterator_(
         __first: HandlerTable_LookupReturn_Iterator_,
@@ -33,7 +33,7 @@ impl _IterOps__ClassicAlgPolicy {
         __Cr_distance_Iterator__Iterator__Iterator__73_2cc99(__first, __last)
     }
 
-    // iter_swap
+    /// iter_swap
     #[inline]
     pub unsafe fn iter_swap_c381(
         __a: __wrap_iter<*mut pair_span_const_u8_f2cd>,

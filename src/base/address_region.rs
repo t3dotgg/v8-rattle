@@ -6,7 +6,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 
-// Helper class representing an address region of certain size.
+/// Helper class representing an address region of certain size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddressRegion {
@@ -14,8 +14,8 @@ pub struct AddressRegion {
     pub size_: usize,
 }
 
-// Function object that compares the start address of two regions. Usable as
-// compare function on std data structures and algorithms.
+/// Function object that compares the start address of two regions. Usable as
+/// compare function on std data structures and algorithms.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddressRegion_StartAddressLess {

@@ -59,7 +59,7 @@ pub static kTypes: rt::Const<[MachineType; 5]> = rt::Const::new([
     MachineType { representation_: machine_representation::kFloat64, semantic_: machine_semantic::kNumber },
 ]);
 
-pub const kNumTypes: i32 = size_of::<[i8; 5]>() as i32;
+pub const kNumTypes: i32 = rt::len(kTypes.p()) as i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -265,8 +265,10 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     // Generate random inputs.
     let mut inputs = unique_ptr_i32_array::new_445(rt::operator_new(rt::array_size::<i32>(param_count, 0)) as *mut i32);
     let _inputs = rt::guard(&raw mut inputs);
-    let n_3 = CallDescriptor::ReturnCount(desc);
-    let mut outputs = unique_ptr_i32_array::new_445(rt::operator_new(rt::array_size::<i32>(n_3, 0)) as *mut i32);
+    let mut outputs = unique_ptr_i32_array::new_445(rt::operator_new(rt::array_size::<i32>(
+        CallDescriptor::ReturnCount(desc),
+        0,
+    )) as *mut i32);
     let _outputs = rt::guard(&raw mut outputs);
     for i in 0..param_count {
         *inputs.__Cr_op_index_usize_const_49957(i) = InputProvider::NextInt32(&raw mut input, 10000);
@@ -282,15 +284,17 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
         MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
     );
     // Generate callee, returning random picks of its parameters.
-    let n_5 = CallDescriptor::ParameterCount(desc).wrapping_add(2);
-    let mut params =
-        unique_ptr_Node_ptr_array::new_445(rt::operator_new(rt::array_size::<*mut Node>(n_5, 0)) as *mut *mut Node);
+    let mut params = unique_ptr_Node_ptr_array::new_445(rt::operator_new(rt::array_size::<*mut Node>(
+        CallDescriptor::ParameterCount(desc).wrapping_add(2),
+        0,
+    )) as *mut *mut Node);
     let _params = rt::guard(&raw mut params);
     // The first input of a return is the number of stack slots that should be
     // popped before returning.
-    let n_7 = CallDescriptor::ReturnCount(desc).wrapping_add(1);
-    let mut returns =
-        unique_ptr_Node_ptr_array::new_445(rt::operator_new(rt::array_size::<*mut Node>(n_7, 0)) as *mut *mut Node);
+    let mut returns = unique_ptr_Node_ptr_array::new_445(rt::operator_new(rt::array_size::<*mut Node>(
+        CallDescriptor::ReturnCount(desc).wrapping_add(1),
+        0,
+    )) as *mut *mut Node);
     let _returns = rt::guard(&raw mut returns);
     for i in 0..param_count {
         // Parameter(0) is the WasmContext.

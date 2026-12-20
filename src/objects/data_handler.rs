@@ -19,13 +19,20 @@ use crate::src::objects::tagged_field::{
 use rt::offset_of;
 
 impl DataHandler {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn OffsetOf(index: i32) -> i32 {
         Self::OffsetOfDataStart_DataHandler()
             .wrapping_add(index.wrapping_mul(size_of::<TaggedMember_MaybeObject>() as i32))
     }
 
+    /// [smi_handler]: A Smi which encodes a handler or Code object
+    /// (we still use code handlers for accessing lexical environment variables,
+    /// but soon only smi handlers will remain). See LoadHandler and StoreHandler
+    /// for details about encoding.
     #[inline]
     pub unsafe fn smi_handler(this: *const Self) -> Tagged_Union_Smi_Code {
         (*this).smi_handler_.internal_load_const_8b84d()
@@ -55,6 +62,7 @@ impl DataHandler {
         );
     }
 
+    /// [validity_cell]: A validity Cell that guards prototype chain modifications.
     #[inline]
     pub unsafe fn validity_cell(this: *const Self) -> Tagged_Union_Smi_Cell {
         (*this).validity_cell_.internal_load_const_8b84d()
@@ -70,6 +78,7 @@ impl DataHandler {
         );
     }
 
+    /// Returns number of optional data fields available in the object.
     #[inline]
     pub unsafe fn data_field_count(this: *const Self) -> i32 {
         (Map::instance_size(HeapObject::map(&raw const (*this).base.base).op_arrow())
@@ -77,8 +86,10 @@ impl DataHandler {
             / size_of::<TaggedMember_MaybeObject>()) as i32
     }
 
-    // Relaxed loads are used since background compilers may read these fields
-    // concurrently.
+    /// [data1-3]: These are optional general-purpose fields whose content and
+    /// presence depends on the handler kind.
+    /// Relaxed loads are used since background compilers may read these fields
+    /// concurrently.
     #[inline]
     pub unsafe fn data1(this: *const Self) -> Tagged_MaybeObject {
         TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(

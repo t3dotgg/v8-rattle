@@ -77,7 +77,7 @@ use crate::src::objects::ordered_hash_table::{OrderedHashSet, OrderedHashTable};
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::{
     ALL_PROPERTIES, DONT_ENUM, ENUMERABLE_STRINGS, ONLY_ENUMERABLE, PRIVATE_NAMES_ONLY, PropertyFilter, SKIP_STRINGS,
-    SKIP_SYMBOLS, kInvalidEnumCacheSentinel, property_location,
+    kInvalidEnumCacheSentinel, property_location,
 };
 use crate::src::objects::prototype::{PrototypeIterator, PrototypeIterator_WhereToEnd};
 use crate::src::objects::prototype_info::PrototypeInfo;
@@ -187,7 +187,6 @@ pub unsafe fn CombineKeys(
 }
 
 impl KeyAccumulator {
-    // static
     pub unsafe fn GetKeys_Isolate_ptr(
         isolate: *mut Isolate,
         object: DirectHandle<JSReceiver>,
@@ -266,7 +265,7 @@ impl KeyAccumulator {
                 return exception_status::kSuccess;
             }
         } else if IsSymbol(key.internal_op_deref_const_1a7e3()) {
-            if ((*this).filter_ & SKIP_SYMBOLS) as i32 != 0 {
+            if ((*this).filter_ & crate::src::objects::property_details::SKIP_SYMBOLS) as i32 != 0 {
                 return exception_status::kSuccess;
             }
             if Symbol::is_any_private(
@@ -309,12 +308,13 @@ impl KeyAccumulator {
         let new_set_candidate = OrderedHashSet::Add_Handle(Self::isolate(this), Self::keys(this), key);
         let mut new_set = Handle::<OrderedHashSet>::new();
         if !new_set_candidate.internal_ToHandle_T_const_64_1503d(&raw mut new_set) {
+            // Replace generic RangeError exception with a more descriptive one.
             Isolate::clear_exception((*this).isolate_);
-            let isolate__ = (*this).isolate_;
+            let isolate = (*this).isolate_;
             Isolate::Throw(
-                isolate__,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -413,11 +413,13 @@ pub unsafe fn FilterProxyKeys(
             Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
             filter,
         ) {
+            // Skip this key.
             continue;
         }
         if skip_indices {
             let mut index: u32 = 0;
             if Name::AsArrayIndex(key.op_arrow().internal_op_arrow_const_e867b().op_arrow(), &raw mut index) {
+                // Skip this key.
                 continue;
             }
         }
@@ -454,7 +456,7 @@ pub unsafe fn FilterProxyKeys(
 }
 
 impl KeyAccumulator {
-    // Returns "nothing" in case of exception, "true" on success.
+    /// Returns "nothing" in case of exception, "true" on success.
     pub unsafe fn AddKeysFromJSProxy(
         this: *mut Self,
         proxy: DirectHandle<JSProxy>,
@@ -468,6 +470,10 @@ impl KeyAccumulator {
                 return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
             }
         }
+        // https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys
+        // As of 10.5.11.9 says, the keys collected from Proxy should not contain
+        // any duplicates. And the order of the keys is preserved by the
+        // OrderedHashTable.
         if op_lnot(Self::AddKeys_DirectHandle_FixedArray(this, keys, CONVERT_TO_ARRAY_INDEX)) {
             return v8_Nothing_135_9b137();
         }
@@ -514,7 +520,7 @@ impl KeyAccumulator {
                     (*this).skip_shadow_check_ = false;
                 }
                 let current = PrototypeIterator::GetCurrent_PrototypeIterator_ref::<JSReceiver>(iter);
-                let mut result = v8_Just_T_148_b0ff5::<bool>(false);
+                let mut result = v8_Just_T_148_b0ff5::<bool>(false); // Dummy initialization.
                 if IsJSProxy_Tagged_HeapObject(current.internal_op_deref_const_6bcd5().base) {
                     result = Self::CollectOwnJSProxyKeys(
                         this,
@@ -542,6 +548,7 @@ impl KeyAccumulator {
                     return v8_Nothing_135_9b137();
                 }
                 if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result) {
+                    // |false| means "stop iterating".
                     break;
                 }
                 // Iterate through proxies but ignore access checks case on API objects for
@@ -573,6 +580,8 @@ impl KeyAccumulator {
         ObjectHashSet::Has((*this).shadowing_keys_.internal_op_arrow_const_e867b().op_arrow(), (*this).isolate_, key)
     }
 
+    /// Shadowing keys are used to filter keys. This happens when non-enumerable
+    /// keys appear again on the prototype chain.
     pub unsafe fn AddShadowingKey_Tagged_Object(
         this: *mut Self,
         key: Tagged_Object,
@@ -708,9 +717,9 @@ pub unsafe fn ReduceFixedArrayTo(
     )
 }
 
-// Initializes and directly returns the enum cache. Users of this function
-// have to make sure to never directly leak the enum cache (check the value
-// of the out parameter is_from_enum_cache).
+/// Initializes and directly returns the enum cache. Users of this function
+/// have to make sure to never directly leak the enum cache (check the value
+/// of the out parameter is_from_enum_cache).
 pub unsafe fn GetFastEnumPropertyKeys(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
@@ -738,6 +747,8 @@ pub unsafe fn GetFastEnumPropertyKeys(
     }
     // Determine the actual number of enumerable properties of the {map}.
     enum_length = Map::NumberOfEnumerableProperties(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    // Check if there's already a shared enum cache on the {map}s
+    // DescriptorArray with sufficient number of entries.
     if enum_length as u32
         <= *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             keys.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
@@ -892,6 +903,7 @@ impl FastKeyAccumulator {
         if !own_only || IsCustomElementsReceiverMap(map) {
             return true;
         }
+        // From this point on we are certain to only collect own keys.
         if Map::is_dictionary_map(map.op_arrow()) {
             // TODO(olivf): Keep a bit in the dictionary to remember if we have any
             // symbols.
@@ -927,6 +939,7 @@ impl FastKeyAccumulator {
         if !own_only || IsCustomElementsReceiverMap(map) {
             return MaybeHandle::<FixedArray>::new();
         }
+        // From this point on we are certain to only collect own keys.
         let object = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
             (*this).receiver_,
             SourceLocation::CurrentIfDebug(),
@@ -981,7 +994,15 @@ impl FastKeyAccumulator {
         )
     }
 
-    // static
+    /// Initialize the enum cache for a map with all of the following:
+    ///   - uninitialized enum length
+    ///   - fast properties (i.e. !is_dictionary_map())
+    ///   - has >0 enumerable own properties
+    ///
+    /// The number of enumerable properties is passed in as an optimization, for
+    /// when the caller has already computed it.
+    ///
+    /// Returns the keys.
     pub unsafe fn InitializeFastPropertyEnumCache(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -992,6 +1013,8 @@ impl FastKeyAccumulator {
             Map::instance_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
+        // The enum cache should have been a hit if the number of enumerable
+        // properties is fewer than what's already in the cache.
         StatsCounter::Increment(Counters::enum_cache_misses(Isolate::counters(isolate)), 1);
         // Create the keys array.
         let mut index: u32 = 0;
@@ -1391,8 +1414,9 @@ impl KeyAccumulator {
                         ),
                     )
                 };
-                let isolate__ = (*this).isolate_;
-                if Isolate::has_exception(isolate__) {
+                // An exception was thrown in the interceptor. Propagate.
+                let isolate = (*this).isolate_;
+                if Isolate::has_exception(isolate) {
                     return exception_status::kException;
                 }
                 if !attributes.is_null() {
@@ -1415,7 +1439,7 @@ impl KeyAccumulator {
         exception_status::kSuccess
     }
 
-    // Returns |true| on success, |nothing| on exception.
+    /// Returns |true| on success, |nothing| on exception.
     pub unsafe fn CollectInterceptorKeysInternal(
         this: *mut Self,
         object: DirectHandle<JSObject>,
@@ -1437,8 +1461,9 @@ impl KeyAccumulator {
         } else {
             PropertyCallbackArguments::CallNamedEnumerator(args, (*this).isolate_, interceptor)
         };
-        let isolate__ = (*this).isolate_;
-        if Isolate::has_exception(isolate__) {
+        // An exception was thrown in the interceptor. Propagate.
+        let isolate = (*this).isolate_;
+        if Isolate::has_exception(isolate) {
             return v8_Nothing_135_9b137();
         }
         if IsUndefined_Tagged_HeapObject(maybe_result.internal_op_deref_const_5a375().base) {
@@ -1507,7 +1532,7 @@ impl KeyAccumulator {
     }
 }
 
-pub unsafe fn CollectOwnPropertyNamesInternal<const skip_symbols: bool>(
+pub unsafe fn CollectOwnPropertyNamesInternal<const SKIP_SYMBOLS: bool>(
     object: DirectHandle<JSObject>,
     keys: *mut KeyAccumulator,
     descs: DirectHandle<DescriptorArray>,
@@ -1534,7 +1559,7 @@ pub unsafe fn CollectOwnPropertyNamesInternal<const skip_symbols: bool>(
                 }
             }
             let key = DescriptorArray::GetKey(descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-            if skip_symbols == IsSymbol_Tagged_HeapObject(key.base) {
+            if SKIP_SYMBOLS == IsSymbol_Tagged_HeapObject(key.base) {
                 if first_skipped == -1 {
                     first_skipped = i.as_int();
                 }
@@ -1561,7 +1586,7 @@ pub unsafe fn CollectOwnPropertyNamesInternal<const skip_symbols: bool>(
     __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(first_skipped)
 }
 
-// Logic shared between different specializations of CopyEnumKeysTo.
+/// Logic shared between different specializations of CopyEnumKeysTo.
 pub unsafe fn CommonCopyEnumKeysTo_GlobalDictionary(
     isolate: *mut Isolate,
     dictionary: DirectHandle<GlobalDictionary>,
@@ -1733,9 +1758,9 @@ pub unsafe fn CommonCopyEnumKeysTo_NameDictionary(
     rt::check!(_cmp, V8_Fatal, c"length == properties");
 }
 
-// Copies enumerable keys to preallocated fixed array.
-// Does not throw for uninitialized exports in module namespace objects, so
-// this has to be checked separately.
+/// Copies enumerable keys to preallocated fixed array.
+/// Does not throw for uninitialized exports in module namespace objects, so
+/// this has to be checked separately.
 pub unsafe fn CopyEnumKeysTo_GlobalDictionary(
     isolate: *mut Isolate,
     dictionary: DirectHandle<GlobalDictionary>,
@@ -1883,8 +1908,8 @@ pub unsafe fn GetOwnEnumPropertyDictionaryKeys_NameDictionary(
     storage
 }
 
-// Collect the keys from |dictionary| into |keys|, in ascending chronological
-// order of property creation.
+/// Collect the keys from |dictionary| into |keys|, in ascending chronological
+/// order of property creation.
 pub unsafe fn CollectKeysFromDictionary_GlobalDictionary(
     dictionary: DirectHandle<GlobalDictionary>,
     keys: *mut KeyAccumulator,
@@ -1904,6 +1929,7 @@ pub unsafe fn CollectKeysFromDictionary_GlobalDictionary(
     );
     let mut array_size: i32 = 0;
     let filter = KeyAccumulator::filter(keys);
+    // Handle enumerable strings in CopyEnumKeysTo.
     let mut range_1 = HashTableBase::IterateEntries(
         dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
     );
@@ -1942,6 +1968,9 @@ pub unsafe fn CollectKeysFromDictionary_GlobalDictionary(
         InternalIndex::op_inc(&raw mut begin_1);
     }
     if !kIsOrderedDictionaryType {
+        // Sorting only needed if it's an unordered dictionary,
+        // otherwise we traversed elements in insertion order
+
         let cmp = EnumIndexComparator::<GlobalDictionary>::new(dictionary.internal_op_deref_const_6bcd5());
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
@@ -2012,6 +2041,7 @@ pub unsafe fn CollectKeysFromDictionary_NameDictionary(
     );
     let mut array_size: i32 = 0;
     let filter = KeyAccumulator::filter(keys);
+    // Handle enumerable strings in CopyEnumKeysTo.
     let mut range_1 = HashTableBase::IterateEntries(
         dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HashTableBase
     );
@@ -2053,6 +2083,9 @@ pub unsafe fn CollectKeysFromDictionary_NameDictionary(
         InternalIndex::op_inc(&raw mut begin_1);
     }
     if !kIsOrderedDictionaryType {
+        // Sorting only needed if it's an unordered dictionary,
+        // otherwise we traversed elements in insertion order
+
         let cmp = EnumIndexComparator::<NameDictionary>::new(dictionary.internal_op_deref_const_6bcd5());
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
@@ -2232,6 +2265,8 @@ impl KeyAccumulator {
                     }
                 }
             }
+            // This won't leak the enum cache FixedArray even if is_from_enum_cache is
+            // true.
             if op_lnot(Self::AddKeys_DirectHandle_FixedArray(this, enum_keys, DO_NOT_CONVERT)) {
                 return v8_Nothing_135_9b137();
             }
@@ -2251,6 +2286,7 @@ impl KeyAccumulator {
             );
             // First collect the strings,
             let mut first_symbol = CollectOwnPropertyNamesInternal::<true>(object, this, descs, 0, limit);
+            // then the symbols.
             if !first_symbol.__Cr_to_bool_const_b2e93() {
                 return v8_Nothing_135_9b137();
             }
@@ -2396,8 +2432,8 @@ impl KeyAccumulator {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
-    // Returns |true| on success, |false| if prototype walking should be stopped,
-    // |nothing| if an exception was thrown.
+    /// Returns |true| on success, |false| if prototype walking should be stopped,
+    /// |nothing| if an exception was thrown.
     pub unsafe fn CollectOwnKeys(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
         // Check access rights if required.
         if IsAccessCheckNeeded_Tagged_HeapObject(object.internal_op_deref_const_6bcd5().base)
@@ -2412,6 +2448,7 @@ impl KeyAccumulator {
             if (*this).mode_ == key_collection_mode::kIncludePrototypes {
                 return v8_Just_T_148_b0ff5::<bool>(false);
             }
+            // ...whereas [[OwnPropertyKeys]] shall return allowlisted properties.
             let mut access_check_info = DirectHandle::<AccessCheckInfo>::new();
             let maybe_info = AccessCheckInfo::Get((*this).isolate_, object);
             if !maybe_info.base.is_null() {
@@ -2452,8 +2489,8 @@ impl KeyAccumulator {
             ) != Module::kEvaluated
             {
                 JSDeferredModuleNamespace::EvaluateModuleSync((*this).isolate_, ns);
-                let isolate__ = (*this).isolate_;
-                if Isolate::has_exception(isolate__) {
+                let isolate = (*this).isolate_;
+                if Isolate::has_exception(isolate) {
                     return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
                 }
             }
@@ -2469,7 +2506,10 @@ impl KeyAccumulator {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
-    // static
+    /// Might return directly the object's enum_cache, copy the result before using
+    /// as an elements backing store for a JSObject.
+    /// Does not throw for uninitialized exports in module namespace objects, so
+    /// this has to be checked separately.
     pub unsafe fn GetOwnEnumPropertyKeys(
         isolate: *mut Isolate,
         object: DirectHandle<JSObject>,
@@ -2525,8 +2565,8 @@ impl NameComparator {
 }
 
 impl KeyAccumulator {
-    // https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys
-    // Returns |true| on success, |nothing| in case of exception.
+    /// https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-ownpropertykeys
+    /// Returns |true| on success, |nothing| in case of exception.
     pub unsafe fn CollectOwnJSProxyKeys(
         this: *mut Self,
         receiver: DirectHandle<JSReceiver>,
@@ -2761,6 +2801,10 @@ impl KeyAccumulator {
                     i,
                     Smi::zero(),
                 );
+            } else {
+                // 16c. Else,
+                // 16c i. Append key as an element of targetConfigurableKeys.
+                // (No-op, just keep it in |target_keys|.)
             }
         }
         // 17. If extensibleTarget is true and targetNonconfigurableKeys is empty,
@@ -2826,6 +2870,7 @@ impl KeyAccumulator {
                 i,
             );
             if IsSmi_Tagged_Object(raw_key) {
+                // Zapped entry, was nonconfigurable.
                 continue;
             }
             let key = Handle::<Name>::internal_new_T_Isolate_ptr_8d6f3(
@@ -2925,22 +2970,22 @@ pub mod key_collection_mode {
     pub const kIncludePrototypes: i32 = 1;
 }
 
-// This is a helper class for JSReceiver::GetKeys which collects and sorts keys.
-// GetKeys needs to sort keys per prototype level, first showing the integer
-// indices from elements then the strings from the properties. However, this
-// does not apply to proxies which are in full control of how the keys are
-// sorted.
-//
-// For performance reasons the KeyAccumulator internally separates integer keys
-// in |elements_| into sorted lists per prototype level. String keys are
-// collected in |string_properties_|, a single OrderedHashSet (similar for
-// Symbols in |symbol_properties_|. To separate the keys per level later when
-// assembling the final list, |levelLengths_| keeps track of the number of
-// String and Symbol keys per level.
-//
-// Only unique keys are kept by the KeyAccumulator, strings are stored in a
-// HashSet for inexpensive lookups. Integer keys are kept in sorted lists which
-// are more compact and allow for reasonably fast includes check.
+/// This is a helper class for JSReceiver::GetKeys which collects and sorts keys.
+/// GetKeys needs to sort keys per prototype level, first showing the integer
+/// indices from elements then the strings from the properties. However, this
+/// does not apply to proxies which are in full control of how the keys are
+/// sorted.
+///
+/// For performance reasons the KeyAccumulator internally separates integer keys
+/// in |elements_| into sorted lists per prototype level. String keys are
+/// collected in |string_properties_|, a single OrderedHashSet (similar for
+/// Symbols in |symbol_properties_|. To separate the keys per level later when
+/// assembling the final list, |levelLengths_| keeps track of the number of
+/// String and Symbol keys per level.
+///
+/// Only unique keys are kept by the KeyAccumulator, strings are stored in a
+/// HashSet for inexpensive lookups. Integer keys are kept in sorted lists which
+/// are more compact and allow for reasonably fast includes check.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KeyAccumulator {
@@ -2954,8 +2999,8 @@ pub struct KeyAccumulator {
     pub filter_: PropertyFilter,
     pub is_for_in_: bool,
     pub skip_indices_: bool,
-    // For all the keys on the first receiver adding a shadowing key we can skip
-    // the shadow check.
+    /// For all the keys on the first receiver adding a shadowing key we can skip
+    /// the shadow check.
     pub skip_shadow_check_: bool,
     pub may_have_elements_: bool,
     pub try_prototype_info_cache_: bool,
@@ -2981,17 +3026,17 @@ impl KeyAccumulator {
         }
     }
 
-    // Jump to the next level, pushing the current |levelLength_| to
-    // |levelLengths_| and adding a new list to |elements_|.
+    /// Jump to the next level, pushing the current |levelLength_| to
+    /// |levelLengths_| and adding a new list to |elements_|.
     #[inline]
     pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
 
-    // Filter keys based on their property descriptors.
+    /// Filter keys based on their property descriptors.
     #[inline]
     pub unsafe fn filter(this: *mut Self) -> PropertyFilter { (*this).filter_ }
 
-    // The collection mode defines whether we collect the keys from the prototype
-    // chain or only look at the receiver.
+    /// The collection mode defines whether we collect the keys from the prototype
+    /// chain or only look at the receiver.
     #[inline]
     pub unsafe fn mode(this: *mut Self) -> KeyCollectionMode { (*this).mode_ }
 
@@ -3004,9 +3049,9 @@ impl KeyAccumulator {
     pub const kIndexed: KeyAccumulator_IndexedOrNamed = 0;
     pub const kNamed: KeyAccumulator_IndexedOrNamed = 1;
 
-    // In case of for-in loops we have to treat JSProxy keys differently and
-    // deduplicate them. Additionally we convert JSProxy keys back to array
-    // indices.
+    /// In case of for-in loops we have to treat JSProxy keys differently and
+    /// deduplicate them. Additionally we convert JSProxy keys back to array
+    /// indices.
     #[inline]
     pub unsafe fn set_is_for_in(this: *mut Self, value: bool) { (*this).is_for_in_ = value; }
 
@@ -3023,9 +3068,9 @@ impl KeyAccumulator {
     #[inline]
     pub unsafe fn set_receiver(this: *mut Self, object: DirectHandle<JSReceiver>) { (*this).receiver_ = object; }
 
-    // The last_non_empty_prototype is used to limit the prototypes for which
-    // we have to keep track of non-enumerable keys that can shadow keys
-    // repeated on the prototype chain.
+    /// The last_non_empty_prototype is used to limit the prototypes for which
+    /// we have to keep track of non-enumerable keys that can shadow keys
+    /// repeated on the prototype chain.
     #[inline]
     pub unsafe fn set_last_non_empty_prototype(this: *mut Self, object: DirectHandle<JSReceiver>) {
         (*this).last_non_empty_prototype_ = object;
@@ -3035,10 +3080,10 @@ impl KeyAccumulator {
     pub unsafe fn set_may_have_elements(this: *mut Self, value: bool) { (*this).may_have_elements_ = value; }
 }
 
-// The FastKeyAccumulator handles the cases where there are no elements on the
-// prototype chain and forwards the complex/slow cases to the normal
-// KeyAccumulator. This significantly speeds up the cases where the OWN_ONLY
-// case where we do not have to walk the prototype chain.
+/// The FastKeyAccumulator handles the cases where there are no elements on the
+/// prototype chain and forwards the complex/slow cases to the normal
+/// KeyAccumulator. This significantly speeds up the cases where the OWN_ONLY
+/// case where we do not have to walk the prototype chain.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastKeyAccumulator {

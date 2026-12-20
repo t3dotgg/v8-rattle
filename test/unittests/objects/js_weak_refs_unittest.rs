@@ -367,14 +367,15 @@ pub unsafe fn PopClearedCellHoldings(
     WeakCell::holdings(weak_cell.op_arrow()).base
 }
 
-// Usage: VerifyWeakCellChain(isolate, list_head, n, cell1, cell2, ..., celln);
-// verifies that list_head == cell1 and cell1, cell2, ..., celln. form a list.
+/// Usage: VerifyWeakCellChain(isolate, list_head, n, cell1, cell2, ..., celln);
+/// verifies that list_head == cell1 and cell1, cell2, ..., celln. form a list.
 pub unsafe fn VerifyWeakCellChain(isolate: *mut Isolate, list_head: Tagged_Object, n_args: i32, va_: rt::Varargs) {
     let _cmp = CmpGEImpl_i32_i32(n_args, 0);
     rt::check!(_cmp, V8_Fatal, c"n_args >= 0");
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     if n_args == 0 {
+        // Verify empty list
         rt::check!(IsUndefined(list_head), V8_Fatal, c"IsUndefined(list_head)");
     } else {
         let mut current = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WeakCell>(
@@ -415,8 +416,8 @@ pub unsafe fn VerifyWeakCellChain(isolate: *mut Isolate, list_head: Tagged_Objec
     }
 }
 
-// Like VerifyWeakCellChain but verifies the chain created with key_list_prev
-// and key_list_next instead of prev and next.
+/// Like VerifyWeakCellChain but verifies the chain created with key_list_prev
+/// and key_list_next instead of prev and next.
 pub unsafe fn VerifyWeakCellKeyChain(
     isolate: *mut Isolate,
     key_map: internal_Tagged_c3d49<SimpleNumberDictionary, Tagged_HeapObject>,
@@ -442,6 +443,7 @@ pub unsafe fn VerifyWeakCellKeyChain(
         );
     }
     if n_args == 0 {
+        // Verify empty list
         rt::check!(entry.is_not_found(), V8_Fatal, c"entry.is_not_found()");
     } else {
         rt::check!(entry.is_found(), V8_Fatal, c"entry.is_found()");
@@ -599,6 +601,7 @@ impl JSWeakRefsTest_TestRegister_Test {
             V8_Fatal,
             c"IsUndefined(finalization_registry->cleared_cells())"
         );
+        // No key was used during registration, key-based map stays uninitialized.
         rt::check!(
             IsUndefined(JSFinalizationRegistry::key_map(
                 finalization_registry.op_arrow().internal_op_arrow_const_e867b().op_arrow()

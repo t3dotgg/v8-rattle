@@ -100,6 +100,8 @@ pub unsafe fn LLVMFuzzerInitialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i
 
 #[cfg(feature = "v8_simple_wasm_code_fuzzer")]
 pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
+    // Differently to fuzzers generating "always valid" wasm modules, also mark
+    // invalid modules as interesting to have coverage-guidance for invalid cases.
     {
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<i32>(&mut WasmExecutionFuzzer::FuzzWasmModule(
             &mut rt::scoped(WasmCodeFuzzer::new()).0.base,

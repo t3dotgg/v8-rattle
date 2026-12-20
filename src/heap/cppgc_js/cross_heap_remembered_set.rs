@@ -52,13 +52,13 @@ impl CrossHeapRememberedSet {
     }
 }
 
-// The class is used to remember V8 to Oilpan references.
+/// The class is used to remember V8 to Oilpan references.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CrossHeapRememberedSet {
     pub heap_base_: *mut HeapBase,
-    // The vector keeps handles to remembered V8 objects that have outgoing
-    // references to the cppgc heap. Please note that the handles are global.
+    /// The vector keeps handles to remembered V8 objects that have outgoing
+    /// references to the cppgc heap. Please note that the handles are global.
     pub remembered_v8_to_cppgc_references_: vector_f706,
 }
 

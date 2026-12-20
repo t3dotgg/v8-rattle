@@ -11,6 +11,8 @@ use crate::src::objects::tagged_field::UnalignedDoubleMember;
 use crate::src::utils::boxed_float::Float64;
 
 impl HeapNumber {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, value: f64) {
         PrimitiveHeapObject::ctor(

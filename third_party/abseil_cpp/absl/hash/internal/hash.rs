@@ -189,76 +189,76 @@ pub unsafe fn CombineLargeContiguousImplOn64BitLengthGt32(state: usize, first: *
 pub static MixingHashState_kSeed: rt::Const<*const rt::c_void> =
     rt::Const::new(MixingHashState_kSeed.p() as *const rt::c_void);
 
-// Internal detail: Large buffers are hashed in smaller chunks.  This function
-// returns the size of these chunks.
+/// Internal detail: Large buffers are hashed in smaller chunks.  This function
+/// returns the size of these chunks.
 #[inline]
 pub unsafe fn PiecewiseChunkSize() -> usize { 1024 }
 
-// HashStateBase is an internal implementation detail that contains common
-// implementation details for all of the "hash state objects" objects generated
-// by Abseil.  This is not a public API; users should not create classes that
-// inherit from this.
-//
-// A hash state object is the template argument `H` passed to `AbslHashValue`.
-// It represents an intermediate state in the computation of an unspecified hash
-// algorithm. `HashStateBase` provides a CRTP style base class for hash state
-// implementations. Developers adding type support for `absl::Hash` should not
-// rely on any parts of the state object other than the following member
-// functions:
-//
-//   * HashStateBase::combine()
-//   * HashStateBase::combine_contiguous()
-//   * HashStateBase::combine_unordered()
-//
-// A derived hash state class of type `H` must provide a public member function
-// with a signature similar to the following:
-//
-//    `static H combine_contiguous(H state, const unsigned char*, size_t)`.
-//
-// It must also provide a private template method named RunCombineUnordered.
-//
-// A "consumer" is a 1-arg functor returning void.  Its argument is a reference
-// to an inner hash state object, and it may be called multiple times.  When
-// called, the functor consumes the entropy from the provided state object,
-// and resets that object to its empty state.
-//
-// A "combiner" is a stateless 2-arg functor returning void.  Its arguments are
-// an inner hash state object and an ElementStateConsumer functor.  A combiner
-// uses the provided inner hash state object to hash each element of the
-// container, passing the inner hash state object to the consumer after hashing
-// each element.
-//
-// Given these definitions, a derived hash state class of type H
-// must provide a private template method with a signature similar to the
-// following:
-//
-//    `template <typename CombinerT>`
-//    `static H RunCombineUnordered(H outer_state, CombinerT combiner)`
-//
-// This function is responsible for constructing the inner state object and
-// providing a consumer to the combiner.  It uses side effects of the consumer
-// and combiner to mix the state of each element in an order-independent manner,
-// and uses this to return an updated value of `outer_state`.
-//
-// This inside-out approach generates efficient object code in the normal case,
-// but allows us to use stack storage to implement the absl::HashState type
-// erasure mechanism (avoiding heap allocations while hashing).
-//
-// `HashStateBase` will provide a complete implementation for a hash state
-// object in terms of these two methods.
-//
-// Example:
-//
-//   // Use CRTP to define your derived class.
-//   struct MyHashState : HashStateBase<MyHashState> {
-//       static H combine_contiguous(H state, const unsigned char*, size_t);
-//       using MyHashState::HashStateBase::combine;
-//       using MyHashState::HashStateBase::combine_contiguous;
-//       using MyHashState::HashStateBase::combine_unordered;
-//     private:
-//       template <typename CombinerT>
-//       static H RunCombineUnordered(H state, CombinerT combiner);
-//   };
+/// HashStateBase is an internal implementation detail that contains common
+/// implementation details for all of the "hash state objects" objects generated
+/// by Abseil.  This is not a public API; users should not create classes that
+/// inherit from this.
+///
+/// A hash state object is the template argument `H` passed to `AbslHashValue`.
+/// It represents an intermediate state in the computation of an unspecified hash
+/// algorithm. `HashStateBase` provides a CRTP style base class for hash state
+/// implementations. Developers adding type support for `absl::Hash` should not
+/// rely on any parts of the state object other than the following member
+/// functions:
+///
+///   * HashStateBase::combine()
+///   * HashStateBase::combine_contiguous()
+///   * HashStateBase::combine_unordered()
+///
+/// A derived hash state class of type `H` must provide a public member function
+/// with a signature similar to the following:
+///
+///    `static H combine_contiguous(H state, const unsigned char*, size_t)`.
+///
+/// It must also provide a private template method named RunCombineUnordered.
+///
+/// A "consumer" is a 1-arg functor returning void.  Its argument is a reference
+/// to an inner hash state object, and it may be called multiple times.  When
+/// called, the functor consumes the entropy from the provided state object,
+/// and resets that object to its empty state.
+///
+/// A "combiner" is a stateless 2-arg functor returning void.  Its arguments are
+/// an inner hash state object and an ElementStateConsumer functor.  A combiner
+/// uses the provided inner hash state object to hash each element of the
+/// container, passing the inner hash state object to the consumer after hashing
+/// each element.
+///
+/// Given these definitions, a derived hash state class of type H
+/// must provide a private template method with a signature similar to the
+/// following:
+///
+///    `template <typename CombinerT>`
+///    `static H RunCombineUnordered(H outer_state, CombinerT combiner)`
+///
+/// This function is responsible for constructing the inner state object and
+/// providing a consumer to the combiner.  It uses side effects of the consumer
+/// and combiner to mix the state of each element in an order-independent manner,
+/// and uses this to return an updated value of `outer_state`.
+///
+/// This inside-out approach generates efficient object code in the normal case,
+/// but allows us to use stack storage to implement the absl::HashState type
+/// erasure mechanism (avoiding heap allocations while hashing).
+///
+/// `HashStateBase` will provide a complete implementation for a hash state
+/// object in terms of these two methods.
+///
+/// Example:
+///
+///   // Use CRTP to define your derived class.
+///   struct MyHashState : HashStateBase<MyHashState> {
+///       static H combine_contiguous(H state, const unsigned char*, size_t);
+///       using MyHashState::HashStateBase::combine;
+///       using MyHashState::HashStateBase::combine_contiguous;
+///       using MyHashState::HashStateBase::combine_unordered;
+///     private:
+///       template <typename CombinerT>
+///       static H RunCombineUnordered(H state, CombinerT combiner);
+///   };
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashStateBase_MixingHashState {
@@ -269,6 +269,21 @@ impl HashStateBase_MixingHashState {
     #[inline]
     pub unsafe fn combine(state: MixingHashState) -> MixingHashState { state }
 
+    /// Combines an arbitrary number of values into a hash state, returning the
+    /// updated state.
+    ///
+    /// Each of the value types `T` must be separately hashable by the Abseil
+    /// hashing framework.
+    ///
+    /// NOTE:
+    ///
+    ///   state = H::combine(std::move(state), value1, value2, value3);
+    ///
+    /// is guaranteed to produce the same hash expansion as:
+    ///
+    ///   state = H::combine(std::move(state), value1);
+    ///   state = H::combine(std::move(state), value2);
+    ///   state = H::combine(std::move(state), value3);
     pub unsafe fn hash_internal_combine_MixingHashState_T_1676_ac939<T: Copy>(
         state: MixingHashState,
         value: *const T,
@@ -339,6 +354,16 @@ impl HashStateBase_MixingHashState {
         ))
     }
 
+    /// Combines a contiguous array of `size` elements into a hash state, returning
+    /// the updated state.
+    ///
+    /// NOTE:
+    ///
+    ///   state = H::combine_contiguous(std::move(state), data, size);
+    ///
+    /// is NOT guaranteed to produce the same hash expansion as a for-loop (it may
+    /// perform internal optimizations).  If you need this guarantee, use the
+    /// for-loop instead.
     pub unsafe fn combine_contiguous<T: Copy>(state: MixingHashState, data: *const T, size: usize) -> MixingHashState {
         hash_range_or_bytes::<T>(state, data, size)
     }
@@ -357,7 +382,7 @@ impl CombineRaw {
     }
 }
 
-// For use in `raw_hash_set` to pass a seed to the hash function.
+/// For use in `raw_hash_set` to pass a seed to the hash function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashWithSeed {
@@ -440,8 +465,8 @@ impl HashWithSeed {
     }
 }
 
-// Convenience function that combines `hash_state` with the byte representation
-// of `value`.
+/// Convenience function that combines `hash_state` with the byte representation
+/// of `value`.
 pub unsafe fn hash_bytes<T: Copy>(hash_state: MixingHashState, value: *const T) -> MixingHashState {
     let start = value as *const u8;
     let v = UnalignedLoad32(start as *const rt::c_void) as usize;
@@ -454,7 +479,7 @@ pub unsafe fn hash_bytes_MixingHashState_usize_0(hash_state: MixingHashState, va
     rt::zeroed!(CombineRaw).call_MixingHashState(hash_state, v)
 }
 
-// AbslHashValue() for hashing pointers
+/// AbslHashValue() for hashing pointers
 pub unsafe fn AbslHashValue<T: Copy>(hash_state: MixingHashState, ptr: *const T) -> MixingHashState {
     let v = ptr as usize;
     // Due to alignment, pointers tend to have low bits as zero, and the next few
@@ -464,8 +489,8 @@ pub unsafe fn AbslHashValue<T: Copy>(hash_state: MixingHashState, ptr: *const T)
     HashStateBase_MixingHashState::combine_usize(hash_state, &raw const v)
 }
 
-// Helper function for hashing a tuple. The third argument should
-// be an index_sequence running from 0 to tuple_size<Tuple> - 1.
+/// Helper function for hashing a tuple. The third argument should
+/// be an index_sequence running from 0 to tuple_size<Tuple> - 1.
 pub unsafe fn hash_tuple_MixingHashState_fa2c(
     hash_state: MixingHashState,
     t: *const __Cr_tuple_39ed7<*const usize>,
@@ -474,7 +499,7 @@ pub unsafe fn hash_tuple_MixingHashState_fa2c(
     HashStateBase_MixingHashState::combine_usize(hash_state, __Cr_get_T_1094_d3529::<*const usize>(t))
 }
 
-// AbslHashValue for hashing tuples
+/// AbslHashValue for hashing tuples
 pub unsafe fn AbslHashValue_MixingHashState_usize_ref(
     hash_state: MixingHashState,
     t: *const __Cr_tuple_39ed7<*const usize>,
@@ -482,11 +507,11 @@ pub unsafe fn AbslHashValue_MixingHashState_usize_ref(
     hash_tuple_MixingHashState_fa2c(hash_state, t, rt::zeroed!(integer_sequence_usize_0))
 }
 
-// AbslHashValue for hashing std::vector
-//
-// Do not use this for vector<bool> on platforms that have a working
-// implementation of std::hash. It does not have a .data(), and a fallback for
-// std::hash<> is most likely faster.
+/// AbslHashValue for hashing std::vector
+///
+/// Do not use this for vector<bool> on platforms that have a working
+/// implementation of std::hash. It does not have a .data(), and a fallback for
+/// std::hash<> is most likely faster.
 pub unsafe fn AbslHashValue_772<T: Copy>(
     hash_state: MixingHashState,
     vector: *const __Cr_vector_a38e9<T, allocator<T>>,
@@ -498,9 +523,11 @@ pub unsafe fn AbslHashValue_772<T: Copy>(
     )
 }
 
-// Mixes all values in the range [data, data+size) into the hash state.
-// This overload accepts only uniquely-represented types, and hashes them by
-// hashing the entire range of bytes.
+// -----------------------------------------------------------------------------
+
+/// Mixes all values in the range [data, data+size) into the hash state.
+/// This overload accepts only uniquely-represented types, and hashes them by
+/// hashing the entire range of bytes.
 pub unsafe fn hash_range_or_bytes<T: Copy>(
     hash_state: MixingHashState,
     data: *const T,
@@ -512,6 +539,8 @@ pub unsafe fn hash_range_or_bytes<T: Copy>(
 
 pub const kMul: usize = 0x79d5f9e0de1e8cf5;
 
+/// Random data taken from the hexadecimal digits of Pi's fractional component.
+/// https://en.wikipedia.org/wiki/Nothing-up-my-sleeve_number
 pub static kStaticRandomData: rt::Aligned<rt::Align64<()>, rt::Const<[usize; 5]>> = rt::Aligned::new(rt::Const::new([
     0x243f_6a88_85a3_08d3,
     0x1319_8a2e_0370_7344,
@@ -520,9 +549,9 @@ pub static kStaticRandomData: rt::Aligned<rt::Align64<()>, rt::Const<[usize; 5]>
     0x4528_21e6_38d0_1377,
 ]));
 
-// Extremely weak mixture of length that is mixed into the state before
-// combining the data. It is used only for small strings. This also ensures that
-// we have high entropy in all bits of the state.
+/// Extremely weak mixture of length that is mixed into the state before
+/// combining the data. It is used only for small strings. This also ensures that
+/// we have high entropy in all bits of the state.
 #[inline]
 pub unsafe fn PrecombineLengthMix(state: usize, len: usize) -> usize {
     let data = UnalignedLoad64((&raw const (*kStaticRandomData.p())[0] as *const u8).add(len) as *const rt::c_void);
@@ -541,16 +570,16 @@ pub unsafe fn Mix(lhs: usize, rhs: usize) -> usize {
 #[inline]
 pub unsafe fn Read8(p: *const u8) -> usize { UnalignedLoad64(p as *const rt::c_void) }
 
-// Reads 9 to 16 bytes from p.
-// The first 8 bytes are in .first, and the rest of the bytes are in .second
-// along with duplicated bytes from .first if len<16.
+/// Reads 9 to 16 bytes from p.
+/// The first 8 bytes are in .first, and the rest of the bytes are in .second
+/// along with duplicated bytes from .first if len<16.
 #[inline]
 pub unsafe fn Read9To16(p: *const u8, len: usize) -> pair<usize, usize> {
     pair::<usize, usize>::__Cr_new_T_T_155_a811d(Read8(p), Read8(p.add(len).sub(8)))
 }
 
-// Reads 4 to 8 bytes from p.
-// Bytes are permuted and some input bytes may be duplicated in output.
+/// Reads 4 to 8 bytes from p.
+/// Bytes are permuted and some input bytes may be duplicated in output.
 #[inline]
 pub unsafe fn Read4To8(p: *const u8, len: usize) -> usize {
     // If `len < 8`, we duplicate bytes. We always put low memory at the end.
@@ -569,7 +598,7 @@ pub unsafe fn Read4To8(p: *const u8, len: usize) -> usize {
     most_significant | least_significant
 }
 
-// Reads 1 to 3 bytes from p. Some input bytes may be duplicated in output.
+/// Reads 1 to 3 bytes from p. Some input bytes may be duplicated in output.
 #[inline]
 pub unsafe fn Read1To3(p: *const u8, len: usize) -> u32 {
     // The trick used by this implementation is to avoid branches.
@@ -622,10 +651,10 @@ pub unsafe fn CombineContiguousImpl17to32(state: usize, first: *const u8, len: u
     m0 ^ m1
 }
 
-// Implementation of the base case for combine_contiguous where we actually
-// mix the bytes into the state.
-// Dispatch to different implementations of combine_contiguous depending
-// on the value of `sizeof(size_t)`.
+/// Implementation of the base case for combine_contiguous where we actually
+/// mix the bytes into the state.
+/// Dispatch to different implementations of combine_contiguous depending
+/// on the value of `sizeof(size_t)`.
 #[inline]
 pub unsafe fn CombineContiguousImpl(state: usize, first: *const u8, len: usize, p4: integral_constant<i32>) -> usize {
     // For large values we use CityHash, for small ones we use custom low latency
@@ -693,8 +722,8 @@ pub type HashSelect_HashValueProbe_pair_OpIndex_i32 = HashSelect_HashValueProbe<
 pub type HashSelect_HashValueProbe_string_view = HashSelect_HashValueProbe<basic_string_view<i8, char_traits_i8>>;
 
 impl<T: Copy> HashSelect_HashValueProbe<*const T> {
-    // The std::conditional_t<false, H, T> test is to enable SFINAE by making T
-    // be a dependent type.
+    /// The std::conditional_t<false, H, T> test is to enable SFINAE by making T
+    /// be a dependent type.
     #[inline]
     pub unsafe fn hash_internal_Invoke_MixingHashState_T_1400_20eaf(
         state: MixingHashState,
@@ -755,8 +784,8 @@ pub struct MixingHashState {
 }
 
 impl MixingHashState {
-    // Fundamental base case for hash recursion: mixes the given range of bytes
-    // into the hash state.
+    /// Fundamental base case for hash recursion: mixes the given range of bytes
+    /// into the hash state.
     #[inline]
     pub unsafe fn combine_contiguous(hash_state: Self, first: *const u8, size: usize) -> Self {
         Self::new(CombineContiguousImpl_integral_constant_i32_8(
@@ -775,13 +804,16 @@ impl MixingHashState {
         Self::hash_with_seed_tuple_usize_ref_0(value, Self::Seed())
     }
 
-    // For performance reasons in non-opt mode, we specialize this for
-    // integral types.
-    // Otherwise we would be instantiating and calling dozens of functions for
-    // something that is just one multiplication and a couple xor's.
-    // The result should be the same as running the whole algorithm, but faster.
+    /// For performance reasons in non-opt mode, we specialize this for
+    /// integral types.
+    /// Otherwise we would be instantiating and calling dozens of functions for
+    /// something that is just one multiplication and a couple xor's.
+    /// The result should be the same as running the whole algorithm, but faster.
     #[inline]
-    pub unsafe fn hash_with_seed_i32_0(value: i32, seed: usize) -> usize { CombineRawImpl(seed, value as u32 as usize) }
+    pub unsafe fn hash_with_seed_i32_0(value: i32, seed: usize) -> usize {
+        // Special case for `bool`, which `make_unsigned` does not support.
+        CombineRawImpl(seed, value as u32 as usize)
+    }
 
     #[inline]
     pub unsafe fn hash_internal_hash_with_seed_T_usize_1497_5c31b<T: Copy>(value: *const T, seed: usize) -> usize {
@@ -814,14 +846,28 @@ impl MixingHashState {
     #[inline]
     pub unsafe fn new(state: usize) -> Self { Self { state_: state } }
 
-    // Combines a raw value from e.g. integrals/floats/pointers/etc. This allows
-    // us to be consistent with IntegralFastPath when combining raw types, but
-    // optimize Read1To3 and Read4To8 differently for the string case.
+    /// Combines a raw value from e.g. integrals/floats/pointers/etc. This allows
+    /// us to be consistent with IntegralFastPath when combining raw types, but
+    /// optimize Read1To3 and Read4To8 differently for the string case.
     #[inline]
     pub unsafe fn combine_raw(hash_state: Self, value: usize) -> Self {
         Self::new(CombineRawImpl(hash_state.state_, value))
     }
 
+    /// A non-deterministic seed.
+    ///
+    /// The current purpose of this seed is to generate non-deterministic results
+    /// and prevent having users depend on the particular hash values.
+    /// It is not meant as a security feature right now, but it leaves the door
+    /// open to upgrade it to a true per-process random seed. A true random seed
+    /// costs more and we don't need to pay for that right now.
+    ///
+    /// On platforms with ASLR, we take advantage of it to make a per-process
+    /// random value.
+    /// See https://en.wikipedia.org/wiki/Address_space_layout_randomization
+    ///
+    /// On other platforms this is still going to be non-deterministic but most
+    /// probably per-build and not per-process.
     #[inline(always)]
     pub unsafe fn Seed() -> usize { MixingHashState_kSeed.p() as usize }
 }

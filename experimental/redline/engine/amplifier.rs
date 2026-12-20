@@ -67,7 +67,7 @@ pub unsafe fn SplitArgs(ret: *mut vector_string, text: *const string) {
     core::mem::forget(_out);
 }
 
-// A stack rule: if one of `frames` occurs in the crash output, try `args`.
+/// A stack rule: if one of `frames` occurs in the crash output, try `args`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Rule {
@@ -190,8 +190,8 @@ pub unsafe fn RulesJson(ret: *mut string, rules: *const vector_Rule) {
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, out, c"]".as_ptr());
 }
 
-// The session's flags with a new --random-seed (appended if absent), then
-// the candidate's flags, then --stress-runs.
+/// The session's flags with a new --random-seed (appended if absent), then
+/// the candidate's flags, then --stress-runs.
 pub unsafe fn ProcessArgs(
     ret: *mut vector_string,
     base: *const vector_string,
@@ -228,7 +228,7 @@ pub unsafe fn ProcessArgs(
     {
         rt::local!(range_2, vector_string);
         SplitArgs(range_2, extra);
-        let ___range2 = rt::guard(range_2);
+        let _range_2 = rt::guard(range_2);
         for arg in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
             vector_string::__Cr_push_back_string_ref_206d1(ret, arg);
         }
@@ -827,7 +827,7 @@ impl FlagsStrategy {
                 }
             }
         }
-        vector_string::__Cr_emplace_back_1088_e8fc2(&raw mut candidates);
+        vector_string::__Cr_emplace_back_1091_e8fc2(&raw mut candidates);
         let loops = StressRunsFor((*request).exec_time_us, (*this).s_.loop_time_sec, (*this).s_.max_loops);
         let budget_us: usize = rt::f64_to_usize((*this).s_.budget_sec * 1e6);
         rt::local!(tried, string);
@@ -976,7 +976,7 @@ impl FlagsStrategy {
         (*ret).time_sec = Stopwatch::ElapsedUs(&raw const clock) as f64 / 1e6;
         string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).note, tried);
         if (*ret).amplified {
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).program, wrapped);
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).program, wrapped); // empty if the program did not change
         }
         Log(
             log_level::kInfo,
@@ -1059,12 +1059,17 @@ impl FlagsStrategy_Amplify_Lambda {
     }
 }
 
+/// The --stress-runs count for one process: about loop_time_sec of runs,
+/// between 2 and max_loops.
 pub unsafe fn StressRunsFor(exec_time_us: usize, loop_time_sec: f64, max_loops: i32) -> i32 {
     let one: f64 = rt::max(exec_time_us as f64, 1000.0f64);
     let n = loop_time_sec * 1e6 / one;
     rt::f64_to_i32(*clamp_f64(&raw const n, &2.0, &(max_loops as f64)))
 }
 
+/// `program` with its statements inside try { ... } catch (e) {} (a directive
+/// prologue stays in front), so that an uncaught exception does not end a
+/// --stress-runs loop. Empty if the program does not parse or is empty.
 pub unsafe fn WrapInTry(ret: *mut string, program: *const string) {
     rt::local!(error, ParseError);
     ParseError::ctor(error);
@@ -1092,7 +1097,7 @@ pub unsafe fn WrapInTry(ret: *mut string, program: *const string) {
             && !expression.is_null()
             && (*expression).is_directive
         {
-            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(&raw mut head, statement);
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(&raw mut head, statement); // the directive prologue stays in front
         } else {
             __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(&raw mut body, statement);
         }
@@ -1129,6 +1134,8 @@ pub unsafe fn WrapInTry(ret: *mut string, program: *const string) {
     Print(ret, root as *const Node, &PrintOptions::new());
 }
 
+/// Builds a strategy from its name and params; nullptr with a message if the
+/// name or a parameter is unknown or out of range.
 pub unsafe fn CreateAmplifyStrategy(
     name: basic_string_view<i8, char_traits_i8>,
     params: *const JsonValue,
@@ -1222,17 +1229,40 @@ pub unsafe fn AmplifyStrategies(ret: *mut vector_AmplifyStrategyInfo) {
     }
 }
 
-// One crash to amplify.
+// Crash amplification (DESIGN.md 5.8). Some crashes do not reproduce in a
+// fresh target because they depend on timing: a profiler signal, a concurrent
+// compile, a GC at a particular moment. The amplify step searches for a plain
+// d8 command line that reproduces such a crash reliably, for example extra
+// flags plus --stress-runs=K, which runs the script K times in one process.
+// ClusterFuzz accepts a testcase together with its d8 flags, so an amplified
+// crash can be uploaded. If the program throws an uncaught exception, the
+// step wraps its statements in try/catch (param `wrap`), because d8 ends the
+// --stress-runs loop at the first uncaught exception.
+//
+// Strategies (registry, configured with {"amplify": {"strategy": NAME,
+// "params": {...}}}):
+//   none   the step is off.
+//   flags  candidates from stack rules, then the plain loop (default).
+
+/// One crash to amplify.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AmplifyRequest {
+    /// executable, args (with the session's flags), extra env
     pub target: TargetOptions,
+    /// the crashing program, without the prelude
     pub program: string,
+    /// put in front of the program (empty: none)
     pub prelude: string,
+    /// where to write the script for the plain runs
     pub script_path: string,
+    /// the crash to reproduce
     pub signature: CrashSignature,
+    /// of the original crash (stack frames for the rules)
     pub stderr_text: string,
+    /// the longest execution seen for this program
     pub exec_time_us: usize,
+    /// optional: true when the fuzzer stops
     pub stopping: __Cr_function_7c2b3<bool>,
 }
 
@@ -1270,15 +1300,20 @@ impl AmplifyRequest {
 #[derive(Clone, Copy)]
 pub struct AmplifyResult {
     pub amplified: bool,
+    /// extra d8 flags that reproduce it, with --stress-runs=K
     pub args: string,
+    /// crashes with the same signature, best candidate
     pub hits: i32,
+    /// processes run for the best candidate
     pub processes: i32,
+    /// all processes of the search
     pub total_processes: i32,
     pub time_sec: f64,
+    /// one line: what was tried
     pub note: string,
-    // Set if the step changed the program: its statements wrapped in
-    // try/catch, because an uncaught exception ends the --stress-runs loop.
-    // The args reproduce this program, not the original.
+    /// Set if the step changed the program: its statements wrapped in
+    /// try/catch, because an uncaught exception ends the --stress-runs loop.
+    /// The args reproduce this program, not the original.
     pub program: string,
 }
 
@@ -1361,12 +1396,12 @@ impl AmplifyStrategy {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // How many times the step may run for one signature in one session.
+    /// How many times the step may run for one signature in one session.
     #[inline]
     pub unsafe fn per_signature(this: *const Self) -> i32 { 1 }
 }
 
-// Name, parameters and documentation of every strategy, for --help-config.
+/// Name, parameters and documentation of every strategy, for --help-config.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AmplifyStrategyInfo {

@@ -19,6 +19,8 @@ pub struct temporal_rs_RelativeTo {
 impl temporal_rs_RelativeTo {
     #[inline]
     pub unsafe fn AsFFI(self) -> capi_RelativeTo {
+        // .date =
+        // .zoned =
         capi_RelativeTo {
             date: if !self.date.is_null() {
                 crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::AsFFI(self.date)

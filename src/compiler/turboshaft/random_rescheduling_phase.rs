@@ -175,17 +175,22 @@ impl ReschedulingReducer_60b4 {
         V::<None_>::Invalid()
     }
 
-    // We want to prevent automatically inlining blocks, because those blocks
-    // would evade the rescheduling.
+    /// We want to prevent automatically inlining blocks, because those blocks
+    /// would evade the rescheduling.
     #[inline]
     pub unsafe fn CanAutoInlineBlocksWithSinglePredecessor(this: *const Self) -> bool { false }
 }
 
 pub type ReschedulingReducer_60b4_OpState = i32;
 pub mod rescheduling_reducer_60b4_op_state {
+    /// This operation is not yet emitted and not yet ready to do so.
     pub const kPending: i32 = 0;
+    /// This operation is not yet emitted but is ready to be emitted.
     pub const kReady: i32 = 1;
+    /// This operation has a fixed location and will be handled
+    /// specially (e.g. block terminators and Phis).
     pub const kFixed: i32 = 2;
+    /// This operation has been emitted.
     pub const kScheduled: i32 = 3;
 }
 
@@ -671,6 +676,7 @@ impl RandomRescheduler {
                                 index,
                             ) = rescheduling_reducer_60b4_op_state::kReady;
                         }
+                        // If this was ready before, it should still be.
                         rt::check!(
                             Self::IsReady(this, index, op, produced_effects),
                             V8_Fatal,

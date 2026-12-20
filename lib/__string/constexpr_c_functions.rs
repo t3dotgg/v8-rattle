@@ -17,9 +17,9 @@ pub unsafe fn __constexpr_strlen(__str: *const i8) -> usize {
     rt::strlen(__str)
 }
 
-// Because of __is_trivially_equality_comparable_v we know that comparing the object representations is equivalent
-// to a std::memcmp(...) == 0. Since we have multiple objects contiguously in memory, we can call memcmp once instead
-// of invoking it on every object individually.
+/// Because of __is_trivially_equality_comparable_v we know that comparing the object representations is equivalent
+/// to a std::memcmp(...) == 0. Since we have multiple objects contiguously in memory, we can call memcmp once instead
+/// of invoking it on every object individually.
 #[inline]
 pub unsafe fn __constexpr_memcmp_equal<_Tp: Copy>(__lhs: *const _Tp, __rhs: *const _Tp, __n: __element_count) -> bool {
     let count = __n;

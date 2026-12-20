@@ -20,9 +20,13 @@ pub struct time_point<_Clock, _Duration> {
 }
 
 impl<_Clock: Copy, const N: isize> time_point<_Clock, duration<i64, ratio<1, N>>> {
+    // observer
+
     #[inline]
     pub unsafe fn time_since_epoch(self) -> duration<i64, ratio<1, N>> { self.__d_ }
 }
+
+// duration operator-(time_point x, time_point y);
 
 #[inline]
 pub unsafe fn op_sub<_Clock: Copy, const N: isize>(

@@ -48,8 +48,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Function that takes a number of pointer-sized integer arguments, calculates a
-// weighted sum of them and returns it.
+/// Function that takes a number of pointer-sized integer arguments, calculates a
+/// weighted sum of them and returns it.
 pub unsafe fn BuildCallee(isolate: *mut Isolate, call_descriptor: *mut CallDescriptor) -> Handle<Code> {
     rt::local!(tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_CallDescriptor_ptr(tester, isolate, call_descriptor, c"callee".as_ptr());
@@ -74,8 +74,8 @@ pub unsafe fn BuildCallee(isolate: *mut Isolate, call_descriptor: *mut CallDescr
     CodeAssemblerTester::GenerateCodeCloseAndEscape(tester)
 }
 
-// Function that tail-calls another function with a number of pointer-sized
-// integer arguments.
+/// Function that tail-calls another function with a number of pointer-sized
+/// integer arguments.
 pub unsafe fn BuildCaller(
     isolate: *mut Isolate,
     call_descriptor: *mut CallDescriptor,
@@ -111,7 +111,7 @@ pub unsafe fn BuildCaller(
     CodeAssemblerTester::GenerateCodeCloseAndEscape(tester)
 }
 
-// Setup function, which calls "caller".
+/// Setup function, which calls "caller".
 pub unsafe fn BuildSetupFunction(
     isolate: *mut Isolate,
     caller_descriptor: *mut CallDescriptor,
@@ -163,14 +163,21 @@ pub unsafe fn CreateDescriptorForStackArguments(zone: *mut Zone, param_slots: i3
         &raw mut locations,
         LinkageLocation::ForRegister(kReturnRegister0.base.code() as i32, MachineType::IntPtr()),
     );
-    let mut i: i32 = 0;
-    while i < param_slots {
+    for i in 0..param_slots {
         SignatureBuilder_8166::AddParam_LinkageLocation(
             &raw mut locations,
             LinkageLocation::ForCallerFrameSlot(i.wrapping_sub(param_slots), MachineType::IntPtr()),
         );
-        i = i.wrapping_add(1);
     }
+    // kind
+    // tag
+    // target MachineType
+    // target location
+    // location_sig
+    // stack parameter slots
+    // callee-saved registers
+    // callee-saved fp
+    // flags
     Zone::New_CallDescriptor(
         zone,
         CallDescriptor::kCallCodeObject,
@@ -179,7 +186,7 @@ pub unsafe fn CreateDescriptorForStackArguments(zone: *mut Zone, param_slots: i3
         LinkageLocation::ForAnyRegister(MachineType::AnyTagged()),
         SignatureBuilder_8166::Get(&raw const locations),
         param_slots as usize,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         kNoCalleeSaved,
         kNoCalleeSavedFp,
         Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
@@ -236,8 +243,8 @@ impl RunTailCallsTest {
         TestWithContextAndZone::internal_dtor_1aaf9(this as *mut TestWithContextAndZone);
     }
 
-    // Test a tail call from a caller with n parameters to a callee with m
-    // parameters. All parameters are pointer-sized.
+    /// Test a tail call from a caller with n parameters to a callee with m
+    /// parameters. All parameters are pointer-sized.
     #[inline]
     pub unsafe fn TestHelper(this: *mut Self, n: i32, m: i32) {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(

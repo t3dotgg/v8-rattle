@@ -8,7 +8,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/CPP/utility/in_place.h
 
-// in_place
+/// in_place
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct in_place_t {

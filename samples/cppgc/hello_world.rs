@@ -24,8 +24,11 @@ use crate::samples::copies::lib::__memory::shared_ptr::make_shared_DefaultPlatfo
 use crate::src::heap::cppgc_internal::platform::{InitializeProcess, ShutdownProcess};
 
 // *
-// Simple string rope to illustrate allocation and garbage collection below.
-// The rope keeps the next parts alive via regular managed reference.
+// This sample program shows how to set up a stand-alone cppgc heap.
+
+/// *
+/// Simple string rope to illustrate allocation and garbage collection below.
+/// The rope keeps the next parts alive via regular managed reference.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Rope {

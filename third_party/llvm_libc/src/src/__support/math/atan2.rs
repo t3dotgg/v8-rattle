@@ -18,6 +18,59 @@ use crate::third_party::llvm_libc::src::src::__support::math::atan_utils::{ATAN_
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
+// There are several range reduction steps we can take for atan2(y, x) as
+// follow:
+
+// * Range reduction 1: signness
+// atan2(y, x) will return a number between -PI and PI representing the angle
+// forming by the 0x axis and the vector (x, y) on the 0xy-plane.
+// In particular, we have that:
+//   atan2(y, x) = atan( y/x )         if x >= 0 and y >= 0 (I-quadrant)
+//               = pi + atan( y/x )    if x < 0 and y >= 0  (II-quadrant)
+//               = -pi + atan( y/x )   if x < 0 and y < 0   (III-quadrant)
+//               = atan( y/x )         if x >= 0 and y < 0  (IV-quadrant)
+// Since atan function is odd, we can use the formula:
+//   atan(-u) = -atan(u)
+// to adjust the above conditions a bit further:
+//   atan2(y, x) = atan( |y|/|x| )         if x >= 0 and y >= 0 (I-quadrant)
+//               = pi - atan( |y|/|x| )    if x < 0 and y >= 0  (II-quadrant)
+//               = -pi + atan( |y|/|x| )   if x < 0 and y < 0   (III-quadrant)
+//               = -atan( |y|/|x| )        if x >= 0 and y < 0  (IV-quadrant)
+// Which can be simplified to:
+//   atan2(y, x) = sign(y) * atan( |y|/|x| )             if x >= 0
+//               = sign(y) * (pi - atan( |y|/|x| ))      if x < 0
+
+// * Range reduction 2: reciprocal
+// Now that the argument inside atan is positive, we can use the formula:
+//   atan(1/x) = pi/2 - atan(x)
+// to make the argument inside atan <= 1 as follow:
+//   atan2(y, x) = sign(y) * atan( |y|/|x|)            if 0 <= |y| <= x
+//               = sign(y) * (pi/2 - atan( |x|/|y| )   if 0 <= x < |y|
+//               = sign(y) * (pi - atan( |y|/|x| ))    if 0 <= |y| <= -x
+//               = sign(y) * (pi/2 + atan( |x|/|y| ))  if 0 <= -x < |y|
+
+// * Range reduction 3: look up table.
+// After the previous two range reduction steps, we reduce the problem to
+// compute atan(u) with 0 <= u <= 1, or to be precise:
+//   atan( n / d ) where n = min(|x|, |y|) and d = max(|x|, |y|).
+// An accurate polynomial approximation for the whole [0, 1] input range will
+// require a very large degree.  To make it more efficient, we reduce the input
+// range further by finding an integer idx such that:
+//   | n/d - idx/64 | <= 1/128.
+// In particular,
+//   idx := round(2^6 * n/d)
+// Then for the fast pass, we find a polynomial approximation for:
+//   atan( n/d ) ~ atan( idx/64 ) + (n/d - idx/64) * Q(n/d - idx/64)
+// For the accurate pass, we use the addition formula:
+//   atan( n/d ) - atan( idx/64 ) = atan( (n/d - idx/64)/(1 + (n*idx)/(64*d)) )
+//                                = atan( (n - d*(idx/64))/(d + n*(idx/64)) )
+// And for the fast pass, we use degree-9 Taylor polynomial to compute the RHS:
+//   atan(u) ~ P(u) = u - u^3/3 + u^5/5 - u^7/7 + u^9/9
+// with absolute errors bounded by:
+//   |atan(u) - P(u)| < |u|^11 / 11 < 2^-80
+// and relative errors bounded by:
+//   |(atan(u) - P(u)) / P(u)| < u^10 / 11 < 2^-73.
+
 #[inline]
 pub unsafe fn atan2(y: f64, x: f64) -> f64 {
     // Adjustment for constant term:
@@ -132,8 +185,8 @@ pub unsafe fn atan2(y: f64, x: f64) -> f64 {
 
 pub static atan2_IS_NEG: rt::Const<[f64; 2]> = rt::Const::new([1.0, -1.0]);
 
-// Adjustment for constant term:
-//   CONST_ADJ[x_sign][y_sign][recip]
+/// Adjustment for constant term:
+///   CONST_ADJ[x_sign][y_sign][recip]
 pub static atan2_CONST_ADJ: rt::Const<[[[NumberPair_f64; 2]; 2]; 2]> = rt::Const::new([
     [
         [NumberPair_f64 { lo: 0.0, hi: 0.0 }, NumberPair_f64 { lo: -6.123233995736766e-17, hi: -1.5707963267948966 }],
@@ -151,12 +204,12 @@ pub static atan2_CONST_ADJ: rt::Const<[[[NumberPair_f64; 2]; 2]; 2]> = rt::Const
     ],
 ]);
 
-// Exceptional cases:
-//   EXCEPT[y_except][x_except][x_is_neg]
-// with x_except & y_except:
-//   0: zero
-//   1: finite, non-zero
-//   2: infinity
+/// Exceptional cases:
+///   EXCEPT[y_except][x_except][x_is_neg]
+/// with x_except & y_except:
+///   0: zero
+///   1: finite, non-zero
+///   2: infinity
 pub static atan2_EXCEPTS: rt::Const<[[[NumberPair_f64; 2]; 3]; 3]> = rt::Const::new([
     [
         [NumberPair_f64 { lo: 0.0, hi: 0.0 }, NumberPair_f64 { lo: 1.2246467991473532e-16, hi: 3.141592653589793 }],

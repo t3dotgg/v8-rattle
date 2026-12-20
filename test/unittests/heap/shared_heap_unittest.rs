@@ -1545,7 +1545,7 @@ impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
     }
 }
 
-// Use random bytes here since we don't ever run the bytecode.
+/// Use random bytes here since we don't ever run the bytecode.
 pub static SharedHeapTest_TrustedToSharedTrustedPointer_Test_TestBody_kRawBytes: rt::Const<[u8; 4]> =
     rt::Const::new([1, 2, 3, 4]);
 
@@ -1692,7 +1692,7 @@ impl TrustedToSharedTrustedPointerOnClient_Run_Lambda {
     }
 }
 
-// Use random bytes here since we don't ever run the bytecode.
+/// Use random bytes here since we don't ever run the bytecode.
 pub static TrustedToSharedTrustedPointerOnClient_Run_Lambda_call_kRawBytes: rt::Const<[u8; 4]> =
     rt::Const::new([1, 2, 3, 4]);
 
@@ -2573,6 +2573,38 @@ impl SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda {
     }
 }
 
+// *
+// The following two classes implement a recurring pattern for testing the
+// shared heap: two isolates (main and client), used respectively by the main
+// thread and a concurrent thread, that execute arbitrary fragments of code
+// (shown below in angular brackets) and synchronize in the following way
+// using parked semaphores:
+//
+//     main thread                    concurrent thread
+// ---------------------------------------------------------------
+//       <SETUP>
+//          |
+//     start thread ----------\
+//          |                  \---------> <SETUP>
+//          |                                 |
+//          |                  /-------- signal ready
+//    wait for ready <--------/               |
+//      <EXECUTE>                             |
+//    signal execute ---------\               |
+//          |                  \-----> wait for execute
+//          |                             <EXECUTE>
+//          |                  /------ signal complete
+//   wait for complete <------/               |
+//          |                                 |
+//     <COMPLETE>                        <COMPLETE>
+//          |                  /----------- exit
+//     join thread <----------/
+//     <TEARDOWN>
+//
+// Both threads allocate an arbitrary state object on their stack, which
+// may contain information that is shared between the executed fragments
+// of code.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentThread<State> {
@@ -2829,28 +2861,28 @@ impl<State: Copy> ConcurrentThread<State> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedHeapTestBase<State, const wait_while_parked: bool> {
+pub struct SharedHeapTestBase<State, const WAIT_WHILE_PARKED: bool> {
     pub base: TestJSSharedMemoryWithNativeContext,
     pub state_: *mut State,
     pub thread_: __Cr_unique_ptr_3dab3<ConcurrentThread<State>, __Cr_default_delete_b7b17<ConcurrentThread<State>>>,
     pub sema_ready_: Semaphore,
     pub sema_execute_start_: Semaphore,
     pub sema_execute_complete_: Semaphore,
-    pub setup_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>)>,
-    pub execute_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>)>,
-    pub complete_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>)>,
-    pub teardown_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>)>,
+    pub setup_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>)>,
+    pub execute_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>)>,
+    pub complete_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>)>,
+    pub teardown_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedHeapTestBase_vtable<State, const wait_while_parked: bool> {
-    pub destroy: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
-    pub delete: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
-    pub SetUp: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
-    pub TearDown: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
-    pub TestBody: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
-    pub Setup: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SharedHeapTestBase_vtable<State, const WAIT_WHILE_PARKED: bool> {
+    pub destroy: unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>),
+    pub delete: unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>),
+    pub SetUp: unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>),
+    pub TearDown: unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>),
+    pub TestBody: unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>),
+    pub Setup: unsafe fn(*mut SharedHeapTestBase<State, WAIT_WHILE_PARKED>) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
 pub static SharedHeapTestStateWithHandleUnparked_VTABLE: rt::Const<(
@@ -3061,7 +3093,7 @@ impl SharedHeapTestBase<StateWithRawPointer, true> {
     }
 }
 
-impl<const wait_while_parked: bool> SharedHeapTestBase<StateWithHandle, wait_while_parked> {
+impl<const WAIT_WHILE_PARKED: bool> SharedHeapTestBase<StateWithHandle, WAIT_WHILE_PARKED> {
     #[inline]
     pub unsafe fn local_Interact_c6365(this: *mut Self) {
         // Allocate the state on the stack, so that handles, direct handles or raw
@@ -3097,7 +3129,7 @@ impl<const wait_while_parked: bool> SharedHeapTestBase<StateWithHandle, wait_whi
     }
 }
 
-impl<const wait_while_parked: bool> SharedHeapTestBase<StateWithRawPointer, wait_while_parked> {
+impl<const WAIT_WHILE_PARKED: bool> SharedHeapTestBase<StateWithRawPointer, WAIT_WHILE_PARKED> {
     #[inline]
     pub unsafe fn local_Interact_5d8a5(this: *mut Self) {
         // Allocate the state on the stack, so that handles, direct handles or raw
@@ -3133,7 +3165,7 @@ impl<const wait_while_parked: bool> SharedHeapTestBase<StateWithRawPointer, wait
     }
 }
 
-impl<State: Copy, const wait_while_parked: bool> SharedHeapTestBase<State, wait_while_parked> {
+impl<State: Copy, const WAIT_WHILE_PARKED: bool> SharedHeapTestBase<State, WAIT_WHILE_PARKED> {
     #[inline]
     pub unsafe fn thread(this: *const Self) -> *mut ConcurrentThread<State> { (*this).thread_.get() }
 
@@ -3160,6 +3192,8 @@ impl<State: Copy, const wait_while_parked: bool> SharedHeapTestBase<State, wait_
         (*this).teardown_callback_ = callback;
     }
 }
+
+// Testing the shared heap using ordinary (indirect) handles.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3191,7 +3225,7 @@ impl StateWithHandle {
     }
 }
 
-pub unsafe fn AllocateWithHandle<const N: u32, const allocation: u8>(
+pub unsafe fn AllocateWithHandle<const N: u32, const ALLOCATION: u8>(
     mut isolate: *mut Isolate,
     state: *mut StateWithHandle,
 ) {
@@ -3201,7 +3235,7 @@ pub unsafe fn AllocateWithHandle<const N: u32, const allocation: u8>(
     (*state).handle = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         N,
-        allocation,
+        ALLOCATION,
         AllocationHint::new(),
     );
     let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
@@ -3895,7 +3929,7 @@ pub unsafe fn ToEachTheirOwnWithHandle_b614(test: *mut SharedHeapTestBase<StateW
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_Lambda_753<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithHandle_Lambda_753<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -4032,12 +4066,12 @@ impl ToEachTheirOwnWithHandle_22b2_Lambda_753 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
-        AllocateWithHandle::<10, allocation>(
+        AllocateWithHandle::<10, ALLOCATION>(
             WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
                 test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
             ),
@@ -4144,7 +4178,7 @@ impl ToEachTheirOwnWithHandle_b614_Lambda_753 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_Lambda_757<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithHandle_Lambda_757<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -4281,12 +4315,12 @@ impl ToEachTheirOwnWithHandle_e770_Lambda_757 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithHandle>) {
-        AllocateWithHandle::<20, allocation>(
+        AllocateWithHandle::<20, ALLOCATION>(
             ConcurrentThread::<StateWithHandle>::i_client_isolate(thread),
             ConcurrentThread::<StateWithHandle>::state(thread),
         );
@@ -4391,7 +4425,7 @@ impl ToEachTheirOwnWithHandle_35b3_Lambda_757 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_Lambda_763<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithHandle_Lambda_763<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -4528,13 +4562,13 @@ impl ToEachTheirOwnWithHandle_71bc_Lambda_763 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
         InvokeGC(
-            space,
+            SPACE,
             WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
                 test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
             ),
@@ -4640,7 +4674,7 @@ impl ToEachTheirOwnWithHandle_44c1_Lambda_763 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_Lambda_766<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithHandle_Lambda_766<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -4777,12 +4811,12 @@ impl ToEachTheirOwnWithHandle_71bc_Lambda_766 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithHandle>) {
-        InvokeGC(space, ConcurrentThread::<StateWithHandle>::i_client_isolate(thread));
+        InvokeGC(SPACE, ConcurrentThread::<StateWithHandle>::i_client_isolate(thread));
     }
 }
 
@@ -4884,7 +4918,7 @@ impl ToEachTheirOwnWithHandle_ff69_Lambda_766 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_Lambda_768<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithHandle_Lambda_768<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -5021,11 +5055,12 @@ impl ToEachTheirOwnWithHandle_e770_Lambda_768 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
+        // The handle should keep the fixed array from being reclaimed.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -5166,7 +5201,7 @@ impl ToEachTheirOwnWithHandle_ed4b_Lambda_768 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_Lambda_773<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithHandle_Lambda_773<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -5303,11 +5338,12 @@ impl ToEachTheirOwnWithHandle_96be_Lambda_773 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithHandle>) {
+        // The handle should keep the fixed array from being reclaimed.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -5349,8 +5385,8 @@ impl<const N: bool, const allocation: u8, const space: u32>
         }
         __Cr___optional_destruct_base_85709::<HandleScope>::__Cr_reset_39bc5(
             &raw mut (*ConcurrentThread::<StateWithHandle>::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(space, ConcurrentThread::<StateWithHandle>::i_client_isolate(thread));
+        ); // Deallocate the handle scope.
+        InvokeGC(SPACE, ConcurrentThread::<StateWithHandle>::i_client_isolate(thread));
     }
 }
 
@@ -5452,7 +5488,7 @@ impl ToEachTheirOwnWithHandle_ff69_Lambda_773 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_Lambda_780<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithHandle_Lambda_780<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -5589,16 +5625,16 @@ impl ToEachTheirOwnWithHandle_d1ce_Lambda_780 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
         __Cr___optional_destruct_base_85709::<HandleScope>::__Cr_reset_39bc5(
             &raw mut (*SharedHeapTestBase::<StateWithHandle, N>::state(test)).scope.base.base.base.base.base.base,
-        );
+        ); // Deallocate the handle scope.
         InvokeGC(
-            space,
+            SPACE,
             WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
                 test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
             ),
@@ -7058,6 +7094,9 @@ impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test {
     }
 }
 
+// Testing the shared heap using raw pointers.
+// This works only with conservative stack scanning.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StateWithRawPointer {
@@ -7078,7 +7117,7 @@ impl StateWithRawPointer {
     pub unsafe fn dtor(this: *mut Self) { Global::<crate::include::v8_data::FixedArray>::dtor(&raw mut (*this).weak); }
 }
 
-pub unsafe fn AllocateWithRawPointer<const N: u32, const allocation: u8>(
+pub unsafe fn AllocateWithRawPointer<const N: u32, const ALLOCATION: u8>(
     isolate: *mut Isolate,
     state: *mut StateWithRawPointer,
 ) {
@@ -7088,7 +7127,7 @@ pub unsafe fn AllocateWithRawPointer<const N: u32, const allocation: u8>(
         FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             N,
-            allocation,
+            ALLOCATION,
             AllocationHint::new(),
         ),
     );
@@ -7728,7 +7767,7 @@ pub unsafe fn ToEachTheirOwnWithRawPointer_1487(test: *mut SharedHeapTestBase<St
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_Lambda_831<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_831<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -7865,12 +7904,12 @@ impl ToEachTheirOwnWithRawPointer_7745_Lambda_831 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
-        AllocateWithRawPointer::<10, allocation>(
+        AllocateWithRawPointer::<10, ALLOCATION>(
             WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
                 test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
             ),
@@ -7977,7 +8016,7 @@ impl ToEachTheirOwnWithRawPointer_1487_Lambda_831 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_Lambda_836<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_836<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -8114,12 +8153,12 @@ impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_836 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithRawPointer>) {
-        AllocateWithRawPointer::<20, allocation>(
+        AllocateWithRawPointer::<20, ALLOCATION>(
             ConcurrentThread::<StateWithRawPointer>::i_client_isolate(thread),
             ConcurrentThread::<StateWithRawPointer>::state(thread),
         );
@@ -8224,7 +8263,7 @@ impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_836 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_Lambda_842<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_842<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -8361,13 +8400,13 @@ impl ToEachTheirOwnWithRawPointer_0279_Lambda_842 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
         InvokeGC(
-            space,
+            SPACE,
             WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
                 test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
             ),
@@ -8473,7 +8512,7 @@ impl ToEachTheirOwnWithRawPointer_1487_Lambda_842 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_Lambda_845<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_845<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -8610,12 +8649,12 @@ impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_845 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithRawPointer>) {
-        InvokeGC(space, ConcurrentThread::<StateWithRawPointer>::i_client_isolate(thread));
+        InvokeGC(SPACE, ConcurrentThread::<StateWithRawPointer>::i_client_isolate(thread));
     }
 }
 
@@ -8717,7 +8756,7 @@ impl ToEachTheirOwnWithRawPointer_1487_Lambda_845 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_Lambda_847<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_847<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -8854,11 +8893,13 @@ impl ToEachTheirOwnWithRawPointer_7745_Lambda_847 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
+        // With conservative stack scanning, the raw pointer should keep the fixed
+        // array from being reclaimed.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -8999,7 +9040,7 @@ impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_847 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_Lambda_853<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_853<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -9136,11 +9177,13 @@ impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_853 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithRawPointer>) {
+        // With conservative stack scanning, the raw pointer should keep the fixed
+        // array from being reclaimed.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -9180,7 +9223,7 @@ impl<const N: bool, const allocation: u8, const space: u32>
                 }
             }
         }
-        InvokeGC(space, ConcurrentThread::<StateWithRawPointer>::i_client_isolate(thread));
+        InvokeGC(SPACE, ConcurrentThread::<StateWithRawPointer>::i_client_isolate(thread));
     }
 }
 
@@ -9282,7 +9325,7 @@ impl ToEachTheirOwnWithRawPointer_9e55_Lambda_853 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_Lambda_861<TestType, const allocation: u8, const space: u32> {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_861<TestType, const ALLOCATION: u8, const SPACE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TestType>,
 }
@@ -9419,13 +9462,13 @@ impl ToEachTheirOwnWithRawPointer_e081_Lambda_861 {
     }
 }
 
-impl<const N: bool, const allocation: u8, const space: u32>
-    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, N>, ALLOCATION, SPACE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
         InvokeGC(
-            space,
+            SPACE,
             WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
                 test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
             ),
@@ -11266,6 +11309,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
             0,
         );
         slot.store(Tagged_Object::new_TaggedImpl_1_usize((*this).raw_value.base.base));
+        // Assert that object and value are still unmarked before the write barrier.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -11355,6 +11399,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
             slot,
             slot.base.internal_op_add_u32_const_c2153(1),
         );
+        // The range write barrier should unconditionally mark the value.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -11399,14 +11444,14 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
     }
 }
 
-// The index the shared rtts array is grown to up front, and the larger one the
-// blocking thread asks for so that it has to grow the array again.
+/// The index the shared rtts array is grown to up front, and the larger one the
+/// blocking thread asks for so that it has to grow the array again.
 pub const kPreparedTypeIndex: u32 = 8;
 
 pub const kBlockingTypeIndex: u32 = 4096;
 
-// Runs into wasm_shared_canonical_types_mutex_ through production code, while
-// the main thread holds it.
+/// Runs into wasm_shared_canonical_types_mutex_ through production code, while
+/// the main thread holds it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrepareSharedCanonicalTypeThread {
@@ -11491,9 +11536,9 @@ impl PrepareSharedCanonicalTypeThread_Run_Lambda {
     }
 }
 
-// Fails the process if the interaction below does not finish. The deadlocked
-// threads cannot report anything themselves, and a hung test would otherwise
-// only be caught by the test runner's global timeout.
+/// Fails the process if the interaction below does not finish. The deadlocked
+/// threads cannot report anything themselves, and a hung test would otherwise
+/// only be caught by the test runner's global timeout.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadlockWatchdogThread {
@@ -11551,6 +11596,11 @@ impl DeadlockWatchdogThread {
     }
 }
 
+/// Regression test for b/538572369: wasm_shared_canonical_types_mutex_ is held
+/// across shared-heap allocations in PrepareForCanonicalTypeId and
+/// CreateMapForType, so it has to be acquired in a parked state. A client
+/// isolate blocked on it without parking never reaches the safepoint that a
+/// concurrent shared GC waits for, and both threads hang.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
@@ -11595,6 +11645,11 @@ impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for b/538572369: wasm_shared_canonical_types_mutex_ is held
+        // across shared-heap allocations in PrepareForCanonicalTypeId and
+        // CreateMapForType, so it has to be acquired in a parked state. A client
+        // isolate blocked on it without parking never reaches the safepoint that a
+        // concurrent shared GC waits for, and both threads hang.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

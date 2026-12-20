@@ -2900,7 +2900,11 @@ impl WasmFullDecoder_c1a8 {
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
                 Self::wasm_Push_ValueType_11db1(this, field_type.Unpacked());
-                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&struct_obj.type_.base.is_shared()) {}
+                if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&struct_obj.type_.base.is_shared()) {
+                    // Emitting atomic operations for unshared types as well would require
+                    // aligning all i64 fields in them, potentially regressing memory
+                    // usage.
+                }
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
             kExprStructAtomicSet => {
@@ -3746,6 +3750,7 @@ impl WasmFullDecoder_c1a8 {
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             _ => {
+                // This path is only possible if we are validating.
                 WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
                     this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
                     c"invalid atomic opcode: 0x%x".as_ptr(),
@@ -3797,7 +3802,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn wasm_onFirstError_b9073(this: *mut Self) {
-        (*this).base.base.end_ = (*this).base.base.pc_;
+        (*this).base.base.end_ = (*this).base.base.pc_; // Terminate decoding loop.
         (*this).current_code_reachable_and_ok_ = false;
         if FlagValues::trace_wasm_decoder.to_bool() {
             PrintF(

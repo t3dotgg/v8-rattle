@@ -277,6 +277,7 @@ impl BranchEliminationTest_NestedBranchSameTrue_Test {
             ),
         );
         BranchEliminationTest::Reduce(this as *mut BranchEliminationTest);
+        // Outer branch should not be rewritten, the inner branch should be discarded.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -587,6 +588,7 @@ impl BranchEliminationTest_NestedBranchSameFalse_Test {
             ),
         );
         BranchEliminationTest::Reduce(this as *mut BranchEliminationTest);
+        // Outer branch should not be rewritten, the inner branch should be discarded.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -902,6 +904,7 @@ impl BranchEliminationTest_BranchAfterDiamond_Test {
             ),
         );
         BranchEliminationTest::Reduce(this as *mut BranchEliminationTest);
+        // The branch condition for branch2 should be a phi with constants.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1077,6 +1080,10 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // if (x) while (x) { return 2; } else { return 1; }
+        // should be rewritten to
+        // if (x) while (true) { return 2; } else { return 1; }
+
         let condition = GraphTest::Parameter(this as *mut GraphTest, 0);
         let outer_branch = TFGraph::NewNode_Node_ptr_Node_ptr(
             GraphTest::graph(this as *mut GraphTest),
@@ -1198,6 +1205,7 @@ impl BranchEliminationTest_BranchInsideLoopSame_Test {
             ),
         );
         BranchEliminationTest::Reduce(this as *mut BranchEliminationTest);
+        // Outer branch should not be rewritten, the inner branch should be discarded.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {

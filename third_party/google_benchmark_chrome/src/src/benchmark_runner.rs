@@ -61,7 +61,8 @@ pub const kMaxIterations: isize = 1000000000000;
 pub static kDefaultMinTime: rt::Late<f64> = rt::Late::zeroed();
 
 pub unsafe fn start_kDefaultMinTime() {
-    *kDefaultMinTime.start() = strtod(kDefaultMinTimeStr.p() as *const i8, std::ptr::null_mut::<*mut i8>());
+    *kDefaultMinTime.start() =
+        strtod(kDefaultMinTimeStr.p() as *const i8, /* p_end */ std::ptr::null_mut::<*mut i8>());
 }
 
 pub unsafe fn CreateRunReport(
@@ -125,8 +126,8 @@ pub unsafe fn CreateRunReport(
     core::mem::forget(_report);
 }
 
-// Execute one thread of benchmark b for the specified number of iterations.
-// Adds the stats collected for the thread into manager->results.
+/// Execute one thread of benchmark b for the specified number of iterations.
+/// Adds the stats collected for the thread into manager->results.
 pub unsafe fn RunInThread(
     b: *const BenchmarkInstance,
     iters: isize,
@@ -188,6 +189,8 @@ pub unsafe fn ComputeIters(b: *const BenchmarkInstance, iters_or_time: *const Be
     if BenchmarkInstance::iterations(b) != 0 {
         return BenchmarkInstance::iterations(b);
     }
+    // We've already concluded that this flag is currently used to pass
+    // iters but do a check here again anyway.
     GetNullLogInstance();
     (*iters_or_time).iters
 }
@@ -291,8 +294,11 @@ pub unsafe fn ParseBenchMinTime(value: *const string) -> BenchTimeType {
     }
     if *string::back_const(value) as u8 == b'x' {
         let mut p_end: *mut i8 = std::ptr::null_mut::<i8>();
+        // Reset errno before it's changed by strtol.
         *__errno_location() = 0;
         let num_iters = strtol(string::__Cr_c_str_const_e0295(value), &raw mut p_end, 10);
+        // After a valid parse, p_end should have been set to
+        // point to the 'x' suffix.
         op_shl::<45>(
             op_shl_string(
                 op_shl::<56>(
@@ -319,8 +325,11 @@ pub unsafe fn ParseBenchMinTime(value: *const string) -> BenchTimeType {
         );
     }
     let mut p_end: *mut i8 = std::ptr::null_mut::<i8>();
+    // Reset errno before it's changed by strtod.
     *__errno_location() = 0;
     let min_time = strtod(string::__Cr_c_str_const_e0295(value), &raw mut p_end);
+    // After a successful parse, p_end should point to the suffix 's',
+    // or the end of the string if the suffix was omitted.
     op_shl::<43>(
         op_shl_string(
             op_shl::<58>(
@@ -507,7 +516,7 @@ impl BenchmarkRunner_DoNIterations_Lambda {
             thread_idx,
             (*(*this).manager).get(),
             (*(*this).this_).perf_counters_measurement_ptr,
-            std::ptr::null_mut::<ProfilerManager>(),
+            /* profiler_manager= */ std::ptr::null_mut::<ProfilerManager>(),
         );
     }
 }
@@ -551,6 +560,7 @@ impl BenchmarkRunner {
             ),
             c"\n".as_ptr() as *const [i8; 2],
         );
+        // round up before conversion to integer.
         next_iters
     }
 
@@ -558,6 +568,11 @@ impl BenchmarkRunner {
         // Determine if this run should be reported;
         // Either it has run for a sufficient amount of time
         // or because an error was reported.
+        // Too many iterations already.
+        // The elapsed time is large enough.
+        // CPU time is specified but the elapsed real time greatly exceeds
+        // the minimum time.
+        // Note that user provided timers are except from this test.
         (*i).results.skipped_ != 0
             || *FLAGS_benchmark_dry_run.p()
             || (*i).iters >= kMaxIterations
@@ -630,7 +645,7 @@ impl BenchmarkRunner {
             0,
             manager.get(),
             (*this).perf_counters_measurement_ptr,
-            std::ptr::null_mut::<ProfilerManager>(),
+            /* profiler_manager= */ std::ptr::null_mut::<ProfilerManager>(),
         );
         let mut memory_result = MemoryManager_Result_::new();
         let this_3 = *memory_manager.p();
@@ -653,8 +668,8 @@ impl BenchmarkRunner {
             profile_iterations,
             0,
             manager.get(),
-            std::ptr::null_mut::<PerfCountersMeasurement>(),
-            *profiler_manager.p(),
+            /* perf_counters_measurement_ptr= */ std::ptr::null_mut::<PerfCountersMeasurement>(),
+            /* profiler_manager= */ *profiler_manager.p(),
         );
         unique_ptr_ThreadManager::reset_ThreadManager_ptr(&raw mut manager, std::ptr::null_mut::<ThreadManager>());
         BenchmarkInstance::Teardown((*this).b);
@@ -699,6 +714,9 @@ impl BenchmarkRunner {
             if results_are_significant {
                 break;
             }
+            // Nope, bad iteration. Let's re-estimate the hopefully-sufficient
+            // iteration count, and run the benchmark again...
+
             (*this).iters = Self::PredictNumItersNeeded(this, i);
         }
         // Produce memory measurements if requested.
@@ -825,7 +843,10 @@ pub struct BenchmarkRunner {
     pub has_explicit_iteration_count: bool,
     pub num_repetitions_done: i32,
     pub thread_runner: unique_ptr_ThreadRunnerBase,
+    /// preserved between repetitions!
     pub iters: isize,
+    // So only the first repetition has to find/calculate it,
+    // the other repetitions will just use that precomputed iteration count.
     pub perf_counters_measurement_ptr: *mut PerfCountersMeasurement,
 }
 

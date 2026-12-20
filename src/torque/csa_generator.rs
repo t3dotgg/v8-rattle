@@ -1902,6 +1902,9 @@ impl CSAGenerator {
                     });
                 }
             }
+            // Currently we don't support calling javascript builtins directly. If ever
+            // needed, supporting that should be as easy as generating a call to
+            // CodeStubAssembler::CallJSBuiltin here though.
             if vector_const_Type_ptr::empty(result_types) {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(
@@ -2945,6 +2948,8 @@ impl CSAGenerator {
         instruction: *const LoadReferenceInstruction,
         stack: *mut Stack<string>,
     ) {
+        // We should never load or store builtin pointers because the heap may be
+        // corrupted.
         rt::check!(
             !TypeBase::IsBuiltinPointerType((*instruction).type_ as *const TypeBase),
             V8_Fatal,
@@ -3033,6 +3038,8 @@ impl CSAGenerator {
         instruction: *const StoreReferenceInstruction,
         stack: *mut Stack<string>,
     ) {
+        // We should never load or store builtin pointers because the heap may be
+        // corrupted.
         rt::check!(
             !TypeBase::IsBuiltinPointerType((*instruction).type_ as *const TypeBase),
             V8_Fatal,
@@ -3538,7 +3545,6 @@ impl CSAGenerator {
         }
     }
 
-    // static
     pub unsafe fn EmitCSAValue(result: *mut VisitResult, values: *const Stack<string>, out: *mut ostream) {
         if !VisitResult::IsOnStack(result) {
             op_shl_i8_char_traits_i8_allocator_i8(out, VisitResult::constexpr_value(result));

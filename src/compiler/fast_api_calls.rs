@@ -154,6 +154,7 @@ impl FastApiCallBuilder {
         // Create the fast call
         let call = GraphAssembler::Call_CallDescriptor_ptr(Self::gasm(this), call_descriptor, inputs_size, inputs)
             .to_Node_ptr();
+        // Reset the CPU profiler target address.
         GraphAssembler::Store(
             Self::gasm(this),
             StoreRepresentation::new(MachineType::PointerRepresentation(), kNoWriteBarrier),
@@ -219,6 +220,8 @@ impl FastApiCallBuilder {
         GraphAssembler::MakeLabel(if_success, Self::gasm(this));
         rt::local!(if_error, GraphAssemblerLabel_0);
         GraphAssembler::MakeDeferredLabel(if_error, Self::gasm(this));
+        // Generate fast call.
+
         let kFastTargetAddressInputIndex: i32 = 0;
         let kFastTargetAddressInputCount: i32 = 1;
         let kEffectAndControlInputCount: i32 = 2;
@@ -286,7 +289,7 @@ impl FastApiCallBuilder {
                 (*this).initialize_options_,
                 stack_slot,
             );
-            SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Pointer());
+            SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Pointer()); // stack_slot
         }
         let call_descriptor = Linkage::GetSimplifiedCDescriptor(
             TFGraph::zone(Self::graph(this)),
@@ -346,6 +349,7 @@ impl FastApiCallBuilder {
         // the generated code might fail, in case e.g. a Smi was passed where
         // a JSObject was expected and an error must be thrown
         if GraphAssemblerLabel_0::IsUsed(if_error) {
+            // Generate direct slow call.
             GraphAssembler::Bind_0(Self::gasm(this), if_error);
             let slow_call_result = __Cr_function_7c2b3::<*mut Node>::call((*this).generate_slow_api_call_);
             GraphAssembler::Goto_Node_ptr(Self::gasm(this), &raw mut merge, slow_call_result);

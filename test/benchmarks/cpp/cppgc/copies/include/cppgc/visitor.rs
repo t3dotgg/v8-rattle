@@ -13,10 +13,10 @@ use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
 use crate::test_::benchmarks::cpp::cppgc::trace_perf::{GCedWithMixin, Holder};
 
 impl Visitor {
-    // *
-    // Trace method for Member.
-    //
-    // \param member Member reference retaining an object.
+    /// *
+    /// Trace method for Member.
+    ///
+    /// \param member Member reference retaining an object.
     #[inline]
     pub unsafe fn Trace_TreeNode(this: *mut Self, member: *const BasicMember_TreeNode_411a) {
         let value = BasicMember_TreeNode_411a::internal_GetAtomic_const_35b4d(member);

@@ -162,9 +162,9 @@ pub static kReproducerDirName: rt::Const<basic_string_view<i8, char_traits_i8>> 
         _of: std::marker::PhantomData,
     });
 
-// Returns a reproduction command for replaying
-// `configuration.crashing_input_to_reproduce` or `reproducer_path` from a
-// command line, using the `configuration.reproduction_command_template`.
+/// Returns a reproduction command for replaying
+/// `configuration.crashing_input_to_reproduce` or `reproducer_path` from a
+/// command line, using the `configuration.reproduction_command_template`.
 pub unsafe fn GetReproductionCommand(
     ret: *mut string,
     configuration: *const Configuration,
@@ -569,6 +569,7 @@ impl Runtime {
         }));
         let crash_metadata_path = getenv(c"FUZZTEST_CRASH_METADATA_PATH".as_ptr()) as *const i8;
         if !crash_metadata_path.is_null() {
+            // stack_frames
             {
                 let mut t_2 = rt::room!(Runtime_ctor_Lambda_244);
                 rt::temp!(t_1, AnyInvocable<Impl<CoreImpl_0_void_ce91>>);
@@ -630,7 +631,9 @@ impl Runtime_ctor_Lambda_244 {
 }
 
 impl Runtime {
-    // TODO(lszekeres): Return absl::StatusOr when WriteDataToDir returns StatusOr.
+    /// Returns the file path of the reproducer.
+    /// Returns empty string if no reproducer file is dumped.
+    /// TODO(lszekeres): Return absl::StatusOr when WriteDataToDir returns StatusOr.
     pub unsafe fn DumpReproducer(ret: *mut string, this: *const Self) {
         rt::local!(out_location, ReproducerOutputLocation);
         GetReproducerOutputLocation(out_location);
@@ -804,7 +807,8 @@ impl Runtime {
                 FuzzTest::test_name((*this).current_test_),
             );
             let printer = UntypedDomain::GetPrinter((*(*this).current_args_).domain);
-            GenericPrinter::PrintFormattedAggregateValue(&raw const printer, (*(*this).current_args_).corpus_value, out, print_mode::kHumanReadable, basic_string_view::<i8, char_traits_i8> { __data_: c"The test fails with input:".as_ptr(), __size_: 26, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: c"\n".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_1770d(&mut Runtime_PrintReport_Lambda_327 { _empty: 0 }));
+            // element_formatter=
+            GenericPrinter::PrintFormattedAggregateValue(&raw const printer, (*(*this).current_args_).corpus_value, out, print_mode::kHumanReadable, /* prefix= */ basic_string_view::<i8, char_traits_i8> { __data_: c"The test fails with input:".as_ptr(), __size_: 26, _of: std::marker::PhantomData }, /* suffix= */ basic_string_view::<i8, char_traits_i8> { __data_: c"\n".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_1770d(&mut Runtime_PrintReport_Lambda_327 { _empty: 0 }));
             // There doesn't seem to be a good way to generate a reproducer test when
             // the test uses a fixture (see b/241271658).
             if !FuzzTest::uses_fixture((*this).current_test_) {
@@ -823,7 +827,8 @@ impl Runtime {
                     FuzzTest::suite_name((*this).current_test_),
                     FuzzTest::test_name((*this).current_test_),
                 );
-                GenericPrinter::PrintFormattedAggregateValue(&raw const printer, (*(*this).current_args_).corpus_value, out, print_mode::kSourceCode, basic_string_view::<i8, char_traits_i8> { __data_: rt::EMPTY.as_ptr(), __size_: 0, _of: std::marker::PhantomData }, basic_string_view::<i8, char_traits_i8> { __data_: rt::EMPTY.as_ptr(), __size_: 0, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_ef834(&mut Runtime_PrintReport_Lambda_345 { _empty: 0 }));
+                // element_formatter=
+                GenericPrinter::PrintFormattedAggregateValue(&raw const printer, (*(*this).current_args_).corpus_value, out, print_mode::kSourceCode, /* prefix= */ basic_string_view::<i8, char_traits_i8> { __data_: rt::EMPTY.as_ptr(), __size_: 0, _of: std::marker::PhantomData }, /* suffix= */ basic_string_view::<i8, char_traits_i8> { __data_: rt::EMPTY.as_ptr(), __size_: 0, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>::absl_new_Lambda_void_Lambda_ref_111_ef834(&mut Runtime_PrintReport_Lambda_345 { _empty: 0 }));
                 Format(out, &FormatSpecTemplate::new(c"\n  );\n".as_ptr()));
                 Format(out, &FormatSpecTemplate::new(c"}\n".as_ptr()));
                 Format(out, &FormatSpecTemplate::new(c"\nPlease note that the code generated above is best effort and is intended\nto be used as a draft regression test.\nFor reproducing findings please rely on file based reproduction.\n".as_ptr()));
@@ -999,6 +1004,9 @@ impl Runtime_Watchdog {
 }
 
 impl Runtime {
+    /// Returns a watchdog that periodically checks the time and memory limits in a
+    /// separate thread. The watchdog handles the logic of starting and joining the
+    /// thread. The runtime must outlive the watchdog.
     pub unsafe fn CreateWatchdog(ret: *mut Runtime_Watchdog, this: *mut Self) { Runtime_Watchdog::ctor(ret, this); }
 }
 
@@ -1039,7 +1047,10 @@ pub unsafe fn GetPeakRSSBytes() -> usize {
 }
 
 impl Runtime {
+    /// Checks time and memory limits. Aborts the process if any limit is exceeded.
     pub unsafe fn CheckWatchdogLimits(this: *mut Self) {
+        // Centipede runner has its own watchdog.
+
         Runtime_Spinlock::Lock(&raw mut (*this).watchdog_spinlock_);
         if (*this).current_configuration_.is_null()
             || !(*this).test_iteration_started_
@@ -1091,6 +1102,9 @@ impl Runtime {
         Runtime_Spinlock::Unlock(&raw mut (*this).watchdog_spinlock_);
     }
 
+    /// Sets the current test and configuration.
+    /// REQUIRES: Before passing null arguments, the reporter must be disabled by
+    /// calling `DisableReporter()`.
     pub unsafe fn SetCurrentTest(this: *mut Self, test: *const FuzzTest, configuration: *const Configuration) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -1176,6 +1190,14 @@ impl Runtime {
     }
 }
 
+/// Returns true if FuzzTest should not install its handler for `signame` (e.g.
+/// "SIGSEGV"), as requested by the comma-separated list of signal names in the
+/// FUZZTEST_DISABLE_SIGNAL_HANDLERS environment variable. This is useful for
+/// targets that install their own handlers for signals they expect and recover
+/// from.
+///
+/// This only covers FuzzTest's runtime and Centipede controller handlers and not
+/// the Centipede fork server handlers.
 pub unsafe fn IsSignalHandlerDisabled(signame: basic_string_view<i8, char_traits_i8>) -> bool {
     let disabled = getenv(c"FUZZTEST_DISABLE_SIGNAL_HANDLERS".as_ptr()) as *const i8;
     if disabled.is_null() {
@@ -1575,6 +1597,8 @@ impl InstallUnexpectedExitHandler_Lambda_call_Lambda {
 }
 
 impl Runtime {
+    /// If the crash reporter is enabled, sets the crash type to unexpected-exit
+    /// and aborts the process. Otherwise, does nothing.
     pub unsafe fn HandleUnexpectedExit(this: *mut Self) {
         if !(*this).reporter_enabled_ {
             return;
@@ -1778,6 +1802,8 @@ impl FuzzTestFuzzerImpl {
         );
     }
 
+    /// Prints a message indicating that we're replaying an input from `file_path`
+    /// at `blob_idx` (if applicable) and then runs `input`.
     pub unsafe fn ReplayInput(
         this: *mut Self,
         file_path: basic_string_view<i8, char_traits_i8>,
@@ -1846,9 +1872,8 @@ impl FuzzTestFuzzerImpl {
             __Cr_function_fn_d0930::call(&raw const (*configuration).preprocess_crash_reproducing);
             {
                 rt::temp!(t_1, [string; 1]);
-                let a_2 = t_1.p() as *mut string;
                 string::__Cr_ctor_string_ref_366d5(
-                    a_2,
+                    t_1.p() as *mut string,
                     __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(
                         &raw const (*configuration).crashing_input_to_reproduce,
                     ),
@@ -1946,6 +1971,7 @@ impl FuzzTestFuzzerImpl {
                     }
                 }
                 Runtime::DisableReporter((*this).runtime_);
+                // Exit code termination.
                 exit(130);
             }
         }
@@ -2003,8 +2029,7 @@ impl FuzzTestFuzzerImpl {
         let _reproducer = rt::guard(&raw mut reproducer);
         {
             rt::temp!(t_1, [string; 1]);
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_string_view_0(a_2, file, rt::zeroed!(allocator<i8>));
+            string::ctor_string_view_0(t_1.p() as *mut string, file, rt::zeroed!(allocator<i8>));
             Self::ForEachInput(
                 this,
                 Span::<string, *const string>::new_T_302(initializer_list::<string> {
@@ -2111,7 +2136,13 @@ impl FuzzTestFuzzerImpl {
         // optimized in any significant way.
         let mut mutations_at_once = Poisson_i32_BitGenRef_ref(&raw mut prng, 1.0).wrapping_add(1);
         while mutations_at_once > 0 {
-            UntypedDomain::Mutate(&raw mut (*this).params_domain_, &raw mut (*input).args, prng, metadata, false);
+            UntypedDomain::Mutate(
+                &raw mut (*this).params_domain_,
+                &raw mut (*input).args,
+                prng,
+                metadata,
+                /* only_shrink= */ false,
+            );
             mutations_at_once = mutations_at_once.wrapping_sub(1);
         }
     }
@@ -2209,6 +2240,9 @@ impl FuzzTestFuzzerImpl {
         }
     }
 
+    /// Runs on `sample` and returns new coverage and run time. If there's new
+    /// coverage, outputs updated runtime stats. Additionally, if `write_to_file`
+    /// is true, tries to write the sample to a file.
     pub unsafe fn TrySample(
         this: *mut Self,
         sample: *const FuzzTestFuzzerImpl_Input,
@@ -2243,6 +2277,10 @@ impl FuzzTestFuzzerImpl {
         run_result
     }
 
+    /// Runs on `sample` and records it into the in-memory corpus if it finds new
+    /// coverage. If `write_to_file` is set, tries to write the corpus data to a
+    /// file when recording it. Updates the memory dictionary on new coverage, and
+    /// occasionally even if there is no new coverage.
     pub unsafe fn TrySampleAndUpdateInMemoryCorpus(
         this: *mut Self,
         sample: *mut FuzzTestFuzzerImpl_Input,
@@ -2270,6 +2308,12 @@ impl FuzzTestFuzzerImpl {
         Self::UpdateCorpusDistribution(this);
     }
 
+    /// Iterates over inputs in `files` and calls `consume` on each input.
+    /// `consume` is a function that takes a file path, an optional blob index in
+    /// the file (for blob files with multiple blobs), and an input in the given
+    /// file at the given blob index (if applicable). When `timeout` is reached
+    /// before calling the `consume` on an input, the iteration stops and the rest
+    /// of the inputs won't be consumed.
     pub unsafe fn ForEachInput(
         this: *mut Self,
         files: Span<string, *const string>,
@@ -2328,6 +2372,7 @@ impl FuzzTestFuzzerImpl_ForEachInput_Lambda {
 }
 
 impl FuzzTestFuzzerImpl {
+    /// Returns true if we're in minimization mode.
     pub unsafe fn MinimizeCorpusIfInMinimizationMode(this: *mut Self, mut prng: BitGenRef) -> bool {
         let inputdir = NullSafeStringView(getenv(c"FUZZTEST_MINIMIZE_TESTSUITE_DIR".as_ptr()));
         if inputdir.empty() {
@@ -2342,6 +2387,8 @@ impl FuzzTestFuzzerImpl {
         let _files = rt::guard(files);
         // Shuffle to potentially improve previously minimized corpus.
         shuffle_105e(vector_string::begin(files), vector_string::end(files), &raw mut prng);
+        // file_path
+        // blob_idx
         Self::ForEachInput(
             this,
             Span::<string, *const string>::new_T_247(files),
@@ -2368,7 +2415,7 @@ impl FuzzTestFuzzerImpl_MinimizeCorpusIfInMinimizationMode_Lambda {
         p2: __Cr_optional_15d95<i32>,
         input: *mut FuzzTestFuzzerImpl_Input,
     ) {
-        FuzzTestFuzzerImpl::TrySample((*this).this_, input, true);
+        FuzzTestFuzzerImpl::TrySample((*this).this_, input, /* write_to_file= */ true);
     }
 }
 
@@ -2388,6 +2435,8 @@ impl FuzzTestFuzzerImpl {
             ListDirectory(files, string::to_string_view(t_1.live()));
         }
         let _files = rt::guard(files);
+        // file_path
+        // blob_idx
         Self::ForEachInput(
             this,
             Span::<string, *const string>::new_T_247(files),
@@ -2463,7 +2512,7 @@ impl FuzzTestFuzzerImpl {
             Self::TrySampleAndUpdateInMemoryCorpus(
                 this,
                 &mut rt::scoped(FuzzTestFuzzerImpl_Input::internal_new_Input_ref_b036a(input)).0,
-                false,
+                /* write_to_file= */ false,
             );
         }
         if __Cr_deque_04573::<FuzzTestFuzzerImpl_Input>::empty(&raw const (*this).corpus_) {
@@ -2497,8 +2546,11 @@ impl FuzzTestFuzzerImpl {
             rt::local!(range_1, vector_CopyableAny);
             let this_1 = (*this).fixture_driver_.op_arrow() as *const UntypedFixtureDriver;
             ((**(this_1 as *const *const UntypedFixtureDriver_vtable)).GetSeeds)(range_1, this_1);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for seed in rt::each(vector_CopyableAny::begin(range_1).__i_, vector_CopyableAny::end(range_1).__i_) {
+                // Dump the seed to the corpus so that it is present when the corpus is
+                // used in minimization or coverage replay.
+                // write_to_file=
                 Self::TrySampleAndUpdateInMemoryCorpus(
                     this,
                     &mut rt::scoped(FuzzTestFuzzerImpl_Input {
@@ -2511,6 +2563,8 @@ impl FuzzTestFuzzerImpl {
                 );
             }
         }
+        // file_path
+        // blob_idx
         Self::ForEachInput(
             this,
             Span::<string, *const string>::new_T_247(corpus_files),
@@ -2536,6 +2590,9 @@ impl FuzzTestFuzzerImpl_PopulateFromSeeds_Lambda {
         p2: __Cr_optional_15d95<i32>,
         input: *mut FuzzTestFuzzerImpl_Input,
     ) {
+        // Dump the seed to the corpus so that it is present when
+        // the corpus is used in minimization or coverage replay.
+        // write_to_file=
         FuzzTestFuzzerImpl::TrySampleAndUpdateInMemoryCorpus(
             (*this).this_,
             &mut rt::scoped(FuzzTestFuzzerImpl_Input::internal_new_Input_ref_b036a(input)).0,
@@ -2545,12 +2602,15 @@ impl FuzzTestFuzzerImpl_PopulateFromSeeds_Lambda {
 }
 
 pub unsafe fn PopulateLimits(configuration: *const Configuration, execution_coverage: *mut ExecutionCoverage) {
+    // centipede_adaptor would populate the limits to Centipede.
+
     if !execution_coverage.is_null() {
         ExecutionCoverage::SetStackLimit(execution_coverage, (*configuration).stack_limit);
     }
 }
 
 impl FuzzTestFuzzerImpl {
+    /// TODO(fniksic): Refactor to reduce code complexity and improve readability.
     pub unsafe fn RunInUnitTestMode(this: *mut Self, configuration: *const Configuration) -> bool {
         Runtime::SetCurrentTest((*this).runtime_, (*this).test_, configuration);
         Runtime::EnableReporter(
@@ -2697,7 +2757,10 @@ impl FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
         if CorpusDatabase::use_crashing_inputs(corpus_database) {
             return;
         }
-        FuzzTestFuzzerImpl::PopulateFromSeeds((*this).this_, &rt::scoped(vector_string::new()).0);
+        FuzzTestFuzzerImpl::PopulateFromSeeds(
+            (*this).this_,
+            /* corpus_files= */ &rt::scoped(vector_string::new()).0,
+        );
         let mut duration = Seconds_i32_0(1);
         let fuzz_for = NullSafeStringView(getenv(c"FUZZTEST_FUZZ_FOR".as_ptr()));
         if !fuzz_for.empty() {
@@ -2935,6 +2998,7 @@ impl FuzzTestFuzzerImpl {
         }
     }
 
+    /// TODO(fniksic): Refactor to reduce code complexity and improve readability.
     pub unsafe fn RunInFuzzingMode(
         this: *mut Self,
         p1: *mut i32,
@@ -3285,6 +3349,8 @@ impl FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_call_Lambda_1348 {
     }
 }
 
+/// Returns the name of a regression test that replays `test_name` on the
+/// crashing input at `crashing_input_path`.
 pub unsafe fn RegressionTestNameForCrashingInput(
     ret: *mut StatusOr_string,
     test_name: basic_string_view<i8, char_traits_i8>,
@@ -3333,10 +3399,13 @@ pub unsafe fn RegressionTestNameForCrashingInput(
     }
 }
 
-// The mode in which we are running the fuzz tests.
+/// The mode in which we are running the fuzz tests.
 pub type RunMode = i32;
 pub mod run_mode {
+    /// Run without instrumentation and coverage-guidance for a short time.
     pub const kUnitTest: i32 = 0;
+    /// Run coverage-guided fuzzing until a failure is detected or the test is
+    /// manually terminated.
     pub const kFuzz: i32 = 1;
 }
 
@@ -3433,35 +3502,35 @@ pub struct RuntimeStats {
     pub runs: usize,
     pub edges_covered: usize,
     pub total_edges: usize,
-    // Number of executed inputs that increase coverage.
+    /// Number of executed inputs that increase coverage.
     pub useful_inputs: usize,
     pub max_stack_used: usize,
 }
 
-// This class encapsulates the runtime state that is global by necessity.
-// The state is accessed by calling `Runtime::instance()`, which handles the
-// necessary initialization steps.
+/// This class encapsulates the runtime state that is global by necessity.
+/// The state is accessed by calling `Runtime::instance()`, which handles the
+/// necessary initialization steps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Runtime {
-    // Some failures are not necessarily detected by signal handlers or by
-    // sanitizers. For example, we could have test framework failures like
-    // `EXPECT_EQ` failures from GoogleTest.
-    // If such a failure is detected, the external system can set
-    // `external_failure_was_detected` to true to bubble it up.
-    // Note: Even though failures should happen within the code under test, they
-    // could be set from other threads at any moment. We make it an atomic to
-    // avoid a race condition.
+    /// Some failures are not necessarily detected by signal handlers or by
+    /// sanitizers. For example, we could have test framework failures like
+    /// `EXPECT_EQ` failures from GoogleTest.
+    /// If such a failure is detected, the external system can set
+    /// `external_failure_was_detected` to true to bubble it up.
+    /// Note: Even though failures should happen within the code under test, they
+    /// could be set from other threads at any moment. We make it an atomic to
+    /// avoid a race condition.
     pub external_failure_was_detected_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // To support in-process minimization for non-fatal failures we signal
-    // suppress termination until we believe minimization is complete.
+    /// To support in-process minimization for non-fatal failures we signal
+    /// suppress termination until we believe minimization is complete.
     pub should_terminate_on_non_fatal_failure_: bool,
-    // If set to true in fixture setup, skips calling property functions
-    // utill the matching teardown is called; If set to true in a property
-    // function, skip adding the current input to the corpus when fuzzing.
+    /// If set to true in fixture setup, skips calling property functions
+    /// utill the matching teardown is called; If set to true in a property
+    /// function, skip adding the current input to the corpus when fuzzing.
     pub skipping_requested_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // If true, fuzzing should terminate as soon as possible.
-    // Atomic because it is set from signal handlers.
+    /// If true, fuzzing should terminate as soon as possible.
+    /// Atomic because it is set from signal handlers.
     pub termination_requested_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub run_mode_: RunMode,
     pub creation_time_: Time,
@@ -3476,9 +3545,9 @@ pub struct Runtime {
     pub current_iteration_start_time_: Time,
     pub test_iteration_started_: bool,
     pub watchdog_limit_exceeded_: bool,
-    // A registry of crash metadata listeners.
+    /// A registry of crash metadata listeners.
     pub crash_metadata_listeners_: vector_AnyInvocable_fn,
-    // In case of a crash, contains the crash type.
+    /// In case of a crash, contains the crash type.
     pub crash_type_: __Cr_optional_695cf<string, __optional_move_base_string_0>,
 }
 
@@ -3555,8 +3624,8 @@ impl Runtime {
     #[inline]
     pub unsafe fn run_mode(this: *const Self) -> RunMode { (*this).run_mode_ }
 
-    // Enables the crash reporter.
-    // REQUIRES: `SetCurrentTest()` has been called with non-null arguments.
+    /// Enables the crash reporter.
+    /// REQUIRES: `SetCurrentTest()` has been called with non-null arguments.
     #[inline]
     pub unsafe fn EnableReporter(this: *mut Self, stats: *const RuntimeStats, clock_fn: Option<unsafe fn() -> Time>) {
         (*this).reporter_enabled_ = true;
@@ -3589,8 +3658,8 @@ impl Runtime {
     #[inline]
     pub unsafe fn UnsetCurrentArgs(this: *mut Self) { (*this).current_args_ = std::ptr::null_mut::<Runtime_Args>(); }
 
-    // Registers a crash metadata listener that will be called when crash metadata
-    // is available.
+    /// Registers a crash metadata listener that will be called when crash metadata
+    /// is available.
     #[inline]
     pub unsafe fn RegisterCrashMetadataListener(
         this: *mut Self,
@@ -3620,8 +3689,8 @@ impl Runtime {
     }
 }
 
-// We use a simple custom spinlock instead of absl::Mutex to reduce
-// dependencies and avoid potential issues with code instrumentation.
+/// We use a simple custom spinlock instead of absl::Mutex to reduce
+/// dependencies and avoid potential issues with code instrumentation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Runtime_Spinlock {
@@ -3669,7 +3738,7 @@ pub struct FuzzTestFuzzerImpl {
     pub execution_coverage_: *mut ExecutionCoverage,
     pub corpus_coverage_: CorpusCoverage,
     pub corpus_: __Cr_deque_04573<FuzzTestFuzzerImpl_Input>,
-    // Corpus distribution is only used in Fuzzing mode.
+    /// Corpus distribution is only used in Fuzzing mode.
     pub corpus_distribution_: discrete_distribution,
     pub corpus_out_dir_: basic_string_view<i8, char_traits_i8>,
     pub stats_: RuntimeStats,
@@ -3773,9 +3842,9 @@ impl FuzzTestFuzzerImpl {
     }
 }
 
-// A reproduction command template will include these placeholders. These
-// placeholders then will be replaced by the proper test filter when creating
-// the final reproduction command from the template.
+/// A reproduction command template will include these placeholders. These
+/// placeholders then will be replaced by the proper test filter when creating
+/// the final reproduction command from the template.
 pub static kTestFilterPlaceholder: rt::Const<basic_string_view<i8, char_traits_i8>> =
     rt::Const::new(basic_string_view::<i8, char_traits_i8> {
         __data_: c"$TEST_FILTER".as_ptr(),

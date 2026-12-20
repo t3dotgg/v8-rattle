@@ -54,7 +54,7 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{GCedWithHeapRef, Wrappable, WrappedData};
 
-// The basic class from which all Persistent classes are generated.
+/// The basic class from which all Persistent classes are generated.
 impl rt::Destroy for BasicPersistent<GCed, StrongPersistentPolicy> {
     #[inline(always)]
     unsafe fn destroy(this: *mut BasicPersistent<GCed, StrongPersistentPolicy>) {
@@ -779,7 +779,7 @@ impl rt::Destroy for BasicPersistent<MicrotaskQueue, StrongPersistentPolicy> {
 }
 
 impl BasicPersistent<GCed, StrongPersistentPolicy> {
-    // Raw value constructors.
+    /// Raw value constructors.
     #[inline]
     pub unsafe fn internal_ctor_GCed_ptr_SourceLocation_62997(this: *mut Self, raw: *const GCed, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);
@@ -819,7 +819,7 @@ impl BasicPersistent<GCed, StrongPersistentPolicy> {
         Self::internal_ctor_GCed_ptr_SourceLocation_fc7ac(this, raw, loc);
     }
 
-    // Copy ctor.
+    /// Copy ctor.
     #[inline]
     pub unsafe fn ctor_BasicPersistent_GCed_StrongPersistentPolicy_ref(
         this: *mut Self,
@@ -829,7 +829,7 @@ impl BasicPersistent<GCed, StrongPersistentPolicy> {
         Self::internal_ctor_GCed_ptr_SourceLocation_fc7ac(this, Self::internal_Get_const_4bcfd(other), loc);
     }
 
-    // Heterogeneous ctor.
+    /// Heterogeneous ctor.
     #[inline]
     pub unsafe fn ctor_GCed_a2c3(
         this: *mut Self,
@@ -843,7 +843,7 @@ impl BasicPersistent<GCed, StrongPersistentPolicy> {
         );
     }
 
-    // Copy assignment.
+    /// Copy assignment.
     #[inline]
     pub unsafe fn op_assign_BasicPersistent_GCed_StrongPersistentPolicy_ref(
         this: *mut Self,
@@ -1098,8 +1098,8 @@ impl BasicPersistent<GCedWithMembers, WeakPersistentPolicy> {
         !Self::internal_Get_const_7d537(this).is_null()
     }
 
-    // Historically we allow implicit conversions to T*.
-    // NOLINTNEXTLINE
+    /// Historically we allow implicit conversions to T*.
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn to_GCedWithMembers_ptr(this: *const Self) -> *const GCedWithMembers {
         Self::internal_Get_const_7d537(this)

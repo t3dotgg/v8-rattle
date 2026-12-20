@@ -74,20 +74,22 @@ use crate::src::zone::zone_containers::{
 };
 use crate::src::zone::zone_list::ZoneList;
 
-// Whether we're currently inside the ClassEscape production
-// (tc39.es/ecma262/#prod-annexB-CharacterEscape).
+/// Whether we're currently inside the ClassEscape production
+/// (tc39.es/ecma262/#prod-annexB-CharacterEscape).
 pub type InClassEscapeState = i32;
 pub mod in_class_escape_state {
     pub const kInClass: i32 = 0;
     pub const kNotInClass: i32 = 1;
 }
 
-// The production used to derive ClassSetOperand.
+/// The production used to derive ClassSetOperand.
 pub type ClassSetOperandType = i32;
 pub mod class_set_operand_type {
     pub const kClassSetCharacter: i32 = 0;
     pub const kClassStringDisjunction: i32 = 1;
     pub const kNestedClass: i32 = 2;
+    /// \ CharacterClassEscape is a special nested class,
+    /// as we can fold it directly into another range.
     pub const kCharacterClassEscape: i32 = 3;
     pub const kClassSetRange: i32 = 4;
 }
@@ -280,9 +282,9 @@ impl TextBuilder_0 {
         false
     }
 
-    // Desugar supplementary characters with case equivalents and BMP characters
-    // with supplementary equivalents. Other atoms are folded during code
-    // generation.
+    /// Desugar supplementary characters with case equivalents and BMP characters
+    /// with supplementary equivalents. Other atoms are folded during code
+    /// generation.
     pub unsafe fn NeedsDesugaringForIgnoreCase(this: *mut Self, c: u32) -> bool {
         if Self::IsUnicodeMode(this) && Self::ignore_case(this) {
             if c <= Utf16::kMaxNonSurrogateCharCode {
@@ -294,6 +296,8 @@ impl TextBuilder_0 {
             CaseFolding::CloseOver(set, case_folding_mode::kUnicode);
             return icu_78_size_const(set) > 1;
         }
+        // In the case where ICU is not included, we act as if the unicode flag is
+        // not set, and do not desugar.
         false
     }
 
@@ -330,22 +334,24 @@ impl TextBuilder_0 {
         if number_of_terms == 1 {
             return *SmallVector_Tree_ptr_8_76db::back((*this).terms_ as *mut SmallVector_Tree_ptr_8_76db);
         }
-        Zone::New_Alternative(Self::zone(this), {
-            let this_1 = Self::zone(this);
-            let a_2 = base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                SmallVector_Tree_ptr_8_76db::begin((*this).terms_ as *mut SmallVector_Tree_ptr_8_76db),
-                SmallVector_Tree_ptr_8_76db::size((*this).terms_ as *const SmallVector_Tree_ptr_8_76db),
-            );
-            let a_3 = Self::zone(this);
+        Zone::New_Alternative(
+            Self::zone(this),
             Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
-                this_1,
-                ZoneList::<*mut Tree>::new(a_2.to_Vector_const_Tree_ptr_Tree_ptr(), a_3),
-            )
-        }) as *mut Tree
+                Self::zone(this),
+                ZoneList::<*mut Tree>::new(
+                    base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
+                        SmallVector_Tree_ptr_8_76db::begin((*this).terms_ as *mut SmallVector_Tree_ptr_8_76db),
+                        SmallVector_Tree_ptr_8_76db::size((*this).terms_ as *const SmallVector_Tree_ptr_8_76db),
+                    )
+                    .to_Vector_const_Tree_ptr_Tree_ptr(),
+                    Self::zone(this),
+                ),
+            ),
+        ) as *mut Tree
     }
 }
 
-// In Verify Syntax mode, all TextBuilder functions are a no-op.
+/// In Verify Syntax mode, all TextBuilder functions are a no-op.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TextBuilder_1 {
@@ -362,14 +368,14 @@ impl TextBuilder_1 {
     pub unsafe fn ToRegExp(this: *mut Self) -> *mut Tree { std::ptr::null_mut::<Tree>() }
 }
 
-// Result type for character class set operation.
-// When mode is kBuildAST, it tracks both the generated AST subtree and whether
-// the class operand/expression may contain multi-character strings.
-// When mode is kVerifySyntax, AST building is skipped completely (`tree` is a
-// `constexpr nullptr`), avoiding allocation of AST nodes while continuing to
-// propagate `may_contain_strings` to enforce early syntax errors (such as
-// forbidding negated character classes containing strings, e.g.
-// `/[^\q{foo}]/v`).
+/// Result type for character class set operation.
+/// When mode is kBuildAST, it tracks both the generated AST subtree and whether
+/// the class operand/expression may contain multi-character strings.
+/// When mode is kVerifySyntax, AST building is skipped completely (`tree` is a
+/// `constexpr nullptr`), avoiding allocation of AST nodes while continuing to
+/// propagate `may_contain_strings` to enforce early syntax errors (such as
+/// forbidding negated character classes containing strings, e.g.
+/// `/[^\q{foo}]/v`).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassSetResult_0 {
@@ -379,8 +385,8 @@ pub struct ClassSetResult_0 {
 }
 
 impl ClassSetResult_0 {
-    // Allow implicit construction to support ReportError, CHECK_FAILED, etc.
-    // NOLINTNEXTLINE(runtime/explicit)
+    /// Allow implicit construction to support ReportError, CHECK_FAILED, etc.
+    /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
     pub unsafe fn new(t: *mut Tree, mcs: bool) -> Self { Self { tree: t, may_contain_strings: mcs, success: true } }
 
@@ -393,7 +399,7 @@ impl ClassSetResult_0 {
     }
 }
 
-// Specialization for mode = kVerifySyntax: avoids AST tree storage entirely.
+/// Specialization for mode = kVerifySyntax: avoids AST tree storage entirely.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassSetResult_1 {
@@ -407,8 +413,8 @@ impl ClassSetResult_1 {
     #[inline]
     pub unsafe fn new(mcs: bool) -> Self { Self { may_contain_strings: mcs, success: true } }
 
-    // Allow implicit construction to support ReportError, CHECK_FAILED, etc.
-    // NOLINTNEXTLINE(runtime/explicit)
+    /// Allow implicit construction to support ReportError, CHECK_FAILED, etc.
+    /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
     pub unsafe fn new_Tree_ptr(t: *mut Tree, mcs: bool) -> Self { Self { may_contain_strings: mcs, success: true } }
 
@@ -419,7 +425,7 @@ impl ClassSetResult_1 {
     pub unsafe fn new_bool(mcs: bool, succ: bool) -> Self { Self { may_contain_strings: mcs, success: succ } }
 }
 
-// Accumulates RegExp atoms and assertions into lists of terms and alternatives.
+/// Accumulates RegExp atoms and assertions into lists of terms and alternatives.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builder_0 {
@@ -476,6 +482,8 @@ impl Builder_0 {
         TextBuilder_0::AddUnicodeCharacter(Self::text_builder(this), c);
     }
 
+    /// "Adds" an empty expression. Does nothing except consume a
+    /// following quantifier
     pub unsafe fn AddEmpty(this: *mut Self) { (*this).pending_empty_ = true; }
 
     pub unsafe fn AddClassRanges(this: *mut Self, cc: *mut ClassRanges) {
@@ -513,6 +521,7 @@ impl Builder_0 {
         SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(&raw mut (*this).terms_.base, &raw mut assert_);
     }
 
+    /// '|'
     pub unsafe fn NewAlternative(this: *mut Self) { Self::FlushTerms(this); }
 
     pub unsafe fn FlushTerms(this: *mut Self) {
@@ -523,18 +532,20 @@ impl Builder_0 {
         } else if num_terms == 1 {
             *SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).terms_.base)
         } else {
-            Zone::New_Alternative(Self::zone(this), {
-                let this_1 = Self::zone(this);
-                let a_2 = base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                    SmallVector_Tree_ptr_8_76db::begin(&raw mut (*this).terms_.base),
-                    SmallVector_Tree_ptr_8_76db::size(&raw const (*this).terms_.base),
-                );
-                let a_3 = Self::zone(this);
+            Zone::New_Alternative(
+                Self::zone(this),
                 Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
-                    this_1,
-                    ZoneList::<*mut Tree>::new(a_2.to_Vector_const_Tree_ptr_Tree_ptr(), a_3),
-                )
-            }) as *mut Tree
+                    Self::zone(this),
+                    ZoneList::<*mut Tree>::new(
+                        base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
+                            SmallVector_Tree_ptr_8_76db::begin(&raw mut (*this).terms_.base),
+                            SmallVector_Tree_ptr_8_76db::size(&raw const (*this).terms_.base),
+                        )
+                        .to_Vector_const_Tree_ptr_Tree_ptr(),
+                        Self::zone(this),
+                    ),
+                ),
+            ) as *mut Tree
         };
         SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(
             &raw mut (*this).alternatives_.base,
@@ -552,18 +563,20 @@ impl Builder_0 {
         if num_alternatives == 1 {
             return *SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).alternatives_.base);
         }
-        Zone::New_Disjunction(Self::zone(this), {
-            let this_1 = Self::zone(this);
-            let a_2 = base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                SmallVector_Tree_ptr_8_76db::begin(&raw mut (*this).alternatives_.base),
-                SmallVector_Tree_ptr_8_76db::size(&raw const (*this).alternatives_.base),
-            );
-            let a_3 = Self::zone(this);
+        Zone::New_Disjunction(
+            Self::zone(this),
             Zone::internal_New_T_102_41a51::<ZoneList<*mut Tree>>(
-                this_1,
-                ZoneList::<*mut Tree>::new(a_2.to_Vector_const_Tree_ptr_Tree_ptr(), a_3),
-            )
-        }) as *mut Tree
+                Self::zone(this),
+                ZoneList::<*mut Tree>::new(
+                    base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
+                        SmallVector_Tree_ptr_8_76db::begin(&raw mut (*this).alternatives_.base),
+                        SmallVector_Tree_ptr_8_76db::size(&raw const (*this).alternatives_.base),
+                    )
+                    .to_Vector_const_Tree_ptr_Tree_ptr(),
+                    Self::zone(this),
+                ),
+            ),
+        ) as *mut Tree
     }
 
     pub unsafe fn AddQuantifierToAtom(
@@ -604,6 +617,7 @@ impl Builder_0 {
                 return true;
             }
         } else {
+            // Only call immediately after adding an atom or character!
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_3beb1::<Quantifier>(
@@ -617,16 +631,16 @@ impl Builder_0 {
     }
 }
 
-// Zero-storage Builder specialization for syntax verification mode
-// (ParseMode::kVerifySyntax). Discards AST node construction while maintaining
-// state flags necessary for syntax rules (e.g. tracking quantifiers following
-// lookaround assertions).
+/// Zero-storage Builder specialization for syntax verification mode
+/// (ParseMode::kVerifySyntax). Discards AST node construction while maintaining
+/// state flags necessary for syntax rules (e.g. tracking quantifiers following
+/// lookaround assertions).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builder_1 {
-    // State tracking to validate quantifier restrictions on lookaround assertions
-    // during syntax verification (ParseMode::kVerifySyntax) when AST terms are
-    // not stored.
+    /// State tracking to validate quantifier restrictions on lookaround assertions
+    /// during syntax verification (ParseMode::kVerifySyntax) when AST terms are
+    /// not stored.
     pub last_term_is_lookaround_: bool,
     pub last_lookaround_type_: Lookaround_Type,
     pub flags_: Flags<i32, i32>,
@@ -656,6 +670,8 @@ impl Builder_1 {
             Self::AddEmpty(this);
             return;
         }
+        // Use AddLookaround in VerifySyntax mode instead of AddAtom for
+        // lookarounds.
         (*this).last_term_is_lookaround_ = false;
     }
 
@@ -674,10 +690,10 @@ impl Builder_1 {
     #[inline]
     pub unsafe fn NewAlternative(this: *mut Self) { (*this).last_term_is_lookaround_ = false; }
 
-    // Used during syntax verification (ParseMode::kVerifySyntax) to enforce
-    // spec-compliant quantifier restrictions on lookaround assertions without AST
-    // node allocations. Lookbehinds are never quantifiable, and lookaheads are
-    // non-quantifiable in unicode mode (/u or /v).
+    /// Used during syntax verification (ParseMode::kVerifySyntax) to enforce
+    /// spec-compliant quantifier restrictions on lookaround assertions without AST
+    /// node allocations. Lookbehinds are never quantifiable, and lookaheads are
+    /// non-quantifiable in unicode mode (/u or /v).
     #[inline]
     pub unsafe fn AddQuantifierToAtom(
         this: *mut Self,
@@ -713,6 +729,7 @@ impl Builder_1 {
 
 pub type SubexpressionType = u32;
 pub const INITIAL: SubexpressionType = 0;
+/// All positive values represent captures.
 pub const CAPTURE: SubexpressionType = 1;
 pub const POSITIVE_LOOKAROUND: SubexpressionType = 2;
 pub const NEGATIVE_LOOKAROUND: SubexpressionType = 3;
@@ -720,28 +737,28 @@ pub const __GROUPING: SubexpressionType = 4;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserState<const mode: i32, T> {
-    // Linked list implementation of stack of states.
-    pub previous_state_: *mut ParserState<mode, T>,
-    // Builder for the stored disjunction.
+pub struct ParserState<const MODE: i32, T> {
+    /// Linked list implementation of stack of states.
+    pub previous_state_: *mut ParserState<MODE, T>,
+    /// Builder for the stored disjunction.
     pub builder_: T,
-    // Stored disjunction type (capture, look-ahead or grouping), if any.
+    /// Stored disjunction type (capture, look-ahead or grouping), if any.
     pub group_type_: SubexpressionType,
-    // Stored read direction.
+    /// Stored read direction.
     pub lookaround_type_: Lookaround_Type,
-    // Stored disjunction's capture index (if any).
+    /// Stored disjunction's capture index (if any).
     pub disjunction_capture_index_: i32,
-    // Stored capture name (if any).
+    /// Stored capture name (if any).
     pub capture_name_: *const ZoneVector<u16>,
-    // List of Intervals of (named) capture indices [from, to] that are not
-    // participating in the current state (i.e. they cannot match).
-    // Capture indices are not participating if they were created in a different
-    // alternative.
+    /// List of Intervals of (named) capture indices [from, to] that are not
+    /// participating in the current state (i.e. they cannot match).
+    /// Capture indices are not participating if they were created in a different
+    /// alternative.
     pub non_participating_capture_group_intervals_: SmallZoneVector<Interval, 1, 8>,
 }
 
 impl ParserState<0, Builder_0> {
-    // Push a state on the stack.
+    /// Push a state on the stack.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -805,34 +822,34 @@ impl ParserState<1, Builder_1> {
     }
 }
 
-impl<const mode: i32, T: Copy> ParserState<mode, T> {
-    // Parser state of containing expression, if any.
+impl<const MODE: i32, T: Copy> ParserState<MODE, T> {
+    /// Parser state of containing expression, if any.
     #[inline]
     pub unsafe fn previous_state(this: *const Self) -> *mut Self { (*this).previous_state_ }
 
     #[inline]
     pub unsafe fn IsSubexpression(this: *mut Self) -> bool { !(*this).previous_state_.is_null() }
 
-    // Builder building this regexp's AST.
+    /// Builder building this regexp's AST.
     #[inline]
     pub unsafe fn builder(this: *mut Self) -> *mut T { &raw mut (*this).builder_ }
 
-    // Type of regexp being parsed (parenthesized group or entire regexp).
+    /// Type of regexp being parsed (parenthesized group or entire regexp).
     #[inline]
     pub unsafe fn group_type(this: *const Self) -> SubexpressionType { (*this).group_type_ }
 
-    // Lookahead or Lookbehind.
+    /// Lookahead or Lookbehind.
     #[inline]
     pub unsafe fn lookaround_type(this: *const Self) -> Lookaround_Type { (*this).lookaround_type_ }
 
-    // Index in captures array of first capture in this sub-expression, if any.
-    // Also the capture index of this sub-expression itself, if group_type
-    // is CAPTURE.
+    /// Index in captures array of first capture in this sub-expression, if any.
+    /// Also the capture index of this sub-expression itself, if group_type
+    /// is CAPTURE.
     #[inline]
     pub unsafe fn capture_index(this: *const Self) -> i32 { (*this).disjunction_capture_index_ }
 
-    // The name of the current sub-expression, if group_type is CAPTURE. Only
-    // used for named captures.
+    /// The name of the current sub-expression, if group_type is CAPTURE. Only
+    /// used for named captures.
     #[inline]
     pub unsafe fn capture_name(this: *const Self) -> *const ZoneVector<u16> { (*this).capture_name_ }
 
@@ -846,7 +863,7 @@ impl<const mode: i32, T: Copy> ParserState<mode, T> {
     #[inline]
     pub unsafe fn IsNamedCapture(this: *const Self) -> bool { !(*this).capture_name_.is_null() }
 
-    // Check whether the parser is inside a capture group with the given index.
+    /// Check whether the parser is inside a capture group with the given index.
     #[inline]
     pub unsafe fn IsInsideCaptureGroup(this: *const Self, index: i32) -> bool {
         let mut s = this;
@@ -869,7 +886,7 @@ impl<const mode: i32, T: Copy> ParserState<mode, T> {
         false
     }
 
-    // Check whether the parser is inside a capture group with the given name.
+    /// Check whether the parser is inside a capture group with the given name.
     #[inline]
     pub unsafe fn IsInsideCaptureGroup_ZoneVector_u16_ptr(this: *const Self, name: *const ZoneVector<u16>) -> bool {
         let mut s = this;
@@ -921,30 +938,34 @@ impl<const mode: i32, T: Copy> ParserState<mode, T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl<CharT, const mode: i32> {
+pub struct ParserImpl<CharT, const MODE: i32> {
     pub no_gc_: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     pub zone_: *mut Zone,
     pub error_: Error,
     pub error_pos_: i32,
     pub captures_: *mut ZoneList<*mut Capture>,
-    // Maps capture names to a list of capture indices with this name.
+    /// Maps capture names to a list of capture indices with this name.
     pub named_captures_:
-        *mut internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<CharT, mode>>,
+        *mut internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<CharT, MODE>>,
     pub named_back_references_: *mut ZoneList<*mut BackReference>,
     pub input_: *const CharT,
     pub input_length_: i32,
     pub current_: u32,
     pub flags_: Flags<i32, i32>,
+    /// Force parser to act as if unicode were set.
     pub force_unicode_: bool,
     pub next_pos_: i32,
     pub captures_started_: i32,
+    /// Only valid after we have scanned for captures.
     pub capture_count_: i32,
     pub quantifier_count_: i32,
+    /// Only valid after we have scanned for lookbehinds.
     pub lookaround_count_: i32,
     pub has_more_: bool,
     pub simple_: bool,
     pub contains_anchor_: bool,
     pub is_scanned_for_captures_: bool,
+    /// Only valid after we have scanned for captures.
     pub has_named_captures_: bool,
     pub failed_: bool,
     pub stack_limit_: usize,
@@ -956,14 +977,17 @@ impl<CharT: Copy> ParserImpl<CharT, 0> {
         Self::IsUnicodeMode(this) && Self::ignore_case(this)
     }
 
-    // Reports whether the pattern might be used as a literal search string.
-    // Only use if the result of the parse is a single atom node.
+    /// Reports whether the pattern might be used as a literal search string.
+    /// Only use if the result of the parse is a single atom node.
     #[inline]
     pub unsafe fn simple(this: *const Self) -> bool { (*this).simple_ }
 
     #[inline]
     pub unsafe fn contains_anchor(this: *const Self) -> bool { (*this).contains_anchor_ }
 
+    /// After the initial parsing pass, patch corresponding Capture objects
+    /// into all RegExpBackReferences. This is done after initial parsing in order
+    /// to avoid complicating cases in which references comes before the capture.
     pub unsafe fn local_PatchNamedBackReferences_2c9b3(this: *mut Self) {
         if (*this).named_back_references_.is_null() {
             return;
@@ -972,6 +996,8 @@ impl<CharT: Copy> ParserImpl<CharT, 0> {
             Self::ReportError(this, error::kInvalidNamedCaptureReference);
             return;
         }
+        // Look up and patch the actual capture for each named back reference.
+
         let mut i: i32 = 0;
         while i < ZoneList::<*mut BackReference>::length((*this).named_back_references_) {
             let ref_ = *ZoneList::<*mut BackReference>::at((*this).named_back_references_, i);
@@ -1178,8 +1204,8 @@ impl<CharT: Copy> ParserImpl<CharT, 0> {
         }
     }
 
-    // Add |string| to |ranges| if length of |string| == 1, otherwise add |string|
-    // to |strings|. Returns true if a string (length != 1) was added.
+    /// Add |string| to |ranges| if length of |string| == 1, otherwise add |string|
+    /// to |strings|. Returns true if a string (length != 1) was added.
     pub unsafe fn local_AddClassString_ZoneList_u32_ptr_Tree_ptr_ZoneList_CharacterRan_193df(
         this: *mut Self,
         normalized_string: *mut ZoneList<u32>,
@@ -1240,6 +1266,8 @@ impl<CharT: Copy> ParserImpl<CharT, 1> {
             Self::ReportError(this, error::kInvalidNamedCaptureReference);
             return;
         }
+        // Look up and patch the actual capture for each named back reference.
+
         let mut i: i32 = 0;
         while i < ZoneList::<*mut BackReference>::length((*this).named_back_references_) {
             let ref_ = *ZoneList::<*mut BackReference>::at((*this).named_back_references_, i);
@@ -1406,7 +1434,7 @@ impl<CharT: Copy> ParserImpl<CharT, 1> {
     }
 }
 
-impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
+impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
     #[inline]
     pub unsafe fn set_contains_anchor(this: *mut Self) { (*this).contains_anchor_ = true; }
 
@@ -1458,7 +1486,6 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
     #[inline]
     pub unsafe fn input_length(this: *const Self) -> i32 { (*this).input_length_ }
 
-    // static
     pub unsafe fn IsSyntaxCharacterOrSlash(c: u32) -> bool {
         match c {
             94 /* '^' */ | 36 /* '$' */ | 92 /* '\\' */ | 46 /* '.' */ | 42 /* '*' */ | 43 /* '+' */ | 63 /* '?' */ | 40 /* '(' */ | 41 /* ')' */ | 91 /* '[' */ | 93 /* ']' */ | 123 /* '{' */ | 125 /* '}' */ | 124 /* '|' */ | 47 /* '/' */ => return true,
@@ -1467,7 +1494,6 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
         false
     }
 
-    // static
     pub unsafe fn IsClassSetSyntaxCharacter(c: u32) -> bool {
         match c {
             40 /* '(' */ | 41 /* ')' */ | 91 /* '[' */ | 93 /* ']' */ | 123 /* '{' */ | 125 /* '}' */ | 47 /* '/' */ | 45 /* '-' */ | 92 /* '\\' */ | 124 /* '|' */ => return true,
@@ -1476,7 +1502,6 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
         false
     }
 
-    // static
     pub unsafe fn IsClassSetReservedPunctuator(c: u32) -> bool {
         match c {
             38 /* '&' */ | 45 /* '-' */ | 33 /* '!' */ | 35 /* '#' */ | 37 /* '%' */ | 44 /* ',' */ | 58 /* ':' */ | 59 /* ';' */ | 60 /* '<' */ | 61 /* '=' */ | 62 /* '>' */ | 64 /* '@' */ | 96 /* '`' */ | 126 /* '~' */ => return true,
@@ -1487,6 +1512,7 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
 
     pub unsafe fn ReportError(this: *mut Self, error: Error) -> *mut Tree {
         if (*this).failed_ {
+            // Do not overwrite any existing error.
             return std::ptr::null_mut::<Tree>();
         }
         (*this).failed_ = true;
@@ -1499,35 +1525,38 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
         std::ptr::null_mut::<Tree>()
     }
 
+    /// Creates a new named capture at the specified index. Must be called exactly
+    /// once for each named capture. Fails if a capture with the same name is
+    /// encountered.
     pub unsafe fn CreateNamedCaptureAtIndex<T: Copy>(
         this: *mut Self,
-        state: *const ParserState<mode, T>,
+        state: *const ParserState<MODE, T>,
         index: i32,
     ) -> bool {
-        let name = ParserState::<mode, T>::capture_name(state);
+        let name = ParserState::<MODE, T>::capture_name(state);
         let non_participating_capture_group_intervals =
-            ParserState::<mode, T>::non_participating_capture_group_intervals(state);
+            ParserState::<MODE, T>::non_participating_capture_group_intervals(state);
         let capture = Self::GetCapture(this, index);
         Capture::set_name(capture, name);
         if (*this).named_captures_.is_null() {
             (*this).named_captures_ = Zone::internal_New_Zone_ptr_102_01757::<
                 *mut Capture,
                 *mut ZoneList<i32>,
-                ParserImpl_CaptureNameLess<CharT, mode>,
+                ParserImpl_CaptureNameLess<CharT, MODE>,
             >((*this).zone_, Self::zone(this));
         } else {
             // Check for duplicates and bail if we find any.
             let named_capture_it = __Cr_map_70abd::<
                 *mut Capture,
                 *mut ZoneList<i32>,
-                ParserImpl_CaptureNameLess<CharT, mode>,
+                ParserImpl_CaptureNameLess<CharT, MODE>,
                 __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
             >::find_Capture_ptr_ref(
                 (*this).named_captures_
                     as *mut __Cr_map_70abd<
                         *mut Capture,
                         *mut ZoneList<i32>,
-                        ParserImpl_CaptureNameLess<CharT, mode>,
+                        ParserImpl_CaptureNameLess<CharT, MODE>,
                         __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                     >,
                 &raw const capture,
@@ -1541,14 +1570,14 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
                 __Cr_map_70abd::<
                     *mut Capture,
                     *mut ZoneList<i32>,
-                    ParserImpl_CaptureNameLess<CharT, mode>,
+                    ParserImpl_CaptureNameLess<CharT, MODE>,
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                 >::end(
                     (*this).named_captures_
                         as *mut __Cr_map_70abd<
                             *mut Capture,
                             *mut ZoneList<i32>,
-                            ParserImpl_CaptureNameLess<CharT, mode>,
+                            ParserImpl_CaptureNameLess<CharT, MODE>,
                             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                         >,
                 ),
@@ -1591,9 +1620,9 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
         }
         // Check for nested named captures. This is necessary to find duplicate
         // named captures within the same disjunct.
-        let parent_state = ParserState::<mode, T>::previous_state(state);
+        let parent_state = ParserState::<MODE, T>::previous_state(state);
         if !parent_state.is_null()
-            && ParserState::<mode, T>::IsInsideCaptureGroup_ZoneVector_u16_ptr(parent_state, name)
+            && ParserState::<MODE, T>::IsInsideCaptureGroup_ZoneVector_u16_ptr(parent_state, name)
         {
             Self::ReportError(this, error::kDuplicateCaptureGroupName);
             return false;
@@ -1601,14 +1630,14 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
         let entry = __Cr_map_70abd::<
             *mut Capture,
             *mut ZoneList<i32>,
-            ParserImpl_CaptureNameLess<CharT, mode>,
+            ParserImpl_CaptureNameLess<CharT, MODE>,
             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
         >::try_emplace_Capture_ptr_ref(
             (*this).named_captures_
                 as *mut __Cr_map_70abd<
                     *mut Capture,
                     *mut ZoneList<i32>,
-                    ParserImpl_CaptureNameLess<CharT, mode>,
+                    ParserImpl_CaptureNameLess<CharT, MODE>,
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                 >,
             &raw const capture,
@@ -1625,6 +1654,7 @@ impl<CharT: Copy, const mode: i32> ParserImpl<CharT, mode> {
         true
     }
 
+    /// Return the 1-indexed Capture object, allocate if necessary.
     pub unsafe fn GetCapture(this: *mut Self, index: i32) -> *mut Capture {
         // The index for the capture groups are one-based. Its index in the list is
         // zero-based.
@@ -1655,12 +1685,12 @@ pub const kEndMarker: u32 = 1 << 21;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl_CaptureNameLess<CharT, const mode: i32> {
+pub struct ParserImpl_CaptureNameLess<CharT, const MODE: i32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<CharT>,
 }
 
-impl<CharT: Copy, const mode: i32> ParserImpl_CaptureNameLess<CharT, mode> {
+impl<CharT: Copy, const MODE: i32> ParserImpl_CaptureNameLess<CharT, MODE> {
     #[inline]
     pub unsafe fn call(self, lhs: *const Capture, rhs: *const Capture) -> bool {
         op_lt_u16(Capture::name(lhs), Capture::name(rhs))
@@ -1669,20 +1699,20 @@ impl<CharT: Copy, const mode: i32> ParserImpl_CaptureNameLess<CharT, mode> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl_ForceUnicodeScope<CharT, const mode: i32> {
-    pub parser_: *mut ParserImpl<CharT, mode>,
+pub struct ParserImpl_ForceUnicodeScope<CharT, const MODE: i32> {
+    pub parser_: *mut ParserImpl<CharT, MODE>,
 }
 
-impl<CharT: Copy, const mode: i32> rt::Destroy for ParserImpl_ForceUnicodeScope<CharT, mode> {
+impl<CharT: Copy, const MODE: i32> rt::Destroy for ParserImpl_ForceUnicodeScope<CharT, MODE> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParserImpl_ForceUnicodeScope<CharT, mode>) {
-        ParserImpl_ForceUnicodeScope::<CharT, mode>::dtor(this)
+    unsafe fn destroy(this: *mut ParserImpl_ForceUnicodeScope<CharT, MODE>) {
+        ParserImpl_ForceUnicodeScope::<CharT, MODE>::dtor(this)
     }
 }
 
-impl<CharT: Copy, const mode: i32> ParserImpl_ForceUnicodeScope<CharT, mode> {
+impl<CharT: Copy, const MODE: i32> ParserImpl_ForceUnicodeScope<CharT, MODE> {
     #[inline]
-    pub unsafe fn new(parser: *mut ParserImpl<CharT, mode>) -> Self {
+    pub unsafe fn new(parser: *mut ParserImpl<CharT, MODE>) -> Self {
         let this = Self { parser_: parser };
         (*this.parser_).force_unicode_ = true;
         this
@@ -1692,7 +1722,7 @@ impl<CharT: Copy, const mode: i32> ParserImpl_ForceUnicodeScope<CharT, mode> {
     pub unsafe fn dtor(this: *mut Self) { (*(*this).parser_).force_unicode_ = false; }
 }
 
-impl<const mode: i32> ParserImpl<u8, mode> {
+impl<const MODE: i32> ParserImpl<u8, MODE> {
     pub unsafe fn ctor(
         this: *mut Self,
         input: *const u8,
@@ -1708,7 +1738,7 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         (*this).error_pos_ = 0;
         (*this).captures_ = std::ptr::null_mut::<ZoneList<*mut Capture>>();
         (*this).named_captures_ = std::ptr::null_mut::<
-            internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u8, mode>>,
+            internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u8, MODE>>,
         >();
         (*this).named_back_references_ = std::ptr::null_mut::<ZoneList<*mut BackReference>>();
         (*this).input_ = input;
@@ -1768,6 +1798,7 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         }
     }
 
+    /// Rewinds to before the previous Advance().
     pub unsafe fn local_RewindByOneCodepoint_b6921(this: *mut Self) {
         if !Self::has_more(this) {
             return;
@@ -1776,7 +1807,7 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         // the basic multilingual plane (= composed of a lead and trail surrogate),
         // or one code unit otherwise.
         let rewind_by: i32 = if Self::current(this) > Utf16::kMaxNonSurrogateCharCode { -2 } else { -1 };
-        Self::local_Advance_i32_6fcaf(this, rewind_by);
+        Self::local_Advance_i32_6fcaf(this, rewind_by); // Undo the last Advance.
     }
 
     pub unsafe fn local_Reset_i32_f8477(this: *mut Self, pos: i32) {
@@ -1816,16 +1847,16 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         false
     }
 
-    // In order to know whether an escape is a backreference or not we have to scan
-    // the entire regexp and find the number of capturing parentheses.  However we
-    // don't want to scan the regexp twice unless it is necessary.  This mini-parser
-    // is called when needed.  It can see the difference between capturing and
-    // noncapturing parentheses and can skip character classes and backslash-escaped
-    // characters.
-    //
-    // Important: The scanner has to be in a consistent state when calling
-    // ScanForCaptures, e.g. not in the middle of an escape sequence '\[' or while
-    // parsing a nested class.
+    /// In order to know whether an escape is a backreference or not we have to scan
+    /// the entire regexp and find the number of capturing parentheses.  However we
+    /// don't want to scan the regexp twice unless it is necessary.  This mini-parser
+    /// is called when needed.  It can see the difference between capturing and
+    /// noncapturing parentheses and can skip character classes and backslash-escaped
+    /// characters.
+    ///
+    /// Important: The scanner has to be in a consistent state when calling
+    /// ScanForCaptures, e.g. not in the middle of an escape sequence '\[' or while
+    /// parsing a nested class.
     pub unsafe fn local_ScanForCaptures_InClassEscapeState_ef7a1(
         this: *mut Self,
         in_class_escape_state: InClassEscapeState,
@@ -1835,6 +1866,8 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         let mut capture_count = Self::captures_started(this);
         // When we start inside a character class, skip everything inside the class.
         if in_class_escape_state == in_class_escape_state::kInClass {
+            // \k is always invalid within a class in unicode mode, thus we should never
+            // call ScanForCaptures within a class.
             let mut c: i32 = 0;
             while {
                 c = Self::current(this) as i32;
@@ -1889,6 +1922,13 @@ impl<const mode: i32> ParserImpl<u8, mode> {
                 }
                 40 /* '(' */ => 'switch: {
                     if Self::current(this) == b'?' as u32 {
+                        // At this point we could be in
+                        // * a non-capturing group '(:',
+                        // * a lookbehind assertion '(?<=' '(?<!'
+                        // * or a named capture '(?<'.
+                        //
+                        // Of these, only named captures are capturing groups.
+
                         Self::local_Advance_734ab(this);
                         if Self::current(this) != b'<' as u32 {
                             break 'switch;
@@ -1912,6 +1952,10 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         Self::local_Reset_i32_f8477(this, saved_position);
     }
 
+    /// Tries to parse the input as a back reference.  If successful it
+    /// stores the result in the output parameter and returns true.  If
+    /// it fails it will push back the characters read so the same characters
+    /// can be reparsed.
     pub unsafe fn local_ParseBackReferenceIndex_i32_ptr_113f9(this: *mut Self, index_out: *mut i32) -> bool {
         // Try to parse a decimal literal that is no greater than the total number
         // of left capturing parentheses in the input.
@@ -1944,6 +1988,8 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         true
     }
 
+    /// Parses the name of a capture group (?<name>pattern). The name must adhere
+    /// to IdentifierName in the ECMAScript standard.
     pub unsafe fn local_ParseCaptureGroupName_ece25(this: *mut Self) -> *const ZoneVector<u16> {
         // Due to special Advance requirements (see the next comment), rewind by one
         // such that names starting with a surrogate pair are parsed correctly for
@@ -1965,7 +2011,7 @@ impl<const mode: i32> ParserImpl<u8, mode> {
             // non-unicode patterns. Therefore Advance within the capture group name
             // has to force-enable unicode, and outside the name revert to default
             // behavior.
-            let _force_unicode = rt::scoped(ParserImpl_ForceUnicodeScope::<u8, mode>::new(this));
+            let _force_unicode = rt::scoped(ParserImpl_ForceUnicodeScope::<u8, MODE>::new(this));
             let mut at_start = true;
             loop {
                 Self::local_Advance_734ab(this);
@@ -2008,6 +2054,8 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         name
     }
 
+    /// Returns true iff the pattern contains named captures. May call
+    /// ScanForCaptures to look ahead at the remaining pattern.
     pub unsafe fn local_HasNamedCaptures_InClassEscapeState_0a41b(
         this: *mut Self,
         in_class_escape_state: InClassEscapeState,
@@ -2019,13 +2067,15 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         (*this).has_named_captures_
     }
 
-    // QuantifierPrefix ::
-    //   { DecimalDigits }
-    //   { DecimalDigits , }
-    //   { DecimalDigits , DecimalDigits }
-    //
-    // Returns true if parsing succeeds, and set the min_out and max_out
-    // values. Values are truncated to Tree::kInfinity if they overflow.
+    /// Parses a {...,...} quantifier and stores the range in the given
+    /// out parameters.
+    /// QuantifierPrefix ::
+    ///   { DecimalDigits }
+    ///   { DecimalDigits , }
+    ///   { DecimalDigits , DecimalDigits }
+    ///
+    /// Returns true if parsing succeeds, and set the min_out and max_out
+    /// values. Values are truncated to Tree::kInfinity if they overflow.
     pub unsafe fn local_ParseIntervalQuantifier_i32_ptr_i32_ptr_ccfd9(
         this: *mut Self,
         min_out: *mut i32,
@@ -2111,6 +2161,8 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         value
     }
 
+    /// Checks whether the following is a length-digit hexadecimal number,
+    /// and sets the value if it is.
     pub unsafe fn local_ParseHexEscape_i32_u32_ptr_e93f3(this: *mut Self, length: i32, value: *mut u32) -> bool {
         let start = Self::position(this);
         let mut val: u32 = 0;
@@ -2128,7 +2180,7 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         true
     }
 
-    // This parses RegExpUnicodeEscapeSequence as described in ECMA262.
+    /// This parses RegExpUnicodeEscapeSequence as described in ECMA262.
     pub unsafe fn local_ParseUnicodeEscape_u32_ptr_ae7af(this: *mut Self, value: *mut u32) -> bool {
         // Accept both \uxxxx and \u{xxxxxx} (if harmony unicode escapes are
         // allowed). In the latter case, the number of hex digits between { } is
@@ -2203,13 +2255,13 @@ impl<const mode: i32> ParserImpl<u8, mode> {
                     ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut (Self::current(this) as i8));
                     Self::local_Advance_734ab(this);
                 }
-                ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut 0);
+                ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut 0); // null-terminate string.
             }
         } else {
             return false;
         }
         Self::local_Advance_734ab(this);
-        ZoneVector::<i8>::internal_push_back_T_ed28d(name_1, &mut 0);
+        ZoneVector::<i8>::internal_push_back_T_ed28d(name_1, &mut 0); // null-terminate string.
         true
     }
 
@@ -2235,7 +2287,8 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         true
     }
 
-    // https://tc39.es/ecma262/#prod-CharacterEscape
+    /// Parses and returns a single escaped character.
+    /// https://tc39.es/ecma262/#prod-CharacterEscape
     pub unsafe fn local_ParseCharacterEscape_InClassEscapeState_5e329(
         this: *mut Self,
         in_class_escape_state: InClassEscapeState,
@@ -2243,6 +2296,9 @@ impl<const mode: i32> ParserImpl<u8, mode> {
         Self::local_Advance_734ab(this);
         let c = Self::current(this);
         match c {
+            // CharacterEscape ::
+            //   ControlEscape :: one of
+            //     f n r t v
             102 /* 'f' */ => {
                 Self::local_Advance_734ab(this);
                 return 12;
@@ -2263,6 +2319,8 @@ impl<const mode: i32> ParserImpl<u8, mode> {
                 Self::local_Advance_734ab(this);
                 return 11;
             }
+            // CharacterEscape ::
+            //   c ControlLetter
             99 /* 'c' */ => {
                 let controlLetter = Self::local_Next_84f99(this);
                 let letter = controlLetter & !(b'A' as u32 ^ b'a' as u32);
@@ -2290,6 +2348,9 @@ impl<const mode: i32> ParserImpl<u8, mode> {
                 // character instead of as starting an escape.
                 return 92;
             }
+            // CharacterEscape ::
+            //   0 [lookahead ∉ DecimalDigit]
+            //   [~UnicodeMode] LegacyOctalEscapeSequence
             48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ => {
                 if c == 48 /* '0' */ {
                     // \0 is interpreted as NUL if not followed by another digit.
@@ -2310,6 +2371,8 @@ impl<const mode: i32> ParserImpl<u8, mode> {
                 }
                 return Self::local_ParseOctalLiteral_7321d(this);
             }
+            // CharacterEscape ::
+            //   HexEscapeSequence
             120 /* 'x' */ => {
                 Self::local_Advance_734ab(this);
                 let mut value: u32 = 0;
@@ -2325,6 +2388,8 @@ impl<const mode: i32> ParserImpl<u8, mode> {
                 // as an identity escape.
                 return b'x' as u32;
             }
+            // CharacterEscape ::
+            //   RegExpUnicodeEscapeSequence [?UnicodeMode]
             117 /* 'u' */ => {
                 Self::local_Advance_734ab(this);
                 let mut value: u32 = 0;
@@ -2414,7 +2479,7 @@ impl<const mode: i32> ParserImpl<u8, mode> {
     }
 }
 
-impl<const mode: i32> ParserImpl<u16, mode> {
+impl<const MODE: i32> ParserImpl<u16, MODE> {
     pub unsafe fn ctor_u16_ptr(
         this: *mut Self,
         input: *const u16,
@@ -2430,7 +2495,7 @@ impl<const mode: i32> ParserImpl<u16, mode> {
         (*this).error_pos_ = 0;
         (*this).captures_ = std::ptr::null_mut::<ZoneList<*mut Capture>>();
         (*this).named_captures_ = std::ptr::null_mut::<
-            internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16, mode>>,
+            internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16, MODE>>,
         >();
         (*this).named_back_references_ = std::ptr::null_mut::<ZoneList<*mut BackReference>>();
         (*this).input_ = input;
@@ -2514,7 +2579,7 @@ impl<const mode: i32> ParserImpl<u16, mode> {
         // the basic multilingual plane (= composed of a lead and trail surrogate),
         // or one code unit otherwise.
         let rewind_by: i32 = if Self::current(this) > Utf16::kMaxNonSurrogateCharCode { -2 } else { -1 };
-        Self::local_Advance_i32_43683(this, rewind_by);
+        Self::local_Advance_i32_43683(this, rewind_by); // Undo the last Advance.
     }
 
     pub unsafe fn local_Reset_i32_2abd9(this: *mut Self, pos: i32) {
@@ -2563,6 +2628,8 @@ impl<const mode: i32> ParserImpl<u16, mode> {
         let mut capture_count = Self::captures_started(this);
         // When we start inside a character class, skip everything inside the class.
         if in_class_escape_state == in_class_escape_state::kInClass {
+            // \k is always invalid within a class in unicode mode, thus we should never
+            // call ScanForCaptures within a class.
             let mut c: i32 = 0;
             while {
                 c = Self::current(this) as i32;
@@ -2617,6 +2684,13 @@ impl<const mode: i32> ParserImpl<u16, mode> {
                 }
                 40 /* '(' */ => 'switch: {
                     if Self::current(this) == b'?' as u32 {
+                        // At this point we could be in
+                        // * a non-capturing group '(:',
+                        // * a lookbehind assertion '(?<=' '(?<!'
+                        // * or a named capture '(?<'.
+                        //
+                        // Of these, only named captures are capturing groups.
+
                         Self::local_Advance_0bedf(this);
                         if Self::current(this) != b'<' as u32 {
                             break 'switch;
@@ -2693,7 +2767,7 @@ impl<const mode: i32> ParserImpl<u16, mode> {
             // non-unicode patterns. Therefore Advance within the capture group name
             // has to force-enable unicode, and outside the name revert to default
             // behavior.
-            let _force_unicode = rt::scoped(ParserImpl_ForceUnicodeScope::<u16, mode>::new(this));
+            let _force_unicode = rt::scoped(ParserImpl_ForceUnicodeScope::<u16, MODE>::new(this));
             let mut at_start = true;
             loop {
                 Self::local_Advance_0bedf(this);
@@ -2923,13 +2997,13 @@ impl<const mode: i32> ParserImpl<u16, mode> {
                     ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut (Self::current(this) as i8));
                     Self::local_Advance_0bedf(this);
                 }
-                ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut 0);
+                ZoneVector::<i8>::internal_push_back_T_ed28d(name_2, &mut 0); // null-terminate string.
             }
         } else {
             return false;
         }
         Self::local_Advance_0bedf(this);
-        ZoneVector::<i8>::internal_push_back_T_ed28d(name_1, &mut 0);
+        ZoneVector::<i8>::internal_push_back_T_ed28d(name_1, &mut 0); // null-terminate string.
         true
     }
 
@@ -2962,6 +3036,9 @@ impl<const mode: i32> ParserImpl<u16, mode> {
         Self::local_Advance_0bedf(this);
         let c = Self::current(this);
         match c {
+            // CharacterEscape ::
+            //   ControlEscape :: one of
+            //     f n r t v
             102 /* 'f' */ => {
                 Self::local_Advance_0bedf(this);
                 return 12;
@@ -2982,6 +3059,8 @@ impl<const mode: i32> ParserImpl<u16, mode> {
                 Self::local_Advance_0bedf(this);
                 return 11;
             }
+            // CharacterEscape ::
+            //   c ControlLetter
             99 /* 'c' */ => {
                 let controlLetter = Self::local_Next_6efc3(this);
                 let letter = controlLetter & !(b'A' as u32 ^ b'a' as u32);
@@ -3009,6 +3088,9 @@ impl<const mode: i32> ParserImpl<u16, mode> {
                 // character instead of as starting an escape.
                 return 92;
             }
+            // CharacterEscape ::
+            //   0 [lookahead ∉ DecimalDigit]
+            //   [~UnicodeMode] LegacyOctalEscapeSequence
             48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ => {
                 if c == 48 /* '0' */ {
                     // \0 is interpreted as NUL if not followed by another digit.
@@ -3029,6 +3111,8 @@ impl<const mode: i32> ParserImpl<u16, mode> {
                 }
                 return Self::local_ParseOctalLiteral_0f1c3(this);
             }
+            // CharacterEscape ::
+            //   HexEscapeSequence
             120 /* 'x' */ => {
                 Self::local_Advance_0bedf(this);
                 let mut value: u32 = 0;
@@ -3044,6 +3128,8 @@ impl<const mode: i32> ParserImpl<u16, mode> {
                 // as an identity escape.
                 return b'x' as u32;
             }
+            // CharacterEscape ::
+            //   RegExpUnicodeEscapeSequence [?UnicodeMode]
             117 /* 'u' */ => {
                 Self::local_Advance_0bedf(this);
                 let mut value: u32 = 0;
@@ -3134,8 +3220,8 @@ impl<const mode: i32> ParserImpl<u16, mode> {
 }
 
 impl ParserImpl<u8, 0> {
-    // Pattern ::
-    //   Disjunction
+    /// Pattern ::
+    ///   Disjunction
     pub unsafe fn local_ParsePattern_54807(this: *mut Self) -> *mut Tree {
         let result = Self::local_ParseDisjunction_ad9f5(this);
         if (*this).failed_ {
@@ -3155,16 +3241,16 @@ impl ParserImpl<u8, 0> {
         result
     }
 
-    // Disjunction ::
-    //   Alternative
-    //   Alternative | Disjunction
-    // Alternative ::
-    //   [empty]
-    //   Term Alternative
-    // Term ::
-    //   Assertion
-    //   Atom
-    //   Atom Quantifier
+    /// Disjunction ::
+    ///   Alternative
+    ///   Alternative | Disjunction
+    /// Alternative ::
+    ///   [empty]
+    ///   Term Alternative
+    /// Term ::
+    ///   Assertion
+    ///   Atom
+    ///   Atom Quantifier
     pub unsafe fn local_ParseDisjunction_ad9f5(this: *mut Self) -> *mut Tree {
         // Used to store current state while parsing subexpressions.
         rt::local!(initial_state, ParserState<0, Builder_0>);
@@ -3186,6 +3272,7 @@ impl ParserImpl<u8, 0> {
             match on_1 {
                 kEndMarker => {
                     if Self::failed(this) {
+                        // E.g. the initial Advance failed.
                         return std::ptr::null_mut::<Tree>();
                     }
                     if ParserState::<0, Builder_0>::IsSubexpression(state) {
@@ -3286,12 +3373,18 @@ impl ParserImpl<u8, 0> {
                         Builder_0::AddTerm(builder, cc.tree);
                     }
                 }
+                // Atom ::
+                //   \ AtomEscape
                 92 /* '\\' */ => {
                     let escaped_char = Self::local_Next_84f99(this);
                     if (*v8_flags.p()).js_regexp_buffer_boundaries.to_bool() && Self::IsUnicodeMode(this) {
                         let mut is_buffer_boundary_assertion = true;
                         let mut assertion_type = assertion_type::START_OF_INPUT;
                         match escaped_char {
+                            // Assertion ::
+                            //   [+UnicodeMode] \A
+                            //   [+UnicodeMode] \z
+                            //   [+UnicodeMode] \Z
                             65 /* 'A' */ => {
                                 assertion_type = assertion_type::START_OF_INPUT;
                                 Self::set_contains_anchor(this);
@@ -3315,6 +3408,19 @@ impl ParserImpl<u8, 0> {
                     }
                     match escaped_char {
                         kEndMarker => return Self::ReportError(this, error::kEscapeAtEndOfPattern),
+                        // AtomEscape ::
+                        //   [+UnicodeMode] DecimalEscape
+                        //   [~UnicodeMode] DecimalEscape but only if the CapturingGroupNumber
+                        //                  of DecimalEscape is ≤ NcapturingParens
+                        //   CharacterEscape (some cases of this mixed in too)
+                        //
+                        // TODO(jgruber): It may make sense to disentangle all the different
+                        // cases and make the structure mirror the spec, e.g. for AtomEscape:
+                        //
+                        //  if (TryParseDecimalEscape(...)) return;
+                        //  if (TryParseCharacterClassEscape(...)) return;
+                        //  if (TryParseCharacterEscape(...)) return;
+                        //  if (TryParseGroupName(...)) return;
                         49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ | 48 /* '0' */ => 'switch: {
                             if matches!(escaped_char, 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */) {
                                 let mut index: i32 = 0;
@@ -3369,6 +3475,8 @@ impl ParserImpl<u8, 0> {
                             Builder_0::AddAssertion(builder, assertion as *mut Tree);
                             continue;
                         }
+                        // AtomEscape ::
+                        //   CharacterClassEscape
                         100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
                             let next = Self::local_Next_84f99(this);
                             let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)));
@@ -3382,7 +3490,7 @@ impl ParserImpl<u8, 0> {
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
                                 Self::local_Advance_i32_6fcaf(this, 2);
-                                Builder_0::AddCharacter(builder, next as u16);
+                                Builder_0::AddCharacter(builder, next as u16);  // IdentityEscape.
                             }
                         }
                         112 /* 'p' */ | 80 /* 'P' */ => {
@@ -3402,9 +3510,13 @@ impl ParserImpl<u8, 0> {
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
                                 Self::local_Advance_i32_6fcaf(this, 2);
-                                Builder_0::AddCharacter(builder, next as u16);
+                                Builder_0::AddCharacter(builder, next as u16);  // IdentityEscape.
                             }
                         }
+                        // AtomEscape ::
+                        //   k GroupName
+                        // AtomEscape ::
+                        //   CharacterEscape
                         _ => 'switch: {
                             if escaped_char == 107 /* 'k' */ {
                                 // Either an identity escape or a named back-reference.  The two
@@ -3456,6 +3568,11 @@ impl ParserImpl<u8, 0> {
             let mut min: i32 = 0;
             let mut max: i32 = 0;
             match Self::current(this) {
+                // QuantifierPrefix ::
+                //   *
+                //   +
+                //   ?
+                //   {
                 42 /* '*' */ => {
                     min = 0;
                     max = Tree::kInfinity;
@@ -3662,7 +3779,7 @@ impl ParserImpl<u8, 0> {
         true
     }
 
-    // https://tc39.es/ecma262/#prod-ClassRanges
+    /// https://tc39.es/ecma262/#prod-ClassRanges
     pub unsafe fn local_ParseClassRanges_ZoneList_CharacterRange_ptr_bool_77696(
         this: *mut Self,
         ranges: *mut ZoneList<CharacterRange>,
@@ -3764,7 +3881,9 @@ impl ParserImpl<u8, 0> {
         std::ptr::null_mut::<Tree>()
     }
 
-    // https://tc39.es/ecma262/#prod-ClassEscape
+    /// Parse inside a class. Either add escaped class to the range, or return
+    /// false and pass parsed single character through |char_out|.
+    /// https://tc39.es/ecma262/#prod-ClassEscape
     pub unsafe fn local_ParseClassEscape_ZoneList_CharacterRange_ptr_Zone_ptr_bool_u32_p_389c6(
         this: *mut Self,
         ranges: *mut ZoneList<CharacterRange>,
@@ -3821,7 +3940,8 @@ impl ParserImpl<u8, 0> {
             Self::local_ParseCharacterEscape_InClassEscapeState_5e329(this, ParserImpl_ParseClassEscape_kInClassEscape);
     }
 
-    // https://tc39.es/ecma262/#prod-CharacterClassEscape
+    /// Returns ClassSetResult containing validity and string presence.
+    /// https://tc39.es/ecma262/#prod-CharacterClassEscape
     pub unsafe fn local_TryParseCharacterClassEscape_u32_InClassEscapeState_ZoneList_CharacterRange__4b029(
         this: *mut Self,
         next: u32,
@@ -3860,7 +3980,7 @@ impl ParserImpl<u8, 0> {
         }
     }
 
-    // https://tc39.es/ecma262/#prod-ClassStringDisjunction
+    /// https://tc39.es/ecma262/#prod-ClassStringDisjunction
     pub unsafe fn local_ParseClassStringDisjunction_ZoneList_CharacterRange_ptr_CharacterClassStrin_b231d(
         this: *mut Self,
         ranges: *mut ZoneList<CharacterRange>,
@@ -3922,10 +4042,10 @@ impl ParserImpl<u8, 0> {
         ClassSetResult_0::new(std::ptr::null_mut::<Tree>(), contains_strings)
     }
 
-    // https://tc39.es/ecma262/#prod-ClassSetOperand
-    // Tree returned based on type_out:
-    //  * kNestedClass: ClassSetExpression
-    //  * For all other types: ClassSetOperand
+    /// https://tc39.es/ecma262/#prod-ClassSetOperand
+    /// Tree returned based on type_out:
+    ///  * kNestedClass: ClassSetExpression
+    ///  * For all other types: ClassSetOperand
     pub unsafe fn local_ParseClassSetOperand_Builder_0_ptr_ClassSetOperandType_ptr_4bb22(
         this: *mut Self,
         builder: *const Builder_0,
@@ -3952,6 +4072,7 @@ impl ParserImpl<u8, 0> {
         if (*this).failed_ {
             return ClassSetResult_0::new(std::ptr::null_mut::<Tree>(), false);
         }
+        // ClassSetRange is only used within ClassSetUnion().
         // There are no restrictions for kCharacterClassEscape.
         // CharacterClassEscape includes \p{}, which can contain ranges, strings or
         // both and \P{}, which could contain nothing (i.e. \P{Any}).
@@ -3968,13 +4089,13 @@ impl ParserImpl<u8, 0> {
         operand
     }
 
-    // https://tc39.es/ecma262/#prod-ClassSetOperand
-    // Based on |type_out| either a tree is returned or
-    // |ranges|/|strings|/|character| modified. If a tree is returned,
-    // ranges/strings are not modified. If |type_out| is kNestedClass, a tree of
-    // type ClassSetExpression is returned. If | type_out| is
-    // kClassSetCharacter, |character| is set and nullptr returned. For all other
-    // types, |ranges|/|strings|/|character| is modified and nullptr is returned.
+    /// https://tc39.es/ecma262/#prod-ClassSetOperand
+    /// Based on |type_out| either a tree is returned or
+    /// |ranges|/|strings|/|character| modified. If a tree is returned,
+    /// ranges/strings are not modified. If |type_out| is kNestedClass, a tree of
+    /// type ClassSetExpression is returned. If | type_out| is
+    /// kClassSetCharacter, |character| is set and nullptr returned. For all other
+    /// types, |ranges|/|strings|/|character| is modified and nullptr is returned.
     pub unsafe fn local_ParseClassSetOperand_Builder_0_ptr_ClassSetOperandType_ptr_ZoneList__ac6c1(
         this: *mut Self,
         builder: *const Builder_0,
@@ -4023,7 +4144,7 @@ impl ParserImpl<u8, 0> {
         ClassSetResult_0::new(std::ptr::null_mut::<Tree>(), false)
     }
 
-    // https://tc39.es/ecma262/#prod-ClassUnion
+    /// https://tc39.es/ecma262/#prod-ClassUnion
     pub unsafe fn local_ParseClassUnion_Builder_0_ptr_bool_ClassSetResult_0_ClassSetOpe_e9ec7(
         this: *mut Self,
         builder: *const Builder_0,
@@ -4165,6 +4286,8 @@ impl ParserImpl<u8, 0> {
             return ClassSetResult_0::new(Self::ReportError(this, error::kNegatedCharacterClassWithStrings), false);
         }
         let tree: *mut Tree = if ZoneList::<*mut Tree>::is_empty(operands) {
+            // Return empty expression if no operands were added (e.g. [\P{Any}]
+            // produces an empty range).
             ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree
         } else {
             Zone::New_ClassSetExpression(
@@ -4178,7 +4301,7 @@ impl ParserImpl<u8, 0> {
         ClassSetResult_0::new(tree, may_contain_strings)
     }
 
-    // https://tc39.es/ecma262/#prod-ClassIntersection
+    /// https://tc39.es/ecma262/#prod-ClassIntersection
     pub unsafe fn local_ParseClassIntersection_Builder_0_ptr_bool_ClassSetResult_0_ClassSetOpe_da109(
         this: *mut Self,
         builder: *const Builder_0,
@@ -4230,7 +4353,7 @@ impl ParserImpl<u8, 0> {
         ClassSetResult_0::new(tree, may_contain_strings)
     }
 
-    // https://tc39.es/ecma262/#prod-ClassSubtraction
+    /// https://tc39.es/ecma262/#prod-ClassSubtraction
     pub unsafe fn local_ParseClassSubtraction_Builder_0_ptr_bool_ClassSetResult_0_ClassSetOpe_37944(
         this: *mut Self,
         builder: *const Builder_0,
@@ -4252,7 +4375,7 @@ impl ParserImpl<u8, 0> {
                 return ClassSetResult_0::new(Self::ReportError(this, error::kInvalidClassSetOperation), false);
             }
             Self::local_Advance_i32_6fcaf(this, 2);
-            let mut dummy: ClassSetOperandType = 0;
+            let mut dummy: ClassSetOperandType = 0; // unused
             let operand = Self::local_ParseClassSetOperand_Builder_0_ptr_ClassSetOperandType_ptr_4bb22(
                 this,
                 builder,
@@ -4277,7 +4400,7 @@ impl ParserImpl<u8, 0> {
         ClassSetResult_0::new(tree, may_contain_strings)
     }
 
-    // https://tc39.es/ecma262/#prod-CharacterClass
+    /// https://tc39.es/ecma262/#prod-CharacterClass
     pub unsafe fn local_ParseCharacterClass_Builder_0_ptr_a78ca(
         this: *mut Self,
         builder: *const Builder_0,
@@ -4450,6 +4573,7 @@ impl ParserImpl<u8, 1> {
             match on_1 {
                 kEndMarker => {
                     if Self::failed(this) {
+                        // E.g. the initial Advance failed.
                         return std::ptr::null_mut::<Tree>();
                     }
                     if ParserState::<1, Builder_1>::IsSubexpression(state) {
@@ -4541,12 +4665,18 @@ impl ParserImpl<u8, 1> {
                     }
                     Builder_1::AddClassRanges(builder, std::ptr::null_mut::<ClassRanges>());
                 }
+                // Atom ::
+                //   \ AtomEscape
                 92 /* '\\' */ => {
                     let escaped_char = Self::local_Next_84f99(this);
                     if (*v8_flags.p()).js_regexp_buffer_boundaries.to_bool() && Self::IsUnicodeMode(this) {
                         let mut is_buffer_boundary_assertion = true;
                         let mut assertion_type = assertion_type::START_OF_INPUT;
                         match escaped_char {
+                            // Assertion ::
+                            //   [+UnicodeMode] \A
+                            //   [+UnicodeMode] \z
+                            //   [+UnicodeMode] \Z
                             65 /* 'A' */ => {
                                 assertion_type = assertion_type::START_OF_INPUT;
                                 Self::set_contains_anchor(this);
@@ -4570,6 +4700,19 @@ impl ParserImpl<u8, 1> {
                     }
                     match escaped_char {
                         kEndMarker => return Self::ReportError(this, error::kEscapeAtEndOfPattern),
+                        // AtomEscape ::
+                        //   [+UnicodeMode] DecimalEscape
+                        //   [~UnicodeMode] DecimalEscape but only if the CapturingGroupNumber
+                        //                  of DecimalEscape is ≤ NcapturingParens
+                        //   CharacterEscape (some cases of this mixed in too)
+                        //
+                        // TODO(jgruber): It may make sense to disentangle all the different
+                        // cases and make the structure mirror the spec, e.g. for AtomEscape:
+                        //
+                        //  if (TryParseDecimalEscape(...)) return;
+                        //  if (TryParseCharacterClassEscape(...)) return;
+                        //  if (TryParseCharacterEscape(...)) return;
+                        //  if (TryParseGroupName(...)) return;
                         49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ | 48 /* '0' */ => 'switch: {
                             if matches!(escaped_char, 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */) {
                                 let mut index: i32 = 0;
@@ -4623,6 +4766,8 @@ impl ParserImpl<u8, 1> {
                             Builder_1::AddAssertion(builder, assertion as *mut Tree);
                             continue;
                         }
+                        // AtomEscape ::
+                        //   CharacterClassEscape
                         100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
                             let next = Self::local_Next_84f99(this);
                             let ranges: *mut ZoneList<CharacterRange> = std::ptr::null_mut::<ZoneList<CharacterRange>>();
@@ -4636,7 +4781,7 @@ impl ParserImpl<u8, 1> {
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
                                 Self::local_Advance_i32_6fcaf(this, 2);
-                                Builder_1::AddCharacter(builder, next as u16);
+                                Builder_1::AddCharacter(builder, next as u16);  // IdentityEscape.
                             }
                         }
                         112 /* 'p' */ | 80 /* 'P' */ => {
@@ -4653,9 +4798,13 @@ impl ParserImpl<u8, 1> {
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
                                 Self::local_Advance_i32_6fcaf(this, 2);
-                                Builder_1::AddCharacter(builder, next as u16);
+                                Builder_1::AddCharacter(builder, next as u16);  // IdentityEscape.
                             }
                         }
+                        // AtomEscape ::
+                        //   k GroupName
+                        // AtomEscape ::
+                        //   CharacterEscape
                         _ => 'switch: {
                             if escaped_char == 107 /* 'k' */ {
                                 // Either an identity escape or a named back-reference.  The two
@@ -4707,6 +4856,11 @@ impl ParserImpl<u8, 1> {
             let mut min: i32 = 0;
             let mut max: i32 = 0;
             match Self::current(this) {
+                // QuantifierPrefix ::
+                //   *
+                //   +
+                //   ?
+                //   {
                 42 /* '*' */ => {
                     min = 0;
                     max = Tree::kInfinity;
@@ -5379,7 +5533,7 @@ impl ParserImpl<u8, 1> {
                 );
             }
             Self::local_Advance_i32_6fcaf(this, 2);
-            let mut dummy: ClassSetOperandType = 0;
+            let mut dummy: ClassSetOperandType = 0; // unused
             Self::local_ParseClassSetOperand_Builder_1_ptr_ClassSetOperandType_ptr_708df(this, builder, &raw mut dummy);
             if (*this).failed_ {
                 return ClassSetResult_1::new_Tree_ptr(std::ptr::null_mut::<Tree>(), false);
@@ -5530,6 +5684,7 @@ impl ParserImpl<u16, 0> {
             match on_1 {
                 kEndMarker => {
                     if Self::failed(this) {
+                        // E.g. the initial Advance failed.
                         return std::ptr::null_mut::<Tree>();
                     }
                     if ParserState::<0, Builder_0>::IsSubexpression(state) {
@@ -5630,12 +5785,18 @@ impl ParserImpl<u16, 0> {
                         Builder_0::AddTerm(builder, cc.tree);
                     }
                 }
+                // Atom ::
+                //   \ AtomEscape
                 92 /* '\\' */ => {
                     let escaped_char = Self::local_Next_6efc3(this);
                     if (*v8_flags.p()).js_regexp_buffer_boundaries.to_bool() && Self::IsUnicodeMode(this) {
                         let mut is_buffer_boundary_assertion = true;
                         let mut assertion_type = assertion_type::START_OF_INPUT;
                         match escaped_char {
+                            // Assertion ::
+                            //   [+UnicodeMode] \A
+                            //   [+UnicodeMode] \z
+                            //   [+UnicodeMode] \Z
                             65 /* 'A' */ => {
                                 assertion_type = assertion_type::START_OF_INPUT;
                                 Self::set_contains_anchor(this);
@@ -5659,6 +5820,19 @@ impl ParserImpl<u16, 0> {
                     }
                     match escaped_char {
                         kEndMarker => return Self::ReportError(this, error::kEscapeAtEndOfPattern),
+                        // AtomEscape ::
+                        //   [+UnicodeMode] DecimalEscape
+                        //   [~UnicodeMode] DecimalEscape but only if the CapturingGroupNumber
+                        //                  of DecimalEscape is ≤ NcapturingParens
+                        //   CharacterEscape (some cases of this mixed in too)
+                        //
+                        // TODO(jgruber): It may make sense to disentangle all the different
+                        // cases and make the structure mirror the spec, e.g. for AtomEscape:
+                        //
+                        //  if (TryParseDecimalEscape(...)) return;
+                        //  if (TryParseCharacterClassEscape(...)) return;
+                        //  if (TryParseCharacterEscape(...)) return;
+                        //  if (TryParseGroupName(...)) return;
                         49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ | 48 /* '0' */ => 'switch: {
                             if matches!(escaped_char, 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */) {
                                 let mut index: i32 = 0;
@@ -5713,6 +5887,8 @@ impl ParserImpl<u16, 0> {
                             Builder_0::AddAssertion(builder, assertion as *mut Tree);
                             continue;
                         }
+                        // AtomEscape ::
+                        //   CharacterClassEscape
                         100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
                             let next = Self::local_Next_6efc3(this);
                             let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(Self::zone(this), ZoneList::<CharacterRange>::new_i32(2, Self::zone(this)));
@@ -5726,7 +5902,7 @@ impl ParserImpl<u16, 0> {
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
                                 Self::local_Advance_i32_43683(this, 2);
-                                Builder_0::AddCharacter(builder, next as u16);
+                                Builder_0::AddCharacter(builder, next as u16);  // IdentityEscape.
                             }
                         }
                         112 /* 'p' */ | 80 /* 'P' */ => {
@@ -5746,9 +5922,13 @@ impl ParserImpl<u16, 0> {
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
                                 Self::local_Advance_i32_43683(this, 2);
-                                Builder_0::AddCharacter(builder, next as u16);
+                                Builder_0::AddCharacter(builder, next as u16);  // IdentityEscape.
                             }
                         }
+                        // AtomEscape ::
+                        //   k GroupName
+                        // AtomEscape ::
+                        //   CharacterEscape
                         _ => 'switch: {
                             if escaped_char == 107 /* 'k' */ {
                                 // Either an identity escape or a named back-reference.  The two
@@ -5800,6 +5980,11 @@ impl ParserImpl<u16, 0> {
             let mut min: i32 = 0;
             let mut max: i32 = 0;
             match Self::current(this) {
+                // QuantifierPrefix ::
+                //   *
+                //   +
+                //   ?
+                //   {
                 42 /* '*' */ => {
                     min = 0;
                     max = Tree::kInfinity;
@@ -6288,6 +6473,7 @@ impl ParserImpl<u16, 0> {
         if (*this).failed_ {
             return ClassSetResult_0::new(std::ptr::null_mut::<Tree>(), false);
         }
+        // ClassSetRange is only used within ClassSetUnion().
         // There are no restrictions for kCharacterClassEscape.
         // CharacterClassEscape includes \p{}, which can contain ranges, strings or
         // both and \P{}, which could contain nothing (i.e. \P{Any}).
@@ -6493,6 +6679,8 @@ impl ParserImpl<u16, 0> {
             return ClassSetResult_0::new(Self::ReportError(this, error::kNegatedCharacterClassWithStrings), false);
         }
         let tree: *mut Tree = if ZoneList::<*mut Tree>::is_empty(operands) {
+            // Return empty expression if no operands were added (e.g. [\P{Any}]
+            // produces an empty range).
             ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree
         } else {
             Zone::New_ClassSetExpression(
@@ -6578,7 +6766,7 @@ impl ParserImpl<u16, 0> {
                 return ClassSetResult_0::new(Self::ReportError(this, error::kInvalidClassSetOperation), false);
             }
             Self::local_Advance_i32_43683(this, 2);
-            let mut dummy: ClassSetOperandType = 0;
+            let mut dummy: ClassSetOperandType = 0; // unused
             let operand = Self::local_ParseClassSetOperand_Builder_0_ptr_ClassSetOperandType_ptr_b5528(
                 this,
                 builder,
@@ -6775,6 +6963,7 @@ impl ParserImpl<u16, 1> {
             match on_1 {
                 kEndMarker => {
                     if Self::failed(this) {
+                        // E.g. the initial Advance failed.
                         return std::ptr::null_mut::<Tree>();
                     }
                     if ParserState::<1, Builder_1>::IsSubexpression(state) {
@@ -6866,12 +7055,18 @@ impl ParserImpl<u16, 1> {
                     }
                     Builder_1::AddClassRanges(builder, std::ptr::null_mut::<ClassRanges>());
                 }
+                // Atom ::
+                //   \ AtomEscape
                 92 /* '\\' */ => {
                     let escaped_char = Self::local_Next_6efc3(this);
                     if (*v8_flags.p()).js_regexp_buffer_boundaries.to_bool() && Self::IsUnicodeMode(this) {
                         let mut is_buffer_boundary_assertion = true;
                         let mut assertion_type = assertion_type::START_OF_INPUT;
                         match escaped_char {
+                            // Assertion ::
+                            //   [+UnicodeMode] \A
+                            //   [+UnicodeMode] \z
+                            //   [+UnicodeMode] \Z
                             65 /* 'A' */ => {
                                 assertion_type = assertion_type::START_OF_INPUT;
                                 Self::set_contains_anchor(this);
@@ -6895,6 +7090,19 @@ impl ParserImpl<u16, 1> {
                     }
                     match escaped_char {
                         kEndMarker => return Self::ReportError(this, error::kEscapeAtEndOfPattern),
+                        // AtomEscape ::
+                        //   [+UnicodeMode] DecimalEscape
+                        //   [~UnicodeMode] DecimalEscape but only if the CapturingGroupNumber
+                        //                  of DecimalEscape is ≤ NcapturingParens
+                        //   CharacterEscape (some cases of this mixed in too)
+                        //
+                        // TODO(jgruber): It may make sense to disentangle all the different
+                        // cases and make the structure mirror the spec, e.g. for AtomEscape:
+                        //
+                        //  if (TryParseDecimalEscape(...)) return;
+                        //  if (TryParseCharacterClassEscape(...)) return;
+                        //  if (TryParseCharacterEscape(...)) return;
+                        //  if (TryParseGroupName(...)) return;
                         49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ | 48 /* '0' */ => 'switch: {
                             if matches!(escaped_char, 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */) {
                                 let mut index: i32 = 0;
@@ -6948,6 +7156,8 @@ impl ParserImpl<u16, 1> {
                             Builder_1::AddAssertion(builder, assertion as *mut Tree);
                             continue;
                         }
+                        // AtomEscape ::
+                        //   CharacterClassEscape
                         100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
                             let next = Self::local_Next_6efc3(this);
                             let ranges: *mut ZoneList<CharacterRange> = std::ptr::null_mut::<ZoneList<CharacterRange>>();
@@ -6961,7 +7171,7 @@ impl ParserImpl<u16, 1> {
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
                                 Self::local_Advance_i32_43683(this, 2);
-                                Builder_1::AddCharacter(builder, next as u16);
+                                Builder_1::AddCharacter(builder, next as u16);  // IdentityEscape.
                             }
                         }
                         112 /* 'p' */ | 80 /* 'P' */ => {
@@ -6978,9 +7188,13 @@ impl ParserImpl<u16, 1> {
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
                                 Self::local_Advance_i32_43683(this, 2);
-                                Builder_1::AddCharacter(builder, next as u16);
+                                Builder_1::AddCharacter(builder, next as u16);  // IdentityEscape.
                             }
                         }
+                        // AtomEscape ::
+                        //   k GroupName
+                        // AtomEscape ::
+                        //   CharacterEscape
                         _ => 'switch: {
                             if escaped_char == 107 /* 'k' */ {
                                 // Either an identity escape or a named back-reference.  The two
@@ -7032,6 +7246,11 @@ impl ParserImpl<u16, 1> {
             let mut min: i32 = 0;
             let mut max: i32 = 0;
             match Self::current(this) {
+                // QuantifierPrefix ::
+                //   *
+                //   +
+                //   ?
+                //   {
                 42 /* '*' */ => {
                     min = 0;
                     max = Tree::kInfinity;
@@ -7704,7 +7923,7 @@ impl ParserImpl<u16, 1> {
                 );
             }
             Self::local_Advance_i32_43683(this, 2);
-            let mut dummy: ClassSetOperandType = 0;
+            let mut dummy: ClassSetOperandType = 0; // unused
             Self::local_ParseClassSetOperand_Builder_1_ptr_ClassSetOperandType_ptr_ba16f(this, builder, &raw mut dummy);
             if (*this).failed_ {
                 return ClassSetResult_1::new_Tree_ptr(std::ptr::null_mut::<Tree>(), false);
@@ -7823,8 +8042,8 @@ pub unsafe fn push_code_unit(v: *mut ZoneVector<u16>, code_unit: u32) {
     }
 }
 
-// Capture used to search the named_captures_ by name, index of the
-// capture is never used.
+/// Capture used to search the named_captures_ by name, index of the
+/// capture is never used.
 pub const ParserImpl_PatchNamedBackReferences_kInvalidIndex: i32 = 0;
 
 pub unsafe fn IsExactPropertyAlias(property_name: *const i8, property: UProperty) -> bool {
@@ -7926,8 +8145,8 @@ pub unsafe fn ExtractStringsFromUnicodeSet(
     }
 }
 
-// Appends the ranges of |set| to |result_ranges|. In /vi mode, the set is
-// closed over simple case folding first; this must precede the complement.
+/// Appends the ranges of |set| to |result_ranges|. In /vi mode, the set is
+/// closed over simple case folding first; this must precede the complement.
 pub unsafe fn AddUnicodeSetRanges(
     set: *mut UnicodeSet,
     negate: bool,
@@ -8043,7 +8262,10 @@ pub unsafe fn LookupSpecialPropertyValueName_0(
     zone: *mut Zone,
 ) -> bool {
     if NameEquals::<4>(name, c"Any".as_ptr() as *const [i8; 4]) {
-        if !negate {
+        if negate {
+            // Leave the list of character ranges empty, since the negation of 'Any'
+            // is the empty set.
+        } else {
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(result, &CharacterRange::Everything(), zone);
         }
     } else if NameEquals::<6>(name, c"ASCII".as_ptr() as *const [i8; 6]) {
@@ -8077,31 +8299,37 @@ pub unsafe fn LookupSpecialPropertyValueName_1(
     flags: Flags<i32, i32>,
     zone: *mut Zone,
 ) -> bool {
-    if !NameEquals::<4>(name, c"Any".as_ptr() as *const [i8; 4]) {
-        if !NameEquals::<6>(name, c"ASCII".as_ptr() as *const [i8; 6]) {
-            if NameEquals::<9>(name, c"Assigned".as_ptr() as *const [i8; 9]) {
-                return LookupPropertyValueName_1(
-                    UCHAR_GENERAL_CATEGORY,
-                    c"Unassigned".as_ptr(),
-                    !negate,
-                    result,
-                    std::ptr::null_mut::<CharacterClassStrings>(),
-                    flags,
-                    zone,
-                )
-                .success;
-            } else {
-                return false;
-            }
+    if NameEquals::<4>(name, c"Any".as_ptr() as *const [i8; 4]) {
+        if negate {
+            // Leave the list of character ranges empty, since the negation of 'Any'
+            // is the empty set.
+        }
+    } else if !NameEquals::<6>(name, c"ASCII".as_ptr() as *const [i8; 6]) {
+        if NameEquals::<9>(name, c"Assigned".as_ptr() as *const [i8; 9]) {
+            return LookupPropertyValueName_1(
+                UCHAR_GENERAL_CATEGORY,
+                c"Unassigned".as_ptr(),
+                !negate,
+                result,
+                std::ptr::null_mut::<CharacterClassStrings>(),
+                flags,
+                zone,
+            )
+            .success;
+        } else {
+            return false;
         }
     }
     true
 }
 
-// Explicitly allowlist supported binary properties. The spec forbids supporting
-// properties outside of this set to ensure interoperability.
+/// Explicitly allowlist supported binary properties. The spec forbids supporting
+/// properties outside of this set to ensure interoperability.
 pub unsafe fn IsSupportedBinaryProperty(property: UProperty, unicode_sets: bool) -> bool {
     match property {
+        // 'Any' is not supported by ICU. See LookupSpecialPropertyValueName.
+        // 'ASCII' is not supported by ICU. See LookupSpecialPropertyValueName.
+        // 'Assigned' is not supported by ICU. See LookupSpecialPropertyValueName.
         UCHAR_ALPHABETIC
         | UCHAR_ASCII_HEX_DIGIT
         | UCHAR_BIDI_CONTROL
@@ -8226,7 +8454,6 @@ pub unsafe fn MayContainStrings_1(type_: ClassSetOperandType, operand: ClassSetR
 }
 
 impl Parser {
-    // static
     pub unsafe fn ParseRegExpFromHeapString(
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -8259,7 +8486,6 @@ impl Parser {
         }
     }
 
-    // static
     pub unsafe fn VerifyRegExpSyntax_u8(
         zone: *mut Zone,
         stack_limit: usize,

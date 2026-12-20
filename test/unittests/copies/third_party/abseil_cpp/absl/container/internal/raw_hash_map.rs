@@ -90,6 +90,11 @@ impl raw_hash_map_a222 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_4579::emplace_at_piecewise_construct_t_ref(
                 this as *mut raw_hash_set_4579,
@@ -115,9 +120,9 @@ impl raw_hash_map_bef9 {
         raw_hash_set_79d1::container_internal_dtor_62138(this as *mut raw_hash_set_79d1);
     }
 
-    // All `try_emplace()` overloads make the same guarantees regarding rvalue
-    // arguments as `std::unordered_map::try_emplace()`, namely that these
-    // functions will not move from rvalue arguments if insertions do not happen.
+    /// All `try_emplace()` overloads make the same guarantees regarding rvalue
+    /// arguments as `std::unordered_map::try_emplace()`, namely that these
+    /// functions will not move from rvalue arguments if insertions do not happen.
     #[inline]
     pub unsafe fn try_emplace_string_view_0_0(
         this: *mut Self,
@@ -149,6 +154,11 @@ impl raw_hash_map_bef9 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_79d1::emplace_at_2132(
                 this as *mut raw_hash_set_79d1,
@@ -199,6 +209,11 @@ impl raw_hash_map_FlatHashMapPolicy_Regexp_ptr_i32 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the
@@ -240,6 +255,11 @@ impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_pair_fn_fn> 
     ) -> __Cr_pair_iterator_bool_073cb {
         let res = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_pair_fn_fn>::container_internal_find_or_prepare_insert_string_string_ref_4048_053ba(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn>, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_pair_fn_fn>::emplace_at_5045(
                 this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn>,
@@ -292,6 +312,11 @@ impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_FastTypeIdType_fn> 
     ) -> __Cr_pair_iterator_bool_68a6c {
         let res = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_FastTypeIdType_fn>::find_or_prepare_insert_FastTypeIdType(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn>, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the
@@ -340,6 +365,11 @@ impl raw_hash_map_FlatHashMapPolicy_i32_i32 {
                 k,
             );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the
@@ -393,6 +423,11 @@ impl raw_hash_map_FlatHashMapPolicy_State_ptr_i32 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the
@@ -440,6 +475,11 @@ impl raw_hash_map_FlatHashMapPolicy_usize_i32 {
     ) -> pair<raw_hash_set_FlatHashMapPolicy_usize_i32_iterator, bool> {
         let res = raw_hash_set_FlatHashMapPolicy_usize_i32::container_internal_find_or_prepare_insert_usize_usize_ref_4048_32f95(this as *mut raw_hash_set_FlatHashMapPolicy_usize_i32, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the
@@ -491,6 +531,11 @@ impl raw_hash_map_5172 {
     ) -> pair<raw_hash_set_5a1e_iterator, bool> {
         let res = raw_hash_set_5a1e::find_or_prepare_insert_SnapshotScopeId(this as *mut raw_hash_set_5a1e, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the

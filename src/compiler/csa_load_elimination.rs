@@ -121,7 +121,6 @@ pub unsafe fn IsFreshObject(object: *mut Node) -> bool {
 }
 
 impl CsaLoadElimination_HalfState {
-    // static
     pub unsafe fn IntersectWith_u32(to: *mut PersistentMap_u32_289a, from: *const PersistentMap_u32_289a) {
         let empty_info = CsaLoadElimination_FieldInfo::new();
         let mut begin_1 = PersistentMap_u32_289a::compiler_begin_const_6279d(to);
@@ -397,9 +396,10 @@ impl CsaLoadElimination_HalfState {
         }
     }
 
-    // static
-    // Kill all elements in {infos} that overlap with an element with {offset} and
-    // size {ElementSizeInBytes(repr)}.
+    /// Kill all elements in {infos} which may alias with offset.
+    /// static
+    /// Kill all elements in {infos} that overlap with an element with {offset} and
+    /// size {ElementSizeInBytes(repr)}.
     pub unsafe fn KillOffset(
         infos: *mut PersistentMap_u32_289a,
         offset: u32,
@@ -494,7 +494,6 @@ impl CsaLoadElimination_HalfState {
         }
     }
 
-    // static
     pub unsafe fn Print_PersistentMap_u32_289a_ref(infos: *const PersistentMap_u32_289a) {
         let mut begin_1 = PersistentMap_u32_289a::compiler_begin_const_6279d(infos);
         let end_1 = PersistentMap_u32_289a::end(infos);
@@ -536,7 +535,6 @@ impl CsaLoadElimination_HalfState {
         }
     }
 
-    // static
     pub unsafe fn Print_PersistentMap_Node_ptr_aaa8_ref(infos: *const PersistentMap_Node_ptr_aaa8) {
         let mut begin_1 = PersistentMap_Node_ptr_aaa8::compiler_begin_const_6279d(infos);
         let end_1 = PersistentMap_Node_ptr_aaa8::end(infos);
@@ -590,11 +588,11 @@ impl CsaLoadElimination_HalfState {
 }
 
 impl CsaLoadElimination {
-    // We may encounter a mutable/immutable inconsistency if the same field offset
-    // is loaded/stored from the same object both as mutable and immutable. This can
-    // only happen in code where the object has been cast to two different
-    // incompatible types, i.e. in unreachable code. For safety, we introduce an
-    // Unreachable node before the load/store.
+    /// We may encounter a mutable/immutable inconsistency if the same field offset
+    /// is loaded/stored from the same object both as mutable and immutable. This can
+    /// only happen in code where the object has been cast to two different
+    /// incompatible types, i.e. in unreachable code. For safety, we introduce an
+    /// Unreachable node before the load/store.
     pub unsafe fn AssertUnreachable(this: *mut Self, node: *mut Node) -> Reduction {
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
@@ -720,6 +718,7 @@ impl CsaLoadElimination {
             if !CsaLoadElimination_HalfState::Lookup(&raw const (*state).mutable_state, object, offset).IsEmpty() {
                 return Self::AssertUnreachable(this, node);
             }
+            // We should not initialize the same immutable field twice.
             let immutable_state = CsaLoadElimination_HalfState::AddField(
                 &raw const (*state).immutable_state,
                 object,
@@ -937,6 +936,10 @@ impl CsaLoadElimination {
         to: MachineType,
     ) -> *mut Node {
         if to.op_eq(MachineType::Int8()) || to.op_eq(MachineType::Int16()) {
+            // 1st case: We want to eliminate a signed 8/16-bit load using the value
+            // from a previous subsuming load or store. Since that value might be
+            // outside 8/16-bit range, we first truncate it accordingly. Then we
+            // sign-extend the result to 32-bit.
             if from == machine_representation::kWord64 {
                 node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     Self::graph(this),
@@ -983,6 +986,7 @@ impl CsaLoadElimination {
                 node,
             )
         } else {
+            // 4th case: No need for truncation.
             node
         }
     }
@@ -1102,7 +1106,7 @@ impl CsaLoadElimination_FieldInfo {
     pub unsafe fn IsEmpty(self) -> bool { self.value.is_null() }
 }
 
-// Design doc: https://bit.ly/36MfD6Y
+/// Design doc: https://bit.ly/36MfD6Y
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CsaLoadElimination_HalfState {
@@ -1186,7 +1190,7 @@ impl CsaLoadElimination_HalfState {
         )
     }
 
-    // Update {map} so that {map.Get(outer_key).Get(inner_key)} returns {info}.
+    /// Update {map} so that {map.Get(outer_key).Get(inner_key)} returns {info}.
     #[inline]
     pub unsafe fn Update_u32(
         map: *mut PersistentMap_u32_289a,
@@ -1220,11 +1224,11 @@ impl CsaLoadElimination_HalfState {
     }
 }
 
-// An {AbstractState} consists of two {HalfState}s, representing the mutable
-// and immutable sets of known fields, respectively. These sets correspond to
-// LoadFromObject/StoreToObject and LoadImmutableFromObject/
-// InitializeImmutableInObject respectively. The two half-states should not
-// overlap.
+/// An {AbstractState} consists of two {HalfState}s, representing the mutable
+/// and immutable sets of known fields, respectively. These sets correspond to
+/// LoadFromObject/StoreToObject and LoadImmutableFromObject/
+/// InitializeImmutableInObject respectively. The two half-states should not
+/// overlap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CsaLoadElimination_AbstractState {

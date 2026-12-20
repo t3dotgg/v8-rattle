@@ -11,6 +11,9 @@ use crate::src::bigint::bigint::{
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage};
 use crate::src::bigint::vector_arithmetic::AddAndReturnOverflow;
 
+// Toom-Cook multiplication.
+// Reference: https://en.wikipedia.org/wiki/Toom%E2%80%93Cook_multiplication
+
 pub unsafe fn TimesTwo(mut X: RWDigits) {
     let mut carry: usize = 0;
     let mut i: u32 = 0;
@@ -61,6 +64,9 @@ pub unsafe fn DivideByThree(mut X: RWDigits) {
 }
 
 impl ProcessorImpl {
+    // Set {len_} to 1 rather than 0 so that attempts to access the first digit
+    // will crash.
+
     pub unsafe fn Toom3Main(this: *mut Self, mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         // Phase 1: Splitting.
         let i = (Digits::len(&raw mut X).max(Digits::len(&raw mut Y)).wrapping_sub(1) / 3).wrapping_add(1);
@@ -71,8 +77,8 @@ impl ProcessorImpl {
         let Y1 = Digits::new_Digits(Y, i, i);
         let Y2 = Digits::new_Digits(Y, 2u32.wrapping_mul(i), i);
         // Temporary storage.
-        let p_len = i.wrapping_add(1);
-        let r_len: u32 = 2u32.wrapping_mul(p_len);
+        let p_len = i.wrapping_add(1); // For all px, qx below.
+        let r_len: u32 = 2u32.wrapping_mul(p_len); // For all r_x, Rx below.
         let mut temp_storage = Storage::new(4u32.wrapping_mul(r_len), Processor::platform(this as *mut Processor));
         let _temp_storage = rt::guard(&raw mut temp_storage);
         // We will use the same variable names as the Wikipedia article, as much as
@@ -97,6 +103,7 @@ impl ProcessorImpl {
         let q_m2 = RWDigits::new(t.offset(r_len as isize).offset(p_len as isize), p_len);
         let r_1 = RWDigits::new(t.offset(2u32.wrapping_mul(r_len) as isize), r_len);
         let r_m1 = RWDigits::new(t.offset(3u32.wrapping_mul(r_len) as isize), r_len);
+        // We can also share the  backing stores of Z, r_0, R0.
         let r_0 = RWDigits::new_RWDigits(Z, 0, r_len);
         // Phase 2a: Evaluation, steps 0, 1, m1.
         // po = X0 + X2
@@ -125,10 +132,14 @@ impl ProcessorImpl {
         let mut p_m2_sign = AddSigned(p_m2, p_m1.base, p_m1_sign, X2, false);
         TimesTwo(p_m2);
         p_m2_sign = SubtractSigned(p_m2, p_m2.base, p_m2_sign, X0, false);
+        // p_inf = X2
+
         // q_m2 = (q_m1 + Y2) * 2 - Y0
         let mut q_m2_sign = AddSigned(q_m2, q_m1.base, q_m1_sign, Y2, false);
         TimesTwo(q_m2);
         q_m2_sign = SubtractSigned(q_m2, q_m2.base, q_m2_sign, Y0, false);
+        // q_inf = Y2
+
         // Phase 3b: Pointwise multiplication, steps m2 and inf.
         let r_m2 = RWDigits::new(t, r_len);
         Self::Multiply(this, r_m2, p_m2.base, q_m2.base);
@@ -188,7 +199,7 @@ impl ProcessorImpl {
                 // TODO(jkummerow): would it be a measurable improvement to craft a
                 // "ToomChunk" method in the style of {KaratsubaChunk}?
                 Self::Toom3Main(this, T.base, Xi, Y);
-                AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i), T.base.base);
+                AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i), T.base.base); // Can't overflow.
                 i = i.wrapping_add(k);
             }
         }

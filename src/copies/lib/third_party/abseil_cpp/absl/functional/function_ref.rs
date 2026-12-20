@@ -560,7 +560,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 
 impl FunctionRef<unsafe fn(usize) -> bool> {
-    // Internal constructor to supersede the copying constructor
+    /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_in_place_t_Lambda_ref_99_fd4fc(
         p1: in_place_t,
@@ -704,7 +704,7 @@ impl FunctionRef<unsafe fn(usize) -> bool> {
         this
     }
 
-    // Constructs a FunctionRef from any invocable type.
+    /// Constructs a FunctionRef from any invocable type.
     #[inline]
     pub unsafe fn absl_new_Lambda_ref_void_Lambda_ref_111_0b924(f: *const Isolate_RetryCustomAllocate_Lambda) -> Self {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_fd4fc(in_place, f)
@@ -8303,7 +8303,7 @@ impl absl_FunctionRef_fn_c8a8f {
         Self::absl_new_Lambda_ref_in_place_t_Lambda_ref_99_048bc(in_place, f)
     }
 
-    // Call the underlying object.
+    /// Call the underlying object.
     #[inline]
     pub unsafe fn call_ValueNode_ptr(self, args: *mut ValueNode, args_2: *mut ValueNode) -> ReduceResult {
         rt::known(self.invoker_)(rt::same_bytes(self.ptr_), args, args_2)

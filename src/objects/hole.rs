@@ -15,7 +15,7 @@ pub struct Hole {
 }
 
 impl Hole {
-    // TODO(leszeks): Make it smaller if able and needed.
+    /// TODO(leszeks): Make it smaller if able and needed.
     pub const kPayloadSize: i32 = 64 * KB;
 }
 

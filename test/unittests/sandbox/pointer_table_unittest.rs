@@ -314,7 +314,7 @@ impl DummyAddress {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: 0 } }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn to_usize(this: *const Self) -> usize { &raw const (*this).value as usize }
 }
@@ -969,6 +969,8 @@ impl PointerTableTest_CppHeapPointerTableFieldInvalidation_Test {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             )),
         );
+        // Because target_loc evacuation bailed out, its old entry on segment 2 is
+        // dead and segment 2 is deallocated.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             1,
             ExternalEntityTable_Space::<CppHeapPointerTableEntry, 536870912>::NumSegmentsForTesting(
@@ -1496,6 +1498,8 @@ impl PointerTableTest_ExternalPointerTableFieldInvalidation_Test {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             )),
         );
+        // Because target_loc evacuation bailed out, its old entry on segment 2 is
+        // dead and segment 2 is deallocated.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             1,
             ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::NumSegmentsForTesting(

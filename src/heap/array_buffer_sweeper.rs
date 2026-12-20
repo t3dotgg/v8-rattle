@@ -121,8 +121,8 @@ pub struct ArrayBufferSweeper_SweepingState {
     pub new_old_: ArrayBufferList,
     pub initial_young_bytes_: usize,
     pub initial_old_bytes_: usize,
-    // Track bytes accounted bytes during sweeping, including freed and promoted
-    // bytes. This is used to compute adjustment when sweeping finishes.
+    /// Track bytes accounted bytes during sweeping, including freed and promoted
+    /// bytes. This is used to compute adjustment when sweeping finishes.
     pub young_bytes_accounted_: usize,
     pub old_bytes_accounted_: usize,
     pub job_handle_: unique_ptr_JobHandle,
@@ -171,6 +171,8 @@ impl ArrayBufferSweeper_SweepingState {
         (*sweeper).young_.bytes_ = (*sweeper).young_.bytes_.wrapping_add(v_1);
         let v_2 = exchange_isize_i32(&raw mut (*sweeper).old_bytes_adjustment_while_sweeping_, 0) as usize;
         (*sweeper).old_.bytes_ = (*sweeper).old_.bytes_.wrapping_add(v_2);
+        // Bytes of dead extensions were already decremented in the atomic pause
+        // based on marking (see `RequestSweep()`).
     }
 
     #[inline]
@@ -384,6 +386,7 @@ impl ArrayBufferSweeper {
         Self::Finalize(this);
     }
 
+    /// Finishes sweeping if it is already done.
     pub unsafe fn FinishIfDone(this: *mut Self) {
         if Self::sweeping_in_progress(this) {
             if ArrayBufferSweeper_SweepingState::IsDone((*this).state_.op_arrow()) {
@@ -504,6 +507,7 @@ impl ArrayBufferSweeper {
         ArrayBufferList::op_assign(list, &mut ArrayBufferList::new((*list).age_));
     }
 
+    /// Track the given ArrayBufferExtension.
     pub unsafe fn Append(this: *mut Self, extension: *mut ArrayBufferExtension) {
         let bytes = ArrayBufferExtension::accounting_length(extension);
         Self::FinishIfDone(this);
@@ -539,11 +543,15 @@ impl ArrayBufferSweeper {
         }
     }
 
+    /// Detaches an ArrayBufferExtension.
     pub unsafe fn Detach(this: *mut Self, extension: *mut ArrayBufferExtension) {
         // Finish sweeping here first such that the code below is guaranteed to
         // observe the same sweeping state.
         Self::FinishIfDone(this);
         let previous_value = ArrayBufferExtension::ClearAccountingLength(extension);
+        // We cannot free the extension eagerly here, since extensions are tracked in
+        // a singly linked list. The next GC will remove it automatically.
+
         Self::UpdateApproximateBytes(
             this,
             previous_value.accounting_length().wrapping_neg() as isize,
@@ -553,6 +561,8 @@ impl ArrayBufferSweeper {
         Self::DecrementExternalMemoryCounters(this, previous_value.accounting_length());
     }
 
+    /// Adjusts `marked_bytes_` when the accounting length of an extension that
+    /// was already marked in the current marking cycle changes.
     pub unsafe fn AdjustMarkedBytes(
         this: *mut Self,
         previous_state: ArrayBufferExtension_AccountingState,
@@ -594,6 +604,8 @@ impl ArrayBufferSweeper {
         }
     }
 
+    /// Increments external memory counters outside of ArrayBufferSweeper.
+    /// Increment may trigger GC.
     pub unsafe fn IncrementExternalMemoryCounters(this: *mut Self, bytes: usize) {
         if bytes == 0 {
             return;
@@ -703,6 +715,8 @@ impl ArrayBufferSweeper_SweepingState_SweepingJob {
         current.is_null()
     }
 
+    /// Returns true if sweeping finished. Returns false if sweeping yielded while
+    /// there are still array buffers left to sweep.
     pub unsafe fn SweepYoung(this: *mut Self, delegate: *mut JobDelegate) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -729,6 +743,8 @@ impl ArrayBufferSweeper_SweepingState_SweepingJob {
             let next = ArrayBufferExtension::next(current);
             if !ArrayBufferExtension::IsYoungMarked(current) {
                 let bytes = ArrayBufferExtension::accounting_length(current);
+                // Minor GCs don't run during major marking, and full sweeping clears all
+                // mark bits before the next minor GC.
                 ArrayBufferSweeper::FinalizeAndDelete(current);
                 if bytes != 0 {
                     freed_bytes = freed_bytes.wrapping_add(bytes);
@@ -776,16 +792,16 @@ impl ArrayBufferSweeper {
     }
 }
 
-// Singly linked-list of ArrayBufferExtensions that stores head and tail of the
-// list to allow for concatenation of lists.
+/// Singly linked-list of ArrayBufferExtensions that stores head and tail of the
+/// list to allow for concatenation of lists.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferList {
     pub head_: *mut ArrayBufferExtension,
     pub tail_: *mut ArrayBufferExtension,
-    // Bytes are approximate as they may be subtracted eagerly, while the
-    // `ArrayBufferExtension` is still in the list. The extension will only be
-    // dropped on next sweep.
+    /// Bytes are approximate as they may be subtracted eagerly, while the
+    /// `ArrayBufferExtension` is still in the list. The extension will only be
+    /// dropped on next sweep.
     pub bytes_: usize,
     pub age_: ArrayBufferExtension_Age,
 }
@@ -814,8 +830,8 @@ impl ArrayBufferList {
     pub unsafe fn ApproximateBytes(this: *const Self) -> usize { (*this).bytes_ }
 }
 
-// The ArrayBufferSweeper iterates and deletes ArrayBufferExtensions
-// concurrently to the application.
+/// The ArrayBufferSweeper iterates and deletes ArrayBufferExtensions
+/// concurrently to the application.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferSweeper {
@@ -823,15 +839,15 @@ pub struct ArrayBufferSweeper {
     pub state_: unique_ptr_SweepingState,
     pub young_: ArrayBufferList,
     pub old_: ArrayBufferList,
-    // Track accounting bytes adjustment during sweeping including freeing, and
-    // resizing. Adjustment are applied to the accounted bytes when sweeping
-    // finishes.
+    /// Track accounting bytes adjustment during sweeping including freeing, and
+    /// resizing. Adjustment are applied to the accounted bytes when sweeping
+    /// finishes.
     pub young_bytes_adjustment_while_sweeping_: isize,
     pub old_bytes_adjustment_while_sweeping_: isize,
     pub total_bytes_: usize,
-    // Accounting bytes of extensions marked live during the current marking
-    // cycle. Updates may transiently wrap around as marking and resizing race,
-    // but the value is consistent once marking finished.
+    /// Accounting bytes of extensions marked live during the current marking
+    /// cycle. Updates may transiently wrap around as marking and resizing race,
+    /// but the value is consistent once marking finished.
     pub marked_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
@@ -854,15 +870,15 @@ impl ArrayBufferSweeper {
     #[inline]
     pub unsafe fn old(this: *const Self) -> *const ArrayBufferList { &raw const (*this).old_ }
 
-    // Bytes accounted in the young generation. Rebuilt during sweeping. Used for
-    // triggering Minor GCs.
+    /// Bytes accounted in the young generation. Rebuilt during sweeping. Used for
+    /// triggering Minor GCs.
     #[inline]
     pub unsafe fn YoungBytes(this: *const Self) -> usize { ArrayBufferList::ApproximateBytes(Self::young(this)) }
 
     #[inline]
     pub unsafe fn sweeping_in_progress(this: *const Self) -> bool { !(*this).state_.get().is_null() }
 
-    // Called when an extension transitions from unmarked to marked. Thread-safe.
+    /// Called when an extension transitions from unmarked to marked. Thread-safe.
     #[inline]
     pub unsafe fn AccountMarkedExtension(this: *mut Self, bytes: usize) {
         __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(

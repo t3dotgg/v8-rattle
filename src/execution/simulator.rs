@@ -13,9 +13,11 @@ use crate::src::objects::code::Code;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::utils::utils::GetCurrentStackPosition;
 
-// The stack limit beyond which we will throw stack overflow errors in
-// generated code. Because generated code uses the C stack, we just use
-// the C stack limit.
+// Running without a simulator on a native platform.
+
+/// The stack limit beyond which we will throw stack overflow errors in
+/// generated code. Because generated code uses the C stack, we just use
+/// the C stack limit.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimulatorStack {
@@ -37,14 +39,14 @@ impl SimulatorStack {
     #[inline]
     pub unsafe fn JSStackLimitMargin() -> i32 { 40 * KB }
 
-    // Returns the current stack address on the native stack frame.
-    // The returned address is comparable with JS stack address.
+    /// Returns the current stack address on the native stack frame.
+    /// The returned address is comparable with JS stack address.
     #[inline]
     pub unsafe fn RegisterJSStackComparableAddress(isolate: *mut Isolate) -> usize { GetCurrentStackPosition() }
 }
 
-// Use this class either as {GeneratedCode<ret, arg1, arg2>} or
-// {GeneratedCode<ret(arg1, arg2)>} (see specialization below).
+/// Use this class either as {GeneratedCode<ret, arg1, arg2>} or
+/// {GeneratedCode<ret(arg1, arg2)>} (see specialization below).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_GeneratedCode_a7f35<Return, Args0, Args1, T> {
@@ -537,8 +539,8 @@ impl GeneratedCode_usize_usize_MicrotaskQueue_ptr {
     }
 }
 
-// Allow to use {GeneratedCode<ret(arg1, arg2)>} instead of
-// {GeneratedCode<ret, arg1, arg2>}.
+/// Allow to use {GeneratedCode<ret(arg1, arg2)>} instead of
+/// {GeneratedCode<ret, arg1, arg2>}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_GeneratedCode_1d149<T> {
@@ -546,8 +548,8 @@ pub struct internal_GeneratedCode_1d149<T> {
 }
 
 impl internal_GeneratedCode_1d149<GeneratedCode_usize_u32_usize_usize_usize> {
-    // Automatically convert from {GeneratedCode<ret, arg1, arg2>} to
-    // {GeneratedCode<ret(arg1, arg2)>}.
+    /// Automatically convert from {GeneratedCode<ret, arg1, arg2>} to
+    /// {GeneratedCode<ret(arg1, arg2)>}.
     #[inline]
     pub unsafe fn new_GeneratedCode_usize_u32_usize_usize_usize(
         other: GeneratedCode_usize_u32_usize_usize_usize,

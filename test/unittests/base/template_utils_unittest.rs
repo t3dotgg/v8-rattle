@@ -18,6 +18,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
+//
+// Test make_array.
+//
+
 pub unsafe fn CheckArrayEquals_i32_3(arr1: *const __Cr_array_b7f31<i32, 3>, arr2: *const __Cr_array_b7f31<i32, 3>) {
     for i in 0..3usize {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(

@@ -17,24 +17,24 @@ use crate::imports::icu_78_dtor_b2a7c;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::MeasureUnitImpl;
 
-// *
-// A unit such as length, mass, volume, currency, etc.  A unit is
-// coupled with a numeric amount to produce a Measure.
-//
-// @author Alan Liu
-// @stable ICU 3.0
+/// *
+/// A unit such as length, mass, volume, currency, etc.  A unit is
+/// coupled with a numeric amount to produce a Measure.
+///
+/// @author Alan Liu
+/// @stable ICU 3.0
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MeasureUnit {
     pub base: UObject,
-    // Used by new draft APIs in ICU 67. If non-null, fImpl is owned by the
-    // MeasureUnit.
+    /// Used by new draft APIs in ICU 67. If non-null, fImpl is owned by the
+    /// MeasureUnit.
     pub fImpl: *mut MeasureUnitImpl,
-    // An index into a static string list in measunit.cpp. If set to -1, fImpl
-    // is in use instead of fTypeId and fSubTypeId.
+    /// An index into a static string list in measunit.cpp. If set to -1, fImpl
+    /// is in use instead of fTypeId and fSubTypeId.
     pub fSubTypeId: i16,
-    // An index into a static string list in measunit.cpp. If set to -1, fImpl
-    // is in use instead of fTypeId and fSubTypeId.
+    /// An index into a static string list in measunit.cpp. If set to -1, fImpl
+    /// is in use instead of fTypeId and fSubTypeId.
     pub fTypeId: i8,
 }
 
@@ -54,10 +54,10 @@ impl rt::Destroy for MeasureUnit {
 }
 
 impl MeasureUnit {
-    // *
-    // Inequality operator.  Return true if this object is not equal
-    // to the given object.
-    // @stable ICU 53
+    /// *
+    /// Inequality operator.  Return true if this object is not equal
+    /// to the given object.
+    /// @stable ICU 53
     #[inline]
     pub unsafe fn op_ne(this: *const Self, other: *const UObject) -> bool {
         !((**(this as *const *const MeasureUnit_vtable)).op_eq)(this, other)

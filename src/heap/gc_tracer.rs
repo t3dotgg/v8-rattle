@@ -69,6 +69,8 @@ use crate::src::tracing::tracing_category_observer::TracingCategoryObserver;
 use crate::src::utils::utils::PrintIsolate;
 
 impl GCTracer_IncrementalInfos {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn op_add_assign(this: *mut Self, delta: TimeDelta) -> *mut Self {
         (*this).steps = (*this).steps.wrapping_add(1);
@@ -190,6 +192,7 @@ impl GCTracer_Scope {
 }
 
 impl GCTracer_Event {
+    /// Returns true if the event corresponds to a young generation GC.
     #[inline(always)]
     pub unsafe fn IsYoungGenerationEvent(type_: GCTracer_Event_Type) -> bool {
         type_ == gc_tracer_event_type::SCAVENGER
@@ -202,6 +205,10 @@ impl GCTracer {
     #[inline(always)]
     pub unsafe fn CurrentEpoch(this: *const Self) -> u32 { (*this).epoch_ }
 
+    /// Statistics for background scopes are kept out of the current event and only
+    /// copied there via FetchBackgroundCounters(). This method here is thread-safe
+    /// but may return out-of-date numbers as it only considers data from the
+    /// current Event.
     #[inline(always)]
     pub unsafe fn current_scope(this: *const Self, id: GCTracer_Scope_ScopeId) -> f64 {
         TimeDelta::InMillisecondsF((&raw const (*this).current_.scopes as *const TimeDelta).offset(id as isize))
@@ -331,10 +338,14 @@ impl GCTracer_Event {
         (*this).incremental_marking_start_time = TimeTicks::new();
         (*this).start_atomic_pause_time = TimeTicks::new();
         (*this).end_atomic_pause_time = TimeTicks::new();
-        rt::construct_array(&raw mut (*this).scopes as *mut TimeDelta, 162usize, |e_1| *e_1 = TimeDelta::new());
-        rt::construct_array(&raw mut (*this).incremental_scopes as *mut GCTracer_IncrementalInfos, 7usize, |e_2| {
-            *e_2 = GCTracer_IncrementalInfos::new()
+        rt::construct_array(&raw mut (*this).scopes as *mut TimeDelta, rt::len(&raw const (*this).scopes), |e_1| {
+            *e_1 = TimeDelta::new()
         });
+        rt::construct_array(
+            &raw mut (*this).incremental_scopes as *mut GCTracer_IncrementalInfos,
+            rt::len(&raw const (*this).incremental_scopes),
+            |e_2| *e_2 = GCTracer_IncrementalInfos::new(),
+        );
     }
 }
 
@@ -486,9 +497,11 @@ impl GCTracer {
         (*this).average_time_to_incremental_marking_task_ = __Cr_optional_15d95::<TimeDelta>::__Cr_new_0c043();
         (*this).last_marking_start_time_for_code_flushing_ = __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043();
         (*this).code_flushing_increase_s_ = 0;
-        rt::construct_array(&raw mut (*this).incremental_scopes_ as *mut GCTracer_IncrementalInfos, 7usize, |e_1| {
-            *e_1 = GCTracer_IncrementalInfos::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).incremental_scopes_ as *mut GCTracer_IncrementalInfos,
+            rt::len(&raw const (*this).incremental_scopes_),
+            |e_1| *e_1 = GCTracer_IncrementalInfos::new(),
+        );
         (*this).allocation_time_ = startup_time;
         (*this).new_space_allocation_counter_bytes_ = 0;
         (*this).old_generation_allocation_counter_bytes_ = 0;
@@ -536,9 +549,11 @@ impl GCTracer {
         (*this).incremental_sweep_batched_events_ =
             GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::new();
         Mutex::ctor(&raw mut (*this).background_scopes_mutex_);
-        rt::construct_array(&raw mut (*this).background_scopes_ as *mut TimeDelta, 162usize, |e_2| {
-            *e_2 = TimeDelta::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).background_scopes_ as *mut TimeDelta,
+            rt::len(&raw const (*this).background_scopes_),
+            |e_2| *e_2 = TimeDelta::new(),
+        );
         (*this).named_tracks_ =
             make_unique_T_712::<GCTracer_NamedTracks>(GCTracer_NamedTracks::new(*Heap::tracing_track(heap)));
         // All accesses to incremental_marking_scope assume that incremental marking
@@ -568,6 +583,7 @@ impl GCTracer {
         Self::ctor(this, heap, TimeTicks::Now(), garbage_collection_reason::kTesting);
     }
 
+    /// Start and stop an observable pause.
     pub unsafe fn StartObservablePause(this: *mut Self, mut time: TimeTicks) {
         __Cr_optional_15d95::<TimeTicks>::__Cr_emplace_T_467_7cb11(
             &raw mut (*this).start_of_observable_pause_,
@@ -575,7 +591,10 @@ impl GCTracer {
         );
     }
 
+    /// Update the current event if it precedes the start of the observable pause.
     pub unsafe fn UpdateCurrentEvent(this: *mut Self, gc_reason: GarbageCollectionReason, collector_reason: *const i8) {
+        // For incremental marking, the event has already been created and we just
+        // need to update a few fields.
         (*this).current_.gc_reason = gc_reason;
         (*this).current_.collector_reason = collector_reason;
         // TODO(chromium:1154636): The start_time of the current event contains
@@ -586,6 +605,7 @@ impl GCTracer {
         (*this).current_.reduce_memory = Heap::ShouldReduceMemory((*this).heap_);
     }
 
+    /// Start and stop a GC cycle (collecting data and reporting results).
     pub unsafe fn StartCycle(
         this: *mut Self,
         collector: GarbageCollector,
@@ -593,6 +613,9 @@ impl GCTracer {
         collector_reason: *const i8,
         marking: GCTracer_MarkingType,
     ) {
+        // We cannot start a new cycle while there's another one in its atomic pause.
+        // We cannot start a new cycle while a young generation GC cycle has
+        // already interrupted a full GC cycle.
         (*this).young_gc_during_full_gc_sweeping_ = (*this).current_.state != gc_tracer_event_state::NOT_RUNNING;
         rt::check!(
             !(*this).young_gc_during_full_gc_sweeping_ || (*this).current_.state == gc_tracer_event_state::SWEEPING,
@@ -649,6 +672,7 @@ impl GCTracer {
                 (*this).current_.reduce_memory = Heap::ShouldReduceMemory((*this).heap_);
             }
             gc_tracer_marking_type::kIncremental => {
+                // The current event will be updated later.
                 (*this).current_.incremental_marking_reason = gc_reason;
             }
             _ => {}
@@ -674,6 +698,7 @@ impl GCTracer {
         (*this).epoch_ = next_epoch();
     }
 
+    /// Start and stop a cycle's atomic pause.
     pub unsafe fn StartAtomicPause(this: *mut Self) { (*this).current_.state = gc_tracer_event_state::ATOMIC; }
 
     pub unsafe fn StartInSafepoint(this: *mut Self, time: TimeTicks) {
@@ -847,10 +872,12 @@ impl GCTracer {
     pub unsafe fn StopAtomicPause(this: *mut Self) { (*this).current_.state = gc_tracer_event_state::SWEEPING; }
 }
 
-// Estimate of young generation wall time across all threads up to and including
-// the atomic pause.
+/// Estimate of young generation wall time across all threads up to and including
+/// the atomic pause.
 #[inline]
 pub unsafe fn YoungGenerationWallTime(event: *const GCTracer_Event) -> TimeDelta {
+    // Scavenger events.
+    // Minor MS events.
     (*event).scopes[119].op_add((*event).scopes[158]).op_add((*event).scopes[91]).op_add((*event).scopes[155])
 }
 
@@ -939,7 +966,14 @@ impl GCTracer {
         }
     }
 
+    /// Notify the GC tracer that full/young sweeping is completed. A cycle cannot
+    /// be stopped until sweeping is completed and `StopCycle` would bail out if
+    /// `Notify*SweepingCompleted` is not called before. These methods also call
+    /// `StopCycle` if all other conditions are also met (e.g. Oilpan sweeping is
+    /// also completed).
     pub unsafe fn NotifyFullSweepingCompletedAndStopCycleIfFinished(this: *mut Self) {
+        // Notifying twice that V8 sweeping is finished for the same cycle is possible
+        // only if Oilpan sweeping is still in progress.
         if GCTracer_Event::IsYoungGenerationEvent((*this).current_.type_) {
             let was_young_gc_during_full_gc_sweeping = (*this).young_gc_during_full_gc_sweeping_;
             let was_full_sweeping_notified = (*this).notified_full_sweeping_completed_;
@@ -951,6 +985,8 @@ impl GCTracer {
                 return;
             }
         }
+        // Sweeping finalization can also be triggered from inside a full GC cycle's
+        // atomic pause.
         // Stop a full GC cycle only when both v8 and cppgc GCs have finished
         // sweeping. This method is invoked by v8.
         if (*v8_flags.p()).trace_gc_freelists.to_bool() {
@@ -965,8 +1001,13 @@ impl GCTracer {
         Self::StopFullCycleIfFinished(this);
     }
 
+    /// Marks young sweeping as complete but doesn't try to call `StopCycle` even
+    /// if possible.
     pub unsafe fn NotifyYoungSweepingCompleted(this: *mut Self) {
-        if FlagValues::verify_heap.to_bool() || FlagValues::code_stats.to_bool() {}
+        if FlagValues::verify_heap.to_bool() || FlagValues::code_stats.to_bool() {
+            // If heap verification or code stats are enabled, sweeping finalization can
+            // also be triggered from inside a full GC cycle's atomic pause.
+        }
         (*this).notified_young_sweeping_completed_ = true;
     }
 
@@ -993,6 +1034,8 @@ impl GCTracer {
     }
 
     pub unsafe fn NotifyYoungCppGCCompleted(this: *mut Self) {
+        // Stop a young GC cycle only when both v8 and cppgc GCs have finished
+        // sweeping. This method is invoked by cppgc.
         CppHeap::GetMetricRecorder(CppHeap::From(Heap::cpp_heap((*this).heap_)));
         (*this).notified_young_cppgc_completed_ = true;
         Self::StopYoungCycleIfFinished(this);
@@ -1000,6 +1043,7 @@ impl GCTracer {
 
     pub unsafe fn NotifyYoungCppGCRunning(this: *mut Self) { (*this).notified_young_cppgc_running_ = true; }
 
+    /// Sample and accumulate bytes allocated since the last GC.
     pub unsafe fn SampleAllocation(
         this: *mut Self,
         current: TimeTicks,
@@ -1055,9 +1099,12 @@ impl GCTracer {
     }
 
     pub unsafe fn SampleConcurrencyEsimate(this: *mut Self, concurrency: usize) {
+        // For now, we only expect a single sample.
         (*this).current_.concurrency_estimate = concurrency;
     }
 
+    /// Invoked when starting marking - either incremental or as part of the atomic
+    /// pause. Used for computing/updating code flushing increase.
     pub unsafe fn NotifyMarkingStart(this: *mut Self) {
         let marking_start = TimeTicks::Now();
         // Handle code flushing time deltas. Times are incremented conservatively:
@@ -1103,6 +1150,7 @@ impl GCTracer {
 pub const GCTracer_NotifyMarkingStart_kMaxDeltaForSFIAge: TimeDelta = TimeDelta { delta_: 65535000000 };
 
 impl GCTracer {
+    /// Returns the current cycle's code flushing increase in seconds.
     pub unsafe fn CodeFlushingIncrease(this: *const Self) -> u16 { (*this).code_flushing_increase_s_ }
 
     pub unsafe fn AddCompactionEvent(this: *mut Self, duration: f64, live_bytes_compacted: usize) {
@@ -1116,6 +1164,7 @@ impl GCTracer {
         RingBuffer::<f64>::Push(&raw mut (*this).recorded_survival_ratios_, promotion_ratio);
     }
 
+    /// Log an incremental marking step.
     pub unsafe fn AddIncrementalMarkingStep(this: *mut Self, duration: f64, bytes: usize) {
         if bytes > 0 {
             (*this).current_.incremental_marking_bytes = (*this).current_.incremental_marking_bytes.wrapping_add(bytes);
@@ -1127,6 +1176,7 @@ impl GCTracer {
         Self::ReportIncrementalMarkingStepToRecorder(this, duration);
     }
 
+    /// Log an incremental marking step.
     pub unsafe fn AddIncrementalSweepingStep(this: *mut Self, duration: f64) {
         Self::ReportIncrementalSweepingStepToRecorder(this, duration);
     }
@@ -1135,6 +1185,8 @@ impl GCTracer {
         Relaxed_AtomicIncrement_isize(&raw mut (*this).current_.found_js_global_proxies as *mut isize, 1);
     }
 
+    /// Prints a line and also adds it to the heap's ring buffer so that
+    /// it can be included in later crash dumps.
     pub unsafe fn Output(this: *const Self, format: *const i8, va_: rt::Varargs) {
         if (*v8_flags.p()).trace_gc.to_bool() {
             let mut arguments = rt::room!([__va_list_tag; 1]);
@@ -1154,6 +1206,8 @@ impl GCTracer {
         Heap::AddToRingBuffer((*this).heap_, buffer.begin());
     }
 
+    /// Print one trace line.
+    /// TODO(ernstm): Move to Heap.
     pub unsafe fn Print(this: *const Self) {
         let duration = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
         let kIncrementalStatsSize: usize = 128;
@@ -1170,9 +1224,13 @@ impl GCTracer {
             + Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_PROLOGUE)
             + Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EXTERNAL_EPILOGUE)
             + Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EXTERNAL_PROLOGUE);
+        // Avoid PrintF as Output also appends the string to the tracing ring buffer
+        // that gets printed on OOM failures.
         Self::Output(this, c"[%d:%p] %8.0f ms: %s%s%s %.1f (%.1f) -> %.1f (%.1f) MB, pooled: %.1f MB, %.2f / %.2f ms%s (average mu = %.3f, current mu = %.3f) %s; %s\n".as_ptr(), rt::va!(OS::GetCurrentProcessId(), Heap::isolate((*this).heap_) as *mut rt::c_void, Isolate::time_millis_since_init(Heap::isolate((*this).heap_)), ToString((*this).current_.type_, false), if (*this).current_.reduce_memory { c" (reduce)".as_ptr() } else { rt::EMPTY.as_ptr() }, if (*this).young_gc_during_full_gc_sweeping_ { c" (during sweeping)".as_ptr() } else { rt::EMPTY.as_ptr() }, (*this).current_.start_object_size as f64 / MB as f64, (*this).current_.start_memory_size as f64 / MB as f64, (*this).current_.end_object_size as f64 / MB as f64, (*this).current_.end_memory_size as f64 / MB as f64, MemoryAllocator::GetPooledChunksCount(Heap::memory_allocator((*this).heap_)).wrapping_mul(NormalPage::kPageSize as usize) as f64 / MB as f64, TimeDelta::InMillisecondsF(&raw const duration), total_external_time, &raw mut incremental_buffer as *mut i8, Self::AverageMarkCompactMutatorUtilization(this), Self::CurrentMarkCompactMutatorUtilization(this), ToString_GarbageCollectionReason((*this).current_.gc_reason), if !(*this).current_.collector_reason.is_null() { (*this).current_.collector_reason } else { rt::EMPTY.as_ptr() }));
     }
 
+    /// Print one detailed trace line in name=value format.
+    /// TODO(ernstm): Move to Heap.
     pub unsafe fn PrintNVP(this: *const Self) {
         let duration = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
         let spent_in_mutator = (*this).current_.start_time.base.op_sub_TimeTicks((*this).previous_.end_time);
@@ -1252,6 +1310,8 @@ impl GCTracer {
         }
     }
 
+    /// Returns the average time between scheduling and invocation of an
+    /// incremental marking task.
     pub unsafe fn AverageTimeToIncrementalMarkingTask(this: *const Self) -> __Cr_optional_15d95<TimeDelta> {
         (*this).average_time_to_incremental_marking_task_
     }
@@ -1292,6 +1352,8 @@ impl GCTracer {
         (*this).previous_mark_compact_end_time_ = mark_compact_end_time;
     }
 
+    /// Returns average mutator utilization with respect to mark-compact
+    /// garbage collections. This ignores scavenger.
     pub unsafe fn AverageMarkCompactMutatorUtilization(this: *const Self) -> f64 {
         let average_total_duration = (*this).average_mark_compact_duration_ + (*this).average_mutator_duration_;
         if average_total_duration == 0.0 {
@@ -1304,6 +1366,8 @@ impl GCTracer {
         (*this).current_mark_compact_mutator_utilization_
     }
 
+    /// Compute the average incremental marking speed in bytes/millisecond.
+    /// Returns a conservative value if no events have been recorded.
     pub unsafe fn IncrementalMarkingSpeedInBytesPerMillisecond(this: *const Self) -> f64 {
         if (*this).recorded_major_incremental_marking_speed_ != 0.0 {
             return (*this).recorded_major_incremental_marking_speed_;
@@ -1315,10 +1379,18 @@ impl GCTracer {
         Self::kConservativeSpeedInBytesPerMillisecond
     }
 
+    /// Compute the average embedder speed in bytes/millisecond.
+    /// Returns nullopt if no events have been recorded.
     pub unsafe fn EmbedderSpeedInBytesPerMillisecond(this: *const Self) -> __Cr_optional_15d95<f64> {
         BoundedAverageSpeed(&raw const (*this).recorded_embedder_marking_)
     }
 
+    /// Average estimaged young generation speed in bytes/millisecond. This factors
+    /// in concurrency and assumes that the level of concurrency provided by the
+    /// embedder is stable. E.g., receiving lower concurrency than previously
+    /// recorded events will yield in lower current speed.
+    ///
+    /// Returns nullopt if no events have been recorded.
     pub unsafe fn YoungGenerationSpeedInBytesPerMillisecond(
         this: *const Self,
         mode: YoungGenerationSpeedMode,
@@ -1333,18 +1405,27 @@ impl GCTracer {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Compute the average compaction speed in bytes/millisecond.
+    /// Returns nullopt if not enough events have been recorded.
     pub unsafe fn CompactionSpeedInBytesPerMillisecond(this: *const Self) -> __Cr_optional_15d95<f64> {
         BoundedAverageSpeed(&raw const (*this).recorded_compactions_)
     }
 
+    /// Compute the average mark-sweep speed in bytes/millisecond.
+    /// Returns nullopt if no events have been recorded.
     pub unsafe fn MarkCompactSpeedInBytesPerMillisecond(this: *const Self) -> __Cr_optional_15d95<f64> {
         BoundedAverageSpeed(&raw const (*this).recorded_mark_compacts_)
     }
 
+    /// Compute the average incremental mark-sweep finalize speed in
+    /// bytes/millisecond.
+    /// Returns nullopt if no events have been recorded.
     pub unsafe fn FinalIncrementalMarkCompactSpeedInBytesPerMillisecond(this: *const Self) -> __Cr_optional_15d95<f64> {
         BoundedAverageSpeed(&raw const (*this).recorded_incremental_mark_compacts_)
     }
 
+    /// Compute the overall old generation mark compact speed including incremental
+    /// steps and the final mark-compact step.
     pub unsafe fn OldGenerationSpeedInBytesPerMillisecond(this: *mut Self) -> __Cr_optional_15d95<f64> {
         if (*v8_flags.p()).gc_speed_uses_counters.to_bool() {
             return BoundedAverageSpeed(&raw const (*this).recorded_major_totals_);
@@ -1378,27 +1459,41 @@ impl GCTracer {
         (*this).combined_mark_compact_speed_cache_
     }
 
+    /// Allocation throughput in the new space in bytes/millisecond.
+    /// Returns 0 if no allocation events have been recorded.
     pub unsafe fn NewSpaceAllocationThroughputInBytesPerMillisecond(this: *const Self) -> f64 {
         BoundedThroughput(&raw const (*this).new_generation_allocations_)
     }
 
+    /// Allocation throughput in the old generation in bytes/millisecond.
+    /// Returns 0 if no allocation events have been recorded.
     pub unsafe fn OldGenerationAllocationThroughputInBytesPerMillisecond(this: *const Self) -> f64 {
         BoundedThroughput(&raw const (*this).old_generation_allocations_)
     }
 
+    /// Allocation throughput in the embedder in bytes/millisecond.
+    /// Returns 0 if no allocation events have been recorded.
     pub unsafe fn EmbedderAllocationThroughputInBytesPerMillisecond(this: *const Self) -> f64 {
         BoundedThroughput(&raw const (*this).embedder_generation_allocations_)
     }
 
+    /// Allocation throughput in external memory in bytes/millisecond.
+    /// Returns 0 if no allocation events have been recorded.
     pub unsafe fn ExternalAllocationThroughputInBytesPerMillisecond(this: *const Self) -> f64 {
         BoundedThroughput(&raw const (*this).external_allocations_)
     }
 
+    /// Allocation throughput in heap in bytes/millisecond in the last time_ms
+    /// milliseconds.
+    /// Returns 0 if no allocation events have been recorded.
     pub unsafe fn AllocationThroughputInBytesPerMillisecond(this: *const Self) -> f64 {
         Self::NewSpaceAllocationThroughputInBytesPerMillisecond(this)
             + Self::OldGenerationAllocationThroughputInBytesPerMillisecond(this)
     }
 
+    /// Computes the average survival ratio based on the last recorded survival
+    /// events.
+    /// Returns 0 if no events have been recorded.
     pub unsafe fn AverageSurvivalRatio(this: *const Self) -> f64 {
         if RingBuffer::<f64>::Empty(&raw const (*this).recorded_survival_ratios_) {
             return 0.0;
@@ -1424,10 +1519,12 @@ impl GCTracer_AverageSurvivalRatio_Lambda {
 }
 
 impl GCTracer {
+    /// Returns true if at least one survival event was recorded.
     pub unsafe fn SurvivalEventsRecorded(this: *const Self) -> bool {
         !RingBuffer::<f64>::Empty(&raw const (*this).recorded_survival_ratios_)
     }
 
+    /// Discard all recorded survival events.
     pub unsafe fn ResetSurvivalEvents(this: *mut Self) {
         RingBuffer::<f64>::Clear(&raw mut (*this).recorded_survival_ratios_);
     }
@@ -1483,6 +1580,9 @@ impl GCTracer {
         }
     }
 
+    /// Update counters for an entire full GC cycle. Exact accounting of events
+    /// within a GC is not necessary which is why the recording takes place at the
+    /// end of the atomic pause.
     pub unsafe fn RecordGCSumCounters(this: *mut Self) {
         let atomic_pause_duration = (*this).current_.scopes[19];
         let incremental_marking = (*this).incremental_scopes_[4]
@@ -1505,6 +1605,7 @@ impl GCTracer {
             &raw mut (*this).recorded_major_totals_,
             &BytesAndDuration::new_usize((*this).current_.end_object_size, overall_duration),
         );
+        // Emit trace event counters.
     }
 
     pub unsafe fn RecordGCSizeCounters(this: *const Self) {}
@@ -1514,6 +1615,8 @@ pub unsafe fn CopyTimeMetrics_IncrementalPhases_ref(
     metrics: *mut GarbageCollectionPhases,
     cppgc_metrics: *const MetricRecorder_GCCycle_IncrementalPhases,
 ) {
+    // Allow for uninitialized values (-1), in case incremental marking/sweeping
+    // were not used.
     (*metrics).mark_wall_clock_duration_in_us = (*cppgc_metrics).mark_duration_us;
     (*metrics).sweep_wall_clock_duration_in_us = (*cppgc_metrics).sweep_duration_us;
     // The total duration is initialized, even if both incremental
@@ -1790,7 +1893,7 @@ impl GCTracer {
         if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
             return;
         }
-        vector_06e0::__Cr_emplace_back_1088_88b51(&raw mut (*this).incremental_mark_batched_events_.events);
+        vector_06e0::__Cr_emplace_back_1091_88b51(&raw mut (*this).incremental_mark_batched_events_.events);
         let cppgc_event = CppHeap_MetricRecorderAdapter::ExtractLastIncrementalMarkEvent(CppHeap::GetMetricRecorder(
             CppHeap::From(Heap::cpp_heap((*this).heap_)),
         ));
@@ -1821,7 +1924,7 @@ impl GCTracer {
         if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
             return;
         }
-        vector_2f5f::__Cr_emplace_back_1088_7d6bd(&raw mut (*this).incremental_sweep_batched_events_.events);
+        vector_2f5f::__Cr_emplace_back_1091_7d6bd(&raw mut (*this).incremental_sweep_batched_events_.events);
         (*vector_2f5f::back(&raw mut (*this).incremental_sweep_batched_events_.events)).wall_clock_duration_in_us =
             rt::f64_to_isize(v8_duration * TimeConstants::kMicrosecondsPerMillisecond as f64);
         if vector_2f5f::size(&raw const (*this).incremental_sweep_batched_events_.events)
@@ -1940,44 +2043,44 @@ pub type YoungGenerationSpeedMode = u32;
 pub const kUpToAndIncludingAtomicPause: YoungGenerationSpeedMode = 0;
 pub const kOnlyAtomicPause: YoungGenerationSpeedMode = 1;
 
-// GCTracer collects and prints ONE line after each garbage collector
-// invocation IFF --trace_gc is used.
+/// GCTracer collects and prints ONE line after each garbage collector
+/// invocation IFF --trace_gc is used.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracer {
-    // Pointer to the heap that owns this tracer.
+    /// Pointer to the heap that owns this tracer.
     pub heap_: *mut Heap,
-    // Current tracer event. Populated during Start/Stop cycle. Valid after Stop()
-    // has returned.
+    /// Current tracer event. Populated during Start/Stop cycle. Valid after Stop()
+    /// has returned.
     pub current_: GCTracer_Event,
-    // Previous tracer event.
+    /// Previous tracer event.
     pub previous_: GCTracer_Event,
-    // The starting time of the observable pause if set.
+    /// The starting time of the observable pause if set.
     pub start_of_observable_pause_: __Cr_optional_15d95<TimeTicks>,
     pub epoch_: u32,
-    // Incremental marking speed for major GCs. Marking for minor GCs is ignored.
+    /// Incremental marking speed for major GCs. Marking for minor GCs is ignored.
     pub recorded_major_incremental_marking_speed_: f64,
     pub average_time_to_incremental_marking_task_: __Cr_optional_15d95<TimeDelta>,
-    // This is not the general last marking start time as it's only updated when
-    // we reach the minimum threshold for code flushing which is 1 sec.
+    /// This is not the general last marking start time as it's only updated when
+    /// we reach the minimum threshold for code flushing which is 1 sec.
     pub last_marking_start_time_for_code_flushing_: __Cr_optional_15d95<TimeTicks>,
     pub code_flushing_increase_s_: u16,
-    // Incremental scopes carry more information than just the duration. The infos
-    // here are merged back upon starting/stopping the GC tracer.
+    /// Incremental scopes carry more information than just the duration. The infos
+    /// here are merged back upon starting/stopping the GC tracer.
     pub incremental_scopes_: [GCTracer_IncrementalInfos; GCTracer_Scope::NUMBER_OF_INCREMENTAL_SCOPES as usize],
-    // Timestamp and allocation counter at the last sampled allocation event.
+    /// Timestamp and allocation counter at the last sampled allocation event.
     pub allocation_time_: TimeTicks,
     pub new_space_allocation_counter_bytes_: usize,
     pub old_generation_allocation_counter_bytes_: usize,
     pub embedder_allocation_counter_bytes_: usize,
     pub external_allocation_counter_bytes_: usize,
     pub combined_mark_compact_speed_cache_: __Cr_optional_15d95<f64>,
-    // Used for computing average mutator utilization.
+    /// Used for computing average mutator utilization.
     pub average_mutator_duration_: f64,
     pub average_mark_compact_duration_: f64,
     pub current_mark_compact_mutator_utilization_: f64,
-    // The end of the last mark-compact GC. Is set to isolate/heap setup time
-    // before the first one.
+    /// The end of the last mark-compact GC. Is set to isolate/heap setup time
+    /// before the first one.
     pub previous_mark_compact_end_time_: TimeTicks,
     pub total_duration_since_last_mark_compact_: TimeDelta,
     pub recorded_compactions_: RingBuffer<BytesAndDuration>,
@@ -1989,26 +2092,26 @@ pub struct GCTracer {
     pub old_generation_allocations_: SmoothedBytesAndDuration,
     pub embedder_generation_allocations_: SmoothedBytesAndDuration,
     pub external_allocations_: SmoothedBytesAndDuration,
-    // Estimate for young generation speed. Based on walltime and concurrency
-    // estimates.
+    /// Estimate for young generation speed. Based on walltime and concurrency
+    /// estimates.
     pub recorded_minor_gc_per_thread_: RingBuffer<BytesAndDuration>,
     pub recorded_minor_gc_atomic_pause_: RingBuffer<BytesAndDuration>,
     pub recorded_survival_ratios_: RingBuffer<f64>,
-    // A full GC cycle stops only when both v8 and cppgc (if available) GCs have
-    // finished sweeping.
+    /// A full GC cycle stops only when both v8 and cppgc (if available) GCs have
+    /// finished sweeping.
     pub notified_full_sweeping_completed_: bool,
     pub notified_full_cppgc_completed_: bool,
     pub full_cppgc_completed_during_minor_gc_: bool,
     pub notified_young_sweeping_completed_: bool,
-    // Similar to full GCs, a young GC cycle stops only when both v8 and cppgc GCs
-    // have finished sweeping.
+    /// Similar to full GCs, a young GC cycle stops only when both v8 and cppgc GCs
+    /// have finished sweeping.
     pub notified_young_cppgc_completed_: bool,
-    // Keep track whether the young cppgc GC was scheduled (as opposed to full
-    // cycles, for young cycles cppgc is not always scheduled).
+    /// Keep track whether the young cppgc GC was scheduled (as opposed to full
+    /// cycles, for young cycles cppgc is not always scheduled).
     pub notified_young_cppgc_running_: bool,
-    // When a full GC cycle is interrupted by a young generation GC cycle, the
-    // |previous_| event is used as temporary storage for the |current_| event
-    // that corresponded to the full GC cycle, and this field is set to true.
+    /// When a full GC cycle is interrupted by a young generation GC cycle, the
+    /// |previous_| event is used as temporary storage for the |current_| event
+    /// that corresponded to the full GC cycle, and this field is set to true.
     pub young_gc_during_full_gc_sweeping_: bool,
     pub incremental_mark_batched_events_:
         GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalMark>,
@@ -2225,84 +2328,84 @@ impl GCTracer_Scope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCTracer_Event {
-    // Type of the event.
+    /// Type of the event.
     pub type_: GCTracer_Event_Type,
-    // State of the cycle corresponding to the event.
+    /// State of the cycle corresponding to the event.
     pub state: GCTracer_Event_State,
     pub gc_reason: GarbageCollectionReason,
     pub incremental_marking_reason: GarbageCollectionReason,
     pub growing_mode: HeapGrowingMode,
     pub collector_reason: *const i8,
-    // The Isolate's priority during the current GC cycle. The priority is set
-    // when the cycle starts. If the priority changes before the cycle is
-    // finished, the priority will be reset to denote a mixed priority.
+    /// The Isolate's priority during the current GC cycle. The priority is set
+    /// when the cycle starts. If the priority changes before the cycle is
+    /// finished, the priority will be reset to denote a mixed priority.
     pub priority: __Cr_optional_15d95<i32>,
-    // Timestamp set in the constructor.
+    /// Timestamp set in the constructor.
     pub start_time: TimeTicks,
-    // Timestamp set in the destructor.
+    /// Timestamp set in the destructor.
     pub end_time: TimeTicks,
-    // Memory reduction flag set.
+    /// Memory reduction flag set.
     pub reduce_memory: bool,
-    // Whether the GC had to consider stacks (main thread or background).
+    /// Whether the GC had to consider stacks (main thread or background).
     pub gc_with_stack: bool,
-    // Currently in loading state.
+    /// Currently in loading state.
     pub is_loading: bool,
-    // Currently in input state.
+    /// Currently in input state.
     pub is_input_handling: bool,
-    // Size of objects in heap set in constructor.
+    /// Size of objects in heap set in constructor.
     pub start_object_size: usize,
-    // Size of objects in heap set in destructor.
+    /// Size of objects in heap set in destructor.
     pub end_object_size: usize,
-    // Size of memory allocated from OS set in constructor.
+    /// Size of memory allocated from OS set in constructor.
     pub start_memory_size: usize,
-    // Size of memory allocated from OS set in destructor.
+    /// Size of memory allocated from OS set in destructor.
     pub end_memory_size: usize,
-    // Consumed bytes used to evaluate old generation allocation limits.
+    /// Consumed bytes used to evaluate old generation allocation limits.
     pub old_generation_consumed_baseline: usize,
     pub old_generation_consumed_limit: usize,
     pub old_generation_consumed_current: usize,
     pub max_old_generation_memory: usize,
-    // Consumed bytes used to evaluate global allocation limits.
+    /// Consumed bytes used to evaluate global allocation limits.
     pub global_consumed_baseline: usize,
     pub global_consumed_limit: usize,
     pub global_consumed_current: usize,
     pub max_global_memory: usize,
-    // External memory at the start of GC.
+    /// External memory at the start of GC.
     pub external_memory_bytes: usize,
-    // Total amount of space either wasted or contained in one of free lists
-    // before the current GC.
+    /// Total amount of space either wasted or contained in one of free lists
+    /// before the current GC.
     pub start_holes_size: usize,
-    // Total amount of space either wasted or contained in one of free lists
-    // after the current GC.
+    /// Total amount of space either wasted or contained in one of free lists
+    /// after the current GC.
     pub end_holes_size: usize,
-    // Consumed bytes in old generation before the current GC.
+    /// Consumed bytes in old generation before the current GC.
     pub start_old_generation_consumed_size: usize,
-    // Consumed bytes in old generation after the current GC.
+    /// Consumed bytes in old generation after the current GC.
     pub end_old_generation_consumed_size: usize,
-    // Consumed bytes globally before the current GC.
+    /// Consumed bytes globally before the current GC.
     pub start_global_consumed_size: usize,
-    // Consumed bytes globally after the current GC.
+    /// Consumed bytes globally after the current GC.
     pub end_global_consumed_size: usize,
-    // Size of young objects in constructor.
+    /// Size of young objects in constructor.
     pub young_object_size: usize,
-    // Size of survived young objects in destructor.
+    /// Size of survived young objects in destructor.
     pub survived_young_object_size: usize,
-    // Bytes marked incrementally for INCREMENTAL_MARK_COMPACTOR
+    /// Bytes marked incrementally for INCREMENTAL_MARK_COMPACTOR
     pub incremental_marking_bytes: usize,
-    // Number of JSGlobalProxy objects found during full GC.
+    /// Number of JSGlobalProxy objects found during full GC.
     pub found_js_global_proxies: usize,
-    // Approximate number of threads that contributed in garbage collection.
+    /// Approximate number of threads that contributed in garbage collection.
     pub concurrency_estimate: usize,
-    // Duration (in ms) of incremental marking steps for
-    // INCREMENTAL_MARK_COMPACTOR.
+    /// Duration (in ms) of incremental marking steps for
+    /// INCREMENTAL_MARK_COMPACTOR.
     pub incremental_marking_duration: TimeDelta,
     pub incremental_marking_start_time: TimeTicks,
-    // Start/end of atomic/safepoint pause.
+    /// Start/end of atomic/safepoint pause.
     pub start_atomic_pause_time: TimeTicks,
     pub end_atomic_pause_time: TimeTicks,
-    // Amounts of time spent in different scopes during GC.
+    /// Amounts of time spent in different scopes during GC.
     pub scopes: [TimeDelta; GCTracer_Scope::NUMBER_OF_SCOPES as usize],
-    // Holds details for incremental marking scopes.
+    /// Holds details for incremental marking scopes.
     pub incremental_scopes: [GCTracer_IncrementalInfos; GCTracer_Scope::NUMBER_OF_INCREMENTAL_SCOPES as usize],
 }
 
@@ -2316,11 +2419,11 @@ pub mod gc_tracer_event_type {
     pub const START: i32 = 5;
 }
 
-// The state diagram for a GC cycle:
-//   (NOT_RUNNING) -----(StartCycle)----->
-//   MARKING       --(StartAtomicPause)-->
-//   ATOMIC        ---(StopAtomicPause)-->
-//   SWEEPING      ------(StopCycle)-----> NOT_RUNNING
+/// The state diagram for a GC cycle:
+///   (NOT_RUNNING) -----(StartCycle)----->
+///   MARKING       --(StartAtomicPause)-->
+///   ATOMIC        ---(StopAtomicPause)-->
+///   SWEEPING      ------(StopCycle)-----> NOT_RUNNING
 pub type GCTracer_Event_State = i32;
 pub mod gc_tracer_event_state {
     pub const NOT_RUNNING: i32 = 0;
@@ -2349,7 +2452,7 @@ impl GCTracer_RecordGCPhasesInfo {
     #[inline]
     pub unsafe fn mode(this: *const Self) -> GCTracer_RecordGCPhasesInfo_Mode { (*this).mode_ }
 
-    // The timers are based on Gc types and the kinds of GC being invoked.
+    /// The timers are based on Gc types and the kinds of GC being invoked.
     #[inline]
     pub unsafe fn type_timer(this: *const Self) -> *mut TimedHistogram { (*this).type_timer_ }
 
@@ -2368,15 +2471,15 @@ pub mod gc_tracer_marking_type {
 }
 
 impl GCTracer {
-    // Use different decay rates here based on whether the allocation throughput
-    // is increasing or decreasing. We use 100ms as decay rate for increasing
-    // allocation rate and 1s as decay rate for decreasing allocation rate. So for
-    // example to get from an allocation rate  of 1GB/s down to 1MB/s it takes ~10
-    // seconds. But going from the 1MB/s back up to 1GB/s can be achieved in ~1
-    // second instead. This allows us to quickly react to spikes and at the same
-    // time we do not throttle down too much for short periods of idleness.
-    // Shrinking too quickly can result in e.g. prematurely reducing new space
-    // size.
+    /// Use different decay rates here based on whether the allocation throughput
+    /// is increasing or decreasing. We use 100ms as decay rate for increasing
+    /// allocation rate and 1s as decay rate for decreasing allocation rate. So for
+    /// example to get from an allocation rate  of 1GB/s down to 1MB/s it takes ~10
+    /// seconds. But going from the 1MB/s back up to 1GB/s can be achieved in ~1
+    /// second instead. This allows us to quickly react to spikes and at the same
+    /// time we do not throttle down too much for short periods of idleness.
+    /// Shrinking too quickly can result in e.g. prematurely reducing new space
+    /// size.
     pub const kSmoothedAllocationSpeedIncreaseDecayRate: TimeDelta = TimeDelta { delta_: 100000 };
 
     pub const kSmoothedAllocationSpeedDeclineDecayRate: TimeDelta = TimeDelta { delta_: 1000000 };

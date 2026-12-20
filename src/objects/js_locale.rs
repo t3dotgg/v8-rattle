@@ -82,6 +82,10 @@ use crate::src::objects::tagged_field::TaggedMember_Foreign;
 use crate::src::objects::union::internal_Union_e13b5;
 
 impl JSLocale {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn icu_locale(this: *const Self) -> Tagged_Managed_Locale {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<Locale>>(
@@ -117,7 +121,7 @@ pub struct ValueAndType {
     pub type_: *const i8,
 }
 
-// Inserts tags from options into locale string.
+/// Inserts tags from options into locale string.
 pub unsafe fn InsertOptionsIntoLocale(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -191,6 +195,9 @@ pub unsafe fn InsertOptionsIntoLocale(
             },
         ],
     };
+    // TODO(cira): Pass in values as per the spec to make this to be
+    // spec compliant.
+
     for option_to_bcp47 in rt::each(
         __Cr_array_b7f31::<OptionData, 7>::begin_const(&raw const kOptionToUnicodeTagMap).__i_,
         __Cr_array_b7f31::<OptionData, 7>::end_const(&raw const kOptionToUnicodeTagMap).__i_,
@@ -232,6 +239,7 @@ pub unsafe fn InsertOptionsIntoLocale(
                 value_str = string::to_string_view(owned);
             }
         } else {
+            // The string is expected to be in a particular set.
             if !Maybe_string_view::v8_To_T_const_14235(
                 &GetStringOption_string_view(
                     isolate,
@@ -521,8 +529,10 @@ pub unsafe fn weekdayFromEDaysOfWeek(eDaysOfWeek: Calendar_EDaysOfWeek) -> i32 {
 }
 
 impl JSLocale {
-    // Implemented as iteration instead of recursion to avoid stack overflow for
-    // very long input strings.
+    /// Help function to check well-formed
+    /// "(3*8alphanum) *("-" (3*8alphanum)) sequence" sequence
+    /// Implemented as iteration instead of recursion to avoid stack overflow for
+    /// very long input strings.
     pub unsafe fn Is38AlphaNumList(in_: basic_string_view<i8, char_traits_i8>) -> bool {
         let mut value = in_;
         loop {
@@ -537,10 +547,12 @@ impl JSLocale {
         }
     }
 
+    /// Help function to check well-formed "3alpha"
     pub unsafe fn Is3Alpha(value: basic_string_view<i8, char_traits_i8>) -> bool { IsAlpha(value, 3, 3) }
 
-    // TODO(ftang) Replace the following check w/ icu::LocaleBuilder
-    // once ICU64 land in March 2019.
+    /// Help function to validate locale by other Intl objects.
+    /// TODO(ftang) Replace the following check w/ icu::LocaleBuilder
+    /// once ICU64 land in March 2019.
     pub unsafe fn StartsWithUnicodeLanguageId(value: basic_string_view<i8, char_traits_i8>) -> bool {
         // unicode_language_id =
         // unicode_language_subtag (sep unicode_script_subtag)?
@@ -554,7 +566,7 @@ impl JSLocale {
         let mut token_end: usize = 0;
         while token_end < value.size() {
             if *value.op_index(token_end) as u8 == b'-' {
-                vector_string_view::__Cr_emplace_back_const_i8_ptr_usize_i8_ptr_ref_usize_ref_1088_91f09(
+                vector_string_view::__Cr_emplace_back_const_i8_ptr_usize_i8_ptr_ref_usize_ref_1091_91f09(
                     &raw mut tokens,
                     value.op_index(token_start),
                     token_end.wrapping_sub(token_start),
@@ -564,7 +576,7 @@ impl JSLocale {
             token_end = token_end.wrapping_add(1);
         }
         if token_start != token_end {
-            vector_string_view::__Cr_emplace_back_const_i8_ptr_usize_i8_ptr_ref_usize_ref_1088_91f09(
+            vector_string_view::__Cr_emplace_back_const_i8_ptr_usize_i8_ptr_ref_usize_ref_1091_91f09(
                 &raw mut tokens,
                 value.op_index(token_start),
                 token_end.wrapping_sub(token_start),
@@ -604,9 +616,9 @@ impl JSLocale {
     }
 }
 
-// Return false if variants contain duplicate elements, invalid delimiters, or
-// exceed ICU's maximum variants length (MAX_VARIANTS_LENGTH = 179 in uloc.cpp).
-// TODO(olivf, 557076207): Remove once mitigated upstream.
+/// Return false if variants contain duplicate elements, invalid delimiters, or
+/// exceed ICU's maximum variants length (MAX_VARIANTS_LENGTH = 179 in uloc.cpp).
+/// TODO(olivf, 557076207): Remove once mitigated upstream.
 pub unsafe fn IsValidVariants(variants: basic_string_view<i8, char_traits_i8>) -> bool {
     let kMaxVariantsLength: usize = 179;
     if variants.empty() || variants.length() > kMaxVariantsLength {
@@ -667,11 +679,11 @@ pub unsafe fn ApplyOptionsToTag(
     builder: *mut LocaleBuilder,
 ) -> Maybe<bool> {
     if String_::length(tag.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kLocaleNotEmpty)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kLocaleNotEmpty)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -871,6 +883,8 @@ pub unsafe fn ApplyOptionsToTag(
 }
 
 impl JSLocale {
+    /// Creates locale object with properties derived from input locale string
+    /// and options.
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -885,11 +899,11 @@ impl JSLocale {
             return MaybeDirectHandle::<Self>::new();
         }
         if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_apply) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kLocaleBadParameters)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kLocaleBadParameters)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -912,11 +926,11 @@ impl JSLocale {
             || U_FAILURE(status) != 0
             || Locale::isBogus(icu_locale) != 0
         {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kLocaleBadParameters)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kLocaleBadParameters)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1061,11 +1075,13 @@ impl JSLocale {
             icu_78_op_assign_Locale_ref_38e3d(result, source);
         }
         if U_FAILURE(status) != 0 || Locale::isBogus(result) != 0 {
-            let isolate__ = isolate;
+            // Due to https://unicode-org.atlassian.net/browse/ICU-21639
+            // Valid but super long locale will fail. Just throw here for now.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kLocaleBadParameters)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kLocaleBadParameters)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1152,11 +1168,13 @@ impl JSLocale {
             icu_78_op_assign_Locale_ref_38e3d(result, source);
         }
         if U_FAILURE(status) != 0 || Locale::isBogus(result) != 0 {
-            let isolate__ = isolate;
+            // Due to https://unicode-org.atlassian.net/browse/ICU-21639
+            // Valid but super long locale will fail. Just throw here for now.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kLocaleBadParameters)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kLocaleBadParameters)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1233,11 +1251,11 @@ pub unsafe fn GetKeywordValuesFromLocale_Calendar(
     );
     let _enumeration = rt::guard(&raw mut enumeration);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -1330,11 +1348,11 @@ pub unsafe fn GetKeywordValuesFromLocale_Collator(
     );
     let _enumeration = rt::guard(&raw mut enumeration);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -1378,7 +1396,7 @@ impl<T: Copy> GetKeywordValuesFromLocale_Lambda<T> {
     }
 }
 
-// https://tc39.es/ecma402/#sec-canonicalunicodesubdivision
+/// https://tc39.es/ecma402/#sec-canonicalunicodesubdivision
 pub unsafe fn CanonicalUnicodeSubdivision(ret: *mut string, icu_locale: *const Locale, key: *const i8) {
     let mut status = U_ZERO_ERROR;
     // 1. Let subdivision be UnicodeExtensionValue(locale, key).
@@ -1472,7 +1490,7 @@ impl RegionPreferenceRecord {
     }
 }
 
-// https://tc39.es/ecma402/#sec-regionpreference
+/// https://tc39.es/ecma402/#sec-regionpreference
 pub unsafe fn RegionPreference(ret: *mut RegionPreferenceRecord, icu_locale: *const Locale) {
     // 1. Let region be GetLocaleRegion(locale).
     let country = getCountry(icu_locale);
@@ -1519,18 +1537,18 @@ pub unsafe fn RegionPreference(ret: *mut RegionPreferenceRecord, icu_locale: *co
     string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).region_override, region_override);
 }
 
-// Applies RegionPreference(icu_locale) to construct an icu::Locale with the
-// preferred lookup region. Implements region resolution for:
-// - (CalendarsOfLocale) 2-3. Let preference be
-// RegionPreference(loc.[[Locale]]).
-//   If preference.[[RegionOverride]] is not undefined, let preferredRegions be
-//   « preference.[[RegionOverride]], preference.[[Region]] »; else ...
-// - (HourCyclesOfLocale) 2-3. Let preference be
-// RegionPreference(loc.[[Locale]]).
-//   If preference.[[RegionOverride]] is not undefined, let preferredRegions be
-//   « preference.[[RegionOverride]], preference.[[Region]] »; else ...
-// - (WeekInfoOfLocale) 1-5. Let preference be RegionPreference(loc.[[Locale]]).
-//   Select lookupRegion based on regionOverride or region.
+/// Applies RegionPreference(icu_locale) to construct an icu::Locale with the
+/// preferred lookup region. Implements region resolution for:
+/// - (CalendarsOfLocale) 2-3. Let preference be
+/// RegionPreference(loc.[[Locale]]).
+///   If preference.[[RegionOverride]] is not undefined, let preferredRegions be
+///   « preference.[[RegionOverride]], preference.[[Region]] »; else ...
+/// - (HourCyclesOfLocale) 2-3. Let preference be
+/// RegionPreference(loc.[[Locale]]).
+///   If preference.[[RegionOverride]] is not undefined, let preferredRegions be
+///   « preference.[[RegionOverride]], preference.[[Region]] »; else ...
+/// - (WeekInfoOfLocale) 1-5. Let preference be RegionPreference(loc.[[Locale]]).
+///   Select lookupRegion based on regionOverride or region.
 pub unsafe fn ApplyRegionPreference(ret: *mut Locale, icu_locale: *const Locale) {
     rt::local!(pref, RegionPreferenceRecord);
     RegionPreference(pref, icu_locale);
@@ -1652,6 +1670,13 @@ impl JSLocale {
         );
         let _icu_locale = rt::guard(icu_locale);
         let factory = Isolate::factory(isolate);
+        // Assert: locale matches the unicode_locale_id production.
+
+        // Let list be a List of 1 or more hour cycle identifiers, which must be
+        // String values indicating either the 12-hour format ("h11", "h12") or the
+        // 24-hour format ("h23", "h24"), sorted in descending preference of those in
+        // common use in the locale for date and time formatting.
+
         // Return CreateArrayFromListAndPreferred( list, preferred ).
         let fixed_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
@@ -1707,11 +1732,11 @@ impl JSLocale {
         };
         let _generator = rt::guard(&raw mut generator);
         if U_FAILURE(status) != 0 {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1723,11 +1748,11 @@ impl JSLocale {
         }
         let hc = getDefaultHourCycle(generator.op_arrow(), &raw mut status);
         if U_FAILURE(status) != 0 {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1776,6 +1801,8 @@ impl JSLocale {
     }
 
     pub unsafe fn GetNumberingSystems(isolate: *mut Isolate, locale: DirectHandle<Self>) -> MaybeDirectHandle<JSArray> {
+        // Let preferred be loc.[[NumberingSystem]].
+
         // Let locale be loc.[[Locale]].
         rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(
@@ -1789,6 +1816,13 @@ impl JSLocale {
         );
         let _icu_locale = rt::guard(icu_locale);
         let factory = Isolate::factory(isolate);
+        // Assert: locale matches the unicode_locale_id production.
+
+        // Let list be a List of 1 or more numbering system identifiers, which must be
+        // String values conforming to the type sequence from UTS 35 Unicode Locale
+        // Identifier, section 3.2, sorted in descending preference of those in common
+        // use in the locale for formatting numeric values.
+
         // Return CreateArrayFromListAndPreferred( list, preferred ).
         let mut status = U_ZERO_ERROR;
         let fixed_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
@@ -1840,6 +1874,10 @@ impl JSLocale {
     }
 
     pub unsafe fn GetTimeZones(isolate: *mut Isolate, locale: DirectHandle<Self>) -> MaybeDirectHandle<Object> {
+        // Let loc be the this value.
+
+        // Perform ? RequireInternalSlot(loc, [[InitializedLocale]])
+
         // Let locale be loc.[[Locale]].
         rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(
@@ -1861,6 +1899,15 @@ impl JSLocale {
                 FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>),
             );
         }
+        // Return TimeZonesOfLocale(loc).
+
+        // Let locale be loc.[[Locale]].
+
+        // Assert: locale matches the unicode_locale_id production.
+
+        // Let region be the substring of locale corresponding to the
+        // unicode_region_subtag production of the unicode_language_id.
+
         // Let list be a List of 1 or more time zone identifiers, which must be String
         // values indicating a Zone or Link name of the IANA Time Zone Database,
         // sorted in descending preference of those in common use in region.
@@ -1873,11 +1920,11 @@ impl JSLocale {
         ));
         let _enumeration = rt::guard(&raw mut enumeration);
         if U_FAILURE(status) != 0 {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1898,6 +1945,14 @@ impl JSLocale {
     }
 
     pub unsafe fn GetTextInfo(isolate: *mut Isolate, locale: DirectHandle<Self>) -> MaybeDirectHandle<JSObject> {
+        // Let loc be the this value.
+
+        // Perform ? RequireInternalSlot(loc, [[InitializedLocale]]).
+
+        // Let locale be loc.[[Locale]].
+
+        // Assert: locale matches the unicode_locale_id production.
+
         let factory = Isolate::factory(isolate);
         // Let info be ! ObjectCreate(%Object.prototype%).
         let info = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
@@ -1920,12 +1975,19 @@ impl JSLocale {
                 },
             )
         };
+        // Perform ! CreateDataPropertyOrThrow(info, "direction", dir).
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSObject>(info), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_direction_string_d3c21(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(dir), v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, info, factory->direction_string(), dir, Just(kDontThrow)) .FromJust()");
         // Return info.
         MaybeDirectHandle::<JSObject>::new_T_259::<JSObject>(info)
     }
 
     pub unsafe fn GetWeekInfo(isolate: *mut Isolate, locale: DirectHandle<Self>) -> MaybeDirectHandle<JSObject> {
+        // Let loc be the this value.
+
+        // Perform ? RequireInternalSlot(loc, [[InitializedLocale]]).
+
+        // Let locale be loc.[[Locale]].
+
         // Assert: locale matches the unicode_locale_id production.
         let factory = Isolate::factory(isolate);
         // Let info be ! ObjectCreate(%Object.prototype%).
@@ -1955,11 +2017,11 @@ impl JSLocale {
         };
         let _calendar = rt::guard(&raw mut calendar);
         if U_FAILURE(status) != 0 {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -2012,11 +2074,11 @@ impl JSLocale {
             allocation_type::kYoung,
         ));
         if U_FAILURE(status) != 0 {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -2026,7 +2088,9 @@ impl JSLocale {
             );
             return MaybeDirectHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
         }
+        // Perform ! CreateDataPropertyOrThrow(info, "firstDay", fd).
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSObject>(info), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_firstDay_string_ca691(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumberFromInt_0(factory as *mut FactoryBase<Factory>, fd)), v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, info, factory->firstDay_string(), factory->NewNumberFromInt(fd), Just(kDontThrow)) .FromJust()");
+        // Perform ! CreateDataPropertyOrThrow(info, "weekend", we).
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSObject>(info), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_weekend_string_a578b(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<JSArray>(we), v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, info, factory->weekend_string(), we, Just(kDontThrow)) .FromJust()");
         // Return info.
         MaybeDirectHandle::<JSObject>::new_T_259::<JSObject>(info)

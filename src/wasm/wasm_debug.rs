@@ -176,6 +176,13 @@ pub unsafe fn FindNewPC(
             .wrapping_add(SourcePositionTableIterator::code_offset(it) as usize)
             .wrapping_add(call_instruction_size as usize);
     }
+    // If {return_location == kAfterWasmCall}, the frame is waiting for a call or
+    // trap to return. Multiple calls or Out-Of-Line (OOL) traps can be emitted
+    // for the same bytecode offset. Because the only source position difference
+    // between {old_code} and {new_code} is whether a breakpoint is emitted at the
+    // start of each instruction (before any calls or OOL traps for that
+    // instruction), the number of matching entries *after* {call_offset} is
+    // identical in both tables.
     let mut remaining_matches: usize = 0;
     while !SourcePositionTableIterator::done(old_it) {
         if SourcePositionTableIterator::source_position(old_it).ScriptOffset() == byte_offset {
@@ -309,12 +316,12 @@ impl DebugSideTable {
 pub struct DebugInfoImpl {
     pub native_module_: *mut NativeModule,
     pub debug_side_tables_mutex_: Mutex,
-    // DebugSideTable per code object, lazily initialized.
+    /// DebugSideTable per code object, lazily initialized.
     pub debug_side_tables_: unordered_map_9650,
-    // {mutex_} protects all fields below.
+    /// {mutex_} protects all fields below.
     pub mutex_: Mutex,
     pub cached_debugging_code_: vector_CachedDebuggingCode,
-    // Isolate-specific data.
+    /// Isolate-specific data.
     pub per_isolate_data_: unordered_map_Isolate_ptr_PerIsolateDebugData,
 }
 
@@ -422,10 +429,10 @@ impl DebugInfoImpl {
         vector_WasmFunction::op_index_const(&raw const (*module).functions, WasmCode::index((*scope).code) as usize)
     }
 
-    // If the frame position is not in the list of breakpoints, return that
-    // position. Return 0 otherwise.
-    // This is used to generate a "dead breakpoint" in Liftoff, which is necessary
-    // for OSR to find the correct return address.
+    /// If the frame position is not in the list of breakpoints, return that
+    /// position. Return 0 otherwise.
+    /// This is used to generate a "dead breakpoint" in Liftoff, which is necessary
+    /// for OSR to find the correct return address.
     #[inline]
     pub unsafe fn DeadBreakpoint(this: *mut Self, frame: *mut WasmFrame, breakpoints: base_Vector_d161b<i32>) -> i32 {
         let summary: FrameSummary_WasmFrameSummary = {
@@ -446,8 +453,8 @@ impl DebugInfoImpl {
         offset
     }
 
-    // Find the dead breakpoints (see above) for all Wasm frames of the given
-    // function that are currently paused at a breakpoint.
+    /// Find the dead breakpoints (see above) for all Wasm frames of the given
+    /// function that are currently paused at a breakpoint.
     #[inline]
     pub unsafe fn DeadBreakpoints(
         ret: *mut vector_i32,
@@ -680,6 +687,7 @@ impl DebugInfoImpl {
         // Hold the mutex while modifying breakpoints, to ensure consistency when
         // multiple isolates set/remove breakpoints at the same time.
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        // offset == 0 indicates flooding and should not happen here.
         // Get the set of previously set breakpoints, to check later whether a new
         // breakpoint was actually added.
         let mut all_breakpoints = rt::room!(vector_i32);
@@ -829,7 +837,7 @@ impl DebugInfoImpl {
     }
 }
 
-// 0 is an invalid offset used to indicate flooding.
+/// 0 is an invalid offset used to indicate flooding.
 pub static DebugInfoImpl_FloodWithBreakpoints_kFloodingBreakpoints: rt::Const<[i32; 1]> = rt::Const::new(rt::zeroed());
 
 impl DebugInfoImpl {
@@ -870,9 +878,11 @@ impl DebugInfoImpl {
         let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let code: *mut WasmCode = WasmFrame::wasm_code(frame);
         if !WasmCode::is_liftoff(code) {
+            // Cannot step in TurboFan code.
             return false;
         }
         if Self::IsAtReturn(this, frame) {
+            // Will return after this step.
             return false;
         }
         // Check if the frame is paused at a WasmDebugBreak builtin call, or waiting
@@ -904,6 +914,7 @@ impl DebugInfoImpl {
         let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
         let code: *mut WasmCode = WasmFrame::wasm_code(frame);
         if !WasmCode::is_liftoff(code) {
+            // Cannot step out to TurboFan code.
             return;
         }
         Self::FloodWithBreakpoints(this, frame, kAfterWasmCall);
@@ -1023,6 +1034,7 @@ impl DebugInfoImpl {
         let mut remaining = rt::room!(vector_i32);
         Self::FindAllBreakpoints(&raw mut remaining, this, func_index);
         let _remaining = rt::guard(&raw mut remaining);
+        // If the breakpoint is still set in another isolate, don't remove it.
         if binary_search___wrap_iter_i32_ptr_i32(
             vector_i32::begin(&raw mut remaining),
             vector_i32::end(&raw mut remaining),
@@ -1291,8 +1303,8 @@ impl DebugInfoImpl {
         ret_
     }
 
-    // Get the value of a local (including parameters) or stack value. Stack
-    // values follow the locals in the same index space.
+    /// Get the value of a local (including parameters) or stack value. Stack
+    /// values follow the locals in the same index space.
     #[inline]
     pub unsafe fn GetValue(
         this: *const Self,
@@ -1424,6 +1436,7 @@ impl DebugInfoImpl {
                     *v_11
                 };
             } else {
+                // All other cases should have been handled above.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
@@ -1508,9 +1521,9 @@ impl DebugInfoImpl_GetValue_Lambda {
 }
 
 impl DebugInfoImpl {
-    // After installing a Liftoff code object with a different set of breakpoints,
-    // update return addresses on the stack so that execution resumes in the new
-    // code. The frame layout itself should be independent of breakpoints.
+    /// After installing a Liftoff code object with a different set of breakpoints,
+    /// update return addresses on the stack so that execution resumes in the new
+    /// code. The frame layout itself should be independent of breakpoints.
     #[inline]
     pub unsafe fn UpdateReturnAddresses(
         this: *mut Self,
@@ -1580,6 +1593,7 @@ impl DebugInfoImpl {
         let new_pc =
             FindNewPC(frame, new_code, FrameSummary_WasmFrameSummary::code_offset(&raw const summary), return_location);
         *Memory::<usize>(StackFrame::fp(frame as *const StackFrame).wrapping_sub(kOSRTargetOffset as usize)) = new_pc;
+        // The frame position should still be the same after OSR.
     }
 
     #[inline]
@@ -1606,16 +1620,16 @@ impl DebugInfoImpl {
     }
 }
 
-// Isolate-specific data, for debugging modules that are shared by multiple
-// isolates.
+/// Isolate-specific data, for debugging modules that are shared by multiple
+/// isolates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugInfoImpl_PerIsolateDebugData {
-    // Keeps track of the currently set breakpoints (by offset within that
-    // function).
+    /// Keeps track of the currently set breakpoints (by offset within that
+    /// function).
     pub breakpoints_per_function: unordered_map_i32_vector_i32,
-    // Store the frame ID when stepping, to avoid overwriting that frame when
-    // setting or removing a breakpoint.
+    /// Store the frame ID when stepping, to avoid overwriting that frame when
+    /// setting or removing a breakpoint.
     pub stepping_frame: StackFrameId,
 }
 
@@ -1632,10 +1646,10 @@ impl DebugInfoImpl_PerIsolateDebugData {
 }
 
 impl DebugInfoImpl {
-    // Cache a fixed number of WasmCode objects that were generated for debugging.
-    // This is useful especially in stepping, because stepping code is cleared on
-    // every pause and re-installed on the next step.
-    // This is a LRU cache (most recently used entries first).
+    /// Cache a fixed number of WasmCode objects that were generated for debugging.
+    /// This is useful especially in stepping, because stepping code is cleared on
+    /// every pause and re-installed on the next step.
+    /// This is a LRU cache (most recently used entries first).
     pub const kMaxCachedDebuggingCode: usize = 3;
 }
 
@@ -1697,6 +1711,9 @@ impl DebugInfo {
 
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_DebugInfoImpl::__Cr_dtor_72386(&raw mut (*this).impl_); }
 
+    /// For the frame inspection methods below:
+    /// {fp} is the frame pointer of the Liftoff frame, {debug_break_fp} that of
+    /// the {WasmDebugBreak} frame (if any).
     pub unsafe fn GetNumLocals(this: *mut Self, pc: usize, isolate: *mut Isolate) -> i32 {
         DebugInfoImpl::GetNumLocals((*this).impl_.op_arrow(), pc, isolate)
     }
@@ -1739,6 +1756,8 @@ impl DebugInfo {
         DebugInfoImpl::IsFrameBlackboxed((*this).impl_.op_arrow(), frame)
     }
 
+    /// Returns true if we stay inside the passed frame (or a called frame) after
+    /// the step. False if the frame will return after the step.
     pub unsafe fn PrepareStep(this: *mut Self, frame: *mut WasmFrame) -> bool {
         DebugInfoImpl::PrepareStep((*this).impl_.op_arrow(), frame)
     }
@@ -1751,6 +1770,9 @@ impl DebugInfo {
         DebugInfoImpl::ClearStepping((*this).impl_.op_arrow(), isolate);
     }
 
+    /// Remove stepping code from a single frame; this is a performance
+    /// optimization only, hitting debug breaks while not stepping and not at a set
+    /// breakpoint would be unobservable otherwise.
     pub unsafe fn ClearStepping_WasmFrame_ptr(this: *mut Self, frame: *mut WasmFrame) {
         DebugInfoImpl::ClearStepping_WasmFrame_ptr((*this).impl_.op_arrow(), frame);
     }
@@ -1767,6 +1789,8 @@ impl DebugInfo {
         DebugInfoImpl::RemoveDebugSideTables((*this).impl_.op_arrow(), code);
     }
 
+    /// Return the debug side table for the given code object, but only if it has
+    /// already been created. This will never trigger generation of the table.
     pub unsafe fn GetDebugSideTableIfExists(this: *const Self, code: *const WasmCode) -> *mut DebugSideTable {
         DebugInfoImpl::GetDebugSideTableIfExists((*this).impl_.op_arrow(), code)
     }
@@ -1780,10 +1804,10 @@ impl DebugInfo {
     }
 }
 
-// Return the next breakable position at or after {offset_in_func} in function
-// {func_index}, or 0 if there is none.
-// Note that 0 is never a breakable position in wasm, since the first byte
-// contains the locals count for the function.
+/// Return the next breakable position at or after {offset_in_func} in function
+/// {func_index}, or 0 if there is none.
+/// Note that 0 is never a breakable position in wasm, since the first byte
+/// contains the locals count for the function.
 pub unsafe fn FindNextBreakablePosition(native_module: *mut NativeModule, func_index: i32, offset_in_func: i32) -> i32 {
     rt::local!(zone, Zone);
     Zone::ctor(zone, WasmEngine::allocator(GetWasmEngine()), c"FindNextBreakablePosition".as_ptr());
@@ -1853,7 +1877,6 @@ pub unsafe fn SetBreakOnEntryFlag(script: internal_Tagged_c3d49<Script, Tagged_H
 }
 
 impl WasmScript {
-    // static
     pub unsafe fn SetBreakPoint(
         script: DirectHandle<Script>,
         position: *mut i32,
@@ -1885,7 +1908,6 @@ impl WasmScript {
         Self::SetBreakPointForFunction(script, func_index, breakable_offset, break_point)
     }
 
-    // static
     pub unsafe fn SetInstrumentationBreakpoint(script: DirectHandle<Script>, break_point: DirectHandle<BreakPoint>) {
         // Special handling for on-entry breakpoints.
         Self::AddBreakpointToInfo(script, Self::kOnEntryBreakpointPosition, break_point);
@@ -1893,7 +1915,6 @@ impl WasmScript {
         SetBreakOnEntryFlag(script.internal_op_deref_const_6bcd5(), true);
     }
 
-    // static
     pub unsafe fn SetBreakPointOnFirstBreakableForFunction(
         script: DirectHandle<Script>,
         func_index: i32,
@@ -1917,7 +1938,6 @@ impl WasmScript {
         Self::SetBreakPointForFunction(script, func_index, breakable_offset, break_point)
     }
 
-    // static
     pub unsafe fn SetBreakPointForFunction(
         script: DirectHandle<Script>,
         func_index: i32,
@@ -1960,10 +1980,13 @@ pub unsafe fn FindBreakpointInfoInsertPos(
     breakpoint_infos: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
     position: i32,
 ) -> i32 {
-    let mut left: i32 = 0;
+    // Find insert location via binary search, taking care of undefined values on
+    // the right. {position} is either {kOnEntryBreakpointPosition} (which is -1),
+    // or positive.
+    let mut left: i32 = 0; // inclusive
     let mut right = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
         breakpoint_infos.op_arrow() as *const FixedArrayBase,
-    )) as i32;
+    )) as i32; // exclusive
     while right.wrapping_sub(left) > 1 {
         let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
         let mid_obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -2041,7 +2064,6 @@ pub unsafe fn AnyOtherScriptHasBreakpointAtPosition(
 }
 
 impl WasmScript {
-    // static
     pub unsafe fn ClearBreakPoint(
         script: DirectHandle<Script>,
         position: i32,
@@ -2145,7 +2167,6 @@ impl WasmScript {
         true
     }
 
-    // static
     pub unsafe fn ClearBreakPointById(script: DirectHandle<Script>, breakpoint_id: i32) -> bool {
         if !Script::has_wasm_breakpoint_infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return false;
@@ -2197,7 +2218,7 @@ impl WasmScript {
         false
     }
 
-    // static
+    /// Remove all set breakpoints.
     pub unsafe fn ClearAllBreakpoints(script: internal_Tagged_c3d49<Script, Tagged_HeapObject>) {
         Script::set_wasm_breakpoint_infos(
             script.op_arrow(),
@@ -2209,7 +2230,7 @@ impl WasmScript {
         SetBreakOnEntryFlag(script, false);
     }
 
-    // static
+    /// Helper functions that update the breakpoint info list.
     pub unsafe fn AddBreakpointToInfo(
         script: DirectHandle<Script>,
         position: i32,
@@ -2337,7 +2358,6 @@ impl WasmScript {
         );
     }
 
-    // static
     pub unsafe fn GetPossibleBreakpoints(
         native_module: *const NativeModule,
         start: *const Location,
@@ -2468,7 +2488,8 @@ pub unsafe fn CheckBreakPoint(
 }
 
 impl WasmScript {
-    // static
+    /// Return an empty handle if no breakpoint is hit at that location, or a
+    /// FixedArray with all hit breakpoint objects.
     pub unsafe fn CheckBreakPoints(
         isolate: *mut Isolate,
         script: DirectHandle<Script>,
@@ -2602,9 +2623,9 @@ impl WasmScript {
     }
 }
 
-// Side table storing information used to inspect Liftoff frames at runtime.
-// This table is only created on demand for debugging, so it is not optimized
-// for memory size.
+/// Side table storing information used to inspect Liftoff frames at runtime.
+/// This table is only created on demand for debugging, so it is not optimized
+/// for memory size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugSideTable {
@@ -2622,7 +2643,7 @@ impl DebugSideTable {
 pub struct DebugSideTable_Entry {
     pub pc_offset_: i32,
     pub stack_height_: i32,
-    // Only store differences from the last entry, to keep the table small.
+    /// Only store differences from the last entry, to keep the table small.
     pub changed_values_: __Cr_vector_Value_ee7f6,
 }
 
@@ -2659,13 +2680,16 @@ pub struct DebugSideTable_Entry_Value {
     pub type_: ValueType,
     pub module: *const WasmModule,
     pub storage: DebugSideTable_Entry_Storage,
+    /// if kind == kConstant
     pub i32_const: i32,
 }
 
 impl DebugSideTable_Entry_Value {
+    /// if kind == kRegister
     #[inline(always)]
     pub unsafe fn reg_code(&self) -> *mut i32 { (&raw const *self as *mut u8).add(20) as *mut i32 }
 
+    /// if kind == kStack
     #[inline(always)]
     pub unsafe fn stack_offset(&self) -> *mut i32 { (&raw const *self as *mut u8).add(20) as *mut i32 }
 }
@@ -2713,7 +2737,7 @@ impl DebugSideTable_Entry {
         }
     }
 
-    // Constructor for map lookups (only initializes the {pc_offset_}).
+    /// Constructor for map lookups (only initializes the {pc_offset_}).
     #[inline]
     pub unsafe fn new(pc_offset: i32) -> Self {
         Self { pc_offset_: pc_offset, stack_height_: 0, changed_values_: __Cr_vector_Value_ee7f6::new() }
@@ -2722,7 +2746,7 @@ impl DebugSideTable_Entry {
     #[inline]
     pub unsafe fn pc_offset(this: *const Self) -> i32 { (*this).pc_offset_ }
 
-    // Stack height, including locals.
+    /// Stack height, including locals.
     #[inline]
     pub unsafe fn stack_height(this: *const Self) -> i32 { (*this).stack_height_ }
 
@@ -2798,6 +2822,8 @@ impl DebugSideTable {
         loop {
             let value = DebugSideTable_Entry::FindChangedValue(entry, stack_index);
             if !value.is_null() {
+                // Check that the table was correctly minimized: If the previous stack
+                // also had an entry for {stack_index}, it must be different.
                 return value;
             }
             entry = entry.sub(1);
@@ -2830,8 +2856,8 @@ impl DebugSideTable_EntryPositionLess {
     }
 }
 
-// Debug info per NativeModule, created lazily on demand.
-// Implementation in {wasm-debug.cc} using PIMPL.
+/// Debug info per NativeModule, created lazily on demand.
+/// Implementation in {wasm-debug.cc} using PIMPL.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugInfo {

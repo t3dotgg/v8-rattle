@@ -657,9 +657,9 @@ impl FloatingPrinter {
     }
 }
 
-// Destroys `target` and constructs a new object of type `T` in place with
-// `args`. This is useful for re-constructing objects in place when `T` is not
-// assignable (e.g. tuples or variants containing non-assignable types).
+/// Destroys `target` and constructs a new object of type `T` in place with
+/// `args`. This is useful for re-constructing objects in place when `T` is not
+/// assignable (e.g. tuples or variants containing non-assignable types).
 pub unsafe fn ReconstructInPlace<T: Copy>(target: *mut T, value: T) { rt::new_at(target, value); }
 
 pub unsafe fn ReconstructInPlace_3e57(target: *mut variant_00fe, args: *mut variant_00fe) {
@@ -667,8 +667,8 @@ pub unsafe fn ReconstructInPlace_3e57(target: *mut variant_00fe, args: *mut vari
     variant_00fe::__Cr_ctor_variant_00fe_ref_5fe48(target, args);
 }
 
-// If `prefix` is present in `name`, consume everything until the rightmost
-// occurrence of `prefix` and return true. Otherwise, return false.
+/// If `prefix` is present in `name`, consume everything until the rightmost
+/// occurrence of `prefix` and return true. Otherwise, return false.
 #[inline]
 pub unsafe fn ConsumePrefixUntil(
     name: *mut basic_string_view<i8, char_traits_i8>,
@@ -706,9 +706,9 @@ pub static ConsumeUnnecessaryNamespacePrefix_prefixes: rt::Const<__Cr_array_b7f3
         ],
     });
 
-// Use a dedicated namespace so that GCC 12+'s __PRETTY_FUNCTION__ does not
-// omit the `fuzztest::internal::` prefix for types defined in
-// `fuzztest::internal`.
+/// Use a dedicated namespace so that GCC 12+'s __PRETTY_FUNCTION__ does not
+/// omit the `fuzztest::internal::` prefix for types defined in
+/// `fuzztest::internal`.
 #[inline]
 pub unsafe fn GetTypeName_Domain_Value() -> basic_string_view<i8, char_traits_i8> {
     let mut name = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
@@ -21435,6 +21435,11 @@ impl UnknownPrinter {
     }
 }
 
+/// Return a best effort printer for type `T`.
+/// This is useful for cases where the domain can't figure out how to print the
+/// value.
+/// It implements a good printer for common known types and fallbacks to an
+/// "unknown" printer to prevent compile time errors.
 pub unsafe fn internal_AutodetectTypePrinter_658_d6e31() -> UnknownPrinter {
     // The order of these checks somewhat matters. Most of the concrete types have
     // AbslStringify, so they should come first not to be captured by the custom

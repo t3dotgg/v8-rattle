@@ -31,7 +31,11 @@ use crate::third_party::re2::src::util::rune::runetochar;
 use crate::third_party::re2::src::util::utf::{Runemax, UTFmax};
 
 impl Regexp {
-    // Constructor.  Allocates vectors as appropriate for operator.
+    // Regular expression representation.
+    // Tested by parse_test.cc
+
+    /// Constructor allocates vectors as appropriate for operator.
+    /// Constructor.  Allocates vectors as appropriate for operator.
     pub unsafe fn ctor(this: *mut Self, op: RegexpOp, parse_flags: Regexp_ParseFlags) {
         (*this).op_ = op as u8;
         (*this).simple_ = false as u8;
@@ -43,11 +47,13 @@ impl Regexp {
         rt::memset_inline((*this).the_union_() as *mut rt::c_void, 0i32, size_of::<[*mut rt::c_void; 2]>());
     }
 
-    // Destructor.  Assumes already cleaned up children.
-    // Private: use Decref() instead of delete to destroy Regexps.
-    // Can't call Decref on the sub-Regexps here because
-    // that could cause arbitrarily deep recursion, so
-    // required Decref() to have handled them for us.
+    /// Use Decref() instead of delete to release Regexps.
+    /// This is private to catch deletes at compile time.
+    /// Destructor.  Assumes already cleaned up children.
+    /// Private: use Decref() instead of delete to destroy Regexps.
+    /// Can't call Decref on the sub-Regexps here because
+    /// that could cause arbitrarily deep recursion, so
+    /// required Decref() to have handled them for us.
     pub unsafe fn dtor(this: *mut Self) {
         if (*this).nsub_ > 0 {
             {
@@ -91,8 +97,8 @@ impl Regexp {
         }
     }
 
-    // If it's possible to destroy this regexp without recurring,
-    // do so and return true.  Else return false.
+    /// If it's possible to destroy this regexp without recurring,
+    /// do so and return true.  Else return false.
     pub unsafe fn QuickDestroy(this: *mut Self) -> bool {
         if (*this).nsub_ == 0 {
             if !this.is_null() {
@@ -105,7 +111,7 @@ impl Regexp {
     }
 }
 
-// Similar to EmptyStorage in re2.cc.
+/// Similar to EmptyStorage in re2.cc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RefStorage {
@@ -132,6 +138,7 @@ pub unsafe fn ref_map() -> *mut flat_hash_map_Regexp_ptr_i32_2156 {
 }
 
 impl Regexp {
+    /// For testing.
     pub unsafe fn Ref(this: *mut Self) -> i32 {
         if (*this).ref_ < Self::kMaxRef {
             return (*this).ref_ as i32;
@@ -145,7 +152,7 @@ impl Regexp {
         )
     }
 
-    // Increments reference count, returns object as convenience.
+    /// Increments reference count, returns object as convenience.
     pub unsafe fn Incref(this: *mut Self) -> *mut Self {
         if (*this).ref_ as i32 >= Self::kMaxRef as i32 - 1 {
             absl_call_once_Lambda_once_flag_ref_Lambda_ref_215_eb59d(
@@ -198,7 +205,7 @@ impl Regexp_Incref_Lambda {
 }
 
 impl Regexp {
-    // Decrements reference count and deletes this object if count reaches 0.
+    /// Decrements reference count and deletes this object if count reaches 0.
     pub unsafe fn Decref(this: *mut Self) {
         if (*this).ref_ == Self::kMaxRef {
             // Ref count is stored in overflow map.
@@ -229,7 +236,7 @@ impl Regexp {
         }
     }
 
-    // Deletes this object; ref count has count reached 0.
+    /// Deletes this object; ref count has count reached 0.
     pub unsafe fn Destroy(this: *mut Self) {
         if Self::QuickDestroy(this) {
             return;
@@ -294,6 +301,7 @@ impl Regexp {
         }
     }
 
+    /// Add Rune to LiteralString
     pub unsafe fn AddRuneToString(this: *mut Self, r: i32) {
         if *(*this).nrunes_() == 0 {
             // start with 8
@@ -301,8 +309,8 @@ impl Regexp {
         } else if *(*this).nrunes_() >= 8 && (*(*this).nrunes_() & (*(*this).nrunes_()).wrapping_sub(1)) == 0 {
             // double on powers of two
             let old = *(*this).runes_();
-            let n_2 = (*(*this).nrunes_()).wrapping_mul(2) as usize;
-            *(*this).runes_() = rt::operator_new(rt::array_size::<i32>(n_2, 0)) as *mut i32;
+            *(*this).runes_() =
+                rt::operator_new(rt::array_size::<i32>((*(*this).nrunes_()).wrapping_mul(2) as usize, 0)) as *mut i32;
             let mut i: i32 = 0;
             while i < *(*this).nrunes_() {
                 *(*(*this).runes_()).offset(i as isize) = *old.offset(i as isize);
@@ -327,6 +335,8 @@ impl Regexp {
         re
     }
 
+    /// Constructor that generates a Star, Plus or Quest,
+    /// squashing the pair if sub is also a Star, Plus or Quest.
     pub unsafe fn StarPlusOrQuest(op: RegexpOp, sub: *mut Self, flags: Regexp_ParseFlags) -> *mut Self {
         // Squash **, ++ and ??.
         if op == Self::op(sub) && flags == Self::parse_flags(sub) {
@@ -346,7 +356,7 @@ impl Regexp {
             Self::ctor(re, kRegexpStar, flags);
             Self::AllocSub(re, 1);
             *Self::sub(re).add(0) = Self::Incref(*Self::sub(sub).add(0));
-            Self::Decref(sub);
+            Self::Decref(sub); // We didn't consume the reference after all.
             return re;
         }
         let re = rt::operator_new(size_of::<Self>()) as *mut Self;
@@ -356,6 +366,9 @@ impl Regexp {
         re
     }
 
+    /// Convenience functions.  They consume the passed reference,
+    /// so in many cases you should use, e.g., Plus(re->Incref(), flags).
+    /// They do not consume allocated arrays like subs or runes.
     pub unsafe fn Plus(sub: *mut Self, flags: Regexp_ParseFlags) -> *mut Self {
         Self::StarPlusOrQuest(kRegexpPlus, sub, flags)
     }
@@ -368,6 +381,9 @@ impl Regexp {
         Self::StarPlusOrQuest(kRegexpQuest, sub, flags)
     }
 
+    /// Constructor that generates a concatenation or alternation,
+    /// enforcing the limit on the number of subexpressions for
+    /// a particular Regexp.
     pub unsafe fn ConcatOrAlternate(
         op: RegexpOp,
         mut sub: *mut *mut Self,
@@ -450,6 +466,7 @@ impl Regexp {
         Self::ConcatOrAlternate(kRegexpAlternate, sub, nsub, flags, true)
     }
 
+    /// Like Alternate but does not factor out common prefixes.
     pub unsafe fn AlternateNoFactor(sub: *mut *mut Self, nsub: i32, flags: Regexp_ParseFlags) -> *mut Self {
         Self::ConcatOrAlternate(kRegexpAlternate, sub, nsub, flags, false)
     }
@@ -504,6 +521,7 @@ impl Regexp {
         re
     }
 
+    /// Swaps this with that, in place.
     pub unsafe fn Swap(this: *mut Self, that: *mut Self) {
         // Regexp is not trivially copyable, so we cannot freely copy it with
         // memmove(3), but swapping objects like so is safe for our purposes.
@@ -516,7 +534,7 @@ impl Regexp {
     }
 }
 
-// Tests equality of all top-level structure but not subregexps.
+/// Tests equality of all top-level structure but not subregexps.
 pub unsafe fn TopEqual(a: *mut Regexp, b: *mut Regexp) -> bool {
     if Regexp::op(a) != Regexp::op(b) {
         return false;
@@ -599,6 +617,9 @@ pub unsafe fn TopEqual(a: *mut Regexp, b: *mut Regexp) -> bool {
 }
 
 impl Regexp {
+    /// Is a == b?  Only efficient on regexps that have not been through
+    /// Simplify yet - the expansion of a kRegexpRepeat will make this
+    /// take a long time.  Do not call on such regexps, hence private.
     pub unsafe fn Equal(mut a: *mut Self, mut b: *mut Self) -> bool {
         if a.is_null() || b.is_null() {
             return a == b;
@@ -666,7 +687,7 @@ impl Regexp {
     }
 }
 
-// Keep in sync with enum RegexpStatusCode in regexp.h
+/// Keep in sync with enum RegexpStatusCode in regexp.h
 pub static kErrorStrings: rt::Global<[*const i8; 15]> = rt::Global::new([
     c"no error".as_ptr(),
     c"unexpected error".as_ptr(),
@@ -686,13 +707,17 @@ pub static kErrorStrings: rt::Global<[*const i8; 15]> = rt::Global::new([
 ]);
 
 impl RegexpStatus {
+    /// Returns text equivalent of code, e.g.:
+    ///   "Bad character class"
     pub unsafe fn CodeText(ret: *mut string, mut code: RegexpStatusCode) {
-        if (code as i32) < 0 || code as usize >= size_of::<[i8; 15]>() {
+        if (code as i32) < 0 || code as usize >= rt::len(kErrorStrings.p()) {
             code = kRegexpInternalError;
         }
         string::ctor_0(ret, *(kErrorStrings.p() as *mut *const i8).offset(code as isize), rt::zeroed!(allocator<i8>));
     }
 
+    /// Returns text describing error, e.g.:
+    ///   "Bad character class: [z-a]"
     pub unsafe fn Text(ret: *mut string, this: *const Self) {
         if (*this).error_arg_.empty() {
             Self::CodeText(ret, (*this).code_);
@@ -710,13 +735,14 @@ impl RegexpStatus {
         core::mem::forget(_s);
     }
 
+    /// Copies state from status.
     pub unsafe fn Copy_(this: *mut Self, status: *const Self) {
         (*this).code_ = (*status).code_;
         (*this).error_arg_ = (*status).error_arg_;
     }
 }
 
-// Walker subclass to count capturing parens in regexp.
+/// Walker subclass to count capturing parens in regexp.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NumCapturesWalker {
@@ -785,6 +811,8 @@ impl NumCapturesWalker {
 
     #[inline]
     pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, ignored: i32) -> i32 {
+        // Should never be called: we use Walk(), not WalkExponential().
+
         {
             rt::temp!(t_1, LogMessage);
             ctor_i8_ptr_i32_LogSeverity(
@@ -803,6 +831,7 @@ impl NumCapturesWalker {
 }
 
 impl Regexp {
+    /// Returns the number of capturing groups in the regexp.
     pub unsafe fn NumCaptures(this: *mut Self) -> i32 {
         let mut w = NumCapturesWalker::new();
         let _w = rt::guard(&raw mut w);
@@ -811,7 +840,7 @@ impl Regexp {
     }
 }
 
-// Walker class to build map of named capture groups and their indices.
+/// Walker class to build map of named capture groups and their indices.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamedCapturesWalker {
@@ -910,6 +939,8 @@ impl NamedCapturesWalker {
 
     #[inline]
     pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, ignored: i32) -> i32 {
+        // Should never be called: we use Walk(), not WalkExponential().
+
         {
             rt::temp!(t_1, LogMessage);
             ctor_i8_ptr_i32_LogSeverity(
@@ -928,6 +959,9 @@ impl NamedCapturesWalker {
 }
 
 impl Regexp {
+    /// Returns a map from names to capturing group indices,
+    /// or NULL if the regexp contains no named capture groups.
+    /// The caller is responsible for deleting the map.
     pub unsafe fn NamedCaptures(this: *mut Self) -> *mut map_string_i32 {
         let mut w = NamedCapturesWalker::new();
         let _w = rt::guard(&raw mut w);
@@ -936,7 +970,7 @@ impl Regexp {
     }
 }
 
-// Walker class to build map from capture group indices to their names.
+/// Walker class to build map from capture group indices to their names.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CaptureNamesWalker {
@@ -1026,6 +1060,8 @@ impl CaptureNamesWalker {
 
     #[inline]
     pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, ignored: i32) -> i32 {
+        // Should never be called: we use Walk(), not WalkExponential().
+
         {
             rt::temp!(t_1, LogMessage);
             ctor_i8_ptr_i32_LogSeverity(
@@ -1044,6 +1080,9 @@ impl CaptureNamesWalker {
 }
 
 impl Regexp {
+    /// Returns a map from capturing group indices to capturing group
+    /// names or NULL if the regexp contains no named capture groups. The
+    /// caller is responsible for deleting the map.
     pub unsafe fn CaptureNames(this: *mut Self) -> *mut map_i32_string {
         let mut w = CaptureNamesWalker::new();
         let _w = rt::guard(&raw mut w);
@@ -1059,7 +1098,7 @@ pub unsafe fn ConvertRunesToBytes(latin1: bool, runes: *mut i32, nrunes: i32, by
             *string::__Cr_op_index_usize_7901d(bytes, i as usize) = *runes.offset(i as isize) as i8;
         }
     } else {
-        string::__Cr_resize_usize_e5ae4(bytes, nrunes.wrapping_mul(UTFmax as i32) as usize);
+        string::__Cr_resize_usize_e5ae4(bytes, nrunes.wrapping_mul(UTFmax as i32) as usize); // worst case
         let mut p = string::__Cr_op_index_usize_7901d(bytes, 0);
         for i in 0..nrunes {
             p = p.offset(runetochar(p, runes.offset(i as isize)) as isize);
@@ -1070,10 +1109,16 @@ pub unsafe fn ConvertRunesToBytes(latin1: bool, runes: *mut i32, nrunes: i32, by
 }
 
 impl Regexp {
-    // Determines whether regexp matches must be anchored
-    // with a fixed string prefix.  If so, returns the prefix and
-    // the regexp that remains after the prefix.  The prefix might
-    // be ASCII case-insensitive.
+    /// Whether every match of this regexp must be anchored and
+    /// begin with a non-empty fixed string (perhaps after ASCII
+    /// case-folding).  If so, returns the prefix and the sub-regexp that
+    /// follows it.
+    /// Callers should expect *prefix, *foldcase and *suffix to be "zeroed"
+    /// regardless of the return value.
+    /// Determines whether regexp matches must be anchored
+    /// with a fixed string prefix.  If so, returns the prefix and
+    /// the regexp that remains after the prefix.  The prefix might
+    /// be ASCII case-insensitive.
     pub unsafe fn RequiredPrefix(
         this: *mut Self,
         prefix: *mut string,
@@ -1126,9 +1171,14 @@ impl Regexp {
         true
     }
 
-    // Determines whether regexp matches must be unanchored
-    // with a fixed string prefix.  If so, returns the prefix.
-    // The prefix might be ASCII case-insensitive.
+    /// Whether every match of this regexp must be unanchored and
+    /// begin with a non-empty fixed string (perhaps after ASCII
+    /// case-folding).  If so, returns the prefix.
+    /// Callers should expect *prefix and *foldcase to be "zeroed"
+    /// regardless of the return value.
+    /// Determines whether regexp matches must be unanchored
+    /// with a fixed string prefix.  If so, returns the prefix.
+    /// The prefix might be ASCII case-insensitive.
     pub unsafe fn RequiredPrefixForAccel(this: *mut Self, prefix: *mut string, foldcase: *mut bool) -> bool {
         string::clear(prefix);
         *foldcase = false;
@@ -1159,6 +1209,12 @@ impl Regexp {
 }
 
 impl CharClassBuilder {
+    // Character class builder is a balanced binary tree (STL set)
+    // containing non-overlapping, non-abutting RuneRanges.
+    // The less-than operator used in the tree treats two
+    // ranges as equal if they overlap at all, so that
+    // lookups for a particular Rune are possible.
+
     pub unsafe fn ctor(this: *mut Self) {
         RuneRangeSet::ctor(&raw mut (*this).ranges_);
         (*this).nrunes_ = 0;
@@ -1166,7 +1222,8 @@ impl CharClassBuilder {
         (*this).lower_ = 0;
     }
 
-    // Add lo-hi to the class; return whether class got bigger.
+    /// returns whether class changed
+    /// Add lo-hi to the class; return whether class got bigger.
     pub unsafe fn AddRange(this: *mut Self, mut lo: i32, mut hi: i32) -> bool {
         if hi < lo {
             return false;
@@ -1191,6 +1248,7 @@ impl CharClassBuilder {
                     .wrapping_shl(lo1.wrapping_sub(b'a' as i32) as u32) as u32;
             }
         }
+        // Check whether lo, hi is already in the class.
         let it = RuneRangeSet::find_RuneRange_ref(&raw mut (*this).ranges_, &RuneRange::new_i32(lo, lo));
         if __Cr_op_ne_T_T_76893::<RuneRange, __Cr___tree_node_51565<RuneRange, RuneRange>>(it, Self::end(this))
             && (*__tree_const_iterator_RuneRange_47c9::__Cr_op_arrow_const_c1c25(&raw const it)).lo <= lo
@@ -1292,7 +1350,7 @@ impl CharClassBuilder {
         )
     }
 
-    // Does the character class behave the same on A-Z as on a-z?
+    /// Does the character class behave the same on A-Z as on a-z?
     pub unsafe fn FoldsASCII(this: *mut Self) -> bool { (((*this).upper_ ^ (*this).lower_) & Self::AlphaMask) == 0 }
 
     pub unsafe fn Copy_(this: *mut Self) -> *mut Self {
@@ -1412,9 +1470,15 @@ impl CharClassBuilder {
 }
 
 impl CharClass {
+    // Character class is a sorted list of ranges.
+    // The ranges are allocated in the same block as the header,
+    // necessitating a special allocator and Delete method.
+
     pub unsafe fn New(maxranges: usize) -> *mut Self {
-        let n_1 = size_of::<Self>().wrapping_add(maxranges.wrapping_mul(size_of::<RuneRange>()));
-        let data = rt::operator_new(rt::array_size::<u8>(n_1, 0)) as *mut u8;
+        let data = rt::operator_new(rt::array_size::<u8>(
+            size_of::<Self>().wrapping_add(maxranges.wrapping_mul(size_of::<RuneRange>())),
+            0,
+        )) as *mut u8;
         let cc = data as *mut Self;
         (*cc).ranges_ = data.add(size_of::<Self>()) as *mut RuneRange;
         (*cc).nranges_ = 0;
@@ -1466,6 +1530,7 @@ impl CharClass {
             } else if r < (*rr.offset(m as isize)).lo {
                 n = m;
             } else {
+                // rr[m].lo <= r && r <= rr[m].hi
                 return true;
             }
         }
@@ -1491,55 +1556,179 @@ impl CharClassBuilder {
     }
 }
 
-// Keep in sync with string list kOpcodeNames[] in testing/dump.cc
+// --- SPONSORED LINK --------------------------------------------------
+// If you want to use this library for regular expression matching,
+// you should use re2/re2.h, which provides a class RE2 that
+// mimics the PCRE interface provided by PCRE's C++ wrappers.
+// This header describes the low-level interface used to implement RE2
+// and may change in backwards-incompatible ways from time to time.
+// In contrast, RE2's interface will not.
+// ---------------------------------------------------------------------
+
+// Regular expression library: parsing, execution, and manipulation
+// of regular expressions.
+//
+// Any operation that traverses the Regexp structures should be written
+// using Regexp::Walker (see walker-inl.h), not recursively, because deeply nested
+// regular expressions such as x++++++++++++++++++++... might cause recursive
+// traversals to overflow the stack.
+//
+// It is the caller's responsibility to provide appropriate mutual exclusion
+// around manipulation of the regexps.  RE2 does this.
+//
+// PARSING
+//
+// Regexp::Parse parses regular expressions encoded in UTF-8.
+// The default syntax is POSIX extended regular expressions,
+// with the following changes:
+//
+//   1.  Backreferences (optional in POSIX EREs) are not supported.
+//         (Supporting them precludes the use of DFA-based
+//          matching engines.)
+//
+//   2.  Collating elements and collation classes are not supported.
+//         (No one has needed or wanted them.)
+//
+// The exact syntax accepted can be modified by passing flags to
+// Regexp::Parse.  In particular, many of the basic Perl additions
+// are available.  The flags are documented below (search for LikePerl).
+//
+// If parsed with the flag Regexp::Latin1, both the regular expression
+// and the input to the matching routines are assumed to be encoded in
+// Latin-1, not UTF-8.
+//
+// EXECUTION
+//
+// Once Regexp has parsed a regular expression, it provides methods
+// to search text using that regular expression.  These methods are
+// implemented via calling out to other regular expression libraries.
+// (Let's call them the sublibraries.)
+//
+// To call a sublibrary, Regexp does not simply prepare a
+// string version of the regular expression and hand it to the
+// sublibrary.  Instead, Regexp prepares, from its own parsed form, the
+// corresponding internal representation used by the sublibrary.
+// This has the drawback of needing to know the internal representation
+// used by the sublibrary, but it has two important benefits:
+//
+//   1. The syntax and meaning of regular expressions is guaranteed
+//      to be that used by Regexp's parser, not the syntax expected
+//      by the sublibrary.  Regexp might accept a restricted or
+//      expanded syntax for regular expressions as compared with
+//      the sublibrary.  As long as Regexp can translate from its
+//      internal form into the sublibrary's, clients need not know
+//      exactly which sublibrary they are using.
+//
+//   2. The sublibrary parsers are bypassed.  For whatever reason,
+//      sublibrary regular expression parsers often have security
+//      problems.  For example, plan9grep's regular expression parser
+//      has a buffer overflow in its handling of large character
+//      classes, and PCRE's parser has had buffer overflow problems
+//      in the past.  Security-team requires sandboxing of sublibrary
+//      regular expression parsers.  Avoiding the sublibrary parsers
+//      avoids the sandbox.
+//
+// The execution methods we use now are provided by the compiled form,
+// Prog, described in prog.h
+//
+// MANIPULATION
+//
+// Unlike other regular expression libraries, Regexp makes its parsed
+// form accessible to clients, so that client code can analyze the
+// parsed regular expressions.
+
+/// Keep in sync with string list kOpcodeNames[] in testing/dump.cc
 pub type RegexpOp = u32;
+/// Matches no strings.
 pub const kRegexpNoMatch: RegexpOp = 1;
+/// Matches empty string.
 pub const kRegexpEmptyMatch: RegexpOp = 2;
+/// Matches rune_.
 pub const kRegexpLiteral: RegexpOp = 3;
+/// Matches runes_.
 pub const kRegexpLiteralString: RegexpOp = 4;
+/// Matches concatenation of sub_[0..nsub-1].
 pub const kRegexpConcat: RegexpOp = 5;
+/// Matches union of sub_[0..nsub-1].
 pub const kRegexpAlternate: RegexpOp = 6;
+/// Matches sub_[0] zero or more times.
 pub const kRegexpStar: RegexpOp = 7;
+/// Matches sub_[0] one or more times.
 pub const kRegexpPlus: RegexpOp = 8;
+/// Matches sub_[0] zero or one times.
 pub const kRegexpQuest: RegexpOp = 9;
+/// Matches sub_[0] at least min_ times, at most max_ times.
+/// max_ == -1 means no upper limit.
 pub const kRegexpRepeat: RegexpOp = 10;
+/// Parenthesized (capturing) subexpression.  Index is cap_.
+/// Optionally, capturing name is name_.
 pub const kRegexpCapture: RegexpOp = 11;
+/// Matches any character.
 pub const kRegexpAnyChar: RegexpOp = 12;
+/// Matches any byte [sic].
 pub const kRegexpAnyByte: RegexpOp = 13;
+/// Matches empty string at beginning of line.
 pub const kRegexpBeginLine: RegexpOp = 14;
+/// Matches empty string at end of line.
 pub const kRegexpEndLine: RegexpOp = 15;
+/// Matches word boundary "\b".
 pub const kRegexpWordBoundary: RegexpOp = 16;
+/// Matches not-a-word boundary "\B".
 pub const kRegexpNoWordBoundary: RegexpOp = 17;
+/// Matches empty string at beginning of text.
 pub const kRegexpBeginText: RegexpOp = 18;
+/// Matches empty string at end of text.
 pub const kRegexpEndText: RegexpOp = 19;
+/// Matches character class given by cc_.
 pub const kRegexpCharClass: RegexpOp = 20;
+/// Forces match of entire expression right now,
+/// with match ID match_id_ (used by RE2::Set).
 pub const kRegexpHaveMatch: RegexpOp = 21;
 pub const kMaxRegexpOp: RegexpOp = kRegexpHaveMatch;
 
-// Keep in sync with string list in regexp.cc
+/// Keep in sync with string list in regexp.cc
 pub type RegexpStatusCode = u32;
+/// No error
 pub const kRegexpSuccess: RegexpStatusCode = 0;
+/// Unexpected error
 pub const kRegexpInternalError: RegexpStatusCode = 1;
+/// Parse errors
+/// bad escape sequence
 pub const kRegexpBadEscape: RegexpStatusCode = 2;
+/// bad character class
 pub const kRegexpBadCharClass: RegexpStatusCode = 3;
+/// bad character class range
 pub const kRegexpBadCharRange: RegexpStatusCode = 4;
+/// missing closing ]
 pub const kRegexpMissingBracket: RegexpStatusCode = 5;
+/// missing closing )
 pub const kRegexpMissingParen: RegexpStatusCode = 6;
+/// unexpected closing )
 pub const kRegexpUnexpectedParen: RegexpStatusCode = 7;
+/// at end of regexp
 pub const kRegexpTrailingBackslash: RegexpStatusCode = 8;
+/// repeat argument missing, e.g. "*"
 pub const kRegexpRepeatArgument: RegexpStatusCode = 9;
+/// bad repetition argument
 pub const kRegexpRepeatSize: RegexpStatusCode = 10;
+/// bad repetition operator
 pub const kRegexpRepeatOp: RegexpStatusCode = 11;
+/// bad perl operator
 pub const kRegexpBadPerlOp: RegexpStatusCode = 12;
+/// invalid UTF-8 in regexp
 pub const kRegexpBadUTF8: RegexpStatusCode = 13;
+/// bad named capture
 pub const kRegexpBadNamedCapture: RegexpStatusCode = 14;
 
-// Error status for certain operations.
+/// Error status for certain operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexpStatus {
+    /// Kind of error.
     pub code_: RegexpStatusCode,
+    /// Piece of regexp containing syntax error.
     pub error_arg_: basic_string_view<i8, char_traits_i8>,
+    /// Temporary storage, possibly for error_arg_.
     pub tmp_: *mut string,
 }
 
@@ -1605,8 +1794,8 @@ impl RuneRange {
     pub unsafe fn new_i32(l: i32, h: i32) -> Self { Self { lo: l, hi: h } }
 }
 
-// Less-than on RuneRanges treats a == b if they overlap at all.
-// This lets us look in a set to find the range covering a particular Rune.
+/// Less-than on RuneRanges treats a == b if they overlap at all.
+/// This lets us look in a set to find the range covering a particular Rune.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuneRangeLess {
@@ -1650,44 +1839,46 @@ impl CharClass {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regexp {
-    // Operator.  See description of operators above.
-    // uint8_t instead of RegexpOp to control space usage.
+    /// Operator.  See description of operators above.
+    /// uint8_t instead of RegexpOp to control space usage.
     pub op_: u8,
-    // Is this regexp structure already simple
-    // (has it been returned by Simplify)?
-    // uint8_t instead of bool to control space usage.
+    /// Is this regexp structure already simple
+    /// (has it been returned by Simplify)?
+    /// uint8_t instead of bool to control space usage.
     pub simple_: u8,
-    // Flags saved from parsing and used during execution.
-    // (Only FoldCase is used.)
-    // uint16_t instead of ParseFlags to control space usage.
+    /// Flags saved from parsing and used during execution.
+    /// (Only FoldCase is used.)
+    /// uint16_t instead of ParseFlags to control space usage.
     pub parse_flags_: u16,
-    // Reference count.  Exists so that SimplifyRegexp can build
-    // regexp structures that are dags rather than trees to avoid
-    // exponential blowup in space requirements.
-    // uint16_t to control space usage.
-    // The standard regexp routines will never generate a
-    // ref greater than the maximum repeat count (kMaxRepeat),
-    // but even so, Incref and Decref consult an overflow map
-    // when ref_ reaches kMaxRef.
+    /// Reference count.  Exists so that SimplifyRegexp can build
+    /// regexp structures that are dags rather than trees to avoid
+    /// exponential blowup in space requirements.
+    /// uint16_t to control space usage.
+    /// The standard regexp routines will never generate a
+    /// ref greater than the maximum repeat count (kMaxRepeat),
+    /// but even so, Incref and Decref consult an overflow map
+    /// when ref_ reaches kMaxRef.
     pub ref_: u16,
-    // Subexpressions.
-    // uint16_t to control space usage.
-    // Concat and Alternate handle larger numbers of subexpressions
-    // by building concatenation or alternation trees.
-    // Other routines should call Concat or Alternate instead of
-    // filling in sub() by hand.
+    /// Subexpressions.
+    /// uint16_t to control space usage.
+    /// Concat and Alternate handle larger numbers of subexpressions
+    /// by building concatenation or alternation trees.
+    /// Other routines should call Concat or Alternate instead of
+    /// filling in sub() by hand.
     pub nsub_: u16,
+    /// if nsub_ > 1
     pub submany_: *mut *mut Regexp,
-    // Extra space for parse and teardown stacks.
+    /// Extra space for parse and teardown stacks.
     pub down_: *mut Regexp,
-    // These two could be in separate union members,
-    // but it wouldn't save any space (there are other two-word structs)
-    // and keeping them separate avoids confusion during parsing.
+    /// These two could be in separate union members,
+    /// but it wouldn't save any space (there are other two-word structs)
+    /// and keeping them separate avoids confusion during parsing.
     pub cc_: *mut CharClass,
     pub ccb_: *mut CharClassBuilder,
 }
 
 impl Regexp {
+    /// if nsub_ == 1
     #[inline(always)]
     pub unsafe fn subone_(&self) -> *mut *mut Regexp { (&raw const *self as *mut u8).add(8) as *mut *mut Regexp }
 
@@ -1709,42 +1900,77 @@ impl Regexp {
     #[inline(always)]
     pub unsafe fn runes_(&self) -> *mut *mut i32 { (&raw const *self as *mut u8).add(32) as *mut *mut i32 }
 
+    /// Literal
     #[inline(always)]
     pub unsafe fn rune_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
 
+    /// HaveMatch
     #[inline(always)]
     pub unsafe fn match_id_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
 
+    /// as big as any other element, for memset
     #[inline(always)]
     pub unsafe fn the_union_(&self) -> *mut [*mut rt::c_void; 2] {
         (&raw const *self as *mut u8).add(24) as *mut [*mut rt::c_void; 2]
     }
 }
 
-// Flags for parsing.  Can be ORed together.
+/// Flags for parsing.  Can be ORed together.
 pub type Regexp_ParseFlags = u32;
 impl Regexp {
     pub const NoParseFlags: Regexp_ParseFlags = 0;
+    /// Fold case during matching (case-insensitive).
     pub const FoldCase: Regexp_ParseFlags = 1 << 0;
+    /// Treat s as literal string instead of a regexp.
     pub const Literal: Regexp_ParseFlags = 1 << 1;
+    /// Allow char classes like [^a-z] and \D and \s
+    /// and [[:space:]] to match newline.
     pub const ClassNL: Regexp_ParseFlags = 1 << 2;
+    /// Allow . to match newline.
     pub const DotNL: Regexp_ParseFlags = 1 << 3;
     pub const MatchNL: Regexp_ParseFlags = Regexp::ClassNL | Regexp::DotNL;
+    /// Treat ^ and $ as only matching at beginning and
+    /// end of text, not around embedded newlines.
+    /// (Perl's default)
     pub const OneLine: Regexp_ParseFlags = 1 << 4;
+    /// Regexp and text are in Latin1, not UTF-8.
     pub const Latin1: Regexp_ParseFlags = 1 << 5;
+    /// Repetition operators are non-greedy by default.
     pub const NonGreedy: Regexp_ParseFlags = 1 << 6;
+    /// Allow Perl character classes like \d.
     pub const PerlClasses: Regexp_ParseFlags = 1 << 7;
+    /// Allow Perl's \b and \B.
     pub const PerlB: Regexp_ParseFlags = 1 << 8;
+    /// Perl extensions:
+    ///   non-capturing parens - (?: )
+    ///   non-greedy operators - *? +? ?? {}?
+    ///   flag edits - (?i) (?-i) (?i: )
+    ///     i - FoldCase
+    ///     m - !OneLine
+    ///     s - DotNL
+    ///     U - NonGreedy
+    ///   line ends: \A \z
+    ///   \Q and \E to disable/enable metacharacters
+    ///   (?P<name>expr) for named captures
+    ///   \C to match any single byte
     pub const PerlX: Regexp_ParseFlags = 1 << 9;
+    /// Allow \p{Han} for Unicode Han group
+    ///   and \P{Han} for its negation.
     pub const UnicodeGroups: Regexp_ParseFlags = 1 << 10;
+    /// Never match NL, even if the regexp mentions
+    ///   it explicitly.
     pub const NeverNL: Regexp_ParseFlags = 1 << 11;
+    /// Parse all parens as non-capturing.
     pub const NeverCapture: Regexp_ParseFlags = 1 << 12;
+    /// As close to Perl as we can get.
     pub const LikePerl: Regexp_ParseFlags =
         Regexp::ClassNL | Regexp::OneLine | Regexp::PerlClasses | Regexp::PerlB | Regexp::PerlX | Regexp::UnicodeGroups;
+    /// Internal use only.
+    /// on kRegexpEndText: was $ in regexp text
     pub const WasDollar: Regexp_ParseFlags = 1 << 13;
     pub const AllParseFlags: Regexp_ParseFlags = (1 << 14) - 1;
 
-    // Get.  No set, Regexps are logically immutable once created.
+    /// Get.  No set, Regexps are logically immutable once created.
     #[inline]
     pub unsafe fn op(this: *mut Self) -> RegexpOp { (*this).op_ as RegexpOp }
 
@@ -1789,7 +2015,7 @@ impl Regexp {
     #[inline]
     pub unsafe fn match_id(this: *mut Self) -> i32 { *(*this).match_id_() }
 
-    // Allocate space for n sub-regexps.
+    /// Allocate space for n sub-regexps.
     #[inline]
     pub unsafe fn AllocSub(this: *mut Self, n: i32) {
         if n > 1 {
@@ -1806,7 +2032,9 @@ impl Regexp {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharClassBuilder {
+    /// bitmap of A-Z
     pub upper_: u32,
+    /// bitmap of a-z
     pub lower_: u32,
     pub nrunes_: i32,
     pub ranges_: RuneRangeSet,
@@ -1843,7 +2071,7 @@ impl CharClassBuilder {
     pub const AlphaMask: u32 = (1 << 26) - 1;
 }
 
-// Bitwise ops on ParseFlags produce ParseFlags.
+/// Bitwise ops on ParseFlags produce ParseFlags.
 #[inline]
 pub unsafe fn op_or(a: Regexp_ParseFlags, b: Regexp_ParseFlags) -> Regexp_ParseFlags { a | b }
 

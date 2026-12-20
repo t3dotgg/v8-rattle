@@ -68,6 +68,7 @@ impl OperationTyper {
             Type::Union((*this).singleton_true_, Type::Union(Type::DetectableReceiver(), Type::Symbol(), zone), zone);
     }
 
+    /// Typing Phi.
     pub unsafe fn Merge(this: *mut Self, left: Type, right: Type) -> Type { Type::Union(left, right, Self::zone(this)) }
 
     pub unsafe fn WeakenRange(this: *mut Self, previous_range: Type, current_range: Type) -> Type {
@@ -158,18 +159,20 @@ pub static OperationTyper_WeakenRange_kWeakenMaxLimits: rt::Const<[f64; 24]> = r
 impl OperationTyper {
     pub unsafe fn Rangify(this: *mut Self, type_: Type) -> Type {
         if type_.IsRange() {
+            // Shortcut.
             return type_;
         }
         if !Type::Is(&raw const type_, (*(*this).cache_).kInteger) {
+            // Give up on non-integer types.
             return type_;
         }
         Type::Range_f64(Type::Min(&raw const type_), Type::Max(&raw const type_), Self::zone(this))
     }
 }
 
-// Returns the array's least element, ignoring NaN.
-// There must be at least one non-NaN element.
-// Any -0 is converted to 0.
+/// Returns the array's least element, ignoring NaN.
+/// There must be at least one non-NaN element.
+/// Any -0 is converted to 0.
 pub unsafe fn array_min(a: *mut f64, n: usize) -> f64 {
     let mut x: f64 = f64::INFINITY;
     for i in 0..n {
@@ -177,12 +180,13 @@ pub unsafe fn array_min(a: *mut f64, n: usize) -> f64 {
             x = rt::min(*a.add(i), x);
         }
     }
+    // -0 -> 0
     if x == 0.0 { 0.0 } else { x }
 }
 
-// Returns the array's greatest element, ignoring NaN.
-// There must be at least one non-NaN element.
-// Any -0 is converted to 0.
+/// Returns the array's greatest element, ignoring NaN.
+/// There must be at least one non-NaN element.
+/// Any -0 is converted to 0.
 pub unsafe fn array_max(a: *mut f64, n: usize) -> f64 {
     let mut x: f64 = -f64::INFINITY;
     for i in 0..n {
@@ -190,6 +194,7 @@ pub unsafe fn array_max(a: *mut f64, n: usize) -> f64 {
             x = rt::max(*a.add(i), x);
         }
     }
+    // -0 -> 0
     if x == 0.0 { 0.0 } else { x }
 }
 
@@ -246,6 +251,7 @@ impl OperationTyper {
             }
         }
         if nans == 4 {
+            // [inf..inf] - [inf..inf] (all same sign)
             return Type::NaN();
         }
         let type_ = Type::Range_f64(
@@ -316,6 +322,8 @@ impl OperationTyper {
         // to be thrown from ToNumber conversions, so they don't
         // contribute to the resulting type anyways.
         type_ = Type::Intersect(type_, Type::PlainPrimitive(), Self::zone(this));
+        // This leaves us with Number\/Oddball, so deal with the individual
+        // Oddball primitives below.
         if Type::Maybe(&raw const type_, Type::Null()) {
             // ToNumber(null) => +0
             type_ = Type::Union(type_, (*(*this).cache_).kSingletonZero, Self::zone(this));
@@ -474,18 +482,18 @@ impl OperationTyper {
         let maybe_minuszero = Type::Maybe(&raw const type_, Type::MinusZero());
         let maybe_nan = Type::Maybe(&raw const type_, Type::NaN());
         type_ = Type::Intersect(type_, Type::PlainNumber(), Self::zone(this));
-        if !type_.IsNone() {
-            if Type::Max(&raw const type_) < 0.0 {
-                type_ = (*(*this).cache_).kSingletonMinusOne;
-            } else if Type::Max(&raw const type_) <= 0.0 {
-                type_ = (*(*this).cache_).kMinusOneOrZero;
-            } else if Type::Min(&raw const type_) > 0.0 {
-                type_ = (*(*this).cache_).kSingletonOne;
-            } else if Type::Min(&raw const type_) >= 0.0 {
-                type_ = (*(*this).cache_).kZeroOrOne;
-            } else {
-                type_ = Type::Range_f64(-1.0, 1.0, Self::zone(this));
-            }
+        if type_.IsNone() {
+            // Do nothing.
+        } else if Type::Max(&raw const type_) < 0.0 {
+            type_ = (*(*this).cache_).kSingletonMinusOne;
+        } else if Type::Max(&raw const type_) <= 0.0 {
+            type_ = (*(*this).cache_).kMinusOneOrZero;
+        } else if Type::Min(&raw const type_) > 0.0 {
+            type_ = (*(*this).cache_).kSingletonOne;
+        } else if Type::Min(&raw const type_) >= 0.0 {
+            type_ = (*(*this).cache_).kZeroOrOne;
+        } else {
+            type_ = Type::Range_f64(-1.0, 1.0, Self::zone(this));
         }
         if maybe_minuszero {
             type_ = Type::Union(type_, Type::MinusZero(), Self::zone(this));
@@ -525,6 +533,7 @@ impl OperationTyper {
         if Type::Is(&raw const type_, Type::PlainNumber())
             && (Type::Max(&raw const type_) < 0.0 || 0.0 < Type::Min(&raw const type_))
         {
+            // Ruled out nan, -0 and +0.
             return (*this).singleton_true_;
         }
         Type::Boolean()
@@ -595,6 +604,10 @@ impl OperationTyper {
     }
 
     pub unsafe fn NumberSilenceNaN(this: *mut Self, type_: Type) -> Type {
+        // TODO(jarin): This is a terrible hack; we definitely need a dedicated type
+        // for the hole (tagged and/or double). Otherwise if the input is the hole
+        // NaN constant, we'd just eliminate this node in JSTypedLowering.
+
         if Type::Maybe(&raw const type_, Type::Undefined()) {
             return Type::NumberOrUndefined();
         }
@@ -1456,6 +1469,7 @@ impl OperationTyper {
                 Self::singleton_false(this)
             };
         }
+        // Type should be non empty, so we know it should be true.
         Self::singleton_true(this)
     }
 }
@@ -1483,12 +1497,14 @@ pub unsafe fn JSType(type_: Type) -> Type {
         return Type::Symbol();
     }
     if Type::Is(&raw const type_, Type::Receiver()) {
+        // JS "Object"
         return Type::Receiver();
     }
     Type::Any()
 }
 
 impl OperationTyper {
+    /// Comparison operators.
     pub unsafe fn SameValue(this: *mut Self, lhs: Type, rhs: Type) -> Type {
         if lhs.IsNone() || rhs.IsNone() {
             return Type::None_();
@@ -1554,6 +1570,8 @@ impl OperationTyper {
             return Self::singleton_false(this);
         }
         if Type::IsSingleton(&raw const lhs) && Type::Is(&raw const rhs, lhs) {
+            // Types are equal and are inhabited only by a single semantic value,
+            // which is not nan due to the earlier check.
             return Self::singleton_true(this);
         }
         if (Type::Is(&raw const lhs, Type::Unique()) || Type::Is(&raw const rhs, Type::Unique()))
@@ -1565,6 +1583,7 @@ impl OperationTyper {
         Type::Boolean()
     }
 
+    /// Check operators.
     pub unsafe fn CheckBounds(this: *mut Self, mut index: Type, length: Type) -> Type {
         if Type::Is(&raw const length, (*(*this).cache_).kSingletonZero) {
             return Type::None_();
@@ -1581,6 +1600,8 @@ impl OperationTyper {
 
     pub unsafe fn CheckFloat64Hole(this: *mut Self, mut type_: Type) -> Type {
         if Type::Maybe(&raw const type_, Type::Hole()) {
+            // Turn a "hole" into undefined.
+
             type_ = Type::Intersect(type_, Type::NumberOrUndefined(), Self::zone(this));
             type_ = Type::Union(type_, Type::Undefined(), Self::zone(this));
         }

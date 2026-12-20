@@ -17,8 +17,8 @@ use crate::src::copies::lib::__string::char_traits::{
     __str_find_i8_usize_26d2, __str_find_i8_usize_d1d0, __str_rfind_i8_usize_4210, __str_rfind_i8_usize_bf41,
 };
 
-// TODO: This is a workaround for some vendors to carry a downstream diff to accept `nullptr` in
-//       string_view constructors. This can be refactored when this exact form isn't needed anymore.
+/// TODO: This is a workaround for some vendors to carry a downstream diff to accept `nullptr` in
+///       string_view constructors. This can be refactored when this exact form isn't needed anymore.
 #[inline]
 pub unsafe fn __char_traits_length_checked_char_traits_u16(__s: *const u16) -> usize {
     // This needs to be a single statement for C++11 constexpr
@@ -36,6 +36,7 @@ impl basic_string_view<u16, char_traits_u16> {
     pub unsafe fn compare_u16string_view(self, __sv: Self) -> i32 {
         let rlen = self.size().min(__sv.size());
         let mut retval = char_traits_u16::compare(self.data(), __sv.data(), rlen);
+        // first __rlen chars matched
         if retval == 0 {
             retval = if self.size() == __sv.size() {
                 0
@@ -82,7 +83,7 @@ impl basic_string_view<i8, char_traits_i8> {
             .__Cr_compare_string_view_const_7c27c(__sv.__Cr_substr_usize_usize_const_620df(__pos2, __n2))
     }
 
-    // find
+    /// find
     #[inline]
     pub unsafe fn find_string_view(self, __s: Self, __pos: usize) -> usize {
         __str_find_i8_usize_26d2(self.data(), self.size(), __s.data(), __pos, __s.size())

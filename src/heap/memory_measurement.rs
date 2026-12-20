@@ -94,6 +94,12 @@ use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, Stac
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
 
 impl NativeContextInferrer {
+    // Include the non-inl header before the rest of the headers.
+
+    /// The native_context parameter is both the input and output parameter.
+    /// It should be initialized to the context that will be used for the object
+    /// if the inference is not successful. The function performs more work if the
+    /// context is the shared context.
     #[inline(always)]
     pub unsafe fn Infer(
         this: *mut Self,
@@ -147,11 +153,11 @@ impl NativeContextStats {
     }
 }
 
-// Must only be used from stack.
-//
-// TODO(374253377): This should be implemented purely on the public API and move
-// to d8. There's no reason V8 would need to provide a default delegate on its
-// API.
+/// Must only be used from stack.
+///
+/// TODO(374253377): This should be implemented purely on the public API and move
+/// to d8. There's no reason V8 would need to provide a default delegate on its
+/// API.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryMeasurementResultBuilder {
@@ -476,6 +482,7 @@ impl MeasureMemoryDelegate {
         (*this).mode_ = mode;
     }
 
+    /// v8::MeasureMemoryDelegate overrides:
     pub unsafe fn ShouldMeasure(this: *mut Self, other_context: Local<Context>) -> bool {
         Local::<Value>::op_eq::<Value>(
             &Context::GetSecurityToken(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
@@ -611,8 +618,13 @@ impl MemoryMeasurement {
             Isolate::global_handles((*this).isolate_),
             weak_contexts.internal_op_deref_const_6bcd5(),
         );
-        let mut request = rt::room!(MemoryMeasurement_Request);
-        request.delegate = __Cr_unique_ptr_MeasureMemoryDelegate_1f441::new(&raw mut delegate);
+        // contexts
+        // sizes
+        // shared
+        // wasm_code
+        // wasm_metadata
+        let mut request = rt::room!(MemoryMeasurement_Request); // timer
+        request.delegate = __Cr_unique_ptr_MeasureMemoryDelegate_1f441::new(/* delegate */ &raw mut delegate);
         request.contexts = global_weak_contexts;
         vector_ElementOfImplCorpusType::__Cr_ctor_usize_62ca4(&raw mut request.sizes, length as usize);
         request.shared = 0;
@@ -1052,14 +1064,14 @@ impl MemoryMeasurement_Request {
     }
 }
 
-// Infers the native context for some of the heap objects.
+/// Infers the native context for some of the heap objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeContextInferrer {
     pub _empty: u8,
 }
 
-// Maintains mapping from native contexts to their sizes.
+/// Maintains mapping from native contexts to their sizes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeContextStats {

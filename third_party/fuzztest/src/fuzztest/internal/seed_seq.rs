@@ -99,6 +99,14 @@ pub unsafe fn GetFromEnvOrMakeSeedMaterial(ret: *mut vector_BigO, env_var: basic
     );
 }
 
+/// Returns the seed sequence decoded from the value associated with the
+/// environment variable `env_var`. If the environment variable `env_var` is not
+/// set in the environment, returns a new random seed sequence. In either case,
+/// outputs the encoding of the returned seed sequence to `out`.
+///
+/// Note: The return type is `std::seed_seq`, and not `absl::SeedSeq`, since
+/// Abseil doesn't guarantee seed stability
+/// (https://abseil.io/docs/cpp/guides/random#seed-stability).
 pub unsafe fn GetFromEnvOrMakeSeedSeq(
     ret: *mut seed_seq,
     out: *mut ostream,
@@ -124,6 +132,10 @@ pub unsafe fn GetFromEnvOrMakeSeedSeq(
     );
 }
 
+/// Returns an encoding of `seed_material` as a displayable string.
+///
+/// Note: This function is exported so that it can be used in unit tests. Client
+/// code should use `GetFromEnvOrMakeSeedSeq()` instead.
 pub unsafe fn EncodeSeedMaterial(ret: *mut string, seed_material: Span<u32, *const u32>) {
     WebSafeBase64Escape(
         ret,
@@ -134,6 +146,12 @@ pub unsafe fn EncodeSeedMaterial(ret: *mut string, seed_material: Span<u32, *con
     );
 }
 
+/// Returns a sequence of integers decoded from `seed_material`.  If
+/// `seed_material` is not an encoding of a sequence of integers obtained from
+/// `EncodeSeedMaterial()`, returns `std::nullopt`.
+///
+/// Note: This function is exported so that it can be used in unit tests. Client
+/// code should use `GetFromEnvOrMakeSeedSeq()` instead.
 pub unsafe fn DecodeSeedMaterial(
     ret: *mut __Cr_optional_695cf<vector_BigO, __optional_move_base_vector_u32_0>,
     seed_material: basic_string_view<i8, char_traits_i8>,

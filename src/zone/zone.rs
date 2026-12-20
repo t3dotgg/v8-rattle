@@ -318,9 +318,13 @@ impl Zone {
         }
         let result = (*this).position_;
         (*this).position_ = (*this).position_.wrapping_add(size_with_redzone);
+        // Check that the result has the proper alignment and return it.
         result as *mut rt::c_void
     }
 
+    /// Allows the zone to be safely reused. Releases the memory except for the
+    /// last page, and fires zone destruction and creation events for the
+    /// accounting allocator.
     pub unsafe fn Reset(this: *mut Self) {
         if (*this).segment_head_.is_null() {
             return;
@@ -339,6 +343,7 @@ impl Zone {
         Segment::set_next(keep, std::ptr::null_mut::<Segment>());
         Self::DeleteAll(this);
         AccountingAllocator::TraceZoneCreation((*this).allocator_, this);
+        // Un-poison the kept segment content so we can zap and reuse it.
         Segment::ZapContents(keep);
         (*this).segment_head_ = keep;
         (*this).position_ = RoundUp_usize(Segment::start(keep), Self::kAlignmentInBytes as isize);
@@ -351,6 +356,7 @@ impl Zone {
         *v_1
     }
 
+    /// Deletes all objects and free all memory allocated in the Zone.
     pub unsafe fn DeleteAll(this: *mut Self) {
         let mut current = (*this).segment_head_;
         if !current.is_null() {
@@ -379,12 +385,19 @@ impl Zone {
         __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).allocation_size_, 0);
     }
 
+    /// Releases the current segment without performing any local bookkeeping
+    /// (e.g. tracking allocated bytes, maintaining linked lists, etc).
     pub unsafe fn ReleaseSegment(this: *mut Self, segment: *mut Segment) {
+        // Un-poison the segment content so we can reuse or zap it later.
         AccountingAllocator::ReturnSegment((*this).allocator_, segment);
     }
 
+    /// Expand the Zone to hold at least 'size' more bytes.
+    /// Should only be called if there is not enough room in the Zone already.
     #[inline(never)]
     pub unsafe fn Expand(this: *mut Self, size: usize) {
+        // Make sure the requested size is already properly aligned and that
+        // there isn't enough room in the Zone to satisfy the request.
         // Compute the new segment size. We use a 'high water mark'
         // strategy, where we increase the segment size every time we expand
         // except that we employ a maximum segment size when we delete. This
@@ -458,10 +471,14 @@ impl ZoneSnapshot {
         (*this).segment_head_ = (*zone).segment_head_;
     }
 
+    /// Reset the `Zone` from which this snapshot was taken to the state stored in
+    /// this snapshot.
     pub unsafe fn Restore(this: *const Self, zone: *mut Zone) {
         // Release segments up to the stored segment_head_.
         let mut current = (*zone).segment_head_;
         while current != (*this).segment_head_ {
+            // If this check failed, then either you passed a wrong zone, or the zone
+            // was reset to an earlier snapshot already. We cannot move forward again.
             rt::check!(!current.is_null(), V8_Fatal, c"(current) != nullptr");
             let next = Segment::next(current);
             Zone::ReleaseSegment(zone, current);
@@ -490,15 +507,15 @@ impl ZoneSnapshot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Zone {
-    // The number of bytes allocated in this zone so far.
+    /// The number of bytes allocated in this zone so far.
     pub allocation_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // The number of bytes allocated in segments.  Note that this number
-    // includes memory allocated from the OS but not yet allocated from
-    // the zone.
+    /// The number of bytes allocated in segments.  Note that this number
+    /// includes memory allocated from the OS but not yet allocated from
+    /// the zone.
     pub segment_bytes_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // The free region in the current (front) segment is represented as
-    // the half-open interval [position, limit). The 'position' variable
-    // is guaranteed to be aligned as dictated by kAlignment.
+    /// The free region in the current (front) segment is represented as
+    /// the half-open interval [position, limit). The 'position' variable
+    /// is guaranteed to be aligned as dictated by kAlignment.
     pub position_: usize,
     pub limit_: usize,
     pub allocator_: *mut AccountingAllocator,
@@ -513,12 +530,12 @@ impl rt::Destroy for Zone {
 }
 
 impl Zone {
-    // Allocate 'size' bytes of uninitialized memory in the Zone; expands the Zone
-    // by allocating new segments of memory on demand using AccountingAllocator
-    // (see AccountingAllocator::AllocateSegment()).
-    //
-    // When V8_ENABLE_PRECISE_ZONE_STATS is defined, the allocated bytes are
-    // associated with the provided TypeTag type.
+    /// Allocate 'size' bytes of uninitialized memory in the Zone; expands the Zone
+    /// by allocating new segments of memory on demand using AccountingAllocator
+    /// (see AccountingAllocator::AllocateSegment()).
+    ///
+    /// When V8_ENABLE_PRECISE_ZONE_STATS is defined, the allocated bytes are
+    /// associated with the provided TypeTag type.
     #[inline]
     pub unsafe fn Allocate(this: *mut Self, mut size: usize) -> *mut rt::c_void {
         size = RoundUp_usize(size, Self::kAlignmentInBytes as isize);
@@ -528,11 +545,11 @@ impl Zone {
         Self::AllocateUnchecked(this, size)
     }
 
-    // Allocates memory for T instance and constructs object by calling respective
-    // Args... constructor.
-    //
-    // When V8_ENABLE_PRECISE_ZONE_STATS is defined, the allocated bytes are
-    // associated with the T type.
+    /// Allocates memory for T instance and constructs object by calling respective
+    /// Args... constructor.
+    ///
+    /// When V8_ENABLE_PRECISE_ZONE_STATS is defined, the allocated bytes are
+    /// associated with the T type.
     #[inline]
     pub unsafe fn internal_New_T_102_41a51<T: Copy>(this: *mut Self, value: T) -> *mut T {
         let memory = Self::Allocate(this, size_of::<T>());
@@ -599,27 +616,30 @@ impl Zone {
         p_1
     }
 
-    // Allocates uninitialized memory for 'length' number of T instances.
-    //
-    // When V8_ENABLE_PRECISE_ZONE_STATS is defined, the allocated bytes are
-    // associated with the provided TypeTag type. It might be useful to tag
-    // buffer allocations with meaningful names to make buffer allocation sites
-    // distinguishable between each other.
+    /// Allocates uninitialized memory for 'length' number of T instances.
+    ///
+    /// When V8_ENABLE_PRECISE_ZONE_STATS is defined, the allocated bytes are
+    /// associated with the provided TypeTag type. It might be useful to tag
+    /// buffer allocations with meaningful names to make buffer allocation sites
+    /// distinguishable between each other.
     #[inline]
     pub unsafe fn AllocateArray<T: Copy>(this: *mut Self, length: usize) -> *mut T {
+        // Defense-in-depth: ensure that the multiplication does not overflow as
+        // that would result in a too-small allocation and (likely) memory
+        // corruption afterwards.
         let _cmp = CmpLTImpl_usize_usize(length, usize::MAX / size_of::<T>());
         rt::check!(_cmp, V8_Fatal, c"length < std::numeric_limits<size_t>::max() / sizeof(T)");
         Self::Allocate(this, length.wrapping_mul(size_of::<T>())) as *mut T
     }
 
-    // Allocates a Vector with 'length' uninitialized entries.
+    /// Allocates a Vector with 'length' uninitialized entries.
     #[inline]
     pub unsafe fn AllocateVector<T: Copy>(this: *mut Self, length: usize) -> base_Vector_02473<T> {
         let new_array = Self::AllocateArray::<T>(this, length);
         base_Vector_02473::<T>::new_T_usize(new_array, length)
     }
 
-    // Allocates a Vector with 'length' elements and value-constructs them.
+    /// Allocates a Vector with 'length' elements and value-constructs them.
     #[inline]
     pub unsafe fn internal_NewVector_usize_133_108ab<T: Copy>(
         this: *mut Self,
@@ -6639,8 +6659,8 @@ impl Zone {
         Vector_HAMT_ValueNode_ptr_Range::new_T_usize(new_array, length)
     }
 
-    // Allocates a Vector with 'length' elements and initializes them with
-    // 'value'.
+    /// Allocates a Vector with 'length' elements and initializes them with
+    /// 'value'.
     #[inline]
     pub unsafe fn NewVector_BlockState_BlockState_array(
         this: *mut Self,
@@ -6652,11 +6672,11 @@ impl Zone {
         base_Vector_02473::<u8>::new_T_usize(new_array, length)
     }
 
-    // Return array of 'length' elements back to Zone. These bytes can be reused
-    // for following allocations.
-    //
-    // When V8_ENABLE_PRECISE_ZONE_STATS is defined, the deallocated bytes are
-    // associated with the provided TypeTag type.
+    /// Return array of 'length' elements back to Zone. These bytes can be reused
+    /// for following allocations.
+    ///
+    /// When V8_ENABLE_PRECISE_ZONE_STATS is defined, the deallocated bytes are
+    /// associated with the provided TypeTag type.
     #[inline]
     pub unsafe fn DeleteArray_Block_ptr_Block_ptr_array(this: *mut Self, pointer: *mut *mut Block, length: usize) {}
 
@@ -6668,8 +6688,8 @@ impl Zone {
     #[inline]
     pub unsafe fn name(this: *const Self) -> *const i8 { (*this).name_ }
 
-    // Returns precise value of used zone memory, allowed to be called only
-    // from thread owning the zone.
+    /// Returns precise value of used zone memory, allowed to be called only
+    /// from thread owning the zone.
     #[inline]
     pub unsafe fn allocation_size(this: *const Self) -> usize {
         let extra: usize = if !(*this).segment_head_.is_null() {
@@ -6680,31 +6700,31 @@ impl Zone {
         __atomic_base_usize_0::to_usize(&raw const (*this).allocation_size_.base.base).wrapping_add(extra)
     }
 
-    // When V8_ENABLE_PRECISE_ZONE_STATS is not defined, returns used zone memory
-    // not including the head segment.
-    // Can be called from threads not owning the zone.
+    /// When V8_ENABLE_PRECISE_ZONE_STATS is not defined, returns used zone memory
+    /// not including the head segment.
+    /// Can be called from threads not owning the zone.
     #[inline]
     pub unsafe fn allocation_size_for_tracing(this: *const Self) -> usize {
         __atomic_base_usize_0::to_usize(&raw const (*this).allocation_size_.base.base)
     }
 
-    // Returns number of bytes freed in this zone via Delete<T>()/DeleteArray<T>()
-    // calls. Returns non-zero values only when V8_ENABLE_PRECISE_ZONE_STATS is
-    // defined.
+    /// Returns number of bytes freed in this zone via Delete<T>()/DeleteArray<T>()
+    /// calls. Returns non-zero values only when V8_ENABLE_PRECISE_ZONE_STATS is
+    /// defined.
     #[inline]
     pub unsafe fn freed_size_for_tracing(this: *const Self) -> usize { 0 }
 
     #[inline]
     pub unsafe fn allocator(this: *const Self) -> *mut AccountingAllocator { (*this).allocator_ }
 
-    // All pointers returned from New() are 8-byte aligned.
-    // ASan requires 8-byte alignment. MIPS also requires 8-byte alignment.
+    /// All pointers returned from New() are 8-byte aligned.
+    /// ASan requires 8-byte alignment. MIPS also requires 8-byte alignment.
     pub const kAlignmentInBytes: usize = 8;
 
-    // Never allocate segments smaller than this size in bytes.
+    /// Never allocate segments smaller than this size in bytes.
     pub const kMinimumSegmentSize: usize = (8 * KB) as usize;
 
-    // Never allocate segments larger than this size in bytes.
+    /// Never allocate segments larger than this size in bytes.
     pub const kMaximumSegmentSize: usize = (32 * KB) as usize;
 
     #[inline(always)]
@@ -6715,10 +6735,10 @@ impl Zone {
     }
 }
 
-// A `ZoneSnapshot` stores the allocation state of a zone. The zone can later be
-// reset to that state, effectively deleting all memory which was allocated in
-// the zone after taking the snapshot.
-// See `ZoneScope` for an example usage of `ZoneSnapshot`.
+/// A `ZoneSnapshot` stores the allocation state of a zone. The zone can later be
+/// reset to that state, effectively deleting all memory which was allocated in
+/// the zone after taking the snapshot.
+/// See `ZoneScope` for an example usage of `ZoneSnapshot`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneSnapshot {
@@ -6729,10 +6749,10 @@ pub struct ZoneSnapshot {
     pub segment_head_: *mut Segment,
 }
 
-// Similar to the HandleScope, the ZoneScope defines a region of validity for
-// zone memory. All memory allocated in the given Zone during the scope's
-// lifetime is freed when the scope is destructed, i.e. the Zone is reset to
-// the state it was in when the scope was created.
+/// Similar to the HandleScope, the ZoneScope defines a region of validity for
+/// zone memory. All memory allocated in the given Zone during the scope's
+/// lifetime is freed when the scope is destructed, i.e. the Zone is reset to
+/// the state it was in when the scope was created.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneScope {
@@ -6753,8 +6773,8 @@ impl ZoneScope {
     pub unsafe fn dtor(this: *mut Self) { ZoneSnapshot::Restore(&raw const (*this).snapshot_, (*this).zone_); }
 }
 
-// ZoneObject is an abstraction that helps define classes of objects
-// allocated in the Zone. Use it as a base class; see ast.h.
+/// ZoneObject is an abstraction that helps define classes of objects
+/// allocated in the Zone. Use it as a base class; see ast.h.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneObject {
@@ -6762,15 +6782,21 @@ pub struct ZoneObject {
 }
 
 impl ZoneObject {
-    // ZoneObjects should never be deleted individually; use
-    // Zone::DeleteAll() to delete all zone objects in one go.
-    // Note, that descructors will not be called.
+    // Ideally, the delete operator should be private instead of
+    // public, but unfortunately the compiler sometimes synthesizes
+    // (unused) destructors for classes derived from ZoneObject, which
+    // require the operator to be visible. MSVC requires the delete
+    // operator to be public.
+
+    /// ZoneObjects should never be deleted individually; use
+    /// Zone::DeleteAll() to delete all zone objects in one go.
+    /// Note, that descructors will not be called.
     #[inline]
     pub unsafe fn op_delete(p1: *mut rt::c_void, p2: usize) { rt::fatal!(V8_Fatal, c"unreachable code") }
 }
 
-// The ZoneAllocationPolicy is used to specialize generic data
-// structures to allocate themselves and their elements in the Zone.
+/// The ZoneAllocationPolicy is used to specialize generic data
+/// structures to allocate themselves and their elements in the Zone.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneAllocationPolicy {
@@ -6778,7 +6804,7 @@ pub struct ZoneAllocationPolicy {
 }
 
 impl ZoneAllocationPolicy {
-    // Creates unusable allocation policy.
+    /// Creates unusable allocation policy.
     #[inline]
     pub unsafe fn new() -> Self { Self { zone_: std::ptr::null_mut::<Zone>() } }
 

@@ -14,7 +14,7 @@ use crate::src::torque::utils::Stack;
 #[inline]
 pub unsafe fn swap_Stack_const_Type_ptr(__x: *mut Stack<*const Type>, __y: *mut Stack<*const Type>) {
     let mut t: Stack<*const Type> = Stack::<*const Type>::new_T(__x);
-    let ___t = rt::guard(&raw mut t);
+    let _t = rt::guard(&raw mut t);
     Stack::<*const Type>::op_assign_Stack_const_Type_ptr_ref(__x, __y);
     Stack::<*const Type>::op_assign_Stack_const_Type_ptr_ref(__y, &raw mut t);
 }

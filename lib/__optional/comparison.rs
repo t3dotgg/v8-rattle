@@ -15,6 +15,8 @@ use crate::lib::__optional::optional::{
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
+// [optional.relops] Relational operators
+
 #[inline]
 pub unsafe fn op_eq_i32_i32_0(__x: *const __Cr_optional_15d95<i32>, __y: *const __Cr_optional_15d95<i32>) -> bool {
     if (*__x).__Cr_to_bool_const_b2e93() != (*__y).__Cr_to_bool_const_b2e93() {
@@ -26,6 +28,8 @@ pub unsafe fn op_eq_i32_i32_0(__x: *const __Cr_optional_15d95<i32>, __y: *const 
     *__Cr_optional_15d95::<i32>::__Cr_op_deref_const_d5249(__x)
         == *__Cr_optional_15d95::<i32>::__Cr_op_deref_const_d5249(__y)
 }
+
+// [optional.nullops] Comparison with nullopt
 
 #[inline]
 pub unsafe fn __Cr_op_eq_T_nullopt_t_129_c3e91<_Tp: Copy>(__x: __Cr_optional_15d95<_Tp>, p2: nullopt_t) -> bool {
@@ -47,6 +51,8 @@ pub unsafe fn __Cr_op_eq_T_nullopt_t_129_e9f71<_Tp: Copy>(
 pub unsafe fn __Cr_op_eq_T_nullopt_t_129_142c9<_Tp: Copy>(__x: *const __Cr_optional_15d95<_Tp>, p2: nullopt_t) -> bool {
     !__Cr_optional_15d95::<_Tp>::__Cr_to_bool_const_7821f(__x)
 }
+
+// [optional.comp.with.t] Comparison with T
 
 #[inline]
 pub unsafe fn __Cr_op_eq_T_T_206_3472d(__x: *const __Cr_optional_15d95<i32>, __v: *const i32) -> bool {

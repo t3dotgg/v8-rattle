@@ -18,7 +18,7 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/socket_type.h
 
-// Types of sockets.
+/// Types of sockets.
 pub type __socket_type = u32;
 pub const SOCK_STREAM: __socket_type = 1;
 pub const SOCK_DGRAM: __socket_type = 2;
@@ -27,5 +27,8 @@ pub const SOCK_RDM: __socket_type = 4;
 pub const SOCK_SEQPACKET: __socket_type = 5;
 pub const SOCK_DCCP: __socket_type = 6;
 pub const SOCK_PACKET: __socket_type = 10;
+// Flags to be ORed into the type parameter of socket and socketpair and
+// used for the flags parameter of paccept.
+
 pub const SOCK_CLOEXEC: __socket_type = 0o2000000;
 pub const SOCK_NONBLOCK: __socket_type = 0o0004000;

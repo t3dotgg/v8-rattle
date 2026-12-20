@@ -116,15 +116,30 @@ use rt::offset_of;
 
 pub static kSimplifiedLoweringReducerName: rt::Global<*const i8> = rt::Global::new(c"SimplifiedLowering".as_ptr());
 
-// Representation selection and lowering of {Simplified} operators to machine
-// operators are interwined. We use a fixpoint calculation to compute both the
-// output representation and the best possible lowering for {Simplified} nodes.
-// Representation change insertion ensures that all values are in the correct
-// machine representation after this phase, as dictated by the machine
-// operators themselves.
+/// Representation selection and lowering of {Simplified} operators to machine
+/// operators are interwined. We use a fixpoint calculation to compute both the
+/// output representation and the best possible lowering for {Simplified} nodes.
+/// Representation change insertion ensures that all values are in the correct
+/// machine representation after this phase, as dictated by the machine
+/// operators themselves.
 pub type Phase = u32;
+/// 1.) PROPAGATE: Traverse the graph from the end, pushing usage information
+///     backwards from uses to definitions, around cycles in phis, according
+///     to local rules for each operator.
+///     During this phase, the usage information for a node determines the best
+///     possible lowering for each operator so far, and that in turn determines
+///     the output representation.
+///     Therefore, to be correct, this phase must iterate to a fixpoint before
+///     the next phase can begin.
 pub const PROPAGATE: Phase = 0;
+/// 2.) RETYPE: Propagate types from type feedback forwards.
 pub const RETYPE: Phase = 1;
+/// 3.) LOWER: perform lowering for all {Simplified} nodes by replacing some
+///     operators for some nodes, expanding some nodes to multiple nodes, or
+///     removing some (redundant) nodes.
+///     During this phase, use the {RepresentationChanger} to insert
+///     representation changes between uses that demand a particular
+///     representation and nodes that produce a different representation.
 pub const LOWER: Phase = 2;
 
 pub unsafe fn MachineRepresentationFromArrayType(array_type: ExternalArrayType) -> MachineRepresentation {
@@ -154,6 +169,7 @@ pub unsafe fn CheckedUseInfoAsWord32FromHint(
             return UseInfo::CheckedNumberAsWord32(*feedback);
         }
         number_operation_hint::kNumberOrBoolean => {
+            // Not used currently.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         number_operation_hint::kNumberOrOddball => return UseInfo::CheckedNumberOrOddballAsWord32(*feedback),
@@ -169,6 +185,7 @@ pub unsafe fn CheckedUseInfoAsFloat64FromHint(
 ) -> UseInfo {
     match hint {
         number_operation_hint::kSignedSmall | number_operation_hint::kSignedSmallInputs => {
+            // Not used currently.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         number_operation_hint::kAdditiveSafeInteger | number_operation_hint::kNumber => {
@@ -340,29 +357,38 @@ pub unsafe fn IsLoadFloat16ArrayElement(node: *mut Node) -> bool {
 pub struct RepresentationSelector {
     pub jsgraph_: *mut JSGraph,
     pub broker_: *mut JSHeapBroker,
+    /// Temporary zone.
     pub zone_: *mut Zone,
-    // Map from node to its uses that might need to be revisited.
+    /// Map from node to its uses that might need to be revisited.
     pub might_need_revisit_: ZoneMap_Node_ptr_ZoneVector_Node_ptr,
+    /// number of nodes in the graph
     pub count_: usize,
+    /// node id -> usage information
     pub info_: ZoneVector<RepresentationSelector_NodeInfo>,
+    /// replacements to be done after lowering
     pub replacements_: ZoneVector<*mut Node>,
+    /// for inserting representation changes
     pub changer_: *mut RepresentationChanger,
+    /// Queue for revisiting nodes.
     pub revisit_queue_: ZoneQueue<*mut Node>,
+    /// Order in which to traverse the nodes.
     pub traversal_nodes_: ZoneVector<*mut Node>,
-    // TODO(danno): RepresentationSelector shouldn't know anything about the
-    // source positions table, but must for now since there currently is no other
-    // way to pass down source position information to nodes created during
-    // lowering. Once this phase becomes a vanilla reducer, it should get source
-    // position information via the SourcePositionWrapper like all other reducers.
+    /// TODO(danno): RepresentationSelector shouldn't know anything about the
+    /// source positions table, but must for now since there currently is no other
+    /// way to pass down source position information to nodes created during
+    /// lowering. Once this phase becomes a vanilla reducer, it should get source
+    /// position information via the SourcePositionWrapper like all other reducers.
     pub source_positions_: *mut SourcePositionTable,
     pub node_origins_: *mut NodeOriginTable,
     pub type_cache_: *const TypeCache,
+    /// helper for the feedback typer
     pub op_typer_: OperationTyper,
     pub singleton_true_: Type,
     pub singleton_false_: Type,
     pub tick_counter_: *mut TickCounter,
     pub linkage_: *mut Linkage,
     pub observe_node_manager_: *mut ObserveNodeManager,
+    /// Used to verify output graph.
     pub verifier_: *mut SimplifiedLoweringVerifier,
 }
 
@@ -379,12 +405,14 @@ impl RepresentationSelector {
     }
 }
 
-// Information for each node tracked during the fixpoint.
+/// Information for each node tracked during the fixpoint.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RepresentationSelector_NodeInfo {
     pub state_: RepresentationSelector_NodeInfo_State,
+    /// Output representation.
     pub representation_: MachineRepresentation,
+    /// Information about uses.
     pub truncation_: Truncation,
     pub weakened_: bool,
     pub restriction_type_: Type,
@@ -404,8 +432,8 @@ impl RepresentationSelector_NodeInfo {
         }
     }
 
-    // Adds new use to the node. Returns true if something has changed
-    // and the node has to be requeued.
+    /// Adds new use to the node. Returns true if something has changed
+    /// and the node has to be requeued.
     #[inline]
     pub unsafe fn AddUse(this: *mut Self, info: UseInfo) -> bool {
         let old_truncation = (*this).truncation_;
@@ -446,7 +474,7 @@ impl RepresentationSelector_NodeInfo {
     #[inline]
     pub unsafe fn representation(this: *const Self) -> MachineRepresentation { (*this).representation_ }
 
-    // Helpers for feedback typing.
+    /// Helpers for feedback typing.
     #[inline]
     pub unsafe fn set_feedback_type(this: *mut Self, type_: Type) { (*this).feedback_type_ = type_; }
 
@@ -466,8 +494,8 @@ impl RepresentationSelector_NodeInfo {
     pub unsafe fn restriction_type(this: *const Self) -> Type { (*this).restriction_type_ }
 }
 
-// Fields are ordered to avoid mixing byte and word size fields to minimize
-// padding.
+/// Fields are ordered to avoid mixing byte and word size fields to minimize
+/// padding.
 pub type RepresentationSelector_NodeInfo_State = u8;
 impl RepresentationSelector_NodeInfo {
     pub const kUnvisited: RepresentationSelector_NodeInfo_State = 0;
@@ -1153,7 +1181,7 @@ impl RepresentationSelector {
         )
     }
 
-    // Generates a pre-order traversal of the nodes, starting with End.
+    /// Generates a pre-order traversal of the nodes, starting with End.
     #[inline]
     pub unsafe fn GenerateTraversal(this: *mut Self) {
         // Reset previous state.
@@ -1220,9 +1248,9 @@ impl RepresentationSelector {
         }
     }
 
-    // Tries to update the feedback type of the node, as well as setting its
-    // machine representation (in VisitNode). Returns true iff updating the
-    // feedback type is successful.
+    /// Tries to update the feedback type of the node, as well as setting its
+    /// machine representation (in VisitNode). Returns true iff updating the
+    /// feedback type is successful.
     #[inline]
     pub unsafe fn RetypeNode(this: *mut Self, node: *mut Node) -> bool {
         let info = Self::GetInfo(this, node);
@@ -1246,10 +1274,10 @@ impl RepresentationSelector {
         updated
     }
 
-    // Visits the node and marks it as visited. Inside of VisitNode, we might
-    // change the truncation of one of our inputs (see EnqueueInput<PROPAGATE> for
-    // this). If we change the truncation of an already visited node, we will add
-    // it to the revisit queue.
+    /// Visits the node and marks it as visited. Inside of VisitNode, we might
+    /// change the truncation of one of our inputs (see EnqueueInput<PROPAGATE> for
+    /// this). If we change the truncation of an already visited node, we will add
+    /// it to the revisit queue.
     #[inline]
     pub unsafe fn PropagateTruncation(this: *mut Self, node: *mut Node) {
         let info = Self::GetInfo(this, node);
@@ -1272,7 +1300,7 @@ impl RepresentationSelector {
         );
     }
 
-    // Backward propagation of truncations to a fixpoint.
+    /// Backward propagation of truncations to a fixpoint.
     #[inline]
     pub unsafe fn RunPropagatePhase(this: *mut Self) {
         if FlagValues::trace_representation.to_bool() {
@@ -1296,7 +1324,7 @@ impl RepresentationSelector {
         }
     }
 
-    // Forward propagation of types from type feedback to a fixpoint.
+    /// Forward propagation of types from type feedback to a fixpoint.
     #[inline]
     pub unsafe fn RunRetypePhase(this: *mut Self) {
         if FlagValues::trace_representation.to_bool() {
@@ -1353,7 +1381,7 @@ impl RepresentationSelector {
         }
     }
 
-    // Lowering and change insertion phase.
+    /// Lowering and change insertion phase.
     #[inline]
     pub unsafe fn RunLowerPhase(this: *mut Self, lowering: *mut SimplifiedLowering) {
         if FlagValues::trace_representation.to_bool() {
@@ -1510,7 +1538,7 @@ impl RepresentationSelector {
         }
     }
 
-    // Just assert for Retype and Lower. Propagate specialized below.
+    /// Just assert for Retype and Lower. Propagate specialized below.
     #[inline]
     pub unsafe fn EnqueueInput(this: *mut Self, use_node: *mut Node, index: i32, use_info: UseInfo) {}
 
@@ -1523,7 +1551,7 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn lower<const T: u32>() -> bool { T == LOWER }
 
-    // Just assert for Retype and Lower. Propagate specialized below.
+    /// Just assert for Retype and Lower. Propagate specialized below.
     #[inline]
     pub unsafe fn ProcessRemainingInputs(this: *mut Self, node: *mut Node, index: i32) {}
 
@@ -1592,9 +1620,9 @@ impl RepresentationSelector {
         Self::ChangeOp(this, node, dead_value);
     }
 
-    // This function is a generalization of ChangeToPureOp. It can be used to
-    // replace a node that is part of the effect and control chain by a value-only
-    // node (one without effect or control outputs).
+    /// This function is a generalization of ChangeToPureOp. It can be used to
+    /// replace a node that is part of the effect and control chain by a value-only
+    /// node (one without effect or control outputs).
     #[inline]
     pub unsafe fn ReplaceWithValueNode(this: *mut Self, node: *mut Node, replacement: *mut Node) {
         if Operator::EffectInputCount(Node::op(node)) > 0 {
@@ -1658,13 +1686,14 @@ impl RepresentationSelector {
         Self::ChangeOp(this, node, new_op);
     }
 
-    // Converts input {index} of {node} according to given UseInfo {use},
-    // assuming the type of the input is {input_type}. If {input_type} is null,
-    // it takes the input from the input node {TypeOf(node->InputAt(index))}.
+    /// Converts input {index} of {node} according to given UseInfo {use},
+    /// assuming the type of the input is {input_type}. If {input_type} is null,
+    /// it takes the input from the input node {TypeOf(node->InputAt(index))}.
     #[inline]
     pub unsafe fn ConvertInput(this: *mut Self, node: *mut Node, index: i32, use_: UseInfo, mut input_type: Type) {
         // In the change phase, insert a change before the use if necessary.
         if UseInfo::representation(&raw const use_) == machine_representation::kNone {
+            // No input requirement on the use.
             return;
         }
         let mut input = Node::InputAt(node, index);
@@ -1673,6 +1702,7 @@ impl RepresentationSelector {
         if input_rep != UseInfo::representation(&raw const use_)
             || UseInfo::type_check(&raw const use_) != type_check_kind::kNone
         {
+            // Output representation doesn't match usage.
             if FlagValues::trace_representation.to_bool() {
                 PrintF(
                     c"  change: #%d:%s(@%d #%d:%s) ".as_ptr(),
@@ -1698,6 +1728,10 @@ impl RepresentationSelector {
             if input_type.IsInvalid() {
                 input_type = Self::TypeOf(this, input);
             } else {
+                // This case is reached when ConvertInput is called for TypeGuard nodes
+                // which explicitly set the {input_type} for their input. In order to
+                // correctly verify the resulting graph, we have to preserve this
+                // forced type for the verifier.
                 input = Self::InsertTypeOverrideForVerifier(this, &raw const input_type, input);
             }
             let n =
@@ -1706,8 +1740,8 @@ impl RepresentationSelector {
         }
     }
 
-    // Marks node as a possible revisit since it is a use of input that will be
-    // visited before input is visited.
+    /// Marks node as a possible revisit since it is a use of input that will be
+    /// visited before input is visited.
     #[inline]
     pub unsafe fn MarkAsPossibleRevisit(this: *mut Self, node: *mut Node, input: *mut Node) {
         let mut it = map_Node_ptr_653b::find(&raw mut (*this).might_need_revisit_.base, &raw const input);
@@ -1786,8 +1820,8 @@ impl RepresentationSelector {
         // Only enqueue other inputs (effects, control).
     }
 
-    // Helper for an unused node. If the operation still needs to guarantee valid
-    // inputs, it can propate its input {use}.
+    /// Helper for an unused node. If the operation still needs to guarantee valid
+    /// inputs, it can propate its input {use}.
     #[inline]
     pub unsafe fn VisitUnused_2(this: *mut Self, node: *mut Node, use_: UseInfo) {
         let first_effect_index = NodeProperties::FirstEffectIndex(node);
@@ -1802,7 +1836,7 @@ impl RepresentationSelector {
                 );
             }
             Self::DisconnectFromEffectAndControl(this, node);
-            Node::NullAllInputs(node);
+            Node::NullAllInputs(node); // Node is now dead.
             Self::DeferReplacement(
                 this,
                 node,
@@ -1826,7 +1860,7 @@ impl RepresentationSelector {
                 );
             }
             Self::DisconnectFromEffectAndControl(this, node);
-            Node::NullAllInputs(node);
+            Node::NullAllInputs(node); // Node is now dead.
             Self::DeferReplacement(
                 this,
                 node,
@@ -1849,7 +1883,7 @@ impl RepresentationSelector {
                 );
             }
             Self::DisconnectFromEffectAndControl(this, node);
-            Node::NullAllInputs(node);
+            Node::NullAllInputs(node); // Node is now dead.
             Self::DeferReplacement(
                 this,
                 node,
@@ -1858,7 +1892,7 @@ impl RepresentationSelector {
         }
     }
 
-    // Helper for no-op node.
+    /// Helper for no-op node.
     #[inline]
     pub unsafe fn VisitNoop_2(this: *mut Self, node: *mut Node, truncation: Truncation, restriction_type: Type) {
         if truncation.IsUnused() {
@@ -1916,7 +1950,7 @@ impl RepresentationSelector {
         }
     }
 
-    // Helper for binops of the R x L -> O variety.
+    /// Helper for binops of the R x L -> O variety.
     #[inline]
     pub unsafe fn VisitBinop_2_UseInfo(
         this: *mut Self,
@@ -1964,7 +1998,7 @@ impl RepresentationSelector {
         Self::SetOutput_1(this, node, output, restriction_type);
     }
 
-    // Helper for binops of the I x I -> O variety.
+    /// Helper for binops of the I x I -> O variety.
     #[inline]
     pub unsafe fn VisitBinop_2(
         this: *mut Self,
@@ -2046,7 +2080,7 @@ impl RepresentationSelector {
         );
     }
 
-    // Helper for unops of the I -> O variety.
+    /// Helper for unops of the I -> O variety.
     #[inline]
     pub unsafe fn VisitUnop_2(
         this: *mut Self,
@@ -2084,7 +2118,7 @@ impl RepresentationSelector {
         Self::SetOutput_1(this, node, output, restriction_type);
     }
 
-    // Helper for leaf nodes.
+    /// Helper for leaf nodes.
     #[inline]
     pub unsafe fn VisitLeaf_2(this: *mut Self, node: *mut Node, output: MachineRepresentation) {
         Self::SetOutput_2(this, node, output, Type::Any());
@@ -2099,6 +2133,8 @@ impl RepresentationSelector {
     pub unsafe fn VisitLeaf_1(this: *mut Self, node: *mut Node, output: MachineRepresentation) {
         Self::SetOutput_1(this, node, output, Type::Any());
     }
+
+    // Helpers for specific types of binops.
 
     #[inline]
     pub unsafe fn VisitFloat64Binop_2(this: *mut Self, node: *mut Node) {
@@ -2181,7 +2217,7 @@ impl RepresentationSelector {
         Self::VisitBinop_1(this, node, UseInfo::TruncatingWord32(), machine_representation::kWord32, Type::Any());
     }
 
-    // Infer representation for phi-like nodes.
+    /// Infer representation for phi-like nodes.
     #[inline]
     pub unsafe fn GetOutputInfoForPhi(this: *mut Self, type_: Type, use_: Truncation) -> MachineRepresentation {
         // Compute the representation.
@@ -2221,7 +2257,7 @@ impl RepresentationSelector {
         machine_representation::kTagged
     }
 
-    // Helper for handling selects.
+    /// Helper for handling selects.
     #[inline]
     pub unsafe fn VisitSelect_2(
         this: *mut Self,
@@ -2321,7 +2357,7 @@ impl RepresentationSelector {
         Self::ProcessInput_1(this, node, 2, input_use);
     }
 
-    // Helper for handling phis.
+    /// Helper for handling phis.
     #[inline]
     pub unsafe fn VisitPhi_2(
         this: *mut Self,
@@ -3576,6 +3612,7 @@ impl RepresentationSelector {
         input1_type: Type,
         input_use: UseInfo,
     ) {
+        // A -0 input is impossible or will cause a deopt.
         let mz_mode: CheckForMinusZeroMode;
         let restriction: Type;
         if IsSomePositiveOrderedNumber(input0_type) || IsSomePositiveOrderedNumber(input1_type) {
@@ -3603,6 +3640,7 @@ impl RepresentationSelector {
         input1_type: Type,
         input_use: UseInfo,
     ) {
+        // A -0 input is impossible or will cause a deopt.
         let mz_mode: CheckForMinusZeroMode;
         let restriction: Type;
         if IsSomePositiveOrderedNumber(input0_type) || IsSomePositiveOrderedNumber(input1_type) {
@@ -3630,6 +3668,7 @@ impl RepresentationSelector {
         input1_type: Type,
         input_use: UseInfo,
     ) {
+        // A -0 input is impossible or will cause a deopt.
         let mz_mode: CheckForMinusZeroMode;
         let restriction: Type;
         if IsSomePositiveOrderedNumber(input0_type) || IsSomePositiveOrderedNumber(input1_type) {
@@ -4069,7 +4108,7 @@ impl RepresentationSelector {
                 node,
                 UseInfo::new(
                     machine_representation::kFloat64,
-                    Truncation::Any(kDistinguishZeros, true),
+                    Truncation::Any(kDistinguishZeros, /* check_safe_integer= */ true),
                     type_check_kind::kNumberOrOddball,
                     FeedbackSource::new(),
                 ),
@@ -4200,7 +4239,7 @@ impl RepresentationSelector {
                 node,
                 UseInfo::new(
                     machine_representation::kFloat64,
-                    Truncation::Any(kDistinguishZeros, true),
+                    Truncation::Any(kDistinguishZeros, /* check_safe_integer= */ true),
                     type_check_kind::kNumberOrOddball,
                     FeedbackSource::new(),
                 ),
@@ -4331,7 +4370,7 @@ impl RepresentationSelector {
                 node,
                 UseInfo::new(
                     machine_representation::kFloat64,
-                    Truncation::Any(kDistinguishZeros, true),
+                    Truncation::Any(kDistinguishZeros, /* check_safe_integer= */ true),
                     type_check_kind::kNumberOrOddball,
                     FeedbackSource::new(),
                 ),
@@ -5389,6 +5428,9 @@ impl RepresentationSelector {
             }
             c_type_info_type::kBool => return UseInfo::Bool(),
             c_type_info_type::kInt32 | c_type_info_type::kUint32 => return UseInfo::CheckedNumberAsWord32(*feedback),
+            // TODO(mslekova): We deopt for unsafe integers, but ultimately we
+            // want to make this less restrictive in order to stay on the fast
+            // path.
             c_type_info_type::kInt64 => {
                 if repr == c_function_info_int64_representation::kBigInt {
                     return UseInfo::CheckedBigIntTruncatingWord64(*feedback);
@@ -5451,6 +5493,7 @@ impl RepresentationSelector {
             Self::ProcessInput_2(this, node, cursor, use_info);
             cursor = cursor.wrapping_add(1);
         }
+        // Callback data for fast call.
         Self::ProcessInput_2(this, node, cursor, UseInfo::AnyTagged());
         cursor = cursor.wrapping_add(1);
         // The call code for the slow call.
@@ -5472,6 +5515,7 @@ impl RepresentationSelector {
             cursor = cursor.wrapping_add(1);
             i = i.wrapping_add(1);
         }
+        // Visit frame state input as tagged.
         Self::ProcessInput_2(this, node, cursor, UseInfo::AnyTagged());
         cursor = cursor.wrapping_add(1);
         // Effect and Control.
@@ -5506,6 +5550,7 @@ impl RepresentationSelector {
                 Self::SetOutput_2(this, node, machine_representation::kWord8, Type::Any());
             }
             c_type_info_type::kAny => {
+                // This type is only supposed to be used for parameters, not returns.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             c_type_info_type::kPointer
@@ -5549,6 +5594,7 @@ impl RepresentationSelector {
             Self::ProcessInput_0(this, node, cursor, use_info);
             cursor = cursor.wrapping_add(1);
         }
+        // Callback data for fast call.
         Self::ProcessInput_0(this, node, cursor, UseInfo::AnyTagged());
         cursor = cursor.wrapping_add(1);
         // The call code for the slow call.
@@ -5570,6 +5616,7 @@ impl RepresentationSelector {
             cursor = cursor.wrapping_add(1);
             i = i.wrapping_add(1);
         }
+        // Visit frame state input as tagged.
         Self::ProcessInput_0(this, node, cursor, UseInfo::AnyTagged());
         cursor = cursor.wrapping_add(1);
         // Effect and Control.
@@ -5605,6 +5652,7 @@ impl RepresentationSelector {
                 Self::SetOutput_0(this, node, machine_representation::kWord8, Type::Any());
             }
             c_type_info_type::kAny => {
+                // This type is only supposed to be used for parameters, not returns.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             c_type_info_type::kPointer
@@ -5648,6 +5696,7 @@ impl RepresentationSelector {
             Self::ProcessInput_1(this, node, cursor, use_info);
             cursor = cursor.wrapping_add(1);
         }
+        // Callback data for fast call.
         Self::ProcessInput_1(this, node, cursor, UseInfo::AnyTagged());
         cursor = cursor.wrapping_add(1);
         // The call code for the slow call.
@@ -5669,6 +5718,7 @@ impl RepresentationSelector {
             cursor = cursor.wrapping_add(1);
             i = i.wrapping_add(1);
         }
+        // Visit frame state input as tagged.
         Self::ProcessInput_1(this, node, cursor, UseInfo::AnyTagged());
         cursor = cursor.wrapping_add(1);
         // Effect and Control.
@@ -5703,6 +5753,7 @@ impl RepresentationSelector {
                 Self::SetOutput_1(this, node, machine_representation::kWord8, Type::Any());
             }
             c_type_info_type::kAny => {
+                // This type is only supposed to be used for parameters, not returns.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             c_type_info_type::kPointer
@@ -6250,6 +6301,8 @@ impl RepresentationSelector {
         } else {
             Self::SetOutput_2(this, node, machine_representation::kTagged, Type::Any());
         }
+        // The actual lowering of JSWasmCall nodes happens later, in the subsequent
+        // "wasm-inlining" phase.
     }
 
     #[inline]
@@ -6310,6 +6363,8 @@ impl RepresentationSelector {
         } else {
             Self::SetOutput_0(this, node, machine_representation::kTagged, Type::Any());
         }
+        // The actual lowering of JSWasmCall nodes happens later, in the subsequent
+        // "wasm-inlining" phase.
     }
 
     #[inline]
@@ -6370,10 +6425,12 @@ impl RepresentationSelector {
         } else {
             Self::SetOutput_1(this, node, machine_representation::kTagged, Type::Any());
         }
+        // The actual lowering of JSWasmCall nodes happens later, in the subsequent
+        // "wasm-inlining" phase.
     }
 
-    // Dispatching routine for visiting the node {node} with the usage {use}.
-    // Depending on the operator, propagate new usage info to the inputs.
+    /// Dispatching routine for visiting the node {node} with the usage {use}.
+    /// Depending on the operator, propagate new usage info to the inputs.
     #[inline]
     pub unsafe fn VisitNode_2(
         this: *mut Self,
@@ -6497,6 +6554,9 @@ impl RepresentationSelector {
         }
         let on_1 = Node::opcode(node);
         match on_1 {
+            // ------------------------------------------------------------------
+            // Common operators.
+            // ------------------------------------------------------------------
             IrOpcode::kStart => {
                 // We use Start as a terminator for the frame state chain, so even
                 // tho Start doesn't really produce a value, we have to say Tagged
@@ -6639,6 +6699,9 @@ impl RepresentationSelector {
                 }
                 Self::EnqueueInput(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
+            // ------------------------------------------------------------------
+            // JavaScript operators.
+            // ------------------------------------------------------------------
             IrOpcode::kJSToNumber | IrOpcode::kJSToNumberConvertBigInt | IrOpcode::kJSToNumeric => {
                 Self::VisitInputs_2(this, node);
                 // TODO(bmeurer): Optimize somewhat based on input type?
@@ -6660,6 +6723,9 @@ impl RepresentationSelector {
                 Self::VisitInputs_2(this, node);
                 Self::SetOutput_2(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
+            // ------------------------------------------------------------------
+            // Simplified operators.
+            // ------------------------------------------------------------------
             IrOpcode::kToBoolean => {
                 if truncation.IsUsedAsBool() {
                     Self::ProcessInput_2(this, node, 0, UseInfo::Bool());
@@ -6934,11 +7000,17 @@ impl RepresentationSelector {
                         return;
                     }
                     number_operation_hint::kSignedSmallInputs | number_operation_hint::kAdditiveSafeInteger => {
+                        // This doesn't make sense for compare operations.
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     number_operation_hint::kNumberOrOddball
                     | number_operation_hint::kNumberOrBoolean
                     | number_operation_hint::kNumber => {
+                        if hint == number_operation_hint::kNumberOrOddball {
+                            // Abstract and strict equality don't perform ToNumber conversions
+                            // on Oddballs, so make sure we don't accidentially sneak in a
+                            // hint with Oddball feedback here.
+                        }
                         Self::VisitBinop_2(
                             this,
                             node,
@@ -7984,6 +8056,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
+                        // We preserve NumberSilenceNaN here and lower in graph builder.
                     } else {
                         Self::VisitUnop_2(
                             this,
@@ -8225,9 +8298,9 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kNewConsString => {
-                Self::ProcessInput_2(this, node, 0, UseInfo::TruncatingWord32());
-                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_2(this, node, 0, UseInfo::TruncatingWord32()); // length
+                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged()); // first
+                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged()); // second
                 Self::SetOutput_2(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kSpeculativeBigIntAdd
@@ -8496,9 +8569,9 @@ impl RepresentationSelector {
                 // actual string concatenation. We should also use the length to pass it
                 // to the builtin or decide in optimized code how to construct the
                 // resulting string (i.e. cons string or sequential string).
-                Self::ProcessInput_2(this, node, 0, UseInfo::TaggedSigned());
-                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_2(this, node, 0, UseInfo::TaggedSigned()); // length
+                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged()); // first
+                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged()); // second
                 Self::SetOutput_2(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kStringEqual
@@ -8586,12 +8659,12 @@ impl RepresentationSelector {
                 Self::SetOutput_2(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kStringLocaleCompareIntl => {
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 3, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 4, UseInfo::TaggedPointer());
-                Self::ProcessInput_2(this, node, 5, UseInfo::TaggedPointer());
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // localeCompareFn
+                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged()); // left
+                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged()); // right
+                Self::ProcessInput_2(this, node, 3, UseInfo::AnyTagged()); // locales
+                Self::ProcessInput_2(this, node, 4, UseInfo::TaggedPointer()); // context
+                Self::ProcessInput_2(this, node, 5, UseInfo::TaggedPointer()); // frame_state
                 Self::SetOutput_2(this, node, machine_representation::kTaggedSigned, Type::Any());
             }
             IrOpcode::kCheckBounds => {
@@ -8810,10 +8883,10 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kLoadDictionaryField => {
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 3, UseInfo::AnyTagged());
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // lookup start object
+                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged()); // receiver
+                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged()); // context
+                Self::ProcessInput_2(this, node, 3, UseInfo::AnyTagged()); // frame state
                 Self::SetOutput_2(this, node, machine_representation::kTagged, Type::Any());
             }
             IrOpcode::kLoadField => {
@@ -8909,14 +8982,14 @@ impl RepresentationSelector {
                     RepresentationSelector_NodeInfo::representation(input_info),
                     value_node,
                 );
-                Self::ProcessInput_2(this, node, 0, UseInfoForBasePointer_ElementAccess_ref(&raw const access));
-                Self::ProcessInput_2(this, node, 1, UseInfo::Word());
+                Self::ProcessInput_2(this, node, 0, UseInfoForBasePointer_ElementAccess_ref(&raw const access)); // base
+                Self::ProcessInput_2(this, node, 1, UseInfo::Word()); // index
                 Self::ProcessInput_2(
                     this,
                     node,
                     2,
                     TruncatingUseInfoFromRepresentation(element_representation, &raw const access.type_),
-                );
+                ); // value
                 Self::SetOutput_2(this, node, machine_representation::kNone, Type::Any());
                 if Self::lower::<2>() {
                     if write_barrier_kind < access.write_barrier_kind {
@@ -8943,10 +9016,10 @@ impl RepresentationSelector {
             }
             IrOpcode::kTransitionAndStoreElement => {
                 let value_type = Self::TypeOf(this, Node::InputAt(node, 2));
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::Word());
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // array
+                Self::ProcessInput_2(this, node, 1, UseInfo::Word()); // index
                 if Type::Is(&raw const value_type, Type::SignedSmall()) {
-                    Self::ProcessInput_2(this, node, 2, UseInfo::TruncatingWord32());
+                    Self::ProcessInput_2(this, node, 2, UseInfo::TruncatingWord32()); // value
                     if Self::lower::<2>() {
                         Self::ChangeOp(
                             this,
@@ -8955,7 +9028,7 @@ impl RepresentationSelector {
                         );
                     }
                 } else if Type::Is(&raw const value_type, Type::Number()) {
-                    Self::ProcessInput_2(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros));
+                    Self::ProcessInput_2(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros)); // value
                     if Self::lower::<2>() {
                         let double_map = DoubleMapParameterOf(Node::op(node));
                         Self::ChangeOp(
@@ -8968,7 +9041,7 @@ impl RepresentationSelector {
                         );
                     }
                 } else if Type::Is(&raw const value_type, Type::NonNumber()) {
-                    Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
+                    Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged()); // value
                     if Self::lower::<2>() {
                         let fast_map = FastMapParameterOf(Node::op(node));
                         Self::ChangeOp(
@@ -8982,49 +9055,49 @@ impl RepresentationSelector {
                         );
                     }
                 } else {
-                    Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
+                    Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged()); // value
                 }
                 Self::SetOutput_2(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kLoadTypedElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_2(this, node, 3, UseInfo::Word());
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // buffer
+                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged()); // base pointer
+                Self::ProcessInput_2(this, node, 2, UseInfo::Word()); // external pointer
+                Self::ProcessInput_2(this, node, 3, UseInfo::Word()); // index
                 Self::SetOutput_2(this, node, rep, Type::Any());
             }
             IrOpcode::kLoadDataViewElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::Word());
-                Self::ProcessInput_2(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_2(this, node, 3, UseInfo::Bool());
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_2(this, node, 1, UseInfo::Word()); // base
+                Self::ProcessInput_2(this, node, 2, UseInfo::Word()); // index
+                Self::ProcessInput_2(this, node, 3, UseInfo::Bool()); // little-endian
                 Self::SetOutput_2(this, node, rep, Type::Any());
             }
             IrOpcode::kStoreTypedElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_2(this, node, 3, UseInfo::Word());
-                Self::ProcessInput_2(this, node, 4, TruncatingUseInfoFromRepresentation(rep, &Type::Any()));
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // buffer
+                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged()); // base pointer
+                Self::ProcessInput_2(this, node, 2, UseInfo::Word()); // external pointer
+                Self::ProcessInput_2(this, node, 3, UseInfo::Word()); // index
+                Self::ProcessInput_2(this, node, 4, TruncatingUseInfoFromRepresentation(rep, &Type::Any())); // value
                 Self::SetOutput_2(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kStoreDataViewElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::Word());
-                Self::ProcessInput_2(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_2(this, node, 3, TruncatingUseInfoFromRepresentation(rep, &Type::Any()));
-                Self::ProcessInput_2(this, node, 4, UseInfo::Bool());
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_2(this, node, 1, UseInfo::Word()); // base
+                Self::ProcessInput_2(this, node, 2, UseInfo::Word()); // index
+                Self::ProcessInput_2(this, node, 3, TruncatingUseInfoFromRepresentation(rep, &Type::Any())); // value
+                Self::ProcessInput_2(this, node, 4, UseInfo::Bool()); // little-endian
                 Self::SetOutput_2(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kConvertReceiver => {
                 let input_type = Self::TypeOf(this, Node::InputAt(node, 0));
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged()); // native_context
+                Self::ProcessInput_2(this, node, 2, UseInfo::AnyTagged()); // global_proxy
                 Self::SetOutput_2(this, node, machine_representation::kTaggedPointer, Type::Any());
                 if Self::lower::<2>() {
                     // Try to optimize the {node} based on the input type.
@@ -9761,10 +9834,10 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kMaybeGrowFastElements => {
-                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_2(this, node, 2, UseInfo::TruncatingWord32());
-                Self::ProcessInput_2(this, node, 3, UseInfo::TruncatingWord32());
+                Self::ProcessInput_2(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_2(this, node, 1, UseInfo::AnyTagged()); // elements
+                Self::ProcessInput_2(this, node, 2, UseInfo::TruncatingWord32()); // index
+                Self::ProcessInput_2(this, node, 3, UseInfo::TruncatingWord32()); // length
                 Self::SetOutput_2(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kDateNow => {
@@ -9863,6 +9936,8 @@ impl RepresentationSelector {
             IrOpcode::kFastApiCall => {
                 Self::VisitFastApiCall_2(this, node, lowering);
             }
+            // Operators with all inputs tagged and no or tagged output have uniform
+            // handling.
             IrOpcode::kEnd
             | IrOpcode::kIfSuccess
             | IrOpcode::kIfException
@@ -10058,6 +10133,7 @@ impl RepresentationSelector {
                 Self::SetOutput_2(this, node, input_rep, Type::Any());
             }
             IrOpcode::kDebugBreak => {}
+            // Nodes from machine graphs.
             IrOpcode::kEnterMachineGraph => {
                 let use_info = *OpParameter::<UseInfo, compiler_OpEqualTo_686cf<UseInfo>, compiler_OpHash_b52b5<UseInfo>>(
                     Node::op(node),
@@ -10273,6 +10349,9 @@ impl RepresentationSelector {
         }
         let on_1 = Node::opcode(node);
         match on_1 {
+            // ------------------------------------------------------------------
+            // Common operators.
+            // ------------------------------------------------------------------
             IrOpcode::kStart => {
                 // We use Start as a terminator for the frame state chain, so even
                 // tho Start doesn't really produce a value, we have to say Tagged
@@ -10415,6 +10494,9 @@ impl RepresentationSelector {
                 }
                 Self::EnqueueInput_0(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
+            // ------------------------------------------------------------------
+            // JavaScript operators.
+            // ------------------------------------------------------------------
             IrOpcode::kJSToNumber | IrOpcode::kJSToNumberConvertBigInt | IrOpcode::kJSToNumeric => {
                 Self::VisitInputs_0(this, node);
                 // TODO(bmeurer): Optimize somewhat based on input type?
@@ -10436,6 +10518,9 @@ impl RepresentationSelector {
                 Self::VisitInputs_0(this, node);
                 Self::SetOutput_0(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
+            // ------------------------------------------------------------------
+            // Simplified operators.
+            // ------------------------------------------------------------------
             IrOpcode::kToBoolean => {
                 if truncation.IsUsedAsBool() {
                     Self::ProcessInput_0(this, node, 0, UseInfo::Bool());
@@ -10710,11 +10795,17 @@ impl RepresentationSelector {
                         return;
                     }
                     number_operation_hint::kSignedSmallInputs | number_operation_hint::kAdditiveSafeInteger => {
+                        // This doesn't make sense for compare operations.
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     number_operation_hint::kNumberOrOddball
                     | number_operation_hint::kNumberOrBoolean
                     | number_operation_hint::kNumber => {
+                        if hint == number_operation_hint::kNumberOrOddball {
+                            // Abstract and strict equality don't perform ToNumber conversions
+                            // on Oddballs, so make sure we don't accidentially sneak in a
+                            // hint with Oddball feedback here.
+                        }
                         Self::VisitBinop_0(
                             this,
                             node,
@@ -11760,6 +11851,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
+                        // We preserve NumberSilenceNaN here and lower in graph builder.
                     } else {
                         Self::VisitUnop_0(
                             this,
@@ -12001,9 +12093,9 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kNewConsString => {
-                Self::ProcessInput_0(this, node, 0, UseInfo::TruncatingWord32());
-                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_0(this, node, 0, UseInfo::TruncatingWord32()); // length
+                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged()); // first
+                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged()); // second
                 Self::SetOutput_0(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kSpeculativeBigIntAdd
@@ -12272,9 +12364,9 @@ impl RepresentationSelector {
                 // actual string concatenation. We should also use the length to pass it
                 // to the builtin or decide in optimized code how to construct the
                 // resulting string (i.e. cons string or sequential string).
-                Self::ProcessInput_0(this, node, 0, UseInfo::TaggedSigned());
-                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_0(this, node, 0, UseInfo::TaggedSigned()); // length
+                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged()); // first
+                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged()); // second
                 Self::SetOutput_0(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kStringEqual
@@ -12364,12 +12456,12 @@ impl RepresentationSelector {
                 Self::SetOutput_0(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kStringLocaleCompareIntl => {
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 3, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 4, UseInfo::TaggedPointer());
-                Self::ProcessInput_0(this, node, 5, UseInfo::TaggedPointer());
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // localeCompareFn
+                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged()); // left
+                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged()); // right
+                Self::ProcessInput_0(this, node, 3, UseInfo::AnyTagged()); // locales
+                Self::ProcessInput_0(this, node, 4, UseInfo::TaggedPointer()); // context
+                Self::ProcessInput_0(this, node, 5, UseInfo::TaggedPointer()); // frame_state
                 Self::ProcessRemainingInputs_0(this, node, 6);
                 Self::SetOutput_0(this, node, machine_representation::kTaggedSigned, Type::Any());
             }
@@ -12592,11 +12684,11 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kLoadDictionaryField => {
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 3, UseInfo::AnyTagged());
-                Self::ProcessRemainingInputs_0(this, node, 4);
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // lookup start object
+                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged()); // receiver
+                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged()); // context
+                Self::ProcessInput_0(this, node, 3, UseInfo::AnyTagged()); // frame state
+                Self::ProcessRemainingInputs_0(this, node, 4); // effect and control
                 Self::SetOutput_0(this, node, machine_representation::kTagged, Type::Any());
             }
             IrOpcode::kLoadField => {
@@ -12693,14 +12785,14 @@ impl RepresentationSelector {
                     RepresentationSelector_NodeInfo::representation(input_info),
                     value_node,
                 );
-                Self::ProcessInput_0(this, node, 0, UseInfoForBasePointer_ElementAccess_ref(&raw const access));
-                Self::ProcessInput_0(this, node, 1, UseInfo::Word());
+                Self::ProcessInput_0(this, node, 0, UseInfoForBasePointer_ElementAccess_ref(&raw const access)); // base
+                Self::ProcessInput_0(this, node, 1, UseInfo::Word()); // index
                 Self::ProcessInput_0(
                     this,
                     node,
                     2,
                     TruncatingUseInfoFromRepresentation(element_representation, &raw const access.type_),
-                );
+                ); // value
                 Self::ProcessRemainingInputs_0(this, node, 3);
                 Self::SetOutput_0(this, node, machine_representation::kNone, Type::Any());
                 if Self::lower::<0>() {
@@ -12728,10 +12820,10 @@ impl RepresentationSelector {
             }
             IrOpcode::kTransitionAndStoreElement => {
                 let value_type = Self::TypeOf(this, Node::InputAt(node, 2));
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::Word());
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // array
+                Self::ProcessInput_0(this, node, 1, UseInfo::Word()); // index
                 if Type::Is(&raw const value_type, Type::SignedSmall()) {
-                    Self::ProcessInput_0(this, node, 2, UseInfo::TruncatingWord32());
+                    Self::ProcessInput_0(this, node, 2, UseInfo::TruncatingWord32()); // value
                     if Self::lower::<0>() {
                         Self::ChangeOp(
                             this,
@@ -12740,7 +12832,7 @@ impl RepresentationSelector {
                         );
                     }
                 } else if Type::Is(&raw const value_type, Type::Number()) {
-                    Self::ProcessInput_0(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros));
+                    Self::ProcessInput_0(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros)); // value
                     if Self::lower::<0>() {
                         let double_map = DoubleMapParameterOf(Node::op(node));
                         Self::ChangeOp(
@@ -12753,7 +12845,7 @@ impl RepresentationSelector {
                         );
                     }
                 } else if Type::Is(&raw const value_type, Type::NonNumber()) {
-                    Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
+                    Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged()); // value
                     if Self::lower::<0>() {
                         let fast_map = FastMapParameterOf(Node::op(node));
                         Self::ChangeOp(
@@ -12767,54 +12859,54 @@ impl RepresentationSelector {
                         );
                     }
                 } else {
-                    Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
+                    Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged()); // value
                 }
                 Self::ProcessRemainingInputs_0(this, node, 3);
                 Self::SetOutput_0(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kLoadTypedElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_0(this, node, 3, UseInfo::Word());
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // buffer
+                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged()); // base pointer
+                Self::ProcessInput_0(this, node, 2, UseInfo::Word()); // external pointer
+                Self::ProcessInput_0(this, node, 3, UseInfo::Word()); // index
                 Self::ProcessRemainingInputs_0(this, node, 4);
                 Self::SetOutput_0(this, node, rep, Type::Any());
             }
             IrOpcode::kLoadDataViewElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::Word());
-                Self::ProcessInput_0(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_0(this, node, 3, UseInfo::Bool());
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_0(this, node, 1, UseInfo::Word()); // base
+                Self::ProcessInput_0(this, node, 2, UseInfo::Word()); // index
+                Self::ProcessInput_0(this, node, 3, UseInfo::Bool()); // little-endian
                 Self::ProcessRemainingInputs_0(this, node, 4);
                 Self::SetOutput_0(this, node, rep, Type::Any());
             }
             IrOpcode::kStoreTypedElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_0(this, node, 3, UseInfo::Word());
-                Self::ProcessInput_0(this, node, 4, TruncatingUseInfoFromRepresentation(rep, &Type::Any()));
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // buffer
+                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged()); // base pointer
+                Self::ProcessInput_0(this, node, 2, UseInfo::Word()); // external pointer
+                Self::ProcessInput_0(this, node, 3, UseInfo::Word()); // index
+                Self::ProcessInput_0(this, node, 4, TruncatingUseInfoFromRepresentation(rep, &Type::Any())); // value
                 Self::ProcessRemainingInputs_0(this, node, 5);
                 Self::SetOutput_0(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kStoreDataViewElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::Word());
-                Self::ProcessInput_0(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_0(this, node, 3, TruncatingUseInfoFromRepresentation(rep, &Type::Any()));
-                Self::ProcessInput_0(this, node, 4, UseInfo::Bool());
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_0(this, node, 1, UseInfo::Word()); // base
+                Self::ProcessInput_0(this, node, 2, UseInfo::Word()); // index
+                Self::ProcessInput_0(this, node, 3, TruncatingUseInfoFromRepresentation(rep, &Type::Any())); // value
+                Self::ProcessInput_0(this, node, 4, UseInfo::Bool()); // little-endian
                 Self::ProcessRemainingInputs_0(this, node, 5);
                 Self::SetOutput_0(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kConvertReceiver => {
                 let input_type = Self::TypeOf(this, Node::InputAt(node, 0));
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged()); // native_context
+                Self::ProcessInput_0(this, node, 2, UseInfo::AnyTagged()); // global_proxy
                 Self::ProcessRemainingInputs_0(this, node, 3);
                 Self::SetOutput_0(this, node, machine_representation::kTaggedPointer, Type::Any());
                 if Self::lower::<0>() {
@@ -13552,10 +13644,10 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kMaybeGrowFastElements => {
-                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_0(this, node, 2, UseInfo::TruncatingWord32());
-                Self::ProcessInput_0(this, node, 3, UseInfo::TruncatingWord32());
+                Self::ProcessInput_0(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_0(this, node, 1, UseInfo::AnyTagged()); // elements
+                Self::ProcessInput_0(this, node, 2, UseInfo::TruncatingWord32()); // index
+                Self::ProcessInput_0(this, node, 3, UseInfo::TruncatingWord32()); // length
                 Self::ProcessRemainingInputs_0(this, node, 4);
                 Self::SetOutput_0(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
@@ -13656,6 +13748,8 @@ impl RepresentationSelector {
             IrOpcode::kFastApiCall => {
                 Self::VisitFastApiCall_0(this, node, lowering);
             }
+            // Operators with all inputs tagged and no or tagged output have uniform
+            // handling.
             IrOpcode::kEnd
             | IrOpcode::kIfSuccess
             | IrOpcode::kIfException
@@ -13852,6 +13946,7 @@ impl RepresentationSelector {
                 Self::SetOutput_0(this, node, input_rep, Type::Any());
             }
             IrOpcode::kDebugBreak => {}
+            // Nodes from machine graphs.
             IrOpcode::kEnterMachineGraph => {
                 let use_info = *OpParameter::<UseInfo, compiler_OpEqualTo_686cf<UseInfo>, compiler_OpHash_b52b5<UseInfo>>(
                     Node::op(node),
@@ -14067,6 +14162,9 @@ impl RepresentationSelector {
         }
         let on_1 = Node::opcode(node);
         match on_1 {
+            // ------------------------------------------------------------------
+            // Common operators.
+            // ------------------------------------------------------------------
             IrOpcode::kStart => {
                 // We use Start as a terminator for the frame state chain, so even
                 // tho Start doesn't really produce a value, we have to say Tagged
@@ -14209,6 +14307,9 @@ impl RepresentationSelector {
                 }
                 Self::EnqueueInput(this, node, NodeProperties::FirstControlIndex(node), UseInfo::None_());
             }
+            // ------------------------------------------------------------------
+            // JavaScript operators.
+            // ------------------------------------------------------------------
             IrOpcode::kJSToNumber | IrOpcode::kJSToNumberConvertBigInt | IrOpcode::kJSToNumeric => {
                 // TODO(bmeurer): Optimize somewhat based on input type?
                 if truncation.IsUsedAsWord32() && !truncation.check_safe_integer() {
@@ -14228,6 +14329,9 @@ impl RepresentationSelector {
             IrOpcode::kJSToBigInt | IrOpcode::kJSToBigIntConvertNumber => {
                 Self::SetOutput_1(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
+            // ------------------------------------------------------------------
+            // Simplified operators.
+            // ------------------------------------------------------------------
             IrOpcode::kToBoolean => {
                 if truncation.IsUsedAsBool() {
                     Self::ProcessInput_1(this, node, 0, UseInfo::Bool());
@@ -14501,11 +14605,17 @@ impl RepresentationSelector {
                         return;
                     }
                     number_operation_hint::kSignedSmallInputs | number_operation_hint::kAdditiveSafeInteger => {
+                        // This doesn't make sense for compare operations.
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     number_operation_hint::kNumberOrOddball
                     | number_operation_hint::kNumberOrBoolean
                     | number_operation_hint::kNumber => {
+                        if hint == number_operation_hint::kNumberOrOddball {
+                            // Abstract and strict equality don't perform ToNumber conversions
+                            // on Oddballs, so make sure we don't accidentially sneak in a
+                            // hint with Oddball feedback here.
+                        }
                         Self::VisitBinop_1(
                             this,
                             node,
@@ -15551,6 +15661,7 @@ impl RepresentationSelector {
                             machine_representation::kFloat64,
                             Type::Any(),
                         );
+                        // We preserve NumberSilenceNaN here and lower in graph builder.
                     } else {
                         Self::VisitUnop_1(
                             this,
@@ -15792,9 +15903,9 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kNewConsString => {
-                Self::ProcessInput_1(this, node, 0, UseInfo::TruncatingWord32());
-                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_1(this, node, 0, UseInfo::TruncatingWord32()); // length
+                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged()); // first
+                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged()); // second
                 Self::SetOutput_1(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kSpeculativeBigIntAdd
@@ -16063,9 +16174,9 @@ impl RepresentationSelector {
                 // actual string concatenation. We should also use the length to pass it
                 // to the builtin or decide in optimized code how to construct the
                 // resulting string (i.e. cons string or sequential string).
-                Self::ProcessInput_1(this, node, 0, UseInfo::TaggedSigned());
-                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_1(this, node, 0, UseInfo::TaggedSigned()); // length
+                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged()); // first
+                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged()); // second
                 Self::SetOutput_1(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kStringEqual
@@ -16153,12 +16264,12 @@ impl RepresentationSelector {
                 Self::SetOutput_1(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kStringLocaleCompareIntl => {
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 3, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 4, UseInfo::TaggedPointer());
-                Self::ProcessInput_1(this, node, 5, UseInfo::TaggedPointer());
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // localeCompareFn
+                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged()); // left
+                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged()); // right
+                Self::ProcessInput_1(this, node, 3, UseInfo::AnyTagged()); // locales
+                Self::ProcessInput_1(this, node, 4, UseInfo::TaggedPointer()); // context
+                Self::ProcessInput_1(this, node, 5, UseInfo::TaggedPointer()); // frame_state
                 Self::SetOutput_1(this, node, machine_representation::kTaggedSigned, Type::Any());
             }
             IrOpcode::kCheckBounds => {
@@ -16377,10 +16488,10 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kLoadDictionaryField => {
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 3, UseInfo::AnyTagged());
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // lookup start object
+                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged()); // receiver
+                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged()); // context
+                Self::ProcessInput_1(this, node, 3, UseInfo::AnyTagged()); // frame state
                 Self::SetOutput_1(this, node, machine_representation::kTagged, Type::Any());
             }
             IrOpcode::kLoadField => {
@@ -16476,14 +16587,14 @@ impl RepresentationSelector {
                     RepresentationSelector_NodeInfo::representation(input_info),
                     value_node,
                 );
-                Self::ProcessInput_1(this, node, 0, UseInfoForBasePointer_ElementAccess_ref(&raw const access));
-                Self::ProcessInput_1(this, node, 1, UseInfo::Word());
+                Self::ProcessInput_1(this, node, 0, UseInfoForBasePointer_ElementAccess_ref(&raw const access)); // base
+                Self::ProcessInput_1(this, node, 1, UseInfo::Word()); // index
                 Self::ProcessInput_1(
                     this,
                     node,
                     2,
                     TruncatingUseInfoFromRepresentation(element_representation, &raw const access.type_),
-                );
+                ); // value
                 Self::SetOutput_1(this, node, machine_representation::kNone, Type::Any());
                 if Self::lower::<1>() {
                     if write_barrier_kind < access.write_barrier_kind {
@@ -16510,10 +16621,10 @@ impl RepresentationSelector {
             }
             IrOpcode::kTransitionAndStoreElement => {
                 let value_type = Self::TypeOf(this, Node::InputAt(node, 2));
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::Word());
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // array
+                Self::ProcessInput_1(this, node, 1, UseInfo::Word()); // index
                 if Type::Is(&raw const value_type, Type::SignedSmall()) {
-                    Self::ProcessInput_1(this, node, 2, UseInfo::TruncatingWord32());
+                    Self::ProcessInput_1(this, node, 2, UseInfo::TruncatingWord32()); // value
                     if Self::lower::<1>() {
                         Self::ChangeOp(
                             this,
@@ -16522,7 +16633,7 @@ impl RepresentationSelector {
                         );
                     }
                 } else if Type::Is(&raw const value_type, Type::Number()) {
-                    Self::ProcessInput_1(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros));
+                    Self::ProcessInput_1(this, node, 2, UseInfo::TruncatingFloat64(kDistinguishZeros)); // value
                     if Self::lower::<1>() {
                         let double_map = DoubleMapParameterOf(Node::op(node));
                         Self::ChangeOp(
@@ -16535,7 +16646,7 @@ impl RepresentationSelector {
                         );
                     }
                 } else if Type::Is(&raw const value_type, Type::NonNumber()) {
-                    Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
+                    Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged()); // value
                     if Self::lower::<1>() {
                         let fast_map = FastMapParameterOf(Node::op(node));
                         Self::ChangeOp(
@@ -16549,49 +16660,49 @@ impl RepresentationSelector {
                         );
                     }
                 } else {
-                    Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
+                    Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged()); // value
                 }
                 Self::SetOutput_1(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kLoadTypedElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_1(this, node, 3, UseInfo::Word());
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // buffer
+                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged()); // base pointer
+                Self::ProcessInput_1(this, node, 2, UseInfo::Word()); // external pointer
+                Self::ProcessInput_1(this, node, 3, UseInfo::Word()); // index
                 Self::SetOutput_1(this, node, rep, Type::Any());
             }
             IrOpcode::kLoadDataViewElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::Word());
-                Self::ProcessInput_1(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_1(this, node, 3, UseInfo::Bool());
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_1(this, node, 1, UseInfo::Word()); // base
+                Self::ProcessInput_1(this, node, 2, UseInfo::Word()); // index
+                Self::ProcessInput_1(this, node, 3, UseInfo::Bool()); // little-endian
                 Self::SetOutput_1(this, node, rep, Type::Any());
             }
             IrOpcode::kStoreTypedElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_1(this, node, 3, UseInfo::Word());
-                Self::ProcessInput_1(this, node, 4, TruncatingUseInfoFromRepresentation(rep, &Type::Any()));
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // buffer
+                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged()); // base pointer
+                Self::ProcessInput_1(this, node, 2, UseInfo::Word()); // external pointer
+                Self::ProcessInput_1(this, node, 3, UseInfo::Word()); // index
+                Self::ProcessInput_1(this, node, 4, TruncatingUseInfoFromRepresentation(rep, &Type::Any())); // value
                 Self::SetOutput_1(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kStoreDataViewElement => {
                 let rep = MachineRepresentationFromArrayType(ExternalArrayTypeOf(Node::op(node)));
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::Word());
-                Self::ProcessInput_1(this, node, 2, UseInfo::Word());
-                Self::ProcessInput_1(this, node, 3, TruncatingUseInfoFromRepresentation(rep, &Type::Any()));
-                Self::ProcessInput_1(this, node, 4, UseInfo::Bool());
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_1(this, node, 1, UseInfo::Word()); // base
+                Self::ProcessInput_1(this, node, 2, UseInfo::Word()); // index
+                Self::ProcessInput_1(this, node, 3, TruncatingUseInfoFromRepresentation(rep, &Type::Any())); // value
+                Self::ProcessInput_1(this, node, 4, UseInfo::Bool()); // little-endian
                 Self::SetOutput_1(this, node, machine_representation::kNone, Type::Any());
             }
             IrOpcode::kConvertReceiver => {
                 let input_type = Self::TypeOf(this, Node::InputAt(node, 0));
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged());
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged()); // native_context
+                Self::ProcessInput_1(this, node, 2, UseInfo::AnyTagged()); // global_proxy
                 Self::SetOutput_1(this, node, machine_representation::kTaggedPointer, Type::Any());
                 if Self::lower::<1>() {
                     // Try to optimize the {node} based on the input type.
@@ -17328,10 +17439,10 @@ impl RepresentationSelector {
                 );
             }
             IrOpcode::kMaybeGrowFastElements => {
-                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged());
-                Self::ProcessInput_1(this, node, 2, UseInfo::TruncatingWord32());
-                Self::ProcessInput_1(this, node, 3, UseInfo::TruncatingWord32());
+                Self::ProcessInput_1(this, node, 0, UseInfo::AnyTagged()); // object
+                Self::ProcessInput_1(this, node, 1, UseInfo::AnyTagged()); // elements
+                Self::ProcessInput_1(this, node, 2, UseInfo::TruncatingWord32()); // index
+                Self::ProcessInput_1(this, node, 3, UseInfo::TruncatingWord32()); // length
                 Self::SetOutput_1(this, node, machine_representation::kTaggedPointer, Type::Any());
             }
             IrOpcode::kDateNow => {
@@ -17428,6 +17539,8 @@ impl RepresentationSelector {
             IrOpcode::kFastApiCall => {
                 Self::VisitFastApiCall_1(this, node, lowering);
             }
+            // Operators with all inputs tagged and no or tagged output have uniform
+            // handling.
             IrOpcode::kEnd
             | IrOpcode::kIfSuccess
             | IrOpcode::kIfException
@@ -17622,6 +17735,7 @@ impl RepresentationSelector {
                 Self::SetOutput_1(this, node, input_rep, Type::Any());
             }
             IrOpcode::kDebugBreak => {}
+            // Nodes from machine graphs.
             IrOpcode::kEnterMachineGraph => {
                 let use_info = *OpParameter::<UseInfo, compiler_OpEqualTo_686cf<UseInfo>, compiler_OpHash_b52b5<UseInfo>>(
                     Node::op(node),
@@ -17742,7 +17856,7 @@ impl RepresentationSelector {
             );
         }
         Self::DisconnectFromEffectAndControl(this, node);
-        Node::NullAllInputs(node);
+        Node::NullAllInputs(node); // Node is now dead.
         ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).replacements_, &raw const node);
         ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).replacements_, &raw const replacement);
         Self::NotifyNodeReplaced(this, node, replacement);
@@ -17869,8 +17983,10 @@ impl RepresentationSelector {
     #[inline]
     pub unsafe fn linkage(this: *mut Self) -> *mut Linkage { (*this).linkage_ }
 
-    // Enqueue {use_node}'s {index} input if the {use_info} contains new information
-    // for that input node.
+    // Template specializations
+
+    /// Enqueue {use_node}'s {index} input if the {use_info} contains new information
+    /// for that input node.
     pub unsafe fn EnqueueInput_0(this: *mut Self, use_node: *mut Node, index: i32, use_info: UseInfo) {
         let node = Node::InputAt(use_node, index);
         let info = Self::GetInfo(this, node);
@@ -17965,10 +18081,10 @@ impl RepresentationSelector {
         }
     }
 
-    // The default, most general visitation case. For {node}, process all value,
-    // context, frame state, effect, and control inputs, assuming that value
-    // inputs should have {kRepTagged} representation and can observe all output
-    // values {kTypeAny}.
+    /// The default, most general visitation case. For {node}, process all value,
+    /// context, frame state, effect, and control inputs, assuming that value
+    /// inputs should have {kRepTagged} representation and can observe all output
+    /// values {kTypeAny}.
     pub unsafe fn VisitInputs_0(this: *mut Self, node: *mut Node) {
         let first_effect_index = NodeProperties::FirstEffectIndex(node);
         // Visit value, context and frame state inputs as tagged.
@@ -18213,20 +18329,14 @@ impl SimplifiedLowering {
             branch1,
         );
         let mut efalse1 = efalse0;
-        let vfalse1: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            efalse1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForHeapNumberValue();
-                    &raw const t_1
-                }),
-                efalse0,
-                efalse1,
-                if_false1,
-            );
-            efalse1
-        };
+        efalse1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForHeapNumberValue()),
+            efalse0,
+            efalse1,
+            if_false1,
+        );
+        let vfalse1 = efalse1;
         if_false0 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             CommonOperatorBuilder::Merge(Self::common(this), 2),
@@ -18394,20 +18504,14 @@ impl SimplifiedLowering {
             branch1,
         );
         let mut efalse1 = efalse0;
-        let mut vfalse1: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            efalse1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForHeapNumberValue();
-                    &raw const t_1
-                }),
-                efalse0,
-                efalse1,
-                if_false1,
-            );
-            efalse1
-        };
+        efalse1 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForHeapNumberValue()),
+            efalse0,
+            efalse1,
+            if_false1,
+        );
+        let mut vfalse1 = efalse1;
         vfalse1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             MachineOperatorBuilder::TruncateFloat64ToWord32(Self::machine(this)),
@@ -18555,6 +18659,11 @@ impl SimplifiedLowering {
 
     pub unsafe fn Int32Abs(this: *mut Self, node: *mut Node) -> *mut Node {
         let input = Node::InputAt(node, 0);
+        // Generate case for absolute integer value.
+        //
+        //    let sign = input >> 31 in
+        //    (input ^ sign) - sign
+
         let sign = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             MachineOperatorBuilder::Word32Sar(Self::machine(this)),
@@ -19443,11 +19552,11 @@ pub struct SimplifiedLowering {
     pub to_number_operator_: SetOncePointer<Operator, *const Operator>,
     pub to_number_convert_big_int_operator_: SetOncePointer<Operator, *const Operator>,
     pub to_numeric_operator_: SetOncePointer<Operator, *const Operator>,
-    // TODO(danno): SimplifiedLowering shouldn't know anything about the source
-    // positions table, but must for now since there currently is no other way to
-    // pass down source position information to nodes created during
-    // lowering. Once this phase becomes a vanilla reducer, it should get source
-    // position information via the SourcePositionWrapper like all other reducers.
+    /// TODO(danno): SimplifiedLowering shouldn't know anything about the source
+    /// positions table, but must for now since there currently is no other way to
+    /// pass down source position information to nodes created during
+    /// lowering. Once this phase becomes a vanilla reducer, it should get source
+    /// position information via the SourcePositionWrapper like all other reducers.
     pub source_positions_: *mut SourcePositionTable,
     pub node_origins_: *mut NodeOriginTable,
     pub tick_counter_: *mut TickCounter,

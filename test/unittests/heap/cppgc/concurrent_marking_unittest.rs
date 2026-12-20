@@ -307,6 +307,8 @@ impl GCedWithMixin {
     pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) { Mixin::Trace(this as *const Mixin, visitor); }
 }
 
+// The following tests below check for data races during concurrent marking.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentMarkingTest_MarkingObjects_Test {
@@ -348,6 +350,7 @@ impl ConcurrentMarkingTest_MarkingObjects_Test {
         ConcurrentMarkingTest::ctor(this as *mut ConcurrentMarkingTest);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentMarkingTest_MarkingObjects_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The following tests below check for data races during concurrent marking.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1498,7 +1501,7 @@ impl ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test {
     pub unsafe fn dtor(this: *mut Self) { ConcurrentMarkingTest::dtor(this as *mut ConcurrentMarkingTest); }
 }
 
-// Regression test: https://crbug.com/575143870.
+/// Regression test: https://crbug.com/575143870.
 pub const ConcurrentMarkingTest_SwapWeakTableWithStackDuringConcurrentMarking_Test_TestBody_kTimeout: TimeDelta =
     TimeDelta { delta_: 5000000 };
 
@@ -1729,7 +1732,7 @@ impl ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_
     pub unsafe fn dtor(this: *mut Self) { ConcurrentMarkingTest::dtor(this as *mut ConcurrentMarkingTest); }
 }
 
-// Regression test: https://crbug.com/578064662.
+/// Regression test: https://crbug.com/578064662.
 pub const ConcurrentMarkingTest_WeakTableOnStackDuringConcurrentMarkingIsStrongified_Test_TestBody_kTimeout: TimeDelta =
     TimeDelta { delta_: 5000000 };
 

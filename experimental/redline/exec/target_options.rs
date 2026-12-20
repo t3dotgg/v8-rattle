@@ -39,7 +39,8 @@ pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: *const string) {
 }
 
 impl TargetOptions {
-    // static
+    /// The flags Fuzzilli's V8 profile passes to d8 (without the randomized
+    /// part), so that coverage numbers are comparable.
     pub unsafe fn DefaultArgs(ret: *mut vector_string) {
         // Keep in sync with v8ProcessArgs() in Fuzzilli's V8CommonProfile.swift.
         {
@@ -64,7 +65,8 @@ impl TargetOptions {
         }
     }
 
-    // static
+    /// Parses the shared target flags. Returns false with a message if the
+    /// target is not usable.
     pub unsafe fn FromFlags(flags: *const Flags, out: *mut Self, error: *mut string) -> bool {
         {
             rt::temp!(t_2, string);
@@ -166,7 +168,7 @@ impl TargetOptions {
                 );
                 SplitWhitespace(range_1, t_8.live());
             }
-            let ___range1 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for arg in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*out).args, arg);
             }
@@ -183,7 +185,7 @@ impl TargetOptions {
                 },
                 b',' as i8,
             );
-            let ___range1_2 = rt::guard(range_2);
+            let _range_2 = rt::guard(range_2);
             for entry in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
                 let eq = string::find(entry, b'=' as i8, 0);
                 if eq == usize::MAX {
@@ -244,6 +246,9 @@ impl TargetOptions {
         true
     }
 
+    /// Builds the REPRL options for a child whose coverage bitmap is named
+    /// `shm_name`. The environment is deliberately minimal: a small allowlist
+    /// inherited from this process, SHM_ID, and extra_env.
     pub unsafe fn ToReprlOptions(ret: *mut ReprlChild_Options, this: *const Self, shm_name: *const string) {
         ReprlChild_Options::ctor(ret);
         let _options = rt::guard(ret);
@@ -264,7 +269,7 @@ impl TargetOptions {
                 t_1.live(),
             );
         }
-        vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1088_d28a5(
+        vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1091_d28a5(
             &raw mut (*ret).env,
             c"SHM_ID".as_ptr() as *const [i8; 7],
             shm_name,
@@ -278,7 +283,7 @@ impl TargetOptions {
         core::mem::forget(_options);
     }
 
-    // static
+    /// The variables a target inherits from this process (allowlist).
     pub unsafe fn InheritedEnvironment(ret: *mut vector_pair_string_string) {
         *ret = vector_pair_string_string::new();
         let _env = rt::guard(ret);
@@ -306,6 +311,8 @@ pub static TargetOptions_InheritedEnvironment_kInheritedVariables: rt::Const<[*c
 ]);
 
 impl TargetOptions {
+    /// The environment of a plain (non-REPRL) d8 run: the same allowlist as
+    /// ToReprlOptions plus extra_env, without SHM_ID.
     pub unsafe fn PlainEnvironment(ret: *mut vector_pair_string_string, this: *const Self) {
         Self::InheritedEnvironment(ret);
         let _env = rt::guard(ret);
@@ -332,17 +339,17 @@ impl TargetOptions {
     }
 }
 
-// Everything needed to start and talk to the target: the d8 binary, its
-// flags and environment, and the execution timeout. All commands that run
-// scripts share these flags:
-//
-//   --d8=PATH                 the instrumented d8 (or $REDLINE_D8)
-//   --d8-args="--a --b"       replaces the default d8 flags
-//   --d8-extra-args="--c"     appended to the (default or given) d8 flags
-//   --d8-env=K=V,K2=V2        extra environment variables for d8
-//   --timeout-ms=N            per-execution timeout (default 1000)
-//   --max-execs-before-respawn=N  respawn d8 after N executions (1000)
-//   --capture-output          capture d8 stdout/stderr (default true)
+/// Everything needed to start and talk to the target: the d8 binary, its
+/// flags and environment, and the execution timeout. All commands that run
+/// scripts share these flags:
+///
+///   --d8=PATH                 the instrumented d8 (or $REDLINE_D8)
+///   --d8-args="--a --b"       replaces the default d8 flags
+///   --d8-extra-args="--c"     appended to the (default or given) d8 flags
+///   --d8-env=K=V,K2=V2        extra environment variables for d8
+///   --timeout-ms=N            per-execution timeout (default 1000)
+///   --max-execs-before-respawn=N  respawn d8 after N executions (1000)
+///   --capture-output          capture d8 stdout/stderr (default true)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TargetOptions {
@@ -352,13 +359,13 @@ pub struct TargetOptions {
     pub timeout_us: usize,
     pub max_execs_before_respawn: i32,
     pub capture_output: bool,
-    // Edges to watch with hit count buckets, and whether to watch the
-    // optimized code region (coverage counters only, see exec/coverage.h).
+    /// Edges to watch with hit count buckets, and whether to watch the
+    /// optimized code region (coverage counters only, see exec/coverage.h).
     pub watch_edges: vector_BigO,
     pub watch_optimized: bool,
-    // If set, each new target process gets these flags before `args`
-    // (ReprlChild::Options::random_args). A fuzzing session sets it when the
-    // configuration has randomize_d8_flags.
+    /// If set, each new target process gets these flags before `args`
+    /// (ReprlChild::Options::random_args). A fuzzing session sets it when the
+    /// configuration has randomize_d8_flags.
     pub random_args: __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
 }
 

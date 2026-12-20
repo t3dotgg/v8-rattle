@@ -73,7 +73,7 @@ pub const kForegroundRegularPriority: TaskPriority = task_priority::kUserBlockin
 
 pub const kForegroundLowPriority: TaskPriority = task_priority::kUserVisible;
 
-// Returns true if memory discarding is requested and build config allows it.
+/// Returns true if memory discarding is requested and build config allows it.
 #[inline]
 pub unsafe fn ShouldDiscardMemory(free_memory_handling: FreeMemoryHandling) -> bool {
     Sweeper::CanDiscardMemory() && free_memory_handling == free_memory_handling::kReleaseMemory
@@ -373,7 +373,7 @@ impl ThreadSafeStack<*mut BasePage> {
         end: __wrap_iter<*mut *mut BasePage>,
     ) {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
-        vector_BasePage_ptr::__Cr_insert_T_T_T_539_c4e87(
+        vector_BasePage_ptr::__Cr_insert_T_T_T_542_c4e87(
             &raw mut (*this).vector_,
             __wrap_iter::<*const *mut BasePage>::new_T_56(vector_BasePage_ptr::end(&raw mut (*this).vector_)),
             begin,
@@ -425,9 +425,9 @@ impl SweepingState {
 #[derive(Clone, Copy)]
 pub struct SweepingState_SweptPageState {
     pub page: *mut BasePage,
-    // The list of unfinalized objects may be extremely big. To save on space,
-    // if cage is enabled, the list of unfinalized objects is stored inlined in
-    // HeapObjectHeader.
+    /// The list of unfinalized objects may be extremely big. To save on space,
+    /// if cage is enabled, the list of unfinalized objects is stored inlined in
+    /// HeapObjectHeader.
     pub unfinalized_objects_head: *mut HeapObjectHeader,
     pub cached_free_list: FreeList,
     pub unfinalized_free_list: __Cr_vector_Block_6f0df,
@@ -509,8 +509,8 @@ impl InlinedFinalizationBuilderBase_ResultType {
     }
 }
 
-// Builder that finalizes objects and defers freelist merging until sweeping is
-// done.
+/// Builder that finalizes objects and defers freelist merging until sweeping is
+/// done.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InlinedFinalizationBuilder_DiscardingFreeHandler {
@@ -650,7 +650,7 @@ impl InlinedFinalizationBuilder_RegularFreeHandler {
     }
 }
 
-// Builder that produces results for deferred processing.
+/// Builder that produces results for deferred processing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeferredFinalizationBuilder<FreeHandler> {
@@ -1217,11 +1217,11 @@ pub mod empty_page_handling {
     pub const kReturn: i32 = 1;
 }
 
-// SweepFinalizer is responsible for heap/space/page finalization. Finalization
-// is defined as a step following concurrent sweeping which:
-// - calls finalizers;
-// - returns (unmaps) empty pages;
-// - merges freelists to the space's freelist.
+/// SweepFinalizer is responsible for heap/space/page finalization. Finalization
+/// is defined as a step following concurrent sweeping which:
+/// - calls finalizers;
+/// - returns (unmaps) empty pages;
+/// - merges freelists to the space's freelist.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SweepFinalizer {
@@ -1229,8 +1229,8 @@ pub struct SweepFinalizer {
     pub stats_collector_: *mut StatsCollector,
     pub space_: *mut BaseSpace,
     pub unused_destroyed_normal_pages_: *mut usize,
-    // Largest consecutive block of memory. This is the largest free list entry
-    // for normal pages and the largest page size for large objects.
+    /// Largest consecutive block of memory. This is the largest free list entry
+    /// for normal pages and the largest page size for large objects.
     pub largest_consecutive_block_: usize,
     pub free_memory_handling_: FreeMemoryHandling,
     pub empty_page_handling_: EmptyPageHandling,
@@ -1257,7 +1257,7 @@ impl SweepFinalizer {
         }
     }
 
-    // Finalizes all space states, irrespective of deadlines and sizes.
+    /// Finalizes all space states, irrespective of deadlines and sizes.
     #[inline]
     pub unsafe fn Finalize(this: *mut Self, states: *mut SpaceStates) {
         for state in rt::each(SpaceStates::begin(states).__i_, SpaceStates::end(states).__i_) {
@@ -1281,9 +1281,9 @@ impl SweepFinalizer {
         }
     }
 
-    // Finalizes a given SweepingState with a deadline and size. Only returns
-    // true if a single memory block of at least `size` bytes was returned to the
-    // free list and false otherwise.
+    /// Finalizes a given SweepingState with a deadline and size. Only returns
+    /// true if a single memory block of at least `size` bytes was returned to the
+    /// free list and false otherwise.
     #[inline]
     pub unsafe fn FinalizeWithDeadlineAndSize(
         this: *mut Self,
@@ -1318,8 +1318,8 @@ impl SweepFinalizer {
         false
     }
 
-    // Finalizes a given SweepingState with a deadline. Returns false if the
-    // deadline exceeded and true if all pages are finalized.
+    /// Finalizes a given SweepingState with a deadline. Returns false if the
+    /// deadline exceeded and true if all pages are finalized.
     #[inline]
     pub unsafe fn FinalizeWithDeadline(
         this: *mut Self,
@@ -1398,6 +1398,8 @@ impl SweepFinalizer {
             __Cr_vector_Block_6f0df::__Cr_clear_b473f(&raw mut (*page_state).unfinalized_free_list);
             (*page_state).largest_new_free_list_entry = NormalPage::PayloadSize();
         }
+        // We either swept a non-empty page for which the space should already match
+        // or we swept an empty page for which the owner was changed.
         // Merge freelists without finalizers.
         let space_freelist =
             NormalPageSpace::free_list(NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(page)));
@@ -1459,8 +1461,8 @@ impl SweepFinalizer_FinalizePage_Lambda {
 pub struct MutatorThreadSweeper {
     pub platform_: *mut Platform,
     pub stats_collector_: *mut StatsCollector,
-    // Largest consecutive block of memory. This is the largest free list entry
-    // for normal pages and the largest page size for large objects.
+    /// Largest consecutive block of memory. This is the largest free list entry
+    /// for normal pages and the largest page size for large objects.
     pub largest_consecutive_block_: usize,
     pub space_: *mut BaseSpace,
     pub unused_destroyed_normal_pages_: *mut usize,
@@ -1526,8 +1528,8 @@ impl MutatorThreadSweeper {
         HeapVisitor::<Self>::internal_Traverse_BasePage_ref_f4884(this as *mut HeapVisitor<Self>, page);
     }
 
-    // Returns true if out of work. This implies that sweeping is done only if
-    // `sweeping_mode` is kAll.
+    /// Returns true if out of work. This implies that sweeping is done only if
+    /// `sweeping_mode` is kAll.
     #[inline]
     pub unsafe fn FinalizeAndSweepWithDeadline(
         this: *mut Self,
@@ -1773,7 +1775,7 @@ impl ConcurrentSweepTask {
         }) as usize
     }
 
-    // Returns true if sweeping completed, or false if it yielded.
+    /// Returns true if sweeping completed, or false if it yielded.
     #[inline]
     pub unsafe fn SweepStateOrYield(this: *mut Self, delegate: *mut JobDelegate, state: *mut SweepingState) -> bool {
         (*this).current_sweeping_state_ = state;
@@ -1850,17 +1852,17 @@ impl ConcurrentSweepTask {
     }
 }
 
-// This visitor starts sweeping.
-//
-// Normal spaces:
-// - Clears free lists.
-// - Moves all pages to local state (SpaceStates).
-// - ASAN: Poisons all unmarked object payloads.
-//
-// Large spaces:
-// - Directly sweeps live objects and returns pages to the space.
-// - Moves dead objects to local state (SpaceStates).
-// - ASAN: Poisons all unmarked object payloads.
+/// This visitor starts sweeping.
+///
+/// Normal spaces:
+/// - Clears free lists.
+/// - Moves all pages to local state (SpaceStates).
+/// - ASAN: Poisons all unmarked object payloads.
+///
+/// Large spaces:
+/// - Directly sweeps live objects and returns pages to the space.
+/// - Moves dead objects to local state (SpaceStates).
+/// - ASAN: Poisons all unmarked object payloads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrepareForSweepVisitor {
@@ -1994,17 +1996,17 @@ pub struct Sweeper_SweeperImpl {
     pub page_pool_: *mut NormalPageMemoryPool,
     pub stats_collector_: *mut StatsCollector,
     pub space_states_: SpaceStates,
-    // States for empty normal pages. These pages do have a space as owner which
-    // is updated as soon as the page is reused for a specific space.
+    /// States for empty normal pages. These pages do have a space as owner which
+    /// is updated as soon as the page is reused for a specific space.
     pub empty_normal_pages_: SweepingState,
-    // States for empty large pages.
-    // TODO(372512096): This can be further split into LO pages that are less than
-    // a regular page size and those that are multiple, where larger sizes can
-    // contribute to `unused_destroyed_normal_pages_`.
+    /// States for empty large pages.
+    /// TODO(372512096): This can be further split into LO pages that are less than
+    /// a regular page size and those that are multiple, where larger sizes can
+    /// contribute to `unused_destroyed_normal_pages_`.
     pub empty_large_pages_: SweepingState,
-    // Number of pages that have been destroyed and have not been reused by the
-    // allocator yet. We assume that returning early on
-    // SweepForAllocationIfRunning() causes such pages to be picked up.
+    /// Number of pages that have been destroyed and have not been reused by the
+    /// allocator yet. We assume that returning early on
+    /// SweepForAllocationIfRunning() causes such pages to be picked up.
     pub unused_destroyed_normal_pages_: usize,
     pub platform_: *mut Platform,
     pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
@@ -2014,14 +2016,14 @@ pub struct Sweeper_SweeperImpl {
     pub incremental_sweeper_low_priority_handle_: SingleThreadedHandle,
     pub concurrent_sweeper_handle_: unique_ptr_JobHandle,
     pub mutator_thread_sweeping_observers_: vector_064c,
-    // Indicates whether a low priority task has been invoked since the last
-    // scheduling of an incremental task.
+    /// Indicates whether a low priority task has been invoked since the last
+    /// scheduling of an incremental task.
     pub low_priority_task_ran_: bool,
-    // Indicates whether the sweeping phase is in progress.
+    /// Indicates whether the sweeping phase is in progress.
     pub is_in_progress_: bool,
     pub notify_done_pending_: bool,
-    // Indicates whether whether the sweeper (or its finalization) is currently
-    // running on the main thread.
+    /// Indicates whether whether the sweeper (or its finalization) is currently
+    /// running on the main thread.
     pub is_sweeping_on_mutator_thread_: bool,
 }
 
@@ -2092,6 +2094,7 @@ impl Sweeper_SweeperImpl {
                 ))
                 .0,
             );
+            // Having a low priority runner implies having a regular runner as well.
             rt::check!(
                 (*this).low_priority_foreground_task_runner_.get().is_null()
                     || !(*this).foreground_task_runner_.get().is_null(),
@@ -2494,6 +2497,9 @@ impl Sweeper_SweeperImpl {
         {
             return;
         }
+        // At this point we know that the concurrent sweeping task has run
+        // out-of-work: all pages are swept. The main thread still needs to finalize
+        // swept pages.
         if any_of_a666(
             SpaceStates::begin(&raw mut (*this).space_states_),
             SpaceStates::end(&raw mut (*this).space_states_),
@@ -2759,7 +2765,7 @@ impl Sweeper_SweeperImpl_MutatorThreadSweepingScope {
 pub struct Sweeper_SweeperImpl_IncrementalSweepTask {
     pub base: Task,
     pub sweeper_: *mut Sweeper_SweeperImpl,
-    // TODO(chromium:1056170): Change to CancelableTask.
+    /// TODO(chromium:1056170): Change to CancelableTask.
     pub handle_: SingleThreadedHandle,
     pub priority_: TaskPriority,
 }
@@ -2858,8 +2864,12 @@ impl Sweeper_SweeperImpl_IncrementalSweepTask {
 
 pub type Sweeper_SweeperImpl_SweepResult = i32;
 pub mod sweeper_sweeper_impl_sweep_result {
+    /// Sweeping is fully done.
     pub const kFullyDone: i32 = 0;
+    /// Sweeping is still in progress.
     pub const kInProgress: i32 = 1;
+    /// Sweeping on the main thread is done but concurrent sweepers are still
+    /// making progress. This may be temporary.
     pub const kMainThreadDoneConcurrentInProgress: i32 = 2;
 }
 
@@ -2868,8 +2878,8 @@ impl Sweeper_SweeperImpl {
 
     pub const kDelayWhileConcurrentSweepingMakesProgress: TimeDelta = TimeDelta { delta_: 5000 };
 
-    // We use a small delay here to allow lower priority tasks to interrupt
-    // sweeping and take over.
+    /// We use a small delay here to allow lower priority tasks to interrupt
+    /// sweeping and take over.
     pub const kDelayForRegularPrioritySweeping: TimeDelta = TimeDelta { delta_: 1000 };
 
     #[inline]
@@ -2994,6 +3004,9 @@ impl Sweeper_SweeperImpl {
 
     #[inline]
     pub unsafe fn SynchronizeAndFinalizeConcurrentAndIncrementalSweeping(this: *mut Self) {
+        // The precondition for this call is that actual sweeping is done. So all
+        // that's left is potentially invoking finalizers.
+
         Self::CancelAllSweepingTasks(this);
         let mut finalizer = SweepFinalizer::new(
             (*this).platform_,
@@ -3017,10 +3030,16 @@ impl Sweeper {
 
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_SweeperImpl::__Cr_dtor_e1256(&raw mut (*this).impl_); }
 
+    /// Starts sweeping. Assumes that the heap holds no linear allocation buffers.
+    /// Will not finish sweeping in case SweepingConfig::sweeping_type is
+    /// SweepingType::kAtomic but rely on the caller to finish sweeping
+    /// immediately.
     pub unsafe fn Start(this: *mut Self, config: SweepingConfig) {
         Sweeper_SweeperImpl::Start((*this).impl_.op_arrow(), config);
     }
 
+    /// Returns true when sweeping was finished and false if it was not running or
+    /// couldn't be finished due to being a recursive sweep call.
     pub unsafe fn FinishIfRunning(this: *mut Self) -> bool {
         Sweeper_SweeperImpl::FinishIfRunning((*this).impl_.op_arrow())
     }
@@ -3033,6 +3052,9 @@ impl Sweeper {
         Sweeper_SweeperImpl::WaitForConcurrentSweepingForTesting((*this).impl_.op_arrow());
     }
 
+    /// SweepForAllocationIfRunning sweeps the given `space` until a slot that can
+    /// fit an allocation of `min_wanted_size` bytes is found. Returns true if a
+    /// slot was found. Aborts after `max_duration`.
     pub unsafe fn SweepForAllocationIfRunning(
         this: *mut Self,
         space: *mut BaseSpace,
@@ -3050,6 +3072,7 @@ impl Sweeper {
         Sweeper_SweeperImpl::IsSweepingInProgress((*this).impl_.op_arrow())
     }
 
+    /// Assist with sweeping. Returns true if sweeping is done.
     pub unsafe fn PerformSweepOnMutatorThread(
         this: *mut Self,
         max_duration: TimeDelta,

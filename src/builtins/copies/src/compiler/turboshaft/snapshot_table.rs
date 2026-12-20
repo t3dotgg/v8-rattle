@@ -54,6 +54,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.

@@ -11,6 +11,8 @@
 #[cfg(feature = "unittests")]
 use crate::imports::expf;
 
+// exp
+
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn exp(__x: f32) -> f32 { expf(__x) }

@@ -19,7 +19,9 @@
 
 use crate::lib::x86_64_linux_gnu::bits::socket::sockaddr;
 
-// Structure to contain information about address of a service provider.
+// Extension from POSIX.1:2001.
+
+/// Structure to contain information about address of a service provider.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct addrinfo {

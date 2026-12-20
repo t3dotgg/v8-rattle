@@ -139,6 +139,9 @@ impl DataViewLoweringReducer<MachineLoweringReducer_d739> {
                 iteration = iteration.wrapping_add(1);
             }
         }
+        // We need to keep the {object} (either the JSArrayBuffer or the JSDataView)
+        // alive so that the GC will not release the JSArrayBuffer (if there's any)
+        // as long as we are still operating on it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Retain_V_Object_a5cda(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this))
                 .base_GraphVisitor_cc5f
@@ -214,6 +217,9 @@ impl DataViewLoweringReducer<MachineLoweringReducer_d739> {
         }
         let memory_rep = MemoryRepresentation::FromMachineType(machine_type);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_a8e5c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, storage.base, OptionalOpIndex::new_OpIndex(index.base), VariableReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::GetVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base, value_to_store), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::MaybeUnaligned(memory_rep)), memory_rep, kNoWriteBarrier, 0, 0, false, kTrustedPointerNullTag);
+        // We need to keep the {object} (either the JSArrayBuffer or the JSDataView)
+        // alive so that the GC will not release the JSArrayBuffer (if there's any)
+        // as long as we are still operating on it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Retain_V_Object_a5cda(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this))
                 .base_GraphVisitor_cc5f
@@ -335,6 +341,9 @@ impl DataViewLoweringReducer<VariableReducer<EmitProjectionReducer_a479>> {
                 iteration = iteration.wrapping_add(1);
             }
         }
+        // We need to keep the {object} (either the JSArrayBuffer or the JSDataView)
+        // alive so that the GC will not release the JSArrayBuffer (if there's any)
+        // as long as we are still operating on it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Retain_V_Object_a75c1(
             &raw mut (*Self::Asm::<Assembler_9a5c>(this)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base,
             object,
@@ -399,6 +408,9 @@ impl DataViewLoweringReducer<VariableReducer<EmitProjectionReducer_a479>> {
         }
         let memory_rep = MemoryRepresentation::FromMachineType(machine_type);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_61d2e(&raw mut (*Self::Asm::<Assembler_9a5c>(this)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, storage.base, OptionalOpIndex::new_OpIndex(index.base), VariableReducer::<EmitProjectionReducer_a479>::GetVariable(&raw mut (*Self::Asm::<Assembler_9a5c>(this)).base_SelectLoweringReducer_49ed.base.base, value_to_store), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::MaybeUnaligned(memory_rep)), memory_rep, kNoWriteBarrier, 0, 0, false, kTrustedPointerNullTag);
+        // We need to keep the {object} (either the JSArrayBuffer or the JSDataView)
+        // alive so that the GC will not release the JSArrayBuffer (if there's any)
+        // as long as we are still operating on it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Retain_V_Object_a75c1(
             &raw mut (*Self::Asm::<Assembler_9a5c>(this)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base,
             object,

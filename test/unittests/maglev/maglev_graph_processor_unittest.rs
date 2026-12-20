@@ -1142,6 +1142,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
                 return;
             }
         }
+        // PreProcessGraph should run First then Second.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_string_ref::<23>(
@@ -1196,6 +1197,7 @@ impl MaglevGraphProcessorTest_GraphBackwardMultiProcessorOrder_Test {
                 }
             }
         }
+        // PostProcessGraph should run Second then First (reverse order).
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_string_ref::<25>(
@@ -1703,6 +1705,8 @@ impl MaglevGraphProcessorTest_SubgraphBufferStashingNodesFromBefore_Test_TestBod
                 let _nested_sg = rt::guard(nested_sg);
             }
         }
+        // Destruction of empty top-level Subgraph leaves block->nodes()
+        // unmutated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1874,6 +1878,7 @@ impl MaglevGraphProcessorTest_SubgraphBufferStashingNestedParentAndChild_Test_Te
                 );
             }
         }
+        // Non-empty subgraphs recorded pending splices cleanly.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MaglevReducer_MaglevGraphOptimizer::HasPendingSplice(
@@ -2058,6 +2063,8 @@ impl MaglevGraphProcessorTest_SubgraphEmptyTopLevelWithNestedNonEmpty_Test_TestB
                 );
             }
         }
+        // Destruction of top_sg restored outer node buffer and flushed it
+        // during splice creation.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -2256,6 +2263,7 @@ impl MaglevGraphProcessorTest_SubgraphAbruptExit_Test_TestBody_Lambda {
             MaglevReducer_MaglevGraphOptimizer::FlushNodesToBlock(reducer);
             MaglevReducer_MaglevGraphOptimizer::set_current_block(reducer, std::ptr::null_mut::<BasicBlock>());
         }
+        // Destructor of abrupt exit subgraph completes cleanly.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<BasicBlock>(

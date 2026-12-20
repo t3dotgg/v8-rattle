@@ -8,7 +8,7 @@ use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::interpreter::bytecode_register::{Register, RegisterList};
 use crate::src::interpreter::bytecode_register_optimizer::BytecodeRegisterOptimizer;
 
-// A class that allows the allocation of contiguous temporary registers.
+/// A class that allows the allocation of contiguous temporary registers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterAllocator {
@@ -17,7 +17,7 @@ pub struct BytecodeRegisterAllocator {
     pub observer_: *mut BytecodeRegisterAllocator_Observer,
 }
 
-// Enables observation of register allocation and free events.
+/// Enables observation of register allocation and free events.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterAllocator_Observer_vtable {
@@ -73,7 +73,7 @@ impl BytecodeRegisterAllocator {
         }
     }
 
-    // Returns a new register.
+    /// Returns a new register.
     #[inline]
     pub unsafe fn NewRegister(this: *mut Self) -> Register {
         let v_1 = (*this).next_register_index_;
@@ -86,7 +86,7 @@ impl BytecodeRegisterAllocator {
         reg
     }
 
-    // Returns a consecutive list of |count| new registers.
+    /// Returns a consecutive list of |count| new registers.
     #[inline]
     pub unsafe fn NewRegisterList(this: *mut Self, count: i32) -> RegisterList {
         let reg_list = RegisterList::new_i32((*this).next_register_index_, count);
@@ -101,28 +101,31 @@ impl BytecodeRegisterAllocator {
         reg_list
     }
 
-    // Returns a growable register list.
+    /// Returns a growable register list.
     #[inline]
     pub unsafe fn NewGrowableRegisterList(this: *mut Self) -> RegisterList {
         let reg_list = RegisterList::new_i32((*this).next_register_index_, 0);
         reg_list
     }
 
-    // Appends a new register to |reg_list| increasing it's count by one and
-    // returning the register added.
-    //
-    // Note: no other new registers must be currently allocated since the register
-    // list was originally allocated.
+    /// Appends a new register to |reg_list| increasing it's count by one and
+    /// returning the register added.
+    ///
+    /// Note: no other new registers must be currently allocated since the register
+    /// list was originally allocated.
     #[inline]
     pub unsafe fn GrowRegisterList(this: *mut Self, reg_list: *mut RegisterList) -> Register {
         let reg = Self::NewRegister(this);
         RegisterList::IncrementRegisterCount(reg_list);
+        // If the following CHECK fails then a register was allocated (and not
+        // freed) between the creation of the RegisterList and this call to add a
+        // Register.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(reg.index(), (*reg_list).last_register().index());
         rt::check!(_cmp, V8_Fatal, c"reg.index() == reg_list->last_register().index()");
         reg
     }
 
-    // Release all registers above |register_index|.
+    /// Release all registers above |register_index|.
     #[inline]
     pub unsafe fn ReleaseRegisters(this: *mut Self, register_index: i32) {
         let count = (*this).next_register_index_.wrapping_sub(register_index);
@@ -135,7 +138,7 @@ impl BytecodeRegisterAllocator {
         }
     }
 
-    // Release last allocated register
+    /// Release last allocated register
     #[inline]
     pub unsafe fn ReleaseRegister(this: *mut Self, reg: Register) {
         if !(*this).observer_.is_null() {
@@ -144,13 +147,13 @@ impl BytecodeRegisterAllocator {
         (*this).next_register_index_ = (*this).next_register_index_.wrapping_sub(1);
     }
 
-    // Returns true if the register |reg| is a live register.
+    /// Returns true if the register |reg| is a live register.
     #[inline]
     pub unsafe fn RegisterIsLive(this: *const Self, reg: Register) -> bool {
         reg.index() < (*this).next_register_index_
     }
 
-    // Returns a register list for all currently live registers.
+    /// Returns a register list for all currently live registers.
     #[inline]
     pub unsafe fn AllLiveRegisters(this: *const Self) -> RegisterList {
         RegisterList::new_i32(0, Self::next_register_index(this))

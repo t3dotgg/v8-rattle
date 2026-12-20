@@ -112,6 +112,17 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw
 use rt::offset_of;
 
 impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    // ===========================================================================
+    // Visiting strong and weak pointers =========================================
+    // ===========================================================================
+
+    /// Marks the object  and pushes it on the marking work list. The `host` is
+    /// used for the reference summarizer to valide that the heap snapshot is in
+    /// sync with the marker.
     #[inline(always)]
     pub unsafe fn MarkObject(
         this: *mut Self,
@@ -131,7 +142,6 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         )
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn IsTrivialWeakReferenceValue(host: Tagged_HeapObject, heap_object: Tagged_HeapObject) -> bool {
         !IsMap_Tagged_HeapObject(heap_object)
@@ -247,6 +257,9 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             return;
         }
         JSDispatchTable::Mark(jdt, handle);
+        // The code objects referenced from a dispatch table entry are treated as weak
+        // references for the purpose of bytecode/baseline flushing, so they are not
+        // marked here. See also VisitJSFunction below.
     }
 
     pub unsafe fn VisitJSDispatchTableEntry_Tagged_InstructionStream(
@@ -317,6 +330,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         IsBytecodeArray_Tagged_HeapObject(data.base)
     }
 
+    /// Methods needed for supporting code flushing.
     pub unsafe fn ShouldFlushCode(
         this: *const Self,
         sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
@@ -404,6 +418,8 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         start: CompressedObjectSlot,
         end: CompressedObjectSlot,
     ) {
+        // Weak list pointers should be ignored during marking. The lists are
+        // reconstructed after GC.
     }
 }
 
@@ -579,7 +595,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         );
     }
 
-    // method template arguments
+    /// method template arguments
     pub unsafe fn internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_93635(
         this: *mut Self,
         host: Tagged_HeapObject,
@@ -673,7 +689,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         }
     }
 
-    // method template arguments
+    /// method template arguments
     #[inline(always)]
     pub unsafe fn internal_VisitPointersImpl_CompressedMaybeObjectSlot_Tagged_HeapObject_CompressedMaybeObjectSlot_Com_ae0b1(
         this: *mut Self,
@@ -790,7 +806,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         }
     }
 
-    // method template arguments
+    /// method template arguments
     #[inline(always)]
     pub unsafe fn internal_VisitStrongPointerImpl_InstructionStreamSlot_Tagged_HeapObject_InstructionStreamSlot_185_beb13(
         this: *mut Self,
@@ -904,6 +920,10 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         );
     }
 
+    // ===========================================================================
+    // Object participating in bytecode flushing =================================
+    // ===========================================================================
+
     #[inline(always)]
     pub unsafe fn internal_VisitJSFunction_Tagged_Map_Tagged_JSFunction_MaybeObjectSize_fa8ca(
         this: *mut Self,
@@ -937,6 +957,11 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         // also include cases where there is old bytecode even when there is no
         // baseline code and remove this check here.
         if IsByteCodeFlushingEnabled((*this).code_flush_mode_) {
+            // At this point the JSFunction is fully initialized which is guaranteed by
+            // the marking protocol. However, due to deserialization we may observe
+            // fields still as `Smi::uninitialized_deserialization_value()` which is not
+            // a valid bailout condition for the `TrustedCast()`.
+
             // The SFI itself is synchronized via acq/rel pair here.
             let maybe_sfi = Tagged_Object::new_TaggedImpl_1_usize(
                 TaggedMember_SharedFunctionInfo::internal_Acquire_Load_const_00ee9(
@@ -998,6 +1023,9 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
             Self::MakeOlder(this, shared_info);
         }
         if !can_flush_bytecode || !Self::ShouldFlushCode(this, shared_info) {
+            // If the SharedFunctionInfo doesn't have old bytecode visit the function
+            // data strongly.
+
             Self::VisitTrustedPointer(
                 this,
                 shared_info.base,
@@ -1017,6 +1045,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                 ),
             );
         } else if !IsByteCodeFlushingEnabled((*this).code_flush_mode_) {
+            // If bytecode flushing is disabled but baseline code flushing is enabled
+            // then we have to visit the bytecode but not the baseline code.
             let baseline_code = SharedFunctionInfo::baseline_code(shared_info.op_arrow(), kAcquireLoad);
             // Visit the bytecode hanging off baseline code.
             Self::internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedPointerSlot_57fc5(
@@ -1043,6 +1073,10 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         }
         HeapVisitor::<ConcurrentMarkingVisitor>::internal_VisitSharedFunctionInfo_Tagged_Map_Tagged_SharedFunctionInfo_MaybeObjec_59487(this as *mut HeapVisitor<ConcurrentMarkingVisitor>, map, shared_info, maybe_object_size)
     }
+
+    // ===========================================================================
+    // Fixed arrays that need incremental processing =============================
+    // ===========================================================================
 
     #[inline(always)]
     pub unsafe fn internal_VisitFixedArrayWithProgressTracker_Tagged_Map_Tagged_FixedArray_MarkingProgressTra_66d42(
@@ -1143,6 +1177,10 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         }
     }
 
+    // ===========================================================================
+    // Weak JavaScript objects ===================================================
+    // ===========================================================================
+
     #[inline(always)]
     pub unsafe fn internal_VisitEphemeronHashTable_Tagged_Map_Tagged_EphemeronHashTable_MaybeObjec_7c4e1(
         this: *mut Self,
@@ -1189,6 +1227,9 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                     table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i) as u32,
                 );
+                // Objects in the shared heap are prohibited from being used as keys in
+                // WeakMaps and WeakSets and therefore cannot be ephemeron keys. See also
+                // MarkCompactCollector::ProcessEphemeron.
                 if MarkingHelper::IsMarkedOrAlwaysLive_MarkingState(
                     (*this).heap_,
                     FullMarkingVisitorBase::<ConcurrentMarkingVisitor>::marking_state(HeapVisitor::<
@@ -1373,6 +1414,10 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         )
     }
 
+    // ===========================================================================
+    // Custom weakness in descriptor arrays and transition arrays ================
+    // ===========================================================================
+
     #[inline(always)]
     pub unsafe fn internal_VisitDescriptorArray_Tagged_Map_Tagged_DescriptorArray_MaybeObjectSi_92033(
         this: *mut Self,
@@ -1482,7 +1527,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         this
     }
 
-    // ObjectVisitor overrides.
+    /// ObjectVisitor overrides.
     #[inline]
     pub unsafe fn internal_VisitMapPointer_Tagged_HeapObject_18680(this: *mut Self, host: Tagged_HeapObject) {
         let map = HeapObject::map(host.op_arrow());
@@ -2142,6 +2187,11 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
         // also include cases where there is old bytecode even when there is no
         // baseline code and remove this check here.
         if IsByteCodeFlushingEnabled((*this).code_flush_mode_) {
+            // At this point the JSFunction is fully initialized which is guaranteed by
+            // the marking protocol. However, due to deserialization we may observe
+            // fields still as `Smi::uninitialized_deserialization_value()` which is not
+            // a valid bailout condition for the `TrustedCast()`.
+
             // The SFI itself is synchronized via acq/rel pair here.
             let maybe_sfi = Tagged_Object::new_TaggedImpl_1_usize(
                 TaggedMember_SharedFunctionInfo::internal_Acquire_Load_const_00ee9(
@@ -2208,6 +2258,9 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
             Self::MakeOlder(this, shared_info);
         }
         if !can_flush_bytecode || !Self::ShouldFlushCode(this, shared_info) {
+            // If the SharedFunctionInfo doesn't have old bytecode visit the function
+            // data strongly.
+
             Self::VisitTrustedPointer(
                 this,
                 shared_info.base,
@@ -2227,6 +2280,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                 ),
             );
         } else if !IsByteCodeFlushingEnabled((*this).code_flush_mode_) {
+            // If bytecode flushing is disabled but baseline code flushing is enabled
+            // then we have to visit the bytecode but not the baseline code.
             let baseline_code = SharedFunctionInfo::baseline_code(shared_info.op_arrow(), kAcquireLoad);
             // Visit the bytecode hanging off baseline code.
             Self::internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedPointerSlot_77a5f(
@@ -2393,6 +2448,9 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                     table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i) as u32,
                 );
+                // Objects in the shared heap are prohibited from being used as keys in
+                // WeakMaps and WeakSets and therefore cannot be ephemeron keys. See also
+                // MarkCompactCollector::ProcessEphemeron.
                 if MarkingHelper::IsMarkedOrAlwaysLive_MarkingState(
                     (*this).heap_,
                     FullMarkingVisitorBase::<MainMarkingVisitor>::marking_state(
@@ -2832,6 +2890,8 @@ impl<ConcreteVisitor: Copy> FullMarkingVisitorBase<ConcreteVisitor> {
     pub unsafe fn MarkPointerTableEntry(this: *mut Self, host: Tagged_HeapObject, slot: TrustedPointerSlot) {
         let tag_range = slot.tag_range();
         let handle = slot.Relaxed_LoadHandle();
+        // We must not see an uninitialized 'self' indirect pointer as we might
+        // otherwise fail to mark the table entry as alive.
         let use_shared_table = IsSharedTrustedPointerType(tag_range);
         let table: *mut TrustedPointerTable = if use_shared_table {
             (*this).base.shared_trusted_pointer_table_
@@ -2853,24 +2913,24 @@ impl<ConcreteVisitor: Copy> FullMarkingVisitorBase<ConcreteVisitor> {
     pub unsafe fn marking_state(this: *const Self) -> *mut MarkingState { (*this).marking_state_ }
 }
 
-// The base class for all marking visitors (main and concurrent marking) but
-// also for e.g. the reference summarizer. It implements marking logic with
-// support for bytecode flushing, embedder tracing and weak references.
-//
-// Derived classes are expected to provide the following methods:
-// - CanUpdateValuesInHeap
-// - AddStrongReferenceForReferenceSummarizer
-// - AddWeakReferenceForReferenceSummarizer
-// - marking_state
-// - MarkPointerTableEntry
-// - RecordSlot
-// - RecordRelocSlot
-//
-// These methods capture the difference between the different visitor
-// implementations. For example, the concurrent visitor has to use the locking
-// for string types that can be transitioned to other types on the main thread
-// concurrently. On the other hand, the reference summarizer is not supposed to
-// write into heap objects.
+/// The base class for all marking visitors (main and concurrent marking) but
+/// also for e.g. the reference summarizer. It implements marking logic with
+/// support for bytecode flushing, embedder tracing and weak references.
+///
+/// Derived classes are expected to provide the following methods:
+/// - CanUpdateValuesInHeap
+/// - AddStrongReferenceForReferenceSummarizer
+/// - AddWeakReferenceForReferenceSummarizer
+/// - marking_state
+/// - MarkPointerTableEntry
+/// - RecordSlot
+/// - RecordRelocSlot
+///
+/// These methods capture the difference between the different visitor
+/// implementations. For example, the concurrent visitor has to use the locking
+/// for string types that can be transitioned to other types on the main thread
+/// concurrently. On the other hand, the reference summarizer is not supposed to
+/// write into heap objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingVisitorBase<ConcreteVisitor> {
@@ -3137,9 +3197,9 @@ pub static MarkingVisitorBase_MainMarkingVisitor_VTABLE: rt::Const<(
     },
 },));
 
-// This is the common base class for main and concurrent full marking visitors.
-// Derived class are expected to provide the same methods as for
-// MarkingVisitorBase except for those defined in this class.
+/// This is the common base class for main and concurrent full marking visitors.
+/// Derived class are expected to provide the same methods as for
+/// MarkingVisitorBase except for those defined in this class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FullMarkingVisitorBase<ConcreteVisitor> {

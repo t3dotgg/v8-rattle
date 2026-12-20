@@ -182,12 +182,12 @@ impl ConsoleHelper {
         V8InspectorImpl::sessionById((*this).m_inspector, Self::groupId(this), sessionId)
     }
 
-    // Returns the console message storage for the current context group, or
-    // nullptr if the current context is not (or no longer) associated with any
-    // context group. The latter can happen for example when user JavaScript
-    // (i.e. a `toString()` method on a label argument) causes the embedder to
-    // destroy the current context. In that case we must not create a storage
-    // for the (invalid) context group 0, since that would never be cleaned up.
+    /// Returns the console message storage for the current context group, or
+    /// nullptr if the current context is not (or no longer) associated with any
+    /// context group. The latter can happen for example when user JavaScript
+    /// (i.e. a `toString()` method on a label argument) causes the embedder to
+    /// destroy the current context. In that case we must not create a storage
+    /// for the (invalid) context group 0, since that would never be cleaned up.
     #[inline]
     pub unsafe fn consoleMessageStorage(this: *mut Self) -> *mut V8ConsoleMessageStorage {
         let contextGroupId = Self::groupId(this);
@@ -357,9 +357,9 @@ impl ConsoleHelper {
         );
     }
 
-    // Returns the first argument converted to a string, or "default" if the
-    // first argument is missing or undefined. Returns an empty MaybeLocal if
-    // the conversion throws an exception or terminates execution.
+    /// Returns the first argument converted to a string, or "default" if the
+    /// first argument is missing or undefined. Returns an empty MaybeLocal if
+    /// the conversion throws an exception or terminates execution.
     #[inline]
     pub unsafe fn firstArgToString(this: *mut Self) -> MaybeLocal<String_> {
         if ConsoleCallArguments::Length((*this).m_info) > 0 {
@@ -1025,6 +1025,8 @@ impl V8Console {
         );
     }
 
+    /// TODO(foolip): There is no spec for the Memory Info API, see blink-dev:
+    /// https://groups.google.com/a/chromium.org/d/msg/blink-dev/g5YRCGpC9vs/b4OJz71NmPwJ
     pub unsafe fn memoryGetterCallback(this: *mut Self, info: *const FunctionCallbackInfo<Value>) {
         let mut memoryValue = Local::<Value>::new();
         let this_1 = V8InspectorImpl::client((*this).m_inspector);
@@ -1050,7 +1052,11 @@ impl V8Console {
         );
     }
 
-    pub unsafe fn memorySetterCallback(this: *mut Self, info: *const FunctionCallbackInfo<Value>) {}
+    pub unsafe fn memorySetterCallback(this: *mut Self, info: *const FunctionCallbackInfo<Value>) {
+        // We can't make the attribute readonly as it breaks existing code that relies
+        // on being able to assign to console.memory in strict mode. Instead, the
+        // setter just ignores the passed value.  http://crbug.com/468611
+    }
 
     pub unsafe fn createTask(this: *mut Self, info: *const FunctionCallbackInfo<Value>) {
         let mut isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
@@ -1099,7 +1105,7 @@ impl V8Console {
         );
         let _nameArgument = rt::guard(nameArgument);
         let taskName = StringView::new_u16_ptr(String16::characters16(nameArgument), String16::length(nameArgument));
-        V8InspectorImpl::asyncTaskScheduled((*this).m_inspector, taskName, taskId, true);
+        V8InspectorImpl::asyncTaskScheduled((*this).m_inspector, taskName, taskId, /* recurring */ true);
         ReturnValue::<Value>::Set_T::<Object>(
             &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
@@ -1108,6 +1114,9 @@ impl V8Console {
         );
     }
 
+    /// Lazily creates m_taskTemplate and returns a local handle to it.
+    /// We can't create the template upfront as to not be part of Chromium's
+    /// context snapshot.
     pub unsafe fn taskTemplate(this: *mut Self) -> Local<ObjectTemplate> {
         let isolate = V8InspectorImpl::isolate((*this).m_inspector);
         if !(*this).m_taskTemplate.base.base.base.IsEmpty() {
@@ -1253,6 +1262,7 @@ impl V8Console {
         Visitor::Trace_172::<ObjectTemplate>(visitor, &raw const (*this).m_taskTemplate);
     }
 
+    /// CommandLineAPI
     pub unsafe fn keysCallback(this: *mut Self, info: *const FunctionCallbackInfo<Value>, sessionId: i32) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -2223,11 +2233,17 @@ impl V8Console_CommandLineAPIScope {
     }
 }
 
+/// "get"-ting these functions from the global proxy is considered a side-effect.
+/// Otherwise, malicious sites could stash references to these functions through
+/// previews / ValueMirror and use them across origin isolation.
 pub static UnsafeCommandLineAPIFns_object: rt::Global<LeakyObject<set_string_view, 24>> = rt::Global::zeroed();
 
 pub static UnsafeCommandLineAPIFns_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn UnsafeCommandLineAPIFns() -> *mut set_string_view {
+    // "get"-ting these functions from the global proxy is considered a side-effect.
+    // Otherwise, malicious sites could stash references to these functions through
+    // previews / ValueMirror and use them across origin isolation.
     if UnsafeCommandLineAPIFns_object_guard.begin() {
         LeakyObject::<set_string_view, 24>::ctor_initializer_list_string_view(
             UnsafeCommandLineAPIFns_object.p(),
@@ -2470,8 +2486,8 @@ impl V8Console_CommandLineAPIScope {
     }
 }
 
-// Console API
-// https://console.spec.whatwg.org/#console-namespace
+/// Console API
+/// https://console.spec.whatwg.org/#console-namespace
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8Console_vtable {
@@ -2507,9 +2523,9 @@ pub struct V8Console_vtable {
 pub struct V8Console {
     pub base: ConsoleDelegate,
     pub m_inspector: *mut V8InspectorImpl,
-    // We cache the task template for the async stack tagging API for faster
-    // instantiation. Use `taskTemplate()` to retrieve the lazily created
-    // template.
+    /// We cache the task template for the async stack tagging API for faster
+    /// instantiation. Use `taskTemplate()` to retrieve the lazily created
+    /// template.
     pub m_taskTemplate: TracedReference<ObjectTemplate>,
 }
 
@@ -3202,38 +3218,38 @@ impl V8Console {
     }
 }
 
-// *
-// Each JS task object created via `console.createTask` has a corresponding
-// `TaskInfo` object on the C++ side (in a 1:1 relationship).
-//
-// `TaskInfo` is an Oilpan object wrapped in the JS task object.
-//
-// `TaskInfo` holds all the necessary information we need to properly cancel
-// the corresponding async task when the JS task object gets GC'ed and its
-// destructor runs.
+/// *
+/// Each JS task object created via `console.createTask` has a corresponding
+/// `TaskInfo` object on the C++ side (in a 1:1 relationship).
+///
+/// `TaskInfo` is an Oilpan object wrapped in the JS task object.
+///
+/// `TaskInfo` holds all the necessary information we need to properly cancel
+/// the corresponding async task when the JS task object gets GC'ed and its
+/// destructor runs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaskInfo {
     pub base: Object_Wrappable,
-    // We store an off-heap pointer to the isolate so we can safely look up the
-    // inspector during ~TaskInfo() via v8::debug::GetInspector(m_isolate).
-    // Dereferencing m_console during sweeping is prohibited by Oilpan rules
-    // since V8Console is an on-heap object that might have already been swept.
-    // Furthermore, GetInspector provides robust protection against teardown
-    // races: if the inspector shuts down before TaskInfo is destructed, V8
-    // automatically clears the isolate's inspector pointer, ensuring
-    // GetInspector safely returns nullptr.
+    /// We store an off-heap pointer to the isolate so we can safely look up the
+    /// inspector during ~TaskInfo() via v8::debug::GetInspector(m_isolate).
+    /// Dereferencing m_console during sweeping is prohibited by Oilpan rules
+    /// since V8Console is an on-heap object that might have already been swept.
+    /// Furthermore, GetInspector provides robust protection against teardown
+    /// races: if the inspector shuts down before TaskInfo is destructed, V8
+    /// automatically clears the isolate's inspector pointer, ensuring
+    /// GetInspector safely returns nullptr.
     pub m_isolate: *mut Isolate,
     pub m_console: BasicMember_V8Console_93c9,
-    // Task IDs must be unique across the entire process, but they are generated
-    // in multiple places (e.g. in Blink), making synchronization complex. To
-    // avoid coordinated ID generation, we use the memory allocator as an ID
-    // generator by using an allocation address as the ID. In principle, we could
-    // use the `this` pointer, but since TaskInfo is an Oilpan object, a future
-    // moving GC could cause the `this` pointer address to change over time.
-    // Therefore, we perform the smallest possible allocation and use the address
-    // of that memory. It is stored in a std::unique_ptr so that the memory gets
-    // deallocated eventually.
+    /// Task IDs must be unique across the entire process, but they are generated
+    /// in multiple places (e.g. in Blink), making synchronization complex. To
+    /// avoid coordinated ID generation, we use the memory allocator as an ID
+    /// generator by using an allocation address as the ID. In principle, we could
+    /// use the `this` pointer, but since TaskInfo is an Oilpan object, a future
+    /// moving GC could cause the `this` pointer address to change over time.
+    /// Therefore, we perform the smallest possible allocation and use the address
+    /// of that memory. It is stored in a std::unique_ptr so that the memory gets
+    /// deallocated eventually.
     pub m_id: unique_ptr_i8,
 }
 
@@ -3263,9 +3279,9 @@ pub static TaskInfo_VTABLE: rt::Const<(rt::VTable<TaskInfo_vtable>,)> = rt::Cons
 },));
 
 impl TaskInfo {
-    // For these task IDs we duplicate the ID logic from blink and use even
-    // pointers compared to the odd IDs we use for promises. This guarantees that
-    // we don't have any conflicts between task IDs.
+    /// For these task IDs we duplicate the ID logic from blink and use even
+    /// pointers compared to the odd IDs we use for promises. This guarantees that
+    /// we don't have any conflicts between task IDs.
     #[inline]
     pub unsafe fn Id(this: *const Self) -> *mut rt::c_void { (((*this).m_id.get() as usize) << 1) as *mut rt::c_void }
 }

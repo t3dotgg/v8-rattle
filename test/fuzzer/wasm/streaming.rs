@@ -41,13 +41,13 @@ use crate::test_::common::wasm::fuzzer_common::EnableExperimentalWasmFeatures;
 use crate::test_::fuzzer::copies::lib::__memory::shared_ptr::make_shared_TestResolver_Isolate_ptr_ref_0;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
-// Some properties of the compilation result to check. Extend if needed.
+/// Some properties of the compilation result to check. Extend if needed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationResult {
     pub failed: bool,
     pub error_message: string,
-    // If successful:
+    /// If successful:
     pub imported_functions: u32,
     pub declared_functions: u32,
 }
@@ -427,5 +427,6 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     rt::check!(_cmp, V8_Fatal, c"streaming_result.imported_functions == sync_result.imported_functions");
     let _cmp = base_CmpEQImpl_T_T_424_88ed3((*streaming_result).declared_functions, (*sync_result).declared_functions);
     rt::check!(_cmp, V8_Fatal, c"streaming_result.declared_functions == sync_result.declared_functions");
+    // We should not leave exceptions behind.
     0
 }

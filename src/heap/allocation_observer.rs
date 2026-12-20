@@ -210,7 +210,7 @@ impl PauseAllocationObserversScope {
     }
 }
 
-// Observer for allocations that is aware of LAB-based allocation.
+/// Observer for allocations that is aware of LAB-based allocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationObserver_vtable {
@@ -253,12 +253,12 @@ impl AllocationObserver {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Subclasses can override this method to make step size dynamic.
+    /// Subclasses can override this method to make step size dynamic.
     #[inline]
     pub unsafe fn GetNextStepSize(this: *mut Self) -> isize { (*this).step_size_ }
 }
 
-// A global allocation counter observers can be added to.
+/// A global allocation counter observers can be added to.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationCounter {

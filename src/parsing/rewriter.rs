@@ -35,23 +35,23 @@ use crate::src::zone::zone_list::ZoneList;
 #[derive(Clone, Copy)]
 pub struct Processor {
     pub result_: *mut Variable,
-    // When visiting a node, we "return" a replacement for that node in
-    // [replacement_].  In many cases this will just be the original node.
+    /// When visiting a node, we "return" a replacement for that node in
+    /// [replacement_].  In many cases this will just be the original node.
     pub replacement_: *mut Statement,
     pub zone_: *mut Zone,
     pub closure_scope_: *mut DeclarationScope,
     pub factory_: AstNodeFactory,
     pub stack_limit_: usize,
     pub stack_overflow_: bool,
-    // We are not tracking result usage via the result_'s use
-    // counts (we leave the accurate computation to the
-    // usage analyzer). Instead we simple remember if
-    // there was ever an assignment to result_.
+    /// We are not tracking result usage via the result_'s use
+    /// counts (we leave the accurate computation to the
+    /// usage analyzer). Instead we simple remember if
+    /// there was ever an assignment to result_.
     pub result_assigned_: bool,
-    // To avoid storing to .result all the time, we eliminate some of
-    // the stores by keeping track of whether or not we're sure .result
-    // will be overwritten anyway. This is a bit more tricky than what I
-    // was hoping for.
+    /// To avoid storing to .result all the time, we eliminate some of
+    /// the stores by keeping track of whether or not we're sure .result
+    /// will be overwritten anyway. This is a bit more tricky than what I
+    /// was hoping for.
     pub is_set_: bool,
     pub breakable_: bool,
 }
@@ -89,7 +89,7 @@ impl Processor {
     #[inline]
     pub unsafe fn factory(this: *mut Self) -> *mut AstNodeFactory { &raw mut (*this).factory_ }
 
-    // Returns ".result = value"
+    /// Returns ".result = value"
     #[inline]
     pub unsafe fn SetResult(this: *mut Self, value: *mut Expression) -> *mut Expression {
         (*this).result_assigned_ = true;
@@ -492,6 +492,7 @@ impl Processor {
         }
     }
 
+    /// Inserts '.result = undefined' in front of the given statement.
     pub unsafe fn AssignUndefinedBefore(this: *mut Self, s: *mut Statement) -> *mut Statement {
         let undef = AstNodeFactory::NewUndefinedLiteral(Self::factory(this), kNoSourcePosition) as *mut Expression;
         let assignment = Self::SetResult(this, undef);
@@ -575,6 +576,10 @@ impl Processor {
     }
 
     pub unsafe fn VisitIterationStatement(this: *mut Self, node: *mut IterationStatement) {
+        // The statement may have to produce a value, so always assign undefined
+        // before.
+        // TODO(verwaest): Omit it if we know that there's no break/continue leaving
+        // it early.
         let _scope = rt::scoped(Processor_BreakableScope::new(this, true));
         Self::Visit(this, (*node).body() as *mut AstNode);
         if Self::CheckStackOverflow(this) {
@@ -725,6 +730,10 @@ impl Processor {
     }
 
     pub unsafe fn VisitSwitchStatement(this: *mut Self, node: *mut SwitchStatement) {
+        // The statement may have to produce a value, so always assign undefined
+        // before.
+        // TODO(verwaest): Omit it if we know that there's no break/continue leaving
+        // it early.
         let _scope = rt::scoped(Processor_BreakableScope::new(this, true));
         // Rewrite statements in all case clauses.
         let clauses = SwitchStatement::cases(node);
@@ -931,8 +940,8 @@ impl Processor {
 }
 
 impl Rewriter {
-    // Assumes code has been parsed.  Mutates the AST, so the AST should not
-    // continue to be used in the case of failure.
+    /// Assumes code has been parsed.  Mutates the AST, so the AST should not
+    /// continue to be used in the case of failure.
     pub unsafe fn Rewrite(info: *mut ParseInfo, out_has_stack_overflow: *mut bool) -> bool {
         let function = ParseInfo::literal(info);
         let scope = FunctionLiteral::scope(function) as *mut Scope;
@@ -949,6 +958,10 @@ impl Rewriter {
             .__Cr_has_value_const_bef97()
     }
 
+    /// Helper that does the actual re-writing. Extracted so REPL scripts can
+    /// rewrite the body but then use the ".result" VariableProxy to resolve
+    /// the async promise that is the result of running a REPL script.
+    /// Returns std::nullopt in case something went wrong.
     pub unsafe fn RewriteBody(
         info: *mut ParseInfo,
         scope: *mut Scope,

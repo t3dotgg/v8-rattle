@@ -24,7 +24,11 @@
 use crate::imports::syscall_09786;
 use crate::lib::linux::perf_event::perf_event_attr;
 
-// perf_event_open() syscall stub
+// CoreSight PMU AUX buffer formats
+
+// flags for perf_event_open()
+
+/// perf_event_open() syscall stub
 #[inline]
 pub unsafe fn perf_event_open(
     hw_event_uptr: *mut perf_event_attr,

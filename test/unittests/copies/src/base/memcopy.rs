@@ -7,7 +7,7 @@
 use crate::lib::__atomic::atomic_ref::atomic_ref;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 
-// Helper to replicate an integral `value` across all bytes of a uintptr_t word.
+/// Helper to replicate an integral `value` across all bytes of a uintptr_t word.
 #[inline]
 pub unsafe fn ReplicateValueWord_i32(value: i32) -> usize {
     let kMultiplier: usize = usize::MAX / u32::MAX as usize;
@@ -32,7 +32,7 @@ pub unsafe fn ReplicateValueWord_u16(value: u16) -> usize {
     (value as usize).wrapping_mul(kMultiplier)
 }
 
-// Fills `destination` with `count` `value`s.
+/// Fills `destination` with `count` `value`s.
 #[inline(always)]
 pub unsafe fn Relaxed_Memset_i32(mut destination: *mut i32, value: i32, mut count: usize) {
     let kElementsPerWord: usize = size_of::<usize>() / size_of::<i32>();

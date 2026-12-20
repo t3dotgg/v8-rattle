@@ -9,7 +9,6 @@
 //
 // From third_party/libc++/src/include/__charconv/to_chars_base_10.h
 
-use crate::lib::__algorithm::copy_n::{__Cr_copy_n_T_i32_T_85_f2a71, copy_n_const_i8_ptr_i32_i8_ptr_0};
 use crate::lib::__charconv::tables::{__digits_base_10, __pow10_128, __pow10_128_offset};
 
 #[inline]
@@ -26,21 +25,14 @@ pub unsafe fn __itoa___append1_i8_ptr_u32_fba9e(__first: *mut i8, __value: u32) 
 
 #[inline]
 pub unsafe fn __itoa___append2_i8_ptr_u32_05400(__first: *mut i8, __value: u32) -> *mut i8 {
-    copy_n_const_i8_ptr_i32_i8_ptr_0(
-        (__digits_base_10.p() as *const i8).offset(__value.wrapping_mul(2) as isize),
-        2,
-        __first,
-    )
+    rt::memmove_inline(__first, (__digits_base_10.p() as *const i8).offset(__value.wrapping_mul(2) as isize), 2usize)
+        .add(2)
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append2_i8_ptr_u32_ff1a4(__first: *mut i8, __value: u32) -> *mut i8 {
-    __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-        (__digits_base_10.p() as *const i8).offset(__value.wrapping_mul(2) as isize),
-        2,
-        __first,
-    )
+    rt::memmove_inline(__first, (__digits_base_10.p() as *const i8).offset(__value.wrapping_mul(2) as isize), 2usize)
+        .add(2)
 }
 
 #[inline]
@@ -48,7 +40,6 @@ pub unsafe fn __itoa___append3_i8_ptr_u32_c45f1(__first: *mut i8, __value: u32) 
     __itoa___append2_i8_ptr_u32_05400(__itoa___append1_i8_ptr_u32_7d3c2(__first, __value / 100), __value % 100)
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append3_i8_ptr_u32_a95f9(__first: *mut i8, __value: u32) -> *mut i8 {
     __itoa___append2_i8_ptr_u32_ff1a4(__itoa___append1_i8_ptr_u32_fba9e(__first, __value / 100), __value % 100)
@@ -59,7 +50,6 @@ pub unsafe fn __itoa___append4_i8_ptr_u32_1d458(__first: *mut i8, __value: u32) 
     __itoa___append2_i8_ptr_u32_05400(__itoa___append2_i8_ptr_u32_05400(__first, __value / 100), __value % 100)
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append4_i8_ptr_u32_96c46(__first: *mut i8, __value: u32) -> *mut i8 {
     __itoa___append2_i8_ptr_u32_ff1a4(__itoa___append2_i8_ptr_u32_ff1a4(__first, __value / 100), __value % 100)
@@ -70,7 +60,6 @@ pub unsafe fn __itoa___append5_i8_ptr_u32_60faf(__first: *mut i8, __value: u32) 
     __itoa___append4_i8_ptr_u32_1d458(__itoa___append1_i8_ptr_u32_7d3c2(__first, __value / 10000), __value % 10000)
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append5_i8_ptr_u32_62464(__first: *mut i8, __value: u32) -> *mut i8 {
     __itoa___append4_i8_ptr_u32_96c46(__itoa___append1_i8_ptr_u32_fba9e(__first, __value / 10000), __value % 10000)
@@ -81,7 +70,6 @@ pub unsafe fn __itoa___append6_i8_ptr_u32_a673d(__first: *mut i8, __value: u32) 
     __itoa___append4_i8_ptr_u32_1d458(__itoa___append2_i8_ptr_u32_05400(__first, __value / 10000), __value % 10000)
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append6_i8_ptr_u32_2cec2(__first: *mut i8, __value: u32) -> *mut i8 {
     __itoa___append4_i8_ptr_u32_96c46(__itoa___append2_i8_ptr_u32_ff1a4(__first, __value / 10000), __value % 10000)
@@ -92,7 +80,6 @@ pub unsafe fn __itoa___append7_i8_ptr_u32_63d97(__first: *mut i8, __value: u32) 
     __itoa___append6_i8_ptr_u32_a673d(__itoa___append1_i8_ptr_u32_7d3c2(__first, __value / 1000000), __value % 1000000)
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append7_i8_ptr_u32_b2f6d(__first: *mut i8, __value: u32) -> *mut i8 {
     __itoa___append6_i8_ptr_u32_2cec2(__itoa___append1_i8_ptr_u32_fba9e(__first, __value / 1000000), __value % 1000000)
@@ -103,7 +90,6 @@ pub unsafe fn __itoa___append8_i8_ptr_u32_f4749(__first: *mut i8, __value: u32) 
     __itoa___append6_i8_ptr_u32_a673d(__itoa___append2_i8_ptr_u32_05400(__first, __value / 1000000), __value % 1000000)
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append8_i8_ptr_u32_3324e(__first: *mut i8, __value: u32) -> *mut i8 {
     __itoa___append6_i8_ptr_u32_2cec2(__itoa___append2_i8_ptr_u32_ff1a4(__first, __value / 1000000), __value % 1000000)
@@ -117,7 +103,6 @@ pub unsafe fn __itoa___append9_i8_ptr_u32_09602(__first: *mut i8, __value: u32) 
     )
 }
 
-#[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __itoa___append9_i8_ptr_u32_4d54f(__first: *mut i8, __value: u32) -> *mut i8 {
     __itoa___append8_i8_ptr_u32_3324e(

@@ -1509,6 +1509,8 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                 return;
             }
         }
+        // scope id is the start position of that scope. So needs to be updated when
+        // the script changes.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2123,6 +2125,8 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                 return;
             }
         }
+        // scope id is the start position of that scope. So needs to be updated when
+        // the script changes.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3065,7 +3069,10 @@ impl HeapSnapshotTest_StringProperties_Test {
         let mut two_byte_chars: [u16; 4] = [b'a' as u16, b'b' as u16, b'c' as u16, 0x1234];
         let two_byte_str = Factory::NewStringFromTwoByte(
             factory,
-            base_Vector_d161b::<u16>::new_T_usize(&raw mut two_byte_chars as *const u16, size_of::<[i8; 4]>()),
+            base_Vector_d161b::<u16>::new_T_usize(
+                &raw mut two_byte_chars as *const u16,
+                rt::len(&raw const two_byte_chars),
+            ),
             allocation_type::kYoung,
         )
         .ToHandleChecked();
@@ -4913,6 +4920,7 @@ impl HeapSnapshotTest_LongScriptName_Test {
                 }
             }
         }
+        // It should NOT be the raw format string.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperSTRNE(
@@ -5189,6 +5197,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                 return;
             }
         }
+        // The WeakMap has 3 edges: map + proto + table.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -5309,6 +5318,8 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                 return;
             }
         }
+        // There should be exactly 2 edges: 1) the map and 2) the ephemeron edge from
+        // table -> value.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -7444,6 +7455,9 @@ impl HeapSnapshotTest_InstructionStreamReferences_Test {
         let mut i: i32 = 0;
         while i < HeapEntry::children_count(istream_entry) {
             let edge = HeapEntry::child_const(istream_entry, i);
+            // ExtractInstructionStreamReferences emits RelocInfo edges as either weak
+            // or hidden. The code and relocation_info fields are emitted as internal
+            // edges.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(

@@ -775,6 +775,7 @@ impl __impl_i32_string {
             p1,
             p2,
         );
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -917,9 +918,11 @@ pub unsafe fn visit_Lambda_b4e7(__visitor: *mut op_shl_Lambda, __vs: *const vari
     let on_1 = variant_i32_string::__Cr_index_const_79791(__vs);
     match on_1 {
         0 => {
+            // New line required
             __invoke_Lambda_i32_ref(__visitor, (*__access___variant::__get_alt_0_variant_i32_string_ref(__vs)).__value);
         }
         1 => {
+            // New line required
             __invoke_Lambda_string_ref(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_1_variant_i32_string_ref(__vs)).__value,

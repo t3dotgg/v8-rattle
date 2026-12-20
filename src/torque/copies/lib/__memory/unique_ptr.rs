@@ -2056,7 +2056,7 @@ impl unique_ptr_AstNode {
 impl unique_ptr_40bb {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_40bb_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ExternMacro_ptr_ptr(this, Self::release(__u));
+        Self::reset_ExternMacro_ptr_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         (*this).__deleter_ = *Self::get_deleter(__u);
         this
     }
@@ -2082,7 +2082,7 @@ impl unique_ptr_40bb {
 impl unique_ptr_JsonObject {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_JsonObject_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_JsonObject_ptr(this, Self::release(__u));
+        Self::reset_JsonObject_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -2105,7 +2105,7 @@ impl unique_ptr_JsonObject {
 impl unique_ptr_JsonArray {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_JsonArray_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_JsonArray_ptr(this, Self::release(__u));
+        Self::reset_JsonArray_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -2127,7 +2127,7 @@ impl unique_ptr_JsonArray {
 impl unique_ptr_InstanceTypeTree {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_InstanceTypeTree_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_InstanceTypeTree_ptr(this, Self::release(__u));
+        Self::reset_InstanceTypeTree_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -2150,7 +2150,7 @@ impl unique_ptr_InstanceTypeTree {
 impl unique_ptr_GlobalContext {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_GlobalContext_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_GlobalContext_ptr(this, Self::release(__u));
+        Self::reset_GlobalContext_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -2173,7 +2173,7 @@ impl unique_ptr_GlobalContext {
 impl unique_ptr_InstructionBase {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_InstructionBase_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_InstructionBase_ptr(this, Self::release(__u));
+        Self::reset_InstructionBase_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -2196,7 +2196,7 @@ impl unique_ptr_InstructionBase {
 impl unique_ptr_TypeOracle {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_TypeOracle_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_TypeOracle_ptr(this, Self::release(__u));
+        Self::reset_TypeOracle_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 

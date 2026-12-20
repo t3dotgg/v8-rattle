@@ -289,7 +289,7 @@ impl WasmLoopAssignmentAnalyzerTest_Empty1_Test {
             let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
-                (&raw mut code as *mut u8).add(size_of::<[i8; 3]>()),
+                (&raw mut code as *mut u8).add(rt::len(&raw const code)),
                 std::ptr::null_mut::<bool>(),
             );
             let mut j: i32 = 0;
@@ -451,7 +451,7 @@ impl WasmLoopAssignmentAnalyzerTest_One_Test {
             let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
-                (&raw mut code as *mut u8).add(size_of::<[i8; 7]>()),
+                (&raw mut code as *mut u8).add(rt::len(&raw const code)),
                 std::ptr::null_mut::<bool>(),
             );
             let mut j: i32 = 0;
@@ -603,7 +603,7 @@ impl WasmLoopAssignmentAnalyzerTest_TeeOne_Test {
             let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
-                (&raw mut code as *mut u8).add(size_of::<[i8; 7]>()),
+                (&raw mut code as *mut u8).add(rt::len(&raw const code)),
                 std::ptr::null_mut::<bool>(),
             );
             let mut j: i32 = 0;
@@ -758,7 +758,7 @@ impl WasmLoopAssignmentAnalyzerTest_OneBeyond_Test {
             let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
-                (&raw mut code as *mut u8).add(size_of::<[i8; 11]>()),
+                (&raw mut code as *mut u8).add(rt::len(&raw const code)),
                 std::ptr::null_mut::<bool>(),
             );
             let mut j: i32 = 0;
@@ -914,7 +914,7 @@ impl WasmLoopAssignmentAnalyzerTest_Two_Test {
                 let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
                     this as *mut WasmLoopAssignmentAnalyzerTest,
                     &raw mut code as *const u8,
-                    (&raw mut code as *mut u8).add(size_of::<[i8; 11]>()),
+                    (&raw mut code as *mut u8).add(rt::len(&raw const code)),
                     std::ptr::null_mut::<bool>(),
                 );
                 let mut k: i32 = 0;
@@ -1080,7 +1080,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedIf_Test {
             let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
                 this as *mut WasmLoopAssignmentAnalyzerTest,
                 &raw mut code as *const u8,
-                (&raw mut code as *mut u8).add(size_of::<[i8; 19]>()),
+                (&raw mut code as *mut u8).add(rt::len(&raw const code)),
                 std::ptr::null_mut::<bool>(),
             );
             let mut j: i32 = 0;
@@ -1236,7 +1236,7 @@ impl WasmLoopAssignmentAnalyzerTest_BigLocal_Test {
                 let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
                     this as *mut WasmLoopAssignmentAnalyzerTest,
                     &raw mut code as *const u8,
-                    (&raw mut code as *mut u8).add(size_of::<[i8; 9]>()),
+                    (&raw mut code as *mut u8).add(rt::len(&raw const code)),
                     std::ptr::null_mut::<bool>(),
                 );
                 let mut j: i32 = 0;
@@ -1400,7 +1400,7 @@ impl WasmLoopAssignmentAnalyzerTest_Break_Test {
         let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
-            (&raw mut code as *mut u8).add(size_of::<[i8; 18]>()),
+            (&raw mut code as *mut u8).add(rt::len(&raw const code)),
             std::ptr::null_mut::<bool>(),
         );
         let mut j: i32 = 0;
@@ -1563,7 +1563,7 @@ impl WasmLoopAssignmentAnalyzerTest_Loop1_Test {
         let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
-            (&raw mut code as *mut u8).add(size_of::<[i8; 19]>()),
+            (&raw mut code as *mut u8).add(rt::len(&raw const code)),
             std::ptr::null_mut::<bool>(),
         );
         let mut j: i32 = 0;
@@ -1751,7 +1751,7 @@ impl WasmLoopAssignmentAnalyzerTest_Loop2_Test {
         let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
             this as *mut WasmLoopAssignmentAnalyzerTest,
             (&raw mut code as *mut u8).add(2),
-            (&raw mut code as *mut u8).add(size_of::<[i8; 42]>()),
+            (&raw mut code as *mut u8).add(rt::len(&raw const code)),
             std::ptr::null_mut::<bool>(),
         );
         let mut j: i32 = 0;
@@ -1906,7 +1906,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedLoop_Test {
         let outer_assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
-            (&raw mut code as *mut u8).add(size_of::<[i8; 9]>()),
+            (&raw mut code as *mut u8).add(rt::len(&raw const code)),
             &raw mut outer_is_innermost,
         );
         let mut j: i32 = 0;
@@ -1982,7 +1982,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedLoop_Test {
         let inner_assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
             this as *mut WasmLoopAssignmentAnalyzerTest,
             (&raw mut code as *mut u8).add(2),
-            (&raw mut code as *mut u8).add(size_of::<[i8; 9]>()),
+            (&raw mut code as *mut u8).add(rt::len(&raw const code)),
             &raw mut inner_is_innermost,
         );
         let mut j: i32 = 0;
@@ -2179,7 +2179,7 @@ impl WasmLoopAssignmentAnalyzerTest_Malformed_Test {
         let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
-            (&raw mut code as *mut u8).add(size_of::<[i8; 18]>()),
+            (&raw mut code as *mut u8).add(rt::len(&raw const code)),
             std::ptr::null_mut::<bool>(),
         );
         {
@@ -2316,7 +2316,7 @@ impl WasmLoopAssignmentAnalyzerTest_InvalidOpcode_Test {
         let assigned = WasmLoopAssignmentAnalyzerTest::Analyze(
             this as *mut WasmLoopAssignmentAnalyzerTest,
             &raw mut code as *const u8,
-            (&raw mut code as *mut u8).add(size_of::<[i8; 4]>()),
+            (&raw mut code as *mut u8).add(rt::len(&raw const code)),
             std::ptr::null_mut::<bool>(),
         );
         {
@@ -2464,13 +2464,13 @@ impl WasmLoopAssignmentAnalyzerTest_regress_642867_Test {
                 kExprEnd as u8,
             ];
             WasmLoopAssignmentAnalyzerTest_regress_642867_Test_TestBody_code_guard.end();
-        }
+        } // local index LEB128 0xFFFFFFFA
         // Just make sure that the analysis does not crash.
         WasmLoopAssignmentAnalyzerTest::Analyze(
             this as *mut WasmLoopAssignmentAnalyzerTest,
             WasmLoopAssignmentAnalyzerTest_regress_642867_Test_TestBody_code.p() as *const u8,
             (WasmLoopAssignmentAnalyzerTest_regress_642867_Test_TestBody_code.p() as *const u8)
-                .add(size_of::<[i8; 11]>()),
+                .add(rt::len(WasmLoopAssignmentAnalyzerTest_regress_642867_Test_TestBody_code.p())),
             std::ptr::null_mut::<bool>(),
         );
     }
@@ -2538,6 +2538,7 @@ impl WasmLoopAssignmentAnalyzerTest_regress_642867_Test {
     }
 }
 
+/// local index LEB128 0xFFFFFFFA
 pub static WasmLoopAssignmentAnalyzerTest_regress_642867_Test_TestBody_code: rt::Late<[u8; 11]> = rt::Late::zeroed();
 
 pub static WasmLoopAssignmentAnalyzerTest_regress_642867_Test_TestBody_code_guard: rt::StaticGuard =

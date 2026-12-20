@@ -193,6 +193,8 @@ impl BackgroundThread {
                 BackgroundThread_Run_kIndex as usize,
             );
             if result.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                // On any success, the elements at index 1 must be the original value
+                // Tagged<Smi>(1).
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(IsSmi_Tagged_Object(*__Cr_optional_15d95::<
@@ -244,8 +246,8 @@ impl BackgroundThread {
     }
 }
 
-// Iterate in the opposite directions as the main thread to make a race at
-// some point more likely.
+/// Iterate in the opposite directions as the main thread to make a race at
+/// some point more likely.
 pub const BackgroundThread_Run_kIndex: i32 = 1;
 
 #[repr(C)]
@@ -536,8 +538,8 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
     }
 }
 
-// On the main thread, mutate the arrays, converting to a non-COW backing
-// store.
+/// On the main thread, mutate the arrays, converting to a non-COW backing
+/// store.
 pub static ConcurrentJsArrayTest_ArrayWithCowElements_Test_TestBody_kMutators: rt::Const<[*const i8; 9]> =
     rt::Const::new([
         c"xs[--i].length--;".as_ptr(),
@@ -551,4 +553,5 @@ pub static ConcurrentJsArrayTest_ArrayWithCowElements_Test_TestBody_kMutators: r
         c"xs[--i][1] = {};".as_ptr(),
     ]);
 
-pub const ConcurrentJsArrayTest_ArrayWithCowElements_Test_TestBody_kNumMutators: i32 = size_of::<[i8; 9]>() as i32;
+pub const ConcurrentJsArrayTest_ArrayWithCowElements_Test_TestBody_kNumMutators: i32 =
+    rt::len(ConcurrentJsArrayTest_ArrayWithCowElements_Test_TestBody_kMutators.p()) as i32;

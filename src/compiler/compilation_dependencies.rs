@@ -211,10 +211,10 @@ impl CompilationDependencies_CompilationDependencyEqual {
     }
 }
 
-// Dependencies can only be fully deduplicated immediately prior to
-// installation (because PrepareInstall may create the object on which the dep
-// will be installed). We gather and dedupe deps in this class, and install
-// them from here.
+/// Dependencies can only be fully deduplicated immediately prior to
+/// installation (because PrepareInstall may create the object on which the dep
+/// will be installed). We gather and dedupe deps in this class, and install
+/// them from here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PendingDependencies {
@@ -647,8 +647,8 @@ impl ConstantInDictionaryPrototypeChainDependency {
         this
     }
 
-    // Checks that |constant_| is still the value of accessing |property_name_|
-    // starting at |receiver_map_|.
+    /// Checks that |constant_| is still the value of accessing |property_name_|
+    /// starting at |receiver_map_|.
     #[inline]
     pub unsafe fn IsValid(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         !Self::GetHolderIfValid(this, broker).base.is_null()
@@ -685,11 +685,11 @@ impl ConstantInDictionaryPrototypeChainDependency {
         );
     }
 
-    // If the dependency is still valid, returns holder of the constant. Otherwise
-    // returns null.
-    // TODO(neis) Currently, invoking IsValid and then Install duplicates the call
-    // to GetHolderIfValid. Instead, consider letting IsValid change the state
-    // (and store the holder), or merge IsValid and Install.
+    /// If the dependency is still valid, returns holder of the constant. Otherwise
+    /// returns null.
+    /// TODO(neis) Currently, invoking IsValid and then Install duplicates the call
+    /// to GetHolderIfValid. Instead, consider letting IsValid change the state
+    /// (and store the holder), or merge IsValid and Install.
     #[inline]
     pub unsafe fn GetHolderIfValid(this: *const Self, broker: *mut JSHeapBroker) -> MaybeHandle<JSObject> {
         let mut isolate = JSHeapBroker::isolate(broker);
@@ -710,6 +710,8 @@ impl ConstantInDictionaryPrototypeChainDependency {
                 prototype,
                 SourceLocation::CurrentIfDebug(),
             );
+            // We only support dictionary mode prototypes on the chain for this kind
+            // of dependency.
             rt::check!(
                 !JSReceiver::HasFastProperties(object.op_arrow() as *const JSReceiver),
                 V8_Fatal,
@@ -1918,7 +1920,7 @@ pub struct GlobalPropertyDependency {
     pub cell_: PropertyCellRef,
     pub type_: PropertyCellType,
     pub read_only_: bool,
-    // Snapshotted value map for kConstantType heap objects; empty otherwise.
+    /// Snapshotted value map for kConstantType heap objects; empty otherwise.
     pub value_map_: OptionalRef<MapRef>,
 }
 
@@ -2305,7 +2307,7 @@ impl ProtectorDependency {
     }
 }
 
-// Check that an object slot will not change during compilation.
+/// Check that an object slot will not change during compilation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectSlotValueDependency_vtable {
@@ -2478,8 +2480,8 @@ impl ElementsKindDependency {
     }
 }
 
-// Only valid if the holder can use direct reads, since validation uses
-// GetOwnConstantElementFromHeap.
+/// Only valid if the holder can use direct reads, since validation uses
+/// GetOwnConstantElementFromHeap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OwnConstantElementDependency_vtable {
@@ -2731,6 +2733,7 @@ impl InitialMapInstanceSizePredictionDependency {
 }
 
 impl CompilationDependencies {
+    /// Records {dependency} if not null.
     pub unsafe fn RecordDependency(this: *mut Self, dependency: *const CompilationDependency) {
         if !dependency.is_null() {
             unordered_set_d5ea::insert_CompilationDependency_ptr_ref(
@@ -2740,6 +2743,8 @@ impl CompilationDependencies {
         }
     }
 
+    /// Return the initial map of {function} and record the assumption that it
+    /// stays the initial map.
     pub unsafe fn DependOnInitialMap(this: *mut Self, function: JSFunctionRef) -> MapRef {
         let map = JSFunctionRef::initial_map(&raw const function, (*this).broker_);
         Self::RecordDependency(
@@ -2752,6 +2757,8 @@ impl CompilationDependencies {
         map
     }
 
+    /// Return the "prototype" property of the given function and record the
+    /// assumption that it doesn't change.
     pub unsafe fn DependOnPrototypeProperty(this: *mut Self, function: JSFunctionRef) -> HeapObjectRef {
         let prototype = JSFunctionRef::instance_prototype(&raw const function, (*this).broker_);
         Self::RecordDependency(
@@ -2764,6 +2771,7 @@ impl CompilationDependencies {
         prototype
     }
 
+    /// Record the assumption that {map} stays stable.
     pub unsafe fn DependOnStableMap(this: *mut Self, map: MapRef) {
         if MapRef::CanTransition(&raw const map) {
             Self::RecordDependency(
@@ -2774,6 +2782,15 @@ impl CompilationDependencies {
         }
     }
 
+    /// Depend on the fact that accessing property |property_name| from
+    /// |receiver_map| yields the constant value |constant|, which is held by
+    /// |holder|. Therefore, must be invalidated if |property_name| is added to any
+    /// of the objects between receiver and |holder| on the prototype chain, b) any
+    /// of the objects on the prototype chain up to |holder| change prototypes, or
+    /// c) the value of |property_name| in |holder| changes.
+    /// If PropertyKind is kData, |constant| is the value of the property in
+    /// question. In case of PropertyKind::kAccessor, |constant| is the accessor
+    /// function (i.e., getter or setter) itself, not the overall AccessorPair.
     pub unsafe fn DependOnConstantInDictionaryPrototypeChain(
         this: *mut Self,
         receiver_map: MapRef,
@@ -2790,6 +2807,13 @@ impl CompilationDependencies {
         );
     }
 
+    /// Return a field's constness and, if kConst, record the assumption that it
+    /// remains kConst. The field is identified by the arguments.
+    ///
+    /// For arrays, arguments objects and value wrappers, only consider the field
+    /// kConst if the map is stable (and register stability dependency in that
+    /// case).  This is to ensure that fast elements kind transitions cannot be
+    /// used to mutate fields without deoptimization of the dependent code.
     pub unsafe fn DependOnFieldConstness(
         this: *mut Self,
         map: MapRef,
@@ -2844,6 +2868,8 @@ impl CompilationDependencies {
         )
     }
 
+    /// Record the assumption that neither {cell}'s {CellType} changes, nor the
+    /// {IsReadOnly()} flag of {cell}'s {PropertyDetails}.
     pub unsafe fn DependOnGlobalProperty(this: *mut Self, cell: PropertyCellRef) {
         let type_ = PropertyCellRef::property_details(&raw const cell).cell_type();
         let read_only = PropertyCellRef::property_details(&raw const cell).IsReadOnly();
@@ -2868,6 +2894,7 @@ impl CompilationDependencies {
         );
     }
 
+    /// Record a property assumption in the script context slot.
     pub unsafe fn DependOnContextCell_ContextRef(
         this: *mut Self,
         script_context: ContextRef,
@@ -2912,6 +2939,8 @@ impl CompilationDependencies {
         true
     }
 
+    /// Record the assumption that respective contexts do not have context
+    /// extension, if true.
     pub unsafe fn DependOnEmptyContextExtension(this: *mut Self, scope_info: ScopeInfoRef) -> bool {
         if !(*v8_flags.p()).empty_context_extension_dep.to_bool() {
             return false;
@@ -2935,6 +2964,8 @@ impl CompilationDependencies {
         true
     }
 
+    /// Return the validity of the given protector and, if true, record the
+    /// assumption that the protector remains valid.
     pub unsafe fn DependOnProtector(this: *mut Self, cell: PropertyCellRef) -> bool {
         PropertyCellRef::CacheAsProtector(&raw const cell, (*this).broker_);
         if ObjectRef::AsSmi(&PropertyCellRef::value(&raw const cell, (*this).broker_)) != Protectors::kProtectorValid {
@@ -2981,6 +3012,7 @@ impl CompilationDependencies {
         )
     }
 
+    /// Convenience wrappers around {DependOnProtector}.
     pub unsafe fn DependOnArrayBufferDetachingProtector(this: *mut Self) -> bool {
         Self::DependOnProtector(
             this,
@@ -3085,6 +3117,7 @@ impl CompilationDependencies {
         )
     }
 
+    /// Record the assumption that {site}'s {ElementsKind} doesn't change.
     pub unsafe fn DependOnElementsKind(this: *mut Self, site: AllocationSiteRef) {
         let kind: ElementsKind = if AllocationSiteRef::PointsToLiteral(&raw const site) {
             MapRef::elements_kind(&HeapObjectRef::map(
@@ -3106,6 +3139,7 @@ impl CompilationDependencies {
         }
     }
 
+    /// Check that an object slot will not change during compilation.
     pub unsafe fn DependOnObjectSlotValue(this: *mut Self, object: HeapObjectRef, offset: i32, value: ObjectRef) {
         Self::RecordDependency(
             this,
@@ -3126,6 +3160,8 @@ impl CompilationDependencies {
         );
     }
 
+    /// Record the assumption that the {value} read from {holder} at {index} on the
+    /// background thread is the correct value for a given property.
     pub unsafe fn DependOnOwnConstantDataProperty(
         this: *mut Self,
         holder: JSObjectRef,
@@ -3158,6 +3194,8 @@ impl CompilationDependencies {
         );
     }
 
+    /// Record the assumption that the {value} read from {holder} at {index} on the
+    /// background thread is the correct value for a given dictionary property.
     pub unsafe fn DependOnOwnConstantDictionaryProperty(
         this: *mut Self,
         holder: JSObjectRef,
@@ -3361,6 +3399,8 @@ impl CompilationDependency {
 }
 
 impl CompilationDependencies {
+    /// For each given map, depend on the stability of (the maps of) all prototypes
+    /// up to (and including) the {last_prototype}.
     pub unsafe fn DependOnStablePrototypeChains(
         this: *mut Self,
         receiver_maps: *const ZoneVector<MapRef>,
@@ -3374,6 +3414,8 @@ impl CompilationDependencies {
         }
     }
 
+    /// For the given map, depend on the stability of (the maps of) all prototypes
+    /// up to (and including) the {last_prototype}.
     pub unsafe fn DependOnStablePrototypeChain(
         this: *mut Self,
         mut receiver_map: MapRef,
@@ -3418,6 +3460,7 @@ impl CompilationDependencies {
         }
     }
 
+    /// Like DependOnElementsKind but also applies to all nested allocation sites.
     pub unsafe fn DependOnElementsKinds(this: *mut Self, site: AllocationSiteRef) {
         let mut current = site;
         loop {
@@ -3444,6 +3487,10 @@ impl CompilationDependencies {
         );
     }
 
+    /// Record the assumption that slack tracking for {map} doesn't change during
+    /// compilation. This gives no guarantees about slack tracking changes after
+    /// the compilation is finished (ie, it Validates the dependency, but doesn't
+    /// Install anything).
     pub unsafe fn DependOnNoSlackTrackingChange(this: *mut Self, map: MapRef) {
         if MapRef::construction_counter(&raw const map) == 0 {
             return;
@@ -3468,6 +3515,11 @@ impl SlackTrackingPrediction {
 }
 
 impl CompilationDependencies {
+    /// Predict the final instance size for {function}'s initial map and record
+    /// the assumption that this prediction is correct. In addition, register
+    /// the initial map dependency. This method returns the {function}'s the
+    /// predicted minimum slack instance size count (wrapped together with
+    /// the corresponding in-object property count for convenience).
     pub unsafe fn DependOnInitialMapInstanceSizePrediction(
         this: *mut Self,
         function: JSFunctionRef,
@@ -3496,6 +3548,12 @@ impl CompilationDependencies {
         }
     }
 
+    // The methods below allow for gathering dependencies without actually
+    // recording them. They can be recorded at a later time via RecordDependency
+    // (or they can be ignored).
+
+    /// Gather the assumption that {target_map} can be transitioned to, i.e., that
+    /// it does not become deprecated.
     pub unsafe fn TransitionDependencyOffTheRecord(
         this: *const Self,
         target_map: MapRef,
@@ -3508,6 +3566,8 @@ impl CompilationDependencies {
         }
     }
 
+    /// Gather the assumption that the field representation of a field does not
+    /// change. The field is identified by the arguments.
     pub unsafe fn FieldRepresentationDependencyOffTheRecord(
         this: *const Self,
         map: MapRef,
@@ -3521,6 +3581,8 @@ impl CompilationDependencies {
         ) as *const CompilationDependency
     }
 
+    /// Gather the assumption that the field type of a field does not change. The
+    /// field is identified by the arguments.
     pub unsafe fn FieldTypeDependencyOffTheRecord(
         this: *const Self,
         map: MapRef,
@@ -3566,7 +3628,7 @@ impl SlackTrackingPrediction {
     pub unsafe fn instance_size(self) -> i32 { self.instance_size_ }
 }
 
-// Collects and installs dependencies of the code that is being generated.
+/// Collects and installs dependencies of the code that is being generated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationDependencies {

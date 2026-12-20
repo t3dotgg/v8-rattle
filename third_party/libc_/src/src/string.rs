@@ -50,6 +50,8 @@ pub unsafe fn throw_from_string_invalid_arg(func: *const string) {
     }
 }
 
+// as_integer
+
 #[inline]
 pub unsafe fn local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_29b99<V: Copy>(
     func: *const string,
@@ -128,7 +130,7 @@ pub unsafe fn local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_
     r
 }
 
-// string
+/// string
 #[inline]
 pub unsafe fn as_integer_i32_string(func: *const string, s: *const string, idx: *mut usize, base: i32) -> i32 {
     // Use long as no Standard string to integer exists.
@@ -189,7 +191,7 @@ pub unsafe fn as_integer_u64_string(func: *const string, s: *const string, idx: 
     ))
 }
 
-// wstring
+/// wstring
 #[inline]
 pub unsafe fn as_integer_i32_wstring(func: *const string, s: *const wstring, idx: *mut usize, base: i32) -> i32 {
     // Use long as no Stantard string to integer exists.
@@ -219,6 +221,8 @@ pub unsafe fn as_integer_i64_wstring(func: *const string, s: *const wstring, idx
 pub unsafe fn as_integer_u64_wstring(func: *const string, s: *const wstring, idx: *mut usize, base: i32) -> u64 {
     as_integer_helper_wstring_ref::<u64>(func, s, idx, base, Some(wcstoull_plain))
 }
+
+// as_float
 
 #[inline]
 pub unsafe fn as_float_helper_f64_string_fn(
@@ -527,6 +531,10 @@ pub unsafe fn stold_wstring_ref(str_: *const wstring, idx: *mut usize) -> rt::f8
     )
 }
 
+// to_string
+
+// as_string
+
 #[inline]
 pub unsafe fn as_string_string_fn_f64(
     ret: *mut string,
@@ -549,7 +557,7 @@ pub unsafe fn as_string_string_fn_f64(
                 string::__Cr_resize_usize_e5ae4(s, used);
                 break;
             }
-            available = used;
+            available = used; // Assume this is advice of how much space we need.
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
@@ -580,7 +588,7 @@ pub unsafe fn as_string_string_fn_f32(
                 string::__Cr_resize_usize_e5ae4(s, used);
                 break;
             }
-            available = used;
+            available = used; // Assume this is advice of how much space we need.
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
@@ -613,7 +621,7 @@ pub unsafe fn as_string_string_fn_rtf80(
                 string::__Cr_resize_usize_e5ae4(s, used);
                 break;
             }
-            available = used;
+            available = used; // Assume this is advice of how much space we need.
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
@@ -644,7 +652,7 @@ pub unsafe fn as_string_wstring_fn_f64(
                 wstring::__Cr_resize_usize_0ef11(s, used);
                 break;
             }
-            available = used;
+            available = used; // Assume this is advice of how much space we need.
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
@@ -675,7 +683,7 @@ pub unsafe fn as_string_wstring_fn_f32(
                 wstring::__Cr_resize_usize_0ef11(s, used);
                 break;
             }
-            available = used;
+            available = used; // Assume this is advice of how much space we need.
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
@@ -708,7 +716,7 @@ pub unsafe fn as_string_wstring_fn_rtf80(
                 wstring::__Cr_resize_usize_0ef11(s, used);
                 break;
             }
-            available = used;
+            available = used; // Assume this is advice of how much space we need.
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
@@ -761,7 +769,7 @@ pub unsafe fn i_to_string_string_i32(ret: *mut string, v: i32) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 9 + 2;
+    let bufsize: usize = 9 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 11]);
     let res: to_chars_result = to_chars_i32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
@@ -771,7 +779,7 @@ pub unsafe fn i_to_string_string_i64(ret: *mut string, v: i64) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 18 + 2;
+    let bufsize: usize = 18 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 20]);
     let res: to_chars_result = to_chars_i64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
@@ -781,7 +789,7 @@ pub unsafe fn i_to_string_string_isize(ret: *mut string, v: isize) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 18 + 2;
+    let bufsize: usize = 18 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 20]);
     let res: to_chars_result = to_chars_isize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
@@ -791,7 +799,7 @@ pub unsafe fn i_to_string_string_u32(ret: *mut string, v: u32) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 9 + 2;
+    let bufsize: usize = 9 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 11]);
     let res: to_chars_result = to_chars_u32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
@@ -801,7 +809,7 @@ pub unsafe fn i_to_string_string_u64(ret: *mut string, v: u64) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 19 + 2;
+    let bufsize: usize = 19 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 21]);
     let res: to_chars_result = to_chars_u64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
@@ -811,7 +819,7 @@ pub unsafe fn i_to_string_string_usize(ret: *mut string, v: usize) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 19 + 2;
+    let bufsize: usize = 19 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 21]);
     let res: to_chars_result = to_chars_usize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
@@ -821,7 +829,7 @@ pub unsafe fn i_to_string_wstring_i32(ret: *mut wstring, v: i32) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 9 + 2;
+    let bufsize: usize = 9 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 11]);
     let res: to_chars_result = to_chars_i32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
@@ -831,7 +839,7 @@ pub unsafe fn i_to_string_wstring_i64(ret: *mut wstring, v: i64) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 18 + 2;
+    let bufsize: usize = 18 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 20]);
     let res: to_chars_result = to_chars_i64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
@@ -841,7 +849,7 @@ pub unsafe fn i_to_string_wstring_isize(ret: *mut wstring, v: isize) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 18 + 2;
+    let bufsize: usize = 18 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 20]);
     let res: to_chars_result = to_chars_isize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
@@ -851,7 +859,7 @@ pub unsafe fn i_to_string_wstring_u32(ret: *mut wstring, v: u32) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 9 + 2;
+    let bufsize: usize = 9 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 11]);
     let res: to_chars_result = to_chars_u32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
@@ -861,7 +869,7 @@ pub unsafe fn i_to_string_wstring_u64(ret: *mut wstring, v: u64) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 19 + 2;
+    let bufsize: usize = 19 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 21]);
     let res: to_chars_result = to_chars_u64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
@@ -871,7 +879,7 @@ pub unsafe fn i_to_string_wstring_usize(ret: *mut wstring, v: usize) {
     //  numeric_limits::digits10 returns value less on 1 than desired for unsigned numbers.
     //  For example, for 1-byte unsigned value digits10 is 2 (999 can not be represented),
     //  so we need +1 here.
-    let bufsize: usize = 19 + 2;
+    let bufsize: usize = 19 + 2; // +1 for minus, +1 for digits10
     rt::local!(buf, [i8; 21]);
     let res: to_chars_result = to_chars_usize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
     wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));

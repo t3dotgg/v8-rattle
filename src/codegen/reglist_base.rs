@@ -52,7 +52,7 @@ impl<RegisterT: Copy> RegListBase<RegisterT> {
     #[inline]
     pub unsafe fn bits(self) -> u16 { self.regs_ }
 
-    // Unchecked constructor. Only use for valid bits.
+    /// Unchecked constructor. Only use for valid bits.
     #[inline]
     pub unsafe fn new_u16(bits: u16) -> Self { Self { regs_: bits, _of: std::marker::PhantomData } }
 

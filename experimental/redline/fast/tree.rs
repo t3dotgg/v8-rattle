@@ -24,8 +24,8 @@ use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_Tree};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 
-// Shallow copy of one node into `arena` (children still point into the
-// source tree; the caller re-clones them).
+/// Shallow copy of one node into `arena` (children still point into the
+/// source tree; the caller re-clones them).
 pub unsafe fn CopyShallow(arena: *mut Arena, node: *const Node) -> *mut Node {
     match (*node).kind {
         node_kind::kExpressionStatement => {
@@ -321,6 +321,10 @@ impl Tree_CloneImpl_Lambda {
 }
 
 impl Tree {
+    /// Deep copy of the whole tree. Node ids are preserved, so ids seen in one
+    /// view of a program remain valid in the next mutation step, and new nodes
+    /// get ids above `id_limit()`. The copy has no source text (strings are
+    /// re-interned into the copy's arena).
     pub unsafe fn Copy_(this: *const Self) -> unique_ptr_Tree {
         // The source text is not copied: the clone re-interns every string it
         // needs, and node positions are only compared with each other (and
@@ -331,7 +335,7 @@ impl Tree {
         if !(*this).root_.is_null() {
             Self::set_root(
                 tree.op_arrow(),
-                Self::CloneImpl(tree.op_arrow(), (*this).root_ as *const Node, true) as *mut Program,
+                Self::CloneImpl(tree.op_arrow(), (*this).root_ as *const Node, /* keep_ids= */ true) as *mut Program,
             );
         }
         (*tree.op_arrow()).next_id_ = (*this).next_id_;
@@ -339,6 +343,7 @@ impl Tree {
         tree
     }
 
+    /// Finds the node with the given id (linear walk), or nullptr.
     pub unsafe fn FindNode(this: *const Self, mut id: u32) -> *mut Node {
         let mut found: *mut Node = std::ptr::null_mut::<Node>();
         fast_Walk_Node_ptr_Lambda_ref_752_dbb6d::<Tree_FindNode_Lambda>(
@@ -370,8 +375,8 @@ impl Tree_FindNode_Lambda {
     }
 }
 
-// Owns one program: its arena, the original source text (if any), the root
-// Program node and the node id counter.
+/// Owns one program: its arena, the original source text (if any), the root
+/// Program node and the node id counter.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tree {
@@ -401,7 +406,7 @@ impl Tree {
     #[inline]
     pub unsafe fn set_root(this: *mut Self, root: *mut Program) { (*this).root_ = root; }
 
-    // Allocates a node with a fresh id.
+    /// Allocates a node with a fresh id.
     #[inline]
     pub unsafe fn New_ArrayExpression(this: *mut Self, start: i32, end: i32) -> *mut ArrayExpression {
         let node = Arena::New_ArrayExpression(&raw mut (*this).arena_);
@@ -1161,7 +1166,7 @@ impl Tree {
         node
     }
 
-    // The source this tree was parsed from (empty for generated programs).
+    /// The source this tree was parsed from (empty for generated programs).
     #[inline]
     pub unsafe fn source(this: *const Self) -> basic_string_view<i8, char_traits_i8> { (*this).source_ }
 
@@ -1170,7 +1175,7 @@ impl Tree {
         (*this).source_ = Arena::CopyString(&raw mut (*this).arena_, source);
     }
 
-    // Copies `text` into the arena (for names and raw literal text).
+    /// Copies `text` into the arena (for names and raw literal text).
     #[inline]
     pub unsafe fn Intern(
         this: *mut Self,
@@ -1179,14 +1184,16 @@ impl Tree {
         Arena::CopyString(&raw mut (*this).arena_, text)
     }
 
-    // Number of ids handed out so far (upper bound for ids in the tree).
+    /// Number of ids handed out so far (upper bound for ids in the tree).
     #[inline]
     pub unsafe fn id_limit(this: *const Self) -> u32 { (*this).next_id_ }
 
-    // Deep-copies `node` (from this or any other tree) into this tree. All
-    // nodes get fresh ids; string views are re-interned here.
+    /// Deep-copies `node` (from this or any other tree) into this tree. All
+    /// nodes get fresh ids; string views are re-interned here.
     #[inline]
-    pub unsafe fn Clone_(this: *mut Self, node: *const Node) -> *mut Node { Self::CloneImpl(this, node, false) }
+    pub unsafe fn Clone_(this: *mut Self, node: *const Node) -> *mut Node {
+        Self::CloneImpl(this, node, /* keep_ids= */ false)
+    }
 
     #[inline]
     pub unsafe fn Clone__T<T: Copy>(this: *mut Self, node: *const T) -> *mut T {

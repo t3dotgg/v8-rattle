@@ -23,6 +23,37 @@ use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_accurate_128::exp_pm_accurate_128;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 
+/// Evaluate:
+///   sinh(x) = (e^x - e^-x) / 2   (when is_sinh is true)
+///   cosh(x) = (e^x + e^-x) / 2   (when is_sinh is false, with x >= 0)
+/// in double-double precision for 2^-2 <= |x| < 0x1.633ce8fb9f87ep+9 (sinh) or
+/// 2^-27 < x < 0x1.633ce8fb9f87ep+9 (cosh), falling back to
+/// exp_pm_accurate_128(x, is_sinh) when Ziv's rounding test fails.
+///
+/// Range reduction:
+/// Let |x| = k_p * (log(2) / 2^7) + u
+/// in which:
+///   k_p   = round(|x| * 2^7 * log2(e)),  k_m = -k_p
+///   hi_p  = k_p >> 7,                    idx_p = k_p & 0x7f
+///   hi_m  = k_m >> 7,                    idx_m = k_m & 0x7f
+///   |u|  <= 2^-8 * log(2)
+/// then:
+///   e^|x|  = 2^hi_p * 2^(idx_p / 2^7) * e^u
+///   e^-|x| = 2^hi_m * 2^(idx_m / 2^7) * e^-u
+///          = 2^hi_p * (2^(hi_m - hi_p) * 2^(idx_m / 2^7)) * e^-u.
+///
+/// Factoring out 2^(hi_p - 1):
+///   (e^|x| -/+ e^-|x|) / 2 = 2^(hi_p - 1) * (m_p * e^u + m_m * e^-u)
+/// where:
+///   m_p = 2^(idx_p / 2^7)
+///   m_m = (-/+ 1) * 2^(hi_m - hi_p) * 2^(idx_m / 2^7).
+///
+/// For |x| < 0x1.633ce8fb9f87ep+9, hi_p is in [0, 1025] so hi_p - 1 is in
+/// [-1, 1024]. When hi_p == 1025, idx_p == 0 and u < 0, which keeps:
+///   r = m_p * e^u + m_m * e^-u < 1.0
+/// (biased exponent 1022). Adding hi_p - 1 = 1024 in scale_exp2(r, hi_p - 1)
+/// produces biased exponent 2046, handling the top octave
+/// [1024 * log(2), 1025 * log(2)) without a separate branch.
 #[inline(always)]
 pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
@@ -65,7 +96,7 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // Since MLOG_2_EXP2_HI has 35 significant bits and |kd| < 2^18,
     //   t1 = fma(kd, MLOG_2_EXP2_HI, x_a)
     // is exact in all rounding modes with or without FMA.
-    let t1 = multiply_add(kd, MLOG_2_EXP2_HI, x_a);
+    let t1 = multiply_add(kd, MLOG_2_EXP2_HI, x_a); // exact
     let u = multiply_add(kd, MLOG_2_EXP2_MID, t1);
     let u2 = u * u;
     // Separate e^(+/-u) into even and odd parts:
@@ -97,7 +128,7 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // Since |d.hi * t1| <= 2^-7 * log(2) < 2^-7 and s.hi > 2^-2, (s.hi - r_hi) is
     // exact by Sterbenz's lemma.
     let mut r_hi = multiply_add(d.hi, t1, s.hi);
-    let r_t = s.hi - r_hi;
+    let r_t = s.hi - r_hi; // exact
     let r_err = multiply_add(d.hi, t1, r_t);
     // Odd polynomial and low reduced-argument correction:
     //   odd_lo ~ (u - t1) + u^3 * P_odd(u^2) = kd * MLOG_2_EXP2_MID + u^3 * p_odd

@@ -32,7 +32,7 @@ use crate::src::torque::torque_parser::EnumEntry;
 use crate::src::torque::types::{BitField, Field, LabelDeclaration, Signature, TypeChecker, VisitResult};
 use crate::src::torque::utils::TorqueMessage;
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_c915(
     __alloc: *mut allocator_pair_string_string,

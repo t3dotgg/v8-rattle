@@ -3129,8 +3129,8 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBod
     }
 }
 
-// Storage that can be used to hide a pointer from the GC. Only useful when
-// dealing with the stack separately.
+/// Storage that can be used to hide a pointer from the GC. Only useful when
+/// dealing with the stack separately.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCObliviousObjectStorage {
@@ -3170,6 +3170,7 @@ pub unsafe fn RegisterInConstructionObject(
 ) {
     // Create deeper stack to avoid finding any temporary reference in the caller.
     rt::local!(space, [i8; 500]);
+    // Initializing store does not trigger a write barrier.
     MakeGarbageCollected_GCedWithCallback_Lambda_GCed_ptr(
         allocation_handle,
         &mut RegisterInConstructionObject_Lambda { visitor: v, storage },
@@ -3518,6 +3519,8 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
             MarkerTest::marker(this as *const MarkerTest) as *mut MarkerBase,
             embedder_stack_state::kNoHeapPointers,
         ) {}
+        // {root} object must be marked at this point because we do not allow
+        // encountering kSentinelPointer in WeakMember on regular Trace() calls.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(
@@ -3827,6 +3830,8 @@ pub const MarkerTest_MarkerProcessesAllEphemeronPairs_Test_TestBody_config: Mark
     marking_type: heap_marking_type::kAtomic,
     is_forced_gc: marking_config_is_forced_gc::kNotForced,
 };
+
+// Incremental Marking
 
 #[repr(C)]
 #[derive(Clone, Copy)]

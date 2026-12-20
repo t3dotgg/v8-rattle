@@ -82,8 +82,8 @@ impl AsAtomicImpl<isize> {
         ))
     }
 
-    // Atomically sets bits selected by the mask to the given value.
-    // Returns false if the bits are already set as needed.
+    /// Atomically sets bits selected by the mask to the given value.
+    /// Returns false if the bits are already set as needed.
     #[inline]
     pub unsafe fn Release_SetBits_usize(addr: *mut usize, bits: usize, mask: usize) -> bool {
         let mut old_value = Self::Relaxed_Load_usize(addr);

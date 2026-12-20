@@ -119,9 +119,9 @@ impl MemoryFailureRegion {
     }
 }
 
-// Implement the memory-reading callback. This one just fetches memory from the
-// current process, but a real implementation for a debugging extension would
-// fetch memory from the debuggee process or crash dump.
+/// Implement the memory-reading callback. This one just fetches memory from the
+/// current process, but a real implementation for a debugging extension would
+/// fetch memory from the debuggee process or crash dump.
 pub unsafe fn ReadMemory(address: usize, destination: *mut rt::c_void, byte_count: usize) -> MemoryAccessResult {
     if address >= *memory_fail_start.p() && address <= *memory_fail_end.p() {
         // Simulate failure to read debuggee memory.
@@ -292,8 +292,8 @@ pub unsafe fn ReadProp_u32(props: *const ObjectPropertiesResult, name: *mut stri
     *((*prop).address as *mut u32)
 }
 
-// A simple implementation of ExternalStringResource that lets us control the
-// result of IsCacheable().
+/// A simple implementation of ExternalStringResource that lets us control the
+/// result of IsCacheable().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringResource {
@@ -567,6 +567,11 @@ impl DebugHelperTest_GetObjectProperties_Test {
                 property_kind::kSingle,
                 1,
             );
+            // "maybe" prefix indicates that GetObjectProperties recognized the offset
+            // within the page as matching a known object, but didn't know whether the
+            // object is on the right page. This response can only happen in builds
+            // without pointer compression, because otherwise heap addresses would be at
+            // deterministic locations within the heap reservation.
             rt::check!(!{
                 rt::temp!(t_5, string);
                 rt::temp!(t_6, string);
@@ -729,6 +734,9 @@ impl DebugHelperTest_GetObjectProperties_Test {
             let _failure_2 =
                 rt::scoped(MemoryFailureRegion::new(map_address, map_address.wrapping_add(Map::kSize as usize)));
             __Cr_unique_ptr_3dab3::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::op_assign_ObjectPropertiesResultPtr_ref(&raw mut props2, &mut rt::scoped(GetObjectProperties(second_string_address as usize, Some(ReadMemory), &raw const heap_addresses_without_ro_space, c"v8::internal::String".as_ptr())).0);
+            // The first page of each heap space can be automatically detected when
+            // pointer compression is active, so we expect to use known maps instead
+            // of the type hint.
             let _cmp = base_CmpEQImpl_T_T_424_100d3(
                 (*props2.op_arrow()).type_check_result,
                 type_check_result::kKnownMapPointer,
@@ -1040,7 +1048,7 @@ impl DebugHelperTest_GetObjectProperties_Test {
         // struct with this layout, hence the empty string in this check.
         CheckProp(
             descriptors,
-            rt::EMPTY.as_ptr(),
+            /* type= */ rt::EMPTY.as_ptr(),
             c"entries".as_ptr(),
             property_kind::kArrayOfKnownSize,
             number_of_all_descriptors as usize,
@@ -1819,6 +1827,8 @@ impl DebugHelperTest_SmallOrderedHashSetGetObjectProperties_Test {
             })
         };
         rt::check!(_cmp, V8_Fatal, c"props->type == std::string(\"v8::internal::SmallOrderedHashSet\")");
+        // The variable-length tail (data, hash and chain tables) is not visible to
+        // Torque and thus not reported by the debug helper.
         let _cmp = CmpEQImpl_usize_i32((*props.op_arrow()).num_properties, 5);
         rt::check!(_cmp, V8_Fatal, c"props->num_properties == 5");
         CheckProp(

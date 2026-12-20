@@ -214,9 +214,11 @@ impl CodeGenerator {
         (*this).inlined_function_count_ = 0;
         (*this).translations_ = FrameTranslationBuilder::new(codegen_zone);
         (*this).handler_table_offset_ = 0;
-        rt::construct_array(&raw mut (*this).jump_deoptimization_entry_labels_ as *mut Label, 3usize, |e_1| {
-            *e_1 = Label::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).jump_deoptimization_entry_labels_ as *mut Label,
+            rt::len(&raw const (*this).jump_deoptimization_entry_labels_),
+            |e_1| *e_1 = Label::new(),
+        );
         (*this).max_unoptimized_frame_height_ = max_unoptimized_frame_height;
         (*this).max_pushed_argument_count_ = max_pushed_argument_count;
         (*this).parameter_count_ = 0;
@@ -272,12 +274,19 @@ impl CodeGenerator {
         );
     }
 
+    /// Create the FrameAccessState object. The Frame is immutable from here on.
     pub unsafe fn CreateFrameAccessState(this: *mut Self, frame: *mut Frame) {
         Self::FinishFrame(this, frame);
         (*this).frame_access_state_ =
             Zone::internal_New_T_102_41a51::<FrameAccessState>(Self::zone(this), FrameAccessState::new(frame));
     }
 
+    /// Returns true if an offset should be applied to the given stack check. There
+    /// are two reasons that this could happen:
+    /// 1. The optimized frame is smaller than the corresponding deoptimized frames
+    ///    and an offset must be applied in order to be able to deopt safely.
+    /// 2. The current function pushes a large number of arguments to the stack.
+    ///    These are not accounted for by the initial frame setup.
     pub unsafe fn ShouldApplyOffsetToStackCheck(this: *mut Self, instr: *mut Instruction, offset: *mut u32) -> bool {
         let kind = LaneSizeField::base_decode_u32_b9b77::<{ LaneSizeField::base_kMask_efc94 }, { base_kShift_ac8b2 }>(
             Instruction::opcode(instr),
@@ -357,6 +366,10 @@ impl CodeGenerator {
 
     pub unsafe fn MaybeEmitOutOfLineConstantPool(this: *mut Self) {}
 
+    /// Generate native code. After calling AssembleCode, call FinalizeCode to
+    /// produce the actual code object. If an error occurs during either phase,
+    /// FinalizeCode returns an empty MaybeHandle.
+    /// Does not need to run on main thread.
     pub unsafe fn AssembleCode(this: *mut Self) {
         let info = Self::info(this);
         let call_descriptor = Linkage::GetIncomingDescriptor(Self::linkage(this));
@@ -433,6 +446,7 @@ impl CodeGenerator {
                 Self::AssertNotDeoptimized(this);
             }
         }
+        // Define deoptimization literals for all inlined functions.
         let range_1 = OptimizedCompilationInfo::inlined_functions(info);
         for inlined in
             rt::each(vector_InlinedFunctionHolder::begin(range_1).__i_, vector_InlinedFunctionHolder::end(range_1).__i_)
@@ -871,6 +885,8 @@ impl CodeGenerator {
         MaybeHandle::<Code>::new_T_39::<Code>(code)
     }
 
+    /// Checks if {block} will appear directly after {current_block_} when
+    /// assembling code, in which case, a fall-through can be used.
     pub unsafe fn IsNextInAssemblyOrder(this: *const Self, block: RpoNumber) -> bool {
         InstructionBlock::ao_number(InstructionSequence::InstructionBlockAt(
             Self::instructions(this),
@@ -879,6 +895,9 @@ impl CodeGenerator {
         .IsNext(InstructionBlock::ao_number(InstructionSequence::InstructionBlockAt(Self::instructions(this), block)))
     }
 
+    /// Record a safepoint with the given pointer map. When pc_offset is 0, then
+    /// the current pc is used to define the safepoint. Otherwise the provided
+    /// pc_offset is used.
     pub unsafe fn RecordSafepoint(this: *mut Self, references: *mut ReferenceMap, pc_offset: i32) {
         rt::local!(safepoint, SafepointTableBuilder_Safepoint);
         SafepointTableBuilder::DefineSafepoint(
@@ -910,6 +929,9 @@ impl CodeGenerator {
         }
     }
 
+    /// In special cases (such as stack checks before initializing the frame),
+    /// tagged slots are not yet initialized and hence not safe to visit, so any
+    /// safepoints should not include them.
     pub unsafe fn RecordSafepointWithoutTaggedSlots(this: *mut Self) {
         {
             rt::temp!(t_1, SafepointTableBuilder_Safepoint);
@@ -923,6 +945,9 @@ impl CodeGenerator {
         }
     }
 
+    /// Check if a heap object can be materialized by loading from a heap root,
+    /// which is cheaper on some platforms than materializing the actual heap
+    /// object constant.
     pub unsafe fn IsMaterializableFromRoot(
         this: *mut Self,
         object: Handle<HeapObject>,
@@ -938,6 +963,7 @@ impl CodeGenerator {
         false
     }
 
+    /// Assemble instructions for the specified block.
     pub unsafe fn AssembleBlock(this: *mut Self, block: *const InstructionBlock) -> CodeGenerator_CodeGenResult {
         if InstructionBlock::IsHandler(block) {
             MacroAssembler::ExceptionHandler(Self::masm(this));
@@ -970,6 +996,13 @@ impl CodeGenerator {
         false
     }
 
+    /// Generate a list of moves from an instruction that are candidates to be
+    /// turned into push instructions on platforms that support them. In general,
+    /// the list of push candidates are moves to a set of contiguous destination
+    /// InstructionOperand locations on the stack that don't clobber values that
+    /// are needed to resolve the gap or use values generated by the gap,
+    /// i.e. moves that can be hoisted together before the actual gap and assembled
+    /// together.
     pub unsafe fn GetPushCompatibleMoves(
         instr: *mut Instruction,
         push_type: Flags<u32, u32>,
@@ -1051,6 +1084,10 @@ impl CodeGenerator {
 pub const CodeGenerator_GetPushCompatibleMoves_first_push_compatible_index: i32 = kReturnAddressStackSlotCount;
 
 impl CodeGenerator_MoveType {
+    // Detect what type of move or swap needs to be performed. Note that these
+    // functions do not take into account the representation (Tagged, FP,
+    // ...etc).
+
     pub unsafe fn InferMove(
         source: *mut InstructionOperand,
         destination: *mut InstructionOperand,
@@ -1092,6 +1129,9 @@ impl CodeGenerator_MoveType {
 }
 
 impl CodeGenerator {
+    /// Compute branch info from given instruction. Returns a valid rpo number
+    /// if the branch is redundant, the returned rpo number point to the target
+    /// basic block.
     pub unsafe fn ComputeBranchInfo(
         this: *mut Self,
         branch: *mut BranchInfo,
@@ -1132,6 +1172,7 @@ impl CodeGenerator {
         RpoNumber::Invalid()
     }
 
+    /// Assemble code for the specified instruction.
     pub unsafe fn AssembleInstruction(
         this: *mut Self,
         instruction_index: i32,
@@ -1156,10 +1197,15 @@ impl CodeGenerator {
         if adjust_stack {
             Self::AssembleTailCallBeforeGap(this, instr, first_unused_stack_slot);
         }
-        if !(Instruction::opcode(instr) == kArchNop
+        if Instruction::opcode(instr) == kArchNop
             && ZoneVector::<RpoNumber>::empty(InstructionBlock::successors_const(block))
-            && InstructionBlock::code_end(block).wrapping_sub(InstructionBlock::code_start(block)) == 1)
+            && InstructionBlock::code_end(block).wrapping_sub(InstructionBlock::code_start(block)) == 1
         {
+            // When the frame-less dummy end block in Turbofan contains a Phi node,
+            // don't attempt to access spill slots.
+            // TODO(dmercadier): When the switch to Turboshaft is complete, this
+            // will no longer be required.
+        } else {
             Self::AssembleGaps(this, instr);
         }
         if adjust_stack {
@@ -1337,6 +1383,9 @@ impl CodeGenerator {
         }
     }
 
+    /// Returns true if a instruction is a tail call that needs to adjust the stack
+    /// pointer before execution. The stack slot index to the empty slot above the
+    /// adjusted stack pointer is returned in |slot|.
     pub unsafe fn GetSlotAboveSPBeforeTailCall(this: *mut Self, instr: *mut Instruction, slot: *mut i32) -> bool {
         if Instruction::IsTailCall(instr) {
             let mut g = InstructionOperandConverter::new(this, instr);
@@ -1346,6 +1395,7 @@ impl CodeGenerator {
         false
     }
 
+    /// Determines how to call helper stubs depending on the code kind.
     pub unsafe fn DetermineStubCallMode(this: *const Self) -> StubCallMode {
         let code_kind = OptimizedCompilationInfo::code_kind(Self::info(this));
         if code_kind == code_kind::WASM_FUNCTION {
@@ -1552,6 +1602,8 @@ impl CodeGenerator {
             *ret = UniqueArray::<u8, *mut u8>::base_new_491a7();
             return;
         }
+        // Lazy deopts are not supported in wasm.
+        // Wasm doesn't use the JS inlining handling via deopt info.
         let mut deopt_entries = rt::room!(UniqueArray<WasmDeoptEntry, *mut WasmDeoptEntry>);
         UniqueArray::<WasmDeoptEntry, *mut WasmDeoptEntry>::base_New_usize_e6ee6(
             &raw mut deopt_entries,
@@ -1656,6 +1708,9 @@ impl CodeGenerator {
         core::mem::forget(_bytes);
     }
 
+    /// Adds a jump table that is emitted after the actual code.  Returns label
+    /// pointing to the beginning of the table.  {targets} is assumed to be static
+    /// or zone allocated.
     pub unsafe fn AddJumpTable(this: *mut Self, targets: base_Vector_02473<*mut Label>) -> *mut Label {
         (*this).jump_tables_ = Zone::internal_New_T_102_41a51::<CodeGenerator_JumpTable>(
             Self::zone(this),
@@ -1663,6 +1718,10 @@ impl CodeGenerator {
         );
         CodeGenerator_JumpTable::label((*this).jump_tables_)
     }
+
+    // ===========================================================================
+    // ================== Deoptimization table construction. =====================
+    // ===========================================================================
 
     pub unsafe fn RecordCallPosition(this: *mut Self, instr: *mut Instruction) {
         let needs_frame_state = Instruction::HasCallDescriptorFlag(instr, CallDescriptor::kNeedsFrameState);
@@ -1723,6 +1782,7 @@ impl CodeGenerator {
                     },
                 );
             } else {
+                // We should lazy deopt on throw.
                 ZoneVector::<CodeGenerator_HandlerInfo>::internal_push_back_T_ed28d(
                     &raw mut (*this).handlers_,
                     &mut CodeGenerator_HandlerInfo {
@@ -1922,6 +1982,7 @@ impl CodeGenerator {
             if !OptimizedCompilationInfo::has_shared_info(Self::info(this))
                 && FrameStateDescriptor::type_(descriptor) != frame_state_type::kLiftoffFunction
             {
+                // Stub with no SharedFunctionInfo.
                 return;
             }
             shared_info = OptimizedCompilationInfo::shared_info(Self::info(this));
@@ -2075,6 +2136,7 @@ impl CodeGenerator {
         }
         let mut iter = InstructionOperandIterator::new(instr, frame_state_offset);
         Self::BuildTranslationForFrameStateDescriptor(this, descriptor, &raw mut iter, state_combine);
+        // DEBUG
         let exit = Zone::internal_New_T_102_41a51::<DeoptimizationExit>(
             Self::zone(this),
             DeoptimizationExit::new(
@@ -2292,6 +2354,8 @@ impl CodeGenerator {
             match constant.type_() {
                 Constant::kInt32 => {
                     if type_.representation() == machine_representation::kTagged {
+                        // When pointers are 4 bytes, we can use int32 constants to represent
+                        // Smis.
                         let smi = Tagged_Smi::new_usize(constant.ToInt32() as usize);
                         literal = DeoptimizationLiteral::new_f64(smi.value() as f64);
                     } else if type_.representation() == machine_representation::kBit {
@@ -2329,6 +2393,8 @@ impl CodeGenerator {
                         //     static_cast<int64_t>(static_cast<double>(constant.ToInt64())));
                         literal = DeoptimizationLiteral::new_f64(constant.ToInt64() as f64);
                     } else {
+                        // When pointers are 8 bytes, we can use int64 constants to represent
+                        // Smis.
                         let smi = Tagged_Smi::new_usize(constant.ToInt64() as usize);
                         literal = DeoptimizationLiteral::new_f64(smi.value() as f64);
                     }
@@ -2416,8 +2482,8 @@ pub struct BranchInfo {
     pub condition: FlagsCondition,
     pub true_label: *mut Label,
     pub false_label: *mut Label,
-    // Whether there a hint that this branch is unlikely to change direction,
-    // such as a WebAssembly hinted branch or a trap.
+    /// Whether there a hint that this branch is unlikely to change direction,
+    /// such as a WebAssembly hinted branch or a trap.
     pub hinted: bool,
     pub fallthru: bool,
 }
@@ -2446,8 +2512,8 @@ impl InstructionOperandIterator {
     }
 }
 
-// These structs hold pc offsets for generated instructions and is only used
-// when tracing for turbolizer is enabled.
+/// These structs hold pc offsets for generated instructions and is only used
+/// when tracing for turbolizer is enabled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurbolizerCodeOffsetsInfo {
@@ -2483,7 +2549,7 @@ pub struct TurbolizerInstructionStartInfo {
     pub condition_pc_offset: i32,
 }
 
-// Generates native code for a sequence of instructions.
+/// Generates native code for a sequence of instructions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGenerator {
@@ -2514,30 +2580,30 @@ pub struct CodeGenerator {
     pub inlined_function_count_: usize,
     pub translations_: FrameTranslationBuilder,
     pub handler_table_offset_: i32,
-    // Deoptimization exits must be as small as possible, since their count grows
-    // with function size. {jump_deoptimization_entry_labels_} is an optimization
-    // to that effect, which extracts the (potentially large) instruction
-    // sequence for the final jump to the deoptimization entry into a single spot
-    // per InstructionStream object. All deopt exits can then near-call to this
-    // label. Note: not used on all architectures.
+    /// Deoptimization exits must be as small as possible, since their count grows
+    /// with function size. {jump_deoptimization_entry_labels_} is an optimization
+    /// to that effect, which extracts the (potentially large) instruction
+    /// sequence for the final jump to the deoptimization entry into a single spot
+    /// per InstructionStream object. All deopt exits can then near-call to this
+    /// label. Note: not used on all architectures.
     pub jump_deoptimization_entry_labels_: [Label; kDeoptimizeKindCount as usize],
-    // The maximal combined height of all frames produced upon deoptimization, and
-    // the maximal number of pushed arguments for function calls. Applied as an
-    // offset to the first stack check of an optimized function.
+    /// The maximal combined height of all frames produced upon deoptimization, and
+    /// the maximal number of pushed arguments for function calls. Applied as an
+    /// offset to the first stack check of an optimized function.
     pub max_unoptimized_frame_height_: usize,
     pub max_pushed_argument_count_: usize,
-    // The number of incoming parameters for code using JS linkage (i.e.
-    // JavaScript functions). Only computed during AssembleCode.
+    /// The number of incoming parameters for code using JS linkage (i.e.
+    /// JavaScript functions). Only computed during AssembleCode.
     pub parameter_count_: u16,
-    // kArchCallCFunction could be reached either:
-    //   kArchCallCFunction;
-    // or:
-    //   kArchSaveCallerRegisters;
-    //   kArchCallCFunction;
-    //   kArchRestoreCallerRegisters;
-    // The boolean is used to distinguish the two cases. In the latter case, we
-    // also need to decide if FP registers need to be saved, which is controlled
-    // by fp_mode_.
+    /// kArchCallCFunction could be reached either:
+    ///   kArchCallCFunction;
+    /// or:
+    ///   kArchSaveCallerRegisters;
+    ///   kArchCallCFunction;
+    ///   kArchRestoreCallerRegisters;
+    /// The boolean is used to distinguish the two cases. In the latter case, we
+    /// also need to decide if FP registers need to be saved, which is controlled
+    /// by fp_mode_.
     pub caller_registers_saved_: bool,
     pub fp_mode_: SaveFPRegsMode,
     pub jump_tables_: *mut CodeGenerator_JumpTable,
@@ -2718,10 +2784,12 @@ impl CodeGenerator_MoveType {
     pub const kConstantToStack: CodeGenerator_MoveType_Type = 5;
 }
 
+// ===========================================================================
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGenerator_HandlerInfo {
-    // {handler} is nullptr if the Call should lazy deopt on exceptions.
+    /// {handler} is nullptr if the Call should lazy deopt on exceptions.
     pub handler: *mut Label,
     pub pc_offset: i32,
 }

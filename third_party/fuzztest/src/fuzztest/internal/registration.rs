@@ -161,13 +161,17 @@ impl BasicTestInfo {
     }
 }
 
+// Use base classes to progressively add members/behavior to the registerer
+// object. This way we can statically assert that certain functions are called
+// in the right order.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoFixture {
     pub _empty: u8,
 }
 
-// Initial base class. No custom domain, no seeds.
+/// Initial base class. No custom domain, no seeds.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_DefaultRegistrationBase_1f0cb<Args0, Args1, Args2, Args3> {
@@ -246,7 +250,7 @@ impl internal_DefaultRegistrationBase_47789<string> {
     }
 }
 
-// A custom domain was specified.
+/// A custom domain was specified.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_RegistrationWithDomainsBase_e9ac9<Args0, Args1, Args2, Args3, T> {
@@ -808,7 +812,7 @@ impl RegistrationWithDomainsBase_WasmOpcode_4194 {
     pub unsafe fn GetDomains(this: *const Self) -> *const Domain<tuple_WasmOpcode_25df> { &raw const (*this).domains_ }
 }
 
-// Seeds were specified. It derived from the existing base to augment it.
+/// Seeds were specified. It derived from the existing base to augment it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegistrationWithSeedsBase<Base> {
@@ -2285,16 +2289,16 @@ impl Registration_06c6 {
 }
 
 impl Registration_NoFixture_fn_fcce {
-    // Registers domains for a property function as a `TupleOf` individual
-    // domains. This is useful when the domains are specified indirectly, e.g.,
-    // when they are returned from a helper function. For example:
-    //
-    // auto StringAndIndex(int size) {
-    //   return TupleOf(String().WithSize(size), InRange(0, size - 1));
-    // }
-    //
-    // void MyProperty(std::string s, int i) { ... }
-    // FUZZ_TEST(MySuite, MyProperty).WithDomains(StringAndIndex(10));
+    /// Registers domains for a property function as a `TupleOf` individual
+    /// domains. This is useful when the domains are specified indirectly, e.g.,
+    /// when they are returned from a helper function. For example:
+    ///
+    /// auto StringAndIndex(int size) {
+    ///   return TupleOf(String().WithSize(size), InRange(0, size - 1));
+    /// }
+    ///
+    /// void MyProperty(std::string s, int i) { ... }
+    /// FUZZ_TEST(MySuite, MyProperty).WithDomains(StringAndIndex(10));
     #[inline]
     pub unsafe fn WithDomains_a17a(
         ret: *mut Registration_NoFixture_fn_61b4,
@@ -2320,12 +2324,12 @@ impl Registration_NoFixture_fn_fcce {
         }
     }
 
-    // Registers a domain for each parameter of the property function. This is the
-    // recommended approach when domains are explicitly listed as part of the fuzz
-    // test definition. For example:
-    //
-    // void MyProperty(std::string s, int n) { ... }
-    // FUZZ_TEST(MySuite, MyProperty).WithDomains(String(), Positive<int>());
+    /// Registers a domain for each parameter of the property function. This is the
+    /// recommended approach when domains are explicitly listed as part of the fuzz
+    /// test definition. For example:
+    ///
+    /// void MyProperty(std::string s, int n) { ... }
+    /// FUZZ_TEST(MySuite, MyProperty).WithDomains(String(), Positive<int>());
     #[inline]
     pub unsafe fn WithDomains_a59a(
         ret: *mut Registration_NoFixture_fn_61b4,
@@ -4316,19 +4320,19 @@ impl Registration_78b3 {
     }
 }
 
-// Returns a registration for a fuzz test based on `Fixture` and
-// `target_function`. `target_function` must be a pointer to a member function
-// of `Fixture` or its base class.
-//
-// This is an advanced API; in almost all cases you should prefer registring
-// your fixture-based fuzz tests with the FUZZ_TEST_F macro. Unlike the macro,
-// this function allows customizing `suite_name`, `test_name`, `file`, and
-// `line`. For example, it is suitable when you want to register fuzz tests with
-// dynamically generated test names.
-//
-// Note: If `Fixture` is a GoogleTest fixture, make sure that all fuzz tests
-// registered with `suite_name` also use `Fixture`. Otherwise, you may encounter
-// undefined behavior when it comes to test suite setup and teardown.
+/// Returns a registration for a fuzz test based on `Fixture` and
+/// `target_function`. `target_function` must be a pointer to a member function
+/// of `Fixture` or its base class.
+///
+/// This is an advanced API; in almost all cases you should prefer registring
+/// your fixture-based fuzz tests with the FUZZ_TEST_F macro. Unlike the macro,
+/// this function allows customizing `suite_name`, `test_name`, `file`, and
+/// `line`. For example, it is suitable when you want to register fuzz tests with
+/// dynamically generated test names.
+///
+/// Note: If `Fixture` is a GoogleTest fixture, make sure that all fuzz tests
+/// registered with `suite_name` also use `Fixture`. Otherwise, you may encounter
+/// undefined behavior when it comes to test suite setup and teardown.
 pub unsafe fn GetRegistrationWithFixture<Fixture: Copy, T: Copy>(
     ret: *mut internal_Registration_c20e7<Fixture, rt::MemberFn, T>,
     suite_name: *mut string,
@@ -4349,14 +4353,14 @@ pub unsafe fn GetRegistrationWithFixture<Fixture: Copy, T: Copy>(
     }
 }
 
-// Returns a registration for a fuzz test based on `target_function`, which
-// should be a function pointer.
-//
-// This is an advanced API; in almost all cases you should prefer registring
-// your fuzz tests with the FUZZ_TEST macro. Unlike the macro, this function
-// allows customizing `suite_name`, `test_name`, `file`, and `line`. For
-// example, it is suitable when you want to register fuzz tests with dynamically
-// generated test names.
+/// Returns a registration for a fuzz test based on `target_function`, which
+/// should be a function pointer.
+///
+/// This is an advanced API; in almost all cases you should prefer registring
+/// your fuzz tests with the FUZZ_TEST macro. Unlike the macro, this function
+/// allows customizing `suite_name`, `test_name`, `file`, and `line`. For
+/// example, it is suitable when you want to register fuzz tests with dynamically
+/// generated test names.
 pub unsafe fn GetRegistration<T: Copy, U: Copy>(
     ret: *mut internal_Registration_c20e7<NoFixture, Option<T>, U>,
     suite_name: *mut string,

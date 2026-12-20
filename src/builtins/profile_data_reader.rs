@@ -299,6 +299,9 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p()),
                     builtin_name,
                 );
+                // We allow concatenating data from several Isolates, but expect them all
+                // to be running the same build. Any file with mismatched hashes for a
+                // function is considered ill-formed.
                 rt::check!(
                     !ProfileDataFromFileInternal::hash_has_value(hints_and_hash)
                         || ProfileDataFromFile::hash(hints_and_hash as *const ProfileDataFromFile) == hash,
@@ -314,6 +317,7 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
     let end_1 = unordered_map_string_41e4::end(range_1);
     while !__Cr_op_eq_T_T_95895::<string, ProfileDataFromFileInternal>(begin_1, end_1) {
         let pair = begin_1.op_deref() as *const pair<string, ProfileDataFromFileInternal>;
+        // Every function is required to have a hash in the log.
         rt::check!(
             ProfileDataFromFileInternal::hash_has_value(&raw const (*pair).second),
             V8_Fatal,
@@ -332,6 +336,9 @@ pub static EnsureInitProfileData_data_guard: rt::StaticGuard = rt::StaticGuard::
 pub static EnsureInitProfileData_initialized: rt::Global<bool> = rt::Global::new(false);
 
 impl ProfileDataFromFile {
+    /// Load basic block profiling data for the builtin with the given name, if
+    /// such data exists. The returned vector is indexed by block ID, and its
+    /// values are the number of times each block was executed while profiling.
     #[cfg(feature = "builtins")]
     pub unsafe fn TryRead(name: *const i8) -> *const Self {
         let data = EnsureInitProfileData();
@@ -353,9 +360,9 @@ impl ProfileDataFromFile {
 #[derive(Clone, Copy)]
 pub struct ProfileDataFromFile {
     pub hash_: i32,
-    // Branch hints, indicated by true or false to reflect the hinted result of
-    // the branch condition. The vector is indexed by the basic block ids of
-    // the two destinations of the branch.
+    /// Branch hints, indicated by true or false to reflect the hinted result of
+    /// the branch condition. The vector is indexed by the basic block ids of
+    /// the two destinations of the branch.
     pub block_hints_by_id: map_pair_usize_usize_bool,
     pub executed_count_: unordered_map_usize_usize,
 }
@@ -376,12 +383,12 @@ impl ProfileDataFromFile {
         map_pair_usize_usize_bool::__Cr_dtor_d75ed(&raw mut (*this).block_hints_by_id);
     }
 
-    // A hash of the function's Graph before scheduling. Allows us to avoid using
-    // profiling data if the function has been changed.
+    /// A hash of the function's Graph before scheduling. Allows us to avoid using
+    /// profiling data if the function has been changed.
     #[inline]
     pub unsafe fn hash(this: *const Self) -> i32 { (*this).hash_ }
 
-    // Returns the hint for a pair of blocks with the given IDs.
+    /// Returns the hint for a pair of blocks with the given IDs.
     #[inline]
     pub unsafe fn GetHint(this: *const Self, true_block_id: usize, false_block_id: usize) -> BranchHint {
         let it = map_pair_usize_usize_bool::find_pair_usize_usize_ref(
@@ -418,14 +425,18 @@ impl ProfileDataFromFile {
     }
 }
 
-// Any line in a v8.log beginning with this string represents a basic block
-// counter.
+// The following strings can't be static members of ProfileDataFromFile until
+// C++ 17; see https://stackoverflow.com/q/8016780/839379 . So for now we use a
+// namespace.
+
+/// Any line in a v8.log beginning with this string represents a basic block
+/// counter.
 pub static kBlockCounterMarker: rt::Const<[i8; 6]> = rt::Const::new(rt::chars(b"block"));
 
-// Any line in the profile beginning with this string represents a basic block
-// branch hint.
+/// Any line in the profile beginning with this string represents a basic block
+/// branch hint.
 pub static kBlockHintMarker: rt::Const<[i8; 11]> = rt::Const::new(rt::chars(b"block_hint"));
 
-// Any line in a v8.log beginning with this string represents the hash of the
-// function Graph for a builtin.
+/// Any line in a v8.log beginning with this string represents the hash of the
+/// function Graph for a builtin.
 pub static kBuiltinHashMarker: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"builtin_hash"));

@@ -539,7 +539,7 @@ impl JSTemporalZonedDateTime {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-GetTemporalUnit
+/// https://tc39.es/proposal-temporal/#sec-temporal-GetTemporalUnit
 pub type UnitGroup = i32;
 pub mod unit_group {
     pub const kDate: i32 = 0;
@@ -547,22 +547,22 @@ pub mod unit_group {
     pub const kDateTime: i32 = 2;
 }
 
-// Default value as used by GetTemporalUnitValuedOption
+/// Default value as used by GetTemporalUnitValuedOption
 pub type DefaultValue = i32;
 pub mod default_value {
     pub const kUnset: i32 = 0;
     pub const kRequired: i32 = 1;
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporaltimerecord
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporaltimerecord
 pub type Completeness = u32;
 pub const kComplete: Completeness = 0;
 pub const kPartial: Completeness = 1;
 
-// Convenience method for getting the timezone provider
+/// Convenience method for getting the timezone provider
 pub unsafe fn TimeZoneProvider() -> *mut Provider { ZoneInfo64Provider::Provider(ZoneInfo64Provider::Singleton()) }
 
-// Common error strings
+/// Common error strings
 pub static kInvalidIsoDate: rt::Const<[i8; 18]> = rt::Const::new(rt::chars(b"Invalid ISO date."));
 
 pub static kInvalidTime: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"Invalid time"));
@@ -586,8 +586,8 @@ pub static kTimeZoneMissing: rt::Const<[i8; 24]> = rt::Const::new(rt::chars(b"Mu
 pub static kWithNoPartial: rt::Const<[i8; 55]> =
     rt::Const::new(rt::chars(b"Argument to with() must contain some date/time fields."));
 
-// Helper function to split the string into its two constituent encodings
-// and call two different functions depending on the encoding
+/// Helper function to split the string into its two constituent encodings
+/// and call two different functions depending on the encoding
 pub unsafe fn HandleStringEncodings<T: Copy>(
     ret: *mut result<
         T,
@@ -671,11 +671,11 @@ pub unsafe fn HandleStringEncodings<T: Copy>(
     }
 }
 
-// Take a Rust Result and turn it into a Maybe, suitable for use
-// with error handling macros.
-//
-// Note that a lot of the types returned by Rust code prefer
-// move semantics, try using MOVE_RETURN_ON_EXCEPTION
+/// Take a Rust Result and turn it into a Maybe, suitable for use
+/// with error handling macros.
+///
+/// Note that a lot of the types returned by Rust code prefer
+/// move semantics, try using MOVE_RETURN_ON_EXCEPTION
 pub unsafe fn ExtractRustResult_bool(
     isolate: *mut Isolate,
     rust_result: *mut result_bool_TemporalError,
@@ -710,12 +710,12 @@ pub unsafe fn ExtractRustResult_bool(
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             msg,
                         )
@@ -729,12 +729,12 @@ pub unsafe fn ExtractRustResult_bool(
                 return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
             }
             temporal_rs_ErrorKind::Range => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             msg,
                         )
@@ -748,12 +748,12 @@ pub unsafe fn ExtractRustResult_bool(
                 return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
             }
             temporal_rs_ErrorKind::Syntax => {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewSyntaxError_Handle_String_(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             msg,
                         )
@@ -767,12 +767,14 @@ pub unsafe fn ExtractRustResult_bool(
                 return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
             }
             _ => {
-                let isolate___4 = isolate;
+                // These cases shouldn't happen; the spec doesn't currently trigger
+                // these errors
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_Handle_String__Handle_String_(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
@@ -828,12 +830,12 @@ pub unsafe fn ExtractRustResult_f64(isolate: *mut Isolate, rust_result: *mut res
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             msg,
                         )
@@ -847,12 +849,12 @@ pub unsafe fn ExtractRustResult_f64(isolate: *mut Isolate, rust_result: *mut res
                 return Maybe::<f64>::v8_new_NullMaybeType_8307c(kNullMaybe);
             }
             temporal_rs_ErrorKind::Range => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             msg,
                         )
@@ -866,12 +868,12 @@ pub unsafe fn ExtractRustResult_f64(isolate: *mut Isolate, rust_result: *mut res
                 return Maybe::<f64>::v8_new_NullMaybeType_8307c(kNullMaybe);
             }
             temporal_rs_ErrorKind::Syntax => {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewSyntaxError_Handle_String_(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             msg,
                         )
@@ -885,12 +887,14 @@ pub unsafe fn ExtractRustResult_f64(isolate: *mut Isolate, rust_result: *mut res
                 return Maybe::<f64>::v8_new_NullMaybeType_8307c(kNullMaybe);
             }
             _ => {
-                let isolate___4 = isolate;
+                // These cases shouldn't happen; the spec doesn't currently trigger
+                // these errors
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_Handle_String__Handle_String_(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
@@ -949,12 +953,12 @@ pub unsafe fn ExtractRustResult_isize(
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             msg,
                         )
@@ -968,12 +972,12 @@ pub unsafe fn ExtractRustResult_isize(
                 return Maybe::<isize>::v8_new_NullMaybeType_4eb7b(kNullMaybe);
             }
             temporal_rs_ErrorKind::Range => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             msg,
                         )
@@ -987,12 +991,12 @@ pub unsafe fn ExtractRustResult_isize(
                 return Maybe::<isize>::v8_new_NullMaybeType_4eb7b(kNullMaybe);
             }
             temporal_rs_ErrorKind::Syntax => {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewSyntaxError_Handle_String_(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1006,12 +1010,14 @@ pub unsafe fn ExtractRustResult_isize(
                 return Maybe::<isize>::v8_new_NullMaybeType_4eb7b(kNullMaybe);
             }
             _ => {
-                let isolate___4 = isolate;
+                // These cases shouldn't happen; the spec doesn't currently trigger
+                // these errors
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_Handle_String__Handle_String_(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
@@ -1067,12 +1073,12 @@ pub unsafe fn ExtractRustResult_i8(isolate: *mut Isolate, rust_result: *mut resu
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1086,12 +1092,12 @@ pub unsafe fn ExtractRustResult_i8(isolate: *mut Isolate, rust_result: *mut resu
                 return Maybe::<i8>::v8_new_NullMaybeType_d36b1(kNullMaybe);
             }
             temporal_rs_ErrorKind::Range => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1105,12 +1111,12 @@ pub unsafe fn ExtractRustResult_i8(isolate: *mut Isolate, rust_result: *mut resu
                 return Maybe::<i8>::v8_new_NullMaybeType_d36b1(kNullMaybe);
             }
             temporal_rs_ErrorKind::Syntax => {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewSyntaxError_Handle_String_(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1124,12 +1130,14 @@ pub unsafe fn ExtractRustResult_i8(isolate: *mut Isolate, rust_result: *mut resu
                 return Maybe::<i8>::v8_new_NullMaybeType_d36b1(kNullMaybe);
             }
             _ => {
-                let isolate___4 = isolate;
+                // These cases shouldn't happen; the spec doesn't currently trigger
+                // these errors
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_Handle_String__Handle_String_(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
@@ -1189,12 +1197,12 @@ pub unsafe fn ExtractRustResult_string(
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1209,12 +1217,12 @@ pub unsafe fn ExtractRustResult_string(
                 return;
             }
             temporal_rs_ErrorKind::Range => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1229,12 +1237,12 @@ pub unsafe fn ExtractRustResult_string(
                 return;
             }
             temporal_rs_ErrorKind::Syntax => {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewSyntaxError_Handle_String_(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1249,12 +1257,14 @@ pub unsafe fn ExtractRustResult_string(
                 return;
             }
             _ => {
-                let isolate___4 = isolate;
+                // These cases shouldn't happen; the spec doesn't currently trigger
+                // these errors
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_Handle_String__Handle_String_(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
@@ -1371,12 +1381,12 @@ where
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1392,12 +1402,12 @@ where
                 );
             }
             temporal_rs_ErrorKind::Range => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1413,12 +1423,12 @@ where
                 );
             }
             temporal_rs_ErrorKind::Syntax => {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewSyntaxError_Handle_String_(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1434,12 +1444,14 @@ where
                 );
             }
             _ => {
-                let isolate___4 = isolate;
+                // These cases shouldn't happen; the spec doesn't currently trigger
+                // these errors
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_Handle_String__Handle_String_(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
@@ -1531,12 +1543,12 @@ pub unsafe fn ExtractRustResult_OwnedRelativeTo(
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1550,12 +1562,12 @@ pub unsafe fn ExtractRustResult_OwnedRelativeTo(
                 return Maybe::<temporal_rs_OwnedRelativeTo>::v8_new_NullMaybeType_9ba8c(kNullMaybe);
             }
             temporal_rs_ErrorKind::Range => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1569,12 +1581,12 @@ pub unsafe fn ExtractRustResult_OwnedRelativeTo(
                 return Maybe::<temporal_rs_OwnedRelativeTo>::v8_new_NullMaybeType_9ba8c(kNullMaybe);
             }
             temporal_rs_ErrorKind::Syntax => {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewSyntaxError_Handle_String_(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1588,12 +1600,14 @@ pub unsafe fn ExtractRustResult_OwnedRelativeTo(
                 return Maybe::<temporal_rs_OwnedRelativeTo>::v8_new_NullMaybeType_9ba8c(kNullMaybe);
             }
             _ => {
-                let isolate___4 = isolate;
+                // These cases shouldn't happen; the spec doesn't currently trigger
+                // these errors
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_Handle_String__Handle_String_(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
@@ -1654,12 +1668,12 @@ pub unsafe fn ExtractRustResult_TimeZone(
         }
         match err.kind.to_Value() {
             temporal_rs_ErrorKind::Type => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1673,12 +1687,12 @@ pub unsafe fn ExtractRustResult_TimeZone(
                 return Maybe::<temporal_rs_TimeZone>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
             }
             temporal_rs_ErrorKind::Range => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1692,12 +1706,12 @@ pub unsafe fn ExtractRustResult_TimeZone(
                 return Maybe::<temporal_rs_TimeZone>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
             }
             temporal_rs_ErrorKind::Syntax => {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewSyntaxError_Handle_String_(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             msg,
                         )
@@ -1711,12 +1725,14 @@ pub unsafe fn ExtractRustResult_TimeZone(
                 return Maybe::<temporal_rs_TimeZone>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
             }
             _ => {
-                let isolate___4 = isolate;
+                // These cases shouldn't happen; the spec doesn't currently trigger
+                // these errors
+                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_Handle_String__Handle_String_(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kTemporalWithArg,
                             Factory::NewStringFromStaticChars::<16>(
                                 Isolate::factory(isolate),
@@ -1741,7 +1757,7 @@ pub unsafe fn ExtractRustResult_TimeZone(
     ))
 }
 
-// Helper function to construct a JSType that wraps a RustType (infallible)
+/// Helper function to construct a JSType that wraps a RustType (infallible)
 pub unsafe fn local_ConstructRustWrappingType_JSTemporalDuration_Isolate_ptr_DirectHandle_JSFunction_DirectHandl_c0e3d(
     isolate: *mut Isolate,
     target: DirectHandle<JSFunction>,
@@ -2062,7 +2078,7 @@ pub unsafe fn local_ConstructRustWrappingType_JSTemporalZonedDateTime_Isolate_pt
     MaybeDirectHandle::<JSTemporalZonedDateTime>::new_T_259::<JSTemporalZonedDateTime>(object)
 }
 
-// Helper function to construct a JSType that wraps a RustType (fallible)
+/// Helper function to construct a JSType that wraps a RustType (fallible)
 pub unsafe fn local_ConstructRustWrappingType_JSTemporalDuration_Isolate_ptr_DirectHandle_JSFunction_DirectHandl_62a87(
     isolate: *mut Isolate,
     target: DirectHandle<JSFunction>,
@@ -2239,8 +2255,8 @@ pub unsafe fn local_ConstructRustWrappingType_JSTemporalZonedDateTime_Isolate_pt
     )
 }
 
-// Most of the time you just need JSType's constructor as the target,
-// these helpers let you skip passing the argument
+/// Most of the time you just need JSType's constructor as the target,
+/// these helpers let you skip passing the argument
 pub unsafe fn ConstructRustWrappingType_JSTemporalDuration_unique_ptr_Duration_ref(
     isolate: *mut Isolate,
     rust_value: *mut unique_ptr_Duration,
@@ -2449,9 +2465,11 @@ pub unsafe fn ConstructRustWrappingType_JSTemporalZonedDateTime(
     )
 }
 
-// Note: All of these IntegralDouble functions MUST
-// be given an integral number, typically obtained via
-// ToIntegerIfIntegral or ToIntegerWithTruncation.
+// ====== Numeric conversions ======
+
+/// Note: All of these IntegralDouble functions MUST
+/// be given an integral number, typically obtained via
+/// ToIntegerIfIntegral or ToIntegerWithTruncation.
 pub unsafe fn CastIntegralDouble_i32(d: f64) -> i32 { rt::f64_to_i32(d) }
 
 pub unsafe fn CastIntegralDouble_i8(d: f64) -> i8 { rt::f64_to_i8(d) }
@@ -2486,12 +2504,12 @@ pub unsafe fn ClampIntegralDoubleToRange_i8(d: f64) -> i8 { ClampIntegralDouble_
 
 pub unsafe fn CheckDoubleInRange_i32(isolate: *mut Isolate, d: f64) -> Maybe<i32> {
     if !IsValueInRangeForNumericType_i32_f64(d) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<22>(
                         Isolate::factory(isolate),
@@ -2513,12 +2531,12 @@ pub unsafe fn CheckDoubleInRange_i32(isolate: *mut Isolate, d: f64) -> Maybe<i32
 
 pub unsafe fn CheckDoubleInRange_u8(isolate: *mut Isolate, d: f64) -> Maybe<u8> {
     if !IsValueInRangeForNumericType_u8_f64(d) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<22>(
                         Isolate::factory(isolate),
@@ -2538,7 +2556,7 @@ pub unsafe fn CheckDoubleInRange_u8(isolate: *mut Isolate, d: f64) -> Maybe<u8> 
     v8_Just_T_148_b0ff5::<u8>(CastIntegralDouble_u8(d))
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-tointegerifintegral
+/// https://tc39.es/proposal-temporal/#sec-temporal-tointegerifintegral
 pub unsafe fn ToIntegerIfIntegral(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<f64> {
     // 1. Let number be ? ToNumber(argument).
     let mut number = DirectHandle_Number::new();
@@ -2548,12 +2566,12 @@ pub unsafe fn ToIntegerIfIntegral(isolate: *mut Isolate, argument: DirectHandle<
     let number_double = Object::NumberValue_Tagged_Number(number.internal_op_deref_const_8c205());
     // 2. If number is not an integral Number, throw a RangeError exception.
     if !isfinite_f64(number_double) || rt::math::nearbyint(number_double) != number_double {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -2574,24 +2592,24 @@ pub unsafe fn ToIntegerIfIntegral(isolate: *mut Isolate, argument: DirectHandle<
     v8_Just_T_140_d378b::<f64>(number_double)
 }
 
-// temporal_rs currently accepts integer types in cases where
-// the spec uses a double (and bounds-checks later). This helper
-// allows safely converting objects to some known integer type.
-//
-// TODO(manishearth) This helper should be removed when it is unnecessary.
-// Tracked in https://github.com/boa-dev/temporal/issues/334
+/// temporal_rs currently accepts integer types in cases where
+/// the spec uses a double (and bounds-checks later). This helper
+/// allows safely converting objects to some known integer type.
+///
+/// TODO(manishearth) This helper should be removed when it is unnecessary.
+/// Tracked in https://github.com/boa-dev/temporal/issues/334
 pub unsafe fn ToIntegerTypeIfIntegral_isize(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<isize> {
     let mut d = 0.0f64;
     if !Maybe::<f64>::v8_To_T_const_78c1d(&ToIntegerIfIntegral(isolate, argument), &raw mut d) {
         return Maybe::<isize>::v8_new_NullMaybeType_4eb7b(kNullMaybe);
     }
     if !IsValueInRangeForNumericType_isize_f64(d) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<22>(
                         Isolate::factory(isolate),
@@ -2611,7 +2629,7 @@ pub unsafe fn ToIntegerTypeIfIntegral_isize(isolate: *mut Isolate, argument: Dir
     v8_Just_T_148_b0ff5::<isize>(rt::f64_to_isize(d))
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-tointegerwithtruncation
+/// https://tc39.es/proposal-temporal/#sec-temporal-tointegerwithtruncation
 pub unsafe fn ToIntegerWithTruncation(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<f64> {
     // 1. Let number be ? ToNumber(argument).
     let mut number = DirectHandle_Number::new();
@@ -2621,12 +2639,12 @@ pub unsafe fn ToIntegerWithTruncation(isolate: *mut Isolate, argument: DirectHan
     let number_double = Object::NumberValue_Tagged_Number(number.internal_op_deref_const_8c205());
     // 2. If number is NaN, +∞𝔽 or -∞𝔽, throw a RangeError exception.
     if !isfinite_f64(number_double) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -2651,7 +2669,7 @@ pub unsafe fn ToIntegerWithTruncation_plain(p0: *mut Isolate, p1: usize) -> Mayb
     ToIntegerWithTruncation(p0, rt::same_bytes(p1))
 }
 
-// Same as ToIntegerWithTruncation, but returns 0 when undefined
+/// Same as ToIntegerWithTruncation, but returns 0 when undefined
 pub unsafe fn ToIntegerWithTruncationOrZero(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<f64> {
     if IsUndefined(argument.internal_op_deref_const_1a7e3()) {
         return v8_Just_T_148_b0ff5::<f64>(0.0);
@@ -2659,7 +2677,7 @@ pub unsafe fn ToIntegerWithTruncationOrZero(isolate: *mut Isolate, argument: Dir
     ToIntegerWithTruncation(isolate, argument)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-topositiveintegerwithtruncation
+/// https://tc39.es/proposal-temporal/#sec-temporal-topositiveintegerwithtruncation
 pub unsafe fn ToPositiveIntegerWithTruncation(isolate: *mut Isolate, argument: DirectHandle<Object>) -> Maybe<f64> {
     // 1. Let integer be ?ToIntegerWithTruncation(argument).
     let mut integer = 0.0f64;
@@ -2668,12 +2686,12 @@ pub unsafe fn ToPositiveIntegerWithTruncation(isolate: *mut Isolate, argument: D
     }
     // 2. If integer is ≤ 0, throw a RangeError exception
     if integer <= 0.0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<27>(
                         Isolate::factory(isolate),
@@ -2700,18 +2718,23 @@ pub unsafe fn ToPositiveIntegerWithTruncation_plain(p0: *mut Isolate, p1: usize)
 
 pub const kU64HighBitMask: usize = 1 << 63;
 
-// Throws RangeErrors for out-of-range BigInts, checking IsValidEpochNanoseconds
+/// Throws RangeErrors for out-of-range BigInts, checking IsValidEpochNanoseconds
 pub unsafe fn GetI128FromBigInt(
     isolate: *mut Isolate,
     bigint: DirectHandle<BigInt>,
 ) -> Maybe<temporal_rs_I128Nanoseconds> {
     if BigInt::Words64Count(bigint.op_arrow().internal_op_arrow_const_e867b().op_arrow()) > 2 {
-        let isolate__ = isolate;
+        // 3. ! IsValidEpochNanoseconds(epochNanoseconds) is false, throw a
+        // RangeError exception.
+        //
+        // This only performs part of the check, the rest of it is done below with
+        // is_valid()
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<26>(
                         Isolate::factory(isolate),
@@ -2738,12 +2761,12 @@ pub unsafe fn GetI128FromBigInt(
         &raw mut words as *mut usize,
     );
     if (words[1] & kU64HighBitMask) != 0 {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<26>(
                         Isolate::factory(isolate),
@@ -2768,12 +2791,12 @@ pub unsafe fn GetI128FromBigInt(
     ns.high = high;
     ns.low = words[0];
     if !ns.is_valid() {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<26>(
                         Isolate::factory(isolate),
@@ -2833,6 +2856,9 @@ pub unsafe fn IsValidTime(
     if second < 0.0 || second > 59.0 {
         return false;
     }
+    // 4. If millisecond < 0 or millisecond > 999, then
+    // a. Return false.
+
     if millisecond < 0.0 || millisecond > 999.0 {
         return false;
     }
@@ -2850,10 +2876,12 @@ pub unsafe fn IsValidTime(
     true
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-isodaysinmonth
+/// https://tc39.es/proposal-temporal/#sec-temporal-isodaysinmonth
 pub unsafe fn ISODaysInMonth(year: i32, month: u8) -> i8 {
     match month {
+        // 1. If month is 1, 3, 5, 7, 8, 10, or 12, return 31.
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        // 4. Return 28 + MathematicalInLeapYear(EpochTimeForYear(year)).
         2 => {
             if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) {
                 29
@@ -2861,11 +2889,12 @@ pub unsafe fn ISODaysInMonth(year: i32, month: u8) -> i8 {
                 28
             }
         }
+        // 2. If month is 4, 6, 9, or 11, return 30.
         _ => 30,
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-isvalidisodate
+/// https://tc39.es/proposal-temporal/#sec-temporal-isvalidisodate
 pub unsafe fn IsValidIsoDate(year: f64, month: f64, day: f64) -> bool {
     // 1. If month < 1 or month > 12, then
     if month < 1.0 || month > 12.0 {
@@ -2896,7 +2925,9 @@ pub unsafe fn ToMonthCode_plain(p0: *mut Maybe<string>, p1: *mut Isolate, p2: us
     ToMonthCode(p0, p1, rt::same_bytes(p2))
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-tomonthcode
+// ====== Options getters ======
+
+/// https://tc39.es/proposal-temporal/#sec-temporal-tomonthcode
 pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argument: DirectHandle<Object>) {
     // 1. Let monthCode be ?ToPrimitive(argument, string).
     let mut mc_prim = DirectHandle::<Object>::new();
@@ -2916,12 +2947,12 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argume
     }
     // 2. If monthCode is not a String, throw a TypeError exception.
     if !IsString(mc_prim.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -2951,12 +2982,12 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argume
     let _month_code = rt::guard(month_code);
     // 3. If the length of monthCode is not 3 or 4, throw a RangeError exception.
     if string::__Cr_size_const_a6eef(month_code) != 3 && string::__Cr_size_const_a6eef(month_code) != 4 {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -2977,12 +3008,12 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argume
     // 4. If the first code unit of monthCode is not 0x004D (LATIN CAPITAL LETTER
     // M), throw a RangeError exception.
     if *string::__Cr_op_index_usize_7901d(month_code, 0) as u8 != b'M' {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -3006,12 +3037,12 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argume
     if *string::__Cr_op_index_usize_7901d(month_code, 1) < b'0' as i8
         || *string::__Cr_op_index_usize_7901d(month_code, 1) > b'9' as i8
     {
-        let isolate___4 = isolate;
+        let isolate_5 = isolate;
         Isolate::Throw(
-            isolate___4,
+            isolate_5,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___4),
+                    Isolate::factory(isolate_5),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -3035,12 +3066,12 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argume
     if *string::__Cr_op_index_usize_7901d(month_code, 2) < b'0' as i8
         || *string::__Cr_op_index_usize_7901d(month_code, 2) > b'9' as i8
     {
-        let isolate___5 = isolate;
+        let isolate_6 = isolate;
         Isolate::Throw(
-            isolate___5,
+            isolate_6,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___5),
+                    Isolate::factory(isolate_6),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -3062,12 +3093,12 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argume
     // not 0x004C (LATIN CAPITAL LETTER L), throw a RangeError exception.
     if string::__Cr_size_const_a6eef(month_code) == 4 && *string::__Cr_op_index_usize_7901d(month_code, 3) as u8 != b'L'
     {
-        let isolate___6 = isolate;
+        let isolate_7 = isolate;
         Isolate::Throw(
-            isolate___6,
+            isolate_7,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___6),
+                    Isolate::factory(isolate_7),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -3093,12 +3124,12 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argume
         && *string::__Cr_op_index_usize_7901d(month_code, 2) as u8 == b'0'
         && string::__Cr_size_const_a6eef(month_code) != 4
     {
-        let isolate___7 = isolate;
+        let isolate_8 = isolate;
         Isolate::Throw(
-            isolate___7,
+            isolate_8,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___7),
+                    Isolate::factory(isolate_8),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -3123,8 +3154,8 @@ pub unsafe fn ToMonthCode(ret: *mut Maybe<string>, isolate: *mut Isolate, argume
 pub static ToMonthCode_kMonthCodeOutOfRange: rt::Const<[i8; 25]> =
     rt::Const::new(rt::chars(b"Month code out of range."));
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporaloverflow
-// Also handles the undefined check from GetOptionsObject
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporaloverflow
+/// Also handles the undefined check from GetOptionsObject
 pub unsafe fn ToTemporalOverflowHandleUndefined(
     isolate: *mut Isolate,
     maybe_options: MaybeDirectHandle<Object>,
@@ -3142,12 +3173,13 @@ pub unsafe fn ToTemporalOverflowHandleUndefined(
     let overflow_ident =
         FactoryBase::<Factory>::internal_overflow_string_55345(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
     if !IsJSReceiver(options.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        // (GetOptionsObject) 3. Throw a TypeError exception.
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporalWithArg,
                     Factory::NewStringFromStaticChars::<23>(
                         Isolate::factory(isolate),
@@ -3193,6 +3225,8 @@ pub unsafe fn ToTemporalOverflowHandleUndefined(
         __Cr_optional_15d95::<temporal_rs_ArithmeticOverflow>::new_Value_ref(temporal_rs_ArithmeticOverflow::Constrain),
     )
 }
+
+// https://tc39.es/proposal-temporal/#sec-temporal-getdirectionoption
 
 pub unsafe fn GetDirectionOption(
     isolate: *mut Isolate,
@@ -3242,8 +3276,8 @@ pub unsafe fn GetDirectionOption(
     v8_Just_T_140_d378b::<temporal_rs_TransitionDirection>(dir)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporaldisambiguationoption
-// Also handles the undefined check from GetOptionsObject
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporaldisambiguationoption
+/// Also handles the undefined check from GetOptionsObject
 pub unsafe fn GetTemporalDisambiguationOptionHandleUndefined(
     isolate: *mut Isolate,
     options: DirectHandle<Object>,
@@ -3259,12 +3293,13 @@ pub unsafe fn GetTemporalDisambiguationOptionHandleUndefined(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>
     );
     if !IsJSReceiver(options.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        // (GetOptionsObject) 3. Throw a TypeError exception.
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporalWithArg,
                     Factory::NewStringFromStaticChars::<23>(
                         Isolate::factory(isolate),
@@ -3325,8 +3360,8 @@ pub unsafe fn GetTemporalDisambiguationOptionHandleUndefined(
     )
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporaloffsetoption
-// Also handles the undefined check from GetOptionsObject
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporaloffsetoption
+/// Also handles the undefined check from GetOptionsObject
 pub unsafe fn GetTemporalOffsetOptionHandleUndefined(
     isolate: *mut Isolate,
     options: DirectHandle<Object>,
@@ -3340,12 +3375,13 @@ pub unsafe fn GetTemporalOffsetOptionHandleUndefined(
     let offset_ident =
         FactoryBase::<Factory>::internal_offset_string_8084e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
     if !IsJSReceiver(options.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        // (GetOptionsObject) 3. Throw a TypeError exception.
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporalWithArg,
                     Factory::NewStringFromStaticChars::<23>(
                         Isolate::factory(isolate),
@@ -3404,7 +3440,7 @@ pub unsafe fn GetTemporalOffsetOptionHandleUndefined(
     )
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalfractionalseconddigitsoption
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalfractionalseconddigitsoption
 pub unsafe fn GetTemporalFractionalSecondDigitsOption(
     isolate: *mut Isolate,
     normalized_options: DirectHandle<JSReceiver>,
@@ -3447,12 +3483,12 @@ pub unsafe fn GetTemporalFractionalSecondDigitsOption(
                 FactoryBase::<Factory>::internal_auto_string_dedf1(factory as *mut FactoryBase<Factory>),
             ),
         ) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kPropertyValueOutOfRange,
                         FactoryBase::<Factory>::internal_fractionalSecondDigits_string_d6a1e(
                             factory as *mut FactoryBase<Factory>,
@@ -3477,12 +3513,12 @@ pub unsafe fn GetTemporalFractionalSecondDigitsOption(
     );
     let digits_float = Object::NumberValue_Tagged_Number(digits_num);
     if isnan_f64(digits_float) || isinf_f64(digits_float) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kPropertyValueOutOfRange,
                     FactoryBase::<Factory>::internal_fractionalSecondDigits_string_d6a1e(
                         factory as *mut FactoryBase<Factory>,
@@ -3501,12 +3537,12 @@ pub unsafe fn GetTemporalFractionalSecondDigitsOption(
     let digit_count: f64 = rt::math::floor(digits_float);
     // 6. If digitCount < 0 or digitCount > 9, throw a RangeError exception.
     if digit_count < 0.0 || digit_count > 9.0 {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kPropertyValueOutOfRange,
                     FactoryBase::<Factory>::internal_fractionalSecondDigits_string_d6a1e(
                         factory as *mut FactoryBase<Factory>,
@@ -3528,7 +3564,7 @@ pub unsafe fn GetTemporalFractionalSecondDigitsOption(
     })
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalunitvaluedoption
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalunitvaluedoption
 pub unsafe fn GetTemporalUnitValuedOption(
     isolate: *mut Isolate,
     normalized_options: DirectHandle<JSReceiver>,
@@ -3536,6 +3572,16 @@ pub unsafe fn GetTemporalUnitValuedOption(
     default_value: DefaultValue,
     method_name: *const i8,
 ) -> Maybe<__Cr_optional_15d95<temporal_rs_Unit>> {
+    // 1. Let allowedStrings be a List containing all values in the "Singular
+    // property name" and "Plural property name" columns of Table 21, except the
+    // header row.
+    // 2. Append "auto" to allowedStrings.
+    // 3. NOTE: For each singular Temporal unit name that is contained within
+    // allowedStrings, the corresponding plural name is also contained within it.
+
+    // 4. If default is unset, then
+    // a. Let defaultValue be undefined.
+
     let mut wrapped_default =
         __Cr_optional_15d95::<__Cr_optional_15d95<temporal_rs_Unit>>::__Cr_new_nullopt_t_7c9c5(nullopt);
     if default_value == default_value::kUnset {
@@ -3549,6 +3595,9 @@ pub unsafe fn GetTemporalUnitValuedOption(
                 nullopt
             ));
     }
+    // 6. Let value be ? GetOption(options, key, string, allowedStrings,
+    // defaultValue).
+
     let mut value = __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
     if !Maybe::<__Cr_optional_15d95<u32>>::v8_To_T_const_7ef9b(
         &GetStringOption_optional_Value(
@@ -3585,6 +3634,13 @@ pub unsafe fn GetTemporalUnitValuedOption(
         )
     }
 }
+
+// 1. Let allowedStrings be a List containing all values in the "Singular
+// property name" and "Plural property name" columns of Table 21, except the
+// header row.
+// 2. Append "auto" to allowedStrings.
+// 3. NOTE: For each singular Temporal unit name that is contained within
+// allowedStrings, the corresponding plural name is also contained within it.
 
 pub static GetTemporalUnitValuedOption_strs: rt::Const<array_string_view_21> = rt::Const::new(array_string_view_21 {
     __elems_: [
@@ -4098,12 +4154,12 @@ pub unsafe fn ValidateTemporalUnitValue(
     // 5. If category is time and unitGroup is time or datetime, return unused.
     match value.to_Value() {
         temporal_rs_Unit::Auto => {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<27>(
                             Isolate::factory(isolate),
@@ -4124,12 +4180,12 @@ pub unsafe fn ValidateTemporalUnitValue(
             if unit_group == unit_group::kDate || unit_group == unit_group::kDateTime {
                 JustVoid()
             } else {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<34>(
                                 Isolate::factory(isolate),
@@ -4151,12 +4207,12 @@ pub unsafe fn ValidateTemporalUnitValue(
             if unit_group == unit_group::kTime || unit_group == unit_group::kDateTime {
                 return JustVoid();
             }
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<34>(
                             Isolate::factory(isolate),
@@ -4176,7 +4232,7 @@ pub unsafe fn ValidateTemporalUnitValue(
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-canonicalizecalendar
+/// https://tc39.es/proposal-temporal/#sec-temporal-canonicalizecalendar
 pub unsafe fn CanonicalizeCalendar(
     isolate: *mut Isolate,
     calendar: DirectHandle<String_>,
@@ -4189,12 +4245,12 @@ pub unsafe fn CanonicalizeCalendar(
     transform(string::__Cr_begin_97e26(s), string::end(s), string::__Cr_begin_97e26(s), Some(tolower));
     let mut cal = temporal_rs_AnyCalendarKind::get_for_str(string::to_string_view(s));
     if !cal.base.base.base.base.base.__Cr_has_value_const_bef97() {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_MessageTemplate_T_T_1090::<String_, String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporalWithArg,
                     Factory::NewStringFromStaticChars::<22>(
                         Isolate::factory(isolate),
@@ -4219,12 +4275,13 @@ pub unsafe fn CanonicalizeCalendar(
     )
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-getroundingincrementoption
+/// https://tc39.es/proposal-temporal/#sec-temporal-getroundingincrementoption
 pub unsafe fn GetRoundingIncrementOption(
     isolate: *mut Isolate,
     normalized_options: DirectHandle<JSReceiver>,
 ) -> Maybe<u32> {
     let mut value = DirectHandle::<Object>::new();
+    // 1. Let value be ? Get(options, "roundingIncrement").
     if !JSReceiver::GetProperty_DirectHandle_Name(
         isolate,
         normalized_options,
@@ -4250,12 +4307,12 @@ pub unsafe fn GetRoundingIncrementOption(
     // 4. If integerIncrement < 1 or integerIncrement > 10**9, throw a RangeError
     // exception.
     if integer_increment < 1.0 || integer_increment > 1e9 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<22>(
                         Isolate::factory(isolate),
@@ -4275,13 +4332,17 @@ pub unsafe fn GetRoundingIncrementOption(
     v8_Just_T_148_b0ff5::<u32>(rt::f64_to_u32(integer_increment))
 }
 
-// sec-temporal-getroundingmodeoption
+/// sec-temporal-getroundingmodeoption
 pub unsafe fn GetRoundingModeOption(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
     fallback: temporal_rs_RoundingMode,
     method_name: *const i8,
 ) -> Maybe<temporal_rs_RoundingMode> {
+    // 1. Return ? GetOption(normalizedOptions, "roundingMode", "string", «
+    // "ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand",
+    // "halfTrunc", "halfEven" », fallback).
+
     GetStringOption_RoundingMode(
         isolate,
         options,
@@ -4345,6 +4406,10 @@ pub unsafe fn GetRoundingModeOption(
     )
 }
 
+// 1. Return ? GetOption(normalizedOptions, "roundingMode", "string", «
+// "ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand",
+// "halfTrunc", "halfEven" », fallback).
+
 pub static GetRoundingModeOption_values: rt::Const<__Cr_array_b7f31<temporal_rs_RoundingMode, 9>> =
     rt::Const::new(__Cr_array_b7f31::<temporal_rs_RoundingMode, 9> {
         __elems_: [
@@ -4360,7 +4425,7 @@ pub static GetRoundingModeOption_values: rt::Const<__Cr_array_b7f31<temporal_rs_
         ],
     });
 
-// https://tc39.es/proposal-temporal/#sec-temporal-getshowoffsetoption
+/// https://tc39.es/proposal-temporal/#sec-temporal-getshowoffsetoption
 pub unsafe fn GetTemporalShowOffsetOption(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -4398,10 +4463,10 @@ pub unsafe fn GetTemporalShowOffsetOption(
     )
 }
 
-// 1. Let stringValue be ?GetOption(options, "offset", string, « "auto",
-// "never" », "auto").
-// 2. If stringValue is "never", return never.
-// 3. Return auto.
+/// 1. Let stringValue be ?GetOption(options, "offset", string, « "auto",
+/// "never" », "auto").
+/// 2. If stringValue is "never", return never.
+/// 3. Return auto.
 pub static GetTemporalShowOffsetOption_values: rt::Const<__Cr_array_b7f31<temporal_rs_DisplayOffset, 2>> =
     rt::Const::new(__Cr_array_b7f31::<temporal_rs_DisplayOffset, 2> {
         __elems_: [
@@ -4410,7 +4475,7 @@ pub static GetTemporalShowOffsetOption_values: rt::Const<__Cr_array_b7f31<tempor
         ],
     });
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalshowtimezonenameoption
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalshowtimezonenameoption
 pub unsafe fn GetTemporalShowTimeZoneNameOption(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -4455,10 +4520,10 @@ pub unsafe fn GetTemporalShowTimeZoneNameOption(
     )
 }
 
-// 1. Let stringValue be ? GetOption(options, "timeZoneName", string, «
-// "auto", "never", "critical" », "auto").
-// 2. If stringValue is "never", return never.
-// 3. If stringValue is "critical", return critical.
+/// 1. Let stringValue be ? GetOption(options, "timeZoneName", string, «
+/// "auto", "never", "critical" », "auto").
+/// 2. If stringValue is "never", return never.
+/// 3. If stringValue is "critical", return critical.
 pub static GetTemporalShowTimeZoneNameOption_values: rt::Const<__Cr_array_b7f31<temporal_rs_DisplayTimeZone, 3>> =
     rt::Const::new(__Cr_array_b7f31::<temporal_rs_DisplayTimeZone, 3> {
         __elems_: [
@@ -4468,10 +4533,10 @@ pub static GetTemporalShowTimeZoneNameOption_values: rt::Const<__Cr_array_b7f31<
         ],
     });
 
-// https://tc39.es/proposal-temporal/#sec-temporal-getdifferencesettings
-//
-// This does not perform any validity checks, it only does the minimum needed
-// to construct a DifferenceSettings object. temporal_rs handles the rest
+/// https://tc39.es/proposal-temporal/#sec-temporal-getdifferencesettings
+///
+/// This does not perform any validity checks, it only does the minimum needed
+/// to construct a DifferenceSettings object. temporal_rs handles the rest
 pub unsafe fn GetDifferenceSettingsWithoutChecks(
     isolate: *mut Isolate,
     options_obj: DirectHandle<Object>,
@@ -4480,6 +4545,7 @@ pub unsafe fn GetDifferenceSettingsWithoutChecks(
     method_name: *const i8,
 ) -> Maybe<temporal_rs_DifferenceSettings> {
     let mut options = DirectHandle::<JSReceiver>::new();
+    // 1. Set options to ? GetOptionsObject(options).
     if !GetOptionsObject(isolate, options_obj, method_name).internal_To_T_const_289_0bbc7(&raw mut options) {
         return Maybe::<temporal_rs_DifferenceSettings>::v8_new_NullMaybeType_540a7(kNullMaybe);
     }
@@ -4539,6 +4605,8 @@ pub unsafe fn GetDifferenceSettingsWithoutChecks(
     ) {
         return Maybe::<temporal_rs_DifferenceSettings>::v8_new_NullMaybeType_540a7(kNullMaybe);
     }
+    // remaining steps are validation, to be performed later
+
     v8_Just_T_148_a65d7::<temporal_rs_DifferenceSettings>(&mut temporal_rs_DifferenceSettings {
         largest_unit,
         smallest_unit,
@@ -4547,7 +4615,7 @@ pub unsafe fn GetDifferenceSettingsWithoutChecks(
     })
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalshowcalendarnameoption
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalshowcalendarnameoption
 pub unsafe fn GetTemporalShowCalendarNameOption(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -4600,7 +4668,7 @@ pub unsafe fn GetTemporalShowCalendarNameOption(
     )
 }
 
-// convenience method for getting the "calendar" field off of a Temporal object
+/// convenience method for getting the "calendar" field off of a Temporal object
 pub unsafe fn ExtractCalendarFrom(
     isolate: *mut Isolate,
     calendar_like: Tagged_HeapObject,
@@ -4681,7 +4749,7 @@ pub unsafe fn ExtractCalendarFrom(
     __Cr_optional_15d95::<temporal_rs_AnyCalendarKind>::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalcalendarslotvaluewithisodefault
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalcalendarslotvaluewithisodefault
 pub unsafe fn ToTemporalCalendarIdentifier(
     isolate: *mut Isolate,
     calendar_like: DirectHandle<Object>,
@@ -4711,12 +4779,12 @@ pub unsafe fn ToTemporalCalendarIdentifier(
     }
     // 2. If temporalCalendarLike is not a String, throw a TypeError exception.
     if !IsString(calendar_like.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<55>(
                         Isolate::factory(isolate),
@@ -4750,12 +4818,12 @@ pub unsafe fn ToTemporalCalendarIdentifier(
             *__Cr_optional_15d95::<temporal_rs_AnyCalendarKind>::__Cr_value_f7c19(&raw mut kind),
         )
     } else {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<24>(
                         Isolate::factory(isolate),
@@ -4774,7 +4842,7 @@ pub unsafe fn ToTemporalCalendarIdentifier(
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalcalendarslotvaluewithisodefault
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalcalendarslotvaluewithisodefault
 pub unsafe fn GetTemporalCalendarIdentifierWithISODefault(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -4828,19 +4896,21 @@ pub unsafe fn GetTemporalCalendarIdentifierWithISODefault(
 
 pub static kToStringAuto: rt::Const<temporal_rs_ToStringRoundingOptions> = rt::Const::new(rt::zeroed());
 
-// Generic code for calling to_string()
-//
-// It has two varargs since there may be some implicit conversions between
-// the args passed to this method and the args expected by Rust.
-//
-// https://tc39.es/proposal-temporal/#sec-temporal-temporaldurationtostring
-// https://tc39.es/proposal-temporal/#sec-temporal-temporalinstanttostring
-// https://tc39.es/proposal-temporal/#sec-temporal-temporalplaindatetostring
-// https://tc39.es/proposal-temporal/#sec-temporal-temporaltimerecordtostring
-// https://tc39.es/proposal-temporal/#sec-temporal-temporalisodatetimetostring
-// https://tc39.es/proposal-temporal/#sec-temporal-temporalplainyearmonthtostring
-// https://tc39.es/proposal-temporal/#sec-temporal-temporalplainmonthdaytostring
-// https://tc39.es/proposal-temporal/#sec-temporal-temporalplainzoneddatetimetostring
+// ====== Stringification operations ======
+
+/// Generic code for calling to_string()
+///
+/// It has two varargs since there may be some implicit conversions between
+/// the args passed to this method and the args expected by Rust.
+///
+/// https://tc39.es/proposal-temporal/#sec-temporal-temporaldurationtostring
+/// https://tc39.es/proposal-temporal/#sec-temporal-temporalinstanttostring
+/// https://tc39.es/proposal-temporal/#sec-temporal-temporalplaindatetostring
+/// https://tc39.es/proposal-temporal/#sec-temporal-temporaltimerecordtostring
+/// https://tc39.es/proposal-temporal/#sec-temporal-temporalisodatetimetostring
+/// https://tc39.es/proposal-temporal/#sec-temporal-temporalplainyearmonthtostring
+/// https://tc39.es/proposal-temporal/#sec-temporal-temporalplainmonthdaytostring
+/// https://tc39.es/proposal-temporal/#sec-temporal-temporalplainzoneddatetimetostring
 pub unsafe fn GenericTemporalToString_1fc9(
     isolate: *mut Isolate,
     val: DirectHandle<JSTemporalPlainDate>,
@@ -5001,7 +5071,7 @@ pub unsafe fn GenericTemporalToString_60c8(
     )
 }
 
-// Same as the above, but bubbles out Rust errors
+/// Same as the above, but bubbles out Rust errors
 pub unsafe fn GenericTemporalToString_1aa5(
     isolate: *mut Isolate,
     val: DirectHandle<JSTemporalDuration>,
@@ -5013,6 +5083,8 @@ pub unsafe fn GenericTemporalToString_1aa5(
     rt::local!(output, string);
     string::ctor(output);
     let _output = rt::guard(output);
+    // This is currently inefficient, can be improved after
+    // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe<string>);
@@ -5046,6 +5118,8 @@ pub unsafe fn GenericTemporalToString_095c(
     rt::local!(output, string);
     string::ctor(output);
     let _output = rt::guard(output);
+    // This is currently inefficient, can be improved after
+    // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe<string>);
@@ -5091,6 +5165,8 @@ pub unsafe fn GenericTemporalToString_409c(
     rt::local!(output, string);
     string::ctor(output);
     let _output = rt::guard(output);
+    // This is currently inefficient, can be improved after
+    // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe<string>);
@@ -5130,6 +5206,8 @@ pub unsafe fn GenericTemporalToString_3319(
     rt::local!(output, string);
     string::ctor(output);
     let _output = rt::guard(output);
+    // This is currently inefficient, can be improved after
+    // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe<string>);
@@ -5168,6 +5246,8 @@ pub unsafe fn GenericTemporalToString_64f6(
     rt::local!(output, string);
     string::ctor(output);
     let _output = rt::guard(output);
+    // This is currently inefficient, can be improved after
+    // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe<string>);
@@ -5209,6 +5289,8 @@ pub unsafe fn GenericTemporalToString_4620(
     rt::local!(output, string);
     string::ctor(output);
     let _output = rt::guard(output);
+    // This is currently inefficient, can be improved after
+    // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe<string>);
@@ -5245,6 +5327,8 @@ pub unsafe fn GenericTemporalToString_88e3(
     rt::local!(output, string);
     string::ctor(output);
     let _output = rt::guard(output);
+    // This is currently inefficient, can be improved after
+    // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe<string>);
@@ -5297,6 +5381,8 @@ pub unsafe fn GenericTemporalToString_e001(
     rt::local!(output, string);
     string::ctor(output);
     let _output = rt::guard(output);
+    // This is currently inefficient, can be improved after
+    // https://github.com/rust-diplomat/diplomat/issues/866 is fixed
     if {
         rt::temp!(t_2, result_string_TemporalError);
         rt::temp!(t_1, Maybe<string>);
@@ -5332,6 +5418,8 @@ pub unsafe fn GenericTemporalToString_e001(
         IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked(),
     )
 }
+
+// ====== Record operations ======
 
 pub static kNullPartialDate: rt::Const<temporal_rs_PartialDate> = rt::Const::new(temporal_rs_PartialDate {
     year: __Cr_optional_15d95::<i32> {
@@ -5815,11 +5903,11 @@ impl TimeRecord {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal-regulatetime
-    //
-    // N.B. The spec implicitly assumes all fields are set; however
-    // we plan to call this in contexts where they are not (e.g. during
-    // .with(). Fortunately, )
+    /// https://tc39.es/proposal-temporal/#sec-temporal-regulatetime
+    ///
+    /// N.B. The spec implicitly assumes all fields are set; however
+    /// we plan to call this in contexts where they are not (e.g. during
+    /// .with(). Fortunately, )
     pub unsafe fn Regulate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -5889,12 +5977,12 @@ impl TimeRecord {
                 __Cr_optional_15d95::<f64>::value_or_i32_ref_const_557(&raw const (*this).microsecond, &mut 0),
                 __Cr_optional_15d95::<f64>::value_or_i32_ref_const_557(&raw const (*this).nanosecond, &mut 0),
             ) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<22>(
                                 Isolate::factory(isolate),
@@ -6039,7 +6127,7 @@ pub unsafe fn temporal_GetPartialTimeFromRust_Ptr_Ptr_ref_1313_d3ec0(
     }
 }
 
-// These can eventually be replaced with methods upstream
+/// These can eventually be replaced with methods upstream
 pub unsafe fn GetPartialTime(plain_time: DirectHandle<JSTemporalPlainTime>) -> temporal_rs_PartialTime {
     let mut rust_object =
         JSTemporalPlainTime::wrapped_rust(plain_time.op_arrow().internal_op_arrow_const_e867b().op_arrow());
@@ -6208,15 +6296,16 @@ pub unsafe fn GetPartialDateTime_DirectHandle_JSTemporalZonedDateTime(
     }
 }
 
-// Helper for ToTemporalPartialDurationRecord
-// Maybe<std::optional> since the Maybe handles errors and the optional handles
-// missing fields
+/// Helper for ToTemporalPartialDurationRecord
+/// Maybe<std::optional> since the Maybe handles errors and the optional handles
+/// missing fields
 pub unsafe fn GetSingleDurationField(
     isolate: *mut Isolate,
     duration_like: DirectHandle<JSReceiver>,
     field_name: DirectHandle<String_>,
 ) -> Maybe<__Cr_optional_15d95<f64>> {
     let mut val = DirectHandle::<Object>::new();
+    //  Let val be ? Get(temporalDurationLike, fieldName).
     if !JSReceiver::GetProperty_DirectHandle_Name(
         isolate,
         duration_like,
@@ -6231,6 +6320,8 @@ pub unsafe fn GetSingleDurationField(
         v8_Just_T_148_b0ff5::<__Cr_optional_15d95<f64>>(__Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt))
     } else {
         let mut field = 0.0f64;
+        // 5. If val is not undefined, set result.[[val]] to
+        // ?ToIntegerIfIntegral(val).
         if !Maybe::<f64>::v8_To_T_const_78c1d(&ToIntegerIfIntegral(isolate, val), &raw mut field) {
             return Maybe::<__Cr_optional_15d95<f64>>::v8_new_NullMaybeType_308a4(kNullMaybe);
         }
@@ -6238,11 +6329,11 @@ pub unsafe fn GetSingleDurationField(
     }
 }
 
-// GetSingleDurationField, but also casts into an integer, erroring if out of
-// range.
-//
-// Can be removed once https://github.com/boa-dev/temporal/issues/189 has been
-// fixed.
+/// GetSingleDurationField, but also casts into an integer, erroring if out of
+/// range.
+///
+/// Can be removed once https://github.com/boa-dev/temporal/issues/189 has been
+/// fixed.
 pub unsafe fn GetSingleDurationFieldInteger(
     isolate: *mut Isolate,
     duration_like: DirectHandle<JSReceiver>,
@@ -6258,12 +6349,12 @@ pub unsafe fn GetSingleDurationFieldInteger(
     if ret_opt.base.base.base.base.base.__Cr_has_value_const_bef97() {
         let ret_ = *__Cr_optional_15d95::<f64>::__Cr_value_f7c19(&raw mut ret_opt);
         if !IsValueInRangeForNumericType_isize_f64(ret_) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<29>(
                             Isolate::factory(isolate),
@@ -6294,7 +6385,7 @@ pub unsafe fn ToOffsetString_plain(p0: *mut Maybe<string>, p1: *mut Isolate, p2:
     ToOffsetString(p0, p1, rt::same_bytes(p2))
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-tooffsetstring
+/// https://tc39.es/proposal-temporal/#sec-temporal-tooffsetstring
 pub unsafe fn ToOffsetString(ret: *mut Maybe<string>, isolate: *mut Isolate, argument: DirectHandle<Object>) {
     // 1. Let offset be ?ToPrimitive(argument, string).
     let mut offset_prim = DirectHandle::<Object>::new();
@@ -6314,12 +6405,12 @@ pub unsafe fn ToOffsetString(ret: *mut Maybe<string>, isolate: *mut Isolate, arg
     }
     // 2. If offset is not a String, throw a TypeError exception.
     if !IsString(offset_prim.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<23>(
                         Isolate::factory(isolate),
@@ -6343,6 +6434,9 @@ pub unsafe fn ToOffsetString(ret: *mut Maybe<string>, isolate: *mut Isolate, arg
     rt::local!(offset, string);
     String_::ToStdString(offset, offset_str.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     let _offset = rt::guard(offset);
+    // TODO(manishearth) this has a minor unnecessary cost of allocating a
+    // TimeZone, but it can be obviated once
+    // https://github.com/boa-dev/temporal/issues/330 is fixed.
     if Maybe::<temporal_rs_TimeZone>::v8_IsEmpty_const_0dcf9(&ExtractRustResult_TimeZone(
         isolate,
         &mut temporal_rs_TimeZone::try_from_offset_str(string::to_string_view(offset)),
@@ -6379,12 +6473,12 @@ pub unsafe fn ToTemporalTimeZoneIdentifier(
     }
     // 2. If temporalTimeZoneLike is not a String, throw a TypeError exception.
     if !IsString(tz_like.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<50>(
                         Isolate::factory(isolate),
@@ -6415,7 +6509,7 @@ pub unsafe fn ToTemporalTimeZoneIdentifier_plain(p0: *mut Isolate, p1: usize) ->
     ToTemporalTimeZoneIdentifier(p0, rt::same_bytes(p1))
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporalpartialdurationrecord
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporalpartialdurationrecord
 pub unsafe fn ToTemporalPartialDurationRecord(
     isolate: *mut Isolate,
     duration_like_obj: DirectHandle<Object>,
@@ -6423,12 +6517,13 @@ pub unsafe fn ToTemporalPartialDurationRecord(
     let factory = Isolate::factory(isolate);
     // 1. If temporalDurationLike is not an Object, then
     if !IsJSReceiver(duration_like_obj.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        // a. Throw a TypeError exception.
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<25>(
                         Isolate::factory(isolate),
@@ -6467,6 +6562,8 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         microseconds: __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt),
         nanoseconds: __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt),
     };
+    // Steps 3-14: get each field in alphabetical order
+
     if !Maybe::<__Cr_optional_15d95<isize>>::v8_To_T_const_44cf5(
         &GetSingleDurationFieldInteger(
             isolate,
@@ -6627,6 +6724,11 @@ pub unsafe fn ToTemporalPartialDurationRecord(
             *v_11
         };
     }
+    // 24. If years is undefined, and months is undefined, and weeks is undefined,
+    // and days is undefined, and hours is undefined, and minutes is undefined,
+    // and seconds is undefined, and milliseconds is undefined, and microseconds
+    // is undefined, and nanoseconds is undefined, throw a TypeError exception.
+
     if !result.years.base.base.base.base.base.__Cr_has_value_const_bef97()
         && !result.months.base.base.base.base.base.__Cr_has_value_const_bef97()
         && !result.weeks.base.base.base.base.base.__Cr_has_value_const_bef97()
@@ -6638,12 +6740,12 @@ pub unsafe fn ToTemporalPartialDurationRecord(
         && !result.microseconds.base.base.base.base.base.__Cr_has_value_const_bef97()
         && !result.nanoseconds.base.base.base.base.base.__Cr_has_value_const_bef97()
     {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<43>(
                         Isolate::factory(isolate),
@@ -6667,9 +6769,9 @@ pub unsafe fn ToTemporalPartialDurationRecord(
     v8_Just_T_140_0fd59::<temporal_rs_PartialDuration>(&raw const result)
 }
 
-// Helper for ToTemporalTimeRecord
-// Maybe<std::optional> since the Maybe handles errors and the optional handles
-// missing fields
+/// Helper for ToTemporalTimeRecord
+/// Maybe<std::optional> since the Maybe handles errors and the optional handles
+/// missing fields
 pub unsafe fn GetSingleTimeRecordField(
     isolate: *mut Isolate,
     time_like: DirectHandle<JSReceiver>,
@@ -6677,6 +6779,7 @@ pub unsafe fn GetSingleTimeRecordField(
     any: *mut bool,
 ) -> Maybe<__Cr_optional_15d95<f64>> {
     let mut val = DirectHandle::<Object>::new();
+    //  Let v be ?Get(temporalTimeLike, field_name).
     if !JSReceiver::GetProperty_DirectHandle_Name(
         isolate,
         time_like,
@@ -6689,6 +6792,7 @@ pub unsafe fn GetSingleTimeRecordField(
     // If val is not undefined, then
     if !IsUndefined(val.internal_op_deref_const_1a7e3()) {
         let mut field = 0.0f64;
+        // 5. a. Set result.[[Hour]] to ?ToIntegerWithTruncation(hour).
         if !Maybe::<f64>::v8_To_T_const_78c1d(&ToIntegerWithTruncation(isolate, val), &raw mut field) {
             return Maybe::<__Cr_optional_15d95<f64>>::v8_new_NullMaybeType_308a4(kNullMaybe);
         }
@@ -6700,7 +6804,7 @@ pub unsafe fn GetSingleTimeRecordField(
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-ispartialtemporalobject
+/// https://tc39.es/proposal-temporal/#sec-temporal-ispartialtemporalobject
 pub unsafe fn IsPartialTemporalObject(isolate: *mut Isolate, value: DirectHandle<Object>) -> Maybe<bool> {
     // 1. If value is not an Object, return false.
     if !IsHeapObject(value.internal_op_deref_const_1a7e3()) {
@@ -6773,7 +6877,7 @@ pub unsafe fn IsPartialTemporalObject(isolate: *mut Isolate, value: DirectHandle
     v8_Just_T_148_b0ff5::<bool>(true)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporaltimerecord
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporaltimerecord
 pub unsafe fn ToTemporalTimeRecord(
     isolate: *mut Isolate,
     time_like: DirectHandle<JSReceiver>,
@@ -6806,6 +6910,8 @@ pub unsafe fn ToTemporalTimeRecord(
         }
     };
     let mut any = false;
+    // Steps 3-14: get each field in alphabetical order
+
     if !Maybe::<__Cr_optional_15d95<f64>>::v8_To_T_const_44cf5(
         &GetSingleTimeRecordField(
             isolate,
@@ -6885,12 +6991,12 @@ pub unsafe fn ToTemporalTimeRecord(
         return Maybe::<TimeRecord>::v8_new_NullMaybeType_15414(kNullMaybe);
     }
     if !any {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<38>(
                         Isolate::factory(isolate),
@@ -6975,11 +7081,11 @@ impl DateRecord {
         __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).month_code);
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal-regulatetime
-    //
-    // N.B. The spec implicitly assumes all fields are set; however
-    // we plan to call this in contexts where they are not (e.g. during
-    // .with(). Fortunately, )
+    /// https://tc39.es/proposal-temporal/#sec-temporal-regulatetime
+    ///
+    /// N.B. The spec implicitly assumes all fields are set; however
+    /// we plan to call this in contexts where they are not (e.g. during
+    /// .with(). Fortunately, )
     pub unsafe fn Regulate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -7084,7 +7190,7 @@ impl DateRecord {
     }
 }
 
-// Returned by PrepareCalendarFields
+/// Returned by PrepareCalendarFields
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CombinedRecord {
@@ -7234,8 +7340,11 @@ impl CombinedRecord {
 pub type CalendarFieldsFlag = u8;
 pub mod calendar_fields_flag {
     pub const kDay: u8 = 1 << 0;
+    /// Month and MonthCode
     pub const kMonthFields: u8 = 1 << 1;
+    /// year, era, eraYear
     pub const kYearFields: u8 = 1 << 2;
+    /// hour, minute, second, millisecond, microsecont, nanosecond
     pub const kTimeFields: u8 = 1 << 3;
     pub const kOffset: u8 = 1 << 4;
     pub const kTimeZone: u8 = 1 << 5;
@@ -7255,9 +7364,9 @@ pub mod required_fields {
     pub const kTimeZone: i32 = 2;
 }
 
-// A single run of the PrepareCalendarFields iteration (Step 9, substeps a-c,
-// NOT d) Returns whether or not the field was found. Does not handle the case
-// when the field is not found.
+/// A single run of the PrepareCalendarFields iteration (Step 9, substeps a-c,
+/// NOT d) Returns whether or not the field was found. Does not handle the case
+/// when the field is not found.
 pub unsafe fn GetSingleCalendarField_f64(
     isolate: *mut Isolate,
     fields: DirectHandle<JSReceiver>,
@@ -7281,6 +7390,10 @@ pub unsafe fn GetSingleCalendarField_f64(
     if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
         // i. Set any to true.
         *any = true;
+        // ii. Let Conversion be the Conversion value of the same row.
+        // (perform conversion)
+        // ix. Set result's field whose name is given in the Field Name column of
+        // the same row to value.
         if !Maybe::<f64>::MoveTo(&mut rt::known(conversion_func)(isolate, rt::same_bytes(value)), output) {
             return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
         }
@@ -7312,6 +7425,10 @@ pub unsafe fn GetSingleCalendarField_string(
     if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
         // i. Set any to true.
         *any = true;
+        // ii. Let Conversion be the Conversion value of the same row.
+        // (perform conversion)
+        // ix. Set result's field whose name is given in the Field Name column of
+        // the same row to value.
         if {
             rt::temp!(t_1, Maybe<string>);
             rt::known(conversion_func)(t_1.p(), isolate, rt::same_bytes(value));
@@ -7347,6 +7464,10 @@ pub unsafe fn GetSingleCalendarField_TimeZone(
     if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
         // i. Set any to true.
         *any = true;
+        // ii. Let Conversion be the Conversion value of the same row.
+        // (perform conversion)
+        // ix. Set result's field whose name is given in the Field Name column of
+        // the same row to value.
         if !Maybe::<temporal_rs_TimeZone>::MoveTo_TimeZone_ptr(
             &mut rt::known(conversion_func)(isolate, rt::same_bytes(value)),
             output,
@@ -7358,7 +7479,7 @@ pub unsafe fn GetSingleCalendarField_TimeZone(
     v8_Just_T_148_b0ff5::<bool>(false)
 }
 
-// Same as above but for DirectHandles
+/// Same as above but for DirectHandles
 pub unsafe fn GetSingleCalendarField_String_(
     isolate: *mut Isolate,
     fields: DirectHandle<JSReceiver>,
@@ -7382,6 +7503,10 @@ pub unsafe fn GetSingleCalendarField_String_(
     if !IsUndefined(value.internal_op_deref_const_1a7e3()) {
         // i. Set any to true.
         *any = true;
+        // ii. Let Conversion be the Conversion value of the same row.
+        // (perform conversion)
+        // ix. Set result's field whose name is given in the Field Name column of
+        // the same row to value.
         if !rt::known(conversion_func)(isolate, rt::same_bytes(value)).internal_To_T_const_289_0bbc7(output) {
             return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
         }
@@ -7390,7 +7515,7 @@ pub unsafe fn GetSingleCalendarField_String_(
     v8_Just_T_148_b0ff5::<bool>(false)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-preparecalendarfields
+/// https://tc39.es/proposal-temporal/#sec-temporal-preparecalendarfields
 pub unsafe fn PrepareCalendarFields(
     ret: *mut Maybe<CombinedRecord>,
     isolate: *mut Isolate,
@@ -7399,6 +7524,21 @@ pub unsafe fn PrepareCalendarFields(
     which_fields: Flags<u8, u8>,
     required_fields: RequiredFields,
 ) {
+    // 1. Assert: If requiredFieldNames is a List, requiredFieldNames contains
+    // zero or one of each of the elements of calendarFieldNames and
+    // nonCalendarFieldNames.
+    // 2. Let fieldNames be the list-concatenation of calendarFieldNames and
+    // nonCalendarFieldNames.
+    // 3. Let extraFieldNames be CalendarExtraFields(calendar,
+    // calendarFieldNames).
+    // Currently al
+    // 4. Set fieldNames to the list-concatenation of fieldNames and
+    // extraFieldNames.
+    // 5. Assert: fieldNames contains no duplicate elements.
+
+    // All steps handled by RequiredFields/CalendarFieldsFlag being enums, and
+    // CalendarExtraFields is handled by calendarUsesEras below.
+
     // Currently all calendars except for iso, chinese, and dangi support eras.
     // This may change, but is unlikely to.
     //
@@ -7763,12 +7903,12 @@ pub unsafe fn PrepareCalendarFields(
             );
         }
         if !found && required_fields == required_fields::kTimeZone {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<24>(
                             Isolate::factory(isolate),
@@ -7814,12 +7954,13 @@ pub unsafe fn PrepareCalendarFields(
     }
     // 10. If requiredFieldNames is partial and any is false, then
     if required_fields == required_fields::kPartial && !any {
-        let isolate___2 = isolate;
+        // a. Throw a TypeError exception.
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<42>(
                         Isolate::factory(isolate),
@@ -7840,7 +7981,9 @@ pub unsafe fn PrepareCalendarFields(
     Just_CombinedRecord(ret, result);
 }
 
-// https://tc39.es/proposal-temporal/#sec-systemtimezoneidentifier
+// ====== System time ======
+
+/// https://tc39.es/proposal-temporal/#sec-systemtimezoneidentifier
 pub unsafe fn UTCTimeZoneInner() -> temporal_rs_TimeZone {
     let mut result = temporal_rs_TimeZone::utc_with_provider(TimeZoneProvider());
     if result_TimeZone_TemporalError::diplomat_is_ok_const_2bf19(&raw const result) {
@@ -7853,7 +7996,7 @@ pub unsafe fn UTCTimeZoneInner() -> temporal_rs_TimeZone {
     temporal_rs_TimeZone::zero()
 }
 
-// https://tc39.es/proposal-temporal/#sec-systemtimezoneidentifier
+/// https://tc39.es/proposal-temporal/#sec-systemtimezoneidentifier
 pub unsafe fn UTCTimeZone() -> temporal_rs_TimeZone {
     if UTCTimeZone_UTC_TZ_guard.begin() {
         *UTCTimeZone_UTC_TZ.p() = UTCTimeZoneInner();
@@ -7865,6 +8008,8 @@ pub unsafe fn UTCTimeZone() -> temporal_rs_TimeZone {
 pub static UTCTimeZone_UTC_TZ: rt::Global<temporal_rs_TimeZone> = rt::Global::zeroed();
 
 pub static UTCTimeZone_UTC_TZ_guard: rt::StaticGuard = rt::StaticGuard::new();
+
+// https://tc39.es/proposal-temporal/#sec-systemtimezoneidentifier
 
 pub unsafe fn SystemTimeZoneIdentifier() -> temporal_rs_TimeZone {
     rt::local!(tz_str, string);
@@ -7881,7 +8026,7 @@ pub unsafe fn SystemTimeZoneIdentifier() -> temporal_rs_TimeZone {
     UTCTimeZone()
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-systemutcepochnanoseconds
+/// https://tc39.es/proposal-temporal/#sec-temporal-systemutcepochnanoseconds
 pub unsafe fn SystemUTCEpochNanoseconds(isolate: *mut Isolate) -> temporal_rs_I128Nanoseconds {
     let context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
     if !IsUndefined(Context::temporal_get_epoch_nanoseconds_callback(
@@ -7913,16 +8058,16 @@ pub unsafe fn SystemUTCEpochNanoseconds(isolate: *mut Isolate) -> temporal_rs_I1
     }
 }
 
-// Gets a ZonedDateTime in the ISO calendar representing system time, using
-// either a passed in timezone or the system timezone.
-//
-// Primarily patterned off of Now.zonedDateTimeISO(), all other callers can
-// convert to specific types.
-//
-// https://tc39.es/proposal-temporal/#sec-temporal.now.zoneddatetimeiso
-// https://tc39.es/proposal-temporal/#sec-temporal.now.plaindatetimeiso
-// https://tc39.es/proposal-temporal/#sec-temporal.now.plaindateiso
-// https://tc39.es/proposal-temporal/#sec-temporal.now.plaintimeiso
+/// Gets a ZonedDateTime in the ISO calendar representing system time, using
+/// either a passed in timezone or the system timezone.
+///
+/// Primarily patterned off of Now.zonedDateTimeISO(), all other callers can
+/// convert to specific types.
+///
+/// https://tc39.es/proposal-temporal/#sec-temporal.now.zoneddatetimeiso
+/// https://tc39.es/proposal-temporal/#sec-temporal.now.plaindatetimeiso
+/// https://tc39.es/proposal-temporal/#sec-temporal.now.plaindateiso
+/// https://tc39.es/proposal-temporal/#sec-temporal.now.plaintimeiso
 pub unsafe fn GenericTemporalNowISO(
     isolate: *mut Isolate,
     temporal_time_zone_like: DirectHandle<Object>,
@@ -7932,11 +8077,15 @@ pub unsafe fn GenericTemporalNowISO(
     if IsUndefined(temporal_time_zone_like.internal_op_deref_const_1a7e3()) {
         // a. Let timeZone be SystemTimeZoneIdentifier().
         time_zone = SystemTimeZoneIdentifier();
-    } else if !Maybe::<temporal_rs_TimeZone>::MoveTo_TimeZone_ptr(
-        &mut ToTemporalTimeZoneIdentifier(isolate, temporal_time_zone_like),
-        &raw mut time_zone,
-    ) {
-        return Maybe::<unique_ptr_ZonedDateTime>::v8_new_NullMaybeType_67ea3(kNullMaybe);
+        // 2. Else,
+    } else {
+        // a. Let timeZone be ? ToTemporalTimeZoneIdentifier(temporalTimeZoneLike).
+        if !Maybe::<temporal_rs_TimeZone>::MoveTo_TimeZone_ptr(
+            &mut ToTemporalTimeZoneIdentifier(isolate, temporal_time_zone_like),
+            &raw mut time_zone,
+        ) {
+            return Maybe::<unique_ptr_ZonedDateTime>::v8_new_NullMaybeType_67ea3(kNullMaybe);
+        }
     }
     // 3. Let ns be SystemUTCEpochNanoseconds().
     let ns = SystemUTCEpochNanoseconds(isolate);
@@ -7968,8 +8117,10 @@ pub unsafe fn GenericTemporalNowISO(
     v8_Just_T_148_1b62d::<ZonedDateTime>(&raw mut zdt)
 }
 
-// Implementing val.toFoo() for different Temporal types Foo
-// (this is distinct from the ToTemporalFoo abstract operations below)
+// ====== Construction operations ======
+
+/// Implementing val.toFoo() for different Temporal types Foo
+/// (this is distinct from the ToTemporalFoo abstract operations below)
 pub unsafe fn GenericToTemporalMethod_b938(
     isolate: *mut Isolate,
     val: DirectHandle<JSTemporalPlainDate>,
@@ -7996,7 +8147,7 @@ pub unsafe fn GenericToTemporalMethod_b01c(
     ConstructRustWrappingType_JSTemporalPlainYearMonth(isolate, t_1.live())
 }
 
-// Same as above, but for infallible conversions
+/// Same as above, but for infallible conversions
 pub unsafe fn GenericToTemporalMethod_c36d(
     isolate: *mut Isolate,
     val: DirectHandle<JSTemporalZonedDateTime>,
@@ -8076,11 +8227,11 @@ pub unsafe fn GenericToTemporalMethod_bcbd(
     ConstructRustWrappingType_JSTemporalPlainTime_unique_ptr_PlainTime_ref(isolate, t_3.live())
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporalduration
-//
-// We split this out since Temporal is lazy-initialized; so we do not wish
-// to call ConstructRustWrappingType in a context where Temporal has not yet
-// been initialized (e.g. DurationFormat)
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporalduration
+///
+/// We split this out since Temporal is lazy-initialized; so we do not wish
+/// to call ConstructRustWrappingType in a context where Temporal has not yet
+/// been initialized (e.g. DurationFormat)
 pub unsafe fn ToTemporalDurationRust(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
@@ -8111,12 +8262,12 @@ pub unsafe fn ToTemporalDurationRust(
     if !IsJSReceiver(item.internal_op_deref_const_1a7e3()) {
         // a. If item is not a String, throw a TypeError exception.
         if !IsString(item.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<46>(
                             Isolate::factory(isolate),
@@ -8195,7 +8346,7 @@ impl ToTemporalDurationRust_Lambda_2309 {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporalduration
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporalduration
 pub unsafe fn ToTemporalDuration(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
@@ -8212,9 +8363,10 @@ pub unsafe fn ToTemporalDuration(
     ConstructRustWrappingType_JSTemporalDuration_unique_ptr_Duration_ref(isolate, &raw mut duration)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporalduration
-//
-// Used by DurationFormat
+/// Used in DurationFormat
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporalduration
+///
+/// Used by DurationFormat
 pub unsafe fn ToTemporalDurationAsRecord(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
@@ -8244,7 +8396,7 @@ pub unsafe fn ToTemporalDurationAsRecord(
     })
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporalinstant
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporalinstant
 pub unsafe fn ToTemporalInstant(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
@@ -8303,12 +8455,12 @@ pub unsafe fn ToTemporalInstant(
         item_prim = item;
     }
     if !IsString(item_prim.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<44>(
                         Isolate::factory(isolate),
@@ -8384,22 +8536,25 @@ impl ToTemporalInstant_Lambda_2406 {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporaltime
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporaltime
 pub unsafe fn ToTemporalTime(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
     options_obj: MaybeDirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainTime> {
+    // 1. If options is not present, set options to undefined.
+    // (handled by caller)
+
     // This error is eventually thrown by step 3; we perform a check early
     // so that we can optimize with InstanceType. Step 1 and 2 are unobservable.
     if !IsHeapObject(item.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<44>(
                         Isolate::factory(isolate),
@@ -8432,6 +8587,7 @@ pub unsafe fn ToTemporalTime(
                 item,
                 SourceLocation::CurrentIfDebug(),
             );
+            // ii. Perform ? GetTemporalOverflowOption(resolvedOptions).
             if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
                 return MaybeDirectHandle::<JSTemporalPlainTime>::new_NullMaybeType(kNullMaybe);
             }
@@ -8454,6 +8610,8 @@ pub unsafe fn ToTemporalTime(
             >(
                 item, SourceLocation::CurrentIfDebug()
             ));
+            // c. If item has an [[InitializedTemporalZonedDateTime]] internal slot,
+            // then
         } else if IsJSTemporalZonedDateTime_InstanceType(instance_type) {
             // i. Let isoDateTime be GetISODateTimeFor(item.[[TimeZone]],
             // item.[[EpochNanoseconds]]).
@@ -8463,6 +8621,7 @@ pub unsafe fn ToTemporalTime(
             >(
                 item, SourceLocation::CurrentIfDebug()
             ));
+            // iv. Return !CreateTemporalTime(isoDateTime.[[Time]]).
         } else {
             // d. Let result be ?ToTemporalTimeRecord(item).
             let item_recvr =
@@ -8483,6 +8642,9 @@ pub unsafe fn ToTemporalTime(
             ) {
                 return MaybeDirectHandle::<JSTemporalPlainTime>::new_NullMaybeType(kNullMaybe);
             }
+            // g. Set result to ? RegulateTime(result.[[Hour]], result.[[Minute]],
+            // result.[[Second]], result.[[Millisecond]], result.[[Microsecond]],
+            // result.[[Nanosecond]], overflow).
             if !Maybe::<temporal_rs_PartialTime>::v8_To_T_const_14235(
                 &TimeRecord::Regulate(&raw mut record, isolate, overflow),
                 &raw mut partial,
@@ -8501,6 +8663,8 @@ pub unsafe fn ToTemporalTime(
         }
         // (found in each branch above)
         let mut overflow = temporal_rs_ArithmeticOverflow::new();
+        // e. Let resolvedOptions be ?GetOptionsObject(options).
+        // f. f. Let overflow be ? GetTemporalOverflowOption(resolvedOptions).
         if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
             &ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name),
             &raw mut overflow,
@@ -8519,12 +8683,12 @@ pub unsafe fn ToTemporalTime(
     } else {
         // a. If item is not a String, throw a TypeError exception.
         if !IsString_InstanceType(instance_type) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<44>(
                             Isolate::factory(isolate),
@@ -8600,10 +8764,10 @@ impl ToTemporalTime_Lambda_2512 {
     }
 }
 
-// Instead of returning Midnight, just returns null, since temporal_rs
-// handles the midnight-setting
-//
-// https://tc39.es/proposal-temporal/#sec-temporal-totimerecordormidnight
+/// Instead of returning Midnight, just returns null, since temporal_rs
+/// handles the midnight-setting
+///
+/// https://tc39.es/proposal-temporal/#sec-temporal-totimerecordormidnight
 pub unsafe fn ToTimeRecordOrMidnight(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
@@ -8614,6 +8778,7 @@ pub unsafe fn ToTimeRecordOrMidnight(
     if IsUndefined(item.internal_op_deref_const_1a7e3()) {
         return Just_Ptr(&mut rt::scoped(CppGCManaged_Ptr::<PlainTime>::new()).0);
     }
+    // 2. Let plainTime be ? ToTemporalTime(item).
     if !ToTemporalTime(isolate, item, MaybeDirectHandle::<Object>::new(), method_name)
         .internal_To_T_const_289_0bbc7(output_time)
     {
@@ -8626,22 +8791,25 @@ pub unsafe fn ToTimeRecordOrMidnight(
     Just_Ptr(&raw mut empty)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporaldate
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporaldate
 pub unsafe fn ToTemporalDate(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
     options_obj: MaybeDirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainDate> {
+    // 1. If options is not present, set options to undefined.
+    // (handled by caller)
+
     // This error is eventually thrown by step 3a; we perform a check early
     // so that we can optimize with InstanceType. Step 1 and 2 are unobservable.
     if !IsHeapObject(item.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<40>(
                         Isolate::factory(isolate),
@@ -8674,6 +8842,7 @@ pub unsafe fn ToTemporalDate(
                 item,
                 SourceLocation::CurrentIfDebug(),
             );
+            // ii. Perform ? GetTemporalOverflowOption(resolvedOptions).
             if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
                 return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
             }
@@ -8700,6 +8869,7 @@ pub unsafe fn ToTemporalDate(
             >(
                 item, SourceLocation::CurrentIfDebug()
             ));
+            // c. If item has an [[InitializedTemporalDateTime]] internal slot, then
         } else if IsJSTemporalPlainDateTime_InstanceType(instance_type) {
             // iii. Return !CreateTemporalDate(item.[[ISODateTime]].[[ISODate]],
             // item.[[Calendar]]).
@@ -8733,6 +8903,8 @@ pub unsafe fn ToTemporalDate(
                 return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
             }
             let mut overflow = temporal_rs_ArithmeticOverflow::new();
+            // f. Let resolvedOptions be ?GetOptionsObject(options).
+            // g. f. Let overflow be ? GetTemporalOverflowOption(resolvedOptions).
             if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
                 &ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name),
                 &raw mut overflow,
@@ -8755,6 +8927,9 @@ pub unsafe fn ToTemporalDate(
                 ConstructRustWrappingType_JSTemporalPlainDate(isolate, t_2.live())
             };
         }
+        // (from each branch above)
+        // i. Let resolvedOptions be ? GetOptionsObject(options).
+        // ii. Perform ? GetTemporalOverflowOption(resolvedOptions).
         if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
             return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
         }
@@ -8770,12 +8945,12 @@ pub unsafe fn ToTemporalDate(
     } else {
         // a. If item is not a String, throw a TypeError exception.
         if !IsString_InstanceType(instance_type) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<40>(
                             Isolate::factory(isolate),
@@ -8793,6 +8968,8 @@ pub unsafe fn ToTemporalDate(
             return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
         }
         let str_ = internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(item, SourceLocation::CurrentIfDebug());
+        // Rest of the steps handled in Rust.
+
         let mut date = unique_ptr_ParsedDate::new_157();
         let _date = rt::guard(&raw mut date);
         let mut rust_result = rt::room!(result_d01c);
@@ -8818,6 +8995,7 @@ pub unsafe fn ToTemporalDate(
         ) {
             return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
         }
+        // 9. Perform ? GetTemporalOverflowOption(resolvedOptions).
         if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
             return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
         }
@@ -8855,22 +9033,25 @@ impl ToTemporalDate_Lambda_2644 {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporaldatetime
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporaldatetime
 pub unsafe fn ToTemporalDateTime(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
     options_obj: MaybeDirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainDateTime> {
+    // 1. If options is not present, set options to undefined.
+    // (handled by caller)
+
     // This error is eventually thrown by step 3; we perform a check early
     // so that we can optimize with InstanceType. Step 1 and 2 are unobservable.
     if !IsHeapObject(item.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<44>(
                         Isolate::factory(isolate),
@@ -8903,6 +9084,7 @@ pub unsafe fn ToTemporalDateTime(
                 item,
                 SourceLocation::CurrentIfDebug(),
             );
+            // ii. Perform ? GetTemporalOverflowOption(resolvedOptions).
             if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
                 return MaybeDirectHandle::<JSTemporalPlainDateTime>::new_NullMaybeType(kNullMaybe);
             }
@@ -8929,6 +9111,7 @@ pub unsafe fn ToTemporalDateTime(
                 >(
                     item, SourceLocation::CurrentIfDebug()
                 ));
+            // c. If item has an [[InitializedTemporalDate]] internal slot, then
         } else if IsJSTemporalPlainDate_InstanceType(instance_type) {
             // iii. Return !CreateTemporalDate(item.[[ISODateTime]].[[ISODate]],
             // item.[[Calendar]]).
@@ -8968,6 +9151,8 @@ pub unsafe fn ToTemporalDateTime(
                 return MaybeDirectHandle::<JSTemporalPlainDateTime>::new_NullMaybeType(kNullMaybe);
             }
             let mut overflow = temporal_rs_ArithmeticOverflow::new();
+            // f. Let resolvedOptions be ?GetOptionsObject(options).
+            // g. f. Let overflow be ? GetTemporalOverflowOption(resolvedOptions).
             if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
                 &ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name),
                 &raw mut overflow,
@@ -8991,6 +9176,8 @@ pub unsafe fn ToTemporalDateTime(
             };
         }
         let mut overflow = temporal_rs_ArithmeticOverflow::new();
+        // f. Let resolvedOptions be ?GetOptionsObject(options).
+        // g. f. Let overflow be ? GetTemporalOverflowOption(resolvedOptions).
         if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
             &ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name),
             &raw mut overflow,
@@ -9009,12 +9196,12 @@ pub unsafe fn ToTemporalDateTime(
     } else {
         // 3. If item is not a String, throw a TypeError exception.
         if !IsString_InstanceType(instance_type) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<44>(
                             Isolate::factory(isolate),
@@ -9032,6 +9219,8 @@ pub unsafe fn ToTemporalDateTime(
             return MaybeDirectHandle::<JSTemporalPlainDateTime>::new_NullMaybeType(kNullMaybe);
         }
         let str_ = internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(item, SourceLocation::CurrentIfDebug());
+        // Rest of the steps handled in Rust
+
         let mut date = unique_ptr_ParsedDateTime::new_157();
         let _date = rt::guard(&raw mut date);
         let mut rust_result = rt::room!(result_a482);
@@ -9057,6 +9246,7 @@ pub unsafe fn ToTemporalDateTime(
         ) {
             return MaybeDirectHandle::<JSTemporalPlainDateTime>::new_NullMaybeType(kNullMaybe);
         }
+        // 9. Perform ? GetTemporalOverflowOption(resolvedOptions).
         if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
             return MaybeDirectHandle::<JSTemporalPlainDateTime>::new_NullMaybeType(kNullMaybe);
         }
@@ -9094,22 +9284,25 @@ impl ToTemporalDateTime_Lambda_2764 {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporalyearmonth
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporalyearmonth
 pub unsafe fn ToTemporalYearMonth(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
     options_obj: MaybeDirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainYearMonth> {
+    // 1. If options is not present, set options to undefined.
+    // (handled by caller)
+
     // This error is eventually thrown by step 3; we perform a check early
     // so that we can optimize with InstanceType. Step 1 and 2 are unobservable.
     if !IsHeapObject(item.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<45>(
                         Isolate::factory(isolate),
@@ -9141,6 +9334,7 @@ pub unsafe fn ToTemporalYearMonth(
                 item,
                 SourceLocation::CurrentIfDebug(),
             );
+            // ii. Perform ? GetTemporalOverflowOption(resolvedOptions).
             if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
                 return MaybeDirectHandle::<JSTemporalPlainYearMonth>::new_NullMaybeType(kNullMaybe);
             }
@@ -9186,6 +9380,8 @@ pub unsafe fn ToTemporalYearMonth(
             } {
                 return MaybeDirectHandle::<JSTemporalPlainYearMonth>::new_NullMaybeType(kNullMaybe);
             }
+            // e. Let overflow be ? GetTemporalOverflowOption(resolvedOptions).
+
             let mut overflow = temporal_rs_ArithmeticOverflow::new();
             if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
                 &ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name),
@@ -9217,12 +9413,12 @@ pub unsafe fn ToTemporalYearMonth(
     } else {
         // 3. If item is not a String, throw a TypeError exception.
         if !IsString_InstanceType(instance_type) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<45>(
                             Isolate::factory(isolate),
@@ -9240,6 +9436,8 @@ pub unsafe fn ToTemporalYearMonth(
             return MaybeDirectHandle::<JSTemporalPlainYearMonth>::new_NullMaybeType(kNullMaybe);
         }
         let str_ = internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(item, SourceLocation::CurrentIfDebug());
+        // Rest of the steps handled in Rust
+
         let mut date = unique_ptr_ParsedDate::new_157();
         let _date = rt::guard(&raw mut date);
         let mut rust_result = rt::room!(result_d01c);
@@ -9265,6 +9463,7 @@ pub unsafe fn ToTemporalYearMonth(
         ) {
             return MaybeDirectHandle::<JSTemporalPlainYearMonth>::new_NullMaybeType(kNullMaybe);
         }
+        // 9. Perform ? GetTemporalOverflowOption(resolvedOptions).
         if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
             return MaybeDirectHandle::<JSTemporalPlainYearMonth>::new_NullMaybeType(kNullMaybe);
         }
@@ -9335,12 +9534,19 @@ pub unsafe fn GetZDTOptions(
     if !maybe_options_obj.internal_ToHandle_T_const_282_87837(&raw mut options_obj) {
         return v8_Just_T_140_d378b::<ZDTOptions>(options);
     }
+    // (ToTemporalZonedDateTime) g. Let resolvedOptions be
+    // ?GetOptionsObject(options).
+    //
+    // (ToTemporalZonedDateTime) h. Let disambiguation be
+    // ?GetTemporalDisambiguationOption(resolvedOptions).
     if !Maybe::<temporal_rs_Disambiguation>::v8_To_T_const_78c1d(
         &GetTemporalDisambiguationOptionHandleUndefined(isolate, options_obj, method_name),
         &raw mut options.disambiguation,
     ) {
         return Maybe::<ZDTOptions>::v8_new_NullMaybeType_e4a82(kNullMaybe);
     }
+    // (ToTemporalZonedDateTime) i. Let offsetOption be
+    // ?GetTemporalOffsetOption(resolvedOptions, reject).
     if !Maybe::<temporal_rs_OffsetDisambiguation>::v8_To_T_const_78c1d(
         &GetTemporalOffsetOptionHandleUndefined(
             isolate,
@@ -9352,6 +9558,8 @@ pub unsafe fn GetZDTOptions(
     ) {
         return Maybe::<ZDTOptions>::v8_new_NullMaybeType_e4a82(kNullMaybe);
     }
+    // (ToTemporalZonedDateTime) ii. Perform
+    // ?GetTemporalOverflowOption(resolvedOptions).
     if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
         &ToTemporalOverflowHandleUndefined(
             isolate,
@@ -9365,24 +9573,27 @@ pub unsafe fn GetZDTOptions(
     v8_Just_T_140_d378b::<ZDTOptions>(options)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporalzoneddatetime
-// Note this skips the options-parsing steps and instead asks the caller to pass
-// it in
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporalzoneddatetime
+/// Note this skips the options-parsing steps and instead asks the caller to pass
+/// it in
 pub unsafe fn ToTemporalZonedDateTime(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
     options_obj: MaybeDirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalZonedDateTime> {
+    // 1. If options is not present, set options to undefined.
+    // (handled by caller)
+
     // This error is eventually thrown by step 3; we perform a check early
     // so that we can optimize with InstanceType. Step 1 and 2 are unobservable.
     if !IsHeapObject(item.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<49>(
                         Isolate::factory(isolate),
@@ -9406,6 +9617,10 @@ pub unsafe fn ToTemporalZonedDateTime(
         )
         .op_arrow(),
     );
+    // 2. Let offsetBehaviour be option.
+    // 3. Let matchBehaviour be match-exactly.
+    // (handled in Rust)
+
     // 4. If item is an Object, then
     if IsJSReceiver_InstanceType(instance_type) {
         // a. If item has an [[InitializedTemporalZonedDateTime]] internal slot,
@@ -9509,12 +9724,12 @@ pub unsafe fn ToTemporalZonedDateTime(
     } else {
         // 3. If item is not a String, throw a TypeError exception.
         if !IsString_InstanceType(instance_type) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<49>(
                             Isolate::factory(isolate),
@@ -9612,22 +9827,25 @@ impl ToTemporalZonedDateTime_Lambda_3029 {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-totemporalmonthday
+/// https://tc39.es/proposal-temporal/#sec-temporal-totemporalmonthday
 pub unsafe fn ToTemporalMonthDay(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
     options_obj: MaybeDirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainMonthDay> {
+    // 1. If options is not present, set options to undefined.
+    // (handled by caller)
+
     // This error is eventually thrown by step 3; we perform a check early
     // so that we can optimize with InstanceType. Step 1 and 2 are unobservable.
     if !IsHeapObject(item.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<44>(
                         Isolate::factory(isolate),
@@ -9659,6 +9877,7 @@ pub unsafe fn ToTemporalMonthDay(
                 item,
                 SourceLocation::CurrentIfDebug(),
             );
+            // ii. Perform ? GetTemporalOverflowOption(resolvedOptions).
             if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
                 return MaybeDirectHandle::<JSTemporalPlainMonthDay>::new_NullMaybeType(kNullMaybe);
             }
@@ -9707,6 +9926,10 @@ pub unsafe fn ToTemporalMonthDay(
             } {
                 return MaybeDirectHandle::<JSTemporalPlainMonthDay>::new_NullMaybeType(kNullMaybe);
             }
+            // Remaining steps handled in Rust
+
+            // e. Let overflow be ? GetTemporalOverflowOption(resolvedOptions).
+
             let mut overflow = temporal_rs_ArithmeticOverflow::new();
             if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
                 &ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name),
@@ -9738,12 +9961,12 @@ pub unsafe fn ToTemporalMonthDay(
     } else {
         // 3. If item is not a String, throw a TypeError exception.
         if !IsString_InstanceType(instance_type) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<44>(
                             Isolate::factory(isolate),
@@ -9761,6 +9984,8 @@ pub unsafe fn ToTemporalMonthDay(
             return MaybeDirectHandle::<JSTemporalPlainMonthDay>::new_NullMaybeType(kNullMaybe);
         }
         let str_ = internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(item, SourceLocation::CurrentIfDebug());
+        // Rest of the steps handled in Rust
+
         let mut date = unique_ptr_ParsedDate::new_157();
         let _date = rt::guard(&raw mut date);
         let mut rust_result = rt::room!(result_d01c);
@@ -9786,6 +10011,7 @@ pub unsafe fn ToTemporalMonthDay(
         ) {
             return MaybeDirectHandle::<JSTemporalPlainMonthDay>::new_NullMaybeType(kNullMaybe);
         }
+        // 9. Perform ? GetTemporalOverflowOption(resolvedOptions).
         if ToTemporalOverflowHandleUndefined(isolate, options_obj, method_name).v8_IsEmpty_const_ccf13() {
             return MaybeDirectHandle::<JSTemporalPlainMonthDay>::new_NullMaybeType(kNullMaybe);
         }
@@ -9863,7 +10089,7 @@ pub unsafe fn ToTemporalGeneric_JSTemporalPlainMonthDay(
     ToTemporalMonthDay(isolate, item, MaybeDirectHandle::<Object>::new(), method_name)
 }
 
-// These two have a different number of arguments
+/// These two have a different number of arguments
 pub unsafe fn ToTemporalGeneric_JSTemporalInstant(
     isolate: *mut Isolate,
     item: DirectHandle<Object>,
@@ -9880,12 +10106,12 @@ pub unsafe fn ToTemporalGeneric_JSTemporalZonedDateTime(
     ToTemporalZonedDateTime(isolate, item, MaybeDirectHandle::<Object>::new(), method_name)
 }
 
-// A class that wraps a PlainDate or a ZonedDateTime that allows
-// them to be either owned in a unique_ptr or borrowed.
-//
-// Setters should only be called once (this is not a safety
-// invariant, but the spec should not be setting things multiple
-// times)
+/// A class that wraps a PlainDate or a ZonedDateTime that allows
+/// them to be either owned in a unique_ptr or borrowed.
+///
+/// Setters should only be called once (this is not a safety
+/// invariant, but the spec should not be setting things multiple
+/// times)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RelativeTo {
@@ -9969,8 +10195,8 @@ impl RelativeTo {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalrelativetooption
-// Also handles the undefined case from GetOptionsObject
+/// https://tc39.es/proposal-temporal/#sec-temporal-gettemporalrelativetooption
+/// Also handles the undefined case from GetOptionsObject
 pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
     isolate: *mut Isolate,
     options: DirectHandle<Object>,
@@ -9984,12 +10210,13 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>
     );
     if !IsJSReceiver(options.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        // (GetOptionsObject) 3. Throw a TypeError exception.
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporalWithArg,
                     Factory::NewStringFromStaticChars::<23>(
                         Isolate::factory(isolate),
@@ -10023,16 +10250,19 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
     if IsUndefined(value.internal_op_deref_const_1a7e3()) {
         return Just_RelativeTo(&mut rt::scoped(RelativeTo::new()).0);
     }
+    // 3. Let offsetBehaviour be option.
+    // 4. Let matchBehaviour be match-exactly.
+
     // This error is eventually thrown by step 6a; we perform a check early
     // so that we can optimize with InstanceType. Step 5-6 are unobservable
     // in this case.
     if !IsHeapObject(value.internal_op_deref_const_1a7e3()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<37>(
                         Isolate::factory(isolate),
@@ -10200,6 +10430,9 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
         ) {
             return Maybe::<RelativeTo>::v8_new_NullMaybeType_09097(kNullMaybe);
         }
+        // We use different construction methods for ZonedDateTime in these two
+        // branches, so we've pulled steps 7-12 into this branch
+
         // 7. If timeZone is unset, then
         if !__Cr_optional_15d95::<temporal_rs_TimeZone>::__Cr_to_bool_const_7821f(&raw const partial.timezone) {
             // a. Let plainDate be ? CreateTemporalDate(isoDate, calendar).
@@ -10227,6 +10460,18 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
                 .0,
             );
         }
+        // 8. If offsetBehaviour is option, then
+        // a. Let offsetNs be ! ParseDateTimeUTCOffset(offsetString).
+        // 9. Else,
+        // a. Let offsetNs be 0.
+        // 10. Let epochNanoseconds be ? InterpretISODateTimeOffset(isoDate, time,
+        // offsetBehaviour, offsetNs, timeZone, compatible, reject, matchBehaviour).
+
+        // 11. Let zonedRelativeTo be !
+        // CreateTemporalZonedDateTime(epochNanoseconds, timeZone, calendar).
+
+        // (All these steps handled in Rust)
+
         let mut zoned_relative_to = unique_ptr_ZonedDateTime::new_157();
         let _zoned_relative_to = rt::guard(&raw mut zoned_relative_to);
         if {
@@ -10266,12 +10511,12 @@ pub unsafe fn GetTemporalRelativeToOptionHandleUndefined(
     } else {
         // a. If value is not a String, throw a TypeError exception.
         if !IsString_InstanceType(instance_type) {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<37>(
                             Isolate::factory(isolate),
@@ -10361,13 +10606,13 @@ impl GetTemporalRelativeToOptionHandleUndefined_Lambda_3404 {
     }
 }
 
-// Generic function for all DifferenceTemporalFoo operations
-//
-// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalinstant
-// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalplaindate
-// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalplaindatetime
-// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalplainyearmonth
-// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalzoneddatetime
+/// Generic function for all DifferenceTemporalFoo operations
+///
+/// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalinstant
+/// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalplaindate
+/// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalplaindatetime
+/// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalplainyearmonth
+/// https://tc39.es/proposal-temporal/#sec-temporal-differencetemporalzoneddatetime
 pub unsafe fn GenericDifferenceTemporal_JSTemporalInstant(
     isolate: *mut Isolate,
     operation: rt::MemberFn,
@@ -10378,6 +10623,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalInstant(
     options: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalDuration> {
+    // Steps are written for PlainDate, but are similar for other types
+
     // 1. Set other to ?ToTemporalDate(other).
     let mut other = DirectHandle::<JSTemporalInstant>::new();
     if !ToTemporalGeneric_JSTemporalInstant(isolate, other_obj, method_name)
@@ -10397,6 +10644,9 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalInstant(
     let _other_rust = rt::guard(&raw mut other_rust);
     // This step only exists for calendared types (everything other than PlainTime
     // and Instant)
+    // 3. Let resolvedOptions be ?GetOptionsObject(options).
+    // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
+    // date, « », day, day).
     if !Maybe::<temporal_rs_DifferenceSettings>::v8_To_T_const_14235(
         &GetDifferenceSettingsWithoutChecks(
             isolate,
@@ -10409,6 +10659,10 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalInstant(
     ) {
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // Remaining steps handled by temporal_rs
+    // operation negation (step 6) is also handled in temporal_rs, we should not
+    // negate again here.
+
     let mut diff = rt::room!(result_c981);
     let this_1 = CppGCManaged_Ptr::<Instant>::raw(&raw mut this_rust);
     operation
@@ -10432,6 +10686,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDate(
     options: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalDuration> {
+    // Steps are written for PlainDate, but are similar for other types
+
     // 1. Set other to ?ToTemporalDate(other).
     let mut other = DirectHandle::<JSTemporalPlainDate>::new();
     if !ToTemporalGeneric_JSTemporalPlainDate(isolate, other_obj, method_name)
@@ -10456,11 +10712,11 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDate(
     if Calendar::kind(PlainDate::calendar(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut this_rust))).to_Value()
         != Calendar::kind(PlainDate::calendar(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut other_rust))).to_Value()
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -10470,6 +10726,9 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDate(
         );
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // 3. Let resolvedOptions be ?GetOptionsObject(options).
+    // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
+    // date, « », day, day).
     if !Maybe::<temporal_rs_DifferenceSettings>::v8_To_T_const_14235(
         &GetDifferenceSettingsWithoutChecks(
             isolate,
@@ -10482,6 +10741,10 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDate(
     ) {
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // Remaining steps handled by temporal_rs
+    // operation negation (step 6) is also handled in temporal_rs, we should not
+    // negate again here.
+
     let mut diff = rt::room!(result_c981);
     let this_1 = CppGCManaged_Ptr::<PlainDate>::raw(&raw mut this_rust);
     operation
@@ -10507,6 +10770,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDateTime(
     options: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalDuration> {
+    // Steps are written for PlainDate, but are similar for other types
+
     // 1. Set other to ?ToTemporalDate(other).
     let mut other = DirectHandle::<JSTemporalPlainDateTime>::new();
     if !ToTemporalGeneric_JSTemporalPlainDateTime(isolate, other_obj, method_name)
@@ -10535,11 +10800,11 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDateTime(
         != Calendar::kind(PlainDateTime::calendar(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut other_rust)))
             .to_Value()
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -10549,6 +10814,9 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDateTime(
         );
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // 3. Let resolvedOptions be ?GetOptionsObject(options).
+    // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
+    // date, « », day, day).
     if !Maybe::<temporal_rs_DifferenceSettings>::v8_To_T_const_14235(
         &GetDifferenceSettingsWithoutChecks(
             isolate,
@@ -10561,6 +10829,10 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainDateTime(
     ) {
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // Remaining steps handled by temporal_rs
+    // operation negation (step 6) is also handled in temporal_rs, we should not
+    // negate again here.
+
     let mut diff = rt::room!(result_c981);
     let this_1 = CppGCManaged_Ptr::<PlainDateTime>::raw(&raw mut this_rust);
     operation.get::<unsafe fn(*mut result_c981, *const PlainDateTime, *const PlainDateTime, temporal_rs_DifferenceSettings), _>(this_1)(&raw mut diff, operation.adjust(this_1), CppGCManaged_Ptr::<PlainDateTime>::op_deref(&raw mut other_rust), settings);
@@ -10578,6 +10850,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainTime(
     options: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalDuration> {
+    // Steps are written for PlainDate, but are similar for other types
+
     // 1. Set other to ?ToTemporalDate(other).
     let mut other = DirectHandle::<JSTemporalPlainTime>::new();
     if !ToTemporalGeneric_JSTemporalPlainTime(isolate, other_obj, method_name)
@@ -10597,6 +10871,9 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainTime(
     let _other_rust = rt::guard(&raw mut other_rust);
     // This step only exists for calendared types (everything other than PlainTime
     // and Instant)
+    // 3. Let resolvedOptions be ?GetOptionsObject(options).
+    // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
+    // date, « », day, day).
     if !Maybe::<temporal_rs_DifferenceSettings>::v8_To_T_const_14235(
         &GetDifferenceSettingsWithoutChecks(
             isolate,
@@ -10609,6 +10886,10 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainTime(
     ) {
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // Remaining steps handled by temporal_rs
+    // operation negation (step 6) is also handled in temporal_rs, we should not
+    // negate again here.
+
     let mut diff = rt::room!(result_c981);
     let this_1 = CppGCManaged_Ptr::<PlainTime>::raw(&raw mut this_rust);
     operation
@@ -10634,6 +10915,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainYearMonth(
     options: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalDuration> {
+    // Steps are written for PlainDate, but are similar for other types
+
     // 1. Set other to ?ToTemporalDate(other).
     let mut other = DirectHandle::<JSTemporalPlainYearMonth>::new();
     if !ToTemporalGeneric_JSTemporalPlainYearMonth(isolate, other_obj, method_name)
@@ -10662,11 +10945,11 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainYearMonth(
         != Calendar::kind(PlainYearMonth::calendar(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut other_rust)))
             .to_Value()
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -10676,6 +10959,9 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainYearMonth(
         );
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // 3. Let resolvedOptions be ?GetOptionsObject(options).
+    // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
+    // date, « », day, day).
     if !Maybe::<temporal_rs_DifferenceSettings>::v8_To_T_const_14235(
         &GetDifferenceSettingsWithoutChecks(
             isolate,
@@ -10688,6 +10974,10 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalPlainYearMonth(
     ) {
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // Remaining steps handled by temporal_rs
+    // operation negation (step 6) is also handled in temporal_rs, we should not
+    // negate again here.
+
     let mut diff = rt::room!(result_c981);
     let this_1 = CppGCManaged_Ptr::<PlainYearMonth>::raw(&raw mut this_rust);
     operation.get::<unsafe fn(*mut result_c981, *const PlainYearMonth, *const PlainYearMonth, temporal_rs_DifferenceSettings), _>(this_1)(&raw mut diff, operation.adjust(this_1), CppGCManaged_Ptr::<PlainYearMonth>::op_deref(&raw mut other_rust), settings);
@@ -10706,6 +10996,8 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalZonedDateTime_Provider(
     method_name: *const i8,
     provider: *const Provider,
 ) -> MaybeDirectHandle<JSTemporalDuration> {
+    // Steps are written for PlainDate, but are similar for other types
+
     // 1. Set other to ?ToTemporalDate(other).
     let mut other = DirectHandle::<JSTemporalZonedDateTime>::new();
     if !ToTemporalGeneric_JSTemporalZonedDateTime(isolate, other_obj, method_name)
@@ -10734,11 +11026,11 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalZonedDateTime_Provider(
         != Calendar::kind(ZonedDateTime::calendar(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut other_rust)))
             .to_Value()
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -10748,6 +11040,9 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalZonedDateTime_Provider(
         );
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // 3. Let resolvedOptions be ?GetOptionsObject(options).
+    // 4. Let settings be ? GetDifferenceSettings(operation, resolvedOptions,
+    // date, « », day, day).
     if !Maybe::<temporal_rs_DifferenceSettings>::v8_To_T_const_14235(
         &GetDifferenceSettingsWithoutChecks(
             isolate,
@@ -10760,6 +11055,10 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalZonedDateTime_Provider(
     ) {
         return MaybeDirectHandle::<JSTemporalDuration>::new_NullMaybeType(kNullMaybe);
     }
+    // Remaining steps handled by temporal_rs
+    // operation negation (step 6) is also handled in temporal_rs, we should not
+    // negate again here.
+
     let mut diff = rt::room!(result_c981);
     let this_1 = CppGCManaged_Ptr::<ZonedDateTime>::raw(&raw mut this_rust);
     operation.get::<unsafe fn(
@@ -10779,10 +11078,10 @@ pub unsafe fn GenericDifferenceTemporal_JSTemporalZonedDateTime_Provider(
     ConstructRustWrappingType_JSTemporalDuration(isolate, &raw mut diff)
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-adddurationtodate
-// https://tc39.es/proposal-temporal/#sec-temporal-adddurationtodatetime
-// https://tc39.es/proposal-temporal/#sec-temporal-adddurationtoyearmonth
-// https://tc39.es/proposal-temporal/#sec-temporal-adddurationtozoneddatetime
+/// https://tc39.es/proposal-temporal/#sec-temporal-adddurationtodate
+/// https://tc39.es/proposal-temporal/#sec-temporal-adddurationtodatetime
+/// https://tc39.es/proposal-temporal/#sec-temporal-adddurationtoyearmonth
+/// https://tc39.es/proposal-temporal/#sec-temporal-adddurationtozoneddatetime
 pub unsafe fn AddDurationToGeneric_b092(
     isolate: *mut Isolate,
     operation: rt::MemberFn,
@@ -10798,6 +11097,11 @@ pub unsafe fn AddDurationToGeneric_b092(
     {
         return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
     }
+    // 2. If operation is subtract, set duration to
+    // CreateNegatedTemporalDuration(duration).
+
+    // (handled by Rust, we should not double-negate)
+
     // 3. Let resolvedOptions be ?GetOptionsObject(options).
     // 4. Let overflow be ?GetTemporalOverflowOption(resolvedOptions).
     let mut overflow = temporal_rs_ArithmeticOverflow::new();
@@ -10847,6 +11151,11 @@ pub unsafe fn AddDurationToGeneric_62c2(
     {
         return MaybeDirectHandle::<JSTemporalPlainDateTime>::new_NullMaybeType(kNullMaybe);
     }
+    // 2. If operation is subtract, set duration to
+    // CreateNegatedTemporalDuration(duration).
+
+    // (handled by Rust, we should not double-negate)
+
     // 3. Let resolvedOptions be ?GetOptionsObject(options).
     // 4. Let overflow be ?GetTemporalOverflowOption(resolvedOptions).
     let mut overflow = temporal_rs_ArithmeticOverflow::new();
@@ -10896,6 +11205,11 @@ pub unsafe fn AddDurationToGeneric_6877(
     {
         return MaybeDirectHandle::<JSTemporalPlainYearMonth>::new_NullMaybeType(kNullMaybe);
     }
+    // 2. If operation is subtract, set duration to
+    // CreateNegatedTemporalDuration(duration).
+
+    // (handled by Rust, we should not double-negate)
+
     // 3. Let resolvedOptions be ?GetOptionsObject(options).
     // 4. Let overflow be ?GetTemporalOverflowOption(resolvedOptions).
     let mut overflow = temporal_rs_ArithmeticOverflow::new();
@@ -10946,6 +11260,11 @@ pub unsafe fn AddDurationToGeneric_40bc(
     {
         return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
     }
+    // 2. If operation is subtract, set duration to
+    // CreateNegatedTemporalDuration(duration).
+
+    // (handled by Rust, we should not double-negate)
+
     // 3. Let resolvedOptions be ?GetOptionsObject(options).
     // 4. Let overflow be ?GetTemporalOverflowOption(resolvedOptions).
     let mut overflow = temporal_rs_ArithmeticOverflow::new();
@@ -10982,11 +11301,13 @@ pub unsafe fn AddDurationToGeneric_40bc(
     ConstructRustWrappingType_JSTemporalZonedDateTime(isolate, &raw mut added)
 }
 
-// Helper for GenericWith: extract relevant options from options_obj, call
-// .with() on Rust type.
-//
-// Steps 8 and later from
-// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.with
+// ====== .with() methods ======
+
+/// Helper for GenericWith: extract relevant options from options_obj, call
+/// .with() on Rust type.
+///
+/// Steps 8 and later from
+/// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.with
 pub unsafe fn GenericWithHelper_JSTemporalPlainDate_PartialDate(
     isolate: *mut Isolate,
     rust_object: *const CppGCManaged_Ptr<PlainDate>,
@@ -11147,10 +11468,10 @@ pub unsafe fn GenericWithHelper_7620(
     }
 }
 
-// ZonedDateTime needs to extract extra options
-//
-// Steps 19 and later in
-// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.with
+/// ZonedDateTime needs to extract extra options
+///
+/// Steps 19 and later in
+/// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.with
 pub unsafe fn GenericWithHelper_ccba(
     isolate: *mut Isolate,
     rust_object: *const CppGCManaged_Ptr<ZonedDateTime>,
@@ -11158,15 +11479,22 @@ pub unsafe fn GenericWithHelper_ccba(
     options_obj: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalZonedDateTime> {
+    // 19. Let resolvedOptions be ? GetOptionsObject(options).
+
+    // (Not explicitly needed since we use HandleUndefined methods)
+
     let mut disambiguation = temporal_rs_Disambiguation::new();
     let mut offset_option = temporal_rs_OffsetDisambiguation::new();
     let mut overflow = temporal_rs_ArithmeticOverflow::new();
+    // 20. Let disambiguation be
+    // ? GetTemporalDisambiguationOption(resolvedOptions).
     if !Maybe::<temporal_rs_Disambiguation>::v8_To_T_const_78c1d(
         &GetTemporalDisambiguationOptionHandleUndefined(isolate, options_obj, method_name),
         &raw mut disambiguation,
     ) {
         return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
     }
+    // 21. Let offset be ? GetTemporalOffsetOption(resolvedOptions, prefer).
     if !Maybe::<temporal_rs_OffsetDisambiguation>::v8_To_T_const_78c1d(
         &GetTemporalOffsetOptionHandleUndefined(
             isolate,
@@ -11178,6 +11506,7 @@ pub unsafe fn GenericWithHelper_ccba(
     ) {
         return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
     }
+    // 22. Let overflow be ? GetTemporalOverflowOption(resolvedOptions).
     if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
         &ToTemporalOverflowHandleUndefined(
             isolate,
@@ -11211,14 +11540,14 @@ pub unsafe fn GenericWithHelper_ccba(
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.with
-// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.with
-// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.with
-// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.with
-// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.with
-//
-// The function has comments for PlainDate, but the non-Rust-side code for the
-// others is identical.
+/// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.with
+/// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.with
+/// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.with
+/// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.with
+/// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.with
+///
+/// The function has comments for PlainDate, but the non-Rust-side code for the
+/// others is identical.
 pub unsafe fn GenericWith_JSTemporalPlainDate_PartialDate(
     isolate: *mut Isolate,
     this_obj: DirectHandle<JSTemporalPlainDate>,
@@ -11227,17 +11556,26 @@ pub unsafe fn GenericWith_JSTemporalPlainDate_PartialDate(
     flags: Flags<u8, u8>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainDate> {
+    // 1. Let temporalDate be the this value.
+    // 2. Perform ? RequireInternalSlot(temporalDate,
+    // [[InitializedTemporalDate]]).
+
+    // (handled by type system)
+
+    // 3. If ? IsPartialTemporalObject(temporalDateLike) is false, throw a
+    // TypeError exception.
+
     let mut is_partial = false;
     if !Maybe::<bool>::v8_To_T_const_78c1d(&IsPartialTemporalObject(isolate, temporal_like_obj), &raw mut is_partial) {
         return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
     }
     if !is_partial {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<55>(
                         Isolate::factory(isolate),
@@ -11264,6 +11602,13 @@ pub unsafe fn GenericWith_JSTemporalPlainDate_PartialDate(
     let _rust_object = rt::guard(&raw mut rust_object);
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind = Calendar::kind(PlainDate::calendar(CppGCManaged_Ptr::<PlainDate>::op_arrow(&raw mut rust_object)));
+    // 5. Let fields be ISODateToFields(calendar, temporalDate.[[ISODate]], date).
+
+    // (handled in Rust code, not observable)
+
+    // 6. Let partialDate be ? PrepareCalendarFields(calendar, temporalDateLike, «
+    // year, month, month-code, day », « », partial).
+
     rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
@@ -11274,6 +11619,13 @@ pub unsafe fn GenericWith_JSTemporalPlainDate_PartialDate(
     } {
         return MaybeDirectHandle::<JSTemporalPlainDate>::new_NullMaybeType(kNullMaybe);
     }
+    // 7. Set fields to CalendarMergeFields(calendar, fields, partialDate).
+
+    // (handled in Rust code, not observable)
+
+    // Fetching options handled by GenericWithHelper.
+    // Remaining steps handled by Rust code called by GenericWithHelper.
+
     GenericWithHelper_JSTemporalPlainDate_PartialDate(isolate, &raw const rust_object, fields, options_obj, method_name)
 }
 
@@ -11285,17 +11637,26 @@ pub unsafe fn GenericWith_ede6(
     flags: Flags<u8, u8>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainDateTime> {
+    // 1. Let temporalDate be the this value.
+    // 2. Perform ? RequireInternalSlot(temporalDate,
+    // [[InitializedTemporalDate]]).
+
+    // (handled by type system)
+
+    // 3. If ? IsPartialTemporalObject(temporalDateLike) is false, throw a
+    // TypeError exception.
+
     let mut is_partial = false;
     if !Maybe::<bool>::v8_To_T_const_78c1d(&IsPartialTemporalObject(isolate, temporal_like_obj), &raw mut is_partial) {
         return MaybeDirectHandle::<JSTemporalPlainDateTime>::new_NullMaybeType(kNullMaybe);
     }
     if !is_partial {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<55>(
                         Isolate::factory(isolate),
@@ -11323,6 +11684,13 @@ pub unsafe fn GenericWith_ede6(
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind =
         Calendar::kind(PlainDateTime::calendar(CppGCManaged_Ptr::<PlainDateTime>::op_arrow(&raw mut rust_object)));
+    // 5. Let fields be ISODateToFields(calendar, temporalDate.[[ISODate]], date).
+
+    // (handled in Rust code, not observable)
+
+    // 6. Let partialDate be ? PrepareCalendarFields(calendar, temporalDateLike, «
+    // year, month, month-code, day », « », partial).
+
     rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
@@ -11333,6 +11701,13 @@ pub unsafe fn GenericWith_ede6(
     } {
         return MaybeDirectHandle::<JSTemporalPlainDateTime>::new_NullMaybeType(kNullMaybe);
     }
+    // 7. Set fields to CalendarMergeFields(calendar, fields, partialDate).
+
+    // (handled in Rust code, not observable)
+
+    // Fetching options handled by GenericWithHelper.
+    // Remaining steps handled by Rust code called by GenericWithHelper.
+
     GenericWithHelper_8dd1(isolate, &raw const rust_object, fields, options_obj, method_name)
 }
 
@@ -11344,17 +11719,26 @@ pub unsafe fn GenericWith_99f6(
     flags: Flags<u8, u8>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainMonthDay> {
+    // 1. Let temporalDate be the this value.
+    // 2. Perform ? RequireInternalSlot(temporalDate,
+    // [[InitializedTemporalDate]]).
+
+    // (handled by type system)
+
+    // 3. If ? IsPartialTemporalObject(temporalDateLike) is false, throw a
+    // TypeError exception.
+
     let mut is_partial = false;
     if !Maybe::<bool>::v8_To_T_const_78c1d(&IsPartialTemporalObject(isolate, temporal_like_obj), &raw mut is_partial) {
         return MaybeDirectHandle::<JSTemporalPlainMonthDay>::new_NullMaybeType(kNullMaybe);
     }
     if !is_partial {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<55>(
                         Isolate::factory(isolate),
@@ -11382,6 +11766,13 @@ pub unsafe fn GenericWith_99f6(
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind =
         Calendar::kind(PlainMonthDay::calendar(CppGCManaged_Ptr::<PlainMonthDay>::op_arrow(&raw mut rust_object)));
+    // 5. Let fields be ISODateToFields(calendar, temporalDate.[[ISODate]], date).
+
+    // (handled in Rust code, not observable)
+
+    // 6. Let partialDate be ? PrepareCalendarFields(calendar, temporalDateLike, «
+    // year, month, month-code, day », « », partial).
+
     rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
@@ -11392,6 +11783,13 @@ pub unsafe fn GenericWith_99f6(
     } {
         return MaybeDirectHandle::<JSTemporalPlainMonthDay>::new_NullMaybeType(kNullMaybe);
     }
+    // 7. Set fields to CalendarMergeFields(calendar, fields, partialDate).
+
+    // (handled in Rust code, not observable)
+
+    // Fetching options handled by GenericWithHelper.
+    // Remaining steps handled by Rust code called by GenericWithHelper.
+
     GenericWithHelper_8f34(isolate, &raw const rust_object, fields, options_obj, method_name)
 }
 
@@ -11403,17 +11801,26 @@ pub unsafe fn GenericWith_54ce(
     flags: Flags<u8, u8>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalPlainYearMonth> {
+    // 1. Let temporalDate be the this value.
+    // 2. Perform ? RequireInternalSlot(temporalDate,
+    // [[InitializedTemporalDate]]).
+
+    // (handled by type system)
+
+    // 3. If ? IsPartialTemporalObject(temporalDateLike) is false, throw a
+    // TypeError exception.
+
     let mut is_partial = false;
     if !Maybe::<bool>::v8_To_T_const_78c1d(&IsPartialTemporalObject(isolate, temporal_like_obj), &raw mut is_partial) {
         return MaybeDirectHandle::<JSTemporalPlainYearMonth>::new_NullMaybeType(kNullMaybe);
     }
     if !is_partial {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<55>(
                         Isolate::factory(isolate),
@@ -11441,6 +11848,13 @@ pub unsafe fn GenericWith_54ce(
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind =
         Calendar::kind(PlainYearMonth::calendar(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(&raw mut rust_object)));
+    // 5. Let fields be ISODateToFields(calendar, temporalDate.[[ISODate]], date).
+
+    // (handled in Rust code, not observable)
+
+    // 6. Let partialDate be ? PrepareCalendarFields(calendar, temporalDateLike, «
+    // year, month, month-code, day », « », partial).
+
     rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
@@ -11451,6 +11865,13 @@ pub unsafe fn GenericWith_54ce(
     } {
         return MaybeDirectHandle::<JSTemporalPlainYearMonth>::new_NullMaybeType(kNullMaybe);
     }
+    // 7. Set fields to CalendarMergeFields(calendar, fields, partialDate).
+
+    // (handled in Rust code, not observable)
+
+    // Fetching options handled by GenericWithHelper.
+    // Remaining steps handled by Rust code called by GenericWithHelper.
+
     GenericWithHelper_7620(isolate, &raw const rust_object, fields, options_obj, method_name)
 }
 
@@ -11462,17 +11883,26 @@ pub unsafe fn GenericWith_e48c(
     flags: Flags<u8, u8>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSTemporalZonedDateTime> {
+    // 1. Let temporalDate be the this value.
+    // 2. Perform ? RequireInternalSlot(temporalDate,
+    // [[InitializedTemporalDate]]).
+
+    // (handled by type system)
+
+    // 3. If ? IsPartialTemporalObject(temporalDateLike) is false, throw a
+    // TypeError exception.
+
     let mut is_partial = false;
     if !Maybe::<bool>::v8_To_T_const_78c1d(&IsPartialTemporalObject(isolate, temporal_like_obj), &raw mut is_partial) {
         return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
     }
     if !is_partial {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<55>(
                         Isolate::factory(isolate),
@@ -11500,6 +11930,13 @@ pub unsafe fn GenericWith_e48c(
     // 4. Let calendar be temporalDate.[[Calendar]].
     let kind =
         Calendar::kind(ZonedDateTime::calendar(CppGCManaged_Ptr::<ZonedDateTime>::op_arrow(&raw mut rust_object)));
+    // 5. Let fields be ISODateToFields(calendar, temporalDate.[[ISODate]], date).
+
+    // (handled in Rust code, not observable)
+
+    // 6. Let partialDate be ? PrepareCalendarFields(calendar, temporalDateLike, «
+    // year, month, month-code, day », « », partial).
+
     rt::local!(fields, CombinedRecord);
     CombinedRecord::ctor(fields);
     let _fields = rt::guard(fields);
@@ -11510,8 +11947,17 @@ pub unsafe fn GenericWith_e48c(
     } {
         return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
     }
+    // 7. Set fields to CalendarMergeFields(calendar, fields, partialDate).
+
+    // (handled in Rust code, not observable)
+
+    // Fetching options handled by GenericWithHelper.
+    // Remaining steps handled by Rust code called by GenericWithHelper.
+
     GenericWithHelper_ccba(isolate, &raw const rust_object, fields, options_obj, method_name)
 }
+
+// ====== Misc ======
 
 pub unsafe fn ToRustTimeZone(
     isolate: *mut Isolate,
@@ -11521,7 +11967,7 @@ pub unsafe fn ToRustTimeZone(
 }
 
 impl JSTemporalDuration {
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration
     pub unsafe fn Constructor(
         isolate: *mut Isolate,
         target: DirectHandle<JSFunction>,
@@ -11539,12 +11985,13 @@ impl JSTemporalDuration {
     ) -> MaybeDirectHandle<Self> {
         // 1. If NewTarget is undefined, then
         if IsUndefined_Tagged_HeapObject(new_target.internal_op_deref_const_e170f()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -11656,7 +12103,7 @@ impl JSTemporalDuration {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.compare
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.compare
     pub unsafe fn Compare(
         isolate: *mut Isolate,
         one_obj: DirectHandle<Object>,
@@ -11712,7 +12159,7 @@ pub static JSTemporalDuration_Compare_method_name: rt::Const<[i8; 26]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.compare"));
 
 impl JSTemporalDuration {
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.from
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.from
     pub unsafe fn From(isolate: *mut Isolate, item: DirectHandle<Object>) -> MaybeDirectHandle<Self> {
         ToTemporalDuration(isolate, item, JSTemporalDuration_From_method_name.p() as *const i8)
     }
@@ -11722,21 +12169,26 @@ pub static JSTemporalDuration_From_method_name: rt::Const<[i8; 23]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.from"));
 
 impl JSTemporalDuration {
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.round
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.round
     pub unsafe fn Round(
         isolate: *mut Isolate,
         duration: DirectHandle<Self>,
         round_to_obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
+        // 1. Let duration be the this value.
+        // 2. Perform ? RequireInternalSlot(duration,
+        // [[InitializedTemporalDuration]]).
+
         // (handled by type system)
         // 3. If roundTo is undefined, then
         if IsUndefined(round_to_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<34>(
                             Isolate::factory(isolate),
@@ -11766,18 +12218,22 @@ impl JSTemporalDuration {
             round_to = DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(
                 Factory::NewJSObjectWithNullProto(factory),
             );
+            // TODO(manishearth) Ideally we don't have to perform this allocation
+            // c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
+            // paramString).
             rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, round_to, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_smallestUnit_string_65b2e(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(param_string), v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            // 5. Else,
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
             // We have already checked for undefined, we can hoist the JSReceiver
             // check out and just cast
             if !IsJSReceiver(round_to_obj.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<27>(
                                 Isolate::factory(isolate),
@@ -11799,6 +12255,13 @@ impl JSTemporalDuration {
                 SourceLocation::CurrentIfDebug(),
             );
         }
+        // 6. Let smallestUnitPresent be true.
+        // 7. Let largestUnitPresent be true.
+
+        // (handled by Rust)
+
+        // 8. NOTE: (...)
+
         // 9. Let largestUnit be ? GetTemporalUnitValuedOption(roundTo, "largestUnit",
         // unset).
         let mut largest_unit = __Cr_optional_15d95::<temporal_rs_Unit>::__Cr_new_0c043();
@@ -11818,6 +12281,10 @@ impl JSTemporalDuration {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // 10. Let relativeToRecord be ? GetTemporalRelativeToOption(roundTo).
+        // 11. Let zonedRelativeTo be relativeToRecord.[[ZonedRelativeTo]].
+        // 12. Let plainRelativeTo be relativeToRecord.[[PlainRelativeTo]].
+
         let mut relative_to = RelativeTo::new();
         let _relative_to = rt::guard(&raw mut relative_to);
         if !Maybe::<RelativeTo>::MoveTo_RelativeTo_ptr(
@@ -11830,6 +12297,8 @@ impl JSTemporalDuration {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // 13. Let roundingIncrement be ? GetRoundingIncrementOption(roundTo).
+
         let mut rounding_increment: u32 = 0;
         if !Maybe::<u32>::v8_To_T_const_78c1d(
             &GetRoundingIncrementOption(isolate, round_to),
@@ -11869,6 +12338,7 @@ impl JSTemporalDuration {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // 16. Perform ? ValidateTemporalUnitValue(smallestUnit, datetime).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -11879,6 +12349,8 @@ impl JSTemporalDuration {
         {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust
+
         let options = temporal_rs_RoundingOptions {
             largest_unit,
             smallest_unit,
@@ -11904,21 +12376,28 @@ pub static JSTemporalDuration_Round_method_name: rt::Const<[i8; 34]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.prototype.round"));
 
 impl JSTemporalDuration {
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.total
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.total
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.total
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.total
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.total
     pub unsafe fn Total(
         isolate: *mut Isolate,
         duration: DirectHandle<Self>,
         total_of_obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle_Number {
+        // 1. Let duration be the this value.
+        // 2. Perform ? RequireInternalSlot(duration,
+        // [[InitializedTemporalDuration]]).
+
+        // (handled by type system)
+
         // 3. If totalOf is undefined, throw a TypeError exception.
         if IsUndefined(total_of_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<33>(
                             Isolate::factory(isolate),
@@ -11948,18 +12427,20 @@ impl JSTemporalDuration {
             total_of = DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(
                 Factory::NewJSObjectWithNullProto(factory),
             );
+            // c. Perform ! CreateDataPropertyOrThrow(total_of, "unit", paramString).
             rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, total_of, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_unit_string_039e9(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(param_string), v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, total_of, factory->unit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            // 5. Else,
         } else {
             // a. Set totalOf to ? GetOptionsObject(totalOf).
             // We have already checked for undefined, we can hoist the JSReceiver
             // check out and just cast
             if !IsJSReceiver(total_of_obj.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<27>(
                                 Isolate::factory(isolate),
@@ -11981,6 +12462,12 @@ impl JSTemporalDuration {
                 SourceLocation::CurrentIfDebug(),
             );
         }
+        // 6. NOTE (...)
+
+        // 7. Let relativeToRecord be ? GetTemporalRelativeToOption(totalOf).
+        // 8. Let zonedRelativeTo be relativeToRecord.[[ZonedRelativeTo]].
+        // 9. Let plainRelativeTo be relativeToRecord.[[PlainRelativeTo]].
+
         let mut relative_to = RelativeTo::new();
         let _relative_to = rt::guard(&raw mut relative_to);
         if !Maybe::<RelativeTo>::MoveTo_RelativeTo_ptr(
@@ -12011,6 +12498,7 @@ impl JSTemporalDuration {
         ) {
             return MaybeDirectHandle_Number::new_NullMaybeType(kNullMaybe);
         }
+        // 11. Perform ? ValidateTemporalUnitValue(unit, datetime).
         if ValidateTemporalUnitValue(
             isolate,
             unit,
@@ -12021,6 +12509,7 @@ impl JSTemporalDuration {
         {
             return MaybeDirectHandle_Number::new_NullMaybeType(kNullMaybe);
         }
+        // We set required to true.
         // Remaining steps handled in Rust
         let mut ret_ = 0.0f64;
         if !Maybe::<f64>::v8_To_T_const_78c1d(
@@ -12052,7 +12541,7 @@ pub static JSTemporalDuration_Total_method_name: rt::Const<[i8; 34]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.prototype.total"));
 
 impl JSTemporalDuration {
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.with
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.with
     pub unsafe fn With(
         isolate: *mut Isolate,
         duration: DirectHandle<Self>,
@@ -12157,7 +12646,7 @@ impl JSTemporalDuration {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.sign
+    /// https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.sign
     pub unsafe fn Sign(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<Smi> {
         let sign = Duration::sign(CppGCManaged_Ptr::<Duration>::op_arrow(
             &mut rt::scoped(Self::wrapped_rust(duration.op_arrow().internal_op_arrow_const_e867b().op_arrow())).0,
@@ -12165,7 +12654,7 @@ impl JSTemporalDuration {
         MaybeDirectHandle::<Smi>::new_T_259::<Smi>(direct_handle_Smi(Smi::FromInt(sign.to_Value()), isolate))
     }
 
-    // https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.blank
+    /// https://tc39.es/proposal-temporal/#sec-get-temporal.duration.prototype.blank
     pub unsafe fn Blank(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<Oddball> {
         MaybeDirectHandle::<Oddball>::new_T_263::<Boolean>(FactoryBase::<Factory>::internal_ToBoolean_bool_3796a(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -12177,7 +12666,7 @@ impl JSTemporalDuration {
         ))
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.negated
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.negated
     pub unsafe fn Negated(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<Self> {
         ConstructRustWrappingType_JSTemporalDuration_unique_ptr_Duration_ref(
             isolate,
@@ -12188,7 +12677,7 @@ impl JSTemporalDuration {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.abs
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.abs
     pub unsafe fn Abs(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<Self> {
         ConstructRustWrappingType_JSTemporalDuration_unique_ptr_Duration_ref(
             isolate,
@@ -12199,7 +12688,7 @@ impl JSTemporalDuration {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.add
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.add
     pub unsafe fn Add(
         isolate: *mut Isolate,
         duration: DirectHandle<Self>,
@@ -12234,7 +12723,7 @@ pub static JSTemporalDuration_Add_method_name: rt::Const<[i8; 32]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.prototype.add"));
 
 impl JSTemporalDuration {
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.subtract
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.subtract
     pub unsafe fn Subtract(
         isolate: *mut Isolate,
         duration: DirectHandle<Self>,
@@ -12269,7 +12758,7 @@ pub static JSTemporalDuration_Subtract_method_name: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.prototype.subtract"));
 
 impl JSTemporalDuration {
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.tostring
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.tostring
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         duration: DirectHandle<Self>,
@@ -12282,6 +12771,8 @@ impl JSTemporalDuration {
         {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 5. Let digits be ?GetTemporalFractionalSecondDigitsOption(resolvedOptions).
+
         let mut digits = temporal_rs_Precision::new();
         if !Maybe::<temporal_rs_Precision>::v8_To_T_const_78c1d(
             &GetTemporalFractionalSecondDigitsOption(
@@ -12293,6 +12784,8 @@ impl JSTemporalDuration {
         ) {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 6. Let roundingMode be ? GetRoundingModeOption(resolvedOptions, trunc).
+
         let mut rounding_mode = temporal_rs_RoundingMode::new();
         if !Maybe::<temporal_rs_RoundingMode>::v8_To_T_const_78c1d(
             &GetRoundingModeOption(
@@ -12324,6 +12817,7 @@ impl JSTemporalDuration {
         ) {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 8. Perform ? ValidateTemporalUnitValue(smallestUnit, time).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -12360,7 +12854,7 @@ pub static JSTemporalDuration_ToString_method_name: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.prototype.toString"));
 
 impl JSTemporalDuration {
-    // https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.tojson
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.tojson
     pub unsafe fn ToJSON(isolate: *mut Isolate, duration: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         GenericTemporalToString_1aa5(
             isolate,
@@ -12377,6 +12871,7 @@ impl JSTemporalDuration {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal.duration.prototype.tolocalestring
     pub unsafe fn ToLocaleString(
         isolate: *mut Isolate,
         duration: DirectHandle<Self>,
@@ -12394,6 +12889,7 @@ impl JSTemporalDuration {
 }
 
 impl JSTemporalPlainDate {
+    /// https://tc39.es/proposal-temporal/#sec-temporal-createtemporaldate
     pub unsafe fn Constructor(
         isolate: *mut Isolate,
         target: DirectHandle<JSFunction>,
@@ -12405,12 +12901,13 @@ impl JSTemporalPlainDate {
     ) -> MaybeDirectHandle<Self> {
         // 1. If NewTarget is undefined, then
         if IsUndefined_Tagged_HeapObject(new_target.internal_op_deref_const_e170f()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -12447,12 +12944,12 @@ impl JSTemporalPlainDate {
         if !IsUndefined(calendar_like.internal_op_deref_const_1a7e3()) {
             // 6. If calendar is not a String, throw a TypeError exception.
             if !IsString(calendar_like.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<25>(
                                 Isolate::factory(isolate),
@@ -12469,6 +12966,7 @@ impl JSTemporalPlainDate {
                 );
                 return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
+            // 7. Set calendar to ?CanonicalizeCalendar(calendar).
             if !Maybe::<temporal_rs_AnyCalendarKind>::v8_To_T_const_78c1d(
                 &CanonicalizeCalendar(
                     isolate,
@@ -12484,12 +12982,12 @@ impl JSTemporalPlainDate {
         }
         // 8. If IsValidISODate(y, m, d) is false, throw a RangeError exception.
         if !IsValidIsoDate(y, m, d) {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
@@ -12506,6 +13004,8 @@ impl JSTemporalPlainDate {
             );
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust
+
         // These static_casts are fine to perform since IsValid* will have constrained
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
@@ -12521,7 +13021,7 @@ impl JSTemporalPlainDate {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.compare
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.compare
     pub unsafe fn Compare(
         isolate: *mut Isolate,
         one_obj: DirectHandle<Object>,
@@ -12567,7 +13067,7 @@ pub static JSTemporalPlainDate_Compare_method_name: rt::Const<[i8; 27]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.compare"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.equals
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.equals
     pub unsafe fn Equals(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -12606,7 +13106,7 @@ pub static JSTemporalPlainDate_Equals_method_name: rt::Const<[i8; 36]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.prototype.equals"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplainyearmonth
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplainyearmonth
     pub unsafe fn ToPlainYearMonth(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -12618,7 +13118,7 @@ impl JSTemporalPlainDate {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplainmonthday
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplainmonthday
     pub unsafe fn ToPlainMonthDay(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -12630,7 +13130,7 @@ impl JSTemporalPlainDate {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplaindatetime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.toplaindatetime
     pub unsafe fn ToPlainDateTime(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -12673,7 +13173,7 @@ pub static JSTemporalPlainDate_ToPlainDateTime_method_name: rt::Const<[i8; 35]> 
     rt::Const::new(rt::chars(b"Temporal.PlainDate.toPlainDateTime"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.with
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.with
     pub unsafe fn With(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -12695,7 +13195,7 @@ pub static JSTemporalPlainDate_With_method_name: rt::Const<[i8; 34]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.prototype.with"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.withcalendar
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.withcalendar
     pub unsafe fn WithCalendar(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -12725,12 +13225,16 @@ impl JSTemporalPlainDate {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tozoneddatetime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tozoneddatetime
     pub unsafe fn ToZonedDateTime(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
         item_obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle<JSTemporalZonedDateTime> {
+        // 1. Let temporalDate be the this value.
+        // 2. Perform ? RequireInternalSlot(temporalDate,
+        // [[InitializedTemporalDate]]).
+
         let mut time_zone = rt::room!(temporal_rs_TimeZone);
         let mut temporal_time_obj = DirectHandle::<Object>::new();
         // 3. If item is an Object, then
@@ -12756,19 +13260,25 @@ impl JSTemporalPlainDate {
             }
             // b. If timeZoneLike is undefined, then
             if IsUndefined(time_zone_like.internal_op_deref_const_1a7e3()) {
+                // i. Let timeZone be ? ToTemporalTimeZoneIdentifier(item).
                 if !Maybe::<temporal_rs_TimeZone>::MoveTo_TimeZone_ptr(
                     &mut ToTemporalTimeZoneIdentifier(isolate, DirectHandle::<Object>::new_T_669::<JSReceiver>(item)),
                     &raw mut time_zone,
                 ) {
                     return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
                 }
+                // ii. Let temporalTime be undefined.
+
+                // c. Else,
             } else {
+                // i. Let timeZone be ? ToTemporalTimeZoneIdentifier(timeZoneLike).
                 if !Maybe::<temporal_rs_TimeZone>::MoveTo_TimeZone_ptr(
                     &mut ToTemporalTimeZoneIdentifier(isolate, time_zone_like),
                     &raw mut time_zone,
                 ) {
                     return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
                 }
+                // ii. Let temporalTime be ? Get(item, "plainTime").
                 if !JSReceiver::GetProperty_DirectHandle_Name(
                     isolate,
                     item,
@@ -12783,17 +13293,28 @@ impl JSTemporalPlainDate {
                     return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
                 }
             }
-        } else if !Maybe::<temporal_rs_TimeZone>::MoveTo_TimeZone_ptr(
-            &mut ToTemporalTimeZoneIdentifier(isolate, item_obj),
-            &raw mut time_zone,
-        ) {
-            return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
+            // 4. Else,
+        } else {
+            // a. Let timeZone be ? ToTemporalTimeZoneIdentifier(item).
+            if !Maybe::<temporal_rs_TimeZone>::MoveTo_TimeZone_ptr(
+                &mut ToTemporalTimeZoneIdentifier(isolate, item_obj),
+                &raw mut time_zone,
+            ) {
+                return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
+            }
+            // b. Let temporalTime be undefined.
         }
         let mut temporal_time = DirectHandle::<JSTemporalPlainTime>::new();
         let mut temporal_time_rust = CppGCManaged_Ptr::<PlainTime>::new();
         let _temporal_time_rust = rt::guard(&raw mut temporal_time_rust);
         // 5. If temporalTime is undefined, then
-        if !(temporal_time_obj.is_null() || IsUndefined(temporal_time_obj.internal_op_deref_const_1a7e3())) {
+        if temporal_time_obj.is_null() || IsUndefined(temporal_time_obj.internal_op_deref_const_1a7e3()) {
+            // a. Let epochNs be ? GetStartOfDay(timeZone, temporalDate.[[ISODate]]).
+            // (handled in Rust by temporal_time_rust being a null pointer)
+
+            // 6. Else,
+        } else {
+            // a. Set temporalTime to ? ToTemporalTime(temporalTime).
             if !ToTemporalTime(
                 isolate,
                 temporal_time_obj,
@@ -12811,6 +13332,7 @@ impl JSTemporalPlainDate {
                 ))
                 .0,
             );
+            // (Rest of the steps handled in Rust)
         }
         {
             rt::temp!(t_2, CppGCManaged_Ptr<PlainDate>);
@@ -12834,7 +13356,7 @@ pub static JSTemporalPlainDate_ToZonedDateTime_method_name: rt::Const<[i8; 35]> 
     rt::Const::new(rt::chars(b"Temporal.PlainDate.toZonedDateTime"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.add
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.add
     pub unsafe fn Add(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -12860,7 +13382,7 @@ pub static JSTemporalPlainDate_Add_method_name: rt::Const<[i8; 33]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.prototype.add"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.subtract
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.subtract
     pub unsafe fn Subtract(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -12886,7 +13408,7 @@ pub static JSTemporalPlainDate_Subtract_method_name: rt::Const<[i8; 38]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.prototype.subtract"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.until
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.until
     pub unsafe fn Until(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -12913,7 +13435,7 @@ pub static JSTemporalPlainDate_Until_method_name: rt::Const<[i8; 35]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.prototype.until"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.since
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.since
     pub unsafe fn Since(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -12940,7 +13462,7 @@ pub static JSTemporalPlainDate_Since_method_name: rt::Const<[i8; 35]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.prototype.since"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.now.plaindateiso
+    /// https://tc39.es/proposal-temporal/#sec-temporal.now.plaindateiso
     pub unsafe fn NowISO(
         isolate: *mut Isolate,
         temporal_time_zone_like: DirectHandle<Object>,
@@ -12959,7 +13481,7 @@ impl JSTemporalPlainDate {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.from
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.from
     pub unsafe fn From(
         isolate: *mut Isolate,
         item_obj: DirectHandle<Object>,
@@ -12978,7 +13500,7 @@ pub static JSTemporalPlainDate_From_method_name: rt::Const<[i8; 24]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.from"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tostring
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tostring
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -13017,7 +13539,7 @@ pub static JSTemporalPlainDate_ToString_method_name: rt::Const<[i8; 38]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDate.prototype.toString"));
 
 impl JSTemporalPlainDate {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tojson
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tojson
     pub unsafe fn ToJSON(isolate: *mut Isolate, temporal_date: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         GenericTemporalToString_8343(
             isolate,
@@ -13027,6 +13549,7 @@ impl JSTemporalPlainDate {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindate.prototype.tolocalestring
     pub unsafe fn ToLocaleString(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -13045,6 +13568,7 @@ impl JSTemporalPlainDate {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaldate
     pub unsafe fn GetEpochMillisecondsForUtc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
         ExtractRustResult_isize(
             isolate,
@@ -13056,7 +13580,7 @@ impl JSTemporalPlainDate {
 }
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal-createtemporaldatetime
+    /// https://tc39.es/proposal-temporal/#sec-temporal-createtemporaldatetime
     pub unsafe fn Constructor(
         isolate: *mut Isolate,
         target: DirectHandle<JSFunction>,
@@ -13074,12 +13598,13 @@ impl JSTemporalPlainDateTime {
     ) -> MaybeDirectHandle<Self> {
         // 1. If NewTarget is undefined, then
         if IsUndefined_Tagged_HeapObject(new_target.internal_op_deref_const_e170f()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -13146,6 +13671,9 @@ impl JSTemporalPlainDateTime {
                 return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
         }
+        // 9. If microsecond is undefined, set microsecond to 0; else set microsecond
+        // to ? ToIntegerWithTruncation(microsecond).
+
         let mut microsecond: f64 = 0.0;
         if !IsUndefined(microsecond_obj.internal_op_deref_const_1a7e3()) {
             if !Maybe::<f64>::v8_To_T_const_78c1d(
@@ -13171,12 +13699,12 @@ impl JSTemporalPlainDateTime {
         if !IsUndefined(calendar_like.internal_op_deref_const_1a7e3()) {
             // 12. If calendar is not a String, throw a TypeError exception.
             if !IsString(calendar_like.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<25>(
                                 Isolate::factory(isolate),
@@ -13193,6 +13721,7 @@ impl JSTemporalPlainDateTime {
                 );
                 return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
+            // 13. Set calendar to ?CanonicalizeCalendar(calendar).
             if !Maybe::<temporal_rs_AnyCalendarKind>::v8_To_T_const_78c1d(
                 &CanonicalizeCalendar(
                     isolate,
@@ -13209,12 +13738,12 @@ impl JSTemporalPlainDateTime {
         // 14. If IsValidISODate(isoYear, isoMonth, isoDay) is false, throw a
         // RangeError exception.
         if !IsValidIsoDate(y, m, d) {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
@@ -13234,12 +13763,12 @@ impl JSTemporalPlainDateTime {
         // 16. If IsValidTime(hour, minute, second, millisecond, microsecond,
         // nanosecond) is false, throw a RangeError exception.
         if !IsValidTime(hour, minute, second, millisecond, microsecond, nanosecond) {
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             Isolate::Throw(
-                isolate___4,
+                isolate_5,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___4),
+                        Isolate::factory(isolate_5),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<13>(
                             Isolate::factory(isolate),
@@ -13256,6 +13785,8 @@ impl JSTemporalPlainDateTime {
             );
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust.
+
         // These static_casts are fine to perform since IsValid* will have constrained
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
@@ -13283,7 +13814,7 @@ impl JSTemporalPlainDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.from
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.from
     pub unsafe fn From(
         isolate: *mut Isolate,
         item_obj: DirectHandle<Object>,
@@ -13302,7 +13833,7 @@ pub static JSTemporalPlainDateTime_From_method_name: rt::Const<[i8; 28]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.from"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.compare
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.compare
     pub unsafe fn Compare(
         isolate: *mut Isolate,
         one_obj: DirectHandle<Object>,
@@ -13348,7 +13879,7 @@ pub static JSTemporalPlainDateTime_Compare_method_name: rt::Const<[i8; 31]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.compare"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.equals
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.equals
     pub unsafe fn Equals(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13384,7 +13915,7 @@ pub static JSTemporalPlainDateTime_Equals_method_name: rt::Const<[i8; 40]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.equals"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.with
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.with
     pub unsafe fn With(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13406,7 +13937,7 @@ pub static JSTemporalPlainDateTime_With_method_name: rt::Const<[i8; 38]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.with"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.withcalendar
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.withcalendar
     pub unsafe fn WithCalendar(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -13436,7 +13967,7 @@ impl JSTemporalPlainDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.withplaintime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.withplaintime
     pub unsafe fn WithPlainTime(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13479,7 +14010,8 @@ pub static JSTemporalPlainDateTime_WithPlainTime_method_name: rt::Const<[i8; 47]
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.withPlainTime"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tozoneddatetime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.tozoneddatetime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tozoneddatetime
     pub unsafe fn ToZonedDateTime(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13494,6 +14026,10 @@ impl JSTemporalPlainDateTime {
         ) {
             return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
         }
+        // 4. Let resolvedOptions be ? GetOptionsObject(options).
+        // 5. Let disambiguation be ?
+        // GetTemporalDisambiguationOption(resolvedOptions).
+
         let mut disambiguation = temporal_rs_Disambiguation::new();
         if !Maybe::<temporal_rs_Disambiguation>::v8_To_T_const_78c1d(
             &GetTemporalDisambiguationOptionHandleUndefined(
@@ -13505,6 +14041,8 @@ impl JSTemporalPlainDateTime {
         ) {
             return MaybeDirectHandle::<JSTemporalZonedDateTime>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust.
+
         {
             rt::temp!(t_2, CppGCManaged_Ptr<PlainDateTime>);
             rt::temp!(t_1, result_c9b7);
@@ -13527,7 +14065,7 @@ pub static JSTemporalPlainDateTime_ToZonedDateTime_method_name: rt::Const<[i8; 4
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.toZonedDateTime"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tostring
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tostring
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13577,6 +14115,9 @@ impl JSTemporalPlainDateTime {
         ) {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 8. Let smallestUnit be ? GetTemporalUnitValuedOption(resolvedOptions,
+        // "smallestUnit", unset).
+
         let mut smallest_unit = __Cr_optional_15d95::<temporal_rs_Unit>::__Cr_new_0c043();
         if !Maybe::<__Cr_optional_15d95<temporal_rs_Unit>>::v8_To_T_const_7ef9b(
             &GetTemporalUnitValuedOption(
@@ -13594,6 +14135,7 @@ impl JSTemporalPlainDateTime {
         ) {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 9. Perform ? ValidateTemporalUnitValue(smallestUnit, time).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -13632,7 +14174,7 @@ pub static JSTemporalPlainDateTime_ToString_method_name: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"Temporal.DateTime.prototype.toString"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tojson
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tojson
     pub unsafe fn ToJSON(isolate: *mut Isolate, date_time: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         GenericTemporalToString_64f6(
             isolate,
@@ -13651,6 +14193,7 @@ impl JSTemporalPlainDateTime {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.tolocalestring
     pub unsafe fn ToLocaleString(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13669,7 +14212,7 @@ impl JSTemporalPlainDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.now.plaindatetimeiso
+    /// https://tc39.es/proposal-temporal/#sec-temporal.now.plaindatetimeiso
     pub unsafe fn NowISO(
         isolate: *mut Isolate,
         temporal_time_zone_like: DirectHandle<Object>,
@@ -13688,20 +14231,27 @@ impl JSTemporalPlainDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.round
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.round
     pub unsafe fn Round(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
         round_to_obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
+        // 1. Let dateTime be the this value.
+        // 2. Perform ? RequireInternalSlot(dateTime,
+        // [[InitializedTemporalDateTime]]).
+
+        // (handled by type system)
+
         // 3. If roundTo is undefined, then
         if IsUndefined(round_to_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<34>(
                             Isolate::factory(isolate),
@@ -13731,18 +14281,21 @@ impl JSTemporalPlainDateTime {
             round_to = DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(
                 Factory::NewJSObjectWithNullProto(factory),
             );
+            // c. c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
+            // paramString).
             rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, round_to, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_smallestUnit_string_65b2e(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(param_string), v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            // 5. Else,
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
             // We have already checked for undefined, we can hoist the JSReceiver
             // check out and just cast
             if !IsJSReceiver(round_to_obj.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<27>(
                                 Isolate::factory(isolate),
@@ -13764,6 +14317,10 @@ impl JSTemporalPlainDateTime {
                 SourceLocation::CurrentIfDebug(),
             );
         }
+        // 6. NOTE: (...)
+
+        // 7. Let roundingIncrement be ? GetRoundingIncrementOption(roundTo).
+
         let mut rounding_increment: u32 = 0;
         if !Maybe::<u32>::v8_To_T_const_78c1d(
             &GetRoundingIncrementOption(isolate, round_to),
@@ -13803,6 +14360,7 @@ impl JSTemporalPlainDateTime {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // 10. Perform ? ValidateTemporalUnitValue(smallestUnit, time, « day »).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -13813,6 +14371,8 @@ impl JSTemporalPlainDateTime {
         {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust
+
         let options = temporal_rs_RoundingOptions {
             largest_unit: __Cr_optional_15d95::<temporal_rs_Unit>::__Cr_new_nullopt_t_7c9c5(nullopt),
             smallest_unit,
@@ -13836,7 +14396,7 @@ pub static JSTemporalPlainDateTime_Round_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.round"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.add
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.add
     pub unsafe fn Add(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13862,7 +14422,7 @@ pub static JSTemporalPlainDateTime_Add_method_name: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.add"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.subtract
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.subtract
     pub unsafe fn Subtract(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13889,7 +14449,7 @@ pub static JSTemporalPlainDateTime_Subtract_method_name: rt::Const<[i8; 42]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.subtract"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.until
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.until
     pub unsafe fn Until(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -13921,7 +14481,7 @@ pub static JSTemporalPlainDateTime_Until_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.until"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.since
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.since
     pub unsafe fn Since(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -13953,7 +14513,7 @@ pub static JSTemporalPlainDateTime_Since_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.since"));
 
 impl JSTemporalPlainDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.toplaindate
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.toplaindate
     pub unsafe fn ToPlainDate(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13965,7 +14525,7 @@ impl JSTemporalPlainDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.toplaintime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindatetime.prototype.toplaintime
     pub unsafe fn ToPlainTime(
         isolate: *mut Isolate,
         date_time: DirectHandle<Self>,
@@ -13977,6 +14537,7 @@ impl JSTemporalPlainDateTime {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaldate
     pub unsafe fn GetEpochMillisecondsForUtc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
         ExtractRustResult_isize(
             isolate,
@@ -13988,7 +14549,8 @@ impl JSTemporalPlainDateTime {
 }
 
 impl JSTemporalPlainMonthDay {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday
+    /// ##sec-temporal.plainmonthday
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday
     pub unsafe fn Constructor(
         isolate: *mut Isolate,
         target: DirectHandle<JSFunction>,
@@ -14000,12 +14562,13 @@ impl JSTemporalPlainMonthDay {
     ) -> MaybeDirectHandle<Self> {
         // 1. If NewTarget is undefined, then
         if IsUndefined_Tagged_HeapObject(new_target.internal_op_deref_const_e170f()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -14040,12 +14603,12 @@ impl JSTemporalPlainMonthDay {
         if !IsUndefined(calendar_like.internal_op_deref_const_1a7e3()) {
             // 6. If calendar is not a String, throw a TypeError exception.
             if !IsString(calendar_like.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<25>(
                                 Isolate::factory(isolate),
@@ -14062,6 +14625,7 @@ impl JSTemporalPlainMonthDay {
                 );
                 return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
+            // 7. Set calendar to ?CanonicalizeCalendar(calendar).
             if !Maybe::<temporal_rs_AnyCalendarKind>::v8_To_T_const_78c1d(
                 &CanonicalizeCalendar(
                     isolate,
@@ -14085,12 +14649,12 @@ impl JSTemporalPlainMonthDay {
         }
         // 9. If IsValidISODate(ref, m, d) is false, throw a RangeError exception.
         if !IsValidIsoDate(reference_iso_year, m, d) {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
@@ -14107,6 +14671,8 @@ impl JSTemporalPlainMonthDay {
             );
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust.
+
         // These static_casts are fine to perform since IsValid* will have constrained
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
@@ -14129,7 +14695,7 @@ impl JSTemporalPlainMonthDay {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.from
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.from
     pub unsafe fn From(
         isolate: *mut Isolate,
         item_obj: DirectHandle<Object>,
@@ -14148,7 +14714,8 @@ pub static JSTemporalPlainMonthDay_From_method_name: rt::Const<[i8; 28]> =
     rt::Const::new(rt::chars(b"Temporal.PlainMonthDay.from"));
 
 impl JSTemporalPlainMonthDay {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.equals
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.equals
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.equals
     pub unsafe fn Equals(
         isolate: *mut Isolate,
         month_day: DirectHandle<Self>,
@@ -14184,7 +14751,7 @@ pub static JSTemporalPlainMonthDay_Equals_method_name: rt::Const<[i8; 40]> =
     rt::Const::new(rt::chars(b"Temporal.PlainMonthDay.prototype.equals"));
 
 impl JSTemporalPlainMonthDay {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.with
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.with
     pub unsafe fn With(
         isolate: *mut Isolate,
         temporal_month_day: DirectHandle<Self>,
@@ -14211,20 +14778,27 @@ pub static JSTemporalPlainMonthDay_With_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.prototype.with"));
 
 impl JSTemporalPlainMonthDay {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.toplaindate
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.toplaindate
     pub unsafe fn ToPlainDate(
         isolate: *mut Isolate,
         month_day: DirectHandle<Self>,
         item_obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle<JSTemporalPlainDate> {
+        // 1. Let monthDay be the this value.
+        // 2. Perform ? RequireInternalSlot(monthDay,
+        // [[InitializedTemporalMonthDay]]).
+
+        // (handled by type system)
+
         // 3. If item is not an Object, then
         if !IsJSReceiver(item_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<33>(
                             Isolate::factory(isolate),
@@ -14247,6 +14821,14 @@ impl JSTemporalPlainMonthDay {
         let calendar = Calendar::kind(PlainMonthDay::calendar(CppGCManaged_Ptr::<PlainMonthDay>::op_arrow(
             &mut rt::scoped(Self::wrapped_rust(month_day.op_arrow().internal_op_arrow_const_e867b().op_arrow())).0,
         )));
+        // 5. Let fields be ISODateToFields(calendar, monthDay.[[ISODate]],
+        // month-day).
+
+        // (handled in Rust)
+
+        // 6. Let inputFields be ? PrepareCalendarFields(calendar, item, « year », «
+        // », « »).
+
         rt::local!(fields, CombinedRecord);
         CombinedRecord::ctor(fields);
         let _fields = rt::guard(fields);
@@ -14290,7 +14872,7 @@ impl JSTemporalPlainMonthDay {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.tostring
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.tostring
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         month_day: DirectHandle<Self>,
@@ -14331,7 +14913,7 @@ pub static JSTemporalPlainMonthDay_ToString_method_name: rt::Const<[i8; 42]> =
     rt::Const::new(rt::chars(b"Temporal.PlainMonthDay.prototype.toString"));
 
 impl JSTemporalPlainMonthDay {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.tojson
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.tojson
     pub unsafe fn ToJSON(isolate: *mut Isolate, month_day: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         GenericTemporalToString_6644(
             isolate,
@@ -14343,6 +14925,7 @@ impl JSTemporalPlainMonthDay {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainmonthday.prototype.tolocalestring
     pub unsafe fn ToLocaleString(
         isolate: *mut Isolate,
         month_day: DirectHandle<Self>,
@@ -14361,7 +14944,7 @@ impl JSTemporalPlainMonthDay {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporalmonthday
+    /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporalmonthday
     pub unsafe fn GetEpochMillisecondsForUtc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
         ExtractRustResult_isize(
             isolate,
@@ -14373,6 +14956,7 @@ impl JSTemporalPlainMonthDay {
 }
 
 impl JSTemporalPlainYearMonth {
+    /// ##sec-temporal.plainyearmonth
     pub unsafe fn Constructor(
         isolate: *mut Isolate,
         target: DirectHandle<JSFunction>,
@@ -14384,12 +14968,13 @@ impl JSTemporalPlainYearMonth {
     ) -> MaybeDirectHandle<Self> {
         // 1. If NewTarget is undefined, then
         if IsUndefined_Tagged_HeapObject(new_target.internal_op_deref_const_e170f()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -14424,12 +15009,12 @@ impl JSTemporalPlainYearMonth {
         if !IsUndefined(calendar_like.internal_op_deref_const_1a7e3()) {
             // 6. If calendar is not a String, throw a TypeError exception.
             if !IsString(calendar_like.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<25>(
                                 Isolate::factory(isolate),
@@ -14446,6 +15031,7 @@ impl JSTemporalPlainYearMonth {
                 );
                 return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
+            // 7. Set calendar to ?CanonicalizeCalendar(calendar).
             if !Maybe::<temporal_rs_AnyCalendarKind>::v8_To_T_const_78c1d(
                 &CanonicalizeCalendar(
                     isolate,
@@ -14469,12 +15055,12 @@ impl JSTemporalPlainYearMonth {
         }
         // 9. If IsValidISODate(y, m, ref) is false, throw a RangeError exception.
         if !IsValidIsoDate(y, m, reference_iso_day) {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
@@ -14491,6 +15077,8 @@ impl JSTemporalPlainYearMonth {
             );
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust.
+
         // These static_casts are fine to perform since IsValid* will have constrained
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
@@ -14513,7 +15101,7 @@ impl JSTemporalPlainYearMonth {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.from
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.from
     pub unsafe fn From(
         isolate: *mut Isolate,
         item_obj: DirectHandle<Object>,
@@ -14532,7 +15120,7 @@ pub static JSTemporalPlainYearMonth_From_method_name: rt::Const<[i8; 29]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.from"));
 
 impl JSTemporalPlainYearMonth {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.compare
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.compare
     pub unsafe fn Compare(
         isolate: *mut Isolate,
         one_obj: DirectHandle<Object>,
@@ -14578,7 +15166,7 @@ pub static JSTemporalPlainYearMonth_Compare_method_name: rt::Const<[i8; 32]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.compare"));
 
 impl JSTemporalPlainYearMonth {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.equals
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.equals
     pub unsafe fn Equals(
         isolate: *mut Isolate,
         year_month: DirectHandle<Self>,
@@ -14614,7 +15202,7 @@ pub static JSTemporalPlainYearMonth_Equals_method_name: rt::Const<[i8; 41]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.prototype.equals"));
 
 impl JSTemporalPlainYearMonth {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.add
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.add
     pub unsafe fn Add(
         isolate: *mut Isolate,
         year_month: DirectHandle<Self>,
@@ -14640,7 +15228,7 @@ pub static JSTemporalPlainYearMonth_Add_method_name: rt::Const<[i8; 38]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.prototype.add"));
 
 impl JSTemporalPlainYearMonth {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.subtract
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.subtract
     pub unsafe fn Subtract(
         isolate: *mut Isolate,
         year_month: DirectHandle<Self>,
@@ -14667,7 +15255,7 @@ pub static JSTemporalPlainYearMonth_Subtract_method_name: rt::Const<[i8; 43]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.prototype.subtract"));
 
 impl JSTemporalPlainYearMonth {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.until
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.until
     pub unsafe fn Until(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -14704,7 +15292,8 @@ pub static JSTemporalPlainYearMonth_Until_method_name: rt::Const<[i8; 40]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.prototype.until"));
 
 impl JSTemporalPlainYearMonth {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.since
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaindyearmonth.prototype.since
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.since
     pub unsafe fn Since(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -14741,7 +15330,7 @@ pub static JSTemporalPlainYearMonth_Since_method_name: rt::Const<[i8; 40]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.prototype.since"));
 
 impl JSTemporalPlainYearMonth {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.with
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.with
     pub unsafe fn With(
         isolate: *mut Isolate,
         temporal_year_month: DirectHandle<Self>,
@@ -14763,20 +15352,27 @@ pub static JSTemporalPlainYearMonth_With_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.prototype.with"));
 
 impl JSTemporalPlainYearMonth {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.toplaindate
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.toplaindate
     pub unsafe fn ToPlainDate(
         isolate: *mut Isolate,
         year_month: DirectHandle<Self>,
         item_obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle<JSTemporalPlainDate> {
+        // 1. Let yearMonth be the this value.
+        // 2. Perform ? RequireInternalSlot(yearMonth,
+        // [[InitializedTemporalYearMonth]]).
+
+        // (handled by type system)
+
         // 3. If item is not an Object, then
         if !IsJSReceiver(item_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<33>(
                             Isolate::factory(isolate),
@@ -14799,6 +15395,14 @@ impl JSTemporalPlainYearMonth {
         let calendar = Calendar::kind(PlainYearMonth::calendar(CppGCManaged_Ptr::<PlainYearMonth>::op_arrow(
             &mut rt::scoped(Self::wrapped_rust(year_month.op_arrow().internal_op_arrow_const_e867b().op_arrow())).0,
         )));
+        // 5. Let fields be ISODateToFields(calendar, yearMonth.[[ISODate]],
+        // year-month).
+
+        // (handled in Rust)
+
+        // 6. Let inputFields be ? PrepareCalendarFields(calendar, item, « day », « »,
+        // « »).
+
         rt::local!(fields, CombinedRecord);
         CombinedRecord::ctor(fields);
         let _fields = rt::guard(fields);
@@ -14842,7 +15446,7 @@ impl JSTemporalPlainYearMonth {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.tostring
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.tostring
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         year_month: DirectHandle<Self>,
@@ -14883,6 +15487,7 @@ pub static JSTemporalPlainYearMonth_ToString_method_name: rt::Const<[i8; 43]> =
     rt::Const::new(rt::chars(b"Temporal.PlainYearMonth.prototype.toString"));
 
 impl JSTemporalPlainYearMonth {
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.tolocalestring
     pub unsafe fn ToLocaleString(
         isolate: *mut Isolate,
         year_month: DirectHandle<Self>,
@@ -14901,7 +15506,8 @@ impl JSTemporalPlainYearMonth {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporalyearmonth
+    /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaldate
+    /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporalyearmonth
     pub unsafe fn GetEpochMillisecondsForUtc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
         ExtractRustResult_isize(
             isolate,
@@ -14911,7 +15517,7 @@ impl JSTemporalPlainYearMonth {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.tojson
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plainyearmonth.prototype.tojson
     pub unsafe fn ToJSON(isolate: *mut Isolate, year_month: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         GenericTemporalToString_60c8(
             isolate,
@@ -14925,7 +15531,7 @@ impl JSTemporalPlainYearMonth {
 }
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal-plaintime-constructor
+    /// https://tc39.es/proposal-temporal/#sec-temporal-plaintime-constructor
     pub unsafe fn Constructor(
         isolate: *mut Isolate,
         target: DirectHandle<JSFunction>,
@@ -14939,12 +15545,13 @@ impl JSTemporalPlainTime {
     ) -> MaybeDirectHandle<Self> {
         // 1. If NewTarget is undefined, then
         if IsUndefined_Tagged_HeapObject(new_target.internal_op_deref_const_e170f()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -14998,6 +15605,9 @@ impl JSTemporalPlainTime {
                 return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
         }
+        // 6. If microsecond is undefined, set microsecond to 0; else set microsecond
+        // to ? ToIntegerWithTruncation(microsecond).
+
         let mut microsecond: f64 = 0.0;
         if !IsUndefined(microsecond_obj.internal_op_deref_const_1a7e3()) {
             if !Maybe::<f64>::v8_To_T_const_78c1d(
@@ -15007,6 +15617,9 @@ impl JSTemporalPlainTime {
                 return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
         }
+        // 7. If nanosecond is undefined, set nanosecond to 0; else set nanosecond to
+        // ? ToIntegerWithTruncation(nanosecond).
+
         let mut nanosecond: f64 = 0.0;
         if !IsUndefined(nanosecond_obj.internal_op_deref_const_1a7e3()) {
             if !Maybe::<f64>::v8_To_T_const_78c1d(
@@ -15019,12 +15632,12 @@ impl JSTemporalPlainTime {
         // 8. If IsValidTime(hour, minute, second, millisecond, microsecond,
         // nanosecond) is false, throw a RangeError exception.
         if !IsValidTime(hour, minute, second, millisecond, microsecond, nanosecond) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<13>(
                             Isolate::factory(isolate),
@@ -15041,6 +15654,8 @@ impl JSTemporalPlainTime {
             );
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust
+
         // These static_casts are fine to perform since IsValid* will have constrained
         // these values to range already.
         // https://github.com/boa-dev/temporal/issues/334 for moving this logic into
@@ -15064,7 +15679,7 @@ impl JSTemporalPlainTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.compare
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.compare
     pub unsafe fn Compare(
         isolate: *mut Isolate,
         one_obj: DirectHandle<Object>,
@@ -15110,7 +15725,7 @@ pub static JSTemporalPlainTime_Compare_method_name: rt::Const<[i8; 27]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.compare"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.equals
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.equals
     pub unsafe fn Equals(
         isolate: *mut Isolate,
         temporal_time: DirectHandle<Self>,
@@ -15151,20 +15766,26 @@ pub static JSTemporalPlainTime_Equals_method_name: rt::Const<[i8; 36]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.prototype.equals"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.round
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.round
     pub unsafe fn Round(
         isolate: *mut Isolate,
         temporal_time: DirectHandle<Self>,
         round_to_obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
+        // 1. Let temporalTime be the this value.
+        // 2. Perform ? RequireInternalSlot(dateTime, [[InitializedTemporalTime]]).
+
+        // (handled by type system)
+
         // 3. If roundTo is undefined, then
         if IsUndefined(round_to_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<34>(
                             Isolate::factory(isolate),
@@ -15194,18 +15815,22 @@ impl JSTemporalPlainTime {
             round_to = DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(
                 Factory::NewJSObjectWithNullProto(factory),
             );
+            // TODO(manishearth) Ideally we don't have to perform this allocation
+            // c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
+            // paramString).
             rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, round_to, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_smallestUnit_string_65b2e(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(param_string), v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            // 5. Else,
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
             // We have already checked for undefined, we can hoist the JSReceiver
             // check out and just cast
             if !IsJSReceiver(round_to_obj.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<27>(
                                 Isolate::factory(isolate),
@@ -15227,6 +15852,10 @@ impl JSTemporalPlainTime {
                 SourceLocation::CurrentIfDebug(),
             );
         }
+        // 6. NOTE: (...)
+
+        // 7. Let roundingIncrement be ? GetRoundingIncrementOption(roundTo).
+
         let mut rounding_increment: u32 = 0;
         if !Maybe::<u32>::v8_To_T_const_78c1d(
             &GetRoundingIncrementOption(isolate, round_to),
@@ -15264,6 +15893,7 @@ impl JSTemporalPlainTime {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // 10. Perform ? ValidateTemporalUnitValue(smallestUnit, time).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -15301,7 +15931,7 @@ pub static JSTemporalPlainTime_Round_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.round"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.with
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.with
     pub unsafe fn With(
         isolate: *mut Isolate,
         temporal_time: DirectHandle<Self>,
@@ -15318,12 +15948,12 @@ impl JSTemporalPlainTime {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         if !is_partial {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<55>(
                             Isolate::factory(isolate),
@@ -15356,6 +15986,11 @@ impl JSTemporalPlainTime {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Intervening steps handled by Rust, but are not externally observable
+
+        // 17. Let resolvedOptions be ? GetOptionsObject(options).
+        // 18. Let overflow be ? GetTemporalOverflowOption(resolvedOptions).
+
         let mut overflow = temporal_rs_ArithmeticOverflow::new();
         if !Maybe::<temporal_rs_ArithmeticOverflow>::v8_To_T_const_78c1d(
             &ToTemporalOverflowHandleUndefined(
@@ -15402,7 +16037,7 @@ pub static JSTemporalPlainTime_With_method_name: rt::Const<[i8; 34]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.prototype.with"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.now.plaintimeiso
+    /// https://tc39.es/proposal-temporal/#sec-temporal.now.plaintimeiso
     pub unsafe fn NowISO(
         isolate: *mut Isolate,
         temporal_time_zone_like: DirectHandle<Object>,
@@ -15421,7 +16056,7 @@ impl JSTemporalPlainTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.from
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.from
     pub unsafe fn From(
         isolate: *mut Isolate,
         item_obj: DirectHandle<Object>,
@@ -15446,7 +16081,7 @@ pub static JSTemporalPlainTime_From_method_name: rt::Const<[i8; 24]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.from"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.add
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.add
     pub unsafe fn Add(
         isolate: *mut Isolate,
         temporal_time: DirectHandle<Self>,
@@ -15483,7 +16118,7 @@ pub static JSTemporalPlainTime_Add_method_name: rt::Const<[i8; 33]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.prototype.add"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.subtract
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.subtract
     pub unsafe fn Subtract(
         isolate: *mut Isolate,
         temporal_time: DirectHandle<Self>,
@@ -15524,7 +16159,7 @@ pub static JSTemporalPlainTime_Subtract_method_name: rt::Const<[i8; 38]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.prototype.subtract"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.until
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.until
     pub unsafe fn Until(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -15551,7 +16186,7 @@ pub static JSTemporalPlainTime_Until_method_name: rt::Const<[i8; 35]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.prototype.until"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.since
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.since
     pub unsafe fn Since(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -15578,7 +16213,7 @@ pub static JSTemporalPlainTime_Since_method_name: rt::Const<[i8; 35]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.prototype.since"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.tostring
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.tostring
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         temporal_time: DirectHandle<Self>,
@@ -15591,6 +16226,8 @@ impl JSTemporalPlainTime {
         {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 5. Let digits be ?GetTemporalFractionalSecondDigitsOption(resolvedOptions).
+
         let mut digits = temporal_rs_Precision::new();
         if !Maybe::<temporal_rs_Precision>::v8_To_T_const_78c1d(
             &GetTemporalFractionalSecondDigitsOption(
@@ -15602,6 +16239,8 @@ impl JSTemporalPlainTime {
         ) {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 6. Let roundingMode be ? GetRoundingModeOption(resolvedOptions, trunc).
+
         let mut rounding_mode = temporal_rs_RoundingMode::new();
         if !Maybe::<temporal_rs_RoundingMode>::v8_To_T_const_78c1d(
             &GetRoundingModeOption(
@@ -15633,6 +16272,7 @@ impl JSTemporalPlainTime {
         ) {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 9. Perform ? ValidateTemporalUnitValue(smallestUnit, time).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -15669,7 +16309,7 @@ pub static JSTemporalPlainTime_ToString_method_name: rt::Const<[i8; 38]> =
     rt::Const::new(rt::chars(b"Temporal.PlainTime.prototype.toString"));
 
 impl JSTemporalPlainTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.tojson
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.tojson
     pub unsafe fn ToJSON(isolate: *mut Isolate, temporal_time: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         GenericTemporalToString_4620(
             isolate,
@@ -15686,6 +16326,7 @@ impl JSTemporalPlainTime {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal.plaintime.prototype.tolocalestring
     pub unsafe fn ToLocaleString(
         isolate: *mut Isolate,
         temporal_time: DirectHandle<Self>,
@@ -15704,7 +16345,8 @@ impl JSTemporalPlainTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaltime
+    /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaldate
+    /// https://tc39.es/proposal-temporal/#sec-temporal-handledatetimetemporaltime
     pub unsafe fn GetEpochMillisecondsForUtc(this: *mut Self, isolate: *mut Isolate) -> Maybe<isize> {
         ExtractRustResult_isize(
             isolate,
@@ -15716,7 +16358,7 @@ impl JSTemporalPlainTime {
 }
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime
     pub unsafe fn Constructor(
         isolate: *mut Isolate,
         target: DirectHandle<JSFunction>,
@@ -15727,12 +16369,12 @@ impl JSTemporalZonedDateTime {
     ) -> MaybeDirectHandle<Self> {
         // 1. If NewTarget is undefined, throw a TypeError exception.
         if IsUndefined_Tagged_HeapObject(new_target.internal_op_deref_const_e170f()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -15767,12 +16409,12 @@ impl JSTemporalZonedDateTime {
         }
         // 4. If timeZone is not a String, throw a TypeError exception.
         if !IsString(time_zone_like.internal_op_deref_const_1a7e3()) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<25>(
                             Isolate::factory(isolate),
@@ -15824,12 +16466,12 @@ impl JSTemporalZonedDateTime {
         if !IsUndefined(calendar_like.internal_op_deref_const_1a7e3()) {
             // 9. If calendar is not a String, throw a TypeError exception.
             if !IsString(calendar_like.internal_op_deref_const_1a7e3()) {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<25>(
                                 Isolate::factory(isolate),
@@ -15846,6 +16488,7 @@ impl JSTemporalZonedDateTime {
                 );
                 return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
+            // 10. Set calendar to ? CanonicalizeCalendar(calendar).
             if !Maybe::<temporal_rs_AnyCalendarKind>::v8_To_T_const_78c1d(
                 &CanonicalizeCalendar(
                     isolate,
@@ -15868,7 +16511,7 @@ impl JSTemporalZonedDateTime {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.hoursinday
+    /// https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.hoursinday
     pub unsafe fn HoursInDay(isolate: *mut Isolate, zoned_date_time: DirectHandle<Self>) -> MaybeDirectHandle_Number {
         let mut hours = 0.0f64;
         if !Maybe::<f64>::v8_To_T_const_78c1d(
@@ -15893,7 +16536,7 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.from
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.from
     pub unsafe fn From(
         isolate: *mut Isolate,
         item_obj: DirectHandle<Object>,
@@ -15912,7 +16555,7 @@ pub static JSTemporalZonedDateTime_From_method_name: rt::Const<[i8; 28]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.from"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.compare
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.compare
     pub unsafe fn Compare(
         isolate: *mut Isolate,
         one_obj: DirectHandle<Object>,
@@ -15958,7 +16601,7 @@ pub static JSTemporalZonedDateTime_Compare_method_name: rt::Const<[i8; 31]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.compare"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.equals
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.equals
     pub unsafe fn Equals(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16004,7 +16647,7 @@ pub static JSTemporalZonedDateTime_Equals_method_name: rt::Const<[i8; 40]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.equals"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.with
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.with
     pub unsafe fn With(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16029,7 +16672,7 @@ pub static JSTemporalZonedDateTime_With_method_name: rt::Const<[i8; 38]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.with"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withcalendar
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withcalendar
     pub unsafe fn WithCalendar(
         isolate: *mut Isolate,
         temporal_date: DirectHandle<Self>,
@@ -16059,17 +16702,42 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withplaintime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withplaintime
     pub unsafe fn WithPlainTime(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
         plain_time_like: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
+        // 1. Let zonedDateTime be the this value.
+        //
+        // 2. Perform ? RequireInternalSlot(zonedDateTime,
+        // [[InitializedTemporalZonedDateTime]]).
+        //
+        // 3. Let timeZone be zonedDateTime.[[TimeZone]].
+        //
+        // 4. Let calendar be zonedDateTime.[[Calendar]].
+
+        // (handled by type system)
+
+        // 5. Let isoDateTime be GetISODateTimeFor(timeZone,
+        // zonedDateTime.[[EpochNanoseconds]]).
+
+        // (handled later in Rust, idempotent)
+
         let mut plain_time_obj = DirectHandle::<JSTemporalPlainTime>::new();
         let mut plain_time = CppGCManaged_Ptr::<PlainTime>::new();
         let _plain_time = rt::guard(&raw mut plain_time);
         // 6. If plainTimeLike is undefined, then
-        if !IsUndefined(plain_time_like.internal_op_deref_const_1a7e3()) {
+        if IsUndefined(plain_time_like.internal_op_deref_const_1a7e3()) {
+            // a. Let epochNs be ? GetStartOfDay(timeZone, isoDateTime.[[ISODate]]).
+
+            // (handled later in Rust, there are no steps between this and the Rust
+            // call. Rust handles this by detecting a null time argument)
+
+            // 7. Else,
+        } else {
+            // a. Let plainTime be ? ToTemporalTime(plainTimeLike).
+
             if !ToTemporalTime(
                 isolate,
                 plain_time_like,
@@ -16087,7 +16755,16 @@ impl JSTemporalZonedDateTime {
                 ))
                 .0,
             );
+            // b. Let resultISODateTime be
+            // CombineISODateAndTimeRecord(isoDateTime.[[ISODate]], plainTime.[[Time]]).
+            // c. Let epochNs be ? GetEpochNanosecondsFor(timeZone, resultISODateTime,
+            // compatible).
+
+            // (handled later in Rust, there are no steps between this and the Rust
+            // call)
         }
+        // Rest of the steps handled in Rust.
+
         {
             rt::temp!(t_2, CppGCManaged_Ptr<ZonedDateTime>);
             rt::temp!(t_1, result_c9b7);
@@ -16110,7 +16787,7 @@ pub static JSTemporalZonedDateTime_WithPlainTime_method_name: rt::Const<[i8; 47]
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.withPlainTime"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withtimezone
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.withtimezone
     pub unsafe fn WithTimeZone(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16143,7 +16820,7 @@ impl JSTemporalZonedDateTime {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.tostring
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.tostring
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16237,6 +16914,7 @@ impl JSTemporalZonedDateTime {
         ) {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 11. Perform ? ValidateTemporalUnitValue(smallestUnit, time).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -16249,12 +16927,12 @@ impl JSTemporalZonedDateTime {
         }
         // 12. If smallestUnit is hour, throw a RangeError exception.
         if op_eq_Unit_Value_0(&raw const smallest_unit, &temporal_rs_Unit::Hour) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<29>(
                             Isolate::factory(isolate),
@@ -16305,7 +16983,7 @@ pub static JSTemporalZonedDateTime_ToString_method_name: rt::Const<[i8; 42]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.toString"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.tojson
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.tojson
     pub unsafe fn ToJSON(isolate: *mut Isolate, zoned_date_time: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         GenericTemporalToString_e001(
             isolate,
@@ -16330,6 +17008,7 @@ impl JSTemporalZonedDateTime {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.tolocalestring
     pub unsafe fn ToLocaleString(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16346,7 +17025,7 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.now.zoneddatetimeiso
+    /// https://tc39.es/proposal-temporal/#sec-temporal.now.zoneddatetimeiso
     pub unsafe fn NowISO(
         isolate: *mut Isolate,
         temporal_time_zone_like: DirectHandle<Object>,
@@ -16362,20 +17041,27 @@ impl JSTemporalZonedDateTime {
         ConstructRustWrappingType_JSTemporalZonedDateTime_unique_ptr_ZonedDateTime_ref(isolate, &raw mut zdt)
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.round
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.round
     pub unsafe fn Round(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
         round_to_obj: DirectHandle<Object>,
     ) -> MaybeDirectHandle<Self> {
+        // 1. Let zonedDateTime be the this value.
+        // 2. Perform ? RequireInternalSlot(zonedDateTime,
+        // [[InitializedTemporalZonedDateTime]]).
+
+        // (handled by type system)
+
         // 3. If roundTo is undefined, then
         if IsUndefined(round_to_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<34>(
                             Isolate::factory(isolate),
@@ -16405,18 +17091,21 @@ impl JSTemporalZonedDateTime {
             round_to = DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(
                 Factory::NewJSObjectWithNullProto(factory),
             );
+            // c. c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
+            // paramString).
             rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, round_to, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_smallestUnit_string_65b2e(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(param_string), v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            // 5. Else,
         } else {
             // a. Set roundTo to ? GetOptionsObject(roundTo).
             // We have already checked for undefined, we can hoist the JSReceiver
             // check out and just cast
             if !IsJSReceiver(round_to_obj.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<27>(
                                 Isolate::factory(isolate),
@@ -16438,6 +17127,10 @@ impl JSTemporalZonedDateTime {
                 SourceLocation::CurrentIfDebug(),
             );
         }
+        // 6. NOTE: (...)
+
+        // 7. Let roundingIncrement be ? GetRoundingIncrementOption(roundTo).
+
         let mut rounding_increment: u32 = 0;
         if !Maybe::<u32>::v8_To_T_const_78c1d(
             &GetRoundingIncrementOption(isolate, round_to),
@@ -16477,6 +17170,7 @@ impl JSTemporalZonedDateTime {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // 10. Perform ? ValidateTemporalUnitValue(smallestUnit, time, « day »).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -16487,6 +17181,8 @@ impl JSTemporalZonedDateTime {
         {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled in Rust
+
         let options = temporal_rs_RoundingOptions {
             largest_unit: __Cr_optional_15d95::<temporal_rs_Unit>::__Cr_new_nullopt_t_7c9c5(nullopt),
             smallest_unit,
@@ -16514,7 +17210,7 @@ pub static JSTemporalZonedDateTime_Round_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.PlainDateTime.prototype.round"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.add
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.add
     pub unsafe fn Add(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16542,7 +17238,7 @@ pub static JSTemporalZonedDateTime_Add_method_name: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.add"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.subtract
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.subtract
     pub unsafe fn Subtract(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16570,7 +17266,7 @@ pub static JSTemporalZonedDateTime_Subtract_method_name: rt::Const<[i8; 42]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.subtract"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.until
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.until
     pub unsafe fn Until(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -16604,7 +17300,7 @@ pub static JSTemporalZonedDateTime_Until_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.since"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.since
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.since
     pub unsafe fn Since(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -16638,7 +17334,7 @@ pub static JSTemporalZonedDateTime_Since_method_name: rt::Const<[i8; 39]> =
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.since"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.now.instant
+    /// https://tc39.es/proposal-temporal/#sec-temporal.now.instant
     pub unsafe fn Now(isolate: *mut Isolate) -> MaybeDirectHandle<Self> {
         let ns = SystemUTCEpochNanoseconds(isolate);
         {
@@ -16650,7 +17346,8 @@ impl JSTemporalInstant {
 }
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.offsetnanoseconds
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.offsetnanoseconds
+    /// https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.offsetnanoseconds
     pub unsafe fn OffsetNanoseconds(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16667,7 +17364,8 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.epochnanoseconds
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.epochnanoseconds
+    /// https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.epochnanoseconds
     pub unsafe fn EpochNanoseconds(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16683,7 +17381,8 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.timezoneid
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.timezoneid
+    /// https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.timezoneid
     pub unsafe fn TimeZoneId(isolate: *mut Isolate, zoned_date_time: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         rt::local!(id, string);
         string::ctor(id);
@@ -16718,7 +17417,8 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.offset
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.offset
+    /// https://tc39.es/proposal-temporal/#sec-get-temporal.zoneddatetime.prototype.offset
     pub unsafe fn Offset(isolate: *mut Isolate, zoned_date_time: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         rt::local!(offset, string);
         string::ctor(offset);
@@ -16750,7 +17450,7 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.startofday
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.startofday
     pub unsafe fn StartOfDay(isolate: *mut Isolate, zoned_date_time: DirectHandle<Self>) -> MaybeDirectHandle<Self> {
         rt::temp!(t_2, CppGCManaged_Ptr<ZonedDateTime>);
         rt::temp!(t_1, result_c9b7);
@@ -16765,7 +17465,7 @@ impl JSTemporalZonedDateTime {
         ConstructRustWrappingType_JSTemporalZonedDateTime(isolate, t_1.live())
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.gettimezonetransition
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.gettimezonetransition
     pub unsafe fn GetTimeZoneTransition(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16773,12 +17473,13 @@ impl JSTemporalZonedDateTime {
     ) -> MaybeDirectHandle_cb1e {
         // 4. If directionParam is undefined, throw a TypeError exception.
         if IsUndefined(direction_param_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<36>(
                             Isolate::factory(isolate),
@@ -16795,6 +17496,8 @@ impl JSTemporalZonedDateTime {
             );
             return MaybeDirectHandle_cb1e::new_NullMaybeType(kNullMaybe);
         }
+        // 3. If roundTo is undefined, then
+
         let factory = Isolate::factory(isolate);
         // 5. If directionParam is a String, then
         let direction_param: DirectHandle<JSReceiver>;
@@ -16808,18 +17511,22 @@ impl JSTemporalZonedDateTime {
             direction_param = DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(
                 Factory::NewJSObjectWithNullProto(factory),
             );
+            // TODO(manishearth) Ideally we don't have to perform this allocation
+            // c. Perform ! CreateDataPropertyOrThrow(directionParam, "direction",
+            // paramString).
             rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, direction_param, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_direction_string_d3c21(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(param_string), v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, direction_param, factory->direction_string(), param_string, Just(kThrowOnError)) .FromJust()");
+            // 6. Else,
         } else {
             // a. Set directionParam to ? GetOptionsObject(directionParam).
             // We have already checked for undefined, we can hoist the JSReceiver
             // check out and just cast
             if !IsJSReceiver(direction_param_obj.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kTemporal,
                             Factory::NewStringFromStaticChars::<41>(
                                 Isolate::factory(isolate),
@@ -16891,7 +17598,7 @@ pub static JSTemporalZonedDateTime_GetTimeZoneTransition_method_name: rt::Const<
     rt::Const::new(rt::chars(b"Temporal.ZonedDateTime.prototype.getTimeZoneTransition"));
 
 impl JSTemporalZonedDateTime {
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toinstant
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toinstant
     pub unsafe fn ToInstant(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16903,7 +17610,7 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaindate
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaindate
     pub unsafe fn ToPlainDate(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16915,7 +17622,7 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaintime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaintime
     pub unsafe fn ToPlainTime(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16927,7 +17634,7 @@ impl JSTemporalZonedDateTime {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaindatetime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.zoneddatetime.prototype.toplaindatetime
     pub unsafe fn ToPlainDateTime(
         isolate: *mut Isolate,
         zoned_date_time: DirectHandle<Self>,
@@ -16942,8 +17649,9 @@ impl JSTemporalZonedDateTime {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-temporal-createtemporalinstant, but
-// this also performs the validity check
+/// https://tc39.es/proposal-temporal/#sec-temporal-createtemporalinstant
+/// https://tc39.es/proposal-temporal/#sec-temporal-createtemporalinstant, but
+/// this also performs the validity check
 pub unsafe fn CreateTemporalInstantWithValidityCheck_DirectHandle_JSFunction(
     isolate: *mut Isolate,
     target: DirectHandle<JSFunction>,
@@ -16983,7 +17691,8 @@ pub unsafe fn CreateTemporalInstantWithValidityCheck(
 }
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant
+    /// https://tc39.es/proposal-temporal/#sec-temporal-instant-constructor
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant
     pub unsafe fn Constructor(
         isolate: *mut Isolate,
         target: DirectHandle<JSFunction>,
@@ -16992,12 +17701,13 @@ impl JSTemporalInstant {
     ) -> MaybeDirectHandle<Self> {
         // 1. If NewTarget is undefined, then
         if IsUndefined_Tagged_HeapObject(new_target.internal_op_deref_const_e170f()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -17024,7 +17734,7 @@ impl JSTemporalInstant {
         CreateTemporalInstantWithValidityCheck_DirectHandle_JSFunction(isolate, target, new_target, epoch_nanoseconds)
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.from
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.from
     pub unsafe fn From(isolate: *mut Isolate, item: DirectHandle<Object>) -> MaybeDirectHandle<Self> {
         let mut item_instant = DirectHandle::<Self>::new();
         if !ToTemporalInstant(isolate, item, JSTemporalInstant_From_method_name.p() as *const i8)
@@ -17040,7 +17750,7 @@ pub static JSTemporalInstant_From_method_name: rt::Const<[i8; 22]> =
     rt::Const::new(rt::chars(b"Temporal.Instant.from"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.fromepochmilliseconds
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.fromepochmilliseconds
     pub unsafe fn FromEpochMilliseconds(
         isolate: *mut Isolate,
         epoch_milliseconds: DirectHandle<Object>,
@@ -17061,12 +17771,12 @@ impl JSTemporalInstant {
         // (NumberToBigInt) 1. If number is not an integral Number, throw a RangeError
         // exception.
         if !isfinite_f64(ms) || !IsValueInRangeForNumericType_isize_f64(ms) || rt::math::nearbyint(ms) != ms {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<25>(
                             Isolate::factory(isolate),
@@ -17084,6 +17794,12 @@ impl JSTemporalInstant {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         let ms_int: isize = rt::f64_to_isize(ms);
+        // 3. Let epochNanoseconds be epochMilliseconds × ℤ(10**6).
+        // 4. If IsValidEpochNanoseconds(epochNanoseconds) is false, throw a
+        // RangeError exception.
+        //
+        // (Rest of the steps handled by Rust)
+
         {
             rt::temp!(t_1, result_unique_ptr_Instant_TemporalError);
             Instant::from_epoch_milliseconds(t_1.p(), ms_int);
@@ -17091,7 +17807,7 @@ impl JSTemporalInstant {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.fromepochnanoseconds
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.fromepochnanoseconds
     pub unsafe fn FromEpochNanoseconds(
         isolate: *mut Isolate,
         epoch_nanoseconds_obj: DirectHandle<Object>,
@@ -17103,10 +17819,12 @@ impl JSTemporalInstant {
         {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Rest of the steps handled by CreateTemporalInstantWithValidityCheck
+
         CreateTemporalInstantWithValidityCheck(isolate, epoch_nanoseconds)
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.compare
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.compare
     pub unsafe fn Compare(
         isolate: *mut Isolate,
         one_obj: DirectHandle<Object>,
@@ -17142,7 +17860,7 @@ pub static JSTemporalInstant_Compare_method_name: rt::Const<[i8; 25]> =
     rt::Const::new(rt::chars(b"Temporal.Instant.compare"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.equals
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.equals
     pub unsafe fn Equals(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -17173,7 +17891,7 @@ pub static JSTemporalInstant_Equals_method_name: rt::Const<[i8; 34]> =
     rt::Const::new(rt::chars(b"Temporal.Instant.prototype.equals"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.round
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.round
     pub unsafe fn Round(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -17184,12 +17902,13 @@ impl JSTemporalInstant {
         // 2. Perform ? RequireInternalSlot(instant, [[InitializedTemporalInstant]]).
         // 3. If roundTo is undefined, then
         if IsUndefined(round_to_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<34>(
                             Isolate::factory(isolate),
@@ -17220,11 +17939,16 @@ impl JSTemporalInstant {
             round_to = DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(
                 Factory::NewJSObjectWithNullProto(factory),
             );
+            // c. Perform ! CreateDataPropertyOrThrow(roundTo, "smallestUnit",
+            // paramString).
             rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, round_to, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_smallestUnit_string_65b2e(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(param_string), v8_Just_T_148_b0ff5::<ShouldThrow>(kThrowOnError))), V8_Fatal, c"JSReceiver::CreateDataProperty(isolate, round_to, factory->smallestUnit_string(), param_string, Just(kThrowOnError)) .FromJust()");
-        } else if !GetOptionsObject(isolate, round_to_obj, JSTemporalInstant_Round_method_name.p() as *const i8)
-            .internal_To_T_const_289_0bbc7(&raw mut round_to)
-        {
-            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
+        } else {
+            // a. Set roundTo to ? GetOptionsObject(roundTo).
+            if !GetOptionsObject(isolate, round_to_obj, JSTemporalInstant_Round_method_name.p() as *const i8)
+                .internal_To_T_const_289_0bbc7(&raw mut round_to)
+            {
+                return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
+            }
         }
         // 7. Let roundingIncrement be ? GetRoundingIncrementOption(roundTo).
         let mut rounding_increment: u32 = 0;
@@ -17266,6 +17990,7 @@ impl JSTemporalInstant {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // 10. Perform ? ValidateTemporalUnitValue(smallestUnit, time).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -17302,7 +18027,7 @@ pub static JSTemporalInstant_Round_method_name: rt::Const<[i8; 33]> =
     rt::Const::new(rt::chars(b"Temporal.Instant.prototype.round"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.epochmilliseconds
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.epochmilliseconds
     pub unsafe fn EpochMilliseconds(isolate: *mut Isolate, handle: DirectHandle<Self>) -> MaybeDirectHandle_Number {
         let ms = Instant::epoch_milliseconds(CppGCManaged_Ptr::<Instant>::op_arrow(
             &mut rt::scoped(Self::wrapped_rust(handle.op_arrow().internal_op_arrow_const_e867b().op_arrow())).0,
@@ -17312,7 +18037,7 @@ impl JSTemporalInstant {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.epochnanoseconds
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.epochnanoseconds
     pub unsafe fn EpochNanoseconds(isolate: *mut Isolate, handle: DirectHandle<Self>) -> MaybeDirectHandle<BigInt> {
         I128ToBigInt(
             isolate,
@@ -17322,7 +18047,7 @@ impl JSTemporalInstant {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tozoneddatetime
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tozoneddatetimeiso
     pub unsafe fn ToZonedDateTimeISO(
         isolate: *mut Isolate,
         instant: DirectHandle<Self>,
@@ -17352,7 +18077,7 @@ impl JSTemporalInstant {
         }
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tostring
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tostring
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         instant: DirectHandle<Self>,
@@ -17365,6 +18090,9 @@ impl JSTemporalInstant {
         {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 5. Let digits be ?
+        // GetTemporalFractionalSecondDigitsOption(resolvedOptions).
+
         let mut digits = temporal_rs_Precision::new();
         if !Maybe::<temporal_rs_Precision>::v8_To_T_const_78c1d(
             &GetTemporalFractionalSecondDigitsOption(
@@ -17376,6 +18104,8 @@ impl JSTemporalInstant {
         ) {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 6. Let roundingMode be ? GetRoundingModeOption(resolvedOptions, trunc).
+
         let mut rounding_mode = temporal_rs_RoundingMode::new();
         if !Maybe::<temporal_rs_RoundingMode>::v8_To_T_const_78c1d(
             &GetRoundingModeOption(
@@ -17409,6 +18139,7 @@ impl JSTemporalInstant {
         }
         // 8. Let timeZone be ? Get(resolvedOptions, "timeZone").
         let mut time_zone = DirectHandle::<Object>::new();
+        //  Let val be ? Get(temporalDurationLike, fieldName).
         if !JSReceiver::GetProperty_DirectHandle_Name(
             isolate,
             options,
@@ -17422,6 +18153,7 @@ impl JSTemporalInstant {
         {
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
+        // 9. Perform ? ValidateTemporalUnitValue(smallestUnit, time).
         if ValidateTemporalUnitValue(
             isolate,
             smallest_unit,
@@ -17434,12 +18166,12 @@ impl JSTemporalInstant {
         }
         // 10. If smallestUnit is hour, throw a RangeError exception.
         if op_eq_Unit_Value_0(&raw const smallest_unit, &temporal_rs_Unit::Hour) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kPropertyValueOutOfRange,
                         FactoryBase::<Factory>::internal_smallestUnit_string_65b2e(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -17458,6 +18190,7 @@ impl JSTemporalInstant {
         // 11. If timeZone is not undefined, then
         if !IsUndefined(time_zone.internal_op_deref_const_1a7e3()) {
             let mut rust_time_zone = rt::room!(temporal_rs_TimeZone);
+            // a. Set timeZone to ? ToTemporalTimeZoneIdentifier(timeZone).
             if !Maybe::<temporal_rs_TimeZone>::MoveTo_TimeZone_ptr(
                 &mut ToTemporalTimeZoneIdentifier(isolate, time_zone),
                 &raw mut rust_time_zone,
@@ -17498,7 +18231,7 @@ pub static JSTemporalInstant_ToString_method_name: rt::Const<[i8; 36]> =
     rt::Const::new(rt::chars(b"Temporal.Instant.prototype.toString"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tojson
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tojson
     pub unsafe fn ToJSON(isolate: *mut Isolate, instant: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         GenericTemporalToString_095c(
             isolate,
@@ -17519,6 +18252,7 @@ impl JSTemporalInstant {
         )
     }
 
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.tolocalestring
     pub unsafe fn ToLocaleString(
         isolate: *mut Isolate,
         instant: DirectHandle<Self>,
@@ -17537,7 +18271,7 @@ impl JSTemporalInstant {
         )
     }
 
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.add
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.add
     pub unsafe fn Add(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -17571,7 +18305,7 @@ pub static JSTemporalInstant_Add_method_name: rt::Const<[i8; 32]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.prototype.add"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.subtract
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.subtract
     pub unsafe fn Subtract(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -17608,7 +18342,7 @@ pub static JSTemporalInstant_Subtract_method_name: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"Temporal.Duration.prototype.subtract"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.until
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.until
     pub unsafe fn Until(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -17635,7 +18369,7 @@ pub static JSTemporalInstant_Until_method_name: rt::Const<[i8; 33]> =
     rt::Const::new(rt::chars(b"Temporal.Instant.prototype.until"));
 
 impl JSTemporalInstant {
-    // https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.since
+    /// https://tc39.es/proposal-temporal/#sec-temporal.instant.prototype.since
     pub unsafe fn Since(
         isolate: *mut Isolate,
         handle: DirectHandle<Self>,
@@ -17661,7 +18395,10 @@ impl JSTemporalInstant {
 pub static JSTemporalInstant_Since_method_name: rt::Const<[i8; 33]> =
     rt::Const::new(rt::chars(b"Temporal.Instant.prototype.since"));
 
+/// https://tc39.es/proposal-temporal/#sec-temporal.now.timezoneid
 pub unsafe fn JSTemporalNowTimeZoneId(isolate: *mut Isolate) -> MaybeDirectHandle<String_> {
+    // 1. Return SystemTimeZoneIdentifier().
+
     rt::local!(tz_str, string);
     Intl::DefaultTimeZone(tz_str);
     let _tz_str = rt::guard(tz_str);
@@ -17673,6 +18410,10 @@ pub unsafe fn JSTemporalNowTimeZoneId(isolate: *mut Isolate) -> MaybeDirectHandl
     )
 }
 
+/// When populating this list, consider also adding the field to
+/// js-temporal-objects.tq, adding DEFINE_ACCESSORS_FOR_RUST_WRAPPER
+/// to js-temporal-objects.cc, and adding an ACCESSORS entry to
+/// js-temporal-objects-inl.h
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeIdForManaged_Instant {

@@ -61,6 +61,10 @@ use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
 impl CompilationCacheTable {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn PrimaryValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -127,14 +131,14 @@ impl CompilationCacheTable {
     }
 }
 
-// The key in a script cache is a WeakFixedArray containing a weak pointer to
-// the Script. The corresponding value can be either the root SharedFunctionInfo
-// or undefined. The purpose of storing the root SharedFunctionInfo as the value
-// is to keep it alive, not to save a lookup on the Script. A newly added entry
-// always contains the root SharedFunctionInfo. After the root
-// SharedFunctionInfo has aged sufficiently, it is replaced with undefined. In
-// this way, all strong references to large objects are dropped, but there is
-// still a way to get the Script if it happens to still be alive.
+/// The key in a script cache is a WeakFixedArray containing a weak pointer to
+/// the Script. The corresponding value can be either the root SharedFunctionInfo
+/// or undefined. The purpose of storing the root SharedFunctionInfo as the value
+/// is to keep it alive, not to save a lookup on the Script. A newly added entry
+/// always contains the root SharedFunctionInfo. After the root
+/// SharedFunctionInfo has aged sufficiently, it is replaced with undefined. In
+/// this way, all strong references to large objects are dropped, but there is
+/// still a way to get the Script if it happens to still be alive.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCacheKey_vtable {
@@ -329,6 +333,8 @@ pub unsafe fn SearchLiteralsMap(
     native_context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
 ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
     let obj = CompilationCacheTable::EvalJSFunctionsValueAt(cache.op_arrow(), cache_entry);
+    // Check that there's no confusion between FixedArray and WeakFixedArray (the
+    // object used to be a FixedArray here).
     if IsWeakFixedArray_Tagged_HeapObject(obj.base) {
         let literals_map = internal_Cast_T_SourceLocation_520_31341::<
             internal_Union_e13b5<TheHole, WeakFixedArray>,
@@ -350,8 +356,10 @@ pub unsafe fn SearchLiteralsMap(
                     &raw mut js_function as *mut Tagged_HeapObject,
                 ) && {
                     t_2 = JSReceiver::GetCreationContext(js_function.op_arrow() as *const JSReceiver);
-                    let this_1 = &raw const (*optional_Tagged_NativeContext::__Cr_value_35947(&raw mut t_2)).base.base;
-                    (*this_1).op_eq::<1>(native_context.base.base)
+                    (*optional_Tagged_NativeContext::__Cr_value_35947(&raw mut t_2))
+                        .base
+                        .base
+                        .op_eq::<1>(native_context.base.base)
                 }
             } {
                 return js_function;
@@ -377,6 +385,8 @@ pub unsafe fn AddToJSFunctionMap(
         .base
         .base,
     );
+    // Check that there's no confusion between FixedArray and WeakFixedArray (the
+    // object used to be a FixedArray here).
     if IsTheHole(obj)
         || *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<WeakFixedArray>(
@@ -402,6 +412,7 @@ pub unsafe fn AddToJSFunctionMap(
             ),
             isolate,
         );
+        // Can we reuse an entry?
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             old_js_functions.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
@@ -460,7 +471,7 @@ pub unsafe fn AddToJSFunctionMap(
     }
 }
 
-// EvalCacheKeys are used as keys in the eval cache.
+/// EvalCacheKeys are used as keys in the eval cache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EvalCacheKey_vtable {
@@ -496,16 +507,16 @@ impl EvalCacheKey {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { HashTableKey::dtor(this as *mut HashTableKey); }
 
-    // This tuple unambiguously identifies calls to eval() or
-    // CreateDynamicFunction() (such as through the Function() constructor).
-    // * source is the string passed into eval(). For dynamic functions, this is
-    //   the effective source for the function, some of which is implicitly
-    //   generated.
-    // * shared is the shared function info for the function containing the call
-    //   to eval(). for dynamic functions, shared is the native context closure.
-    // * When positive, position is the position in the source where eval is
-    //   called. When negative, position is the negation of the position in the
-    //   dynamic function's effective source where the ')' ends the parameters.
+    /// This tuple unambiguously identifies calls to eval() or
+    /// CreateDynamicFunction() (such as through the Function() constructor).
+    /// * source is the string passed into eval(). For dynamic functions, this is
+    ///   the effective source for the function, some of which is implicitly
+    ///   generated.
+    /// * shared is the shared function info for the function containing the call
+    ///   to eval(). for dynamic functions, shared is the native context closure.
+    /// * When positive, position is the position in the source where eval is
+    ///   called. When negative, position is the negation of the position in the
+    ///   dynamic function's effective source where the ')' ends the parameters.
     #[inline]
     pub unsafe fn new(
         source: DirectHandle<String_>,
@@ -610,7 +621,7 @@ impl EvalCacheKey {
     }
 }
 
-// RegExpKey carries the source and flags of a regular expression as key.
+/// RegExpKey carries the source and flags of a regular expression as key.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpKey_vtable {
@@ -660,12 +671,12 @@ impl RegExpKey {
         this
     }
 
-    // Rather than storing the key in the hash table, a pointer to the
-    // stored value is stored where the key should be.  IsMatch then
-    // compares the search key to the found object, rather than comparing
-    // a key to a key.
-    // TODO(pthier): Loading the data via TrustedPointerTable on every key check
-    // is not great.
+    /// Rather than storing the key in the hash table, a pointer to the
+    /// stored value is stored where the key should be.  IsMatch then
+    /// compares the search key to the found object, rather than comparing
+    /// a key to a key.
+    /// TODO(pthier): Loading the data via TrustedPointerTable on every key check
+    /// is not great.
     #[inline]
     pub unsafe fn IsMatch(this: *mut Self, obj: Tagged_Object) -> bool {
         let val = RegExpDataWrapper::data(
@@ -713,9 +724,9 @@ pub unsafe fn ScriptHash(
 }
 
 impl ScriptCacheKey {
-    // We only reuse a cached function for some script source code if the
-    // script originates from the same place. This is to avoid issues
-    // when reporting errors, etc.
+    /// We only reuse a cached function for some script source code if the
+    /// script originates from the same place. This is to avoid issues
+    /// when reporting errors, etc.
     pub unsafe fn MatchesScript(this: *mut Self, script: internal_Tagged_c3d49<Script, Tagged_HeapObject>) -> bool {
         // If the script name isn't set, the boilerplate script should have
         // an undefined name to have the same origin.
@@ -832,6 +843,7 @@ impl ScriptCacheKey {
             return false;
         }
         for i in 0..length {
+            // host-defined options is a v8::PrimitiveArray.
             if !Object::StrictEquals(
                 TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     host_defined_options.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
@@ -951,6 +963,8 @@ impl ScriptCacheKey {
                 allocation_type::kYoung,
             ),
         );
+        // Any SharedFunctionInfo being stored in the script cache should have a
+        // Script.
         TaggedArrayBase_WeakFixedArray_MaybeObject::set_MaybeObject_enable_if_0(
             array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                 as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
@@ -1004,6 +1018,9 @@ impl CompilationCacheScriptLookupResult {
 }
 
 impl CompilationCacheTable {
+    /// The 'script' cache contains SharedFunctionInfos. Once a root
+    /// SharedFunctionInfo has become old enough that its bytecode is flushed, the
+    /// entry is still present and can be used to get the Script.
     pub unsafe fn LookupScript(
         table: DirectHandle<Self>,
         mut src: Handle<String_>,
@@ -1038,7 +1055,7 @@ impl CompilationCacheTable {
                 ScriptCacheKey::kWeakScript,
             )
             .base
-            .GetHeapObjectAssumeWeak(),
+            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             SourceLocation::CurrentIfDebug(),
         );
         let obj = Self::PrimaryValueAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry);
@@ -1058,6 +1075,17 @@ impl CompilationCacheTable {
         )
     }
 
+    /// Eval code only gets cached after a second probe for the
+    /// code object. To do so, on first "put" only a hash identifying the
+    /// source is entered into the cache, mapping it to a lifetime count of
+    /// the hash. On each call to Age all such lifetimes get reduced, and
+    /// removed once they reach zero. If a second put is called while such
+    /// a hash is live in the cache, the hash gets replaced by an actual
+    /// cache entry. Age also removes stale live entries from the cache.
+    /// Such entries are identified by SharedFunctionInfos pointing to
+    /// either the recompilation stub, or to "old" code. This avoids memory
+    /// leaks due to premature caching of eval strings that are
+    /// never needed later.
     pub unsafe fn LookupEval(
         table: DirectHandle<Self>,
         mut src: DirectHandle<String_>,
@@ -1108,6 +1136,7 @@ impl CompilationCacheTable {
         )
     }
 
+    /// The RegExp cache contains RegExpData objects.
     pub unsafe fn LookupRegExp(
         this: *mut Self,
         src: DirectHandle<String_>,
@@ -1274,6 +1303,8 @@ impl CompilationCacheTable {
         DirectHandle::<Self>::internal_new_T_674_f08ef(cache)
     }
 
+    /// Adds a new native-context-specific feedback back to an existing entry.
+    /// Bails out if no existing entry was found.
     pub unsafe fn UpdateEval(
         table: DirectHandle<Self>,
         mut src: DirectHandle<String_>,
@@ -1444,6 +1475,9 @@ impl CompilationCacheTable {
             );
         }
         HashTableBase::ElementRemoved(&raw mut (*this).base.base);
+        // This table does not shrink upon deletion. The script cache depends on that
+        // fact, because EnsureScriptTableCapacity calls RemoveEntry at a time when
+        // shrinking the table would be counterproductive.
     }
 }
 
@@ -1464,10 +1498,10 @@ impl CompilationCacheShape {
 
     pub const kPrefixSize: i32 = 0;
 
-    // An 'entry' is essentially a grouped collection of slots. Entries are used
-    // in various ways by the different caches; most store the actual key in the
-    // first entry slot, but it may also be used differently.
-    // Why 3 slots? Because of the eval cache.
+    /// An 'entry' is essentially a grouped collection of slots. Entries are used
+    /// in various ways by the different caches; most store the actual key in the
+    /// first entry slot, but it may also be used differently.
+    /// Why 3 slots? Because of the eval cache.
     pub const kEntrySize: i32 = 3;
 
     pub const kMatchNeedsHoleCheck: bool = true;
@@ -1519,15 +1553,15 @@ impl InfoCellPair {
     }
 }
 
-// A lookup result from the compilation cache for scripts. There are three
-// possible states:
-//
-// 1. Cache miss: script and toplevel_sfi are both null.
-// 2. Cache hit: script and toplevel_sfi are both non-null. toplevel_sfi is
-//    guaranteed to be compiled, and to stay compiled while this lookup result
-//    instance is alive.
-// 3. Partial cache hit: script is non-null, but toplevel_sfi is null. The
-//    script may contain an uncompiled toplevel SharedFunctionInfo.
+/// A lookup result from the compilation cache for scripts. There are three
+/// possible states:
+///
+/// 1. Cache miss: script and toplevel_sfi are both null.
+/// 2. Cache hit: script and toplevel_sfi are both non-null. toplevel_sfi is
+///    guaranteed to be compiled, and to stay compiled while this lookup result
+///    instance is alive.
+/// 3. Partial cache hit: script is non-null, but toplevel_sfi is null. The
+///    script may contain an uncompiled toplevel SharedFunctionInfo.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCacheScriptLookupResult {

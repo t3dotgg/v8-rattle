@@ -107,7 +107,7 @@ impl vector_pair_string_Counter_ptr {
         __n: usize,
     ) {
         let mut tx = vector_pair_string_Counter_ptr__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __uninitialized_allocator_copy_49dd(
             __vector_layout_f39e::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -249,7 +249,7 @@ impl vector_ExecutionItem {
             Self::size(this),
             *__vector_layout_ExecutionItem_c1da::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_5f7f::end(v as *mut __split_buffer_size_layout_5f7f);
         allocator_traits::<allocator<TryExecuteBundle_ExecutionItem>>::construct_ExecutionItem_ExecutionItem_0(
@@ -328,7 +328,7 @@ impl vector_85a0 {
             Self::size(this),
             *__vector_layout_fd03::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_89b6::end(v as *mut __split_buffer_size_layout_89b6);
         allocator_traits::<allocator<pair_Global_String__Global_Module>>::construct_fde1(
@@ -416,7 +416,7 @@ impl vector_3df2 {
             Self::size(this),
             *__vector_layout_e631::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_7a5a::end(v as *mut __split_buffer_size_layout_7a5a);
         allocator_traits::<allocator<tuple_Global_Promise_67ea>>::construct_4045(
@@ -570,7 +570,7 @@ impl vector_BundlePart {
             Self::size(this),
             *__vector_layout_BundlePart_allocator_BundlePart::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a3cf::end(v as *mut __split_buffer_size_layout_a3cf);
         allocator_traits::<allocator<BundlePart>>::construct_BundlePart_BundlePart_0(
@@ -643,7 +643,7 @@ impl vector_Realm {
             Self::size(this),
             *__vector_layout_Realm_allocator_Realm::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_d764::end(v as *mut __split_buffer_size_layout_d764);
         allocator_traits::<allocator<Realm>>::construct_Realm_bc8c(
@@ -671,7 +671,7 @@ impl vector_Realm {
             Self::size(this),
             *__vector_layout_Realm_allocator_Realm::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_d764::end(v as *mut __split_buffer_size_layout_d764);
         allocator_traits::<allocator<Realm>>::construct_Realm_7a42(
@@ -743,7 +743,7 @@ impl rt::Destroy for vector_shared_ptr_BackingStore__ConstructTransaction {
 
 impl vector_string {
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_string_ref_string_ref_1057_b60db(
+    pub unsafe fn __Cr___emplace_back_slow_path_string_ref_string_ref_1060_b60db(
         this: *mut Self,
         __args: *mut string,
     ) -> *mut string {
@@ -754,7 +754,7 @@ impl vector_string {
             Self::size(this),
             *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::end(v as *mut __split_buffer_size_layout_fe78);
         allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_), end, __args);
@@ -768,7 +768,7 @@ impl vector_string {
     }
 
     #[inline]
-    pub unsafe fn __Cr_emplace_back_string_ref_string_ref_1088_90317(
+    pub unsafe fn __Cr_emplace_back_string_ref_string_ref_1091_90317(
         this: *mut Self,
         __args: *mut string,
     ) -> *mut string {
@@ -776,7 +776,7 @@ impl vector_string {
             allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_), __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_), __args);
             __vector_layout_string_allocator_string::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_string_ref_string_ref_1057_b60db(this, __args);
+            Self::__Cr___emplace_back_slow_path_string_ref_string_ref_1060_b60db(this, __args);
         }
         __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }

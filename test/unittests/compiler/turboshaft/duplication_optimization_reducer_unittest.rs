@@ -96,7 +96,7 @@ impl DuplicationOptimizationReducerTest {
     pub unsafe fn dtor(this: *mut Self) { ReducerTest::dtor(this as *mut ReducerTest); }
 }
 
-// Returns the branch on the comparison (the other branch is on a parameter).
+/// Returns the branch on the comparison (the other branch is on a parameter).
 pub unsafe fn GetBranchOnComparison(test: *mut TestInstance) -> *const BranchOp {
     let mut result: *const BranchOp = std::ptr::null::<BranchOp>();
     let range_1 = Graph::AllOperations(TestInstance::graph(test));
@@ -126,8 +126,8 @@ pub unsafe fn GetBranchOnComparison(test: *mut TestInstance) -> *const BranchOp 
     result
 }
 
-// The number of comparisons that are not used (and thus not emitted by the
-// InstructionSelector).
+/// The number of comparisons that are not used (and thus not emitted by the
+/// InstructionSelector).
 pub unsafe fn CountUnusedComparisons(test: *mut TestInstance) -> usize {
     let mut count: usize = 0;
     let range_1 = Graph::AllOperations(TestInstance::graph(test));
@@ -147,6 +147,8 @@ pub unsafe fn CountUnusedComparisons(test: *mut TestInstance) -> usize {
 
 pub static kParameterReps: rt::Const<__Cr_array_b7f31<RegisterRepresentation, 4>> = rt::Const::new(rt::zeroed());
 
+/// A comparison whose only use is a branch in a later block is re-emitted right
+/// before that branch, so that the InstructionSelector can combine them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test {
@@ -191,6 +193,8 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test {
         *(this as *mut *const rt::Table) =
             &raw const DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A comparison whose only use is a branch in a later block is re-emitted right
+        // before that branch, so that the InstructionSelector can combine them.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -294,6 +298,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test {
                 }
             }
         }
+        // The original comparison is still in the graph, but unused.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -425,6 +430,8 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_TestB
         let b = TestInstance::GetParameter::<WordWithBits<32>>(Asm, 1);
         let c = TestInstance::GetParameter::<WordWithBits<32>>(Asm, 2);
         let comparison = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_bbe11(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, ConstOrV_Word32_u32::new_Word32(a), ConstOrV_Word32_u32::new_Word32(b));
+        // An unrelated branch, so that the branch on {comparison} is in
+        // another block.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_c6a5>>);
             let mut iteration: i32 = 0;
@@ -500,6 +507,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_TestB
     }
 }
 
+/// Same for a select.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test {
@@ -544,6 +552,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test {
         *(this as *mut *const rt::Table) =
             &raw const DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Same for a select.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -833,6 +842,8 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_TestB
     }
 }
 
+/// A comparison that is already in the block of the branch using it is left
+/// alone.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test {
@@ -877,6 +888,8 @@ impl DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test {
         *(this as *mut *const rt::Table) =
             &raw const DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A comparison that is already in the block of the branch using it is left
+        // alone.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1096,6 +1109,9 @@ impl DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_TestBod
     }
 }
 
+/// A comparison that is not in the single predecessor of the block of the
+/// branch, and whose inputs are only used by it, is left alone, so as not to
+/// extend the live ranges of its inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test {
@@ -1140,6 +1156,9 @@ impl DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test {
         *(this as *mut *const rt::Table) =
             &raw const DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A comparison that is not in the single predecessor of the block of the
+        // branch, and whose inputs are only used by it, is left alone, so as not to
+        // extend the live ranges of its inputs.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1390,6 +1409,8 @@ impl DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_Test
     }
 }
 
+/// When one of its inputs has other uses, a comparison is re-emitted right
+/// before the branch even if it is further away.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test {
@@ -1434,6 +1455,8 @@ impl DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test {
         *(this as *mut *const rt::Table) =
             &raw const DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // When one of its inputs has other uses, a comparison is re-emitted right
+        // before the branch even if it is further away.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1680,6 +1703,9 @@ impl DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_TestB
     }
 }
 
+/// A comparison is not re-emitted into a loop header, even though it is in the
+/// only predecessor of the loop header seen so far: it would be recomputed at
+/// each iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test {
@@ -1724,6 +1750,9 @@ impl DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test {
         *(this as *mut *const rt::Table) =
             &raw const DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A comparison is not re-emitted into a loop header, even though it is in the
+        // only predecessor of the loop header seen so far: it would be recomputed at
+        // each iteration.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1892,6 +1921,9 @@ impl DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_TestB
     }
 }
 
+/// Only the first use of a comparison in the output graph is considered: here,
+/// it is a branch in the same block, so the comparison is not re-emitted for
+/// the second branch.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test {
@@ -1936,6 +1968,9 @@ impl DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test {
         *(this as *mut *const rt::Table) =
             &raw const DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Only the first use of a comparison in the output graph is considered: here,
+        // it is a branch in the same block, so the comparison is not re-emitted for
+        // the second branch.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

@@ -104,7 +104,7 @@ impl string {
         )
     }
 
-    // Copy [__first, __last) into [__dest, __dest + (__last - __first)). Assumes that the ranges don't overlap.
+    /// Copy [__first, __last) into [__dest, __dest + (__last - __first)). Assumes that the ranges don't overlap.
     #[inline]
     pub unsafe fn __copy_non_overlapping_range_b6f7(
         mut __first: __wrap_iter<*const i16>,
@@ -314,7 +314,7 @@ impl string {
                 __last,
                 allocator::<i8> { _empty: 0, _of: std::marker::PhantomData },
             );
-            let ___temp = rt::guard(temp);
+            let _temp = rt::guard(temp);
             Self::__insert_from_safe_copy_d3da(
                 this,
                 __n,
@@ -337,7 +337,7 @@ impl string {
         if Self::__fits_in_sso::<{ Self::string_Enum___min_cap }>(size) {
             rt::local!(g, string___annotation_guard);
             string___annotation_guard::ctor(g, this);
-            let ___g = rt::guard(g);
+            let _g = rt::guard(g);
             Self::__Cr___set_short_size_usize_87f44(this, size);
             char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_78697(
                 Self::__Cr___get_short_pointer_6e53c(this),
@@ -352,7 +352,7 @@ impl string {
         }
         rt::local!(g_2, string___annotation_guard);
         string___annotation_guard::ctor(g_2, this);
-        let ___g_2 = rt::guard(g_2);
+        let _g_2 = rt::guard(g_2);
         let buffer = Self::__allocate_long_buffer(this as *mut allocator<i8>, size);
         // The Standard mandates shrink_to_fit() does not increase the capacity.
         // With equal capacity keep the existing buffer. This avoids extra work

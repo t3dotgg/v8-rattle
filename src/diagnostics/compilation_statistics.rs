@@ -125,6 +125,8 @@ impl CompilationStatistics_BasicStats {
     }
 
     pub unsafe fn AsJSON(ret: *mut string, this: *mut Self) {
+        // clang-format off
+
         rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);

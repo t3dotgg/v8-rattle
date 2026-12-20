@@ -789,6 +789,9 @@ impl PageBackendDeathTest_ReservationIsFreed_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
+        // Full sequence as part of the death test macro as otherwise, the macro
+        // may expand to statements that re-purpose the previously freed memory
+        // and thus not crash.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2748,6 +2751,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
                 }
             }
         }
+        // After ReleasePooledPages() the memory is returned to the OS.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_mutrtcvoid_u8_ptr(

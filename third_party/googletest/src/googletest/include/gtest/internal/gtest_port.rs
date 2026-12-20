@@ -54,7 +54,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParamIteratorInterface;
 use crate::third_party::googletest::src::googletest::src::gtest::IsTrue;
 
-// A simple C++ wrapper for <regex.h> or <regex>.
+/// A simple C++ wrapper for <regex.h> or <regex>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RE {
@@ -64,7 +64,8 @@ pub struct RE {
 }
 
 impl RE {
-    // Constructs an RE from a string.
+    /// Constructs an RE from a string.
+    /// NOLINT
     #[inline]
     pub unsafe fn ctor(this: *mut Self, regex: *const string) {
         string::ctor(&raw mut (*this).pattern_);
@@ -72,16 +73,16 @@ impl RE {
         Self::Init(this, string::__Cr_c_str_const_e0295(regex));
     }
 
-    // Returns the string representation of the regex.
+    /// Returns the string representation of the regex.
     #[inline]
     pub unsafe fn pattern(this: *const Self) -> *const i8 {
         string::__Cr_c_str_const_e0295(&raw const (*this).pattern_)
     }
 
-    // FullMatch(str, re) returns true if and only if regular expression re
-    // matches the entire str.
-    // PartialMatch(str, re) returns true if and only if regular expression re
-    // matches a substring of str (including str itself).
+    /// FullMatch(str, re) returns true if and only if regular expression re
+    /// matches the entire str.
+    /// PartialMatch(str, re) returns true if and only if regular expression re
+    /// matches a substring of str (including str itself).
     #[inline]
     pub unsafe fn FullMatch_string_ref(str_: *const string, re: *const Self) -> bool {
         Self::FullMatch(string::__Cr_c_str_const_e0295(str_), re)
@@ -93,15 +94,21 @@ impl RE {
     }
 }
 
+// Defines logging utilities:
+//   GTEST_LOG_(severity) - logs messages at the specified severity level. The
+//                          message itself is streamed into the macro.
+//   LogToStderr()  - directs all log messages to stderr.
+//   FlushInfoLog() - flushes informational log messages.
+
 pub type GTestLogSeverity = u32;
 pub const GTEST_INFO: GTestLogSeverity = 0;
 pub const GTEST_WARNING: GTestLogSeverity = 1;
 pub const GTEST_ERROR: GTestLogSeverity = 2;
 pub const GTEST_FATAL: GTestLogSeverity = 3;
 
-// Formats log entry severity, provides a stream object for streaming the
-// log message, and terminates the message with a newline when going out of
-// scope.
+/// Formats log entry severity, provides a stream object for streaming the
+/// log message, and terminates the message with a newline when going out of
+/// scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GTestLog {
@@ -121,34 +128,34 @@ impl GTestLog {
 #[inline]
 pub unsafe fn FlushInfoLog() { fflush(std::ptr::null_mut::<_IO_FILE>()); }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// Use ImplicitCast_ as a safe version of static_cast for upcasting in
-// the type hierarchy (e.g. casting a Foo* to a SuperclassOfFoo* or a
-// const Foo*).  When you use ImplicitCast_, the compiler checks that
-// the cast is safe.  Such explicit ImplicitCast_s are necessary in
-// surprisingly many situations where C++ demands an exact type match
-// instead of an argument type convertible to a target type.
-//
-// The syntax for using ImplicitCast_ is the same as for static_cast:
-//
-//   ImplicitCast_<ToType>(expr)
-//
-// ImplicitCast_ would have been part of the C++ standard library,
-// but the proposal was submitted too late.  It will probably make
-// its way into the language in the future.
-//
-// This relatively ugly name is intentional. It prevents clashes with
-// similar functions users may have (e.g., implicit_cast). The internal
-// namespace alone is not enough because the function can be found by ADL.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// Use ImplicitCast_ as a safe version of static_cast for upcasting in
+/// the type hierarchy (e.g. casting a Foo* to a SuperclassOfFoo* or a
+/// const Foo*).  When you use ImplicitCast_, the compiler checks that
+/// the cast is safe.  Such explicit ImplicitCast_s are necessary in
+/// surprisingly many situations where C++ demands an exact type match
+/// instead of an argument type convertible to a target type.
+///
+/// The syntax for using ImplicitCast_ is the same as for static_cast:
+///
+///   ImplicitCast_<ToType>(expr)
+///
+/// ImplicitCast_ would have been part of the C++ standard library,
+/// but the proposal was submitted too late.  It will probably make
+/// its way into the language in the future.
+///
+/// This relatively ugly name is intentional. It prevents clashes with
+/// similar functions users may have (e.g., implicit_cast). The internal
+/// namespace alone is not enough because the function can be found by ADL.
 #[inline]
 pub unsafe fn ImplicitCast_<To: Copy>(x: To) -> To { x }
 
-// Downcasts the pointer of type Base to Derived.
-// Derived must be a subclass of Base. The parameter MUST
-// point to a class of type Derived, not any subclass of it.
-// When RTTI is available, the function performs a runtime
-// check to enforce this.
+/// Downcasts the pointer of type Base to Derived.
+/// Derived must be a subclass of Base. The parameter MUST
+/// point to a class of type Derived, not any subclass of it.
+/// When RTTI is available, the function performs a runtime
+/// check to enforce this.
 pub unsafe fn internal_CheckedDowncastToActualType_T_1186_9bc67<T: Copy, Derived: Copy>(
     base: *const ParamIteratorInterface<T>,
 ) -> *const Derived {
@@ -161,23 +168,30 @@ pub unsafe fn internal_CheckedDowncastToActualType_T_1186_54393<Base: Copy, Deri
     base as *mut Derived
 }
 
-// MutexBase and Mutex implement mutex on pthreads-based platforms.
+/// MutexBase and Mutex implement mutex on pthreads-based platforms.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutexBase {
+    // A static mutex may be used before main() is entered.  It may even
+    // be used before the dynamic initialization stage.  Therefore we
+    // must be able to initialize a static mutex object at link time.
+    // This means MutexBase has to be a POD and its member variables
+    // have to be public.
+    /// The underlying pthread mutex.
     pub mutex_: pthread_mutex_t,
-    // has_owner_ indicates whether the owner_ field below contains a valid thread
-    // ID and is therefore safe to inspect (e.g., to use in pthread_equal()). All
-    // accesses to the owner_ field should be protected by a check of this field.
-    // An alternative might be to memset() owner_ to all zeros, but there's no
-    // guarantee that a zero'd pthread_t is necessarily invalid or even different
-    // from pthread_self().
+    /// has_owner_ indicates whether the owner_ field below contains a valid thread
+    /// ID and is therefore safe to inspect (e.g., to use in pthread_equal()). All
+    /// accesses to the owner_ field should be protected by a check of this field.
+    /// An alternative might be to memset() owner_ to all zeros, but there's no
+    /// guarantee that a zero'd pthread_t is necessarily invalid or even different
+    /// from pthread_self().
     pub has_owner_: bool,
+    /// The thread holding the mutex.
     pub owner_: usize,
 }
 
 impl MutexBase {
-    // Acquires this mutex.
+    /// Acquires this mutex.
     #[inline]
     pub unsafe fn lock(this: *mut Self) {
         let gtest_error = pthread_mutex_lock(&raw mut (*this).mutex_);
@@ -206,7 +220,7 @@ impl MutexBase {
         (*this).has_owner_ = true;
     }
 
-    // Releases this mutex.
+    /// Releases this mutex.
     #[inline]
     pub unsafe fn unlock(this: *mut Self) {
         // Since the lock is being released the owner_ field should no longer be
@@ -238,8 +252,8 @@ impl MutexBase {
         }
     }
 
-    // Does nothing if the current thread holds the mutex. Otherwise, crashes
-    // with high probability.
+    /// Does nothing if the current thread holds the mutex. Otherwise, crashes
+    /// with high probability.
     #[inline]
     pub unsafe fn AssertHeld(this: *const Self) {
         if !IsTrue((*this).has_owner_ && pthread_equal((*this).owner_, pthread_self()) != 0) {
@@ -266,8 +280,8 @@ impl MutexBase {
     }
 }
 
-// The Mutex class can only be used for mutexes created at runtime. It
-// shares its API with MutexBase otherwise.
+/// The Mutex class can only be used for mutexes created at runtime. It
+/// shares its API with MutexBase otherwise.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Mutex {
@@ -329,11 +343,11 @@ impl Mutex {
     }
 }
 
-// We cannot name this class MutexLock because the ctor declaration would
-// conflict with a macro named MutexLock, which is defined on some
-// platforms. That macro is used as a defensive measure to prevent against
-// inadvertent misuses of MutexLock like "MutexLock(&mu)" rather than
-// "MutexLock l(&mu)".  Hence the typedef trick below.
+/// We cannot name this class MutexLock because the ctor declaration would
+/// conflict with a macro named MutexLock, which is defined on some
+/// platforms. That macro is used as a defensive measure to prevent against
+/// inadvertent misuses of MutexLock like "MutexLock(&mu)" rather than
+/// "MutexLock l(&mu)".  Hence the typedef trick below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GTestMutexLock {
@@ -356,10 +370,12 @@ impl GTestMutexLock {
     pub unsafe fn dtor(this: *mut Self) { MutexBase::unlock((*this).mutex_); }
 }
 
-// pthread_key_create() requires DeleteThreadLocalValue() to have
-// C-linkage.  Therefore it cannot be templatized to access
-// ThreadLocal<T>.  Hence the need for class
-// ThreadLocalValueHolderBase.
+// Helpers for ThreadLocal.
+
+/// pthread_key_create() requires DeleteThreadLocalValue() to have
+/// C-linkage.  Therefore it cannot be templatized to access
+/// ThreadLocal<T>.  Hence the need for class
+/// ThreadLocalValueHolderBase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadLocalValueHolderBase_vtable {
@@ -405,11 +421,11 @@ pub unsafe fn DeleteThreadLocalValue(value_holder: *mut rt::c_void) {
     }
 }
 
-// Implements thread-local storage on pthreads-based systems.
+/// Implements thread-local storage on pthreads-based systems.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadLocal<T> {
-    // A key pthreads uses for looking up per-thread values.
+    /// A key pthreads uses for looking up per-thread values.
     pub key_: u32,
     pub default_factory_: __Cr_unique_ptr_3dab3<
         ThreadLocal_ValueHolderFactory<T>,
@@ -653,6 +669,8 @@ impl<T: Copy> ThreadLocal<T> {
     pub unsafe fn dtor(this: *mut Self) {
         // Destroys the managed object for the current thread, if any.
         DeleteThreadLocalValue(pthread_getspecific((*this).key_));
+        // Releases resources associated with the key.  This will *not*
+        // delete managed objects for other threads.
         let gtest_error = pthread_key_delete((*this).key_);
         if gtest_error != 0 {
             {
@@ -684,6 +702,8 @@ impl<T: Copy> ThreadLocal<T> {
     #[inline]
     pub unsafe fn CreateKey() -> u32 {
         let mut key: u32 = 0;
+        // When a thread exits, DeleteThreadLocalValue() will be called on
+        // the object managed for that thread.
         let gtest_error = pthread_key_create(
             &raw mut key,
             rt::c_callback(Some(DeleteThreadLocalValue as unsafe fn(*mut rt::c_void))),
@@ -713,7 +733,7 @@ impl<T: Copy> ThreadLocal<T> {
     }
 }
 
-// Holds a value of type T.
+/// Holds a value of type T.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadLocal_ValueHolder<T> {
@@ -1027,6 +1047,7 @@ impl ThreadLocal_DefaultValueHolderFactory<*mut Sequence> {
 #[derive(Clone, Copy)]
 pub struct ThreadLocal_a690_InstanceValueHolderFactory {
     pub base: ThreadLocal_ValueHolderFactory<*mut TestPartResultReporterInterface>,
+    /// The value for each thread.
     pub value_: *mut TestPartResultReporterInterface,
 }
 
@@ -1080,6 +1101,13 @@ impl ThreadLocal_a690_InstanceValueHolderFactory {
         rt::new_at(rt::operator_new(size_of::<ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface>>()) as *mut ThreadLocal_ValueHolder<*mut TestPartResultReporterInterface>, ThreadLocal_ValueHolder::<*mut TestPartResultReporterInterface>::new_TestPartResultReporterInterface_ptr_ref((*this).value_))
     }
 }
+
+// Utilities for char.
+
+// isspace(int ch) and friends accept an unsigned char or EOF.  char
+// may be signed, depending on the compiler (or compiler flags).
+// Therefore we need to cast a char to unsigned char before calling
+// isspace(), etc.
 
 #[inline]
 pub unsafe fn IsAlpha(ch: i8) -> bool { isalpha(ch as u8 as i32) != 0 }

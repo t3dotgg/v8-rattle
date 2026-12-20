@@ -14,7 +14,7 @@ use crate::src::objects::script::Script;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
 impl LocalLogger {
-    // TODO(leszeks): Add support for logging from off-thread.
+    /// TODO(leszeks): Add support for logging from off-thread.
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).v8_file_logger_ = Isolate::v8_file_logger(isolate);
         (*this).is_logging_ = V8FileLogger::is_logging((*this).v8_file_logger_);
@@ -47,7 +47,7 @@ impl LocalLogger {
     }
 }
 
-// TODO(leszeks): Add support for logging from off-thread.
+/// TODO(leszeks): Add support for logging from off-thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalLogger {

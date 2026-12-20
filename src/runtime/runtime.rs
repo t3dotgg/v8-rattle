@@ -309,6 +309,8 @@ use crate::src::runtime::runtime_weak_refs::{
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::utils::utils::CompareCharsEqual_u8_u8;
 
+// clang-format on
+
 pub static kIntrinsicFunctions: rt::ConstWords<[Runtime_Function; 724], 2896> = rt::ConstWords::new([
     0usize as *const (),
     c"DebugBreakOnBytecode".as_ptr() as *const (),
@@ -3267,7 +3269,7 @@ pub unsafe fn InitializeIntrinsicFunctionNames() {
         as *mut CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>;
     CustomMatcherTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>::ctor_DefaultAllocationPolicy(function_name_map, Some(IntrinsicFunctionIdentifier::Match), kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
     let mut i: usize = 0;
-    while i < size_of::<[i8; 724]>() {
+    while i < rt::len(kIntrinsicFunctions.p()) {
         let function = (kIntrinsicFunctions.p() as *const Runtime_Function).add(i);
         let identifier = rt::new_at(
             rt::operator_new(size_of::<IntrinsicFunctionIdentifier>()) as *mut IntrinsicFunctionIdentifier,
@@ -3285,6 +3287,9 @@ pub unsafe fn InitializeIntrinsicFunctionNames() {
 }
 
 impl Runtime {
+    /// Checks whether the runtime function with the given {id} depends on the
+    /// "current context", i.e. because it does scoped lookups, or whether it's
+    /// fine to just pass any context within the same "native context".
     pub unsafe fn NeedsExactContext(id: Runtime_FunctionId) -> bool {
         match id {
             Self::kInlineAsyncFunctionReject | Self::kInlineAsyncFunctionResolve => {
@@ -3334,6 +3339,10 @@ impl Runtime {
         }
     }
 
+    /// Checks whether the runtime function with the given {id} never returns
+    /// to its caller normally, i.e. whether it'll always raise an exception.
+    /// More specifically: The C++ implementation returns the Heap::exception
+    /// sentinel, always.
     pub unsafe fn IsNonReturning(id: Runtime_FunctionId) -> bool {
         match id {
             Self::kThrowUnsupportedSuperError
@@ -3371,6 +3380,8 @@ impl Runtime {
         }
     }
 
+    /// Check if a runtime function with the given {id} may trigger a heap
+    /// allocation.
     pub unsafe fn MayAllocate(id: Runtime_FunctionId) -> bool {
         match id {
             Self::kCompleteInobjectSlackTracking | Self::kCompleteInobjectSlackTrackingForMap | Self::kGlobalPrint => {
@@ -3380,8 +3391,18 @@ impl Runtime {
         }
     }
 
+    /// Check if a runtime function with the given {id} is enabled for fuzzing.
     pub unsafe fn IsEnabledForFuzzing(id: Runtime_FunctionId) -> bool {
         rt::check!((*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"v8_flags.fuzzing");
+        // In general, all runtime functions meant for testing should also be exposed
+        // to the fuzzers. That way, the fuzzers are able to import and mutate
+        // regression tests that use those functions. Internal runtime functions
+        // (which are e.g. only called from other builtins, etc.) should not directly
+        // be exposed as they are not meant to be called directly from JavaScript.
+        // However, exceptions exist: some test functions cannot be used for certain
+        // types of fuzzing (e.g. differential fuzzing), or would cause false
+        // positive crashes and therefore should not be exposed to fuzzers at all.
+
         // For differential fuzzing, only a handful of functions are allowed,
         // everything else is disabled. Many runtime functions are unsuited for
         // differential fuzzing as they for example expose internal engine state
@@ -3429,6 +3450,10 @@ impl Runtime {
         // These are mainly functions that are not fuzzing-safe and therefore would
         // cause false-positive crashes (e.g. %AbortJS).
         match id {
+            // TODO(353685107): investigate whether these should be exposed to fuzzers.
+            // TODO(353971258): investigate whether this should be exposed to fuzzers.
+            // TODO(353928347): investigate whether this should be exposed to fuzzers.
+            // TODO(354310130): investigate whether this should be exposed to fuzzers.
             Self::kAbort
             | Self::kAbortCSADcheck
             | Self::kAbortJS
@@ -3479,11 +3504,15 @@ impl Runtime {
                 return ((*v8_flags.p()).sandbox_testing.to_bool() || FlagValues::sandbox_fuzzing.to_bool())
                     && FlagValues::code_cache_fuzzing.to_bool();
             }
-            Self::kIsSmi => return true,
+            Self::kIsSmi => {
+                // Enabled when not performing differential fuzzing.
+                return true;
+            }
             _ => {}
         }
         // The default case: test functions are exposed, everything else is not.
         match id {
+            // Functions used in testing and outside
             Self::kArrayBufferDetach
             | Self::kArrayBufferSetDetachKey
             | Self::kAbort
@@ -3694,6 +3723,7 @@ impl Runtime {
         }
     }
 
+    /// Get the intrinsic function with the given name.
     pub unsafe fn FunctionForName(name: *const u8, length: i32) -> *const Runtime_Function {
         CallOnce(initialize_function_name_map_once.p(), Some(InitializeIntrinsicFunctionNames));
         let mut identifier = IntrinsicFunctionIdentifier::new(name, length);
@@ -3708,8 +3738,9 @@ impl Runtime {
         std::ptr::null::<Runtime_Function>()
     }
 
+    /// Get the intrinsic function with the given function entry address.
     pub unsafe fn FunctionForEntry(entry: usize) -> *const Runtime_Function {
-        for i in 0..size_of::<[i8; 724]>() {
+        for i in 0..rt::len(kIntrinsicFunctions.p()) {
             if entry == (*(kIntrinsicFunctions.p() as *const Runtime_Function).add(i)).entry {
                 return (kIntrinsicFunctions.p() as *const Runtime_Function).add(i);
             }
@@ -3721,9 +3752,14 @@ impl Runtime {
         (kIntrinsicFunctions.p() as *const Runtime_Function).offset(id as isize)
     }
 
+    /// Get the runtime intrinsic function table.
     pub unsafe fn RuntimeFunctionTable(isolate: *mut Isolate) -> *const Runtime_Function {
+        // Where generated code calls C++ functions at other addresses, as on a
+        // simulator, we need to provide a table which has redirected runtime entry
+        // addresses.
+
         if RuntimeState::redirected_intrinsic_functions(Isolate::runtime_state(isolate)).is_null() {
-            let function_count: usize = size_of::<[i8; 724]>();
+            let function_count: usize = rt::len(kIntrinsicFunctions.p());
             let redirected_functions =
                 rt::operator_new(rt::array_size::<Runtime_Function>(function_count, 0)) as *mut Runtime_Function;
             rt::memcpy_inline(
@@ -3746,6 +3782,9 @@ pub unsafe fn op_shl(os: *mut ostream, id: Runtime_FunctionId) -> *mut ostream {
 }
 
 pub static g_num_isolates_for_testing: rt::Global<i32> = rt::Global::new(1);
+
+// ---------------------------------------------------------------------------
+// Runtime provides access to all C++ runtime functions.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4490,26 +4529,26 @@ impl Runtime {
     pub const INLINE: Runtime_IntrinsicType = 1;
 }
 
-// Intrinsic function descriptor.
+/// Intrinsic function descriptor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Runtime_Function {
     pub function_id: Runtime_FunctionId,
     pub intrinsic_type: Runtime_IntrinsicType,
-    // The JS name of the function.
+    /// The JS name of the function.
     pub name: *const i8,
-    // For RUNTIME functions, this is the C++ entry point.
-    // For INLINE functions this is the C++ entry point of the fall back.
+    /// For RUNTIME functions, this is the C++ entry point.
+    /// For INLINE functions this is the C++ entry point of the fall back.
     pub entry: usize,
-    // The number of arguments expected. nargs is -1 if the function takes
-    // a variable number of arguments.
+    /// The number of arguments expected. nargs is -1 if the function takes
+    /// a variable number of arguments.
     pub nargs: i8,
-    // Size of result.  Most functions return a single pointer, size 1.
+    /// Size of result.  Most functions return a single pointer, size 1.
     pub result_size: i8,
 }
 
-// We don't put `can_trigger_gc` in Function, because we need to have static
-// access to this information in the RUNTIME_FUNCTION macro.
+/// We don't put `can_trigger_gc` in Function, because we need to have static
+/// access to this information in the RUNTIME_FUNCTION macro.
 pub static Runtime_kCanTriggerGC: rt::Const<[bool; 724]> = rt::Const::new([
     true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
     true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true,
@@ -4586,8 +4625,11 @@ impl RuntimeState {
     }
 }
 
-// A set of bits returned by Runtime_GetOptimizationStatus.
-// These bits must be in sync with bits defined in test/mjsunit/mjsunit.js
+// ---------------------------------------------------------------------------
+// Constants used by interface to runtime functions.
+
+/// A set of bits returned by Runtime_GetOptimizationStatus.
+/// These bits must be in sync with bits defined in test/mjsunit/mjsunit.js
 pub type OptimizationStatus = i32;
 pub mod optimization_status {
     pub const kIsFunction: i32 = 1 << 0;

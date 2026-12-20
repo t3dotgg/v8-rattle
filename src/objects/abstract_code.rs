@@ -23,6 +23,10 @@ use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::utils::utils::BytecodeOffset;
 
 impl AbstractCode {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn InstructionSize(this: *mut Self) -> i32 {
         let map_object = HeapObject::map(this as *const HeapObject);
@@ -33,6 +37,7 @@ impl AbstractCode {
         }
     }
 
+    /// Return the source position table for interpreter code.
     #[inline]
     pub unsafe fn SourcePositionTable(
         this: *mut Self,
@@ -47,6 +52,7 @@ impl AbstractCode {
         }
     }
 
+    /// Returns the size of instructions and the metadata.
     #[inline]
     pub unsafe fn SizeIncludingMetadata(this: *mut Self) -> i32 {
         let map_object = HeapObject::map(this as *const HeapObject);
@@ -79,6 +85,7 @@ impl AbstractCode {
         }
     }
 
+    /// Returns true if pc is inside this object's instructions.
     #[inline]
     pub unsafe fn contains(this: *mut Self, isolate: *mut Isolate, inner_pointer: usize) -> bool {
         let map_object = HeapObject::map(this as *const HeapObject);
@@ -92,6 +99,7 @@ impl AbstractCode {
         }
     }
 
+    /// Returns the kind of the code.
     #[inline]
     pub unsafe fn kind(this: *mut Self) -> CodeKind {
         let map_object = HeapObject::map(this as *const HeapObject);
@@ -151,10 +159,10 @@ impl AbstractCode {
     }
 }
 
-// AbstractCode is a helper wrapper around {Code|BytecodeArray}.
-// TODO(jgruber): Consider removing this wrapper as it's mainly used for
-// profiling. Perhaps methods should be specialized instead of this wrapper
-// class?
+/// AbstractCode is a helper wrapper around {Code|BytecodeArray}.
+/// TODO(jgruber): Consider removing this wrapper as it's mainly used for
+/// profiling. Perhaps methods should be specialized instead of this wrapper
+/// class?
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbstractCode {

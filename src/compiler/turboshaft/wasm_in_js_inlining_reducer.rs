@@ -130,9 +130,9 @@ use crate::src::zone::zone_containers::ZoneVector;
 #[derive(Clone, Copy)]
 pub struct WasmInJSInliningReducer_25a5 {
     pub base: SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0d5c>>,
-    // Caller frame state set by REDUCE_INPUT_GRAPH(Call), consumed by the
-    // immediately following REDUCE(Call) within the same ReduceInputGraphCall
-    // invocation (crbug.com/493307329).
+    /// Caller frame state set by REDUCE_INPUT_GRAPH(Call), consumed by the
+    /// immediately following REDUCE(Call) within the same ReduceInputGraphCall
+    /// invocation (crbug.com/493307329).
     pub pending_caller_frame_state_: OptionalV<EagerFrameState>,
     pub current_wasm_source_position_: SourcePosition,
 }
@@ -159,10 +159,10 @@ impl WasmInJSInliningReducer_25a5 {
         (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_242c
     }
 
-    // Strip ProcessWasmArgumentOp, returning just the unwrapped value so the op
-    // never survives to the instruction selector. The eager frame state is
-    // recovered by REDUCE_INPUT_GRAPH(Call) which has direct access to the input
-    // graph CallOp and its arguments.
+    /// Strip ProcessWasmArgumentOp, returning just the unwrapped value so the op
+    /// never survives to the instruction selector. The eager frame state is
+    /// recovered by REDUCE_INPUT_GRAPH(Call) which has direct access to the input
+    /// graph CallOp and its arguments.
     #[inline]
     pub unsafe fn ReduceProcessWasmArgument(
         this: *mut Self,
@@ -178,11 +178,11 @@ impl WasmInJSInliningReducer_25a5 {
         value
     }
 
-    // Intercept the input-graph CallOp to find ProcessWasmArgumentOp arguments
-    // and extract the caller frame state (crbug.com/493307329). This runs before
-    // inputs are mapped, so we can inspect the input graph directly.
-    // The stash is consumed by REDUCE(Call) within the same invocation chain,
-    // so no interleaving or multi-call confusion is possible.
+    /// Intercept the input-graph CallOp to find ProcessWasmArgumentOp arguments
+    /// and extract the caller frame state (crbug.com/493307329). This runs before
+    /// inputs are mapped, so we can inspect the input graph directly.
+    /// The stash is consumed by REDUCE(Call) within the same invocation chain,
+    /// so no interleaving or multi-call confusion is possible.
     #[inline]
     pub unsafe fn ReduceInputGraphCall(this: *mut Self, ig_index: OpIndex, op: *const CallOp) -> OpIndex {
         if !(*(*op).descriptor).js_wasm_call_parameters.is_null() {
@@ -225,15 +225,21 @@ impl WasmInJSInliningReducer_25a5 {
         let caller_frame_state = (*this).pending_caller_frame_state_;
         (*this).pending_caller_frame_state_ = OptionalV::<EagerFrameState>::new();
         if !(*descriptor).js_wasm_call_parameters.is_null() {
+            // The only way we attach this metadata is in the Turbolev frontend when
+            // JS-to-Wasm wrapper inlining is enabled.
             rt::check!((*v8_flags.p()).turbolev.to_bool(), V8_Fatal, c"v8_flags.turbolev");
             rt::check!(
                 (*v8_flags.p()).wasm_in_js_inlining_wrapper.to_bool(),
                 V8_Fatal,
                 c"v8_flags.wasm_in_js_inlining_wrapper"
             );
+            // We need a `FrameState` for building correct stack traces when inlining
+            // potentially trapping Wasm operations.
             rt::check!(frame_state.base.has_value(), V8_Fatal, c"frame_state.has_value()");
             let native_module = JSWasmCallParameters::native_module((*descriptor).js_wasm_call_parameters);
             let module = NativeModule::module(native_module);
+            // The `WasmModule` on the `PipelineData` (set by the Turbolev frontend)
+            // and the one from the `NativeModule` should be the same.
             let _cmp =
                 CmpEQImpl_bedd(PipelineData::wasm_module(Assembler_GraphVisitor_242c::data(Self::Asm(this))), module);
             rt::check!(_cmp, V8_Fatal, c"Asm(). data()->wasm_module() == module");
@@ -286,6 +292,12 @@ impl WasmInJSInliningReducer_25a5 {
             );
             let continuation_frame_state =
                 Self::CreateJSWasmCallBuiltinContinuationFrameState(this, js_context, frame_state.value(), sig);
+            // When inlining into JS, pass the caller frame state (a pre-call Maglev
+            // checkpoint) so that we can deopt if a parameter conversion fails
+            // (crbug.com/493307329). For numeric types, this enables eager deopt
+            // guards that eagerly deopt if we fall off the conversion fastpath, e.g.,
+            // not Smi or HeapNumber. In particular, we do not call builtins that
+            // could transitively cause a lazy deopt via valueOf/Symbol.toPrimitive.
             rt::check!(
                 Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) <= 0
                     || caller_frame_state.base.has_value(),
@@ -293,6 +305,9 @@ impl WasmInJSInliningReducer_25a5 {
                 c"sig->parameter_count() > 0 implies caller_frame_state.has_value()"
             );
             let result = WasmWrapperTSGraphBuilder::<Assembler_GraphVisitor_242c>::turboshaft_BuildJSToWasmWrapper_Handle_WasmInternalFunction_V_Context_Vector_co_be7fe(builder, JSWasmCallParameters::internal_function((*descriptor).js_wasm_call_parameters), js_context, arguments, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(continuation_frame_state), (*descriptor).lazy_deopt_on_throw, caller_frame_state);
+            // The wrapper inlining will always succeed and produce a JS value, except
+            // if the wrapper or body inlining _unconditionally_ produced a trap /
+            // type error and we are thus in unreachable code.
             let _cmp = CmpEQImpl_bool_bool(
                 !result.base.valid(),
                 Assembler_GraphVisitor_242c::generating_unreachable_operations(Self::Asm(this)),
@@ -407,6 +422,10 @@ impl WasmInJSInliningReducer_25a5 {
         }
         let has_current_catch_block = !Assembler_GraphVisitor_242c::current_catch_block(Self::Asm(this)).is_null();
         if *StrongAlias::<LazyDeoptOnThrowTag, bool>::to_bool_ref(&raw const lazy_deopt_on_throw) {
+            // Maglev either emits a catch block or uses lazy deopt on throw, but never
+            // both.
+            // TODO(mliedtke,dlehmann): Support lazy deopts in Wasm in order to allow
+            // inlining calls that have LazyDeoptOnThrow{true}.
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
                     rt::temp!(t_5, StdoutStream);
@@ -423,6 +442,10 @@ impl WasmInJSInliningReducer_25a5 {
             return WasmBodyInliningResult::Failed();
         }
         if has_current_catch_block {
+            // TODO(dlehmann): Currently, we never inline into try-blocks due to Wasm
+            // traps ignoring catch handlers in the inlined JS frame.
+            // Relax this in the future (but this would be an extension over the old
+            // Turbofan inlining, so it's not in the MVP.)
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
                     rt::temp!(t_6, StdoutStream);
@@ -445,6 +468,8 @@ impl WasmInJSInliningReducer_25a5 {
         let mut env = CompilationEnv::ForModule(native_module);
         let _env = rt::guard(&raw mut env);
         let mut detected = WasmDetectedFeatures::new();
+        // JS-to-Wasm wrapper inlining doesn't support multi-value at the moment,
+        // so we should never reach here with more than 1 return value.
         let mut arguments_without_instance = arguments.SubVectorFrom(1);
         let mut trusted_instance_data =
             V::<WasmTrustedInstanceData>::new_OpIndex(*arguments.op_index(kWasmInstanceDataParameterIndex as usize));
@@ -510,6 +535,7 @@ impl WasmInJSInliningReducer_25a5 {
             Handle::<BytecodeArray>::new(),
             (*inlined_data).call_pos,
         );
+        // Second pass: Actually emit the inlinee instructions now.
         Assembler_GraphVisitor_242c::Bind(Self::Asm(this), inlinee_body_and_rest, SourceLocation::CurrentIfDebug());
         rt::local!(emitting_decoder, WasmFullDecoder_NoValidationTag_6328);
         WasmFullDecoder_NoValidationTag_6328::ctor_277d(
@@ -686,17 +712,17 @@ impl Value {
 #[derive(Clone, Copy)]
 pub struct WasmInJsInliningInterface_f3d6 {
     pub asm_: *mut Assembler_GraphVisitor_242c,
-    // Since we don't have support for blocks and control-flow yet, this is
-    // essentially a stripped-down version of `ssa_env_` from
-    // `TurboshaftGraphBuildingInterface`.
+    /// Since we don't have support for blocks and control-flow yet, this is
+    /// essentially a stripped-down version of `ssa_env_` from
+    /// `TurboshaftGraphBuildingInterface`.
     pub locals_: ZoneVector<OpIndex>,
-    // The arguments passed to the to-be-inlined function, _excluding_ the
-    // Wasm instance.
+    /// The arguments passed to the to-be-inlined function, _excluding_ the
+    /// Wasm instance.
     pub arguments_: base_Vector_d161b<OpIndex>,
     pub trusted_instance_data_: V<WasmTrustedInstanceData>,
     pub frame_state_: V<EagerFrameState>,
     pub inlining_id_: i32,
-    // Populated only after decoding finished successfully, i.e., didn't bail out.
+    /// Populated only after decoding finished successfully, i.e., didn't bail out.
     pub result_: WasmBodyInliningResult,
 }
 
@@ -722,6 +748,7 @@ impl WasmInJsInliningInterface_f3d6 {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
+        // End of inlining the Wasm function, so unset the Wasm source position.
         WasmInJSInliningReducer_25a5::set_current_wasm_source_position(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base,
             SourcePosition::Unknown(),
@@ -751,6 +778,17 @@ impl WasmInJsInliningInterface_f3d6 {
                 decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
             ) as usize,
         );
+        // Initialize the function parameters, which are part of the local space.
+        // For reference-typed parameters, we wrap the converted JS arguments in a
+        // `WasmTypeAnnotationOp` to propagate the static Wasm type information to
+        // `WasmGCTypedOptimizationReducer`.
+        // We only do this for reference types (is_ref()) because:
+        // 1. AnnotateWasmType requires a subtype of Object (Tagged pointer).
+        // 2. Primitive types (like i32, f64) are represented as raw machine types
+        //    (Word32, Float64) and do not benefit from Wasm GC optimizations.
+        // The `WasmTypeAnnotationOp` gets used and eliminated either in the
+        // `WasmGCTypedOptimizationReducer` (if optimizations are enabled) or just
+        // stripped in the `WasmLoweringReducer`.
         let _cmp =
             CmpLEImpl_usize_usize((*this).arguments_.size(), ZoneVector::<OpIndex>::size(&raw const (*this).locals_));
         rt::check!(_cmp, V8_Fatal, c"arguments_.size() <= locals_.size()");
@@ -876,10 +914,19 @@ impl WasmInJsInliningInterface_f3d6 {
             }
             kExprAnyConvertExtern => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_AnyConvertExtern_V_Object_SharedFlag_bool_302c3(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(arg), input_type.base.is_shared(), input_type.base.is_nullable()).base,
             kExprExternConvertAny => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ExternConvertAny_V_Object_bool_eb294(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(arg), input_type.base.is_nullable()).base,
+            // We currently don't support operations that:
+            // - could trap,
+            // - call a builtin,
+            // - need the instance,
+            // - require later Int64Lowering (which is currently only compatible with
+            //   the Wasm pipeline).
             kExprI32ConvertI64 | kExprI64SConvertI32 | kExprI64UConvertI32 | kExprF64ReinterpretI64 | kExprI64ReinterpretF64 | kExprI64Clz | kExprI64Eqz | kExprI64SExtendI8 | kExprI64SExtendI16 | kExprI64SExtendI32 | kExprI32SConvertF32 | kExprI32UConvertF32 | kExprI32SConvertF64 | kExprI32UConvertF64 | kExprI64SConvertF32 | kExprI64UConvertF32 | kExprI64SConvertF64 | kExprI64UConvertF64 | kExprI32SConvertSatF32 | kExprI32UConvertSatF32 | kExprI32SConvertSatF64 | kExprI32UConvertSatF64 | kExprI64SConvertSatF32 | kExprI64UConvertSatF32 | kExprI64SConvertSatF64 | kExprI64UConvertSatF64 | kExprI32Ctz | kExprI32Popcnt | kExprF32Floor | kExprF32Ceil | kExprF32Trunc | kExprF32NearestInt | kExprF64Floor | kExprF64Ceil | kExprF64Trunc | kExprF64NearestInt | kExprI64Ctz | kExprI64Popcnt | kExprF32SConvertI64 | kExprF32UConvertI64 | kExprF64SConvertI64 | kExprF64UConvertI64 => {
                 // Not supported, but we are aware of it. Bailout below.
             }
-            _ => {}
+            _ => {
+                // Fuzzers should alert us when we forget ops, but it's not security
+                // critical, so we just bailout below as well.
+            }
         }
         Self::Bailout(this, decoder);
         V::<Any>::Invalid().base
@@ -954,10 +1001,19 @@ impl WasmInJsInliningInterface_f3d6 {
             kExprF64Min => return V::<Any>::new_T::<FloatWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Min_ConstOrV_Float64_f64_ConstOrV_Float64_f64_fc0fe(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
             kExprF64Max => return V::<Any>::new_T::<FloatWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Max_ConstOrV_Float64_f64_ConstOrV_Float64_f64_ee4da(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(lhs), ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(rhs))),
             kExprRefEq => return V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_7d2cc(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<MaybeObject>::new_OpIndex(lhs), V::<MaybeObject>::new_OpIndex(rhs))),
+            // We currently don't support operations that:
+            // - could trap,
+            // - call a builtin,
+            // - need the instance,
+            // - require later Int64Lowering (which is currently only compatible with
+            //   the Wasm pipeline).
             kExprI64Add | kExprI64Sub | kExprI64Mul | kExprI64And | kExprI64Ior | kExprI64Xor | kExprI64Shl | kExprI64ShrS | kExprI64ShrU | kExprI64Ror | kExprI64Rol | kExprI64Eq | kExprI64Ne | kExprI64LtS | kExprI64LeS | kExprI64LtU | kExprI64LeU | kExprI64GtS | kExprI64GeS | kExprI64GtU | kExprI64GeU | kExprF64CopySign | kExprI32DivS | kExprI32DivU | kExprI32RemS | kExprI32RemU | kExprI64DivS | kExprI64DivU | kExprI64RemS | kExprI64RemU => {
                 // Not supported, but we are aware of it. Bailout below.
             }
-            _ => {}
+            _ => {
+                // Fuzzers should alert us when we forget ops, but it's not security
+                // critical, so we just bailout below as well.
+            }
         }
         Self::Bailout(this, decoder);
         V::<Any>::Invalid()
@@ -1152,7 +1208,13 @@ impl WasmInJsInliningInterface_f3d6 {
                 ))
                 .op,
             );
-        } else if return_count != 0 {
+        } else if return_count == 0 {
+            // A void function doesn't produce a result. The surrounding JS-to-Wasm
+            // wrapper (outside this inlined Wasm body) is responsible for producing
+            // the JavaScript `undefined` value.
+        } else {
+            // We currently don't support wrapper inlining with multi-value returns,
+            // so this should never be hit.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         (*this).result_.success = true;
@@ -1275,11 +1337,11 @@ impl WasmInJsInliningInterface_f3d6 {
         (*result).op = V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ArrayLength_V_Union_WasmArray_WasmNull_OptionalV_EagerFrame_e0b9f(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, array_obj.get::<internal_Union_e13b5<WasmArray, WasmNull>>(), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), if array_obj.base.type_.base.is_nullable() { kWithNullCheck } else { kWithoutNullCheck }, array_obj.base.type_.base.is_shared()));
     }
 
-    // Unlike standalone Wasm compilation (which is isolate-independent and
-    // therefore emits runtime loads via `__ RttCanon(managed_object_maps(),
-    // ...)`), Wasm-in-JS inlining compiles for a specific
-    // `WasmTrustedInstanceData` known at compile time, so we can embed the RTT
-    // `Map` directly as a `HeapConstant`.
+    /// Unlike standalone Wasm compilation (which is isolate-independent and
+    /// therefore emits runtime loads via `__ RttCanon(managed_object_maps(),
+    /// ...)`), Wasm-in-JS inlining compiles for a specific
+    /// `WasmTrustedInstanceData` known at compile time, so we can embed the RTT
+    /// `Map` directly as a `HeapConstant`.
     #[inline]
     pub unsafe fn RttCanon(this: *mut Self, ref_index: ModuleTypeIndex) -> V<Map> {
         if Assembler_GraphVisitor_242c::generating_unreachable_operations(Self::Asm(this)) {
@@ -1306,11 +1368,11 @@ impl WasmInJsInliningInterface_f3d6 {
         )
     }
 
-    // TODO(dlehmann): This and other decoder interface method implementations
-    // share a lot of code with the regular Wasm pipeline in
-    // `turboshaft-graph-interface.cc`. Think of a way to DRY, e.g., by moving
-    // functionality into Turboshaft `Assembler::Wasm*()` methods or introducing a
-    // new, common reducer.
+    /// TODO(dlehmann): This and other decoder interface method implementations
+    /// share a lot of code with the regular Wasm pipeline in
+    /// `turboshaft-graph-interface.cc`. Think of a way to DRY, e.g., by moving
+    /// functionality into Turboshaft `Assembler::Wasm*()` methods or introducing a
+    /// new, common reducer.
     #[inline]
     pub unsafe fn RefCast(
         this: *mut Self,
@@ -1351,6 +1413,7 @@ impl WasmInJsInliningInterface_f3d6 {
             Self::Forward(this, decoder, *object, result);
             return;
         }
+        // TODO(jkummerow): {type} is redundant.
         let config = WasmTypeCheckConfig {
             from: (*object).base.type_,
             to: ValueType::RefMaybeNull(type_, if null_succeeds { kNullable } else { kNonNullable }),
@@ -1360,6 +1423,7 @@ impl WasmInJsInliningInterface_f3d6 {
         (*result).op = V::<Any>::new_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmTypeCast_V_Object_OptionalV_Map_OptionalV_EagerFrameStat_8c373(&raw mut (*Self::Asm(this)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, (*object).get::<Object>(), OptionalV::<Map>::new_T::<Map>(rtt), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>((*this).frame_state_), config));
     }
 
+    /// TODO(dlehmann,353475584): Support linear memory in the inlinee.
     #[inline]
     pub unsafe fn LoadMem_LoadType_ref_045c(
         this: *mut Self,
@@ -1369,6 +1433,7 @@ impl WasmInJsInliningInterface_f3d6 {
         p4: *mut Value,
         p5: *mut *mut Value,
     ) {
+        // TODO(dlehmann,353475584): Support linear memory in the inlinee.
         Self::Bailout(this, decoder);
     }
 
@@ -1405,12 +1470,14 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// TODO(dlehmann,353475584): Support control-flow in the inlinee.
     #[inline]
     pub unsafe fn Block_b2f6(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
+        // TODO(dlehmann,353475584): Support control-flow in the inlinee.
         Self::Bailout(this, decoder);
     }
 
@@ -1497,12 +1564,14 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// TODO(dlehmann,353475584): Support exceptions in the inlinee.
     #[inline]
     pub unsafe fn Try_8d2e(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *mut *mut wasm_ControlBase_e00a7<Value>,
     ) {
+        // TODO(dlehmann,353475584): Support exceptions in the inlinee.
         Self::Bailout(this, decoder);
     }
 
@@ -1584,6 +1653,8 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// TODO(dlehmann,353475584): Support non-leaf functions as the inlinee (i.e.,
+    /// calls).
     #[inline]
     pub unsafe fn CallDirect_3eb6(
         this: *mut Self,
@@ -1592,6 +1663,8 @@ impl WasmInJsInliningInterface_f3d6 {
         p3: *mut *mut rt::c_void,
         p4: *mut *mut Value,
     ) {
+        // TODO(dlehmann,353475584): Support non-leaf functions as the inlinee (i.e.,
+        // calls).
         Self::Bailout(this, decoder);
     }
 
@@ -1651,6 +1724,7 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// Continuations / stack switching:
     #[inline]
     pub unsafe fn ContNew_ad99(
         this: *mut Self,
@@ -1659,6 +1733,7 @@ impl WasmInJsInliningInterface_f3d6 {
         p3: *mut Value,
         p4: *mut *mut Value,
     ) {
+        // Continuations / stack switching:
         Self::Bailout(this, decoder);
     }
 
@@ -1906,6 +1981,7 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// Bulk memory:
     #[inline]
     pub unsafe fn MemoryInit_2387(
         this: *mut Self,
@@ -1915,6 +1991,7 @@ impl WasmInJsInliningInterface_f3d6 {
         p4: *mut Value,
         p5: *mut Value,
     ) {
+        // Bulk memory:
         Self::Bailout(this, decoder);
     }
 
@@ -1951,6 +2028,7 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// Tables:
     #[inline]
     pub unsafe fn TableGet_Value_ref_e859(
         this: *mut Self,
@@ -1959,6 +2037,7 @@ impl WasmInJsInliningInterface_f3d6 {
         p3: *mut *mut Value,
         p4: *mut TableIndexImmediate,
     ) {
+        // Tables:
         Self::Bailout(this, decoder);
     }
 
@@ -2040,6 +2119,7 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// Wasm GC / structs and arrays:
     #[inline]
     pub unsafe fn StructNew_ffce(
         this: *mut Self,
@@ -2049,6 +2129,7 @@ impl WasmInJsInliningInterface_f3d6 {
         p4: *mut *mut rt::c_void,
         p5: *mut *mut Value,
     ) {
+        // Wasm GC / structs and arrays:
         Self::Bailout(this, decoder);
     }
 
@@ -2384,6 +2465,7 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// SIMD:
     #[inline]
     pub unsafe fn S128Const_f9d5(
         this: *mut Self,
@@ -2391,6 +2473,7 @@ impl WasmInJsInliningInterface_f3d6 {
         p2: *mut Simd128Immediate,
         p3: *mut *mut Value,
     ) {
+        // SIMD:
         Self::Bailout(this, decoder);
     }
 
@@ -2469,6 +2552,7 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// Strings:
     #[inline]
     pub unsafe fn StringNewWtf8_74d7(
         this: *mut Self,
@@ -2479,6 +2563,7 @@ impl WasmInJsInliningInterface_f3d6 {
         p5: *mut Value,
         p6: *mut *mut Value,
     ) {
+        // Strings:
         Self::Bailout(this, decoder);
     }
 
@@ -2813,12 +2898,14 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::Bailout(this, decoder);
     }
 
+    /// Misc. proposals:
     #[inline]
     pub unsafe fn TraceInstruction_u32_ref(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_6328,
         p2: *const u32,
     ) {
+        // Misc. proposals:
         Self::Bailout(this, decoder);
     }
 

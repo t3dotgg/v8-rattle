@@ -14,6 +14,9 @@ use crate::src::base::numerics::safe_conversions::{
 };
 use crate::src::base::numerics::safe_conversions_impl::CheckOnFailure;
 
+// Slightly adapted for inclusion in V8.
+// Copyright 2025 the V8 project authors. All rights reserved.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckedNumeric<T> {
@@ -24,22 +27,22 @@ impl CheckedNumeric<i32> {
     #[inline]
     pub unsafe fn new() -> Self { Self { state_: CheckedNumericState::<i32>::new_i32(0, true) } }
 
-    // This is not an explicit constructor because we implicitly upgrade regular
-    // numerics to CheckedNumerics to make them easier to use.
+    /// This is not an explicit constructor because we implicitly upgrade regular
+    /// numerics to CheckedNumerics to make them easier to use.
     #[inline]
     pub unsafe fn new_i32(value: i32) -> Self { Self { state_: CheckedNumericState::<i32>::new_i32(value, true) } }
 
-    // IsValid() - The public API to test if a CheckedNumeric is currently valid.
-    // A range checked destination type can be supplied using the Dst template
-    // parameter.
+    /// IsValid() - The public API to test if a CheckedNumeric is currently valid.
+    /// A range checked destination type can be supplied using the Dst template
+    /// parameter.
     #[inline]
     pub unsafe fn IsValid_i32(self) -> bool {
         self.state_.is_valid() && IsValueInRangeForNumericType_i32_i32(self.state_.value())
     }
 
-    // AssignIfValid(Dst) - Assigns the underlying value if it is currently valid
-    // and is within the range supported by the destination type. Returns true if
-    // successful and false otherwise.
+    /// AssignIfValid(Dst) - Assigns the underlying value if it is currently valid
+    /// and is within the range supported by the destination type. Returns true if
+    /// successful and false otherwise.
     #[inline]
     pub unsafe fn AssignIfValid_i32(self, result: *mut i32) -> bool {
         if self.IsValid_i32() {
@@ -49,14 +52,14 @@ impl CheckedNumeric<i32> {
         false
     }
 
-    // ValueOrDie() - The primary accessor for the underlying value. If the
-    // current state is not valid it will CHECK and crash.
-    // A range checked destination type can be supplied using the Dst template
-    // parameter, which will trigger a CHECK if the value is not in bounds for
-    // the destination.
-    // The CHECK behavior can be overridden by supplying a handler as a
-    // template parameter, for test code, etc. However, the handler cannot access
-    // the underlying value, and it is not available through other means.
+    /// ValueOrDie() - The primary accessor for the underlying value. If the
+    /// current state is not valid it will CHECK and crash.
+    /// A range checked destination type can be supplied using the Dst template
+    /// parameter, which will trigger a CHECK if the value is not in bounds for
+    /// the destination.
+    /// The CHECK behavior can be overridden by supplying a handler as a
+    /// template parameter, for test code, etc. However, the handler cannot access
+    /// the underlying value, and it is not available through other means.
     #[inline]
     pub unsafe fn ValueOrDie_i32_CheckOnFailure(self) -> StrictNumeric<i32> {
         if self.IsValid_i32() {
@@ -65,12 +68,12 @@ impl CheckedNumeric<i32> {
         StrictNumeric::<i32>::new(CheckOnFailure::HandleFailure::<i32>())
     }
 
-    // ValueOrDefault(T default_value) - A convenience method that returns the
-    // current value if the state is valid, and the supplied default_value for
-    // any other state.
-    // A range checked destination type can be supplied using the Dst template
-    // parameter. WARNING: This function may fail to compile or CHECK at runtime
-    // if the supplied default_value is not within range of the destination type.
+    /// ValueOrDefault(T default_value) - A convenience method that returns the
+    /// current value if the state is valid, and the supplied default_value for
+    /// any other state.
+    /// A range checked destination type can be supplied using the Dst template
+    /// parameter. WARNING: This function may fail to compile or CHECK at runtime
+    /// if the supplied default_value is not within range of the destination type.
     #[inline]
     pub unsafe fn ValueOrDefault_i32_i32(self, default_value: i32) -> StrictNumeric<i32> {
         if self.IsValid_i32() {
@@ -79,8 +82,8 @@ impl CheckedNumeric<i32> {
         StrictNumeric::<i32>::new(checked_cast_i32_CheckOnFailure_i32(default_value))
     }
 
-    // These perform the actual math operations on the CheckedNumerics.
-    // Binary arithmetic operations.
+    /// These perform the actual math operations on the CheckedNumerics.
+    /// Binary arithmetic operations.
     #[inline]
     pub unsafe fn MathOp_CheckedAddOp_756e(lhs: Self, rhs: i32) -> Self {
         let mut result: i32 = 0;
@@ -120,10 +123,10 @@ impl CheckedNumeric<i32> {
         Self::new_i32_bool(result, is_valid)
     }
 
-    // Assignment arithmetic operations.
+    /// Assignment arithmetic operations.
     #[inline]
     pub unsafe fn MathOp_CheckedAddOp_i32(this: *mut Self, rhs: i32) -> *mut Self {
-        let mut result: i32 = 0;
+        let mut result: i32 = 0; // Using T as the destination saves a range check.
         let is_valid = (*this).state_.is_valid()
             && CheckedNumeric_Wrapper::<i32, i32>::is_valid(rhs)
             && CheckedAddOp::<i32>::Do_i32((*this).state_.value(), rhs, &raw mut result);
@@ -133,7 +136,7 @@ impl CheckedNumeric<i32> {
 
     #[inline]
     pub unsafe fn MathOp_CheckedAddOp_u32(this: *mut Self, rhs: u32) -> *mut Self {
-        let mut result: i32 = 0;
+        let mut result: i32 = 0; // Using T as the destination saves a range check.
         let is_valid = (*this).state_.is_valid()
             && CheckedNumeric_Wrapper::<i32, u32>::is_valid(rhs)
             && CheckedAddOp::<u32>::Do_i32_u32((*this).state_.value(), rhs, &raw mut result);
@@ -146,6 +149,7 @@ impl CheckedNumeric<i32> {
         Self { state_: CheckedNumericState::<i32>::new_i32(value, is_valid) }
     }
 
+    /// Prototypes for the supported arithmetic operator overloads.
     #[inline]
     pub unsafe fn op_add_assign_i32(this: *mut Self, rhs: i32) -> *mut Self { Self::MathOp_CheckedAddOp_i32(this, rhs) }
 
@@ -173,7 +177,7 @@ impl CheckedNumeric<u32> {
 
     #[inline]
     pub unsafe fn MathOp_CheckedMulOp_usize(this: *mut Self, rhs: usize) -> *mut Self {
-        let mut result: u32 = 0;
+        let mut result: u32 = 0; // Using T as the destination saves a range check.
         let is_valid = (*this).state_.is_valid()
             && CheckedNumeric_Wrapper::<u32, usize>::is_valid(rhs)
             && CheckedMulOp::<u32, usize>::Do_u32_u32((*this).state_.value(), rhs, &raw mut result);
@@ -221,8 +225,8 @@ impl CheckedNumeric<usize> {
     }
 }
 
-// These wrappers allow us to handle state the same way for both
-// CheckedNumeric and POD arithmetic types.
+/// These wrappers allow us to handle state the same way for both
+/// CheckedNumeric and POD arithmetic types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckedNumeric_Wrapper<T, Src> {
@@ -249,7 +253,7 @@ impl CheckedNumeric_i32_Wrapper_CheckedNumeric_i32 {
     pub unsafe fn value(v: CheckedNumeric<i32>) -> i32 { v.state_.value() }
 }
 
-// These implement the variadic wrapper for the math operations.
+/// These implement the variadic wrapper for the math operations.
 #[inline]
 pub unsafe fn CheckMathOp_CheckedMulOp_usize_usize(lhs: usize, rhs: usize) -> CheckedNumeric<usize> {
     CheckedNumeric::<usize>::MathOp_CheckedMulOp_usize_usize(lhs, rhs)

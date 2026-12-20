@@ -73,6 +73,12 @@ use crate::lib::string::{
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
 
+// "redline selftest": end-to-end checks of the execution layer against a
+// real target. Modeled on Fuzzilli's startup tests, extended with the
+// behaviours the fuzzer relies on (timeouts, respawning, output capture,
+// coverage evaluation and edge determinism). Prints one PASS/FAIL line per
+// check and exits non-zero if any check failed.
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"selftest".as_ptr());
 
 pub unsafe fn Describe(ret: *mut string, e: *const Execution) {
@@ -83,8 +89,8 @@ pub unsafe fn Describe(ret: *mut string, e: *const Execution) {
     );
 }
 
-// Runs `script` and returns false on infrastructure failure (reported as
-// a failed check).
+/// Runs `script` and returns false on infrastructure failure (reported as
+/// a failed check).
 pub unsafe fn RunOrFail(
     checker: *mut Checker,
     runner: *mut ScriptRunner,
@@ -106,9 +112,9 @@ pub unsafe fn RunOrFail(
     true
 }
 
-// experimental/redline/testdata, found from the location of the binary, or
-// empty. Look for testdata/selection so we do not pick up unrelated
-// out/<dir>/testdata directories created by other build targets.
+/// experimental/redline/testdata, found from the location of the binary, or
+/// empty. Look for testdata/selection so we do not pick up unrelated
+/// out/<dir>/testdata directories created by other build targets.
 pub unsafe fn DefaultTestdataDir(ret: *mut string) {
     rt::local!(selection, string);
     {
@@ -133,9 +139,9 @@ pub unsafe fn DefaultTestdataDir(ret: *mut string) {
     }
 }
 
-// Offline: the profiles of the random d8 flags. The Turbolev profile must not
-// draw the flags that only Maglev reads, and the Maglev profile must not draw
-// the Turbolev and Turboshaft flags.
+/// Offline: the profiles of the random d8 flags. The Turbolev profile must not
+/// draw the flags that only Maglev reads, and the Maglev profile must not draw
+/// the Turbolev and Turboshaft flags.
 pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
     // Returns the first flag of 500 draws that starts with one of `prefixes`
     // and is not in `allowed`.
@@ -595,8 +601,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
             t_22.p(),
             initializer_list::<string> {
                 __begin_: {
-                    let a_24 = t_23.p() as *mut string;
-                    string::ctor_0(a_24, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
+                    string::ctor_0(t_23.p() as *mut string, c"--single-threaded".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_23.live()
                 } as *const string,
                 __size_: 1,
@@ -611,8 +616,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
             t_25.p(),
             initializer_list::<string> {
                 __begin_: {
-                    let a_27 = t_26.p() as *mut string;
-                    string::ctor_0(a_27, c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>));
+                    string::ctor_0(t_26.p() as *mut string, c"--assert-types".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_26.live()
                 } as *const string,
                 __size_: 1,
@@ -662,8 +666,7 @@ pub unsafe fn RunD8FlagProfileChecks(checker: *mut Checker) {
             t_29.p(),
             initializer_list::<string> {
                 __begin_: {
-                    let a_31 = t_30.p() as *mut string;
-                    string::ctor_0(a_31, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
+                    string::ctor_0(t_30.p() as *mut string, c"--no-turbofan".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_30.live()
                 } as *const string,
                 __size_: 1,
@@ -771,7 +774,7 @@ impl RunD8FlagProfileChecks_Lambda_87 {
             {
                 rt::local!(range_1, vector_string);
                 RandomD8Flags(range_1, &raw mut rng, profile, &rt::scoped(vector_string::new()).0);
-                let ___range4 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for flag in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                     if any_of_const_i8_ptr_ptr_Lambda(
                         allowed.begin(),
@@ -852,7 +855,7 @@ impl RunD8FlagProfileChecks_Lambda_235 {
             {
                 rt::local!(range_1, vector_string);
                 RandomD8Flags(range_1, &raw mut rng, d8_flag_profile::kTurbolev, fixed);
-                let ___range4 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for flag in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                     if string::rfind_i8_ptr_usize_const(flag, c"--stress-concurrent-inlining".as_ptr(), 0) == 0 {
                         with_concurrent = with_concurrent.wrapping_add(1);
@@ -928,9 +931,9 @@ impl RunD8FlagProfileChecks_Lambda_280 {
     }
 }
 
-// Offline: crash signatures. A recursion that overflows the stack must get
-// the same signature wherever the stack ran out; other crashes keep their
-// first frames.
+/// Offline: crash signatures. A recursion that overflows the stack must get
+/// the same signature wherever the stack ran out; other crashes keep their
+/// first frames.
 pub unsafe fn RunCrashSignatureChecks(checker: *mut Checker) {
     let mut frame = RunCrashSignatureChecks_Lambda_314 { _empty: 0 };
     let trace = RunCrashSignatureChecks_Lambda_317 { frame: &raw mut frame };
@@ -1063,7 +1066,7 @@ impl RunCrashSignatureChecks_Lambda_317 {
     }
 }
 
-// Offline: the d8 bundle of a state-dependent crash (MakeReprlBundle).
+/// Offline: the d8 bundle of a state-dependent crash (MakeReprlBundle).
 pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
     rt::local!(bundle, string);
     string::ctor(bundle);
@@ -1120,9 +1123,8 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
                         t_6.p(),
                         initializer_list::<string> {
                             __begin_: {
-                                let a_8 = t_7.p() as *mut string;
                                 string::ctor_0(
-                                    a_8,
+                                    t_7.p() as *mut string,
                                     c"s = '// JS_BUNDLE_MODULE:a.mjs';".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
                                 );
@@ -1159,8 +1161,7 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
                         t_11.p(),
                         initializer_list::<string> {
                             __begin_: {
-                                let a_13 = t_12.p() as *mut string;
-                                string::ctor_0(a_13, c"1;".as_ptr(), rt::zeroed!(allocator<i8>));
+                                string::ctor_0(t_12.p() as *mut string, c"1;".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_12.live()
                             } as *const string,
                             __size_: 1,
@@ -1178,8 +1179,8 @@ pub unsafe fn RunReprlBundleChecks(checker: *mut Checker) {
     }
 }
 
-// Offline: the coverage header (experimental/redline/d8/cov.h) on synthetic
-// shared memory.
+/// Offline: the coverage header (experimental/redline/d8/cov.h) on synthetic
+/// shared memory.
 pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
     rt::local!(error, string);
     string::ctor(error);
@@ -1384,7 +1385,7 @@ pub unsafe fn RunCoverageHeaderChecks(checker: *mut Checker) {
     munmap(mapping, CoverageMap::kShmSize);
 }
 
-// Headers that this Redline rejects.
+/// Headers that this Redline rejects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunCoverageHeaderChecks_BadHeader {
@@ -1392,8 +1393,8 @@ pub struct RunCoverageHeaderChecks_BadHeader {
     pub header: Header,
 }
 
-// Offline: the counters layout of the coverage (exec/coverage.h) on a
-// synthetic header, and the feature weights (corpus/feature_weights.h).
+/// Offline: the counters layout of the coverage (exec/coverage.h) on a
+/// synthetic header, and the feature weights (corpus/feature_weights.h).
 pub unsafe fn RunCoverageCounterChecks(checker: *mut Checker) {
     let mut buckets_ok = true;
     for at_1 in rt::each_in(RunCoverageCounterChecks_buckets.p()) {
@@ -2775,8 +2776,11 @@ impl RunCoverageCounterChecks_Lambda_793 {
                     t_4.p(),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_6 = t_5.p() as *mut string;
-                            string::ctor_0(a_6, c"--sentinel-pool-flag".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_5.p() as *mut string,
+                                c"--sentinel-pool-flag".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_5.live()
                         } as *const string,
                         __size_: 1,
@@ -2823,9 +2827,9 @@ impl RunCoverageCounterChecks_Lambda_897 {
     }
 }
 
-// Offline: optimized code features with one bit per edge. As with counters,
-// they do not count for the coverage, they weigh in the rarity strategy and
-// they do not admit a program.
+/// Offline: optimized code features with one bit per edge. As with counters,
+/// they do not count for the coverage, they weigh in the rarity strategy and
+/// they do not admit a program.
 pub unsafe fn RunCoverageBitsChecks(checker: *mut Checker) {
     rt::local!(error, string);
     string::ctor(error);
@@ -3993,7 +3997,7 @@ pub unsafe fn RunSelftest(flags: *const Flags) -> i32 {
 pub static RunSelftest_kKinds: rt::Const<[*const i8; 4]> =
     rt::Const::new([c"?".as_ptr(), c"code".as_ptr(), c"builtins".as_ptr(), c"optimized".as_ptr()]);
 
-// Crashes.
+/// Crashes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunSelftest_CrashCase {
@@ -4032,9 +4036,8 @@ impl RunSelftest_Lambda_1274 {
         // process got.
         {
             rt::temp!(t_1, [string; 1]);
-            let a_2 = t_1.p() as *mut string;
             string::ctor_0(
-                a_2,
+                t_1.p() as *mut string,
                 if *(*this).draws % 2 == 1 { c"--stress-ic".as_ptr() } else { c"--no-stress-ic".as_ptr() },
                 rt::zeroed!(allocator<i8>),
             );

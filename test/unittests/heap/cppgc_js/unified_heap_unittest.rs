@@ -1953,9 +1953,9 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             heap_sweeping_type::kAtomic,
         );
         {
-            let mut t_15 = rt::room!([CustomSpaceIndex; 1]);
+            let mut t_14 = rt::room!([CustomSpaceIndex; 1]);
             rt::temp!(t_13, vector_CustomSpaceIndex);
-            rt::temp!(t_16, unique_ptr_StatisticsReceiver);
+            rt::temp!(t_15, unique_ptr_StatisticsReceiver);
             crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
                 WithUnifiedHeap::<WithContextMixin_1866>::cpp_heap(
                     this as *const WithUnifiedHeap<WithContextMixin_1866>,
@@ -1965,8 +1965,8 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
                         t_13.p(),
                         initializer_list::<CustomSpaceIndex> {
                             __begin_: {
-                                t_15 = [CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)];
-                                &raw const t_15
+                                t_14 = [CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)];
+                                &raw const t_14
                             } as *const CustomSpaceIndex,
                             __size_: 1,
                         },
@@ -1974,12 +1974,11 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
                     t_13.live()
                 },
                 unique_ptr_CustomSpaceStatisticsReceiver::__Cr_new_T_192_5224d::<StatisticsReceiver>({
-                    let a_14 = GCed::GetAllocatedSize();
-                    *t_16.p() = make_unique_T_712::<StatisticsReceiver>(StatisticsReceiver::new(
+                    *t_15.p() = make_unique_T_712::<StatisticsReceiver>(StatisticsReceiver::new(
                         CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex),
-                        a_14,
+                        GCed::GetAllocatedSize(),
                     ));
-                    t_16.live()
+                    t_15.live()
                 }),
             );
         }
@@ -1995,18 +1994,18 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
+                    rt::temp!(t_16, Message);
+                    rt::temp!(t_18, AssertHelper);
+                    Message::ctor(t_16.p());
+                    let a_17 = t_16.live() as *const Message;
                     AssertHelper::ctor(
-                        t_19.p(),
+                        t_18.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         346,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::op_assign(t_18.live(), a_17);
                 }
             }
         }
@@ -2028,39 +2027,41 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
                 this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
             ),
             message_loop_behavior::kDoNotWait,
-        ) {}
+        ) {
+            // Empty the message loop to avoid finalizing garbage collections through
+            // unrelated tasks.
+        }
         WithUnifiedHeap::<WithContextMixin_1866>::CollectGarbageWithoutEmbedderStack(
             this as *mut WithUnifiedHeap<WithContextMixin_1866>,
             heap_sweeping_type::kIncrementalAndConcurrent,
         );
         {
-            let mut t_22 = rt::room!([CustomSpaceIndex; 1]);
-            rt::temp!(t_20, vector_CustomSpaceIndex);
-            rt::temp!(t_23, unique_ptr_StatisticsReceiver);
+            let mut t_20 = rt::room!([CustomSpaceIndex; 1]);
+            rt::temp!(t_19, vector_CustomSpaceIndex);
+            rt::temp!(t_21, unique_ptr_StatisticsReceiver);
             crate::src::heap::cppgc_js::cpp_heap::CppHeap::CollectCustomSpaceStatisticsAtLastGC(
                 WithUnifiedHeap::<WithContextMixin_1866>::cpp_heap(
                     this as *const WithUnifiedHeap<WithContextMixin_1866>,
                 ),
                 {
                     vector_CustomSpaceIndex::__Cr_ctor_T_494ed(
-                        t_20.p(),
+                        t_19.p(),
                         initializer_list::<CustomSpaceIndex> {
                             __begin_: {
-                                t_22 = [CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)];
-                                &raw const t_22
+                                t_20 = [CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex)];
+                                &raw const t_20
                             } as *const CustomSpaceIndex,
                             __size_: 1,
                         },
                     );
-                    t_20.live()
+                    t_19.live()
                 },
                 unique_ptr_CustomSpaceStatisticsReceiver::__Cr_new_T_192_5224d::<StatisticsReceiver>({
-                    let a_21 = 2usize.wrapping_mul(GCed::GetAllocatedSize());
-                    *t_23.p() = make_unique_T_712::<StatisticsReceiver>(StatisticsReceiver::new(
+                    *t_21.p() = make_unique_T_712::<StatisticsReceiver>(StatisticsReceiver::new(
                         CustomSpaceIndex::new(CustomSpaceForTest::kSpaceIndex),
-                        a_21,
+                        2usize.wrapping_mul(GCed::GetAllocatedSize()),
                     ));
-                    t_23.live()
+                    t_21.live()
                 }),
             );
         }
@@ -2084,13 +2085,13 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
                     let _gtest_are_ = rt::guard(&raw mut gtest_are_);
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
-                            rt::temp!(t_24, Message);
-                            rt::temp!(t_27, string);
-                            rt::temp!(t_26, AssertHelper);
-                            Message::ctor(t_24.p());
-                            let a_25 = t_24.live() as *const Message;
+                            rt::temp!(t_22, Message);
+                            rt::temp!(t_25, string);
+                            rt::temp!(t_24, AssertHelper);
+                            Message::ctor(t_22.p());
+                            let a_23 = t_22.live() as *const Message;
                             AssertHelper::ctor_string_view(
-                                t_26.p(),
+                                t_24.p(),
                                 TestPartResult::kNonFatalFailure,
                                 basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
@@ -2100,16 +2101,16 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
                                 368,
                                 string::to_string_view({
                                     GetBoolAssertionFailureMessage(
-                                        t_27.p(),
+                                        t_25.p(),
                                         &raw const gtest_are_.assertion_result,
                                         c"cpp_heap().sweeper().IsSweepingInProgress()".as_ptr(),
                                         c"true".as_ptr(),
                                         c"false".as_ptr(),
                                     );
-                                    t_27.live()
+                                    t_25.live()
                                 }),
                             );
-                            AssertHelper::op_assign(t_26.live(), a_25);
+                            AssertHelper::op_assign(t_24.live(), a_23);
                         }
                     }
                 }
@@ -2128,18 +2129,18 @@ impl UnifiedHeapWithCustomSpaceTest_CollectCustomSpaceStatisticsAtLastGC_Test {
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_28, Message);
-                    rt::temp!(t_30, AssertHelper);
-                    Message::ctor(t_28.p());
-                    let a_29 = t_28.live() as *const Message;
+                    rt::temp!(t_26, Message);
+                    rt::temp!(t_28, AssertHelper);
+                    Message::ctor(t_26.p());
+                    let a_27 = t_26.live() as *const Message;
                     AssertHelper::ctor(
-                        t_30.p(),
+                        t_28.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/heap/cppgc-js/unified-heap-unittest.cc".as_ptr(),
                         372,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_30.live(), a_29);
+                    AssertHelper::op_assign(t_28.live(), a_27);
                 }
             }
         }
@@ -5266,6 +5267,7 @@ impl UnifiedHeapTestWithRandomGCInterval_AllocationTimeout_Test {
                 this as *mut WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>>,
             ));
         }
+        // Expect no GC happened so far.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(

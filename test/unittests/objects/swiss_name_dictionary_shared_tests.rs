@@ -31,14 +31,14 @@ use crate::test_::unittests::objects::swiss_name_dictionary_infra::{
 use crate::test_::unittests::objects::swiss_name_dictionary_unittest::RuntimeTestRunner;
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_u32};
 
-// This class contains test cases for SwissNameDictionary that can be executed
-// by different "test runners", which are supplied as a template parameter. The
-// TestRunner determines how the operations on dictionaries are actually
-// executed. Currently there are two TestRunners: RuntimeTestRunner calls C++
-// functions, whereas CSATestRunner executes dictionary operations by executing
-// CSA-generated code.
-// To execute the tests, use DEFINE_SHARED_SWISS_TABLE_TESTS (see below) with
-// an appropriate test fixture and TestRunner.
+/// This class contains test cases for SwissNameDictionary that can be executed
+/// by different "test runners", which are supplied as a template parameter. The
+/// TestRunner determines how the operations on dictionaries are actually
+/// executed. Currently there are two TestRunners: RuntimeTestRunner calls C++
+/// functions, whereas CSATestRunner executes dictionary operations by executing
+/// CSA-generated code.
+/// To execute the tests, use DEFINE_SHARED_SWISS_TABLE_TESTS (see below) with
+/// an appropriate test fixture and TestRunner.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedSwissTableTests<TestRunner> {
@@ -46,18 +46,22 @@ pub struct SharedSwissTableTests<TestRunner> {
     pub _of: std::marker::PhantomData<TestRunner>,
 }
 
-// We add this value when we want to create fake H1 values to prevent us from
-// accidentally creating an overall hash of 0, which is forbidden. Due to all
-// H1 values are used modulo the capacity of the table, this has no further
-// effects. Note that using just this value itself as an H1 value means that a
-// key will (try to) occupy bucket 0.
+//
+// Helpers
+//
+
+/// We add this value when we want to create fake H1 values to prevent us from
+/// accidentally creating an overall hash of 0, which is forbidden. Due to all
+/// H1 values are used modulo the capacity of the table, this has no further
+/// effects. Note that using just this value itself as an H1 value means that a
+/// key will (try to) occupy bucket 0.
 pub const kBigModulus: u32 = 1 << 22;
 
 impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
-    // Returns elements from TS::distinct_property_details in a deterministic
-    // order. Subsequent calls with increasing |index| (and the same |offset|)
-    // will return pairwise different values until |index| has risen by more than
-    // {TS::distinct_property_details.size()}.
+    /// Returns elements from TS::distinct_property_details in a deterministic
+    /// order. Subsequent calls with increasing |index| (and the same |offset|)
+    /// will return pairwise different values until |index| has risen by more than
+    /// {TS::distinct_property_details.size()}.
     #[inline]
     pub unsafe fn distinct_details(index: i32, offset: i32) -> PropertyDetails {
         let size = vector_PropertyDetails::size(distinct_property_details.p()) as i32;
@@ -69,9 +73,9 @@ impl<TestRunner: Copy> SharedSwissTableTests<TestRunner> {
 }
 
 impl SharedSwissTableTests<CSATestRunner> {
-    // Adds elements at the boundaries of the table, e.g. to buckets 0, 1,
-    // Capacity() - 2, and Capacity() - 1. (But only three of those if the table
-    // can't hold 4 elements without resizing).
+    /// Adds elements at the boundaries of the table, e.g. to buckets 0, 1,
+    /// Capacity() - 2, and Capacity() - 1. (But only three of those if the table
+    /// can't hold 4 elements without resizing).
     #[inline]
     pub unsafe fn AddAtBoundaries(s: *mut TestSequence<CSATestRunner>) {
         let capacity = (*s).initial_capacity;
@@ -132,11 +136,11 @@ impl SharedSwissTableTests<CSATestRunner> {
         );
     }
 
-    // Adds |count| entries to the table, using their unmodified hashes, of the
-    // form key_i -> (value_i, details_i), where key_i and value_i are build from
-    // appending the actual index (e.g., 0, ...., counts - 1) to |key_prefix| and
-    // |value_prefix|, respectively. The property details are taken from
-    // |distinct_property_details|.
+    /// Adds |count| entries to the table, using their unmodified hashes, of the
+    /// form key_i -> (value_i, details_i), where key_i and value_i are build from
+    /// appending the actual index (e.g., 0, ...., counts - 1) to |key_prefix| and
+    /// |value_prefix|, respectively. The property details are taken from
+    /// |distinct_property_details|.
     #[inline]
     pub unsafe fn AddMultiple(
         s: *mut TestSequence<CSATestRunner>,
@@ -176,8 +180,8 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
-    // Checks that |count| entries exist, as they would have been added by a call
-    // to AddMultiple with the same arguments.
+    /// Checks that |count| entries exist, as they would have been added by a call
+    /// to AddMultiple with the same arguments.
     #[inline]
     pub unsafe fn CheckMultiple(
         s: *mut TestSequence<CSATestRunner>,
@@ -228,6 +232,10 @@ impl SharedSwissTableTests<CSATestRunner> {
         );
     }
 
+    //
+    // Start of actual tests.
+    //
+
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestAllocation_Isolate_ptr_0f5bd(isolate: *mut Isolate) {
         {
@@ -243,6 +251,8 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Simple test for adding entries. Also uses non-Symbol keys and non-String
+    /// values, which is not supported by the higher-level testing infrastructure.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestSimpleAdd_Isolate_ptr_f71d2(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -267,6 +277,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Simple test for updating existing entries. Also uses non-Symbol keys and
+    /// non-String values, which is not supported by the higher-level testing
+    /// infrastructure.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestSimpleUpdate_Isolate_ptr_3e75e(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -291,6 +304,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Simple test for deleting existing entries. Also uses non-Symbol keys and
+    /// non-String values, which is not supported by the higher-level testing
+    /// infrastructure.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestSimpleDelete_Isolate_ptr_d2959(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -315,6 +331,8 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Adds entries that occupy the boundaries (first and last
+    /// buckets) of the hash table.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestAddAtBoundaries_Isolate_ptr_57319(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -335,6 +353,8 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Adds entries that occupy the boundaries of the hash table, then updates
+    /// their values and property details.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestUpdateAtBoundaries_Isolate_ptr_05a96(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -355,6 +375,8 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Adds entries that occupy the boundaries of the hash table, then updates
+    /// their values and property details.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestDeleteAtBoundaries_Isolate_ptr_0693a(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -370,6 +392,8 @@ impl SharedSwissTableTests<CSATestRunner> {
         // this test).
         let mut i: u32 = 0;
         while i < count {
+            // In this iteration, we delete the i-th element of |boundary_indices|.
+
             {
                 rt::temp!(t_1, __Cr_function_fn_e37d6);
                 __Cr_function_fn_e37d6::__Cr_ctor_Lambda_void_Lambda_647_cb91a(
@@ -385,6 +409,8 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Adds entries that occupy the boundaries of the hash table, then add
+    /// further entries targeting the same buckets.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestOverwritePresentAtBoundaries_Isolate_ptr_c61c3(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -492,6 +518,8 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// We test that hash tables get resized/rehashed correctly by repeatedly
+    /// adding an deleting elements.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestResize1_Isolate_ptr_a7682(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -513,6 +541,7 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Check that we resize exactly when expected.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestResize2_Isolate_ptr_5572e(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -541,6 +570,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// There are certain capacities where we can fill every single bucket of the
+    /// table before resizing (i.e., the max load factor is 100% for those
+    /// particular configurations. Test that this works as intended.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestAtFullCapacity_Isolate_ptr_1185d(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -579,6 +611,7 @@ impl SharedSwissTableTests<CSATestRunner> {
         // landed.
     }
 
+    /// Make sure that keys with colliding H1 and same H2 don't get mixed up.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestSameH2_Isolate_ptr_0e199(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -600,6 +633,7 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Check that we can delete a key and add it again.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestReAddSameKey_Isolate_ptr_db6e2(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -624,6 +658,9 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Make sure that we continue probing if there is no match in the first
+    /// group and that the quadratic probing for choosing subsequent groups to
+    /// probe works as intended.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestBeyondInitialGroup_Isolate_ptr_221ff(isolate: *mut Isolate) {
         // TODO(v8:11330): Remove once CSA implementation has a fallback for
@@ -648,6 +685,11 @@ impl SharedSwissTableTests<CSATestRunner> {
         }
     }
 
+    /// Check that we correctly "wrap around" when probing the control table. This
+    /// means that when we probe a group starting at a bucket such that there are
+    /// fewer than kGroupWidth buckets before the end of the control table, we
+    /// (logically) continue at bucket 0. Note that actually, we use the copy of
+    /// first group at the end of the control table.
     #[inline]
     pub unsafe fn test_swiss_hash_table_TestWrapAround_Isolate_ptr_e170e(isolate: *mut Isolate) {
         // TODO(v8:11330) Disabling this for now until the real CSA testing has
@@ -1019,6 +1061,8 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
         // this test).
         let mut i: u32 = 0;
         while i < count {
+            // In this iteration, we delete the i-th element of |boundary_indices|.
+
             {
                 rt::temp!(t_1, __Cr_function_fn_b5f4b);
                 __Cr_function_fn_b5f4b::__Cr_ctor_Lambda_void_Lambda_647_b5dc5(
@@ -1606,6 +1650,8 @@ impl SharedSwissTableTests_TestSimpleUpdate_Lambda<CSATestRunner> {
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(value2),
             details2,
         );
+        // Until here same operations as in Test "Add".
+
         let value1_updated = handle_Smi(Smi::FromInt(456), (*s).isolate);
         let value2_updated = Factory::InternalizeUtf8String(
             Isolate::factory((*s).isolate),
@@ -1670,6 +1716,8 @@ impl SharedSwissTableTests_TestSimpleUpdate_Lambda<RuntimeTestRunner> {
             0,
         );
         TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_DirectHandle_Name_DirectHandle_Object_PropertyD_f2191(s, DirectHandle::<Name>::new_T_669::<Symbol>(key2), DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(value2), details2);
+        // Until here same operations as in Test "Add".
+
         let value1_updated = handle_Smi(Smi::FromInt(456), (*s).isolate);
         let value2_updated = Factory::InternalizeUtf8String(
             Isolate::factory((*s).isolate),
@@ -1746,6 +1794,8 @@ impl SharedSwissTableTests_TestSimpleDelete_Lambda<CSATestRunner> {
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(value2),
             details2,
         );
+        // Until here same operations as in Test "Add".
+
         TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_DirectHandle_Name_424b2(
             s,
             DirectHandle::<Name>::new_T_669::<String_>(key1),
@@ -1820,6 +1870,8 @@ impl SharedSwissTableTests_TestSimpleDelete_Lambda<RuntimeTestRunner> {
             0,
         );
         TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_DirectHandle_Name_DirectHandle_Object_PropertyD_f2191(s, DirectHandle::<Name>::new_T_669::<Symbol>(key2), DirectHandle::<Object>::internal_new_T_674_84c5b::<Smi>(value2), details2);
+        // Until here same operations as in Test "Add".
+
         TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_DirectHandle_Name_bebe7(
             s,
             DirectHandle::<Name>::new_T_669::<String_>(key1),
@@ -2800,6 +2852,7 @@ impl SharedSwissTableTests_TestResize1_Lambda<CSATestRunner> {
             offset = offset.wrapping_add(count);
             exponent = exponent.wrapping_add(1);
         }
+        // Some internal consistency checks on the test itself:
         // Check that those entries that we expect are indeed present.
         let mut i: i32 = 0;
         while i < offset {
@@ -2924,6 +2977,7 @@ impl SharedSwissTableTests_TestResize1_Lambda<RuntimeTestRunner> {
             offset = offset.wrapping_add(count);
             exponent = exponent.wrapping_add(1);
         }
+        // Some internal consistency checks on the test itself:
         // Check that those entries that we expect are indeed present.
         let mut i: i32 = 0;
         while i < offset {
@@ -3360,8 +3414,7 @@ impl SharedSwissTableTests_TestReAddSameKey_Lambda<CSATestRunner> {
                 t_12.p(),
                 initializer_list::<string> {
                     __begin_: {
-                        let a_14 = t_13.p() as *mut string;
-                        string::ctor_0(a_14, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+                        string::ctor_0(t_13.p() as *mut string, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_13.live()
                     } as *const string,
                     __size_: 1,
@@ -3429,8 +3482,7 @@ impl SharedSwissTableTests_TestReAddSameKey_Lambda<RuntimeTestRunner> {
                 t_12.p(),
                 initializer_list::<string> {
                     __begin_: {
-                        let a_14 = t_13.p() as *mut string;
-                        string::ctor_0(a_14, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+                        string::ctor_0(t_13.p() as *mut string, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_13.live()
                     } as *const string,
                     __size_: 1,
@@ -3454,8 +3506,8 @@ pub struct SharedSwissTableTests_TestBeyondInitialGroup_Lambda<TestRunner> {
 impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<CSATestRunner> {
     #[inline]
     pub unsafe fn call(this: *const Self, s: *mut TestSequence<CSATestRunner>) {
-        let h1: u32 = 33;
-        let count: u32 = 37;
+        let h1: u32 = 33; // Arbitrarily chosen.
+        let count: u32 = 37; // Will lead to more than 2 groups being filled.
         for i in 0..count {
             let mut key = rt::room!(string);
             {
@@ -3563,8 +3615,8 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<CSATestRunner> {
 impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<RuntimeTestRunner> {
     #[inline]
     pub unsafe fn call_TestSequence_RuntimeTestRunner_ref(this: *const Self, s: *mut TestSequence<RuntimeTestRunner>) {
-        let h1: u32 = 33;
-        let count: u32 = 37;
+        let h1: u32 = 33; // Arbitrarily chosen.
+        let count: u32 = 37; // Will lead to more than 2 groups being filled.
         for i in 0..count {
             let mut key = rt::room!(string);
             {
@@ -3680,6 +3732,9 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
     #[inline]
     pub unsafe fn call(this: *const Self, s: *mut TestSequence<CSATestRunner>) {
         if (*s).initial_capacity <= 8 {
+            // Add 3 elements, which will not cause a resize. Then delete the
+            // first key before rehasing.
+
             {
                 rt::temp!(t_1, string);
                 rt::temp!(t_2, string);
@@ -3852,6 +3907,9 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
     #[inline]
     pub unsafe fn call_TestSequence_RuntimeTestRunner_ref(this: *const Self, s: *mut TestSequence<RuntimeTestRunner>) {
         if (*s).initial_capacity <= 8 {
+            // Add 3 elements, which will not cause a resize. Then delete the
+            // first key before rehasing.
+
             {
                 rt::temp!(t_1, string);
                 rt::temp!(t_2, string);
@@ -4216,6 +4274,9 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<CSATestRunner> {
                 0,
             );
         }
+        // We remove some entries. Each time less than a forth of the table is
+        // used by present entries, it's shrunk to half.
+
         {
             rt::temp!(t_3, Key);
             let v_4 = t_3.p();
@@ -4275,6 +4336,9 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<RuntimeTestRunner> {
                 0,
             );
         }
+        // We remove some entries. Each time less than a forth of the table is
+        // used by present entries, it's shrunk to half.
+
         {
             rt::temp!(t_3, Key);
             let v_4 = t_3.p();

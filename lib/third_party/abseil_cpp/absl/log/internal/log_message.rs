@@ -51,10 +51,12 @@ use crate::third_party::abseil_cpp::absl::status::status::Status;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogMessage {
-    // This should be the first data member so that its initializer captures errno
-    // before any other initializers alter it (e.g. with calls to new) and so that
-    // no other destructors run afterward an alter it (e.g. with calls to delete).
+    /// This should be the first data member so that its initializer captures errno
+    /// before any other initializers alter it (e.g. with calls to new) and so that
+    /// no other destructors run afterward an alter it (e.g. with calls to delete).
     pub errno_saver_: ErrnoSaver,
+    /// We keep the data in a separate struct so that each instance of `LogMessage`
+    /// uses less stack space.
     pub data_: unique_ptr_LogMessageData,
 }
 
@@ -64,7 +66,7 @@ impl rt::Destroy for LogMessage {
 }
 
 impl LogMessage {
-    // Don't call this method from outside this library.
+    /// Don't call this method from outside this library.
     #[inline]
     pub unsafe fn InternalStream(this: *mut Self) -> *mut Self { this }
 
@@ -88,11 +90,11 @@ impl LogMessage {
     }
 }
 
-// This streambuf writes directly into the structured logging buffer so that
-// arbitrary types can be encoded as string data (using
-// `operator<<(std::ostream &, ...)` without any extra allocation or copying.
-// Space is reserved before the data to store the length field, which is
-// filled in by `~OstreamView`.
+/// This streambuf writes directly into the structured logging buffer so that
+/// arbitrary types can be encoded as string data (using
+/// `operator<<(std::ostream &, ...)` without any extra allocation or copying.
+/// Space is reserved before the data to store the length field, which is
+/// filled in by `~OstreamView`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogMessage_OstreamView {
@@ -108,7 +110,7 @@ impl rt::Destroy for LogMessage_OstreamView {
     unsafe fn destroy(this: *mut LogMessage_OstreamView) { log_internal_dtor_10c3a(this) }
 }
 
-// Helper class so that `AbslStringify()` can modify the LogMessage.
+/// Helper class so that `AbslStringify()` can modify the LogMessage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringifySink {
@@ -126,7 +128,12 @@ impl StringifySink {
 }
 
 impl LogMessage {
-    // Note: the following is declared `ABSL_ATTRIBUTE_NOINLINE`
+    // `wchar_t[SIZE]` is handled by `operator<< <const wchar_t*>`.
+
+    /// Types that support `AbslStringify()` are serialized that way.
+    /// Types that don't support `AbslStringify()` but do support streaming into a
+    /// `std::ostream&` are serialized that way.
+    /// Note: the following is declared `ABSL_ATTRIBUTE_NOINLINE`
     #[inline(never)]
     pub unsafe fn op_shl_Duration(this: *mut Self, v: Duration) -> *mut Self {
         let mut sink = StringifySink::new(this);
@@ -198,6 +205,18 @@ impl LogMessage {
         this
     }
 
+    /// Literal strings.  This allows us to record C string literals as literals in
+    /// the logging.proto.Value.
+    ///
+    /// Allow this overload to be inlined to prevent generating instantiations of
+    /// this template for every value of `SIZE` encountered in each source code
+    /// file. That significantly increases linker input sizes. Inlining is cheap
+    /// because the argument to this overload is almost always a string literal so
+    /// the call to `strlen` can be replaced at compile time. The overloads for
+    /// `char[]`/`wchar_t[]` below should not be inlined. The compiler typically
+    /// does not have the string at compile time and cannot replace the call to
+    /// `strlen` so inlining it increases the binary size. See the discussion on
+    /// cl/107527369.
     pub unsafe fn op_shl_i8_array_ref<const N: usize>(this: *mut Self, buf: *const [i8; N]) -> *mut Self {
         CopyToEncodedBuffer_0(this, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(buf as *const i8));
         this
@@ -259,8 +278,8 @@ impl LogMessage {
     }
 }
 
-// `LogMessageFatal` ensures the process will exit in failure after logging this
-// message.
+/// `LogMessageFatal` ensures the process will exit in failure after logging this
+/// message.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogMessageFatal {

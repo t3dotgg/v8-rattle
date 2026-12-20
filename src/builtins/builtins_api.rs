@@ -52,9 +52,9 @@ use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo};
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 
-// Returns true if the function can legally be called with this receiver,
-// otherwise false.
-// TODO(ishell): CallOptimization duplicates this logic, merge.
+/// Returns true if the function can legally be called with this receiver,
+/// otherwise false.
+/// TODO(ishell): CallOptimization duplicates this logic, merge.
 pub unsafe fn IsCompatibleReceiver(
     isolate: *mut Isolate,
     info: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
@@ -97,9 +97,9 @@ pub unsafe fn IsCompatibleReceiver(
     false
 }
 
-// argv and argc are the same as those passed to FunctionCallbackInfo:
-// - argc is the number of arguments excluding the receiver
-// - argv is the array arguments. The receiver is stored at argv[-1].
+/// argv and argc are the same as those passed to FunctionCallbackInfo:
+/// - argc is the number of arguments excluding the receiver
+/// - argv is the array arguments. The receiver is stored at argv[-1].
 pub unsafe fn HandleApiCallHelper_0_DirectHandle_Object(
     isolate: *mut Isolate,
     new_target: DirectHandle<HeapObject>,
@@ -115,6 +115,7 @@ pub unsafe fn HandleApiCallHelper_0_DirectHandle_Object(
     if !FunctionTemplateInfo::accept_any_receiver(fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         && IsAccessCheckNeeded_Tagged_HeapObject(js_receiver.internal_op_deref_const_a21ff().base)
     {
+        // Proxies and Wasm objects never need access checks.
         let js_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
             JSReceiver,
             JSObject,
@@ -138,11 +139,12 @@ pub unsafe fn HandleApiCallHelper_0_DirectHandle_Object(
         fun_data.internal_op_deref_const_6bcd5(),
         js_receiver.internal_op_deref_const_a21ff(),
     ) {
-        let isolate__ = isolate;
+        // This function cannot be called with the given receiver.  Abort!
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIllegalInvocation)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIllegalInvocation)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -168,8 +170,8 @@ pub unsafe fn HandleApiCallHelper_0_DirectHandle_Object(
             let _custom = rt::guard(custom);
             FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), false)
         };
-        let isolate___2 = isolate;
-        if Isolate::has_exception(isolate___2) {
+        let isolate_3 = isolate;
+        if Isolate::has_exception(isolate_3) {
             return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         return MaybeHandle::<Object>::new_T_39::<JSAny>(internal_handle_T_Isolate_ptr_72_a2e4f::<JSAny>(
@@ -248,8 +250,8 @@ pub unsafe fn HandleApiCallHelper_1_usize(
             let _custom = rt::guard(custom);
             FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), true)
         };
-        let isolate__ = isolate;
-        if Isolate::has_exception(isolate__) {
+        let isolate_2 = isolate;
+        if Isolate::has_exception(isolate_2) {
             return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         if IsJSReceiver(raw_result.base) {
@@ -325,8 +327,8 @@ pub unsafe fn HandleApiCallHelper_1_DirectHandle_Object(
             let _custom = rt::guard(custom);
             FunctionCallbackArguments::CallOrConstruct(custom, isolate, fun_data.internal_op_deref_const_6bcd5(), true)
         };
-        let isolate__ = isolate;
-        if Isolate::has_exception(isolate__) {
+        let isolate_2 = isolate;
+        if Isolate::has_exception(isolate_2) {
             return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         if IsJSReceiver(raw_result.base) {
@@ -355,8 +357,12 @@ pub unsafe fn Builtin_Impl_HandleApiConstruct(args: BuiltinArguments, isolate: *
         ),
         isolate,
     );
-    let mut result__ = Handle::<Object>::new();
-    let isolate__ = isolate;
+    // TODO(ishell, http://crbug.com/326505377): avoid double-copying of the
+    // arguments on this path by porting this builtin to assembly and letting
+    // it create the required frame structure.
+
+    let mut result = Handle::<Object>::new();
+    let isolate_2 = isolate;
     if !HandleApiCallHelper_1_usize(
         isolate,
         new_target,
@@ -368,13 +374,13 @@ pub unsafe fn Builtin_Impl_HandleApiConstruct(args: BuiltinArguments, isolate: *
         ),
         args.address_of_receiver(),
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_2e33d()
+    result.internal_op_deref_const_2e33d()
 }
 
 impl Builtins {
@@ -429,6 +435,8 @@ impl Builtins {
                 return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
             }
         }
+        // We assume that all lazy accessor pairs have been instantiated when setting
+        // a break point on any API function.
         if is_construct {
             return HandleApiCallHelper_1_DirectHandle_Object(
                 isolate,
@@ -450,6 +458,9 @@ impl Builtins {
     }
 }
 
+/// Helper function to handle calls to non-function objects created through the
+/// API. The object can be called as either a constructor (using new) or just as
+/// a function (without new).
 pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
     isolate: *mut Isolate,
     is_construct_call: bool,
@@ -471,6 +482,8 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
     } else {
         ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base
     };
+    // Get the invocation callback from the function descriptor that was
+    // used to create the called object.
     let constructor = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
         Map::GetConstructor(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow()),
         SourceLocation::CurrentIfDebug(),
@@ -514,10 +527,11 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
             let _custom_2 = rt::guard(custom);
             result = FunctionCallbackArguments::CallOrConstruct(custom, isolate, templ, is_construct_call);
         }
-        let isolate__ = isolate;
-        if Isolate::has_exception(isolate__) {
+        // Check for exceptions and return result.
+        let isolate_2 = isolate;
+        if Isolate::has_exception(isolate_2) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
     }
@@ -525,11 +539,15 @@ pub unsafe fn HandleApiCallAsFunctionOrConstructorDelegate(
 }
 
 impl CppBuiltin {
+    /// Handle calls to non-function objects created through the API. This delegate
+    /// function is used when the call is a normal function call.
     pub unsafe fn HandleApiCallAsFunctionDelegate(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // Handle calls to non-function objects created through the API. This delegate
+        // function is used when the call is a normal function call.
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_HandleApiCallAsFunctionDelegate(args, isolate).base.ptr()
     }
@@ -553,11 +571,15 @@ pub unsafe fn Builtin_Impl_HandleApiCallAsFunctionDelegate(
 }
 
 impl CppBuiltin {
+    /// Handle calls to non-function objects created through the API. This delegate
+    /// function is used when the call is a construct call.
     pub unsafe fn HandleApiCallAsConstructorDelegate(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // Handle calls to non-function objects created through the API. This delegate
+        // function is used when the call is a construct call.
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_HandleApiCallAsConstructorDelegate(args, isolate).base.ptr()
     }

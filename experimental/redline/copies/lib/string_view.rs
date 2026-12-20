@@ -41,7 +41,7 @@ impl basic_string_view<i8, char_traits_i8> {
     }
 }
 
-// [string.view.hash]
+/// [string.view.hash]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __string_view_hash_i8 {

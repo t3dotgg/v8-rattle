@@ -64,8 +64,8 @@ impl internal_IsValueInRangeFastOp_376b3<u8, i16> {
     }
 }
 
-// Convenience function that returns true if the supplied value is in range
-// for the destination type.
+/// Convenience function that returns true if the supplied value is in range
+/// for the destination type.
 #[inline]
 pub unsafe fn IsValueInRangeForNumericType_i32_f32(value: f32) -> bool {
     let underlying_value = value;
@@ -126,9 +126,9 @@ pub unsafe fn IsValueInRangeForNumericType_u32_f32(value: f32) -> bool {
     }
 }
 
-// checked_cast<> is analogous to static_cast<> for numeric types,
-// except that it CHECKs that the specified numeric conversion will not
-// overflow or underflow. NaN source will always trigger a CHECK.
+/// checked_cast<> is analogous to static_cast<> for numeric types,
+/// except that it CHECKs that the specified numeric conversion will not
+/// overflow or underflow. NaN source will always trigger a CHECK.
 #[inline]
 pub unsafe fn checked_cast_i32_CheckOnFailure_f64(value: f64) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
@@ -202,6 +202,7 @@ impl SaturationDefaultLimits<u16> {
 pub unsafe fn saturated_cast_impl_i16_SaturationDefaultLimits_i32(value: i32, constraint: RangeCheck) -> i16 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value as i16
@@ -217,6 +218,7 @@ pub unsafe fn saturated_cast_impl_i16_SaturationDefaultLimits_i32(value: i32, co
 pub unsafe fn saturated_cast_impl_i16_f37a(value: isize, constraint: RangeCheck) -> i16 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value as i16
@@ -232,6 +234,7 @@ pub unsafe fn saturated_cast_impl_i16_f37a(value: isize, constraint: RangeCheck)
 pub unsafe fn saturated_cast_impl_i8_SaturationDefaultLimits_i16(value: i16, constraint: RangeCheck) -> i8 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value as i8
@@ -247,6 +250,7 @@ pub unsafe fn saturated_cast_impl_i8_SaturationDefaultLimits_i16(value: i16, con
 pub unsafe fn saturated_cast_impl_u8_SaturationDefaultLimits_i16(value: i16, constraint: RangeCheck) -> u8 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value as u8
@@ -262,6 +266,7 @@ pub unsafe fn saturated_cast_impl_u8_SaturationDefaultLimits_i16(value: i16, con
 pub unsafe fn saturated_cast_impl_u32_SaturationDefaultLimits_f64(value: f64, constraint: RangeCheck) -> u32 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             rt::f64_to_u32(value)
@@ -279,6 +284,7 @@ pub unsafe fn saturated_cast_impl_u32_SaturationDefaultLimits_f64(value: f64, co
 pub unsafe fn saturated_cast_impl_u16_SaturationDefaultLimits_i32(value: i32, constraint: RangeCheck) -> u16 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value as u16
@@ -371,10 +377,10 @@ impl internal_SaturateFastOp_baa83<u16, i32> {
     }
 }
 
-// saturated_cast<> is analogous to static_cast<> for numeric types, except
-// that the specified numeric conversion will saturate by default rather than
-// overflow or underflow, and NaN assignment to an integral will return 0.
-// All boundary condition behaviors can be overridden with a custom handler.
+/// saturated_cast<> is analogous to static_cast<> for numeric types, except
+/// that the specified numeric conversion will saturate by default rather than
+/// overflow or underflow, and NaN assignment to an integral will return 0.
+/// All boundary condition behaviors can be overridden with a custom handler.
 #[inline]
 pub unsafe fn saturated_cast_i16_SaturationDefaultLimits_i32(value: i32) -> i16 {
     let underlying_value = value;

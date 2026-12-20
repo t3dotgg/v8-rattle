@@ -42,17 +42,17 @@ impl TimezoneCache {
     pub unsafe fn new() -> Self { Self { vptr: &raw const TimezoneCache_VTABLE.0.0.slots as *const rt::Table } }
 }
 
-// *
-// Time zone redetection indicator for Clear function.
-//
-// kSkip indicates host time zone doesn't have to be redetected.
-// kRedetect indicates host time zone should be redetected, and used to set
-// the default time zone.
-//
-// The host time zone detection may require file system access or similar
-// operations unlikely to be available inside a sandbox. If v8 is run inside a
-// sandbox, the host time zone has to be detected outside the sandbox
-// separately.
+/// *
+/// Time zone redetection indicator for Clear function.
+///
+/// kSkip indicates host time zone doesn't have to be redetected.
+/// kRedetect indicates host time zone should be redetected, and used to set
+/// the default time zone.
+///
+/// The host time zone detection may require file system access or similar
+/// operations unlikely to be available inside a sandbox. If v8 is run inside a
+/// sandbox, the host time zone has to be detected outside the sandbox
+/// separately.
 pub type TimezoneCache_TimeZoneDetection = i32;
 pub mod timezone_cache_time_zone_detection {
     pub const kSkip: i32 = 0;
@@ -60,7 +60,7 @@ pub mod timezone_cache_time_zone_detection {
 }
 
 impl TimezoneCache {
-    // Called when tearing down the isolate
+    /// Called when tearing down the isolate
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }

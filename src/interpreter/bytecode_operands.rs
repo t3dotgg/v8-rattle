@@ -99,9 +99,9 @@ pub mod operand_scale {
     pub const kLast: u8 = kQuadruple;
 }
 
-// Enumeration of the size classes of operand types used by
-// bytecodes. Code relies on being able to cast values to integer
-// types to get the size in bytes.
+/// Enumeration of the size classes of operand types used by
+/// bytecodes. Code relies on being able to cast values to integer
+/// types to get the size in bytes.
 pub type OperandSize = u8;
 pub mod operand_size {
     pub const kNone: u8 = 0;
@@ -120,7 +120,7 @@ pub mod operand_type_info {
     pub const kFixedUnsignedShort: u8 = 4;
 }
 
-// Enumeration of operand types used by bytecodes.
+/// Enumeration of operand types used by bytecodes.
 pub type OperandType = u8;
 pub mod operand_type {
     pub const kNone: u8 = 0;
@@ -146,6 +146,8 @@ pub mod operand_type {
     pub const kRegOutPair: u8 = 20;
     pub const kRegOutTriple: u8 = 21;
     pub const kRegInOut: u8 = 22;
+    /// The COUNT_OPERAND macro will turn this into kLast = -1 +1 +1... which will
+    /// evaluate to the same value as the last operand.
     pub const kLast: u8 = 22;
 }
 
@@ -174,40 +176,42 @@ pub struct BytecodeOperands {
 }
 
 impl BytecodeOperands {
-    // The total number of bytecode operand types used.
+    /// The total number of bytecode operand types used.
     pub const kOperandTypeCount: i32 = operand_type::kLast as i32 + 1;
+
+    // The total number of bytecode operand scales used.
 
     pub const kOperandScaleCount: i32 = 3;
 
     #[inline]
     pub unsafe fn OperandScaleAsIndex(operand_scale: OperandScale) -> i32 { operand_scale as i32 >> 1 }
 
-    // Returns true if |implicit_register_use| reads the
-    // accumulator.
+    /// Returns true if |implicit_register_use| reads the
+    /// accumulator.
     #[inline]
     pub unsafe fn ReadsAccumulator(implicit_register_use: ImplicitRegisterUse) -> bool {
         op_and(implicit_register_use, implicit_register_use::kReadAccumulator)
             == implicit_register_use::kReadAccumulator
     }
 
-    // Returns true if |implicit_register_use| writes the
-    // accumulator.
+    /// Returns true if |implicit_register_use| writes the
+    /// accumulator.
     #[inline]
     pub unsafe fn WritesAccumulator(implicit_register_use: ImplicitRegisterUse) -> bool {
         op_and(implicit_register_use, implicit_register_use::kWriteAccumulator)
             == implicit_register_use::kWriteAccumulator
     }
 
-    // Returns true if |implicit_register_use| clobbers the
-    // accumulator.
+    /// Returns true if |implicit_register_use| clobbers the
+    /// accumulator.
     #[inline]
     pub unsafe fn ClobbersAccumulator(implicit_register_use: ImplicitRegisterUse) -> bool {
         op_and(implicit_register_use, implicit_register_use::kClobberAccumulator)
             == implicit_register_use::kClobberAccumulator
     }
 
-    // Returns true if |implicit_register_use| writes or clobbers the
-    // accumulator.
+    /// Returns true if |implicit_register_use| writes or clobbers the
+    /// accumulator.
     #[inline]
     pub unsafe fn WritesOrClobbersAccumulator(implicit_register_use: ImplicitRegisterUse) -> bool {
         op_and(
@@ -216,21 +220,21 @@ impl BytecodeOperands {
         ) != implicit_register_use::kNone
     }
 
-    // Returns true if |implicit_register_use| writes to a
-    // register not specified by an operand.
+    /// Returns true if |implicit_register_use| writes to a
+    /// register not specified by an operand.
     #[inline]
     pub unsafe fn WritesImplicitRegister(implicit_register_use: ImplicitRegisterUse) -> bool {
         op_and(implicit_register_use, implicit_register_use::kWriteShortStar) == implicit_register_use::kWriteShortStar
     }
 
-    // Returns true if |operand_type| is a scalable signed byte.
+    /// Returns true if |operand_type| is a scalable signed byte.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn IsScalableSignedByte(operand_type: OperandType) -> bool {
         base_IsInRange_T_T_T_20_971a3(operand_type, operand_type::kImm, operand_type::kRegInOut)
     }
 
-    // Returns true if |operand_type| is a scalable unsigned byte.
+    /// Returns true if |operand_type| is a scalable unsigned byte.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn IsScalableUnsignedByte(operand_type: OperandType) -> bool {

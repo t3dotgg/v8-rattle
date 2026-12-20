@@ -17,20 +17,20 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/raw_hash_set_resize_impl.h
 
-// Encoding for probed elements used for smaller tables.
-// Data is encoded into single integer.
-// Storage format for 4 bytes:
-// - 7 bits for h2
-// - 12 bits for source_offset
-// - 13 bits for h1
-// Storage format for 8 bytes:
-// - 7 bits for h2
-// - 28 bits for source_offset
-// - 29 bits for h1
-// Storage format for 16 bytes:
-// - 7 bits for h2
-// - 57 bits for source_offset
-// - 58 bits for h1
+/// Encoding for probed elements used for smaller tables.
+/// Data is encoded into single integer.
+/// Storage format for 4 bytes:
+/// - 7 bits for h2
+/// - 12 bits for source_offset
+/// - 13 bits for h1
+/// Storage format for 8 bytes:
+/// - 7 bits for h2
+/// - 28 bits for source_offset
+/// - 29 bits for h1
+/// Storage format for 16 bytes:
+/// - 7 bits for h2
+/// - 57 bits for source_offset
+/// - 58 bits for h1
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProbedItem4Bytes {
@@ -115,7 +115,7 @@ impl ProbedItem4Bytes {
 
     pub const kMaxOldBits: u32 = ((32 - Self::kH2Bits as usize) / 2) as u32;
 
-    // We always have one bit more for h1.
+    /// We always have one bit more for h1.
     pub const kMaxNewBits: u32 = Self::kMaxOldBits + 1;
 
     pub const kMaxNewCapacity: u32 = (1 << Self::kMaxNewBits) - 1;

@@ -40,6 +40,10 @@ use crate::src::objects::tagged_field::TaggedMember_FixedArray;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl TemplateObjectDescription {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -130,7 +134,6 @@ pub unsafe fn CachedTemplateMatches(
 }
 
 impl TemplateObjectDescription {
-    // static
     pub unsafe fn GetTemplateObject(
         isolate: *mut Isolate,
         native_context: DirectHandle<NativeContext>,
@@ -266,6 +269,8 @@ impl TemplateObjectDescription {
                 template_weakmap.internal_op_deref_const_a21ff().base,
             );
         }
+        // Check that the list is in the appropriate location on the weakmap, and
+        // that the appropriate entry is in the right location in this list.
         template_object
     }
 }

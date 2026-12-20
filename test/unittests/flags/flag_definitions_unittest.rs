@@ -1920,6 +1920,9 @@ impl FlagDefinitionsTest_FlagsJitlessImplications_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         if (*v8_flags.p()).jitless.to_bool() {
+            // Double-check implications work as expected. Our implication system is
+            // fairly primitive and can break easily depending on the implication
+            // definition order in flag-definitions.h.
             rt::check!(!(*v8_flags.p()).turbofan.to_bool(), V8_Fatal, c"!v8_flags.turbofan");
             rt::check!(!(*v8_flags.p()).maglev.to_bool(), V8_Fatal, c"!v8_flags.maglev");
             rt::check!(!(*v8_flags.p()).sparkplug.to_bool(), V8_Fatal, c"!v8_flags.sparkplug");
@@ -2029,6 +2032,9 @@ impl FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplications_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         if (*v8_flags.p()).disable_optimizing_compilers.to_bool() {
+            // Double-check implications work as expected. Our implication system is
+            // fairly primitive and can break easily depending on the implication
+            // definition order in flag-definitions.h.
             rt::check!(!(*v8_flags.p()).turbofan.to_bool(), V8_Fatal, c"!v8_flags.turbofan");
             rt::check!(!(*v8_flags.p()).turboshaft.to_bool(), V8_Fatal, c"!v8_flags.turboshaft");
             rt::check!(!(*v8_flags.p()).maglev.to_bool(), V8_Fatal, c"!v8_flags.maglev");
@@ -2138,6 +2144,8 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
+        // Before freezing, we can arbitrarily change values.
+        // Initial (default) value.
         let _cmp = CmpEQImpl_i32_FlagValue_i32_ref(13, (*v8_flags.p()).testing_int_flag);
         rt::check!(_cmp, V8_Fatal, c"13 == v8_flags.testing_int_flag");
         FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).testing_int_flag, 27);
@@ -2153,6 +2161,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
         // Now freeze flags. Accesses via the API and via the direct pointer should
         // both crash.
         FlagList::FreezeFlags();
+        // Accessing via the API fails with a CHECK.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2275,6 +2284,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
             }
             break;
         }
+        // Writing to the memory directly results in a segfault.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2336,6 +2346,7 @@ impl FlagDefinitionsTest_FreezeFlags_Test {
             }
             break;
         }
+        // We can still read the old value.
         let _cmp = CmpEQImpl_i32_FlagValue_i32_ref(42, (*v8_flags.p()).testing_int_flag);
         rt::check!(_cmp, V8_Fatal, c"42 == v8_flags.testing_int_flag");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(42, *direct_testing_int_ptr);
@@ -2471,6 +2482,8 @@ impl ExperimentalFlagImplicationTest {
     pub unsafe fn dtor(this: *mut Self) { TestWithParam_FlagAndName::dtor(this as *mut TestWithParam_FlagAndName); }
 }
 
+/// Check that no experimental feature is enabled; this is executed for different
+/// {FlagAndName} combinations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
@@ -2532,6 +2545,8 @@ pub static ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test_VTABL
 impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Check that no experimental feature is enabled; this is executed for different
+        // {FlagAndName} combinations.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -2567,6 +2582,8 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
         (*this).base.base.base_WithParamInterface_FlagAndName.vptr =
             &raw const ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test_VTABLE.0.1.slots
                 as *const rt::Table;
+        // Check that no experimental feature is enabled; this is executed for different
+        // {FlagAndName} combinations.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2636,6 +2653,8 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
     }
 }
 
+/// Check that --test-only-unsafe is not enabled by default or implied by any of
+/// the tested {FlagAndName} combinations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
@@ -2697,6 +2716,8 @@ pub static ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_VTABLE: rt:
 impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Check that --test-only-unsafe is not enabled by default or implied by any of
+        // the tested {FlagAndName} combinations.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -2730,6 +2751,8 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
             &raw const ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base.base_WithParamInterface_FlagAndName.vptr =
             &raw const ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test_VTABLE.0.1.slots as *const rt::Table;
+        // Check that --test-only-unsafe is not enabled by default or implied by any of
+        // the tested {FlagAndName} combinations.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2798,9 +2821,10 @@ pub unsafe fn FlagNameToTestName(ret: *mut string, info: TestParamInfo<FlagAndNa
     string::ctor_0(ret, info.param.test_name, rt::zeroed!(allocator<i8>));
 }
 
-// MVSC does not like an "#if" inside of a macro, hence define this list outside
-// of INSTANTIATE_TEST_SUITE_P.
+/// MVSC does not like an "#if" inside of a macro, hence define this list outside
+/// of INSTANTIATE_TEST_SUITE_P.
 pub unsafe fn GetFlagImplicationTestVariants() -> internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c> {
+    // V8_ENABLE_WEBASSEMBLY
     Values_FlagAndName_81f8(
         FlagAndName {
             value: std::ptr::null_mut::<FlagValue<bool>>(),
@@ -4136,6 +4160,7 @@ impl FlagDefinitionsTest_FlagValueSetChecksContradictions_Test {
             FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).testing_bool_flag, true);
             // Setting the same boolean value again is allowed.
             FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).testing_bool_flag, true);
+            // Setting a contradictory boolean value fails.
             loop {
                 if jump == 0 && AlwaysTrue() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();

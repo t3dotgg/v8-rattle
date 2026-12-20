@@ -24,7 +24,7 @@ pub struct FinalizerTraitImpl<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-// Dispatch to custom FinalizeGarbageCollectedObject().
+/// Dispatch to custom FinalizeGarbageCollectedObject().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FinalizerTraitImpl_Custom<T> {
@@ -32,7 +32,7 @@ pub struct FinalizerTraitImpl_Custom<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-// Dispatch to regular destructor.
+/// Dispatch to regular destructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FinalizerTraitImpl_Destructor<T> {
@@ -172,8 +172,8 @@ impl FinalizerTraitImpl<TaskInfo> {
     }
 }
 
-// The FinalizerTrait is used to determine if a type requires finalization and
-// what finalization means.
+/// The FinalizerTrait is used to determine if a type requires finalization and
+/// what finalization means.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FinalizerTrait<T> {

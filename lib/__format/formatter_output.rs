@@ -58,9 +58,9 @@ pub unsafe fn __padding_size(__size: usize, __width: usize, __align: __alignment
     __libcpp_unreachable()
 }
 
-// Copy wrapper.
-//
-// This uses a "mass output function" of __format::__output_buffer when possible.
+/// Copy wrapper.
+///
+/// This uses a "mass output function" of __format::__output_buffer when possible.
 pub unsafe fn __copy_i8_i8_e29f(
     __str: basic_string_view<i8, char_traits_i8>,
     __out_it: back_insert_iterator<__output_buffer_i8>,
@@ -109,9 +109,9 @@ pub unsafe fn __copy_3594(
     __copy_i8_i8_e29f(basic_string_view::<i8, char_traits_i8>::new_T(to_address::<*mut i8>(__first), __n), __out_it)
 }
 
-// Transform wrapper.
-//
-// This uses a "mass output function" of __format::__output_buffer when possible.
+/// Transform wrapper.
+///
+/// This uses a "mass output function" of __format::__output_buffer when possible.
 pub unsafe fn __transform_949d(
     __first: __wrap_iter<*mut i8>,
     __last: __wrap_iter<*mut i8>,
@@ -122,9 +122,9 @@ pub unsafe fn __transform_949d(
     __out_it
 }
 
-// Fill wrapper.
-//
-// This uses a "mass output function" of __format::__output_buffer when possible.
+/// Fill wrapper.
+///
+/// This uses a "mass output function" of __format::__output_buffer when possible.
 pub unsafe fn __fill_i8_6e8a(
     __out_it: back_insert_iterator<__output_buffer_i8>,
     __n: usize,
@@ -150,27 +150,27 @@ pub unsafe fn __fill_i8_4a1f(
     __out_it
 }
 
-// Writes the input to the output with the required padding.
-//
-// Since the output column width is specified the function can be used for
-// ASCII and Unicode output.
-//
-// \pre \a __size <= \a __width. Using this function when this pre-condition
-//      doesn't hold incurs an unwanted overhead.
-//
-// \param __str       The string to write.
-// \param __out_it    The output iterator to write to.
-// \param __specs     The parsed formatting specifications.
-// \param __size      The (estimated) output column width. When the elements
-//                    to be written are ASCII the following condition holds
-//                    \a __size == \a __last - \a __first.
-//
-// \returns           An iterator pointing beyond the last element written.
-//
-// \note The type of the elements in range [\a __first, \a __last) can differ
-// from the type of \a __specs. Integer output uses \c std::to_chars for its
-// conversion, which means the [\a __first, \a __last) always contains elements
-// of the type \c char.
+/// Writes the input to the output with the required padding.
+///
+/// Since the output column width is specified the function can be used for
+/// ASCII and Unicode output.
+///
+/// \pre \a __size <= \a __width. Using this function when this pre-condition
+///      doesn't hold incurs an unwanted overhead.
+///
+/// \param __str       The string to write.
+/// \param __out_it    The output iterator to write to.
+/// \param __specs     The parsed formatting specifications.
+/// \param __size      The (estimated) output column width. When the elements
+///                    to be written are ASCII the following condition holds
+///                    \a __size == \a __last - \a __first.
+///
+/// \returns           An iterator pointing beyond the last element written.
+///
+/// \note The type of the elements in range [\a __first, \a __last) can differ
+/// from the type of \a __specs. Integer output uses \c std::to_chars for its
+/// conversion, which means the [\a __first, \a __last) always contains elements
+/// of the type \c char.
 pub unsafe fn __write_i8_i8_bcd0(
     __str: basic_string_view<i8, char_traits_i8>,
     mut __out_it: back_insert_iterator<__output_buffer_i8>,
@@ -274,9 +274,9 @@ pub unsafe fn __write_cec5(
     __write_i8_i8_bcd0(basic_string_view::<i8, char_traits_i8>::new_e39a(__first, __last), __out_it, __specs, __size)
 }
 
-// \overload
-//
-// Calls the function above where \a __size = \a __last - \a __first.
+/// \overload
+///
+/// Calls the function above where \a __size = \a __last - \a __first.
 pub unsafe fn __write_i8_ptr_i8_3f3f(
     __first: *mut i8,
     __last: *mut i8,
@@ -379,11 +379,11 @@ pub unsafe fn __write_transformed_ce29(
     __fill_i8_4a1f(__out_it, padding.__after_, __specs.__fill_)
 }
 
-// Writes a string using format's width estimation algorithm.
-//
-// \pre !__specs.__has_precision()
-//
-// \note When \c _LIBCPP_HAS_UNICODE is false the function assumes the input is ASCII.
+/// Writes a string using format's width estimation algorithm.
+///
+/// \pre !__specs.__has_precision()
+///
+/// \note When \c _LIBCPP_HAS_UNICODE is false the function assumes the input is ASCII.
 pub unsafe fn __write_string_no_precision_i8_0db9(
     __str: basic_string_view<i8, char_traits_i8>,
     __out_it: back_insert_iterator<__output_buffer_i8>,

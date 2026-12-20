@@ -299,9 +299,9 @@ impl ScopedLoggerInitializer {
         rt::check!(exists, V8_Fatal, c"exists");
     }
 
-    // Searches |log_| for a line which contains all the strings in |search_terms|
-    // as substrings, starting from the index |start|, and returns the index of
-    // the found line. Returns std::string::npos if no line is found.
+    /// Searches |log_| for a line which contains all the strings in |search_terms|
+    /// as substrings, starting from the index |start|, and returns the index of
+    /// the found line. Returns std::string::npos if no line is found.
     #[inline]
     pub unsafe fn IndexOfLine(this: *mut Self, search_terms: *const vector_string, start: usize) -> usize {
         let mut i = start;
@@ -326,8 +326,8 @@ impl ScopedLoggerInitializer {
         Self::IndexOfLine(this, search_terms, start) != usize::MAX
     }
 
-    // Calls IndexOfLine for each set of substring terms in
-    // |all_line_search_terms|, in order. Returns true if they're all found.
+    /// Calls IndexOfLine for each set of substring terms in
+    /// |all_line_search_terms|, in order. Returns true if they're all found.
     #[inline]
     pub unsafe fn ContainsLinesInOrder(
         this: *mut Self,
@@ -365,7 +365,7 @@ impl ScopedLoggerInitializer {
                 }
                 return false;
             }
-            start = next.wrapping_add(1);
+            start = next.wrapping_add(1); // Skip the found line.
         }
         true
     }
@@ -392,8 +392,7 @@ impl ScopedLoggerInitializer {
                     t_1.p(),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_3 = t_2.p() as *mut string;
-                            string::__Cr_ctor_string_ref_366d5(a_3, search_term);
+                            string::__Cr_ctor_string_ref_366d5(t_2.p() as *mut string, search_term);
                             t_2.live()
                         } as *const string,
                         __size_: 1,
@@ -413,7 +412,7 @@ impl ScopedLoggerInitializer {
             rt::local!(columns, vector_string);
             Split(columns, current_line, b',' as i8);
             let _columns = rt::guard(columns);
-            current = current.wrapping_add(1);
+            current = current.wrapping_add(1); // Skip the found line.
             // TODO(crbug.com/v8/8084): These two continue lines should really be
             // errors. But on Windows the log is sometimes mysteriously cut off at the
             // end. If the cut-off point happens to fall in the address field, the
@@ -621,6 +620,10 @@ impl TestCodeEventHandler {
         core::mem::forget(_name);
     }
 }
+
+// Test for issue http://crbug.com/23768 in Chromium.
+// Heap can contain scripts with already disposed external sources.
+// We need to verify that LogCompiledFunctions doesn't crash on them.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1541,6 +1544,8 @@ impl LogTest_LogVersion_Test {
     pub unsafe fn dtor(this: *mut Self) { LogTest::dtor(this as *mut LogTest); }
 }
 
+/// https://crbug.com/539892
+/// CodeCreateEvents with really large names should not crash.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogTest_Issue539892_Test {
@@ -1580,6 +1585,8 @@ impl LogTest_Issue539892_Test {
     pub unsafe fn ctor(this: *mut Self) {
         LogTest::ctor(this as *mut LogTest);
         *(this as *mut *const rt::Table) = &raw const LogTest_Issue539892_Test_VTABLE.0.0.slots as *const rt::Table;
+        // https://crbug.com/539892
+        // CodeCreateEvents with really large names should not crash.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1779,6 +1786,7 @@ impl LogAllTest_LogAll_Test {
                 source_text,
             );
             ScopedLoggerInitializer::StopLogging(logger);
+            // We should find at least one code-creation even for testAddFn();
             rt::check!(
                 !{
                     rt::temp!(t_2, [string; 2]);
@@ -2409,6 +2417,8 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
                 if has_cache {
                     ScopedLoggerInitializer::StopLogging(logger);
                     ScopedLoggerInitializer::PrintLog(logger);
+                    // Function is logged twice: once as interpreted, and once as the
+                    // interpreter entry trampoline builtin.
                     rt::check!(
                         !{
                             rt::temp!(t_5, [string; 2]);
@@ -2689,6 +2699,7 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 V8_Fatal,
                 c"code_event_handler.CountLines(\"Function\", \"testLogEventListenerBeforeStart\") == 0"
             );
+            // We no longer log LazyCompile.
             let _cmp: bool = {
                 rt::temp!(t_3, string);
                 rt::temp!(t_4, string);
@@ -2754,6 +2765,7 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 V8_Fatal,
                 c"code_event_handler.CountLines(\"Function\", \"testLogEventListenerAfterStart\") >= 1"
             );
+            // We no longer log LazyCompile.
             let _cmp: bool = {
                 rt::temp!(t_9, string);
                 rt::temp!(t_10, string);
@@ -2973,6 +2985,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
         );
         let isolate1 = Isolate::New(create_params);
         let cache: *mut ScriptCompiler_CachedData = {
+            // Test that we emit the correct code events from eagerly compiling.
             let _scope = rt::scoped(HandleScope::new(isolate1));
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate1));
             let context = Context::New(
@@ -3056,6 +3069,7 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
         Isolate::Dispose(isolate1);
         let isolate2 = Isolate::New(create_params);
         {
+            // Test that we emit the correct code events from deserialization.
             let _scope_2 = rt::scoped(HandleScope::new(isolate2));
             let _isolate_scope_2 = rt::scoped(Isolate_Scope::new(isolate2));
             let context = Context::New(
@@ -3576,6 +3590,7 @@ impl LogMapsTest_TraceMaps_Test {
                 source_text,
             );
             ScopedLoggerInitializer::StopLogging(logger);
+            // Mostly superficial checks.
             rt::check!(
                 !{
                     rt::temp!(t_2, [string; 2]);
@@ -3697,8 +3712,8 @@ impl LogMapsTest_TraceMaps_Test {
     pub unsafe fn dtor(this: *mut Self) { LogMapsTest::dtor(this as *mut LogMapsTest); }
 }
 
-// Ensure that all Maps found on the heap have a single corresponding map-create
-// and map-details entry in the v8.log.
+/// Ensure that all Maps found on the heap have a single corresponding map-create
+/// and map-details entry in the v8.log.
 pub unsafe fn ValidateMapDetailsLogging(isolate: *mut Isolate, logger: *mut ScopedLoggerInitializer) {
     // map-create might have duplicates if a Map address is reused after a gc.
     let mut map_create_addresses = rt::room!(unordered_set_usize);
@@ -4390,8 +4405,11 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                 rt::temp!(t_15, [string; 1]);
                 rt::temp!(t_1, [vector_string; 7]);
                 let a_2 = t_1.p() as *mut vector_string;
-                let a_4 = t_3.p() as *mut string;
-                string::ctor_0(a_4, c"timer-event-start,default,".as_ptr(), rt::zeroed!(allocator<i8>));
+                string::ctor_0(
+                    t_3.p() as *mut string,
+                    c"timer-event-start,default,".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2,
                     initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 1 },
@@ -4400,8 +4418,11 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                     a_2.add(1),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_6 = t_5.p() as *mut string;
-                            string::ctor_0(a_6, c"timer-event-end,default,".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_5.p() as *mut string,
+                                c"timer-event-end,default,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_5.live()
                         } as *const string,
                         __size_: 1,
@@ -4411,8 +4432,11 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                     a_2.add(2),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_8 = t_7.p() as *mut string;
-                            string::ctor_0(a_8, c"timer-event,default,".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_7.p() as *mut string,
+                                c"timer-event,default,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_7.live()
                         } as *const string,
                         __size_: 1,
@@ -4422,9 +4446,8 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                     a_2.add(3),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_10 = t_9.p() as *mut string;
                             string::ctor_0(
-                                a_10,
+                                t_9.p() as *mut string,
                                 c"timer-event-start,timerEvent1,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -4437,8 +4460,11 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                     a_2.add(4),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_12 = t_11.p() as *mut string;
-                            string::ctor_0(a_12, c"timer-event-end,timerEvent1,".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_11.p() as *mut string,
+                                c"timer-event-end,timerEvent1,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_11.live()
                         } as *const string,
                         __size_: 1,
@@ -4448,8 +4474,11 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                     a_2.add(5),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_14 = t_13.p() as *mut string;
-                            string::ctor_0(a_14, c"timer-event,timerEvent2,".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_13.p() as *mut string,
+                                c"timer-event,timerEvent2,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_13.live()
                         } as *const string,
                         __size_: 1,
@@ -4459,8 +4488,11 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
                     a_2.add(6),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_16 = t_15.p() as *mut string;
-                            string::ctor_0(a_16, c"timer-event,timerEvent3,".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_15.p() as *mut string,
+                                c"timer-event,timerEvent3,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_15.live()
                         } as *const string,
                         __size_: 1,
@@ -4649,6 +4681,18 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
             );
             ScopedLoggerInitializer::StopLogging(logger);
             // TODO(cbruni): Reimplement first-execution logging if needed.
+            // Create a new script
+            // Step 1: parsing top-level script, preparsing functions
+            // Missing name for preparsing lazyInnerFunction
+            // {"function,preparse-", nullptr},
+            // Missing name for inner preparsing of Foo.foo
+            // {"function,preparse-", nullptr},
+            // Missing name for top-level script.
+            // Step 2: compiling top-level script and eager functions
+            // - Compiling script without name.
+            // Step 3: start executing script
+            // Step 4. - lazy parse, lazy compiling and execute skipped functions
+            //         - execute eager functions.
             rt::local!(lines, vector_vector_string);
             {
                 rt::temp!(t_3, [string; 1]);
@@ -4670,8 +4714,7 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
                 rt::temp!(t_35, [string; 2]);
                 rt::temp!(t_1, [vector_string; 17]);
                 let a_2 = t_1.p() as *mut vector_string;
-                let a_4 = t_3.p() as *mut string;
-                string::ctor_0(a_4, c"script,create".as_ptr(), rt::zeroed!(allocator<i8>));
+                string::ctor_0(t_3.p() as *mut string, c"script,create".as_ptr(), rt::zeroed!(allocator<i8>));
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2,
                     initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 1 },
@@ -4680,8 +4723,11 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
                     a_2.add(1),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_6 = t_5.p() as *mut string;
-                            string::ctor_0(a_6, c"script-details".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_5.p() as *mut string,
+                                c"script-details".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_5.live()
                         } as *const string,
                         __size_: 1,
@@ -4743,8 +4789,11 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
                     a_2.add(6),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_16 = t_15.p() as *mut string;
-                            string::ctor_0(a_16, c"function,parse-script,".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_15.p() as *mut string,
+                                c"function,parse-script,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_15.live()
                         } as *const string,
                         __size_: 1,
@@ -4754,8 +4803,11 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
                     a_2.add(7),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_18 = t_17.p() as *mut string;
-                            string::ctor_0(a_18, c"function,interpreter,".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(
+                                t_17.p() as *mut string,
+                                c"function,interpreter,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_17.live()
                         } as *const string,
                         __size_: 1,

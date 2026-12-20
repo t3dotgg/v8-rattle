@@ -30,6 +30,9 @@ use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, Tagged
 use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_FixedDoubleArray_f64;
 
 impl AllocationBuilder {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Primitive allocation of static size.
     #[inline]
     pub unsafe fn Allocate(this: *mut Self, size: i32, allocation: AllocationType, type_: Type) {
         let _cmp = CmpGTImpl_i32_i32(size, 0);
@@ -49,6 +52,7 @@ impl AllocationBuilder {
         (*this).effect_ = (*this).allocation_;
     }
 
+    /// Compound allocation of a context.
     #[inline]
     pub unsafe fn AllocateContext(this: *mut Self, variadic_part_length: i32, map: MapRef) {
         let size = Context::SizeFor(variadic_part_length);
@@ -65,6 +69,7 @@ impl AllocationBuilder {
         );
     }
 
+    /// Compound allocation of a FixedArray.
     #[inline]
     pub unsafe fn CanAllocateArray(this: *mut Self, length: i32, map: MapRef, allocation: AllocationType) -> bool {
         let size: i32 = if MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE {
@@ -75,7 +80,7 @@ impl AllocationBuilder {
         size <= Heap::MaxRegularHeapObjectSize(Isolate::heap(Self::isolate(this)), allocation)
     }
 
-    // Compound allocation of a FixedArray.
+    /// Compound allocation of a FixedArray.
     #[inline]
     pub unsafe fn AllocateArray(this: *mut Self, length: i32, map: MapRef, allocation: AllocationType) {
         let size: i32 = if MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE {
@@ -96,6 +101,7 @@ impl AllocationBuilder {
         );
     }
 
+    /// Compound allocation of a SloppyArgumentsElements
     #[inline]
     pub unsafe fn CanAllocateSloppyArgumentElements(
         this: *mut Self,
@@ -129,9 +135,9 @@ impl AllocationBuilder {
     }
 }
 
-// A helper class to construct inline allocations on the simplified operator
-// level. This keeps track of the effect chain for initial stores on a newly
-// allocated object and also provides helpers for commonly allocated objects.
+/// A helper class to construct inline allocations on the simplified operator
+/// level. This keeps track of the effect chain for initial stores on a newly
+/// allocated object and also provides helpers for commonly allocated objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationBuilder {
@@ -154,7 +160,7 @@ impl AllocationBuilder {
         }
     }
 
-    // Primitive store into a field.
+    /// Primitive store into a field.
     #[inline]
     pub unsafe fn Store(this: *mut Self, access: *const FieldAccess, value: *mut Node) {
         (*this).effect_ = TFGraph::NewNode_Node_ptr_7d0a(
@@ -167,7 +173,7 @@ impl AllocationBuilder {
         );
     }
 
-    // Primitive store into an element.
+    /// Primitive store into an element.
     #[inline]
     pub unsafe fn Store_ElementAccess_ref(
         this: *mut Self,
@@ -186,7 +192,7 @@ impl AllocationBuilder {
         );
     }
 
-    // Compound store of a constant into a field.
+    /// Compound store of a constant into a field.
     #[inline]
     pub unsafe fn Store_ObjectRef(this: *mut Self, access: *const FieldAccess, value: ObjectRef) {
         if (*access).machine_type.op_eq(MachineType::TrustedPointer()) {

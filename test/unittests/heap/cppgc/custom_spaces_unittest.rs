@@ -1199,6 +1199,8 @@ impl TestWithHeapWithCustomSpaces_SweepCustomSpace_Test {
     }
 }
 
+// Test custom space compactability.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompactableCustomSpace {

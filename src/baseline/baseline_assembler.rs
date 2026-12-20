@@ -29,6 +29,8 @@ use crate::src::runtime::runtime::Runtime_FunctionId;
 use rt::offset_of;
 
 impl BaselineAssembler {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn GetCode(this: *mut Self, isolate: *mut LocalIsolate, desc: *mut CodeDesc) {
         Assembler::GetCode_LocalIsolate_ptr_CodeDesc_ptr((*this).masm_ as *mut Assembler, isolate, desc);
@@ -62,11 +64,13 @@ impl BaselineAssembler {
 
     #[inline]
     pub unsafe fn CallBuiltin(this: *mut Self, builtin: Builtin) {
+        // BaselineAssemblerOptions defines how builtin calls are generated.
         MacroAssembler::CallBuiltin((*this).masm_, builtin);
     }
 
     #[inline]
     pub unsafe fn TailCallBuiltin(this: *mut Self, builtin: Builtin) {
+        // BaselineAssemblerOptions defines how builtin tail calls are generated.
         MacroAssembler::TailCallBuiltin((*this).masm_, builtin);
     }
 
@@ -191,6 +195,7 @@ impl BaselineAssembler {
         Self::StoreRegister(this, Register::current_context(), context);
     }
 
+    /// Register operands.
     #[inline]
     pub unsafe fn LoadRegister(
         this: *mut Self,
@@ -244,8 +249,8 @@ impl BaselineAssembler {
     }
 }
 
-// By default, the output register may be compressed on 64-bit architectures
-// that support pointer compression.
+/// By default, the output register may be compressed on 64-bit architectures
+/// that support pointer compression.
 pub type BaselineAssembler_CompressionMode = i32;
 pub mod baseline_assembler_compression_mode {
     pub const kDefault: i32 = 0;

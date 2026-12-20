@@ -87,6 +87,10 @@ impl SharedArrayBufferBuiltinsAssembler {
             shift,
         );
         if shift != 0 {
+            // If the ElementsKind is concurrently modified between the bound check
+            // and the store, we might write outside of the sandbox. To prevent this
+            // ElementsKind switcheroo, mask the offset such that it is at most
+            // kMaxSafeBufferSizeForSandbox.
             rt::local!(offset_var, TypedCodeAssemblerVariable<WordT>);
             TypedCodeAssemblerVariable::<WordT>::ctor_T::<{ PhiMachineRepresentationOf_WordT }>(
                 offset_var,
@@ -131,7 +135,7 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeAssembler::Unsigned(&raw mut (*this).base.base_CodeAssembler, offset)
     }
 
-    // https://tc39.es/ecma262/#sec-validateintegertypedarray
+    /// https://tc39.es/ecma262/#sec-validateintegertypedarray
     pub unsafe fn ValidateIntegerTypedArray(
         this: *mut Self,
         maybe_array: TNode<Object>,
@@ -151,6 +155,9 @@ impl SharedArrayBufferBuiltinsAssembler {
         rt::local!(invalid, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(invalid, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _invalid = rt::guard(invalid);
+        // The logic of TypedArrayBuiltinsAssembler::ValidateTypedArrayBuffer is
+        // inlined to avoid duplicate error branches.
+
         // Fail if it is not a heap object.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -184,6 +191,8 @@ impl SharedArrayBufferBuiltinsAssembler {
             maybe_array,
             rt::EMPTY.as_ptr(),
         ));
+        // Fail if the array's JSArrayBuffer is detached / out of bounds / immutable.
+
         rt::local!(ok, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(ok, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _ok = rt::guard(ok);
@@ -195,7 +204,11 @@ impl SharedArrayBufferBuiltinsAssembler {
             fail,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, ok);
+        // Fail if the array's element type is float16, float32, float64 or clamped.
+
         // clang-format off
+        // clang-format on
+
         let elements_kind = CodeStubAssembler::GetNonRabGsabElementsKind(
             this as *mut CodeStubAssembler,
             CodeStubAssembler::LoadMapElementsKind(this as *mut CodeStubAssembler, map),
@@ -242,8 +255,8 @@ impl SharedArrayBufferBuiltinsAssembler {
         );
     }
 
-    // https://tc39.es/ecma262/#sec-validateatomicaccess
-    // ValidateAtomicAccess( taRecord, requestIndex )
+    /// https://tc39.es/ecma262/#sec-validateatomicaccess
+    /// ValidateAtomicAccess( taRecord, requestIndex )
     pub unsafe fn ValidateAtomicAccess(
         this: *mut Self,
         array: TNode<JSTypedArray>,
@@ -308,11 +321,14 @@ impl SharedArrayBufferBuiltinsAssembler {
             __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
+        // Steps 5-7 compute byteIndexInBuffer. We return accessIndex and compute the
+        // offset at the operation site.
+        // 8. Return accessIndex.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
         index_uintptr
     }
 
-    // https://tc39.es/ecma262/#sec-revalidateatomicaccess
+    /// https://tc39.es/ecma262/#sec-revalidateatomicaccess
     pub unsafe fn RevalidateAtomicAccess(
         this: *mut Self,
         array: TNode<JSTypedArray>,
@@ -362,6 +378,8 @@ impl SharedArrayBufferBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
     }
 
+    /// Create a BigInt from the result of a 64-bit atomic operation, using
+    /// projections on 32-bit platforms.
     pub unsafe fn BigIntFromSigned64(this: *mut Self, signed64: TNode<IntPtrT>) -> TNode<BigInt> {
         CodeStubAssembler::BigIntFromInt64(this as *mut CodeStubAssembler, signed64)
     }
@@ -371,6 +389,7 @@ impl SharedArrayBufferBuiltinsAssembler {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomicload
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsLoadAssembler {
@@ -386,6 +405,7 @@ impl AtomicsLoadAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomicload
     }
 
     pub unsafe fn GenerateAtomicsLoadImpl(this: *mut Self) {
@@ -497,7 +517,7 @@ impl AtomicsLoadAssembler {
             other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 8]>(),
+            rt::len(&raw const case_labels),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
@@ -627,6 +647,7 @@ impl AtomicsLoadAssembler {
                 ),
             )),
         );
+        // This shouldn't happen, we've already validated the type.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, validate_failed);
@@ -645,6 +666,7 @@ impl AtomicsLoadAssembler {
         index: Builtin_AtomicsLoad_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomicload
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -654,6 +676,7 @@ impl AtomicsLoadAssembler {
         index: Builtin_AtomicsLoad_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-atomicload
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -663,6 +686,7 @@ impl AtomicsLoadAssembler {
         index: Builtin_AtomicsLoad_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomicload
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -674,6 +698,7 @@ impl AtomicsLoadAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsLoad(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomicload
         rt::local!(assembler, AtomicsLoadAssembler);
         AtomicsLoadAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -688,6 +713,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomics.store
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsStoreAssembler {
@@ -703,6 +729,7 @@ impl AtomicsStoreAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomics.store
     }
 
     pub unsafe fn GenerateAtomicsStoreImpl(this: *mut Self) {
@@ -831,7 +858,7 @@ impl AtomicsStoreAssembler {
             other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 6]>(),
+            rt::len(&raw const case_labels),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, u8_);
         CodeAssembler::AtomicStore(
@@ -937,6 +964,7 @@ impl AtomicsStoreAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode::<Object>::new_T::<BigInt>(value_bigint),
         );
+        // This shouldn't happen, we've already validated the type.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, validate_failed);
@@ -955,6 +983,7 @@ impl AtomicsStoreAssembler {
         index: Builtin_AtomicsStore_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomics.store
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -964,6 +993,7 @@ impl AtomicsStoreAssembler {
         index: Builtin_AtomicsStore_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-atomics.store
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -973,6 +1003,7 @@ impl AtomicsStoreAssembler {
         index: Builtin_AtomicsStore_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomics.store
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -984,6 +1015,7 @@ impl AtomicsStoreAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsStore(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomics.store
         rt::local!(assembler, AtomicsStoreAssembler);
         AtomicsStoreAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -998,6 +1030,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomics.exchange
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsExchangeAssembler {
@@ -1013,6 +1046,7 @@ impl AtomicsExchangeAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomics.exchange
     }
 
     pub unsafe fn GenerateAtomicsExchangeImpl(this: *mut Self) {
@@ -1036,6 +1070,9 @@ impl AtomicsExchangeAssembler {
             Builtin_AtomicsExchange_InterfaceDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bd6eb.p() }),
         );
+        // Inlines AtomicReadModifyWrite
+        // https://tc39.es/ecma262/#sec-atomicreadmodifywrite
+
         // 1. Let byteIndexInBuffer be ?
         // ValidateAtomicAccessOnIntegerTypedArray(typedArray, index).
         // Inlined: ValidateIntegerTypedArray + ValidateAtomicAccess.
@@ -1156,7 +1193,7 @@ impl AtomicsExchangeAssembler {
             other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 6]>(),
+            rt::len(&raw const case_labels),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
@@ -1384,6 +1421,7 @@ impl AtomicsExchangeAssembler {
                 ),
             )),
         );
+        // This shouldn't happen, we've already validated the type.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, validate_failed);
@@ -1402,6 +1440,7 @@ impl AtomicsExchangeAssembler {
         index: Builtin_AtomicsExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomics.exchange
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1411,6 +1450,7 @@ impl AtomicsExchangeAssembler {
         index: Builtin_AtomicsExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-atomics.exchange
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1420,6 +1460,7 @@ impl AtomicsExchangeAssembler {
         index: Builtin_AtomicsExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomics.exchange
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1431,6 +1472,7 @@ impl AtomicsExchangeAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsExchange(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomics.exchange
         rt::local!(assembler, AtomicsExchangeAssembler);
         AtomicsExchangeAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1445,6 +1487,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomics.compareexchange
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsCompareExchangeAssembler {
@@ -1460,6 +1503,7 @@ impl AtomicsCompareExchangeAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomics.compareexchange
     }
 
     pub unsafe fn GenerateAtomicsCompareExchangeImpl(this: *mut Self) {
@@ -1621,7 +1665,7 @@ impl AtomicsCompareExchangeAssembler {
             other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 6]>(),
+            rt::len(&raw const case_labels),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, i8_);
         CodeAssembler::Return_TNode_Object(
@@ -1894,6 +1938,7 @@ impl AtomicsCompareExchangeAssembler {
                 ),
             )),
         );
+        // This shouldn't happen, we've already validated the type.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base.base_CodeAssembler);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, validate_failed);
@@ -1912,6 +1957,7 @@ impl AtomicsCompareExchangeAssembler {
         index: Builtin_AtomicsCompareExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomics.compareexchange
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1921,6 +1967,7 @@ impl AtomicsCompareExchangeAssembler {
         index: Builtin_AtomicsCompareExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-atomics.compareexchange
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1930,6 +1977,7 @@ impl AtomicsCompareExchangeAssembler {
         index: Builtin_AtomicsCompareExchange_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomics.compareexchange
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1941,6 +1989,7 @@ impl AtomicsCompareExchangeAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsCompareExchange(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomics.compareexchange
         rt::local!(assembler, AtomicsCompareExchangeAssembler);
         AtomicsCompareExchangeAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1955,6 +2004,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomics.add
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsAddAssembler {
@@ -1970,9 +2020,11 @@ impl AtomicsAddAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomics.add
     }
 
     pub unsafe fn GenerateAtomicsAddImpl(this: *mut Self) {
+        // https://tc39.es/ecma262/#sec-atomics.add
         let array = Self::Parameter_JSAny(
             this,
             Builtin_AtomicsAdd_InterfaceDescriptor::kArray,
@@ -2023,6 +2075,7 @@ impl AtomicsAddAssembler {
         index: Builtin_AtomicsAdd_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomics.add
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2032,6 +2085,7 @@ impl AtomicsAddAssembler {
         index: Builtin_AtomicsAdd_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomics.add
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2043,6 +2097,7 @@ impl AtomicsAddAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsAdd(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomics.add
         rt::local!(assembler, AtomicsAddAssembler);
         AtomicsAddAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2057,6 +2112,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomics.sub
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsSubAssembler {
@@ -2072,9 +2128,11 @@ impl AtomicsSubAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomics.sub
     }
 
     pub unsafe fn GenerateAtomicsSubImpl(this: *mut Self) {
+        // https://tc39.es/ecma262/#sec-atomics.sub
         let array = Self::Parameter_JSAny(
             this,
             Builtin_AtomicsSub_InterfaceDescriptor::kArray,
@@ -2125,6 +2183,7 @@ impl AtomicsSubAssembler {
         index: Builtin_AtomicsSub_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomics.sub
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2134,6 +2193,7 @@ impl AtomicsSubAssembler {
         index: Builtin_AtomicsSub_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomics.sub
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2145,6 +2205,7 @@ impl AtomicsSubAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsSub(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomics.sub
         rt::local!(assembler, AtomicsSubAssembler);
         AtomicsSubAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2159,6 +2220,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomics.and
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsAndAssembler {
@@ -2174,9 +2236,11 @@ impl AtomicsAndAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomics.and
     }
 
     pub unsafe fn GenerateAtomicsAndImpl(this: *mut Self) {
+        // https://tc39.es/ecma262/#sec-atomics.and
         let array = Self::Parameter_JSAny(
             this,
             Builtin_AtomicsAnd_InterfaceDescriptor::kArray,
@@ -2227,6 +2291,7 @@ impl AtomicsAndAssembler {
         index: Builtin_AtomicsAnd_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomics.and
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2236,6 +2301,7 @@ impl AtomicsAndAssembler {
         index: Builtin_AtomicsAnd_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomics.and
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2247,6 +2313,7 @@ impl AtomicsAndAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsAnd(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomics.and
         rt::local!(assembler, AtomicsAndAssembler);
         AtomicsAndAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2261,6 +2328,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomics.or
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsOrAssembler {
@@ -2276,9 +2344,11 @@ impl AtomicsOrAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomics.or
     }
 
     pub unsafe fn GenerateAtomicsOrImpl(this: *mut Self) {
+        // https://tc39.es/ecma262/#sec-atomics.or
         let array = Self::Parameter_JSAny(
             this,
             Builtin_AtomicsOr_InterfaceDescriptor::kArray,
@@ -2329,6 +2399,7 @@ impl AtomicsOrAssembler {
         index: Builtin_AtomicsOr_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomics.or
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2338,6 +2409,7 @@ impl AtomicsOrAssembler {
         index: Builtin_AtomicsOr_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomics.or
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2349,6 +2421,7 @@ impl AtomicsOrAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsOr(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomics.or
         rt::local!(assembler, AtomicsOrAssembler);
         AtomicsOrAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2363,6 +2436,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-atomics.xor
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicsXorAssembler {
@@ -2378,9 +2452,11 @@ impl AtomicsXorAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SharedArrayBufferBuiltinsAssembler::ctor(this as *mut SharedArrayBufferBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-atomics.xor
     }
 
     pub unsafe fn GenerateAtomicsXorImpl(this: *mut Self) {
+        // https://tc39.es/ecma262/#sec-atomics.xor
         let array = Self::Parameter_JSAny(
             this,
             Builtin_AtomicsXor_InterfaceDescriptor::kArray,
@@ -2431,6 +2507,7 @@ impl AtomicsXorAssembler {
         index: Builtin_AtomicsXor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-atomics.xor
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2440,6 +2517,7 @@ impl AtomicsXorAssembler {
         index: Builtin_AtomicsXor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-atomics.xor
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2451,6 +2529,7 @@ impl AtomicsXorAssembler {
 
 impl Generate {
     pub unsafe fn AtomicsXor(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-atomics.xor
         rt::local!(assembler, AtomicsXorAssembler);
         AtomicsXorAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2466,7 +2545,7 @@ impl Generate {
 }
 
 impl SharedArrayBufferBuiltinsAssembler {
-    // https://tc39.es/ecma262/#sec-atomicreadmodifywrite
+    /// https://tc39.es/ecma262/#sec-atomicreadmodifywrite
     pub unsafe fn AtomicBinopBuiltinCommon(
         this: *mut Self,
         maybe_array: TNode<Object>,
@@ -2583,7 +2662,7 @@ impl SharedArrayBufferBuiltinsAssembler {
             other,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 6]>(),
+            rt::len(&raw const case_labels),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, i8_);
         CodeAssembler::Return_TNode_Object(
@@ -2792,6 +2871,7 @@ impl SharedArrayBufferBuiltinsAssembler {
                 ),
             )),
         );
+        // // This shouldn't happen, we've already validated the type.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, other);
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, validate_failed);

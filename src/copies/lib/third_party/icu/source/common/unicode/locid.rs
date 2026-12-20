@@ -38,6 +38,15 @@ use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPi
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_FAILURE};
 
 impl Locale {
+    /// *
+    /// Returns a well-formed language tag for this Locale.
+    /// <p>
+    /// <b>Note</b>: Any locale fields which do not satisfy the BCP47 syntax
+    /// requirement will be silently omitted from the result.
+    ///
+    /// @param status  error information if creating the language tag failed.
+    /// @return        the BCP47 language tag for this Locale.
+    /// @stable ICU 63
     #[inline]
     pub unsafe fn toLanguageTag_string(ret: *mut string, this: *const Self, status: *mut UErrorCode) {
         if U_FAILURE(*status) != 0 {
@@ -52,6 +61,18 @@ impl Locale {
         core::mem::forget(_result);
     }
 
+    /// *
+    /// Gets the Unicode value for a Unicode keyword.
+    ///
+    /// This uses Unicode key-value pairs, like "co-phonebk".
+    ///
+    /// ICU4C doesn't do automatic conversion between legacy and Unicode
+    /// keywords and values in getters and setters (as opposed to ICU4J).
+    ///
+    /// @param keywordName  name of the keyword for which we want the value.
+    /// @param status       error information if getting the value failed.
+    /// @return             the keyword value.
+    /// @stable ICU 63
     #[inline]
     pub unsafe fn getUnicodeKeywordValue_string(
         ret: *mut string,

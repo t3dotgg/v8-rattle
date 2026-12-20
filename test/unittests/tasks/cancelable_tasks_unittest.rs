@@ -308,6 +308,7 @@ impl TestTask {
         (*this).test_ = test;
     }
 
+    /// Task override.
     pub unsafe fn Run(this: *mut Self) {
         if !Cancelable::TryRun(&raw mut (*this).base_Cancelable, std::ptr::null_mut::<Cancelable_Status>()) {
             return;
@@ -323,39 +324,42 @@ impl TestTask {
                 while !CancelableTaskManagerTest::cancel_triggered((*this).test_) {}
             }
             Self::kCheckNotRun => {
-                let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(false),
-                    expected_result: true,
-                };
-                let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::ctor(t_1.p());
-                        let a_2 = t_1.live() as *const Message;
-                        AssertHelper::ctor_string_view(
-                            t_3.p(),
-                            TestPartResult::kNonFatalFailure,
-                            basic_string_view::<i8, char_traits_i8> {
-                                __data_: c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                                __size_: 55,
-                                _of: std::marker::PhantomData,
-                            },
-                            114,
-                            string::to_string_view({
-                                GetBoolAssertionFailureMessage(
-                                    t_4.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"false".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_4.live()
-                            }),
-                        );
-                        AssertHelper::op_assign(t_3.live(), a_2);
+                // Check that we never execute {RunInternal}.
+                {
+                    let mut gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::new_bool_0(false),
+                        expected_result: true,
+                    };
+                    let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                        {
+                            rt::temp!(t_1, Message);
+                            rt::temp!(t_4, string);
+                            rt::temp!(t_3, AssertHelper);
+                            Message::ctor(t_1.p());
+                            let a_2 = t_1.live() as *const Message;
+                            AssertHelper::ctor_string_view(
+                                t_3.p(),
+                                TestPartResult::kNonFatalFailure,
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
+                                    __size_: 55,
+                                    _of: std::marker::PhantomData,
+                                },
+                                114,
+                                string::to_string_view({
+                                    GetBoolAssertionFailureMessage(
+                                        t_4.p(),
+                                        &raw const gtest_are_.assertion_result,
+                                        c"false".as_ptr(),
+                                        c"false".as_ptr(),
+                                        c"true".as_ptr(),
+                                    );
+                                    t_4.live()
+                                }),
+                            );
+                            AssertHelper::op_assign(t_3.live(), a_2);
+                        }
                     }
                 }
             }
@@ -1270,6 +1274,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksNotRun_Test {
         );
         let _runner2 = rt::guard(runner2);
         CancelableTaskManagerTest::CancelAndWait(this as *mut CancelableTaskManagerTest);
+        // Tasks are canceled, hence the runner will bail out and not update result.
         rt::check!(Thread::Start(runner1 as *mut Thread), V8_Fatal, c"runner1.Start()");
         rt::check!(Thread::Start(runner2 as *mut Thread), V8_Fatal, c"runner2.Start()");
         Thread::Join(runner1 as *mut Thread);
@@ -2226,6 +2231,7 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksNotRunTryAbortAll_Test {
                 }
             }
         }
+        // Tasks are canceled, hence the runner will bail out and not update result.
         rt::check!(Thread::Start(runner1 as *mut Thread), V8_Fatal, c"runner1.Start()");
         rt::check!(Thread::Start(runner2 as *mut Thread), V8_Fatal, c"runner2.Start()");
         Thread::Join(runner1 as *mut Thread);
@@ -2420,6 +2426,9 @@ impl CancelableTaskManagerTest_ThreadedMultipleTasksStartedTryAbortAll_Test {
             memory_order_seq_cst,
         ) == 0
         {}
+        // If the task saw that we triggered the cancel and finished *before* the
+        // actual cancel happened, we get {kTaskAborted}. Otherwise, we get
+        // {kTaskRunning}.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<VariadicMatcher_AnyOfMatcherImpl_3442>::call_TryAbortResult(

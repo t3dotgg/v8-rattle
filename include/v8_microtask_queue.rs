@@ -10,20 +10,20 @@ use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_microtask::MicrotasksPolicy;
 
-// *
-// Represents the microtask queue, where microtasks are stored and processed.
-// https://html.spec.whatwg.org/multipage/webappapis.html#microtask-queue
-// https://html.spec.whatwg.org/multipage/webappapis.html#enqueuejob(queuename,-job,-arguments)
-// https://html.spec.whatwg.org/multipage/webappapis.html#perform-a-microtask-checkpoint
-//
-// A MicrotaskQueue instance may be associated to multiple Contexts by passing
-// it to Context::New(), and they can be detached by Context::DetachGlobal().
-// The embedder must keep the MicrotaskQueue instance alive until all associated
-// Contexts are gone or detached.
-//
-// Use the same instance of MicrotaskQueue for all Contexts that may access each
-// other synchronously. E.g. for Web embedding, use the same instance for all
-// origins that share the same URL scheme and eTLD+1.
+/// *
+/// Represents the microtask queue, where microtasks are stored and processed.
+/// https://html.spec.whatwg.org/multipage/webappapis.html#microtask-queue
+/// https://html.spec.whatwg.org/multipage/webappapis.html#enqueuejob(queuename,-job,-arguments)
+/// https://html.spec.whatwg.org/multipage/webappapis.html#perform-a-microtask-checkpoint
+///
+/// A MicrotaskQueue instance may be associated to multiple Contexts by passing
+/// it to Context::New(), and they can be detached by Context::DetachGlobal().
+/// The embedder must keep the MicrotaskQueue instance alive until all associated
+/// Contexts are gone or detached.
+///
+/// Use the same instance of MicrotaskQueue for all Contexts that may access each
+/// other synchronously. E.g. for Web embedding, use the same instance for all
+/// origins that share the same URL scheme and eTLD+1.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueue {
@@ -91,14 +91,14 @@ impl MicrotaskQueue {
     }
 }
 
-// *
-// This scope is used to control microtasks when MicrotasksPolicy::kScoped
-// is used on Isolate. In this mode every non-primitive call to V8 should be
-// done inside some MicrotasksScope.
-// Microtasks are executed when topmost MicrotasksScope marked as kRunMicrotasks
-// exits.
-// kDoNotRunMicrotasks should be used to annotate calls not intended to trigger
-// microtasks.
+/// *
+/// This scope is used to control microtasks when MicrotasksPolicy::kScoped
+/// is used on Isolate. In this mode every non-primitive call to V8 should be
+/// done inside some MicrotasksScope.
+/// Microtasks are executed when topmost MicrotasksScope marked as kRunMicrotasks
+/// exits.
+/// kDoNotRunMicrotasks should be used to annotate calls not intended to trigger
+/// microtasks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotasksScope {

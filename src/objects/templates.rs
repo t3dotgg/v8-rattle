@@ -102,6 +102,10 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::SmiHash32;
 
 impl FunctionTemplateRareData {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).function_template_rare_data_map());
@@ -296,6 +300,10 @@ impl FunctionTemplateRareData {
 }
 
 impl FunctionTemplateInfo {
+    // Begin flag bits ---------------------
+
+    /// This FunctionTemplateInfo is just a storage for callback function and
+    /// callback data for a callable ObjectTemplate object.
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn is_object_template_call_handler(this: *const Self) -> bool {
@@ -348,6 +356,7 @@ impl FunctionTemplateInfo {
         Self::relaxed_flag(this).base.internal_get_const_64_fa84f::<2, { BitField_bool_2_1::base_kMask_79836 }>()
     }
 
+    /// If set, object instances created by this function requires access check.
     #[inline]
     pub unsafe fn needs_access_check(this: *const Self) -> bool {
         Self::relaxed_flag(this).base.internal_get_const_64_fa84f::<3, { BitField_bool_3_1::base_kMask_5ca20 }>()
@@ -382,6 +391,9 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// If set, do not create a prototype property for the associated
+    /// JSFunction. This bit implies that neither the prototype_template nor the
+    /// prototype_provider_template are instantiated.
     #[inline]
     pub unsafe fn remove_prototype(this: *const Self) -> bool {
         Self::relaxed_flag(this).base.internal_get_const_64_fa84f::<5, { BitField_bool_5_1::base_kMask_1b288 }>()
@@ -399,6 +411,7 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// If not set an access may be performed on calling the associated JSFunction.
     #[inline]
     pub unsafe fn accept_any_receiver(this: *const Self) -> bool {
         Self::relaxed_flag(this).base.internal_get_const_64_fa84f::<6, { BitField_bool_6_1::base_kMask_f0941 }>()
@@ -416,9 +429,17 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// This flag is used to check that the FunctionTemplateInfo instance is not
+    /// changed after it became visible to TurboFan (either set in a
+    /// SharedFunctionInfo or an accessor), because TF relies on immutability to
+    /// safely read concurrently.
     #[inline]
     pub unsafe fn published(this: *const Self) -> bool { Self::relaxed_flag(this).published() }
 
+    /// This flag is used to check that the FunctionTemplateInfo instance is not
+    /// changed after it became visible to TurboFan (either set in a
+    /// SharedFunctionInfo or an accessor), because TF relies on immutability to
+    /// safely read concurrently.
     #[inline]
     pub unsafe fn set_published(this: *mut Self, value: bool) {
         if Self::published(this) {
@@ -432,6 +453,8 @@ impl FunctionTemplateInfo {
         Self::set_relaxed_flag(this, Self::relaxed_flag(this).with_published(value));
     }
 
+    /// This specifies the permissible range of instance type of objects that can
+    /// be allowed to be used as receivers with the given template.
     #[inline]
     pub unsafe fn allowed_receiver_instance_type_range_start(this: *const Self) -> InstanceType {
         Self::relaxed_flag(this).allowed_receiver_instance_type_range_start()
@@ -465,6 +488,7 @@ impl FunctionTemplateInfo {
         __Cr___atomic_base_Flags_0_bec3c::store(&raw mut (*this).flag_.base, value, memory_order_relaxed);
     }
 
+    /// For ease of use of the BITFIELD macro.
     #[inline]
     pub unsafe fn relaxed_flag(this: *const Self) -> FunctionTemplateInfo_Flags { Self::flag(this, kRelaxedLoad) }
 
@@ -473,6 +497,7 @@ impl FunctionTemplateInfo {
         Self::set_flag(this, flags, kRelaxedStore);
     }
 
+    /// C function pointer that can be called from native code.
     #[inline]
     pub unsafe fn callback(this: *const Self, isolate: IsolateForSandbox) -> usize {
         internal_ExternalPointerMember_231d9::load(&raw const (*this).callback_, isolate)
@@ -514,7 +539,6 @@ impl FunctionTemplateInfo {
         !IsTheHole(Self::callback_data(this, kAcquireLoad))
     }
 
-    // static
     #[inline]
     pub unsafe fn EnsureFunctionTemplateRareData(
         isolate: *mut Isolate,
@@ -533,6 +557,8 @@ impl FunctionTemplateInfo {
         }
     }
 
+    /// ObjectTemplateInfo or Undefined, used for the prototype property of the
+    /// resulting JSFunction instance of this FunctionTemplate.
     #[inline]
     pub unsafe fn GetPrototypeTemplate(this: *const Self) -> Tagged_afe1 {
         let extra = Self::rare_data(this, kAcquireLoad).base;
@@ -566,6 +592,9 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// In the case the prototype_template is Undefined we use the
+    /// prototype_provider_template to retrieve the instance prototype. Either
+    /// contains an FunctionTemplateInfo or Undefined.
     #[inline]
     pub unsafe fn GetPrototypeProviderTemplate(this: *const Self) -> Tagged_cc7d {
         let extra = Self::rare_data(this, kAcquireLoad).base;
@@ -599,6 +628,9 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// Used to create prototype chains. The parent_template's prototype is set as
+    /// __proto__ of this FunctionTemplate's instance prototype. Is either a
+    /// FunctionTemplateInfo or Undefined.
     #[inline]
     pub unsafe fn GetParentTemplate(this: *const Self) -> Tagged_cc7d {
         let extra = Self::rare_data(this, kAcquireLoad).base;
@@ -632,6 +664,7 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// Returns an InterceptorInfo or Undefined for named properties.
     #[inline]
     pub unsafe fn GetNamedPropertyHandler(this: *const Self) -> Tagged_Union_Undefined_InterceptorInfo {
         let extra = Self::rare_data(this, kAcquireLoad).base;
@@ -665,6 +698,7 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// Returns an InterceptorInfo or Undefined for indexed properties/elements.
     #[inline]
     pub unsafe fn GetIndexedPropertyHandler(this: *const Self) -> Tagged_Union_Undefined_InterceptorInfo {
         let extra = Self::rare_data(this, kAcquireLoad).base;
@@ -698,6 +732,10 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// An ObjectTemplateInfo that is used when instantiating the JSFunction
+    /// associated with this FunctionTemplateInfo. Contains either an
+    /// ObjectTemplateInfo or Undefined. A default instance_template is assigned
+    /// upon first instantiation if it's Undefined.
     #[inline]
     pub unsafe fn GetInstanceTemplate(this: *const Self) -> Tagged_afe1 {
         let extra = Self::rare_data(this, kAcquireLoad).base;
@@ -731,6 +769,9 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// Either a FunctionTemplateInfo or Undefined. If an instance_call_handler is
+    /// provided the instances created from the associated JSFunction are marked as
+    /// callable.
     #[inline]
     pub unsafe fn GetInstanceCallHandler(this: *const Self) -> Tagged_cc7d {
         let extra = Self::rare_data(this, kAcquireLoad).base;
@@ -834,6 +875,10 @@ impl FunctionTemplateInfo {
 
     #[inline]
     pub unsafe fn SetInstanceType(this: *mut Self, api_instance_type: i32) {
+        // Translate |api_instance_type| value from range
+        // [Internals::kFirstEmbedderJSApiObjectType,
+        //  Internals::kLastEmbedderJSApiObjectType] to range
+        // [Internals::kFirstJSApiObjectType, Internals::kLastJSApiObjectType].
         // kNoJSApiObjectType must correspond to JS_API_OBJECT_TYPE.
         Self::set_instance_type(
             this,
@@ -847,6 +892,10 @@ impl FunctionTemplateInfo {
         api_instance_type_start: i32,
         api_instance_type_end: i32,
     ) {
+        // Translate |api_instance_type_start| and |api_instance_type_end| values
+        // from range [Internals::kFirstEmbedderJSApiObjectType,
+        //             Internals::kLastEmbedderJSApiObjectType] to range
+        // [Internals::kFirstJSApiObjectType, Internals::kLastJSApiObjectType].
         // kNoJSApiObjectType must correspond to JS_API_OBJECT_TYPE.
         Self::set_allowed_receiver_instance_type_range_start(
             this,
@@ -858,6 +907,7 @@ impl FunctionTemplateInfo {
         );
     }
 
+    /// Returns parent function template or a null FunctionTemplateInfo.
     #[inline]
     pub unsafe fn GetParent(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         let parent = Tagged_Object::new_TaggedImpl_1_usize(Self::GetParentTemplate(this).base.base);
@@ -870,6 +920,8 @@ impl FunctionTemplateInfo {
 }
 
 impl ObjectTemplateInfo {
+    /// Starting from given object template's constructor walk up the inheritance
+    /// chain till a function template that has an instance template is found.
     #[inline]
     pub unsafe fn GetParent(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         let maybe_ctor = Tagged_Object::new_TaggedImpl_1_usize(Self::constructor(this).base.base);
@@ -923,6 +975,7 @@ impl ObjectTemplateInfo {
 }
 
 impl FunctionTemplateInfo {
+    /// Returns true if |object| is an instance of this function template.
     #[inline]
     pub unsafe fn IsTemplateFor_Tagged_JSObject(
         this: *const Self,
@@ -1322,6 +1375,9 @@ impl FunctionTemplateInfo {
         false
     }
 
+    /// Returns true if |object| is an API object and is constructed by this
+    /// particular function template (skips walking up the chain of inheriting
+    /// functions that is done by IsTemplateFor).
     pub unsafe fn IsLeafTemplateForApiObject(this: *const Self, object: Tagged_Object) -> bool {
         if !IsJSApiObject(object) {
             return false;
@@ -1344,7 +1400,6 @@ impl FunctionTemplateInfo {
         result
     }
 
-    // static
     pub unsafe fn SealAndPrepareForPromotionToReadOnly(isolate: *mut Isolate, info: DirectHandle<Self>) {
         if TemplateInfo::should_promote_to_read_only(
             info.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TemplateInfo
@@ -1376,7 +1431,6 @@ impl FunctionTemplateInfo {
         Self::set_published(info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
     }
 
-    // static
     pub unsafe fn AllocateFunctionTemplateRareData(
         isolate: *mut Isolate,
         function_template_info: DirectHandle<Self>,
@@ -1395,6 +1449,7 @@ impl FunctionTemplateInfo {
         rare_data.internal_op_deref_const_6bcd5()
     }
 
+    /// Helper function for cached accessors.
     pub unsafe fn TryGetCachedPropertyName(
         isolate: *mut Isolate,
         mut getter: Tagged_Object,
@@ -1428,6 +1483,7 @@ impl FunctionTemplateInfo {
         )
     }
 
+    /// Fast API overloads.
     pub unsafe fn GetCFunctionsCount(this: *const Self) -> u32 {
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             internal_Cast_T_SourceLocation_520_d1ea1::<FixedArray, FixedArray>(
@@ -1458,7 +1514,6 @@ impl FunctionTemplateInfo {
 }
 
 impl ObjectTemplateInfo {
-    // static
     pub unsafe fn SealAndPrepareForPromotionToReadOnly(isolate: *mut Isolate, info: DirectHandle<Self>) {
         if TemplateInfo::should_promote_to_read_only(
             info.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TemplateInfo
@@ -1482,7 +1537,6 @@ impl ObjectTemplateInfo {
 }
 
 impl DictionaryTemplateInfo {
-    // static
     pub unsafe fn Create(isolate: *mut Isolate, names: *const span_const_string_view) -> DirectHandle<Self> {
         let property_names = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
@@ -1501,6 +1555,7 @@ impl DictionaryTemplateInfo {
                     *name,
                 ),
             );
+            // Check that property name cannot be used as index.
             rt::check!(
                 !String_::AsArrayIndex(
                     internalized_name.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1594,7 +1649,6 @@ pub unsafe fn CreateSlowJSObjectWithProperties(
 }
 
 impl DictionaryTemplateInfo {
-    // static
     pub unsafe fn NewInstance(
         context: DirectHandle<NativeContext>,
         self_: DirectHandle<Self>,
@@ -1694,6 +1748,7 @@ impl DictionaryTemplateInfo {
                     i = i.wrapping_add(1);
                 }
                 if can_use_cached_map {
+                    // Create the object from the cached map.
                     rt::check!(
                         !Map::is_deprecated(cached_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         V8_Fatal,
@@ -1850,7 +1905,6 @@ impl DictionaryTemplateInfo_NewInstance_Lambda {
 }
 
 impl TemplateInfo {
-    // static
     pub unsafe fn ProbeInstantiationsCache(
         isolate: *mut Isolate,
         native_context: DirectHandle<NativeContext>,
@@ -1893,7 +1947,6 @@ impl TemplateInfo {
         MaybeHandle::<Object>::new()
     }
 
-    // static
     pub unsafe fn CacheTemplateInstantiation(
         isolate: *mut Isolate,
         native_context: DirectHandle<NativeContext>,
@@ -1945,7 +1998,6 @@ impl TemplateInfo {
         }
     }
 
-    // static
     pub unsafe fn UncacheTemplateInstantiation(
         isolate: *mut Isolate,
         native_context: DirectHandle<NativeContext>,
@@ -2004,6 +2056,7 @@ impl FunctionTemplateInfo {
 }
 
 impl TemplateInfo {
+    /// Initializes serial number if necessary and returns it.
     pub unsafe fn EnsureHasSerialNumber(this: *mut Self, isolate: *mut Isolate) -> u32 {
         let mut serial_number = Self::serial_number(this);
         if serial_number == Self::kUninitializedSerialNumber as u32 {
@@ -2041,15 +2094,15 @@ pub struct TemplateInfo {
 impl TemplateInfo {
     pub const kFastTemplateInstantiationsCacheSize: i32 = 1 * KB;
 
-    // While we could grow the cache until we run out of memory, we put
-    // a limit on it anyway to not crash for embedders that re-create templates
-    // instead of caching them.
+    /// While we could grow the cache until we run out of memory, we put
+    /// a limit on it anyway to not crash for embedders that re-create templates
+    /// instead of caching them.
     pub const kMaxTemplateInstantiationsCacheSize: i32 = 1 * MB;
 
-    // Initial serial number value.
+    /// Initial serial number value.
     pub const kUninitializedSerialNumber: i32 = 0;
 
-    // Serial numbers less than this must not be reused.
+    /// Serial numbers less than this must not be reused.
     pub const kFirstNonUniqueSerialNumber: i32 = Self::kFastTemplateInstantiationsCacheSize;
 }
 
@@ -2100,12 +2153,12 @@ impl TemplateInfo_Flags {
     }
 }
 
-// Whether or not to cache every instance: when we materialize a getter or
-// setter from an lazy AccessorPair, we rely on this cache to be able to
-// always return the same getter or setter. However, objects will be cloned
-// anyways, so it's not observable if we didn't cache an instance.
-// Furthermore, a badly behaved embedder might create an unlimited number of
-// objects, so we limit the cache for those cases.
+/// Whether or not to cache every instance: when we materialize a getter or
+/// setter from an lazy AccessorPair, we rely on this cache to be able to
+/// always return the same getter or setter. However, objects will be cloned
+/// anyways, so it's not observable if we didn't cache an instance.
+/// Furthermore, a badly behaved embedder might create an unlimited number of
+/// objects, so we limit the cache for those cases.
 pub type TemplateInfo_CachingMode = i32;
 pub mod template_info_caching_mode {
     pub const kLimited: i32 = 0;
@@ -2222,6 +2275,8 @@ impl FunctionTemplateInfo {
         info: DirectHandle<Self>,
         maybe_name: DirectHandle<Name>,
     ) -> Handle<SharedFunctionInfo> {
+        // We don't support streaming compilation of scripts with natives, so we
+        // don't need an off-thread implementation of this.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 

@@ -26,6 +26,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 
+// Demo fuzz tests used to probe-test the FuzzTest and Centipede integration
+// with Clusterfuzz.
+
 pub unsafe fn ManyConditions(input: *mut vector_i32, failure: i32) {
     let mut i: i32 = 0;
     if vector_i32::size(input) > 4 {
@@ -72,7 +75,10 @@ pub unsafe fn ManyConditions(input: *mut vector_i32, failure: i32) {
             1 => {
                 V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"Fake fuzz-test check failure".as_ptr()));
             }
-            2 => {}
+            2 => {
+                // The message here needs to be different enough from the one above to
+                // avoid grouping the resulting test cases.
+            }
             3 => {
                 // Fake Heap-buffer-overflow.
                 let adr = rt::new_at(rt::operator_new(size_of::<i32>()) as *mut i32, 3i32);

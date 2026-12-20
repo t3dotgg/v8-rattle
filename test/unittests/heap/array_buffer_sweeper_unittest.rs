@@ -146,6 +146,9 @@ impl ArrayBufferSweeperUninitializedTest {
     }
 }
 
+// The following tests make sure that JSArrayBuffer tracking works expected when
+// moving the objects through various spaces during GC phases.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferSweeperTest_ArrayBuffer_OnlyMC_Test {
@@ -188,6 +191,8 @@ impl ArrayBufferSweeperTest_ArrayBuffer_OnlyMC_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ArrayBufferSweeperTest_ArrayBuffer_OnlyMC_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The following tests make sure that JSArrayBuffer tracking works expected when
+        // moving the objects through various spaces during GC phases.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -952,7 +957,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Test {
                     0,
                     Tagged_Object::new_TaggedImpl_1_usize(buf.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
-                );
+                ); // Buffer that should be promoted as live.
                 MutablePage::MarkNeverEvacuate(MutablePage::FromHeapObject(
                     WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
                         this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
@@ -1125,7 +1130,7 @@ impl ArrayBufferSweeperTest_ArrayBuffer_PagePromotion_Test {
                     0,
                     Tagged_Object::new_TaggedImpl_1_usize(buf.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
-                );
+                ); // Buffer that should be promoted as live.
             }
             let mut handles = vector_Handle_FixedArray::new();
             let _handles = rt::guard(&raw mut handles);

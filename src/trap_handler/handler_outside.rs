@@ -20,6 +20,24 @@ use crate::src::trap_handler::trap_handler_internal::{
 };
 use rt::offset_of;
 
+// PLEASE READ BEFORE CHANGING THIS FILE!
+//
+// This file implements the support code for the out of bounds trap handler.
+// Nothing in here actually runs in the trap handler, but the code here
+// manipulates data structures used by the trap handler so we still need to be
+// careful. In order to minimize this risk, here are some rules to follow.
+//
+// 1. Avoid introducing new external dependencies. The files in src/trap-handler
+//    should be as self-contained as possible to make it easy to audit the code.
+//
+// 2. Any changes must be reviewed by someone from the crash reporting
+//    or security team. See OWNERS for suggested reviewers.
+//
+// For more information, see:
+// https://docs.google.com/document/d/17y4kxuHFrVxAiuCP_FFtFA2HP5sNPsCD10KEx17Hz6M
+//
+// For the code that runs in the trap handler itself, see handler-inside.cc.
+
 pub static gNextCodeObject: rt::Global<usize> = rt::Global::new(0);
 
 pub const kInitialCodeObjectSize: usize = 1024;
@@ -56,6 +74,10 @@ pub unsafe fn CreateHandlerData(
     data
 }
 
+/// Adds the handler data to the place where the trap handler will find it.
+///
+/// This returns a number that can be used to identify the handler data to
+/// ReleaseHandlerData, or -1 on failure.
 pub unsafe fn RegisterHandlerData(
     base: usize,
     size: usize,
@@ -122,6 +144,9 @@ pub unsafe fn RegisterHandlerData(
     }
 }
 
+/// Removes the data from the master list and frees any memory, if necessary.
+/// TODO(mtrofin): We can switch to using size_t for index and not need
+/// kInvalidIndex.
 pub unsafe fn ReleaseHandlerData(index: i32) {
     if index == kInvalidIndex {
         return;
@@ -138,9 +163,16 @@ pub unsafe fn ReleaseHandlerData(index: i32) {
         (*(*gCodeObjects.p()).offset(index as isize)).next_free = *gNextCodeObject.p();
         *gNextCodeObject.p() = index as usize;
     }
+    // TODO(eholk): on debug builds, ensure there are no more copies in
+    // the list.
     rt::free(data as *mut rt::c_void);
 }
 
+/// Registers the base and size of the V8 sandbox region into list
+/// of sandboxes records. If successful, these will be used
+/// by the trap handler: only faulting accesses to memory inside the V8
+/// sandboxes should be handled by the trap handler since all Wasm memory
+/// objects are located inside the sandboxes.
 pub unsafe fn RegisterV8Sandbox(base: usize, size: usize) -> bool {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     rt::local!(lock, SandboxRecordsLock);
@@ -157,6 +189,8 @@ pub unsafe fn RegisterV8Sandbox(base: usize, size: usize) -> bool {
     true
 }
 
+/// Unregisters the base and size of the V8 sandbox region decribed by base and
+/// size.
 pub unsafe fn UnregisterV8Sandbox(base: usize, size: usize) {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     rt::local!(lock, SandboxRecordsLock);
@@ -215,6 +249,9 @@ impl UnregisterV8Sandbox_Lambda_276 {
     }
 }
 
+/// Registers a memory region that should be covered by the trap handler.
+/// This currently includes Wasm memories (including guard regions) and the
+/// inaccessible WasmNull payload.
 pub unsafe fn RegisterCoveredMemory(base: usize, reserved_size: usize) -> bool {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     if base.wrapping_add(reserved_size) <= base {
@@ -309,6 +346,7 @@ impl RegisterCoveredMemory_Lambda_312 {
     }
 }
 
+/// Unregisters a memory region.
 pub unsafe fn UnregisterCoveredMemory(base: usize, reserved_size: usize) {
     let _active_guard = rt::scoped(TrapHandlerGuard::new());
     rt::local!(lock, CoveredMemoryRecordsLock);
@@ -320,6 +358,7 @@ pub unsafe fn UnregisterCoveredMemory(base: usize, reserved_size: usize) {
         previous = current;
         current = (*current).next;
     }
+    // The unregistered memory must match an existing record exactly.
     if current.is_null() {
         UnregisterCoveredMemory_Lambda_339::call(&UnregisterCoveredMemory_Lambda_339 { _empty: 0 });
         rt::unreachable();
@@ -343,8 +382,10 @@ pub struct UnregisterCoveredMemory_Lambda_339 {
 }
 
 impl UnregisterCoveredMemory_Lambda_339 {
+    /// The unregistered memory must match an existing record exactly.
     #[inline]
     pub unsafe fn call(this: *const Self) {
+        // The unregistered memory must match an existing record exactly.
         rt::debug_break();
         rt::trap();
     }
@@ -395,6 +436,7 @@ pub unsafe fn EnableTrapHandler(use_v8_handler: bool) -> bool {
         false,
         memory_order_relaxed,
     );
+    // EnableTrapHandler called twice, or after IsTrapHandlerEnabled.
     if !can_enable {
         EnableTrapHandler_Lambda::call(&EnableTrapHandler_Lambda { _empty: 0 });
         rt::unreachable();
@@ -419,8 +461,10 @@ pub struct EnableTrapHandler_Lambda {
 }
 
 impl EnableTrapHandler_Lambda {
+    /// EnableTrapHandler called twice, or after IsTrapHandlerEnabled.
     #[inline]
     pub unsafe fn call(this: *const Self) {
+        // EnableTrapHandler called twice, or after IsTrapHandlerEnabled.
         rt::debug_break();
         rt::trap();
     }

@@ -139,11 +139,15 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackOnRejected(
 }
 
 impl CppBuiltin {
+    /// Part of
+    /// https://tc39.es/proposal-explicit-resource-management/#sec-getdisposemethod
     pub unsafe fn AsyncDisposeFromSyncDispose(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // Part of
+        // https://tc39.es/proposal-explicit-resource-management/#sec-getdisposemethod
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AsyncDisposeFromSyncDispose(args, isolate).base.ptr()
     }
@@ -181,7 +185,9 @@ pub unsafe fn Builtin_Impl_AsyncDisposeFromSyncDispose(args: BuiltinArguments, i
         base_Vector_d161b::<DirectHandle<Object>>::new(),
     ));
     if !result.is_null() {
-        let isolate__ = isolate;
+        //        e. Perform ? Call(promiseCapability.[[Resolve]], undefined, «
+        //        undefined »).
+        let isolate_2 = isolate;
         if JSPromise::Resolve(
             promise,
             DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
@@ -193,7 +199,7 @@ pub unsafe fn Builtin_Impl_AsyncDisposeFromSyncDispose(args: BuiltinArguments, i
         .IsEmpty()
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
     } else {
@@ -206,10 +212,10 @@ pub unsafe fn Builtin_Impl_AsyncDisposeFromSyncDispose(args: BuiltinArguments, i
         //        d. IfAbruptRejectPromise(result, promiseCapability).
         Isolate::clear_internal_exception(isolate);
         Isolate::clear_pending_message(isolate);
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if JSPromise::Reject(promise, direct_handle_Object(exception, isolate), true).IsEmpty() {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
     }
@@ -218,11 +224,13 @@ pub unsafe fn Builtin_Impl_AsyncDisposeFromSyncDispose(args: BuiltinArguments, i
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack
     pub unsafe fn AsyncDisposableStackConstructor(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AsyncDisposableStackConstructor(args, isolate).base.ptr()
     }
@@ -236,12 +244,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackConstructor(
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kExplicitResourceManagement);
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if !IsJSReceiver_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -269,10 +277,10 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackConstructor(
         args.new_target(),
         SourceLocation::CurrentIfDebug(),
     ));
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let async_disposable_stack = Factory::NewJSAsyncDisposableStack(Isolate::factory(isolate), map);
@@ -291,11 +299,13 @@ pub static Builtin_Impl_AsyncDisposableStackConstructor_kMethodName: rt::Const<[
     rt::Const::new(rt::chars(b"AsyncDisposableStack"));
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.use
     pub unsafe fn AsyncDisposableStackPrototypeUse(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.use
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AsyncDisposableStackPrototypeUse(args, isolate).base.ptr()
     }
@@ -306,13 +316,16 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeUse(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let asyncDisposableStack be the this value.
+    // 2. Perform ? RequireInternalSlot(asyncDisposableStack,
+    // [[AsyncDisposableState]]).
     if !IsJSAsyncDisposableStack(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -340,12 +353,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeUse(
         async_disposable_stack.internal_op_arrow_const_e867b().op_arrow() as *const JSDisposableStackBase
     ) == disposable_stack_state::kDisposed
     {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kDisposableStackIsDisposed,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -365,12 +378,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeUse(
     // AddDisposableResource(asyncDisposableStack.[[DisposeCapability]],
     // value, async-dispose).
     let mut method = DirectHandle::<Object>::new();
-    let isolate___3 = isolate;
+    let isolate_4 = isolate;
     if !JSDisposableStackBase::CheckValueAndGetDisposeMethod(isolate, value, dispose_method_hint::kAsyncDispose)
         .internal_To_T_const_289_0bbc7(&raw mut method)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
     JSDisposableStackBase::Add(
@@ -399,11 +412,13 @@ pub static Builtin_Impl_AsyncDisposableStackPrototypeUse_kMethodName: rt::Const<
     rt::Const::new(rt::chars(b"AsyncDisposableStack.prototype.use"));
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.disposeAsync
     pub unsafe fn AsyncDisposableStackPrototypeDisposeAsync(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.disposeAsync
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AsyncDisposableStackPrototypeDisposeAsync(args, isolate).base.ptr()
     }
@@ -424,7 +439,9 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDisposeAsync(
     // 3. If asyncDisposableStack does not have an [[AsyncDisposableState]]
     // internal slot, then
     if !IsJSAsyncDisposableStack(receiver.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        //    a. Perform ! Call(promiseCapability.[[Reject]], undefined, « a newly
+        //    created TypeError object »).
+        let isolate_2 = isolate;
         if JSPromise::Reject(
             promise,
             DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(Factory::NewTypeError(
@@ -436,7 +453,7 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDisposeAsync(
         .IsEmpty()
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
         //   b. Return promiseCapability.[[Promise]].
@@ -451,7 +468,9 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDisposeAsync(
         async_disposable_stack.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSDisposableStackBase
     ) == disposable_stack_state::kDisposed
     {
-        let isolate___2 = isolate;
+        //    a. Perform ! Call(promiseCapability.[[Resolve]], undefined, «
+        //    undefined »).
+        let isolate_3 = isolate;
         if JSPromise::Resolve(
             promise,
             DirectHandle::<Object>::new_T_669::<ReadOnly<Undefined>>(internal_direct_handle_T_Isolate_ptr_140_2837b::<
@@ -464,7 +483,7 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDisposeAsync(
         .IsEmpty()
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
         //    b. Return promiseCapability.[[Promise]].
@@ -475,6 +494,13 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDisposeAsync(
         async_disposable_stack.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSDisposableStackBase,
         disposable_stack_state::kDisposed,
     );
+    // 6. Let result be
+    //   DisposeResources(asyncDisposableStack.[[DisposeCapability]],
+    //   NormalCompletion(undefined)).
+    // 7. IfAbruptRejectPromise(result, promiseCapability).
+    // 8. Perform ! Call(promiseCapability.[[Resolve]], undefined, « result
+    // »).
+    // 9. Return promiseCapability.[[Promise]].
     if JSAsyncDisposableStack::NextDisposeAsyncIteration(
         isolate,
         DirectHandle::<JSDisposableStackBase>::new_T_669::<JSAsyncDisposableStack>(async_disposable_stack),
@@ -490,11 +516,13 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDisposeAsync(
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-explicit-resource-management/#sec-get-asyncdisposablestack.prototype.disposed
     pub unsafe fn AsyncDisposableStackPrototypeGetDisposed(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-explicit-resource-management/#sec-get-asyncdisposablestack.prototype.disposed
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AsyncDisposableStackPrototypeGetDisposed(args, isolate).base.ptr()
     }
@@ -505,13 +533,16 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeGetDisposed(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let AsyncdisposableStack be the this value.
+    // 2. Perform ? RequireInternalSlot(asyncDisposableStack,
+    // [[AsyncDisposableState]]).
     if !IsJSAsyncDisposableStack(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -552,11 +583,13 @@ pub static Builtin_Impl_AsyncDisposableStackPrototypeGetDisposed_kMethodName: rt
     rt::Const::new(rt::chars(b"get AsyncDisposableStack.prototype.disposed"));
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.adopt
     pub unsafe fn AsyncDisposableStackPrototypeAdopt(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.adopt
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AsyncDisposableStackPrototypeAdopt(args, isolate).base.ptr()
     }
@@ -569,13 +602,16 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeAdopt(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let on_dispose_async = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
+    // 1. Let asyncDisposableStack be the this value.
+    // 2. Perform ? RequireInternalSlot(asyncDisposableStack,
+    // [[AsyncDisposableState]]).
     if !IsJSAsyncDisposableStack(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -602,12 +638,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeAdopt(
         async_disposable_stack.internal_op_arrow_const_e867b().op_arrow() as *const JSDisposableStackBase
     ) == disposable_stack_state::kDisposed
     {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kDisposableStackIsDisposed,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -625,12 +661,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeAdopt(
     }
     // 4. If IsCallable(onDisposeAsync) is false, throw a TypeError exception.
     if !IsCallable(on_dispose_async.internal_op_deref_const_1a7e3()) {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kNotCallable,
                     on_dispose_async,
                 )
@@ -670,11 +706,13 @@ pub static Builtin_Impl_AsyncDisposableStackPrototypeAdopt_kMethodName: rt::Cons
     rt::Const::new(rt::chars(b"AsyncDisposableStack.prototype.adopt"));
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.defer
     pub unsafe fn AsyncDisposableStackPrototypeDefer(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.defer
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AsyncDisposableStackPrototypeDefer(args, isolate).base.ptr()
     }
@@ -686,13 +724,16 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDefer(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let on_dispose_async = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
+    // 1. Let asyncDisposableStack be the this value.
+    // 2. Perform ? RequireInternalSlot(asyncDisposableStack,
+    // [[AsyncDisposableState]]).
     if !IsJSAsyncDisposableStack(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -719,12 +760,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDefer(
         async_disposable_stack.internal_op_arrow_const_e867b().op_arrow() as *const JSDisposableStackBase
     ) == disposable_stack_state::kDisposed
     {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kDisposableStackIsDisposed,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -742,12 +783,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeDefer(
     }
     // 4. If IsCallable(onDisposeAsync) is false, throw a TypeError exception.
     if !IsCallable(on_dispose_async.internal_op_deref_const_1a7e3()) {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kNotCallable,
                     on_dispose_async,
                 )
@@ -784,11 +825,13 @@ pub static Builtin_Impl_AsyncDisposableStackPrototypeDefer_kMethodName: rt::Cons
     rt::Const::new(rt::chars(b"AsyncDisposableStack.prototype.defer"));
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.move
     pub unsafe fn AsyncDisposableStackPrototypeMove(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-explicit-resource-management/#sec-asyncdisposablestack.prototype.move
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AsyncDisposableStackPrototypeMove(args, isolate).base.ptr()
     }
@@ -799,13 +842,16 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeMove(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let asyncDisposableStack be the this value.
+    // 2. Perform ? RequireInternalSlot(asyncDisposableStack,
+    // [[AsyncDisposableState]]).
     if !IsJSAsyncDisposableStack(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -832,12 +878,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeMove(
         async_disposable_stack.internal_op_arrow_const_e867b().op_arrow() as *const JSDisposableStackBase
     ) == disposable_stack_state::kDisposed
     {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kDisposableStackIsDisposed,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -853,6 +899,12 @@ pub unsafe fn Builtin_Impl_AsyncDisposableStackPrototypeMove(
             false,
         );
     }
+    // 4. Let newAsyncDisposableStack be ?
+    //    OrdinaryCreateFromConstructor(%AsyncDisposableStack%,
+    //    "%AsyncDisposableStack.prototype%", « [[AsyncDisposableState]],
+    //     [[DisposeCapability]] »).
+    // 5. Set newAsyncDisposableStack.[[AsyncDisposableState]] to pending.
+
     let constructor_function = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
         Context::GetNoCell(
             Isolate::native_context(isolate).internal_op_arrow_const_e867b().op_arrow() as *mut Context,

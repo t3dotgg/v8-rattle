@@ -105,6 +105,9 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
 
+// In official builds we drop the message in CHECK so we cannot check for it in
+// these tests.
+
 pub static kSource: rt::Const<[i8; 34]> = rt::Const::new(rt::chars(b"function f() { return 42; }; f();"));
 
 pub unsafe fn SetHeaderValue(data: *mut vector_JsType, offset: u32, value: u32) {
@@ -117,7 +120,7 @@ pub unsafe fn UntrustedSectionOffset(data: *const vector_JsType) -> u32 {
     ))
 }
 
-// Updates the payload length and the checksum after changing the payload.
+/// Updates the payload length and the checksum after changing the payload.
 pub unsafe fn UpdateHeader(data: *mut vector_JsType) {
     let payload = base_VectorOf_T_256_c0fd9::<u8>(data)
         .SubVectorFrom(SerializedCodeData::kHeaderSize as usize)
@@ -126,8 +129,8 @@ pub unsafe fn UpdateHeader(data: *mut vector_JsType) {
     SetHeaderValue(data, SerializedCodeData::kChecksumOffset, Checksum(payload));
 }
 
-// Returns a BytecodeWrapper that refers to the trusted export at |index|, as
-// the serializer encodes it.
+/// Returns a BytecodeWrapper that refers to the trusted export at |index|, as
+/// the serializer encodes it.
 pub unsafe fn BytecodeWrapperWithExport(ret: *mut vector_JsType, index: u32) {
     let mut object = SnapshotByteSink::new();
     let _object = rt::guard(&raw mut object);
@@ -144,8 +147,8 @@ pub unsafe fn BytecodeWrapperWithExport(ret: *mut vector_JsType, index: u32) {
     vector_JsType::__Cr_ctor_T_b7b0f(ret, SnapshotByteSink::data(&raw const object));
 }
 
-// Corrupted in-sandbox objects must not make the code serializer put arbitrary
-// trusted objects or external pointers into the trusted section.
+/// Corrupted in-sandbox objects must not make the code serializer put arbitrary
+/// trusted objects or external pointers into the trusted section.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeCacheTrustedSectionTest {
@@ -200,8 +203,8 @@ impl CodeCacheTrustedSectionTest {
         );
     }
 
-    // Compiles kSource. The script name is an in-sandbox object that the code
-    // serializer visits.
+    /// Compiles kSource. The script name is an in-sandbox object that the code
+    /// serializer visits.
     #[inline]
     pub unsafe fn Compile(this: *mut Self) {
         rt::local!(origin, ScriptOrigin);
@@ -282,7 +285,7 @@ impl CodeCacheTrustedSectionTest {
         )
     }
 
-    // Serializes with the script name disguised as an object with |map|.
+    /// Serializes with the script name disguised as an object with |map|.
     #[inline]
     pub unsafe fn SerializeWithNameMap(
         this: *mut Self,
@@ -1011,6 +1014,8 @@ impl CodeCacheTrustedSectionTest_InSandboxExposedTrustedObject_Test {
     pub unsafe fn dtor(this: *mut Self) { CodeCacheTrustedSectionTest::dtor(this as *mut CodeCacheTrustedSectionTest); }
 }
 
+/// The address of the Foreign is a known external reference, but its tag must
+/// not be in a code cache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeCacheTrustedSectionTest_NonSerializableExternalPointerTag_Test {
@@ -1055,6 +1060,8 @@ impl CodeCacheTrustedSectionTest_NonSerializableExternalPointerTag_Test {
         *(this as *mut *const rt::Table) =
             &raw const CodeCacheTrustedSectionTest_NonSerializableExternalPointerTag_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // The address of the Foreign is a known external reference, but its tag must
+        // not be in a code cache.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1175,8 +1182,8 @@ impl CodeCacheTrustedSectionTest_NonSerializableExternalPointerTag_Test {
     pub unsafe fn dtor(this: *mut Self) { CodeCacheTrustedSectionTest::dtor(this as *mut CodeCacheTrustedSectionTest); }
 }
 
-// Out-of-bounds indices into the deserializer's vectors are caught by the
-// libc++ hardening, which crashes without a message.
+/// Out-of-bounds indices into the deserializer's vectors are caught by the
+/// libc++ hardening, which crashes without a message.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeCacheUntrustedSectionTest {
@@ -1262,14 +1269,14 @@ impl CodeCacheUntrustedSectionTest {
         );
     }
 
-    // Returns a code cache for kSource whose untrusted section is replaced by
-    // |root|.
+    /// Returns a code cache for kSource whose untrusted section is replaced by
+    /// |root|.
     #[inline]
     pub unsafe fn MakeCodeCache(ret: *mut vector_JsType, this: *mut Self, root: *const SnapshotByteSink) {
         Self::ProduceCodeCache(ret, this);
         let _data = rt::guard(ret);
         vector_JsType::__Cr_resize_usize_cfbe3(ret, UntrustedSectionOffset(ret) as usize);
-        vector_JsType::__Cr_insert_T_T_T_539_3e311(
+        vector_JsType::__Cr_insert_T_T_T_542_3e311(
             ret,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
             vector_JsType::begin_const(SnapshotByteSink::data(root)),
@@ -2074,6 +2081,8 @@ impl CodeCacheUntrustedSectionTest_TrustedExportIndexOutOfBounds_Test {
     }
 }
 
+/// Untrusted references are only valid in the trusted section, so there are no
+/// objects to refer to yet.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeCacheUntrustedSectionTest_UntrustedRefInUntrustedSection_Test {
@@ -2118,6 +2127,8 @@ impl CodeCacheUntrustedSectionTest_UntrustedRefInUntrustedSection_Test {
         *(this as *mut *const rt::Table) =
             &raw const CodeCacheUntrustedSectionTest_UntrustedRefInUntrustedSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Untrusted references are only valid in the trusted section, so there are no
+        // objects to refer to yet.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3305,7 +3316,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
         {
             SnapshotByteSink::Put(&raw mut trusted, SerializerDeserializer::kNop, rt::EMPTY.as_ptr());
         }
-        vector_JsType::__Cr_insert_T_T_T_539_3e311(
+        vector_JsType::__Cr_insert_T_T_T_542_3e311(
             &raw mut cache,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut cache)),
             vector_JsType::begin_const(SnapshotByteSink::data(&raw const trusted)),
@@ -3316,7 +3327,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
             SerializedData::kTrustedPayloadLengthOffset,
             vector_JsType::size(SnapshotByteSink::data(&raw const trusted)) as u32,
         );
-        vector_JsType::__Cr_insert_T_T_T_539_3e311(
+        vector_JsType::__Cr_insert_T_T_T_542_3e311(
             &raw mut cache,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut cache)),
             vector_JsType::begin_const(SnapshotByteSink::data(&raw const untrusted)),

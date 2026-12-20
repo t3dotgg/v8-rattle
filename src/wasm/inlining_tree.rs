@@ -40,18 +40,18 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneMap_u32_Vector_InliningTree_ptr, internal_ZoneMap_10317};
 
-// Represents a tree of inlining decisions.
-// A node in the tree represents a function frame, and `function_calls_`
-// represent all direct/call_ref/call_indirect function calls in this frame.
-// Each element of `function_calls_` is itself a `Vector` of `InliningTree`s,
-// corresponding to the different speculative candidates for a
-// call_ref/call_indirect; for a direct call, it has a single element.
-// If a transitive element of `function_calls_` has its `is_inlined_` field set,
-// it should be inlined into the caller.
-// We have this additional datastructure for Turboshaft, since nodes in the
-// Turboshaft IR aren't easily expanded incrementally, so all the inlining
-// decisions are already made before graph building on this abstracted form of
-// the code.
+/// Represents a tree of inlining decisions.
+/// A node in the tree represents a function frame, and `function_calls_`
+/// represent all direct/call_ref/call_indirect function calls in this frame.
+/// Each element of `function_calls_` is itself a `Vector` of `InliningTree`s,
+/// corresponding to the different speculative candidates for a
+/// call_ref/call_indirect; for a direct call, it has a single element.
+/// If a transitive element of `function_calls_` has its `is_inlined_` field set,
+/// it should be inlined into the caller.
+/// We have this additional datastructure for Turboshaft, since nodes in the
+/// Turboshaft IR aren't easily expanded incrementally, so all the inlining
+/// decisions are already made before graph building on this abstracted form of
+/// the code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InliningTree {
@@ -67,7 +67,7 @@ pub struct InliningTree {
     pub has_non_inlineable_targets_: base_Vector_02473<bool>,
     pub has_non_inlineable_targets_map_: internal_ZoneMap_10317<u32, bool>,
     pub depth_: u32,
-    // For tracing.
+    /// For tracing.
     pub caller_index_: u32,
     pub feedback_slot_: i32,
     pub case_: i32,
@@ -88,6 +88,11 @@ impl InliningTree {
         wire_bytes: *const WireBytesStorage,
         function_index: u32,
     ) -> *mut Self {
+        // Relative call count
+        // Wire byte size. `0` causes the root node to always get
+        // expanded, regardless of budget.
+        // Caller, feedback slot, case.
+        // Inlining depth.
         let tree = Zone::New_InliningTree(
             zone,
             Zone::internal_New_T_102_41a51::<InliningTree_Data>(
@@ -106,9 +111,9 @@ impl InliningTree {
         tree
     }
 
-    // This should stay roughly in sync with the full logic below, but not rely
-    // on having observed any call counts. Since it therefore can't simulate
-    // regular behavior accurately anyway, it may be a very coarse approximation.
+    /// This should stay roughly in sync with the full logic below, but not rely
+    /// on having observed any call counts. Since it therefore can't simulate
+    /// regular behavior accurately anyway, it may be a very coarse approximation.
     #[inline]
     pub unsafe fn NoLiftoffBudget(module: *const WasmModule, func_index: u32) -> i32 {
         let wirebytes = (*vector_WasmFunction::op_index_const(&raw const (*module).functions, func_index as usize))
@@ -128,20 +133,22 @@ impl InliningTree {
 
     #[inline]
     pub unsafe fn score(this: *const Self) -> f64 {
+        // '0' can only happen for imported functions. Every valid declared
+        // function has to have size at least 2 (locals count, kExprEnd).
         if (*this).wire_byte_size_ == 0 { 0.0 } else { (*this).relative_call_count_ / (*this).wire_byte_size_ as f64 }
     }
 
-    // TODO(dlehmann,manoskouk): We are running into this limit, e.g., for the
-    // "argon2-wasm" benchmark.
-    // IIUC, this limit is in place because of the encoding of inlining IDs in
-    // a 6-bit bitfield in Turboshaft IR, which we should revisit.
+    /// TODO(dlehmann,manoskouk): We are running into this limit, e.g., for the
+    /// "argon2-wasm" benchmark.
+    /// IIUC, this limit is in place because of the encoding of inlining IDs in
+    /// a 6-bit bitfield in Turboshaft IR, which we should revisit.
     pub const kMaxInlinedCount: i32 = 60;
 
-    // Limit the nesting depth of inlining. Inlining decisions are based on call
-    // counts. A small function with high call counts that is called recursively
-    // would be inlined until all budget is used.
-    // TODO(14108): This still might not lead to ideal results. Other options
-    // could be explored like penalizing nested inlinees.
+    /// Limit the nesting depth of inlining. Inlining decisions are based on call
+    /// counts. A small function with high call counts that is called recursively
+    /// would be inlined until all budget is used.
+    /// TODO(14108): This still might not lead to ideal results. Other options
+    /// could be explored like penalizing nested inlinees.
     pub const kMaxInliningNestingDepth: u32 = 7;
 
     #[inline]
@@ -277,6 +284,8 @@ impl InliningTree {
         (*this).case_ = the_case;
     }
 
+    /// Mark this function call as inline and initialize `function_calls_` based
+    /// on the `module_->type_feedback`.
     pub unsafe fn Inline(this: *mut Self) {
         (*this).is_inlined_ = true;
         let feedback_map = &raw mut (*((*(*this).data_).module as *mut WasmModule)).type_feedback.feedback_for_function;
@@ -319,6 +328,7 @@ impl InliningTree {
                         } else {
                             0.0
                         };
+                        // Propagate relative call counts into the nested InliningTree.
                         *(*(*this).function_calls_.op_index(i)).op_index(the_case as usize) = Zone::New_InliningTree(
                             (*(*this).data_).zone,
                             (*this).data_,
@@ -404,6 +414,7 @@ impl InliningTree {
                     let frequency = __Cr_get_T_610_04e97::<u32, u8>(&raw mut parts);
                     instruction_frequencies_index = instruction_frequencies_index.wrapping_add(1);
                     if *frequency == 0 {
+                        // "Never optimize" hint.
                         break 'next;
                     }
                     rt::local!(call_targets_for_call_site, CallTargetVector);
@@ -458,6 +469,7 @@ impl InliningTree {
                                         rt::va!((*this).function_index_),
                                     );
                                 }
+                                // No call targets, do not inline.
                                 break 'switch;
                             }
                             // Find the call targets vector that corresponds to this offset.
@@ -566,6 +578,9 @@ impl InliningTree {
                             } else {
                                 0
                             };
+                            // Propagate relative call counts into the nested InliningTree.
+                            // TODO(manoskouk): This will propagate infinity to all the subcalls
+                            // too, is this something we want?
                             *function_calls.op_index(i) = Zone::New_InliningTree(
                                 (*(*this).data_).zone,
                                 (*this).data_,
@@ -619,6 +634,10 @@ impl TreeNodeOrdering {
 }
 
 impl InliningTree {
+    /// Recursively expand the tree by expanding this node and children nodes etc.
+    /// Nodes are prioritized by their `score`. Expansion continues until
+    /// `kMaxInlinedCount` nodes are expanded or `budget` (in wire-bytes size) is
+    /// depleted.
     pub unsafe fn FullyExpand(this: *mut Self) {
         let initial_wire_byte_size = (*vector_WasmFunction::op_index_const(
             &raw const (*(*(*this).data_).module).functions,
@@ -681,7 +700,7 @@ impl InliningTree {
             // because we have one less call and don't need to push arguments, etc.
             // Subtract a little bit from the code size increase, such that inlining
             // these tiny functions doesn't use up any of the budget.
-            let kOneLessCall: i32 = 6;
+            let kOneLessCall: i32 = 6; // Guesstimated savings per call.
             inlined_wire_byte_count =
                 inlined_wire_byte_count.wrapping_add((*top).wire_byte_size_.wrapping_sub(kOneLessCall).max(0) as usize);
             if !Self::feedback_found(top) {
@@ -747,8 +766,8 @@ impl InliningTree {
         }
     }
 
-    // Returns true if there is still enough budget left to inline the current
-    // candidate given the initial graph size and the already inlined wire bytes.
+    /// Returns true if there is still enough budget left to inline the current
+    /// candidate given the initial graph size and the already inlined wire bytes.
     pub unsafe fn SmallEnoughToInline(
         this: *mut Self,
         initial_wire_byte_size: usize,

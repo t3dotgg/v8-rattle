@@ -35,27 +35,27 @@ use crate::src::compiler::turboshaft::types::{FloatType, WordType};
 use crate::src::objects::swiss_hash_table_helpers::{GroupPortableImpl, GroupSse2Impl, GroupSse2Polyfill};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::SimpleGCed;
 
-// GetTypeName<T>() returns a human-readable name of type T if and only if
-// RTTI is enabled, otherwise it returns a dummy type name.
-// NB: This function is also used in Google Mock, so don't move it inside of
-// the typed-test-only section below.
+/// GetTypeName<T>() returns a human-readable name of type T if and only if
+/// RTTI is enabled, otherwise it returns a dummy type name.
+/// NB: This function is also used in Google Mock, so don't move it inside of
+/// the typed-test-only section below.
 pub unsafe fn GetTypeName(ret: *mut string) { string::ctor_0(ret, c"<type>".as_ptr(), rt::zeroed!(allocator<i8>)); }
 
-// The template "selector" struct TemplateSel<Tmpl> is used to
-// represent Tmpl, which must be a class template with one type
-// parameter, as a type.  TemplateSel<Tmpl>::Bind<T>::type is defined
-// as the type Tmpl<T>.  This allows us to actually instantiate the
-// template "selected" by TemplateSel<Tmpl>.
-//
-// This trick is necessary for simulating typedef for class templates,
-// which C++ doesn't support directly.
+/// The template "selector" struct TemplateSel<Tmpl> is used to
+/// represent Tmpl, which must be a class template with one type
+/// parameter, as a type.  TemplateSel<Tmpl>::Bind<T>::type is defined
+/// as the type Tmpl<T>.  This allows us to actually instantiate the
+/// template "selected" by TemplateSel<Tmpl>.
+///
+/// This trick is necessary for simulating typedef for class templates,
+/// which C++ doesn't support directly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateSel {
     pub _empty: u8,
 }
 
-// Tuple-like type lists
+/// Tuple-like type lists
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_Types_d7d49<Head_, Tail_0> {

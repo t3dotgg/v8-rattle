@@ -32,15 +32,16 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 
 pub unsafe fn CrashOnPurpose() { rt::load_volatile(42usize as *mut i32); }
 
-// When using V8::RegisterDefaultSignalHandler, we save the old one to fall back
-// on if V8 doesn't handle the signal. This allows tools like ASan to register a
-// handler early on during the process startup and still generate stack traces
-// on failures.
+/// When using V8::RegisterDefaultSignalHandler, we save the old one to fall back
+/// on if V8 doesn't handle the signal. This allows tools like ASan to register a
+/// handler early on during the process startup and still generate stack traces
+/// on failures.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SignalHandlerFallbackTest {
     pub base: Test,
     pub old_segv_action_: sigaction,
+    /// We get SIGBUS on Mac sometimes.
     pub old_bus_action_: sigaction,
 }
 

@@ -37,8 +37,8 @@ use crate::test_::unittests::copies::lib::tuple::{
     __tuple_impl_0f3a, __tuple_impl_29c9, __tuple_impl_5f5d, __tuple_impl_982b, __tuple_impl_a00f, __tuple_impl_e209,
 };
 
-// Store in an array with static linkage, so we can reference it from the
-// {std::string_view} below.
+/// Store in an array with static linkage, so we can reference it from the
+/// {std::string_view} below.
 pub static JoinedStringViews_kFormatPart_559c_array: rt::Const<__Cr_array_b7f31<i8, 10>> =
     rt::Const::new(__Cr_array_b7f31::<i8, 10> { __elems_: rt::chars(b"%s%lu%s%u") });
 
@@ -63,9 +63,9 @@ pub static impl__JoinedStringViews_kFormatPart_kFormatPart_array_f3faf: rt::Cons
 pub static JoinedStringViews_kFormatPart_7668_array: rt::Const<__Cr_array_b7f31<i8, 8>> =
     rt::Const::new(__Cr_array_b7f31::<i8, 8> { __elems_: rt::chars(b"%s%lu%s") });
 
-// Use a single implementation for all integral types; this avoids hassle with
-// int32_t, int64_t, long, long long sometimes being the same types and
-// sometimes not, depending on the platform.
+/// Use a single implementation for all integral types; this avoids hassle with
+/// int32_t, int64_t, long, long long sometimes being the same types and
+/// sometimes not, depending on the platform.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct impl__FormattedStringPart_e418b<T> {
@@ -373,25 +373,25 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_73_ae33(
     *message
 }
 
-// `FormattedString` allows to format strings with statically known number and
-// type of constituents.
-// The class stores all values that should be printed, and generates the final
-// string via `SNPrintF` into a `std::array`, without any dynamic memory
-// allocation. The format string is computed statically.
-// This makes this class not only very performant, but also suitable for
-// situations where we do not want to perform any memory allocation (like for
-// reporting OOM or fatal errors).
-//
-// Use like this:
-//   auto message = FormattedString{} << "Cannot allocate " << size << " bytes";
-//   V8::FatalProcessOutOfMemory(nullptr, message.PrintToArray().data());
-//
-// This code is compiled into the equivalent of
-//   std::array<char, 34> message_arr;
-//   int chars = SNPrintF(message_arr.data(), 34, "%s%d%s", "Cannot allocate ",
-//                        size, " bytes");
-//   CHECK(chars >= 0 && chars < 34);
-//   V8::FatalProcessOutOfMemory(nullptr, message_arr.data());
+/// `FormattedString` allows to format strings with statically known number and
+/// type of constituents.
+/// The class stores all values that should be printed, and generates the final
+/// string via `SNPrintF` into a `std::array`, without any dynamic memory
+/// allocation. The format string is computed statically.
+/// This makes this class not only very performant, but also suitable for
+/// situations where we do not want to perform any memory allocation (like for
+/// reporting OOM or fatal errors).
+///
+/// Use like this:
+///   auto message = FormattedString{} << "Cannot allocate " << size << " bytes";
+///   V8::FatalProcessOutOfMemory(nullptr, message.PrintToArray().data());
+///
+/// This code is compiled into the equivalent of
+///   std::array<char, 34> message_arr;
+///   int chars = SNPrintF(message_arr.data(), 34, "%s%d%s", "Cannot allocate ",
+///                        size, " bytes");
+///   CHECK(chars >= 0 && chars < 34);
+///   V8::FatalProcessOutOfMemory(nullptr, message_arr.data());
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_FormattedString_04b8e {
@@ -771,9 +771,9 @@ impl base_FormattedString_04b8e {
     #[inline]
     pub unsafe fn new() -> Self { Self { parts_: rt::room!(__Cr_tuple_ae173) } }
 
-    // Add one more part to the FormattedString. Only allowed on r-value ref (i.e.
-    // temporary object) to avoid misuse like `FormattedString<> str; str << 3;`
-    // instead of `auto str = FormattedString{} << 3;`.
+    /// Add one more part to the FormattedString. Only allowed on r-value ref (i.e.
+    /// temporary object) to avoid misuse like `FormattedString<> str; str << 3;`
+    /// instead of `auto str = FormattedString{} << 3;`.
     #[inline]
     pub unsafe fn op_shl_i8_array_ref<const N: usize>(
         this: *const Self,
@@ -1158,6 +1158,8 @@ impl base_FormattedString_i8_array_924cd {
 }
 
 impl FormattedString_i8_array_usize_i8_array_u32 {
+    /// Print this FormattedString into an array. Does not allocate any dynamic
+    /// memory. The result lives on the stack of the caller.
     #[inline(always)]
     pub unsafe fn base_PrintToArray_const_45480(this: *const Self) -> __Cr_array_b7f31<i8, 53> {
         apply_fn_ref_0a92(Some(PrintFormattedStringToArray_kFormat_53_a5ce_plain), &raw const (*this).parts_)

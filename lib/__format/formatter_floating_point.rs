@@ -15,7 +15,6 @@ use crate::imports::{
     to_chars_i8_ptr_i8_ptr_rtf80, to_chars_i8_ptr_i8_ptr_rtf80_chars_format,
     to_chars_i8_ptr_i8_ptr_rtf80_chars_format_i32,
 };
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_i32_T_85_f2a71;
 use crate::lib::__algorithm::rotate::rotate;
 use crate::lib::__charconv::chars_format::{chars_format, chars_format_};
 use crate::lib::__charconv::to_chars_integral::__hex_to_upper;
@@ -164,10 +163,10 @@ impl __traits_f64 {
     pub const __hex_precision_digits: i32 = 4;
 }
 
-// Helper class to store the conversion buffer.
-//
-// Depending on the maximum size required for a value, the buffer is allocated
-// on the stack or the heap.
+/// Helper class to store the conversion buffer.
+///
+/// Depending on the maximum size required for a value, the buffer is allocated
+/// on the stack or the heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __float_buffer<_Fp, const N: usize> {
@@ -194,14 +193,14 @@ impl rt::Destroy for __float_buffer<f32, 256> {
 }
 
 impl<_Fp: Copy, const N: usize> __float_buffer<_Fp, N> {
-    // TODO FMT Improve this constructor to do a better estimate.
-    // When using a scientific formatting with a precision of 6 a stack buffer
-    // will always suffice. At the moment that isn't important since floats and
-    // doubles use a stack buffer, unless the precision used in the format string
-    // is large.
-    // When supporting long doubles the __max_integral part becomes 4932 which
-    // may be too much for some platforms. For these cases a better estimate is
-    // required.
+    /// TODO FMT Improve this constructor to do a better estimate.
+    /// When using a scientific formatting with a precision of 6 a stack buffer
+    /// will always suffice. At the moment that isn't important since floats and
+    /// doubles use a stack buffer, unless the precision used in the format string
+    /// is large.
+    /// When supporting long doubles the __max_integral part becomes 4932 which
+    /// may be too much for some platforms. For these cases a better estimate is
+    /// required.
     #[inline]
     pub unsafe fn ctor<const M: i32, const K: i32, const L: i32, const N2: usize>(this: *mut Self, __precision: i32) {
         (*this).__precision_ = if __precision != -1 { __precision } else { M };
@@ -264,24 +263,24 @@ impl<_Fp: Copy, const N: usize> __float_buffer<_Fp, N> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __float_result {
-    // Points at the beginning of the integral part in the buffer.
-    //
-    // When there's no sign character this points at the start of the buffer.
+    /// Points at the beginning of the integral part in the buffer.
+    ///
+    /// When there's no sign character this points at the start of the buffer.
     pub __integral: *mut i8,
-    // Points at the radix point, when not present it's the same as \ref __last.
+    /// Points at the radix point, when not present it's the same as \ref __last.
     pub __radix_point: *mut i8,
-    // Points at the exponent character, when not present it's the same as \ref __last.
+    /// Points at the exponent character, when not present it's the same as \ref __last.
     pub __exponent: *mut i8,
-    // Points beyond the last written element in the buffer.
+    /// Points beyond the last written element in the buffer.
     pub __last: *mut i8,
 }
 
-// Finds the position of the exponent character 'e' at the end of the buffer.
-//
-// Assuming there is an exponent the input will terminate with
-// eSdd and eSdddd (S = sign, d = digit)
-//
-// \returns a pointer to the exponent or __last when not found.
+/// Finds the position of the exponent character 'e' at the end of the buffer.
+///
+/// Assuming there is an exponent the input will terminate with
+/// eSdd and eSdddd (S = sign, d = digit)
+///
+/// \returns a pointer to the exponent or __last when not found.
 #[inline]
 pub unsafe fn __find_exponent(mut __first: *mut i8, __last: *mut i8) -> *mut i8 {
     let size: isize = rt::ptr_diff(__last, __first);
@@ -315,6 +314,9 @@ pub unsafe fn __format_buffer_default_f64_f64(
     if result.__radix_point == result.__exponent {
         result.__radix_point = result.__last;
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -336,6 +338,9 @@ pub unsafe fn __format_buffer_default_f64_rtf80(
     if result.__radix_point == result.__exponent {
         result.__radix_point = result.__last;
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -357,6 +362,9 @@ pub unsafe fn __format_buffer_default_f32_f32(
     if result.__radix_point == result.__exponent {
         result.__radix_point = result.__last;
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -413,6 +421,9 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_f64(
         result.__radix_point = result.__last;
         result.__exponent = first;
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -469,6 +480,9 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f64_rtf80(
         result.__radix_point = result.__last;
         result.__exponent = first;
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -525,6 +539,9 @@ pub unsafe fn __format_buffer_hexadecimal_lower_case_f32_f32(
         result.__radix_point = result.__last;
         result.__exponent = first;
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -587,6 +604,7 @@ pub unsafe fn __format_buffer_scientific_lower_case_f64_f64(
         result.__radix_point = result.__last;
         result.__exponent = first;
     }
+    // clang-format off
     // clang-format on
     result
 }
@@ -614,6 +632,7 @@ pub unsafe fn __format_buffer_scientific_lower_case_f64_rtf80(
         result.__radix_point = result.__last;
         result.__exponent = first;
     }
+    // clang-format off
     // clang-format on
     result
 }
@@ -641,6 +660,7 @@ pub unsafe fn __format_buffer_scientific_lower_case_f32_f32(
         result.__radix_point = result.__last;
         result.__exponent = first;
     }
+    // clang-format off
     // clang-format on
     result
 }
@@ -700,6 +720,7 @@ pub unsafe fn __format_buffer_fixed_f64_f64(
     result.__radix_point =
         result.__last.offset((__precision.wrapping_add((__precision != 0) as i32) as isize).wrapping_neg());
     result.__exponent = result.__last;
+    // clang-format off
     // clang-format on
     result
 }
@@ -726,6 +747,7 @@ pub unsafe fn __format_buffer_fixed_f64_rtf80(
     result.__radix_point =
         result.__last.offset((__precision.wrapping_add((__precision != 0) as i32) as isize).wrapping_neg());
     result.__exponent = result.__last;
+    // clang-format off
     // clang-format on
     result
 }
@@ -752,6 +774,7 @@ pub unsafe fn __format_buffer_fixed_f32_f32(
     result.__radix_point =
         result.__last.offset((__precision.wrapping_add((__precision != 0) as i32) as isize).wrapping_neg());
     result.__exponent = result.__last;
+    // clang-format off
     // clang-format on
     result
 }
@@ -789,6 +812,9 @@ pub unsafe fn __format_buffer_general_lower_case_f64_f64(
             result.__radix_point = find_i8_ptr_i8(first, result.__last, b'.' as i8);
         }
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -825,6 +851,9 @@ pub unsafe fn __format_buffer_general_lower_case_f64_rtf80(
             result.__radix_point = find_i8_ptr_i8(first, result.__last, b'.' as i8);
         }
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -861,6 +890,9 @@ pub unsafe fn __format_buffer_general_lower_case_f32_f32(
             result.__radix_point = find_i8_ptr_i8(first, result.__last, b'.' as i8);
         }
     }
+    // clang-format off
+    // clang-format on
+
     result
 }
 
@@ -903,21 +935,21 @@ pub unsafe fn __format_buffer_general_upper_case_f32_f32(
     result
 }
 
-// Fills the buffer with the data based on the requested formatting.
-//
-// This function, when needed, turns the characters to upper case and
-// determines the "interesting" locations which are returned to the caller.
-//
-// This means the caller never has to convert the contents of the buffer to
-// upper case or search for radix points and the location of the exponent.
-// This gives a bit of overhead. The original code didn't do that, but due
-// to the number of possible additional work needed to turn this number to
-// the proper output the code was littered with tests for upper cases and
-// searches for radix points and exponents.
-// - When a precision larger than the type's precision is selected
-//   additional zero characters need to be written before the exponent.
-// - alternate form needs to add a radix point when not present.
-// - localization needs to do grouping in the integral part.
+/// Fills the buffer with the data based on the requested formatting.
+///
+/// This function, when needed, turns the characters to upper case and
+/// determines the "interesting" locations which are returned to the caller.
+///
+/// This means the caller never has to convert the contents of the buffer to
+/// upper case or search for radix points and the location of the exponent.
+/// This gives a bit of overhead. The original code didn't do that, but due
+/// to the number of possible additional work needed to turn this number to
+/// the proper output the code was littered with tests for upper cases and
+/// searches for radix points and exponents.
+/// - When a precision larger than the type's precision is selected
+///   additional zero characters need to be written before the exponent.
+/// - alternate form needs to add a radix point when not present.
+/// - localization needs to do grouping in the integral part.
 pub unsafe fn __format_buffer_f64_f64(
     __buffer: *mut __float_buffer<f64, 1024>,
     __value: f64,
@@ -1126,7 +1158,7 @@ pub unsafe fn __format_locale_specific_form<_Fp: Copy, const N: usize>(
     let np = use_facet_numpunct_i8(__loc);
     let mut grouping = rt::room!(string);
     numpunct_i8::grouping(&raw mut grouping, np);
-    let ___grouping = rt::guard(&raw mut grouping);
+    let _grouping = rt::guard(&raw mut grouping);
     let mut first = (*__result).__integral;
     // When no radix point or exponent are present __last will be __result.__last.
     let last: *mut i8 = rt::min((*__result).__radix_point, (*__result).__exponent);
@@ -1142,10 +1174,13 @@ pub unsafe fn __format_locale_specific_form<_Fp: Copy, const N: usize>(
             }
         }
     }
+    // Formatted string
+    // Not yet rendered zeros
+    // Grouping contains one
     let size: isize = rt::ptr_diff((*__result).__last, __float_buffer::<_Fp, N>::begin(__buffer))
         .wrapping_add(__float_buffer::<_Fp, N>::__num_trailing_zeros(__buffer) as isize)
         .wrapping_add(string::__Cr_size_const_a6eef(&raw const grouping) as isize)
-        .wrapping_sub(!string::__Cr_empty_const_672c8(&raw const grouping) as isize);
+        .wrapping_sub(!string::__Cr_empty_const_672c8(&raw const grouping) as isize); // additional character
     let mut padding = __padding_size_result { __before_: 0, __after_: 0 };
     let zero_padding = __specs.__alignment_() == __alignment_::__zero_padding;
     if size < __specs.__width_ as isize {
@@ -1237,13 +1272,14 @@ pub unsafe fn __format_floating_point_non_finite_6258(
         || __specs.__std_.__type_ == __type_::__scientific_upper_case
         || __specs.__std_.__type_ == __type_::__fixed_upper_case
         || __specs.__std_.__type_ == __type_::__general_upper_case;
-    last = __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
+    last = rt::memmove_inline(
+        last,
         c"infnanINFNAN"
             .as_ptr()
             .offset(6i32.wrapping_mul(upper_case as i32).wrapping_add(3i32.wrapping_mul(__isnan as i32)) as isize),
-        3,
-        last,
-    );
+        3usize,
+    )
+    .add(3);
     // [format.string.std]/13
     // A zero (0) character preceding the width field pads the field with
     // leading zeros (following any indication of sign or base) to the field
@@ -1254,14 +1290,14 @@ pub unsafe fn __format_floating_point_non_finite_6258(
     __write_i8_ptr_i8_3f3f(&raw mut buffer as *mut i8, last, __out_it, __specs)
 }
 
-// Writes additional zero's for the precision before the exponent.
-// This is used when the precision requested in the format string is larger
-// than the maximum precision of the floating-point type. These precision
-// digits are always 0.
-//
-// \param __exponent           The location of the exponent character.
-// \param __num_trailing_zeros The number of 0's to write before the exponent
-//                             character.
+/// Writes additional zero's for the precision before the exponent.
+/// This is used when the precision requested in the format string is larger
+/// than the maximum precision of the floating-point type. These precision
+/// digits are always 0.
+///
+/// \param __exponent           The location of the exponent character.
+/// \param __num_trailing_zeros The number of 0's to write before the exponent
+///                             character.
 pub unsafe fn __write_using_trailing_zeros_i8_i8_53db(
     __first: *const i8,
     __last: *const i8,
@@ -1294,6 +1330,13 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
             isnan_f64(__value),
         );
     }
+    // Depending on the std-format-spec string the sign and the value
+    // might not be outputted together:
+    // - zero-padding may insert additional '0' characters.
+    // Therefore the value is processed as a non negative value.
+    // The function @ref __insert_sign will insert a '-' when the value was
+    // negative.
+
     if negative {
         __value = -__value;
     }
@@ -1306,7 +1349,7 @@ pub unsafe fn __format_floating_point_f64_i8_format_context(
         { __traits_f64::__max_fractional_value },
         { __traits_f64::__stack_buffer_size },
     >(buffer, __specs.__precision_);
-    let ___buffer = rt::guard(buffer);
+    let _buffer = rt::guard(buffer);
     let mut result = __format_buffer_f64_f64(
         buffer,
         __value,
@@ -1447,6 +1490,13 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
     if !isfinite(__value) {
         return __format_floating_point_non_finite_6258(format_context::out(__ctx), __specs, negative, isnan(__value));
     }
+    // Depending on the std-format-spec string the sign and the value
+    // might not be outputted together:
+    // - zero-padding may insert additional '0' characters.
+    // Therefore the value is processed as a non negative value.
+    // The function @ref __insert_sign will insert a '-' when the value was
+    // negative.
+
     if negative {
         __value = -__value;
     }
@@ -1459,7 +1509,7 @@ pub unsafe fn __format_floating_point_f32_i8_format_context(
         { __traits_f32::__max_fractional_value },
         { __traits_f32::__stack_buffer_size },
     >(buffer, __specs.__precision_);
-    let ___buffer = rt::guard(buffer);
+    let _buffer = rt::guard(buffer);
     let mut result = __format_buffer_f32_f32(
         buffer,
         __value,
@@ -1605,6 +1655,13 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
             isnan_rtf80(__value),
         );
     }
+    // Depending on the std-format-spec string the sign and the value
+    // might not be outputted together:
+    // - zero-padding may insert additional '0' characters.
+    // Therefore the value is processed as a non negative value.
+    // The function @ref __insert_sign will insert a '-' when the value was
+    // negative.
+
     if negative {
         __value = rt::f80_neg(__value);
     }
@@ -1617,7 +1674,7 @@ pub unsafe fn __format_floating_point_rtf80_i8_format_context(
         { __traits_f64::__max_fractional_value },
         { __traits_f64::__stack_buffer_size },
     >(buffer, __specs.__precision_);
-    let ___buffer = rt::guard(buffer);
+    let _buffer = rt::guard(buffer);
     let mut result = __format_buffer_f64_rtf80(
         buffer,
         __value,

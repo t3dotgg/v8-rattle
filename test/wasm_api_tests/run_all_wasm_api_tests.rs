@@ -11,6 +11,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::RUN_
 use crate::third_party::googletest::src::googletest::src::gtest::FLAGS_gtest_catch_exceptions;
 
 pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
+    // Don't catch SEH exceptions and continue as the following tests might hang
+    // in an broken environment on windows.
     *FLAGS_gtest_catch_exceptions.p() = false;
     InitGoogleMock_i32_ptr_i8_ptr_ptr(&raw mut argc, argv);
     // TODO(350324877): Investigate enabling sandbox hardware support here.

@@ -92,11 +92,11 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
 use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
 
 impl TraceTraitBase<GCed> {
-    // *
-    // Accessor for retrieving a TraceDescriptor to process an object of type T.
-    //
-    // \param self The object to be processed.
-    // \returns a TraceDescriptor to process the object.
+    /// *
+    /// Accessor for retrieving a TraceDescriptor to process an object of type T.
+    ///
+    /// \param self The object to be processed.
+    /// \returns a TraceDescriptor to process the object.
     #[inline]
     pub unsafe fn internal_GetTraceDescriptor_void_ptr_ef972(self_: *const rt::c_void) -> TraceDescriptor {
         internal_TraceTraitImpl_14d4b::<GCed>::internal_GetTraceDescriptor_void_ptr_84bf6(self_)
@@ -107,11 +107,11 @@ impl TraceTraitBase<GCed> {
         internal_TraceTraitImpl_14d4b::<GCed>::internal_GetTraceDescriptor_void_ptr_261a9(self_)
     }
 
-    // *
-    // Function invoking the tracing for an object of type T.
-    //
-    // \param visitor The visitor to dispatch to.
-    // \param self The object to invoke tracing on.
+    /// *
+    /// Function invoking the tracing for an object of type T.
+    ///
+    /// \param visitor The visitor to dispatch to.
+    /// \param self The object to invoke tracing on.
     #[inline]
     pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_44671(visitor: *mut Visitor, self_: *const rt::c_void) {
         ((**(self_ as *const *const GCed_vtable)).Trace)(self_ as *const GCed, visitor);

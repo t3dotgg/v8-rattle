@@ -25,11 +25,10 @@ pub unsafe fn __min_element_Lambda_ref_304c(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut Fuzzer_TargetFlagEntry>::__Cr_op_inc_0be8d(&raw mut i)
-            as *const __wrap_iter<*mut Fuzzer_TargetFlagEntry>;
-        __Cr_op_eq_T_T_bc68b::<Fuzzer_TargetFlagEntry>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<Fuzzer_TargetFlagEntry>(
+        *__wrap_iter::<*mut Fuzzer_TargetFlagEntry>::__Cr_op_inc_0be8d(&raw mut i),
+        __last,
+    ) {
         if __invoke_Lambda_ref_93a1(
             __comp,
             __invoke___identity_ref::<*mut Fuzzer_TargetFlagEntry>(__proj, i.op_deref()),

@@ -28,16 +28,16 @@ use crate::lib::string::{
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
-// The default strategy for mutators and generators: one weighted random draw
-// among the eligible candidates ("flat but configurable"). Every candidate
-// starts with its built-in weight (T::weight()); the `weights` parameter
-// overrides them by name, 0 disables a candidate. Feedback is ignored.
-//
-// This is Redline's historical pick, kept draw-for-draw identical: the
-// weights are laid out in candidate order, non-eligible candidates get 0,
-// and one Random::Weighted() call chooses.
-//
-// T must provide `const std::string& name() const` and `double weight() const`.
+/// The default strategy for mutators and generators: one weighted random draw
+/// among the eligible candidates ("flat but configurable"). Every candidate
+/// starts with its built-in weight (T::weight()); the `weights` parameter
+/// overrides them by name, 0 disables a candidate. Feedback is ignored.
+///
+/// This is Redline's historical pick, kept draw-for-draw identical: the
+/// weights are laid out in candidate order, non-eligible candidates get 0,
+/// and one Random::Weighted() call chooses.
+///
+/// T must provide `const std::string& name() const` and `double weight() const`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeightedSelector<T> {
@@ -45,6 +45,7 @@ pub struct WeightedSelector<T> {
     pub kind_: string,
     pub overrides_: vector_pair_string_f64,
     pub candidates_: __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
+    /// effective, by candidate index
     pub weights_: vector_f64,
 }
 
@@ -132,7 +133,7 @@ impl WeightedSelector<Generator> {
         Selector::<Generator>::redline_dtor_c5176(this as *mut Selector<Generator>);
     }
 
-    // `kind` names the candidates in error messages ("mutator", "generator").
+    /// `kind` names the candidates in error messages ("mutator", "generator").
     #[inline]
     pub unsafe fn redline_ctor_string_vector_pair_string_f64_c6741(
         this: *mut Self,

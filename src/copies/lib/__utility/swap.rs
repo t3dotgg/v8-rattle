@@ -32,7 +32,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_se
 #[inline]
 pub unsafe fn swap_aa6b(__x: *mut flat_hash_map_Isolate_ptr_8510, __y: *mut flat_hash_map_Isolate_ptr_8510) {
     let mut t = flat_hash_map_Isolate_ptr_8510::new_T::<false>(__x);
-    let ___t = rt::guard(&raw mut t);
+    let _t = rt::guard(&raw mut t);
     flat_hash_map_Isolate_ptr_8510::op_assign_flat_hash_map_Isolate_ptr_8510_ref(__x, __y);
     flat_hash_map_Isolate_ptr_8510::op_assign_flat_hash_map_Isolate_ptr_8510_ref(__y, &raw mut t);
 }
@@ -40,7 +40,7 @@ pub unsafe fn swap_aa6b(__x: *mut flat_hash_map_Isolate_ptr_8510, __y: *mut flat
 #[inline]
 pub unsafe fn swap_b8d8(__x: *mut flat_hash_map_Isolate_ptr_9a48, __y: *mut flat_hash_map_Isolate_ptr_9a48) {
     let mut t = flat_hash_map_Isolate_ptr_9a48::new_T::<false>(__x);
-    let ___t = rt::guard(&raw mut t);
+    let _t = rt::guard(&raw mut t);
     flat_hash_map_Isolate_ptr_9a48::op_assign_flat_hash_map_Isolate_ptr_9a48_ref(__x, __y);
     flat_hash_map_Isolate_ptr_9a48::op_assign_flat_hash_map_Isolate_ptr_9a48_ref(__y, &raw mut t);
 }
@@ -48,7 +48,7 @@ pub unsafe fn swap_b8d8(__x: *mut flat_hash_map_Isolate_ptr_9a48, __y: *mut flat
 #[inline]
 pub unsafe fn swap_1038(__x: *mut flat_hash_set_c5c4, __y: *mut flat_hash_set_c5c4) {
     let mut t = flat_hash_set_c5c4::absl_new_T_46921(__x);
-    let ___t = rt::guard(&raw mut t);
+    let _t = rt::guard(&raw mut t);
     flat_hash_set_c5c4::op_assign(__x, __y);
     flat_hash_set_c5c4::op_assign(__y, &raw mut t);
 }
@@ -70,7 +70,7 @@ pub unsafe fn swap_UniqueArray_CallSiteFeedback(
 ) {
     rt::local!(t, UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>);
     UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::ctor_CallSiteFeedback(t, __x);
-    let ___t = rt::guard(t);
+    let _t = rt::guard(t);
     UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_assign_T_85_e5aff(__x, __y);
     UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_assign_T_85_e5aff(__y, t);
 }
@@ -105,7 +105,7 @@ pub unsafe fn swap_DirectHandleVector_AccessorPair(
     __y: *mut DirectHandleVector<AccessorPair>,
 ) {
     let mut t = DirectHandleVector::<AccessorPair>::new(__x);
-    let ___t = rt::guard(&raw mut t);
+    let _t = rt::guard(&raw mut t);
     DirectHandleVector::<AccessorPair>::op_assign(__x, __y);
     DirectHandleVector::<AccessorPair>::op_assign(__y, &raw mut t);
 }
@@ -113,7 +113,7 @@ pub unsafe fn swap_DirectHandleVector_AccessorPair(
 #[inline]
 pub unsafe fn swap_FrameSummary(__x: *mut FrameSummary, __y: *mut FrameSummary) {
     let mut t = *__x;
-    let ___t = rt::guard(&raw mut t);
+    let _t = rt::guard(&raw mut t);
     *__x = *__y;
     *__y = t;
 }
@@ -161,7 +161,7 @@ pub unsafe fn swap_CachedDebuggingCode(
 ) {
     rt::local!(t, DebugInfoImpl_CachedDebuggingCode);
     DebugInfoImpl_CachedDebuggingCode::ctor(t, __x);
-    let ___t = rt::guard(t);
+    let _t = rt::guard(t);
     DebugInfoImpl_CachedDebuggingCode::op_assign(__x, __y);
     DebugInfoImpl_CachedDebuggingCode::op_assign(__y, t);
 }

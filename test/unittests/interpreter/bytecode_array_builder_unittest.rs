@@ -256,6 +256,8 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             create_arguments_type::kRestParameter,
         );
         // Emit constant loads.
+        // Prevent peephole optimization
+        // LdaSmi, Star -> LdrSmi.
         BytecodeArrayBuilder::StoreAccumulatorInRegister(
             BytecodeArrayBuilder::LoadFalse(BytecodeArrayBuilder::StoreAccumulatorInRegister(
                 BytecodeArrayBuilder::LoadTrue(BytecodeArrayBuilder::StoreAccumulatorInRegister(
@@ -1140,11 +1142,8 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         let mut after_jump12 = BytecodeLabel::new();
         let mut after_loop = BytecodeLabel::new();
         BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpLoop(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfFalse(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfTrue(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfForInDone(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfJSReceiver(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfUndefinedOrNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNotUndefined(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfUndefined(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNotNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::JumpIfNull(BytecodeArrayBuilder::Bind(BytecodeArrayBuilder::Jump(BytecodeArrayBuilder::Bind_BytecodeLoopHeader_ptr(BytecodeArrayBuilder::JumpIfNull(builder, &raw mut after_loop), &raw mut loop_header), &raw mut after_jump1), &raw mut after_jump1), &raw mut after_jump2), &raw mut after_jump2), &raw mut after_jump3), &raw mut after_jump3), &raw mut after_jump4), &raw mut after_jump4), &raw mut after_jump5), &raw mut after_jump5), &raw mut after_jump6), &raw mut after_jump6), &raw mut after_jump7), &raw mut after_jump7), &raw mut after_jump8, reg, reg), &raw mut after_jump8), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut after_jump9), &raw mut after_jump9), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut after_jump10), &raw mut after_jump10), bytecode_array_builder_to_boolean_mode::kConvertToBoolean, &raw mut after_jump11), &raw mut after_jump11), bytecode_array_builder_to_boolean_mode::kAlreadyBoolean, &raw mut after_jump12), &raw mut after_jump12), &raw mut loop_header, 0, 0, 0), &raw mut after_loop);
-        let mut end: [BytecodeLabel; 12] = {
-            rt::local!(v_9, [BytecodeLabel; 12]);
-            rt::construct_array(v_9 as *mut BytecodeLabel, 12usize, |e_10| *e_10 = BytecodeLabel::new());
-            *v_9
-        };
+        rt::local!(end, [BytecodeLabel; 12]);
+        rt::construct_array(end as *mut BytecodeLabel, rt::len(end), |e_9| *e_9 = BytecodeLabel::new());
         // Longer jumps with constant operands
         let mut after_jump = BytecodeLabel::new();
         BytecodeArrayBuilder::JumpIfForInDone(
@@ -1165,37 +1164,37 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                                                                     builder,
                                                                     &raw mut after_jump,
                                                                 ),
-                                                                &raw mut end[0],
+                                                                &raw mut (*end)[0],
                                                             ),
                                                             &raw mut after_jump,
                                                         ),
                                                         bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
-                                                        &raw mut end[1],
+                                                        &raw mut (*end)[1],
                                                     ),
                                                     bytecode_array_builder_to_boolean_mode::kAlreadyBoolean,
-                                                    &raw mut end[2],
+                                                    &raw mut (*end)[2],
                                                 ),
                                                 bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
-                                                &raw mut end[3],
+                                                &raw mut (*end)[3],
                                             ),
                                             bytecode_array_builder_to_boolean_mode::kAlreadyBoolean,
-                                            &raw mut end[4],
+                                            &raw mut (*end)[4],
                                         ),
-                                        &raw mut end[5],
+                                        &raw mut (*end)[5],
                                     ),
-                                    &raw mut end[6],
+                                    &raw mut (*end)[6],
                                 ),
-                                &raw mut end[7],
+                                &raw mut (*end)[7],
                             ),
-                            &raw mut end[8],
+                            &raw mut (*end)[8],
                         ),
-                        &raw mut end[9],
+                        &raw mut (*end)[9],
                     ),
                     AstValueFactory::prototype_string(ast_factory),
                 ),
-                &raw mut end[10],
+                &raw mut (*end)[10],
             ),
-            &raw mut end[11],
+            &raw mut (*end)[11],
             reg,
             reg,
         );
@@ -1382,8 +1381,8 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         BytecodeArrayBuilder::IncBlockCounter(builder, 0);
         // Bind labels for long jumps at the very end.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
-            BytecodeArrayBuilder::Bind(builder, (&raw mut end as *mut BytecodeLabel).add(i));
+        while i < rt::len(end) {
+            BytecodeArrayBuilder::Bind(builder, (end as *mut BytecodeLabel).add(i));
             i = i.wrapping_add(1);
         }
         // Return must be the last instruction.
@@ -1424,8 +1423,8 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         let mut i: i32 = 0;
         while i < BytecodeArray::length(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             let mut code = BytecodeArray::get(the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
-            let p_11 = vector_i32::op_index(scorecard, code as usize);
-            *p_11 = (*p_11).wrapping_add(1);
+            let p_10 = vector_i32::op_index(scorecard, code as usize);
+            *p_10 = (*p_10).wrapping_add(1);
             final_bytecode = Bytecodes::FromByte(code);
             let mut operand_scale = operand_scale::kSingle;
             let mut prefix_offset: i32 = 0;
@@ -1436,8 +1435,8 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                     the_array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     i.wrapping_add(1),
                 );
-                let p_12 = vector_i32::op_index(scorecard, code as usize);
-                *p_12 = (*p_12).wrapping_add(1);
+                let p_11 = vector_i32::op_index(scorecard, code as usize);
+                *p_11 = (*p_11).wrapping_add(1);
                 final_bytecode = Bytecodes::FromByte(code);
             }
             i = i.wrapping_add(prefix_offset.wrapping_add(Bytecodes::Size(final_bytecode, operand_scale)));
@@ -1447,6 +1446,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         // This bytecode is too inconvenient to test manually.
         *vector_i32::op_index(scorecard, Bytecodes::ToByte(bytecode::kFindNonDefaultConstructorOrConstruct) as usize) =
             1;
+        // Check return occurs at the end and only once in the BytecodeArray.
         let _cmp = base_CmpEQImpl_T_T_424_3247d(final_bytecode, bytecode::kReturn);
         rt::check!(_cmp, V8_Fatal, c"final_bytecode == Bytecode::kReturn");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -1467,18 +1467,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_13, Message);
-                        rt::temp!(t_15, AssertHelper);
-                        Message::ctor(t_13.p());
-                        let a_14 = t_13.live() as *const Message;
+                        rt::temp!(t_12, Message);
+                        rt::temp!(t_14, AssertHelper);
+                        Message::ctor(t_12.p());
+                        let a_13 = t_12.live() as *const Message;
                         AssertHelper::ctor(
-                            t_15.p(),
+                            t_14.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_15.live(), a_14);
+                        AssertHelper::op_assign(t_14.live(), a_13);
                     }
                 }
             }
@@ -1496,18 +1496,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_16, Message);
-                        rt::temp!(t_18, AssertHelper);
-                        Message::ctor(t_16.p());
-                        let a_17 = t_16.live() as *const Message;
+                        rt::temp!(t_15, Message);
+                        rt::temp!(t_17, AssertHelper);
+                        Message::ctor(t_15.p());
+                        let a_16 = t_15.live() as *const Message;
                         AssertHelper::ctor(
-                            t_18.p(),
+                            t_17.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_18.live(), a_17);
+                        AssertHelper::op_assign(t_17.live(), a_16);
                     }
                 }
             }
@@ -1525,18 +1525,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_19, Message);
-                        rt::temp!(t_21, AssertHelper);
-                        Message::ctor(t_19.p());
-                        let a_20 = t_19.live() as *const Message;
+                        rt::temp!(t_18, Message);
+                        rt::temp!(t_20, AssertHelper);
+                        Message::ctor(t_18.p());
+                        let a_19 = t_18.live() as *const Message;
                         AssertHelper::ctor(
-                            t_21.p(),
+                            t_20.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_21.live(), a_20);
+                        AssertHelper::op_assign(t_20.live(), a_19);
                     }
                 }
             }
@@ -1554,18 +1554,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_22, Message);
-                        rt::temp!(t_24, AssertHelper);
-                        Message::ctor(t_22.p());
-                        let a_23 = t_22.live() as *const Message;
+                        rt::temp!(t_21, Message);
+                        rt::temp!(t_23, AssertHelper);
+                        Message::ctor(t_21.p());
+                        let a_22 = t_21.live() as *const Message;
                         AssertHelper::ctor(
-                            t_24.p(),
+                            t_23.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_24.live(), a_23);
+                        AssertHelper::op_assign(t_23.live(), a_22);
                     }
                 }
             }
@@ -1583,18 +1583,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_25, Message);
-                        rt::temp!(t_27, AssertHelper);
-                        Message::ctor(t_25.p());
-                        let a_26 = t_25.live() as *const Message;
+                        rt::temp!(t_24, Message);
+                        rt::temp!(t_26, AssertHelper);
+                        Message::ctor(t_24.p());
+                        let a_25 = t_24.live() as *const Message;
                         AssertHelper::ctor(
-                            t_27.p(),
+                            t_26.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_27.live(), a_26);
+                        AssertHelper::op_assign(t_26.live(), a_25);
                     }
                 }
             }
@@ -1612,18 +1612,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_28, Message);
-                        rt::temp!(t_30, AssertHelper);
-                        Message::ctor(t_28.p());
-                        let a_29 = t_28.live() as *const Message;
+                        rt::temp!(t_27, Message);
+                        rt::temp!(t_29, AssertHelper);
+                        Message::ctor(t_27.p());
+                        let a_28 = t_27.live() as *const Message;
                         AssertHelper::ctor(
-                            t_30.p(),
+                            t_29.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_30.live(), a_29);
+                        AssertHelper::op_assign(t_29.live(), a_28);
                     }
                 }
             }
@@ -1641,18 +1641,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_31, Message);
-                        rt::temp!(t_33, AssertHelper);
-                        Message::ctor(t_31.p());
-                        let a_32 = t_31.live() as *const Message;
+                        rt::temp!(t_30, Message);
+                        rt::temp!(t_32, AssertHelper);
+                        Message::ctor(t_30.p());
+                        let a_31 = t_30.live() as *const Message;
                         AssertHelper::ctor(
-                            t_33.p(),
+                            t_32.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_33.live(), a_32);
+                        AssertHelper::op_assign(t_32.live(), a_31);
                     }
                 }
             }
@@ -1670,18 +1670,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_34, Message);
-                        rt::temp!(t_36, AssertHelper);
-                        Message::ctor(t_34.p());
-                        let a_35 = t_34.live() as *const Message;
+                        rt::temp!(t_33, Message);
+                        rt::temp!(t_35, AssertHelper);
+                        Message::ctor(t_33.p());
+                        let a_34 = t_33.live() as *const Message;
                         AssertHelper::ctor(
-                            t_36.p(),
+                            t_35.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_36.live(), a_35);
+                        AssertHelper::op_assign(t_35.live(), a_34);
                     }
                 }
             }
@@ -1699,18 +1699,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_37, Message);
-                        rt::temp!(t_39, AssertHelper);
-                        Message::ctor(t_37.p());
-                        let a_38 = t_37.live() as *const Message;
+                        rt::temp!(t_36, Message);
+                        rt::temp!(t_38, AssertHelper);
+                        Message::ctor(t_36.p());
+                        let a_37 = t_36.live() as *const Message;
                         AssertHelper::ctor(
-                            t_39.p(),
+                            t_38.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_39.live(), a_38);
+                        AssertHelper::op_assign(t_38.live(), a_37);
                     }
                 }
             }
@@ -1728,18 +1728,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_40, Message);
-                        rt::temp!(t_42, AssertHelper);
-                        Message::ctor(t_40.p());
-                        let a_41 = t_40.live() as *const Message;
+                        rt::temp!(t_39, Message);
+                        rt::temp!(t_41, AssertHelper);
+                        Message::ctor(t_39.p());
+                        let a_40 = t_39.live() as *const Message;
                         AssertHelper::ctor(
-                            t_42.p(),
+                            t_41.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_42.live(), a_41);
+                        AssertHelper::op_assign(t_41.live(), a_40);
                     }
                 }
             }
@@ -1757,18 +1757,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_43, Message);
-                        rt::temp!(t_45, AssertHelper);
-                        Message::ctor(t_43.p());
-                        let a_44 = t_43.live() as *const Message;
+                        rt::temp!(t_42, Message);
+                        rt::temp!(t_44, AssertHelper);
+                        Message::ctor(t_42.p());
+                        let a_43 = t_42.live() as *const Message;
                         AssertHelper::ctor(
-                            t_45.p(),
+                            t_44.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_45.live(), a_44);
+                        AssertHelper::op_assign(t_44.live(), a_43);
                     }
                 }
             }
@@ -1786,18 +1786,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_46, Message);
-                        rt::temp!(t_48, AssertHelper);
-                        Message::ctor(t_46.p());
-                        let a_47 = t_46.live() as *const Message;
+                        rt::temp!(t_45, Message);
+                        rt::temp!(t_47, AssertHelper);
+                        Message::ctor(t_45.p());
+                        let a_46 = t_45.live() as *const Message;
                         AssertHelper::ctor(
-                            t_48.p(),
+                            t_47.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_48.live(), a_47);
+                        AssertHelper::op_assign(t_47.live(), a_46);
                     }
                 }
             }
@@ -1815,18 +1815,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_49, Message);
-                        rt::temp!(t_51, AssertHelper);
-                        Message::ctor(t_49.p());
-                        let a_50 = t_49.live() as *const Message;
+                        rt::temp!(t_48, Message);
+                        rt::temp!(t_50, AssertHelper);
+                        Message::ctor(t_48.p());
+                        let a_49 = t_48.live() as *const Message;
                         AssertHelper::ctor(
-                            t_51.p(),
+                            t_50.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_51.live(), a_50);
+                        AssertHelper::op_assign(t_50.live(), a_49);
                     }
                 }
             }
@@ -1844,18 +1844,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_52, Message);
-                        rt::temp!(t_54, AssertHelper);
-                        Message::ctor(t_52.p());
-                        let a_53 = t_52.live() as *const Message;
+                        rt::temp!(t_51, Message);
+                        rt::temp!(t_53, AssertHelper);
+                        Message::ctor(t_51.p());
+                        let a_52 = t_51.live() as *const Message;
                         AssertHelper::ctor(
-                            t_54.p(),
+                            t_53.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_54.live(), a_53);
+                        AssertHelper::op_assign(t_53.live(), a_52);
                     }
                 }
             }
@@ -1873,18 +1873,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_55, Message);
-                        rt::temp!(t_57, AssertHelper);
-                        Message::ctor(t_55.p());
-                        let a_56 = t_55.live() as *const Message;
+                        rt::temp!(t_54, Message);
+                        rt::temp!(t_56, AssertHelper);
+                        Message::ctor(t_54.p());
+                        let a_55 = t_54.live() as *const Message;
                         AssertHelper::ctor(
-                            t_57.p(),
+                            t_56.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_57.live(), a_56);
+                        AssertHelper::op_assign(t_56.live(), a_55);
                     }
                 }
             }
@@ -1902,18 +1902,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_58, Message);
-                        rt::temp!(t_60, AssertHelper);
-                        Message::ctor(t_58.p());
-                        let a_59 = t_58.live() as *const Message;
+                        rt::temp!(t_57, Message);
+                        rt::temp!(t_59, AssertHelper);
+                        Message::ctor(t_57.p());
+                        let a_58 = t_57.live() as *const Message;
                         AssertHelper::ctor(
-                            t_60.p(),
+                            t_59.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_60.live(), a_59);
+                        AssertHelper::op_assign(t_59.live(), a_58);
                     }
                 }
             }
@@ -1931,18 +1931,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_61, Message);
-                        rt::temp!(t_63, AssertHelper);
-                        Message::ctor(t_61.p());
-                        let a_62 = t_61.live() as *const Message;
+                        rt::temp!(t_60, Message);
+                        rt::temp!(t_62, AssertHelper);
+                        Message::ctor(t_60.p());
+                        let a_61 = t_60.live() as *const Message;
                         AssertHelper::ctor(
-                            t_63.p(),
+                            t_62.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_63.live(), a_62);
+                        AssertHelper::op_assign(t_62.live(), a_61);
                     }
                 }
             }
@@ -1960,18 +1960,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_64, Message);
-                        rt::temp!(t_66, AssertHelper);
-                        Message::ctor(t_64.p());
-                        let a_65 = t_64.live() as *const Message;
+                        rt::temp!(t_63, Message);
+                        rt::temp!(t_65, AssertHelper);
+                        Message::ctor(t_63.p());
+                        let a_64 = t_63.live() as *const Message;
                         AssertHelper::ctor(
-                            t_66.p(),
+                            t_65.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_66.live(), a_65);
+                        AssertHelper::op_assign(t_65.live(), a_64);
                     }
                 }
             }
@@ -1989,18 +1989,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_67, Message);
-                        rt::temp!(t_69, AssertHelper);
-                        Message::ctor(t_67.p());
-                        let a_68 = t_67.live() as *const Message;
+                        rt::temp!(t_66, Message);
+                        rt::temp!(t_68, AssertHelper);
+                        Message::ctor(t_66.p());
+                        let a_67 = t_66.live() as *const Message;
                         AssertHelper::ctor(
-                            t_69.p(),
+                            t_68.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_69.live(), a_68);
+                        AssertHelper::op_assign(t_68.live(), a_67);
                     }
                 }
             }
@@ -2018,18 +2018,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_70, Message);
-                        rt::temp!(t_72, AssertHelper);
-                        Message::ctor(t_70.p());
-                        let a_71 = t_70.live() as *const Message;
+                        rt::temp!(t_69, Message);
+                        rt::temp!(t_71, AssertHelper);
+                        Message::ctor(t_69.p());
+                        let a_70 = t_69.live() as *const Message;
                         AssertHelper::ctor(
-                            t_72.p(),
+                            t_71.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_72.live(), a_71);
+                        AssertHelper::op_assign(t_71.live(), a_70);
                     }
                 }
             }
@@ -2047,18 +2047,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_73, Message);
-                        rt::temp!(t_75, AssertHelper);
-                        Message::ctor(t_73.p());
-                        let a_74 = t_73.live() as *const Message;
+                        rt::temp!(t_72, Message);
+                        rt::temp!(t_74, AssertHelper);
+                        Message::ctor(t_72.p());
+                        let a_73 = t_72.live() as *const Message;
                         AssertHelper::ctor(
-                            t_75.p(),
+                            t_74.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_75.live(), a_74);
+                        AssertHelper::op_assign(t_74.live(), a_73);
                     }
                 }
             }
@@ -2076,18 +2076,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_76, Message);
-                        rt::temp!(t_78, AssertHelper);
-                        Message::ctor(t_76.p());
-                        let a_77 = t_76.live() as *const Message;
+                        rt::temp!(t_75, Message);
+                        rt::temp!(t_77, AssertHelper);
+                        Message::ctor(t_75.p());
+                        let a_76 = t_75.live() as *const Message;
                         AssertHelper::ctor(
-                            t_78.p(),
+                            t_77.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_78.live(), a_77);
+                        AssertHelper::op_assign(t_77.live(), a_76);
                     }
                 }
             }
@@ -2105,18 +2105,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_79, Message);
-                        rt::temp!(t_81, AssertHelper);
-                        Message::ctor(t_79.p());
-                        let a_80 = t_79.live() as *const Message;
+                        rt::temp!(t_78, Message);
+                        rt::temp!(t_80, AssertHelper);
+                        Message::ctor(t_78.p());
+                        let a_79 = t_78.live() as *const Message;
                         AssertHelper::ctor(
-                            t_81.p(),
+                            t_80.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_81.live(), a_80);
+                        AssertHelper::op_assign(t_80.live(), a_79);
                     }
                 }
             }
@@ -2134,18 +2134,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_82, Message);
-                        rt::temp!(t_84, AssertHelper);
-                        Message::ctor(t_82.p());
-                        let a_83 = t_82.live() as *const Message;
+                        rt::temp!(t_81, Message);
+                        rt::temp!(t_83, AssertHelper);
+                        Message::ctor(t_81.p());
+                        let a_82 = t_81.live() as *const Message;
                         AssertHelper::ctor(
-                            t_84.p(),
+                            t_83.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_84.live(), a_83);
+                        AssertHelper::op_assign(t_83.live(), a_82);
                     }
                 }
             }
@@ -2163,18 +2163,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_85, Message);
-                        rt::temp!(t_87, AssertHelper);
-                        Message::ctor(t_85.p());
-                        let a_86 = t_85.live() as *const Message;
+                        rt::temp!(t_84, Message);
+                        rt::temp!(t_86, AssertHelper);
+                        Message::ctor(t_84.p());
+                        let a_85 = t_84.live() as *const Message;
                         AssertHelper::ctor(
-                            t_87.p(),
+                            t_86.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_87.live(), a_86);
+                        AssertHelper::op_assign(t_86.live(), a_85);
                     }
                 }
             }
@@ -2192,18 +2192,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_88, Message);
-                        rt::temp!(t_90, AssertHelper);
-                        Message::ctor(t_88.p());
-                        let a_89 = t_88.live() as *const Message;
+                        rt::temp!(t_87, Message);
+                        rt::temp!(t_89, AssertHelper);
+                        Message::ctor(t_87.p());
+                        let a_88 = t_87.live() as *const Message;
                         AssertHelper::ctor(
-                            t_90.p(),
+                            t_89.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_90.live(), a_89);
+                        AssertHelper::op_assign(t_89.live(), a_88);
                     }
                 }
             }
@@ -2224,18 +2224,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_91, Message);
-                        rt::temp!(t_93, AssertHelper);
-                        Message::ctor(t_91.p());
-                        let a_92 = t_91.live() as *const Message;
+                        rt::temp!(t_90, Message);
+                        rt::temp!(t_92, AssertHelper);
+                        Message::ctor(t_90.p());
+                        let a_91 = t_90.live() as *const Message;
                         AssertHelper::ctor(
-                            t_93.p(),
+                            t_92.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_93.live(), a_92);
+                        AssertHelper::op_assign(t_92.live(), a_91);
                     }
                 }
             }
@@ -2253,18 +2253,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_94, Message);
-                        rt::temp!(t_96, AssertHelper);
-                        Message::ctor(t_94.p());
-                        let a_95 = t_94.live() as *const Message;
+                        rt::temp!(t_93, Message);
+                        rt::temp!(t_95, AssertHelper);
+                        Message::ctor(t_93.p());
+                        let a_94 = t_93.live() as *const Message;
                         AssertHelper::ctor(
-                            t_96.p(),
+                            t_95.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_96.live(), a_95);
+                        AssertHelper::op_assign(t_95.live(), a_94);
                     }
                 }
             }
@@ -2282,18 +2282,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_97, Message);
-                        rt::temp!(t_99, AssertHelper);
-                        Message::ctor(t_97.p());
-                        let a_98 = t_97.live() as *const Message;
+                        rt::temp!(t_96, Message);
+                        rt::temp!(t_98, AssertHelper);
+                        Message::ctor(t_96.p());
+                        let a_97 = t_96.live() as *const Message;
                         AssertHelper::ctor(
-                            t_99.p(),
+                            t_98.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_99.live(), a_98);
+                        AssertHelper::op_assign(t_98.live(), a_97);
                     }
                 }
             }
@@ -2311,18 +2311,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_100, Message);
-                        rt::temp!(t_102, AssertHelper);
-                        Message::ctor(t_100.p());
-                        let a_101 = t_100.live() as *const Message;
+                        rt::temp!(t_99, Message);
+                        rt::temp!(t_101, AssertHelper);
+                        Message::ctor(t_99.p());
+                        let a_100 = t_99.live() as *const Message;
                         AssertHelper::ctor(
-                            t_102.p(),
+                            t_101.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_102.live(), a_101);
+                        AssertHelper::op_assign(t_101.live(), a_100);
                     }
                 }
             }
@@ -2340,18 +2340,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_103, Message);
-                        rt::temp!(t_105, AssertHelper);
-                        Message::ctor(t_103.p());
-                        let a_104 = t_103.live() as *const Message;
+                        rt::temp!(t_102, Message);
+                        rt::temp!(t_104, AssertHelper);
+                        Message::ctor(t_102.p());
+                        let a_103 = t_102.live() as *const Message;
                         AssertHelper::ctor(
-                            t_105.p(),
+                            t_104.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_105.live(), a_104);
+                        AssertHelper::op_assign(t_104.live(), a_103);
                     }
                 }
             }
@@ -2369,18 +2369,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_106, Message);
-                        rt::temp!(t_108, AssertHelper);
-                        Message::ctor(t_106.p());
-                        let a_107 = t_106.live() as *const Message;
+                        rt::temp!(t_105, Message);
+                        rt::temp!(t_107, AssertHelper);
+                        Message::ctor(t_105.p());
+                        let a_106 = t_105.live() as *const Message;
                         AssertHelper::ctor(
-                            t_108.p(),
+                            t_107.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_108.live(), a_107);
+                        AssertHelper::op_assign(t_107.live(), a_106);
                     }
                 }
             }
@@ -2398,18 +2398,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_109, Message);
-                        rt::temp!(t_111, AssertHelper);
-                        Message::ctor(t_109.p());
-                        let a_110 = t_109.live() as *const Message;
+                        rt::temp!(t_108, Message);
+                        rt::temp!(t_110, AssertHelper);
+                        Message::ctor(t_108.p());
+                        let a_109 = t_108.live() as *const Message;
                         AssertHelper::ctor(
-                            t_111.p(),
+                            t_110.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_111.live(), a_110);
+                        AssertHelper::op_assign(t_110.live(), a_109);
                     }
                 }
             }
@@ -2427,18 +2427,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_112, Message);
-                        rt::temp!(t_114, AssertHelper);
-                        Message::ctor(t_112.p());
-                        let a_113 = t_112.live() as *const Message;
+                        rt::temp!(t_111, Message);
+                        rt::temp!(t_113, AssertHelper);
+                        Message::ctor(t_111.p());
+                        let a_112 = t_111.live() as *const Message;
                         AssertHelper::ctor(
-                            t_114.p(),
+                            t_113.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_114.live(), a_113);
+                        AssertHelper::op_assign(t_113.live(), a_112);
                     }
                 }
             }
@@ -2456,18 +2456,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_115, Message);
-                        rt::temp!(t_117, AssertHelper);
-                        Message::ctor(t_115.p());
-                        let a_116 = t_115.live() as *const Message;
+                        rt::temp!(t_114, Message);
+                        rt::temp!(t_116, AssertHelper);
+                        Message::ctor(t_114.p());
+                        let a_115 = t_114.live() as *const Message;
                         AssertHelper::ctor(
-                            t_117.p(),
+                            t_116.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_117.live(), a_116);
+                        AssertHelper::op_assign(t_116.live(), a_115);
                     }
                 }
             }
@@ -2485,18 +2485,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_118, Message);
-                        rt::temp!(t_120, AssertHelper);
-                        Message::ctor(t_118.p());
-                        let a_119 = t_118.live() as *const Message;
+                        rt::temp!(t_117, Message);
+                        rt::temp!(t_119, AssertHelper);
+                        Message::ctor(t_117.p());
+                        let a_118 = t_117.live() as *const Message;
                         AssertHelper::ctor(
-                            t_120.p(),
+                            t_119.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_120.live(), a_119);
+                        AssertHelper::op_assign(t_119.live(), a_118);
                     }
                 }
             }
@@ -2514,18 +2514,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_121, Message);
-                        rt::temp!(t_123, AssertHelper);
-                        Message::ctor(t_121.p());
-                        let a_122 = t_121.live() as *const Message;
+                        rt::temp!(t_120, Message);
+                        rt::temp!(t_122, AssertHelper);
+                        Message::ctor(t_120.p());
+                        let a_121 = t_120.live() as *const Message;
                         AssertHelper::ctor(
-                            t_123.p(),
+                            t_122.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_123.live(), a_122);
+                        AssertHelper::op_assign(t_122.live(), a_121);
                     }
                 }
             }
@@ -2543,18 +2543,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_124, Message);
-                        rt::temp!(t_126, AssertHelper);
-                        Message::ctor(t_124.p());
-                        let a_125 = t_124.live() as *const Message;
+                        rt::temp!(t_123, Message);
+                        rt::temp!(t_125, AssertHelper);
+                        Message::ctor(t_123.p());
+                        let a_124 = t_123.live() as *const Message;
                         AssertHelper::ctor(
-                            t_126.p(),
+                            t_125.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_126.live(), a_125);
+                        AssertHelper::op_assign(t_125.live(), a_124);
                     }
                 }
             }
@@ -2572,18 +2572,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_39 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_127, Message);
-                        rt::temp!(t_129, AssertHelper);
-                        Message::ctor(t_127.p());
-                        let a_128 = t_127.live() as *const Message;
+                        rt::temp!(t_126, Message);
+                        rt::temp!(t_128, AssertHelper);
+                        Message::ctor(t_126.p());
+                        let a_127 = t_126.live() as *const Message;
                         AssertHelper::ctor(
-                            t_129.p(),
+                            t_128.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_129.live(), a_128);
+                        AssertHelper::op_assign(t_128.live(), a_127);
                     }
                 }
             }
@@ -2601,18 +2601,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_40 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_130, Message);
-                        rt::temp!(t_132, AssertHelper);
-                        Message::ctor(t_130.p());
-                        let a_131 = t_130.live() as *const Message;
+                        rt::temp!(t_129, Message);
+                        rt::temp!(t_131, AssertHelper);
+                        Message::ctor(t_129.p());
+                        let a_130 = t_129.live() as *const Message;
                         AssertHelper::ctor(
-                            t_132.p(),
+                            t_131.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_132.live(), a_131);
+                        AssertHelper::op_assign(t_131.live(), a_130);
                     }
                 }
             }
@@ -2630,18 +2630,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_41 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_133, Message);
-                        rt::temp!(t_135, AssertHelper);
-                        Message::ctor(t_133.p());
-                        let a_134 = t_133.live() as *const Message;
+                        rt::temp!(t_132, Message);
+                        rt::temp!(t_134, AssertHelper);
+                        Message::ctor(t_132.p());
+                        let a_133 = t_132.live() as *const Message;
                         AssertHelper::ctor(
-                            t_135.p(),
+                            t_134.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_135.live(), a_134);
+                        AssertHelper::op_assign(t_134.live(), a_133);
                     }
                 }
             }
@@ -2659,18 +2659,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_136, Message);
-                        rt::temp!(t_138, AssertHelper);
-                        Message::ctor(t_136.p());
-                        let a_137 = t_136.live() as *const Message;
+                        rt::temp!(t_135, Message);
+                        rt::temp!(t_137, AssertHelper);
+                        Message::ctor(t_135.p());
+                        let a_136 = t_135.live() as *const Message;
                         AssertHelper::ctor(
-                            t_138.p(),
+                            t_137.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_138.live(), a_137);
+                        AssertHelper::op_assign(t_137.live(), a_136);
                     }
                 }
             }
@@ -2688,18 +2688,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_43 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_139, Message);
-                        rt::temp!(t_141, AssertHelper);
-                        Message::ctor(t_139.p());
-                        let a_140 = t_139.live() as *const Message;
+                        rt::temp!(t_138, Message);
+                        rt::temp!(t_140, AssertHelper);
+                        Message::ctor(t_138.p());
+                        let a_139 = t_138.live() as *const Message;
                         AssertHelper::ctor(
-                            t_141.p(),
+                            t_140.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_141.live(), a_140);
+                        AssertHelper::op_assign(t_140.live(), a_139);
                     }
                 }
             }
@@ -2717,18 +2717,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_44 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_142, Message);
-                        rt::temp!(t_144, AssertHelper);
-                        Message::ctor(t_142.p());
-                        let a_143 = t_142.live() as *const Message;
+                        rt::temp!(t_141, Message);
+                        rt::temp!(t_143, AssertHelper);
+                        Message::ctor(t_141.p());
+                        let a_142 = t_141.live() as *const Message;
                         AssertHelper::ctor(
-                            t_144.p(),
+                            t_143.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_144.live(), a_143);
+                        AssertHelper::op_assign(t_143.live(), a_142);
                     }
                 }
             }
@@ -2746,18 +2746,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_145, Message);
-                        rt::temp!(t_147, AssertHelper);
-                        Message::ctor(t_145.p());
-                        let a_146 = t_145.live() as *const Message;
+                        rt::temp!(t_144, Message);
+                        rt::temp!(t_146, AssertHelper);
+                        Message::ctor(t_144.p());
+                        let a_145 = t_144.live() as *const Message;
                         AssertHelper::ctor(
-                            t_147.p(),
+                            t_146.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_147.live(), a_146);
+                        AssertHelper::op_assign(t_146.live(), a_145);
                     }
                 }
             }
@@ -2775,18 +2775,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_46 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_148, Message);
-                        rt::temp!(t_150, AssertHelper);
-                        Message::ctor(t_148.p());
-                        let a_149 = t_148.live() as *const Message;
+                        rt::temp!(t_147, Message);
+                        rt::temp!(t_149, AssertHelper);
+                        Message::ctor(t_147.p());
+                        let a_148 = t_147.live() as *const Message;
                         AssertHelper::ctor(
-                            t_150.p(),
+                            t_149.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_150.live(), a_149);
+                        AssertHelper::op_assign(t_149.live(), a_148);
                     }
                 }
             }
@@ -2804,18 +2804,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_47 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_151, Message);
-                        rt::temp!(t_153, AssertHelper);
-                        Message::ctor(t_151.p());
-                        let a_152 = t_151.live() as *const Message;
+                        rt::temp!(t_150, Message);
+                        rt::temp!(t_152, AssertHelper);
+                        Message::ctor(t_150.p());
+                        let a_151 = t_150.live() as *const Message;
                         AssertHelper::ctor(
-                            t_153.p(),
+                            t_152.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_153.live(), a_152);
+                        AssertHelper::op_assign(t_152.live(), a_151);
                     }
                 }
             }
@@ -2833,18 +2833,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_48 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_154, Message);
-                        rt::temp!(t_156, AssertHelper);
-                        Message::ctor(t_154.p());
-                        let a_155 = t_154.live() as *const Message;
+                        rt::temp!(t_153, Message);
+                        rt::temp!(t_155, AssertHelper);
+                        Message::ctor(t_153.p());
+                        let a_154 = t_153.live() as *const Message;
                         AssertHelper::ctor(
-                            t_156.p(),
+                            t_155.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_156.live(), a_155);
+                        AssertHelper::op_assign(t_155.live(), a_154);
                     }
                 }
             }
@@ -2865,18 +2865,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_49 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_157, Message);
-                        rt::temp!(t_159, AssertHelper);
-                        Message::ctor(t_157.p());
-                        let a_158 = t_157.live() as *const Message;
+                        rt::temp!(t_156, Message);
+                        rt::temp!(t_158, AssertHelper);
+                        Message::ctor(t_156.p());
+                        let a_157 = t_156.live() as *const Message;
                         AssertHelper::ctor(
-                            t_159.p(),
+                            t_158.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_159.live(), a_158);
+                        AssertHelper::op_assign(t_158.live(), a_157);
                     }
                 }
             }
@@ -2897,18 +2897,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_50 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_160, Message);
-                        rt::temp!(t_162, AssertHelper);
-                        Message::ctor(t_160.p());
-                        let a_161 = t_160.live() as *const Message;
+                        rt::temp!(t_159, Message);
+                        rt::temp!(t_161, AssertHelper);
+                        Message::ctor(t_159.p());
+                        let a_160 = t_159.live() as *const Message;
                         AssertHelper::ctor(
-                            t_162.p(),
+                            t_161.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_162.live(), a_161);
+                        AssertHelper::op_assign(t_161.live(), a_160);
                     }
                 }
             }
@@ -2929,18 +2929,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_51 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_163, Message);
-                        rt::temp!(t_165, AssertHelper);
-                        Message::ctor(t_163.p());
-                        let a_164 = t_163.live() as *const Message;
+                        rt::temp!(t_162, Message);
+                        rt::temp!(t_164, AssertHelper);
+                        Message::ctor(t_162.p());
+                        let a_163 = t_162.live() as *const Message;
                         AssertHelper::ctor(
-                            t_165.p(),
+                            t_164.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_165.live(), a_164);
+                        AssertHelper::op_assign(t_164.live(), a_163);
                     }
                 }
             }
@@ -2958,18 +2958,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_52 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_166, Message);
-                        rt::temp!(t_168, AssertHelper);
-                        Message::ctor(t_166.p());
-                        let a_167 = t_166.live() as *const Message;
+                        rt::temp!(t_165, Message);
+                        rt::temp!(t_167, AssertHelper);
+                        Message::ctor(t_165.p());
+                        let a_166 = t_165.live() as *const Message;
                         AssertHelper::ctor(
-                            t_168.p(),
+                            t_167.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_168.live(), a_167);
+                        AssertHelper::op_assign(t_167.live(), a_166);
                     }
                 }
             }
@@ -2987,18 +2987,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_53 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_169, Message);
-                        rt::temp!(t_171, AssertHelper);
-                        Message::ctor(t_169.p());
-                        let a_170 = t_169.live() as *const Message;
+                        rt::temp!(t_168, Message);
+                        rt::temp!(t_170, AssertHelper);
+                        Message::ctor(t_168.p());
+                        let a_169 = t_168.live() as *const Message;
                         AssertHelper::ctor(
-                            t_171.p(),
+                            t_170.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_171.live(), a_170);
+                        AssertHelper::op_assign(t_170.live(), a_169);
                     }
                 }
             }
@@ -3016,18 +3016,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_54 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_172, Message);
-                        rt::temp!(t_174, AssertHelper);
-                        Message::ctor(t_172.p());
-                        let a_173 = t_172.live() as *const Message;
+                        rt::temp!(t_171, Message);
+                        rt::temp!(t_173, AssertHelper);
+                        Message::ctor(t_171.p());
+                        let a_172 = t_171.live() as *const Message;
                         AssertHelper::ctor(
-                            t_174.p(),
+                            t_173.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_174.live(), a_173);
+                        AssertHelper::op_assign(t_173.live(), a_172);
                     }
                 }
             }
@@ -3045,18 +3045,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_55 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_175, Message);
-                        rt::temp!(t_177, AssertHelper);
-                        Message::ctor(t_175.p());
-                        let a_176 = t_175.live() as *const Message;
+                        rt::temp!(t_174, Message);
+                        rt::temp!(t_176, AssertHelper);
+                        Message::ctor(t_174.p());
+                        let a_175 = t_174.live() as *const Message;
                         AssertHelper::ctor(
-                            t_177.p(),
+                            t_176.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_177.live(), a_176);
+                        AssertHelper::op_assign(t_176.live(), a_175);
                     }
                 }
             }
@@ -3074,18 +3074,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_56 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_178, Message);
-                        rt::temp!(t_180, AssertHelper);
-                        Message::ctor(t_178.p());
-                        let a_179 = t_178.live() as *const Message;
+                        rt::temp!(t_177, Message);
+                        rt::temp!(t_179, AssertHelper);
+                        Message::ctor(t_177.p());
+                        let a_178 = t_177.live() as *const Message;
                         AssertHelper::ctor(
-                            t_180.p(),
+                            t_179.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_180.live(), a_179);
+                        AssertHelper::op_assign(t_179.live(), a_178);
                     }
                 }
             }
@@ -3103,18 +3103,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_57 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_181, Message);
-                        rt::temp!(t_183, AssertHelper);
-                        Message::ctor(t_181.p());
-                        let a_182 = t_181.live() as *const Message;
+                        rt::temp!(t_180, Message);
+                        rt::temp!(t_182, AssertHelper);
+                        Message::ctor(t_180.p());
+                        let a_181 = t_180.live() as *const Message;
                         AssertHelper::ctor(
-                            t_183.p(),
+                            t_182.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_183.live(), a_182);
+                        AssertHelper::op_assign(t_182.live(), a_181);
                     }
                 }
             }
@@ -3132,18 +3132,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_58 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_184, Message);
-                        rt::temp!(t_186, AssertHelper);
-                        Message::ctor(t_184.p());
-                        let a_185 = t_184.live() as *const Message;
+                        rt::temp!(t_183, Message);
+                        rt::temp!(t_185, AssertHelper);
+                        Message::ctor(t_183.p());
+                        let a_184 = t_183.live() as *const Message;
                         AssertHelper::ctor(
-                            t_186.p(),
+                            t_185.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_186.live(), a_185);
+                        AssertHelper::op_assign(t_185.live(), a_184);
                     }
                 }
             }
@@ -3161,18 +3161,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_187, Message);
-                        rt::temp!(t_189, AssertHelper);
-                        Message::ctor(t_187.p());
-                        let a_188 = t_187.live() as *const Message;
+                        rt::temp!(t_186, Message);
+                        rt::temp!(t_188, AssertHelper);
+                        Message::ctor(t_186.p());
+                        let a_187 = t_186.live() as *const Message;
                         AssertHelper::ctor(
-                            t_189.p(),
+                            t_188.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_189.live(), a_188);
+                        AssertHelper::op_assign(t_188.live(), a_187);
                     }
                 }
             }
@@ -3190,18 +3190,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_190, Message);
-                        rt::temp!(t_192, AssertHelper);
-                        Message::ctor(t_190.p());
-                        let a_191 = t_190.live() as *const Message;
+                        rt::temp!(t_189, Message);
+                        rt::temp!(t_191, AssertHelper);
+                        Message::ctor(t_189.p());
+                        let a_190 = t_189.live() as *const Message;
                         AssertHelper::ctor(
-                            t_192.p(),
+                            t_191.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_192.live(), a_191);
+                        AssertHelper::op_assign(t_191.live(), a_190);
                     }
                 }
             }
@@ -3219,18 +3219,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_193, Message);
-                        rt::temp!(t_195, AssertHelper);
-                        Message::ctor(t_193.p());
-                        let a_194 = t_193.live() as *const Message;
+                        rt::temp!(t_192, Message);
+                        rt::temp!(t_194, AssertHelper);
+                        Message::ctor(t_192.p());
+                        let a_193 = t_192.live() as *const Message;
                         AssertHelper::ctor(
-                            t_195.p(),
+                            t_194.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_195.live(), a_194);
+                        AssertHelper::op_assign(t_194.live(), a_193);
                     }
                 }
             }
@@ -3251,18 +3251,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_62 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_196, Message);
-                        rt::temp!(t_198, AssertHelper);
-                        Message::ctor(t_196.p());
-                        let a_197 = t_196.live() as *const Message;
+                        rt::temp!(t_195, Message);
+                        rt::temp!(t_197, AssertHelper);
+                        Message::ctor(t_195.p());
+                        let a_196 = t_195.live() as *const Message;
                         AssertHelper::ctor(
-                            t_198.p(),
+                            t_197.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_198.live(), a_197);
+                        AssertHelper::op_assign(t_197.live(), a_196);
                     }
                 }
             }
@@ -3280,18 +3280,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_199, Message);
-                        rt::temp!(t_201, AssertHelper);
-                        Message::ctor(t_199.p());
-                        let a_200 = t_199.live() as *const Message;
+                        rt::temp!(t_198, Message);
+                        rt::temp!(t_200, AssertHelper);
+                        Message::ctor(t_198.p());
+                        let a_199 = t_198.live() as *const Message;
                         AssertHelper::ctor(
-                            t_201.p(),
+                            t_200.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_201.live(), a_200);
+                        AssertHelper::op_assign(t_200.live(), a_199);
                     }
                 }
             }
@@ -3309,18 +3309,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_64 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_202, Message);
-                        rt::temp!(t_204, AssertHelper);
-                        Message::ctor(t_202.p());
-                        let a_203 = t_202.live() as *const Message;
+                        rt::temp!(t_201, Message);
+                        rt::temp!(t_203, AssertHelper);
+                        Message::ctor(t_201.p());
+                        let a_202 = t_201.live() as *const Message;
                         AssertHelper::ctor(
-                            t_204.p(),
+                            t_203.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_204.live(), a_203);
+                        AssertHelper::op_assign(t_203.live(), a_202);
                     }
                 }
             }
@@ -3338,18 +3338,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_205, Message);
-                        rt::temp!(t_207, AssertHelper);
-                        Message::ctor(t_205.p());
-                        let a_206 = t_205.live() as *const Message;
+                        rt::temp!(t_204, Message);
+                        rt::temp!(t_206, AssertHelper);
+                        Message::ctor(t_204.p());
+                        let a_205 = t_204.live() as *const Message;
                         AssertHelper::ctor(
-                            t_207.p(),
+                            t_206.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_207.live(), a_206);
+                        AssertHelper::op_assign(t_206.live(), a_205);
                     }
                 }
             }
@@ -3370,18 +3370,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_66 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_208, Message);
-                        rt::temp!(t_210, AssertHelper);
-                        Message::ctor(t_208.p());
-                        let a_209 = t_208.live() as *const Message;
+                        rt::temp!(t_207, Message);
+                        rt::temp!(t_209, AssertHelper);
+                        Message::ctor(t_207.p());
+                        let a_208 = t_207.live() as *const Message;
                         AssertHelper::ctor(
-                            t_210.p(),
+                            t_209.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_210.live(), a_209);
+                        AssertHelper::op_assign(t_209.live(), a_208);
                     }
                 }
             }
@@ -3399,18 +3399,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_67 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_211, Message);
-                        rt::temp!(t_213, AssertHelper);
-                        Message::ctor(t_211.p());
-                        let a_212 = t_211.live() as *const Message;
+                        rt::temp!(t_210, Message);
+                        rt::temp!(t_212, AssertHelper);
+                        Message::ctor(t_210.p());
+                        let a_211 = t_210.live() as *const Message;
                         AssertHelper::ctor(
-                            t_213.p(),
+                            t_212.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_213.live(), a_212);
+                        AssertHelper::op_assign(t_212.live(), a_211);
                     }
                 }
             }
@@ -3428,18 +3428,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_68 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_214, Message);
-                        rt::temp!(t_216, AssertHelper);
-                        Message::ctor(t_214.p());
-                        let a_215 = t_214.live() as *const Message;
+                        rt::temp!(t_213, Message);
+                        rt::temp!(t_215, AssertHelper);
+                        Message::ctor(t_213.p());
+                        let a_214 = t_213.live() as *const Message;
                         AssertHelper::ctor(
-                            t_216.p(),
+                            t_215.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_216.live(), a_215);
+                        AssertHelper::op_assign(t_215.live(), a_214);
                     }
                 }
             }
@@ -3457,18 +3457,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_69 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_217, Message);
-                        rt::temp!(t_219, AssertHelper);
-                        Message::ctor(t_217.p());
-                        let a_218 = t_217.live() as *const Message;
+                        rt::temp!(t_216, Message);
+                        rt::temp!(t_218, AssertHelper);
+                        Message::ctor(t_216.p());
+                        let a_217 = t_216.live() as *const Message;
                         AssertHelper::ctor(
-                            t_219.p(),
+                            t_218.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_219.live(), a_218);
+                        AssertHelper::op_assign(t_218.live(), a_217);
                     }
                 }
             }
@@ -3486,18 +3486,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_70 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_220, Message);
-                        rt::temp!(t_222, AssertHelper);
-                        Message::ctor(t_220.p());
-                        let a_221 = t_220.live() as *const Message;
+                        rt::temp!(t_219, Message);
+                        rt::temp!(t_221, AssertHelper);
+                        Message::ctor(t_219.p());
+                        let a_220 = t_219.live() as *const Message;
                         AssertHelper::ctor(
-                            t_222.p(),
+                            t_221.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_222.live(), a_221);
+                        AssertHelper::op_assign(t_221.live(), a_220);
                     }
                 }
             }
@@ -3515,18 +3515,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_71 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_223, Message);
-                        rt::temp!(t_225, AssertHelper);
-                        Message::ctor(t_223.p());
-                        let a_224 = t_223.live() as *const Message;
+                        rt::temp!(t_222, Message);
+                        rt::temp!(t_224, AssertHelper);
+                        Message::ctor(t_222.p());
+                        let a_223 = t_222.live() as *const Message;
                         AssertHelper::ctor(
-                            t_225.p(),
+                            t_224.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_225.live(), a_224);
+                        AssertHelper::op_assign(t_224.live(), a_223);
                     }
                 }
             }
@@ -3544,18 +3544,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_72 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_226, Message);
-                        rt::temp!(t_228, AssertHelper);
-                        Message::ctor(t_226.p());
-                        let a_227 = t_226.live() as *const Message;
+                        rt::temp!(t_225, Message);
+                        rt::temp!(t_227, AssertHelper);
+                        Message::ctor(t_225.p());
+                        let a_226 = t_225.live() as *const Message;
                         AssertHelper::ctor(
-                            t_228.p(),
+                            t_227.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_228.live(), a_227);
+                        AssertHelper::op_assign(t_227.live(), a_226);
                     }
                 }
             }
@@ -3573,18 +3573,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_73 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_229, Message);
-                        rt::temp!(t_231, AssertHelper);
-                        Message::ctor(t_229.p());
-                        let a_230 = t_229.live() as *const Message;
+                        rt::temp!(t_228, Message);
+                        rt::temp!(t_230, AssertHelper);
+                        Message::ctor(t_228.p());
+                        let a_229 = t_228.live() as *const Message;
                         AssertHelper::ctor(
-                            t_231.p(),
+                            t_230.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_231.live(), a_230);
+                        AssertHelper::op_assign(t_230.live(), a_229);
                     }
                 }
             }
@@ -3602,18 +3602,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_74 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_232, Message);
-                        rt::temp!(t_234, AssertHelper);
-                        Message::ctor(t_232.p());
-                        let a_233 = t_232.live() as *const Message;
+                        rt::temp!(t_231, Message);
+                        rt::temp!(t_233, AssertHelper);
+                        Message::ctor(t_231.p());
+                        let a_232 = t_231.live() as *const Message;
                         AssertHelper::ctor(
-                            t_234.p(),
+                            t_233.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_234.live(), a_233);
+                        AssertHelper::op_assign(t_233.live(), a_232);
                     }
                 }
             }
@@ -3631,18 +3631,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_75 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_235, Message);
-                        rt::temp!(t_237, AssertHelper);
-                        Message::ctor(t_235.p());
-                        let a_236 = t_235.live() as *const Message;
+                        rt::temp!(t_234, Message);
+                        rt::temp!(t_236, AssertHelper);
+                        Message::ctor(t_234.p());
+                        let a_235 = t_234.live() as *const Message;
                         AssertHelper::ctor(
-                            t_237.p(),
+                            t_236.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_237.live(), a_236);
+                        AssertHelper::op_assign(t_236.live(), a_235);
                     }
                 }
             }
@@ -3660,18 +3660,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_76 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_238, Message);
-                        rt::temp!(t_240, AssertHelper);
-                        Message::ctor(t_238.p());
-                        let a_239 = t_238.live() as *const Message;
+                        rt::temp!(t_237, Message);
+                        rt::temp!(t_239, AssertHelper);
+                        Message::ctor(t_237.p());
+                        let a_238 = t_237.live() as *const Message;
                         AssertHelper::ctor(
-                            t_240.p(),
+                            t_239.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_240.live(), a_239);
+                        AssertHelper::op_assign(t_239.live(), a_238);
                     }
                 }
             }
@@ -3689,18 +3689,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_77 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_241, Message);
-                        rt::temp!(t_243, AssertHelper);
-                        Message::ctor(t_241.p());
-                        let a_242 = t_241.live() as *const Message;
+                        rt::temp!(t_240, Message);
+                        rt::temp!(t_242, AssertHelper);
+                        Message::ctor(t_240.p());
+                        let a_241 = t_240.live() as *const Message;
                         AssertHelper::ctor(
-                            t_243.p(),
+                            t_242.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_243.live(), a_242);
+                        AssertHelper::op_assign(t_242.live(), a_241);
                     }
                 }
             }
@@ -3718,18 +3718,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_78 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_244, Message);
-                        rt::temp!(t_246, AssertHelper);
-                        Message::ctor(t_244.p());
-                        let a_245 = t_244.live() as *const Message;
+                        rt::temp!(t_243, Message);
+                        rt::temp!(t_245, AssertHelper);
+                        Message::ctor(t_243.p());
+                        let a_244 = t_243.live() as *const Message;
                         AssertHelper::ctor(
-                            t_246.p(),
+                            t_245.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_246.live(), a_245);
+                        AssertHelper::op_assign(t_245.live(), a_244);
                     }
                 }
             }
@@ -3747,18 +3747,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_79 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_247, Message);
-                        rt::temp!(t_249, AssertHelper);
-                        Message::ctor(t_247.p());
-                        let a_248 = t_247.live() as *const Message;
+                        rt::temp!(t_246, Message);
+                        rt::temp!(t_248, AssertHelper);
+                        Message::ctor(t_246.p());
+                        let a_247 = t_246.live() as *const Message;
                         AssertHelper::ctor(
-                            t_249.p(),
+                            t_248.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_249.live(), a_248);
+                        AssertHelper::op_assign(t_248.live(), a_247);
                     }
                 }
             }
@@ -3776,18 +3776,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_80 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_250, Message);
-                        rt::temp!(t_252, AssertHelper);
-                        Message::ctor(t_250.p());
-                        let a_251 = t_250.live() as *const Message;
+                        rt::temp!(t_249, Message);
+                        rt::temp!(t_251, AssertHelper);
+                        Message::ctor(t_249.p());
+                        let a_250 = t_249.live() as *const Message;
                         AssertHelper::ctor(
-                            t_252.p(),
+                            t_251.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_252.live(), a_251);
+                        AssertHelper::op_assign(t_251.live(), a_250);
                     }
                 }
             }
@@ -3808,18 +3808,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_81 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_253, Message);
-                        rt::temp!(t_255, AssertHelper);
-                        Message::ctor(t_253.p());
-                        let a_254 = t_253.live() as *const Message;
+                        rt::temp!(t_252, Message);
+                        rt::temp!(t_254, AssertHelper);
+                        Message::ctor(t_252.p());
+                        let a_253 = t_252.live() as *const Message;
                         AssertHelper::ctor(
-                            t_255.p(),
+                            t_254.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_255.live(), a_254);
+                        AssertHelper::op_assign(t_254.live(), a_253);
                     }
                 }
             }
@@ -3837,18 +3837,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_82 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_256, Message);
-                        rt::temp!(t_258, AssertHelper);
-                        Message::ctor(t_256.p());
-                        let a_257 = t_256.live() as *const Message;
+                        rt::temp!(t_255, Message);
+                        rt::temp!(t_257, AssertHelper);
+                        Message::ctor(t_255.p());
+                        let a_256 = t_255.live() as *const Message;
                         AssertHelper::ctor(
-                            t_258.p(),
+                            t_257.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_258.live(), a_257);
+                        AssertHelper::op_assign(t_257.live(), a_256);
                     }
                 }
             }
@@ -3866,18 +3866,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_83 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_259, Message);
-                        rt::temp!(t_261, AssertHelper);
-                        Message::ctor(t_259.p());
-                        let a_260 = t_259.live() as *const Message;
+                        rt::temp!(t_258, Message);
+                        rt::temp!(t_260, AssertHelper);
+                        Message::ctor(t_258.p());
+                        let a_259 = t_258.live() as *const Message;
                         AssertHelper::ctor(
-                            t_261.p(),
+                            t_260.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_261.live(), a_260);
+                        AssertHelper::op_assign(t_260.live(), a_259);
                     }
                 }
             }
@@ -3895,18 +3895,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_84 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_262, Message);
-                        rt::temp!(t_264, AssertHelper);
-                        Message::ctor(t_262.p());
-                        let a_263 = t_262.live() as *const Message;
+                        rt::temp!(t_261, Message);
+                        rt::temp!(t_263, AssertHelper);
+                        Message::ctor(t_261.p());
+                        let a_262 = t_261.live() as *const Message;
                         AssertHelper::ctor(
-                            t_264.p(),
+                            t_263.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_264.live(), a_263);
+                        AssertHelper::op_assign(t_263.live(), a_262);
                     }
                 }
             }
@@ -3924,18 +3924,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_85 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_265, Message);
-                        rt::temp!(t_267, AssertHelper);
-                        Message::ctor(t_265.p());
-                        let a_266 = t_265.live() as *const Message;
+                        rt::temp!(t_264, Message);
+                        rt::temp!(t_266, AssertHelper);
+                        Message::ctor(t_264.p());
+                        let a_265 = t_264.live() as *const Message;
                         AssertHelper::ctor(
-                            t_267.p(),
+                            t_266.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_267.live(), a_266);
+                        AssertHelper::op_assign(t_266.live(), a_265);
                     }
                 }
             }
@@ -3953,18 +3953,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_86 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_268, Message);
-                        rt::temp!(t_270, AssertHelper);
-                        Message::ctor(t_268.p());
-                        let a_269 = t_268.live() as *const Message;
+                        rt::temp!(t_267, Message);
+                        rt::temp!(t_269, AssertHelper);
+                        Message::ctor(t_267.p());
+                        let a_268 = t_267.live() as *const Message;
                         AssertHelper::ctor(
-                            t_270.p(),
+                            t_269.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_270.live(), a_269);
+                        AssertHelper::op_assign(t_269.live(), a_268);
                     }
                 }
             }
@@ -3982,18 +3982,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_87 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_271, Message);
-                        rt::temp!(t_273, AssertHelper);
-                        Message::ctor(t_271.p());
-                        let a_272 = t_271.live() as *const Message;
+                        rt::temp!(t_270, Message);
+                        rt::temp!(t_272, AssertHelper);
+                        Message::ctor(t_270.p());
+                        let a_271 = t_270.live() as *const Message;
                         AssertHelper::ctor(
-                            t_273.p(),
+                            t_272.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_273.live(), a_272);
+                        AssertHelper::op_assign(t_272.live(), a_271);
                     }
                 }
             }
@@ -4011,18 +4011,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_88 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_274, Message);
-                        rt::temp!(t_276, AssertHelper);
-                        Message::ctor(t_274.p());
-                        let a_275 = t_274.live() as *const Message;
+                        rt::temp!(t_273, Message);
+                        rt::temp!(t_275, AssertHelper);
+                        Message::ctor(t_273.p());
+                        let a_274 = t_273.live() as *const Message;
                         AssertHelper::ctor(
-                            t_276.p(),
+                            t_275.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_276.live(), a_275);
+                        AssertHelper::op_assign(t_275.live(), a_274);
                     }
                 }
             }
@@ -4040,18 +4040,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_89 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_277, Message);
-                        rt::temp!(t_279, AssertHelper);
-                        Message::ctor(t_277.p());
-                        let a_278 = t_277.live() as *const Message;
+                        rt::temp!(t_276, Message);
+                        rt::temp!(t_278, AssertHelper);
+                        Message::ctor(t_276.p());
+                        let a_277 = t_276.live() as *const Message;
                         AssertHelper::ctor(
-                            t_279.p(),
+                            t_278.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_279.live(), a_278);
+                        AssertHelper::op_assign(t_278.live(), a_277);
                     }
                 }
             }
@@ -4069,18 +4069,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_90 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_280, Message);
-                        rt::temp!(t_282, AssertHelper);
-                        Message::ctor(t_280.p());
-                        let a_281 = t_280.live() as *const Message;
+                        rt::temp!(t_279, Message);
+                        rt::temp!(t_281, AssertHelper);
+                        Message::ctor(t_279.p());
+                        let a_280 = t_279.live() as *const Message;
                         AssertHelper::ctor(
-                            t_282.p(),
+                            t_281.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_282.live(), a_281);
+                        AssertHelper::op_assign(t_281.live(), a_280);
                     }
                 }
             }
@@ -4098,18 +4098,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_91 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_283, Message);
-                        rt::temp!(t_285, AssertHelper);
-                        Message::ctor(t_283.p());
-                        let a_284 = t_283.live() as *const Message;
+                        rt::temp!(t_282, Message);
+                        rt::temp!(t_284, AssertHelper);
+                        Message::ctor(t_282.p());
+                        let a_283 = t_282.live() as *const Message;
                         AssertHelper::ctor(
-                            t_285.p(),
+                            t_284.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_285.live(), a_284);
+                        AssertHelper::op_assign(t_284.live(), a_283);
                     }
                 }
             }
@@ -4127,18 +4127,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_92 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_286, Message);
-                        rt::temp!(t_288, AssertHelper);
-                        Message::ctor(t_286.p());
-                        let a_287 = t_286.live() as *const Message;
+                        rt::temp!(t_285, Message);
+                        rt::temp!(t_287, AssertHelper);
+                        Message::ctor(t_285.p());
+                        let a_286 = t_285.live() as *const Message;
                         AssertHelper::ctor(
-                            t_288.p(),
+                            t_287.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_288.live(), a_287);
+                        AssertHelper::op_assign(t_287.live(), a_286);
                     }
                 }
             }
@@ -4156,18 +4156,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_93 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_289, Message);
-                        rt::temp!(t_291, AssertHelper);
-                        Message::ctor(t_289.p());
-                        let a_290 = t_289.live() as *const Message;
+                        rt::temp!(t_288, Message);
+                        rt::temp!(t_290, AssertHelper);
+                        Message::ctor(t_288.p());
+                        let a_289 = t_288.live() as *const Message;
                         AssertHelper::ctor(
-                            t_291.p(),
+                            t_290.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_291.live(), a_290);
+                        AssertHelper::op_assign(t_290.live(), a_289);
                     }
                 }
             }
@@ -4185,18 +4185,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_94 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_292, Message);
-                        rt::temp!(t_294, AssertHelper);
-                        Message::ctor(t_292.p());
-                        let a_293 = t_292.live() as *const Message;
+                        rt::temp!(t_291, Message);
+                        rt::temp!(t_293, AssertHelper);
+                        Message::ctor(t_291.p());
+                        let a_292 = t_291.live() as *const Message;
                         AssertHelper::ctor(
-                            t_294.p(),
+                            t_293.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_294.live(), a_293);
+                        AssertHelper::op_assign(t_293.live(), a_292);
                     }
                 }
             }
@@ -4214,18 +4214,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_95 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_295, Message);
-                        rt::temp!(t_297, AssertHelper);
-                        Message::ctor(t_295.p());
-                        let a_296 = t_295.live() as *const Message;
+                        rt::temp!(t_294, Message);
+                        rt::temp!(t_296, AssertHelper);
+                        Message::ctor(t_294.p());
+                        let a_295 = t_294.live() as *const Message;
                         AssertHelper::ctor(
-                            t_297.p(),
+                            t_296.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_297.live(), a_296);
+                        AssertHelper::op_assign(t_296.live(), a_295);
                     }
                 }
             }
@@ -4243,18 +4243,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_96 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_298, Message);
-                        rt::temp!(t_300, AssertHelper);
-                        Message::ctor(t_298.p());
-                        let a_299 = t_298.live() as *const Message;
+                        rt::temp!(t_297, Message);
+                        rt::temp!(t_299, AssertHelper);
+                        Message::ctor(t_297.p());
+                        let a_298 = t_297.live() as *const Message;
                         AssertHelper::ctor(
-                            t_300.p(),
+                            t_299.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_300.live(), a_299);
+                        AssertHelper::op_assign(t_299.live(), a_298);
                     }
                 }
             }
@@ -4272,18 +4272,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_97 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_301, Message);
-                        rt::temp!(t_303, AssertHelper);
-                        Message::ctor(t_301.p());
-                        let a_302 = t_301.live() as *const Message;
+                        rt::temp!(t_300, Message);
+                        rt::temp!(t_302, AssertHelper);
+                        Message::ctor(t_300.p());
+                        let a_301 = t_300.live() as *const Message;
                         AssertHelper::ctor(
-                            t_303.p(),
+                            t_302.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_303.live(), a_302);
+                        AssertHelper::op_assign(t_302.live(), a_301);
                     }
                 }
             }
@@ -4301,18 +4301,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_98 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_304, Message);
-                        rt::temp!(t_306, AssertHelper);
-                        Message::ctor(t_304.p());
-                        let a_305 = t_304.live() as *const Message;
+                        rt::temp!(t_303, Message);
+                        rt::temp!(t_305, AssertHelper);
+                        Message::ctor(t_303.p());
+                        let a_304 = t_303.live() as *const Message;
                         AssertHelper::ctor(
-                            t_306.p(),
+                            t_305.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_306.live(), a_305);
+                        AssertHelper::op_assign(t_305.live(), a_304);
                     }
                 }
             }
@@ -4330,18 +4330,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_99 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_307, Message);
-                        rt::temp!(t_309, AssertHelper);
-                        Message::ctor(t_307.p());
-                        let a_308 = t_307.live() as *const Message;
+                        rt::temp!(t_306, Message);
+                        rt::temp!(t_308, AssertHelper);
+                        Message::ctor(t_306.p());
+                        let a_307 = t_306.live() as *const Message;
                         AssertHelper::ctor(
-                            t_309.p(),
+                            t_308.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_309.live(), a_308);
+                        AssertHelper::op_assign(t_308.live(), a_307);
                     }
                 }
             }
@@ -4359,18 +4359,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_100 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_310, Message);
-                        rt::temp!(t_312, AssertHelper);
-                        Message::ctor(t_310.p());
-                        let a_311 = t_310.live() as *const Message;
+                        rt::temp!(t_309, Message);
+                        rt::temp!(t_311, AssertHelper);
+                        Message::ctor(t_309.p());
+                        let a_310 = t_309.live() as *const Message;
                         AssertHelper::ctor(
-                            t_312.p(),
+                            t_311.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_312.live(), a_311);
+                        AssertHelper::op_assign(t_311.live(), a_310);
                     }
                 }
             }
@@ -4388,18 +4388,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_101 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_313, Message);
-                        rt::temp!(t_315, AssertHelper);
-                        Message::ctor(t_313.p());
-                        let a_314 = t_313.live() as *const Message;
+                        rt::temp!(t_312, Message);
+                        rt::temp!(t_314, AssertHelper);
+                        Message::ctor(t_312.p());
+                        let a_313 = t_312.live() as *const Message;
                         AssertHelper::ctor(
-                            t_315.p(),
+                            t_314.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_315.live(), a_314);
+                        AssertHelper::op_assign(t_314.live(), a_313);
                     }
                 }
             }
@@ -4417,18 +4417,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_102 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_316, Message);
-                        rt::temp!(t_318, AssertHelper);
-                        Message::ctor(t_316.p());
-                        let a_317 = t_316.live() as *const Message;
+                        rt::temp!(t_315, Message);
+                        rt::temp!(t_317, AssertHelper);
+                        Message::ctor(t_315.p());
+                        let a_316 = t_315.live() as *const Message;
                         AssertHelper::ctor(
-                            t_318.p(),
+                            t_317.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_318.live(), a_317);
+                        AssertHelper::op_assign(t_317.live(), a_316);
                     }
                 }
             }
@@ -4446,18 +4446,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_103 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_319, Message);
-                        rt::temp!(t_321, AssertHelper);
-                        Message::ctor(t_319.p());
-                        let a_320 = t_319.live() as *const Message;
+                        rt::temp!(t_318, Message);
+                        rt::temp!(t_320, AssertHelper);
+                        Message::ctor(t_318.p());
+                        let a_319 = t_318.live() as *const Message;
                         AssertHelper::ctor(
-                            t_321.p(),
+                            t_320.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_321.live(), a_320);
+                        AssertHelper::op_assign(t_320.live(), a_319);
                     }
                 }
             }
@@ -4478,18 +4478,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_104 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_322, Message);
-                        rt::temp!(t_324, AssertHelper);
-                        Message::ctor(t_322.p());
-                        let a_323 = t_322.live() as *const Message;
+                        rt::temp!(t_321, Message);
+                        rt::temp!(t_323, AssertHelper);
+                        Message::ctor(t_321.p());
+                        let a_322 = t_321.live() as *const Message;
                         AssertHelper::ctor(
-                            t_324.p(),
+                            t_323.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_324.live(), a_323);
+                        AssertHelper::op_assign(t_323.live(), a_322);
                     }
                 }
             }
@@ -4507,18 +4507,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_105 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_325, Message);
-                        rt::temp!(t_327, AssertHelper);
-                        Message::ctor(t_325.p());
-                        let a_326 = t_325.live() as *const Message;
+                        rt::temp!(t_324, Message);
+                        rt::temp!(t_326, AssertHelper);
+                        Message::ctor(t_324.p());
+                        let a_325 = t_324.live() as *const Message;
                         AssertHelper::ctor(
-                            t_327.p(),
+                            t_326.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_327.live(), a_326);
+                        AssertHelper::op_assign(t_326.live(), a_325);
                     }
                 }
             }
@@ -4536,18 +4536,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_106 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_328, Message);
-                        rt::temp!(t_330, AssertHelper);
-                        Message::ctor(t_328.p());
-                        let a_329 = t_328.live() as *const Message;
+                        rt::temp!(t_327, Message);
+                        rt::temp!(t_329, AssertHelper);
+                        Message::ctor(t_327.p());
+                        let a_328 = t_327.live() as *const Message;
                         AssertHelper::ctor(
-                            t_330.p(),
+                            t_329.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_330.live(), a_329);
+                        AssertHelper::op_assign(t_329.live(), a_328);
                     }
                 }
             }
@@ -4565,18 +4565,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_107 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_331, Message);
-                        rt::temp!(t_333, AssertHelper);
-                        Message::ctor(t_331.p());
-                        let a_332 = t_331.live() as *const Message;
+                        rt::temp!(t_330, Message);
+                        rt::temp!(t_332, AssertHelper);
+                        Message::ctor(t_330.p());
+                        let a_331 = t_330.live() as *const Message;
                         AssertHelper::ctor(
-                            t_333.p(),
+                            t_332.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_333.live(), a_332);
+                        AssertHelper::op_assign(t_332.live(), a_331);
                     }
                 }
             }
@@ -4594,18 +4594,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_108 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_334, Message);
-                        rt::temp!(t_336, AssertHelper);
-                        Message::ctor(t_334.p());
-                        let a_335 = t_334.live() as *const Message;
+                        rt::temp!(t_333, Message);
+                        rt::temp!(t_335, AssertHelper);
+                        Message::ctor(t_333.p());
+                        let a_334 = t_333.live() as *const Message;
                         AssertHelper::ctor(
-                            t_336.p(),
+                            t_335.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_336.live(), a_335);
+                        AssertHelper::op_assign(t_335.live(), a_334);
                     }
                 }
             }
@@ -4623,18 +4623,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_109 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_337, Message);
-                        rt::temp!(t_339, AssertHelper);
-                        Message::ctor(t_337.p());
-                        let a_338 = t_337.live() as *const Message;
+                        rt::temp!(t_336, Message);
+                        rt::temp!(t_338, AssertHelper);
+                        Message::ctor(t_336.p());
+                        let a_337 = t_336.live() as *const Message;
                         AssertHelper::ctor(
-                            t_339.p(),
+                            t_338.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_339.live(), a_338);
+                        AssertHelper::op_assign(t_338.live(), a_337);
                     }
                 }
             }
@@ -4652,18 +4652,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_110 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_340, Message);
-                        rt::temp!(t_342, AssertHelper);
-                        Message::ctor(t_340.p());
-                        let a_341 = t_340.live() as *const Message;
+                        rt::temp!(t_339, Message);
+                        rt::temp!(t_341, AssertHelper);
+                        Message::ctor(t_339.p());
+                        let a_340 = t_339.live() as *const Message;
                         AssertHelper::ctor(
-                            t_342.p(),
+                            t_341.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_342.live(), a_341);
+                        AssertHelper::op_assign(t_341.live(), a_340);
                     }
                 }
             }
@@ -4681,18 +4681,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_111 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_343, Message);
-                        rt::temp!(t_345, AssertHelper);
-                        Message::ctor(t_343.p());
-                        let a_344 = t_343.live() as *const Message;
+                        rt::temp!(t_342, Message);
+                        rt::temp!(t_344, AssertHelper);
+                        Message::ctor(t_342.p());
+                        let a_343 = t_342.live() as *const Message;
                         AssertHelper::ctor(
-                            t_345.p(),
+                            t_344.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_345.live(), a_344);
+                        AssertHelper::op_assign(t_344.live(), a_343);
                     }
                 }
             }
@@ -4710,18 +4710,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_112 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_346, Message);
-                        rt::temp!(t_348, AssertHelper);
-                        Message::ctor(t_346.p());
-                        let a_347 = t_346.live() as *const Message;
+                        rt::temp!(t_345, Message);
+                        rt::temp!(t_347, AssertHelper);
+                        Message::ctor(t_345.p());
+                        let a_346 = t_345.live() as *const Message;
                         AssertHelper::ctor(
-                            t_348.p(),
+                            t_347.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_348.live(), a_347);
+                        AssertHelper::op_assign(t_347.live(), a_346);
                     }
                 }
             }
@@ -4739,18 +4739,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_113 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_349, Message);
-                        rt::temp!(t_351, AssertHelper);
-                        Message::ctor(t_349.p());
-                        let a_350 = t_349.live() as *const Message;
+                        rt::temp!(t_348, Message);
+                        rt::temp!(t_350, AssertHelper);
+                        Message::ctor(t_348.p());
+                        let a_349 = t_348.live() as *const Message;
                         AssertHelper::ctor(
-                            t_351.p(),
+                            t_350.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_351.live(), a_350);
+                        AssertHelper::op_assign(t_350.live(), a_349);
                     }
                 }
             }
@@ -4768,18 +4768,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_114 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_352, Message);
-                        rt::temp!(t_354, AssertHelper);
-                        Message::ctor(t_352.p());
-                        let a_353 = t_352.live() as *const Message;
+                        rt::temp!(t_351, Message);
+                        rt::temp!(t_353, AssertHelper);
+                        Message::ctor(t_351.p());
+                        let a_352 = t_351.live() as *const Message;
                         AssertHelper::ctor(
-                            t_354.p(),
+                            t_353.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_354.live(), a_353);
+                        AssertHelper::op_assign(t_353.live(), a_352);
                     }
                 }
             }
@@ -4797,18 +4797,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_115 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_355, Message);
-                        rt::temp!(t_357, AssertHelper);
-                        Message::ctor(t_355.p());
-                        let a_356 = t_355.live() as *const Message;
+                        rt::temp!(t_354, Message);
+                        rt::temp!(t_356, AssertHelper);
+                        Message::ctor(t_354.p());
+                        let a_355 = t_354.live() as *const Message;
                         AssertHelper::ctor(
-                            t_357.p(),
+                            t_356.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_357.live(), a_356);
+                        AssertHelper::op_assign(t_356.live(), a_355);
                     }
                 }
             }
@@ -4826,18 +4826,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_116 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_358, Message);
-                        rt::temp!(t_360, AssertHelper);
-                        Message::ctor(t_358.p());
-                        let a_359 = t_358.live() as *const Message;
+                        rt::temp!(t_357, Message);
+                        rt::temp!(t_359, AssertHelper);
+                        Message::ctor(t_357.p());
+                        let a_358 = t_357.live() as *const Message;
                         AssertHelper::ctor(
-                            t_360.p(),
+                            t_359.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_360.live(), a_359);
+                        AssertHelper::op_assign(t_359.live(), a_358);
                     }
                 }
             }
@@ -4855,18 +4855,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_117 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_361, Message);
-                        rt::temp!(t_363, AssertHelper);
-                        Message::ctor(t_361.p());
-                        let a_362 = t_361.live() as *const Message;
+                        rt::temp!(t_360, Message);
+                        rt::temp!(t_362, AssertHelper);
+                        Message::ctor(t_360.p());
+                        let a_361 = t_360.live() as *const Message;
                         AssertHelper::ctor(
-                            t_363.p(),
+                            t_362.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_363.live(), a_362);
+                        AssertHelper::op_assign(t_362.live(), a_361);
                     }
                 }
             }
@@ -4884,18 +4884,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_118 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_364, Message);
-                        rt::temp!(t_366, AssertHelper);
-                        Message::ctor(t_364.p());
-                        let a_365 = t_364.live() as *const Message;
+                        rt::temp!(t_363, Message);
+                        rt::temp!(t_365, AssertHelper);
+                        Message::ctor(t_363.p());
+                        let a_364 = t_363.live() as *const Message;
                         AssertHelper::ctor(
-                            t_366.p(),
+                            t_365.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_366.live(), a_365);
+                        AssertHelper::op_assign(t_365.live(), a_364);
                     }
                 }
             }
@@ -4913,18 +4913,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_119 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_367, Message);
-                        rt::temp!(t_369, AssertHelper);
-                        Message::ctor(t_367.p());
-                        let a_368 = t_367.live() as *const Message;
+                        rt::temp!(t_366, Message);
+                        rt::temp!(t_368, AssertHelper);
+                        Message::ctor(t_366.p());
+                        let a_367 = t_366.live() as *const Message;
                         AssertHelper::ctor(
-                            t_369.p(),
+                            t_368.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_369.live(), a_368);
+                        AssertHelper::op_assign(t_368.live(), a_367);
                     }
                 }
             }
@@ -4942,18 +4942,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_120 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_370, Message);
-                        rt::temp!(t_372, AssertHelper);
-                        Message::ctor(t_370.p());
-                        let a_371 = t_370.live() as *const Message;
+                        rt::temp!(t_369, Message);
+                        rt::temp!(t_371, AssertHelper);
+                        Message::ctor(t_369.p());
+                        let a_370 = t_369.live() as *const Message;
                         AssertHelper::ctor(
-                            t_372.p(),
+                            t_371.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_372.live(), a_371);
+                        AssertHelper::op_assign(t_371.live(), a_370);
                     }
                 }
             }
@@ -4971,18 +4971,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_121 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_373, Message);
-                        rt::temp!(t_375, AssertHelper);
-                        Message::ctor(t_373.p());
-                        let a_374 = t_373.live() as *const Message;
+                        rt::temp!(t_372, Message);
+                        rt::temp!(t_374, AssertHelper);
+                        Message::ctor(t_372.p());
+                        let a_373 = t_372.live() as *const Message;
                         AssertHelper::ctor(
-                            t_375.p(),
+                            t_374.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_375.live(), a_374);
+                        AssertHelper::op_assign(t_374.live(), a_373);
                     }
                 }
             }
@@ -5000,18 +5000,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_122 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_376, Message);
-                        rt::temp!(t_378, AssertHelper);
-                        Message::ctor(t_376.p());
-                        let a_377 = t_376.live() as *const Message;
+                        rt::temp!(t_375, Message);
+                        rt::temp!(t_377, AssertHelper);
+                        Message::ctor(t_375.p());
+                        let a_376 = t_375.live() as *const Message;
                         AssertHelper::ctor(
-                            t_378.p(),
+                            t_377.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_378.live(), a_377);
+                        AssertHelper::op_assign(t_377.live(), a_376);
                     }
                 }
             }
@@ -5029,18 +5029,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_123 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_379, Message);
-                        rt::temp!(t_381, AssertHelper);
-                        Message::ctor(t_379.p());
-                        let a_380 = t_379.live() as *const Message;
+                        rt::temp!(t_378, Message);
+                        rt::temp!(t_380, AssertHelper);
+                        Message::ctor(t_378.p());
+                        let a_379 = t_378.live() as *const Message;
                         AssertHelper::ctor(
-                            t_381.p(),
+                            t_380.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_381.live(), a_380);
+                        AssertHelper::op_assign(t_380.live(), a_379);
                     }
                 }
             }
@@ -5058,18 +5058,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_124 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_382, Message);
-                        rt::temp!(t_384, AssertHelper);
-                        Message::ctor(t_382.p());
-                        let a_383 = t_382.live() as *const Message;
+                        rt::temp!(t_381, Message);
+                        rt::temp!(t_383, AssertHelper);
+                        Message::ctor(t_381.p());
+                        let a_382 = t_381.live() as *const Message;
                         AssertHelper::ctor(
-                            t_384.p(),
+                            t_383.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_384.live(), a_383);
+                        AssertHelper::op_assign(t_383.live(), a_382);
                     }
                 }
             }
@@ -5087,18 +5087,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_125 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_385, Message);
-                        rt::temp!(t_387, AssertHelper);
-                        Message::ctor(t_385.p());
-                        let a_386 = t_385.live() as *const Message;
+                        rt::temp!(t_384, Message);
+                        rt::temp!(t_386, AssertHelper);
+                        Message::ctor(t_384.p());
+                        let a_385 = t_384.live() as *const Message;
                         AssertHelper::ctor(
-                            t_387.p(),
+                            t_386.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_387.live(), a_386);
+                        AssertHelper::op_assign(t_386.live(), a_385);
                     }
                 }
             }
@@ -5116,18 +5116,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_126 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_388, Message);
-                        rt::temp!(t_390, AssertHelper);
-                        Message::ctor(t_388.p());
-                        let a_389 = t_388.live() as *const Message;
+                        rt::temp!(t_387, Message);
+                        rt::temp!(t_389, AssertHelper);
+                        Message::ctor(t_387.p());
+                        let a_388 = t_387.live() as *const Message;
                         AssertHelper::ctor(
-                            t_390.p(),
+                            t_389.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_390.live(), a_389);
+                        AssertHelper::op_assign(t_389.live(), a_388);
                     }
                 }
             }
@@ -5145,18 +5145,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_127 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_391, Message);
-                        rt::temp!(t_393, AssertHelper);
-                        Message::ctor(t_391.p());
-                        let a_392 = t_391.live() as *const Message;
+                        rt::temp!(t_390, Message);
+                        rt::temp!(t_392, AssertHelper);
+                        Message::ctor(t_390.p());
+                        let a_391 = t_390.live() as *const Message;
                         AssertHelper::ctor(
-                            t_393.p(),
+                            t_392.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_393.live(), a_392);
+                        AssertHelper::op_assign(t_392.live(), a_391);
                     }
                 }
             }
@@ -5174,18 +5174,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_128 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_394, Message);
-                        rt::temp!(t_396, AssertHelper);
-                        Message::ctor(t_394.p());
-                        let a_395 = t_394.live() as *const Message;
+                        rt::temp!(t_393, Message);
+                        rt::temp!(t_395, AssertHelper);
+                        Message::ctor(t_393.p());
+                        let a_394 = t_393.live() as *const Message;
                         AssertHelper::ctor(
-                            t_396.p(),
+                            t_395.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_396.live(), a_395);
+                        AssertHelper::op_assign(t_395.live(), a_394);
                     }
                 }
             }
@@ -5203,18 +5203,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_129 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_397, Message);
-                        rt::temp!(t_399, AssertHelper);
-                        Message::ctor(t_397.p());
-                        let a_398 = t_397.live() as *const Message;
+                        rt::temp!(t_396, Message);
+                        rt::temp!(t_398, AssertHelper);
+                        Message::ctor(t_396.p());
+                        let a_397 = t_396.live() as *const Message;
                         AssertHelper::ctor(
-                            t_399.p(),
+                            t_398.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_399.live(), a_398);
+                        AssertHelper::op_assign(t_398.live(), a_397);
                     }
                 }
             }
@@ -5232,18 +5232,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_130 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_400, Message);
-                        rt::temp!(t_402, AssertHelper);
-                        Message::ctor(t_400.p());
-                        let a_401 = t_400.live() as *const Message;
+                        rt::temp!(t_399, Message);
+                        rt::temp!(t_401, AssertHelper);
+                        Message::ctor(t_399.p());
+                        let a_400 = t_399.live() as *const Message;
                         AssertHelper::ctor(
-                            t_402.p(),
+                            t_401.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_402.live(), a_401);
+                        AssertHelper::op_assign(t_401.live(), a_400);
                     }
                 }
             }
@@ -5261,18 +5261,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_131 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_403, Message);
-                        rt::temp!(t_405, AssertHelper);
-                        Message::ctor(t_403.p());
-                        let a_404 = t_403.live() as *const Message;
+                        rt::temp!(t_402, Message);
+                        rt::temp!(t_404, AssertHelper);
+                        Message::ctor(t_402.p());
+                        let a_403 = t_402.live() as *const Message;
                         AssertHelper::ctor(
-                            t_405.p(),
+                            t_404.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_405.live(), a_404);
+                        AssertHelper::op_assign(t_404.live(), a_403);
                     }
                 }
             }
@@ -5290,18 +5290,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_132 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_406, Message);
-                        rt::temp!(t_408, AssertHelper);
-                        Message::ctor(t_406.p());
-                        let a_407 = t_406.live() as *const Message;
+                        rt::temp!(t_405, Message);
+                        rt::temp!(t_407, AssertHelper);
+                        Message::ctor(t_405.p());
+                        let a_406 = t_405.live() as *const Message;
                         AssertHelper::ctor(
-                            t_408.p(),
+                            t_407.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_408.live(), a_407);
+                        AssertHelper::op_assign(t_407.live(), a_406);
                     }
                 }
             }
@@ -5319,18 +5319,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_133 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_409, Message);
-                        rt::temp!(t_411, AssertHelper);
-                        Message::ctor(t_409.p());
-                        let a_410 = t_409.live() as *const Message;
+                        rt::temp!(t_408, Message);
+                        rt::temp!(t_410, AssertHelper);
+                        Message::ctor(t_408.p());
+                        let a_409 = t_408.live() as *const Message;
                         AssertHelper::ctor(
-                            t_411.p(),
+                            t_410.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_411.live(), a_410);
+                        AssertHelper::op_assign(t_410.live(), a_409);
                     }
                 }
             }
@@ -5348,18 +5348,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_134 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_412, Message);
-                        rt::temp!(t_414, AssertHelper);
-                        Message::ctor(t_412.p());
-                        let a_413 = t_412.live() as *const Message;
+                        rt::temp!(t_411, Message);
+                        rt::temp!(t_413, AssertHelper);
+                        Message::ctor(t_411.p());
+                        let a_412 = t_411.live() as *const Message;
                         AssertHelper::ctor(
-                            t_414.p(),
+                            t_413.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_414.live(), a_413);
+                        AssertHelper::op_assign(t_413.live(), a_412);
                     }
                 }
             }
@@ -5377,18 +5377,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_135 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_415, Message);
-                        rt::temp!(t_417, AssertHelper);
-                        Message::ctor(t_415.p());
-                        let a_416 = t_415.live() as *const Message;
+                        rt::temp!(t_414, Message);
+                        rt::temp!(t_416, AssertHelper);
+                        Message::ctor(t_414.p());
+                        let a_415 = t_414.live() as *const Message;
                         AssertHelper::ctor(
-                            t_417.p(),
+                            t_416.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_417.live(), a_416);
+                        AssertHelper::op_assign(t_416.live(), a_415);
                     }
                 }
             }
@@ -5406,18 +5406,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_136 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_418, Message);
-                        rt::temp!(t_420, AssertHelper);
-                        Message::ctor(t_418.p());
-                        let a_419 = t_418.live() as *const Message;
+                        rt::temp!(t_417, Message);
+                        rt::temp!(t_419, AssertHelper);
+                        Message::ctor(t_417.p());
+                        let a_418 = t_417.live() as *const Message;
                         AssertHelper::ctor(
-                            t_420.p(),
+                            t_419.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_420.live(), a_419);
+                        AssertHelper::op_assign(t_419.live(), a_418);
                     }
                 }
             }
@@ -5435,18 +5435,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_137 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_421, Message);
-                        rt::temp!(t_423, AssertHelper);
-                        Message::ctor(t_421.p());
-                        let a_422 = t_421.live() as *const Message;
+                        rt::temp!(t_420, Message);
+                        rt::temp!(t_422, AssertHelper);
+                        Message::ctor(t_420.p());
+                        let a_421 = t_420.live() as *const Message;
                         AssertHelper::ctor(
-                            t_423.p(),
+                            t_422.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_423.live(), a_422);
+                        AssertHelper::op_assign(t_422.live(), a_421);
                     }
                 }
             }
@@ -5464,18 +5464,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_138 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_424, Message);
-                        rt::temp!(t_426, AssertHelper);
-                        Message::ctor(t_424.p());
-                        let a_425 = t_424.live() as *const Message;
+                        rt::temp!(t_423, Message);
+                        rt::temp!(t_425, AssertHelper);
+                        Message::ctor(t_423.p());
+                        let a_424 = t_423.live() as *const Message;
                         AssertHelper::ctor(
-                            t_426.p(),
+                            t_425.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_426.live(), a_425);
+                        AssertHelper::op_assign(t_425.live(), a_424);
                     }
                 }
             }
@@ -5493,18 +5493,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_139 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_427, Message);
-                        rt::temp!(t_429, AssertHelper);
-                        Message::ctor(t_427.p());
-                        let a_428 = t_427.live() as *const Message;
+                        rt::temp!(t_426, Message);
+                        rt::temp!(t_428, AssertHelper);
+                        Message::ctor(t_426.p());
+                        let a_427 = t_426.live() as *const Message;
                         AssertHelper::ctor(
-                            t_429.p(),
+                            t_428.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_429.live(), a_428);
+                        AssertHelper::op_assign(t_428.live(), a_427);
                     }
                 }
             }
@@ -5522,18 +5522,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_140 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_430, Message);
-                        rt::temp!(t_432, AssertHelper);
-                        Message::ctor(t_430.p());
-                        let a_431 = t_430.live() as *const Message;
+                        rt::temp!(t_429, Message);
+                        rt::temp!(t_431, AssertHelper);
+                        Message::ctor(t_429.p());
+                        let a_430 = t_429.live() as *const Message;
                         AssertHelper::ctor(
-                            t_432.p(),
+                            t_431.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_432.live(), a_431);
+                        AssertHelper::op_assign(t_431.live(), a_430);
                     }
                 }
             }
@@ -5551,18 +5551,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_141 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_433, Message);
-                        rt::temp!(t_435, AssertHelper);
-                        Message::ctor(t_433.p());
-                        let a_434 = t_433.live() as *const Message;
+                        rt::temp!(t_432, Message);
+                        rt::temp!(t_434, AssertHelper);
+                        Message::ctor(t_432.p());
+                        let a_433 = t_432.live() as *const Message;
                         AssertHelper::ctor(
-                            t_435.p(),
+                            t_434.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_435.live(), a_434);
+                        AssertHelper::op_assign(t_434.live(), a_433);
                     }
                 }
             }
@@ -5580,18 +5580,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_142 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_436, Message);
-                        rt::temp!(t_438, AssertHelper);
-                        Message::ctor(t_436.p());
-                        let a_437 = t_436.live() as *const Message;
+                        rt::temp!(t_435, Message);
+                        rt::temp!(t_437, AssertHelper);
+                        Message::ctor(t_435.p());
+                        let a_436 = t_435.live() as *const Message;
                         AssertHelper::ctor(
-                            t_438.p(),
+                            t_437.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_438.live(), a_437);
+                        AssertHelper::op_assign(t_437.live(), a_436);
                     }
                 }
             }
@@ -5609,18 +5609,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_143 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_439, Message);
-                        rt::temp!(t_441, AssertHelper);
-                        Message::ctor(t_439.p());
-                        let a_440 = t_439.live() as *const Message;
+                        rt::temp!(t_438, Message);
+                        rt::temp!(t_440, AssertHelper);
+                        Message::ctor(t_438.p());
+                        let a_439 = t_438.live() as *const Message;
                         AssertHelper::ctor(
-                            t_441.p(),
+                            t_440.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_441.live(), a_440);
+                        AssertHelper::op_assign(t_440.live(), a_439);
                     }
                 }
             }
@@ -5638,18 +5638,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_144 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_442, Message);
-                        rt::temp!(t_444, AssertHelper);
-                        Message::ctor(t_442.p());
-                        let a_443 = t_442.live() as *const Message;
+                        rt::temp!(t_441, Message);
+                        rt::temp!(t_443, AssertHelper);
+                        Message::ctor(t_441.p());
+                        let a_442 = t_441.live() as *const Message;
                         AssertHelper::ctor(
-                            t_444.p(),
+                            t_443.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_444.live(), a_443);
+                        AssertHelper::op_assign(t_443.live(), a_442);
                     }
                 }
             }
@@ -5667,18 +5667,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_145 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_445, Message);
-                        rt::temp!(t_447, AssertHelper);
-                        Message::ctor(t_445.p());
-                        let a_446 = t_445.live() as *const Message;
+                        rt::temp!(t_444, Message);
+                        rt::temp!(t_446, AssertHelper);
+                        Message::ctor(t_444.p());
+                        let a_445 = t_444.live() as *const Message;
                         AssertHelper::ctor(
-                            t_447.p(),
+                            t_446.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_447.live(), a_446);
+                        AssertHelper::op_assign(t_446.live(), a_445);
                     }
                 }
             }
@@ -5696,18 +5696,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_146 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_448, Message);
-                        rt::temp!(t_450, AssertHelper);
-                        Message::ctor(t_448.p());
-                        let a_449 = t_448.live() as *const Message;
+                        rt::temp!(t_447, Message);
+                        rt::temp!(t_449, AssertHelper);
+                        Message::ctor(t_447.p());
+                        let a_448 = t_447.live() as *const Message;
                         AssertHelper::ctor(
-                            t_450.p(),
+                            t_449.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_450.live(), a_449);
+                        AssertHelper::op_assign(t_449.live(), a_448);
                     }
                 }
             }
@@ -5725,18 +5725,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_147 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_451, Message);
-                        rt::temp!(t_453, AssertHelper);
-                        Message::ctor(t_451.p());
-                        let a_452 = t_451.live() as *const Message;
+                        rt::temp!(t_450, Message);
+                        rt::temp!(t_452, AssertHelper);
+                        Message::ctor(t_450.p());
+                        let a_451 = t_450.live() as *const Message;
                         AssertHelper::ctor(
-                            t_453.p(),
+                            t_452.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_453.live(), a_452);
+                        AssertHelper::op_assign(t_452.live(), a_451);
                     }
                 }
             }
@@ -5757,18 +5757,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_148 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_454, Message);
-                        rt::temp!(t_456, AssertHelper);
-                        Message::ctor(t_454.p());
-                        let a_455 = t_454.live() as *const Message;
+                        rt::temp!(t_453, Message);
+                        rt::temp!(t_455, AssertHelper);
+                        Message::ctor(t_453.p());
+                        let a_454 = t_453.live() as *const Message;
                         AssertHelper::ctor(
-                            t_456.p(),
+                            t_455.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_456.live(), a_455);
+                        AssertHelper::op_assign(t_455.live(), a_454);
                     }
                 }
             }
@@ -5786,18 +5786,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_149 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_457, Message);
-                        rt::temp!(t_459, AssertHelper);
-                        Message::ctor(t_457.p());
-                        let a_458 = t_457.live() as *const Message;
+                        rt::temp!(t_456, Message);
+                        rt::temp!(t_458, AssertHelper);
+                        Message::ctor(t_456.p());
+                        let a_457 = t_456.live() as *const Message;
                         AssertHelper::ctor(
-                            t_459.p(),
+                            t_458.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_459.live(), a_458);
+                        AssertHelper::op_assign(t_458.live(), a_457);
                     }
                 }
             }
@@ -5815,18 +5815,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_150 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_460, Message);
-                        rt::temp!(t_462, AssertHelper);
-                        Message::ctor(t_460.p());
-                        let a_461 = t_460.live() as *const Message;
+                        rt::temp!(t_459, Message);
+                        rt::temp!(t_461, AssertHelper);
+                        Message::ctor(t_459.p());
+                        let a_460 = t_459.live() as *const Message;
                         AssertHelper::ctor(
-                            t_462.p(),
+                            t_461.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_462.live(), a_461);
+                        AssertHelper::op_assign(t_461.live(), a_460);
                     }
                 }
             }
@@ -5844,18 +5844,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_151 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_463, Message);
-                        rt::temp!(t_465, AssertHelper);
-                        Message::ctor(t_463.p());
-                        let a_464 = t_463.live() as *const Message;
+                        rt::temp!(t_462, Message);
+                        rt::temp!(t_464, AssertHelper);
+                        Message::ctor(t_462.p());
+                        let a_463 = t_462.live() as *const Message;
                         AssertHelper::ctor(
-                            t_465.p(),
+                            t_464.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_465.live(), a_464);
+                        AssertHelper::op_assign(t_464.live(), a_463);
                     }
                 }
             }
@@ -5873,18 +5873,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_152 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_466, Message);
-                        rt::temp!(t_468, AssertHelper);
-                        Message::ctor(t_466.p());
-                        let a_467 = t_466.live() as *const Message;
+                        rt::temp!(t_465, Message);
+                        rt::temp!(t_467, AssertHelper);
+                        Message::ctor(t_465.p());
+                        let a_466 = t_465.live() as *const Message;
                         AssertHelper::ctor(
-                            t_468.p(),
+                            t_467.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_468.live(), a_467);
+                        AssertHelper::op_assign(t_467.live(), a_466);
                     }
                 }
             }
@@ -5902,18 +5902,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_153 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_469, Message);
-                        rt::temp!(t_471, AssertHelper);
-                        Message::ctor(t_469.p());
-                        let a_470 = t_469.live() as *const Message;
+                        rt::temp!(t_468, Message);
+                        rt::temp!(t_470, AssertHelper);
+                        Message::ctor(t_468.p());
+                        let a_469 = t_468.live() as *const Message;
                         AssertHelper::ctor(
-                            t_471.p(),
+                            t_470.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_471.live(), a_470);
+                        AssertHelper::op_assign(t_470.live(), a_469);
                     }
                 }
             }
@@ -5931,18 +5931,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_154 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_472, Message);
-                        rt::temp!(t_474, AssertHelper);
-                        Message::ctor(t_472.p());
-                        let a_473 = t_472.live() as *const Message;
+                        rt::temp!(t_471, Message);
+                        rt::temp!(t_473, AssertHelper);
+                        Message::ctor(t_471.p());
+                        let a_472 = t_471.live() as *const Message;
                         AssertHelper::ctor(
-                            t_474.p(),
+                            t_473.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_474.live(), a_473);
+                        AssertHelper::op_assign(t_473.live(), a_472);
                     }
                 }
             }
@@ -5960,18 +5960,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_155 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_475, Message);
-                        rt::temp!(t_477, AssertHelper);
-                        Message::ctor(t_475.p());
-                        let a_476 = t_475.live() as *const Message;
+                        rt::temp!(t_474, Message);
+                        rt::temp!(t_476, AssertHelper);
+                        Message::ctor(t_474.p());
+                        let a_475 = t_474.live() as *const Message;
                         AssertHelper::ctor(
-                            t_477.p(),
+                            t_476.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_477.live(), a_476);
+                        AssertHelper::op_assign(t_476.live(), a_475);
                     }
                 }
             }
@@ -5989,18 +5989,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_156 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_478, Message);
-                        rt::temp!(t_480, AssertHelper);
-                        Message::ctor(t_478.p());
-                        let a_479 = t_478.live() as *const Message;
+                        rt::temp!(t_477, Message);
+                        rt::temp!(t_479, AssertHelper);
+                        Message::ctor(t_477.p());
+                        let a_478 = t_477.live() as *const Message;
                         AssertHelper::ctor(
-                            t_480.p(),
+                            t_479.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_480.live(), a_479);
+                        AssertHelper::op_assign(t_479.live(), a_478);
                     }
                 }
             }
@@ -6018,18 +6018,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_157 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_481, Message);
-                        rt::temp!(t_483, AssertHelper);
-                        Message::ctor(t_481.p());
-                        let a_482 = t_481.live() as *const Message;
+                        rt::temp!(t_480, Message);
+                        rt::temp!(t_482, AssertHelper);
+                        Message::ctor(t_480.p());
+                        let a_481 = t_480.live() as *const Message;
                         AssertHelper::ctor(
-                            t_483.p(),
+                            t_482.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_483.live(), a_482);
+                        AssertHelper::op_assign(t_482.live(), a_481);
                     }
                 }
             }
@@ -6047,18 +6047,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_158 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_484, Message);
-                        rt::temp!(t_486, AssertHelper);
-                        Message::ctor(t_484.p());
-                        let a_485 = t_484.live() as *const Message;
+                        rt::temp!(t_483, Message);
+                        rt::temp!(t_485, AssertHelper);
+                        Message::ctor(t_483.p());
+                        let a_484 = t_483.live() as *const Message;
                         AssertHelper::ctor(
-                            t_486.p(),
+                            t_485.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_486.live(), a_485);
+                        AssertHelper::op_assign(t_485.live(), a_484);
                     }
                 }
             }
@@ -6076,18 +6076,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_159 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_487, Message);
-                        rt::temp!(t_489, AssertHelper);
-                        Message::ctor(t_487.p());
-                        let a_488 = t_487.live() as *const Message;
+                        rt::temp!(t_486, Message);
+                        rt::temp!(t_488, AssertHelper);
+                        Message::ctor(t_486.p());
+                        let a_487 = t_486.live() as *const Message;
                         AssertHelper::ctor(
-                            t_489.p(),
+                            t_488.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_489.live(), a_488);
+                        AssertHelper::op_assign(t_488.live(), a_487);
                     }
                 }
             }
@@ -6105,18 +6105,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_160 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_490, Message);
-                        rt::temp!(t_492, AssertHelper);
-                        Message::ctor(t_490.p());
-                        let a_491 = t_490.live() as *const Message;
+                        rt::temp!(t_489, Message);
+                        rt::temp!(t_491, AssertHelper);
+                        Message::ctor(t_489.p());
+                        let a_490 = t_489.live() as *const Message;
                         AssertHelper::ctor(
-                            t_492.p(),
+                            t_491.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_492.live(), a_491);
+                        AssertHelper::op_assign(t_491.live(), a_490);
                     }
                 }
             }
@@ -6137,18 +6137,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_161 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_493, Message);
-                        rt::temp!(t_495, AssertHelper);
-                        Message::ctor(t_493.p());
-                        let a_494 = t_493.live() as *const Message;
+                        rt::temp!(t_492, Message);
+                        rt::temp!(t_494, AssertHelper);
+                        Message::ctor(t_492.p());
+                        let a_493 = t_492.live() as *const Message;
                         AssertHelper::ctor(
-                            t_495.p(),
+                            t_494.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_495.live(), a_494);
+                        AssertHelper::op_assign(t_494.live(), a_493);
                     }
                 }
             }
@@ -6166,18 +6166,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_162 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_496, Message);
-                        rt::temp!(t_498, AssertHelper);
-                        Message::ctor(t_496.p());
-                        let a_497 = t_496.live() as *const Message;
+                        rt::temp!(t_495, Message);
+                        rt::temp!(t_497, AssertHelper);
+                        Message::ctor(t_495.p());
+                        let a_496 = t_495.live() as *const Message;
                         AssertHelper::ctor(
-                            t_498.p(),
+                            t_497.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_498.live(), a_497);
+                        AssertHelper::op_assign(t_497.live(), a_496);
                     }
                 }
             }
@@ -6195,18 +6195,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_163 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_499, Message);
-                        rt::temp!(t_501, AssertHelper);
-                        Message::ctor(t_499.p());
-                        let a_500 = t_499.live() as *const Message;
+                        rt::temp!(t_498, Message);
+                        rt::temp!(t_500, AssertHelper);
+                        Message::ctor(t_498.p());
+                        let a_499 = t_498.live() as *const Message;
                         AssertHelper::ctor(
-                            t_501.p(),
+                            t_500.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_501.live(), a_500);
+                        AssertHelper::op_assign(t_500.live(), a_499);
                     }
                 }
             }
@@ -6224,18 +6224,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_164 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_502, Message);
-                        rt::temp!(t_504, AssertHelper);
-                        Message::ctor(t_502.p());
-                        let a_503 = t_502.live() as *const Message;
+                        rt::temp!(t_501, Message);
+                        rt::temp!(t_503, AssertHelper);
+                        Message::ctor(t_501.p());
+                        let a_502 = t_501.live() as *const Message;
                         AssertHelper::ctor(
-                            t_504.p(),
+                            t_503.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_504.live(), a_503);
+                        AssertHelper::op_assign(t_503.live(), a_502);
                     }
                 }
             }
@@ -6253,18 +6253,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_165 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_505, Message);
-                        rt::temp!(t_507, AssertHelper);
-                        Message::ctor(t_505.p());
-                        let a_506 = t_505.live() as *const Message;
+                        rt::temp!(t_504, Message);
+                        rt::temp!(t_506, AssertHelper);
+                        Message::ctor(t_504.p());
+                        let a_505 = t_504.live() as *const Message;
                         AssertHelper::ctor(
-                            t_507.p(),
+                            t_506.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_507.live(), a_506);
+                        AssertHelper::op_assign(t_506.live(), a_505);
                     }
                 }
             }
@@ -6282,18 +6282,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_166 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_508, Message);
-                        rt::temp!(t_510, AssertHelper);
-                        Message::ctor(t_508.p());
-                        let a_509 = t_508.live() as *const Message;
+                        rt::temp!(t_507, Message);
+                        rt::temp!(t_509, AssertHelper);
+                        Message::ctor(t_507.p());
+                        let a_508 = t_507.live() as *const Message;
                         AssertHelper::ctor(
-                            t_510.p(),
+                            t_509.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_510.live(), a_509);
+                        AssertHelper::op_assign(t_509.live(), a_508);
                     }
                 }
             }
@@ -6314,18 +6314,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_167 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_511, Message);
-                        rt::temp!(t_513, AssertHelper);
-                        Message::ctor(t_511.p());
-                        let a_512 = t_511.live() as *const Message;
+                        rt::temp!(t_510, Message);
+                        rt::temp!(t_512, AssertHelper);
+                        Message::ctor(t_510.p());
+                        let a_511 = t_510.live() as *const Message;
                         AssertHelper::ctor(
-                            t_513.p(),
+                            t_512.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_513.live(), a_512);
+                        AssertHelper::op_assign(t_512.live(), a_511);
                     }
                 }
             }
@@ -6343,18 +6343,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_168 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_514, Message);
-                        rt::temp!(t_516, AssertHelper);
-                        Message::ctor(t_514.p());
-                        let a_515 = t_514.live() as *const Message;
+                        rt::temp!(t_513, Message);
+                        rt::temp!(t_515, AssertHelper);
+                        Message::ctor(t_513.p());
+                        let a_514 = t_513.live() as *const Message;
                         AssertHelper::ctor(
-                            t_516.p(),
+                            t_515.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_516.live(), a_515);
+                        AssertHelper::op_assign(t_515.live(), a_514);
                     }
                 }
             }
@@ -6372,18 +6372,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_169 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_517, Message);
-                        rt::temp!(t_519, AssertHelper);
-                        Message::ctor(t_517.p());
-                        let a_518 = t_517.live() as *const Message;
+                        rt::temp!(t_516, Message);
+                        rt::temp!(t_518, AssertHelper);
+                        Message::ctor(t_516.p());
+                        let a_517 = t_516.live() as *const Message;
                         AssertHelper::ctor(
-                            t_519.p(),
+                            t_518.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_519.live(), a_518);
+                        AssertHelper::op_assign(t_518.live(), a_517);
                     }
                 }
             }
@@ -6401,18 +6401,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_170 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_520, Message);
-                        rt::temp!(t_522, AssertHelper);
-                        Message::ctor(t_520.p());
-                        let a_521 = t_520.live() as *const Message;
+                        rt::temp!(t_519, Message);
+                        rt::temp!(t_521, AssertHelper);
+                        Message::ctor(t_519.p());
+                        let a_520 = t_519.live() as *const Message;
                         AssertHelper::ctor(
-                            t_522.p(),
+                            t_521.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_522.live(), a_521);
+                        AssertHelper::op_assign(t_521.live(), a_520);
                     }
                 }
             }
@@ -6430,18 +6430,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_171 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_523, Message);
-                        rt::temp!(t_525, AssertHelper);
-                        Message::ctor(t_523.p());
-                        let a_524 = t_523.live() as *const Message;
+                        rt::temp!(t_522, Message);
+                        rt::temp!(t_524, AssertHelper);
+                        Message::ctor(t_522.p());
+                        let a_523 = t_522.live() as *const Message;
                         AssertHelper::ctor(
-                            t_525.p(),
+                            t_524.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_525.live(), a_524);
+                        AssertHelper::op_assign(t_524.live(), a_523);
                     }
                 }
             }
@@ -6459,18 +6459,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_172 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_526, Message);
-                        rt::temp!(t_528, AssertHelper);
-                        Message::ctor(t_526.p());
-                        let a_527 = t_526.live() as *const Message;
+                        rt::temp!(t_525, Message);
+                        rt::temp!(t_527, AssertHelper);
+                        Message::ctor(t_525.p());
+                        let a_526 = t_525.live() as *const Message;
                         AssertHelper::ctor(
-                            t_528.p(),
+                            t_527.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_528.live(), a_527);
+                        AssertHelper::op_assign(t_527.live(), a_526);
                     }
                 }
             }
@@ -6488,18 +6488,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_173 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_529, Message);
-                        rt::temp!(t_531, AssertHelper);
-                        Message::ctor(t_529.p());
-                        let a_530 = t_529.live() as *const Message;
+                        rt::temp!(t_528, Message);
+                        rt::temp!(t_530, AssertHelper);
+                        Message::ctor(t_528.p());
+                        let a_529 = t_528.live() as *const Message;
                         AssertHelper::ctor(
-                            t_531.p(),
+                            t_530.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_531.live(), a_530);
+                        AssertHelper::op_assign(t_530.live(), a_529);
                     }
                 }
             }
@@ -6517,18 +6517,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_174 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_532, Message);
-                        rt::temp!(t_534, AssertHelper);
-                        Message::ctor(t_532.p());
-                        let a_533 = t_532.live() as *const Message;
+                        rt::temp!(t_531, Message);
+                        rt::temp!(t_533, AssertHelper);
+                        Message::ctor(t_531.p());
+                        let a_532 = t_531.live() as *const Message;
                         AssertHelper::ctor(
-                            t_534.p(),
+                            t_533.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_534.live(), a_533);
+                        AssertHelper::op_assign(t_533.live(), a_532);
                     }
                 }
             }
@@ -6546,18 +6546,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_175 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_535, Message);
-                        rt::temp!(t_537, AssertHelper);
-                        Message::ctor(t_535.p());
-                        let a_536 = t_535.live() as *const Message;
+                        rt::temp!(t_534, Message);
+                        rt::temp!(t_536, AssertHelper);
+                        Message::ctor(t_534.p());
+                        let a_535 = t_534.live() as *const Message;
                         AssertHelper::ctor(
-                            t_537.p(),
+                            t_536.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_537.live(), a_536);
+                        AssertHelper::op_assign(t_536.live(), a_535);
                     }
                 }
             }
@@ -6575,18 +6575,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_176 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_538, Message);
-                        rt::temp!(t_540, AssertHelper);
-                        Message::ctor(t_538.p());
-                        let a_539 = t_538.live() as *const Message;
+                        rt::temp!(t_537, Message);
+                        rt::temp!(t_539, AssertHelper);
+                        Message::ctor(t_537.p());
+                        let a_538 = t_537.live() as *const Message;
                         AssertHelper::ctor(
-                            t_540.p(),
+                            t_539.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_540.live(), a_539);
+                        AssertHelper::op_assign(t_539.live(), a_538);
                     }
                 }
             }
@@ -6604,18 +6604,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_177 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_541, Message);
-                        rt::temp!(t_543, AssertHelper);
-                        Message::ctor(t_541.p());
-                        let a_542 = t_541.live() as *const Message;
+                        rt::temp!(t_540, Message);
+                        rt::temp!(t_542, AssertHelper);
+                        Message::ctor(t_540.p());
+                        let a_541 = t_540.live() as *const Message;
                         AssertHelper::ctor(
-                            t_543.p(),
+                            t_542.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_543.live(), a_542);
+                        AssertHelper::op_assign(t_542.live(), a_541);
                     }
                 }
             }
@@ -6633,18 +6633,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_178 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_544, Message);
-                        rt::temp!(t_546, AssertHelper);
-                        Message::ctor(t_544.p());
-                        let a_545 = t_544.live() as *const Message;
+                        rt::temp!(t_543, Message);
+                        rt::temp!(t_545, AssertHelper);
+                        Message::ctor(t_543.p());
+                        let a_544 = t_543.live() as *const Message;
                         AssertHelper::ctor(
-                            t_546.p(),
+                            t_545.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_546.live(), a_545);
+                        AssertHelper::op_assign(t_545.live(), a_544);
                     }
                 }
             }
@@ -6662,18 +6662,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_179 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_547, Message);
-                        rt::temp!(t_549, AssertHelper);
-                        Message::ctor(t_547.p());
-                        let a_548 = t_547.live() as *const Message;
+                        rt::temp!(t_546, Message);
+                        rt::temp!(t_548, AssertHelper);
+                        Message::ctor(t_546.p());
+                        let a_547 = t_546.live() as *const Message;
                         AssertHelper::ctor(
-                            t_549.p(),
+                            t_548.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_549.live(), a_548);
+                        AssertHelper::op_assign(t_548.live(), a_547);
                     }
                 }
             }
@@ -6691,18 +6691,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_180 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_550, Message);
-                        rt::temp!(t_552, AssertHelper);
-                        Message::ctor(t_550.p());
-                        let a_551 = t_550.live() as *const Message;
+                        rt::temp!(t_549, Message);
+                        rt::temp!(t_551, AssertHelper);
+                        Message::ctor(t_549.p());
+                        let a_550 = t_549.live() as *const Message;
                         AssertHelper::ctor(
-                            t_552.p(),
+                            t_551.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_552.live(), a_551);
+                        AssertHelper::op_assign(t_551.live(), a_550);
                     }
                 }
             }
@@ -6720,18 +6720,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_181 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_553, Message);
-                        rt::temp!(t_555, AssertHelper);
-                        Message::ctor(t_553.p());
-                        let a_554 = t_553.live() as *const Message;
+                        rt::temp!(t_552, Message);
+                        rt::temp!(t_554, AssertHelper);
+                        Message::ctor(t_552.p());
+                        let a_553 = t_552.live() as *const Message;
                         AssertHelper::ctor(
-                            t_555.p(),
+                            t_554.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_555.live(), a_554);
+                        AssertHelper::op_assign(t_554.live(), a_553);
                     }
                 }
             }
@@ -6749,18 +6749,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_182 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_556, Message);
-                        rt::temp!(t_558, AssertHelper);
-                        Message::ctor(t_556.p());
-                        let a_557 = t_556.live() as *const Message;
+                        rt::temp!(t_555, Message);
+                        rt::temp!(t_557, AssertHelper);
+                        Message::ctor(t_555.p());
+                        let a_556 = t_555.live() as *const Message;
                         AssertHelper::ctor(
-                            t_558.p(),
+                            t_557.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_558.live(), a_557);
+                        AssertHelper::op_assign(t_557.live(), a_556);
                     }
                 }
             }
@@ -6778,18 +6778,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_183 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_559, Message);
-                        rt::temp!(t_561, AssertHelper);
-                        Message::ctor(t_559.p());
-                        let a_560 = t_559.live() as *const Message;
+                        rt::temp!(t_558, Message);
+                        rt::temp!(t_560, AssertHelper);
+                        Message::ctor(t_558.p());
+                        let a_559 = t_558.live() as *const Message;
                         AssertHelper::ctor(
-                            t_561.p(),
+                            t_560.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_561.live(), a_560);
+                        AssertHelper::op_assign(t_560.live(), a_559);
                     }
                 }
             }
@@ -6807,18 +6807,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_184 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_562, Message);
-                        rt::temp!(t_564, AssertHelper);
-                        Message::ctor(t_562.p());
-                        let a_563 = t_562.live() as *const Message;
+                        rt::temp!(t_561, Message);
+                        rt::temp!(t_563, AssertHelper);
+                        Message::ctor(t_561.p());
+                        let a_562 = t_561.live() as *const Message;
                         AssertHelper::ctor(
-                            t_564.p(),
+                            t_563.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_564.live(), a_563);
+                        AssertHelper::op_assign(t_563.live(), a_562);
                     }
                 }
             }
@@ -6836,18 +6836,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_185 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_565, Message);
-                        rt::temp!(t_567, AssertHelper);
-                        Message::ctor(t_565.p());
-                        let a_566 = t_565.live() as *const Message;
+                        rt::temp!(t_564, Message);
+                        rt::temp!(t_566, AssertHelper);
+                        Message::ctor(t_564.p());
+                        let a_565 = t_564.live() as *const Message;
                         AssertHelper::ctor(
-                            t_567.p(),
+                            t_566.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_567.live(), a_566);
+                        AssertHelper::op_assign(t_566.live(), a_565);
                     }
                 }
             }
@@ -6865,18 +6865,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_186 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_568, Message);
-                        rt::temp!(t_570, AssertHelper);
-                        Message::ctor(t_568.p());
-                        let a_569 = t_568.live() as *const Message;
+                        rt::temp!(t_567, Message);
+                        rt::temp!(t_569, AssertHelper);
+                        Message::ctor(t_567.p());
+                        let a_568 = t_567.live() as *const Message;
                         AssertHelper::ctor(
-                            t_570.p(),
+                            t_569.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_570.live(), a_569);
+                        AssertHelper::op_assign(t_569.live(), a_568);
                     }
                 }
             }
@@ -6894,18 +6894,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_187 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_571, Message);
-                        rt::temp!(t_573, AssertHelper);
-                        Message::ctor(t_571.p());
-                        let a_572 = t_571.live() as *const Message;
+                        rt::temp!(t_570, Message);
+                        rt::temp!(t_572, AssertHelper);
+                        Message::ctor(t_570.p());
+                        let a_571 = t_570.live() as *const Message;
                         AssertHelper::ctor(
-                            t_573.p(),
+                            t_572.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_573.live(), a_572);
+                        AssertHelper::op_assign(t_572.live(), a_571);
                     }
                 }
             }
@@ -6923,18 +6923,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_188 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_574, Message);
-                        rt::temp!(t_576, AssertHelper);
-                        Message::ctor(t_574.p());
-                        let a_575 = t_574.live() as *const Message;
+                        rt::temp!(t_573, Message);
+                        rt::temp!(t_575, AssertHelper);
+                        Message::ctor(t_573.p());
+                        let a_574 = t_573.live() as *const Message;
                         AssertHelper::ctor(
-                            t_576.p(),
+                            t_575.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_576.live(), a_575);
+                        AssertHelper::op_assign(t_575.live(), a_574);
                     }
                 }
             }
@@ -6955,18 +6955,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_189 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_577, Message);
-                        rt::temp!(t_579, AssertHelper);
-                        Message::ctor(t_577.p());
-                        let a_578 = t_577.live() as *const Message;
+                        rt::temp!(t_576, Message);
+                        rt::temp!(t_578, AssertHelper);
+                        Message::ctor(t_576.p());
+                        let a_577 = t_576.live() as *const Message;
                         AssertHelper::ctor(
-                            t_579.p(),
+                            t_578.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_579.live(), a_578);
+                        AssertHelper::op_assign(t_578.live(), a_577);
                     }
                 }
             }
@@ -6987,18 +6987,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_190 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_580, Message);
-                        rt::temp!(t_582, AssertHelper);
-                        Message::ctor(t_580.p());
-                        let a_581 = t_580.live() as *const Message;
+                        rt::temp!(t_579, Message);
+                        rt::temp!(t_581, AssertHelper);
+                        Message::ctor(t_579.p());
+                        let a_580 = t_579.live() as *const Message;
                         AssertHelper::ctor(
-                            t_582.p(),
+                            t_581.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_582.live(), a_581);
+                        AssertHelper::op_assign(t_581.live(), a_580);
                     }
                 }
             }
@@ -7019,18 +7019,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_191 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_583, Message);
-                        rt::temp!(t_585, AssertHelper);
-                        Message::ctor(t_583.p());
-                        let a_584 = t_583.live() as *const Message;
+                        rt::temp!(t_582, Message);
+                        rt::temp!(t_584, AssertHelper);
+                        Message::ctor(t_582.p());
+                        let a_583 = t_582.live() as *const Message;
                         AssertHelper::ctor(
-                            t_585.p(),
+                            t_584.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_585.live(), a_584);
+                        AssertHelper::op_assign(t_584.live(), a_583);
                     }
                 }
             }
@@ -7048,18 +7048,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_192 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_586, Message);
-                        rt::temp!(t_588, AssertHelper);
-                        Message::ctor(t_586.p());
-                        let a_587 = t_586.live() as *const Message;
+                        rt::temp!(t_585, Message);
+                        rt::temp!(t_587, AssertHelper);
+                        Message::ctor(t_585.p());
+                        let a_586 = t_585.live() as *const Message;
                         AssertHelper::ctor(
-                            t_588.p(),
+                            t_587.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_588.live(), a_587);
+                        AssertHelper::op_assign(t_587.live(), a_586);
                     }
                 }
             }
@@ -7077,18 +7077,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_193 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_589, Message);
-                        rt::temp!(t_591, AssertHelper);
-                        Message::ctor(t_589.p());
-                        let a_590 = t_589.live() as *const Message;
+                        rt::temp!(t_588, Message);
+                        rt::temp!(t_590, AssertHelper);
+                        Message::ctor(t_588.p());
+                        let a_589 = t_588.live() as *const Message;
                         AssertHelper::ctor(
-                            t_591.p(),
+                            t_590.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_591.live(), a_590);
+                        AssertHelper::op_assign(t_590.live(), a_589);
                     }
                 }
             }
@@ -7106,18 +7106,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_194 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_592, Message);
-                        rt::temp!(t_594, AssertHelper);
-                        Message::ctor(t_592.p());
-                        let a_593 = t_592.live() as *const Message;
+                        rt::temp!(t_591, Message);
+                        rt::temp!(t_593, AssertHelper);
+                        Message::ctor(t_591.p());
+                        let a_592 = t_591.live() as *const Message;
                         AssertHelper::ctor(
-                            t_594.p(),
+                            t_593.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_594.live(), a_593);
+                        AssertHelper::op_assign(t_593.live(), a_592);
                     }
                 }
             }
@@ -7135,18 +7135,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_195 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_595, Message);
-                        rt::temp!(t_597, AssertHelper);
-                        Message::ctor(t_595.p());
-                        let a_596 = t_595.live() as *const Message;
+                        rt::temp!(t_594, Message);
+                        rt::temp!(t_596, AssertHelper);
+                        Message::ctor(t_594.p());
+                        let a_595 = t_594.live() as *const Message;
                         AssertHelper::ctor(
-                            t_597.p(),
+                            t_596.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_597.live(), a_596);
+                        AssertHelper::op_assign(t_596.live(), a_595);
                     }
                 }
             }
@@ -7164,18 +7164,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_196 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_598, Message);
-                        rt::temp!(t_600, AssertHelper);
-                        Message::ctor(t_598.p());
-                        let a_599 = t_598.live() as *const Message;
+                        rt::temp!(t_597, Message);
+                        rt::temp!(t_599, AssertHelper);
+                        Message::ctor(t_597.p());
+                        let a_598 = t_597.live() as *const Message;
                         AssertHelper::ctor(
-                            t_600.p(),
+                            t_599.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_600.live(), a_599);
+                        AssertHelper::op_assign(t_599.live(), a_598);
                     }
                 }
             }
@@ -7193,18 +7193,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_197 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_601, Message);
-                        rt::temp!(t_603, AssertHelper);
-                        Message::ctor(t_601.p());
-                        let a_602 = t_601.live() as *const Message;
+                        rt::temp!(t_600, Message);
+                        rt::temp!(t_602, AssertHelper);
+                        Message::ctor(t_600.p());
+                        let a_601 = t_600.live() as *const Message;
                         AssertHelper::ctor(
-                            t_603.p(),
+                            t_602.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_603.live(), a_602);
+                        AssertHelper::op_assign(t_602.live(), a_601);
                     }
                 }
             }
@@ -7222,18 +7222,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_198 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_604, Message);
-                        rt::temp!(t_606, AssertHelper);
-                        Message::ctor(t_604.p());
-                        let a_605 = t_604.live() as *const Message;
+                        rt::temp!(t_603, Message);
+                        rt::temp!(t_605, AssertHelper);
+                        Message::ctor(t_603.p());
+                        let a_604 = t_603.live() as *const Message;
                         AssertHelper::ctor(
-                            t_606.p(),
+                            t_605.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_606.live(), a_605);
+                        AssertHelper::op_assign(t_605.live(), a_604);
                     }
                 }
             }
@@ -7251,18 +7251,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_199 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_607, Message);
-                        rt::temp!(t_609, AssertHelper);
-                        Message::ctor(t_607.p());
-                        let a_608 = t_607.live() as *const Message;
+                        rt::temp!(t_606, Message);
+                        rt::temp!(t_608, AssertHelper);
+                        Message::ctor(t_606.p());
+                        let a_607 = t_606.live() as *const Message;
                         AssertHelper::ctor(
-                            t_609.p(),
+                            t_608.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_609.live(), a_608);
+                        AssertHelper::op_assign(t_608.live(), a_607);
                     }
                 }
             }
@@ -7280,18 +7280,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_200 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_610, Message);
-                        rt::temp!(t_612, AssertHelper);
-                        Message::ctor(t_610.p());
-                        let a_611 = t_610.live() as *const Message;
+                        rt::temp!(t_609, Message);
+                        rt::temp!(t_611, AssertHelper);
+                        Message::ctor(t_609.p());
+                        let a_610 = t_609.live() as *const Message;
                         AssertHelper::ctor(
-                            t_612.p(),
+                            t_611.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_612.live(), a_611);
+                        AssertHelper::op_assign(t_611.live(), a_610);
                     }
                 }
             }
@@ -7309,18 +7309,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_201 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_613, Message);
-                        rt::temp!(t_615, AssertHelper);
-                        Message::ctor(t_613.p());
-                        let a_614 = t_613.live() as *const Message;
+                        rt::temp!(t_612, Message);
+                        rt::temp!(t_614, AssertHelper);
+                        Message::ctor(t_612.p());
+                        let a_613 = t_612.live() as *const Message;
                         AssertHelper::ctor(
-                            t_615.p(),
+                            t_614.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_615.live(), a_614);
+                        AssertHelper::op_assign(t_614.live(), a_613);
                     }
                 }
             }
@@ -7338,18 +7338,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_202 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_616, Message);
-                        rt::temp!(t_618, AssertHelper);
-                        Message::ctor(t_616.p());
-                        let a_617 = t_616.live() as *const Message;
+                        rt::temp!(t_615, Message);
+                        rt::temp!(t_617, AssertHelper);
+                        Message::ctor(t_615.p());
+                        let a_616 = t_615.live() as *const Message;
                         AssertHelper::ctor(
-                            t_618.p(),
+                            t_617.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_618.live(), a_617);
+                        AssertHelper::op_assign(t_617.live(), a_616);
                     }
                 }
             }
@@ -7367,18 +7367,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_203 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_619, Message);
-                        rt::temp!(t_621, AssertHelper);
-                        Message::ctor(t_619.p());
-                        let a_620 = t_619.live() as *const Message;
+                        rt::temp!(t_618, Message);
+                        rt::temp!(t_620, AssertHelper);
+                        Message::ctor(t_618.p());
+                        let a_619 = t_618.live() as *const Message;
                         AssertHelper::ctor(
-                            t_621.p(),
+                            t_620.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_621.live(), a_620);
+                        AssertHelper::op_assign(t_620.live(), a_619);
                     }
                 }
             }
@@ -7396,18 +7396,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_204 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_622, Message);
-                        rt::temp!(t_624, AssertHelper);
-                        Message::ctor(t_622.p());
-                        let a_623 = t_622.live() as *const Message;
+                        rt::temp!(t_621, Message);
+                        rt::temp!(t_623, AssertHelper);
+                        Message::ctor(t_621.p());
+                        let a_622 = t_621.live() as *const Message;
                         AssertHelper::ctor(
-                            t_624.p(),
+                            t_623.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_624.live(), a_623);
+                        AssertHelper::op_assign(t_623.live(), a_622);
                     }
                 }
             }
@@ -7425,18 +7425,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_205 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_625, Message);
-                        rt::temp!(t_627, AssertHelper);
-                        Message::ctor(t_625.p());
-                        let a_626 = t_625.live() as *const Message;
+                        rt::temp!(t_624, Message);
+                        rt::temp!(t_626, AssertHelper);
+                        Message::ctor(t_624.p());
+                        let a_625 = t_624.live() as *const Message;
                         AssertHelper::ctor(
-                            t_627.p(),
+                            t_626.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_627.live(), a_626);
+                        AssertHelper::op_assign(t_626.live(), a_625);
                     }
                 }
             }
@@ -7454,18 +7454,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_206 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_628, Message);
-                        rt::temp!(t_630, AssertHelper);
-                        Message::ctor(t_628.p());
-                        let a_629 = t_628.live() as *const Message;
+                        rt::temp!(t_627, Message);
+                        rt::temp!(t_629, AssertHelper);
+                        Message::ctor(t_627.p());
+                        let a_628 = t_627.live() as *const Message;
                         AssertHelper::ctor(
-                            t_630.p(),
+                            t_629.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_630.live(), a_629);
+                        AssertHelper::op_assign(t_629.live(), a_628);
                     }
                 }
             }
@@ -7483,18 +7483,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_207 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_631, Message);
-                        rt::temp!(t_633, AssertHelper);
-                        Message::ctor(t_631.p());
-                        let a_632 = t_631.live() as *const Message;
+                        rt::temp!(t_630, Message);
+                        rt::temp!(t_632, AssertHelper);
+                        Message::ctor(t_630.p());
+                        let a_631 = t_630.live() as *const Message;
                         AssertHelper::ctor(
-                            t_633.p(),
+                            t_632.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_633.live(), a_632);
+                        AssertHelper::op_assign(t_632.live(), a_631);
                     }
                 }
             }
@@ -7512,18 +7512,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_208 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_634, Message);
-                        rt::temp!(t_636, AssertHelper);
-                        Message::ctor(t_634.p());
-                        let a_635 = t_634.live() as *const Message;
+                        rt::temp!(t_633, Message);
+                        rt::temp!(t_635, AssertHelper);
+                        Message::ctor(t_633.p());
+                        let a_634 = t_633.live() as *const Message;
                         AssertHelper::ctor(
-                            t_636.p(),
+                            t_635.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_636.live(), a_635);
+                        AssertHelper::op_assign(t_635.live(), a_634);
                     }
                 }
             }
@@ -7541,18 +7541,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_209 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_637, Message);
-                        rt::temp!(t_639, AssertHelper);
-                        Message::ctor(t_637.p());
-                        let a_638 = t_637.live() as *const Message;
+                        rt::temp!(t_636, Message);
+                        rt::temp!(t_638, AssertHelper);
+                        Message::ctor(t_636.p());
+                        let a_637 = t_636.live() as *const Message;
                         AssertHelper::ctor(
-                            t_639.p(),
+                            t_638.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_639.live(), a_638);
+                        AssertHelper::op_assign(t_638.live(), a_637);
                     }
                 }
             }
@@ -7570,18 +7570,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_210 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_640, Message);
-                        rt::temp!(t_642, AssertHelper);
-                        Message::ctor(t_640.p());
-                        let a_641 = t_640.live() as *const Message;
+                        rt::temp!(t_639, Message);
+                        rt::temp!(t_641, AssertHelper);
+                        Message::ctor(t_639.p());
+                        let a_640 = t_639.live() as *const Message;
                         AssertHelper::ctor(
-                            t_642.p(),
+                            t_641.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_642.live(), a_641);
+                        AssertHelper::op_assign(t_641.live(), a_640);
                     }
                 }
             }
@@ -7599,18 +7599,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_211 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_643, Message);
-                        rt::temp!(t_645, AssertHelper);
-                        Message::ctor(t_643.p());
-                        let a_644 = t_643.live() as *const Message;
+                        rt::temp!(t_642, Message);
+                        rt::temp!(t_644, AssertHelper);
+                        Message::ctor(t_642.p());
+                        let a_643 = t_642.live() as *const Message;
                         AssertHelper::ctor(
-                            t_645.p(),
+                            t_644.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_645.live(), a_644);
+                        AssertHelper::op_assign(t_644.live(), a_643);
                     }
                 }
             }
@@ -7628,18 +7628,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_212 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_646, Message);
-                        rt::temp!(t_648, AssertHelper);
-                        Message::ctor(t_646.p());
-                        let a_647 = t_646.live() as *const Message;
+                        rt::temp!(t_645, Message);
+                        rt::temp!(t_647, AssertHelper);
+                        Message::ctor(t_645.p());
+                        let a_646 = t_645.live() as *const Message;
                         AssertHelper::ctor(
-                            t_648.p(),
+                            t_647.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_648.live(), a_647);
+                        AssertHelper::op_assign(t_647.live(), a_646);
                     }
                 }
             }
@@ -7657,18 +7657,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_213 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_649, Message);
-                        rt::temp!(t_651, AssertHelper);
-                        Message::ctor(t_649.p());
-                        let a_650 = t_649.live() as *const Message;
+                        rt::temp!(t_648, Message);
+                        rt::temp!(t_650, AssertHelper);
+                        Message::ctor(t_648.p());
+                        let a_649 = t_648.live() as *const Message;
                         AssertHelper::ctor(
-                            t_651.p(),
+                            t_650.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_651.live(), a_650);
+                        AssertHelper::op_assign(t_650.live(), a_649);
                     }
                 }
             }
@@ -7686,18 +7686,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_214 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_652, Message);
-                        rt::temp!(t_654, AssertHelper);
-                        Message::ctor(t_652.p());
-                        let a_653 = t_652.live() as *const Message;
+                        rt::temp!(t_651, Message);
+                        rt::temp!(t_653, AssertHelper);
+                        Message::ctor(t_651.p());
+                        let a_652 = t_651.live() as *const Message;
                         AssertHelper::ctor(
-                            t_654.p(),
+                            t_653.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_654.live(), a_653);
+                        AssertHelper::op_assign(t_653.live(), a_652);
                     }
                 }
             }
@@ -7715,18 +7715,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_215 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_655, Message);
-                        rt::temp!(t_657, AssertHelper);
-                        Message::ctor(t_655.p());
-                        let a_656 = t_655.live() as *const Message;
+                        rt::temp!(t_654, Message);
+                        rt::temp!(t_656, AssertHelper);
+                        Message::ctor(t_654.p());
+                        let a_655 = t_654.live() as *const Message;
                         AssertHelper::ctor(
-                            t_657.p(),
+                            t_656.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_657.live(), a_656);
+                        AssertHelper::op_assign(t_656.live(), a_655);
                     }
                 }
             }
@@ -7744,18 +7744,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_216 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_658, Message);
-                        rt::temp!(t_660, AssertHelper);
-                        Message::ctor(t_658.p());
-                        let a_659 = t_658.live() as *const Message;
+                        rt::temp!(t_657, Message);
+                        rt::temp!(t_659, AssertHelper);
+                        Message::ctor(t_657.p());
+                        let a_658 = t_657.live() as *const Message;
                         AssertHelper::ctor(
-                            t_660.p(),
+                            t_659.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_660.live(), a_659);
+                        AssertHelper::op_assign(t_659.live(), a_658);
                     }
                 }
             }
@@ -7773,18 +7773,18 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                 let _gtest_ar_217 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_661, Message);
-                        rt::temp!(t_663, AssertHelper);
-                        Message::ctor(t_661.p());
-                        let a_662 = t_661.live() as *const Message;
+                        rt::temp!(t_660, Message);
+                        rt::temp!(t_662, AssertHelper);
+                        Message::ctor(t_660.p());
+                        let a_661 = t_660.live() as *const Message;
                         AssertHelper::ctor(
-                            t_663.p(),
+                            t_662.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             630,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_663.live(), a_662);
+                        AssertHelper::op_assign(t_662.live(), a_661);
                     }
                 }
             }
@@ -8335,6 +8335,7 @@ impl BytecodeArrayBuilderTest_Constants_Test {
                     this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
                 ),
             ));
+        // Should only have one entry for each identical constant.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -8877,6 +8878,8 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
                 operand_scale::kSingle,
             );
             rt::check!(_cmp, V8_Fatal, c"iterator.current_operand_scale() == OperandScale::kSingle");
+            // offset of 6 (because kJumpLoop takes three immediate operands and
+            // JumpIfNull takes 1)
             let _cmp = base_CmpEQImpl_T_T_424_52daf(Bytecodes::NumberOfOperands(bytecode::kJumpLoop), 3);
             rt::check!(_cmp, V8_Fatal, c"Bytecodes::NumberOfOperands(Bytecode::kJumpLoop) == 3");
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(

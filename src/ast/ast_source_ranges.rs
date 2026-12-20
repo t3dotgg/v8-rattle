@@ -16,8 +16,8 @@ use crate::src::common::globals::kNoSourcePosition;
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::{ZoneMap_ZoneObject_ptr_f517, ZoneVector};
 
-// Specifies a range within the source code. {start} is 0-based and inclusive,
-// {end} is 0-based and exclusive.
+/// Specifies a range within the source code. {start} is 0-based and inclusive,
+/// {end} is 0-based and exclusive.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceRange {
@@ -48,10 +48,10 @@ impl SourceRange {
 
     pub const kFunctionLiteralSourcePosition: i32 = -2;
 
-    // Source ranges associated with a function literal do not contain real
-    // source positions; instead, they are created with special marker values.
-    // These are later recognized and rewritten during processing in
-    // Coverage::Collect().
+    /// Source ranges associated with a function literal do not contain real
+    /// source positions; instead, they are created with special marker values.
+    /// These are later recognized and rewritten during processing in
+    /// Coverage::Collect().
     #[inline]
     pub unsafe fn FunctionLiteralMarkerRange() -> Self {
         Self::new_i32(Self::kFunctionLiteralSourcePosition, Self::kFunctionLiteralSourcePosition)
@@ -1102,8 +1102,8 @@ impl TryFinallyStatementSourceRanges {
     pub unsafe fn RemoveContinuationRange(this: *mut Self) { (*this).has_continuation_ = false; }
 }
 
-// Maps ast node pointers to associated source ranges. The parser creates these
-// mappings and the bytecode generator consumes them.
+/// Maps ast node pointers to associated source ranges. The parser creates these
+/// mappings and the bytecode generator consumes them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceRangeMap {

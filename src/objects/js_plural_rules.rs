@@ -55,6 +55,10 @@ use crate::src::objects::tagged_field::{
 };
 
 impl JSPluralRules {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).locale_.internal_load_const_2c95f()
@@ -133,7 +137,6 @@ impl JSPluralRules {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -197,6 +200,8 @@ impl JSPluralRules {
         }
         let type_ = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_type);
         let mut notation = intl_notation::STANDARD;
+        // 9. Let notation be ? GetOption(options, "notation", "string", «
+        // "standard", "scientific",  "engineering", "compact" », "standard").
         if !Maybe::<i32>::v8_To_T_const_78c1d(
             &GetStringOption_span_const_string_view(
                 isolate,
@@ -276,6 +281,12 @@ impl JSPluralRules {
             return MaybeDirectHandle::<Self>::new();
         }
         let compact_display = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_compact_display);
+        // Note: The spec says we should do ResolveLocale after performing
+        // SetNumberFormatDigitOptions but we need the locale to create all
+        // the ICU data structures.
+        //
+        // This isn't observable so we aren't violating the spec.
+
         // 11. Let r be ResolveLocale(%PluralRules%.[[AvailableLocales]],
         // requestedLocales, opt, %PluralRules%.[[RelevantExtensionKeys]],
         // localeData).
@@ -298,11 +309,11 @@ impl JSPluralRules {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -335,11 +346,11 @@ impl JSPluralRules {
             internal,
             std::ptr::null_mut::<rt::c_void>(),
         ) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -543,8 +554,8 @@ pub struct JSPluralRules {
     pub internal_: TaggedMember_CppGCManaged_PluralRulesInternal,
 }
 
-// [[Type]] is one of the values "cardinal" or "ordinal",
-// identifying the plural rules used.
+/// [[Type]] is one of the values "cardinal" or "ordinal",
+/// identifying the plural rules used.
 pub type JSPluralRules_Type = i32;
 pub mod js_plural_rules_type {
     pub const CARDINAL: i32 = 0;

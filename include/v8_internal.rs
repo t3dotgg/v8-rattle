@@ -53,15 +53,15 @@ pub const MB: i32 = KB * 1024;
 
 pub const GB: i32 = MB * 1024;
 
-// *
-// Configuration of tagging scheme.
+/// *
+/// Configuration of tagging scheme.
 pub const kApiSystemPointerSize: i32 = size_of::<*mut rt::c_void>() as i32;
 
 pub const kApiInt32Size: i32 = size_of::<i32>() as i32;
 
 pub const kApiSizetSize: i32 = size_of::<usize>() as i32;
 
-// Tag information for HeapObject.
+/// Tag information for HeapObject.
 pub const kHeapObjectTag: i32 = 1;
 
 pub const kWeakHeapObjectTag: i32 = 3;
@@ -72,7 +72,7 @@ pub const kHeapObjectTagMask: isize = ((1i32 << kHeapObjectTagSize) - 1) as isiz
 
 pub const kHeapObjectReferenceTagMask: isize = (1i32 << (kHeapObjectTagSize - 1)) as isize;
 
-// Tag information for Smi.
+/// Tag information for Smi.
 pub const kSmiTag: i32 = 0;
 
 pub const kSmiTagSize: i32 = 1;
@@ -83,7 +83,7 @@ pub const kIntptrAllBitsSet: isize = -1;
 
 pub const kUintptrAllBitsSet: usize = kIntptrAllBitsSet as usize;
 
-// Smi constants for systems where tagged pointer is a 32-bit value.
+/// Smi constants for systems where tagged pointer is a 32-bit value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformSmiTagging {
@@ -106,6 +106,8 @@ impl PlatformSmiTagging {
         (value as i32).wrapping_shr(shift_bits as u32)
     }
 
+    /// Same as the `intptr_t` version but works with int64_t on 32-bit builds
+    /// without slowing down anything else.
     #[inline(always)]
     pub unsafe fn IsValidSmi(value: isize) -> bool {
         (value as usize).wrapping_sub(Self::kSmiMinValue as usize)
@@ -113,8 +115,8 @@ impl PlatformSmiTagging {
     }
 }
 
-// See v8:7703 or src/common/ptr-compr-inl.h for details about pointer
-// compression.
+/// See v8:7703 or src/common/ptr-compr-inl.h for details about pointer
+/// compression.
 pub const kPtrComprCageReservationSize: usize = 1 << 32;
 
 pub const kPtrComprCageBaseAlignment: usize = 1 << 32;
@@ -124,8 +126,8 @@ pub const kApiTaggedSize: i32 = kApiInt32Size;
 #[inline]
 pub unsafe fn PointerCompressionIsEnabled() -> bool { kApiTaggedSize != kApiSystemPointerSize }
 
-// TODO(ishell): Consinder adding kSmiShiftBits = kSmiShiftSize + kSmiTagSize
-// since it's used much more often than the inividual constants.
+/// TODO(ishell): Consinder adding kSmiShiftBits = kSmiShiftSize + kSmiTagSize
+/// since it's used much more often than the inividual constants.
 pub const kSmiShiftSize: i32 = PlatformSmiTagging::kSmiShiftSize as i32;
 
 pub const kSmiValueSize: i32 = PlatformSmiTagging::kSmiValueSize as i32;
@@ -148,56 +150,57 @@ pub unsafe fn IntToSmi(value: i32) -> usize {
     (value as usize).wrapping_shl((kSmiTagSize + kSmiShiftSize) as u32) | kSmiTag as usize
 }
 
-// Everywhere else use a 1TB sandbox.
+/// Everywhere else use a 1TB sandbox.
+/// 1 TB
 pub const kSandboxSizeLog2: usize = 40;
 
 pub const kSandboxSize: usize = (1u64 << kSandboxSizeLog2) as usize;
 
-// Required alignment of the sandbox. For simplicity, we require the
-// size of the guard regions to be a multiple of this, so that this specifies
-// the alignment of the sandbox including and excluding surrounding guard
-// regions. The alignment requirement is due to the pointer compression cage
-// being located at the start of the sandbox.
+/// Required alignment of the sandbox. For simplicity, we require the
+/// size of the guard regions to be a multiple of this, so that this specifies
+/// the alignment of the sandbox including and excluding surrounding guard
+/// regions. The alignment requirement is due to the pointer compression cage
+/// being located at the start of the sandbox.
 pub const kSandboxAlignment: usize = kPtrComprCageBaseAlignment;
 
-// Sandboxed pointers are stored inside the heap as offset from the sandbox
-// base shifted to the left. This way, it is guaranteed that the offset is
-// smaller than the sandbox size after shifting it to the right again. This
-// constant specifies the shift amount.
+/// Sandboxed pointers are stored inside the heap as offset from the sandbox
+/// base shifted to the left. This way, it is guaranteed that the offset is
+/// smaller than the sandbox size after shifting it to the right again. This
+/// constant specifies the shift amount.
 pub const kSandboxedPointerShift: usize = 64 - kSandboxSizeLog2;
 
-// On OSes where reserving virtual memory is too expensive to reserve the
-// entire address space backing the sandbox, notably Windows pre 8.1, we create
-// a partially reserved sandbox that doesn't actually reserve most of the
-// memory, and so doesn't have the desired security properties as unrelated
-// memory allocations could end up inside of it, but which still ensures that
-// objects that should be located inside the sandbox are allocated within
-// kSandboxSize bytes from the start of the sandbox. The minimum size of the
-// region that is actually reserved for such a sandbox is specified by this
-// constant and should be big enough to contain the pointer compression cage as
-// well as the ArrayBuffer partition.
+/// On OSes where reserving virtual memory is too expensive to reserve the
+/// entire address space backing the sandbox, notably Windows pre 8.1, we create
+/// a partially reserved sandbox that doesn't actually reserve most of the
+/// memory, and so doesn't have the desired security properties as unrelated
+/// memory allocations could end up inside of it, but which still ensures that
+/// objects that should be located inside the sandbox are allocated within
+/// kSandboxSize bytes from the start of the sandbox. The minimum size of the
+/// region that is actually reserved for such a sandbox is specified by this
+/// constant and should be big enough to contain the pointer compression cage as
+/// well as the ArrayBuffer partition.
 pub const kSandboxMinimumReservationSize: usize = (8 * GB as u64) as usize;
 
-// The maximum buffer size allowed inside the sandbox. This is mostly dependent
-// on the size of the guard regions around the sandbox: an attacker must not be
-// able to construct a buffer that appears larger than the guard regions and
-// thereby "reach out of" the sandbox.
+/// The maximum buffer size allowed inside the sandbox. This is mostly dependent
+/// on the size of the guard regions around the sandbox: an attacker must not be
+/// able to construct a buffer that appears larger than the guard regions and
+/// thereby "reach out of" the sandbox.
 pub const kMaxSafeBufferSizeForSandbox: usize = (32 * GB as u64 - 1) as usize;
 
 pub const kBoundedSizeShift: usize = 29;
 
 pub const kBoundedSizeMask: usize = ((1u64 << (64 - kBoundedSizeShift)) - 1) as usize;
 
-// Size of the guard regions surrounding the sandbox. This assumes a worst-case
-// scenario of a 32-bit unsigned index used to access an array of 64-bit values
-// with an additional 32GB (bounded size) offset. In particular, accesses to
-// TypedArrays are effectively computed as
-// `entry_pointer = array->base + array->offset + index * array->element_size`.
-// See also https://crbug.com/40070746 for more details.
+/// Size of the guard regions surrounding the sandbox. This assumes a worst-case
+/// scenario of a 32-bit unsigned index used to access an array of 64-bit values
+/// with an additional 32GB (bounded size) offset. In particular, accesses to
+/// TypedArrays are effectively computed as
+/// `entry_pointer = array->base + array->offset + index * array->element_size`.
+/// See also https://crbug.com/40070746 for more details.
 pub const kSandboxGuardRegionSize: usize = (32 * GB as u64 + (kMaxSafeBufferSizeForSandbox + 1) as u64) as usize;
 
-// Worst-case, we need 8 (max element size) * 32GB (max ArrayBuffer size) +
-// 32GB (additional bounded size offset for TypedArray access).
+/// Worst-case, we need 8 (max element size) * 32GB (max ArrayBuffer size) +
+/// 32GB (additional bounded size offset for TypedArray access).
 pub const kAdditionalTrailingGuardRegionSize: usize = (288 * GB as u64 - kSandboxGuardRegionSize as u64) as usize;
 
 pub const kRequiresTypedArrayAccessMasks: bool = kAdditionalTrailingGuardRegionSize == 0;
@@ -206,12 +209,12 @@ pub const kExternalPointerTableReservationSize: usize = (512 * MB) as usize;
 
 pub const kExternalPointerIndexShift: u32 = 6;
 
-// The byte size of an entry in an external pointer table.
+/// The byte size of an entry in an external pointer table.
 pub const kExternalPointerTableEntrySize: i32 = 8;
 
 pub const kExternalPointerTableEntrySizeLog2: i32 = 3;
 
-// The maximum number of entries in an external pointer table.
+/// The maximum number of entries in an external pointer table.
 pub const kMaxExternalPointers: usize = kExternalPointerTableReservationSize / kExternalPointerTableEntrySize as usize;
 
 pub const kExternalPointerMarkBit: usize = 1 << 56;
@@ -245,9 +248,9 @@ pub const kCppHeapPointerPayloadShift: usize = 16;
 pub const kCppHeapPointerTagMask: usize =
     (((1u64 << (kCppHeapPointerPayloadShift - kCppHeapPointerTagShift)) - 1) << kCppHeapPointerTagShift) as usize;
 
-// CppHeapPointers use a dedicated pointer table. These constants control the
-// size and layout of the table. See the corresponding constants for the
-// external pointer table for further details.
+/// CppHeapPointers use a dedicated pointer table. These constants control the
+/// size and layout of the table. See the corresponding constants for the
+/// external pointer table for further details.
 pub const kCppHeapPointerTableReservationSize: usize = kExternalPointerTableReservationSize;
 
 pub const kCppHeapPointerIndexShift: u32 = kExternalPointerIndexShift;
@@ -256,87 +259,95 @@ pub const kCppHeapPointerTableEntrySize: i32 = 8;
 
 pub const kMaxCppHeapPointers: usize = kCppHeapPointerTableReservationSize / kCppHeapPointerTableEntrySize as usize;
 
-// Generic tag range struct to represent ranges of type tags.
-//
-// When referencing external objects via pointer tables, type tags are
-// frequently necessary to guarantee type safety for the external objects. When
-// support for subtyping is necessary, range-based type checks are used in
-// which all subtypes of a given supertype use contiguous tags. This struct can
-// then be used to represent such a type range.
-//
-// As an example, consider the following type hierarchy:
-//
-//   A
-//   +-- B
-//   |   +-- C
-//   |   +-- D
-// .  |
-//   +-- E
-//
-//   F
-//
-// A potential type id assignment for range-based type checks is
-// {A: 0, B: 1, C: 2, D: 3, E: 4, F: 5}. With that, the type check for type A
-// would check for the range [A, E], while the check for B would check range
-// [B, D], and for F it would simply check [F, F].
-//
-// In addition, there is an option for performance tweaks: if the size of the
-// type range corresponding to a supertype is a power of two and starts at a
-// power of two (e.g. [0x100, 0x13f]), then the compiler can often optimize
-// the type check to use even fewer instructions (essentially replace a AND +
-// SUB with a single AND).
-//
-// Tag ranges can also to a limited degree be used for union types. For
-// example, with the type graph as above, it would be possible to specify a
-// Union(D, E, F) as the tag range [D, F]. However, this only works as long as
-// the (otherwise independent) types that form the union have adjacent tags.
-//
-//
-// There are broadly speaking two options for performing the type check when
-// given the expected type range and the actual tag of the entry.
-//
-// The first option is to simply have the equivalent of
-//
-//     CHECK(expected_tag_range.Contains(actual_tag))
-//
-// This is nice and simple, and friendly to both the branch-predictor and the
-// user/developer as it produces clear error messages. However, this approach
-// may result in quite a bit of code being generated, for example for calling
-// RuntimeAbort from generated code or similar.
-//
-// The second option is to generate code such as
-//
-//     if (!expected_tag_range.Contains(actual_tag)) return nullptr;
-//
-// With this, we are also guaranteed to crash safely when the returned pointer
-// is used, but this may result in significantly less code being generated, for
-// example because the compiler can implement this with a single conditional
-// select in combination with the zero register (e.g. on Arm).
-//
-// The choice of which approach to use therefore depends on the use case, the
-// performance and code size constraints, and the importance of debuggability.
+// The number of tags reserved for embedder data stored in internal fields. The
+// value is picked arbitrarily, and is slightly larger than the number of tags
+// currently used in Chrome.
+
+// The number of tags reserved for pointers stored in v8::External. The value is
+// picked arbitrarily, and is slightly larger than the number of tags currently
+// used in Chrome.
+
+/// Generic tag range struct to represent ranges of type tags.
+///
+/// When referencing external objects via pointer tables, type tags are
+/// frequently necessary to guarantee type safety for the external objects. When
+/// support for subtyping is necessary, range-based type checks are used in
+/// which all subtypes of a given supertype use contiguous tags. This struct can
+/// then be used to represent such a type range.
+///
+/// As an example, consider the following type hierarchy:
+///
+///   A
+///   +-- B
+///   |   +-- C
+///   |   +-- D
+/// .  |
+///   +-- E
+///
+///   F
+///
+/// A potential type id assignment for range-based type checks is
+/// {A: 0, B: 1, C: 2, D: 3, E: 4, F: 5}. With that, the type check for type A
+/// would check for the range [A, E], while the check for B would check range
+/// [B, D], and for F it would simply check [F, F].
+///
+/// In addition, there is an option for performance tweaks: if the size of the
+/// type range corresponding to a supertype is a power of two and starts at a
+/// power of two (e.g. [0x100, 0x13f]), then the compiler can often optimize
+/// the type check to use even fewer instructions (essentially replace a AND +
+/// SUB with a single AND).
+///
+/// Tag ranges can also to a limited degree be used for union types. For
+/// example, with the type graph as above, it would be possible to specify a
+/// Union(D, E, F) as the tag range [D, F]. However, this only works as long as
+/// the (otherwise independent) types that form the union have adjacent tags.
+///
+///
+/// There are broadly speaking two options for performing the type check when
+/// given the expected type range and the actual tag of the entry.
+///
+/// The first option is to simply have the equivalent of
+///
+///     CHECK(expected_tag_range.Contains(actual_tag))
+///
+/// This is nice and simple, and friendly to both the branch-predictor and the
+/// user/developer as it produces clear error messages. However, this approach
+/// may result in quite a bit of code being generated, for example for calling
+/// RuntimeAbort from generated code or similar.
+///
+/// The second option is to generate code such as
+///
+///     if (!expected_tag_range.Contains(actual_tag)) return nullptr;
+///
+/// With this, we are also guaranteed to crash safely when the returned pointer
+/// is used, but this may result in significantly less code being generated, for
+/// example because the compiler can implement this with a single conditional
+/// select in combination with the zero register (e.g. on Arm).
+///
+/// The choice of which approach to use therefore depends on the use case, the
+/// performance and code size constraints, and the importance of debuggability.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TagRange {
-    // Internally we represent tag ranges as closed ranges [first, last].
+    /// Internally we represent tag ranges as closed ranges [first, last].
     pub first: u16,
     pub last: u16,
 }
 
 impl TagRange {
-    // Construct the inclusive tag range [first, last].
+    /// Construct the inclusive tag range [first, last].
     #[inline]
     pub unsafe fn new_T(first: u16, last: u16) -> Self { Self { first, last } }
 
-    // Construct a tag range consisting of a single tag.
-    //
-    // A single tag is always implicitly convertible to a tag range. This greatly
-    // increases readability as most of the time, the exact tag of a field is
-    // known and so no tag range needs to explicitly be created for it.
+    /// Construct a tag range consisting of a single tag.
+    ///
+    /// A single tag is always implicitly convertible to a tag range. This greatly
+    /// increases readability as most of the time, the exact tag of a field is
+    /// known and so no tag range needs to explicitly be created for it.
     #[inline]
     pub unsafe fn new(tag: u16) -> Self { Self { first: tag, last: tag } }
 
-    // A tag range is considered empty if it only contains the null tag.
+    /// A tag range is considered empty if it only contains the null tag.
     #[inline]
     pub unsafe fn IsEmpty(self) -> bool { self.first == 0 && self.last == 0 }
 
@@ -391,58 +402,74 @@ pub mod managed_type_id {
     pub const kCodeCacheForTesting: u32 = 21;
 }
 
-//
-// External Pointers.
-//
-// When pointer compression is enabled, external pointers are stored in an
-// external pointer table and are referenced from HeapObjects through an index
-// (a "handle"). When stored in the table, the pointers are tagged with per-type
-// tags to prevent type confusion attacks between different external objects.
-//
-// When loading an external pointer, a range of allowed tags can be specified.
-// This way, type hierarchies can be supported. The main requirement for that
-// is that all (transitive) child classes of a given parent class have type ids
-// in the same range, and that there are no unrelated types in that range. For
-// more details about how to assign type tags to types, see the TagRange class.
-//
-// The external pointer sandboxing mechanism ensures that every access to an
-// external pointer field will result in a valid pointer of the expected type
-// even in the presence of an attacker able to corrupt memory inside the
-// sandbox. However, if any data related to the external object is stored
-// inside the sandbox it may still be corrupted and so must be validated before
-// use or moved into the external object. Further, an attacker will always be
-// able to substitute different external pointers of the same type for each
-// other. Therefore, code using external pointers must be written in a
-// "substitution-safe" way, i.e. it must always be possible to substitute
-// external pointers of the same type without causing memory corruption outside
-// of the sandbox. Generally this is achieved by referencing any group of
-// related external objects through a single external pointer.
-//
-// Currently we use bit 62 for the marking bit which should always be unused as
-// it's part of the non-canonical address range. When Arm's top-byte ignore
-// (TBI) is enabled, this bit will be part of the ignored byte, and we assume
-// that the Embedder is not using this byte (really only this one bit) for any
-// other purpose. This bit also does not collide with the memory tagging
-// extension (MTE) which would use bits [56, 60).
-//
-// The tag is limited to 7 bits since it needs to fit together with a marking
-// bit into the unused parts of a 57-bit pointer to support LA57 on x64.
+///
+/// External Pointers.
+///
+/// When pointer compression is enabled, external pointers are stored in an
+/// external pointer table and are referenced from HeapObjects through an index
+/// (a "handle"). When stored in the table, the pointers are tagged with per-type
+/// tags to prevent type confusion attacks between different external objects.
+///
+/// When loading an external pointer, a range of allowed tags can be specified.
+/// This way, type hierarchies can be supported. The main requirement for that
+/// is that all (transitive) child classes of a given parent class have type ids
+/// in the same range, and that there are no unrelated types in that range. For
+/// more details about how to assign type tags to types, see the TagRange class.
+///
+/// The external pointer sandboxing mechanism ensures that every access to an
+/// external pointer field will result in a valid pointer of the expected type
+/// even in the presence of an attacker able to corrupt memory inside the
+/// sandbox. However, if any data related to the external object is stored
+/// inside the sandbox it may still be corrupted and so must be validated before
+/// use or moved into the external object. Further, an attacker will always be
+/// able to substitute different external pointers of the same type for each
+/// other. Therefore, code using external pointers must be written in a
+/// "substitution-safe" way, i.e. it must always be possible to substitute
+/// external pointers of the same type without causing memory corruption outside
+/// of the sandbox. Generally this is achieved by referencing any group of
+/// related external objects through a single external pointer.
+///
+/// Currently we use bit 62 for the marking bit which should always be unused as
+/// it's part of the non-canonical address range. When Arm's top-byte ignore
+/// (TBI) is enabled, this bit will be part of the ignored byte, and we assume
+/// that the Embedder is not using this byte (really only this one bit) for any
+/// other purpose. This bit also does not collide with the memory tagging
+/// extension (MTE) which would use bits [56, 60).
+///
+/// The tag is limited to 7 bits since it needs to fit together with a marking
+/// bit into the unused parts of a 57-bit pointer to support LA57 on x64.
 pub type ExternalPointerTag = u16;
 pub const kFirstExternalPointerTag: ExternalPointerTag = 0;
 pub const kExternalPointerNullTag: ExternalPointerTag = 0;
+// When adding new tags, please ensure that the code using these tags is
+// "substitution-safe", i.e. still operate safely if external pointers of the
+// same type are swapped by an attacker. See comment above for more details.
+
+/// Shared external pointers are owned by the shared Isolate and stored in the
+/// shared external pointer table associated with that Isolate, where they can
+/// be accessed from multiple threads at the same time. The objects referenced
+/// in this way must therefore always be thread-safe.
 pub const kFirstSharedExternalPointerTag: ExternalPointerTag = 1;
 pub const kExternalStringResourceDataTag: ExternalPointerTag = kFirstSharedExternalPointerTag;
 pub const kLastSharedExternalPointerTag: ExternalPointerTag = kExternalStringResourceDataTag;
+/// External pointers using these tags are kept in a per-Isolate external
+/// pointer table and can only be accessed when this Isolate is active.
 pub const kNativeContextMicrotaskQueueTag: ExternalPointerTag = 2;
+/// Placeholders for embedder data.
 pub const kFirstEmbedderDataTag: ExternalPointerTag = 3;
 pub const kLastEmbedderDataTag: ExternalPointerTag = (kFirstEmbedderDataTag as i32 + 15 - 1) as u16;
+/// Placeholders for pointers store in v8::External.
 pub const kFirstExternalTypeTag: ExternalPointerTag = 18;
 pub const kLastExternalTypeTag: ExternalPointerTag = (kFirstExternalTypeTag as i32 + 40 - 1) as u16;
+/// This tag is used when a fast-api callback as a parameter of type
+/// `kPointer`. The V8 fast API is only able to use this generic tag, and is
+/// therefore not supposed to be used in Chrome.
 pub const kFastApiExternalTypeTag: ExternalPointerTag = kLastExternalTypeTag;
 pub const kFirstMaybeReadOnlyExternalPointerTag: ExternalPointerTag = 58;
 pub const kFunctionTemplateInfoCallbackTag: ExternalPointerTag = kFirstMaybeReadOnlyExternalPointerTag;
 pub const kAccessorInfoGetterTag: ExternalPointerTag = 59;
 pub const kAccessorInfoSetterTag: ExternalPointerTag = 60;
+/// InterceptorInfo external pointers.
 pub const kFirstInterceptorInfoExternalPointerTag: ExternalPointerTag = 61;
 pub const kApiNamedPropertyQueryCallbackTag: ExternalPointerTag = kFirstInterceptorInfoExternalPointerTag;
 pub const kApiNamedPropertyGetterCallbackTag: ExternalPointerTag = 62;
@@ -481,12 +508,15 @@ pub const kIcuDateIntervalFormatTag: ExternalPointerTag = 92;
 pub const kIcuRelativeDateTimeFormatterTag: ExternalPointerTag = 93;
 pub const kIcuLocalizedNumberFormatterTag: ExternalPointerTag = 94;
 pub const kIcuCollatorTag: ExternalPointerTag = 95;
+/// External resources whose lifetime is tied to their entry in the
+/// external pointer table but which are not referenced via a Managed
 pub const kWasmStackMemoryTag: ExternalPointerTag = 96;
 pub const kArrayBufferExtensionTag: ExternalPointerTag = 97;
 pub const kLastManagedResourceTag: ExternalPointerTag = kArrayBufferExtensionTag;
 pub const kExternalPointerZappedEntryTag: ExternalPointerTag = 0x7d;
 pub const kExternalPointerEvacuationEntryTag: ExternalPointerTag = 0x7e;
 pub const kExternalPointerFreeEntryTag: ExternalPointerTag = 0x7f;
+/// The tags are limited to 7 bits, so the last tag is 0x7f.
 pub const kLastExternalPointerTag: ExternalPointerTag = 0x7f;
 
 #[inline]
@@ -547,7 +577,7 @@ pub const kAnyMaybeReadOnlyExternalPointerTagRange: TagRange =
 
 pub const kFirstManagedResourceTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
 
-// kLastManagedResourceTag defined in the enum.
+/// kLastManagedResourceTag defined in the enum.
 #[cfg(feature = "v8")]
 pub const kAnyManagedResourceExternalPointerTag: TagRange =
     TagRange { first: kFirstManagedResourceTag, last: kLastManagedResourceTag };
@@ -560,6 +590,8 @@ pub const kLastSharedManagedExternalPointerTag: ExternalPointerTag = kWasmFutexM
 pub const kAnySharedManagedExternalPointerTagRange: TagRange =
     TagRange { first: kFirstSharedManagedExternalPointerTag, last: kLastSharedManagedExternalPointerTag };
 
+/// True if the external pointer must be accessed from the shared isolate's
+/// external pointer table.
 #[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn IsSharedExternalPointerType(tag_range: TagRange) -> bool {
@@ -572,18 +604,32 @@ pub unsafe fn IsSharedExternalPointerType(tag_range: TagRange) -> bool {
         || kAnySharedManagedExternalPointerTagRange.internal_Contains_T_const_78c23(tag_range)
 }
 
+/// True if the external pointer may live in a read-only object, in which case
+/// the table entry will be in the shared read-only segment of the external
+/// pointer table.
 #[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn IsMaybeReadOnlyExternalPointerType(tag_range: TagRange) -> bool {
     kAnyMaybeReadOnlyExternalPointerTagRange.internal_Contains_T_const_78c23(tag_range)
 }
 
+/// True if the external pointer references an external object whose lifetime is
+/// tied to the entry in the external pointer table.
+/// In this case, the entry in the ExternalPointerTable always points to an
+/// object derived from ExternalPointerTable::ManagedResource.
 #[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn IsManagedExternalPointerType(tag_range: TagRange) -> bool {
     kAnyManagedResourceExternalPointerTag.internal_Contains_T_const_78c23(tag_range)
 }
 
+/// When an external poiner field can contain the null external pointer handle,
+/// the type checking mechanism needs to also check for null.
+/// TODO(saelo): this is mostly a temporary workaround to introduce range-based
+/// type checks. In the future, we should either (a) change the type tagging
+/// scheme so that null always passes or (b) (more likely) introduce dedicated
+/// null entries for those tags that need them (similar to other well-known
+/// empty value constants such as the empty fixed array).
 #[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn ExternalPointerCanBeEmpty(tag_range: TagRange) -> bool {
@@ -592,29 +638,29 @@ pub unsafe fn ExternalPointerCanBeEmpty(tag_range: TagRange) -> bool {
         || kAnyInterceptorInfoExternalPointerTagRange.internal_Contains_T_const_78c23(tag_range)
 }
 
-// The size of the virtual memory reservation for the trusted pointer table.
-// As with the external pointer table, a maximum table size in combination with
-// shifted indices allows omitting bounds checks.
+/// The size of the virtual memory reservation for the trusted pointer table.
+/// As with the external pointer table, a maximum table size in combination with
+/// shifted indices allows omitting bounds checks.
 pub const kTrustedPointerTableReservationSize: usize = (64 * MB) as usize;
 
-// The trusted pointer handles are stored shifted to the left by this amount
-// to guarantee that they are smaller than the maximum table size.
+/// The trusted pointer handles are stored shifted to the left by this amount
+/// to guarantee that they are smaller than the maximum table size.
 pub const kTrustedPointerHandleShift: u32 = 9;
 
-// A null handle always references an entry that contains nullptr.
+/// A null handle always references an entry that contains nullptr.
 pub const kNullTrustedPointerHandle: u32 = 0;
 
-// The byte size of an entry in the trusted pointer table.
+/// The byte size of an entry in the trusted pointer table.
 pub const kTrustedPointerTableEntrySize: i32 = 8;
 
 pub const kTrustedPointerTableEntrySizeLog2: i32 = 3;
 
-// The maximum number of entries in the trusted pointer table.
+/// The maximum number of entries in the trusted pointer table.
 pub const kMaxTrustedPointers: usize = kTrustedPointerTableReservationSize / kTrustedPointerTableEntrySize as usize;
 
-// The size of the virtual memory reservation for the Wasm code pointer table.
-// As with the other tables, a maximum table size in combination with shifted
-// indices allows omitting bounds checks.
+/// The size of the virtual memory reservation for the Wasm code pointer table.
+/// As with the other tables, a maximum table size in combination with shifted
+/// indices allows omitting bounds checks.
 pub const kWasmCodePointerTableReservationSize: usize = (128 * MB) as usize;
 
 #[repr(C)]
@@ -638,10 +684,10 @@ impl HandleScopeData {
     }
 }
 
-// *
-// This class exports constants and functionality from within v8 that
-// is necessary to implement inline functions in the v8 api.  Don't
-// depend on functions and constants defined here.
+/// *
+/// This class exports constants and functionality from within v8 that
+/// is necessary to implement inline functions in the v8 api.  Don't
+/// depend on functions and constants defined here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Internals {
@@ -649,17 +695,17 @@ pub struct Internals {
 }
 
 impl Internals {
-    // These values match non-compiler-dependent values defined within
-    // the implementation of v8.
+    /// These values match non-compiler-dependent values defined within
+    /// the implementation of v8.
     pub const kHeapObjectMapOffset: i32 = 0;
 
     pub const kMapInstanceTypeOffset: i32 = 1 * kApiTaggedSize + kApiInt32Size;
 
     pub const kStringResourceOffset: i32 = 1 * kApiTaggedSize + 2 * kApiInt32Size;
 
-    // The resource field of an external string references a cppgc object
-    // (ExternalStringResourceWrapper) which stores the resource pointer at this
-    // offset.
+    /// The resource field of an external string references a cppgc object
+    /// (ExternalStringResourceWrapper) which stores the resource pointer at this
+    /// offset.
     pub const kExternalStringResourceWrapperResourceOffset: i32 = 0;
 
     pub const kJSObjectHeaderSize: i32 = 3 * kApiTaggedSize;
@@ -682,7 +728,7 @@ impl Internals {
 
     pub const kExternalOneByteRepresentationTag: i32 = 0x0a;
 
-    // AccessorInfo::data and InterceptorInfo::data field.
+    /// AccessorInfo::data and InterceptorInfo::data field.
     pub const kCallbackInfoDataOffset: i32 = 1 * kApiTaggedSize;
 
     pub const kNumIsolateDataSlots: u32 = 4;
@@ -709,13 +755,13 @@ impl Internals {
 
     pub const kHandleScopeImplementerSize: i32 = 11 * kApiSystemPointerSize + Self::kHandleScopeDataSize;
 
-    // ExternalPointerTable, CppHeapPointerTable and TrustedPointerTable layout
-    // guarantees.
+    /// ExternalPointerTable, CppHeapPointerTable and TrustedPointerTable layout
+    /// guarantees.
     pub const kExternalEntityTableBasePointerOffset: i32 = 0;
 
     pub const kExternalEntityTableSize: i32 = 4 * kApiSystemPointerSize;
 
-    // IsolateData layout guarantees.
+    /// IsolateData layout guarantees.
     pub const kIsolateCageBaseOffset: i32 = 0;
 
     pub const kIsolateStackGuardOffset: i32 = Self::kIsolateCageBaseOffset + kApiSystemPointerSize;
@@ -816,7 +862,7 @@ pub struct Internals_StaticReadOnlyRoot {
 }
 
 impl Internals_StaticReadOnlyRoot {
-    // Use 0 for kStringMapLowerBound since string maps are the first maps.
+    /// Use 0 for kStringMapLowerBound since string maps are the first maps.
     pub const kStringMapLowerBound: u32 = 0;
 }
 
@@ -841,24 +887,24 @@ impl Internals {
 
     pub const kNodeStateIsWeakValue: i32 = 2;
 
-    // Defines a range [kFirstEmbedderJSApiObjectType, kJSApiObjectTypesCount]
-    // of JSApiObject instance type values that an embedder can use.
+    /// Defines a range [kFirstEmbedderJSApiObjectType, kJSApiObjectTypesCount]
+    /// of JSApiObject instance type values that an embedder can use.
     pub const kFirstEmbedderJSApiObjectType: i32 = 0;
 
     #[cfg(feature = "v8")]
     pub const kLastEmbedderJSApiObjectType: i32 =
         crate::instance_types::api::kLastJSApiObjectType - crate::instance_types::api::kFirstJSApiObjectType;
 
-    // Constants used by PropertyCallbackInfo to check if we should throw when an
-    // error occurs.
+    /// Constants used by PropertyCallbackInfo to check if we should throw when an
+    /// error occurs.
     pub const kDontThrow: i32 = 0;
 
     pub const kThrowOnError: i32 = 1;
 
     pub const kInferShouldThrowMode: i32 = 2;
 
-    // Soft limit for AdjustAmountofExternalAllocatedMemory. Trigger an
-    // incremental GC once the external memory reaches this limit.
+    /// Soft limit for AdjustAmountofExternalAllocatedMemory. Trigger an
+    /// incremental GC once the external memory reaches this limit.
     pub const kExternalAllocationSoftLimit: usize = 64 * 1024 * 1024;
 
     #[inline(always)]
@@ -917,6 +963,7 @@ impl Internals {
     #[inline(always)]
     pub unsafe fn CanHaveInternalField(instance_type: i32) -> bool {
         // Check for IsJSObject() || IsJSSpecialApiObject() || IsJSApiObject()
+        // inlined version of base::IsInRange
         instance_type == crate::instance_types::api::kJSSpecialApiObjectType
             || (instance_type as u32).wrapping_sub(crate::instance_types::api::kJSObjectType as u32)
                 <= (crate::instance_types::api::kLastJSApiObjectType - crate::instance_types::api::kJSObjectType) as u32
@@ -1014,20 +1061,20 @@ impl Internals {
     }
 }
 
-// A base class for backing stores, which is needed due to vagaries of
-// how static casts work with std::shared_ptr.
+/// A base class for backing stores, which is needed due to vagaries of
+/// how static casts work with std::shared_ptr.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackingStoreBase {
     pub _empty: u8,
 }
 
-// The maximum value in enum GarbageCollectionReason, defined in heap.h.
-// This is needed for histograms sampling garbage collection reasons.
+/// The maximum value in enum GarbageCollectionReason, defined in heap.h.
+/// This is needed for histograms sampling garbage collection reasons.
 pub const kGarbageCollectionReasonMaxValue: i32 = 30;
 
-// Base class for the address block allocator compatible with standard
-// containers, which registers its allocated range as strong roots.
+/// Base class for the address block allocator compatible with standard
+/// containers, which registers its allocated range as strong roots.
 #[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1044,11 +1091,11 @@ impl StrongRootAllocatorBase {
     pub unsafe fn new(heap: *mut Heap) -> Self { Self { heap_: heap } }
 }
 
-// The general version of this template behaves just as std::allocator, with
-// the exception that the constructor takes the isolate as parameter. Only
-// specialized versions, e.g., internal::StrongRootAllocator<internal::Address>
-// and internal::StrongRootAllocator<v8::Local<T>> register the allocated range
-// as strong roots.
+/// The general version of this template behaves just as std::allocator, with
+/// the exception that the constructor takes the isolate as parameter. Only
+/// specialized versions, e.g., internal::StrongRootAllocator<internal::Address>
+/// and internal::StrongRootAllocator<v8::Local<T>> register the allocated range
+/// as strong roots.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocator<T> {
@@ -1070,10 +1117,10 @@ impl<T: Copy> StrongRootAllocator<T> {
     }
 }
 
-// A class of iterators that wrap some different iterator type.
-// If specified, ElementType is the type of element accessed by the wrapper
-// iterator; in this case, the actual reference and pointer types of Iterator
-// must be convertible to ElementType& and ElementType*, respectively.
+/// A class of iterators that wrap some different iterator type.
+/// If specified, ElementType is the type of element accessed by the wrapper
+/// iterator; in this case, the actual reference and pointer types of Iterator
+/// must be convertible to ElementType& and ElementType*, respectively.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WrappedIterator<Iterator_, ElementType> {
@@ -1187,9 +1234,9 @@ impl<T: Copy> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
     }
 }
 
-// Helper functions about values contained in handles.
-// A value is either an indirect pointer or a direct pointer, depending on
-// whether direct local support is enabled.
+/// Helper functions about values contained in handles.
+/// A value is either an indirect pointer or a direct pointer, depending on
+/// whether direct local support is enabled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueHelper {
@@ -1212,8 +1259,8 @@ impl ValueHelper {
     pub unsafe fn ValueAsRepr<T: Copy>(value: *const T) -> *mut usize { value as *mut usize }
 }
 
-// *
-// Helper functions about handles.
+/// *
+/// Helper functions about handles.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleHelper {
@@ -1221,15 +1268,15 @@ pub struct HandleHelper {
 }
 
 impl HandleHelper {
-    // *
-    // Checks whether two handles are equal.
-    // They are equal iff they are both empty or they are both non-empty and the
-    // objects to which they refer are physically equal.
-    //
-    // If both handles refer to JS objects, this is the same as strict equality.
-    // For primitives, such as numbers or strings, a `false` return value does not
-    // indicate that the values aren't equal in the JavaScript sense.
-    // Use `Value::StrictEquals()` to check primitives for equality.
+    /// *
+    /// Checks whether two handles are equal.
+    /// They are equal iff they are both empty or they are both non-empty and the
+    /// objects to which they refer are physically equal.
+    ///
+    /// If both handles refer to JS objects, this is the same as strict equality.
+    /// For primitives, such as numbers or strings, a `false` return value does not
+    /// indicate that the values aren't equal in the JavaScript sense.
+    /// Use `Value::StrictEquals()` to check primitives for equality.
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn internal_EqualHandles_T_T_1881_9e371<T: Copy, U: Copy>(lhs: Local<T>, rhs: *const Local<U>) -> bool {

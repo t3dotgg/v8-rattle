@@ -17,6 +17,8 @@ use crate::src::wasm::compilation_environment::CompilationEnv;
 use crate::src::wasm::function_compiler::WasmCompilationResult;
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 
+// TODO(14108): Remove.
+
 pub unsafe fn ExecuteTurboshaftWasmCompilation(
     ret: *mut WasmCompilationResult,
     env: *mut CompilationEnv,

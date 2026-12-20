@@ -28,7 +28,7 @@ impl vector_bool {
                 (*this).__size_ = __n;
             } else {
                 let mut v = Self::new_allocator_bool_ref(Self::get_allocator(this));
-                let ___v = rt::guard(&raw mut v);
+                let _v = rt::guard(&raw mut v);
                 Self::reserve(&raw mut v, Self::__recommend(this, __n));
                 v.__size_ = __n;
                 Self::swap(this, &raw mut v);

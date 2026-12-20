@@ -43,7 +43,7 @@ pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __Cr___less_92
         top,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first.offset(__start)),
     );
-    let ___top = rt::guard(top);
+    let _top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         string::__Cr_op_assign_string_ref_7549b(
@@ -65,6 +65,7 @@ pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __Cr___less_92
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__first.offset(child), top) {
             break;
         }
@@ -114,6 +115,7 @@ pub unsafe fn __sift_down_c1be(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).__Cr_call_T_T_const_42_177b5(*__first.offset(child), top) {
             break;
         }

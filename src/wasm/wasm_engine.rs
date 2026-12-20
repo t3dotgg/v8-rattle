@@ -176,44 +176,44 @@ use crate::src::wasm::wasm_tier::{ExecutionTier, kDebugging, kNotDebugging};
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
 use crate::src::zone::accounting_allocator::{AccountingAllocator, TracingAccountingAllocator};
 
-// This class exists in order to solve a shutdown ordering problem.
-// The basic situation is that the process-global WasmEngine has, for each
-// Isolate that it knows about, a map from NativeModule to Script, using
-// WeakScriptHandles to make sure that the NativeModules, which are shared
-// across the process, don't keep the (Isolate-specific) Scripts alive.
-// In the other direction, the Scripts keep the NativeModule alive, IOW
-// usually the Scripts die first, and the WeakScriptHandles are cleared
-// before being freed.
-// In case of Isolate shutdown (or other corner cases like debugging), it can
-// happen that the NativeModule dies first, so the WeakScriptHandles are no
-// longer needed and should be destroyed. That can only happen on the main
-// thread of the Isolate they belong to, whereas the last thread that releases a
-// NativeModule might be any other thread, so we post a
-// ClearWeakScriptHandleTask to that isolate's foreground task runner.
-// In case of Isolate shutdown at an inconvenient moment, this task runner can
-// destroy all waiting tasks; and *afterwards* global handles are freed, which
-// writes to the memory location backing the handle, so this bit of memory must
-// not be owned by (and die with) the ClearWeakScriptHandleTask.
-// The solution is this class here: its instances form a linked list owned by
-// the Isolate to which the referenced Scripts belong. Its name refers to the
-// fact that it stores global handles that used to have a purpose but are now
-// just waiting for the right thread to destroy them.
-// If the ClearWeakScriptHandleTask gets to run (i.e. in the regular case),
-// it destroys the weak global handle and then the WasmOrphanedGlobalHandle
-// container, removing it from the isolate's list.
-// If the ClearWeakScriptHandleTask is destroyed before it runs, the isolate's
-// list of WasmOrphanedGlobalHandles isn't modified, so the indirection cell
-// is still around when all remaining global handles are freed; nevertheless
-// it won't leak because the Isolate owns it and will free it.
+/// This class exists in order to solve a shutdown ordering problem.
+/// The basic situation is that the process-global WasmEngine has, for each
+/// Isolate that it knows about, a map from NativeModule to Script, using
+/// WeakScriptHandles to make sure that the NativeModules, which are shared
+/// across the process, don't keep the (Isolate-specific) Scripts alive.
+/// In the other direction, the Scripts keep the NativeModule alive, IOW
+/// usually the Scripts die first, and the WeakScriptHandles are cleared
+/// before being freed.
+/// In case of Isolate shutdown (or other corner cases like debugging), it can
+/// happen that the NativeModule dies first, so the WeakScriptHandles are no
+/// longer needed and should be destroyed. That can only happen on the main
+/// thread of the Isolate they belong to, whereas the last thread that releases a
+/// NativeModule might be any other thread, so we post a
+/// ClearWeakScriptHandleTask to that isolate's foreground task runner.
+/// In case of Isolate shutdown at an inconvenient moment, this task runner can
+/// destroy all waiting tasks; and *afterwards* global handles are freed, which
+/// writes to the memory location backing the handle, so this bit of memory must
+/// not be owned by (and die with) the ClearWeakScriptHandleTask.
+/// The solution is this class here: its instances form a linked list owned by
+/// the Isolate to which the referenced Scripts belong. Its name refers to the
+/// fact that it stores global handles that used to have a purpose but are now
+/// just waiting for the right thread to destroy them.
+/// If the ClearWeakScriptHandleTask gets to run (i.e. in the regular case),
+/// it destroys the weak global handle and then the WasmOrphanedGlobalHandle
+/// container, removing it from the isolate's list.
+/// If the ClearWeakScriptHandleTask is destroyed before it runs, the isolate's
+/// list of WasmOrphanedGlobalHandles isn't modified, so the indirection cell
+/// is still around when all remaining global handles are freed; nevertheless
+/// it won't leak because the Isolate owns it and will free it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmOrphanedGlobalHandle {
-    // This is a doubly linked list with a twist: the {next_} pointer is just
-    // what you would expect, whereas {prev_ptr_} points at the slot inside
-    // the previous element that's pointing at the current element. The purpose
-    // of this design is to make it possible for the previous element to be
-    // the {Isolate::wasm_orphaned_handle_} field, without requiring any
-    // special-casing in the insert and delete operations.
+    /// This is a doubly linked list with a twist: the {next_} pointer is just
+    /// what you would expect, whereas {prev_ptr_} points at the slot inside
+    /// the previous element that's pointing at the current element. The purpose
+    /// of this design is to make it possible for the previous element to be
+    /// the {Isolate::wasm_orphaned_handle_} field, without requiring any
+    /// special-casing in the insert and delete operations.
     pub next_: *mut WasmOrphanedGlobalHandle,
     pub prev_ptr_: *mut *mut WasmOrphanedGlobalHandle,
     pub location_: unique_ptr_usize_ptr,
@@ -260,12 +260,10 @@ impl WasmOrphanedGlobalHandle {
     }
 }
 
-// static
 pub static WasmEngine_had_nondeterminism_: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> =
     rt::Global::zeroed();
 
 impl WasmEngine {
-    // static
     pub unsafe fn NewOrphanedGlobalHandle(
         pointer: *mut *mut WasmOrphanedGlobalHandle,
     ) -> *mut WasmOrphanedGlobalHandle {
@@ -292,7 +290,6 @@ impl WasmEngine {
         WasmOrphanedGlobalHandle::Destroy(that);
     }
 
-    // static
     pub unsafe fn FreeAllOrphanedGlobalHandles(mut start: *mut WasmOrphanedGlobalHandle) {
         // This is meant to be called from ~Isolate, so we no longer care about
         // maintaining invariants: the only task is to free memory to prevent leaks.
@@ -312,9 +309,9 @@ impl WasmEngine {
     }
 }
 
-// A task to log a set of {WasmCode} objects in an isolate. It does not own any
-// data itself, since it is owned by the platform, so lifetime is not really
-// bound to the wasm engine.
+/// A task to log a set of {WasmCode} objects in an isolate. It does not own any
+/// data itself, since it is owned by the platform, so lifetime is not really
+/// bound to the wasm engine.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEngine_LogCodesTask {
@@ -432,6 +429,9 @@ impl CheckNoArchivedThreads_ArchivedThreadsVisitor {
 
     #[inline]
     pub unsafe fn VisitThread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {
+        // Archived threads are rarely used, and not combined with Wasm at the
+        // moment. Implement this and test it properly once we have a use case for
+        // that.
         rt::fatal!(V8_Fatal, c"archived threads in combination with wasm not supported")
     }
 }
@@ -510,7 +510,7 @@ impl WasmGCForegroundTask {
 #[derive(Clone, Copy)]
 pub struct ClearWeakScriptHandleTask {
     pub base: CancelableTask,
-    // This is owned by the Isolate to ensure correct shutdown ordering.
+    /// This is owned by the Isolate to ensure correct shutdown ordering.
     pub handle_: *mut WasmOrphanedGlobalHandle,
 }
 
@@ -573,6 +573,11 @@ impl ClearWeakScriptHandleTask {
         WasmOrphanedGlobalHandle::InitializeLocation((*this).handle_, unique_ptr_usize_ptr::new(&raw mut location));
     }
 
+    // We don't override the destructor, because there is nothing to do:
+    // if the task is deleted before it was run, then everything is shutting
+    // down anyway, so destroying the GlobalHandle is no longer relevant (and
+    // it might well be too late to do that safely).
+
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self) {
         WasmEngine::DestroyOrphanedGlobalHandle(GetWasmEngine(), (*this).handle_);
@@ -583,24 +588,24 @@ impl ClearWeakScriptHandleTask {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakScriptHandle {
-    // Store the location in a unique_ptr so that its address stays the same even
-    // when this object is moved/copied.
+    /// Store the location in a unique_ptr so that its address stays the same even
+    /// when this object is moved/copied.
     pub location_: unique_ptr_usize_ptr,
-    // Store the script ID independent of the weak handle, such that it's always
-    // available.
+    /// Store the script ID independent of the weak handle, such that it's always
+    /// available.
     pub script_id_: i32,
-    // True if {source_url_} is a synthesized "wasm://wasm/..." default URL.
-    // {source_url_} stores the name from {Script::name()} (needed for code
-    // logging), whereas {GetOrCreateScript} receives an empty {source_url} before
-    // {CreateWasmScript} synthesizes that default URL.
+    /// True if {source_url_} is a synthesized "wasm://wasm/..." default URL.
+    /// {source_url_} stores the name from {Script::name()} (needed for code
+    /// logging), whereas {GetOrCreateScript} receives an empty {source_url} before
+    /// {CreateWasmScript} synthesizes that default URL.
     pub is_default_url_: bool,
-    // Similar to script ID, do also store the source URL. We cannot dereference
-    // the handle from arbitrary threads, but we need the URL available for code
-    // logging. The shared pointer is kept alive by unlogged code, even if this
-    // entry is collected in the meantime.
-    // TODO(chromium:1132260): Revisit this for huge URLs.
+    /// Similar to script ID, do also store the source URL. We cannot dereference
+    /// the handle from arbitrary threads, but we need the URL available for code
+    /// logging. The shared pointer is kept alive by unlogged code, even if this
+    /// entry is collected in the meantime.
+    /// TODO(chromium:1132260): Revisit this for huge URLs.
     pub source_url_: shared_ptr_const_i8_array,
-    // The Isolate that the handled script belongs to.
+    /// The Isolate that the handled script belongs to.
     pub isolate_: *mut Isolate,
 }
 
@@ -678,9 +683,9 @@ impl WeakScriptHandle {
         }
     }
 
-    // Move assignment is only used for compacting the `std::vector` in
-    // `GetOrCreateScript`, where `this` is either cleared or already moved-from,
-    // and `other` is still alive.
+    /// Move assignment is only used for compacting the `std::vector` in
+    /// `GetOrCreateScript`, where `this` is either cleared or already moved-from,
+    /// and `other` is still alive.
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
         unique_ptr_usize_ptr::__Cr_op_assign_T_93b4f(&raw mut (*this).location_, &raw mut (*other).location_);
@@ -695,8 +700,8 @@ impl WeakScriptHandle {
         DirectHandle::<Script>::FromSlot(*(*this).location_.op_deref())
     }
 
-    // Called by ~IsolateInfo. When the Isolate is shutting down, cleaning
-    // up properly is both no longer necessary and no longer safe to do.
+    /// Called by ~IsolateInfo. When the Isolate is shutting down, cleaning
+    /// up properly is both no longer necessary and no longer safe to do.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
         unique_ptr_usize_ptr::__Cr_reset_T_3fbf5(&raw mut (*this).location_, std::ptr::null_mut::<*mut usize>());
@@ -720,10 +725,10 @@ impl WeakScriptHandle {
     }
 }
 
-// If PGO data is being collected, keep all native modules alive, so repeated
-// runs of a benchmark (with different configuration) all use the same module.
-// This vector is protected by the global WasmEngine's mutex, but not defined in
-// the header because it's a private implementation detail.
+/// If PGO data is being collected, keep all native modules alive, so repeated
+/// runs of a benchmark (with different configuration) all use the same module.
+/// This vector is protected by the global WasmEngine's mutex, but not defined in
+/// the header because it's a private implementation detail.
 pub static native_modules_kept_alive_for_pgo: rt::Global<*mut vector_shared_ptr_NativeModule> = rt::Global::zeroed();
 
 impl NativeModuleCache {
@@ -753,6 +758,13 @@ impl NativeModuleCache {
                 it,
                 map_Key_20a9::end::<__tree_node_e851>(&raw mut (*this).map_),
             ) {
+                // Even though this exact key is not in the cache, there might be a
+                // matching prefix hash indicating that a streaming compilation is
+                // currently compiling a module with the same prefix. {OnFinishedStream}
+                // happens on the main thread too, so waiting for streaming compilation to
+                // finish would create a deadlock. Instead, compile the module twice and
+                // handle the conflict in {UpdateNativeModuleCache}.
+
                 // Insert a {nullopt} entry to let other threads know that this
                 // {NativeModule} is already being created on another thread.
                 map_Key_20a9::emplace_Key_ref_nullopt_t_ref(&raw mut (*this).map_, key, nullopt_.p());
@@ -992,7 +1004,10 @@ impl NativeModuleCache {
         ConditionVariable::NotifyAll(&raw mut (*this).cache_cv_);
     }
 
-    // static
+    /// Hash the wire bytes up to the code section header. Used as a heuristic to
+    /// avoid streaming compilation of modules that are likely already in the
+    /// cache. See {GetStreamingCompilationOwnership}. Assumes that the bytes have
+    /// already been validated.
     pub unsafe fn PrefixHash(wire_bytes: base_Vector_d161b<u8>) -> usize {
         // Compute the hash as a combined hash of the sections up to the code section
         // header, to mirror the way streaming compilation does it.
@@ -1023,24 +1038,24 @@ impl NativeModuleCache {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEngine_CurrentGCInfo {
-    // Set of isolates that did not scan their stack yet for used WasmCode, and
-    // their scheduled foreground task.
+    /// Set of isolates that did not scan their stack yet for used WasmCode, and
+    /// their scheduled foreground task.
     pub outstanding_isolates: unordered_map_Isolate_ptr_a0ef,
-    // Set of dead code. Filled with all potentially dead code on initialization.
-    // Code that is still in-use is removed by the individual isolates.
+    /// Set of dead code. Filled with all potentially dead code on initialization.
+    /// Code that is still in-use is removed by the individual isolates.
     pub dead_code: unordered_set_WasmCode_ptr,
-    // The number of GCs triggered in the native module that triggered this GC.
-    // This is stored in the histogram for each participating isolate during
-    // execution of that isolate's foreground task.
+    /// The number of GCs triggered in the native module that triggered this GC.
+    /// This is stored in the histogram for each participating isolate during
+    /// execution of that isolate's foreground task.
     pub gc_sequence_index: i8,
-    // If during this GC, another GC was requested, we skipped that other GC (we
-    // only run one GC at a time). Remember though to trigger another one once
-    // this one finishes. {next_gc_sequence_index} is 0 if no next GC is needed,
-    // and >0 otherwise. It stores the {num_code_gcs_triggered} of the native
-    // module which triggered the next GC.
+    /// If during this GC, another GC was requested, we skipped that other GC (we
+    /// only run one GC at a time). Remember though to trigger another one once
+    /// this one finishes. {next_gc_sequence_index} is 0 if no next GC is needed,
+    /// and >0 otherwise. It stores the {num_code_gcs_triggered} of the native
+    /// module which triggered the next GC.
     pub next_gc_sequence_index: i8,
-    // The start time of this GC; used for tracing and sampled via {Counters}.
-    // Can be null ({TimeTicks::IsNull()}) if timer is not high resolution.
+    /// The start time of this GC; used for tracing and sampled via {Counters}.
+    /// Can be null ({TimeTicks::IsNull()}) if timer is not high resolution.
     pub start_time: TimeTicks,
 }
 
@@ -1064,18 +1079,18 @@ impl WasmEngine_CurrentGCInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEngine_IsolateInfo {
-    // All native modules that are being used by this Isolate.
+    /// All native modules that are being used by this Isolate.
     pub native_modules: unordered_set_NativeModule_ptr,
-    // Scripts created for each native module in this isolate. Multiple scripts
-    // can exist if the same module is compiled with different source URLs.
+    /// Scripts created for each native module in this isolate. Multiple scripts
+    /// can exist if the same module is compiled with different source URLs.
     pub scripts: unordered_map_NativeModule_ptr_c2ff,
-    // Caches whether code needs to be logged on this isolate.
+    /// Caches whether code needs to be logged on this isolate.
     pub log_codes: bool,
     pub code_to_log: unordered_map_NativeModule_ptr_b21d,
-    // The foreground task runner of the isolate (can be called from background).
+    /// The foreground task runner of the isolate (can be called from background).
     pub foreground_task_runner: shared_ptr<TaskRunner, *mut TaskRunner>,
     pub async_counters: shared_ptr<Counters, *mut Counters>,
-    // Keep new modules in debug state.
+    /// Keep new modules in debug state.
     pub keep_in_debug_state: bool,
 }
 
@@ -1100,6 +1115,8 @@ impl WasmEngine_IsolateInfo {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
+        // Before destructing, the {WasmEngine} must have cleared outstanding code
+        // to log.
         // We need the {~WeakScriptHandle} destructor in {scripts} to behave
         // differently depending on whether the Isolate is in the process of
         // being destroyed. That's the only situation where we would run the
@@ -1128,14 +1145,14 @@ impl WasmEngine_IsolateInfo {
     }
 }
 
-// Maps each NativeModule (or nullptr for wrappers) to the vector of code
-// objects that still need to be logged.
+/// Maps each NativeModule (or nullptr for wrappers) to the vector of code
+/// objects that still need to be logged.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEngine_IsolateInfo_CodeToLogPerModule {
     pub code: vector_WasmCode_ptr,
-    // Keep the NativeModule alive while code logging is outstanding (nullptr
-    // for wrapper code).
+    /// Keep the NativeModule alive while code logging is outstanding (nullptr
+    /// for wrapper code).
     pub native_module: shared_ptr<NativeModule, *mut NativeModule>,
 }
 
@@ -1177,9 +1194,9 @@ impl WasmEngine {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEngine_NativeModuleInfo {
-    // Weak pointer, to gain back a shared_ptr if needed.
+    /// Weak pointer, to gain back a shared_ptr if needed.
     pub weak_ptr: weak_ptr<NativeModule>,
-    // Set of isolates using this NativeModule.
+    /// Set of isolates using this NativeModule.
     pub isolates: unordered_set_Isolate_ptr,
 }
 
@@ -1202,7 +1219,10 @@ impl WasmEngine_NativeModuleInfo {
 
 impl WasmEngine {
     pub unsafe fn ctor(this: *mut Self) {
-        TracingAccountingAllocator::ctor(&raw mut (*this).allocator_, std::ptr::null_mut::<Isolate>());
+        TracingAccountingAllocator::ctor(
+            &raw mut (*this).allocator_,
+            /* isolate */ std::ptr::null_mut::<Isolate>(),
+        );
         (*this).next_compilation_id_ = atomic_i32::__Cr_new_T_c444d(0);
         (*this).deopts_executed_ = atomic_i32::__Cr_new_T_c444d(0);
         TypeCanonicalizer::ctor(&raw mut (*this).type_canonicalizer_);
@@ -1257,6 +1277,10 @@ impl WasmEngine {
             }
             __hash_const_iterator_c6d5::op_inc(&raw mut begin_1);
         }
+        // All AsyncCompileJobs have been canceled.
+        // All Isolates have been deregistered.
+        // All NativeModules did die.
+        // Native module cache does not leak.
         NativeModuleCache::dtor(&raw mut (*this).native_module_cache_);
         unique_ptr_CurrentGCInfo::__Cr_dtor_47cae(&raw mut (*this).current_gc_info_);
         unordered_set_WasmCode_ptr::__Cr_dtor_eee2f(&raw mut (*this).potentially_dead_code_);
@@ -1272,6 +1296,8 @@ impl WasmEngine {
         TracingAccountingAllocator::dtor(&raw mut (*this).allocator_);
     }
 
+    /// Synchronously validates the given bytes. Returns whether the bytes
+    /// represent a valid encoded Wasm module.
     pub unsafe fn SyncValidate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1309,6 +1335,8 @@ impl WasmEngine {
         !WasmError::has_error(error)
     }
 
+    /// Synchronously compiles the given bytes that represent an encoded Wasm
+    /// module.
     pub unsafe fn SyncCompile(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1432,6 +1460,7 @@ impl WasmEngine {
         MaybeDirectHandle::<WasmModuleObject>::new_T_259::<WasmModuleObject>(module_object)
     }
 
+    /// Synchronously instantiate the given Wasm module with the given imports.
     pub unsafe fn SyncInstantiate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1443,6 +1472,7 @@ impl WasmEngine {
         InstantiateToInstanceObject(isolate, thrower, module_object, imports, maybe_instance_map)
     }
 
+    /// Begin an asynchronous instantiation of the given Wasm module.
     pub unsafe fn AsyncInstantiate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1502,6 +1532,8 @@ impl WasmEngine {
         }
     }
 
+    /// Begin an asynchronous compilation of the given bytes that represent an
+    /// encoded Wasm module.
     pub unsafe fn AsyncCompile(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1596,6 +1628,7 @@ impl WasmEngine {
                     'next: {
                         let range = *it;
                         if range.size() < 2 || !RandomNumberGenerator::NextBool(rng) {
+                            // Do not split.
                             break 'next;
                         }
                         // Choose split point within [1, range.size() - 1].
@@ -1688,6 +1721,9 @@ impl WasmEngine {
         AsyncCompileJob::CreateStreamingDecoder(job)
     }
 
+    /// Compiles the function with the given index at a specific compilation tier.
+    /// Errors are stored internally in the CompilationState.
+    /// This is mostly used for testing to force a function into a specific tier.
     pub unsafe fn CompileFunction(
         this: *mut Self,
         native_module: *mut NativeModule,
@@ -1742,7 +1778,7 @@ impl WasmEngine {
                     );
                     let _shared_ptr = rt::guard(&raw mut shared_ptr);
                     if shared_ptr.__Cr_to_bool_const_8afed() {
-                        vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1088_0c095(
+                        vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1091_0c095(
                             &raw mut native_modules,
                             &raw mut shared_ptr,
                         );
@@ -1802,6 +1838,7 @@ impl WasmEngine {
                     );
                     let _shared_ptr = rt::guard(&raw mut shared_ptr);
                     if !shared_ptr.__Cr_to_bool_const_8afed() {
+                        // The module is not used any more.
                         break 'next;
                     }
                     if !NativeModule::IsInDebugState(native_module) {
@@ -2058,12 +2095,12 @@ pub unsafe fn CreateWasmScript(
     script
 }
 
-// For correct exception handling (in particular, the onunhandledrejection
-// callback), we must set the origin options from the nearest calling JS
-// frame.
-// Considering all Wasm modules as shared across origins isn't a privacy
-// issue, because in order to instantiate and use them, a site needs to
-// already have access to their wire bytes anyway.
+/// For correct exception handling (in particular, the onunhandledrejection
+/// callback), we must set the origin options from the nearest calling JS
+/// frame.
+/// Considering all Wasm modules as shared across origins isn't a privacy
+/// issue, because in order to instantiate and use them, a site needs to
+/// already have access to their wire bytes anyway.
 pub const CreateWasmScript_kIsSharedCrossOrigin: bool = true;
 
 pub const CreateWasmScript_kIsOpaque: bool = false;
@@ -2073,6 +2110,8 @@ pub const CreateWasmScript_kIsWasm: bool = true;
 pub const CreateWasmScript_kIsModule: bool = false;
 
 impl WasmEngine {
+    /// Imports the shared part of a module from a different Context/Isolate,
+    /// recreating a full module object in the given Isolate.
     pub unsafe fn ImportNativeModule(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2114,6 +2153,7 @@ impl WasmEngine {
         module_object
     }
 
+    /// Flushes all Liftoff code in all NativeModules.
     pub unsafe fn FlushLiftoffCode(this: *mut Self) {
         // Keep the NativeModules alive until after the destructor of the
         // `WasmCodeRefScope`, which still needs to access the code and the
@@ -2134,10 +2174,11 @@ impl WasmEngine {
                 let mut shared = weak_ptr::<NativeModule>::lock(&raw const (*(*info).op_arrow()).weak_ptr);
                 let _shared = rt::guard(&raw mut shared);
                 if !shared.__Cr_to_bool_const_8afed() {
+                    // The NativeModule is dying anyway.
                     break 'next;
                 }
                 NativeModule::RemoveCompiledCode(*native_module, native_module_remove_filter::kRemoveLiftoffCode);
-                vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1088_0c095(
+                vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1091_0c095(
                     &raw mut native_modules,
                     &raw mut shared,
                 );
@@ -2146,6 +2187,7 @@ impl WasmEngine {
         }
     }
 
+    /// Returns the code size of all Liftoff compiled functions in all modules.
     pub unsafe fn GetLiftoffCodeSizeForTesting(this: *mut Self) -> usize {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let mut codesize_liftoff: usize = 0;
@@ -2161,6 +2203,9 @@ impl WasmEngine {
         codesize_liftoff
     }
 
+    /// Compilation statistics for TurboFan compilations. Returns a shared_ptr
+    /// so that background compilation jobs can hold on to it while the main thread
+    /// shuts down.
     pub unsafe fn GetOrCreateTurboStatistics(
         this: *mut Self,
     ) -> shared_ptr<CompilationStatistics, *mut CompilationStatistics> {
@@ -2180,6 +2225,7 @@ impl WasmEngine {
         shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3((*this).compilation_stats_)
     }
 
+    /// Prints the gathered compilation statistics, then resets them.
     pub unsafe fn DumpAndResetTurboStatistics(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<CompilationStatistics>(
@@ -2204,6 +2250,7 @@ impl WasmEngine {
         shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::reset(&raw mut (*this).compilation_stats_);
     }
 
+    /// Used to redirect tracing output from {stdout} to a file.
     pub unsafe fn GetCodeTracer(this: *mut Self) -> *mut CodeTracer {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if op_eq::<CodeTracer, __Cr_default_delete_b7b17<CodeTracer>>(
@@ -2262,9 +2309,11 @@ impl WasmEngine {
         job
     }
 
+    /// Remove {job} from the list of active compile jobs.
     pub unsafe fn RemoveCompileJob(this: *mut Self, job: *mut AsyncCompileJob) -> unique_ptr_AsyncCompileJob {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let item = unordered_map_08be::__Cr_find_T_ce133(&raw mut (*this).async_compile_jobs_, &raw const job);
+        // TODO(https://crbug.com/466449860): Demote to DCHECK once issue is fixed.
         let _cmp = CmpNEImpl_164c(unordered_map_08be::end(&raw mut (*this).async_compile_jobs_), item);
         rt::check!(_cmp, V8_Fatal, c"async_compile_jobs_.end() != item");
         let mut result = unique_ptr_AsyncCompileJob::new(&raw mut (*item.op_arrow()).second);
@@ -2274,6 +2323,8 @@ impl WasmEngine {
         result
     }
 
+    /// Returns true if at least one AsyncCompileJob that belongs to the given
+    /// Isolate is currently running.
     pub unsafe fn HasRunningCompileJob(this: *mut Self, isolate: *mut Isolate) -> bool {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let mut begin_1 = unordered_map_08be::begin(&raw mut (*this).async_compile_jobs_);
@@ -2288,6 +2339,9 @@ impl WasmEngine {
         false
     }
 
+    /// Deletes all AsyncCompileJobs that belong to the given context. All
+    /// compilation is aborted, no more callbacks will be triggered. This is used
+    /// when a context is disposed, e.g. because of browser navigation.
     pub unsafe fn DeleteCompileJobsOnContext(this: *mut Self, context: DirectHandle<Context>) {
         // Under the mutex get all jobs to delete. Then delete them without holding
         // the mutex, such that deletion can reenter the WasmEngine.
@@ -2305,6 +2359,8 @@ impl WasmEngine {
                     .internal_ToHandle_T_const_282_87837(&raw mut job_context)
                     && job_context.is_identical_to_711::<Context>(context)
                 {
+                    // Check that jobs are only cancelled from the isolate's main thread
+                    // (see https://crbug.com/466449860).
                     let _cmp = base_CmpEQImpl_T_T_424_ff5e1::<Isolate>(
                         Isolate::Current(),
                         AsyncCompileJob::isolate((*it.op_arrow()).first),
@@ -2328,7 +2384,12 @@ impl WasmEngine {
         }
     }
 
+    /// Deletes all AsyncCompileJobs that belong to the given Isolate. All
+    /// compilation is aborted, no more callbacks will be triggered. This is used
+    /// for tearing down an isolate, or to clean it up to be reused.
     pub unsafe fn DeleteCompileJobsOnIsolate(this: *mut Self, isolate: *mut Isolate) {
+        // Check that jobs are only cancelled from the isolate's main thread
+        // (see https://crbug.com/466449860).
         let _cmp = base_CmpEQImpl_T_T_424_ff5e1::<Isolate>(Isolate::Current(), isolate);
         rt::check!(_cmp, V8_Fatal, c"Isolate::Current() == isolate");
         // Under the mutex get all jobs to delete. Then delete them without holding
@@ -2401,6 +2462,7 @@ impl WasmEngine {
         }
     }
 
+    /// Manage the set of Isolates that use this WasmEngine.
     pub unsafe fn AddIsolate(this: *mut Self, mut isolate: *mut Isolate) {
         let log_code = WasmCode::ShouldBeLogged(isolate);
         // Create the IsolateInfo.
@@ -2648,6 +2710,9 @@ impl WasmEngine_RemoveIsolate_Lambda_call_Lambda {
 }
 
 impl WasmEngine {
+    /// Trigger code logging for the given code objects in all Isolates which have
+    /// access to the NativeModule containing this code. This method can be called
+    /// from background threads.
     pub unsafe fn LogCode(this: *mut Self, code_vec: base_Vector_02473<*mut WasmCode>) {
         if code_vec.empty() {
             return;
@@ -2669,6 +2734,7 @@ impl WasmEngine {
             .get();
             let mut shared_native_module = weak_ptr::<NativeModule>::lock(&raw const (*native_module_info).weak_ptr);
             let _shared_native_module = rt::guard(&raw mut shared_native_module);
+            // The NativeModule cannot be dying already at this point.
             let mut begin_1 = unordered_set_Isolate_ptr::__Cr_begin_aca29(&raw mut (*native_module_info).isolates);
             let end_1 = unordered_set_Isolate_ptr::__Cr_end_58833(&raw mut (*native_module_info).isolates);
             while __Cr_op_ne_T_T_abc4b::<*mut Isolate, *mut Isolate>(begin_1, end_1) {
@@ -2715,7 +2781,7 @@ impl WasmEngine {
                             shared_native_module,
                         );
                     }
-                    vector_WasmCode_ptr::__Cr_insert_T_T_T_539_8b3f7(
+                    vector_WasmCode_ptr::__Cr_insert_T_T_T_542_8b3f7(
                         &raw mut (*log_entry).code,
                         __wrap_iter::<*const *mut WasmCode>::new_T_56(vector_WasmCode_ptr::end(
                             &raw mut (*log_entry).code,
@@ -2747,7 +2813,12 @@ impl WasmEngine {
         }
     }
 
+    /// Trigger code logging for the given code object, which must be a wrapper
+    /// that is shared engine-wide. This method can be called from background
+    /// threads.
+    /// Returns whether code logging was triggered in any isolate.
     pub unsafe fn LogWrapperCode(this: *mut Self, code: *mut WasmCode) -> bool {
+        // Wrappers don't belong to any particular NativeModule.
         // Fast path:
         if __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).num_isolates_with_code_logging_.base.base,
@@ -2813,6 +2884,9 @@ impl WasmEngine {
         did_trigger_code_logging
     }
 
+    /// Enable code logging for the given Isolate. Initially, code logging is
+    /// enabled if {WasmCode::ShouldBeLogged(Isolate*)} returns true during
+    /// {AddIsolate}.
     pub unsafe fn EnableCodeLogging(this: *mut Self, isolate: *mut Isolate) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let it = unordered_map_Isolate_ptr_ab09::__Cr_find_T_ce133(&raw mut (*this).isolates_, &raw const isolate);
@@ -2837,6 +2911,8 @@ impl WasmEngine {
         }
     }
 
+    /// This is called from the foreground thread of the Isolate to log all
+    /// outstanding code objects (added via {LogCode}).
     pub unsafe fn LogOutstandingCodesForIsolate(this: *mut Self, isolate: *mut Isolate) {
         // Under the mutex, get the vector of wasm code to log. Then log and decrement
         // the ref count without holding the mutex.
@@ -2956,6 +3032,11 @@ impl WasmEngine_LogOutstandingCodesForIsolate_ScriptData {
 }
 
 impl WasmEngine {
+    /// Create a new NativeModule and register it for usage in `isolate`.
+    /// The caller is responsible for its lifetime. The native module will be given
+    /// some memory for code, which will be page size aligned. The size of the
+    /// initial memory is determined by {code_size_estimate}. The native module may
+    /// later request more memory.
     pub unsafe fn NewNativeModule(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2984,6 +3065,8 @@ impl WasmEngine {
         native_module
     }
 
+    /// Create a new unowned NativeModule (not belonging to any isolate yet).
+    /// Add it to an isolate later via `UseNativeModuleInIsolate`.
     pub unsafe fn NewUnownedNativeModule(
         this: *mut Self,
         enabled_features: WasmEnabledFeatures,
@@ -3017,7 +3100,7 @@ impl WasmEngine {
                     vector_shared_ptr_NativeModule::new(),
                 );
             }
-            vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1088_abcdb(
+            vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1091_abcdb(
                 *native_modules_kept_alive_for_pgo.p(),
                 &raw mut native_module,
             );
@@ -3034,6 +3117,9 @@ impl WasmEngine {
         native_module
     }
 
+    /// Register a `NativeModule` with an isolate. This makes sure that the
+    /// module's code is logged in the isolate, and the isolate's stack is scanned
+    /// for code GC in that module.
     pub unsafe fn UseNativeModuleInIsolate(this: *mut Self, native_module: *mut NativeModule, isolate: *mut Isolate) {
         let mut remove_all_code = false;
         {
@@ -3088,6 +3174,17 @@ impl WasmEngine {
         }
     }
 
+    /// Try getting a cached {NativeModule}, or get ownership for its creation.
+    /// Return {nullptr} if no {NativeModule} exists for these bytes. In this case,
+    /// a {nullopt} entry is added to let other threads know that a {NativeModule}
+    /// for these bytes is currently being created. The caller should eventually
+    /// call {UpdateNativeModuleCache} to update the entry and wake up other
+    /// threads. The {wire_bytes}' underlying array should be valid at least until
+    /// the call to {UpdateNativeModuleCache}.
+    /// The provided {CompileTimeImports} are considered part of the caching key,
+    /// because they change the generated code as well as the behavior of the
+    /// {imports()} function of any WasmModuleObjects we'll create for this
+    /// NativeModule later.
     pub unsafe fn MaybeGetNativeModule(
         this: *mut Self,
         wire_bytes: base_Vector_d161b<u8>,
@@ -3101,11 +3198,23 @@ impl WasmEngine {
             compile_imports,
         );
         let _native_module = rt::guard(&raw mut native_module);
-        native_module.__Cr_to_bool_const_8afed();
+        if native_module.__Cr_to_bool_const_8afed() {
+            // Create a marker in the trace.
+        }
         core::mem::forget(_native_module);
         native_module
     }
 
+    /// Replace the temporary {nullopt} with the new native module, or
+    /// erase it if any error occurred. Wake up blocked threads waiting for this
+    /// module.
+    /// To avoid a deadlock on the main thread between synchronous and streaming
+    /// compilation, two compilation jobs might compile the same native module at
+    /// the same time. In this case the first call to {UpdateNativeModuleCache}
+    /// will insert the native module in the cache, and the last call will receive
+    /// the existing entry from the cache.
+    /// Return the cached entry, or {native_module} if there was no previously
+    /// cached module.
     pub unsafe fn UpdateNativeModuleCache(
         this: *mut Self,
         has_error: bool,
@@ -3131,6 +3240,13 @@ impl WasmEngine {
         shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(&raw mut native_module)
     }
 
+    /// Register this prefix hash for a streaming compilation job.
+    /// If the hash is not in the cache yet, the function returns true and the
+    /// caller owns the compilation of this module.
+    /// Otherwise another compilation job is currently preparing or has already
+    /// prepared a module with the same prefix hash. The caller should wait until
+    /// the stream is finished and call {MaybeGetNativeModule} to either get the
+    /// module from the cache or get ownership for the compilation of these bytes.
     pub unsafe fn GetStreamingCompilationOwnership(
         this: *mut Self,
         prefix_hash: usize,
@@ -3145,9 +3261,14 @@ impl WasmEngine {
         ) {
             return true;
         }
+        // This is only a marker, not for tracing execution time. There should be a
+        // later "wasm.GetNativeModuleFromCache" event for trying to get the module
+        // from the cache.
         false
     }
 
+    /// Remove the prefix hash from the cache when compilation failed. If
+    /// compilation succeeded, {UpdateNativeModuleCache} should be called instead.
     pub unsafe fn StreamingCompilationFailed(
         this: *mut Self,
         prefix_hash: usize,
@@ -3171,6 +3292,9 @@ impl WasmEngine {
         let part_of_native_module = WasmEngine_FreeNativeModule_Lambda { native_module };
         let isolate = Isolate::TryGetCurrent();
         if !isolate.is_null() {
+            // Note: instead of failing, this CHECK could also crash if `isolate` was
+            // deallocated in the meantime (and hence is *not* the current isolate).
+            // TODO(clemensb): Add this check to `Isolate::TryGetCurrent()` directly.
             let _cmp = CmpEQImpl_ThreadId_ref_ThreadId_ref(Isolate::thread_id(isolate), ThreadId::Current());
             rt::check!(_cmp, V8_Fatal, c"isolate->thread_id() == base::ThreadId::Current()");
             DelayedCounterUpdates::Publish(NativeModule::counter_updates(native_module), isolate);
@@ -3194,6 +3318,8 @@ impl WasmEngine {
             // code within native modules that we are going to release (if a
             // CppGCManaged<wasm::NativeModule> object is no longer referenced).
             WasmCodeManager::FlushCodeLookupCache(GetWasmCodeManager(), isolate);
+            // {CodeToLogPerModule} keeps the NativeModule alive, so if it dies, there
+            // can not be any outstanding code to be logged.
             __hash_const_iterator_b415::op_inc(&raw mut begin_1);
         }
         // If there is a GC running which has references to code contained in the
@@ -3247,6 +3373,9 @@ impl WasmEngine_FreeNativeModule_Lambda {
 }
 
 impl WasmEngine {
+    /// Called by each Isolate to report its live code for a GC cycle. First
+    /// version reports an externally determined set of live code (might be empty),
+    /// second version gets live code from the execution stack of that isolate.
     pub unsafe fn ReportLiveCodeForGC(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -3385,6 +3514,8 @@ impl WasmEngine {
         Self::ReportLiveCodeForGC(this, isolate, &raw mut live_wasm_code);
     }
 
+    /// Add potentially dead code. The occurrence in the set of potentially dead
+    /// code counts as a reference, and is decremented on the next GC.
     pub unsafe fn AddPotentiallyDeadCode(this: *mut Self, code: *mut WasmCode) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         unordered_set_WasmCode_ptr::__Cr_insert_T_f4005(&raw mut (*this).potentially_dead_code_, &raw const code);
@@ -3430,6 +3561,7 @@ impl WasmEngine {
         }
     }
 
+    /// Allow tests to trigger a GC independently of adding potentially dead code.
     pub unsafe fn TriggerCodeGCForTesting(this: *mut Self) {
         if !(*v8_flags.p()).wasm_code_gc.to_bool() {
             return;
@@ -3439,6 +3571,7 @@ impl WasmEngine {
             PrintF(c"[wasm-gc] Wasm Code GC explicitly requested for testing:\n".as_ptr(), rt::va!());
         }
         if unordered_set_WasmCode_ptr::empty(&raw const (*this).potentially_dead_code_) {
+            // Let's not waste a GC sequence index when there is no code to free.
             if (*v8_flags.p()).trace_wasm_code_gc.to_bool() {
                 PrintF(c"[wasm-gc] But there is nothing to do.\n".as_ptr(), rt::va!());
             }
@@ -3610,6 +3743,8 @@ impl WasmEngine_GetOrCreateScript_Lambda {
 }
 
 impl WasmEngine {
+    /// Returns a barrier allowing background compile operations if valid and
+    /// preventing this object from being destroyed.
     pub unsafe fn GetBarrierForBackgroundCompile(
         this: *mut Self,
     ) -> shared_ptr<OperationsBarrier, *mut OperationsBarrier> {
@@ -3679,6 +3814,9 @@ impl WasmEngine {
         Self::PotentiallyFinishCurrentGC(this);
     }
 
+    /// Remove an isolate from the outstanding isolates of the current GC. Returns
+    /// true if the isolate was still outstanding, false otherwise. Hold {mutex_}
+    /// when calling this method.
     pub unsafe fn RemoveIsolateFromCurrentGC(this: *mut Self, isolate: *mut Isolate) -> bool {
         unordered_map_Isolate_ptr_a0ef::__Cr_erase_T_053dd(
             &raw mut (*(*this).current_gc_info_.op_arrow()).outstanding_isolates,
@@ -3686,6 +3824,8 @@ impl WasmEngine {
         ) != 0
     }
 
+    /// Finish a GC if there are no more outstanding isolates. Hold {mutex_} when
+    /// calling this method.
     pub unsafe fn PotentiallyFinishCurrentGC(this: *mut Self) {
         if (*v8_flags.p()).trace_wasm_code_gc.to_bool() {
             PrintF(
@@ -3780,6 +3920,8 @@ impl WasmEngine {
         }
     }
 
+    /// Returns an approximation of current off-heap memory used by this engine,
+    /// excluding code space.
     pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
         let mut result: usize = size_of::<Self>();
         result = result.wrapping_add(CanonicalTypeNamesProvider::EstimateCurrentMemoryConsumption(
@@ -3801,6 +3943,9 @@ impl WasmEngine {
             result = result.wrapping_add(ContentSize_55::<*mut WasmCode, __Cr_hash_1c9ed<*mut WasmCode>>(
                 &raw const (*this).potentially_dead_code_,
             ));
+            // TODO(14106): Do we care about {compilation_stats_}?
+            // TODO(14106): Do we care about {code_tracer_}?
+
             result = result.wrapping_add(ContentSize_46::<
                 *mut Isolate,
                 unique_ptr_IsolateInfo,
@@ -3881,6 +4026,7 @@ impl WasmEngine {
         result
     }
 
+    /// Print the current memory consumption estimate to standard output.
     pub unsafe fn PrintCurrentMemoryConsumptionEstimate(this: *const Self) {
         PrintF(
             c"Off-heap memory size of WasmEngine: %zu\n".as_ptr(),
@@ -3905,9 +4051,9 @@ impl WasmEngine {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalWasmState {
-    // Note: The order of fields is important here, as the WasmEngine's destructor
-    // must run first. It contains a barrier which ensures that background threads
-    // finished, and that has to happen before the WasmCodeManager gets destroyed.
+    /// Note: The order of fields is important here, as the WasmEngine's destructor
+    /// must run first. It contains a barrier which ensures that background threads
+    /// finished, and that has to happen before the WasmCodeManager gets destroyed.
     pub code_manager: WasmCodeManager,
     pub import_wrapper_cache: WasmImportWrapperCache,
     pub stack_wrapper_cache: WasmStackEntryWrapperCache,
@@ -3939,7 +4085,7 @@ pub static global_wasm_state: rt::Global<*mut GlobalWasmState> =
     rt::Global::new(std::ptr::null_mut::<GlobalWasmState>());
 
 impl WasmEngine {
-    // static
+    /// Call on process start and exit.
     pub unsafe fn InitializeOncePerProcess() {
         let p_1 = rt::operator_new(size_of::<GlobalWasmState>()) as *mut GlobalWasmState;
         *p_1 = rt::zeroed!(GlobalWasmState);
@@ -3948,7 +4094,6 @@ impl WasmEngine {
         WasmCodePointerTable::Initialize(GetProcessWideWasmCodePointerTable());
     }
 
-    // static
     pub unsafe fn GlobalTearDown() {
         // Note: This can be called multiple times in a row (see
         // test-api/InitializeAndDisposeMultiple). This is fine, as
@@ -3979,7 +4124,7 @@ pub unsafe fn GetCanonicalTypeNamesProvider() -> *mut CanonicalTypeNamesProvider
     &raw mut (**global_wasm_state.p()).type_names_provider
 }
 
-// {max_mem_pages} is declared in wasm-limits.h.
+/// {max_mem_pages} is declared in wasm-limits.h.
 pub unsafe fn max_mem32_pages() -> u32 {
     (kV8MaxWasmMemory32Pages as u32).min((*v8_flags.p()).wasm_max_mem_pages.value())
 }
@@ -3988,15 +4133,15 @@ pub unsafe fn max_mem64_pages() -> u32 {
     (kV8MaxWasmMemory64Pages as u32).min((*v8_flags.p()).wasm_max_mem_pages.value())
 }
 
-// {max_table_size} is declared in wasm-limits.h.
+/// {max_table_size} is declared in wasm-limits.h.
 pub unsafe fn max_table_size() -> u32 { (kV8MaxWasmTableSize as u32).min((*v8_flags.p()).wasm_max_table_size.value()) }
 
-// {max_table_init_entries} is declared in wasm-limits.h.
+/// {max_table_init_entries} is declared in wasm-limits.h.
 pub unsafe fn max_table_init_entries() -> u32 {
     (kV8MaxWasmTableInitEntries as u32).min((*v8_flags.p()).wasm_max_table_size.value())
 }
 
-// {max_module_size} is declared in wasm-limits.h.
+/// {max_module_size} is declared in wasm-limits.h.
 pub unsafe fn max_module_size() -> usize {
     // Clamp the value of --wasm-max-module-size between 16 and the maximum
     // that the implementation supports.
@@ -4085,26 +4230,26 @@ impl InstantiationResultResolver {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Native modules cached by their wire bytes and compile-time imports.
+/// Native modules cached by their wire bytes and compile-time imports.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeModuleCache {
-    // Each key points to the corresponding native module's wire bytes, so they
-    // should always be valid as long as the native module is alive.  When
-    // the native module dies, {FreeNativeModule} deletes the entry from the
-    // map, so that we do not leave any dangling key pointing to an expired
-    // weak_ptr. This also serves as a way to regularly clean up the map, which
-    // would otherwise accumulate expired entries.
-    // A {nullopt} value is inserted to indicate that this native module is
-    // currently being created in some thread, and that other threads should wait
-    // before trying to get it from the cache.
-    // By contrast, an expired {weak_ptr} indicates that the native module died
-    // and will soon be cleaned up from the cache.
+    /// Each key points to the corresponding native module's wire bytes, so they
+    /// should always be valid as long as the native module is alive.  When
+    /// the native module dies, {FreeNativeModule} deletes the entry from the
+    /// map, so that we do not leave any dangling key pointing to an expired
+    /// weak_ptr. This also serves as a way to regularly clean up the map, which
+    /// would otherwise accumulate expired entries.
+    /// A {nullopt} value is inserted to indicate that this native module is
+    /// currently being created in some thread, and that other threads should wait
+    /// before trying to get it from the cache.
+    /// By contrast, an expired {weak_ptr} indicates that the native module died
+    /// and will soon be cleaned up from the cache.
     pub map_: map_Key_20a9,
     pub mutex_: Mutex,
-    // This condition variable is used to synchronize threads compiling the same
-    // module. Only one thread will create the {NativeModule}. Other threads
-    // will wait on this variable until the first thread wakes them up.
+    /// This condition variable is used to synchronize threads compiling the same
+    /// module. Only one thread will create the {NativeModule}. Other threads
+    /// will wait on this variable until the first thread wakes them up.
     pub cache_cv_: ConditionVariable,
 }
 
@@ -4127,8 +4272,8 @@ impl NativeModuleCache {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeModuleCache_Key {
-    // Store the prefix hash as part of the key for faster lookup, and to
-    // quickly check existing prefixes for streaming compilation.
+    /// Store the prefix hash as part of the key for faster lookup, and to
+    /// quickly check existing prefixes for streaming compilation.
     pub prefix_hash: usize,
     pub enabled_features: WasmEnabledFeatures,
     pub compile_imports: CompileTimeImports,
@@ -4172,6 +4317,8 @@ impl NativeModuleCache_Key {
     #[inline]
     pub unsafe fn op_lt(this: *const Self, other: *const Self) -> bool {
         if (*this).prefix_hash != (*other).prefix_hash {
+            // Streaming keys have empty bytes, so we only check this invariant
+            // when both keys have full bytes.
             return (*this).prefix_hash < (*other).prefix_hash;
         }
         if (*this).bytes.size() != (*other).bytes.size() {
@@ -4198,43 +4345,45 @@ impl NativeModuleCache_Key {
     }
 }
 
-// The central data structure that represents an engine instance capable of
-// loading, instantiating, and executing Wasm code.
+/// The central data structure that represents an engine instance capable of
+/// loading, instantiating, and executing Wasm code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEngine {
     pub allocator_: TracingAccountingAllocator,
     pub next_compilation_id_: atomic_i32,
-    // Counter for number of times a deopt was executed.
+    /// Counter for number of times a deopt was executed.
     pub deopts_executed_: atomic_i32,
     pub type_canonicalizer_: TypeCanonicalizer,
     pub call_descriptors_: WasmCallDescriptors,
-    // This mutex protects all information which is mutated concurrently or
-    // fields that are initialized lazily on the first access.
+    /// This mutex protects all information which is mutated concurrently or
+    /// fields that are initialized lazily on the first access.
     pub mutex_: Mutex,
-    // We use an AsyncCompileJob as the key for itself so that we can delete the
-    // job from the map when it is finished.
+    //
+    // Protected by {mutex_}:
+    /// We use an AsyncCompileJob as the key for itself so that we can delete the
+    /// job from the map when it is finished.
     pub async_compile_jobs_: unordered_map_08be,
     pub compilation_stats_: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
     pub code_tracer_: unique_ptr_CodeTracer,
-    // Set of isolates which use this WasmEngine.
+    /// Set of isolates which use this WasmEngine.
     pub isolates_: unordered_map_Isolate_ptr_ab09,
-    // Set of native modules managed by this engine.
+    /// Set of native modules managed by this engine.
     pub native_modules_: unordered_map_NativeModule_ptr_9eca,
     pub operations_barrier_: shared_ptr<OperationsBarrier, *mut OperationsBarrier>,
-    // Store the number of isolates which have code logging enabled. This is then
-    // used for a fast-path to avoid taking the mutex and iterating Isolates.
+    /// Store the number of isolates which have code logging enabled. This is then
+    /// used for a fast-path to avoid taking the mutex and iterating Isolates.
     pub num_isolates_with_code_logging_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Size of code that became dead since the last GC. If this exceeds a certain
-    // threshold, a new GC is triggered.
+    /// Size of code that became dead since the last GC. If this exceeds a certain
+    /// threshold, a new GC is triggered.
     pub new_potentially_dead_code_size_: usize,
-    // Set of potentially dead code. This set holds one ref for each code object,
-    // until code is detected to be really dead. At that point, the ref count is
-    // decremented and code is removed from the set.
+    /// Set of potentially dead code. This set holds one ref for each code object,
+    /// until code is detected to be really dead. At that point, the ref count is
+    /// decremented and code is removed from the set.
     pub potentially_dead_code_: unordered_set_WasmCode_ptr,
     pub num_code_gcs_triggered_: i8,
-    // If an engine-wide GC is currently running, this pointer stores information
-    // about that.
+    /// If an engine-wide GC is currently running, this pointer stores information
+    /// about that.
     pub current_gc_info_: unique_ptr_CurrentGCInfo,
     pub native_module_cache_: NativeModuleCache,
 }
@@ -4251,7 +4400,7 @@ impl WasmEngine {
     #[inline]
     pub unsafe fn call_descriptors(this: *mut Self) -> *mut WasmCallDescriptors { &raw mut (*this).call_descriptors_ }
 
-    // Set the {had_nondeterminism_} flag.
+    /// Set the {had_nondeterminism_} flag.
     #[inline]
     pub unsafe fn set_had_nondeterminism() {
         __atomic_base_bool_0::store(
@@ -4261,8 +4410,8 @@ impl WasmEngine {
         );
     }
 
-    // Clear the {had_nondeterminism_} flag and return whether nondeterminism was
-    // detected before clearing.
+    /// Clear the {had_nondeterminism_} flag and return whether nondeterminism was
+    /// detected before clearing.
     #[inline]
     pub unsafe fn clear_nondeterminism() -> bool {
         __atomic_base_bool_0::exchange(

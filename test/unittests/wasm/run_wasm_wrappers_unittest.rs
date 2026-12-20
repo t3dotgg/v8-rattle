@@ -73,7 +73,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 impl WasmExportWrapperCache {
-    // static
+    /// Defined in test/unittests/wasm/run-wasm-wrappers-unittest.cc to not bloat
+    /// shipping binaries.
     pub unsafe fn CountWrappersForTesting(isolate: *mut Isolate) -> i32 {
         let mut num_wrappers: i32 = 0;
         let wrappers = Heap::js_to_wasm_wrappers(Isolate::heap(isolate));
@@ -111,7 +112,7 @@ impl WasmExportWrapperCache {
                     V8_Fatal,
                     c"value.IsWeak()"
                 );
-                let obj = value.base.GetHeapObjectAssumeWeak();
+                let obj = value.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
                 rt::check!(IsCode_Tagged_HeapObject(obj), V8_Fatal, c"IsCode(obj)");
                 let code = TrustedCast_Tagged_HeapObject::<Code>(obj, SourceLocation::CurrentIfDebug());
                 let _cmp = CmpEQImpl_CodeKind_CodeKind(code_kind::JS_TO_WASM_FUNCTION, Code::kind(code.op_arrow()));
@@ -287,6 +288,8 @@ impl RunWasmWrappersTest_WrapperBudget_Test {
                 ),
                 isolate,
             );
+            // Check that the generic-wrapper budget has initially a value of
+            // kGenericWrapperBudget.
             let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
                 Smi::ToInt(Cell::value(
                     WasmExportedFunctionData::wrapper_budget(
@@ -310,6 +313,7 @@ impl RunWasmWrappersTest_WrapperBudget_Test {
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                 42,
             );
+            // Check that the budget has now a value of (kGenericWrapperBudget - 1).
             let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
                 Smi::ToInt(Cell::value(
                     WasmExportedFunctionData::wrapper_budget(
@@ -478,6 +482,8 @@ impl RunWasmWrappersTest_WrapperReplacement_Test {
                 ),
                 isolate,
             );
+            // Check that the generic-wrapper budget has initially a value of
+            // kGenericWrapperBudget.
             let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
                 Smi::ToInt(Cell::value(
                     WasmExportedFunctionData::wrapper_budget(
@@ -531,6 +537,7 @@ impl RunWasmWrappersTest_WrapperReplacement_Test {
                             .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                         i,
                     );
+                    // Verify that the budget has now a value of (i - 1).
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(
                         Smi::ToInt(Cell::value(
                             WasmExportedFunctionData::wrapper_budget(
@@ -549,6 +556,7 @@ impl RunWasmWrappersTest_WrapperReplacement_Test {
                 main_export.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction,
                 IsolateForSandbox::new_Isolate(isolate),
             );
+            // Verify that the budget has been exhausted.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 Smi::ToInt(Cell::value(
                     WasmExportedFunctionData::wrapper_budget(
@@ -795,6 +803,7 @@ impl RunWasmWrappersTest_EagerWrapperReplacement_Test {
                 Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(1).base),
                 UPDATE_WRITE_BARRIER,
             );
+            // Verify that the generic-wrapper budgets for all functions are correct.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 Smi::ToInt(Cell::value(
                     WasmExportedFunctionData::wrapper_budget(
@@ -833,6 +842,7 @@ impl RunWasmWrappersTest_EagerWrapperReplacement_Test {
                 V8_Fatal,
                 c"Smi::ToInt(id_function_data->wrapper_budget()->value()) == kGenericWrapperBudget"
             );
+            // Verify that all functions are set to use the generic wrapper.
             rt::check!(
                 IsGeneric(JSFunction::code(
                     add_export.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction,
@@ -867,6 +877,7 @@ impl RunWasmWrappersTest_EagerWrapperReplacement_Test {
                         .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                     21,
                 );
+                // Verify that the generic-wrapper budgets for all functions are correct.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     Smi::ToInt(Cell::value(
                         WasmExportedFunctionData::wrapper_budget(
@@ -905,6 +916,8 @@ impl RunWasmWrappersTest_EagerWrapperReplacement_Test {
                     V8_Fatal,
                     c"Smi::ToInt(id_function_data->wrapper_budget()->value()) == kGenericWrapperBudget"
                 );
+                // Verify that the tier-up of the add function replaced the wrapper
+                // for both the add and the mult functions, but not the id function.
                 rt::check!(
                     IsSpecific(JSFunction::code(
                         add_export.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction,
@@ -940,6 +953,8 @@ impl RunWasmWrappersTest_EagerWrapperReplacement_Test {
                         .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                     42,
                 );
+                // Verify that mult's budget is still intact, which means that the call
+                // didn't go through the generic wrapper.
                 let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
                     Smi::ToInt(Cell::value(
                         WasmExportedFunctionData::wrapper_budget(
@@ -964,6 +979,8 @@ impl RunWasmWrappersTest_EagerWrapperReplacement_Test {
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                 6,
             );
+            // Verify that id's budget decreased by 1, which means that the call
+            // used the generic wrapper.
             let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
                 Smi::ToInt(Cell::value(
                     WasmExportedFunctionData::wrapper_budget(
@@ -1179,6 +1196,9 @@ impl RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test {
                 ),
                 isolate,
             );
+            // Verify that the generic-wrapper budget has initially a value of
+            // kGenericWrapperBudget and the wrapper to be used for calls to the
+            // indirect function is the generic one.
             rt::check!(
                 IsGeneric(JSFunction::code(
                     indirect_function.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSFunction,
@@ -1217,6 +1237,8 @@ impl RunWasmWrappersTest_WrapperReplacement_IndirectExport_Test {
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                 6,
             );
+            // Verify that the budget is now exhausted and the generic wrapper has been
+            // replaced by a specific one.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 Smi::ToInt(Cell::value(
                     WasmExportedFunctionData::wrapper_budget(
@@ -1375,10 +1397,12 @@ impl RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test {
                     __size_: 3,
                 },
             );
+            // Before compilation there should be no compiled wrappers.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, WasmExportWrapperCache::CountWrappersForTesting(isolate));
             rt::check!(_cmp, V8_Fatal, c"0 == WasmExportWrapperCache::CountWrappersForTesting(isolate)");
             // Compile the module.
             let instance = CompileModule(zone, isolate, builder);
+            // If the generic wrapper is disabled, this should have compiled a wrapper.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 if (*v8_flags.p()).wasm_generic_wrapper.to_bool() { 0 } else { 1 },
                 WasmExportWrapperCache::CountWrappersForTesting(isolate),
@@ -1411,6 +1435,7 @@ impl RunWasmWrappersTest_JSToWasmWrapperGarbageCollection_Test {
             );
             // Call the Wasm function.
             SmiCall(isolate, main_function, base_Vector_d161b::<DirectHandle<Object>>::new(), 1);
+            // There should be exactly one compiled wrapper now.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(1, WasmExportWrapperCache::CountWrappersForTesting(isolate));
             rt::check!(_cmp, V8_Fatal, c"1 == WasmExportWrapperCache::CountWrappersForTesting(isolate)");
         }

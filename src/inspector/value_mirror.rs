@@ -417,7 +417,7 @@ pub unsafe fn toProtocolValue_Local_Context_Local_Value_unique_ptr_Value_ptr(
     toProtocolValue_Local_Context_Local_Value_i32_unique_ptr_Value_(ret, context, value, kMaxProtocolDepth, result);
 }
 
-// WebAssembly memory is organized in pages of size 64KiB.
+/// WebAssembly memory is organized in pages of size 64KiB.
 pub const kWasmPageSize: usize = 64 * 1024;
 
 pub unsafe fn clientFor(context: Local<Context>) -> *mut V8InspectorClient {
@@ -674,12 +674,12 @@ pub unsafe fn getErrorProperty(
     )
 }
 
-// Build a description from an exception using the following pattern:
-//   * The first line is "<name || constructor name>: <message property>". We
-//     use the constructor name if the "name" property is "Error". Most custom
-//     Error subclasses don't overwrite the "name" property.
-//   * The rest is the content of the "stack" property but only with the actual
-//     stack trace part.
+/// Build a description from an exception using the following pattern:
+///   * The first line is "<name || constructor name>: <message property>". We
+///     use the constructor name if the "name" property is "Error". Most custom
+///     Error subclasses don't overwrite the "name" property.
+///   * The rest is the content of the "stack" property but only with the actual
+///     stack trace part.
 pub unsafe fn descriptionForError(ret: *mut String16, context: Local<Context>, object: Local<Object>) {
     let isolate = Isolate::GetCurrent();
     rt::local!(tryCatch, TryCatch);
@@ -1106,11 +1106,11 @@ pub unsafe fn descriptionForEntry(ret: *mut String16, context: Local<Context>, o
     }
 }
 
-// Inspector clients can modify the "key" and "value" of entry wrappers, so
-// they might form a cycle, either directly or indirectly (e.g. via properties
-// of other objects). To avoid unbounded recursion between
-// descriptionForEntry() and ValueMirror::create(), break cycles by describing
-// already-active entry wrappers like regular objects instead.
+/// Inspector clients can modify the "key" and "value" of entry wrappers, so
+/// they might form a cycle, either directly or indirectly (e.g. via properties
+/// of other objects). To avoid unbounded recursion between
+/// descriptionForEntry() and ValueMirror::create(), break cycles by describing
+/// already-active entry wrappers like regular objects instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct descriptionForEntry_ActiveEntry {
@@ -3090,33 +3090,33 @@ pub unsafe fn getInternalPropertiesForPreview(
         || Value::IsSymbolObject(Local::<Object>::op_arrow(&raw const object) as *const Value)
         || Value::IsBigIntObject(Local::<Object>::op_arrow(&raw const object) as *const Value)
     {
-        vector_String16::__Cr_emplace_back_i8_array_ref_1088_405fd::<19>(
+        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<19>(
             &raw mut allowlist,
             c"[[PrimitiveValue]]".as_ptr() as *const [i8; 19],
         );
     } else if Value::IsPromise(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        vector_String16::__Cr_emplace_back_i8_array_ref_1088_405fd::<17>(
+        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<17>(
             &raw mut allowlist,
             c"[[PromiseState]]".as_ptr() as *const [i8; 17],
         );
-        vector_String16::__Cr_emplace_back_i8_array_ref_1088_405fd::<18>(
+        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<18>(
             &raw mut allowlist,
             c"[[PromiseResult]]".as_ptr() as *const [i8; 18],
         );
     } else if Value::IsGeneratorObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        vector_String16::__Cr_emplace_back_i8_array_ref_1088_405fd::<19>(
+        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<19>(
             &raw mut allowlist,
             c"[[GeneratorState]]".as_ptr() as *const [i8; 19],
         );
     } else if Value::IsWeakRef(Local::<Object>::op_arrow(&raw const object) as *const Value) {
-        vector_String16::__Cr_emplace_back_i8_array_ref_1088_405fd::<18>(
+        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<18>(
             &raw mut allowlist,
             c"[[WeakRefTarget]]".as_ptr() as *const [i8; 18],
         );
     } else if Value::IsModuleNamespaceObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
         // Having it in the preview lets the front-end tell an unevaluated namespace
         // from an evaluated one without a second round trip.
-        vector_String16::__Cr_emplace_back_i8_array_ref_1088_405fd::<17>(
+        vector_String16::__Cr_emplace_back_i8_array_ref_1091_405fd::<17>(
             &raw mut allowlist,
             c"[[ModuleStatus]]".as_ptr() as *const [i8; 17],
         );
@@ -3152,7 +3152,7 @@ pub unsafe fn getPrivatePropertiesForPreview(
     privateProperties: *mut vector_unique_ptr_PropertyPreview,
 ) {
     rt::local!(mirrors, vector_PrivatePropertyMirror);
-    ValueMirror::getPrivateProperties(mirrors, context, object, false);
+    ValueMirror::getPrivateProperties(mirrors, context, object, /* accessPropertiesOnly */ false);
     let _mirrors = rt::guard(mirrors);
     for mirror in
         rt::each(vector_PrivatePropertyMirror::begin(mirrors).__i_, vector_PrivatePropertyMirror::end(mirrors).__i_)
@@ -3196,7 +3196,7 @@ pub unsafe fn getPrivatePropertiesForPreview(
             return;
         }
         *nameLimit = (*nameLimit).wrapping_sub(1);
-        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1088_e9251(privateProperties, &raw mut propertyPreview);
+        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1091_e9251(privateProperties, &raw mut propertyPreview);
     }
 }
 
@@ -3408,6 +3408,7 @@ impl ObjectMirror {
         indexLimit: *mut i32,
         result: *mut unique_ptr_ObjectPreview,
     ) {
+        // forEntry
         Self::buildObjectPreviewInternal(this, context, false, generatePreviewForTable, nameLimit, indexLimit, result);
     }
 
@@ -3419,6 +3420,8 @@ impl ObjectMirror {
         indexLimit: *mut i32,
         result: *mut unique_ptr_ObjectPreview,
     ) {
+        // forEntry
+        // generatePreviewForTable
         Self::buildObjectPreviewInternal(this, context, true, false, nameLimit, indexLimit, result);
     }
 
@@ -3548,7 +3551,7 @@ impl ObjectMirror {
                         &raw mut propertyPreview,
                     );
                     if propertyPreview.to_bool() {
-                        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1088_e9251(
+                        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1091_e9251(
                             properties.op_arrow(),
                             &raw mut propertyPreview,
                         );
@@ -3629,7 +3632,7 @@ impl ObjectMirror {
                                 unique_ptr_ObjectPreview::new(&raw mut valuePreview),
                             );
                         }
-                        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1088_e9251(
+                        vector_unique_ptr_PropertyPreview::__Cr_emplace_back_T_1091_e9251(
                             properties.op_arrow(),
                             &raw mut preview,
                         );
@@ -3698,7 +3701,7 @@ impl ObjectMirror {
                                 unique_ptr_ObjectPreview::new(&raw mut keyPreview),
                             );
                         }
-                        vector_unique_ptr_EntryPreview::__Cr_emplace_back_T_1088_e9251(
+                        vector_unique_ptr_EntryPreview::__Cr_emplace_back_T_1091_e9251(
                             entriesPreview.op_arrow(),
                             &raw mut entryPreview,
                         );
@@ -4004,7 +4007,6 @@ pub unsafe fn doesAttributeHaveObservableSideEffectOnGet(
 impl ValueMirror {
     pub unsafe fn dtor(this: *mut Self) { (*this).vptr = &raw const ValueMirror_VTABLE.0.0.slots as *const rt::Table; }
 
-    // static
     pub unsafe fn getProperties(
         context: Local<Context>,
         mut object: Local<Object>,
@@ -4315,7 +4317,6 @@ impl ValueMirror {
         true
     }
 
-    // static
     pub unsafe fn getInternalProperties(
         context: Local<Context>,
         object: Local<Object>,
@@ -4442,7 +4443,6 @@ impl ValueMirror {
         }
     }
 
-    // static
     pub unsafe fn getPrivateProperties(
         ret: *mut vector_PrivatePropertyMirror,
         context: Local<Context>,

@@ -32,8 +32,8 @@ use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{GCedWithInlinedArray, SimpleGCed};
 
-// Provides constexpr c-string storage for a name of fixed |Size| characters.
-// Automatically appends terminating 0 byte.
+/// Provides constexpr c-string storage for a name of fixed |Size| characters.
+/// Automatically appends terminating 0 byte.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameBuffer<const Size: usize, const N: usize> {
@@ -193,8 +193,8 @@ pub unsafe fn GetTypename_V8Console() -> *const i8 {
     &raw const (*GetTypename_V8Console_buffer.p()).name as *const i8
 }
 
-// NameBuffer is an indirection that is needed to make sure that only a
-// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
+/// NameBuffer is an indirection that is needed to make sure that only a
+/// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
 pub static GetTypename_GCedBuffer_buffer: rt::Const<NameBuffer<47, 48>> =
     rt::Const::new(NameBuffer::<47, 48> { name: rt::chars(b"v8::internal::(anonymous namespace)::GCedBuffer") });
 
@@ -238,8 +238,8 @@ pub struct NameTraitBase {
     pub _empty: u8,
 }
 
-// Trait that specifies how the garbage collector retrieves the name for a
-// given object.
+/// Trait that specifies how the garbage collector retrieves the name for a
+/// given object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameTrait<T> {

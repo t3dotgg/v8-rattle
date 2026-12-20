@@ -493,6 +493,7 @@ pub unsafe fn TestHandles() {
         let _env = rt::guard(env);
         LocalContext::local(env)
     };
+    // Local context should still be live.
     rt::check!(!local_env.base.base.IsEmpty(), V8_Fatal, c"!local_env.IsEmpty()");
     Context::Enter(Local::<Context>::op_arrow(&raw const local_env));
     let undef = Undefined(CcTest::isolate());
@@ -810,6 +811,7 @@ pub unsafe fn TestReceiverSignature() {
             Local::<ObjectTemplate>::op_arrow(&raw const direct_instance_templ),
             LocalContext::local(env),
         )));
+    // Setup global variables.
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"Fun".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const fun), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"Fun\"), fun->GetFunction(env.local()).ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"UnrelFun".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const unrel_fun), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"UnrelFun\"), unrel_fun->GetFunction(env.local()).ToLocalChecked()) .FromJust()");
     rt::check!(
@@ -855,7 +857,7 @@ pub unsafe fn TestReceiverSignature() {
     ];
     let bad_signature_start_offset: u32 = 3;
     let mut i: u32 = 0;
-    while (i as usize) < size_of::<[i8; 7]>() {
+    while (i as usize) < rt::len(&raw const test_objects) {
         {
             rt::local!(source, __Cr_array_b7f31<i8, 200>);
             SNPrintF(
@@ -912,6 +914,7 @@ pub unsafe fn DoNothingCallback(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
 }
 
+/// Regression test for issue chromium:1188563.
 pub unsafe fn TestRegress1188563() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(env, LocalContext);
@@ -986,6 +989,7 @@ pub unsafe fn TestRegress1188563() {
             Local::<ObjectTemplate>::op_arrow(&raw const instance_templ),
             LocalContext::local(env),
         )));
+    // Setup global variables.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
@@ -1740,7 +1744,7 @@ impl TestOneByteResource {
     pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
 }
 
-// Runs memory-reducing GCs and finishes the sweeping of the unified heap.
+/// Runs memory-reducing GCs and finishes the sweeping of the unified heap.
 pub unsafe fn InvokeMajorGCsAndFinishSweeping(heap: *mut Heap) {
     InvokeMemoryReducingMajorGCs(heap);
     Heap::EnsureSweepingCompleted(
@@ -2145,6 +2149,7 @@ pub unsafe fn TestMakingExternalStringConditions() {
         c"!local_string->IsOneByte()"
     );
     if !FlagValues::single_generation.to_bool() {
+        // We should refuse to externalize new space strings.
         rt::check!(
             !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const local_string), String_::TWO_BYTE_ENCODING),
             V8_Fatal,
@@ -2152,16 +2157,22 @@ pub unsafe fn TestMakingExternalStringConditions() {
         );
         EmptyNewSpaceUsingGC(CcTest::heap());
     }
+    // Old space strings should be accepted.
     rt::check!(
         String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const local_string), String_::TWO_BYTE_ENCODING),
         V8_Fatal,
         c"local_string->CanMakeExternal(String::Encoding::TWO_BYTE_ENCODING)"
     );
+    // Tiny strings are in-place externalizable when external pointers are stored
+    // in the ExternalPointerTable (COMPRESS_POINTERS_BOOL) or when tagged size
+    // equals system pointer size, so kExternalPointerSlotSize == kTaggedSize in
+    // all configurations.
     rt::check!(
         String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const tiny_local_string), String_::TWO_BYTE_ENCODING),
         V8_Fatal,
         c"tiny_local_string->CanMakeExternal(String::Encoding::TWO_BYTE_ENCODING)"
     );
+    // Change of representation is not allowed.
     rt::check!(
         !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const local_string), String_::ONE_BYTE_ENCODING),
         V8_Fatal,
@@ -2211,12 +2222,15 @@ pub unsafe fn TestMakingExternalOneByteStringConditions() {
         V8_Fatal,
         c"local_string->IsOneByte()"
     );
+    // Single-character strings should not be externalized because they
+    // are always in the RO-space.
     rt::check!(
         !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const tiny_local_string), String_::ONE_BYTE_ENCODING),
         V8_Fatal,
         c"!tiny_local_string->CanMakeExternal(String::Encoding::ONE_BYTE_ENCODING)"
     );
     if !FlagValues::single_generation.to_bool() {
+        // We should refuse to externalize new space strings.
         rt::check!(
             !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const local_string), String_::ONE_BYTE_ENCODING),
             V8_Fatal,
@@ -2233,11 +2247,13 @@ pub unsafe fn TestMakingExternalOneByteStringConditions() {
             c"!tiny_local_string->CanMakeExternal( String::Encoding::ONE_BYTE_ENCODING)"
         );
     }
+    // Old space strings should be accepted.
     rt::check!(
         String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const local_string), String_::ONE_BYTE_ENCODING),
         V8_Fatal,
         c"local_string->CanMakeExternal(String::Encoding::ONE_BYTE_ENCODING)"
     );
+    // Change of representation is not allowed.
     rt::check!(
         !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const local_string), String_::TWO_BYTE_ENCODING),
         V8_Fatal,
@@ -2262,7 +2278,7 @@ pub unsafe fn start_register_test_MakingExternalOneByteStringConditions() {
 }
 
 pub unsafe fn TestMakingExternalUnalignedOneByteString() {
-    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -3738,14 +3754,14 @@ pub unsafe fn start_register_test_SimpleCallbackWithProfiler() {
     rt::at_exit!(register_test_SimpleCallbackWithProfiler.p());
 }
 
-// constant return values
+/// constant return values
 pub static fast_return_value_int32: rt::Global<i32> = rt::Global::new(471);
 
 pub static fast_return_value_uint32: rt::Global<u32> = rt::Global::new(571);
 
 pub const kFastReturnValueDouble: f64 = 2.7;
 
-// variable return values
+/// variable return values
 pub static fast_return_value_bool: rt::Global<bool> = rt::Global::new(false);
 
 pub type ReturnValueOddball = u32;
@@ -3757,8 +3773,8 @@ pub static fast_return_value_void: rt::Global<ReturnValueOddball> = rt::Global::
 
 pub static fast_return_value_object_is_empty: rt::Global<bool> = rt::Global::new(false);
 
-// Helper function to avoid compiler error: insufficient contextual information
-// to determine type when applying FUNCTION_ADDR to a template function.
+/// Helper function to avoid compiler error: insufficient contextual information
+/// to determine type when applying FUNCTION_ADDR to a template function.
 pub unsafe fn address_of(callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>) -> usize {
     rt::fn_address(callback)
 }
@@ -4190,7 +4206,7 @@ pub unsafe fn TestFastReturnValues() {
     // check int32_t and uint32_t
     let mut int_values: [i32; 5] = [0, 234, -723, Smi::kMinValue, Smi::kMaxValue];
     let mut i: usize = 0;
-    while i < size_of::<[i8; 5]>() {
+    while i < rt::len(&raw const int_values) {
         let mut modifier: i32 = -1;
         while modifier <= 1 {
             let int_value = AddWithWraparound_i32(*(&raw mut int_values as *mut i32).add(i), modifier);
@@ -4247,7 +4263,7 @@ pub unsafe fn TestFastReturnValues() {
     // check oddballs
     let mut oddballs: [ReturnValueOddball; 3] = [kNullReturnValue, kUndefinedReturnValue, kEmptyStringReturnValue];
     let mut i: usize = 0;
-    while i < size_of::<[i8; 3]>() {
+    while i < rt::len(&raw const oddballs) {
         *fast_return_value_void.p() = *(&raw mut oddballs as *mut ReturnValueOddball).add(i);
         value = TestFastReturnValues_void();
         match *fast_return_value_void.p() {
@@ -4455,8 +4471,8 @@ pub unsafe fn start_register_test_FunctionTemplateSetLength() {
 
 pub static expected_ptr: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kTestPtrTag: u16 = 16;
 
 pub unsafe fn callback(args: *const FunctionCallbackInfo<Value>) {
@@ -4671,6 +4687,7 @@ pub unsafe fn TestFindInstanceInPrototypeChain() {
         V8_Fatal,
         c"other_instance->Set(env.local(), v8_str(\"__proto__\"), derived_instance2) .FromJust()"
     );
+    // base_instance is only an instance of base.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
             Local::<Object>::op_arrow(&raw const base_instance) as *const Value,
@@ -4699,6 +4716,7 @@ pub unsafe fn TestFindInstanceInPrototypeChain() {
         V8_Fatal,
         c"base_instance->FindInstanceInPrototypeChain(other).IsEmpty()"
     );
+    // derived_instance is an instance of base and derived.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
             Local::<Object>::op_arrow(&raw const derived_instance) as *const Value,
@@ -4731,6 +4749,11 @@ pub unsafe fn TestFindInstanceInPrototypeChain() {
         V8_Fatal,
         c"derived_instance->FindInstanceInPrototypeChain(other).IsEmpty()"
     );
+    // other_instance is an instance of other and its immediate
+    // prototype derived_instance2 is an instance of base and derived.
+    // Note, derived_instance is an instance of base and derived too,
+    // but it comes after derived_instance2 in the prototype chain of
+    // other_instance.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
             Local::<Object>::op_arrow(&raw const derived_instance2) as *const Value,
@@ -5134,6 +5157,7 @@ pub unsafe fn TestOutOfSignedRangeUnsignedInteger() {
     let isolate = CcTest::isolate();
     let INT32_MAX_AS_UINT: u32 = (1 << 31) - 1;
     let value = INT32_MAX_AS_UINT.wrapping_add(1);
+    // No overflow.
     rt::check!(value > INT32_MAX_AS_UINT, V8_Fatal, c"value > INT32_MAX_AS_UINT");
     let value_obj = Integer::NewFromUnsigned(isolate, value);
     let _cmp = CmpEQImpl_isize_isize(value as isize, Integer::Value(Local::<Integer>::op_arrow(&raw const value_obj)));
@@ -5712,6 +5736,7 @@ pub unsafe fn TestBigIntObject() {
         V8_Fatal,
         c"new_unboxed_bigint->IsBigInt()"
     );
+    // Test functionality inherited from v8::Value.
     rt::check!(
         Value::BooleanValue(Local::<Value>::op_arrow(&raw const unboxed_bigint), isolate),
         V8_Fatal,
@@ -5727,6 +5752,7 @@ pub unsafe fn TestBigIntObject() {
         CmpEQImpl_string_view_ref_const_i8_ptr(String__Utf8Value::as_view(t_1.live()), c"42".as_ptr())
     };
     rt::check!(_cmp, V8_Fatal, c"v8::String::Utf8Value(isolate, string).as_view() == \"42\"");
+    // IntegerValue throws.
     rt::check!(
         Value::IntegerValue(Local::<Value>::op_arrow(&raw const unboxed_bigint), context).v8_IsNothing_const_179c1(),
         V8_Fatal,
@@ -7018,13 +7044,16 @@ pub unsafe fn GetRino(name: Local<Name>, info: *const PropertyCallbackInfo<Value
 pub unsafe fn GetRino_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) { GetRino(rt::same_bytes(p0), p1) }
 
 pub type ObjectInstantiationMode = u32;
+/// Create object using ObjectTemplate::NewInstance.
 pub const ObjectTemplate_NewInstance: ObjectInstantiationMode = 0;
+/// Create object using FunctionTemplate::NewInstance on constructor.
 pub const Constructor_GetFunction_NewInstance: ObjectInstantiationMode = 1;
+/// Create object using new operator on constructor.
 pub const Constructor_GetFunction_New: ObjectInstantiationMode = 2;
 
-// Test object instance creation using a function template with an instance
-// template inherited from another function template with accessors and data
-// properties in prototype template.
+/// Test object instance creation using a function template with an instance
+/// template inherited from another function template with accessors and data
+/// properties in prototype template.
 pub unsafe fn TestObjectTemplateInheritedWithPrototype(mode: ObjectInstantiationMode) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -7356,8 +7385,8 @@ pub unsafe fn start_register_test_TestObjectTemplateInheritedWithAccessorsInProt
     rt::at_exit!(register_test_TestObjectTemplateInheritedWithAccessorsInPrototype3.p());
 }
 
-// Test object instance creation using a function template without an instance
-// template inherited from another function template.
+/// Test object instance creation using a function template without an instance
+/// template inherited from another function template.
 pub unsafe fn TestObjectTemplateInheritedWithoutInstanceTemplate(mode: ObjectInstantiationMode) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -8276,6 +8305,7 @@ pub unsafe fn TestDescriptorInheritance() {
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"s".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const super_), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"s\"), super->GetFunction(env.local()).ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"base1".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const base1), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"base1\"), base1->GetFunction(env.local()).ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"base2".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const base2), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"base2\"), base2->GetFunction(env.local()).ToLocalChecked()) .FromJust()");
+    // Checks right __proto__ chain.
     rt::check!(
         Value::BooleanValue(
             Local::<Value>::op_arrow(&CompileRun(c"base1.prototype.__proto__ == s.prototype".as_ptr())),
@@ -8303,6 +8333,7 @@ pub unsafe fn TestDescriptorInheritance() {
         V8_Fatal,
         c"v8_compile(\"s.prototype.PI == 3.14\") ->Run(env.local()) .ToLocalChecked() ->BooleanValue(isolate)"
     );
+    // Instance accessor should not be visible on function object or its prototype
     rt::check!(
         Value::BooleanValue(Local::<Value>::op_arrow(&CompileRun(c"s.knurd == undefined".as_ptr())), isolate),
         V8_Fatal,
@@ -8391,6 +8422,7 @@ pub unsafe fn TestDescriptorInheritance() {
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"10.1 == CompileRun(\"obj2.v2\")->NumberValue(env.local()).FromJust()");
+    // base1 and base2 cannot cross reference to each's prototype
     rt::check!(
         Value::IsUndefined(Local::<Value>::op_arrow(&CompileRun(c"obj.v2".as_ptr()))),
         V8_Fatal,
@@ -8819,6 +8851,8 @@ pub unsafe fn start_register_test_DescriptorInheritance2() {
     rt::at_exit!(register_test_DescriptorInheritance2.p());
 }
 
+// Helper functions for Interceptor/Accessor interaction tests
+
 pub unsafe fn SimpleAccessorGetter(name: Local<String_>, info: *const PropertyCallbackInfo<Value>) {
     rt::check!(
         ValidateCallbackInfo_Value_PropertyCallbackInfo_Value_ref(info),
@@ -9120,6 +9154,7 @@ pub unsafe fn start_call_recursively_script_global() {
     rt::at_exit!(call_recursively_script_global.p());
 }
 
+/// near maximum
 pub const kTargetRecursionDepth: i32 = 100;
 
 pub unsafe fn CallScriptRecursivelyCall(args: *const FunctionCallbackInfo<Value>) {
@@ -9334,6 +9369,8 @@ pub unsafe fn start_register_test_DeepCrossLanguageRecursion() {
 }
 
 pub unsafe fn ThrowingPropertyHandlerGet(key: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    // Since this interceptor is used on "with" objects, the runtime will look up
+    // @@unscopables.  Punt.
     rt::check!(
         ValidateCallbackInfo_Value_PropertyCallbackInfo_Value_ref(info),
         V8_Fatal,
@@ -9531,6 +9568,8 @@ pub unsafe fn OnInternalFieldCheck(location: *const i8, message: *const i8) {
     )
 }
 
+/// The fatal error handler would call exit() so this should not be run in
+/// parallel.
 pub unsafe fn TestInternalDataFields() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -9808,7 +9847,7 @@ pub unsafe fn TestInternalFieldsSubclassing() {
             kMaxNofProperties.wrapping_mul(2),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 15]>() {
+        while i < rt::len(&raw const sizes) {
             {
                 let nof_properties = *(&raw mut sizes as *mut i32).add(i);
                 let in_object_only = nof_properties <= kMaxNofProperties;
@@ -9973,7 +10012,7 @@ pub unsafe fn TestInternalFieldsOfRegularObjects() {
     let mut sources: [*const i8; 3] =
         [c"new Object()".as_ptr(), c"{ a: 'a property' }".as_ptr(), c"arguments".as_ptr()];
     let mut i: usize = 0;
-    while i < size_of::<[i8; 3]>() {
+    while i < rt::len(&raw const sources) {
         {
             rt::local!(source, __Cr_array_b7f31<i8, 128>);
             SNPrintF(
@@ -10579,6 +10618,9 @@ pub unsafe fn TestEmbedderDataAlignedPointersViaDetachedGlobal() {
         c"stack_allocated == obj->GetAlignedPointerFromEmbedderDataInCreationContext( isolate, 1, kTestTypeTagA)"
     );
     Context::DetachGlobal(LocalContext::op_arrow(env));
+    // In case the global object is detached the embedder data can be read
+    // directly from current native context as long as its global object IS the
+    // detached global object.
     let _cmp = base_CmpEQImpl_T_T_424_1ec8d::<i32, rt::c_void>(
         stack_allocated as *mut i32,
         Object::GetAlignedPointerFromEmbedderDataInCreationContext_Isolate_ptr_i32_u16(
@@ -10653,6 +10695,9 @@ pub unsafe fn TestEmbedderDataAlignedPointersViaDetachedGlobalV2() {
         c"stack_allocated == obj->GetAlignedPointerFromEmbedderDataInCreationContext( isolate, 1, kTestTypeTagA)"
     );
     Context::DetachGlobal(LocalContext::op_arrow(env));
+    // In case the global object is detached the embedder data can be read
+    // directly from current native context as long as its global object IS the
+    // detached global object.
     let _cmp = base_CmpEQImpl_T_T_424_1ec8d::<i32, rt::c_void>(
         stack_allocated as *mut i32,
         Object::GetAlignedPointerFromEmbedderDataInCreationContext_Isolate_ptr_i32_u16(
@@ -10839,10 +10884,16 @@ pub unsafe fn TestIdentityHash() {
         base_CmpEQImpl_i32_T_443_64a3b(hash, Value::GetHash(Local::<Object>::op_arrow(&raw const obj) as *mut Value));
     rt::check!(_cmp, V8_Fatal, c"hash == obj->GetHash()");
     let hash2 = Object::GetIdentityHash(Local::<Object>::op_arrow(&Object::New(isolate)));
+    // Since the identity hash is essentially a random number two consecutive
+    // objects should not be assigned the same hash code. If the test below fails
+    // the random number generator should be evaluated.
     let _cmp = CmpNEImpl_i32_i32(hash, hash2);
     rt::check!(_cmp, V8_Fatal, c"hash != hash2");
     InvokeMajorGC(CcTest::heap());
     let hash3 = Object::GetIdentityHash(Local::<Object>::op_arrow(&Object::New(isolate)));
+    // Make sure that the identity hash is not based on the initial address of
+    // the object alone. If the test below fails the random number generator
+    // should be evaluated.
     let _cmp = CmpNEImpl_i32_i32(hash, hash3);
     rt::check!(_cmp, V8_Fatal, c"hash != hash3");
     let hash4 = Object::GetIdentityHash(Local::<Object>::op_arrow(&raw const obj));
@@ -11086,6 +11137,7 @@ pub unsafe fn TestSymbolProperties() {
     let sym3 = Symbol::New(isolate, v8_str(c"sym3".as_ptr()));
     let sym4 = Symbol::New(isolate, v8_str(c"native".as_ptr()));
     InvokeMajorGC(CcTest::heap());
+    // Check basic symbol functionality.
     rt::check!(
         Value::IsSymbol(Local::<Symbol>::op_arrow(&raw const sym1) as *const Value),
         V8_Fatal,
@@ -11253,6 +11305,7 @@ pub unsafe fn TestSymbolProperties() {
         V8_Fatal,
         c"v8::SymbolObject::Cast(*sym_obj) ->ValueOf() ->Equals(env.local(), sym2) .FromJust()"
     );
+    // Make sure delete of a non-existent symbol property works.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Delete_Local_Value(
             Local::<Object>::op_arrow(&raw const obj),
@@ -11496,6 +11549,8 @@ pub unsafe fn TestSymbolProperties() {
         V8_Fatal,
         c"obj->Delete(env.local(), v8_str(\"accessor_native\")).FromJust()"
     );
+    // Add another property and delete it afterwards to force the object in
+    // slow case.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&raw const obj),
@@ -11976,6 +12031,8 @@ pub unsafe fn TestPrivatePropertiesOnProxies() {
     );
     rt::check!(_cmp, V8_Fatal, c"num_props + 1 == proxy->GetPropertyNames(env.local()).ToLocalChecked()->Length()");
     InvokeMajorGC(CcTest::heap());
+    // Add another property and delete it afterwards to force the object in
+    // slow case.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
             Local::<Proxy>::op_arrow(&raw const proxy) as *mut Object,
@@ -12310,6 +12367,8 @@ pub unsafe fn TestPrivateProperties() {
     );
     rt::check!(_cmp, V8_Fatal, c"num_props + 1 == obj->GetPropertyNames(env.local()).ToLocalChecked()->Length()");
     InvokeMajorGC(CcTest::heap());
+    // Add another property and delete it afterwards to force the object in
+    // slow case.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
             Local::<Object>::op_arrow(&raw const obj),
@@ -12878,6 +12937,7 @@ pub unsafe fn TestHiddenProperties() {
         c"2002 == obj->GetPrivate(env.local(), key) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
     );
     InvokeMajorGC(CcTest::heap());
+    // Make sure we do not find the hidden property.
     rt::check!(
         !Maybe::<bool>::v8_FromJust_d919d(&mut Object::Has_Local_Value(
             Local::<Object>::op_arrow(&raw const obj),
@@ -12973,6 +13033,8 @@ pub unsafe fn TestHiddenProperties() {
         c"2003 == obj->Get(env.local(), empty) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
     );
     InvokeMajorGC(CcTest::heap());
+    // Add another property and delete it afterwards to force the object in
+    // slow case.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&raw const obj),
@@ -13134,6 +13196,9 @@ pub unsafe fn TestRegress97784() {
         V8_Fatal,
         c"!obj->HasPrivate(env.local(), key).FromJust()"
     );
+    // Make sure that the getter and setter from Object.prototype is not invoked.
+    // If it did we would have full access to the hidden properties in
+    // the accessor.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
             Local::<Object>::op_arrow(&raw const obj),
@@ -13932,6 +13997,9 @@ pub unsafe fn start_register_test_TwoPassPhantomCallbacksNestedGc() {
     rt::at_exit!(register_test_TwoPassPhantomCallbacksNestedGc.p());
 }
 
+/// The string creation API methods forbid executing JS code while they are
+/// on the stack. Make sure that when such a string creation triggers GC,
+/// the second pass callback can still execute JS as per its API contract.
 pub unsafe fn TestTwoPassPhantomCallbacksTriggeredByStringAlloc() {
     let isolate = CcTest::isolate();
     rt::local!(metadata, GCCallbackMetadata);
@@ -14576,15 +14644,15 @@ pub unsafe fn TestVectorOfGlobals() {
     rt::check!(_cmp, V8_Fatal, c"0 == static_cast<int>(vector.size())");
     vector_Global_Object::__Cr_reserve_usize_42afa(&raw mut vector, 3);
     rt::check!(vector_Global_Object::empty(&raw const vector), V8_Fatal, c"vector.empty()");
-    vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1088(&raw mut vector, &raw mut isolate, &raw mut obj1);
-    vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1088(&raw mut vector, &raw mut isolate, &raw mut obj2);
-    vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1088(&raw mut vector, &raw mut isolate, &raw mut obj1);
+    vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1091(&raw mut vector, &raw mut isolate, &raw mut obj1);
+    vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1091(&raw mut vector, &raw mut isolate, &raw mut obj2);
+    vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1091(&raw mut vector, &raw mut isolate, &raw mut obj1);
     {
         rt::temp!(t_1, Global<Object>);
         Global::<Object>::Pass(t_1.p(), &raw mut obj3);
         vector_Global_Object::emplace_back_Global_Object(&raw mut vector, t_1.live());
     }
-    vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1088(&raw mut vector, &raw mut isolate, &raw mut obj1);
+    vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1091(&raw mut vector, &raw mut isolate, &raw mut obj1);
     rt::check!(!vector_Global_Object::empty(&raw const vector), V8_Fatal, c"!vector.empty()");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(5, vector_Global_Object::size(&raw const vector) as i32);
     rt::check!(_cmp, V8_Fatal, c"5 == static_cast<int>(vector.size())");
@@ -14782,6 +14850,7 @@ pub unsafe fn start_register_test_HandleEquality() {
 
 pub unsafe fn TestHandleEqualityPrimitives() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
+    // Local::operator== works like strict equality except for primitives.
     let _cmp = base_CmpNEImpl_T_T_425_82545::<String_>(&v8_str(c"str".as_ptr()), &v8_str(c"str".as_ptr()));
     rt::check!(_cmp, V8_Fatal, c"v8_str(\"str\") != v8_str(\"str\")");
     let _cmp = base_CmpNEImpl_T_T_425_82545::<Number>(
@@ -15491,10 +15560,10 @@ pub unsafe fn start_register_test_MessageHandler5() {
     rt::at_exit!(register_test_MessageHandler5.p());
 }
 
-// Verifies that after throwing an exception the message object is set up in
-// some particular way by calling the supplied |tester| function. The tests that
-// use this purposely test only a single getter as the getter updates the cached
-// state of the object which could affect the results of other functions.
+/// Verifies that after throwing an exception the message object is set up in
+/// some particular way by calling the supplied |tester| function. The tests that
+/// use this purposely test only a single getter as the getter updates the cached
+/// state of the object which could affect the results of other functions.
 pub static message_attributes_script: rt::Const<[i8; 59]> =
     rt::Const::new(rt::chars(b"\n    (function() {\n      throw new Error();\n    })();\n    "));
 
@@ -16097,7 +16166,7 @@ pub unsafe fn start_register_test_CurrentStackTraceHasUniqueIDs() {
     rt::at_exit!(register_test_CurrentStackTraceHasUniqueIDs.p());
 }
 
-// Callback that filters frames
+/// Callback that filters frames
 pub unsafe fn IsScriptFrameAllowed(isolate: *mut Isolate, script_name: Local<String_>) -> bool {
     rt::check!(!script_name.base.base.IsEmpty(), V8_Fatal, c"!script_name.IsEmpty()");
     rt::local!(script_name_value, String__Utf8Value);
@@ -17085,7 +17154,6 @@ impl CreateElementFactory {
     }
 }
 
-// static
 pub static CreateElementFactory_abort_index: rt::Global<usize> = rt::Global::new(usize::MAX);
 
 pub static CreateElementFactory_current_index: rt::Global<usize> = rt::Global::new(0);
@@ -18904,8 +18972,8 @@ pub unsafe fn start_register_test_CustomErrorMessage() {
     rt::at_exit!(register_test_CustomErrorMessage.p());
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kIntPointerTag: u16 = 17;
 
 pub unsafe fn check_custom_rethrowing_message(message: Local<Message>, data: Local<Value>) {
@@ -18924,6 +18992,7 @@ pub unsafe fn check_custom_rethrowing_message(message: Local<Message>, data: Loc
         V8_Fatal,
         c"message->Get() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(uncaught_error)) .FromJust()"
     );
+    // Test that compiling code inside a message handler works.
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&CompileRunChecked(CcTest::isolate(), c"(function(a) { return a; })(42)".as_ptr())), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<Integer>(Integer::NewFromUnsigned(CcTest::isolate(), 42)))), V8_Fatal, c"CompileRunChecked(CcTest::isolate(), \"(function(a) { return a; })(42)\") ->Equals(CcTest::isolate()->GetCurrentContext(), v8::Integer::NewFromUnsigned(CcTest::isolate(), 42)) .FromJust()");
 }
 
@@ -19419,6 +19488,21 @@ pub unsafe fn start_register_test_EvalInTryFinally() {
     rt::at_exit!(register_test_EvalInTryFinally.p());
 }
 
+/// This test works by making a stack of alternating JavaScript and C
+/// activations.  These activations set up exception handlers with regular
+/// intervals, one interval for C activations and another for JavaScript
+/// activations.  When enough activations have been created an exception is
+/// thrown and we check that the right activation catches the exception and that
+/// no other activations do.  The right activation is always the topmost one with
+/// a handler, regardless of whether it is in JavaScript or C.
+///
+/// The notation used to describe a test case looks like this:
+///
+///    *JS[4] *C[3] @JS[2] C[1] JS[0]
+///
+/// Each entry is an activation, either JS or C.  The index is the count at that
+/// level.  Stars identify activations with exception handlers, the @ identifies
+/// the exception handler that should catch the exception.
 pub unsafe fn TestExceptionOrder() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -19473,6 +19557,8 @@ pub unsafe fn TestExceptionOrder() {
         ),
     ));
     let argc: i32 = 4;
+    //                             count      jsInterval cInterval  expected
+
     // *JS[4] *C[3] @JS[2] C[1] JS[0]
     let mut a0: [Local<Value>; 4] = [
         Local::<Value>::new_T_373::<Number>(v8_num(4.0)),
@@ -20010,6 +20096,11 @@ pub unsafe fn TryCatchMixedNestingHelper(args: *const FunctionCallbackInfo<Value
     );
 }
 
+/// This test ensures that an outer TryCatch in the following situation:
+///   C++/TryCatch -> JS -> C++/TryCatch -> JS w/ SyntaxError
+/// does not clobber the Message object generated for the inner TryCatch.
+/// This exercises the ability of TryCatch.ReThrow() to restore the
+/// inner pending Message before throwing the exception again.
 pub unsafe fn TestTryCatchMixedNesting() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -20210,6 +20301,7 @@ pub unsafe fn TestEquality() {
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
+    // Check that equality works at all before relying on CHECK_EQ
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
             Local::<String_>::op_arrow(&v8_str(c"a".as_ptr())) as *const Value,
@@ -20273,6 +20365,7 @@ pub unsafe fn TestEquality() {
         V8_Fatal,
         c"!v8_num(1)->Equals(context.local(), v8_num(2)).FromJust()"
     );
+    // Assume String is not internalized.
     rt::check!(
         Value::StrictEquals(
             Local::<String_>::op_arrow(&v8_str(c"a".as_ptr())) as *const Value,
@@ -21816,6 +21909,9 @@ pub unsafe fn start_register_test_MultiContexts() {
 }
 
 pub unsafe fn TestFunctionPrototypeAcrossContexts() {
+    // Make sure that functions created by cloning boilerplates cannot
+    // communicate through their __proto__ field.
+
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env0, LocalContext);
     LocalContext::ctor(
@@ -21919,6 +22015,12 @@ pub unsafe fn start_register_test_FunctionPrototypeAcrossContexts() {
 }
 
 pub unsafe fn TestRegress892105() {
+    // Make sure that object and array literals created by cloning
+    // boilerplates cannot communicate through their __proto__
+    // field. This is rather difficult to check, but we try to add stuff
+    // to Object.prototype and Array.prototype and create a new
+    // environment. This should succeed.
+
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     let source = v8_str(c"Object.prototype.obj = 1234;Array.prototype.arr = 4567;8901".as_ptr());
     rt::local!(env0, LocalContext);
@@ -22029,14 +22131,14 @@ pub unsafe fn TestUndetectableObject() {
     );
     ObjectTemplate::MarkAsUndetectable(Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
         Local::<FunctionTemplate>::op_arrow(&raw const desc),
-    )));
+    ))); // undetectable
     ObjectTemplate::SetCallAsFunctionHandler(
         Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const desc,
         ))),
         Some(ReturnThis),
         Local::<Data>::new(),
-    );
+    ); // callable
     let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
         Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const desc),
@@ -22134,14 +22236,14 @@ pub unsafe fn TestVoidLiteral() {
     );
     ObjectTemplate::MarkAsUndetectable(Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
         Local::<FunctionTemplate>::op_arrow(&raw const desc),
-    )));
+    ))); // undetectable
     ObjectTemplate::SetCallAsFunctionHandler(
         Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const desc,
         ))),
         Some(ReturnThis),
         Local::<Data>::new(),
-    );
+    ); // callable
     let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
         Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const desc),
@@ -22229,14 +22331,14 @@ pub unsafe fn TestExtensibleOnUndetectable() {
     );
     ObjectTemplate::MarkAsUndetectable(Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
         Local::<FunctionTemplate>::op_arrow(&raw const desc),
-    )));
+    ))); // undetectable
     ObjectTemplate::SetCallAsFunctionHandler(
         Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const desc,
         ))),
         Some(ReturnThis),
         Local::<Data>::new(),
-    );
+    ); // callable
     let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
         Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const desc),
@@ -22337,14 +22439,14 @@ pub unsafe fn TestConstructCallWithUndetectable() {
     );
     ObjectTemplate::MarkAsUndetectable(Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
         Local::<FunctionTemplate>::op_arrow(&raw const desc),
-    )));
+    ))); // undetectable
     ObjectTemplate::SetCallAsFunctionHandler(
         Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const desc,
         ))),
         Some(ReturnThis),
         Local::<Data>::new(),
-    );
+    ); // callable
     let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
         Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const desc),
@@ -22451,7 +22553,7 @@ pub unsafe fn TestSetCallAsFunctionHandlerConstructor() {
         ))),
         Some(IncrementCounterConstructCallback),
         Local::<Data>::new(),
-    );
+    ); // callable
     let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
         Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const desc),
@@ -22503,6 +22605,8 @@ pub unsafe fn start_register_test_SetCallAsFunctionHandlerConstructor() {
     rt::at_exit!(register_test_SetCallAsFunctionHandlerConstructor.p());
 }
 
+/// The point of this test is type checking. We run it only so compilers
+/// don't complain about an unused function.
 pub unsafe fn TestPersistentHandles() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -22860,6 +22964,7 @@ pub unsafe fn TestExtensionWithSourceLength() {
                     c"v8::Integer::New(CcTest::isolate(), 54321) ->Equals(context, result) .FromJust()"
                 );
             } else {
+                // Anything but exactly the right length should fail to compile.
                 rt::check!(context.base.base.IsEmpty(), V8_Fatal, c"context.IsEmpty()");
             }
         }
@@ -23090,6 +23195,8 @@ pub unsafe fn start_register_test_AutoExtensions() {
 
 pub static kSyntaxErrorInExtensionSource: rt::Global<*const i8> = rt::Global::new(c"[".as_ptr());
 
+/// Test that a syntax error in an extension does not cause a fatal
+/// error but results in an empty context.
 pub unsafe fn TestSyntaxErrorExtensions() {
     let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     RegisterExtension(make_unique_Extension_0(
@@ -23132,6 +23239,8 @@ pub unsafe fn start_register_test_SyntaxErrorExtensions() {
 
 pub static kExceptionInExtensionSource: rt::Global<*const i8> = rt::Global::new(c"throw 42".as_ptr());
 
+/// Test that an exception when installing an extension does not cause
+/// a fatal error but results in an empty context.
 pub unsafe fn TestExceptionExtensions() {
     let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     RegisterExtension(make_unique_Extension_0(
@@ -23175,6 +23284,7 @@ pub unsafe fn start_register_test_ExceptionExtensions() {
 pub static kNativeCallInExtensionSource: rt::Global<*const i8> =
     rt::Global::new(c"function call_runtime_last_index_of(x) {  return %StringLastIndexOf(x, 'bob');}".as_ptr());
 
+/// Test that natives syntax is not allowed in extensions.
 pub unsafe fn TestNativeCallInExtensions() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, false);
     let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
@@ -23479,6 +23589,11 @@ pub unsafe fn CheckDependencies(mut name: *const i8, expected: *const i8) {
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(expected)) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(v8_str(c"loaded".as_ptr())))))), V8_Fatal, c"v8_str(expected) ->Equals(context.local(), context->Global() ->Get(context.local(), v8_str(\"loaded\")) .ToLocalChecked()) .FromJust()");
 }
 
+/// Configuration:
+///
+///    /-- B <--\
+/// A <-          -- D <-- E
+///    \-- C <--/
 pub unsafe fn TestExtensionDependency() {
     RegisterExtension(make_unique_Extension_0(
         c"E".as_ptr(),
@@ -23773,6 +23888,8 @@ pub unsafe fn TestNativeFunctionConstructCall() {
     LocalContext::ctor(context, &raw mut config, Local::<ObjectTemplate>::new(), Local::<Value>::new());
     let _context = rt::guard(context);
     for _ in 0..10i32 {
+        // Run a few times to ensure that allocation of objects doesn't
+        // change behavior of a constructor function.
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Integer>::op_arrow(&Integer::New(CcTest::isolate(), 8)) as *const Value, LocalContext::local(context), CompileRun(c"(new A()).data".as_ptr()))), V8_Fatal, c"v8::Integer::New(CcTest::isolate(), 8) ->Equals(context.local(), CompileRun(\"(new A()).data\")) .FromJust()");
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Integer>::op_arrow(&Integer::New(CcTest::isolate(), 7)) as *const Value, LocalContext::local(context), CompileRun(c"(new B()).data".as_ptr()))), V8_Fatal, c"v8::Integer::New(CcTest::isolate(), 7) ->Equals(context.local(), CompileRun(\"(new B()).data\")) .FromJust()");
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Integer>::op_arrow(&Integer::New(CcTest::isolate(), 6)) as *const Value, LocalContext::local(context), CompileRun(c"(new C()).data".as_ptr()))), V8_Fatal, c"v8::Integer::New(CcTest::isolate(), 6) ->Equals(context.local(), CompileRun(\"(new C()).data\")) .FromJust()");
@@ -23819,6 +23936,9 @@ pub unsafe fn StoringErrorCallback(location: *const i8, message: *const i8) {
     }
 }
 
+/// ErrorReporting creates a circular extensions configuration and
+/// tests that the fatal error handler gets called.  This renders V8
+/// unusable and therefore this test cannot be run in parallel.
 pub unsafe fn TestErrorReporting() {
     Isolate::SetFatalErrorHandler(CcTest::isolate(), Some(StoringErrorCallback));
     RegisterExtension(make_unique_Extension_0(
@@ -23882,6 +24002,7 @@ pub unsafe fn TestDcheckErrorHandler() {
     V8::SetDcheckErrorHandler(Some(DcheckErrorCallback));
     *last_message.p() = std::ptr::null::<i8>();
     *dcheck_count.p() = 0;
+    // The DCHECK should be a noop in non-DEBUG builds.
     let _cmp = CmpEQImpl_usize_i32(*dcheck_count.p(), 0);
     rt::check!(_cmp, V8_Fatal, c"dcheck_count == 0");
 }
@@ -24116,6 +24237,8 @@ pub unsafe fn IndependentWeakHandle(global_gc: bool, interlinked: bool) {
             InvokeMinorGC(CcTest::heap());
         }
     }
+    // A single GC should be enough to reclaim the memory, since we are using
+    // phantom handles.
     let _cmp = CmpGTImpl_usize_usize(big_heap_size.wrapping_sub(big_array_size), Heap::SizeOfObjects(CcTest::heap()));
     rt::check!(_cmp, V8_Fatal, c"big_heap_size - big_array_size > CcTest::heap()->SizeOfObjects()");
     rt::check!(object_a.flag, V8_Fatal, c"object_a.flag");
@@ -24335,6 +24458,7 @@ pub unsafe fn ResetUseValueAndSetFlag(data: *const WeakCallbackInfo<FlagAndPersi
 }
 
 impl HeapTester {
+    /// test-api.cc
     pub unsafe fn ResetWeakHandle(global_gc: bool) {
         if (*v8_flags.p()).scavenger_chaos_mode.to_bool() {
             return;
@@ -25085,7 +25209,7 @@ pub unsafe fn TestStringWrite() {
         new_string_type::kNormal,
         2,
     ));
-    let kStride: i32 = 4;
+    let kStride: i32 = 4; // Must match stride in for loops in JS below.
     CompileRun(c"var left = '';for (var i = 0; i < 0xD800; i += 4) {  left = left + String.fromCharCode(i);}".as_ptr());
     CompileRun(
         c"var right = '';for (var i = 0; i < 0xD800; i += 4) {  right = String.fromCharCode(i) + right;}".as_ptr(),
@@ -25777,6 +25901,7 @@ pub unsafe fn TestStringWrite() {
     rt::check!(_cmp, V8_Fatal, c"5 == len");
     let _cmp = CmpEQImpl_i32_usize(5, processed_characters);
     rt::check!(_cmp, V8_Fatal, c"5 == processed_characters");
+    // Test that the sixth character is untouched.
     let _cmp = CmpEQImpl_i8_i8(b'X' as i8, (*utf8buf)[5]);
     rt::check!(_cmp, V8_Fatal, c"'X' == utf8buf[5]");
     (*utf8buf)[5] = 0;
@@ -25824,41 +25949,49 @@ pub unsafe fn TestStringWrite() {
     let _cmp = CmpEQImpl_i32_usize(0, len);
     rt::check!(_cmp, V8_Fatal, c"0 == len");
     let mut cases: [tuple_const_i8_ptr_usize_usize; 8] = [
+        /* é (2-byte) but buffer is 0 */
         tuple_const_i8_ptr_usize_usize::new_i8_array_ref_i32_ref_i32_ref_617::<3>(
             c"é".as_ptr() as *const [i8; 3],
             0,
             0,
         ),
+        /* é (2-byte) but buffer is 1 */
         tuple_const_i8_ptr_usize_usize::new_i8_array_ref_i32_ref_i32_ref_617::<3>(
             c"é".as_ptr() as *const [i8; 3],
             1,
             0,
         ),
+        /* € (3-byte) but buffer is 0 */
         tuple_const_i8_ptr_usize_usize::new_i8_array_ref_i32_ref_i32_ref_617::<4>(
             c"€".as_ptr() as *const [i8; 4],
             0,
             0,
         ),
+        /* € (3-byte) but buffer is 1 */
         tuple_const_i8_ptr_usize_usize::new_i8_array_ref_i32_ref_i32_ref_617::<4>(
             c"€".as_ptr() as *const [i8; 4],
             1,
             0,
         ),
+        /* € (3-byte) but buffer is 2 */
         tuple_const_i8_ptr_usize_usize::new_i8_array_ref_i32_ref_i32_ref_617::<4>(
             c"€".as_ptr() as *const [i8; 4],
             2,
             0,
         ),
+        /* 😁 (4-byte) but buffer is 0 */
         tuple_const_i8_ptr_usize_usize::new_i8_array_ref_i32_ref_i32_ref_617::<5>(
             c"😁".as_ptr() as *const [i8; 5],
             0,
             0,
         ),
+        /* 😁 (4-byte) but buffer is 1 */
         tuple_const_i8_ptr_usize_usize::new_i8_array_ref_i32_ref_i32_ref_617::<5>(
             c"😁".as_ptr() as *const [i8; 5],
             1,
             0,
         ),
+        /* 😁 (4-byte) but buffer is 2 */
         tuple_const_i8_ptr_usize_usize::new_i8_array_ref_i32_ref_i32_ref_617::<5>(
             c"😁".as_ptr() as *const [i8; 5],
             2,
@@ -26064,6 +26197,18 @@ pub unsafe fn TestOverlongSequencesAndSurrogates() {
     );
     let _context = rt::guard(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
+    // Overlong 2-byte sequence.
+    // Another overlong 2-byte sequence.
+    // Overlong 3-byte sequence.
+    // Overlong 4-byte sequence.
+    // Invalid 3-byte sequence (reserved for surrogates).
+    // Invalid 4-bytes sequence (value out of range).
+    // Start of an overlong 3-byte sequence but not enough continuation bytes.
+    // Start of an overlong 4-byte sequence but not enough continuation bytes.
+    // Start of an invalid 3-byte sequence (reserved for surrogates) but not
+    // enough continuation bytes.
+    // Start of an invalid 4-bytes sequence (value out of range) but not
+    // enough continuation bytes.
     let mut cases: [*const i8; 10] = [
         b"X\xc0\xbfY\0\0".as_ptr() as *const i8,
         b"X\xc1\xbfY\0\0".as_ptr() as *const i8,
@@ -26190,7 +26335,7 @@ pub unsafe fn TestOverlongSequencesAndSurrogates() {
         );
     }
     let _unicode_expected = rt::guard(unicode_expected);
-    let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), size_of::<[i8; 10]>());
+    let _cmp = CmpEQImpl_usize_usize(vector_vector_u16::size(unicode_expected), rt::len(&raw const cases));
     rt::check!(_cmp, V8_Fatal, c"unicode_expected.size() == (sizeof(ArraySizeHelper(cases)))");
     TestUtf8DecodingAgainstReference(
         LocalContext::isolate(context),
@@ -26235,6 +26380,11 @@ pub unsafe fn TestUtf16() {
     );
     let _context = rt::guard(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
+    // Here the surrogate pairs match up.
+    // And here.
+    // The 'n's that start with 0xDC..
+    // are 6-8 The 'm's that end with
+    // 0xD8.. are 1, 4 and 7
     CompileRun(c"var pad = '01234567890123456789';var p = [];var plens = [20, 3, 3];p.push('01234567890123456789');var lead = 0xD800;var trail = 0xDC00;p.push(String.fromCharCode(0xD800));p.push(String.fromCharCode(0xDC00));var a = [];var b = [];var c = [];var alens = [];for (var i = 0; i < 3; i++) {  p[1] = String.fromCharCode(lead++);  for (var j = 0; j < 3; j++) {    p[2] = String.fromCharCode(trail++);    a.push(p[i] + p[j]);    b.push(p[i] + p[j]);    c.push(p[i] + p[j]);    alens.push(plens[i] + plens[j]);  }}alens[5] -= 2;var a2 = [];var b2 = [];var c2 = [];var a2lens = [];for (var m = 0; m < 9; m++) {  for (var n = 0; n < 9; n++) {    a2.push(a[m] + a[n]);    b2.push(b[m] + b[n]);    var newc = 'x' + c[m] + c[n] + 'y';    c2.push(newc.substring(1, newc.length - 1));    var utf = alens[m] + alens[n];    if ((m % 3) == 1 && n >= 6) utf -= 2;    a2lens.push(utf);  }}".as_ptr());
     Utf16Helper(context, c"a".as_ptr(), c"alens".as_ptr(), 9);
     Utf16Helper(context, c"a2".as_ptr(), c"a2lens".as_ptr(), 81);
@@ -26978,6 +27128,8 @@ pub unsafe fn ApiUncaughtExceptionTestListener(p1: Local<Message>, p2: Local<Val
     *report_count.p() = (*report_count.p()).wrapping_add(1);
 }
 
+/// Counts uncaught exceptions, but other tests running in parallel
+/// also have uncaught exceptions.
 pub unsafe fn TestApiUncaughtException() {
     *report_count.p() = 0;
     rt::local!(env, LocalContext);
@@ -27251,7 +27403,7 @@ pub unsafe fn start_register_test_CompilationErrorUsingTryCatchHandler() {
     rt::at_exit!(register_test_CompilationErrorUsingTryCatchHandler.p());
 }
 
-// For use within the TestSecurityHandler() test.
+/// For use within the TestSecurityHandler() test.
 pub static g_security_callback_result: rt::Global<bool> = rt::Global::new(false);
 
 pub unsafe fn SecurityTestCallback(
@@ -27280,6 +27432,7 @@ pub unsafe fn SecurityTestCallback_plain(p0: usize, p1: usize, p2: usize) -> boo
     SecurityTestCallback(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
+/// SecurityHandler can't be run twice
 pub unsafe fn TestSecurityHandler() {
     let isolate = CcTest::isolate();
     let _scope0 = rt::scoped(HandleScope::new(isolate));
@@ -27561,6 +27714,7 @@ pub unsafe fn start_register_test_SecurityChecks() {
     rt::at_exit!(register_test_SecurityChecks.p());
 }
 
+/// Regression test case for issue 1183439.
 pub unsafe fn TestSecurityChecksForPrototypeChain() {
     rt::local!(current, LocalContext);
     LocalContext::ctor(
@@ -27671,6 +27825,9 @@ pub unsafe fn TestSecurityChecksForPrototypeChain() {
             c"other->Global() ->Set(other, v8_str(\"__proto__\"), current->Global()) .FromJust()"
         );
     }
+    // Set a named and an index property on the current global
+    // object. To force the lookup to go through the other global object,
+    // the properties must not exist in the other global object.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(current))),
@@ -28377,6 +28534,7 @@ pub unsafe fn TestDetachGlobal() {
             c"env2->Global() ->Set(env2, v8_str(\"p\"), v8::Integer::New(isolate, 42)) .FromJust()"
         );
     }
+    // Create a reference to env2 global from env1 global.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env1))),
@@ -28715,6 +28873,8 @@ pub unsafe fn TestDetachedAccesses() {
                 V8_Fatal,
                 c"v8_str(\"env3_x\") ->Equals(env2, results->Get(env2, i + 2).ToLocalChecked()) .FromJust()"
             );
+            // |this_x| is an Api function from detached |env2| context but it loads
+            // property "x" from |env2_global|. See GetThisX.
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
                     Local::<String_>::op_arrow(&v8_str(c"env3_x".as_ptr())) as *const Value,
@@ -28793,6 +28953,7 @@ pub unsafe fn AccessBlocker_plain(p0: usize, p1: usize, p2: usize) -> bool {
 }
 
 pub unsafe fn UnreachableGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
+    // This function should not be called..
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -28805,10 +28966,12 @@ pub unsafe fn UnreachableSetter_plain(p0: usize, p1: usize, p2: *const PropertyC
 }
 
 pub unsafe fn UnreachableSetter(p1: Local<Name>, p2: Local<Value>, p3: *const PropertyCallbackInfo<Boolean>) {
+    // This function should not be called.
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
 pub unsafe fn UnreachableFunction(info: *const FunctionCallbackInfo<Value>) {
+    // This function should not be called..
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -28888,6 +29051,7 @@ pub unsafe fn TestAccessControl() {
         context0,
         Local::<Value>::new_T_373::<String_>(v8_str(c"setter".as_ptr())),
     ));
+    // And define normal element.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
             Local::<Object>::op_arrow(&raw const global0),
@@ -28950,6 +29114,7 @@ pub unsafe fn TestAccessControl() {
         V8_Fatal,
         c"CompileRun(\"propertyIsEnumerable.call(other, 'blocked_prop')\").IsEmpty()"
     );
+    // Access blocked element.
     rt::check!(
         CompileRun(c"other[239] = 1".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -28974,6 +29139,7 @@ pub unsafe fn TestAccessControl() {
     // Now we can enumerate the property.
     ExpectTrue(c"propertyIsEnumerable.call(other, '239')".as_ptr());
     *allowed_access.p() = false;
+    // Access a property with JS accessor.
     rt::check!(
         CompileRun(c"other.js_accessor_p = 2".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -28995,6 +29161,7 @@ pub unsafe fn TestAccessControl() {
     ExpectObject(c"Object.getOwnPropertyDescriptor(other, 'js_accessor_p').set".as_ptr(), setter);
     ExpectUndefined(c"Object.getOwnPropertyDescriptor(other, 'js_accessor_p').value".as_ptr());
     *allowed_access.p() = false;
+    // Access an element with JS accessor.
     rt::check!(
         CompileRun(c"other[42] = 2".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -29017,6 +29184,8 @@ pub unsafe fn TestAccessControl() {
     // Enumeration doesn't throw, it silently ignores what it can't access.
     let value = CompileRun(c"(function() {  var obj = { '__proto__': other };  try {    for (var p in obj) {      if (p == 'blocked_js_prop' ||          p == 'blocked_js_prop') {        return false;      }    }    return true;  } catch (e) {    return false;  }})()".as_ptr());
     rt::check!(Value::IsTrue(Local::<Value>::op_arrow(&raw const value)), V8_Fatal, c"value->IsTrue()");
+    // Test that preventExtensions fails on a non-accessible object even if that
+    // object is already non-extensible.
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&raw const global1), context1, Local::<Value>::new_T_373::<String_>(v8_str(c"checked_object".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const global_template), context1))))), V8_Fatal, c"global1->Set(context1, v8_str(\"checked_object\"), global_template->NewInstance(context1).ToLocalChecked()) .FromJust()");
     *allowed_access.p() = true;
     CompileRun(c"Object.preventExtensions(checked_object)".as_ptr());
@@ -29102,6 +29271,7 @@ pub unsafe fn TestAccessControlES5() {
         V8_Fatal,
         c"global1->Set(context1, v8_str(\"other\"), global0).FromJust()"
     );
+    // Regression test for issue 1154.
     rt::check!(
         Value::BooleanValue(Local::<Value>::op_arrow(&CompileRun(c"Object.keys(other).length == 0".as_ptr())), isolate),
         V8_Fatal,
@@ -29332,6 +29502,7 @@ pub unsafe fn AccessCounter_plain(p0: usize, p1: usize, p2: usize) -> bool {
     AccessCounter(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
+/// This one is too easily disturbed by other tests.
 pub unsafe fn TestAccessControlIC() {
     *access_count.p() = 0;
     let isolate = CcTest::isolate();
@@ -29652,6 +29823,7 @@ pub unsafe fn GlobalObjectInstancePropertiesGet(
     key: Local<Name>,
     info: *const PropertyCallbackInfo<Value>,
 ) -> Intercepted {
+    // The request is not intercepted so don't call ApiTestFuzzer::Fuzz() here.
     rt::check!(
         ValidateCallbackInfo_Value_PropertyCallbackInfo_Value_ref(info),
         V8_Fatal,
@@ -29700,6 +29872,7 @@ pub unsafe fn TestContextScriptExecutionCallback() {
     }
     Context::SetAbortScriptExecution(LocalContext::op_arrow(context), Some(ScriptExecutionCallback_plain));
     {
+        // Function binding does not trigger callback.
         let function_template = FunctionTemplate::New(
             isolate,
             Some(DummyCallHandler),
@@ -29740,6 +29913,7 @@ pub unsafe fn TestContextScriptExecutionCallback() {
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
     {
+        // Script execution triggers callback.
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch_3 = rt::guard(try_catch);
@@ -29755,6 +29929,7 @@ pub unsafe fn TestContextScriptExecutionCallback() {
     }
     Context::SetAbortScriptExecution(LocalContext::op_arrow(context), None);
     {
+        // Script execution no longer triggers callback.
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch_4 = rt::guard(try_catch);
@@ -31117,6 +31292,9 @@ pub unsafe fn start_register_test_SetPrototype() {
     rt::at_exit!(register_test_SetPrototype.p());
 }
 
+/// Getting property names of an object with a prototype chain that
+/// triggers dictionary elements in GetOwnPropertyNames() shouldn't
+/// crash the runtime.
 pub unsafe fn TestRegress91517() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(context, LocalContext);
@@ -31305,6 +31483,8 @@ pub unsafe fn TestRegress91517() {
         V8_Fatal,
         c"o2->SetPrototype(context.local(), o1).FromJust()"
     );
+    // Call the runtime version of GetOwnPropertyNames() on the natively
+    // created object through JavaScript.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
@@ -31384,6 +31564,7 @@ pub unsafe fn TestFunctionReadOnlyPrototype() {
     );
     FunctionTemplate::ReadOnlyPrototype(Local::<FunctionTemplate>::op_arrow(&raw const t1));
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(v8_str(c"func1".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const t1), LocalContext::local(context)))))), V8_Fatal, c"context->Global() ->Set(context.local(), v8_str(\"func1\"), t1->GetFunction(context.local()).ToLocalChecked()) .FromJust()");
+    // Configured value of ReadOnly flag.
     rt::check!(Value::BooleanValue(Local::<Value>::op_arrow(&CompileRun(c"(function() {  descriptor = Object.getOwnPropertyDescriptor(func1, 'prototype');  return (descriptor['writable'] == false);})()".as_ptr())), isolate), V8_Fatal, c"CompileRun( \"(function() {\" \"  descriptor = Object.getOwnPropertyDescriptor(func1, 'prototype');\" \"  return (descriptor['writable'] == false);\" \"})()\") ->BooleanValue(isolate)");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         42,
@@ -31428,6 +31609,7 @@ pub unsafe fn TestFunctionReadOnlyPrototype() {
         None_,
     );
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(v8_str(c"func2".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const t2), LocalContext::local(context)))))), V8_Fatal, c"context->Global() ->Set(context.local(), v8_str(\"func2\"), t2->GetFunction(context.local()).ToLocalChecked()) .FromJust()");
+    // Default value of ReadOnly flag.
     rt::check!(Value::BooleanValue(Local::<Value>::op_arrow(&CompileRun(c"(function() {  descriptor = Object.getOwnPropertyDescriptor(func2, 'prototype');  return (descriptor['writable'] == true);})()".as_ptr())), isolate), V8_Fatal, c"CompileRun( \"(function() {\" \"  descriptor = Object.getOwnPropertyDescriptor(func2, 'prototype');\" \"  return (descriptor['writable'] == true);\" \"})()\") ->BooleanValue(isolate)");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         42,
@@ -31905,6 +32087,9 @@ pub unsafe fn TestFunctionDescriptorException() {
         V8_Fatal,
         c"context->Global()->Set(context.local(), v8_str(\"Fun\"), cons).FromJust()"
     );
+    // "    if (str.indexOf('TypeError') == -1) return 1;"
+    // "    if (str.indexOf('[object Fun]') != -1) return 2;"
+    // "    if (str.indexOf('#<Fun>') == -1) return 3;"
     let value = CompileRun(c"function test() {  try {    (new Fun()).blah()  } catch (e) {    var str = String(e);    return 0;  }  return 4;}test();".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
@@ -32065,6 +32250,7 @@ pub unsafe fn TestCrossEval() {
     let token = v8_str(c"<security token>".as_ptr());
     Context::SetSecurityToken(LocalContext::op_arrow(other), Local::<Value>::new_T_373::<String_>(token));
     Context::SetSecurityToken(LocalContext::op_arrow(current), Local::<Value>::new_T_373::<String_>(token));
+    // Set up reference from current to other.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(current))),
@@ -32154,6 +32340,8 @@ pub unsafe fn TestCrossEval() {
     );
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Check that global variables in the other environment are visible
+    // when evaluating code.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(other))),
@@ -32181,6 +32369,8 @@ pub unsafe fn TestCrossEval() {
         c"1234 == script->Run(current.local()) .ToLocalChecked() ->Int32Value(current.local()) .FromJust()"
     );
     rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+    // Check that the 'this' pointer points to the global object evaluating
+    // code.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(other))),
@@ -32241,6 +32431,8 @@ pub unsafe fn start_register_test_CrossEval() {
     rt::at_exit!(register_test_CrossEval.p());
 }
 
+/// Test that calling eval in a context which has been detached from
+/// its global proxy works.
 pub unsafe fn TestEvalInDetachedGlobal() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -32350,6 +32542,7 @@ pub unsafe fn TestCrossLazyLoad() {
     let token = v8_str(c"<security token>".as_ptr());
     Context::SetSecurityToken(LocalContext::op_arrow(other), Local::<Value>::new_T_373::<String_>(token));
     Context::SetSecurityToken(LocalContext::op_arrow(current), Local::<Value>::new_T_373::<String_>(token));
+    // Set up reference from current to other.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(current))),
@@ -32437,6 +32630,9 @@ pub unsafe fn call_as_function(args: *const FunctionCallbackInfo<Value>) {
     );
 }
 
+/// Test that a call handler can be set for objects which will allow
+/// non-function objects created through the API to be called as
+/// functions.
 pub unsafe fn TestCallAsFunction() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -32543,8 +32739,7 @@ pub unsafe fn TestCallAsFunction() {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"99 == value->Int32Value(context.local()).FromJust()");
-        let call_17: *const i8 = c"Function.prototype.call.call(obj, this, 17)".as_ptr();
-        value = CompileRun(call_17);
+        value = CompileRun(c"Function.prototype.call.call(obj, this, 17)".as_ptr());
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             17,
@@ -32628,6 +32823,7 @@ pub unsafe fn TestCallAsFunction() {
         rt::local!(exception_value1, String__Utf8Value);
         String__Utf8Value::ctor(exception_value1, isolate, TryCatch::Exception(try_catch));
         let _exception_value1 = rt::guard(exception_value1);
+        // TODO(verwaest): Better message
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             strcmp(c"TypeError: obj2 is not a function".as_ptr(), String__Utf8Value::op_deref(exception_value1)),
@@ -32992,6 +33188,7 @@ pub unsafe fn start_register_test_CallAsFunction() {
     rt::at_exit!(register_test_CallAsFunction.p());
 }
 
+/// Check whether a non-function object is callable.
 pub unsafe fn TestCallableObject() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -33147,14 +33344,14 @@ pub unsafe fn TestRegress567998() {
     );
     ObjectTemplate::MarkAsUndetectable(Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(
         Local::<FunctionTemplate>::op_arrow(&raw const desc),
-    )));
+    ))); // undetectable
     ObjectTemplate::SetCallAsFunctionHandler(
         Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const desc,
         ))),
         Some(ReturnThis),
         Local::<Data>::new(),
-    );
+    ); // callable
     let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
         Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const desc),
@@ -33220,6 +33417,10 @@ pub unsafe fn start_register_test_Regress567998() {
     );
     rt::at_exit!(register_test_Regress567998.p());
 }
+
+// The test below only checks that the number of (indirect) handles placed in
+// handle scopes are the expected ones. This will not be true if direct handles
+// are enabled.
 
 pub unsafe fn Recurse(isolate: *mut Isolate, depth: i32, iterations: i32) -> i32 {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -33394,7 +33595,7 @@ pub unsafe fn FastApiCallback_TrivialSignature(info: *const FunctionCallbackInfo
     );
 }
 
-// Helper to maximize the odds of object moving.
+/// Helper to maximize the odds of object moving.
 pub unsafe fn GenerateSomeGarbage() {
     CompileRun(c"var garbage;for (var i = 0; i < 1000; i++) {  garbage = [1/i, \"garbage\" + i, garbage, {foo: garbage}];}garbage = undefined;".as_ptr());
 }
@@ -33406,7 +33607,7 @@ pub unsafe fn DirectApiCallback(info: *const FunctionCallbackInfo<Value>) {
     if v_2 % 3 == 0 {
         InvokeMajorGC(CcTest::heap());
         // This should move the stub
-        GenerateSomeGarbage();
+        GenerateSomeGarbage(); // This should ensure the old stub memory is flushed
     }
 }
 
@@ -34637,6 +34838,7 @@ pub unsafe fn TestOverriding() {
         ))),
         LocalContext::local(context),
     ));
+    // Check that the child function overrides the parent one.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
@@ -34651,6 +34853,7 @@ pub unsafe fn TestOverriding() {
         Local::<Script>::op_arrow(&v8_compile(c"o.f".as_ptr())),
         LocalContext::local(context),
     ));
+    // Check that the 'g' that was added last is hit.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         42,
         Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
@@ -35464,9 +35667,9 @@ pub unsafe fn start_register_test_FunctionNewHasNoSideEffect() {
     rt::at_exit!(register_test_FunctionNewHasNoSideEffect.p());
 }
 
-// These handlers instantiate a function the embedder considers safe in some
-// cases (e.g. "building object wrappers"), but those functions themselves were
-// not explicitly marked as side-effect-free.
+/// These handlers instantiate a function the embedder considers safe in some
+/// cases (e.g. "building object wrappers"), but those functions themselves were
+/// not explicitly marked as side-effect-free.
 pub unsafe fn DefaultConstructHandler(info: *const FunctionCallbackInfo<Value>) {
     let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
         { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -36434,6 +36637,7 @@ pub unsafe fn TestObjectProtoToStringES6() {
     let valueObject = Object::New(isolate);
     let valueNull = Null(isolate);
     let valueUndef = Undefined(isolate);
+    // Test non-String-valued @@toStringTag
     object = CompileRun(c"new Array()".as_ptr());
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
@@ -38174,8 +38378,10 @@ pub static ApiTestFuzzer_active_tests_: rt::Global<i32> = rt::Global::zeroed();
 pub static ApiTestFuzzer_current_fuzzer_: rt::Global<i32> = rt::Global::zeroed();
 
 impl ApiTestFuzzer {
-    // We are in a callback and want to switch to another thread (if we
-    // are currently running the thread fuzzing test).
+    /// This method switches threads if we are running the Threading test.
+    /// Otherwise it does nothing.
+    /// We are in a callback and want to switch to another thread (if we
+    /// are currently running the thread fuzzing test).
     pub unsafe fn Fuzz() {
         // Emulate context switch which might cause side effects as well.
         // This is mostly to ensure that the callbacks in the tests do not cause
@@ -38193,8 +38399,8 @@ impl ApiTestFuzzer {
         );
     }
 
-    // Let the next thread go.  Since it is also waiting on the V8 lock it may
-    // not start immediately.
+    /// Let the next thread go.  Since it is also waiting on the V8 lock it may
+    /// not start immediately.
     pub unsafe fn NextThread() -> bool {
         let next_fuzzer = Self::GetNextFuzzer();
         if next_fuzzer == *ApiTestFuzzer_current_fuzzer_.p() {
@@ -38253,6 +38459,7 @@ impl ApiTestFuzzer {
         true
     }
 
+    /// The ApiTestFuzzer is also a Thread, so it has a Run method.
     pub unsafe fn Run(this: *mut Self) {
         // Wait until it is our turn.
         Semaphore::Wait(&raw mut (*this).gate_);
@@ -38374,6 +38581,7 @@ impl ApiTestFuzzer_ContextSwitch_Lambda {
         }
         // Enter the isolate from this thread again.
         crate::src::execution::isolate::Isolate::Enter(CcTest::i_isolate());
+        // And we're off.
     }
 }
 
@@ -38645,6 +38853,8 @@ pub unsafe fn ThrowInJSNoCatch(args: *const FunctionCallbackInfo<Value>) {
     }
 }
 
+/// These are locking tests that don't need to be run again
+/// as part of the locking aggregation tests.
 pub unsafe fn TestNestedLockers() {
     let isolate = CcTest::isolate();
     rt::local!(locker, Locker);
@@ -38723,6 +38933,8 @@ pub unsafe fn start_register_test_NestedLockers() {
     rt::at_exit!(register_test_NestedLockers.p());
 }
 
+/// These are locking tests that don't need to be run again
+/// as part of the locking aggregation tests.
 pub unsafe fn TestNestedLockersNoTryCatch() {
     rt::local!(locker, Locker);
     Locker::ctor(locker, CcTest::isolate());
@@ -39163,6 +39375,7 @@ pub unsafe fn TestWeakCallbackApi() {
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeAtomicMajorGC(CcTest::heap());
     }
+    // Verify disposed.
     let _cmp = CmpEQImpl_usize_usize(initial_handles, GlobalHandles::handles_count(globals));
     rt::check!(_cmp, V8_Fatal, c"initial_handles == globals->handles_count()");
 }
@@ -39634,9 +39847,9 @@ pub unsafe fn FunctionNameIs(expected: *const i8, event: *const JitCodeEvent) ->
     strncmp(tail, expected, expected_len) == 0
 }
 
-// Log lines for functions are of the general form:
-// "JS:<type><function_name>" or Function:<type><function_name>,
-// where the type is one of "*", "~" or "".
+/// Log lines for functions are of the general form:
+/// "JS:<type><function_name>" or Function:<type><function_name>,
+/// where the type is one of "*", "~" or "".
 pub static FunctionNameIs_kPreamble: rt::Global<*const i8> = rt::Global::new(c"JS:".as_ptr());
 
 pub static FunctionNameIs_kPreambleLen: rt::Global<usize> = rt::Global::zeroed();
@@ -39695,8 +39908,12 @@ pub unsafe fn event_handler(event: *const JitCodeEvent) {
             }
         }
         JitCodeEvent::CODE_REMOVED => {
+            // Object/code removal events are currently not dispatched from the GC.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
+        // For CODE_START_LINE_INFO_RECORDING event, we will create one
+        // DummyJitCodeLineInfo data structure pointed by event->user_dat. We
+        // record it in jitcode_line_info.
         JitCodeEvent::CODE_START_LINE_INFO_RECORDING => {
             let line_info = rt::operator_new(size_of::<event_handler_DummyJitCodeLineInfo>())
                 as *mut event_handler_DummyJitCodeLineInfo;
@@ -39709,6 +39926,9 @@ pub unsafe fn event_handler(event: *const JitCodeEvent) {
             );
             (*entry).value = line_info as *mut rt::c_void;
         }
+        // For these two events, we will check whether the event->user_data
+        // data structure is created before during CODE_START_LINE_INFO_RECORDING
+        // event. And delete it in CODE_END_LINE_INFO_RECORDING event handling.
         JitCodeEvent::CODE_END_LINE_INFO_RECORDING => {
             rt::check!(!(*event).user_data.is_null(), V8_Fatal, c"(event->user_data) != nullptr");
             let hash = ComputePointerHash((*event).user_data);
@@ -39733,6 +39953,7 @@ pub unsafe fn event_handler(event: *const JitCodeEvent) {
             rt::check!(!entry.is_null(), V8_Fatal, c"(entry) != nullptr");
         }
         _ => {
+            // Impossible event.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
@@ -39747,7 +39968,9 @@ pub struct event_handler_DummyJitCodeLineInfo {
 pub unsafe fn TestSetJitCodeEventHandler() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_compaction, true);
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).incremental_marking, false);
-    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
+    // Batch compilation can cause different owning spaces for foo and bar.
+
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).baseline_batch_compilation, false);
     if !(*v8_flags.p()).compact.to_bool() {
         return;
@@ -39910,6 +40133,10 @@ pub unsafe fn TestSetJitCodeEventHandler() {
         *jitcode_line_info.p() = std::ptr::null_mut::<
             PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
         >();
+        // We expect that we got some events. Note that if we could get code removal
+        // notifications, we could compare two collections, one created by listening
+        // from the time of creation of an isolate, and the other by subscribing
+        // with EnumExisting.
         let _cmp = CmpLTImpl_u32_u32(
             0,
             TemplateHashMapImpl_void_ptr_9936::base_occupancy_const_809c5(
@@ -39941,8 +40168,8 @@ pub unsafe fn start_register_test_SetJitCodeEventHandler() {
     rt::at_exit!(register_test_SetJitCodeEventHandler.p());
 }
 
-// Generate new code objects sparsely distributed across several
-// different fragmented code-space pages.
+/// Generate new code objects sparsely distributed across several
+/// different fragmented code-space pages.
 pub const TestSetJitCodeEventHandler_kIterations: i32 = 10;
 
 pub static saw_wasm_main: rt::Global<bool> = rt::Global::new(false);
@@ -39969,7 +40196,9 @@ pub unsafe fn wasm_event_handler(event: *const JitCodeEvent) {
             );
         }
         JitCodeEvent::CODE_ADD_LINE_POS_INFO => {}
-        _ => {}
+        _ => {
+            // Ignore all other events;
+        }
     }
 }
 
@@ -40183,6 +40412,9 @@ pub unsafe fn start_register_test_Regress51719() {
     rt::at_exit!(register_test_Regress51719.p());
 }
 
+/// Regression test for issue 54, object templates with embedder fields
+/// but no accessors or interceptors did not get their embedder field
+/// count set on instances.
 pub unsafe fn TestRegress54() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -40248,6 +40480,8 @@ pub static TestRegress54_templ: rt::Global<Persistent<ObjectTemplate>> = rt::Glo
 
 pub static TestRegress54_templ_guard: rt::StaticGuard = rt::StaticGuard::new();
 
+/// If part of the threaded tests, this test makes ThreadingTest fail
+/// on mac.
 pub unsafe fn TestCatchStackOverflow() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -40508,7 +40742,7 @@ pub unsafe fn TestCompilationCache() {
         LocalContext::local(context),
         source0,
         std::ptr::null_mut::<ScriptOrigin>(),
-    ));
+    )); // different origin
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1234,
         Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
@@ -41670,6 +41904,11 @@ pub unsafe fn start_register_test_AccessChecksReenabledCorrectly() {
     rt::at_exit!(register_test_AccessChecksReenabledCorrectly.p());
 }
 
+/// This tests that we do not allow dictionary load/call inline caches
+/// to use functions that have not yet been compiled.  The potential
+/// problem of loading a function that has not yet been compiled can
+/// arise because we share code between contexts via the compilation
+/// cache.
 pub unsafe fn TestDictionaryICLoadedFunction() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     // Test LoadIC.
@@ -41754,6 +41993,8 @@ pub unsafe fn start_register_test_DictionaryICLoadedFunction() {
     rt::at_exit!(register_test_DictionaryICLoadedFunction.p());
 }
 
+/// Test that cross-context new calls use the context of the callee to
+/// create the new JavaScript object.
 pub unsafe fn TestCrossContextNew() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -41837,6 +42078,7 @@ pub unsafe fn start_register_test_CrossContextNew() {
     rt::at_exit!(register_test_CrossContextNew.p());
 }
 
+/// Verify that we can clone an object
 pub unsafe fn TestObjectClone() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -41867,6 +42109,7 @@ pub unsafe fn TestObjectClone() {
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"hello".as_ptr())) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&raw const clone), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"alpha".as_ptr())))))), V8_Fatal, c"v8_str(\"hello\") ->Equals(env.local(), clone->Get(env.local(), v8_str(\"alpha\")).ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Integer>::op_arrow(&Integer::New(isolate, 123)) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&raw const clone), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"beta".as_ptr())))))), V8_Fatal, c"v8::Integer::New(isolate, 123) ->Equals(env.local(), clone->Get(env.local(), v8_str(\"beta\")).ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"cloneme".as_ptr())) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&raw const clone), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"gamma".as_ptr())))))), V8_Fatal, c"v8_str(\"cloneme\") ->Equals(env.local(), clone->Get(env.local(), v8_str(\"gamma\")).ToLocalChecked()) .FromJust()");
+    // Set a property on the clone, verify each object.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&raw const clone),
@@ -41909,8 +42152,12 @@ pub unsafe fn TestCompileExternalTwoByteSource() {
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
     // This is a very short list of sources, which currently is to check for a
     // regression caused by r2703.
-    let mut one_byte_sources: [*const i8; 4] =
-        [c"0.5".as_ptr(), c"-0.5".as_ptr(), c"--0.5".as_ptr(), std::ptr::null::<i8>()];
+    let mut one_byte_sources: [*const i8; 4] = [
+        c"0.5".as_ptr(),
+        /* This mainly testes PushBack in the Scanner. */ c"-0.5".as_ptr(),
+        /* This mainly testes PushBack in the Scanner. */ c"--0.5".as_ptr(),
+        std::ptr::null::<i8>(),
+    ];
     // Compile the sources as external two byte strings.
     let mut i: i32 = 0;
     while !(*(&raw mut one_byte_sources as *mut *const i8).offset(i as isize)).is_null() {
@@ -41945,6 +42192,8 @@ pub unsafe fn start_register_test_CompileExternalTwoByteSource() {
     rt::at_exit!(register_test_CompileExternalTwoByteSource.p());
 }
 
+/// Test that we cannot set a property on the global object if there
+/// is a read-only property in the prototype chain.
 pub unsafe fn TestReadOnlyPropertyInGlobalProto() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -42204,6 +42453,7 @@ pub unsafe fn TestCreateDataProperty() {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"23.0 == val->NumberValue(env.local()).FromJust()");
+        // Set an existing entry.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::CreateDataProperty(
                 Local::<Array>::op_arrow(&raw const arr) as *mut Object,
@@ -42468,6 +42718,7 @@ pub unsafe fn TestDefineOwnProperty() {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"23.0 == val->NumberValue(env.local()).FromJust()");
+        // Set an existing entry.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::DefineOwnProperty(
                 Local::<Array>::op_arrow(&raw const arr) as *mut Object,
@@ -42616,6 +42867,8 @@ pub unsafe fn TestDefineProperty() {
     let _desc = rt::guard(desc);
     let mut p: Local<Name>;
     {
+        // Use a data descriptor.
+
         // Cannot change a non-configurable property.
         p = Local::<Name>::new_T_373::<String_>(v8_str(c"v1".as_ptr()));
         rt::local!(try_catch, TryCatch);
@@ -42855,6 +43108,7 @@ pub unsafe fn TestDefineProperty() {
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"42.0 == val->NumberValue(env.local()).FromJust()");
+        // Set an existing entry.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::DefineProperty(
                 Local::<Array>::op_arrow(&raw const arr) as *mut Object,
@@ -43110,6 +43364,8 @@ pub unsafe fn TestDefineProperty() {
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
     {
+        // Redefine an existing property.
+
         // desc = {value: 42, enumerable: true}
         rt::local!(desc42, PropertyDescriptor);
         PropertyDescriptor::ctor_Local_Value(desc42, Local::<Value>::new_T_373::<Number>(v8_num(42.0)));
@@ -43135,6 +43391,8 @@ pub unsafe fn TestDefineProperty() {
         PropertyDescriptor::ctor_Local_Value(desc_true, Local::<Value>::new());
         let _desc_true = rt::guard(desc_true);
         PropertyDescriptor::set_enumerable(desc_true, true);
+        // Successful redefinition because all present attributes have the same
+        // value as the current descriptor.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::DefineProperty(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -43150,6 +43408,8 @@ pub unsafe fn TestDefineProperty() {
         rt::local!(desc_empty, PropertyDescriptor);
         PropertyDescriptor::ctor(desc_empty);
         let _desc_empty_3 = rt::guard(desc_empty);
+        // Successful redefinition because no attributes are overwritten in the
+        // current descriptor.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::DefineProperty(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -43166,6 +43426,7 @@ pub unsafe fn TestDefineProperty() {
         PropertyDescriptor::ctor_Local_Value(desc_false, Local::<Value>::new());
         let _desc_false = rt::guard(desc_false);
         PropertyDescriptor::set_enumerable(desc_false, false);
+        // Not successful because we cannot define a different value for enumerable.
         rt::check!(
             !Maybe::<bool>::v8_FromJust_d919d(&mut Object::DefineProperty(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -43227,6 +43488,8 @@ pub unsafe fn TestDefineProperty() {
             c"obj->DefineProperty(env.local(), p, desc_empty).FromJust()"
         );
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+        // desc = {get: function() {}}
+        // Successful because we redefine the getter with its current value.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::DefineProperty(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -43246,6 +43509,8 @@ pub unsafe fn TestDefineProperty() {
             Local::<Value>::new_T_373::<Function>(Local::<Function>::new()),
         );
         let _desc_undefined = rt::guard(desc_undefined);
+        // Not successful because we cannot redefine with the current value of get
+        // with undefined.
         rt::check!(
             !Maybe::<bool>::v8_FromJust_d919d(&mut Object::DefineProperty(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -43362,6 +43627,8 @@ pub unsafe fn start_register_test_GetCurrentContextWhenNotInContext() {
     rt::at_exit!(register_test_GetCurrentContextWhenNotInContext.p());
 }
 
+/// Check that a variable declaration with no explicit initialization
+/// value does shadow an existing property in the prototype chain.
 pub unsafe fn TestInitGlobalVarInProtoChain() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -43412,6 +43679,11 @@ pub unsafe fn start_register_test_InitGlobalVarInProtoChain() {
     rt::at_exit!(register_test_InitGlobalVarInProtoChain.p());
 }
 
+/// Regression test for issue 398.
+/// If a function is added to an object, creating a constant function
+/// field, and the result is cloned, replacing the constant function on the
+/// original should not affect the clone.
+/// See http://code.google.com/p/v8/issues/detail?id=398
 pub unsafe fn TestReplaceConstantFunction() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -43715,7 +43987,7 @@ pub unsafe fn TestErrorLevelWarning() {
         Local::<Value>::new(),
     );
     let mut i: usize = 0;
-    while i < size_of::<[i8; 4]>() {
+    while i < rt::len(&raw const levels) {
         {
             rt::local!(location, MessageLocation);
             MessageLocation::ctor_Handle_Script_i32_i32(location, script, 0, 0);
@@ -44620,6 +44892,7 @@ pub unsafe fn TestPromiseRejectIsSharedCrossOrigin() {
     rt::check!(_cmp, V8_Fatal, c"0 == promise_reject_counter");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *promise_revoke_counter.p());
     rt::check!(_cmp, V8_Fatal, c"0 == promise_revoke_counter");
+    // Not set because it's not yet rejected.
     rt::check!(!*promise_reject_is_shared_cross_origin.p(), V8_Fatal, c"!promise_reject_is_shared_cross_origin");
     // Reject p0.
     CompileRun(c"reject('ppp');".as_ptr());
@@ -44627,6 +44900,7 @@ pub unsafe fn TestPromiseRejectIsSharedCrossOrigin() {
     rt::check!(_cmp, V8_Fatal, c"1 == promise_reject_counter");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *promise_revoke_counter.p());
     rt::check!(_cmp, V8_Fatal, c"0 == promise_revoke_counter");
+    // Not set because the ScriptOriginOptions is from the script.
     rt::check!(!*promise_reject_is_shared_cross_origin.p(), V8_Fatal, c"!promise_reject_is_shared_cross_origin");
     ResetPromiseStates();
     // Create promise p1
@@ -44640,6 +44914,7 @@ pub unsafe fn TestPromiseRejectIsSharedCrossOrigin() {
     rt::check!(_cmp, V8_Fatal, c"0 == promise_reject_counter");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *promise_revoke_counter.p());
     rt::check!(_cmp, V8_Fatal, c"0 == promise_revoke_counter");
+    // Not set because it's not yet rejected.
     rt::check!(!*promise_reject_is_shared_cross_origin.p(), V8_Fatal, c"!promise_reject_is_shared_cross_origin");
     // Add resolve handler (and default reject handler) to p1.
     CompileRun(c"var p2 = p1.then(function(){});".as_ptr());
@@ -44663,6 +44938,7 @@ pub unsafe fn TestPromiseRejectIsSharedCrossOrigin() {
     rt::check!(_cmp, V8_Fatal, c"1 == promise_reject_counter");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *promise_revoke_counter.p());
     rt::check!(_cmp, V8_Fatal, c"0 == promise_revoke_counter");
+    // Set because the event is from an empty script.
     rt::check!(*promise_reject_is_shared_cross_origin.p(), V8_Fatal, c"promise_reject_is_shared_cross_origin");
 }
 
@@ -45264,6 +45540,7 @@ pub unsafe fn TestPromiseHook() {
         V8_Fatal,
         c"GetPromise(\"p\")->Equals(env.local(), init_promise).FromJust()"
     );
+    // init hook and resolve hook
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"2 == promise_hook_data->promise_hook_count");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (**promise_hook_data.p()).parent_promise_count);
@@ -45440,6 +45717,10 @@ pub unsafe fn TestPromiseHook() {
     string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"Promise.all".as_ptr());
     source = c"var resolve, value = ''; \nvar tempPromise = new Promise(r => resolve = r); \nvar p = Promise.all([tempPromise]);\n var p1 = p.then(v => value = v[0]); \n".as_ptr();
     CompileRun(source);
+    // 1) init hook (tempPromise)
+    // 2) init hook (p)
+    // 3) init hook (throwaway Promise in Promise.all, p)
+    // 4) init hook (p1, p)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(4, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"4 == promise_hook_data->promise_hook_count");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (**promise_hook_data.p()).parent_promise_count);
@@ -45460,6 +45741,15 @@ pub unsafe fn TestPromiseHook() {
         V8_Fatal,
         c"GetPromise(\"p1\")->Equals(env.local(), resolve_promise).FromJust()"
     );
+    // 5) resolve hook (tempPromise)
+    // 6) resolve hook (throwaway Promise in Promise.all)
+    // 6) before hook (throwaway Promise in Promise.all)
+    // 7) after hook (throwaway Promise in Promise.all)
+    // 8) before hook (p)
+    // 9) after hook (p)
+    // 10) resolve hook (p1)
+    // 11) before hook (p1)
+    // 12) after hook (p1)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(12, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"12 == promise_hook_data->promise_hook_count");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&CcTest::global()), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(c"value".as_ptr()))))), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295(&raw const (**promise_hook_data.p()).promise_hook_value))))), V8_Fatal, c"CcTest::global() ->Get(CcTest::isolate()->GetCurrentContext(), v8_str(\"value\")) .ToLocalChecked() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(promise_hook_data->promise_hook_value.c_str())) .FromJust()");
@@ -45470,6 +45760,10 @@ pub unsafe fn TestPromiseHook() {
     string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"Promise.race".as_ptr());
     source = c"var resolve, value = ''; \nvar tempPromise = new Promise(r => resolve = r); \nvar p = Promise.race([tempPromise]);\n var p1 = p.then(v => value = v); \n".as_ptr();
     CompileRun(source);
+    // 1) init hook (tempPromise)
+    // 2) init hook (p)
+    // 3) init hook (throwaway Promise in Promise.race, p)
+    // 4) init hook (p1, p)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(4, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"4 == promise_hook_data->promise_hook_count");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (**promise_hook_data.p()).parent_promise_count);
@@ -45490,6 +45784,15 @@ pub unsafe fn TestPromiseHook() {
         V8_Fatal,
         c"GetPromise(\"p1\")->Equals(env.local(), resolve_promise).FromJust()"
     );
+    // 5) resolve hook (tempPromise)
+    // 6) resolve hook (throwaway Promise in Promise.race)
+    // 6) before hook (throwaway Promise in Promise.race)
+    // 7) after hook (throwaway Promise in Promise.race)
+    // 8) before hook (p)
+    // 9) after hook (p)
+    // 10) resolve hook (p1)
+    // 11) before hook (p1)
+    // 12) after hook (p1)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(12, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"12 == promise_hook_data->promise_hook_count");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&CcTest::global()), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(c"value".as_ptr()))))), Isolate::GetCurrentContext(CcTest::isolate()), Local::<Value>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295(&raw const (**promise_hook_data.p()).promise_hook_value))))), V8_Fatal, c"CcTest::global() ->Get(CcTest::isolate()->GetCurrentContext(), v8_str(\"value\")) .ToLocalChecked() ->Equals(CcTest::isolate()->GetCurrentContext(), v8_str(promise_hook_data->promise_hook_value.c_str())) .FromJust()");
@@ -45497,9 +45800,11 @@ pub unsafe fn TestPromiseHook() {
     string::op_assign_i8_ptr(&raw mut (**promise_hook_data.p()).promise_hook_value, c"subclass".as_ptr());
     source = c"var resolve, value = '';\nclass MyPromise extends Promise { \n  then(onFulfilled, onRejected) { \n      return super.then(onFulfilled, onRejected); \n  };\n};\nvar p = new MyPromise(r => resolve = r);\n".as_ptr();
     CompileRun(source);
+    // 1) init hook (p)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"1 == promise_hook_data->promise_hook_count");
     CompileRun(c"var p1 = p.then(() => value = 'subclass');\n".as_ptr());
+    // 2) init hook (p1)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"2 == promise_hook_data->promise_hook_count");
     CompileRun(c"resolve();\n".as_ptr());
@@ -45545,6 +45850,10 @@ pub unsafe fn TestPromiseHook() {
         V8_Fatal,
         c"GetPromise(\"p1\")->Equals(env.local(), resolve_promise).FromJust()"
     );
+    // 3) resolve hook (p)
+    // 4) before hook (p)
+    // 5) after hook (p)
+    // 6) resolve hook (p1)
     let _cmp = base_CmpEQImpl_T_T_424_52daf(6, (**promise_hook_data.p()).promise_hook_count);
     rt::check!(_cmp, V8_Fatal, c"6 == promise_hook_data->promise_hook_count");
     PromiseHookData::Reset(*promise_hook_data.p());
@@ -45648,6 +45957,9 @@ pub unsafe fn ChainParentPromiseHook(type_: PromiseHookType, promise: Local<Prom
     );
 }
 
+/// The C++ v8::Promise::Then and v8::Promise::Catch APIs must report the
+/// receiver as the parent promise in the PromiseHook kInit event,
+/// matching JS Promise.prototype.then.
 pub unsafe fn TestPromiseHookChainParent() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -45939,9 +46251,9 @@ pub unsafe fn GetStackLimitCallback(args: *const FunctionCallbackInfo<Value>) {
         StackGuard::real_climit(crate::src::execution::isolate::Isolate::stack_guard(CcTest::i_isolate()));
 }
 
-// Uses the address of a local variable to determine the stack top now.
-// Given a size, returns an address that is that far from the current
-// top of stack.
+/// Uses the address of a local variable to determine the stack top now.
+/// Given a size, returns an address that is that far from the current
+/// top of stack.
 pub unsafe fn ComputeStackLimit(mut size: u32) -> usize {
     let addr = &raw mut size as usize;
     if addr >= size as usize {
@@ -45954,7 +46266,7 @@ pub unsafe fn ComputeStackLimit(mut size: u32) -> usize {
     size_of::<u32>()
 }
 
-// We need at least 165kB for an x64 debug build with clang and ASAN.
+/// We need at least 165kB for an x64 debug build with clang and ASAN.
 pub const stack_breathing_room: i32 = 256 * KB;
 
 pub unsafe fn TestSetStackLimit() {
@@ -46109,6 +46421,8 @@ pub unsafe fn TestStackOverflow(isolate: *mut Isolate) -> bool {
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, isolate);
     let _try_catch = rt::guard(try_catch);
+    // Only trigger GC once the stack is full to speedup the test.
+    // StackOverflow is a RangeError
     let code: *const i8 = c"var errored = false;function fn(...args) {  try { fn(...args); }  catch (e) {    if (!errored) {      gc();      errored = true;    }    throw e;  }}try {  fn.apply(null, new Array(10).fill(1).map(() => {}));  false;} catch (e) {  e.name === 'RangeError'}".as_ptr();
     let value = CompileRun(code);
     // A StackOverflow error is thrown, without crashing.
@@ -46545,7 +46859,7 @@ pub unsafe fn TestNumberOfNativeContexts() {
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
     rt::local!(context, [Global<Context>; TestNumberOfNativeContexts_kNumTestContexts]);
-    rt::construct_array(context as *mut Global<Context>, 10usize, |e_1| *e_1 = Global::<Context>::new());
+    rt::construct_array(context as *mut Global<Context>, rt::len(context), |e_1| *e_1 = Global::<Context>::new());
     let _context = rt::guard(context);
     rt::local!(heap_statistics, HeapStatistics);
     HeapStatistics::ctor(heap_statistics);
@@ -46613,7 +46927,7 @@ pub unsafe fn TestNumberOfDetachedContexts() {
     let isolate = CcTest::i_isolate();
     let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
     rt::local!(context, [Global<Context>; TestNumberOfDetachedContexts_kNumTestContexts]);
-    rt::construct_array(context as *mut Global<Context>, 10usize, |e_1| *e_1 = Global::<Context>::new());
+    rt::construct_array(context as *mut Global<Context>, rt::len(context), |e_1| *e_1 = Global::<Context>::new());
     let _context = rt::guard(context);
     rt::local!(heap_statistics, HeapStatistics);
     HeapStatistics::ctor(heap_statistics);
@@ -46874,10 +47188,12 @@ pub unsafe fn TestExternalStringCollectedAtTearDown() {
             isolate,
             inscription as *mut String__ExternalOneByteStringResource,
         ));
+        // Ring is still alive.  Orcs are roaming freely across our lands.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, destroyed);
         rt::check!(_cmp, V8_Fatal, c"0 == destroyed");
     }
     Isolate::Dispose(isolate);
+    // Ring has been destroyed.  Free Peoples of Middle-earth Rejoice.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, destroyed);
     rt::check!(_cmp, V8_Fatal, c"1 == destroyed");
 }
@@ -46940,10 +47256,12 @@ pub unsafe fn TestExternalInternalizedStringCollectedAtTearDown() {
             isolate,
             inscription as *mut String__ExternalOneByteStringResource,
         );
+        // Ring is still alive.  Orcs are roaming freely across our lands.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, destroyed);
         rt::check!(_cmp, V8_Fatal, c"0 == destroyed");
     }
     Isolate::Dispose(isolate);
+    // Ring has been destroyed.  Free Peoples of Middle-earth Rejoice.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, destroyed);
     rt::check!(_cmp, V8_Fatal, c"1 == destroyed");
 }
@@ -46997,6 +47315,7 @@ pub unsafe fn TestExternalInternalizedStringCollectedAtGC() {
             LocalContext::isolate(env),
             inscription as *mut String__ExternalOneByteStringResource,
         );
+        // Ring is still alive.  Orcs are roaming freely across our lands.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, destroyed);
         rt::check!(_cmp, V8_Fatal, c"0 == destroyed");
     }
@@ -47011,6 +47330,7 @@ pub unsafe fn TestExternalInternalizedStringCollectedAtGC() {
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         InvokeMajorGCsAndFinishSweeping(CcTest::heap());
     }
+    // Ring has been destroyed.  Free Peoples of Middle-earth Rejoice.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, destroyed);
     rt::check!(_cmp, V8_Fatal, c"1 == destroyed");
 }
@@ -47051,8 +47371,8 @@ pub unsafe fn DoubleToDateTime(input: f64) -> f64 {
     if input < 0.0 { -rt::math::floor(-input) } else { rt::math::floor(input) }
 }
 
-// We don't have a consistent way to write 64-bit constants syntactically, so we
-// split them into two 32-bit constants and combine them programmatically.
+/// We don't have a consistent way to write 64-bit constants syntactically, so we
+/// split them into two 32-bit constants and combine them programmatically.
 pub unsafe fn DoubleFromBits_u32(high_bits: u32, low_bits: u32) -> f64 {
     DoubleFromBits(((high_bits as usize) << 32) | low_bits as usize)
 }
@@ -47206,6 +47526,8 @@ pub unsafe fn SpaghettiIncident(args: *const FunctionCallbackInfo<Value>) {
     }
 }
 
+/// Test that an exception can be propagated down through a spaghetti
+/// stack using ReThrow.
 pub unsafe fn TestSpaghettiStackReThrow() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -49349,7 +49671,7 @@ pub unsafe fn TestContainsOnlyOneByte() {
         ) as *mut String__ExternalStringResource,
     ));
     let mut i: usize = 0;
-    while i < size_of::<[i8; 3]>() {
+    while i < rt::len(&raw const cons_strings) {
         // Base assumptions.
         string = *(&raw mut cons_strings as *mut Local<String_>).add(i);
         rt::check!(
@@ -49432,7 +49754,7 @@ pub unsafe fn FailedAccessCheckCallbackGC_plain(p0: usize, p1: AccessType, p2: u
     FailedAccessCheckCallbackGC(rt::same_bytes(p0), p1, rt::same_bytes(p2))
 }
 
-// Failed access check callback that performs a GC on each invocation.
+/// Failed access check callback that performs a GC on each invocation.
 pub unsafe fn FailedAccessCheckCallbackGC(target: Local<Object>, type_: AccessType, data: Local<Value>) {
     InvokeMajorGC(CcTest::heap());
     Isolate::ThrowException(
@@ -49498,12 +49820,15 @@ pub unsafe fn TestGCInFailedAccessCheckCallback() {
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, isolate);
     let _try_catch = rt::guard(try_catch);
+    // Get property with failed access check.
     rt::check!(CompileRun(c"other.x".as_ptr()).base.base.IsEmpty(), V8_Fatal, c"CompileRun(\"other.x\").IsEmpty()");
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Get element with failed access check.
     rt::check!(CompileRun(c"other[0]".as_ptr()).base.base.IsEmpty(), V8_Fatal, c"CompileRun(\"other[0]\").IsEmpty()");
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Set property with failed access check.
     rt::check!(
         CompileRun(c"other.x = new Object()".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -49511,6 +49836,7 @@ pub unsafe fn TestGCInFailedAccessCheckCallback() {
     );
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Set element with failed access check.
     rt::check!(
         CompileRun(c"other[0] = new Object()".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -49518,6 +49844,7 @@ pub unsafe fn TestGCInFailedAccessCheckCallback() {
     );
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Get property attribute with failed access check.
     rt::check!(
         CompileRun(c"'x' in other".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -49525,6 +49852,7 @@ pub unsafe fn TestGCInFailedAccessCheckCallback() {
     );
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Get property attribute for element with failed access check.
     rt::check!(
         CompileRun(c"0 in other".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -49532,6 +49860,7 @@ pub unsafe fn TestGCInFailedAccessCheckCallback() {
     );
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Delete property.
     rt::check!(
         CompileRun(c"delete other.x".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -49539,6 +49868,7 @@ pub unsafe fn TestGCInFailedAccessCheckCallback() {
     );
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Delete element.
     rt::check!(
         Object::Delete(Local::<Object>::op_arrow(&raw const global0), LocalContext::local(context1), 0)
             .v8_IsNothing_const_179c1(),
@@ -49547,12 +49877,15 @@ pub unsafe fn TestGCInFailedAccessCheckCallback() {
     );
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // DefineAccessor.
     rt::check!(Object::SetNativeDataProperty(Local::<Object>::op_arrow(&raw const global0), LocalContext::local(context1), Local::<Name>::new_T_373::<String_>(v8_str(c"x".as_ptr())), Some(GetXValue_plain), None, Local::<Data>::new_T_373::<String_>(v8_str(c"x".as_ptr())), None_, side_effect_type::kHasSideEffect, side_effect_type::kHasSideEffect).v8_IsNothing_const_179c1(), V8_Fatal, c"global0 ->SetNativeDataProperty(context1.local(), v8_str(\"x\"), GetXValue, nullptr, v8_str(\"x\")) .IsNothing()");
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // Define JavaScript accessor.
     rt::check!(CompileRun(c"Object.prototype.__defineGetter__.call(    other, 'x', function() { return 42; })".as_ptr()).base.base.IsEmpty(), V8_Fatal, c"CompileRun( \"Object.prototype.__defineGetter__.call(\" \"    other, \\'x\\', function() { return 42; })\").IsEmpty()");
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // LookupAccessor.
     rt::check!(
         CompileRun(c"Object.prototype.__lookupGetter__.call(    other, 'x')".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -49560,6 +49893,7 @@ pub unsafe fn TestGCInFailedAccessCheckCallback() {
     );
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     TryCatch::Reset(try_catch);
+    // HasOwnElement.
     rt::check!(
         CompileRun(c"Object.prototype.hasOwnProperty.call(other, '0')".as_ptr()).base.base.IsEmpty(),
         V8_Fatal,
@@ -50078,12 +50412,15 @@ pub unsafe fn TestMultipleIsolatesOnIndividualThreads() {
     rt::local!(thread2, IsolateThread);
     IsolateThread::ctor(thread2, 12);
     let _thread2 = rt::guard(thread2);
+    // Compute some fibonacci numbers on 3 threads in 3 isolates.
     rt::check!(Thread::Start(&raw mut (*thread1).base.base), V8_Fatal, c"thread1.Start()");
     rt::check!(Thread::Start(&raw mut (*thread2).base.base), V8_Fatal, c"thread2.Start()");
     let result1 = CalcFibonacci(CcTest::isolate(), 21);
     let result2 = CalcFibonacci(CcTest::isolate(), 12);
     Thread::Join(&raw mut (*thread1).base.base);
     Thread::Join(&raw mut (*thread2).base.base);
+    // Compare results. The actual fibonacci numbers for 12 and 21 are taken
+    // (I'm lazy!) from http://en.wikipedia.org/wiki/Fibonacci_number
     let _cmp = base_CmpEQImpl_T_T_424_52daf(result1, 10946);
     rt::check!(_cmp, V8_Fatal, c"result1 == 10946");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(result2, 144);
@@ -51996,6 +52333,7 @@ pub unsafe fn TestHasOwnProperty() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // Check normal properties and defined getters.
     let value = CompileRun(c"function Foo() {    this.foo = 11;    this.__defineGetter__('baz', function() { return 1; });};function Bar() {     this.bar = 13;    this.__defineGetter__('bla', function() { return 2; });};Bar.prototype = new Foo();new Bar();".as_ptr());
     rt::check!(Value::IsObject(Local::<Value>::op_arrow(&raw const value)), V8_Fatal, c"value->IsObject()");
     let object = MaybeLocal::<Object>::ToLocalChecked(&mut Value::ToObject(
@@ -52056,6 +52394,7 @@ pub unsafe fn TestHasOwnProperty() {
         V8_Fatal,
         c"object->HasOwnProperty(env.local(), v8_str(\"bla\")).FromJust()"
     );
+    // Check named getter interceptors.
     let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetHandler(
         Local::<ObjectTemplate>::op_arrow(&raw const templ),
@@ -52109,6 +52448,7 @@ pub unsafe fn TestHasOwnProperty() {
         V8_Fatal,
         c"!instance->HasOwnProperty(env.local(), v8_str(\"bar\")).FromJust()"
     );
+    // Check indexed getter interceptors.
     let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
         Local::<ObjectTemplate>::op_arrow(&raw const templ),
@@ -52171,6 +52511,7 @@ pub unsafe fn TestHasOwnProperty() {
         V8_Fatal,
         c"!instance->HasOwnProperty(env.local(), v8_str(\"foo\")).FromJust()"
     );
+    // Check named query interceptors.
     let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetHandler(
         Local::<ObjectTemplate>::op_arrow(&raw const templ),
@@ -52206,6 +52547,7 @@ pub unsafe fn TestHasOwnProperty() {
         V8_Fatal,
         c"!instance->HasOwnProperty(env.local(), v8_str(\"bar\")).FromJust()"
     );
+    // Check indexed query interceptors.
     let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
         Local::<ObjectTemplate>::op_arrow(&raw const templ),
@@ -52259,6 +52601,7 @@ pub unsafe fn TestHasOwnProperty() {
         V8_Fatal,
         c"!instance->HasOwnProperty(env.local(), 41).FromJust()"
     );
+    // Check callbacks.
     let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetNativeDataProperty(
         Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
@@ -52292,6 +52635,7 @@ pub unsafe fn TestHasOwnProperty() {
         V8_Fatal,
         c"!instance->HasOwnProperty(env.local(), v8_str(\"bar\")).FromJust()"
     );
+    // Check that query wins on disagreement.
     let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetHandler(
         Local::<ObjectTemplate>::op_arrow(&raw const templ),
@@ -52327,6 +52671,7 @@ pub unsafe fn TestHasOwnProperty() {
         V8_Fatal,
         c"instance->HasOwnProperty(env.local(), v8_str(\"bar\")).FromJust()"
     );
+    // Check that non-internalized keys are handled correctly.
     let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetHandler(
         Local::<ObjectTemplate>::op_arrow(&raw const templ),
@@ -52400,6 +52745,7 @@ pub unsafe fn TestIndexedInterceptorWithStringProto() {
     let _context = rt::guard(context);
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const templ), LocalContext::local(context)))))), V8_Fatal, c"context->Global() ->Set(context.local(), v8_str(\"obj\"), templ->NewInstance(context.local()).ToLocalChecked()) .FromJust()");
     CompileRun(c"var s = new String('foobar'); obj.__proto__ = s;".as_ptr());
+    // These should be intercepted.
     rt::check!(
         Value::BooleanValue(Local::<Value>::op_arrow(&CompileRun(c"42 in obj".as_ptr())), isolate),
         V8_Fatal,
@@ -52410,6 +52756,7 @@ pub unsafe fn TestIndexedInterceptorWithStringProto() {
         V8_Fatal,
         c"CompileRun(\"'42' in obj\")->BooleanValue(isolate)"
     );
+    // These should fall through to the String prototype.
     rt::check!(
         Value::BooleanValue(Local::<Value>::op_arrow(&CompileRun(c"0 in obj".as_ptr())), isolate),
         V8_Fatal,
@@ -52420,6 +52767,7 @@ pub unsafe fn TestIndexedInterceptorWithStringProto() {
         V8_Fatal,
         c"CompileRun(\"'0' in obj\")->BooleanValue(isolate)"
     );
+    // And these should both fail.
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&CompileRun(c"32 in obj".as_ptr())), isolate),
         V8_Fatal,
@@ -52528,6 +52876,7 @@ pub unsafe fn ModifyCodeGeneration(
 ) -> ModifyCodeGenerationFromStringsResult {
     // Allow (passthrough, unmodified) all objects that are not strings.
     if !Value::IsString(Local::<Value>::op_arrow(&raw const source)) {
+        // codegen_allowed=
         return ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
             modified_source: MaybeLocal::<String_>::new(),
@@ -52538,6 +52887,7 @@ pub unsafe fn ModifyCodeGeneration(
     let _utf8 = rt::guard(utf8);
     // Allow (unmodified) all strings that contain "44".
     if !strstr_i8_ptr_i8_ptr_f5909(String__Utf8Value::op_deref(utf8), c"44".as_ptr()).is_null() {
+        // codegen_allowed=
         return ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
             modified_source: MaybeLocal::<String_>::new(),
@@ -52545,6 +52895,7 @@ pub unsafe fn ModifyCodeGeneration(
     }
     // Deny all odd-length strings.
     if String__Utf8Value::length(utf8) == 0 || String__Utf8Value::length(utf8) % 2 != 0 {
+        // codegen_allowed=
         return ModifyCodeGenerationFromStringsResult {
             codegen_allowed: false,
             modified_source: MaybeLocal::<String_>::new(),
@@ -52558,6 +52909,7 @@ pub unsafe fn ModifyCodeGeneration(
         }
         i = i.add(1);
     }
+    // codegen_allowed=
     ModifyCodeGenerationFromStringsResult {
         codegen_allowed: true,
         modified_source: MaybeLocal::<String_>::v8_new_T_741_65e77(MaybeLocal::<String_>::ToLocalChecked(
@@ -52585,6 +52937,7 @@ pub unsafe fn TestAllowCodeGenFromStrings() {
     );
     let _context = rt::guard(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
+    // eval and the Function constructor allowed by default.
     rt::check!(
         Context::IsCodeGenerationFromStringsAllowed(LocalContext::op_arrow(context)),
         V8_Fatal,
@@ -53026,6 +53379,7 @@ pub unsafe fn start_register_test_CallAPIFunctionOnNonObject() {
     rt::at_exit!(register_test_CallAPIFunctionOnNonObject.p());
 }
 
+/// Regression test for issue 1470.
 pub unsafe fn TestReadOnlyIndexedProperties() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -53234,6 +53588,11 @@ pub unsafe fn TestReceiver(expected_result: Local<Value>, expected_receiver: Loc
 pub unsafe fn TestForeignFunctionReceiver() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // Create two contexts with different "id" properties ('i' and 'o').
+    // Call a function both from its own context and from a the foreign
+    // context, and see what "this" is bound to (returning both "this"
+    // and "this.id" for comparison).
+
     let foreign_context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -53282,6 +53641,7 @@ pub unsafe fn TestForeignFunctionReceiver() {
         V8_Fatal,
         c"context->Global() ->Set(context.local(), v8_str(\"func\"), foreign_function) .FromJust()"
     );
+    // Sanity check the contexts.
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&raw const i) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const foreign_context))), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(id))))), V8_Fatal, c"i->Equals( context.local(), foreign_context->Global()->Get(context.local(), id).ToLocalChecked()) .FromJust()");
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
@@ -53392,6 +53752,7 @@ pub unsafe fn TestForeignFunctionReceiver() {
         Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const foreign_context))),
         c"[1].map(func)[0]".as_ptr(),
     );
+    // ToString(func()) is func()[0], i.e., the returned this.id.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
             Local::<String_>::op_arrow(&raw const i) as *const Value,
@@ -53467,12 +53828,12 @@ pub static before_call_entered_callback_count2: rt::Global<u8> = rt::Global::new
 
 pub unsafe fn CallCompletedCallback1(p1: *mut Isolate) {
     OS::Print(c"Firing callback 1.\n".as_ptr(), rt::va!());
-    *callback_fired.p() ^= 1;
+    *callback_fired.p() ^= 1; // Toggle first bit.
 }
 
 pub unsafe fn CallCompletedCallback2(p1: *mut Isolate) {
     OS::Print(c"Firing callback 2.\n".as_ptr(), rt::va!());
-    *callback_fired.p() ^= 2;
+    *callback_fired.p() ^= 2; // Toggle second bit.
 }
 
 pub unsafe fn BeforeCallEnteredCallback1(p1: *mut Isolate) {
@@ -55971,6 +56332,13 @@ pub unsafe fn TestRegress137002b() {
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const templ), LocalContext::local(context)))))), V8_Fatal, c"context->Global() ->Set(context.local(), v8_str(\"obj\"), templ->NewInstance(context.local()).ToLocalChecked()) .FromJust()");
     // Turn monomorphic on slow object with native accessor, then just
     // delete the property and fail.
+    // Second version of function has a different source (add void 0)
+    // so that it does not share code with the first version.  This
+    // ensures that the ICs are monomorphic.
+    // Make the ICs monomorphic.
+    // Actually test the shiny new ICs and better not crash. This
+    // serves as a regression test for issue 142088 as well.
+    // Delete the accessor.  It better not be called any more now.
     CompileRun(c"function load(x) { return x.foo; }function store(x) { x.foo = void 0; }function keyed_load(x, key) { return x[key]; }function load2(x) { void 0; return x.foo; }function store2(x) { void 0; x.foo = void 0; }function keyed_load2(x, key) { void 0; return x[key]; }obj.y = void 0;obj.__proto__ = null;var subobj = {};subobj.y = void 0;subobj.__proto__ = obj;%OptimizeObjectForAddingMultipleProperties(obj, 1);load(obj); load(obj);load2(subobj); load2(subobj);store(obj); store(obj);store2(subobj); store2(subobj);keyed_load(obj, 'foo'); keyed_load(obj, 'foo');keyed_load2(subobj, 'foo'); keyed_load2(subobj, 'foo');load(obj);load2(subobj);store(obj);store2(subobj);keyed_load(obj, 'foo');keyed_load2(subobj, 'foo');delete obj.foo;obj.y = void 0;subobj.y = void 0;var load_result = load(obj);var load_result2 = load2(subobj);var keyed_load_result = keyed_load(obj, 'foo');var keyed_load_result2 = keyed_load2(subobj, 'foo');store(obj);store2(subobj);var y_from_obj = obj.y;var y_from_subobj = subobj.y;".as_ptr());
     rt::check!(
         Value::IsUndefined(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
@@ -56950,7 +57318,7 @@ pub unsafe fn FailedAccessCheckThrows_plain(p0: usize, p1: AccessType, p2: usize
     FailedAccessCheckThrows(rt::same_bytes(p0), p1, rt::same_bytes(p2))
 }
 
-// Failed access check callback that performs a GC on each invocation.
+/// Failed access check callback that performs a GC on each invocation.
 pub unsafe fn FailedAccessCheckThrows(target: Local<Object>, type_: AccessType, data: Local<Value>) {
     *access_check_fail_thrown.p() = true;
     PrintF(c"Access check failed. Error thrown.\n".as_ptr(), rt::va!());
@@ -57113,8 +57481,8 @@ pub unsafe fn TestAccessCheckThrows() {
     CheckCorrectThrow(c"%GetProperty(other, 'x')".as_ptr());
     CheckCorrectThrow(c"%SetKeyedProperty(other, 'x', 'foo')".as_ptr());
     CheckCorrectThrow(c"%SetNamedProperty(other, 'y', 'foo')".as_ptr());
-    CheckCorrectThrow(c"%DeleteProperty(other, 'x', 0)".as_ptr());
-    CheckCorrectThrow(c"%DeleteProperty(other, 'x', 1)".as_ptr());
+    CheckCorrectThrow(c"%DeleteProperty(other, 'x', 0)".as_ptr()); // 0 == SLOPPY
+    CheckCorrectThrow(c"%DeleteProperty(other, 'x', 1)".as_ptr()); // 1 == STRICT
     CheckCorrectThrow(c"%DeleteProperty(other, '1', 0)".as_ptr());
     CheckCorrectThrow(c"%DeleteProperty(other, '1', 1)".as_ptr());
     CheckCorrectThrow(c"Object.prototype.hasOwnProperty.call(other, 'x')".as_ptr());
@@ -57206,6 +57574,8 @@ impl RequestInterruptTestBase {
         ((**(this as *const *const RequestInterruptTestBase_vtable)).StartInterruptThread)(this);
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         ((**(this as *const *const RequestInterruptTestBase_vtable)).TestBody)(this);
+        // Verify we arrived here because interruptor was called
+        // not due to a bug causing us to exit the loop too early.
         rt::check!(!Self::should_continue(this), V8_Fatal, c"!should_continue()");
     }
 
@@ -58180,10 +58550,10 @@ pub unsafe fn start_register_test_RequestInterruptTestWithMathAbs() {
     rt::at_exit!(register_test_RequestInterruptTestWithMathAbs.p());
 }
 
-// Test that RequestInterrupt works when iterating over a C++ API-backed
-// iterator, where the .next() method is a pure C++ callback that never
-// enters JS. Without a stack/interrupt check in the iterator loop builtin,
-// the interrupt would never be processed.
+/// Test that RequestInterrupt works when iterating over a C++ API-backed
+/// iterator, where the .next() method is a pure C++ callback that never
+/// enters JS. Without a stack/interrupt check in the iterator loop builtin,
+/// the interrupt would never be processed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RequestInterruptTestWithCppIterator {
@@ -58903,16 +59273,17 @@ pub unsafe fn TestObjectNew() {
             Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
             &raw mut names as *mut Local<Name>,
             &raw mut values as *mut Local<Value>,
-            size_of::<[i8; 3]>(),
+            rt::len(&raw const values),
         );
         let keys = MaybeLocal::<Array>::ToLocalChecked(&mut Object::GetOwnPropertyNames(
             Local::<Object>::op_arrow(&raw const obj),
             LocalContext::local(env),
         ));
-        let _cmp = CmpEQImpl_usize_u32(size_of::<[i8; 3]>(), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
+        let _cmp =
+            CmpEQImpl_usize_u32(rt::len(&raw const names), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
         rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(names))) == keys->Length()");
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 3]>() {
+        while (i as usize) < rt::len(&raw const names) {
             rt::check!(
                 Value::SameValue(
                     Local::<Name>::op_arrow((&raw mut names as *mut Local<Name>).offset(i as isize)) as *const Value,
@@ -58958,7 +59329,7 @@ pub unsafe fn TestObjectNew() {
             Local::<Value>::new_T_373::<Object>(proto),
             &raw mut names as *mut Local<Name>,
             &raw mut values as *mut Local<Value>,
-            size_of::<[i8; 3]>(),
+            rt::len(&raw const values),
         );
         rt::check!(
             Value::SameValue(
@@ -58972,10 +59343,11 @@ pub unsafe fn TestObjectNew() {
             Local::<Object>::op_arrow(&raw const obj),
             LocalContext::local(env),
         ));
-        let _cmp = CmpEQImpl_usize_u32(size_of::<[i8; 3]>(), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
+        let _cmp =
+            CmpEQImpl_usize_u32(rt::len(&raw const names), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
         rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(names))) == keys->Length()");
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 3]>() {
+        while (i as usize) < rt::len(&raw const names) {
             rt::check!(
                 Value::SameValue(
                     Local::<Name>::op_arrow((&raw mut names as *mut Local<Name>).offset(i as isize)) as *const Value,
@@ -59020,7 +59392,7 @@ pub unsafe fn TestObjectNew() {
             Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
             &raw mut names as *mut Local<Name>,
             &raw mut values as *mut Local<Value>,
-            size_of::<[i8; 3]>(),
+            rt::len(&raw const values),
         );
         let keys = MaybeLocal::<Array>::ToLocalChecked(&mut Object::GetOwnPropertyNames(
             Local::<Object>::op_arrow(&raw const obj),
@@ -59066,16 +59438,17 @@ pub unsafe fn TestObjectNew() {
             Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
             &raw mut names as *mut Local<Name>,
             &raw mut values as *mut Local<Value>,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const values),
         );
         let keys = MaybeLocal::<Array>::ToLocalChecked(&mut Object::GetOwnPropertyNames(
             Local::<Object>::op_arrow(&raw const obj),
             LocalContext::local(env),
         ));
-        let _cmp = CmpEQImpl_usize_u32(size_of::<[i8; 2]>(), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
+        let _cmp =
+            CmpEQImpl_usize_u32(rt::len(&raw const names), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
         rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(names))) == keys->Length()");
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 2]>() {
+        while (i as usize) < rt::len(&raw const names) {
             rt::check!(
                 Value::SameValue(
                     Local::<Number>::op_arrow(&Number::New_u32(isolate, i)) as *const Value,
@@ -59116,14 +59489,16 @@ pub unsafe fn TestObjectNew() {
             Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
             &raw mut names as *mut Local<Name>,
             &raw mut values as *mut Local<Value>,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const values),
         );
         let keys = MaybeLocal::<Array>::ToLocalChecked(&mut Object::GetOwnPropertyNames(
             Local::<Object>::op_arrow(&raw const obj),
             LocalContext::local(env),
         ));
-        let _cmp = CmpEQImpl_usize_u32(size_of::<[i8; 2]>(), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
+        let _cmp =
+            CmpEQImpl_usize_u32(rt::len(&raw const names), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
         rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(names))) == keys->Length()");
+        // 0 -> 42
         rt::check!(
             Value::SameValue(
                 Local::<Number>::op_arrow(&v8_num(0.0)) as *const Value,
@@ -59148,6 +59523,7 @@ pub unsafe fn TestObjectNew() {
             V8_Fatal,
             c"values[0]->SameValue(obj->Get(env.local(), names[0]).ToLocalChecked())"
         );
+        // "x" -> 24
         rt::check!(
             Value::SameValue(
                 Local::<String_>::op_arrow(&v8_str(c"x".as_ptr())) as *const Value,
@@ -59173,74 +59549,70 @@ pub unsafe fn TestObjectNew() {
             c"values[1]->SameValue(obj->Get(env.local(), names[1]).ToLocalChecked())"
         );
     }
-    // Verify that this also works for a couple thousand properties.
-    let mut names: [Local<Name>; 10240] = {
-        rt::local!(v_1, [Local<Name>; 10240]);
-        rt::construct_array(v_1 as *mut Local<Name>, 10240usize, |e_2| *e_2 = Local::<Name>::new());
-        *v_1
-    };
-    let mut values: [Local<Value>; 10240] = {
-        rt::local!(v_3, [Local<Value>; 10240]);
-        rt::construct_array(v_3 as *mut Local<Value>, 10240usize, |e_4| *e_4 = Local::<Value>::new());
-        *v_3
-    };
-    let mut i: usize = 0;
-    while i < size_of::<[i8; 10240]>() {
-        {
-            rt::local!(ost, ostringstream);
-            ostringstream::ctor(ost);
-            let _ost = rt::guard(ost);
-            ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ost as *mut ostream, c"a".as_ptr()), i);
+    {
+        // Verify that this also works for a couple thousand properties.
+        rt::local!(names, [Local<Name>; 10240]);
+        rt::construct_array(names as *mut Local<Name>, rt::len(names), |e_1| *e_1 = Local::<Name>::new());
+        rt::local!(values, [Local<Value>; 10240]);
+        rt::construct_array(values as *mut Local<Value>, rt::len(values), |e_2| *e_2 = Local::<Value>::new());
+        let mut i: usize = 0;
+        while i < rt::len(names) {
             {
-                rt::temp!(t_5, string);
-                ostringstream::str__const(t_5.p(), ost);
-                *(&raw mut names as *mut Local<Name>).add(i) =
-                    Local::<Name>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295(t_5.live())));
+                rt::local!(ost, ostringstream);
+                ostringstream::ctor(ost);
+                let _ost = rt::guard(ost);
+                ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ost as *mut ostream, c"a".as_ptr()), i);
+                {
+                    rt::temp!(t_3, string);
+                    ostringstream::str__const(t_3.p(), ost);
+                    *(names as *mut Local<Name>).add(i) =
+                        Local::<Name>::new_T_373::<String_>(v8_str(string::__Cr_c_str_const_e0295(t_3.live())));
+                }
+                *(values as *mut Local<Value>).add(i) = Local::<Value>::new_T_373::<Number>(v8_num(i as f64));
             }
-            *(&raw mut values as *mut Local<Value>).add(i) = Local::<Value>::new_T_373::<Number>(v8_num(i as f64));
+            i = i.wrapping_add(1);
         }
-        i = i.wrapping_add(1);
-    }
-    let obj = Object::New_Local_Value(
-        isolate,
-        Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
-        &raw mut names as *mut Local<Name>,
-        &raw mut values as *mut Local<Value>,
-        size_of::<[i8; 10240]>(),
-    );
-    let keys = MaybeLocal::<Array>::ToLocalChecked(&mut Object::GetOwnPropertyNames(
-        Local::<Object>::op_arrow(&raw const obj),
-        LocalContext::local(env),
-    ));
-    let _cmp = CmpEQImpl_usize_u32(size_of::<[i8; 10240]>(), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
-    rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(names))) == keys->Length()");
-    let mut i: u32 = 0;
-    while (i as usize) < size_of::<[i8; 10240]>() {
-        rt::check!(
-            Value::SameValue(
-                Local::<Name>::op_arrow((&raw mut names as *mut Local<Name>).offset(i as isize)) as *const Value,
-                MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
-                    Local::<Array>::op_arrow(&raw const keys) as *mut Object,
-                    LocalContext::local(env),
-                    i
-                ))
-            ),
-            V8_Fatal,
-            c"names[i]->SameValue(keys->Get(env.local(), i).ToLocalChecked())"
+        let obj = Object::New_Local_Value(
+            isolate,
+            Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
+            names as *mut Local<Name>,
+            values as *mut Local<Value>,
+            rt::len(names),
         );
-        rt::check!(
-            Value::SameValue(
-                Local::<Value>::op_arrow((&raw mut values as *mut Local<Value>).offset(i as isize)),
-                MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                    Local::<Object>::op_arrow(&raw const obj),
-                    LocalContext::local(env),
-                    Local::<Value>::new_T_373::<Name>(*(&raw mut names as *mut Local<Name>).offset(i as isize))
-                ))
-            ),
-            V8_Fatal,
-            c"values[i]->SameValue( obj->Get(env.local(), names[i]).ToLocalChecked())"
-        );
-        i = i.wrapping_add(1);
+        let keys = MaybeLocal::<Array>::ToLocalChecked(&mut Object::GetOwnPropertyNames(
+            Local::<Object>::op_arrow(&raw const obj),
+            LocalContext::local(env),
+        ));
+        let _cmp = CmpEQImpl_usize_u32(rt::len(names), Array::Length(Local::<Array>::op_arrow(&raw const keys)));
+        rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(names))) == keys->Length()");
+        let mut i: u32 = 0;
+        while (i as usize) < rt::len(names) {
+            rt::check!(
+                Value::SameValue(
+                    Local::<Name>::op_arrow((names as *mut Local<Name>).offset(i as isize)) as *const Value,
+                    MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
+                        Local::<Array>::op_arrow(&raw const keys) as *mut Object,
+                        LocalContext::local(env),
+                        i
+                    ))
+                ),
+                V8_Fatal,
+                c"names[i]->SameValue(keys->Get(env.local(), i).ToLocalChecked())"
+            );
+            rt::check!(
+                Value::SameValue(
+                    Local::<Value>::op_arrow((values as *mut Local<Value>).offset(i as isize)),
+                    MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+                        Local::<Object>::op_arrow(&raw const obj),
+                        LocalContext::local(env),
+                        Local::<Value>::new_T_373::<Name>(*(names as *mut Local<Name>).offset(i as isize))
+                    ))
+                ),
+                V8_Fatal,
+                c"values[i]->SameValue( obj->Get(env.local(), names[i]).ToLocalChecked())"
+            );
+            i = i.wrapping_add(1);
+        }
     }
 }
 
@@ -59277,11 +59649,8 @@ pub unsafe fn TestEscapableHandleScope() {
     );
     let _context = rt::guard(context);
     let runs: i32 = 10;
-    let mut values: [Local<String_>; 10] = {
-        rt::local!(v_1, [Local<String_>; 10]);
-        rt::construct_array(v_1 as *mut Local<String_>, 10usize, |e_2| *e_2 = Local::<String_>::new());
-        *v_1
-    };
+    rt::local!(values, [Local<String_>; 10]);
+    rt::construct_array(values as *mut Local<String_>, rt::len(values), |e_1| *e_1 = Local::<String_>::new());
     for i in 0..runs {
         rt::local!(inner_scope, EscapableHandleScope);
         EscapableHandleScope::ctor(inner_scope, CcTest::isolate());
@@ -59291,10 +59660,10 @@ pub unsafe fn TestEscapableHandleScope() {
             value = v8_str(c"escape value".as_ptr());
         }
         if i < runs / 2 {
-            *(&raw mut values as *mut Local<String_>).offset(i as isize) =
+            *(values as *mut Local<String_>).offset(i as isize) =
                 EscapableHandleScope::Escape::<String_>(inner_scope, value);
         } else {
-            *(&raw mut values as *mut Local<String_>).offset(i as isize) =
+            *(values as *mut Local<String_>).offset(i as isize) =
                 MaybeLocal::<String_>::ToLocalChecked(&mut EscapableHandleScope::EscapeMaybe_String_(
                     inner_scope,
                     MaybeLocal::<String_>::v8_new_T_741_65e77(value),
@@ -59307,14 +59676,14 @@ pub unsafe fn TestEscapableHandleScope() {
                 Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
                     Local::<String_>::op_arrow(&v8_str(c"escape value".as_ptr())) as *const Value,
                     LocalContext::local(context),
-                    Local::<Value>::new_T_373::<String_>(*(&raw mut values as *mut Local<String_>).offset(i as isize))
+                    Local::<Value>::new_T_373::<String_>(*(values as *mut Local<String_>).offset(i as isize))
                 )),
                 V8_Fatal,
                 c"v8_str(\"escape value\") ->Equals(context.local(), values[i]) .FromJust()"
             );
         } else {
             rt::check!(
-                (*(&raw mut values as *mut Local<String_>).offset(i as isize)).base.base.IsEmpty(),
+                (*(values as *mut Local<String_>).offset(i as isize)).base.base.IsEmpty(),
                 V8_Fatal,
                 c"values[i].IsEmpty()"
             );
@@ -59351,6 +59720,7 @@ pub unsafe fn SetterWhichExpectsThisAndHolderToDiffer(
     p2: Local<Value>,
     info: *const PropertyCallbackInfo<Boolean>,
 ) {
+    // Writes through prototypes do not trigger interceptor setter callback.
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -59469,16 +59839,14 @@ impl ApiCallOptimizationChecker {
         let mut signature_types: [ApiCallOptimizationChecker_SignatureType; 3] =
             [Self::kNoSignature, Self::kSignatureOnReceiver, Self::kSignatureOnPrototype];
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 3]>() {
+        while (i as usize) < rt::len(&raw const signature_types) {
             let signature_type =
                 *(&raw mut signature_types as *mut ApiCallOptimizationChecker_SignatureType).offset(i as isize);
             for j in 0..2i32 {
                 let global = j == 0;
-                let key = (signature_type as i32).wrapping_add((size_of::<[i8; 3]>() as i32).wrapping_mul(if global {
-                    1
-                } else {
-                    0
-                }));
+                let key = (signature_type as i32).wrapping_add(
+                    (rt::len(&raw const signature_types) as i32).wrapping_mul(if global { 1 } else { 0 }),
+                );
                 Self::Run(this, signature_type, global, key);
             }
             i = i.wrapping_add(1);
@@ -59661,6 +60029,7 @@ impl ApiCallOptimizationChecker {
         }
         // build source string
         rt::local!(source, __Cr_array_b7f31<i8, 1000>);
+        // wrap functions
         SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1000>(source), c"%s\nfunction wrap_f() { return wrap_f_%d(); }\nfunction wrap_get() { return wrap_get_%d(); }\nfunction wrap_set() { return wrap_set_%d(); }\ncheck = function(returned) {\n  if (returned !== 'returned') { throw returned; }\n};\n\n%%PrepareFunctionForOptimization(wrap_f_%d);check(wrap_f());\ncheck(wrap_f());\n%%OptimizeFunctionOnNextCall(wrap_f_%d);\ncheck(wrap_f());\n\n%%PrepareFunctionForOptimization(wrap_get_%d);check(wrap_get());\ncheck(wrap_get());\n%%OptimizeFunctionOnNextCall(wrap_get_%d);\ncheck(wrap_get());\n\ncheck = function(returned) {\n  if (returned !== 1) { throw returned; }\n};\n%%PrepareFunctionForOptimization(wrap_set_%d);check(wrap_set());\ncheck(wrap_set());\n%%OptimizeFunctionOnNextCall(wrap_set_%d);\ncheck(wrap_set());\n".as_ptr(), rt::va!(__Cr_array_b7f31::<i8, 200>::data(wrap_function), key, key, key, key, key, key, key, key, key));
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
@@ -60203,7 +60572,7 @@ pub unsafe fn start_register_test_ChainSignatureCheck() {
 
 pub static last_event_message: rt::Global<*const i8> = rt::Global::zeroed();
 
-// See v8::LogEventStatus
+/// See v8::LogEventStatus
 pub static last_event_status: rt::Global<LogEventStatus> = rt::Global::zeroed();
 
 pub static event_count: rt::Global<i32> = rt::Global::new(0);
@@ -60302,6 +60671,7 @@ pub unsafe fn TestEventLogging() {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(count, *event_count.p());
                 rt::check!(_cmp, V8_Fatal, c"++count == event_count");
                 let _scope4 = rt::scoped(PauseNestedTimedHistogramScope::new(histogram));
+                // The outer timer scope is just paused, no event is emitted yet.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(count, *event_count.p());
                 rt::check!(_cmp, V8_Fatal, c"count == event_count");
                 {
@@ -60347,6 +60717,7 @@ pub unsafe fn TestEventLogging() {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(count, *event_count.p());
             rt::check!(_cmp, V8_Fatal, c"++count == event_count");
             let _scope6 = rt::scoped(PauseNestedTimedHistogramScope::new(histogram));
+            // The outer timer scope is just paused, no event is emitted yet.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(count, *event_count.p());
             rt::check!(_cmp, V8_Fatal, c"count == event_count");
             {
@@ -60402,6 +60773,7 @@ pub unsafe fn TestPropertyDescriptor() {
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
     {
+        // empty descriptor
         rt::local!(desc, PropertyDescriptor);
         PropertyDescriptor::ctor(desc);
         let _desc = rt::guard(desc);
@@ -60626,6 +60998,7 @@ pub unsafe fn TestPromises() {
     let rr = MaybeLocal::<Promise_Resolver>::ToLocalChecked(&mut Promise_Resolver::New(LocalContext::local(context)));
     let p = Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const pr));
     let r = Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const rr));
+    // IsPromise predicate.
     rt::check!(Value::IsPromise(Local::<Promise>::op_arrow(&raw const p) as *const Value), V8_Fatal, c"p->IsPromise()");
     rt::check!(Value::IsPromise(Local::<Promise>::op_arrow(&raw const r) as *const Value), V8_Fatal, c"r->IsPromise()");
     let o = Local::<Value>::new_T_373::<Object>(Object::New(isolate));
@@ -60661,6 +61034,7 @@ pub unsafe fn start_register_test_Promises() {
     rt::at_exit!(register_test_Promises.p());
 }
 
+/// Promise.Then(on_fulfilled)
 pub unsafe fn TestPromiseThen() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -60885,6 +61259,7 @@ pub unsafe fn start_register_test_PromiseThen() {
     rt::at_exit!(register_test_PromiseThen.p());
 }
 
+/// Promise.Then(on_fulfilled, on_rejected)
 pub unsafe fn TestPromiseThen2() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -61267,6 +61642,7 @@ pub unsafe fn TestPromiseResolverIsNativeResolverInvokedTest() {
     let resolver2 =
         MaybeLocal::<Promise_Resolver>::ToLocalChecked(&mut Promise_Resolver::New(LocalContext::local(context)));
     let promise2 = Promise_Resolver::GetPromise(Local::<Promise_Resolver>::op_arrow(&raw const resolver2));
+    // 3. Resolve the second promise to the first one
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Promise_Resolver::Resolve(
             Local::<Promise_Resolver>::op_arrow(&raw const resolver2),
@@ -61276,6 +61652,8 @@ pub unsafe fn TestPromiseResolverIsNativeResolverInvokedTest() {
         V8_Fatal,
         c"resolver2->Resolve(context.local(), promise1).FromJust()"
     );
+    // 4. Attempt to resolve the second promise again with a different value
+    // or reject it immediately (should be ignored).
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Promise_Resolver::Resolve(
             Local::<Promise_Resolver>::op_arrow(&raw const resolver2),
@@ -61295,6 +61673,7 @@ pub unsafe fn TestPromiseResolverIsNativeResolverInvokedTest() {
         V8_Fatal,
         c"resolver2->Reject(context.local(), error).FromJust()"
     );
+    // Both promises must be in pending state.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         Promise::kPending,
         Promise::State(Local::<Promise>::op_arrow(&raw const promise1)),
@@ -61305,6 +61684,7 @@ pub unsafe fn TestPromiseResolverIsNativeResolverInvokedTest() {
         Promise::State(Local::<Promise>::op_arrow(&raw const promise2)),
     );
     rt::check!(_cmp, V8_Fatal, c"v8::Promise::kPending == promise2->State()");
+    // 5. Resolve the first promise
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Promise_Resolver::Resolve(
             Local::<Promise_Resolver>::op_arrow(&raw const resolver1),
@@ -61314,6 +61694,8 @@ pub unsafe fn TestPromiseResolverIsNativeResolverInvokedTest() {
         V8_Fatal,
         c"resolver1->Resolve(context.local(), v8::Integer::New(isolate, 42)) .FromJust()"
     );
+    // promise1 is fulfilled synchronously, promise2 remains pending until
+    // microtasks run.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         Promise::kFulfilled,
         Promise::State(Local::<Promise>::op_arrow(&raw const promise1)),
@@ -61325,6 +61707,7 @@ pub unsafe fn TestPromiseResolverIsNativeResolverInvokedTest() {
     );
     rt::check!(_cmp, V8_Fatal, c"v8::Promise::kPending == promise2->State()");
     Isolate::PerformMicrotaskCheckpoint(isolate);
+    // Both promises must be resolved to 42.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         Promise::kFulfilled,
         Promise::State(Local::<Promise>::op_arrow(&raw const promise1)),
@@ -61432,6 +61815,7 @@ pub unsafe fn TestPromiseResolverDoubleResolveThenableSideEffects() {
     // resolve1 as a side effect.
     let thenable = CompileRun(c"(( {\n  get then() {\n    resolvePromise('nested-value');\n    return function(resolve) {\n      resolve('late-value');\n    };\n  }\n} ))".as_ptr());
     rt::check!(Value::IsObject(Local::<Value>::op_arrow(&raw const thenable)), V8_Fatal, c"thenable->IsObject()");
+    // Resolve with thenable. This triggers the "then" getter.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Promise_Resolver::Resolve(
             Local::<Promise_Resolver>::op_arrow(&raw const resolver),
@@ -61441,11 +61825,13 @@ pub unsafe fn TestPromiseResolverDoubleResolveThenableSideEffects() {
         V8_Fatal,
         c"resolver->Resolve(context.local(), thenable).FromJust()"
     );
+    // The promise should still be pending because the nested resolve was ignored.
     let _cmp =
         base_CmpEQImpl_T_T_424_88ed3(Promise::kPending, Promise::State(Local::<Promise>::op_arrow(&raw const promise)));
     rt::check!(_cmp, V8_Fatal, c"v8::Promise::kPending == promise->State()");
     // Perform microtask checkpoint. This runs the thenable resolution microtask.
     Isolate::PerformMicrotaskCheckpoint(isolate);
+    // The promise should now be fulfilled with 'late-value', NOT 'nested-value'.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         Promise::kFulfilled,
         Promise::State(Local::<Promise>::op_arrow(&raw const promise)),
@@ -62523,6 +62909,9 @@ pub unsafe fn TestScriptPositionInfo() {
     );
     let mut info = Script_PositionInfo::new();
     for _ in 0..2i32 {
+        // With offset.
+
+        // Behave as if 0 was passed if position is negative.
         rt::check!(
             crate::src::objects::script::Script::GetPositionInfo(
                 script1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -62595,6 +62984,7 @@ pub unsafe fn TestScriptPositionInfo() {
         rt::check!(_cmp, V8_Fatal, c"9 == info.line_start");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(17, info.line_end);
         rt::check!(_cmp, V8_Fatal, c"17 == info.line_end");
+        // Fail when position is larger than script size.
         rt::check!(
             !crate::src::objects::script::Script::GetPositionInfo(
                 script1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -62605,6 +62995,9 @@ pub unsafe fn TestScriptPositionInfo() {
             V8_Fatal,
             c"!script1->GetPositionInfo(220384, &info)"
         );
+        // Without offset.
+
+        // Behave as if 0 was passed if position is negative.
         rt::check!(
             crate::src::objects::script::Script::GetPositionInfo(
                 script1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -62677,6 +63070,7 @@ pub unsafe fn TestScriptPositionInfo() {
         rt::check!(_cmp, V8_Fatal, c"9 == info.line_start");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(17, info.line_end);
         rt::check!(_cmp, V8_Fatal, c"17 == info.line_end");
+        // Fail when position is larger than script size.
         rt::check!(
             !crate::src::objects::script::Script::GetPositionInfo(
                 script1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -62780,6 +63174,7 @@ pub unsafe fn TestScriptPositionInfoWithLineEnds() {
     );
     let _line_ends = rt::guard(line_ends);
     let mut info = Script_PositionInfo::new();
+    // Behave as if 0 was passed if position is negative.
     rt::check!(
         crate::src::objects::script::Script::GetPositionInfoWithLineEnds(
             script1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -62856,6 +63251,7 @@ pub unsafe fn TestScriptPositionInfoWithLineEnds() {
     rt::check!(_cmp, V8_Fatal, c"9 == info.line_start");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(17, info.line_end);
     rt::check!(_cmp, V8_Fatal, c"17 == info.line_end");
+    // Fail when position is larger than script size.
     rt::check!(
         !crate::src::objects::script::Script::GetPositionInfoWithLineEnds(
             script1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -62867,6 +63263,9 @@ pub unsafe fn TestScriptPositionInfoWithLineEnds() {
         V8_Fatal,
         c"!script1->GetPositionInfoWithLineEnds(220384, &info, line_ends)"
     );
+    // Without offset.
+
+    // Behave as if 0 was passed if position is negative.
     rt::check!(
         crate::src::objects::script::Script::GetPositionInfoWithLineEnds(
             script1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -62943,6 +63342,7 @@ pub unsafe fn TestScriptPositionInfoWithLineEnds() {
     rt::check!(_cmp, V8_Fatal, c"9 == info.line_start");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(17, info.line_end);
     rt::check!(_cmp, V8_Fatal, c"17 == info.line_end");
+    // Fail when position is larger than script size.
     rt::check!(
         !crate::src::objects::script::Script::GetPositionInfoWithLineEnds(
             script1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -63092,17 +63492,17 @@ pub unsafe fn SourceURLHelper(
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(v8_str(c"module.js".as_ptr())),
-            0,
-            0,
-            true,
-            -1,
-            Local::<Value>::new(),
-            false,
-            false,
+            Local::<Value>::new_T_373::<String_>(/* resource name */ v8_str(c"module.js".as_ptr())),
+            /* line offset */ 0,
+            /* column offset */ 0,
+            /* is cross origin */ true,
+            /* script id */ -1,
+            /* source map URL */ Local::<Value>::new(),
+            /* is opaque */ false,
+            /* is WASM */ false,
             true,
             Local::<Data>::new(),
-        );
+        ); // is ES Module
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_str,
             origin,
@@ -63609,7 +64009,7 @@ pub unsafe fn UnexpectedModuleResolveCallback_plain(p0: usize, p1: usize, p2: us
     UnexpectedModuleResolveCallback(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
 }
 
-// Helper function for running streaming tests.
+/// Helper function for running streaming tests.
 pub unsafe fn RunStreamingTest_ScriptType(
     chunks: *mut *const i8,
     type_: ScriptType,
@@ -63654,6 +64054,7 @@ pub unsafe fn RunStreamingTest_ScriptType(
     if !task.is_null() {
         rt::operator_delete(task as *mut rt::c_void);
     }
+    // Possible errors are only produced while compiling.
     rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
@@ -63679,6 +64080,7 @@ pub unsafe fn RunStreamingTest_ScriptType(
                 Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&raw mut script)),
                 LocalContext::local(env),
             ));
+            // All scripts are supposed to return the fixed value 13 when ran.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 13,
                 Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
@@ -63739,6 +64141,8 @@ pub unsafe fn RunStreamingTest_ScriptType(
                 V8_Fatal,
                 c"promise->Result()->IsUndefined()"
             );
+            // Fulfilled top-level await promises always resolve to undefined. Check
+            // the test result via a global variable.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 13,
                 Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
@@ -64093,6 +64497,8 @@ pub unsafe fn start_register_test_StreamingUtf8ScriptWithSplitCharacters() {
 }
 
 pub unsafe fn TestStreamingUtf8ScriptWithSplitCharactersValidEdgeCases() {
+    // Tests edge cases which should still be decoded correctly.
+
     // Case 1: a chunk contains only bytes for a split character (and no other
     // data). This kind of a chunk would be exceptionally small, but we should
     // still decode it correctly.
@@ -64339,7 +64745,7 @@ pub unsafe fn TestStreamingScriptWithInvalidUtf8() {
     let reference: *const i8 = c"쒁\x80\x80".as_ptr();
     let mut chunk1: [i8; 112] = const {
         rt::chars(b"function foo() {\n  // This function will contain an UTF-8 character which is not in\n  // ASCII.\n  var foobXXXXX")
-    };
+    }; // Too many bytes which look like incomplete chars!
     let mut chunk2: [i8; 32] = [
         114, 32, 61, 32, 49, 51, 59, 10, 32, 32, 114, 101, 116, 117, 114, 110, 32, 102, 111, 111, 98, -20, -110, -127,
         -128, -128, 114, 59, 10, 125, 10, 0,
@@ -64519,6 +64925,8 @@ pub unsafe fn TestStreamingWithHarmonyScopes() {
     if !task.is_null() {
         rt::operator_delete(task as *mut rt::c_void);
     }
+    // Parsing should succeed (the script will be parsed and compiled in a context
+    // independent way, so the error is not detected).
     rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     rt::local!(origin, ScriptOrigin);
     ScriptOrigin::ctor(
@@ -64543,6 +64951,7 @@ pub unsafe fn TestStreamingWithHarmonyScopes() {
     ));
     rt::check!(!script.base.base.IsEmpty(), V8_Fatal, c"!script.IsEmpty()");
     rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
+    // Running the script exposes the error.
     rt::check!(
         Script::Run(Local::<Script>::op_arrow(&raw const script), LocalContext::local(env)).IsEmpty(),
         V8_Fatal,
@@ -64718,6 +65127,8 @@ pub unsafe fn StreamingWithIsolateScriptCache(run_gc: bool) {
             SourceLocation::CurrentIfDebug(),
         )
     };
+    // The functions created by both copies of the script should refer to the same
+    // SharedFunctionInfo instance due to the isolate script cache.
     let _cmp = base_CmpEQImpl_T_T_424_f628d::<SharedFunctionInfo, SharedFunctionInfo>(
         JSFunction::shared(first_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         JSFunction::shared(second_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -64725,6 +65136,9 @@ pub unsafe fn StreamingWithIsolateScriptCache(run_gc: bool) {
     rt::check!(_cmp, V8_Fatal, c"first_function->shared() == second_function->shared()");
 }
 
+/// Regression test for crbug.com/v8/12668. Verifies that after a streamed script
+/// is inserted into the isolate script cache, a non-streamed script with
+/// identical origin can reuse that data.
 pub unsafe fn TestStreamingWithIsolateScriptCache() { StreamingWithIsolateScriptCache(false); }
 
 pub static register_test_StreamingWithIsolateScriptCache: rt::Global<CcTest> = rt::Global::zeroed();
@@ -64743,6 +65157,8 @@ pub unsafe fn start_register_test_StreamingWithIsolateScriptCache() {
     rt::at_exit!(register_test_StreamingWithIsolateScriptCache.p());
 }
 
+/// Variant of the above test which evicts the root SharedFunctionInfo from the
+/// Isolate script cache but still reuses the same Script.
 pub unsafe fn TestStreamingWithIsolateScriptCacheClearingRootSFI() {
     if (*v8_flags.p()).conservative_stack_scanning.to_bool() {
         // CSS may retain object non-deterministically, which makes this test flaky.
@@ -64957,10 +65373,10 @@ pub unsafe fn SyntheticModuleEvaluationStepsCallbackFail_plain(p0: usize, p1: us
     SyntheticModuleEvaluationStepsCallbackFail(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
-// Deprecated version of the evaluation steps, returning a MaybeLocal<Value>
-// that holds a Promise.
-// TODO(https://crbug.com/545375591): Remove together with
-// v8::Module::LegacySyntheticModuleEvaluationSteps.
+/// Deprecated version of the evaluation steps, returning a MaybeLocal<Value>
+/// that holds a Promise.
+/// TODO(https://crbug.com/545375591): Remove together with
+/// v8::Module::LegacySyntheticModuleEvaluationSteps.
 pub unsafe fn LegacySyntheticModuleEvaluationStepsCallback(
     context: Local<Context>,
     module: Local<Module>,
@@ -65621,6 +66037,8 @@ pub unsafe fn TestSyntheticModuleSetExports() {
         ),
         SourceLocation::CurrentIfDebug(),
     );
+    // During Instantiation there should be a Cell for the export initialized to
+    // undefined.
     rt::check!(
         IsUndefined(Cell::value(foo_cell.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
         V8_Fatal,
@@ -65637,6 +66055,7 @@ pub unsafe fn TestSyntheticModuleSetExports() {
         V8_Fatal,
         c"set_export_result.FromJust()"
     );
+    // After setting the export the Cell should still have the same identity.
     let _cmp = base_CmpEQImpl_Tagged_Object_ref_T_424_c2ac7::<Cell>(
         ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::internal_Lookup_DirectHandle_Object_fec92(
             exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -65648,6 +66067,7 @@ pub unsafe fn TestSyntheticModuleSetExports() {
         foo_cell.internal_op_deref_const_6bcd5(),
     );
     rt::check!(_cmp, V8_Fatal, c"exports->Lookup(v8::Utils::OpenDirectHandle(*foo_string)) == *foo_cell");
+    // Test that the export value was actually set.
     rt::check!(crate::src::objects::string::String_::Equals(internal_Cast_T_SourceLocation_520_d4b93::<crate::src::objects::objects::Object, crate::src::objects::string::String_>(Handle::<crate::src::objects::objects::Object>::new_Tagged_Object_Isolate_ptr(Cell::value(foo_cell.op_arrow().internal_op_arrow_const_e867b().op_arrow()), i_isolate), SourceLocation::CurrentIfDebug()).internal_op_arrow_const_e867b().op_arrow(), Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const bar_string), false).internal_op_deref_const_6bcd5()), V8_Fatal, c"i::Cast<i::String>(i::Handle<i::Object>(foo_cell->value(), i_isolate)) ->Equals(*v8::Utils::OpenDirectHandle(*bar_string))");
 }
 
@@ -65820,6 +66240,10 @@ pub unsafe fn start_register_test_SyntheticModuleEvaluationStepsNoThrow() {
     rt::at_exit!(register_test_SyntheticModuleEvaluationStepsNoThrow.p());
 }
 
+/// Covers the deprecated evaluation steps version, where the returned Promise is
+/// only checked at runtime.
+/// TODO(https://crbug.com/545375591): Remove together with
+/// v8::Module::LegacySyntheticModuleEvaluationSteps.
 pub unsafe fn TestSyntheticModuleEvaluationStepsLegacyCallback() {
     *synthetic_module_callback_count.p() = 0;
     rt::local!(env, LocalContext);
@@ -66554,6 +66978,8 @@ pub unsafe fn TestModuleEvaluateImportTerminateExecution() {
         base_CmpEQImpl_T_T_424_88ed3(Promise::State(Local::<Promise>::op_arrow(&raw const promise)), Promise::kPending);
     rt::check!(_cmp, V8_Fatal, c"promise->State() == v8::Promise::kPending");
     Isolate::PerformMicrotaskCheckpoint(isolate);
+    // The exception thrown by terminate execution is not catchable by JavaScript
+    // so the promise can not be settled.
     let _cmp =
         base_CmpEQImpl_T_T_424_88ed3(Promise::State(Local::<Promise>::op_arrow(&raw const promise)), Promise::kPending);
     rt::check!(_cmp, V8_Fatal, c"promise->State() == v8::Promise::kPending");
@@ -66580,6 +67006,8 @@ pub unsafe fn start_register_test_ModuleEvaluateImportTerminateExecution() {
     rt::at_exit!(register_test_ModuleEvaluateImportTerminateExecution.p());
 }
 
+/// Tests that the code cache does not confuse the same source code compiled as a
+/// script and as a module.
 pub unsafe fn TestCodeCacheModuleScriptMismatch() {
     rt::local!(create_params, Isolate_CreateParams);
     CreateTestParams(create_params);
@@ -66708,6 +67136,7 @@ pub unsafe fn start_register_test_CodeCacheModuleScriptMismatch() {
     rt::at_exit!(register_test_CodeCacheModuleScriptMismatch.p());
 }
 
+/// Same as above but other way around.
 pub unsafe fn TestCodeCacheScriptModuleMismatch() {
     rt::local!(create_params, Isolate_CreateParams);
     CreateTestParams(create_params);
@@ -66851,6 +67280,7 @@ pub unsafe fn start_register_test_CodeCacheScriptModuleMismatch() {
     rt::at_exit!(register_test_CodeCacheScriptModuleMismatch.p());
 }
 
+/// Tests that compilation can handle a garbled cache.
 pub unsafe fn TestInvalidCodeCacheDataInCompileModule() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -67304,9 +67734,9 @@ pub unsafe fn SourceWithMagicComments(
     );
 }
 
-// Checks that the debug magic comment values of {script} are {value}: the
-// source map URL as a substring of the script source, the source URL and debug
-// ID as sequential strings.
+/// Checks that the debug magic comment values of {script} are {value}: the
+/// source map URL as a substring of the script source, the source URL and debug
+/// ID as sequential strings.
 pub unsafe fn CheckMagicCommentValuesAreSourceSubstrings(
     script: DirectHandle<crate::src::objects::script::Script>,
     value: *const string,
@@ -67611,6 +68041,10 @@ pub unsafe fn start_register_test_MagicCommentValuesAreSourceSubstrings() {
     rt::at_exit!(register_test_MagicCommentValuesAreSourceSubstrings.p());
 }
 
+/// Regression test for https://crbug.com/566467883: the source URL is a
+/// sequential string rather than a slice of the source, even if it is long
+/// enough to be one, since it is used as the script name (e.g. DevTools reads it
+/// from heap snapshots).
 pub unsafe fn TestMagicCommentSourceUrlIsSequential() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -67953,6 +68387,9 @@ pub unsafe fn start_register_test_StreamingMagicCommentOutsideOfFullSource() {
     rt::at_exit!(register_test_StreamingMagicCommentOutsideOfFullSource.p());
 }
 
+/// Regression test for https://github.com/nodejs/node/issues/64155: a huge
+/// magic comment value (e.g. an inline source map) must not be copied onto the
+/// heap.
 pub unsafe fn TestHugeMagicCommentValueDoesNotOOM() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
     rt::local!(create_params, Isolate_CreateParams);
@@ -68899,6 +69336,7 @@ pub unsafe fn TestMapGetNoContext() {
         c"map->Get(undefined_key, &found)->IsUndefined()"
     );
     rt::check!(found, V8_Fatal, c"found");
+    // The lookup has to compute the hash of an equal but unhashed string.
     rt::check!(
         !crate::src::objects::name::Name::HasHashCode(
             Utils::OpenDirectHandle_String__ptr(Local::<String_>::op_deref(&raw const string_key), false)
@@ -70010,7 +70448,7 @@ pub unsafe fn TestTemplateIteratorPrototypeIntrinsics() {
         0,
         0,
     );
-    FunctionTemplate::RemovePrototype(Local::<FunctionTemplate>::op_arrow(&raw const parent_template));
+    FunctionTemplate::RemovePrototype(Local::<FunctionTemplate>::op_arrow(&raw const parent_template)); // Remove so there is no name clash.
     Template::SetIntrinsicDataProperty(
         Local::<FunctionTemplate>::op_arrow(&raw const parent_template) as *mut Template,
         Local::<Name>::new_T_373::<String_>(v8_str(c"prototype".as_ptr())),
@@ -70198,7 +70636,7 @@ pub unsafe fn TestTemplateAsyncIteratorPrototypeIntrinsics() {
         0,
         0,
     );
-    FunctionTemplate::RemovePrototype(Local::<FunctionTemplate>::op_arrow(&raw const parent_template));
+    FunctionTemplate::RemovePrototype(Local::<FunctionTemplate>::op_arrow(&raw const parent_template)); // Remove so there is no name clash.
     Template::SetIntrinsicDataProperty(
         Local::<FunctionTemplate>::op_arrow(&raw const parent_template) as *mut Template,
         Local::<Name>::new_T_373::<String_>(v8_str(c"prototype".as_ptr())),
@@ -70398,7 +70836,7 @@ pub unsafe fn TestTemplateErrorPrototypeIntrinsics() {
         0,
         0,
     );
-    FunctionTemplate::RemovePrototype(Local::<FunctionTemplate>::op_arrow(&raw const parent_template));
+    FunctionTemplate::RemovePrototype(Local::<FunctionTemplate>::op_arrow(&raw const parent_template)); // Remove so there is no name clash.
     Template::SetIntrinsicDataProperty(
         Local::<FunctionTemplate>::op_arrow(&raw const parent_template) as *mut Template,
         Local::<Name>::new_T_373::<String_>(v8_str(c"prototype".as_ptr())),
@@ -70523,7 +70961,7 @@ pub unsafe fn TestObjectTemplateArrayProtoIntrinsics() {
         c"env->Global()->Set(env.local(), v8_str(\"obj1\"), object).FromJust()"
     );
     let mut i: u32 = 0;
-    while (i as usize) < size_of::<[i8; 4]>() {
+    while (i as usize) < rt::len(TestObjectTemplateArrayProtoIntrinsics_intrinsics_comparisons.p()) {
         {
             rt::local!(test_string, __Cr_array_b7f31<i8, 64>);
             SNPrintF(
@@ -70965,6 +71403,7 @@ pub unsafe fn TestMemoryPressure() {
         let _memory_pressure_thread = rt::guard(memory_pressure_thread);
         rt::check!(Thread::Start(memory_pressure_thread as *mut Thread), V8_Fatal, c"memory_pressure_thread.Start()");
         Thread::Join(memory_pressure_thread as *mut Thread);
+        // This should trigger GC.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, WeakCallCounter::NumberOfWeakCalls(&raw mut counter));
         rt::check!(_cmp, V8_Fatal, c"0 == counter.NumberOfWeakCalls()");
         CompileRun(c"(function noop() { return 0; })()".as_ptr());
@@ -70981,6 +71420,7 @@ pub unsafe fn TestMemoryPressure() {
         rt::local!(locker, Locker);
         Locker::ctor(locker, isolate);
         let _locker_2 = rt::guard(locker);
+        // If isolate is locked, memory pressure notification should trigger GC.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, WeakCallCounter::NumberOfWeakCalls(&raw mut counter));
         rt::check!(_cmp, V8_Fatal, c"1 == counter.NumberOfWeakCalls()");
         Isolate::MemoryPressureNotification(isolate, memory_pressure_level::kCritical);
@@ -71158,6 +71598,7 @@ pub unsafe fn TestImmutableProto() {
         LocalContext::local(context),
         Local::<Value>::new_T_373::<String_>(v8_str(c"__proto__".as_ptr())),
     ));
+    // Setting the prototype (e.g., to null) throws
     rt::check!(
         Object::SetPrototype(
             Local::<Object>::op_arrow(&raw const object),
@@ -71477,6 +71918,7 @@ pub unsafe fn TestImmutableProtoWithParent() {
         LocalContext::local(context),
         Local::<Value>::new_T_373::<String_>(v8_str(c"__proto__".as_ptr())),
     ));
+    // Setting the prototype (e.g., to null) throws
     rt::check!(
         Object::SetPrototype(
             Local::<Object>::op_arrow(&raw const prototype),
@@ -72197,9 +72639,9 @@ pub unsafe fn start_register_test_CorrectEnteredContext() {
     rt::at_exit!(register_test_CorrectEnteredContext.p());
 }
 
-// For testing only, the host-defined options are provided entirely by the host
-// and have an arbitrary length. Use this constant here for testing that we get
-// the correct value during the tests.
+/// For testing only, the host-defined options are provided entirely by the host
+/// and have an arbitrary length. Use this constant here for testing that we get
+/// the correct value during the tests.
 pub const kCustomHostDefinedOptionsLengthForTesting: i32 = 7;
 
 pub unsafe fn HostImportModuleDynamicallyCallbackResolve(
@@ -72497,7 +72939,7 @@ pub unsafe fn TestDynamicImportWithAttributes() {
         &raw mut (*v8_flags.p()).harmony_import_attributes,
         true,
     );
-    let ___scope_harmony_import_attributes0 = rt::guard(scope_harmony_import_attributes0);
+    let _scope_harmony_import_attributes0 = rt::guard(scope_harmony_import_attributes0);
     rt::local!(context, LocalContext);
     LocalContext::ctor(
         context,
@@ -72716,6 +73158,9 @@ pub unsafe fn TestImportSourceResolveModuleAndSource() {
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // Check that when importing a module in both source phase and evaluation
+    // phase, both ResolveModuleCallback and ResolveSourceCallback are invoked.
+
     let url = v8_str(c"www.google.com".as_ptr());
     let source_text = v8_str(c"import mod from 'my-mod';import source modSource from 'my-mod';".as_ptr());
     rt::local!(origin, ScriptOrigin);
@@ -72745,6 +73190,7 @@ pub unsafe fn TestImportSourceResolveModuleAndSource() {
         ScriptCompiler::kNoCompileOptions,
         ScriptCompiler::kNoCacheNoReason,
     ));
+    // An error should be thrown in the ResolveSourceCallback.
     rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const module), LocalContext::local(context), Some(CheckResolveModuleWithImportSource_plain), Some(CheckResolveSource_plain)).v8_IsNothing_const_179c1(), V8_Fatal, c"module ->InstantiateModule(context.local(), CheckResolveModuleWithImportSource, CheckResolveSource) .IsNothing()");
     rt::check!(
         *check_resolve_module_with_import_source_invoked.p(),
@@ -74016,10 +74462,12 @@ pub unsafe fn TestWasmCodeFlushingOnMemoryPressure() {
         wasm_CommonWasmRunner_43501::<i32>::wasm_Call_a3a11(r as *mut wasm_CommonWasmRunner_43501<i32>),
     );
     rt::check!(_cmp, V8_Fatal, c"55 == r.Call()");
+    // We should have some Liftoff code compiled.
     let _cmp = CmpNEImpl_usize_i32(WasmEngine::GetLiftoffCodeSizeForTesting(GetWasmEngine()), 0);
     rt::check!(_cmp, V8_Fatal, c"GetWasmEngine()->GetLiftoffCodeSizeForTesting() != 0");
     let isolate = CcTest::isolate();
     Isolate::MemoryPressureNotification(isolate, memory_pressure_level::kCritical);
+    // When there is memory pressure, flush all Liftoff code.
     let _cmp = CmpEQImpl_usize_i32(WasmEngine::GetLiftoffCodeSizeForTesting(GetWasmEngine()), 0);
     rt::check!(_cmp, V8_Fatal, c"GetWasmEngine()->GetLiftoffCodeSizeForTesting() == 0");
 }
@@ -74246,7 +74694,7 @@ pub unsafe fn TestBigIntAPI() {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(BigInt::WordCount(Local::<BigInt>::op_arrow(&raw const bi)), 2);
         rt::check!(_cmp, V8_Fatal, c"bi->WordCount() == 2");
         let mut real_sign_bit: i32 = 0;
-        let mut word_count = size_of::<[i8; 10]>() as i32;
+        let mut word_count = rt::len(words2) as i32;
         BigInt::ToWordsArray(
             Local::<BigInt>::op_arrow(&raw const bi),
             &raw mut real_sign_bit,
@@ -75259,9 +75707,10 @@ pub unsafe fn CallIsolate2(info: *const FunctionCallbackInfo<Value>) {
     rt::local!(context_scope, Context_Scope);
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
-    let heap_2 =
-        crate::src::execution::isolate::Isolate::heap(*isolate_2.p() as *mut crate::src::execution::isolate::Isolate);
-    InvokeMajorGC_GCFlag(heap_2, gc_flag::kForced);
+    InvokeMajorGC_GCFlag(
+        crate::src::execution::isolate::Isolate::heap(*isolate_2.p() as *mut crate::src::execution::isolate::Isolate),
+        gc_flag::kForced,
+    );
     CompileRun(c"f2() //# sourceURL=isolate2b".as_ptr());
 }
 
@@ -76050,6 +76499,7 @@ impl BasicApiChecker_Local_Value_1e5c {
 pub type Behavior = i32;
 pub mod behavior {
     pub const kNoException: i32 = 0;
+    /// An exception should be thrown by the callback function.
     pub const kException: i32 = 1;
 }
 
@@ -78652,6 +79102,42 @@ pub unsafe fn CallAndCheckFromWasm() {
     let expected_value: i32 = -32;
     let mut checker = ApiNumberChecker::<i32>::new_i32(expected_value, behavior::kNoException, 1);
     let initial_value = Local::<Value>::new_T_373::<Number>(v8_num(expected_value as f64));
+    // wasm magic
+    // wasm version
+    // section kind: Type
+    // section length 6
+    // types count 1
+    //  kind: func
+    // param count 2
+    // externref i32
+    // return count 0
+    // section kind: Import
+    // section length 11
+    // imports count 1: import #0
+    // module name length:  3
+    // module name: mod
+    // field name length:  3
+    // field name: foo
+    // kind: function (param externref i32)
+    // section kind: Function
+    // section length 2
+    // num functions 1, sig (param externref i32)
+    // section kind: Export
+    // section length 8
+    // exports count 1: export # 0
+    // field name length:  4
+    // field name: main
+    // kind: function index:  1
+    // section kind: Code
+    // section length 10
+    // functions count 1
+    // function #1 $main
+    // body size 8
+    // 0 entries in locals list
+    // local.get $var0
+    // local.get $var1
+    // call $mod.foo
+    // end
     let has_caught = SetupTest_i32_ApiNumberChecker_i32_void(initial_value, env, &raw mut checker as *mut BasicApiChecker_i32_ApiNumberChecker_i32_void, c"function func(arg) {  const buffer = new Uint8Array([  0x00, 0x61, 0x73, 0x6d,  0x01, 0x00, 0x00, 0x00,  0x01,                    0x06,                    0x01,                    0x60,                    0x02,                    0x6f, 0x7f,              0x00,                    0x02,                    0x0b,                    0x01,                    0x03,                    0x6d, 0x6f, 0x64,        0x03,                    0x66, 0x6f, 0x6f,        0x00, 0x00,              0x03,                    0x02,                    0x01, 0x00,              0x07,                    0x08,                    0x01,                    0x04,                    0x6d, 0x61, 0x69, 0x6e,  0x00, 0x01,              0x0a,                    0x0a,                    0x01,                                             0x08,                    0x00,                    0x20, 0x00,              0x20, 0x01,              0x10, 0x00,              0x0b,                  ]);  const wasmModule = new WebAssembly.Module(buffer);  const boundImport = Function.prototype.call.bind(receiver.api_func);  const wasmImport = {mod: {foo: boundImport}};  const instance = new WebAssembly.Instance(wasmModule, wasmImport);  return instance.exports.main(receiver, arg);}func(value);".as_ptr(), true, false, false);
     rt::check!(!has_caught, V8_Fatal, c"!has_caught");
     BasicApiChecker_i32_ApiNumberChecker_i32_void::Reset(&raw mut checker.base);
@@ -80326,6 +80812,7 @@ pub unsafe fn CallWithLessArguments() {
     let initial_value = Local::<Value>::new_T_373::<Number>(v8_num(42.0));
     let mut checker = ApiNumberChecker::<i32>::new_i32(42, behavior::kNoException, 0);
     SetupTest_i32_ApiNumberChecker_i32_void(initial_value, env, &raw mut checker as *mut BasicApiChecker_i32_ApiNumberChecker_i32_void, c"function func() { return receiver.api_func(); }%PrepareFunctionForOptimization(func);func();%OptimizeFunctionOnNextCall(func);func();".as_ptr(), true, true, true);
+    // Passing not enough arguments should not go through the fast path.
     rt::check!(
         BasicApiChecker_i32_ApiNumberChecker_i32_void::DidCallSlow(&raw const checker.base),
         V8_Fatal,
@@ -80345,6 +80832,7 @@ pub unsafe fn CallWithMoreArguments() {
     let initial_value = Local::<Value>::new_T_373::<Number>(v8_num(42.0));
     let mut checker = ApiNumberChecker::<i32>::new_i32(42, behavior::kNoException, 2);
     SetupTest_i32_ApiNumberChecker_i32_void(initial_value, env, &raw mut checker as *mut BasicApiChecker_i32_ApiNumberChecker_i32_void, c"function func(arg) { receiver.api_func(arg, arg); }%PrepareFunctionForOptimization(func);func(value);%OptimizeFunctionOnNextCall(func);func(value);".as_ptr(), true, true, true);
+    // Passing too many arguments should result in a regular call.
     rt::check!(
         BasicApiChecker_i32_ApiNumberChecker_i32_void::DidCallSlow(&raw const checker.base),
         V8_Fatal,
@@ -80643,6 +81131,7 @@ pub unsafe fn CallWithUnexpectedReceiverType(receiver: Local<Value>) {
     let mut checker = ApiNumberChecker::<i32>::new_i32(42, behavior::kNoException, 1);
     let has_caught = SetupTest_i32_ApiNumberChecker_i32_void(receiver, env, &raw mut checker as *mut BasicApiChecker_i32_ApiNumberChecker_i32_void, c"function func(arg) { receiver.api_func.apply(value, arg); }%PrepareFunctionForOptimization(func);func(value);%OptimizeFunctionOnNextCall(func);func(value);".as_ptr(), true, true, true);
     rt::check!(has_caught, V8_Fatal, c"has_caught");
+    // The slow and fast callbacks were called actually, but aborted early.
     rt::check!(
         !BasicApiChecker_i32_ApiNumberChecker_i32_void::DidCallSlow(&raw const checker.base),
         V8_Fatal,
@@ -80777,6 +81266,9 @@ pub unsafe fn TestFastApiStackSlot() {
         )))),
     );
     rt::check!(_cmp, V8_Fatal, c"128 == foo->ToInt32(env.local()).ToLocalChecked()->Value()");
+    // TODO(v8:13600): Re-enable these checks and verify `try_catch.HasCaught()`.
+    // CHECK(checker.DidCallFast());
+    // CHECK_EQ(checker.fast_value_, test_value);
     rt::check!(
         BasicApiChecker_i32_ApiNumberChecker_i32_void::DidCallSlow(&raw const checker.base),
         V8_Fatal,
@@ -81200,6 +81692,12 @@ pub unsafe fn TestFastApiCalls() {
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64 * 3.0 + 4096.0)),
         behavior::kNoException,
     );
+    // The following int64/uint64 tests are platform-dependent, because Turbofan
+    // currently doesn't support 64-bit integers on 32-bit architectures. So if
+    // we attempt to follow the fast path on them, this leads to unsupported
+    // situations, e.g. attempting to call IA32OperandConverter::ToImmediate
+    // for a 64-bit operand.
+
     let expected_path_for_64bit_test = api_checker_result::kFastCalled;
     // Corner cases - int64
     CallAndCheck_isize(
@@ -81346,9 +81844,11 @@ pub unsafe fn TestFastApiCalls() {
         Local::<Value>::new_T_373::<Number>(v8_num((1u64 << 63) as f64)),
         behavior::kNoException,
     );
+    // Corner cases - float and double
+
     // Source:
     // https://en.wikipedia.org/wiki/Single-precision_floating-point_format#Precision_limitations_on_integer_values
-    let kMaxSafeFloat: f32 = 16777215.0;
+    let kMaxSafeFloat: f32 = 16777215.0; // 2^24-1
     CallAndCheck_f32(
         f32::MIN_POSITIVE,
         behavior::kNoException,
@@ -81760,6 +82260,9 @@ pub unsafe fn TestFastApiCalls() {
     CallWithUnexpectedObjectType(CompileRun(c"new Proxy({}, {});".as_ptr()));
     CheckApiObjectArg();
     CheckFastCallsWithConstructor();
+    // TODO(mslekova): Restructure the tests so that the fast optimized calls
+    // are compared against the slow optimized calls.
+    // TODO(mslekova): Add tests for FTI that requires access check.
 }
 
 pub static register_test_FastApiCalls: rt::Global<CcTest> = rt::Global::zeroed();
@@ -82838,6 +83341,7 @@ impl SeqOneByteStringChecker_void_0 {
             V8_Fatal,
             c"info[0]->IsString()"
         );
+        // do nothing
     }
 
     #[inline]
@@ -84391,6 +84895,7 @@ pub unsafe fn TestTriggerMainThreadMetricsEvent() {
             &raw const event,
             context_id,
         );
+        // Increased.
         let _cmp = CmpEQImpl_usize_i32((*recorder.op_arrow()).count_, 1);
         rt::check!(_cmp, V8_Fatal, c"recorder->count_ == 1");
         let _cmp = CmpEQImpl_isize_i32((*recorder.op_arrow()).time_in_us_, 100);
@@ -84411,6 +84916,7 @@ pub unsafe fn TestTriggerMainThreadMetricsEvent() {
         &raw const event,
         context_id,
     );
+    // Unchanged.
     let _cmp = CmpEQImpl_usize_i32((*recorder.op_arrow()).count_, 1);
     rt::check!(_cmp, V8_Fatal, c"recorder->count_ == 1");
 }
@@ -84476,12 +84982,15 @@ pub unsafe fn TestTriggerDelayedMainThreadMetricsEvent() {
             &raw const event,
             context_id,
         );
+        // Unchanged.
         let _cmp = CmpEQImpl_usize_i32((*recorder.op_arrow()).count_, 0);
         rt::check!(_cmp, V8_Fatal, c"recorder->count_ == 0");
+        // Unchanged.
         let _cmp = CmpEQImpl_isize_i32((*recorder.op_arrow()).time_in_us_, -1);
         rt::check!(_cmp, V8_Fatal, c"recorder->time_in_us_ == -1");
         OS::Sleep(TimeDelta::FromMilliseconds(1100));
         while PumpMessageLoop(crate::src::init::v8::V8::GetCurrentPlatform(), iso, message_loop_behavior::kDoNotWait) {}
+        // Increased.
         let _cmp = CmpEQImpl_usize_i32((*recorder.op_arrow()).count_, 1);
         rt::check!(_cmp, V8_Fatal, c"recorder->count_ == 1");
         let _cmp = CmpEQImpl_isize_i32((*recorder.op_arrow()).time_in_us_, 100);
@@ -84504,6 +85013,7 @@ pub unsafe fn TestTriggerDelayedMainThreadMetricsEvent() {
     );
     OS::Sleep(TimeDelta::FromMilliseconds(1100));
     while PumpMessageLoop(crate::src::init::v8::V8::GetCurrentPlatform(), iso, message_loop_behavior::kDoNotWait) {}
+    // Unchanged.
     let _cmp = CmpEQImpl_usize_i32((*recorder.op_arrow()).count_, 1);
     rt::check!(_cmp, V8_Fatal, c"recorder->count_ == 1");
 }
@@ -84545,6 +85055,7 @@ pub unsafe fn TestTriggerThreadSafeMetricsEvent() {
         (*crate::src::execution::isolate::Isolate::metrics_recorder(i_iso)).op_arrow(),
         &raw const event,
     );
+    // Increased.
     let _cmp = CmpEQImpl_usize_i32((*recorder.op_arrow()).count_, 1);
     rt::check!(_cmp, V8_Fatal, c"recorder->count_ == 1");
     let _cmp = CmpEQImpl_usize_i32((*recorder.op_arrow()).module_count_, 42);
@@ -84643,6 +85154,7 @@ pub unsafe fn TestCodeLikeEval() {
     );
     SetupCodeLike(env, c"CodeLike".as_ptr(), string_fn, true);
     SetupCodeLike(env, c"Other".as_ptr(), string_fn, false);
+    // Check v8::Object::IsCodeLike.
     rt::check!(
         Object::IsCodeLike(
             Local::<Object>::op_arrow(&CompileRun(c"new CodeLike()".as_ptr()).v8_As_const_432_fa655::<Object>()),
@@ -84888,6 +85400,9 @@ pub unsafe fn TestCodeLikeFunction() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // These follow the pattern of the CodeLikeEval test above, but with
+    // "new Function" instead of eval.
+
     // Setup two object templates with an eval-able string representation.
     // One code kind, one not, and otherwise identical.
     let string_fn = FunctionTemplate::New(
@@ -85483,6 +85998,11 @@ pub unsafe fn TestCodeLikeFunctionCallbackSkippedOnAssembledSourceWhenCodegenAll
         ),
     );
     ExpectInt32(c"new Function(new CodeLike())()".as_ptr(), 4);
+    // Codegen-from-strings is allowed by default, so
+    // ValidateDynamicCompilationSource's fast path returns the assembled
+    // String source directly without consulting the callback again — this
+    // is unrelated to per-argument consultation, it's the pre-existing
+    // behavior for the common (non-restricted) case.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
         *TestCodeLikeFunctionCallbackSkippedOnAssembledSourceWhenCodegenAllowed_callback_call_count.p(),
@@ -85574,6 +86094,7 @@ impl TestCodeLikeFunctionCallbackSkippedOnAssembledSourceWhenCodegenAllowed_Lamb
         *TestCodeLikeFunctionCallbackSkippedOnAssembledSourceWhenCodegenAllowed_callback_call_count.p() =
             (*TestCodeLikeFunctionCallbackSkippedOnAssembledSourceWhenCodegenAllowed_callback_call_count.p())
                 .wrapping_add(1);
+        // fall back to ToString()
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
             modified_source: MaybeLocal::<String_>::v8_new_T_741_65e77(Local::<String_>::new()),
@@ -85722,6 +86243,7 @@ impl TestCodeLikeFunctionCallbackCalledOncePerCodeLikeArgument_Lambda_31517 {
     ) -> ModifyCodeGenerationFromStringsResult {
         *TestCodeLikeFunctionCallbackCalledOncePerCodeLikeArgument_callback_call_count.p() =
             (*TestCodeLikeFunctionCallbackCalledOncePerCodeLikeArgument_callback_call_count.p()).wrapping_add(1);
+        // fall back to ToString()
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
             modified_source: MaybeLocal::<String_>::v8_new_T_741_65e77(Local::<String_>::new()),
@@ -85856,6 +86378,7 @@ impl TestCodeLikeFunctionCallbackCalledOnlyForCodeLikeArgument_Lambda_31544 {
     ) -> ModifyCodeGenerationFromStringsResult {
         *TestCodeLikeFunctionCallbackCalledOnlyForCodeLikeArgument_callback_call_count.p() =
             (*TestCodeLikeFunctionCallbackCalledOnlyForCodeLikeArgument_callback_call_count.p()).wrapping_add(1);
+        // fall back to ToString()
         ModifyCodeGenerationFromStringsResult {
             codegen_allowed: true,
             modified_source: MaybeLocal::<String_>::v8_new_T_741_65e77(Local::<String_>::new()),
@@ -86480,6 +87003,10 @@ pub unsafe fn start_register_test_TestSetSabConstructorEnabledCallback() {
 }
 
 pub unsafe fn TestCopyAndMoveConstructionAndAssignment_CreateParams() {
+    // A struct with deprecated fields will trigger a deprecation warning when
+    // using the copy or move constructor (without special care), see
+    // https://crbug.com/v8/13092.
+
     rt::local!(orig, Isolate_CreateParams);
     Isolate_CreateParams::ctor(orig);
     let _orig = rt::guard(orig);
@@ -86498,6 +87025,10 @@ pub unsafe fn TestCopyAndMoveConstructionAndAssignment_CreateParams() {
 }
 
 pub unsafe fn TestCopyAndMoveConstructionAndAssignment_JitCodeEvent() {
+    // A struct with deprecated fields will trigger a deprecation warning when
+    // using the copy or move constructor (without special care), see
+    // https://crbug.com/v8/13092.
+
     let mut orig = JitCodeEvent::new();
     // Use move constructor.
     let moved = orig;
@@ -86510,6 +87041,10 @@ pub unsafe fn TestCopyAndMoveConstructionAndAssignment_JitCodeEvent() {
 }
 
 pub unsafe fn TestCopyAndMoveConstructionAndAssignment_OOMDetails() {
+    // A struct with deprecated fields will trigger a deprecation warning when
+    // using the copy or move constructor (without special care), see
+    // https://crbug.com/v8/13092.
+
     let mut orig = OOMDetails::new();
     // Use move constructor.
     let moved = orig;
@@ -86580,6 +87115,8 @@ pub unsafe fn start_register_test_JitCodeEventIsMovableAndCopyable() {
 }
 
 pub unsafe fn TestWasmAbortStreamingAfterContextDisposal() {
+    // This is a regression test for https://crbug.com/1403531.
+
     let mut resolver = make_shared_Resolver_0();
     let _resolver = rt::guard(&raw mut resolver);
     let mut wasm_streaming = unique_ptr_WasmStreaming::new_157();
@@ -86627,6 +87164,8 @@ pub unsafe fn start_register_test_WasmAbortStreamingAfterContextDisposal() {
     );
     rt::at_exit!(register_test_WasmAbortStreamingAfterContextDisposal.p());
 }
+
+// This is a regression test for https://crbug.com/1403531.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -86763,6 +87302,11 @@ pub struct TestDeepFreezeIncompatibleTypes_Struct {
 
 pub unsafe fn TestDeepFreezeIsFrozen() {
     let numCases: i32 = 10;
+    // Closure
+    // Array
+    // Wrapper Objects
+    // Functions
+    // Assignment to constant doesn't work.
     let mut test_cases: [TestDeepFreezeIsFrozen_Struct; 10] = [TestDeepFreezeIsFrozen_Struct { script: c"\n        const incrementer = (function() {\n          const a = {b: 1};\n          return function() { a.b += 1; return a.b; };\n        })();\n        const foo = function() { return incrementer(); }\n        foo();\n      ".as_ptr(), exception: std::ptr::null::<i8>(), expected: 2 }, TestDeepFreezeIsFrozen_Struct { script: c"\n        const incrementer = (function() {\n          const a = {b: 1};\n          return function() { a.b += 1; return a.b; };\n        })();\n        const foo = function() { return incrementer(); }\n        foo();\n      ".as_ptr(), exception: std::ptr::null::<i8>(), expected: 2 }, TestDeepFreezeIsFrozen_Struct { script: c"\n        const a = [0, -1, -2];\n        const foo = function() { a[0] += 1; return a[0]; }\n      ".as_ptr(), exception: std::ptr::null::<i8>(), expected: 0 }, TestDeepFreezeIsFrozen_Struct { script: c"\n        const a = [0, -1, -2];\n        const foo = function() { a[0] += 1; return a[0]; }\n      ".as_ptr(), exception: std::ptr::null::<i8>(), expected: 0 }, TestDeepFreezeIsFrozen_Struct { script: c"\n        const a = {b: new Number()};\n        const foo = function() {\n          a.b = new Number(a.b + 1);\n          return a.b.valueOf();\n        }\n      ".as_ptr(), exception: std::ptr::null::<i8>(), expected: 0 }, TestDeepFreezeIsFrozen_Struct { script: c"\n        const foo = function() {\n          foo = function() { return 2;}\n          return 1;\n        }\n      ".as_ptr(), exception: c"TypeError: Assignment to constant variable.".as_ptr(), expected: 0 }, TestDeepFreezeIsFrozen_Struct { script: c"\n        const a = {b: {c: {d: {e: {f: 1}}}}};\n        const foo = function() {\n          a.b.c.d.e.f += 1;\n          return a.b.c.d.e.f;\n        }\n      ".as_ptr(), exception: std::ptr::null::<i8>(), expected: 1 }, TestDeepFreezeIsFrozen_Struct { script: c"\n        const foo = function() {\n          if (!('count' in globalThis))\n            globalThis.count = 1;\n          ++count;\n          return count;\n        }\n      ".as_ptr(), exception: c"ReferenceError: count is not defined".as_ptr(), expected: 0 }, TestDeepFreezeIsFrozen_Struct { script: c"\n        const countPrototype = {\n          get() {\n            return 1;\n          },\n        };\n        const count = Object.create(countPrototype);\n        function foo() {\n          const curr_count = count.get();\n          count.prototype = { get() { return curr_count + 1; }};\n          return count.get();\n        }\n      ".as_ptr(), exception: std::ptr::null::<i8>(), expected: 1 }, TestDeepFreezeIsFrozen_Struct { script: c"\n          const a = (function(){\n            function A(){};\n            A.o = 1;\n            return new A();\n          })();\n        function foo() {\n          a.constructor.o++;\n          return a.constructor.o;\n        }\n      ".as_ptr(), exception: std::ptr::null::<i8>(), expected: 1 }];
     for idx in 0..numCases {
         rt::local!(env, LocalContext);
@@ -86851,7 +87395,7 @@ pub struct TestDeepFreezeIsFrozen_Struct {
 
 pub unsafe fn TestDeepFreezeAllowsSyntax() {
     let numCases: i32 = 2;
-    let mut test_cases: [TestDeepFreezeAllowsSyntax_Struct; 2] = [TestDeepFreezeAllowsSyntax_Struct { script: c"\n      const a = 1;\n      function foo() {\n        let b = 4;\n        b += 1;\n        return a + b;\n      }\n    ".as_ptr(), expected: 6 }, TestDeepFreezeAllowsSyntax_Struct { script: c"\n      var a = 1;\n      function foo() {\n        let b = 4;\n        b += 1;\n        return a + b;\n      }\n    ".as_ptr(), expected: 6 }];
+    let mut test_cases: [TestDeepFreezeAllowsSyntax_Struct; 2] = [TestDeepFreezeAllowsSyntax_Struct { script: c"\n      const a = 1;\n      function foo() {\n        let b = 4;\n        b += 1;\n        return a + b;\n      }\n    ".as_ptr(), expected: 6 }, TestDeepFreezeAllowsSyntax_Struct { script: c"\n      var a = 1;\n      function foo() {\n        let b = 4;\n        b += 1;\n        return a + b;\n      }\n    ".as_ptr(), expected: 6 }]; // TODO(behamilton): Add more cases that should be supported.
     for idx in 0..numCases {
         rt::local!(env, LocalContext);
         LocalContext::ctor(
@@ -86995,7 +87539,7 @@ pub unsafe fn TestDeepFreezesJSApiObjectWithDelegate() {
         LocalContext::ctor_Isolate_ptr(
             env,
             isolate,
-            std::ptr::null_mut::<ExtensionConfiguration>(),
+            /* extensions= */ std::ptr::null_mut::<ExtensionConfiguration>(),
             global_template,
             Local::<Value>::new(),
         );
@@ -87111,8 +87655,8 @@ impl MyObject {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kMyObjectTag: u16 = 18;
 
 #[repr(C)]
@@ -87201,7 +87745,7 @@ pub unsafe fn TestDeepFreezeDoesntFreezeJSApiObjectFunctionData() {
     let v8_template = FunctionTemplate::New(
         isolate,
         Some(DoNothingCallback),
-        Local::<Data>::new_T_373::<External>(v8_foo),
+        Local::<Data>::new_T_373::<External>(/* data= */ v8_foo),
         Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
@@ -87222,7 +87766,7 @@ pub unsafe fn TestDeepFreezeDoesntFreezeJSApiObjectFunctionData() {
     LocalContext::ctor_Isolate_ptr(
         env,
         isolate,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
+        /* extensions= */ std::ptr::null_mut::<ExtensionConfiguration>(),
         global_template,
         Local::<Value>::new(),
     );
@@ -87304,7 +87848,7 @@ pub unsafe fn TestDeepFreezeForbidsJSApiObjectWithoutDelegate() {
     LocalContext::ctor_Isolate_ptr(
         env,
         isolate,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
+        /* extensions= */ std::ptr::null_mut::<ExtensionConfiguration>(),
         global_template,
         Local::<Value>::new(),
     );
@@ -87390,7 +87934,7 @@ pub unsafe fn TestDeepFreezeFreezesJSApiObjectData() {
     LocalContext::ctor_Isolate_ptr(
         env,
         isolate,
-        std::ptr::null_mut::<ExtensionConfiguration>(),
+        /* extensions= */ std::ptr::null_mut::<ExtensionConfiguration>(),
         global_template,
         Local::<Value>::new(),
     );
@@ -88387,6 +88931,7 @@ pub unsafe fn TestGettingHashSeed() {
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
+    // Validate existence of the function.
     let _cmp = CmpGTImpl_usize_i32(Isolate::GetHashSeed(isolate), 0);
     rt::check!(_cmp, V8_Fatal, c"isolate->GetHashSeed() > 0");
 }
@@ -88417,6 +88962,10 @@ pub unsafe fn TestCanonicalizingUnicodeLocaleId() {
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
+    // Test the function exists, and that if Intl is unsupported, Nothing is
+    // returned. The functionality itself is mostly not useful to test here as
+    // it's locale-dependent.
+
     rt::check!(
         !{
             rt::temp!(t_1, Maybe<string>);
@@ -88595,7 +89144,7 @@ pub unsafe fn ReadCppHeapExternalFastCallback(receiver: Local<Object>, options: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCedWithCppHeapExternalJSRef {
-    // Store as `v8::Data` to test casting.
+    /// Store as `v8::Data` to test casting.
     pub v8_cpp_heap_external_: TracedReference<Data>,
     pub isolate_: *mut Isolate,
 }
@@ -89933,6 +90482,7 @@ pub unsafe fn CheckReturnValueImpl_Array(v8_isolate: *mut Isolate, return_value:
         ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
     );
     let CheckValueMap = CheckReturnValueImpl_Lambda::<Array> { _empty: 0, _of: std::marker::PhantomData };
+    // Default state.
     let a_2 = Get::<Array>(return_value);
     let _cmp = CmpEQImpl_5af9(default_value, a_2);
     rt::check!(_cmp, V8_Fatal, c"default_value == Get(return_value)");
@@ -89978,6 +90528,7 @@ pub unsafe fn CheckReturnValueImpl_Boolean(
         ReadOnlyRoots::new_Isolate_ptr(isolate).true_value().base.base.base,
     );
     let CheckValueMap = CheckReturnValueImpl_Lambda::<Boolean> { _empty: 0, _of: std::marker::PhantomData };
+    // Default state.
     let a_2 = Get::<Boolean>(return_value);
     let _cmp = CmpEQImpl_5af9(default_value, a_2);
     rt::check!(_cmp, V8_Fatal, c"default_value == Get(return_value)");
@@ -90031,6 +90582,7 @@ pub unsafe fn CheckReturnValueImpl_Integer(
     let mut default_value = Tagged_Object::new();
     Tagged_Object::op_assign(&raw mut default_value, Smi::zero().base);
     let CheckValueMap = CheckReturnValueImpl_Lambda::<Integer> { _empty: 0, _of: std::marker::PhantomData };
+    // Default state.
     let a_2 = Get::<Integer>(return_value);
     let _cmp = CmpEQImpl_5af9(default_value, a_2);
     rt::check!(_cmp, V8_Fatal, c"default_value == Get(return_value)");
@@ -90092,6 +90644,7 @@ pub unsafe fn CheckReturnValueImpl_Value(
         ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
     );
     let CheckValueMap = CheckReturnValueImpl_Lambda::<Value> { _empty: 0, _of: std::marker::PhantomData };
+    // Default state.
     let a_2 = Get::<Value>(return_value);
     let _cmp = CmpEQImpl_5af9(default_value, a_2);
     rt::check!(_cmp, V8_Fatal, c"default_value == Get(return_value)");
@@ -90356,10 +90909,10 @@ impl ConvertJSValue_mutrtcvoid {
     }
 }
 
-// NaNs and +/-Infinity should be 0, otherwise (modulo 2^64) - 2^63.
-// Step 8 - 12 of https://heycam.github.io/webidl/#abstract-opdef-converttoint
-// The int64_t and uint64_t implementations below are copied from Blink:
-// https://source.chromium.org/chromium/chromium/src/+/master:third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h;l=249?q=doubletointeger&sq=&ss=chromium%2Fchromium%2Fsrc
+/// NaNs and +/-Infinity should be 0, otherwise (modulo 2^64) - 2^63.
+/// Step 8 - 12 of https://heycam.github.io/webidl/#abstract-opdef-converttoint
+/// The int64_t and uint64_t implementations below are copied from Blink:
+/// https://source.chromium.org/chromium/chromium/src/+/master:third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h;l=249?q=doubletointeger&sq=&ss=chromium%2Fchromium%2Fsrc
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConvertJSValue_isize {
@@ -90493,16 +91046,16 @@ impl ConvertJSValue_bool {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kTestConfigTag: u16 = 14;
 
-// Used for wrapping passing raw pointers to Api callbacks.
+/// Used for wrapping passing raw pointers to Api callbacks.
 pub unsafe fn MakeData(isolate: *mut Isolate, pointer: *mut rt::c_void) -> Local<External> {
     External::New(isolate, pointer, kTestConfigTag)
 }
 
-// Unwraps raw pointer passed to Api callbacks.
+/// Unwraps raw pointer passed to Api callbacks.
 pub unsafe fn GetData<T: Copy, T_2: Copy, const N: u32, const M: u32>(
     info: *const PropertyCallbackInfo<T>,
 ) -> *mut T_2 {

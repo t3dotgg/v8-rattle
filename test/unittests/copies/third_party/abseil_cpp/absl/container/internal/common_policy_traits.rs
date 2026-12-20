@@ -37,8 +37,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 
 impl common_policy_traits<FlatHashMapPolicy_string_pair_fn_fn> {
-    // PRECONDITION: `slot` is UNINITIALIZED
-    // POSTCONDITION: `slot` is INITIALIZED
+    /// PRECONDITION: `slot` is UNINITIALIZED
+    /// POSTCONDITION: `slot` is INITIALIZED
     #[inline]
     pub unsafe fn construct_5272(
         alloc_: *mut allocator<pair_const_string_pair_fn_fn>,
@@ -63,9 +63,9 @@ impl common_policy_traits_45f0 {
         FlatHashMapPolicy::<string, unique_ptr_MoveOnlyAny>::construct_8c13(alloc_, slot, args, args_4, args_5);
     }
 
-    // PRECONDITION: `slot` is INITIALIZED
-    // POSTCONDITION: `slot` is UNINITIALIZED
-    // Returns std::true_type in case destroy is trivial.
+    /// PRECONDITION: `slot` is INITIALIZED
+    /// POSTCONDITION: `slot` is UNINITIALIZED
+    /// Returns std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_c579(
         alloc_: *mut allocator_8405,
@@ -74,17 +74,17 @@ impl common_policy_traits_45f0 {
         FlatHashMapPolicy::<string, unique_ptr_MoveOnlyAny>::destroy_b0fe(alloc_, slot)
     }
 
-    // Transfers the `old_slot` to `new_slot`. Any memory allocated by the
-    // allocator inside `old_slot` to `new_slot` can be transferred.
-    //
-    // OPTIONAL: defaults to:
-    //
-    //     clone(new_slot, std::move(*old_slot));
-    //     destroy(old_slot);
-    //
-    // PRECONDITION: `new_slot` is UNINITIALIZED and `old_slot` is INITIALIZED
-    // POSTCONDITION: `new_slot` is INITIALIZED and `old_slot` is
-    //                UNINITIALIZED
+    /// Transfers the `old_slot` to `new_slot`. Any memory allocated by the
+    /// allocator inside `old_slot` to `new_slot` can be transferred.
+    ///
+    /// OPTIONAL: defaults to:
+    ///
+    ///     clone(new_slot, std::move(*old_slot));
+    ///     destroy(old_slot);
+    ///
+    /// PRECONDITION: `new_slot` is UNINITIALIZED and `old_slot` is INITIALIZED
+    /// POSTCONDITION: `new_slot` is INITIALIZED and `old_slot` is
+    ///                UNINITIALIZED
     #[inline]
     pub unsafe fn transfer_ba49(
         alloc_: *mut allocator_8405,
@@ -99,9 +99,9 @@ impl common_policy_traits_45f0 {
         );
     }
 
-    // Use auto -> decltype as an enabler.
-    // P::transfer returns std::true_type if transfer uses memcpy (e.g. in
-    // node_slot_policy).
+    /// Use auto -> decltype as an enabler.
+    /// P::transfer returns std::true_type if transfer uses memcpy (e.g. in
+    /// node_slot_policy).
     #[inline]
     pub unsafe fn transfer_impl_fc53(
         alloc_: *mut allocator_8405,

@@ -989,7 +989,7 @@ pub struct PostConstructionCallbackTrait_4514 {
 }
 
 impl PostConstructionCallbackTrait_4514 {
-    // The parameter could just be T*.
+    /// The parameter could just be T*.
     #[inline]
     pub unsafe fn Call(object: *mut GCedWithMixinWithPostConstructionCallback) {
         {
@@ -1668,6 +1668,7 @@ impl CheckGCedWithMixinInConstructionBeforeInitializerList {
             &raw const CheckGCedWithMixinInConstructionBeforeInitializerList_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_CheckMixinInConstructionBeforeInitializerList.base.vptr =
             &raw const CheckGCedWithMixinInConstructionBeforeInitializerList_VTABLE.0.1.slots as *const rt::Table;
+        // Ensure that compiler indeed generated an inner object.
         let _cmp = CmpNEImpl_4ddf(
             this,
             &raw mut (*this).base_CheckMixinInConstructionBeforeInitializerList as *mut rt::c_void,

@@ -24,6 +24,8 @@ impl rt::Destroy for random_device {
 }
 
 impl random_device {
+    // constructors
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {

@@ -361,6 +361,8 @@ use crate::src::zone::zone_list::ZoneList;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_string_view_8258;
 
+// construct_at
+
 #[inline]
 pub unsafe fn __Cr_construct_at_T_T_35_d9053<_Tp: Copy>(__location: *mut _Tp, value: _Tp) -> *mut _Tp {
     rt::new_at(__location, value)
@@ -12436,6 +12438,11 @@ pub unsafe fn __construct_at_String16_ptr<const N: usize>(
 ) -> *mut String16 {
     construct_at_String16_String16_ptr_String16_ptr_i8_ptr_35(__location, __args as *const i8)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_Payload(__loc: *mut Payload) { Payload::dtor(__loc); }

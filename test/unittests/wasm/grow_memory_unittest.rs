@@ -435,6 +435,7 @@ impl GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Test {
             let mut result = WasmMemoryObject::Grow(isolate, memory_object, 4, grow_mode::kGrowBy) as u32;
             let _cmp = base_CmpEQImpl_i32_T_443_64a3b(16, result);
             rt::check!(_cmp, V8_Fatal, c"16 == result");
+            // growing always detaches
             rt::check!(
                 JSArrayBuffer::was_detached(external1.buffer_.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 V8_Fatal,
@@ -464,6 +465,7 @@ impl GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Test {
             ) as u32;
             let _cmp = base_CmpEQImpl_i32_T_443_64a3b(26, result);
             rt::check!(_cmp, V8_Fatal, c"26 == result");
+            // growing always detaches
             rt::check!(
                 JSArrayBuffer::was_detached(external2.buffer_.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 V8_Fatal,

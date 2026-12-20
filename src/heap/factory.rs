@@ -1240,6 +1240,15 @@ impl Factory {
         ))
     }
 
+    /// Internalized strings are created in the old generation (data space).
+    /// TODO(b/42203211): InternalizeString and InternalizeName are templatized so
+    /// that passing a Handle<T> is not ambiguous when T is a subtype of String or
+    /// Name (it could be implicitly converted both to Handle<String> and to
+    /// DirectHandle<String>). Here, T should be a subtype of String, which is
+    /// enforced by the second template argument and the similar restriction on
+    /// Handle's constructor. When the migration to DirectHandle is complete,
+    /// these functions can accept simply a DirectHandle<String> or
+    /// DirectHandle<Name>.
     #[inline]
     pub unsafe fn InternalizeString<T: Copy>(this: *mut Self, string: Handle<T>) -> Handle<String_> {
         // T should be a subtype of String, which is enforced by the second template
@@ -1271,6 +1280,27 @@ impl Factory {
         ))
     }
 
+    /// String creation functions.  Most of the string creation functions take
+    /// an AllocationType argument to optionally request that they be
+    /// allocated in the old generation. Otherwise the default is
+    /// AllocationType::kYoung.
+    ///
+    /// Creates a new String object.  There are two String encodings: one-byte and
+    /// two-byte.  One should choose between the three string factory functions
+    /// based on the encoding of the string buffer that the string is
+    /// initialized from.
+    ///   - ...FromOneByte (defined in FactoryBase) initializes the string from a
+    ///     buffer that is Latin1 encoded (it does not check that the buffer is
+    ///     Latin1 encoded) and the result will be Latin1 encoded.
+    ///   - ...FromUtf8 initializes the string from a buffer that is UTF-8
+    ///     encoded.  If the characters are all ASCII characters, the result
+    ///     will be Latin1 encoded, otherwise it will converted to two-byte.
+    ///   - ...FromTwoByte initializes the string from a buffer that is two-byte
+    ///     encoded.  If the characters are all Latin1 characters, the result
+    ///     will be converted to Latin1, otherwise it will be left as two-byte.
+    ///
+    /// One-byte strings are allocated in old space when used as keys in the
+    /// SourceCodeCache.
     #[inline]
     pub unsafe fn NewStringFromStaticChars<const N: usize>(
         this: *mut Self,
@@ -1285,7 +1315,9 @@ impl Factory {
         .ToHandleChecked()
     }
 
-    pub unsafe fn NewForeign<const tag: u16>(
+    /// Foreign objects are allocated in old space when allocated by the
+    /// bootstrapper.
+    pub unsafe fn NewForeign<const TAG: u16>(
         this: *mut Self,
         addr: usize,
         allocation_type: AllocationType,
@@ -1294,7 +1326,7 @@ impl Factory {
         let map = FactoryBase::<Self>::internal_foreign_map_f97b3(this as *mut FactoryBase<Self>)
             .internal_op_deref_const_a21ff();
         let foreign = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Foreign>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, Map::instance_size(map.op_arrow()), allocation_type, map, kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
-        Foreign::init_foreign_address::<tag>(
+        Foreign::init_foreign_address::<TAG>(
             foreign.op_arrow(),
             IsolateForSandbox::new_Isolate(Self::isolate(this)),
             addr,
@@ -1302,6 +1334,8 @@ impl Factory {
         internal_handle_T_Isolate_ptr_72_3c72b::<Foreign>(foreign, Self::isolate(this))
     }
 
+    /// Creates an internalized copy of an external string. |string| must be
+    /// of type StringClass.
     pub unsafe fn InternalizeExternalString<StringClass: Copy>(
         this: *mut Self,
         string: DirectHandle<String_>,
@@ -1695,6 +1729,7 @@ impl Factory {
         ))
     }
 
+    /// Create a new string object which holds a substring of a string.
     #[inline]
     pub unsafe fn NewSubString_String__DirectHandle(
         this: *mut Self,
@@ -1739,6 +1774,8 @@ impl Factory {
         )
     }
 
+    /// Calls NewJSObjectFromMap or NewSlowJSObjectFromMap depending on whether the
+    /// map is a dictionary map.
     #[inline]
     pub unsafe fn NewFastOrSlowJSObjectFromMap_i32(
         this: *mut Self,
@@ -1795,6 +1832,7 @@ impl Factory_CodeBuilder {
 
     #[inline]
     pub unsafe fn set_interpreter_data(this: *mut Self, interpreter_data: Handle_30dd) -> *mut Self {
+        // This DCHECK requires this function to be in -inl.h.
         (*this).interpreter_data_ =
             MaybeHandle_3b26::new_T_39::<internal_Union_e13b5<BytecodeArray, InterpreterData>>(interpreter_data);
         this
@@ -1820,6 +1858,7 @@ impl Factory_CodeBuilder {
         (*this).parameter_count_ = 0;
     }
 
+    /// TODO(victorgomes): Remove Isolate dependency from CodeBuilder.
     pub unsafe fn ctor_LocalIsolate_ptr(
         this: *mut Self,
         local_isolate: *mut LocalIsolate,
@@ -1900,6 +1939,7 @@ impl Factory_CodeBuilder {
             reloc_info.internal_op_deref_const_6bcd5(),
         );
         let istream = handle_T_LocalIsolate_ptr_77::<InstructionStream>(raw_istream, (*this).local_isolate_);
+        // instruction_start=
         let new_code_options = NewCodeOptions {
             kind: (*this).kind_,
             builtin: (*this).builtin_,
@@ -1960,9 +2000,12 @@ impl Factory_CodeBuilder {
             *(*this).code_desc_,
             Isolate::heap((*this).isolate_),
         );
+        // TODO(leszeks): Remove stack_slots_, it's already in the instruction stream.
         MaybeHandle::<Code>::new_T_39::<Code>(code)
     }
 
+    /// Return an allocation suitable for InstructionStreams but without writing
+    /// the map.
     pub unsafe fn AllocateUninitializedInstructionStream(
         this: *mut Self,
         retry_allocation_or_fail: bool,
@@ -1971,6 +2014,9 @@ impl Factory_CodeBuilder {
         let mut result = Tagged_HeapObject::new();
         let object_size = InstructionStream::SizeFor(CodeDesc::body_size((*this).code_desc_));
         if retry_allocation_or_fail {
+            // Only allowed to do `retry_allocation_or_fail` from the main thread.
+            // TODO(leszeks): Remove the retrying allocation, always use TryBuild in
+            // the code builder.
             result = HeapAllocator::AllocateRawWith::<1>(
                 Heap::allocator(LocalHeap::heap(heap)),
                 object_size,
@@ -2001,12 +2047,19 @@ impl Factory_CodeBuilder {
         result
     }
 
+    /// Like Build, builds a new code object. May return an empty handle if the
+    /// allocation fails.
     pub unsafe fn TryBuild(this: *mut Self) -> MaybeHandle<Code> { Self::BuildInternal(this, false) }
 
+    /// Builds a new code object (fully initialized). All header fields of the
+    /// associated InstructionStream are immutable and the InstructionStream
+    /// object is write protected.
     pub unsafe fn Build(this: *mut Self) -> Handle<Code> { Self::BuildInternal(this, true).ToHandleChecked() }
 }
 
 impl Factory {
+    /// ------
+    /// Customization points for FactoryBase
     pub unsafe fn AllocateRaw(
         this: *mut Self,
         size: i32,
@@ -2024,6 +2077,8 @@ impl Factory {
         )
     }
 
+    /// Creates a heap object based on the map. The fields of the heap object are
+    /// not initialized, it's the responsibility of the caller to do that.
     pub unsafe fn New(this: *mut Self, map: DirectHandle<Map>, allocation: AllocationType) -> Tagged_HeapObject {
         let size = Map::instance_size(map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let result = HeapAllocator::AllocateRawWith::<1>(
@@ -2046,6 +2101,8 @@ impl Factory {
         result
     }
 
+    /// Allocate a block of memory of the given AllocationType (filled with a
+    /// filler). Used as a fall-back for generated code when the space is full.
     pub unsafe fn NewFillerObject(
         this: *mut Self,
         size: i32,
@@ -2074,6 +2131,7 @@ impl Factory {
         DirectHandle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(result, Self::isolate(this))
     }
 
+    /// Create a new PrototypeInfo struct.
     pub unsafe fn NewPrototypeInfo(this: *mut Self) -> DirectHandle<PrototypeInfo> {
         FactoryBase::<Self>::New_PrototypeInfo_1(this as *mut FactoryBase<Self>)
     }
@@ -2092,6 +2150,7 @@ impl Factory {
         )
     }
 
+    /// Create a new EnumCache struct.
     pub unsafe fn NewEnumCache(
         this: *mut Self,
         mut keys: DirectHandle<FixedArray>,
@@ -2106,6 +2165,7 @@ impl Factory {
         )
     }
 
+    /// Create a new Tuple2 struct.
     pub unsafe fn NewTuple2(
         this: *mut Self,
         mut value1: DirectHandle<Object>,
@@ -2156,6 +2216,7 @@ impl Factory {
 
     pub unsafe fn NewHole(this: *mut Self) -> DirectHandle<Hole> { rt::fatal!(V8_Fatal, c"unreachable code") }
 
+    /// Allocates a property array initialized with undefined values.
     pub unsafe fn NewPropertyArray(
         this: *mut Self,
         length: u32,
@@ -2191,6 +2252,11 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<PropertyArray>(array, Self::isolate(this))
     }
 
+    /// Tries allocating a fixed array initialized with undefined values.
+    /// In case of an allocation failure (OOM) an empty handle is returned.
+    /// The caller has to manually signal an
+    /// v8::internal::Heap::FatalProcessOutOfMemory typically by calling
+    /// NewFixedArray as a fallback.
     pub unsafe fn TryNewFixedArray(
         this: *mut Self,
         length: u32,
@@ -2247,6 +2313,8 @@ impl Factory {
         ))
     }
 
+    /// Allocates a feedback vector whose slots are initialized with undefined
+    /// values.
     pub unsafe fn NewFeedbackVector(
         this: *mut Self,
         shared: DirectHandle<SharedFunctionInfo>,
@@ -2279,6 +2347,7 @@ impl Factory {
         handle_87::<FeedbackVector>(p_1, Self::isolate(this))
     }
 
+    /// Allocates a clean embedder data array with given capacity.
     pub unsafe fn NewEmbedderDataArray(this: *mut Self, length: i32) -> DirectHandle<EmbedderDataArray> {
         let size = EmbedderDataArray::SizeFor(length);
         let array = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<EmbedderDataArray>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation_type::kYoung, FactoryBase::<Self>::internal_embedder_data_array_map_69fbd(this as *mut FactoryBase<Self>).internal_op_deref_const_a21ff(), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
@@ -2509,6 +2578,7 @@ impl Factory {
         result
     }
 
+    /// Allocate a new fixed double array with hole values.
     pub unsafe fn NewFixedDoubleArrayWithHoles(this: *mut Self, length: u32) -> DirectHandle<FixedArrayBase> {
         let array = DirectHandle::<FixedArrayBase>::internal_new_T_674_f08ef(
             FactoryBase::<Self>::internal_NewFixedDoubleArray_u32_AllocationType_461a8(
@@ -2539,6 +2609,11 @@ impl Factory {
         mut capacity: i32,
         allocation: AllocationType,
     ) -> Handle<SmallOrderedHashMap> {
+        // Capacity must be a power of two, since we depend on being able
+        // to divide and multiple by 2 (kLoadFactor) to derive capacity
+        // from number of buckets. If we decide to change kLoadFactor
+        // to something other than 2, capacity should be stored as another
+        // field of this object.
         capacity = bit_ceil_u32(SmallOrderedHashTable::kMinCapacity.max(capacity) as u32) as i32;
         capacity = capacity.min(SmallOrderedHashTable::kMaxCapacity);
         let size = SmallOrderedHashTableImpl::<SmallOrderedHashMap>::SizeFor::<
@@ -2567,6 +2642,11 @@ impl Factory {
         mut capacity: i32,
         allocation: AllocationType,
     ) -> Handle<SmallOrderedHashSet> {
+        // Capacity must be a power of two, since we depend on being able
+        // to divide and multiple by 2 (kLoadFactor) to derive capacity
+        // from number of buckets. If we decide to change kLoadFactor
+        // to something other than 2, capacity should be stored as another
+        // field of this object.
         capacity = bit_ceil_u32(SmallOrderedHashTable::kMinCapacity.max(capacity) as u32) as i32;
         capacity = capacity.min(SmallOrderedHashTable::kMaxCapacity);
         let size = SmallOrderedHashTableImpl::<SmallOrderedHashSet>::SizeFor::<
@@ -2595,6 +2675,11 @@ impl Factory {
         mut capacity: i32,
         allocation: AllocationType,
     ) -> Handle<SmallOrderedNameDictionary> {
+        // Capacity must be a power of two, since we depend on being able
+        // to divide and multiple by 2 (kLoadFactor) to derive capacity
+        // from number of buckets. If we decide to change kLoadFactor
+        // to something other than 2, capacity should be stored as another
+        // field of this object.
         capacity = bit_ceil_u32(SmallOrderedHashTable::kMinCapacity.max(capacity) as u32) as i32;
         capacity = capacity.min(SmallOrderedHashTable::kMaxCapacity);
         let size = SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::SizeFor::<
@@ -2678,6 +2763,8 @@ impl Factory {
             .ToHandleChecked()
     }
 
+    /// Allocates a NameDictionary with an internal capacity calculated such that
+    /// |at_least_space_for| entries can be added without reallocating.
     pub unsafe fn NewNameDictionary(this: *mut Self, at_least_space_for: i32) -> DirectHandle<NameDictionary> {
         DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(NameDictionary::New_Isolate(
             Self::isolate(this),
@@ -2687,11 +2774,14 @@ impl Factory {
         ))
     }
 
+    /// Create a new PropertyDescriptorObject struct.
     pub unsafe fn NewPropertyDescriptorObject(this: *mut Self) -> DirectHandle<PropertyDescriptorObject> {
         FactoryBase::<Self>::New_PropertyDescriptorObject_0(this as *mut FactoryBase<Self>)
     }
 
     pub unsafe fn CreateCanonicalEmptySwissNameDictionary(this: *mut Self) -> DirectHandle<SwissNameDictionary> {
+        // This function is only supposed to be used to create the canonical empty
+        // version and should not be used afterwards.
         let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
         let empty_meta_table = DirectHandle::<ByteArray>::internal_new_T_674_f08ef(
             FactoryBase::<Self>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
@@ -2719,7 +2809,9 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SwissNameDictionary>(result, Self::isolate(this))
     }
 
-    // Internalized strings are created in the old generation (data space).
+    /// Finds the internalized copy for string in the string table.
+    /// If not found, a new string is added to the table and returned.
+    /// Internalized strings are created in the old generation (data space).
     pub unsafe fn InternalizeUtf8String(
         this: *mut Self,
         str_: basic_string_view<i8, char_traits_i8>,
@@ -2736,8 +2828,10 @@ impl Factory {
             );
         }
         if (*decoder).base.is_one_byte() {
-            let n_1 = (*decoder).base.utf16_length() as usize;
-            let mut buffer = unique_ptr_u8_array::new_445(rt::operator_new(rt::array_size::<u8>(n_1, 0)) as *mut u8);
+            let mut buffer = unique_ptr_u8_array::new_445(rt::operator_new(rt::array_size::<u8>(
+                (*decoder).base.utf16_length() as usize,
+                0,
+            )) as *mut u8);
             let _buffer = rt::guard(&raw mut buffer);
             Utf8DecoderBase::<Utf8Decoder>::Decode::<{ DecoderTraits_Utf8Decoder::kAllowIncompleteSequences }>(
                 decoder as *mut Utf8DecoderBase<Utf8Decoder>,
@@ -2751,8 +2845,10 @@ impl Factory {
                 ),
             );
         }
-        let n_3 = (*decoder).base.utf16_length() as usize;
-        let mut buffer = unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(n_3, 0)) as *mut u16);
+        let mut buffer = unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(
+            (*decoder).base.utf16_length() as usize,
+            0,
+        )) as *mut u16);
         let _buffer_2 = rt::guard(&raw mut buffer);
         Utf8DecoderBase::<Utf8Decoder>::Decode_u16_ptr::<{ DecoderTraits_Utf8Decoder::kAllowIncompleteSequences }>(
             decoder as *mut Utf8DecoderBase<Utf8Decoder>,
@@ -2773,6 +2869,7 @@ impl Factory {
         from: u32,
         length: u32,
     ) -> Handle<String_> {
+        // Callers should handle the empty and one-char case themselves.
         rt::local!(key, SeqSubStringKey<SeqOneByteString>);
         SeqSubStringKey::<SeqOneByteString>::ctor(key, Self::isolate(this), string, from as i32, length as i32);
         Handle::<String_>::new_T_172::<InternalizedString>(
@@ -2786,6 +2883,7 @@ impl Factory {
         from: u32,
         length: u32,
     ) -> Handle<String_> {
+        // Callers should handle the empty and one-char case themselves.
         rt::local!(key, SeqSubStringKey<SeqOneByteString>);
         SeqSubStringKey::<SeqOneByteString>::ctor(
             key,
@@ -2805,6 +2903,7 @@ impl Factory {
         from: u32,
         length: u32,
     ) -> Handle<String_> {
+        // Callers should handle the empty and one-char case themselves.
         rt::local!(key, SeqSubStringKey<SeqTwoByteString>);
         SeqSubStringKey::<SeqTwoByteString>::ctor_DirectHandle_SeqTwoByteString(
             key,
@@ -2824,6 +2923,7 @@ impl Factory {
         from: u32,
         length: u32,
     ) -> Handle<String_> {
+        // Callers should handle the empty and one-char case themselves.
         rt::local!(key, SeqSubStringKey<SeqTwoByteString>);
         SeqSubStringKey::<SeqTwoByteString>::ctor_DirectHandle_SeqTwoByteString(
             key,
@@ -4837,10 +4937,12 @@ impl Factory {
         allocation: AllocationType,
     ) -> MaybeHandle<String_> {
         if string.size() > kMaxInt as usize {
-            let isolate__ = Self::isolate(this);
+            // The Utf8Decode can't handle longer inputs, and we couldn't create
+            // strings from them anyway.
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
-                Self::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Self::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -4894,6 +4996,8 @@ impl Factory_NewStringFromUtf8_Lambda_932 {
 }
 
 impl Factory {
+    /// UTF8 strings are allocated in old space when used for regexp literal
+    /// patterns and flags in the parser.
     pub unsafe fn NewStringFromUtf8(
         this: *mut Self,
         str_: basic_string_view<i8, char_traits_i8>,
@@ -5067,10 +5171,10 @@ impl Factory {
         // {end - start} can never be more than what the Utf8Decoder can handle.
         let mut length = end.wrapping_sub(start);
         if length > String_::kMaxLength {
-            let isolate__ = Self::isolate(this);
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
-                Self::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Self::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -5155,10 +5259,10 @@ impl Factory {
         }
         let length = left_length.wrapping_add(right_length);
         if length > String_::kMaxLength {
-            let isolate__ = Self::isolate(this);
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
-                Self::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Self::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -5300,10 +5404,10 @@ impl Factory {
         allocation: AllocationType,
     ) -> MaybeHandle<String_> {
         if string.size() > String_::kMaxLength as usize {
-            let isolate__ = Self::isolate(this);
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
-                Self::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Self::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -5318,10 +5422,10 @@ impl Factory {
         allocation: AllocationType,
     ) -> MaybeDirectHandle<String_> {
         if ZoneVector::<u16>::size(string) > String_::kMaxLength as usize {
-            let isolate__ = Self::isolate(this);
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
-                Self::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Self::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -5335,16 +5439,18 @@ impl Factory {
         ))
     }
 
+    /// Usually the two-byte encodings are in the native endianness, but for
+    /// WebAssembly linear memory, they are explicitly little-endian.
     pub unsafe fn NewStringFromTwoByteLittleEndian(
         this: *mut Self,
         mut str_: base_Vector_d161b<u16>,
         mut config: UnicodeConfig,
     ) -> MaybeDirectHandle<String_> {
         if str_.size() > String_::kMaxLength as usize {
-            let isolate__ = Self::isolate(this);
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
-                Self::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Self::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -5402,6 +5508,9 @@ impl Factory_NewStringFromTwoByteLittleEndian_Lambda {
 }
 
 impl Factory {
+    /// `known_one_byte_content` indicates that `string`'s content fits in one
+    /// byte; the impl then allocates a SeqOneByteString even when `string`'s
+    /// representation is two-byte.
     pub unsafe fn NewInternalizedStringImpl(
         this: *mut Self,
         string: DirectHandle<String_>,
@@ -5449,6 +5558,19 @@ impl Factory {
         )
     }
 
+    /// Compute the internalization strategy for the input string.
+    ///
+    /// Old-generation sequential strings can be internalized by mutating their map
+    /// and return kInPlace, along with the matching internalized string map for
+    /// string stored in internalized_map.
+    ///
+    /// Internalized strings return kAlreadyTransitioned.
+    ///
+    /// All other strings are internalized by flattening and copying and return
+    /// kCopy. `known_one_byte_content` forces kCopy for two-byte rep strings
+    /// whose content fits in one byte, so NewInternalizedStringImpl can
+    /// allocate a one-byte internalized copy instead of locking in the wider
+    /// representation via an in-place map swap.
     pub unsafe fn ComputeInternalizationStrategyForString(
         this: *mut Self,
         string: DirectHandle<String_>,
@@ -5507,6 +5629,16 @@ impl Factory {
         string_transition_strategy::kCopy
     }
 
+    /// Compute the sharing strategy for the input string.
+    ///
+    /// Old-generation sequential and thin strings can be shared by mutating their
+    /// map and return kInPlace, along with the matching shared string map for the
+    /// string stored in shared_map.
+    ///
+    /// Already-shared strings return kAlreadyTransitioned.
+    ///
+    /// All other strings are shared by flattening and copying into a sequential
+    /// string then sharing that sequential string, and return kCopy.
     pub unsafe fn ComputeSharingStrategyForString(
         this: *mut Self,
         string: DirectHandle<String_>,
@@ -5572,6 +5704,8 @@ impl Factory {
         }
     }
 
+    /// Create or lookup a single character string made up of a utf16 surrogate
+    /// pair.
     pub unsafe fn NewSurrogatePairString(this: *mut Self, lead: u16, trail: u16) -> DirectHandle<String_> {
         let str_ = DirectHandle::<SeqTwoByteString>::internal_new_T_674_f08ef(
             FactoryBase::<Self>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
@@ -5589,6 +5723,8 @@ impl Factory {
         DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(str_)
     }
 
+    /// Same, but always copies (never creates a SlicedString).
+    /// {str} must be flat, {length} must be non-zero.
     pub unsafe fn NewCopiedSubstring(
         this: *mut Self,
         str_: DirectHandle<String_>,
@@ -5639,6 +5775,7 @@ impl Factory {
         }
     }
 
+    /// Same, but allocates a shared string in shared space.
     pub unsafe fn NewCopiedSubstringShared(
         this: *mut Self,
         str_: DirectHandle<String_>,
@@ -5693,6 +5830,7 @@ impl Factory {
         }
     }
 
+    /// Create a new string object which holds a proper substring of a string.
     pub unsafe fn NewProperSubString(
         this: *mut Self,
         mut str_: DirectHandle<String_>,
@@ -5771,6 +5909,11 @@ impl Factory {
         ))
     }
 
+    /// Creates a new external String object.  There are two String encodings
+    /// in the system: one-byte and two-byte.  Unlike other String types, it does
+    /// not make sense to have a UTF-8 factory function for external strings,
+    /// because we cannot change the underlying buffer.  Note that these strings
+    /// are backed by a string resource that resides outside the V8 heap.
     pub unsafe fn NewExternalStringFromOneByte(
         this: *mut Self,
         resource: *mut String__ExternalOneByteStringResource,
@@ -5778,10 +5921,10 @@ impl Factory {
         let length: usize =
             ((**(resource as *const *const String__ExternalOneByteStringResource_vtable)).length)(resource);
         if length > String_::kMaxLength as usize {
-            let isolate__ = Self::isolate(this);
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
-                Self::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Self::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -5837,10 +5980,10 @@ impl Factory {
     ) -> MaybeHandle<String_> {
         let length: usize = ((**(resource as *const *const String__ExternalStringResource_vtable)).length)(resource);
         if length > String_::kMaxLength as usize {
-            let isolate__ = Self::isolate(this);
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
-                Self::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Self::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -5954,6 +6097,7 @@ impl Factory {
         symbol
     }
 
+    /// Create a symbol in old or read-only space.
     pub unsafe fn NewSymbol(this: *mut Self, allocation: AllocationType) -> Handle<Symbol> {
         internal_handle_T_Isolate_ptr_72_3c72b::<Symbol>(
             Self::NewSymbolInternal(this, private_symbol_kind::kPublic, allocation),
@@ -5986,6 +6130,9 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Symbol>(symbol, Self::isolate(this))
     }
 
+    /// Allocates new context with given map, sets length and initializes the
+    /// after-header part with uninitialized values and leaves the context header
+    /// uninitialized.
     pub unsafe fn NewContextInternal(
         this: *mut Self,
         map: DirectHandle<Map>,
@@ -6028,22 +6175,23 @@ impl Factory {
         context
     }
 
-    // Creates new maps and new native context and wires them up.
-    //
-    // +-+------------->|NativeContext|
-    // | |                    |
-    // | |                   map
-    // | |                    v
-    // | |              |context_map| <Map(NATIVE_CONTEXT_TYPE)>
-    // | |                  |   |
-    // | +--native_context--+  map
-    // |                        v
-    // |   +------->|contextful_meta_map| <Map(MAP_TYPE)>
-    // |   |             |      |
-    // |   +-----map-----+      |
-    // |                        |
-    // +-----native_context-----+
-    //
+    /// Create a global (but otherwise uninitialized) context.
+    /// Creates new maps and new native context and wires them up.
+    ///
+    /// +-+------------->|NativeContext|
+    /// | |                    |
+    /// | |                   map
+    /// | |                    v
+    /// | |              |context_map| <Map(NATIVE_CONTEXT_TYPE)>
+    /// | |                  |   |
+    /// | +--native_context--+  map
+    /// |                        v
+    /// |   +------->|contextful_meta_map| <Map(MAP_TYPE)>
+    /// |   |             |      |
+    /// |   +-----map-----+      |
+    /// |                        |
+    /// +-----native_context-----+
+    ///
     pub unsafe fn NewNativeContext(this: *mut Self) -> Handle<NativeContext> {
         // All maps that belong to this new native context will have this meta map.
         // The native context does not exist yet, so create the map as contextless
@@ -6162,6 +6310,7 @@ impl Factory {
         internal_handle_T_Isolate_ptr_72_3c72b::<NativeContext>(context, Self::isolate(this))
     }
 
+    /// Create a script context.
     pub unsafe fn NewScriptContext(
         this: *mut Self,
         outer: DirectHandle<NativeContext>,
@@ -6192,6 +6341,7 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Context>(context, Self::isolate(this))
     }
 
+    /// Create an empty script context table.
     pub unsafe fn NewScriptContextTable(this: *mut Self) -> Handle<ScriptContextTable> {
         ScriptContextTable::New(
             Self::isolate(this),
@@ -6204,12 +6354,14 @@ impl Factory {
 pub const Factory_NewScriptContextTable_kInitialCapacity: u32 = 0;
 
 impl Factory {
+    /// Create a module context.
     pub unsafe fn NewModuleContext(
         this: *mut Self,
         module: DirectHandle<SourceTextModule>,
         outer: DirectHandle<NativeContext>,
         scope_info: DirectHandle<ScopeInfo>,
     ) -> DirectHandle<Context> {
+        // TODO(v8:13567): Const tracking let in module contexts.
         let variadic_part_length =
             ScopeInfo::ContextLength(scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let context = Self::NewContextInternal(
@@ -6231,6 +6383,7 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Context>(context, Self::isolate(this))
     }
 
+    /// Create a function or eval context.
     pub unsafe fn NewFunctionContext(
         this: *mut Self,
         outer: DirectHandle<Context>,
@@ -6260,6 +6413,7 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Context>(context, Self::isolate(this))
     }
 
+    /// Create a catch context.
     pub unsafe fn NewCatchContext(
         this: *mut Self,
         previous: DirectHandle<Context>,
@@ -6330,6 +6484,7 @@ impl Factory {
         internal_handle_T_Isolate_ptr_72_3c72b::<Context>(context, Self::isolate(this))
     }
 
+    /// Create a 'with' context.
     pub unsafe fn NewWithContext(
         this: *mut Self,
         previous: DirectHandle<Context>,
@@ -6351,6 +6506,7 @@ impl Factory {
         internal_handle_T_Isolate_ptr_72_3c72b::<Context>(context, Self::isolate(this))
     }
 
+    /// Create a block context.
     pub unsafe fn NewBlockContext(
         this: *mut Self,
         previous: DirectHandle<Context>,
@@ -6370,6 +6526,11 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Context>(context, Self::isolate(this))
     }
 
+    /// Create a context that's used by builtin functions.
+    ///
+    /// These are similar to function context but don't have a previous
+    /// context or any scope info. These are used to store spec defined
+    /// context values.
     pub unsafe fn NewBuiltinContext(
         this: *mut Self,
         native_context: DirectHandle<NativeContext>,
@@ -6399,6 +6560,7 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Context>(context, Self::isolate(this))
     }
 
+    /// Create a context cell with a const value.
     pub unsafe fn NewContextCell(
         this: *mut Self,
         value: DirectHandle<JSAny>,
@@ -6577,11 +6739,13 @@ impl Factory {
         new_script_handle
     }
 
+    /// Allocate various microtasks.
     pub unsafe fn NewCallableTask(
         this: *mut Self,
         mut callable: DirectHandle<JSReceiver>,
         mut context: DirectHandle<NativeContext>,
     ) -> DirectHandle<CallableTask> {
+        // V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA
         FactoryBase::<Self>::New_CallableTask_0_2da2(
             this as *mut FactoryBase<Self>,
             &raw mut callable,
@@ -6595,6 +6759,7 @@ impl Factory {
         mut callback: DirectHandle<Foreign>,
         mut data: DirectHandle<Object>,
     ) -> DirectHandle<CallbackTask> {
+        // V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA
         FactoryBase::<Self>::New_CallbackTask_0_2e50(
             this as *mut FactoryBase<Self>,
             &raw mut callback,
@@ -6610,6 +6775,7 @@ impl Factory {
         mut then: DirectHandle<JSReceiver>,
         mut context: DirectHandle<Context>,
     ) -> DirectHandle<PromiseResolveThenableJobTask> {
+        // V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA
         FactoryBase::<Self>::New_4b2a(
             this as *mut FactoryBase<Self>,
             &raw mut promise_to_resolve,
@@ -7135,6 +7301,9 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<WasmCapiFunctionData>(result, Self::isolate(this))
     }
 
+    /// The resulting array will be uninitialized, which means GC might fail for
+    /// reference arrays until initialization. Follow this up with a
+    /// {DisallowGarbageCollection} scope until initialization.
     pub unsafe fn NewWasmArrayUninitialized(
         this: *mut Self,
         length: u32,
@@ -7268,6 +7437,8 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<WasmArray>(result, Self::isolate(this))
     }
 
+    /// Returns a handle to a WasmArray if successful, or a Smi containing a
+    /// {MessageTemplate} if computing the array's elements leads to an error.
     pub unsafe fn NewWasmArrayFromElementSegment(
         this: *mut Self,
         trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
@@ -7328,6 +7499,9 @@ impl Factory {
         ))
     }
 
+    /// The resulting struct will be uninitialized, which means GC might fail for
+    /// reference structs until initialization. Follow this up with a
+    /// {DisallowGarbageCollection} scope until initialization.
     pub unsafe fn NewWasmStructUninitialized(
         this: *mut Self,
         type_: *const StructType,
@@ -7448,7 +7622,7 @@ impl Factory {
         internal_handle_T_Isolate_ptr_72_3c72b::<WasmCustomMap>(result, Self::isolate(this))
     }
 
-    // TODO(jkummerow): Replace with ...Uninitialized variant.
+    /// TODO(jkummerow): Replace with ...Uninitialized variant.
     pub unsafe fn NewWasmStruct(
         this: *mut Self,
         type_: *const StructType,
@@ -7702,6 +7876,7 @@ impl Factory {
         array
     }
 
+    /// Allocate a tenured AllocationSite. Its payload is null.
     pub unsafe fn NewAllocationSite(this: *mut Self) -> Handle<AllocationSite> {
         let site = Handle::<AllocationSite>::internal_new_T_Isolate_ptr_8d6f3(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AllocationSite>(
@@ -7720,6 +7895,10 @@ impl Factory {
         site
     }
 
+    // ------
+
+    /// MetaMapProviderFunc is supposed to be a function returning Tagged<Map>.
+    /// For example,  std::function<Tagged<Map>()>.
     #[inline(always)]
     pub unsafe fn internal_NewMapImpl_Lambda_ref_Lambda_ref_i32_InstanceType_i32_ElementsKind_i3_00e80(
         this: *mut Self,
@@ -8044,6 +8223,9 @@ impl Factory {
         )
     }
 
+    /// Initializes the fields of a newly created Map using roots from the
+    /// passed-in Heap. Exposed for tests and heap setup; other code should just
+    /// call NewMap which takes care of it.
     pub unsafe fn InitializeMap(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -8077,6 +8259,8 @@ impl Factory {
         }
         Map::set_instance_size(map.op_arrow(), instance_size);
         if IsJSObject_InstanceType(type_) {
+            // JSObjects that may be allocated in RO space must have RO maps. No other
+            // JS objects have RO maps.
             Map::SetInObjectPropertiesStartInWords_i32(
                 map.op_arrow(),
                 (instance_size / kTaggedSize).wrapping_sub(inobject_properties),
@@ -8126,6 +8310,7 @@ impl Factory {
         map
     }
 
+    /// Allocates and initializes a new Map.
     pub unsafe fn NewMap(
         this: *mut Self,
         meta_map_holder: DirectHandle<HeapObject>,
@@ -8464,13 +8649,15 @@ impl Factory_NewContextlessMap_Lambda {
 }
 
 impl Factory {
+    /// Returns a deep copy of the JavaScript object.
+    /// Properties and elements are copied too.
     pub unsafe fn CopyJSObject(this: *mut Self, source: DirectHandle<JSObject>) -> Handle<JSObject> {
         Self::CopyJSObjectWithAllocationSite(this, source, DirectHandle::<AllocationSite>::new())
     }
 }
 
-// We can only clone regexps, normal objects, api objects, errors or arrays.
-// Copying anything else will break invariants.
+/// We can only clone regexps, normal objects, api objects, errors or arrays.
+/// Copying anything else will break invariants.
 #[inline]
 pub unsafe fn IsCloneable(instance_type: InstanceType) -> bool {
     if IsJSApiObject_InstanceType(instance_type) {
@@ -8492,6 +8679,8 @@ pub unsafe fn IsCloneable(instance_type: InstanceType) -> bool {
 }
 
 impl Factory {
+    /// Same as above, but also takes an AllocationSite to be recorded in the
+    /// AllocationSiteCache.
     pub unsafe fn CopyJSObjectWithAllocationSite(
         this: *mut Self,
         source: DirectHandle<JSObject>,
@@ -9310,11 +9499,15 @@ impl Factory {
         result
     }
 
+    /// Creates a new HeapNumber in read-only space if possible otherwise old
+    /// space.
     pub unsafe fn NewHeapNumberForCodeAssembler(this: *mut Self, value: f64) -> Handle<HeapNumber> {
         let num = RootsTable::FindHeapNumber(Isolate::roots_table(Self::isolate(this)), value);
         if !num.base.is_null() {
             return num;
         }
+        // Add known HeapNumber constants to the read only roots. This ensures
+        // r/o snapshots to be deterministic.
         FactoryBase::<Self>::NewHeapNumber::<1>(this as *mut FactoryBase<Self>, value)
     }
 
@@ -9332,12 +9525,16 @@ impl Factory {
         )
     }
 
+    /// Interface for creating error objects.
     pub unsafe fn NewError_DirectHandle_JSFunction_DirectHandle_String__Di(
         this: *mut Self,
         constructor: DirectHandle<JSFunction>,
         message: DirectHandle<String_>,
         mut options: DirectHandle<Object>,
     ) -> Handle<JSObject> {
+        // Construct a new error object. If an exception is thrown, use the exception
+        // as the result.
+
         let no_caller = DirectHandle::<Object>::new();
         if options.is_null() {
             options = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
@@ -9357,6 +9554,7 @@ impl Factory {
         .ToHandleChecked()
     }
 
+    /// https://tc39.es/proposal-shadowrealm/#sec-create-type-error-copy
     pub unsafe fn ShadowRealmNewTypeErrorCopy(
         this: *mut Self,
         original: DirectHandle<Object>,
@@ -9730,6 +9928,7 @@ impl Factory {
         prototype
     }
 
+    /// Create an External object for V8's external API.
     pub unsafe fn NewExternal(
         this: *mut Self,
         value: *mut rt::c_void,
@@ -9757,6 +9956,7 @@ impl Factory {
         Handle::<JSObject>::new_T_172::<JSExternalObject>(external)
     }
 
+    /// Create a CppHeapExternal object for V8's external API.
     pub unsafe fn NewCppHeapExternal(
         this: *mut Self,
         allocation_type: AllocationType,
@@ -9795,6 +9995,18 @@ impl Factory {
         internal_handle_T_Isolate_ptr_72_3c72b::<CppGCManagedBase>(managed, Self::isolate(this))
     }
 
+    /// Allocates a new code object and initializes it to point to the given
+    /// off-heap entry point.
+    ///
+    /// Note it wouldn't be strictly necessary to create new Code objects, instead
+    /// Code::instruction_start and instruction_stream could be reset. But creating
+    /// a new Code object doesn't hurt much (it only makes mksnapshot slightly more
+    /// expensive) and has real benefits:
+    /// - it moves all special-casing to mksnapshot-time; at normal runtime, the
+    ///   system only sees a) non-builtin Code objects (not in RO space, with
+    ///   instruction_stream set) and b) builtin Code objects (maybe in RO space,
+    ///   without instruction_stream set).
+    /// - it's a convenient bottleneck to make the RO-space allocation decision.
     pub unsafe fn NewCodeObjectForEmbeddedBuiltin(
         this: *mut Self,
         code: DirectHandle<Code>,
@@ -9812,6 +10024,14 @@ impl Factory {
             V8_Fatal,
             c"Builtins::IsIsolateIndependentBuiltin(*code)"
         );
+        // .. because we don't explicitly initialize these flags:
+        // This check would fail. We explicitly clear any existing position tables
+        // below. Note this isn't strictly necessary - we could keep the position
+        // tables if we'd properly allocate them into RO space when needed.
+        // DCHECK_EQ(code->raw_position_table(), *empty_byte_array());
+
+        // bytecode_offset_table=
+        // source_position_table=
         let new_code_options = NewCodeOptions {
             kind: Code::kind(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             builtin: Code::builtin_id(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -9859,6 +10079,9 @@ impl Factory {
         this: *mut Self,
         source: DirectHandle<BytecodeArray>,
     ) -> DirectHandle<BytecodeArray> {
+        // We don't validate bytecode when copying it, as we assume that the source
+        // bytecode was verified before. This DCHECK makes this assumption explicit
+        // (BytecodeArrays are unpublished until they are verified).
         rt::check!(
             ExposedTrustedObject::IsPublished(
                 source.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const ExposedTrustedObject,
@@ -9920,6 +10143,10 @@ impl Factory {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<BytecodeArray>(copy, Self::isolate(this))
     }
 
+    /// Allocates and initializes a new JavaScript object based on a
+    /// constructor.
+    /// JS objects are allocated in old space when allocated by the bootstrapper
+    /// and runtime.
     pub unsafe fn NewJSObject(
         this: *mut Self,
         constructor: DirectHandle<JSFunction>,
@@ -9931,6 +10158,8 @@ impl Factory {
             JSFunction::initial_map(constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Self::isolate(this),
         );
+        // NewJSObjectFromMap does not support creating dictionary mode objects. Need
+        // to use NewSlowJSObjectFromMap instead.
         Self::NewJSObjectFromMap(
             this,
             map,
@@ -9940,6 +10169,7 @@ impl Factory {
         )
     }
 
+    /// JSObject without a prototype, in dictionary mode.
     pub unsafe fn NewSlowJSObjectWithNullProto(this: *mut Self) -> Handle<JSObject> {
         let result = Self::NewSlowJSObjectFromMap(
             this,
@@ -9950,6 +10180,7 @@ impl Factory {
         result
     }
 
+    /// JSObject without a prototype.
     pub unsafe fn NewJSObjectWithNullProto(this: *mut Self) -> Handle<JSObject> {
         let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(
@@ -9974,11 +10205,18 @@ impl Factory {
         )
     }
 
+    /// Global objects are allocated in old space and initialized based on a
+    /// constructor.
     pub unsafe fn NewJSGlobalObject(this: *mut Self, constructor: DirectHandle<JSFunction>) -> Handle<JSGlobalObject> {
         let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(constructor.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Self::isolate(this),
         );
+        // Make sure no field properties are described in the initial map.
+        // This guarantees us that normalizing the properties does not
+        // require us to change property values to PropertyCells.
+        // Make sure we don't have a ton of pre-allocated slots in the
+        // global objects. They will be unused once we normalize the object.
         // Initial size of the backing store to avoid resize of the storage during
         // bootstrapping. The size differs between the JS global object ad the
         // builtins object.
@@ -10002,6 +10240,7 @@ impl Factory {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let details =
                     DescriptorArray::GetDetails(descs.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i);
+                // Only accessors are expected.
                 let d = PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyCellTyp(
                     property_kind::kAccessor,
                     details.attributes(),
@@ -10023,6 +10262,7 @@ impl Factory {
                     value,
                     allocation_type::kOld,
                 ));
+                // |dictionary| already contains enough space for all properties.
                 let unused_tmp_array_for_use_macro: [Use; 1] =
                     [Use::new::<MaybeHandle<GlobalDictionary>>(&mut BaseNameDictionary::<
                         GlobalDictionary,
@@ -10076,9 +10316,11 @@ impl Factory {
             raw_map,
             kReleaseStore,
         );
+        // Make sure result is a global object with properties in dictionary.
         global
     }
 
+    /// Initializes a JSObject based on its map.
     pub unsafe fn InitializeJSObjectFromMap(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -10106,6 +10348,13 @@ impl Factory {
             );
         }
         JSObject::initialize_elements(obj.op_arrow());
+        // TODO(1240798): Initialize the object's body using valid initial values
+        // according to the object's initial map.  For example, if the map's
+        // instance type is JS_ARRAY_TYPE, the length field should be initialized
+        // to a number (e.g. Smi::zero()) and the elements initialized to a
+        // fixed array (e.g. Heap::empty_fixed_array()).  Currently, the object
+        // verification code has to cope with (temporarily) invalid objects.  See
+        // for example, JSArray::JSArrayVerify).
         Self::InitializeJSObjectBody(
             this,
             obj,
@@ -10122,6 +10371,7 @@ impl Factory {
         }
     }
 
+    /// Initializes JSObject body starting at given offset.
     pub unsafe fn InitializeJSObjectBody(
         this: *mut Self,
         obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
@@ -10132,6 +10382,13 @@ impl Factory {
         if start_offset == Map::instance_size(map.op_arrow()) {
             return;
         }
+        // We cannot always fill with one_pointer_filler_map because objects
+        // created from API functions expect their embedder fields to be initialized
+        // with undefined_value.
+        // Pre-allocated fields need to be initialized with undefined_value as well
+        // so that object accesses before the constructor completes (e.g. in the
+        // debugger) will not cause a crash.
+
         // In case of Array subclassing the |map| could already be transitioned
         // to different elements kind from the initial map on which we track slack.
         let in_progress = Map::IsInobjectSlackTrackingInProgress(map.op_arrow());
@@ -10141,6 +10398,11 @@ impl Factory {
         }
     }
 
+    /// Allocates and initializes a new JavaScript object based on a map.
+    /// Passing an allocation site means that the object will be tracked in the
+    /// allocation site cache.
+    /// JS objects are allocated in old space when allocated by the bootstrapper
+    /// and runtime.
     pub unsafe fn NewJSObjectFromMap(
         this: *mut Self,
         map: DirectHandle<Map>,
@@ -10148,6 +10410,10 @@ impl Factory {
         maybe_allocation_site: MaybeDirectHandle<AllocationSite>,
         new_js_object_type: NewJSObjectType,
     ) -> Handle<JSObject> {
+        // JSFunctions should be allocated using AllocateFunction to be
+        // properly initialized.
+        // Both types of global objects should be allocated using
+        // AllocateGlobalObject to be properly initialized.
         let js_obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSObject>(
             Self::New(this, map, allocation),
             SourceLocation::CurrentIfDebug(),
@@ -10172,6 +10438,7 @@ impl Factory {
         internal_handle_T_Isolate_ptr_72_3c72b::<JSObject>(js_obj, Self::isolate(this))
     }
 
+    /// Like NewJSObjectFromMap, but includes allocating a properties dictionary.);
     pub unsafe fn NewSlowJSObjectFromMap_i32(
         this: *mut Self,
         map: DirectHandle<Map>,
@@ -10210,6 +10477,12 @@ impl Factory {
         )
     }
 
+    /// Allocates and initializes a new JavaScript object with the given
+    /// {prototype} and {properties}. The newly created object will be
+    /// in dictionary properties mode. The {elements} can either be the
+    /// empty fixed array, in which case the resulting object will have
+    /// fast elements, or a NumberDictionary, in which case the resulting
+    /// object will have dictionary elements.
     pub unsafe fn NewSlowJSObjectWithPropertiesAndElements(
         this: *mut Self,
         prototype: DirectHandle_JSPrototype,
@@ -10261,6 +10534,8 @@ impl Factory {
         object
     }
 
+    /// Create a JSArray with a specified length and elements initialized
+    /// according to the specified mode.
     pub unsafe fn NewJSArray_ElementsKind(
         this: *mut Self,
         elements_kind: ElementsKind,
@@ -10289,6 +10564,7 @@ impl Factory {
         )
     }
 
+    /// Create a JSArray with the given elements.
     pub unsafe fn NewJSArrayWithElements_u32(
         this: *mut Self,
         elements: DirectHandle<FixedArrayBase>,
@@ -10300,6 +10576,8 @@ impl Factory {
         array
     }
 
+    /// Creates a new JSArray with the given backing storage. Performs no
+    /// verification of the backing storage because it may not yet be filled.
     pub unsafe fn NewJSArrayWithUnverifiedElements(
         this: *mut Self,
         elements: DirectHandle<FixedArrayBase>,
@@ -10440,6 +10718,10 @@ impl Factory {
         JSArray::set_length(raw.op_arrow(), Smi::FromUInt(length));
     }
 
+    /// Creates the backing storage for a JSArray. This handle must be discarded
+    /// before returning the JSArray reference to code outside Factory, which might
+    /// decide to left-trim the backing store. To avoid unnecessary HandleScopes,
+    /// this method requires capacity greater than zero.
     pub unsafe fn NewJSArrayStorage(
         this: *mut Self,
         elements_kind: ElementsKind,
@@ -10620,6 +10902,8 @@ impl Factory {
             creation_context.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
+        // TODO(v8:11989): https://github.com/tc39/proposal-shadowrealm/pull/348
+
         wrapped
     }
 
@@ -11447,6 +11731,7 @@ impl Factory {
         array_buffer_view
     }
 
+    /// Creates a new JSTypedArray with the specified buffer.
     pub unsafe fn NewJSTypedArray(
         this: *mut Self,
         type_: ExternalArrayType,
@@ -11620,6 +11905,10 @@ impl Factory {
         js_uint8_array_set_from_result
     }
 
+    /// Allocates a bound function. If direct handles are enabled, it is the
+    /// responsibility of the caller to ensure that the memory pointed to by
+    /// `bound_args` is scanned during CSS, e.g., it comes from a
+    /// `DirectHandleVector<Object>`.
     pub unsafe fn NewJSBoundFunction(
         this: *mut Self,
         target_function: DirectHandle<JSReceiver>,
@@ -11628,11 +11917,11 @@ impl Factory {
         prototype: DirectHandle_JSPrototype,
     ) -> MaybeDirectHandle<JSBoundFunction> {
         if bound_args.length() >= Code::kMaxArguments {
-            let isolate__ = Self::isolate(this);
+            let isolate = Self::isolate(this);
             Isolate::Throw(
-                isolate__,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Self::NewRangeError(Isolate::factory(isolate__), message_template::kTooManyArguments)
+                    Self::NewRangeError(Isolate::factory(isolate), message_template::kTooManyArguments)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -11738,7 +12027,8 @@ impl Factory {
         MaybeDirectHandle::<JSBoundFunction>::new_T_259::<JSBoundFunction>(result)
     }
 
-    // ES6 section 9.5.15 ProxyCreate (target, handler)
+    /// Allocates a Harmony proxy.
+    /// ES6 section 9.5.15 ProxyCreate (target, handler)
     pub unsafe fn NewJSProxy(
         this: *mut Self,
         target: DirectHandle<JSReceiver>,
@@ -11816,6 +12106,10 @@ impl Factory {
         proxy
     }
 
+    /// Reinitialize an JSGlobalProxy based on a constructor.  The object
+    /// must have the same size as objects allocated using the
+    /// constructor.  The object is reinitialized and behaves as an
+    /// object that has been freshly allocated using the constructor.
     pub unsafe fn ReinitializeJSGlobalProxy(
         this: *mut Self,
         object: DirectHandle<JSGlobalProxy>,
@@ -11851,6 +12145,8 @@ impl Factory {
             old_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Self::isolate(this),
         );
+        // Check that the already allocated object has the same size and type as
+        // objects allocated using the constructor.
         // In order to keep heap in consistent state there must be no allocations
         // before object re-initialization is finished.
         // Reset the map for the object.
@@ -11871,8 +12167,10 @@ impl Factory {
             )),
             new_js_object_type::kMaybeEmbedderFieldsAndApiWrapper,
         );
+        // Ensure that the object and constructor belongs to the same native context.
     }
 
+    /// Allocates a new JSMessageObject object.
     pub unsafe fn NewJSMessageObject(
         this: *mut Self,
         message: MessageTemplate,
@@ -11981,6 +12279,7 @@ impl Factory {
         internal_handle_T_Isolate_ptr_72_3c72b::<JSMessageObject>(message_obj, Self::isolate(this))
     }
 
+    /// Allocates a new SharedFunctionInfo object.
     pub unsafe fn NewSharedFunctionInfoForApiFunction(
         this: *mut Self,
         maybe_name: MaybeDirectHandle<String_>,
@@ -12066,7 +12365,7 @@ impl Factory {
             )
         } else {
             rt::local!(arr, [i8; kNumberToStringBufferSize as usize]);
-            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, size_of::<[i8; 32]>());
+            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, rt::len(arr));
             // Build the string backwards from the least significant digit.
             let mut i = buffer.length();
             let mut value_copy = value;
@@ -12286,6 +12585,8 @@ impl Factory {
         result
     }
 
+    /// Return a map for given number of properties using the map cache in the
+    /// native context.
     pub unsafe fn ObjectLiteralMapFromCache(
         this: *mut Self,
         context: DirectHandle<NativeContext>,
@@ -12300,6 +12601,7 @@ impl Factory {
                 Self::isolate(this),
             );
         }
+        // TODO(chromium:1503456): remove once fixed.
         let _cmp = CmpLEImpl_i32_i32(0, number_of_properties);
         rt::check!(_cmp, V8_Fatal, c"0 <= number_of_properties");
         let cache = DirectHandle::<WeakFixedArray>::internal_new_T_Isolate_ptr_439a9(
@@ -12408,6 +12710,8 @@ impl Factory {
         )
     }
 
+    /// Creates a new FixedArray that holds the data associated with the
+    /// atom regexp and stores it in the regexp.
     pub unsafe fn SetRegExpAtomData(
         this: *mut Self,
         regexp: DirectHandle<JSRegExp>,
@@ -12424,6 +12728,8 @@ impl Factory {
         );
     }
 
+    /// Creates a new IrRegExpData associated with the irregexp regexp and stores
+    /// it in the regexp.
     pub unsafe fn SetRegExpIrregexpData(
         this: *mut Self,
         regexp: DirectHandle<JSRegExp>,
@@ -12452,6 +12758,8 @@ impl Factory {
         );
     }
 
+    /// Creates a new IrRegExpData associated with the experimental regexp and
+    /// stores it in the regexp.
     pub unsafe fn SetRegExpExperimentalData(
         this: *mut Self,
         regexp: DirectHandle<JSRegExp>,
@@ -12626,6 +12934,9 @@ impl Factory {
         >(instance, Self::isolate(this)))
     }
 
+    /// Returns the value for a known global constant (a property of the global
+    /// object which is neither configurable nor writable) like 'undefined'.
+    /// Returns a null handle when the given name is unknown.
     pub unsafe fn GlobalConstantFor(this: *mut Self, name: DirectHandle<Name>) -> DirectHandle<Object> {
         if Name::Equals_Isolate_ptr(
             Self::isolate(this),
@@ -12663,6 +12974,7 @@ impl Factory {
         DirectHandle::<Object>::internal_new_T_674_f08ef(Handle::<Object>::null())
     }
 
+    /// Converts the given ToPrimitive hint to its string representation.
     pub unsafe fn ToPrimitiveHintString(this: *mut Self, hint: ToPrimitiveHint) -> DirectHandle<String_> {
         match hint {
             to_primitive_hint::kDefault => {
@@ -12730,6 +13042,9 @@ impl Factory {
                 DirectHandle_JSPrototype::new_T_669::<JSFunction>(empty_function),
                 true,
             );
+        } else {
+            // |maybe_empty_function| is allowed to be empty only during empty function
+            // creation.
         }
         //
         // Setup descriptors array.
@@ -12739,6 +13054,7 @@ impl Factory {
         let rw_attribs = DONT_ENUM | DONT_DELETE;
         let roc_attribs = DONT_ENUM | READ_ONLY;
         let mut field_index: i32 = 0;
+        // Add length accessor.
         let mut d = Descriptor::AccessorConstant(
             DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                 FactoryBase::<Self>::internal_length_string_e82f3(this as *mut FactoryBase<Self>),
@@ -12846,6 +13162,7 @@ impl Factory {
         Map::EnsureDescriptorSlack(Self::isolate(this), map, 2);
         let ro_attribs = DONT_ENUM | DONT_DELETE | READ_ONLY;
         let roc_attribs = DONT_ENUM | READ_ONLY;
+        // Add length accessor.
         let mut d = Descriptor::AccessorConstant(
             DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                 FactoryBase::<Self>::internal_length_string_e82f3(this as *mut FactoryBase<Self>),
@@ -12904,6 +13221,9 @@ impl Factory {
         promise
     }
 
+    /// Creates a new JSPromise and runs the PromiseHook kInit event. If `parent`
+    /// is non-null it is reported as the parent promise (e.g. for promise chains
+    /// created via Promise.prototype.then); otherwise the parent is undefined.
     pub unsafe fn NewJSPromise(this: *mut Self, parent: DirectHandle<Object>) -> Handle<JSPromise> {
         let promise = Self::NewJSPromiseWithoutHook(this);
         let hook_parent: DirectHandle<Object> = if parent.is_null() {
@@ -13036,6 +13356,7 @@ impl Factory {
         Heap::allocation_type_for_in_place_internalizable_strings(Isolate::heap(Self::isolate(this)))
     }
 
+    /// For testing only. Creates a sloppy function without code.
     pub unsafe fn NewFunctionForTesting(this: *mut Self, name: DirectHandle<String_>) -> Handle<JSFunction> {
         let info = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(Self::NewSharedFunctionInfoForBuiltin(
             this,
@@ -13346,6 +13667,11 @@ impl Factory_JSFunctionBuilder {
         );
         JSFunction::set_raw_feedback_cell(function.op_arrow(), feedback_cell.internal_op_deref_const_6bcd5(), mode);
         if !many_closures_cell {
+            // TODO(olivf, 42204201): Here we are explicitly not updating (only
+            // potentially initializing) the code. Worst case the dispatch handle
+            // still contains bytecode or CompileLazy and we'll tier on the next call.
+            // Otoh, if we would UpdateCode we would risk tiering down already
+            // existing closures with optimized code installed.
             let dispatch_handle =
                 FeedbackCell::dispatch_handle(feedback_cell.op_arrow().internal_op_arrow_const_e867b().op_arrow());
             let jdt = Isolate::js_dispatch_table((*this).isolate_);
@@ -13411,6 +13737,9 @@ impl Factory_JSFunctionBuilder {
         // generic many_closures_cell (for example builtin functions), and only for
         // functions using certain kinds of code.
         if many_closures_cell {
+            // We currently only expect to see these kinds of Code here. For BASELINE
+            // code, we will allocate a FeedbackCell after building the JSFunction. See
+            // JSFunctionBuilder::Build.
             // TODO(saelo): in the future, we probably want to use
             // code->parameter_count() here instead, but not all Code objects know
             // their parameter count yet.
@@ -13479,10 +13808,13 @@ pub const kWithNameBit: FunctionMode = 1 << 0;
 pub const kWithWritablePrototypeBit: FunctionMode = 1 << 1;
 pub const kWithReadonlyPrototypeBit: FunctionMode = 1 << 2;
 pub const kWithPrototypeBits: FunctionMode = kWithWritablePrototypeBit | kWithReadonlyPrototypeBit;
+/// Without prototype.
 pub const FUNCTION_WITHOUT_PROTOTYPE: FunctionMode = 0;
 pub const METHOD_WITH_NAME: FunctionMode = kWithNameBit;
+/// With writable prototype.
 pub const FUNCTION_WITH_WRITEABLE_PROTOTYPE: FunctionMode = kWithWritablePrototypeBit;
 pub const FUNCTION_WITH_NAME_AND_WRITEABLE_PROTOTYPE: FunctionMode = kWithWritablePrototypeBit | kWithNameBit;
+/// With readonly prototype.
 pub const FUNCTION_WITH_READONLY_PROTOTYPE: FunctionMode = kWithReadonlyPrototypeBit;
 pub const FUNCTION_WITH_NAME_AND_READONLY_PROTOTYPE: FunctionMode = kWithReadonlyPrototypeBit | kWithNameBit;
 
@@ -13505,7 +13837,7 @@ pub mod array_storage_allocation_mode {
     pub const INITIALIZE_ARRAY_ELEMENTS_WITH_HOLE: i32 = 1;
 }
 
-// Interface for handle based allocation.
+/// Interface for handle based allocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Factory {
@@ -14344,7 +14676,7 @@ impl Factory {
     }
 }
 
-// Helper class for creating JSFunction objects.
+/// Helper class for creating JSFunction objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Factory_JSFunctionBuilder {
@@ -14376,8 +14708,8 @@ impl Factory_JSFunctionBuilder {
         this
     }
 
-    // Explicitly sets the initial Code object installed into the
-    // JSDispatchTable instead of querying SharedFunctionInfo::GetCode.
+    /// Explicitly sets the initial Code object installed into the
+    /// JSDispatchTable instead of querying SharedFunctionInfo::GetCode.
     #[inline]
     pub unsafe fn set_code(this: *mut Self, v: DirectHandle<Code>) -> *mut Self {
         (*this).maybe_code_ = MaybeDirectHandle::<Code>::new_T_259::<Code>(v);
@@ -14385,8 +14717,8 @@ impl Factory_JSFunctionBuilder {
     }
 }
 
-// Allows creation of InstructionStream objects. It provides two build
-// methods, one of which tries to gracefully handle allocation failure.
+/// Allows creation of InstructionStream objects. It provides two build
+/// methods, one of which tries to gracefully handle allocation failure.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Factory_CodeBuilder {
@@ -14410,9 +14742,9 @@ pub struct Factory_CodeBuilder {
 }
 
 impl Factory_CodeBuilder {
-    // Sets the self-reference object in which a reference to the code object is
-    // stored. This allows generated code to reference its own InstructionStream
-    // object by using this handle.
+    /// Sets the self-reference object in which a reference to the code object is
+    /// stored. This allows generated code to reference its own InstructionStream
+    /// object by using this handle.
     #[inline]
     pub unsafe fn set_self_reference(this: *mut Self, self_reference: Handle<Object>) -> *mut Self {
         (*this).self_reference_ = MaybeHandle::<Object>::new_T_39::<Object>(self_reference);
@@ -14493,6 +14825,7 @@ impl Factory {
         // avoid undefined behavior (as static_cast cannot cast across private
         // bases).
         // NOLINTNEXTLINE (google-readability-casting)
+        // NOLINT(readability/casting)
         this as *mut Isolate
     }
 }

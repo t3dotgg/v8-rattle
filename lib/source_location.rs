@@ -15,8 +15,8 @@ pub struct source_location {
     pub __ptr_: *const source_location___impl,
 }
 
-// The names source_location::__impl, _M_file_name, _M_function_name, _M_line, and _M_column
-// are hard-coded in the compiler and must not be changed here.
+/// The names source_location::__impl, _M_file_name, _M_function_name, _M_line, and _M_column
+/// are hard-coded in the compiler and must not be changed here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct source_location___impl {

@@ -34,12 +34,13 @@ impl Storage_FormatArgImpl_4_d87f {
         Self::inlined_vector_internal_DeallocateIfAllocated_e58a1(this);
     }
 
-    // `kOptimalInlinedSize` is an automatically adjusted inlined capacity of the
-    // `InlinedVector`. Sometimes, it is possible to increase the capacity (from
-    // the user requested `N`) without increasing the size of the `InlinedVector`.
+    /// `kOptimalInlinedSize` is an automatically adjusted inlined capacity of the
+    /// `InlinedVector`. Sometimes, it is possible to increase the capacity (from
+    /// the user requested `N`) without increasing the size of the `InlinedVector`.
     pub const inlined_vector_internal_kOptimalInlinedSize_7620f: usize = 4;
 
     pub unsafe fn Initialize_e110(this: *mut Self, mut values: IteratorValueAdapter_7d5f, new_size: usize) {
+        // Only callable from constructors!
         let construct_data: *mut FormatArgImpl;
         if new_size > Self::GetInlinedCapacity::<{ Self::inlined_vector_internal_kOptimalInlinedSize_7620f }>(this) {
             // Because this is only called from the `InlinedVector` constructors, it's

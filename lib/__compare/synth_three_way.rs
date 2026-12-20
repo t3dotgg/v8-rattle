@@ -44,6 +44,8 @@ impl Lambda {
     }
 }
 
+// [expos.only.func]
+
 pub const __synth_three_way: Lambda = Lambda { _empty: 0 };
 
 pub static __synth_three_way_: rt::Const<Lambda> = rt::Const::new(__synth_three_way);

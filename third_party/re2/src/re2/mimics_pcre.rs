@@ -16,6 +16,9 @@ use crate::third_party::re2::src::re2::regexp::{
 };
 use crate::third_party::re2::src::re2::walker::Regexp_Walker;
 
+// Walker class to compute whether library handles a regexp
+// exactly as PCRE would.  See comment at top for conditions.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PCREWalker {
@@ -70,6 +73,8 @@ impl PCREWalker {
 
     #[inline]
     pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, a: bool) -> bool {
+        // Should never be called: we use Walk(), not WalkExponential().
+
         {
             rt::temp!(t_1, LogMessage);
             ctor_i8_ptr_i32_LogSeverity(
@@ -86,9 +91,9 @@ impl PCREWalker {
         a
     }
 
-    // Called after visiting each of re's children and accumulating
-    // the return values in child_args.  So child_args contains whether
-    // this library mimics PCRE for those subexpressions.
+    /// Called after visiting each of re's children and accumulating
+    /// the return values in child_args.  So child_args contains whether
+    /// this library mimics PCRE for those subexpressions.
     pub unsafe fn PostVisit(
         this: *mut Self,
         re: *mut Regexp,
@@ -105,6 +110,7 @@ impl PCREWalker {
         }
         // Otherwise look for other reasons to fail.
         match Regexp::op(re) {
+            // Look for repeated empty string.
             kRegexpStar | kRegexpPlus | kRegexpQuest => {
                 if CanBeEmptyString(*Regexp::sub(re).add(0)) {
                     return false;
@@ -115,16 +121,19 @@ impl PCREWalker {
                     return false;
                 }
             }
+            // Look for \v
             kRegexpLiteral => {
                 if Regexp::rune(re) == 11 {
                     return false;
                 }
             }
+            // Look for $ in single-line mode.
             kRegexpEndText | kRegexpEmptyMatch => {
                 if op_and(Regexp::parse_flags(re), Regexp::WasDollar) != 0 {
                     return false;
                 }
             }
+            // Look for ^ in multi-line mode.
             kRegexpBeginLine => {
                 // No condition: in single-line mode ^ becomes kRegexpBeginText.
                 return false;
@@ -137,13 +146,25 @@ impl PCREWalker {
 }
 
 impl Regexp {
-    // Returns whether this regexp's behavior will mimic PCRE's exactly.
+    /// Whether to expect this library to find exactly the same answer as PCRE
+    /// when running this regexp.  Most regexps do mimic PCRE exactly, but a few
+    /// obscure cases behave differently.  Technically this is more a property
+    /// of the Prog than the Regexp, but the computation is much easier to do
+    /// on the Regexp.  See mimics_pcre.cc for the exact conditions.
+    /// Returns whether this regexp's behavior will mimic PCRE's exactly.
     pub unsafe fn MimicsPCRE(this: *mut Self) -> bool {
         let mut w = PCREWalker::new();
         let _w = rt::guard(&raw mut w);
         Regexp_Walker::<bool>::Walk_bool(&raw mut w.base, this, true)
     }
 }
+
+// Walker class to compute whether a Regexp can match an empty string.
+// It is okay to overestimate.  For example, \b\B cannot match an empty
+// string, because \b and \B are mutually exclusive, but this isn't
+// that smart and will say it can.  Spurious empty strings
+// will reduce the number of regexps we sanity check against PCRE,
+// but they won't break anything.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -200,6 +221,8 @@ impl EmptyStringWalker {
 
     #[inline]
     pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, a: bool) -> bool {
+        // Should never be called: we use Walk(), not WalkExponential().
+
         {
             rt::temp!(t_1, LogMessage);
             ctor_i8_ptr_i32_LogSeverity(
@@ -216,10 +239,10 @@ impl EmptyStringWalker {
         a
     }
 
-    // Called after visiting re's children.  child_args contains the return
-    // value from each of the children's PostVisits (i.e., whether each child
-    // can match an empty string).  Returns whether this clause can match an
-    // empty string.
+    /// Called after visiting re's children.  child_args contains the return
+    /// value from each of the children's PostVisits (i.e., whether each child
+    /// can match an empty string).  Returns whether this clause can match an
+    /// empty string.
     pub unsafe fn PostVisit(
         this: *mut Self,
         re: *mut Regexp,
@@ -229,8 +252,12 @@ impl EmptyStringWalker {
         nchild_args: i32,
     ) -> bool {
         match Regexp::op(re) {
+            // never empty
             kRegexpNoMatch | kRegexpLiteral | kRegexpAnyChar | kRegexpAnyByte | kRegexpCharClass
             | kRegexpLiteralString => return false,
+            // always empty
+            // always empty, when they match
+            // can always be empty
             kRegexpEmptyMatch
             | kRegexpBeginLine
             | kRegexpEndLine
@@ -241,6 +268,7 @@ impl EmptyStringWalker {
             | kRegexpStar
             | kRegexpQuest
             | kRegexpHaveMatch => return true,
+            // can be empty if all children can
             kRegexpConcat => {
                 for i in 0..nchild_args {
                     if !*child_args.offset(i as isize) {
@@ -249,6 +277,7 @@ impl EmptyStringWalker {
                 }
                 return true;
             }
+            // can be empty if any child can
             kRegexpAlternate => {
                 for i in 0..nchild_args {
                     if *child_args.offset(i as isize) {
@@ -257,7 +286,9 @@ impl EmptyStringWalker {
                 }
                 return false;
             }
+            // can be empty if the child can
             kRegexpPlus | kRegexpCapture => return *child_args.add(0),
+            // can be empty if child can or is x{0}
             kRegexpRepeat => return *child_args.add(0) || Regexp::min(re) == 0,
             _ => {}
         }
@@ -265,7 +296,28 @@ impl EmptyStringWalker {
     }
 }
 
-// Returns whether re can match an empty string.
+// Determine whether this library should match PCRE exactly
+// for a particular Regexp.  (If so, the testing framework can
+// check that it does.)
+//
+// This library matches PCRE except in these cases:
+//   * the regexp contains a repetition of an empty string,
+//     like (a*)* or (a*)+.  In this case, PCRE will treat
+//     the repetition sequence as ending with an empty string,
+//     while this library does not.
+//   * Perl and PCRE differ on whether \v matches \n.
+//     For historical reasons, this library implements the Perl behavior.
+//   * Perl and PCRE allow $ in one-line mode to match either the very
+//     end of the text or just before a \n at the end of the text.
+//     This library requires it to match only the end of the text.
+//   * Similarly, Perl and PCRE do not allow ^ in multi-line mode to
+//     match the end of the text if the last character is a \n.
+//     This library does allow it.
+//
+// Regexp::MimicsPCRE checks for any of these conditions.
+
+/// Returns whether re might match an empty string.
+/// Returns whether re can match an empty string.
 pub unsafe fn CanBeEmptyString(re: *mut Regexp) -> bool {
     let mut w = EmptyStringWalker::new();
     let _w = rt::guard(&raw mut w);

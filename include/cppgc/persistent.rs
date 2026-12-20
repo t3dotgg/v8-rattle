@@ -32,8 +32,8 @@ use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed;
 
-// PersistentBase always refers to the object as const object and defers to
-// BasicPersistent on casting to the right type as needed.
+/// PersistentBase always refers to the object as const object and defers to
+/// BasicPersistent on casting to the right type as needed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentBase {
@@ -64,8 +64,8 @@ impl PersistentBase {
     #[inline]
     pub unsafe fn SetNode(this: *mut Self, node: *mut PersistentNode) { (*this).node_ = node; }
 
-    // Performs a shallow clear which assumes that internal persistent nodes are
-    // destroyed elsewhere.
+    /// Performs a shallow clear which assumes that internal persistent nodes are
+    /// destroyed elsewhere.
     #[inline]
     pub unsafe fn ClearFromGC(this: *const Self) {
         (*(this as *mut Self)).raw_ = std::ptr::null::<rt::c_void>();
@@ -73,7 +73,7 @@ impl PersistentBase {
     }
 }
 
-// The basic class from which all Persistent classes are generated.
+/// The basic class from which all Persistent classes are generated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicPersistent<T, WeaknessPolicy> {
@@ -158,7 +158,7 @@ impl rt::Destroy for BasicPersistent<MicrotaskQueue, WeakPersistentPolicy> {
 }
 
 impl<T: Copy, WeaknessPolicy: Copy> BasicPersistent<T, WeaknessPolicy> {
-    // Null-state/sentinel constructors.
+    /// Null-state/sentinel constructors.
     #[inline]
     pub unsafe fn new(loc: SourceLocation) -> Self {
         Self {
@@ -168,8 +168,8 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicPersistent<T, WeaknessPolicy> {
         }
     }
 
-    // Move ctor. The heterogeneous move ctor is not supported since e.g.
-    // persistent can't reuse persistent node from weak persistent.
+    /// Move ctor. The heterogeneous move ctor is not supported since e.g.
+    /// persistent can't reuse persistent node from weak persistent.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, other: *mut Self, loc: SourceLocation) {
         *(this as *mut PersistentBase) = (*other).base_PersistentBase;
@@ -187,14 +187,17 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicPersistent<T, WeaknessPolicy> {
         !Self::internal_Get_const_4bcfd(this).is_null()
     }
 
-    // Historically we allow implicit conversions to T*.
-    // NOLINTNEXTLINE
+    /// Historically we allow implicit conversions to T*.
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn to_GCed_ptr(this: *const Self) -> *mut T { Self::internal_Get_const_4bcfd(this) }
 
     #[inline]
     pub unsafe fn op_arrow(this: *const Self) -> *mut T { Self::internal_Get_const_4bcfd(this) }
 
+    /// CFI cast exemption to allow passing SentinelPointer through T* and support
+    /// heterogeneous assignments between different Member and Persistent handles
+    /// based on their actual types.
     #[inline]
     pub unsafe fn internal_Get_const_4bcfd(this: *const Self) -> *mut T {
         // The const_cast below removes the constness from PersistentBase storage.
@@ -220,6 +223,7 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicPersistent<T, WeaknessPolicy> {
             && PersistentBase::GetValue(this as *const PersistentBase) != kSentinelPointer.to_void_ptr_const_void()
     }
 
+    /// Set Get() for details.
     #[inline]
     pub unsafe fn internal_GetFromGC_const_613c7(this: *const Self) -> *mut T {
         PersistentBase::GetValue(this as *const PersistentBase) as *mut T
@@ -255,7 +259,7 @@ impl<WeaknessPolicy: Copy>
 }
 
 impl BasicPersistent<MicrotaskQueue, WeakPersistentPolicy> {
-    // Raw value constructors.
+    /// Raw value constructors.
     #[inline]
     pub unsafe fn internal_ctor_MicrotaskQueue_ptr_SourceLocation_261ec(
         this: *mut Self,
@@ -342,7 +346,7 @@ impl BasicPersistent<V8Inspector_ManagedChannel, StrongPersistentPolicy> {
 
 #[cfg(feature = "unittests")]
 impl BasicPersistent<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, StrongPersistentPolicy> {
-    // Heterogeneous ctor.
+    /// Heterogeneous ctor.
     #[inline]
     pub unsafe fn internal_ctor_T_SourceLocation_96_4d76b<OtherWeaknessPolicy: Copy>(
         this: *mut Self,
@@ -352,7 +356,7 @@ impl BasicPersistent<crate::test_::unittests::heap::cppgc::persistent_family_uni
         BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, StrongPersistentPolicy>::internal_ctor_GCed_ptr_SourceLocation_fc7ac(this, BasicPersistent::<DerivedGCed, OtherWeaknessPolicy>::internal_Get_const_4bcfd(other) as *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, loc);
     }
 
-    // Constructor from member.
+    /// Constructor from member.
     #[inline]
     pub unsafe fn internal_ctor_T_SourceLocation_120_815f7<MemberBarrierPolicy: Copy, MemberWeaknessTag: Copy>(
         this: *mut Self,
@@ -376,7 +380,7 @@ impl BasicPersistent<crate::test_::unittests::heap::cppgc::persistent_family_uni
         BasicPersistent::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed, StrongPersistentPolicy>::internal_op_assign_GCed_ptr_c1b2a(this, BasicPersistent::<DerivedGCed, OtherWeaknessPolicy>::internal_Get_const_4bcfd(other) as *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed)
     }
 
-    // Assignment from member.
+    /// Assignment from member.
     #[inline]
     pub unsafe fn internal_op_assign_T_161_71927<MemberBarrierPolicy: Copy, MemberWeaknessTag: Copy>(
         this: *mut Self,
@@ -445,7 +449,7 @@ impl<T: Copy> BasicPersistent<T, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn internal_dtor_5e6fd(this: *mut Self) { Self::internal_Clear_c443d(this); }
 
-    // Move assignment.
+    /// Move assignment.
     #[inline]
     pub unsafe fn internal_op_assign_T_f4f09(this: *mut Self, other: *mut Self) -> *mut Self {
         if this == other {

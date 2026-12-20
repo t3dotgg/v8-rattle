@@ -174,6 +174,7 @@ pub unsafe fn PopulateResolvedOptionsFromSkeleton(
     let notation = Intl::NotationFromSkeleton(skeleton);
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_notation_string_43281(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(Intl::NotationAsString(isolate, notation)), v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, options, factory->notation_string(), Intl::NotationAsString(isolate, notation), Just(kDontThrow)) .FromJust()");
     if notation == intl_notation::COMPACT {
+        // https://github.com/tc39/ecma402/issues/1031
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options), DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_compactDisplay_string_1f4ca(factory as *mut FactoryBase<Factory>)), DirectHandle::<Object>::new_T_669::<String_>(Intl::CompactDisplayString(isolate, skeleton)), v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow))), V8_Fatal, c"JSReceiver::CreateDataProperty( isolate, options, factory->compactDisplay_string(), Intl::CompactDisplayString(isolate, skeleton), Just(kDontThrow)) .FromJust()");
     }
     CreateDataPropertyForOptions(
@@ -487,7 +488,6 @@ impl ICU4CPluralRulesBackend_PopulateResolvedOptions_Lambda {
 }
 
 impl PluralRulesInternal {
-    // static
     pub unsafe fn Create(
         isolate: *mut Isolate,
         resolved_locale: *const Intl_ResolvedLocale,
@@ -510,10 +510,10 @@ impl PluralRulesInternal {
     }
 }
 
-// Abstract backend interface for Intl.PluralRules (ICU4C vs ICU4X).
-// The active backend is selected once at construction time in
-// PluralRulesInternal::Create so callers of JSPluralRules do not need to
-// branch on backend flags.
+/// Abstract backend interface for Intl.PluralRules (ICU4C vs ICU4X).
+/// The active backend is selected once at construction time in
+/// PluralRulesInternal::Create so callers of JSPluralRules do not need to
+/// branch on backend flags.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PluralRulesInternal_vtable {

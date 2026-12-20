@@ -13,7 +13,7 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
 impl BlockPositionNumberer {
-    // Get best unvisited successor.
+    /// Get best unvisited successor.
     pub unsafe fn GetBestSuccessor(
         this: *const Self,
         block: *const InstructionBlock,
@@ -126,13 +126,13 @@ impl BlockPositionNumberer {
     }
 }
 
-// Reorder InstructionBlocks using pgo execution count. The algorithm is based
-// on Pettis-Hansen (P.H.) code positioning heuristics using the top-down
-// approach. It starts by placing the entry block, thereafter selecting the best
-// successor from last placed block with the largest execution count as long as
-// it has not already been placed. If no more successors can be selected from
-// last block, pick the unselected block with largest connection to the selected
-// blocks. This contnues until all basic blocks are placed.
+/// Reorder InstructionBlocks using pgo execution count. The algorithm is based
+/// on Pettis-Hansen (P.H.) code positioning heuristics using the top-down
+/// approach. It starts by placing the entry block, thereafter selecting the best
+/// successor from last placed block with the largest execution count as long as
+/// it has not already been placed. If no more successors can be selected from
+/// last block, pick the unselected block with largest connection to the selected
+/// blocks. This contnues until all basic blocks are placed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockPositionNumberer {

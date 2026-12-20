@@ -30,7 +30,15 @@ use crate::third_party::highway::src::hwy::ops::x86_128::{
     op_gt_u16_8, op_lt_u16_8, op_lt_u8_16, op_sub_16, op_sub_8,
 };
 
-// Allows reusing the same shuffle code for SumOfLanes/MinOfLanes/MaxOfLanes.
+// ------------------------------ Reductions
+
+// Targets follow one of two strategies. If HWY_NATIVE_REDUCE_SCALAR is toggled,
+// they (RVV/SVE/Armv8/Emu128) implement ReduceSum and SumOfLanes via Set.
+// Otherwise, they (Armv7/PPC/scalar/WASM/x86) define zero to most of the
+// SumOfLanes overloads. For the latter group, we here define the remaining
+// overloads, plus ReduceSum which uses them plus GetLane.
+
+/// Allows reusing the same shuffle code for SumOfLanes/MinOfLanes/MaxOfLanes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddFunc {
@@ -49,7 +57,7 @@ impl AddFunc {
     }
 }
 
-// No-op for vectors of at most one block.
+/// No-op for vectors of at most one block.
 #[inline(always)]
 pub unsafe fn ReduceAcrossBlocks<T: Copy, const N: usize>(
     p1: Simd<T, N>,
@@ -107,6 +115,8 @@ pub unsafe fn ReduceSum_Simd_u16_8_0(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> u16 
     GetLane_u16_8(SumOfLanes_Simd_u16_8_0(d, v))
 }
 
+// ------------------------------ SumsOf2
+
 #[inline(always)]
 pub unsafe fn SumsOf2_UnsignedTag_1_Vec128_u8_16(p1: SizeTag<0>, p2: SizeTag<1>, v: Vec128<u8, 16>) -> Vec128<u16, 8> {
     let dw = rt::room!(Simd<u16, 8>);
@@ -128,6 +138,11 @@ pub unsafe fn SumsOf2_Vec128_u8_16(v: Vec128<u8, 16>) -> Vec128<u16, 8> {
 pub unsafe fn SumsOf2_Vec128_u16_8(v: Vec128<u16, 8>) -> Vec128<u32, 4> {
     SumsOf2_UnsignedTag_2_Vec128_u16_8(TypeTag::<0>(), rt::zeroed!(SizeTag<2>), v)
 }
+
+// ================================================== Operator wrapper
+
+// SVE* and RVV currently cannot define operators and have already defined
+// (only) the corresponding functions such as Add.
 
 #[inline(always)]
 pub unsafe fn Add_Vec128_u32_4(a: Vec128<u32, 4>, b: Vec128<u32, 4>) -> Vec128<u32, 4> { op_add_4(a, b) }

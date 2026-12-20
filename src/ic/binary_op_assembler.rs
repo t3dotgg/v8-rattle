@@ -712,6 +712,8 @@ impl BinaryOpAssembler {
                         call_with_any_feedback,
                         goto_hint::kNone,
                     );
+                    // lhs is a string and rhs is a string wrapper.
+
                     let to_primitive_protector =
                         CodeStubAssembler::StringWrapperToPrimitiveProtectorConstant(this as *mut CodeStubAssembler);
                     CodeAssembler::GotoIf(
@@ -774,6 +776,8 @@ impl BinaryOpAssembler {
                 }
             }
         }
+        // TODO(v8:12199): Support "string wrapper + string" concatenation too.
+
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, check_rhsisoddball);
         // Check if rhs is an oddball. At this point we know lhs is either a
         // Smi or number or oddball and rhs is not a number or Smi.
@@ -1136,6 +1140,13 @@ impl BinaryOpAssembler {
         } else {
             &raw mut lhs
         };
+        // Either lhs or rhs is an internalized string constant. Since our cache is
+        // stored in the feedback vector and is thus specific to a particular
+        // bytecode, we can ignore the constant and use the other parameter as the
+        // cache key instead. This is our optimization:
+        //
+        //   Instead of: return Internalize(lhs + rhs)
+        //   .. we do:   return cache[rhs]  // .. (or lhs) if possible.
         // We need the cache slot for our optimization. Without it, delegate to the
         // generic Add logic.
         {
@@ -1330,6 +1341,7 @@ impl BinaryOpAssembler {
             )
         };
         {
+            // TODO(jgruber): Fill the cache in CSA.
             rt::local!(var_entry, TypedCodeAssemblerVariable<IntPtrT>);
             TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
                 var_entry,
@@ -1518,6 +1530,7 @@ impl BinaryOpAssembler {
             if_lhsissmi,
             branch_hint::kNone,
         );
+        // Check if the {lhs} is a Smi or a HeapObject.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lhsissmi);
         CodeAssembler::Comment(
             &raw mut (*this).base.base_CodeAssembler,
@@ -4155,8 +4168,8 @@ impl BinaryOpAssembler_Generate_BitwiseBinaryOp_Lambda {
 }
 
 impl BinaryOpAssembler {
-    // Check if output is known to be Smi when both operands of bitwise operation
-    // are Smi.
+    /// Check if output is known to be Smi when both operands of bitwise operation
+    /// are Smi.
     #[inline]
     pub unsafe fn IsBitwiseOutputKnownSmi(this: *mut Self, bitwise_op: Operation) -> bool {
         match bitwise_op {

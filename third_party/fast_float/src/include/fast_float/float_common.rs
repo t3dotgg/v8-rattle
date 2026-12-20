@@ -17,13 +17,28 @@ pub mod chars_format_ {
     pub const fixed: usize = 1 << 2;
     pub const hex: usize = 1 << 3;
     pub const no_infnan: usize = 1 << 4;
+    /// RFC 8259: https://datatracker.ietf.org/doc/html/rfc8259#section-6
     pub const json: usize = 53;
+    /// Extension of RFC 8259 where, e.g., "inf" and "nan" are allowed.
     pub const json_or_infnan: usize = 37;
     pub const fortran: usize = 69;
     pub const general: usize = fixed | scientific;
     pub const allow_leading_plus: usize = 1 << 7;
     pub const skip_white_space: usize = 1 << 8;
+    /// ECMAScript DecimalLiteral (strict mode):
+    /// https://tc39.es/ecma262/#prod-DecimalLiteral
+    /// Like JSON, the integer part must not have leading zeros ("01" is
+    /// rejected), but unlike JSON the integer part may be empty (".5") and the
+    /// fractional part may be empty ("5.", "5.e3"). A leading minus sign is
+    /// accepted, and a leading plus sign with allow_leading_plus.
     pub const javascript: usize = 533;
+    /// ECMAScript DecimalLiteral in sloppy mode, which adds Annex B's
+    /// NonOctalDecimalIntegerLiteral: a leading zero is accepted when one of
+    /// the digits is 8 or 9 ("08.5" is 8.5). A leading zero followed only by
+    /// octal digits is a LegacyOctalIntegerLiteral ("0775"): it is not a
+    /// decimal number, so it is rejected with legacy_octal_integer_part and the
+    /// caller may parse it in base 8.
+    /// https://tc39.es/ecma262/#sec-additional-syntax-numeric-literals
     pub const javascript_sloppy: usize = 1557;
 }
 
@@ -37,23 +52,23 @@ pub struct from_chars_result_t<UC> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct parse_options_t<UC> {
-    // * Which number formats are accepted
+    /// * Which number formats are accepted
     pub format: chars_format,
-    // * The character used as decimal point
+    /// * The character used as decimal point
     pub decimal_point: UC,
-    // * The base used for integers
+    /// * The base used for integers
     pub base: i32,
 }
 
 #[inline(always)]
 pub unsafe fn cpp20_and_in_constexpr() -> bool { false }
 
-// Compares two ASCII strings in a case insensitive manner. The expected
-// string is lowercase ASCII, so OR-ing 0x20 into each actual character maps
-// 'A'..'Z' onto 'a'..'z' and leaves everything else mismatched. The lengths
-// used are tiny constants (3 and 5), so the compiler unrolls this loop; keep
-// it small so that the (rarely executed) inf/nan path does not bloat the hot
-// parser it is inlined into.
+/// Compares two ASCII strings in a case insensitive manner. The expected
+/// string is lowercase ASCII, so OR-ing 0x20 into each actual character maps
+/// 'A'..'Z' onto 'a'..'z' and leaves everything else mismatched. The lengths
+/// used are tiny constants (3 and 5), so the compiler unrolls this loop; keep
+/// it small so that the (rarely executed) inf/nan path does not bloat the hot
+/// parser it is inlined into.
 #[inline]
 pub unsafe fn fastfloat_strncasecmp_u16(
     actual_mixedcase: *const u16,
@@ -82,7 +97,7 @@ pub unsafe fn fastfloat_strncasecmp_i8(
     true
 }
 
-// a pointer and a length to a contiguous block of memory
+/// a pointer and a length to a contiguous block of memory
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct span<T> {
@@ -118,6 +133,7 @@ impl value128 {
     pub unsafe fn new() -> Self { Self { low: 0, high: 0 } }
 }
 
+/// Helper C++14 constexpr generic implementation of leading_zeroes
 #[inline(always)]
 pub unsafe fn leading_zeroes_generic(mut input_num: usize, mut last_bit: i32) -> i32 {
     if (input_num & 0xffffffff00000000) != 0 {
@@ -141,11 +157,13 @@ pub unsafe fn leading_zeroes_generic(mut input_num: usize, mut last_bit: i32) ->
         last_bit |= 2;
     }
     if (input_num & 2) != 0 {
+        // input_num >>=  1;
         last_bit |= 1;
     }
     63i32.wrapping_sub(last_bit)
 }
 
+/// result might be undefined when input_num is zero
 #[inline(always)]
 pub unsafe fn leading_zeroes(input_num: usize) -> i32 {
     if cpp20_and_in_constexpr() {
@@ -154,6 +172,7 @@ pub unsafe fn leading_zeroes(input_num: usize) -> i32 {
     rt::clzll(input_num as u64)
 }
 
+/// slow emulation routine for 32-bit
 #[inline(always)]
 pub unsafe fn emulu(x: u32, y: u32) -> usize { (x as usize).wrapping_mul(y as usize) }
 
@@ -171,6 +190,7 @@ pub unsafe fn umul128_generic(ab: usize, cd: usize, hi: *mut usize) -> usize {
     lo
 }
 
+/// compute 64-bit a*b
 #[inline(always)]
 pub unsafe fn full_multiplication(a: usize, b: usize) -> value128 {
     if cpp20_and_in_constexpr() {
@@ -189,6 +209,7 @@ pub unsafe fn full_multiplication(a: usize, b: usize) -> value128 {
 #[derive(Clone, Copy)]
 pub struct adjusted_mantissa {
     pub mantissa: usize,
+    /// a negative value indicates an invalid result
     pub power2: i32,
 }
 
@@ -200,10 +221,10 @@ impl adjusted_mantissa {
     pub unsafe fn op_ne(self, o: Self) -> bool { self.mantissa != o.mantissa || self.power2 != o.power2 }
 }
 
-// Bias so we can get the real exponent with an invalid adjusted_mantissa.
+/// Bias so we can get the real exponent with an invalid adjusted_mantissa.
 pub const invalid_am_bias: i32 = -0x8000;
 
-// used for binary_format_lookup_tables<T>::max_mantissa
+/// used for binary_format_lookup_tables<T>::max_mantissa
 pub const constant_55555: usize = 5 * 5 * 5 * 5 * 5;
 
 #[repr(C)]
@@ -217,8 +238,8 @@ pub static binary_format_lookup_tables_f64_powers_of_ten: rt::Const<[f64; 23]> =
     1e21, 1e22,
 ]);
 
-// Largest integer value v so that (5**index * v) <= 1<<53.
-// 0x20000000000000 == 1 << 53
+/// Largest integer value v so that (5**index * v) <= 1<<53.
+/// 0x20000000000000 == 1 << 53
 pub static binary_format_lookup_tables_f64_max_mantissa: rt::Const<[usize; 24]> = rt::Const::new([
     0x20000000000000,
     0x20000000000000 / 5,
@@ -247,6 +268,7 @@ pub static binary_format_lookup_tables_f64_max_mantissa: rt::Const<[usize; 24]> 
 ]);
 
 impl binary_format_f64 {
+    /// used when fegetround() == FE_TONEAREST
     #[inline]
     pub unsafe fn min_exponent_fast_path() -> i32 { -22 }
 
@@ -271,22 +293,23 @@ impl binary_format_f64 {
     #[inline]
     pub unsafe fn max_exponent_fast_path() -> i32 { 22 }
 
+    /// used when fegetround() == FE_TONEAREST
     #[inline]
     pub unsafe fn max_mantissa_fast_path() -> usize { 2usize.wrapping_shl(Self::mantissa_explicit_bits() as u32) }
 
-    // Whether Clinger's fast path can overflow: only for std::float16_t, where
-    // 2^11 * 10^4 > 65504.
+    /// Whether Clinger's fast path can overflow: only for std::float16_t, where
+    /// 2^11 * 10^4 > 65504.
     #[inline]
     pub unsafe fn fast_path_can_overflow() -> bool {
         Self::max_mantissa_fast_path() as f64 * Self::exact_power_of_ten(Self::max_exponent_fast_path() as isize)
             > f64::MAX
     }
 
-    // A subnormal needs w * 10^q < 2^(minimum_exponent() + 1), so q is at most
-    // (minimum_exponent() + 1) * log10(2), with 1233/4096 < log10(2). Only
-    // std::float16_t has such q in its round-to-even range. We compare
-    // 4096 * q with (minimum_exponent() + 1) * 1233 to avoid right-shifting a
-    // negative value (implementation-defined before C++20).
+    /// A subnormal needs w * 10^q < 2^(minimum_exponent() + 1), so q is at most
+    /// (minimum_exponent() + 1) * log10(2), with 1233/4096 < log10(2). Only
+    /// std::float16_t has such q in its round-to-even range. We compare
+    /// 4096 * q with (minimum_exponent() + 1) * 1233 to avoid right-shifting a
+    /// negative value (implementation-defined before C++20).
     #[inline]
     pub unsafe fn subnormal_ties_possible() -> bool {
         Self::min_exponent_round_to_even().wrapping_mul(4096)

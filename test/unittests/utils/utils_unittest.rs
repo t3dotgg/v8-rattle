@@ -10340,6 +10340,8 @@ pub static UtilsTest_IsInBounds_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_IsI
 
 impl UtilsTest_IsInBounds_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // for column consistency and terseness
+
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 0, 1)),
@@ -10971,6 +10973,7 @@ impl UtilsTest_IsInBounds_Test {
         }
         let max: usize = usize::MAX;
         let half = max / 2;
+        // limit cases.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 0, max)),
@@ -11711,6 +11714,7 @@ impl UtilsTest_IsInBounds_Test {
                 }
             }
         }
+        // wraparound cases.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(max, 1, max)),
@@ -12100,6 +12104,10 @@ impl UtilsTest_Utils1_Test {
         rt::check!(_cmp, V8_Fatal, c"1 == FastD2I(1.234)");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2I(1000000.123));
         rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2I(1000000.123)");
+        // Check that >> is implemented as arithmetic shift right.
+        // If this is not true, then ArithmeticShiftRight() must be changed,
+        // There are also documented right shifts in assembler.cc of
+        // int8_t and intptr_t signed integers.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(-2, -8 >> 2);
         rt::check!(_cmp, V8_Fatal, c"-2 == -8 >> 2");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(-2, -8 >> 2);

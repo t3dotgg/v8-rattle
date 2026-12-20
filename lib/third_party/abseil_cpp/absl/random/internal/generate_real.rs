@@ -16,31 +16,31 @@
 
 use crate::lib::__bit::countl::countl_zero_usize;
 
-// GenerateRealFromBits generates a single real value from a single 64-bit
-// `bits` with template fields controlling the output.
-//
-// The `SignedTag` parameter controls whether positive, negative,
-// or either signed/unsigned may be returned.
-//   When SignedTag == GeneratePositiveTag, range is U(0, 1)
-//   When SignedTag == GenerateNegativeTag, range is U(-1, 0)
-//   When SignedTag == GenerateSignedTag, range is U(-1, 1)
-//
-// When the `IncludeZero` parameter is true, the function may return 0 for some
-// inputs, otherwise it never returns 0.
-//
-// When a value in U(0,1) is required, use:
-//   GenerateRealFromBits<double, PositiveValueT, true>;
-//
-// When a value in U(-1,1) is required, use:
-//   GenerateRealFromBits<double, SignedValueT, false>;
-//
-//   This generates more distinct values than the mathematical equivalent
-//   `U(0, 1) * 2.0 - 1.0`.
-//
-// Scaling the result by powers of 2 (and avoiding a multiply) is also possible:
-//   GenerateRealFromBits<double>(..., -1);  => U(0, 0.5)
-//   GenerateRealFromBits<double>(..., 1);   => U(0, 2)
-//
+/// GenerateRealFromBits generates a single real value from a single 64-bit
+/// `bits` with template fields controlling the output.
+///
+/// The `SignedTag` parameter controls whether positive, negative,
+/// or either signed/unsigned may be returned.
+///   When SignedTag == GeneratePositiveTag, range is U(0, 1)
+///   When SignedTag == GenerateNegativeTag, range is U(-1, 0)
+///   When SignedTag == GenerateSignedTag, range is U(-1, 1)
+///
+/// When the `IncludeZero` parameter is true, the function may return 0 for some
+/// inputs, otherwise it never returns 0.
+///
+/// When a value in U(0,1) is required, use:
+///   GenerateRealFromBits<double, PositiveValueT, true>;
+///
+/// When a value in U(-1,1) is required, use:
+///   GenerateRealFromBits<double, SignedValueT, false>;
+///
+///   This generates more distinct values than the mathematical equivalent
+///   `U(0, 1) * 2.0 - 1.0`.
+///
+/// Scaling the result by powers of 2 (and avoiding a multiply) is also possible:
+///   GenerateRealFromBits<double>(..., -1);  => U(0, 0.5)
+///   GenerateRealFromBits<double>(..., 1);   => U(0, 2)
+///
 #[inline]
 pub unsafe fn GenerateRealFromBits_f64_GenerateNegativeTag_0(mut bits: usize, exp_bias: i32) -> f64 {
     let mut exp = exp_bias.wrapping_add(1024 - 2);
@@ -51,8 +51,8 @@ pub unsafe fn GenerateRealFromBits_f64_GenerateNegativeTag_0(mut bits: usize, ex
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
-    bits = bits.wrapping_shl((clz & 63) as u32);
-    exp = exp.wrapping_sub(clz);
+    bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
+    exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
@@ -74,8 +74,8 @@ pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_0(mut bits: usize, ex
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
-    bits = bits.wrapping_shl((clz & 63) as u32);
-    exp = exp.wrapping_sub(clz);
+    bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
+    exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
@@ -100,8 +100,8 @@ pub unsafe fn GenerateRealFromBits_f64_GeneratePositiveTag_1(mut bits: usize, ex
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
-    bits = bits.wrapping_shl(clz as u32);
-    exp = exp.wrapping_sub(clz);
+    bits = bits.wrapping_shl(clz as u32); // remove 0-bits.
+    exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
@@ -127,8 +127,8 @@ pub unsafe fn GenerateRealFromBits_f64_GenerateSignedTag_0(mut bits: usize, exp_
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
-    bits = bits.wrapping_shl((clz & 63) as u32);
-    exp = exp.wrapping_sub(clz);
+    bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
+    exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (53 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
@@ -150,8 +150,8 @@ pub unsafe fn GenerateRealFromBits_f32_GenerateNegativeTag_0(mut bits: usize, ex
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
-    bits = bits.wrapping_shl((clz & 63) as u32);
-    exp = exp.wrapping_sub(clz);
+    bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
+    exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
@@ -173,8 +173,8 @@ pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_0(mut bits: usize, ex
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
-    bits = bits.wrapping_shl((clz & 63) as u32);
-    exp = exp.wrapping_sub(clz);
+    bits = bits.wrapping_shl((clz & 63) as u32); // remove 0-bits.
+    exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).
@@ -199,8 +199,8 @@ pub unsafe fn GenerateRealFromBits_f32_GeneratePositiveTag_1(mut bits: usize, ex
     // Number of leading zeros is mapped to the exponent: 2^-clz
     // bits is 0..01xxxxxx. After shifting, we're left with 1xxx...0..0
     let clz = countl_zero_usize(bits);
-    bits = bits.wrapping_shl(clz as u32);
-    exp = exp.wrapping_sub(clz);
+    bits = bits.wrapping_shl(clz as u32); // remove 0-bits.
+    exp = exp.wrapping_sub(clz); // set the exponent.
     bits = bits.wrapping_shr((63i32 - (24 - 1)) as u32);
     // Construct the 32-bit or 64-bit IEEE 754 floating-point value from
     // the individual fields: sign, exp, mantissa(bits).

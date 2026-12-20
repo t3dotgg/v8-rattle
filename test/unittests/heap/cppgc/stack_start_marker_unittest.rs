@@ -349,6 +349,7 @@ impl StackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
         );
         let _heap = rt::guard(&raw mut heap);
         let internal_heap = crate::src::heap::cppgc_internal::heap::Heap::internal_From_Heap_ptr_ec67b(heap.get());
+        // Without a marker, it should use the default stack start.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_StackSlot_const_void_ptr(

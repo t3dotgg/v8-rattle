@@ -91,10 +91,10 @@ pub struct MaglevCodeGenState {
     pub tagged_slots_: i32,
     pub max_deopted_stack_size_: u32,
     pub max_call_stack_args_: u32,
-    // Entry point label for recursive calls.
+    /// Entry point label for recursive calls.
     pub entry_label_: Label,
     pub osr_entry_: Label,
-    // Cached jump targets skipping empty blocks.
+    /// Cached jump targets skipping empty blocks.
     pub real_jump_target_: __Cr_vector_BasicBlock_ptr_65289,
 }
 

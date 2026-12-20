@@ -69,6 +69,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
+//
+// Helper functions.
+//
+
 pub unsafe fn EQUALS<T: Copy, M: Copy>(isolate: *mut Isolate, left: DirectHandle<T>, right: Handle<M>) -> bool {
     if left.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(right.internal_op_deref_const_a21ff().base.base) {
         return true;
@@ -117,6 +121,10 @@ pub unsafe fn ElementsKindIsFastPackedElementsKind(kind: ElementsKind) -> bool {
     }
 }
 
+//
+// Tests
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsKindTest_SystemPointerElementsKind_Test {
@@ -161,6 +169,9 @@ impl ElementsKindTest_SystemPointerElementsKind_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ElementsKindTest_SystemPointerElementsKind_Test_VTABLE.0.0.slots as *const rt::Table;
+        //
+        // Tests
+        //
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -646,6 +657,7 @@ impl ElementsKindTest_JSObjectInObjectAddingProperties_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
+        // There must be at least 1 element in the properties store.
         let _cmp = CmpLEImpl_u32_u32(
             1,
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length(
@@ -851,6 +863,7 @@ impl ElementsKindTest_JSObjectAddingElements_Test {
             NONE,
         )
         .Check();
+        // No change in elements_kind => no map transition.
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),
@@ -900,6 +913,7 @@ impl ElementsKindTest_JSObjectAddingElements_Test {
             )
             .Check();
         }
+        // No change in elements_kind => no map transition.
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),
@@ -948,6 +962,7 @@ impl ElementsKindTest_JSObjectAddingElements_Test {
             NONE,
         )
         .Check();
+        // Change in elements_kind => map transition.
         let _cmp = base_CmpNEImpl_T_T_425_42c5b::<Map>(
             HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),
@@ -1165,6 +1180,7 @@ impl ElementsKindTest_JSArrayAddingProperties_Test {
             NONE,
         )
         .Check();
+        // No change in elements_kind but added property => new map.
         let _cmp = base_CmpNEImpl_T_T_425_42c5b::<Map>(
             HeapObject::map(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),
@@ -1388,6 +1404,7 @@ impl ElementsKindTest_JSArrayAddingElements_Test {
             NONE,
         )
         .Check();
+        // No change in elements_kind => no map transition.
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             HeapObject::map(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),
@@ -1443,6 +1460,7 @@ impl ElementsKindTest_JSArrayAddingElements_Test {
             )
             .Check();
         }
+        // No change in elements_kind => no map transition.
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             HeapObject::map(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),
@@ -1497,6 +1515,7 @@ impl ElementsKindTest_JSArrayAddingElements_Test {
             NONE,
         )
         .Check();
+        // Change in elements_kind => map transition.
         let _cmp = base_CmpNEImpl_T_T_425_42c5b::<Map>(
             HeapObject::map(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),
@@ -1716,6 +1735,7 @@ impl ElementsKindTest_JSArrayAddingElementsGeneralizingiFastSmiElements_Test {
             NONE,
         )
         .Check();
+        // no change in elements_kind => no map transition
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             HeapObject::map(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),
@@ -2067,6 +2087,7 @@ impl ElementsKindTest_JSArrayAddingElementsGeneralizingFastElements_Test {
             NONE,
         )
         .Check();
+        // no change in elements_kind => no map transition
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             HeapObject::map(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             previous_map.internal_op_deref_const_6bcd5(),

@@ -41,7 +41,8 @@ use crate::src::gen_::intl_wasm::interface_descriptors::RejectPromiseDescriptor;
 use crate::src::gen_::intl_wasm::interface_descriptors::FlattenIntoArrayWithMapFnDescriptor;
 
 impl CallInterfaceDescriptor {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn DefaultJSRegisterArray() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -54,24 +55,26 @@ impl CallInterfaceDescriptor {
 }
 
 impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
-    // static
+    /// The set of registers available to the parameters, as a
+    /// std::array<Register,N>. Can be larger or smaller than kParameterCount; if
+    /// larger then any remaining registers are ignored; if smaller, any parameters
+    /// after registers().size() will be stack registers.
+    ///
+    /// Defaults to CallInterfaceDescriptor::DefaultRegisterArray().
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> { CallInterfaceDescriptor::DefaultRegisterArray() }
 
-    // static
     #[inline]
     pub unsafe fn double_registers() -> __Cr_array_b7f31<XMMRegister, 7> {
         CallInterfaceDescriptor::DefaultDoubleRegisterArray()
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_GetParameterCount_94203<const N: i32>() -> i32 { N }
 
     #[inline]
     pub unsafe fn internal_GetParameterCount_fff8b<const N: u32>() -> i32 { N as i32 }
 
-    // static
     #[inline]
     pub unsafe fn internal_GetRegisterParameterCount_106d3<const N: i32, const M: i32>() -> i32 {
         // The register parameter count is the minimum of:
@@ -115,14 +118,12 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
             .min(kMaxRegisterParams)
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_GetStackParameterCount_aa171<const N: i32, const M: i32>() -> i32 {
         Self::internal_GetParameterCount_94203::<N>()
             .wrapping_sub(Self::internal_GetRegisterParameterCount_106d3::<N, M>())
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_GetRegisterParameter_i32_ac0f9(i: i32) -> Register {
         *__Cr_array_b7f31::<Register, 5>::op_index(&mut Self::registers(), i as usize)
@@ -136,13 +137,17 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
         )
     }
 
-    // static
+    /// Interface descriptors don't really support double registers.
+    /// This reinterprets the i-th register as a double with the same code.
     #[inline]
     pub unsafe fn GetDoubleRegisterParameter(i: i32) -> XMMRegister {
         RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
             (*__Cr_array_b7f31::<XMMRegister, 7>::op_index(&mut Self::double_registers(), i as usize)).base.code(),
         )
     }
+
+    // End of customization points.
+    // ===========================================================================
 
     #[inline]
     pub unsafe fn flags<const N: bool, const M: bool, const K: bool, const L: bool>() -> Flags<u32, u32> {
@@ -162,9 +167,9 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
         Self { base: CallInterfaceDescriptor::new(key), _of: std::marker::PhantomData }
     }
 
-    // Set up the types of the descriptor. This is a static function, so that it
-    // is overwritable by subclasses. By default, all parameters have
-    // MachineType::AnyTagged() type.
+    /// Set up the types of the descriptor. This is a static function, so that it
+    /// is overwritable by subclasses. By default, all parameters have
+    /// MachineType::AnyTagged() type.
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         CallInterfaceDescriptorData::InitializeTypes(data, std::ptr::null::<MachineType>(), 0);
@@ -172,7 +177,6 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
 }
 
 impl<Descriptor: Copy> StaticJSCallInterfaceDescriptor<Descriptor> {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> { CallInterfaceDescriptor::DefaultJSRegisterArray() }
 
@@ -183,7 +187,6 @@ impl<Descriptor: Copy> StaticJSCallInterfaceDescriptor<Descriptor> {
 }
 
 impl JSTrampolineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -196,7 +199,6 @@ impl JSTrampolineDescriptor {
 }
 
 impl CompareNoContextDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> { CompareDescriptor::registers() }
 }
@@ -209,6 +211,7 @@ impl StaticCallInterfaceDescriptor<AbortDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -218,6 +221,8 @@ impl StaticCallInterfaceDescriptor<AbortDescriptor> {
                 1,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ AbortDescriptor::kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(
@@ -269,6 +274,7 @@ impl StaticCallInterfaceDescriptor<AddStringConstantInternalizeTrampolineDescrip
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -278,6 +284,8 @@ impl StaticCallInterfaceDescriptor<AddStringConstantInternalizeTrampolineDescrip
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -316,6 +324,7 @@ impl StaticCallInterfaceDescriptor<AddStringConstantInternalizeWithVectorDescrip
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -325,6 +334,8 @@ impl StaticCallInterfaceDescriptor<AddStringConstantInternalizeWithVectorDescrip
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -363,6 +374,7 @@ impl StaticCallInterfaceDescriptor<AllocateDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -372,6 +384,8 @@ impl StaticCallInterfaceDescriptor<AllocateDescriptor> {
                 1,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -438,6 +452,7 @@ impl StaticCallInterfaceDescriptor<ArrayConstructorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -447,6 +462,8 @@ impl StaticCallInterfaceDescriptor<ArrayConstructorDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -487,6 +504,7 @@ impl StaticCallInterfaceDescriptor<ArrayNArgumentsConstructorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -496,6 +514,8 @@ impl StaticCallInterfaceDescriptor<ArrayNArgumentsConstructorDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -544,6 +564,7 @@ impl StaticCallInterfaceDescriptor<ArrayNoArgumentConstructorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -553,6 +574,8 @@ impl StaticCallInterfaceDescriptor<ArrayNoArgumentConstructorDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -601,6 +624,7 @@ impl StaticCallInterfaceDescriptor<ArraySingleArgumentConstructorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -610,6 +634,8 @@ impl StaticCallInterfaceDescriptor<ArraySingleArgumentConstructorDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -658,6 +684,7 @@ impl StaticCallInterfaceDescriptor<AsyncFunctionStackParameterDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -665,6 +692,8 @@ impl StaticCallInterfaceDescriptor<AsyncFunctionStackParameterDescriptor> {
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -713,6 +742,7 @@ impl StaticCallInterfaceDescriptor<BaselineLeaveFrameDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -722,6 +752,8 @@ impl StaticCallInterfaceDescriptor<BaselineLeaveFrameDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -782,6 +814,7 @@ impl StaticCallInterfaceDescriptor<BaselineOutOfLinePrologueDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -791,6 +824,8 @@ impl StaticCallInterfaceDescriptor<BaselineOutOfLinePrologueDescriptor> {
                 6,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -849,6 +884,7 @@ impl StaticCallInterfaceDescriptor<BigIntToI32PairDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -858,6 +894,8 @@ impl StaticCallInterfaceDescriptor<BigIntToI32PairDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -896,6 +934,7 @@ impl StaticCallInterfaceDescriptor<BigIntToI64Descriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -905,6 +944,8 @@ impl StaticCallInterfaceDescriptor<BigIntToI64Descriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -943,6 +984,7 @@ impl StaticCallInterfaceDescriptor<BinaryOpAndTryPatchCodeDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -952,6 +994,8 @@ impl StaticCallInterfaceDescriptor<BinaryOpAndTryPatchCodeDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1005,6 +1049,7 @@ impl StaticCallInterfaceDescriptor<BinaryOpDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1014,6 +1059,8 @@ impl StaticCallInterfaceDescriptor<BinaryOpDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -1064,6 +1111,7 @@ impl StaticCallInterfaceDescriptor<BinaryOp_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1073,6 +1121,8 @@ impl StaticCallInterfaceDescriptor<BinaryOp_BaselineDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1133,6 +1183,7 @@ impl StaticCallInterfaceDescriptor<BinaryOp_WithEmbeddedFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1142,6 +1193,8 @@ impl StaticCallInterfaceDescriptor<BinaryOp_WithEmbeddedFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -1178,6 +1231,7 @@ impl StaticCallInterfaceDescriptor<BinaryOp_WithEmbeddedFeedbackOffsetDescriptor
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1187,6 +1241,8 @@ impl StaticCallInterfaceDescriptor<BinaryOp_WithEmbeddedFeedbackOffsetDescriptor
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1249,6 +1305,7 @@ impl StaticCallInterfaceDescriptor<BinaryOp_WithFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1258,6 +1315,8 @@ impl StaticCallInterfaceDescriptor<BinaryOp_WithFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -1296,6 +1355,7 @@ impl StaticCallInterfaceDescriptor<CEntryDummyDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1305,6 +1365,8 @@ impl StaticCallInterfaceDescriptor<CEntryDummyDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -1343,6 +1405,7 @@ impl StaticCallInterfaceDescriptor<CEntryForCPPBuiltinDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1352,6 +1415,8 @@ impl StaticCallInterfaceDescriptor<CEntryForCPPBuiltinDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -1402,6 +1467,7 @@ impl StaticCallInterfaceDescriptor<CallApiCallbackGenericDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1411,6 +1477,8 @@ impl StaticCallInterfaceDescriptor<CallApiCallbackGenericDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1466,6 +1534,7 @@ impl StaticCallInterfaceDescriptor<CallApiCallbackOptimizedDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1475,6 +1544,8 @@ impl StaticCallInterfaceDescriptor<CallApiCallbackOptimizedDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1533,6 +1604,7 @@ impl StaticCallInterfaceDescriptor<CallApiGetterDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1542,6 +1614,8 @@ impl StaticCallInterfaceDescriptor<CallApiGetterDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -1592,6 +1666,7 @@ impl StaticCallInterfaceDescriptor<CallApiSetterDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1601,6 +1676,8 @@ impl StaticCallInterfaceDescriptor<CallApiSetterDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -1651,6 +1728,7 @@ impl StaticCallInterfaceDescriptor<CallForwardVarargsDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1660,6 +1738,8 @@ impl StaticCallInterfaceDescriptor<CallForwardVarargsDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1720,6 +1800,7 @@ impl StaticCallInterfaceDescriptor<CallFunctionTemplateDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1729,6 +1810,8 @@ impl StaticCallInterfaceDescriptor<CallFunctionTemplateDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1784,6 +1867,7 @@ impl StaticCallInterfaceDescriptor<CallFunctionTemplateGenericDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1793,6 +1877,8 @@ impl StaticCallInterfaceDescriptor<CallFunctionTemplateGenericDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1846,6 +1932,7 @@ impl StaticCallInterfaceDescriptor<CallTrampolineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1855,6 +1942,8 @@ impl StaticCallInterfaceDescriptor<CallTrampolineDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1915,6 +2004,7 @@ impl StaticCallInterfaceDescriptor<CallTrampoline_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1924,6 +2014,8 @@ impl StaticCallInterfaceDescriptor<CallTrampoline_BaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -1965,6 +2057,7 @@ impl StaticCallInterfaceDescriptor<CallTrampoline_Baseline_CompactDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -1974,6 +2067,8 @@ impl StaticCallInterfaceDescriptor<CallTrampoline_Baseline_CompactDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2015,6 +2110,7 @@ impl StaticCallInterfaceDescriptor<CallTrampoline_WithFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2024,6 +2120,8 @@ impl StaticCallInterfaceDescriptor<CallTrampoline_WithFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2065,6 +2163,7 @@ impl StaticCallInterfaceDescriptor<CallVarargsDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2074,6 +2173,8 @@ impl StaticCallInterfaceDescriptor<CallVarargsDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2129,6 +2230,7 @@ impl StaticCallInterfaceDescriptor<CallWithArrayLikeDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2138,6 +2240,8 @@ impl StaticCallInterfaceDescriptor<CallWithArrayLikeDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -2199,6 +2303,7 @@ impl StaticCallInterfaceDescriptor<CallWithArrayLike_WithFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2208,6 +2313,8 @@ impl StaticCallInterfaceDescriptor<CallWithArrayLike_WithFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -2244,6 +2351,7 @@ impl StaticCallInterfaceDescriptor<CallWithSpreadDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2253,6 +2361,8 @@ impl StaticCallInterfaceDescriptor<CallWithSpreadDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2319,6 +2429,7 @@ impl StaticCallInterfaceDescriptor<CallWithSpread_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2328,6 +2439,8 @@ impl StaticCallInterfaceDescriptor<CallWithSpread_BaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2369,6 +2482,7 @@ impl StaticCallInterfaceDescriptor<CallWithSpread_WithFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2378,6 +2492,8 @@ impl StaticCallInterfaceDescriptor<CallWithSpread_WithFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2419,6 +2535,7 @@ impl StaticCallInterfaceDescriptor<CheckTurboshaftFloat32TypeDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2428,6 +2545,8 @@ impl StaticCallInterfaceDescriptor<CheckTurboshaftFloat32TypeDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -2464,6 +2583,7 @@ impl StaticCallInterfaceDescriptor<CheckTurboshaftFloat64TypeDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2473,6 +2593,8 @@ impl StaticCallInterfaceDescriptor<CheckTurboshaftFloat64TypeDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -2509,6 +2631,7 @@ impl StaticCallInterfaceDescriptor<CloneObjectBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2518,6 +2641,8 @@ impl StaticCallInterfaceDescriptor<CloneObjectBaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2561,6 +2686,7 @@ impl StaticCallInterfaceDescriptor<CloneObjectWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2570,6 +2696,8 @@ impl StaticCallInterfaceDescriptor<CloneObjectWithVectorDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -2608,6 +2736,7 @@ impl StaticCallInterfaceDescriptor<CompareAndTryPatchCodeDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2617,6 +2746,8 @@ impl StaticCallInterfaceDescriptor<CompareAndTryPatchCodeDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2672,6 +2803,7 @@ impl StaticCallInterfaceDescriptor<CompareDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2681,6 +2813,8 @@ impl StaticCallInterfaceDescriptor<CompareDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -2731,6 +2865,7 @@ impl StaticCallInterfaceDescriptor<CompareNoContextDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2740,6 +2875,8 @@ impl StaticCallInterfaceDescriptor<CompareNoContextDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2795,6 +2932,7 @@ impl StaticCallInterfaceDescriptor<Compare_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2804,6 +2942,8 @@ impl StaticCallInterfaceDescriptor<Compare_BaselineDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2864,6 +3004,7 @@ impl StaticCallInterfaceDescriptor<Compare_WithEmbeddedFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2873,6 +3014,8 @@ impl StaticCallInterfaceDescriptor<Compare_WithEmbeddedFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -2909,6 +3052,7 @@ impl StaticCallInterfaceDescriptor<Compare_WithEmbeddedFeedbackOffsetDescriptor>
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2918,6 +3062,8 @@ impl StaticCallInterfaceDescriptor<Compare_WithEmbeddedFeedbackOffsetDescriptor>
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -2980,6 +3126,7 @@ impl StaticCallInterfaceDescriptor<Compare_WithFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -2989,6 +3136,8 @@ impl StaticCallInterfaceDescriptor<Compare_WithFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -3027,6 +3176,7 @@ impl StaticCallInterfaceDescriptor<ConstructForwardAllArgsDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3036,6 +3186,8 @@ impl StaticCallInterfaceDescriptor<ConstructForwardAllArgsDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -3084,6 +3236,7 @@ impl StaticCallInterfaceDescriptor<ConstructForwardAllArgs_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3093,6 +3246,8 @@ impl StaticCallInterfaceDescriptor<ConstructForwardAllArgs_BaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -3129,6 +3284,7 @@ impl StaticCallInterfaceDescriptor<ConstructForwardAllArgs_WithFeedbackDescripto
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3138,6 +3294,8 @@ impl StaticCallInterfaceDescriptor<ConstructForwardAllArgs_WithFeedbackDescripto
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -3175,6 +3333,7 @@ impl StaticCallInterfaceDescriptor<ConstructForwardVarargsDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3184,6 +3343,8 @@ impl StaticCallInterfaceDescriptor<ConstructForwardVarargsDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3242,6 +3403,7 @@ impl StaticCallInterfaceDescriptor<ConstructStubDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3251,6 +3413,8 @@ impl StaticCallInterfaceDescriptor<ConstructStubDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3306,6 +3470,7 @@ impl StaticCallInterfaceDescriptor<ConstructVarargsDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3315,6 +3480,8 @@ impl StaticCallInterfaceDescriptor<ConstructVarargsDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3370,6 +3537,7 @@ impl StaticCallInterfaceDescriptor<ConstructWithArrayLikeDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3379,6 +3547,8 @@ impl StaticCallInterfaceDescriptor<ConstructWithArrayLikeDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -3429,6 +3599,7 @@ impl StaticCallInterfaceDescriptor<ConstructWithSpreadDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3438,6 +3609,8 @@ impl StaticCallInterfaceDescriptor<ConstructWithSpreadDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3493,6 +3666,7 @@ impl StaticCallInterfaceDescriptor<ConstructWithSpread_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3502,6 +3676,8 @@ impl StaticCallInterfaceDescriptor<ConstructWithSpread_BaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3541,6 +3717,7 @@ impl StaticCallInterfaceDescriptor<ConstructWithSpread_WithFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3550,6 +3727,8 @@ impl StaticCallInterfaceDescriptor<ConstructWithSpread_WithFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3598,6 +3777,7 @@ impl StaticCallInterfaceDescriptor<Construct_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3607,6 +3787,8 @@ impl StaticCallInterfaceDescriptor<Construct_BaselineDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3647,6 +3829,7 @@ impl StaticCallInterfaceDescriptor<Construct_WithFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3656,6 +3839,8 @@ impl StaticCallInterfaceDescriptor<Construct_WithFeedbackDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3703,6 +3888,7 @@ impl StaticCallInterfaceDescriptor<ContextOnlyDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3710,6 +3896,8 @@ impl StaticCallInterfaceDescriptor<ContextOnlyDescriptor> {
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -3758,6 +3946,7 @@ impl StaticCallInterfaceDescriptor<CopyDataPropertiesWithExcludedPropertiesDescr
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3767,6 +3956,8 @@ impl StaticCallInterfaceDescriptor<CopyDataPropertiesWithExcludedPropertiesDescr
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3820,6 +4011,7 @@ impl StaticCallInterfaceDescriptor<CopyDataPropertiesWithExcludedPropertiesOnSta
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3829,6 +4021,8 @@ impl StaticCallInterfaceDescriptor<CopyDataPropertiesWithExcludedPropertiesOnSta
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -3889,6 +4083,7 @@ impl StaticCallInterfaceDescriptor<CppBuiltinAdaptorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3898,6 +4093,8 @@ impl StaticCallInterfaceDescriptor<CppBuiltinAdaptorDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -3938,6 +4135,7 @@ impl StaticCallInterfaceDescriptor<CreateFromSlowBoilerplateHelperDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3947,6 +4145,8 @@ impl StaticCallInterfaceDescriptor<CreateFromSlowBoilerplateHelperDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -3983,6 +4183,7 @@ impl StaticCallInterfaceDescriptor<DebugPrintFloat32Descriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -3992,6 +4193,8 @@ impl StaticCallInterfaceDescriptor<DebugPrintFloat32Descriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4030,6 +4233,7 @@ impl StaticCallInterfaceDescriptor<DebugPrintFloat64Descriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4039,6 +4243,8 @@ impl StaticCallInterfaceDescriptor<DebugPrintFloat64Descriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4077,6 +4283,7 @@ impl StaticCallInterfaceDescriptor<DebugPrintWord32Descriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4086,6 +4293,8 @@ impl StaticCallInterfaceDescriptor<DebugPrintWord32Descriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4124,6 +4333,7 @@ impl StaticCallInterfaceDescriptor<DebugPrintWord64Descriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4133,6 +4343,8 @@ impl StaticCallInterfaceDescriptor<DebugPrintWord64Descriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4171,6 +4383,7 @@ impl StaticCallInterfaceDescriptor<DefineKeyedOwnBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4180,6 +4393,8 @@ impl StaticCallInterfaceDescriptor<DefineKeyedOwnBaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -4240,6 +4455,7 @@ impl StaticCallInterfaceDescriptor<DefineKeyedOwnDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4249,6 +4465,8 @@ impl StaticCallInterfaceDescriptor<DefineKeyedOwnDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4299,6 +4517,7 @@ impl StaticCallInterfaceDescriptor<DefineKeyedOwnWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4308,6 +4527,8 @@ impl StaticCallInterfaceDescriptor<DefineKeyedOwnWithVectorDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4367,6 +4588,7 @@ impl StaticCallInterfaceDescriptor<EnumeratedKeyedLoadBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4376,6 +4598,8 @@ impl StaticCallInterfaceDescriptor<EnumeratedKeyedLoadBaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -4434,6 +4658,7 @@ impl StaticCallInterfaceDescriptor<EnumeratedKeyedLoadDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4443,6 +4668,8 @@ impl StaticCallInterfaceDescriptor<EnumeratedKeyedLoadDescriptor> {
                 6,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4493,6 +4720,7 @@ impl StaticCallInterfaceDescriptor<FastNewObjectDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4502,6 +4730,8 @@ impl StaticCallInterfaceDescriptor<FastNewObjectDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4552,6 +4782,7 @@ impl StaticCallInterfaceDescriptor<FindNonDefaultConstructorOrConstructDescripto
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4561,6 +4792,8 @@ impl StaticCallInterfaceDescriptor<FindNonDefaultConstructorOrConstructDescripto
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4598,6 +4831,7 @@ impl StaticCallInterfaceDescriptor<Float64ToStringDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4607,6 +4841,8 @@ impl StaticCallInterfaceDescriptor<Float64ToStringDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -4650,6 +4886,7 @@ impl StaticCallInterfaceDescriptor<ForInPrepareDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4659,6 +4896,8 @@ impl StaticCallInterfaceDescriptor<ForInPrepareDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4697,6 +4936,7 @@ impl StaticCallInterfaceDescriptor<ForOfNextLoadDoneLazyDeoptContinuationDescrip
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4704,6 +4944,8 @@ impl StaticCallInterfaceDescriptor<ForOfNextLoadDoneLazyDeoptContinuationDescrip
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4755,6 +4997,7 @@ impl StaticCallInterfaceDescriptor<ForOfNextLoadValueEagerDeoptContinuationDescr
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4762,6 +5005,8 @@ impl StaticCallInterfaceDescriptor<ForOfNextLoadValueEagerDeoptContinuationDescr
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4810,6 +5055,7 @@ impl StaticCallInterfaceDescriptor<ForOfNextLoadValueLazyDeoptContinuationDescri
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4817,6 +5063,8 @@ impl StaticCallInterfaceDescriptor<ForOfNextLoadValueLazyDeoptContinuationDescri
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4865,6 +5113,7 @@ impl StaticCallInterfaceDescriptor<ForOfNextResultDeoptContinuationDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4872,6 +5121,8 @@ impl StaticCallInterfaceDescriptor<ForOfNextResultDeoptContinuationDescriptor> {
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4920,6 +5171,7 @@ impl StaticCallInterfaceDescriptor<GetIteratorStackParameterDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4927,6 +5179,8 @@ impl StaticCallInterfaceDescriptor<GetIteratorStackParameterDescriptor> {
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -4975,6 +5229,7 @@ impl StaticCallInterfaceDescriptor<GetPropertyDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -4984,6 +5239,8 @@ impl StaticCallInterfaceDescriptor<GetPropertyDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5022,6 +5279,7 @@ impl StaticCallInterfaceDescriptor<GrowArrayElementsDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5031,6 +5289,8 @@ impl StaticCallInterfaceDescriptor<GrowArrayElementsDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -5091,6 +5351,7 @@ impl StaticCallInterfaceDescriptor<I32PairToBigIntDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5100,6 +5361,8 @@ impl StaticCallInterfaceDescriptor<I32PairToBigIntDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -5143,6 +5406,7 @@ impl StaticCallInterfaceDescriptor<I64ToBigIntDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5152,6 +5416,8 @@ impl StaticCallInterfaceDescriptor<I64ToBigIntDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -5195,6 +5461,7 @@ impl StaticCallInterfaceDescriptor<InterpreterCEntry1Descriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5204,6 +5471,8 @@ impl StaticCallInterfaceDescriptor<InterpreterCEntry1Descriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5254,6 +5523,7 @@ impl StaticCallInterfaceDescriptor<InterpreterCEntry2Descriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5263,6 +5533,8 @@ impl StaticCallInterfaceDescriptor<InterpreterCEntry2Descriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5313,6 +5585,7 @@ impl StaticCallInterfaceDescriptor<InterpreterDispatchDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5322,6 +5595,8 @@ impl StaticCallInterfaceDescriptor<InterpreterDispatchDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5378,6 +5653,7 @@ impl StaticCallInterfaceDescriptor<InterpreterPushArgsThenCallDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5387,6 +5663,8 @@ impl StaticCallInterfaceDescriptor<InterpreterPushArgsThenCallDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5435,6 +5713,7 @@ impl StaticCallInterfaceDescriptor<InterpreterPushArgsThenConstructDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5444,6 +5723,8 @@ impl StaticCallInterfaceDescriptor<InterpreterPushArgsThenConstructDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5492,6 +5773,7 @@ impl StaticCallInterfaceDescriptor<JSEntryDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5499,6 +5781,8 @@ impl StaticCallInterfaceDescriptor<JSEntryDescriptor> {
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5547,6 +5831,7 @@ impl StaticCallInterfaceDescriptor<JSTrampolineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5556,6 +5841,8 @@ impl StaticCallInterfaceDescriptor<JSTrampolineDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -5617,6 +5904,7 @@ impl StaticCallInterfaceDescriptor<KeyedHasICBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5626,6 +5914,8 @@ impl StaticCallInterfaceDescriptor<KeyedHasICBaselineDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -5686,6 +5976,7 @@ impl StaticCallInterfaceDescriptor<KeyedHasICWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5695,6 +5986,8 @@ impl StaticCallInterfaceDescriptor<KeyedHasICWithVectorDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5745,6 +6038,7 @@ impl StaticCallInterfaceDescriptor<KeyedLoadBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5754,6 +6048,8 @@ impl StaticCallInterfaceDescriptor<KeyedLoadBaselineDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -5814,6 +6110,7 @@ impl StaticCallInterfaceDescriptor<KeyedLoadDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5823,6 +6120,8 @@ impl StaticCallInterfaceDescriptor<KeyedLoadDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5873,6 +6172,7 @@ impl StaticCallInterfaceDescriptor<KeyedLoadWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5882,6 +6182,8 @@ impl StaticCallInterfaceDescriptor<KeyedLoadWithVectorDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -5943,6 +6245,7 @@ impl StaticCallInterfaceDescriptor<LoadBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -5952,6 +6255,8 @@ impl StaticCallInterfaceDescriptor<LoadBaselineDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -6012,6 +6317,7 @@ impl StaticCallInterfaceDescriptor<LoadDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6021,6 +6327,8 @@ impl StaticCallInterfaceDescriptor<LoadDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6071,6 +6379,7 @@ impl StaticCallInterfaceDescriptor<LoadGlobalBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6080,6 +6389,8 @@ impl StaticCallInterfaceDescriptor<LoadGlobalBaselineDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -6140,6 +6451,7 @@ impl StaticCallInterfaceDescriptor<LoadGlobalDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6149,6 +6461,8 @@ impl StaticCallInterfaceDescriptor<LoadGlobalDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6199,6 +6513,7 @@ impl StaticCallInterfaceDescriptor<LoadGlobalNoFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6208,6 +6523,8 @@ impl StaticCallInterfaceDescriptor<LoadGlobalNoFeedbackDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6258,6 +6575,7 @@ impl StaticCallInterfaceDescriptor<LoadGlobalWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6267,6 +6585,8 @@ impl StaticCallInterfaceDescriptor<LoadGlobalWithVectorDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6328,6 +6648,7 @@ impl StaticCallInterfaceDescriptor<LoadNoFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6337,6 +6658,8 @@ impl StaticCallInterfaceDescriptor<LoadNoFeedbackDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6387,6 +6710,7 @@ impl StaticCallInterfaceDescriptor<LoadWithReceiverAndVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6396,6 +6720,8 @@ impl StaticCallInterfaceDescriptor<LoadWithReceiverAndVectorDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6455,6 +6781,7 @@ impl StaticCallInterfaceDescriptor<LoadWithReceiverBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6464,6 +6791,8 @@ impl StaticCallInterfaceDescriptor<LoadWithReceiverBaselineDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -6522,6 +6851,7 @@ impl StaticCallInterfaceDescriptor<LoadWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6531,6 +6861,8 @@ impl StaticCallInterfaceDescriptor<LoadWithVectorDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6592,6 +6924,7 @@ impl StaticCallInterfaceDescriptor<LookupBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6601,6 +6934,8 @@ impl StaticCallInterfaceDescriptor<LookupBaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -6644,6 +6979,7 @@ impl StaticCallInterfaceDescriptor<LookupTrampolineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6653,6 +6989,8 @@ impl StaticCallInterfaceDescriptor<LookupTrampolineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6691,6 +7029,7 @@ impl StaticCallInterfaceDescriptor<LookupWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6700,6 +7039,8 @@ impl StaticCallInterfaceDescriptor<LookupWithVectorDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6738,6 +7079,7 @@ impl StaticCallInterfaceDescriptor<MaglevOptimizeCodeOrTailCallOptimizedCodeSlot
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6747,6 +7089,8 @@ impl StaticCallInterfaceDescriptor<MaglevOptimizeCodeOrTailCallOptimizedCodeSlot
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -6804,6 +7148,7 @@ impl StaticCallInterfaceDescriptor<NewHeapNumberDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6813,6 +7158,8 @@ impl StaticCallInterfaceDescriptor<NewHeapNumberDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -6856,6 +7203,7 @@ impl StaticCallInterfaceDescriptor<NoContextDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6863,6 +7211,8 @@ impl StaticCallInterfaceDescriptor<NoContextDescriptor> {
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -6916,6 +7266,7 @@ impl StaticCallInterfaceDescriptor<OnStackReplacementDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6925,6 +7276,8 @@ impl StaticCallInterfaceDescriptor<OnStackReplacementDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -6980,6 +7333,7 @@ impl StaticCallInterfaceDescriptor<ProxyGetPropertyTrapResultLazyDeoptContinuati
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -6987,6 +7341,8 @@ impl StaticCallInterfaceDescriptor<ProxyGetPropertyTrapResultLazyDeoptContinuati
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7039,6 +7395,7 @@ impl StaticCallInterfaceDescriptor<ProxySetPropertyTrapResultLazyDeoptContinuati
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7046,6 +7403,8 @@ impl StaticCallInterfaceDescriptor<ProxySetPropertyTrapResultLazyDeoptContinuati
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7098,6 +7457,7 @@ impl StaticCallInterfaceDescriptor<RegExpTrampolineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7107,6 +7467,8 @@ impl StaticCallInterfaceDescriptor<RegExpTrampolineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7145,6 +7507,7 @@ impl StaticCallInterfaceDescriptor<RestartFrameTrampolineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7154,6 +7517,8 @@ impl StaticCallInterfaceDescriptor<RestartFrameTrampolineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7192,6 +7557,7 @@ impl StaticCallInterfaceDescriptor<ResumeGeneratorBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7201,6 +7567,8 @@ impl StaticCallInterfaceDescriptor<ResumeGeneratorBaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -7242,6 +7610,7 @@ impl StaticCallInterfaceDescriptor<ResumeGeneratorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7251,6 +7620,8 @@ impl StaticCallInterfaceDescriptor<ResumeGeneratorDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7301,6 +7672,7 @@ impl StaticCallInterfaceDescriptor<RunMicrotasksDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7310,6 +7682,8 @@ impl StaticCallInterfaceDescriptor<RunMicrotasksDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7348,6 +7722,7 @@ impl StaticCallInterfaceDescriptor<RunMicrotasksEntryDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7357,6 +7732,8 @@ impl StaticCallInterfaceDescriptor<RunMicrotasksEntryDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -7412,6 +7789,7 @@ impl StaticCallInterfaceDescriptor<SingleParameterOnStackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7419,6 +7797,8 @@ impl StaticCallInterfaceDescriptor<SingleParameterOnStackDescriptor> {
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7467,6 +7847,7 @@ impl StaticCallInterfaceDescriptor<StoreBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7476,6 +7857,8 @@ impl StaticCallInterfaceDescriptor<StoreBaselineDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -7536,6 +7919,7 @@ impl StaticCallInterfaceDescriptor<StoreDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7545,6 +7929,8 @@ impl StaticCallInterfaceDescriptor<StoreDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7595,6 +7981,7 @@ impl StaticCallInterfaceDescriptor<StoreGlobalBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7604,6 +7991,8 @@ impl StaticCallInterfaceDescriptor<StoreGlobalBaselineDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -7664,6 +8053,7 @@ impl StaticCallInterfaceDescriptor<StoreGlobalDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7673,6 +8063,8 @@ impl StaticCallInterfaceDescriptor<StoreGlobalDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7723,6 +8115,7 @@ impl StaticCallInterfaceDescriptor<StoreGlobalWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7732,6 +8125,8 @@ impl StaticCallInterfaceDescriptor<StoreGlobalWithVectorDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7793,6 +8188,7 @@ impl StaticCallInterfaceDescriptor<StoreNoFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7802,6 +8198,8 @@ impl StaticCallInterfaceDescriptor<StoreNoFeedbackDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7852,6 +8250,7 @@ impl StaticCallInterfaceDescriptor<StoreTransitionDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7861,6 +8260,8 @@ impl StaticCallInterfaceDescriptor<StoreTransitionDescriptor> {
                 6,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7911,6 +8312,7 @@ impl StaticCallInterfaceDescriptor<StoreWithVectorDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7920,6 +8322,8 @@ impl StaticCallInterfaceDescriptor<StoreWithVectorDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -7981,6 +8385,7 @@ impl StaticCallInterfaceDescriptor<StringAtAsStringDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -7990,6 +8395,8 @@ impl StaticCallInterfaceDescriptor<StringAtAsStringDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8033,6 +8440,7 @@ impl StaticCallInterfaceDescriptor<StringEqualDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8042,6 +8450,8 @@ impl StaticCallInterfaceDescriptor<StringEqualDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8085,6 +8495,7 @@ impl StaticCallInterfaceDescriptor<StringSubstringDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8094,6 +8505,8 @@ impl StaticCallInterfaceDescriptor<StringSubstringDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8137,6 +8550,7 @@ impl StaticCallInterfaceDescriptor<SuspendGeneratorBaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8146,6 +8560,8 @@ impl StaticCallInterfaceDescriptor<SuspendGeneratorBaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8187,6 +8603,7 @@ impl StaticCallInterfaceDescriptor<TrustedPointerWriteBarrierDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if TrustedPointerWriteBarrierDescriptor::kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8196,6 +8613,8 @@ impl StaticCallInterfaceDescriptor<TrustedPointerWriteBarrierDescriptor> {
                 6,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8249,6 +8668,7 @@ impl StaticCallInterfaceDescriptor<TypeConversionDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8258,6 +8678,8 @@ impl StaticCallInterfaceDescriptor<TypeConversionDescriptor> {
                 1,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -8319,6 +8741,7 @@ impl StaticCallInterfaceDescriptor<TypeConversionNoContextDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8328,6 +8751,8 @@ impl StaticCallInterfaceDescriptor<TypeConversionNoContextDescriptor> {
                 1,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8381,6 +8806,7 @@ impl StaticCallInterfaceDescriptor<TypeConversion_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8390,6 +8816,8 @@ impl StaticCallInterfaceDescriptor<TypeConversion_BaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8431,6 +8859,7 @@ impl StaticCallInterfaceDescriptor<TypeofDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8440,6 +8869,8 @@ impl StaticCallInterfaceDescriptor<TypeofDescriptor> {
                 1,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8495,6 +8926,7 @@ impl StaticCallInterfaceDescriptor<UnaryOpAndTryPatchCodeDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8504,6 +8936,8 @@ impl StaticCallInterfaceDescriptor<UnaryOpAndTryPatchCodeDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8559,6 +8993,7 @@ impl StaticCallInterfaceDescriptor<UnaryOp_BaselineDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8568,6 +9003,8 @@ impl StaticCallInterfaceDescriptor<UnaryOp_BaselineDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8611,6 +9048,7 @@ impl StaticCallInterfaceDescriptor<UnaryOp_WithEmbeddedFeedbackDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8620,6 +9058,8 @@ impl StaticCallInterfaceDescriptor<UnaryOp_WithEmbeddedFeedbackDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -8656,6 +9096,7 @@ impl StaticCallInterfaceDescriptor<UnaryOp_WithEmbeddedFeedbackOffsetDescriptor>
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8665,6 +9106,8 @@ impl StaticCallInterfaceDescriptor<UnaryOp_WithEmbeddedFeedbackOffsetDescriptor>
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8707,6 +9150,7 @@ impl StaticCallInterfaceDescriptor<VoidDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8714,6 +9158,8 @@ impl StaticCallInterfaceDescriptor<VoidDescriptor> {
                 StaticCallInterfaceDescriptor_Initialize_registers.size(),
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -8762,6 +9208,7 @@ impl StaticCallInterfaceDescriptor<WasmAllocateSharedDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8771,6 +9218,8 @@ impl StaticCallInterfaceDescriptor<WasmAllocateSharedDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8814,6 +9263,7 @@ impl StaticCallInterfaceDescriptor<WasmDummyDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8823,6 +9273,8 @@ impl StaticCallInterfaceDescriptor<WasmDummyDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<{ kNoContext }, { kAllowVarArgs }, { kNoStackScan }, { kCalleeSaveRegisters }>(),
@@ -8861,6 +9313,7 @@ impl StaticCallInterfaceDescriptor<WasmFXResumeDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8870,6 +9323,8 @@ impl StaticCallInterfaceDescriptor<WasmFXResumeDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8930,6 +9385,7 @@ impl StaticCallInterfaceDescriptor<WasmFXResumeThrowDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -8939,6 +9395,8 @@ impl StaticCallInterfaceDescriptor<WasmFXResumeThrowDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -8994,6 +9452,7 @@ impl StaticCallInterfaceDescriptor<WasmFXResumeThrowRefDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9003,6 +9462,8 @@ impl StaticCallInterfaceDescriptor<WasmFXResumeThrowRefDescriptor> {
                 2,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9058,6 +9519,7 @@ impl StaticCallInterfaceDescriptor<WasmFXReturnDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9067,6 +9529,8 @@ impl StaticCallInterfaceDescriptor<WasmFXReturnDescriptor> {
                 1,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9122,6 +9586,7 @@ impl StaticCallInterfaceDescriptor<WasmFXSuspendDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9131,6 +9596,8 @@ impl StaticCallInterfaceDescriptor<WasmFXSuspendDescriptor> {
                 3,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9191,6 +9658,7 @@ impl StaticCallInterfaceDescriptor<WasmFXSwitchDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9200,6 +9668,8 @@ impl StaticCallInterfaceDescriptor<WasmFXSwitchDescriptor> {
                 4,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9255,6 +9725,7 @@ impl StaticCallInterfaceDescriptor<WasmFloat32ToNumberDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9264,6 +9735,8 @@ impl StaticCallInterfaceDescriptor<WasmFloat32ToNumberDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9307,6 +9780,7 @@ impl StaticCallInterfaceDescriptor<WasmFloat64ToTaggedDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9316,6 +9790,8 @@ impl StaticCallInterfaceDescriptor<WasmFloat64ToTaggedDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9359,6 +9835,7 @@ impl StaticCallInterfaceDescriptor<WasmHandleStackOverflowDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9368,6 +9845,8 @@ impl StaticCallInterfaceDescriptor<WasmHandleStackOverflowDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9409,6 +9888,7 @@ impl StaticCallInterfaceDescriptor<WasmJSToWasmWrapperDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9418,6 +9898,8 @@ impl StaticCallInterfaceDescriptor<WasmJSToWasmWrapperDescriptor> {
                 1,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9473,6 +9955,7 @@ impl StaticCallInterfaceDescriptor<WasmSuspendDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9482,6 +9965,8 @@ impl StaticCallInterfaceDescriptor<WasmSuspendDescriptor> {
                 5,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9525,6 +10010,7 @@ impl StaticCallInterfaceDescriptor<WasmToJSWrapperDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9534,6 +10020,8 @@ impl StaticCallInterfaceDescriptor<WasmToJSWrapperDescriptor> {
                 1,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9589,6 +10077,7 @@ impl StaticCallInterfaceDescriptor<WriteBarrierDescriptor> {
     ) {
         // Static local copy of the Registers array, for platform-specific
         // initialization
+        // The passed pointer should be a modifiable pointer to our own data.
         if WriteBarrierDescriptor::kRestrictAllocatableRegisters {
             CallInterfaceDescriptorData::RestrictAllocatableRegisters(
                 data,
@@ -9598,6 +10087,8 @@ impl StaticCallInterfaceDescriptor<WriteBarrierDescriptor> {
                 6,
             );
         }
+        // Make sure the defined arrays are big enough. The arrays can be filled up
+        // with `no_reg` and `no_dreg` to pass this DCHECK.
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
             Self::flags::<
@@ -9651,8 +10142,8 @@ impl StaticCallInterfaceDescriptor<WriteBarrierDescriptor> {
     }
 }
 
-// Static local copy of the Registers array, for platform-specific
-// initialization
+/// Static local copy of the Registers array, for platform-specific
+/// initialization
 pub const StaticCallInterfaceDescriptor_Initialize_registers: EmptyRegisterArray = EmptyRegisterArray { _empty: 0 };
 
 pub static StaticCallInterfaceDescriptor_ConstructVarargsDescriptor_Initialize_registers: rt::Const<
@@ -13027,8 +13518,8 @@ pub static StaticCallInterfaceDescriptor_WasmToJSWrapperDescriptor_Initialize_re
     ],
 });
 
-// Helper for finding the index of the first invalid register in a register
-// array.
+/// Helper for finding the index of the first invalid register in a register
+/// array.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct detail_FirstInvalidRegisterHelper_09b6d<const N: usize, const Index: usize> {
@@ -13039,6 +13530,8 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
     #[inline]
     pub unsafe fn detail_Call_T_7e87d<const M: i32, const K: i32>(mut regs: __Cr_array_b7f31<Register, N>) -> i32 {
         if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+            // All registers after the first invalid one have to also be invalid (this
+            // DCHECK will be checked recursively).
             return M;
         }
         detail_FirstInvalidRegisterHelper_51533::<N>::Call::<K>(regs)
@@ -13049,6 +13542,8 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
         mut regs: __Cr_array_b7f31<Register, N>,
     ) -> i32 {
         if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+            // All registers after the first invalid one have to also be invalid (this
+            // DCHECK will be checked recursively).
             return M;
         }
         detail_FirstInvalidRegisterHelper_09b6d::<N, K>::detail_Call_T_7e87d::<L, N2>(regs)
@@ -13066,6 +13561,8 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
         mut regs: __Cr_array_b7f31<Register, N>,
     ) -> i32 {
         if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+            // All registers after the first invalid one have to also be invalid (this
+            // DCHECK will be checked recursively).
             return M;
         }
         detail_FirstInvalidRegisterHelper_09b6d::<N, K>::detail_Call_T_e2a8d::<L, N2, N2_2, N2_3>(regs)
@@ -13085,6 +13582,8 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
         mut regs: __Cr_array_b7f31<Register, N>,
     ) -> i32 {
         if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+            // All registers after the first invalid one have to also be invalid (this
+            // DCHECK will be checked recursively).
             return M;
         }
         detail_FirstInvalidRegisterHelper_09b6d::<N, K>::detail_Call_T_95ce5::<L, N2, N2_2, N2_3, N2_4, N2_5>(regs)
@@ -13106,6 +13605,8 @@ impl<const N: usize, const Index: usize> detail_FirstInvalidRegisterHelper_09b6d
         mut regs: __Cr_array_b7f31<Register, N>,
     ) -> i32 {
         if !(*get::<Register, N, Index>(&raw mut regs)).base.is_valid() {
+            // All registers after the first invalid one have to also be invalid (this
+            // DCHECK will be checked recursively).
             return M;
         }
         detail_FirstInvalidRegisterHelper_09b6d::<N, K>::detail_Call_T_5583f::<L, N2, N2_2, N2_3, N2_4, N2_5, N2_6, N2_7>(
@@ -13118,6 +13619,8 @@ impl detail_FirstInvalidRegisterHelper_09b6d<6, 0> {
     #[inline]
     pub unsafe fn Call_array_Register_6(mut regs: __Cr_array_b7f31<Register, 6>) -> i32 {
         if !(*get::<Register, 6, 0>(&raw mut regs)).base.is_valid() {
+            // All registers after the first invalid one have to also be invalid (this
+            // DCHECK will be checked recursively).
             return 0;
         }
         detail_FirstInvalidRegisterHelper_09b6d::<6, 1>::detail_Call_T_54775::<1, 2, 2, 3, 3, 4, 4, 5, 5, 6>(regs)
@@ -13169,29 +13672,24 @@ pub unsafe fn FirstInvalidRegister_6_0(regs: __Cr_array_b7f31<Register, 6>) -> u
 pub unsafe fn FirstInvalidRegister(regs: EmptyRegisterArray) -> usize { 0 }
 
 impl FastNewObjectDescriptor {
-    // static
     #[inline]
     pub unsafe fn TargetRegister() -> Register { kJSFunctionRegister }
 
-    // static
     #[inline]
     pub unsafe fn NewTargetRegister() -> Register { kJavaScriptCallNewTargetRegister }
 }
 
 impl WriteBarrierDescriptor {
-    // static
     #[inline]
     pub unsafe fn ObjectRegister() -> Register { *get_548::<Register, 6, 0>(&mut Self::registers()) }
 
-    // static
     #[inline]
     pub unsafe fn SlotAddressRegister() -> Register { *get_548::<Register, 6, 1>(&mut Self::registers()) }
 
-    // static
+    /// A temporary register used in helpers.
     #[inline]
     pub unsafe fn ValueRegister() -> Register { *get_548::<Register, 6, 2>(&mut Self::registers()) }
 
-    // static
     #[inline]
     pub unsafe fn ComputeSavedRegisters(object: Register, slot_address: Register) -> RegListBase<Register> {
         let mut saved_registers = RegListBase::<Register>::new();
@@ -13207,23 +13705,18 @@ impl WriteBarrierDescriptor {
 }
 
 impl TrustedPointerWriteBarrierDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 6> { WriteBarrierDescriptor::registers() }
 
-    // static
     #[inline]
     pub unsafe fn ObjectRegister() -> Register { *get_548::<Register, 6, 0>(&mut Self::registers()) }
 
-    // static
     #[inline]
     pub unsafe fn SlotAddressRegister() -> Register { *get_548::<Register, 6, 1>(&mut Self::registers()) }
 
-    // static
     #[inline]
     pub unsafe fn TrustedPointerTagRegister() -> Register { *get_548::<Register, 6, 2>(&mut Self::registers()) }
 
-    // static
     #[inline]
     pub unsafe fn ComputeSavedRegisters(object: Register, slot_address: Register) -> RegListBase<Register> {
         // This write barrier behaves identical to the generic one, except that it
@@ -13235,25 +13728,21 @@ impl TrustedPointerWriteBarrierDescriptor {
 }
 
 impl LoadGlobalNoFeedbackDescriptor {
-    // static
     #[inline]
     pub unsafe fn ICKindRegister() -> Register { LoadDescriptor::SlotRegister() }
 }
 
 impl LoadNoFeedbackDescriptor {
-    // static
     #[inline]
     pub unsafe fn ICKindRegister() -> Register { LoadGlobalNoFeedbackDescriptor::ICKindRegister() }
 }
 
 impl LoadGlobalWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn VectorRegister() -> Register { LoadWithVectorDescriptor::VectorRegister() }
 }
 
 impl LoadDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(Self::ReceiverRegister(), Self::NameRegister(), Self::SlotRegister())
@@ -13261,13 +13750,11 @@ impl LoadDescriptor {
 }
 
 impl LoadBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { LoadDescriptor::registers() }
 }
 
 impl LoadGlobalDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(LoadDescriptor::NameRegister(), LoadDescriptor::SlotRegister())
@@ -13275,13 +13762,11 @@ impl LoadGlobalDescriptor {
 }
 
 impl LoadGlobalBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> { LoadGlobalDescriptor::registers() }
 }
 
 impl StoreDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -13294,7 +13779,6 @@ impl StoreDescriptor {
 }
 
 impl StoreNoFeedbackDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13306,13 +13790,11 @@ impl StoreNoFeedbackDescriptor {
 }
 
 impl StoreBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> { StoreDescriptor::registers() }
 }
 
 impl StoreGlobalDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13324,13 +13806,11 @@ impl StoreGlobalDescriptor {
 }
 
 impl StoreGlobalBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { StoreGlobalDescriptor::registers() }
 }
 
 impl DefineKeyedOwnDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> {
         RegisterArray_Register_fac1(
@@ -13344,13 +13824,11 @@ impl DefineKeyedOwnDescriptor {
 }
 
 impl DefineKeyedOwnBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> { DefineKeyedOwnDescriptor::registers() }
 }
 
 impl LoadWithReceiverBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -13363,7 +13841,6 @@ impl LoadWithReceiverBaselineDescriptor {
 }
 
 impl BaselineOutOfLinePrologueDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 6> {
         RegisterArray_Register_e0e1(
@@ -13378,7 +13855,6 @@ impl BaselineOutOfLinePrologueDescriptor {
 }
 
 impl BaselineLeaveFrameDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(Self::ParamsSizeRegister(), Self::WeightRegister())
@@ -13386,13 +13862,11 @@ impl BaselineLeaveFrameDescriptor {
 }
 
 impl OnStackReplacementDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> { CallInterfaceDescriptor::DefaultRegisterArray() }
 }
 
 impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13404,7 +13878,6 @@ impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
 }
 
 impl OnStackReplacementDescriptor {
-    // static
     #[inline]
     pub unsafe fn MaybeTargetCodeRegister() -> Register {
         // Picking the first register on purpose because it's convenient that this
@@ -13412,7 +13885,6 @@ impl OnStackReplacementDescriptor {
         *__Cr_array_b7f31::<Register, 5>::op_index(&mut Self::registers(), 0)
     }
 
-    // static
     #[inline]
     pub unsafe fn ExpectedParameterCountRegister() -> Register {
         *__Cr_array_b7f31::<Register, 5>::op_index(&mut Self::registers(), 1)
@@ -13420,25 +13892,21 @@ impl OnStackReplacementDescriptor {
 }
 
 impl VoidDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl JSEntryDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl AllocateDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 1> { RegisterArray_Register_680(kAllocateSizeRegister) }
 }
 
 impl CEntryForCPPBuiltinDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(kRuntimeCallArgCountRegister, kRuntimeCallFunctionRegister)
@@ -13446,7 +13914,6 @@ impl CEntryForCPPBuiltinDescriptor {
 }
 
 impl InterpreterCEntry1Descriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13458,7 +13925,6 @@ impl InterpreterCEntry1Descriptor {
 }
 
 impl InterpreterCEntry2Descriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13470,7 +13936,6 @@ impl InterpreterCEntry2Descriptor {
 }
 
 impl FastNewObjectDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(Self::TargetRegister(), Self::NewTargetRegister())
@@ -13478,7 +13943,6 @@ impl FastNewObjectDescriptor {
 }
 
 impl LoadNoFeedbackDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13490,7 +13954,6 @@ impl LoadNoFeedbackDescriptor {
 }
 
 impl LoadGlobalNoFeedbackDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(LoadDescriptor::NameRegister(), Self::ICKindRegister())
@@ -13498,7 +13961,6 @@ impl LoadGlobalNoFeedbackDescriptor {
 }
 
 impl LoadGlobalWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13510,7 +13972,6 @@ impl LoadGlobalWithVectorDescriptor {
 }
 
 impl LoadWithReceiverAndVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> {
         RegisterArray_Register_fac1(
@@ -13524,7 +13985,6 @@ impl LoadWithReceiverAndVectorDescriptor {
 }
 
 impl StoreGlobalWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -13537,7 +13997,6 @@ impl StoreGlobalWithVectorDescriptor {
 }
 
 impl StoreTransitionDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 6> {
         RegisterArray_Register_e0e1(
@@ -13552,13 +14011,11 @@ impl StoreTransitionDescriptor {
 }
 
 impl TypeConversionDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 1> { RegisterArray_Register_680(Self::ArgumentRegister()) }
 }
 
 impl TypeConversionNoContextDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 1> {
         RegisterArray_Register_680(TypeConversionDescriptor::ArgumentRegister())
@@ -13566,61 +14023,51 @@ impl TypeConversionNoContextDescriptor {
 }
 
 impl SingleParameterOnStackDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl AsyncFunctionStackParameterDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl GetIteratorStackParameterDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl ForOfNextResultDeoptContinuationDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl ForOfNextLoadValueLazyDeoptContinuationDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl ForOfNextLoadValueEagerDeoptContinuationDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl LoadWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -13633,7 +14080,6 @@ impl LoadWithVectorDescriptor {
 }
 
 impl KeyedLoadBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(Self::ReceiverRegister(), Self::NameRegister(), Self::SlotRegister())
@@ -13641,7 +14087,6 @@ impl KeyedLoadBaselineDescriptor {
 }
 
 impl EnumeratedKeyedLoadBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> {
         RegisterArray_Register_fac1(
@@ -13655,7 +14100,6 @@ impl EnumeratedKeyedLoadBaselineDescriptor {
 }
 
 impl EnumeratedKeyedLoadDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 6> {
         RegisterArray_Register_e0e1(
@@ -13670,13 +14114,11 @@ impl EnumeratedKeyedLoadDescriptor {
 }
 
 impl KeyedLoadDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { KeyedLoadBaselineDescriptor::registers() }
 }
 
 impl KeyedLoadWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -13689,7 +14131,6 @@ impl KeyedLoadWithVectorDescriptor {
 }
 
 impl KeyedHasICBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(Self::ReceiverRegister(), Self::NameRegister(), Self::SlotRegister())
@@ -13697,7 +14138,6 @@ impl KeyedHasICBaselineDescriptor {
 }
 
 impl KeyedHasICWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -13710,7 +14150,6 @@ impl KeyedHasICWithVectorDescriptor {
 }
 
 impl StoreWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> {
         RegisterArray_Register_fac1(
@@ -13724,7 +14163,6 @@ impl StoreWithVectorDescriptor {
 }
 
 impl DefineKeyedOwnWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> {
         RegisterArray_Register_fac1(
@@ -13738,7 +14176,6 @@ impl DefineKeyedOwnWithVectorDescriptor {
 }
 
 impl CallApiCallbackOptimizedDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13750,7 +14187,6 @@ impl CallApiCallbackOptimizedDescriptor {
 }
 
 impl CallApiCallbackGenericDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         RegisterArray_Register_Register(
@@ -13762,7 +14198,6 @@ impl CallApiCallbackGenericDescriptor {
 }
 
 impl CallApiGetterDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(Self::NameRegister(), Self::CallbackRegister())
@@ -13770,35 +14205,29 @@ impl CallApiGetterDescriptor {
 }
 
 impl CallApiSetterDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(Self::NameRegister(), Self::CallbackRegister())
     }
 
-    // static
     #[inline]
     pub unsafe fn NameRegister() -> Register { CallApiGetterDescriptor::NameRegister() }
 
-    // static
     #[inline]
     pub unsafe fn CallbackRegister() -> Register { CallApiGetterDescriptor::CallbackRegister() }
 }
 
 impl ContextOnlyDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl NoContextDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { RegisterArray() }
 }
 
 impl GrowArrayElementsDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(Self::ObjectRegister(), Self::KeyRegister())
@@ -13806,7 +14235,6 @@ impl GrowArrayElementsDescriptor {
 }
 
 impl ArrayNArgumentsConstructorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // Keep the arguments on the same registers as they were in
@@ -13821,7 +14249,6 @@ impl ArrayNArgumentsConstructorDescriptor {
 }
 
 impl ArrayNoArgumentConstructorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // This descriptor must use the same set of registers as the
@@ -13831,7 +14258,6 @@ impl ArrayNoArgumentConstructorDescriptor {
 }
 
 impl ArraySingleArgumentConstructorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // This descriptor must use the same set of registers as the
@@ -13841,7 +14267,6 @@ impl ArraySingleArgumentConstructorDescriptor {
 }
 
 impl RunMicrotasksDescriptor {
-    // static
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn MicrotaskQueueRegister() -> Register {
@@ -13850,14 +14275,12 @@ impl RunMicrotasksDescriptor {
 }
 
 impl WasmJSToWasmWrapperDescriptor {
-    // static
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn WrapperBufferRegister() -> Register { *get_548::<Register, 1, 0>(&mut Self::registers()) }
 }
 
 impl WasmHandleStackOverflowDescriptor {
-    // static
     #[inline]
     pub unsafe fn FrameBaseRegister() -> Register {
         *get_548::<Register, 5, 0>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
@@ -13939,6 +14362,9 @@ impl WasmFXReturnDescriptor {
 }
 
 impl CallInterfaceDescriptorData {
+    /// The passed registers are owned by the caller, and their lifetime is
+    /// expected to exceed that of this data. In practice, they are expected to
+    /// be in a static local.
     pub unsafe fn InitializeRegisters(
         this: *mut Self,
         flags: Flags<u32, u32>,
@@ -13967,6 +14393,14 @@ impl CallInterfaceDescriptorData {
         (*this).double_register_returns_ = return_double_registers;
     }
 
+    /// if machine_types is null, then an array of size
+    /// (return_count + parameter_count) will be created with
+    /// MachineType::AnyTagged() for each member.
+    ///
+    /// if machine_types is not null, then it should be of the size
+    /// (return_count + parameter_count). Those members of the parameter array will
+    /// be initialized from {machine_types}, and the rest initialized to
+    /// MachineType::AnyTagged().
     pub unsafe fn InitializeTypes(this: *mut Self, machine_types: *const MachineType, machine_types_length: i32) {
         let types_length = (*this).return_count_.wrapping_add((*this).param_count_);
         // Machine types are either fully initialized or null.
@@ -13993,7 +14427,6 @@ impl CallInterfaceDescriptorData {
     }
 }
 
-// static
 pub static CallDescriptors_call_descriptor_data_: rt::Global<
     [CallInterfaceDescriptorData; descriptor::NUMBER_OF_DESCRIPTORS as usize],
 > = rt::Global::new([
@@ -23472,7 +23905,7 @@ impl CallInterfaceDescriptor {
 }
 
 impl DefaultDescriptor {
-    // static
+    /// `types`: of all results and parameters, or null if all are tagged.
     pub unsafe fn Initialize(
         key: CallDescriptors_Key,
         return_count: i32,
@@ -23531,9 +23964,17 @@ impl CallInterfaceDescriptor {
 
 pub type StackArgumentOrder = i32;
 pub mod stack_argument_order {
+    /// The first argument has the highest address on the stack.
     pub const kHighToLow: i32 = 0;
+    /// The first argument has the lowest address on the stack.
     pub const kLowToHigh: i32 = 1;
+    /// This is the historically default order of arguments for assembly builtins
+    /// and runtime functions. Convenient for calling runtime functions from hand
+    /// written assembly code.
     pub const kDefault: i32 = kHighToLow;
+    /// The order of stack arguments used by JavaScript calling convention.
+    /// This should be used if calling a JSFunction or if the builtin is
+    /// expected to be called directly from a JSFunction.
     pub const kJS: i32 = kLowToHigh;
 }
 
@@ -23547,15 +23988,15 @@ pub struct CallInterfaceDescriptorData {
     pub tag_: CodeEntrypointTag,
     pub sandboxing_mode_: CodeSandboxingMode,
     pub stack_order_: StackArgumentOrder,
-    // Specifying the set of registers that could be used by the register
-    // allocator. Currently, it's only used by RecordWrite code stub.
+    /// Specifying the set of registers that could be used by the register
+    /// allocator. Currently, it's only used by RecordWrite code stub.
     pub allocatable_registers_: RegListBase<Register>,
-    // |registers_params_| defines registers that are used for parameter passing.
-    // |machine_types_| defines machine types for resulting values and incomping
-    // parameters.
-    // The register params array is owned by the caller, and it's expected that it
-    // is a static local stored in the caller function. The machine types are
-    // allocated dynamically by the InterfaceDescriptor and freed on destruction.
+    /// |registers_params_| defines registers that are used for parameter passing.
+    /// |machine_types_| defines machine types for resulting values and incomping
+    /// parameters.
+    /// The register params array is owned by the caller, and it's expected that it
+    /// is a static local stored in the caller function. The machine types are
+    /// allocated dynamically by the InterfaceDescriptor and freed on destruction.
     pub register_params_: *const Register,
     pub double_register_params_: *const XMMRegister,
     pub register_returns_: *const Register,
@@ -23567,8 +24008,15 @@ pub type CallInterfaceDescriptorData_Flag = u32;
 impl CallInterfaceDescriptorData {
     pub const kNoFlags: CallInterfaceDescriptorData_Flag = 0;
     pub const kNoContext: CallInterfaceDescriptorData_Flag = 1 << 0;
+    /// This indicates that the code uses a special frame that does not scan the
+    /// stack arguments, e.g. EntryFrame. And this allows the code to use
+    /// untagged stack arguments.
     pub const kNoStackScan: CallInterfaceDescriptorData_Flag = 1 << 1;
+    /// In addition to the specified parameters, additional arguments can be
+    /// passed on the stack.
+    /// This does not indicate if arguments adaption is used or not.
     pub const kAllowVarArgs: CallInterfaceDescriptorData_Flag = 1 << 2;
+    /// Callee save allocatable_registers.
     pub const kCalleeSaveRegisters: CallInterfaceDescriptorData_Flag = 1 << 3;
 
     #[inline]
@@ -23659,9 +24107,9 @@ pub const kMaxBuiltinRegisterParams: i32 = 5;
 
 pub const kMaxTFSBuiltinRegisterParams: i32 = kMaxBuiltinRegisterParams;
 
-// Polymorphic base class for call interface descriptors, which defines getters
-// for the various descriptor properties via a runtime-loaded
-// CallInterfaceDescriptorData field.
+/// Polymorphic base class for call interface descriptors, which defines getters
+/// for the various descriptor properties via a runtime-loaded
+/// CallInterfaceDescriptorData field.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallInterfaceDescriptor {
@@ -23765,18 +24213,18 @@ impl CallInterfaceDescriptor {
     pub unsafe fn data(self) -> *const CallInterfaceDescriptorData { self.data_ }
 }
 
-// The descriptor of a TFS builtin or of one in Torque. They all have the same
-// registers, so the rest is in the lists in Rust, which don't need the classes
-// that are defined below.
+/// The descriptor of a TFS builtin or of one in Torque. They all have the same
+/// registers, so the rest is in the lists in Rust, which don't need the classes
+/// that are defined below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultDescriptor {
     pub base: CallInterfaceDescriptor,
 }
 
-// CRTP base class for call interface descriptors, which defines static getters
-// for the various descriptor properties based on static values defined in the
-// subclass.
+/// CRTP base class for call interface descriptors, which defines static getters
+/// for the various descriptor properties based on static values defined in the
+/// subclass.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaticCallInterfaceDescriptor<DerivedDescriptor> {
@@ -23792,17 +24240,17 @@ pub const kNoStackScan: bool = false;
 
 pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 
-// An additional limit on the number of register parameters allowed. This is
-// here so that it can be overwritten to kMaxTFSBuiltinRegisterParams for TFS
-// builtins, see comment on kMaxTFSBuiltinRegisterParams above.
+/// An additional limit on the number of register parameters allowed. This is
+/// here so that it can be overwritten to kMaxTFSBuiltinRegisterParams for TFS
+/// builtins, see comment on kMaxTFSBuiltinRegisterParams above.
 pub const kMaxRegisterParams: i32 = kMaxBuiltinRegisterParams;
 
-// If set to true, the descriptor will restrict the set of allocatable
-// registers to the set returned by registers(). Then, it is expected that
-// the first kParameterCount registers() are the parameters of the builtin.
+/// If set to true, the descriptor will restrict the set of allocatable
+/// registers to the set returned by registers(). Then, it is expected that
+/// the first kParameterCount registers() are the parameters of the builtin.
 pub const kRestrictAllocatableRegisters: bool = false;
 
-// If set to true, builtins will callee save the set returned by registers().
+/// If set to true, builtins will callee save the set returned by registers().
 pub const kCalleeSaveRegisters: bool = false;
 
 #[repr(C)]
@@ -23812,8 +24260,8 @@ pub struct StaticJSCallInterfaceDescriptor<Descriptor> {
     pub _of: std::marker::PhantomData<Descriptor>,
 }
 
-// Stub class replacing std::array<Register, 0>, as a workaround for MSVC's
-// https://github.com/microsoft/STL/issues/942
+/// Stub class replacing std::array<Register, 0>, as a workaround for MSVC's
+/// https://github.com/microsoft/STL/issues/942
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmptyRegisterArray {
@@ -23828,8 +24276,8 @@ impl EmptyRegisterArray {
     pub unsafe fn size(self) -> usize { 0 }
 }
 
-// Helper method for defining an array of unique registers for the various
-// Descriptor::registers() methods.
+/// Helper method for defining an array of unique registers for the various
+/// Descriptor::registers() methods.
 #[inline]
 pub unsafe fn RegisterArray_Register_680(first_reg: Register) -> __Cr_array_b7f31<Register, 1> {
     __Cr_array_b7f31::<Register, 1> { __elems_: [first_reg] }
@@ -23888,8 +24336,8 @@ pub unsafe fn RegisterArray_Register_Register_Register_680(
 #[inline]
 pub unsafe fn RegisterArray() -> EmptyRegisterArray { EmptyRegisterArray { _empty: 0 } }
 
-// Helper method for defining an array of unique registers for the various
-// Descriptor::double_registers() methods.
+/// Helper method for defining an array of unique registers for the various
+/// Descriptor::double_registers() methods.
 #[inline]
 pub unsafe fn DoubleRegisterArray_XMMRegister_b5e3(
     first_reg: XMMRegister,
@@ -23910,6 +24358,8 @@ pub struct VoidDescriptor {
 }
 
 impl VoidDescriptor {
+    /// The void descriptor could (and indeed probably should) also be NO_CONTEXT,
+    /// but this breaks some code assembler unittests.
     pub const kEntrypointTag: CodeEntrypointTag = kInvalidEntrypointTag;
 
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kSandboxed;
@@ -23928,7 +24378,7 @@ impl VoidDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             VoidDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(VoidDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -23952,6 +24402,7 @@ pub struct JSEntryDescriptor {
 impl JSEntryDescriptor {
     pub const kEntrypointTag: CodeEntrypointTag = kInvalidEntrypointTag;
 
+    /// The JSEntryTrampoline builtins transition into sandboxed execution mode.
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kUnsandboxed;
 }
 
@@ -23968,7 +24419,7 @@ impl JSEntryDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             JSEntryDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(JSEntryDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -23983,8 +24434,8 @@ impl JSEntryDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// TODO(jgruber): Consider filling in the details here; however, this doesn't
-// make too much sense as long as the descriptor isn't used or verified.
+/// TODO(jgruber): Consider filling in the details here; however, this doesn't
+/// make too much sense as long as the descriptor isn't used or verified.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CEntryDummyDescriptor {
@@ -24010,7 +24461,7 @@ impl CEntryDummyDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CEntryDummyDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(CEntryDummyDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24025,8 +24476,8 @@ impl CEntryDummyDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// TODO(wasm): Consider filling in details / defining real descriptors for all
-// builtins still using this placeholder descriptor.
+/// TODO(wasm): Consider filling in details / defining real descriptors for all
+/// builtins still using this placeholder descriptor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmDummyDescriptor {
@@ -24052,7 +24503,7 @@ impl WasmDummyDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmDummyDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(WasmDummyDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24093,12 +24544,17 @@ impl WasmHandleStackOverflowDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kParameterSlotsSize
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kParameterSlotsSize
+        // result
+        // kFrameBase
+        // kGap
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmHandleStackOverflowDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(WasmHandleStackOverflowDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24138,12 +24594,15 @@ impl AllocateDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kRequestedSize
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kRequestedSize
+        // result 1
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AllocateDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(AllocateDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24182,12 +24641,16 @@ impl WasmAllocateSharedDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kAlignment
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kAlignment
+        // result 1
+        // kRequestedSize
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmAllocateSharedDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(WasmAllocateSharedDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24227,12 +24690,16 @@ impl WasmFXResumeDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// Param 1: arg buffer.
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // Param 1: arg buffer.
+        // Return: result buffer.
+        // Param 0: target stack.
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXResumeDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(WasmFXResumeDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24276,12 +24743,18 @@ impl WasmFXResumeThrowDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// Param 3: instance.
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // Param 3: instance.
+        // Return: result buffer.
+        // Param 0: target stack.
+        // Param 1: tag.
+        // Param 2: array.
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXResumeThrowDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(WasmFXResumeThrowDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24326,12 +24799,16 @@ impl WasmFXResumeThrowRefDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// Param 1: exnref.
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // Param 1: exnref.
+        // Return: result buffer.
+        // Param 0: target stack.
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXResumeThrowRefDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(WasmFXResumeThrowRefDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24373,12 +24850,18 @@ impl WasmFXSuspendDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// Param 3: canonical sig index.
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // Param 3: canonical sig index.
+        // Result: arg buffer
+        // Param 0: tag.
+        // Param 1: continuation.
+        // Param 2: arg buffer.
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXSuspendDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(WasmFXSuspendDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24425,12 +24908,19 @@ impl WasmFXSwitchDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// Param 4: canonical sig index.
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // Param 4: canonical sig index.
+        // Result: arg buffer
+        // Param 0: tag.
+        // Param 1: continuation.
+        // Param 2: target stack.
+        // Param 3: arg buffer.
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXSwitchDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(WasmFXSwitchDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24481,7 +24971,7 @@ impl WasmFXReturnDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXReturnDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(WasmFXReturnDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24521,12 +25011,15 @@ impl NewHeapNumberDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kValue
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kValue
+        // Result
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             NewHeapNumberDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(NewHeapNumberDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24540,6 +25033,11 @@ impl NewHeapNumberDescriptor {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
+
+// This descriptor defines the JavaScript calling convention and is used by all
+// code that can be installed on a JSFunction. Target, new.target, argc,
+// context and potentially the dispatch entry are passed in registers while
+// receiver and the rest of the JS arguments are passed on the stack.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -24573,7 +25071,7 @@ impl JSTrampolineDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             JSTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(JSTrampolineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24591,8 +25089,8 @@ impl JSTrampolineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticJSCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// Descriptor used for code using the RegExp calling convention, in particular
-// the RegExp interpreter trampolines.
+/// Descriptor used for code using the RegExp calling convention, in particular
+/// the RegExp interpreter trampolines.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTrampolineDescriptor {
@@ -24618,7 +25116,7 @@ impl RegExpTrampolineDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             RegExpTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(RegExpTrampolineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24658,7 +25156,7 @@ impl ContextOnlyDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ContextOnlyDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(ContextOnlyDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24700,7 +25198,7 @@ impl NoContextDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             NoContextDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(NoContextDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24715,7 +25213,7 @@ impl NoContextDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// LoadDescriptor is used by all stubs that implement Load ICs.
+/// LoadDescriptor is used by all stubs that implement Load ICs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadDescriptor {
@@ -24739,12 +25237,16 @@ impl LoadDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(LoadDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24761,8 +25263,8 @@ impl LoadDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// LoadBaselineDescriptor is a load descriptor that does not take a context as
-// input.
+/// LoadBaselineDescriptor is a load descriptor that does not take a context as
+/// input.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadBaselineDescriptor {
@@ -24788,12 +25290,16 @@ impl LoadBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(LoadBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24833,12 +25339,15 @@ impl LoadGlobalNoFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kICKind
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kICKind
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadGlobalNoFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(LoadGlobalNoFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24877,12 +25386,16 @@ impl LoadNoFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kICKind
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kICKind
+        // kReceiver
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadNoFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(LoadNoFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24921,12 +25434,15 @@ impl LoadGlobalDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadGlobalDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(LoadGlobalDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -24966,12 +25482,15 @@ impl LoadGlobalBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadGlobalBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(LoadGlobalBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25012,12 +25531,17 @@ impl AddStringConstantInternalizeWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kLeft
+        // kRight
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AddStringConstantInternalizeWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(AddStringConstantInternalizeWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25060,12 +25584,16 @@ impl AddStringConstantInternalizeTrampolineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kLeft
+        // kRight
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AddStringConstantInternalizeTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(AddStringConstantInternalizeTrampolineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25107,12 +25635,17 @@ impl LookupWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kName
+        // kDepth
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LookupWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(LookupWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25153,12 +25686,16 @@ impl LookupTrampolineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kName
+        // kDepth
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LookupTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(LookupTrampolineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25200,12 +25737,16 @@ impl LookupBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kName
+        // kDepth
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LookupBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(LookupBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25248,12 +25789,16 @@ impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kTemporary
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kTemporary
+        // kFlags
+        // kFeedbackVector
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25295,12 +25840,17 @@ impl StoreDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
+        // kValue
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(StoreDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25341,12 +25891,16 @@ impl StoreNoFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kValue
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kValue
+        // kReceiver
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreNoFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(StoreNoFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25389,12 +25943,17 @@ impl StoreBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
+        // kValue
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(StoreBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25438,12 +25997,19 @@ impl StoreTransitionDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kReceiver
+        // kName
+        // kMap
+        // kValue
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreTransitionDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 7]>() as i32,
+            rt::len(StoreTransitionDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25488,12 +26054,18 @@ impl StoreWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kReceiver
+        // kName
+        // kValue
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(StoreWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25535,12 +26107,16 @@ impl StoreGlobalDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kName
+        // kValue
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreGlobalDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(StoreGlobalDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25582,12 +26158,16 @@ impl StoreGlobalBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kName
+        // kValue
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreGlobalBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(StoreGlobalBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25629,12 +26209,17 @@ impl StoreGlobalWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kName
+        // kValue
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreGlobalWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(StoreGlobalWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25677,12 +26262,18 @@ impl DefineKeyedOwnDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
+        // kValue
+        // kFlags
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DefineKeyedOwnDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(DefineKeyedOwnDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25729,12 +26320,18 @@ impl DefineKeyedOwnBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
+        // kValue
+        // kFlags
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DefineKeyedOwnBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(DefineKeyedOwnBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25772,7 +26369,9 @@ impl DefineKeyedOwnWithVectorDescriptor {
     pub const kName: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = 1;
     pub const kValue: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = 2;
     pub const kFlags: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = 3;
+    /// register argument
     pub const kSlot: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = 4;
+    /// stack argument
     pub const kVector: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = 5;
     pub const kParameterCount: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = 6;
     pub const kContext: DefineKeyedOwnWithVectorDescriptor_ParameterIndices =
@@ -25780,12 +26379,19 @@ impl DefineKeyedOwnWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kReceiver
+        // kName
+        // kValue
+        // kFlags
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DefineKeyedOwnWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 7]>() as i32,
+            rt::len(DefineKeyedOwnWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25817,24 +26423,37 @@ impl LoadWithVectorDescriptor {
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kSandboxed;
 }
 
+/// TODO(v8:9497): Revert the Machine type for kSlot to the
+/// TaggedSigned once Torque can emit better call descriptors
 pub type LoadWithVectorDescriptor_ParameterIndices = i32;
 impl LoadWithVectorDescriptor {
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const __dummy: LoadWithVectorDescriptor_ParameterIndices = -1;
     pub const kReceiver: LoadWithVectorDescriptor_ParameterIndices = 0;
     pub const kName: LoadWithVectorDescriptor_ParameterIndices = 1;
     pub const kSlot: LoadWithVectorDescriptor_ParameterIndices = 2;
     pub const kVector: LoadWithVectorDescriptor_ParameterIndices = 3;
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const kParameterCount: LoadWithVectorDescriptor_ParameterIndices = 4;
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const kContext: LoadWithVectorDescriptor_ParameterIndices = LoadWithVectorDescriptor::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kReceiver
+        // kName
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(LoadWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25877,12 +26496,16 @@ impl KeyedLoadBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedLoadBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(KeyedLoadBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25922,12 +26545,16 @@ impl KeyedLoadDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedLoadDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(KeyedLoadDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -25968,12 +26595,17 @@ impl KeyedLoadWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kReceiver
+        // kName
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedLoadWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(KeyedLoadWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26019,12 +26651,18 @@ impl EnumeratedKeyedLoadBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
+        // kEnumIndex
+        // kCacheType
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             EnumeratedKeyedLoadBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(EnumeratedKeyedLoadBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26069,12 +26707,19 @@ impl EnumeratedKeyedLoadDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kReceiver
+        // kName
+        // kEnumIndex
+        // kCacheType
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             EnumeratedKeyedLoadDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 7]>() as i32,
+            rt::len(EnumeratedKeyedLoadDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26119,12 +26764,16 @@ impl KeyedHasICBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedHasICBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(KeyedHasICBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26166,12 +26815,17 @@ impl KeyedHasICWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kReceiver
+        // kName
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedHasICWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(KeyedHasICWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26189,9 +26843,9 @@ impl KeyedHasICWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// Like LoadWithVectorDescriptor, except we pass the receiver (the object which
-// should be used as the receiver for accessor function calls) and the lookup
-// start object separately.
+/// Like LoadWithVectorDescriptor, except we pass the receiver (the object which
+/// should be used as the receiver for accessor function calls) and the lookup
+/// start object separately.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadWithReceiverAndVectorDescriptor {
@@ -26204,26 +26858,40 @@ impl LoadWithReceiverAndVectorDescriptor {
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kSandboxed;
 }
 
+/// TODO(v8:9497): Revert the Machine type for kSlot to the
+/// TaggedSigned once Torque can emit better call descriptors
 pub type LoadWithReceiverAndVectorDescriptor_ParameterIndices = i32;
 impl LoadWithReceiverAndVectorDescriptor {
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const __dummy: LoadWithReceiverAndVectorDescriptor_ParameterIndices = -1;
     pub const kReceiver: LoadWithReceiverAndVectorDescriptor_ParameterIndices = 0;
     pub const kLookupStartObject: LoadWithReceiverAndVectorDescriptor_ParameterIndices = 1;
     pub const kName: LoadWithReceiverAndVectorDescriptor_ParameterIndices = 2;
     pub const kSlot: LoadWithReceiverAndVectorDescriptor_ParameterIndices = 3;
     pub const kVector: LoadWithReceiverAndVectorDescriptor_ParameterIndices = 4;
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const kParameterCount: LoadWithReceiverAndVectorDescriptor_ParameterIndices = 5;
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const kContext: LoadWithReceiverAndVectorDescriptor_ParameterIndices =
         LoadWithReceiverAndVectorDescriptor::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kReceiver
+        // kLookupStartObject
+        // kName
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadWithReceiverAndVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(LoadWithReceiverAndVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26254,14 +26922,22 @@ impl LoadWithReceiverBaselineDescriptor {
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kSandboxed;
 }
 
+/// TODO(v8:9497): Revert the Machine type for kSlot to the
+/// TaggedSigned once Torque can emit better call descriptors
 pub type LoadWithReceiverBaselineDescriptor_ParameterIndices = i32;
 impl LoadWithReceiverBaselineDescriptor {
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const __dummy: LoadWithReceiverBaselineDescriptor_ParameterIndices = -1;
     pub const kReceiver: LoadWithReceiverBaselineDescriptor_ParameterIndices = 0;
     pub const kLookupStartObject: LoadWithReceiverBaselineDescriptor_ParameterIndices = 1;
     pub const kName: LoadWithReceiverBaselineDescriptor_ParameterIndices = 2;
     pub const kSlot: LoadWithReceiverBaselineDescriptor_ParameterIndices = 3;
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const kParameterCount: LoadWithReceiverBaselineDescriptor_ParameterIndices = 4;
+    /// TODO(v8:9497): Revert the Machine type for kSlot to the
+    /// TaggedSigned once Torque can emit better call descriptors
     pub const kContext: LoadWithReceiverBaselineDescriptor_ParameterIndices =
         LoadWithReceiverBaselineDescriptor::kParameterCount;
 
@@ -26269,12 +26945,17 @@ impl LoadWithReceiverBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kReceiver
+        // kLookupStartObject
+        // kName
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadWithReceiverBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(LoadWithReceiverBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26316,12 +26997,16 @@ impl LoadGlobalWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kName
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadGlobalWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(LoadGlobalWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26360,12 +27045,15 @@ impl FastNewObjectDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kNewTarget
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kNewTarget
+        // kTarget
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             FastNewObjectDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(FastNewObjectDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26390,6 +27078,7 @@ pub struct WriteBarrierDescriptor {
 impl WriteBarrierDescriptor {
     pub const kEntrypointTag: CodeEntrypointTag = kInvalidEntrypointTag;
 
+    /// TODO(350324877): Allow these builtins to run sandboxed.
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kUnsandboxed;
 }
 
@@ -26405,12 +27094,15 @@ impl WriteBarrierDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlotAddress
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlotAddress
+        // kObject
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WriteBarrierDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(WriteBarrierDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26430,9 +27122,9 @@ impl WriteBarrierDescriptor {
     pub const kCalleeSaveRegisters: bool = true;
 }
 
-// Write barriers for indirect pointer field writes require one additional
-// parameter (the TrustedPointerTag associated with the stored field).
-// Otherwise, they are identical to the other write barriers.
+/// Write barriers for indirect pointer field writes require one additional
+/// parameter (the TrustedPointerTag associated with the stored field).
+/// Otherwise, they are identical to the other write barriers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerWriteBarrierDescriptor {
@@ -26459,12 +27151,16 @@ impl TrustedPointerWriteBarrierDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kTrustedPointerTag
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kTrustedPointerTag
+        // kObject
+        // kSlotAddress
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TrustedPointerWriteBarrierDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(TrustedPointerWriteBarrierDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26511,7 +27207,7 @@ impl TypeConversionDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TypeConversionDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(TypeConversionDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26555,7 +27251,7 @@ impl TypeConversionNoContextDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TypeConversionNoContextDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(TypeConversionNoContextDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26600,7 +27296,7 @@ impl TypeConversion_BaselineDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TypeConversion_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(TypeConversion_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26643,7 +27339,7 @@ impl SingleParameterOnStackDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             SingleParameterOnStackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(SingleParameterOnStackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26686,7 +27382,7 @@ impl AsyncFunctionStackParameterDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AsyncFunctionStackParameterDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(AsyncFunctionStackParameterDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26732,7 +27428,7 @@ impl GetIteratorStackParameterDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             GetIteratorStackParameterDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(GetIteratorStackParameterDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26774,12 +27470,17 @@ impl ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kTrapResult
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kTrapResult
+        // result value
+        // kTarget
+        // kKey
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26823,12 +27524,19 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kTrapResult
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kTrapResult
+        // result value
+        // kTarget
+        // kKey
+        // kValue
+        // kLanguageMode
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26870,12 +27578,15 @@ impl ForOfNextResultDeoptContinuationDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kResultObject
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kResultObject
+        // result value
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForOfNextResultDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(ForOfNextResultDeoptContinuationDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26913,12 +27624,16 @@ impl ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kDone
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kDone
+        // result value
+        // kResultObject
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForOfNextLoadDoneLazyDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(ForOfNextLoadDoneLazyDeoptContinuationDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -26957,12 +27672,15 @@ impl ForOfNextLoadValueEagerDeoptContinuationDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kResultObject
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kResultObject
+        // result value
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForOfNextLoadValueEagerDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(ForOfNextLoadValueEagerDeoptContinuationDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27000,12 +27718,15 @@ impl ForOfNextLoadValueLazyDeoptContinuationDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kValue
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kValue
+        // result value
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForOfNextLoadValueLazyDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(ForOfNextLoadValueLazyDeoptContinuationDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27077,7 +27798,7 @@ impl TypeofDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TypeofDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(TypeofDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27118,12 +27839,15 @@ impl CallTrampolineDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kActualArgumentsCount
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kActualArgumentsCount
+        // kFunction
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(CallTrampolineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27166,12 +27890,15 @@ impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kExcludedPropertyCount
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kExcludedPropertyCount
+        // kSource
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CopyDataPropertiesWithExcludedPropertiesDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(CopyDataPropertiesWithExcludedPropertiesDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27212,12 +27939,15 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kExcludedPropertyCount
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kExcludedPropertyCount
+        // kSource
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27263,12 +27993,17 @@ impl CallVarargsDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kArgumentsList
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgumentsList
+        // kTarget
+        // kActualArgumentsCount
+        // kArgumentsLength
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallVarargsDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(CallVarargsDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27313,12 +28048,16 @@ impl CallForwardVarargsDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kStartIndex
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kStartIndex
+        // kTarget
+        // kActualArgumentsCount
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallForwardVarargsDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CallForwardVarargsDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27362,12 +28101,15 @@ impl CallFunctionTemplateDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kArgumentsCount
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgumentsCount
+        // kFunctionTemplateInfo
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallFunctionTemplateDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(CallFunctionTemplateDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27411,12 +28153,16 @@ impl CallFunctionTemplateGenericDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kTopmostScriptHavingContext
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kTopmostScriptHavingContext
+        // kFunctionTemplateInfo
+        // kArgumentsCount
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallFunctionTemplateGenericDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CallFunctionTemplateGenericDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27460,12 +28206,16 @@ impl CallWithSpreadDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kSpread
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSpread
+        // kTarget
+        // kArgumentsCount
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithSpreadDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CallWithSpreadDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27513,12 +28263,17 @@ impl CallWithSpread_BaselineDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kTarget
+        // kArgumentsCount
+        // kSpread
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithSpread_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(CallWithSpread_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27567,12 +28322,19 @@ impl CallWithSpread_WithFeedbackDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kReceiver
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kReceiver
+        // kTarget
+        // kArgumentsCount
+        // kSpread
+        // kSlot
+        // kFeedbackVector
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithSpread_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 7]>() as i32,
+            rt::len(CallWithSpread_WithFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27614,12 +28376,15 @@ impl CallWithArrayLikeDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kArgumentsList
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgumentsList
+        // kTarget
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithArrayLikeDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(CallWithArrayLikeDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27661,12 +28426,18 @@ impl CallWithArrayLike_WithFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kReceiver
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kReceiver
+        // kTarget
+        // kArgumentsList
+        // kSlot
+        // kFeedbackVector
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithArrayLike_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(CallWithArrayLike_WithFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27685,7 +28456,7 @@ impl CallWithArrayLike_WithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// TODO(ishell): consider merging this with ArrayConstructorDescriptor
+/// TODO(ishell): consider merging this with ArrayConstructorDescriptor
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstructStubDescriptor {
@@ -27717,7 +28488,7 @@ impl ConstructStubDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructStubDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(ConstructStubDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27730,6 +28501,7 @@ pub static ConstructStubDescriptor_kMachineTypes: rt::Const<[MachineType; 4]> = 
 ]);
 
 impl ConstructStubDescriptor {
+    /// TODO(ishell): Use DECLARE_JS_COMPATIBLE_DESCRIPTOR if registers match
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
@@ -27762,12 +28534,15 @@ impl ConstructVarargsDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kArgumentsList
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgumentsList
+        // kArgumentsLength
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructVarargsDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(ConstructVarargsDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27819,7 +28594,7 @@ impl ConstructForwardVarargsDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructForwardVarargsDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(ConstructForwardVarargsDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27869,7 +28644,7 @@ impl ConstructWithSpreadDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructWithSpreadDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(ConstructWithSpreadDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27916,12 +28691,15 @@ impl ConstructWithSpread_BaselineDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kSpread
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructWithSpread_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(ConstructWithSpread_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -27970,12 +28748,16 @@ impl ConstructWithSpread_WithFeedbackDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kSpread
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructWithSpread_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 7]>() as i32,
+            rt::len(ConstructWithSpread_WithFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28019,12 +28801,16 @@ impl ConstructWithArrayLikeDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kArgumentsList
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgumentsList
+        // kTarget
+        // kNewTarget
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructWithArrayLikeDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(ConstructWithArrayLikeDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28064,12 +28850,15 @@ impl ConstructForwardAllArgsDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kNewTarget
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kNewTarget
+        // kConstructor
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructForwardAllArgsDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(ConstructForwardAllArgsDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28109,12 +28898,16 @@ impl ConstructForwardAllArgs_BaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kTarget
+        // kNewTarget
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructForwardAllArgs_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(ConstructForwardAllArgs_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28156,12 +28949,17 @@ impl ConstructForwardAllArgs_WithFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // kTarget
+        // kNewTarget
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructForwardAllArgs_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(ConstructForwardAllArgs_WithFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28208,7 +29006,7 @@ impl AbortDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AbortDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(AbortDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28255,7 +29053,7 @@ impl ArrayConstructorDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ArrayConstructorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(ArrayConstructorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28285,24 +29083,44 @@ impl ArrayNArgumentsConstructorDescriptor {
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kSandboxed;
 }
 
+/// This descriptor declares only register arguments while respective number
+/// of JS arguments stay on the expression stack.
+/// The ArrayNArgumentsConstructor builtin does not access stack arguments
+/// directly it just forwards them to the runtime function.
 pub type ArrayNArgumentsConstructorDescriptor_ParameterIndices = i32;
 impl ArrayNArgumentsConstructorDescriptor {
+    /// This descriptor declares only register arguments while respective number
+    /// of JS arguments stay on the expression stack.
+    /// The ArrayNArgumentsConstructor builtin does not access stack arguments
+    /// directly it just forwards them to the runtime function.
     pub const __dummy: ArrayNArgumentsConstructorDescriptor_ParameterIndices = -1;
     pub const kFunction: ArrayNArgumentsConstructorDescriptor_ParameterIndices = 0;
     pub const kAllocationSite: ArrayNArgumentsConstructorDescriptor_ParameterIndices = 1;
     pub const kActualArgumentsCount: ArrayNArgumentsConstructorDescriptor_ParameterIndices = 2;
+    /// This descriptor declares only register arguments while respective number
+    /// of JS arguments stay on the expression stack.
+    /// The ArrayNArgumentsConstructor builtin does not access stack arguments
+    /// directly it just forwards them to the runtime function.
     pub const kParameterCount: ArrayNArgumentsConstructorDescriptor_ParameterIndices = 3;
+    /// This descriptor declares only register arguments while respective number
+    /// of JS arguments stay on the expression stack.
+    /// The ArrayNArgumentsConstructor builtin does not access stack arguments
+    /// directly it just forwards them to the runtime function.
     pub const kContext: ArrayNArgumentsConstructorDescriptor_ParameterIndices =
         ArrayNArgumentsConstructorDescriptor::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
+    /// kActualArgumentsCount
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kActualArgumentsCount
+        // kFunction,
+        // kAllocationSite
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ArrayNArgumentsConstructorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(ArrayNArgumentsConstructorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28331,25 +29149,42 @@ impl ArrayNoArgumentConstructorDescriptor {
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kSandboxed;
 }
 
+/// This descriptor declares same register arguments as the parent
+/// ArrayNArgumentsConstructorDescriptor and it declares indices for
+/// JS arguments passed on the expression stack.
 pub type ArrayNoArgumentConstructorDescriptor_ParameterIndices = i32;
 impl ArrayNoArgumentConstructorDescriptor {
+    /// This descriptor declares same register arguments as the parent
+    /// ArrayNArgumentsConstructorDescriptor and it declares indices for
+    /// JS arguments passed on the expression stack.
     pub const __dummy: ArrayNoArgumentConstructorDescriptor_ParameterIndices = -1;
     pub const kFunction: ArrayNoArgumentConstructorDescriptor_ParameterIndices = 0;
     pub const kAllocationSite: ArrayNoArgumentConstructorDescriptor_ParameterIndices = 1;
     pub const kActualArgumentsCount: ArrayNoArgumentConstructorDescriptor_ParameterIndices = 2;
     pub const kFunctionParameter: ArrayNoArgumentConstructorDescriptor_ParameterIndices = 3;
+    /// This descriptor declares same register arguments as the parent
+    /// ArrayNArgumentsConstructorDescriptor and it declares indices for
+    /// JS arguments passed on the expression stack.
     pub const kParameterCount: ArrayNoArgumentConstructorDescriptor_ParameterIndices = 4;
+    /// This descriptor declares same register arguments as the parent
+    /// ArrayNArgumentsConstructorDescriptor and it declares indices for
+    /// JS arguments passed on the expression stack.
     pub const kContext: ArrayNoArgumentConstructorDescriptor_ParameterIndices =
         ArrayNoArgumentConstructorDescriptor::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFunctionParameter
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFunctionParameter
+        // kFunction
+        // kAllocationSite
+        // kActualArgumentsCount
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ArrayNoArgumentConstructorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(ArrayNoArgumentConstructorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28379,26 +29214,45 @@ impl ArraySingleArgumentConstructorDescriptor {
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kSandboxed;
 }
 
+/// This descriptor declares same register arguments as the parent
+/// ArrayNArgumentsConstructorDescriptor and it declares indices for
+/// JS arguments passed on the expression stack.
 pub type ArraySingleArgumentConstructorDescriptor_ParameterIndices = i32;
 impl ArraySingleArgumentConstructorDescriptor {
+    /// This descriptor declares same register arguments as the parent
+    /// ArrayNArgumentsConstructorDescriptor and it declares indices for
+    /// JS arguments passed on the expression stack.
     pub const __dummy: ArraySingleArgumentConstructorDescriptor_ParameterIndices = -1;
     pub const kFunction: ArraySingleArgumentConstructorDescriptor_ParameterIndices = 0;
     pub const kAllocationSite: ArraySingleArgumentConstructorDescriptor_ParameterIndices = 1;
     pub const kActualArgumentsCount: ArraySingleArgumentConstructorDescriptor_ParameterIndices = 2;
     pub const kArraySizeSmiParameter: ArraySingleArgumentConstructorDescriptor_ParameterIndices = 3;
     pub const kReceiverParameter: ArraySingleArgumentConstructorDescriptor_ParameterIndices = 4;
+    /// This descriptor declares same register arguments as the parent
+    /// ArrayNArgumentsConstructorDescriptor and it declares indices for
+    /// JS arguments passed on the expression stack.
     pub const kParameterCount: ArraySingleArgumentConstructorDescriptor_ParameterIndices = 5;
+    /// This descriptor declares same register arguments as the parent
+    /// ArrayNArgumentsConstructorDescriptor and it declares indices for
+    /// JS arguments passed on the expression stack.
     pub const kContext: ArraySingleArgumentConstructorDescriptor_ParameterIndices =
         ArraySingleArgumentConstructorDescriptor::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
+    /// kReceiverParameter
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kReceiverParameter
+        // kFunction
+        // kAllocationSite
+        // kActualArgumentsCount
+        // JS arguments on the stack
+        // kArraySizeSmiParameter
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ArraySingleArgumentConstructorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(ArraySingleArgumentConstructorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28496,12 +29350,16 @@ impl StringEqualDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kLength
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kLength
+        // kLeft
+        // kRight
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StringEqualDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(StringEqualDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28571,12 +29429,16 @@ impl BinaryOp_BaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kLeft
+        // kRight
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOp_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(BinaryOp_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28617,12 +29479,18 @@ impl StringAtAsStringDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// TODO(turbofan): Return untagged value here.
+    /// kPosition
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kPosition
+        // TODO(turbofan): Return untagged value here.
+        // result string
+        // kReceiver
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StringAtAsStringDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(StringAtAsStringDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28663,12 +29531,16 @@ impl StringSubstringDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kTo
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kTo
+        // kString
+        // kFrom
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StringSubstringDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(StringSubstringDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28681,6 +29553,7 @@ pub static StringSubstringDescriptor_kMachineTypes: rt::Const<[MachineType; 4]> 
 ]);
 
 impl StringSubstringDescriptor {
+    /// TODO(turbofan): Allow builtins to return untagged values.
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
@@ -28717,7 +29590,7 @@ impl CppBuiltinAdaptorDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CppBuiltinAdaptorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(CppBuiltinAdaptorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28758,12 +29631,17 @@ impl CreateFromSlowBoilerplateHelperDescriptor {
 
     pub const kReturnCount: i32 = 2;
 
+    /// kBoilerplate
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kBoilerplate
+        // result 1 (object)
+        // result 2 (allocation site)
+        // kAllocationSite
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CreateFromSlowBoilerplateHelperDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CreateFromSlowBoilerplateHelperDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28794,25 +29672,40 @@ impl CEntryForCPPBuiltinDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 }
 
+/// sp[2]
 pub type CEntryForCPPBuiltinDescriptor_ParameterIndices = i32;
 impl CEntryForCPPBuiltinDescriptor {
+    /// sp[2]
     pub const __dummy: CEntryForCPPBuiltinDescriptor_ParameterIndices = -1;
+    /// register argument
     pub const kArity: CEntryForCPPBuiltinDescriptor_ParameterIndices = 0;
+    /// register argument
     pub const kCFunction: CEntryForCPPBuiltinDescriptor_ParameterIndices = 1;
+    /// sp[0]
     pub const kNewTargetCopy: CEntryForCPPBuiltinDescriptor_ParameterIndices = 2;
+    /// sp[1]
     pub const kTargetCopy: CEntryForCPPBuiltinDescriptor_ParameterIndices = 3;
+    /// sp[2]
     pub const kArgcSmi: CEntryForCPPBuiltinDescriptor_ParameterIndices = 4;
+    /// sp[2]
     pub const kParameterCount: CEntryForCPPBuiltinDescriptor_ParameterIndices = 5;
+    /// sp[2]
     pub const kContext: CEntryForCPPBuiltinDescriptor_ParameterIndices = CEntryForCPPBuiltinDescriptor::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
+    /// kArgcSmi
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgcSmi
+        // kArity
+        // kCFunction
+        // kNewTargetCopy
+        // kTargetCopy
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CEntryForCPPBuiltinDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(CEntryForCPPBuiltinDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28859,12 +29752,20 @@ impl CallApiCallbackOptimizedDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    ///                           receiver is implicit stack argument 1
+    ///                           argv are implicit stack arguments [2, 2 + kArgc[
+    /// kFunctionTemplateInfo
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFunctionTemplateInfo
+        //                           receiver is implicit stack argument 1
+        //                           argv are implicit stack arguments [2, 2 + kArgc[
+        // kApiFunctionAddress
+        // kActualArgumentsCount
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallApiCallbackOptimizedDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CallApiCallbackOptimizedDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28909,12 +29810,20 @@ impl CallApiCallbackGenericDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    ///                           receiver is implicit stack argument 1
+    ///                           argv are implicit stack arguments [2, 2 + kArgc[
+    /// kFunctionTemplateInfo
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFunctionTemplateInfo
+        //                           receiver is implicit stack argument 1
+        //                           argv are implicit stack arguments [2, 2 + kArgc[
+        // kActualArgumentsCount
+        // kTopmostScriptHavingContext
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallApiCallbackGenericDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CallApiCallbackGenericDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28945,23 +29854,58 @@ impl CallApiGetterDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kLowToHigh;
 }
 
+/// On arm64 both parameters are passed on the stack to keep it aligned.
+/// We keep passing the callback value in register on non-arm64 architectures
+/// because we need to load the C++ function pointer from it.
+///
+///                               |  Non-arm64   |    arm64
+///                               +--------------+--------------
+/// |  sp[0]       |    sp[1]
 pub type CallApiGetterDescriptor_ParameterIndices = i32;
 impl CallApiGetterDescriptor {
+    /// On arm64 both parameters are passed on the stack to keep it aligned.
+    /// We keep passing the callback value in register on non-arm64 architectures
+    /// because we need to load the C++ function pointer from it.
+    ///
+    ///                               |  Non-arm64   |    arm64
+    ///                               +--------------+--------------
+    /// |  sp[0]       |    sp[1]
     pub const __dummy: CallApiGetterDescriptor_ParameterIndices = -1;
+    /// |  reg         |    reg
     pub const kName: CallApiGetterDescriptor_ParameterIndices = 0;
+    /// |  reg         |    sp[0]
     pub const kCallback: CallApiGetterDescriptor_ParameterIndices = 1;
+    /// |  sp[0]       |    sp[1]
     pub const kHolder: CallApiGetterDescriptor_ParameterIndices = 2;
+    /// On arm64 both parameters are passed on the stack to keep it aligned.
+    /// We keep passing the callback value in register on non-arm64 architectures
+    /// because we need to load the C++ function pointer from it.
+    ///
+    ///                               |  Non-arm64   |    arm64
+    ///                               +--------------+--------------
+    /// |  sp[0]       |    sp[1]
     pub const kParameterCount: CallApiGetterDescriptor_ParameterIndices = 3;
+    /// On arm64 both parameters are passed on the stack to keep it aligned.
+    /// We keep passing the callback value in register on non-arm64 architectures
+    /// because we need to load the C++ function pointer from it.
+    ///
+    ///                               |  Non-arm64   |    arm64
+    ///                               +--------------+--------------
+    /// |  sp[0]       |    sp[1]
     pub const kContext: CallApiGetterDescriptor_ParameterIndices = CallApiGetterDescriptor::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
+    /// kHolder
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kHolder
+        // kName
+        // kCallback
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallApiGetterDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CallApiGetterDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -28992,25 +29936,68 @@ impl CallApiSetterDescriptor {
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kLowToHigh;
 }
 
+/// On arm64 both callback and holder parameters are passed on the stack to
+/// keep it aligned. We keep passing the callback value in register on
+/// non-arm64 architectures because we need to load the C++ function pointer
+/// from it.
+///
+///                                         |  Non-arm64   |    arm64
+///                                         +--------------+--------------
+/// |  sp[2]       |    sp[3]
 pub type CallApiSetterDescriptor_ParameterIndices = i32;
 impl CallApiSetterDescriptor {
+    /// On arm64 both callback and holder parameters are passed on the stack to
+    /// keep it aligned. We keep passing the callback value in register on
+    /// non-arm64 architectures because we need to load the C++ function pointer
+    /// from it.
+    ///
+    ///                                         |  Non-arm64   |    arm64
+    ///                                         +--------------+--------------
+    /// |  sp[2]       |    sp[3]
     pub const __dummy: CallApiSetterDescriptor_ParameterIndices = -1;
+    /// |  reg         |    reg
     pub const kName: CallApiSetterDescriptor_ParameterIndices = 0;
+    /// |  reg         |    sp[0]
     pub const kCallback: CallApiSetterDescriptor_ParameterIndices = 1;
+    /// |  sp[0]       |    sp[1]
     pub const kHolder: CallApiSetterDescriptor_ParameterIndices = 2;
+    /// |  sp[1]       |    sp[2]
     pub const kShouldThrowOnError: CallApiSetterDescriptor_ParameterIndices = 3;
+    /// |  sp[2]       |    sp[3]
     pub const kValue: CallApiSetterDescriptor_ParameterIndices = 4;
+    /// On arm64 both callback and holder parameters are passed on the stack to
+    /// keep it aligned. We keep passing the callback value in register on
+    /// non-arm64 architectures because we need to load the C++ function pointer
+    /// from it.
+    ///
+    ///                                         |  Non-arm64   |    arm64
+    ///                                         +--------------+--------------
+    /// |  sp[2]       |    sp[3]
     pub const kParameterCount: CallApiSetterDescriptor_ParameterIndices = 5;
+    /// On arm64 both callback and holder parameters are passed on the stack to
+    /// keep it aligned. We keep passing the callback value in register on
+    /// non-arm64 architectures because we need to load the C++ function pointer
+    /// from it.
+    ///
+    ///                                         |  Non-arm64   |    arm64
+    ///                                         +--------------+--------------
+    /// |  sp[2]       |    sp[3]
     pub const kContext: CallApiSetterDescriptor_ParameterIndices = CallApiSetterDescriptor::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
+    /// kValue
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kValue
+        // kName
+        // kCallback
+        // kHolder
+        // kShouldThrowOnError
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallApiSetterDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(CallApiSetterDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29029,7 +30016,7 @@ impl CallApiSetterDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// TODO(turbofan): We should probably rename this to GrowFastElementsDescriptor.
+/// TODO(turbofan): We should probably rename this to GrowFastElementsDescriptor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GrowArrayElementsDescriptor {
@@ -29054,12 +30041,15 @@ impl GrowArrayElementsDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kKey
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kKey
+        // kObject
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             GrowArrayElementsDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(GrowArrayElementsDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29104,12 +30094,19 @@ impl BaselineOutOfLinePrologueDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kInterpreterBytecodeArray
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kInterpreterBytecodeArray
+        // kCalleeContext
+        // kClosure
+        // kJavaScriptCallArgCount
+        // kStackFrameSize
+        // kJavaScriptCallNewTarget
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BaselineOutOfLinePrologueDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 7]>() as i32,
+            rt::len(BaselineOutOfLinePrologueDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29128,7 +30125,7 @@ impl BaselineOutOfLinePrologueDescriptor {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 
-    // We pass the context manually, so we have one extra register.
+    /// We pass the context manually, so we have one extra register.
     pub const kMaxRegisterParams: i32 = kMaxRegisterParams + 1;
 }
 
@@ -29156,12 +30153,15 @@ impl BaselineLeaveFrameDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kWeight
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kWeight
+        // kParamsSize
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BaselineLeaveFrameDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(BaselineLeaveFrameDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29199,12 +30199,15 @@ impl OnStackReplacementDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kExpectedParameterCount
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kExpectedParameterCount
+        // kMaybeTargetCode
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             OnStackReplacementDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(OnStackReplacementDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29244,12 +30247,17 @@ impl InterpreterDispatchDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kDispatchTable
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kDispatchTable
+        // kAccumulator
+        // kBytecodeOffset
+        // kBytecodeArray
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterDispatchDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(InterpreterDispatchDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29291,12 +30299,16 @@ impl InterpreterPushArgsThenCallDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFunction
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFunction
+        // kNumberOfArguments
+        // kFirstArgument
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterPushArgsThenCallDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(InterpreterPushArgsThenCallDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29339,12 +30351,18 @@ impl InterpreterPushArgsThenConstructDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackElement
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackElement
+        // kNumberOfArguments
+        // kFirstArgument
+        // kConstructor
+        // kNewTarget
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterPushArgsThenConstructDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(InterpreterPushArgsThenConstructDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29386,12 +30404,17 @@ impl InterpreterCEntry1Descriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFunctionEntry
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFunctionEntry
+        // result 1
+        // kNumberOfArguments
+        // kFirstArgument
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterCEntry1Descriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(InterpreterCEntry1Descriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29431,12 +30454,18 @@ impl InterpreterCEntry2Descriptor {
 
     pub const kReturnCount: i32 = 2;
 
+    /// kFunctionEntry
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFunctionEntry
+        // result 1
+        // result 2
+        // kNumberOfArguments
+        // kFirstArgument
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterCEntry2Descriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(InterpreterCEntry2Descriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29477,12 +30506,17 @@ impl FindNonDefaultConstructorOrConstructDescriptor {
 
     pub const kReturnCount: i32 = 2;
 
+    /// kNewTarget
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kNewTarget
+        // result 1 (true / false)
+        // result 2 (constructor_or_instance)
+        // kThisFunction
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             FindNonDefaultConstructorOrConstructDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(FindNonDefaultConstructorOrConstructDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29523,12 +30557,18 @@ impl ForInPrepareDescriptor {
 
     pub const kReturnCount: i32 = 2;
 
+    /// kFeedbackVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackVector
+        // result 1 (cache array)
+        // result 2 (cache length)
+        // kEnumerator
+        // kVectorIndex
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForInPrepareDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(ForInPrepareDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29568,12 +30608,15 @@ impl ResumeGeneratorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kGenerator
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kGenerator
+        // kValue
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ResumeGeneratorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(ResumeGeneratorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29616,10 +30659,13 @@ impl ResumeGeneratorBaselineDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // return type
+        // kGeneratorObject
+        // kRegisterCount
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ResumeGeneratorBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(ResumeGeneratorBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29664,10 +30710,14 @@ impl SuspendGeneratorBaselineDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kGeneratorObject
+        // kSuspendId
+        // kBytecodeOffset
+        // kRegisterCount
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             SuspendGeneratorBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(SuspendGeneratorBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29737,12 +30787,15 @@ impl RunMicrotasksEntryDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kDefault;
 
+    /// kMicrotaskQueue
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kMicrotaskQueue
+        // kRootRegisterValue
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             RunMicrotasksEntryDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(RunMicrotasksEntryDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29784,7 +30837,7 @@ impl RunMicrotasksDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             RunMicrotasksDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(RunMicrotasksDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29822,12 +30875,15 @@ impl Float64ToStringDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// value
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // value
+        // result
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Float64ToStringDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(Float64ToStringDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29865,12 +30921,15 @@ impl WasmFloat32ToNumberDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// value
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // value
+        // result
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFloat32ToNumberDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(WasmFloat32ToNumberDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29908,12 +30967,15 @@ impl WasmFloat64ToTaggedDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// value
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // value
+        // result
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFloat64ToTaggedDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(WasmFloat64ToTaggedDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -29953,12 +31015,17 @@ impl WasmJSToWasmWrapperDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// Result jsarray
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // Result jsarray
+        // result
+        // ParamBuffer
+        // Instance
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmJSToWasmWrapperDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(WasmJSToWasmWrapperDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30000,12 +31067,18 @@ impl WasmToJSWrapperDescriptor {
 
     pub const kReturnCount: i32 = 4;
 
+    /// WasmImportData
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // WasmImportData
+        // GP return 1
+        // GP return 2
+        // FP return 1
+        // FP return 2
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmToJSWrapperDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(WasmToJSWrapperDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30048,12 +31121,15 @@ impl WasmSuspendDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// value
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // value
+        // result
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmSuspendDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(WasmSuspendDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30091,12 +31167,14 @@ impl I64ToBigIntDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kArgument
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgument
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             I64ToBigIntDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(I64ToBigIntDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30111,7 +31189,7 @@ impl I64ToBigIntDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-// 32 bits version of the I64ToBigIntDescriptor call interface descriptor
+/// 32 bits version of the I64ToBigIntDescriptor call interface descriptor
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct I32PairToBigIntDescriptor {
@@ -30136,12 +31214,15 @@ impl I32PairToBigIntDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kHigh
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kHigh
+        // kLow
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             I32PairToBigIntDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(I32PairToBigIntDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30178,12 +31259,15 @@ impl BigIntToI64Descriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kArgument
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgument
+        // result 1
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BigIntToI64Descriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(BigIntToI64Descriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30219,12 +31303,16 @@ impl BigIntToI32PairDescriptor {
 
     pub const kReturnCount: i32 = 2;
 
+    /// kArgument
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kArgument
+        // result 1
+        // result 2
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BigIntToI32PairDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(BigIntToI32PairDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30265,12 +31353,18 @@ impl CloneObjectWithVectorDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kVector
+        // result 1
+        // kSource
+        // kFlags
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CloneObjectWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(CloneObjectWithVectorDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30313,12 +31407,16 @@ impl CloneObjectBaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kSource
+        // kFlags
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CloneObjectBaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CloneObjectBaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30360,12 +31458,17 @@ impl BinaryOp_WithFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackVector
+        // kLeft
+        // kRight
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOp_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(BinaryOp_WithFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30408,12 +31511,17 @@ impl BinaryOp_WithEmbeddedFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kBytecodeArray
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kBytecodeArray
+        // kLeft
+        // kRight
+        // kFeedbackOffset
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOp_WithEmbeddedFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(BinaryOp_WithEmbeddedFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30457,12 +31565,16 @@ impl BinaryOp_WithEmbeddedFeedbackOffsetDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackOffset
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackOffset
+        // kLeft
+        // kRight
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30526,12 +31638,15 @@ impl CallTrampoline_Baseline_CompactDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kBitField = ArgumentCountField | SlotField
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kBitField = ArgumentCountField | SlotField
+        // kFunction
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallTrampoline_Baseline_CompactDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(CallTrampoline_Baseline_CompactDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30577,12 +31692,16 @@ impl CallTrampoline_BaselineDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kFunction
+        // kActualArgumentsCount
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallTrampoline_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CallTrampoline_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30629,12 +31748,18 @@ impl CallTrampoline_WithFeedbackDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kReceiver
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kReceiver
+        // kFunction
+        // kActualArgumentsCount
+        // kSlot
+        // kFeedbackVector
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallTrampoline_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(CallTrampoline_WithFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30678,12 +31803,17 @@ impl Compare_WithFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackVector
+        // kLeft
+        // kRight
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Compare_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(Compare_WithFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30726,12 +31856,17 @@ impl Compare_WithEmbeddedFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kBytecodeArray
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kBytecodeArray
+        // kLeft
+        // kRight
+        // kFeedbackOffset
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Compare_WithEmbeddedFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(Compare_WithEmbeddedFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30774,12 +31909,16 @@ impl Compare_BaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kLeft
+        // kRight
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Compare_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(Compare_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30823,12 +31962,17 @@ impl CompareAndTryPatchCodeDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackOffset
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackOffset
+        // kLeft
+        // kRight
+        // kCurrentFeedback
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CompareAndTryPatchCodeDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(CompareAndTryPatchCodeDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30873,12 +32017,17 @@ impl BinaryOpAndTryPatchCodeDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackOffset
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackOffset
+        // kLeft
+        // kRight
+        // kCurrentFeedback
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOpAndTryPatchCodeDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(BinaryOpAndTryPatchCodeDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30922,12 +32071,16 @@ impl UnaryOpAndTryPatchCodeDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackOffset
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackOffset
+        // kValue
+        // kCurrentFeedback
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             UnaryOpAndTryPatchCodeDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(UnaryOpAndTryPatchCodeDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -30970,12 +32123,16 @@ impl Compare_WithEmbeddedFeedbackOffsetDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackOffset
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackOffset
+        // kLeft
+        // kRight
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Compare_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(Compare_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31020,12 +32177,14 @@ impl Construct_BaselineDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Construct_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(Construct_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31055,14 +32214,20 @@ impl Construct_WithFeedbackDescriptor {
     pub const kSandboxingMode: CodeSandboxingMode = code_sandboxing_mode::kSandboxed;
 }
 
+/// kSlot is passed in a register, kFeedbackVector on the stack.
 pub type Construct_WithFeedbackDescriptor_ParameterIndices = u32;
 impl Construct_WithFeedbackDescriptor {
+    /// kSlot is passed in a register, kFeedbackVector on the stack.
     pub const kTarget: Construct_WithFeedbackDescriptor_ParameterIndices = 0;
+    /// kSlot is passed in a register, kFeedbackVector on the stack.
     pub const kNewTarget: Construct_WithFeedbackDescriptor_ParameterIndices = 1;
+    /// kSlot is passed in a register, kFeedbackVector on the stack.
     pub const kActualArgumentsCount: Construct_WithFeedbackDescriptor_ParameterIndices = 2;
     pub const kSlot: Construct_WithFeedbackDescriptor_ParameterIndices = 3;
     pub const kFeedbackVector: Construct_WithFeedbackDescriptor_ParameterIndices = 4;
+    /// kSlot is passed in a register, kFeedbackVector on the stack.
     pub const kParameterCount: Construct_WithFeedbackDescriptor_ParameterIndices = 5;
+    /// kSlot is passed in a register, kFeedbackVector on the stack.
     pub const kContext: Construct_WithFeedbackDescriptor_ParameterIndices =
         Construct_WithFeedbackDescriptor::kParameterCount;
 
@@ -31072,12 +32237,15 @@ impl Construct_WithFeedbackDescriptor {
 
     pub const kStackArgumentOrder: StackArgumentOrder = stack_argument_order::kJS;
 
+    /// kFeedbackVector
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackVector
+        // kSlot
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Construct_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(Construct_WithFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31120,12 +32288,16 @@ impl UnaryOp_WithEmbeddedFeedbackDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kBytecodeArray
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kBytecodeArray
+        // kValue
+        // kFeedbackOffset
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             UnaryOp_WithEmbeddedFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(UnaryOp_WithEmbeddedFeedbackDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31166,12 +32338,15 @@ impl UnaryOp_BaselineDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kSlot
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kSlot
+        // kValue
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             UnaryOp_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(UnaryOp_BaselineDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31212,12 +32387,15 @@ impl UnaryOp_WithEmbeddedFeedbackOffsetDescriptor {
 
     pub const kReturnCount: i32 = 1;
 
+    /// kFeedbackOffset
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        // kFeedbackOffset
+        // kValue
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31262,7 +32440,7 @@ impl CheckTurboshaftFloat32TypeDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CheckTurboshaftFloat32TypeDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CheckTurboshaftFloat32TypeDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31310,7 +32488,7 @@ impl CheckTurboshaftFloat64TypeDescriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CheckTurboshaftFloat64TypeDescriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(CheckTurboshaftFloat64TypeDescriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31344,7 +32522,7 @@ impl DebugPrintWord32Descriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DebugPrintWord32Descriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(DebugPrintWord32Descriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31389,7 +32567,7 @@ impl DebugPrintWord64Descriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DebugPrintWord64Descriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(DebugPrintWord64Descriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31434,7 +32612,7 @@ impl DebugPrintFloat32Descriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DebugPrintFloat32Descriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(DebugPrintFloat32Descriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -31479,7 +32657,7 @@ impl DebugPrintFloat64Descriptor {
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DebugPrintFloat64Descriptor_kMachineTypes.p() as *const MachineType,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(DebugPrintFloat64Descriptor_kMachineTypes.p()) as i32,
         );
     }
 }
@@ -33025,6 +34203,7 @@ impl ConstructForwardVarargsDescriptor {
 }
 
 impl ConstructStubDescriptor {
+    /// TODO(ishell): Use DECLARE_JS_COMPATIBLE_DESCRIPTOR if registers match
     #[inline]
     pub unsafe fn key() -> CallDescriptors_Key { descriptor::ConstructStub }
 }

@@ -70,8 +70,8 @@ impl TemporaryEmbedderRootsHandleScope {
     }
 }
 
-// EmbedderRootsHandler that can optimize Scavenger handling when used with
-// TracedReference.
+/// EmbedderRootsHandler that can optimize Scavenger handling when used with
+/// TracedReference.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClearingEmbedderRootsHandler {
@@ -484,6 +484,8 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     }
     let after_modification_count = TracedHandles::used_node_count(traced_handles);
     internal_EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies_Test_TestBody_Lambda_138_98011::call(&raw const gc_function);
+    // Cannot check the handle as it is not explicitly cleared by the GC. Instead
+    // check the handles count.
     rt::check!(
         survives != survival_mode::kSurvives
             || after_modification_count == TracedHandles::used_node_count(traced_handles),
@@ -574,6 +576,8 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     EmbedderRootsHandlerTest_FullGC_UnreachableTracedReferenceToNonDroppableDies2_Test_TestBody_Lambda_157::call(
         &raw const gc_function,
     );
+    // Cannot check the handle as it is not explicitly cleared by the GC. Instead
+    // check the handles count.
     rt::check!(
         survives != survival_mode::kSurvives
             || after_modification_count == TracedHandles::used_node_count(traced_handles),
@@ -658,6 +662,8 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     }
     let after_modification_count = TracedHandles::used_node_count(traced_handles);
     internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableSurvives_Test_TestBody_Lambda_173_4b8c3::call(&raw const gc_function);
+    // Cannot check the handle as it is not explicitly cleared by the GC. Instead
+    // check the handles count.
     rt::check!(
         survives != survival_mode::kSurvives
             || after_modification_count == TracedHandles::used_node_count(traced_handles),
@@ -742,6 +748,8 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     }
     let after_modification_count = TracedHandles::used_node_count(traced_handles);
     internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToNonDroppableAPIObjectSurvives_Test_TestBody_Lambda_186_cea59::call(&raw const gc_function);
+    // Cannot check the handle as it is not explicitly cleared by the GC. Instead
+    // check the handles count.
     rt::check!(
         survives != survival_mode::kSurvives
             || after_modification_count == TracedHandles::used_node_count(traced_handles),
@@ -826,6 +834,8 @@ pub unsafe fn local_TracedReferenceTest_Lambda_fn_Lambda_Isolate_ptr_fn_Lambda_L
     }
     let after_modification_count = TracedHandles::used_node_count(traced_handles);
     internal_EmbedderRootsHandlerTest_YoungGC_UnreachableTracedReferenceToDroppableDies_Test_TestBody_Lambda_201_344d6::call(&raw const gc_function);
+    // Cannot check the handle as it is not explicitly cleared by the GC. Instead
+    // check the handles count.
     rt::check!(
         survives != survival_mode::kSurvives
             || after_modification_count == TracedHandles::used_node_count(traced_handles),

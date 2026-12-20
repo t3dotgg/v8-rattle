@@ -32,6 +32,18 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::string;
 
+// FilePath - a class for file and directory pathname manipulation which
+// handles platform-specific conventions (like the pathname separator).
+// Used for helper functions for naming files in a directory for xml output.
+// Except for Set methods, all methods are const or static, which provides an
+// "immutable value object" -- useful for peace of mind.
+// A FilePath with a value ending in a path separator ("like/this/") represents
+// a directory, otherwise it is assumed to represent a file. In either case,
+// it may or may not represent an actual file or directory in the file system.
+// Names are NOT checked for syntax correctness -- no checking for illegal
+// characters, malformed paths, etc.
+
+/// class FilePath
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilePath {
@@ -80,7 +92,7 @@ impl FilePath {
     #[inline]
     pub unsafe fn c_str(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).pathname_) }
 
-    // Returns true if and only if the path is "".
+    /// Returns true if and only if the path is "".
     #[inline]
     pub unsafe fn IsEmpty(this: *const Self) -> bool { string::__Cr_empty_const_672c8(&raw const (*this).pathname_) }
 }

@@ -121,7 +121,7 @@ impl BasicBlockProfilerData {
     }
 
     pub unsafe fn AddBranch(this: *mut Self, true_block_id: i32, false_block_id: i32) {
-        vector_pair_i32_i32::__Cr_emplace_back_T_T_1088_e37cb(
+        vector_pair_i32_i32::__Cr_emplace_back_T_T_1091_e37cb(
             &raw mut (*this).branches_,
             true_block_id,
             false_block_id,
@@ -253,6 +253,9 @@ impl BasicBlockProfilerData {
         (*this).hash_ = OnHeapBasicBlockProfilerData::hash(js_heap_data.op_arrow()).value();
     }
 
+    /// Copy the data from this object into an equivalent object stored on the JS
+    /// heap, so that it can survive snapshotting and relocation. This must
+    /// happen on the main thread during finalization of the compilation.
     pub unsafe fn CopyToJSHeap(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<OnHeapBasicBlockProfilerData> {
         let blocks_count = Self::n_blocks(this) as u32;
         let block_ids = DirectHandle_FixedInt32Array::internal_new_T_674_f08ef(
@@ -407,6 +410,8 @@ impl BasicBlockProfiler {
             );
             let _data = rt::guard(data);
             op_shl(os, data);
+            // Ensure that all builtin names are unique; otherwise profile-guided
+            // optimization might get confused.
             rt::check!(
                 unordered_set_string::__Cr_insert_string_ref_26f79(
                     &raw mut builtin_names,
@@ -450,6 +455,8 @@ impl BasicBlockProfiler {
             );
             let _data = rt::guard(data);
             BasicBlockProfilerData::Log(data, isolate, os);
+            // Ensure that all builtin names are unique; otherwise profile-guided
+            // optimization might get confused.
             rt::check!(
                 unordered_set_string::__Cr_insert_string_ref_26f79(
                     &raw mut builtin_names,
@@ -799,7 +806,7 @@ impl BuiltinsCallGraph {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlockProfilerData {
-    // These vectors are indexed by reverse post-order block number.
+    /// These vectors are indexed by reverse post-order block number.
     pub block_ids_: vector_i32,
     pub counts_: vector_BigO,
     pub branches_: vector_pair_i32_i32,

@@ -379,6 +379,8 @@ impl BuiltinPipeline {
         );
         if !Isolate::builtins_effects_analyzer(PipelineData::isolate(Pipeline::data(this as *const Pipeline))).is_null()
         {
+            // Effect computations has to run before CsaMemoryOptimizationPhase, so that
+            // Allocate aren't lowered to builtin calls.
             rt::check!(
                 Pipeline::Run_CsaEffectsComputationPhase(this as *mut Pipeline),
                 V8_Fatal,
@@ -534,8 +536,8 @@ impl Pipeline_ClearComponentsOnFailureScope {
 }
 
 impl Pipeline {
-    // TODO(dmercadier): remove Linkage for the arguments here and make it an
-    // input to the PipelineData constructor instead.
+    /// TODO(dmercadier): remove Linkage for the arguments here and make it an
+    /// input to the PipelineData constructor instead.
     #[inline]
     pub unsafe fn new_Linkage_ptr(data: *mut PipelineData, linkage: *const Linkage) -> Self {
         let this = Self { data_: data };
@@ -2191,6 +2193,8 @@ impl Pipeline {
                 return false;
             }
         }
+        // Perform dead code elimination, reduce stack checks, simplify loads on
+        // platforms where required, ...
         if !Self::Run_e7d7(this) {
             return false;
         }
@@ -2262,6 +2266,9 @@ impl Pipeline {
                 }
             }
         }
+        // DecompressionOptimization has to run as the last phase because it
+        // constructs an (slightly) invalid graph that mixes Tagged and Compressed
+        // representations.
         if !Self::Run_DecompressionOptimizationPhase(this) {
             return false;
         }

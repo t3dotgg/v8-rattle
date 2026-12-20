@@ -722,28 +722,19 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
         );
         let store1 = effect;
         LoadElimination::Reduce(&raw mut load_elimination, store1);
-        let store2: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_7d0a(
-                GraphTest::graph(this as *mut GraphTest),
-                SimplifiedOperatorBuilder::StoreField(
-                    LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                    {
-                        t_1 = AccessBuilder::ForMap(
-                            kMapWriteBarrier,
-                            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                        );
-                        &raw const t_1
-                    },
-                    true,
-                ),
-                object,
-                value,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_7d0a(
+            GraphTest::graph(this as *mut GraphTest),
+            SimplifiedOperatorBuilder::StoreField(
+                LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+                true,
+            ),
+            object,
+            value,
+            effect,
+            control,
+        );
+        let store2 = effect;
         LoadElimination::Reduce(&raw mut load_elimination, store2);
         effect = TFGraph::NewNode_Node_ptr_7d0a(
             GraphTest::graph(this as *mut GraphTest),
@@ -758,34 +749,34 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
         );
         let load = effect;
         {
+            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_2, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
+            rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
-                t_2.p(),
+                t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), load);
+                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load);
+                    t_2.live()
+                },
+                {
+                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), value);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), value);
+                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), store2);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_5.p(), store2);
+                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
                     t_5.live()
-                },
-                {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_6.p(), unused__.p());
-                    t_6.live()
                 },
             );
             MockSpec::<tuple_Matcher_Node_ptr_c7d4>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_4cb73(
                 MockSpec::<tuple_Matcher_Node_ptr_c7d4>::call(
-                    t_2.live(),
+                    t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -804,13 +795,13 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
+                    rt::temp!(t_7, Message);
+                    rt::temp!(t_10, string);
+                    rt::temp!(t_9, AssertHelper);
+                    Message::ctor(t_7.p());
+                    let a_8 = t_7.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_10.p(),
+                        t_9.p(),
                         TestPartResult::kFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
@@ -820,16 +811,16 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
                         120,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_11.p(),
+                                t_10.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_11.live()
+                            t_10.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::op_assign(t_9.live(), a_8);
                 }
                 return;
             }
@@ -846,18 +837,18 @@ impl LoadEliminationTest_StoreElementAndStoreFieldAndLoadElement_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
+                    rt::temp!(t_11, Message);
+                    rt::temp!(t_13, AssertHelper);
+                    Message::ctor(t_11.p());
+                    let a_12 = t_11.live() as *const Message;
                     AssertHelper::ctor(
-                        t_14.p(),
+                        t_13.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                         121,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::op_assign(t_13.live(), a_12);
                 }
             }
         }
@@ -1586,6 +1577,7 @@ impl LoadEliminationTest_StoreFieldAndKillFields_Test {
             control,
         );
         let r = LoadElimination::Reduce(&raw mut load_elimination, store3);
+        // store3 shall not be replaced, since caches were invalidated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
@@ -1765,25 +1757,19 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
         );
         let store1 = effect;
         LoadElimination::Reduce(&raw mut load_elimination, store1);
-        let store2: *mut Node = {
-            let mut t_1 = rt::room!(ElementAccess);
-            effect = TFGraph::NewNode_Node_ptr_6ece(
-                GraphTest::graph(this as *mut GraphTest),
-                SimplifiedOperatorBuilder::StoreElement(
-                    LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
-                    {
-                        t_1 = AccessBuilder::ForFixedArrayElement();
-                        &raw const t_1
-                    },
-                ),
-                object,
-                index,
-                object,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_6ece(
+            GraphTest::graph(this as *mut GraphTest),
+            SimplifiedOperatorBuilder::StoreElement(
+                LoadEliminationTest::simplified(this as *mut LoadEliminationTest),
+                &AccessBuilder::ForFixedArrayElement(),
+            ),
+            object,
+            index,
+            object,
+            effect,
+            control,
+        );
+        let store2 = effect;
         LoadElimination::Reduce(&raw mut load_elimination, store2);
         effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             GraphTest::graph(this as *mut GraphTest),
@@ -1797,34 +1783,34 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
         );
         let load = effect;
         {
+            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
             rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_2, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
+            rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_c7d4>);
             MockAdvancedReducerEditor::gmock_ReplaceWithValue(
-                t_2.p(),
+                t_1.p(),
                 editor as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), load);
+                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), load);
+                    t_2.live()
+                },
+                {
+                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), value);
                     t_3.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), value);
+                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_4.p(), store2);
                     t_4.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_5.p(), store2);
+                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_5.p(), unused__.p());
                     t_5.live()
-                },
-                {
-                    Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_6.p(), unused__.p());
-                    t_6.live()
                 },
             );
             MockSpec::<tuple_Matcher_Node_ptr_c7d4>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_4cb73(
                 MockSpec::<tuple_Matcher_Node_ptr_c7d4>::call(
-                    t_2.live(),
+                    t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
                 ),
@@ -1843,13 +1829,13 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_10, AssertHelper);
-                    Message::ctor(t_8.p());
-                    let a_9 = t_8.live() as *const Message;
+                    rt::temp!(t_7, Message);
+                    rt::temp!(t_10, string);
+                    rt::temp!(t_9, AssertHelper);
+                    Message::ctor(t_7.p());
+                    let a_8 = t_7.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_10.p(),
+                        t_9.p(),
                         TestPartResult::kFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
@@ -1859,16 +1845,16 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
                         244,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_11.p(),
+                                t_10.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"r.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_11.live()
+                            t_10.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_10.live(), a_9);
+                    AssertHelper::op_assign(t_9.live(), a_8);
                 }
                 return;
             }
@@ -1885,18 +1871,18 @@ impl LoadEliminationTest_StoreFieldAndStoreElementAndLoadField_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_12, Message);
-                    rt::temp!(t_14, AssertHelper);
-                    Message::ctor(t_12.p());
-                    let a_13 = t_12.live() as *const Message;
+                    rt::temp!(t_11, Message);
+                    rt::temp!(t_13, AssertHelper);
+                    Message::ctor(t_11.p());
+                    let a_12 = t_11.live() as *const Message;
                     AssertHelper::ctor(
-                        t_14.p(),
+                        t_13.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/compiler/load-elimination-unittest.cc".as_ptr(),
                         245,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_14.live(), a_13);
+                    AssertHelper::op_assign(t_13.live(), a_12);
                 }
             }
         }

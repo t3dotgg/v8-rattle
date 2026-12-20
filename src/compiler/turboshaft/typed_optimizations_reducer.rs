@@ -337,6 +337,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -381,6 +382,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -425,6 +427,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -469,6 +472,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -513,6 +517,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -557,6 +562,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -601,6 +607,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -645,6 +652,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -689,6 +697,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -733,6 +742,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -777,6 +787,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -821,6 +832,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -865,6 +877,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -909,6 +922,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -953,6 +967,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -997,6 +1012,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1041,6 +1057,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1085,6 +1102,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1121,6 +1139,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1165,6 +1184,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1209,6 +1229,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1253,6 +1274,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1297,6 +1319,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1341,6 +1364,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1385,6 +1409,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1429,6 +1454,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1473,6 +1499,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1517,6 +1544,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1561,6 +1589,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1605,6 +1634,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1649,6 +1679,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1693,6 +1724,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1737,6 +1769,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1781,6 +1814,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1825,6 +1859,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1869,6 +1904,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1913,6 +1949,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -1957,6 +1994,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2001,6 +2039,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2037,6 +2076,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2081,6 +2121,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2125,6 +2166,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2169,6 +2211,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2213,6 +2256,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2257,6 +2301,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2301,6 +2346,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2345,6 +2391,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2389,6 +2436,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2433,6 +2481,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2477,6 +2526,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2521,6 +2571,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2565,6 +2616,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2609,6 +2661,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2653,6 +2706,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2697,6 +2751,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2741,6 +2796,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2785,6 +2841,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2829,6 +2886,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2873,6 +2931,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2917,6 +2976,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2961,6 +3021,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -2997,6 +3058,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3041,6 +3103,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3085,6 +3148,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3129,6 +3193,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3173,6 +3238,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3217,6 +3283,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3261,6 +3328,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3305,6 +3373,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3349,6 +3418,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3385,6 +3455,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3429,6 +3500,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3473,6 +3545,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3517,6 +3590,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3561,6 +3635,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3605,6 +3680,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3649,6 +3725,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3693,6 +3770,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3737,6 +3815,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3781,6 +3860,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3825,6 +3905,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3869,6 +3950,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3913,6 +3995,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -3957,6 +4040,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4001,6 +4085,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4037,6 +4122,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4081,6 +4167,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4125,6 +4212,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4169,6 +4257,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4213,6 +4302,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4257,6 +4347,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4301,6 +4392,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4337,6 +4429,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4381,6 +4474,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4417,6 +4511,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4461,6 +4556,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4505,6 +4601,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4549,6 +4646,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4593,6 +4691,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4637,6 +4736,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4681,6 +4781,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4725,6 +4826,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4769,6 +4871,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4813,6 +4916,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4857,6 +4961,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4901,6 +5006,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4945,6 +5051,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -4981,6 +5088,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5025,6 +5133,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5069,6 +5178,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5113,6 +5223,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5157,6 +5268,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5201,6 +5313,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5245,6 +5358,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5289,6 +5403,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5333,6 +5448,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5377,6 +5493,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5421,6 +5538,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5465,6 +5583,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5509,6 +5628,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5553,6 +5673,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5597,6 +5718,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5641,6 +5763,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5685,6 +5808,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5729,6 +5853,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5773,6 +5898,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5817,6 +5943,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5861,6 +5988,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5905,6 +6033,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5949,6 +6078,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -5993,6 +6123,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6037,6 +6168,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6081,6 +6213,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6125,6 +6258,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6169,6 +6303,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6213,6 +6348,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6257,6 +6393,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6301,6 +6438,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6345,6 +6483,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6389,6 +6528,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6425,6 +6565,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6469,6 +6610,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6513,6 +6655,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6557,6 +6700,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6601,6 +6745,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6645,6 +6790,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6689,6 +6835,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6733,6 +6880,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6777,6 +6925,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6821,6 +6970,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6865,6 +7015,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6909,6 +7060,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6953,6 +7105,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -6997,6 +7150,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7041,6 +7195,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7085,6 +7240,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7129,6 +7285,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7173,6 +7330,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7217,6 +7375,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7261,6 +7420,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7305,6 +7465,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7349,6 +7510,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7393,6 +7555,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7437,6 +7600,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7481,6 +7645,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7525,6 +7690,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7569,6 +7735,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7613,6 +7780,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7657,6 +7825,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7701,6 +7870,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7745,6 +7915,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7789,6 +7960,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7833,6 +8005,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7877,6 +8050,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7921,6 +8095,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -7965,6 +8140,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8009,6 +8185,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8053,6 +8230,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8097,6 +8275,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8141,6 +8320,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8185,6 +8365,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8229,6 +8410,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8273,6 +8455,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8317,6 +8500,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8361,6 +8545,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8405,6 +8590,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8449,6 +8635,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8493,6 +8680,7 @@ impl TypedOptimizationsReducer_5b99 {
         if !ShouldSkipOptimizationStep() {
             let type_ = Self::GetType(this, ig_index);
             if Type::IsNone(&raw const type_) {
+                // This operation is dead. Remove it.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b305>>::turboshaft_Unreachable_7a3ee(
                     &raw mut (*Self::Asm(this))
                         .base_GraphVisitor_f483
@@ -8528,9 +8716,9 @@ impl TypedOptimizationsReducer_5b99 {
         )
     }
 
-    // If {type} is a single value that can be respresented by a constant, this
-    // function returns the index for a corresponding ConstantOp. It returns
-    // OpIndex::Invalid otherwise.
+    /// If {type} is a single value that can be respresented by a constant, this
+    /// function returns the index for a corresponding ConstantOp. It returns
+    /// OpIndex::Invalid otherwise.
     #[inline]
     pub unsafe fn TryAssembleConstantForType(this: *mut Self, type_: *const Type) -> OpIndex {
         match Type::kind(type_) {

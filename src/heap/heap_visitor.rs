@@ -2438,6 +2438,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2464,6 +2470,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2495,6 +2507,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2521,6 +2539,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2547,6 +2571,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2578,6 +2608,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2604,6 +2640,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2630,6 +2672,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2661,6 +2709,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2687,6 +2741,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2713,6 +2773,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2739,6 +2805,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2765,6 +2837,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2796,6 +2874,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2822,6 +2906,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2848,6 +2938,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2879,6 +2975,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2905,6 +3007,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2936,6 +3044,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -2962,6 +3076,12 @@ impl HeapVisitor<ObjectVisitorForwarder> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ObjectVisitorForwarder;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -6225,6 +6345,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6255,6 +6381,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6285,6 +6417,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6310,6 +6448,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6340,6 +6484,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6370,6 +6520,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6400,6 +6556,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6430,6 +6592,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6460,6 +6628,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6485,6 +6659,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
         } else {
@@ -6508,6 +6688,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6533,6 +6719,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6563,6 +6755,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6593,6 +6791,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6623,6 +6827,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6653,6 +6863,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6683,6 +6899,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6713,6 +6935,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6743,6 +6971,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -6773,6 +7007,12 @@ impl HeapVisitor<ExternalPointerSlotInvalidator> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ExternalPointerSlotInvalidator;
         let size: usize = if Self::UsePrecomputedObjectSize() {
             maybe_object_size.AssumeSize()
@@ -8709,6 +8949,7 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Only visits the Map pointer if `ShouldVisitMapPointer()` returns true.
     #[inline(always)]
     pub unsafe fn internal_VisitMapPointerIfNeeded_21_Tagged_HeapObject_221_73fdb(
         this: *mut Self,
@@ -11051,6 +11292,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11077,6 +11324,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11103,6 +11356,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11129,6 +11388,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11155,6 +11420,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11181,6 +11452,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11207,6 +11484,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11233,6 +11516,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11259,6 +11548,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11285,6 +11580,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11311,6 +11612,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11337,6 +11644,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11363,6 +11676,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11389,6 +11708,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11415,6 +11740,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11441,6 +11772,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11467,6 +11804,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11493,6 +11836,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11519,6 +11868,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -11545,6 +11900,12 @@ impl HeapVisitor<PromotedPageRecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut PromotedPageRecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16163,6 +16524,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16189,6 +16556,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16220,6 +16593,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16246,6 +16625,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16277,6 +16662,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16308,6 +16699,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16334,6 +16731,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16360,6 +16763,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16391,6 +16800,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16417,6 +16832,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16443,6 +16864,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16469,6 +16896,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16495,6 +16928,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16526,6 +16965,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16552,6 +16997,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16583,6 +17034,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16614,6 +17071,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16645,6 +17108,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16676,6 +17145,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -16707,6 +17182,12 @@ impl HeapVisitor<ConcurrentMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ConcurrentMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_ab9b1(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21417,6 +21898,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21443,6 +21930,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21474,6 +21967,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21500,6 +21999,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21526,6 +22031,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21557,6 +22068,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21583,6 +22100,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21609,6 +22132,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21640,6 +22169,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21666,6 +22201,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21692,6 +22233,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21718,6 +22265,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21744,6 +22297,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21770,6 +22329,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21796,6 +22361,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21822,6 +22393,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21848,6 +22425,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21874,6 +22457,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21900,6 +22489,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -21926,6 +22521,12 @@ impl HeapVisitor<MainMarkingVisitor> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MainMarkingVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_fefb9(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -25777,6 +26378,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -25803,6 +26410,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -25834,6 +26447,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -25860,6 +26479,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -25891,6 +26516,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -25922,6 +26553,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -25948,6 +26585,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -25974,6 +26617,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26005,6 +26654,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26031,6 +26686,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26057,6 +26718,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26083,6 +26750,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26109,6 +26782,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26140,6 +26819,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26166,6 +26851,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26197,6 +26888,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26228,6 +26925,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26259,6 +26962,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26290,6 +26999,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -26316,6 +27031,12 @@ impl HeapVisitor<MarkCompactCollector_SharedHeapObjectVisitor> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut MarkCompactCollector_SharedHeapObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_392ef(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -30043,6 +30764,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30069,6 +30796,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30100,6 +30833,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30126,6 +30865,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30157,6 +30902,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30188,6 +30939,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30214,6 +30971,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30240,6 +31003,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30271,6 +31040,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30297,6 +31072,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30323,6 +31104,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30349,6 +31136,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30375,6 +31168,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30406,6 +31205,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30432,6 +31237,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30463,6 +31274,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30494,6 +31311,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30525,6 +31348,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30556,6 +31385,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -30587,6 +31422,12 @@ impl HeapVisitor<RecordMigratedSlotVisitor> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut RecordMigratedSlotVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_5ad73(visitor as *mut Self, object.base);
         let size: usize = if RecordMigratedSlotVisitor::UsePrecomputedObjectSize() {
@@ -33663,6 +34504,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33694,6 +34541,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33725,6 +34578,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33751,6 +34610,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33782,6 +34647,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33813,6 +34684,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33839,6 +34716,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33870,6 +34753,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33901,6 +34790,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33927,6 +34822,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33958,6 +34859,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -33984,6 +34891,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -34015,6 +34928,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -34046,6 +34965,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -34072,6 +34997,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -34103,6 +35034,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -34134,6 +35071,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -34165,6 +35108,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -34196,6 +35145,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -34227,6 +35182,12 @@ impl HeapVisitor<ScavengerCopiedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerCopiedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerCopiedObjectVisitor, 1>::UsePrecomputedObjectSize() {
@@ -36286,6 +37247,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36318,6 +37285,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36350,6 +37323,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36377,6 +37356,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36409,6 +37394,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36441,6 +37432,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36473,6 +37470,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36505,6 +37508,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36537,6 +37546,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36564,6 +37579,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36596,6 +37617,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36623,6 +37650,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36655,6 +37688,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36687,6 +37726,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36719,6 +37764,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36751,6 +37802,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36783,6 +37840,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36815,6 +37878,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36847,6 +37916,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -36879,6 +37954,12 @@ impl HeapVisitor<ScavengerPromotedObjectVisitor> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut ScavengerPromotedObjectVisitor;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if ScavengerObjectVisitorBase::<ScavengerPromotedObjectVisitor, 0>::UsePrecomputedObjectSize()
@@ -38399,6 +39480,8 @@ impl HeapVisitor<YoungGenerationMarkingVisitor<0>> {
         size
     }
 
+    /// Inspects the slot and filters some well-known RO objects and Smis in a fast
+    /// way. May still return Smis or RO objects.
     pub unsafe fn GetObjectFilterReadOnlyAndSmiFast_FullObjectSlot(
         this: *const Self,
         slot: FullObjectSlot,
@@ -40862,9 +41945,12 @@ impl<ConcreteVisitor: Copy> HeapVisitor<ConcreteVisitor> {
         ))
     }
 
+    /// Avoids size computation in visitors and uses the input argument instead.
     #[inline(always)]
     pub unsafe fn UsePrecomputedObjectSize() -> bool { false }
 
+    /// If this predicate returns true, the visitor will visit the full JSObject
+    /// (including slack).
     #[inline(always)]
     pub unsafe fn ShouldVisitFullJSObject() -> bool { false }
 
@@ -43316,6 +44402,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43342,6 +44434,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSDataViewOrRabGsabDataView, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43368,6 +44466,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSDate, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43394,6 +44498,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43420,6 +44530,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43446,6 +44562,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43472,6 +44594,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43498,6 +44626,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43524,6 +44658,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43550,6 +44690,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43576,6 +44722,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43602,6 +44754,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43628,6 +44786,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSWeakCollection, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43654,6 +44818,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43680,6 +44850,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<WasmGlobalObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43706,6 +44882,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43732,6 +44914,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<WasmMemoryObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43758,6 +44946,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<WasmSuspendingObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43784,6 +44978,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<WasmTableObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -43810,6 +45010,12 @@ impl<const N: i32> HeapVisitor<YoungGenerationMarkingVisitor<N>> {
         object: internal_Tagged_c3d49<WasmTagObject, Tagged_HeapObject>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
+        // JSObject types are subject to slack tracking. At the end of slack tracking
+        // a Map's instance size is adjusted properly. Since this changes the instance
+        // size, we cannot DCHECK that `SizeFromMap()` is consistent with
+        // `TBodyDescriptor::SizeOf()` as that would require taking a snapshot of the
+        // Map.
+
         let visitor = this as *mut YoungGenerationMarkingVisitor<N>;
         Self::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_0af75(visitor as *mut Self, object.base);
         let size: usize = if Self::UsePrecomputedObjectSize() {
@@ -46435,6 +47641,11 @@ impl NewSpaceVisitor<YoungGenerationMarkingVisitor<0>> {
     }
 }
 
+/// A weak list is single linked list where each element has a weak pointer to
+/// the next element. Given the head of the list, this function removes dead
+/// elements from the list and if requested records slots for next-element
+/// pointers. The template parameter T is a WeakListVisitor that defines how to
+/// access the next-element pointers.
 pub unsafe fn VisitWeakList_Context(
     heap: *mut Heap,
     mut list: Tagged_Object,
@@ -46460,6 +47671,7 @@ pub unsafe fn VisitWeakList_Context(
                 // First element in the list.
                 head = retained;
             } else {
+                // Subsequent elements in the list.
                 let slot_holder =
                     internal_Cast_T_SourceLocation_520_00f89::<Context>(tail, SourceLocation::CurrentIfDebug());
                 let slot = HeapObject::RawField(slot_holder.op_arrow(), VisitWeakList_Context_kSlotOffset);
@@ -46475,6 +47687,7 @@ pub unsafe fn VisitWeakList_Context(
                     );
                 }
             }
+            // Retained object is new tail.
             tail = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
                 retained,
                 SourceLocation::CurrentIfDebug(),
@@ -46519,6 +47732,7 @@ pub unsafe fn VisitWeakList_JSFinalizationRegistry(
                 // First element in the list.
                 head = retained;
             } else {
+                // Subsequent elements in the list.
                 let slot_holder = internal_Cast_T_SourceLocation_520_00f89::<JSFinalizationRegistry>(
                     tail,
                     SourceLocation::CurrentIfDebug(),
@@ -46537,6 +47751,7 @@ pub unsafe fn VisitWeakList_JSFinalizationRegistry(
                     );
                 }
             }
+            // Retained object is new tail.
             tail = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFinalizationRegistry>(
                 retained,
                 SourceLocation::CurrentIfDebug(),
@@ -46609,8 +47824,8 @@ impl WeakListVisitor_JSFinalizationRegistry {
     }
 }
 
-// This class is used as argument to the HeapVisitor::Visit() method as a
-// cheaper alternative to std::optional<size_t>.
+/// This class is used as argument to the HeapVisitor::Visit() method as a
+/// cheaper alternative to std::optional<size_t>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeObjectSize {
@@ -46633,17 +47848,17 @@ impl MaybeObjectSize {
     pub unsafe fn AssumeSize(self) -> usize { self.raw_size_ }
 }
 
-// The base class for visitors that need to dispatch on object type. The default
-// behavior of all visit functions is to iterate body of the given object using
-// the BodyDescriptor of the object.
-//
-// The visit functions return the size of the object.
-//
-// This class is intended to be used in the following way:
-//
-//   class SomeVisitor : public HeapVisitor<SomeVisitor> {
-//     ...
-//   }
+/// The base class for visitors that need to dispatch on object type. The default
+/// behavior of all visit functions is to iterate body of the given object using
+/// the BodyDescriptor of the object.
+///
+/// The visit functions return the size of the object.
+///
+/// This class is intended to be used in the following way:
+///
+///   class SomeVisitor : public HeapVisitor<SomeVisitor> {
+///     ...
+///   }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapVisitor<ConcreteVisitor> {
@@ -47764,9 +48979,9 @@ pub static HeapVisitor_YoungGenerationMarkingVisitor_0_VTABLE: rt::Const<(
     },
 },));
 
-// A HeapVisitor that allows for concurrently tracing through objects. Tracing
-// through objects with unsafe shape changes is guarded by
-// `EnableConcurrentVisitation()` which defaults to off.
+/// A HeapVisitor that allows for concurrently tracing through objects. Tracing
+/// through objects with unsafe shape changes is guarded by
+/// `EnableConcurrentVisitation()` which defaults to off.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentHeapVisitor<ConcreteVisitor> {
@@ -49051,8 +50266,8 @@ pub static NewSpaceVisitor_YoungGenerationMarkingVisitor_0_VTABLE: rt::Const<(
 },));
 
 impl<ConcreteVisitor: Copy> NewSpaceVisitor<ConcreteVisitor> {
-    // Special cases: Unreachable visitors for objects that are never found in the
-    // young generation.
+    /// Special cases: Unreachable visitors for objects that are never found in the
+    /// young generation.
     #[inline]
     pub unsafe fn VisitInstructionStreamPointer(
         this: *mut Self,
@@ -49083,8 +50298,8 @@ impl<ConcreteVisitor: Copy> NewSpaceVisitor<ConcreteVisitor> {
     #[inline]
     pub unsafe fn VisitMapPointer(this: *mut Self, p1: Tagged_HeapObject) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // Special cases: Unreachable visitors for objects that are never found in the
-    // young generation.
+    /// Special cases: Unreachable visitors for objects that are never found in the
+    /// young generation.
     #[inline]
     pub unsafe fn VisitNativeContext(
         this: *mut Self,

@@ -200,8 +200,8 @@ pub unsafe fn LoopHeaderBytecodeOffset(block: *mut BasicBlock) -> i32 {
     MergePointInterpreterFrameState::merge_offset(BasicBlock::state(block))
 }
 
-// Bumps `node`'s deopt-use counter the same way the graph builder does when
-// it stores a ValueNode into a deopt frame.
+/// Bumps `node`'s deopt-use counter the same way the graph builder does when
+/// it stores a ValueNode into a deopt frame.
 pub unsafe fn RemapAndAddDeoptUse(
     vmap: *const ZoneAbslFlatHashMap_ValueNode_ptr_dbe6,
     v: *mut ValueNode,
@@ -218,11 +218,11 @@ pub unsafe fn RemapAndAddDeoptUse(
     mapped
 }
 
-// Recursively clone a DeoptFrame, remapping ValueNode references through
-// `vmap`. Frame-state values not in `vmap` are kept as-is (they're loop-
-// invariant relative to the body we're peeling). Bumps the use-count of
-// every ValueNode referenced by the cloned frame so subsequent dead-node
-// sweeping doesn't drop them.
+/// Recursively clone a DeoptFrame, remapping ValueNode references through
+/// `vmap`. Frame-state values not in `vmap` are kept as-is (they're loop-
+/// invariant relative to the body we're peeling). Bumps the use-count of
+/// every ValueNode referenced by the cloned frame so subsequent dead-node
+/// sweeping doesn't drop them.
 pub unsafe fn CloneDeoptFrame(
     src: *mut DeoptFrame,
     vmap: *const ZoneAbslFlatHashMap_ValueNode_ptr_dbe6,
@@ -291,11 +291,14 @@ pub unsafe fn CloneDeoptFrame(
         }
         deopt_frame_frame_type::kConstructInvokeStubFrame => {
             let f = DeoptFrame::as_construct_stub(src);
-            let p_1 = ConstructInvokeStubDeoptFrame::unit(f);
-            let a_2 = ConstructInvokeStubDeoptFrame::source_position(f);
-            let a_3 = RemapAndAddDeoptUse(vmap, *ConstructInvokeStubDeoptFrame::receiver(f), &raw const remapped_vos);
-            let a_4 = RemapAndAddDeoptUse(vmap, *ConstructInvokeStubDeoptFrame::context(f), &raw const remapped_vos);
-            return Zone::New_ConstructInvokeStubDeoptFrame(zone, p_1, a_2, a_3, a_4, parent_clone) as *mut DeoptFrame;
+            return Zone::New_ConstructInvokeStubDeoptFrame(
+                zone,
+                ConstructInvokeStubDeoptFrame::unit(f),
+                ConstructInvokeStubDeoptFrame::source_position(f),
+                RemapAndAddDeoptUse(vmap, *ConstructInvokeStubDeoptFrame::receiver(f), &raw const remapped_vos),
+                RemapAndAddDeoptUse(vmap, *ConstructInvokeStubDeoptFrame::context(f), &raw const remapped_vos),
+                parent_clone,
+            ) as *mut DeoptFrame;
         }
         deopt_frame_frame_type::kBuiltinContinuationFrame => {
             let f = DeoptFrame::as_builtin_continuation(src);
@@ -384,9 +387,9 @@ pub unsafe fn RemapClonedExceptionHandlerInfo(src: *mut NodeBase, clone: *mut No
     }
 }
 
-// Clone a single non-phi, non-control Node by raw byte copy; rewires its
-// inputs via vmap; for nodes carrying eager/lazy deopt info, also clones the
-// deopt frame chain in-place.
+/// Clone a single non-phi, non-control Node by raw byte copy; rewires its
+/// inputs via vmap; for nodes carrying eager/lazy deopt info, also clones the
+/// deopt frame chain in-place.
 pub unsafe fn CloneNodeWithRemap(
     src: *mut Node,
     vmap: *const ZoneAbslFlatHashMap_ValueNode_ptr_dbe6,
@@ -2195,6 +2198,10 @@ pub unsafe fn CloneNodeWithRemap(
         _ => {}
     }
     rt::check!(!clone.is_null(), V8_Fatal, c"(clone) != nullptr");
+    // Wire inputs: read each input from `src`, remap, set on clone. A src input
+    // can be null (a dead node whose inputs were cleared without shrinking
+    // input_count); CloneRaw already nulled the clone's input slots and set_input
+    // DCHECKs non-null, so leave those slots null.
     let mut i: i32 = 0;
     while i < NodeBase::input_count(clone as *const NodeBase) {
         'next: {
@@ -2211,21 +2218,25 @@ pub unsafe fn CloneNodeWithRemap(
     clone
 }
 
-// Returns true if the node is safe to omit from the peeled iteration.
-// These nodes (loop-interrupt + OSR triggers) are only meaningful at the
-// loop's back-edge and produce no value used elsewhere.
+/// Returns true if the node is safe to omit from the peeled iteration.
+/// These nodes (loop-interrupt + OSR triggers) are only meaningful at the
+/// loop's back-edge and produce no value used elsewhere.
 pub unsafe fn IsSkippableInPeel(node: *mut Node) -> bool {
     NodeBase::Is::<{ NodeBase::opcode_of_HandleNoHeapWritesInterrupt }>(node as *const NodeBase)
         || NodeBase::Is::<{ NodeBase::opcode_of_ReduceInterruptBudgetForLoop }>(node as *const NodeBase)
 }
 
-// TODO(victorgomes): This might be too conservative. To investigate.
-// Returns true if cloning `node` would corrupt graph-level bookkeeping that
-// the peeler cannot replicate (escape/elide maps for allocations, context
-// allocation tracking, etc.). Conservative; opcodes get added here as their
-// side tables are understood.
+/// TODO(victorgomes): This might be too conservative. To investigate.
+/// Returns true if cloning `node` would corrupt graph-level bookkeeping that
+/// the peeler cannot replicate (escape/elide maps for allocations, context
+/// allocation tracking, etc.). Conservative; opcodes get added here as their
+/// side tables are understood.
 pub unsafe fn NodeHasUntrackableSideState(node: *mut Node) -> bool {
     match NodeBase::opcode(node as *const NodeBase) {
+        // TODO(victorgomes): Allocation folding is disabled on turbolev, check if
+        // we need to bail for these nodes.
+        // TODO(victorgomes): support AllocateElementsArray — peeling a loop that
+        // contains it would let the array be allocated only once.
         opcode::kInlinedAllocation
         | opcode::kAllocationBlock
         | opcode::kAllocateElementsArray
@@ -2234,14 +2245,14 @@ pub unsafe fn NodeHasUntrackableSideState(node: *mut Node) -> bool {
     }
 }
 
-// Substitutes Phi references inside a deopt-info's frame chain. For each
-// ValueNode reference that is a key in `replacements` (the keys are always
-// Phis), replaces it with the mapped value, updating use counts. Used by the
-// peeler to redirect downstream deopt-frame references from loop header
-// phis to the peel-exit-merge (PEM) phis. Goes through every input the
-// visitor exposes — closure, frame_state values, inlined arguments,
-// stub-frame receiver/context, builtin-continuation parameters/context —
-// so the rewire covers all four DeoptFrame::FrameType variants.
+/// Substitutes Phi references inside a deopt-info's frame chain. For each
+/// ValueNode reference that is a key in `replacements` (the keys are always
+/// Phis), replaces it with the mapped value, updating use counts. Used by the
+/// peeler to redirect downstream deopt-frame references from loop header
+/// phis to the peel-exit-merge (PEM) phis. Goes through every input the
+/// visitor exposes — closure, frame_state values, inlined arguments,
+/// stub-frame receiver/context, builtin-continuation parameters/context —
+/// so the rewire covers all four DeoptFrame::FrameType variants.
 pub unsafe fn RewireDeoptFramePhiRefs_EagerDeoptInfo(
     info: *mut EagerDeoptInfo,
     replacements: *const ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq,
@@ -2300,7 +2311,7 @@ impl<DeoptInfoT: Copy> RewireDeoptFramePhiRefs_Lambda<DeoptInfoT> {
     }
 }
 
-// Rewrites a node's input references that match the replacements map.
+/// Rewrites a node's input references that match the replacements map.
 pub unsafe fn RewireNodeInputs(node: *mut NodeBase, replacements: *const ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq) {
     let mut i: i32 = 0;
     while i < NodeBase::input_count(node) {
@@ -2339,8 +2350,8 @@ pub unsafe fn RewireNodeInputs(node: *mut NodeBase, replacements: *const ZoneAbs
     }
 }
 
-// Rewrites every successor target of `control` from `from` to `to` in place.
-// Returns the number of edges retargeted.
+/// Rewrites every successor target of `control` from `from` to `to` in place.
+/// Returns the number of edges retargeted.
 pub unsafe fn RetargetControlSuccessors(control: *mut ControlNode, from: *mut BasicBlock, to: *mut BasicBlock) {
     let uc = NodeBase::TryCast_UnconditionalControlNode(control as *mut NodeBase);
     if !uc.is_null() {
@@ -2375,9 +2386,9 @@ pub unsafe fn RetargetControlSuccessors(control: *mut ControlNode, from: *mut Ba
 }
 
 impl MaglevLoopPeeler {
-    // Matches each recorded peelable loop (identified during graph building by its
-    // owning compilation unit and loop-header bytecode offset) to its loop-header
-    // BasicBlock in the final, post-inlining graph, caching it in info.header.
+    /// Matches each recorded peelable loop (identified during graph building by its
+    /// owning compilation unit and loop-header bytecode offset) to its loop-header
+    /// BasicBlock in the final, post-inlining graph, caching it in info.header.
     pub unsafe fn ResolveLoopHeader(this: *mut Self) {
         let range_1 = Graph::blocks((*this).graph_);
         for block in
@@ -2423,35 +2434,39 @@ impl MaglevLoopPeeler_ResolveLoopHeader_Lambda {
 }
 
 impl MaglevLoopPeeler {
-    // Walks the graph in RPO from `header` to the back-edge to compute the
-    // natural-loop body. A block belongs to the loop iff it lies on the RPO
-    // segment between the header and the (unique) back-edge predecessor and is
-    // reducible-entry (all of its predecessors are already in the body). On the
-    // way, the function collects:
-    //   - body blocks in RPO with the back-edge cut,
-    //   - the unique back-edge predecessor (block whose JumpLoop targets header),
-    //   - one ExitEdge per body-block successor that leaves body_set, walking
-    //     past any existing kEdgeSplit pass-through to find the real downstream
-    //     block and recording the absorbed edge-split as `original_es`.
-    // TODO(victorgomes): finding the body by walking backward from the back-edge
-    // (à la Turboshaft's LoopFinder) is more precise than this forward RPO walk
-    // (e.g. it wouldn't count a block reached only via a `break` as in-loop);
-    // switch to it in a follow-up.
-    // Bails on:
-    //   - a nested loop in the body (a body block that is itself a loop header);
-    //     this is what restricts peeling to innermost loops,
-    //   - a body block with attached exception handlers.
+    /// Walks the graph in RPO from `header` to the back-edge to compute the
+    /// natural-loop body. A block belongs to the loop iff it lies on the RPO
+    /// segment between the header and the (unique) back-edge predecessor and is
+    /// reducible-entry (all of its predecessors are already in the body). On the
+    /// way, the function collects:
+    ///   - body blocks in RPO with the back-edge cut,
+    ///   - the unique back-edge predecessor (block whose JumpLoop targets header),
+    ///   - one ExitEdge per body-block successor that leaves body_set, walking
+    ///     past any existing kEdgeSplit pass-through to find the real downstream
+    ///     block and recording the absorbed edge-split as `original_es`.
+    /// TODO(victorgomes): finding the body by walking backward from the back-edge
+    /// (à la Turboshaft's LoopFinder) is more precise than this forward RPO walk
+    /// (e.g. it wouldn't count a block reached only via a `break` as in-loop);
+    /// switch to it in a follow-up.
+    /// Bails on:
+    ///   - a nested loop in the body (a body block that is itself a loop header);
+    ///     this is what restricts peeling to innermost loops,
+    ///   - a body block with attached exception handlers.
     pub unsafe fn BuildLoopInfo(
         ret: *mut __Cr_optional_695cf<MaglevLoopPeeler_LoopInfo, __optional_move_base_LoopInfo_0>,
         this: *mut Self,
         header: *mut BasicBlock,
     ) {
         let header_offset = LoopHeaderBytecodeOffset(header);
+        // ResolveLoopHeader only tags loop blocks, and Run() rejects dead headers.
         rt::local!(loop_, MaglevLoopPeeler_LoopInfo);
         MaglevLoopPeeler_LoopInfo::ctor(loop_, Self::zone(this));
         let _loop = rt::guard(loop_);
         (*loop_).preheader = BasicBlock::forward_predecessor(header);
         let backedge = BasicBlock::backedge_predecessor(header);
+        // With predecessor_count == 2 and a fully-merged loop, both slots are set.
+        // backedge_predecessor() is the last predecessor, the back-edge by
+        // construction, so its control is a JumpLoop.
         // Walk RPO from header to backedge inclusive. For a reducible innermost
         // loop, body == RPO[header..backedge]. Build body and body_set in one
         // pass; bail on nested loops and irreducible entry blocks. After the
@@ -2491,7 +2506,7 @@ impl MaglevLoopPeeler {
             *ret = __Cr_optional_695cf::<MaglevLoopPeeler_LoopInfo, __optional_move_base_LoopInfo_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        it = it.add(1);
+        it = it.add(1); // Skip header.
         loop {
             let mut b = *it;
             if BasicBlock::is_loop(b) {
@@ -2522,6 +2537,10 @@ impl MaglevLoopPeeler {
                 *ret = __Cr_optional_695cf::<MaglevLoopPeeler_LoopInfo, __optional_move_base_LoopInfo_0>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
+            // Reducible-entry: for a reducible loop, every predecessor of a
+            // non-header body block is itself a body block at an earlier RPO
+            // position — i.e., already in body_set. In Maglev an irreducible entry
+            // only comes from resumable generators, which we already skip.
             ZoneVector::<*mut BasicBlock>::internal_push_back_T_8c5cf(&raw mut (*loop_).body, &raw const b);
             raw_hash_set_4215::insert_BasicBlock_ptr_0(&raw mut (*loop_).body_set.base.base, &raw const b);
             let is_3 = *it != backedge;
@@ -2728,6 +2747,10 @@ impl MaglevLoopPeeler_BuildLoopInfo_Lambda {
 impl MaglevLoopPeeler {
     pub unsafe fn IsCloneable(this: *const Self, loop_: *mut MaglevLoopPeeler_LoopInfo) -> bool {
         let header_offset = LoopHeaderBytecodeOffset(MaglevLoopPeeler_LoopInfo::header(loop_));
+        // Collect every value defined in the loop body so the walk further below can
+        // reject any body value that is used outside the body (peeling would break
+        // its dominance on the body-skipped path), and so PeelLoop can prune them
+        // from other loops' saved backedge KNAs.
         for block in rt::values(
             ZoneVector::<*mut BasicBlock>::begin(&raw mut (*loop_).body),
             ZoneVector::<*mut BasicBlock>::end(&raw mut (*loop_).body),
@@ -2835,6 +2858,7 @@ impl MaglevLoopPeeler {
             let control = BasicBlock::control_node(block);
             if block != MaglevLoopPeeler_LoopInfo::backedge(loop_) {
                 if NodeBase::Is::<{ NodeBase::opcode_of_Switch }>(control as *const NodeBase) {
+                    // TODO(victorgomes): Support Switch control nodes in loop peeling.
                     if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_loop_peeling
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
                     {
@@ -2869,6 +2893,7 @@ impl MaglevLoopPeeler {
                         control as *mut NodeBase,
                     ))
                 {
+                    // TODO(victorgomes): Support live catch blocks.
                     if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer_))).trace_loop_peeling
                         && Tracer::IsEnabled(&raw const (*this).tracer_)
                     {
@@ -2895,6 +2920,7 @@ impl MaglevLoopPeeler {
                     }
                     return false;
                 }
+                // This is not the backedge, and the loop is innermost.
             }
         }
         // TODO(victorgomes): bail if any non-header-phi body value has an use
@@ -3058,89 +3084,89 @@ impl MaglevLoopPeeler_IsCloneable_Lambda_call_Lambda_550 {
 }
 
 impl MaglevLoopPeeler {
-    // Peels the first iteration of a loop. For every control transfer leaving
-    // the loop body (the "exit edge"), the peeler joins the *cloned* (peeled)
-    // and the *original* iteration's exit-side at a dedicated Peel Exit Merge
-    // (PEM) block before reaching the original target.
-    //
-    // ─────────────────── Before peeling ───────────────────
-    //
-    //                ┌─────────────┐
-    //                │  Preheader  │
-    //                └──────┬──────┘
-    //                       │
-    //                       ▼
-    //                ┌─────────────┐   ◄────┐
-    //                │    Header   │        │
-    //                └──┬───────┬──┘        │
-    //             body  │       │ exit      │
-    //                   ▼       ▼           │  backedge
-    //                ┌──────┐  ┌─────────┐  │
-    //                │ Body │  │ LoopExit│  │
-    //                └──┬───┘  └─────────┘  │
-    //                   │                   │
-    //                   ▼                   │
-    //                ┌──────────┐           │
-    //                │ Backedge ├───────────┘
-    //                └──────────┘
-    //
-    // ─────────────────── After peeling ────────────────────
-    //
-    // (The diagram below shows the single-exit case for clarity. For a
-    //  multi-exit loop, the same per-exit structure repeats independently
-    //  for each exit edge. See note below.)
-    //
-    //          ┌─────────────┐
-    //          │  Preheader  │
-    //          └──────┬──────┘
-    //                 │
-    //                 ▼
-    //          ┌─────────────────┐
-    //          │  Cloned Header  │  (the peeled iteration)
-    //          └──┬───────────┬──┘
-    //       body  │           │ exit
-    //             ▼           ▼
-    //        ┌────────┐  ┌─────────┐
-    //        │ Cloned │  │  Edge   │
-    //        │  Body  │  │ Split A │
-    //        └────┬───┘  └────┬────┘
-    //             │           |
-    //             ▼           |
-    //        ┌──────────┐     └─────────┐
-    //        │  Cloned  │               |
-    //        │ Backedge │               |
-    //        └────┬─────┘               |
-    //             │                     |
-    //             ▼                     |
-    //  ┌────►┌─────────────┐            |
-    //  |     │    Header   │   (the original loop;
-    //  |     └──┬───────┬──┘    runs at most N - 1 more times)
-    //  |  body  │       │ exit          |
-    //  |        ▼       ▼               |
-    //  |      ┌──────┐  ┌─────────┐     |
-    //  |      │ Body │  │  Edge   │     |
-    //  |      └──┬───┘  │ Split B │     |
-    //  | back    │      └────┬────┘     |
-    //  | edge    ▼           |          |
-    //  |      ┌──────────┐   |          |
-    //  └──────┤ Backedge │   |          |
-    //         └──────────┘   |          |
-    //                        |          |
-    //                        ▼          ▼
-    //                ┌──────────────────────────┐
-    //                │            PEM           │ ◄─── 2-pred merge.
-    //                │  pred 0 ← Edge Split A   │      Phis merge
-    //                │  pred 1 ← Edge Split B   │      values from
-    //                └────────────┬─────────────┘      both paths.
-    //                             │
-    //                             ▼
-    //                        ┌──────────┐
-    //                        │ LoopExit │
-    //                        └──────────┘
-    //
-    // Multi-exit note: exits that share the same downstream target SHARE
-    // a PEM. For K exits all going to the same merge target T, the peeler
-    // builds ONE PEM with 2K predecessors and 2K-input phis.
+    /// Peels the first iteration of a loop. For every control transfer leaving
+    /// the loop body (the "exit edge"), the peeler joins the *cloned* (peeled)
+    /// and the *original* iteration's exit-side at a dedicated Peel Exit Merge
+    /// (PEM) block before reaching the original target.
+    ///
+    /// ─────────────────── Before peeling ───────────────────
+    ///
+    ///                ┌─────────────┐
+    ///                │  Preheader  │
+    ///                └──────┬──────┘
+    ///                       │
+    ///                       ▼
+    ///                ┌─────────────┐   ◄────┐
+    ///                │    Header   │        │
+    ///                └──┬───────┬──┘        │
+    ///             body  │       │ exit      │
+    ///                   ▼       ▼           │  backedge
+    ///                ┌──────┐  ┌─────────┐  │
+    ///                │ Body │  │ LoopExit│  │
+    ///                └──┬───┘  └─────────┘  │
+    ///                   │                   │
+    ///                   ▼                   │
+    ///                ┌──────────┐           │
+    ///                │ Backedge ├───────────┘
+    ///                └──────────┘
+    ///
+    /// ─────────────────── After peeling ────────────────────
+    ///
+    /// (The diagram below shows the single-exit case for clarity. For a
+    ///  multi-exit loop, the same per-exit structure repeats independently
+    ///  for each exit edge. See note below.)
+    ///
+    ///          ┌─────────────┐
+    ///          │  Preheader  │
+    ///          └──────┬──────┘
+    ///                 │
+    ///                 ▼
+    ///          ┌─────────────────┐
+    ///          │  Cloned Header  │  (the peeled iteration)
+    ///          └──┬───────────┬──┘
+    ///       body  │           │ exit
+    ///             ▼           ▼
+    ///        ┌────────┐  ┌─────────┐
+    ///        │ Cloned │  │  Edge   │
+    ///        │  Body  │  │ Split A │
+    ///        └────┬───┘  └────┬────┘
+    ///             │           |
+    ///             ▼           |
+    ///        ┌──────────┐     └─────────┐
+    ///        │  Cloned  │               |
+    ///        │ Backedge │               |
+    ///        └────┬─────┘               |
+    ///             │                     |
+    ///             ▼                     |
+    ///  ┌────►┌─────────────┐            |
+    ///  |     │    Header   │   (the original loop;
+    ///  |     └──┬───────┬──┘    runs at most N - 1 more times)
+    ///  |  body  │       │ exit          |
+    ///  |        ▼       ▼               |
+    ///  |      ┌──────┐  ┌─────────┐     |
+    ///  |      │ Body │  │  Edge   │     |
+    ///  |      └──┬───┘  │ Split B │     |
+    ///  | back    │      └────┬────┘     |
+    ///  | edge    ▼           |          |
+    ///  |      ┌──────────┐   |          |
+    ///  └──────┤ Backedge │   |          |
+    ///         └──────────┘   |          |
+    ///                        |          |
+    ///                        ▼          ▼
+    ///                ┌──────────────────────────┐
+    ///                │            PEM           │ ◄─── 2-pred merge.
+    ///                │  pred 0 ← Edge Split A   │      Phis merge
+    ///                │  pred 1 ← Edge Split B   │      values from
+    ///                └────────────┬─────────────┘      both paths.
+    ///                             │
+    ///                             ▼
+    ///                        ┌──────────┐
+    ///                        │ LoopExit │
+    ///                        └──────────┘
+    ///
+    /// Multi-exit note: exits that share the same downstream target SHARE
+    /// a PEM. For K exits all going to the same merge target T, the peeler
+    /// builds ONE PEM with 2K predecessors and 2K-input phis.
     pub unsafe fn PeelLoop(this: *mut Self, loop_: *const MaglevLoopPeeler_LoopInfo) {
         rt::local!(ctx, MaglevLoopPeeler_PeelContext);
         MaglevLoopPeeler_PeelContext::ctor(ctx, loop_, Self::zone(this));
@@ -3212,9 +3238,9 @@ impl MaglevLoopPeeler {
         }
     }
 
-    // Allocate one cloned BB per body block, then clone internal merge-block phis
-    // and non-control nodes. Populates ctx.block_map and ctx.value_map (with header
-    // phis pre-seeded to their pre-header inputs).
+    /// Allocate one cloned BB per body block, then clone internal merge-block phis
+    /// and non-control nodes. Populates ctx.block_map and ctx.value_map (with header
+    /// phis pre-seeded to their pre-header inputs).
     pub unsafe fn CloneBodySubgraph(this: *mut Self, ctx: *mut MaglevLoopPeeler_PeelContext) {
         // Header phis resolve to their pre-header input.
         if BasicBlock::has_phi(MaglevLoopPeeler_LoopInfo::header((*ctx).loop_)) {
@@ -3271,7 +3297,10 @@ impl MaglevLoopPeeler {
                 // kOther or kEdgeSplit: single predecessor.
                 let cloned_block = Zone::internal_New_T_102_41a51::<BasicBlock>(
                     Self::zone(this),
-                    BasicBlock::new(std::ptr::null_mut::<MergePointInterpreterFrameState>(), Self::zone(this)),
+                    BasicBlock::new(
+                        /* state */ std::ptr::null_mut::<MergePointInterpreterFrameState>(),
+                        Self::zone(this),
+                    ),
                 );
                 let pred = BasicBlock::predecessor(block);
                 BasicBlock::set_predecessor(
@@ -3367,32 +3396,34 @@ impl MaglevLoopPeeler {
                 }
                 RegisterClonedNode((*this).graph_, cloned as *mut NodeBase, *node as *const NodeBase);
             }
+            // Control nodes are cloned later, in CloneLoopBodyControl, because a
+            // cloned control node may target blocks/merges not created yet.
         }
     }
 
-    // For each exit edge, allocate edge-split blocks (Branch sources only) and a
-    // single shared PEM. The PEM gets one phi per loop-header phi, with the same
-    // owner: for every exit it merges the loop-entry value (the header phi's
-    // pre-header input, on the peeled path) with the header phi itself (on the
-    // original path). Mirroring the header phis this way lets the downstream rewire
-    // redirect each header-phi use to its PEM phi. All exits target the same no-phi
-    // block (BuildLoopInfo guarantees this). Populates ctx.exit_edge_splits,
-    // ctx.pem and ctx.exit_target.
-    //
-    //                     PEM (Peel Exit Merge) block
-    //             ┌────────────────────────────────────────┐
-    //             │  Predecessors:                         │
-    //             │  [0]: Cloned ES 0 (or Cloned Src 0)    │ ◄── peeled path
-    //             │  [1]: Original ES 0 (or Original Src 0)│ ◄── original path
-    //             │  [2]: Cloned ES 1 (or Cloned Src 1)    │ ◄── peeled path
-    //             │  [3]: Original ES 1 (or Original Src 1)│ ◄── original path
-    //             │  ...                                   │
-    //             ├────────────────────────────────────────┤
-    //             │  Phis (pem_phi):                       │
-    //             │  inputs matching above predecessors:   │
-    //             │  [2*idx]:   loop-entry value (input 0) │
-    //             │  [2*idx+1]: loop phi value             │
-    //             └────────────────────────────────────────┘
+    /// For each exit edge, allocate edge-split blocks (Branch sources only) and a
+    /// single shared PEM. The PEM gets one phi per loop-header phi, with the same
+    /// owner: for every exit it merges the loop-entry value (the header phi's
+    /// pre-header input, on the peeled path) with the header phi itself (on the
+    /// original path). Mirroring the header phis this way lets the downstream rewire
+    /// redirect each header-phi use to its PEM phi. All exits target the same no-phi
+    /// block (BuildLoopInfo guarantees this). Populates ctx.exit_edge_splits,
+    /// ctx.pem and ctx.exit_target.
+    ///
+    ///                     PEM (Peel Exit Merge) block
+    ///             ┌────────────────────────────────────────┐
+    ///             │  Predecessors:                         │
+    ///             │  [0]: Cloned ES 0 (or Cloned Src 0)    │ ◄── peeled path
+    ///             │  [1]: Original ES 0 (or Original Src 0)│ ◄── original path
+    ///             │  [2]: Cloned ES 1 (or Cloned Src 1)    │ ◄── peeled path
+    ///             │  [3]: Original ES 1 (or Original Src 1)│ ◄── original path
+    ///             │  ...                                   │
+    ///             ├────────────────────────────────────────┤
+    ///             │  Phis (pem_phi):                       │
+    ///             │  inputs matching above predecessors:   │
+    ///             │  [2*idx]:   loop-entry value (input 0) │
+    ///             │  [2*idx+1]: loop phi value             │
+    ///             └────────────────────────────────────────┘
     pub unsafe fn BuildPeelExitMerge(this: *mut Self, ctx: *mut MaglevLoopPeeler_PeelContext) {
         // Allocate cloned_es / original_es per exit and classify the original side.
         let mut i: usize = 0;
@@ -3415,7 +3446,10 @@ impl MaglevLoopPeeler {
                 }
                 (*splits).cloned_es = Zone::internal_New_T_102_41a51::<BasicBlock>(
                     Self::zone(this),
-                    BasicBlock::new(std::ptr::null_mut::<MergePointInterpreterFrameState>(), Self::zone(this)),
+                    BasicBlock::new(
+                        /* state */ std::ptr::null_mut::<MergePointInterpreterFrameState>(),
+                        Self::zone(this),
+                    ),
                 );
                 BasicBlock::set_predecessor((*splits).cloned_es, cloned_src);
                 if !(*exit_edge).original_es.is_null() {
@@ -3423,16 +3457,27 @@ impl MaglevLoopPeeler {
                     (*splits).kind = maglev_loop_peeler_original_split_kind::kExisting;
                     (*splits).original_es = (*exit_edge).original_es;
                 } else {
+                    // The Branch's exit-side targets a single-predecessor block (split-edge
+                    // form inserts no kEdgeSplit there). Allocate one, because the post-peel
+                    // PEM is a merge that the original Branch now feeds. (A non-merge target
+                    // has a single predecessor inherently; a merge target must have exactly
+                    // one, else split-edge form would have inserted a kEdgeSplit.)
                     (*splits).kind = maglev_loop_peeler_original_split_kind::kNew;
                     (*splits).original_es = Zone::internal_New_T_102_41a51::<BasicBlock>(
                         Self::zone(this),
-                        BasicBlock::new(std::ptr::null_mut::<MergePointInterpreterFrameState>(), Self::zone(this)),
+                        BasicBlock::new(
+                            /* state */ std::ptr::null_mut::<MergePointInterpreterFrameState>(),
+                            Self::zone(this),
+                        ),
                     );
                     BasicBlock::set_predecessor((*splits).original_es, (*exit_edge).src);
                 }
             }
             i = i.wrapping_add(1);
         }
+        // Initialize the single exit target. BuildLoopInfo guarantees
+        // at least one exit, every exit's target is no-phi, and all share the
+        // same target.
         (*ctx).exit_target =
             (*ZoneVector::<MaglevLoopPeeler_ExitEdge>::op_index_const(&raw const (*(*ctx).loop_).exits, 0)).target;
         // Build the PEM with header-phi-mirror phis.
@@ -3487,6 +3532,8 @@ impl MaglevLoopPeeler {
             let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
             while !begin_1.op_eq(end_1) {
                 let mut phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                // The peeled-path value of a header phi is its pre-header input — exactly
+                // what CloneBodySubgraph seeds into value_map for the header phis.
                 let pem_phi = NodeBase::maglev_New_Zone_ptr_usize_MergePointInterpreterFrameState__57a71(
                     Self::zone(this),
                     2i32.wrapping_mul(exit_edge_count) as usize,
@@ -3513,30 +3560,30 @@ impl MaglevLoopPeeler {
         }
     }
 
-    // Emit Jumps that wire each edge-split into the PEM, and emit the
-    // PEM's outgoing Jump to its target.
-    //
-    //  Peeled (Cloned) iteration       Original iteration
-    //     ┌──────────────┐             ┌──────────────┐
-    //     │  Cloned Src  │             │ Original Src │
-    //     └──────┬───────┘             └──────┬───────┘
-    //            │ (Branch)                   │ (Branch)
-    //            ▼                            ▼
-    //     ┌──────────────┐             ┌──────────────┐
-    //     │  Cloned ES   │             │ Original ES  │
-    //     └──────┬───────┘             └──────┬───────┘
-    //            │                            │
-    //            │ Jump (pred 2*idx)          │ Jump (pred 2*idx + 1)
-    //            └─────────────┐  ┌───────────┘
-    //                          ▼  ▼
-    //                    ┌────────────┐
-    //                    │    PEM     │
-    //                    └─────┬──────┘
-    //                          │ Jump (pred pem_pred_id)
-    //                          ▼
-    //                    ┌────────────┐
-    //                    │Exit Target │
-    //                    └────────────┘
+    /// Emit Jumps that wire each edge-split into the PEM, and emit the
+    /// PEM's outgoing Jump to its target.
+    ///
+    ///  Peeled (Cloned) iteration       Original iteration
+    ///     ┌──────────────┐             ┌──────────────┐
+    ///     │  Cloned Src  │             │ Original Src │
+    ///     └──────┬───────┘             └──────┬───────┘
+    ///            │ (Branch)                   │ (Branch)
+    ///            ▼                            ▼
+    ///     ┌──────────────┐             ┌──────────────┐
+    ///     │  Cloned ES   │             │ Original ES  │
+    ///     └──────┬───────┘             └──────┬───────┘
+    ///            │                            │
+    ///            │ Jump (pred 2*idx)          │ Jump (pred 2*idx + 1)
+    ///            └─────────────┐  ┌───────────┘
+    ///                          ▼  ▼
+    ///                    ┌────────────┐
+    ///                    │    PEM     │
+    ///                    └─────┬──────┘
+    ///                          │ Jump (pred pem_pred_id)
+    ///                          ▼
+    ///                    ┌────────────┐
+    ///                    │Exit Target │
+    ///                    └────────────┘
     pub unsafe fn WireExitControl(this: *mut Self, ctx: *mut MaglevLoopPeeler_PeelContext) {
         let build_jump = MaglevLoopPeeler_WireExitControl_Lambda { this_: this };
         // Wire the per-exit edge-splits into the PEM. Predecessor slots alternate:
@@ -3636,9 +3683,9 @@ impl MaglevLoopPeeler_WireExitControl_Lambda {
 }
 
 impl MaglevLoopPeeler {
-    // Clone the control nodes of all body blocks in the cloned body, and
-    // apply the deferred original-source retargets so that the original
-    // exits now point to original_es / PEM.
+    /// Clone the control nodes of all body blocks in the cloned body, and
+    /// apply the deferred original-source retargets so that the original
+    /// exits now point to original_es / PEM.
     pub unsafe fn CloneLoopBodyControl(this: *mut Self, ctx: *mut MaglevLoopPeeler_PeelContext) {
         let clone_control_and_remap_inputs = MaglevLoopPeeler_CloneLoopBodyControl_Lambda_985 { this_: this, ctx };
         let mut find_exit_target = MaglevLoopPeeler_CloneLoopBodyControl_Lambda_1012 { ctx };
@@ -3968,7 +4015,9 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_1032 {
                 UnconditionalControlNode::set_target(clone_uc, cloned_exit.target);
                 UnconditionalControlNode::set_predecessor_id(clone_uc, cloned_exit.predecessor_id);
             }
-        } else if !NodeBase::Is_TerminalControlNode(control as *const NodeBase) {
+        } else if NodeBase::Is_TerminalControlNode(control as *const NodeBase) {
+            // Terminal control nodes have no successors, nothing to retarget.
+        } else {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
@@ -4013,19 +4062,19 @@ impl MaglevLoopPeeler_CloneLoopBodyControl_Lambda_call_Lambda {
 }
 
 impl MaglevLoopPeeler {
-    // Apply deferred mutations to the original loop's exit control nodes (original
-    // Jumps and Branches) now that all cloned body blocks and their control nodes
-    // have been fully emitted. We must defer these mutations until this point so
-    // that CloneLoopBodyControl reads the original control flow topology instead
-    // of the mutated exit topology.
-    //
-    // Before retargeting:
-    //   Branch case:                 Jump case:
-    //     [Src] ──► [Target]           [Src] ──► [Target] (Jump)
-    //
-    // After retargeting:
-    //   Branch case (with fresh ES):  Jump case (retarget to PEM):
-    //     [Src] ──► [Original ES]      [Src] ──► [PEM] (Jump)
+    /// Apply deferred mutations to the original loop's exit control nodes (original
+    /// Jumps and Branches) now that all cloned body blocks and their control nodes
+    /// have been fully emitted. We must defer these mutations until this point so
+    /// that CloneLoopBodyControl reads the original control flow topology instead
+    /// of the mutated exit topology.
+    ///
+    /// Before retargeting:
+    ///   Branch case:                 Jump case:
+    ///     [Src] ──► [Target]           [Src] ──► [Target] (Jump)
+    ///
+    /// After retargeting:
+    ///   Branch case (with fresh ES):  Jump case (retarget to PEM):
+    ///     [Src] ──► [Original ES]      [Src] ──► [PEM] (Jump)
     pub unsafe fn RetargetOriginalLoopExits(this: *mut Self, ctx: *mut MaglevLoopPeeler_PeelContext) {
         let mut i: usize = 0;
         while i < ZoneVector::<MaglevLoopPeeler_ExitEdge>::size(&raw const (*(*ctx).loop_).exits) {
@@ -4036,6 +4085,7 @@ impl MaglevLoopPeeler {
                     as *const MaglevLoopPeeler_ExitEdgeSplits;
             match (*edge_splits).kind {
                 maglev_loop_peeler_original_split_kind::kNew => {
+                    // Freshly allocated original_es: retarget the Branch's exit-side to it.
                     RetargetControlSuccessors(
                         BasicBlock::control_node((*exit_edge).src),
                         (*exit_edge).target,
@@ -4052,6 +4102,8 @@ impl MaglevLoopPeeler {
                     UnconditionalControlNode::set_target(uc, (*ctx).pem);
                     UnconditionalControlNode::set_predecessor_id(uc, 2i32.wrapping_mul(i as i32).wrapping_add(1));
                     if !(*exit_edge).original_es.is_null() {
+                        // A pre-existing kEdgeSplit left over from a folded Branch is now
+                        // bypassed on both the peeled and original paths.
                         BasicBlock::set_predecessor((*exit_edge).original_es, std::ptr::null_mut::<BasicBlock>());
                         Graph::set_may_have_unreachable_blocks((*this).graph_, true);
                     }
@@ -4067,39 +4119,39 @@ impl MaglevLoopPeeler {
         }
     }
 
-    // Rewire connections from the original loop to the new peeled loop structure:
-    // 1. Connect the cloned backedge block to predecessor slot 0 of the original
-    // loop header.
-    // 2. Funnel all exiting edges to the Peeled Exit Merge (PEM) block at the exit
-    // target.
-    // 3. Retarget the pre-header block's control flow to the cloned loop header.
-    //
-    // Before rewiring:
-    //      ┌─────────────┐
-    //      │  Preheader  │────────┐
-    //      └─────────────┘        │
-    //                             ▼
-    //                      ┌─────────────┐
-    //                      │   Header    │
-    //                      └─────────────┘
-    //
-    // After rewiring:
-    //      ┌─────────────┐
-    //      │  Preheader  │
-    //      └──────┬──────┘
-    //             │
-    //             ▼
-    //      ┌─────────────┐
-    //      │Cloned Header│
-    //      └─────────────┘
-    //            ...
-    //      ┌─────────────┐
-    //      │ Cloned Back │────────┐
-    //      └─────────────┘        │
-    //                             ▼ (slot 0)
-    //                      ┌─────────────┐
-    //                      │   Header    │
-    //                      └─────────────┘
+    /// Rewire connections from the original loop to the new peeled loop structure:
+    /// 1. Connect the cloned backedge block to predecessor slot 0 of the original
+    /// loop header.
+    /// 2. Funnel all exiting edges to the Peeled Exit Merge (PEM) block at the exit
+    /// target.
+    /// 3. Retarget the pre-header block's control flow to the cloned loop header.
+    ///
+    /// Before rewiring:
+    ///      ┌─────────────┐
+    ///      │  Preheader  │────────┐
+    ///      └─────────────┘        │
+    ///                             ▼
+    ///                      ┌─────────────┐
+    ///                      │   Header    │
+    ///                      └─────────────┘
+    ///
+    /// After rewiring:
+    ///      ┌─────────────┐
+    ///      │  Preheader  │
+    ///      └──────┬──────┘
+    ///             │
+    ///             ▼
+    ///      ┌─────────────┐
+    ///      │Cloned Header│
+    ///      └─────────────┘
+    ///            ...
+    ///      ┌─────────────┐
+    ///      │ Cloned Back │────────┐
+    ///      └─────────────┘        │
+    ///                             ▼ (slot 0)
+    ///                      ┌─────────────┐
+    ///                      │   Header    │
+    ///                      └─────────────┘
     pub unsafe fn RewireLoopConnections(this: *mut Self, ctx: *mut MaglevLoopPeeler_PeelContext) {
         let clone_back = *raw_hash_map_9858::op_index_BasicBlock_ptr_6d9a(
             &raw mut (*ctx).block_map.base.base,
@@ -4171,38 +4223,38 @@ impl MaglevLoopPeeler_RewireLoopConnections_Lambda {
 }
 
 impl MaglevLoopPeeler {
-    // Swaps downstream references to the original loop header phis with the
-    // corresponding Peeled Exit Merge (PEM) phis. We skip the original loop
-    // body blocks because they must continue to reference local values. (Cloned
-    // body blocks and the PEM are not yet spliced into the graph, so they are
-    // naturally skipped).
-    //
-    // Before rewiring:
-    //
-    //      [Preheader]           [Backedge]
-    //           │                    │
-    //           ▼                    ▼
-    //     ┌────────────────────────────────┐
-    //     │ Loop Header                    │
-    //     │  old_phi = Phi(pre_val, back) ◄┼─── Used inside loop body and
-    //     └────────────────────────────────┘    downstream.
-    //
-    // After rewiring:
-    //
-    //     ┌────────────────────────────────┐
-    //     │ Loop Header                    │
-    //     │  loop_phi = Phi(cloned, back) ◄┼─── Used only inside loop body
-    //     └────────────────────────────────┘
-    //
-    //     ┌────────────────────────────────────┐
-    //     │ PEM Block                          │
-    //     │  pem_phi = Phi(pre_val, loop_phi) ◄┼─ Merges peeled and loop values
-    //     │  old_phi = Identity(pem_phi)      ◄┼─── Satisfies all downstream
-    //     └────────────────────────────────────┘    uses of old_phi.
-    //
-    // TODO(victorgomes): Investigate whether we might want to change Maglev (or
-    // loop peeling) to use LCSSA, which would avoid downstream uses of loop phis
-    // and body values and eliminate this in-place Identity/KNA rewiring.
+    /// Swaps downstream references to the original loop header phis with the
+    /// corresponding Peeled Exit Merge (PEM) phis. We skip the original loop
+    /// body blocks because they must continue to reference local values. (Cloned
+    /// body blocks and the PEM are not yet spliced into the graph, so they are
+    /// naturally skipped).
+    ///
+    /// Before rewiring:
+    ///
+    ///      [Preheader]           [Backedge]
+    ///           │                    │
+    ///           ▼                    ▼
+    ///     ┌────────────────────────────────┐
+    ///     │ Loop Header                    │
+    ///     │  old_phi = Phi(pre_val, back) ◄┼─── Used inside loop body and
+    ///     └────────────────────────────────┘    downstream.
+    ///
+    /// After rewiring:
+    ///
+    ///     ┌────────────────────────────────┐
+    ///     │ Loop Header                    │
+    ///     │  loop_phi = Phi(cloned, back) ◄┼─── Used only inside loop body
+    ///     └────────────────────────────────┘
+    ///
+    ///     ┌────────────────────────────────────┐
+    ///     │ PEM Block                          │
+    ///     │  pem_phi = Phi(pre_val, loop_phi) ◄┼─ Merges peeled and loop values
+    ///     │  old_phi = Identity(pem_phi)      ◄┼─── Satisfies all downstream
+    ///     └────────────────────────────────────┘    uses of old_phi.
+    ///
+    /// TODO(victorgomes): Investigate whether we might want to change Maglev (or
+    /// loop peeling) to use LCSSA, which would avoid downstream uses of loop phis
+    /// and body values and eliminate this in-place Identity/KNA rewiring.
     pub unsafe fn RewireDownstreamPhiRefs(this: *mut Self, ctx: *mut MaglevLoopPeeler_PeelContext) {
         if raw_hash_set_20a8::empty(&raw const (*ctx).header_phi_to_pem_phi.base.base.base) {
             return;
@@ -4364,9 +4416,9 @@ pub struct MaglevLoopPeeler_RewireDownstreamPhiRefs_PhiRewire {
     pub loop_phi: *mut Phi,
 }
 
-// After peeling, the loop header's only predecessors are the peeled back-edge
-// (slot 0) and the original back-edge (slot 1). Every loop phi therefore has
-// two inputs after peeling.
+/// After peeling, the loop header's only predecessors are the peeled back-edge
+/// (slot 0) and the original back-edge (slot 1). Every loop phi therefore has
+/// two inputs after peeling.
 pub const MaglevLoopPeeler_RewireDownstreamPhiRefs_kPhiInputCount: i32 = 2;
 
 #[repr(C)]
@@ -4413,11 +4465,11 @@ impl MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1329 {
 }
 
 impl MaglevLoopPeeler {
-    // Before peeling, any path exiting an inner loop had to enter its body first.
-    // After peeling, the cloned first iteration can exit straight to the PEM
-    // without entering the remaining loop body, so non-header values defined in
-    // that body no longer dominate code after the loop. Remove them from other
-    // loops' saved backedge KNAs.
+    /// Before peeling, any path exiting an inner loop had to enter its body first.
+    /// After peeling, the cloned first iteration can exit straight to the PEM
+    /// without entering the remaining loop body, so non-header values defined in
+    /// that body no longer dominate code after the loop. Remove them from other
+    /// loops' saved backedge KNAs.
     pub unsafe fn RemovePeeledBodyValuesFromBackedgeKNAs(this: *mut Self) {
         if raw_hash_set_b329::empty(&raw const (*this).peeled_body_values_.base.base.base)
             || ZoneVector::<*mut BasicBlock>::size(&raw const (*this).loop_headers_) <= 1
@@ -4478,10 +4530,10 @@ impl MaglevLoopPeeler_RemovePeeledBodyValuesFromBackedgeKNAs_Lambda {
 }
 
 impl MaglevLoopPeeler {
-    // Splice cloned body / edge-splits / PEM into graph_->blocks().
-    // Cloned body and cloned_es blocks go immediately before the original
-    // loop header. Freshly-allocated original_es and the PEM go before the
-    // exit's target.
+    /// Splice cloned body / edge-splits / PEM into graph_->blocks().
+    /// Cloned body and cloned_es blocks go immediately before the original
+    /// loop header. Freshly-allocated original_es and the PEM go before the
+    /// exit's target.
     pub unsafe fn SplicePeeledBlocks(this: *mut Self, ctx: *mut MaglevLoopPeeler_PeelContext) {
         let mut new_blocks_before_header = ZoneVector::<*mut BasicBlock>::new(Self::zone(this));
         ZoneVector::<*mut BasicBlock>::internal_reserve_usize_5e1d3(
@@ -4662,7 +4714,7 @@ impl MaglevLoopPeeler {
     }
 }
 
-// Performs non-eager loop peeling on a fully built Maglev graph.
+/// Performs non-eager loop peeling on a fully built Maglev graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevLoopPeeler {
@@ -4703,9 +4755,13 @@ impl MaglevLoopPeeler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevLoopPeeler_ExitEdge {
+    /// Exiting block inside the loop.
     pub src: *mut BasicBlock,
+    /// Downstream block outside the loop.
     pub target: *mut BasicBlock,
+    /// -1 if single predecessor.
     pub predecessor_id: i32,
+    /// Original edge split if any.
     pub original_es: *mut BasicBlock,
 }
 
@@ -4724,10 +4780,15 @@ impl MaglevLoopPeeler_ExitEdge {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevLoopPeeler_LoopInfo {
+    /// Header's forward predecessor.
     pub preheader: *mut BasicBlock,
     pub body: ZoneVector<*mut BasicBlock>,
+    /// For O(1) lookup.
     pub body_set: ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq,
+    /// Non-header-phi values defined in body.
     pub body_values: ZoneAbslFlatHashSet_ValueNode_ptr_Hash_Eq,
+    /// One entry per exit edge from a body
+    /// block to a block outside the body
     pub exits: ZoneVector<MaglevLoopPeeler_ExitEdge>,
 }
 
@@ -4752,7 +4813,6 @@ impl MaglevLoopPeeler_LoopInfo {
         ZoneAbslFlatHashSet_BasicBlock_ptr_Hash_Eq::internal_dtor_62a40(&raw mut (*this).body_set);
     }
 
-    // block to a block outside the body
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         (*this).preheader = std::ptr::null_mut::<BasicBlock>();
@@ -4781,18 +4841,27 @@ impl MaglevLoopPeeler_LoopInfo {
     }
 }
 
-// How the original (non-peeled) side of an exit edge reaches the PEM.
+/// How the original (non-peeled) side of an exit edge reaches the PEM.
 pub type MaglevLoopPeeler_OriginalSplitKind = i32;
 pub mod maglev_loop_peeler_original_split_kind {
+    /// Jump source: no edge split. The original Jump is retargeted straight to
+    /// the PEM; cloned_es and original_es stay null.
     pub const kNone: i32 = 0;
+    /// Branch source with a pre-existing kEdgeSplit on the exit edge, absorbed
+    /// as original_es. Its Jump is retargeted to the PEM.
     pub const kExisting: i32 = 1;
+    /// Branch source whose exit-side targets a single-predecessor block (no
+    /// kEdgeSplit in split-edge form). A fresh original_es is allocated, because
+    /// the post-peel PEM is a merge that the original Branch now feeds.
     pub const kNew: i32 = 2;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevLoopPeeler_ExitEdgeSplits {
+    /// Cloned Edge Split Block.
     pub cloned_es: *mut BasicBlock,
+    /// Original Edge Split Block (if any).
     pub original_es: *mut BasicBlock,
     pub kind: MaglevLoopPeeler_OriginalSplitKind,
 }
@@ -4808,7 +4877,7 @@ impl MaglevLoopPeeler_ExitEdgeSplits {
     }
 }
 
-// Shared state threaded through the per-phase helpers.
+/// Shared state threaded through the per-phase helpers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevLoopPeeler_PeelContext {
@@ -4816,15 +4885,15 @@ pub struct MaglevLoopPeeler_PeelContext {
     pub block_map: ZoneAbslFlatHashMap_BasicBlock_ptr_1757,
     pub value_map: ZoneAbslFlatHashMap_ValueNode_ptr_dbe6,
     pub exit_edge_splits: ZoneVector<MaglevLoopPeeler_ExitEdgeSplits>,
-    // Flattened Peel-Exit-Merge (PEM) state.
+    /// Flattened Peel-Exit-Merge (PEM) state.
     pub pem: *mut BasicBlock,
     pub exit_target: *mut BasicBlock,
     pub header_phi_to_pem_phi: ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq,
-    // Predecessor slot the PEM occupies in the (merge) exit target's state:
-    // the lowest of the original exit edges' predecessor ids. After
-    // RewireLoopConnections anchors the PEM there and removes the other exit
-    // slots, this is the slot the PEM->target Jump uses. 0 for non-merge
-    // targets.
+    /// Predecessor slot the PEM occupies in the (merge) exit target's state:
+    /// the lowest of the original exit edges' predecessor ids. After
+    /// RewireLoopConnections anchors the PEM there and removes the other exit
+    /// slots, this is the slot the PEM->target Jump uses. 0 for non-merge
+    /// targets.
     pub pem_pred_id: i32,
 }
 

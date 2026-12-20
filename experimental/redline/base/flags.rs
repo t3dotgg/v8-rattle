@@ -18,6 +18,8 @@ use crate::lib::set::set_string_less;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
+/// Parses an integer with an optional size suffix (k, m, g). Returns false
+/// on malformed input.
 pub unsafe fn ParseInt64(text: basic_string_view<i8, char_traits_i8>, out: *mut isize) -> bool {
     if text.empty() {
         return false;
@@ -51,7 +53,7 @@ pub unsafe fn ParseInt64(text: basic_string_view<i8, char_traits_i8>, out: *mut 
 }
 
 impl Flags {
-    // static
+    /// Parses argv[start_index..argc).
     pub unsafe fn Parse(ret: *mut Self, argc: i32, argv: *const *const i8, start_index: i32) {
         Self::ctor(ret);
         let _flags = rt::guard(ret);
@@ -59,7 +61,7 @@ impl Flags {
         for i in start_index..argc {
             let mut arg = basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*argv.offset(i as isize));
             if only_positional || !arg.__Cr_starts_with_i8_ptr_const_e23b3(c"--".as_ptr()) {
-                vector_string::emplace_back_string_view_ref_1088(&raw mut (*ret).positional_, &raw mut arg);
+                vector_string::emplace_back_string_view_ref_1091(&raw mut (*ret).positional_, &raw mut arg);
                 continue;
             }
             if op_eq_i8_char_traits_i8_1(
@@ -320,6 +322,7 @@ impl Flags {
         }
     }
 
+    /// Splits a flag value on `separator`, dropping empty pieces.
     pub unsafe fn GetList(
         ret: *mut vector_string,
         this: *const Self,
@@ -353,6 +356,7 @@ impl Flags {
         core::mem::forget(_result);
     }
 
+    /// Flags that were given but never queried through one of the getters.
     pub unsafe fn UnusedFlags(ret: *mut vector_string, this: *const Self) {
         *ret = vector_string::new();
         let _unused = rt::guard(ret);
@@ -376,6 +380,7 @@ impl Flags {
         core::mem::forget(_unused);
     }
 
+    /// Human readable rendering of all flags (for logs and event files).
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
         string::ctor(ret);
         let _result = rt::guard(ret);
@@ -409,12 +414,12 @@ impl Flags {
     }
 }
 
-// A deliberately small command line parser. Every redline command accepts
-// flags of the form "--name=value", "--name" (boolean true) and "--no-name"
-// (boolean false). Everything else is a positional argument. "--" ends flag
-// parsing. Flags are recorded as strings and converted on access, so a
-// command can report unknown flags via UnusedFlags() after it has queried
-// everything it understands.
+/// A deliberately small command line parser. Every redline command accepts
+/// flags of the form "--name=value", "--name" (boolean true) and "--no-name"
+/// (boolean false). Everything else is a positional argument. "--" ends flag
+/// parsing. Flags are recorded as strings and converted on access, so a
+/// command can report unknown flags via UnusedFlags() after it has queried
+/// everything it understands.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Flags {

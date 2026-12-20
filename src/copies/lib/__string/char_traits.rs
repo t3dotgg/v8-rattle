@@ -19,7 +19,9 @@ impl __char_traits_base<u16, u16> {
     pub unsafe fn lt(__lhs: u16, __rhs: u16) -> bool { __lhs < __rhs }
 }
 
-// __str_find
+// helper fns for basic_string and string_view
+
+/// __str_find
 #[inline]
 pub unsafe fn __str_find_i8_usize_d1d0(__p: *const i8, __sz: usize, __c: i8, __pos: usize) -> usize {
     if __pos > __sz {
@@ -137,6 +139,7 @@ pub unsafe fn __str_find_i8_usize_26d2(__p: *const i8, __sz: usize, __s: *const 
     if __pos > __sz {
         return usize::MAX;
     }
+    // There is nothing to search, just return __pos.
     if __n == 0 {
         return __pos;
     }
@@ -158,6 +161,7 @@ pub unsafe fn __str_find_u16_usize_8b8f(
     if __pos > __sz {
         return usize::MAX;
     }
+    // There is nothing to search, just return __pos.
     if __n == 0 {
         return __pos;
     }
@@ -167,6 +171,8 @@ pub unsafe fn __str_find_u16_usize_8b8f(
     }
     rt::ptr_diff(r, __p) as usize
 }
+
+// __str_rfind
 
 #[inline]
 pub unsafe fn __str_rfind_i8_usize_4210(__p: *const i8, __sz: usize, __c: i8, mut __pos: usize) -> usize {

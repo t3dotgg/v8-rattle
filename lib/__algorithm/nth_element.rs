@@ -35,6 +35,7 @@ pub unsafe fn __nth_element_find_guard___less_ref___wrap_iter_f64_ptr(
             return false;
         }
         if (*__comp).call_f64_f64(*(*__j).op_deref(), *__m.op_deref()) {
+            // found guard for downward moving __j, now use unguarded partition
             return true;
         }
     }
@@ -93,6 +94,7 @@ pub unsafe fn __nth_element_d5da(
         // j points beyond range to be tested, *__lm1 is known to be <= *__m
         // The search going up is known to be guarded but the search coming down isn't.
         // Prime the downward search with a guard.
+        // if *__first == *__m
         if !(*__comp).call_f64_f64(*i.op_deref(), *m_2.op_deref()) {
             // *__first == *__m, *__first doesn't go in first part
             if __nth_element_find_guard___less_ref___wrap_iter_f64_ptr(&raw mut i, &raw mut j, m_2, __comp) {
@@ -101,13 +103,15 @@ pub unsafe fn __nth_element_d5da(
             } else {
                 // *__first == *__m, *__m <= all other elements
                 // Partition instead into [__first, __i) == *__first and *__first < [__i, __last)
-                __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i);
+                __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i); // __first + 1
                 j = __last;
                 let p_3 = __first.op_deref() as *const f64;
                 let p_4 = (*__wrap_iter::<*mut f64>::__Cr_op_dec_62b7f(&raw mut j)).op_deref() as *const f64;
                 if !(*__comp).call_f64_f64(*p_3, *p_4) {
+                    // we need a guard if *__first == *(__last-1)
                     loop {
                         if __Cr_op_eq_T_T_bc68b::<f64>(i, j) {
+                            // [__first, __last) all equivalent elements
                             return;
                         } else if (*__comp).call_f64_f64(*__first.op_deref(), *i.op_deref()) {
                             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_0f5dd::<f64>(i, j);
@@ -210,8 +214,7 @@ pub unsafe fn __nth_element_d5da(
                 m_2 = __first;
                 j = m_2;
                 loop {
-                    let p_5 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut j) as *const __wrap_iter<*mut f64>;
-                    if __Cr_op_eq_T_T_bc68b::<f64>(*p_5, i) {
+                    if __Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut j), i) {
                         // [__first, __i) sorted
                         return;
                     }
@@ -226,8 +229,7 @@ pub unsafe fn __nth_element_d5da(
                 m_2 = i;
                 j = m_2;
                 loop {
-                    let p_7 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut j) as *const __wrap_iter<*mut f64>;
-                    if __Cr_op_eq_T_T_bc68b::<f64>(*p_7, __last) {
+                    if __Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut j), __last) {
                         // [__i, __last) sorted
                         return;
                     }

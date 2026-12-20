@@ -158,7 +158,7 @@ pub type MoveMode = u32;
 pub const kParallelMoves: MoveMode = 0;
 pub const kSequentialMoves: MoveMode = 1;
 
-// Whether the layout before and after the moves must be the same.
+/// Whether the layout before and after the moves must be the same.
 pub type LayoutMode = u32;
 pub const kPreserveLayout: LayoutMode = 0;
 pub const kChangeLayout: LayoutMode = 1;
@@ -181,31 +181,31 @@ pub unsafe fn GetSlotSizeInBytes(rep: MachineRepresentation) -> i32 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Build the `setup` function. It takes a code object and a FixedArray as
-// parameters and calls the former while passing it each element of the array as
-// arguments:
-// ~~~
-// FixedArray setup(CodeObject* test, FixedArray state_in) {
-//   FixedArray state_out = AllocateZeroedFixedArray(state_in.length());
-//   // `test` will tail-call to its first parameter which will be `teardown`.
-//   return test(teardown, state_out, state_in[0], state_in[1],
-//               state_in[2], ...);
-// }
-// ~~~
-//
-// This function needs to convert each element of the FixedArray to raw unboxed
-// values to pass to the `test` function. The array will have been created using
-// `GenerateInitialState()` and needs to be converted in the following way:
-//
-// | Parameter type | FixedArray element  | Conversion                         |
-// |----------------+---------------------+------------------------------------|
-// | kTagged        | Smi                 | None.                              |
-// | kFloat32       | HeapNumber          | Load value and convert to Float32. |
-// | kFloat64       | HeapNumber          | Load value.                        |
-// | kSimd128       | FixedArray<Smi>[4]  | Untag each Smi and write the       |
-// |                |                     | results into lanes of a new        |
-// |                |                     | 128-bit vector.                    |
-//
+/// Build the `setup` function. It takes a code object and a FixedArray as
+/// parameters and calls the former while passing it each element of the array as
+/// arguments:
+/// ~~~
+/// FixedArray setup(CodeObject* test, FixedArray state_in) {
+///   FixedArray state_out = AllocateZeroedFixedArray(state_in.length());
+///   // `test` will tail-call to its first parameter which will be `teardown`.
+///   return test(teardown, state_out, state_in[0], state_in[1],
+///               state_in[2], ...);
+/// }
+/// ~~~
+///
+/// This function needs to convert each element of the FixedArray to raw unboxed
+/// values to pass to the `test` function. The array will have been created using
+/// `GenerateInitialState()` and needs to be converted in the following way:
+///
+/// | Parameter type | FixedArray element  | Conversion                         |
+/// |----------------+---------------------+------------------------------------|
+/// | kTagged        | Smi                 | None.                              |
+/// | kFloat32       | HeapNumber          | Load value and convert to Float32. |
+/// | kFloat64       | HeapNumber          | Load value.                        |
+/// | kSimd128       | FixedArray<Smi>[4]  | Untag each Smi and write the       |
+/// |                |                     | results into lanes of a new        |
+/// |                |                     | 128-bit vector.                    |
+///
 pub unsafe fn BuildSetupFunction(
     isolate: *mut Isolate,
     test_call_descriptor: *mut CallDescriptor,
@@ -310,6 +310,7 @@ pub unsafe fn BuildSetupFunction(
         .to_Node_ptr();
         // Unbox all elements before passing them as arguments.
         match (*vector_AllocatedOperand::op_index(parameters, i as usize)).base.representation() {
+            // Tagged parameters are Smis, they do not need unboxing.
             machine_representation::kTagged => {}
             machine_representation::kFloat32 => {
                 element = CodeAssembler::TruncateFloat64ToFloat32(
@@ -392,48 +393,49 @@ pub unsafe fn BuildSetupFunction(
     DirectHandle::<Code>::internal_new_T_674_f08ef(CodeAssemblerTester::GenerateCodeCloseAndEscape(tester))
 }
 
-// Build the `teardown` function. It takes a FixedArray as argument, fills it
-// with the rest of its parameters and returns it. The parameters need to be
-// consistent with `parameters`.
-// ~~~
-// FixedArray teardown(CodeObject* /* unused  */, FixedArray result,
-//                     // Tagged registers.
-//                     Object r0, Object r1, ...,
-//                     // FP registers.
-//                     Float32 s0, Float64 d1, ...,
-//                     // Mixed stack slots.
-//                     Float64 mem0, Object mem1, Float32 mem2, ...) {
-//   result[0] = r0;
-//   result[1] = r1;
-//   ...
-//   result[..] = s0;
-//   ...
-//   result[..] = mem0;
-//   ...
-//   return result;
-// }
-// ~~~
-//
-// This function needs to convert its parameters into values fit for a
-// FixedArray, essentially reverting what the `setup` function did:
-//
-// | Parameter type | Parameter value   | Conversion                           |
-// |----------------+-------------------+--------------------------------------|
-// | kTagged        | Smi or HeapNumber | None.                                |
-// | kFloat32       | Raw Float32       | Convert to Float64.                  |
-// | kFloat64       | Raw Float64       | None.                                |
-// | kSimd128       | Raw Simd128       | Split into 4 Word32 values and tag   |
-// |                |                   | them.                                |
-//
-// Note that it is possible for a `kTagged` value to go from a Smi to a
-// HeapNumber. This is because `AssembleMove` will allocate a new HeapNumber if
-// it is asked to move a FP constant to a tagged register or slot.
-//
-// Finally, it is important that this function does not call `RecordWrite` which
-// is why "setup" is in charge of all allocations and we are using
-// UNSAFE_SKIP_WRITE_BARRIER. The reason for this is that `RecordWrite` may
-// clobber the top 64 bits of Simd128 registers. This is the case on x64, ia32
-// and Arm64 for example.
+/// Forward declaration.
+/// Build the `teardown` function. It takes a FixedArray as argument, fills it
+/// with the rest of its parameters and returns it. The parameters need to be
+/// consistent with `parameters`.
+/// ~~~
+/// FixedArray teardown(CodeObject* /* unused  */, FixedArray result,
+///                     // Tagged registers.
+///                     Object r0, Object r1, ...,
+///                     // FP registers.
+///                     Float32 s0, Float64 d1, ...,
+///                     // Mixed stack slots.
+///                     Float64 mem0, Object mem1, Float32 mem2, ...) {
+///   result[0] = r0;
+///   result[1] = r1;
+///   ...
+///   result[..] = s0;
+///   ...
+///   result[..] = mem0;
+///   ...
+///   return result;
+/// }
+/// ~~~
+///
+/// This function needs to convert its parameters into values fit for a
+/// FixedArray, essentially reverting what the `setup` function did:
+///
+/// | Parameter type | Parameter value   | Conversion                           |
+/// |----------------+-------------------+--------------------------------------|
+/// | kTagged        | Smi or HeapNumber | None.                                |
+/// | kFloat32       | Raw Float32       | Convert to Float64.                  |
+/// | kFloat64       | Raw Float64       | None.                                |
+/// | kSimd128       | Raw Simd128       | Split into 4 Word32 values and tag   |
+/// |                |                   | them.                                |
+///
+/// Note that it is possible for a `kTagged` value to go from a Smi to a
+/// HeapNumber. This is because `AssembleMove` will allocate a new HeapNumber if
+/// it is asked to move a FP constant to a tagged register or slot.
+///
+/// Finally, it is important that this function does not call `RecordWrite` which
+/// is why "setup" is in charge of all allocations and we are using
+/// UNSAFE_SKIP_WRITE_BARRIER. The reason for this is that `RecordWrite` may
+/// clobber the top 64 bits of Simd128 registers. This is the case on x64, ia32
+/// and Arm64 for example.
 pub unsafe fn BuildTeardownFunction(
     isolate: *mut Isolate,
     call_descriptor: *mut CallDescriptor,
@@ -470,6 +472,7 @@ pub unsafe fn BuildTeardownFunction(
                     check_bounds::kAlways,
                 );
             }
+            // Box FP values into HeapNumbers.
             machine_representation::kFloat32 | machine_representation::kFloat64 => {
                 if on_1 == machine_representation::kFloat32 {
                     param = RawMachineAssembler::ChangeFloat32ToFloat64(
@@ -534,8 +537,8 @@ pub unsafe fn BuildTeardownFunction(
     CodeAssemblerTester::GenerateCodeCloseAndEscape(tester)
 }
 
-// Print the content of `value`, representing the register or stack slot
-// described by `operand`.
+/// Print the content of `value`, representing the register or stack slot
+/// described by `operand`.
 pub unsafe fn PrintStateValue(
     os: *mut ostream,
     isolate: *mut Isolate,
@@ -599,6 +602,74 @@ pub unsafe fn PrintStateValue(
 
 pub unsafe fn TestSimd128Moves() -> bool { CpuFeatures::SupportsSimd128() }
 
+// Representation of a test environment. It describes a set of registers, stack
+// slots and constants available to the CodeGeneratorTester to perform moves
+// with. It has the ability to randomly generate lists of moves and run the code
+// generated by the CodeGeneratorTester.
+//
+// The following representations are tested:
+//   - kTagged
+//   - kFloat32
+//   - kFloat64
+//   - kSimd128 (if supported)
+// There is no need to test using Word32 or Word64 as they are the same as
+// Tagged as far as the code generator is concerned.
+//
+// Testing the generated code is achieved by wrapping it around `setup` and
+// `teardown` functions, written using the CodeStubAssembler. The key idea here
+// is that `teardown` and the generated code share the same custom
+// CallDescriptor. This descriptor assigns parameters to either registers or
+// stack slot of a given representation and therefore essentially describes the
+// environment.
+//
+// What happens is the following:
+//
+//   - The `setup` function receives a FixedArray as the initial state. It
+//     unpacks it and passes each element as arguments to the generated code
+//     `test`. We also pass the `teardown` function as a first argument as well
+//     as a newly allocated FixedArray as a second argument which will hold the
+//     final results. Thanks to the custom CallDescriptor, registers and stack
+//     slots get initialised according to the content of the initial FixedArray.
+//
+//   - The `test` function performs the list of moves on its parameters and
+//     eventually tail-calls to its first parameter, which is the `teardown`
+//     function.
+//
+//   - The `teardown` function receives the final results as a FixedArray, fills
+//     it with the rest of its arguments and returns it. Thanks to the
+//     tail-call, this is as if the `setup` function called `teardown` directly,
+//     except now moves were performed!
+//
+// .----------------setup--------------------------.
+// | Take a FixedArray as parameters with          |
+// | all the initial values of registers           |
+// | and stack slots.                              | <- CodeStubAssembler
+// |                                               |
+// | Allocate a new FixedArray `result` with       |
+// | initial values.                               |
+// |                                               |
+// | Call test(teardown, result, state[0],         |
+// |           state[1], state[2], ...);           |
+// '-----------------------------------------------'
+//   |
+//   V
+// .----------------test-------------------------------.
+// | - Move(param3, param42);                          |
+// | - Swap(param64, param4);                          |
+// | - Move(param2, param6);                           | <- CodeGeneratorTester
+// | ...                                               |
+// |                                                   |
+// | // "teardown" is the first parameter as well as   |
+// | // the callee.                                    |
+// | TailCall teardown(teardown, result, param2, ...); |
+// '---------------------------------------------------'
+//   |
+//   V
+// .----------------teardown---------------------------.
+// | Fill in the incoming `result` FixedArray with all |
+// | parameters and return it.                         | <- CodeStubAssembler
+// '---------------------------------------------------'
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestEnvironment {
@@ -607,14 +678,14 @@ pub struct TestEnvironment {
     pub blocks_: ZoneVector<*mut InstructionBlock>,
     pub instructions_: InstructionSequence,
     pub rng_: *mut RandomNumberGenerator,
-    // The layout describes the type of each element in the environment, in order.
+    /// The layout describes the type of each element in the environment, in order.
     pub layout_mode_: LayoutMode,
     pub setup_layout_: vector_AllocatedOperand,
     pub teardown_layout_: vector_AllocatedOperand,
     pub test_descriptor_: *mut CallDescriptor,
     pub teardown_descriptor_: *mut CallDescriptor,
-    // Allocated constants, registers and stack slots that we can generate moves
-    // with. Each per compatible representation.
+    /// Allocated constants, registers and stack slots that we can generate moves
+    /// with. Each per compatible representation.
     pub supported_reps_: vector_JsType,
     pub allocated_constants_: map_f970,
     pub allocated_registers_: map_5536,
@@ -657,8 +728,8 @@ impl TestEnvironment {
 pub static TestEnvironment_kSimd128SlotCount_: rt::Const<i32> = rt::Const::new(TestEnvironment::kSimd128SlotCount);
 
 impl TestEnvironment {
-    // TODO(all): Test all types of constants (e.g. ExternalReference and
-    // HeapObject).
+    /// TODO(all): Test all types of constants (e.g. ExternalReference and
+    /// HeapObject).
     pub const kSmiConstantCount: i32 = 4;
 
     pub const kFloatConstantCount: i32 = 4;
@@ -752,6 +823,13 @@ impl TestEnvironment {
                 );
             }
         }
+        // Initialise registers.
+
+        // Make sure that the target has enough general purpose registers to
+        // generate a call to a CodeObject using this descriptor. We have reserved
+        // kReturnRegister0 as the first parameter, and the call will need a
+        // register to hold the CodeObject address. So the maximum number of
+        // registers left to test with is the number of available registers minus 2.
         Self::GenerateLayout(
             this,
             &raw mut (*this).setup_layout_,
@@ -770,6 +848,8 @@ impl TestEnvironment {
             (*this).teardown_descriptor_ =
                 Self::MakeCallDescriptor(this, SignatureBuilder_8166::Get(&raw const teardown_signature));
         }
+        // Else, we just reuse the layout and signature of the setup function for
+        // the teardown function since they are the same.
     }
 
     #[inline]
@@ -932,6 +1012,8 @@ impl TestEnvironment {
             }
             i = i.wrapping_add(2);
         }
+        // Initialise random constants.
+
         // While constants do not know about Smis, we need to be able to
         // differentiate between a pointer to a HeapNumber and an integer. For this
         // reason, we make sure all integers are Smis, including constants.
@@ -974,6 +1056,15 @@ impl TestEnvironment {
     #[inline]
     pub unsafe fn MakeCallDescriptor(this: *mut Self, sig: *mut Signature<LinkageLocation>) -> *mut CallDescriptor {
         let kTotalStackParameterCount = (*this).stack_slot_count_.wrapping_add(1);
+        // kind
+        // tag
+        // target MachineType
+        // target location
+        // location_sig
+        // stack_parameter_count
+        // callee-saved registers
+        // callee-saved fp
+        // flags
         Zone::New_CallDescriptor(
             Self::main_zone(this),
             CallDescriptor::kCallCodeObject,
@@ -982,7 +1073,7 @@ impl TestEnvironment {
             LinkageLocation::ForAnyRegister(MachineType::AnyTagged()),
             sig,
             kTotalStackParameterCount as usize,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             kNoCalleeSaved,
             kNoCalleeSavedFp,
             Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
@@ -1001,8 +1092,8 @@ impl TestEnvironment {
         virtual_register
     }
 
-    // Register a constant referenced by `virtual_register` as compatible with
-    // `rep`.
+    /// Register a constant referenced by `virtual_register` as compatible with
+    /// `rep`.
     #[inline]
     pub unsafe fn AddConstant(this: *mut Self, mut rep: MachineRepresentation, virtual_register: i32) {
         let entry =
@@ -1031,12 +1122,17 @@ impl TestEnvironment {
                 );
             }
         } else {
-            vector_ConstantOperand::__Cr_emplace_back_i32_ref_i32_ref_1088_890c4(
+            vector_ConstantOperand::__Cr_emplace_back_i32_ref_i32_ref_1091_890c4(
                 &raw mut (*__map_iterator::<__tree_iterator_35ef>::__Cr_op_arrow_const_f7497(&raw const entry)).second,
                 virtual_register,
             );
         }
     }
+
+    // Register a new register or stack slot as compatible with `rep`. As opposed
+    // to constants, registers and stack slots are written to on `setup` and read
+    // from on `teardown`. Therefore they are part of the environment's layout,
+    // and are parameters of the `test` function.
 
     #[inline]
     pub unsafe fn AddRegister(
@@ -1128,9 +1224,9 @@ impl TestEnvironment {
         }
     }
 
-    // Generate a random initial state to test moves against. A "state" is a
-    // packed FixedArray with Smis and HeapNumbers, according to the layout of the
-    // environment.
+    /// Generate a random initial state to test moves against. A "state" is a
+    /// packed FixedArray with Smis and HeapNumbers, according to the layout of the
+    /// environment.
     #[inline]
     pub unsafe fn GenerateInitialState(this: *mut Self) -> Handle<FixedArray> {
         let state = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
@@ -1215,8 +1311,8 @@ impl TestEnvironment {
         state
     }
 
-    // Run the code generated by a CodeGeneratorTester against `state_in` and
-    // return a new resulting state.
+    /// Run the code generated by a CodeGeneratorTester against `state_in` and
+    /// return a new resulting state.
     #[inline]
     pub unsafe fn Run(this: *mut Self, test: Handle<Code>, state_in: Handle<FixedArray>) -> DirectHandle<FixedArray> {
         let state_out = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
@@ -1284,8 +1380,8 @@ impl TestEnvironment {
         if (*this).layout_mode_ == kPreserveLayout { (*this).test_descriptor_ } else { (*this).teardown_descriptor_ }
     }
 
-    // For a given operand representing either a register or a stack slot, return
-    // what position it should live in inside a FixedArray state.
+    /// For a given operand representing either a register or a stack slot, return
+    /// what position it should live in inside a FixedArray state.
     #[inline]
     pub unsafe fn OperandToStatePosition(
         this: *const Self,
@@ -1365,8 +1461,8 @@ impl TestEnvironment {
         }
     }
 
-    // Perform the given list of sequential moves on `state_in` and return a newly
-    // allocated state with the results.
+    /// Perform the given list of sequential moves on `state_in` and return a newly
+    /// allocated state with the results.
     #[inline]
     pub unsafe fn SimulateSequentialMoves(
         this: *mut Self,
@@ -1416,8 +1512,8 @@ impl TestEnvironment {
         state_out
     }
 
-    // Perform the given list of parallel moves on `state_in` and return a newly
-    // allocated state with the results.
+    /// Perform the given list of parallel moves on `state_in` and return a newly
+    /// allocated state with the results.
     #[inline]
     pub unsafe fn SimulateParallelMoves(
         this: *mut Self,
@@ -1479,8 +1575,8 @@ impl TestEnvironment {
         state_out
     }
 
-    // Perform the given list of swaps on `state_in` and return a newly allocated
-    // state with the results.
+    /// Perform the given list of swaps on `state_in` and return a newly allocated
+    /// state with the results.
     #[inline]
     pub unsafe fn SimulateSwaps(
         this: *mut Self,
@@ -1557,7 +1653,7 @@ impl TestEnvironment {
         state_out
     }
 
-    // Compare the given state with a reference.
+    /// Compare the given state with a reference.
     #[inline]
     pub unsafe fn CheckState(this: *mut Self, actual: DirectHandle<FixedArray>, expected: DirectHandle<FixedArray>) {
         let mut i: i32 = 0;
@@ -1675,10 +1771,12 @@ impl TestEnvironment {
 pub type TestEnvironment_OperandConstraint = u32;
 impl TestEnvironment {
     pub const kNone: TestEnvironment_OperandConstraint = 0;
+    /// Restrict operands to non-constants. This is useful when generating a
+    /// destination.
     pub const kCannotBeConstant: TestEnvironment_OperandConstraint = 1;
 
-    // Generate sequential moves at random. Note that they may not be compatible
-    // between each other as this doesn't matter to the code generator.
+    /// Generate sequential moves at random. Note that they may not be compatible
+    /// between each other as this doesn't matter to the code generator.
     #[inline]
     pub unsafe fn GenerateRandomMoves(this: *mut Self, size: i32, move_mode: MoveMode) -> *mut ParallelMove {
         let parallel_move = Zone::internal_New_T_102_41a51::<ParallelMove>(
@@ -1689,8 +1787,8 @@ impl TestEnvironment {
         while i < size {
             let rep = Self::CreateRandomMachineRepresentation(this);
             let source = Self::CreateRandomOperand(this, Self::kNone, rep, kInput);
-            let a_2 = Self::CreateRandomOperand(this, Self::kCannotBeConstant, rep, kOutput);
-            let mut mo = MoveOperands::new(source, a_2);
+            let mut mo =
+                MoveOperands::new(source, Self::CreateRandomOperand(this, Self::kCannotBeConstant, rep, kOutput));
             // It isn't valid to call `AssembleMove` and `AssembleSwap` with redundant
             // moves.
             if MoveOperands::IsRedundant(&raw const mo) {
@@ -1706,10 +1804,10 @@ impl TestEnvironment {
         parallel_move
     }
 
-    // Generate parallel moves at random. Generate exactly one move for each
-    // available destination operand. Since the output layout is different from
-    // the input layout, this ensures that each destination operand is initialized
-    // with one of the values in the input fixed array.
+    /// Generate parallel moves at random. Generate exactly one move for each
+    /// available destination operand. Since the output layout is different from
+    /// the input layout, this ensures that each destination operand is initialized
+    /// with one of the values in the input fixed array.
     #[inline]
     pub unsafe fn GenerateRandomParallelMoves(this: *mut Self) -> *mut ParallelMove {
         let parallel_move = Zone::internal_New_T_102_41a51::<ParallelMove>(
@@ -1907,10 +2005,10 @@ impl TestEnvironment {
     pub unsafe fn layout_mode(this: *const Self) -> LayoutMode { (*this).layout_mode_ }
 }
 
-// Wrapper around the CodeGenerator. Code generated by this can
-// only be called using the given `TestEnvironment`.
-// Kept in `v8::internal::compiler` because `CodeGenerator` friends
-// `class CodeGeneratorTester`.
+/// Wrapper around the CodeGenerator. Code generated by this can
+/// only be called using the given `TestEnvironment`.
+/// Kept in `v8::internal::compiler` because `CodeGenerator` friends
+/// `class CodeGeneratorTester`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTester {
@@ -1919,7 +2017,7 @@ pub struct CodeGeneratorTester {
     pub linkage_: Linkage,
     pub frame_: Frame,
     pub generator_: *mut CodeGenerator,
-    // List of operands to be moved from stack parameters to spill slots.
+    /// List of operands to be moved from stack parameters to spill slots.
     pub spill_slots_: vector_4224,
     pub first_scratch_spill_slot_: i32,
 }
@@ -1990,7 +2088,7 @@ impl CodeGeneratorTester {
                 if extra_stack_space > 0 {
                     Frame::AllocateSpillSlot(&raw mut (*this).frame_, extra_stack_space, 0, false);
                 }
-                vector_4224::__Cr_emplace_back_T_T_1088_e37cb(&raw mut (*this).spill_slots_, old_slot, new_slot);
+                vector_4224::__Cr_emplace_back_T_T_1091_e37cb(&raw mut (*this).spill_slots_, old_slot, new_slot);
                 i = i.wrapping_add(1);
             }
         }
@@ -2005,35 +2103,32 @@ impl CodeGeneratorTester {
         }
         let kMaxUnoptimizedFrameHeight: usize = 0;
         let kMaxPushedArgumentCount: usize = 0;
-        {
-            let mut t_2 = rt::room!(AssemblerOptions);
-            let p_1 = rt::operator_new(size_of::<CodeGenerator>()) as *mut CodeGenerator;
-            CodeGenerator::ctor(
-                p_1,
-                TestEnvironment::main_zone(environment),
-                &raw mut (*this).frame_,
-                &raw mut (*this).linkage_,
-                TestEnvironment::instructions(environment),
-                &raw mut (*this).info_,
-                TestEnvironment::main_isolate(environment),
-                __Cr_optional_15d95::<OsrHelper>::__Cr_new_0c043(),
-                kNoSourcePosition,
-                std::ptr::null_mut::<JumpOptimizationInfo>(),
-                {
-                    t_2 = AssemblerOptions::Default_(TestEnvironment::main_isolate(environment));
-                    &raw const t_2
-                },
-                builtin::NoBuiltinId,
-                kMaxUnoptimizedFrameHeight,
-                kMaxPushedArgumentCount,
-                std::ptr::null::<i8>(),
-            );
-            (*this).generator_ = p_1;
-        }
+        let p_1 = rt::operator_new(size_of::<CodeGenerator>()) as *mut CodeGenerator;
+        CodeGenerator::ctor(
+            p_1,
+            TestEnvironment::main_zone(environment),
+            &raw mut (*this).frame_,
+            &raw mut (*this).linkage_,
+            TestEnvironment::instructions(environment),
+            &raw mut (*this).info_,
+            TestEnvironment::main_isolate(environment),
+            __Cr_optional_15d95::<OsrHelper>::__Cr_new_0c043(),
+            kNoSourcePosition,
+            std::ptr::null_mut::<JumpOptimizationInfo>(),
+            &AssemblerOptions::Default_(TestEnvironment::main_isolate(environment)),
+            builtin::NoBuiltinId,
+            kMaxUnoptimizedFrameHeight,
+            kMaxPushedArgumentCount,
+            std::ptr::null::<i8>(),
+        );
+        (*this).generator_ = p_1;
         MacroAssembler::CodeEntry(CodeGenerator::masm((*this).generator_));
         // Force a frame to be created.
         FrameAccessState::MarkHasFrame(CodeGenerator::frame_access_state((*this).generator_), true);
         CodeGenerator::AssembleConstructFrame((*this).generator_);
+        // TODO(all): Generate a stack check here so that we fail gracefully if the
+        // frame is too big.
+
         // Move chosen stack parameters into spill slots.
         for mut move_ in rt::values(
             vector_4224::begin(&raw mut (*this).spill_slots_).__i_,
@@ -2092,8 +2187,8 @@ impl CodeGeneratorTester_GetSpillSlot_Lambda {
 }
 
 impl CodeGeneratorTester {
-    // If the operand corresponds to a spill slot, return it. Else just pass it
-    // through.
+    /// If the operand corresponds to a spill slot, return it. Else just pass it
+    /// through.
     #[inline]
     pub unsafe fn MaybeTranslateSlot(this: *mut Self, op: *mut InstructionOperand) -> *mut InstructionOperand {
         let it = Self::GetSpillSlot(this, op);
@@ -2127,7 +2222,7 @@ impl CodeGeneratorTester {
             kArchTailCallCodeObject,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            size_of::<[i8; 3]>(),
+            rt::len(&raw const callee),
             &raw mut callee as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -2278,7 +2373,7 @@ impl CodeGeneratorTester {
             kArchTailCallCodeObject,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            size_of::<[i8; 4]>(),
+            rt::len(&raw const callee),
             &raw mut callee as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -2447,6 +2542,7 @@ impl CodeGeneratorTest_FuzzAssembleMove_Test {
     }
 }
 
+/// Test integration with the gap resolver by resolving parallel moves first.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_FuzzAssembleParallelMove_Test {
@@ -2489,6 +2585,7 @@ impl CodeGeneratorTest_FuzzAssembleParallelMove_Test {
         WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_FuzzAssembleParallelMove_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test integration with the gap resolver by resolving parallel moves first.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2960,6 +3057,7 @@ impl CodeGeneratorTest_AssembleTailCallGap_Test {
             kPreserveLayout,
         );
         let _env = rt::guard(env);
+        // This test assumes at least 4 registers are allocatable.
         let _cmp = CmpLEImpl_i32_i32(4, RegisterConfiguration::num_allocatable_general_registers(conf));
         rt::check!(_cmp, V8_Fatal, c"4 <= conf->num_allocatable_general_registers()");
         let r0 = AllocatedOperand::new(
@@ -3007,6 +3105,11 @@ impl CodeGeneratorTest_AssembleTailCallGap_Test {
             machine_representation::kTagged,
             kReturnAddressStackSlotCount + 3,
         );
+        // These tests all generate series of moves that the code generator should
+        // detect as adjacent pushes. Depending on the architecture, we make sure
+        // these moves get eliminated.
+        // Also, disassembling with `--print-code` is useful when debugging.
+
         {
             // Generate a series of register pushes only.
             rt::local!(c, CodeGeneratorTester);
@@ -3224,7 +3327,7 @@ impl CodeGeneratorTest_AssembleTailCallGap_Test {
     }
 }
 
-// Avoid slot 0 for architectures which use it store the return address.
+/// Avoid slot 0 for architectures which use it store the return address.
 pub const CodeGeneratorTest_AssembleTailCallGap_Test_TestBody_first_slot: i32 = kReturnAddressStackSlotCount;
 
 #[repr(C)]
@@ -4049,7 +4152,7 @@ impl CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_Lambda_1803 {
             kArchRet,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const ret_inputs),
             &raw mut ret_inputs as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -4515,7 +4618,7 @@ impl CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_TestBody_Lambda {
             kArchRet,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const ret_inputs),
             &raw mut ret_inputs as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -4595,8 +4698,8 @@ impl CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_TestBody_Lambda_call_Lambda {
 
 pub const CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_TestBody_kFull64Payload: usize = 0x7123456789ABCDEF;
 
-// Bit 31 set with zero upper 32 bits, to catch accidental sign-extension of
-// zero-extended 32-bit values moved into 64-bit destinations.
+/// Bit 31 set with zero upper 32 bits, to catch accidental sign-extension of
+/// zero-extended 32-bit values moved into 64-bit destinations.
 pub const CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_TestBody_kZeroExtended32Payload: usize = 0x0000000089ABCDEF;
 
 pub const kGapTempVal0: usize = 0x4004000011111111;
@@ -4607,8 +4710,8 @@ pub const kGapTempVal2: usize = 0x4018000033333333;
 
 pub const kGapTempVal3: usize = 0x4020000044444444;
 
-// Shared harness for regression tests verifying that GapResolver temporary
-// stack slots pushed while SP differs dynamically from FP are addressed via SP.
+/// Shared harness for regression tests verifying that GapResolver temporary
+/// stack slots pushed while SP differs dynamically from FP are addressed via SP.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GapMoveTempSlotHarness {
@@ -4623,7 +4726,7 @@ pub struct GapMoveTempSlotHarness {
     pub config: *const RegisterConfiguration,
     pub allocated_regs: *mut BitVector,
     pub allocated_double_regs: *mut BitVector,
-    // 4 contiguous pointer-sized slots for the multi-cycle bailout pattern.
+    /// 4 contiguous pointer-sized slots for the multi-cycle bailout pattern.
     pub multi_base: i32,
     pub pair_lo: AllocatedOperand,
     pub pair_hi: AllocatedOperand,
@@ -4771,9 +4874,9 @@ impl GapMoveTempSlotHarness {
         );
     }
 
-    // Multi-cycle parallel move where slot2 -> slot0 is shared by two cycles,
-    // forcing GapResolver::PerformMove to Push(slot2) and later read the returned
-    // scratch operand via AssembleMove.
+    /// Multi-cycle parallel move where slot2 -> slot0 is shared by two cycles,
+    /// forcing GapResolver::PerformMove to Push(slot2) and later read the returned
+    /// scratch operand via AssembleMove.
     #[inline]
     pub unsafe fn AddMultiCycleMoves(this: *const Self, gap: *mut ParallelMove) {
         ParallelMove::AddMove(gap, &raw const (*this).slot2.base.base, &raw const (*this).slot0.base.base);
@@ -4811,7 +4914,7 @@ impl GapMoveTempSlotHarness {
             kArchRet,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const ret_inputs),
             &raw mut ret_inputs as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -4873,6 +4976,11 @@ impl GapMoveTempSlotHarness {
 
 pub unsafe fn NoOpCFunction() -> isize { 0 }
 
+/// Regression test for https://crbug.com/592265138: GapResolver temporary stack
+/// slots pushed between kArchPrepareCallCFunction (which dynamically aligns SP
+/// without updating sp_delta) and kArchCallCFunction must be addressed
+/// SP-relatively, not FP-relatively (which would alias the saved SP or C stack
+/// arguments).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test {
@@ -4917,6 +5025,11 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test {
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for https://crbug.com/592265138: GapResolver temporary stack
+        // slots pushed between kArchPrepareCallCFunction (which dynamically aligns SP
+        // without updating sp_delta) and kArchCallCFunction must be addressed
+        // SP-relatively, not FP-relatively (which would alias the saved SP or C stack
+        // arguments).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5081,7 +5194,7 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBo
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                 (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
-            false,
+            /* invalidates_sp= */ false,
         );
         let _h = rt::guard(h);
         let mut zone = &raw mut (*h).zone;
@@ -5301,7 +5414,7 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBo
             kArchCallCFunction,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const call_inputs),
             &raw mut call_inputs as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
@@ -5337,6 +5450,8 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBo
     }
 }
 
+/// Regression test for GapResolver temporary stack slots while SP has been
+/// switched away from FP via kArchSetStackPointer (as in Wasm stack switching).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
@@ -5381,6 +5496,8 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for GapResolver temporary stack slots while SP has been
+        // switched away from FP via kArchSetStackPointer (as in Wasm stack switching).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5402,7 +5519,7 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
                     WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
                         this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     ),
-                    true,
+                    /* invalidates_sp= */ true,
                 );
                 let _h = rt::guard(h);
                 let zone = &raw mut (*h).zone;
@@ -5445,7 +5562,7 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
                     sub_op,
                     1,
                     &raw mut sub_out,
-                    size_of::<[i8; 2]>(),
+                    rt::len(&raw const sub_inputs),
                     &raw mut sub_inputs as *mut InstructionOperand,
                     0,
                     std::ptr::null_mut::<InstructionOperand>(),
@@ -5596,6 +5713,8 @@ pub unsafe fn AllocateNativeModule(
     native_module
 }
 
+/// Test stack argument pushing with some gaps that require stack pointer
+/// adjustment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_Regress_1171759_Test {
@@ -5637,6 +5756,8 @@ impl CodeGeneratorTest_Regress_1171759_Test {
         WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_Regress_1171759_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test stack argument pushing with some gaps that require stack pointer
+        // adjustment.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

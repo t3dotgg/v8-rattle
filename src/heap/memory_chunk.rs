@@ -21,12 +21,19 @@ use crate::src::utils::allocation::VirtualMemoryCage;
 use rt::offset_of;
 
 impl MemoryChunk {
-    // LINT.IfChange(BasePageFromMemoryChunk)
+    // Include the non-inl header before the rest of the headers.
+
+    /// LINT.IfChange(BasePageFromMemoryChunk)
     pub unsafe fn MetadataImpl_0(this: *mut Self, isolate: *const Isolate) -> *mut BasePage {
         let metadata_pointer_table = IsolateGroup::metadata_pointer_table(IsolateGroup::current());
         let metadata_entry = *metadata_pointer_table
             .add((*this).metadata_index_ as usize & MemoryChunkConstants::kMetadataPointerTableSizeMask);
         let metadata = metadata_entry.metadata();
+        // Check that the Metadata belongs to this Chunk, since an attacker with write
+        // inside the sandbox could've swapped the index. This should be a
+        // `SBXCHECK_EQ()` which doesn't currently work as we don't allow nesting of
+        // DisallowSandboxAccess in AllowSandboxAccess scopes. There's no sandbox
+        // access in the condition so this replacement is fine.
         let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Self>(BasePage::Chunk(metadata), this);
         rt::check!(_cmp, V8_Fatal, c"metadata->Chunk() == this");
         metadata
@@ -38,6 +45,11 @@ impl MemoryChunk {
             .add((*this).metadata_index_ as usize & MemoryChunkConstants::kMetadataPointerTableSizeMask);
         metadata_entry.CheckIfMetadataAccessibleFromIsolate(isolate);
         let metadata = metadata_entry.metadata();
+        // Check that the Metadata belongs to this Chunk, since an attacker with write
+        // inside the sandbox could've swapped the index. This should be a
+        // `SBXCHECK_EQ()` which doesn't currently work as we don't allow nesting of
+        // DisallowSandboxAccess in AllowSandboxAccess scopes. There's no sandbox
+        // access in the condition so this replacement is fine.
         let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Self>(BasePage::Chunk(metadata), this);
         rt::check!(_cmp, V8_Fatal, c"metadata->Chunk() == this");
         metadata
@@ -89,7 +101,6 @@ impl MemoryChunk {
         (*this).metadata_index_ = metadata_index;
     }
 
-    // static
     pub unsafe fn ClearMetadataPointer(metadata: *mut BasePage) {
         let metadata_index = Self::MetadataTableIndex(BasePage::ChunkAddress(metadata));
         let metadata_pointer_table = Self::MetadataTableAddress();
@@ -106,7 +117,6 @@ impl MemoryChunk {
         );
     }
 
-    // static
     pub unsafe fn MetadataTableIndex(chunk_address: usize) -> u32 {
         let index: u32 = if V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(chunk_address)
             == V8HeapCompressionSchemeImpl::<MainCage>::internal_base_690a9()
@@ -130,52 +140,71 @@ impl MemoryChunk {
         index
     }
 
+    /// Flags are stored in the page header and are not safe to rely on for sandbox
+    /// checks. This alternative version will check if the page is read-only
+    /// without relying on the inline flag.
     pub unsafe fn SandboxSafeInReadOnlySpace(this: *const Self) -> bool {
         // With contiguous read-only space the fact that memory is read-only is based
         // on its address and there's no way to corrupt that.
         Self::InReadOnlySpace(this)
     }
 
+    /// Emits a memory barrier. For TSAN builds the other thread needs to perform
+    /// MemoryChunk::SynchronizedLoad() to simulate the barrier.
     pub unsafe fn InitializationMemoryFence(this: *mut Self) { SeqCst_MemoryFence(); }
 }
 
-// A chunk of memory of any size.
-//
-// For the purpose of the V8 sandbox the chunk can reside in either trusted or
-// untrusted memory. Most information can actually be found on the corresponding
-// metadata object that can be retrieved via `Metadata()` and its friends.
+/// A chunk of memory of any size.
+///
+/// For the purpose of the V8 sandbox the chunk can reside in either trusted or
+/// untrusted memory. Most information can actually be found on the corresponding
+/// metadata object that can be retrieved via `Metadata()` and its friends.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryChunk {
-    // Flags that are only mutable from the main thread when no concurrent
-    // component (e.g. marker, sweeper, compilation, allocation) is running.
-    //
-    // For the purpose of the V8 sandbox these flags can generally not be trusted.
-    // Only when the chunk is known to live in trusted space the flags are assumed
-    // to be safe from modification.
+    /// Flags that are only mutable from the main thread when no concurrent
+    /// component (e.g. marker, sweeper, compilation, allocation) is running.
+    ///
+    /// For the purpose of the V8 sandbox these flags can generally not be trusted.
+    /// Only when the chunk is known to live in trusted space the flags are assumed
+    /// to be safe from modification.
     pub untrusted_main_thread_flags_: Flags<MemoryChunk_Flag, usize>,
     pub metadata_index_: u32,
 }
 
-// Memory chunk flags that for sandbox builds can be corrupted. Users of these
-// flags need to assume that the flags are inconsistent. In practice, only
-// flags that are required for fast paths should be kept here. All other flags
-// should be placed on the trusted counterparts, e.g. `BasePage`.
-//
-// TODO(429538831): Replace the flags in here with their trusted counterparts
-// as much as performance allows.
+/// Memory chunk flags that for sandbox builds can be corrupted. Users of these
+/// flags need to assume that the flags are inconsistent. In practice, only
+/// flags that are required for fast paths should be kept here. All other flags
+/// should be placed on the trusted counterparts, e.g. `BasePage`.
+///
+/// TODO(429538831): Replace the flags in here with their trusted counterparts
+/// as much as performance allows.
 pub type MemoryChunk_Flag = usize;
 impl MemoryChunk {
     pub const NO_FLAGS: MemoryChunk_Flag = 0;
+    /// Chunk belongs to the writeable shared space.
     pub const IN_WRITABLE_SHARED_SPACE: MemoryChunk_Flag = 1 << 0;
+    /// These two flags are used in the write barrier to catch "interesting"
+    /// references.
     pub const POINTERS_TO_HERE_ARE_INTERESTING: MemoryChunk_Flag = 1 << 1;
     pub const POINTERS_FROM_HERE_ARE_INTERESTING: MemoryChunk_Flag = 1 << 2;
+    /// Chunk in the from-space or a young large page that was not scavenged
+    /// yet.
     pub const FROM_PAGE: MemoryChunk_Flag = 1 << 3;
+    /// Chunk in the to-space or a young large page that was scavenged.
     pub const TO_PAGE: MemoryChunk_Flag = 1 << 4;
+    /// Indicates whether incremental marking is currently enabled.
     pub const INCREMENTAL_MARKING: MemoryChunk_Flag = 1 << 5;
+    /// Chunk was allocated during major incremental marking. Only contains old
+    /// objects.
     pub const BLACK_ALLOCATED: MemoryChunk_Flag = 1 << 6;
+    /// The chunk represents a large chunk of non-uniform size.
     pub const LARGE_PAGE: MemoryChunk_Flag = 1 << 7;
+    /// The chunk was selected as evacuation candidate, meaning that objects on
+    /// this chunk are being relocated.
     pub const EVACUATION_CANDIDATE: MemoryChunk_Flag = 1 << 8;
+    /// The chunk is in the new space of the young generation and already
+    /// survived at least one garbage collection cycle.
     pub const NEW_SPACE_BELOW_AGE_MARK: MemoryChunk_Flag = 1 << 9;
 
     pub const kAllFlagsMask: Flags<MemoryChunk_Flag, usize> =
@@ -228,10 +257,10 @@ impl MemoryChunk {
     #[inline]
     pub unsafe fn GetAlignmentForAllocation() -> isize { Self::kAlignment }
 
-    // The macro and code stub assemblers need access to the alignment mask to
-    // implement functionality from this class. In particular, this is used to
-    // implement the header lookups and to calculate the object offsets in the
-    // page.
+    /// The macro and code stub assemblers need access to the alignment mask to
+    /// implement functionality from this class. In particular, this is used to
+    /// implement the header lookups and to calculate the object offsets in the
+    /// page.
     #[inline]
     pub unsafe fn GetAlignmentMaskForAssembler() -> isize { Self::kAlignmentMask }
 
@@ -281,6 +310,7 @@ impl MemoryChunk {
         (self.GetFlags().to_usize() & kYoungGenerationMask) != 0
     }
 
+    /// Checks whether chunk is either in young gen or shared heap.
     #[inline(always)]
     pub unsafe fn IsYoungOrSharedChunk(self) -> bool {
         let kYoungOrSharedChunkMask = Self::FROM_PAGE | Self::TO_PAGE | Self::IN_WRITABLE_SHARED_SPACE;
@@ -333,8 +363,8 @@ impl MemoryChunk {
     #[inline]
     pub unsafe fn OffsetMaybeOutOfRange(this: *const Self, addr: usize) -> usize { Self::Offset(this, addr) }
 
-    // Keep offsets and masks private to only expose them with matching friend
-    // declarations.
+    /// Keep offsets and masks private to only expose them with matching friend
+    /// declarations.
     #[inline]
     pub unsafe fn FlagsOffset() -> isize { offset_of!(Self, untrusted_main_thread_flags_) as isize }
 
@@ -369,12 +399,12 @@ pub unsafe fn op_not(val: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag, usize> {
     Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(val).base_op_not_const_9e93c()
 }
 
-// Define special hash function for chunk pointers, to be used with std data
-// structures, e.g.
-// std::unordered_set<MemoryChunk*, base::hash<MemoryChunk*>
-// This hash function discards the trailing zero bits (chunk alignment).
-// Notice that, when pointer compression is enabled, it also discards the
-// cage base.
+/// Define special hash function for chunk pointers, to be used with std data
+/// structures, e.g.
+/// std::unordered_set<MemoryChunk*, base::hash<MemoryChunk*>
+/// This hash function discards the trailing zero bits (chunk alignment).
+/// Notice that, when pointer compression is enabled, it also discards the
+/// cage base.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct hash_const_MemoryChunk_ptr {

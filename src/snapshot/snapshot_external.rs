@@ -10,6 +10,8 @@ use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::flags::flags::v8_flags;
 use crate::src::snapshot::snapshot::Snapshot;
 
+// Used for building with external snapshots.
+
 pub static external_startup_data_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
 
 pub static external_startup_blob: rt::Global<StartupData> = rt::Global::zeroed();
@@ -43,6 +45,7 @@ impl Snapshot {
         (*v8_flags.p()).verify_snapshot_checksum.to_bool()
     }
 
+    /// To be implemented by the snapshot source.
     #[cfg(not(any(
         feature = "mksnapshot",
         feature = "v8_heap_base_unittests",

@@ -103,14 +103,16 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use rt::offset_of;
 
-// A helper class to simplify the process of reducing a single binop node with a
-// JSOperator. This class manages the rewriting of context, control, and effect
-// dependencies during lowering of a binop and contains numerous helper
-// functions for matching the types of inputs to an operation.
+/// A helper class to simplify the process of reducing a single binop node with a
+/// JSOperator. This class manages the rewriting of context, control, and effect
+/// dependencies during lowering of a binop and contains numerous helper
+/// functions for matching the types of inputs to an operation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSBinopReduction {
+    /// The containing lowering instance.
     pub lowering_: *mut JSTypedLowering,
+    /// The original node.
     pub node_: *mut Node,
 }
 
@@ -218,9 +220,9 @@ impl JSBinopReduction {
             && Self::BothInputsMaybe(this, Type::Symbol())
     }
 
-    // Check if a string addition will definitely result in creating a ConsString,
-    // i.e. if the combined length of the resulting string exceeds the ConsString
-    // minimum length.
+    /// Check if a string addition will definitely result in creating a ConsString,
+    /// i.e. if the combined length of the resulting string exceeds the ConsString
+    /// minimum length.
     #[inline]
     pub unsafe fn ShouldCreateConsString(this: *mut Self) -> bool {
         if Node::opcode(Node::InputAt((*this).node_, 1)) == IrOpcode::kNewConsString {
@@ -288,7 +290,7 @@ impl JSBinopReduction {
         false
     }
 
-    // Inserts a CheckReceiver for the left input.
+    /// Inserts a CheckReceiver for the left input.
     #[inline]
     pub unsafe fn CheckLeftInputToReceiver(this: *mut Self) {
         let left_input = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -302,7 +304,7 @@ impl JSBinopReduction {
         Self::update_effect(this, left_input);
     }
 
-    // Inserts a CheckReceiverOrNullOrUndefined for the left input.
+    /// Inserts a CheckReceiverOrNullOrUndefined for the left input.
     #[inline]
     pub unsafe fn CheckLeftInputToReceiverOrNullOrUndefined(this: *mut Self) {
         let left_input = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -316,9 +318,9 @@ impl JSBinopReduction {
         Self::update_effect(this, left_input);
     }
 
-    // Checks that both inputs are Receiver, and if we don't know
-    // statically that one side is already a Receiver, insert a
-    // CheckReceiver node.
+    /// Checks that both inputs are Receiver, and if we don't know
+    /// statically that one side is already a Receiver, insert a
+    /// CheckReceiver node.
     #[inline]
     pub unsafe fn CheckInputsToReceiver(this: *mut Self) {
         if !Type::Is(&Self::left_type(this), Type::Receiver()) {
@@ -337,9 +339,9 @@ impl JSBinopReduction {
         }
     }
 
-    // Checks that both inputs are Receiver, Null or Undefined and if
-    // we don't know statically that one side is already a Receiver,
-    // Null or Undefined, insert CheckReceiverOrNullOrUndefined nodes.
+    /// Checks that both inputs are Receiver, Null or Undefined and if
+    /// we don't know statically that one side is already a Receiver,
+    /// Null or Undefined, insert CheckReceiverOrNullOrUndefined nodes.
     #[inline]
     pub unsafe fn CheckInputsToReceiverOrNullOrUndefined(this: *mut Self) {
         if !Type::Is(&Self::left_type(this), Type::ReceiverOrNullOrUndefined()) {
@@ -358,7 +360,7 @@ impl JSBinopReduction {
         }
     }
 
-    // Inserts a CheckSymbol for the left input.
+    /// Inserts a CheckSymbol for the left input.
     #[inline]
     pub unsafe fn CheckLeftInputToSymbol(this: *mut Self) {
         let left_input = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -372,9 +374,9 @@ impl JSBinopReduction {
         Self::update_effect(this, left_input);
     }
 
-    // Checks that both inputs are Symbol, and if we don't know
-    // statically that one side is already a Symbol, insert a
-    // CheckSymbol node.
+    /// Checks that both inputs are Symbol, and if we don't know
+    /// statically that one side is already a Symbol, insert a
+    /// CheckSymbol node.
     #[inline]
     pub unsafe fn CheckInputsToSymbol(this: *mut Self) {
         if !Type::Is(&Self::left_type(this), Type::Symbol()) {
@@ -393,9 +395,9 @@ impl JSBinopReduction {
         }
     }
 
-    // Checks that both inputs are String, and if we don't know
-    // statically that one side is already a String, insert a
-    // CheckString node.
+    /// Checks that both inputs are String, and if we don't know
+    /// statically that one side is already a String, insert a
+    /// CheckString node.
     #[inline]
     pub unsafe fn CheckInputsToString(this: *mut Self) {
         if !Type::Is(&Self::left_type(this), Type::String_()) {
@@ -448,9 +450,9 @@ impl JSBinopReduction {
         }
     }
 
-    // Checks that both inputs are String or string wrapper, and if we don't know
-    // statically that one side is already a String or a string wrapper, insert a
-    // CheckStringOrStringWrapper node.
+    /// Checks that both inputs are String or string wrapper, and if we don't know
+    /// statically that one side is already a String or a string wrapper, insert a
+    /// CheckStringOrStringWrapper node.
     #[inline]
     pub unsafe fn CheckInputsToStringOrStringWrapper(this: *mut Self) {
         if !Type::Is(&Self::left_type(this), Type::StringOrStringWrapper()) {
@@ -477,9 +479,9 @@ impl JSBinopReduction {
         }
     }
 
-    // Checks that both inputs are InternalizedString, and if we don't know
-    // statically that one side is already an InternalizedString, insert a
-    // CheckInternalizedString node.
+    /// Checks that both inputs are InternalizedString, and if we don't know
+    /// statically that one side is already an InternalizedString, insert a
+    /// CheckInternalizedString node.
     #[inline]
     pub unsafe fn CheckInputsToInternalizedString(this: *mut Self) {
         if !Type::Is(&Self::left_type(this), Type::UniqueName()) {
@@ -526,8 +528,8 @@ impl JSBinopReduction {
         Node::ReplaceInput((*this).node_, 1, l);
     }
 
-    // Remove all effect and control inputs and outputs to this node and change
-    // to the pure operator {op}.
+    /// Remove all effect and control inputs and outputs to this node and change
+    /// to the pure operator {op}.
     #[inline]
     pub unsafe fn ChangeToPureOperator(this: *mut Self, op: *const Operator, type_: Type) -> Reduction {
         // Remove the effects from the node, and update its effect/control usages.
@@ -733,6 +735,10 @@ impl JSBinopReduction {
 }
 
 impl JSTypedLowering {
+    // TODO(turbofan): js-typed-lowering improvements possible
+    // - immediately put in type bounds for all new nodes
+    // - relax effects from generic but not-side-effecting operations
+
     pub unsafe fn ctor(
         this: *mut Self,
         editor: *mut AdvancedReducer_Editor,
@@ -868,6 +874,7 @@ impl JSTypedLowering {
         Reducer::NoChange()
     }
 
+    /// Helpers for ReduceJSAdd.
     pub unsafe fn GenerateStringAddition(
         this: *mut Self,
         node: *mut Node,
@@ -1050,21 +1057,14 @@ impl JSTypedLowering {
             CommonOperatorBuilder::IfFalse(Self::common(this)),
             branch,
         );
-        let mut efalse = *effect;
-        let mut vfalse: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForJSPrimitiveWrapperValue();
-                    &raw const t_1
-                }),
-                string_or_wrapper,
-                *effect,
-                if_false,
-            );
-            efalse
-        };
+        let mut efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForJSPrimitiveWrapperValue()),
+            string_or_wrapper,
+            *effect,
+            if_false,
+        );
+        let mut vfalse = efalse;
         // The value read from a string wrapper is a string.
         efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             Self::graph(this),
@@ -1220,6 +1220,7 @@ impl JSTypedLowering {
                 JSBinopReduction::ShouldCreateConsString(&raw mut r),
             );
         }
+        // We never get here when we had String feedback.
         if JSBinopReduction::OneInputIs(&raw mut r, Type::String_()) {
             let mut flags = STRING_ADD_CHECK_NONE;
             if !JSBinopReduction::LeftInputIs(&raw mut r, Type::String_()) {
@@ -1315,14 +1316,14 @@ impl JSTypedLowering {
                 }
                 IrOpcode::kJSGreaterThan => {
                     stringOp = SimplifiedOperatorBuilder::StringLessThan(Self::simplified(this));
-                    JSBinopReduction::SwapInputs(&raw mut r);
+                    JSBinopReduction::SwapInputs(&raw mut r); // a > b => b < a
                 }
                 IrOpcode::kJSLessThanOrEqual => {
                     stringOp = SimplifiedOperatorBuilder::StringLessThanOrEqual(Self::simplified(this));
                 }
                 IrOpcode::kJSGreaterThanOrEqual => {
                     stringOp = SimplifiedOperatorBuilder::StringLessThanOrEqual(Self::simplified(this));
-                    JSBinopReduction::SwapInputs(&raw mut r);
+                    JSBinopReduction::SwapInputs(&raw mut r); // a >= b => b <= a
                 }
                 _ => return Reducer::NoChange(),
             }
@@ -1356,14 +1357,14 @@ impl JSTypedLowering {
             }
             IrOpcode::kJSGreaterThan => {
                 comparison = less_than;
-                JSBinopReduction::SwapInputs(&raw mut r);
+                JSBinopReduction::SwapInputs(&raw mut r); // a > b => b < a
             }
             IrOpcode::kJSLessThanOrEqual => {
                 comparison = less_than_or_equal;
             }
             IrOpcode::kJSGreaterThanOrEqual => {
                 comparison = less_than_or_equal;
-                JSBinopReduction::SwapInputs(&raw mut r);
+                JSBinopReduction::SwapInputs(&raw mut r); // a >= b => b <= a
             }
             _ => return Reducer::NoChange(),
         }
@@ -1452,6 +1453,15 @@ impl JSTypedLowering {
                     Type::Any(),
                 );
             }
+            // Known that both sides are Receiver, Null or Undefined, the
+            // abstract equality operation can be performed like this:
+            //
+            // if left == undefined || left == null
+            //    then ObjectIsUndetectable(right)
+            // else if right == undefined || right == null
+            //    then ObjectIsUndetectable(left)
+            // else ReferenceEqual(left, right)
+
             rt::local!(gasm, JSGraphAssembler);
             JSGraphAssembler::ctor(
                 gasm,
@@ -1645,6 +1655,9 @@ impl JSTypedLowering {
             && hint != number_operation_hint::kNumberOrOddball
             && hint != number_operation_hint::kNumberOrBoolean
         {
+            // SpeculativeNumberEqual performs implicit conversion of oddballs to
+            // numbers, so me must not generate it for strict equality with respective
+            // hint.
             return JSBinopReduction::ChangeToSpeculativeOperator(
                 &raw mut r,
                 SimplifiedOperatorBuilder::SpeculativeNumberEqual(Self::simplified(this), hint),
@@ -1900,10 +1913,12 @@ impl JSTypedLowering {
             if result.Changed() {
                 return result;
             }
+            // JSToString(JSToString(x)) => JSToString(x)
             return Reducer::Changed(input);
         }
         let input_type = NodeProperties::GetType(input);
         if Type::Is(&raw const input_type, Type::String_()) {
+            // JSToString(x:string) => x
             return Reducer::Changed(input);
         }
         if Type::Is(&raw const input_type, Type::Boolean()) {
@@ -2158,19 +2173,13 @@ impl JSTypedLowering {
             branch0,
         );
         // Loop through the {value}s prototype chain looking for the {prototype}.
-        let loop_: *mut Node = {
-            let mut t_1 = rt::room!(FeedbackSource);
-            control = TFGraph::NewNode_Node_ptr_Node_ptr(
-                Self::graph(this),
-                CommonOperatorBuilder::Loop(Self::common(this), 2, {
-                    t_1 = FeedbackSource::new();
-                    &raw const t_1
-                }),
-                control,
-                control,
-            );
-            control
-        };
+        control = TFGraph::NewNode_Node_ptr_Node_ptr(
+            Self::graph(this),
+            CommonOperatorBuilder::Loop(Self::common(this), 2, &FeedbackSource::new()),
+            control,
+            control,
+        );
+        let loop_ = control;
         effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             Self::graph(this),
             CommonOperatorBuilder::EffectPhi(Self::common(this), 2),
@@ -2201,37 +2210,25 @@ impl JSTypedLowering {
         let vloop = value;
         NodeProperties::SetType(vloop, Type::NonInternal());
         // Load the {value} map and instance type.
-        let value_map: *mut Node = {
-            let mut t_2 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_2 = AccessBuilder::ForMap(
-                        kMapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                    );
-                    &raw const t_2
-                }),
-                value,
-                effect,
-                control,
-            );
-            effect
-        };
-        let value_instance_type: *mut Node = {
-            let mut t_3 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_3 = AccessBuilder::ForMapInstanceType();
-                    &raw const t_3
-                }),
-                value_map,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            ),
+            value,
+            effect,
+            control,
+        );
+        let value_map = effect;
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapInstanceType()),
+            value_map,
+            effect,
+            control,
+        );
+        let value_instance_type = effect;
         // Check if the {value} is a special receiver, because for special
         // receivers, i.e. proxies or API values that need access checks,
         // we have to use the %HasInPrototypeChain runtime function instead.
@@ -2311,20 +2308,14 @@ impl JSTypedLowering {
             AdvancedReducer::Revisit(this as *mut AdvancedReducer, on_exception);
         }
         // Load the {value} prototype.
-        let value_prototype: *mut Node = {
-            let mut t_4 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_4 = AccessBuilder::ForMapPrototype();
-                    &raw const t_4
-                }),
-                value_map,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapPrototype()),
+            value_map,
+            effect,
+            control,
+        );
+        let value_prototype = effect;
         // Check if we reached the end of {value}s prototype chain.
         let check2 = TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<Null>(
             Self::graph(this),
@@ -2537,20 +2528,17 @@ impl JSTypedLowering {
         let control = NodeProperties::GetControlInput(node, 0);
         let mut i: usize = 0;
         while i < (*access).depth() {
-            {
-                let mut t_1 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_1 = AccessBuilder::ForContextSlotKnownPointer(Context::PREVIOUS_INDEX as usize);
-                        &raw const t_1
-                    }),
-                    context,
-                    effect,
-                    control,
-                );
-                context = effect;
-            }
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForContextSlotKnownPointer(Context::PREVIOUS_INDEX as usize),
+                ),
+                context,
+                effect,
+                control,
+            );
+            context = effect;
             i = i.wrapping_add(1);
         }
         Node::ReplaceInput(node, 0, context);
@@ -2879,20 +2867,17 @@ impl JSTypedLowering {
         let value = NodeProperties::GetValueInput(node, 0);
         let mut i: usize = 0;
         while i < (*access).depth() {
-            {
-                let mut t_1 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_1 = AccessBuilder::ForContextSlotKnownPointer(Context::PREVIOUS_INDEX as usize);
-                        &raw const t_1
-                    }),
-                    context,
-                    effect,
-                    control,
-                );
-                context = effect;
-            }
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForContextSlotKnownPointer(Context::PREVIOUS_INDEX as usize),
+                ),
+                context,
+                effect,
+                control,
+            );
+            context = effect;
             i = i.wrapping_add(1);
         }
         Node::ReplaceInput(node, 0, context);
@@ -3111,6 +3096,7 @@ impl JSTypedLowering_ReduceJSStoreContext_Lambda_call_Lambda_1772 {
 }
 
 impl JSTypedLowering {
+    /// Helper for ReduceJSLoadModule and ReduceJSStoreModule.
     pub unsafe fn BuildGetModuleCell(this: *mut Self, node: *mut Node) -> *mut Node {
         let mut effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
@@ -3167,20 +3153,14 @@ impl JSTypedLowering {
         if Operator::EffectOutputCount(Node::op(cell)) > 0 {
             effect = cell;
         }
-        let value: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForCellValue();
-                    &raw const t_1
-                }),
-                cell,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForCellValue()),
+            cell,
+            effect,
+            control,
+        );
+        let value = effect;
         AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, value, effect, control);
         Reducer::Changed(value)
     }
@@ -3213,6 +3193,23 @@ pub unsafe fn ReduceBuiltin(
     arity: i32,
     flags: Flags<u32, u32>,
 ) {
+    // Patch {node} to a direct CEntry call.
+    // ----------- A r g u m e n t s -----------
+    // -- 0: CEntry
+    // --- Stack args ---
+    // -- 1: new_target
+    // -- 2: target
+    // -- 3: argc, including the receiver and implicit args (Smi)
+    // -- 4: padding
+    // -- 5: receiver
+    // -- [6, 6 + n[: the n actual arguments passed to the builtin
+    // --- Register args ---
+    // -- 6 + n: the C entry point
+    // -- 6 + n + 1: argc (Int32)
+    // -----------------------------------
+
+    // These SBXCHECKs are a defense-in-depth measure to ensure that we always
+    // generate valid calls here (with matching signatures).
     rt::check!(
         Builtins::IsCpp(builtin) && Builtins::IsEnabledAndNotJSTrampoline(builtin),
         V8_Fatal,
@@ -3220,6 +3217,9 @@ pub unsafe fn ReduceBuiltin(
     );
     let _cmp = CmpGEImpl_i32_i32(arity.wrapping_add(kJSArgcReceiverSlots), Builtins::GetFormalParameterCount(builtin));
     rt::check!(_cmp, V8_Fatal, c"arity + kJSArgcReceiverSlots >= Builtins::GetFormalParameterCount(builtin)");
+    // The logic contained here is mirrored in Builtins::Generate_Adaptor.
+    // Keep these in sync.
+
     let target = Node::InputAt(node, JSCallOrConstructNode::TargetIndex());
     // Unify representations between construct and call nodes. For construct
     // nodes, the receiver is undefined. For call nodes, the new_target is
@@ -3709,6 +3709,8 @@ impl JSTypedLowering {
                         &mut shared.compiler_op_arrow_const_f554e(),
                     ),
                 );
+                // This SBXCHECK is a defense-in-depth measure to ensure that we always
+                // generate valid calls here (with matching signatures).
                 let _cmp = CmpGEImpl_i32_i32(JSParameterCount(arity), Builtins::GetFormalParameterCount(builtin));
                 rt::check!(_cmp, V8_Fatal, c"JSParameterCount(arity) >= Builtins::GetFormalParameterCount(builtin)");
                 // Patch {node} to a direct code object call.
@@ -3727,7 +3729,7 @@ impl JSTypedLowering {
                     Handle::<HeapObject>::new_T_172::<Code>(callable.code()),
                 );
                 Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
-                Node::InsertInput(node, TFGraph::zone(Self::graph(this)), 0, stub_code);
+                Node::InsertInput(node, TFGraph::zone(Self::graph(this)), 0, stub_code); // Code object.
                 Node::InsertInput(node, TFGraph::zone(Self::graph(this)), 2, new_target);
                 Node::InsertInput(
                     node,
@@ -4186,63 +4188,42 @@ impl JSTypedLowering {
                 );
                 let mut etrue = effect.base.to_Node_ptr();
                 // Load the enum cache from the {enumerator} map.
-                let descriptor_array: *mut Node = {
-                    let mut t_1 = rt::room!(FieldAccess);
-                    etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_1 = AccessBuilder::ForMapDescriptors();
-                            &raw const t_1
-                        }),
-                        enumerator,
-                        etrue,
-                        if_map,
-                    );
-                    etrue
-                };
-                let enum_cache: *mut Node = {
-                    let mut t_2 = rt::room!(FieldAccess);
-                    etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_2 = AccessBuilder::ForDescriptorArrayEnumCache();
-                            &raw const t_2
-                        }),
-                        descriptor_array,
-                        etrue,
-                        if_map,
-                    );
-                    etrue
-                };
-                let cache_array_true: *mut Node = {
-                    let mut t_3 = rt::room!(FieldAccess);
-                    etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_3 = AccessBuilder::ForEnumCacheKeys();
-                            &raw const t_3
-                        }),
-                        enum_cache,
-                        etrue,
-                        if_map,
-                    );
-                    etrue
-                };
+                etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapDescriptors()),
+                    enumerator,
+                    etrue,
+                    if_map,
+                );
+                let descriptor_array = etrue;
+                etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::LoadField(
+                        Self::simplified(this),
+                        &AccessBuilder::ForDescriptorArrayEnumCache(),
+                    ),
+                    descriptor_array,
+                    etrue,
+                    if_map,
+                );
+                let enum_cache = etrue;
+                etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForEnumCacheKeys()),
+                    enum_cache,
+                    etrue,
+                    if_map,
+                );
+                let cache_array_true = etrue;
                 // Load the enum length of the {enumerator} map.
-                let bit_field3: *mut Node = {
-                    let mut t_4 = rt::room!(FieldAccess);
-                    etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_4 = AccessBuilder::ForMapBitField3();
-                            &raw const t_4
-                        }),
-                        enumerator,
-                        etrue,
-                        if_map,
-                    );
-                    etrue
-                };
+                etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapBitField3()),
+                    enumerator,
+                    etrue,
+                    if_map,
+                );
+                let bit_field3 = etrue;
                 let cache_length_true = TFGraph::NewNode_Node_ptr_Node_ptr(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::NumberBitwiseAnd(Self::simplified(this)),
@@ -4257,20 +4238,17 @@ impl JSTypedLowering {
                 let mut efalse = effect.base.to_Node_ptr();
                 // The {enumerator} is the FixedArray with the keys to iterate.
                 let cache_array_false = enumerator;
-                let cache_length_false: *mut Node = {
-                    let mut t_5 = rt::room!(FieldAccess);
-                    efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_5 = AccessBuilder::ForFixedArrayLengthLegacy();
-                            &raw const t_5
-                        }),
-                        cache_array_false,
-                        efalse,
-                        if_fixed_array,
-                    );
-                    efalse
-                };
+                efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::LoadField(
+                        Self::simplified(this),
+                        &AccessBuilder::ForFixedArrayLengthLegacy(),
+                    ),
+                    cache_array_false,
+                    efalse,
+                    if_fixed_array,
+                );
+                let cache_length_false = efalse;
                 // Rewrite the uses of the {node}.
                 Control::op_assign(
                     &raw mut control,
@@ -4461,6 +4439,7 @@ impl JSTypedLowering {
     pub unsafe fn ReduceJSGeneratorRestoreContextNoCell(this: *mut Self, node: *mut Node) -> Reduction {
         let new_op =
             SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForJSGeneratorObjectContext());
+        // Mutate the node in-place.
         Node::RemoveInput(node, NodeProperties::FirstContextIndex(node));
         NodeProperties::ChangeOp(node, new_op);
         Reducer::Changed(node)
@@ -4505,6 +4484,7 @@ impl JSTypedLowering {
     pub unsafe fn ReduceJSGeneratorRestoreInputOrDebugPos(this: *mut Self, node: *mut Node) -> Reduction {
         let input_or_debug_pos_field = AccessBuilder::ForJSGeneratorObjectInputOrDebugPos();
         let new_op = SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &raw const input_or_debug_pos_field);
+        // Mutate the node in-place.
         Node::RemoveInput(node, NodeProperties::FirstContextIndex(node));
         NodeProperties::ChangeOp(node, new_op);
         Reducer::Changed(node)
@@ -4571,37 +4551,25 @@ impl JSTypedLowering {
             control,
         );
         // Load the {value}s instance type.
-        let value_map: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForMap(
-                        kMapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                    );
-                    &raw const t_1
-                }),
-                value,
-                effect,
-                control,
-            );
-            effect
-        };
-        let value_instance_type: *mut Node = {
-            let mut t_2 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_2 = AccessBuilder::ForMapInstanceType();
-                    &raw const t_2
-                }),
-                value_map,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            ),
+            value,
+            effect,
+            control,
+        );
+        let value_map = effect;
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapInstanceType()),
+            value_map,
+            effect,
+            control,
+        );
+        let value_instance_type = effect;
         // Check if the {value} is a JSArray.
         check = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
@@ -4773,38 +4741,29 @@ impl JSTypedLowering {
         );
         // Load outer promise before branching — it's the same on both paths
         // and the field never changes after AsyncFunctionEnter.
-        let outer_promise: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForJSAsyncFunctionObjectPromise();
-                    &raw const t_1
-                }),
-                async_function_object,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForJSAsyncFunctionObjectPromise(),
+            ),
+            async_function_object,
+            effect,
+            control,
+        );
+        let outer_promise = effect;
         // Branch: is value's map the initial promise map?
-        let value_map: *mut Node = {
-            let mut t_2 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_2 = AccessBuilder::ForMap(
-                        kMapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                    );
-                    &raw const t_2
-                }),
-                value,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            ),
+            value,
+            effect,
+            control,
+        );
+        let value_map = effect;
         let map_effect = effect;
         let is_promise = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
@@ -4864,28 +4823,23 @@ impl JSTypedLowering {
             branch_fulfilled,
         );
         // === Fast path: fulfilled promise with initial map ===
-        let mut fast_effect = flags;
+        let mut fast_effect = flags; // LoadField is both value and effect.
         let fast_control = if_fulfilled;
         // Extract the fulfilled value.
-        let fulfilled_value: *mut Node = {
-            let mut t_3 = rt::room!(FieldAccess);
-            {
-                fast_effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_3 = AccessBuilder::ForJSObjectOffset(
-                            offset_of!(JSPromise, reactions_or_result_) as i32,
-                            kFullWriteBarrier,
-                        );
-                        &raw const t_3
-                    }),
-                    value,
-                    fast_effect,
-                    fast_control,
-                );
-                fast_effect
-            }
-        };
+        fast_effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForJSObjectOffset(
+                    offset_of!(JSPromise, reactions_or_result_) as i32,
+                    kFullWriteBarrier,
+                ),
+            ),
+            value,
+            fast_effect,
+            fast_control,
+        );
+        let fulfilled_value = fast_effect;
         // Mark as handled.
         fast_effect = TFGraph::NewNode_Node_ptr_7d0a(
             Self::graph(this),
@@ -4902,6 +4856,12 @@ impl JSTypedLowering {
             fast_effect,
             fast_control,
         );
+        // Note: resume_mode is NOT set here — the AsyncResumeTask handler in
+        // RunSingleMicrotask sets it to kNext before calling
+        // ResumeGeneratorTrampoline.
+
+        // Allocate AsyncResumeTask and enqueue.
+
         fast_effect = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::GetContinuationPreservedEmbedderData(Self::simplified(this)),
@@ -5100,6 +5060,22 @@ impl JSTypedLowering {
         if !is_fresh_promise {
             return Reducer::NoChange();
         }
+        // The promise was freshly created by JSCreatePromise in the same
+        // compilation unit.  A fresh promise has reactions_or_result = Zero and
+        // flags = 0 (pending, no handler).  Since it was created inside an
+        // inlined async function that completes synchronously (the resolution
+        // was typed as Primitive, which is why JSResolvePromise was already
+        // reduced to JSFulfillPromise), no user code could have called
+        // PerformPromiseThen on it.
+
+        // Replace JSFulfillPromise with inline field stores:
+        //   promise.reactions_or_result = value
+        //   promise.flags = Smi(kFulfilled)
+        //
+        // We skip RunContextPromiseHookResolve (promise hooks cause deopt before
+        // reaching here) and TriggerPromiseReactions (no reactions on fresh
+        // promise).
+
         effect = TFGraph::NewNode_Node_ptr_7d0a(
             Self::graph(this),
             SimplifiedOperatorBuilder::StoreField(
@@ -5145,7 +5121,7 @@ impl JSTypedLowering {
         // case we don't perform the implicit chaining (via "then").
         if Type::Is(&raw const resolution_type, Type::Primitive()) {
             // JSResolvePromise(p,v:primitive) -> JSFulfillPromise(p,v)
-            Node::RemoveInput(node, 3);
+            Node::RemoveInput(node, 3); // frame state
             NodeProperties::ChangeOp(node, JSOperatorBuilder::FulfillPromise(Self::javascript(this)));
             // Try to further reduce the newly-created JSFulfillPromise.
             let r = Self::ReduceJSFulfillPromise(this, node);
@@ -5158,6 +5134,9 @@ impl JSTypedLowering {
         match Node::opcode(node) {
             IrOpcode::kJSEqual => return Self::ReduceJSEqual(this, node),
             IrOpcode::kJSStrictEqual => return Self::ReduceJSStrictEqual(this, node),
+            // fall through
+            // fall through
+            // fall through
             IrOpcode::kJSLessThan
             | IrOpcode::kJSGreaterThan
             | IrOpcode::kJSLessThanOrEqual
@@ -5249,7 +5228,7 @@ pub type Signedness = u32;
 pub const kSigned: Signedness = 0;
 pub const kUnsigned: Signedness = 1;
 
-// Lowers JS-level operators to simplified operators based on types.
+/// Lowers JS-level operators to simplified operators based on types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLowering {

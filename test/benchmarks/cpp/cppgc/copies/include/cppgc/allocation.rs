@@ -70,6 +70,13 @@ impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<TinyO
 }
 
 impl MakeGarbageCollectedTraitBase<TreeNode> {
+    /// *
+    /// Allocates memory for an object of type T.
+    ///
+    /// \param handle AllocationHandle identifying the heap to allocate the object
+    ///  on.
+    /// \param size The size that should be reserved for the object.
+    /// \returns the memory to construct an object of type T on.
     #[inline(always)]
     pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_2e1cc(
         handle: *mut AllocationHandle,
@@ -185,13 +192,13 @@ impl MakeGarbageCollectedTrait<TinyObject> {
     }
 }
 
-// *
-// Constructs a managed object of type T where T transitively inherits from
-// GarbageCollected.
-//
-// \param args List of arguments with which an instance of T will be
-//  constructed.
-// \returns an instance of type T.
+/// *
+/// Constructs a managed object of type T where T transitively inherits from
+/// GarbageCollected.
+///
+/// \param args List of arguments with which an instance of T will be
+///  constructed.
+/// \returns an instance of type T.
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_TreeNode(handle: *mut AllocationHandle) -> *mut TreeNode {
     let object = MakeGarbageCollectedTrait::<TreeNode>::cppgc_Call_AllocationHandle_ref_288_cdec4(handle);

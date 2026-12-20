@@ -101,6 +101,9 @@ use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::utils::utils::PrintF;
 
 impl MessageLocation {
+    /// Constructors for when source positions are already known.
+    /// TODO(delphick): Collapse to a single constructor with a default parameter
+    /// when we stop using the GCC that requires this separation.
     pub unsafe fn ctor_Handle_Script_i32_i32(this: *mut Self, script: Handle<Script>, start_pos: i32, end_pos: i32) {
         (*this).script_ = script;
         (*this).start_pos_ = start_pos;
@@ -123,6 +126,8 @@ impl MessageLocation {
         (*this).shared_ = shared;
     }
 
+    /// Constructor for when source positions were not collected but which can be
+    /// reconstructed from the SharedFunctionInfo and bytecode offset.
     pub unsafe fn ctor_Handle_Script_Handle_SharedFunctionInfo_i32(
         this: *mut Self,
         script: Handle<Script>,
@@ -146,8 +151,8 @@ impl MessageLocation {
 }
 
 impl MessageHandler {
-    // If no message listeners have been registered this one is called
-    // by default.
+    /// If no message listeners have been registered this one is called
+    /// by default.
     pub unsafe fn DefaultMessageReport(
         isolate: *mut Isolate,
         loc: *const MessageLocation,
@@ -247,6 +252,10 @@ impl MessageHandler {
             );
             return;
         }
+        // We are calling into embedder's code which can throw exceptions.
+        // Thus we need to save current exception state, reset it to the clean one
+        // and ignore scheduled exceptions callbacks can throw.
+
         // We pass the exception object into the message handler callback though.
         let mut exception = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
             FactoryBase::<Factory>::internal_undefined_value_cd139(
@@ -414,8 +423,8 @@ impl MessageHandler {
     }
 }
 
-// Convert the raw frames as written by Isolate::CaptureSimpleStackTrace into
-// a JSArray of JSCallSite objects.
+/// Convert the raw frames as written by Isolate::CaptureSimpleStackTrace into
+/// a JSArray of JSCallSite objects.
 pub unsafe fn GetStackFrames(
     isolate: *mut Isolate,
     raw_data_for_call_site_infos: DirectHandle<FixedArray>,
@@ -490,6 +499,9 @@ pub unsafe fn AppendErrorString(
         error_utils_to_string_message_source::kPreferOriginalMessage,
     ));
     if err_str.is_null() {
+        // Error.toString threw. Try to return a string representation of the thrown
+        // exception instead.
+
         if Isolate::is_execution_terminating(isolate) {
             return MaybeDirectHandle::<Object>::new();
         }
@@ -501,6 +513,7 @@ pub unsafe fn AppendErrorString(
             error_utils_to_string_message_source::kPreferOriginalMessage,
         ));
         if err_str.is_null() {
+            // Formatting the thrown exception threw again, give up.
             if Isolate::is_execution_terminating(isolate) {
                 return MaybeDirectHandle::<Object>::new();
             }
@@ -541,7 +554,8 @@ impl PrepareStackTraceScope {
 }
 
 impl ErrorUtils {
-    // static
+    /// Formats a textual stack trace from the given structured stack trace.
+    /// Note that this can call arbitrary JS code through Error.prepareStackTrace.
     pub unsafe fn FormatStackTrace(
         isolate: *mut Isolate,
         error: DirectHandle<JSObject>,
@@ -593,6 +607,9 @@ impl ErrorUtils {
                     ),
                     isolate,
                 );
+                // If there's a user-specified "prepareStackTrace" function, call it on
+                // the frames and use its result.
+
                 let mut prepare_stack_trace = DirectHandle::<Object>::new();
                 if !JSReceiver::GetProperty(
                     isolate,
@@ -674,6 +691,10 @@ impl ErrorUtils {
             let _try_catch = rt::guard(try_catch);
             SerializeCallSiteInfo_IncrementalStringBuilder_ptr(isolate, frame, builder);
             if Isolate::has_exception(isolate) {
+                // CallSite.toString threw. Parts of the current frame might have been
+                // stringified already regardless. Still, try to append a string
+                // representation of the thrown exception.
+
                 let exception =
                     DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(Isolate::exception(isolate), isolate);
                 TryCatch::Reset(try_catch);
@@ -683,6 +704,8 @@ impl ErrorUtils {
                     error_utils_to_string_message_source::kCurrentMessageProperty,
                 ));
                 if exception_string.is_null() {
+                    // Formatting the thrown exception threw again, give up.
+
                     IncrementalStringBuilder::AppendCStringLiteral::<8, 8>(
                         builder,
                         c"<error>".as_ptr() as *const [i8; 8],
@@ -714,13 +737,12 @@ impl MessageFormatter {
         index: MessageTemplate,
         args: base_Vector_d161b<DirectHandle<Object>>,
     ) -> DirectHandle<String_> {
-        let mut arg_strings: [DirectHandle<String_>; 3] = {
-            let mut v_1 = rt::room!([DirectHandle<String_>; 3]);
-            rt::construct_array(&raw mut v_1 as *mut DirectHandle<String_>, 3usize, |e_2| {
-                *e_2 = DirectHandle::<String_>::new()
-            });
-            v_1
-        };
+        let mut arg_strings = rt::room!([DirectHandle<String_>; 3]);
+        rt::construct_array(
+            &raw mut arg_strings as *mut DirectHandle<String_>,
+            rt::len(&raw const arg_strings),
+            |e_1| *e_1 = DirectHandle::<String_>::new(),
+        );
         for i in 0..args.size() {
             *(&raw mut arg_strings as *mut DirectHandle<String_>).add(i) =
                 Object::NoSideEffectsToString(isolate, *args.op_index(i));
@@ -1508,7 +1530,7 @@ pub unsafe fn GetStringPropertyOrDefault(
 }
 
 impl ErrorUtils {
-    // ES6 section 19.5.3.4 Error.prototype.toString ( )
+    /// ES6 section 19.5.3.4 Error.prototype.toString ( )
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         receiver: DirectHandle<Object>,
@@ -1518,12 +1540,12 @@ impl ErrorUtils {
         // 2. If Type(O) is not Object, throw a TypeError exception.
         let mut recv = DirectHandle::<JSReceiver>::new();
         if !TryCast_JSReceiver_Object_DirectHandle(receiver, &raw mut recv) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_a4ddb::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kIncompatibleMethodReceiver,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1634,7 +1656,6 @@ impl ErrorUtils {
         MaybeHandle::<String_>::new_T_39::<String_>(result)
     }
 
-    // static
     pub unsafe fn MakeGenericError(
         isolate: *mut Isolate,
         constructor: DirectHandle<JSFunction>,
@@ -1661,6 +1682,7 @@ impl ErrorUtils {
             ),
         );
         let no_caller = DirectHandle::<Object>::new();
+        // The call below can't fail because constructor is a builtin.
         Self::Construct_FrameSkipMode(
             isolate,
             constructor,
@@ -1674,7 +1696,6 @@ impl ErrorUtils {
         .ToHandleChecked()
     }
 
-    // static
     pub unsafe fn ShadowRealmConstructTypeErrorCopy(
         isolate: *mut Isolate,
         original: DirectHandle<Object>,
@@ -1981,6 +2002,7 @@ impl ErrorUtils {
         )
     }
 
+    /// Returns the Exception sentinel.
     pub unsafe fn ThrowSpreadArgError(
         isolate: *mut Isolate,
         id: MessageTemplate,
@@ -2112,6 +2134,7 @@ impl ErrorUtils {
         )
     }
 
+    /// Returns the Exception sentinel.
     pub unsafe fn ThrowLoadFromNullOrUndefined(
         isolate: *mut Isolate,
         object: DirectHandle<Object>,
@@ -2281,7 +2304,7 @@ impl ErrorUtils {
         Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base)
     }
 
-    // static
+    /// Returns true if given object has own |error_stack_symbol| property.
     pub unsafe fn HasErrorStackSymbolOwnProperty(isolate: *mut Isolate, object: DirectHandle<JSObject>) -> bool {
         // TODO(v8:5962): consider adding object->IsWasmExceptionPackage() here
         // once it's guaranteed that WasmExceptionPackage has |error_stack_symbol|
@@ -2302,7 +2325,7 @@ impl ErrorUtils {
         .FromMaybe(&false)
     }
 
-    // static
+    /// Gets |error_stack_symbol| property value by looking up the prototype chain.
     pub unsafe fn GetErrorStackProperty(
         isolate: *mut Isolate,
         maybe_error_object: DirectHandle<JSReceiver>,
@@ -2338,7 +2361,6 @@ impl ErrorUtils {
         }
     }
 
-    // static
     pub unsafe fn GetFormattedStack(
         isolate: *mut Isolate,
         maybe_error_object: DirectHandle<JSObject>,
@@ -2443,7 +2465,6 @@ impl ErrorUtils {
         MaybeDirectHandle::<Object>::new_T_263::<Object>(lookup.error_stack)
     }
 
-    // static
     pub unsafe fn SetFormattedStack(
         isolate: *mut Isolate,
         maybe_error_object: DirectHandle<JSObject>,
@@ -2498,7 +2519,7 @@ impl ErrorUtils {
         }
     }
 
-    // static
+    /// Collects the stack trace and installs the stack property accessors.
     pub unsafe fn CaptureStackTrace(
         isolate: *mut Isolate,
         object: DirectHandle<JSObject>,
@@ -2512,12 +2533,12 @@ impl ErrorUtils {
         // Explicitly check for frozen objects to simplify things since we need to
         // add both "stack" and "error_stack_symbol" properties in one go.
         if !JSObject::IsExtensible(isolate, object) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Name>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kDefineDisallowed,
                         name,
                     )
@@ -2556,6 +2577,8 @@ impl ErrorUtils {
         if success.v8_IsEmpty_const_ccf13() {
             return MaybeHandle::<Object>::new();
         }
+        // Collect the stack trace and store it in |object|'s private
+        // "error_stack_symbol" property.
         if Isolate::CaptureAndSetErrorStack(isolate, object, mode, caller).IsEmpty() {
             return MaybeHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
@@ -2592,9 +2615,12 @@ impl MessageLocation {
     pub unsafe fn shared(this: *const Self) -> Handle<SharedFunctionInfo> { (*this).shared_ }
 }
 
-// Determines how stack trace collection skips frames.
+/// Determines how stack trace collection skips frames.
 pub type FrameSkipMode = u32;
+/// Unconditionally skips the first frame. Used e.g. when the Error constructor
+/// is called, in which case the first frame is always a BUILTIN_EXIT frame.
 pub const SKIP_FIRST: FrameSkipMode = 0;
+/// Skip all frames until a specified caller function is seen.
 pub const SKIP_UNTIL_SEEN: FrameSkipMode = 1;
 pub const SKIP_NONE: FrameSkipMode = 2;
 
@@ -2604,8 +2630,8 @@ pub struct ErrorUtils {
     pub _empty: u8,
 }
 
-// |kDisabled| is useful when you don't need the stack information at all, for
-// example when creating a deserialized error.
+/// |kDisabled| is useful when you don't need the stack information at all, for
+/// example when creating a deserialized error.
 pub type ErrorUtils_StackTraceCollection = i32;
 pub mod error_utils_stack_trace_collection {
     pub const kEnabled: i32 = 0;
@@ -2621,9 +2647,9 @@ pub mod error_utils_to_string_message_source {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ErrorUtils_StackPropertyLookupResult {
-    // The holder of the |error_stack_symbol| or empty handle.
+    /// The holder of the |error_stack_symbol| or empty handle.
     pub error_stack_symbol_holder: MaybeDirectHandle<JSObject>,
-    // The value of the |error_stack_symbol| property or |undefined_value|.
+    /// The value of the |error_stack_symbol| property or |undefined_value|.
     pub error_stack: Handle<Object>,
 }
 
@@ -2633,8 +2659,8 @@ pub struct MessageFormatter {
     pub _empty: u8,
 }
 
-// A message handler is a convenience interface for accessing the list
-// of message listeners registered in an environment
+/// A message handler is a convenience interface for accessing the list
+/// of message listeners registered in an environment
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MessageHandler {

@@ -888,6 +888,7 @@ impl ArrayTest_IterateAccessorElements_Test {
             V8_Fatal,
             c"array->Iterate(context(), callback, &data).IsJust()"
         );
+        // Callback has been called at least once.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(234, data.sentinel);
         rt::check!(_cmp, V8_Fatal, c"234 == data.sentinel");
     }
@@ -1799,6 +1800,21 @@ impl ArrayTest_IterateWithGC_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         )));
+        // PACKED_SMI_ELEMENTS
+        // HOLEY_SMI_ELEMENTS
+        // PACKED_ELEMENTS
+        // HOLEY_ELEMENTS
+        // PACKED_DOUBLE_ELEMENTS
+        // HOLEY_DOUBLE_ELEMENTS
+        // PACKED_NONEXTENSIBLE_ELEMENTS (Object and Smi)
+        // HOLEY_NONEXTENSIBLE_ELEMENTS (Object and Smi)
+        // PACKED_SEALED_ELEMENTS (Object and Smi)
+        // HOLEY_SEALED_ELEMENTS (Object and Smi)
+        // PACKED_FROZEN_ELEMENTS (Object and Smi)
+        // HOLEY_FROZEN_ELEMENTS (Object and Smi)
+        // DICTIONARY_ELEMENTS (Sparse array)
+        // DICTIONARY_ELEMENTS (Dense array with reconfigured property)
+        // Empty array (PACKED_SMI_ELEMENTS, length 0)
         rt::local!(test_cases, [ArrayTest_IterateWithGC_Test_TestBody_ArrayTestCase; 21]);
         {
             rt::temp!(t_1, [string; 3]);

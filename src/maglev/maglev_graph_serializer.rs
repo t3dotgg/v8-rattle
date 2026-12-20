@@ -1663,8 +1663,8 @@ pub unsafe fn PrintMaglevGraphAsJSON(info: *mut MaglevCompilationInfo, graph: *m
     }
 }
 
-// Visualizer hook to finalize the JSON file.
-// We write disassembly and sources here.
+/// Visualizer hook to finalize the JSON file.
+/// We write disassembly and sources here.
 pub unsafe fn FinalizeMaglevLogging(
     isolate: *mut Isolate,
     info: *mut MaglevCompilationInfo,
@@ -1685,7 +1685,7 @@ pub unsafe fn FinalizeMaglevLogging(
         ),
         c",\"data\":\"".as_ptr(),
     );
-    op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"\"}\n],\n".as_ptr());
+    op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"\"}\n],\n".as_ptr()); // Close phases array
     // Write sources
     JsonPrintAllSourceWithPositions(json_of as *mut ostream, info, graph, isolate);
     op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c",\n".as_ptr());

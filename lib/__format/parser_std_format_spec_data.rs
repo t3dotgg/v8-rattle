@@ -11,6 +11,7 @@
 
 pub type __alignment = u8;
 pub mod __alignment_ {
+    /// No alignment is set in the format string.
     pub const __default: u8 = 0;
     pub const __left: u8 = 1;
     pub const __center: u8 = 2;
@@ -20,6 +21,11 @@ pub mod __alignment_ {
 
 pub type __sign = u8;
 pub mod __sign_ {
+    /// No sign is set in the format string.
+    ///
+    /// The sign isn't allowed for certain format-types. By using this value
+    /// it's possible to detect whether or not the user explicitly set the sign
+    /// flag. For formatting purposes it behaves the same as \ref __minus.
     pub const __default: u8 = 0;
     pub const __minus: u8 = 1;
     pub const __plus: u8 = 2;
@@ -63,9 +69,9 @@ pub struct __parser_data_i8 {
     pub __type_: __type,
     pub bits_2: u8,
     pub bits_3: u8,
-    // The requested width, either the value or the arg-id.
+    /// The requested width, either the value or the arg-id.
     pub __width_: i32,
-    // The requested precision, either the value or the arg-id.
+    /// The requested precision, either the value or the arg-id.
     pub __precision_: i32,
     pub __fill_: __code_point_i8,
 }
@@ -109,8 +115,8 @@ impl __parser_data_i8 {
         rt::bits_set(&raw mut self.bits_0, 7, 1, value as u8)
     }
 
-    // These flags are only used for formatting chrono. Since the struct has
-    // padding space left it's added to this structure.
+    /// These flags are only used for formatting chrono. Since the struct has
+    /// padding space left it's added to this structure.
     #[inline(always)]
     pub unsafe fn __hour_(&self) -> bool { rt::bits_get(&raw const self.bits_2, 0, 1) != 0 }
 
@@ -159,8 +165,8 @@ impl __parser_data_i8 {
     #[inline(always)]
     pub unsafe fn set___reserved_1_(&mut self, value: u8) { rt::bits_set(&raw mut self.bits_3, 0, 6, value as u8) }
 
-    // These two flags are only used internally and not part of the
-    // __parsed_specifications. Therefore put them at the end.
+    /// These two flags are only used internally and not part of the
+    /// __parsed_specifications. Therefore put them at the end.
     #[inline(always)]
     pub unsafe fn __width_as_arg_(&self) -> bool { rt::bits_get(&raw const self.bits_3, 6, 1) != 0 }
 

@@ -50,6 +50,8 @@ impl ZoneCompactSet<HandleLike> {
                 // Already in the list.
                 return;
             }
+            // Otherwise, lower_bound returned the insertion position to keep the list
+            // sorted.
             // We need to copy the list to mutate it, so that trivial copies of the
             // data_ pointer don't observe changes to the list.
             // TODO(leszeks): Avoid copying on every insertion by introducing some
@@ -97,6 +99,11 @@ impl ZoneCompactSet<HandleLike> {
             // Not in the list.
             return;
         }
+        // Otherwise, lower_bound returned the location of the value.
+
+        // Drop back down to singleton mode if the size will drops to 1 -- this is
+        // needed to ensure that comparisons are correct. We never have to drop down
+        // from list to zero size.
         if (*current_list).size() == 2 {
             let other_value: *mut i32 =
                 if found_it == (*current_list).begin() { *(*current_list).at(1) } else { *(*current_list).at(0) };

@@ -30,7 +30,7 @@ impl BitsIterator_usize {
     pub unsafe fn op_eq(this: *mut Self, other: Self) -> bool { (*this).bits_ == other.bits_ }
 }
 
-// Returns an iterable over the bits in {bits}, from LSB to MSB.
+/// Returns an iterable over the bits in {bits}, from LSB to MSB.
 pub unsafe fn IterateBits_usize(bits: usize) -> iterator_range<BitsIterator_usize> {
     make_iterator_range::<BitsIterator_usize>(BitsIterator_usize::new(bits), BitsIterator_usize::new(0))
 }

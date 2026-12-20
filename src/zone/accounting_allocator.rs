@@ -146,6 +146,7 @@ impl ManagedZones {
                 });
             }
         }
+        // Reservation will be automatically freed here otherwise.
     }
 
     pub const kMinZonePageSize: usize = (512 * KB) as usize;
@@ -154,6 +155,11 @@ impl ManagedZones {
 }
 
 impl AccountingAllocator {
+    /// TODO(409953791): Consider making this constructor private. We have several
+    /// places where we create an ad-hoc `AccountingAllocator` only for creating a
+    /// single, temporary Zone where we should instead use some already available
+    /// allocator. Increasing the API friction might help reducing the number of
+    /// allocator instances.
     pub unsafe fn ctor(this: *mut Self) { Self::ctor_Isolate_ptr(this, std::ptr::null_mut::<Isolate>()); }
 
     pub unsafe fn ctor_Isolate_ptr(this: *mut Self, isolate: *mut Isolate) {
@@ -168,6 +174,7 @@ impl AccountingAllocator {
         (*this).vptr = &raw const AccountingAllocator_VTABLE.0.0.slots as *const rt::Table;
     }
 
+    /// Allocates a new segment. Returns nullptr on failed allocation.
     pub unsafe fn AllocateSegment(this: *mut Self, requested_bytes: usize) -> *mut Segment {
         let use_managed_memory_for_isolate =
             !(*this).isolate_.is_null() || (*v8_flags.p()).managed_zone_memory_for_isolate_independent_memory.to_bool();
@@ -197,10 +204,14 @@ impl AccountingAllocator {
                 current,
                 memory_order_relaxed,
             )
-        {}
+        {
+            // {max} was updated by {compare_exchange_weak}; retry.
+        }
         rt::new_at(memory.ptr as *mut Segment, Segment::new(memory.count))
     }
 
+    /// Return unneeded segments to either insert them into the pool or release
+    /// them if the pool is already full or memory pressure is high.
     pub unsafe fn ReturnSegment(this: *mut Self, segment: *mut Segment) {
         Segment::ZapContents(segment);
         let segment_size = Segment::total_size(segment);
@@ -511,10 +522,10 @@ impl AccountingAllocator {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 }
 
-// TODO(479122452): Consider merging this into `AccountingAllocator`,
-// or at least use `TracingAccountingAllocator` in more places instead.
-// As of 2026-01, we are often creating Zones from `AccountingAllocator`s,
-// which then don't appear in the tracing output of `--trace-zone-stats`.
+/// TODO(479122452): Consider merging this into `AccountingAllocator`,
+/// or at least use `TracingAccountingAllocator` in more places instead.
+/// As of 2026-01, we are often creating Zones from `AccountingAllocator`s,
+/// which then don't appear in the tracing output of `--trace-zone-stats`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracingAccountingAllocator {
@@ -522,7 +533,7 @@ pub struct TracingAccountingAllocator {
     pub nesting_depth_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub mutex_: Mutex,
     pub active_zones_: unordered_set_const_Zone_ptr,
-    // This value is increased on both allocations and deallocations.
+    /// This value is increased on both allocations and deallocations.
     pub memory_traffic_since_last_report_: usize,
 }
 

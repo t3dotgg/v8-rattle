@@ -9,6 +9,7 @@ use crate::include::v8_sandbox::CppHeapPointerTag;
 pub type WrappableCppHeapPointerTag = u16;
 pub mod wrappable_cpp_heap_pointer_tag {
     pub const kFirst: u16 = 28416;
+    /// Repeat kFirst so the first macro entry gets value kFirst.
     pub const kBeforeFirst: u16 = (kFirst as i32 - 1) as u16;
     pub const kTagForTesting: u16 = 28416;
     pub const kInspectorTaskInfoTag: u16 = 28417;

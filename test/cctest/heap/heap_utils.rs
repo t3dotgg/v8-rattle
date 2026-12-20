@@ -65,6 +65,9 @@ use crate::test_::cctest::copies::lib::source_location::{
 };
 
 pub unsafe fn SealCurrentObjects(heap: *mut Heap) {
+    // If you see this check failing, disable the flag at the start of your test:
+    // v8_flags.stress_concurrent_allocation.Set(false);
+    // Background thread allocating concurrently interferes with this function.
     rt::check!(
         !(*v8_flags.p()).stress_concurrent_allocation.to_bool(),
         V8_Fatal,
@@ -199,6 +202,9 @@ pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut Dire
         }
         PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
     }
+    // If min_block_size is larger than OFFSET_OF_DATA_START(FixedArray), all
+    // blocks in the free list can be used to allocate a fixed array. This
+    // guarantees that we can fill the whole page.
     let mut available_sizes = vector_i32::new();
     let _available_sizes = rt::guard(&raw mut available_sizes);
     // Collect all free list block sizes
@@ -269,6 +275,7 @@ pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut Dire
         }
         PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_4);
     }
+    // Allocations in this method should not require a GC.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(epoch, GCTracer::CurrentEpoch(Heap::tracer(heap)));
     rt::check!(_cmp, V8_Fatal, c"epoch == heap->tracer()->CurrentEpoch()");
     Heap::FreeLinearAllocationAreas(heap);
@@ -350,6 +357,9 @@ pub unsafe fn FillCurrentPageButNBytes(
     rt::local!(pause_observers, PauseAllocationObserversScope);
     PauseAllocationObserversScope::ctor(pause_observers, BaseSpace::heap(space as *const BaseSpace));
     let _pause_observers = rt::guard(pause_observers);
+    // We cannot rely on `space->limit()` to point to the end of the current page
+    // in the case where inline allocations are disabled, it actually points to
+    // the current allocation pointer.
     let space_remaining = SemiSpaceNewSpace::GetSpaceRemainingOnCurrentPageForTesting(space);
     rt::check!(space_remaining >= extra_bytes, V8_Fatal, c"space_remaining >= extra_bytes");
     let new_linear_size = space_remaining.wrapping_sub(extra_bytes);
@@ -389,6 +399,8 @@ pub unsafe fn FillCurrentPage(space: *mut NewSpace, out_handles: *mut DirectHand
     }
 }
 
+/// Helper function that simulates many incremental marking steps until
+/// marking is completed.
 pub unsafe fn SimulateIncrementalMarking(heap: *mut Heap, force_completion: bool) {
     rt::check!((*v8_flags.p()).incremental_marking.to_bool(), V8_Fatal, c"v8_flags.incremental_marking");
     let marking = Heap::incremental_marking(heap);
@@ -445,6 +457,7 @@ pub unsafe fn SimulateIncrementalMarking(heap: *mut Heap, force_completion: bool
 
 pub const SimulateIncrementalMarking_kStepSize: TimeDelta = TimeDelta { delta_: 100000 };
 
+/// Helper function that simulates a full old-space in the heap.
 pub unsafe fn SimulateFullSpace(space: *mut PagedSpace) {
     let heap = BaseSpace::heap(space as *const BaseSpace);
     rt::local!(safepoint_scope, SafepointScope);
@@ -455,6 +468,9 @@ pub unsafe fn SimulateFullSpace(space: *mut PagedSpace) {
     );
     let _safepoint_scope = rt::guard(safepoint_scope);
     Heap::FreeLinearAllocationAreas(heap);
+    // If you see this check failing, disable the flag at the start of your test:
+    // v8_flags.stress_concurrent_allocation.Set(false);
+    // Background thread allocating concurrently interferes with this function.
     rt::check!(
         !(*v8_flags.p()).stress_concurrent_allocation.to_bool(),
         V8_Fatal,
@@ -847,8 +863,8 @@ impl rt::Destroy for ManualEvacuationCandidatesSelectionScope {
 }
 
 impl ManualEvacuationCandidatesSelectionScope {
-    // Marking a page as an evacuation candidate update the page flags which may
-    // race with reading the page flag during concurrent marking.
+    /// Marking a page as an evacuation candidate update the page flags which may
+    /// race with reading the page flag during concurrent marking.
     #[inline]
     pub unsafe fn new(p1: *mut ManualGCScope) -> Self {
         let this = Self { _empty: 0 };
@@ -980,12 +996,12 @@ impl MockPlatform {
     pub unsafe fn IdleTasksEnabled(this: *mut Self, isolate: *mut crate::include::v8_isolate::Isolate) -> bool { false }
 }
 
-// ManualGCScope allows for disabling GC heuristics. This is useful for tests
-// that want to check specific corner cases around GC.
-//
-// The scope will finalize any ongoing GC on the provided Isolate. If no Isolate
-// is manually provided, it is assumed that a CcTest setup (e.g.
-// CcTest::InitializeVM()) is used.
+/// ManualGCScope allows for disabling GC heuristics. This is useful for tests
+/// that want to check specific corner cases around GC.
+///
+/// The scope will finalize any ongoing GC on the provided Isolate. If no Isolate
+/// is manually provided, it is assumed that a CcTest setup (e.g.
+/// CcTest::InitializeVM()) is used.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManualGCScope {

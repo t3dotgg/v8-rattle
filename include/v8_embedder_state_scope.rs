@@ -6,16 +6,17 @@
 
 use crate::lib::__memory::unique_ptr::unique_ptr_EmbedderState;
 
-// A StateTag represents a possible state of the embedder.
+/// A StateTag represents a possible state of the embedder.
 pub type EmbedderStateTag = u8;
 pub mod embedder_state_tag {
+    /// reserved
     pub const EMPTY: u8 = 0;
     pub const OTHER: u8 = 1;
 }
 
-// A stack-allocated class that manages an embedder state on the isolate.
-// After an EmbedderState scope has been created, a new embedder state will be
-// pushed on the isolate stack.
+/// A stack-allocated class that manages an embedder state on the isolate.
+/// After an EmbedderState scope has been created, a new embedder state will be
+/// pushed on the isolate stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderStateScope {

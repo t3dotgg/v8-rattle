@@ -19,6 +19,7 @@ use crate::src::compiler::wasm_compiler_definitions::{
 use crate::src::wasm::value_type::{
     ValueType, kWasmAnyRef, kWasmEqRef, kWasmExternRef, kWasmF32, kWasmFuncRef, kWasmI32, kWasmS128,
 };
+use crate::src::wasm::wasm_linkage::{kFpParamRegisters, kFpReturnRegisters};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperNE_fcc2, internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db,
 };
@@ -129,14 +130,11 @@ pub static WasmCallDescriptorTest_TestExternRefIsGrouped_Test_VTABLE: rt::Const<
 impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kMaxCount: usize = 30;
-        let mut params: [ValueType; 30] = {
-            rt::local!(v_1, [ValueType; 30]);
-            rt::construct_array(v_1 as *mut ValueType, 30usize, |e_2| *e_2 = ValueType::new());
-            *v_1
-        };
+        rt::local!(params, [ValueType; 30]);
+        rt::construct_array(params as *mut ValueType, rt::len(params), |e_1| *e_1 = ValueType::new());
         let mut i: usize = 0;
         while i < kMaxCount {
-            *(&raw mut params as *mut ValueType).add(i) = kWasmExternRef.base.to_ValueType();
+            *(params as *mut ValueType).add(i) = kWasmExternRef.base.to_ValueType();
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(i.wrapping_add(1) < kMaxCount),
@@ -145,13 +143,13 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                 let _gtest_are_ = rt::guard(&raw mut gtest_are_);
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
-                        rt::temp!(t_5, AssertHelper);
-                        Message::ctor(t_3.p());
-                        let a_4 = t_3.live() as *const Message;
+                        rt::temp!(t_2, Message);
+                        rt::temp!(t_5, string);
+                        rt::temp!(t_4, AssertHelper);
+                        Message::ctor(t_2.p());
+                        let a_3 = t_2.live() as *const Message;
                         AssertHelper::ctor_string_view(
-                            t_5.p(),
+                            t_4.p(),
                             TestPartResult::kNonFatalFailure,
                             basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
@@ -161,25 +159,25 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                             27,
                             string::to_string_view({
                                 GetBoolAssertionFailureMessage(
-                                    t_6.p(),
+                                    t_5.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"i + 1 < kMaxCount".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_6.live()
+                                t_5.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_5.live(), a_4);
+                        AssertHelper::op_assign(t_4.live(), a_3);
                     }
                 }
             }
-            *(&raw mut params as *mut ValueType).add(i.wrapping_add(1)) = kWasmI32.to_ValueType();
+            *(params as *mut ValueType).add(i.wrapping_add(1)) = kWasmI32.to_ValueType();
             i = i.wrapping_add(2);
         }
         let mut count: usize = 1;
         while count <= kMaxCount {
-            let sig = Signature::<ValueType>::new(0, count, &raw mut params as *const ValueType);
+            let sig = Signature::<ValueType>::new(/* return_count= */ 0, count, params as *const ValueType);
             let desc = GetWasmCallDescriptor_ValueType(
                 WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                     this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
@@ -188,6 +186,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                 kWasmFunction,
                 false,
             );
+            // The WasmInstance is the implicit first parameter.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -200,18 +199,18 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_7, Message);
-                        rt::temp!(t_9, AssertHelper);
-                        Message::ctor(t_7.p());
-                        let a_8 = t_7.live() as *const Message;
+                        rt::temp!(t_6, Message);
+                        rt::temp!(t_8, AssertHelper);
+                        Message::ctor(t_6.p());
+                        let a_7 = t_6.live() as *const Message;
                         AssertHelper::ctor(
-                            t_9.p(),
+                            t_8.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                             37,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_9.live(), a_8);
+                        AssertHelper::op_assign(t_8.live(), a_7);
                     }
                 }
             }
@@ -235,13 +234,13 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
-                                    rt::temp!(t_10, Message);
-                                    rt::temp!(t_13, string);
-                                    rt::temp!(t_12, AssertHelper);
-                                    Message::ctor(t_10.p());
-                                    let a_11 = t_10.live() as *const Message;
+                                    rt::temp!(t_9, Message);
+                                    rt::temp!(t_12, string);
+                                    rt::temp!(t_11, AssertHelper);
+                                    Message::ctor(t_9.p());
+                                    let a_10 = t_9.live() as *const Message;
                                     AssertHelper::ctor_string_view(
-                                        t_12.p(),
+                                        t_11.p(),
                                         TestPartResult::kNonFatalFailure,
                                         basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
@@ -251,65 +250,70 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                                         50,
                                         string::to_string_view({
                                             GetBoolAssertionFailureMessage(
-                                                t_13.p(),
+                                                t_12.p(),
                                                 &raw const gtest_are_.assertion_result,
                                                 c"location.IsCallerFrameSlot()".as_ptr(),
                                                 c"false".as_ptr(),
                                                 c"true".as_ptr(),
                                             );
-                                            t_13.live()
+                                            t_12.live()
                                         }),
                                     );
-                                    AssertHelper::op_assign(t_12.live(), a_11);
+                                    AssertHelper::op_assign(t_11.live(), a_10);
                                 }
                             }
                         }
                         max_tagged_stack_location = max_tagged_stack_location.max(location.AsCallerFrameSlot());
                     }
-                } else if location.IsCallerFrameSlot() {
-                    has_untagged_stack_param = true;
-                    min_untagged_stack_location = min_untagged_stack_location.min(location.AsCallerFrameSlot());
                 } else {
-                    {
-                        let mut gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::new_bool_0(location.IsRegister()),
-                            expected_result: true,
-                        };
-                        let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t_14, Message);
-                                rt::temp!(t_17, string);
-                                rt::temp!(t_16, AssertHelper);
-                                Message::ctor(t_14.p());
-                                let a_15 = t_14.live() as *const Message;
-                                AssertHelper::ctor_string_view(
-                                    t_16.p(),
-                                    TestPartResult::kNonFatalFailure,
-                                    basic_string_view::<i8, char_traits_i8> {
-                                        __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
-                                        __size_: 51,
-                                        _of: std::marker::PhantomData,
-                                    },
-                                    60,
-                                    string::to_string_view({
-                                        GetBoolAssertionFailureMessage(
-                                            t_17.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"location.IsRegister()".as_ptr(),
-                                            c"false".as_ptr(),
-                                            c"true".as_ptr(),
-                                        );
-                                        t_17.live()
-                                    }),
-                                );
-                                AssertHelper::op_assign(t_16.live(), a_15);
+                    // !isTagged()
+                    if location.IsCallerFrameSlot() {
+                        has_untagged_stack_param = true;
+                        min_untagged_stack_location = min_untagged_stack_location.min(location.AsCallerFrameSlot());
+                    } else {
+                        {
+                            let mut gtest_are_ = AssertionResultExpectation {
+                                assertion_result: AssertionResult::new_bool_0(location.IsRegister()),
+                                expected_result: true,
+                            };
+                            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+                            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                                {
+                                    rt::temp!(t_13, Message);
+                                    rt::temp!(t_16, string);
+                                    rt::temp!(t_15, AssertHelper);
+                                    Message::ctor(t_13.p());
+                                    let a_14 = t_13.live() as *const Message;
+                                    AssertHelper::ctor_string_view(
+                                        t_15.p(),
+                                        TestPartResult::kNonFatalFailure,
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
+                                            __size_: 51,
+                                            _of: std::marker::PhantomData,
+                                        },
+                                        60,
+                                        string::to_string_view({
+                                            GetBoolAssertionFailureMessage(
+                                                t_16.p(),
+                                                &raw const gtest_are_.assertion_result,
+                                                c"location.IsRegister()".as_ptr(),
+                                                c"false".as_ptr(),
+                                                c"true".as_ptr(),
+                                            );
+                                            t_16.live()
+                                        }),
+                                    );
+                                    AssertHelper::op_assign(t_15.live(), a_14);
+                                }
                             }
                         }
                     }
                 }
                 i = i.wrapping_add(1);
             }
+            // There should never be a tagged parameter in a register and an untagged
+            // parameter on the stack at the same time.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -322,18 +326,18 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
-                        rt::temp!(t_18, Message);
-                        rt::temp!(t_20, AssertHelper);
-                        Message::ctor(t_18.p());
-                        let a_19 = t_18.live() as *const Message;
+                        rt::temp!(t_17, Message);
+                        rt::temp!(t_19, AssertHelper);
+                        Message::ctor(t_17.p());
+                        let a_18 = t_17.live() as *const Message;
                         AssertHelper::ctor(
-                            t_20.p(),
+                            t_19.p(),
                             TestPartResult::kNonFatalFailure,
                             c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                             66,
                             AssertionResult::failure_message(&raw const gtest_ar),
                         );
-                        AssertHelper::op_assign(t_20.live(), a_19);
+                        AssertHelper::op_assign(t_19.live(), a_18);
                     }
                 }
             }
@@ -347,13 +351,13 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                 let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
-                        rt::temp!(t_21, Message);
-                        rt::temp!(t_24, string);
-                        rt::temp!(t_23, AssertHelper);
-                        Message::ctor(t_21.p());
-                        let a_22 = t_21.live() as *const Message;
+                        rt::temp!(t_20, Message);
+                        rt::temp!(t_23, string);
+                        rt::temp!(t_22, AssertHelper);
+                        Message::ctor(t_20.p());
+                        let a_21 = t_20.live() as *const Message;
                         AssertHelper::ctor_string_view(
-                            t_23.p(),
+                            t_22.p(),
                             TestPartResult::kNonFatalFailure,
                             basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
@@ -363,16 +367,16 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                             67,
                             string::to_string_view({
                                 GetBoolAssertionFailureMessage(
-                                    t_24.p(),
+                                    t_23.p(),
                                     &raw const gtest_are_.assertion_result,
                                     c"max_tagged_stack_location < min_untagged_stack_location".as_ptr(),
                                     c"false".as_ptr(),
                                     c"true".as_ptr(),
                                 );
-                                t_24.live()
+                                t_23.live()
                             }),
                         );
-                        AssertHelper::op_assign(t_23.live(), a_22);
+                        AssertHelper::op_assign(t_22.live(), a_21);
                     }
                 }
             }
@@ -481,27 +485,28 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
         // Our test signature should have just enough params and returns to force
         // 1 param and 1 return to be allocated as stack slots. Use FP registers to
         // avoid interference with implicit parameters, like the Wasm Instance.
-        let kParamRegisters = size_of::<[i8; 6]>() as i32;
-        let kParams = size_of::<[i8; 6]>() as i32 + 1;
-        let kReturnRegisters = size_of::<[i8; 2]>() as i32;
-        let kReturns = size_of::<[i8; 2]>() as i32 + 1;
-        let mut types: [ValueType; (size_of::<[i8; 2]>() as i32 + 1 + (size_of::<[i8; 6]>() as i32 + 1)) as usize] = {
-            rt::local!(v_1, [ValueType; 10]);
-            rt::construct_array(v_1 as *mut ValueType, 10usize, |e_2| *e_2 = ValueType::new());
-            *v_1
-        };
+        let kParamRegisters = rt::len(kFpParamRegisters.p()) as i32;
+        let kParams = rt::len(kFpParamRegisters.p()) as i32 + 1;
+        let kReturnRegisters = rt::len(kFpReturnRegisters.p()) as i32;
+        let kReturns = rt::len(kFpReturnRegisters.p()) as i32 + 1;
+        rt::local!(
+            types,
+            [ValueType;
+                (rt::len(kFpReturnRegisters.p()) as i32 + 1 + (rt::len(kFpParamRegisters.p()) as i32 + 1)) as usize]
+        );
+        rt::construct_array(types as *mut ValueType, rt::len(types), |e_1| *e_1 = ValueType::new());
         // One S128 return slot which shouldn't be padded unless the arguments area
         // of the frame requires it.
         for i in 0..kReturnRegisters {
-            *(&raw mut types as *mut ValueType).offset(i as isize) = kWasmF32.to_ValueType();
+            *(types as *mut ValueType).offset(i as isize) = kWasmF32.to_ValueType();
         }
-        types[2] = kWasmS128.to_ValueType();
+        (*types)[2] = kWasmS128.to_ValueType();
         // One F32 parameter slot to misalign the parameter area.
         for i in 0..kParamRegisters {
-            *(&raw mut types as *mut ValueType).offset(kReturns.wrapping_add(i) as isize) = kWasmF32.to_ValueType();
+            *(types as *mut ValueType).offset(kReturns.wrapping_add(i) as isize) = kWasmF32.to_ValueType();
         }
-        types[9] = kWasmF32.to_ValueType();
-        let sig = Signature::<ValueType>::new(kReturns as usize, kParams as usize, &raw mut types as *const ValueType);
+        (*types)[9] = kWasmF32.to_ValueType();
+        let sig = Signature::<ValueType>::new(kReturns as usize, kParams as usize, types as *const ValueType);
         let desc = GetWasmCallDescriptor_ValueType(
             WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
@@ -512,7 +517,8 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
         );
         // Get the location of our stack parameter slot. Skip the implicit Wasm
         // instance parameter.
-        let last_param = CallDescriptor::GetInputLocation(desc, (size_of::<[i8; 6]>() as i32 + 1 + 1) as usize);
+        let last_param =
+            CallDescriptor::GetInputLocation(desc, (rt::len(kFpParamRegisters.p()) as i32 + 1 + 1) as usize);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(last_param.IsCallerFrameSlot()),
@@ -521,13 +527,13 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, AssertHelper);
-                    Message::ctor(t_3.p());
-                    let a_4 = t_3.live() as *const Message;
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_5, string);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::ctor(t_2.p());
+                    let a_3 = t_2.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_5.p(),
+                        t_4.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
@@ -537,16 +543,16 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
                         95,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_6.p(),
+                                t_5.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"last_param.IsCallerFrameSlot()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_6.live()
+                            t_5.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_5.live(), a_4);
+                    AssertHelper::op_assign(t_4.live(), a_3);
                 }
             }
         }
@@ -562,18 +568,18 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
+                    rt::temp!(t_6, Message);
+                    rt::temp!(t_8, AssertHelper);
+                    Message::ctor(t_6.p());
+                    let a_7 = t_6.live() as *const Message;
                     AssertHelper::ctor(
-                        t_9.p(),
+                        t_8.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                         96,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::op_assign(t_8.live(), a_7);
                 }
             }
         }
@@ -589,22 +595,23 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
+                    rt::temp!(t_9, Message);
+                    rt::temp!(t_11, AssertHelper);
+                    Message::ctor(t_9.p());
+                    let a_10 = t_9.live() as *const Message;
                     AssertHelper::ctor(
-                        t_12.p(),
+                        t_11.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                         97,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::op_assign(t_11.live(), a_10);
                 }
             }
         }
-        let return_location = CallDescriptor::GetReturnLocation(desc, (size_of::<[i8; 2]>() as i32 + 1 - 1) as usize);
+        let return_location =
+            CallDescriptor::GetReturnLocation(desc, (rt::len(kFpReturnRegisters.p()) as i32 + 1 - 1) as usize);
         // The stack return slot should be right above our last parameter, and any
         // argument padding slots. The return slot itself should not be padded.
         let padding: i32 = 0;
@@ -617,13 +624,13 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
-                    rt::temp!(t_15, AssertHelper);
-                    Message::ctor(t_13.p());
-                    let a_14 = t_13.live() as *const Message;
+                    rt::temp!(t_12, Message);
+                    rt::temp!(t_15, string);
+                    rt::temp!(t_14, AssertHelper);
+                    Message::ctor(t_12.p());
+                    let a_13 = t_12.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_15.p(),
+                        t_14.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
@@ -633,16 +640,16 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
                         109,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_16.p(),
+                                t_15.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"return_location.IsCallerFrameSlot()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_16.live()
+                            t_15.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_15.live(), a_14);
+                    AssertHelper::op_assign(t_14.live(), a_13);
                 }
             }
         }
@@ -658,18 +665,18 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_17, Message);
-                    rt::temp!(t_19, AssertHelper);
-                    Message::ctor(t_17.p());
-                    let a_18 = t_17.live() as *const Message;
+                    rt::temp!(t_16, Message);
+                    rt::temp!(t_18, AssertHelper);
+                    Message::ctor(t_16.p());
+                    let a_17 = t_16.live() as *const Message;
                     AssertHelper::ctor(
-                        t_19.p(),
+                        t_18.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                         110,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_19.live(), a_18);
+                    AssertHelper::op_assign(t_18.live(), a_17);
                 }
             }
         }
@@ -685,18 +692,18 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_20, Message);
-                    rt::temp!(t_22, AssertHelper);
-                    Message::ctor(t_20.p());
-                    let a_21 = t_20.live() as *const Message;
+                    rt::temp!(t_19, Message);
+                    rt::temp!(t_21, AssertHelper);
+                    Message::ctor(t_19.p());
+                    let a_20 = t_19.live() as *const Message;
                     AssertHelper::ctor(
-                        t_22.p(),
+                        t_21.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                         111,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_22.live(), a_21);
+                    AssertHelper::op_assign(t_21.live(), a_20);
                 }
             }
         }

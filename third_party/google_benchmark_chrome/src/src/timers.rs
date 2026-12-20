@@ -42,6 +42,7 @@ pub unsafe fn DiagnoseAndExit(msg: *const i8) -> ! {
     exit(1)
 }
 
+/// Return the CPU usage of the current process
 pub unsafe fn ProcessCPUUsage() -> f64 {
     // FIXME We want to use clock_gettime, but its not available in MacOS 10.11.
     // See https://github.com/google/benchmark/pull/292
@@ -52,6 +53,7 @@ pub unsafe fn ProcessCPUUsage() -> f64 {
     DiagnoseAndExit(c"clock_gettime(CLOCK_PROCESS_CPUTIME_ID, ...) failed".as_ptr())
 }
 
+/// Return the CPU usage of the current thread
 pub unsafe fn ThreadCPUUsage() -> f64 {
     let mut ts = timespec { tv_sec: 0, tv_nsec: 0 };
     if clock_gettime(3, &raw mut ts) == 0 {
@@ -97,6 +99,10 @@ pub unsafe fn LocalDateTimeString(ret: *mut string) {
     localtime_r(&raw const now, &raw mut timeinfo);
     let mut tz_len = strftime(tz_offset as *mut i8, size_of::<[i8; 41]>(), c"%z".as_ptr(), timeinfo_p);
     if tz_len < kTzOffsetLen && tz_len > 1 {
+        // Timezone offset was written. strftime writes offset as +HHMM or -HHMM,
+        // RFC3339 specifies an offset as +HH:MM or -HH:MM. To convert, we parse
+        // the offset as an integer, then reprint it to a string.
+
         offset_minutes = strtol(tz_offset as *const i8, std::ptr::null_mut::<*mut i8>(), 10);
         if offset_minutes < 0 {
             offset_minutes = offset_minutes.wrapping_mul(-1);

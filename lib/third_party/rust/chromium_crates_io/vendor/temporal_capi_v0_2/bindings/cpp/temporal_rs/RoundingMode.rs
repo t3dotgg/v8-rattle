@@ -39,7 +39,7 @@ impl temporal_rs_RoundingMode {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Ceil } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: RoundingMode_Value) -> Self { Self { value: v } }
 

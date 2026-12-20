@@ -25,6 +25,33 @@ pub struct __pthread_internal_list {
     pub __next: *mut __pthread_internal_list,
 }
 
+// Arch-specific mutex definitions.  A generic implementation is provided
+// by sysdeps/nptl/bits/struct_mutex.h.  If required, an architecture
+// can override it by defining:
+//
+// 1. struct __pthread_mutex_s (used on both pthread_mutex_t and mtx_t
+// definition).  It should contains at least the internal members
+// defined in the generic version.
+//
+// 2. __LOCK_ALIGNMENT for any extra attribute for internal lock used with
+// atomic operations.
+//
+// 3. The macro __PTHREAD_MUTEX_INITIALIZER used for static initialization.
+// It should initialize the mutex internal flag.
+
+// Arch-sepecific read-write lock definitions.  A generic implementation is
+// provided by struct_rwlock.h.  If required, an architecture can override it
+// by defining:
+//
+// 1. struct __pthread_rwlock_arch_t (used on pthread_rwlock_t definition).
+// It should contain at least the internal members defined in the
+// generic version.
+//
+// 2. The macro __PTHREAD_RWLOCK_INITIALIZER used for static initialization.
+// It should initialize the rwlock internal type.
+
+// Common definition of pthread_cond_t.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __pthread_cond_s {

@@ -88,7 +88,7 @@ pub unsafe fn start_dummy_operator() {
     );
 }
 
-// So we can get a real JS function.
+/// So we can get a real JS function.
 pub unsafe fn Compile(
     isolate: *mut crate::src::execution::isolate::Isolate,
     source: basic_string_view<i8, char_traits_i8>,
@@ -856,7 +856,7 @@ impl LinkageTest_TestLinkageJSCall_Test {
     }
 }
 
-// Test parameter counts from 0 to 10
+/// Test parameter counts from 0 to 10
 pub static LinkageTest_TestLinkageJSCall_Test_TestBody_param_counts: rt::Const<__Cr_array_b7f31<i32, 11>> =
     rt::Const::new(__Cr_array_b7f31::<i32, 11> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
 
@@ -903,7 +903,9 @@ impl LinkageTest_TestLinkageRuntimeCall_Test {
             &raw const LinkageTest_TestLinkageRuntimeCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {}
+    pub unsafe fn TestBody(this: *mut Self) {
+        // TODO(titzer): test linkage creation for outgoing runtime calls.
+    }
 }
 
 pub static LinkageTest_TestLinkageRuntimeCall_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
@@ -1235,6 +1237,7 @@ impl LinkageTest_TestLinkageStubCall_Test {
                 }
             }
         }
+        // TODO(titzer): test linkage creation for outgoing stub calls.
     }
 }
 

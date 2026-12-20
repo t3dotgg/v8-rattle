@@ -78,6 +78,39 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_ne_iterator_ref_iterator_ref_258f9, raw_hash_set_6822, raw_hash_set_6822_iterator,
 };
 
+// ===========================================================================
+// ByteArray: numeric_data
+// ===========================================================================
+// +-------------------------------------------------------------------------+
+// | Header (4 bytes):                                                       |
+// |   int32_t scope_count                                                   |
+// +-------------------------------------------------------------------------+
+// | Offset Table (scope_count * 4 bytes):                                   |
+// |   uint32_t scope_offsets[scope_count]                                   |
+// +-------------------------------------------------------------------------+
+// | Scope Record 0 (at scope_offsets[0]):                                   |
+// |   +0: int32_t  start_position                                           |
+// |   +4: int32_t  end_position                                             |
+// |   +8: int32_t  parent_scope_index (-1 for root script scope)            |
+// |  +12: uint32_t flags (ScopeType, IsHidden, NeedsContext, HasSibling, etc)|
+// |  +16: int32_t  var_count                                                |
+// |  --- Dynamic Optional Fields (present conditionally based on flags) --- |
+// |  [+20: int32_t  next_sibling_index]        (if HasSiblingBit is set)    |
+// |  [+..: int32_t  context_id]                (if NeedsContextBit is set)  |
+// |  [+..: int32_t  receiver_allocation_info]  (if HasThisDeclBit is set)   |
+// |  [+..: int32_t  arguments_allocation_info] (if HasArgumentsBit is set)  |
+// |  [+..: int32_t + int32_t function_var]     (if HasFunctionVarBit is set)|
+// |  --- Variables Array (var_count entries, 14 bytes each, packed) ---     |
+// |  [DebugVariableEntry 0]:                                                |
+// |     +0: int32_t  slot_index                                             |
+// |     +4: uint16_t location_mode_flags                                    |
+// |     +6: int32_t  initializer_position                                   |
+// |    +10: int32_t  name_index (into string_table FixedArray)              |
+// |  [DebugVariableEntry 1]...                                              |
+// +-------------------------------------------------------------------------+
+// | Scope Record 1 (at scope_offsets[1])...                                 |
+// +-------------------------------------------------------------------------+
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeRecord {
@@ -85,15 +118,15 @@ pub struct ScopeRecord {
     pub end_position: i32,
     pub parent_scope_index: i32,
     pub flags: u32,
-    // The number of declarations in a single scope is not bounded by anything
-    // the parser enforces, so this routinely exceeds 2^16 for generated code.
+    /// The number of declarations in a single scope is not bounded by anything
+    /// the parser enforces, so this routinely exceeds 2^16 for generated code.
     pub var_count: i32,
 }
 
-// Packed so that the entry stays 14 bytes instead of being padded to 16. The
-// struct is only ever read and written as a whole via
-// base::ReadUnalignedValue/base::WriteUnalignedValue, so the reduced alignment
-// is unobservable and no member address is ever taken.
+/// Packed so that the entry stays 14 bytes instead of being padded to 16. The
+/// struct is only ever read and written as a whole via
+/// base::ReadUnalignedValue/base::WriteUnalignedValue, so the reduced alignment
+/// is unobservable and no member address is ever taken.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugVariableEntry {
@@ -104,10 +137,10 @@ pub struct DebugVariableEntry {
 }
 
 impl DebugVariableEntry {
-    // Variable::index(): a context slot, a stack slot or a parameter index.
-    // Context and stack slots grow with the scope's variable count and do
-    // exceed 2^16. Negative values are meaningful: -1 for unallocated variables
-    // and for the receiver, and module imports use negative indices.
+    /// Variable::index(): a context slot, a stack slot or a parameter index.
+    /// Context and stack slots grow with the scope's variable count and do
+    /// exceed 2^16. Negative values are meaningful: -1 for unallocated variables
+    /// and for the receiver, and module imports use negative indices.
     #[inline(always)]
     pub unsafe fn slot_index(&self) -> *mut i32 { &raw const *self as *mut i32 }
 
@@ -121,25 +154,27 @@ impl DebugVariableEntry {
     pub unsafe fn name_index(&self) -> *mut i32 { (&raw const *self as *mut u8).add(10) as *mut i32 }
 }
 
-// Encodes receiver, arguments, or function variable allocation info into a
-// 32-bit word:
-// - Bits 0..1: VariableAllocationInfo (NONE, STACK, CONTEXT, UNUSED)
-// - Bits 2..31: 30-bit signed slot/parameter index
-//
-// In V8, stack-allocated receiver variables have parameter index -1 (allocated
-// via DeclarationScope::AllocateReceiver). Therefore, the index field is
-// treated as a signed two's-complement integer, requiring sign-extension upon
-// decoding.
-//
-// A 16-bit word is not enough: context slot indices are only bounded by the
-// number of variables in the scope, and DeclarationScope::AllocateLocals()
-// deliberately allocates the function variable last, giving it the highest
-// index in its scope.
+/// Encodes receiver, arguments, or function variable allocation info into a
+/// 32-bit word:
+/// - Bits 0..1: VariableAllocationInfo (NONE, STACK, CONTEXT, UNUSED)
+/// - Bits 2..31: 30-bit signed slot/parameter index
+///
+/// In V8, stack-allocated receiver variables have parameter index -1 (allocated
+/// via DeclarationScope::AllocateReceiver). Therefore, the index field is
+/// treated as a signed two's-complement integer, requiring sign-extension upon
+/// decoding.
+///
+/// A 16-bit word is not enough: context slot indices are only bounded by the
+/// number of variables in the scope, and DeclarationScope::AllocateLocals()
+/// deliberately allocates the function variable last, giving it the highest
+/// index in its scope.
 pub const kAllocInfoIndexShift: i32 = 2;
 
 pub const kMaxAllocInfoIndex: i32 = (1 << 29) - 1;
 
 pub unsafe fn EncodeAllocInfo(info: VariableAllocationInfo, index: i32) -> i32 {
+    // Deliberately a CHECK: silently truncating here would hand the debugger a
+    // plausible-looking but wrong slot index.
     let _cmp = CmpLEImpl_i32_i32(index, kMaxAllocInfoIndex);
     rt::check!(_cmp, V8_Fatal, c"index <= kMaxAllocInfoIndex");
     (index as u32).wrapping_shl(kAllocInfoIndexShift as u32) as i32 | info
@@ -227,6 +262,7 @@ impl DebugScriptScope {
         Self::new(info, scope_index, offset)
     }
 
+    /// Tree Navigation
     pub unsafe fn parent(this: *const Self) -> __Cr_optional_15d95<Self> {
         let parent_idx = Self::parent_index(this);
         if parent_idx == -1 {
@@ -262,6 +298,12 @@ impl DebugScriptScope {
         base_ReadUnalignedValue_u8_ptr_48_daa27::<ScopeRecord>(Self::payload(this)).end_position
     }
 
+    /// Returns true if `position` lies within this scope.
+    ///
+    /// `is_closure_found` controls how strict we are about the end position:
+    /// while the closure scope hasn't been determined yet we also accept
+    /// `position == end_position()`, since nested arrow functions can share their
+    /// end position with the function they are embedded in.
     pub unsafe fn ContainsPosition(this: *const Self, position: i32, is_closure_found: bool) -> bool {
         // In case the closure scope hasn't been found yet, we are less strict about
         // recursing downwards. This might be the case for nested arrow functions
@@ -294,6 +336,7 @@ impl DebugScriptScope {
         )
     }
 
+    /// Scope Predicates
     pub unsafe fn is_script_scope(this: *const Self) -> bool {
         Self::scope_type(this) == SCRIPT_SCOPE || Self::scope_type(this) == REPL_MODE_SCOPE
     }
@@ -360,6 +403,7 @@ impl DebugScriptScope {
         BitField_bool_14_1::base_decode_u32_37bc9::<{ BitField_bool_14_1::base_kMask_c30cd }>(Self::flags(this))
     }
 
+    /// Chained offset calculation methods (private to DebugScriptScope).
     pub unsafe fn next_sibling_offset(this: *const Self) -> usize { size_of::<ScopeRecord>() }
 
     pub unsafe fn context_id_offset(this: *const Self) -> usize {
@@ -422,6 +466,7 @@ impl DebugScriptScope {
             .wrapping_add((Self::variable_count(this) as usize).wrapping_mul(size_of::<DebugVariableEntry>()))
     }
 
+    /// Context Info, returns a valid ID only when needs_context() == true.
     pub unsafe fn unique_id_in_script(this: *const Self) -> i32 {
         if !Self::needs_context(this) {
             return -3;
@@ -429,6 +474,10 @@ impl DebugScriptScope {
         base_ReadUnalignedValue_u8_ptr_48_e18b9::<i32>(Self::payload(this).add(Self::context_id_offset(this)))
     }
 
+    /// Special Variables Info
+    /// Returns a pair of {VariableAllocationInfo, index}. When allocated, the
+    /// second element represents the stack slot index or context slot index of the
+    /// receiver variable (or -1 if none/unallocated).
     pub unsafe fn receiver_info(this: *const Self) -> pair<i32, i32> {
         if !Self::has_this_declaration(this) {
             return pair::<i32, i32>::__Cr_new_T_T_155_a811d(variable_allocation_info::NONE, -1);
@@ -438,6 +487,9 @@ impl DebugScriptScope {
         ))
     }
 
+    /// Returns a pair of {VariableAllocationInfo, index}. When allocated, the
+    /// second element represents the stack slot index or context slot index of the
+    /// arguments variable (or -1 if none/unallocated).
     pub unsafe fn arguments_info(this: *const Self) -> pair<i32, i32> {
         if !Self::has_arguments(this) {
             return pair::<i32, i32>::__Cr_new_T_T_155_a811d(variable_allocation_info::NONE, -1);
@@ -490,6 +542,7 @@ impl DebugScriptScope {
         )
     }
 
+    /// Local Variables Info
     pub unsafe fn variable_count(this: *const Self) -> i32 {
         base_ReadUnalignedValue_u8_ptr_48_daa27::<ScopeRecord>(Self::payload(this)).var_count
     }
@@ -795,6 +848,10 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
         let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
         while !begin_1.op_eq(end_1) {
             let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            // Variables declared in locals() must be statically allocated (or
+            // unallocated if unused). They must never require dynamic lookup against
+            // an outer context (e.g. VariableLocation::LOOKUP), which would indicate
+            // dependence on outer runtime scopes such as WithScopes.
             let raw = Variable::raw_name(var);
             // LINT.IfChange(VariableIsSynthetic)
             // Keep in sync with ScopeInfo::VariableIsSynthetic() in
@@ -1100,8 +1157,8 @@ pub unsafe fn FindClosureScope(
     )
 }
 
-// Visits all descendants of `scope` and narrows `*best` down to the scope with
-// the tightest bounds around `position`.
+/// Visits all descendants of `scope` and narrows `*best` down to the scope with
+/// the tightest bounds around `position`.
 pub unsafe fn NarrowToInnermostScope(scope: DebugScriptScope, position: i32, best: *mut DebugScriptScope) {
     let mut child = DebugScriptScope::first_child(&raw const scope);
     while __optional_storage_base_DebugScriptScope::__Cr_has_value_const_8f61d(
@@ -1119,7 +1176,7 @@ pub unsafe fn NarrowToInnermostScope(scope: DebugScriptScope, position: i32, bes
             if DebugScriptScope::ContainsPosition(
                 __Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(&raw mut child),
                 position,
-                true,
+                /* is_closure_found= */ true,
             ) && DebugScriptScope::start_position(__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_arrow_35013(
                 &raw mut child,
             )) >= DebugScriptScope::start_position(best)
@@ -1230,7 +1287,7 @@ pub unsafe fn IsDebuggerVisibleParent(child: *const DebugScriptScope, parent: *c
     false
 }
 
-// Structure holding deserialized variable information for debugger inspection.
+/// Structure holding deserialized variable information for debugger inspection.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugVariableInfo {
@@ -1245,13 +1302,13 @@ pub struct DebugVariableInfo {
 }
 
 impl DebugVariableInfo {
-    // LINT.IfChange(VariableIsExport)
+    /// LINT.IfChange(VariableIsExport)
     #[inline]
     pub unsafe fn is_export(this: *const Self) -> bool { (*this).index > 0 }
 }
 
-// Stack-allocated cursor for navigating and querying serialized scope trees
-// stored in DebugScriptScopeInfo.
+/// Stack-allocated cursor for navigating and querying serialized scope trees
+/// stored in DebugScriptScopeInfo.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugScriptScope {
@@ -1261,7 +1318,7 @@ pub struct DebugScriptScope {
 }
 
 impl DebugScriptScope {
-    // Position & Type Accessors
+    /// Position & Type Accessors
     #[inline]
     pub unsafe fn info(self) -> DirectHandle<DebugScriptScopeInfo> { self.info_ }
 

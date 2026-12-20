@@ -15,8 +15,8 @@ use crate::src::bigint::div_helpers::{
 };
 
 impl ProcessorImpl {
-    // Z := (the fractional part of) 1/V, via naive division.
-    // See comments at {Invert} and {InvertNewton} below for details.
+    /// Z := (the fractional part of) 1/V, via naive division.
+    /// See comments at {Invert} and {InvertNewton} below for details.
     pub unsafe fn InvertBasecase(this: *mut Self, mut Z: RWDigits, mut V: Digits, scratch: RWDigits) {
         let n = Digits::len(&raw mut V);
         let mut X = RWDigits::new_RWDigits(scratch, 0, 2u32.wrapping_mul(n));
@@ -31,7 +31,7 @@ impl ProcessorImpl {
             RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut X, i), a_1);
             i = i.wrapping_add(1);
         }
-        let mut R = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
+        let mut R = RWDigits::new(std::ptr::null_mut::<usize>(), 0); // We don't need the remainder.
         if n < kBurnikelThreshold {
             Self::DivideSchoolbook(this, &raw mut Z, &raw mut R, &raw mut X.base, &raw mut V);
         } else {
@@ -39,32 +39,38 @@ impl ProcessorImpl {
         }
     }
 
-    // This is Algorithm 4.2 from the paper.
-    // Computes the inverse of V, shifted by kDigitBits * 2 * V.len, accurate to
-    // V.len+1 digits. The V.len low digits of the result digits will be written
-    // to Z, plus there is an implicit top digit with value 1.
-    // Needs InvertNewtonScratchSpace(V.len) of scratch space.
-    // The result is either correct or off by one (about half the time it is
-    // correct, half the time it is one too much, and in the corner case where V is
-    // minimal and the implicit top digit would have to be 2 it is one too little).
-    // Barrett's division algorithm can handle that, so we don't care.
+    /// This is Algorithm 4.2 from the paper.
+    /// Computes the inverse of V, shifted by kDigitBits * 2 * V.len, accurate to
+    /// V.len+1 digits. The V.len low digits of the result digits will be written
+    /// to Z, plus there is an implicit top digit with value 1.
+    /// Needs InvertNewtonScratchSpace(V.len) of scratch space.
+    /// The result is either correct or off by one (about half the time it is
+    /// correct, half the time it is one too much, and in the corner case where V is
+    /// minimal and the implicit top digit would have to be 2 it is one too little).
+    /// Barrett's division algorithm can handle that, so we don't care.
     pub unsafe fn InvertNewton(this: *mut Self, mut Z: RWDigits, mut V: Digits, scratch: RWDigits) {
         let vn = Digits::len(&raw mut V);
         let kSOffset: u32 = 0;
-        let kWOffset: u32 = 0;
+        let kWOffset: u32 = 0; // S and W can share their scratch space.
         let kUOffset = vn.wrapping_add(kInvertNewtonExtraSpace);
+        // The base case won't work otherwise.
         let basecase_precision = (kNewtonInversionThreshold - 1).min((vn.wrapping_sub(1) / 2).wrapping_add(1));
+        // V must have more digits than the basecase.
         // Step (1): Setup.
         // Calculate precision required at each step.
         // {k} is the number of fraction bits for the current iteration.
         let mut k = vn.wrapping_mul(kDigitBits as u32);
-        rt::local!(target_fraction_bits, [i32; 8 * size_of::<u32>()]);
-        let mut iteration: i32 = -1;
+        rt::local!(target_fraction_bits, [i32; 8 * size_of::<u32>()]); // "k_i" in the paper.
+        let mut iteration: i32 = -1; // "i" in the paper, except inverted to run downwards.
         while k > basecase_precision.wrapping_mul(kDigitBits as u32) {
             iteration = iteration.wrapping_add(1);
             *(target_fraction_bits as *mut i32).offset(iteration as isize) = k as i32;
             k = (k.wrapping_sub(1) / 2).wrapping_add(1);
         }
+        // At this point, k <= kBasecasePrecision*kDigitBits is the number of
+        // fraction bits to use in the base case. {iteration} is the highest index
+        // in use for f[].
+
         // Step (2): Initial approximation.
         let initial_digits = (k.wrapping_add(1).wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
         let top_part_of_v = Digits::new_Digits(V, vn.wrapping_sub(initial_digits), initial_digits);
@@ -73,7 +79,7 @@ impl ProcessorImpl {
             &mut RWDigits::op_index(&raw mut Z, initial_digits),
             RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(&raw mut Z, initial_digits))
                 .wrapping_add(1),
-        );
+        ); // Implicit top digit.
         // From now on, we'll keep Z.len updated to the part that's already computed.
         RWDigits::set_len(&raw mut Z, initial_digits.wrapping_add(1));
         // Step (3): Precision doubling loop.
@@ -84,7 +90,7 @@ impl ProcessorImpl {
             if Self::should_terminate(this) {
                 return;
             }
-            Digits::TrimOne(&raw mut S.base);
+            Digits::TrimOne(&raw mut S.base); // Top digit of S is unused.
             // (3c): T = V, truncated so that at least 2k+3 fraction bits remain.
             let mut fraction_digits: u32 =
                 (2u32.wrapping_mul(k).wrapping_add(3).wrapping_sub(1) / kDigitBits as u32).wrapping_add(1);
@@ -107,6 +113,8 @@ impl ProcessorImpl {
                 &raw mut U,
                 Digits::len(&raw mut U.base).wrapping_sub(1u32.wrapping_add(fraction_digits)),
             );
+            // (3e): W = 2 * Z, padded with "0" fraction bits so that it has the
+            // same number of fraction bits as U.
             let mut W = RWDigits::new_RWDigits(scratch, kWOffset, Digits::len(&raw mut U.base));
             let padding_digits = Digits::len(&raw mut U.base).wrapping_sub(Digits::len(&raw mut Z.base));
             for i in 0..padding_digits {
@@ -117,9 +125,14 @@ impl ProcessorImpl {
             // This check is '<=' instead of '<' because U's top digit is its
             // integer part, and we want vn fraction digits.
             if Digits::len(&raw mut U.base) <= vn {
+                // Normal subtraction.
+                // This is not the last iteration.
                 RWDigits::set_len(&raw mut Z, Digits::len(&raw mut U.base));
                 SubtractAndReturnBorrow(Z, W.base, U.base);
             } else {
+                // Truncate some least significant digits so that we get vn
+                // fraction digits, and compute the integer digit separately.
+                // This is the last iteration.
                 RWDigits::set_len(&raw mut Z, vn);
                 let W_part =
                     Digits::new_Digits(W.base, Digits::len(&raw mut W.base).wrapping_sub(vn).wrapping_sub(1), vn);
@@ -146,12 +159,12 @@ impl ProcessorImpl {
         }
     }
 
-    // Computes the inverse of V, shifted by kDigitBits * 2 * V.len, accurate to
-    // V.len+1 digits. The V.len low digits of the result digits will be written
-    // to Z, plus there is an implicit top digit with value 1.
-    // (Corner case: if V is minimal, the implicit digit should be 2; in that case
-    // we return one less than the correct answer. DivideBarrett can handle that.)
-    // Needs InvertScratchSpace(V.len) digits of scratch space.
+    /// Computes the inverse of V, shifted by kDigitBits * 2 * V.len, accurate to
+    /// V.len+1 digits. The V.len low digits of the result digits will be written
+    /// to Z, plus there is an implicit top digit with value 1.
+    /// (Corner case: if V is minimal, the implicit digit should be 2; in that case
+    /// we return one less than the correct answer. DivideBarrett can handle that.)
+    /// Needs InvertScratchSpace(V.len) digits of scratch space.
     pub unsafe fn Invert(this: *mut Self, mut Z: RWDigits, mut V: Digits, scratch: RWDigits) {
         let vn = Digits::len(&raw mut V);
         if vn >= kNewtonInversionThreshold {
@@ -175,10 +188,10 @@ impl ProcessorImpl {
         }
     }
 
-    // This is algorithm 3.5 from the paper.
-    // Computes Q(uotient) and R(emainder) for A/B using I, which is a
-    // precomputed approximation of 1/B (e.g. with Invert() above).
-    // Needs DivideBarrettScratchSpace(A.len) scratch space.
+    /// This is algorithm 3.5 from the paper.
+    /// Computes Q(uotient) and R(emainder) for A/B using I, which is a
+    /// precomputed approximation of 1/B (e.g. with Invert() above).
+    /// Needs DivideBarrettScratchSpace(A.len) scratch space.
     pub unsafe fn DivideBarrett_Digits(
         this: *mut Self,
         mut Q: RWDigits,
@@ -201,6 +214,8 @@ impl ProcessorImpl {
         }
         RWDigits::set_len(&raw mut Q, Digits::len(&raw mut I).wrapping_add(1));
         Add_Digits(Q, RWDigits::op_add(&raw mut K, Digits::len(&raw mut I)).base, A1);
+        // K is no longer used, can reuse {scratch} for P.
+
         // (3): R = A - B*Q (approximate remainder).
         let mut P = RWDigits::new_RWDigits(scratch, 0, Digits::len(&raw mut A).wrapping_add(1));
         Self::Multiply(this, P, B, Q.base);
@@ -251,7 +266,7 @@ impl ProcessorImpl {
         }
     }
 
-    // Computes Q(uotient) and R(emainder) for A/B, using Barrett division.
+    /// Computes Q(uotient) and R(emainder) for A/B, using Barrett division.
     pub unsafe fn DivideBarrett(this: *mut Self, mut Q: RWDigits, R: RWDigits, mut A: Digits, mut B: Digits) {
         // Normalize B, and shift A by the same amount.
         let mut b_normalized = ShiftedDigits::new(&raw mut B, Processor::platform(this as *mut Processor), -1, false);
@@ -296,7 +311,7 @@ impl ProcessorImpl {
         if Digits::len(&raw mut A) > 2u32.wrapping_mul(Digits::len(&raw mut B)) {
             // This follows the variable names and and algorithmic steps of
             // DivideBurnikelZiegler().
-            let n = Digits::len(&raw mut B);
+            let n = Digits::len(&raw mut B); // Chunk length.
             // (5): {t} is the number of B-sized chunks of A.
             let t: u32 = rt::div(Digits::len(&raw mut A).wrapping_sub(1), n).wrapping_add(1);
             // (6)/(7): Z is used for the current 2-chunk block to be divided by B,

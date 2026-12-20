@@ -81,14 +81,20 @@ impl __shared_ptr_emplace<DefaultPlatform, 16> {
     }
 }
 
+//
+// std::allocate_shared and std::make_shared
+//
+
 pub unsafe fn __allocate_shared_impl_0d52(
     __alloc: allocator<DefaultPlatform>,
 ) -> shared_ptr<DefaultPlatform, *mut DefaultPlatform> {
     rt::local!(guard, __allocation_guard_5112);
     __allocation_guard_5112::__Cr_ctor_T_usize_52_dbd29::<DefaultPlatform>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_5112::__get(guard);
-    __shared_ptr_emplace::<DefaultPlatform, 16>::ctor_allocator_DefaultPlatform(p_1, __alloc);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<DefaultPlatform, 16>::ctor_allocator_DefaultPlatform(
+        __allocation_guard_5112::__get(guard),
+        __alloc,
+    );
     let control_block = __allocation_guard_5112::__release_ptr(guard);
     shared_ptr::<DefaultPlatform, *mut DefaultPlatform>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<DefaultPlatform, 16>,

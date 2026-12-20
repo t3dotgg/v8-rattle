@@ -40,7 +40,7 @@ pub unsafe fn MakeKythePosition(ret: *mut KythePosition, pos: *const SourcePosit
 }
 
 impl KytheData {
-    // Constants
+    /// Constants
     pub unsafe fn AddConstantDefinition(constant: *const Value) -> usize {
         let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         // Check if we know the constant already.
@@ -100,7 +100,7 @@ impl KytheData {
         }
     }
 
-    // Callables
+    /// Callables
     pub unsafe fn AddFunctionDefinition(callable: *mut Callable) -> usize {
         let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         // Check if we know the caller already.
@@ -146,6 +146,7 @@ impl KytheData {
 
     pub unsafe fn AddCall(caller: *mut Callable, call_position: SourcePosition, callee: *mut Callable) {
         if caller.is_null() {
+            // Ignore those for now.
             return;
         }
         let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
@@ -171,7 +172,7 @@ impl KytheData {
         }
     }
 
-    // Class fields
+    /// Class fields
     pub unsafe fn AddClassFieldDefinition(field: *const Field) -> usize {
         let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();
         // Check if we know that field already.
@@ -231,7 +232,7 @@ impl KytheData {
         }
     }
 
-    // Bindings
+    /// Bindings
     pub unsafe fn AddBindingDefinition_Binding_LocalValue_ptr(binding: *mut Binding<LocalValue>) -> usize {
         rt::check!(!binding.is_null(), V8_Fatal, c"binding");
         let binding_index: usize = Binding::<LocalValue>::unique_index(binding);
@@ -337,7 +338,7 @@ impl KytheData {
         }
     }
 
-    // Types
+    /// Types
     pub unsafe fn AddTypeDefinition(type_decl: *const Declarable) -> usize {
         rt::check!(!type_decl.is_null(), V8_Fatal, c"type_decl");
         let that: *mut Self = ContextualVariable::<Self, Self>::base_Get_ec5f1();

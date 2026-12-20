@@ -10,6 +10,8 @@ use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object};
 use crate::src::objects::tagged_impl::TaggedImpl;
 
 impl StrongTaggedValue {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn new_Tagged_Object(o: Tagged_Object) -> Self {
         Self {
@@ -39,9 +41,9 @@ impl TaggedValue {
     }
 }
 
-// Almost same as Object but this one deals with in-heap and potentially
-// compressed representation of Objects and provide only limited functionality
-// which doesn't require decompression.
+/// Almost same as Object but this one deals with in-heap and potentially
+/// compressed representation of Objects and provide only limited functionality
+/// which doesn't require decompression.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongTaggedValue {
@@ -53,9 +55,9 @@ impl StrongTaggedValue {
     pub unsafe fn new() -> Self { Self { base: TaggedImpl::<1, u32>::internal_new_bac49() } }
 }
 
-// Almost same as Tagged<MaybeObject> but this one deals with in-heap and
-// potentially compressed representation of Objects and provide only limited
-// functionality which doesn't require decompression.
+/// Almost same as Tagged<MaybeObject> but this one deals with in-heap and
+/// potentially compressed representation of Objects and provide only limited
+/// functionality which doesn't require decompression.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedValue {

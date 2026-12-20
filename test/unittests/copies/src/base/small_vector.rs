@@ -20,11 +20,11 @@ use crate::src::base::small_vector::{
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
 use crate::test_::unittests::copies::lib::__memory::uninitialized_algorithms::uninitialized_move_0e3d;
 
-// Minimal SmallVector implementation. Uses inline storage first, switches to
-// dynamic storage when it overflows.
-// The alignment is necessary for 32-bit MSVC: When passing SmallVector by
-// value, it ends up being 4-byte aligned only (and so does `inline_storage`),
-// unless we specify alignment here.
+/// Minimal SmallVector implementation. Uses inline storage first, switches to
+/// dynamic storage when it overflows.
+/// The alignment is necessary for 32-bit MSVC: When passing SmallVector by
+/// value, it ends up being 4-byte aligned only (and so does `inline_storage`),
+/// unless we specify alignment here.
 impl rt::Destroy for SmallVector_i32_0 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SmallVector_i32_0) { SmallVector_i32_0::base_dtor_3888b(this) }
@@ -216,10 +216,10 @@ impl SmallVector_u8_652 {
 pub const base_kInlineSize_b9ba5: usize = 9;
 
 impl SmallVector_NonTrivial_i32_10 {
-    // Constructs a SmallVector with `size` elements. These elements will be
-    // default-initialized(!), differently to e.g. `std::vector`. If
-    // value-initialization is desired, use the constructor overload with an
-    // explicit `initial_value` instead.
+    /// Constructs a SmallVector with `size` elements. These elements will be
+    /// default-initialized(!), differently to e.g. `std::vector`. If
+    /// value-initialization is desired, use the constructor overload with an
+    /// explicit `initial_value` instead.
     #[inline(always)]
     pub unsafe fn ctor_usize_allocator_NonTrivial_i32_ref(
         this: *mut Self,

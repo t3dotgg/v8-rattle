@@ -16,8 +16,8 @@ pub unsafe fn GetTypename_DevToolsSession() -> *const i8 {
     &raw const (*GetTypename_DevToolsSession_buffer.p()).name as *const i8
 }
 
-// NameBuffer is an indirection that is needed to make sure that only a
-// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
+/// NameBuffer is an indirection that is needed to make sure that only a
+/// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
 pub static GetTypename_DevToolsSession_buffer: rt::Const<NameBuffer<29, 30>> =
     rt::Const::new(NameBuffer::<29, 30> { name: rt::chars(b"v8::internal::DevToolsSession") });
 

@@ -3430,6 +3430,8 @@ impl Typer {
         );
     }
 
+    /// TODO(bmeurer,jarin): Remove this once we have a notion of "roots" on
+    /// TFGraph.
     pub unsafe fn Run_ZoneVector_Node_ptr_ref(
         this: *mut Self,
         roots: *const ZoneVector<*mut Node>,
@@ -3501,6 +3503,12 @@ impl Typer_Decorator {
 }
 
 impl Typer_Visitor {
+    // -----------------------------------------------------------------------------
+
+    // Helper functions that lift a function f on types to a function on bounds,
+    // and uses that to type the given node.  Note that f is never called with None
+    // as an argument.
+
     #[inline]
     pub unsafe fn TypeUnaryOp_Node_ptr(
         this: *mut Self,
@@ -3650,6 +3658,8 @@ impl Typer_Visitor {
 
     pub unsafe fn Negate_plain(p0: usize, p1: *mut Typer) -> Type { Self::Negate(rt::same_bytes(p0), p1) }
 
+    // Type conversion.
+
     pub unsafe fn ToPrimitive(type_: Type, t: *mut Typer) -> Type {
         if Type::Is(&raw const type_, Type::Primitive()) && !Type::Maybe(&raw const type_, Type::Receiver()) {
             return type_;
@@ -3663,7 +3673,6 @@ impl Typer_Visitor {
         OperationTyper::ToBoolean(Typer::operation_typer(t), type_)
     }
 
-    // static
     pub unsafe fn ToInteger(mut type_: Type, t: *mut Typer) -> Type {
         // ES6 section 7.1.4 ToInteger ( argument )
         type_ = Self::ToNumber(type_, t);
@@ -3680,7 +3689,6 @@ impl Typer_Visitor {
         (*(*t).cache_).kInteger
     }
 
-    // static
     pub unsafe fn ToLength(mut type_: Type, t: *mut Typer) -> Type {
         // ES6 section 7.1.15 ToLength ( argument )
         type_ = Self::ToInteger(type_, t);
@@ -3706,7 +3714,6 @@ impl Typer_Visitor {
 
     pub unsafe fn ToLength_plain(p0: usize, p1: *mut Typer) -> Type { Self::ToLength(rt::same_bytes(p0), p1) }
 
-    // static
     pub unsafe fn ToName(mut type_: Type, t: *mut Typer) -> Type {
         // ES6 section 7.1.14 ToPropertyKey ( argument )
         type_ = Self::ToPrimitive(type_, t);
@@ -3723,7 +3730,6 @@ impl Typer_Visitor {
 
     pub unsafe fn ToNumber_plain(p0: usize, p1: *mut Typer) -> Type { Self::ToNumber(rt::same_bytes(p0), p1) }
 
-    // static
     pub unsafe fn ToNumber(type_: Type, t: *mut Typer) -> Type {
         OperationTyper::ToNumber(&raw mut (*t).operation_typer_, type_)
     }
@@ -3732,14 +3738,12 @@ impl Typer_Visitor {
         Self::ToNumberConvertBigInt(rt::same_bytes(p0), p1)
     }
 
-    // static
     pub unsafe fn ToNumberConvertBigInt(type_: Type, t: *mut Typer) -> Type {
         OperationTyper::ToNumberConvertBigInt(&raw mut (*t).operation_typer_, type_)
     }
 
     pub unsafe fn ToBigInt_plain(p0: usize, p1: *mut Typer) -> Type { Self::ToBigInt(rt::same_bytes(p0), p1) }
 
-    // static
     pub unsafe fn ToBigInt(type_: Type, t: *mut Typer) -> Type {
         OperationTyper::ToBigInt(&raw mut (*t).operation_typer_, type_)
     }
@@ -3748,21 +3752,18 @@ impl Typer_Visitor {
         Self::ToBigIntConvertNumber(rt::same_bytes(p0), p1)
     }
 
-    // static
     pub unsafe fn ToBigIntConvertNumber(type_: Type, t: *mut Typer) -> Type {
         OperationTyper::ToBigIntConvertNumber(&raw mut (*t).operation_typer_, type_)
     }
 
     pub unsafe fn ToNumeric_plain(p0: usize, p1: *mut Typer) -> Type { Self::ToNumeric(rt::same_bytes(p0), p1) }
 
-    // static
     pub unsafe fn ToNumeric(type_: Type, t: *mut Typer) -> Type {
         OperationTyper::ToNumeric(&raw mut (*t).operation_typer_, type_)
     }
 
     pub unsafe fn ToObject_plain(p0: usize, p1: *mut Typer) -> Type { Self::ToObject(rt::same_bytes(p0), p1) }
 
-    // static
     pub unsafe fn ToObject(type_: Type, t: *mut Typer) -> Type {
         // ES6 section 7.1.13 ToObject ( argument )
         if Type::Is(&raw const type_, Type::Receiver()) {
@@ -3777,7 +3778,6 @@ impl Typer_Visitor {
         Type::Receiver()
     }
 
-    // static
     pub unsafe fn ToString(mut type_: Type, t: *mut Typer) -> Type {
         // ES6 section 7.1.12 ToString ( argument )
         type_ = Self::ToPrimitive(type_, t);
@@ -3793,7 +3793,10 @@ impl Typer_Visitor {
         Self::ObjectIsArrayBufferView(rt::same_bytes(p0), p1)
     }
 
+    // Type checks.
+
     pub unsafe fn ObjectIsArrayBufferView(type_: Type, t: *mut Typer) -> Type {
+        // TODO(turbofan): Introduce a Type::ArrayBufferView?
         rt::check!(!type_.IsNone(), V8_Fatal, c"!type.IsNone()");
         if Type::Is(&raw const type_, Type::TypedArray()) {
             return (*t).singleton_true_;
@@ -3839,6 +3842,7 @@ impl Typer_Visitor {
     }
 
     pub unsafe fn ObjectIsConstructor(type_: Type, t: *mut Typer) -> Type {
+        // TODO(turbofan): Introduce a Type::Constructor?
         rt::check!(!type_.IsNone(), V8_Fatal, c"!type.IsNone()");
         if type_.IsHeapConstant()
             && MapRef::is_constructor(&HeapObjectRef::map(
@@ -4024,11 +4028,17 @@ impl Typer_Visitor {
         Type::Boolean()
     }
 
+    // -----------------------------------------------------------------------------
+
+    // Control operators.
+
     #[inline]
     pub unsafe fn TypeStart(this: *mut Self, node: *mut Node) -> Type { Type::Internal() }
 
     #[inline]
     pub unsafe fn TypeIfException(this: *mut Self, node: *mut Node) -> Type { Type::NonInternal() }
+
+    // Common operators.
 
     #[inline]
     pub unsafe fn TypeParameter(this: *mut Self, node: *mut Node) -> Type {
@@ -4414,6 +4424,7 @@ impl Typer_Visitor {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
             }
+            // clang-format on
         }
         type_ = Type::Union(initial_type, type_, Typer::zone((*this).typer_));
         Type::Is(&raw const type_, NodeProperties::GetType(node))
@@ -4517,6 +4528,7 @@ impl Typer_Visitor {
             }
             c_type_info_type::kUint8 => return Type::UnsignedSmall(),
             c_type_info_type::kAny => {
+                // This type is only supposed to be used for parameters, not returns.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             c_type_info_type::kPointer
@@ -4605,6 +4617,8 @@ impl Typer_Visitor {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    // JS comparison operators.
+
     pub unsafe fn JSEqualTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         if lhs.IsNone() || rhs.IsNone() {
             return Type::None_();
@@ -4623,6 +4637,8 @@ impl Typer_Visitor {
             return (*t).singleton_false_;
         }
         if Type::IsSingleton(&raw const lhs) && Type::Is(&raw const rhs, lhs) {
+            // Types are equal and are inhabited only by a single semantic value,
+            // which is not nan due to the earlier check.
             return (*t).singleton_true_;
         }
         Type::Boolean()
@@ -4632,10 +4648,10 @@ impl Typer_Visitor {
         OperationTyper::StrictEqual(Typer::operation_typer(t), lhs, rhs)
     }
 
-    // The ECMAScript specification defines the four relational comparison operators
-    // (<, <=, >=, >) with the help of a single abstract one.  It behaves like <
-    // but returns undefined when the inputs cannot be compared.
-    // We implement the typing analogously.
+    /// The ECMAScript specification defines the four relational comparison operators
+    /// (<, <=, >=, >) with the help of a single abstract one.  It behaves like <
+    /// but returns undefined when the inputs cannot be compared.
+    /// We implement the typing analogously.
     pub unsafe fn JSCompareTyper(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> Flags<u32, u32> {
         lhs = Self::ToPrimitive(lhs, t);
         rhs = Self::ToPrimitive(rhs, t);
@@ -4706,6 +4722,8 @@ impl Typer_Visitor {
         Self::FalsifyUndefined(Self::Invert(Self::JSCompareTyper(lhs, rhs, t), t), t)
     }
 
+    // JS bitwise operators.
+
     pub unsafe fn JSBitwiseOrTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         Self::BinaryNumberOpTyper(lhs, rhs, t, Some(Self::NumberBitwiseOr_plain))
     }
@@ -4729,6 +4747,8 @@ impl Typer_Visitor {
     pub unsafe fn JSShiftRightLogicalTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         Self::NumberShiftRightLogical(Self::ToNumber(lhs, t), Self::ToNumber(rhs, t), t)
     }
+
+    // JS arithmetic operators.
 
     pub unsafe fn JSAddTyper(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> Type {
         lhs = Self::ToPrimitive(lhs, t);
@@ -4833,10 +4853,14 @@ impl Typer_Visitor {
     #[inline]
     pub unsafe fn TypeTypeOf(this: *mut Self, node: *mut Node) -> Type { Type::InternalizedString() }
 
+    // JS conversion operators.
+
     #[inline]
     pub unsafe fn TypeToBoolean(this: *mut Self, node: *mut Node) -> Type {
         Self::TypeUnaryOp_Node_ptr(this, node, Some(Self::ToBoolean_plain))
     }
+
+    // JS object operators.
 
     #[inline]
     pub unsafe fn TypeJSCreate(this: *mut Self, node: *mut Node) -> Type { Type::Object() }
@@ -4944,11 +4968,11 @@ impl Typer_Visitor {
     #[inline]
     pub unsafe fn TypeJSRegExpTest(this: *mut Self, node: *mut Node) -> Type { Type::Boolean() }
 
-    // Returns a somewhat larger range if we previously assigned
-    // a (smaller) range to this node. This is used  to speed up
-    // the fixpoint calculation in case there appears to be a loop
-    // in the graph. In the current implementation, we are
-    // increasing the limits to the closest power of two.
+    /// Returns a somewhat larger range if we previously assigned
+    /// a (smaller) range to this node. This is used  to speed up
+    /// the fixpoint calculation in case there appears to be a loop
+    /// in the graph. In the current implementation, we are
+    /// increasing the limits to the closest power of two.
     pub unsafe fn Weaken(this: *mut Self, node: *mut Node, current_type: Type, previous_type: Type) -> Type {
         // If the types have nothing to do with integers, return the types.
         let integer = (*(*(*this).typer_).cache_).kInteger;
@@ -5099,6 +5123,8 @@ impl Typer_Visitor {
     #[inline]
     pub unsafe fn TypeJSHasProperty(this: *mut Self, node: *mut Node) -> Type { Type::Boolean() }
 
+    // JS instanceof operator.
+
     pub unsafe fn JSHasInPrototypeChainTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type { Type::Boolean() }
 
     pub unsafe fn JSInstanceOfTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type { Type::Boolean() }
@@ -5113,7 +5139,7 @@ impl Typer_Visitor {
         Type::Tuple(Type::Boolean(), Type::ReceiverOrNull(), Self::zone(this))
     }
 
-    // JS context operators.
+    /// JS context operators.
     #[inline]
     pub unsafe fn TypeJSHasContextExtension(this: *mut Self, node: *mut Node) -> Type { Type::Boolean() }
 
@@ -5156,6 +5182,8 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeJSCreateBlockContext(this: *mut Self, node: *mut Node) -> Type { Type::OtherInternal() }
+
+    // JS other operators.
 
     #[inline]
     pub unsafe fn TypeJSConstructForwardVarargs(this: *mut Self, node: *mut Node) -> Type { Type::Receiver() }
@@ -5205,6 +5233,7 @@ impl Typer_Visitor {
             builtin::MathFloor | builtin::MathCeil | builtin::MathRound | builtin::MathTrunc => {
                 (*(*t).cache_).kIntegerOrMinusZeroOrNaN
             }
+            // Unary math functions.
             builtin::MathAbs | builtin::MathExp => Type::Union(Type::PlainNumber(), Type::NaN(), Typer::zone(t)),
             builtin::MathAcos
             | builtin::MathAcosh
@@ -5224,11 +5253,13 @@ impl Typer_Visitor {
             | builtin::MathSqrt
             | builtin::MathTan => Type::Number(),
             builtin::MathSign => (*(*t).cache_).kMinusOneToOneOrMinusZeroOrNaN,
+            // Binary math functions.
             builtin::MathAtan2 | builtin::MathPow | builtin::MathMax | builtin::MathMin | builtin::MathHypot => {
                 Type::Number()
             }
             builtin::MathImul => Type::Signed32(),
             builtin::MathClz32 => (*(*t).cache_).kZeroToThirtyTwo,
+            // Date functions.
             builtin::DateNow => (*(*t).cache_).kTimeValueType,
             builtin::DatePrototypeGetDate => (*(*t).cache_).kJSDateDayType,
             builtin::DatePrototypeGetDay => (*(*t).cache_).kJSDateWeekdayType,
@@ -5241,10 +5272,13 @@ impl Typer_Visitor {
             builtin::DatePrototypeGetMonth => (*(*t).cache_).kJSDateMonthType,
             builtin::DatePrototypeGetSeconds => (*(*t).cache_).kJSDateSecondType,
             builtin::DatePrototypeGetTime => (*(*t).cache_).kJSDateValueType,
+            // Symbol functions.
             builtin::SymbolConstructor => Type::Symbol(),
             builtin::SymbolPrototypeToString => Type::String_(),
             builtin::SymbolPrototypeValueOf => Type::Symbol(),
+            // BigInt functions.
             builtin::BigIntConstructor => Type::BigInt(),
+            // Number functions.
             builtin::NumberConstructor => Type::Number(),
             builtin::NumberIsFinite
             | builtin::NumberIsInteger
@@ -5253,6 +5287,7 @@ impl Typer_Visitor {
             builtin::NumberParseFloat => Type::Number(),
             builtin::NumberParseInt => (*(*t).cache_).kIntegerOrMinusZeroOrNaN,
             builtin::NumberToString => Type::String_(),
+            // String functions.
             builtin::StringConstructor => Type::String_(),
             builtin::StringPrototypeCharCodeAt => {
                 Type::Union(Type::Range_f64(0.0, kMaxUInt16 as f64, Typer::zone(t)), Type::NaN(), Typer::zone(t))
@@ -5294,6 +5329,7 @@ impl Typer_Visitor {
             builtin::TypedArrayPrototypeToStringTag => {
                 Type::Union(Type::InternalizedString(), Type::Undefined(), Typer::zone(t))
             }
+            // Array functions.
             builtin::ArrayIsArray => Type::Boolean(),
             builtin::ArrayConcat => Type::Receiver(),
             builtin::ArrayEvery => Type::Boolean(),
@@ -5310,7 +5346,9 @@ impl Typer_Visitor {
             builtin::ArraySome => Type::Boolean(),
             builtin::ArrayPrototypeSplice => Type::Receiver(),
             builtin::ArrayUnshift => (*(*t).cache_).kPositiveSafeInteger,
+            // ArrayBuffer functions.
             builtin::ArrayBufferIsView => Type::Boolean(),
+            // Object functions.
             builtin::ObjectAssign => Type::Receiver(),
             builtin::ObjectCreate => Type::OtherObject(),
             builtin::ObjectIs
@@ -5323,12 +5361,15 @@ impl Typer_Visitor {
             builtin::PromiseRace => Type::Receiver(),
             builtin::PromiseReject => Type::Receiver(),
             builtin::PromiseResolveTrampoline => Type::Receiver(),
+            // RegExp functions.
             builtin::RegExpPrototypeCompile => Type::OtherObject(),
             builtin::RegExpPrototypeExec => Type::Union(Type::Array(), Type::Null(), Typer::zone(t)),
             builtin::RegExpPrototypeTest => Type::Boolean(),
             builtin::RegExpPrototypeToString => Type::String_(),
+            // Function functions.
             builtin::FunctionPrototypeBind => Type::BoundFunction(),
             builtin::FunctionPrototypeHasInstance => Type::Boolean(),
+            // Global functions.
             builtin::GlobalDecodeURI
             | builtin::GlobalDecodeURIComponent
             | builtin::GlobalEncodeURI
@@ -5336,19 +5377,23 @@ impl Typer_Visitor {
             | builtin::GlobalEscape
             | builtin::GlobalUnescape => Type::String_(),
             builtin::GlobalIsFinite | builtin::GlobalIsNaN => Type::Boolean(),
+            // Map functions.
             builtin::MapPrototypeClear | builtin::MapPrototypeForEach => Type::Undefined(),
             builtin::MapPrototypeDelete | builtin::MapPrototypeHas => Type::Boolean(),
             builtin::MapPrototypeEntries
             | builtin::MapPrototypeKeys
             | builtin::MapPrototypeSet
             | builtin::MapPrototypeValues => Type::OtherObject(),
+            // Set functions.
             builtin::SetPrototypeAdd | builtin::SetPrototypeEntries | builtin::SetPrototypeValues => {
                 Type::OtherObject()
             }
             builtin::SetPrototypeClear | builtin::SetPrototypeForEach => Type::Undefined(),
             builtin::SetPrototypeDelete | builtin::SetPrototypeHas => Type::Boolean(),
+            // WeakMap functions.
             builtin::WeakMapPrototypeDelete | builtin::WeakMapPrototypeHas => Type::Boolean(),
             builtin::WeakMapPrototypeSet => Type::OtherObject(),
+            // WeakSet functions.
             builtin::WeakSetPrototypeAdd => Type::OtherObject(),
             builtin::WeakSetPrototypeDelete | builtin::WeakSetPrototypeHas => Type::Boolean(),
             _ => Type::NonInternal(),
@@ -5487,10 +5532,11 @@ impl Typer_Visitor {
     #[inline]
     pub unsafe fn TypeJSResolvePromise(this: *mut Self, node: *mut Node) -> Type { Type::Undefined() }
 
+    // Simplified operators.
+
     #[inline]
     pub unsafe fn TypeBooleanNot(this: *mut Self, node: *mut Node) -> Type { Type::Boolean() }
 
-    // static
     pub unsafe fn NumberEqualTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         Self::JSEqualTyper(Self::ToNumber(lhs, t), Self::ToNumber(rhs, t), t)
     }
@@ -5499,7 +5545,6 @@ impl Typer_Visitor {
         Self::NumberEqualTyper(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    // static
     pub unsafe fn NumberLessThanTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         Self::FalsifyUndefined(Self::NumberCompareTyper(Self::ToNumber(lhs, t), Self::ToNumber(rhs, t), t), t)
     }
@@ -5508,7 +5553,6 @@ impl Typer_Visitor {
         Self::NumberLessThanTyper(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    // static
     pub unsafe fn NumberLessThanOrEqualTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         Self::FalsifyUndefined(
             Self::Invert(Self::JSCompareTyper(Self::ToNumber(rhs, t), Self::ToNumber(lhs, t), t), t),
@@ -5520,7 +5564,6 @@ impl Typer_Visitor {
         Self::NumberLessThanOrEqualTyper(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    // static
     pub unsafe fn BigIntCompareTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         if lhs.IsNone() || rhs.IsNone() {
             return Type::None_();
@@ -5611,7 +5654,6 @@ impl Typer_Visitor {
     #[inline]
     pub unsafe fn TypePlainPrimitiveToFloat64(this: *mut Self, node: *mut Node) -> Type { Type::Number() }
 
-    // static
     pub unsafe fn ReferenceEqualTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         if lhs.IsHeapConstant() && Type::Is(&raw const rhs, lhs) {
             return (*t).singleton_true_;
@@ -5628,7 +5670,6 @@ impl Typer_Visitor {
         Self::TypeBinaryOp(this, node, Some(Self::ReferenceEqualTyper_plain))
     }
 
-    // static
     pub unsafe fn SameValueTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         OperationTyper::SameValue(Typer::operation_typer(t), lhs, rhs)
     }
@@ -5637,7 +5678,6 @@ impl Typer_Visitor {
         Self::SameValueTyper(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    // static
     pub unsafe fn SameValueNumbersOnlyTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
         OperationTyper::SameValueNumbersOnly(Typer::operation_typer(t), lhs, rhs)
     }
@@ -6189,6 +6229,8 @@ impl Typer_Visitor {
         Self::TypeOrNone(this, Node::InputAt(node, 0))
     }
 
+    // Heap constants.
+
     pub unsafe fn TypeConstant(this: *mut Self, value: Handle<Object>) -> Type {
         Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(Typer::broker((*this).typer_), value, Self::zone(this))
     }
@@ -6219,7 +6261,9 @@ impl rt::Destroy for Typer {
 pub type Typer_Flag = u8;
 impl Typer {
     pub const kNoFlags: Typer_Flag = 0;
+    /// Parameter this is an Object.
     pub const kThisIsReceiver: Typer_Flag = 1 << 0;
+    /// Parameter new.target is an Object.
     pub const kNewTargetIsReceiver: Typer_Flag = 1 << 1;
 
     #[inline]

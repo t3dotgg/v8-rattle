@@ -116,9 +116,9 @@ pub static kLog: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"fuzz"));
 
 pub const kMaxSavedOutput: usize = 64 * 1024;
 
-// Keeps the random d8 flags of a target while it lives: a new target
-// process gets the flags of the last one. The reruns, the minimization and
-// the crash triage of a program run with the flags that ran it.
+/// Keeps the random d8 flags of a target while it lives: a new target
+/// process gets the flags of the last one. The reruns, the minimization and
+/// the crash triage of a program run with the flags that ran it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagPin {
@@ -143,7 +143,7 @@ impl FlagPin {
     pub unsafe fn dtor(this: *mut Self) { ReprlChild::Pin((*this).child_, (*this).was_); }
 }
 
-// Runs a function when the scope ends (all exits of a loop iteration).
+/// Runs a function when the scope ends (all exits of a loop iteration).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeExit {
@@ -168,8 +168,8 @@ impl ScopeExit {
     }
 }
 
-// {"strategy": NAME, "params": {...}} of a selector as built, for the
-// `start` event.
+/// {"strategy": NAME, "params": {...}} of a selector as built, for the
+/// `start` event.
 pub unsafe fn EffectiveSelector<T: Copy, U: Copy>(ret: *mut string, selector: *const Selector<T>) {
     rt::local!(o, JsonObject);
     JsonObject::ctor(o);
@@ -229,17 +229,22 @@ pub unsafe fn Truncate(ret: *mut string, text: *const string, limit: usize) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Worker: one thread, one target process.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Worker {
     pub fuzzer_: *mut Fuzzer,
     pub id_: i32,
     pub rng_: Random,
+    /// random d8 flags (randomize_d8_flags)
     pub flags_rng_: Random,
     pub runner_: unique_ptr_ScriptRunner,
     pub checker_: unique_ptr_SyntaxChecker,
     pub thread_: thread,
     pub consecutive_failures_: i32,
+    /// target executions of this worker
     pub executions_: usize,
     pub history_: __Cr_deque_04573<string>,
     pub history_bytes_: usize,
@@ -281,8 +286,8 @@ impl Worker {
         (*this).child_execs_ = 0;
     }
 
-    // Starts the target synchronously so that configuration problems are
-    // reported before any thread runs.
+    /// Starts the target synchronously so that configuration problems are
+    /// reported before any thread runs.
     #[inline]
     pub unsafe fn Start(this: *mut Self, error: *mut string) -> bool {
         rt::local!(target, TargetOptions);
@@ -377,8 +382,8 @@ impl Worker_Launch_Lambda {
 }
 
 impl Worker {
-    // Runs the environment introspection script in this worker's target and
-    // returns what it printed on fuzzout. Called before Launch().
+    /// Runs the environment introspection script in this worker's target and
+    /// returns what it printed on fuzzout. Called before Launch().
     #[inline]
     pub unsafe fn Introspect(this: *mut Self, json: *mut string, error: *mut string) -> bool {
         rt::local!(execution, Execution);
@@ -433,8 +438,8 @@ impl Worker {
     #[inline]
     pub unsafe fn stopping(this: *const Self) -> bool { Fuzzer::stop_requested((*this).fuzzer_) }
 
-    // The syntax checker for minimizer probes: only with syntax_check on
-    // (nullptr makes the minimizer skip the in-process parse).
+    /// The syntax checker for minimizer probes: only with syntax_check on
+    /// (nullptr makes the minimizer skip the in-process parse).
     #[inline]
     pub unsafe fn probe_checker(this: *const Self) -> *mut SyntaxChecker {
         if (*Self::config(this)).syntax_check { (*this).checker_.get() } else { std::ptr::null_mut::<SyntaxChecker>() }
@@ -461,8 +466,10 @@ impl Worker {
         unique_ptr_ScriptRunner::reset_ScriptRunner_ptr(&raw mut (*this).runner_, std::ptr::null_mut::<ScriptRunner>());
     }
 
-    // The script that the target runs for `source`: the prelude, then the
-    // program.
+    // --- execution --------------------------------------------------------
+
+    /// The script that the target runs for `source`: the prelude, then the
+    /// program.
     #[inline]
     pub unsafe fn ScriptFor(ret: *mut string, this: *const Self, source: *const string) {
         let prelude = &raw const (*Self::config(this)).prelude;
@@ -480,8 +487,8 @@ impl Worker {
         core::mem::forget(_script);
     }
 
-    // Runs `source` behind the prelude without touching per-runner coverage
-    // bookkeeping. Returns false on an infrastructure failure.
+    /// Runs `source` behind the prelude without touching per-runner coverage
+    /// bookkeeping. Returns false on an infrastructure failure.
     #[inline]
     pub unsafe fn Execute(
         this: *mut Self,
@@ -562,7 +569,7 @@ impl Worker {
         true
     }
 
-    // The number of target features in `edges` (0 outside change-based fuzzing).
+    /// The number of target features in `edges` (0 outside change-based fuzzing).
     #[inline]
     pub unsafe fn TargetFeatures(edges: *const vector_BigO) -> usize {
         let mut weights = FeatureWeights::Active();
@@ -589,8 +596,8 @@ impl Worker_TargetFeatures_Lambda {
 }
 
 impl Worker {
-    // Tracks per-child target bucket coverage in change-based fuzzing and records
-    // flag combinations that reach target edges or higher hit-count buckets.
+    /// Tracks per-child target bucket coverage in change-based fuzzing and records
+    /// flag combinations that reach target edges or higher hit-count buckets.
     #[inline]
     pub unsafe fn ObserveTargetCoverage(this: *mut Self) {
         if vector_pair_u32_f64::empty(&raw const (*(*this).fuzzer_).targets_)
@@ -650,8 +657,8 @@ impl Worker {
         );
     }
 
-    // Respawns an unpinned child in change-based fuzzing when it has run
-    // target_probe_execs executions without reaching a single target edge.
+    /// Respawns an unpinned child in change-based fuzzing when it has run
+    /// target_probe_execs executions without reaching a single target edge.
     #[inline]
     pub unsafe fn MaybeRespawnForTargets(this: *mut Self) {
         if vector_pair_u32_f64::empty(&raw const (*(*this).fuzzer_).targets_)
@@ -668,10 +675,10 @@ impl Worker {
         }
     }
 
-    // The programs the current target process executed, oldest first (bounded
-    // by crash_history entries and kHistoryBytes). A fresh process starts an
-    // empty history; the entry for the execution that killed a process stays
-    // at the end until the next execution.
+    /// The programs the current target process executed, oldest first (bounded
+    /// by crash_history entries and kHistoryBytes). A fresh process starts an
+    /// empty history; the entry for the execution that killed a process stays
+    /// at the end until the next execution.
     #[inline]
     pub unsafe fn RememberExecution(this: *mut Self, source: *const string) {
         if (*Self::config(this)).crash_history <= 0 {
@@ -697,10 +704,10 @@ impl Worker {
 
     pub const kHistoryBytes: usize = 8 * 1024 * 1024;
 
-    // Timeout for minimizer probes, derived from the execution time of the
-    // program being reduced (stages.minimize.probe_timeout_*): generous
-    // enough for JIT-tier variance, short enough that a probe which runs
-    // forever is cheap.
+    /// Timeout for minimizer probes, derived from the execution time of the
+    /// program being reduced (stages.minimize.probe_timeout_*): generous
+    /// enough for JIT-tier variance, short enough that a probe which runs
+    /// forever is cheap.
     #[inline]
     pub unsafe fn ProbeTimeout(this: *const Self, exec_time_us: usize) -> usize {
         let c = Self::config(this);
@@ -710,10 +717,10 @@ impl Worker {
         probe.min((*c).target.timeout_us)
     }
 
-    // Bookkeeping for a mutant that is not valid JavaScript: per-mutator and
-    // global counters, the verbose event, the capture and the mutant event.
-    // Without the in-process syntax check the verdict comes from the target
-    // (Execution::IsParseError()).
+    /// Bookkeeping for a mutant that is not valid JavaScript: per-mutator and
+    /// global counters, the verbose event, the capture and the mutant event.
+    /// Without the in-process syntax check the verdict comes from the target
+    /// (Execution::IsParseError()).
     #[inline]
     pub unsafe fn CountInvalid(
         this: *mut Self,
@@ -809,9 +816,9 @@ impl Worker {
         Self::LogMutant(this, mutator, detail, ancestor_id, c"invalid".as_ptr(), std::ptr::null::<Execution>(), 0);
     }
 
-    // Feedback for the mutator strategy (core/selection.h). "interesting"
-    // is only known after the determinism check, so it is reported as false
-    // here; the strategy can read it later from the mutator's stats.
+    /// Feedback for the mutator strategy (core/selection.h). "interesting"
+    /// is only known after the determinism check, so it is reported as false
+    /// here; the strategy can read it later from the mutator's stats.
     #[inline]
     pub unsafe fn ReportToSelector(this: *mut Self, mutator: *mut Mutator, execution: *const Execution) {
         let mut outcome = SelectionOutcome::new();
@@ -890,6 +897,8 @@ impl Worker {
             _ => {}
         }
     }
+
+    // --- import -----------------------------------------------------------
 
     #[inline]
     pub unsafe fn ImportPhase(this: *mut Self) {
@@ -1210,7 +1219,7 @@ impl Worker {
             &mut rt::scoped(vector_BigO::__Cr_new_T_8c437(claimed)).0,
             execution,
             (*Self::config(this)).minimize_imports,
-            std::ptr::null_mut::<Mutator>(),
+            /* mutator= */ std::ptr::null_mut::<Mutator>(),
         );
         let _added = rt::guard(&raw mut added);
         if __Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(added, std::ptr::null_mut::<rt::c_void>()) {
@@ -1282,6 +1291,8 @@ impl Worker {
         }
         core::mem::forget(_out);
     }
+
+    // --- fuzzing ----------------------------------------------------------
 
     #[inline]
     pub unsafe fn FuzzOne(this: *mut Self) {
@@ -1495,7 +1506,7 @@ impl Worker {
                     }
                 }
                 let mutation_time = Stopwatch::new();
-                let stage_time = Stopwatch::new();
+                let stage_time = Stopwatch::new(); // the whole mutate stage: mutate, check syntax, execute
                 let mutate_stage = Self::stage(this, stage::kMutate);
                 __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
                     &raw mut (*mutate_stage).invocations.base,
@@ -1994,13 +2005,15 @@ impl Worker_FuzzOne_Lambda {
 }
 
 impl Worker {
+    // --- stages: statistics, events and captures ---------------------------
+
     #[inline]
     pub unsafe fn stage(this: *mut Self, s: Stage) -> *mut StageStats {
         StageTable::op_index(&raw mut (*(*this).fuzzer_).stages_, s)
     }
 
-    // One "mutant" event per executed (or dropped) mutation result when the
-    // mutate stage logs events.
+    /// One "mutant" event per executed (or dropped) mutation result when the
+    /// mutate stage logs events.
     #[inline]
     pub unsafe fn LogMutant(
         this: *mut Self,
@@ -2090,9 +2103,9 @@ impl Worker {
         Fuzzer::LogEvent((*this).fuzzer_, event);
     }
 
-    // Saves `parent` (if any) and `child` (if not empty) under
-    // OUT/captures/<stage>/ when the stage's capture rule matches `trigger`
-    // for `mutator`, within the rule's cap. `details` go to the JSON sidecar.
+    /// Saves `parent` (if any) and `child` (if not empty) under
+    /// OUT/captures/<stage>/ when the stage's capture rule matches `trigger`
+    /// for `mutator`, within the rule's cap. `details` go to the JSON sidecar.
     #[inline]
     pub unsafe fn Capture(
         this: *mut Self,
@@ -2110,10 +2123,10 @@ impl Worker {
         Fuzzer::WriteCapture((*this).fuzzer_, s, trigger, mutator, parent, child, details, (*this).id_);
     }
 
-    // Second half of a runtime-assisted mutation (see mutators/explore.h):
-    // runs the instrumented tree with the runtime helper prepended and turns
-    // the target's answers into ordinary code in `tree`. Returns false if
-    // nothing came of it (the caller treats the mutation as a no-op).
+    /// Second half of a runtime-assisted mutation (see mutators/explore.h):
+    /// runs the instrumented tree with the runtime helper prepended and turns
+    /// the target's answers into ordinary code in `tree`. Returns false if
+    /// nothing came of it (the caller treats the mutation as a no-op).
     #[inline]
     pub unsafe fn CompleteRuntimeAssisted(
         this: *mut Self,
@@ -2255,9 +2268,9 @@ impl Worker {
         applied > 0
     }
 
-    // Determinism check, minimization and publication of a program that
-    // reached `claimed` new edges. Returns the published program, or nullptr
-    // if the program was dropped (edges released or suppressed as flaky).
+    /// Determinism check, minimization and publication of a program that
+    /// reached `claimed` new edges. Returns the published program, or nullptr
+    /// if the program was dropped (edges released or suppressed as flaky).
     #[inline]
     pub unsafe fn Commit(
         this: *mut Self,
@@ -2653,7 +2666,7 @@ impl Worker {
                             Program::node_count(program.op_arrow())
                                 .wrapping_sub(Program::node_count(candidate.op_arrow())),
                         );
-                        shared_ptr::<Program, *mut Program>::__Cr_op_assign_T_ad9e7(&raw mut program, candidate);
+                        shared_ptr::<Program, *mut Program>::__Cr_op_assign_T_ad9e7(&raw mut program, candidate); // a copy: `candidate` is reported below if rejected
                         exec_time_us = (*execution).exec_time_us;
                         edges_hit = CoverageMap::CountCurrentEdges(ScriptRunner::coverage((*this).runner_.op_arrow()));
                         minimized = true;
@@ -3154,10 +3167,12 @@ impl Worker_Commit_Lambda_1073 {
 }
 
 impl Worker {
-    // Replays the last `count` programs of `history` in a fresh target, then
-    // `source`. Returns true if `source` then crashes (its execution is left
-    // in *execution). A history program that itself crashes or hangs resets
-    // the state being rebuilt, so the replay cannot answer the question then.
+    // --- crashes ----------------------------------------------------------
+
+    /// Replays the last `count` programs of `history` in a fresh target, then
+    /// `source`. Returns true if `source` then crashes (its execution is left
+    /// in *execution). A history program that itself crashes or hangs resets
+    /// the state being rebuilt, so the replay cannot answer the question then.
     #[inline]
     pub unsafe fn ReplayCrash(
         this: *mut Self,
@@ -3196,7 +3211,7 @@ impl Worker {
         Execution::crashed(execution)
     }
 
-    // The path of the files of a saved crash, without the extension.
+    /// The path of the files of a saved crash, without the extension.
     #[inline]
     pub unsafe fn CrashBase(ret: *mut string, this: *const Self, signal: i32, hash: usize) {
         StringPrintf(
@@ -3206,7 +3221,7 @@ impl Worker {
         );
     }
 
-    // The target of this worker as it runs now, with its random flags.
+    /// The target of this worker as it runs now, with its random flags.
     #[inline]
     pub unsafe fn CurrentTarget(ret: *mut TargetOptions, this: *const Self) {
         TargetOptions::redline_ctor_TargetOptions_ref_5ac21(ret, &raw const (*Self::config(this)).target);
@@ -3223,7 +3238,7 @@ impl Worker {
         core::mem::forget(_target);
     }
 
-    // The random flags of the current target, separated by spaces.
+    /// The random flags of the current target, separated by spaces.
     #[inline]
     pub unsafe fn RandomArgsText(ret: *mut string, this: *const Self) {
         string::ctor(ret);
@@ -3244,28 +3259,40 @@ impl Worker {
     }
 }
 
-// Everything learned about one crash, for the report and the event log.
+/// Everything learned about one crash, for the report and the event log.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Worker_CrashInfo {
     pub signature: CrashSignature,
+    /// executions of the target before the crash
     pub child_age: i32,
+    /// fresh-target re-executions
     pub reruns: i32,
+    /// ... that crashed again
     pub reproduced: i32,
+    /// ... with the same signature
     pub same_signature: i32,
+    /// the history replay was attempted
     pub replayed: bool,
+    /// crashes only behind (part of) the history
     pub state_dependent: bool,
+    /// shortest history suffix that reproduces it
     pub history_needed: usize,
     pub history_available: usize,
     pub replay_executions: usize,
     pub minimized: bool,
     pub minimization: MinimizationResult,
+    /// the amplify step ran (5.8)
     pub amplify_ran: bool,
     pub amplify: AmplifyResult,
-    // The one-file reproducer of a state-dependent crash (NAME.bundle.js).
+    /// The one-file reproducer of a state-dependent crash (NAME.bundle.js).
+    /// empty if Redline did not write it
     pub bundle_path: string,
+    /// why there is no bundle, or why the runs stopped
     pub bundle_note: string,
+    /// plain d8 runs of the bundle
     pub bundle_runs: i32,
+    /// ... that crashed with the same signature
     pub bundle_hits: i32,
 }
 
@@ -3310,8 +3337,8 @@ impl Worker_CrashInfo {
 }
 
 impl Worker {
-    // The amplify lines of the crash report (read by the uploader).
-    // `amplified_program` names the file of the changed program, if any.
+    /// The amplify lines of the crash report (read by the uploader).
+    /// `amplified_program` names the file of the changed program, if any.
     #[inline]
     pub unsafe fn AmplifyReportLines(
         ret: *mut string,
@@ -3335,9 +3362,9 @@ impl Worker {
         }
     }
 
-    // The bundle lines of the crash report (read by the uploader).
-    // `bundle_rate` gives the plain d8 runs of NAME.bundle.js that crashed
-    // with the same signature.
+    /// The bundle lines of the crash report (read by the uploader).
+    /// `bundle_rate` gives the plain d8 runs of NAME.bundle.js that crashed
+    /// with the same signature.
     #[inline]
     pub unsafe fn BundleReportLines(ret: *mut string, info: *const Worker_CrashInfo) {
         if !(*info).state_dependent {
@@ -3374,16 +3401,16 @@ impl Worker {
         }
     }
 
-    // The time that a plain d8 process needs to start and to stop, in addition
-    // to the time of its scripts.
+    /// The time that a plain d8 process needs to start and to stop, in addition
+    /// to the time of its scripts.
     pub const kBundleStartupUs: usize = 10_000_000;
 
-    // Writes BASE.bundle.js for a state-dependent crash: one part for each
-    // program of `history`, then one part for `source`. `d8 --bundle-reprl`
-    // runs each part in the same way as the REPRL loop runs one program. Thus
-    // ClusterFuzz can reproduce the crash from this one file. Then the bundle
-    // runs in up to crash_bundle_runs plain d8 processes, and the runs that
-    // crash with the signature of the crash are counted.
+    /// Writes BASE.bundle.js for a state-dependent crash: one part for each
+    /// program of `history`, then one part for `source`. `d8 --bundle-reprl`
+    /// runs each part in the same way as the REPRL loop runs one program. Thus
+    /// ClusterFuzz can reproduce the crash from this one file. Then the bundle
+    /// runs in up to crash_bundle_runs plain d8 processes, and the runs that
+    /// crash with the signature of the crash are counted.
     #[inline]
     pub unsafe fn WriteReprlBundle(
         this: *mut Self,
@@ -3516,16 +3543,16 @@ impl Worker {
         }
     }
 
-    // The test budget of a minimization that keeps only fragile features.
+    /// The test budget of a minimization that keeps only fragile features.
     pub const kFragileMinimizerTests: i32 = 60;
 
-    // The features that the minimizer must keep. By default, all new features
-    // of the program. With --minimize-code-edges, only the new code edges, the
-    // new builtins edges and the target features. Optimized code features and
-    // hit count buckets change with most edits of a program. A minimization
-    // that keeps them spends its budget and removes little. If the program has
-    // none of the stable features, the property is all its new features,
-    // `*fragile_only` is true, and the budget is small.
+    /// The features that the minimizer must keep. By default, all new features
+    /// of the program. With --minimize-code-edges, only the new code edges, the
+    /// new builtins edges and the target features. Optimized code features and
+    /// hit count buckets change with most edits of a program. A minimization
+    /// that keeps them spends its budget and removes little. If the program has
+    /// none of the stable features, the property is all its new features,
+    /// `*fragile_only` is true, and the budget is small.
     #[inline]
     pub unsafe fn MinimizationProperty(
         ret: *mut vector_BigO,
@@ -3559,10 +3586,10 @@ impl Worker {
         *ret = vector_BigO::__Cr_new_T_8c437(&raw mut robust);
     }
 
-    // With --harvest-crashes, a crash of a minimizer probe or of a
-    // determinism rerun counts like a crash of the mutate stage. These stages
-    // run most of the executions, and their programs are close relatives of
-    // the programs that reached new coverage.
+    /// With --harvest-crashes, a crash of a minimizer probe or of a
+    /// determinism rerun counts like a crash of the mutate stage. These stages
+    /// run most of the executions, and their programs are close relatives of
+    /// the programs that reached new coverage.
     #[inline]
     pub unsafe fn HarvestCrash(
         this: *mut Self,
@@ -3748,8 +3775,8 @@ impl Worker {
             let _e = rt::guard(e);
             if Self::ReplayCrash(this, history, vector_string::size(history), source, e) {
                 (*info).state_dependent = true;
-                let mut low: usize = 0;
-                let mut high = vector_string::size(history);
+                let mut low: usize = 0; // known not to reproduce (fresh target)
+                let mut high = vector_string::size(history); // known to reproduce
                 while high.wrapping_sub(low) > 1
                     && !Worker_ProcessCrash_Lambda_1544::call(&raw const over_budget)
                     && !Self::stopping(this)
@@ -4400,9 +4427,9 @@ impl Worker_ProcessCrash_Lambda_1625 {
 }
 
 impl Worker {
-    // Writes NAME.js (the minimized program, or the original), NAME.orig.js
-    // (if minimized), NAME.txt (the report) and NAME.history/NNN.js (the
-    // programs a state-dependent crash needs first). Returns the .js path.
+    /// Writes NAME.js (the minimized program, or the original), NAME.orig.js
+    /// (if minimized), NAME.txt (the report) and NAME.history/NNN.js (the
+    /// programs a state-dependent crash needs first). Returns the .js path.
     #[inline]
     pub unsafe fn SaveCrash(
         ret: *mut string,
@@ -4670,12 +4697,15 @@ impl Worker {
         core::mem::forget(_path);
     }
 
-    // Separates the random flags from the other random decisions: a change
-    // of the flags does not change the programs.
+    /// Separates the random flags from the other random decisions: a change
+    /// of the flags does not change the programs.
     pub const kFlagsSeedSalt: usize = 0x5DEECE66D;
 }
 
 impl Fuzzer {
+    // ---------------------------------------------------------------------------
+    // Fuzzer
+
     pub unsafe fn ctor(this: *mut Self, config: *mut FuzzConfig) {
         FuzzConfig::redline_ctor_FuzzConfig_ref_3972c(&raw mut (*this).config_, config);
         FuzzerStats::ctor(&raw mut (*this).stats_);
@@ -4763,6 +4793,8 @@ impl Fuzzer {
         FuzzConfig::dtor(&raw mut (*this).config_);
     }
 
+    /// Creates the output directory, the event log and the components, and
+    /// initializes the in-process V8. Returns false with a message on failure.
     pub unsafe fn Initialize(this: *mut Self, error: *mut string) -> bool {
         if {
             rt::temp!(t_1, string);
@@ -4799,7 +4831,7 @@ impl Fuzzer {
             c"/events.jsonl".as_ptr(),
         );
         let _events_path = rt::guard(&raw mut events_path);
-        if !JsonlWriter::Open(&raw mut (*this).events_, &raw const events_path, false) {
+        if !JsonlWriter::Open(&raw mut (*this).events_, &raw const events_path, /* truncate= */ false) {
             {
                 rt::temp!(t_3, string);
                 op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"cannot open ".as_ptr(), &raw const events_path);
@@ -4896,7 +4928,7 @@ impl Fuzzer {
             vector_Reducer_ptr::__Cr_push_back_T_780bf(
                 &raw mut (*this).minimizer_reducers_,
                 Minimizer::Find((*this).minimizer_.op_arrow(), string::to_string_view(name)),
-            );
+            ); // names validated by FuzzConfig::Load
         }
         (*this).env_ = Environment::Default_();
         let mut mutator_selector = SelectorRegistry::<Mutator>::Create(
@@ -5081,6 +5113,8 @@ impl Fuzzer {
         true
     }
 
+    /// Builds the feature weights after the workers started (coverage counters
+    /// only). `targets_code_edges` is the code edge count of the targets file.
     pub unsafe fn InitializeFeatureWeights(this: *mut Self, targets_code_edges: u32, error: *mut string) -> bool {
         let coverage = Worker::coverage((*vector_unique_ptr_Worker::op_index(&raw mut (*this).workers_, 0)).op_arrow());
         let mut code_edges: u32 = 0;
@@ -5126,6 +5160,9 @@ impl Fuzzer {
         true
     }
 
+    /// Change-based fuzzing with a focus: removes the features outside the focus
+    /// from the new features of a program. They stay claimed, so they do not
+    /// count again. Returns false if no feature is left (the program is not kept).
     pub unsafe fn KeepFocused(this: *mut Self, claimed: *mut vector_BigO) -> bool {
         let weights = (*this).feature_weights_.get() as *const FeatureWeights;
         if vector_BigO::empty(claimed) || weights.is_null() || !FeatureWeights::filters_admission(weights) {
@@ -5307,6 +5344,9 @@ impl Fuzzer {
         *ret = vector_string::__Cr_new_T_8c437(&raw mut base);
     }
 
+    /// " | focus x/y | target x/y | opt n | buckets n" for the status line.
+    /// Empty without coverage counters and without optimized code features.
+    /// AddCoverageStats() adds the same numbers to an event.
     pub unsafe fn CoverageStatus(ret: *mut string, this: *const Self) {
         if op_eq::<FeatureWeights, __Cr_default_delete_b7b17<FeatureWeights>>(
             (*this).feature_weights_,
@@ -5417,6 +5457,7 @@ impl Fuzzer_CoverageStatus_Lambda {
 }
 
 impl Fuzzer {
+    /// Number of focus edges that the session reached.
     pub unsafe fn FocusSeen(this: *const Self) -> u32 {
         let mut found: u32 = 0;
         let range_1 = FeatureWeights::focus((*this).feature_weights_.op_arrow());
@@ -5587,6 +5628,7 @@ impl Fuzzer {
         }
     }
 
+    /// Records a fatal problem and stops the session.
     pub unsafe fn Fail(this: *mut Self, message: *const string) {
         {
             rt::local!(lock, scoped_lock_mutex);
@@ -5600,6 +5642,7 @@ impl Fuzzer {
         Self::RequestStop(this);
     }
 
+    /// True if the amplify step may run for this signature now (reserves it).
     pub unsafe fn ClaimAmplify(this: *mut Self, signature: *const CrashSignature) -> bool {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).crash_mutex_);
@@ -5690,7 +5733,8 @@ impl Fuzzer {
         Self::WriteSignatureSummary(this);
     }
 
-    // Called with crash_mutex_ held.
+    /// Rewrites DIR/crashes/signatures.txt.
+    /// Called with crash_mutex_ held.
     pub unsafe fn WriteSignatureSummary(this: *mut Self) {
         rt::local!(text, string);
         string::ctor_0(
@@ -5828,6 +5872,7 @@ impl Fuzzer {
         false
     }
 
+    /// One line summarizing the session so far.
     pub unsafe fn StatusLine(ret: *mut string, this: *const Self) {
         let elapsed_ms = WallClockNowMs().wrapping_sub((*this).start_ms_);
         let elapsed_s: f64 = rt::max(0.001f64, elapsed_ms as f64 / 1000.0);
@@ -5865,6 +5910,7 @@ impl Fuzzer {
         core::mem::forget(_line);
     }
 
+    /// The per-component tables (mutators, reducers, scheduler, generators).
     pub unsafe fn ComponentTables(ret: *mut string, this: *const Self, include_generators: bool) {
         {
             rt::temp!(t_1, vector_const_Component_ptr);
@@ -6498,6 +6544,9 @@ impl Fuzzer {
         Self::LogEvent(this, event);
     }
 
+    /// Saves the programs of a stage that matched its capture rule (see
+    /// engine/stages.h) under out_dir/captures/<stage>/. Returns false once
+    /// the rule's cap is reached.
     pub unsafe fn WriteCapture(
         this: *mut Self,
         stage: Stage,
@@ -6695,6 +6744,7 @@ impl Fuzzer {
         true
     }
 
+    /// Minimizes with the configured reducer order (stages.minimize.reducers).
     pub unsafe fn Minimize(
         this: *const Self,
         tree: *mut Tree,
@@ -6721,6 +6771,8 @@ impl Fuzzer {
         )
     }
 
+    /// Runs the session until a stop condition (duration, max_execs, stop
+    /// request) is met. Returns a process exit code.
     pub unsafe fn Run(this: *mut Self) -> i32 {
         (*this).start_ms_ = WallClockNowMs();
         {
@@ -7193,49 +7245,71 @@ impl Fuzzer {
     }
 }
 
-// Session-wide counters. Everything a worker does is accounted here (and,
-// per component, in the ComponentStats of mutators/generators/reducers).
+/// Session-wide counters. Everything a worker does is accounted here (and,
+/// per component, in the ComponentStats of mutators/generators/reducers).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzerStats {
+    /// all target executions
     pub executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// ... of fresh mutation results
     pub fuzz_executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// outcome of fuzz executions
     pub succeeded: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub failed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub timed_out: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub crashed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// rejected by the V8 parser
     pub invalid: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// mutator found nothing to do
     pub noop: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// executions with new edges
     pub candidates: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// candidates that failed determinism
     pub flaky: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub corpus_added: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub imports_total: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub imports_added: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// parse error / failed / timed out
     pub imports_failed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// ran fine, no new edges
     pub imports_redundant: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// crashes reaching new crash edges
     pub unique_crashes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub duplicate_crashes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Crashes of minimizer probes and determinism reruns (--harvest-crashes).
+    /// Crashes of minimizer probes and determinism reruns (--harvest-crashes).
     pub harvested_crashes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// distinct signatures so far
     pub crash_signatures: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// reproduced in a fresh target
     pub crashes_reproduced: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// only with history
     pub crashes_state_dependent: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// reproduced by the amplify step
     pub crashes_amplified: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// plain d8 runs of the amplify step
     pub amplify_processes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // State-dependent crashes whose NAME.bundle.js crashed in a plain d8 run.
+    /// State-dependent crashes whose NAME.bundle.js crashed in a plain d8 run.
     pub crashes_bundled: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// plain d8 runs of the bundles
     pub bundle_processes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// spent on history replays
     pub crash_replay_executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub minimizer_tests: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub minimizer_time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub minimizer_nodes_removed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// result failed verification
     pub minimizer_rejected: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub rerun_executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// instrumented runs
     pub explore_executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// ... that produced a mutation
     pub explore_applied: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub explore_timeouts: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub exec_time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// AST nodes of executed mutants
     pub fuzz_nodes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// AST nodes of added corpus programs
     pub corpus_nodes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub mutation_time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub infrastructure_failures: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
@@ -7290,30 +7364,32 @@ impl FuzzerStats {
     }
 }
 
-// The coordinator of one fuzzing session: owns the configuration, the
-// shared state (corpus, coverage, components, event log) and the worker
-// threads. Each worker owns a target process and mutates/executes
-// independently; the only shared mutable state is the corpus (mutex), the
-// coverage bits (atomics) and the counters.
+/// The coordinator of one fuzzing session: owns the configuration, the
+/// shared state (corpus, coverage, components, event log) and the worker
+/// threads. Each worker owns a target process and mutates/executes
+/// independently; the only shared mutable state is the corpus (mutex), the
+/// coverage bits (atomics) and the counters.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Fuzzer {
     pub config_: FuzzConfig,
     pub stats_: FuzzerStats,
+    /// per-stage counters
     pub stages_: StageTable,
+    /// files written per stage
     pub captures_: [__Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>; kNumStages as usize],
     pub stop_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub failed_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub failure_: string,
     pub failure_mutex_: mutex,
     pub coverage_: SharedCoverage,
-    // Coverage counters and change-based fuzzing (exec/coverage.h): the targets
-    // of --targets, the weight table that the rarity strategy reads, and the
-    // feature ranges for the statistics. Empty without coverage counters.
+    /// Coverage counters and change-based fuzzing (exec/coverage.h): the targets
+    /// of --targets, the weight table that the rarity strategy reads, and the
+    /// feature ranges for the statistics. Empty without coverage counters.
     pub targets_: vector_pair_u32_f64,
     pub focus_: vector_pair_u32_u32,
     pub feature_weights_: unique_ptr_FeatureWeights,
-    // Programs and features that KeepFocused() removed.
+    /// Programs and features that KeepFocused() removed.
     pub unfocused_programs_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub unfocused_features_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub geometry_: Fuzzer_CoverageGeometry,
@@ -7326,23 +7402,25 @@ pub struct Fuzzer {
     pub mutators_: unique_ptr_MutatorSet,
     pub generators_: unique_ptr_GeneratorSet,
     pub minimizer_: unique_ptr_Minimizer,
-    // The configured reducer order (stages.minimize.reducers); empty: the
-    // default order.
+    /// The configured reducer order (stages.minimize.reducers); empty: the
+    /// default order.
     pub minimizer_reducers_: vector_Reducer_ptr,
     pub env_: *const Environment,
+    /// owns env_ when introspected
     pub discovered_env_: unique_ptr_Environment,
     pub codegen_mutator_: *mut Mutator,
     pub prefix_mutator_: *mut Mutator,
     pub empty_program_: shared_ptr<Program, *const Program>,
     pub events_: JsonlWriter,
     pub start_ms_: usize,
-    // Import work queue, drained by the workers before they start fuzzing.
+    /// Import work queue, drained by the workers before they start fuzzing.
     pub import_files_: vector_string,
     pub next_import_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub workers_importing_: atomic_i32,
     pub crash_mutex_: mutex,
     pub crash_hashes_: unordered_set_usize,
     pub crash_signatures_: map_usize_SignatureInfo,
+    /// the amplify step (5.8)
     pub amplifier_: unique_ptr_AmplifyStrategy,
     pub workers_: vector_unique_ptr_Worker,
 }
@@ -7353,7 +7431,7 @@ impl rt::Destroy for Fuzzer {
 }
 
 impl Fuzzer {
-    // Asks all workers to stop after their current step (signal-safe).
+    /// Asks all workers to stop after their current step (signal-safe).
     #[inline]
     pub unsafe fn RequestStop(this: *mut Self) {
         __atomic_base_bool_0::store(&raw mut (*this).stop_.base, true, memory_order_release);
@@ -7376,7 +7454,7 @@ impl Fuzzer {
     #[inline]
     pub unsafe fn generators(this: *mut Self) -> *mut GeneratorSet { (*this).generators_.op_deref() }
 
-    // Target-guided `d8` flag state for change-based fuzzing.
+    /// Target-guided `d8` flag state for change-based fuzzing.
     #[inline]
     pub unsafe fn SetTargetsForTest(this: *mut Self, targets: *mut vector_pair_u32_f64) {
         vector_pair_u32_f64::__Cr_op_assign_T_3184f(&raw mut (*this).targets_, targets);
@@ -7417,8 +7495,8 @@ impl Fuzzer_CoverageGeometry {
     }
 }
 
-// Target-guided d8 flag pool for change-based fuzzing with
-// randomize_d8_flags.
+/// Target-guided d8 flag pool for change-based fuzzing with
+/// randomize_d8_flags.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Fuzzer_TargetFlagEntry {
@@ -7448,15 +7526,20 @@ impl Fuzzer_TargetFlagEntry {
     pub unsafe fn dtor(this: *mut Self) { vector_string::__Cr_dtor_617c0(&raw mut (*this).args); }
 }
 
-// Crash bookkeeping, by signature.
+/// Crash bookkeeping, by signature.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Fuzzer_SignatureInfo {
     pub text: string,
+    /// crashes seen with this signature
     pub count: i32,
+    /// ... whose program was written to disk
     pub saved: i32,
+    /// ... that were minimized
     pub minimized: i32,
+    /// ... that reproduced in a fresh target
     pub reproduced: i32,
+    /// ... that ran the amplify step
     pub amplify: i32,
     pub first_path: string,
     pub first_seen_sec: f64,
@@ -7482,13 +7565,17 @@ impl Fuzzer_SignatureInfo {
     }
 }
 
-// What ProcessCrash should do with a crash, decided under crash_mutex_.
+/// What ProcessCrash should do with a crash, decided under crash_mutex_.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Fuzzer_CrashDecision {
+    /// this exact program was not seen crashing before
     pub new_source: bool,
+    /// write the files
     pub save: bool,
+    /// spend minimization budget on it
     pub minimize: bool,
+    /// including this crash
     pub signature_count: i32,
 }
 

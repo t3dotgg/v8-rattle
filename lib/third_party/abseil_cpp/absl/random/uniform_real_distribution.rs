@@ -39,19 +39,19 @@ use crate::lib::third_party::abseil_cpp::absl::random::internal::generate_real::
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
-// absl::uniform_real_distribution<T>
-//
-// This distribution produces random floating-point values uniformly distributed
-// over the half-open interval [a, b).
-//
-// Example:
-//
-//   absl::BitGen gen;
-//
-//   // Use the distribution to produce a value between 0.0 (inclusive)
-//   // and 1.0 (exclusive).
-//   double value = absl::uniform_real_distribution<double>(0, 1)(gen);
-//
+/// absl::uniform_real_distribution<T>
+///
+/// This distribution produces random floating-point values uniformly distributed
+/// over the half-open interval [a, b).
+///
+/// Example:
+///
+///   absl::BitGen gen;
+///
+///   // Use the distribution to produce a value between 0.0 (inclusive)
+///   // and 1.0 (exclusive).
+///   double value = absl::uniform_real_distribution<double>(0, 1)(gen);
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct uniform_real_distribution<RealType> {
@@ -69,7 +69,14 @@ pub struct uniform_real_distribution_param_type<RealType> {
 
 impl uniform_real_distribution_param_type<f64> {
     #[inline]
-    pub unsafe fn new_f64(lo: f64, hi: f64) -> Self { Self { lo_: lo, hi_: hi, range_: hi - lo } }
+    pub unsafe fn new_f64(lo: f64, hi: f64) -> Self {
+        // [rand.dist.uni.real] preconditions 2 & 3
+        // NOTE: For integral types, we can promote the range to an unsigned type,
+        // which gives full width of the range. However for real (fp) types, this
+        // is not possible, so value generation cannot use the full range of the
+        // real type.
+        Self { lo_: lo, hi_: hi, range_: hi - lo }
+    }
 
     #[inline]
     pub unsafe fn absl_a_const_e61c9(this: *const Self) -> f64 { (*this).lo_ }
@@ -80,7 +87,14 @@ impl uniform_real_distribution_param_type<f64> {
 
 impl uniform_real_distribution_param_type<f32> {
     #[inline]
-    pub unsafe fn new(lo: f32, hi: f32) -> Self { Self { lo_: lo, hi_: hi, range_: hi - lo } }
+    pub unsafe fn new(lo: f32, hi: f32) -> Self {
+        // [rand.dist.uni.real] preconditions 2 & 3
+        // NOTE: For integral types, we can promote the range to an unsigned type,
+        // which gives full width of the range. However for real (fp) types, this
+        // is not possible, so value generation cannot use the full range of the
+        // real type.
+        Self { lo_: lo, hi_: hi, range_: hi - lo }
+    }
 
     #[inline]
     pub unsafe fn absl_a_const_da796(self) -> f32 { self.lo_ }
@@ -103,6 +117,7 @@ impl uniform_real_distribution<f64> {
 
     #[inline]
     pub unsafe fn call_BitGenRef(this: *mut Self, gen_: *mut BitGenRef) -> f64 {
+        // NOLINT(runtime/references)
         Self::call_BitGenRef_param_type_ref(this, gen_, &raw const (*this).param_)
     }
 
@@ -111,6 +126,7 @@ impl uniform_real_distribution<f64> {
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
     ) -> f64 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_157_bc922(
             this,
             gen_,
@@ -123,6 +139,7 @@ impl uniform_real_distribution<f64> {
         gen_: *mut BitGenRef,
         p: *const uniform_real_distribution_param_type<f64>,
     ) -> f64 {
+        // NOLINT(runtime/references)
         loop {
             let sample = GenerateRealFromBits_f64_GeneratePositiveTag_1(
                 FastUniformBits::<usize>::random_internal_call_BitGenRef_BitGenRef_ref_122_a8f79(
@@ -138,6 +155,7 @@ impl uniform_real_distribution<f64> {
             {
                 return res;
             }
+            // else sample rejected, try again.
         }
     }
 
@@ -146,6 +164,7 @@ impl uniform_real_distribution<f64> {
         gen_: *mut FuzzingMockStream,
         p: *const uniform_real_distribution_param_type<f64>,
     ) -> f64 {
+        // NOLINT(runtime/references)
         loop {
             let sample = GenerateRealFromBits_f64_GeneratePositiveTag_1(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
@@ -161,6 +180,7 @@ impl uniform_real_distribution<f64> {
             {
                 return res;
             }
+            // else sample rejected, try again.
         }
     }
 }
@@ -179,6 +199,7 @@ impl uniform_real_distribution<f32> {
         this: *mut Self,
         gen_: *mut FuzzingMockStream,
     ) -> f32 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_157_f830d(
             this,
             gen_,
@@ -191,6 +212,7 @@ impl uniform_real_distribution<f32> {
         gen_: *mut FuzzingMockStream,
         p: *const uniform_real_distribution_param_type<f32>,
     ) -> f32 {
+        // NOLINT(runtime/references)
         loop {
             let sample = GenerateRealFromBits_f32_GeneratePositiveTag_1(
                 FastUniformBits::<usize>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_bae48(
@@ -203,6 +225,7 @@ impl uniform_real_distribution<f32> {
             if res < (*p).absl_b_const_29eec() || (*p).range_ <= 0.0 || !isfinite((*p).range_) {
                 return res;
             }
+            // else sample rejected, try again.
         }
     }
 }

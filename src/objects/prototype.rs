@@ -33,6 +33,8 @@ use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl PrototypeIterator {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn ctor_DirectHandle_JSReceiver(
         this: *mut Self,
@@ -147,6 +149,8 @@ impl PrototypeIterator {
 
     #[inline]
     pub unsafe fn HasAccess(this: *const Self) -> bool {
+        // We can only perform access check in the handlified version of the
+        // PrototypeIterator.
         if IsAccessCheckNeeded_Tagged_HeapObject((*this).handle_.internal_op_deref_const_693fd().base) {
             return Isolate::MayAccess(
                 (*this).isolate_,
@@ -201,6 +205,7 @@ impl PrototypeIterator {
         }
     }
 
+    /// Returns false iff a call to JSProxy::GetPrototype throws.
     #[inline]
     pub unsafe fn AdvanceFollowingProxies(this: *mut Self) -> bool {
         if !Self::HasAccess(this) {
@@ -252,14 +257,25 @@ impl PrototypeIterator {
     }
 }
 
+// *
+// A class to uniformly access the prototype of any Object and walk its
+// prototype chain.
+//
+// The PrototypeIterator can either start at the prototype (default), or
+// include the receiver itself. If a PrototypeIterator is constructed for a
+// Map, it will always start at the prototype.
+//
+// The PrototypeIterator can either run to the null_value(), the first
+// non-hidden prototype, or a given object.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrototypeIterator {
     pub isolate_: *mut Isolate,
     pub object_: Tagged_JSPrototype,
-    // TODO(372390038): This handle cannot be migrated to a direct one, because
-    // the PrototypeIterator is used as a field in DebugPropertyIterator, which
-    // can be heap allocated.
+    /// TODO(372390038): This handle cannot be migrated to a direct one, because
+    /// the PrototypeIterator is used as a field in DebugPropertyIterator, which
+    /// can be heap allocated.
     pub handle_: Handle_JSPrototype,
     pub where_to_end_: PrototypeIterator_WhereToEnd,
     pub is_at_end_: bool,

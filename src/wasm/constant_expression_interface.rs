@@ -162,20 +162,27 @@ impl ConstantExpressionInterface {
         }
         match opcode {
             kExprExternConvertAny => {
-                rt::local!(t_1, WasmValue);
-                WasmValue::ctor_DirectHandle_Object(
-                    t_1,
-                    WasmToJSObject(
-                        (*this).isolate_,
-                        WasmValue::to_ref(&raw const (*input).runtime_value),
-                        kKeepSharedStrings,
-                    ),
-                    CanonicalValueType::RefMaybeNull(
-                        CanonicalValueType { base: (*result).type_.base },
-                        (*input).type_.base.nullability(),
-                    ),
-                );
-                (*result).runtime_value = *t_1;
+                // We should not unshare strings; otherwise we might end up with an
+                // unshared string in a shared externref field. Note: for non-shared
+                // anyref it is not possible to get a shared string here, because that
+                // could only come from any.convert_extern, or via the JS->Wasm
+                // boundary; but JS strings are unshared.
+                {
+                    rt::local!(t_1, WasmValue);
+                    WasmValue::ctor_DirectHandle_Object(
+                        t_1,
+                        WasmToJSObject(
+                            (*this).isolate_,
+                            WasmValue::to_ref(&raw const (*input).runtime_value),
+                            kKeepSharedStrings,
+                        ),
+                        CanonicalValueType::RefMaybeNull(
+                            CanonicalValueType { base: (*result).type_.base },
+                            (*input).type_.base.nullability(),
+                        ),
+                    );
+                    (*result).runtime_value = *t_1;
+                }
             }
             kExprAnyConvertExtern => {
                 let mut error_message: *const i8 = std::ptr::null::<i8>();
@@ -445,6 +452,7 @@ impl ConstantExpressionInterface {
         // Declaratively adding a prototype is only permitted if the initializer
         // ends with struct.new[_default]. Since no control flow is allowed in
         // initializers, an 'end' instruction indicates the end of the initializer.
+        // prefix, opcode
         let offset_to_next_instr = 2u32.wrapping_add((*imm).base.length) as i32;
         (*this).ends_with_struct_new_ =
             Decoder::lookahead(decoder as *mut Decoder, offset_to_next_instr, kExprEnd as u8);
@@ -455,6 +463,7 @@ impl ConstantExpressionInterface {
         let struct_type = *(*type_).struct_type();
         let rtt = Self::GetRtt(this, (*imm).base.index, type_, descriptor);
         if rtt.is_null() {
+            // Trap (descriptor was null).
             return;
         }
         let obj: DirectHandle<HeapObject>;
@@ -677,6 +686,7 @@ impl ConstantExpressionInterface {
         // Declaratively adding a prototype is only permitted if the initializer
         // ends with struct.new[_default]. Since no control flow is allowed in
         // initializers, an 'end' instruction indicates the end of the initializer.
+        // prefix, opcode
         let offset_to_next_instr = 2u32.wrapping_add((*imm).base.length) as i32;
         (*this).ends_with_struct_new_ =
             Decoder::lookahead(decoder as *mut Decoder, offset_to_next_instr, kExprEnd as u8);
@@ -687,6 +697,7 @@ impl ConstantExpressionInterface {
         let struct_type = *(*type_).struct_type();
         let rtt = Self::GetRtt(this, (*imm).base.index, type_, descriptor);
         if rtt.is_null() {
+            // Trap (descriptor was null).
             return;
         }
         let obj: DirectHandle<HeapObject>;
@@ -932,9 +943,9 @@ impl ConstantExpressionInterface {
         }
     }
 
-    // TODO(14034): These expressions are non-constant for now. There are plans to
-    // make them constant in the future, so we retain the required infrastructure
-    // here.
+    /// TODO(14034): These expressions are non-constant for now. There are plans to
+    /// make them constant in the future, so we retain the required infrastructure
+    /// here.
     pub unsafe fn ArrayNewSegment(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_a2bc,
@@ -1141,13 +1152,13 @@ impl ConstantExpressionInterface {
     }
 }
 
-// An interface for WasmFullDecoder used to decode constant expressions.
-// This interface has two modes: only validation (when {isolate_ == nullptr}),
-// and code-generation (when {isolate_ != nullptr}). We merge two distinct
-// functionalities in one class to reduce the number of WasmFullDecoder
-// instantiations, and thus V8 binary code size.
-// In code-generation mode, the result can be retrieved with {computed_value()}
-// if {!has_error()}, or with {error()} otherwise.
+/// An interface for WasmFullDecoder used to decode constant expressions.
+/// This interface has two modes: only validation (when {isolate_ == nullptr}),
+/// and code-generation (when {isolate_ != nullptr}). We merge two distinct
+/// functionalities in one class to reduce the number of WasmFullDecoder
+/// instantiations, and thus V8 binary code size.
+/// In code-generation mode, the result can be retrieved with {computed_value()}
+/// if {!has_error()}, or with {error()} otherwise.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantExpressionInterface {
@@ -1275,7 +1286,10 @@ impl ConstantExpressionInterface {
     }
 
     #[inline]
-    pub unsafe fn computed_value(this: *const Self) -> WasmValue { (*this).computed_value_ }
+    pub unsafe fn computed_value(this: *const Self) -> WasmValue {
+        // The value has to be initialized.
+        (*this).computed_value_
+    }
 
     #[inline]
     pub unsafe fn end_found(this: *const Self) -> bool { (*this).end_found_ }

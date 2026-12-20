@@ -36,6 +36,8 @@ use crate::src::utils::allocation::{AllocatePages, FreePages, GetPlatformPageAll
 use crate::src::utils::utils::{PrintF, ZapCode};
 
 impl EmbeddedData {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn InstructionStartOf(this: *const Self, builtin: Builtin) -> usize {
         let desc = Self::LayoutDescription(this, builtin);
@@ -67,6 +69,7 @@ impl EmbeddedData {
         (*this).code_.offset((*this).code_size_ as isize) as usize
     }
 
+    /// Padded with kCodeAlignment.
     #[inline]
     pub unsafe fn PaddedInstructionSizeOf(this: *const Self, builtin: Builtin) -> u32 {
         let size = Self::InstructionSizeOf(this, builtin);
@@ -103,7 +106,7 @@ impl EmbeddedData_TryLookupCode_Lambda {
 }
 
 impl OffHeapInstructionStream {
-    // static
+    /// Returns true, iff the given pc points into an off-heap instruction stream.
     pub unsafe fn PcIsOffHeap(isolate: *mut Isolate, pc: usize) -> bool {
         // Mksnapshot calls this while the embedded blob is not available yet.
         if Isolate::embedded_blob_code(isolate).is_null() {
@@ -115,7 +118,9 @@ impl OffHeapInstructionStream {
         Isolate::is_short_builtin_calls_enabled(isolate) && EmbeddedData::IsInCodeRange(&EmbeddedData::FromBlob(), pc)
     }
 
-    // static
+    /// If the address belongs to the embedded code blob, predictably converts it
+    /// to uint32 by calculating offset from the embedded code blob start and
+    /// returns true, and false otherwise.
     pub unsafe fn TryGetAddressForHashing(isolate: *mut Isolate, address: usize, hashable_address: *mut u32) -> bool {
         // Mksnapshot calls this while the embedded blob is not available yet.
         if Isolate::embedded_blob_code(isolate).is_null() {
@@ -136,7 +141,8 @@ impl OffHeapInstructionStream {
         false
     }
 
-    // static
+    /// Returns the corresponding builtin ID if lookup succeeds, and kNoBuiltinId
+    /// otherwise.
     pub unsafe fn TryLookupCode(isolate: *mut Isolate, address: usize) -> Builtin {
         // Mksnapshot calls this while the embedded blob is not available yet.
         if Isolate::embedded_blob_code(isolate).is_null() {
@@ -160,7 +166,10 @@ impl OffHeapInstructionStream {
         builtin
     }
 
-    // static
+    /// During snapshot creation, we first create an executable off-heap area
+    /// containing all off-heap code. The area is guaranteed to be contiguous.
+    /// Note that this only applies when building the snapshot, e.g. for
+    /// mksnapshot. Otherwise, off-heap code is embedded directly into the binary.
     pub unsafe fn CreateOffHeapOffHeapInstructionStream(
         isolate: *mut Isolate,
         code: *mut *mut u8,
@@ -249,7 +258,6 @@ impl OffHeapInstructionStream {
         EmbeddedData::Dispose(&raw mut d);
     }
 
-    // static
     pub unsafe fn FreeOffHeapOffHeapInstructionStream(code: *mut u8, code_size: u32, data: *mut u8, data_size: u32) {
         let page_allocator = GetPlatformPageAllocator();
         let page_size =
@@ -320,7 +328,7 @@ pub unsafe fn EnsureRelocatable(code: internal_Tagged_c3d49<Code, Tagged_HeapObj
 }
 
 impl EmbeddedData {
-    // static
+    /// Create the embedded blob from the given Isolate's heap state.
     pub unsafe fn NewFromIsolate(isolate: *mut Isolate) -> Self {
         let builtins = Isolate::builtins(isolate);
         // Store instruction stream lengths and offsets.
@@ -412,11 +420,13 @@ impl EmbeddedData {
         // Hash relevant parts of the Isolate's heap and store the result.
         let hash = Isolate::HashIsolateForEmbeddedBlob(isolate);
         (blob_data.offset(Self::IsolateHashOffset() as isize) as *mut usize).write_unaligned(hash);
+        // Write the layout_descriptions tables.
         rt::memcpy_inline(
             blob_data.offset(Self::LayoutDescriptionTableOffset() as isize) as *mut rt::c_void,
             vector_LayoutDescription::data(layout_descriptions) as *const rt::c_void,
             Self::LayoutDescriptionTableSize() as usize,
         );
+        // Write the builtin_offset_descriptions tables.
         rt::memcpy_inline(
             blob_data.offset(Self::BuiltinLookupEntryTableOffset() as isize) as *mut rt::c_void,
             vector_BuiltinLookupEntry::data(offset_descriptions) as *const rt::c_void,
@@ -517,8 +527,8 @@ impl EmbeddedData {
     }
 }
 
-// Wraps an off-heap instruction stream.
-// TODO(jgruber,v8:6666): Remove this class.
+/// Wraps an off-heap instruction stream.
+/// TODO(jgruber,v8:6666): Remove this class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffHeapInstructionStream {
@@ -528,21 +538,21 @@ pub struct OffHeapInstructionStream {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbeddedData {
-    // The code section contains instruction streams. It is guaranteed to have
-    // execute permissions, and may have read permissions.
+    /// The code section contains instruction streams. It is guaranteed to have
+    /// execute permissions, and may have read permissions.
     pub code_: *const u8,
     pub code_size_: u32,
-    // The data section contains both descriptions of the code section (hashes,
-    // offsets, sizes) and metadata describing InstructionStream objects (see
-    // InstructionStream::MetadataStart()). It is guaranteed to have read
-    // permissions.
+    /// The data section contains both descriptions of the code section (hashes,
+    /// offsets, sizes) and metadata describing InstructionStream objects (see
+    /// InstructionStream::MetadataStart()). It is guaranteed to have read
+    /// permissions.
     pub data_: *const u8,
     pub data_size_: u32,
 }
 
 impl EmbeddedData {
-    // Returns the global embedded blob (usually physically located in .text and
-    // .rodata).
+    /// Returns the global embedded blob (usually physically located in .text and
+    /// .rodata).
     #[inline]
     pub unsafe fn FromBlob() -> Self {
         Self::new(
@@ -553,8 +563,8 @@ impl EmbeddedData {
         )
     }
 
-    // Returns a potentially remapped embedded blob (see also
-    // MaybeRemapEmbeddedBuiltinsIntoCodeRange).
+    /// Returns a potentially remapped embedded blob (see also
+    /// MaybeRemapEmbeddedBuiltinsIntoCodeRange).
     #[inline]
     pub unsafe fn FromBlob_Isolate_ptr(isolate: *mut Isolate) -> Self {
         Self::new(
@@ -565,8 +575,8 @@ impl EmbeddedData {
         )
     }
 
-    // Returns a potentially remapped embedded blob (see also
-    // MaybeRemapEmbeddedBuiltinsIntoCodeRange).
+    /// Returns a potentially remapped embedded blob (see also
+    /// MaybeRemapEmbeddedBuiltinsIntoCodeRange).
     #[inline]
     pub unsafe fn FromBlob_CodeRange_ptr(code_range: *mut CodeRange) -> Self {
         Self::new(
@@ -577,14 +587,14 @@ impl EmbeddedData {
         )
     }
 
-    // When short builtin calls optimization is enabled for the Isolate, there
-    // will be two builtins instruction streams executed: the embedded one and
-    // the one un-embedded into the per-Isolate code range. In most of the cases,
-    // the per-Isolate instructions will be used but in some cases (like builtin
-    // calls from Wasm) the embedded instruction stream could be used.  If the
-    // requested PC belongs to the embedded code blob - it'll be returned, and
-    // the per-Isolate blob otherwise.
-    // See http://crbug.com/v8/11527 for details.
+    /// When short builtin calls optimization is enabled for the Isolate, there
+    /// will be two builtins instruction streams executed: the embedded one and
+    /// the one un-embedded into the per-Isolate code range. In most of the cases,
+    /// the per-Isolate instructions will be used but in some cases (like builtin
+    /// calls from Wasm) the embedded instruction stream could be used.  If the
+    /// requested PC belongs to the embedded code blob - it'll be returned, and
+    /// the per-Isolate blob otherwise.
+    /// See http://crbug.com/v8/11527 for details.
     #[inline]
     pub unsafe fn FromBlobForPc(isolate: *mut Isolate, maybe_builtin_pc: usize) -> Self {
         let d = Self::FromBlob_Isolate_ptr(isolate);
@@ -613,7 +623,6 @@ impl EmbeddedData {
                 return remapped_d;
             }
         }
-        // defined(V8_SHORT_BUILTIN_CALLS)
         d
     }
 
@@ -654,40 +663,57 @@ impl EmbeddedData {
     }
 }
 
-// Blob layout information for a single instruction stream.
+/// Blob layout information for a single instruction stream.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbeddedData_LayoutDescription {
-    // The offset and (unpadded) length of this builtin's instruction area
-    // from the start of the embedded code section.
+    /// The offset and (unpadded) length of this builtin's instruction area
+    /// from the start of the embedded code section.
     pub instruction_offset: u32,
     pub instruction_length: u32,
-    // The offset of this builtin's metadata area from the start of the
-    // embedded data section.
+    /// The offset of this builtin's metadata area from the start of the
+    /// embedded data section.
     pub metadata_offset: u32,
 }
 
-// The embedded code section stores builtins in the so-called
-// 'embedded snapshot order' which is usually different from the order
-// as defined by the Builtins enum ('builtin id order'), and determined
-// through an algorithm based on collected execution profiles. The
-// BuiltinLookupEntry struct maps from the 'embedded snapshot order' to
-// the 'builtin id order' and additionally keeps a copy of instruction_end for
-// each builtin since it is convenient for binary search.
+/// The embedded code section stores builtins in the so-called
+/// 'embedded snapshot order' which is usually different from the order
+/// as defined by the Builtins enum ('builtin id order'), and determined
+/// through an algorithm based on collected execution profiles. The
+/// BuiltinLookupEntry struct maps from the 'embedded snapshot order' to
+/// the 'builtin id order' and additionally keeps a copy of instruction_end for
+/// each builtin since it is convenient for binary search.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbeddedData_BuiltinLookupEntry {
-    // The end offset (including padding) of builtin, the end_offset field
-    // should be in ascending order in the array in snapshot, because we will
-    // use it in TryLookupCode. It should be equal to
-    // LayoutDescription[builtin_id].instruction_offset +
-    // PadAndAlignCode(length)
+    /// The end offset (including padding) of builtin, the end_offset field
+    /// should be in ascending order in the array in snapshot, because we will
+    /// use it in TryLookupCode. It should be equal to
+    /// LayoutDescription[builtin_id].instruction_offset +
+    /// PadAndAlignCode(length)
     pub end_offset: u32,
-    // The id of builtin.
+    /// The id of builtin.
     pub builtin_id: u32,
 }
 
 impl EmbeddedData {
+    // The layout of the blob is as follows:
+    //
+    // data:
+    // [0] hash of the data section
+    // [1] hash of the code section
+    // [2] hash of embedded-blob-relevant heap objects
+    // [3] layout description of builtin 0
+    // ... layout descriptions (builtin id order)
+    // [n] builtin lookup table where entries are sorted by offset_end in
+    //     ascending order. (embedded snapshot order)
+    // [x] metadata section of builtin 0
+    // ... metadata sections (builtin id order)
+    //
+    // code:
+    // [0] instruction section of builtin 0
+    // ... instruction sections (embedded snapshot order)
+
     pub const kTableSize: u32 = crate::builtin_definitions::COUNT as u32;
 
     #[inline]
@@ -737,11 +763,11 @@ impl EmbeddedData {
         Self::BuiltinLookupEntryTableOffset().wrapping_add(Self::BuiltinLookupEntryTableSize())
     }
 
-    // The variable-size data section starts here.
+    /// The variable-size data section starts here.
     #[inline]
     pub unsafe fn RawMetadataOffset() -> u32 { Self::FixedDataSize() }
 
-    // Code is in its own dedicated section.
+    /// Code is in its own dedicated section.
     #[inline]
     pub unsafe fn RawCodeOffset() -> u32 { 0 }
 

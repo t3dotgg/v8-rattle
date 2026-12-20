@@ -43,7 +43,7 @@ impl __list_imp_Block_allocator_Block {
             allocator::<__list_node<Block>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -132,8 +132,8 @@ impl list_Block {
     ) -> *mut Block {
         let node: *mut __list_node<Block> = __list_imp_Block_allocator_Block::__create_node_fe6f(
             this as *mut __list_imp_Block_allocator_Block,
-            std::ptr::null_mut::<__list_node_base<Block>>(),
-            std::ptr::null_mut::<__list_node_base<Block>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<Block>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<Block>>(),
             __args,
             __args_2,
             __args_3,

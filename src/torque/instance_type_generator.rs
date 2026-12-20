@@ -35,18 +35,23 @@ use crate::src::torque::utils::{
     torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b,
 };
 
-// Contains all necessary state for a single class type during the process of
-// assigning instance types, and provides a convenient way to access the list of
-// types that inherit from this one.
+/// Contains all necessary state for a single class type during the process of
+/// assigning instance types, and provides a convenient way to access the list of
+/// types that inherit from this one.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstanceTypeTree {
     pub type_: *const ClassType,
     pub children: vector_unique_ptr_InstanceTypeTree,
+    /// Start of range for this and subclasses, or INT_MAX.
     pub start: i32,
+    /// End of range for this and subclasses, or INT_MIN.
     pub end: i32,
+    /// Assigned value for this class itself, or -1 when unassigned.
     pub value: i32,
+    /// Number of values assigned for this and subclasses.
     pub num_values: i32,
+    /// How many values this needs (not including subclasses).
     pub num_own_values: i32,
 }
 
@@ -70,8 +75,8 @@ impl InstanceTypeTree {
     }
 }
 
-// Assembles all class types into a tree, but doesn't yet attempt to assign
-// instance types for them.
+/// Assembles all class types into a tree, but doesn't yet attempt to assign
+/// instance types for them.
 pub unsafe fn BuildInstanceTypeTree() -> unique_ptr_InstanceTypeTree {
     // First, build InstanceTypeTree instances for every class but don't try to
     // attach them to their subclasses yet.
@@ -95,6 +100,7 @@ pub unsafe fn BuildInstanceTypeTree() -> unique_ptr_InstanceTypeTree {
             let map_slot: *mut *mut InstanceTypeTree =
                 unordered_map_1b46::op_index_ClassType_ptr_ref(&raw mut map_by_type, &raw const class_type);
             if !(*map_slot).is_null() {
+                // We already encountered this type.
                 continue;
             }
             let mut type_tree: unique_ptr_InstanceTypeTree = make_unique_InstanceTypeTree_6d68(class_type);
@@ -146,7 +152,7 @@ pub unsafe fn BuildInstanceTypeTree() -> unique_ptr_InstanceTypeTree {
     root
 }
 
-// Propagates constraints about instance types from children to their parents.
+/// Propagates constraints about instance types from children to their parents.
 pub unsafe fn PropagateInstanceTypeConstraints(root: *mut InstanceTypeTree) {
     for child in rt::each(
         vector_unique_ptr_InstanceTypeTree::begin(&raw mut (*root).children).__i_,
@@ -201,8 +207,8 @@ pub unsafe fn PropagateInstanceTypeConstraints(root: *mut InstanceTypeTree) {
     }
 }
 
-// Assigns values for the type itself, not including any children. Returns the
-// next available value.
+/// Assigns values for the type itself, not including any children. Returns the
+/// next available value.
 pub unsafe fn SelectOwnValues(root: *mut InstanceTypeTree, start_value: i32) -> i32 {
     if (*root).value == -1 {
         (*root).value = start_value;
@@ -227,9 +233,9 @@ pub unsafe fn SelectOwnValues(root: *mut InstanceTypeTree, start_value: i32) -> 
     (*root).value.wrapping_add((*root).num_own_values)
 }
 
-// Sorting function for types that don't have specific values they must include.
-// Prioritizes bigger type ranges (those with more subtypes) first, and
-// then sorts alphabetically within each size category.
+/// Sorting function for types that don't have specific values they must include.
+/// Prioritizes bigger type ranges (those with more subtypes) first, and
+/// then sorts alphabetically within each size category.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompareUnconstrainedTypes {
@@ -252,10 +258,10 @@ impl CompareUnconstrainedTypes {
     }
 }
 
-// Assigns concrete values for every instance type range, and sorts the children
-// at each layer of the tree into increasing order. Appends the newly-assigned
-// tree to the destination vector. Returns the first unassigned value after
-// those that have been used.
+/// Assigns concrete values for every instance type range, and sorts the children
+/// at each layer of the tree into increasing order. Appends the newly-assigned
+/// tree to the destination vector. Returns the first unassigned value after
+/// those that have been used.
 pub unsafe fn SolveInstanceTypeConstraints_i32(
     mut root: unique_ptr_InstanceTypeTree,
     mut start_value: i32,
@@ -542,32 +548,32 @@ pub unsafe fn AssignInstanceTypes() -> unique_ptr_InstanceTypeTree {
     root
 }
 
-// Prints items in macro lists for the given type and its descendants.
-// - definitions: pairs of instance type name and assigned value, such as
-//   V(ODDBALL_TYPE, 67). Includes FIRST_*/LAST_* items for each type that has
-//   more than one associated InstanceType, with items within those ranges
-//   indented for readability.
-// - values: just instance type names, like V(ODDBALL_TYPE). Does not include
-//   any FIRST_*/LAST_* range markers.
-// - debug_reader_classes_single: pairs of (ClassName, INSTANCE_TYPE) for
-//   classes that have a Torque body (`extern class X extends Y { ... }`) and
-//   a single corresponding instance type. Drives consumers that need to map
-//   IT -> TqClass debug reader (debug_helper, gen-postmortem-metadata).
-// - debug_reader_classes_multiple: same, for classes with a body and
-//   subclasses sharing the IT.
-// - debug_reader_classes_range: triples of (ClassName, FIRST_TYPE, LAST_TYPE)
-//   for classes with a body spanning a contiguous IT range.
-// Body-less Torque declarations (`extern class X extends Y;`) get no entry
-// in the debug-reader lists -- Torque emits no TqClass for them.
-// The `it_list_*` streams below reproduce metagen's
-// INSTANCE_TYPE_LIST_{SINGLE,MULTIPLE,RANGE} buckets (instance_types.py)
-// so the torque path (V8_USE_METAGEN=0) can drive the same
-// instance-type-checker.h / instance-type-inl.h consumers as metagen.
-// Unlike the debug-reader lists, these include body-less declarations
-// (HasUndefinedLayout()), because the checkers map IT -> class for every
-// IT-bearing class, not just those Torque has a layout for.
-// TODO(jgruber): remove together with the V8_USE_METAGEN switch
-// once metagen is the sole instance-type generator.
+/// Prints items in macro lists for the given type and its descendants.
+/// - definitions: pairs of instance type name and assigned value, such as
+///   V(ODDBALL_TYPE, 67). Includes FIRST_*/LAST_* items for each type that has
+///   more than one associated InstanceType, with items within those ranges
+///   indented for readability.
+/// - values: just instance type names, like V(ODDBALL_TYPE). Does not include
+///   any FIRST_*/LAST_* range markers.
+/// - debug_reader_classes_single: pairs of (ClassName, INSTANCE_TYPE) for
+///   classes that have a Torque body (`extern class X extends Y { ... }`) and
+///   a single corresponding instance type. Drives consumers that need to map
+///   IT -> TqClass debug reader (debug_helper, gen-postmortem-metadata).
+/// - debug_reader_classes_multiple: same, for classes with a body and
+///   subclasses sharing the IT.
+/// - debug_reader_classes_range: triples of (ClassName, FIRST_TYPE, LAST_TYPE)
+///   for classes with a body spanning a contiguous IT range.
+/// Body-less Torque declarations (`extern class X extends Y;`) get no entry
+/// in the debug-reader lists -- Torque emits no TqClass for them.
+/// The `it_list_*` streams below reproduce metagen's
+/// INSTANCE_TYPE_LIST_{SINGLE,MULTIPLE,RANGE} buckets (instance_types.py)
+/// so the torque path (V8_USE_METAGEN=0) can drive the same
+/// instance-type-checker.h / instance-type-inl.h consumers as metagen.
+/// Unlike the debug-reader lists, these include body-less declarations
+/// (HasUndefinedLayout()), because the checkers map IT -> class for every
+/// IT-bearing class, not just those Torque has a layout for.
+/// TODO(jgruber): remove together with the V8_USE_METAGEN switch
+/// once metagen is the sole instance-type generator.
 pub unsafe fn PrintInstanceTypes(
     root: *mut InstanceTypeTree,
     definitions: *mut ostream,

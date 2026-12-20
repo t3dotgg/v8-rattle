@@ -52,7 +52,7 @@ pub unsafe fn __sift_down_15cd(
     let mut top = RegexpDFA_State_StateTransition::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
         RegexpDFA_State_StateTransition,
     >(__first.offset(__start)));
-    let ___top = rt::guard(&raw mut top);
+    let _top = rt::guard(&raw mut top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         RegexpDFA_State_StateTransition::op_assign(
@@ -77,6 +77,7 @@ pub unsafe fn __sift_down_15cd(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if RegexpDFA_BuildEntireDFA_Lambda_322::call(__comp, __first.offset(child), &raw const top) {
             break;
         }
@@ -114,7 +115,7 @@ pub unsafe fn __sift_down_a1e6(
         top,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__first.offset(__start)),
     );
-    let ___top = rt::guard(top);
+    let _top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
@@ -135,6 +136,7 @@ pub unsafe fn __sift_down_a1e6(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if RE2_Set_Compile_Lambda::call(__comp, __first.offset(child), top) {
             break;
         }
@@ -186,6 +188,7 @@ pub unsafe fn __sift_down_c7ec(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_SnapshotScopeId_SnapshotScopeId(*__first.offset(child), top) {
             break;
         }
@@ -236,6 +239,7 @@ pub unsafe fn __sift_down_d60c(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Tagged_Object_Tagged_Object(*__first.offset(child), top) {
             break;
         }

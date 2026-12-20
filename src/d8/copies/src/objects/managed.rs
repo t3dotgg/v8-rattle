@@ -26,8 +26,10 @@ use crate::src::sandbox::cppheap_pointer_tag::kCppGCManagedTag;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use rt::offset_of;
 
-// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
-// to actually delete the shared pointer and decrement the shared refcount.
+// Include the non-inl header before the rest of the headers.
+
+/// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
+/// to actually delete the shared pointer and decrement the shared refcount.
 pub unsafe fn Destructor_ModuleEmbedderData(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<ModuleEmbedderData, *mut ModuleEmbedderData>;
     if !shared_ptr_ptr.is_null() {
@@ -53,7 +55,6 @@ pub unsafe fn Destructor_Worker(ptr: *mut rt::c_void) {
 }
 
 impl CppGCManaged<ModuleEmbedderData> {
-    // static
     pub unsafe fn Create_shared_ptr_ModuleEmbedderData(
         isolate: *mut Isolate,
         mut estimated_size: usize,

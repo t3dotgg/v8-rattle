@@ -25,6 +25,7 @@ impl ios {
         ios_base::exceptions(this as *mut ios_base, __iostate);
     }
 
+    /// 27.5.4.1 Constructor/destructor:
     #[inline]
     pub unsafe fn ctor_streambuf_ptr(this: *mut Self, __sb: *mut streambuf) {
         ios_base::ctor(this as *mut ios_base);

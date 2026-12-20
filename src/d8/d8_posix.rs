@@ -40,10 +40,10 @@ use crate::src::d8::d8::{
     ThrowError_i8_array_ref,
 };
 
-// If the buffer ends in the middle of a UTF-8 sequence then we return
-// the length of the string up to but not including the incomplete UTF-8
-// sequence.  If the buffer ends with a valid UTF-8 sequence then we
-// return the whole buffer.
+/// If the buffer ends in the middle of a UTF-8 sequence then we return
+/// the length of the string up to but not including the incomplete UTF-8
+/// sequence.  If the buffer ends with a valid UTF-8 sequence then we
+/// return the whole buffer.
 pub unsafe fn LengthWithoutIncompleteUtf8(buffer: *mut i8, len: i32) -> i32 {
     let mut answer = len;
     // 1-byte encoding.
@@ -81,39 +81,40 @@ pub unsafe fn LengthWithoutIncompleteUtf8(buffer: *mut i8, len: i32) -> i32 {
             }
             return answer.wrapping_sub(1);
         } else {
+            // Malformed UTF-8.
             return answer;
         }
     }
     0
 }
 
-// 1-byte encoding.
+/// 1-byte encoding.
 pub const LengthWithoutIncompleteUtf8_kUtf8SingleByteMask: i32 = 0x80;
 
 pub const LengthWithoutIncompleteUtf8_kUtf8SingleByteValue: i32 = 0;
 
-// 2-byte encoding.
+/// 2-byte encoding.
 pub const LengthWithoutIncompleteUtf8_kUtf8TwoByteMask: i32 = 0xE0;
 
 pub const LengthWithoutIncompleteUtf8_kUtf8TwoByteValue: i32 = 0xC0;
 
-// 3-byte encoding.
+/// 3-byte encoding.
 pub const LengthWithoutIncompleteUtf8_kUtf8ThreeByteMask: i32 = 0xF0;
 
 pub const LengthWithoutIncompleteUtf8_kUtf8ThreeByteValue: i32 = 0xE0;
 
-// 4-byte encoding.
+/// 4-byte encoding.
 pub const LengthWithoutIncompleteUtf8_kUtf8FourByteMask: i32 = 0xF8;
 
 pub const LengthWithoutIncompleteUtf8_kUtf8FourByteValue: i32 = 0xF0;
 
-// Subsequent bytes of a multi-byte encoding.
+/// Subsequent bytes of a multi-byte encoding.
 pub const LengthWithoutIncompleteUtf8_kMultiByteMask: i32 = 0xC0;
 
 pub const LengthWithoutIncompleteUtf8_kMultiByteValue: i32 = 0x80;
 
-// Suspends the thread until there is data available from the child process.
-// Returns false on timeout, true on data ready.
+/// Suspends the thread until there is data available from the child process.
+/// Returns false on timeout, true on data ready.
 pub unsafe fn WaitOnFD(fd: i32, mut read_timeout: i32, total_timeout: i32, start_time: *const timeval) -> bool {
     rt::local!(readfds, fd_set);
     rt::local!(writefds, fd_set);
@@ -164,8 +165,8 @@ pub unsafe fn WaitOnFD(fd: i32, mut read_timeout: i32, total_timeout: i32, start
     number_of_fds_ready == 1
 }
 
-// Checks whether we ran out of time on the timeout.  Returns true if we ran out
-// of time, false if we still have time.
+/// Checks whether we ran out of time on the timeout.  Returns true if we ran out
+/// of time, false if we still have time.
 pub unsafe fn TimeIsOut(start_time: *const timeval, total_time: *const i32) -> bool {
     if *total_time == -1 {
         return false;
@@ -187,9 +188,9 @@ pub unsafe fn TimeIsOut(start_time: *const timeval, total_time: *const i32) -> b
     false
 }
 
-// A utility class that does a non-hanging waitpid on the child process if we
-// bail out of the System() function early.  If you don't ever do a waitpid on
-// a subprocess then it turns into one of those annoying 'zombie processes'.
+/// A utility class that does a non-hanging waitpid on the child process if we
+/// bail out of the System() function early.  If you don't ever do a waitpid on
+/// a subprocess then it turns into one of those annoying 'zombie processes'.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZombieProtector {
@@ -213,7 +214,7 @@ impl ZombieProtector {
     }
 }
 
-// A utility class that closes a file descriptor when it goes out of scope.
+/// A utility class that closes a file descriptor when it goes out of scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OpenFDCloser {
@@ -233,9 +234,9 @@ impl OpenFDCloser {
     pub unsafe fn dtor(this: *mut Self) { close((*this).fd_); }
 }
 
-// A utility class that takes the array of command arguments and puts then in an
-// array of new[]ed UTF-8 C strings.  Deallocates them again when it goes out of
-// scope.
+/// A utility class that takes the array of command arguments and puts then in an
+/// array of new[]ed UTF-8 C strings.  Deallocates them again when it goes out of
+/// scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExecArgs {
@@ -283,7 +284,7 @@ impl ExecArgs {
                 SafeUtf8Value::ctor(utf8_arg, isolate, arg);
                 let _utf8_arg = rt::guard(utf8_arg);
                 if !SafeUtf8Value::to_bool(utf8_arg) {
-                    *(&raw mut (*this).exec_args_ as *mut *mut i8).offset(i as isize) = std::ptr::null_mut::<i8>();
+                    *(&raw mut (*this).exec_args_ as *mut *mut i8).offset(i as isize) = std::ptr::null_mut::<i8>(); // Consistent state for destructor.
                     return false;
                 }
                 let len = SafeUtf8Value::length(utf8_arg).wrapping_add(1);
@@ -321,7 +322,7 @@ impl ExecArgs {
     pub unsafe fn arg0(this: *const Self) -> *const i8 { (*this).exec_args_[0] }
 }
 
-// Gets the optional timeouts from the arguments to the system() call.
+/// Gets the optional timeouts from the arguments to the system() call.
 pub unsafe fn GetTimeouts(
     info: *const FunctionCallbackInfo<Value>,
     read_timeout: *mut i32,
@@ -388,15 +389,15 @@ pub const kReadFD: i32 = 0;
 
 pub const kWriteFD: i32 = 1;
 
-// This is run in the child process after fork() but before exec().  It normally
-// ends with the child process being replaced with the desired child program.
-// It only returns if an error occurred.
+/// This is run in the child process after fork() but before exec().  It normally
+/// ends with the child process being replaced with the desired child program.
+/// It only returns if an error occurred.
 pub unsafe fn ExecSubprocess(exec_error_fds: *mut i32, stdout_fds: *mut i32, exec_args: *const ExecArgs) {
-    close(*exec_error_fds.offset(kReadFD as isize));
-    close(*stdout_fds.offset(kReadFD as isize));
-    close(1);
-    dup2(*stdout_fds.offset(kWriteFD as isize), 1);
-    close(*stdout_fds.offset(kWriteFD as isize));
+    close(*exec_error_fds.offset(kReadFD as isize)); // Don't need this in the child.
+    close(*stdout_fds.offset(kReadFD as isize)); // Don't need this in the child.
+    close(1); // Close stdout.
+    dup2(*stdout_fds.offset(kWriteFD as isize), 1); // Dup pipe fd to stdout.
+    close(*stdout_fds.offset(kWriteFD as isize)); // Don't need the original fd now.
     fcntl_c695b(*exec_error_fds.offset(kWriteFD as isize), 2, 1);
     execvp(ExecArgs::arg0(exec_args), ExecArgs::arg_array(exec_args));
     // Only get here if the exec failed.  Write errno to the parent to tell
@@ -410,10 +411,11 @@ pub unsafe fn ExecSubprocess(exec_error_fds: *mut i32, stdout_fds: *mut i32, exe
             break;
         }
     }
+    // Return (and exit child process).
 }
 
-// Runs in the parent process.  Checks that the child was able to exec (closing
-// the file desriptor), or reports an error if it failed.
+/// Runs in the parent process.  Checks that the child was able to exec (closing
+/// the file desriptor), or reports an error if it failed.
 pub unsafe fn ChildLaunchedOK(isolate: *mut Isolate, exec_error_fds: *mut i32) -> bool {
     let mut bytes_read: isize = 0;
     let mut err: i32 = 0;
@@ -430,8 +432,8 @@ pub unsafe fn ChildLaunchedOK(isolate: *mut Isolate, exec_error_fds: *mut i32) -
     true
 }
 
-// Accumulates the output from the child in a string handle.  Returns true if it
-// succeeded or false if an exception was thrown.
+/// Accumulates the output from the child in a string handle.  Returns true if it
+/// succeeded or false if an exception was thrown.
 pub unsafe fn GetStdout(
     isolate: *mut Isolate,
     child_fd: i32,
@@ -506,7 +508,7 @@ pub unsafe fn GetStdout(
 
 pub const GetStdout_kStdoutReadBufferSize: i32 = 4096;
 
-// Get exit status of child.
+/// Get exit status of child.
 pub unsafe fn WaitForChild(
     isolate: *mut Isolate,
     pid: i32,
@@ -560,7 +562,20 @@ pub unsafe fn WaitForChild(
 }
 
 impl Shell {
-    // Implementation of the system() function (see d8.h for details).
+    /// The OS object on the global object contains methods for performing
+    /// operating system calls:
+    ///
+    /// os.system("program_name", ["arg1", "arg2", ...], timeout1, timeout2) will
+    /// run the command, passing the arguments to the program.  The standard output
+    /// of the program will be picked up and returned as a multiline string.  If
+    /// timeout1 is present then it should be a number.  -1 indicates no timeout
+    /// and a positive number is used as a timeout in milliseconds that limits the
+    /// time spent waiting between receiving output characters from the program.
+    /// timeout2, if present, should be a number indicating the limit in
+    /// milliseconds on the total running time of the program.  Exceptions are
+    /// thrown on timeouts or other errors or if the exit status of the program
+    /// indicates an error.
+    /// Implementation of the system() function (see d8.h for details).
     pub unsafe fn System(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -627,6 +642,7 @@ impl Shell {
         }
         let pid = fork();
         if pid == 0 {
+            // Child process.
             ExecSubprocess(&raw mut exec_error_fds as *mut i32, &raw mut stdout_fds as *mut i32, exec_args);
             exit(1);
         }
@@ -642,7 +658,7 @@ impl Shell {
         }
         let accumulator = GetStdout(isolate, stdout_fds[0], &raw const start_time, read_timeout, total_timeout);
         if Value::IsUndefined(Local::<Value>::op_arrow(&raw const accumulator)) {
-            kill(pid, 2);
+            kill(pid, 2); // On timeout, kill the subprocess.
             ReturnValue::<Value>::Set_T::<Value>(
                 &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
@@ -662,6 +678,7 @@ impl Shell {
         );
     }
 
+    /// os.umask(alue) calls the umask system call and returns the old umask.
     pub unsafe fn SetUMask(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -708,8 +725,8 @@ pub unsafe fn CheckItsADirectory(isolate: *mut Isolate, directory: *mut i8) -> b
     false
 }
 
-// Returns true for success.  Creates intermediate directories as needed.  No
-// error if the directory exists already.
+/// Returns true for success.  Creates intermediate directories as needed.  No
+/// error if the directory exists already.
 pub unsafe fn mkdirp(isolate: *mut Isolate, directory: *mut i8, mask: u32) -> bool {
     let mut result = mkdir(directory, mask);
     if result == 0 {
@@ -718,6 +735,7 @@ pub unsafe fn mkdirp(isolate: *mut Isolate, directory: *mut i8, mask: u32) -> bo
     if *__errno_location() == 17 {
         CheckItsADirectory(isolate, directory)
     } else if *__errno_location() == 2 {
+        // Intermediate path element is missing.
         let last_slash = strrchr_i8_ptr_i32_53531(directory, b'/' as i32);
         if last_slash.is_null() {
             ThrowError_Local_String_(isolate, v8_strerror(isolate, *__errno_location()));
@@ -744,6 +762,10 @@ pub unsafe fn mkdirp(isolate: *mut Isolate, directory: *mut i8, mask: u32) -> bo
 }
 
 impl Shell {
+    /// os.mkdirp(name, mask) creates a directory.  The mask (if present) is anded
+    /// with the current umask.  Intermediate directories are created if necessary.
+    /// An exception is not thrown if the directory already exists.  Analogous to
+    /// the "mkdir -p" command.
     pub unsafe fn MakeDirectory(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -816,6 +838,8 @@ impl Shell {
         rmdir(SafeUtf8Value::op_deref(directory));
     }
 
+    /// os.setenv(variable, value) sets an environment variable.  Repeated calls to
+    /// this method leak memory due to the API of setenv in the standard C library.
     pub unsafe fn SetEnvironment(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -905,10 +929,25 @@ impl Shell {
             *ret = optional_UniqueArray_i8::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
+        // The file server follows the simple protocol for requesting and receiving
+        // a file with a given filename:
+        //
+        //   REQUEST client -> server: {filename}"\0"
+        //   RESPONSE server -> client: {4-byte file-length}{file contents}
+        //
+        // i.e. the request sends the filename with a null terminator, and response
+        // sends the file contents by sending the length (as a 4-byte big-endian
+        // value) and the contents.
+
+        // If the file length is <0, there was an error sending the file, and the
+        // rest of the response is undefined (and may, in the future, contain an error
+        // message). The socket should be closed to avoid trying to interpret the
+        // undefined data.
+
         // REQUEST
         // Send the filename.
         let mut sent_len: usize = 0;
-        let name_len: usize = rt::strlen(name).wrapping_add(1);
+        let name_len: usize = rt::strlen(name).wrapping_add(1); // Includes the null terminator
         while sent_len < name_len {
             let sent_now = send(sockfd, name.add(sent_len) as *const rt::c_void, name_len.wrapping_sub(sent_len), 0);
             if sent_now < 0 {

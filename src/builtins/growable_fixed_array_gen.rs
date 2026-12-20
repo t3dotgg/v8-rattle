@@ -43,6 +43,7 @@ impl GrowableFixedArray {
             out,
             goto_hint::kNone,
         );
+        // Gotta grow.
         rt::local!(var_new_capacity, TypedCodeAssemblerVariable<IntPtrT>);
         TypedCodeAssemblerVariable::<IntPtrT>::ctor_T::<{ PhiMachineRepresentationOf_IntPtrT }>(
             var_new_capacity,
@@ -59,6 +60,7 @@ impl GrowableFixedArray {
         );
         let _loop = rt::guard(loop_);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, loop_);
+        // First find the new capacity.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, loop_);
         TypedCodeAssemblerVariable::<IntPtrT>::op_assign(
             var_new_capacity,
@@ -193,6 +195,9 @@ impl GrowableFixedArray {
     }
 
     pub unsafe fn NewCapacity(this: *mut Self, current_capacity: TNode<IntPtrT>) -> TNode<IntPtrT> {
+        // Growth rate is analog to JSObject::NewElementsCapacity:
+        // new_capacity = (current_capacity + (current_capacity >> 1)) + 16.
+
         let new_capacity = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::IntPtrAdd_TNode_IntPtrT(
@@ -205,6 +210,8 @@ impl GrowableFixedArray {
         new_capacity
     }
 
+    /// Creates a new array with {new_capacity} and copies the first
+    /// {element_count} elements from the current array.
     pub unsafe fn ResizeFixedArray(
         this: *mut Self,
         element_count: TNode<IntPtrT>,
@@ -236,7 +243,7 @@ impl GrowableFixedArray {
     }
 }
 
-// Utility class implementing a growable fixed array through CSA.
+/// Utility class implementing a growable fixed array through CSA.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GrowableFixedArray {

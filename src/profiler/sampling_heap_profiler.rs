@@ -83,12 +83,12 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::profiler::strings_storage::StringsStorage;
 
 impl SamplingHeapProfiler_Observer {
-    // We sample with a Poisson process, with constant average sampling interval.
-    // This follows the exponential probability distribution with parameter
-    // λ = 1/rate where rate is the average number of bytes between samples.
-    //
-    // Let u be a uniformly distributed random number between 0 and 1, then
-    // next_sample = (- ln u) / λ
+    /// We sample with a Poisson process, with constant average sampling interval.
+    /// This follows the exponential probability distribution with parameter
+    /// λ = 1/rate where rate is the average number of bytes between samples.
+    ///
+    /// Let u be a uniformly distributed random number between 0 and 1, then
+    /// next_sample = (- ln u) / λ
     pub unsafe fn GetNextSampleInterval(this: *mut Self, rate: usize) -> isize {
         if (*v8_flags.p()).sampling_heap_profiler_suppress_randomness.to_bool() {
             return rate as isize;
@@ -106,13 +106,13 @@ impl SamplingHeapProfiler_Observer {
 }
 
 impl SamplingHeapProfiler {
-    // Samples were collected according to a poisson process. Since we have not
-    // recorded all allocations, we must approximate the shape of the underlying
-    // space of allocations based on the samples we have collected. Given that
-    // we sample at interval I, the probability that an allocation of size S will
-    // be sampled is 1-exp(-S/I). This function uses the above probability to
-    // approximate the true number of allocations with size *size* given that
-    // *count* samples were observed.
+    /// Samples were collected according to a poisson process. Since we have not
+    /// recorded all allocations, we must approximate the shape of the underlying
+    /// space of allocations based on the samples we have collected. Given that
+    /// we sample at interval I, the probability that an allocation of size S will
+    /// be sampled is 1-exp(-S/I). This function uses the above probability to
+    /// approximate the true number of allocations with size *size* given that
+    /// *count* samples were observed.
     pub unsafe fn ScaleSample(
         this: *const Self,
         size: usize,
@@ -184,12 +184,15 @@ impl SamplingHeapProfiler {
     }
 
     pub unsafe fn SampleObject(this: *mut Self, soon_object: usize, size: usize) {
+        // Check if the area is iterable by confirming that it starts with a map.
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let heap_object = HeapObject::FromAddress(soon_object);
         let obj = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
             (*this).isolate_,
         );
+        // Since soon_object can be in code space or trusted space we can't use
+        // v8::Utils::ToLocal.
         let loc = Local::<Value>::FromSlot(obj.base.location());
         // Record the current sampling interval so that this sample is scaled
         // with the exact weight in effect at draw time.
@@ -208,13 +211,12 @@ impl SamplingHeapProfiler {
             &raw mut t_2,
         );
         *p_1 = (*p_1).wrapping_add(1);
-        let a_3 = Self::next_sample_id(this);
         let mut sample = make_unique_T_712::<SamplingHeapProfiler_Sample>(SamplingHeapProfiler_Sample::new(
             size,
             node,
             loc,
             this,
-            a_3,
+            Self::next_sample_id(this),
             interval_at_sample,
             context,
         ));
@@ -286,6 +288,7 @@ impl SamplingHeapProfiler {
             &raw mut (*(*sample).profiler).samples_,
             &raw const sample,
         );
+        // sample is deleted because its unique ptr was erased from samples_.
     }
 
     pub unsafe fn FindOrAddChildNode(
@@ -298,10 +301,14 @@ impl SamplingHeapProfiler {
         let id = SamplingHeapProfiler_AllocationNode::function_id(script_id, start_position, name);
         let child = SamplingHeapProfiler_AllocationNode::FindChildNode(parent, id);
         if !child.is_null() {
+            // For script functions, the inferred debug name may change across bytecode
+            // flushing and SFI reclamation, or synthetic functions (e.g. default class
+            // constructors at offset 0) may share (script_id, start_position) with the
+            // top-level script. Only kNoScriptId nodes are keyed by name pointer.
             return child;
         }
-        let a_1 = Self::next_node_id(this);
-        let mut new_child = make_unique_AllocationNode_0(parent, name, script_id, start_position, a_1);
+        let mut new_child =
+            make_unique_AllocationNode_0(parent, name, script_id, start_position, Self::next_node_id(this));
         let _new_child = rt::guard(&raw mut new_child);
         SamplingHeapProfiler_AllocationNode::AddChildNode(
             parent,
@@ -364,6 +371,8 @@ impl SamplingHeapProfiler {
                 IDLE => {
                     name = c"(IDLE)".as_ptr();
                 }
+                // Treat atomics wait as a normal JS event; we don't care about the
+                // difference for allocations.
                 ATOMICS_WAIT | JS => {
                     name = c"(JS)".as_ptr();
                 }
@@ -406,6 +415,13 @@ impl SamplingHeapProfiler {
         node
     }
 
+    // Methods that construct v8::AllocationProfile.
+
+    /// Translates the provided AllocationNode *node* returning an equivalent
+    /// AllocationProfile::Node. The newly created AllocationProfile::Node is added
+    /// to the provided AllocationProfile *profile*. Line numbers, column numbers,
+    /// and script names are resolved using *scripts* which maps all currently
+    /// loaded scripts keyed by their script id.
     pub unsafe fn TranslateAllocationNode(
         this: *mut Self,
         profile: *mut AllocationProfile,
@@ -626,7 +642,7 @@ impl SamplingHeapProfiler {
             let it = begin_1.op_deref();
             let sample = (*it).second.get() as *const SamplingHeapProfiler_Sample;
             let is_live = !(*sample).global.base.base.IsEmpty();
-            vector_Sample::__Cr_emplace_back_T_1088_6fb65(
+            vector_Sample::__Cr_emplace_back_T_1091_6fb65(
                 ret,
                 &mut AllocationProfile_Sample {
                     node_id: (*(*sample).owner).id_,
@@ -750,11 +766,11 @@ pub struct SamplingHeapProfiler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfiler_AllocationNode {
-    // Keyed by (allocation size, sampling interval at draw time) so that
-    // samples drawn under different intervals are scaled with the correct
-    // weight when the tree is translated.
-    // TODO(alph): make use of unordered_map's here. Pay attention to
-    // iterator invalidation during TranslateAllocationNode.
+    /// Keyed by (allocation size, sampling interval at draw time) so that
+    /// samples drawn under different intervals are scaled with the correct
+    /// weight when the tree is translated.
+    /// TODO(alph): make use of unordered_map's here. Pay attention to
+    /// iterator invalidation during TranslateAllocationNode.
     pub allocations_: map_pair_usize_usize_u32,
     pub children_: map_usize_unique_ptr_AllocationNode,
     pub parent_: *mut SamplingHeapProfiler_AllocationNode,
@@ -829,6 +845,9 @@ impl SamplingHeapProfiler_AllocationNode {
         if script_id == UnboundScript::kNoScriptId {
             return name as usize | 1;
         }
+        // script_id != kNoScriptId case:
+        //   Use script_id, start_position pair to uniquelly identify the node.
+        //   The least significant bit of the id is set to 0.
         ((script_id as usize) << 32).wrapping_add((start_position << 1) as usize)
     }
 }

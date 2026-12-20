@@ -8,60 +8,61 @@
 use crate::imports::Json_dtor_3d640;
 use crate::lib::json::value::Value;
 
-// * \brief A simple abstract factory.
+/// * \brief A simple abstract factory.
+/// Factory
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamWriter_Factory {
     pub vptr: *const rt::Table,
 }
 
-// * \brief Build a StreamWriter implementation.
-//
-// Usage:
-//  \code
-//  using namespace Json;
-//  Value value = ...;
-//  StreamWriterBuilder builder;
-//  builder["commentStyle"] = "None";
-//  builder["indentation"] = "   ";  // or whatever you like
-//  std::unique_ptr<Json::StreamWriter> writer(
-//     builder.newStreamWriter());
-//  writer->write(value, &std::cout);
-//  std::cout << std::endl;  // add lf and flush
-//  \endcode
+/// * \brief Build a StreamWriter implementation.
+///
+/// Usage:
+///  \code
+///  using namespace Json;
+///  Value value = ...;
+///  StreamWriterBuilder builder;
+///  builder["commentStyle"] = "None";
+///  builder["indentation"] = "   ";  // or whatever you like
+///  std::unique_ptr<Json::StreamWriter> writer(
+///     builder.newStreamWriter());
+///  writer->write(value, &std::cout);
+///  std::cout << std::endl;  // add lf and flush
+///  \endcode
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamWriterBuilder {
     pub base: StreamWriter_Factory,
-    // Note: We use a Json::Value so that we can add data-members to this class
-    // without a major version bump.
-    // * Configuration of this builder.
-    // Available settings (case-sensitive):
-    // - "commentStyle": "None" or "All"
-    // - "indentation":  "<anything>".
-    // - Setting this to an empty string also omits newline characters.
-    // - "enableYAMLCompatibility": false or true
-    // - slightly change the whitespace around colons
-    // - "dropNullPlaceholders": false or true
-    // - Drop the "null" string from the writer's output for nullValues.
-    //   Strictly speaking, this is not valid JSON. But when the output is being
-    //   fed to a browser's JavaScript, it makes for smaller output and the
-    //   browser can handle the output just fine.
-    // - "useSpecialFloats": false or true
-    // - If true, outputs non-finite floating point values in the following way:
-    //   NaN values as "NaN", positive infinity as "Infinity", and negative
-    // infinity as "-Infinity".
-    // - "precision": int
-    // - Number of precision digits for formatting of real values.
-    // - "precisionType": "significant"(default) or "decimal"
-    // - Type of precision for formatting of real values.
-    // - "emitUTF8": false or true
-    // - If true, outputs raw UTF8 strings instead of escaping them.
-    //
-    // You can examine `settings_` yourself
-    // to see the defaults. You can also write and read them just like any
-    // JSON Value.
-    // \sa setDefaults()
+    /// Note: We use a Json::Value so that we can add data-members to this class
+    /// without a major version bump.
+    /// * Configuration of this builder.
+    /// Available settings (case-sensitive):
+    /// - "commentStyle": "None" or "All"
+    /// - "indentation":  "<anything>".
+    /// - Setting this to an empty string also omits newline characters.
+    /// - "enableYAMLCompatibility": false or true
+    /// - slightly change the whitespace around colons
+    /// - "dropNullPlaceholders": false or true
+    /// - Drop the "null" string from the writer's output for nullValues.
+    ///   Strictly speaking, this is not valid JSON. But when the output is being
+    ///   fed to a browser's JavaScript, it makes for smaller output and the
+    ///   browser can handle the output just fine.
+    /// - "useSpecialFloats": false or true
+    /// - If true, outputs non-finite floating point values in the following way:
+    ///   NaN values as "NaN", positive infinity as "Infinity", and negative
+    /// infinity as "-Infinity".
+    /// - "precision": int
+    /// - Number of precision digits for formatting of real values.
+    /// - "precisionType": "significant"(default) or "decimal"
+    /// - Type of precision for formatting of real values.
+    /// - "emitUTF8": false or true
+    /// - If true, outputs raw UTF8 strings instead of escaping them.
+    ///
+    /// You can examine `settings_` yourself
+    /// to see the defaults. You can also write and read them just like any
+    /// JSON Value.
+    /// \sa setDefaults()
     pub settings_: Value,
 }
 

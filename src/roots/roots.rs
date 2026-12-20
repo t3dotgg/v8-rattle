@@ -68,6 +68,8 @@ use crate::src::objects::tagged::{
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, VisitorSynchronization, root};
 use crate::src::wasm::wasm_objects::WasmNull;
 
+// Include the non-inl header before the rest of the headers.
+
 #[inline(always)]
 pub unsafe fn op_lt(lhs: RootIndex, rhs: RootIndex) -> bool { lhs < rhs }
 
@@ -7053,6 +7055,8 @@ impl RootsTable {
 #[inline]
 pub unsafe fn GetReadOnlyRoots() -> ReadOnlyRoots {
     let shared_ro_heap = IsolateGroup::shared_read_only_heap(IsolateGroup::current());
+    // If this check fails in code that runs during initialization use
+    // EarlyGetReadOnlyRoots instead.
     ReadOnlyRoots::new_usize_ptr(&raw mut (*shared_ro_heap).read_only_roots_ as *mut usize)
 }
 
@@ -18155,6 +18159,8 @@ pub static RootsTable_root_names_: rt::Global<[*const i8; RootsTable::kEntriesCo
 ]);
 
 impl RootsTable {
+    /// Returns heap number with identical value if it already exists or the empty
+    /// handle otherwise.
     pub unsafe fn FindHeapNumber(this: *mut Self, value: f64) -> Handle<HeapNumber> {
         let bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value);
         let mut pos = root_index::kFirstHeapNumberRoot;
@@ -18173,12 +18179,17 @@ impl RootsTable {
 }
 
 impl ReadOnlyRoots {
+    /// For `v8_enable_map_packing=true`, this will return a packed (also untagged)
+    /// map-word instead of a tagged heap pointer.
     pub unsafe fn one_pointer_filler_map_word(this: *mut Self) -> MapWord {
         MapWord::FromMap(internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
             (*this).one_pointer_filler_map(),
         ))
     }
 
+    /// Iterate over all the read-only roots. This is not necessary for garbage
+    /// collection and is usually only performed as part of (de)serialization or
+    /// heap verification.
     pub unsafe fn Iterate(this: *mut Self, visitor: *mut RootVisitor) {
         ((**(visitor as *const *const RootVisitor_vtable)).VisitRootPointers)(
             visitor,
@@ -18194,6 +18205,8 @@ impl ReadOnlyRoots {
     }
 
     pub unsafe fn VerifyNameForProtectorsPages(this: *const Self) {
+        // The symbols and strings that can cause protector invalidation should
+        // reside on the same page so we can do a fast range check.
         let _cmp = base_CmpEQImpl_T_T_424_ff5e1::<BasePage>(
             BasePage::FromAddress((*this).first_name_for_protector()),
             BasePage::FromAddress((*this).last_name_for_protector()),
@@ -18205,6 +18218,8 @@ impl ReadOnlyRoots {
         );
     }
 
+    /// Uncompress pointers in the static roots table and store them into the
+    /// actual roots table.
     pub unsafe fn InitFromStaticRootsTable(this: *mut Self, cage_base: usize) {
         let mut pos = root_index::kFirstReadOnlyRoot;
         while pos <= root_index::kLastReadOnlyRoot {
@@ -18217,8 +18232,8 @@ impl ReadOnlyRoots {
     }
 }
 
-// Declare all the root indices.  This defines the root list order.
-// clang-format off
+/// Declare all the root indices.  This defines the root list order.
+/// clang-format off
 pub type RootIndex = u16;
 pub mod root_index {
     pub const kUndefinedValue: u16 = 0;
@@ -19368,6 +19383,7 @@ pub mod root_index {
     pub const kDeoptPCOffsetAfterAdaptShadowStack: u16 = 1144;
     pub const kInterpreterEntryReturnPCOffset: u16 = 1145;
     pub const kRootListLength: u16 = 1146;
+    /// Helper aliases for inclusive regions of root indices.
     pub const kFirstRoot: u16 = 0;
     pub const kLastRoot: u16 = (kRootListLength as i32 - 1) as u16;
     pub const kReadOnlyRootsCount: u16 = 1032;
@@ -19376,11 +19392,14 @@ pub mod root_index {
     pub const kLastReadOnlyRoot: u16 = (kFirstReadOnlyRoot as i32 + kReadOnlyRootsCount as i32 - 1) as u16;
     pub const kFirstHeapNumberRoot: u16 = kNanValue;
     pub const kLastHeapNumberRoot: u16 = kSmiMaxValuePlusOne;
+    /// Keep this in sync with the first map allocated by
+    /// Heap::CreateLateReadOnlyJSReceiverMaps.
     pub const kFirstJSReceiverMapRoot: u16 = kJSMessageObjectMap;
     pub const kSingleCharacterStringRootsCount: u16 = 256;
     pub const kFirstSingleCharacterString: u16 = kascii_nul_string;
     pub const kLastSingleCharacterString: u16 =
         (kFirstSingleCharacterString as i32 + kSingleCharacterStringRootsCount as i32 - 1) as u16;
+    /// Use for fast protector update checks
     pub const kFirstNameForProtector: u16 = kconstructor_string;
     pub const kNameForProtectorCount: u16 = 12;
     pub const kLastNameForProtector: u16 = (kFirstNameForProtector as i32 + kNameForProtectorCount as i32 - 1) as u16;
@@ -19392,11 +19411,15 @@ pub mod root_index {
     pub const kFirstSerializableTrustedObjectMap: u16 = kBytecodeArrayMap;
     pub const kLastSerializableTrustedObjectMap: u16 =
         (kFirstSerializableTrustedObjectMap as i32 + kSerializableTrustedObjectMapRootsCount as i32 - 1) as u16;
+    /// The strong roots visited by the garbage collector (not including read-only
+    /// roots).
     pub const kMutableRootsCount: u16 = 106;
     pub const kFirstStrongRoot: u16 = (kLastReadOnlyRoot as i32 + 1) as u16;
     pub const kLastStrongRoot: u16 = (kFirstStrongRoot as i32 + kMutableRootsCount as i32 - 1) as u16;
+    /// All of the strong roots plus the read-only roots.
     pub const kFirstStrongOrReadOnlyRoot: u16 = kFirstRoot;
     pub const kLastStrongOrReadOnlyRoot: u16 = kLastStrongRoot;
+    /// All immortal immovable roots including read only ones.
     pub const kFirstImmortalImmovableRoot: u16 = kFirstReadOnlyRoot;
     pub const kLastImmortalImmovableRoot: u16 =
         (kFirstImmortalImmovableRoot as i32 + kImmortalImmovableRootsCount as i32 - 1) as u16;
@@ -19406,7 +19429,7 @@ pub mod root_index {
     pub const kLastBuiltinWithSfiRoot: u16 = (kFirstBuiltinWithSfiRoot as i32 + 28 - 1) as u16;
 }
 
-// Represents a storage of V8 heap roots.
+/// Represents a storage of V8 heap roots.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTable {
@@ -19440,12 +19463,12 @@ impl RootsTable {
     #[inline]
     pub unsafe fn offset_of(root_index: RootIndex) -> i32 { (root_index as i32).wrapping_mul(kSystemPointerSize) }
 
-    // Immortal immovable root objects are allocated in OLD space and GC never
-    // moves them and the root table entries are guaranteed to not be modified
-    // after initialization. Note, however, that contents of those root objects
-    // that are allocated in writable space can still be modified after
-    // initialization.
-    // Generated code can treat direct references to these roots as constants.
+    /// Immortal immovable root objects are allocated in OLD space and GC never
+    /// moves them and the root table entries are guaranteed to not be modified
+    /// after initialization. Note, however, that contents of those root objects
+    /// that are allocated in writable space can still be modified after
+    /// initialization.
+    /// Generated code can treat direct references to these roots as constants.
     #[inline]
     pub unsafe fn IsImmortalImmovable(root_index: RootIndex) -> bool {
         root_index <= root_index::kLastImmortalImmovableRoot
@@ -19476,8 +19499,8 @@ impl RootsTable {
         FullObjectSlot::new_usize_ptr(&raw const (*this).roots_[0])
     }
 
-    // The read-only, strong and Smi roots as defined by these accessors are all
-    // disjoint.
+    /// The read-only, strong and Smi roots as defined by these accessors are all
+    /// disjoint.
     #[inline]
     pub unsafe fn read_only_roots_begin(this: *const Self) -> FullObjectSlot {
         FullObjectSlot::new_usize_ptr(&raw const (*this).roots_[0])
@@ -19525,8 +19548,8 @@ impl ReadOnlyRoots {
     pub unsafe fn new_usize_ptr(ro_roots: *mut usize) -> Self { Self { read_only_roots_: ro_roots } }
 }
 
-// Subclass for RORoots loaded specifically early in the snapshot
-// deserializtion.
+/// Subclass for RORoots loaded specifically early in the snapshot
+/// deserializtion.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EarlyReadOnlyRoots {

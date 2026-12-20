@@ -140,6 +140,7 @@ impl ArrayBufferTest_TransferWithDetachKey_Test {
                 c"TryRunJS(\"globalThis.test_ab.transfer()\").IsEmpty()"
             );
         }
+        // Didnot transfer.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -179,6 +180,7 @@ impl ArrayBufferTest_TransferWithDetachKey_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"globalThis.test_ab.transfer()".as_ptr(),
         );
+        // Transferred.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(

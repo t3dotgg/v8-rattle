@@ -11,13 +11,13 @@ use crate::src::base::vector::base_Vector_02473;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::test_::common::collector::kNoSequence;
 
-// A class that collects values into a backing store.
-// Specialized versions of the class can allow access to the backing store
-// in different ways.
-// There is no guarantee that the backing store is contiguous (and, as a
-// consequence, no guarantees that consecutively added elements are adjacent
-// in memory). The collector may move elements unless it has guaranteed not
-// to.
+/// A class that collects values into a backing store.
+/// Specialized versions of the class can allow access to the backing store
+/// in different ways.
+/// There is no guarantee that the backing store is contiguous (and, as a
+/// consequence, no guarantees that consecutively added elements are adjacent
+/// in memory). The collector may move elements unless it has guaranteed not
+/// to.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Collector_vtable<T> {
@@ -32,8 +32,11 @@ pub struct Collector_vtable<T> {
 pub struct Collector<T> {
     pub vptr: *const rt::Table,
     pub chunks_: __Cr_vector_a38e9<Collector_Chunk<T>, allocator<Collector_Chunk<T>>>,
+    /// Block of memory currently being written into.
     pub current_chunk_: UniqueArray<T, *mut T>,
+    /// Current index in current chunk.
     pub index_: i32,
+    /// Total number of elements in collector.
     pub size_: i32,
 }
 
@@ -77,7 +80,7 @@ impl Collector<i8> {
         __Cr_vector_Chunk_8ef84::__Cr_dtor_de261(&raw mut (*this).chunks_);
     }
 
-    // Resets the collector to be empty.
+    /// Resets the collector to be empty.
     #[inline]
     pub unsafe fn internal_Reset_0162d(this: *mut Self) {
         __Cr_vector_Chunk_8ef84::__Cr_clear_fb903(&raw mut (*this).chunks_);
@@ -85,10 +88,10 @@ impl Collector<i8> {
         (*this).size_ = 0;
     }
 
-    // Before replacing the current chunk, give a subclass the option to move
-    // some of the current data into the new chunk. The function may update
-    // the current index_ value to represent data no longer in the current chunk.
-    // Returns the initial index of the new chunk (after copied data).
+    /// Before replacing the current chunk, give a subclass the option to move
+    /// some of the current data into the new chunk. The function may update
+    /// the current index_ value to represent data no longer in the current chunk.
+    /// Returns the initial index of the new chunk (after copied data).
     #[inline]
     pub unsafe fn internal_NewChunk_i32_f835e(this: *mut Self, new_capacity: i32) {
         let mut new_chunk = rt::room!(UniqueArray<i8, *mut i8>);
@@ -109,7 +112,7 @@ impl Collector<i8> {
 }
 
 impl<T: Copy> Collector<T> {
-    // Add a single element.
+    /// Add a single element.
     #[inline]
     pub unsafe fn Add(this: *mut Self, value: T) {
         if (*this).index_ >= UniqueArray::<T, *mut T>::size(&raw const (*this).current_chunk_) as i32 {
@@ -123,10 +126,10 @@ impl<T: Copy> Collector<T> {
         (*this).size_ = (*this).size_.wrapping_add(1);
     }
 
-    // Add a block of contiguous elements and return a Vector backed by the
-    // memory area.
-    // A basic Collector will keep this vector valid as long as the Collector
-    // is alive.
+    /// Add a block of contiguous elements and return a Vector backed by the
+    /// memory area.
+    /// A basic Collector will keep this vector valid as long as the Collector
+    /// is alive.
     #[inline]
     pub unsafe fn AddBlock_i32(this: *mut Self, size: i32, initial_value: T) -> base_Vector_02473<T> {
         if size
@@ -144,7 +147,7 @@ impl<T: Copy> Collector<T> {
         base_Vector_02473::<T>::new_T_usize(position, size as usize)
     }
 
-    // Write the contents of the collector into the provided vector.
+    /// Write the contents of the collector into the provided vector.
     #[inline]
     pub unsafe fn WriteTo(this: *mut Self, destination: base_Vector_02473<T>) {
         let mut position: i32 = 0;
@@ -172,7 +175,7 @@ impl<T: Copy> Collector<T> {
         }
     }
 
-    // Creates a new current chunk, and stores the old chunk in the chunks_ list.
+    /// Creates a new current chunk, and stores the old chunk in the chunks_ list.
     #[inline]
     pub unsafe fn Grow(this: *mut Self, min_capacity: i32) {
         let current_length = UniqueArray::<T, *mut T>::size(&raw const (*this).current_chunk_) as i32;
@@ -222,13 +225,13 @@ impl<T: Copy> Collector_Chunk<T> {
 
 pub const kMinCapacity: i32 = 16;
 
-// A collector that allows sequences of values to be guaranteed to
-// stay consecutive.
-// If the backing store grows while a sequence is active, the current
-// sequence might be moved, but after the sequence is ended, it will
-// not move again.
-// NOTICE: Blocks allocated using Collector::AddBlock(int) can move
-// as well, if inside an active sequence where another element is added.
+/// A collector that allows sequences of values to be guaranteed to
+/// stay consecutive.
+/// If the backing store grows while a sequence is active, the current
+/// sequence might be moved, but after the sequence is ended, it will
+/// not move again.
+/// NOTICE: Blocks allocated using Collector::AddBlock(int) can move
+/// as well, if inside an active sequence where another element is added.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SequenceCollector<T> {

@@ -260,9 +260,9 @@ impl raw_hash_map_423c {
         raw_hash_set_49ce::container_internal_dtor_87cbe(this as *mut raw_hash_set_49ce);
     }
 
-    // All `try_emplace()` overloads make the same guarantees regarding rvalue
-    // arguments as `std::unordered_map::try_emplace()`, namely that these
-    // functions will not move from rvalue arguments if insertions do not happen.
+    /// All `try_emplace()` overloads make the same guarantees regarding rvalue
+    /// arguments as `std::unordered_map::try_emplace()`, namely that these
+    /// functions will not move from rvalue arguments if insertions do not happen.
     #[inline]
     pub unsafe fn try_emplace_const_AllocateOp_ptr_0_0(
         this: *mut Self,
@@ -288,6 +288,11 @@ impl raw_hash_map_423c {
     ) -> pair<raw_hash_set_49ce_iterator, bool> {
         let res = raw_hash_set_49ce::container_internal_find_or_prepare_insert_const_AllocateOp_ptr_AllocateOp_ptr_ref_4048_015d5(this as *mut raw_hash_set_49ce, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_49ce::emplace_at_6765(
                 this as *mut raw_hash_set_49ce,
@@ -355,6 +360,11 @@ impl raw_hash_map_a461 {
     ) -> pair<raw_hash_set_9335_iterator, bool> {
         let res = raw_hash_set_9335::container_internal_find_or_prepare_insert_const_AllocateOp_ptr_AllocateOp_ptr_ref_4048_03764(this as *mut raw_hash_set_9335, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_9335::emplace_at_7d2f(
                 this as *mut raw_hash_set_9335,
@@ -447,6 +457,11 @@ impl raw_hash_map_6d01 {
     ) -> pair<raw_hash_set_5795_iterator, bool> {
         let res = raw_hash_set_5795::find_or_prepare_insert_const_BasicBlock_ptr(this as *mut raw_hash_set_5795, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             raw_hash_set_5795::emplace_at_T(this as *mut raw_hash_set_5795, res.first, k, args);
         }
         pair::<raw_hash_set_5795_iterator, bool>::__Cr_new_T_T_155_a811d(
@@ -490,6 +505,11 @@ impl raw_hash_map_75d1 {
     ) -> pair<raw_hash_set_8a71_iterator, bool> {
         let res = raw_hash_set_8a71::find_or_prepare_insert_const_NodeBase_ptr(this as *mut raw_hash_set_8a71, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_8a71::emplace_at_692b(
                 this as *mut raw_hash_set_8a71,
@@ -579,6 +599,11 @@ impl container_internal_raw_hash_map_b3e01<container_internal_FlatHashMapPolicy_
     ) -> __Cr_pair_iterator_bool_b5084 {
         let res = container_internal_raw_hash_set_60269::<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d>::container_internal_find_or_prepare_insert_i32_i32_ref_4048_e565f(this as *mut container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d>, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             container_internal_raw_hash_set_60269::<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d>::emplace_at_map_slot_type_i32_GapMoveTargets_ptr(this as *mut container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d>, res.first, piecewise_construct_.p(), &mut __Cr_forward_as_tuple_T_1154_3845f::<*const i32>(k), &mut forward_as_tuple());
         }
@@ -625,6 +650,11 @@ impl raw_hash_map_643d {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_7aac::emplace_at_0dfc(
                 this as *mut raw_hash_set_7aac,
@@ -675,6 +705,11 @@ impl container_internal_raw_hash_map_b3e01<container_internal_FlatHashMapPolicy_
     ) -> __Cr_pair_iterator_bool_3d1f8 {
         let res = container_internal_raw_hash_set_60269::<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4>::container_internal_find_or_prepare_insert_i32_i32_ref_4048_6a60c(this as *mut container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4>, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             container_internal_raw_hash_set_60269::<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4>::emplace_at_map_slot_type_i32_GapMoveTargets_ptr(this as *mut container_internal_raw_hash_set_60269<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4>, res.first, piecewise_construct_.p(), &mut __Cr_forward_as_tuple_T_1154_3845f::<*const i32>(k), &mut forward_as_tuple());
         }
@@ -737,6 +772,11 @@ impl raw_hash_map_e786 {
     ) -> pair<raw_hash_set_560e_iterator, bool> {
         let res = raw_hash_set_560e::find_or_prepare_insert_const_i8_ptr(this as *mut raw_hash_set_560e, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the
@@ -836,6 +876,11 @@ impl raw_hash_map_e56d {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_6dd8::emplace_at_piecewise_construct_t_ref(
                 this as *mut raw_hash_set_6dd8,
@@ -895,6 +940,11 @@ impl raw_hash_map_94c3 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_1bc9::emplace_at_piecewise_construct_t_ref(
                 this as *mut raw_hash_set_1bc9,
@@ -951,6 +1001,11 @@ impl raw_hash_map_d8b2 {
     ) -> pair<raw_hash_set_3740_iterator, bool> {
         let res = raw_hash_set_3740::find_or_prepare_insert_Tagged_HeapObject(this as *mut raw_hash_set_3740, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_3740::emplace_at_f63d(
                 this as *mut raw_hash_set_3740,
@@ -1045,6 +1100,11 @@ impl raw_hash_map_b5e4 {
     ) -> pair<raw_hash_set_567d_iterator, bool> {
         let res = raw_hash_set_567d::find_or_prepare_insert_BlockIndex(this as *mut raw_hash_set_567d, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_567d::emplace_at_545c(
                 this as *mut raw_hash_set_567d,
@@ -1143,6 +1203,11 @@ impl raw_hash_map_7ff4 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             raw_hash_set_fec1::emplace_at_OpIndex_ref_Zone_ptr_ref(this as *mut raw_hash_set_fec1, res.first, k, args);
         }
         pair::<raw_hash_set_fec1_iterator, bool>::__Cr_new_T_T_155_a811d(
@@ -1244,6 +1309,11 @@ impl raw_hash_map_6d5e {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_8f82::emplace_at_03b4(
                 this as *mut raw_hash_set_8f82,
@@ -1391,6 +1461,11 @@ impl raw_hash_map_3545 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_12a2::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_ce0d7(
                 this as *mut raw_hash_set_12a2,
@@ -1496,6 +1571,11 @@ impl raw_hash_map_7950 {
                 k,
             );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             raw_hash_set_ba4b::emplace_at_BasicBlock_ptr_ref_mutrtcvoid(
                 this as *mut raw_hash_set_ba4b,
                 res.first,
@@ -1570,6 +1650,11 @@ impl raw_hash_map_c881 {
                 k,
             );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_0494::emplace_at_0016(
                 this as *mut raw_hash_set_0494,
@@ -1677,6 +1762,11 @@ impl raw_hash_map_9858 {
                 k,
             );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_1ec0::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_62897(
                 this as *mut raw_hash_set_1ec0,
@@ -1706,6 +1796,11 @@ impl raw_hash_map_9858 {
                 k,
             );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_1ec0::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_62897(
                 this as *mut raw_hash_set_1ec0,
@@ -1735,6 +1830,11 @@ impl raw_hash_map_9858 {
                 k,
             );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_1ec0::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_ce0d7(
                 this as *mut raw_hash_set_1ec0,
@@ -1824,6 +1924,11 @@ impl raw_hash_map_2dff {
     ) -> pair<raw_hash_set_9513_iterator, bool> {
         let res = raw_hash_set_9513::container_internal_find_or_prepare_insert_InlinedAllocation_ptr_InlinedAllocation_ptr_ref_4048_0c560(this as *mut raw_hash_set_9513, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_9513::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_62897(
                 this as *mut raw_hash_set_9513,
@@ -1904,6 +2009,11 @@ impl raw_hash_map_7b28 {
     ) -> pair<raw_hash_set_872d_iterator, bool> {
         let res = raw_hash_set_872d::container_internal_find_or_prepare_insert_InlinedAllocation_ptr_InlinedAllocation_ptr_ref_4048_14d81(this as *mut raw_hash_set_872d, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             raw_hash_set_872d::emplace_at_T(this as *mut raw_hash_set_872d, res.first, k, args);
         }
         pair::<raw_hash_set_872d_iterator, bool>::__Cr_new_T_T_155_a811d(
@@ -1922,6 +2032,11 @@ impl raw_hash_map_7b28 {
     ) -> pair<raw_hash_set_872d_iterator, bool> {
         let res = raw_hash_set_872d::container_internal_find_or_prepare_insert_InlinedAllocation_ptr_InlinedAllocation_ptr_ref_4048_14d81(this as *mut raw_hash_set_872d, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_872d::emplace_at_3072(
                 this as *mut raw_hash_set_872d,
@@ -21133,6 +21248,11 @@ impl raw_hash_map_408a {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_9085::emplace_at_e452(
                 this as *mut raw_hash_set_9085,
@@ -21220,6 +21340,11 @@ impl raw_hash_map_9039 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_20a8::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_62897(
                 this as *mut raw_hash_set_20a8,
@@ -21248,6 +21373,11 @@ impl raw_hash_map_9039 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_20a8::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_ce0d7(
                 this as *mut raw_hash_set_20a8,
@@ -21402,6 +21532,11 @@ impl raw_hash_map_d3fc {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_8b9b::emplace_at_07f5(
                 this as *mut raw_hash_set_8b9b,
@@ -21431,6 +21566,11 @@ impl raw_hash_map_d3fc {
                 k,
             );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_8b9b::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_62897(
                 this as *mut raw_hash_set_8b9b,
@@ -21460,6 +21600,11 @@ impl raw_hash_map_d3fc {
                 k,
             );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_8b9b::container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_62897(
                 this as *mut raw_hash_set_8b9b,
@@ -21505,6 +21650,11 @@ impl raw_hash_map_869e {
     ) -> pair<raw_hash_set_4bd7_iterator, bool> {
         let res = raw_hash_set_4bd7::container_internal_find_or_prepare_insert_const_HeapObjectHeader_ptr_HeapObjectHeader_ptr_ref_4048_2011d(this as *mut raw_hash_set_4bd7, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the
@@ -21556,6 +21706,11 @@ impl raw_hash_map_34be {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the

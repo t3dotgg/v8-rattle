@@ -38,13 +38,14 @@ use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use rt::offset_of;
 
 impl NodeProperties {
-    // static
+    // ---------------------------------------------------------------------------
+    // Edge kinds.
+
     pub unsafe fn IsValueEdge(edge: Edge) -> bool {
         let node = edge.from();
         Self::IsInputRange(edge, Self::FirstValueIndex(node), Operator::ValueInputCount(Node::op(node)))
     }
 
-    // static
     pub unsafe fn IsContextEdge(edge: Edge) -> bool {
         let node = edge.from();
         Self::IsInputRange(
@@ -54,7 +55,6 @@ impl NodeProperties {
         )
     }
 
-    // static
     pub unsafe fn IsFrameStateEdge(edge: Edge) -> bool {
         let node = edge.from();
         Self::IsInputRange(
@@ -64,19 +64,19 @@ impl NodeProperties {
         )
     }
 
-    // static
     pub unsafe fn IsEffectEdge(edge: Edge) -> bool {
         let node = edge.from();
         Self::IsInputRange(edge, Self::FirstEffectIndex(node), Operator::EffectInputCount(Node::op(node)))
     }
 
-    // static
     pub unsafe fn IsControlEdge(edge: Edge) -> bool {
         let node = edge.from();
         Self::IsInputRange(edge, Self::FirstControlIndex(node), Operator::ControlInputCount(Node::op(node)))
     }
 
-    // static
+    /// Determines whether exceptions thrown by the given node are handled locally
+    /// within the graph (i.e. an IfException projection is present). Optionally
+    /// the present IfException projection is returned via {out_exception}.
     pub unsafe fn IsExceptionalCall(node: *mut Node, out_exception: *mut *mut Node) -> bool {
         if Operator::HasProperty(Node::op(node), Operator::kNoThrow) {
             return false;
@@ -102,7 +102,8 @@ impl NodeProperties {
         false
     }
 
-    // static
+    /// Returns the node producing the successful control output of {node}. This is
+    /// the IfSuccess projection of {node} if present and {node} itself otherwise.
     pub unsafe fn FindSuccessfulControlProjection(node: *mut Node) -> *mut Node {
         let _cmp = CmpGTImpl_i32_i32(Operator::ControlOutputCount(Node::op(node)), 0);
         rt::check!(_cmp, V8_Fatal, c"node->op()->ControlOutputCount() > 0");
@@ -127,7 +128,9 @@ impl NodeProperties {
         node
     }
 
-    // static
+    // ---------------------------------------------------------------------------
+    // Miscellaneous mutators.
+
     pub unsafe fn ReplaceValueInput(node: *mut Node, value: *mut Node, index: i32) {
         let _cmp = CmpLEImpl_i32_i32(0, index);
         rt::check!(_cmp, V8_Fatal, c"0 <= index");
@@ -136,7 +139,7 @@ impl NodeProperties {
         Node::ReplaceInput(node, Self::FirstValueIndex(node).wrapping_add(index), value);
     }
 
-    // static
+    /// Replaces all value inputs of {node} with the single input {value}.
     pub unsafe fn ReplaceValueInputs(node: *mut Node, value: *mut Node) {
         let mut value_input_count = Operator::ValueInputCount(Node::op(node));
         let _cmp = CmpGTImpl_i32_i32(value_input_count, 0);
@@ -151,7 +154,6 @@ impl NodeProperties {
         }
     }
 
-    // static
     pub unsafe fn ReplaceContextInput(node: *mut Node, context: *mut Node) {
         rt::check!(
             OperatorProperties::HasContextInput(Node::op(node)),
@@ -161,7 +163,6 @@ impl NodeProperties {
         Node::ReplaceInput(node, Self::FirstContextIndex(node), context);
     }
 
-    // static
     pub unsafe fn ReplaceControlInput(node: *mut Node, control: *mut Node, index: i32) {
         let _cmp = CmpLEImpl_i32_i32(0, index);
         rt::check!(_cmp, V8_Fatal, c"0 <= index");
@@ -170,7 +171,6 @@ impl NodeProperties {
         Node::ReplaceInput(node, Self::FirstControlIndex(node).wrapping_add(index), control);
     }
 
-    // static
     pub unsafe fn ReplaceEffectInput(node: *mut Node, effect: *mut Node, index: i32) {
         let _cmp = CmpLEImpl_i32_i32(0, index);
         rt::check!(_cmp, V8_Fatal, c"0 <= index");
@@ -179,7 +179,6 @@ impl NodeProperties {
         Node::ReplaceInput(node, Self::FirstEffectIndex(node).wrapping_add(index), effect);
     }
 
-    // static
     pub unsafe fn ReplaceFrameStateInput(node: *mut Node, frame_state: *mut Node) {
         rt::check!(
             OperatorProperties::HasFrameStateInput(Node::op(node)),
@@ -189,12 +188,10 @@ impl NodeProperties {
         Node::ReplaceInput(node, Self::FirstFrameStateIndex(node), frame_state);
     }
 
-    // static
     pub unsafe fn RemoveNonValueInputs(node: *mut Node) {
         Node::TrimInputCount(node, Operator::ValueInputCount(Node::op(node)));
     }
 
-    // static
     pub unsafe fn RemoveValueInputs(node: *mut Node) {
         let mut value_input_count = Operator::ValueInputCount(Node::op(node));
         while {
@@ -206,6 +203,8 @@ impl NodeProperties {
         }
     }
 
+    /// Merge the control node {node} into the end of the graph, introducing a
+    /// merge node or expanding an existing merge node if necessary.
     pub unsafe fn MergeControlToEnd(graph: *mut TFGraph, common: *mut CommonOperatorBuilder, node: *mut Node) {
         Node::AppendInput(TFGraph::end(graph), TFGraph::zone(graph), node);
         Node::set_op(
@@ -214,6 +213,8 @@ impl NodeProperties {
         );
     }
 
+    /// Removes the control node {node} from the end of the graph, reducing the
+    /// existing merge node's input count.
     pub unsafe fn RemoveControlFromEnd(graph: *mut TFGraph, common: *mut CommonOperatorBuilder, node: *mut Node) {
         let mut index_to_remove: i32 = -1;
         let mut i: i32 = 0;
@@ -234,7 +235,9 @@ impl NodeProperties {
         );
     }
 
-    // static
+    /// Replace all uses of {node} with the given replacement nodes. All occurring
+    /// use kinds need to be replaced, {nullptr} is only valid if a use kind is
+    /// guaranteed not to exist.
     pub unsafe fn ReplaceUses(
         node: *mut Node,
         value: *mut Node,
@@ -265,13 +268,19 @@ impl NodeProperties {
         }
     }
 
-    // static
+    /// Safe wrapper to mutate the operator of a node. Checks that the node is
+    /// currently in a state that satisfies constraints of the new operator.
     pub unsafe fn ChangeOp(node: *mut Node, new_op: *const Operator) { Node::set_op(node, new_op); }
 
-    // static
+    /// Like `ChangeOp`, but without checking constraints.
     pub unsafe fn ChangeOpUnchecked(node: *mut Node, new_op: *const Operator) { Node::set_op(node, new_op); }
 
-    // static
+    // ---------------------------------------------------------------------------
+    // Miscellaneous utilities.
+
+    /// Find the last frame state that is effect-wise before the given node. This
+    /// assumes a linear effect-chain up to a {CheckPoint} node in the graph.
+    /// Returns {unreachable_sentinel} if {node} is determined to be unreachable.
     pub unsafe fn FindFrameStateBefore(node: *mut Node, unreachable_sentinel: *mut Node) -> *mut Node {
         let mut effect = Self::GetEffectInput(node, 0);
         while Node::opcode(effect) != IrOpcode::kCheckpoint {
@@ -284,7 +293,7 @@ impl NodeProperties {
         frame_state
     }
 
-    // static
+    /// Collect the output-value projection for the given output index.
     pub unsafe fn FindProjection(node: *mut Node, projection_index: usize) -> *mut Node {
         let range_1 = Node::uses(node);
         let mut begin_1 = range_1.begin();
@@ -299,7 +308,7 @@ impl NodeProperties {
         std::ptr::null_mut::<Node>()
     }
 
-    // static
+    /// Collect the value projections from a node.
     pub unsafe fn CollectValueProjections(node: *mut Node, projections: *mut *mut Node, projection_count: usize) {
         let range_1 = Node::use_edges(node);
         let mut begin_1 = range_1.begin();
@@ -317,7 +326,11 @@ impl NodeProperties {
         }
     }
 
-    // static
+    /// Collect the branch-related projections from a node, such as IfTrue,
+    /// IfFalse, IfSuccess, IfException, IfValue and IfDefault.
+    ///  - Branch: [ IfTrue, IfFalse ]
+    ///  - Call  : [ IfSuccess, IfException ]
+    ///  - Switch: [ IfValue, ..., IfDefault ]
     pub unsafe fn CollectControlProjections(node: *mut Node, projections: *mut *mut Node, projection_count: usize) {
         let mut if_value_index: usize = 0;
         let range_1 = Node::use_edges(node);
@@ -359,7 +372,7 @@ impl NodeProperties {
         }
     }
 
-    // static
+    /// Return the MachineRepresentation of a Projection based on its input.
     pub unsafe fn GetProjectionType(projection: *const Node) -> MachineRepresentation {
         let index = ProjectionIndexOf(Node::op(projection));
         let input = Node::InputAt(projection, 0);
@@ -415,7 +428,7 @@ impl NodeProperties {
         }
     }
 
-    // static
+    /// Checks if two nodes are the same, looking past {CheckHeapObject}.
     pub unsafe fn IsSame(mut a: *mut Node, mut b: *mut Node) -> bool {
         loop {
             if Node::opcode(a) == IrOpcode::kCheckHeapObject || Node::opcode(a) == IrOpcode::kTypeGuard {
@@ -430,7 +443,7 @@ impl NodeProperties {
         }
     }
 
-    // static
+    /// Return the initial map of the new-target if the allocation can be inlined.
     pub unsafe fn GetJSCreateMap(broker: *mut JSHeapBroker, receiver: *mut Node) -> OptionalRef<MapRef> {
         let mtarget = HeapObjectMatcher::new(Self::GetValueInput(receiver, 0));
         let mnewtarget = HeapObjectMatcher::new(Self::GetValueInput(receiver, 1));
@@ -458,7 +471,7 @@ impl NodeProperties {
         OptionalRef::<MapRef>::new_nullopt_t(nullopt)
     }
 
-    // static
+    /// DO NOT USE InferMapsUnsafe IN NEW CODE. Use MapInference instead.
     pub unsafe fn InferMapsUnsafe(
         broker: *mut JSHeapBroker,
         mut receiver: *mut Node,
@@ -488,6 +501,8 @@ impl NodeProperties {
         }
         let mut result = Self::kReliableMaps;
         loop {
+            // Swallow the semicolon.
+
             match Node::opcode(effect.base.op_arrow()) {
                 IrOpcode::kTypeGuard => {
                     Effect::op_assign(&raw mut effect, Self::GetEffectInput(effect.base.to_Node_ptr(), 0));
@@ -506,6 +521,15 @@ impl NodeProperties {
                         *maps_out = *CheckMapsParameters::maps(CheckMapsParametersOf(Node::op(effect.base.op_arrow())));
                         return result;
                     }
+                    // This is subtle: CheckMaps with TryMigrateInstance _can_ write maps,
+                    // but it can only transition away from deprecated maps, which should
+                    // never be inferable maps, since we eagerly try to find the migration
+                    // target of deprecated maps when we see them. It could be that a
+                    // previous CheckMaps or other map inference node contains deprecated
+                    // maps as of this check, because there could have been a concurrent
+                    // deprecation, and this means that we can't CHECK this invariant here;
+                    // but, then compilation would fail during finalization thanks to a
+                    // CheckNoDeprecatedMaps check.
                 }
                 IrOpcode::kTransitionElementsKindOrCheckMap => {
                     let object = Self::GetValueInput(effect.base.to_Node_ptr(), 0);
@@ -530,7 +554,7 @@ impl NodeProperties {
                         // We reached the allocation of the {receiver}.
                         return Self::kNoMaps;
                     }
-                    result = Self::kUnreliableMaps;
+                    result = Self::kUnreliableMaps; // JSCreate can have side-effect.
                 }
                 IrOpcode::kJSCreatePromise => {
                     if Self::IsSame(receiver, effect.base.to_Node_ptr()) {
@@ -568,7 +592,9 @@ impl NodeProperties {
                 IrOpcode::kJSStoreMessage
                 | IrOpcode::kJSStoreModule
                 | IrOpcode::kStoreElement
-                | IrOpcode::kStoreTypedElement => {}
+                | IrOpcode::kStoreTypedElement => {
+                    // These never change the map of objects.
+                }
                 IrOpcode::kFinishRegion => {
                     // FinishRegion renames the output of allocations, so we need
                     // to update the {receiver} that we are looking for, if the
@@ -576,6 +602,7 @@ impl NodeProperties {
                     if Self::IsSame(receiver, effect.base.to_Node_ptr()) {
                         receiver = Self::GetValueInput(effect.base.to_Node_ptr(), 0);
                     }
+                    // This never change the map of objects.
                 }
                 IrOpcode::kEffectPhi => {
                     let control = Self::GetControlInput(effect.base.to_Node_ptr(), 0);
@@ -605,11 +632,14 @@ impl NodeProperties {
             if Self::IsSame(receiver, effect.base.to_Node_ptr()) {
                 return Self::kNoMaps;
             }
+            // Continue with the next {effect}.
             Effect::op_assign(&raw mut effect, Self::GetEffectInput(effect.base.to_Node_ptr(), 0));
         }
     }
 
-    // static
+    /// Walks up the {effect} chain to check that there's no observable side-effect
+    /// between the {effect} and it's {dominator}. Aborts the walk if there's join
+    /// in the effect chain.
     pub unsafe fn NoObservableSideEffectBetween(mut effect: *mut Node, dominator: *mut Node) -> bool {
         while effect != dominator {
             if Operator::EffectInputCount(Node::op(effect)) == 1
@@ -625,7 +655,9 @@ impl NodeProperties {
         true
     }
 
-    // static
+    /// Returns true if the {receiver} can be a primitive value (i.e. is not
+    /// definitely a JavaScript object); might walk up the {effect} chain to
+    /// find map checks on {receiver}.
     pub unsafe fn CanBePrimitive(broker: *mut JSHeapBroker, receiver: *mut Node, effect: Effect) -> bool {
         match Node::opcode(receiver) {
             IrOpcode::kJSConstructForwardVarargs
@@ -674,7 +706,8 @@ impl NodeProperties {
         }
     }
 
-    // static
+    /// Returns true if the {receiver} can be null or undefined. Might walk
+    /// up the {effect} chain to find map checks for {receiver}.
     pub unsafe fn CanBeNullOrUndefined(broker: *mut JSHeapBroker, receiver: *mut Node, effect: Effect) -> bool {
         if Self::CanBePrimitive(broker, receiver, effect) {
             match Node::opcode(receiver) {
@@ -702,7 +735,12 @@ impl NodeProperties {
         false
     }
 
-    // static
+    // ---------------------------------------------------------------------------
+    // Context.
+
+    /// Walk up the context chain from the given {node} until we reduce the {depth}
+    /// to 0 or hit a node that does not extend the context chain ({depth} will be
+    /// updated accordingly).
     pub unsafe fn GetOuterContext(node: *mut Node, depth: *mut usize) -> *mut Node {
         let mut context = Self::GetContextInput(node);
         while *depth > 0 && IrOpcode::IsContextChainExtendingOpcode(Node::opcode(context)) {
@@ -712,12 +750,10 @@ impl NodeProperties {
         context
     }
 
-    // static
     pub unsafe fn GetTypeOrAny(node: *const Node) -> Type {
         if Self::IsTyped(node) { Node::type_(node) } else { Type::Any() }
     }
 
-    // static
     pub unsafe fn AllValueInputsAreTyped(node: *mut Node) -> bool {
         let input_count = Operator::ValueInputCount(Node::op(node));
         for index in 0..input_count {
@@ -728,7 +764,6 @@ impl NodeProperties {
         true
     }
 
-    // static
     #[inline]
     pub unsafe fn IsInputRange(edge: Edge, first: i32, num: i32) -> bool {
         if num == 0 {
@@ -738,7 +773,7 @@ impl NodeProperties {
         first <= index && index < first.wrapping_add(num)
     }
 
-    // static
+    /// A corresponding hash function.
     pub unsafe fn HashCode(node: *mut Node) -> usize {
         let this_1 = Node::op(node);
         let mut h = hash_combine_usize_i32(
@@ -756,7 +791,8 @@ impl NodeProperties {
         h
     }
 
-    // static
+    /// Check if two nodes have equal operators and reference-equal inputs. Used
+    /// for value numbering/hash-consing.
     pub unsafe fn Equals(a: *mut Node, b: *mut Node) -> bool {
         let this_1 = Node::op(a);
         if !((**(this_1 as *const *const Operator_vtable)).Equals)(this_1, Node::op(b)) {
@@ -781,7 +817,7 @@ impl NodeProperties {
     }
 }
 
-// A facade that simplifies access to the different kinds of inputs to a node.
+/// A facade that simplifies access to the different kinds of inputs to a node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeProperties {
@@ -789,6 +825,11 @@ pub struct NodeProperties {
 }
 
 impl NodeProperties {
+    // ---------------------------------------------------------------------------
+    // Input layout.
+    // Inputs are always arranged in order as follows:
+    //     0 [ values, context, frame state, effects, control ] node->InputCount()
+
     #[inline]
     pub unsafe fn FirstValueIndex(node: *const Node) -> i32 { 0 }
 
@@ -828,6 +869,9 @@ impl NodeProperties {
     pub unsafe fn PastControlIndex(node: *mut Node) -> i32 {
         Self::FirstControlIndex(node).wrapping_add(Operator::ControlInputCount(Node::op(node)))
     }
+
+    // ---------------------------------------------------------------------------
+    // Input accessors.
 
     #[inline]
     pub unsafe fn GetValueInput(node: *mut Node, index: i32) -> *mut Node {
@@ -885,8 +929,8 @@ impl NodeProperties {
     #[inline]
     pub unsafe fn IsPhi(node: *mut Node) -> bool { IrOpcode::IsPhiOpcode(Node::opcode(node)) }
 
-    // Returns whether the node acts as the identity function on a value
-    // input. The input that is passed through is returned via {out_value}.
+    /// Returns whether the node acts as the identity function on a value
+    /// input. The input that is passed through is returned via {out_value}.
     #[inline]
     pub unsafe fn IsValueIdentity(node: *mut Node, out_value: *mut *mut Node) -> bool {
         match Node::opcode(node) {
@@ -901,14 +945,20 @@ impl NodeProperties {
     }
 }
 
-// Walks up the {effect} chain to find a witness that provides map
-// information about the {receiver}. Can look through potentially
-// side effecting nodes.
+/// Walks up the {effect} chain to find a witness that provides map
+/// information about the {receiver}. Can look through potentially
+/// side effecting nodes.
 pub type NodeProperties_InferMapsResult = u32;
 impl NodeProperties {
+    /// No maps inferred.
     pub const kNoMaps: NodeProperties_InferMapsResult = 0;
+    /// Maps can be trusted.
     pub const kReliableMaps: NodeProperties_InferMapsResult = 1;
+    /// Maps might have changed (side-effect).
     pub const kUnreliableMaps: NodeProperties_InferMapsResult = 2;
+
+    // ---------------------------------------------------------------------------
+    // Type.
 
     #[inline]
     pub unsafe fn IsTyped(node: *const Node) -> bool { !Node::type_(node).IsInvalid() }

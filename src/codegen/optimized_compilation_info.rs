@@ -41,6 +41,7 @@ use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 
 impl OptimizedCompilationInfo {
+    /// Construct a compilation info for optimized compilation.
     pub unsafe fn internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__74ac4(
         this: *mut Self,
         zone: *mut Zone,
@@ -114,6 +115,7 @@ impl OptimizedCompilationInfo {
         }
     }
 
+    /// Construct a compilation info for stub compilation, Wasm, and testing.
     pub unsafe fn ctor(
         this: *mut Self,
         debug_name: basic_string_view<i8, char_traits_i8>,
@@ -273,8 +275,10 @@ impl OptimizedCompilationInfo {
             string::__Cr_ctor_string_ref_366d5(&raw mut name_str, &raw const (*this).debug_name_);
         }
         let _name_str = rt::guard(&raw mut name_str);
-        let n_1 = string::__Cr_length_const_f9999(&raw const name_str).wrapping_add(1);
-        let mut name = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8);
+        let mut name = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
+            string::__Cr_length_const_f9999(&raw const name_str).wrapping_add(1),
+            0,
+        )) as *mut i8);
         let _name = rt::guard(&raw mut name);
         rt::memcpy(
             name.get() as *mut rt::c_void,
@@ -308,6 +312,8 @@ impl OptimizedCompilationInfo {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    // Code getters and setters.
+
     pub unsafe fn SetCode(this: *mut Self, code: Handle<Code>) { (*this).code_ = code; }
 
     pub unsafe fn has_context(this: *const Self) -> bool { !Self::closure(this).base.is_null() }
@@ -333,6 +339,7 @@ impl OptimizedCompilationInfo {
         NativeContext::global_object(Self::native_context(this).op_arrow())
     }
 
+    /// Returns the inlining id for source position tracking.
     pub unsafe fn AddInlinedFunction(
         this: *mut Self,
         inlined_function: Handle<SharedFunctionInfo>,
@@ -393,31 +400,31 @@ impl OptimizedCompilationInfo_InlinedFunctionHolder {
     }
 }
 
-// OptimizedCompilationInfo encapsulates the information needed to compile
-// optimized code for a given function, and the results of the optimized
-// compilation.
+/// OptimizedCompilationInfo encapsulates the information needed to compile
+/// optimized code for a given function, and the results of the optimized
+/// compilation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizedCompilationInfo {
-    // Compilation flags.
+    /// Compilation flags.
     pub flags_: u32,
-    // Take care when accessing this on any background thread.
+    /// Take care when accessing this on any background thread.
     pub isolate_unsafe_: *mut Isolate,
     pub code_kind_: CodeKind,
     pub builtin_: Builtin,
-    // We retain a reference the bytecode array specifically to ensure it doesn't
-    // get flushed while we are optimizing the code.
+    /// We retain a reference the bytecode array specifically to ensure it doesn't
+    /// get flushed while we are optimizing the code.
     pub bytecode_array_: Handle<BytecodeArray>,
     pub shared_info_: Handle<SharedFunctionInfo>,
     pub closure_: Handle<JSFunction>,
-    // The compiled code.
+    /// The compiled code.
     pub code_: Handle<Code>,
-    // Basic block profiling support.
+    /// Basic block profiling support.
     pub profiler_data_: *mut BasicBlockProfilerData,
-    // Entry point when compiling for OSR, {BytecodeOffset::None} otherwise.
+    /// Entry point when compiling for OSR, {BytecodeOffset::None} otherwise.
     pub osr_offset_: BytecodeOffset,
-    // The zone from which the compilation pipeline working on this
-    // OptimizedCompilationInfo allocates.
+    /// The zone from which the compilation pipeline working on this
+    /// OptimizedCompilationInfo allocates.
     pub zone_: *mut Zone,
     pub node_observer_: *mut NodeObserver,
     pub bailout_reason_: BailoutReason,
@@ -428,20 +435,20 @@ pub struct OptimizedCompilationInfo {
     pub trace_turbo_filename_: unique_ptr_i8_array,
     pub tick_counter_: TickCounter,
     pub was_cancelled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // 1) PersistentHandles created via PersistentHandlesScope inside of
-    //    CompilationHandleScope
-    // 2) Owned by OptimizedCompilationInfo
-    // 3) Owned by the broker's LocalHeap when entering the LocalHeapScope.
-    // 4) Back to OptimizedCompilationInfo when exiting the LocalHeapScope.
-    //
-    // In normal execution it gets destroyed when PipelineData gets destroyed.
-    // There is a special case in GenerateCodeForTesting where the JSHeapBroker
-    // will not be retired in that same method. In this case, we need to re-attach
-    // the PersistentHandles container to the JSHeapBroker.
+    /// 1) PersistentHandles created via PersistentHandlesScope inside of
+    ///    CompilationHandleScope
+    /// 2) Owned by OptimizedCompilationInfo
+    /// 3) Owned by the broker's LocalHeap when entering the LocalHeapScope.
+    /// 4) Back to OptimizedCompilationInfo when exiting the LocalHeapScope.
+    ///
+    /// In normal execution it gets destroyed when PipelineData gets destroyed.
+    /// There is a special case in GenerateCodeForTesting where the JSHeapBroker
+    /// will not be retired in that same method. In this case, we need to re-attach
+    /// the PersistentHandles container to the JSHeapBroker.
     pub ph_: unique_ptr_PersistentHandles,
-    // Canonical handles follow the same path as described by the persistent
-    // handles above. The only difference is that is created in the
-    // CanonicalHandleScope(i.e step 1) is different).
+    /// Canonical handles follow the same path as described by the persistent
+    /// handles above. The only difference is that is created in the
+    /// CanonicalHandleScope(i.e step 1) is different).
     pub canonical_handles_: unique_ptr_CanonicalHandlesMap,
 }
 
@@ -631,7 +638,7 @@ impl OptimizedCompilationInfo {
         Self::SetFlag(this, Self::kTurboshaftTraceReduction);
     }
 
-    // For testing.
+    /// For testing.
     #[inline]
     pub unsafe fn internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__ac288(
         this: *mut Self,
@@ -697,7 +704,7 @@ impl OptimizedCompilationInfo {
     #[inline]
     pub unsafe fn node_observer(this: *const Self) -> *mut NodeObserver { (*this).node_observer_ }
 
-    // Accessors for the different compilation modes.
+    /// Accessors for the different compilation modes.
     #[inline]
     pub unsafe fn IsOptimizing(this: *const Self) -> bool { CodeKindIsOptimizedJSFunction(Self::code_kind(this)) }
 
@@ -759,6 +766,7 @@ impl OptimizedCompilationInfo {
 #[derive(Clone, Copy)]
 pub struct OptimizedCompilationInfo_InlinedFunctionHolder {
     pub shared_info: Handle<SharedFunctionInfo>,
+    /// Explicit to prevent flushing.
     pub bytecode_array: Handle<BytecodeArray>,
     pub position: InliningPosition,
 }
@@ -830,11 +838,11 @@ impl OptimizedCompilationInfo {
         ((*this).flags_ & flag) != 0
     }
 
-    // Storing the raw pointer to the CanonicalHandlesMap is generally not safe.
-    // Use DetachCanonicalHandles() to transfer ownership instead.
-    // We explicitly allow the JSHeapBroker to store the raw pointer as it is
-    // guaranteed that the OptimizedCompilationInfo's lifetime exceeds the
-    // lifetime of the broker.
+    /// Storing the raw pointer to the CanonicalHandlesMap is generally not safe.
+    /// Use DetachCanonicalHandles() to transfer ownership instead.
+    /// We explicitly allow the JSHeapBroker to store the raw pointer as it is
+    /// guaranteed that the OptimizedCompilationInfo's lifetime exceeds the
+    /// lifetime of the broker.
     #[inline]
     pub unsafe fn canonical_handles(this: *mut Self) -> *mut internal_IdentityMap_77165<*mut usize> {
         (*this).canonical_handles_.get()

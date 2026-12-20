@@ -11,12 +11,14 @@ use crate::src::common::globals::LanguageMode;
 use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
 
-// Smi represents integer Numbers that can be stored in 31 bits.
-// Smis are immediate which means they are NOT allocated in the heap.
-// The ptr_ value has the following format: [31 bit signed int] 0
-// For long smis it has the following format:
-//     [32 bit signed int] [31 bits zero padding] 0
-// Smi stands for small integer.
+// Has to be the last include (doesn't have include guards):
+
+/// Smi represents integer Numbers that can be stored in 31 bits.
+/// Smis are immediate which means they are NOT allocated in the heap.
+/// The ptr_ value has the following format: [31 bit signed int] 0
+/// For long smis it has the following format:
+///     [32 bit signed int] [31 bits zero padding] 0
+/// Smi stands for small integer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Smi {
@@ -28,18 +30,18 @@ impl Smi {
 
     pub const kMaxValue: i32 = kSmiMaxValue;
 
-    // Convert a Smi object to an int.
+    /// Convert a Smi object to an int.
     #[inline]
     pub unsafe fn ToInt(object: Tagged_Object) -> i32 { Tagged_Smi::new_usize(object.base.ptr()).value() }
 
-    // Convert a positive Smi object to an uint32_t.
+    /// Convert a positive Smi object to an uint32_t.
     #[inline]
     pub unsafe fn ToUInt(object: Tagged_Object) -> u32 {
         let value = Self::ToInt(object);
         value as u32
     }
 
-    // Returns whether value can be represented in a Smi.
+    /// Returns whether value can be represented in a Smi.
     #[inline]
     pub unsafe fn IsValid_i32(value: i32) -> bool { Internals::IsValidSmi_i32(value) }
 
@@ -49,11 +51,11 @@ impl Smi {
     #[inline]
     pub unsafe fn IsValid_u32(value: u32) -> bool { Internals::IsValidSmi_u32(value) }
 
-    // Convert a value to a Smi object.
+    /// Convert a value to a Smi object.
     #[inline]
     pub unsafe fn FromInt(value: i32) -> Tagged_Smi { Tagged_Smi::new_usize(Internals::IntegralToSmi_i32(value)) }
 
-    // Convert a value from [0, kSmiMaxValue] range to a Smi object.
+    /// Convert a value from [0, kSmiMaxValue] range to a Smi object.
     #[inline]
     pub unsafe fn FromUInt(value: u32) -> Tagged_Smi { Tagged_Smi::new_usize(Internals::IntegralToSmi_u32(value)) }
 
@@ -63,15 +65,15 @@ impl Smi {
         Tagged_Smi::new_usize((value as usize).wrapping_shl(smi_shift_bits as u32) | kSmiTag as usize)
     }
 
-    // Given {value} in [0, 2^31-1], force it into Smi range by changing at most
-    // the MSB (leaving the lower 31 bit unchanged).
+    /// Given {value} in [0, 2^31-1], force it into Smi range by changing at most
+    /// the MSB (leaving the lower 31 bit unchanged).
     #[inline]
     pub unsafe fn From31BitPattern(value: i32) -> Tagged_Smi {
         Self::FromInt(value.wrapping_shl((32 - kSmiValueSize) as u32).wrapping_shr((32 - kSmiValueSize) as u32))
     }
 
-    // Inverse of From31BitPattern: recovers the original value in [0, 2^31-1] by
-    // masking off the MSB that From31BitPattern may have changed.
+    /// Inverse of From31BitPattern: recovers the original value in [0, 2^31-1] by
+    /// masking off the MSB that From31BitPattern may have changed.
     #[inline]
     pub unsafe fn To31BitPattern(object: Tagged_Object) -> u32 { (Self::ToInt(object) & 0x7FFFFFFF) as u32 }
 
@@ -87,22 +89,22 @@ impl Smi {
     #[inline]
     pub unsafe fn FromEnum_NodeType(value: NodeType) -> Tagged_Smi { Self::FromInt(value as i32) }
 
-    // Since this is a constexpr, "calling" it is just as efficient
-    // as reading a constant.
+    /// Since this is a constexpr, "calling" it is just as efficient
+    /// as reading a constant.
     #[inline]
     pub unsafe fn zero() -> Tagged_Smi { Self::FromInt(0) }
 
-    // Smi value for filling in not-yet initialized tagged field values with a
-    // valid tagged pointer. A field value equal to this doesn't necessarily
-    // indicate that a field is uninitialized, but an uninitialized field should
-    // definitely equal this value.
-    //
-    // This _has_ to be kNullAddress, so that an uninitialized field value read as
-    // an embedded pointer field is interpreted as nullptr. This is so that
-    // uninitialised embedded pointers are not forwarded to the embedder as part
-    // of embedder tracing (and similar mechanisms), as nullptrs are skipped for
-    // those cases and otherwise the embedder would try to dereference the
-    // uninitialized pointer value.
+    /// Smi value for filling in not-yet initialized tagged field values with a
+    /// valid tagged pointer. A field value equal to this doesn't necessarily
+    /// indicate that a field is uninitialized, but an uninitialized field should
+    /// definitely equal this value.
+    ///
+    /// This _has_ to be kNullAddress, so that an uninitialized field value read as
+    /// an embedded pointer field is interpreted as nullptr. This is so that
+    /// uninitialised embedded pointers are not forwarded to the embedder as part
+    /// of embedder tracing (and similar mechanisms), as nullptrs are skipped for
+    /// those cases and otherwise the embedder would try to dereference the
+    /// uninitialized pointer value.
     #[inline]
     pub unsafe fn uninitialized_deserialization_value() -> Tagged_Smi { Tagged_Smi::new_usize(kNullAddress) }
 }

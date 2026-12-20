@@ -7,28 +7,28 @@
 use crate::src::maglev::maglev_ir::DeoptFrame_FrameType;
 use crate::src::snapshot::serializer_deserializer::SerializerDeserializer_ExternalReferenceKind;
 
-// A variant-like discriminated union type, which takes a discriminating enum
-// and a set of types. The enum must have as many elements as the number of
-// types, with each enum value corresponding to one type in the set.
-//
-// Example usage:
-//
-//     enum class FooType {
-//       kBar,
-//       kBaz
-//     }
-//     class Bar { ... };
-//     class Baz { ... };
-//
-//     // FooType::kBar and FooType::kBaz match Bar and Baz, respectively.
-//     DiscriminatedUnion<FooType, Bar, Baz> union;
-//
-//     switch (union.tag()) {
-//       case FooType::kBar:
-//         return process_bar(union.get<FooType::kBar>);
-//       case FooType::kBaz:
-//         return process_baz(union.get<FooType::kBaz>);
-//     }
+/// A variant-like discriminated union type, which takes a discriminating enum
+/// and a set of types. The enum must have as many elements as the number of
+/// types, with each enum value corresponding to one type in the set.
+///
+/// Example usage:
+///
+///     enum class FooType {
+///       kBar,
+///       kBaz
+///     }
+///     class Bar { ... };
+///     class Baz { ... };
+///
+///     // FooType::kBar and FooType::kBaz match Bar and Baz, respectively.
+///     DiscriminatedUnion<FooType, Bar, Baz> union;
+///
+///     switch (union.tag()) {
+///       case FooType::kBar:
+///         return process_bar(union.get<FooType::kBar>);
+///       case FooType::kBaz:
+///         return process_baz(union.get<FooType::kBaz>);
+///     }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiscriminatedUnion_f0d8 {
@@ -44,7 +44,7 @@ pub struct DiscriminatedUnion_FrameType_93eb {
 }
 
 impl DiscriminatedUnion_f0d8 {
-    // Construct with known type.
+    /// Construct with known type.
     #[inline]
     pub unsafe fn ctor<T: Copy, const N: usize>(this: *mut Self, data: T) {
         let index = N;
@@ -55,7 +55,7 @@ impl DiscriminatedUnion_f0d8 {
     #[inline]
     pub unsafe fn tag(self) -> SerializerDeserializer_ExternalReferenceKind { self.tag_ }
 
-    // Get union member by tag.
+    /// Get union member by tag.
     #[inline]
     pub unsafe fn get<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data_ as *mut T }
 }
@@ -71,11 +71,11 @@ impl DiscriminatedUnion_FrameType_93eb {
     #[inline]
     pub unsafe fn tag(this: *const Self) -> DeoptFrame_FrameType { (*this).tag_ as DeoptFrame_FrameType }
 
-    // Get union member by type.
+    /// Get union member by type.
     #[inline]
     pub unsafe fn get_const<T: Copy>(this: *const Self) -> *const T { &raw const (*this).data_ as *const T }
 
-    // Get union member by type.
+    /// Get union member by type.
     #[inline]
     pub unsafe fn get<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data_ as *mut T }
 }

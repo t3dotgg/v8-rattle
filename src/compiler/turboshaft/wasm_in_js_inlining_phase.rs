@@ -26,8 +26,8 @@ impl WasmInJSInliningPhase {
     }
 }
 
-// This reducer is part of the JavaScript pipeline and inlines the code of
-// sufficiently small/hot Wasm functions into the caller JS function.
+/// This reducer is part of the JavaScript pipeline and inlines the code of
+/// sufficiently small/hot Wasm functions into the caller JS function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmInJSInliningPhase {

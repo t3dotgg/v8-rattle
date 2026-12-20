@@ -465,6 +465,7 @@ pub unsafe fn GetI32Sig(zone: *mut Zone, sig: *const Signature<ValueType>) -> *c
 }
 
 impl CanonicalSig {
+    /// For predefined signatures, where we know what we're doing.
     pub unsafe fn ctor(
         this: *mut Self,
         return_count: usize,
@@ -497,6 +498,9 @@ pub struct TypeIndex {
 }
 
 impl TypeIndex {
+    // We intentionally don't define comparison operators here, because
+    // different subclasses must not be compared to each other.
+
     pub const kInvalid: u32 = !0;
 
     #[inline]
@@ -513,7 +517,7 @@ pub struct ModuleTypeIndex {
 }
 
 impl ModuleTypeIndex {
-    // Can't use "=default" because the base class doesn't have operator<=>.
+    /// Can't use "=default" because the base class doesn't have operator<=>.
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool { self.base.index == other.base.index }
 
@@ -532,7 +536,7 @@ impl ModuleTypeIndex {
     pub unsafe fn Invalid() -> Self { Self { base: TypeIndex { index: TypeIndex::kInvalid } } }
 }
 
-// Used as the supertype for a type at the top of the type hierarchy.
+/// Used as the supertype for a type at the top of the type hierarchy.
 pub const kNoSuperType: ModuleTypeIndex = ModuleTypeIndex { base: TypeIndex { index: u32::MAX } };
 
 pub const kNoType: ModuleTypeIndex = kNoSuperType;
@@ -588,11 +592,14 @@ pub const kRefNull: ValueKind = 10;
 pub const kTop: ValueKind = 11;
 pub const kBottom: ValueKind = 12;
 
-// 2 bits to coarsely classify ValueTypes.
+/// 2 bits to coarsely classify ValueTypes.
 pub type TypeKind = u8;
 pub mod type_kind {
+    /// i32, etc. FOREACH_NUMERIC_VALUE_TYPE above.
     pub const kNumeric: u8 = 0;
+    /// top, bottom, void. Have "SENTINEL" above.
     pub const kSentinel: u8 = 2;
+    /// anyref, eqref, funcref, etc. Have "REF" above.
     pub const kAbstractRef: u8 = 1;
     pub const kIndexedRef: u8 = 3;
 }
@@ -607,12 +614,12 @@ pub mod ref_type_kind {
     pub const kLastValue: u8 = kCont;
 }
 
-// Useful for HeapTypes, whose "shared" bit is orthogonal to their kind.
+/// Useful for HeapTypes, whose "shared" bit is orthogonal to their kind.
 pub const kGenericKindMask: u32 = BitField_u32_9_21::base_kMask_acbe7
     | RefTypeKindField::base_kMask_91f4e
     | BitField_FastIterableState_0_2::base_kMask_17548;
 
-// Useful for numeric types which are always considered "shared".
+/// Useful for numeric types which are always considered "shared".
 pub const kNumericKindMask: u32 = kGenericKindMask | BitField_SharedFlag_5_1::base_kMask_2d702;
 
 pub const kNumericExtraBits: u32 = 32;
@@ -623,9 +630,9 @@ pub const kNumberOfNumericKinds: u32 = 8;
 
 pub const kNumberOfStandardTypes: u32 = kNumberOfGenericKinds + kNumberOfNumericKinds;
 
-// We define one enum with all non-indexed types, in a compact encoding
-// space. These enum values will equal the contents of the {PayloadField} for
-// the respective ValueTypes.
+/// We define one enum with all non-indexed types, in a compact encoding
+/// space. These enum values will equal the contents of the {PayloadField} for
+/// the respective ValueTypes.
 pub type StandardType = u8;
 pub mod standard_type {
     pub const kVoid: u8 = 0;
@@ -659,13 +666,14 @@ pub mod standard_type {
     pub const kI8: u8 = 28;
     pub const kI16: u8 = 29;
     pub const kF16: u8 = 30;
+    /// i31 has no dedicated StandardType payload; it uses kNone + CanBeI31Field.
     pub const kI31: u8 = kNone;
 }
 
-// We additionally define separate enums for generic and numeric types, so that
-// we can write exhaustive switch statements. These enums' values include
-// additional relevant bits in the {bit_field_}s of the respective HeapTypes/
-// ValueTypes, so that certain checks can be expressed as bit field comparisons.
+/// We additionally define separate enums for generic and numeric types, so that
+/// we can write exhaustive switch statements. These enums' values include
+/// additional relevant bits in the {bit_field_}s of the respective HeapTypes/
+/// ValueTypes, so that certain checks can be expressed as bit field comparisons.
 pub type GenericKind = u32;
 pub mod generic_kind {
     pub const kVoid: u32 = 2;
@@ -706,7 +714,7 @@ pub mod numeric_kind {
     pub const kF16: u32 = 15392;
 }
 
-// Useful for dense lookup tables.
+/// Useful for dense lookup tables.
 #[inline]
 pub unsafe fn ToZeroBasedIndex(kind: NumericKind) -> u32 {
     // Inside {StandardType}, generic types come first.
@@ -731,9 +739,9 @@ pub unsafe fn IsNullKind(kind: GenericKind) -> bool {
     false
 }
 
-// {ValueTypeBase} shouldn't be used directly; code should be using one of
-// the subclasses. To enforce this, the public interface is limited to
-// type index agnostic getters.
+/// {ValueTypeBase} shouldn't be used directly; code should be using one of
+/// the subclasses. To enforce this, the public interface is limited to
+/// type index agnostic getters.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueTypeBase {
@@ -764,10 +772,10 @@ impl ValueTypeBase {
         )
     }
 
-    // This is specifically for the needs of the decoder: sometimes we need to
-    // create the ValueType instance when we still only know the type index.
-    // Once we know more about the referenced type, this function updates those
-    // bits to their correct values.
+    /// This is specifically for the needs of the decoder: sometimes we need to
+    /// create the ValueType instance when we still only know the type index.
+    /// Once we know more about the referenced type, this function updates those
+    /// bits to their correct values.
     #[inline]
     pub unsafe fn Populate(this: *mut Self, shared: StrongAlias<SharedFlagTag, bool>, kind: RefTypeKind) {
         let bits = BitField_SharedFlag_5_1::base_update_u32_T_21f09::<
@@ -800,7 +808,7 @@ impl ValueTypeBase {
     #[inline]
     pub unsafe fn is_abstract_ref(self) -> bool { self.type_kind() == type_kind::kAbstractRef }
 
-    // Any kind of reference: abstract or indexed.
+    /// Any kind of reference: abstract or indexed.
     #[inline]
     pub unsafe fn is_ref(self) -> bool {
         BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(self.bit_field_)
@@ -987,7 +995,7 @@ impl ValueTypeBase {
         self.value_kind_size() as i32
     }
 
-    // ************************** Machine-type related **************************
+    /// ************************** Machine-type related **************************
     #[inline]
     pub unsafe fn machine_type(self) -> MachineType {
         // TODO(jkummerow): Do any callers ever pass a sentinel here?
@@ -1017,9 +1025,9 @@ impl ValueTypeBase {
     #[inline]
     pub unsafe fn machine_representation(self) -> MachineRepresentation { self.machine_type().representation() }
 
-    // ******************************** Encoding ********************************
-    // Returns the first byte of this type's representation in the wasm binary
-    // format. Prioritizes shorthand encodings, e.g. kFuncRefCode.
+    /// ******************************** Encoding *********************************/
+    /// Returns the first byte of this type's representation in the wasm binary
+    /// format. Prioritizes shorthand encodings, e.g. kFuncRefCode.
     #[inline]
     pub unsafe fn value_type_code(this: *const Self) -> ValueTypeCode {
         if (*this).is_numeric() {
@@ -1031,8 +1039,8 @@ impl ValueTypeBase {
         Self::value_type_code_generic(this)
     }
 
-    // Returns true iff the heap type is needed to encode this type in the wasm
-    // binary format, taking into account available type shorthands.
+    /// Returns true iff the heap type is needed to encode this type in the wasm
+    /// binary format, taking into account available type shorthands.
     #[inline]
     pub unsafe fn encoding_needs_heap_type(self) -> bool {
         if self.has_index() {
@@ -1052,7 +1060,7 @@ impl ValueTypeBase {
     #[inline]
     pub unsafe fn encoding_needs_exact(self) -> bool { self.is_exact() }
 
-    // ***************************** Pretty-printing ****************************
+    /// ***************************** Pretty-printing ****************************
     #[inline]
     pub unsafe fn short_name(self) -> i8 {
         if self.is_ref() {
@@ -1068,6 +1076,7 @@ impl ValueTypeBase {
             if self.is_bottom() {
                 return b'*' as i8;
             }
+            // Otherwise fall through to the DCHECK in {numeric_kind()}.
         }
         let index = ToZeroBasedIndex(self.numeric_kind());
         *(ValueTypeBase_short_name_kNumericShortName.p() as *const i8).offset(index as isize)
@@ -1116,8 +1125,8 @@ impl ValueTypeBase {
     #[inline]
     pub unsafe fn hash_value(self) -> usize { self.bit_field_ as usize }
 
-    // ************************ Incremental transition **************************
-    // The following methods are deprecated. Their usage should be replaced.
+    /// ************************ Incremental transition ***************************/
+    /// The following methods are deprecated. Their usage should be replaced.
     #[inline]
     pub unsafe fn Primitive(kind: ValueKind) -> Self {
         match kind {
@@ -1141,6 +1150,9 @@ impl ValueTypeBase {
             }
             _ => {}
         }
+        // The input value of the switch is untrusted, so even if it's exhaustive,
+        // it can skip all cases and end up here, triggering UB since there's no
+        // return.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -1214,6 +1226,8 @@ impl ValueTypeBase {
                     { base_kShift_2d3a5 },
                 >(index.index),
         };
+        // We shouldn't need this, but experience has shown that having an extra
+        // "safety net" here is valuable every now and then.
         rt::check!(
             BitField_u32_9_21::base_is_valid_u32_68029::<{ BitField_u32_9_21::base_kMax_4956e }>(index.index),
             V8_Fatal,
@@ -1233,9 +1247,9 @@ impl ValueTypeBase {
     }
 }
 
-// A HeapType is like a ValueType where {is_numeric()} is known to be false
-// and the value of {is_nullable()} is ignored.
-// Uses module-specific type indices.
+/// A HeapType is like a ValueType where {is_numeric()} is known to be false
+/// and the value of {is_nullable()} is ignored.
+/// Uses module-specific type indices.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapType {
@@ -1352,7 +1366,7 @@ impl HeapType {
         (self.base.bit_field_ & kMask) == (other.base.bit_field_ & kMask)
     }
 
-    // ***************************** Pretty-printing ****************************
+    /// ***************************** Pretty-printing ****************************
     #[inline]
     pub unsafe fn name(ret: *mut string, this: *const Self) {
         if (*this).base.has_index() {
@@ -1373,7 +1387,7 @@ impl HeapType {
     }
 }
 
-// Uses module-specific type indices.
+/// Uses module-specific type indices.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueType {
@@ -1466,8 +1480,8 @@ impl ValueType {
         self.AsExact(exact)
     }
 
-    // This will be replaced by direct calls to {AsExact} once the proposal
-    // has shipped by default and the flag is removed.
+    /// This will be replaced by direct calls to {AsExact} once the proposal
+    /// has shipped by default and the flag is removed.
     #[inline]
     pub unsafe fn AsExactIfEnabled(self, enabled: WasmEnabledFeatures, exact: Exactness) -> Self {
         if !enabled.has_custom_descriptors() {
@@ -1516,7 +1530,7 @@ impl ValueType {
         self
     }
 
-    // For incremental transition:
+    /// For incremental transition:
     #[inline]
     pub unsafe fn Primitive(kind: ValueKind) -> Self { Self { base: ValueTypeBase::Primitive(kind) } }
 
@@ -1549,7 +1563,7 @@ impl ValueType {
     pub unsafe fn ref_index(self) -> ModuleTypeIndex { ModuleTypeIndex { base: self.base.raw_index() } }
 }
 
-// Uses canonicalized type indices.
+/// Uses canonicalized type indices.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CanonicalValueType {
@@ -1562,8 +1576,8 @@ impl CanonicalValueType {
         Self { base: ValueTypeBase::new_TypeIndex(index.base, kNonNullable, kAnySubtype, shared, kind) }
     }
 
-    // Technically this should take a "CanonicalHeapType", but we don't have
-    // that class because there's not enough use case for it.
+    /// Technically this should take a "CanonicalHeapType", but we don't have
+    /// that class because there's not enough use case for it.
     #[inline]
     pub unsafe fn RefMaybeNull(type_: Self, nullable: Nullability) -> Self {
         Self {
@@ -1582,8 +1596,8 @@ impl CanonicalValueType {
         Self { base: ValueTypeBase::new_u32(BitField_bool_3_1::update_u32_Exactness(self.base.raw_bit_field(), exact)) }
     }
 
-    // This will be replaced by direct calls to {AsExact} once the proposal
-    // has shipped by default and the flag is removed.
+    /// This will be replaced by direct calls to {AsExact} once the proposal
+    /// has shipped by default and the flag is removed.
     #[inline]
     pub unsafe fn AsExactIfEnabled(self, enabled: WasmEnabledFeatures, exact: Exactness) -> Self {
         if !enabled.has_custom_descriptors() {
@@ -1598,11 +1612,11 @@ impl CanonicalValueType {
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool { self.base.bit_field_ == other.base.bit_field_ }
 
-    // For hashing everything except the index.
+    /// For hashing everything except the index.
     #[inline]
     pub unsafe fn all_bits_without_index(self) -> u32 { self.base.bit_field_ & !ValueTypeBase::kIndexBits }
 
-    // For checking equality of everything except the index.
+    /// For checking equality of everything except the index.
     #[inline]
     pub unsafe fn is_equal_except_index(self, other: Self) -> bool {
         self.all_bits_without_index() == other.all_bits_without_index()
@@ -1625,9 +1639,9 @@ impl ValueType {
     }
 }
 
-// Non-indexed types. We use them for global constants; they have the
-// specific characteristic that they can be compared and implicitly converted
-// to both HeapTypes/ValueTypes and CanonicalValueTypes.
+/// Non-indexed types. We use them for global constants; they have the
+/// specific characteristic that they can be compared and implicitly converted
+/// to both HeapTypes/ValueTypes and CanonicalValueTypes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IndependentValueType {
@@ -1641,8 +1655,8 @@ impl IndependentValueType {
     #[inline]
     pub unsafe fn to_CanonicalValueType(self) -> CanonicalValueType { CanonicalValueType { base: self.base } }
 
-    // Implicit conversions aren't enough when the IndependentValueType is the
-    // left-hand side.
+    /// Implicit conversions aren't enough when the IndependentValueType is the
+    /// left-hand side.
     #[inline]
     pub unsafe fn op_eq(self, b: ValueType) -> bool { self.base.raw_bit_field() == b.base.raw_bit_field() }
 
@@ -1706,6 +1720,9 @@ impl IndependentHeapType {
     pub unsafe fn new(bit_field: u32) -> Self { Self { base: IndependentValueType::new(bit_field) } }
 }
 
+// TODO(jkummerow): See how many of these ValueKind-based helpers we can
+// replace with ValueType methods.
+
 #[inline]
 pub unsafe fn is_reference(kind: ValueKind) -> bool { kind == kRef || kind == kRefNull }
 
@@ -1763,7 +1780,7 @@ pub unsafe fn unpacked(kind: ValueKind) -> ValueKind {
     if is_packed(kind) { if kind == kF16 { kF32 } else { kI32 } } else { kind }
 }
 
-// Output operator, useful for DCHECKS and others.
+/// Output operator, useful for DCHECKS and others.
 #[inline]
 pub unsafe fn op_shl_ValueType(oss: *mut ostream, type_: ValueType) -> *mut ostream {
     rt::temp!(t_1, string);
@@ -1786,7 +1803,7 @@ pub unsafe fn op_shl_ValueType(oss: *mut ostream, type_: ValueType) -> *mut ostr
     )
 }
 
-// Precomputed primitive types.
+/// Precomputed primitive types.
 pub const kWasmI32: IndependentValueType = IndependentValueType { base: ValueTypeBase { bit_field_: 11808 } };
 
 pub static kWasmI32_: rt::Const<IndependentValueType> = rt::Const::new(kWasmI32);
@@ -1814,7 +1831,7 @@ pub const kWasmI16: IndependentValueType = IndependentValueType { base: ValueTyp
 pub const kWasmVoid: IndependentHeapType =
     IndependentHeapType { base: IndependentValueType { base: ValueTypeBase { bit_field_: 2 } } };
 
-// The abstract top type (super type of all other types).
+/// The abstract top type (super type of all other types).
 pub const kWasmTop: IndependentHeapType =
     IndependentHeapType { base: IndependentValueType { base: ValueTypeBase { bit_field_: 518 } } };
 
@@ -1825,7 +1842,7 @@ pub const kWasmBottom: IndependentHeapType =
 
 pub static kWasmBottom_: rt::Const<IndependentHeapType> = rt::Const::new(kWasmBottom);
 
-// Established reference-type and wasm-gc proposal shorthands.
+/// Established reference-type and wasm-gc proposal shorthands.
 pub const kWasmFuncRef: IndependentHeapType =
     IndependentHeapType { base: IndependentValueType { base: ValueTypeBase { bit_field_: 5189 } } };
 
@@ -1882,8 +1899,8 @@ pub const kWasmArrayRef: IndependentHeapType =
 
 pub static kWasmArrayRef_: rt::Const<IndependentHeapType> = rt::Const::new(kWasmArrayRef);
 
-// Exceptionally, the default waitqueue type is shared, because unshared
-// waitqueues do not exist.
+/// Exceptionally, the default waitqueue type is shared, because unshared
+/// waitqueues do not exist.
 pub const kWasmWaitqueueRef: IndependentHeapType =
     IndependentHeapType { base: IndependentValueType { base: ValueTypeBase { bit_field_: 7717 } } };
 
@@ -1970,9 +1987,9 @@ pub static kWasmNullContRef_: rt::Const<IndependentHeapType> = rt::Const::new(kW
 #[derive(Clone, Copy)]
 pub struct CanonicalSig {
     pub base: Signature<CanonicalValueType>,
-    // These fields are initialized by `Builder::Get()` and never modified
-    // afterwards. We cannot make them `const` for technical reasons (this would
-    // require a `const_cast` which would be UB).
+    /// These fields are initialized by `Builder::Get()` and never modified
+    /// afterwards. We cannot make them `const` for technical reasons (this would
+    /// require a `const_cast` which would be UB).
     pub signature_hash_: usize,
     pub index_: CanonicalTypeIndex,
 }
@@ -2036,8 +2053,8 @@ impl LoadType {
     pub const kF64Load: LoadType_LoadTypeValue = 14;
     pub const kS128Load: LoadType_LoadTypeValue = 15;
 
-    // Allow implicit conversion of the enum value to this wrapper.
-    // NOLINTNEXTLINE(runtime/explicit)
+    /// Allow implicit conversion of the enum value to this wrapper.
+    /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
     pub unsafe fn new(val: LoadType_LoadTypeValue) -> Self { Self { val_: val } }
 
@@ -2143,8 +2160,8 @@ impl StoreType {
     pub const kF64Store: StoreType_StoreTypeValue = 9;
     pub const kS128Store: StoreType_StoreTypeValue = 10;
 
-    // Allow implicit conversion of the enum value to this wrapper.
-    // NOLINTNEXTLINE(runtime/explicit)
+    /// Allow implicit conversion of the enum value to this wrapper.
+    /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
     pub unsafe fn new(val: StoreType_StoreTypeValue) -> Self { Self { val_: val } }
 

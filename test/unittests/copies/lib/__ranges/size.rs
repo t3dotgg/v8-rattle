@@ -14,11 +14,11 @@ use crate::lib::span::__Cr_span_af3c9;
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 
 impl __fn {
-    // `[range.prim.size]`: the array case (for lvalues).
+    /// `[range.prim.size]`: the array case (for lvalues).
     #[inline]
     pub unsafe fn call_const_u8_4(self, p1: *const [u8; 4]) -> usize { 4 }
 
-    // `[range.prim.size]`: `auto(t.size())` is a valid expression.
+    /// `[range.prim.size]`: `auto(t.size())` is a valid expression.
     #[inline]
     pub unsafe fn call_span_const_u8_ref(self, __t: __Cr_span_af3c9<u8, *const u8>) -> usize { __t.size() }
 

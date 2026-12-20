@@ -12,56 +12,62 @@ use crate::include::v8_sandbox::{ReadCppHeapPointerField, cpp_heap_pointer_tag};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 
-// *
-// The superclass of primitive values.  See ECMA-262 4.3.2.
+/// *
+/// The superclass of primitive values.  See ECMA-262 4.3.2.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Primitive {
     pub _empty: u8,
 }
 
-// *
-// A primitive boolean value (ECMA-262, 4.3.14).  Either the true
-// or false value.
+/// *
+/// A primitive boolean value (ECMA-262, 4.3.14).  Either the true
+/// or false value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Boolean {
     pub _empty: u8,
 }
 
-// *
-// An array to hold Primitive values. This is used by the embedder to
-// pass host defined options to the ScriptOptions during compilation.
-//
-// This is passed back to the embedder as part of
-// HostImportModuleDynamicallyCallback for module loading.
+/// *
+/// An array to hold Primitive values. This is used by the embedder to
+/// pass host defined options to the ScriptOptions during compilation.
+///
+/// This is passed back to the embedder as part of
+/// HostImportModuleDynamicallyCallback for module loading.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrimitiveArray {
     pub _empty: u8,
 }
 
-// *
-// A superclass for symbols and strings.
+/// *
+/// A superclass for symbols and strings.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Name {
     pub _empty: u8,
 }
 
-// *
-// A flag describing different modes of string creation.
-//
-// Aside from performance implications there are no differences between the two
-// creation modes.
+/// *
+/// A flag describing different modes of string creation.
+///
+/// Aside from performance implications there are no differences between the two
+/// creation modes.
 pub type NewStringType = i32;
 pub mod new_string_type {
+    /// *
+    /// Create a new string, always allocating new storage memory.
     pub const kNormal: i32 = 0;
+    /// *
+    /// Acts as a hint that the string should be created in the
+    /// old generation heap space and be deduplicated if an identical string
+    /// already exists.
     pub const kInternalized: i32 = 1;
 }
 
-// *
-// A JavaScript string value (ECMA-262, 4.3.17).
+/// *
+/// A JavaScript string value (ECMA-262, 4.3.17).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String_ {
@@ -88,7 +94,13 @@ pub struct String__WriteFlags {
 pub type String__WriteFlags_Enum = u32;
 impl String__WriteFlags {
     pub const kNone: String__WriteFlags_Enum = 0;
+    /// Indicates that the output string should be null-terminated. In that
+    /// case, the output buffer must include sufficient space for the
+    /// additional null character.
     pub const kNullTerminate: String__WriteFlags_Enum = 1;
+    /// Used by WriteUtf8 to replace orphan surrogate code units with the
+    /// unicode replacement character. Needs to be set to guarantee valid UTF-8
+    /// output.
     pub const kReplaceInvalidUtf8: String__WriteFlags_Enum = 2;
 }
 
@@ -140,31 +152,31 @@ impl String__ExternalStringResourceBase {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // If a string is cacheable, the value returned by
-    // ExternalStringResource::data() may be cached, otherwise it is not
-    // expected to be stable beyond the current top-level task.
+    /// *
+    /// If a string is cacheable, the value returned by
+    /// ExternalStringResource::data() may be cached, otherwise it is not
+    /// expected to be stable beyond the current top-level task.
     #[inline]
     pub unsafe fn IsCacheable(this: *const Self) -> bool { true }
 
-    // *
-    // Internally V8 will call this Unaccount method when the external string
-    // resource should be unaccounted for. This method can be overridden in
-    // subclasses to control how allocated external bytes are accounted.
-    //
-    // Implementations must not allocate on the V8 heap, trigger garbage
-    // collection, or execute JavaScript.
+    /// *
+    /// Internally V8 will call this Unaccount method when the external string
+    /// resource should be unaccounted for. This method can be overridden in
+    /// subclasses to control how allocated external bytes are accounted.
+    ///
+    /// Implementations must not allocate on the V8 heap, trigger garbage
+    /// collection, or execute JavaScript.
     #[inline]
     pub unsafe fn Unaccount(this: *mut Self, isolate: *mut Isolate) {}
 
-    // *
-    // Returns an estimate of the memory occupied by this external string, to be
-    // used by V8 when producing a heap snapshot. If this function returns
-    // kDefaultMemoryEstimate, then V8 will estimate the external size based on
-    // the string length. This function should return only memory that is
-    // uniquely owned by this resource. If the resource has shared ownership of
-    // a secondary allocation, it can report that memory by implementing
-    // EstimateSharedMemoryUsage.
+    /// *
+    /// Returns an estimate of the memory occupied by this external string, to be
+    /// used by V8 when producing a heap snapshot. If this function returns
+    /// kDefaultMemoryEstimate, then V8 will estimate the external size based on
+    /// the string length. This function should return only memory that is
+    /// uniquely owned by this resource. If the resource has shared ownership of
+    /// a secondary allocation, it can report that memory by implementing
+    /// EstimateSharedMemoryUsage.
     #[inline]
     pub unsafe fn EstimateMemoryUsage(this: *const Self) -> usize { Self::kDefaultMemoryEstimate }
 
@@ -205,9 +217,9 @@ impl String__ExternalStringResourceBase_SharedMemoryUsageRecorder {
 }
 
 impl String__ExternalStringResourceBase {
-    // *
-    // Estimates memory that this string resource may share with other string
-    // resources, to be used by V8 when producing a heap snapshot.
+    /// *
+    /// Estimates memory that this string resource may share with other string
+    /// resources, to be used by V8 when producing a heap snapshot.
     #[inline]
     pub unsafe fn EstimateSharedMemoryUsage(
         this: *const Self,
@@ -220,14 +232,14 @@ impl String__ExternalStringResourceBase {
         Self { vptr: &raw const String__ExternalStringResourceBase_VTABLE.0.0.slots as *const rt::Table }
     }
 
-    // *
-    // Internally V8 will call this Dispose method when the external string
-    // resource is no longer needed. The default implementation will use the
-    // delete operator. This method can be overridden in subclasses to
-    // control how allocated external string resources are disposed.
-    //
-    // Implementations must not allocate on the V8 heap, trigger garbage
-    // collection, or execute JavaScript.
+    /// *
+    /// Internally V8 will call this Dispose method when the external string
+    /// resource is no longer needed. The default implementation will use the
+    /// delete operator. This method can be overridden in subclasses to
+    /// control how allocated external string resources are disposed.
+    ///
+    /// Implementations must not allocate on the V8 heap, trigger garbage
+    /// collection, or execute JavaScript.
     #[inline]
     pub unsafe fn Dispose(this: *mut Self) {
         if !this.is_null() {
@@ -235,30 +247,30 @@ impl String__ExternalStringResourceBase {
         }
     }
 
-    // *
-    // For a non-cacheable string, the value returned by
-    // |ExternalStringResource::data()| has to be stable between |Lock()| and
-    // |Unlock()|, that is the string must behave as is |IsCacheable()| returned
-    // true.
-    //
-    // These two functions must be thread-safe, and can be called from anywhere.
-    // They also must handle lock depth, in the sense that each can be called
-    // several times, from different threads, and unlocking should only happen
-    // when the balance of Lock() and Unlock() calls is 0.
+    /// *
+    /// For a non-cacheable string, the value returned by
+    /// |ExternalStringResource::data()| has to be stable between |Lock()| and
+    /// |Unlock()|, that is the string must behave as is |IsCacheable()| returned
+    /// true.
+    ///
+    /// These two functions must be thread-safe, and can be called from anywhere.
+    /// They also must handle lock depth, in the sense that each can be called
+    /// several times, from different threads, and unlocking should only happen
+    /// when the balance of Lock() and Unlock() calls is 0.
     #[inline]
     pub unsafe fn Lock(this: *const Self) {}
 
-    // *
-    // Unlocks the string.
+    /// *
+    /// Unlocks the string.
     #[inline]
     pub unsafe fn Unlock(this: *const Self) {}
 }
 
-// *
-// An ExternalStringResource is a wrapper around a two-byte string
-// buffer that resides outside V8's heap. Implement an
-// ExternalStringResource to manage the life cycle of the underlying
-// buffer.  Note that the string data must be immutable.
+/// *
+/// An ExternalStringResource is a wrapper around a two-byte string
+/// buffer that resides outside V8's heap. Implement an
+/// ExternalStringResource to manage the life cycle of the underlying
+/// buffer.  Note that the string data must be immutable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__ExternalStringResource {
@@ -325,18 +337,18 @@ pub static String__ExternalStringResource_VTABLE: rt::Const<(rt::VTable<String__
     },));
 
 impl String__ExternalStringResource {
-    // *
-    // Override the destructor to manage the life cycle of the underlying
-    // buffer.
+    /// *
+    /// Override the destructor to manage the life cycle of the underlying
+    /// buffer.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         String__ExternalStringResourceBase::dtor(this as *mut String__ExternalStringResourceBase);
     }
 
-    // *
-    // Returns the cached data from the underlying buffer. This method can be
-    // called only for cacheable resources (i.e. IsCacheable() == true) and only
-    // after UpdateDataCache() was called.
+    /// *
+    /// Returns the cached data from the underlying buffer. This method can be
+    /// called only for cacheable resources (i.e. IsCacheable() == true) and only
+    /// after UpdateDataCache() was called.
     #[inline]
     pub unsafe fn cached_data(this: *const Self) -> *const u16 {
         Self::CheckCachedDataInvariants(this);
@@ -350,6 +362,15 @@ impl String__ExternalStringResource {
         this
     }
 }
+
+// *
+// An ExternalOneByteStringResource is a wrapper around an one-byte
+// string buffer that resides outside V8's heap. Implement an
+// ExternalOneByteStringResource to manage the life cycle of the
+// underlying buffer.  Note that the string data must be immutable
+// and that the data must be Latin-1 and not UTF-8, which would require
+// special treatment internally in the engine and do not allow efficient
+// indexing.  Use String::New or convert to 16 bit data for non-Latin1.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -416,18 +437,18 @@ pub static String__ExternalOneByteStringResource_VTABLE: rt::Const<(
 },));
 
 impl String__ExternalOneByteStringResource {
-    // *
-    // Override the destructor to manage the life cycle of the underlying
-    // buffer.
+    /// *
+    /// Override the destructor to manage the life cycle of the underlying
+    /// buffer.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         String__ExternalStringResourceBase::dtor(this as *mut String__ExternalStringResourceBase);
     }
 
-    // *
-    // Returns the cached data from the underlying buffer. If the resource is
-    // uncacheable or if UpdateDataCache() was not called before, it has
-    // undefined behaviour.
+    /// *
+    /// Returns the cached data from the underlying buffer. If the resource is
+    /// uncacheable or if UpdateDataCache() was not called before, it has
+    /// undefined behaviour.
     #[inline]
     pub unsafe fn cached_data(this: *const Self) -> *const i8 {
         Self::CheckCachedDataInvariants(this);
@@ -446,14 +467,14 @@ impl String_ {
     #[inline(always)]
     pub unsafe fn Cast(data: *mut Data) -> *mut Self { data as *mut Self }
 
-    // *
-    // Allocates a new string from a UTF-8 literal. This is equivalent to calling
-    // String::NewFromUtf(isolate, "...").ToLocalChecked(), but without the check
-    // overhead.
-    //
-    // When called on a string literal containing '\0', the inferred length is the
-    // length of the input array minus 1 (for the final '\0') and not the value
-    // returned by strlen.
+    /// *
+    /// Allocates a new string from a UTF-8 literal. This is equivalent to calling
+    /// String::NewFromUtf(isolate, "...").ToLocalChecked(), but without the check
+    /// overhead.
+    ///
+    /// When called on a string literal containing '\0', the inferred length is the
+    /// length of the input array minus 1 (for the final '\0') and not the value
+    /// returned by strlen.
     #[inline]
     pub unsafe fn NewFromUtf8Literal_i8_array_ref<const N: usize, const N_2: i32>(
         isolate: *mut Isolate,
@@ -464,15 +485,15 @@ impl String_ {
     }
 }
 
-// *
-// Converts an object to a null-terminated UTF-8-encoded character array.
-// Useful if you want to print the object.  If conversion to a string fails
-// (e.g. due to an exception in the toString() method of the object) then the
-// length() method returns 0 and the * operator returns NULL.
-//
-// WARNING: This will unconditionally copy the contents of the JavaScript
-// string, and should be avoided in situations where performance is a concern.
-// Consider using WriteUtf8() instead.
+/// *
+/// Converts an object to a null-terminated UTF-8-encoded character array.
+/// Useful if you want to print the object.  If conversion to a string fails
+/// (e.g. due to an exception in the toString() method of the object) then the
+/// length() method returns 0 and the * operator returns NULL.
+///
+/// WARNING: This will unconditionally copy the contents of the JavaScript
+/// string, and should be avoided in situations where performance is a concern.
+/// Consider using WriteUtf8() instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__Utf8Value {
@@ -501,15 +522,15 @@ impl String__Utf8Value {
     }
 }
 
-// *
-// Converts an object to a two-byte (UTF-16-encoded) string.
-//
-// If conversion to a string fails (eg. due to an exception in the toString()
-// method of the object) then the length() method returns 0 and the * operator
-// returns NULL.
-//
-// WARNING: This will unconditionally copy the contents of the JavaScript
-// string, and should be avoided in situations where performance is a concern.
+/// *
+/// Converts an object to a two-byte (UTF-16-encoded) string.
+///
+/// If conversion to a string fails (eg. due to an exception in the toString()
+/// method of the object) then the length() method returns 0 and the * operator
+/// returns NULL.
+///
+/// WARNING: This will unconditionally copy the contents of the JavaScript
+/// string, and should be avoided in situations where performance is a concern.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__Value {
@@ -530,15 +551,15 @@ impl String__Value {
     pub unsafe fn length(this: *const Self) -> u32 { (*this).length_ }
 }
 
-// *
-// Returns a view onto a string's contents.
-//
-// WARNING: This does not copy the string's contents, and will therefore be
-// invalidated if the GC can move the string while the ValueView is alive. It
-// is therefore required that no GC or allocation can happen while there is an
-// active ValueView. This requirement may be relaxed in the future.
-//
-// V8 strings are either encoded as one-byte or two-bytes per character.
+/// *
+/// Returns a view onto a string's contents.
+///
+/// WARNING: This does not copy the string's contents, and will therefore be
+/// invalidated if the GC can move the string while the ValueView is alive. It
+/// is therefore required that no GC or allocation can happen while there is an
+/// active ValueView. This requirement may be relaxed in the future.
+///
+/// V8 strings are either encoded as one-byte or two-bytes per character.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__ValueView {
@@ -547,7 +568,7 @@ pub struct String__ValueView {
     pub length_: u32,
     pub is_one_byte_: bool,
     pub pad_21: [u8; 3],
-    // Avoid exposing the internal DisallowGarbageCollection scope.
+    /// Avoid exposing the internal DisallowGarbageCollection scope.
     pub no_gc_debug_scope_: [i8; Internals::kDisallowGarbageCollectionSize as usize],
 }
 
@@ -573,8 +594,8 @@ impl String__ValueView {
 }
 
 impl String_ {
-    // Zero-length string specialization (templated string size includes
-    // terminator).
+    /// Zero-length string specialization (templated string size includes
+    /// terminator).
     #[inline]
     pub unsafe fn NewFromUtf8Literal_1(
         isolate: *mut Isolate,
@@ -585,8 +606,8 @@ impl String_ {
     }
 }
 
-// *
-// A JavaScript symbol (ECMA-262 edition 6)
+/// *
+/// A JavaScript symbol (ECMA-262 edition 6)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Symbol {
@@ -598,17 +619,17 @@ impl Symbol {
     pub unsafe fn Cast(data: *mut Data) -> *mut Self { data as *mut Self }
 }
 
-// *
-// A JavaScript numeric value (either Number or BigInt).
-// https://tc39.es/ecma262/#sec-numeric-types
+/// *
+/// A JavaScript numeric value (either Number or BigInt).
+/// https://tc39.es/ecma262/#sec-numeric-types
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Numeric {
     pub _empty: u8,
 }
 
-// *
-// A JavaScript number value (ECMA-262, 4.3.20)
+/// *
+/// A JavaScript number value (ECMA-262, 4.3.20)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Number {
@@ -629,16 +650,16 @@ impl Number {
     pub unsafe fn Cast(data: *mut Data) -> *mut Self { data as *mut Self }
 }
 
-// *
-// A JavaScript value representing a signed integer.
+/// *
+/// A JavaScript value representing a signed integer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Integer {
     pub _empty: u8,
 }
 
-// *
-// A JavaScript value representing a 32-bit signed integer.
+/// *
+/// A JavaScript value representing a 32-bit signed integer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Int32 {
@@ -650,16 +671,16 @@ impl Int32 {
     pub unsafe fn Cast(data: *mut Data) -> *mut Self { data as *mut Self }
 }
 
-// *
-// A JavaScript value representing a 32-bit unsigned integer.
+/// *
+/// A JavaScript value representing a 32-bit unsigned integer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Uint32 {
     pub _empty: u8,
 }
 
-// *
-// A JavaScript BigInt value (https://tc39.es/proposal-bigint)
+/// *
+/// A JavaScript BigInt value (https://tc39.es/proposal-bigint)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigInt {
@@ -667,13 +688,16 @@ pub struct BigInt {
 }
 
 impl String_ {
+    /// *
+    /// A zero length string.
     #[inline(always)]
     pub unsafe fn Empty(isolate: *mut Isolate) -> Local<Self> {
         let slot = Internals::GetRootSlot(isolate, Internals::kEmptyStringRootIndex);
         Local::<Self>::FromSlot(slot)
     }
 
-    // static
+    /// Reads the resource of the external string at {obj}. Generally returns a
+    /// resource unless corruption results in sandbox violations.
     #[cfg(feature = "tests")]
     #[inline(always)]
     pub unsafe fn ReadExternalStringResource(
@@ -696,6 +720,11 @@ impl String_ {
             as *const *mut String__ExternalStringResourceBase)
     }
 
+    /// *
+    /// Get the ExternalStringResource for an external string.  Returns
+    /// NULL if IsExternal() doesn't return true.
+    /// /
+    /// TODO(pthier): Change return type to const ExternalStringResource*.
     #[cfg(feature = "tests")]
     #[inline(always)]
     pub unsafe fn GetExternalStringResource(this: *const Self) -> *mut String__ExternalStringResource {
@@ -710,6 +739,9 @@ impl String_ {
         result
     }
 
+    /// *
+    /// Get the ExternalOneByteStringResource for an external one-byte string.
+    /// Returns NULL if IsExternalOneByte() doesn't return true.
     #[cfg(feature = "tests")]
     #[inline(always)]
     pub unsafe fn GetExternalOneByteStringResource(this: *const Self) -> *const String__ExternalOneByteStringResource {
@@ -724,6 +756,10 @@ impl String_ {
         result
     }
 
+    /// *
+    /// If the string is an external string, return the ExternalStringResourceBase
+    /// regardless of the encoding, otherwise return NULL.  The encoding of the
+    /// string is returned in encoding_out.
     #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn GetExternalStringResourceBase_Isolate_ptr(
@@ -754,6 +790,8 @@ impl String_ {
         Self::GetExternalStringResourceBase_Isolate_ptr(this, isolate, encoding_out)
     }
 }
+
+// --- Statics ---
 
 #[inline(always)]
 pub unsafe fn Undefined(isolate: *mut Isolate) -> Local<Primitive> {

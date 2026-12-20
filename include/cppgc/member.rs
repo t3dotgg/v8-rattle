@@ -62,8 +62,8 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
     BaseWithoutName, EphemeronContainerBacking, EphemeronKey, EphemeronValue,
 };
 
-// MemberBase always refers to the object as const object and defers to
-// BasicMember on casting to the right type as needed.
+/// MemberBase always refers to the object as const object and defers to
+/// BasicMember on casting to the right type as needed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemberBase<StorageType> {
@@ -108,7 +108,7 @@ impl<StorageType: Copy> MemberBase<StorageType> {
     }
 }
 
-// The basic class from which all Member classes are 'generated'.
+/// The basic class from which all Member classes are 'generated'.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicMember<T, WeaknessTag, WriteBarrierPolicy, CheckingPolicy, StorageType> {
@@ -631,6 +631,7 @@ impl<T: Copy> BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy, Disabl
         Self { base: MemberBase::<RawPointer>::internal_new_62f41(), _of: std::marker::PhantomData }
     }
 
+    /// NOLINT
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn internal_new_mutrtcvoid_b0961(p1: *mut rt::c_void) -> Self {
@@ -654,6 +655,9 @@ impl<T: Copy> BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy, Disabl
         this
     }
 
+    /// CFI cast exemption to allow passing SentinelPointer through T* and support
+    /// heterogeneous assignments between different Member and Persistent handles
+    /// based on their actual types.
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn internal_Get_const_669eb(this: *const Self) -> *mut T {
@@ -705,8 +709,10 @@ impl<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy>
     pub unsafe fn internal_ctor_T_5f805(this: *mut Self, raw: *mut T) {
         *(this as *mut MemberBase<CompressedPointer>) =
             MemberBase::<CompressedPointer>::internal_new_void_ptr_686f1(raw as *const rt::c_void);
+        // NOLINT
     }
 
+    /// Copy ctor.
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn internal_ctor_T_eaf71(this: *mut Self, other: *const Self) {
@@ -819,9 +825,9 @@ impl<WeaknessTag: Copy, WriteBarrierPolicy: Copy>
         Self::ctor_GCed_ptr_AtomicInitializerTag(this, raw, atomic);
     }
 
-    // Heterogeneous copy constructors. When the source pointer have a different
-    // type, perform a compress-decompress round, because the source pointer may
-    // need to be adjusted.
+    /// Heterogeneous copy constructors. When the source pointer have a different
+    /// type, perform a compress-decompress round, because the source pointer may
+    /// need to be adjusted.
     #[inline(always)]
     pub unsafe fn ctor_122<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
@@ -850,15 +856,16 @@ impl<WeaknessTag: Copy, WriteBarrierPolicy: Copy>
         Self::internal_ctor_T_5f805(this, BasicMember::<DerivedGCed, OtherWeaknessTag, OtherBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(other) as *mut GCed);
     }
 
+    /// Move ctor.
     #[inline(always)]
     pub unsafe fn internal_ctor_T_c2f43(this: *mut Self, other: *mut Self) {
         Self::ctor_CompressedPointer(this, Self::GetRawStorage(other));
         Self::internal_Clear_57ac1(other);
     }
 
-    // Heterogeneous move constructors. When the source pointer have a different
-    // type, perform a compress-decompress round, because the source pointer may
-    // need to be adjusted.
+    /// Heterogeneous move constructors. When the source pointer have a different
+    /// type, perform a compress-decompress round, because the source pointer may
+    /// need to be adjusted.
     #[inline(always)]
     pub unsafe fn ctor_147<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
@@ -868,7 +875,7 @@ impl<WeaknessTag: Copy, WriteBarrierPolicy: Copy>
         BasicMember::<GCed, OtherWeaknessTag, OtherBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Clear_57ac1(other);
     }
 
-    // Construction from Persistent.
+    /// Construction from Persistent.
     #[inline(always)]
     pub unsafe fn internal_ctor_T_169_88e01<PersistentWeaknessPolicy: Copy>(
         this: *mut Self,
@@ -909,12 +916,14 @@ impl<WeaknessTag: Copy, WriteBarrierPolicy: Copy>
 impl<T: Copy, WeaknessTag: Copy>
     BasicMember<T, WeaknessTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>
 {
+    /// Copy assignment.
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn internal_op_assign_T_585b9(this: *mut Self, other: *const Self) -> *mut Self {
         Self::internal_op_assign_CompressedPointer_5e0e3(this, Self::GetRawStorage(other))
     }
 
+    /// Move assignment.
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn internal_op_assign_T_99281(this: *mut Self, other: *mut Self) -> *mut Self {
@@ -975,9 +984,9 @@ impl<T: Copy, WeaknessTag: Copy>
 impl<WeaknessTag: Copy>
     BasicMember<GCed, WeaknessTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>
 {
-    // Heterogeneous copy assignment. When the source pointer have a different
-    // type, perform a compress-decompress round, because the source pointer may
-    // need to be adjusted.
+    /// Heterogeneous copy assignment. When the source pointer have a different
+    /// type, perform a compress-decompress round, because the source pointer may
+    /// need to be adjusted.
     #[inline(always)]
     pub unsafe fn internal_op_assign_T_184_a3fd9<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
@@ -1006,9 +1015,9 @@ impl<WeaknessTag: Copy>
         Self::internal_op_assign_CompressedPointer_5e0e3(this, BasicMember::<GCed, OtherWeaknessTag, OtherBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::GetRawStorage(other))
     }
 
-    // Heterogeneous move assignment. When the source pointer have a different
-    // type, perform a compress-decompress round, because the source pointer may
-    // need to be adjusted.
+    /// Heterogeneous move assignment. When the source pointer have a different
+    /// type, perform a compress-decompress round, because the source pointer may
+    /// need to be adjusted.
     #[inline(always)]
     pub unsafe fn internal_op_assign_T_207_b00e7<OtherWeaknessTag: Copy, OtherBarrierPolicy: Copy>(
         this: *mut Self,
@@ -1019,7 +1028,7 @@ impl<WeaknessTag: Copy>
         this
     }
 
-    // Assignment from Persistent.
+    /// Assignment from Persistent.
     #[inline(always)]
     pub unsafe fn internal_op_assign_T_225_caf3f<PersistentWeaknessPolicy: Copy>(
         this: *mut Self,
@@ -1208,7 +1217,7 @@ impl<T: Copy> BasicMember<T, WeakMemberTag, DijkstraWriteBarrierPolicy, Disabled
     pub unsafe fn internal_GetFromGC_const_8f821(this: *const Self) -> *mut T { Self::internal_Get_const_8bca7(this) }
 }
 
-// Member equality operators.
+/// Member equality operators.
 #[cfg(feature = "unittests")]
 #[inline(always)]
 pub unsafe fn op_eq<WeaknessTag1: Copy, WriteBarrierPolicy1: Copy, WeaknessTag2: Copy, WriteBarrierPolicy2: Copy>(
@@ -1228,7 +1237,7 @@ pub unsafe fn op_ne<WeaknessTag1: Copy, WriteBarrierPolicy1: Copy, WeaknessTag2:
     !op_eq::<WeaknessTag1, WriteBarrierPolicy1, WeaknessTag2, WriteBarrierPolicy2>(member1, member2)
 }
 
-// Equality with raw pointers.
+/// Equality with raw pointers.
 #[inline(always)]
 pub unsafe fn op_eq_380<T: Copy, WeaknessTag: Copy, WriteBarrierPolicy: Copy>(
     member: *const BasicMember<T, WeaknessTag, WriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>,

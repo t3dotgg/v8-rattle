@@ -72,18 +72,19 @@ use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_JSFunction_Undefin
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
+/// https://tc39.es/ecma262/#sec-string.prototype.touppercase
 pub unsafe fn Builtin_Impl_StringPrototypeToUpperCaseIntl(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if IsNullOrUndefined(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kCalledOnNullOrUndefined,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -100,21 +101,21 @@ pub unsafe fn Builtin_Impl_StringPrototypeToUpperCaseIntl(
         );
     }
     let mut string = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToString_JSAny_Handle(isolate, args.receiver()).internal_To_T_const_85_50569(&raw mut string) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___3 = isolate;
-    if !Intl::ConvertToUpper(isolate, string).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_4 = isolate;
+    if !Intl::ConvertToUpper(isolate, string).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -123,11 +124,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma262/#sec-string.prototype.touppercase
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_StringPrototypeToUpperCaseIntl(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma262/#sec-string.prototype.normalize
 pub unsafe fn Builtin_Impl_StringPrototypeNormalizeIntl(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -135,12 +138,12 @@ pub unsafe fn Builtin_Impl_StringPrototypeNormalizeIntl(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kStringNormalize);
     if IsNullOrUndefined(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kCalledOnNullOrUndefined,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -157,21 +160,21 @@ pub unsafe fn Builtin_Impl_StringPrototypeNormalizeIntl(
         );
     }
     let mut string = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToString_JSAny_Handle(isolate, args.receiver()).internal_To_T_const_85_50569(&raw mut string) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let form_input = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___3 = isolate;
-    if !Intl::Normalize(isolate, string, form_input).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_4 = isolate;
+    if !Intl::Normalize(isolate, string, form_input).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -180,11 +183,16 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma262/#sec-string.prototype.normalize
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_StringPrototypeNormalizeIntl(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sup-properties-of-the-string-prototype-object
+/// https://tc39.es/ecma402/section 19.1.1.
+///   String.prototype.localeCompare ( that [ , locales [ , options ] ] )
+/// This implementation supersedes the definition provided in ES6.
 pub unsafe fn Builtin_Impl_StringPrototypeLocaleCompareIntl(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -192,12 +200,12 @@ pub unsafe fn Builtin_Impl_StringPrototypeLocaleCompareIntl(
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kStringLocaleCompare);
     if IsNullOrUndefined(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kCalledOnNullOrUndefined,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -214,19 +222,19 @@ pub unsafe fn Builtin_Impl_StringPrototypeLocaleCompareIntl(
         );
     }
     let mut str1 = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToString_JSAny_Handle(isolate, args.receiver()).internal_To_T_const_85_50569(&raw mut str1) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let mut str2 = DirectHandle::<String_>::new();
-    let isolate___3 = isolate;
+    let isolate_4 = isolate;
     if !Object::ToString_Object_Handle(isolate, args.atOrUndefined(isolate, 1))
         .internal_To_T_const_85_50569(&raw mut str2)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
     let mut result = Intl::StringLocaleCompare(
@@ -242,6 +250,9 @@ pub unsafe fn Builtin_Impl_StringPrototypeLocaleCompareIntl(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
+    // The localeCompare inline fast path (StringLocaleCompareIntlOp) types
+    // the result as kMinusOneOrZeroOrOne; keep this in sync with ICU's
+    // UCollationResult enum.
     Tagged_Object::new_TaggedImpl_1_usize(
         Smi::FromInt(*__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut result)).base,
     )
@@ -253,6 +264,10 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sup-properties-of-the-string-prototype-object
+        // https://tc39.es/ecma402/section 19.1.1.
+        //   String.prototype.localeCompare ( that [ , locales [ , options ] ] )
+        // This implementation supersedes the definition provided in ES6.
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_StringPrototypeLocaleCompareIntl(args, isolate).base.ptr()
     }
@@ -268,8 +283,8 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorSupportedLocalesOf(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.v8BreakIterator.supportedLocalesOf".as_ptr(),
@@ -277,13 +292,13 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorSupportedLocalesOf(
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -297,6 +312,7 @@ impl CppBuiltin {
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.numberformat.supportedlocalesof
 pub unsafe fn Builtin_Impl_NumberFormatSupportedLocalesOf(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -304,8 +320,8 @@ pub unsafe fn Builtin_Impl_NumberFormatSupportedLocalesOf(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.NumberFormat.supportedLocalesOf".as_ptr(),
@@ -313,13 +329,13 @@ pub unsafe fn Builtin_Impl_NumberFormatSupportedLocalesOf(
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -328,11 +344,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.numberformat.supportedlocalesof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberFormatSupportedLocalesOf(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.numberformat.prototype.formattoparts
 pub unsafe fn Builtin_Impl_NumberFormatPrototypeFormatToParts(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -340,12 +358,12 @@ pub unsafe fn Builtin_Impl_NumberFormatPrototypeFormatToParts(
     let method_name: *const i8 = c"Intl.NumberFormat.prototype.formatToParts".as_ptr();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSNumberFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -374,20 +392,20 @@ pub unsafe fn Builtin_Impl_NumberFormatPrototypeFormatToParts(
         )
             as *mut FactoryBase<Factory>))
     };
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_3 = isolate;
     if !JSNumberFormat::FormatToParts(
         isolate,
         DirectHandle::<JSNumberFormat>::internal_new_T_674_f08ef(number_format),
         x,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -396,15 +414,18 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.numberformat.prototype.formattoparts
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberFormatPrototypeFormatToParts(args, isolate).base.ptr()
     }
 
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.resolvedoptions
     pub unsafe fn DateTimeFormatPrototypeResolvedOptions(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.resolvedoptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateTimeFormatPrototypeResolvedOptions(args, isolate).base.ptr()
     }
@@ -417,12 +438,12 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeResolvedOptions(
     let method_name: *const i8 = c"Intl.DateTimeFormat.prototype.resolvedOptions".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSReceiver(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -445,30 +466,32 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeResolvedOptions(
     );
     // 3. Let dtf be ? UnwrapDateTimeFormat(dtf).
     let mut date_time_format = DirectHandle::<JSDateTimeFormat>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSDateTimeFormat::UnwrapDateTimeFormat(isolate, format_holder)
         .internal_To_T_const_289_0bbc7(&raw mut date_time_format)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate___3 = isolate;
-    if !JSDateTimeFormat::ResolvedOptions(isolate, date_time_format).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_4 = isolate;
+    if !JSDateTimeFormat::ResolvedOptions(isolate, date_time_format).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat.supportedlocalesof
     pub unsafe fn DateTimeFormatSupportedLocalesOf(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.datetimeformat.supportedlocalesof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateTimeFormatSupportedLocalesOf(args, isolate).base.ptr()
     }
@@ -481,8 +504,8 @@ pub unsafe fn Builtin_Impl_DateTimeFormatSupportedLocalesOf(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.DateTimeFormat.supportedLocalesOf".as_ptr(),
@@ -490,21 +513,23 @@ pub unsafe fn Builtin_Impl_DateTimeFormatSupportedLocalesOf(
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.formattoparts
     pub unsafe fn DateTimeFormatPrototypeFormatToParts(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.formattoparts
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateTimeFormatPrototypeFormatToParts(args, isolate).base.ptr()
     }
@@ -517,12 +542,12 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeFormatToParts(
     let method_name: *const i8 = c"Intl.DateTimeFormat.prototype.formatToParts".as_ptr();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -543,12 +568,12 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeFormatToParts(
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     let factory = Isolate::factory(isolate);
     if !IsJSDateTimeFormat_Tagged_HeapObject(date_format_holder.internal_op_deref_const_a21ff().base) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSObject>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         factory as *mut FactoryBase<Factory>,
@@ -570,8 +595,8 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeFormatToParts(
         SourceLocation::CurrentIfDebug(),
     );
     let x = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___3 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_4 = isolate;
     if !JSDateTimeFormat::FormatToParts(
         isolate,
         DirectHandle::<JSDateTimeFormat>::internal_new_T_674_f08ef(dtf),
@@ -579,28 +604,30 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeFormatToParts(
         false,
         method_name,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
-// Common code for DateTimeFormatPrototypeFormatRange(|ToParts)
+/// Common code for DateTimeFormatPrototypeFormatRange(|ToParts)
 pub unsafe fn DateTimeFormatRange_JSArray_FormatRangeToParts(
     args: BuiltinArguments,
     isolate: *mut Isolate,
     method_name: *const i8,
 ) -> Tagged_Object {
+    // 1. Let dtf be this value.
+    // 2. Perform ? RequireInternalSlot(dtf, [[InitializedDateTimeFormat]]).
     if !IsJSDateTimeFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -627,11 +654,11 @@ pub unsafe fn DateTimeFormatRange_JSArray_FormatRangeToParts(
     let end_date = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     if IsUndefined(start_date.internal_op_deref_const_1a7e3()) || IsUndefined(end_date.internal_op_deref_const_1a7e3())
     {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kInvalidTimeValue)
+                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -640,8 +667,11 @@ pub unsafe fn DateTimeFormatRange_JSArray_FormatRangeToParts(
             false,
         );
     }
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___3 = isolate;
+    // 4. Return ? FormatDateTimeRange(dtf, startDate, endDate)
+    // OR
+    // 4. Return ? FormatDateTimeRangeToParts(dtf, startDate, endDate).
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_4 = isolate;
     if !JSDateTimeFormat::FormatRangeToParts(
         isolate,
         DirectHandle::<JSDateTimeFormat>::internal_new_T_674_f08ef(dtf),
@@ -649,13 +679,13 @@ pub unsafe fn DateTimeFormatRange_JSArray_FormatRangeToParts(
         end_date,
         method_name,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn DateTimeFormatRange_String__FormatRange(
@@ -663,13 +693,15 @@ pub unsafe fn DateTimeFormatRange_String__FormatRange(
     isolate: *mut Isolate,
     method_name: *const i8,
 ) -> Tagged_Object {
+    // 1. Let dtf be this value.
+    // 2. Perform ? RequireInternalSlot(dtf, [[InitializedDateTimeFormat]]).
     if !IsJSDateTimeFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -696,11 +728,11 @@ pub unsafe fn DateTimeFormatRange_String__FormatRange(
     let end_date = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     if IsUndefined(start_date.internal_op_deref_const_1a7e3()) || IsUndefined(end_date.internal_op_deref_const_1a7e3())
     {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kInvalidTimeValue)
+                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -709,8 +741,11 @@ pub unsafe fn DateTimeFormatRange_String__FormatRange(
             false,
         );
     }
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___3 = isolate;
+    // 4. Return ? FormatDateTimeRange(dtf, startDate, endDate)
+    // OR
+    // 4. Return ? FormatDateTimeRangeToParts(dtf, startDate, endDate).
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_4 = isolate;
     if !JSDateTimeFormat::FormatRange(
         isolate,
         DirectHandle::<JSDateTimeFormat>::internal_new_T_674_f08ef(dtf),
@@ -718,21 +753,23 @@ pub unsafe fn DateTimeFormatRange_String__FormatRange(
         end_date,
         method_name,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.formatrange
     pub unsafe fn DateTimeFormatPrototypeFormatRange(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.formatrange
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateTimeFormatPrototypeFormatRange(args, isolate).base.ptr()
     }
@@ -748,11 +785,13 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeFormatRange(
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.formatrangetoparts
     pub unsafe fn DateTimeFormatPrototypeFormatRangeToParts(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.formatrangetoparts
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateTimeFormatPrototypeFormatRangeToParts(args, isolate).base.ptr()
     }
@@ -810,9 +849,9 @@ pub unsafe fn CreateBoundFunction(
     }
 }
 
-// *
-// Common code shared between DateTimeFormatConstructor and
-// NumberFormatConstructor
+/// *
+/// Common code shared between DateTimeFormatConstructor and
+/// NumberFormatConstructor
 pub unsafe fn LegacyFormatConstructor_JSDateTimeFormat(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -841,20 +880,20 @@ pub unsafe fn LegacyFormatConstructor_JSDateTimeFormat(
     // 2. Let format be ? OrdinaryCreateFromConstructor(newTarget,
     // "%<T>Prototype%", ...).
     let mut map = DirectHandle::<Map>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     // 3. Perform ? Initialize<T>(Format, locales, options).
     let mut format = DirectHandle::<JSDateTimeFormat>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSDateTimeFormat::New(isolate, map, locales, options, method_name)
         .internal_To_T_const_289_0bbc7(&raw mut format)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     // 4. Let this be the this value.
@@ -864,22 +903,22 @@ pub unsafe fn LegacyFormatConstructor_JSDateTimeFormat(
         // is true, then Look up the intrinsic value that has been stored on
         // the context.
         let mut ordinary_has_instance_obj = DirectHandle::<Object>::new();
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::OrdinaryHasInstance(isolate, constructor, receiver)
             .internal_To_T_const_85_50569(&raw mut ordinary_has_instance_obj)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         if Object::BooleanValue::<Isolate>(ordinary_has_instance_obj.internal_op_deref_const_1a7e3(), isolate) {
             if !IsJSReceiver(receiver.internal_op_deref_const_8c205().base) {
-                let isolate___4 = isolate;
+                let isolate_5 = isolate;
                 return Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_T_1094_12479::<String_, JSAny>(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kIncompatibleMethodReceiver,
                             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -961,19 +1000,19 @@ pub unsafe fn LegacyFormatConstructor_JSNumberFormat(
     // 2. Let format be ? OrdinaryCreateFromConstructor(newTarget,
     // "%<T>Prototype%", ...).
     let mut map = DirectHandle::<Map>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     // 3. Perform ? Initialize<T>(Format, locales, options).
     let mut format = DirectHandle::<JSNumberFormat>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSNumberFormat::New(isolate, map, locales, options, method_name).internal_To_T_const_289_0bbc7(&raw mut format)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     // 4. Let this be the this value.
@@ -983,22 +1022,22 @@ pub unsafe fn LegacyFormatConstructor_JSNumberFormat(
         // is true, then Look up the intrinsic value that has been stored on
         // the context.
         let mut ordinary_has_instance_obj = DirectHandle::<Object>::new();
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::OrdinaryHasInstance(isolate, constructor, receiver)
             .internal_To_T_const_85_50569(&raw mut ordinary_has_instance_obj)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         if Object::BooleanValue::<Isolate>(ordinary_has_instance_obj.internal_op_deref_const_1a7e3(), isolate) {
             if !IsJSReceiver(receiver.internal_op_deref_const_8c205().base) {
-                let isolate___4 = isolate;
+                let isolate_5 = isolate;
                 return Isolate::Throw(
-                    isolate___4,
+                    isolate_5,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_T_1094_12479::<String_, JSAny>(
-                            Isolate::factory(isolate___4),
+                            Isolate::factory(isolate_5),
                             message_template::kIncompatibleMethodReceiver,
                             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1052,9 +1091,9 @@ pub unsafe fn LegacyFormatConstructor_JSNumberFormat(
     Tagged_Object::new_TaggedImpl_1_usize(format.internal_op_deref_const_6bcd5().base.base)
 }
 
-// *
-// Common code shared by ListFormat, RelativeTimeFormat, PluralRules, and
-// Segmenter
+/// *
+/// Common code shared by ListFormat, RelativeTimeFormat, PluralRules, and
+/// Segmenter
 pub unsafe fn DisallowCallConstructor_JSDisplayNames(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -1064,12 +1103,13 @@ pub unsafe fn DisallowCallConstructor_JSDisplayNames(
     Isolate::CountUsage(isolate, feature);
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1095,24 +1135,26 @@ pub unsafe fn DisallowCallConstructor_JSDisplayNames(
         SourceLocation::CurrentIfDebug(),
     ));
     let mut map = DirectHandle::<Map>::new();
-    let isolate___2 = isolate;
+    // 2. Let result be OrdinaryCreateFromConstructor(NewTarget,
+    //    "%<T>Prototype%").
+    let isolate_3 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSDisplayNames>::new();
-    let isolate___3 = isolate;
-    if !JSDisplayNames::New(isolate, map, locales, options, method_name)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+    // 3. Return New<T>(t, locales, options).
+    let mut result = DirectHandle::<JSDisplayNames>::new();
+    let isolate_4 = isolate;
+    if !JSDisplayNames::New(isolate, map, locales, options, method_name).internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn DisallowCallConstructor_JSDurationFormat(
@@ -1124,12 +1166,13 @@ pub unsafe fn DisallowCallConstructor_JSDurationFormat(
     Isolate::CountUsage(isolate, feature);
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1155,24 +1198,27 @@ pub unsafe fn DisallowCallConstructor_JSDurationFormat(
         SourceLocation::CurrentIfDebug(),
     ));
     let mut map = DirectHandle::<Map>::new();
-    let isolate___2 = isolate;
+    // 2. Let result be OrdinaryCreateFromConstructor(NewTarget,
+    //    "%<T>Prototype%").
+    let isolate_3 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSDurationFormat>::new();
-    let isolate___3 = isolate;
+    // 3. Return New<T>(t, locales, options).
+    let mut result = DirectHandle::<JSDurationFormat>::new();
+    let isolate_4 = isolate;
     if !JSDurationFormat::New(isolate, map, locales, options, method_name)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn DisallowCallConstructor_JSListFormat(
@@ -1184,12 +1230,13 @@ pub unsafe fn DisallowCallConstructor_JSListFormat(
     Isolate::CountUsage(isolate, feature);
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1215,23 +1262,25 @@ pub unsafe fn DisallowCallConstructor_JSListFormat(
         SourceLocation::CurrentIfDebug(),
     ));
     let mut map = DirectHandle::<Map>::new();
-    let isolate___2 = isolate;
+    // 2. Let result be OrdinaryCreateFromConstructor(NewTarget,
+    //    "%<T>Prototype%").
+    let isolate_3 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSListFormat>::new();
-    let isolate___3 = isolate;
-    if !JSListFormat::New(isolate, map, locales, options, method_name).internal_To_T_const_289_0bbc7(&raw mut result__)
-    {
+    // 3. Return New<T>(t, locales, options).
+    let mut result = DirectHandle::<JSListFormat>::new();
+    let isolate_4 = isolate;
+    if !JSListFormat::New(isolate, map, locales, options, method_name).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn DisallowCallConstructor_JSPluralRules(
@@ -1243,12 +1292,13 @@ pub unsafe fn DisallowCallConstructor_JSPluralRules(
     Isolate::CountUsage(isolate, feature);
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1274,23 +1324,25 @@ pub unsafe fn DisallowCallConstructor_JSPluralRules(
         SourceLocation::CurrentIfDebug(),
     ));
     let mut map = DirectHandle::<Map>::new();
-    let isolate___2 = isolate;
+    // 2. Let result be OrdinaryCreateFromConstructor(NewTarget,
+    //    "%<T>Prototype%").
+    let isolate_3 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSPluralRules>::new();
-    let isolate___3 = isolate;
-    if !JSPluralRules::New(isolate, map, locales, options, method_name).internal_To_T_const_289_0bbc7(&raw mut result__)
-    {
+    // 3. Return New<T>(t, locales, options).
+    let mut result = DirectHandle::<JSPluralRules>::new();
+    let isolate_4 = isolate;
+    if !JSPluralRules::New(isolate, map, locales, options, method_name).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn DisallowCallConstructor_JSRelativeTimeFormat(
@@ -1302,12 +1354,13 @@ pub unsafe fn DisallowCallConstructor_JSRelativeTimeFormat(
     Isolate::CountUsage(isolate, feature);
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1333,24 +1386,27 @@ pub unsafe fn DisallowCallConstructor_JSRelativeTimeFormat(
         SourceLocation::CurrentIfDebug(),
     ));
     let mut map = DirectHandle::<Map>::new();
-    let isolate___2 = isolate;
+    // 2. Let result be OrdinaryCreateFromConstructor(NewTarget,
+    //    "%<T>Prototype%").
+    let isolate_3 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSRelativeTimeFormat>::new();
-    let isolate___3 = isolate;
+    // 3. Return New<T>(t, locales, options).
+    let mut result = DirectHandle::<JSRelativeTimeFormat>::new();
+    let isolate_4 = isolate;
     if !JSRelativeTimeFormat::New(isolate, map, locales, options, method_name)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn DisallowCallConstructor_JSSegmenter(
@@ -1362,12 +1418,13 @@ pub unsafe fn DisallowCallConstructor_JSSegmenter(
     Isolate::CountUsage(isolate, feature);
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1393,26 +1450,29 @@ pub unsafe fn DisallowCallConstructor_JSSegmenter(
         SourceLocation::CurrentIfDebug(),
     ));
     let mut map = DirectHandle::<Map>::new();
-    let isolate___2 = isolate;
+    // 2. Let result be OrdinaryCreateFromConstructor(NewTarget,
+    //    "%<T>Prototype%").
+    let isolate_3 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSSegmenter>::new();
-    let isolate___3 = isolate;
-    if !JSSegmenter::New(isolate, map, locales, options, method_name).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    // 3. Return New<T>(t, locales, options).
+    let mut result = DirectHandle::<JSSegmenter>::new();
+    let isolate_4 = isolate;
+    if !JSSegmenter::New(isolate, map, locales, options, method_name).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
-// *
-// Common code shared by Collator and V8BreakIterator
+/// *
+/// Common code shared by Collator and V8BreakIterator
 pub unsafe fn CallOrConstructConstructor_JSCollator(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -1434,20 +1494,20 @@ pub unsafe fn CallOrConstructConstructor_JSCollator(
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     let mut map = DirectHandle::<Map>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    let mut result__ = Handle::<JSCollator>::new();
-    let isolate___2 = isolate;
-    if !JSCollator::New(isolate, map, locales, options, method_name).internal_To_T_const_80_722a3(&raw mut result__) {
+    let mut result = Handle::<JSCollator>::new();
+    let isolate_3 = isolate;
+    if !JSCollator::New(isolate, map, locales, options, method_name).internal_To_T_const_80_722a3(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
 pub unsafe fn CallOrConstructConstructor_JSV8BreakIterator(
@@ -1471,26 +1531,32 @@ pub unsafe fn CallOrConstructConstructor_JSV8BreakIterator(
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     let mut map = DirectHandle::<Map>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<JSV8BreakIterator>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSV8BreakIterator>::new();
+    let isolate_3 = isolate;
     if !JSV8BreakIterator::New(isolate, map, locales, options, method_name)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    // Intl.DisplayNames
+
+    /// https://tc39.es/ecma402/#sec-Intl.DisplayNames
     pub unsafe fn DisplayNamesConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // Intl.DisplayNames
+
+        // https://tc39.es/ecma402/#sec-Intl.DisplayNames
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DisplayNamesConstructor(args, isolate).base.ptr()
     }
@@ -1507,11 +1573,13 @@ pub unsafe fn Builtin_Impl_DisplayNamesConstructor(args: BuiltinArguments, isola
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.resolvedOptions
     pub unsafe fn DisplayNamesPrototypeResolvedOptions(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.resolvedOptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DisplayNamesPrototypeResolvedOptions(args, isolate).base.ptr()
     }
@@ -1523,12 +1591,12 @@ pub unsafe fn Builtin_Impl_DisplayNamesPrototypeResolvedOptions(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDisplayNames(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1558,11 +1626,13 @@ pub unsafe fn Builtin_Impl_DisplayNamesPrototypeResolvedOptions(
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-Intl.DisplayNames.supportedLocalesOf
     pub unsafe fn DisplayNamesSupportedLocalesOf(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.DisplayNames.supportedLocalesOf
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DisplayNamesSupportedLocalesOf(args, isolate).base.ptr()
     }
@@ -1575,8 +1645,8 @@ pub unsafe fn Builtin_Impl_DisplayNamesSupportedLocalesOf(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.DisplayNames.supportedLocalesOf".as_ptr(),
@@ -1584,17 +1654,19 @@ pub unsafe fn Builtin_Impl_DisplayNamesSupportedLocalesOf(
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.of
     pub unsafe fn DisplayNamesPrototypeOf(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.of
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DisplayNamesPrototypeOf(args, isolate).base.ptr()
     }
@@ -1603,12 +1675,12 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_DisplayNamesPrototypeOf(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDisplayNames(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1630,20 +1702,30 @@ pub unsafe fn Builtin_Impl_DisplayNamesPrototypeOf(args: BuiltinArguments, isola
         SourceLocation::CurrentIfDebug(),
     );
     let code_obj = args.atOrUndefined(isolate, 1);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_3 = isolate;
     if !JSDisplayNames::Of(isolate, DirectHandle::<JSDisplayNames>::internal_new_T_674_f08ef(holder), code_obj)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
+    //
+    // Intl.DurationFormat
+    //
+
+    /// https://tc39.es/ecma402/#sec-intl-durationformat-constructor
     pub unsafe fn DurationFormatConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        //
+        // Intl.DurationFormat
+        //
+
+        // https://tc39.es/ecma402/#sec-intl-durationformat-constructor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DurationFormatConstructor(args, isolate).base.ptr()
     }
@@ -1660,11 +1742,13 @@ pub unsafe fn Builtin_Impl_DurationFormatConstructor(args: BuiltinArguments, iso
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-Intl.DurationFormat.prototype.resolvedOptions
     pub unsafe fn DurationFormatPrototypeResolvedOptions(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.DurationFormat.prototype.resolvedOptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DurationFormatPrototypeResolvedOptions(args, isolate).base.ptr()
     }
@@ -1676,12 +1760,12 @@ pub unsafe fn Builtin_Impl_DurationFormatPrototypeResolvedOptions(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDurationFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1711,11 +1795,13 @@ pub unsafe fn Builtin_Impl_DurationFormatPrototypeResolvedOptions(
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-Intl.DurationFormat.supportedLocalesOf
     pub unsafe fn DurationFormatSupportedLocalesOf(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.DurationFormat.supportedLocalesOf
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DurationFormatSupportedLocalesOf(args, isolate).base.ptr()
     }
@@ -1728,8 +1814,8 @@ pub unsafe fn Builtin_Impl_DurationFormatSupportedLocalesOf(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.DurationFormat.supportedLocalesOf".as_ptr(),
@@ -1737,21 +1823,23 @@ pub unsafe fn Builtin_Impl_DurationFormatSupportedLocalesOf(
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-Intl.DurationFormat.prototype.format
     pub unsafe fn DurationFormatPrototypeFormat(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.DurationFormat.prototype.format
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DurationFormatPrototypeFormat(args, isolate).base.ptr()
     }
@@ -1763,12 +1851,12 @@ pub unsafe fn Builtin_Impl_DurationFormatPrototypeFormat(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDurationFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1790,28 +1878,30 @@ pub unsafe fn Builtin_Impl_DurationFormatPrototypeFormat(
         SourceLocation::CurrentIfDebug(),
     );
     let value = args.atOrUndefined(isolate, 1);
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_3 = isolate;
     if !JSDurationFormat::Format(
         isolate,
         DirectHandle::<JSDurationFormat>::internal_new_T_674_f08ef(holder),
         DirectHandle::<Object>::internal_new_T_674_f08ef(value),
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-Intl.DurationFormat.prototype.formatToParts
     pub unsafe fn DurationFormatPrototypeFormatToParts(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.DurationFormat.prototype.formatToParts
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DurationFormatPrototypeFormatToParts(args, isolate).base.ptr()
     }
@@ -1823,12 +1913,12 @@ pub unsafe fn Builtin_Impl_DurationFormatPrototypeFormatToParts(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSDurationFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1850,22 +1940,31 @@ pub unsafe fn Builtin_Impl_DurationFormatPrototypeFormatToParts(
         SourceLocation::CurrentIfDebug(),
     );
     let value = args.atOrUndefined(isolate, 1);
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_3 = isolate;
     if !JSDurationFormat::FormatToParts(
         isolate,
         DirectHandle::<JSDurationFormat>::internal_new_T_674_f08ef(holder),
         DirectHandle::<Object>::internal_new_T_674_f08ef(value),
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
+//
+// Intl.NumberFormat
+//
+
+//
+// Intl.NumberFormat
+//
+
+/// https://tc39.es/ecma402/#sec-intl.numberformat
 pub unsafe fn Builtin_Impl_NumberFormatConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     LegacyFormatConstructor_JSNumberFormat(
@@ -1879,24 +1978,32 @@ pub unsafe fn Builtin_Impl_NumberFormatConstructor(args: BuiltinArguments, isola
 
 impl CppBuiltin {
     pub unsafe fn NumberFormatConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        //
+        // Intl.NumberFormat
+        //
+
+        // https://tc39.es/ecma402/#sec-intl.numberformat
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberFormatConstructor(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.numberformat.prototype.resolvedoptions
 pub unsafe fn Builtin_Impl_NumberFormatPrototypeResolvedOptions(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let method_name: *const i8 = c"Intl.NumberFormat.prototype.resolvedOptions".as_ptr();
+    // 1. Let nf be the this value.
+    // 2. If Type(nf) is not Object, throw a TypeError exception.
     if !IsJSReceiver(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1919,7 +2026,7 @@ pub unsafe fn Builtin_Impl_NumberFormatPrototypeResolvedOptions(
     );
     // 3. Let nf be ? UnwrapNumberFormat(nf)
     let mut number_format = DirectHandle::<JSNumberFormat>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSNumberFormat::UnwrapNumberFormat(
         isolate,
         DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(number_format_holder),
@@ -1927,7 +2034,7 @@ pub unsafe fn Builtin_Impl_NumberFormatPrototypeResolvedOptions(
     .internal_To_T_const_289_0bbc7(&raw mut number_format)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -1941,24 +2048,28 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.numberformat.prototype.resolvedoptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberFormatPrototypeResolvedOptions(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.numberformat.prototype.format
 pub unsafe fn Builtin_Impl_NumberFormatPrototypeFormatNumber(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let method_name: *const i8 = c"get Intl.NumberFormat.prototype.format".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let nf be the this value.
+    // 2. If Type(nf) is not Object, throw a TypeError exception.
     if !IsJSReceiver(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1981,12 +2092,12 @@ pub unsafe fn Builtin_Impl_NumberFormatPrototypeFormatNumber(
     );
     // 3. Let nf be ? UnwrapNumberFormat(nf).
     let mut number_format = DirectHandle::<JSNumberFormat>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSNumberFormat::UnwrapNumberFormat(isolate, DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(receiver))
         .internal_To_T_const_289_0bbc7(&raw mut number_format)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let bound_format = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
@@ -2024,11 +2135,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.numberformat.prototype.format
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberFormatPrototypeFormatNumber(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-number-format-functions
 pub unsafe fn Builtin_Impl_NumberFormatInternalFormatNumber(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -2050,16 +2163,16 @@ pub unsafe fn Builtin_Impl_NumberFormatInternalFormatNumber(
     );
     // 3. If value is not provided, let value be undefined.
     let value = args.atOrUndefined(isolate, 1);
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_2 = isolate;
     if !JSNumberFormat::NumberFormatFunction(isolate, number_format, value)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2068,24 +2181,27 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-number-format-functions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberFormatInternalFormatNumber(args, isolate).base.ptr()
     }
 }
 
-// Common code for NumberFormatPrototypeFormatRange(|ToParts)
+/// Common code for NumberFormatPrototypeFormatRange(|ToParts)
 pub unsafe fn NumberFormatRange_JSArray_415b(
     args: BuiltinArguments,
     isolate: *mut Isolate,
     method_name: *const i8,
 ) -> Tagged_Object {
+    // 1. Let nf be this value.
+    // 2. Perform ? RequireInternalSlot(nf, [[InitializedNumberFormat]]).
     if !IsJSNumberFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2111,12 +2227,12 @@ pub unsafe fn NumberFormatRange_JSArray_415b(
     let factory = Isolate::factory(isolate);
     // 3. If start is undefined or end is undefined, throw a TypeError exception.
     if IsUndefined(start.internal_op_deref_const_2e33d()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_Handle_String__Handle_Object(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kInvalid,
                     Factory::NewStringFromStaticChars::<6>(
                         factory,
@@ -2134,12 +2250,12 @@ pub unsafe fn NumberFormatRange_JSArray_415b(
         );
     }
     if IsUndefined(end.internal_op_deref_const_2e33d()) {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_Handle_String__Handle_Object(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kInvalid,
                     Factory::NewStringFromStaticChars::<4>(
                         factory,
@@ -2156,21 +2272,21 @@ pub unsafe fn NumberFormatRange_JSArray_415b(
             false,
         );
     }
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___4 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_5 = isolate;
     if !JSNumberFormat::FormatNumericRangeToParts(
         isolate,
         DirectHandle::<JSNumberFormat>::internal_new_T_674_f08ef(nf),
         start,
         end,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn NumberFormatRange_String__FormatNumericRange(
@@ -2178,13 +2294,15 @@ pub unsafe fn NumberFormatRange_String__FormatNumericRange(
     isolate: *mut Isolate,
     method_name: *const i8,
 ) -> Tagged_Object {
+    // 1. Let nf be this value.
+    // 2. Perform ? RequireInternalSlot(nf, [[InitializedNumberFormat]]).
     if !IsJSNumberFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2210,12 +2328,12 @@ pub unsafe fn NumberFormatRange_String__FormatNumericRange(
     let factory = Isolate::factory(isolate);
     // 3. If start is undefined or end is undefined, throw a TypeError exception.
     if IsUndefined(start.internal_op_deref_const_2e33d()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_Handle_String__Handle_Object(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kInvalid,
                     Factory::NewStringFromStaticChars::<6>(
                         factory,
@@ -2233,12 +2351,12 @@ pub unsafe fn NumberFormatRange_String__FormatNumericRange(
         );
     }
     if IsUndefined(end.internal_op_deref_const_2e33d()) {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_Handle_String__Handle_Object(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kInvalid,
                     Factory::NewStringFromStaticChars::<4>(
                         factory,
@@ -2255,23 +2373,24 @@ pub unsafe fn NumberFormatRange_String__FormatNumericRange(
             false,
         );
     }
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___4 = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_5 = isolate;
     if !JSNumberFormat::FormatNumericRange(
         isolate,
         DirectHandle::<JSNumberFormat>::internal_new_T_674_f08ef(nf),
         start,
         end,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
+/// https://tc39.es/ecma402/#sec-intl.numberformat.prototype.formatrange
 pub unsafe fn Builtin_Impl_NumberFormatPrototypeFormatRange(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -2287,11 +2406,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.numberformat.prototype.formatrange
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberFormatPrototypeFormatRange(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.numberformat.prototype.formatrangetoparts
 pub unsafe fn Builtin_Impl_NumberFormatPrototypeFormatRangeToParts(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -2307,11 +2428,14 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.numberformat.prototype.formatrangetoparts
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberFormatPrototypeFormatRangeToParts(args, isolate).base.ptr()
     }
 
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat
     pub unsafe fn DateTimeFormatConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.datetimeformat
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateTimeFormatConstructor(args, isolate).base.ptr()
     }
@@ -2329,11 +2453,13 @@ pub unsafe fn Builtin_Impl_DateTimeFormatConstructor(args: BuiltinArguments, iso
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.format
     pub unsafe fn DateTimeFormatPrototypeFormat(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.format
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateTimeFormatPrototypeFormat(args, isolate).base.ptr()
     }
@@ -2345,13 +2471,15 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeFormat(
 ) -> Tagged_Object {
     let method_name: *const i8 = c"get Intl.DateTimeFormat.prototype.format".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let dtf be this value.
+    // 2. If Type(dtf) is not Object, throw a TypeError exception.
     if !IsJSReceiver(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2374,10 +2502,10 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeFormat(
     );
     // 3. Let dtf be ? UnwrapDateTimeFormat(dtf).
     let mut format = DirectHandle::<JSDateTimeFormat>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSDateTimeFormat::UnwrapDateTimeFormat(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut format) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let bound_format = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
@@ -2410,11 +2538,13 @@ pub unsafe fn Builtin_Impl_DateTimeFormatPrototypeFormat(
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-datetime-format-functions
     pub unsafe fn DateTimeFormatInternalFormat(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-datetime-format-functions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DateTimeFormatInternalFormat(args, isolate).base.ptr()
     }
@@ -2440,58 +2570,63 @@ pub unsafe fn Builtin_Impl_DateTimeFormatInternalFormat(
         isolate,
     );
     let date = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_2 = isolate;
     if !JSDateTimeFormat::DateTimeFormat(isolate, date_format_holder, date, c"DateTime Format Functions".as_ptr())
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
+/// https://tc39.es/ecma402/#sec-intl.getcanonicallocales
 pub unsafe fn Builtin_Impl_IntlGetCanonicalLocales(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate__ = isolate;
-    if !Intl::GetCanonicalLocales(isolate, locales).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_2 = isolate;
+    if !Intl::GetCanonicalLocales(isolate, locales).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn IntlGetCanonicalLocales(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.getcanonicallocales
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_IntlGetCanonicalLocales(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.supportedvaluesof
 pub unsafe fn Builtin_Impl_IntlSupportedValuesOf(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate__ = isolate;
-    if !Intl::SupportedValuesOf(isolate, locales).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_2 = isolate;
+    if !Intl::SupportedValuesOf(isolate, locales).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn IntlSupportedValuesOf(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.supportedvaluesof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_IntlSupportedValuesOf(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl-listformat-constructor
 pub unsafe fn Builtin_Impl_ListFormatConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     DisallowCallConstructor_JSListFormat(
@@ -2504,23 +2639,25 @@ pub unsafe fn Builtin_Impl_ListFormatConstructor(args: BuiltinArguments, isolate
 
 impl CppBuiltin {
     pub unsafe fn ListFormatConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl-listformat-constructor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ListFormatConstructor(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.listformat.prototype.resolvedoptions
 pub unsafe fn Builtin_Impl_ListFormatPrototypeResolvedOptions(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSListFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2555,11 +2692,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.listformat.prototype.resolvedoptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ListFormatPrototypeResolvedOptions(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.ListFormat.supportedlocalesof
 pub unsafe fn Builtin_Impl_ListFormatSupportedLocalesOf(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -2567,8 +2706,8 @@ pub unsafe fn Builtin_Impl_ListFormatSupportedLocalesOf(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.ListFormat.supportedLocalesOf".as_ptr(),
@@ -2576,13 +2715,13 @@ pub unsafe fn Builtin_Impl_ListFormatSupportedLocalesOf(
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2591,22 +2730,33 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.ListFormat.supportedlocalesof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ListFormatSupportedLocalesOf(args, isolate).base.ptr()
     }
 }
 
+//
+// Intl.Locale implementation
+//
+
+//
+// Intl.Locale implementation
+//
+
+/// https://tc39.es/ecma402/#sec-intl-locale-constructor
 pub unsafe fn Builtin_Impl_LocaleConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kLocale);
     let method_name: *const i8 = c"Intl.Locale".as_ptr();
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2634,19 +2784,21 @@ pub unsafe fn Builtin_Impl_LocaleConstructor(args: BuiltinArguments, isolate: *m
     let tag = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     let mut map = DirectHandle::<Map>::new();
-    let isolate___2 = isolate;
+    // 6. Let locale be ? OrdinaryCreateFromConstructor(NewTarget,
+    // %LocalePrototype%, internalSlotsList).
+    let isolate_3 = isolate;
     if !JSFunction::GetDerivedMap(isolate, target, new_target).internal_To_T_const_85_50569(&raw mut map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     // 7. If Type(tag) is not String or Object, throw a TypeError exception.
     if !IsString(tag.internal_op_deref_const_1a7e3()) && !IsJSReceiver(tag.internal_op_deref_const_1a7e3()) {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kLocaleNotEmpty)
+                Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kLocaleNotEmpty)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2665,47 +2817,55 @@ pub unsafe fn Builtin_Impl_LocaleConstructor(args: BuiltinArguments, isolate: *m
             internal_Cast_T_SourceLocation_520_cef79::<Object, JSLocale>(tag, SourceLocation::CurrentIfDebug()),
         );
     } else {
-        let isolate___4 = isolate;
+        // 9. Else,
+        // a. Let tag be ? ToString(tag).
+        let isolate_5 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, tag).internal_To_T_const_289_0bbc7(&raw mut locale_string) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
             );
         }
     }
     // 10. Set options to ? CoerceOptionsToObject(options).
     let mut options_object = DirectHandle::<JSReceiver>::new();
-    let isolate___5 = isolate;
+    let isolate_6 = isolate;
     if !CoerceOptionsToObject(isolate, options, method_name).internal_To_T_const_289_0bbc7(&raw mut options_object) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<JSLocale>::new();
-    let isolate___6 = isolate;
-    if !JSLocale::New(isolate, map, locale_string, options_object).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<JSLocale>::new();
+    let isolate_7 = isolate;
+    if !JSLocale::New(isolate, map, locale_string, options_object).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn LocaleConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        //
+        // Intl.Locale implementation
+        //
+
+        // https://tc39.es/ecma402/#sec-intl-locale-constructor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocaleConstructor(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.maximize
 pub unsafe fn Builtin_Impl_LocalePrototypeMaximize(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2724,34 +2884,36 @@ pub unsafe fn Builtin_Impl_LocalePrototypeMaximize(args: BuiltinArguments, isola
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<JSLocale>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSLocale>::new();
+    let isolate_3 = isolate;
     if !JSLocale::Maximize(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeMaximize(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.maximize
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeMaximize(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.minimize
 pub unsafe fn Builtin_Impl_LocalePrototypeMinimize(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2770,35 +2932,37 @@ pub unsafe fn Builtin_Impl_LocalePrototypeMinimize(args: BuiltinArguments, isola
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<JSLocale>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSLocale>::new();
+    let isolate_3 = isolate;
     if !JSLocale::Minimize(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeMinimize(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.minimize
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeMinimize(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getCalendars
 pub unsafe fn Builtin_Impl_LocalePrototypeGetCalendars(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kLocaleInfoFunctions);
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2817,16 +2981,16 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetCalendars(args: BuiltinArguments, i
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_3 = isolate;
     if !JSLocale::GetCalendars(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2835,11 +2999,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getCalendars
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeGetCalendars(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getCollations
 pub unsafe fn Builtin_Impl_LocalePrototypeGetCollations(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -2847,12 +3013,12 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetCollations(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kLocaleInfoFunctions);
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2871,16 +3037,16 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetCollations(
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_3 = isolate;
     if !JSLocale::GetCollations(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2889,11 +3055,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getCollations
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeGetCollations(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getHourCycles
 pub unsafe fn Builtin_Impl_LocalePrototypeGetHourCycles(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -2901,12 +3069,12 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetHourCycles(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kLocaleInfoFunctions);
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2925,16 +3093,16 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetHourCycles(
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_3 = isolate;
     if !JSLocale::GetHourCycles(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2943,11 +3111,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getHourCycles
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeGetHourCycles(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getNumberingSystems
 pub unsafe fn Builtin_Impl_LocalePrototypeGetNumberingSystems(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -2955,12 +3125,12 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetNumberingSystems(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kLocaleInfoFunctions);
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2979,16 +3149,16 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetNumberingSystems(
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_3 = isolate;
     if !JSLocale::GetNumberingSystems(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -2997,21 +3167,23 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getNumberingSystems
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeGetNumberingSystems(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getTextInfo
 pub unsafe fn Builtin_Impl_LocalePrototypeGetTextInfo(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kLocaleInfoFunctions);
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3030,16 +3202,16 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetTextInfo(args: BuiltinArguments, is
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_3 = isolate;
     if !JSLocale::GetTextInfo(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -3048,21 +3220,23 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getTextInfo
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeGetTextInfo(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getTimeZones
 pub unsafe fn Builtin_Impl_LocalePrototypeGetTimeZones(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kLocaleInfoFunctions);
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3081,16 +3255,16 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetTimeZones(args: BuiltinArguments, i
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_3 = isolate;
     if !JSLocale::GetTimeZones(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
@@ -3099,21 +3273,23 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getTimeZones
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeGetTimeZones(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getWeekInfo
 pub unsafe fn Builtin_Impl_LocalePrototypeGetWeekInfo(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kLocaleInfoFunctions);
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3132,16 +3308,16 @@ pub unsafe fn Builtin_Impl_LocalePrototypeGetWeekInfo(args: BuiltinArguments, is
     }
     let locale =
         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSLocale>(args.receiver(), SourceLocation::CurrentIfDebug());
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_3 = isolate;
     if !JSLocale::GetWeekInfo(isolate, DirectHandle::<JSLocale>::internal_new_T_674_f08ef(locale))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -3150,11 +3326,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.getWeekInfo
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeGetWeekInfo(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.supportedlocalesof
 pub unsafe fn Builtin_Impl_RelativeTimeFormatSupportedLocalesOf(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -3162,8 +3340,8 @@ pub unsafe fn Builtin_Impl_RelativeTimeFormatSupportedLocalesOf(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.RelativeTimeFormat.supportedLocalesOf".as_ptr(),
@@ -3171,13 +3349,13 @@ pub unsafe fn Builtin_Impl_RelativeTimeFormatSupportedLocalesOf(
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -3186,23 +3364,29 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.supportedlocalesof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_RelativeTimeFormatSupportedLocalesOf(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.prototype.format
 pub unsafe fn Builtin_Impl_RelativeTimeFormatPrototypeFormat(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let relativeTimeFormat be the this value.
+    // 2. If Type(relativeTimeFormat) is not Object or relativeTimeFormat does not
+    //    have an [[InitializedRelativeTimeFormat]] internal slot whose value is
+    //    true, throw a TypeError exception.
     if !IsJSRelativeTimeFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3225,21 +3409,21 @@ pub unsafe fn Builtin_Impl_RelativeTimeFormatPrototypeFormat(
     );
     let value_obj = args.atOrUndefined(isolate, 1);
     let unit_obj = args.atOrUndefined(isolate, 2);
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_3 = isolate;
     if !JSRelativeTimeFormat::Format(
         isolate,
         value_obj,
         unit_obj,
         DirectHandle::<JSRelativeTimeFormat>::internal_new_T_674_f08ef(format_holder),
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -3248,23 +3432,29 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.prototype.format
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_RelativeTimeFormatPrototypeFormat(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.prototype.formatToParts
 pub unsafe fn Builtin_Impl_RelativeTimeFormatPrototypeFormatToParts(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let relativeTimeFormat be the this value.
+    // 2. If Type(relativeTimeFormat) is not Object or relativeTimeFormat does not
+    //    have an [[InitializedRelativeTimeFormat]] internal slot whose value is
+    //    true, throw a TypeError exception.
     if !IsJSRelativeTimeFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3287,21 +3477,21 @@ pub unsafe fn Builtin_Impl_RelativeTimeFormatPrototypeFormatToParts(
     );
     let value_obj = args.atOrUndefined(isolate, 1);
     let unit_obj = args.atOrUndefined(isolate, 2);
-    let mut result__ = DirectHandle::<JSArray>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSArray>::new();
+    let isolate_3 = isolate;
     if !JSRelativeTimeFormat::FormatToParts(
         isolate,
         value_obj,
         unit_obj,
         DirectHandle::<JSRelativeTimeFormat>::internal_new_T_674_f08ef(format_holder),
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -3310,20 +3500,23 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.prototype.formatToParts
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_RelativeTimeFormatPrototypeFormatToParts(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.language
 pub unsafe fn Builtin_Impl_LocalePrototypeLanguage(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // CHECK_RECEIVER will case locale_holder to JSLocale.
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3348,20 +3541,22 @@ pub unsafe fn Builtin_Impl_LocalePrototypeLanguage(args: BuiltinArguments, isola
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeLanguage(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.language
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeLanguage(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.script
 pub unsafe fn Builtin_Impl_LocalePrototypeScript(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3386,20 +3581,22 @@ pub unsafe fn Builtin_Impl_LocalePrototypeScript(args: BuiltinArguments, isolate
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeScript(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.script
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeScript(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.region
 pub unsafe fn Builtin_Impl_LocalePrototypeRegion(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3424,20 +3621,22 @@ pub unsafe fn Builtin_Impl_LocalePrototypeRegion(args: BuiltinArguments, isolate
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeRegion(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.region
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeRegion(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.variants
 pub unsafe fn Builtin_Impl_LocalePrototypeVariants(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3462,20 +3661,22 @@ pub unsafe fn Builtin_Impl_LocalePrototypeVariants(args: BuiltinArguments, isola
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeVariants(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.variants
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeVariants(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.baseName
 pub unsafe fn Builtin_Impl_LocalePrototypeBaseName(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3504,20 +3705,22 @@ pub unsafe fn Builtin_Impl_LocalePrototypeBaseName(args: BuiltinArguments, isola
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeBaseName(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.baseName
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeBaseName(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.calendar
 pub unsafe fn Builtin_Impl_LocalePrototypeCalendar(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3542,20 +3745,22 @@ pub unsafe fn Builtin_Impl_LocalePrototypeCalendar(args: BuiltinArguments, isola
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeCalendar(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.calendar
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeCalendar(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.caseFirst
 pub unsafe fn Builtin_Impl_LocalePrototypeCaseFirst(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3580,20 +3785,22 @@ pub unsafe fn Builtin_Impl_LocalePrototypeCaseFirst(args: BuiltinArguments, isol
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeCaseFirst(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.caseFirst
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeCaseFirst(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.collation
 pub unsafe fn Builtin_Impl_LocalePrototypeCollation(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3618,23 +3825,25 @@ pub unsafe fn Builtin_Impl_LocalePrototypeCollation(args: BuiltinArguments, isol
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeCollation(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.collation
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeCollation(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.firstDayOfWeek
 pub unsafe fn Builtin_Impl_LocalePrototypeFirstDayOfWeek(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3663,20 +3872,22 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.firstDayOfWeek
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeFirstDayOfWeek(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.hourCycle
 pub unsafe fn Builtin_Impl_LocalePrototypeHourCycle(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3701,20 +3912,22 @@ pub unsafe fn Builtin_Impl_LocalePrototypeHourCycle(args: BuiltinArguments, isol
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeHourCycle(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.hourCycle
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeHourCycle(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.numeric
 pub unsafe fn Builtin_Impl_LocalePrototypeNumeric(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3739,23 +3952,25 @@ pub unsafe fn Builtin_Impl_LocalePrototypeNumeric(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeNumeric(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.numeric
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeNumeric(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.numberingSystem
 pub unsafe fn Builtin_Impl_LocalePrototypeNumberingSystem(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3784,20 +3999,22 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.numberingSystem
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeNumberingSystem(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.toString
 pub unsafe fn Builtin_Impl_LocalePrototypeToString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSLocale(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3826,11 +4043,13 @@ pub unsafe fn Builtin_Impl_LocalePrototypeToString(args: BuiltinArguments, isola
 
 impl CppBuiltin {
     pub unsafe fn LocalePrototypeToString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-Intl.Locale.prototype.toString
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_LocalePrototypeToString(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.constructor
 pub unsafe fn Builtin_Impl_RelativeTimeFormatConstructor(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -3850,23 +4069,25 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.constructor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_RelativeTimeFormatConstructor(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.prototype.resolvedOptions
 pub unsafe fn Builtin_Impl_RelativeTimeFormatPrototypeResolvedOptions(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSRelativeTimeFormat(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3904,6 +4125,7 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.RelativeTimeFormat.prototype.resolvedOptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_RelativeTimeFormatPrototypeResolvedOptions(args, isolate).base.ptr()
     }
@@ -3938,10 +4160,11 @@ pub unsafe fn IsFastLocale(maybe_locale: Tagged_Object) -> bool {
     let mut language: [i8; 2] = [first, second];
     !Intl::LocaleRequiresSpecialCaseMapping(basic_string_view::<i8, char_traits_i8>::new_T(
         &raw mut language as *const i8,
-        size_of::<[i8; 2]>(),
+        rt::len(&raw const language),
     ))
 }
 
+/// https://tc39.es/ecma402/#sup-string.prototype.tolocaleuppercase
 pub unsafe fn Builtin_Impl_StringPrototypeToLocaleUpperCase(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -3949,12 +4172,12 @@ pub unsafe fn Builtin_Impl_StringPrototypeToLocaleUpperCase(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let maybe_locale = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     if IsNullOrUndefined(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kCalledOnNullOrUndefined,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -3971,10 +4194,10 @@ pub unsafe fn Builtin_Impl_StringPrototypeToLocaleUpperCase(
         );
     }
     let mut string = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToString_JSAny_Handle(isolate, args.receiver()).internal_To_T_const_85_50569(&raw mut string) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let can_use_fast_path: bool = if IsUndefined(maybe_locale.internal_op_deref_const_1a7e3()) {
@@ -3984,25 +4207,25 @@ pub unsafe fn Builtin_Impl_StringPrototypeToLocaleUpperCase(
     };
     if can_use_fast_path {
         string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
-        let mut result__ = DirectHandle::<String_>::new();
-        let isolate___3 = isolate;
-        if !Intl::ConvertToUpper(isolate, string).internal_To_T_const_289_0bbc7(&raw mut result__) {
+        let mut result = DirectHandle::<String_>::new();
+        let isolate_4 = isolate;
+        if !Intl::ConvertToUpper(isolate, string).internal_To_T_const_289_0bbc7(&raw mut result) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
-        Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+        Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
     } else {
-        let mut result___2 = DirectHandle::<String_>::new();
-        let isolate___4 = isolate;
+        let mut result_2 = DirectHandle::<String_>::new();
+        let isolate_5 = isolate;
         if !Intl::StringLocaleConvertCase(isolate, string, true, maybe_locale)
-            .internal_To_T_const_289_0bbc7(&raw mut result___2)
+            .internal_To_T_const_289_0bbc7(&raw mut result_2)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
             );
         }
-        Tagged_Object::new_TaggedImpl_1_usize(result___2.internal_op_deref_const_6bcd5().base.base)
+        Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_6bcd5().base.base)
     }
 }
 
@@ -4012,11 +4235,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sup-string.prototype.tolocaleuppercase
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_StringPrototypeToLocaleUpperCase(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.pluralrules
 pub unsafe fn Builtin_Impl_PluralRulesConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     DisallowCallConstructor_JSPluralRules(
@@ -4029,23 +4254,25 @@ pub unsafe fn Builtin_Impl_PluralRulesConstructor(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn PluralRulesConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.pluralrules
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_PluralRulesConstructor(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.resolvedoptions
 pub unsafe fn Builtin_Impl_PluralRulesPrototypeResolvedOptions(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSPluralRules(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4083,20 +4310,24 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.resolvedoptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_PluralRulesPrototypeResolvedOptions(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.select
 pub unsafe fn Builtin_Impl_PluralRulesPrototypeSelect(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. 1. Let pr be the this value.
+    // 2. Perform ? RequireInternalSlot(pr, [[InitializedPluralRules]]).
     if !IsJSPluralRules(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4119,27 +4350,28 @@ pub unsafe fn Builtin_Impl_PluralRulesPrototypeSelect(args: BuiltinArguments, is
     );
     // 3. Let n be ? ToNumber(value).
     let mut number = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, number).internal_To_T_const_289_76f8d::<Object>(&raw mut number) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let number_double = Object::NumberValue_Tagged_Object(number.internal_op_deref_const_1a7e3());
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___3 = isolate;
+    // 4. Return ! ResolvePlural(pr, n).
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_4 = isolate;
     if !JSPluralRules::ResolvePlural(
         isolate,
         DirectHandle::<JSPluralRules>::internal_new_T_674_f08ef(plural_rules),
         number_double,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4148,23 +4380,27 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.select
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_PluralRulesPrototypeSelect(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.selectrange
 pub unsafe fn Builtin_Impl_PluralRulesPrototypeSelectRange(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let pr be the this value.
+    // 2. Perform ? RequireInternalSlot(pr, [[InitializedPluralRules]]).
     if !IsJSPluralRules(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4189,12 +4425,12 @@ pub unsafe fn Builtin_Impl_PluralRulesPrototypeSelectRange(
     let start = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let end = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     if IsUndefined(start.internal_op_deref_const_1a7e3()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_a4ddb::<InternalizedString>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kInvalid,
                     FactoryBase::<Factory>::internal_startRange_string_bb1cf(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -4210,12 +4446,12 @@ pub unsafe fn Builtin_Impl_PluralRulesPrototypeSelectRange(
         );
     }
     if IsUndefined(end.internal_op_deref_const_1a7e3()) {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_a4ddb::<InternalizedString>(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kInvalid,
                     FactoryBase::<Factory>::internal_endRange_string_e6bba(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -4232,28 +4468,28 @@ pub unsafe fn Builtin_Impl_PluralRulesPrototypeSelectRange(
     }
     // 4. Let x be ? ToNumber(start).
     let mut x = DirectHandle::<Object>::new();
-    let isolate___4 = isolate;
+    let isolate_5 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, start).internal_To_T_const_289_76f8d::<Object>(&raw mut x) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
         );
     }
     // 5. Let y be ? ToNumber(end).
     let mut y = DirectHandle::<Object>::new();
-    let isolate___5 = isolate;
+    let isolate_6 = isolate;
     if !Object::ToNumber_Object_DirectHandle(isolate, end).internal_To_T_const_289_76f8d::<Object>(&raw mut y) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
         );
     }
     // 6. Return ! ResolvePluralRange(pr, x, y).
     if IsNaN(x.internal_op_deref_const_1a7e3()) {
-        let isolate___6 = isolate;
+        let isolate_7 = isolate;
         return Isolate::Throw(
-            isolate___6,
+            isolate_7,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_3487(
-                    Isolate::factory(isolate___6),
+                    Isolate::factory(isolate_7),
                     message_template::kInvalid,
                     FactoryBase::<Factory>::internal_startRange_string_bb1cf(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -4269,12 +4505,12 @@ pub unsafe fn Builtin_Impl_PluralRulesPrototypeSelectRange(
         );
     }
     if IsNaN(y.internal_op_deref_const_1a7e3()) {
-        let isolate___7 = isolate;
+        let isolate_8 = isolate;
         return Isolate::Throw(
-            isolate___7,
+            isolate_8,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_3487(
-                    Isolate::factory(isolate___7),
+                    Isolate::factory(isolate_8),
                     message_template::kInvalid,
                     FactoryBase::<Factory>::internal_endRange_string_e6bba(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -4289,21 +4525,21 @@ pub unsafe fn Builtin_Impl_PluralRulesPrototypeSelectRange(
             false,
         );
     }
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___8 = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_9 = isolate;
     if !JSPluralRules::ResolvePluralRange(
         isolate,
         DirectHandle::<JSPluralRules>::internal_new_T_674_f08ef(plural_rules),
         Object::NumberValue_Tagged_Object(x.internal_op_deref_const_1a7e3()),
         Object::NumberValue_Tagged_Object(y.internal_op_deref_const_1a7e3()),
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4312,11 +4548,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.selectrange
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_PluralRulesPrototypeSelectRange(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.pluralrules.supportedlocalesof
 pub unsafe fn Builtin_Impl_PluralRulesSupportedLocalesOf(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -4324,8 +4562,8 @@ pub unsafe fn Builtin_Impl_PluralRulesSupportedLocalesOf(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.PluralRules.supportedLocalesOf".as_ptr(),
@@ -4333,13 +4571,13 @@ pub unsafe fn Builtin_Impl_PluralRulesSupportedLocalesOf(
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4348,11 +4586,14 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.pluralrules.supportedlocalesof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_PluralRulesSupportedLocalesOf(args, isolate).base.ptr()
     }
 
+    /// https://tc39.es/ecma402/#sec-intl.collator
     pub unsafe fn CollatorConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.collator
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_CollatorConstructor(args, isolate).base.ptr()
     }
@@ -4365,11 +4606,13 @@ pub unsafe fn Builtin_Impl_CollatorConstructor(args: BuiltinArguments, isolate: 
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-intl.collator.prototype.resolvedoptions
     pub unsafe fn CollatorPrototypeResolvedOptions(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.collator.prototype.resolvedoptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_CollatorPrototypeResolvedOptions(args, isolate).base.ptr()
     }
@@ -4381,12 +4624,12 @@ pub unsafe fn Builtin_Impl_CollatorPrototypeResolvedOptions(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSCollator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4416,11 +4659,13 @@ pub unsafe fn Builtin_Impl_CollatorPrototypeResolvedOptions(
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-intl.collator.supportedlocalesof
     pub unsafe fn CollatorSupportedLocalesOf(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.collator.supportedlocalesof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_CollatorSupportedLocalesOf(args, isolate).base.ptr()
     }
@@ -4430,8 +4675,8 @@ pub unsafe fn Builtin_Impl_CollatorSupportedLocalesOf(args: BuiltinArguments, is
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.Collator.supportedLocalesOf".as_ptr(),
@@ -4439,17 +4684,19 @@ pub unsafe fn Builtin_Impl_CollatorSupportedLocalesOf(args: BuiltinArguments, is
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-intl.collator.prototype.compare
     pub unsafe fn CollatorPrototypeCompare(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.collator.prototype.compare
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_CollatorPrototypeCompare(args, isolate).base.ptr()
     }
@@ -4458,13 +4705,17 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_CollatorPrototypeCompare(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let method_name: *const i8 = c"get Intl.Collator.prototype.compare".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // 1. Let collator be this value.
+    // 2. If Type(collator) is not Object, throw a TypeError exception.
+    // 3. If collator does not have an [[InitializedCollator]] internal slot,
+    // throw a TypeError exception.
     if !IsJSCollator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4515,7 +4766,9 @@ pub unsafe fn Builtin_Impl_CollatorPrototypeCompare(args: BuiltinArguments, isol
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma402/#sec-collator-compare-functions
     pub unsafe fn CollatorInternalCompare(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-collator-compare-functions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_CollatorInternalCompare(args, isolate).base.ptr()
     }
@@ -4543,18 +4796,18 @@ pub unsafe fn Builtin_Impl_CollatorInternalCompare(args: BuiltinArguments, isola
     let y = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     // 5. Let X be ? ToString(x).
     let mut string_x = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToString_Object_DirectHandle(isolate, x).internal_To_T_const_289_0bbc7(&raw mut string_x) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     // 6. Let Y be ? ToString(y).
     let mut string_y = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToString_Object_DirectHandle(isolate, y).internal_To_T_const_289_0bbc7(&raw mut string_y) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     // 7. Return CompareStrings(collator, X, Y).
@@ -4574,9 +4827,12 @@ pub unsafe fn Builtin_Impl_CollatorInternalCompare(args: BuiltinArguments, isola
         string_y,
         intl_compare_strings_options::kNone,
     );
+    // See StringPrototypeLocaleCompareIntl: the inline fast path relies on
+    // ICU's UCollationResult enum range {-1, 0, 1}.
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(result).base)
 }
 
+/// https://tc39.es/ecma402/#sec-%segmentiteratorprototype%.next
 pub unsafe fn Builtin_Impl_SegmentIteratorPrototypeNext(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -4584,12 +4840,12 @@ pub unsafe fn Builtin_Impl_SegmentIteratorPrototypeNext(
     let method_name: *const i8 = c"%SegmentIterator.prototype%.next".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSSegmentIterator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4610,16 +4866,16 @@ pub unsafe fn Builtin_Impl_SegmentIteratorPrototypeNext(
         args.receiver(),
         SourceLocation::CurrentIfDebug(),
     );
-    let mut result__ = DirectHandle::<JSReceiver>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSReceiver>::new();
+    let isolate_3 = isolate;
     if !JSSegmentIterator::Next(isolate, DirectHandle::<JSSegmentIterator>::internal_new_T_674_f08ef(segment_iterator))
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4628,11 +4884,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-%segmentiteratorprototype%.next
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SegmentIteratorPrototypeNext(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.segmenter
 pub unsafe fn Builtin_Impl_SegmenterConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     DisallowCallConstructor_JSSegmenter(
@@ -4645,17 +4903,19 @@ pub unsafe fn Builtin_Impl_SegmenterConstructor(args: BuiltinArguments, isolate:
 
 impl CppBuiltin {
     pub unsafe fn SegmenterConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.segmenter
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SegmenterConstructor(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.segmenter.supportedlocalesof
 pub unsafe fn Builtin_Impl_SegmenterSupportedLocalesOf(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let locales = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !Intl::SupportedLocalesOf(
         isolate,
         c"Intl.Segmenter.supportedLocalesOf".as_ptr(),
@@ -4663,13 +4923,13 @@ pub unsafe fn Builtin_Impl_SegmenterSupportedLocalesOf(args: BuiltinArguments, i
         locales,
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -4678,23 +4938,25 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.segmenter.supportedlocalesof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SegmenterSupportedLocalesOf(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.segmenter.prototype.resolvedoptions
 pub unsafe fn Builtin_Impl_SegmenterPrototypeResolvedOptions(
     args: BuiltinArguments,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSSegmenter(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4729,20 +4991,22 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.segmenter.prototype.resolvedoptions
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SegmenterPrototypeResolvedOptions(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-intl.segmenter.prototype.segment
 pub unsafe fn Builtin_Impl_SegmenterPrototypeSegment(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSSegmenter(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4766,41 +5030,44 @@ pub unsafe fn Builtin_Impl_SegmenterPrototypeSegment(args: BuiltinArguments, iso
     let input_text = args.atOrUndefined(isolate, 1);
     // 3. Let string be ? ToString(string).
     let mut string = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToString_Object_Handle(isolate, input_text).internal_To_T_const_85_50569(&raw mut string) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<JSSegments>::new();
-    let isolate___3 = isolate;
+    // 4. Return ? CreateSegmentsObject(segmenter, string).
+    let mut result = DirectHandle::<JSSegments>::new();
+    let isolate_4 = isolate;
     if !JSSegments::Create(isolate, DirectHandle::<JSSegmenter>::internal_new_T_674_f08ef(segmenter), string)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn SegmenterPrototypeSegment(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-intl.segmenter.prototype.segment
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SegmenterPrototypeSegment(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-%segmentsprototype%.containing
 pub unsafe fn Builtin_Impl_SegmentsPrototypeContaining(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let method_name: *const i8 = c"%Segments.prototype%.containing".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSSegments(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4824,22 +5091,22 @@ pub unsafe fn Builtin_Impl_SegmentsPrototypeContaining(args: BuiltinArguments, i
     let index = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     // 6. Let n be ? ToInteger(index).
     let mut n = 0.0f64;
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Maybe::<f64>::v8_To_T_const_78c1d(&Object::IntegerValue_Object_DirectHandle(isolate, index), &raw mut n) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate___3 = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_4 = isolate;
     if !JSSegments::Containing(isolate, DirectHandle::<JSSegments>::internal_new_T_674_f08ef(segments), n)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
@@ -4848,21 +5115,23 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma402/#sec-%segmentsprototype%.containing
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SegmentsPrototypeContaining(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma402/#sec-%segmentsprototype%-@@iterator
 pub unsafe fn Builtin_Impl_SegmentsPrototypeIterator(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let method_name: *const i8 = c"%SegmentIsPrototype%[@@iterator]".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSSegments(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4888,8 +5157,8 @@ pub unsafe fn Builtin_Impl_SegmentsPrototypeIterator(args: BuiltinArguments, iso
             { TypeIdForManaged::<IcuBreakIteratorWithText>::internal_value_a8327 },
         >(JSSegments::icu_iterator_with_text(segments.internal_op_arrow_const_e867b().op_arrow()).op_arrow());
     let _iterator_with_text = rt::guard(&raw mut iterator_with_text);
-    let mut result__ = DirectHandle::<JSSegmentIterator>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<JSSegmentIterator>::new();
+    let isolate_3 = isolate;
     if !JSSegmentIterator::Create(
         isolate,
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
@@ -4901,17 +5170,18 @@ pub unsafe fn Builtin_Impl_SegmentsPrototypeIterator(args: BuiltinArguments, iso
         )),
         JSSegments::granularity(segments.internal_op_arrow_const_e867b().op_arrow()),
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn SegmentsPrototypeIterator(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma402/#sec-%segmentsprototype%-@@iterator
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_SegmentsPrototypeIterator(args, isolate).base.ptr()
     }
@@ -4939,12 +5209,12 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorPrototypeResolvedOptions(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSV8BreakIterator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4994,12 +5264,12 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorPrototypeAdoptText(
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.adoptText".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSV8BreakIterator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -5074,10 +5344,10 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorInternalAdoptText(
     );
     let input_text = args.atOrUndefined(isolate, 1);
     let mut text = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, input_text).internal_To_T_const_85_50569(&raw mut text) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     JSV8BreakIterator::AdoptText(isolate, break_iterator, text);
@@ -5102,12 +5372,12 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorPrototypeFirst(
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.first".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSV8BreakIterator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -5201,12 +5471,12 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorPrototypeNext(
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.next".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSV8BreakIterator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -5297,12 +5567,12 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorPrototypeCurrent(
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.current".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSV8BreakIterator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -5396,12 +5666,12 @@ pub unsafe fn Builtin_Impl_V8BreakIteratorPrototypeBreakType(
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.breakType".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsJSV8BreakIterator(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,

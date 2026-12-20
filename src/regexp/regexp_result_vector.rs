@@ -27,6 +27,8 @@ impl ResultVectorScope {
         } else if !(*this).value_.is_null() {
             // Return ownership of the static vector.
             Isolate::set_regexp_static_result_offsets_vector((*this).isolate_, (*this).value_);
+        } else {
+            // The scope was created but Initialize never called. Nothing to do.
         }
     }
 
@@ -46,8 +48,8 @@ impl ResultVectorScope {
 }
 
 impl ResultVector {
-    // Note this may be called through CallCFunction.
-    // static
+    /// Note this may be called through CallCFunction.
+    /// static
     pub unsafe fn Allocate(isolate: *mut Isolate, size: u32) -> *mut i32 {
         let vector = rt::operator_new(rt::array_size::<i32>(size as usize, 0)) as *mut i32;
         unordered_set_i32_ptr::__Cr_insert_T_f4005(
@@ -57,8 +59,8 @@ impl ResultVector {
         vector
     }
 
-    // Note this may be called through CallCFunction.
-    // static
+    /// Note this may be called through CallCFunction.
+    /// static
     pub unsafe fn Free(isolate: *mut Isolate, vector: *mut i32) {
         unordered_set_i32_ptr::__Cr_erase_T_df66b(
             Isolate::active_dynamic_regexp_result_vectors(isolate),

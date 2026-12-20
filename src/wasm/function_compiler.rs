@@ -253,7 +253,6 @@ impl WasmCompilationUnit {
         core::mem::forget(_result);
     }
 
-    // static
     pub unsafe fn CompileWasmFunction(
         native_module: *mut NativeModule,
         detected: *mut WasmDetectedFeatures,
@@ -355,7 +354,7 @@ impl JSToWasmWrapperCompilationUnit {
         code
     }
 
-    // static
+    /// Run a compilation unit synchronously.
     pub unsafe fn CompileJSToWasmWrapper(isolate: *mut Isolate, sig: *const CanonicalSig) -> DirectHandle<Code> {
         // Run the compilation unit synchronously.
         rt::local!(unit, Self);
@@ -372,16 +371,16 @@ pub const kAlreadyValidated: StrongAlias<ValidationFlagTag, bool> =
 pub const kMustValidate: StrongAlias<ValidationFlagTag, bool> =
     StrongAlias::<ValidationFlagTag, bool> { value_: true, _of: std::marker::PhantomData };
 
-// Stores assumptions that a Wasm compilation job made while executing,
-// so they can be checked for continued validity when the job finishes.
+/// Stores assumptions that a Wasm compilation job made while executing,
+/// so they can be checked for continued validity when the job finishes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssumptionsJournal {
-    // This is not particularly efficient, but it's probably good enough.
-    // For most compilations, this won't hold any entries. If it does
-    // hold entries, their number is expected to be small, because most
-    // functions don't call many imports, and many imports won't be
-    // specially recognized.
+    /// This is not particularly efficient, but it's probably good enough.
+    /// For most compilations, this won't hold any entries. If it does
+    /// hold entries, their number is expected to be small, because most
+    /// functions don't call many imports, and many imports won't be
+    /// specially recognized.
     pub imports_: vector_pair_u32_u8,
 }
 
@@ -599,14 +598,14 @@ impl WasmCompilationUnit {
     pub unsafe fn func_index(self) -> i32 { self.func_index_ }
 }
 
-// TODO(jkummerow): Most of this could move into the .cc file.
+/// TODO(jkummerow): Most of this could move into the .cc file.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSToWasmWrapperCompilationUnit {
-    // Wrapper compilation is bound to an isolate. Concurrent accesses to the
-    // isolate (during the "Execute" phase) must be audited carefully, i.e. we
-    // should only access immutable information (like the root table). The isolate
-    // is guaranteed to be alive when this unit executes.
+    /// Wrapper compilation is bound to an isolate. Concurrent accesses to the
+    /// isolate (during the "Execute" phase) must be audited carefully, i.e. we
+    /// should only access immutable information (like the root table). The isolate
+    /// is guaranteed to be alive when this unit executes.
     pub isolate_: *mut Isolate,
     pub sig_: *const CanonicalSig,
     pub job_: unique_ptr_OptimizedCompilationJob,

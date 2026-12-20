@@ -7,8 +7,8 @@
 use crate::lib::__vector::vector::vector_JsType;
 use crate::src::base::vlq::{VLQConvertToUnsigned, kContinueBit, kContinueShift};
 
-// Encodes an unsigned value using variable-length encoding and stores it using
-// the passed process_byte function.
+/// Encodes an unsigned value using variable-length encoding and stores it using
+/// the passed process_byte function.
 #[inline]
 pub unsafe fn VLQEncodeUnsigned_Lambda(process_byte: *mut VLQEncode_allocator_u8_Lambda, mut value: u32) {
     // Write as many bytes as necessary to encode the value, with 7 bits of data
@@ -41,18 +41,19 @@ pub unsafe fn VLQEncodeUnsigned_Lambda(process_byte: *mut VLQEncode_allocator_u8
         VLQEncode_allocator_u8_Lambda::call(process_byte, (value | kContinueBit) as u8);
         value = value.wrapping_shr(kContinueShift);
     }
+    // The last value written doesn't need a continuation bit.
     VLQEncode_allocator_u8_Lambda::call(process_byte, value as u8);
 }
 
-// Encodes value using variable-length encoding and stores it using the passed
-// process_byte function.
+/// Encodes value using variable-length encoding and stores it using the passed
+/// process_byte function.
 #[inline]
 pub unsafe fn VLQEncode_Lambda(process_byte: *mut VLQEncode_allocator_u8_Lambda, value: i32) {
     let bits = VLQConvertToUnsigned(value);
     VLQEncodeUnsigned_Lambda(process_byte, bits);
 }
 
-// Wrapper of VLQEncode for std::vector backed storage containers.
+/// Wrapper of VLQEncode for std::vector backed storage containers.
 #[inline]
 pub unsafe fn VLQEncode_allocator_u8(data: *mut vector_JsType, value: i32) {
     VLQEncode_Lambda(&mut VLQEncode_allocator_u8_Lambda { data }, value);

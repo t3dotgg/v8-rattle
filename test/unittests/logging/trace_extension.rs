@@ -147,6 +147,8 @@ impl TraceExtension {
     }
 
     pub unsafe fn GetFP(info: *const FunctionCallbackInfo<Value>) -> usize {
+        // Convert frame pointer from encoding as smis in the arguments to a pointer.
+        // Ignore second argument on 32-bit platform.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, FunctionCallbackInfo::<Value>::Length(info));
         rt::check!(_cmp, V8_Fatal, c"2 == info.Length()");
         rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
@@ -224,8 +226,8 @@ impl TraceExtension {
     }
 }
 
-// Hide c_entry_fp to emulate situation when sampling is done while
-// pure JS code is being executed
+/// Hide c_entry_fp to emulate situation when sampling is done while
+/// pure JS code is being executed
 pub unsafe fn DoTraceHideCEntryFPAddress(isolate: *mut crate::src::execution::isolate::Isolate, fp: usize) {
     let saved_c_frame_fp = *crate::src::execution::isolate::Isolate::c_entry_fp_address(isolate);
     rt::check!(saved_c_frame_fp != 0, V8_Fatal, c"saved_c_frame_fp");

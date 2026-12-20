@@ -14,9 +14,9 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/randen_slow.h
 
-// RANDen = RANDom generator or beetroots in Swiss High German.
-// RandenSlow implements the basic state manipulation methods for
-// architectures lacking AES hardware acceleration intrinsics.
+/// RANDen = RANDom generator or beetroots in Swiss High German.
+/// RandenSlow implements the basic state manipulation methods for
+/// architectures lacking AES hardware acceleration intrinsics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RandenSlow {

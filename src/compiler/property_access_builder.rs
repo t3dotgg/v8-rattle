@@ -107,6 +107,8 @@ pub unsafe fn HasOnlyNumberMaps(broker: *mut JSHeapBroker, maps: *const ZoneVect
 }
 
 impl PropertyAccessBuilder {
+    /// Builds the appropriate string check if the maps are only string
+    /// maps.
     pub unsafe fn TryBuildStringCheck(
         this: *mut Self,
         broker: *mut JSHeapBroker,
@@ -133,6 +135,7 @@ impl PropertyAccessBuilder {
         false
     }
 
+    /// Builds a number check if all maps are number maps.
     pub unsafe fn TryBuildNumberCheck(
         this: *mut Self,
         broker: *mut JSHeapBroker,
@@ -302,6 +305,8 @@ impl PropertyAccessBuilder {
         number
     }
 
+    /// Returns a node with the holder for the property access described by
+    /// {access_info}.
     pub unsafe fn ResolveHolder(
         this: *mut Self,
         access_info: *const PropertyAccessInfo,
@@ -328,6 +333,9 @@ impl PropertyAccessBuilder {
         }
     }
 
+    /// Tries to load a constant value from a prototype object in dictionary mode
+    /// and constant-folds it. Returns {} if the constant couldn't be safely
+    /// retrieved.
     pub unsafe fn FoldLoadDictPrototypeConstant(
         this: *mut Self,
         access_info: *const PropertyAccessInfo,
@@ -623,6 +631,8 @@ impl PropertyAccessBuilder {
         value
     }
 
+    /// Builds the actual load for data-field and data-constant-field
+    /// properties (without heap-object or map checks).
     pub unsafe fn BuildLoadDataField(
         this: *mut Self,
         name: NameRef,
@@ -686,6 +696,7 @@ impl PropertyAccessBuilder {
         )
     }
 
+    /// Builds the actual load for dictionary field properties.
     pub unsafe fn BuildLoadDictionaryField(
         this: *mut Self,
         name: NameRef,

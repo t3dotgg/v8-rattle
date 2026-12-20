@@ -93,7 +93,7 @@ impl BackgroundCollectionInterruptTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
 
-    // v8::internal::CancelableTask overrides.
+    /// v8::internal::CancelableTask overrides.
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self) {
         // Set the current isolate such that trusted pointer tables etc are
@@ -105,12 +105,16 @@ impl BackgroundCollectionInterruptTask {
 }
 
 impl CollectionBarrier_CollectionRequest {
+    /// Sets `kind` flag and returns true if a flag of equal or higher priority
+    /// was previously set.
     pub unsafe fn Set(this: *mut Self, kind: RequestedGCKind) -> bool {
         let previous_state =
             __Cr___atomic_base_b8bb1::<u8>::fetch_or(&raw mut (*this).state_.base, kind, memory_order_relaxed);
         previous_state >= kind
     }
 
+    /// Clears `kind` and any lower priority flag and returns true if `kind` was
+    /// previously set.
     pub unsafe fn Clear(this: *mut Self, kind: RequestedGCKind) -> bool {
         let previous_state = __Cr___atomic_base_b8bb1::<u8>::fetch_and(
             &raw mut (*this).state_.base,
@@ -120,10 +124,12 @@ impl CollectionBarrier_CollectionRequest {
         (previous_state & kind) != 0
     }
 
+    /// Clear all flags.
     pub unsafe fn ClearAll(this: *mut Self) {
         __atomic_base_WaitState_0::store(&raw mut (*this).state_.base.base, 0, memory_order_relaxed);
     }
 
+    /// Returns whether `kind` flag was set.
     pub unsafe fn Has(this: *const Self, kind: RequestedGCKind) -> bool {
         (__atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).state_.base.base,
@@ -132,6 +138,7 @@ impl CollectionBarrier_CollectionRequest {
             != 0
     }
 
+    /// Returns true if any flag is set.
     pub unsafe fn HasAny(this: *const Self) -> bool {
         __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).state_.base.base,
@@ -139,6 +146,7 @@ impl CollectionBarrier_CollectionRequest {
         ) != 0
     }
 
+    /// Returns the highest priority flag if any, or std::nullopt.
     pub unsafe fn Get(this: *const Self) -> __Cr_optional_15d95<u8> {
         let state = __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).state_.base.base,
@@ -172,10 +180,14 @@ impl CollectionBarrier {
             shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3(foreground_task_runner);
     }
 
+    /// Returns the requested collection kind if any.
     pub unsafe fn RequestedGC(this: *mut Self) -> __Cr_optional_15d95<u8> {
         CollectionBarrier_CollectionRequest::Get(&raw const (*this).collection_request_)
     }
 
+    /// Requests a GC from the main thread. Returns whether GC was successfully
+    /// requested. Requesting a GC can fail when isolate shutdown was already
+    /// initiated.
     pub unsafe fn TryRequestGC(this: *mut Self, kind: RequestedGCKind) -> bool {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).shutdown_requested_ {
@@ -206,6 +218,7 @@ impl CollectionBarrier {
         true
     }
 
+    /// Resumes all threads waiting for GC when tear down starts.
     pub unsafe fn NotifyShutdownRequested(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).major_timer_.IsStarted() {
@@ -218,6 +231,7 @@ impl CollectionBarrier {
         ConditionVariable::NotifyAll(&raw mut (*this).cv_wakeup_);
     }
 
+    /// Resumes threads waiting for collection of `kind`.
     pub unsafe fn ResumeThreadsAwaitingCollection(this: *mut Self, kind: RequestedGCKind) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let was_requested = CollectionBarrier_CollectionRequest::Clear(&raw mut (*this).collection_request_, kind);
@@ -227,6 +241,7 @@ impl CollectionBarrier {
         }
     }
 
+    /// Cancels collection if one was requested and resumes threads waiting for GC.
     pub unsafe fn CancelCollectionAndResumeThreads(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).major_timer_.IsStarted() {
@@ -240,6 +255,8 @@ impl CollectionBarrier {
         ConditionVariable::NotifyAll(&raw mut (*this).cv_wakeup_);
     }
 
+    /// This is the method use by background threads to request and wait for GC of
+    /// `kind`. Returns whether a GC was performed.
     pub unsafe fn AwaitCollectionBackground(
         this: *mut Self,
         local_heap: *mut LocalHeap,
@@ -304,10 +321,14 @@ impl CollectionBarrier_AwaitCollectionBackground_Lambda {
 }
 
 impl CollectionBarrier {
+    /// Stops the TimeToCollection timer when starting the GC.
     pub unsafe fn StopTimeToCollectionTimer(this: *mut Self, kind: RequestedGCKind) {
         if CollectionBarrier_CollectionRequest::Has(&raw const (*this).collection_request_, kind) {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             let timer = Self::GetTimerForCollectionRequest(this, kind);
+            // The first thread that requests the GC, starts the timer first and *then*
+            // parks itself. Since we are in a safepoint here, the timer is always
+            // initialized here already.
             rt::check!((*timer).IsStarted(), V8_Fatal, c"timer.IsStarted()");
             let delta = ElapsedTimer::Elapsed(timer);
             TimedHistogram::AddTimedSample(
@@ -327,7 +348,7 @@ impl CollectionBarrier {
     }
 }
 
-// This class stops and resumes all background threads waiting for GC.
+/// This class stops and resumes all background threads waiting for GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CollectionBarrier {
@@ -336,15 +357,15 @@ pub struct CollectionBarrier {
     pub cv_wakeup_: ConditionVariable,
     pub major_timer_: ElapsedTimer,
     pub last_resort_timer_: ElapsedTimer,
-    // Flag that main thread checks whether a GC was requested from the background
-    // thread.
+    /// Flag that main thread checks whether a GC was requested from the background
+    /// thread.
     pub collection_request_: CollectionBarrier_CollectionRequest,
-    // Set to true when a GC was performed, false in case it was canceled because
-    // the main thread parked itself without running the GC.
+    /// Set to true when a GC was performed, false in case it was canceled because
+    /// the main thread parked itself without running the GC.
     pub collection_performed_: bool,
-    // Will be set as soon as Isolate starts tear down.
+    /// Will be set as soon as Isolate starts tear down.
     pub shutdown_requested_: bool,
-    // Used to post tasks on the main thread.
+    /// Used to post tasks on the main thread.
     pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
 }
 

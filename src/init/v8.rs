@@ -63,7 +63,6 @@ use crate::src::tracing::tracing_category_observer::TracingCategoryObserver;
 use crate::src::utils::allocation::{GetPlatformPageAllocator, GetPlatformVirtualAddressSpace};
 use crate::src::wasm::wasm_engine::WasmEngine;
 
-// static
 pub static V8_platform_: rt::Global<*mut Platform> = rt::Global::new(std::ptr::null_mut::<Platform>());
 
 pub static V8_kNoOOMDetails: rt::Const<OOMDetails> = rt::Const::new(rt::zeroed());
@@ -99,6 +98,14 @@ pub unsafe fn AdvanceStartupState(expected_next_state: V8StartupState) {
     rt::check!(_cmp, V8_Fatal, c"current_state != V8StartupState::kPlatformDisposed");
     let next_state: V8StartupState = current_state.wrapping_add(1);
     if next_state != expected_next_state {
+        // Ensure the following order:
+        // v8::V8::InitializePlatform(platform);
+        // v8::V8::Initialize();
+        // v8::Isolate* isolate = v8::Isolate::New(...);
+        // ...
+        // isolate->Dispose();
+        // v8::V8::Dispose();
+        // v8::V8::DisposePlatform();
         V8_Fatal(
             c"Wrong initialization order: from %d to %d, expected to %d!".as_ptr(),
             rt::va!(current_state, next_state, expected_next_state),
@@ -126,7 +133,6 @@ pub unsafe fn AdvanceStartupState(expected_next_state: V8StartupState) {
 pub static init_snapshot_once: rt::Global<__Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>> = rt::Global::zeroed();
 
 impl V8 {
-    // static
     pub unsafe fn InitializePlatform(platform: *mut Platform) {
         AdvanceStartupState(v8_startup_state::kPlatformInitializing);
         rt::check!((*V8_platform_.p()).is_null(), V8_Fatal, c"!platform_");
@@ -142,7 +148,6 @@ impl V8 {
         AdvanceStartupState(v8_startup_state::kPlatformInitialized);
     }
 
-    // static
     pub unsafe fn InitializePlatformForTesting(platform: *mut Platform) {
         if __atomic_base_i32_0::to_V8StartupState(v8_startup_state_.p() as *const __atomic_base_i32_0)
             != v8_startup_state::kIdle
@@ -183,6 +188,7 @@ pub unsafe fn ChooseAbortMode() -> AbortMode {
 }
 
 impl V8 {
+    /// Global actions.
     pub unsafe fn Initialize() {
         AdvanceStartupState(v8_startup_state::kV8Initializing);
         rt::check!(!(*V8_platform_.p()).is_null(), V8_Fatal, c"platform_");
@@ -199,6 +205,7 @@ impl V8 {
         if (*v8_flags.p()).freeze_flags_after_init.to_bool() {
             FlagList::FreezeFlags();
         }
+        // Verify the abort mode was not changed by flag implications.
         if (*v8_flags.p()).trace_turbo.to_bool() {
             // Create an empty file shared by the process (e.g. the wasm engine).
             {
@@ -215,6 +222,9 @@ impl V8 {
                 t_1.live();
             }
         }
+        // The --jitless and --interpreted-frames-native-stack flags are incompatible
+        // since the latter requires code generation while the former prohibits code
+        // generation.
         rt::check!(
             !(*v8_flags.p()).interpreted_frames_native_stack.to_bool() || !(*v8_flags.p()).jitless.to_bool(),
             V8_Fatal,
@@ -309,7 +319,6 @@ impl V8 {
         CallOnce_StartupData_ptr(init_snapshot_once.p(), Some(SetSnapshotFromFile), snapshot_blob);
     }
 
-    // static
     pub unsafe fn SetCrashKeyCallbacks(
         allocate_callback: Option<unsafe fn(*const i8, CrashKeySize) -> *mut rt::c_void>,
         set_callback: Option<unsafe fn(*mut rt::c_void, basic_string_view<i8, char_traits_i8>)>,
@@ -320,15 +329,12 @@ impl V8 {
         *set_crash_key_callback_.p() = set_callback;
     }
 
-    // static
     pub unsafe fn HasCrashKeyCallbacks() -> bool { !(*allocate_crash_key_callback_.p()).is_none() }
 
-    // static
     pub unsafe fn AllocateCrashKey(key: *const i8, size: CrashKeySize) -> *mut rt::c_void {
         rt::known(*allocate_crash_key_callback_.p())(key, size)
     }
 
-    // static
     pub unsafe fn AddCrashKey(
         key: *const i8,
         size: CrashKeySize,
@@ -339,7 +345,6 @@ impl V8 {
         crash_key
     }
 
-    // static
     pub unsafe fn SetCrashKey(crash_key: *mut rt::c_void, value: basic_string_view<i8, char_traits_i8>) {
         if crash_key.is_null() {
             return;
@@ -349,12 +354,10 @@ impl V8 {
 }
 
 impl Platform {
-    // static
     pub unsafe fn SystemClockTimeMillis() -> f64 { OS::TimeCurrentMillis() }
 }
 
 impl SandboxHardwareSupport {
-    // static
     pub unsafe fn InitializeBeforeThreadCreation() {}
 }
 

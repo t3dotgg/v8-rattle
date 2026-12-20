@@ -30,18 +30,45 @@ impl SaveFlags {
             // ownership is restored in {~SaveFlags}.
             (*flag).owns_ptr_ = false;
         }
+        //
+        // Flags in all modes.
+        //
+
+        // Experimental features: Features that are still considered experimental and
+        // which are not ready for fuzz testing should be defined using this macro. The
+        // feature will then imply --experimental, which will indicate to the user that
+        // they are running an experimental configuration of V8. Experimental features
+        // are always disabled by default. When these features mature, the flag should
+        // first turn into a regular feature flag (still disabled by default) and then
+        // ideally be staged behind (for example) --future before being enabled by
+        // default.
         (*this).SAVED_experimental = (*v8_flags.p()).experimental.value();
         (*this).SAVED_array_destructure_bytecode = (*v8_flags.p()).array_destructure_bytecode.value();
+        // Test-only and unsafe flags: Flags that expose unsafe and/or unsupported
+        // configurations. Defining a flag with DEFINE_UNSAFE_FLAG or marking an
+        // existing flag with DISALLOW_UNSAFE_FLAG / DISALLOW_UNSAFE_FLAG_IF will:
+        // 1. Imply --test-only-unsafe when the flag is set to an unsafe value (which
+        //    causes d8 to print a warning).
+        // 2. Prohibit/reset the flag when --disallow-unsafe-flags is set.
         (*this).SAVED_test_only_unsafe = (*v8_flags.p()).test_only_unsafe.value();
         (*this).SAVED_disallow_unsafe_flags = (*v8_flags.p()).disallow_unsafe_flags.value();
+        // Developer features: These flags expose features that are only meant to be
+        // used by developers for diagnosing purposes. These features should be robust
+        // but crashes will not be considered security problems as they do not affect
+        // users in production.
         (*this).SAVED_developer_only_features = (*v8_flags.p()).developer_only_features.value();
         (*this).SAVED_disallow_developer_only_features = (*v8_flags.p()).disallow_developer_only_features.value();
         (*this).SAVED_flag_processing_mode = (*v8_flags.p()).flag_processing_mode.value();
+        // Flags for language modes and experimental language features.
         (*this).SAVED_use_strict = (*v8_flags.p()).use_strict.value();
         (*this).SAVED_trace_temporal = (*v8_flags.p()).trace_temporal.value();
         (*this).SAVED_js_postmessage_share_immutable_arraybuffer =
             (*v8_flags.p()).js_postmessage_share_immutable_arraybuffer.value();
         (*this).SAVED_builtin_subclassing = (*v8_flags.p()).builtin_subclassing.value();
+        // If the following flag is set to `true`, the SharedArrayBuffer constructor is
+        // enabled per context depending on the callback set via
+        // `SetSharedArrayBufferConstructorEnabledCallback`. If no callback is set, the
+        // SharedArrayBuffer constructor is disabled.
         (*this).SAVED_enable_sharedarraybuffer_per_context =
             (*v8_flags.p()).enable_sharedarraybuffer_per_context.value();
         (*this).SAVED_js_nonextensible_applies_to_private = (*v8_flags.p()).js_nonextensible_applies_to_private.value();
@@ -76,6 +103,8 @@ impl SaveFlags {
         (*this).SAVED_maglev_future = (*v8_flags.p()).maglev_future.value();
         (*this).SAVED_optimize_on_next_call_optimizes_to_maglev =
             (*v8_flags.p()).optimize_on_next_call_optimizes_to_maglev.value();
+        // We stress maglev by setting a very low interrupt budget for maglev. This
+        // way, we still gather *some* feedback before compiling optimized code.
         (*this).SAVED_stress_maglev = (*v8_flags.p()).stress_maglev.value();
         (*this).SAVED_maglev_max_small_graph_size = (*v8_flags.p()).maglev_max_small_graph_size.value();
         (*this).SAVED_maglev_as_top_tier = (*v8_flags.p()).maglev_as_top_tier.value();
@@ -95,6 +124,8 @@ impl SaveFlags {
         (*this).SAVED_maglev_truncation = (*v8_flags.p()).maglev_truncation.value();
         (*this).SAVED_trace_maglev_truncation = (*v8_flags.p()).trace_maglev_truncation.value();
         (*this).SAVED_turbolev_truncated_int32_phis = (*v8_flags.p()).turbolev_truncated_int32_phis.value();
+        // TODO(victorgomes): Consider renaming this to turbolev range analysis, since
+        // it doesn't not enable this pass in the maglev pipeline?
         (*this).SAVED_maglev_range_analysis = (*v8_flags.p()).maglev_range_analysis.value();
         (*this).SAVED_trace_maglev_range_analysis = (*v8_flags.p()).trace_maglev_range_analysis.value();
         (*this).SAVED_trace_maglev_kna = (*v8_flags.p()).trace_maglev_kna.value();
@@ -116,6 +147,8 @@ impl SaveFlags {
         (*this).SAVED_max_maglev_inlined_bytecode_size_small_with_heapnum_in_out =
             (*v8_flags.p()).max_maglev_inlined_bytecode_size_small_with_heapnum_in_out.value();
         (*this).SAVED_min_maglev_inlining_frequency = (*v8_flags.p()).min_maglev_inlining_frequency.value();
+        // This is just to avoid some corner cases, especially since we allow
+        // recursive inlining.
         (*this).SAVED_max_turbolev_inline_depth = (*v8_flags.p()).max_turbolev_inline_depth.value();
         (*this).SAVED_maglev_reuse_stack_slots = (*v8_flags.p()).maglev_reuse_stack_slots.value();
         (*this).SAVED_maglev_untagged_phis = (*v8_flags.p()).maglev_untagged_phis.value();
@@ -157,6 +190,7 @@ impl SaveFlags {
         (*this).SAVED_trace_maglev_regalloc = (*v8_flags.p()).trace_maglev_regalloc.value();
         (*this).SAVED_maglev_stats = (*v8_flags.p()).maglev_stats.value();
         (*this).SAVED_maglev_stats_nvp = (*v8_flags.p()).maglev_stats_nvp.value();
+        // TODO(v8:7700): Remove once stable.
         (*this).SAVED_maglev_function_context_specialization =
             (*v8_flags.p()).maglev_function_context_specialization.value();
         (*this).SAVED_additive_safe_int_feedback = (*v8_flags.p()).additive_safe_int_feedback.value();
@@ -165,12 +199,15 @@ impl SaveFlags {
             (*v8_flags.p()).enable_enumerated_keyed_access_bytecode.value();
         (*this).SAVED_script_context_cells = (*v8_flags.p()).script_context_cells.value();
         (*this).SAVED_function_context_cells = (*v8_flags.p()).function_context_cells.value();
+        // JS3/UniPoker improves with size >= 2 and SP3/Charts-observable-plot
+        // regresses with size > 3. Be careful when changing this.
         (*this).SAVED_function_context_cells_max_size = (*v8_flags.p()).function_context_cells_max_size.value();
         (*this).SAVED_empty_context_extension_dep = (*v8_flags.p()).empty_context_extension_dep.value();
         (*this).SAVED_json_stringify_fast_path = (*v8_flags.p()).json_stringify_fast_path.value();
         (*this).SAVED_json_parse_max_heuristically_internalized_strings =
             (*v8_flags.p()).json_parse_max_heuristically_internalized_strings.value();
         (*this).SAVED_trace_json_parse_internalization = (*v8_flags.p()).trace_json_parse_internalization.value();
+        // TODO(jgruber): Remove this flag.
         (*this).SAVED_cache_property_key_string_adds = (*v8_flags.p()).cache_property_key_string_adds.value();
         (*this).SAVED_smi_string_cache_size = (*v8_flags.p()).smi_string_cache_size.value();
         (*this).SAVED_double_string_cache_size = (*v8_flags.p()).double_string_cache_size.value();
@@ -180,12 +217,15 @@ impl SaveFlags {
         (*this).SAVED_inline_date_accessors = (*v8_flags.p()).inline_date_accessors.value();
         (*this).SAVED_extensible_ro_snapshot = (*v8_flags.p()).extensible_ro_snapshot.value();
         (*this).SAVED_max_opt = (*v8_flags.p()).max_opt.value();
+        // Flags to override efficiency and battery saver mode settings for debugging
+        // and testing.
         (*this).SAVED_efficiency_mode = (*v8_flags.p()).efficiency_mode.value();
         (*this).SAVED_battery_saver_mode = (*v8_flags.p()).battery_saver_mode.value();
         (*this).SAVED_memory_saver_mode = (*v8_flags.p()).memory_saver_mode.value();
         (*this).SAVED_efficiency_mode_disable_turbofan = (*v8_flags.p()).efficiency_mode_disable_turbofan.value();
         (*this).SAVED_efficiency_mode_delay_turbofan_multiply =
             (*v8_flags.p()).efficiency_mode_delay_turbofan_multiply.value();
+        // Flag to select wasm trace mark type
         (*this).SAVED_wasm_trace_native = (*v8_flags.p()).wasm_trace_native.value();
         (*this).SAVED_jitless = (*v8_flags.p()).jitless.value();
         (*this).SAVED_disable_optimizing_compilers = (*v8_flags.p()).disable_optimizing_compilers.value();
@@ -193,9 +233,11 @@ impl SaveFlags {
         (*this).SAVED_force_memory_protection_keys = (*v8_flags.p()).force_memory_protection_keys.value();
         (*this).SAVED_assert_types = (*v8_flags.p()).assert_types.value();
         (*this).SAVED_turboshaft_assert_types = (*v8_flags.p()).turboshaft_assert_types.value();
+        // Enable verification of SimplifiedLowering in debug builds.
         (*this).SAVED_verify_simplified_lowering = (*v8_flags.p()).verify_simplified_lowering.value();
         (*this).SAVED_trace_compilation_dependencies = (*v8_flags.p()).trace_compilation_dependencies.value();
         (*this).SAVED_unmap_holes = (*v8_flags.p()).unmap_holes.value();
+        // Flags for experimental implementation features.
         (*this).SAVED_page_promotion = (*v8_flags.p()).page_promotion.value();
         (*this).SAVED_page_promotion_on_evacuation_failure =
             (*v8_flags.p()).page_promotion_on_evacuation_failure.value();
@@ -213,7 +255,9 @@ impl SaveFlags {
         (*this).SAVED_high_end_android = (*v8_flags.p()).high_end_android.value();
         (*this).SAVED_high_end_android_physical_memory_threshold =
             (*v8_flags.p()).high_end_android_physical_memory_threshold.value();
+        // Flags for data representation optimizations
         (*this).SAVED_unbox_double_arrays = (*v8_flags.p()).unbox_double_arrays.value();
+        // Tiering: Sparkplug / feedback vector allocation.
         (*this).SAVED_invocation_count_for_feedback_allocation =
             (*v8_flags.p()).invocation_count_for_feedback_allocation.value();
         (*this).SAVED_invocation_count_for_maglev = (*v8_flags.p()).invocation_count_for_maglev.value();
@@ -222,6 +266,7 @@ impl SaveFlags {
         (*this).SAVED_osr_from_maglev_interrupt_scale_factor =
             (*v8_flags.p()).osr_from_maglev_interrupt_scale_factor.value();
         (*this).SAVED_always_osr_from_maglev = (*v8_flags.p()).always_osr_from_maglev.value();
+        // Tiering: Turbofan.
         (*this).SAVED_invocation_count_for_turbofan = (*v8_flags.p()).invocation_count_for_turbofan.value();
         (*this).SAVED_invocation_count_for_osr = (*v8_flags.p()).invocation_count_for_osr.value();
         (*this).SAVED_invocation_count_for_osr_factor_while_tiering_in_progress =
@@ -230,11 +275,28 @@ impl SaveFlags {
         (*this).SAVED_minimum_invocations_after_ic_update = (*v8_flags.p()).minimum_invocations_after_ic_update.value();
         (*this).SAVED_minimum_invocations_before_optimization =
             (*v8_flags.p()).minimum_invocations_before_optimization.value();
+        // Tiering: JIT fuzzing.
+        //
+        // When --jit-fuzzing is enabled, various tiering related thresholds are
+        // lowered so that the different JIT tiers are reached roughly within a few
+        // dozen executions of the code instead of a few hundred or thousand. As a rule
+        // of thumb, aiming for things to happen 5x to 10x sooner in this mode than
+        // they otherwise would is probably not unreasonable.
+        //
+        // WARNING: Avoid adding implications to this flag unless they always make
+        // sense. Unnecessary implications reduce default configuration coverage and
+        // limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+        // instead.
         (*this).SAVED_jit_fuzzing = (*v8_flags.p()).jit_fuzzing.value();
         (*this).SAVED_use_std_math_pow = (*v8_flags.p()).use_std_math_pow.value();
+        // Flags for inline caching and feedback vectors.
         (*this).SAVED_use_ic = (*v8_flags.p()).use_ic.value();
+        // Note: when fuzzing, it's typically desired to disable it as that allows
+        // reaching higher JIT tiers faster (although a hard implication isn't used, to
+        // avoid having production path untested).
         (*this).SAVED_lazy_feedback_allocation = (*v8_flags.p()).lazy_feedback_allocation.value();
         (*this).SAVED_stress_ic = (*v8_flags.p()).stress_ic.value();
+        // Flags for Ignition.
         (*this).SAVED_ignition_elide_noneffectful_bytecodes =
             (*v8_flags.p()).ignition_elide_noneffectful_bytecodes.value();
         (*this).SAVED_ignition_reo = (*v8_flags.p()).ignition_reo.value();
@@ -245,7 +307,17 @@ impl SaveFlags {
         (*this).SAVED_ignition_elide_redundant_tdz_checks = (*v8_flags.p()).ignition_elide_redundant_tdz_checks.value();
         (*this).SAVED_print_bytecode = (*v8_flags.p()).print_bytecode.value();
         (*this).SAVED_enable_lazy_source_positions = (*v8_flags.p()).enable_lazy_source_positions.value();
+        // Note: when fuzzing, it's typically desired to enable it (except for sandbox
+        // fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+        // violations).
         (*this).SAVED_stress_lazy_source_positions = (*v8_flags.p()).stress_lazy_source_positions.value();
+        // Compile functions twice and ensure that the generated bytecode is the same.
+        // This can help find bugs such as crbug.com/1394403 as it avoids the need for
+        // bytecode aging to kick in to trigger the recomplication.
+        //
+        // Note: when fuzzing, it's typically desired to enable it (except for sandbox
+        // fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+        // violations).
         (*this).SAVED_stress_lazy = (*v8_flags.p()).stress_lazy.value();
         (*this).SAVED_print_bytecode_filter = (*v8_flags.p()).print_bytecode_filter.value();
         (*this).SAVED_omit_default_ctors = (*v8_flags.p()).omit_default_ctors.value();
@@ -253,8 +325,13 @@ impl SaveFlags {
         (*this).SAVED_trace_track_allocation_sites = (*v8_flags.p()).trace_track_allocation_sites.value();
         (*this).SAVED_trace_migration = (*v8_flags.p()).trace_migration.value();
         (*this).SAVED_trace_generalization = (*v8_flags.p()).trace_generalization.value();
+        // Flags for Sparkplug
+
         (*this).SAVED_sparkplug = (*v8_flags.p()).sparkplug.value();
         (*this).SAVED_always_sparkplug = (*v8_flags.p()).always_sparkplug.value();
+        // Note: when fuzzing, it's typically desired to disable it as that allows
+        // reaching higher JIT tiers faster (although a hard implication isn't used, to
+        // avoid having production path untested).
         (*this).SAVED_baseline_batch_compilation = (*v8_flags.p()).baseline_batch_compilation.value();
         (*this).SAVED_concurrent_sparkplug = (*v8_flags.p()).concurrent_sparkplug.value();
         (*this).SAVED_concurrent_sparkplug_max_threads = (*v8_flags.p()).concurrent_sparkplug_max_threads.value();
@@ -266,10 +343,12 @@ impl SaveFlags {
             (*v8_flags.p()).baseline_batch_compilation_threshold.value();
         (*this).SAVED_trace_baseline = (*v8_flags.p()).trace_baseline.value();
         (*this).SAVED_trace_baseline_batch_compilation = (*v8_flags.p()).trace_baseline_batch_compilation.value();
+        // Internalize into a shared string table in the shared isolate
         (*this).SAVED_shared_strings = (*v8_flags.p()).shared_strings.value();
         (*this).SAVED_initial_shared_heap_size = (*v8_flags.p()).initial_shared_heap_size.value();
         (*this).SAVED_max_shared_heap_size = (*v8_flags.p()).max_shared_heap_size.value();
         (*this).SAVED_concurrent_builtin_generation = (*v8_flags.p()).concurrent_builtin_generation.value();
+        // Flags for concurrent recompilation.
         (*this).SAVED_concurrent_recompilation = (*v8_flags.p()).concurrent_recompilation.value();
         (*this).SAVED_trace_concurrent_recompilation = (*v8_flags.p()).trace_concurrent_recompilation.value();
         (*this).SAVED_concurrent_recompilation_queue_length =
@@ -286,10 +365,13 @@ impl SaveFlags {
         (*this).SAVED_max_serializer_nesting = (*v8_flags.p()).max_serializer_nesting.value();
         (*this).SAVED_trace_heap_broker_verbose = (*v8_flags.p()).trace_heap_broker_verbose.value();
         (*this).SAVED_trace_heap_broker = (*v8_flags.p()).trace_heap_broker.value();
+        // Flags for stress-testing the compiler.
         (*this).SAVED_stress_runs = (*v8_flags.p()).stress_runs.value();
         (*this).SAVED_deopt_every_n_times = (*v8_flags.p()).deopt_every_n_times.value();
         (*this).SAVED_print_deopt_stress = (*v8_flags.p()).print_deopt_stress.value();
         (*this).SAVED_disable_loop_stack_checks = (*v8_flags.p()).disable_loop_stack_checks.value();
+        // Flags for TurboFan.
+
         (*this).SAVED_turbofan = (*v8_flags.p()).turbofan.value();
         (*this).SAVED_turbo_wasm_address_reassociation = (*v8_flags.p()).turbo_wasm_address_reassociation.value();
         (*this).SAVED_concurrent_turbo_tracing = (*v8_flags.p()).concurrent_turbo_tracing.value();
@@ -308,6 +390,11 @@ impl SaveFlags {
         (*this).SAVED_trace_turbo_reduction = (*v8_flags.p()).trace_turbo_reduction.value();
         (*this).SAVED_trace_turbo_bailouts = (*v8_flags.p()).trace_turbo_bailouts.value();
         (*this).SAVED_trace_turbo_stack_accesses = (*v8_flags.p()).trace_turbo_stack_accesses.value();
+        // When fuzzing and concurrent compilation is enabled, disable Turbofan
+        // tracing flags since reading/printing heap state is not thread-safe and
+        // leads to false positives on TSAN bots.
+        // TODO(chromium:1205289): Teach relevant fuzzers to not pass TF tracing
+        // flags instead, and remove this section.
         (*this).SAVED_fuzzing_and_concurrent_recompilation =
             (*v8_flags.p()).fuzzing_and_concurrent_recompilation.value();
         (*this).SAVED_turbo_verify = (*v8_flags.p()).turbo_verify.value();
@@ -322,6 +409,14 @@ impl SaveFlags {
         (*this).SAVED_forin_enumerator_holder = (*v8_flags.p()).forin_enumerator_holder.value();
         (*this).SAVED_turbo_elide_frames = (*v8_flags.p()).turbo_elide_frames.value();
         (*this).SAVED_max_inlined_bytecode_size = (*v8_flags.p()).max_inlined_bytecode_size.value();
+        // {max_inlined_bytecode_size_cumulative} and
+        // {max_inlined_bytecode_size_absolute} are the inlining limits for the regular
+        // case. By being not too high, we ensure that Turbofan compilation doesn't take
+        // too long.
+        // Still, inlining very small functions is usually very beneficial (removes call
+        // overhead, enable better load elimination and escape analysis, removes heap
+        // number allocations...), so small functions usually ignore the limits above
+        // and use {max_inlined_bytecode_size_small_total} instead.
         (*this).SAVED_max_inlined_bytecode_size_cumulative =
             (*v8_flags.p()).max_inlined_bytecode_size_cumulative.value();
         (*this).SAVED_max_inlined_bytecode_size_absolute = (*v8_flags.p()).max_inlined_bytecode_size_absolute.value();
@@ -339,6 +434,9 @@ impl SaveFlags {
         (*this).SAVED_turbo_inline_array_builtins = (*v8_flags.p()).turbo_inline_array_builtins.value();
         (*this).SAVED_use_osr = (*v8_flags.p()).use_osr.value();
         (*this).SAVED_maglev_osr = (*v8_flags.p()).maglev_osr.value();
+        // Threshold to determine if a function is eager or non-eager inlined. Separate
+        // cumulative budgets (small vs. large) still apply regardless of the inlining
+        // type.
         (*this).SAVED_max_maglev_eager_inlined_bytecode_size =
             (*v8_flags.p()).max_maglev_eager_inlined_bytecode_size.value();
         (*this).SAVED_max_turbolev_eager_inlined_bytecode_size =
@@ -417,9 +515,19 @@ impl SaveFlags {
             (*v8_flags.p()).invocation_count_for_early_optimization.value();
         (*this).SAVED_invocation_count_for_maglev_with_delay =
             (*v8_flags.p()).invocation_count_for_maglev_with_delay.value();
+        // Favor memory over execution speed.
         (*this).SAVED_optimize_for_size = (*v8_flags.p()).optimize_for_size.value();
         (*this).SAVED_reopt_after_lazy_deopts = (*v8_flags.p()).reopt_after_lazy_deopts.value();
+        // This verification doesn't work for debugger tests which set breakpoints
+        // into builtin functions and thus make certain core JS builtins look like
+        // they are not used.
         (*this).SAVED_verify_get_js_builtin_state = (*v8_flags.p()).verify_get_js_builtin_state.value();
+        // Declare command-line flags for V8 features.
+
+        // This flag implies experimental features for our fuzzers without needing to
+        // stage them yet. Once sufficiently stable, they should be moved to
+        // --future, --wasm-staging or a similar flag that indicates its readiness
+        // for staging.
         (*this).SAVED_experimental_fuzzing = (*v8_flags.p()).experimental_fuzzing.value();
         (*this).SAVED_future = (*v8_flags.p()).future.value();
         (*this).SAVED_harmony = (*v8_flags.p()).harmony.value();
@@ -465,6 +573,8 @@ impl SaveFlags {
         (*this).SAVED_sparkplug_plus = (*v8_flags.p()).sparkplug_plus.value();
         (*this).SAVED_homomorphic_ic = (*v8_flags.p()).homomorphic_ic.value();
         (*this).SAVED_code_cache_source_hash_sha256 = (*v8_flags.p()).code_cache_source_hash_sha256.value();
+        // Non-feature flags for WebAssembly.
+
         (*this).SAVED_wasm_generic_wrapper = (*v8_flags.p()).wasm_generic_wrapper.value();
         (*this).SAVED_wasm_unsafe_fast_api_wrapper = (*v8_flags.p()).wasm_unsafe_fast_api_wrapper.value();
         (*this).SAVED_wasm_num_compilation_tasks = (*v8_flags.p()).wasm_num_compilation_tasks.value();
@@ -472,6 +582,7 @@ impl SaveFlags {
         (*this).SAVED_print_wasm_offheap_memory_size = (*v8_flags.p()).print_wasm_offheap_memory_size.value();
         (*this).SAVED_wasm_test_streaming = (*v8_flags.p()).wasm_test_streaming.value();
         (*this).SAVED_wasm_native_module_cache = (*v8_flags.p()).wasm_native_module_cache.value();
+        // The actual value used at runtime is clamped to kV8MaxWasmMemory{32,64}Pages.
         (*this).SAVED_wasm_max_mem_pages = (*v8_flags.p()).wasm_max_mem_pages.value();
         (*this).SAVED_wasm_max_table_size = (*v8_flags.p()).wasm_max_table_size.value();
         (*this).SAVED_wasm_max_committed_code_mb = (*v8_flags.p()).wasm_max_committed_code_mb.value();
@@ -483,6 +594,9 @@ impl SaveFlags {
         (*this).SAVED_wasm_wrapper_tiering_budget = (*v8_flags.p()).wasm_wrapper_tiering_budget.value();
         (*this).SAVED_max_wasm_functions = (*v8_flags.p()).max_wasm_functions.value();
         (*this).SAVED_wasm_caching_threshold = (*v8_flags.p()).wasm_caching_threshold.value();
+        // Note: wasm_caching_hard_threshold should always be larger than
+        // wasm_caching_threshold. If wasm_caching_timeout_ms is 0, the hard threshold
+        // will be ignored.
         (*this).SAVED_wasm_caching_hard_threshold = (*v8_flags.p()).wasm_caching_hard_threshold.value();
         (*this).SAVED_wasm_caching_timeout_ms = (*v8_flags.p()).wasm_caching_timeout_ms.value();
         (*this).SAVED_trace_wasm_compilation_times = (*v8_flags.p()).trace_wasm_compilation_times.value();
@@ -495,6 +609,9 @@ impl SaveFlags {
         (*this).SAVED_liftoff_only = (*v8_flags.p()).liftoff_only.value();
         (*this).SAVED_trace_wasm_memory = (*v8_flags.p()).trace_wasm_memory.value();
         (*this).SAVED_trace_wasm_globals = (*v8_flags.p()).trace_wasm_globals.value();
+        // Fuzzers use {wasm_tier_mask_for_testing} and {wasm_debug_mask_for_testing}
+        // together with {liftoff} and {no_wasm_tier_up} to force some functions to be
+        // compiled with TurboFan or for debug.
         (*this).SAVED_wasm_tier_mask_for_testing = (*v8_flags.p()).wasm_tier_mask_for_testing.value();
         (*this).SAVED_wasm_debug_mask_for_testing = (*v8_flags.p()).wasm_debug_mask_for_testing.value();
         (*this).SAVED_wasm_pgo_to_file = (*v8_flags.p()).wasm_pgo_to_file.value();
@@ -503,17 +620,27 @@ impl SaveFlags {
         (*this).SAVED_wasm_fast_api = (*v8_flags.p()).wasm_fast_api.value();
         (*this).SAVED_wasm_assert_types = (*v8_flags.p()).wasm_assert_types.value();
         (*this).SAVED_wasm_deopt = (*v8_flags.p()).wasm_deopt.value();
+        // Note that this limit doesn't guarantee an upper bound, as e.g. with multiple
+        // frames of the same function on the stack, many more deopts can happen.
         (*this).SAVED_wasm_deopts_per_function_limit = (*v8_flags.p()).wasm_deopts_per_function_limit.value();
+        // Unsafe additions to the GC proposal for performance experiments.
         (*this).SAVED_wasm_assume_ref_cast_succeeds = (*v8_flags.p()).wasm_assume_ref_cast_succeeds.value();
         (*this).SAVED_wasm_ref_cast_nop = (*v8_flags.p()).wasm_ref_cast_nop.value();
         (*this).SAVED_wasm_skip_null_checks = (*v8_flags.p()).wasm_skip_null_checks.value();
         (*this).SAVED_wasm_skip_bounds_checks = (*v8_flags.p()).wasm_skip_bounds_checks.value();
+        // Experimental variants of the Custom Descriptors prototype implementation.
         (*this).SAVED_wasm_js_interop = (*v8_flags.p()).wasm_js_interop.value();
         (*this).SAVED_wasm_custom_descriptors_permitted = (*v8_flags.p()).wasm_custom_descriptors_permitted.value();
         (*this).SAVED_wasm_merged_descriptors = (*v8_flags.p()).wasm_merged_descriptors.value();
         (*this).SAVED_wasm_bounds_checks = (*v8_flags.p()).wasm_bounds_checks.value();
         (*this).SAVED_wasm_stack_checks = (*v8_flags.p()).wasm_stack_checks.value();
         (*this).SAVED_wasm_enforce_bounds_checks = (*v8_flags.p()).wasm_enforce_bounds_checks.value();
+        // The Arm architecture does not specify the results in memory of
+        // partially-in-bound writes, which does not align with the wasm spec. This
+        // affects when trap handlers can be used for OOB detection; however, Mac
+        // systems with Apple silicon currently do provide trapping behaviour for
+        // partially-out-of-bound writes, so we assume we can rely on that on MacOS,
+        // since doing so provides better performance for writes.
         (*this).SAVED_wasm_partial_oob_writes_are_noops = (*v8_flags.p()).wasm_partial_oob_writes_are_noops.value();
         (*this).SAVED_wasm_math_intrinsics = (*v8_flags.p()).wasm_math_intrinsics.value();
         (*this).SAVED_wasm_inlining = (*v8_flags.p()).wasm_inlining.value();
@@ -549,6 +676,8 @@ impl SaveFlags {
         (*this).SAVED_wasm_disassembly_max_mb = (*v8_flags.p()).wasm_disassembly_max_mb.value();
         (*this).SAVED_wasm_capi_thread_pool_size = (*v8_flags.p()).wasm_capi_thread_pool_size.value();
         (*this).SAVED_trace_wasm = (*v8_flags.p()).trace_wasm.value();
+        // Flags for WASM SIMD256 revectorize
+
         (*this).SAVED_trace_wasm_revectorize = (*v8_flags.p()).trace_wasm_revectorize.value();
         (*this).SAVED_wasm_memory64_trap_handling = (*v8_flags.p()).wasm_memory64_trap_handling.value();
         (*this).SAVED_wasm_jitless_if_available_for_testing =
@@ -560,6 +689,7 @@ impl SaveFlags {
         (*this).SAVED_trace_wasm_generate_compilation_hints =
             (*v8_flags.p()).trace_wasm_generate_compilation_hints.value();
         (*this).SAVED_stress_sampling_allocation_profiler = (*v8_flags.p()).stress_sampling_allocation_profiler.value();
+        // Garbage collections flags.
         (*this).SAVED_lazy_new_space_shrinking = (*v8_flags.p()).lazy_new_space_shrinking.value();
         (*this).SAVED_min_semi_space_size = (*v8_flags.p()).min_semi_space_size.value();
         (*this).SAVED_max_semi_space_size = (*v8_flags.p()).max_semi_space_size.value();
@@ -570,6 +700,10 @@ impl SaveFlags {
         (*this).SAVED_initial_old_space_size = (*v8_flags.p()).initial_old_space_size.value();
         (*this).SAVED_preconfigured_old_space_size = (*v8_flags.p()).preconfigured_old_space_size.value();
         (*this).SAVED_gc_global = (*v8_flags.p()).gc_global.value();
+        // TODO(12950): The next three flags only have an effect if
+        // V8_ENABLE_ALLOCATION_TIMEOUT is set, so we should only define them in that
+        // config. That currently breaks Node's parallel/test-domain-error-types test
+        // though.
         (*this).SAVED_random_gc_interval = (*v8_flags.p()).random_gc_interval.value();
         (*this).SAVED_gc_interval = (*v8_flags.p()).gc_interval.value();
         (*this).SAVED_cppgc_random_gc_interval = (*v8_flags.p()).cppgc_random_gc_interval.value();
@@ -622,6 +756,8 @@ impl SaveFlags {
         (*this).SAVED_detect_ineffective_gcs_near_heap_limit =
             (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit.value();
         (*this).SAVED_enforce_global_heap_limit = (*v8_flags.p()).enforce_global_heap_limit.value();
+        // Since the maximum v8_limit is 4Gb, this aligns with
+        // ArrayBuffer::kMaxByteLength.
         (*this).SAVED_maximum_global_heap_limit_factor = (*v8_flags.p()).maximum_global_heap_limit_factor.value();
         (*this).SAVED_ineffective_gc_size_threshold = (*v8_flags.p()).ineffective_gc_size_threshold.value();
         (*this).SAVED_ineffective_gc_mutator_utilization_threshold =
@@ -718,6 +854,8 @@ impl SaveFlags {
         (*this).SAVED_clear_free_memory = (*v8_flags.p()).clear_free_memory.value();
         (*this).SAVED_idle_gc_on_context_disposal = (*v8_flags.p()).idle_gc_on_context_disposal.value();
         (*this).SAVED_trace_context_disposal = (*v8_flags.p()).trace_context_disposal.value();
+        // v8::CppHeap flags that allow fine-grained control of how C++ memory is
+        // reclaimed in the garbage collector.
         (*this).SAVED_cppheap_incremental_marking = (*v8_flags.p()).cppheap_incremental_marking.value();
         (*this).SAVED_cppheap_concurrent_marking = (*v8_flags.p()).cppheap_concurrent_marking.value();
         (*this).SAVED_memory_balancer = (*v8_flags.p()).memory_balancer.value();
@@ -745,20 +883,25 @@ impl SaveFlags {
         (*this).SAVED_sim_arm64_optional_features = (*v8_flags.p()).sim_arm64_optional_features.value();
         (*this).SAVED_sim_arm64_tbi = (*v8_flags.p()).sim_arm64_tbi.value();
         (*this).SAVED_intel_jcc_erratum_mitigation = (*v8_flags.p()).intel_jcc_erratum_mitigation.value();
+        // Controlling source positions for Torque/CSA code.
         (*this).SAVED_enable_source_at_csa_bind = (*v8_flags.p()).enable_source_at_csa_bind.value();
+        // Deprecated ARM flags (replaced by arm_arch).
         (*this).SAVED_enable_armv7 = (*v8_flags.p()).enable_armv7.value();
         (*this).SAVED_enable_vfp3 = (*v8_flags.p()).enable_vfp3.value();
         (*this).SAVED_enable_32dregs = (*v8_flags.p()).enable_32dregs.value();
         (*this).SAVED_enable_neon = (*v8_flags.p()).enable_neon.value();
         (*this).SAVED_enable_sudiv = (*v8_flags.p()).enable_sudiv.value();
         (*this).SAVED_enable_armv8 = (*v8_flags.p()).enable_armv8.value();
+        // regexp-macro-assembler-*.cc
         (*this).SAVED_enable_regexp_unaligned_accesses = (*v8_flags.p()).enable_regexp_unaligned_accesses.value();
+        // api.cc
         (*this).SAVED_script_streaming = (*v8_flags.p()).script_streaming.value();
         (*this).SAVED_stress_background_compile = (*v8_flags.p()).stress_background_compile.value();
         (*this).SAVED_concurrent_cache_deserialization = (*v8_flags.p()).concurrent_cache_deserialization.value();
         (*this).SAVED_merge_background_deserialized_script_with_compilation_cache =
             (*v8_flags.p()).merge_background_deserialized_script_with_compilation_cache.value();
         (*this).SAVED_verify_code_merge = (*v8_flags.p()).verify_code_merge.value();
+        // bootstrapper.cc
         (*this).SAVED_expose_gc = (*v8_flags.p()).expose_gc.value();
         (*this).SAVED_expose_gc_as = (*v8_flags.p()).expose_gc_as.value();
         (*this).SAVED_expose_externalize_string = (*v8_flags.p()).expose_externalize_string.value();
@@ -773,6 +916,7 @@ impl SaveFlags {
         (*this).SAVED_expose_cputracemark_as = (*v8_flags.p()).expose_cputracemark_as.value();
         (*this).SAVED_experimental_report_exceptions_from_callbacks =
             (*v8_flags.p()).experimental_report_exceptions_from_callbacks.value();
+        // builtins.cc
         (*this).SAVED_allow_unsafe_function_constructor = (*v8_flags.p()).allow_unsafe_function_constructor.value();
         (*this).SAVED_force_slow_path = (*v8_flags.p()).force_slow_path.value();
         (*this).SAVED_test_small_max_function_context_stub_size =
@@ -780,10 +924,15 @@ impl SaveFlags {
         (*this).SAVED_fast_api_indexof = (*v8_flags.p()).fast_api_indexof.value();
         (*this).SAVED_fast_api_iterable_to_list = (*v8_flags.p()).fast_api_iterable_to_list.value();
         (*this).SAVED_inline_new = (*v8_flags.p()).inline_new.value();
+        // bytecode-generator.cc
         (*this).SAVED_switch_table_spread_threshold = (*v8_flags.p()).switch_table_spread_threshold.value();
         (*this).SAVED_switch_table_min_cases = (*v8_flags.p()).switch_table_min_cases.value();
+        // Note that enabling this stress mode might result in a failure to compile
+        // even a top-level code.
         (*this).SAVED_stress_lazy_compilation = (*v8_flags.p()).stress_lazy_compilation.value();
+        // codegen-ia32.cc / codegen-arm.cc
         (*this).SAVED_trace = (*v8_flags.p()).trace.value();
+        // codegen.cc
         (*this).SAVED_lazy = (*v8_flags.p()).lazy.value();
         (*this).SAVED_lazy_eval = (*v8_flags.p()).lazy_eval.value();
         (*this).SAVED_lazy_streaming = (*v8_flags.p()).lazy_streaming.value();
@@ -799,27 +948,47 @@ impl SaveFlags {
         (*this).SAVED_trace_file_names = (*v8_flags.p()).trace_file_names.value();
         (*this).SAVED_always_osr = (*v8_flags.p()).always_osr.value();
         (*this).SAVED_trace_serializer = (*v8_flags.p()).trace_serializer.value();
+        // Dumpling flags end.
+        // compilation-cache.cc
         (*this).SAVED_compilation_cache = (*v8_flags.p()).compilation_cache.value();
         (*this).SAVED_cache_prototype_transitions = (*v8_flags.p()).cache_prototype_transitions.value();
+        // lazy-compile-dispatcher.cc
         (*this).SAVED_lazy_compile_dispatcher = (*v8_flags.p()).lazy_compile_dispatcher.value();
         (*this).SAVED_lazy_compile_dispatcher_max_threads = (*v8_flags.p()).lazy_compile_dispatcher_max_threads.value();
         (*this).SAVED_trace_compiler_dispatcher = (*v8_flags.p()).trace_compiler_dispatcher.value();
         (*this).SAVED_parallel_compile_tasks_for_eager_toplevel =
             (*v8_flags.p()).parallel_compile_tasks_for_eager_toplevel.value();
         (*this).SAVED_parallel_compile_tasks_for_lazy = (*v8_flags.p()).parallel_compile_tasks_for_lazy.value();
+        // cpu-profiler.cc
         (*this).SAVED_cpu_profiler_sampling_interval = (*v8_flags.p()).cpu_profiler_sampling_interval.value();
+        // debugger
         (*this).SAVED_simulator_debugger = (*v8_flags.p()).simulator_debugger.value();
         (*this).SAVED_trace_side_effect_free_debug_evaluate =
             (*v8_flags.p()).trace_side_effect_free_debug_evaluate.value();
         (*this).SAVED_hard_abort = (*v8_flags.p()).hard_abort.value();
+        // disassembler
         (*this).SAVED_log_colour = (*v8_flags.p()).log_colour.value();
+        // inspector
         (*this).SAVED_expose_inspector_scripts = (*v8_flags.p()).expose_inspector_scripts.value();
+        // execution.cc
+        //
+        // Note: the value of this flag may not match what is actually available. In
+        // particular, on MacOS, so-called "secondary threads" only get 512kB by
+        // default - and this is smaller than V8_DEFAULT_STACK_SIZE_KB. See e.g.
+        // Blink's V8Initializer::InitializeWorker function for a place where custom
+        // thread stack sizes are configured.
+        //
+        // In other words, be careful about using this process-wide flag.
         (*this).SAVED_stack_size = (*v8_flags.p()).stack_size.value();
+        // frames.cc
         (*this).SAVED_max_stack_trace_source_length = (*v8_flags.p()).max_stack_trace_source_length.value();
+        // execution.cc, messages.cc
         (*this).SAVED_clear_exceptions_on_js_entry = (*v8_flags.p()).clear_exceptions_on_js_entry.value();
         (*this).SAVED_use_original_message_for_stack_trace =
             (*v8_flags.p()).use_original_message_for_stack_trace.value();
+        // counters.cc
         (*this).SAVED_histogram_interval = (*v8_flags.p()).histogram_interval.value();
+        // heap-snapshot-generator.cc
         (*this).SAVED_heap_profiler_trace_objects = (*v8_flags.p()).heap_profiler_trace_objects.value();
         (*this).SAVED_heap_profiler_use_embedder_graph = (*v8_flags.p()).heap_profiler_use_embedder_graph.value();
         (*this).SAVED_heap_snapshot_on_oom = (*v8_flags.p()).heap_snapshot_on_oom.value();
@@ -827,24 +996,30 @@ impl SaveFlags {
         (*this).SAVED_heap_snapshot_on_gc = (*v8_flags.p()).heap_snapshot_on_gc.value();
         (*this).SAVED_heap_snapshot_string_limit = (*v8_flags.p()).heap_snapshot_string_limit.value();
         (*this).SAVED_profile_heap_snapshot = (*v8_flags.p()).profile_heap_snapshot.value();
+        // sampling-heap-profiler.cc
         (*this).SAVED_sampling_heap_profiler_suppress_randomness =
             (*v8_flags.p()).sampling_heap_profiler_suppress_randomness.value();
+        // ic.cc
         (*this).SAVED_log_ic = (*v8_flags.p()).log_ic.value();
         (*this).SAVED_max_valid_polymorphic_map_count = (*v8_flags.p()).max_valid_polymorphic_map_count.value();
         (*this).SAVED_clone_object_sidestep_transitions = (*v8_flags.p()).clone_object_sidestep_transitions.value();
+        // map-inl.h
         (*this).SAVED_fast_properties_soft_limit = (*v8_flags.p()).fast_properties_soft_limit.value();
         (*this).SAVED_native_code_counters = (*v8_flags.p()).native_code_counters.value();
         (*this).SAVED_super_ic = (*v8_flags.p()).super_ic.value();
         (*this).SAVED_mega_dom_ic = (*v8_flags.p()).mega_dom_ic.value();
         (*this).SAVED_homomorphic_ic_count = (*v8_flags.p()).homomorphic_ic_count.value();
+        // objects.cc
         (*this).SAVED_trace_prototype_users = (*v8_flags.p()).trace_prototype_users.value();
         (*this).SAVED_trace_for_in_enumerate = (*v8_flags.p()).trace_for_in_enumerate.value();
         (*this).SAVED_log_maps = (*v8_flags.p()).log_maps.value();
         (*this).SAVED_log_maps_details = (*v8_flags.p()).log_maps_details.value();
+        // parser.cc
         (*this).SAVED_allow_natives_syntax = (*v8_flags.p()).allow_natives_syntax.value();
         (*this).SAVED_allow_natives_for_differential_fuzzing =
             (*v8_flags.p()).allow_natives_for_differential_fuzzing.value();
         (*this).SAVED_parse_only = (*v8_flags.p()).parse_only.value();
+        // isolate.cc
         (*this).SAVED_async_stack_traces = (*v8_flags.p()).async_stack_traces.value();
         (*this).SAVED_stack_trace_on_illegal = (*v8_flags.p()).stack_trace_on_illegal.value();
         (*this).SAVED_abort_on_uncaught_exception = (*v8_flags.p()).abort_on_uncaught_exception.value();
@@ -861,26 +1036,43 @@ impl SaveFlags {
         (*this).SAVED_adjust_os_scheduling_parameters = (*v8_flags.p()).adjust_os_scheduling_parameters.value();
         (*this).SAVED_experimental_flush_embedded_blob_icache =
             (*v8_flags.p()).experimental_flush_embedded_blob_icache.value();
+        // Flags for short builtin calls feature
+
         (*this).SAVED_short_builtin_calls = (*v8_flags.p()).short_builtin_calls.value();
         (*this).SAVED_trace_code_range_allocation = (*v8_flags.p()).trace_code_range_allocation.value();
         (*this).SAVED_better_code_range_allocation = (*v8_flags.p()).better_code_range_allocation.value();
         (*this).SAVED_abort_on_far_code_range = (*v8_flags.p()).abort_on_far_code_range.value();
+        // runtime.cc
         (*this).SAVED_runtime_call_stats = (*v8_flags.p()).runtime_call_stats.value();
         (*this).SAVED_rcs = (*v8_flags.p()).rcs.value();
         (*this).SAVED_rcs_cpu_time = (*v8_flags.p()).rcs_cpu_time.value();
+        // snapshot-common.cc
         (*this).SAVED_verify_snapshot_checksum = (*v8_flags.p()).verify_snapshot_checksum.value();
         (*this).SAVED_profile_deserialization = (*v8_flags.p()).profile_deserialization.value();
         (*this).SAVED_trace_deserialization = (*v8_flags.p()).trace_deserialization.value();
         (*this).SAVED_serialization_statistics = (*v8_flags.p()).serialization_statistics.value();
+        // Regexp
         (*this).SAVED_regexp_optimization = (*v8_flags.p()).regexp_optimization.value();
         (*this).SAVED_regexp_atomic_loop = (*v8_flags.p()).regexp_atomic_loop.value();
         (*this).SAVED_regexp_unroll = (*v8_flags.p()).regexp_unroll.value();
         (*this).SAVED_regexp_masked_dispatch = (*v8_flags.p()).regexp_masked_dispatch.value();
         (*this).SAVED_regexp_quick_check = (*v8_flags.p()).regexp_quick_check.value();
         (*this).SAVED_regexp_interpret_all = (*v8_flags.p()).regexp_interpret_all.value();
+        // The regexp engine runs in one of three modes. The default is single-tier:
+        // compile directly to native code on first use, expressed as tier-up with a
+        // zero-tick threshold so that regexp_tier_up_ticks stays a usable knob. A
+        // nonzero tick count selects the two-tier pipeline (interpret, then compile);
+        // regexp_interpret_all never compiles to native code (and is implied by
+        // jitless).
+        //
+        // regexp_jit_all is an explicit alias for the single-tier default. Its
+        // implications are strong on purpose: layering a second, conflicting mode on
+        // top of it (e.g. --regexp-jit-all --regexp-interpret-all) is then a flag
+        // contradiction rather than silently resolving to one of them.
         (*this).SAVED_regexp_tier_up = (*v8_flags.p()).regexp_tier_up.value();
         (*this).SAVED_regexp_tier_up_ticks = (*v8_flags.p()).regexp_tier_up_ticks.value();
         (*this).SAVED_regexp_jit_all = (*v8_flags.p()).regexp_jit_all.value();
+        // clang-format on
         (*this).SAVED_regexp_peephole_optimization = (*v8_flags.p()).regexp_peephole_optimization.value();
         (*this).SAVED_regexp_results_cache = (*v8_flags.p()).regexp_results_cache.value();
         (*this).SAVED_regexp_assemble_from_bytecode = (*v8_flags.p()).regexp_assemble_from_bytecode.value();
@@ -899,16 +1091,22 @@ impl SaveFlags {
         (*this).SAVED_regexp_simd = (*v8_flags.p()).regexp_simd.value();
         (*this).SAVED_trace_read_only_promotion = (*v8_flags.p()).trace_read_only_promotion.value();
         (*this).SAVED_trace_read_only_promotion_verbose = (*v8_flags.p()).trace_read_only_promotion_verbose.value();
+        // Testing flags for flag-definitions-unittest.cc
         (*this).SAVED_testing_bool_flag = (*v8_flags.p()).testing_bool_flag.value();
         (*this).SAVED_testing_maybe_bool_flag = (*v8_flags.p()).testing_maybe_bool_flag.value();
         (*this).SAVED_testing_int_flag = (*v8_flags.p()).testing_int_flag.value();
         (*this).SAVED_testing_float_flag = (*v8_flags.p()).testing_float_flag.value();
         (*this).SAVED_testing_string_flag = (*v8_flags.p()).testing_string_flag.value();
         (*this).SAVED_testing_prng_seed = (*v8_flags.p()).testing_prng_seed.value();
+        // Testing flags for testing implicaton order in flag-definitions-unittest.cc
         (*this).SAVED_testing_bool_flag_A = (*v8_flags.p()).testing_bool_flag_A.value();
         (*this).SAVED_testing_bool_flag_B = (*v8_flags.p()).testing_bool_flag_B.value();
         (*this).SAVED_testing_bool_flag_C = (*v8_flags.p()).testing_bool_flag_C.value();
         (*this).SAVED_strict_termination_checks = (*v8_flags.p()).strict_termination_checks.value();
+        // WARNING: Avoid adding implications to this flag unless they always make
+        // sense. Unnecessary implications reduce default configuration coverage and
+        // limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+        // instead.
         (*this).SAVED_fuzzing = (*v8_flags.p()).fuzzing.value();
         (*this).SAVED_hole_fuzzing = (*v8_flags.p()).hole_fuzzing.value();
         (*this).SAVED_sandbox_testing = (*v8_flags.p()).sandbox_testing.value();
@@ -920,6 +1118,7 @@ impl SaveFlags {
         (*this).SAVED_verify_bytecode_full = (*v8_flags.p()).verify_bytecode_full.value();
         (*this).SAVED_sandbox_prohibit_insecure_mode = (*v8_flags.p()).sandbox_prohibit_insecure_mode.value();
         (*this).SAVED_freeze_flags_after_init = (*v8_flags.p()).freeze_flags_after_init.value();
+        // mksnapshot.cc
         (*this).SAVED_embedded_src = (*v8_flags.p()).embedded_src.value();
         (*this).SAVED_embedded_variant = (*v8_flags.p()).embedded_variant.value();
         (*this).SAVED_startup_src = (*v8_flags.p()).startup_src.value();
@@ -929,7 +1128,11 @@ impl SaveFlags {
         (*this).SAVED_target_is_simulator = (*v8_flags.p()).target_is_simulator.value();
         (*this).SAVED_turbo_profiling_input = (*v8_flags.p()).turbo_profiling_input.value();
         (*this).SAVED_turbo_log_builtins_count_input = (*v8_flags.p()).turbo_log_builtins_count_input.value();
+        // On some platforms, the .text section only has execute permissions.
         (*this).SAVED_text_is_readable = (*v8_flags.p()).text_is_readable.value();
+        //
+        // Minor mark sweep collector flags.
+        //
         (*this).SAVED_trace_minor_ms_parallel_marking = (*v8_flags.p()).trace_minor_ms_parallel_marking.value();
         (*this).SAVED_minor_ms = (*v8_flags.p()).minor_ms.value();
         (*this).SAVED_concurrent_minor_ms_marking = (*v8_flags.p()).concurrent_minor_ms_marking.value();
@@ -938,15 +1141,29 @@ impl SaveFlags {
         (*this).SAVED_minor_ms_concurrent_marking_trigger = (*v8_flags.p()).minor_ms_concurrent_marking_trigger.value();
         (*this).SAVED_minor_ms_min_lab_size_kb = (*v8_flags.p()).minor_ms_min_lab_size_kb.value();
         (*this).SAVED_handle_weak_ref_weakly_in_minor_gc = (*v8_flags.p()).handle_weak_ref_weakly_in_minor_gc.value();
+        //
+        // Dev shell flags
+        //
+
         (*this).SAVED_help = (*v8_flags.p()).help.value();
         (*this).SAVED_print_flag_values = (*v8_flags.p()).print_flag_values.value();
         (*this).SAVED_print_feature_flags_json = (*v8_flags.p()).print_feature_flags_json.value();
+        // Slow histograms are also enabled via --dump-counters in d8.
         (*this).SAVED_slow_histograms = (*v8_flags.p()).slow_histograms.value();
         (*this).SAVED_use_external_strings = (*v8_flags.p()).use_external_strings.value();
         (*this).SAVED_map_counters = (*v8_flags.p()).map_counters.value();
         (*this).SAVED_mock_arraybuffer_allocator = (*v8_flags.p()).mock_arraybuffer_allocator.value();
         (*this).SAVED_mock_arraybuffer_allocator_limit = (*v8_flags.p()).mock_arraybuffer_allocator_limit.value();
         (*this).SAVED_multi_mapped_mock_allocator = (*v8_flags.p()).multi_mapped_mock_allocator.value();
+        //
+        // Logging and profiling flags
+        //
+        // Logging flag dependencies are also set separately in
+        // V8::InitializeOncePerProcessImpl. Please add your flag to the log_all_flags
+        // list in v8.cc to properly set v8_flags.log and automatically enable it with
+        // --log-all.
+
+        // log.cc
         (*this).SAVED_logfile = (*v8_flags.p()).logfile.value();
         (*this).SAVED_logfile_per_isolate = (*v8_flags.p()).logfile_per_isolate.value();
         (*this).SAVED_log = (*v8_flags.p()).log.value();
@@ -961,10 +1178,17 @@ impl SaveFlags {
         (*this).SAVED_log_function_events = (*v8_flags.p()).log_function_events.value();
         (*this).SAVED_detailed_line_info = (*v8_flags.p()).detailed_line_info.value();
         (*this).SAVED_prof_include_idle = (*v8_flags.p()).prof_include_idle.value();
+        // Phones and tablets have processors that are much slower than desktop
+        // and laptop computers for which current heuristics are tuned.
+
         (*this).SAVED_prof_sampling_interval = (*v8_flags.p()).prof_sampling_interval.value();
         (*this).SAVED_prof_cpp = (*v8_flags.p()).prof_cpp.value();
         (*this).SAVED_prof_browser_mode = (*v8_flags.p()).prof_browser_mode.value();
         (*this).SAVED_prof = (*v8_flags.p()).prof.value();
+        // Enable low-level linux profiler.
+        // When active, V8 will log code events (like code creation and code moving)
+        // to v8.log and will signal code-moving GC events to synchronize system-level
+        // profilers (like Linux perf) with V8's heap relocations via fake mmaps.
         (*this).SAVED_ll_prof = (*v8_flags.p()).ll_prof.value();
         (*this).SAVED_perf_basic_prof = (*v8_flags.p()).perf_basic_prof.value();
         (*this).SAVED_perf_basic_prof_path = (*v8_flags.p()).perf_basic_prof_path.value();
@@ -974,6 +1198,10 @@ impl SaveFlags {
         (*this).SAVED_perf_prof_annotate_wasm = (*v8_flags.p()).perf_prof_annotate_wasm.value();
         (*this).SAVED_perf_prof_delete_file = (*v8_flags.p()).perf_prof_delete_file.value();
         (*this).SAVED_perf_prof_unwinding_info = (*v8_flags.p()).perf_prof_unwinding_info.value();
+        // Specify the name of the file for fake gc mmap used in ll_prof.
+        // V8 will perform a temporary mmap/munmap on this file during a code-moving GC
+        // event, which injects a marker into the system-level profiler (e.g. perf)
+        // stream to align/synchronize V8 code log timestamps with the system trace.
         (*this).SAVED_gc_fake_mmap = (*v8_flags.p()).gc_fake_mmap.value();
         (*this).SAVED_redirect_code_traces = (*v8_flags.p()).redirect_code_traces.value();
         (*this).SAVED_redirect_code_traces_to = (*v8_flags.p()).redirect_code_traces_to.value();
@@ -982,9 +1210,20 @@ impl SaveFlags {
         (*this).SAVED_win64_unwinding_info = (*v8_flags.p()).win64_unwinding_info.value();
         (*this).SAVED_interpreted_frames_native_stack = (*v8_flags.p()).interpreted_frames_native_stack.value();
         (*this).SAVED_print_builtin_size = (*v8_flags.p()).print_builtin_size.value();
+        //
+        // Predictable mode related flags.
+        //
+
         (*this).SAVED_predictable = (*v8_flags.p()).predictable.value();
         (*this).SAVED_predictable_gc_schedule = (*v8_flags.p()).predictable_gc_schedule.value();
+        //
+        // Threading related flags.
+        //
+
         (*this).SAVED_single_threaded = (*v8_flags.p()).single_threaded.value();
+        //
+        // Parallel and concurrent GC (Orinoco) related flags.
+        //
         (*this).SAVED_single_threaded_gc = (*v8_flags.p()).single_threaded_gc.value();
         (*this).SAVED_single_threaded_gc_in_background = (*v8_flags.p()).single_threaded_gc_in_background.value();
         (*this).SAVED_parallel_pause_for_gc_in_background = (*v8_flags.p()).parallel_pause_for_gc_in_background.value();
@@ -1000,7 +1239,32 @@ impl SaveFlags {
         (*this).SAVED_superspreading = (*v8_flags.p()).superspreading.value();
         (*this).SAVED_fast_proxy_ic = (*v8_flags.p()).fast_proxy_ic.value();
         (*this).SAVED_is_standalone_d8_shell = (*v8_flags.p()).is_standalone_d8_shell.value();
+        // Runs a program as security POC. This mode is used to determine whether a bug
+        // in a program is a security problem. V8 supports many different configurations
+        // and modes that are sometimes incomplete or incompatible. The flag aims at
+        // providing guidance on what is actually considered a security issue. The flag
+        // must be passed as first argument.
+        //
+        // Note: The mode may be insufficient and/or incomplete. Passing this flag does
+        // not guarantee a bug will be classified as a valid vulnerability. The V8 team
+        // reserves the right to make the final determination on security impact during
+        // triage. See docs/security/triaging.md.
+        // Note: Unsafe-flag implications for `run_as_security_poc` and
+        // `run_as_sandbox_security_poc` are defined near `disallow_unsafe_flags` above
+        // so they take effect before `DISALLOW_UNSAFE_FLAG` implications.
         (*this).SAVED_run_as_security_poc = (*v8_flags.p()).run_as_security_poc.value();
+        // Runs a program as sandbox security POC. This mode is used to determine
+        // whether a bug in a program can lead to a sandbox violation. The mode enables
+        // the memory corruption APIs and as such allows to directly modify untrusted V8
+        // heap contents. V8 supports many different configurations and modes that are
+        // sometimes incomplete or incompatible. The flag aims at providing guidance on
+        // what is actually considered a security issue. The flag must be passed as
+        // first argument.
+        //
+        // Note: The mode may be insufficient and/or incomplete. Passing this flag does
+        // not guarantee a bug will be classified as a valid vulnerability. The V8 team
+        // reserves the right to make the final determination on security impact during
+        // triage. See docs/security/triaging.md.
         (*this).SAVED_run_as_sandbox_security_poc = (*v8_flags.p()).run_as_sandbox_security_poc.value();
     }
 
@@ -1010,6 +1274,18 @@ impl SaveFlags {
             Flag::ReleaseDynamicAllocations(all_flags.op_index(i));
             *all_flags.op_index(i) = *vector_Flag::op_index(&raw mut (*this).saved_flags_, i);
         }
+        //
+        // Flags in all modes.
+        //
+
+        // Experimental features: Features that are still considered experimental and
+        // which are not ready for fuzz testing should be defined using this macro. The
+        // feature will then imply --experimental, which will indicate to the user that
+        // they are running an experimental configuration of V8. Experimental features
+        // are always disabled by default. When these features mature, the flag should
+        // first turn into a regular feature flag (still disabled by default) and then
+        // ideally be staged behind (for example) --future before being enabled by
+        // default.
         if (*this).SAVED_experimental != (*v8_flags.p()).experimental.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).experimental, (*this).SAVED_experimental);
         }
@@ -1019,6 +1295,12 @@ impl SaveFlags {
                 (*this).SAVED_array_destructure_bytecode,
             );
         }
+        // Test-only and unsafe flags: Flags that expose unsafe and/or unsupported
+        // configurations. Defining a flag with DEFINE_UNSAFE_FLAG or marking an
+        // existing flag with DISALLOW_UNSAFE_FLAG / DISALLOW_UNSAFE_FLAG_IF will:
+        // 1. Imply --test-only-unsafe when the flag is set to an unsafe value (which
+        //    causes d8 to print a warning).
+        // 2. Prohibit/reset the flag when --disallow-unsafe-flags is set.
         if (*this).SAVED_test_only_unsafe != (*v8_flags.p()).test_only_unsafe.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).test_only_unsafe,
@@ -1031,6 +1313,10 @@ impl SaveFlags {
                 (*this).SAVED_disallow_unsafe_flags,
             );
         }
+        // Developer features: These flags expose features that are only meant to be
+        // used by developers for diagnosing purposes. These features should be robust
+        // but crashes will not be considered security problems as they do not affect
+        // users in production.
         if (*this).SAVED_developer_only_features != (*v8_flags.p()).developer_only_features.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).developer_only_features,
@@ -1049,6 +1335,7 @@ impl SaveFlags {
                 (*this).SAVED_flag_processing_mode,
             );
         }
+        // Flags for language modes and experimental language features.
         if (*this).SAVED_use_strict != (*v8_flags.p()).use_strict.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).use_strict, (*this).SAVED_use_strict);
         }
@@ -1069,6 +1356,10 @@ impl SaveFlags {
                 (*this).SAVED_builtin_subclassing,
             );
         }
+        // If the following flag is set to `true`, the SharedArrayBuffer constructor is
+        // enabled per context depending on the callback set via
+        // `SetSharedArrayBufferConstructorEnabledCallback`. If no callback is set, the
+        // SharedArrayBuffer constructor is disabled.
         if (*this).SAVED_enable_sharedarraybuffer_per_context
             != (*v8_flags.p()).enable_sharedarraybuffer_per_context.value()
         {
@@ -1247,6 +1538,8 @@ impl SaveFlags {
                 (*this).SAVED_optimize_on_next_call_optimizes_to_maglev,
             );
         }
+        // We stress maglev by setting a very low interrupt budget for maglev. This
+        // way, we still gather *some* feedback before compiling optimized code.
         if (*this).SAVED_stress_maglev != (*v8_flags.p()).stress_maglev.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).stress_maglev, (*this).SAVED_stress_maglev);
         }
@@ -1351,6 +1644,8 @@ impl SaveFlags {
                 (*this).SAVED_turbolev_truncated_int32_phis,
             );
         }
+        // TODO(victorgomes): Consider renaming this to turbolev range analysis, since
+        // it doesn't not enable this pass in the maglev pipeline?
         if (*this).SAVED_maglev_range_analysis != (*v8_flags.p()).maglev_range_analysis.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).maglev_range_analysis,
@@ -1457,6 +1752,8 @@ impl SaveFlags {
                 (*this).SAVED_min_maglev_inlining_frequency,
             );
         }
+        // This is just to avoid some corner cases, especially since we allow
+        // recursive inlining.
         if (*this).SAVED_max_turbolev_inline_depth != (*v8_flags.p()).max_turbolev_inline_depth.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_turbolev_inline_depth,
@@ -1684,6 +1981,7 @@ impl SaveFlags {
                 (*this).SAVED_maglev_stats_nvp,
             );
         }
+        // TODO(v8:7700): Remove once stable.
         if (*this).SAVED_maglev_function_context_specialization
             != (*v8_flags.p()).maglev_function_context_specialization.value()
         {
@@ -1726,6 +2024,8 @@ impl SaveFlags {
                 (*this).SAVED_function_context_cells,
             );
         }
+        // JS3/UniPoker improves with size >= 2 and SP3/Charts-observable-plot
+        // regresses with size > 3. Be careful when changing this.
         if (*this).SAVED_function_context_cells_max_size != (*v8_flags.p()).function_context_cells_max_size.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).function_context_cells_max_size,
@@ -1758,6 +2058,7 @@ impl SaveFlags {
                 (*this).SAVED_trace_json_parse_internalization,
             );
         }
+        // TODO(jgruber): Remove this flag.
         if (*this).SAVED_cache_property_key_string_adds != (*v8_flags.p()).cache_property_key_string_adds.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).cache_property_key_string_adds,
@@ -1809,6 +2110,8 @@ impl SaveFlags {
         if (*this).SAVED_max_opt != (*v8_flags.p()).max_opt.value() {
             FlagValue::<u32>::Overwrite_u32(&raw mut (*v8_flags.p()).max_opt, (*this).SAVED_max_opt);
         }
+        // Flags to override efficiency and battery saver mode settings for debugging
+        // and testing.
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_efficiency_mode,
             &(*v8_flags.p()).efficiency_mode.value(),
@@ -1850,6 +2153,7 @@ impl SaveFlags {
                 (*this).SAVED_efficiency_mode_delay_turbofan_multiply,
             );
         }
+        // Flag to select wasm trace mark type
         if (*this).SAVED_wasm_trace_native != (*v8_flags.p()).wasm_trace_native.value() {
             FlagValue::<*const i8>::Overwrite_i8_ptr(
                 &raw mut (*v8_flags.p()).wasm_trace_native,
@@ -1886,6 +2190,7 @@ impl SaveFlags {
                 (*this).SAVED_turboshaft_assert_types,
             );
         }
+        // Enable verification of SimplifiedLowering in debug builds.
         if (*this).SAVED_verify_simplified_lowering != (*v8_flags.p()).verify_simplified_lowering.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).verify_simplified_lowering,
@@ -1901,6 +2206,7 @@ impl SaveFlags {
         if (*this).SAVED_unmap_holes != (*v8_flags.p()).unmap_holes.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).unmap_holes, (*this).SAVED_unmap_holes);
         }
+        // Flags for experimental implementation features.
         if (*this).SAVED_page_promotion != (*v8_flags.p()).page_promotion.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).page_promotion, (*this).SAVED_page_promotion);
         }
@@ -1989,12 +2295,14 @@ impl SaveFlags {
                 (*this).SAVED_high_end_android_physical_memory_threshold,
             );
         }
+        // Flags for data representation optimizations
         if (*this).SAVED_unbox_double_arrays != (*v8_flags.p()).unbox_double_arrays.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).unbox_double_arrays,
                 (*this).SAVED_unbox_double_arrays,
             );
         }
+        // Tiering: Sparkplug / feedback vector allocation.
         if (*this).SAVED_invocation_count_for_feedback_allocation
             != (*v8_flags.p()).invocation_count_for_feedback_allocation.value()
         {
@@ -2032,6 +2340,7 @@ impl SaveFlags {
                 (*this).SAVED_always_osr_from_maglev,
             );
         }
+        // Tiering: Turbofan.
         if (*this).SAVED_invocation_count_for_turbofan != (*v8_flags.p()).invocation_count_for_turbofan.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).invocation_count_for_turbofan,
@@ -2071,6 +2380,18 @@ impl SaveFlags {
                 (*this).SAVED_minimum_invocations_before_optimization,
             );
         }
+        // Tiering: JIT fuzzing.
+        //
+        // When --jit-fuzzing is enabled, various tiering related thresholds are
+        // lowered so that the different JIT tiers are reached roughly within a few
+        // dozen executions of the code instead of a few hundred or thousand. As a rule
+        // of thumb, aiming for things to happen 5x to 10x sooner in this mode than
+        // they otherwise would is probably not unreasonable.
+        //
+        // WARNING: Avoid adding implications to this flag unless they always make
+        // sense. Unnecessary implications reduce default configuration coverage and
+        // limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+        // instead.
         if (*this).SAVED_jit_fuzzing != (*v8_flags.p()).jit_fuzzing.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).jit_fuzzing, (*this).SAVED_jit_fuzzing);
         }
@@ -2080,9 +2401,13 @@ impl SaveFlags {
                 (*this).SAVED_use_std_math_pow,
             );
         }
+        // Flags for inline caching and feedback vectors.
         if (*this).SAVED_use_ic != (*v8_flags.p()).use_ic.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).use_ic, (*this).SAVED_use_ic);
         }
+        // Note: when fuzzing, it's typically desired to disable it as that allows
+        // reaching higher JIT tiers faster (although a hard implication isn't used, to
+        // avoid having production path untested).
         if (*this).SAVED_lazy_feedback_allocation != (*v8_flags.p()).lazy_feedback_allocation.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).lazy_feedback_allocation,
@@ -2092,6 +2417,7 @@ impl SaveFlags {
         if (*this).SAVED_stress_ic != (*v8_flags.p()).stress_ic.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).stress_ic, (*this).SAVED_stress_ic);
         }
+        // Flags for Ignition.
         if (*this).SAVED_ignition_elide_noneffectful_bytecodes
             != (*v8_flags.p()).ignition_elide_noneffectful_bytecodes.value()
         {
@@ -2136,12 +2462,22 @@ impl SaveFlags {
                 (*this).SAVED_enable_lazy_source_positions,
             );
         }
+        // Note: when fuzzing, it's typically desired to enable it (except for sandbox
+        // fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+        // violations).
         if (*this).SAVED_stress_lazy_source_positions != (*v8_flags.p()).stress_lazy_source_positions.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).stress_lazy_source_positions,
                 (*this).SAVED_stress_lazy_source_positions,
             );
         }
+        // Compile functions twice and ensure that the generated bytecode is the same.
+        // This can help find bugs such as crbug.com/1394403 as it avoids the need for
+        // bytecode aging to kick in to trigger the recomplication.
+        //
+        // Note: when fuzzing, it's typically desired to enable it (except for sandbox
+        // fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+        // violations).
         if (*this).SAVED_stress_lazy != (*v8_flags.p()).stress_lazy.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).stress_lazy, (*this).SAVED_stress_lazy);
         }
@@ -2178,6 +2514,8 @@ impl SaveFlags {
                 (*this).SAVED_trace_generalization,
             );
         }
+        // Flags for Sparkplug
+
         if (*this).SAVED_sparkplug != (*v8_flags.p()).sparkplug.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).sparkplug, (*this).SAVED_sparkplug);
         }
@@ -2187,6 +2525,9 @@ impl SaveFlags {
                 (*this).SAVED_always_sparkplug,
             );
         }
+        // Note: when fuzzing, it's typically desired to disable it as that allows
+        // reaching higher JIT tiers faster (although a hard implication isn't used, to
+        // avoid having production path untested).
         if (*this).SAVED_baseline_batch_compilation != (*v8_flags.p()).baseline_batch_compilation.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).baseline_batch_compilation,
@@ -2242,6 +2583,7 @@ impl SaveFlags {
                 (*this).SAVED_trace_baseline_batch_compilation,
             );
         }
+        // Internalize into a shared string table in the shared isolate
         if (*this).SAVED_shared_strings != (*v8_flags.p()).shared_strings.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).shared_strings, (*this).SAVED_shared_strings);
         }
@@ -2263,6 +2605,7 @@ impl SaveFlags {
                 (*this).SAVED_concurrent_builtin_generation,
             );
         }
+        // Flags for concurrent recompilation.
         if (*this).SAVED_concurrent_recompilation != (*v8_flags.p()).concurrent_recompilation.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).concurrent_recompilation,
@@ -2347,6 +2690,7 @@ impl SaveFlags {
                 (*this).SAVED_trace_heap_broker,
             );
         }
+        // Flags for stress-testing the compiler.
         if (*this).SAVED_stress_runs != (*v8_flags.p()).stress_runs.value() {
             FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).stress_runs, (*this).SAVED_stress_runs);
         }
@@ -2368,6 +2712,8 @@ impl SaveFlags {
                 (*this).SAVED_disable_loop_stack_checks,
             );
         }
+        // Flags for TurboFan.
+
         if (*this).SAVED_turbofan != (*v8_flags.p()).turbofan.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).turbofan, (*this).SAVED_turbofan);
         }
@@ -2463,6 +2809,11 @@ impl SaveFlags {
                 (*this).SAVED_trace_turbo_stack_accesses,
             );
         }
+        // When fuzzing and concurrent compilation is enabled, disable Turbofan
+        // tracing flags since reading/printing heap state is not thread-safe and
+        // leads to false positives on TSAN bots.
+        // TODO(chromium:1205289): Teach relevant fuzzers to not pass TF tracing
+        // flags instead, and remove this section.
         if (*this).SAVED_fuzzing_and_concurrent_recompilation
             != (*v8_flags.p()).fuzzing_and_concurrent_recompilation.value()
         {
@@ -2531,6 +2882,14 @@ impl SaveFlags {
                 (*this).SAVED_max_inlined_bytecode_size,
             );
         }
+        // {max_inlined_bytecode_size_cumulative} and
+        // {max_inlined_bytecode_size_absolute} are the inlining limits for the regular
+        // case. By being not too high, we ensure that Turbofan compilation doesn't take
+        // too long.
+        // Still, inlining very small functions is usually very beneficial (removes call
+        // overhead, enable better load elimination and escape analysis, removes heap
+        // number allocations...), so small functions usually ignore the limits above
+        // and use {max_inlined_bytecode_size_small_total} instead.
         if (*this).SAVED_max_inlined_bytecode_size_cumulative
             != (*v8_flags.p()).max_inlined_bytecode_size_cumulative.value()
         {
@@ -2618,6 +2977,9 @@ impl SaveFlags {
         if (*this).SAVED_maglev_osr != (*v8_flags.p()).maglev_osr.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).maglev_osr, (*this).SAVED_maglev_osr);
         }
+        // Threshold to determine if a function is eager or non-eager inlined. Separate
+        // cumulative budgets (small vs. large) still apply regardless of the inlining
+        // type.
         if (*this).SAVED_max_maglev_eager_inlined_bytecode_size
             != (*v8_flags.p()).max_maglev_eager_inlined_bytecode_size.value()
         {
@@ -3033,6 +3395,7 @@ impl SaveFlags {
                 (*this).SAVED_invocation_count_for_maglev_with_delay,
             );
         }
+        // Favor memory over execution speed.
         if (*this).SAVED_optimize_for_size != (*v8_flags.p()).optimize_for_size.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).optimize_for_size,
@@ -3045,12 +3408,21 @@ impl SaveFlags {
                 (*this).SAVED_reopt_after_lazy_deopts,
             );
         }
+        // This verification doesn't work for debugger tests which set breakpoints
+        // into builtin functions and thus make certain core JS builtins look like
+        // they are not used.
         if (*this).SAVED_verify_get_js_builtin_state != (*v8_flags.p()).verify_get_js_builtin_state.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).verify_get_js_builtin_state,
                 (*this).SAVED_verify_get_js_builtin_state,
             );
         }
+        // Declare command-line flags for V8 features.
+
+        // This flag implies experimental features for our fuzzers without needing to
+        // stage them yet. Once sufficiently stable, they should be moved to
+        // --future, --wasm-staging or a similar flag that indicates its readiness
+        // for staging.
         if (*this).SAVED_experimental_fuzzing != (*v8_flags.p()).experimental_fuzzing.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).experimental_fuzzing,
@@ -3269,6 +3641,8 @@ impl SaveFlags {
                 (*this).SAVED_code_cache_source_hash_sha256,
             );
         }
+        // Non-feature flags for WebAssembly.
+
         if (*this).SAVED_wasm_generic_wrapper != (*v8_flags.p()).wasm_generic_wrapper.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_generic_wrapper,
@@ -3311,6 +3685,7 @@ impl SaveFlags {
                 (*this).SAVED_wasm_native_module_cache,
             );
         }
+        // The actual value used at runtime is clamped to kV8MaxWasmMemory{32,64}Pages.
         if (*this).SAVED_wasm_max_mem_pages != (*v8_flags.p()).wasm_max_mem_pages.value() {
             FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).wasm_max_mem_pages,
@@ -3374,6 +3749,9 @@ impl SaveFlags {
                 (*this).SAVED_wasm_caching_threshold,
             );
         }
+        // Note: wasm_caching_hard_threshold should always be larger than
+        // wasm_caching_threshold. If wasm_caching_timeout_ms is 0, the hard threshold
+        // will be ignored.
         if (*this).SAVED_wasm_caching_hard_threshold != (*v8_flags.p()).wasm_caching_hard_threshold.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_caching_hard_threshold,
@@ -3440,6 +3818,9 @@ impl SaveFlags {
                 (*this).SAVED_trace_wasm_globals,
             );
         }
+        // Fuzzers use {wasm_tier_mask_for_testing} and {wasm_debug_mask_for_testing}
+        // together with {liftoff} and {no_wasm_tier_up} to force some functions to be
+        // compiled with TurboFan or for debug.
         if (*this).SAVED_wasm_tier_mask_for_testing != (*v8_flags.p()).wasm_tier_mask_for_testing.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).wasm_tier_mask_for_testing,
@@ -3482,12 +3863,15 @@ impl SaveFlags {
         if (*this).SAVED_wasm_deopt != (*v8_flags.p()).wasm_deopt.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_deopt, (*this).SAVED_wasm_deopt);
         }
+        // Note that this limit doesn't guarantee an upper bound, as e.g. with multiple
+        // frames of the same function on the stack, many more deopts can happen.
         if (*this).SAVED_wasm_deopts_per_function_limit != (*v8_flags.p()).wasm_deopts_per_function_limit.value() {
             FlagValue::<usize>::Overwrite_usize(
                 &raw mut (*v8_flags.p()).wasm_deopts_per_function_limit,
                 (*this).SAVED_wasm_deopts_per_function_limit,
             );
         }
+        // Unsafe additions to the GC proposal for performance experiments.
         if (*this).SAVED_wasm_assume_ref_cast_succeeds != (*v8_flags.p()).wasm_assume_ref_cast_succeeds.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).wasm_assume_ref_cast_succeeds,
@@ -3512,6 +3896,7 @@ impl SaveFlags {
                 (*this).SAVED_wasm_skip_bounds_checks,
             );
         }
+        // Experimental variants of the Custom Descriptors prototype implementation.
         if (*this).SAVED_wasm_js_interop != (*v8_flags.p()).wasm_js_interop.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).wasm_js_interop, (*this).SAVED_wasm_js_interop);
         }
@@ -3546,6 +3931,12 @@ impl SaveFlags {
                 (*this).SAVED_wasm_enforce_bounds_checks,
             );
         }
+        // The Arm architecture does not specify the results in memory of
+        // partially-in-bound writes, which does not align with the wasm spec. This
+        // affects when trap handlers can be used for OOB detection; however, Mac
+        // systems with Apple silicon currently do provide trapping behaviour for
+        // partially-out-of-bound writes, so we assume we can rely on that on MacOS,
+        // since doing so provides better performance for writes.
         if (*this).SAVED_wasm_partial_oob_writes_are_noops != (*v8_flags.p()).wasm_partial_oob_writes_are_noops.value()
         {
             FlagValue::<bool>::Overwrite_bool(
@@ -3741,6 +4132,8 @@ impl SaveFlags {
         if (*this).SAVED_trace_wasm != (*v8_flags.p()).trace_wasm.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace_wasm, (*this).SAVED_trace_wasm);
         }
+        // Flags for WASM SIMD256 revectorize
+
         if (*this).SAVED_trace_wasm_revectorize != (*v8_flags.p()).trace_wasm_revectorize.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_wasm_revectorize,
@@ -3801,6 +4194,7 @@ impl SaveFlags {
                 (*this).SAVED_stress_sampling_allocation_profiler,
             );
         }
+        // Garbage collections flags.
         if (*this).SAVED_lazy_new_space_shrinking != (*v8_flags.p()).lazy_new_space_shrinking.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).lazy_new_space_shrinking,
@@ -3855,6 +4249,10 @@ impl SaveFlags {
         if (*this).SAVED_gc_global != (*v8_flags.p()).gc_global.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).gc_global, (*this).SAVED_gc_global);
         }
+        // TODO(12950): The next three flags only have an effect if
+        // V8_ENABLE_ALLOCATION_TIMEOUT is set, so we should only define them in that
+        // config. That currently breaks Node's parallel/test-domain-error-types test
+        // though.
         if (*this).SAVED_random_gc_interval != (*v8_flags.p()).random_gc_interval.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).random_gc_interval,
@@ -4142,6 +4540,8 @@ impl SaveFlags {
                 (*this).SAVED_enforce_global_heap_limit,
             );
         }
+        // Since the maximum v8_limit is 4Gb, this aligns with
+        // ArrayBuffer::kMaxByteLength.
         if (*this).SAVED_maximum_global_heap_limit_factor != (*v8_flags.p()).maximum_global_heap_limit_factor.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).maximum_global_heap_limit_factor,
@@ -4646,6 +5046,8 @@ impl SaveFlags {
                 (*this).SAVED_trace_context_disposal,
             );
         }
+        // v8::CppHeap flags that allow fine-grained control of how C++ memory is
+        // reclaimed in the garbage collector.
         if (*this).SAVED_cppheap_incremental_marking != (*v8_flags.p()).cppheap_incremental_marking.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).cppheap_incremental_marking,
@@ -4754,12 +5156,14 @@ impl SaveFlags {
                 (*this).SAVED_intel_jcc_erratum_mitigation,
             );
         }
+        // Controlling source positions for Torque/CSA code.
         if (*this).SAVED_enable_source_at_csa_bind != (*v8_flags.p()).enable_source_at_csa_bind.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_source_at_csa_bind,
                 (*this).SAVED_enable_source_at_csa_bind,
             );
         }
+        // Deprecated ARM flags (replaced by arm_arch).
         if op_ne_bool_bool_0_optional_bool_ref(
             &raw const (*this).SAVED_enable_armv7,
             &(*v8_flags.p()).enable_armv7.value(),
@@ -4814,12 +5218,14 @@ impl SaveFlags {
                 (*this).SAVED_enable_armv8,
             );
         }
+        // regexp-macro-assembler-*.cc
         if (*this).SAVED_enable_regexp_unaligned_accesses != (*v8_flags.p()).enable_regexp_unaligned_accesses.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).enable_regexp_unaligned_accesses,
                 (*this).SAVED_enable_regexp_unaligned_accesses,
             );
         }
+        // api.cc
         if (*this).SAVED_script_streaming != (*v8_flags.p()).script_streaming.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).script_streaming,
@@ -4852,6 +5258,7 @@ impl SaveFlags {
                 (*this).SAVED_verify_code_merge,
             );
         }
+        // bootstrapper.cc
         if (*this).SAVED_expose_gc != (*v8_flags.p()).expose_gc.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).expose_gc, (*this).SAVED_expose_gc);
         }
@@ -4922,6 +5329,7 @@ impl SaveFlags {
                 (*this).SAVED_experimental_report_exceptions_from_callbacks,
             );
         }
+        // builtins.cc
         if (*this).SAVED_allow_unsafe_function_constructor != (*v8_flags.p()).allow_unsafe_function_constructor.value()
         {
             FlagValue::<bool>::Overwrite_bool(
@@ -4955,6 +5363,7 @@ impl SaveFlags {
         if (*this).SAVED_inline_new != (*v8_flags.p()).inline_new.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).inline_new, (*this).SAVED_inline_new);
         }
+        // bytecode-generator.cc
         if (*this).SAVED_switch_table_spread_threshold != (*v8_flags.p()).switch_table_spread_threshold.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).switch_table_spread_threshold,
@@ -4967,15 +5376,19 @@ impl SaveFlags {
                 (*this).SAVED_switch_table_min_cases,
             );
         }
+        // Note that enabling this stress mode might result in a failure to compile
+        // even a top-level code.
         if (*this).SAVED_stress_lazy_compilation != (*v8_flags.p()).stress_lazy_compilation.value() {
             FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).stress_lazy_compilation,
                 (*this).SAVED_stress_lazy_compilation,
             );
         }
+        // codegen-ia32.cc / codegen-arm.cc
         if (*this).SAVED_trace != (*v8_flags.p()).trace.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).trace, (*this).SAVED_trace);
         }
+        // codegen.cc
         if (*this).SAVED_lazy != (*v8_flags.p()).lazy.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).lazy, (*this).SAVED_lazy);
         }
@@ -5039,6 +5452,8 @@ impl SaveFlags {
                 (*this).SAVED_trace_serializer,
             );
         }
+        // Dumpling flags end.
+        // compilation-cache.cc
         if (*this).SAVED_compilation_cache != (*v8_flags.p()).compilation_cache.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).compilation_cache,
@@ -5051,6 +5466,7 @@ impl SaveFlags {
                 (*this).SAVED_cache_prototype_transitions,
             );
         }
+        // lazy-compile-dispatcher.cc
         if (*this).SAVED_lazy_compile_dispatcher != (*v8_flags.p()).lazy_compile_dispatcher.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).lazy_compile_dispatcher,
@@ -5085,12 +5501,14 @@ impl SaveFlags {
                 (*this).SAVED_parallel_compile_tasks_for_lazy,
             );
         }
+        // cpu-profiler.cc
         if (*this).SAVED_cpu_profiler_sampling_interval != (*v8_flags.p()).cpu_profiler_sampling_interval.value() {
             FlagValue::<u32>::Overwrite_u32(
                 &raw mut (*v8_flags.p()).cpu_profiler_sampling_interval,
                 (*this).SAVED_cpu_profiler_sampling_interval,
             );
         }
+        // debugger
         if (*this).SAVED_simulator_debugger != (*v8_flags.p()).simulator_debugger.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).simulator_debugger,
@@ -5108,24 +5526,37 @@ impl SaveFlags {
         if (*this).SAVED_hard_abort != (*v8_flags.p()).hard_abort.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).hard_abort, (*this).SAVED_hard_abort);
         }
+        // disassembler
         if (*this).SAVED_log_colour != (*v8_flags.p()).log_colour.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_colour, (*this).SAVED_log_colour);
         }
+        // inspector
         if (*this).SAVED_expose_inspector_scripts != (*v8_flags.p()).expose_inspector_scripts.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).expose_inspector_scripts,
                 (*this).SAVED_expose_inspector_scripts,
             );
         }
+        // execution.cc
+        //
+        // Note: the value of this flag may not match what is actually available. In
+        // particular, on MacOS, so-called "secondary threads" only get 512kB by
+        // default - and this is smaller than V8_DEFAULT_STACK_SIZE_KB. See e.g.
+        // Blink's V8Initializer::InitializeWorker function for a place where custom
+        // thread stack sizes are configured.
+        //
+        // In other words, be careful about using this process-wide flag.
         if (*this).SAVED_stack_size != (*v8_flags.p()).stack_size.value() {
             FlagValue::<i32>::Overwrite_i32(&raw mut (*v8_flags.p()).stack_size, (*this).SAVED_stack_size);
         }
+        // frames.cc
         if (*this).SAVED_max_stack_trace_source_length != (*v8_flags.p()).max_stack_trace_source_length.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).max_stack_trace_source_length,
                 (*this).SAVED_max_stack_trace_source_length,
             );
         }
+        // execution.cc, messages.cc
         if (*this).SAVED_clear_exceptions_on_js_entry != (*v8_flags.p()).clear_exceptions_on_js_entry.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).clear_exceptions_on_js_entry,
@@ -5140,12 +5571,14 @@ impl SaveFlags {
                 (*this).SAVED_use_original_message_for_stack_trace,
             );
         }
+        // counters.cc
         if (*this).SAVED_histogram_interval != (*v8_flags.p()).histogram_interval.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).histogram_interval,
                 (*this).SAVED_histogram_interval,
             );
         }
+        // heap-snapshot-generator.cc
         if (*this).SAVED_heap_profiler_trace_objects != (*v8_flags.p()).heap_profiler_trace_objects.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).heap_profiler_trace_objects,
@@ -5188,6 +5621,7 @@ impl SaveFlags {
                 (*this).SAVED_profile_heap_snapshot,
             );
         }
+        // sampling-heap-profiler.cc
         if (*this).SAVED_sampling_heap_profiler_suppress_randomness
             != (*v8_flags.p()).sampling_heap_profiler_suppress_randomness.value()
         {
@@ -5196,6 +5630,7 @@ impl SaveFlags {
                 (*this).SAVED_sampling_heap_profiler_suppress_randomness,
             );
         }
+        // ic.cc
         if (*this).SAVED_log_ic != (*v8_flags.p()).log_ic.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).log_ic, (*this).SAVED_log_ic);
         }
@@ -5212,6 +5647,7 @@ impl SaveFlags {
                 (*this).SAVED_clone_object_sidestep_transitions,
             );
         }
+        // map-inl.h
         if (*this).SAVED_fast_properties_soft_limit != (*v8_flags.p()).fast_properties_soft_limit.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).fast_properties_soft_limit,
@@ -5236,6 +5672,7 @@ impl SaveFlags {
                 (*this).SAVED_homomorphic_ic_count,
             );
         }
+        // objects.cc
         if (*this).SAVED_trace_prototype_users != (*v8_flags.p()).trace_prototype_users.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_prototype_users,
@@ -5257,6 +5694,7 @@ impl SaveFlags {
                 (*this).SAVED_log_maps_details,
             );
         }
+        // parser.cc
         if (*this).SAVED_allow_natives_syntax != (*v8_flags.p()).allow_natives_syntax.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).allow_natives_syntax,
@@ -5274,6 +5712,7 @@ impl SaveFlags {
         if (*this).SAVED_parse_only != (*v8_flags.p()).parse_only.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).parse_only, (*this).SAVED_parse_only);
         }
+        // isolate.cc
         if (*this).SAVED_async_stack_traces != (*v8_flags.p()).async_stack_traces.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).async_stack_traces,
@@ -5347,6 +5786,8 @@ impl SaveFlags {
                 (*this).SAVED_experimental_flush_embedded_blob_icache,
             );
         }
+        // Flags for short builtin calls feature
+
         if (*this).SAVED_short_builtin_calls != (*v8_flags.p()).short_builtin_calls.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).short_builtin_calls,
@@ -5371,6 +5812,7 @@ impl SaveFlags {
                 (*this).SAVED_abort_on_far_code_range,
             );
         }
+        // runtime.cc
         if (*this).SAVED_runtime_call_stats != (*v8_flags.p()).runtime_call_stats.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).runtime_call_stats,
@@ -5383,6 +5825,7 @@ impl SaveFlags {
         if (*this).SAVED_rcs_cpu_time != (*v8_flags.p()).rcs_cpu_time.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).rcs_cpu_time, (*this).SAVED_rcs_cpu_time);
         }
+        // snapshot-common.cc
         if (*this).SAVED_verify_snapshot_checksum != (*v8_flags.p()).verify_snapshot_checksum.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).verify_snapshot_checksum,
@@ -5407,6 +5850,7 @@ impl SaveFlags {
                 (*this).SAVED_serialization_statistics,
             );
         }
+        // Regexp
         if (*this).SAVED_regexp_optimization != (*v8_flags.p()).regexp_optimization.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).regexp_optimization,
@@ -5440,6 +5884,17 @@ impl SaveFlags {
                 (*this).SAVED_regexp_interpret_all,
             );
         }
+        // The regexp engine runs in one of three modes. The default is single-tier:
+        // compile directly to native code on first use, expressed as tier-up with a
+        // zero-tick threshold so that regexp_tier_up_ticks stays a usable knob. A
+        // nonzero tick count selects the two-tier pipeline (interpret, then compile);
+        // regexp_interpret_all never compiles to native code (and is implied by
+        // jitless).
+        //
+        // regexp_jit_all is an explicit alias for the single-tier default. Its
+        // implications are strong on purpose: layering a second, conflicting mode on
+        // top of it (e.g. --regexp-jit-all --regexp-interpret-all) is then a flag
+        // contradiction rather than silently resolving to one of them.
         if (*this).SAVED_regexp_tier_up != (*v8_flags.p()).regexp_tier_up.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).regexp_tier_up, (*this).SAVED_regexp_tier_up);
         }
@@ -5452,6 +5907,7 @@ impl SaveFlags {
         if (*this).SAVED_regexp_jit_all != (*v8_flags.p()).regexp_jit_all.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).regexp_jit_all, (*this).SAVED_regexp_jit_all);
         }
+        // clang-format on
         if (*this).SAVED_regexp_peephole_optimization != (*v8_flags.p()).regexp_peephole_optimization.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).regexp_peephole_optimization,
@@ -5544,6 +6000,7 @@ impl SaveFlags {
                 (*this).SAVED_trace_read_only_promotion_verbose,
             );
         }
+        // Testing flags for flag-definitions-unittest.cc
         if (*this).SAVED_testing_bool_flag != (*v8_flags.p()).testing_bool_flag.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).testing_bool_flag,
@@ -5577,6 +6034,7 @@ impl SaveFlags {
                 (*this).SAVED_testing_prng_seed,
             );
         }
+        // Testing flags for testing implicaton order in flag-definitions-unittest.cc
         if (*this).SAVED_testing_bool_flag_A != (*v8_flags.p()).testing_bool_flag_A.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).testing_bool_flag_A,
@@ -5601,6 +6059,10 @@ impl SaveFlags {
                 (*this).SAVED_strict_termination_checks,
             );
         }
+        // WARNING: Avoid adding implications to this flag unless they always make
+        // sense. Unnecessary implications reduce default configuration coverage and
+        // limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+        // instead.
         if (*this).SAVED_fuzzing != (*v8_flags.p()).fuzzing.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).fuzzing, (*this).SAVED_fuzzing);
         }
@@ -5655,6 +6117,7 @@ impl SaveFlags {
                 (*this).SAVED_freeze_flags_after_init,
             );
         }
+        // mksnapshot.cc
         if (*this).SAVED_embedded_src != (*v8_flags.p()).embedded_src.value() {
             FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).embedded_src, (*this).SAVED_embedded_src);
         }
@@ -5694,12 +6157,16 @@ impl SaveFlags {
                 (*this).SAVED_turbo_log_builtins_count_input,
             );
         }
+        // On some platforms, the .text section only has execute permissions.
         if (*this).SAVED_text_is_readable != (*v8_flags.p()).text_is_readable.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).text_is_readable,
                 (*this).SAVED_text_is_readable,
             );
         }
+        //
+        // Minor mark sweep collector flags.
+        //
         if (*this).SAVED_trace_minor_ms_parallel_marking != (*v8_flags.p()).trace_minor_ms_parallel_marking.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).trace_minor_ms_parallel_marking,
@@ -5745,6 +6212,10 @@ impl SaveFlags {
                 (*this).SAVED_handle_weak_ref_weakly_in_minor_gc,
             );
         }
+        //
+        // Dev shell flags
+        //
+
         if (*this).SAVED_help != (*v8_flags.p()).help.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).help, (*this).SAVED_help);
         }
@@ -5760,6 +6231,7 @@ impl SaveFlags {
                 (*this).SAVED_print_feature_flags_json,
             );
         }
+        // Slow histograms are also enabled via --dump-counters in d8.
         if (*this).SAVED_slow_histograms != (*v8_flags.p()).slow_histograms.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).slow_histograms, (*this).SAVED_slow_histograms);
         }
@@ -5790,6 +6262,15 @@ impl SaveFlags {
                 (*this).SAVED_multi_mapped_mock_allocator,
             );
         }
+        //
+        // Logging and profiling flags
+        //
+        // Logging flag dependencies are also set separately in
+        // V8::InitializeOncePerProcessImpl. Please add your flag to the log_all_flags
+        // list in v8.cc to properly set v8_flags.log and automatically enable it with
+        // --log-all.
+
+        // log.cc
         if (*this).SAVED_logfile != (*v8_flags.p()).logfile.value() {
             FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).logfile, (*this).SAVED_logfile);
         }
@@ -5859,6 +6340,9 @@ impl SaveFlags {
                 (*this).SAVED_prof_include_idle,
             );
         }
+        // Phones and tablets have processors that are much slower than desktop
+        // and laptop computers for which current heuristics are tuned.
+
         if (*this).SAVED_prof_sampling_interval != (*v8_flags.p()).prof_sampling_interval.value() {
             FlagValue::<i32>::Overwrite_i32(
                 &raw mut (*v8_flags.p()).prof_sampling_interval,
@@ -5877,6 +6361,10 @@ impl SaveFlags {
         if (*this).SAVED_prof != (*v8_flags.p()).prof.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).prof, (*this).SAVED_prof);
         }
+        // Enable low-level linux profiler.
+        // When active, V8 will log code events (like code creation and code moving)
+        // to v8.log and will signal code-moving GC events to synchronize system-level
+        // profilers (like Linux perf) with V8's heap relocations via fake mmaps.
         if (*this).SAVED_ll_prof != (*v8_flags.p()).ll_prof.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).ll_prof, (*this).SAVED_ll_prof);
         }
@@ -5922,6 +6410,10 @@ impl SaveFlags {
                 (*this).SAVED_perf_prof_unwinding_info,
             );
         }
+        // Specify the name of the file for fake gc mmap used in ll_prof.
+        // V8 will perform a temporary mmap/munmap on this file during a code-moving GC
+        // event, which injects a marker into the system-level profiler (e.g. perf)
+        // stream to align/synchronize V8 code log timestamps with the system trace.
         if (*this).SAVED_gc_fake_mmap != (*v8_flags.p()).gc_fake_mmap.value() {
             FlagValue::<*const i8>::Overwrite_i8_ptr(&raw mut (*v8_flags.p()).gc_fake_mmap, (*this).SAVED_gc_fake_mmap);
         }
@@ -5967,6 +6459,10 @@ impl SaveFlags {
                 (*this).SAVED_print_builtin_size,
             );
         }
+        //
+        // Predictable mode related flags.
+        //
+
         if (*this).SAVED_predictable != (*v8_flags.p()).predictable.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).predictable, (*this).SAVED_predictable);
         }
@@ -5976,9 +6472,16 @@ impl SaveFlags {
                 (*this).SAVED_predictable_gc_schedule,
             );
         }
+        //
+        // Threading related flags.
+        //
+
         if (*this).SAVED_single_threaded != (*v8_flags.p()).single_threaded.value() {
             FlagValue::<bool>::Overwrite_bool(&raw mut (*v8_flags.p()).single_threaded, (*this).SAVED_single_threaded);
         }
+        //
+        // Parallel and concurrent GC (Orinoco) related flags.
+        //
         if (*this).SAVED_single_threaded_gc != (*v8_flags.p()).single_threaded_gc.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).single_threaded_gc,
@@ -6058,12 +6561,37 @@ impl SaveFlags {
                 (*this).SAVED_is_standalone_d8_shell,
             );
         }
+        // Runs a program as security POC. This mode is used to determine whether a bug
+        // in a program is a security problem. V8 supports many different configurations
+        // and modes that are sometimes incomplete or incompatible. The flag aims at
+        // providing guidance on what is actually considered a security issue. The flag
+        // must be passed as first argument.
+        //
+        // Note: The mode may be insufficient and/or incomplete. Passing this flag does
+        // not guarantee a bug will be classified as a valid vulnerability. The V8 team
+        // reserves the right to make the final determination on security impact during
+        // triage. See docs/security/triaging.md.
+        // Note: Unsafe-flag implications for `run_as_security_poc` and
+        // `run_as_sandbox_security_poc` are defined near `disallow_unsafe_flags` above
+        // so they take effect before `DISALLOW_UNSAFE_FLAG` implications.
         if (*this).SAVED_run_as_security_poc != (*v8_flags.p()).run_as_security_poc.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).run_as_security_poc,
                 (*this).SAVED_run_as_security_poc,
             );
         }
+        // Runs a program as sandbox security POC. This mode is used to determine
+        // whether a bug in a program can lead to a sandbox violation. The mode enables
+        // the memory corruption APIs and as such allows to directly modify untrusted V8
+        // heap contents. V8 supports many different configurations and modes that are
+        // sometimes incomplete or incompatible. The flag aims at providing guidance on
+        // what is actually considered a security issue. The flag must be passed as
+        // first argument.
+        //
+        // Note: The mode may be insufficient and/or incomplete. Passing this flag does
+        // not guarantee a bug will be classified as a valid vulnerability. The V8 team
+        // reserves the right to make the final determination on security impact during
+        // triage. See docs/security/triaging.md.
         if (*this).SAVED_run_as_sandbox_security_poc != (*v8_flags.p()).run_as_sandbox_security_poc.value() {
             FlagValue::<bool>::Overwrite_bool(
                 &raw mut (*v8_flags.p()).run_as_sandbox_security_poc,
@@ -6074,23 +6602,49 @@ impl SaveFlags {
     }
 }
 
-// TODO(clemensb): Clean up usages of {SaveFlags} that only set flags for an
-// entire test (since tests run in isolated processes).
+/// TODO(clemensb): Clean up usages of {SaveFlags} that only set flags for an
+/// entire test (since tests run in isolated processes).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SaveFlags {
     pub saved_flags_: vector_Flag,
+    //
+    // Flags in all modes.
+    //
+    /// Experimental features: Features that are still considered experimental and
+    /// which are not ready for fuzz testing should be defined using this macro. The
+    /// feature will then imply --experimental, which will indicate to the user that
+    /// they are running an experimental configuration of V8. Experimental features
+    /// are always disabled by default. When these features mature, the flag should
+    /// first turn into a regular feature flag (still disabled by default) and then
+    /// ideally be staged behind (for example) --future before being enabled by
+    /// default.
     pub SAVED_experimental: bool,
     pub SAVED_array_destructure_bytecode: bool,
+    /// Test-only and unsafe flags: Flags that expose unsafe and/or unsupported
+    /// configurations. Defining a flag with DEFINE_UNSAFE_FLAG or marking an
+    /// existing flag with DISALLOW_UNSAFE_FLAG / DISALLOW_UNSAFE_FLAG_IF will:
+    /// 1. Imply --test-only-unsafe when the flag is set to an unsafe value (which
+    ///    causes d8 to print a warning).
+    /// 2. Prohibit/reset the flag when --disallow-unsafe-flags is set.
     pub SAVED_test_only_unsafe: bool,
     pub SAVED_disallow_unsafe_flags: bool,
+    /// Developer features: These flags expose features that are only meant to be
+    /// used by developers for diagnosing purposes. These features should be robust
+    /// but crashes will not be considered security problems as they do not affect
+    /// users in production.
     pub SAVED_developer_only_features: bool,
     pub SAVED_disallow_developer_only_features: bool,
     pub SAVED_flag_processing_mode: *const i8,
+    /// Flags for language modes and experimental language features.
     pub SAVED_use_strict: bool,
     pub SAVED_trace_temporal: bool,
     pub SAVED_js_postmessage_share_immutable_arraybuffer: bool,
     pub SAVED_builtin_subclassing: bool,
+    /// If the following flag is set to `true`, the SharedArrayBuffer constructor is
+    /// enabled per context depending on the callback set via
+    /// `SetSharedArrayBufferConstructorEnabledCallback`. If no callback is set, the
+    /// SharedArrayBuffer constructor is disabled.
     pub SAVED_enable_sharedarraybuffer_per_context: bool,
     pub SAVED_js_nonextensible_applies_to_private: bool,
     pub SAVED_for_of_optimization: bool,
@@ -6119,6 +6673,8 @@ pub struct SaveFlags {
     pub SAVED_maglev: bool,
     pub SAVED_maglev_future: bool,
     pub SAVED_optimize_on_next_call_optimizes_to_maglev: bool,
+    /// We stress maglev by setting a very low interrupt budget for maglev. This
+    /// way, we still gather *some* feedback before compiling optimized code.
     pub SAVED_stress_maglev: bool,
     pub SAVED_maglev_max_small_graph_size: i32,
     pub SAVED_maglev_as_top_tier: bool,
@@ -6137,6 +6693,8 @@ pub struct SaveFlags {
     pub SAVED_maglev_truncation: bool,
     pub SAVED_trace_maglev_truncation: bool,
     pub SAVED_turbolev_truncated_int32_phis: bool,
+    /// TODO(victorgomes): Consider renaming this to turbolev range analysis, since
+    /// it doesn't not enable this pass in the maglev pipeline?
     pub SAVED_maglev_range_analysis: bool,
     pub SAVED_trace_maglev_range_analysis: bool,
     pub SAVED_trace_maglev_kna: bool,
@@ -6153,6 +6711,8 @@ pub struct SaveFlags {
     pub SAVED_max_maglev_inlined_bytecode_size_small: i32,
     pub SAVED_max_maglev_inlined_bytecode_size_small_with_heapnum_in_out: i32,
     pub SAVED_min_maglev_inlining_frequency: f64,
+    /// This is just to avoid some corner cases, especially since we allow
+    /// recursive inlining.
     pub SAVED_max_turbolev_inline_depth: i32,
     pub SAVED_maglev_reuse_stack_slots: bool,
     pub SAVED_maglev_untagged_phis: bool,
@@ -6192,17 +6752,21 @@ pub struct SaveFlags {
     pub SAVED_trace_maglev_regalloc: bool,
     pub SAVED_maglev_stats: bool,
     pub SAVED_maglev_stats_nvp: bool,
+    /// TODO(v8:7700): Remove once stable.
     pub SAVED_maglev_function_context_specialization: bool,
     pub SAVED_additive_safe_int_feedback: bool,
     pub SAVED_turbolev_additive_safe_int_feedback: bool,
     pub SAVED_enable_enumerated_keyed_access_bytecode: bool,
     pub SAVED_script_context_cells: bool,
     pub SAVED_function_context_cells: bool,
+    /// JS3/UniPoker improves with size >= 2 and SP3/Charts-observable-plot
+    /// regresses with size > 3. Be careful when changing this.
     pub SAVED_function_context_cells_max_size: i32,
     pub SAVED_empty_context_extension_dep: bool,
     pub SAVED_json_stringify_fast_path: bool,
     pub SAVED_json_parse_max_heuristically_internalized_strings: u32,
     pub SAVED_trace_json_parse_internalization: bool,
+    /// TODO(jgruber): Remove this flag.
     pub SAVED_cache_property_key_string_adds: bool,
     pub SAVED_smi_string_cache_size: u32,
     pub SAVED_double_string_cache_size: u32,
@@ -6212,11 +6776,14 @@ pub struct SaveFlags {
     pub SAVED_inline_date_accessors: bool,
     pub SAVED_extensible_ro_snapshot: bool,
     pub SAVED_max_opt: u32,
+    /// Flags to override efficiency and battery saver mode settings for debugging
+    /// and testing.
     pub SAVED_efficiency_mode: __Cr_optional_15d95<bool>,
     pub SAVED_battery_saver_mode: __Cr_optional_15d95<bool>,
     pub SAVED_memory_saver_mode: __Cr_optional_15d95<bool>,
     pub SAVED_efficiency_mode_disable_turbofan: bool,
     pub SAVED_efficiency_mode_delay_turbofan_multiply: i32,
+    /// Flag to select wasm trace mark type
     pub SAVED_wasm_trace_native: *const i8,
     pub SAVED_jitless: bool,
     pub SAVED_disable_optimizing_compilers: bool,
@@ -6224,9 +6791,11 @@ pub struct SaveFlags {
     pub SAVED_force_memory_protection_keys: bool,
     pub SAVED_assert_types: bool,
     pub SAVED_turboshaft_assert_types: bool,
+    /// Enable verification of SimplifiedLowering in debug builds.
     pub SAVED_verify_simplified_lowering: bool,
     pub SAVED_trace_compilation_dependencies: bool,
     pub SAVED_unmap_holes: bool,
+    /// Flags for experimental implementation features.
     pub SAVED_page_promotion: bool,
     pub SAVED_page_promotion_on_evacuation_failure: bool,
     pub SAVED_page_promotion_threshold: i32,
@@ -6241,24 +6810,44 @@ pub struct SaveFlags {
     pub SAVED_zero_unused_memory: bool,
     pub SAVED_high_end_android: bool,
     pub SAVED_high_end_android_physical_memory_threshold: u32,
+    /// Flags for data representation optimizations
     pub SAVED_unbox_double_arrays: bool,
+    /// Tiering: Sparkplug / feedback vector allocation.
     pub SAVED_invocation_count_for_feedback_allocation: i32,
     pub SAVED_invocation_count_for_maglev: i32,
     pub SAVED_invocation_count_for_maglev_osr: i32,
     pub SAVED_osr_from_maglev: i32,
     pub SAVED_osr_from_maglev_interrupt_scale_factor: f64,
     pub SAVED_always_osr_from_maglev: bool,
+    /// Tiering: Turbofan.
     pub SAVED_invocation_count_for_turbofan: i32,
     pub SAVED_invocation_count_for_osr: i32,
     pub SAVED_invocation_count_for_osr_factor_while_tiering_in_progress: f64,
     pub SAVED_osr_to_tierup: u32,
     pub SAVED_minimum_invocations_after_ic_update: i32,
     pub SAVED_minimum_invocations_before_optimization: i32,
+    /// Tiering: JIT fuzzing.
+    ///
+    /// When --jit-fuzzing is enabled, various tiering related thresholds are
+    /// lowered so that the different JIT tiers are reached roughly within a few
+    /// dozen executions of the code instead of a few hundred or thousand. As a rule
+    /// of thumb, aiming for things to happen 5x to 10x sooner in this mode than
+    /// they otherwise would is probably not unreasonable.
+    ///
+    /// WARNING: Avoid adding implications to this flag unless they always make
+    /// sense. Unnecessary implications reduce default configuration coverage and
+    /// limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+    /// instead.
     pub SAVED_jit_fuzzing: bool,
     pub SAVED_use_std_math_pow: bool,
+    /// Flags for inline caching and feedback vectors.
     pub SAVED_use_ic: bool,
+    /// Note: when fuzzing, it's typically desired to disable it as that allows
+    /// reaching higher JIT tiers faster (although a hard implication isn't used, to
+    /// avoid having production path untested).
     pub SAVED_lazy_feedback_allocation: bool,
     pub SAVED_stress_ic: bool,
+    /// Flags for Ignition.
     pub SAVED_ignition_elide_noneffectful_bytecodes: bool,
     pub SAVED_ignition_reo: bool,
     pub SAVED_ignition_filter_expression_positions: bool,
@@ -6266,7 +6855,17 @@ pub struct SaveFlags {
     pub SAVED_ignition_elide_redundant_tdz_checks: bool,
     pub SAVED_print_bytecode: bool,
     pub SAVED_enable_lazy_source_positions: bool,
+    /// Note: when fuzzing, it's typically desired to enable it (except for sandbox
+    /// fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+    /// violations).
     pub SAVED_stress_lazy_source_positions: bool,
+    /// Compile functions twice and ensure that the generated bytecode is the same.
+    /// This can help find bugs such as crbug.com/1394403 as it avoids the need for
+    /// bytecode aging to kick in to trigger the recomplication.
+    ///
+    /// Note: when fuzzing, it's typically desired to enable it (except for sandbox
+    /// fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+    /// violations).
     pub SAVED_stress_lazy: bool,
     pub SAVED_print_bytecode_filter: *const i8,
     pub SAVED_omit_default_ctors: bool,
@@ -6274,8 +6873,12 @@ pub struct SaveFlags {
     pub SAVED_trace_track_allocation_sites: bool,
     pub SAVED_trace_migration: bool,
     pub SAVED_trace_generalization: bool,
+    // Flags for Sparkplug
     pub SAVED_sparkplug: bool,
     pub SAVED_always_sparkplug: bool,
+    /// Note: when fuzzing, it's typically desired to disable it as that allows
+    /// reaching higher JIT tiers faster (although a hard implication isn't used, to
+    /// avoid having production path untested).
     pub SAVED_baseline_batch_compilation: bool,
     pub SAVED_concurrent_sparkplug: bool,
     pub SAVED_concurrent_sparkplug_max_threads: u32,
@@ -6285,10 +6888,12 @@ pub struct SaveFlags {
     pub SAVED_baseline_batch_compilation_threshold: i32,
     pub SAVED_trace_baseline: bool,
     pub SAVED_trace_baseline_batch_compilation: bool,
+    /// Internalize into a shared string table in the shared isolate
     pub SAVED_shared_strings: bool,
     pub SAVED_initial_shared_heap_size: usize,
     pub SAVED_max_shared_heap_size: usize,
     pub SAVED_concurrent_builtin_generation: bool,
+    /// Flags for concurrent recompilation.
     pub SAVED_concurrent_recompilation: bool,
     pub SAVED_trace_concurrent_recompilation: bool,
     pub SAVED_concurrent_recompilation_queue_length: i32,
@@ -6302,10 +6907,12 @@ pub struct SaveFlags {
     pub SAVED_max_serializer_nesting: i32,
     pub SAVED_trace_heap_broker_verbose: bool,
     pub SAVED_trace_heap_broker: bool,
+    /// Flags for stress-testing the compiler.
     pub SAVED_stress_runs: i32,
     pub SAVED_deopt_every_n_times: i32,
     pub SAVED_print_deopt_stress: bool,
     pub SAVED_disable_loop_stack_checks: bool,
+    // Flags for TurboFan.
     pub SAVED_turbofan: bool,
     pub SAVED_turbo_wasm_address_reassociation: bool,
     pub SAVED_concurrent_turbo_tracing: bool,
@@ -6323,6 +6930,11 @@ pub struct SaveFlags {
     pub SAVED_trace_turbo_reduction: bool,
     pub SAVED_trace_turbo_bailouts: bool,
     pub SAVED_trace_turbo_stack_accesses: bool,
+    /// When fuzzing and concurrent compilation is enabled, disable Turbofan
+    /// tracing flags since reading/printing heap state is not thread-safe and
+    /// leads to false positives on TSAN bots.
+    /// TODO(chromium:1205289): Teach relevant fuzzers to not pass TF tracing
+    /// flags instead, and remove this section.
     pub SAVED_fuzzing_and_concurrent_recompilation: bool,
     pub SAVED_turbo_verify: bool,
     pub SAVED_turbo_verify_machine_graph: *const i8,
@@ -6336,6 +6948,14 @@ pub struct SaveFlags {
     pub SAVED_forin_enumerator_holder: bool,
     pub SAVED_turbo_elide_frames: bool,
     pub SAVED_max_inlined_bytecode_size: i32,
+    /// {max_inlined_bytecode_size_cumulative} and
+    /// {max_inlined_bytecode_size_absolute} are the inlining limits for the regular
+    /// case. By being not too high, we ensure that Turbofan compilation doesn't take
+    /// too long.
+    /// Still, inlining very small functions is usually very beneficial (removes call
+    /// overhead, enable better load elimination and escape analysis, removes heap
+    /// number allocations...), so small functions usually ignore the limits above
+    /// and use {max_inlined_bytecode_size_small_total} instead.
     pub SAVED_max_inlined_bytecode_size_cumulative: i32,
     pub SAVED_max_inlined_bytecode_size_absolute: i32,
     pub SAVED_max_inlined_bytecode_size_small_total: i32,
@@ -6350,6 +6970,9 @@ pub struct SaveFlags {
     pub SAVED_turbo_inline_array_builtins: bool,
     pub SAVED_use_osr: bool,
     pub SAVED_maglev_osr: bool,
+    /// Threshold to determine if a function is eager or non-eager inlined. Separate
+    /// cumulative budgets (small vs. large) still apply regardless of the inlining
+    /// type.
     pub SAVED_max_maglev_eager_inlined_bytecode_size: i32,
     pub SAVED_max_turbolev_eager_inlined_bytecode_size: i32,
     pub SAVED_concurrent_osr: bool,
@@ -6419,9 +7042,18 @@ pub struct SaveFlags {
     pub SAVED_profile_guided_optimization_for_empty_feedback_vector: bool,
     pub SAVED_invocation_count_for_early_optimization: i32,
     pub SAVED_invocation_count_for_maglev_with_delay: i32,
+    /// Favor memory over execution speed.
     pub SAVED_optimize_for_size: bool,
     pub SAVED_reopt_after_lazy_deopts: bool,
+    /// This verification doesn't work for debugger tests which set breakpoints
+    /// into builtin functions and thus make certain core JS builtins look like
+    /// they are not used.
     pub SAVED_verify_get_js_builtin_state: bool,
+    // Declare command-line flags for V8 features.
+    /// This flag implies experimental features for our fuzzers without needing to
+    /// stage them yet. Once sufficiently stable, they should be moved to
+    /// --future, --wasm-staging or a similar flag that indicates its readiness
+    /// for staging.
     pub SAVED_experimental_fuzzing: bool,
     pub SAVED_future: bool,
     pub SAVED_harmony: bool,
@@ -6466,6 +7098,7 @@ pub struct SaveFlags {
     pub SAVED_sparkplug_plus: bool,
     pub SAVED_homomorphic_ic: bool,
     pub SAVED_code_cache_source_hash_sha256: bool,
+    // Non-feature flags for WebAssembly.
     pub SAVED_wasm_generic_wrapper: bool,
     pub SAVED_wasm_unsafe_fast_api_wrapper: bool,
     pub SAVED_wasm_num_compilation_tasks: i32,
@@ -6473,6 +7106,7 @@ pub struct SaveFlags {
     pub SAVED_print_wasm_offheap_memory_size: bool,
     pub SAVED_wasm_test_streaming: bool,
     pub SAVED_wasm_native_module_cache: bool,
+    /// The actual value used at runtime is clamped to kV8MaxWasmMemory{32,64}Pages.
     pub SAVED_wasm_max_mem_pages: u32,
     pub SAVED_wasm_max_table_size: u32,
     pub SAVED_wasm_max_committed_code_mb: u32,
@@ -6484,6 +7118,9 @@ pub struct SaveFlags {
     pub SAVED_wasm_wrapper_tiering_budget: i32,
     pub SAVED_max_wasm_functions: i32,
     pub SAVED_wasm_caching_threshold: i32,
+    /// Note: wasm_caching_hard_threshold should always be larger than
+    /// wasm_caching_threshold. If wasm_caching_timeout_ms is 0, the hard threshold
+    /// will be ignored.
     pub SAVED_wasm_caching_hard_threshold: i32,
     pub SAVED_wasm_caching_timeout_ms: i32,
     pub SAVED_trace_wasm_compilation_times: bool,
@@ -6496,6 +7133,9 @@ pub struct SaveFlags {
     pub SAVED_liftoff_only: bool,
     pub SAVED_trace_wasm_memory: bool,
     pub SAVED_trace_wasm_globals: bool,
+    /// Fuzzers use {wasm_tier_mask_for_testing} and {wasm_debug_mask_for_testing}
+    /// together with {liftoff} and {no_wasm_tier_up} to force some functions to be
+    /// compiled with TurboFan or for debug.
     pub SAVED_wasm_tier_mask_for_testing: i32,
     pub SAVED_wasm_debug_mask_for_testing: i32,
     pub SAVED_wasm_pgo_to_file: bool,
@@ -6504,17 +7144,27 @@ pub struct SaveFlags {
     pub SAVED_wasm_fast_api: bool,
     pub SAVED_wasm_assert_types: bool,
     pub SAVED_wasm_deopt: bool,
+    /// Note that this limit doesn't guarantee an upper bound, as e.g. with multiple
+    /// frames of the same function on the stack, many more deopts can happen.
     pub SAVED_wasm_deopts_per_function_limit: usize,
+    /// Unsafe additions to the GC proposal for performance experiments.
     pub SAVED_wasm_assume_ref_cast_succeeds: bool,
     pub SAVED_wasm_ref_cast_nop: bool,
     pub SAVED_wasm_skip_null_checks: bool,
     pub SAVED_wasm_skip_bounds_checks: bool,
+    /// Experimental variants of the Custom Descriptors prototype implementation.
     pub SAVED_wasm_js_interop: bool,
     pub SAVED_wasm_custom_descriptors_permitted: bool,
     pub SAVED_wasm_merged_descriptors: bool,
     pub SAVED_wasm_bounds_checks: bool,
     pub SAVED_wasm_stack_checks: bool,
     pub SAVED_wasm_enforce_bounds_checks: bool,
+    /// The Arm architecture does not specify the results in memory of
+    /// partially-in-bound writes, which does not align with the wasm spec. This
+    /// affects when trap handlers can be used for OOB detection; however, Mac
+    /// systems with Apple silicon currently do provide trapping behaviour for
+    /// partially-out-of-bound writes, so we assume we can rely on that on MacOS,
+    /// since doing so provides better performance for writes.
     pub SAVED_wasm_partial_oob_writes_are_noops: bool,
     pub SAVED_wasm_math_intrinsics: bool,
     pub SAVED_wasm_inlining: bool,
@@ -6549,6 +7199,7 @@ pub struct SaveFlags {
     pub SAVED_wasm_disassembly_max_mb: usize,
     pub SAVED_wasm_capi_thread_pool_size: i32,
     pub SAVED_trace_wasm: bool,
+    // Flags for WASM SIMD256 revectorize
     pub SAVED_trace_wasm_revectorize: bool,
     pub SAVED_wasm_memory64_trap_handling: bool,
     pub SAVED_wasm_jitless_if_available_for_testing: bool,
@@ -6558,6 +7209,7 @@ pub struct SaveFlags {
     pub SAVED_wasm_generate_compilation_hints: bool,
     pub SAVED_trace_wasm_generate_compilation_hints: bool,
     pub SAVED_stress_sampling_allocation_profiler: i32,
+    /// Garbage collections flags.
     pub SAVED_lazy_new_space_shrinking: bool,
     pub SAVED_min_semi_space_size: usize,
     pub SAVED_max_semi_space_size: usize,
@@ -6568,6 +7220,10 @@ pub struct SaveFlags {
     pub SAVED_initial_old_space_size: usize,
     pub SAVED_preconfigured_old_space_size: usize,
     pub SAVED_gc_global: bool,
+    /// TODO(12950): The next three flags only have an effect if
+    /// V8_ENABLE_ALLOCATION_TIMEOUT is set, so we should only define them in that
+    /// config. That currently breaks Node's parallel/test-domain-error-types test
+    /// though.
     pub SAVED_random_gc_interval: i32,
     pub SAVED_gc_interval: i32,
     pub SAVED_cppgc_random_gc_interval: i32,
@@ -6617,6 +7273,8 @@ pub struct SaveFlags {
     pub SAVED_parallel_gc_clearing: bool,
     pub SAVED_detect_ineffective_gcs_near_heap_limit: bool,
     pub SAVED_enforce_global_heap_limit: bool,
+    /// Since the maximum v8_limit is 4Gb, this aligns with
+    /// ArrayBuffer::kMaxByteLength.
     pub SAVED_maximum_global_heap_limit_factor: i32,
     pub SAVED_ineffective_gc_size_threshold: f64,
     pub SAVED_ineffective_gc_mutator_utilization_threshold: f64,
@@ -6699,6 +7357,8 @@ pub struct SaveFlags {
     pub SAVED_clear_free_memory: bool,
     pub SAVED_idle_gc_on_context_disposal: bool,
     pub SAVED_trace_context_disposal: bool,
+    /// v8::CppHeap flags that allow fine-grained control of how C++ memory is
+    /// reclaimed in the garbage collector.
     pub SAVED_cppheap_incremental_marking: bool,
     pub SAVED_cppheap_concurrent_marking: bool,
     pub SAVED_memory_balancer: bool,
@@ -6726,19 +7386,24 @@ pub struct SaveFlags {
     pub SAVED_sim_arm64_optional_features: *const i8,
     pub SAVED_sim_arm64_tbi: bool,
     pub SAVED_intel_jcc_erratum_mitigation: bool,
+    /// Controlling source positions for Torque/CSA code.
     pub SAVED_enable_source_at_csa_bind: bool,
+    /// Deprecated ARM flags (replaced by arm_arch).
     pub SAVED_enable_armv7: __Cr_optional_15d95<bool>,
     pub SAVED_enable_vfp3: __Cr_optional_15d95<bool>,
     pub SAVED_enable_32dregs: __Cr_optional_15d95<bool>,
     pub SAVED_enable_neon: __Cr_optional_15d95<bool>,
     pub SAVED_enable_sudiv: __Cr_optional_15d95<bool>,
     pub SAVED_enable_armv8: __Cr_optional_15d95<bool>,
+    /// regexp-macro-assembler-*.cc
     pub SAVED_enable_regexp_unaligned_accesses: bool,
+    /// api.cc
     pub SAVED_script_streaming: bool,
     pub SAVED_stress_background_compile: bool,
     pub SAVED_concurrent_cache_deserialization: bool,
     pub SAVED_merge_background_deserialized_script_with_compilation_cache: bool,
     pub SAVED_verify_code_merge: bool,
+    /// bootstrapper.cc
     pub SAVED_expose_gc: bool,
     pub SAVED_expose_gc_as: *const i8,
     pub SAVED_expose_externalize_string: bool,
@@ -6751,16 +7416,22 @@ pub struct SaveFlags {
     pub SAVED_expose_async_hooks: bool,
     pub SAVED_expose_cputracemark_as: *const i8,
     pub SAVED_experimental_report_exceptions_from_callbacks: bool,
+    /// builtins.cc
     pub SAVED_allow_unsafe_function_constructor: bool,
     pub SAVED_force_slow_path: bool,
     pub SAVED_test_small_max_function_context_stub_size: bool,
     pub SAVED_fast_api_indexof: bool,
     pub SAVED_fast_api_iterable_to_list: bool,
     pub SAVED_inline_new: bool,
+    /// bytecode-generator.cc
     pub SAVED_switch_table_spread_threshold: i32,
     pub SAVED_switch_table_min_cases: u32,
+    /// Note that enabling this stress mode might result in a failure to compile
+    /// even a top-level code.
     pub SAVED_stress_lazy_compilation: u32,
+    /// codegen-ia32.cc / codegen-arm.cc
     pub SAVED_trace: bool,
+    /// codegen.cc
     pub SAVED_lazy: bool,
     pub SAVED_lazy_eval: bool,
     pub SAVED_lazy_streaming: bool,
@@ -6776,24 +7447,44 @@ pub struct SaveFlags {
     pub SAVED_trace_file_names: bool,
     pub SAVED_always_osr: bool,
     pub SAVED_trace_serializer: bool,
+    // Dumpling flags end.
+    /// compilation-cache.cc
     pub SAVED_compilation_cache: bool,
     pub SAVED_cache_prototype_transitions: bool,
+    /// lazy-compile-dispatcher.cc
     pub SAVED_lazy_compile_dispatcher: bool,
     pub SAVED_lazy_compile_dispatcher_max_threads: u32,
     pub SAVED_trace_compiler_dispatcher: bool,
     pub SAVED_parallel_compile_tasks_for_eager_toplevel: bool,
     pub SAVED_parallel_compile_tasks_for_lazy: bool,
+    /// cpu-profiler.cc
     pub SAVED_cpu_profiler_sampling_interval: u32,
+    /// debugger
     pub SAVED_simulator_debugger: bool,
     pub SAVED_trace_side_effect_free_debug_evaluate: bool,
     pub SAVED_hard_abort: bool,
+    /// disassembler
     pub SAVED_log_colour: bool,
+    /// inspector
     pub SAVED_expose_inspector_scripts: bool,
+    /// execution.cc
+    ///
+    /// Note: the value of this flag may not match what is actually available. In
+    /// particular, on MacOS, so-called "secondary threads" only get 512kB by
+    /// default - and this is smaller than V8_DEFAULT_STACK_SIZE_KB. See e.g.
+    /// Blink's V8Initializer::InitializeWorker function for a place where custom
+    /// thread stack sizes are configured.
+    ///
+    /// In other words, be careful about using this process-wide flag.
     pub SAVED_stack_size: i32,
+    /// frames.cc
     pub SAVED_max_stack_trace_source_length: i32,
+    /// execution.cc, messages.cc
     pub SAVED_clear_exceptions_on_js_entry: bool,
     pub SAVED_use_original_message_for_stack_trace: bool,
+    /// counters.cc
     pub SAVED_histogram_interval: i32,
+    /// heap-snapshot-generator.cc
     pub SAVED_heap_profiler_trace_objects: bool,
     pub SAVED_heap_profiler_use_embedder_graph: bool,
     pub SAVED_heap_snapshot_on_oom: bool,
@@ -6801,22 +7492,28 @@ pub struct SaveFlags {
     pub SAVED_heap_snapshot_on_gc: i32,
     pub SAVED_heap_snapshot_string_limit: u32,
     pub SAVED_profile_heap_snapshot: bool,
+    /// sampling-heap-profiler.cc
     pub SAVED_sampling_heap_profiler_suppress_randomness: bool,
+    /// ic.cc
     pub SAVED_log_ic: bool,
     pub SAVED_max_valid_polymorphic_map_count: i32,
     pub SAVED_clone_object_sidestep_transitions: bool,
+    /// map-inl.h
     pub SAVED_fast_properties_soft_limit: i32,
     pub SAVED_native_code_counters: bool,
     pub SAVED_super_ic: bool,
     pub SAVED_mega_dom_ic: bool,
     pub SAVED_homomorphic_ic_count: u32,
+    /// objects.cc
     pub SAVED_trace_prototype_users: bool,
     pub SAVED_trace_for_in_enumerate: bool,
     pub SAVED_log_maps: bool,
     pub SAVED_log_maps_details: bool,
+    /// parser.cc
     pub SAVED_allow_natives_syntax: bool,
     pub SAVED_allow_natives_for_differential_fuzzing: bool,
     pub SAVED_parse_only: bool,
+    /// isolate.cc
     pub SAVED_async_stack_traces: bool,
     pub SAVED_stack_trace_on_illegal: bool,
     pub SAVED_abort_on_uncaught_exception: bool,
@@ -6831,26 +7528,42 @@ pub struct SaveFlags {
     pub SAVED_print_all_exceptions: bool,
     pub SAVED_adjust_os_scheduling_parameters: bool,
     pub SAVED_experimental_flush_embedded_blob_icache: bool,
+    // Flags for short builtin calls feature
     pub SAVED_short_builtin_calls: bool,
     pub SAVED_trace_code_range_allocation: bool,
     pub SAVED_better_code_range_allocation: bool,
     pub SAVED_abort_on_far_code_range: bool,
+    /// runtime.cc
     pub SAVED_runtime_call_stats: bool,
     pub SAVED_rcs: bool,
     pub SAVED_rcs_cpu_time: bool,
+    /// snapshot-common.cc
     pub SAVED_verify_snapshot_checksum: bool,
     pub SAVED_profile_deserialization: bool,
     pub SAVED_trace_deserialization: bool,
     pub SAVED_serialization_statistics: bool,
+    /// Regexp
     pub SAVED_regexp_optimization: bool,
     pub SAVED_regexp_atomic_loop: bool,
     pub SAVED_regexp_unroll: bool,
     pub SAVED_regexp_masked_dispatch: bool,
     pub SAVED_regexp_quick_check: bool,
     pub SAVED_regexp_interpret_all: bool,
+    /// The regexp engine runs in one of three modes. The default is single-tier:
+    /// compile directly to native code on first use, expressed as tier-up with a
+    /// zero-tick threshold so that regexp_tier_up_ticks stays a usable knob. A
+    /// nonzero tick count selects the two-tier pipeline (interpret, then compile);
+    /// regexp_interpret_all never compiles to native code (and is implied by
+    /// jitless).
+    ///
+    /// regexp_jit_all is an explicit alias for the single-tier default. Its
+    /// implications are strong on purpose: layering a second, conflicting mode on
+    /// top of it (e.g. --regexp-jit-all --regexp-interpret-all) is then a flag
+    /// contradiction rather than silently resolving to one of them.
     pub SAVED_regexp_tier_up: bool,
     pub SAVED_regexp_tier_up_ticks: i32,
     pub SAVED_regexp_jit_all: bool,
+    /// clang-format on
     pub SAVED_regexp_peephole_optimization: bool,
     pub SAVED_regexp_results_cache: bool,
     pub SAVED_regexp_assemble_from_bytecode: bool,
@@ -6865,16 +7578,22 @@ pub struct SaveFlags {
     pub SAVED_regexp_simd: bool,
     pub SAVED_trace_read_only_promotion: bool,
     pub SAVED_trace_read_only_promotion_verbose: bool,
+    /// Testing flags for flag-definitions-unittest.cc
     pub SAVED_testing_bool_flag: bool,
     pub SAVED_testing_maybe_bool_flag: __Cr_optional_15d95<bool>,
     pub SAVED_testing_int_flag: i32,
     pub SAVED_testing_float_flag: f64,
     pub SAVED_testing_string_flag: *const i8,
     pub SAVED_testing_prng_seed: i32,
+    /// Testing flags for testing implicaton order in flag-definitions-unittest.cc
     pub SAVED_testing_bool_flag_A: bool,
     pub SAVED_testing_bool_flag_B: bool,
     pub SAVED_testing_bool_flag_C: bool,
     pub SAVED_strict_termination_checks: bool,
+    /// WARNING: Avoid adding implications to this flag unless they always make
+    /// sense. Unnecessary implications reduce default configuration coverage and
+    /// limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+    /// instead.
     pub SAVED_fuzzing: bool,
     pub SAVED_hole_fuzzing: bool,
     pub SAVED_sandbox_testing: bool,
@@ -6885,6 +7604,7 @@ pub struct SaveFlags {
     pub SAVED_verify_bytecode_full: bool,
     pub SAVED_sandbox_prohibit_insecure_mode: bool,
     pub SAVED_freeze_flags_after_init: bool,
+    /// mksnapshot.cc
     pub SAVED_embedded_src: *const i8,
     pub SAVED_embedded_variant: *const i8,
     pub SAVED_startup_src: *const i8,
@@ -6894,7 +7614,11 @@ pub struct SaveFlags {
     pub SAVED_target_is_simulator: bool,
     pub SAVED_turbo_profiling_input: *const i8,
     pub SAVED_turbo_log_builtins_count_input: *const i8,
+    /// On some platforms, the .text section only has execute permissions.
     pub SAVED_text_is_readable: bool,
+    ///
+    /// Minor mark sweep collector flags.
+    ///
     pub SAVED_trace_minor_ms_parallel_marking: bool,
     pub SAVED_minor_ms: bool,
     pub SAVED_concurrent_minor_ms_marking: bool,
@@ -6902,15 +7626,27 @@ pub struct SaveFlags {
     pub SAVED_minor_ms_concurrent_marking_trigger: u32,
     pub SAVED_minor_ms_min_lab_size_kb: usize,
     pub SAVED_handle_weak_ref_weakly_in_minor_gc: bool,
+    //
+    // Dev shell flags
+    //
     pub SAVED_help: bool,
     pub SAVED_print_flag_values: bool,
     pub SAVED_print_feature_flags_json: bool,
+    /// Slow histograms are also enabled via --dump-counters in d8.
     pub SAVED_slow_histograms: bool,
     pub SAVED_use_external_strings: bool,
     pub SAVED_map_counters: *const i8,
     pub SAVED_mock_arraybuffer_allocator: bool,
     pub SAVED_mock_arraybuffer_allocator_limit: usize,
     pub SAVED_multi_mapped_mock_allocator: bool,
+    //
+    // Logging and profiling flags
+    //
+    // Logging flag dependencies are also set separately in
+    // V8::InitializeOncePerProcessImpl. Please add your flag to the log_all_flags
+    // list in v8.cc to properly set v8_flags.log and automatically enable it with
+    // --log-all.
+    /// log.cc
     pub SAVED_logfile: *const i8,
     pub SAVED_logfile_per_isolate: bool,
     pub SAVED_log: bool,
@@ -6925,10 +7661,16 @@ pub struct SaveFlags {
     pub SAVED_log_function_events: bool,
     pub SAVED_detailed_line_info: bool,
     pub SAVED_prof_include_idle: bool,
+    // Phones and tablets have processors that are much slower than desktop
+    // and laptop computers for which current heuristics are tuned.
     pub SAVED_prof_sampling_interval: i32,
     pub SAVED_prof_cpp: bool,
     pub SAVED_prof_browser_mode: bool,
     pub SAVED_prof: bool,
+    /// Enable low-level linux profiler.
+    /// When active, V8 will log code events (like code creation and code moving)
+    /// to v8.log and will signal code-moving GC events to synchronize system-level
+    /// profilers (like Linux perf) with V8's heap relocations via fake mmaps.
     pub SAVED_ll_prof: bool,
     pub SAVED_perf_basic_prof: bool,
     pub SAVED_perf_basic_prof_path: *const i8,
@@ -6938,6 +7680,10 @@ pub struct SaveFlags {
     pub SAVED_perf_prof_annotate_wasm: bool,
     pub SAVED_perf_prof_delete_file: bool,
     pub SAVED_perf_prof_unwinding_info: bool,
+    /// Specify the name of the file for fake gc mmap used in ll_prof.
+    /// V8 will perform a temporary mmap/munmap on this file during a code-moving GC
+    /// event, which injects a marker into the system-level profiler (e.g. perf)
+    /// stream to align/synchronize V8 code log timestamps with the system trace.
     pub SAVED_gc_fake_mmap: *const i8,
     pub SAVED_redirect_code_traces: bool,
     pub SAVED_redirect_code_traces_to: *const i8,
@@ -6946,9 +7692,18 @@ pub struct SaveFlags {
     pub SAVED_win64_unwinding_info: bool,
     pub SAVED_interpreted_frames_native_stack: bool,
     pub SAVED_print_builtin_size: bool,
+    //
+    // Predictable mode related flags.
+    //
     pub SAVED_predictable: bool,
     pub SAVED_predictable_gc_schedule: bool,
+    //
+    // Threading related flags.
+    //
     pub SAVED_single_threaded: bool,
+    ///
+    /// Parallel and concurrent GC (Orinoco) related flags.
+    ///
     pub SAVED_single_threaded_gc: bool,
     pub SAVED_single_threaded_gc_in_background: bool,
     pub SAVED_parallel_pause_for_gc_in_background: bool,
@@ -6963,7 +7718,32 @@ pub struct SaveFlags {
     pub SAVED_superspreading: bool,
     pub SAVED_fast_proxy_ic: bool,
     pub SAVED_is_standalone_d8_shell: bool,
+    /// Runs a program as security POC. This mode is used to determine whether a bug
+    /// in a program is a security problem. V8 supports many different configurations
+    /// and modes that are sometimes incomplete or incompatible. The flag aims at
+    /// providing guidance on what is actually considered a security issue. The flag
+    /// must be passed as first argument.
+    ///
+    /// Note: The mode may be insufficient and/or incomplete. Passing this flag does
+    /// not guarantee a bug will be classified as a valid vulnerability. The V8 team
+    /// reserves the right to make the final determination on security impact during
+    /// triage. See docs/security/triaging.md.
+    /// Note: Unsafe-flag implications for `run_as_security_poc` and
+    /// `run_as_sandbox_security_poc` are defined near `disallow_unsafe_flags` above
+    /// so they take effect before `DISALLOW_UNSAFE_FLAG` implications.
     pub SAVED_run_as_security_poc: bool,
+    /// Runs a program as sandbox security POC. This mode is used to determine
+    /// whether a bug in a program can lead to a sandbox violation. The mode enables
+    /// the memory corruption APIs and as such allows to directly modify untrusted V8
+    /// heap contents. V8 supports many different configurations and modes that are
+    /// sometimes incomplete or incompatible. The flag aims at providing guidance on
+    /// what is actually considered a security issue. The flag must be passed as
+    /// first argument.
+    ///
+    /// Note: The mode may be insufficient and/or incomplete. Passing this flag does
+    /// not guarantee a bug will be classified as a valid vulnerability. The V8 team
+    /// reserves the right to make the final determination on security impact during
+    /// triage. See docs/security/triaging.md.
     pub SAVED_run_as_sandbox_security_poc: bool,
 }
 

@@ -24,12 +24,12 @@ pub unsafe fn make_array_helper_Lambda_0_1_2(
     }
 }
 
-// base::make_array: Create an array of fixed length, initialized by a function.
-// The content of the array is created by calling the function with 0 .. Size-1.
-// Example usage to create the array {0, 2, 4}:
-//   std::array<int, 3> arr = base::make_array<3>(
-//       [](std::size_t i) { return static_cast<int>(2 * i); });
-// The resulting array will be constexpr if the passed function is constexpr.
+/// base::make_array: Create an array of fixed length, initialized by a function.
+/// The content of the array is created by calling the function with 0 .. Size-1.
+/// Example usage to create the array {0, 2, 4}:
+///   std::array<int, 3> arr = base::make_array<3>(
+///       [](std::size_t i) { return static_cast<int>(2 * i); });
+/// The resulting array will be constexpr if the passed function is constexpr.
 #[inline]
 pub unsafe fn make_array_3_Lambda(
     f: TemplateUtilsTest_MakeArraySimple_Test_TestBody_Lambda,
@@ -45,7 +45,7 @@ pub unsafe fn tuple_slice_impl_1_tuple_bool_V_Word32_0(
     tuple_V_Word32::__Cr_new_T_596_c27a1(*get_1_bool_V_Word32(tpl))
 }
 
-// Drop the first N elements from a tuple.
+/// Drop the first N elements from a tuple.
 #[inline]
 pub unsafe fn tuple_drop_1_tuple_bool_V_Word32_ref(tpl: *mut tuple_bool_V_Word32) -> tuple_V_Word32 {
     tuple_slice_impl_1_tuple_bool_V_Word32_0(tpl, rt::zeroed!(integer_sequence_usize_0))

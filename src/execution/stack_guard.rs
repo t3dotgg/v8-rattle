@@ -35,6 +35,7 @@ use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
 use rt::offset_of;
 
 impl StackGuard {
+    /// You should hold the ExecutionAccess lock when calling this method.
     #[inline]
     pub unsafe fn update_interrupt_requests_and_stack_limits(this: *mut Self, lock: *const ExecutionAccess) {
         if Self::has_pending_interrupts(this, lock) {
@@ -61,6 +62,10 @@ impl StackGuard {
         }
     }
 
+    /// Pass the address beyond which the stack should not grow. The stack
+    /// is assumed to grow downwards.
+    /// When executing on the simulator, we set the stack limits to the limits of
+    /// the simulator's stack instead of using {limit}.
     pub unsafe fn SetStackLimit(this: *mut Self, limit: usize) {
         let mut access = ExecutionAccess::new((*this).isolate_);
         let _access = rt::guard(&raw mut access);
@@ -81,6 +86,9 @@ impl StackGuard {
         (*this).thread_local_.real_jslimit_ = jslimit;
     }
 
+    /// Try to compare and swap the given jslimit without the ExecutionAccess lock.
+    /// Expects potential concurrent writes of the interrupt limit, and of the
+    /// interrupt limit only.
     pub unsafe fn SetStackLimitForStackSwitching(this: *mut Self, limit: usize) {
         // Try to compare and swap the new jslimit without the ExecutionAccess lock.
         Relaxed_CompareAndSwap_isize(
@@ -122,6 +130,7 @@ impl StackGuard {
         let _access = rt::guard(&raw mut access);
         let top = (*this).thread_local_.interrupt_scopes_;
         if (*top).mode_ == InterruptsScope::kPostponeInterrupts {
+            // Make intercepted interrupts active.
             (*this).thread_local_.interrupt_flags_ |= (*top).intercepted_flags_;
         } else {
             // Postpone existing interupts if needed.
@@ -178,6 +187,9 @@ impl StackGuard {
         Self::update_interrupt_requests_and_stack_limits(this, &raw const access);
     }
 
+    /// Special case of {HandleInterrupts}: checks for termination requests only.
+    /// This is guaranteed to never cause GC, so can be used to interrupt
+    /// long-running computations that are not GC-safe.
     pub unsafe fn HasTerminationRequest(this: *mut Self) -> bool {
         if !StackGuard_ThreadLocal::has_interrupt_requested(
             &raw mut (*this).thread_local_,
@@ -212,6 +224,7 @@ impl StackGuard {
         result
     }
 
+    /// Threading support.
     pub unsafe fn ArchiveStackGuard(this: *mut Self, to: *mut i8) -> *mut i8 {
         let _access = rt::scoped(ExecutionAccess::new((*this).isolate_));
         MemCopy(
@@ -251,6 +264,7 @@ impl StackGuard_ThreadLocal {
 }
 
 impl StackGuard {
+    /// Sets up the default stack guard for this thread.
     pub unsafe fn InitThread(this: *mut Self, lock: *const ExecutionAccess) {
         StackGuard_ThreadLocal::Initialize(&raw mut (*this).thread_local_, (*this).isolate_, lock);
         let per_thread = Isolate::FindOrAllocatePerThreadDataForThisThread((*this).isolate_);
@@ -262,6 +276,8 @@ impl StackGuard {
     }
 }
 
+// --- C a l l s   t o   n a t i v e s ---
+
 pub unsafe fn TestAndClear(bitfield: *mut i32, mask: i32) -> bool {
     let result = (*bitfield & mask) != 0;
     *bitfield &= !mask;
@@ -269,6 +285,10 @@ pub unsafe fn TestAndClear(bitfield: *mut i32, mask: i32) -> bool {
 }
 
 impl StackGuard {
+    /// If the stack guard is triggered, but it is not an actual
+    /// stack overflow, then handle the interruption accordingly.
+    /// Only interrupts that match the given `InterruptLevel` will be handled,
+    /// leaving other interrupts pending as if this method had not been called.
     pub unsafe fn HandleInterrupts(this: *mut Self, level_: StackGuard_InterruptLevel) -> Tagged_Object {
         if FlagValues::verify_predictable.to_bool() {
             // Advance synthetic time by making a time request.
@@ -333,14 +353,14 @@ impl StackGuard {
     }
 }
 
-// StackGuard contains the handling of the limits that are used to limit the
-// number of nested invocations of JavaScript and the stack size used in each
-// invocation.
+/// StackGuard contains the handling of the limits that are used to limit the
+/// number of nested invocations of JavaScript and the stack size used in each
+/// invocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackGuard {
-    // TODO(isolates): Technically this could be calculated directly from a
-    //                 pointer to StackGuard.
+    /// TODO(isolates): Technically this could be calculated directly from a
+    ///                 pointer to StackGuard.
     pub isolate_: *mut Isolate,
     pub thread_local_: StackGuard_ThreadLocal,
 }
@@ -355,12 +375,12 @@ impl StackGuard {
     pub unsafe fn ArchiveSpacePerThread() -> i32 { size_of::<StackGuard_ThreadLocal>() as i32 }
 }
 
-// Code locations that check for interrupts might only handle a subset of the
-// available interrupts, expressed as an `InterruptLevel`. These levels are
-// also associated with side effects that are allowed for the respective
-// level. The levels are inclusive, which is specified using the order in the
-// enum. For example, a site that handles `kAnyEffect` will also handle the
-// preceding levels.
+/// Code locations that check for interrupts might only handle a subset of the
+/// available interrupts, expressed as an `InterruptLevel`. These levels are
+/// also associated with side effects that are allowed for the respective
+/// level. The levels are inclusive, which is specified using the order in the
+/// enum. For example, a site that handles `kAnyEffect` will also handle the
+/// preceding levels.
 pub type StackGuard_InterruptLevel = i32;
 pub mod stack_guard_interrupt_level {
     pub const kNoGC: i32 = 0;
@@ -444,7 +464,7 @@ impl StackGuard {
     pub unsafe fn RequestWasmCodeGC(this: *mut Self) { Self::RequestInterrupt(this, Self::WASM_CODE_GC); }
 }
 
-// Flag used to set the interrupt causes.
+/// Flag used to set the interrupt causes.
 pub type StackGuard_InterruptFlag = u32;
 impl StackGuard {
     pub const TERMINATE_EXECUTION: StackGuard_InterruptFlag = 1 << 0;
@@ -489,9 +509,9 @@ impl StackGuard {
     #[inline]
     pub unsafe fn climit(this: *mut Self) -> usize { StackGuard_ThreadLocal::jslimit(&raw mut (*this).thread_local_) }
 
-    // This provides an asynchronous read of the stack limits for the current
-    // thread.  There are no locks protecting this, but it is assumed that you
-    // have the global V8 lock if you are using multiple V8 threads.
+    /// This provides an asynchronous read of the stack limits for the current
+    /// thread.  There are no locks protecting this, but it is assumed that you
+    /// have the global V8 lock if you are using multiple V8 threads.
     #[inline]
     pub unsafe fn real_climit(this: *mut Self) -> usize { (*this).thread_local_.real_jslimit_ }
 
@@ -535,7 +555,7 @@ impl StackGuard {
         thread_storage.offset(Self::ArchiveSpacePerThread() as isize)
     }
 
-    // You should hold the ExecutionAccess lock when calling this method.
+    /// You should hold the ExecutionAccess lock when calling this method.
     #[inline]
     pub unsafe fn has_pending_interrupts(this: *mut Self, lock: *const ExecutionAccess) -> bool {
         (*this).thread_local_.interrupt_flags_ != 0
@@ -549,27 +569,34 @@ impl StackGuard {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackGuard_ThreadLocal {
-    // Actual JavaScript stack limit set for the VM.
+    // The stack limit has two values: the one with the real_ prefix is the
+    // actual stack limit set for the VM.  The one without the real_ prefix has
+    // the same value as the actual stack limit except when there is an
+    // interruption (e.g. debug break or preemption) in which case it is lowered
+    // to make stack checks fail. Both the generated code and the runtime system
+    // check against the one without the real_ prefix.
+    // For simulator builds, we also use a separate C++ stack limit.
+    /// Actual JavaScript stack limit set for the VM.
     pub real_jslimit_: usize,
-    // Padding to match the missing {real_climit_} field, renamed to make it
-    // explicit that this field is unused in this configuration. But the padding
-    // field is needed:
-    // - To keep the isolate's LinearAllocationArea fields from crossing cache
-    // lines (see Isolate::CheckIsolateLayout).
-    // - To ensure that jslimit_offset() is the same in mksnapshot and in V8:
-    // When cross-compiling V8, mksnapshot's host and target may be different
-    // even if they are the same for V8, which results in a different value for
-    // USE_SIMULATOR. Without this padding, this causes the builtins to use the
-    // wrong jslimit_offset() for stack checks.
+    /// Padding to match the missing {real_climit_} field, renamed to make it
+    /// explicit that this field is unused in this configuration. But the padding
+    /// field is needed:
+    /// - To keep the isolate's LinearAllocationArea fields from crossing cache
+    /// lines (see Isolate::CheckIsolateLayout).
+    /// - To ensure that jslimit_offset() is the same in mksnapshot and in V8:
+    /// When cross-compiling V8, mksnapshot's host and target may be different
+    /// even if they are the same for V8, which results in a different value for
+    /// USE_SIMULATOR. Without this padding, this causes the builtins to use the
+    /// wrong jslimit_offset() for stack checks.
     pub padding1_: usize,
-    // jslimit_ and climit_ can be read without any lock.
-    // Writing requires the ExecutionAccess lock, or may be updated with a
-    // strong compare-and-swap (e.g. for stack-switching).
+    /// jslimit_ and climit_ can be read without any lock.
+    /// Writing requires the ExecutionAccess lock, or may be updated with a
+    /// strong compare-and-swap (e.g. for stack-switching).
     pub jslimit_: isize,
-    // See {padding1_}.
+    /// See {padding1_}.
     pub padding2_: usize,
-    // Interrupt request bytes can be read without any lock.
-    // Writing requires the ExecutionAccess lock.
+    /// Interrupt request bytes can be read without any lock.
+    /// Writing requires the ExecutionAccess lock.
     pub interrupt_requested_: [i8; StackGuard::kNumberOfInterruptLevels as usize],
     pub interrupt_scopes_: *mut InterruptsScope,
     pub interrupt_flags_: u32,

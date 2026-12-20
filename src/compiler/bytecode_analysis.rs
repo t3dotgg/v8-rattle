@@ -80,12 +80,15 @@ impl ResumeJumpTarget {
         (*this).final_target_offset_ = final_target_offset;
     }
 
+    /// Create a resume jump target representing an actual resume.
     pub unsafe fn Leaf(suspend_id: i32, target_offset: i32) -> Self {
         rt::local!(v_1, Self);
         Self::ctor(v_1, suspend_id, target_offset, target_offset);
         *v_1
     }
 
+    /// Create a resume jump target at a loop header, which will have another
+    /// resume jump after the loop header is crossed.
     pub unsafe fn AtLoopHeader(loop_header_offset: i32, next: *const Self) -> Self {
         rt::local!(v_1, Self);
         Self::ctor(v_1, (*next).suspend_id(), loop_header_offset, (*next).target_offset());
@@ -583,14 +586,14 @@ pub unsafe fn UpdateInLiveness_194_2_15_19_13_0_1_2(
     BytecodeLivenessState::MarkRegisterLive(in_liveness, generator_reg.index());
 }
 
-pub unsafe fn UpdateInLiveness_integer_sequence_usize<const bytecode: u8>(
+pub unsafe fn UpdateInLiveness_integer_sequence_usize<const BYTECODE: u8>(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
     p3: __Cr_integer_sequence_b4991<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::MarkRegisterDead(in_liveness, Register::FromShortStar(bytecode).index());
+    BytecodeLivenessState::MarkRegisterDead(in_liveness, Register::FromShortStar(BYTECODE).index());
     BytecodeLivenessState::MarkAccumulatorLive(in_liveness);
 }
 
@@ -603,6 +606,7 @@ pub unsafe fn UpdateInLiveness_193_1_15_16_13_12_0_1_2_3(
     // The generator object has to be live.
     let generator_reg = BytecodeArrayIterator::GetRegisterOperand(iterator, 0);
     BytecodeLivenessState::MarkRegisterLive(in_liveness, generator_reg.index());
+    // Suspend additionally reads and returns the accumulator
     BytecodeLivenessState::MarkAccumulatorLive(in_liveness);
 }
 
@@ -869,11 +873,11 @@ pub unsafe fn UpdateInLiveness_194_2_15_19_13(
     UpdateInLiveness_194_2_15_19_13_0_1_2(in_liveness, iterator, rt::zeroed!(__Cr_integer_sequence_b668b<usize>));
 }
 
-pub unsafe fn local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_83cb5<const bytecode: u8>(
+pub unsafe fn local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_83cb5<const BYTECODE: u8>(
     in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
 ) {
-    UpdateInLiveness_integer_sequence_usize::<bytecode>(
+    UpdateInLiveness_integer_sequence_usize::<BYTECODE>(
         in_liveness,
         iterator,
         rt::zeroed!(__Cr_integer_sequence_b4991<usize>),
@@ -892,6 +896,8 @@ pub unsafe fn EnsureOutLivenessIsNotAlias_0(
     next_bytecode_in_liveness: *mut BytecodeLivenessState,
     zone: *mut Zone,
 ) {
+    // We should have copied the next bytecode's in liveness already in the
+    // first pass, so on subsequent passes this should already not be an alias.
 }
 
 pub unsafe fn EnsureOutLivenessIsNotAlias_1(
@@ -907,7 +913,7 @@ pub unsafe fn EnsureOutLivenessIsNotAlias_1(
     }
 }
 
-pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f<const bytecode: u8>(
+pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -921,33 +927,33 @@ pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState
         return;
     }
     // Special case Suspend and Resume to just pass through liveness.
-    if bytecode == bytecode::kSuspendGenerator || bytecode == bytecode::kResumeGenerator {
+    if BYTECODE == bytecode::kSuspendGenerator || BYTECODE == bytecode::kResumeGenerator {
         BytecodeLivenessState::Union((*liveness).out, next_bytecode_in_liveness);
         return;
     }
     // Special case SwitchOnGeneratorState to ignore resume liveness, since that's
     // a pass through. Instead, just consider the fallthrough live, plus the
     // generator register itself for the resumes.
-    if bytecode == bytecode::kSwitchOnGeneratorState {
+    if BYTECODE == bytecode::kSwitchOnGeneratorState {
         BytecodeLivenessState::Union((*liveness).out, next_bytecode_in_liveness);
         return;
     }
     // Update from next bytecode (unless there isn't one or this is an
     // unconditional jump).
     if !next_bytecode_in_liveness.is_null()
-        && !Bytecodes::IsUnconditionalJump(bytecode)
-        && !Bytecodes::Returns(bytecode)
-        && !Bytecodes::UnconditionallyThrows(bytecode)
+        && !Bytecodes::IsUnconditionalJump(BYTECODE)
+        && !Bytecodes::Returns(BYTECODE)
+        && !Bytecodes::UnconditionallyThrows(BYTECODE)
     {
         BytecodeLivenessState::Union((*liveness).out, next_bytecode_in_liveness);
     }
     // Update from jump target (if any). Skip loops, we update these manually in
     // the liveness iterations.
-    if Bytecodes::IsForwardJump(bytecode) {
+    if Bytecodes::IsForwardJump(BYTECODE) {
         let target_offset = BytecodeArrayIterator::GetJumpTargetOffset(iterator);
         EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
         BytecodeLivenessState::Union((*liveness).out, (*liveness_map).GetInLiveness(target_offset));
-    } else if Bytecodes::IsSwitch(bytecode) {
+    } else if Bytecodes::IsSwitch(BYTECODE) {
         EnsureOutLivenessIsNotAlias_0(liveness, next_bytecode_in_liveness, zone);
         let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
         let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
@@ -959,7 +965,7 @@ pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState
         }
     }
     // Update from exception handler (if any).
-    if !Bytecodes::IsWithoutExternalSideEffects(bytecode) {
+    if !Bytecodes::IsWithoutExternalSideEffects(BYTECODE) {
         // TODO(leszeks): We should look up this range only once per entry.
         rt::local!(table, HandlerTable);
         HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.internal_op_deref_const_6bcd5());
@@ -980,12 +986,16 @@ pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState
                 // because it's live coming into the handler. So, kill the accumulator
                 // if the handler is the only thing that made it live.
                 BytecodeLivenessState::MarkAccumulatorDead((*liveness).out);
+                // TODO(leszeks): Ideally the accumulator wouldn't be considered live at
+                // the start of the handler, but looking up if the current bytecode is
+                // the start of a handler is not free, so we should only do it if we
+                // decide it's necessary.
             }
         }
     }
 }
 
-pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917<const bytecode: u8>(
+pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -996,14 +1006,14 @@ pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState
     // On subsequent updates, only update out-liveness manually if it isn't
     // already aliasing the next bytecode's in-liveness.
     // Special case Suspend and Resume to just pass through liveness.
-    if bytecode == bytecode::kSuspendGenerator || bytecode == bytecode::kResumeGenerator {
+    if BYTECODE == bytecode::kSuspendGenerator || BYTECODE == bytecode::kResumeGenerator {
         (*liveness).out = next_bytecode_in_liveness;
         return;
     }
     // Special case SwitchOnGeneratorState to ignore resume liveness, since that's
     // a pass through. Instead, just consider the fallthrough live, plus the
     // generator register itself for the resumes.
-    if bytecode == bytecode::kSwitchOnGeneratorState {
+    if BYTECODE == bytecode::kSwitchOnGeneratorState {
         // The generator register won't be live in the fallthrough, so copy the
         // liveness and make it live here.
         let generator_reg = BytecodeArrayIterator::GetRegisterOperand(iterator, 0);
@@ -1015,12 +1025,17 @@ pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState
     // Update from next bytecode (unless there isn't one or this is an
     // unconditional jump).
     if !next_bytecode_in_liveness.is_null()
-        && !Bytecodes::IsUnconditionalJump(bytecode)
-        && !Bytecodes::Returns(bytecode)
-        && !Bytecodes::UnconditionallyThrows(bytecode)
+        && !Bytecodes::IsUnconditionalJump(BYTECODE)
+        && !Bytecodes::Returns(BYTECODE)
+        && !Bytecodes::UnconditionallyThrows(BYTECODE)
     {
+        // On first update, we can assume that this out-liveness is the same as
+        // the next liveness, and can directly alias it -- we'll allocate a new
+        // one using EnsureOutLivenessIsNotAlias if it needs to be mutated.
         (*liveness).out = next_bytecode_in_liveness;
     } else {
+        // Otherwise, on the first allocation we need to make sure that there is an
+        // allocated out liveness.
         (*liveness).out = Zone::New_BytecodeLivenessState(
             zone,
             BytecodeArray::register_count(bytecode_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1029,11 +1044,11 @@ pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState
     }
     // Update from jump target (if any). Skip loops, we update these manually in
     // the liveness iterations.
-    if Bytecodes::IsForwardJump(bytecode) {
+    if Bytecodes::IsForwardJump(BYTECODE) {
         let target_offset = BytecodeArrayIterator::GetJumpTargetOffset(iterator);
         EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
         BytecodeLivenessState::Union((*liveness).out, (*liveness_map).GetInLiveness(target_offset));
-    } else if Bytecodes::IsSwitch(bytecode) {
+    } else if Bytecodes::IsSwitch(BYTECODE) {
         EnsureOutLivenessIsNotAlias_1(liveness, next_bytecode_in_liveness, zone);
         let range_1 = BytecodeArrayIterator::GetJumpTableTargetOffsets(iterator);
         let mut begin_1 = JumpTableTargetOffsets::begin(&raw const range_1);
@@ -1045,7 +1060,7 @@ pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState
         }
     }
     // Update from exception handler (if any).
-    if !Bytecodes::IsWithoutExternalSideEffects(bytecode) {
+    if !Bytecodes::IsWithoutExternalSideEffects(BYTECODE) {
         // TODO(leszeks): We should look up this range only once per entry.
         rt::local!(table, HandlerTable);
         HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode_array.internal_op_deref_const_6bcd5());
@@ -1066,6 +1081,10 @@ pub unsafe fn local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState
                 // because it's live coming into the handler. So, kill the accumulator
                 // if the handler is the only thing that made it live.
                 BytecodeLivenessState::MarkAccumulatorDead((*liveness).out);
+                // TODO(leszeks): Ideally the accumulator wouldn't be considered live at
+                // the start of the handler, but looking up if the current bytecode is
+                // the start of a handler is not free, so we should only do it if we
+                // decide it's necessary.
             }
         }
     }
@@ -3255,7 +3274,7 @@ pub unsafe fn UpdateOutLiveness_0(
     }
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__1d8b5<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__1d8b5<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3263,7 +3282,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3279,7 +3298,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__30863<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -3289,7 +3308,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3306,7 +3325,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__fd157<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -3316,7 +3335,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3356,7 +3375,7 @@ pub unsafe fn UpdateLiveness_0_196_5_19_13(
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__ac743<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__ac743<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3364,7 +3383,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3380,7 +3399,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__087c1<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__087c1<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3388,7 +3407,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3405,7 +3424,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__b8071<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
 >(
@@ -3416,7 +3435,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3432,7 +3451,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__10a7d<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__10a7d<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3440,7 +3459,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3505,7 +3524,7 @@ pub unsafe fn UpdateLiveness_0_115_4_4_16_13_20(
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__cb215<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -3515,7 +3534,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3531,7 +3550,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__5d59f<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__5d59f<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3539,7 +3558,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3556,7 +3575,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__f7b31<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -3566,7 +3585,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3583,7 +3602,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__390c1<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
     const M: i32,
@@ -3595,7 +3614,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3612,7 +3631,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__80989<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
     const M: i32,
@@ -3625,7 +3644,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3669,7 +3688,7 @@ pub unsafe fn UpdateLiveness_0_8_3_15_15_15_15(
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__48d81<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
 >(
@@ -3680,7 +3699,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3696,7 +3715,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__ae921<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__ae921<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3704,7 +3723,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3793,7 +3812,7 @@ pub unsafe fn UpdateLiveness_0_180_5_21_9(
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__64f2f<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
 >(
@@ -3804,7 +3823,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3820,7 +3839,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__c3261<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__c3261<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3828,7 +3847,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3845,7 +3864,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__7547d<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -3855,7 +3874,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3871,7 +3890,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__aaae3<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__aaae3<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3879,7 +3898,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3896,7 +3915,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__025b5<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -3906,7 +3925,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3946,7 +3965,7 @@ pub unsafe fn UpdateLiveness_0_194_2_15_19_13(
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__9b711<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__9b711<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -3954,7 +3973,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8651f::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -3966,7 +3985,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
     BytecodeLivenessState::CopyFrom((*liveness).in_, (*liveness).out);
-    local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_83cb5::<bytecode>((*liveness).in_, iterator);
+    local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_83cb5::<BYTECODE>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
@@ -3994,7 +4013,7 @@ pub unsafe fn UpdateLiveness_0_193_1_15_16_13_12(
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__eebf7<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__eebf7<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4002,7 +4021,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4010,12 +4029,14 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8d725<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -4025,7 +4046,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4033,13 +4054,15 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_d7105::<T>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__9be49<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -4049,7 +4072,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4057,6 +4080,8 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_bb733::<T>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
@@ -4078,12 +4103,14 @@ pub unsafe fn UpdateLiveness_1_196_5_19_13(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_196_5_19_13((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__1ae89<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__1ae89<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4091,7 +4118,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4099,12 +4126,14 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_06621((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__04767<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__04767<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4112,7 +4141,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4120,13 +4149,15 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_0f7b3((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__76555<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
 >(
@@ -4137,7 +4168,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4145,12 +4176,14 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_d42f5::<T, N>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__fbe59<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__fbe59<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4158,7 +4191,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4166,6 +4199,8 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_d0727((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
@@ -4187,6 +4222,8 @@ pub unsafe fn UpdateLiveness_1_108_2_15_15_15_15_9(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_108_2_15_15_15_15_9((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
@@ -4208,13 +4245,15 @@ pub unsafe fn UpdateLiveness_1_115_4_4_16_13_20(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_115_4_4_16_13_20((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__f4a2b<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -4224,7 +4263,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4232,12 +4271,14 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_f1893::<T>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__5e0d9<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__5e0d9<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4245,7 +4286,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4253,13 +4294,15 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_501a3((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__f4fdf<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -4269,7 +4312,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4277,13 +4320,15 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_be027::<T>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__05415<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
     const M: i32,
@@ -4295,7 +4340,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4303,13 +4348,15 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_43a2d::<T, N, M>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__7f4f1<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
     const M: i32,
@@ -4322,7 +4369,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4330,6 +4377,8 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_134df::<T, N, M, K>(
         (*liveness).in_,
@@ -4354,13 +4403,15 @@ pub unsafe fn UpdateLiveness_1_8_3_15_15_15_15(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_8_3_15_15_15_15((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__41833<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
 >(
@@ -4371,7 +4422,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4379,12 +4430,14 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_3ca07::<T, N>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8e35d<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__8e35d<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4392,7 +4445,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4400,6 +4453,8 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_63b17((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
@@ -4421,6 +4476,8 @@ pub unsafe fn UpdateLiveness_1_103_0_15_15_20(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_103_0_15_15_20((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
@@ -4442,6 +4499,8 @@ pub unsafe fn UpdateLiveness_1_181_2_15_15_17_9(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_181_2_15_15_17_9((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
@@ -4463,13 +4522,15 @@ pub unsafe fn UpdateLiveness_1_180_5_21_9(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_180_5_21_9((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__31fb1<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
     const N: i32,
 >(
@@ -4480,7 +4541,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4488,12 +4549,14 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_e793d::<T, N>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__0d843<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__0d843<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4501,7 +4564,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4509,13 +4572,15 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_3a623((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__e2105<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -4525,7 +4590,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4533,12 +4598,14 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_854bd::<T>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__62359<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__62359<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4546,7 +4613,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4554,13 +4621,15 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_bb05f((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
 pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__f3e71<
-    const bytecode: u8,
+    const BYTECODE: u8,
     T: Copy,
 >(
     liveness: *mut BytecodeLiveness,
@@ -4570,7 +4639,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4578,6 +4647,8 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_49bcf::<T>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
@@ -4599,12 +4670,14 @@ pub unsafe fn UpdateLiveness_1_194_2_15_19_13(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_194_2_15_19_13((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
-pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__d4ec9<const bytecode: u8>(
+pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__d4ec9<const BYTECODE: u8>(
     liveness: *mut BytecodeLiveness,
     next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
     iterator: *const BytecodeArrayIterator,
@@ -4612,7 +4685,7 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
     liveness_map: *const BytecodeLivenessMap,
     zone: *mut Zone,
 ) {
-    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<bytecode>(
+    local_UpdateOutLiveness_BytecodeLiveness_ref_BytecodeLivenessState_ptr__03917::<BYTECODE>(
         liveness,
         *next_bytecode_in_liveness,
         iterator,
@@ -4620,8 +4693,10 @@ pub unsafe fn local_UpdateLiveness_BytecodeLiveness_ref_BytecodeLivenessState_pt
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
-    local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_83cb5::<bytecode>((*liveness).in_, iterator);
+    local_UpdateInLiveness_BytecodeLivenessState_ptr_BytecodeArrayIterator_83cb5::<BYTECODE>((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
 }
 
@@ -4641,6 +4716,8 @@ pub unsafe fn UpdateLiveness_1_193_1_15_16_13_12(
         liveness_map,
         zone,
     );
+    // On the first update, allocate the in-liveness as a copy of the
+    // out-liveness.
     (*liveness).in_ = Zone::New_BytecodeLivenessState_BytecodeLivenessState_ref(zone, (*liveness).out, zone);
     UpdateInLiveness_193_1_15_16_13_12((*liveness).in_, iterator);
     *next_bytecode_in_liveness = (*liveness).in_;
@@ -8206,9 +8283,9 @@ pub struct BytecodeAnalysis_BytecodeAnalysisImpl {
     pub res_: *mut BytecodeAnalysis,
     pub zone_: *mut Zone,
     pub bytecode_array_: Handle<BytecodeArray>,
-    // LoopInfos stored in visit order (reverse order of loop ends). Will be
-    // re-sorted after analysis and passed to the BytecodeAnalysis in loop start
-    // order.
+    /// LoopInfos stored in visit order (reverse order of loop ends). Will be
+    /// re-sorted after analysis and passed to the BytecodeAnalysis in loop start
+    /// order.
     pub loop_infos_: ZoneVector<LoopInfo>,
     pub loop_stack_: ZoneStack<BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry>,
     pub loop_end_index_queue_: ZoneVector<i32>,
@@ -8352,6 +8429,10 @@ impl BytecodeAnalysis_BytecodeAnalysisImpl {
                 Self::PushLoop(this, loop_header, loop_end, current_offset);
                 if current_offset == osr_loop_end_offset_ {
                     (*(*this).res_).osr_entry_point_ = loop_header;
+                } else if current_offset < osr_loop_end_offset_ {
+                    // Assert that we've found the osr_entry_point if we've gone past the
+                    // osr_loop_end_offset. Note, we are iterating the bytecode in reverse,
+                    // so the less-than in the above condition is correct.
                 }
                 // Save the index so that we can do another pass later.
                 if Self::analyze_liveness(this) {
@@ -8710,6 +8791,31 @@ impl BytecodeAnalysis_BytecodeAnalysisImpl {
         if !Self::analyze_liveness(this) {
             return;
         }
+        // At this point, every bytecode has a valid in and out liveness, except for
+        // propagating liveness across back edges (i.e. JumpLoop). Subsequent liveness
+        // analysis iterations can only add additional liveness bits that are pulled
+        // across these back edges.
+        //
+        // Furthermore, a loop header's in-liveness can only change based on any
+        // bytecodes *after* the loop end --  it cannot change as a result of the
+        // JumpLoop liveness being updated, as the only liveness bits than can be
+        // added to the loop body are those of the loop header.
+        //
+        // So, if we know that the liveness of bytecodes after a loop header won't
+        // change (e.g. because there are no loops in them, or we have already ensured
+        // those loops are valid), we can safely update the loop end and pass over the
+        // loop body, and then never have to pass over that loop end again, because we
+        // have shown that its target, the loop header, can't change from the entries
+        // after the loop, and can't change from any loop body pass.
+        //
+        // This means that in a pass, we can iterate backwards over the bytecode
+        // array, process any loops that we encounter, and on subsequent passes we can
+        // skip processing those loops (though we still have to process inner loops).
+        //
+        // Equivalently, we can queue up loop ends from back to front, and pass over
+        // the loops in that order, as this preserves both the bottom-to-top and
+        // outer-to-inner requirements.
+
         for loop_end_index in rt::values(
             ZoneVector::<i32>::begin(&raw mut (*this).loop_end_index_queue_),
             ZoneVector::<i32>::end(&raw mut (*this).loop_end_index_queue_),
@@ -8764,6 +8870,7 @@ impl BytecodeAnalysis_BytecodeAnalysisImpl {
 }
 
 impl BytecodeAnalysis {
+    /// Return true if the given offset is a loop header
     pub unsafe fn IsLoopHeader(this: *const Self, offset: i32) -> bool {
         let it = lower_bound.call_431b(
             (*this).loop_infos_,
@@ -8774,6 +8881,8 @@ impl BytecodeAnalysis {
         it != (*this).loop_infos_.end() && LoopInfo::loop_start(it) == offset
     }
 
+    /// Get the loop header offset of the containing loop for arbitrary
+    /// {offset}, or -1 if the {offset} is not inside any loop.
     pub unsafe fn GetLoopOffsetFor(this: *const Self, offset: i32) -> i32 {
         let loop_end_to_header =
             map_i32_i32_less_i32_9142::upper_bound_const(&raw const (*this).end_to_header_.base, &raw const offset);
@@ -8823,6 +8932,7 @@ impl BytecodeAnalysis {
         LoopInfo::parent_offset(it)
     }
 
+    /// Get the loop end offset given the header offset of an innermost loop
     pub unsafe fn GetLoopEndOffsetForInnermost(this: *const Self, header_offset: i32) -> i32 {
         let loop_end_to_header = map_i32_i32_less_i32_9142::upper_bound_const(
             &raw const (*this).end_to_header_.base,
@@ -8832,6 +8942,7 @@ impl BytecodeAnalysis {
             .first
     }
 
+    /// Get the loop info of the loop header at {header_offset}.
     pub unsafe fn GetLoopInfoFor(this: *const Self, header_offset: i32) -> *const LoopInfo {
         let it = lower_bound.call_431b(
             (*this).loop_infos_,
@@ -8842,6 +8953,8 @@ impl BytecodeAnalysis {
         it
     }
 
+    /// Try to get the loop info of the loop header at {header_offset}, returning
+    /// null if there isn't any.
     pub unsafe fn TryGetLoopInfoFor(this: *const Self, header_offset: i32) -> *const LoopInfo {
         let it = lower_bound.call_431b(
             (*this).loop_infos_,
@@ -8855,6 +8968,7 @@ impl BytecodeAnalysis {
         it
     }
 
+    /// Gets the in-/out-liveness for the bytecode at {offset}.
     pub unsafe fn GetInLivenessFor(this: *const Self, offset: i32) -> *const BytecodeLivenessState {
         if !(*this).analyze_liveness_ {
             return std::ptr::null::<BytecodeLivenessState>();
@@ -8943,15 +9057,15 @@ pub struct BytecodeLoopAssignments {
     pub bit_vector_: *mut BitVector,
 }
 
-// Jump targets for resuming a suspended generator.
+/// Jump targets for resuming a suspended generator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResumeJumpTarget {
-    // The suspend id of the resume.
+    /// The suspend id of the resume.
     pub suspend_id_: i32,
-    // The target offset of this resume jump.
+    /// The target offset of this resume jump.
     pub target_offset_: i32,
-    // The final offset of this resume, which may be across multiple jumps.
+    /// The final offset of this resume, which may be across multiple jumps.
     pub final_target_offset_: i32,
 }
 
@@ -8969,7 +9083,7 @@ impl ResumeJumpTarget {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopInfo {
-    // The offset to the parent loop, or -1 if there is no parent.
+    /// The offset to the parent loop, or -1 if there is no parent.
     pub parent_offset_: i32,
     pub loop_start_: i32,
     pub loop_end_: i32,
@@ -9098,10 +9212,10 @@ impl LoopInfo {
     }
 }
 
-// Analyze the bytecodes to find the loop ranges, loop nesting, loop assignments
-// and liveness.  NOTE: The broker/serializer relies on the fact that an
-// analysis for OSR (osr_bailout_id is not None) subsumes an analysis for
-// non-OSR (osr_bailout_id is None).
+/// Analyze the bytecodes to find the loop ranges, loop nesting, loop assignments
+/// and liveness.  NOTE: The broker/serializer relies on the fact that an
+/// analysis for OSR (osr_bailout_id is not None) subsumes an analysis for
+/// non-OSR (osr_bailout_id is None).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeAnalysis {
@@ -9109,7 +9223,7 @@ pub struct BytecodeAnalysis {
     pub analyze_liveness_: bool,
     pub resume_jump_targets_: ZoneVector<ResumeJumpTarget>,
     pub end_to_header_: internal_ZoneMap_10317<i32, i32>,
-    // Sorted vector of LoopInfos, in order of loop header offset.
+    /// Sorted vector of LoopInfos, in order of loop header offset.
     pub loop_infos_: base_Vector_d161b<LoopInfo>,
     pub osr_entry_point_: i32,
     pub liveness_map_: __Cr_optional_15d95<BytecodeLivenessMap>,
@@ -9125,15 +9239,15 @@ impl BytecodeAnalysis {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { internal_ZoneMap_10317::<i32, i32>::dtor(&raw mut (*this).end_to_header_); }
 
-    // Get the top-level resume jump targets.
+    /// Get the top-level resume jump targets.
     #[inline]
     pub unsafe fn resume_jump_targets(this: *const Self) -> *const ZoneVector<ResumeJumpTarget> {
         &raw const (*this).resume_jump_targets_
     }
 
-    // In the case of OSR, the analysis also computes the (bytecode offset of the)
-    // OSR entry point from the {osr_bailout_id} that was given to the
-    // constructor.
+    /// In the case of OSR, the analysis also computes the (bytecode offset of the)
+    /// OSR entry point from the {osr_bailout_id} that was given to the
+    /// constructor.
     #[inline]
     pub unsafe fn osr_entry_point(this: *const Self) -> i32 {
         let _cmp = CmpLEImpl_i32_i32(0, (*this).osr_entry_point_);
@@ -9141,7 +9255,7 @@ impl BytecodeAnalysis {
         (*this).osr_entry_point_
     }
 
-    // Return the osr_bailout_id (for verification purposes).
+    /// Return the osr_bailout_id (for verification purposes).
     #[inline]
     pub unsafe fn osr_bailout_id(this: *const Self) -> BytecodeOffset { (*this).osr_bailout_id_ }
 

@@ -16,7 +16,7 @@ use crate::src::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8_strin
 use crate::test_::common::copies::lib::__math::exponential_functions::pow_f64_i32_0;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, Counter_OneK};
 
-// kilo, Mega, Giga, Tera, Peta, Exa, Zetta, Yotta.
+/// kilo, Mega, Giga, Tera, Peta, Exa, Zetta, Yotta.
 pub static kBigSIUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"k".as_ptr(),
     c"M".as_ptr(),
@@ -28,7 +28,7 @@ pub static kBigSIUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"Y".as_ptr(),
 ]);
 
-// Kibi, Mebi, Gibi, Tebi, Pebi, Exbi, Zebi, Yobi.
+/// Kibi, Mebi, Gibi, Tebi, Pebi, Exbi, Zebi, Yobi.
 pub static kBigIECUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"Ki".as_ptr(),
     c"Mi".as_ptr(),
@@ -40,7 +40,7 @@ pub static kBigIECUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"Yi".as_ptr(),
 ]);
 
-// milli, micro, nano, pico, femto, atto, zepto, yocto.
+/// milli, micro, nano, pico, femto, atto, zepto, yocto.
 pub static kSmallSIUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"m".as_ptr(),
     c"u".as_ptr(),
@@ -52,7 +52,7 @@ pub static kSmallSIUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
     c"y".as_ptr(),
 ]);
 
-pub const kUnitsSize: isize = size_of::<[i8; 8]>() as isize;
+pub const kUnitsSize: isize = rt::len(kBigSIUnits.p()) as isize;
 
 pub unsafe fn ToExponentAndMantissa(ret: *mut pair<string, isize>, mut val: f64, precision: i32, one_k: f64) {
     rt::local!(mantissa, string);
@@ -77,7 +77,7 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair<string, isize>, mut val: f64,
     if val > big_threshold {
         let mut scaled = val;
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(kBigSIUnits.p()) {
             scaled /= one_k;
             if scaled <= big_threshold {
                 ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, scaled);
@@ -97,7 +97,7 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair<string, isize>, mut val: f64,
         if val < simple_threshold {
             let mut scaled = val;
             let mut i: usize = 0;
-            while i < size_of::<[i8; 8]>() {
+            while i < rt::len(kSmallSIUnits.p()) {
                 scaled *= one_k;
                 if scaled >= small_threshold {
                     ToExponentAndMantissa_Lambda::call(&raw const format_mantissa, scaled);
@@ -161,7 +161,7 @@ pub unsafe fn ToBinaryStringFullySpecified(
 ) {
     rt::local!(parts, pair<string, isize>);
     ToExponentAndMantissa(parts, value, precision, if one_k == Counter::kIs1024 { 1024.0 } else { 1000.0 });
-    let unused_ = rt::guard(parts);
+    let _parts = rt::guard(parts);
     let mantissa = __Cr_get_T_610_8d36b::<string, isize>(parts);
     let exponent = __Cr_get_T_610_04e97::<string, isize>(parts);
     if stringify_exponent {

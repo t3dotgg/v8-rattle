@@ -106,6 +106,7 @@ impl StringEscapeAnalyzer {
         Self::MarkNextFrameStateInputAsEscaping(this, &raw mut it);
         // 1st parameter = receiver
         Self::MarkNextFrameStateInputAsEscaping(this, &raw mut it);
+        // Other FrameState uses are not considered as escaping.
     }
 
     pub unsafe fn ProcessBlock(this: *mut Self, block: *const Block) {
@@ -240,27 +241,37 @@ impl StringEscapeAnalyzer {
     }
 }
 
+// StringEscapeAnalysisReducer tries to remove string concatenations whose
+// results are unused, or used only in FrameStates or in other string concations
+// that are themselves unused.
+//
+// The analysis (StringEscapeAnalyzer::Run) is pretty simple: we iterate the
+// graph backwards and mark all inputs of all operations as "escaping", except
+// for StringLength and FrameState which don't mark their input as escaping, and
+// for StringConcat, which only marks its inputs as escaping if it is itself
+// marked as escaping.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringEscapeAnalyzer {
     pub graph_: *const Graph,
     pub zone_: *mut Zone,
-    // {escaping_operations_and_frame_states_to_recreate_} is used for 2 things:
-    //   - For FrameState OpIndex, if the stored value is `true`, then the reducer
-    //     should later reconstruct this FrameState (because it either contains an
-    //     elided StringConcat, or because it's the parent of such a FrameState).
-    //   - For other OpIndex, if the value stored is `true`, then the value is
-    //     definitely escaping, and should not be elided (and its inputs shouldn't
-    //     be elided either, etc.).
-    // This could easily be split in 2 variables, but it saves space to use a
-    // single variable for this.
+    /// {escaping_operations_and_frame_states_to_recreate_} is used for 2 things:
+    ///   - For FrameState OpIndex, if the stored value is `true`, then the reducer
+    ///     should later reconstruct this FrameState (because it either contains an
+    ///     elided StringConcat, or because it's the parent of such a FrameState).
+    ///   - For other OpIndex, if the value stored is `true`, then the value is
+    ///     definitely escaping, and should not be elided (and its inputs shouldn't
+    ///     be elided either, etc.).
+    /// This could easily be split in 2 variables, but it saves space to use a
+    /// single variable for this.
     pub escaping_operations_and_frame_states_to_reconstruct_: FixedOpIndexSidetable<bool>,
-    // When we visit a StringConcat for the first time and it's not already in
-    // {escaping_operations_}, we can't know for sure yet that it will never be
-    // escaping, because of loop phis. So, we store it in
-    // {maybe_non_escaping_string_concats_}, which we revisit after having visited
-    // the whole graph, and only after this revisit do we know for sure that
-    // StringConcat that are not in {escaping_operations_} do not indeed escape.
+    /// When we visit a StringConcat for the first time and it's not already in
+    /// {escaping_operations_}, we can't know for sure yet that it will never be
+    /// escaping, because of loop phis. So, we store it in
+    /// {maybe_non_escaping_string_concats_}, which we revisit after having visited
+    /// the whole graph, and only after this revisit do we know for sure that
+    /// StringConcat that are not in {escaping_operations_} do not indeed escape.
     pub maybe_non_escaping_string_concats_: ZoneVector<V<String_>>,
     pub maybe_to_reconstruct_frame_states_: ZoneVector<V_AnyFrameState>,
     pub max_frame_state_input_count_: u32,
@@ -335,10 +346,10 @@ impl StringEscapeAnalyzer {
 pub struct StringEscapeAnalysisReducer_6c3f {
     pub base: JSGenericLoweringReducer_eca8,
     pub analyzer_: StringEscapeAnalyzer,
-    // Map from input OpIndex of elided strings to the pair of output OpIndex
-    // that are their left and right sides of the concatenation.
+    /// Map from input OpIndex of elided strings to the pair of output OpIndex
+    /// that are their left and right sides of the concatenation.
     pub elided_strings_: ZoneAbslFlatHashMap_V_String__2740,
-    // Mapping from input-graph FrameState to the corresponding deduplicator.
+    /// Mapping from input-graph FrameState to the corresponding deduplicator.
     pub deduplicators_: SparseOpIndexSideTable<*mut StringEscapeAnalysisReducer_6c3f_Deduplicator>,
 }
 
@@ -550,6 +561,11 @@ impl StringEscapeAnalysisReducer_6c3f {
                     UntaggedUnion<EagerFrameState, LazyFrameState>,
                 >(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f, parent_ig_index, -1),
             );
+            // The parent FrameState could contain dematerialized objects, and the
+            // current FrameState could reference those. Also, new IDs created for the
+            // current FrameState should not conflict with IDs in the parent frame
+            // state. Thus, we need to initialize the current Deduplicator with the
+            // one from the parent FrameState.
             StringEscapeAnalysisReducer_6c3f_Deduplicator::clone(*SparseOpIndexSideTable::<*mut StringEscapeAnalysisReducer_6c3f_Deduplicator>::turboshaft_op_index_OpIndex_a8d00(&raw mut (*this).deduplicators_, parent_ig_index.base), Assembler_GraphVisitor_bef9::phase_zone(Self::Asm(this)))
         } else {
             Zone::internal_New_T_102_41a51::<StringEscapeAnalysisReducer_6c3f_Deduplicator>(
@@ -654,6 +670,7 @@ impl StringEscapeAnalysisReducer_6c3f {
             }
             frame_state_data_instr::kDematerializedStringConcat
             | frame_state_data_instr::kDematerializedStringConcatReference => {
+                // StringConcat should not have been escaped before this point.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -711,9 +728,9 @@ impl StringEscapeAnalysisReducer_6c3f {
     }
 }
 
-// ElidedStringPart is an input of a StringConcat that is getting elided. It
-// could be either a regular String that appears in the output graph
-// (kNotElided), or another StringConcat that got elided as well (kElided).
+/// ElidedStringPart is an input of a StringConcat that is getting elided. It
+/// could be either a regular String that appears in the output graph
+/// (kNotElided), or another StringConcat that got elided as well (kElided).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringEscapeAnalysisReducer_6c3f_ElidedStringPart {
@@ -793,8 +810,8 @@ impl StringEscapeAnalysisReducer_6c3f_ElidedStringPart {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringEscapeAnalysisReducer_6c3f_Deduplicator {
-    // TODO(dmercadier): consider using a linked list for {string_ids_} so that
-    // we don't ever need to clone it.
+    /// TODO(dmercadier): consider using a linked list for {string_ids_} so that
+    /// we don't ever need to clone it.
     pub string_ids_: ZoneVector<StringEscapeAnalysisReducer_6c3f_ElidedStringPart>,
 }
 

@@ -541,6 +541,8 @@ pub unsafe fn DoLoopNoCall(info: *const FunctionCallbackInfo<Value>) {
     );
 }
 
+/// Test that a single thread of JavaScript execution can terminate
+/// itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItself_Test {
@@ -619,6 +621,7 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItself_Test {
             c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr(),
         );
         rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
+        // Test that we can run the code again after thread termination.
         rt::check!(
             !Isolate::IsExecutionTerminating(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
@@ -639,6 +642,8 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItself_Test {
         *(this as *mut *const rt::Table) =
             &raw const ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItself_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that a single thread of JavaScript execution can terminate
+        // itself.
     }
 }
 
@@ -698,6 +703,8 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItself_Test {
     pub unsafe fn dtor(this: *mut Self) { ThreadTerminationTest::dtor(this as *mut ThreadTerminationTest); }
 }
 
+/// Test that a single thread of JavaScript execution can terminate
+/// itself in a loop that performs no calls.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItselfNoLoop_Test {
@@ -797,6 +804,8 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItselfNoLoop_Test {
         *(this as *mut *const rt::Table) =
             &raw const ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItselfNoLoop_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that a single thread of JavaScript execution can terminate
+        // itself in a loop that performs no calls.
     }
 }
 
@@ -856,11 +865,13 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItselfNoLoop_Test {
     pub unsafe fn dtor(this: *mut Self) { ThreadTerminationTest::dtor(this as *mut ThreadTerminationTest); }
 }
 
-// Run a loop that will be infinite if thread termination does not work.
+/// Run a loop that will be infinite if thread termination does not work.
 pub static ThreadTerminationTest_TerminateOnlyV8ThreadFromThreadItselfNoLoop_Test_TestBody_source: rt::Global<
     *const i8,
 > = rt::Global::new(c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr());
 
+/// Test that a single thread of JavaScript execution can be terminated
+/// from the side by another thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTerminationTest_TerminateOnlyV8ThreadFromOtherThread_Test {
@@ -913,6 +924,8 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromOtherThread_Test {
         *(this as *mut *const rt::Table) =
             &raw const ThreadTerminationTest_TerminateOnlyV8ThreadFromOtherThread_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that a single thread of JavaScript execution can be terminated
+        // from the side by another thread.
     }
 }
 
@@ -972,6 +985,7 @@ impl ThreadTerminationTest_TerminateOnlyV8ThreadFromOtherThread_Test {
     pub unsafe fn dtor(this: *mut Self) { ThreadTerminationTest::dtor(this as *mut ThreadTerminationTest); }
 }
 
+/// Test that execution can be terminated from within JSON.stringify.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTerminationTest_TerminateJsonStringify_Test {
@@ -1021,6 +1035,7 @@ impl ThreadTerminationTest_TerminateJsonStringify_Test {
         ThreadTerminationTest::ctor(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
             &raw const ThreadTerminationTest_TerminateJsonStringify_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that execution can be terminated from within JSON.stringify.
     }
 }
 
@@ -2361,6 +2376,7 @@ pub unsafe fn LoopGetProperty(info: *const FunctionCallbackInfo<Value>) {
         V8_Fatal,
         c"!info.GetIsolate()->IsExecutionTerminating()"
     );
+    // trigger stack check.
     let result = CompileRun_Local_Context(Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<{ FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex }>(info)), c"function f() {  try {    while(true) {      terminate_or_return_object().x;    }    fail();  } catch(e) {    (function() {})();    fail();  }}f()".as_ptr());
     rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
@@ -2431,6 +2447,8 @@ pub unsafe fn TerminateOrReturnObject(info: *const FunctionCallbackInfo<Value>) 
     );
 }
 
+/// Test that we correctly handle termination exceptions if they are
+/// triggered by the creation of error objects in connection with ICs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTerminationTest_TerminateLoadICException_Test {
@@ -2578,6 +2596,7 @@ impl ThreadTerminationTest_TerminateLoadICException_Test {
             *ThreadTerminationTest_TerminateLoadICException_Test_TestBody_source.p(),
         );
         rt::check!(result.IsEmpty(), V8_Fatal, c"result.IsEmpty()");
+        // Test that we can run the code again after thread termination.
         rt::check!(
             !Isolate::IsExecutionTerminating(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
@@ -2600,6 +2619,8 @@ impl ThreadTerminationTest_TerminateLoadICException_Test {
         ThreadTerminationTest::ctor(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
             &raw const ThreadTerminationTest_TerminateLoadICException_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that we correctly handle termination exceptions if they are
+        // triggered by the creation of error objects in connection with ICs.
     }
 }
 
@@ -2656,7 +2677,7 @@ impl ThreadTerminationTest_TerminateLoadICException_Test {
     pub unsafe fn dtor(this: *mut Self) { ThreadTerminationTest::dtor(this as *mut ThreadTerminationTest); }
 }
 
-// Run a loop that will be infinite if thread termination does not work.
+/// Run a loop that will be infinite if thread termination does not work.
 pub static ThreadTerminationTest_TerminateLoadICException_Test_TestBody_source: rt::Global<*const i8> =
     rt::Global::new(c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr());
 
@@ -2700,6 +2721,8 @@ pub unsafe fn DoLoopCancelTerminate(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(!Isolate::IsExecutionTerminating(isolate), V8_Fatal, c"!isolate->IsExecutionTerminating()");
 }
 
+/// Test that a single thread of JavaScript execution can terminate
+/// itself and then resume execution.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTerminationTest_TerminateCancelTerminateFromThreadItself_Test {
@@ -2803,6 +2826,8 @@ impl ThreadTerminationTest_TerminateCancelTerminateFromThreadItself_Test {
         *(this as *mut *const rt::Table) =
             &raw const ThreadTerminationTest_TerminateCancelTerminateFromThreadItself_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that a single thread of JavaScript execution can terminate
+        // itself and then resume execution.
     }
 }
 
@@ -3171,6 +3196,7 @@ impl ThreadTerminationTest_PostponeTerminateException_Test {
         );
         let _try_catch = rt::guard(try_catch);
         {
+            // Postpone terminate execution interrupts.
             rt::local!(p1, PostponeInterruptsScope);
             PostponeInterruptsScope::ctor(
                 p1,
@@ -3198,6 +3224,7 @@ impl ThreadTerminationTest_PostponeTerminateException_Test {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *callback_counter.p());
             rt::check!(_cmp, V8_Fatal, c"1 == callback_counter");
             {
+                // Postpone API interrupts as well.
                 rt::local!(p2, PostponeInterruptsScope);
                 PostponeInterruptsScope::ctor(
                     p2,
@@ -3501,6 +3528,7 @@ pub unsafe fn InnerTryCallTerminate(info: *const FunctionCallbackInfo<Value>) {
     );
     rt::check!(result.is_null(), V8_Fatal, c"result.is_null()");
     rt::check!(exception.is_null(), V8_Fatal, c"exception.is_null()");
+    // TryCall reschedules the termination exception.
     rt::check!(
         Isolate::IsExecutionTerminating(FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -3611,6 +3639,7 @@ impl ThreadTerminationTest_TerminationInInnerTryCall_Test {
                 c"inner_try_call_terminate()".as_ptr(),
             );
             rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+            // Any further exectutions in this TryCatch scope would fail.
             rt::check!(
                 Isolate::IsExecutionTerminating(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
                     this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
@@ -3790,6 +3819,8 @@ impl ThreadTerminationTest_TerminateAndTryCall_Test {
                 V8_Fatal,
                 c"!isolate()->IsExecutionTerminating()"
             );
+            // Terminate execution has been triggered inside TryCall, but re-requested
+            // to trigger later.
             rt::check!(
                 WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
                     this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -3820,6 +3851,7 @@ impl ThreadTerminationTest_TerminateAndTryCall_Test {
                 ),
             ));
             rt::check!(Value::IsFunction(Local::<Value>::op_arrow(&raw const value)), V8_Fatal, c"value->IsFunction()");
+            // Any further executions in this TryCatch scope fail.
             rt::check!(
                 !Isolate::IsExecutionTerminating(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
                     this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
@@ -5028,6 +5060,7 @@ impl ThreadTerminationTest_TerminateInMicrotask_Test {
                 );
                 rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
                 rt::check!(TryCatch::HasTerminated(try_catch), V8_Fatal, c"try_catch.HasTerminated()");
+                // Any further exectutions in this TryCatch scope would fail.
                 rt::check!(
                     Isolate::IsExecutionTerminating(
                         WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
@@ -5129,6 +5162,7 @@ impl ThreadTerminationTest_TerminateInMicrotask_Test {
 
 pub unsafe fn TerminationMicrotask(data: Local<Data>) {
     let isolate = Isolate::GetCurrent();
+    // Make sure the C++ microtask executes code it the right context.
     rt::check!(
         Isolate::GetCurrentContext(isolate).base.base.IsEmpty(),
         V8_Fatal,

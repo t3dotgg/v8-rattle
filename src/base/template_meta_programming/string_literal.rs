@@ -6,12 +6,12 @@
 
 use crate::lib::array::__Cr_array_b7f31;
 
-// This class provides a way to pass compile time string literals to templates
-// using extended non-type template parameters.
+/// This class provides a way to pass compile time string literals to templates
+/// using extended non-type template parameters.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringLiteral<const N: usize> {
-    // `data_` cannot be private to satisify requirements of a structural type.
+    /// `data_` cannot be private to satisify requirements of a structural type.
     pub data_: __Cr_array_b7f31<i8, N>,
 }
 

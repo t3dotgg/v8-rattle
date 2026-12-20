@@ -188,7 +188,7 @@ use crate::src::base::small_vector::SmallVector_u8_8;
 use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_node_c0b6;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 
-// Note: workaround for https://gcc.gnu.org/PR88115
+/// Note: workaround for https://gcc.gnu.org/PR88115
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlignOf<T> {
@@ -214,32 +214,32 @@ impl AlignOf<u32> {
     pub const internal_layout_value_00d0e: usize = align_of::<u32>();
 }
 
-// Returns `q * m` for the smallest `q` such that `q * m >= n`.
-// Requires: `m` is a power of two. It's enforced by IsLegalElementType below.
+/// Returns `q * m` for the smallest `q` such that `q * m >= n`.
+/// Requires: `m` is a power of two. It's enforced by IsLegalElementType below.
 #[inline]
 pub unsafe fn Align(n: usize, m: usize) -> usize { n.wrapping_add(m).wrapping_sub(1) & !m.wrapping_sub(1) }
 
-// Public base class of `Layout` and the result type of `Layout::Partial()`.
-//
-// `Elements...` contains all template arguments of `Layout` that created this
-// instance.
-//
-// `StaticSizeSeq...` is an index_sequence containing the sizes specified at
-// compile-time.
-//
-// `RuntimeSizeSeq...` is `[0, NumRuntimeSizes)`, where `NumRuntimeSizes` is the
-// number of arguments passed to `Layout::Partial()` or `Layout::Layout()`.
-//
-// `SizeSeq...` is `[0, NumSizes)` where `NumSizes` is `NumRuntimeSizes` plus
-// the number of sizes in `StaticSizeSeq`.
-//
-// `OffsetSeq...` is `[0, NumOffsets)` where `NumOffsets` is
-// `Min(sizeof...(Elements), NumSizes + 1)` (the number of arrays for which we
-// can compute offsets).
+/// Public base class of `Layout` and the result type of `Layout::Partial()`.
+///
+/// `Elements...` contains all template arguments of `Layout` that created this
+/// instance.
+///
+/// `StaticSizeSeq...` is an index_sequence containing the sizes specified at
+/// compile-time.
+///
+/// `RuntimeSizeSeq...` is `[0, NumRuntimeSizes)`, where `NumRuntimeSizes` is the
+/// number of arguments passed to `Layout::Partial()` or `Layout::Layout()`.
+///
+/// `SizeSeq...` is `[0, NumSizes)` where `NumSizes` is `NumRuntimeSizes` plus
+/// the number of sizes in `StaticSizeSeq`.
+///
+/// `OffsetSeq...` is `[0, NumOffsets)` where `NumOffsets` is
+/// `Min(sizeof...(Elements), NumSizes + 1)` (the number of arrays for which we
+/// can compute offsets).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LayoutImpl<StaticSizeSeq, RuntimeSizeSeq, const N: usize> {
-    // Arguments of `Layout::Partial()` or `Layout::Layout()`.
+    /// Arguments of `Layout::Partial()` or `Layout::Layout()`.
     pub size_: [usize; N],
     pub _of: std::marker::PhantomData<(StaticSizeSeq, RuntimeSizeSeq)>,
 }
@@ -258,14 +258,14 @@ impl LayoutImpl_2625 {
     #[inline]
     pub unsafe fn new() -> Self { Self { size_: [0; 1], _of: std::marker::PhantomData } }
 
-    // Offset in bytes of the Nth array.
-    //
-    //   // int[3], 4 bytes of padding, double[4].
-    //   Layout<int, double> x(3, 4);
-    //   assert(x.Offset<0>() == 0);   // The ints starts from 0.
-    //   assert(x.Offset<1>() == 16);  // The doubles starts from 16.
-    //
-    // Requires: `N <= NumSizes && N < sizeof...(Ts)`.
+    /// Offset in bytes of the Nth array.
+    ///
+    ///   // int[3], 4 bytes of padding, double[4].
+    ///   Layout<int, double> x(3, 4);
+    ///   assert(x.Offset<0>() == 0);   // The ints starts from 0.
+    ///   assert(x.Offset<1>() == 16);  // The doubles starts from 16.
+    ///
+    /// Requires: `N <= NumSizes && N < sizeof...(Ts)`.
     #[inline]
     pub unsafe fn internal_layout_Offset_1_const_417_1a795(self) -> usize {
         Align(
@@ -301,18 +301,18 @@ impl LayoutImpl_2625 {
         )
     }
 
-    // Pointer to the beginning of the Nth array.
-    //
-    // `Char` must be `[const] [signed|unsigned] char`.
-    //
-    //   // int[3], 4 bytes of padding, double[4].
-    //   Layout<int, double> x(3, 4);
-    //   unsigned char* p = new unsigned char[x.AllocSize()];
-    //   int* ints = x.Pointer<0>(p);
-    //   double* doubles = x.Pointer<1>(p);
-    //
-    // Requires: `N <= NumSizes && N < sizeof...(Ts)`.
-    // Requires: `p` is aligned to `Alignment()`.
+    /// Pointer to the beginning of the Nth array.
+    ///
+    /// `Char` must be `[const] [signed|unsigned] char`.
+    ///
+    ///   // int[3], 4 bytes of padding, double[4].
+    ///   Layout<int, double> x(3, 4);
+    ///   unsigned char* p = new unsigned char[x.AllocSize()];
+    ///   int* ints = x.Pointer<0>(p);
+    ///   double* doubles = x.Pointer<1>(p);
+    ///
+    /// Requires: `N <= NumSizes && N < sizeof...(Ts)`.
+    /// Requires: `p` is aligned to `Alignment()`.
     #[inline]
     pub unsafe fn Pointer_0_i8(self, p: *mut i8) -> *mut *mut btree_node_c0b6 {
         p.add(self.Offset()) as *mut *mut btree_node_c0b6
@@ -363,13 +363,13 @@ impl LayoutImpl_2625 {
         p.add(self.internal_layout_Offset_4_const_417_920a9()) as *const *mut btree_node_c0b6
     }
 
-    // The size of the allocation that fits all arrays.
-    //
-    //   // int[3], 4 bytes of padding, double[4].
-    //   Layout<int, double> x(3, 4);
-    //   unsigned char* p = new unsigned char[x.AllocSize()];  // 48 bytes
-    //
-    // Requires: `NumSizes == sizeof...(Ts)`.
+    /// The size of the allocation that fits all arrays.
+    ///
+    ///   // int[3], 4 bytes of padding, double[4].
+    ///   Layout<int, double> x(3, 4);
+    ///   unsigned char* p = new unsigned char[x.AllocSize()];  // 48 bytes
+    ///
+    /// Requires: `NumSizes == sizeof...(Ts)`.
     #[inline]
     pub unsafe fn internal_layout_AllocSize_const_0b01e(self) -> usize {
         self.internal_layout_Offset_4_const_417_920a9()
@@ -431,14 +431,14 @@ impl<StaticSizeSeq: Copy, RuntimeSizeSeq: Copy, const N: usize> LayoutImpl<Stati
 }
 
 impl LayoutImpl_2625 {
-    // The number of elements in the Nth array (zero-based).
-    //
-    //   // int[3], 4 bytes of padding, double[4].
-    //   Layout<int, double> x(3, 4);
-    //   assert(x.Size<0>() == 3);
-    //   assert(x.Size<1>() == 4);
-    //
-    // Requires: `N < NumSizes`.
+    /// The number of elements in the Nth array (zero-based).
+    ///
+    ///   // int[3], 4 bytes of padding, double[4].
+    ///   Layout<int, double> x(3, 4);
+    ///   assert(x.Size<0>() == 3);
+    ///   assert(x.Size<1>() == 4);
+    ///
+    /// Requires: `N < NumSizes`.
     #[inline]
     pub unsafe fn internal_layout_Size_const_455_05cdb<const N: usize>(self) -> usize {
         *__Cr_array_b7f31::<usize, 5>::op_index_const(LayoutImpl_2625_kStaticSizes.p(), N)

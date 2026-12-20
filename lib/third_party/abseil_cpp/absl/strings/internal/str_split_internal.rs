@@ -22,10 +22,10 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_split::{AllowEmpty, ByChar};
 
-// This class is implicitly constructible from everything that absl::string_view
-// is implicitly constructible from, except for rvalue strings.  This means it
-// can be used as a function parameter in places where passing a temporary
-// string might cause memory lifetime issues.
+/// This class is implicitly constructible from everything that absl::string_view
+/// is implicitly constructible from, except for rvalue strings.  This means it
+/// can be used as a function parameter in places where passing a temporary
+/// string might cause memory lifetime issues.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConvertibleToStringView {
@@ -45,12 +45,12 @@ impl ConvertibleToStringView {
     pub unsafe fn value(self) -> basic_string_view<i8, char_traits_i8> { self.value_ }
 }
 
-// An iterator that enumerates the parts of a string from a Splitter. The text
-// to be split, the Delimiter, and the Predicate are all taken from the given
-// Splitter object. Iterators may only be compared if they refer to the same
-// Splitter instance.
-//
-// This class is NOT part of the public splitting API.
+/// An iterator that enumerates the parts of a string from a Splitter. The text
+/// to be split, the Delimiter, and the Predicate are all taken from the given
+/// Splitter object. Iterators may only be compared if they refer to the same
+/// Splitter instance.
+///
+/// This class is NOT part of the public splitting API.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SplitIterator_77b5 {
@@ -147,27 +147,27 @@ pub unsafe fn op_eq(a: *const SplitIterator_77b5, b: *const SplitIterator_77b5) 
 #[inline]
 pub unsafe fn op_ne(a: *const SplitIterator_77b5, b: *const SplitIterator_77b5) -> bool { !op_eq(a, b) }
 
-// This class implements the range that is returned by absl::StrSplit(). This
-// class has templated conversion operators that allow it to be implicitly
-// converted to a variety of types that the caller may have specified on the
-// left-hand side of an assignment.
-//
-// The main interface for interacting with this class is through its implicit
-// conversion operators. However, this class may also be used like a container
-// in that it has .begin() and .end() member functions. It may also be used
-// within a range-for loop.
-//
-// Output containers can be collections of any type that is constructible from
-// an absl::string_view.
-//
-// An Predicate functor may be supplied. This predicate will be used to filter
-// the split strings: only strings for which the predicate returns true will be
-// kept. A Predicate object is any unary functor that takes an absl::string_view
-// and returns bool.
-//
-// The StringType parameter can be either string_view or string, depending on
-// whether the Splitter refers to a string stored elsewhere, or if the string
-// resides inside the Splitter itself.
+/// This class implements the range that is returned by absl::StrSplit(). This
+/// class has templated conversion operators that allow it to be implicitly
+/// converted to a variety of types that the caller may have specified on the
+/// left-hand side of an assignment.
+///
+/// The main interface for interacting with this class is through its implicit
+/// conversion operators. However, this class may also be used like a container
+/// in that it has .begin() and .end() member functions. It may also be used
+/// within a range-for loop.
+///
+/// Output containers can be collections of any type that is constructible from
+/// an absl::string_view.
+///
+/// An Predicate functor may be supplied. This predicate will be used to filter
+/// the split strings: only strings for which the predicate returns true will be
+/// kept. A Predicate object is any unary functor that takes an absl::string_view
+/// and returns bool.
+///
+/// The StringType parameter can be either string_view or string, depending on
+/// whether the Splitter refers to a string stored elsewhere, or if the string
+/// resides inside the Splitter itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Splitter_ByChar_AllowEmpty_string_view {
@@ -191,9 +191,9 @@ impl Splitter_ByChar_AllowEmpty_string_view {
     #[inline]
     pub unsafe fn predicate(this: *const Self) -> *const AllowEmpty { &raw const (*this).predicate_ }
 
-    // Range functions that iterate the split substrings as absl::string_view
-    // objects. These methods enable a Splitter to be used in a range-based for
-    // loop.
+    /// Range functions that iterate the split substrings as absl::string_view
+    /// objects. These methods enable a Splitter to be used in a range-based for
+    /// loop.
     #[inline]
     pub unsafe fn begin(this: *const Self) -> SplitIterator_77b5 {
         rt::local!(v_1, SplitIterator_77b5);
@@ -227,11 +227,11 @@ impl Splitter_ByChar_AllowEmpty_string_view {
     }
 }
 
-// Partial specialization for a std::vector<absl::string_view>.
-//
-// Optimized for the common case of splitting to a
-// std::vector<absl::string_view>. In this case we first split the results to
-// a small array of absl::string_view on the stack, to reduce reallocations.
+/// Partial specialization for a std::vector<absl::string_view>.
+///
+/// Optimized for the common case of splitting to a
+/// std::vector<absl::string_view>. In this case we first split the results to
+/// a small array of absl::string_view on the stack, to reduce reallocations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view {
@@ -278,16 +278,17 @@ pub struct Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_stri
 impl Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view {
     #[inline]
     pub unsafe fn to_string_view(self) -> basic_string_view<i8, char_traits_i8> {
+        // NOLINT(runtime/explicit)
         basic_string_view::<i8, char_traits_i8>::new_T(self.data, self.size)
     }
 }
 
-// Partial specialization for a std::vector<std::string>.
-//
-// Optimized for the common case of splitting to a std::vector<std::string>.
-// In this case we first split the results to a std::vector<absl::string_view>
-// so the returned std::vector<std::string> can have space reserved to avoid
-// std::string moves.
+/// Partial specialization for a std::vector<std::string>.
+///
+/// Optimized for the common case of splitting to a std::vector<std::string>.
+/// In this case we first split the results to a std::vector<absl::string_view>
+/// so the returned std::vector<std::string> can have space reserved to avoid
+/// std::string moves.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_string {

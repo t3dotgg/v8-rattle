@@ -1040,6 +1040,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                 }
             }
         }
+        // All but the last array must be empty (length 0, nullptr data).
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(UniqueArray::<i32, *mut i32>::empty(&raw const int_arr)),

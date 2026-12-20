@@ -138,7 +138,8 @@ impl YoungPointerTrackingVisitor {
 }
 
 impl StackMemory {
-    // static
+    /// Returns a non-owning view of the central stack. This may be
+    /// the simulator's stack when running on the simulator.
     pub unsafe fn GetCentralStackView(isolate: *mut Isolate) -> *mut Self {
         let view = SimulatorStack::GetCentralStackView(isolate);
         let p_1 = Malloced::op_new(size_of::<Self>()) as *mut Self;
@@ -177,6 +178,7 @@ impl StackMemory {
         ) as *mut rt::c_void
     }
 
+    /// This constructor allocates a new stack segment.
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ExternalPointerTable_ManagedResource) = ExternalPointerTable_ManagedResource::new();
         (*this).owned_ = true;
@@ -237,7 +239,7 @@ pub static StackMemory_ctor_next_id: rt::Global<atomic_i32> = rt::Global::new(at
 });
 
 impl StackMemory {
-    // Overload to represent a view of the libc stack.
+    /// Overload to represent a view of the libc stack.
     pub unsafe fn ctor_u8_ptr(this: *mut Self, limit: *mut u8, size: usize) {
         *(this as *mut ExternalPointerTable_ManagedResource) = ExternalPointerTable_ManagedResource::new();
         (*this).limit_ = limit;
@@ -534,6 +536,7 @@ impl StackMemory {
 }
 
 impl StackPool {
+    /// Gets a stack from the free list if one exists, else allocates it.
     pub unsafe fn GetOrAllocate(this: *mut Self) -> unique_ptr_StackMemory {
         while (*v8_flags.p()).wasm_stack_pool_capacity_mb.to_i32() >= 0
             && (*this).size_ > ((*v8_flags.p()).wasm_stack_pool_capacity_mb.to_i32() as usize).wrapping_mul(MB as usize)
@@ -562,6 +565,7 @@ impl StackPool {
         stack
     }
 
+    /// Adds a finished stack to the free list.
     pub unsafe fn Add(this: *mut Self, mut stack: unique_ptr_StackMemory) {
         let _stack = rt::guard(&raw mut stack);
         // Add the stack to the pool regardless of kMaxSize, because the stack might
@@ -572,6 +576,7 @@ impl StackPool {
         vector_unique_ptr_StackMemory::__Cr_push_back_T_73067(&raw mut (*this).freelist_, &raw mut stack);
     }
 
+    /// Decommit the stack memories and empty the freelist.
     pub unsafe fn ReleaseFinishedStacks(this: *mut Self) {
         (*this).size_ = 0;
         vector_unique_ptr_StackMemory::__Cr_clear_a2482(&raw mut (*this).freelist_);
@@ -624,21 +629,27 @@ impl JumpBuffer {
     }
 }
 
-// We track the state below to prevent stack corruptions under the sandbox
-// security model.
-// Assuming that the external pointer to the jump buffer has been corrupted
-// and replaced with a different jump buffer, we check its state before
-// resuming it to verify that it is not Active or Retired.
-// The distinction between Suspended and Inactive may not be strictly
-// necessary since we currently always pass a single JS value in the return
-// register across stacks (either the Promise, the result of the Promise, or
-// the result of the export). However adding a state does not cost anything
-// and is more robust against potential changes in the calling conventions.
+/// We track the state below to prevent stack corruptions under the sandbox
+/// security model.
+/// Assuming that the external pointer to the jump buffer has been corrupted
+/// and replaced with a different jump buffer, we check its state before
+/// resuming it to verify that it is not Active or Retired.
+/// The distinction between Suspended and Inactive may not be strictly
+/// necessary since we currently always pass a single JS value in the return
+/// register across stacks (either the Promise, the result of the Promise, or
+/// the result of the export). However adding a state does not cost anything
+/// and is more robust against potential changes in the calling conventions.
 pub type JumpBuffer_StackState = i32;
 impl JumpBuffer {
+    /// The (unique) active stack. The jump buffer is invalid in that
+    /// state.
     pub const Active: JumpBuffer_StackState = 0;
+    /// A stack suspended by WasmSuspend.
     pub const Suspended: JumpBuffer_StackState = 1;
+    /// A parent/ancestor of the active stack. In other words, a
+    /// stack that either called or resumed a suspendable stack.
     pub const Inactive: JumpBuffer_StackState = 2;
+    /// A finished stack. The jump buffer is invalid in that state.
     pub const Retired: JumpBuffer_StackState = 3;
 }
 
@@ -650,44 +661,44 @@ pub struct StackMemory {
     pub size_: usize,
     pub owned_: bool,
     pub jmpbuf_: JumpBuffer,
-    // Stable ID.
+    /// Stable ID.
     pub id_: i32,
-    // Index of this stack in the global Isolate::wasm_stacks() vector. This
-    // allows us to add and remove from the vector in constant time (see
-    // return_switch()).
+    /// Index of this stack in the global Isolate::wasm_stacks() vector. This
+    /// allows us to add and remove from the vector in constant time (see
+    /// return_switch()).
     pub index_: usize,
-    // Top of the central stack when this stack becomes inactive.
+    /// Top of the central stack when this stack becomes inactive.
     pub central_stack_sp_: usize,
     pub stack_switch_info_: StackMemory_StackSwitchInfo,
     pub first_segment_: *mut StackMemory_StackSegment,
     pub active_segment_: *mut StackMemory_StackSegment,
-    // WasmFX specific fields below.
-    // Last continuation object created from this stack. The code traps if we
-    // attempt to resume it with any other continuation object.
+    /// WasmFX specific fields below.
+    /// Last continuation object created from this stack. The code traps if we
+    /// attempt to resume it with any other continuation object.
     pub current_cont_: internal_Tagged_c3d49<WasmContinuationObject, Tagged_HeapObject>,
     pub func_ref_: internal_Tagged_c3d49<WasmFuncRef, Tagged_HeapObject>,
     pub stack_obj_: internal_Tagged_c3d49<WasmStackObject, Tagged_HeapObject>,
-    // Param type vector, to know which bound arguments are references and need to
-    // be visited by the GC. The memory is owned by the type canonicalizer.
+    /// Param type vector, to know which bound arguments are references and need to
+    /// be visited by the GC. The memory is owned by the type canonicalizer.
     pub param_types_: base_Vector_d161b<CanonicalValueType>,
     pub arg_buffer_: usize,
     pub num_bound_args_: i32,
-    // Signature of {current_cont_}. This field is set when the stack is suspended
-    // or switched out of, and compared to the continuation type immediate when
-    // the continuation is consumed, in order to enforce type safety if
-    // continuation objects are corrupted inside the sandbox. Continuations are
-    // not castable so the canonical signature index must match exactly.
+    /// Signature of {current_cont_}. This field is set when the stack is suspended
+    /// or switched out of, and compared to the continuation type immediate when
+    /// the continuation is consumed, in order to enforce type safety if
+    /// continuation objects are corrupted inside the sandbox. Continuations are
+    /// not castable so the canonical signature index must match exactly.
     pub signature_id_: CanonicalTypeIndex,
-    // Pointer to the WasmCode that executed the resume instruction that switched
-    // out of this stack. Used to quickly find the effect handler table during
-    // suspend.
-    // The GC keeps this code alive via the stack's top Wasm frame, so we don't
-    // need to track it explicitly here.
-    // The pointer is cleared when we return/suspend back to this stack to avoid
-    // keeping a dangling pointer if the frame is popped.
+    /// Pointer to the WasmCode that executed the resume instruction that switched
+    /// out of this stack. Used to quickly find the effect handler table during
+    /// suspend.
+    /// The GC keeps this code alive via the stack's top Wasm frame, so we don't
+    /// need to track it explicitly here.
+    /// The pointer is cleared when we return/suspend back to this stack to avoid
+    /// keeping a dangling pointer if the frame is popped.
     pub wasm_code_: *mut WasmCode,
-    // Generational state for optimizing minor GC root iteration on suspended
-    // stacks.
+    /// Generational state for optimizing minor GC root iteration on suspended
+    /// stacks.
     pub contains_only_old_pointers_: bool,
 }
 
@@ -773,8 +784,8 @@ impl StackMemory {
         size
     }
 
-    // We record the fp of the segment's parent frame (relocated to just below the
-    // return slots) to facilitate shrinking the current segment on return.
+    /// We record the fp of the segment's parent frame (relocated to just below the
+    /// return slots) to facilitate shrinking the current segment on return.
     #[inline]
     pub unsafe fn parent_frame_fp(this: *const Self) -> usize { (*(*this).active_segment_).parent_frame_fp }
 
@@ -789,7 +800,7 @@ impl StackMemory {
 pub struct StackMemory_StackSegment {
     pub limit_: *mut u8,
     pub size_: usize,
-    // References to segments of segmented stack
+    /// References to segments of segmented stack
     pub next_segment_: *mut StackMemory_StackSegment,
     pub prev_segment_: *mut StackMemory_StackSegment,
     pub parent_frame_fp: usize,
@@ -803,11 +814,11 @@ impl StackMemory_StackSegment {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackMemory_StackSwitchInfo {
-    // Source FP and target SP of the frame that switched to the central stack.
-    // The source FP is in the secondary stack, the target SP is in the central
-    // stack.
-    // The stack cannot be suspended while it is on the central stack, so there
-    // can be at most one switch for a given stack.
+    /// Source FP and target SP of the frame that switched to the central stack.
+    /// The source FP is in the secondary stack, the target SP is in the central
+    /// stack.
+    /// The stack cannot be suspended while it is on the central stack, so there
+    /// can be at most one switch for a given stack.
     pub source_fp: usize,
     pub target_sp: usize,
 }
@@ -928,8 +939,8 @@ pub const kStackPcOffset: i32 = 56;
 
 pub const kStackParentOffset: i32 = 72;
 
-// A pool of "finished" stacks, i.e. stacks whose last frame have returned and
-// whose memory can be reused for new suspendable computations.
+/// A pool of "finished" stacks, i.e. stacks whose last frame have returned and
+/// whose memory can be reused for new suspendable computations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackPool {

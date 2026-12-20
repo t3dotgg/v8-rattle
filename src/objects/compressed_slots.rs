@@ -22,18 +22,28 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{HeapObjectReference, MaybeObject};
 
 impl CompressedObjectSlot {
+    /// Compares memory representation of a value stored in the slot with given
+    /// raw value without decompression.
     #[inline]
     pub unsafe fn contains_map_value(self, raw_value: usize) -> bool {
         let value = *self.base.location();
         value == raw_value as u32
     }
 
+    /// TODO(leszeks): Consider deprecating the operator* load, and always pass the
+    /// Isolate.
     #[inline]
     pub unsafe fn op_deref(self) -> Tagged_Object {
         let value = *self.base.location();
         Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value))
     }
 
+    /// TODO(saelo): it would be nice if we could have two load variants: one that
+    /// takes no arguments (which should normally be used), and one that takes an
+    /// Isolate* or an IsolateForSandbox to be compatible with the
+    /// TrustedPointerSlot. Then, all slots that contain HeapObject references
+    /// would have at least a `load(isolate)` variant, and so could that could be
+    /// used in cases where only the slots content matters.
     #[inline]
     pub unsafe fn load(self) -> Tagged_Object {
         let value = *self.base.location() as i32;
@@ -55,6 +65,8 @@ impl CompressedObjectSlot {
 
     #[inline]
     pub unsafe fn store_map(self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+        // Simply forward to store because map packing is not supported with pointer
+        // compression.
         self.store(Tagged_Object::new_TaggedImpl_1_usize(map.base.base));
     }
 
@@ -85,7 +97,6 @@ impl CompressedObjectSlot {
     #[inline]
     pub unsafe fn Relaxed_Load_Raw(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) }
 
-    // static
     #[inline]
     pub unsafe fn RawToTagged(cage_base: PtrComprCageBase, raw: u32) -> Tagged_Object {
         Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(raw))
@@ -99,6 +110,10 @@ impl CompressedObjectSlot {
 }
 
 impl CompressedMaybeObjectSlot {
+    //
+    // CompressedMaybeObjectSlot implementation.
+    //
+
     #[inline]
     pub unsafe fn op_deref(self) -> Tagged_MaybeObject {
         let value = *self.base.location();
@@ -139,7 +154,6 @@ impl CompressedMaybeObjectSlot {
     #[inline]
     pub unsafe fn Relaxed_Load_Raw(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) }
 
-    // static
     #[inline]
     pub unsafe fn RawToTagged(cage_base: PtrComprCageBase, raw: u32) -> Tagged_Object {
         Tagged_Object::new_usize(V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(raw))
@@ -153,6 +167,10 @@ impl CompressedMaybeObjectSlot {
 }
 
 impl CompressedHeapObjectSlot {
+    //
+    // CompressedHeapObjectSlot implementation.
+    //
+
     #[inline]
     pub unsafe fn op_deref(self) -> Tagged_HeapObjectReference {
         let value = *self.base.location();
@@ -187,6 +205,10 @@ impl CompressedHeapObjectSlot {
 }
 
 impl OffHeapCompressedObjectSlotBase_5ebb {
+    //
+    // OffHeapCompressedObjectSlot/OffHeapCompressedMaybeObjectSlot implementation.
+    //
+
     #[inline]
     pub unsafe fn internal_load_const_7596f(self) -> Tagged_Object {
         let value = *self.base.location();
@@ -207,6 +229,9 @@ impl OffHeapCompressedObjectSlotBase_5ebb {
         ))
     }
 
+    /// TODO(saelo): same as in CompressedObjectSlot, consider removing the load
+    /// variant with a PtrComprCageBase but instead adding one with an isolate
+    /// parameter that simply forwards the parameterless variant.
     #[inline]
     pub unsafe fn internal_Relaxed_Load_PtrComprCageBase_const_19f4e(
         self,
@@ -356,10 +381,10 @@ impl<T: Copy>
     }
 }
 
-// A CompressedObjectSlot instance describes a kTaggedSize-sized field ("slot")
-// holding a compressed tagged pointer (smi or heap object).
-// Its address() is the address of the slot.
-// The slot's contents can be read and written using operator* and store().
+/// A CompressedObjectSlot instance describes a kTaggedSize-sized field ("slot")
+/// holding a compressed tagged pointer (smi or heap object).
+/// Its address() is the address of the slot.
+/// The slot's contents can be read and written using operator* and store().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedObjectSlot {
@@ -385,11 +410,11 @@ impl CompressedObjectSlot {
     }
 }
 
-// A CompressedMaybeObjectSlot instance describes a kTaggedSize-sized field
-// ("slot") holding a possibly-weak compressed tagged pointer
-// (think: Tagged<MaybeObject>).
-// Its address() is the address of the slot.
-// The slot's contents can be read and written using operator* and store().
+/// A CompressedMaybeObjectSlot instance describes a kTaggedSize-sized field
+/// ("slot") holding a possibly-weak compressed tagged pointer
+/// (think: Tagged<MaybeObject>).
+/// Its address() is the address of the slot.
+/// The slot's contents can be read and written using operator* and store().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedMaybeObjectSlot {
@@ -417,13 +442,13 @@ impl CompressedMaybeObjectSlot {
     }
 }
 
-// A CompressedHeapObjectSlot instance describes a kTaggedSize-sized field
-// ("slot") holding a weak or strong compressed pointer to a heap object (think:
-// Tagged<HeapObjectReference>).
-// Its address() is the address of the slot.
-// The slot's contents can be read and written using operator* and store().
-// In case it is known that that slot contains a strong heap object pointer,
-// ToHeapObject() can be used to retrieve that heap object.
+/// A CompressedHeapObjectSlot instance describes a kTaggedSize-sized field
+/// ("slot") holding a weak or strong compressed pointer to a heap object (think:
+/// Tagged<HeapObjectReference>).
+/// Its address() is the address of the slot.
+/// The slot's contents can be read and written using operator* and store().
+/// In case it is known that that slot contains a strong heap object pointer,
+/// ToHeapObject() can be used to retrieve that heap object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedHeapObjectSlot {
@@ -440,12 +465,12 @@ impl CompressedHeapObjectSlot {
     }
 }
 
-// An OffHeapCompressedObjectSlot instance describes a kTaggedSize-sized field
-// ("slot") holding a compressed tagged pointer (smi or heap object).
-// Unlike CompressedObjectSlot, it does not assume that the slot is on the heap,
-// and so does not provide an operator* with implicit Isolate* calculation.
-// Its address() is the address of the slot.
-// The slot's contents can be read and written using load() and store().
+/// An OffHeapCompressedObjectSlot instance describes a kTaggedSize-sized field
+/// ("slot") holding a compressed tagged pointer (smi or heap object).
+/// Unlike CompressedObjectSlot, it does not assume that the slot is on the heap,
+/// and so does not provide an operator* with implicit Isolate* calculation.
+/// Its address() is the address of the slot.
+/// The slot's contents can be read and written using load() and store().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffHeapCompressedObjectSlotBase<CompressionScheme, TObject, Subclass> {

@@ -27,13 +27,13 @@ impl ConstructorBuiltins {
         }
     }
 
-    // Maximum number of elements in copied array (chosen so that even an array
-    // backed by a double backing store will fit into new-space).
+    /// Maximum number of elements in copied array (chosen so that even an array
+    /// backed by a double backing store will fit into new-space).
     pub const kMaximumClonedShallowArrayElements: i32 = JSArray::kInitialMaxFastElementArray;
 
-    // Maximum number of properties in copied object so that the properties store
-    // will fit into new-space. This constant is based on the assumption that
-    // NameDictionaries are 50% over-allocated.
+    /// Maximum number of properties in copied object so that the properties store
+    /// will fit into new-space. This constant is based on the assumption that
+    /// NameDictionaries are 50% over-allocated.
     pub const kMaximumClonedShallowObjectProperties: i32 =
         HashTable::<NameDictionary, NameDictionaryShape>::kMaxRegularCapacity / 3 * 2;
 

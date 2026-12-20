@@ -247,7 +247,7 @@ impl IntrinsicsGenerator {
             abort,
             &raw mut cases as *const i32,
             &raw mut labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 17]>(),
+            rt::len(&raw const cases),
         );
         CodeStubAssembler::Bind((*this).assembler_ as *mut CodeStubAssembler, async_function_await_caught);
         if FlagValues::debug_code.to_bool() {

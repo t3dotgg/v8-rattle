@@ -152,12 +152,12 @@ pub unsafe fn TryCreateEnumeratorHolder(
     ))
 }
 
-// Returns either a FixedArray of keys, a ForInEnumeratorHolder (if {receiver}
-// has fast packed elements, simple properties, and an empty prototype chain),
-// or, if the given {receiver} has an enum cache that contains all enumerable
-// properties of the {receiver} and its prototypes have none, the map of the
-// {receiver}. This is used to speed up the check for deletions during a
-// for-in.
+/// Returns either a FixedArray of keys, a ForInEnumeratorHolder (if {receiver}
+/// has fast packed elements, simple properties, and an empty prototype chain),
+/// or, if the given {receiver} has an enum cache that contains all enumerable
+/// properties of the {receiver} and its prototypes have none, the map of the
+/// {receiver}. This is used to speed up the check for deletions during a
+/// for-in.
 pub unsafe fn Enumerate(isolate: *mut Isolate, receiver: DirectHandle<JSReceiver>) -> MaybeDirectHandle<HeapObject> {
     JSObject::MakePrototypesFast(DirectHandle::<Object>::new_T_669::<JSReceiver>(receiver), kStartAtReceiver, isolate);
     rt::local!(accumulator, FastKeyAccumulator);
@@ -208,8 +208,8 @@ pub unsafe fn Enumerate(isolate: *mut Isolate, receiver: DirectHandle<JSReceiver
     ))
 }
 
-// This is a slight modification of JSReceiver::HasProperty, dealing with
-// the oddities of JSProxy and JSModuleNamespace in for-in filter.
+/// This is a slight modification of JSReceiver::HasProperty, dealing with
+/// the oddities of JSProxy and JSModuleNamespace in for-in filter.
 pub unsafe fn HasEnumerableProperty(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSReceiver>,
@@ -285,8 +285,8 @@ pub unsafe fn HasEnumerableProperty(
                     if JSDeferredModuleNamespace::TriggersEvaluation(it) {
                         let holder = LookupIterator::GetHolder::<JSDeferredModuleNamespace>(it);
                         JSDeferredModuleNamespace::EvaluateModuleSync(isolate, holder);
-                        let isolate__ = isolate;
-                        if Isolate::has_exception(isolate__) {
+                        let isolate_2 = isolate;
+                        if Isolate::has_exception(isolate_2) {
                             return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
                         }
                     }
@@ -295,7 +295,10 @@ pub unsafe fn HasEnumerableProperty(
                 LookupIterator::STRING_LOOKUP_START_OBJECT => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
-                LookupIterator::WASM_OBJECT => break 'next,
+                LookupIterator::WASM_OBJECT => {
+                    // Continue to the prototype, if present.
+                    break 'next;
+                }
                 LookupIterator::INTERCEPTOR => {
                     result = JSObject::GetPropertyAttributesWithInterceptor(it);
                     if result.v8_IsNothing_const_179c1() {
@@ -367,14 +370,14 @@ pub unsafe fn Runtime_ForInEnumerate(args_length: i32, args_object: *mut usize, 
 pub unsafe fn __RT_impl_Runtime_ForInEnumerate(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(0));
-    let mut result__ = DirectHandle::<HeapObject>::new();
-    let isolate__ = isolate;
-    if !Enumerate(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<HeapObject>::new();
+    let isolate_2 = isolate;
+    if !Enumerate(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_e170f().base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_e170f().base)
 }
 
 pub unsafe fn Runtime_ForInHasProperty(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
@@ -388,10 +391,10 @@ pub unsafe fn __RT_impl_Runtime_ForInHasProperty(args: Arguments<0>, isolate: *m
     let receiver = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(0));
     let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let mut result = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !HasEnumerableProperty(isolate, receiver, key).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(

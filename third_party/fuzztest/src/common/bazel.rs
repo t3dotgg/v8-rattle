@@ -78,6 +78,8 @@ pub unsafe fn GetBazelTestTimeout() -> Duration {
     Seconds_i32_0(timeout_s)
 }
 
+/// Get Bazel sharding information based on
+/// https://bazel.build/reference/test-encyclopedia#initial-conditions
 pub unsafe fn GetBazelTestShard() -> TestShard {
     if GetBazelTestShard_cached_test_shard_guard.begin() {
         *GetBazelTestShard_cached_test_shard.p() =
@@ -200,6 +202,11 @@ impl GetBazelTestShard_Lambda {
     }
 }
 
+/// Returns Ok if there is enough time left to run a single test for
+/// `test_time_limit` given `target_start_time` and timeout and sharding
+/// information from Bazel, or returns an error status otherwise. It uses
+/// `executed_tests_in_shard` and `fuzz_test_count` to include suggestions into
+/// the error status message.
 pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
     ret: *mut Status,
     target_start_time: Time,
@@ -250,6 +257,10 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
         let suggested_tests_per_shard: i32 =
             rt::div(fuzz_test_count.wrapping_sub(1), suggested_shard_count).wrapping_add(1);
         if suggested_tests_per_shard > executed_tests_in_shard {
+            // We wouldn't be able to execute the suggested number of tests without
+            // timeout. This case can only happen if we would in fact need more than
+            // `kMaxShardCount` shards, indicating that there are simply too many fuzz
+            // tests in a binary.
             loop {
                 let absl_log_internal_check_op_result = Check_EQImpl(
                     suggested_shard_count,
@@ -293,6 +304,9 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
                 );
             }
         } else {
+            // In this case, `suggested_shard_count` must be greater than
+            // `shard_count`, otherwise we would have already executed all the tests
+            // without a timeout.
             loop {
                 let absl_log_internal_check_op_result =
                     Check_GTImpl(suggested_shard_count, shard_count, c"suggested_shard_count > shard_count".as_ptr());

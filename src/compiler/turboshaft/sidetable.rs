@@ -43,9 +43,9 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 
-// This sidetable is a conceptually infinite mapping from Turboshaft operation
-// indices to values. It grows automatically and default-initializes the table
-// when accessed out-of-bounds.
+/// This sidetable is a conceptually infinite mapping from Turboshaft operation
+/// indices to values. It grows automatically and default-initializes the table
+/// when accessed out-of-bounds.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GrowingSidetable<T, Key> {
@@ -103,8 +103,8 @@ impl GrowingSidetable<Type, OpIndex> {
         ZoneVector::<Type>::op_index(&raw mut (*(this as *mut Self)).table_, i)
     }
 
-    // Reset by filling the table with the default value instead of shrinking to
-    // keep the memory for later phases.
+    /// Reset by filling the table with the default value instead of shrinking to
+    /// keep the memory for later phases.
     #[inline]
     pub unsafe fn detail_Reset_51d97(this: *mut Self) {
         {
@@ -271,8 +271,8 @@ impl GrowingSidetable<SourcePosition, OpIndex> {
         );
     }
 
-    // Returns `true` if the table never contained any values, even before
-    // `Reset()`.
+    /// Returns `true` if the table never contained any values, even before
+    /// `Reset()`.
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
         ZoneVector::<SourcePosition>::empty(&raw const (*(this as *mut Self)).table_)
@@ -373,8 +373,8 @@ impl GrowingSidetable_MaybeSnapshot_BlockIndex {
 }
 
 impl<T: Copy, Key: Copy> GrowingSidetable<T, Key> {
-    // Constructors are protected: use GrowingBlockSidetable or
-    // GrowingOpIndexSidetable instead.
+    /// Constructors are protected: use GrowingBlockSidetable or
+    /// GrowingOpIndexSidetable instead.
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
         Self { table_: ZoneVector::<T>::new(zone), _of: std::marker::PhantomData }
@@ -386,8 +386,8 @@ impl<T: Copy, Key: Copy> GrowingSidetable<T, Key> {
     }
 }
 
-// A fixed-size sidetable mapping from `Key` to `T`.
-// Elements are default-initialized.
+/// A fixed-size sidetable mapping from `Key` to `T`.
+/// Elements are default-initialized.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedSidetable<T, Key> {
@@ -416,8 +416,8 @@ impl FixedSidetable<u8, OpIndex> {
         this
     }
 
-    // Constructors are protected: use FixedBlockSidetable or
-    // FixedOpIndexSidetable instead.
+    /// Constructors are protected: use FixedBlockSidetable or
+    /// FixedOpIndexSidetable instead.
     #[inline]
     pub unsafe fn detail_new_usize_Zone_ptr_315ae(size: usize, zone: *mut Zone) -> Self {
         Self { table_: ZoneVector::<u8>::internal_new_usize_Zone_ptr_4a40c(size, zone), _of: std::marker::PhantomData }

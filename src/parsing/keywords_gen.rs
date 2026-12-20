@@ -7,6 +7,10 @@
 use crate::src::base::bounds::IsInRange_i32_Enum;
 use crate::src::parsing::token::{Token, Token_Value};
 
+// The character set is not based on ISO-646.
+
+// If you see this error, please report a bug to <bug-gperf@gnu.org>.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerfectKeywordHashTableEntry {
@@ -20,6 +24,8 @@ pub const MIN_WORD_LENGTH: Enum = 2;
 pub const MAX_WORD_LENGTH: Enum = 10;
 pub const MIN_HASH_VALUE: Enum = 3;
 pub const MAX_HASH_VALUE: Enum = 64;
+
+// maximum key range = 62, duplicates = 0
 
 #[repr(C)]
 #[derive(Clone, Copy)]

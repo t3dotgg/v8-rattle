@@ -54,8 +54,8 @@ use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 use crate::src::utils::utils::PrintF;
 
-// The isolate roots may not point at context-specific objects during
-// serialization.
+/// The isolate roots may not point at context-specific objects during
+/// serialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SanitizeIsolateScope {
@@ -295,6 +295,7 @@ impl StartupSerializer {
             }
         }
         RootsSerializer::CheckRehashability(this as *mut RootsSerializer, obj.internal_op_deref_const_34859());
+        // Object has not yet been serialized.  Serialize it here.
         let mut object_serializer =
             Serializer_ObjectSerializer::new(this as *mut Serializer, obj, &raw mut (*this).base.base.sink_);
         let _object_serializer = rt::guard(&raw mut object_serializer);
@@ -328,11 +329,17 @@ impl StartupSerializer {
         Serializer::Pad(this as *mut Serializer, 0);
     }
 
+    /// Serialize the current state of the heap.  The order is:
+    /// 1) Strong roots
+    /// 2) Builtins and bytecode handlers
+    /// 3) Startup object cache
+    /// 4) Weak references (e.g. the string table)
     pub unsafe fn SerializeStrongReferences(
         this: *mut Self,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
         let isolate = Serializer::isolate(this as *const Serializer);
+        // No active threads.
         rt::check!(
             ThreadManager::FirstThreadStateInUse(Isolate::thread_manager(isolate)).is_null(),
             V8_Fatal,
@@ -383,6 +390,10 @@ impl SerializedHandleChecker {
 }
 
 impl StartupSerializer {
+    /// If |obj| can be serialized in the shared heap snapshot then add it to the
+    /// shareable object cache if not already present and emits a
+    /// SharedHeapObjectCache bytecode into |sink|. Returns whether this was
+    /// successful.
     pub unsafe fn SerializeUsingSharedHeapObjectCache(
         this: *mut Self,
         sink: *mut SnapshotByteSink,
@@ -391,6 +402,8 @@ impl StartupSerializer {
         SharedHeapSerializer::SerializeUsingSharedHeapObjectCache((*this).shared_heap_serializer_, sink, obj)
     }
 
+    /// Adds |obj| to the startup object object cache if not already present and
+    /// emits a StartupObjectCache bytecode into |sink|.
     pub unsafe fn SerializeUsingStartupObjectCache(
         this: *mut Self,
         sink: *mut SnapshotByteSink,
@@ -401,6 +414,8 @@ impl StartupSerializer {
         SnapshotByteSink::PutUint30(sink, cache_index as u32, c"startup_object_cache_index".as_ptr());
     }
 
+    /// The per-heap dirty FinalizationRegistry list is weak and not serialized. No
+    /// JSFinalizationRegistries should be used during startup.
     pub unsafe fn CheckNoDirtyFinalizationRegistries(this: *mut Self) {
         let isolate = Serializer::isolate(this as *const Serializer);
         rt::check!(

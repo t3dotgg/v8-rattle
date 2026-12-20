@@ -24,7 +24,7 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_format::UntypedForma
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector_FormatArgImpl_4;
 
-// This is the type-erased class that the implementation uses.
+/// This is the type-erased class that the implementation uses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UntypedFormatSpecImpl {
@@ -99,9 +99,9 @@ impl UntypedFormatSpecImpl {
     }
 }
 
-// Implicitly convertible from `const char*`, `string_view`, and the
-// `ExtendedParsedFormat` type. This abstraction allows all format functions to
-// operate on any without providing too many overloads.
+/// Implicitly convertible from `const char*`, `string_view`, and the
+/// `ExtendedParsedFormat` type. This abstraction allows all format functions to
+/// operate on any without providing too many overloads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct str_format_internal_FormatSpecTemplate_9b98b<const Args0: usize, const Args1: usize> {
@@ -214,7 +214,7 @@ pub type FormatSpecTemplate_524288_524288_524288_524288 =
     str_format_internal_FormatSpecTemplate_1ab2f<524288, 524288, 524288>;
 
 impl<const Args0: usize, const Args1: usize> str_format_internal_FormatSpecTemplate_9b98b<Args0, Args1> {
-    // Good format overload.
+    /// Good format overload.
     #[inline]
     pub unsafe fn new(s: *const i8) -> Self {
         Self { base: UntypedFormatSpec::new(basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(s)) }

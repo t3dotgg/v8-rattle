@@ -35,9 +35,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
     MakePolymorphicMatcher, MatchResultListener, PolymorphicMatcher,
 };
 
-// Implements the polymorphic IsEmpty matcher, which
-// can be used as a Matcher<T> as long as T is either a container that defines
-// empty() and size() (e.g. std::vector or std::string), or a C-style string.
+/// Implements the polymorphic IsEmpty matcher, which
+/// can be used as a Matcher<T> as long as T is either a container that defines
+/// empty() and size() (e.g. std::vector or std::string), or a C-style string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsEmptyMatcher {
@@ -45,7 +45,7 @@ pub struct IsEmptyMatcher {
 }
 
 impl IsEmptyMatcher {
-    // Matches anything that defines empty() and size().
+    /// Matches anything that defines empty() and size().
     #[inline]
     pub unsafe fn MatchAndExplain_unordered_set_string(
         self,
@@ -62,7 +62,7 @@ impl IsEmptyMatcher {
         false
     }
 
-    // Describes what this matcher matches.
+    /// Describes what this matcher matches.
     #[inline]
     pub unsafe fn DescribeTo(self, os: *mut ostream) { op_shl_char_traits_i8_i8_ptr(os, c"is empty".as_ptr()); }
 
@@ -72,9 +72,9 @@ impl IsEmptyMatcher {
     }
 }
 
-// Creates a polymorphic matcher that matches an empty container or C-style
-// string. The container must support both size() and empty(), which all
-// STL-like containers provide.
+/// Creates a polymorphic matcher that matches an empty container or C-style
+/// string. The container must support both size() and empty(), which all
+/// STL-like containers provide.
 #[inline]
 pub unsafe fn IsEmpty() -> PolymorphicMatcher<IsEmptyMatcher> {
     MakePolymorphicMatcher::<IsEmptyMatcher>(rt::zeroed!(IsEmptyMatcher))

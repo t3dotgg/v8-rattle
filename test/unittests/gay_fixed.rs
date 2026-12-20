@@ -30,6 +30,10 @@
 
 use crate::src::base::vector::base_Vector_d161b;
 
+// This file contains 100.000 decimal representations of random doubles. They
+// have been generated using Gay's dtoa to produce the fixed representation:
+//         dtoa(v, 3, number_digits, &decimal_point, &sign, nullptr);
+
 pub static kFixedTestNumbers: rt::Const<[PrecomputedFixed; 100000]> = rt::Const::new([
     PrecomputedFixed {
         v: 3383167181518.8013,
@@ -559458,6 +559462,8 @@ pub static kFixedTestNumbers: rt::Const<[PrecomputedFixed; 100000]> = rt::Const:
     },
 ]);
 
+/// Returns precomputed values of dtoa. The strings have been generated using
+/// Gay's dtoa in mode "fixed".
 pub unsafe fn PrecomputedFixedRepresentations() -> base_Vector_d161b<PrecomputedFixed> {
     let number_elements = (size_of::<[PrecomputedFixed; 100000]>() / size_of::<PrecomputedFixed>()) as i32;
     base_Vector_d161b::<PrecomputedFixed>::new_T_usize(

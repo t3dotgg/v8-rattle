@@ -18,10 +18,10 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::vector_BigO;
 
-// Helper for __set_intersection() with one-sided binary search: populate result and advance input iterators if they
-// are found to potentially contain the same value in two consecutive calls. This function is very intimately related to
-// the way it is used and doesn't attempt to abstract that, it's not appropriate for general usage outside of its
-// context.
+/// Helper for __set_intersection() with one-sided binary search: populate result and advance input iterators if they
+/// are found to potentially contain the same value in two consecutive calls. This function is very intimately related to
+/// the way it is used and doesn't attempt to abstract that, it's not appropriate for general usage outside of its
+/// context.
 #[inline]
 pub unsafe fn __set_intersection_add_output_if_equal_bfdc(
     __may_be_equal: bool,
@@ -43,18 +43,18 @@ pub unsafe fn __set_intersection_add_output_if_equal_bfdc(
     }
 }
 
-// With forward iterators we can make multiple passes over the data, allowing the use of one-sided binary search to
-// reduce best-case complexity to log(N). Understanding how we can use binary search and still respect complexity
-// guarantees is _not_ straightforward: the guarantee is "at most 2*(N+M)-1 comparisons", and one-sided binary search
-// will necessarily overshoot depending on the position of the needle in the haystack -- for instance, if we're
-// searching for 3 in (1, 2, 3, 4), we'll check if 3<1, then 3<2, then 3<4, and, finally, 3<3, for a total of 4
-// comparisons, when linear search would have yielded 3. However, because we won't need to perform the intervening
-// reciprocal comparisons (ie 1<3, 2<3, 4<3), that extra comparison doesn't run afoul of the guarantee. Additionally,
-// this type of scenario can only happen for match distances of up to 5 elements, because 2*log2(8) is 6, and we'll
-// still be worse-off at position 5 of an 8-element set. From then onwards these scenarios can't happen. TL;DR: we'll be
-// 1 comparison worse-off compared to the classic linear-searching algorithm if matching position 3 of a set with 4
-// elements, or position 5 if the set has 7 or 8 elements, but we'll never exceed the complexity guarantees from the
-// standard.
+/// With forward iterators we can make multiple passes over the data, allowing the use of one-sided binary search to
+/// reduce best-case complexity to log(N). Understanding how we can use binary search and still respect complexity
+/// guarantees is _not_ straightforward: the guarantee is "at most 2*(N+M)-1 comparisons", and one-sided binary search
+/// will necessarily overshoot depending on the position of the needle in the haystack -- for instance, if we're
+/// searching for 3 in (1, 2, 3, 4), we'll check if 3<1, then 3<2, then 3<4, and, finally, 3<3, for a total of 4
+/// comparisons, when linear search would have yielded 3. However, because we won't need to perform the intervening
+/// reciprocal comparisons (ie 1<3, 2<3, 4<3), that extra comparison doesn't run afoul of the guarantee. Additionally,
+/// this type of scenario can only happen for match distances of up to 5 elements, because 2*log2(8) is 6, and we'll
+/// still be worse-off at position 5 of an 8-element set. From then onwards these scenarios can't happen. TL;DR: we'll be
+/// 1 comparison worse-off compared to the classic linear-searching algorithm if matching position 3 of a set with 4
+/// elements, or position 5 if the set has 7 or 8 elements, but we'll never exceed the complexity guarantees from the
+/// standard.
 #[inline]
 pub unsafe fn __set_intersection_f806(
     mut __first1: __wrap_iter<*mut u32>,

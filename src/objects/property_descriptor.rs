@@ -44,9 +44,9 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::objects::union::{JSAny, Union_Smi_57b0, Union_Smi_HeapNumber_7edb, Union_Smi_HeapNumber_912c};
 use crate::src::roots::roots::ReadOnlyRoots;
 
-// Helper function for ToPropertyDescriptor. Comments describe steps for
-// "enumerable", other properties are handled the same way.
-// Returns false if an exception was thrown.
+/// Helper function for ToPropertyDescriptor. Comments describe steps for
+/// "enumerable", other properties are handled the same way.
+/// Returns false if an exception was thrown.
 pub unsafe fn GetPropertyIfPresent(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSReceiver>,
@@ -233,7 +233,8 @@ pub unsafe fn CreateDataProperty(
 }
 
 impl PropertyDescriptor {
-    // ES6 6.2.4.4 "FromPropertyDescriptor"
+    /// ES6 6.2.4.4
+    /// ES6 6.2.4.4 "FromPropertyDescriptor"
     pub unsafe fn ToObject(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<JSObject> {
         let factory = Isolate::factory(isolate);
         if Self::IsRegularAccessorProperty(this) {
@@ -400,9 +401,10 @@ impl PropertyDescriptor {
         result
     }
 
-    // ES6 6.2.4.5
-    // Returns false in case of exception.
-    // static
+    /// ES6 6.2.4.5
+    /// ES6 6.2.4.5
+    /// Returns false in case of exception.
+    /// static
     pub unsafe fn ToPropertyDescriptor(isolate: *mut Isolate, obj: Handle<JSAny>, desc: *mut Self) -> bool {
         // 1. ReturnIfAbrupt(Obj).
         // 2. If Type(Obj) is not Object, throw a TypeError exception.
@@ -424,6 +426,7 @@ impl PropertyDescriptor {
             );
             return false;
         }
+        // 3. Let desc be a new Property Descriptor that initially has no fields.
         let receiver =
             DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
                 JSAny,
@@ -624,8 +627,9 @@ impl PropertyDescriptor {
         true
     }
 
-    // ES6 6.2.4.6
-    // static
+    /// ES6 6.2.4.6
+    /// ES6 6.2.4.6
+    /// static
     pub unsafe fn CompletePropertyDescriptor(isolate: *mut Isolate, desc: *mut Self) {
         // 1. ReturnIfAbrupt(Desc).
         // 2. Assert: Desc is a Property Descriptor.
@@ -690,6 +694,7 @@ impl PropertyDescriptor {
         if !Self::has_configurable(desc) {
             Self::set_configurable(desc, false);
         }
+        // 8. Return Desc.
     }
 
     pub unsafe fn ToPropertyDescriptorObject(
@@ -743,9 +748,9 @@ impl PropertyDescriptor {
 #[derive(Clone, Copy)]
 pub struct PropertyDescriptor {
     pub bits: u8,
-    // TODO(42203211): When this class is only stack-allocated, the following
-    // fields can change to DirectHandle. So far, there is one vector of property
-    // descriptors used in JSReceiver::DefineProperties.
+    /// TODO(42203211): When this class is only stack-allocated, the following
+    /// fields can change to DirectHandle. So far, there is one vector of property
+    /// descriptors used in JSReceiver::DefineProperties.
     pub value_: Handle<JSAny>,
     pub get_: Handle<Union_Smi_HeapNumber_7edb>,
     pub set_: Handle<Union_Smi_HeapNumber_7edb>,
@@ -802,15 +807,15 @@ impl PropertyDescriptor {
         }
     }
 
-    // ES6 6.2.4.1
+    /// ES6 6.2.4.1
     #[inline]
     pub unsafe fn IsAccessorDescriptor(desc: *mut Self) -> bool { Self::has_get(desc) || Self::has_set(desc) }
 
-    // ES6 6.2.4.2
+    /// ES6 6.2.4.2
     #[inline]
     pub unsafe fn IsDataDescriptor(desc: *mut Self) -> bool { Self::has_value(desc) || Self::has_writable(desc) }
 
-    // ES6 6.2.4.3
+    /// ES6 6.2.4.3
     #[inline]
     pub unsafe fn IsGenericDescriptor(desc: *mut Self) -> bool {
         !Self::IsAccessorDescriptor(desc) && !Self::IsDataDescriptor(desc)

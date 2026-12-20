@@ -20,18 +20,18 @@ use crate::lib::string_view::basic_string_view;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutationContext {
-    // The program being mutated (its tree is NOT the one in the Builder; the
-    // Builder works on a copy). May be null for ad-hoc trees.
+    /// The program being mutated (its tree is NOT the one in the Builder; the
+    /// Builder works on a copy). May be null for ad-hoc trees.
     pub parent: shared_ptr<Program, *const Program>,
-    // A second program for splicing/combining; null if none available.
+    /// A second program for splicing/combining; null if none available.
     pub partner: shared_ptr<Program, *const Program>,
     pub env: *const Environment,
     pub generators: *const GeneratorSet,
-    // Out: a short human-readable description of what was changed.
+    /// Out: a short human-readable description of what was changed.
     pub detail: string,
-    // Out, for runtime-assisted mutators: the probes they inserted. The
-    // worker executes the instrumented program and completes the mutation
-    // from the target's answers (see mutators/explore.h).
+    /// Out, for runtime-assisted mutators: the probes they inserted. The
+    /// worker executes the instrumented program and completes the mutation
+    /// from the target's answers (see mutators/explore.h).
     pub probes: vector_ExploreProbe,
 }
 
@@ -81,10 +81,10 @@ impl Mutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Component::dtor(this as *mut Component); }
 
-    // `max_simultaneous` is the largest number of sub-mutations one
-    // application may perform (Fuzzilli's maxSimultaneousMutations: 7 for
-    // instruction-level mutators, 3 for code generation, 1 for everything
-    // else); the engine draws the actual number uniformly from 1..max.
+    /// `max_simultaneous` is the largest number of sub-mutations one
+    /// application may perform (Fuzzilli's maxSimultaneousMutations: 7 for
+    /// instruction-level mutators, 3 for code generation, 1 for everything
+    /// else); the engine draws the actual number uniformly from 1..max.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -118,22 +118,22 @@ impl Mutator {
     #[inline]
     pub unsafe fn max_simultaneous(this: *const Self) -> i32 { (*this).max_simultaneous_ }
 
-    // True if Mutate() only instruments the program and the worker must run
-    // it and apply the target's answers to obtain the real mutation.
+    /// True if Mutate() only instruments the program and the worker must run
+    /// it and apply the target's answers to obtain the real mutation.
     #[inline]
     pub unsafe fn runtime_assisted(this: *const Self) -> bool { false }
 
-    // For mutators that insert generated code: how many generator outputs
-    // one application inserts (min_count plus 0..extra_count). Others
-    // return false.
+    /// For mutators that insert generated code: how many generator outputs
+    /// one application inserts (min_count plus 0..extra_count). Others
+    /// return false.
     #[inline]
     pub unsafe fn SetInsertCounts(this: *mut Self, min_count: i32, extra_count: i32) -> bool { false }
 }
 
-// All mutators, and the strategy that picks among them (core/selection.h).
-// CreateDefault() installs the built-in mutators with the default `weighted`
-// strategy; a fuzzing session replaces the strategy with the configured one
-// through SetSelector().
+/// All mutators, and the strategy that picks among them (core/selection.h).
+/// CreateDefault() installs the built-in mutators with the default `weighted`
+/// strategy; a fuzzing session replaces the strategy with the configured one
+/// through SetSelector().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutatorSet {
@@ -162,8 +162,8 @@ impl MutatorSet {
     #[inline]
     pub unsafe fn all(this: *const Self) -> *const vector_unique_ptr_Mutator { &raw const (*this).mutators_ }
 
-    // The same mutators as plain pointers, in the same order: what the
-    // selector sees.
+    /// The same mutators as plain pointers, in the same order: what the
+    /// selector sees.
     #[inline]
     pub unsafe fn candidates(this: *const Self) -> *const vector_Mutator_ptr { &raw const (*this).candidates_ }
 

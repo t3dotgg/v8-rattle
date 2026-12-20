@@ -227,6 +227,7 @@ pub unsafe fn Runtime_ConstructDouble(args_length: i32, args_object: *mut usize,
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ConstructDouble(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     let hi = NumberToUint32(args.op_index(0));
     let lo = NumberToUint32(args.op_index(1));
     let result = ((hi as usize) << 32) | lo as usize;
@@ -445,6 +446,17 @@ pub unsafe fn __RT_impl_Runtime_ConstructInternalizedString(
         Isolate::factory(isolate),
         string,
     ));
+    // The argument was either already an internalized string or it is now a thin
+    // string to an internalized string.
+    // For shared strings, one of the following happens:
+    // 1) With `--shared-string-table` the string is inserted into the
+    //    `StringForwardingTable` to reduce the overhead of repeated
+    //    internalization.
+    // 2) Without `--shared-string-table` the original string gets copied on each
+    //    internalization inte the unshared heap and from there it needs to be
+    //    internalized each time.
+    // In either case, the input shared string does not change its shape on
+    // internalization.
     rt::check!(IsInternalizedString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base) || (IsThinString_Tagged_HeapObject(string.internal_op_deref_const_a21ff().base) && IsInternalizedString_Tagged_HeapObject(ThinString::actual(internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(string.internal_op_deref_const_a21ff(), SourceLocation::CurrentIfDebug()).op_arrow()).base)) || HeapLayout::InAnySharedSpace(string.internal_op_deref_const_a21ff().base) || Isolate::is_executing_api_interrupt(isolate), V8_Fatal, c"IsInternalizedString(*string) || (IsThinString(*string) && IsInternalizedString(Cast<ThinString>(*string)->actual())) || HeapLayout::InAnySharedSpace(*string) || isolate->is_executing_api_interrupt()");
     rt::check!(
         IsInternalizedString_Tagged_HeapObject(internalized.internal_op_deref_const_6bcd5().base),
@@ -498,6 +510,7 @@ pub unsafe fn __RT_impl_Runtime_ConstructThinString(args: Arguments<0>, isolate:
                 );
             }
         }
+        // Allocate in old space to ensure it stays thin.
         string = FactoryBase::<Factory>::internal_NewConsString_DirectHandle_String__DirectHandle_String__i32_b_27135(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -672,12 +685,12 @@ pub unsafe fn __RT_impl_Runtime_RuntimeEvaluateREPL(args: Arguments<0>, isolate:
     }
     let source = args.at::<String_>(0);
     let mut result = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !DebugEvaluate::Global(isolate, source, evaluate_global_mode::kDefault, repl_mode::kYes)
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -732,6 +745,10 @@ pub unsafe fn CanOptimizeFunction(
     isolate: *mut Isolate,
     is_compiled_scope: *mut IsCompiledScope,
 ) -> bool {
+    // The following conditions were lifted (in part) from the DCHECK inside
+    // JSFunction::MarkForOptimization().
+
+    // If function isn't compiled, compile it now.
     if !((*is_compiled_scope).is_compiled()
         || Compiler::Compile(isolate, function, Compiler::CLEAR_EXCEPTION, is_compiled_scope))
     {
@@ -904,6 +921,7 @@ pub unsafe fn EnsureCompiledAndFeedbackVector(
     );
     // If function isn't compiled, compile it now.
     if !(*is_compiled_scope).is_compiled() {
+        // Check function allows lazy compilation.
         if !Compiler::Compile(isolate, function, Compiler::CLEAR_EXCEPTION, is_compiled_scope) {
             return false;
         }
@@ -959,6 +977,7 @@ pub unsafe fn __RT_impl_Runtime_CompileBaseline(args: Arguments<0>, isolate: *mu
             V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"function->shared()->IsUserJavaScript()".as_ptr()));
         }
     }
+    // First compile the bytecode, if we have to.
     if !(is_compiled_scope.is_compiled()
         || Compiler::Compile(isolate, function, Compiler::CLEAR_EXCEPTION, &raw mut is_compiled_scope))
     {
@@ -984,7 +1003,15 @@ pub unsafe fn __RT_impl_Runtime_CompileBaseline(args: Arguments<0>, isolate: *mu
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
+// TODO(v8:7700): Remove this function once we no longer need it to measure
+// maglev compile times. For normal tierup, OptimizeMaglevOnNextCall should be
+// used instead.
+
 pub unsafe fn Runtime_BenchMaglev(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // TODO(v8:7700): Remove this function once we no longer need it to measure
+    // maglev compile times. For normal tierup, OptimizeMaglevOnNextCall should be
+    // used instead.
+
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_BenchMaglev(args, isolate).base.ptr()
 }
@@ -1263,11 +1290,13 @@ pub unsafe fn __RT_impl_Runtime_OptimizeMaglevOnNextCall(
     )
 }
 
+/// TODO(jgruber): Rename to OptimizeTurbofanOnNextCall.
 pub unsafe fn Runtime_OptimizeFunctionOnNextCall(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // TODO(jgruber): Rename to OptimizeTurbofanOnNextCall.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_OptimizeFunctionOnNextCall(args, isolate).base.ptr()
 }
@@ -1848,6 +1877,8 @@ pub unsafe fn __RT_impl_Runtime_NeverOptimizeFunction(args: Arguments<0>, isolat
     match code_kind {
         code_kind::INTERPRETED_FUNCTION => {}
         code_kind::BUILTIN => {
+            // SFIs for builtin functions are in RO space and thus we cannot set
+            // the never-optimize bit. But such SFIs cannot be optimized anyways.
             if HeapLayout::InReadOnlySpace(sfi.internal_op_deref_const_6bcd5().base) {
                 if (*v8_flags.p()).fuzzing.to_bool() {
                     return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -2045,6 +2076,7 @@ pub unsafe fn Runtime_GetFunctionForCurrentFrame(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_GetFunctionForCurrentFrame(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     rt::local!(it, JavaScriptStackFrameIterator);
     JavaScriptStackFrameIterator::ctor(it, isolate);
     let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
@@ -2133,6 +2165,7 @@ pub unsafe fn __RT_impl_Runtime_ForceFlush(args: Arguments<0>, isolate: *mut Iso
         SourceLocation::CurrentIfDebug(),
     );
     let sfi = JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow());
+    // Don't try to flush functions that cannot be flushed.
     if !SharedFunctionInfo::CanDiscardCompiled(
         sfi.op_arrow(),
         std::ptr::null_mut::<internal_Tagged_351e1<Union_BytecodeArray_0e2d, Tagged_HeapObject>>(),
@@ -2219,7 +2252,7 @@ pub unsafe fn __RT_impl_Runtime_GetUndetectable(args: Arguments<0>, isolate: *mu
     )
 }
 
-// Does globalThis[target_function_name](...args).
+/// Does globalThis[target_function_name](...args).
 pub unsafe fn call_as_function(info: *const FunctionCallbackInfo<Value>) {
     let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
         { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -2310,7 +2343,11 @@ pub unsafe fn __RT_impl_Runtime_GetAbstractModuleSource(args: Arguments<0>, isol
     Tagged_Object::new_TaggedImpl_1_usize(abstract_module_source_function.base.base)
 }
 
+/// Returns a callable object which redirects [[Call]] requests to
+/// globalThis[target_function_name] function.
 pub unsafe fn Runtime_GetCallable(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Returns a callable object which redirects [[Call]] requests to
+    // globalThis[target_function_name] function.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_GetCallable(args, isolate).base.ptr()
 }
@@ -2375,6 +2412,7 @@ pub unsafe fn Runtime_ClearFunctionFeedback(args_length: i32, args_object: *mut 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ClearFunctionFeedback(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     let function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(0));
     JSFunction::ClearAllTypeFeedbackInfoForTesting(
         function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -2650,7 +2688,7 @@ pub unsafe fn DebugPrintImpl(maybe_object: Tagged_MaybeObject, os: *mut ostream)
     if maybe_object.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
         op_shl_char_traits_i8_i8_ptr(os, c"[weak cleared]".as_ptr());
     } else {
-        let object = maybe_object.base.GetHeapObjectOrSmi();
+        let object = maybe_object.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
         let weak = maybe_object.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
         if weak {
             op_shl_char_traits_i8_i8_ptr(os, c"[weak] ".as_ptr());
@@ -2703,6 +2741,11 @@ pub unsafe fn Runtime_DebugPrintGeneric(args_length: i32, args_object: *mut usiz
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_DebugPrintGeneric(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Args are: prefix, value_format,
+    //   smi:0, smi:0, smi:0, tagged            - if value_format is kTagged
+    //   <bits 63-48>, <bits 47-32>, <bits 31-16>, <bits 15-0>,  - otherwise
+    // stream.
+
     if args.length() != 2 + 5 {
         if (*v8_flags.p()).fuzzing.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -2754,6 +2797,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintGeneric(args: Arguments<0>, isolate: *
             }
             let chunk = Cast_Smi_Object_Tagged(args.op_index(2i32.wrapping_add(i)), SourceLocation::CurrentIfDebug())
                 .value() as u32;
+            // We encode 16 bit per chunk only!
             if (chunk & 0xFFFF0000) != 0 {
                 if (*v8_flags.p()).fuzzing.to_bool() {
                     return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -2835,12 +2879,13 @@ pub unsafe fn Runtime_DebugPrintPtr(args_length: i32, args_object: *mut usize, i
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_DebugPrintPtr(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     rt::local!(os, StdoutStream);
     StdoutStream::ctor(os);
     let _os = rt::guard(os);
     let maybe_object = Tagged_MaybeObject::internal_new_usize_ac83d(*args.address_of_arg_at(0));
     if !maybe_object.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-        let object = maybe_object.base.GetHeapObjectOrSmi();
+        let object = maybe_object.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
         let mut pointer: usize = 0;
         if Object::ToIntegerIndex(object, &raw mut pointer) {
             let from_pointer = Tagged_MaybeObject::internal_new_usize_ac83d(pointer);
@@ -2858,6 +2903,7 @@ pub unsafe fn Runtime_DebugPrintWord(args_length: i32, args_object: *mut usize, 
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_DebugPrintWord(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Args are: <bits 63-48>, <bits 47-32>, <bits 31-16>, <bits 15-0>, stream.
     if args.length() != __RT_impl_Runtime_DebugPrintWord_kNum16BitChunks.wrapping_add(1) {
         if (*v8_flags.p()).fuzzing.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -2876,6 +2922,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintWord(args: Arguments<0>, isolate: *mut
             }
         }
         let chunk = Cast_Smi_Object_Tagged(args.op_index(i), SourceLocation::CurrentIfDebug()).value() as u32;
+        // We encode 16 bit per chunk only!
         if (chunk & 0xFFFF0000) != 0 {
             if (*v8_flags.p()).fuzzing.to_bool() {
                 return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -2934,6 +2981,7 @@ pub unsafe fn Runtime_DebugPrintFloat(args_length: i32, args_object: *mut usize,
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_DebugPrintFloat(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Args are: <bits 63-48>, <bits 47-32>, <bits 31-16>, <bits 15-0>, stream.
     if args.length() != __RT_impl_Runtime_DebugPrintFloat_kNum16BitChunks.wrapping_add(1) {
         if (*v8_flags.p()).fuzzing.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -2952,6 +3000,7 @@ pub unsafe fn __RT_impl_Runtime_DebugPrintFloat(args: Arguments<0>, isolate: *mu
             }
         }
         let chunk = Cast_Smi_Object_Tagged(args.op_index(i), SourceLocation::CurrentIfDebug()).value() as u32;
+        // We encode 16 bit per chunk only!
         if (chunk & 0xFFFF0000) != 0 {
             if (*v8_flags.p()).fuzzing.to_bool() {
                 return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -3087,7 +3136,11 @@ pub unsafe fn __RT_impl_Runtime_DebugTraceMinimal(args: Arguments<0>, isolate: *
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
+/// This will not allocate (flatten the string), but it may run
+/// very slowly for very deeply nested ConsStrings.  For debugging use only.
 pub unsafe fn Runtime_GlobalPrint(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // This will not allocate (flatten the string), but it may run
+    // very slowly for very deeply nested ConsStrings.  For debugging use only.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_GlobalPrint(args, isolate).base.ptr()
 }
@@ -3162,6 +3215,9 @@ pub unsafe fn __RT_impl_Runtime_SetForceSlowPath(args: Arguments<0>, isolate: *m
     if IsTrue(arg) {
         Isolate::set_force_slow_path(isolate, true);
     } else {
+        // This function is fuzzer exposed and as such we might not always have an
+        // input that IsTrue or IsFalse. In these cases we assume that if !IsTrue
+        // then it IsFalse when fuzzing.
         Isolate::set_force_slow_path(isolate, false);
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -3377,6 +3433,7 @@ pub unsafe fn __RT_impl_Runtime_TraceExit(args: Arguments<0>, isolate: *mut Isol
     PrintF(c"} -> ".as_ptr(), rt::va!());
     crate::src::objects::objects::ShortPrint__IO_FILE_ptr(obj, *stdout.p());
     PrintF(c"\n".as_ptr(), rt::va!());
+    // return TOS
     obj
 }
 
@@ -3719,11 +3776,17 @@ pub unsafe fn __RT_impl_Runtime_RegexpHasNativeCode(args: Arguments<0>, isolate:
     Tagged_Object::new_TaggedImpl_1_usize(Heap::ToBoolean(Isolate::heap(isolate), result).base.base)
 }
 
+/// Returns true iff the regexp cannot match a string starting with |c|,
+/// according to the quick-check filters.  Lets tests assert that a filter was
+/// actually built, which exec results alone cannot show.
 pub unsafe fn Runtime_RegexpQuickCheckRejects(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // Returns true iff the regexp cannot match a string starting with |c|,
+    // according to the quick-check filters.  Lets tests assert that a filter was
+    // actually built, which exec results alone cannot show.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_RegexpQuickCheckRejects(args, isolate).base.ptr()
 }
@@ -4165,13 +4228,16 @@ pub unsafe fn __RT_impl_Runtime_HasSloppyArgumentsElements(args: Arguments<0>, i
     )
 }
 
+/// Properties test sitting with elements tests - not fooling anyone.
 pub unsafe fn Runtime_HasFastProperties(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Properties test sitting with elements tests - not fooling anyone.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_HasFastProperties(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_HasFastProperties(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Properties test sitting with elements tests - not fooling anyone.
     if args.length() != 1 {
         if (*v8_flags.p()).fuzzing.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -4758,11 +4824,27 @@ pub unsafe fn __RT_impl_Runtime_StringWrapperToPrimitiveProtector(
     )
 }
 
+/// For use by tests and fuzzers. It
+///
+/// 1. serializes a snapshot of the current isolate,
+/// 2. deserializes the snapshot,
+/// 3. and runs VerifyHeap on the resulting isolate.
+///
+/// The current isolate should not be modified by this call and can keep running
+/// once it completes.
 pub unsafe fn Runtime_SerializeDeserializeNow(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // For use by tests and fuzzers. It
+    //
+    // 1. serializes a snapshot of the current isolate,
+    // 2. deserializes the snapshot,
+    // 3. and runs VerifyHeap on the resulting isolate.
+    //
+    // The current isolate should not be modified by this call and can keep running
+    // once it completes.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_SerializeDeserializeNow(args, isolate).base.ptr()
 }
@@ -4858,11 +4940,27 @@ pub unsafe fn __RT_impl_Runtime_CompleteInobjectSlackTracking(
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
+/// Called from the %MajorGCForCompilerTesting intrinsic, this function triggers
+/// a full (major) GC. Maglev and Turbofan/Turboshaft will recognize that it
+/// doesn't have any side effects beyond triggering a GC, and it thus shouldn't
+/// interfere too much with most optimizations (except a few like allocation
+/// folding). If you need finer control over the GC, use the `gc()` function in
+/// combination for --expose-gc, but optimizing compilers will treat that as a
+/// generic runtime call with arbitrary side effects, which may impact various
+/// optimizations.
 pub unsafe fn Runtime_MajorGCForCompilerTesting(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // Called from the %MajorGCForCompilerTesting intrinsic, this function triggers
+    // a full (major) GC. Maglev and Turbofan/Turboshaft will recognize that it
+    // doesn't have any side effects beyond triggering a GC, and it thus shouldn't
+    // interfere too much with most optimizations (except a few like allocation
+    // folding). If you need finer control over the GC, use the `gc()` function in
+    // combination for --expose-gc, but optimizing compilers will treat that as a
+    // generic runtime call with arbitrary side effects, which may impact various
+    // optimizations.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_MajorGCForCompilerTesting(args, isolate).base.ptr()
 }
@@ -4999,9 +5097,9 @@ pub unsafe fn __RT_impl_Runtime_EnableCodeLoggingForTesting(
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
-// The {NoopListener} currently does nothing on any callback, but reports
-// {true} on {is_listening_to_code_events()}. Feel free to add assertions to
-// any method to further test the code logging callbacks.
+/// The {NoopListener} currently does nothing on any callback, but reports
+/// {true} on {is_listening_to_code_events()}. Feel free to add assertions to
+/// any method to further test the code logging callbacks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener {
@@ -5376,15 +5474,14 @@ pub unsafe fn __RT_impl_Runtime_NewRegExpWithBacktrackLimit(
         }
     }
     let flags = *optional_Flags_Flag_u32::__Cr_value_f7c19(&raw mut maybe_flags);
-    let mut result__ = DirectHandle::<JSRegExp>::new();
-    let isolate__ = isolate;
-    if !JSRegExp::New(isolate, pattern, flags, backtrack_limit as u32).internal_To_T_const_289_0bbc7(&raw mut result__)
-    {
+    let mut result = DirectHandle::<JSRegExp>::new();
+    let isolate_2 = isolate;
+    if !JSRegExp::New(isolate, pattern, flags, backtrack_limit as u32).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn Runtime_Is64Bit(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
@@ -5551,6 +5648,8 @@ pub unsafe fn __RT_impl_Runtime_ShareObject(args: Arguments<0>, isolate: *mut Is
             V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"v8_flags.shared_heap".as_ptr()));
         }
     }
+    // String sharing needs to be enabled explicitly. For simplicity, this runtime
+    // function only shares any object if shared strings are enabled.
     if !(*v8_flags.p()).shared_strings.to_bool() {
         if (*v8_flags.p()).fuzzing.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -5922,11 +6021,15 @@ pub unsafe fn __RT_impl_Runtime_SetBatterySaverMode(args: Arguments<0>, isolate:
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).true_value().base.base.base)
 }
 
+/// Returns true if the tiering state (liftoff, turbofan) of wasm functions can
+/// be asserted in a predictable way.
 pub unsafe fn Runtime_IsWasmTieringPredictable(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // Returns true if the tiering state (liftoff, turbofan) of wasm functions can
+    // be asserted in a predictable way.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_IsWasmTieringPredictable(args, isolate).base.ptr()
 }
@@ -5994,6 +6097,7 @@ pub unsafe fn Runtime_ArrayBufferDetachForceWasm(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ArrayBufferDetachForceWasm(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     let array_buffer = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSArrayBuffer>(
         args.at::<Object>(0),
         SourceLocation::CurrentIfDebug(),
@@ -6013,8 +6117,8 @@ pub unsafe fn __RT_impl_Runtime_ArrayBufferDetachForceWasm(args: Arguments<0>, i
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
-// Parses one or two arguments from Smis into ArgType.
-// Returns false if the arguments were not Smis and true otherwise.
+/// Parses one or two arguments from Smis into ArgType.
+/// Returns false if the arguments were not Smis and true otherwise.
 pub unsafe fn ParseArgumentsForTablePrinter_u32(
     args: *const Arguments<0>,
     isolate: *mut Isolate,
@@ -6428,7 +6532,7 @@ pub unsafe fn __RT_impl_Runtime_GetBytecode(args: Arguments<0>, isolate: *mut Is
             ),
             isolate,
         );
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         if Object::SetElement(
             isolate,
             DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSArray>(constant_pool_array),
@@ -6439,7 +6543,7 @@ pub unsafe fn __RT_impl_Runtime_GetBytecode(args: Arguments<0>, isolate: *mut Is
         .IsEmpty()
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
     }
@@ -6581,7 +6685,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
     let mut input = args.at::<JSObject>(1);
     let GetIntProperty = __RT_impl_Runtime_InstallBytecode_Lambda { isolate: &raw mut isolate, input: &raw mut input };
     let mut bytecode_obj = Handle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !JSReceiver::GetProperty(
         isolate,
         DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(input),
@@ -6590,7 +6694,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
     .internal_To_T_const_80_722a3(&raw mut bytecode_obj)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     if !IsJSArrayBuffer(bytecode_obj.internal_op_deref_const_2e33d()) {
@@ -6605,7 +6709,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
         SourceLocation::CurrentIfDebug(),
     );
     let mut cp_obj = Handle::<Object>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSReceiver::GetProperty(
         isolate,
         DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(input),
@@ -6614,7 +6718,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
     .internal_To_T_const_80_722a3(&raw mut cp_obj)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     if !IsJSArray(cp_obj.internal_op_deref_const_2e33d()) {
@@ -6636,7 +6740,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
     );
     for i in 0..cp_length {
         let mut val = Handle::<Object>::new();
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !JSReceiver::GetElement(
             isolate,
             DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSArray>(cp_array),
@@ -6645,7 +6749,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
         .internal_To_T_const_80_722a3(&raw mut val)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
         TaggedArrayBase_bb52::internal_set_u32_Tagged_Object_WriteBarrierMode_c304f(
@@ -6656,7 +6760,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
         );
     }
     let mut ht_obj = Handle::<Object>::new();
-    let isolate___4 = isolate;
+    let isolate_5 = isolate;
     if !JSReceiver::GetProperty(
         isolate,
         DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(input),
@@ -6665,7 +6769,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
     .internal_To_T_const_80_722a3(&raw mut ht_obj)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
         );
     }
     if !IsJSArrayBuffer(ht_obj.internal_op_deref_const_2e33d()) {
@@ -6695,37 +6799,37 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
         ht_length as usize,
     );
     let mut frame_size: i32 = 0;
-    let isolate___5 = isolate;
+    let isolate_6 = isolate;
     if !Maybe::<i32>::v8_To_T_const_78c1d(
         &__RT_impl_Runtime_InstallBytecode_Lambda::call(&raw const GetIntProperty, c"frame_size".as_ptr()),
         &raw mut frame_size,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
         );
     }
     let mut parameter_count: i32 = 0;
-    let isolate___6 = isolate;
+    let isolate_7 = isolate;
     if !Maybe::<i32>::v8_To_T_const_78c1d(
         &__RT_impl_Runtime_InstallBytecode_Lambda::call(&raw const GetIntProperty, c"parameter_count".as_ptr()),
         &raw mut parameter_count,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
         );
     }
     let mut max_arguments: i32 = 0;
-    let isolate___7 = isolate;
+    let isolate_8 = isolate;
     if !Maybe::<i32>::v8_To_T_const_78c1d(
         &__RT_impl_Runtime_InstallBytecode_Lambda::call(&raw const GetIntProperty, c"max_arguments".as_ptr()),
         &raw mut max_arguments,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___7).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_8).exception().base.base.base,
         );
     }
     let mut incoming_reg_index: i32 = 0;
-    let isolate___8 = isolate;
+    let isolate_9 = isolate;
     if !Maybe::<i32>::v8_To_T_const_78c1d(
         &__RT_impl_Runtime_InstallBytecode_Lambda::call(
             &raw const GetIntProperty,
@@ -6734,7 +6838,7 @@ pub unsafe fn __RT_impl_Runtime_InstallBytecode(args: Arguments<0>, mut isolate:
         &raw mut incoming_reg_index,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
         );
     }
     let length = JSArrayBuffer::byte_length(bytecode_buffer.internal_op_arrow_const_e867b().op_arrow()) as i32;
@@ -6837,8 +6941,8 @@ impl __RT_impl_Runtime_InstallBytecode_Lambda {
     }
 }
 
-// The header, trusted section and source of a code cache made by
-// %GetCodeCache.
+/// The header, trusted section and source of a code cache made by
+/// %GetCodeCache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeCacheForTesting {
@@ -6859,7 +6963,13 @@ impl CodeCacheForTesting {
     pub const kTypeID: ManagedTypeId = managed_type_id::kCodeCacheForTesting;
 }
 
+/// Compiles and serializes a script. Returns {cache, untrusted}: a handle to the
+/// header and trusted section, and a copy of the untrusted section, for
+/// %ConsumeCodeCache.
 pub unsafe fn Runtime_GetCodeCache(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Compiles and serializes a script. Returns {cache, untrusted}: a handle to the
+    // header and trusted section, and a copy of the untrusted section, for
+    // %ConsumeCodeCache.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_GetCodeCache(args, isolate).base.ptr()
 }
@@ -6980,7 +7090,13 @@ pub unsafe fn __RT_impl_Runtime_GetCodeCache(args: Arguments<0>, isolate: *mut I
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
+/// Consumes the header and trusted section of a %GetCodeCache result with the
+/// given untrusted section, and runs the script. Returns its completion value,
+/// or undefined if the cache was rejected.
 pub unsafe fn Runtime_ConsumeCodeCache(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Consumes the header and trusted section of a %GetCodeCache result with the
+    // given untrusted section, and runs the script. Returns its completion value,
+    // or undefined if the cache was rejected.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ConsumeCodeCache(args, isolate).base.ptr()
 }
@@ -7092,8 +7208,8 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: Arguments<0>, isolate: *m
         );
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
     };
-    let mut result__ = Handle::<Object>::new();
-    let isolate__ = isolate;
+    let mut result = Handle::<Object>::new();
+    let isolate_2 = isolate;
     if !Execution::CallScript(
         isolate,
         function,
@@ -7104,13 +7220,13 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: Arguments<0>, isolate: *m
             ),
         ),
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_2e33d()
+    result.internal_op_deref_const_2e33d()
 }
 
 pub unsafe fn Runtime_AllocateHeapNumberWithValue(
@@ -7157,7 +7273,13 @@ pub unsafe fn __RT_impl_Runtime_AllocateHeapNumberWithValue(
     result_handle.internal_op_deref_const_8c205().base
 }
 
+/// Blocks the background compiler (or other background tasks) at the specified
+/// synchronization point. The task will remain blocked until %Resume is called.
+/// This is primarily used for deterministically testing race conditions.
 pub unsafe fn Runtime_BlockAt(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Blocks the background compiler (or other background tasks) at the specified
+    // synchronization point. The task will remain blocked until %Resume is called.
+    // This is primarily used for deterministically testing race conditions.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_BlockAt(args, isolate).base.ptr()
 }
@@ -7207,7 +7329,11 @@ pub unsafe fn __RT_impl_Runtime_BlockAt(args: Arguments<0>, isolate: *mut Isolat
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
+/// Resumes a background compiler (or other background task) that was previously
+/// blocked by %BlockAt at the specified synchronization point.
 pub unsafe fn Runtime_Resume(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Resumes a background compiler (or other background task) that was previously
+    // blocked by %BlockAt at the specified synchronization point.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_Resume(args, isolate).base.ptr()
 }
@@ -7248,7 +7374,13 @@ pub unsafe fn __RT_impl_Runtime_Resume(args: Arguments<0>, isolate: *mut Isolate
     Tagged_Object::new_TaggedImpl_1_usize(Heap::ToBoolean(Isolate::heap(isolate), success).base.base)
 }
 
+/// Waits until the given synchronization point is reached. Throws an exception
+/// if the point is not armed or if a timeout is reached. The timeout is
+/// provided in milliseconds.
 pub unsafe fn Runtime_WaitUntilBlocked(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Waits until the given synchronization point is reached. Throws an exception
+    // if the point is not armed or if a timeout is reached. The timeout is
+    // provided in milliseconds.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_WaitUntilBlocked(args, isolate).base.ptr()
 }

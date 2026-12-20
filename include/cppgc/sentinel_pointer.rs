@@ -8,8 +8,8 @@ use crate::include::cppgc::internal::api_constants::kPointerCompressionShift;
 use crate::src::debug::interface_types::ConsoleDelegate;
 use crate::src::inspector::v8_console::V8Console;
 
-// Special tag type used to denote some sentinel member. The semantics of the
-// sentinel is defined by the embedder.
+/// Special tag type used to denote some sentinel member. The semantics of the
+/// sentinel is defined by the embedder.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SentinelPointer {

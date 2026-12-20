@@ -381,6 +381,9 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) {
                             kWasmFuncRef.base.to_ValueType(),
                             module,
                         ) {
+                            // For any function the global should be an internal function
+                            // whose external function equals the call result. (The call goes
+                            // through JS conversions while the global is accessed directly.)
                             rt::check!(
                                 IsWasmFuncRef(global_val.internal_op_deref_const_1a7e3()),
                                 V8_Fatal,

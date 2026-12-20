@@ -1301,7 +1301,7 @@ impl FrameTest_AlignSavedCalleeRegisterSlots_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(frame, Frame);
         Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
-        let kSlots: i32 = 2;
+        let kSlots: i32 = 2; // An even number leaves the slots misaligned.
         Frame::AllocateSavedCalleeRegisterSlots(frame, kSlots);
         // Align, which should add 1 padding slot.
         Frame::AlignSavedCalleeRegisterSlots(frame, 2 * kSlotSize);
@@ -2146,6 +2146,8 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
         let kReturn3: i32 = 3;
         let kReturn5: i32 = 5;
         Frame::EnsureReturnSlots(frame, kReturn3);
+        // Allocate a double slot, which must add 1 padding slot. This should occupy
+        // slots 4 and 5, and AllocateSpillSlot returns the last slot index.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2282,6 +2284,7 @@ impl FrameTest_AllocateSpillSlotAlignedWithReturns_Test {
             }
         }
         Frame::EnsureReturnSlots(frame, kReturn5);
+        // Allocate a single slot, which should take the padding slot.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2520,6 +2523,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(frame, Frame);
         Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
+        // Allocate a double slot, which must add 1 padding slot.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2547,6 +2551,7 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 }
             }
         }
+        // Allocate an unaligned double slot. This should be at the end.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2682,6 +2687,8 @@ impl FrameTest_AllocateSpillSlotAndEndSpillArea_Test {
                 }
             }
         }
+        // Allocate a single slot. This should not be the padding slot, since that
+        // area has been closed by the unaligned allocation.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2919,6 +2926,8 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(frame, Frame);
         Frame::ctor(frame, kFixed1, std::ptr::null_mut::<Zone>());
+        // Allocate a 4-aligned double slot, which must add 3 padding slots. This
+        // also terminates the slot area. Returns the starting slot in this case.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3054,6 +3063,7 @@ impl FrameTest_AllocateSpillSlotOverAligned_Test {
                 }
             }
         }
+        // Allocate a single slot. This should not use any padding slot.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3291,6 +3301,7 @@ impl FrameTest_AllocateSpillSlotUnderAligned_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(frame, Frame);
         Frame::ctor(frame, kFixed1, std::ptr::null_mut::<Zone>());
+        // Allocate a 1-aligned double slot. This also terminates the slot area.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3528,6 +3539,7 @@ impl FrameTest_AlignFrame_Test {
         Frame::ctor(frame, kFixed3, std::ptr::null_mut::<Zone>());
         let kReturn3: i32 = 3;
         Frame::EnsureReturnSlots(frame, kReturn3);
+        // Allocate two single slots, which leaves spill slots not 2-aligned.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(

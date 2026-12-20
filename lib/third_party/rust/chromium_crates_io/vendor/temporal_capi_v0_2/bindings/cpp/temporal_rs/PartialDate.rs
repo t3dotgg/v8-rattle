@@ -67,6 +67,13 @@ impl temporal_rs_PartialDate {
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_PartialDate {
+        // .year =
+        // .month =
+        // .month_code =
+        // .day =
+        // .era =
+        // .era_year =
+        // .calendar =
         capi_PartialDate {
             year: if (*this).year.base.base.base.base.base.__Cr_has_value_const_bef97() {
                 OptionI32 {

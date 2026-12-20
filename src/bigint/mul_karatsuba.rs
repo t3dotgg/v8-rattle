@@ -22,9 +22,9 @@ use crate::src::bigint::util::RoundUp;
 use crate::src::bigint::vector_arithmetic::{AddAndReturnOverflow, SubAndReturnBorrow};
 use crate::src::copies::lib::__utility::swap::swap_Digits;
 
-// The Karatsuba algorithm sometimes finishes more quickly when the
-// input length is rounded up a bit. This method encodes some heuristics
-// to accomplish this. The details have been determined experimentally.
+/// The Karatsuba algorithm sometimes finishes more quickly when the
+/// input length is rounded up a bit. This method encodes some heuristics
+/// to accomplish this. The details have been determined experimentally.
 pub unsafe fn RoundUpLen(len: u32) -> u32 {
     if len <= 36 {
         return RoundUp(len as i32, 2) as u32;
@@ -43,7 +43,7 @@ pub unsafe fn RoundUpLen(len: u32) -> u32 {
     len.wrapping_add(additive).wrapping_shr(shift as u32).wrapping_shl(shift as u32)
 }
 
-// This method makes the final decision how much to bump up the input size.
+/// This method makes the final decision how much to bump up the input size.
 pub unsafe fn KaratsubaLength(mut n: u32) -> u32 {
     n = RoundUpLen(n);
     let mut i: u32 = 0;
@@ -54,7 +54,7 @@ pub unsafe fn KaratsubaLength(mut n: u32) -> u32 {
     n.wrapping_shl(i)
 }
 
-// Performs the specific subtraction required by {KaratsubaMain} below.
+/// Performs the specific subtraction required by {KaratsubaMain} below.
 pub unsafe fn KaratsubaSubtractionHelper(mut result: RWDigits, mut X: Digits, mut Y: Digits, sign: *mut i32) {
     Digits::Normalize(&raw mut X);
     Digits::Normalize(&raw mut Y);
@@ -89,8 +89,8 @@ impl ProcessorImpl {
         Self::KaratsubaStart(this, Z, X, Y, scratch.base, k);
     }
 
-    // Entry point for Karatsuba-based multiplication, takes care of inputs
-    // with unequal lengths by chopping the larger into chunks.
+    /// Entry point for Karatsuba-based multiplication, takes care of inputs
+    /// with unequal lengths by chopping the larger into chunks.
     pub unsafe fn KaratsubaStart(
         this: *mut Self,
         mut Z: RWDigits,
@@ -113,7 +113,7 @@ impl ProcessorImpl {
             let mut Y1 = Digits::op_add(&raw mut Y, k.min(Digits::len(&raw mut Y)));
             if Digits::len(&raw mut Y1) > 0 {
                 Self::KaratsubaChunk(this, T.base, X0, Y1, scratch);
-                AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, k), T.base.base);
+                AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, k), T.base.base); // Can't overflow.
             }
             // Add Xi * Y0 << i and Xi * Y1 * b << (i + k).
             let Y0 = Digits::new_Digits(Y, 0, k);
@@ -121,18 +121,18 @@ impl ProcessorImpl {
             while i < Digits::len(&raw mut X) {
                 let Xi = Digits::new_Digits(X, i, k);
                 Self::KaratsubaChunk(this, T.base, Xi, Y0, scratch);
-                AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i), T.base.base);
+                AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i), T.base.base); // Can't overflow.
                 if Digits::len(&raw mut Y1) > 0 {
                     Self::KaratsubaChunk(this, T.base, Xi, Y1, scratch);
-                    AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i.wrapping_add(k)), T.base.base);
+                    AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i.wrapping_add(k)), T.base.base); // Can't overflow.
                 }
                 i = i.wrapping_add(k);
             }
         }
     }
 
-    // Entry point for chunk-wise multiplications, selects an appropriate
-    // algorithm for the inputs based on their sizes.
+    /// Entry point for chunk-wise multiplications, selects an appropriate
+    /// algorithm for the inputs based on their sizes.
     pub unsafe fn KaratsubaChunk(this: *mut Self, mut Z: RWDigits, mut X: Digits, mut Y: Digits, scratch: RWDigits) {
         Digits::Normalize(&raw mut X);
         Digits::Normalize(&raw mut Y);
@@ -157,7 +157,7 @@ impl ProcessorImpl {
         Self::KaratsubaStart(this, Z, X, Y, scratch, k);
     }
 
-    // The main recursive Karatsuba method.
+    /// The main recursive Karatsuba method.
     pub unsafe fn KaratsubaMain(
         this: *mut Self,
         mut Z: RWDigits,
@@ -217,5 +217,6 @@ impl ProcessorImpl {
         } else {
             overflow = overflow.wrapping_sub(SubAndReturnBorrow(RWDigits::op_add(&raw mut Z, n2), P1.base));
         }
+        // The intermediate result may have been bigger, but the final result fits.
     }
 }

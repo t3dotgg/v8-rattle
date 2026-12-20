@@ -7,6 +7,8 @@
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::src::base::cpu::cpu::CPU;
 
+// Define __cpuid() for non-MSVC libraries.
+
 #[inline(always)]
 pub unsafe fn __cpuid(cpu_info: *mut i32, info_type: i32) {
     let registers1 = rt::cpuid(info_type as u32, 0u32);
@@ -96,6 +98,9 @@ impl CPU {
             (*this).is_running_in_vm_ = (cpu_info[2] & i32::MIN) != 0;
             if (*this).family_ == 6 {
                 match (*this).model_ {
+                    // SLT
+                    // SLM
+                    // AMT
                     28 | 38 | 54 | 39 | 53 | 55 | 74 | 77 | 76 | 110 => {
                         (*this).is_atom_ = true;
                     }
@@ -166,7 +171,10 @@ impl CPU {
         if !(*this).has_non_stop_time_stamp_counter_ && (*this).is_running_in_vm_ {
             let mut cpu_info_hv: [i32; 4] = [0; 4];
             __cpuid(&raw mut cpu_info_hv as *mut i32, 0x40000000);
+            // Micr
+            // osof
             if cpu_info_hv[1] == 0x7263694D && cpu_info_hv[2] == 0x666F736F && cpu_info_hv[3] == 0x76482074 {
+                // t Hv
                 // If CPUID says we have a variant TSC and a hypervisor has identified
                 // itself and the hypervisor says it is Microsoft Hyper-V, then treat
                 // TSC as invariant.

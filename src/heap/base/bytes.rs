@@ -28,11 +28,11 @@ impl BytesAndDuration {
     pub unsafe fn new_usize(bytes: usize, duration: TimeDelta) -> Self { Self { bytes, duration } }
 }
 
-// Returns the average speed of events recorded in `buffer` including an
-// `initial` event in Bytes/ms. If provided, `selected_duration` will bound the
-// events considered (which uses the order of events in
-// `BytesAndDurationBuffer`). The bounds are in Bytes/ms and can be used to
-// bound non-zero speeds.
+/// Returns the average speed of events recorded in `buffer` including an
+/// `initial` event in Bytes/ms. If provided, `selected_duration` will bound the
+/// events considered (which uses the order of events in
+/// `BytesAndDurationBuffer`). The bounds are in Bytes/ms and can be used to
+/// bound non-zero speeds.
 #[inline]
 pub unsafe fn AverageSpeed(
     buffer: *const RingBuffer<BytesAndDuration>,
@@ -83,9 +83,9 @@ impl AverageSpeed_Lambda {
 #[derive(Clone, Copy)]
 pub struct SmoothedBytesAndDuration {
     pub throughput_: f64,
-    // Possibly distinct decay rates for increasing/decreasing throughput. This
-    // allows us to react e.g. faster to a growing allocation rate relative to a
-    // decreasing one.
+    /// Possibly distinct decay rates for increasing/decreasing throughput. This
+    /// allows us to react e.g. faster to a growing allocation rate relative to a
+    /// decreasing one.
     pub increase_decay_: TimeDelta,
     pub decrease_decay_: TimeDelta,
 }
@@ -109,13 +109,13 @@ impl SmoothedBytesAndDuration {
             + Self::Decay(this, (*this).throughput_ - new_throughput, bytes_and_duration.duration, decay);
     }
 
-    // Return throughput of memory (in bytes) over time (in millis).
+    /// Return throughput of memory (in bytes) over time (in millis).
     #[inline]
     pub unsafe fn GetThroughput(this: *const Self) -> f64 { (*this).throughput_ }
 
-    // Returns throughput decayed as if `delay` passed. The new allocation
-    // throughput is assumed to be 0, so this only tests decay of the current
-    // throughput. This is why we use `decrease_decay_` here.
+    /// Returns throughput decayed as if `delay` passed. The new allocation
+    /// throughput is assumed to be 0, so this only tests decay of the current
+    /// throughput. This is why we use `decrease_decay_` here.
     #[inline]
     pub unsafe fn GetThroughputForTesting(this: *const Self, delay: TimeDelta) -> f64 {
         Self::Decay(this, (*this).throughput_, delay, (*this).decrease_decay_)

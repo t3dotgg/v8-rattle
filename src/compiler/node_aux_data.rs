@@ -77,7 +77,7 @@ impl NodeAuxData<bool> {
         }
     }
 
-    // Update entry. Returns true iff entry was changed.
+    /// Update entry. Returns true iff entry was changed.
     #[inline]
     pub unsafe fn Set_Node_ptr_bool_ref(this: *mut Self, node: *mut Node, data: *const bool) -> bool {
         let id = Node::id(node);

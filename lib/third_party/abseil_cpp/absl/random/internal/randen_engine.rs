@@ -21,21 +21,22 @@ use crate::lib::third_party::abseil_cpp::absl::random::internal::nonsecure_base:
 use crate::lib::third_party::abseil_cpp::absl::random::internal::randen::Randen;
 use crate::test_::unittests::copies::lib::__algorithm::fill::fill_u32_ptr_i32;
 
-// Deterministic pseudorandom byte generator with backtracking resistance
-// (leaking the state does not compromise prior outputs). Based on Reverie
-// (see "A Robust and Sponge-Like PRNG with Improved Efficiency") instantiated
-// with an improved Simpira-like permutation.
-// Returns values of type "T" (must be a built-in unsigned integer type).
-//
-// RANDen = RANDom generator or beetroots in Swiss High German.
-// 'Strong' (well-distributed, unpredictable, backtracking-resistant) random
-// generator, faster in some benchmarks than std::mt19937_64 and pcg64_c32.
+/// Deterministic pseudorandom byte generator with backtracking resistance
+/// (leaking the state does not compromise prior outputs). Based on Reverie
+/// (see "A Robust and Sponge-Like PRNG with Improved Efficiency") instantiated
+/// with an improved Simpira-like permutation.
+/// Returns values of type "T" (must be a built-in unsigned integer type).
+///
+/// RANDen = RANDom generator or beetroots in Swiss High German.
+/// 'Strong' (well-distributed, unpredictable, backtracking-resistant) random
+/// generator, faster in some benchmarks than std::mt19937_64 and pcg64_c32.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct randen_engine_usize {
-    // raw state array, manually aligned in state(). This overallocates
-    // by 8 bytes since C++ does not guarantee extended heap alignment.
+    /// raw state array, manually aligned in state(). This overallocates
+    /// by 8 bytes since C++ does not guarantee extended heap alignment.
     pub raw_state_: [i8; Randen::kStateBytes + 8],
+    /// index within state()
     pub next_: usize,
     pub impl_: Randen,
 }
@@ -47,7 +48,7 @@ impl randen_engine_usize {
         Self::seed_RandenPoolSeedSeq_ref(this, seq);
     }
 
-    // Returns random bits from the buffer in units of result_type.
+    /// Returns random bits from the buffer in units of result_type.
     #[inline]
     pub unsafe fn call(this: *mut Self) -> usize {
         // Refill the buffer if needed (unlikely).
@@ -78,9 +79,9 @@ impl randen_engine_usize {
         __Cr_fill_T_T_T_57_ecb6f::<usize>(begin.add(2), begin.add(32), &raw const seed_value);
     }
 
-    // Inserts entropy into (part of) the state. Calling this periodically with
-    // sufficient entropy ensures prediction resistance (attackers cannot predict
-    // future outputs even if state is compromised).
+    /// Inserts entropy into (part of) the state. Calling this periodically with
+    /// sufficient entropy ensures prediction resistance (attackers cannot predict
+    /// future outputs even if state is compromised).
     #[inline]
     pub unsafe fn reseed_RandenPoolSeedSeq(this: *mut Self, seq: *mut RandenPoolSeedSeq) {
         let kBufferSize = Randen::kSeedBytes / size_of::<u32>();
@@ -153,8 +154,8 @@ impl randen_engine_usize {
         (*this).next_ = 32;
     }
 
-    // Returns the state array pointer, which is aligned to 16 bytes.
-    // The first kCapacityT are the `inner' sponge; the remainder are available.
+    /// Returns the state array pointer, which is aligned to 16 bytes.
+    /// The first kCapacityT are the `inner' sponge; the remainder are available.
     #[inline]
     pub unsafe fn state(this: *mut Self) -> *mut usize {
         (if (&raw mut (*this).raw_state_ as usize & 0xf) != 0 {

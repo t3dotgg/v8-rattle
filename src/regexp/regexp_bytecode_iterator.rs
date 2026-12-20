@@ -13,6 +13,8 @@ use crate::src::regexp::regexp_bytecodes::{Bytecode, Bytecodes};
 use crate::src::regexp::regexp_code_generator::CodeGenerator_PreVisitBytecodes_Lambda;
 
 impl BytecodeIterator {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn done(this: *const Self) -> bool { (*this).cursor_ >= (*this).end_ }
 
@@ -38,6 +40,8 @@ impl BytecodeIterator {
     #[inline]
     pub unsafe fn reset(this: *mut Self) { (*this).cursor_ = (*this).start_; }
 
+    /// Calls |fun| templatized by Bytecode for each bytecode in the
+    /// Bytecode Array.
     #[inline]
     pub unsafe fn ForEachBytecode_Lambda(this: *mut Self, fun: *mut CodeGenerator_PreVisitBytecodes_Lambda) {
         while !Self::done(this) {
@@ -75,7 +79,6 @@ impl BytecodeIterator {
         );
     }
 
-    // static
     pub unsafe fn UpdatePointersCallback(iterator: *mut rt::c_void) { Self::UpdatePointers(iterator as *mut Self); }
 
     pub unsafe fn UpdatePointers(this: *mut Self) {

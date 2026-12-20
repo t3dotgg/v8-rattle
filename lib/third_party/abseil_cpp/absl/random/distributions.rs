@@ -67,48 +67,48 @@ pub const IntervalClosedOpen: IntervalClosedOpenTag = IntervalClosedOpenTag { _e
 
 pub const IntervalOpenClosed: IntervalOpenClosedTag = IntervalOpenClosedTag { _empty: 0 };
 
-// -----------------------------------------------------------------------------
-// absl::Uniform<T>(tag, bitgen, lo, hi)
-// -----------------------------------------------------------------------------
-//
-// `absl::Uniform()` produces random values of type `T` uniformly distributed in
-// a defined interval {lo, hi}. The interval `tag` defines the type of interval
-// which should be one of the following possible values:
-//
-//   * `absl::IntervalOpenOpen`
-//   * `absl::IntervalOpenClosed`
-//   * `absl::IntervalClosedOpen`
-//   * `absl::IntervalClosedClosed`
-//
-// where "open" refers to an exclusive value (excluded) from the output, while
-// "closed" refers to an inclusive value (included) from the output.
-//
-// In the absence of an explicit return type `T`, `absl::Uniform()` will deduce
-// the return type based on the provided endpoint arguments {A lo, B hi}.
-// Given these endpoints, one of {A, B} will be chosen as the return type, if
-// a type can be implicitly converted into the other in a lossless way. The
-// lack of any such implicit conversion between {A, B} will produce a
-// compile-time error
-//
-// See https://en.wikipedia.org/wiki/Uniform_distribution_(continuous)
-//
-// Example:
-//
-//   absl::BitGen bitgen;
-//
-//   // Produce a random float value between 0.0 and 1.0, inclusive
-//   auto x = absl::Uniform(absl::IntervalClosedClosed, bitgen, 0.0f, 1.0f);
-//
-//   // The most common interval of `absl::IntervalClosedOpen` is available by
-//   // default:
-//
-//   auto x = absl::Uniform(bitgen, 0.0f, 1.0f);
-//
-//   // Return-types are typically inferred from the arguments, however callers
-//   // can optionally provide an explicit return-type to the template.
-//
-//   auto x = absl::Uniform<float>(bitgen, 0, 1);
-//
+/// -----------------------------------------------------------------------------
+/// absl::Uniform<T>(tag, bitgen, lo, hi)
+/// -----------------------------------------------------------------------------
+///
+/// `absl::Uniform()` produces random values of type `T` uniformly distributed in
+/// a defined interval {lo, hi}. The interval `tag` defines the type of interval
+/// which should be one of the following possible values:
+///
+///   * `absl::IntervalOpenOpen`
+///   * `absl::IntervalOpenClosed`
+///   * `absl::IntervalClosedOpen`
+///   * `absl::IntervalClosedClosed`
+///
+/// where "open" refers to an exclusive value (excluded) from the output, while
+/// "closed" refers to an inclusive value (included) from the output.
+///
+/// In the absence of an explicit return type `T`, `absl::Uniform()` will deduce
+/// the return type based on the provided endpoint arguments {A lo, B hi}.
+/// Given these endpoints, one of {A, B} will be chosen as the return type, if
+/// a type can be implicitly converted into the other in a lossless way. The
+/// lack of any such implicit conversion between {A, B} will produce a
+/// compile-time error
+///
+/// See https://en.wikipedia.org/wiki/Uniform_distribution_(continuous)
+///
+/// Example:
+///
+///   absl::BitGen bitgen;
+///
+///   // Produce a random float value between 0.0 and 1.0, inclusive
+///   auto x = absl::Uniform(absl::IntervalClosedClosed, bitgen, 0.0f, 1.0f);
+///
+///   // The most common interval of `absl::IntervalClosedOpen` is available by
+///   // default:
+///
+///   auto x = absl::Uniform(bitgen, 0.0f, 1.0f);
+///
+///   // Return-types are typically inferred from the arguments, however callers
+///   // can optionally provide an explicit return-type to the template.
+///
+///   auto x = absl::Uniform<float>(bitgen, 0, 1);
+///
 pub unsafe fn Uniform_i8_5775(tag: IntervalClosedClosedTag, urbg: *mut BitGenRef, lo: i8, hi: i8) -> i8 {
     let a = uniform_lower_bound::<IntervalClosedClosedTag, i8>(tag, lo, hi);
     let b = uniform_upper_bound::<IntervalClosedClosedTag, i8>(tag, lo, hi);
@@ -271,10 +271,10 @@ pub unsafe fn Uniform_u16_f8c1(tag: IntervalOpenClosedTag, urbg: *mut BitGenRef,
     DistributionCaller::<BitGenRef>::Call_c0fe(urbg, tag, lo, hi)
 }
 
-// absl::Uniform<T>(bitgen, lo, hi)
-//
-// Overload of `Uniform()` using the default closed-open interval of [lo, hi),
-// and returning values of type `T`
+/// absl::Uniform<T>(bitgen, lo, hi)
+///
+/// Overload of `Uniform()` using the default closed-open interval of [lo, hi),
+/// and returning values of type `T`
 pub unsafe fn Uniform_f64_BitGenRef_ref(urbg: *mut BitGenRef, lo: f64, hi: f64) -> f64 {
     let tag = IntervalClosedOpen;
     let a = uniform_lower_bound::<IntervalClosedOpenTag, f64>(tag, lo, hi);
@@ -305,11 +305,11 @@ pub unsafe fn Uniform_usize_BitGenRef_ref(urbg: *mut BitGenRef, lo: usize, hi: u
     DistributionCaller::<BitGenRef>::Call(urbg, lo, hi)
 }
 
-// absl::Uniform(bitgen, lo, hi)
-//
-// Overload of `Uniform()` using different (but compatible) lo, hi types and the
-// default closed-open interval of [lo, hi). Note that a compile-error will
-// result if the return type cannot be deduced correctly from the passed types.
+/// absl::Uniform(bitgen, lo, hi)
+///
+/// Overload of `Uniform()` using different (but compatible) lo, hi types and the
+/// default closed-open interval of [lo, hi). Note that a compile-error will
+/// result if the return type cannot be deduced correctly from the passed types.
 pub unsafe fn Uniform_void_BitGenRef_ref_u32_usize(urbg: *mut BitGenRef, lo: u32, hi: usize) -> usize {
     let tag = IntervalClosedOpen;
     let a = uniform_lower_bound::<IntervalClosedOpenTag, usize>(tag, lo as usize, hi);
@@ -320,75 +320,76 @@ pub unsafe fn Uniform_void_BitGenRef_ref_u32_usize(urbg: *mut BitGenRef, lo: u32
     DistributionCaller::<BitGenRef>::Call(urbg, lo as usize, hi)
 }
 
-// absl::Uniform<unsigned T>(bitgen)
-//
-// Overload of Uniform() using the minimum and maximum values of a given type
-// `T` (which must be unsigned), returning a value of type `unsigned T`
+/// absl::Uniform<unsigned T>(bitgen)
+///
+/// Overload of Uniform() using the minimum and maximum values of a given type
+/// `T` (which must be unsigned), returning a value of type `unsigned T`
 pub unsafe fn Uniform_u32_BitGen_ref(urbg: *mut BitGen) -> u32 {
+    // NOLINT(runtime/references)
     DistributionCaller::<BitGen>::Call_UniformDistributionWrapper_u32(urbg)
 }
 
-// -----------------------------------------------------------------------------
-// absl::Bernoulli(bitgen, p)
-// -----------------------------------------------------------------------------
-//
-// `absl::Bernoulli` produces a random boolean value, with probability `p`
-// (where 0.0 <= p <= 1.0) equaling `true`.
-//
-// Prefer `absl::Bernoulli` to produce boolean values over other alternatives
-// such as comparing an `absl::Uniform()` value to a specific output.
-//
-// See https://en.wikipedia.org/wiki/Bernoulli_distribution
-//
-// Example:
-//
-//   absl::BitGen bitgen;
-//   ...
-//   if (absl::Bernoulli(bitgen, 1.0/3721.0)) {
-//     std::cout << "Asteroid field navigation successful.";
-//   }
-//
+/// -----------------------------------------------------------------------------
+/// absl::Bernoulli(bitgen, p)
+/// -----------------------------------------------------------------------------
+///
+/// `absl::Bernoulli` produces a random boolean value, with probability `p`
+/// (where 0.0 <= p <= 1.0) equaling `true`.
+///
+/// Prefer `absl::Bernoulli` to produce boolean values over other alternatives
+/// such as comparing an `absl::Uniform()` value to a specific output.
+///
+/// See https://en.wikipedia.org/wiki/Bernoulli_distribution
+///
+/// Example:
+///
+///   absl::BitGen bitgen;
+///   ...
+///   if (absl::Bernoulli(bitgen, 1.0/3721.0)) {
+///     std::cout << "Asteroid field navigation successful.";
+///   }
+///
 pub unsafe fn Bernoulli_BitGenRef_ref(urbg: *mut BitGenRef, p: f64) -> bool {
     DistributionCaller::<BitGenRef>::Call_bernoulli_distribution_f64_ref(urbg, p)
 }
 
-// -----------------------------------------------------------------------------
-// absl::Poisson<T>(bitgen, mean = 1)
-// -----------------------------------------------------------------------------
-//
-// `absl::Poisson` produces discrete probabilities for a given number of events
-// occurring within a fixed interval within the closed interval [0, max]. `T`
-// must be an integral type.
-//
-// See https://en.wikipedia.org/wiki/Poisson_distribution
-//
-// Example:
-//
-//   absl::BitGen bitgen;
-//   ...
-//   int requests_per_minute = absl::Poisson<int>(bitgen, 3.2);
-//
+/// -----------------------------------------------------------------------------
+/// absl::Poisson<T>(bitgen, mean = 1)
+/// -----------------------------------------------------------------------------
+///
+/// `absl::Poisson` produces discrete probabilities for a given number of events
+/// occurring within a fixed interval within the closed interval [0, max]. `T`
+/// must be an integral type.
+///
+/// See https://en.wikipedia.org/wiki/Poisson_distribution
+///
+/// Example:
+///
+///   absl::BitGen bitgen;
+///   ...
+///   int requests_per_minute = absl::Poisson<int>(bitgen, 3.2);
+///
 pub unsafe fn Poisson_i32_BitGenRef_ref(urbg: *mut BitGenRef, mean: f64) -> i32 {
     DistributionCaller::<BitGenRef>::Call_poisson_distribution_f64_ref(urbg, mean)
 }
 
-// -----------------------------------------------------------------------------
-// absl::Zipf<T>(bitgen, hi = max, q = 2, v = 1)
-// -----------------------------------------------------------------------------
-//
-// `absl::Zipf` produces discrete probabilities commonly used for modelling of
-// rare events over the closed interval [0, hi]. The parameters `v` and `q`
-// determine the skew of the distribution. `T`  must be an integral type, but
-// may be inferred from the type of `hi`.
-//
-// See http://mathworld.wolfram.com/ZipfDistribution.html
-//
-// Example:
-//
-//   absl::BitGen bitgen;
-//   ...
-//   int term_rank = absl::Zipf<int>(bitgen);
-//
+/// -----------------------------------------------------------------------------
+/// absl::Zipf<T>(bitgen, hi = max, q = 2, v = 1)
+/// -----------------------------------------------------------------------------
+///
+/// `absl::Zipf` produces discrete probabilities commonly used for modelling of
+/// rare events over the closed interval [0, hi]. The parameters `v` and `q`
+/// determine the skew of the distribution. `T`  must be an integral type, but
+/// may be inferred from the type of `hi`.
+///
+/// See http://mathworld.wolfram.com/ZipfDistribution.html
+///
+/// Example:
+///
+///   absl::BitGen bitgen;
+///   ...
+///   int term_rank = absl::Zipf<int>(bitgen);
+///
 pub unsafe fn Zipf_i32_BitGenRef_ref(urbg: *mut BitGenRef, hi: i32, q: f64, v: f64) -> i32 {
     DistributionCaller::<BitGenRef>::Call_8871(urbg, hi, q, v)
 }

@@ -182,6 +182,8 @@ impl OperationT<PhiOp> {
         let ptr = AllocateOpStorage(graph, Self::StorageSlotCount(input_count));
         let result = ptr as *mut PhiOp;
         PhiOp::ctor(result, args.to_Vector_const_OpIndex(), args_4.base);
+        // If this DCHECK fails, then the number of inputs specified in the
+        // operation constructor and in the static New function disagree.
         result
     }
 

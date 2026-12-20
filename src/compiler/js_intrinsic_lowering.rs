@@ -29,7 +29,7 @@ use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher_Handle
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
-use crate::src::compiler::simplified_operator::{FieldAccess, SimplifiedOperatorBuilder};
+use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::write_barrier_kind::kMapWriteBarrier;
 use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
@@ -365,37 +365,25 @@ impl JSIntrinsicLowering {
             branch,
         );
         let mut efalse = effect;
-        let map: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForMap(
-                        kMapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                    );
-                    &raw const t_1
-                }),
-                value,
-                efalse,
-                if_false,
-            );
-            efalse
-        };
-        let map_instance_type: *mut Node = {
-            let mut t_2 = rt::room!(FieldAccess);
-            efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_2 = AccessBuilder::ForMapInstanceType();
-                    &raw const t_2
-                }),
-                map,
-                efalse,
-                if_false,
-            );
-            efalse
-        };
+        efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            ),
+            value,
+            efalse,
+            if_false,
+        );
+        let map = efalse;
+        efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapInstanceType()),
+            map,
+            efalse,
+            if_false,
+        );
+        let map_instance_type = efalse;
         let vfalse = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
@@ -734,7 +722,7 @@ impl JSIntrinsicLowering {
     }
 }
 
-// Lowers certain JS-level runtime calls.
+/// Lowers certain JS-level runtime calls.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIntrinsicLowering {

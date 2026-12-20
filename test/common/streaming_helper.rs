@@ -64,8 +64,8 @@ impl TestSourceStream {
         len
     }
 
-    // Helper for constructing a string from chunks (the compilation needs it
-    // too).
+    /// Helper for constructing a string from chunks (the compilation needs it
+    /// too).
     #[inline]
     pub unsafe fn FullSourceString(chunks: *mut *const i8) -> *mut i8 {
         let mut total_len: usize = 0;
@@ -74,8 +74,7 @@ impl TestSourceStream {
             total_len = total_len.wrapping_add(rt::strlen(*chunks.add(i)));
             i = i.wrapping_add(1);
         }
-        let n_1 = total_len.wrapping_add(1);
-        let full_string = rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8;
+        let full_string = rt::operator_new(rt::array_size::<i8>(total_len.wrapping_add(1), 0)) as *mut i8;
         let mut offset: usize = 0;
         let mut i: usize = 0;
         while !(*chunks.add(i)).is_null() {

@@ -24,13 +24,17 @@ use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingRed
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::zone::zone_containers::ZoneSet_const_Block_ptr_BlockCmp;
 
+// LoopPeeling "peels" the first iteration of innermost loops (= it extracts the
+// first iteration from the loop). The goal of this is mainly to hoist checks
+// out of the loop (such as Smi-checks, type-checks, bound-checks, etc).
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopPeelingReducer_c5ed {
     pub base: EmitProjectionReducer<ValueNumberingReducer_6aca>,
     pub broker: *mut JSHeapBroker,
     pub matcher_: *const OperationMatcher,
-    // Only wasm needs NaNs to be deterministic.
+    /// Only wasm needs NaNs to be deterministic.
     pub ensure_deterministic_nan: bool,
     pub peeling_: LoopPeelingReducer_PeelingStatus,
     pub current_loop_header_: *const Block,
@@ -135,7 +139,7 @@ impl LoopPeelingReducer_c5ed {
             loop_peeling_reducer_peeling_status::kEmittingPeeledLoop,
         ));
         (*this).current_loop_header_ = header;
-        let kNumberOfLoopCopies: i32 = 2;
+        let kNumberOfLoopCopies: i32 = 2; // peeled + unpeeled
         let op_count_upper_bound = LoopFinder::GetLoopInfo(&raw const (*this).loop_finder_, header)
             .op_count
             .wrapping_mul(kNumberOfLoopCopies as usize);
@@ -154,7 +158,7 @@ impl LoopPeelingReducer_c5ed {
             GraphVisitor::<Self>::turboshaft_CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp_ZoneSet_const_Block_ptr_BlockCmp_bool_bool_411_5d40c(&raw mut (*Self::Asm(this)).base_GraphVisitor_20bd, {
                 ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(t_1.p(), loop_body);
                 t_1.live()
-            }, false, false);
+            }, /* keep_loop_kinds */ false, false);
         }
         if Assembler_GraphVisitor_9720::generating_unreachable_operations(Self::Asm(this)) {
             return true;
@@ -166,7 +170,7 @@ impl LoopPeelingReducer_c5ed {
             GraphVisitor::<Self>::turboshaft_CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp_ZoneSet_const_Block_ptr_BlockCmp_bool_bool_411_5d40c(&raw mut (*Self::Asm(this)).base_GraphVisitor_20bd, {
                 ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(t_2.p(), loop_body);
                 t_2.live()
-            }, true, true);
+            }, /* keep_loop_kinds */ true, /* is_loop_after_peeling */ true);
         }
         true
     }

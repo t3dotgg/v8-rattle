@@ -49,6 +49,10 @@ use crate::src::objects::lookup_table::LookupTable_10;
 use rt::offset_of;
 
 impl EnumCache {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -203,6 +207,9 @@ impl DescriptorArray {
         Self::set_enum_cache(this, Self::enum_cache(array.op_arrow()), UPDATE_WRITE_BARRIER);
     }
 
+    /// Search the instance descriptors for given name. {concurrent_search} signals
+    /// if we are doing the search on a background thread. If so, we will sacrifice
+    /// speed for thread-safety.
     #[inline(always)]
     pub unsafe fn Search(
         this: *mut Self,
@@ -228,6 +235,8 @@ impl DescriptorArray {
         // We have to binary search all descriptors, not just valid ones, since the
         // binary search ordering is across all descriptors.
         let end = Self::number_of_descriptors(this) as i32;
+        // Binary search must not be used for small number of descriptors since
+        // the descriptor array is not sorted yet.
         let hash = Name::hash(name.op_arrow());
         // Find the first descriptor whose key's hash is greater-than-or-equal-to the
         // search hash.
@@ -298,6 +307,8 @@ impl DescriptorArray {
         Self::Search(this, name, number_of_own_descriptors, concurrent_search)
     }
 
+    /// As the above, but uses DescriptorLookupCache and updates it when
+    /// necessary.
     #[inline(always)]
     pub unsafe fn SearchWithCache(
         this: *mut Self,
@@ -329,11 +340,15 @@ impl DescriptorArray {
 
     #[inline]
     pub unsafe fn GetDescriptorSlot(this: *mut Self, descriptor: i32) -> CompressedObjectSlot {
+        // Allow descriptor == number_of_all_descriptors() for computing the slot
+        // address that comes after the last descriptor (for iterating).
         CompressedObjectSlot::new(
             (Self::entries(this) as *mut DescriptorArray_Entry).offset(descriptor as isize) as usize
         )
     }
 
+    /// Returns true if given entry is already initialized. Useful in cases
+    /// when a heap stats collector might see a half-initialized descriptor.
     #[inline]
     pub unsafe fn IsInitializedDescriptor(this: *const Self, descriptor_number: InternalIndex) -> bool {
         let entry =
@@ -344,6 +359,7 @@ impl DescriptorArray {
         is_initialized
     }
 
+    /// Accessors for fetching instance descriptor at descriptor number.
     #[inline]
     pub unsafe fn GetKey(
         this: *const Self,
@@ -453,6 +469,10 @@ impl DescriptorArray {
             Tagged_Union_Smi_Undefined::internal_new_Tagged_Smi_674_36c61(details.AsSmi()),
             UPDATE_WRITE_BARRIER,
         );
+        // Note: fast_iteration depends on PropertyDetails::location().
+        // However we don't reset it here as all path either go through SetKey(),
+        // which invalidates fast_iteration, or don't change the location
+        // (GeneralizeAllFields()).
     }
 
     #[inline]
@@ -482,15 +502,20 @@ impl DescriptorArray {
         Self::SetKey(this, descriptor_number, key);
         Self::SetDetails(this, descriptor_number, details);
         Self::SetValue(this, descriptor_number, value);
+        // Resetting the fast iterable state is bottlenecked in SetKey().
     }
 
+    /// Accessor for complete descriptor.
     #[inline]
     pub unsafe fn Set(this: *mut Self, descriptor_number: InternalIndex, desc: *mut Descriptor) {
         let key = Descriptor::GetKey(desc).internal_op_deref_const_6bcd5();
         let value = Descriptor::GetValue(desc).op_deref();
         Self::Set_Tagged_Name(this, descriptor_number, key, value, Descriptor::GetDetails(desc));
+        // Resetting the fast iterable state is bottlenecked in SetKey().
     }
 
+    /// Transfer a complete descriptor from the src descriptor array to this
+    /// descriptor array.
     #[inline]
     pub unsafe fn CopyFrom(this: *mut Self, index: InternalIndex, src: internal_Tagged_c3d49<Self, Tagged_HeapObject>) {
         let details = Self::GetDetails(src.op_arrow(), index);
@@ -503,13 +528,18 @@ impl DescriptorArray {
         );
     }
 
+    /// Append automatically sets the enumeration index. This should only be used
+    /// to add descriptors in bulk at the end, followed by sorting the descriptor
+    /// array.
     #[inline]
     pub unsafe fn Append(this: *mut Self, desc: *mut Descriptor) {
         let descriptor_number = Self::number_of_descriptors(this) as i32;
         let new_number_of_descriptors = descriptor_number.wrapping_add(1);
         Self::set_number_of_descriptors(this, new_number_of_descriptors as i16);
         Self::Set(this, InternalIndex::new(descriptor_number as usize), desc);
+        // Resetting the fast iterable state is bottlenecked in SetKey().
         if new_number_of_descriptors <= Self::kMaxElementsForLinearSearch {
+            // Ensure there are no name collisions.
             let _cmp = CmpEQImpl_0611(
                 Self::LinearSearch(this, Descriptor::GetKey(desc).internal_op_deref_const_6bcd5(), descriptor_number),
                 InternalIndex::NotFound(),
@@ -547,6 +577,10 @@ impl DescriptorArray {
         Self::CheckNameCollisionDuringInsertion(this, desc, desc_hash, insertion);
     }
 
+    /// Sort the instance descriptors by the hash codes of their keys or build
+    /// the lookup table if the descriptor array is bigger than the linear
+    /// lookup limit.
+    /// TODO(572302954): rename to BuildLookupTable().
     #[inline]
     pub unsafe fn Sort(this: *mut Self) {
         let len = Self::number_of_descriptors(this) as i32;
@@ -557,6 +591,7 @@ impl DescriptorArray {
         Self::SortImpl(this, len);
     }
 
+    /// Swap first and second descriptor.
     #[inline]
     pub unsafe fn SwapSortedKeys(this: *mut Self, first: i32, second: i32) {
         let first_key = Self::GetSortedKeyIndex(this, first);
@@ -592,13 +627,20 @@ pub struct DescriptorArray {
 }
 
 impl DescriptorArray {
-    // Do linear search for small arrays, and for searches in the background
-    // thread.
+    /// Do linear search for small arrays, and for searches in the background
+    /// thread.
     pub const kMaxElementsForLinearSearch: i32 = 32;
 }
 
 pub type DescriptorArray_FastIterableState = u8;
 pub mod descriptor_array_fast_iterable_state {
+    /// Descriptors are JSON fast iterable, iff all of the following conditions
+    /// are met:
+    /// - No key is a symbol.
+    /// - All keys are enumberable.
+    /// - All keys are one-byte and don't contain any character that requires
+    ///   escaping.
+    /// - All properties are located in field.
     pub const kJsonFast: u8 = 0;
     pub const kJsonSlow: u8 = 1;
     pub const kUnknown: u8 = 3;
@@ -629,11 +671,11 @@ impl DescriptorArray_Flags {
 }
 
 impl DescriptorArray {
-    // Constant for denoting key was not found.
+    /// Constant for denoting key was not found.
     pub const kNotFound: i32 = -1;
 
-    // Layout of descriptor.
-    // Naming is consistent with Dictionary classes for easy templating.
+    /// Layout of descriptor.
+    /// Naming is consistent with Dictionary classes for easy templating.
     pub const kEntryKeyIndex: i32 = 0;
 
     pub const kEntryDetailsIndex: i32 = 1;
@@ -653,7 +695,7 @@ impl DescriptorArray {
         descriptor_number.wrapping_mul(Self::kEntrySize).wrapping_add(Self::kEntryDetailsIndex)
     }
 
-    // Conversion from descriptor number to array indices.
+    /// Conversion from descriptor number to array indices.
     #[inline]
     pub unsafe fn ToKeyIndex(descriptor_number: i32) -> i32 {
         descriptor_number.wrapping_mul(Self::kEntrySize).wrapping_add(Self::kEntryKeyIndex)
@@ -665,12 +707,12 @@ impl DescriptorArray {
     }
 }
 
-// A single descriptor tuple (key, details, value). The three fields occupy
-// three adjacent tagged slots, matching the kEntry{Key,Details,Value}Offset
-// constants above. `key` and `details` are always strong after
-// initialization but may be `Undefined` in unused / slack entries;
-// `value` may hold a weak reference to a Map. See the custom
-// BodyDescriptor for GC iteration.
+/// A single descriptor tuple (key, details, value). The three fields occupy
+/// three adjacent tagged slots, matching the kEntry{Key,Details,Value}Offset
+/// constants above. `key` and `details` are always strong after
+/// initialization but may be `Undefined` in unused / slack entries;
+/// `value` may hold a weak reference to a Map. See the custom
+/// BodyDescriptor for GC iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArray_Entry {

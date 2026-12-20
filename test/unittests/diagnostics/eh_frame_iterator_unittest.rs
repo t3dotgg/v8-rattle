@@ -293,7 +293,7 @@ impl EhFrameIteratorTest_Values_Test {
     pub unsafe fn dtor(this: *mut Self) { EhFrameIteratorTest::dtor(this as *mut EhFrameIteratorTest); }
 }
 
-// Assuming little endian.
+/// Assuming little endian.
 pub static EhFrameIteratorTest_Values_Test_TestBody_kEncoded: rt::Const<[u8; 7]> =
     rt::Const::new([0xDE, 0xC0, 0xAD, 0xDE, 0xEF, 0xBE, 0xFF]);
 

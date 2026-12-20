@@ -161,6 +161,7 @@ pub unsafe fn DecodeWasmModule_DelayedCounterUpdates_ptr(
             (*(*Result__shared_ptr_WasmModule::value_const(ret)).op_arrow()).num_declared_functions as i32,
         );
     }
+    // Record event metrics.
     __Cr_optional_695cf::<WasmModuleDecoded, __optional_move_base_WasmModuleDecoded_1>::__Cr_emplace_T_467_86e45(
         metrics_event,
         &mut WasmModuleDecoded {
@@ -259,6 +260,11 @@ impl ModuleDecoder {
         ModuleDecoderImpl::FinishDecoding(ret, (*this).impl_.op_arrow());
     }
 
+    /// Translates the unknown section that decoder is pointing to to an extended
+    /// SectionCode if the unknown section is known to decoder.
+    /// The decoder is expected to point after the section length and just before
+    /// the identifier string of the unknown section.
+    /// The return value is the number of bytes that were consumed.
     pub unsafe fn IdentifyUnknownSection(
         decoder: *mut Self,
         bytes: base_Vector_d161b<u8>,
@@ -430,6 +436,9 @@ pub unsafe fn DecodeIndirectNameMap(
     AdaptiveMap::<AdaptiveMap<WireBytesRef>>::wasm_FinishInitialization_44bfe(target);
 }
 
+/// Decode the function names from the name section. Returns the result as an
+/// unordered map. Only names with valid utf8 encoding are stored and conflicts
+/// are resolved by choosing the last name read.
 pub unsafe fn DecodeFunctionNames(wire_bytes: base_Vector_d161b<u8>, names: *mut AdaptiveMap<WireBytesRef>) {
     rt::local!(decoder, Decoder);
     Decoder::ctor(decoder, wire_bytes, 0);
@@ -440,6 +449,7 @@ pub unsafe fn DecodeFunctionNames(wire_bytes: base_Vector_d161b<u8>, names: *mut
     while Decoder::ok(decoder) && Decoder::more(decoder) {
         let name_type = Decoder::consume_u8(decoder, c"name type".as_ptr());
         if (name_type & 0x80) != 0 {
+            // no varuint7
             break;
         }
         let name_payload_len = Decoder::consume_u32v(decoder, c"name payload length".as_ptr());
@@ -462,13 +472,18 @@ pub unsafe fn DecodeFunctionNames(wire_bytes: base_Vector_d161b<u8>, names: *mut
     }
 }
 
-// This follows the decoding logic of DecodeNameMap/DecodeIndirectNameMap, but
-// processes the results differently, according to the needs of canonical
-// type names:
-// - all type indices are canonicalized.
-// - multiple modules' name sections are merged into the output data structures
-//   {typenames} and {fieldnames}; existing entries are not overwritten.
-// - all name payloads are copied out of the wire bytes.
+/// Decode the type names from the type section, store them in the provided
+/// vector/map indexed by *canonical* index.
+/// The vector {typenames} must have sufficient size.
+/// Existing non-empty names won't be overwritten.
+/// The number of allocated characters will be added to {total_allocated_size}.
+/// This follows the decoding logic of DecodeNameMap/DecodeIndirectNameMap, but
+/// processes the results differently, according to the needs of canonical
+/// type names:
+/// - all type indices are canonicalized.
+/// - multiple modules' name sections are merged into the output data structures
+///   {typenames} and {fieldnames}; existing entries are not overwritten.
+/// - all name payloads are copied out of the wire bytes.
 pub unsafe fn DecodeCanonicalTypeNames(
     wire_bytes: base_Vector_d161b<u8>,
     module: *const WasmModule,
@@ -488,6 +503,7 @@ pub unsafe fn DecodeCanonicalTypeNames(
     while Decoder::ok(decoder) && Decoder::more(decoder) {
         let name_type = Decoder::consume_u8(decoder, c"name type".as_ptr());
         if (name_type & 0x80) != 0 {
+            // no varuint7
             break;
         }
         let name_payload_len = Decoder::consume_u32v(decoder, c"name payload length".as_ptr());
@@ -497,6 +513,7 @@ pub unsafe fn DecodeCanonicalTypeNames(
         if name_type == kTypeCode {
             if types_done {
                 Decoder::consume_bytes(decoder, name_payload_len, c"name subsection payload".as_ptr());
+                // The spec allows only one occurrence.
                 continue;
             }
             types_done = true;
@@ -516,11 +533,13 @@ pub unsafe fn DecodeCanonicalTypeNames(
                 }
                 let canonical_index = WasmModule::canonical_type_id(module, module_index);
                 let index = canonical_index.base.index;
+                // Callers should have pre-sized the target vector appropriately.
                 // TODO(jkummerow): Consider implementing a more refined strategy
                 // for conflict resolution than "first definition wins", if we
                 // encounter that situation in practice. Note that we'll also have
                 // to deal with multiple field names then (in the loop below).
                 if !UniqueArray::<i8, *mut i8>::empty(vector_UniqueArray_i8::op_index(typenames, index as usize)) {
+                    // We already have a name.
                     continue;
                 }
                 if !validate_utf8(decoder, name) {
@@ -545,6 +564,7 @@ pub unsafe fn DecodeCanonicalTypeNames(
         } else if name_type == kFieldCode {
             if fields_done {
                 Decoder::consume_bytes(decoder, name_payload_len, c"name subsection payload".as_ptr());
+                // The spec allows only one occurrence.
                 continue;
             }
             fields_done = true;
@@ -619,8 +639,8 @@ pub unsafe fn DecodeCanonicalTypeNames(
     }
 }
 
-// A task that validates multiple functions in parallel, storing the earliest
-// validation error in {this} decoder.
+/// A task that validates multiple functions in parallel, storing the earliest
+/// validation error in {this} decoder.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValidateFunctionsTask {
@@ -774,8 +794,8 @@ impl ValidateFunctionsTask {
         true
     }
 
-    // Set the error from the argument if it's earlier than the error we already
-    // have (or if we have none yet). Thread-safe.
+    /// Set the error from the argument if it's earlier than the error we already
+    /// have (or if we have none yet). Thread-safe.
     #[inline]
     pub unsafe fn SetError(this: *mut Self, func_index: i32, error: *mut WasmError) {
         let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).set_error_mutex_));
@@ -809,7 +829,9 @@ impl ValidateFunctionsTask {
                 old_features.base.base_op_or_T_const_10227(detected_features.base),
             ),
             memory_order_relaxed,
-        ) {}
+        ) {
+            // Retry with updated {old_features}.
+        }
     }
 }
 
@@ -963,6 +985,7 @@ impl DecodedNameSection {
         (*this).field_names_ = AdaptiveMap::<AdaptiveMap<WireBytesRef>>::new();
         (*this).tag_names_ = AdaptiveMap::<WireBytesRef>::new();
         if name_section.is_empty() {
+            // No name section.
             return;
         }
         rt::local!(decoder, Decoder);
@@ -976,6 +999,7 @@ impl DecodedNameSection {
         while Decoder::ok(decoder) && Decoder::more(decoder) {
             let name_type = Decoder::consume_u8(decoder, c"name type".as_ptr());
             if (name_type & 0x80) != 0 {
+                // no varuint7
                 break;
             }
             let name_payload_len = Decoder::consume_u32v(decoder, c"name payload length".as_ptr());

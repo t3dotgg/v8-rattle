@@ -94,6 +94,9 @@ impl SourceRangeAstVisitor {
         {
             return true;
         }
+        // Called in pre-order. In case of conflicting continuation ranges, only the
+        // outermost range may survive.
+
         let mut continuation: SourceRange =
             ((**(range as *const *const AstNodeSourceRanges_vtable)).GetRange)(range, source_range_kind::kContinuation);
         if __Cr_op_ne_T_T_abc4b::<i32, i32>(
@@ -175,16 +178,16 @@ impl SourceRangeAstVisitor {
     }
 }
 
-// Post-processes generated source ranges while the AST structure still exists.
-//
-// In particular, SourceRangeAstVisitor
-//
-// 1. deduplicates continuation source ranges, only keeping the outermost one.
-// See also: https://crbug.com/v8/8539.
-//
-// 2. removes the source range associated with the final statement in a block
-// or function body if the parent itself has a source range associated with it.
-// See also: https://crbug.com/v8/8381.
+/// Post-processes generated source ranges while the AST structure still exists.
+///
+/// In particular, SourceRangeAstVisitor
+///
+/// 1. deduplicates continuation source ranges, only keeping the outermost one.
+/// See also: https://crbug.com/v8/8539.
+///
+/// 2. removes the source range associated with the final statement in a block
+/// or function body if the parent itself has a source range associated with it.
+/// See also: https://crbug.com/v8/8381.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceRangeAstVisitor {

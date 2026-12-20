@@ -67,11 +67,12 @@ impl AddressRegionTest_Contains_Test {
             AddressRegionTest_Contains_Test_TestBody_Struct { start: 0, size: 227 },
             AddressRegionTest_Contains_Test_TestBody_Struct { start: 18446744073709551169, size: 447 },
         ];
-        for i in 0..size_of::<[i8; 3]>() {
+        for i in 0..rt::len(&raw const test_cases) {
             let start = (*(&raw mut test_cases as *mut AddressRegionTest_Contains_Test_TestBody_Struct).add(i)).start;
             let size = (*(&raw mut test_cases as *mut AddressRegionTest_Contains_Test_TestBody_Struct).add(i)).size;
-            let end = start.wrapping_add(size);
+            let end = start.wrapping_add(size); // exclusive
             let region = AddressRegion::new_usize(start, size);
+            // Test single-argument contains().
             rt::check!(!region.contains(start.wrapping_sub(1041)), V8_Fatal, c"!region.contains(start - 1041)");
             rt::check!(!region.contains(start.wrapping_sub(1)), V8_Fatal, c"!region.contains(start - 1)");
             rt::check!(!region.contains(end), V8_Fatal, c"!region.contains(end)");
@@ -81,6 +82,7 @@ impl AddressRegionTest_Contains_Test {
             rt::check!(region.contains(start.wrapping_add(1)), V8_Fatal, c"region.contains(start + 1)");
             rt::check!(region.contains(start.wrapping_add(size / 2)), V8_Fatal, c"region.contains(start + size / 2)");
             rt::check!(region.contains(end.wrapping_sub(1)), V8_Fatal, c"region.contains(end - 1)");
+            // Test two-arguments contains().
             rt::check!(
                 !region.contains_usize(start.wrapping_sub(1), size),
                 V8_Fatal,
@@ -116,6 +118,7 @@ impl AddressRegionTest_Contains_Test {
             );
             rt::check!(region.contains_usize(end.wrapping_sub(13), 13), V8_Fatal, c"region.contains(end - 13, 13)");
             rt::check!(!region.contains_usize(end, 0), V8_Fatal, c"!region.contains(end, 0)");
+            // Zero-size queries.
             rt::check!(!region.contains_usize(start.wrapping_sub(10), 0), V8_Fatal, c"!region.contains(start - 10, 0)");
             rt::check!(!region.contains_usize(start.wrapping_sub(1), 0), V8_Fatal, c"!region.contains(start - 1, 0)");
             rt::check!(!region.contains_usize(end, 0), V8_Fatal, c"!region.contains(end, 0)");
@@ -232,6 +235,7 @@ impl AddressRegionTest_GetOverlap_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let region = AddressRegion { address_: 100, size_: 20 };
+        // No overlap.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -286,6 +290,7 @@ impl AddressRegionTest_GetOverlap_Test {
                 }
             }
         }
+        // Adjacent.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -340,6 +345,7 @@ impl AddressRegionTest_GetOverlap_Test {
                 }
             }
         }
+        // Simple overlap.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_AddressRegion_AddressRegion(
@@ -394,6 +400,7 @@ impl AddressRegionTest_GetOverlap_Test {
                 }
             }
         }
+        // Full overlap.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_AddressRegion_AddressRegion(
@@ -421,6 +428,7 @@ impl AddressRegionTest_GetOverlap_Test {
                 }
             }
         }
+        // Identical.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_AddressRegion_AddressRegion(
@@ -448,6 +456,7 @@ impl AddressRegionTest_GetOverlap_Test {
                 }
             }
         }
+        // Zero-sized regions.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

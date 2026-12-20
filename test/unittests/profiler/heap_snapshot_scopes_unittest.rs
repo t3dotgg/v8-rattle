@@ -155,6 +155,7 @@ pub struct SnapshotSourceScopeData {
     pub id: SnapshotScopeId,
     pub parent: *const SnapshotSourceScopeData,
     pub children: vector_d269,
+    /// (declaring_scope_id, slot_index)
     pub uses: vector_pair_i32_i32,
     pub variables: vector_VariableDefinition,
 }
@@ -444,9 +445,9 @@ pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snap
     core::mem::forget(_result);
 }
 
-// Test fixture for the scope information recorded in heap snapshots. It takes
-// a heap snapshot, extracts its scope tree and provides helpers to look up and
-// validate the scopes of a given closure.
+/// Test fixture for the scope information recorded in heap snapshots. It takes
+/// a heap snapshot, extracts its scope tree and provides helpers to look up and
+/// validate the scopes of a given closure.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSnapshotScopesTest {
@@ -853,7 +854,10 @@ impl HeapSnapshotScopesTest {
                         }
                     }
                 }
-                if !vector_VariableDefinition::empty(&raw const (*curr_scope).variables) {
+                if vector_VariableDefinition::empty(&raw const (*curr_scope).variables) {
+                    // Context variable emission was disabled for this scope (e.g., script
+                    // scope, class scope, or a scope containing/enclosing direct eval).
+                } else {
                     let local_count = ScopeInfo::ContextLocalCount(scope_info.op_arrow());
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
@@ -2152,6 +2156,8 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
                 }
             }
         }
+        // Free variable `missing` should not be allocated as a context variable in
+        // outer or the arrow function.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -3808,6 +3814,7 @@ impl HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test {
             this as *mut HeapSnapshotScopesTest,
             inner_fn.internal_op_deref_const_6bcd5(),
         );
+        // Neither outer's value nor inner's value should be context-allocated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -4832,6 +4839,9 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
                 return;
             }
         }
+        // Class scopes contain private fields and methods (#x, #y) for which uses
+        // across closures are currently not tracked. Therefore, context variables
+        // are omitted for class scopes to disable dead context analysis.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -6906,6 +6916,8 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
                 return;
             }
         }
+        // Since outer calls eval directly, variable emission is disabled for its
+        // scope to disable dead context analysis.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -7534,6 +7546,8 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
                 return;
             }
         }
+        // Both enclosing and middle contain or have inner scope calling eval,
+        // so variable emission must be disabled for both.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

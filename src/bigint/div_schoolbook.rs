@@ -16,22 +16,31 @@
 use crate::src::bigint::bigint::{Digits, Processor, RWDigits, digit_add2, digit_add3, digit_div, digit_mul};
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
 
-// Returns whether (factor1 * factor2) > (high << kDigitBits) + low.
+// "Schoolbook" division. This is loosely based on Go's implementation
+// found at https://golang.org/src/math/big/nat.go, licensed as follows:
+//
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file [1].
+//
+// [1] https://golang.org/LICENSE
+
+/// Returns whether (factor1 * factor2) > (high << kDigitBits) + low.
 pub unsafe fn ProductGreaterThan(factor1: usize, factor2: usize, high: usize, low: usize) -> bool {
     let mut result_high: usize = 0;
     let result_low = digit_mul(factor1, factor2, &raw mut result_high);
     result_high > high || (result_high == high && result_low > low)
 }
 
-// {DivideSchoolbook} below performs 2-by-1 digit divisions. On arm/arm64, there
-// is no matching machine instruction for that, and the fallback is slow.
-// Fortunately, the divisor is always the same, so a faster alternative is to
-// precompute its modular multiplicative inverse, and then replace the division
-// with a multiplication-based instruction sequence.
-// On x64 this is approximately as fast as using {digit_div} directly.
-// Note: this relies on {divisor} being left-shifted such that its most
-// significant bit is set, making this technique difficult to apply to
-// {DivideSingle}.
+/// {DivideSchoolbook} below performs 2-by-1 digit divisions. On arm/arm64, there
+/// is no matching machine instruction for that, and the fallback is slow.
+/// Fortunately, the divisor is always the same, so a faster alternative is to
+/// precompute its modular multiplicative inverse, and then replace the division
+/// with a multiplication-based instruction sequence.
+/// On x64 this is approximately as fast as using {digit_div} directly.
+/// Note: this relies on {divisor} being left-shifted such that its most
+/// significant bit is set, making this technique difficult to apply to
+/// {DivideSingle}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MultiplicativeDigitDiv {
@@ -43,8 +52,8 @@ impl MultiplicativeDigitDiv {
     #[inline]
     pub unsafe fn new(divisor: usize) -> Self { Self { divisor_: divisor, inverse_: Self::ComputeInverse(divisor) } }
 
-    // Reference:
-    // https://gmplib.org/~tege/division-paper.pdf, "Algorithm 4".
+    /// Reference:
+    /// https://gmplib.org/~tege/division-paper.pdf, "Algorithm 4".
     #[inline]
     pub unsafe fn div(this: *mut Self, high: usize, low: usize, remainder: *mut usize) -> usize {
         // Paper: u1 = high, u0 = low, d = divisor, v = inverse,

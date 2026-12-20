@@ -532,12 +532,12 @@ pub unsafe fn wrapEvaluateResultAsync_RunScriptCallback(
     false
 }
 
-// Side-effect-free evaluation (`throwOnSideEffect`) does not run microtasks,
-// since awaiting a promise or assimilating an arbitrary thenable would run
-// user code outside of the side-effect check. Instead, only unwrap the result
-// if it is an already fulfilled `v8::Promise` (e.g. an `async` function or a
-// REPL mode script that completed synchronously), and report a possible side
-// effect otherwise.
+/// Side-effect-free evaluation (`throwOnSideEffect`) does not run microtasks,
+/// since awaiting a promise or assimilating an arbitrary thenable would run
+/// user code outside of the side-effect check. Instead, only unwrap the result
+/// if it is an already fulfilled `v8::Promise` (e.g. an `async` function or a
+/// REPL mode script that completed synchronously), and report a possible side
+/// effect otherwise.
 pub unsafe fn unwrapPromiseForSideEffectFreeEvaluate(
     scope: *mut InjectedScript_Scope,
     maybeResultValue: MaybeLocal<Value>,
@@ -772,6 +772,7 @@ pub unsafe fn innerCallFunctionOn(
             }
             return;
         }
+        // replMode
         maybeResultValue = unwrapPromiseForSideEffectFreeEvaluate(scope, maybeResultValue, false);
         wrapEvaluateResultAsync_CallFunctionOnCallback(
             InjectedScript_Scope::injectedScript(scope),
@@ -796,6 +797,7 @@ pub unsafe fn innerCallFunctionOn(
         );
         return;
     }
+    // replMode
     InjectedScript::addPromiseCallback(
         InjectedScript_Scope::injectedScript(scope),
         session,
@@ -1128,6 +1130,7 @@ pub unsafe fn getWrapOptions(
     isolate: *mut Isolate,
     result: *mut unique_ptr_WrapOptions,
 ) {
+    // empty serialization options
     getWrapOptions_unique_ptr_SerializationOptions(
         ret,
         returnByValue,
@@ -1353,6 +1356,7 @@ impl V8RuntimeAgentImpl {
             }
             maybeResultValue =
                 unwrapPromiseForSideEffectFreeEvaluate(scope as *mut InjectedScript_Scope, maybeResultValue, replMode);
+            // throwOnSideEffect
             {
                 rt::temp!(t_16, String16);
                 wrapEvaluateResultAsync_EvaluateCallback(
@@ -1463,6 +1467,7 @@ impl V8RuntimeAgentImpl {
             AwaitPromiseCallbackImpl::sendFailure(this_6 as *mut AwaitPromiseCallbackImpl, response);
             return;
         }
+        // replMode
         InjectedScript::addPromiseCallback(
             InjectedScript_Scope::injectedScript(scope as *const InjectedScript_Scope),
             (*this).m_session,
@@ -1737,6 +1742,7 @@ impl V8RuntimeAgentImpl {
         let object = InjectedScript_ObjectScope::object(scope).v8_As_const_432_fa655::<Object>();
         let mut wrapOptions = unique_ptr_WrapOptions::new_157();
         let _wrapOptions = rt::guard(&raw mut wrapOptions);
+        // returnByValue
         {
             rt::temp!(t_2, DispatchResponse);
             getWrapOptions(
@@ -1950,6 +1956,7 @@ impl V8RuntimeAgentImpl {
             (*this).m_inspector,
             V8InspectorSessionImpl::contextGroupId((*this).m_session),
             executionContextId,
+            /* uniqueContextId */
             &mut rt::scoped(__Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_new_5e35f()).0,
             &raw mut contextId,
         );
@@ -2100,6 +2107,7 @@ impl V8RuntimeAgentImpl {
             (*this).m_inspector,
             V8InspectorSessionImpl::contextGroupId((*this).m_session),
             executionContextId,
+            /* uniqueContextId */
             &mut rt::scoped(__Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_new_5e35f()).0,
             &raw mut contextId,
         );
@@ -2196,6 +2204,7 @@ impl V8RuntimeAgentImpl {
         if !__Cr_optional_15d95::<bool>::value_or_const(&raw const awaitPromise, &mut false)
             || TryCatch::HasCaught(InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope))
         {
+            // throwOnSideEffect
             {
                 rt::temp!(t_17, String16);
                 wrapEvaluateResultAsync_RunScriptCallback(
@@ -2213,6 +2222,7 @@ impl V8RuntimeAgentImpl {
             }
             return;
         }
+        // replMode
         {
             rt::temp!(t_18, String16);
             InjectedScript::addPromiseCallback(
@@ -2309,6 +2319,7 @@ impl V8RuntimeAgentImpl {
             (*this).m_inspector,
             V8InspectorSessionImpl::contextGroupId((*this).m_session),
             executionContextId,
+            /* uniqueContextId */
             &mut rt::scoped(__Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_new_5e35f()).0,
             &raw mut contextId,
         );
@@ -2978,6 +2989,7 @@ impl V8RuntimeAgentImpl_restore_Lambda {
 }
 
 impl V8RuntimeAgentImpl {
+    /// Part of the protocol.
     pub unsafe fn enable(ret: *mut DispatchResponse, this: *mut Self) {
         if (*this).m_enabled {
             DispatchResponse::Success(ret);
@@ -3273,7 +3285,7 @@ pub struct V8RuntimeAgentImpl {
     pub m_debuggerBarrier: shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier>,
     pub m_enabled: bool,
     pub m_compiledScripts: unordered_map_String16_ce82,
-    // Binding name -> executionContextIds mapping.
+    /// Binding name -> executionContextIds mapping.
     pub m_activeBindings: unordered_map_String16_unordered_set_i32,
 }
 

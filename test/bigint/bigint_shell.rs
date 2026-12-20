@@ -136,7 +136,7 @@ impl RNG {
     }
 }
 
-// Fills {chars} with {char_count} random decimal digits.
+/// Fills {chars} with {char_count} random decimal digits.
 pub unsafe fn GenerateRandomDecimalDigits(rng: *mut RNG, chars: *mut i8, char_count: u32) {
     let mut random: usize = 0;
     for i in 0..char_count {
@@ -148,8 +148,8 @@ pub unsafe fn GenerateRandomDecimalDigits(rng: *mut RNG, chars: *mut i8, char_co
     }
 }
 
-// Fills {Z} with random bits, each bit independent from the others.
-// Useful for benchmarking.
+/// Fills {Z} with random bits, each bit independent from the others.
+/// Useful for benchmarking.
 pub unsafe fn GenerateRandomBits(rng: *mut RNG, mut Z: RWDigits) {
     if size_of::<usize>() == 8 {
         let mut i: u32 = 0;
@@ -182,8 +182,8 @@ pub unsafe fn GenerateRandomBits(rng: *mut RNG, mut Z: RWDigits) {
     }
 }
 
-// Fills {Z} with random bits, prioritizing patterns that tend to flush out
-// bugs, i.e. large-ish sequences of all-zero or all-one bits.
+/// Fills {Z} with random bits, prioritizing patterns that tend to flush out
+/// bugs, i.e. large-ish sequences of all-zero or all-one bits.
 pub unsafe fn GenerateRandom(rng: *mut RNG, mut Z: RWDigits) {
     if Digits::len(&raw mut Z.base) == 0 {
         return;
@@ -372,7 +372,7 @@ impl ThresholdRunner {
         let _other_name = rt::guard(other_name);
         let mut base: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
         let mut other: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
-        let mut a_len_factor: u32 = 1;
+        let mut a_len_factor: u32 = 1; // 2 for divisions.
         match which {
             Self::kKaratsuba => {
                 estimate = kKaratsubaThreshold;
@@ -462,6 +462,7 @@ impl ThresholdRunner {
             Processor::platform((*this).processor_ as *mut Processor),
         );
         let _a_mem = rt::guard(&raw mut a_mem);
+        // V8_ADVANCED_BIGINT_ALGORITHMS
         let b_mem_size: u32 = if which == Self::kNewton {
             InvertNewtonScratchSpace(2u32.wrapping_mul(max))
         } else {
@@ -495,6 +496,7 @@ impl ThresholdRunner {
         let mut size = min;
         while size <= max {
             let mut A = RWDigits::new(Storage::get(&raw mut a_mem), size.wrapping_mul(a_len_factor));
+            // V8_ADVANCED_BIGINT_ALGORITHMS
             let b_len: u32 = if which == Self::kNewton { InvertNewtonScratchSpace(size) } else { size };
             let B = RWDigits::new(Storage::get(&raw mut b_mem), b_len);
             let Z = RWDigits::new(Storage::get(&raw mut z_mem), size.wrapping_mul(2).wrapping_add(1));
@@ -674,10 +676,10 @@ impl ThresholdRunner {
     }
 }
 
-// We can't simply use {ToStringResultLength} because that wants to look
-// at specific Digits, whereas we preallocate for a maximum size. The
-// production code approximates lengths, so we add some slack.
-// {log2} will be constexpr in C++26.
+/// We can't simply use {ToStringResultLength} because that wants to look
+/// at specific Digits, whereas we preallocate for a maximum size. The
+/// production code approximates lengths, so we add some slack.
+/// {log2} will be constexpr in C++26.
 pub static ThresholdRunner_Measure_kBitsPerDecimalDigit: rt::Late<f64> = rt::Late::zeroed();
 
 pub static ThresholdRunner_Measure_kBitsPerDecimalDigit_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -726,8 +728,8 @@ impl ThresholdRunner {
         ProcessorImpl::DivideBarrett(processor, Q, R, A, B);
     }
 
-    // Hack: we don't need a second argument, but we need all of these functions
-    // to have the same signature, so we pass the scratch space there.
+    /// Hack: we don't need a second argument, but we need all of these functions
+    /// to have the same signature, so we pass the scratch space there.
     #[inline]
     pub unsafe fn Invert(processor: *mut ProcessorImpl, Z: RWDigits, A: Digits, mut B: Digits) {
         let scratch = RWDigits::new(B.digits() as *mut usize, Digits::len(&raw mut B));
@@ -813,10 +815,10 @@ impl Runner {
             Self::ListTests(this);
         } else if (*this).op_ == kTest {
             Self::RunTest(this);
-        } else if (*this).op_ != kNoOp {
-            if (*this).op_ == kThresholds {
-                Self::RunThresholds(this);
-            }
+        } else if (*this).op_ == kNoOp {
+            // Probably just --help, do nothing.
+        } else if (*this).op_ == kThresholds {
+            Self::RunThresholds(this);
         }
         0
     }
@@ -1470,7 +1472,7 @@ impl Runner {
 
     #[inline]
     pub unsafe fn TestFromString(this: *mut Self, count: *mut i32) {
-        let kMaxDigits: u32 = 1 << 20;
+        let kMaxDigits: u32 = 1 << 20; // Any large-enough value will do.
         let kMin = kFromStringLargeThreshold / 2;
         let kMax = kFromStringLargeThreshold * 2;
         for size in kMin..kMax {
@@ -1515,14 +1517,14 @@ impl Runner {
     }
 }
 
-// To keep test execution times low, test one random radix every time.
-// Generally, radixes 2 through 36 (inclusive) are supported; however
-// the functions {FromStringLarge} and {FromStringClassic} can't deal
-// with the data format that {Parse} creates for power-of-two radixes,
-// so we skip power-of-two radixes here (and test them separately below).
-// We round up the number of radixes in the list to 32 by padding with
-// 10, giving decimal numbers extra test coverage, and making it easy
-// to evenly map a random number into the index space.
+/// To keep test execution times low, test one random radix every time.
+/// Generally, radixes 2 through 36 (inclusive) are supported; however
+/// the functions {FromStringLarge} and {FromStringClassic} can't deal
+/// with the data format that {Parse} creates for power-of-two radixes,
+/// so we skip power-of-two radixes here (and test them separately below).
+/// We round up the number of radixes in the list to 32 by padding with
+/// 10, giving decimal numbers extra test coverage, and making it easy
+/// to evenly map a random number into the index space.
 pub static Runner_TestFromString_radixes: rt::Const<[u8; 32]> = rt::Const::new([
     3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 36,
     10, 10,
@@ -1531,7 +1533,7 @@ pub static Runner_TestFromString_radixes: rt::Const<[u8; 32]> = rt::Const::new([
 impl Runner {
     #[inline]
     pub unsafe fn TestFromStringBase2(this: *mut Self, count: *mut i32) {
-        let kMaxDigits: u32 = 1 << 20;
+        let kMaxDigits: u32 = 1 << 20; // Any large-enough value will do.
         let kMin: u32 = 1;
         let kMax: u32 = 100;
         for size in kMin..kMax {
@@ -1712,6 +1714,7 @@ impl Runner {
             i = i.wrapping_add(1);
         }
         if (*this).op_ == kNoOp {
+            // op is mandatory.
             return PrintHelp(argv);
         }
         0

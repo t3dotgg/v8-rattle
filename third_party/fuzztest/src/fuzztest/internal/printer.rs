@@ -150,17 +150,20 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     internal_MappedPrinter_Lambda_InRangeImpl_i8_f3bdf,
 };
 
-// The mode that determines how a domain printer's formatting function should
-// format the value.
+/// The mode that determines how a domain printer's formatting function should
+/// format the value.
 pub type PrintMode = i32;
 pub mod print_mode {
+    /// The value should be formatted as human-readable.
     pub const kHumanReadable: i32 = 0;
+    /// The value should be formatted as valid source code, e.g., to appear in a
+    /// reproducer test.
     pub const kSourceCode: i32 = 1;
 }
 
-// Invokes PrintCorpusValue or PrintUserValue from the domain's type printer,
-// depending on what's available. It will automatically call GetValue if needed
-// for the PrintUserValue call.
+/// Invokes PrintCorpusValue or PrintUserValue from the domain's type printer,
+/// depending on what's available. It will automatically call GetValue if needed
+/// for the PrintUserValue call.
 pub unsafe fn domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_d1903<T: Copy>(
     domain: *const Domain<T>,
     corpus_value: *const CopyableAny,

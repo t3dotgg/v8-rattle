@@ -7,9 +7,9 @@
 use crate::imports::{fflush, stdout};
 use crate::lib::string::string;
 
-// Counts and prints the PASS/FAIL lines of `redline selftest`. Shared by the
-// target checks (selftest_command.cc) and the offline checks
-// (selftest_selection.cc).
+/// Counts and prints the PASS/FAIL lines of `redline selftest`. Shared by the
+/// target checks (selftest_command.cc) and the offline checks
+/// (selftest_selection.cc).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Checker {

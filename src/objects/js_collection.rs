@@ -12,6 +12,11 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::tagged_field::TaggedMember_Object;
 
 impl JSCollection {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// The backing hash table.
     #[inline]
     pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.internal_load_const_8fdac() }
 
@@ -22,6 +27,7 @@ impl JSCollection {
 }
 
 impl JSWeakCollection {
+    /// The backing hash table mapping keys to values.
     #[inline]
     pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.internal_load_const_8fdac() }
 

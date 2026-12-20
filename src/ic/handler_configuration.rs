@@ -58,7 +58,11 @@ use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl LoadHandler {
-    // Decodes kind from Smi-handler.
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// Decodes kind from Smi-handler.
     #[inline]
     pub unsafe fn GetHandlerKind(smi_handler: Tagged_Smi) -> LoadHandler_Kind {
         BitField_Kind_0_4::base_decode_u32_94e85::<{ BitField_Kind_0_4::base_kMask_cbb72 }, { base_kShift_185f4 }>(
@@ -66,6 +70,7 @@ impl LoadHandler {
         )
     }
 
+    /// Creates a Smi-handler for loading a property from a dictionary.
     #[inline]
     pub unsafe fn LoadNormal(isolate: *mut Isolate, entry: InternalIndex, is_data_property: bool) -> Handle<Smi> {
         let mut encoding = BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(load_handler_kind::kNormal);
@@ -89,12 +94,16 @@ impl LoadHandler {
         handle_Smi(Smi::FromInt(encoding as i32), isolate)
     }
 
+    /// Creates a Smi-handler for loading a property from a global object.
     #[inline]
     pub unsafe fn LoadGlobal(isolate: *mut Isolate) -> Handle<Smi> {
         let config = BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(load_handler_kind::kGlobal) as i32;
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for loading a property from an object with an
+    /// interceptor. Works only as a part of full handler (LoadFromPrototype(..)
+    /// or LoadInterceptorHolderIsLookupStartupObject(..)).
     #[inline]
     pub unsafe fn LoadInterceptor(non_masking: bool) -> Tagged_Smi {
         let config = (BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(load_handler_kind::kInterceptor)
@@ -103,12 +112,15 @@ impl LoadHandler {
         Smi::FromInt(config)
     }
 
+    /// Creates a Smi-handler for loading a property from an object.
+    /// Runtime call.
     #[inline]
     pub unsafe fn LoadSlow(isolate: *mut Isolate) -> Handle<Smi> {
         let config = BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(load_handler_kind::kSlow) as i32;
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Generic stub.
     #[inline]
     pub unsafe fn LoadGeneric_Isolate_ptr(isolate: *mut Isolate) -> Handle<Smi> {
         handle_Smi(Self::LoadGeneric(), isolate)
@@ -119,6 +131,7 @@ impl LoadHandler {
         Smi::FromInt(BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(load_handler_kind::kGeneric) as i32)
     }
 
+    /// Creates a Smi-handler for loading a field from fast object.
     #[inline]
     pub unsafe fn LoadField(
         isolate: *mut Isolate,
@@ -170,6 +183,8 @@ impl LoadHandler {
         Smi::From31BitPattern(config)
     }
 
+    /// Creates a Smi-handler for loading a cached constant from fast
+    /// prototype object.
     #[inline]
     pub unsafe fn LoadConstantFromPrototype(isolate: *mut Isolate) -> Handle<Smi> {
         let config =
@@ -178,6 +193,7 @@ impl LoadHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for calling a getter on a fast object.
     #[inline]
     pub unsafe fn LoadAccessorFromPrototype(isolate: *mut Isolate) -> DirectHandle<Smi> {
         let config =
@@ -186,6 +202,7 @@ impl LoadHandler {
         direct_handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for calling a getter on a proxy.
     #[inline]
     pub unsafe fn LoadProxy(isolate: *mut Isolate) -> Handle<Smi> {
         let config = BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(load_handler_kind::kProxy) as i32;
@@ -213,6 +230,7 @@ impl LoadHandler {
         false
     }
 
+    /// Creates a Smi-handler for loading a native data property from fast object.
     #[inline]
     pub unsafe fn LoadNativeDataProperty(isolate: *mut Isolate, descriptor: InternalIndex) -> Handle<Smi> {
         let config =
@@ -224,6 +242,7 @@ impl LoadHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for calling a native getter on a fast object.
     #[inline]
     pub unsafe fn LoadApiGetter(isolate: *mut Isolate) -> Handle<Smi> {
         let config =
@@ -231,6 +250,9 @@ impl LoadHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for loading a Module export.
+    /// |index| is the index to the "value" slot in the Module's "exports"
+    /// dictionary.
     #[inline]
     pub unsafe fn LoadModuleExport(isolate: *mut Isolate, index: i32) -> Handle<Smi> {
         let config = (BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(load_handler_kind::kModuleExport)
@@ -240,6 +262,8 @@ impl LoadHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for loading a non-existent property. Works only as
+    /// a part of prototype chain check.
     #[inline]
     pub unsafe fn LoadNonExistent(isolate: *mut Isolate) -> Handle<Smi> {
         let config =
@@ -247,6 +271,7 @@ impl LoadHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for loading an element.
     #[inline]
     pub unsafe fn LoadElement(
         isolate: *mut Isolate,
@@ -278,6 +303,7 @@ impl LoadHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for loading from a String.
     #[inline]
     pub unsafe fn LoadIndexedString(isolate: *mut Isolate, load_mode: KeyedAccessLoadMode) -> Handle<Smi> {
         let config =
@@ -289,6 +315,7 @@ impl LoadHandler {
 }
 
 impl StoreHandler {
+    /// Creates a Smi-handler for storing a property to a global proxy object.
     #[inline]
     pub unsafe fn StoreGlobalProxy(isolate: *mut Isolate) -> DirectHandle<Smi> {
         let config =
@@ -296,6 +323,7 @@ impl StoreHandler {
         direct_handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for storing a property to a slow object.
     #[inline]
     pub unsafe fn StoreNormal(isolate: *mut Isolate) -> Handle<Smi> {
         let config =
@@ -303,6 +331,9 @@ impl StoreHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for storing a property to an object with an
+    /// interceptor. Works only as a part of full handler
+    /// (StoreThroughPrototype(..) or StoreInterceptorHolderIsReceiver(..)).
     #[inline]
     pub unsafe fn StoreInterceptor(non_masking: bool) -> Tagged_Smi {
         let config = (BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(store_handler_kind::kInterceptor)
@@ -385,6 +416,8 @@ impl StoreHandler {
         }
     }
 
+    /// Creates a Smi-handler for storing a property.
+    /// "Slow" calls the runtime, "Generic" uses the generic KeyedStore builtin.
     #[inline]
     pub unsafe fn StoreSlow(store_mode: KeyedAccessStoreMode) -> Tagged_Smi {
         let config = (BitField_Kind_0_4::base_encode_T_645d9::<{ base_kShift_185f4 }>(store_handler_kind::kSlow)
@@ -410,6 +443,7 @@ impl StoreHandler {
         )
     }
 
+    /// Creates a Smi-handler for storing a property on a proxy.
     #[inline]
     pub unsafe fn StoreProxy_Isolate_ptr(isolate: *mut Isolate) -> Handle<Smi> {
         handle_Smi(Self::StoreProxy(), isolate)
@@ -441,6 +475,7 @@ impl StoreHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for storing a field to fast object.
     #[inline]
     pub unsafe fn StoreField_InternalIndex(
         isolate: *mut Isolate,
@@ -457,6 +492,7 @@ impl StoreHandler {
         Self::StoreField(isolate, kind, descriptor, field_index, representation)
     }
 
+    /// Creates a Smi-handler for storing a native data property on a fast object.
     #[inline]
     pub unsafe fn StoreNativeDataProperty(isolate: *mut Isolate, descriptor: InternalIndex) -> Handle<Smi> {
         let config =
@@ -468,6 +504,7 @@ impl StoreHandler {
         handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for calling a setter on a fast object.
     #[inline]
     pub unsafe fn StoreAccessorFromPrototype(isolate: *mut Isolate) -> DirectHandle<Smi> {
         let config =
@@ -476,6 +513,7 @@ impl StoreHandler {
         direct_handle_Smi(Smi::FromInt(config), isolate)
     }
 
+    /// Creates a Smi-handler for calling a native setter on a fast object.
     #[inline]
     pub unsafe fn StoreApiSetter(isolate: *mut Isolate) -> DirectHandle<Smi> {
         let config =
@@ -494,8 +532,8 @@ pub unsafe fn SetBitFieldValue<const N: i32, const M: u32, const K: i32>(
     Smi::FromInt(config)
 }
 
-// TODO(ishell): Remove templatezation once we move common bits from
-// Load/StoreHandler to the base class.
+/// TODO(ishell): Remove templatezation once we move common bits from
+/// Load/StoreHandler to the base class.
 pub unsafe fn local_InitPrototypeChecksImpl_Isolate_ptr_T_Tagged_Smi_ptr_DirectHandle_Map_M_a1577<ICHandler: Copy>(
     isolate: *mut Isolate,
     handler: DirectHandle<ICHandler>,
@@ -505,6 +543,9 @@ pub unsafe fn local_InitPrototypeChecksImpl_Isolate_ptr_T_Tagged_Smi_ptr_DirectH
     maybe_data2: MaybeObjectDirectHandle,
 ) -> i32 {
     let mut data_size: i32 = 1;
+    // Holder-is-lookup-start-object case itself does not add entries unless
+    // there is an optional data2 value provided.
+
     if IsPrimitiveMap(lookup_start_object_map.internal_op_deref_const_6bcd5())
         || Map::is_access_check_needed(lookup_start_object_map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     {
@@ -539,6 +580,9 @@ pub unsafe fn local_InitPrototypeChecksImpl_Isolate_ptr_T_Tagged_Smi_ptr_DirectH
     maybe_data2: MaybeObjectDirectHandle,
 ) -> i32 {
     let mut data_size: i32 = 1;
+    // Holder-is-lookup-start-object case itself does not add entries unless
+    // there is an optional data2 value provided.
+
     if IsPrimitiveMap(lookup_start_object_map.internal_op_deref_const_6bcd5())
         || Map::is_access_check_needed(lookup_start_object_map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     {
@@ -578,10 +622,10 @@ pub unsafe fn local_InitPrototypeChecksImpl_Isolate_ptr_T_Tagged_Smi_ptr_DirectH
     data_size
 }
 
-// Returns 0 if the validity cell check is enough to ensure that the
-// prototype chain from |lookup_start_object_map| till |holder| did not change.
-// If the |holder| is an empty handle then the full prototype chain is
-// checked.
+/// Returns 0 if the validity cell check is enough to ensure that the
+/// prototype chain from |lookup_start_object_map| till |holder| did not change.
+/// If the |holder| is an empty handle then the full prototype chain is
+/// checked.
 pub unsafe fn GetHandlerDataSize<ICHandler: Copy>(
     isolate: *mut Isolate,
     smi_handler: *mut Tagged_Smi,
@@ -617,7 +661,8 @@ pub unsafe fn InitPrototypeChecks<ICHandler: Copy>(
 }
 
 impl LoadHandler {
-    // static
+    /// Creates a data handler that represents a prototype chain check followed
+    /// by given Smi-handler that encoded a load from the holder.
     pub unsafe fn LoadFromPrototype(
         isolate: *mut Isolate,
         lookup_start_object_map: DirectHandle<Map>,
@@ -639,6 +684,9 @@ impl LoadHandler {
                 isolate,
                 std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
             ));
+        // There must be a validity cell in case access check is needed.
+        // ICs support access checks only for JSGlobalProxy objects and they are
+        // guaranteed to have validity cell.
         let handler = Factory::NewLoadHandler(Isolate::factory(isolate), data_size, allocation_type::kOld);
         DataHandler::set_smi_handler(
             handler.internal_op_arrow_const_e867b().op_arrow() as *mut DataHandler,
@@ -683,6 +731,9 @@ impl LoadHandler {
         let validity_cell = DirectHandle_Union_Smi_Cell::internal_new_T_674_f08ef(
             Map::GetOrCreatePrototypeChainValidityCell(lookup_start_object_map, isolate, &raw mut prototype_info),
         );
+        // There must be a validity cell in case access check is needed.
+        // ICs support access checks only for JSGlobalProxy objects and they are
+        // guaranteed to have validity cell.
         // Try to fetch cached handler if it was already created.
         let handler_index: i32;
         if validity_cell.internal_op_deref_const_8c205().base.base.op_eq::<1>(Map::kNoValidityCellSentinel.base) {
@@ -721,10 +772,12 @@ impl LoadHandler {
                         maybe_handler,
                         SourceLocation::CurrentIfDebug(),
                     );
+                    // Handler's validity cell must be the up-to-date one.
                     return Handle::<Object>::new_T_172::<Self>(internal_handle_T_Isolate_ptr_72_3c72b::<Self>(
                         handler, isolate,
                     ));
                 }
+                // Proceed with allocating a handler and caching it in prototype info.
             }
         }
         let handler = Factory::NewLoadHandler(Isolate::factory(isolate), data_size, allocation_type::kOld);
@@ -755,7 +808,6 @@ impl LoadHandler {
         Handle::<Object>::new_T_172::<Self>(handler)
     }
 
-    // static
     pub unsafe fn LoadProxyFast(
         isolate: *mut Isolate,
         target_map: DirectHandle<Map>,
@@ -825,7 +877,9 @@ impl LoadHandler {
 }
 
 impl DataHandler {
-    // static
+    /// Returns true if the IC handlers {a} and {b} are identical or known to
+    /// behave the same way. Fast proxy handlers are freshly allocated on every IC
+    /// miss and are therefore compared by content.
     pub unsafe fn AreEquivalent(a: *const MaybeObjectDirectHandle, b: *const MaybeObjectDirectHandle) -> bool {
         if (*a).is_identical_to(b) {
             return true;
@@ -855,7 +909,8 @@ impl DataHandler {
 }
 
 impl LoadHandler {
-    // static
+    /// Creates handler for loading a property from a lookup start object with an
+    /// interceptor.
     pub unsafe fn LoadInterceptorHolderIsLookupStartupObject(
         isolate: *mut Isolate,
         lookup_start_object_map: DirectHandle<Map>,
@@ -871,6 +926,11 @@ impl LoadHandler {
             smi_handler,
             access_check_needed,
         );
+        // This handler doesn't set LookupOnLookupStartObjectBits because
+        // interceptor callbacks should be called before the own property lookup,
+        // while if this bit was set the IC dispatcher would perform the own lookup
+        // even before interpreting the IC kind value.
+
         let mut validity_cell = DirectHandle_Union_Smi_Cell::new();
         if access_check_needed
             || InterceptorInfo::non_masking(interceptor_info.op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -885,7 +945,7 @@ impl LoadHandler {
                     std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
                 ));
         }
-        let data_size: i32 = 2;
+        let data_size: i32 = 2; // null (holder) + interceptor_info.
         let handler = Factory::NewLoadHandler(Isolate::factory(isolate), data_size, allocation_type::kOld);
         DataHandler::set_smi_handler(
             handler.internal_op_arrow_const_e867b().op_arrow() as *mut DataHandler,
@@ -917,7 +977,7 @@ impl LoadHandler {
         handler
     }
 
-    // static
+    /// Decodes the KeyedAccessLoadMode from a {handler}.
     pub unsafe fn GetKeyedAccessLoadMode(handler: Tagged_MaybeObject) -> KeyedAccessLoadMode {
         if HeapObject::IsSmi_MaybeObject(handler) {
             let raw_handler = handler.base.ToSmi().value();
@@ -940,7 +1000,7 @@ impl LoadHandler {
 }
 
 impl StoreHandler {
-    // static
+    /// Decodes the KeyedAccessStoreMode from a {handler}.
     pub unsafe fn GetKeyedAccessStoreMode(handler: Tagged_MaybeObject) -> KeyedAccessStoreMode {
         if HeapObject::IsSmi_MaybeObject(handler) {
             let raw_handler = handler.base.ToSmi().value();
@@ -964,7 +1024,6 @@ impl StoreHandler {
         keyed_access_store_mode::kInBounds
     }
 
-    // static
     pub unsafe fn StoreElementTransition(
         isolate: *mut Isolate,
         receiver_map: DirectHandle<Map>,
@@ -1003,9 +1062,10 @@ impl StoreHandler {
         Handle::<Object>::new_T_172::<Self>(handler)
     }
 
-    // static
+    /// Create a store transition handler which doesn't check prototype chain.
     pub unsafe fn StoreOwnTransition(isolate: *mut Isolate, transition_map: Handle<Map>) -> MaybeObjectHandle {
         let is_dictionary_map = Map::is_dictionary_map(transition_map.internal_op_arrow_const_e867b().op_arrow());
+        // Declarative handlers don't support access checks.
         // StoreOwnTransition does not involve any prototype checks.
         if is_dictionary_map {
             let config =
@@ -1019,9 +1079,12 @@ impl StoreHandler {
         }
     }
 
-    // static
+    /// Create a store transition handler with prototype chain validity cell check.
     pub unsafe fn StoreTransition(isolate: *mut Isolate, transition_map: Handle<Map>) -> MaybeObjectHandle {
         let is_dictionary_map = Map::is_dictionary_map(transition_map.internal_op_arrow_const_e867b().op_arrow());
+        // We should not create transition handlers for fast prototype maps
+        // because they are not reusable anyway.
+        // Declarative handlers don't support access checks.
         // Get validity cell value if it is necessary for the handler.
         let mut validity_cell = DirectHandle_Union_Smi_Cell::new();
         if is_dictionary_map
@@ -1064,7 +1127,6 @@ impl StoreHandler {
         }
     }
 
-    // static
     pub unsafe fn StoreThroughPrototype(
         isolate: *mut Isolate,
         receiver_map: DirectHandle<Map>,
@@ -1085,6 +1147,9 @@ impl StoreHandler {
                 isolate,
                 std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
             ));
+        // There must be a validity cell in case access check is needed.
+        // ICs support access checks only for JSGlobalProxy objects and they are
+        // guaranteed to have validity cell.
         let handler = Factory::NewStoreHandler(Isolate::factory(isolate), data_size);
         DataHandler::set_smi_handler(
             handler.internal_op_arrow_const_e867b().op_arrow() as *mut DataHandler,
@@ -1099,7 +1164,8 @@ impl StoreHandler {
         Handle::<Object>::new_T_172::<Self>(handler)
     }
 
-    // static
+    /// Creates handler for storing a property to receiver object with an
+    /// interceptor.
     pub unsafe fn StoreInterceptorHolderIsReceiver(
         isolate: *mut Isolate,
         lookup_start_object_map: DirectHandle<Map>,
@@ -1115,6 +1181,11 @@ impl StoreHandler {
             smi_handler,
             access_check_needed,
         );
+        // This handler doesn't set LookupOnLookupStartObjectBits because
+        // interceptor callbacks should be called before the own property lookup,
+        // while if this bit was set the IC dispatcher would perform the own lookup
+        // even before interpreting the IC kind value.
+
         let mut validity_cell = DirectHandle_Union_Smi_Cell::new();
         if access_check_needed
             || InterceptorInfo::non_masking(interceptor_info.op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -1129,7 +1200,7 @@ impl StoreHandler {
                     std::ptr::null_mut::<DirectHandle<PrototypeInfo>>(),
                 ));
         }
-        let data_size: i32 = 2;
+        let data_size: i32 = 2; // null (holder) + interceptor_info.
         let handler = Factory::NewStoreHandler(Isolate::factory(isolate), data_size);
         DataHandler::set_smi_handler(
             handler.internal_op_arrow_const_e867b().op_arrow() as *mut DataHandler,
@@ -1161,7 +1232,6 @@ impl StoreHandler {
         handler
     }
 
-    // static
     pub unsafe fn StoreProxy_Isolate_ptr_DirectHandle_Map_Handle_JSProxy_Dir(
         isolate: *mut Isolate,
         receiver_map: DirectHandle<Map>,
@@ -1184,6 +1254,8 @@ impl StoreHandler {
 }
 
 impl LoadHandler {
+    /// Returns true iff the handler can be used in the "holder != lookup start
+    /// object" case.
     pub unsafe fn CanHandleHolderNotLookupStart(handler: Tagged_Object) -> bool {
         if HeapObject::IsSmi_Object(handler) {
             let kind = BitField_Kind_0_4::base_decode_u32_94e85::<
@@ -1219,30 +1291,31 @@ pub mod load_handler_kind {
     pub const kProxy: i32 = 12;
     pub const kNonExistent: i32 = 13;
     pub const kModuleExport: i32 = 14;
+    /// Used for keyed loads with "1 map, many property names".
     pub const kGeneric: i32 = 15;
 }
 
 impl LoadHandler {
-    // Fake descriptor indices for kField access to the magic length field on
-    // arrays.
-    // TODO(leszeks): This is a bit hacky, maybe we should just have a different
-    // handler for these.
+    /// Fake descriptor indices for kField access to the magic length field on
+    /// arrays.
+    /// TODO(leszeks): This is a bit hacky, maybe we should just have a different
+    /// handler for these.
     pub const kArrayLengthFieldDescriptorIndex: u32 = BitField_u32_19_11::base_kMax_65802 - 1;
 
-    // ProxyIC
+    /// ProxyIC
     pub const kProxyTargetMapDataIndex: i32 = 1;
 
-    // Inner LoadIC
+    /// Inner LoadIC
     pub const kProxyHandlerMapDataIndex: i32 = 2;
 
     pub const kProxyGetSmiHandlerDataIndex: i32 = 3;
 
-    // Inner CallIC
+    /// Inner CallIC
     pub const kProxyTrapMethodDataIndex: i32 = 4;
 
     pub const kProxyCounterDataIndex: i32 = 5;
 
-    // Size
+    /// Size
     pub const kProxyDataFieldCount: i32 = 5;
 }
 
@@ -1264,6 +1337,8 @@ pub mod store_handler_kind {
     pub const kInterceptor: i32 = 7;
     pub const kSlow: i32 = 8;
     pub const kProxy: i32 = 9;
+    /// Used for keyed stores with "1 map, many property names".
     pub const kGeneric: i32 = 10;
+    /// Keep last
     pub const kKindsNumber: i32 = 11;
 }

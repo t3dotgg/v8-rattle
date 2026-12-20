@@ -20,6 +20,10 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use rt::offset_of;
 
 impl PropertyArray {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn length_and_hash(this: *const Self) -> i32 {
         (*this).length_and_hash_.internal_load_const_f32e3().value()
@@ -67,11 +71,12 @@ impl PropertyArray {
         );
     }
 
+    /// Gives access to raw memory which stores the array's data.
     #[inline]
     pub unsafe fn data_start(this: *mut Self) -> CompressedObjectSlot { Self::RawFieldOfElementAt(this, 0) }
 
-    // TODO(jgruber): Remove this method entirely; callers should access
-    // elements directly via objects()[index] when possible.
+    /// TODO(jgruber): Remove this method entirely; callers should access
+    /// elements directly via objects()[index] when possible.
     #[inline]
     pub unsafe fn RawFieldOfElementAt(this: *mut Self, index: i32) -> CompressedObjectSlot {
         CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
@@ -79,6 +84,9 @@ impl PropertyArray {
         )
     }
 
+    /// [length]: length of the array.
+    /// The function returns an alias instead of uint32_t to force conversion at
+    /// the callsites without missing any implicit casts.
     #[inline]
     pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
         let len = BitField_i32_0_10::base_decode_u32_94e85::<
@@ -88,6 +96,8 @@ impl PropertyArray {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(len as u32)
     }
 
+    /// This is only used on a newly allocated PropertyArray which
+    /// doesn't have an existing hash.
     #[inline]
     pub unsafe fn initialize_length(this: *mut Self, len: u32) { Self::set_length_and_hash(this, len as i32); }
 
@@ -118,7 +128,7 @@ impl PropertyArray {
         Self::set_length_and_hash_ReleaseStoreTag(this, value, kReleaseStore);
     }
 
-    // static
+    /// Signature must be in sync with FixedArray::CopyElements().
     #[inline]
     pub unsafe fn CopyElements(
         isolate: *mut Isolate,
@@ -162,6 +172,9 @@ impl PropertyArray {
         &raw mut (*this).flexible_array_member_data_
     }
 
+    /// Garbage collection support. Defined out of line so they can use
+    /// OFFSET_OF_DATA_START, which references the FLEXIBLE_ARRAY_MEMBER
+    /// declared below the class body.
     #[inline]
     pub unsafe fn SizeFor(length: i32) -> i32 {
         Self::OffsetOfDataStart_PropertyArray().wrapping_add(length.wrapping_mul(kTaggedSize))

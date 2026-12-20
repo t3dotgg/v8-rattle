@@ -689,6 +689,7 @@ impl SweeperTest_DontSweepMarkedNormalObject_Test {
                 }
             }
         }
+        // Check that page is returned back to the space.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_c566(
@@ -903,6 +904,7 @@ impl SweeperTest_SweepUnmarkedLargeObject_Test {
                 }
             }
         }
+        // Check that page is gone.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_bea55::<*mut BasePage>(
@@ -1119,6 +1121,7 @@ impl SweeperTest_DontSweepMarkedLargeObject_Test {
                 }
             }
         }
+        // Check that page is returned back to the space.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_c566(
@@ -2524,6 +2527,7 @@ impl SweeperTest_LazySweepingDuringAllocation_Test {
         // power of two. This is to make sure that if there is some padding at the end
         // of the page, it will go to a different freelist bucket. To get that,
         // subtract vptr and object-header-size from a power-of-two.
+        // This test expects each page contain at least 2 objects.
         TestWithHeap::PreciseGC(&raw mut (*this).base.base);
         let mut first_page = vector_8f3c::new();
         let _first_page = rt::guard(&raw mut first_page);
@@ -3318,6 +3322,8 @@ impl SweeperTest_DiscardingNormalPageMemory_Test {
         );
         TestWithHeap::ConservativeMemoryDiscardingGC(&raw mut (*this).base.base);
         let page = BasePage::internal_FromPayload_void_ptr_18f29(holder as *mut rt::c_void);
+        // Assume the `holder` object is the first on the page for simplifying exact
+        // discarded count.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_void_ptr_ref::<GCed<1>>(
@@ -3579,7 +3585,6 @@ impl Holder {
     }
 }
 
-// static
 pub static Holder_destructor_callcount: rt::Global<usize> = rt::Global::zeroed();
 
 #[repr(C)]
@@ -3676,6 +3681,10 @@ impl SweeperTest_CrossThreadPersistentCanBeClearedFromOtherThread_Test {
                 is_forced_gc: marking_config_is_forced_gc::kNotForced,
             },
         );
+        // `holder` is unreachable (as the stack is not scanned) and will be
+        // reclaimed. Its payload memory is generally poisoned at this point. The
+        // CrossThreadPersistent slot should be unpoisoned.
+
         // Terminate the remote heap which should also clear `holder->ref`. The slot
         // for `ref` should have been unpoisoned by the GC.
         HeapBase::Terminate(Heap::internal_From_Heap_ptr_ec67b(remote_heap.get()) as *mut HeapBase);
@@ -3850,6 +3859,10 @@ impl SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherThread_Test {
             Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base)),
             SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherThread_Test_TestBody_config,
         );
+        // `holder` is unreachable (as the stack is not scanned) and will be
+        // reclaimed. Its payload memory is generally poisoned at this point. The
+        // WeakCrossThreadPersistent slot should be unpoisoned during clearing.
+
         // GC in the remote heap should also clear `holder->weak_ref`. The slot for
         // `weak_ref` should be unpoisoned by the GC.
         Heap::CollectGarbage(

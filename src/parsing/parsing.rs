@@ -60,6 +60,7 @@ pub unsafe fn ParseProgram_MaybeDirectHandle_ScopeInfo(
     rt::local!(parser, Parser);
     Parser::ctor(parser, Isolate::main_thread_local_isolate(isolate), info);
     let _parser = rt::guard(parser);
+    // Ok to use Isolate here; this function is only called in the main thread.
     Parser::ParseProgram(parser, isolate, script, info, maybe_outer_scope_info);
     MaybeReportStatistics(info, script, isolate, parser, mode);
     !ParseInfo::literal(info).is_null()
@@ -130,6 +131,7 @@ pub unsafe fn ParseFunction(
     rt::local!(parser, Parser);
     Parser::ctor(parser, Isolate::main_thread_local_isolate(isolate), info);
     let _parser = rt::guard(parser);
+    // Ok to use Isolate here; this function is only called in the main thread.
     Parser::ParseFunction(parser, isolate, info, shared_info);
     MaybeReportStatistics(info, script, isolate, parser, mode);
     !ParseInfo::literal(info).is_null()

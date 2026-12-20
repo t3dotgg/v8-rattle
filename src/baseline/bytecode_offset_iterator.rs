@@ -44,6 +44,7 @@ impl BytecodeOffsetIterator {
         Self::Initialize(this);
     }
 
+    /// Non-handlified version for use when no GC can happen.
     pub unsafe fn ctor_Tagged_TrustedByteArray(
         this: *mut Self,
         mapping_table: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
@@ -148,8 +149,8 @@ impl BytecodeOffsetIterator {
         }
     }
 
-    // For this iterator, done() means that it is not safe to Advance().
-    // Values are cached, so reads are always allowed.
+    /// For this iterator, done() means that it is not safe to Advance().
+    /// Values are cached, so reads are always allowed.
     #[inline]
     pub unsafe fn done(this: *const Self) -> bool { (*this).current_index_ >= (*this).data_length_ }
 

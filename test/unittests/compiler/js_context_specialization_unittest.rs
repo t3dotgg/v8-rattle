@@ -663,6 +663,10 @@ impl JSContextSpecializationTest_ReduceJSLoadContextNoCell1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // The graph's context chain ends in the incoming context parameter:
+        //
+        //   context2 <-- context1 <-- context0 (= Parameter(0))
+
         rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor(
             t,
@@ -938,6 +942,13 @@ impl JSContextSpecializationTest_ReduceJSLoadContextNoCell2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // The graph's context chain ends in a constant context (context_object1),
+        // which has another outer context (context_object0).
+        //
+        //   context2 <-- context1 <-- context0 (=
+        //   HeapConstantNoHole(context_object1))
+        //   context_object1 <~~ context_object0
+
         rt::local!(t, ContextSpecializationTester);
         ContextSpecializationTester::ctor(
             t,
@@ -1265,6 +1276,12 @@ impl JSContextSpecializationTest_ReduceJSLoadContextNoCell3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Like in ReduceJSLoadContextNoCell1, the graph's context chain ends in the
+        // incoming context parameter.  However, this time we provide a concrete
+        // context for this parameter as the "specialization context".  We choose
+        // context_object2 from ReduceJSLoadContextNoCell2 for this, so almost all
+        // test expectations are the same as in ReduceJSLoadContextNoCell2.
+
         let slot_value0 =
             DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<String_>(Factory::InternalizeUtf8String(
                 TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext),
@@ -2925,7 +2942,7 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
                 ),
                 c"(function() { if (false) { var x = 1; } function inc(a) { return x; } return inc; })()".as_ptr(),
                 0,
-            );
+            ); // x is undefined!
             rt::check!(
                 IsUndefined(
                     FunctionTester::Call_Handle_Object_Handle_Object(
@@ -2975,7 +2992,7 @@ impl JSContextSpecializationTest_SpecializeJSFunction_ToConstant_uninit_Test {
                 ),
                 c"(function() { if (false) { var x = 1; } function inc(a) { return a + x; } return inc; })()".as_ptr(),
                 0,
-            );
+            ); // x is undefined!
             rt::check!(
                 IsNaN(
                     FunctionTester::Call_Handle_Object_Handle_Object(

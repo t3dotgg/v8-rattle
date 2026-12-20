@@ -64,7 +64,7 @@ pub struct DeoptimizeCodeThread {
     pub base: SandboxableThread,
     pub isolate_: *mut Isolate,
     pub context_: Persistent<Context>,
-    // The code that triggers the deoptimization.
+    /// The code that triggers the deoptimization.
     pub source_: *const i8,
 }
 
@@ -154,6 +154,7 @@ pub unsafe fn UnlockForDeoptimization(info: *const FunctionCallbackInfo<Value>) 
         rt::local!(unlocker, Unlocker);
         Unlocker::ctor(unlocker, isolate);
         let _unlocker = rt::guard(unlocker);
+        // Starts the deoptimizing thread.
         rt::check!(Thread::Start(deoptimizer as *mut Thread), V8_Fatal, c"deoptimizer->Start()");
         // Waits for deoptimization to finish.
         Thread::Join(deoptimizer as *mut Thread);
@@ -181,6 +182,7 @@ pub unsafe fn UnlockForDeoptimizationIfReady(info: *const FunctionCallbackInfo<V
             rt::local!(unlocker, Unlocker);
             Unlocker::ctor(unlocker, isolate);
             let _unlocker = rt::guard(unlocker);
+            // Starts the thread that deoptimizes the function.
             rt::check!(Thread::Start(deoptimizer as *mut Thread), V8_Fatal, c"deoptimizer->Start()");
             // Waits for the deoptimizing thread to finish.
             Thread::Join(deoptimizer as *mut Thread);
@@ -258,6 +260,12 @@ pub unsafe fn TestLazyDeoptimizationMultithread() {
         CompileRun(c"var b = false; var obj = { x: 1 };function f() { g(); return obj.x; }function g() { if (b) { unlock_for_deoptimization(); } }%NeverOptimizeFunction(g);%PrepareFunctionForOptimization(f);f(); f(); %OptimizeFunctionOnNextCall(f);f();".as_ptr());
         // Trigger the unlocking.
         let v = CompileRun(c"b = true; f();".as_ptr());
+        // Once the isolate has been unlocked, the thread will wait for the
+        // other thread to finish its task. Once this happens, this thread
+        // continues with its execution, that is, with the execution of the
+        // function g, which then returns to f. The function f should have
+        // also been deoptimized. If the replacement did not happen on this
+        // thread's stack, then the test will fail here.
         rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
@@ -358,6 +366,11 @@ pub unsafe fn TestLazyDeoptimizationMultithreadWithNatives() {
         ready_to_deopt = true;
         Isolate::SetData(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
         let v = CompileRun(c"f();".as_ptr());
+        // Once the isolate has been unlocked, the thread will wait for the
+        // other thread to finish its task. Once this happens, this thread
+        // continues with its execution, that is, with the execution of the
+        // function g, which then returns to f. The function f should have
+        // also been deoptimized. Otherwise, the test will fail here.
         rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
@@ -457,6 +470,11 @@ pub unsafe fn TestEagerDeoptimizationMultithread() {
         ready_to_deopt = true;
         Isolate::SetData(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
         let v = CompileRun(c"f({x: 1});".as_ptr());
+        // Once the isolate has been unlocked, the thread will wait for the
+        // other thread to finish its task. Once this happens, this thread
+        // continues with its execution, that is, with the execution of the
+        // function g, which then returns to f. The function f should have
+        // also been deoptimized. Otherwise, the test will fail here.
         rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
@@ -486,7 +504,7 @@ pub unsafe fn start_register_test_EagerDeoptimizationMultithread() {
     rt::at_exit!(register_test_EagerDeoptimizationMultithread.p());
 }
 
-// Migrating an isolate
+/// Migrating an isolate
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KangarooThread {
@@ -589,6 +607,7 @@ impl KangarooThread {
     }
 }
 
+/// Migrates an isolate from one thread to another
 pub unsafe fn TestKangarooIsolates() {
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
@@ -858,6 +877,7 @@ pub unsafe fn StartJoinAndDeleteThreads(threads: *const vector_JoinableThread_pt
     }
 }
 
+/// Run many threads all locking on the same isolate
 pub unsafe fn TestIsolateLockingStress() {
     let kNThreads: i32 = 100;
     let mut threads = vector_JoinableThread_ptr::new();
@@ -965,6 +985,7 @@ impl IsolateNestedLockingThread {
     }
 }
 
+/// Run  many threads with nested locks
 pub unsafe fn TestIsolateNestedLocking() {
     let kNThreads: i32 = 100;
     rt::local!(create_params, Isolate_CreateParams);
@@ -1068,6 +1089,7 @@ impl SeparateIsolatesLocksNonexclusiveThread {
     }
 }
 
+/// Run parallel threads that lock and access different isolates in parallel
 pub unsafe fn TestSeparateIsolatesLocksNonexclusive() {
     let kNThreads: i32 = 100;
     rt::local!(create_params, Isolate_CreateParams);
@@ -1219,7 +1241,7 @@ impl LockerUnlockerThread {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
-        Isolate::DiscardThreadSpecificMetadata((*this).isolate_);
+        Isolate::DiscardThreadSpecificMetadata((*this).isolate_); // No-op
         {
             rt::local!(lock, Locker);
             Locker::ctor(lock, (*this).isolate_);
@@ -1262,10 +1284,11 @@ impl LockerUnlockerThread {
             }
         }
         Isolate::DiscardThreadSpecificMetadata((*this).isolate_);
-        Isolate::DiscardThreadSpecificMetadata((*this).isolate_);
+        Isolate::DiscardThreadSpecificMetadata((*this).isolate_); // No-op
     }
 }
 
+/// Use unlocker inside of a Locker, multiple threads.
 pub unsafe fn TestLockerUnlocker() {
     let kNThreads: i32 = 100;
     let mut threads = vector_JoinableThread_ptr::new();
@@ -1390,6 +1413,7 @@ impl LockTwiceAndUnlockThread {
     }
 }
 
+/// Use Unlocker inside two Lockers.
 pub unsafe fn TestLockTwiceAndUnlock() {
     let kNThreads: i32 = 100;
     let mut threads = vector_JoinableThread_ptr::new();
@@ -1547,6 +1571,7 @@ impl LockAndUnlockDifferentIsolatesThread {
     }
 }
 
+/// Lock two isolates and unlock one of them.
 pub unsafe fn TestLockAndUnlockDifferentIsolates() {
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
@@ -1667,6 +1692,7 @@ impl LockUnlockLockThread {
     }
 }
 
+/// Locker inside an Unlocker inside a Locker.
 pub unsafe fn TestLockUnlockLockMultithreaded() {
     let kNThreads: i32 = 100;
     rt::local!(create_params, Isolate_CreateParams);
@@ -1800,6 +1826,7 @@ impl LockUnlockLockDefaultIsolateThread {
     }
 }
 
+/// Locker inside an Unlocker inside a Locker for default isolate.
 pub unsafe fn TestLockUnlockLockDefaultIsolateMultithreaded() {
     let kNThreads: i32 = 100;
     let mut threads = vector_JoinableThread_ptr::new();
@@ -1980,6 +2007,8 @@ impl IsolateGenesisThread {
     }
 }
 
+/// Test installing extensions in separate isolates concurrently.
+/// http://code.google.com/p/v8/issues/detail?id=1821
 pub unsafe fn TestExtensionsRegistration() {
     let kNThreads: i32 = 40;
     let mut extension_names: [*const i8; 8] = [

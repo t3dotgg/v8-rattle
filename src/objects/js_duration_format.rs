@@ -112,6 +112,10 @@ use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_Foreign}
 use crate::third_party::libc__::src::src::string::to_string_isize;
 
 impl JSDurationFormat {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn style_flags(this: *const Self) -> JSDurationFormat_StyleFlags {
         (*this).style_flags_.internal_load_const_fdc59()
@@ -547,6 +551,8 @@ pub unsafe fn GetDurationUnitOptions(
 ) -> Maybe<DurationUnitOptions> {
     let method_name: *const i8 = c"Intl.DurationFormat".as_ptr();
     let mut style: JSDurationFormat_FieldStyle = 0;
+    // 1. Let style be ? GetOption(options, unit, "string", stylesList,
+    // undefined).
     if !Maybe::<i32>::v8_To_T_const_78c1d(
         &GetStringOption_span_const_string_view(
             isolate,
@@ -574,6 +580,7 @@ pub unsafe fn GetDurationUnitOptions(
             }
             // ii. Set style to digitalBase.
             style = digital_base;
+            // b. Else
         } else {
             // i. if prevStyle is "fractional", "numeric", or "2-digit", then
             if prev_style == js_duration_format_field_style::kFractional
@@ -587,6 +594,7 @@ pub unsafe fn GetDurationUnitOptions(
                 }
                 // 2. Set style to "numeric".
                 style = js_duration_format_field_style::kNumeric;
+                // iii. Else,
             } else {
                 // 1. Set displayDefault to "auto".
                 display_default = js_duration_format_display::kAuto;
@@ -652,12 +660,13 @@ pub unsafe fn GetDurationUnitOptions(
     }
     // 7. If display is "always" and style is "fractional", then
     if display == js_duration_format_display::kAlways && style == js_duration_format_field_style::kFractional {
-        let isolate__ = isolate;
+        // a. Throw a RangeError exception.
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, JSReceiver>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kInvalid,
                     FactoryBase::<Factory>::internal_object_string_4e092(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -677,12 +686,13 @@ pub unsafe fn GetDurationUnitOptions(
     if prev_style == js_duration_format_field_style::kFractional {
         // a. If style is not "fractional", then
         if style != js_duration_format_field_style::kFractional {
-            let isolate___2 = isolate;
+            // i. Throw a RangeError exception.
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, JSReceiver>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kInvalid,
                         FactoryBase::<Factory>::internal_object_string_4e092(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -706,12 +716,13 @@ pub unsafe fn GetDurationUnitOptions(
             && style != js_duration_format_field_style::kNumeric
             && style != js_duration_format_field_style::k2Digit
         {
-            let isolate___3 = isolate;
+            // i. Throw a RangeError exception.
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, JSReceiver>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kInvalid,
                         FactoryBase::<Factory>::internal_object_string_4e092(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -756,11 +767,14 @@ pub unsafe fn GetSeparator(l: *const Locale) -> JSDurationFormat_Separator {
         46 /* '.' */ => js_duration_format_separator::kFullStop,
         65306 => js_duration_format_separator::kFullwidthColon,
         1643 => js_duration_format_separator::kArabicDecimalSeparator,
+        // By default, or if we get anything else, just use ':'.
         _ => js_duration_format_separator::kColon,
     }
 }
 
 impl JSDurationFormat {
+    /// Creates duration format object with properties derived from input
+    /// locales and options.
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -838,8 +852,7 @@ impl JSDurationFormat {
                         t_3.p(),
                         initializer_list::<string> {
                             __begin_: {
-                                let a_5 = t_4.p() as *mut string;
-                                string::ctor_0(a_5, c"nu".as_ptr(), rt::zeroed!(allocator<i8>));
+                                string::ctor_0(t_4.p() as *mut string, c"nu".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
                             } as *const string,
                             __size_: 1,
@@ -851,11 +864,11 @@ impl JSDurationFormat {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_2.live(), r)
         } {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1000,6 +1013,11 @@ impl JSDurationFormat {
         let mut milliseconds_option = rt::room!(DurationUnitOptions);
         let mut microseconds_option = rt::room!(DurationUnitOptions);
         let mut nanoseconds_option = rt::room!(DurationUnitOptions);
+        // #table-durationformat
+        // Table 3: Internal slots and property names of DurationFormat instances
+        // relevant to Intl.DurationFormat constructor
+        // [[YearsStyle]] [[YearsDisplay]] "years" « "long", "short",
+        // "narrow" » "short"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1021,6 +1039,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[MonthsStyle]] [[MonthsDisplay]] "months" « "long",
+        // "short", "narrow" » "short"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1042,6 +1062,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[WeeksStyle]] [[WeeksDisplay]] "weeks" « "long", "short",
+        // "narrow" » "short"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1063,6 +1085,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[DaysStyle]] [[DaysDisplay]] "days" « "long", "short", "narrow" »
+        // "short"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1084,6 +1108,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[HoursStyle]] [[HoursDisplay]] "hours" « "long", "short",
+        // "narrow", "numeric", "2-digit" » "numeric"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1107,6 +1133,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[MinutesStyle]] [[MinutesDisplay]] "minutes" « "long",
+        // "short", "narrow", "numeric", "2-digit" » "numeric"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1130,6 +1158,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[SecondsStyle]] [[SecondsDisplay]] "seconds" « "long",
+        // "short", "narrow", "numeric", "2-digit" »
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1153,6 +1183,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[MillisecondsStyle]] [[MillisecondsDisplay]] "milliseconds" «
+        // "long", "short", "narrow", "numeric" » "numeric"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1178,6 +1210,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[MicrosecondsStyle]] [[MicrosecondsDisplay]] "microseconds" «
+        // "long", "short", "narrow", "numeric" » "numeric"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1203,6 +1237,8 @@ impl JSDurationFormat {
         ) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // [[NanosecondsStyle]] [[NanosecondsDisplay]] "nanoseconds" «
+        // "long", "short", "narrow", "numeric" » "numeric"
         if !Maybe::<DurationUnitOptions>::v8_To_T_const_78c1d(
             &GetDurationUnitOptions(
                 isolate,
@@ -1426,6 +1462,8 @@ pub unsafe fn StyleToString(isolate: *mut Isolate, style: JSDurationFormat_Style
         }
         _ => {}
     }
+    // Avoid undefined behavior for enum values not handled by the exhaustive
+    // switch, since they're read from inside the sandbox.
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -1484,6 +1522,8 @@ pub unsafe fn StyleToString_FieldStyle(
         }
         _ => {}
     }
+    // Avoid undefined behavior for enum values not handled by the exhaustive
+    // switch, since they're read from inside the sandbox.
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -1505,6 +1545,8 @@ pub unsafe fn DisplayToString(isolate: *mut Isolate, display: JSDurationFormat_D
         }
         _ => {}
     }
+    // Avoid undefined behavior for enum values not handled by the exhaustive
+    // switch, since they're read from inside the sandbox.
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -1561,6 +1603,9 @@ impl JSDurationFormat {
             !Intl::ToString(isolate, t_4.live()).internal_ToHandle_T_const_35_257d1(&raw mut numbering_system)
         }, V8_Fatal, c"Intl::ToString(isolate, JSNumberFormat::NumberingSystemFromSkeleton(skeleton)) .ToHandle(&numbering_system)");
         let mut created = false;
+        // #table-durationformat-resolvedoptions-properties
+        // Table 4: Resolved Options of DurationFormat Instances
+        // [[Locale]] "locale"
         if !Maybe::<bool>::v8_To_T_const_78c1d(
             &JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                 isolate,
@@ -1576,6 +1621,7 @@ impl JSDurationFormat {
             return DirectHandle::<JSObject>::new();
         }
         rt::check!(created, V8_Fatal, c"created");
+        // [[NumberingSystem]] "numberingSystem"
         if !Maybe::<bool>::v8_To_T_const_78c1d(
             &JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                 isolate,
@@ -1591,6 +1637,7 @@ impl JSDurationFormat {
             return DirectHandle::<JSObject>::new();
         }
         rt::check!(created, V8_Fatal, c"created");
+        // [[Style]] "style"
         if !Maybe::<bool>::v8_To_T_const_78c1d(
             &JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                 isolate,
@@ -1975,11 +2022,15 @@ impl JSDurationFormat {
             return DirectHandle::<JSObject>::new();
         }
         rt::check!(created, V8_Fatal, c"created");
+        // [[FractionalDigits]] "fractionalDigits"
+
         // c. If p is "fractionalDigits", then
         let fractional_digits = Self::fractional_digits(format.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         // i. If v is not undefined, set v to 𝔽(v).
         if Self::kUndefinedFractionalDigits != fractional_digits as u32 {
             let fractional_digits_obj = direct_handle_Smi(Smi::FromInt(fractional_digits), isolate);
+            // f. If v is not undefined, then
+            // i. Perform ! CreateDataPropertyOrThrow(options, p, v).
             if !Maybe::<bool>::v8_To_T_const_78c1d(
                 &JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                     isolate,
@@ -2080,6 +2131,7 @@ pub unsafe fn Output(
             value = -0.0;
         }
     } else {
+        // ii. Else,
         // 1. Perform ! CreateDataPropertyOrThrow(nfOpts, "signDisplay", "never").
         {
             rt::temp!(t_1, LocalizedNumberFormatter);
@@ -2228,10 +2280,10 @@ pub unsafe fn OutputLongShortNarrowOrNumeric(
     }
 }
 
-// To format seconds/milliseconds/microseconds with high precision, the values
-// to be formatted are passed in three fields as value = integer * 10^powerOfTen
-// + nanoseconds This allow we pass in the information as large as 2^63 seconds,
-// which is more than the required 2^53
+/// To format seconds/milliseconds/microseconds with high precision, the values
+/// to be formatted are passed in three fields as value = integer * 10^powerOfTen
+/// + nanoseconds This allow we pass in the information as large as 2^63 seconds,
+/// which is more than the required 2^53
 pub unsafe fn OutputFractional(
     type_: *const i8,
     integer: isize,
@@ -2260,6 +2312,7 @@ pub unsafe fn OutputFractional(
         // 1. Set displayNegativeSign to false.
         display_negative_sign = false;
     } else {
+        // ii. Else,
         // 1. Perform ! CreateDataPropertyOrThrow(nfOpts, "signDisplay", "never").
         {
             rt::temp!(t_1, LocalizedNumberFormatter);
@@ -2705,6 +2758,7 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
         // b. Let minimumFractionDigits be +0𝔽.
         minimumFractionDigits = 0;
     } else {
+        // 3. Else,
         // a. Let maximumFractionDigits be 𝔽(durationFormat.[[FractionalDigits]]).
         maximumFractionDigits = fractional_digits;
         // b. Let minimumFractionDigits be 𝔽(durationFormat.[[FractionalDigits]]).
@@ -2714,6 +2768,8 @@ pub unsafe fn DurationRecordToListOfFormattedNumber(
     // maximumFractionDigits ).
     // 5. Perform ! CreateDataPropertyOrThrow(nfOpts, "minimumFractionDigits",
     // minimumFractionDigits ).
+    // 6. Perform ! CreateDataPropertyOrThrow(nfOpts, "roundingMode",
+    // "trunc").
     rt::local!(nfOps, LocalizedNumberFormatter);
     {
         let mut t_16 = rt::room!(FractionPrecision);
@@ -2924,9 +2980,9 @@ pub unsafe fn StyleToWidth(style: JSDurationFormat_Style) -> UListFormatterWidth
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// The last two arguments passed to the  Format function is only needed
-// for Format function to output detail structure and not needed if the
-// Format only needs to output a String.
+/// The last two arguments passed to the  Format function is only needed
+/// for Format function to output detail structure and not needed if the
+/// Format only needs to output a String.
 pub unsafe fn PartitionDurationFormatPattern_JSArray_1_FormattedListToJSArray(
     isolate: *mut Isolate,
     df: DirectHandle<JSDurationFormat>,
@@ -3076,6 +3132,7 @@ pub unsafe fn FormatCommon_JSArray_1_FormattedListToJSArray(
     // 1. Let df be this value.
     // 2. Perform ? RequireInternalSlot(df, [[InitializedDurationFormat]]).
     let mut record = rt::room!(DurationRecord);
+    // 3. Let duration be ?ToTemporalDuration(durationLike).
     if !Maybe::<DurationRecord>::v8_To_T_const_14235(
         &ToTemporalDurationAsRecord(isolate, duration, method_name),
         &raw mut record,
@@ -3095,6 +3152,7 @@ pub unsafe fn FormatCommon_String__0_FormattedToString(
     // 1. Let df be this value.
     // 2. Perform ? RequireInternalSlot(df, [[InitializedDurationFormat]]).
     let mut record = rt::room!(DurationRecord);
+    // 3. Let duration be ?ToTemporalDuration(durationLike).
     if !Maybe::<DurationRecord>::v8_To_T_const_14235(
         &ToTemporalDurationAsRecord(isolate, duration, method_name),
         &raw mut record,
@@ -3214,11 +3272,11 @@ pub unsafe fn FormattedListToJSArray(
         }
     }
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3320,20 +3378,24 @@ pub mod js_duration_format_style {
     pub const kMax: i32 = kDigital;
 }
 
-// To optimize per object memory usage, we use 2 bits
-// to store one of the four possible time separators encoded in
-// icu/source/data/locales/$locale/NumberElements/$numberingSystem/timeSeparator
+/// To optimize per object memory usage, we use 2 bits
+/// to store one of the four possible time separators encoded in
+/// icu/source/data/locales/$locale/NumberElements/$numberingSystem/timeSeparator
 pub type JSDurationFormat_Separator = i32;
 pub mod js_duration_format_separator {
+    /// U+003A
     pub const kColon: i32 = 0;
+    /// U+002E
     pub const kFullStop: i32 = 1;
+    /// U+FF1A
     pub const kFullwidthColon: i32 = 2;
+    /// U+066B
     pub const kArabicDecimalSeparator: i32 = 3;
     pub const kMax: i32 = kArabicDecimalSeparator;
 }
 
-// The ordering of these values is significant, because sub-ranges are
-// encoded using bitfields.
+/// The ordering of these values is significant, because sub-ranges are
+/// encoded using bitfields.
 pub type JSDurationFormat_FieldStyle = i32;
 pub mod js_duration_format_field_style {
     pub const kLong: i32 = 0;
@@ -3349,8 +3411,8 @@ pub mod js_duration_format_field_style {
 }
 
 impl JSDurationFormat {
-    // Since we store the fractional_digits in 4 bits but only use 0-9 as valid
-    // value. We use value 15 (max of 4 bits) to denote "undefined".
+    /// Since we store the fractional_digits in 4 bits but only use 0-9 as valid
+    /// value. We use value 15 (max of 4 bits) to denote "undefined".
     pub const kUndefinedFractionalDigits: u32 = 15;
 }
 

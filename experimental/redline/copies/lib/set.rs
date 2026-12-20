@@ -19,6 +19,8 @@ use crate::lib::set::{set_string_less, set_u32};
 use crate::lib::string_view::basic_string_view;
 
 impl set_string_less {
+    // modifiers:
+
     #[inline]
     pub unsafe fn emplace_string_view_ref(
         this: *mut Self,

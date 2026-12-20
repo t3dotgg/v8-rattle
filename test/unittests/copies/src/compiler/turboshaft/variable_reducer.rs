@@ -260,6 +260,8 @@ impl VariableReducer<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -607,6 +609,8 @@ impl VariableReducer_2c3b {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -960,6 +964,8 @@ impl VariableReducer<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -1315,6 +1321,8 @@ impl VariableReducer<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -1647,6 +1655,8 @@ impl VariableReducer<EmitProjectionReducer_dbf2> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -1948,6 +1958,8 @@ impl VariableReducer<EmitProjectionReducer<ValueNumberingReducer_c194>> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -2305,6 +2317,8 @@ impl VariableReducer<InstructionSelectionNormalizationReducer<EmitProjectionRedu
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -2662,6 +2676,8 @@ impl VariableReducer<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionR
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -3017,6 +3033,8 @@ impl VariableReducer<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -3378,6 +3396,8 @@ impl VariableReducer<LoopPeelingReducer_ec23> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -3750,6 +3770,8 @@ impl VariableReducer<MachineLoweringReducer<EmitProjectionReducer_4497>> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -4109,6 +4131,8 @@ impl VariableReducer<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -4468,6 +4492,8 @@ impl VariableReducer<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -4827,6 +4853,8 @@ impl VariableReducer<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),
@@ -5186,6 +5214,8 @@ impl VariableReducer<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
         if !Block::IsBound(destination) {
             return result;
         }
+        // For loops, we have to "fix" the PendingLoopPhis (= replace them with
+        // regular loop phis).
         let it = raw_hash_set_567d::find_BlockIndex(
             &raw mut (*this).loop_pending_phis_.base.base.base,
             &Block::index(destination),

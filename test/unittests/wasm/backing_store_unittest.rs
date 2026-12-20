@@ -162,6 +162,7 @@ impl WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Detach_Test {
             // Make sure we can write to the buffer without crashing
             let int_buffer = ManuallyExternalizedBuffer::backing_store(&raw mut external) as *mut u32;
             *int_buffer.add(0) = 0;
+            // Embedder frees contents.
         }
         TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
     }
@@ -296,6 +297,7 @@ impl WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regression_UseAfter
                     V8_Fatal,
                     c"buffer->was_detached()"
                 );
+                // Embedder frees contents.
             }
             // Make sure the memory object has a new buffer that can be written to.
             let int_buffer = BackingStore::buffer_start(CppGCManaged_Ptr::<BackingStore>::op_arrow(

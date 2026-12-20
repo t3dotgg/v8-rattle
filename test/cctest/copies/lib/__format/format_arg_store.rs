@@ -19,15 +19,16 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
-// Pseudo constuctor for basic_format_arg
-//
-// Modeled after template<class T> explicit basic_format_arg(T& v) noexcept;
-// [format.arg]/4-6
+/// Pseudo constuctor for basic_format_arg
+///
+/// Modeled after template<class T> explicit basic_format_arg(T& v) noexcept;
+/// [format.arg]/4-6
 pub unsafe fn __create_format_arg_format_context_const_i8_ptr(__value: *const i8) -> basic_format_arg_format_context {
     let arg = __arg_t_::__const_char_type_ptr;
     // Not all types can be used to directly initialize the
     // __basic_format_arg_value.  First handle all types needing adjustment, the
     // final else requires no adjustment.
+    // Using std::size on a character array will add the NUL-terminator to the size.
     basic_format_arg_format_context::new___arg_t(arg, __basic_format_arg_value_format_context::new_i8_ptr(__value))
 }
 

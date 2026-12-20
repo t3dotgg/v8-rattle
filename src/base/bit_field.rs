@@ -59,9 +59,16 @@ pub unsafe fn bitfield_detail_to_value_T_21_b27c1<T: Copy>(mut value: StrongAlia
     *StrongAlias::<T, bool>::base_value_bcff7(&raw mut value)
 }
 
+// ----------------------------------------------------------------------------
+// BitField is a help template for encoding and decode bitfield with
+// unsigned content.
+// Instantiate them via 'using', which is cheaper than deriving a new class:
+// using MyBitField = base::BitField<MyEnum, 4, 2>;
+// The BitField class is final to enforce this style over derivation.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BitField<T, const shift: i32, const size: i32, U> {
+pub struct BitField<T, const SHIFT: i32, const SIZE: i32, U> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(T, U)>,
 }
@@ -668,23 +675,31 @@ pub type BitField_ForDebugging_5_2_u8 = BitField<ForDebugging, 5, 2, u8>;
 
 pub type RefTypeKindField = BitField<RefTypeKind, 6, 3, u32>;
 
-impl<T: Copy, const shift: i32, const size: i32, U: Copy> BitField<T, shift, size, U> {
+impl<T: Copy, const SHIFT: i32, const SIZE: i32, U: Copy> BitField<T, SHIFT, SIZE, U> {
     #[inline]
     pub unsafe fn base_to_value_T_14a03(value: T) -> T { bitfield_detail_to_value_T_21_c601f::<T>(value) }
 }
 
-impl<T: Copy, const shift: i32> BitField<StrongAlias<T, bool>, shift, 1, u32> {
+impl<T: Copy, const SHIFT: i32> BitField<StrongAlias<T, bool>, SHIFT, 1, u32> {
     #[inline]
     pub unsafe fn base_to_value_T_02937(value: StrongAlias<T, bool>) -> bool {
         bitfield_detail_to_value_T_21_b27c1::<T>(value)
     }
 
-    // Returns a type U with the bit field value encoded.
+    /// Returns a type U with the bit field value encoded.
     #[inline]
     pub unsafe fn base_encode_T_c450b<const N: i32>(value: StrongAlias<T, bool>) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_02937(value) as u32).wrapping_shl(N as u32)
     }
 
+    /// Returns a type U with the bit field value updated.
     #[inline]
     pub unsafe fn base_update_u32_T_21f09<const N: u32, const M: i32>(
         previous: u32,
@@ -693,16 +708,16 @@ impl<T: Copy, const shift: i32> BitField<StrongAlias<T, bool>, shift, 1, u32> {
         (previous & !N) | Self::base_encode_T_c450b::<M>(value)
     }
 
-    // Extracts the bit field from the value.
+    /// Extracts the bit field from the value.
     #[inline]
     pub unsafe fn base_decode_u32_e93b5<const N: u32>(value: u32) -> StrongAlias<T, bool> {
         StrongAlias::<T, bool>::base_new_T_68e01((value & N) != 0)
     }
 }
 
-// A type U mask of bit field.  To use all bits of a type U of x bits
-// in a bitfield without compiler warnings we have to compute 2^x
-// without using a shift count of x in the computation.
+/// A type U mask of bit field.  To use all bits of a type U of x bits
+/// in a bitfield without compiler warnings we have to compute 2^x
+/// without using a shift count of x in the computation.
 pub const base_kShift_0cd97: i32 = 53;
 
 pub const base_kShift_185f4: i32 = 0;
@@ -1001,7 +1016,7 @@ impl BitField_u16_0_14_u16 {
 
     pub const base_kMax_e0292: u16 = (Self::base_kNumValues_a9e2f as i32 - 1) as u16;
 
-    // Tells whether the provided value fits into the bit field.
+    /// Tells whether the provided value fits into the bit field.
     #[inline]
     pub unsafe fn base_is_valid_u16_58195(value: u16) -> bool {
         (Self::base_to_value_T_14a03(value) as i32 & !(Self::base_kMax_e0292 as i32)) == 0
@@ -1009,6 +1024,9 @@ impl BitField_u16_0_14_u16 {
 
     #[inline]
     pub unsafe fn base_encode_u16_0391f(value: u16) -> u16 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_u16_58195(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(base_kShift_185f4 as u32) as u16
     }
@@ -1030,6 +1048,13 @@ impl BitField_bool_0_1_u8 {
 
     #[inline]
     pub unsafe fn base_encode_LanguageMode_ddffa(value: LanguageMode) -> u8 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(base_kShift_185f4 as u32) as u8
     }
 }
@@ -1138,6 +1163,13 @@ impl BitField_bool_2_1 {
 
     #[inline]
     pub unsafe fn encode_Nullability(value: Nullability) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(base_kShift_e82a8 as u32)
     }
 
@@ -1203,6 +1235,13 @@ impl BitField_bool_3_1 {
 
     #[inline]
     pub unsafe fn encode_Exactness(value: Exactness) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(base_kShift_26d4c as u32)
     }
 
@@ -1252,6 +1291,13 @@ impl BitField_bool_5_1 {
 
     #[inline]
     pub unsafe fn encode_ParseRestriction(value: ParseRestriction) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(base_kShift_aba77 as u32)
     }
 
@@ -1365,6 +1411,9 @@ impl BitField_i32_0_5_u8 {
 
     #[inline]
     pub unsafe fn base_encode_i32_d7a86(value: i32) -> u8 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_i32_32abd(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(base_kShift_185f4 as u32) as u8
     }
@@ -1625,6 +1674,9 @@ impl BitField_u8_3_5_u8 {
 
     #[inline]
     pub unsafe fn base_encode_u8_2e04c(value: u8) -> u8 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_u8_35e67(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(base_kShift_26d4c as u32) as u8
     }
@@ -1959,6 +2011,9 @@ impl BitField_usize_1_15_u16 {
 
     #[inline]
     pub unsafe fn base_encode_usize_114db(value: usize) -> u16 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_usize_29af9(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as u16 as i32).wrapping_shl(base_kShift_41d33 as u32) as u16
     }
@@ -2011,6 +2066,9 @@ impl BitField_u16_19_11 {
 
     #[inline]
     pub unsafe fn base_encode_u16_e51be(value: u16) -> u32 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_u16_88f71(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(base_kShift_55e82 as u32)
     }
@@ -2424,6 +2482,13 @@ impl BitField_dd00 {
 
     #[inline]
     pub unsafe fn encode_ForceHoleInitializationFlag(value: Variable_ForceHoleInitializationFlag) -> u16 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u16 as i32).wrapping_shl(base_kShift_20d63 as u32) as u16
     }
 
@@ -2573,6 +2638,13 @@ impl BitField_OpProperties_32_16_usize {
 
     #[inline]
     pub unsafe fn encode_OpProperties(value: OpProperties) -> usize {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value).to_u32() as usize).wrapping_shl(base_kShift_07636 as u32)
     }
 
@@ -2592,6 +2664,13 @@ impl BitField_Opcode_0_16_usize {
 
     #[inline]
     pub unsafe fn encode_Opcode(value: Opcode) -> usize {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(base_kShift_185f4 as u32)
     }
 
@@ -2744,7 +2823,7 @@ impl BitField_usize_8_24 {
     pub const base_kMax_a7ad1: u32 = Self::base_kNumValues_9bfc0 - 1;
 }
 
-impl<const shift: i32, const size: i32> BitField<i32, shift, size, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, u32> {
     #[inline]
     pub unsafe fn base_is_valid_i32_66427<const N: u32>(value: i32) -> bool {
         (Self::base_to_value_T_14a03(value) as u32 & !N) == 0
@@ -2752,12 +2831,22 @@ impl<const shift: i32, const size: i32> BitField<i32, shift, size, u32> {
 
     #[inline]
     pub unsafe fn base_encode_i32_4bdc3<const N: u32, const M: i32>(value: i32) -> u32 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_i32_66427::<N>(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(M as u32)
     }
 
     #[inline]
     pub unsafe fn base_encode_T_645d9<const N: i32>(value: i32) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
     }
 
@@ -2777,7 +2866,7 @@ impl<const shift: i32, const size: i32> BitField<i32, shift, size, u32> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<i32, shift, size, usize> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, usize> {
     #[inline]
     pub unsafe fn base_is_valid_i32_54ee9<const N: usize>(value: i32) -> bool {
         (Self::base_to_value_T_14a03(value) as usize & !N) == 0
@@ -2785,12 +2874,22 @@ impl<const shift: i32, const size: i32> BitField<i32, shift, size, usize> {
 
     #[inline]
     pub unsafe fn base_encode_i32_439fb<const N: usize, const M: i32>(value: i32) -> usize {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_i32_54ee9::<N>(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(M as u32)
     }
 
     #[inline]
     pub unsafe fn base_encode_T_a9d53<const N: i32>(value: i32) -> usize {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(N as u32)
     }
 
@@ -2805,7 +2904,7 @@ impl<const shift: i32, const size: i32> BitField<i32, shift, size, usize> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<u8, shift, size, usize> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, usize> {
     #[inline]
     pub unsafe fn base_is_valid_u8_22e81<const N: usize>(value: u8) -> bool {
         (Self::base_to_value_T_14a03(value) as usize & !N) == 0
@@ -2813,11 +2912,21 @@ impl<const shift: i32, const size: i32> BitField<u8, shift, size, usize> {
 
     #[inline]
     pub unsafe fn base_encode_T_5e73d<const N: i32>(value: u8) -> usize {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(N as u32)
     }
 
     #[inline]
     pub unsafe fn base_encode_u8_12c89<const N: usize, const M: i32>(value: u8) -> usize {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_u8_22e81::<N>(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(M as u32)
     }
@@ -2838,7 +2947,7 @@ impl<const shift: i32, const size: i32> BitField<u8, shift, size, usize> {
     }
 }
 
-impl<const shift: i32> BitField<u8, shift, 6, u32> {
+impl<const SHIFT: i32> BitField<u8, SHIFT, 6, u32> {
     #[inline]
     pub unsafe fn base_is_valid_u8_69f0b<const N: u32>(value: u8) -> bool {
         (Self::base_to_value_T_14a03(value) as u32 & !N) == 0
@@ -2846,12 +2955,15 @@ impl<const shift: i32> BitField<u8, shift, 6, u32> {
 
     #[inline]
     pub unsafe fn base_encode_u8_0ad4d<const N: u32, const M: i32>(value: u8) -> u32 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_u8_69f0b::<N>(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(M as u32)
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<u32, shift, size, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, u32> {
     #[inline]
     pub unsafe fn base_is_valid_u32_68029<const N: u32>(value: u32) -> bool {
         (Self::base_to_value_T_14a03(value) & !N) == 0
@@ -2859,12 +2971,22 @@ impl<const shift: i32, const size: i32> BitField<u32, shift, size, u32> {
 
     #[inline]
     pub unsafe fn base_encode_u32_83011<const N: u32, const M: i32>(value: u32) -> u32 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_u32_68029::<N>(value), V8_Fatal, c"is_valid(value)");
         Self::base_to_value_T_14a03(value).wrapping_shl(M as u32)
     }
 
     #[inline]
     pub unsafe fn base_encode_T_ab1f7<const N: i32>(value: u32) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         Self::base_to_value_T_14a03(value).wrapping_shl(N as u32)
     }
 
@@ -2884,7 +3006,7 @@ impl<const shift: i32, const size: i32> BitField<u32, shift, size, u32> {
     }
 }
 
-impl<const size: i32> BitField<u32, 0, size, u8> {
+impl<const SIZE: i32> BitField<u32, 0, SIZE, u8> {
     #[inline]
     pub unsafe fn base_is_valid_u32_96931<const N: u8>(value: u32) -> bool {
         (Self::base_to_value_T_14a03(value) as u8 as i32 & !(N as i32)) == 0
@@ -2892,12 +3014,22 @@ impl<const size: i32> BitField<u32, 0, size, u8> {
 
     #[inline]
     pub unsafe fn base_encode_u32_947c9<const N: u8>(value: u32) -> u8 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_u32_96931::<N>(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(base_kShift_185f4 as u32) as u8
     }
 
     #[inline]
     pub unsafe fn base_encode_T_c45f1(value: u32) -> u8 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(base_kShift_185f4 as u32) as u8
     }
 
@@ -2907,7 +3039,7 @@ impl<const size: i32> BitField<u32, 0, size, u8> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<u32, shift, size, usize> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, usize> {
     #[inline]
     pub unsafe fn base_is_valid_u32_e5103<const N: usize>(value: u32) -> bool {
         (Self::base_to_value_T_14a03(value) as usize & !N) == 0
@@ -2915,12 +3047,22 @@ impl<const shift: i32, const size: i32> BitField<u32, shift, size, usize> {
 
     #[inline]
     pub unsafe fn base_encode_u32_3f161<const N: usize, const M: i32>(value: u32) -> usize {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_u32_e5103::<N>(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(M as u32)
     }
 
     #[inline]
     pub unsafe fn base_encode_T_98db5<const N: i32>(value: u32) -> usize {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(N as u32)
     }
 
@@ -2935,7 +3077,7 @@ impl<const shift: i32, const size: i32> BitField<u32, shift, size, usize> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<usize, shift, size, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE, u32> {
     #[inline]
     pub unsafe fn base_is_valid_usize_6a083<const N: u32>(value: usize) -> bool {
         (Self::base_to_value_T_14a03(value) as u32 & !N) == 0
@@ -2943,6 +3085,9 @@ impl<const shift: i32, const size: i32> BitField<usize, shift, size, u32> {
 
     #[inline]
     pub unsafe fn base_encode_usize_c0885<const N: u32, const M: i32>(value: usize) -> u32 {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_usize_6a083::<N>(value), V8_Fatal, c"is_valid(value)");
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(M as u32)
     }
@@ -2953,7 +3098,7 @@ impl<const shift: i32, const size: i32> BitField<usize, shift, size, u32> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<usize, shift, size, usize> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE, usize> {
     #[inline]
     pub unsafe fn base_is_valid_usize_0847f<const N: usize>(value: usize) -> bool {
         (Self::base_to_value_T_14a03(value) & !N) == 0
@@ -2961,6 +3106,9 @@ impl<const shift: i32, const size: i32> BitField<usize, shift, size, usize> {
 
     #[inline]
     pub unsafe fn base_encode_usize_51b63<const N: usize, const M: i32>(value: usize) -> usize {
+        // For non-enums (in practice, integers), we don't trust that they are
+        // valid, since we pass them around without static value interval
+        // information.
         rt::check!(Self::base_is_valid_usize_0847f::<N>(value), V8_Fatal, c"is_valid(value)");
         Self::base_to_value_T_14a03(value).wrapping_shl(M as u32)
     }
@@ -2979,9 +3127,16 @@ impl<const shift: i32, const size: i32> BitField<usize, shift, size, usize> {
     }
 }
 
-impl<const shift: i32> BitField<bool, shift, 1, u8> {
+impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u8> {
     #[inline]
     pub unsafe fn base_encode_bool_14005<const N: i32>(value: bool) -> u8 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(N as u32) as u8
     }
 
@@ -2994,9 +3149,16 @@ impl<const shift: i32> BitField<bool, shift, 1, u8> {
     pub unsafe fn base_decode_u8_9a98b<const N: u8>(value: u8) -> bool { (value & N) != 0 }
 }
 
-impl<const shift: i32> BitField<bool, shift, 1, u32> {
+impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u32> {
     #[inline]
     pub unsafe fn base_encode_bool_2f93b<const N: i32>(value: bool) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
     }
 
@@ -3009,9 +3171,16 @@ impl<const shift: i32> BitField<bool, shift, 1, u32> {
     pub unsafe fn base_decode_u32_37bc9<const N: u32>(value: u32) -> bool { (value & N) != 0 }
 }
 
-impl<const shift: i32> BitField<bool, shift, 1, usize> {
+impl<const SHIFT: i32> BitField<bool, SHIFT, 1, usize> {
     #[inline]
     pub unsafe fn base_encode_bool_5b717<const N: i32>(value: bool) -> usize {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as usize).wrapping_shl(N as u32)
     }
 
@@ -3024,9 +3193,16 @@ impl<const shift: i32> BitField<bool, shift, 1, usize> {
     pub unsafe fn base_decode_usize_b947b<const N: usize>(value: usize) -> bool { (value & N) != 0 }
 }
 
-impl<const shift: i32> BitField<bool, shift, 1, u16> {
+impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u16> {
     #[inline]
     pub unsafe fn base_encode_bool_8529b<const N: i32>(value: bool) -> u16 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(N as u32) as u16
     }
 
@@ -3039,9 +3215,16 @@ impl<const shift: i32> BitField<bool, shift, 1, u16> {
     pub unsafe fn base_decode_u16_f6653<const N: u16>(value: u16) -> bool { (value & N) != 0 }
 }
 
-impl<const shift: i32, const size: i32> BitField<u8, shift, size, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u32> {
     #[inline]
     pub unsafe fn base_encode_T_32665<const N: i32>(value: u8) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
     }
 
@@ -3056,9 +3239,16 @@ impl<const shift: i32, const size: i32> BitField<u8, shift, size, u32> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<u8, shift, size, u16> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u16> {
     #[inline]
     pub unsafe fn base_encode_T_c4259<const N: i32>(value: u8) -> u16 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(N as u32) as u16
     }
 
@@ -3073,9 +3263,16 @@ impl<const shift: i32, const size: i32> BitField<u8, shift, size, u16> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<u16, shift, size, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u16, SHIFT, SIZE, u32> {
     #[inline]
     pub unsafe fn base_encode_T_e2733<const N: i32>(value: u16) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
     }
 
@@ -3085,9 +3282,16 @@ impl<const shift: i32, const size: i32> BitField<u16, shift, size, u32> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<i32, shift, size, u8> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, u8> {
     #[inline]
     pub unsafe fn base_encode_T_ddd3d<const N: i32>(value: i32) -> u8 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(N as u32) as u8
     }
 
@@ -3102,9 +3306,16 @@ impl<const shift: i32, const size: i32> BitField<i32, shift, size, u8> {
     }
 }
 
-impl<const shift: i32, const size: i32> BitField<u8, shift, size, u8> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u8> {
     #[inline]
     pub unsafe fn base_encode_T_9566b<const N: i32>(value: u8) -> u8 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as i32).wrapping_shl(N as u32) as u8
     }
 
@@ -3119,9 +3330,16 @@ impl<const shift: i32, const size: i32> BitField<u8, shift, size, u8> {
     }
 }
 
-impl<const shift: i32> BitField<LanguageMode, shift, 1, u32> {
+impl<const SHIFT: i32> BitField<LanguageMode, SHIFT, 1, u32> {
     #[inline]
     pub unsafe fn base_encode_LanguageMode_dc14f<const N: i32>(value: LanguageMode) -> u32 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u32).wrapping_shl(N as u32)
     }
 
@@ -3131,9 +3349,16 @@ impl<const shift: i32> BitField<LanguageMode, shift, 1, u32> {
     }
 }
 
-impl<const shift: i32> BitField<i8, shift, 2, u8> {
+impl<const SHIFT: i32> BitField<i8, SHIFT, 2, u8> {
     #[inline]
     pub unsafe fn base_encode_T_7926f<const N: i32>(value: i8) -> u8 {
+        // For enums, we trust that they are within the valid range, since they
+        // are typed and we assume that the enum itself has a valid value. DCHECK
+        // just in case (e.g. in case valid enum values are outside the bitfield
+        // size).
+        //
+        // Similarly, if T fits exactly in the bitfield (either in bytes, or
+        // because bools can be stored as 1 bit), we trust that they are valid.
         (Self::base_to_value_T_14a03(value) as u8 as i32).wrapping_shl(N as u32) as u8
     }
 
@@ -3143,7 +3368,7 @@ impl<const shift: i32> BitField<i8, shift, 2, u8> {
     }
 }
 
-impl<const shift: i32> BitField<InstanceType, shift, 12, u32> {
+impl<const SHIFT: i32> BitField<InstanceType, SHIFT, 12, u32> {
     #[inline]
     pub unsafe fn update_u32_InstanceType<const N: u32, const M: i32>(previous: u32, value: InstanceType) -> u32 {
         (previous & !N) | Self::base_encode_T_e2733::<M>(value)
@@ -3157,12 +3382,18 @@ impl BitField_PropertyConstness_53_1_usize {
     }
 }
 
-impl<const shift: i32> BitField<ExecutionTier, shift, 2, u8> {
+impl<const SHIFT: i32> BitField<ExecutionTier, SHIFT, 2, u8> {
     #[inline]
     pub unsafe fn update_ExecutionTier<const N: u8, const M: i32>(previous: u8, value: ExecutionTier) -> u8 {
         (previous & !N) | Self::base_encode_T_7926f::<M>(value)
     }
 }
+
+// ----------------------------------------------------------------------------
+// BitFieldUnion can be used to combine two linear BitFields.
+// So far only the static mask is computed. Encoding and decoding tbd.
+// Can be used for example as a quick combined check:
+//   `if (BitFieldUnion<BFA, BFB>::kMask & bitfield) ...`
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3176,13 +3407,13 @@ impl BitFieldUnion_9d51 {
     pub const kMask: i32 = BitField_u32_0_3_u8::base_kMask_94db8 as i32 | BitField_bool_3_1_u8::base_kMask_3f4ff as i32;
 }
 
-// ----------------------------------------------------------------------------
-// BitSetComputer is a help template for encoding and decoding information for
-// a variable number of items in an array.
-//
-// To encode boolean data in a smi array you would use:
-//  using BoolComputer = BitSetComputer<bool, 1, kSmiValueSize, uint32_t>;
-//
+/// ----------------------------------------------------------------------------
+/// BitSetComputer is a help template for encoding and decoding information for
+/// a variable number of items in an array.
+///
+/// To encode boolean data in a smi array you would use:
+///  using BoolComputer = BitSetComputer<bool, 1, kSmiValueSize, uint32_t>;
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitSetComputer<T, const kBitsPerItem: i32, const kBitsPerWord: i32, U> {
@@ -3202,7 +3433,7 @@ impl<T: Copy, const kBitsPerItem: i32, const kBitsPerWord: i32, U: Copy>
     #[inline]
     pub unsafe fn to_value(value: T) -> T { bitfield_detail_to_value_T_21_c601f::<T>(value) }
 
-    // The number of array elements required to embed T information for each item.
+    /// The number of array elements required to embed T information for each item.
     #[inline]
     pub unsafe fn word_count<const N: i32>(items: i32) -> i32 {
         if items == 0 {
@@ -3211,7 +3442,7 @@ impl<T: Copy, const kBitsPerItem: i32, const kBitsPerWord: i32, U: Copy>
         (items.wrapping_sub(1) / N).wrapping_add(1)
     }
 
-    // The array index to look at for item.
+    /// The array index to look at for item.
     #[inline]
     pub unsafe fn index<const N: i32>(base_index: i32, item: i32) -> i32 { base_index.wrapping_add(item / N) }
 }
@@ -3221,14 +3452,14 @@ impl BitSetComputer_FeedbackSlotKind_5_32_u32 {
 
     pub const base_kMask_bf225: i32 = (1 << 5) - 1;
 
-    // Extract T data for a given item from data.
+    /// Extract T data for a given item from data.
     #[inline]
     pub unsafe fn base_decode_u32_i32_d51dd(data: u32, item: i32) -> FeedbackSlotKind {
         (data.wrapping_shr(Self::base_shift_i32_13325::<{ Self::base_kItemsPerWord_8f119 }>(item) as u32)
             & Self::base_kMask_bf225 as u32) as FeedbackSlotKind
     }
 
-    // Return the encoding for a store of value for item in previous.
+    /// Return the encoding for a store of value for item in previous.
     #[inline]
     pub unsafe fn encode_u32_i32_FeedbackSlotKind(previous: u32, item: i32, value: FeedbackSlotKind) -> u32 {
         let shift_value = Self::base_shift_i32_13325::<{ Self::base_kItemsPerWord_8f119 }>(item);

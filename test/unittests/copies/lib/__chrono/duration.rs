@@ -11,6 +11,8 @@
 
 use crate::lib::__chrono::duration::{nanoseconds, seconds};
 
+// Duration +
+
 #[inline]
 pub unsafe fn op_add_i64_nano_i64_ratio_1(__lhs: nanoseconds, __rhs: seconds) -> nanoseconds {
     nanoseconds::new(

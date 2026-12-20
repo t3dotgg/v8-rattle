@@ -38,16 +38,18 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
+/// https://tc39.es/proposal-shadowrealm/#sec-shadowrealm-constructor
 pub unsafe fn Builtin_Impl_ShadowRealmConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_ShadowRealm_string_2b354(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -83,17 +85,17 @@ pub unsafe fn Builtin_Impl_ShadowRealmConstructor(args: BuiltinArguments, isolat
     // The host operation is hoisted for not creating a half-initialized
     // ShadowRealm object, which can fail the heap verification.
     let mut native_context = DirectHandle::<NativeContext>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Isolate::RunHostCreateShadowRealmContextCallback(isolate).internal_To_T_const_289_0bbc7(&raw mut native_context)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     // 2. Let O be ? OrdinaryCreateFromConstructor(NewTarget,
     // "%ShadowRealm.prototype%", « [[ShadowRealm]], [[ExecutionContext]] »).
     let mut result = DirectHandle::<JSObject>::new();
-    let isolate___3 = isolate;
+    let isolate_4 = isolate;
     if !JSObject::New(
         target,
         new_target,
@@ -103,7 +105,7 @@ pub unsafe fn Builtin_Impl_ShadowRealmConstructor(args: BuiltinArguments, isolat
     .internal_To_T_const_85_50569(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
     let O =
@@ -121,12 +123,13 @@ pub unsafe fn Builtin_Impl_ShadowRealmConstructor(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn ShadowRealmConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealm-constructor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ShadowRealmConstructor(args, isolate).base.ptr()
     }
 }
 
-// https://tc39.es/proposal-shadowrealm/#sec-getwrappedvalue
+/// https://tc39.es/proposal-shadowrealm/#sec-getwrappedvalue
 pub unsafe fn GetWrappedValue(
     isolate: *mut Isolate,
     creation_context: DirectHandle<NativeContext>,
@@ -139,12 +142,14 @@ pub unsafe fn GetWrappedValue(
     }
     // 1a. If IsCallable(value) is false, throw a TypeError exception.
     if !IsCallable(value.internal_op_deref_const_2e33d()) {
-        let isolate__ = isolate;
+        // The TypeError thrown is created with creation Realm's TypeError
+        // constructor instead of the executing Realm's.
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewError_Handle_Object_DirectHandle_JSFunction(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSFunction>(
                         Context::type_error_function(
                             creation_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context,
@@ -174,6 +179,7 @@ pub unsafe fn GetWrappedValue(
     )
 }
 
+/// https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.evaluate
 pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -181,13 +187,15 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let source_text = args.atOrUndefined(isolate, 1);
     let factory = Isolate::factory(isolate);
+    // 1. Let O be this value.
+    // 2. Perform ? ValidateShadowRealmObject(O).
     if !IsJSShadowRealm(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -210,12 +218,12 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
     );
     // 3. If Type(sourceText) is not String, throw a TypeError exception.
     if !IsString(source_text.internal_op_deref_const_2e33d()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kInvalidShadowRealmEvaluateSourceText,
                 )
                 .internal_op_deref_const_a21ff()
@@ -233,6 +241,8 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         JSShadowRealm::native_context(shadow_realm.internal_op_arrow_const_e867b().op_arrow()),
         isolate,
     );
+    // 6. Return ? PerformShadowRealmEval(sourceText, callerRealm, evalRealm).
+
     // PerformShadowRealmEval
     // https://tc39.es/proposal-shadowrealm/#sec-performshadowrealmeval
     // 1. Perform ? HostEnsureCanCompileStrings(callerRealm, evalRealm).
@@ -245,12 +255,12 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         &raw mut t_2,
     );
     if unhandled_object {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kInvalidShadowRealmEvaluateSourceText,
                 )
                 .internal_op_deref_const_a21ff()
@@ -329,6 +339,9 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
                 DirectHandle::<Object>::new_T_669::<JSObject>(eval_global_proxy),
                 base_Vector_d161b::<DirectHandle<Object>>::new(),
             );
+            // 20. Suspend evalContext and remove it from the execution context stack.
+            // 21. Resume the context that is now on the top of the execution context
+            // stack as the running execution context. Done by the scope.
         }
     }
     if result.base.is_null() {
@@ -375,12 +388,12 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
         // result.[[Value]]). 22b. Return ThrowCompletion(copiedError).
         let string =
             Object::NoSideEffectsToString(isolate, DirectHandle::<Object>::internal_new_T_674_f08ef(exception));
-        let isolate___4 = isolate;
+        let isolate_5 = isolate;
         return Isolate::Throw(
-            isolate___4,
+            isolate_5,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::ShadowRealmNewTypeErrorCopy_DirectHandle_String_(
-                    Isolate::factory(isolate___4),
+                    Isolate::factory(isolate_5),
                     DirectHandle::<Object>::internal_new_T_674_f08ef(exception),
                     message_template::kCallShadowRealmEvaluateThrew,
                     string,
@@ -395,12 +408,12 @@ pub unsafe fn Builtin_Impl_ShadowRealmPrototypeEvaluate(
     }
     // 23. Return ? GetWrappedValue(callerRealm, result.[[Value]]).
     let mut wrapped_result = DirectHandle::<Object>::new();
-    let isolate___5 = isolate;
+    let isolate_6 = isolate;
     if !GetWrappedValue(isolate, caller_context, result.ToHandleChecked())
         .internal_To_T_const_289_0bbc7(&raw mut wrapped_result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
         );
     }
     wrapped_result.internal_op_deref_const_1a7e3()
@@ -412,6 +425,7 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.evaluate
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ShadowRealmPrototypeEvaluate(args, isolate).base.ptr()
     }

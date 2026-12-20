@@ -60,6 +60,10 @@ use crate::src::utils::memcopy::CopyBytes;
 use crate::src::wasm::wasm_code_pointer_table::{GetProcessWideWasmCodePointerTable, WasmCodePointerTable};
 
 impl RwxMemoryWriteScope {
+    // Include the non-inl header before the rest of the headers.
+
+    /// The comment argument is used only for ensuring that explanation about why
+    /// the scope is needed is given at particular use case.
     #[inline(always)]
     pub unsafe fn new(comment: *const i8) -> Self {
         let this = Self { _empty: 0 };
@@ -114,6 +118,7 @@ impl WritableJitAllocation {
         // Suppress -Wunused-private-field warning.
     }
 
+    /// Used for non-executable memory.
     #[inline(always)]
     pub unsafe fn new_JitAllocationType(
         addr: usize,
@@ -124,7 +129,10 @@ impl WritableJitAllocation {
         Self { address_: addr, write_scope_: __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::__Cr_new_5e35f(), page_ref_: __Cr_optional_695cf::<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>::__Cr_new_5e35f(), allocation_: ThreadIsolation_JitAllocation::new(size, type_), enforce_write_api_: enforce_write_api }
     }
 
-    // static
+    /// WritableJitAllocations are used during reloc iteration. But in some
+    /// cases, we relocate code off-heap, e.g. when growing AssemblerBuffers.
+    /// This function creates a WritableJitAllocation that doesn't unlock the
+    /// executable memory.
     #[inline(always)]
     pub unsafe fn ForNonExecutableMemory(
         ret: *mut Self,
@@ -135,15 +143,18 @@ impl WritableJitAllocation {
         *ret = Self::new_JitAllocationType(addr, size, type_, false);
     }
 
+    /// Used for patchable baseline JIT.
     #[inline(always)]
     pub unsafe fn new(addr: usize, size: usize) -> Self {
         Self { address_: addr, write_scope_: __Cr_optional_695cf::<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>::new_i8_array_ref_0(c"WritableJitAllocation".as_ptr() as *const [i8; 22]), page_ref_: __Cr_optional_695cf::<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>::__Cr_new_5e35f(), allocation_: ThreadIsolation_JitAllocation::new(size, thread_isolation_jit_allocation_type::kInstructionStream), enforce_write_api_: false }
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn ForPatchableBaselineJIT(ret: *mut Self, addr: usize, size: usize) { *ret = Self::new(addr, size); }
 
+    /// In DEBUG mode, we only make RWX memory writable during the write operations
+    /// themselves to ensure that all writes go through this object.
+    /// This function returns a write scope that can be used for these writes.
     #[inline(always)]
     pub unsafe fn WriteScopeForApiEnforcement(
         ret: *mut __Cr_optional_695cf<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>,
@@ -192,6 +203,11 @@ impl WritableJumpTablePair {
 }
 
 impl WritableJitAllocation {
+    /// Writes a header slot either as a primitive or as a Tagged value.
+    /// Important: this function will not trigger a write barrier by itself,
+    /// since we want to keep the code running with write access to executable
+    /// memory to a minimum. You should trigger the write barriers after this
+    /// function goes out of scope.
     #[inline(always)]
     pub unsafe fn WriteHeaderSlot_u32_12(this: *mut Self, value: u32) {
         let mut write_scope =
@@ -239,7 +255,7 @@ impl WritableJitAllocation {
     }
 
     #[inline(always)]
-    pub unsafe fn WriteProtectedPointerHeaderSlot<const N: i32, const offset: usize>(
+    pub unsafe fn WriteProtectedPointerHeaderSlot<const N: i32, const OFFSET: usize>(
         this: *mut Self,
         value: Tagged_Object,
         p2: RelaxedStoreTag,
@@ -248,7 +264,7 @@ impl WritableJitAllocation {
             rt::room!(__Cr_optional_695cf<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>);
         Self::WriteScopeForApiEnforcement(&raw mut write_scope, this);
         let _write_scope = rt::guard(&raw mut write_scope);
-        TaggedField::<Object, N, V8HeapCompressionSchemeImpl<TrustedCage>>::Relaxed_Store_Tagged_Object::<offset>(
+        TaggedField::<Object, N, V8HeapCompressionSchemeImpl<TrustedCage>>::Relaxed_Store_Tagged_Object::<OFFSET>(
             HeapObject::FromAddress((*this).address_),
             value,
         );
@@ -332,6 +348,8 @@ impl WritableJitAllocation {
         );
     }
 
+    /// CopyCode and CopyData have the same implementation at the moment, but
+    /// they will diverge once we implement validation.
     #[inline(always)]
     pub unsafe fn CopyCode(this: *mut Self, dst_offset: usize, src: *const u8, num_bytes: usize) {
         let mut write_scope =
@@ -392,6 +410,10 @@ impl WritableJitPage {
 }
 
 impl WritableFreeSpace {
+    /// This function can be used to create a WritableFreeSpace object for
+    /// non-executable memory only, i.e. it won't perform CFI validation and
+    /// doesn't unlock the code space.
+    /// For executable memory, use the WritableJitPage::FreeRange function.
     #[inline(always)]
     pub unsafe fn ForNonExecutableMemory(ret: *mut Self, addr: usize, size: usize) {
         *ret = Self::new(addr, size, false);
@@ -414,18 +436,18 @@ impl WritableFreeSpace {
     }
 
     #[inline(always)]
-    pub unsafe fn WriteHeaderSlot<const N: i32, const offset: usize>(
+    pub unsafe fn WriteHeaderSlot<const N: i32, const OFFSET: usize>(
         this: *const Self,
         value: Tagged_Smi,
         p2: RelaxedStoreTag,
     ) {
         let object = HeapObject::FromAddress((*this).address_);
         // TODO(v8:13355): add validation before the write.
-        TaggedField::<Smi, N, V8HeapCompressionSchemeImpl<MainCage>>::Relaxed_Store_Tagged_Smi::<offset>(object, value);
+        TaggedField::<Smi, N, V8HeapCompressionSchemeImpl<MainCage>>::Relaxed_Store_Tagged_Smi::<OFFSET>(object, value);
     }
 
-    pub unsafe fn ClearTagged<const offset: usize>(this: *const Self, count: usize) {
-        let start = (*this).address_.wrapping_add(offset);
+    pub unsafe fn ClearTagged<const OFFSET: usize>(this: *const Self, count: usize) {
+        let start = (*this).address_.wrapping_add(OFFSET);
         // TODO(v8:13355): add validation before the write.
         MemsetTagged_T::<CompressedObjectSlot>(
             CompressedObjectSlot::new(start).base,
@@ -438,11 +460,14 @@ impl WritableFreeSpace {
 }
 
 impl RwxMemoryWriteScope {
-    // static
+    /// Returns true if current configuration supports fast write-protection of
+    /// executable pages.
     #[inline(always)]
     pub unsafe fn IsSupported() -> bool { ThreadIsolation::PkeyIsAvailable() }
 
-    // static
+    /// {SetWritable} and {SetExecutable} implicitly enters/exits the scope.
+    /// These methods are exposed only for the purpose of implementing other
+    /// scope classes that affect executable pages permissions.
     #[inline(always)]
     pub unsafe fn SetWritable() {
         if !Self::IsSupported() {
@@ -451,7 +476,6 @@ impl RwxMemoryWriteScope {
         MemoryProtectionKey::SetPermissionsForKey(ThreadIsolation::pkey(), MemoryProtectionKey::kNoRestrictions);
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn SetExecutable() {
         if !Self::IsSupported() {
@@ -468,7 +492,6 @@ pub unsafe fn start_ThreadIsolation_trusted_data_() {
 }
 
 impl RwxMemoryWriteScope {
-    // static
     pub unsafe fn memory_protection_key() -> i32 { ThreadIsolation::pkey() }
 
     pub unsafe fn IsPKUWritable() -> bool {
@@ -483,10 +506,10 @@ impl RwxMemoryWriteScopeForTesting {
 }
 
 impl ThreadIsolation {
-    // static
     pub unsafe fn Enabled() -> bool { !Self::allocator().is_null() }
 
-    // static
+    /// Allocate and construct C++ objects using memory backed by the
+    /// ThreadIsolated allocator.
     pub unsafe fn ConstructNew_ecc9(ptr: *mut *mut map_usize_83d6) {
         if Self::Enabled() {
             let this_1 = (*ThreadIsolation_trusted_data_.p()).allocator_;
@@ -497,8 +520,7 @@ impl ThreadIsolation {
             if (*ptr).is_null() {
                 return;
             }
-            let p_2 = *ptr;
-            map_usize_83d6::ctor(p_2);
+            map_usize_83d6::ctor(*ptr);
         } else {
             let p_3 = rt::operator_new(size_of::<map_usize_83d6>()) as *mut map_usize_83d6;
             map_usize_83d6::ctor(p_3);
@@ -516,8 +538,7 @@ impl ThreadIsolation {
             if (*ptr).is_null() {
                 return;
             }
-            let p_2 = *ptr;
-            Mutex::ctor(p_2);
+            Mutex::ctor(*ptr);
         } else {
             let p_3 = rt::operator_new(size_of::<Mutex>()) as *mut Mutex;
             Mutex::ctor(p_3);
@@ -535,8 +556,7 @@ impl ThreadIsolation {
             if (*ptr).is_null() {
                 return;
             }
-            let p_2 = *ptr;
-            ThreadIsolation_JitPage::ctor(p_2, *args);
+            ThreadIsolation_JitPage::ctor(*ptr, *args);
         } else {
             let p_3 = rt::operator_new(size_of::<ThreadIsolation_JitPage>()) as *mut ThreadIsolation_JitPage;
             ThreadIsolation_JitPage::ctor(p_3, *args);
@@ -544,7 +564,6 @@ impl ThreadIsolation {
         }
     }
 
-    // static
     pub unsafe fn Delete_3cbf(ptr: *mut map_usize_83d6) {
         if Self::Enabled() {
             map_usize_83d6::__Cr_dtor_2dc5f(ptr);
@@ -578,7 +597,6 @@ impl ThreadIsolation {
         }
     }
 
-    // static
     pub unsafe fn Initialize(thread_isolated_allocator: *mut ThreadIsolatedAllocator) {
         (*ThreadIsolation_trusted_data_.p()).initialized_ = true;
         let mut enable = !thread_isolated_allocator.is_null();
@@ -614,6 +632,8 @@ impl ThreadIsolation {
         if !enable {
             return;
         }
+        // Check that our compile time assumed page size that we use for padding was
+        // large enough.
         let this_2 = GetPlatformPageAllocator();
         let _cmp =
             CmpGEImpl_i32_usize(0x1000, ((**(this_2 as *const *const PageAllocator_vtable)).CommitPageSize)(this_2));
@@ -634,7 +654,6 @@ impl ThreadIsolation {
         );
     }
 
-    // static
     pub unsafe fn TearDown() {
         rt::check!(Self::initialized(), V8_Fatal, c"initialized()");
         if Self::Enabled() {
@@ -659,7 +678,6 @@ impl ThreadIsolation {
         Self::Delete_Mutex((*ThreadIsolation_trusted_data_.p()).jit_pages_mutex_);
     }
 
-    // static
     pub unsafe fn LookupJitPageLocked(ret: *mut ThreadIsolation_JitPageReference, addr: usize, size: usize) {
         rt::local!(jit_page, __Cr_optional_695cf<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>);
         Self::TryLookupJitPageLocked(jit_page, addr, size);
@@ -677,18 +695,22 @@ impl ThreadIsolation {
         >::__Cr_value_cdb01(jit_page));
     }
 
-    // static
+    /// Lookup a JitPage that spans a given range. Note that JitPages are not
+    /// required to align with OS pages. There are no minimum size requirements and
+    /// we can split and merge them under the hood for performance optimizations.
+    /// IOW, the returned JitPage is guaranteed to span the given range, but
+    /// doesn't need to be the exact previously registered JitPage.
     pub unsafe fn LookupJitPage(ret: *mut ThreadIsolation_JitPageReference, addr: usize, size: usize) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*ThreadIsolation_trusted_data_.p()).jit_pages_mutex_));
         Self::LookupJitPageLocked(ret, addr, size);
     }
 
-    // static
+    /// Unlock a larger region. This allowsV us to lookup allocations in this
+    /// region more quickly without switching the write permissions all the time.
     pub unsafe fn LookupWritableJitPage(ret: *mut WritableJitPage, addr: usize, size: usize) {
         WritableJitPage::ctor(ret, addr, size);
     }
 
-    // static
     pub unsafe fn TryLookupJitPage(
         ret: *mut __Cr_optional_695cf<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>,
         addr: usize,
@@ -698,7 +720,6 @@ impl ThreadIsolation {
         Self::TryLookupJitPageLocked(ret, addr, size);
     }
 
-    // static
     pub unsafe fn TryLookupJitPageWithoutBlocking(
         ret: *mut __Cr_optional_695cf<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>,
         addr: usize,
@@ -752,7 +773,7 @@ impl ThreadIsolation {
         __Cr_optional_695cf::<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>::ctor_optional_JitPageReference_ref(ret, jit_page);
     }
 
-    // static
+    /// The caller needs to hold a lock of the jit_pages_mutex_
     pub unsafe fn TryLookupJitPageLocked(
         ret: *mut __Cr_optional_695cf<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>,
         addr: usize,
@@ -841,6 +862,8 @@ pub unsafe fn GetSize(jit_page: *mut ThreadIsolation_JitPage) -> usize {
 pub unsafe fn GetSize_JitAllocation(allocation: ThreadIsolation_JitAllocation) -> usize { allocation.Size() }
 
 pub unsafe fn CheckForRegionOverlap_5ea8(map: *const map_usize_eb65, addr: usize, size: usize) {
+    // The data is untrusted from the pov of CFI, so we check that there's no
+    // overlaps with existing regions etc.
     let _cmp = CmpGEImpl_usize_usize(addr.wrapping_add(size), addr);
     rt::check!(_cmp, V8_Fatal, c"addr + size >= addr");
     // Find an entry in the map with key > addr
@@ -876,6 +899,8 @@ pub unsafe fn CheckForRegionOverlap_5ea8(map: *const map_usize_eb65, addr: usize
 }
 
 pub unsafe fn CheckForRegionOverlap_f90c(map: *const map_usize_83d6, addr: usize, size: usize) {
+    // The data is untrusted from the pov of CFI, so we check that there's no
+    // overlaps with existing regions etc.
     let _cmp = CmpGEImpl_usize_usize(addr.wrapping_add(size), addr);
     rt::check!(_cmp, V8_Fatal, c"addr + size >= addr");
     // Find an entry in the map with key > addr
@@ -945,7 +970,6 @@ impl ThreadIsolation_JitPageReference {
         (*this).address_ = address;
     }
 
-    // static
     pub unsafe fn TryLock(
         ret: *mut __Cr_optional_695cf<Self, __optional_move_base_JitPageReference_0>,
         jit_page: *mut ThreadIsolation_JitPage,
@@ -1018,6 +1042,8 @@ impl ThreadIsolation_JitPageReference {
         size: usize,
         type_: ThreadIsolation_JitAllocationType,
     ) -> *mut ThreadIsolation_JitAllocation {
+        // The data is untrusted from the pov of CFI, so the checks are security
+        // sensitive.
         let _cmp = CmpGEImpl_usize_usize(addr, (*this).address_);
         rt::check!(_cmp, V8_Fatal, c"addr >= address_");
         let offset = addr.wrapping_sub((*this).address_);
@@ -1079,6 +1105,7 @@ impl ThreadIsolation_JitPageReference {
     }
 
     pub unsafe fn UnregisterAllocation(this: *mut Self, addr: usize) {
+        // TODO(sroettger): check that the memory is not in use (scan shadow stacks).
         let _cmp = CmpEQImpl_usize_i32(
             map_usize_eb65::__Cr_erase_usize_ref_fadcc(&raw mut (*(*this).jit_page_).allocations_, &raw const addr),
             1,
@@ -1232,7 +1259,7 @@ impl ThreadIsolation_JitPageReference {
 }
 
 impl ThreadIsolation {
-    // static
+    /// Register a new JIT region.
     pub unsafe fn RegisterJitPage(mut address: usize, mut size: usize) {
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Adding new executable memory.".as_ptr()));
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*ThreadIsolation_trusted_data_.p()).jit_pages_mutex_));
@@ -1246,6 +1273,7 @@ impl ThreadIsolation {
         );
     }
 
+    /// Unregister a JIT region that is about to be unmpapped.
     pub unsafe fn UnregisterJitPage(address: usize, mut size: usize) {
         // TODO(sroettger): merge the write scopes higher up.
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Removing executable memory.".as_ptr()));
@@ -1255,6 +1283,9 @@ impl ThreadIsolation {
             rt::local!(jit_page, ThreadIsolation_JitPageReference);
             Self::LookupJitPageLocked(jit_page, address, size);
             let _jit_page = rt::guard(jit_page);
+            // We're merging jit pages together, so potentially split them back up
+            // if we're only freeing a subrange.
+
             let mut to_free_end = address.wrapping_add(size);
             let jit_page_end = ThreadIsolation_JitPageReference::Address(jit_page)
                 .wrapping_add(ThreadIsolation_JitPageReference::Size(jit_page));
@@ -1279,6 +1310,7 @@ impl ThreadIsolation {
                     &raw const address,
                 );
             } else {
+                // Otherwise, we need to shrink the region.
                 let mut tail = std::ptr::null_mut::<ThreadIsolation_JitPage>();
                 Self::ConstructNew_JitPage_usize_ref(&raw mut tail, &raw mut size);
                 ThreadIsolation_JitPageReference::Shrink(jit_page, tail);
@@ -1288,8 +1320,11 @@ impl ThreadIsolation {
         Self::Delete_JitPage(to_delete);
     }
 
-    // static
+    /// Make a page executable. Needs to be registered first. Should only be called
+    /// if Enabled() is true.
     pub unsafe fn MakeExecutable(address: usize, size: usize) -> bool {
+        // TODO(sroettger): ensure that this can only happen at prcoess startup.
+
         MemoryProtectionKey::SetPermissionsAndKey(
             AddressRegion::new_usize(address, size),
             page_permissions::kReadWriteExecute,
@@ -1297,7 +1332,9 @@ impl ThreadIsolation {
         )
     }
 
-    // static
+    /// Register a new JIT allocation for tracking and return a writable reference
+    /// to it. All writes should go through the returned WritableJitAllocation
+    /// object since it will perform additional validation required for CFI.
     pub unsafe fn RegisterJitAllocation(
         ret: *mut WritableJitAllocation,
         obj: usize,
@@ -1315,7 +1352,8 @@ impl ThreadIsolation {
         );
     }
 
-    // static
+    /// TODO(sroettger): remove this overwrite and use RegisterJitAllocation
+    /// instead.
     pub unsafe fn RegisterInstructionStreamAllocation(
         ret: *mut WritableJitAllocation,
         addr: usize,
@@ -1331,7 +1369,11 @@ impl ThreadIsolation {
         );
     }
 
-    // static
+    /// Get writable reference to a previously registered allocation. All writes to
+    /// executable memory need to go through one of these Writable* objects since
+    /// this is where we perform CFI validation.
+    /// If enforce_write_api is set, all writes to JIT memory need to go through
+    /// this object.
     pub unsafe fn LookupJitAllocation(
         ret: *mut WritableJitAllocation,
         addr: usize,
@@ -1349,7 +1391,7 @@ impl ThreadIsolation {
         );
     }
 
-    // static
+    /// Register multiple consecutive allocations together.
     pub unsafe fn RegisterJitAllocations(
         mut start: usize,
         sizes: *const vector_ElementOfImplCorpusType,
@@ -1388,7 +1430,6 @@ impl ThreadIsolation {
         }
     }
 
-    // static
     pub unsafe fn UnregisterJitAllocationForTesting(addr: usize, size: usize) {
         {
             rt::temp!(t_1, ThreadIsolation_JitPageReference);
@@ -1397,7 +1438,6 @@ impl ThreadIsolation {
         }
     }
 
-    // static
     pub unsafe fn UnregisterWasmAllocation(addr: usize, size: usize) {
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"UnregisterWasmAllocation".as_ptr()));
         {
@@ -1433,6 +1473,7 @@ impl ThreadIsolation {
             let mut mid = std::ptr::null_mut::<ThreadIsolation_JitPage>();
             Self::ConstructNew_JitPage_usize_ref(&raw mut mid, &raw mut size);
             ThreadIsolation_JitPageReference::Shrink(jit_page, mid);
+            // Defense in depth: the cut should not be in the middle of a code object.
             rt::check!(
                 ThreadIsolation_JitPageReference::EndOfLastAllocation(jit_page)
                     <= ThreadIsolation_JitPageReference::End(jit_page),
@@ -1468,6 +1509,8 @@ impl ThreadIsolation {
                 );
             return;
         }
+        // Make sure there's no overlap. SplitJitPageLocked will do additional checks
+        // that the sizes don't overflow.
         let _cmp = CmpLEImpl_usize_usize(addr1.wrapping_add(size1), addr2);
         rt::check!(_cmp, V8_Fatal, c"addr1 + size1 <= addr2");
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*ThreadIsolation_trusted_data_.p()).jit_pages_mutex_));
@@ -1485,7 +1528,6 @@ impl ThreadIsolation {
         };
     }
 
-    // static
     pub unsafe fn StartOfJitAllocationAt(
         inner_pointer: usize,
         type_: ThreadIsolation_JitAllocationType,
@@ -1500,7 +1542,8 @@ impl ThreadIsolation {
         ThreadIsolation_JitPageReference::StartOfAllocationAt(__Cr_optional_695cf::<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>::__Cr_op_arrow_85e75(page), inner_pointer, type_)
     }
 
-    // static
+    /// Write-protect a given range of memory. Address and size need to be page
+    /// aligned.
     pub unsafe fn WriteProtectMemory(addr: usize, size: usize, page_permissions: PageAllocator_Permission) -> bool {
         if !Self::Enabled() {
             return true;
@@ -1512,7 +1555,8 @@ impl ThreadIsolation {
         )
     }
 
-    // static
+    /// Try to lookup the start of a jit allocation from inside a signal handler,
+    /// returning std::nullopt if a required lock is already held.
     pub unsafe fn TryLookupStartOfJitAllocationAt(
         inner_pointer: usize,
         type_: ThreadIsolation_JitAllocationType,
@@ -1529,7 +1573,6 @@ impl ThreadIsolation {
 }
 
 impl WritableJitAllocation {
-    // static
     pub unsafe fn ForInstructionStream(
         ret: *mut Self,
         istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -1559,7 +1602,8 @@ impl WritableJitAllocation {
 }
 
 impl ThreadIsolation {
-    // static
+    /// A special case of LookupJitAllocation since in Wasm, we sometimes have to
+    /// unlock two allocations (jump tables) together.
     pub unsafe fn LookupJumpTableAllocations(
         ret: *mut WritableJumpTablePair,
         jump_table_address: usize,
@@ -1609,7 +1653,6 @@ impl WritableJumpTablePair {
         (*this).jump_table_pages_ = optional_43c3::__Cr_new_5e35f();
     }
 
-    // static
     pub unsafe fn ForTesting(
         ret: *mut Self,
         jump_table_address: usize,
@@ -1628,28 +1671,28 @@ impl WritableJumpTablePair {
     }
 }
 
-// This scope is a wrapper for APRR/MAP_JIT machinery on MacOS on ARM64
-// ("Apple M1"/Apple Silicon) or Intel PKU (aka. memory protection keys)
-// with respective low-level semantics.
-//
-// The semantics on MacOS on ARM64 is the following:
-// The scope switches permissions between writable and executable for all the
-// pages allocated with RWX permissions. Only current thread is affected.
-// This achieves "real" W^X and it's fast (see pthread_jit_write_protect_np()
-// for details).
-// By default it is assumed that the state is executable.
-// It's also assumed that the process has the "com.apple.security.cs.allow-jit"
-// entitlement.
-//
-// The semantics on Intel with PKU support is the following:
-// When Intel PKU is available, the scope switches the protection key's
-// permission between writable and not writable. The executable permission
-// cannot be retracted with PKU. That is, this "only" achieves write
-// protection, but is similarly thread-local and fast.
-//
-// On other platforms the scope is a no-op and thus it's allowed to be used.
-//
-// The scope is reentrant and thread safe.
+/// This scope is a wrapper for APRR/MAP_JIT machinery on MacOS on ARM64
+/// ("Apple M1"/Apple Silicon) or Intel PKU (aka. memory protection keys)
+/// with respective low-level semantics.
+///
+/// The semantics on MacOS on ARM64 is the following:
+/// The scope switches permissions between writable and executable for all the
+/// pages allocated with RWX permissions. Only current thread is affected.
+/// This achieves "real" W^X and it's fast (see pthread_jit_write_protect_np()
+/// for details).
+/// By default it is assumed that the state is executable.
+/// It's also assumed that the process has the "com.apple.security.cs.allow-jit"
+/// entitlement.
+///
+/// The semantics on Intel with PKU support is the following:
+/// When Intel PKU is available, the scope switches the protection key's
+/// permission between writable and not writable. The executable permission
+/// cannot be retracted with PKU. That is, this "only" achieves write
+/// protection, but is similarly thread-local and fast.
+///
+/// On other platforms the scope is a no-op and thus it's allowed to be used.
+///
+/// The scope is reentrant and thread safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RwxMemoryWriteScope {
@@ -1661,15 +1704,15 @@ impl rt::Destroy for RwxMemoryWriteScope {
     unsafe fn destroy(this: *mut RwxMemoryWriteScope) { RwxMemoryWriteScope::dtor(this) }
 }
 
-// The ThreadIsolation API is used to protect executable memory using per-thread
-// memory permissions and perform validation for any writes into it.
-//
-// It keeps metadata about all JIT regions in write-protected memory and will
-// use it to validate that the writes are safe from a CFI perspective.
-// Its tasks are:
-// * track JIT pages and allocations and check for validity
-// * check for dangling pointers on the shadow stack (not implemented)
-// * validate code writes like code creation, relocation, etc. (not implemented)
+/// The ThreadIsolation API is used to protect executable memory using per-thread
+/// memory permissions and perform validation for any writes into it.
+///
+/// It keeps metadata about all JIT regions in write-protected memory and will
+/// use it to validate that the writes are safe from a CFI perspective.
+/// Its tasks are:
+/// * track JIT pages and allocations and check for validity
+/// * check for dangling pointers on the shadow stack (not implemented)
+/// * validate code writes like code creation, relocation, etc. (not implemented)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIsolation {
@@ -1696,8 +1739,8 @@ impl ThreadIsolation {
     pub unsafe fn initialized() -> bool { (*ThreadIsolation_trusted_data_.p()).initialized_ }
 }
 
-// A std::allocator implementation that wraps the ThreadIsolated allocator.
-// This is needed to create STL containers backed by ThreadIsolated memory.
+/// A std::allocator implementation that wraps the ThreadIsolated allocator.
+/// This is needed to create STL containers backed by ThreadIsolated memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIsolation_StlAllocator<T> {
@@ -1770,15 +1813,15 @@ impl ThreadIsolation_JitAllocation {
     pub unsafe fn Type(self) -> ThreadIsolation_JitAllocationType { self.type_ }
 }
 
-// All accesses to the JitPage go through the JitPageReference class, which
-// will guard it against concurrent access.
+/// All accesses to the JitPage go through the JitPageReference class, which
+/// will guard it against concurrent access.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIsolation_JitPageReference {
     pub page_lock_: LockGuard<Mutex>,
     pub jit_page_: *mut ThreadIsolation_JitPage,
-    // We get the address from the key of the map when we do a JitPage lookup.
-    // We can save some memory by storing it as part of the reference instead.
+    /// We get the address from the key of the map when we do a JitPage lookup.
+    /// We can save some memory by storing it as part of the reference instead.
     pub address_: usize,
 }
 
@@ -1837,8 +1880,8 @@ impl ThreadIsolation {
     pub unsafe fn allocator() -> *mut ThreadIsolatedAllocator { (*ThreadIsolation_trusted_data_.p()).allocator_ }
 }
 
-// The TrustedData needs to be page aligned so that we can protect it using
-// per-thread memory permissions (e.g. pkeys on x64).
+/// The TrustedData needs to be page aligned so that we can protect it using
+/// per-thread memory permissions (e.g. pkeys on x64).
 #[repr(C, align(4096))]
 #[derive(Clone, Copy)]
 pub struct ThreadIsolation_TrustedData {
@@ -1858,19 +1901,19 @@ impl ThreadIsolation_TrustedData {
     }
 }
 
-// A scope class that temporarily makes the JitAllocation writable. All writes
-// to executable memory should go through this object since it adds validation
-// that the writes are safe for CFI.
+/// A scope class that temporarily makes the JitAllocation writable. All writes
+/// to executable memory should go through this object since it adds validation
+/// that the writes are safe for CFI.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WritableJitAllocation {
     pub address_: usize,
-    // TODO(sroettger): we can move the memory write scopes into the Write*
-    // functions in debug builds. This would allow us to ensure that all writes
-    // go through this object.
-    // The scope and page reference are optional in case we're creating a
-    // WritableJitAllocation for off-heap memory. See ForNonExecutableMemory
-    // above.
+    /// TODO(sroettger): we can move the memory write scopes into the Write*
+    /// functions in debug builds. This would allow us to ensure that all writes
+    /// go through this object.
+    /// The scope and page reference are optional in case we're creating a
+    /// WritableJitAllocation for off-heap memory. See ForNonExecutableMemory
+    /// above.
     pub write_scope_: __Cr_optional_695cf<RwxMemoryWriteScope, __optional_move_base_RwxMemoryWriteScope_0>,
     pub page_ref_: __Cr_optional_695cf<ThreadIsolation_JitPageReference, __optional_move_base_JitPageReference_0>,
     pub allocation_: ThreadIsolation_JitAllocation,
@@ -1893,11 +1936,11 @@ pub mod writable_jit_allocation_jit_allocation_source {
     pub const kLookup: i32 = 1;
 }
 
-// Similar to the WritableJitAllocation, all writes to free space should go
-// through this object since it adds validation that the writes are safe for
-// CFI.
-// For convenience, it can also be used for writes to non-executable memory for
-// which it will skip the CFI checks.
+/// Similar to the WritableJitAllocation, all writes to free space should go
+/// through this object since it adds validation that the writes are safe for
+/// CFI.
+/// For convenience, it can also be used for writes to non-executable memory for
+/// which it will skip the CFI checks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WritableFreeSpace {
@@ -1936,9 +1979,9 @@ impl WritableJitPage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WritableJumpTablePair {
-    // The WritableJitAllocation objects need to come before the write scope since
-    // we rely on the destructors to reset the write permissions in the right
-    // order when enforcing the write API in debug mode.
+    /// The WritableJitAllocation objects need to come before the write scope since
+    /// we rely on the destructors to reset the write permissions in the right
+    /// order when enforcing the write API in debug mode.
     pub writable_jump_table_: WritableJitAllocation,
     pub writable_far_jump_table_: WritableJitAllocation,
     pub write_scope_: RwxMemoryWriteScope,
@@ -1960,7 +2003,7 @@ impl WritableJumpTablePair {
     }
 }
 
-// This constructor is only used for testing.
+/// This constructor is only used for testing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WritableJumpTablePair_ForTestingTag {
@@ -1974,9 +2017,9 @@ pub unsafe fn op_eq_pair_const_usize_JitAllocation(
     true
 }
 
-// This class is a no-op version of the RwxMemoryWriteScope class above.
-// It's used as a target type for other scope type definitions when a no-op
-// semantics is required.
+/// This class is a no-op version of the RwxMemoryWriteScope class above.
+/// It's used as a target type for other scope type definitions when a no-op
+/// semantics is required.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NopRwxMemoryWriteScope {
@@ -1988,9 +2031,9 @@ impl NopRwxMemoryWriteScope {
     pub unsafe fn new(comment: *const i8) -> Self { Self { _empty: 0 } }
 }
 
-// Same as the RwxMemoryWriteScope but without inlining the code.
-// This is a workaround for component build issue (crbug/1316800), when
-// a thread_local value can't be properly exported.
+/// Same as the RwxMemoryWriteScope but without inlining the code.
+/// This is a workaround for component build issue (crbug/1316800), when
+/// a thread_local value can't be properly exported.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RwxMemoryWriteScopeForTesting {

@@ -9,10 +9,10 @@
 //
 // From third_party/libc++/src/include/__filesystem/perms.h
 
-// On Windows, these permission bits map to one single readonly flag per
-// file, and the executable bit is always returned as set. When setting
-// permissions, as long as the write bit is set for either owner, group or
-// others, the readonly flag is cleared.
+/// On Windows, these permission bits map to one single readonly flag per
+/// file, and the executable bit is always returned as set. When setting
+/// permissions, as long as the write bit is set for either owner, group or
+/// others, the readonly flag is cleared.
 pub type perms = u32;
 pub mod perms_ {
     pub const none: u32 = 0;

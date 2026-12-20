@@ -15,6 +15,16 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 };
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
 
+// Supports gtest, to conveniently match Status objects and
+// get useful error messages when tests fail.
+// Typically used with EXPECT_THAT, e.g.
+//
+// EXPECT_THAT(status, StatusIs(Error::JSON_PARSER_COLON_EXPECTED, 42));
+//
+// EXPECT_THAT(status, StatusIsOk());
+
+/// Prints a |status|, including its generated error message, error code, and
+/// position. This is used by gtest for pretty printing actual vs. expected.
 pub unsafe fn PrintTo(status: *const Status, os: *mut ostream) {
     {
         rt::temp!(t_1, string);
@@ -164,6 +174,7 @@ impl StatusIsOkMatcher {
     }
 }
 
+/// Matches any status with |status.ok()|.
 pub unsafe fn StatusIsOk(ret: *mut Matcher<Status, Status>) {
     MakeMatcher_Status(
         ret,
@@ -172,6 +183,7 @@ pub unsafe fn StatusIsOk(ret: *mut Matcher<Status, Status>) {
     );
 }
 
+/// Matches any status with |error| and |pos|.
 pub unsafe fn StatusIs(ret: *mut Matcher<Status, Status>, error: Error, pos: usize) {
     MakeMatcher_Status(
         ret,

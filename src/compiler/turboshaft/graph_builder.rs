@@ -244,10 +244,10 @@ impl GraphBuilder {
 pub struct GraphBuilder_BlockData {
     pub block: *mut Block,
     pub final_frame_state: V<EagerFrameState>,
-    // True once this scheduled block has emitted control-flow edges to its
-    // successors. False if the block was unreachable, terminated early (e.g.
-    // via `Unreachable` or `DeadValue`), or ended with a non-branching
-    // terminator (`Return`, `Deoptimize`, `Throw`, `TailCall`).
+    /// True once this scheduled block has emitted control-flow edges to its
+    /// successors. False if the block was unreachable, terminated early (e.g.
+    /// via `Unreachable` or `DeadValue`), or ended with a non-branching
+    /// terminator (`Return`, `Deoptimize`, `Throw`, `TailCall`).
     pub has_emitted_control: bool,
 }
 
@@ -506,6 +506,7 @@ impl GraphBuilder {
                 ZoneVector::<*mut BasicBlock>::end_const(predecessors),
             ) {
                 if BasicBlock::rpo_number(pred) >= BasicBlock::rpo_number(block) {
+                    // Skipping loop backedge.
                     continue;
                 }
                 let pred_data = ZoneVector::<GraphBuilder_BlockData>::op_index(
@@ -1055,6 +1056,11 @@ impl GraphBuilder {
                         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, Node::UseCount(Node::InputAt(node, 0)));
                         rt::check!(_cmp, V8_Fatal, c"2 == node->InputAt(0)->UseCount()");
                         rt::check!(all_equal_Uses_Node_ptr(Node::uses(Node::InputAt(node, 0)), &raw const node), V8_Fatal, c"base::all_equal(node->InputAt(0)->uses(), node)");
+                        // CSA produces the pattern
+                        //   BitcastWordToTagged(Load<RawPtr>(...))
+                        // which is not safe to translate to Turboshaft, because
+                        // LateLoadElimination can potentially merge this with an identical
+                        // untagged load that would be unsound in presence of a GC.
                         rt::check!(op_eq((*load).loaded_rep, MemoryRepresentation::UintPtr()) || op_eq((*load).loaded_rep, if Is64() { MemoryRepresentation::Int64() } else { MemoryRepresentation::Int32() }), V8_Fatal, c"load->loaded_rep == MemoryRepresentation::UintPtr() || load->loaded_rep == (Is64() ? MemoryRepresentation::Int64() : MemoryRepresentation::Int32())");
                         let _cmp = CmpEQImpl_7eb8((*load).result_rep, RegisterRepresentation::WordPtr());
                         rt::check!(_cmp, V8_Fatal, c"load->result_rep == RegisterRepresentation::WordPtr()");
@@ -1422,6 +1428,8 @@ impl GraphBuilder {
                 OpIndex::Invalid()
             }
             IrOpcode::kTrappingStore => {
+                // We don't mark TrappingStores as initializing even when inside regions,
+                // since we don't store-store eliminate them because they have a raw base.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_d095e(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, Self::Map(this, Node::InputAt(node, 0)), OptionalOpIndex::new_OpIndex(Self::Map(this, Node::InputAt(node, 1))), Self::Map(this, Node::InputAt(node, 2)), LoadOp_Kind::Trapping(), MemoryRepresentation::FromMachineRepresentation(*OpParameter::<MachineRepresentation, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(Node::op(node))), kNoWriteBarrier, 0, 0, false, kTrustedPointerNullTag);
                 OpIndex::Invalid()
             }
@@ -1531,10 +1539,16 @@ impl GraphBuilder {
                 OpIndex::Invalid()
             }
             IrOpcode::kTrapIf => {
+                // For wasm the dominating_frame_state is invalid and will not be used.
+                // For traps inlined into JS the dominating_frame_state is valid and is
+                // needed for the trap.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_TrapIf_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_51e75(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::Map(this, Node::InputAt(node, 0))), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>(*dominating_frame_state), TrapIdOf(op));
                 OpIndex::Invalid()
             }
             IrOpcode::kTrapUnless => {
+                // For wasm the dominating_frame_state is invalid and will not be used.
+                // For traps inlined into JS the dominating_frame_state is valid and is
+                // needed for the trap.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_TrapIfNot_ConstOrV_Word32_u32_OptionalV_EagerFrameState_T_76830(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::Map(this, Node::InputAt(node, 0))), OptionalV::<EagerFrameState>::new_T::<EagerFrameState>(*dominating_frame_state), TrapIdOf(op));
                 OpIndex::Invalid()
             }
@@ -1561,6 +1575,11 @@ impl GraphBuilder {
                 OpIndex::Invalid()
             }
             IrOpcode::kDeadValue => {
+                // Typically, DeadValue nodes have Unreachable as their input. In this
+                // case, we would not get here because Unreachable already terminated the
+                // block and we stopped generating additional operations.
+                // If we find a DeadValue without an Unreachable input, we just generate
+                // one here and stop.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_Unreachable_7caeb(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base);
                 OpIndex::Invalid()
             }
@@ -1582,6 +1601,7 @@ impl GraphBuilder {
                 let allocation = AllocationTypeOf(Node::op(node));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::FinishInitialization::<HeapObject>(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, &mut AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_Allocate_HeapObject_ConstOrV_Word64_usize_AllocationType_Allocation_80e77(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::Map(this, Node::InputAt(node, 0))), allocation, kTaggedAligned)).base
             }
+            // TODO(nicohartmann@): We might not see AllocateRaw here anymore.
             IrOpcode::kAllocateRaw => {
                 let size = Node::InputAt(node, 0);
                 let params = AllocateParametersOf(Node::op(node));
@@ -1615,6 +1635,8 @@ impl GraphBuilder {
                 let object = Self::Map(this, Node::InputAt(node, 0));
                 let mut value = Self::Map(this, Node::InputAt(node, 1));
                 let access = FieldAccessOf(Node::op(node));
+                // External pointer must never be stored by optimized code.
+                // SandboxedPointers are not currently stored by optimized code.
                 if (*access).is_bounded_size_access {
                     value = AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_WordPtrShiftLeft_ConstOrV_Word64_usize_ConstOrV_Word32_u32_f511b(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(value), ConstOrV_Word32_u32::new(kBoundedSizeShift as u32)).base;
                 }
@@ -1798,6 +1820,11 @@ impl GraphBuilder {
             IrOpcode::kRestLength => AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_RestLength_i32_f6398(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, FormalParameterCountOf(Node::op(node))).base,
             IrOpcode::kNewArgumentsElements => {
                 let p = NewArgumentsElementsParametersOf(Node::op(node));
+                // EffectControlLinearizer used to use `node->op()->properties()` to
+                // construct the builtin call descriptor for this operation. However, this
+                // always seemed to be `kEliminatable` so the Turboshaft
+                // BuiltinCallDescriptor's for those builtins have this
+                // property hard-coded.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_NewArgumentsElements_V_Smi_CreateArgumentsType_i32_252ce(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V::<Smi>::new_OpIndex(Self::Map(this, Node::InputAt(node, 0))), (*p).arguments_type(), (*p).formal_parameter_count()).base
             }
             IrOpcode::kLoadTypedElement => AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_LoadTypedElement_OpIndex_V_Object_V_Word64_V_Word64_ExternalArra_e4f7c(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, Self::Map(this, Node::InputAt(node, 0)), V::<Object>::new_OpIndex(Self::Map(this, Node::InputAt(node, 1))), V::<WordWithBits<64>>::new_OpIndex(Self::Map(this, Node::InputAt(node, 2))), V::<WordWithBits<64>>::new_OpIndex(Self::Map(this, Node::InputAt(node, 3))), ExternalArrayTypeOf(Node::op(node))),
@@ -1961,6 +1988,12 @@ impl GraphBuilder {
                             bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_6605d(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_a2c3e(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(result_state), ConstOrV_Word32_u32::new(FastApiCallOp::kFailureValue)), branch_hint::kFalse), &raw mut state) as i32;
                             bound
                         } != 0 {
+                            // We need to generate a fallback (both fast and slow call) in case
+                            // the generated code might fail, in case e.g. a Smi was passed where
+                            // a JSObject was expected and an error must be thrown.
+                            // None of this usually holds true for Wasm functions with
+                            // primitive types only, so we avoid generating an extra branch here.
+
                             let fallback_result = V::<Object>::Cast_T::<UntaggedUnion<Any, None_>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_Call_AnyOrNone_V_CallTarget_OptionalV_LazyFrameState_Vector_co_70be1(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(slow_call_callee), OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state), base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(slow_call_arguments).to_Vector_const_OpIndex_OpIndex(), TSCallDescriptor::Create(FastApiCallParameters::descriptor(params), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true), StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false), Assembler_ee4f::graph_zone(Self::Asm(this)), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything()));
                             GraphBuilder_Process_Lambda::call(&raw const convert_fallback_return, result, (*(*parameters).c_signature()).GetInt64Representation(), return_type.GetType(), fallback_result);
                         }
@@ -2037,7 +2070,10 @@ impl GraphBuilder {
                 AssertParametersOf(Node::op(node));
                 OpIndex::Invalid()
             }
-            IrOpcode::kBitcastTaggedToWordForTagAndSmiBits => AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_BitcastTaggedToWordPtrForTagAndSmiBits_V_Object_65bfe(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(Self::Map(this, Node::InputAt(node, 0)))).base,
+            IrOpcode::kBitcastTaggedToWordForTagAndSmiBits => {
+                // Currently this is only used by the CSA pipeline.
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_BitcastTaggedToWordPtrForTagAndSmiBits_V_Object_65bfe(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(Self::Map(this, Node::InputAt(node, 0)))).base
+            }
             IrOpcode::kBitcastWordToTaggedSigned => AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_BitcastWordPtrToSmi_V_Word64_fa5ae(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V::<WordWithBits<64>>::new_OpIndex(Self::Map(this, Node::InputAt(node, 0)))).base,
             IrOpcode::kWord32AtomicLoad | IrOpcode::kWord64AtomicLoad => {
                 let mut base = Self::Map(this, Node::InputAt(node, 0));
@@ -2391,6 +2427,9 @@ impl GraphBuilder {
                 let frame_state = Self::Map_135::<LazyFrameState>(this, Node::InputAt(node, 1));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_JSStackCheck_V_Context_OptionalV_LazyFrameState_Kind_c55f4(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, context, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state), kind);
                 if NodeProperties::IsExceptionalCall(node, std::ptr::null_mut::<*mut Node>()) {
+                    // JSStackCheck in Turbofan have control projections (even though they
+                    // can't throw, but I think that this is just to have uniform handling
+                    // with other JS nodes).
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_Goto_Block_ptr_40b5f(&raw mut (*Self::Asm(this)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, Self::Map_BasicBlock_ptr(this, BasicBlock::SuccessorAt(block, 0)));
                 }
                 OpIndex::Invalid()
@@ -2446,6 +2485,7 @@ impl GraphBuilder_Process_Lambda {
                 return;
             }
             c_type_info_type::kBool => {
+                // Check that the return value is actually a boolean.
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_12ff>>);
@@ -2657,6 +2697,8 @@ impl GraphBuilder_Process_Lambda {
                                     bound
                                 } != 0
                             {
+                                // Truncation from BigInt to int64 and uint64 is the
+                                // same.
                                 VariableReducer::<EmitProjectionReducer<ValueNumberingReducer_ed69>>::turboshaft_SetVariable_Variable_OpIndex_dd901(&raw mut (*GraphBuilder::Asm((*this).this_)).base_ExplicitTruncationReducer_14fc.base.base.base, value, AssemblerOpInterface::<ReducerBase<GraphEmitter_12ff>>::turboshaft_TruncateJSPrimitiveToUntagged_V_JSPrimitive_UntaggedKind_InputAssumptions_be1d3(&raw mut (*GraphBuilder::Asm((*this).this_)).base_ExplicitTruncationReducer_14fc.base.base.base.base.base.base.base.base, V::<JSPrimitive>::new_T::<BigInt>(V::<BigInt>::Cast_T::<Object>(result)), truncate_js_primitive_to_untagged_op_untagged_kind::kInt64, truncate_js_primitive_to_untagged_op_input_assumptions::kBigInt).base);
                             } else if iteration == 1
                                 && {

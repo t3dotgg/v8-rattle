@@ -115,7 +115,7 @@ pub struct BytecodeGraphBuilder {
     pub local_isolate_: *mut LocalIsolate,
     pub local_zone_: *mut Zone,
     pub jsgraph_: *mut JSGraph,
-    // The native context for which we optimize.
+    /// The native context for which we optimize.
     pub native_context_: NativeContextRef,
     pub shared_info_: SharedFunctionInfoRef,
     pub bytecode_array_: BytecodeArrayRef,
@@ -132,40 +132,40 @@ pub struct BytecodeGraphBuilder {
     pub osr_: bool,
     pub currently_peeled_loop_offset_: i32,
     pub skip_first_stack_and_tierup_check_: bool,
-    // Merge environments are snapshots of the environment at points where the
-    // control flow merges. This models a forward data flow propagation of all
-    // values from all predecessors of the merge in question. They are indexed by
-    // the bytecode offset
+    /// Merge environments are snapshots of the environment at points where the
+    /// control flow merges. This models a forward data flow propagation of all
+    /// values from all predecessors of the merge in question. They are indexed by
+    /// the bytecode offset
     pub merge_environments_: ZoneMap_i32_Environment_ptr,
-    // Generator merge environments are snapshots of the current resume
-    // environment, tracing back through loop headers to the resume switch of a
-    // generator. They allow us to model a single resume jump as several switch
-    // statements across loop headers, keeping those loop headers reducible,
-    // without having to merge the "executing" environments of the generator into
-    // the "resuming" ones. They are indexed by the suspend id of the resume.
+    /// Generator merge environments are snapshots of the current resume
+    /// environment, tracing back through loop headers to the resume switch of a
+    /// generator. They allow us to model a single resume jump as several switch
+    /// statements across loop headers, keeping those loop headers reducible,
+    /// without having to merge the "executing" environments of the generator into
+    /// the "resuming" ones. They are indexed by the suspend id of the resume.
     pub generator_merge_environments_: ZoneMap_i32_Environment_ptr,
     pub cached_parameters_: ZoneVector<*mut Node>,
-    // Exception handlers currently entered by the iteration.
+    /// Exception handlers currently entered by the iteration.
     pub exception_handlers_: ZoneStack<BytecodeGraphBuilder_ExceptionHandler>,
     pub current_exception_handler_: u32,
-    // Temporary storage for building node input lists.
+    /// Temporary storage for building node input lists.
     pub input_buffer_size_: i32,
     pub input_buffer_: *mut *mut Node,
     pub code_kind_: CodeKind,
     pub feedback_vector_node_: *mut Node,
     pub native_context_node_: *mut Node,
-    // Optimization to only create checkpoints when the current position in the
-    // control-flow is not effect-dominated by another checkpoint already. All
-    // operations that do not have observable side-effects can be re-evaluated.
+    /// Optimization to only create checkpoints when the current position in the
+    /// control-flow is not effect-dominated by another checkpoint already. All
+    /// operations that do not have observable side-effects can be re-evaluated.
     pub needs_eager_checkpoint_: bool,
-    // Nodes representing values in the activation record.
+    /// Nodes representing values in the activation record.
     pub function_closure_: SetOncePointer<Node, *mut Node>,
-    // Control nodes that exit the function body.
+    /// Control nodes that exit the function body.
     pub exit_controls_: ZoneVector<*mut Node>,
     pub state_values_cache_: StateValuesCache,
-    // The node origins table, to store bytecode origins.
+    /// The node origins table, to store bytecode origins.
     pub node_origins_: *mut NodeOriginTable,
-    // The source position table, to be populated.
+    /// The source position table, to be populated.
     pub source_positions_: *mut SourcePositionTable,
     pub start_position_: SourcePosition,
     pub tick_counter_: *mut TickCounter,
@@ -201,7 +201,7 @@ impl BytecodeGraphBuilder {
     #[inline]
     pub unsafe fn environment(this: *mut Self) -> *mut BytecodeGraphBuilder_Environment { (*this).environment_ }
 
-    // Node creation helpers
+    /// Node creation helpers
     #[inline]
     pub unsafe fn NewNode(this: *mut Self, op: *const Operator, incomplete: bool) -> *mut Node {
         Self::MakeNode(this, op, 0, std::ptr::null::<*mut Node>(), incomplete)
@@ -210,7 +210,7 @@ impl BytecodeGraphBuilder {
     #[inline]
     pub unsafe fn NewNode_Operator_ptr_Node_ptr_131(this: *mut Self, op: *const Operator, n0: *mut Node) -> *mut Node {
         let mut buffer: [*mut Node; 1] = [n0];
-        Self::MakeNode(this, op, size_of::<[i8; 1]>() as i32, &raw mut buffer as *const *mut Node, false)
+        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
@@ -221,7 +221,7 @@ impl BytecodeGraphBuilder {
         nodes: TNode<T>,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 2] = [n0, nodes.to_Node_ptr()];
-        Self::MakeNode(this, op, size_of::<[i8; 2]>() as i32, &raw mut buffer as *const *mut Node, false)
+        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
@@ -233,7 +233,7 @@ impl BytecodeGraphBuilder {
         nodes_4: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 3] = [n0, nodes.to_Node_ptr(), nodes_4];
-        Self::MakeNode(this, op, size_of::<[i8; 3]>() as i32, &raw mut buffer as *const *mut Node, false)
+        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
@@ -247,7 +247,7 @@ impl BytecodeGraphBuilder {
         nodes_6: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 5] = [n0, nodes, nodes_4, nodes_5, nodes_6];
-        Self::MakeNode(this, op, size_of::<[i8; 5]>() as i32, &raw mut buffer as *const *mut Node, false)
+        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
@@ -260,7 +260,7 @@ impl BytecodeGraphBuilder {
         nodes_5: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 4] = [n0, nodes, nodes_4, nodes_5];
-        Self::MakeNode(this, op, size_of::<[i8; 4]>() as i32, &raw mut buffer as *const *mut Node, false)
+        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
@@ -272,7 +272,7 @@ impl BytecodeGraphBuilder {
         nodes_4: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 3] = [n0, nodes, nodes_4];
-        Self::MakeNode(this, op, size_of::<[i8; 3]>() as i32, &raw mut buffer as *const *mut Node, false)
+        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
     }
 
     #[inline]
@@ -283,10 +283,10 @@ impl BytecodeGraphBuilder {
         nodes: *mut Node,
     ) -> *mut Node {
         let mut buffer: [*mut Node; 2] = [n0, nodes];
-        Self::MakeNode(this, op, size_of::<[i8; 2]>() as i32, &raw mut buffer as *const *mut Node, false)
+        Self::MakeNode(this, op, rt::len(&raw const buffer) as i32, &raw mut buffer as *const *mut Node, false)
     }
 
-    // Helpers to create new control nodes.
+    /// Helpers to create new control nodes.
     #[inline]
     pub unsafe fn NewIfTrue(this: *mut Self) -> *mut Node {
         Self::NewNode(this, CommonOperatorBuilder::IfTrue(Self::common(this)), false)
@@ -335,8 +335,8 @@ impl BytecodeGraphBuilder {
         )
     }
 
-    // In the common case, frame states are conceptually "after" a given
-    // operation and at the current bytecode offset.
+    /// In the common case, frame states are conceptually "after" a given
+    /// operation and at the current bytecode offset.
     #[inline]
     pub unsafe fn PrepareFrameState(this: *mut Self, node: *mut Node, combine: OutputFrameStateCombine) {
         if !OperatorProperties::HasFrameStateInput(Node::op(node)) {
@@ -352,11 +352,11 @@ impl BytecodeGraphBuilder {
         );
     }
 
-    // For function-entry stack checks, they're conceptually "before" the first
-    // bytecode and at a special marker bytecode offset.
-    // In the case of FE stack checks, the current bytecode is also the first
-    // bytecode, so we use a special marker bytecode offset to signify a virtual
-    // bytecode before the first physical bytecode.
+    /// For function-entry stack checks, they're conceptually "before" the first
+    /// bytecode and at a special marker bytecode offset.
+    /// In the case of FE stack checks, the current bytecode is also the first
+    /// bytecode, so we use a special marker bytecode offset to signify a virtual
+    /// bytecode before the first physical bytecode.
     #[inline]
     pub unsafe fn PrepareFrameStateForFunctionEntryStackCheck(this: *mut Self, node: *mut Node) {
         Self::PrepareFrameState_BytecodeOffset(
@@ -368,15 +368,15 @@ impl BytecodeGraphBuilder {
         );
     }
 
-    // For OSR-entry stack checks, they're conceptually "before" the first
-    // bytecode of the current loop. We implement this in a similar manner to
-    // function-entry (FE) stack checks above, i.e. we deopt at the predecessor
-    // of the current bytecode.
-    // In the case of OSR-entry stack checks, a physical predecessor bytecode
-    // exists: the JumpLoop bytecode. We attach to JumpLoop by using
-    // `bytecode_analysis().osr_bailout_id()` instead of current_offset (the
-    // former points at JumpLoop, the latter at the loop header, i.e. the target
-    // of JumpLoop).
+    /// For OSR-entry stack checks, they're conceptually "before" the first
+    /// bytecode of the current loop. We implement this in a similar manner to
+    /// function-entry (FE) stack checks above, i.e. we deopt at the predecessor
+    /// of the current bytecode.
+    /// In the case of OSR-entry stack checks, a physical predecessor bytecode
+    /// exists: the JumpLoop bytecode. We attach to JumpLoop by using
+    /// `bytecode_analysis().osr_bailout_id()` instead of current_offset (the
+    /// former points at JumpLoop, the latter at the loop header, i.e. the target
+    /// of JumpLoop).
     #[inline]
     pub unsafe fn PrepareFrameStateForOSREntryStackCheck(this: *mut Self, node: *mut Node) {
         let offset = BytecodeAnalysis::osr_bailout_id(Self::bytecode_analysis(this)).ToInt();
@@ -392,8 +392,11 @@ impl BytecodeGraphBuilder {
 
 pub type BytecodeGraphBuilder_NamedStoreMode = i32;
 pub mod bytecode_graph_builder_named_store_mode {
+    /// Check the prototype chain before storing.
     pub const kSet: i32 = 0;
+    /// Define value to the receiver without checking the prototype chain.
     pub const kDefineOwn: i32 = 1;
+    /// Like kDefineOwn, but inside an object literal
     pub const kDefineOwnInLiteral: i32 = 2;
 }
 
@@ -408,21 +411,25 @@ impl BytecodeGraphBuilder {
         Self::BuildCall_Node_ptr_ptr(this, receiver_mode, args.begin(), args.size(), source);
     }
 
-    // Growth increment for the temporary buffer used to construct input lists to
-    // new nodes.
+    /// Growth increment for the temporary buffer used to construct input lists to
+    /// new nodes.
     pub const kInputBufferSizeIncrement: i32 = 64;
 }
 
-// An abstract representation for an exception handler that is being
-// entered and exited while the graph builder is iterating over the
-// underlying bytecode. The exception handlers within the bytecode are
-// well scoped, hence will form a stack during iteration.
+/// An abstract representation for an exception handler that is being
+/// entered and exited while the graph builder is iterating over the
+/// underlying bytecode. The exception handlers within the bytecode are
+/// well scoped, hence will form a stack during iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeGraphBuilder_ExceptionHandler {
+    /// Start offset of the handled area in the bytecode.
     pub start_offset_: i32,
+    /// End offset of the handled area in the bytecode.
     pub end_offset_: i32,
+    /// Handler entry offset within the bytecode.
     pub handler_offset_: i32,
+    /// Index of register holding handler context.
     pub context_register_: i32,
 }
 
@@ -695,9 +702,9 @@ impl BytecodeGraphBuilder {
     pub const kCompareOperationHintIndex: i32 = 1;
 }
 
-// The abstract execution environment simulates the content of the interpreter
-// register file. The environment performs SSA-renaming of all tracked nodes at
-// split and merge points in the control flow.
+/// The abstract execution environment simulates the content of the interpreter
+/// register file. The environment performs SSA-renaming of all tracked nodes at
+/// split and merge points in the control flow.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeGraphBuilder_Environment {
@@ -714,9 +721,9 @@ pub struct BytecodeGraphBuilder_Environment {
     pub accumulator_base_: i32,
 }
 
-// Specifies whether environment binding methods should attach frame state
-// inputs to nodes representing the value being bound. This is done because
-// the {OutputFrameStateCombine} is closely related to the binding method.
+/// Specifies whether environment binding methods should attach frame state
+/// inputs to nodes representing the value being bound. This is done because
+/// the {OutputFrameStateCombine} is closely related to the binding method.
 pub type BytecodeGraphBuilder_Environment_FrameStateAttachmentMode = u32;
 impl BytecodeGraphBuilder_Environment {
     pub const kAttachFrameState: BytecodeGraphBuilder_Environment_FrameStateAttachmentMode = 0;
@@ -728,7 +735,7 @@ impl BytecodeGraphBuilder_Environment {
     #[inline]
     pub unsafe fn register_count(this: *const Self) -> i32 { (*this).register_count_ }
 
-    // Effect dependency tracked by this environment.
+    /// Effect dependency tracked by this environment.
     #[inline]
     pub unsafe fn GetEffectDependency(this: *mut Self) -> *mut Node { (*this).effect_dependency_ }
 
@@ -737,7 +744,7 @@ impl BytecodeGraphBuilder_Environment {
         (*this).effect_dependency_ = dependency;
     }
 
-    // Control dependency tracked by this environment.
+    /// Control dependency tracked by this environment.
     #[inline]
     pub unsafe fn GetControlDependency(this: *const Self) -> *mut Node { (*this).control_dependency_ }
 
@@ -779,7 +786,7 @@ impl BytecodeGraphBuilder_Environment {
     pub unsafe fn accumulator_base(this: *const Self) -> i32 { (*this).accumulator_base_ }
 }
 
-// A helper for creating a temporary sub-environment for simple branches.
+/// A helper for creating a temporary sub-environment for simple branches.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeGraphBuilder_SubEnvironment {
@@ -808,9 +815,9 @@ impl BytecodeGraphBuilder_SubEnvironment {
 }
 
 impl BytecodeGraphBuilder_Environment {
-    // Issues:
-    // - Scopes - intimately tied to AST. Need to eval what is needed.
-    // - Need to resolve closure parameter treatment.
+    /// Issues:
+    /// - Scopes - intimately tied to AST. Need to eval what is needed.
+    /// - Need to resolve closure parameter treatment.
     pub unsafe fn ctor_BytecodeGraphBuilder_ptr(
         this: *mut Self,
         builder: *mut BytecodeGraphBuilder,
@@ -827,6 +834,14 @@ impl BytecodeGraphBuilder_Environment {
         (*this).values_ = ZoneVector::<*mut Node>::new(BytecodeGraphBuilder::local_zone(builder));
         (*this).parameters_state_values_ = std::ptr::null_mut::<Node>();
         (*this).generator_state_ = std::ptr::null_mut::<Node>();
+        // The layout of values_ is:
+        //
+        // [receiver] [parameters] [registers] [accumulator]
+        //
+        // parameter[0] is the receiver (this), parameters 1..N are the
+        // parameters supplied to the method (arg0..argN-1). The accumulator
+        // is stored separately.
+
         // Parameters including the receiver
         for i in 0..parameter_count {
             let debug_name: *const i8 = if i == 0 { c"%this".as_ptr() } else { std::ptr::null::<i8>() };
@@ -1083,6 +1098,7 @@ impl BytecodeGraphBuilder_Environment {
             }
             i = i.wrapping_add(1);
         }
+        // The accumulator should not be live on entry.
         if !(*this).generator_state_.is_null() {
             (*this).generator_state_ =
                 BytecodeGraphBuilder::NewPhi(Self::builder(this), 1, (*this).generator_state_, control);
@@ -1113,7 +1129,7 @@ impl BytecodeGraphBuilder_Environment {
         );
         let size = ZoneVector::<*mut Node>::size(Self::values(this)) as i32;
         for i in 0..size {
-            let mut idx = i;
+            let mut idx = i; // Indexing scheme follows {StandardFrame}, adapt accordingly.
             if i >= Self::register_base(this) {
                 idx = idx.wrapping_add(UnoptimizedFrameConstants::kExtraSlotCount);
             }
@@ -1173,6 +1189,10 @@ impl BytecodeGraphBuilder_Environment {
             loop_exit,
         );
         Self::UpdateEffectDependency(this, effect_rename);
+        // TODO(jarin) We should also rename context here. However, unconditional
+        // renaming confuses global object and native context specialization.
+        // We should only rename if the context is assigned in the loop.
+
         // Rename the environment values if they were assigned in the loop and are
         // live after exiting the loop.
         let mut i: i32 = 0;
@@ -1250,6 +1270,8 @@ impl BytecodeGraphBuilder_Environment {
         )
     }
 
+    /// Preserve a checkpoint of the environment for the IR graph. Any
+    /// further mutation of the environment will not affect checkpoints.
     pub unsafe fn Checkpoint(
         this: *mut Self,
         bailout_id: BytecodeOffset,
@@ -1468,6 +1490,7 @@ impl BytecodeGraphBuilder {
         (*this).observe_node_info_ = *observe_node_info;
     }
 
+    /// Get or create the node that represents the outer function closure.
     pub unsafe fn GetFunctionClosure(this: *mut Self) -> *mut Node {
         if !(*this).function_closure_.internal_is_set_const_c61d0() {
             let index = Linkage::kJSCallClosureParamIndex;
@@ -1477,7 +1500,11 @@ impl BytecodeGraphBuilder {
         (*this).function_closure_.get()
     }
 
+    /// Get or create the node for this parameter index. If such a node is
+    /// already cached, it is returned directly and the {debug_name_hint} is
+    /// ignored.
     pub unsafe fn GetParameter(this: *mut Self, parameter_index: i32, debug_name_hint: *const i8) -> *mut Node {
+        // We use negative indices for some parameters.
         let index = parameter_index.wrapping_sub(ParameterInfo::kMinIndex) as usize;
         if ZoneVector::<*mut Node>::size(&raw const (*this).cached_parameters_) <= index {
             ZoneVector::<*mut Node>::resize_T(
@@ -1497,6 +1524,12 @@ impl BytecodeGraphBuilder {
         *ZoneVector::<*mut Node>::op_index(&raw mut (*this).cached_parameters_, index)
     }
 
+    /// The node representing the current feedback vector is generated once prior
+    /// to visiting bytecodes, and is later passed as input to other nodes that
+    /// may need it.
+    /// TODO(jgruber): Remove feedback_vector() and rename feedback_vector_node()
+    /// to feedback_vector() once all uses of the direct heap object reference
+    /// have been replaced with a Node* reference.
     pub unsafe fn CreateFeedbackVectorNode(this: *mut Self) {
         (*this).feedback_vector_node_ = JSGraph::ConstantNoHole_ObjectRef(
             Self::jsgraph(this),
@@ -1515,6 +1548,7 @@ impl BytecodeGraphBuilder {
         )
     }
 
+    /// Same as above for the feedback vector node.
     pub unsafe fn CreateNativeContextNode(this: *mut Self) {
         (*this).native_context_node_ = JSGraph::ConstantNoHole_ObjectRef(
             Self::jsgraph(this),
@@ -1523,6 +1557,7 @@ impl BytecodeGraphBuilder {
         );
     }
 
+    /// Builder for loading a native context field.
     pub unsafe fn BuildLoadNativeContextField(this: *mut Self, index: i32) -> *mut Node {
         let result = Self::NewNode(
             this,
@@ -1533,6 +1568,8 @@ impl BytecodeGraphBuilder {
         result
     }
 
+    /// Helper function for creating a feedback source containing type feedback
+    /// vector and a feedback slot.
     pub unsafe fn CreateFeedbackSource(this: *mut Self, slot_id: i32) -> FeedbackSource {
         Self::CreateFeedbackSource_FeedbackSlot(this, FeedbackVector::ToSlot(slot_id as isize))
     }
@@ -1550,6 +1587,7 @@ impl BytecodeGraphBuilder {
         )
     }
 
+    /// Creates a graph by visiting bytecodes.
     pub unsafe fn CreateGraph(this: *mut Self) {
         let _pos_scope = rt::scoped(SourcePositionTable_Scope::new((*this).source_positions_, (*this).start_position_));
         if !(*this).node_origins_.is_null() {
@@ -1578,6 +1616,7 @@ impl BytecodeGraphBuilder {
         Self::CreateFeedbackVectorNode(this);
         Self::CreateNativeContextNode(this);
         Self::VisitBytecodes(this);
+        // Finish the basic structure of the graph.
         let input_count = ZoneVector::<*mut Node>::size(&raw const (*this).exit_controls_) as i32;
         let inputs = ZoneVector::<*mut Node>::front(&raw mut (*this).exit_controls_);
         let end = TFGraph::NewNode_i32(
@@ -1593,6 +1632,9 @@ impl BytecodeGraphBuilder {
         }
     }
 
+    /// Prepare information for eager deoptimization. This information is carried
+    /// by dedicated {Checkpoint} nodes that are wired into the effect chain.
+    /// Conceptually this frame state is "before" a given operation.
     pub unsafe fn PrepareEagerCheckpoint(this: *mut Self) {
         if Self::needs_eager_checkpoint(this) {
             // Create an explicit checkpoint node for before the operation. This only
@@ -1614,6 +1656,10 @@ impl BytecodeGraphBuilder {
         }
     }
 
+    /// Prepare information for lazy deoptimization. This information is attached
+    /// to the given node and the output value produced by the node is combined.
+    ///
+    /// The low-level chokepoint - use the variants below instead.
     pub unsafe fn PrepareFrameState_BytecodeOffset(
         this: *mut Self,
         node: *mut Node,
@@ -1622,12 +1668,16 @@ impl BytecodeGraphBuilder {
         liveness: *const BytecodeLivenessState,
     ) {
         if OperatorProperties::HasFrameStateInput(Node::op(node)) {
+            // Add the frame state for after the operation. The node in question has
+            // already been created and had a {Dead} frame state input up until now.
             let frame_state_after =
                 BytecodeGraphBuilder_Environment::Checkpoint(Self::environment(this), bailout_id, combine, liveness);
             NodeProperties::ReplaceFrameStateInput(node, frame_state_after);
         }
     }
 
+    /// Advance {bytecode_iterator} to the given offset. If possible, also advance
+    /// {source_position_iterator} while updating the source position table.
     pub unsafe fn AdvanceIteratorsTo(this: *mut Self, bytecode_offset: i32) {
         while BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)) != bytecode_offset {
             let current_offset = BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this));
@@ -1637,12 +1687,12 @@ impl BytecodeGraphBuilder {
     }
 }
 
-// Stores the state of the SourcePosition iterator, and the index to the
-// current exception handlers stack. We need, during the OSR graph generation,
-// to backup the states of these iterators at the LoopHeader offset of each
-// outer loop which contains the OSR loop. The iterators are then restored when
-// peeling the loops, so that both exception handling and synchronisation with
-// the source position can be achieved.
+/// Stores the state of the SourcePosition iterator, and the index to the
+/// current exception handlers stack. We need, during the OSR graph generation,
+/// to backup the states of these iterators at the LoopHeader offset of each
+/// outer loop which contains the OSR loop. The iterators are then restored when
+/// peeling the loops, so that both exception handling and synchronisation with
+/// the source position can be achieved.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeGraphBuilder_OsrIteratorState {
@@ -1790,6 +1840,8 @@ impl BytecodeGraphBuilder {
         }
     }
 
+    /// Helpers for building the implicit FunctionEntry and IterationBody
+    /// StackChecks.
     pub unsafe fn BuildFunctionEntryStackCheck(this: *mut Self) {
         if !Self::skip_first_stack_check(this) {
             let node = Self::NewNode(
@@ -1826,9 +1878,9 @@ impl BytecodeGraphBuilder {
         Self::PrepareFrameStateForOSREntryStackCheck(this, node);
     }
 
-    // We will iterate through the OSR loop, then its parent, and so on
-    // until we have reached the outmost loop containing the OSR loop. We do
-    // not generate nodes for anything before the outermost loop.
+    /// We will iterate through the OSR loop, then its parent, and so on
+    /// until we have reached the outmost loop containing the OSR loop. We do
+    /// not generate nodes for anything before the outermost loop.
     pub unsafe fn AdvanceToOsrEntryAndPeelLoops(this: *mut Self) {
         BytecodeGraphBuilder_Environment::FillWithOsrValues(Self::environment(this));
         // The entry stack check has to happen *before* initialising the OSR prelude;
@@ -1851,6 +1903,19 @@ impl BytecodeGraphBuilder {
             osr_entry,
         );
         rt::check!(_cmp, V8_Fatal, c"bytecode_iterator().current_offset() == osr_entry");
+        // Suppose we have n nested loops, loop_0 being the outermost one, and
+        // loop_n being the OSR loop. We start iterating the bytecode at the header
+        // of loop_n (the OSR loop), and then we peel the part of the body of
+        // loop_{n-1} following the end of loop_n. We then rewind the iterator to
+        // the header of loop_{n-1}, and so on until we have partly peeled loop 0.
+        // The full loop_0 body will be generating with the rest of the function,
+        // outside the OSR generation.
+
+        // To do so, if we are visiting a loop, we continue to visit what's left
+        // of its parent, and then when reaching the parent's JumpLoop, we do not
+        // create any jump for that but rewind the bytecode iterator to visit the
+        // parent loop entirely, and so on.
+
         let mut current_parent_offset =
             LoopInfo::parent_offset(BytecodeAnalysis::GetLoopInfoFor(Self::bytecode_analysis(this), osr_entry));
         while current_parent_offset != -1 {
@@ -3223,6 +3288,7 @@ impl BytecodeGraphBuilder {
         Self::BuildLdaLookupSlot(this, typeof_mode::kInside);
     }
 
+    /// Helper function to create a context extension check.
     pub unsafe fn CheckContextExtensionAtDepth(
         this: *mut Self,
         mut slow_environment: *mut BytecodeGraphBuilder_Environment,
@@ -3273,9 +3339,12 @@ impl BytecodeGraphBuilder {
             }
         }
         Self::NewIfTrue(this);
+        // Do nothing on if there is no extension, eventually falling through to
+        // the fast path.
         slow_environment
     }
 
+    /// Helper function that tries to get the current scope info.
     pub unsafe fn TryGetScopeInfo(this: *mut Self) -> OptionalRef<ScopeInfoRef> {
         let context = BytecodeGraphBuilder_Environment::Context(Self::environment(this));
         match Node::opcode(context) {
@@ -3297,6 +3366,7 @@ impl BytecodeGraphBuilder {
         }
     }
 
+    /// Check the context chain for extensions, for lookup fast paths.
     pub unsafe fn CheckContextExtensions(this: *mut Self, depth: u32) -> *mut BytecodeGraphBuilder_Environment {
         let maybe_scope_info = Self::TryGetScopeInfo(this);
         if !maybe_scope_info.has_value() {
@@ -3324,9 +3394,13 @@ impl BytecodeGraphBuilder {
                 scope_info = ScopeInfoRef::OuterScopeInfo(&raw const scope_info, Self::broker(this));
             }
         }
+        // There should have been at least one slow path generated, otherwise we
+        // could have already skipped the lookup in the bytecode. The only exception
+        // is if we replaced all the dynamic checks with code dependencies.
         slow_environment
     }
 
+    /// Slow path taken when we cannot figure out the current scope info.
     pub unsafe fn CheckContextExtensionsSlowPath(this: *mut Self, depth: u32) -> *mut BytecodeGraphBuilder_Environment {
         // Output environment where the context has an extension
         let mut slow_environment: *mut BytecodeGraphBuilder_Environment =
@@ -3359,7 +3433,11 @@ impl BytecodeGraphBuilder {
                 ),
             );
             Self::mark_as_needing_eager_checkpoint(this, true);
+            // Do nothing on if there is no extension, eventually falling through to
+            // the fast path.
         }
+        // There should have been at least one slow path generated, otherwise we could
+        // have already skipped the lookup in the bytecode.
         slow_environment
     }
 
@@ -4964,7 +5042,7 @@ impl BytecodeGraphBuilder {
         );
     }
 
-    // Helper function to create for-in mode from the recorded type feedback.
+    /// Helper function to create for-in mode from the recorded type feedback.
     pub unsafe fn GetForInMode(this: *mut Self, slot: FeedbackSlot) -> ForInMode {
         rt::local!(source, FeedbackSource);
         FeedbackSource::ctor(source, Self::feedback_vector(this), slot);
@@ -4979,6 +5057,9 @@ impl BytecodeGraphBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Helper function to compute call frequency from the recorded type
+    /// feedback. Returns unknown if invocation count is unknown. Returns 0 if
+    /// feedback is insufficient.
     pub unsafe fn ComputeCallFrequency(this: *const Self, source: FeedbackSource) -> CallFrequency {
         if (*this).invocation_frequency_.IsUnknown() {
             return CallFrequency::new();
@@ -4990,12 +5071,15 @@ impl BytecodeGraphBuilder {
             CallFeedback::frequency(ProcessedFeedback::AsCall(feedback))
         };
         if feedback_frequency == 0.0 {
+            // Prevent multiplying zero and infinity.
             CallFrequency::new_f32(0.0)
         } else {
             CallFrequency::new_f32(feedback_frequency * (*this).invocation_frequency_.value())
         }
     }
 
+    /// Helper function to extract the speculation mode from the recorded type
+    /// feedback. Returns kDisallowSpeculation if feedback is insufficient.
     pub unsafe fn GetSpeculationMode(this: *const Self, source: FeedbackSource) -> SpeculationMode {
         let feedback = JSHeapBroker::GetFeedbackForCall(Self::broker(this), &raw const source);
         if (*feedback).IsInsufficient() {
@@ -5005,6 +5089,8 @@ impl BytecodeGraphBuilder {
         }
     }
 
+    /// Helper function to determine the call feedback relation from the recorded
+    /// type feedback. Returns kUnrelated if feedback is insufficient.
     pub unsafe fn ComputeCallFeedbackRelation(this: *const Self, source: FeedbackSource) -> CallFeedbackRelation {
         let feedback = JSHeapBroker::GetFeedbackForCall(Self::broker(this), &raw const source);
         if (*feedback).IsInsufficient() {
@@ -5744,6 +5830,7 @@ impl BytecodeGraphBuilder {
                 );
             }
             test_type_of_flags_literal_flag::kOther => {
+                // Should never be emitted.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -5968,6 +6055,7 @@ impl BytecodeGraphBuilder {
         );
     }
 
+    /// Helper for building a return (from an actual return or a suspend).
     pub unsafe fn BuildReturn(this: *mut Self, liveness: *const BytecodeLivenessState) {
         Self::BuildLoopExitsForFunctionExit(this, liveness);
         let pop_node = JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr();
@@ -6204,6 +6292,7 @@ impl BytecodeGraphBuilder {
             BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
         );
         let first_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
+        // We assume we are storing a range starting from index 0.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, first_reg.index());
         rt::check!(_cmp, V8_Fatal, c"0 == first_reg.index()");
         let register_count = BytecodeArrayIterator::GetRegisterCountOperand(Self::bytecode_iterator(this), 2) as i32;
@@ -6381,6 +6470,7 @@ impl BytecodeGraphBuilder {
             BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 0),
         );
         let first_reg = BytecodeArrayIterator::GetRegisterOperand(Self::bytecode_iterator(this), 1);
+        // We assume we are restoring registers starting from index 0.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, first_reg.index());
         rt::check!(_cmp, V8_Fatal, c"0 == first_reg.index()");
         let liveness = BytecodeAnalysis::GetOutLivenessFor(
@@ -6424,11 +6514,20 @@ impl BytecodeGraphBuilder {
         );
     }
 
-    pub unsafe fn VisitWide(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn VisitWide(this: *mut Self) {
+        // Consumed by the BytecodeArrayIterator.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
-    pub unsafe fn VisitExtraWide(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn VisitExtraWide(this: *mut Self) {
+        // Consumed by the BytecodeArrayIterator.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
-    pub unsafe fn VisitIllegal(this: *mut Self) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn VisitIllegal(this: *mut Self) {
+        // Not emitted in valid bytecode.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     pub unsafe fn SwitchToMergeEnvironment(this: *mut Self, current_offset: i32) {
         let it =
@@ -6493,6 +6592,10 @@ impl BytecodeGraphBuilder {
             // for those resumes.
             if generate_suspend_switch {
                 Self::BuildSwitchOnGeneratorState(this, LoopInfo::resume_jump_targets(loop_info), true);
+                // TODO(leszeks): At this point we know we are executing rather than
+                // resuming, so we should be able to prune off the phis in the environment
+                // related to the resume path.
+
                 // Set the generator state to a known constant.
                 BytecodeGraphBuilder_Environment::BindGeneratorState(
                     Self::environment(this),
@@ -6504,6 +6607,7 @@ impl BytecodeGraphBuilder {
         }
     }
 
+    /// Simulates control flow by forward-propagating environments.
     pub unsafe fn MergeIntoSuccessorEnvironment(this: *mut Self, target_offset: i32) {
         if BytecodeAnalysis::IsLoopHeader(Self::bytecode_analysis(this), target_offset)
             && BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this)) > target_offset
@@ -6533,11 +6637,14 @@ impl BytecodeGraphBuilder {
         Self::set_environment(this, std::ptr::null_mut::<BytecodeGraphBuilder_Environment>());
     }
 
+    /// Simulates control flow that exits the function body.
     pub unsafe fn MergeControlToLeaveFunction(this: *mut Self, exit: *mut Node) {
         ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).exit_controls_, &raw const exit);
         Self::set_environment(this, std::ptr::null_mut::<BytecodeGraphBuilder_Environment>());
     }
 
+    /// Builds loop exit nodes for every exited loop between the current bytecode
+    /// offset and {target_offset}.
     pub unsafe fn BuildLoopExitsForBranch(this: *mut Self, target_offset: i32) {
         let origin_offset = BytecodeArrayIterator::current_offset(Self::bytecode_iterator(this));
         // Only build loop exits for forward edges.
@@ -6581,6 +6688,7 @@ impl BytecodeGraphBuilder {
         Self::BuildLoopExitsUntilLoop(this, -1, liveness);
     }
 
+    /// Control flow plumbing.
     pub unsafe fn BuildJump(this: *mut Self) {
         Self::MergeIntoSuccessorEnvironment(
             this,
@@ -6755,6 +6863,9 @@ impl BytecodeGraphBuilder {
         Self::BuildJumpIf(this, condition);
     }
 
+    /// Optional early lowering to the simplified operator level.  Note that
+    /// the result has already been wired into the environment just like
+    /// any other invocation of {NewNode} would do.
     pub unsafe fn TryBuildSimplifiedTypeOf(
         this: *mut Self,
         op: *const Operator,
@@ -7015,6 +7126,7 @@ impl BytecodeGraphBuilder {
         result
     }
 
+    /// Applies the given early reduction onto the current environment.
     pub unsafe fn ApplyEarlyReduction(this: *mut Self, reduction: JSTypeHintLowering_LoweringResult) {
         if JSTypeHintLowering_LoweringResult::IsExit(&raw const reduction) {
             let deoptimize = JSTypeHintLowering_LoweringResult::control(&raw const reduction);
@@ -7061,6 +7173,10 @@ impl BytecodeGraphBuilder {
                 Self::environment(this),
                 JSTypeHintLowering_LoweringResult::control(&raw const reduction),
             );
+        } else {
+            // At the moment, we assume side-effect free reduction. To support
+            // side-effects, we would have to invalidate the eager checkpoint,
+            // so that deoptimization does not repeat the side effect.
         }
     }
 
@@ -7073,6 +7189,7 @@ impl BytecodeGraphBuilder {
         (*this).input_buffer_
     }
 
+    /// Simulates entry and exit of exception handlers.
     pub unsafe fn ExitThenEnterExceptionHandlers(this: *mut Self, current_offset: i32) {
         rt::local!(table, HandlerTable);
         HandlerTable::ctor_usize(
@@ -7087,6 +7204,7 @@ impl BytecodeGraphBuilder {
                 (*stack_ExceptionHandler_4c0c::__Cr_top_ce181::<32>(&raw mut (*this).exception_handlers_.base))
                     .end_offset_;
             if current_offset < current_end {
+                // Still covered by range.
                 break;
             }
             stack_ExceptionHandler_4c0c::__Cr_pop_ab3a7::<32>(&raw mut (*this).exception_handlers_.base);
@@ -7096,6 +7214,7 @@ impl BytecodeGraphBuilder {
         while (*this).current_exception_handler_ < num_entries {
             let next_start = HandlerTable::GetRangeStart(table, (*this).current_exception_handler_);
             if current_offset < next_start {
+                // Not yet covered by range.
                 break;
             }
             let next_end = HandlerTable::GetRangeEnd(table, (*this).current_exception_handler_);
@@ -7114,6 +7233,8 @@ impl BytecodeGraphBuilder {
         }
     }
 
+    /// The main node creation chokepoint. Adds context, frame state, effect,
+    /// and control dependencies depending on the operator.
     pub unsafe fn MakeNode(
         this: *mut Self,
         op: *const Operator,
@@ -7121,6 +7242,7 @@ impl BytecodeGraphBuilder {
         value_inputs: *const *mut Node,
         incomplete: bool,
     ) -> *mut Node {
+        // Parameter nodes must be created through GetParameter.
         let has_context = OperatorProperties::HasContextInput(op);
         let has_frame_state = OperatorProperties::HasFrameStateInput(op);
         let has_control = Operator::ControlInputCount(op) == 1;
@@ -7234,6 +7356,7 @@ impl BytecodeGraphBuilder {
         result
     }
 
+    /// Creates a new Phi node having {count} input values.
     pub unsafe fn NewPhi(this: *mut Self, count: i32, input: *mut Node, control: *mut Node) -> *mut Node {
         let phi_op = CommonOperatorBuilder::Phi(Self::common(this), machine_representation::kTagged, count);
         let buffer = Self::EnsureInputBufferSize(this, count.wrapping_add(1));
@@ -7250,6 +7373,7 @@ impl BytecodeGraphBuilder {
         TFGraph::NewNode_i32(Self::graph(this), phi_op, count.wrapping_add(1), buffer, true)
     }
 
+    /// Helpers for merging control, effect or value dependencies.
     pub unsafe fn MergeControl(this: *mut Self, mut control: *mut Node, other: *mut Node) -> *mut Node {
         let inputs = Operator::ControlInputCount(Node::op(control)).wrapping_add(1);
         if Node::opcode(control) == IrOpcode::kLoop {
@@ -7274,7 +7398,7 @@ impl BytecodeGraphBuilder {
             control = TFGraph::NewNode_i32(
                 Self::graph(this),
                 op,
-                size_of::<[i8; 2]>() as i32,
+                rt::len(&raw const merge_inputs) as i32,
                 &raw mut merge_inputs as *const *mut Node,
                 true,
             );
@@ -7318,6 +7442,8 @@ impl BytecodeGraphBuilder {
         value
     }
 
+    /// Update the current position of {SourcePositionTable} and
+    /// {NodeOriginTable} to that bytecode at {offset}, if any.
     pub unsafe fn UpdateSourceAndBytecodePosition(this: *mut Self, offset: i32) {
         if !(*this).node_origins_.is_null() {
             NodeOriginTable::SetCurrentBytecodePosition((*this).node_origins_, offset);
@@ -7338,6 +7464,8 @@ impl BytecodeGraphBuilder {
     }
 }
 
+/// Note: {invocation_frequency} is taken by reference to work around a GCC bug
+/// on AIX (v8:8193).
 pub unsafe fn BuildGraphFromBytecode(
     broker: *mut JSHeapBroker,
     local_zone: *mut Zone,
@@ -7382,6 +7510,9 @@ pub unsafe fn BuildGraphFromBytecode(
 pub type BytecodeGraphBuilderFlag = u8;
 pub mod bytecode_graph_builder_flag {
     pub const kSkipFirstStackAndTierupCheck: u8 = 1 << 0;
+    /// TODO(neis): Remove liveness flag here when concurrent inlining is always
+    /// on, because then the serializer will be the only place where we perform
+    /// bytecode analysis.
     pub const kAnalyzeEnvironmentLiveness: u8 = 1 << 1;
     pub const kBailoutOnUninitialized: u8 = 1 << 2;
 }

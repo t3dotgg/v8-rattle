@@ -101,21 +101,30 @@ impl HashWithSeed {
     }
 }
 
-// AbslHashValue() for hashing bool values
-//
-// We use SFINAE to ensure that this overload only accepts bool, not types that
-// are convertible to bool.
+// -----------------------------------------------------------------------------
+// AbslHashValue for Basic Types
+// -----------------------------------------------------------------------------
+
+// Note: Default `AbslHashValue` implementations live in `hash_internal`. This
+// allows us to block lexical scope lookup when doing an unqualified call to
+// `AbslHashValue` below. User-defined implementations of `AbslHashValue` can
+// only be found via ADL.
+
+/// AbslHashValue() for hashing bool values
+///
+/// We use SFINAE to ensure that this overload only accepts bool, not types that
+/// are convertible to bool.
 pub unsafe fn AbslHashValue_MixingHashState_bool(hash_state: MixingHashState, value: bool) -> MixingHashState {
     // We use ~size_t{} instead of 1 so that all bits are different between
     // true/false instead of only 1.
     HashStateBase_MixingHashState::combine_usize(hash_state, &if value { !0 } else { 0 })
 }
 
-// AbslHashValue for hashing std::vector
-//
-// Do not use this for vector<bool> on platforms that have a working
-// implementation of std::hash. It does not have a .data(), and a fallback for
-// std::hash<> is most likely faster.
+/// AbslHashValue for hashing std::vector
+///
+/// Do not use this for vector<bool> on platforms that have a working
+/// implementation of std::hash. It does not have a .data(), and a fallback for
+/// std::hash<> is most likely faster.
 pub unsafe fn AbslHashValue_MixingHashState_u8_allocator_u8(
     hash_state: MixingHashState,
     vector: *const vector_JsType,
@@ -123,7 +132,7 @@ pub unsafe fn AbslHashValue_MixingHashState_u8_allocator_u8(
     MixingHashState::combine_contiguous(hash_state, vector_JsType::data_const(vector), vector_JsType::size(vector))
 }
 
-// AbslHashValue for hashing std::optional
+/// AbslHashValue for hashing std::optional
 pub unsafe fn AbslHashValue_MixingHashState_usize(
     mut hash_state: MixingHashState,
     opt: *const __Cr_optional_15d95<usize>,
@@ -141,8 +150,8 @@ pub unsafe fn AbslHashValue_MixingHashState_usize(
 }
 
 impl HashSelect_HashValueProbe<FastTypeIdType> {
-    // The std::conditional_t<false, H, T> test is to enable SFINAE by making T
-    // be a dependent type.
+    /// The std::conditional_t<false, H, T> test is to enable SFINAE by making T
+    /// be a dependent type.
     #[inline]
     pub unsafe fn Invoke_MixingHashState_FastTypeIdType(
         state: MixingHashState,
@@ -265,16 +274,22 @@ impl MixingHashState {
         Self::hash_with_seed_string_view_0(value, Self::Seed())
     }
 
-    // For performance reasons in non-opt mode, we specialize this for
-    // integral types.
-    // Otherwise we would be instantiating and calling dozens of functions for
-    // something that is just one multiplication and a couple xor's.
-    // The result should be the same as running the whole algorithm, but faster.
+    /// For performance reasons in non-opt mode, we specialize this for
+    /// integral types.
+    /// Otherwise we would be instantiating and calling dozens of functions for
+    /// something that is just one multiplication and a couple xor's.
+    /// The result should be the same as running the whole algorithm, but faster.
     #[inline]
-    pub unsafe fn hash_with_seed_u8_0(value: u8, seed: usize) -> usize { CombineRawImpl(seed, value as usize) }
+    pub unsafe fn hash_with_seed_u8_0(value: u8, seed: usize) -> usize {
+        // Special case for `bool`, which `make_unsigned` does not support.
+        CombineRawImpl(seed, value as usize)
+    }
 
     #[inline]
-    pub unsafe fn hash_with_seed_u16_0(value: u16, seed: usize) -> usize { CombineRawImpl(seed, value as usize) }
+    pub unsafe fn hash_with_seed_u16_0(value: u16, seed: usize) -> usize {
+        // Special case for `bool`, which `make_unsigned` does not support.
+        CombineRawImpl(seed, value as usize)
+    }
 
     #[inline]
     pub unsafe fn hash_with_seed_FastTypeIdType_0(value: FastTypeIdType, seed: usize) -> usize {
@@ -378,6 +393,21 @@ impl HashImpl<SnapshotScopeId> {
 }
 
 impl HashStateBase_MixingHashState {
+    /// Combines an arbitrary number of values into a hash state, returning the
+    /// updated state.
+    ///
+    /// Each of the value types `T` must be separately hashable by the Abseil
+    /// hashing framework.
+    ///
+    /// NOTE:
+    ///
+    ///   state = H::combine(std::move(state), value1, value2, value3);
+    ///
+    /// is guaranteed to produce the same hash expansion as:
+    ///
+    ///   state = H::combine(std::move(state), value1);
+    ///   state = H::combine(std::move(state), value2);
+    ///   state = H::combine(std::move(state), value3);
     pub unsafe fn combine_FastTypeIdType(state: MixingHashState, value: FastTypeIdType) -> MixingHashState {
         Self::combine(HashSelect_HashValueProbe::<FastTypeIdType>::Invoke_MixingHashState_FastTypeIdType(state, value))
     }

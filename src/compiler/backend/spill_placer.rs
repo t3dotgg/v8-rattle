@@ -30,6 +30,9 @@ impl SpillPlacer {
         }
     }
 
+    /// Adds the given TopLevelLiveRange to the SpillPlacer's state. Will
+    /// eventually commit spill moves for that range. However, those steps may
+    /// happen during a later call to Add or during the destructor.
     pub unsafe fn Add(this: *mut Self, range: *mut TopLevelLiveRange) {
         TopLevelLiveRange::FilterSpillMoves(range, Self::data(this));
         let code = RegisterAllocationData::code((*this).data_);
@@ -72,6 +75,7 @@ impl SpillPlacer {
                         // Can't do late spilling if the first spill is within the
                         // definition block.
                         TopLevelLiveRange::CommitSpillMoves(range, Self::data(this));
+                        // Verify that we never added any data for this range to the table.
                         return;
                     }
                     let end = (*interval).end();
@@ -108,6 +112,7 @@ impl SpillPlacer {
                         // Can't do late spilling if the first spill is within the
                         // definition block.
                         TopLevelLiveRange::CommitSpillMoves(range, Self::data(this));
+                        // Verify that we never added any data for this range to the table.
                         return;
                     }
                     Self::SetSpillRequired(this, block, TopLevelLiveRange::vreg(range), top_start_block_number);
@@ -127,7 +132,7 @@ impl SpillPlacer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpillPlacer_Entry {
-    // Storage for the states of up to 64 live ranges.
+    /// Storage for the states of up to 64 live ranges.
     pub first_bit_: usize,
     pub second_bit_: usize,
     pub third_bit_: usize,
@@ -136,6 +141,8 @@ pub struct SpillPlacer_Entry {
 impl SpillPlacer_Entry {
     #[inline]
     pub unsafe fn new() -> Self { Self { first_bit_: 0, second_bit_: 0, third_bit_: 0 } }
+
+    // Functions operating on single values (during setup):
 
     #[inline]
     pub unsafe fn SetSpillRequiredSingleValue(this: *mut Self, value_index: i32) {
@@ -148,6 +155,8 @@ impl SpillPlacer_Entry {
         let bit: usize = 1usize.wrapping_shl(value_index as u32);
         Self::SetDefinition(this, bit);
     }
+
+    // Functions operating on all values simultaneously, as bitfields:
 
     #[inline]
     pub unsafe fn SpillRequired(this: *const Self) -> usize { Self::GetValuesInState::<1>(this) }
@@ -220,6 +229,9 @@ impl SpillPlacer_Entry {
 }
 
 impl SpillPlacer {
+    /// While initializing data for a range, returns the index within each Entry
+    /// where data about that range should be stored. May cause data about previous
+    /// ranges to be committed to make room if the table is full.
     pub unsafe fn GetOrCreateIndexForLatestVreg(this: *mut Self, vreg: i32) -> i32 {
         // If this vreg isn't yet the last one in the list, then add it.
         if !Self::IsLatestVreg(this, vreg) {
@@ -252,6 +264,8 @@ impl SpillPlacer {
         (*this).assigned_indices_.wrapping_sub(1)
     }
 
+    /// Processes all of the ranges which have been added and inserts spill moves
+    /// for them to the instruction sequence.
     pub unsafe fn CommitSpills(this: *mut Self) {
         Self::FirstBackwardPass(this);
         Self::ForwardPass(this);
@@ -269,6 +283,8 @@ impl SpillPlacer {
         (*this).last_block_ = RpoNumber::Invalid();
     }
 
+    /// Updates the iteration bounds first_block_ and last_block_ so that they
+    /// include the new value.
     pub unsafe fn ExpandBoundsToInclude(this: *mut Self, block: RpoNumber) {
         if !(*this).first_block_.IsValid() {
             (*this).first_block_ = block;
@@ -316,6 +332,9 @@ impl SpillPlacer {
         Self::ExpandBoundsToInclude(this, block);
     }
 
+    /// The first backward pass is responsible for marking blocks which do not
+    /// themselves need the value to be on the stack, but which do have successors
+    /// requiring the value to be on the stack.
     pub unsafe fn FirstBackwardPass(this: *mut Self) {
         let code = RegisterAllocationData::code(Self::data(this));
         let mut i = (*this).last_block_.ToInt();
@@ -362,6 +381,8 @@ impl SpillPlacer {
         }
     }
 
+    /// The forward pass is responsible for selecting merge points that should
+    /// require the value to be on the stack.
     pub unsafe fn ForwardPass(this: *mut Self) {
         let code = RegisterAllocationData::code(Self::data(this));
         let mut i = (*this).first_block_.ToInt();
@@ -429,6 +450,9 @@ impl SpillPlacer {
         }
     }
 
+    /// The second backward pass is responsible for propagating the spill
+    /// requirements to the earliest block where all successors can agree a spill
+    /// is required. It also emits the actual spill instructions.
     pub unsafe fn SecondBackwardPass(this: *mut Self) {
         let code = RegisterAllocationData::code(Self::data(this));
         let mut i = (*this).last_block_.ToInt();
@@ -545,77 +569,77 @@ impl SpillPlacer {
     }
 }
 
-// SpillPlacer is an implementation of an algorithm to find optimal spill
-// insertion positions, where optimal is defined as:
-//
-// 1. Spills needed by deferred code don't affect non-deferred code.
-// 2. No control-flow path spills the same value more than once in non-deferred
-//    blocks.
-// 3. Where possible based on #2, control-flow paths through non-deferred code
-//    that don't need the value to be on the stack don't execute any spills.
-// 4. The fewest number of spill instructions is written to meet these rules.
-// 5. Spill instructions are placed as early as possible.
-//
-// These rules are an attempt to make code paths that don't need to spill faster
-// while not increasing code size too much.
-//
-// Considering just one value at a time for now, the steps are:
-//
-// 1. If the value is defined in a deferred block, or needs its value to be on
-//    the stack during the definition block, emit a move right after the
-//    definition and exit.
-// 2. Build an array representing the state at each block, where the state can
-//    be any of the following:
-//    - unmarked (default/initial state)
-//    - definition
-//    - spill required
-//    - spill required in non-deferred successor
-//    - spill required in deferred successor
-// 3. Mark the block containing the definition.
-// 4. Mark as "spill required" all blocks that contain any part of a spilled
-//    LiveRange, or any use that requires the value to be on the stack.
-// 5. Walk the block list backward, setting the "spill required in successor"
-//    values where appropriate. If both deferred and non-deferred successors
-//    require a spill, then the result should be "spill required in non-deferred
-//    successor".
-// 6. Walk the block list forward, updating marked blocks to "spill required" if
-//    all of their predecessors agree that a spill is required. Furthermore, if
-//    a block is marked as "spill required in non-deferred successor" and any
-//    non-deferred predecessor is marked as "spill required", then the current
-//    block is updated to "spill required". We must mark these merge points as
-//    "spill required" to obey rule #2 above: if we didn't, then there would
-//    exist a control-flow path through two different spilled regions.
-// 7. Walk the block list backward again, updating blocks to "spill required" if
-//    all of their successors agree that a spill is required, or if the current
-//    block is deferred and any of its successors require spills. If only some
-//    successors of a non-deferred block require spills, then insert spill moves
-//    at the beginning of those successors. If we manage to smear the "spill
-//    required" value all the way to the definition block, then insert a spill
-//    move at the definition instead. (Spilling at the definition implies that
-//    we didn't emit any other spill moves.)
-//
-// Loop back-edges can be safely ignored in every step. Anything that the loop
-// header needs on-stack will be spilled either in the loop header itself or
-// sometime before entering the loop, so its back-edge predecessors don't need
-// to contain any data about the loop header.
-//
-// The operations described in those steps are simple Boolean logic, so we can
-// easily process a batch of values at the same time as an optimization.
+/// SpillPlacer is an implementation of an algorithm to find optimal spill
+/// insertion positions, where optimal is defined as:
+///
+/// 1. Spills needed by deferred code don't affect non-deferred code.
+/// 2. No control-flow path spills the same value more than once in non-deferred
+///    blocks.
+/// 3. Where possible based on #2, control-flow paths through non-deferred code
+///    that don't need the value to be on the stack don't execute any spills.
+/// 4. The fewest number of spill instructions is written to meet these rules.
+/// 5. Spill instructions are placed as early as possible.
+///
+/// These rules are an attempt to make code paths that don't need to spill faster
+/// while not increasing code size too much.
+///
+/// Considering just one value at a time for now, the steps are:
+///
+/// 1. If the value is defined in a deferred block, or needs its value to be on
+///    the stack during the definition block, emit a move right after the
+///    definition and exit.
+/// 2. Build an array representing the state at each block, where the state can
+///    be any of the following:
+///    - unmarked (default/initial state)
+///    - definition
+///    - spill required
+///    - spill required in non-deferred successor
+///    - spill required in deferred successor
+/// 3. Mark the block containing the definition.
+/// 4. Mark as "spill required" all blocks that contain any part of a spilled
+///    LiveRange, or any use that requires the value to be on the stack.
+/// 5. Walk the block list backward, setting the "spill required in successor"
+///    values where appropriate. If both deferred and non-deferred successors
+///    require a spill, then the result should be "spill required in non-deferred
+///    successor".
+/// 6. Walk the block list forward, updating marked blocks to "spill required" if
+///    all of their predecessors agree that a spill is required. Furthermore, if
+///    a block is marked as "spill required in non-deferred successor" and any
+///    non-deferred predecessor is marked as "spill required", then the current
+///    block is updated to "spill required". We must mark these merge points as
+///    "spill required" to obey rule #2 above: if we didn't, then there would
+///    exist a control-flow path through two different spilled regions.
+/// 7. Walk the block list backward again, updating blocks to "spill required" if
+///    all of their successors agree that a spill is required, or if the current
+///    block is deferred and any of its successors require spills. If only some
+///    successors of a non-deferred block require spills, then insert spill moves
+///    at the beginning of those successors. If we manage to smear the "spill
+///    required" value all the way to the definition block, then insert a spill
+///    move at the definition instead. (Spilling at the definition implies that
+///    we didn't emit any other spill moves.)
+///
+/// Loop back-edges can be safely ignored in every step. Anything that the loop
+/// header needs on-stack will be spilled either in the loop header itself or
+/// sometime before entering the loop, so its back-edge predecessors don't need
+/// to contain any data about the loop header.
+///
+/// The operations described in those steps are simple Boolean logic, so we can
+/// easily process a batch of values at the same time as an optimization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpillPlacer {
-    // Objects provided to the constructor, which all outlive this SpillPlacer.
+    /// Objects provided to the constructor, which all outlive this SpillPlacer.
     pub data_: *mut RegisterAllocationData,
     pub zone_: *mut Zone,
-    // An array of one Entry per block, where blocks are in reverse post-order.
+    /// An array of one Entry per block, where blocks are in reverse post-order.
     pub entries_: *mut SpillPlacer_Entry,
-    // An array representing which TopLevelLiveRange is in each bit.
+    /// An array representing which TopLevelLiveRange is in each bit.
     pub vreg_numbers_: *mut i32,
-    // The number of vreg_numbers_ that have been assigned.
+    /// The number of vreg_numbers_ that have been assigned.
     pub assigned_indices_: i32,
-    // The first and last block that have any definitions or uses in the current
-    // batch of values. In large functions, tracking these bounds can help prevent
-    // additional work.
+    /// The first and last block that have any definitions or uses in the current
+    /// batch of values. In large functions, tracking these bounds can help prevent
+    /// additional work.
     pub first_block_: RpoNumber,
     pub last_block_: RpoNumber,
 }

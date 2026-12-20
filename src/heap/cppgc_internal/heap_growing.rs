@@ -19,12 +19,12 @@ use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::stats_collector::{StatsCollector, StatsCollector_AllocationObserver};
 use crate::src::heap::cppgc_internal::task_handle::{SingleThreadedHandle, SingleThreadedHandle_NonEmptyTag};
 
-// Minimum ratio between limit for incremental GC and limit for atomic GC
-// (to guarantee that limits are not to close to each other).
+/// Minimum ratio between limit for incremental GC and limit for atomic GC
+/// (to guarantee that limits are not to close to each other).
 pub const kMaximumLimitRatioForIncrementalGC: f64 = 0.9;
 
-// Minimum ratio between limit for incremental GC and limit for atomic GC
-// (to guarantee that limit is not too close to current allocated size).
+/// Minimum ratio between limit for incremental GC and limit for atomic GC
+/// (to guarantee that limit is not too close to current allocated size).
 pub const kMinimumLimitRatioForIncrementalGC: f64 = 0.5;
 
 #[repr(C)]
@@ -43,9 +43,11 @@ pub struct HeapGrowing_HeapGrowingImpl {
     pub base: StatsCollector_AllocationObserver,
     pub collector_: *mut GarbageCollector,
     pub stats_collector_: *mut StatsCollector,
-    // Allow 1 MB heap by default;
+    /// Allow 1 MB heap by default;
     pub initial_heap_size_: usize,
+    /// See ConfigureLimit().
     pub limit_for_atomic_gc_: usize,
+    /// See ConfigureLimit().
     pub limit_for_incremental_gc_: usize,
     pub gc_task_handle_: SingleThreadedHandle,
     pub disabled_for_testing_: bool,
@@ -77,7 +79,7 @@ pub static HeapGrowing_HeapGrowingImpl_VTABLE: rt::Const<(rt::VTable<HeapGrowing
     },));
 
 impl HeapGrowing_HeapGrowingImpl {
-    // Only trigger GC on growing.
+    /// Only trigger GC on growing.
     #[inline]
     pub unsafe fn AllocatedObjectSizeDecreased(this: *mut Self, p1: usize) {}
 
@@ -219,11 +221,11 @@ impl HeapGrowing {
     }
 }
 
-// Growing strategy that invokes garbage collection using GarbageCollector based
-// on allocation statistics provided by StatsCollector and ResourceConstraints.
-//
-// Implements a fixed-ratio growing strategy with an initial heap size that the
-// GC can ignore to avoid excessive GCs for smaller heaps.
+/// Growing strategy that invokes garbage collection using GarbageCollector based
+/// on allocation statistics provided by StatsCollector and ResourceConstraints.
+///
+/// Implements a fixed-ratio growing strategy with an initial heap size that the
+/// GC can ignore to avoid excessive GCs for smaller heaps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapGrowing {
@@ -236,10 +238,10 @@ impl rt::Destroy for HeapGrowing {
 }
 
 impl HeapGrowing {
-    // Constant growing factor for growing the heap limit.
+    /// Constant growing factor for growing the heap limit.
     pub const kGrowingFactor: f64 = 1.5;
 
-    // For smaller heaps, allow allocating at least LAB in each regular space
-    // before triggering GC again.
+    /// For smaller heaps, allow allocating at least LAB in each regular space
+    /// before triggering GC again.
     pub const kMinLimitIncrease: usize = kPageSize * RawHeap::kNumberOfRegularSpaces;
 }

@@ -171,7 +171,11 @@ impl Generate {
 
     pub unsafe fn CallNamedInterceptorSetter(masm: *mut MacroAssembler) { Self::CallApiAccessorImpl(masm, true, true); }
 
+    /// TODO(cbruni): Try reusing code between builtin versions to avoid binary
+    /// overhead.
     pub unsafe fn Call_ReceiverIsNullOrUndefined_Baseline_Compact(state: *mut CodeAssemblerState) {
+        // TODO(cbruni): Try reusing code between builtin versions to avoid binary
+        // overhead.
         rt::local!(assembler, Call_ReceiverIsNullOrUndefined_Baseline_CompactAssembler);
         Call_ReceiverIsNullOrUndefined_Baseline_CompactAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -206,6 +210,8 @@ impl Call_ReceiverIsNullOrUndefined_Baseline_CompactAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CallOrConstructBuiltinsAssembler::ctor(this as *mut CallOrConstructBuiltinsAssembler, state);
+        // TODO(cbruni): Try reusing code between builtin versions to avoid binary
+        // overhead.
     }
 
     pub unsafe fn GenerateCall_ReceiverIsNullOrUndefined_Baseline_CompactImpl(this: *mut Self) {
@@ -1339,6 +1345,8 @@ impl CallOrConstructBuiltinsAssembler {
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, if_done);
+        // Tail call to the appropriate builtin (depending on whether we have
+        // a {new_target} passed).
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_done);
         {
             rt::local!(if_not_double, CodeAssemblerLabel);
@@ -1356,7 +1364,7 @@ impl CallOrConstructBuiltinsAssembler {
             );
             let _if_double = rt::guard(if_double);
             let args_count =
-                CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, JSParameterCount(0));
+                CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, JSParameterCount(0)); // args already on the stack
             let length = TypedCodeAssemblerVariable::<Uint32T>::value(var_length);
             {
                 rt::local!(normalize_done, CodeAssemblerLabel);
@@ -1458,9 +1466,9 @@ impl CallOrConstructBuiltinsAssembler {
         }
     }
 
-    // Takes a FixedArray of doubles and creates a new FixedArray with those doubles
-    // boxed as HeapNumbers, then tail calls CallVarargs/ConstructVarargs depending
-    // on whether {new_target} was passed.
+    /// Takes a FixedArray of doubles and creates a new FixedArray with those doubles
+    /// boxed as HeapNumbers, then tail calls CallVarargs/ConstructVarargs depending
+    /// on whether {new_target} was passed.
     pub unsafe fn CallOrConstructDoubleVarargs(
         this: *mut Self,
         target: TNode<JSAny>,
@@ -2180,7 +2188,9 @@ impl CallWithArrayLikeAssembler {
 }
 
 impl Generate {
+    /// TODO(ishell): not used, consider removing.
     pub unsafe fn CallWithArrayLike_WithFeedback(state: *mut CodeAssemblerState) {
+        // TODO(ishell): not used, consider removing.
         rt::local!(assembler, CallWithArrayLike_WithFeedbackAssembler);
         CallWithArrayLike_WithFeedbackAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2212,6 +2222,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CallOrConstructBuiltinsAssembler::ctor(this as *mut CallOrConstructBuiltinsAssembler, state);
+        // TODO(ishell): not used, consider removing.
     }
 
     pub unsafe fn GenerateCallWithArrayLike_WithFeedbackImpl(this: *mut Self) {
@@ -2272,6 +2283,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // TODO(ishell): not used, consider removing.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2281,6 +2293,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<FeedbackVector> {
+        // TODO(ishell): not used, consider removing.
         CodeAssembler::Parameter_FeedbackVector(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2290,6 +2303,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // TODO(ishell): not used, consider removing.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2299,6 +2313,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // TODO(ishell): not used, consider removing.
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2307,6 +2322,7 @@ impl CallWithArrayLike_WithFeedbackAssembler {
         this: *mut Self,
         index: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices,
     ) -> TNode<UintPtrT> {
+        // TODO(ishell): not used, consider removing.
         CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -2679,6 +2695,13 @@ impl CallOrConstructBuiltinsAssembler {
         signature: TNode<HeapObject>,
         context: TNode<Context>,
     ) -> TNode<JSReceiver> {
+        // Walk up the hidden prototype chain to find the compatible holder
+        // for the {signature}, starting with the {receiver} itself.
+        //
+        // Be careful, these loops are hand-tuned for (close to) ideal CSA
+        // code generation. Especially the sharing of the {var_template}
+        // below is intentional (even though it reads a bit funny in the
+        // first loop).
         rt::local!(var_holder, TypedCodeAssemblerVariable<HeapObject>);
         TypedCodeAssemblerVariable::<HeapObject>::ctor_T::<{ PhiMachineRepresentationOf_HeapObject }>(
             var_holder,
@@ -2929,7 +2952,6 @@ impl CallOrConstructBuiltinsAssembler {
         ))
     }
 
-    // static
     #[inline]
     pub unsafe fn IsAccessCheckRequired(mode: CallOrConstructBuiltinsAssembler_CallFunctionTemplateMode) -> bool {
         match mode {
@@ -2944,8 +2966,8 @@ impl CallOrConstructBuiltinsAssembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // This calls an API callback by passing a {FunctionTemplateInfo},
-    // does appropriate access and compatible receiver checks.
+    /// This calls an API callback by passing a {FunctionTemplateInfo},
+    /// does appropriate access and compatible receiver checks.
     pub unsafe fn CallFunctionTemplate(
         this: *mut Self,
         mode: CallOrConstructBuiltinsAssembler_CallFunctionTemplateMode,
@@ -3074,6 +3096,7 @@ impl CallOrConstructBuiltinsAssembler {
                         rt::temp!(t_2, __Cr_function_7c2b3<TNode<JSReceiver>>);
                         holder = CodeStubAssembler::Select::<JSReceiver, { PhiMachineRepresentationOf_JSReceiver }>(
                             this as *mut CodeStubAssembler,
+                            /* -- */
                             CodeStubAssembler::IsUndefined(
                                 this as *mut CodeStubAssembler,
                                 TNode::<Object>::new_T::<HeapObject>(signature),
@@ -3756,7 +3779,15 @@ impl CallOrConstructBuiltinsAssembler {
 
 pub type CallOrConstructBuiltinsAssembler_CallFunctionTemplateMode = u8;
 pub mod call_or_construct_builtins_assembler_call_function_template_mode {
+    /// This version is for using from IC system and generic builtins like
+    /// HandleApiCallOrConstruct. It does both access and receiver compatibility
+    /// checks if necessary and uses CallApiCallbackGeneric for calling Api
+    /// function in order to support side-effects checking and make the Api
+    /// function show up in the stack trace in case of exception.
     pub const kGeneric: u8 = 0;
+    /// These versions are used for generating calls from optimized code with
+    /// respective checks and use CallApiCallbackOptimized for calling Api
+    /// function.
     pub const kCheckAccess: u8 = 1;
     pub const kCheckCompatibleReceiver: u8 = 2;
     pub const kCheckAccessAndCompatibleReceiver: u8 = 3;

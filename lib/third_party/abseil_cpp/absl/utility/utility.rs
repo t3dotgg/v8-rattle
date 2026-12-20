@@ -55,10 +55,10 @@ use crate::third_party::fuzztest::src::fuzztest::internal::register_absl_fuzzing
     ImplBernoulli, ImplBeta, ImplExponential, ImplGaussian, ImplLogUniform, ImplPoisson, ImplUniform, ImplZipf,
 };
 
-// Historical note: Abseil once provided implementations of these
-// abstractions for platforms that had not yet provided them. Those
-// platforms are no longer supported. New code should simply use the
-// the ones from std directly.
+/// Historical note: Abseil once provided implementations of these
+/// abstractions for platforms that had not yet provided them. Those
+/// platforms are no longer supported. New code should simply use the
+/// the ones from std directly.
 #[inline]
 pub unsafe fn apply_ImplBernoulli_ref_tuple_f64_ref(f: *mut ImplBernoulli, t: *mut __Cr_tuple_39ed7<f64>) -> bool {
     crate::test_::unittests::copies::lib::tuple::apply_ImplBernoulli_ref_tuple_f64_ref(f, t)

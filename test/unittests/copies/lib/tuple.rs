@@ -17659,7 +17659,7 @@ impl tuple_Domain_Value_85b8 {
         );
     }
 
-    // Copy and move constructors (including the allocator_arg_t variants)
+    /// Copy and move constructors (including the allocator_arg_t variants)
     #[inline]
     pub unsafe fn __Cr_ctor_tuple_Domain_Value_85b8_ref_4e3e1(this: *mut Self, p1: *const Self) {
         __tuple_impl_9901::__Cr_ctor___tuple_impl_9901_ref_54992(&raw mut (*this).__base_, &raw const (*p1).__base_);
@@ -20353,7 +20353,9 @@ impl tuple_9b3d {
     #[inline]
     pub unsafe fn __Cr_dtor_36cc3(this: *mut Self) { __tuple_impl_4966::dtor(&raw mut (*this).__base_); }
 
-    // tuple() constructors (including allocator_arg_t variants)
+    // [tuple.cnstr]
+
+    /// tuple() constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn new_98f3() -> Self { Self { __base_: __tuple_impl_4966::new(), _of: std::marker::PhantomData } }
 }
@@ -20904,7 +20906,7 @@ impl __Cr_tuple_39ed7<string> {
         __Cr___tuple_impl_5e553::<string>::__Cr_dtor_06fc3(&raw mut (*this).__base_);
     }
 
-    // tuple(const T&...) constructors (including allocator_arg_t variants)
+    /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn ctor__And_0(this: *mut Self, __t: *const string) {
         __Cr___tuple_impl_5e553::<string>::ctor_string_ref(&raw mut (*this).__base_, __forward_args { _empty: 0 }, __t);
@@ -25211,7 +25213,7 @@ impl tuple_HeapType_HeapType_bool {
         }
     }
 
-    // tuple(tuple<U...>&&) constructors (including allocator_arg_t variants)
+    /// tuple(tuple<U...>&&) constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn new_1f17(__t: *mut tuple_7a6c) -> Self {
         Self { __base_: __tuple_impl_4de7::new_9e09(rt::zeroed!(__from_tuple), __t), _of: std::marker::PhantomData }
@@ -25416,6 +25418,8 @@ impl tuple_const_i8_ptr_c33f {
         Self { __base_: __tuple_impl_e397::new_e330(rt::zeroed!(__from_tuple), __t), _of: std::marker::PhantomData }
     }
 }
+
+// get
 
 #[inline]
 pub unsafe fn get_0_bool_bool(__t: *mut tuple_bool_bool) -> *mut bool {
@@ -34049,6 +34053,8 @@ pub unsafe fn get_2_ValueType_bool_SharedFlag_1110(
 ) -> *const StrongAlias<SharedFlagTag, bool> {
     __tuple_leaf_2_SharedFlag_0::__Cr_get_const_31685(&raw const (*__t).__base_.base___tuple_leaf_2_SharedFlag_0)
 }
+
+// tie
 
 #[inline]
 pub unsafe fn tie() -> __Cr_tuple_ae173 { rt::zeroed!(__Cr_tuple_ae173) }

@@ -6,6 +6,7 @@
 
 use crate::imports::SHA256;
 
+/// Convenience method. Returns digest address.
 pub unsafe fn SHA256_hash(data: *const rt::c_void, len: usize, digest: *mut u8) -> *const u8 {
     SHA256(data as *const u8, len, digest)
 }

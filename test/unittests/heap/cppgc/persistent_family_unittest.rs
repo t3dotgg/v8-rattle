@@ -473,7 +473,7 @@ impl TestRootVisitor {
         object: *const rt::c_void,
         p5: SourceLocation,
     ) {
-        vector_pair_fn_const_void_ptr::__Cr_emplace_back_T_T_1088_e37cb(
+        vector_pair_fn_const_void_ptr::__Cr_emplace_back_T_T_1091_e37cb(
             &raw mut (*this).weak_callbacks_,
             callback,
             object,
@@ -6234,6 +6234,7 @@ pub unsafe fn MoveCtor_Persistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -6716,6 +6717,7 @@ pub unsafe fn MoveCtor_WeakPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -7190,6 +7192,7 @@ pub unsafe fn MoveCtor_CrossThreadPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -7660,6 +7663,7 @@ pub unsafe fn MoveCtor_WeakCrossThreadPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -12917,6 +12921,7 @@ pub unsafe fn CopyAssignment_Persistent(heap: *mut Heap) {
         BasicPersistent::<GCed, StrongPersistentPolicy>::op_assign_BasicPersistent_GCed_StrongPersistentPolicy_ref(
             p2, p1,
         );
+        // The old node from p2 must be dropped.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -13531,6 +13536,7 @@ pub unsafe fn CopyAssignment_WeakPersistent(heap: *mut Heap) {
             }
         }
         BasicPersistent::<GCed, WeakPersistentPolicy>::op_assign_BasicPersistent_GCed_WeakPersistentPolicy_ref(p2, p1);
+        // The old node from p2 must be dropped.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -14132,6 +14138,7 @@ pub unsafe fn CopyAssignment_CrossThreadPersistent(heap: *mut Heap) {
             }
         }
         BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::internal_op_assign_BasicCrossThreadPersistent_GCed_69a7_ref_863ee(p2, p1);
+        // The old node from p2 must be dropped.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -14727,6 +14734,7 @@ pub unsafe fn CopyAssignment_WeakCrossThreadPersistent(heap: *mut Heap) {
             }
         }
         BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::internal_op_assign_BasicCrossThreadPersistent_GCed_e4e9_ref_2aac9(p2, p1);
+        // The old node from p2 must be dropped.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -15343,6 +15351,7 @@ pub unsafe fn MoveAssignment_Persistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -15465,6 +15474,7 @@ pub unsafe fn MoveAssignment_Persistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -15564,6 +15574,7 @@ pub unsafe fn MoveAssignment_Persistent(heap: *mut Heap) {
             }
         }
         BasicPersistent::<GCed, StrongPersistentPolicy>::internal_op_assign_T_f4f09(p2, p1);
+        // The old node from p2 must be dropped.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -15618,6 +15629,7 @@ pub unsafe fn MoveAssignment_Persistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -15951,6 +15963,7 @@ pub unsafe fn MoveAssignment_WeakPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -16073,6 +16086,7 @@ pub unsafe fn MoveAssignment_WeakPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -16172,6 +16186,7 @@ pub unsafe fn MoveAssignment_WeakPersistent(heap: *mut Heap) {
             }
         }
         BasicPersistent::<GCed, WeakPersistentPolicy>::internal_op_assign_T_4863d(p2, p1);
+        // The old node from p2 must be dropped.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -16226,6 +16241,7 @@ pub unsafe fn MoveAssignment_WeakPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -16557,6 +16573,7 @@ pub unsafe fn MoveAssignment_CrossThreadPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -16675,6 +16692,7 @@ pub unsafe fn MoveAssignment_CrossThreadPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -16766,6 +16784,7 @@ pub unsafe fn MoveAssignment_CrossThreadPersistent(heap: *mut Heap) {
             }
         }
         BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::internal_op_assign_BasicCrossThreadPersistent_GCed_69a7_ref_59787(p2, p1);
+        // The old node from p2 must be dropped.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -16820,6 +16839,7 @@ pub unsafe fn MoveAssignment_CrossThreadPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -17151,6 +17171,7 @@ pub unsafe fn MoveAssignment_WeakCrossThreadPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -17269,6 +17290,7 @@ pub unsafe fn MoveAssignment_WeakCrossThreadPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -17360,6 +17382,7 @@ pub unsafe fn MoveAssignment_WeakCrossThreadPersistent(heap: *mut Heap) {
             }
         }
         BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::internal_op_assign_BasicCrossThreadPersistent_GCed_e4e9_ref_38d1d(p2, p1);
+        // The old node from p2 must be dropped.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -17414,6 +17437,7 @@ pub unsafe fn MoveAssignment_WeakCrossThreadPersistent(heap: *mut Heap) {
                 }
             }
         }
+        // Moved-from-object is in the valid specified (nullptr) state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -28222,6 +28246,7 @@ impl PersistentTest_ClearOnHeapDestruction_Test {
                 }
             }
         }
+        // Sentinel values survive as they do not represent actual heap objects.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_SentinelPointer_ref_T_1415_65d6f::<StrongPersistentPolicy>(

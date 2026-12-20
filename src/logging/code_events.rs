@@ -24,6 +24,9 @@ use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 
+// Note that 'Native' cases for functions and scripts are mapped onto
+// original tags when writing to the log.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogEventListener_vtable {
@@ -143,7 +146,7 @@ impl LogEventListener {
     pub unsafe fn allows_code_compaction(this: *mut Self) -> bool { true }
 }
 
-// Dispatches events to a set of registered listeners.
+/// Dispatches events to a set of registered listeners.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Logger {

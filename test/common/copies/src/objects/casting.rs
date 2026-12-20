@@ -26,15 +26,15 @@ impl internal_CastTraitsImpl_c3f95<WasmCapiFunctionData> {
     }
 }
 
-// `Is<T>(value)` checks membership in T, including reference strength.
+/// `Is<T>(value)` checks membership in T, including reference strength.
 #[inline]
 pub unsafe fn Is_f561(value: Tagged_Union_Smi_TrustedObject) -> bool {
     internal_CastTraitsImpl_c3f95::<WasmCapiFunctionData>::internal_AllowFrom_Union_Smi_TrustedObject_Tagged_Union_Smi_TrustedObject_166_3416e(value)
 }
 
-// `TryCast<T>(value, &out)` casts `value` to a tagged object of type `T` and
-// writes the value to `out`, returning true if the cast succeeded and false if
-// it failed.
+/// `TryCast<T>(value, &out)` casts `value` to a tagged object of type `T` and
+/// writes the value to `out`, returning true if the cast succeeded and false if
+/// it failed.
 #[inline]
 pub unsafe fn TryCast_String__Object_Handle(value: Handle<Object>, out: *mut Handle<String_>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -58,19 +58,19 @@ pub unsafe fn TryCast_a155(
     true
 }
 
-// Check if a value holder is null -- used for Cast DCHECKs, so that null
-// handles pass the check.
+/// Check if a value holder is null -- used for Cast DCHECKs, so that null
+/// handles pass the check.
 #[inline]
 pub unsafe fn NullOrIs_97d5(value: Tagged_Union_Smi_TrustedObject) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_d866(value)
 }
 
-// `SbxCast<T>(value)` casts `value` to a tagged object of trusted type `T`,
-// with a sandbox-only dynamic type check ensuring that `value` is a tagged
-// object of type `T`. This is required for security when the object was
-// obtained from an untrusted source AND the TPT tag is shared among multiple
-// types (1:N mapping). Null-valued holders are allowed.
+/// `SbxCast<T>(value)` casts `value` to a tagged object of trusted type `T`,
+/// with a sandbox-only dynamic type check ensuring that `value` is a tagged
+/// object of type `T`. This is required for security when the object was
+/// obtained from an untrusted source AND the TPT tag is shared among multiple
+/// types (1:N mapping). Null-valued holders are allowed.
 #[inline]
 pub unsafe fn SbxCast_0230(
     value: Tagged_Union_Smi_TrustedObject,

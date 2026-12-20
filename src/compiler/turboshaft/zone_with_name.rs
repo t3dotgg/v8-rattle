@@ -19,7 +19,7 @@ use crate::src::zone::zone_containers::ZoneVector;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneWithName {
-    // NOTE: `ZoneStats::Scope` actually allocates a new zone.
+    /// NOTE: `ZoneStats::Scope` actually allocates a new zone.
     pub scope_: ZoneStats_Scope,
 }
 
@@ -40,6 +40,7 @@ impl ZoneWithName {
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *mut Zone { ZoneStats_Scope::zone(&raw mut (*this).scope_) }
 
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn to_Zone_ptr(this: *mut Self) -> *mut Zone { Self::get(this) }
 
@@ -58,8 +59,7 @@ impl ZoneWithName {
 
     #[inline]
     pub unsafe fn New_Graph_eed3(this: *mut Self, args: *mut Self, args_2: *mut Graph_Origin) -> *mut Graph {
-        let this_1 = Self::get(this);
-        Zone::New_Graph_Zone_ptr(this_1, Self::to_Zone_ptr(args), *args_2, 2048)
+        Zone::New_Graph_Zone_ptr(Self::get(this), Self::to_Zone_ptr(args), *args_2, 2048)
     }
 
     #[inline]
@@ -74,8 +74,7 @@ impl ZoneWithName {
         args_2: *mut Self,
         args_3: *mut *mut ZoneVector<*mut InstructionBlock>,
     ) -> *mut InstructionSequence {
-        let this_1 = Self::get(this);
-        Zone::New_InstructionSequence(this_1, *args, Self::to_Zone_ptr(args_2), *args_3)
+        Zone::New_InstructionSequence(Self::get(this), *args, Self::to_Zone_ptr(args_2), *args_3)
     }
 
     #[inline]
@@ -88,8 +87,15 @@ impl ZoneWithName {
         args_5: *mut *mut TickCounter,
         args_6: *mut *mut i8,
     ) -> *mut RegisterAllocationData {
-        let this_1 = Self::get(this);
-        Zone::New_RegisterAllocationData(this_1, *args, Self::to_Zone_ptr(args_2), *args_3, *args_4, *args_5, *args_6)
+        Zone::New_RegisterAllocationData(
+            Self::get(this),
+            *args,
+            Self::to_Zone_ptr(args_2),
+            *args_3,
+            *args_4,
+            *args_5,
+            *args_6,
+        )
     }
 
     #[inline]

@@ -31,8 +31,8 @@ pub unsafe fn GetKind(move_: *const InstructionOperand) -> MoveOperandKind {
     if IsFloatingPoint(loc_op.representation()) { kFpReg } else { kGpReg }
 }
 
-// Returns the wider in-register GP representation (matching Is32BitOperand in
-// 64-bit backends' Use32BitMove helpers).
+/// Returns the wider in-register GP representation (matching Is32BitOperand in
+/// 64-bit backends' Use32BitMove helpers).
 pub unsafe fn WiderGpRepresentation(
     src: *const InstructionOperand,
     dst: *const InstructionOperand,
@@ -104,18 +104,18 @@ impl GapResolver {
     }
 }
 
-// Check if a 2-move cycle is a swap. This is not always the case, for instance:
-//
-// [fp_stack:-3|s128] = [xmm5|R|s128]
-// [xmm5|R|s128] = [fp_stack:-4|s128]
-//
-// The two stack operands conflict but start at a different stack offset, so a
-// swap would be incorrect.
-// In general, swapping is allowed if:
-// - The conflicting operands have the same representation and are the same
-//   register, or are stack slots with the same index, and
-// - The two swapped locations have the same representation (otherwise swapping
-//   a wider register with a narrower stack slot would access past the slot).
+/// Check if a 2-move cycle is a swap. This is not always the case, for instance:
+///
+/// [fp_stack:-3|s128] = [xmm5|R|s128]
+/// [xmm5|R|s128] = [fp_stack:-4|s128]
+///
+/// The two stack operands conflict but start at a different stack offset, so a
+/// swap would be incorrect.
+/// In general, swapping is allowed if:
+/// - The conflicting operands have the same representation and are the same
+///   register, or are stack slots with the same index, and
+/// - The two swapped locations have the same representation (otherwise swapping
+///   a wider register with a narrower stack slot would access past the slot).
 pub unsafe fn IsSwap(move1: *mut MoveOperands, move2: *mut MoveOperands) -> bool {
     InstructionOperand::op_eq(MoveOperands::source(move1), MoveOperands::destination(move2))
         && InstructionOperand::op_eq(MoveOperands::source(move2), MoveOperands::destination(move1))
@@ -124,6 +124,8 @@ pub unsafe fn IsSwap(move1: *mut MoveOperands, move2: *mut MoveOperands) -> bool
 }
 
 impl GapResolver {
+    /// Take a vector of moves where each move blocks the next one, and the last
+    /// one blocks the first one, and resolve it using a temporary location.
     pub unsafe fn PerformCycle(this: *mut Self, cycle: *const vector_MoveOperands_ptr) {
         let move1 = *vector_MoveOperands_ptr::back_const(cycle);
         if vector_MoveOperands_ptr::size(cycle) == 2
@@ -212,8 +214,14 @@ impl GapResolver {
             &raw mut destination,
             rep,
         );
+        // We do not need to update the sources of the remaining moves in the parallel
+        // move. If any of the remaining moves had the same source as one of the moves
+        // in the cycle, it would block the cycle and would have already been
+        // assembled by {PerformMoveHelper}.
     }
 
+    /// Performs the given move, possibly performing other moves to unblock the
+    /// destination operand.
     pub unsafe fn PerformMove(this: *mut Self, moves: *mut ParallelMove, move_: *mut MoveOperands) {
         // Try to perform the move and its dependencies with {PerformMoveHelper}.
         // This helper function will be able to solve most cases, including cycles.
@@ -245,12 +253,30 @@ impl GapResolver {
         }
     }
 
+    /// Perform the move and its dependencies. Also performs simple cyclic
+    /// dependencies. For more complex cases the method may bail out:
+    /// in this case, it returns one of the problematic moves. The caller
+    /// ({PerformMove}) will use a temporary stack slot to unblock the dependencies
+    /// and try again.
     pub unsafe fn PerformMoveHelper(
         this: *mut Self,
         moves: *mut ParallelMove,
         move_: *mut MoveOperands,
         cycle: *mut vector_MoveOperands_ptr,
     ) -> *mut MoveOperands {
+        // We interpret moves as nodes in a graph. x is a successor of y (x blocks y)
+        // if x.source() conflicts with y.destination(). We recursively assemble the
+        // moves in this graph in post-order using a DFS traversal, such that all
+        // blocking moves are assembled first.
+        // We also mark moves in the current DFS branch as pending. If a move is
+        // blocked by a pending move, this is a cycle. In this case we just
+        // reconstruct the cycle on the way back, and assemble it using {PerformCycle}
+        // when we reach the first move.
+        // This algorithm can only process one cycle at a time. If another cycle is
+        // found while the first one is still being processed, we bail out.
+        // The caller breaks the cycle using a temporary stack slot, and we try
+        // again.
+
         // Clear this move's destination to indicate a pending move.  The actual
         // destination is saved on the side.
         let mut source = *MoveOperands::source(move_);
@@ -332,11 +358,11 @@ impl GapResolver {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GapResolver {
-    // Assembler used to emit moves and save registers.
+    /// Assembler used to emit moves and save registers.
     pub assembler_: *mut GapResolver_Assembler,
 }
 
-// Interface used by the gap resolver to emit moves and swaps.
+/// Interface used by the gap resolver to emit moves and swaps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GapResolver_Assembler_vtable {

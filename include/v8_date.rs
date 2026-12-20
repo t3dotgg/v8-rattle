@@ -6,8 +6,8 @@
 
 use crate::include::v8_value::Value;
 
-// *
-// An instance of the built-in Date constructor (ECMA-262, 15.9).
+/// *
+/// An instance of the built-in Date constructor (ECMA-262, 15.9).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Date {

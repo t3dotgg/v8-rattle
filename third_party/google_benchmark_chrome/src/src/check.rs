@@ -9,7 +9,7 @@ use crate::third_party::google_benchmark_chrome::src::src::log::{
     GetErrorLogInstance, LogType, op_shl, op_shl_i32, op_shl_i8, op_shl_string_view,
 };
 
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+/// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 pub static handler: rt::Global<Option<unsafe fn()>> = rt::Global::new(Some(abort_plain));
 
 pub unsafe fn GetAbortHandler() -> *mut Option<unsafe fn()> { handler.p() }
@@ -19,12 +19,13 @@ pub unsafe fn CallAbortHandler() -> ! {
     rt::known(*GetAbortHandler())();
     flush_i8_char_traits_i8(cout.p());
     flush_i8_char_traits_i8(cerr.p());
+    // fallback to enforce noreturn
     abort()
 }
 
-// CheckHandler is the class constructed by failing BM_CHECK macros.
-// CheckHandler will log information about the failures and abort when it is
-// destructed.
+/// CheckHandler is the class constructed by failing BM_CHECK macros.
+/// CheckHandler will log information about the failures and abort when it is
+/// destructed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckHandler {

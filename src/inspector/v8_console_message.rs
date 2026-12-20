@@ -616,7 +616,7 @@ impl V8ConsoleMessage {
                 return unique_ptr_vector_unique_ptr_RemoteObject::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
             if wrapped.to_bool() {
-                vector_unique_ptr_RemoteObject::__Cr_emplace_back_T_1088_e9251(args.op_arrow(), &raw mut wrapped);
+                vector_unique_ptr_RemoteObject::__Cr_emplace_back_T_1091_e9251(args.op_arrow(), &raw mut wrapped);
             } else {
                 unique_ptr_vector_unique_ptr_RemoteObject::__Cr_op_assign_mutrtcvoid_86434(
                     &raw mut args,
@@ -661,7 +661,7 @@ impl V8ConsoleMessage {
                         );
                         break;
                     }
-                    vector_unique_ptr_RemoteObject::__Cr_emplace_back_T_1088_e9251(args.op_arrow(), &raw mut wrapped);
+                    vector_unique_ptr_RemoteObject::__Cr_emplace_back_T_1091_e9251(args.op_arrow(), &raw mut wrapped);
                 }
                 i = i.wrapping_add(1);
             }
@@ -819,7 +819,7 @@ impl V8ConsoleMessage {
                             &mut rt::scoped(StringValue::create_String16_ref(&raw const (*this).m_message)).0,
                         ),
                     );
-                    vector_unique_ptr_RemoteObject::__Cr_emplace_back_T_1088_e9251(
+                    vector_unique_ptr_RemoteObject::__Cr_emplace_back_T_1091_e9251(
                         arguments.op_arrow(),
                         &raw mut messageArg,
                     );
@@ -950,7 +950,6 @@ impl V8ConsoleMessage {
 
     pub unsafe fn type_(this: *const Self) -> ConsoleAPIType { (*this).m_type }
 
-    // static
     pub unsafe fn createForConsoleAPI(
         v8Context: Local<Context>,
         contextId: i32,
@@ -1072,7 +1071,6 @@ impl V8ConsoleMessage {
         message
     }
 
-    // static
     pub unsafe fn createForException(
         timestamp: f64,
         detailedMessage: *const String16,
@@ -1119,7 +1117,6 @@ impl V8ConsoleMessage {
         consoleMessage
     }
 
-    // static
     pub unsafe fn createForRevokedException(
         timestamp: f64,
         messageText: *const String16,
@@ -1152,6 +1149,9 @@ impl V8ConsoleMessage {
 }
 
 impl V8ConsoleMessageStorage {
+    // ------------------------ V8ConsoleMessageStorage
+    // ----------------------------
+
     pub unsafe fn ctor(this: *mut Self, inspector: *mut V8InspectorImpl, contextGroupId: i32, id: usize) {
         (*this).m_inspector = inspector;
         (*this).m_contextGroupId = contextGroupId;
@@ -1505,8 +1505,8 @@ pub struct V8ConsoleMessage {
     pub m_url: String16,
     pub m_lineNumber: u32,
     pub m_columnNumber: u32,
-    // V8ConsoleMessage needs to be copyable to prevent a UAF. See
-    // https://crbug.com/485672657.
+    /// V8ConsoleMessage needs to be copyable to prevent a UAF. See
+    /// https://crbug.com/485672657.
     pub m_stackTrace: shared_ptr<V8StackTraceImpl, *mut V8StackTraceImpl>,
     pub m_scriptId: i32,
     pub m_contextId: i32,
@@ -1575,8 +1575,8 @@ pub struct V8ConsoleMessageStorage {
 }
 
 impl V8ConsoleMessageStorage {
-    // A monotonically increasing id assigned by V8InspectorImpl when this
-    // storage instance was created.
+    /// A monotonically increasing id assigned by V8InspectorImpl when this
+    /// storage instance was created.
     #[inline]
     pub unsafe fn id(this: *const Self) -> usize { (*this).m_id }
 
@@ -1590,9 +1590,9 @@ impl V8ConsoleMessageStorage {
 #[derive(Clone, Copy)]
 pub struct V8ConsoleMessageStorage_PerContextData {
     pub m_reportedDeprecationMessages: set_String16,
-    // Corresponds to https://console.spec.whatwg.org/#count-map
+    /// Corresponds to https://console.spec.whatwg.org/#count-map
     pub m_counters: map_pair_i32_String16_i32,
-    // Corresponds to https://console.spec.whatwg.org/#timer-table
+    /// Corresponds to https://console.spec.whatwg.org/#timer-table
     pub m_timers: map_pair_i32_String16_f64,
 }
 

@@ -31,6 +31,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// Tests using the global table and GCInfoTrait.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCInfoTraitTest {

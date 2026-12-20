@@ -119,7 +119,7 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetPolicy, FlatHashSetPolicy_f50e, flat_hash_set_string_view_8258,
 };
 
-// Defines how slots are initialized/destroyed/moved.
+/// Defines how slots are initialized/destroyed/moved.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct common_policy_traits<Policy> {
@@ -316,8 +316,8 @@ pub type common_policy_traits_e33d = common_policy_traits<map_slot_policy<u32, S
 
 #[cfg(feature = "v8")]
 impl<T: Copy, Args1: Copy> common_policy_traits<FlatHashMapPolicy<T, Args1>> {
-    // PRECONDITION: `slot` is UNINITIALIZED
-    // POSTCONDITION: `slot` is INITIALIZED
+    /// PRECONDITION: `slot` is UNINITIALIZED
+    /// POSTCONDITION: `slot` is INITIALIZED
     #[inline]
     pub unsafe fn container_internal_construct_T_T_T_T_52_139b9(
         alloc_: *mut allocator<pair<T, Args1>>,
@@ -351,17 +351,17 @@ impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, U>> {
         FlatHashMapPolicy::<T, U>::container_internal_construct_T_T_T_T_691_421d3(alloc_, slot, args, args_4);
     }
 
-    // Transfers the `old_slot` to `new_slot`. Any memory allocated by the
-    // allocator inside `old_slot` to `new_slot` can be transferred.
-    //
-    // OPTIONAL: defaults to:
-    //
-    //     clone(new_slot, std::move(*old_slot));
-    //     destroy(old_slot);
-    //
-    // PRECONDITION: `new_slot` is UNINITIALIZED and `old_slot` is INITIALIZED
-    // POSTCONDITION: `new_slot` is INITIALIZED and `old_slot` is
-    //                UNINITIALIZED
+    /// Transfers the `old_slot` to `new_slot`. Any memory allocated by the
+    /// allocator inside `old_slot` to `new_slot` can be transferred.
+    ///
+    /// OPTIONAL: defaults to:
+    ///
+    ///     clone(new_slot, std::move(*old_slot));
+    ///     destroy(old_slot);
+    ///
+    /// PRECONDITION: `new_slot` is UNINITIALIZED and `old_slot` is INITIALIZED
+    /// POSTCONDITION: `new_slot` is INITIALIZED and `old_slot` is
+    ///                UNINITIALIZED
     #[inline]
     pub unsafe fn container_internal_transfer_T_T_T_76_fdca7(
         alloc_: *mut allocator<pair<T, U>>,
@@ -404,18 +404,18 @@ impl<T: Copy, U: Copy> common_policy_traits<FlatHashMapPolicy<T, U>> {
         );
     }
 
-    // PRECONDITION: `slot` is INITIALIZED
-    // POSTCONDITION: `slot` is INITIALIZED
-    // Note: we use remove_const_t so that the two overloads have different args
-    // in the case of sets with explicitly const value_types.
+    /// PRECONDITION: `slot` is INITIALIZED
+    /// POSTCONDITION: `slot` is INITIALIZED
+    /// Note: we use remove_const_t so that the two overloads have different args
+    /// in the case of sets with explicitly const value_types.
     #[inline]
     pub unsafe fn container_internal_element_T_85_aed8b(slot: *mut map_slot_type<T, U>) -> *mut pair<T, U> {
         FlatHashMapPolicy::<T, U>::element(slot)
     }
 
-    // Use auto -> decltype as an enabler.
-    // P::transfer returns std::true_type if transfer uses memcpy (e.g. in
-    // node_slot_policy).
+    /// Use auto -> decltype as an enabler.
+    /// P::transfer returns std::true_type if transfer uses memcpy (e.g. in
+    /// node_slot_policy).
     #[inline]
     pub unsafe fn container_internal_transfer_impl_T_T_T_Rank2_117_0222d(
         alloc_: *mut allocator<pair<T, U>>,
@@ -511,9 +511,9 @@ impl<T: Copy> common_policy_traits<FlatHashMapPolicy<i32, ParallelMoveResolver_G
         FlatHashMapPolicy::<i32, ParallelMoveResolver_GapMoveTargets<T>>::construct_allocator_pair_const_i32_GapMoveTargets_ptr(alloc_, slot, args, args_4, args_5);
     }
 
-    // PRECONDITION: `slot` is INITIALIZED
-    // POSTCONDITION: `slot` is UNINITIALIZED
-    // Returns std::true_type in case destroy is trivial.
+    /// PRECONDITION: `slot` is INITIALIZED
+    /// POSTCONDITION: `slot` is UNINITIALIZED
+    /// Returns std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_allocator_pair_const_i32_GapMoveTargets_ptr(
         alloc_: *mut allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
@@ -638,8 +638,8 @@ impl<T: Copy> common_policy_traits<FlatHashSetPolicy<T>> {
         FlatHashSetPolicy::<T>::element(slot)
     }
 
-    // This overload returns true_type for the trait below.
-    // The conditional_t is to make the enabler type dependent.
+    /// This overload returns true_type for the trait below.
+    /// The conditional_t is to make the enabler type dependent.
     #[inline]
     pub unsafe fn container_internal_transfer_impl_T_T_T_Rank1_129_52e4b<Alloc: Copy>(
         p1: *mut Alloc,
@@ -869,7 +869,7 @@ impl<Policy: Copy> common_policy_traits<Policy> {
     #[inline]
     pub unsafe fn transfer_uses_memcpy<const N: bool>() -> bool { N }
 
-    // Returns true if destroy is trivial and can be omitted.
+    /// Returns true if destroy is trivial and can be omitted.
     #[inline]
     pub unsafe fn destroy_is_trivial<const N: bool>() -> bool { N }
 
@@ -885,7 +885,7 @@ impl<Policy: Copy> common_policy_traits<Policy> {
     }
 }
 
-// Use go/ranked-overloads for dispatching.
+/// Use go/ranked-overloads for dispatching.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct common_policy_traits_Rank0<Policy> {

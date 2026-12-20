@@ -20,6 +20,93 @@ use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneQueue, ZoneVector};
 
+// Loop peeling is an optimization that copies the body of a loop, creating
+// a new copy of the body called the "peeled iteration" that represents the
+// first iteration. Beginning with a loop as follows:
+
+//             E
+//             |                 A
+//             |                 |                     (backedges)
+//             | +---------------|---------------------------------+
+//             | | +-------------|-------------------------------+ |
+//             | | |             | +--------+                    | |
+//             | | |             | | +----+ |                    | |
+//             | | |             | | |    | |                    | |
+//           ( Loop )<-------- ( phiA )   | |                    | |
+//              |                 |       | |                    | |
+//      ((======P=================U=======|=|=====))             | |
+//      ((                                | |     ))             | |
+//      ((        X <---------------------+ |     ))             | |
+//      ((                                  |     ))             | |
+//      ((     body                         |     ))             | |
+//      ((                                  |     ))             | |
+//      ((        Y <-----------------------+     ))             | |
+//      ((                                        ))             | |
+//      ((===K====L====M==========================))             | |
+//           |    |    |                                         | |
+//           |    |    +-----------------------------------------+ |
+//           |    +------------------------------------------------+
+//           |
+//          exit
+
+// The body of the loop is duplicated so that all nodes considered "inside"
+// the loop (e.g. {P, U, X, Y, K, L, M}) have a corresponding copies in the
+// peeled iteration (e.g. {P', U', X', Y', K', L', M'}). What were considered
+// backedges of the loop correspond to edges from the peeled iteration to
+// the main loop body, with multiple backedges requiring a merge.
+
+// Similarly, any exits from the loop body need to be merged with "exits"
+// from the peeled iteration, resulting in the graph as follows:
+
+//             E
+//             |                 A
+//             |                 |
+//      ((=====P'================U'===============))
+//      ((                                        ))
+//      ((        X'<-------------+               ))
+//      ((                        |               ))
+//      ((   peeled iteration     |               ))
+//      ((                        |               ))
+//      ((        Y'<-----------+ |               ))
+//      ((                      | |               ))
+//      ((===K'===L'====M'======|=|===============))
+//           |    |     |       | |
+//  +--------+    +-+ +-+       | |
+//  |               | |         | |
+//  |              Merge <------phi
+//  |                |           |
+//  |          +-----+           |
+//  |          |                 |                     (backedges)
+//  |          | +---------------|---------------------------------+
+//  |          | | +-------------|-------------------------------+ |
+//  |          | | |             | +--------+                    | |
+//  |          | | |             | | +----+ |                    | |
+//  |          | | |             | | |    | |                    | |
+//  |        ( Loop )<-------- ( phiA )   | |                    | |
+//  |           |                 |       | |                    | |
+//  |   ((======P=================U=======|=|=====))             | |
+//  |   ((                                | |     ))             | |
+//  |   ((        X <---------------------+ |     ))             | |
+//  |   ((                                  |     ))             | |
+//  |   ((     body                         |     ))             | |
+//  |   ((                                  |     ))             | |
+//  |   ((        Y <-----------------------+     ))             | |
+//  |   ((                                        ))             | |
+//  |   ((===K====L====M==========================))             | |
+//  |        |    |    |                                         | |
+//  |        |    |    +-----------------------------------------+ |
+//  |        |    +------------------------------------------------+
+//  |        |
+//  |        |
+//  +----+ +-+
+//       | |
+//      Merge
+//        |
+//      exit
+
+// Note that the boxes ((===)) above are not explicitly represented in the
+// graph, but are instead computed by the {LoopFinder}.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PeeledIterationImpl {
@@ -32,6 +119,8 @@ impl PeeledIterationImpl {
 }
 
 impl PeeledIteration {
+    /// Maps {node} to its corresponding copy in the peeled iteration, if
+    /// the node was part of the body of the loop. Returns {node} otherwise.
     pub unsafe fn map(this: *mut Self, node: *mut Node) -> *mut Node {
         // TODO(turbofan): we use a simple linear search, since the peeled iteration
         // is really only used in testing.
@@ -106,6 +195,7 @@ impl LoopPeeler {
             let range_2 = LoopTree::HeaderNodes((*this).loop_tree_, loop_);
             for node in rt::values(range_2.base_begin_const_9c209(), range_2.base_end_const_3780d()) {
                 if Node::opcode(node) == IrOpcode::kLoop {
+                    // already done.
                     continue;
                 }
                 ZoneVector::<*mut Node>::internal_clear_b4641(&raw mut inputs);
@@ -120,6 +210,7 @@ impl LoopPeeler {
                     ZoneVector::<*mut Node>::end(&raw mut inputs),
                 ) {
                     if input != *ZoneVector::<*mut Node>::op_index(&raw mut inputs, 0) {
+                        // Non-redundant phi.
                         ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut inputs, &raw const merge);
                         let op = CommonOperatorBuilder::ResizeMergeOrPhi((*this).common_, Node::op(node), backedges);
                         let phi = TFGraph::NewNode_i32(
@@ -265,7 +356,6 @@ impl LoopPeeler {
         Self::EliminateLoopExits((*this).graph_, (*this).tmp_zone_);
     }
 
-    // static
     pub unsafe fn EliminateLoopExits(graph: *mut TFGraph, tmp_zone: *mut Zone) {
         let mut queue = ZoneQueue::<*mut Node>::new(tmp_zone);
         let _queue = rt::guard(&raw mut queue);
@@ -297,16 +387,16 @@ impl LoopPeeler {
     }
 }
 
-// Represents the output of peeling a loop, which is basically the mapping
-// from the body of the loop to the corresponding nodes in the peeled
-// iteration.
+/// Represents the output of peeling a loop, which is basically the mapping
+/// from the body of the loop to the corresponding nodes in the peeled
+/// iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PeeledIteration {
     pub _empty: u8,
 }
 
-// Implements loop peeling.
+/// Implements loop peeling.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopPeeler {

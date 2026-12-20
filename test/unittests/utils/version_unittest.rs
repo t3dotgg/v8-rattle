@@ -52,6 +52,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+/// In test-version.cc.
 pub unsafe fn SetVersion(
     major: i32,
     minor: i32,

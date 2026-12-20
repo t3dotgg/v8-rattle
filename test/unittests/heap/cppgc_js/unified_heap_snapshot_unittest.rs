@@ -631,6 +631,7 @@ impl UnifiedHeapSnapshotTest {
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // GCedWithJSRef is merged into MergedObject, replacing its name.
                 {
                     rt::temp!(t_8, Message);
                     rt::temp!(t_11, string);
@@ -702,7 +703,7 @@ pub unsafe fn IsValidSnapshot(snapshot: *const HeapSnapshot, depth: i32) -> bool
     unretained_entries_count == 0
 }
 
-// Returns the IDs of all entries in the snapshot with the given name.
+/// Returns the IDs of all entries in the snapshot with the given name.
 pub unsafe fn GetIds(ret: *mut vector_BigO, snapshot: *const HeapSnapshot, name: *mut string) {
     let heap_snapshot = snapshot as *const crate::src::profiler::heap_snapshot_generator::HeapSnapshot;
     *ret = vector_BigO::new();
@@ -2160,6 +2161,9 @@ impl UnifiedHeapWithCustomSpaceSnapshotTest_ConsistentIdAfterCompaction_Test {
             GetIds(ids2, snapshot2, t_16.live());
         }
         let _ids2 = rt::guard(ids2);
+        // Depending on build config, GetIds might have returned only the ID for the
+        // CompactableGCed instance or it might have also returned the ID for the
+        // CompactableHolder.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -2869,6 +2873,8 @@ impl UnifiedHeapSnapshotTest_EphemeronContainerReachableFromStack_Test {
                 }
             }
         }
+        // Because the backing is reachable from stack, the backing object has an edge
+        // to each key in it, as well as an ephemeron edge to each value.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3463,6 +3469,8 @@ impl UnifiedHeapSnapshotTest_EphemeronContainerNotReachableFromStack_Test {
                 return;
             }
         }
+        // The ephemeron container backing now gets ephemeron edges to values even
+        // when not reachable from stack.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -6280,7 +6288,6 @@ impl DetachednessHandler {
     pub unsafe fn Reset() { *DetachednessHandler_callback_count.p() = 0; }
 }
 
-// static
 pub static DetachednessHandler_callback_count: rt::Global<usize> = rt::Global::new(0);
 
 pub const kExpectedDetachedValueForUnknown: u8 = embedder_graph_node_detachedness::kUnknown;
@@ -6365,6 +6372,7 @@ impl UnifiedHeapSnapshotTest_DetachedObjectsRetainedByJSReference_Test {
             embedder_graph_node_detachedness::kDetached,
         );
         let _gc_w_js_ref = rt::guard(gc_w_js_ref);
+        // Ensure we are obtaining a Detached Wrapper
         let _cmp: bool = {
             rt::temp!(t_1, vector_Local_Value);
             HeapProfiler::GetDetachedJSWrapperObjects(t_1.p(), heap_profiler);
@@ -6393,6 +6401,7 @@ impl UnifiedHeapSnapshotTest_DetachedObjectsRetainedByJSReference_Test {
             embedder_graph_node_detachedness::kUnknown,
         );
         let _gc_w_js_ref_unknown = rt::guard(gc_w_js_ref_unknown);
+        // Ensure we are only obtaining Wrappers that are Detached
         let _cmp: bool = {
             rt::temp!(t_2, vector_Local_Value);
             HeapProfiler::GetDetachedJSWrapperObjects(t_2.p(), heap_profiler);
@@ -6421,6 +6430,7 @@ impl UnifiedHeapSnapshotTest_DetachedObjectsRetainedByJSReference_Test {
             embedder_graph_node_detachedness::kDetached,
         );
         let _gc_w_js_ref3 = rt::guard(gc_w_js_ref3);
+        // Ensure we are obtaining all Detached Wrappers
         let _cmp: bool = {
             rt::temp!(t_3, vector_Local_Value);
             HeapProfiler::GetDetachedJSWrapperObjects(t_3.p(), heap_profiler);
@@ -7414,7 +7424,7 @@ impl UnifiedHeapSnapshotTest_TriggerDetachednessCallbackSettingDetached_Test_Tes
 #[derive(Clone, Copy)]
 pub struct WrappedContext {
     pub base: NameProvider,
-    // This is needed to merge the nodes in the heap snapshot.
+    /// This is needed to merge the nodes in the heap snapshot.
     pub object_: TracedReference<Object>,
     pub context_: TracedReference<Context>,
     pub detachedness_: EmbedderGraph_Node_Detachedness,
@@ -7451,9 +7461,9 @@ impl WrappedContext {
 pub static WrappedContext_kExpectedName: rt::Const<[i8; 21]> = rt::Const::new(rt::chars(b"cppgc WrappedContext"));
 
 impl WrappedContext {
-    // Cycle:
-    // Context -> EmbdderData -> WrappedContext JS object -> WrappedContext cppgc
-    // object -> Context
+    /// Cycle:
+    /// Context -> EmbdderData -> WrappedContext JS object -> WrappedContext cppgc
+    /// object -> Context
     #[inline]
     pub unsafe fn New(ret: *mut BasicPersistent<Self, StrongPersistentPolicy>, mut isolate: *mut Isolate) {
         let mut context = Context::New(
@@ -9986,6 +9996,8 @@ impl UnifiedHeapSnapshotTest_MergedNodeRetainedByCppStack_Test {
                 }
             }
         }
+        // Stack iteration already knows about wrappers, so reaching the cppgc object
+        // from the stack must retain the merged wrapper entry.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsRetainedByCppStackRoot(heap_snapshot, wrapper_entry)),

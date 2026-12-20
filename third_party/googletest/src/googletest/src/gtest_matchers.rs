@@ -40,8 +40,16 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 };
 
 impl Matcher_string_ref {
-    // Constructs a matcher that matches a const std::string& whose value is
-    // equal to s.
+    // The Google C++ Testing and Mocking Framework (Google Test)
+    //
+    // This file implements just enough of the matcher interface to allow
+    // EXPECT_DEATH and friends to accept a matcher argument.
+
+    /// Allows the user to write str instead of Eq(str) sometimes, where
+    /// str is a std::string object.
+    /// NOLINT
+    /// Constructs a matcher that matches a const std::string& whose value is
+    /// equal to s.
     pub unsafe fn ctor_string_ref(this: *mut Self, s: *const string) {
         *(this as *mut MatcherBase<*const string, string>) = MatcherBase::<*const string, string>::internal_new_ed8ac();
         (*this).base.base.vptr = &raw const Matcher_string_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -60,8 +68,10 @@ impl Matcher_string_ref {
         }
     }
 
-    // Constructs a matcher that matches a const std::string& whose value is
-    // equal to s.
+    /// Allows the user to write "foo" instead of Eq("foo") sometimes.
+    /// NOLINT
+    /// Constructs a matcher that matches a const std::string& whose value is
+    /// equal to s.
     pub unsafe fn ctor(this: *mut Self, s: *const i8) {
         *(this as *mut MatcherBase<*const string, string>) = MatcherBase::<*const string, string>::internal_new_ed8ac();
         (*this).base.base.vptr = &raw const Matcher_string_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -82,8 +92,11 @@ impl Matcher_string_ref {
 }
 
 impl Matcher_string {
-    // Constructs a matcher that matches a std::string whose value is equal to
-    // s.
+    /// Allows the user to write str instead of Eq(str) sometimes, where
+    /// str is a string object.
+    /// NOLINT
+    /// Constructs a matcher that matches a std::string whose value is equal to
+    /// s.
     pub unsafe fn ctor_string_ref(this: *mut Self, s: *const string) {
         *(this as *mut MatcherBase<string, string>) = MatcherBase::<string, string>::internal_new_1e32f();
         (*this).base.base.vptr = &raw const Matcher_string_VTABLE.0.0.slots as *const rt::Table;
@@ -102,8 +115,10 @@ impl Matcher_string {
         }
     }
 
-    // Constructs a matcher that matches a std::string whose value is equal to
-    // s.
+    /// Allows the user to write "foo" instead of Eq("foo") sometimes.
+    /// NOLINT
+    /// Constructs a matcher that matches a std::string whose value is equal to
+    /// s.
     pub unsafe fn ctor(this: *mut Self, s: *const i8) {
         *(this as *mut MatcherBase<string, string>) = MatcherBase::<string, string>::internal_new_1e32f();
         (*this).base.base.vptr = &raw const Matcher_string_VTABLE.0.0.slots as *const rt::Table;
@@ -124,8 +139,11 @@ impl Matcher_string {
 }
 
 impl Matcher_string_view_ref {
-    // Constructs a matcher that matches a const StringView& whose value is
-    // equal to s.
+    /// Allows the user to write str instead of Eq(str) sometimes, where
+    /// str is a std::string object.
+    /// NOLINT
+    /// Constructs a matcher that matches a const StringView& whose value is
+    /// equal to s.
     pub unsafe fn ctor_string_ref(this: *mut Self, s: *const string) {
         *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::internal_new_24069();
         (*this).base.base.vptr = &raw const Matcher_string_view_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -144,8 +162,10 @@ impl Matcher_string_view_ref {
         }
     }
 
-    // Constructs a matcher that matches a const StringView& whose value is
-    // equal to s.
+    /// Allows the user to write "foo" instead of Eq("foo") sometimes.
+    /// NOLINT
+    /// Constructs a matcher that matches a const StringView& whose value is
+    /// equal to s.
     pub unsafe fn ctor(this: *mut Self, s: *const i8) {
         *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::internal_new_24069();
         (*this).base.base.vptr = &raw const Matcher_string_view_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -164,8 +184,10 @@ impl Matcher_string_view_ref {
         }
     }
 
-    // Constructs a matcher that matches a const StringView& whose value is
-    // equal to s.
+    /// Allows the user to pass std::string_views directly.
+    /// NOLINT
+    /// Constructs a matcher that matches a const StringView& whose value is
+    /// equal to s.
     pub unsafe fn ctor_string_view(this: *mut Self, s: basic_string_view<i8, char_traits_i8>) {
         *(this as *mut MatcherBase_string_view_ref) = MatcherBase_string_view_ref::internal_new_24069();
         (*this).base.base.vptr = &raw const Matcher_string_view_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -186,8 +208,11 @@ impl Matcher_string_view_ref {
 }
 
 impl Matcher_string_view {
-    // Constructs a matcher that matches a StringView whose value is equal to
-    // s.
+    /// Allows the user to write str instead of Eq(str) sometimes, where
+    /// str is a std::string object.
+    /// NOLINT
+    /// Constructs a matcher that matches a StringView whose value is equal to
+    /// s.
     pub unsafe fn ctor_string_ref(this: *mut Self, s: *const string) {
         *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::internal_new_7198f();
         (*this).base.base.vptr = &raw const Matcher_string_view_VTABLE.0.0.slots as *const rt::Table;
@@ -206,8 +231,10 @@ impl Matcher_string_view {
         }
     }
 
-    // Constructs a matcher that matches a StringView whose value is equal to
-    // s.
+    /// Allows the user to write "foo" instead of Eq("foo") sometimes.
+    /// NOLINT
+    /// Constructs a matcher that matches a StringView whose value is equal to
+    /// s.
     pub unsafe fn ctor(this: *mut Self, s: *const i8) {
         *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::internal_new_7198f();
         (*this).base.base.vptr = &raw const Matcher_string_view_VTABLE.0.0.slots as *const rt::Table;
@@ -226,8 +253,10 @@ impl Matcher_string_view {
         }
     }
 
-    // Constructs a matcher that matches a StringView whose value is equal to
-    // s.
+    /// Allows the user to pass std::string_views directly.
+    /// NOLINT
+    /// Constructs a matcher that matches a StringView whose value is equal to
+    /// s.
     pub unsafe fn ctor_string_view(this: *mut Self, s: basic_string_view<i8, char_traits_i8>) {
         *(this as *mut MatcherBase_string_view) = MatcherBase_string_view::internal_new_7198f();
         (*this).base.base.vptr = &raw const Matcher_string_view_VTABLE.0.0.slots as *const rt::Table;

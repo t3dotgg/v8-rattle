@@ -78,7 +78,9 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 
 pub type SkipTests = u32;
 pub const DONT_SKIP: SkipTests = 0;
+/// Skip if the test function declares itself strict, otherwise don't skip.
 pub const SKIP_STRICT_FUNCTION: SkipTests = 1;
+/// Skip if there's a "use strict" directive above the test.
 pub const SKIP_STRICT_OUTER: SkipTests = 1 << 1;
 pub const SKIP_ARROW: SkipTests = 1 << 2;
 pub const SKIP_STRICT: SkipTests = SKIP_STRICT_FUNCTION | SKIP_STRICT_OUTER;
@@ -324,7 +326,61 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
         let factory = Isolate::factory(isolate);
+        // Normal case (test function at the laziness boundary):
+        // Arrow functions (they can never be at the laziness boundary):
+        // Repeat the above mentioned cases with global 'use strict'
+        // ... and with the test function declaring itself strict:
+        // Methods containing skippable functions.
+        // Corner case: function expression with name "arguments".
+        // FIXME(marja): Generators and async functions
         let mut outers: [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer; 11] = [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test(%s) { %s function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test2 = function test(%s) { %s function skippable() { } }; test2".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test() { (%s) => { %s }; function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: false, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; function test(%s) { %s function skippable() { } } test;".as_ptr(), strict_outer: true, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; var test2 = function test(%s) { %s \nfunction skippable() { } }; test2".as_ptr(), strict_outer: true, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; function test() { (%s) => { %s };\nfunction skippable() { } } test;".as_ptr(), strict_outer: true, strict_test_function: false, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test(%s) { 'use strict'; %s function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test2 = function test(%s) { 'use strict'; %s \nfunction skippable() { } }; test2".as_ptr(), strict_outer: false, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test() { 'use strict'; (%s) => { %s };\nfunction skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: true, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function get_method() {\n  class MyClass { test_method(%s) { %s function skippable() { } } }\n  var o = new MyClass(); return o.test_method;\n}\nget_method();".as_ptr(), strict_outer: true, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test = function arguments(%s) { %s function skippable() { } };\ntest;\n".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }];
+        // Simple cases
+        // Var declarations and assignments.
+        // Let declarations and assignments.
+        // Const declarations.
+        // Functions.
+        // Redeclarations.
+        // Shadowing declarations.
+        // Variables deeper in the subscopes (scopes without variables inbetween).
+        // Arguments and this.
+        // Variable called "arguments"
+        // Destructuring declarations.
+        // Referencing the function variable.
+        // Assigning to the function variable.
+        // Evals.
+        // Standard for loops.
+        // For of loops
+        // For in loops
+        // Destructuring loop variable
+        // Skippable function in loop header
+        // Loops without declarations
+        // Block functions (potentially sloppy).
+        // (Potentially sloppy) block function shadowing a catch variable.
+        // Simple parameters.
+        // Duplicate parameters.
+        // If the function declares itself strict, non-simple parameters aren't
+        // allowed.
+        // Rest parameter.
+        // Default parameters.
+        // Destructuring parameters. Because of the search space explosion, we
+        // cannot test all interesting cases. Let's try to test a relevant subset.
+        // Nesting destructuring.
+        // Complicated params.
+        // Complicated cases from bugs.
+        // Destructuring rest. Because we can.
+        // Default parameters for destruring parameters.
+        // Default parameters inside destruring parameters.
+        // Locals shadowing parameters.
+        // Locals shadowing destructuring parameters and the rest parameter.
+        // Hoisted sloppy block function shadowing a parameter.
+        // FIXME(marja): why is maybe_assigned inaccurate?
+        // Sloppy eval in default parameter.
+        // Sloppy eval in arrow function parameter list which is inside another
+        // arrow function parameter list.
+        // Sloppy eval in a function body with non-simple parameters.
+        // Catch variable
+        // Shadowing the catch variable
+        // Classes
         rt::local!(inners, [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner; 369]);
         *(inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner) =
             PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new(c"var1;".as_ptr());
@@ -1853,11 +1909,11 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
             );
         let _inners = rt::guard(inners);
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 11]>() {
+        while (i as usize) < rt::len(&raw const outers) {
             let outer =
                 *(&raw mut outers as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer).offset(i as isize);
             let mut j: u32 = 0;
-            while (j as usize) < size_of::<[i8; 369]>() {
+            while (j as usize) < rt::len(inners) {
                 'next: {
                     let mut inner = PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new_Inner_ref(
                         (inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner).offset(j as isize),
@@ -2096,6 +2152,7 @@ impl PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner {
         __Cr_function_fn_d0930::dtor(&raw mut (*this).prologue);
     }
 
+    /// NOLINT
     #[inline]
     pub unsafe fn new(s: *const i8) -> Self {
         Self {
@@ -2178,6 +2235,9 @@ impl PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner {
     }
 }
 
+/// Regression test for
+/// https://bugs.chromium.org/p/chromium/issues/detail?id=753896. Should not
+/// crash.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreParserTest_Regress753896_Test {
@@ -2218,6 +2278,9 @@ impl PreParserTest_Regress753896_Test {
         PreParserTest::ctor(this as *mut PreParserTest);
         *(this as *mut *const rt::Table) =
             &raw const PreParserTest_Regress753896_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for
+        // https://bugs.chromium.org/p/chromium/issues/detail?id=753896. Should not
+        // crash.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3241,6 +3304,7 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
+        // We should have consumed all data at this point.
         rt::check!(
             !BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_HasRemainingBytes_usize_const_33acb(
                 &raw const bytes_for_reading,
@@ -3426,6 +3490,7 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
+        // We should have consumed all data at this point.
         rt::check!(
             !bytes_for_reading.internal_HasRemainingBytes_usize_const_e8c1c(1),
             V8_Fatal,

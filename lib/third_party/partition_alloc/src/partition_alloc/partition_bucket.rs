@@ -9,18 +9,18 @@ use crate::opaque::SlotSpanMetadata;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PartitionBucket {
-    // Accessed most in hot path => goes first. Only nullptr for invalid buckets,
-    // may be pointing to the sentinel.
+    /// Accessed most in hot path => goes first. Only nullptr for invalid buckets,
+    /// may be pointing to the sentinel.
     pub active_slot_spans_head: *mut SlotSpanMetadata,
     pub empty_slot_spans_head: *mut SlotSpanMetadata,
     pub decommitted_slot_spans_head: *mut SlotSpanMetadata,
     pub slot_size: usize,
     pub bits: u32,
-    // `slot_size_reciprocal` is used to improve the performance of
-    // `GetSlotOffset`. It is computed as `(1 / size) * (2 ** M)` where M is
-    // chosen to provide the desired accuracy. As a result, we can replace a slow
-    // integer division (or modulo) operation with a pair of multiplication and a
-    // bit shift, i.e. `value / size` becomes `(value * size_reciprocal) >> M`.
+    /// `slot_size_reciprocal` is used to improve the performance of
+    /// `GetSlotOffset`. It is computed as `(1 / size) * (2 ** M)` where M is
+    /// chosen to provide the desired accuracy. As a result, we can replace a slow
+    /// integer division (or modulo) operation with a pair of multiplication and a
+    /// bit shift, i.e. `value / size` becomes `(value * size_reciprocal) >> M`.
     pub slot_size_reciprocal: usize,
     pub can_store_raw_size: bool,
 }

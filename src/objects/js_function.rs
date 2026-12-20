@@ -145,7 +145,15 @@ use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot, PrintF, PrintF__IO_
 use rt::offset_of;
 
 impl JSBoundFunction {
-    // JSBoundFunction accessors.
+    // Include the non-inl header before the rest of the headers.
+
+    // Include other inline headers *after* including js-function.h, such that e.g.
+    // the definition of JSFunction is available (and this comment prevents
+    // clang-format from merging that include into the following ones).
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// JSBoundFunction accessors.
     #[inline]
     pub unsafe fn bound_target_function(this: *const Self) -> internal_Tagged_351e1<JSCallable, Tagged_HeapObject> {
         (*this).bound_target_function_.internal_load_const_f543d()
@@ -208,7 +216,7 @@ impl JSBoundFunction {
 }
 
 impl JSWrappedFunction {
-    // JSWrappedFunction accessors.
+    /// JSWrappedFunction accessors.
     #[inline]
     pub unsafe fn wrapped_target_function(this: *const Self) -> internal_Tagged_351e1<JSCallable, Tagged_HeapObject> {
         (*this).wrapped_target_function_.internal_load_const_f543d()
@@ -244,6 +252,10 @@ impl JSWrappedFunction {
 }
 
 impl JSFunction {
+    /// [raw_feedback_cell]: Gives raw access to the FeedbackCell used to hold the
+    /// FeedbackVector eventually. Generally this shouldn't be used to get the
+    /// feedback_vector, instead use feedback_vector() which correctly deals with
+    /// the JSFunction's bytecode being flushed.
     #[inline]
     pub unsafe fn raw_feedback_cell(this: *const Self) -> internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject> {
         internal_Cast_T_SourceLocation_520_d1ea1::<FeedbackCell, FeedbackCell>(
@@ -252,6 +264,10 @@ impl JSFunction {
         )
     }
 
+    /// [raw_feedback_cell]: Gives raw access to the FeedbackCell used to hold the
+    /// FeedbackVector eventually. Generally this shouldn't be used to get the
+    /// feedback_vector, instead use feedback_vector() which correctly deals with
+    /// the JSFunction's bytecode being flushed.
     #[inline]
     pub unsafe fn set_raw_feedback_cell(
         this: *mut Self,
@@ -266,6 +282,9 @@ impl JSFunction {
         );
     }
 
+    /// [raw_feedback_cell] (synchronized version) When this is initialized from a
+    /// newly allocated object (instead of a root sentinel), it should
+    /// be written with release store semantics.
     #[inline]
     pub unsafe fn raw_feedback_cell_AcquireLoadTag(
         this: *const Self,
@@ -277,6 +296,9 @@ impl JSFunction {
         )
     }
 
+    /// [raw_feedback_cell] (synchronized version) When this is initialized from a
+    /// newly allocated object (instead of a root sentinel), it should
+    /// be written with release store semantics.
     #[inline]
     pub unsafe fn set_raw_feedback_cell_ReleaseStoreTag(
         this: *mut Self,
@@ -292,6 +314,9 @@ impl JSFunction {
         );
     }
 
+    /// Functions related to feedback vector. feedback_vector() can be used once
+    /// the function has feedback vectors allocated. feedback vectors may not be
+    /// available after compile when lazily allocating feedback vectors.
     #[inline]
     pub unsafe fn feedback_vector(this: *const Self) -> internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject> {
         internal_Cast_T_SourceLocation_520_31341::<Union_Undefined_b0bf, FeedbackVector>(
@@ -310,6 +335,7 @@ impl JSFunction {
         )
     }
 
+    /// Completes inobject slack tracking on initial map if it is active.
     #[inline]
     pub unsafe fn CompleteInobjectSlackTrackingIfActive(this: *mut Self, isolate: *mut Isolate) {
         if !Self::has_prototype_slot(this) {
@@ -323,6 +349,8 @@ impl JSFunction {
         }
     }
 
+    /// Get the abstract code associated with the function, which will either be
+    /// an InstructionStream object or a BytecodeArray.
     #[inline]
     pub unsafe fn abstract_code_Isolate(
         this: *mut Self,
@@ -378,6 +406,7 @@ impl JSFunction {
             Self::set_dispatch_handle(this, handle, mode);
         }
         if Code::is_optimized_code(value.op_arrow()) {
+            // Required for being able to deoptimize this code.
             Code::set_js_dispatch_handle(value.op_arrow(), handle);
         }
         if keep_tiering_request {
@@ -416,6 +445,9 @@ impl JSFunction {
         code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
+        // Optimized code must go through UpdateOptimized code, which sets a
+        // back-reference in the code object to the dispatch handle for
+        // deoptimization.
         rt::check!(!Code::is_optimized_code(code.op_arrow()), V8_Fatal, c"!code->is_optimized_code()");
         Self::UpdateCodeImpl(this, isolate, code, mode, false);
     }
@@ -431,6 +463,14 @@ impl JSFunction {
         Self::UpdateCodeImpl(this, isolate, code, mode, true);
     }
 
+    /// [code]: The generated code object for this function.  Executed
+    /// when the function is invoked, e.g. foo() or new foo(). See
+    /// [[Call]] and [[Construct]] description in ECMA-262, section
+    /// 8.6.2, page 27.
+    /// Release/Acquire accessors are used when storing a newly-created
+    /// optimized code object, or when reading from the background thread.
+    /// Storing a builtin doesn't require release semantics because these objects
+    /// are fully initialized.
     #[inline]
     pub unsafe fn code(
         this: *const Self,
@@ -439,6 +479,14 @@ impl JSFunction {
         JSDispatchTable::GetCode(Isolate::js_dispatch_table(Isolate::Current()), Self::dispatch_handle(this))
     }
 
+    /// [code]: The generated code object for this function.  Executed
+    /// when the function is invoked, e.g. foo() or new foo(). See
+    /// [[Call]] and [[Construct]] description in ECMA-262, section
+    /// 8.6.2, page 27.
+    /// Release/Acquire accessors are used when storing a newly-created
+    /// optimized code object, or when reading from the background thread.
+    /// Storing a builtin doesn't require release semantics because these objects
+    /// are fully initialized.
     #[inline]
     pub unsafe fn code_AcquireLoadTag(
         this: *const Self,
@@ -451,6 +499,9 @@ impl JSFunction {
         )
     }
 
+    /// Returns the raw content of the Code field. When reading from a background
+    /// thread, the code field may still be uninitialized, in which case the field
+    /// contains Smi::zero().
     #[inline]
     pub unsafe fn raw_code(this: *const Self, isolate: IsolateForSandbox) -> Tagged_Union_Smi_Code {
         let handle = Self::dispatch_handle(this);
@@ -479,7 +530,6 @@ impl JSFunction {
         ))
     }
 
-    // static
     #[inline]
     pub unsafe fn AllocateDispatchHandle(
         function: DirectHandle<Self>,
@@ -570,7 +620,9 @@ impl JSFunction {
         );
     }
 
-    // TODO(ishell): Why relaxed read but release store?
+    /// [shared]: The information about the function that can be shared by
+    /// instances.
+    /// TODO(ishell): Why relaxed read but release store?
     #[inline]
     pub unsafe fn shared(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
         internal_Cast_T_SourceLocation_520_d1ea1::<SharedFunctionInfo, SharedFunctionInfo>(
@@ -594,6 +646,8 @@ impl JSFunction {
         )
     }
 
+    /// [shared]: The information about the function that can be shared by
+    /// instances.
     #[inline]
     pub unsafe fn set_shared(
         this: *mut Self,
@@ -617,6 +671,7 @@ impl JSFunction {
         FeedbackVector::tiering_in_progress(Self::feedback_vector(this).op_arrow())
     }
 
+    /// NB: Tiering includes Optimization and Logging requests.
     #[inline]
     pub unsafe fn IsTieringRequestedOrInProgress(this: *const Self, isolate: *mut Isolate) -> bool {
         if !Self::has_feedback_vector(this) {
@@ -800,12 +855,17 @@ impl JSFunction {
             && IsFeedbackVector_Tagged_HeapObject(FeedbackCell::value(Self::raw_feedback_cell(this).op_arrow()).base)
     }
 
+    /// Functions related to closure feedback cell array that holds feedback cells
+    /// used to create closures from this function. We allocate closure feedback
+    /// cell arrays after compile, when we want to allocate feedback vectors
+    /// lazily.
     #[inline]
     pub unsafe fn has_closure_feedback_cell_array(this: *const Self) -> bool {
         SharedFunctionInfo::is_compiled(Self::shared(this).op_arrow())
             && IsClosureFeedbackCellArray(FeedbackCell::value(Self::raw_feedback_cell(this).op_arrow()).base)
     }
 
+    /// [context]: The context for this function.
     #[inline]
     pub unsafe fn context(this: *mut Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Context, Context>(
@@ -831,6 +891,16 @@ impl JSFunction {
 }
 
 impl JSFunctionWithPrototype {
+    /// The field can be in the following states:
+    ///  - TheHole - function's prototype was never accessed and thus it's not
+    ///      initialized yet,
+    ///  - JSReceiver - function has an instance prototype but initial map was
+    ///      not created yet (in this case the value is the prototype),
+    ///  - Map - this is the function's initial map and the function has an
+    ///      instance prototype,
+    ///  - Tuple2<Map|JSReceiver, JSAny && !JSReceiver> - function has a
+    ///      non-instance prototype, value1 contains initial map or instance
+    ///      prototype value, value2 contains the non-instance prototype value.
     #[inline]
     pub unsafe fn prototype_or_initial_map(
         this: *const Self,
@@ -845,6 +915,16 @@ impl JSFunctionWithPrototype {
         )
     }
 
+    /// The field can be in the following states:
+    ///  - TheHole - function's prototype was never accessed and thus it's not
+    ///      initialized yet,
+    ///  - JSReceiver - function has an instance prototype but initial map was
+    ///      not created yet (in this case the value is the prototype),
+    ///  - Map - this is the function's initial map and the function has an
+    ///      instance prototype,
+    ///  - Tuple2<Map|JSReceiver, JSAny && !JSReceiver> - function has a
+    ///      non-instance prototype, value1 contains initial map or instance
+    ///      prototype value, value2 contains the non-instance prototype value.
     #[inline]
     pub unsafe fn set_prototype_or_initial_map(
         this: *mut Self,
@@ -896,9 +976,9 @@ impl JSFunction {
     }
 }
 
-// This struct is defined outside of JSFunction class because the V8_OBJECT
-// macro enables "-Wpadded" warning (requirement for explicit padding) which
-// we don't need for this struct.
+/// This struct is defined outside of JSFunction class because the V8_OBJECT
+/// macro enables "-Wpadded" warning (requirement for explicit padding) which
+/// we don't need for this struct.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSFunction_PrototypeOrInitialMapData {
@@ -985,6 +1065,7 @@ impl JSFunction {
         false
     }
 
+    /// The initial map for an object created by this constructor.
     #[inline]
     pub unsafe fn initial_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
         let mut initial_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
@@ -998,6 +1079,9 @@ impl JSFunction {
         Self::TryGetInitialMap(this, &raw mut initial_map)
     }
 
+    /// Returns true if the function has an initialized instance prototype value
+    /// (the prototype that will be set as __proto__ for instances created by this
+    /// function).
     #[inline]
     pub unsafe fn has_instance_prototype(this: *const Self) -> bool {
         let mut pomd = JSFunction_PrototypeOrInitialMapData::new();
@@ -1007,12 +1091,24 @@ impl JSFunction {
         pomd.has_instance_prototype
     }
 
+    // Get and set the prototype property on a JSFunction. If the
+    // function has an initial map the prototype is set on the initial
+    // map. Otherwise, the prototype is put in the initial map field
+    // until an initial map is needed. In case the prototype value is
+    // not a JSReceiver, it's wrapped in a Tuple2, containing
+    // <Map|JSReceiver, JSAny && !JSReceiver>, where the first value is the
+    // initial map or instance prototype value, and the second one is the
+    // non-instance prototype value.
+
+    /// Returns true if the function has a prototype value set.
     #[inline]
     pub unsafe fn has_prototype(this: *const Self) -> bool {
         let mut pomd = JSFunction_PrototypeOrInitialMapData::new();
         Self::TryGetPrototypeOrInitialMap(this, &raw mut pomd)
     }
 
+    /// Returns true if this function's kind guarantees that it has a
+    /// non-configurable "prototype" property.
     #[inline]
     pub unsafe fn has_prototype_property(this: *const Self) -> bool {
         (Self::has_prototype_slot(this)
@@ -1020,6 +1116,9 @@ impl JSFunction {
             || IsGeneratorFunction(SharedFunctionInfo::kind(Self::shared(this).op_arrow()))
     }
 
+    /// Returns true if accessing function's "prototype" property requires a
+    /// property lookup (i.e. the function kind does not guarantee that it has
+    /// a non-configurable "prototype" property).
     #[inline]
     pub unsafe fn PrototypeRequiresRuntimeLookup(this: *const Self) -> bool {
         if !Self::has_prototype_property(this) {
@@ -1030,6 +1129,10 @@ impl JSFunction {
         IsTuple2(proto_or_map)
     }
 
+    /// Returns instance prototype object based on function's kind which should
+    /// be used when function is in non-instance prototype mode.
+    /// See https://tc39.es/ecma262/#sec-ordinarycreatefromconstructor and
+    /// https://tc39.es/ecma262/#sec-getprototypefromconstructor.
     #[inline]
     pub unsafe fn GetIntrinsicDefaultProto(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
         let kind = SharedFunctionInfo::kind(Self::shared(this).op_arrow());
@@ -1051,6 +1154,9 @@ impl JSFunction {
     pub unsafe fn instance_prototype(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
         let mut pomd = JSFunction_PrototypeOrInitialMapData::new();
         Self::TryGetPrototypeOrInitialMap(this, &raw mut pomd);
+        // By the time of this query, the instance prototype must already be fully
+        // set (initial map's prototype might be temporarily set to Null during
+        // bootstrapping and creation of builtins prototypes).
         internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, JSReceiver>(
             pomd.instance_prototype,
             SourceLocation::CurrentIfDebug(),
@@ -1069,6 +1175,7 @@ impl JSFunction {
         )
     }
 
+    /// Returns if this function has been compiled to native code yet.
     #[inline]
     pub unsafe fn is_compiled(this: *const Self, isolate: IsolateForSandbox) -> bool {
         !base_op_eq_T_T_53011::<JSDispatchHandleAliasTag>(
@@ -1078,6 +1185,7 @@ impl JSFunction {
             && SharedFunctionInfo::is_compiled(Self::shared(this).op_arrow())
     }
 
+    /// Resets function to clear compiled data after bytecode has been flushed.
     #[inline]
     pub unsafe fn NeedsResetDueToFlushedBytecode(this: *mut Self, isolate: *mut Isolate) -> bool {
         // The function is only used sequentially. Concurrent cases need to take care
@@ -1100,11 +1208,15 @@ impl JSFunction {
         sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
     ) -> bool {
+        // With leaptiering we can have CompileLazy as the code object but
+        // still an optimization trampoline installed.
         !SharedFunctionInfo::is_compiled(sfi.op_arrow())
             && (Code::builtin_id(code.op_arrow()) != builtin::CompileLazy
                 || Self::IsOptimizationRequested(this, isolate))
     }
 
+    /// Returns if the closure's code field has to be updated because it has
+    /// stale baseline code.
     #[inline]
     pub unsafe fn NeedsResetDueToFlushedBaselineCode(this: *mut Self, isolate: IsolateForSandbox) -> bool {
         Code::kind(Self::code(this, isolate).op_arrow()) == code_kind::BASELINE
@@ -1160,6 +1272,15 @@ impl JSFunction {
         }
     }
 
+    // Has to be the last include (doesn't have include guards):
+
+    /// Returns the set of code kinds of compilation artifacts (bytecode,
+    /// generated code) attached to this JSFunction.
+    /// Note that attached code objects that are marked_for_deoptimization are not
+    /// included in this set.
+    /// TODO(jgruber): Currently at most one code kind can be attached. Consider
+    /// adding a NOT_COMPILED kind and changing this function to simply return the
+    /// kind if this becomes more convenient in the future.
     pub unsafe fn GetAttachedCodeKinds(this: *const Self, isolate: IsolateForSandbox) -> Flags<i32, i32> {
         let kind = Code::kind(Self::code(this, isolate).op_arrow());
         if !CodeKindIsJSFunction(kind) {
@@ -1172,6 +1293,13 @@ impl JSFunction {
         Flags::<i32, i32>::base_new_T_a7beb(CodeKindToCodeKindFlag(kind))
     }
 
+    /// Returns the set of code kinds of compilation artifacts (bytecode,
+    /// generated code) attached to this JSFunction.
+    /// Note that attached code objects that are marked_for_deoptimization are not
+    /// included in this set.
+    /// Also considers locations outside of this JSFunction. For example the
+    /// optimized code cache slot in the feedback vector, and the shared function
+    /// info.
     pub unsafe fn GetAvailableCodeKinds(this: *const Self, isolate: IsolateForSandbox) -> Flags<i32, i32> {
         let mut result = Self::GetAttachedCodeKinds(this, isolate);
         if base_op_and_T_T_10d27(result, code_kind_flag::INTERPRETED_FUNCTION).to_i32() == 0 {
@@ -1237,7 +1365,9 @@ impl JSFunction {
                 } else {
                     let code = CodeWrapper::code(
                         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CodeWrapper>(
-                            value.base.GetHeapObjectAssumeWeak(),
+                            value
+                                .base
+                                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                             SourceLocation::CurrentIfDebug(),
                         )
                         .op_arrow(),
@@ -1261,6 +1391,23 @@ impl JSFunction {
         base_op_and_T_T_701e5(result, kOptimizedJSFunctionCodeKindsMask).to_i32() != 0
     }
 
+    // The predicates for querying code kinds related to this function have
+    // specific terminology:
+    //
+    // - Attached: all code kinds that are directly attached to this JSFunction
+    //   object.
+    // - Available: all code kinds that are either attached or available through
+    //   indirect means such as the feedback vector's optimized code cache.
+    // - Active: the single code kind that would be executed if this function
+    //   were called in its current state. Note that there may not be an active
+    //   code kind if the function is not compiled. Also, asm/wasm functions are
+    //   currently not supported.
+    //
+    // Note: code objects that are marked_for_deoptimization are not part of the
+    // attached/available/active sets. This is because the JSFunction might have
+    // been already deoptimized but its code() still needs to be unlinked, which
+    // will happen on its next activation.
+
     pub unsafe fn HasAvailableHigherTierCodeThan(
         this: *const Self,
         isolate: IsolateForSandbox,
@@ -1269,6 +1416,7 @@ impl JSFunction {
         Self::HasAvailableHigherTierCodeThanWithFilter(this, isolate, kind, kJSFunctionCodeKindsMask)
     }
 
+    /// As above but only considers available code kinds passing the filter mask.
     pub unsafe fn HasAvailableHigherTierCodeThanWithFilter(
         this: *const Self,
         isolate: IsolateForSandbox,
@@ -1298,6 +1446,8 @@ impl JSFunction {
     }
 }
 
+/// Returns false if no highest tier exists (i.e. the function is not compiled),
+/// otherwise returns true and sets highest_tier.
 pub unsafe fn HighestTierOf(kinds: Flags<i32, i32>, highest_tier: *mut CodeKind) -> bool {
     // Higher tiers > lower tiers.
     if kinds.to_i32() == 0 {
@@ -1333,6 +1483,9 @@ impl JSFunction {
         __Cr_op_eq_T_T_206_ee55d(&Self::GetActiveTier(this, isolate), &code_kind::TURBOFAN_JS)
     }
 
+    /// Similar to SharedFunctionInfo::CanDiscardCompiled. Returns true, if the
+    /// attached code can be recreated at a later point by replacing it with
+    /// CompileLazy.
     pub unsafe fn CanDiscardCompiled(this: *const Self, isolate: IsolateForSandbox) -> bool {
         // Essentially, what we are asking here is, has this function been compiled
         // from JS code? We can currently tell only indirectly, by looking at
@@ -1381,6 +1534,22 @@ impl JSFunction {
         )
     }
 
+    // Tiering up a function happens as follows:
+    // 1. RequestOptimization is called
+    //    -> From now on `IsOptimizationRequested` and also
+    //    `IsTieringRequestedOrInProgress` return true.
+    // 2. On the next function invocation the optimization is triggered. While the
+    //    optimization progresses in the background both
+    //    `IsTieringRequestedOrInProgress` and `tiering_in_progress` return
+    //    true. It also means the optimization is no longer requested (i.e.,
+    //    `IsOptimizationRequested` returns false).
+    // 3. Once the compilation job is finalized the functions code is installed
+    //    via `UpdateCode` and any remaining flags cleared by
+    //    `ResetTieringRequests`.
+    // NB: Osr tiering state is tracked separately from these.
+
+    /// Mark this function for optimization. The function will be recompiled
+    /// the next time it is executed.
     pub unsafe fn RequestOptimization(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1458,6 +1627,8 @@ impl JSFunction {
         }
     }
 
+    /// Sets the interrupt budget based on whether the function has a feedback
+    /// vector and any optimized code.
     pub unsafe fn SetInterruptBudget(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1485,7 +1656,7 @@ impl JSFunction {
 }
 
 impl JSFunctionOrBoundFunctionOrWrappedFunction {
-    // static
+    /// https://tc39.es/proposal-shadowrealm/#sec-copynameandlength
     pub unsafe fn CopyNameAndLength(
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
@@ -1659,7 +1830,6 @@ impl JSFunctionOrBoundFunctionOrWrappedFunction {
 }
 
 impl JSBoundFunction {
-    // static
     pub unsafe fn GetName(isolate: *mut Isolate, mut function: DirectHandle<Self>) -> MaybeHandle<String_> {
         let prefix = Handle::<String_>::new_T_172::<InternalizedString>(
             FactoryBase::<Factory>::internal_bound__string_5dccb(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
@@ -1714,7 +1884,6 @@ impl JSBoundFunction {
         MaybeHandle::<String_>::new_T_39::<String_>(target_name)
     }
 
-    // static
     pub unsafe fn GetLength(isolate: *mut Isolate, mut function: DirectHandle<Self>) -> Maybe<u32> {
         let mut nof_bound_arguments =
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -1784,7 +1953,8 @@ impl JSBoundFunction {
         v8_Just_T_140_d378b::<u32>(length)
     }
 
-    // static
+    /// The bound function's string representation implemented according
+    /// to ES6 section 19.2.3.5 Function.prototype.toString ( ).
     pub unsafe fn ToString(isolate: *mut Isolate, function: DirectHandle<Self>) -> DirectHandle<String_> {
         DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
             FactoryBase::<Factory>::internal_function_native_code_string_4ef1a(
@@ -1795,7 +1965,6 @@ impl JSBoundFunction {
 }
 
 impl JSWrappedFunction {
-    // static
     pub unsafe fn GetName(isolate: *mut Isolate, function: DirectHandle<Self>) -> MaybeHandle<String_> {
         let mut stack_check = StackLimitCheck::new(isolate);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
@@ -1840,7 +2009,6 @@ impl JSWrappedFunction {
         MaybeHandle::<String_>::new_T_39::<String_>(target_name)
     }
 
-    // static
     pub unsafe fn GetLength(isolate: *mut Isolate, function: DirectHandle<Self>) -> Maybe<u32> {
         let mut stack_check = StackLimitCheck::new(isolate);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
@@ -1879,7 +2047,8 @@ impl JSWrappedFunction {
         ))
     }
 
-    // static
+    /// The wrapped function's string representation implemented according
+    /// to ES6 section 19.2.3.5 Function.prototype.toString ( ).
     pub unsafe fn ToString(isolate: *mut Isolate, function: DirectHandle<Self>) -> DirectHandle<String_> {
         DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
             FactoryBase::<Factory>::internal_function_native_code_string_4ef1a(
@@ -1888,12 +2057,13 @@ impl JSWrappedFunction {
         )
     }
 
-    // static
+    /// https://tc39.es/proposal-shadowrealm/#sec-wrappedfunctioncreate
     pub unsafe fn Create(
         isolate: *mut Isolate,
         creation_context: DirectHandle<NativeContext>,
         mut value: DirectHandle<JSReceiver>,
     ) -> MaybeDirectHandle<Object> {
+        // The value must be a callable according to the specification.
         // The intermediate wrapped functions are not user-visible. And calling a
         // wrapped function won't cause a side effect in the creation realm.
         // Unwrap here to avoid nested unwrapping at the call site.
@@ -1945,12 +2115,12 @@ impl JSWrappedFunction {
                 isolate,
             );
             let string = Object::NoSideEffectsToString(isolate, exception);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewError_DirectHandle_JSFunction_MessageTemplate_T_1052::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         type_error_function,
                         message_template::kCannotWrap,
                         string,
@@ -1970,7 +2140,6 @@ impl JSWrappedFunction {
 }
 
 impl JSFunction {
-    // static
     pub unsafe fn GetName(isolate: *mut Isolate, function: DirectHandle<Self>) -> Handle<String_> {
         if SharedFunctionInfo::name_should_print_as_anonymous(
             Self::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
@@ -1989,7 +2158,6 @@ impl JSFunction {
         )
     }
 
-    // static
     pub unsafe fn EnsureClosureFeedbackCellArray(isolate: *mut Isolate, function: DirectHandle<Self>) {
         let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
             Self::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -2022,6 +2190,13 @@ impl JSFunction {
         let feedback_cell_array = ClosureFeedbackCellArray::New(isolate, shared, allocation_type::kYoung);
         if allocate_new_feedback_cell {
             let feedback_cell = Factory::NewOneClosureCell(Isolate::factory(isolate), feedback_cell_array);
+            // This is a rare case where we copy the dispatch entry from a JSFunction
+            // to its FeedbackCell instead of the other way around.
+            // TODO(42204201): investigate whether this can be avoided so that we only
+            // ever copy a dispatch handle from a FeedbackCell to a JSFunction. That
+            // would probably require refactoring the way JSFunctions are built so that
+            // we always allocate a FeedbackCell up front (if needed).
+            // The feedback cell should never contain context specialized code.
             FeedbackCell::set_dispatch_handle(
                 feedback_cell.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 Self::dispatch_handle(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -2053,7 +2228,6 @@ impl JSFunction {
         );
     }
 
-    // static
     pub unsafe fn EnsureFeedbackVector(
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
@@ -2066,7 +2240,6 @@ impl JSFunction {
         Self::CreateAndAttachFeedbackVector(isolate, function, compiled_scope);
     }
 
-    // static
     pub unsafe fn CreateAndAttachFeedbackVector(
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
@@ -2092,6 +2265,9 @@ impl JSFunction {
             ),
             compiled_scope,
         ));
+        // EnsureClosureFeedbackCellArray should handle the special case where we need
+        // to allocate a new feedback cell. Please look at comment in that function
+        // for more details.
         Self::SetInterruptBudget(
             function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             isolate,
@@ -2128,7 +2304,10 @@ impl JSFunction {
         }
     }
 
-    // static
+    /// Initializes the feedback cell of |function|. In lite mode, this would be
+    /// initialized to the closure feedback cell array that holds the feedback
+    /// cells for create closure calls from this function. In the regular mode,
+    /// this allocates feedback vector.
     pub unsafe fn InitializeFeedbackCell(
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
@@ -2168,6 +2347,8 @@ impl JSFunction {
             );
             rt::check!(_cmp, V8_Fatal, c"function->closure_feedback_cell_array()->ulength().value() == static_cast<uint32_t>(function->shared() ->feedback_metadata() ->create_closure_slot_count())");
         }
+        // We also need a feedback vector for certain log events, collecting type
+        // profile and more precise code coverage.
         let needs_feedback_vector = !(*v8_flags.p()).lazy_feedback_allocation.to_bool()
             || (*v8_flags.p()).log_function_events.to_bool()
             || !Isolate::is_best_effort_code_coverage(isolate)
@@ -2223,14 +2404,15 @@ impl JSFunction {
     }
 }
 
-// Trigger initial map change dependency and optionally create a new initial
-// map instead of the old one.
+/// Trigger initial map change dependency and optionally create a new initial
+/// map instead of the old one.
 pub unsafe fn SetInstancePrototype(
     isolate: *mut Isolate,
     function: DirectHandle<JSFunction>,
     old_initial_map: DirectHandle<Map>,
     prototype: DirectHandle<JSReceiver>,
 ) {
+    // The function is already switched to a mode not containing initial map.
     // Complete any in-object slack tracking that is in progress at this point
     // because it is still tracking the old copy.
     if Map::IsInobjectSlackTrackingInProgress(old_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -2305,6 +2487,8 @@ impl JSFunction {
                 Self::GetIntrinsicDefaultProto(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
+            // OptimizeAsPrototype machinery is not required because this object is
+            // already a prototype.
             let new_prototype_or_initial_map: DirectHandle<HeapObject>;
             if !old_initial_map.is_null()
                 && Map::prototype(old_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow())
@@ -2511,6 +2695,10 @@ impl JSFunction {
             ));
             Map::SetPrototype(isolate, map, DirectHandle_JSPrototype::new_T_669::<JSReceiver>(prototype), true);
         }
+        // Finally link initial map and constructor function.
+        // This is a CHECK since the prototype could be Null according to the type
+        // system.
+        // TODO(leszeks): Figure out if this CHECK is needed.
         rt::check!(
             IsJSReceiver_Tagged_HeapObject(prototype.internal_op_deref_const_6bcd5().base),
             V8_Fatal,
@@ -2545,6 +2733,9 @@ pub unsafe fn FastInitializeDerivedMap(
     }
     let instance_type =
         Map::instance_type(constructor_initial_map.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    // Create a new map with the size and number of in-object properties
+    // suggested by |function|.
+
     // Link initial map and constructor function if the new.target is actually a
     // subclass constructor.
     if !IsDerivedConstructor(SharedFunctionInfo::kind(
@@ -2610,7 +2801,6 @@ pub unsafe fn FastInitializeDerivedMap(
 }
 
 impl JSFunction {
-    // static
     pub unsafe fn GetDerivedMap(
         isolate: *mut Isolate,
         constructor: DirectHandle<Self>,
@@ -2777,6 +2967,7 @@ pub unsafe fn TypedArrayElementsKindToRabGsabCtorIndex(elements_kind: ElementsKi
 }
 
 impl JSFunction {
+    /// Like GetDerivedMap, but returns a map with a RAB / GSAB ElementsKind.
     pub unsafe fn GetDerivedRabGsabTypedArrayMap(
         isolate: *mut Isolate,
         constructor: DirectHandle<Self>,
@@ -2827,6 +3018,8 @@ impl JSFunction {
         MaybeDirectHandle::<Map>::new_T_259::<Map>(rab_gsab_map)
     }
 
+    /// Like GetDerivedMap, but can be used for DataViews for retrieving / creating
+    /// a map with a JS_RAB_GSAB_DATA_VIEW instance type.
     pub unsafe fn GetDerivedRabGsabDataViewMap(
         isolate: *mut Isolate,
         new_target: DirectHandle<JSReceiver>,
@@ -2877,6 +3070,9 @@ impl JSFunction {
         MaybeDirectHandle::<Map>::new_T_259::<Map>(rab_gsab_map)
     }
 
+    /// If slack tracking is active, it computes instance size of the initial map
+    /// with minimum permissible object slack.  If it is not active, it simply
+    /// returns the initial map's instance size.
     pub unsafe fn ComputeInstanceSizeWithMinSlack(this: *mut Self, isolate: *mut Isolate) -> i32 {
         rt::check!(Self::has_initial_map(this), V8_Fatal, c"has_initial_map()");
         if Map::IsInobjectSlackTrackingInProgress(Self::initial_map(this).op_arrow()) {
@@ -2910,9 +3106,9 @@ pub unsafe fn UseFastFunctionNameLookup(
         .base
         .base
         .op_ne::<1>(roots.name_string().base.base.base)
-        || !DescriptorArray::GetValue(descriptors.op_arrow(), kNameIndex)
-            .base
-            .GetHeapObjectIfStrong_Isolate_ptr(isolate, &raw mut value)
+        || !DescriptorArray::GetValue(descriptors.op_arrow(), kNameIndex).base.GetHeapObjectIfStrong_Isolate_ptr::<{
+            TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965
+        }>(isolate, &raw mut value)
     {
         return false;
     }
@@ -2920,6 +3116,8 @@ pub unsafe fn UseFastFunctionNameLookup(
 }
 
 impl JSFunction {
+    /// The function's name if it is configured, otherwise shared function info
+    /// debug name.
     pub unsafe fn GetDebugName(
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
@@ -2969,6 +3167,10 @@ impl JSFunction {
         ))
     }
 
+    /// ES6 section 9.2.11 SetFunctionName
+    /// Because of the way this abstract operation is used in the spec,
+    /// it should never fail, but in practice it will fail if the generated
+    /// function name's length exceeds String::kMaxLength.
     pub unsafe fn SetName(
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
@@ -3032,7 +3234,8 @@ pub unsafe fn NativeCodeFunctionSourceString(
 }
 
 impl JSFunction {
-    // static
+    /// The function's string representation implemented according to
+    /// ES6 section 19.2.3.5 Function.prototype.toString ( ).
     pub unsafe fn ToString(
         isolate: *mut Isolate,
         function: DirectHandle<Self>,
@@ -3114,7 +3317,8 @@ impl JSFunction {
         ))
     }
 
-    // static
+    /// Calculate the instance size and in-object properties count.
+    /// {CalculateExpectedNofProperties} can trigger compilation.
     pub unsafe fn CalculateExpectedNofProperties(isolate: *mut Isolate, function: DirectHandle<Self>) -> i32 {
         let mut expected_nof_properties: i32 = 0;
         {
@@ -3177,7 +3381,6 @@ impl JSFunction {
         expected_nof_properties
     }
 
-    // static
     pub unsafe fn CalculateInstanceSizeHelper(
         instance_type: InstanceType,
         mut requested_embedder_fields: i32,
@@ -3221,6 +3424,8 @@ impl JSFunction {
         );
     }
 
+    /// Unconditionally clear the type feedback vector, even those that we usually
+    /// keep (e.g.: BinaryOp feedback).
     pub unsafe fn ClearAllTypeFeedbackInfoForTesting(this: *mut Self, isolate: *mut Isolate) {
         Self::ResetIfCodeFlushed(this, isolate, &mut rt::scoped(__Cr_optional_695cf::<__Cr_function_fn_667c0, __Cr___optional_move_base_function_fn_0_1039c>::__Cr_new_nullopt_t_77985(nullopt)).0);
         if Self::has_feedback_vector(this) {
@@ -3339,7 +3544,7 @@ pub struct JSFunction {
 }
 
 impl JSFunction {
-    // Fast binding requires length and name accessors.
+    /// Fast binding requires length and name accessors.
     pub const kMinDescriptorsForFastBindAndWrap: i32 = 2;
 
     pub const kNameDescriptorIndex: i32 = 1;

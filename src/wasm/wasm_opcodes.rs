@@ -14,7 +14,8 @@ use crate::src::wasm::value_type::{
 };
 
 impl WasmOpcodes {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn OpcodeName(opcode: WasmOpcode) -> *const i8 {
         match opcode {
@@ -726,7 +727,6 @@ impl WasmOpcodes {
         c"invalid opcode".as_ptr()
     }
 
-    // static
     #[inline]
     pub unsafe fn IsPrefixOpcode(opcode: WasmOpcode) -> bool {
         match opcode {
@@ -735,7 +735,6 @@ impl WasmOpcodes {
         }
     }
 
-    // static
     #[inline]
     pub unsafe fn IsBreakable(opcode: WasmOpcode) -> bool {
         match opcode {
@@ -744,7 +743,6 @@ impl WasmOpcodes {
         }
     }
 
-    // static
     #[inline]
     pub unsafe fn IsRelaxedSimdOpcode(opcode: WasmOpcode) -> bool {
         // Relaxed SIMD opcodes have the SIMD prefix (0xfd) shifted by 12 bits, and
@@ -765,6 +763,7 @@ impl WasmOpcodes {
         opcode as i32 >= kExprI32AtomicAdd as i32 && opcode as i32 <= kExprI64AtomicCompareExchange32U as i32
     }
 
+    /// Extract the prefix byte (or 0x00) from a {WasmOpcode}.
     #[inline]
     pub unsafe fn ExtractPrefix(opcode: WasmOpcode) -> u8 {
         // See comment on {WasmOpcode} for the encoding.
@@ -3197,7 +3196,10 @@ impl WasmOpcodes {
                 *__Cr_array_b7f31::<u8, 256>::op_index_const(kNumericExprSigTable.p(), (opcode & 0xff) as i32 as usize)
                     as isize,
             ),
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            _ => {
+                // invalid prefix.
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
         }
     }
 
@@ -3266,23 +3268,23 @@ pub unsafe fn IsJSCompatibleSignature(sig: *const CanonicalSig) -> bool {
     true
 }
 
-// Prefixed opcodes are encoded as 1 prefix byte, followed by LEB encoded
-// opcode bytes. We internally encode them as {WasmOpcode} as follows:
-// 1) non-prefixed opcodes use the opcode itself as {WasmOpcode} enum value;
-// 2) prefixed opcodes in [0, 0xff] use {(prefix << 8) | opcode};
-// 3) prefixed opcodes in [0x100, 0xfff] use {(prefix << 12) | opcode} (this is
-//    only used for relaxed simd so far).
-//
-// This encoding is bijective (i.e. a one-to-one mapping in both directions).
-// The used opcode ranges are:
-// 1) [0, 0xff]  ->  no prefix, 8 bits opcode
-// 2) [0xfb00, 0xfe00]  ->  prefix shifted by 8 bits, and 8 bits opcode
-// 3) [0xfd100, 0xfdfff]  ->  prefix shifted by 12 bits, and 12 bits opcode
-//                            (only [0xfd100, 0xfd1ff] used so far)
-//
-// This allows to compute back the prefix and the non-prefixed opcode from each
-// WasmOpcode, see {WasmOpcodes::ExtractPrefix} and
-// {ExtractPrefixedOpcodeBytes} (for testing).
+/// Prefixed opcodes are encoded as 1 prefix byte, followed by LEB encoded
+/// opcode bytes. We internally encode them as {WasmOpcode} as follows:
+/// 1) non-prefixed opcodes use the opcode itself as {WasmOpcode} enum value;
+/// 2) prefixed opcodes in [0, 0xff] use {(prefix << 8) | opcode};
+/// 3) prefixed opcodes in [0x100, 0xfff] use {(prefix << 12) | opcode} (this is
+///    only used for relaxed simd so far).
+///
+/// This encoding is bijective (i.e. a one-to-one mapping in both directions).
+/// The used opcode ranges are:
+/// 1) [0, 0xff]  ->  no prefix, 8 bits opcode
+/// 2) [0xfb00, 0xfe00]  ->  prefix shifted by 8 bits, and 8 bits opcode
+/// 3) [0xfd100, 0xfdfff]  ->  prefix shifted by 12 bits, and 12 bits opcode
+///                            (only [0xfd100, 0xfd1ff] used so far)
+///
+/// This allows to compute back the prefix and the non-prefixed opcode from each
+/// WasmOpcode, see {WasmOpcodes::ExtractPrefix} and
+/// {ExtractPrefixedOpcodeBytes} (for testing).
 pub type WasmOpcode = u32;
 pub const kExprUnreachable: WasmOpcode = 0;
 pub const kExprNop: WasmOpcode = 1;
@@ -4012,7 +4014,7 @@ pub const kTrapSwitch: TrapReason = 19;
 pub const kTrapStringOffsetOutOfBounds: TrapReason = 20;
 pub const kTrapCount: TrapReason = 21;
 
-// A collection of opcode-related static methods.
+/// A collection of opcode-related static methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmOpcodes {

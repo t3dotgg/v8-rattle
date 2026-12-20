@@ -85,6 +85,7 @@ use crate::src::objects::shared_function_info::{IsBaselineCompiledScope, IsCompi
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
@@ -143,6 +144,7 @@ pub unsafe fn LogExecution(isolate: *mut Isolate, function: DirectHandle<JSFunct
 
 pub unsafe fn GetTypedBuiltinForCompare(hint: i32, current_builtin: Builtin) -> Builtin {
     let mut target_builtin = builtin::NoBuiltinId;
+    // else
     if IsTypedStrictEqualBuiltin(current_builtin) {
         match hint {
             0 => {
@@ -266,6 +268,7 @@ pub unsafe fn GetTypedBuiltinForCompare(hint: i32, current_builtin: Builtin) -> 
 
 pub unsafe fn GetTypedBuiltinForBinop(hint: i32, current_builtin: Builtin) -> Builtin {
     let mut target_builtin = builtin::NoBuiltinId;
+    // else
     if IsTypedAddBuiltin(current_builtin) {
         match hint {
             0 => {
@@ -434,6 +437,7 @@ pub unsafe fn GetTypedBuiltinForBinop(hint: i32, current_builtin: Builtin) -> Bu
 
 pub unsafe fn GetTypedBuiltinForUnary(hint: i32, current_builtin: Builtin) -> Builtin {
     let mut target_builtin = builtin::NoBuiltinId;
+    // else
     if IsTypedIncrementBuiltin(current_builtin) {
         match hint {
             0 => {
@@ -489,10 +493,10 @@ pub unsafe fn GetTypedBuiltinForUnary(hint: i32, current_builtin: Builtin) -> Bu
     target_builtin
 }
 
-// Merges {new_feedback} into the embedded feedback byte and returns the
-// result. Typed stubs report Combine(stub type, observed type), which can be
-// narrower than the byte if the interpreter widened it since the stub was
-// patched in, so the byte must never simply be overwritten.
+/// Merges {new_feedback} into the embedded feedback byte and returns the
+/// result. Typed stubs report Combine(stub type, observed type), which can be
+/// narrower than the byte if the interpreter widened it since the stub was
+/// patched in, so the byte must never simply be overwritten.
 #[inline(always)]
 pub unsafe fn UpdateEmbeddedFeedback_BinaryOperationFeedback(
     bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
@@ -913,12 +917,12 @@ pub unsafe fn TryGetOptimizedOsrCode(
     false
 }
 
-// Deoptimize all osr'd loops which contain a particular deopt exit.
-// We only deoptimize OSR code if the exit is inside the actual loop. The OSR
-// code might still be affected (if the exit is after the loop, or in the case
-// of turbofan if the exit is before the loop, but reachable through an outer
-// loop). Regardless in both of these two cases, the OSR code is still usable to
-// quickly get out of the loop itself.
+/// Deoptimize all osr'd loops which contain a particular deopt exit.
+/// We only deoptimize OSR code if the exit is inside the actual loop. The OSR
+/// code might still be affected (if the exit is after the loop, or in the case
+/// of turbofan if the exit is before the loop, but reachable through an outer
+/// loop). Regardless in both of these two cases, the OSR code is still usable to
+/// quickly get out of the loop itself.
 pub unsafe fn DeoptAllOsrLoopsContainingDeoptExit(
     isolate: *mut Isolate,
     function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
@@ -1138,6 +1142,18 @@ pub unsafe fn __RT_impl_Runtime_NotifyDeoptimized(args: Arguments<0>, isolate: *
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
+    // Non-OSR'd code is deoptimized unconditionally. If the deoptimization occurs
+    // inside the outermost loop containing a loop that can trigger OSR
+    // compilation, we remove the OSR code, it will avoid hit the out of date OSR
+    // code and soon later deoptimization.
+    //
+    // For OSR'd code, we keep the optimized code around if deoptimization occurs
+    // outside the outermost loop containing the loop that triggered OSR
+    // compilation. The reasoning is that OSR is intended to speed up the
+    // long-running loop; so if the deoptimization occurs outside this loop it is
+    // still worth jumping to the OSR'd code on the next run. The reduced cost of
+    // the loop should pay for the deoptimization costs.
+
     let mut any_marked = false;
     if !Code::marked_for_deoptimization(optimized_code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
         Code::SetMarkedForDeoptimization(
@@ -1427,8 +1443,10 @@ pub unsafe fn CompileGlobalEval(
             eval_scope_info_index as u32,
         )
         .base
-        .GetHeapObjectIfWeak_Isolate_ptr(isolate, &raw mut stored_info as *mut Tagged_HeapObject)
-        {
+        .GetHeapObjectIfWeak_Isolate_ptr::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+            isolate,
+            &raw mut stored_info as *mut Tagged_HeapObject,
+        ) {
             let _cmp = base_CmpEQImpl_T_T_424_f7a63::<ScopeInfo, ScopeInfo>(
                 stored_info,
                 Context::scope_info(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1463,8 +1481,8 @@ pub unsafe fn CompileGlobalEval(
     Tagged_Object::new_TaggedImpl_1_usize(compiled.internal_op_deref_const_6bcd5().base.base)
 }
 
-// Deal with a normal eval call with a string argument. Compile it
-// and return the compiled function bound in the local context.
+/// Deal with a normal eval call with a string argument. Compile it
+/// and return the compiled function bound in the local context.
 pub const CompileGlobalEval_restriction: ParseRestriction = NO_PARSE_RESTRICTION;
 
 pub unsafe fn Runtime_ResolvePossiblyDirectEval(

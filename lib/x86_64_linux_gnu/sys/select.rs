@@ -21,5 +21,7 @@
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct fd_set {
+    // XPG4.2 requires this member name.  Otherwise avoid the name
+    // from the global namespace.
     pub fds_bits: [isize; (1024 / (8 * size_of::<isize>() as i32)) as usize],
 }

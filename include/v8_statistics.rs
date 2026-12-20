@@ -6,22 +6,22 @@
 
 use crate::lib::span::{__Cr_span_af3c9, span_const_Local_Context};
 
-// *
-// Controls how the default MeasureMemoryDelegate reports the result of
-// the memory measurement to JS. With kSummary only the total size is reported.
-// With kDetailed the result includes the size of each native context.
+/// *
+/// Controls how the default MeasureMemoryDelegate reports the result of
+/// the memory measurement to JS. With kSummary only the total size is reported.
+/// With kDetailed the result includes the size of each native context.
 pub type MeasureMemoryMode = i32;
 pub mod measure_memory_mode {
     pub const kSummary: i32 = 0;
     pub const kDetailed: i32 = 1;
 }
 
-// *
-// Controls how promptly a memory measurement request is executed.
-// By default the measurement is folded with the next scheduled GC which may
-// happen after a while and is forced after some timeout.
-// The kEager mode starts incremental GC right away and is useful for testing.
-// The kLazy mode does not force GC.
+/// *
+/// Controls how promptly a memory measurement request is executed.
+/// By default the measurement is folded with the next scheduled GC which may
+/// happen after a while and is forced after some timeout.
+/// The kEager mode starts incremental GC right away and is useful for testing.
+/// The kLazy mode does not force GC.
 pub type MeasureMemoryExecution = i32;
 pub mod measure_memory_execution {
     pub const kDefault: i32 = 0;
@@ -29,15 +29,15 @@ pub mod measure_memory_execution {
     pub const kLazy: i32 = 2;
 }
 
-// *
-// The delegate is used in Isolate::MeasureMemory API.
-//
-// It specifies the contexts that need to be measured and gets called when
-// the measurement is completed to report the results.
-//
-// Both MeasurementComplete() callbacks will be invoked on completion.
-// Each implementation of this class should hence implement only one of them,
-// and leave the other empty.
+/// *
+/// The delegate is used in Isolate::MeasureMemory API.
+///
+/// It specifies the contexts that need to be measured and gets called when
+/// the measurement is completed to report the results.
+///
+/// Both MeasurementComplete() callbacks will be invoked on completion.
+/// Each implementation of this class should hence implement only one of them,
+/// and leave the other empty.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MeasureMemoryDelegate_vtable {
@@ -76,41 +76,41 @@ impl MeasureMemoryDelegate {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// * Holds the result of a memory measurement request.
+/// * Holds the result of a memory measurement request.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MeasureMemoryDelegate_Result_ {
-    // *
-    // Two spans of equal length: the first includes each context for which
-    // ShouldMeasure returned true and that was not garbage collected while
-    // the memory measurement was in progress; the second includes the size
-    // of the respective context.
+    /// *
+    /// Two spans of equal length: the first includes each context for which
+    /// ShouldMeasure returned true and that was not garbage collected while
+    /// the memory measurement was in progress; the second includes the size
+    /// of the respective context.
     pub contexts: *const span_const_Local_Context,
     pub sizes_in_bytes: *const __Cr_span_af3c9<usize, *const usize>,
-    // *
-    // Total size of objects that were not attributed to any context (i.e. are
-    // likely shared objects).
+    /// *
+    /// Total size of objects that were not attributed to any context (i.e. are
+    /// likely shared objects).
     pub unattributed_size_in_bytes: usize,
-    // * Total size of generated code for Wasm (shared across contexts).
+    /// * Total size of generated code for Wasm (shared across contexts).
     pub wasm_code_size_in_bytes: usize,
-    // * Total size of Wasm metadata (except code; shared across contexts).
+    /// * Total size of Wasm metadata (except code; shared across contexts).
     pub wasm_metadata_size_in_bytes: usize,
 }
 
 impl MeasureMemoryDelegate {
-    // *
-    // This function is called when memory measurement finishes.
-    //
-    // \param result the result of the measurement.
+    /// *
+    /// This function is called when memory measurement finishes.
+    ///
+    /// \param result the result of the measurement.
     #[inline]
     pub unsafe fn MeasurementComplete(this: *mut Self, result: MeasureMemoryDelegate_Result_) {}
 }
 
-// *
-// Collection of shared per-process V8 memory information.
-//
-// Instances of this class can be passed to
-// v8::V8::GetSharedMemoryStatistics to get shared memory statistics from V8.
+/// *
+/// Collection of shared per-process V8 memory information.
+///
+/// Instances of this class can be passed to
+/// v8::V8::GetSharedMemoryStatistics to get shared memory statistics from V8.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMemoryStatistics {
@@ -119,11 +119,11 @@ pub struct SharedMemoryStatistics {
     pub read_only_space_physical_size_: usize,
 }
 
-// *
-// Collection of V8 heap information.
-//
-// Instances of this class can be passed to v8::Isolate::GetHeapStatistics to
-// get heap statistics from V8.
+/// *
+/// Collection of V8 heap information.
+///
+/// Instances of this class can be passed to v8::Isolate::GetHeapStatistics to
+/// get heap statistics from V8.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStatistics {
@@ -178,10 +178,10 @@ impl HeapStatistics {
     #[inline]
     pub unsafe fn number_of_detached_contexts(this: *mut Self) -> usize { (*this).number_of_detached_contexts_ }
 
-    // *
-    // Returns the total number of bytes allocated since the Isolate was created.
-    // This includes all heap objects allocated in any space (new, old, code,
-    // etc.).
+    /// *
+    /// Returns the total number of bytes allocated since the Isolate was created.
+    /// This includes all heap objects allocated in any space (new, old, code,
+    /// etc.).
     #[inline]
     pub unsafe fn total_allocated_bytes(this: *mut Self) -> usize { (*this).total_allocated_bytes_ }
 }

@@ -52,6 +52,10 @@ use crate::src::objects::tagged_field::{
 };
 
 impl SyntheticModule {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).name_.internal_load_const_2c95f()
@@ -124,8 +128,12 @@ impl SyntheticModule {
         );
     }
 
-    // Implements SetSyntheticModuleBinding:
-    // https://heycam.github.io/webidl/#setsyntheticmoduleexport
+    /// Set module's exported value for the specified export_name to the specified
+    /// export_value.  An error will be thrown if export_name is not one
+    /// of the export_names that were supplied during module construction.
+    /// Returns Just(true) on success, Nothing<bool>() if an error was thrown.
+    /// Implements SetSyntheticModuleBinding:
+    /// https://heycam.github.io/webidl/#setsyntheticmoduleexport
     pub unsafe fn SetExport(
         isolate: *mut Isolate,
         module: DirectHandle<Self>,
@@ -175,6 +183,11 @@ impl SyntheticModule {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// The following redundant method should be deleted when the deprecated
+    /// version of v8::SetSyntheticModuleExport is removed.  It differs from
+    /// SetExport in that it crashes rather than throwing an error if the caller
+    /// attempts to set an export_name that was not present during construction of
+    /// the module.
     pub unsafe fn SetExportStrict(
         isolate: *mut Isolate,
         module: DirectHandle<Self>,
@@ -202,8 +215,8 @@ impl SyntheticModule {
         );
     }
 
-    // Implements Synthetic Module Record's ResolveExport concrete method:
-    // https://heycam.github.io/webidl/#smr-resolveexport
+    /// Implements Synthetic Module Record's ResolveExport concrete method:
+    /// https://heycam.github.io/webidl/#smr-resolveexport
     pub unsafe fn ResolveExport(
         isolate: *mut Isolate,
         module: DirectHandle<Module_InState_SyntheticModule_1_2_3_5_6_7>,
@@ -242,8 +255,8 @@ impl SyntheticModule {
         MaybeHandle::<Cell>::new_NullMaybeHandleType(kNullMaybeHandle)
     }
 
-    // Implements Synthetic Module Record's Instantiate concrete method :
-    // https://heycam.github.io/webidl/#smr-instantiate
+    /// Implements Synthetic Module Record's Instantiate concrete method :
+    /// https://heycam.github.io/webidl/#smr-instantiate
     pub unsafe fn PrepareInstantiate(
         isolate: *mut Isolate,
         module: DirectHandle_InState_SyntheticModule_1,
@@ -292,9 +305,9 @@ impl SyntheticModule {
         true
     }
 
-    // Second step of module instantiation.  No real work to do for SyntheticModule
-    // as there are no imports or indirect exports to resolve;
-    // just update status.
+    /// Second step of module instantiation.  No real work to do for SyntheticModule
+    /// as there are no imports or indirect exports to resolve;
+    /// just update status.
     pub unsafe fn FinishInstantiate(isolate: *mut Isolate, module: Handle_InState_SyntheticModule_1) -> bool {
         let linked = Module::internal_TransitionStatus_T_221_8309b::<Self, 1, 3>(module);
         // Ensure that if the namespace binding was created it is not empty.
@@ -310,6 +323,16 @@ impl SyntheticModule {
         true
     }
 
+    /// Implements Synthetic Module Record's Evaluate concrete method:
+    /// https://heycam.github.io/webidl/#smr-evaluate
+    /// The callback may have been created through the deprecated
+    /// v8::Module::LegacySyntheticModuleEvaluationSteps overload, in which case it
+    /// actually returns a v8::MaybeLocal<v8::Value> and is called here through a
+    /// mismatching signature. Both return types are pointer-sized, trivially
+    /// copyable handle wrappers, so this is safe in practice, but it does trip
+    /// CFI's and UBSan's indirect call checks.
+    /// TODO(https://crbug.com/545375591): Remove DISABLE_CFI_ICALL once the
+    /// deprecated overload is gone.
     pub unsafe fn Evaluate(
         isolate: *mut Isolate,
         module: DirectHandle_InState_SyntheticModule_3,
@@ -351,6 +374,8 @@ impl SyntheticModule {
             result_from_callback,
             SourceLocation::CurrentIfDebug(),
         );
+        // The API contract is that the evaluation steps return a resolved promise on
+        // success; the module's capability must settle with its status.
         let evaluated = Module::internal_TransitionStatus_T_221_5caa1::<4, 6>(evaluating);
         Module::set_top_level_capability(
             evaluated.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Module,

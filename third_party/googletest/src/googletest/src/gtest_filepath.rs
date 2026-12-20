@@ -53,11 +53,11 @@ pub const kPathSeparator: i8 = b'/' as i8;
 
 pub static kCurrentDirectoryString: rt::Const<[i8; 3]> = rt::Const::new(rt::chars(b"./"));
 
-// Returns whether the given character is a valid path separator.
+/// Returns whether the given character is a valid path separator.
 pub unsafe fn IsPathSeparator(c: i8) -> bool { c == kPathSeparator }
 
 impl FilePath {
-    // Returns the current working directory, or "" if unsuccessful.
+    /// Returns the current working directory, or "" if unsuccessful.
     pub unsafe fn GetCurrentDir(ret: *mut Self) {
         let mut cwd: [i8; 4097] = {
             let mut v_1: [i8; 4097] = [0; 4097];
@@ -76,10 +76,10 @@ impl FilePath {
         }
     }
 
-    // Returns a copy of the FilePath with the case-insensitive extension removed.
-    // Example: FilePath("dir/file.exe").RemoveExtension("EXE") returns
-    // FilePath("dir/file"). If a case-insensitive extension is not
-    // found, returns a copy of the original FilePath.
+    /// Returns a copy of the FilePath with the case-insensitive extension removed.
+    /// Example: FilePath("dir/file.exe").RemoveExtension("EXE") returns
+    /// FilePath("dir/file"). If a case-insensitive extension is not
+    /// found, returns a copy of the original FilePath.
     pub unsafe fn RemoveExtension(ret: *mut Self, this: *const Self, extension: *const i8) {
         let mut dot_extension = rt::room!(string);
         {
@@ -105,14 +105,22 @@ impl FilePath {
         Self::ctor_FilePath_ref(ret, this);
     }
 
-    // Returns a pointer to the last occurrence of a valid path separator in
-    // the FilePath. On Windows, for example, both '/' and '\' are valid path
-    // separators. Returns NULL if no path separator was found.
+    /// Returns a pointer to the last occurrence of a valid path separator in
+    /// the FilePath. On Windows, for example, both '/' and '\' are valid path
+    /// separators. Returns NULL if no path separator was found.
     pub unsafe fn FindLastPathSeparator(this: *const Self) -> *const i8 {
         let last_sep = strrchr_i8_ptr_i32_beb3e(Self::c_str(this), kPathSeparator as i32);
         last_sep
     }
 
+    /// Returns the length of the path root, including the directory separator at
+    /// the end of the prefix. Returns zero by definition if the path is relative.
+    /// Examples:
+    /// - [Windows] "..\Sibling" => 0
+    /// - [Windows] "\Windows" => 1
+    /// - [Windows] "C:/Windows\Notepad.exe" => 3
+    /// - [Windows] "\\Host\Share\C$/Windows" => 13
+    /// - [UNIX] "/bin" => 1
     pub unsafe fn CalculateRootLength(this: *const Self) -> usize {
         let path = &raw const (*this).pathname_;
         let mut s = string::__Cr_begin_const_a7072(path);
@@ -123,12 +131,12 @@ impl FilePath {
         __Cr_op_sub_T_T_218_d2053::<i8>(s, string::__Cr_begin_const_a7072(path)) as usize
     }
 
-    // Returns a copy of the FilePath with the directory part removed.
-    // Example: FilePath("path/to/file").RemoveDirectoryName() returns
-    // FilePath("file"). If there is no directory part ("just_a_file"), it returns
-    // the FilePath unmodified. If there is no file part ("just_a_dir/") it
-    // returns an empty FilePath ("").
-    // On Windows platform, '\' is the path separator, otherwise it is '/'.
+    /// Returns a copy of the FilePath with the directory part removed.
+    /// Example: FilePath("path/to/file").RemoveDirectoryName() returns
+    /// FilePath("file"). If there is no directory part ("just_a_file"), it returns
+    /// the FilePath unmodified. If there is no file part ("just_a_dir/") it
+    /// returns an empty FilePath ("").
+    /// On Windows platform, '\' is the path separator, otherwise it is '/'.
     pub unsafe fn RemoveDirectoryName(ret: *mut Self, this: *const Self) {
         let last_sep = Self::FindLastPathSeparator(this);
         {
@@ -142,12 +150,12 @@ impl FilePath {
         }
     }
 
-    // RemoveFileName returns the directory path with the filename removed.
-    // Example: FilePath("path/to/file").RemoveFileName() returns "path/to/".
-    // If the FilePath is "a_file" or "/a_file", RemoveFileName returns
-    // FilePath("./") or, on Windows, FilePath(".\\"). If the filepath does
-    // not have a file, like "just/a/dir/", it returns the FilePath unmodified.
-    // On Windows platform, '\' is the path separator, otherwise it is '/'.
+    /// RemoveFileName returns the directory path with the filename removed.
+    /// Example: FilePath("path/to/file").RemoveFileName() returns "path/to/".
+    /// If the FilePath is "a_file" or "/a_file", RemoveFileName returns
+    /// FilePath("./") or, on Windows, FilePath(".\\"). If the filepath does
+    /// not have a file, like "just/a/dir/", it returns the FilePath unmodified.
+    /// On Windows platform, '\' is the path separator, otherwise it is '/'.
     pub unsafe fn RemoveFileName(ret: *mut Self, this: *const Self) {
         let last_sep = Self::FindLastPathSeparator(this);
         rt::local!(dir, string);
@@ -174,10 +182,12 @@ impl FilePath {
         }
     }
 
-    // Given directory = "dir", base_name = "test", number = 0,
-    // extension = "xml", returns "dir/test.xml". If number is greater
-    // than zero (e.g., 12), returns "dir/test_12.xml".
-    // On Windows platform, uses \ as the separator rather than /.
+    // Helper functions for naming files in a directory for xml output.
+
+    /// Given directory = "dir", base_name = "test", number = 0,
+    /// extension = "xml", returns "dir/test.xml". If number is greater
+    /// than zero (e.g., 12), returns "dir/test_12.xml".
+    /// On Windows platform, uses \ as the separator rather than /.
     pub unsafe fn MakeFileName(
         ret: *mut Self,
         directory: *const Self,
@@ -256,8 +266,11 @@ impl FilePath {
         }
     }
 
-    // Given directory = "dir", relative_path = "test.xml", returns "dir/test.xml".
-    // On Windows, uses \ as the separator rather than /.
+    /// Given directory = "dir", relative_path = "test.xml",
+    /// returns "dir/test.xml".
+    /// On Windows, uses \ as the separator rather than /.
+    /// Given directory = "dir", relative_path = "test.xml", returns "dir/test.xml".
+    /// On Windows, uses \ as the separator rather than /.
     pub unsafe fn ConcatPaths(ret: *mut Self, directory: *const Self, relative_path: *const Self) {
         if Self::IsEmpty(directory) {
             Self::ctor_FilePath_ref(ret, relative_path);
@@ -281,8 +294,10 @@ impl FilePath {
         }
     }
 
-    // Returns true if pathname describes something findable in the file-system,
-    // either a file, directory, or whatever.
+    /// Returns true if FilePath describes something in the file-system,
+    /// either a file, directory, or whatever, and that something exists.
+    /// Returns true if pathname describes something findable in the file-system,
+    /// either a file, directory, or whatever.
     pub unsafe fn FileOrDirectoryExists(this: *const Self) -> bool {
         let mut file_stat = stat {
             st_dev: 0,
@@ -304,8 +319,8 @@ impl FilePath {
         Stat(string::__Cr_c_str_const_e0295(&raw const (*this).pathname_), &raw mut file_stat) == 0
     }
 
-    // Returns true if pathname describes a directory in the file-system
-    // that exists.
+    /// Returns true if pathname describes a directory in the file-system
+    /// that exists.
     pub unsafe fn DirectoryExists(this: *const Self) -> bool {
         let path = this;
         let mut file_stat = stat {
@@ -329,8 +344,10 @@ impl FilePath {
         result
     }
 
-    // Returns true if pathname describes a root directory. (Windows has one
-    // root directory per disk drive. UNC share roots are also included.)
+    /// Returns true if pathname describes a root directory. (Windows has one
+    /// root directory per disk drive.)
+    /// Returns true if pathname describes a root directory. (Windows has one
+    /// root directory per disk drive. UNC share roots are also included.)
     pub unsafe fn IsRootDirectory(this: *const Self) -> bool {
         let root_length = Self::CalculateRootLength(this);
         root_length > 0
@@ -341,17 +358,17 @@ impl FilePath {
             ))
     }
 
-    // Returns true if pathname describes an absolute path.
+    /// Returns true if pathname describes an absolute path.
     pub unsafe fn IsAbsolutePath(this: *const Self) -> bool { Self::CalculateRootLength(this) > 0 }
 
-    // Returns a pathname for a file that does not currently exist. The pathname
-    // will be directory/base_name.extension or
-    // directory/base_name_<number>.extension if directory/base_name.extension
-    // already exists. The number will be incremented until a pathname is found
-    // that does not already exist.
-    // Examples: 'dir/foo_test.xml' or 'dir/foo_test_1.xml'.
-    // There could be a race condition if two or more processes are calling this
-    // function at the same time -- they could both pick the same filename.
+    /// Returns a pathname for a file that does not currently exist. The pathname
+    /// will be directory/base_name.extension or
+    /// directory/base_name_<number>.extension if directory/base_name.extension
+    /// already exists. The number will be incremented until a pathname is found
+    /// that does not already exist.
+    /// Examples: 'dir/foo_test.xml' or 'dir/foo_test_1.xml'.
+    /// There could be a race condition if two or more processes are calling this
+    /// function at the same time -- they could both pick the same filename.
     pub unsafe fn GenerateUniqueFileName(
         ret: *mut Self,
         directory: *const Self,
@@ -375,9 +392,9 @@ impl FilePath {
         core::mem::forget(_full_pathname);
     }
 
-    // Returns true if FilePath ends with a path separator, which indicates that
-    // it is intended to represent a directory. Returns false otherwise.
-    // This does NOT check that a directory (or file) actually exists.
+    /// Returns true if FilePath ends with a path separator, which indicates that
+    /// it is intended to represent a directory. Returns false otherwise.
+    /// This does NOT check that a directory (or file) actually exists.
     pub unsafe fn IsDirectory(this: *const Self) -> bool {
         !string::__Cr_empty_const_672c8(&raw const (*this).pathname_)
             && IsPathSeparator(*string::__Cr_op_index_usize_const_95e27(
@@ -386,9 +403,13 @@ impl FilePath {
             ))
     }
 
-    // Create directories so that path exists. Returns true if successful or if
-    // the directories already exist; returns false if unable to create directories
-    // for any reason.
+    /// Creates directories so that path exists. Returns true if successful or if
+    /// the directories already exist; returns false if unable to create
+    /// directories for any reason. Will also return false if the FilePath does
+    /// not represent a directory (that is, it doesn't end with a path separator).
+    /// Create directories so that path exists. Returns true if successful or if
+    /// the directories already exist; returns false if unable to create directories
+    /// for any reason.
     pub unsafe fn CreateDirectoriesRecursively(this: *const Self) -> bool {
         if !Self::IsDirectory(this) {
             return false;
@@ -406,21 +427,26 @@ impl FilePath {
         Self::CreateDirectoriesRecursively(parent) && Self::CreateFolder(this)
     }
 
-    // Create the directory so that path exists. Returns true if successful or
-    // if the directory already exists; returns false if unable to create the
-    // directory for any reason, including if the parent directory does not
-    // exist. Not named "CreateDirectory" because that's a macro on Windows.
+    /// Create the directory so that path exists. Returns true if successful or
+    /// if the directory already exists; returns false if unable to create the
+    /// directory for any reason, including if the parent directory does not
+    /// exist. Not named "CreateDirectory" because that's a macro on Windows.
     pub unsafe fn CreateFolder(this: *const Self) -> bool {
         let result = mkdir(string::__Cr_c_str_const_e0295(&raw const (*this).pathname_), 0o777);
         if result == -1 {
+            // An error is OK if the directory exists.
             return Self::DirectoryExists(this);
         }
+        // No error.
         true
     }
 
-    // If input name has a trailing separator character, remove it and return the
-    // name, otherwise return the name string unmodified.
-    // On Windows platform, uses \ as the separator, other platforms use /.
+    /// If input name has a trailing separator character, removes it and returns
+    /// the name, otherwise return the name string unmodified.
+    /// On Windows platform, uses \ as the separator, other platforms use /.
+    /// If input name has a trailing separator character, remove it and return the
+    /// name, otherwise return the name string unmodified.
+    /// On Windows platform, uses \ as the separator, other platforms use /.
     pub unsafe fn RemoveTrailingPathSeparator(ret: *mut Self, this: *const Self) {
         {
             rt::temp!(t_1, string);
@@ -438,10 +464,30 @@ impl FilePath {
         }
     }
 
-    // Removes any redundant separators that might be in the pathname.
+    // Replaces multiple consecutive separators with a single separator.
     // For example, "bar///foo" becomes "bar/foo". Does not eliminate other
     // redundancies that might be in a pathname involving "." or "..".
-    // Note that "\\Host\Share" does not contain a redundancy on Windows!
+    //
+    // A pathname with multiple consecutive separators may occur either through
+    // user error or as a result of some scripts or APIs that generate a pathname
+    // with a trailing separator. On other platforms the same API or script
+    // may NOT generate a pathname with a trailing "/". Then elsewhere that
+    // pathname may have another "/" and pathname components added to it,
+    // without checking for the separator already being there.
+    // The script language and operating system may allow paths like "foo//bar"
+    // but some of the functions in FilePath will not handle that correctly. In
+    // particular, RemoveTrailingPathSeparator() only removes one separator, and
+    // it is called in CreateDirectoriesRecursively() assuming that it will change
+    // a pathname from directory syntax (trailing separator) to filename syntax.
+    //
+    // On Windows this method also replaces the alternate path separator '/' with
+    // the primary path separator '\\', so that for example "bar\\/\\foo" becomes
+    // "bar\\foo".
+
+    /// Removes any redundant separators that might be in the pathname.
+    /// For example, "bar///foo" becomes "bar/foo". Does not eliminate other
+    /// redundancies that might be in a pathname involving "." or "..".
+    /// Note that "\\Host\Share" does not contain a redundancy on Windows!
     pub unsafe fn Normalize(this: *mut Self) {
         let mut out = string::__Cr_begin_97e26(&raw mut (*this).pathname_);
         let mut i = string::cbegin(&raw const (*this).pathname_);

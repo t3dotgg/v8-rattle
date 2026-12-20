@@ -167,6 +167,9 @@ impl TypedOptimizationTest {
     pub unsafe fn simplified(this: *mut Self) -> *mut SimplifiedOperatorBuilder { &raw mut (*this).simplified_ }
 }
 
+// -----------------------------------------------------------------------------
+// ToBoolean
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedOptimizationTest_ToBooleanWithBoolean_Test {
@@ -288,6 +291,8 @@ impl TypedOptimizationTest_ToBooleanWithBoolean_Test {
         TypedOptimizationTest::ctor(this as *mut TypedOptimizationTest);
         *(this as *mut *const rt::Table) =
             &raw const TypedOptimizationTest_ToBooleanWithBoolean_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ToBoolean
     }
 }
 
@@ -1473,6 +1478,8 @@ impl TypedOptimizationTest_ToBooleanWithAny_Test {
     pub unsafe fn dtor(this: *mut Self) { TypedOptimizationTest::dtor(this as *mut TypedOptimizationTest); }
 }
 
+/// -----------------------------------------------------------------------------
+/// ReferenceEqual
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_Test {
@@ -1597,6 +1604,8 @@ impl TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ReferenceEqual
     }
 }
 

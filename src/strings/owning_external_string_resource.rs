@@ -15,6 +15,12 @@ use crate::lib::__memory::unique_ptr::{
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
+// A simple implementation of an external string resource that uniquely owns the
+// string buffer.
+//
+// In fuzzing builds with memory corruption API, allocates the buffer from
+// ExternalStringsCage.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base> {

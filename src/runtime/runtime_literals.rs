@@ -95,6 +95,7 @@ use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Union_Smi_AllocationSite, internal_Tagged_c3d49,
 };
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{JSAny, MaybeObject, Union_Smi_d88a};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
@@ -488,6 +489,7 @@ impl JSObjectWalkVisitor<AllocationSiteCreationContext> {
             | RAB_GSAB_FLOAT32_ELEMENTS
             | RAB_GSAB_FLOAT64_ELEMENTS
             | RAB_GSAB_FLOAT16_ELEMENTS => {
+                // Typed elements cannot be created using an object literal.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             PACKED_SMI_ELEMENTS | HOLEY_SMI_ELEMENTS | PACKED_DOUBLE_ELEMENTS | HOLEY_DOUBLE_ELEMENTS | NO_ELEMENTS => {
@@ -534,6 +536,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
             let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::boilerplate_migration_access(isolate)));
             JSObject::MigrateInstance(isolate, DirectHandle::<JSObject>::internal_new_T_674_f08ef(object));
         }
+        // JSFunction objects are not allowed to be in normal boilerplates at all.
         let mut site_to_pass = DirectHandle::<AllocationSite>::new();
         if AllocationSiteUsageContext::ShouldTrackAllocationSite(
             Self::site_context(this),
@@ -856,6 +859,7 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
             | RAB_GSAB_FLOAT32_ELEMENTS
             | RAB_GSAB_FLOAT64_ELEMENTS
             | RAB_GSAB_FLOAT16_ELEMENTS => {
+                // Typed elements cannot be created using an object literal.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             PACKED_SMI_ELEMENTS | HOLEY_SMI_ELEMENTS | PACKED_DOUBLE_ELEMENTS | HOLEY_DOUBLE_ELEMENTS | NO_ELEMENTS => {
@@ -867,8 +871,8 @@ impl JSObjectWalkVisitor<AllocationSiteUsageContext> {
     }
 }
 
-// AllocationSiteCreationContext aids in the creation of AllocationSites to
-// accompany object literals.
+/// AllocationSiteCreationContext aids in the creation of AllocationSites to
+/// accompany object literals.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSiteCreationContext {
@@ -1180,8 +1184,8 @@ pub unsafe fn CreateObjectLiteralWithNullProto(
     boilerplate
 }
 
-// Helper class for iterating an ObjectBoilerplateDescription for use with
-// JSDataObjectBuilder.
+/// Helper class for iterating an ObjectBoilerplateDescription for use with
+/// JSDataObjectBuilder.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectBoilerplateDescriptionIterator {
@@ -1318,8 +1322,8 @@ impl ObjectBoilerplateDescriptionIterator {
     pub unsafe fn Done(this: *mut Self) -> bool { (*this).i_ >= (*this).length_ }
 }
 
-// Helper class for revisiting values already iterated by this iterator, in
-// particular avoiding re-materialising nested values.
+/// Helper class for revisiting values already iterated by this iterator, in
+/// particular avoiding re-materialising nested values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectBoilerplateDescriptionIterator_RevisitValueIterator {
@@ -1391,6 +1395,8 @@ pub unsafe fn CreateObjectLiteral(
     if has_null_prototype {
         return CreateObjectLiteralWithNullProto(isolate, object_boilerplate_description, flags, allocation);
     }
+    // Fast path using manual elements initialisation and JSDataObjectBuilder.
+
     let use_fast_elements = (flags & ObjectLiteral::kFastElements as i32) != 0;
     let number_of_properties = ObjectBoilerplateDescription::backing_store_size(
         object_boilerplate_description.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1599,10 +1605,7 @@ pub unsafe fn CreateArrayLiteral(
                     i,
                 );
                 let mut value_heap_object = Tagged_HeapObject::new();
-                if !value
-                    .base
-                    .GetHeapObject_Isolate_ptr_Tagged_HeapObject_ptr_const(isolate, &raw mut value_heap_object)
-                {
+                if !value.base.GetHeapObject_Isolate_ptr_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>(isolate, &raw mut value_heap_object) {
                     continue;
                 }
                 if IsAnyHole_Tagged_HeapObject(value_heap_object) {
@@ -1962,8 +1965,8 @@ pub unsafe fn __RT_impl_Runtime_CreateObjectLiteral(args: Arguments<0>, isolate:
     let literals_index = args.tagged_index_value_at(1);
     let description = args.at::<ObjectBoilerplateDescription>(2);
     let flags = args.smi_value_at(3);
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !CreateLiteral_ObjectLiteralHelper(
         isolate,
         maybe_vector,
@@ -1971,13 +1974,13 @@ pub unsafe fn __RT_impl_Runtime_CreateObjectLiteral(args: Arguments<0>, isolate:
         Handle::<HeapObject>::new_T_172::<ObjectBoilerplateDescription>(description),
         flags,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn SetPrototypePropertiesSlow(
@@ -2145,7 +2148,7 @@ pub unsafe fn Runtime_SetPrototypeProperties(
 pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(Isolate::context(isolate), isolate);
-    let obj = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
+    let obj = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0)); // acc JS Object
     let object_boilerplate_description = args.at::<ObjectBoilerplateDescription>(1);
     let feedback_cell_array =
         DirectHandle::<ClosureFeedbackCellArray>::internal_new_T_674_f08ef(args.at::<ClosureFeedbackCellArray>(2));
@@ -2153,8 +2156,8 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
     let start_slot = current_slot;
     // Proxy and any non-function not welcome
     if !IsJSFunction(obj.internal_op_deref_const_8c205().base) {
-        let mut result__ = DirectHandle::<Object>::new();
-        let isolate__ = isolate;
+        let mut result = DirectHandle::<Object>::new();
+        let isolate_2 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2164,20 +2167,20 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
             &raw mut current_slot,
             0,
         )
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
-        return result__.internal_op_deref_const_1a7e3();
+        return result.internal_op_deref_const_1a7e3();
     }
     let acc_fun = internal_Cast_T_SourceLocation_520_cef79::<JSAny, JSFunction>(obj, SourceLocation::CurrentIfDebug());
     if !JSFunction::has_prototype_slot(acc_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         || !JSFunction::has_prototype_property(acc_fun.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     {
-        let mut result___2 = DirectHandle::<Object>::new();
-        let isolate___2 = isolate;
+        let mut result_2 = DirectHandle::<Object>::new();
+        let isolate_3 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2187,18 +2190,18 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
             &raw mut current_slot,
             0,
         )
-        .internal_To_T_const_289_0bbc7(&raw mut result___2)
+        .internal_To_T_const_289_0bbc7(&raw mut result_2)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
-        return result___2.internal_op_deref_const_1a7e3();
+        return result_2.internal_op_deref_const_1a7e3();
     }
     let prototype = JSFunction::GetFunctionPrototype(isolate, acc_fun);
     if IsNull(prototype.internal_op_deref_const_1a7e3()) {
-        let mut result___3 = DirectHandle::<Object>::new();
-        let isolate___3 = isolate;
+        let mut result_3 = DirectHandle::<Object>::new();
+        let isolate_4 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2208,18 +2211,18 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
             &raw mut current_slot,
             0,
         )
-        .internal_To_T_const_289_0bbc7(&raw mut result___3)
+        .internal_To_T_const_289_0bbc7(&raw mut result_3)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
-        return result___3.internal_op_deref_const_1a7e3();
+        return result_3.internal_op_deref_const_1a7e3();
     }
     let mut js_proto = DirectHandle::<JSObject>::new();
     if !TryCast_JSObject_Object_DirectHandle(prototype, &raw mut js_proto) {
-        let mut result___4 = DirectHandle::<Object>::new();
-        let isolate___4 = isolate;
+        let mut result_4 = DirectHandle::<Object>::new();
+        let isolate_5 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2229,13 +2232,13 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
             &raw mut current_slot,
             0,
         )
-        .internal_To_T_const_289_0bbc7(&raw mut result___4)
+        .internal_To_T_const_289_0bbc7(&raw mut result_4)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
             );
         }
-        return result___4.internal_op_deref_const_1a7e3();
+        return result_4.internal_op_deref_const_1a7e3();
     }
     // Use the slow path for exotic receivers, interceptors, or access checks.
     let js_proto_map =
@@ -2247,8 +2250,8 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
         || Map::has_indexed_interceptor(js_proto_map.op_arrow())
         || !JSObject::IsExtensible(isolate, js_proto)
     {
-        let mut result___5 = DirectHandle::<Object>::new();
-        let isolate___5 = isolate;
+        let mut result_5 = DirectHandle::<Object>::new();
+        let isolate_6 = isolate;
         if !SetPrototypePropertiesSlow(
             isolate,
             context,
@@ -2258,13 +2261,13 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
             &raw mut current_slot,
             0,
         )
-        .internal_To_T_const_289_0bbc7(&raw mut result___5)
+        .internal_To_T_const_289_0bbc7(&raw mut result_5)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
             );
         }
-        return result___5.internal_op_deref_const_1a7e3();
+        return result_5.internal_op_deref_const_1a7e3();
     }
     let is_default_func_prototype = IsDefaultFunctionPrototype(js_proto, isolate);
     // It should now be safe to perform a fast merge
@@ -2313,7 +2316,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                 let accessor_info = DirectHandle::<AccessorInfo>::internal_new_T_674_f08ef(
                     Factory::lazy_closure_accessor(Isolate::factory(isolate)),
                 );
-                let isolate___6 = isolate;
+                let isolate_7 = isolate;
                 if JSObject::SetAccessor(
                     js_proto,
                     DirectHandle::<Name>::new_T_669::<String_>(name),
@@ -2323,7 +2326,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                 .IsEmpty()
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
                     );
                 }
             } else if Object::TransitionAndWriteDataProperty(
@@ -2375,8 +2378,8 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
             if it_state != LookupIterator::NOT_FOUND
                 && (it_state != LookupIterator::DATA || LookupIterator::IsReadOnly(it))
             {
-                let mut result___6 = DirectHandle::<Object>::new();
-                let isolate___7 = isolate;
+                let mut result_6 = DirectHandle::<Object>::new();
+                let isolate_8 = isolate;
                 if !SetPrototypePropertiesSlow(
                     isolate,
                     context,
@@ -2386,13 +2389,13 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                     &raw mut current_slot,
                     index,
                 )
-                .internal_To_T_const_289_0bbc7(&raw mut result___6)
+                .internal_To_T_const_289_0bbc7(&raw mut result_6)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___7).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_8).exception().base.base.base,
                     );
                 }
-                return result___6.internal_op_deref_const_1a7e3();
+                return result_6.internal_op_deref_const_1a7e3();
             }
             if it_state == LookupIterator::DATA && LookupIterator::HolderIsReceiverOrHiddenPrototype(it) {
                 let mut shared = DirectHandle::<SharedFunctionInfo>::new();
@@ -2453,7 +2456,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                         MaybeDirectHandle::<Object>::new(),
                         MaybeDirectHandle::<Object>::new(),
                     );
-                    let isolate___8 = isolate;
+                    let isolate_9 = isolate;
                     if JSObject::SetAccessor(
                         js_proto,
                         internal_Cast_T_SourceLocation_520_cef79::<Object, Name>(key, SourceLocation::CurrentIfDebug()),
@@ -2463,7 +2466,7 @@ pub unsafe fn __RT_impl_Runtime_SetPrototypeProperties(args: Arguments<0>, isola
                     .IsEmpty()
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
                         );
                     }
                 } else if Object::TransitionAndWriteDataProperty(
@@ -2498,8 +2501,8 @@ pub unsafe fn __RT_impl_Runtime_CreateArrayLiteral(args: Arguments<0>, isolate: 
     let literals_index = args.tagged_index_value_at(1);
     let elements = args.at::<ArrayBoilerplateDescription>(2);
     let flags = args.smi_value_at(3);
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !CreateLiteral_ArrayLiteralHelper(
         isolate,
         maybe_vector,
@@ -2507,13 +2510,13 @@ pub unsafe fn __RT_impl_Runtime_CreateArrayLiteral(args: Arguments<0>, isolate: 
         Handle::<HeapObject>::new_T_172::<ArrayBoilerplateDescription>(elements),
         flags,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 pub unsafe fn Runtime_CreateRegExpLiteral(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
@@ -2529,21 +2532,23 @@ pub unsafe fn __RT_impl_Runtime_CreateRegExpLiteral(args: Arguments<0>, isolate:
     let pattern = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(2));
     let flags = args.smi_value_at(3);
     if IsUndefined_Tagged_HeapObject(maybe_vector.internal_op_deref_const_34859()) {
-        let mut result__ = DirectHandle::<JSRegExp>::new();
-        let isolate__ = isolate;
+        // We don't have a vector; don't create a boilerplate, simply construct a
+        // plain JSRegExp instance and return it.
+        let mut result = DirectHandle::<JSRegExp>::new();
+        let isolate_2 = isolate;
         if !JSRegExp::New(
             isolate,
             pattern,
             Flags::<u32, u32>::base_new_T_8f479(flags as u32),
             JSRegExp::kNoBacktrackLimit,
         )
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
-        return Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base);
     }
     let vector = internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, FeedbackVector>(
         maybe_vector,
@@ -2557,14 +2562,17 @@ pub unsafe fn __RT_impl_Runtime_CreateRegExpLiteral(args: Arguments<0>, isolate:
         ),
         isolate,
     );
+    // This function must not be called when a boilerplate already exists (if it
+    // exists, callers should instead copy the boilerplate into a new JSRegExp
+    // instance).
     rt::check!(!HasBoilerplate(literal_site), V8_Fatal, c"!HasBoilerplate(literal_site)");
     let mut regexp_instance = DirectHandle::<JSRegExp>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !JSRegExp::New(isolate, pattern, Flags::<u32, u32>::base_new_T_8f479(flags as u32), JSRegExp::kNoBacktrackLimit)
         .internal_To_T_const_289_0bbc7(&raw mut regexp_instance)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     // JSRegExp literal sites are initialized in a two-step process:

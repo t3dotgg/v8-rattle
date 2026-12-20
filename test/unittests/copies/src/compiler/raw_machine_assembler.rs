@@ -14,7 +14,7 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
 
 impl RawMachineAssembler {
-    // Call to a C function.
+    /// Call to a C function.
     #[inline]
     pub unsafe fn CallCFunction(
         this: *mut Self,

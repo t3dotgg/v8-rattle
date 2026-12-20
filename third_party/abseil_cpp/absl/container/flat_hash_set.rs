@@ -120,83 +120,83 @@ use crate::third_party::re2::src::re2::prefilter::Prefilter;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::prefilter_tree::{PrefilterTree_PrefilterEqual, PrefilterTree_PrefilterHash};
 
-// -----------------------------------------------------------------------------
-// absl::flat_hash_set
-// -----------------------------------------------------------------------------
-//
-// An `absl::flat_hash_set<T>` is an unordered associative container which has
-// been optimized for both speed and memory footprint in most common use cases.
-// Its interface is similar to that of `std::unordered_set<T>` with the
-// following notable differences:
-//
-// * Requires keys that are MoveConstructible
-// * Supports heterogeneous lookup, through `find()` and `insert()`, provided
-//   that the set is provided a compatible heterogeneous hashing function and
-//   equality operator. See below for details.
-// * Invalidates any references and pointers to elements within the table after
-//   `rehash()` and when the table is moved.
-// * Contains a `capacity()` member function indicating the number of element
-//   slots (open, deleted, and empty) within the hash set.
-// * Returns `void` from the `erase(iterator)` overload.
-// * Constructors accept reservation size as an optional argument instead of
-//   bucket count. Reservation size is the number of elements that fits in the
-//   set before rehash.
-// * insert/emplace and other modification functions return special iterator
-//   that doesn't support iteration. std::next(it) for such iterators would
-//   always point to the end().
-//
-// By default, `flat_hash_set` uses the `absl::Hash` hashing framework. All
-// fundamental and Abseil types that support the `absl::Hash` framework have a
-// compatible equality operator for comparing insertions into `flat_hash_set`.
-// If your type is not yet supported by the `absl::Hash` framework, see
-// absl/hash/hash.h for information on extending Abseil hashing to user-defined
-// types.
-//
-// Using `absl::flat_hash_set` at interface boundaries in dynamically loaded
-// libraries (e.g. .dll, .so) is unsupported due to way `absl::Hash` values may
-// be randomized across dynamically loaded libraries.
-//
-// To achieve heterogeneous lookup for custom types either `Hash` and `Eq` type
-// parameters can be used or `T` should have public inner types
-// `absl_container_hash` and (optionally) `absl_container_eq`. In either case,
-// `typename Hash::is_transparent` and `typename Eq::is_transparent` should be
-// well-formed. Both types are basically functors:
-// * `Hash` should support `size_t operator()(U val) const` that returns a hash
-// for the given `val`.
-// * `Eq` should support `bool operator()(U lhs, V rhs) const` that returns true
-// if `lhs` is equal to `rhs`.
-//
-// In most cases `T` needs only to provide the `absl_container_hash`. In this
-// case `std::equal_to<void>` will be used instead of `eq` part.
-//
-// NOTE: A `flat_hash_set` stores its keys directly inside its implementation
-// array to avoid memory indirection. Because a `flat_hash_set` is designed to
-// move data when rehashed, set keys will not retain pointer stability. If you
-// require pointer stability, consider using
-// `absl::flat_hash_set<std::unique_ptr<T>>`. If your type is not moveable and
-// you require pointer stability, consider `absl::node_hash_set` instead.
-//
-// PERFORMANCE WARNING: Erasure & sparsity can negatively affect performance:
-//  * Iteration takes O(capacity) time, not O(size).
-//  * erase() slows down begin() and ++iterator.
-//  * Capacity only shrinks on rehash() or clear() -- not on erase().
-//
-// Example:
-//
-//   // Create a flat hash set of three strings
-//   absl::flat_hash_set<std::string> ducks =
-//     {"huey", "dewey", "louie"};
-//
-//   // Insert a new element into the flat hash set
-//   ducks.insert("donald");
-//
-//   // Force a rehash of the flat hash set
-//   ducks.rehash(0);
-//
-//   // See if "dewey" is present
-//   if (ducks.contains("dewey")) {
-//     std::cout << "We found dewey!" << std::endl;
-//   }
+/// -----------------------------------------------------------------------------
+/// absl::flat_hash_set
+/// -----------------------------------------------------------------------------
+///
+/// An `absl::flat_hash_set<T>` is an unordered associative container which has
+/// been optimized for both speed and memory footprint in most common use cases.
+/// Its interface is similar to that of `std::unordered_set<T>` with the
+/// following notable differences:
+///
+/// * Requires keys that are MoveConstructible
+/// * Supports heterogeneous lookup, through `find()` and `insert()`, provided
+///   that the set is provided a compatible heterogeneous hashing function and
+///   equality operator. See below for details.
+/// * Invalidates any references and pointers to elements within the table after
+///   `rehash()` and when the table is moved.
+/// * Contains a `capacity()` member function indicating the number of element
+///   slots (open, deleted, and empty) within the hash set.
+/// * Returns `void` from the `erase(iterator)` overload.
+/// * Constructors accept reservation size as an optional argument instead of
+///   bucket count. Reservation size is the number of elements that fits in the
+///   set before rehash.
+/// * insert/emplace and other modification functions return special iterator
+///   that doesn't support iteration. std::next(it) for such iterators would
+///   always point to the end().
+///
+/// By default, `flat_hash_set` uses the `absl::Hash` hashing framework. All
+/// fundamental and Abseil types that support the `absl::Hash` framework have a
+/// compatible equality operator for comparing insertions into `flat_hash_set`.
+/// If your type is not yet supported by the `absl::Hash` framework, see
+/// absl/hash/hash.h for information on extending Abseil hashing to user-defined
+/// types.
+///
+/// Using `absl::flat_hash_set` at interface boundaries in dynamically loaded
+/// libraries (e.g. .dll, .so) is unsupported due to way `absl::Hash` values may
+/// be randomized across dynamically loaded libraries.
+///
+/// To achieve heterogeneous lookup for custom types either `Hash` and `Eq` type
+/// parameters can be used or `T` should have public inner types
+/// `absl_container_hash` and (optionally) `absl_container_eq`. In either case,
+/// `typename Hash::is_transparent` and `typename Eq::is_transparent` should be
+/// well-formed. Both types are basically functors:
+/// * `Hash` should support `size_t operator()(U val) const` that returns a hash
+/// for the given `val`.
+/// * `Eq` should support `bool operator()(U lhs, V rhs) const` that returns true
+/// if `lhs` is equal to `rhs`.
+///
+/// In most cases `T` needs only to provide the `absl_container_hash`. In this
+/// case `std::equal_to<void>` will be used instead of `eq` part.
+///
+/// NOTE: A `flat_hash_set` stores its keys directly inside its implementation
+/// array to avoid memory indirection. Because a `flat_hash_set` is designed to
+/// move data when rehashed, set keys will not retain pointer stability. If you
+/// require pointer stability, consider using
+/// `absl::flat_hash_set<std::unique_ptr<T>>`. If your type is not moveable and
+/// you require pointer stability, consider `absl::node_hash_set` instead.
+///
+/// PERFORMANCE WARNING: Erasure & sparsity can negatively affect performance:
+///  * Iteration takes O(capacity) time, not O(size).
+///  * erase() slows down begin() and ++iterator.
+///  * Capacity only shrinks on rehash() or clear() -- not on erase().
+///
+/// Example:
+///
+///   // Create a flat hash set of three strings
+///   absl::flat_hash_set<std::string> ducks =
+///     {"huey", "dewey", "louie"};
+///
+///   // Insert a new element into the flat hash set
+///   ducks.insert("donald");
+///
+///   // Force a rehash of the flat hash set
+///   ducks.rehash(0);
+///
+///   // See if "dewey" is present
+///   if (ducks.contains("dewey")) {
+///     std::cout << "We found dewey!" << std::endl;
+///   }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct flat_hash_set<T, Hash, Eq, Allocator, U> {
@@ -295,58 +295,58 @@ impl<T: Copy, Hash: Copy, Eq: Copy>
         }
     }
 
-    // Constructors and Assignment Operators
-    //
-    // A flat_hash_set supports the same overload set as `std::unordered_set`
-    // for construction and assignment:
-    //
-    // *  Default constructor
-    //
-    //    // No allocation for the table's elements is made.
-    //    absl::flat_hash_set<std::string> set1;
-    //
-    // * Initializer List constructor
-    //
-    //   absl::flat_hash_set<std::string> set2 =
-    //       {{"huey"}, {"dewey"}, {"louie"},};
-    //
-    // * Copy constructor
-    //
-    //   absl::flat_hash_set<std::string> set3(set2);
-    //
-    // * Copy assignment operator
-    //
-    //   // Hash functor and Comparator are copied as well
-    //   absl::flat_hash_set<std::string> set4;
-    //   set4 = set3;
-    //
-    // * Move constructor
-    //
-    //   // Move is guaranteed efficient
-    //   absl::flat_hash_set<std::string> set5(std::move(set4));
-    //
-    //   // After the move, set4 is in a valid but unspecified state. The only
-    //   // operations guaranteed to be safe on a moved-from set are destruction,
-    //   // assignment, and clear(). Any other operation (e.g. size(), empty(),
-    //   // iteration) results in undefined behavior.
-    //
-    // * Move assignment operator
-    //
-    //   // May be efficient if allocators are compatible
-    //   absl::flat_hash_set<std::string> set6;
-    //   set6 = std::move(set5);
-    //
-    //   // Same moved-from guarantees apply to set5 after this operation.
-    //
-    // * Range constructor
-    //
-    //   std::vector<std::string> v = {"a", "b"};
-    //   absl::flat_hash_set<std::string> set7(v.begin(), v.end());
-    //
-    // * from_range constructor (C++23)
-    //
-    //   std::vector<std::string> v = {"a", "b"};
-    //   absl::flat_hash_set<std::string> set8(std::from_range, v);
+    /// Constructors and Assignment Operators
+    ///
+    /// A flat_hash_set supports the same overload set as `std::unordered_set`
+    /// for construction and assignment:
+    ///
+    /// *  Default constructor
+    ///
+    ///    // No allocation for the table's elements is made.
+    ///    absl::flat_hash_set<std::string> set1;
+    ///
+    /// * Initializer List constructor
+    ///
+    ///   absl::flat_hash_set<std::string> set2 =
+    ///       {{"huey"}, {"dewey"}, {"louie"},};
+    ///
+    /// * Copy constructor
+    ///
+    ///   absl::flat_hash_set<std::string> set3(set2);
+    ///
+    /// * Copy assignment operator
+    ///
+    ///   // Hash functor and Comparator are copied as well
+    ///   absl::flat_hash_set<std::string> set4;
+    ///   set4 = set3;
+    ///
+    /// * Move constructor
+    ///
+    ///   // Move is guaranteed efficient
+    ///   absl::flat_hash_set<std::string> set5(std::move(set4));
+    ///
+    ///   // After the move, set4 is in a valid but unspecified state. The only
+    ///   // operations guaranteed to be safe on a moved-from set are destruction,
+    ///   // assignment, and clear(). Any other operation (e.g. size(), empty(),
+    ///   // iteration) results in undefined behavior.
+    ///
+    /// * Move assignment operator
+    ///
+    ///   // May be efficient if allocators are compatible
+    ///   absl::flat_hash_set<std::string> set6;
+    ///   set6 = std::move(set5);
+    ///
+    ///   // Same moved-from guarantees apply to set5 after this operation.
+    ///
+    /// * Range constructor
+    ///
+    ///   std::vector<std::string> v = {"a", "b"};
+    ///   absl::flat_hash_set<std::string> set7(v.begin(), v.end());
+    ///
+    /// * from_range constructor (C++23)
+    ///
+    ///   std::vector<std::string> v = {"a", "b"};
+    ///   absl::flat_hash_set<std::string> set8(std::from_range, v);
     #[inline]
     pub unsafe fn absl_new_5aaa5() -> Self {
         Self {
@@ -794,10 +794,10 @@ impl rt::Destroy for flat_hash_set_be8d {
     unsafe fn destroy(this: *mut flat_hash_set_be8d) { flat_hash_set_be8d::absl_dtor_9d6e1(this) }
 }
 
-// erase_if(flat_hash_set<>, Pred)
-//
-// Erases all elements that satisfy the predicate `pred` from the container `c`.
-// Returns the number of erased elements.
+/// erase_if(flat_hash_set<>, Pred)
+///
+/// Erases all elements that satisfy the predicate `pred` from the container `c`.
+/// Returns the number of erased elements.
 pub unsafe fn erase_if_e1f1(c: *mut flat_hash_set_c5c4, mut pred: HeapBase_FilterSampledObjects_Lambda) -> usize {
     EraseIf_9699(
         &raw mut pred,
@@ -890,7 +890,7 @@ impl<T: Copy> FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T
         allocator_traits::<allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::__Cr_construct_T_T_T_361_2ab55(*alloc_, slot, args);
     }
 
-    // Return std::true_type in case destroy is trivial.
+    /// Return std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy(
         alloc_: *mut allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,

@@ -11,9 +11,9 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_primitive::{Primitive, String_, Undefined};
 use crate::include::v8_value::Value;
 
-// *
-// Defines location inside script.
-// Lines and columns are 0-based.
+/// *
+/// Defines location inside script.
+/// Lines and columns are 0-based.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Location {
@@ -49,9 +49,21 @@ pub const kCommonBreakLocation: BreakLocationType = 3;
 
 pub type CoverageMode = i32;
 pub mod coverage_mode {
+    /// Make use of existing information in feedback vectors on the heap.
+    /// Only return a yes/no result. Optimization and GC are not affected.
+    /// Collecting best effort coverage does not reset counters.
     pub const kBestEffort: i32 = 0;
+    /// Disable optimization and prevent feedback vectors from being garbage
+    /// collected in order to preserve precise invocation counts. Collecting
+    /// precise count coverage resets counters to get incremental updates.
     pub const kPreciseCount: i32 = 1;
+    /// We are only interested in a yes/no result for the function. Optimization
+    /// and GC can be allowed once a function has been invoked. Collecting
+    /// precise binary coverage resets counters for incremental updates.
     pub const kPreciseBinary: i32 = 2;
+    /// Similar to the precise coverage modes but provides coverage at a
+    /// lower granularity. Design doc:
+    /// https://docs.google.com/document/d/1wCydi2HEZRF0skDeLb6CH0abZnTyVo5Vz5u-jhwi7es
     pub const kBlockCount: i32 = 3;
     pub const kBlockBinary: i32 = 4;
 }
@@ -86,6 +98,9 @@ impl ConsoleCallArguments {
     #[inline]
     pub unsafe fn Length(this: *const Self) -> i32 { (*this).length_ }
 
+    /// *
+    /// Accessor for the available arguments. Returns `undefined` if the index
+    /// is out of bounds.
     #[inline(always)]
     pub unsafe fn op_index(this: *const Self, i: i32) -> Local<Value> {
         // values_ points to the first argument.

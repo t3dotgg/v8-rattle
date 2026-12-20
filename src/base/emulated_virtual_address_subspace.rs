@@ -18,6 +18,10 @@ use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::virtual_address_space::kNullAddress;
 
 impl EmulatedVirtualAddressSubspace {
+    /// Construct an emulated virtual address subspace of the specified total size,
+    /// potentially backed by a page allocation from the parent space. The newly
+    /// created instance takes ownership of the page allocation (if any) and frees
+    /// it during destruction.
     pub unsafe fn ctor(
         this: *mut Self,
         parent_space: *mut VirtualAddressSpace,
@@ -43,6 +47,11 @@ impl EmulatedVirtualAddressSubspace {
             VirtualAddressSpace::page_size((*this).parent_space_),
         );
         RandomNumberGenerator::ctor(&raw mut (*this).rng_);
+        // For simplicity, we currently require both the mapped and total size to be
+        // a power of two. This simplifies some things later on, for example, random
+        // addresses can be generated with a simply bitmask, and will then be inside
+        // the unmapped space with a probability >= 50% (mapped size == unmapped
+        // size) or never (mapped size == total size).
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -92,6 +101,8 @@ impl EmulatedVirtualAddressSubspace {
                 ) {
                     return address;
                 }
+                // Probably ran out of memory, but still try to allocate in the unmapped
+                // space.
                 let _cmp = CmpEQImpl_usize_usize(
                     size,
                     RegionAllocator::FreeRegion(
@@ -109,6 +120,11 @@ impl EmulatedVirtualAddressSubspace {
             return kNullAddress;
         }
         for _ in 0..EmulatedVirtualAddressSubspace_AllocatePages_kMaxAttempts {
+            // If an unmapped region exists, it must cover at least 50% of the whole
+            // space (unmapped + mapped region). Since we limit the size of allocation
+            // to 50% of the unmapped region (see IsUsableSizeForUnmappedRegion), a
+            // random page address has at least a 25% chance of being a usable base. As
+            // such, this loop should usually terminate quickly.
             while !Self::UnmappedRegionContains(this, hint, size) {
                 hint = Self::RandomPageAddress(this);
             }
@@ -182,6 +198,7 @@ impl EmulatedVirtualAddressSubspace {
             return kNullAddress;
         }
         for _ in 0..EmulatedVirtualAddressSubspace_AllocateSharedPages_kMaxAttempts {
+            // See AllocatePages() for why this loop usually terminates quickly.
             while !Self::UnmappedRegionContains(this, hint, size) {
                 hint = Self::RandomPageAddress(this);
             }
@@ -313,34 +330,34 @@ impl EmulatedVirtualAddressSubspace {
     }
 }
 
-// *
-// Emulates a virtual address subspace.
-//
-// This class is (optionally) backed by a page allocation and emulates a virtual
-// address space that is potentially larger than that mapping. It generally
-// first attempts to satisfy page allocation requests from its backing mapping,
-// but will also attempt to obtain new page mappings inside the unmapped space
-// through page allocation hints if necessary.
-//
-// Caveat: an emulated subspace violates the invariant that page allocations in
-// an address space will never end up inside a child space and so does not
-// provide the same security gurarantees.
+/// *
+/// Emulates a virtual address subspace.
+///
+/// This class is (optionally) backed by a page allocation and emulates a virtual
+/// address space that is potentially larger than that mapping. It generally
+/// first attempts to satisfy page allocation requests from its backing mapping,
+/// but will also attempt to obtain new page mappings inside the unmapped space
+/// through page allocation hints if necessary.
+///
+/// Caveat: an emulated subspace violates the invariant that page allocations in
+/// an address space will never end up inside a child space and so does not
+/// provide the same security gurarantees.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmulatedVirtualAddressSubspace {
     pub base: VirtualAddressSpace,
-    // Size of the mapped region located at the beginning of this address space.
+    /// Size of the mapped region located at the beginning of this address space.
     pub mapped_size_: usize,
-    // Pointer to the parent space from which the backing pages were allocated.
-    // Must be kept alive by the owner of this instance.
+    /// Pointer to the parent space from which the backing pages were allocated.
+    /// Must be kept alive by the owner of this instance.
     pub parent_space_: *mut VirtualAddressSpace,
-    // Mutex guarding the non-threadsafe RegionAllocator and
-    // RandomNumberGenerator.
+    /// Mutex guarding the non-threadsafe RegionAllocator and
+    /// RandomNumberGenerator.
     pub mutex_: Mutex,
-    // RegionAllocator to manage the page allocation and divide it into further
-    // regions as necessary.
+    /// RegionAllocator to manage the page allocation and divide it into further
+    /// regions as necessary.
     pub region_allocator_: RegionAllocator,
-    // Random number generator for generating random addresses.
+    /// Random number generator for generating random addresses.
     pub rng_: RandomNumberGenerator,
 }
 
@@ -467,9 +484,9 @@ impl EmulatedVirtualAddressSubspace {
         Self::Contains(this, Self::unmapped_base(this), Self::unmapped_size(this), addr, length)
     }
 
-    // Helper function to define a limit for the size of allocations in the
-    // unmapped region. This limit makes it possible to estimate the expected
-    // runtime of some loops in the Allocate methods.
+    /// Helper function to define a limit for the size of allocations in the
+    /// unmapped region. This limit makes it possible to estimate the expected
+    /// runtime of some loops in the Allocate methods.
     #[inline]
     pub unsafe fn IsUsableSizeForUnmappedRegion(this: *const Self, size: usize) -> bool {
         size <= Self::unmapped_size(this) / 2

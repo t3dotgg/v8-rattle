@@ -205,7 +205,7 @@ impl VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_37 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_42 {
-    // CallRuntime is lowered to VerifyType in JSIntrinsicLowering.
+    /// CallRuntime is lowered to VerifyType in JSIntrinsicLowering.
     pub js_intrinsic_lowering_happened: *mut bool,
     pub this_: *mut VerifyTypeTest_TestVerifyType_Test,
     pub simplified_lowering_happened: *mut bool,
@@ -250,6 +250,7 @@ impl VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_42 {
         } else if ObservableNodeState::opcode(old_state) as i32 == Node::opcode(node) as i32 {
             node_observer_observation::kContinue
         } else {
+            // Every other lowering would be wrong, so fail the test.
             rt::fatal!(V8_Fatal, c"unreachable code")
         }
     }

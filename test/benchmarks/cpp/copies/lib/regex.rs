@@ -19,7 +19,7 @@ pub unsafe fn regex_search_char_traits_i8_723e(
     __flags: match_flag_type,
 ) -> bool {
     let mut mc = match_results::<*const i8>::__Cr_new_2ab3a();
-    let ___mc = rt::guard(&raw mut mc);
+    let _mc = rt::guard(&raw mut mc);
     regex::__search_allocator_csub_match(
         __e,
         string::__Cr_data_const_40dc9(__s),

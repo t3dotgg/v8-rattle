@@ -74,7 +74,7 @@ pub unsafe fn ShlWithWraparound_isize(a: isize, b: isize) -> isize {
     (a as usize).wrapping_shl((b as usize & kMask) as u32) as isize
 }
 
-// Returns the quotient x/y, avoiding C++ undefined behavior if y == 0.
+/// Returns the quotient x/y, avoiding C++ undefined behavior if y == 0.
 #[inline]
 pub unsafe fn Divide_f64(x: f64, y: f64) -> f64 {
     if y != 0.0 {

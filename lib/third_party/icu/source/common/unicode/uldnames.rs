@@ -10,5 +10,13 @@
 // From third_party/icu/source/common/unicode/uldnames.h
 
 pub type UDialectHandling = u32;
+/// *
+/// Use standard names when generating a locale name,
+/// e.g. en_GB displays as 'English (United Kingdom)'.
+/// @stable ICU 4.4
 pub const ULDN_STANDARD_NAMES: UDialectHandling = 0;
+/// *
+/// Use dialect names, when generating a locale name,
+/// e.g. en_GB displays as 'British English'.
+/// @stable ICU 4.4
 pub const ULDN_DIALECT_NAMES: UDialectHandling = 1;

@@ -1488,6 +1488,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                 ),
             );
             let _try_catch = rt::guard(try_catch);
+            // Trigger an IC initialization here.
             let trigger_ic: *const i8 = c"try {                      \n  throw new Error('test'); \n} finally {                \n  var x = 0;               \n  x++;                     \n}                          \n".as_ptr();
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
                 this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1610,6 +1611,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                 ),
             );
             let _try_catch_2 = rt::guard(try_catch);
+            // This is the new uncaught error.
             let throw_again: *const i8 = c"try {                       \n  throw new Error('test');  \n} finally {                 \n  var x = 0;                \n  x++;                      \n  throw new Error('again'); \n}                           \n".as_ptr();
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
                 this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -1778,6 +1780,13 @@ impl APIExceptionTest_TryFinallyMessage_Test {
     pub unsafe fn dtor(this: *mut Self) { APIExceptionTest::dtor(this as *mut APIExceptionTest); }
 }
 
+/// Test that a try-finally block doesn't shadow a try-catch block
+/// when setting up an external handler.
+///
+/// BUG(271): Some of the exception propagation does not work on the
+/// ARM simulator because the simulator separates the C++ stack and the
+/// JS stack.  This test therefore fails on the simulator.  The test is
+/// not threaded to allow the threading tests to run on the simulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct APIExceptionTest_TryCatchInTryFinally_Test {
@@ -1819,6 +1828,13 @@ impl APIExceptionTest_TryCatchInTryFinally_Test {
         APIExceptionTest::ctor(this as *mut APIExceptionTest);
         *(this as *mut *const rt::Table) =
             &raw const APIExceptionTest_TryCatchInTryFinally_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a try-finally block doesn't shadow a try-catch block
+        // when setting up an external handler.
+        //
+        // BUG(271): Some of the exception propagation does not work on the
+        // ARM simulator because the simulator separates the C++ stack and the
+        // JS stack.  This test therefore fails on the simulator.  The test is
+        // not threaded to allow the threading tests to run on the simulator.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2390,6 +2406,7 @@ pub unsafe fn PrintStackCallback(info: *const FunctionCallbackInfo<Value>) {
     }
 }
 
+/// Regression test for https://crbug.com/575539921.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct APIExceptionTest_HugeFunctionNameOverflow_Test {
@@ -2432,6 +2449,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         APIExceptionTest::ctor(this as *mut APIExceptionTest);
         *(this as *mut *const rt::Table) =
             &raw const APIExceptionTest_HugeFunctionNameOverflow_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for https://crbug.com/575539921.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

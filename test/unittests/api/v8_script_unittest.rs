@@ -309,7 +309,7 @@ impl ScriptTest {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
         );
-        let unused_ = rt::guard(parts);
+        let _parts = rt::guard(parts);
         let stalled_modules = __Cr_get_T_610_8d36b::<LocalVector<Module>, LocalVector<Message>>(parts);
         let stalled_messages = __Cr_get_T_610_04e97::<LocalVector<Module>, LocalVector<Message>>(parts);
         let _cmp =
@@ -1530,8 +1530,7 @@ impl ScriptTest_GetSingleStalledTopLevelAwaitMessage_Test {
                     t_1.p(),
                     initializer_list::<string> {
                         __begin_: {
-                            let a_3 = t_2.p() as *mut string;
-                            string::ctor_0(a_3, c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(t_2.p() as *mut string, c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         } as *const string,
                         __size_: 1,
@@ -5046,6 +5045,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
                 }
             }
         }
+        // Compile hint between functions is not picked up.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(CompileHintsTest::FunctionIsCompiled(
@@ -5229,6 +5229,9 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         // Run the top level code.
+        // Not a valid compile
+        // hint.
+        // Not a valid compile hint.
         let code: *const i8 =
             c"//# allFunctionsCalledOnLoadAndSomeStuffAfter\n//@ allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -5292,6 +5295,7 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
                 }
             }
         }
+        // Retrieve the function object for f1.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(CompileHintsTest::FunctionIsCompiled(
@@ -5394,6 +5398,9 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
     pub unsafe fn dtor(this: *mut Self) { CompileHintsTest::dtor(this as *mut CompileHintsTest); }
 }
 
+/// Regression test for https://issues.chromium.org/issues/351876778 , repurposed
+/// for the per-function version, since the per-file version no longer has the
+/// "value" field which could be two byte.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptTest_CompileHintsMagicCommentInvalid2_Test {
@@ -5436,6 +5443,9 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
         ScriptTest::ctor(this as *mut ScriptTest);
         *(this as *mut *const rt::Table) =
             &raw const ScriptTest_CompileHintsMagicCommentInvalid2_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for https://issues.chromium.org/issues/351876778 , repurposed
+        // for the per-function version, since the per-file version no longer has the
+        // "value" field which could be two byte.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5471,6 +5481,7 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
+        // Two byte character
         let code: *const i8 = c"//# functionsCalledOnLoad=π\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
@@ -5680,6 +5691,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
+        // Not enabling the magic comment with compile options!
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
             WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
                 WithDefaultPlatformMixin<Test>,
@@ -6471,6 +6483,8 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         // Run the top level code.
+        // Encodes positions 24 and 63
+        //                      ^ function position
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}".as_ptr();
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -7279,6 +7293,11 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         // Run the top level code.
+        // Encodes positions 24 and 63
+        //                      ^ function position
+        //                    ^ function position
+        // Encodes positions 24 and 63
+        //                      ^ function position
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}//# functionsCalledOnLoad=wBuC\nfunction test_function_3(test_param3) {}\nlet test_function_4 = (test_param4) => {}".as_ptr();
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -7663,6 +7682,8 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         // Run the top level code.
+        // Encodes positions 24 and 63
+        //                      ^ function position
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}".as_ptr();
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(

@@ -273,6 +273,7 @@ impl AccessCheckTest {
                 c"TryRunJS(\"this.other[23]\").IsEmpty()"
             );
         }
+        // Intercepted properties are accessible, however.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(23)), c"RunJS(\"this.other.cross_context_int\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"this.other.cross_context_int".as_ptr()));
@@ -1453,6 +1454,7 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContext_
     }
 }
 
+/// Regression test for https://crbug.com/986063.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test {
@@ -1499,9 +1501,21 @@ impl AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextD
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Regression test for https://crbug.com/986063.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // The setup creates two contexts and installs an object "object"
+        // on the global this for each context.
+        // The object consists of:
+        //    - an accessor pair "property".
+        //    - a normal function "breakfn".
+        //
+        // The test sets a break point on {object.breakfn} in the first context.
+        // This forces instantiation of the JSFunction for the {object.property}
+        // accessor pair. The test verifies afterwards that the respective
+        // JSFunction of the getter have the correct native context.
+
         let getter_template = FunctionTemplate::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_293::to_fn(&AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_293 { _empty: 0 }), Local::<Data>::new(), Local::<Signature>::new(), 0, constructor_behavior::kAllow, side_effect_type::kHasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0);
         let setter_template = FunctionTemplate::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_295::to_fn(&AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_295 { _empty: 0 }), Local::<Data>::new(), Local::<Signature>::new(), 0, constructor_behavior::kAllow, side_effect_type::kHasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0);
         let break_template = FunctionTemplate::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_297::to_fn(&AccessRegressionTest_InstantiatedLazyAccessorPairsHaveCorrectNativeContextDebug_Test_TestBody_Lambda_297 { _empty: 0 }), Local::<Data>::new(), Local::<Signature>::new(), 0, constructor_behavior::kAllow, side_effect_type::kHasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0);
@@ -2140,8 +2154,8 @@ pub unsafe fn IndexedEnumerator(info: *const PropertyCallbackInfo<Array>) {
     );
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kFunctionTemplateTag: u16 = 24;
 
 pub unsafe fn MethodGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
@@ -2927,6 +2941,7 @@ impl AccessCheckTest_AccessCheckWithExceptionThrowingInterceptor_Test_TestBody_L
 
     #[inline]
     pub unsafe fn call(this: *const Self, target: Local<Object>, type_: AccessType, data: Local<Value>) {
+        // This should never be called.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }

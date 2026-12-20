@@ -19,7 +19,7 @@ impl temporal_rs_Sign {
     pub const Zero: Sign_Value = 0;
     pub const Negative: Sign_Value = -1;
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new(v: Sign_Value) -> Self { Self { value: v } }
 

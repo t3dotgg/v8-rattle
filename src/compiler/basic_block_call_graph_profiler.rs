@@ -99,9 +99,9 @@ impl BasicBlockCallGraphProfiler {
     }
 }
 
-// A profiler which works when reorder_builtins flag was set as true, it will
-// store the call graph between builtins, the call graph will be used to reorder
-// builtins.
+/// A profiler which works when reorder_builtins flag was set as true, it will
+/// store the call graph between builtins, the call graph will be used to reorder
+/// builtins.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlockCallGraphProfiler {

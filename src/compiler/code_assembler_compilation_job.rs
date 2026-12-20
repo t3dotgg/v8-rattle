@@ -38,10 +38,10 @@ pub struct CodeAssemblerCompilationJob {
     pub assembler_options_: AssemblerOptions,
     pub compilation_info_: OptimizedCompilationInfo,
     pub node_origins_: __Cr_optional_695cf<NodeOriginTable, __optional_move_base_NodeOriginTable_0>,
-    // Conditionally allocated, depending on flags.
+    /// Conditionally allocated, depending on flags.
     pub jump_opt_: unique_ptr_JumpOptimizationInfo,
     pub pipeline_statistics_: unique_ptr_TurbofanPipelineStatistics,
-    // Used to deterministically order finalization.
+    /// Used to deterministically order finalization.
     pub finalize_order_: i32,
 }
 

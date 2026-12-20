@@ -80,6 +80,10 @@ use crate::third_party::inspector_protocol::crdtp::status_test_support::{StatusI
 use crate::third_party::inspector_protocol::crdtp::test_platform_v8::UTF16ToUTF8;
 use crate::third_party::libc__::src::src::string::{to_string_f64, to_string_i32};
 
+// =============================================================================
+// Detecting CBOR content
+// =============================================================================
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsCBORMessage_SomeSmokeTests_Test {
@@ -120,6 +124,9 @@ impl IsCBORMessage_SomeSmokeTests_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const IsCBORMessage_SomeSmokeTests_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // Detecting CBOR content
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -624,6 +631,7 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
                 }
             }
         }
+        // ... but it's not a message.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1421,6 +1429,14 @@ impl CheckCBORMessage_MapStartExpected_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// =============================================================================
+// Encoding individual CBOR items
+// cbor::CBORTokenizer - for parsing individual CBOR items
+// =============================================================================
+
+///
+/// EncodeInt32 / CBORTokenTag::INT32
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeInt32Test_Roundtrips23_Test {
@@ -1461,6 +1477,14 @@ impl EncodeDecodeInt32Test_Roundtrips23_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const EncodeDecodeInt32Test_Roundtrips23_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // Encoding individual CBOR items
+        // cbor::CBORTokenizer - for parsing individual CBOR items
+        // =============================================================================
+
+        //
+        // EncodeInt32 / CBORTokenTag::INT32
+        //
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1469,6 +1493,8 @@ impl EncodeDecodeInt32Test_Roundtrips23_Test {
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         EncodeInt32(23, &raw mut encoded);
+        // first three bits: major type = 0; remaining five bits: additional info =
+        // value 23.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1694,6 +1720,8 @@ impl EncodeDecodeInt32Test_RoundtripsUint8_Test {
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         EncodeInt32(42, &raw mut encoded);
+        // first three bits: major type = 0;
+        // remaining five bits: additional info = 24, indicating payload is uint8.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1916,6 +1944,7 @@ impl EncodeDecodeInt32Test_RoundtripsUint16_Test {
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         EncodeInt32(500, &raw mut encoded);
+        // 1 for initial byte, 2 for uint16.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1943,6 +1972,8 @@ impl EncodeDecodeInt32Test_RoundtripsUint16_Test {
                 }
             }
         }
+        // first three bits: major type = 0;
+        // remaining five bits: additional info = 25, indicating payload is uint16.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_u8(
@@ -2214,6 +2245,9 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Max_Test {
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         EncodeInt32(i32::MAX, &raw mut encoded);
+        // 1 for initial byte, 4 for the uint32.
+        // first three bits: major type = 0;
+        // remaining five bits: additional info = 26, indicating payload is uint32.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -2439,6 +2473,9 @@ impl EncodeDecodeInt32Test_RoundtripsInt32Min_Test {
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         EncodeInt32(i32::MIN, &raw mut encoded);
+        // 1 for initial byte, 4 for the uint32.
+        // first three bits: major type = 1;
+        // remaining five bits: additional info = 26, indicating payload is uint32.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -2697,6 +2734,9 @@ impl EncodeDecodeInt32Test_CantRoundtripUint32_Test {
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         WriteTokenStart(major_type::UNSIGNED, 0xdeadbeef, &raw mut encoded);
+        // 1 for initial byte, 4 for the uint32.
+        // first three bits: major type = 0;
+        // remaining five bits: additional info = 26, indicating payload is uint32.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -2734,6 +2774,7 @@ impl EncodeDecodeInt32Test_CantRoundtripUint32_Test {
         rt::local!(tokenizer, CBORTokenizer);
         CBORTokenizer::ctor(tokenizer, SpanFrom_T::<u8>(&raw const encoded));
         let _tokenizer = rt::guard(tokenizer);
+        // 0xdeadbeef is > std::numerical_limits<int32_t>::max().
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b08af(
@@ -3183,6 +3224,8 @@ impl EncodeDecodeInt32Test_RoundtripsMinus24_Test {
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         EncodeInt32(-24, &raw mut encoded);
+        // first three bits: major type = 1; remaining five bits: additional info =
+        // value 23.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -3599,6 +3642,9 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+///
+/// EncodeString16 / CBORTokenTag::STRING16
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeString16Test_RoundtripsEmpty_Test {
@@ -3640,6 +3686,9 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const EncodeDecodeString16Test_RoundtripsEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
+        //
+        // EncodeString16 / CBORTokenTag::STRING16
+        //
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3675,6 +3724,8 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
                 }
             }
         }
+        // first three bits: major type = 2; remaining five bits: additional info =
+        // size 0.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_u8(
@@ -3855,11 +3906,12 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// On the wire, we STRING16 is encoded as little endian (least
-// significant byte first). The host may or may not be little endian,
-// so this routine follows the advice in
-// https://commandcenter.blogspot.com/2012/04/byte-order-fallacy.html.
+/// On the wire, we STRING16 is encoded as little endian (least
+/// significant byte first). The host may or may not be little endian,
+/// so this routine follows the advice in
+/// https://commandcenter.blogspot.com/2012/04/byte-order-fallacy.html.
 pub unsafe fn String16WireRepToHost(ret: *mut vector_u16, in_: __Cr_span_af3c9<u8, *const u8>) {
+    // must be even number of bytes.
     let _cmp = CmpEQImpl_usize_u32(in_.size() & 1, 0);
     rt::check!(_cmp, V8_Fatal, c"in.size() & 1 == 0u");
     *ret = vector_u16::new();
@@ -3944,6 +3996,8 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
         // This will be encoded as BYTE_STRING of length 20, so the 20 is encoded in
         // the additional info part of the initial byte. Payload is two bytes for each
         // UTF16 character.
+        // major type=
+        // additional info=
         let initial_byte: u8 = (2 << 5) | 20;
         let encoded_expected = __Cr_array_b7f31::<u8, 21> {
             __elems_: [
@@ -4268,6 +4322,10 @@ impl EncodeDecodeString16Test_Roundtrips500_Test {
                 }
             }
         }
+        // Now check the first three bytes:
+        // Major type: 2 (BYTE_STRING)
+        // Additional information: 25, indicating size is represented by 2 bytes.
+        // Bytes 1 and 2 encode 500 (0x01f4).
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_u8(
@@ -4760,6 +4818,9 @@ impl EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase {
     }
 }
 
+///
+/// EncodeString8 / CBORTokenTag::STRING8
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
@@ -4802,6 +4863,9 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const EncodeDecodeString8Test_RoundtripsHelloWorld_Test_VTABLE.0.0.slots as *const rt::Table;
+        //
+        // EncodeString8 / CBORTokenTag::STRING8
+        //
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4819,6 +4883,8 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
         // This will be encoded as STRING of length 12, so the 12 is encoded in
         // the additional info part of the initial byte. Payload is one byte per
         // utf8 byte.
+        // major type=
+        // additional info=
         let initial_byte: u8 = (3 << 5) | 12;
         let encoded_expected = __Cr_array_b7f31::<u8, 13> {
             __elems_: [initial_byte, b'H', b'e', b'l', b'l', b'o', b',', b' ', 0xF0, 0x9f, 0x8c, 0x8e, b'.'],
@@ -5835,6 +5901,9 @@ impl EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+///
+/// EncodeBinary / CBORTokenTag::BINARY
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
@@ -5877,6 +5946,9 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test_VTABLE.0.0.slots as *const rt::Table;
+        //
+        // EncodeBinary / CBORTokenTag::BINARY
+        //
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5893,6 +5965,7 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         EncodeBinary(__Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_465_12c53(binary), &raw mut encoded);
+        // So, on the wire we see that the binary blob travels unmodified.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -5903,8 +5976,8 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
                     testing_ElementsAreArray_T_4636_9e01b::<u8, 15>(t_2.p(), {
                         t_3 = __Cr_array_b7f31::<u8, 15> {
                             __elems_: [
-                                (6 << 5) | 22,
-                                (2 << 5) | 13,
+                                /* tag 22 indicating base64 interpretation in JSON */ (6 << 5) | 22,
+                                /* BYTE_STRING (type 2) of length 13 */ (2 << 5) | 13,
                                 b'H',
                                 b'e',
                                 b'l',
@@ -6179,7 +6252,18 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
         {
             rt::temp!(t_1, [EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase; 1]);
             let a_2 = t_1.p() as *mut EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase;
-            let t_3: [u8; 10] = [(6 << 5) | 22, (2 << 5) | 27, 0x80, 0, 0, 0, 0, 0, 0, 0];
+            let t_3: [u8; 10] = [
+                /* tag 22 indicating base64 interpretation in JSON */ (6 << 5) | 22,
+                /* BYTE_STRING (type 2), followed by 8 bytes length */ (2 << 5) | 27,
+                0x80,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            ];
             vector_JsType::__Cr_ctor_T_494ed(
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_3 as *const u8, __size_: 10 },
@@ -6358,6 +6442,9 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase {
     }
 }
 
+///
+/// EncodeDouble / CBORTokenTag::DOUBLE
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test {
@@ -6401,13 +6488,22 @@ impl EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test_VTABLE.0.0.slots as *const rt::Table;
+        //
+        // EncodeDouble / CBORTokenTag::DOUBLE
+        //
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // https://en.wikipedia.org/wiki/Double-precision_floating-point_format
+        // provides the example of a hex representation 3FD5 5555 5555 5555, which
+        // approximates 1/3.
+
         let kOriginalValue: f64 = 1.0 / 3.0;
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
         EncodeDouble(kOriginalValue, &raw mut encoded);
+        // first three bits: major type = 7; remaining five bits: additional info =
+        // value 27. This is followed by 8 bytes of payload (which match Wikipedia).
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -7603,6 +7699,10 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// =============================================================================
+// cbor::NewCBOREncoder - for encoding from a streaming parser
+// =============================================================================
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSONToCBOREncoderTest_SevenBitStrings_Test {
@@ -7643,6 +7743,9 @@ impl JSONToCBOREncoderTest_SevenBitStrings_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const JSONToCBOREncoderTest_SevenBitStrings_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // cbor::NewCBOREncoder - for encoding from a streaming parser
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7702,6 +7805,8 @@ impl JSONToCBOREncoderTest_SevenBitStrings_Test {
                 }
             }
         }
+        // Here we assert that indeed, seven bit strings are represented as
+        // bytes on the wire, "foo" is just "foo".
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -7719,6 +7824,8 @@ impl JSONToCBOREncoderTest_SevenBitStrings_Test {
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
+                // major type 3
+                // length
                 {
                     rt::temp!(t_10, Message);
                     rt::temp!(t_12, AssertHelper);
@@ -7850,17 +7957,21 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             expected,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, 95] as *const [u8; 7] as *const u8,
+                __begin_: &[
+                    0xd8u8, /* envelope */ 0x18, /* byte string with 32 bit length */ 0x5a, 0, 0, 0,
+                    /* length is 95 bytes */ 95,
+                ] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
         let _expected = rt::guard(expected);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0xbf);
+        vector_JsType::__Cr_push_back_T_780bf(expected, 0xbf); // indef length map start
         EncodeString8(SpanFrom(c"string".as_ptr()), expected);
         // This is followed by the encoded string for "Hello, 🌎."
         // So, it's the same bytes that we tested above in
         // EncodeDecodeString16Test.RoundtripsHelloWorld.
-        vector_JsType::__Cr_push_back_T_780bf(expected, (2 << 5) | 20);
+        // additional info=
+        vector_JsType::__Cr_push_back_T_780bf(expected, /* major type= */ (2 << 5) | 20);
         let mut range_1 = __Cr_array_b7f31::<u8, 20> {
             __elems_: [b'H', 0, b'e', 0, b'l', 0, b'l', 0, b'o', 0, b',', 0, b' ', 0, 0x3c, 0xd8, 0x0e, 0xdf, b'.', 0],
         };
@@ -7877,13 +7988,13 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
         EncodeString8(SpanFrom(c"negative int".as_ptr()), expected);
         EncodeInt32(-1, expected);
         EncodeString8(SpanFrom(c"bool".as_ptr()), expected);
-        vector_JsType::__Cr_push_back_T_780bf(expected, (7 << 5) | 21);
+        vector_JsType::__Cr_push_back_T_780bf(expected, (7 << 5) | 21); // RFC 7049 Section 2.3, Table 2: true
         EncodeString8(SpanFrom(c"null".as_ptr()), expected);
-        vector_JsType::__Cr_push_back_T_780bf(expected, (7 << 5) | 22);
+        vector_JsType::__Cr_push_back_T_780bf(expected, (7 << 5) | 22); // RFC 7049 Section 2.3, Table 2: null
         EncodeString8(SpanFrom(c"array".as_ptr()), expected);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0xd8);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0x18);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0x5a);
+        vector_JsType::__Cr_push_back_T_780bf(expected, 0xd8); // envelope (tag first byte)
+        vector_JsType::__Cr_push_back_T_780bf(expected, 0x18); // envelope (tag second byte)
+        vector_JsType::__Cr_push_back_T_780bf(expected, 0x5a); // byte string with 32 bit length
         // the length is 5 bytes (that's up to end indef length array below).
         let mut range_2 = __Cr_array_b7f31::<u8, 4> { __elems_: [0, 0, 0, 5] };
         for ch in rt::values(
@@ -7892,12 +8003,12 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
         ) {
             vector_JsType::__Cr_push_back_T_7444b(expected, ch);
         }
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0x9f);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 1);
+        vector_JsType::__Cr_push_back_T_780bf(expected, 0x9f); // RFC 7049 Section 2.2.1, indef length array start
+        vector_JsType::__Cr_push_back_T_780bf(expected, 1); // Three UNSIGNED values (easy since Major Type 0)
         vector_JsType::__Cr_push_back_T_780bf(expected, 2);
         vector_JsType::__Cr_push_back_T_780bf(expected, 3);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0xff);
-        vector_JsType::__Cr_push_back_T_780bf(expected, 0xff);
+        vector_JsType::__Cr_push_back_T_780bf(expected, 0xff); // End indef length array
+        vector_JsType::__Cr_push_back_T_780bf(expected, 0xff); // End indef length map
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(status.ok()),
@@ -8127,6 +8238,8 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Tests that after closing a nested objects, additional key/value pairs
+        // are considered.
         rt::local!(examples, vector_string);
         {
             rt::temp!(t_1, [string; 2]);
@@ -8465,6 +8578,7 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
                 }
             }
         }
+        // "Hello, world." in base64 is "SGVsbG8sIHdvcmxkLg==".
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<31>(
@@ -8551,6 +8665,10 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// =============================================================================
+// cbor::ParseCBOR - for receiving streaming parser events for CBOR messages
+// =============================================================================
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseCBORTest_ParseEmptyCBORMessage_Test {
@@ -8591,6 +8709,9 @@ impl ParseCBORTest_ParseEmptyCBORMessage_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const ParseCBORTest_ParseEmptyCBORMessage_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // cbor::ParseCBOR - for receiving streaming parser events for CBOR messages
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8784,11 +8905,12 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
             },
         );
         let _bytes = rt::guard(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xbf);
-        EncodeString8(SpanFrom(c"msg".as_ptr()), bytes);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xbf); // start indef length map.
+        EncodeString8(SpanFrom(c"msg".as_ptr()), bytes); // key: msg
         // Now write the value, the familiar "Hello, 🌎." where the globe is expressed
         // as two utf16 chars.
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (2 << 5) | 20);
+        // additional info=
+        vector_JsType::__Cr_push_back_T_780bf(bytes, /* major type= */ (2 << 5) | 20);
         let mut range_1 = __Cr_array_b7f31::<u8, 20> {
             __elems_: [b'H', 0, b'e', 0, b'l', 0, b'l', 0, b'o', 0, b',', 0, b' ', 0, 0x3c, 0xd8, 0x0e, 0xdf, b'.', 0],
         };
@@ -8798,7 +8920,7 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
         ) {
             vector_JsType::__Cr_push_back_T_7444b(bytes, ch);
         }
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // stop byte
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -8999,7 +9121,7 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 6] as *const u8,
+                __begin_: &[0xd8u8, /* envelope */ 0x5a, 0, 0, 0, kPayloadLen] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
         );
@@ -9381,11 +9503,11 @@ impl ParseCBORTest_UnexpectedEofExpectedValueError_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         // A key; so value would be next.
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         {
@@ -9588,14 +9710,14 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // The byte for starting a map.
         // A key; so value would be next.
         EncodeString8(SpanFrom(c"array".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0x9f);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, 0x9f); // byte for indefinite length array start.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -9795,11 +9917,11 @@ impl ParseCBORTest_UnexpectedEofInMapError_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // The byte for starting a map.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -10003,11 +10125,11 @@ impl ParseCBORTest_EnvelopeEncodingLegacy_Test {
                 __size_: 6,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // envelope
         vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
         EncodeInt32(42, bytes);
-        vector_JsType::__Cr_emplace_back_T_1088_2584d(bytes, EncodeStop());
+        vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
         rt::local!(out, string);
         string::ctor(out);
         let _out = rt::guard(out);
@@ -10185,11 +10307,11 @@ impl ParseCBORTest_EnvelopeEncodingBySpec_Test {
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // envelope
         vector_JsType::__Cr_push_back_T_780bf(bytes, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
         EncodeInt32(42, bytes);
-        vector_JsType::__Cr_emplace_back_T_1088_2584d(bytes, EncodeStop());
+        vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
         rt::local!(out, string);
         string::ctor(out);
         let _out = rt::guard(out);
@@ -10363,7 +10485,7 @@ impl ParseCBORTest_NoEmptyEnvelopesAllowed_Test {
             bytes,
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size_: 6 },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // envelope
         rt::local!(out, string);
         string::ctor(out);
         let _out = rt::guard(out);
@@ -10543,13 +10665,14 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, EncodeIndefiniteLengthMapStart()] as *const [u8; 7]
-                    as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, EncodeIndefiniteLengthMapStart()]
+                    as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
         let _bytes = rt::guard(bytes);
         EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
+        // payload_len
         {
             rt::local!(t_1, [i32; 6]);
             *(t_1 as *mut i32) = 0xd8;
@@ -10561,12 +10684,12 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
             let range_1 = initializer_list::<i32> { __begin_: t_1 as *const i32, __size_: 6 };
             for at_1 in rt::each(range_1.begin(), range_1.end()) {
                 let byte = *at_1 as u8;
-                vector_JsType::__Cr_emplace_back_T_1088_2584d(bytes, byte);
+                vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, byte);
             }
         }
         let error_pos = vector_JsType::size(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 1);
-        vector_JsType::__Cr_emplace_back_T_1088_2584d(bytes, EncodeStop());
+        vector_JsType::__Cr_push_back_T_780bf(bytes, 1); // Envelope contents / payload = number 1.
+        vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
         rt::local!(out, string);
         string::ctor(out);
         let _out = rt::guard(out);
@@ -10742,11 +10865,20 @@ impl ParseCBORTest_InvalidMapKeyError_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf, (7 << 5) | 22] as *const [u8; 8] as *const u8,
+                __begin_: &[
+                    0xd8u8,
+                    0x5a,
+                    0,
+                    0,
+                    0,
+                    /* envelope */ kPayloadLen,
+                    /* map start */ 0xbf,
+                    (7 << 5) | 22,
+                ] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // null (not a valid map key)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -10906,14 +11038,14 @@ pub unsafe fn MakeNestedCBOR(ret: *mut vector_JsType, depth: i32) {
     let mut envelopes = vector_EnvelopeEncoder::new();
     let _envelopes = rt::guard(&raw mut envelopes);
     for _ in 0..depth {
-        vector_EnvelopeEncoder::__Cr_emplace_back_1088_c86c4(&raw mut envelopes);
+        vector_EnvelopeEncoder::__Cr_emplace_back_1091_c86c4(&raw mut envelopes);
         EnvelopeEncoder::EncodeStart(vector_EnvelopeEncoder::back(&raw mut envelopes), ret);
-        vector_JsType::__Cr_push_back_T_780bf(ret, 0xbf);
+        vector_JsType::__Cr_push_back_T_780bf(ret, 0xbf); // indef length map start
         EncodeString8(SpanFrom(c"key".as_ptr()), ret);
     }
     EncodeString8(SpanFrom(c"innermost_value".as_ptr()), ret);
     for _ in 0..depth {
-        vector_JsType::__Cr_push_back_T_780bf(ret, 0xff);
+        vector_JsType::__Cr_push_back_T_780bf(ret, 0xff); // stop byte, finishes map.
         EnvelopeEncoder::EncodeStop(vector_EnvelopeEncoder::back(&raw mut envelopes), ret);
         vector_EnvelopeEncoder::__Cr_pop_back_a6347(&raw mut envelopes);
     }
@@ -10964,6 +11096,7 @@ impl ParseCBORTest_StackLimitExceededError_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
+            // Depth 3: no stack limit exceeded error and is easy to inspect.
             rt::local!(bytes, vector_JsType);
             MakeNestedCBOR(bytes, 3);
             let _bytes = rt::guard(bytes);
@@ -11037,6 +11170,7 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             }
         }
         {
+            // Depth 300: no stack limit exceeded.
             rt::local!(bytes, vector_JsType);
             MakeNestedCBOR(bytes, 300);
             let _bytes_2 = rt::guard(bytes);
@@ -11088,13 +11222,14 @@ impl ParseCBORTest_StackLimitExceededError_Test {
         rt::local!(small_example, vector_JsType);
         MakeNestedCBOR(small_example, 3);
         let _small_example = rt::guard(small_example);
-        let mut opening_segment_size: usize = 1;
+        let mut opening_segment_size: usize = 1; // Start after the first envelope start.
         while opening_segment_size < vector_JsType::size(small_example)
             && *vector_JsType::op_index(small_example, opening_segment_size) != 0xd8
         {
             opening_segment_size = opening_segment_size.wrapping_add(1);
         }
         {
+            // Depth 301: limit exceeded.
             rt::local!(bytes, vector_JsType);
             MakeNestedCBOR(bytes, 301);
             let _bytes_3 = rt::guard(bytes);
@@ -11141,6 +11276,7 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             }
         }
         {
+            // Depth 320: still limit exceeded, and at the same pos as for 1001
             rt::local!(bytes, vector_JsType);
             MakeNestedCBOR(bytes, 320);
             let _bytes_4 = rt::guard(bytes);
@@ -11290,14 +11426,14 @@ impl ParseCBORTest_UnsupportedValueError_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (6 << 5) | 5);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, (6 << 5) | 5); // tags aren't supported yet.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -11498,11 +11634,11 @@ impl ParseCBORTest_InvalidString16Error_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
         // a BYTE_STRING of length 5 as value; since we interpret these as string16,
@@ -11712,11 +11848,11 @@ impl ParseCBORTest_InvalidString8Error_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
         // a STRING of length 5 as value, but we're at the end of the bytes array
@@ -11922,15 +12058,15 @@ impl ParseCBORTest_InvalidBinaryError_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (6 << 5) | 22);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (2 << 5) | 10);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, (6 << 5) | 22); // base64 hint for JSON; indicates binary
+        vector_JsType::__Cr_push_back_T_780bf(bytes, (2 << 5) | 10); // BYTE_STRING (major type 2) of length 10
         // Just two garbage bytes, not enough for the binary.
         vector_JsType::__Cr_push_back_T_780bf(bytes, 0x31);
         vector_JsType::__Cr_push_back_T_780bf(bytes, 0x23);
@@ -12135,14 +12271,14 @@ impl ParseCBORTest_InvalidDoubleError_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, (7 << 5) | 27);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, (7 << 5) | 27); // initial byte for double
         // Just two garbage bytes, not enough to represent an actual double.
         vector_JsType::__Cr_push_back_T_780bf(bytes, 0x31);
         vector_JsType::__Cr_push_back_T_780bf(bytes, 0x23);
@@ -12347,11 +12483,11 @@ impl ParseCBORTest_InvalidSignedError_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         let error_pos = vector_JsType::size(bytes);
         // uint64_t max is a perfectly fine value to encode as CBOR unsigned,
@@ -12557,14 +12693,14 @@ impl ParseCBORTest_TrailingJunk_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // Up to here, it's a perfectly fine msg.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -12772,12 +12908,16 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPartialPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPartialPayloadLen, 0xbf] as *const [u8; 7]
+                    as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
+        // kPartialPayloadLen would need to indicate the length of the entire map,
+        // all the way past the 0xff map stop character. Instead, it only covers
+        // a portion of the map.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u8(
@@ -12806,7 +12946,7 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
             }
         }
         EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // map stop
         rt::local!(out, string);
         string::ctor(out);
         let _out = rt::guard(out);
@@ -12978,11 +13118,14 @@ impl EnvelopeHeaderTest_EnvelopeStartLegacy_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, 0xbf, 0xff] as *const [u8; 8] as *const u8,
+                __begin_: &[
+                    /* Tag start */ 0xd8u8, /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0,
+                    /* Length */ 2, 0xbf, 0xff,
+                ] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start / map end
         let mut result = EnvelopeHeader::Parse(SpanFrom_T::<u8>(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13202,11 +13345,14 @@ impl EnvelopeHeaderTest_EnvelopeStartSpecCompliant_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, 2, 0xbf, 0xff] as *const [u8; 9] as *const u8,
+                __begin_: &[
+                    /* Tag start */ 0xd8u8, /* Tag type (CBOR) */ 0x18,
+                    /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0, /* Length */ 2, 0xbf, 0xff,
+                ] as *const [u8; 9] as *const u8,
                 __size_: 9,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start / map end
         let mut result = EnvelopeHeader::Parse(SpanFrom_T::<u8>(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13425,11 +13571,14 @@ impl EnvelopeHeaderTest_EnvelopeStartShortLen_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x18, 0x58, 2, 0xbf, 0xff] as *const [u8; 6] as *const u8,
+                __begin_: &[
+                    /* Tag start */ 0xd8u8, /* Tag type (CBOR) */ 0x18,
+                    /* Byte string, 1 byte length */ 0x58, /* Length */ 2, 0xbf, 0xff,
+                ] as *const [u8; 6] as *const u8,
                 __size_: 6,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start / map end
         let mut result = EnvelopeHeader::Parse(SpanFrom_T::<u8>(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13647,11 +13796,14 @@ impl EnvelopeHeaderTest_ParseFragment_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x18, 0x5a, 0, 0, 0, 20, 0xbf] as *const [u8; 8] as *const u8,
+                __begin_: &[
+                    /* Tag start */ 0xd8u8, /* Tag type (CBOR) */ 0x18,
+                    /* Byte string, 4 bytes length */ 0x5a, 0, 0, 0, 20, 0xbf,
+                ] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         let mut result = EnvelopeHeader::ParseFromFragment(SpanFrom_T::<u8>(bytes));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13860,6 +14012,10 @@ impl EnvelopeHeaderTest_ParseFragment_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// =============================================================================
+// cbor::AppendString8EntryToMap - for limited in-place editing of messages
+// =============================================================================
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AppendString8EntryToMapTest<T> {
@@ -13990,15 +14146,15 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             bytes,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
+                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, /* envelope */ kPayloadLen, 0xbf] as *const [u8; 7] as *const u8,
                 __size_: 7,
             },
         );
-        let _bytes = rt::guard(bytes);
+        let _bytes = rt::guard(bytes); // map start
         let pos_before_payload = vector_JsType::size(bytes).wrapping_sub(1);
         EncodeString8(SpanFrom(c"key".as_ptr()), bytes);
         EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
-        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff);
+        vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // A perfectly fine cbor message.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_usize(
@@ -15037,6 +15193,7 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
+            // Second byte is wrong.
             rt::local!(msg, vector_JsType);
             vector_JsType::__Cr_ctor_T_494ed(
                 msg,
@@ -15084,6 +15241,7 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             }
         }
         {
+            // Second byte is wrong.
             rt::local!(msg, vector_JsType);
             vector_JsType::__Cr_ctor_T_494ed(
                 msg,
@@ -15131,6 +15289,7 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             }
         }
         {
+            // Invalid envelope size example.
             rt::local!(msg, vector_JsType);
             vector_JsType::__Cr_ctor_T_494ed(
                 msg,
@@ -15178,6 +15337,7 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             }
         }
         {
+            // Invalid envelope size example.
             rt::local!(msg, vector_JsType);
             vector_JsType::__Cr_ctor_T_494ed(
                 msg,
@@ -15281,6 +15441,10 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// =============================================================================
+// cbor::GetString8ValueFromMap
+// =============================================================================
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
@@ -15324,6 +15488,9 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const GetString8ValueFromMapTest_HandlesEmptyStringKey_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // cbor::GetString8ValueFromMap
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -16230,8 +16397,16 @@ impl GetString8ValueFromMapTest_HandlesErrorValue_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             encoded,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 0x61] as *const [u8; 8]
-                    as *const u8,
+                __begin_: &[
+                    0xd8u8,
+                    0x5a,
+                    0,
+                    0,
+                    0,
+                    2,
+                    EncodeIndefiniteLengthMapStart(),
+                    /* major type 3 (string), additional info 1 (length 1) */ 0x61,
+                ] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
@@ -17002,6 +17177,8 @@ impl GetString8ValueFromMapTest_RejectsTruncatedMap_Test {
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
         vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key".as_ptr()), &raw mut encoded);
+        // Missing value here.
+
         vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
         let result = GetString8ValueFromMap(SpanFrom_T::<u8>(&raw const encoded), SpanFrom(c"key".as_ptr()));
@@ -17998,8 +18175,16 @@ impl HasKeyInMapTest_HandlesErrorValue_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             encoded,
             initializer_list::<u8> {
-                __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 2, EncodeIndefiniteLengthMapStart(), 0x61] as *const [u8; 8]
-                    as *const u8,
+                __begin_: &[
+                    0xd8u8,
+                    0x5a,
+                    0,
+                    0,
+                    0,
+                    2,
+                    EncodeIndefiniteLengthMapStart(),
+                    /* major type 3 (string), additional info 1 (length 1) */ 0x61,
+                ] as *const [u8; 8] as *const u8,
                 __size_: 8,
             },
         );
@@ -18310,6 +18495,7 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
         EncodeInt32(24, &raw mut encoded);
         vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
+        // We should find top-level keys even with nested structures.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HasKeyInMap(
@@ -18390,6 +18576,8 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
                 }
             }
         }
+        // We should NOT find keys that are inside nested structures (they are not
+        // top-level).
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HasKeyInMap(
@@ -18535,8 +18723,12 @@ impl HasKeyInMapTest_HandlesTruncation_Test {
         EnvelopeEncoder::EncodeStart(&raw mut envelope, &raw mut encoded);
         vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeIndefiniteLengthMapStart());
         EncodeString8(SpanFrom(c"key1".as_ptr()), &raw mut encoded);
+        // Missing value here.
+        // Truncated before we can write key2.
+
         vector_JsType::__Cr_push_back_T_780bf(&raw mut encoded, EncodeStop());
         EnvelopeEncoder::EncodeStop(&raw mut envelope, &raw mut encoded);
+        // "key1" is found because we return early on seeing the key.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HasKeyInMap(
@@ -18577,6 +18769,7 @@ impl HasKeyInMapTest_HandlesTruncation_Test {
                 }
             }
         }
+        // "key2" is not found because it is not in the map (and map is truncated).
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HasKeyInMap(

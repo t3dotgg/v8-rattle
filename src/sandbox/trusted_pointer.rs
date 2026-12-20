@@ -37,6 +37,12 @@ use crate::src::sandbox::trusted_pointer_tag::{
 };
 use crate::src::wasm::wasm_objects::{WasmFunctionData, WasmInternalFunction};
 
+// Include the non-inl header before the rest of the headers.
+
+/// Initialize the 'self' trusted pointer that contains a reference back to the
+/// owning object through its trusted pointer table entry.
+///
+/// Only available when the sandbox is enabled.
 #[inline(always)]
 pub unsafe fn InitSelfTrustedPointerField(
     field_address: usize,
@@ -132,6 +138,11 @@ pub unsafe fn ReadTrustedPointerHandle_8_9(handle: u32, isolate: IsolateForSandb
     ResolveTrustedPointerHandle_8_9(handle, isolate)
 }
 
+/// Reads the TrustedPointerHandle from the field and loads the Object
+/// referenced by this handle from the trusted pointer table. The given
+/// TrustedPointerTagRange specifies the expected type of object.
+///
+/// Only available when the sandbox is enabled.
 #[inline(always)]
 pub unsafe fn internal_ReadTrustedPointerField_usize_IsolateForSandbox_AcquireLoadTag_67_3e6db<const N: u16>(
     field_address: usize,
@@ -222,6 +233,8 @@ impl TrustedPointerField {
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<T>(object, SourceLocation::CurrentIfDebug())
     }
 
+    /// Like ReadTrustedPointerField, but if the field is cleared, this will
+    /// return Smi::zero().
     #[inline]
     pub unsafe fn internal_ReadMaybeEmptyTrustedPointerField_Tagged_HeapObject_usize_IsolateForSandbox_Acqui_afd2d<
         T: Copy,
@@ -315,9 +328,9 @@ impl TrustedPointerField {
 }
 
 impl TrustedPointerMember<RegExpData> {
-    // Currently, trusted pointer loads/stores always use acquire/release
-    // semantics as the under-the-hood indirect pointer loads/stores use
-    // acquire/release loads/stores anyway.
+    /// Currently, trusted pointer loads/stores always use acquire/release
+    /// semantics as the under-the-hood indirect pointer loads/stores use
+    /// acquire/release loads/stores anyway.
     #[inline]
     pub unsafe fn ctor_AllocationWitness_ref_Tagged_RegExpData(
         this: *mut Self,
@@ -455,8 +468,8 @@ impl TrustedPointerMember_Union_Code_BytecodeArray_12_13 {
 }
 
 impl<T: Copy> TrustedPointerMember<T> {
-    // Both load/store and Acquire_Load/Release_Store are provided to override the
-    // corresponding TaggedMember base class methods.
+    /// Both load/store and Acquire_Load/Release_Store are provided to override the
+    /// corresponding TaggedMember base class methods.
     #[inline]
     pub unsafe fn internal_load_IsolateForSandbox_const_10bbf<const N: u16>(
         this: *const Self,
@@ -643,27 +656,27 @@ impl TrustedPointerMember<ExposedTrustedObject> {
     }
 }
 
-// TrustedPointerField provides static methods for reading and writing trusted
-// pointers from HeapObjects.
-//
-// A pointer to a trusted object. When the sandbox is enabled, these are
-// indirect pointers using the TrustedPointerTable (TPT). When the sandbox
-// is disabled, they are regular tagged pointers. They must always point to an
-// ExposedTrustedObject as (only) these objects can be referenced through the
-// trusted pointer table.
+/// TrustedPointerField provides static methods for reading and writing trusted
+/// pointers from HeapObjects.
+///
+/// A pointer to a trusted object. When the sandbox is enabled, these are
+/// indirect pointers using the TrustedPointerTable (TPT). When the sandbox
+/// is disabled, they are regular tagged pointers. They must always point to an
+/// ExposedTrustedObject as (only) these objects can be referenced through the
+/// trusted pointer table.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerField {
     pub _empty: u8,
 }
 
-// TrustedPointerMember is a type wrapping a trusted pointer.
-//
-// This is a member version of TrustedPointerField, similar to TaggedMember vs.
-// TaggedField.
-//
-// TODO(leszeks): Remove TrustedPointerField (and update these comments) when
-// all objects are ported.
+/// TrustedPointerMember is a type wrapping a trusted pointer.
+///
+/// This is a member version of TrustedPointerField, similar to TaggedMember vs.
+/// TaggedField.
+///
+/// TODO(leszeks): Remove TrustedPointerField (and update these comments) when
+/// all objects are ported.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerMember<T> {

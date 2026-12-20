@@ -38,7 +38,9 @@ impl RootIndexMap {
                     heap_object,
                 );
                 let index = root_index as u32;
-                if !maybe_index.v8_IsJust_const_90e4f() {
+                if maybe_index.v8_IsJust_const_90e4f() {
+                    // Some are initialized to a previous value in the root list.
+                } else {
                     PointerToIndexHashMap::<Tagged_HeapObject>::Set_Tagged_HeapObject(
                         (*this).map_ as *mut PointerToIndexHashMap<Tagged_HeapObject>,
                         heap_object,

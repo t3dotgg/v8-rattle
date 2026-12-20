@@ -125,7 +125,7 @@ impl MemoryPressureTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Task::dtor(this as *mut Task); }
 
-    // v8::Task implementation.
+    /// v8::Task implementation.
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         Isolate::MemoryPressureNotification((*this).isolate_, memory_pressure_level::kCritical);
@@ -133,6 +133,8 @@ impl MemoryPressureTask {
     }
 }
 
+/// Check that triggering a memory pressure notification on the isolate thread
+/// doesn't request a GC interrupt.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_MemoryPressureNotificationForeground_Test {
@@ -178,6 +180,8 @@ impl IsolateTest_MemoryPressureNotificationForeground_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_MemoryPressureNotificationForeground_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Check that triggering a memory pressure notification on the isolate thread
+        // doesn't request a GC interrupt.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -305,6 +309,8 @@ impl IsolateTest_MemoryPressureNotificationForeground_Test {
     }
 }
 
+/// Check that triggering a memory pressure notification on an background thread
+/// requests a GC interrupt.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateTest_MemoryPressureNotificationBackground_Test {
@@ -350,6 +356,8 @@ impl IsolateTest_MemoryPressureNotificationBackground_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const IsolateTest_MemoryPressureNotificationBackground_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Check that triggering a memory pressure notification on an background thread
+        // requests a GC interrupt.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -456,6 +464,8 @@ impl IsolateTest_MemoryPressureNotificationBackground_Test {
     }
 }
 
+/// Check that Isolate::GetIncumbentContext() returns the correct one in basic
+/// scenarios.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncumbentContextTest_Basic_Test {
@@ -498,6 +508,8 @@ impl IncumbentContextTest_Basic_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const IncumbentContextTest_Basic_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Check that Isolate::GetIncumbentContext() returns the correct one in basic
+        // scenarios.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -619,6 +631,7 @@ impl IncumbentContextTest_Basic_Test {
             context_b,
             c"funcB = function() { return c.getIncumbentGlobal(); }".as_ptr(),
         );
+        // Without BackupIncumbentScope.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Object, Value>(
@@ -703,6 +716,7 @@ impl IncumbentContextTest_Basic_Test {
             context_c,
             c"funcC = function() { return getIncumbentGlobal(); }".as_ptr(),
         );
+        // Without BackupIncumbentScope.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Object, Value>(
@@ -2355,10 +2369,10 @@ impl IsolateTest_DebugTraceMaxLength_Test_TestBody_Lambda {
     }
 }
 
-// The reported stack trace is only cut off between frames but not in the
-// middle, so we should exceed the 1024 bytes. However, limit this to at most
-// 100 bytes (60 bytes function name + some space for file name/etc.).
-// The full stack trace has over 3000 characters.
+/// The reported stack trace is only cut off between frames but not in the
+/// middle, so we should exceed the 1024 bytes. However, limit this to at most
+/// 100 bytes (60 bytes function name + some space for file name/etc.).
+/// The full stack trace has over 3000 characters.
 pub const IsolateTest_DebugTraceMaxLength_Test_TestBody_kMaxLength: usize = 1024;
 
 pub static IsolateTest_DebugTraceMaxLength_Test_TestBody_kMaxLength_: rt::Const<usize> =

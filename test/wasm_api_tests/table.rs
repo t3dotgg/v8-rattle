@@ -285,6 +285,7 @@ impl WasmCapiTest_Table_Test {
             Some(Negate),
         );
         let _h = rt::guard(&raw mut h);
+        // Try cloning.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
@@ -325,6 +326,7 @@ impl WasmCapiTest_Table_Test {
                 }
             }
         }
+        // Check initial table state.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -409,6 +411,7 @@ impl WasmCapiTest_Table_Test {
         ExpectTrap(call_indirect, 0, 0);
         ExpectResult(7, call_indirect, 7, 1);
         ExpectTrap(call_indirect, 0, 2);
+        // Mutate table.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Table::set(table, 0, g as *const Ref)),
@@ -577,6 +580,7 @@ impl WasmCapiTest_Table_Test {
         ExpectResult(42, call_indirect, 7, 0);
         ExpectTrap(call_indirect, 0, 1);
         ExpectTrap(call_indirect, 0, 2);
+        // Grow table.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Table::grow(table, 3, std::ptr::null::<Ref>())),

@@ -52,69 +52,69 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::container_internal_raw_hash_map_e1163;
 
-// -----------------------------------------------------------------------------
-// absl::node_hash_map
-// -----------------------------------------------------------------------------
-//
-// An `absl::node_hash_map<K, V>` is an unordered associative container which
-// has been optimized for both speed and memory footprint in most common use
-// cases. Its interface is similar to that of `std::unordered_map<K, V>` with
-// the following notable differences:
-//
-// * Supports heterogeneous lookup, through `find()`, `operator[]()` and
-//   `insert()`, provided that the map is provided a compatible heterogeneous
-//   hashing function and equality operator. See below for details.
-// * Contains a `capacity()` member function indicating the number of element
-//   slots (open, deleted, and empty) within the hash map.
-// * Returns `void` from the `erase(iterator)` overload.
-//
-// By default, `node_hash_map` uses the `absl::Hash` hashing framework.
-// All fundamental and Abseil types that support the `absl::Hash` framework have
-// a compatible equality operator for comparing insertions into `node_hash_map`.
-// If your type is not yet supported by the `absl::Hash` framework, see
-// absl/hash/hash.h for information on extending Abseil hashing to user-defined
-// types.
-//
-// Using `absl::node_hash_map` at interface boundaries in dynamically loaded
-// libraries (e.g. .dll, .so) is unsupported due to way `absl::Hash` values may
-// be randomized across dynamically loaded libraries.
-//
-// To achieve heterogeneous lookup for custom types either `Hash` and `Eq` type
-// parameters can be used or `T` should have public inner types
-// `absl_container_hash` and (optionally) `absl_container_eq`. In either case,
-// `typename Hash::is_transparent` and `typename Eq::is_transparent` should be
-// well-formed. Both types are basically functors:
-// * `Hash` should support `size_t operator()(U val) const` that returns a hash
-// for the given `val`.
-// * `Eq` should support `bool operator()(U lhs, V rhs) const` that returns true
-// if `lhs` is equal to `rhs`.
-//
-// In most cases `T` needs only to provide the `absl_container_hash`. In this
-// case `std::equal_to<void>` will be used instead of `eq` part.
-//
-// PERFORMANCE WARNING: Erasure & sparsity can negatively affect performance:
-//  * Iteration takes O(capacity) time, not O(size).
-//  * erase() slows down begin() and ++iterator.
-//  * Capacity only shrinks on rehash() or clear() -- not on erase().
-//
-// Example:
-//
-//   // Create a node hash map of three strings (that map to strings)
-//   absl::node_hash_map<std::string, std::string> ducks =
-//     {{"a", "huey"}, {"b", "dewey"}, {"c", "louie"}};
-//
-//   // Insert a new element into the node hash map
-//   ducks.insert({"d", "donald"}};
-//
-//   // Force a rehash of the node hash map
-//   ducks.rehash(0);
-//
-//   // Find the element with the key "b"
-//   std::string search_key = "b";
-//   auto result = ducks.find(search_key);
-//   if (result != ducks.end()) {
-//     std::cout << "Result: " << result->second << std::endl;
-//   }
+/// -----------------------------------------------------------------------------
+/// absl::node_hash_map
+/// -----------------------------------------------------------------------------
+///
+/// An `absl::node_hash_map<K, V>` is an unordered associative container which
+/// has been optimized for both speed and memory footprint in most common use
+/// cases. Its interface is similar to that of `std::unordered_map<K, V>` with
+/// the following notable differences:
+///
+/// * Supports heterogeneous lookup, through `find()`, `operator[]()` and
+///   `insert()`, provided that the map is provided a compatible heterogeneous
+///   hashing function and equality operator. See below for details.
+/// * Contains a `capacity()` member function indicating the number of element
+///   slots (open, deleted, and empty) within the hash map.
+/// * Returns `void` from the `erase(iterator)` overload.
+///
+/// By default, `node_hash_map` uses the `absl::Hash` hashing framework.
+/// All fundamental and Abseil types that support the `absl::Hash` framework have
+/// a compatible equality operator for comparing insertions into `node_hash_map`.
+/// If your type is not yet supported by the `absl::Hash` framework, see
+/// absl/hash/hash.h for information on extending Abseil hashing to user-defined
+/// types.
+///
+/// Using `absl::node_hash_map` at interface boundaries in dynamically loaded
+/// libraries (e.g. .dll, .so) is unsupported due to way `absl::Hash` values may
+/// be randomized across dynamically loaded libraries.
+///
+/// To achieve heterogeneous lookup for custom types either `Hash` and `Eq` type
+/// parameters can be used or `T` should have public inner types
+/// `absl_container_hash` and (optionally) `absl_container_eq`. In either case,
+/// `typename Hash::is_transparent` and `typename Eq::is_transparent` should be
+/// well-formed. Both types are basically functors:
+/// * `Hash` should support `size_t operator()(U val) const` that returns a hash
+/// for the given `val`.
+/// * `Eq` should support `bool operator()(U lhs, V rhs) const` that returns true
+/// if `lhs` is equal to `rhs`.
+///
+/// In most cases `T` needs only to provide the `absl_container_hash`. In this
+/// case `std::equal_to<void>` will be used instead of `eq` part.
+///
+/// PERFORMANCE WARNING: Erasure & sparsity can negatively affect performance:
+///  * Iteration takes O(capacity) time, not O(size).
+///  * erase() slows down begin() and ++iterator.
+///  * Capacity only shrinks on rehash() or clear() -- not on erase().
+///
+/// Example:
+///
+///   // Create a node hash map of three strings (that map to strings)
+///   absl::node_hash_map<std::string, std::string> ducks =
+///     {{"a", "huey"}, {"b", "dewey"}, {"c", "louie"}};
+///
+///   // Insert a new element into the node hash map
+///   ducks.insert({"d", "donald"}};
+///
+///   // Force a rehash of the node hash map
+///   ducks.rehash(0);
+///
+///   // Find the element with the key "b"
+///   std::string search_key = "b";
+///   auto result = ducks.find(search_key);
+///   if (result != ducks.end()) {
+///     std::cout << "Result: " << result->second << std::endl;
+///   }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct node_hash_map_3b20 {
@@ -132,58 +132,58 @@ impl node_hash_map_3b20 {
         container_internal_raw_hash_map_e1163::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::container_internal_dtor_31a7a(this as *mut container_internal_raw_hash_map_e1163<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>);
     }
 
-    // Constructors and Assignment Operators
-    //
-    // A node_hash_map supports the same overload set as `std::unordered_map`
-    // for construction and assignment:
-    //
-    // *  Default constructor
-    //
-    //    // No allocation for the table's elements is made.
-    //    absl::node_hash_map<int, std::string> map1;
-    //
-    // * Initializer List constructor
-    //
-    //   absl::node_hash_map<int, std::string> map2 =
-    //       {{1, "huey"}, {2, "dewey"}, {3, "louie"},};
-    //
-    // * Copy constructor
-    //
-    //   absl::node_hash_map<int, std::string> map3(map2);
-    //
-    // * Copy assignment operator
-    //
-    //   // Hash functor and Comparator are copied as well
-    //   absl::node_hash_map<int, std::string> map4;
-    //   map4 = map3;
-    //
-    // * Move constructor
-    //
-    //   // Move is guaranteed efficient
-    //   absl::node_hash_map<int, std::string> map5(std::move(map4));
-    //
-    //   // After the move, map4 is in a valid but unspecified state. The only
-    //   // operations guaranteed to be safe on a moved-from map are destruction,
-    //   // assignment, and clear(). Any other operation (e.g. size(), empty(),
-    //   // iteration) results in undefined behavior.
-    //
-    // * Move assignment operator
-    //
-    //   // May be efficient if allocators are compatible
-    //   absl::node_hash_map<int, std::string> map6;
-    //   map6 = std::move(map5);
-    //
-    //   // Same moved-from guarantees apply to map5 after this operation.
-    //
-    // * Range constructor
-    //
-    //   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
-    //   absl::node_hash_map<int, std::string> map7(v.begin(), v.end());
-    //
-    // * from_range constructor (C++23)
-    //
-    //   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
-    //   absl::node_hash_map<int, std::string> map8(std::from_range, v);
+    /// Constructors and Assignment Operators
+    ///
+    /// A node_hash_map supports the same overload set as `std::unordered_map`
+    /// for construction and assignment:
+    ///
+    /// *  Default constructor
+    ///
+    ///    // No allocation for the table's elements is made.
+    ///    absl::node_hash_map<int, std::string> map1;
+    ///
+    /// * Initializer List constructor
+    ///
+    ///   absl::node_hash_map<int, std::string> map2 =
+    ///       {{1, "huey"}, {2, "dewey"}, {3, "louie"},};
+    ///
+    /// * Copy constructor
+    ///
+    ///   absl::node_hash_map<int, std::string> map3(map2);
+    ///
+    /// * Copy assignment operator
+    ///
+    ///   // Hash functor and Comparator are copied as well
+    ///   absl::node_hash_map<int, std::string> map4;
+    ///   map4 = map3;
+    ///
+    /// * Move constructor
+    ///
+    ///   // Move is guaranteed efficient
+    ///   absl::node_hash_map<int, std::string> map5(std::move(map4));
+    ///
+    ///   // After the move, map4 is in a valid but unspecified state. The only
+    ///   // operations guaranteed to be safe on a moved-from map are destruction,
+    ///   // assignment, and clear(). Any other operation (e.g. size(), empty(),
+    ///   // iteration) results in undefined behavior.
+    ///
+    /// * Move assignment operator
+    ///
+    ///   // May be efficient if allocators are compatible
+    ///   absl::node_hash_map<int, std::string> map6;
+    ///   map6 = std::move(map5);
+    ///
+    ///   // Same moved-from guarantees apply to map5 after this operation.
+    ///
+    /// * Range constructor
+    ///
+    ///   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
+    ///   absl::node_hash_map<int, std::string> map7(v.begin(), v.end());
+    ///
+    /// * from_range constructor (C++23)
+    ///
+    ///   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
+    ///   absl::node_hash_map<int, std::string> map8(std::from_range, v);
     #[inline]
     pub unsafe fn new() -> Self {
         Self { base: container_internal_raw_hash_map_e1163::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::container_internal_new_2edac() }

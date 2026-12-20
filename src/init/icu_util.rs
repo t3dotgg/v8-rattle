@@ -24,6 +24,8 @@ pub unsafe fn free_icu_data_file() {
     }
 }
 
+/// Like above, but using the default icudt[lb].dat location if icu_data_file is
+/// not specified.
 pub unsafe fn InitializeICUDefaultLocation(exec_path: *const i8, icu_data_file: *const i8) -> bool {
     if !icu_data_file.is_null() {
         return InitializeICU(icu_data_file);
@@ -33,10 +35,16 @@ pub unsafe fn InitializeICUDefaultLocation(exec_path: *const i8, icu_data_file: 
     InitializeICU(icu_data_file_default.get())
 }
 
+/// Call this function to load ICU's data tables for the current process.  This
+/// function should be called before ICU is used.
 pub unsafe fn InitializeICU(icu_data_file: *const i8) -> bool {
     if icu_data_file.is_null() {
         return false;
     }
+    // On Windows MemoryMappedFile decodes the path as UTF-8 while fopen uses the
+    // ANSI code page, and on z/OS MemoryMappedFile::open mishandles a missing
+    // file, so both keep reading the file into a heap buffer.
+
     if !(*g_icu_data_file.p()).is_null() {
         return true;
     }
@@ -61,6 +69,7 @@ pub unsafe fn InitializeICU(icu_data_file: *const i8) -> bool {
     let data = PosixMemoryMappedFile::memory(this_2 as *const PosixMemoryMappedFile) as *const rt::c_void;
     let mut err = U_ZERO_ERROR;
     udata_setCommonData_78(data, &raw mut err);
+    // Never try to load ICU data from files.
     udata_setFileAccess_78(UDATA_ONLY_PACKAGES, &raw mut err);
     err == U_ZERO_ERROR
 }

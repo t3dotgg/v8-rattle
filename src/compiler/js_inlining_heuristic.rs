@@ -207,6 +207,8 @@ pub unsafe fn CanConsiderForInlining_FeedbackCellRef(
         ) as *const ObjectRef,
         feedback_vector.compiler_op_deref_const_b5237().base.base,
     ) {
+        // The new feedback vector likely contains lots of uninitialized slots, so
+        // it doesn't make much sense to inline this function now.
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t_4, StdoutStream);
@@ -463,6 +465,10 @@ impl JSInliningHeuristic {
                 *(&raw mut candidate.can_inline_function as *mut bool).offset(i as isize) =
                     (*(&raw mut candidate.bytecode as *mut OptionalRef<BytecodeArrayRef>).offset(i as isize))
                         .has_value();
+                // Because of concurrent optimization, optimization of the inlining
+                // candidate could have been disabled meanwhile.
+                // JSInliner will check this again and not actually inline the function in
+                // this case.
                 rt::check!(!*(&raw mut candidate.can_inline_function as *mut bool).offset(i as isize) || (SharedFunctionInfoRef::IsInlineable(&raw const shared, code_kind::TURBOFAN_JS, Self::broker(this)) || op_eq_Inlineability_3d39(SharedFunctionInfoRef::GetInlineability(&raw const shared, code_kind::TURBOFAN_JS, Self::broker(this)), turboshaft_any_of_2aecf::<SharedFunctionInfo_Inlineability, __tuple_impl_960a>::new_Inlineability_ref(&SharedFunctionInfo::kHasOptimizationDisabled, &SharedFunctionInfo::kMayContainBreakPoints))), V8_Fatal, c"candidate.can_inline_function[i] implies shared.IsInlineable(CodeKind::TURBOFAN_JS, broker()) || shared.GetInlineability(CodeKind::TURBOFAN_JS, broker()) == turboshaft::any_of(SharedFunctionInfo::kHasOptimizationDisabled, SharedFunctionInfo::kMayContainBreakPoints)");
                 // Do not allow direct recursion i.e. f() -> f(). We still allow indirect
                 // recursion like f() -> g() -> f(). The indirect recursion is helpful in
@@ -609,8 +615,11 @@ impl JSInliningHeuristic {
         Reducer::NoChange()
     }
 
+    /// Processes the list of candidates gathered while the reducer was running,
+    /// and inlines call sites that the heuristic determines to be important.
     pub unsafe fn Finalize(this: *mut Self) {
         if set_Candidate_04dc::__Cr_empty_const_455a9(&raw const (*this).candidates_.base) {
+            // Nothing to do without candidates.
             return;
         }
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
@@ -711,6 +720,8 @@ impl JSInliningHeuristic {
         to: *mut Node,
         mode: JSInliningHeuristic_StateCloneMode,
     ) -> *mut Node {
+        // Only rename in states that are not shared with other users. This needs to
+        // be in sync with the condition in {CollectStateValuesOwnedUses}.
         let mut copy: *mut Node = if mode == Self::kChangeInPlace && Node::UseCount(state_values) <= 1 {
             state_values
         } else {
@@ -808,6 +819,93 @@ impl JSInliningHeuristic {
         input_count: i32,
         num_calls: *mut i32,
     ) -> bool {
+        // We will try to reuse the control flow branch created for computing
+        // the {callee} target of the call. We only reuse the branch if there
+        // is no side-effect between the call and the branch, and if the callee is
+        // only used as the target (and possibly also in the related frame states).
+
+        // We are trying to match the following pattern:
+        //
+        //         C1     C2
+        //          .     .
+        //          |     |
+        //         Merge(merge)  <-----------------+
+        //           ^    ^                        |
+        //  V1  V2   |    |         E1  E2         |
+        //   .  .    |    +----+     .  .          |
+        //   |  |    |         |     |  |          |
+        //  Phi(callee)      EffectPhi(effect_phi) |
+        //     ^                    ^              |
+        //     |                    |              |
+        //     +----+               |              |
+        //     |    |               |              |
+        //     |   StateValues      |              |
+        //     |       ^            |              |
+        //     +----+  |            |              |
+        //     |    |  |            |              |
+        //     |    FrameState      |              |
+        //     |           ^        |              |
+        //     |           |        |          +---+
+        //     |           |        |          |   |
+        //     +----+     Checkpoint(checkpoint)   |
+        //     |    |           ^                  |
+        //     |    StateValues |    +-------------+
+        //     |        |       |    |
+        //     +-----+  |       |    |
+        //     |     |  |       |    |
+        //     |     FrameState |    |
+        //     |             ^  |    |
+        //     +-----------+ |  |    |
+        //                  Call(node)
+        //                   |
+        //                   |
+        //                   .
+        //
+        // The {callee} here is a phi that merges the possible call targets, {node}
+        // is the actual call that we will try to duplicate and connect to the
+        // control that comes into {merge}. There can be a {checkpoint} between
+        // the call and the calle phi.
+        //
+        // The idea is to get rid of the merge, effect phi and phi, then duplicate
+        // the call (with all the frame states and such), and connect the duplicated
+        // calls and states directly to the inputs of the ex-phi, ex-effect-phi and
+        // ex-merge. The tricky part is to make sure that there is no interference
+        // from the outside. In particular, there should not be any unaccounted uses
+        // of the  phi, effect-phi and merge because we will remove them from
+        // the graph.
+        //
+        //     V1              E1   C1  V2   E2               C2
+        //     .                .    .  .    .                .
+        //     |                |    |  |    |                |
+        //     +----+           |    |  +----+                |
+        //     |    |           |    |  |    |                |
+        //     |   StateValues  |    |  |   StateValues       |
+        //     |       ^        |    |  |       ^             |
+        //     +----+  |        |    |  +----+  |             |
+        //     |    |  |        |    |  |    |  |             |
+        //     |    FrameState  |    |  |    FrameState       |
+        //     |           ^    |    |  |           ^         |
+        //     |           |    |    |  |           |         |
+        //     |           |    |    |  |           |         |
+        //     +----+     Checkpoint |  +----+     Checkpoint |
+        //     |    |           ^    |  |    |           ^    |
+        //     |    StateValues |    |  |    StateValues |    |
+        //     |        |       |    |  |        |       |    |
+        //     +-----+  |       |    |  +-----+  |       |    |
+        //     |     |  |       |    |  |     |  |       |    |
+        //     |     FrameState |    |  |     FrameState |    |
+        //     |              ^ |    |  |              ^ |    |
+        //     +-------------+| |    |  +-------------+| |    |
+        //                   Call----+                Call----+
+        //                     |                       |
+        //                     +-------+  +------------+
+        //                             |  |
+        //                             Merge
+        //                             EffectPhi
+        //                             Phi
+        //                              |
+        //                             ...
+
         // Bailout if the call is not polymorphic anymore (other reducers might
         // have replaced the callee phi with a constant).
         if Node::opcode(callee) != IrOpcode::kPhi {
@@ -862,6 +960,27 @@ impl JSInliningHeuristic {
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_2);
         }
+        // We must replace the callee phi with the appropriate constant in
+        // the entire subgraph reachable by inputs from the call (terminating
+        // at phis and merges). Since we do not want to walk (and later duplicate)
+        // the subgraph here, we limit the possible uses to this set:
+        //
+        // 1. In the call (as a target).
+        // 2. The checkpoint between the call and the callee computation merge.
+        // 3. The lazy deoptimization frame state.
+        //
+        // This corresponds to the most common pattern, where the function is
+        // called with only local variables or constants as arguments.
+        //
+        // To check the uses, we first collect all the occurrences of callee in 1, 2
+        // and 3, and then we check that all uses of callee are in the collected
+        // occurrences. If there is an unaccounted use, we do not try to rewire
+        // the control flow.
+        //
+        // Note: With CFG, this would be much easier and more robust - we would just
+        // duplicate all the nodes between the merge and the call, replacing all
+        // occurrences of the {callee} phi with the appropriate constant.
+
         // First compute the set of uses that are only reachable from 2 and 3.
         let kMaxUses: usize = 8;
         rt::local!(replaceable_uses, [NodeAndIndex; 8]);
@@ -1094,6 +1213,8 @@ impl JSInliningHeuristic {
             }
             return reduction;
         }
+        // Expand the JSCall/JSConstruct node to a subgraph first if
+        // we have multiple known target functions.
         rt::local!(calls, [*mut Node; (Self::kMaxCallPolymorphism + 1) as usize]);
         let mut if_successes = rt::room!([*mut Node; Self::kMaxCallPolymorphism as usize]);
         let callee = NodeProperties::GetValueInput(node, 0);
@@ -1287,6 +1408,7 @@ impl JSInliningHeuristic_CandidateCompare {
 }
 
 impl JSInliningHeuristic {
+    /// Dumps candidates to console.
     pub unsafe fn PrintCandidates(this: *mut Self) {
         rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
@@ -1508,8 +1630,12 @@ impl JSInliningHeuristic {
 
 pub type JSInliningHeuristic_Mode = u32;
 impl JSInliningHeuristic {
+    /// Inline JS calls only.
     pub const kJSOnly: JSInliningHeuristic_Mode = 0;
+    /// Inline wasm wrappers only.
     pub const kWasmWrappersOnly: JSInliningHeuristic_Mode = 1;
+    /// Inline wasm wrappers and (if supported) whole wasm
+    /// functions.
     pub const kWasmFullInlining: JSInliningHeuristic_Mode = 2;
 
     #[inline]
@@ -1561,8 +1687,8 @@ impl JSInliningHeuristic {
         (*this).total_inlined_bytecode_size_.wrapping_add((*this).total_ignored_bytecode_size_)
     }
 
-    // This limit currently matches what the old compiler did. We may want to
-    // re-evaluate and come up with a proper limit for TurboFan.
+    /// This limit currently matches what the old compiler did. We may want to
+    /// re-evaluate and come up with a proper limit for TurboFan.
     pub const kMaxCallPolymorphism: i32 = 4;
 }
 
@@ -1570,19 +1696,21 @@ impl JSInliningHeuristic {
 #[derive(Clone, Copy)]
 pub struct JSInliningHeuristic_Candidate {
     pub functions: [OptionalRef<JSFunctionRef>; JSInliningHeuristic::kMaxCallPolymorphism as usize],
-    // In the case of polymorphic inlining, this tells if each of the
-    // functions could be inlined.
+    /// In the case of polymorphic inlining, this tells if each of the
+    /// functions could be inlined.
     pub can_inline_function: [bool; JSInliningHeuristic::kMaxCallPolymorphism as usize],
-    // Strong references to bytecode to ensure it is not flushed from SFI
-    // while choosing inlining candidates.
+    /// Strong references to bytecode to ensure it is not flushed from SFI
+    /// while choosing inlining candidates.
     pub bytecode: [OptionalRef<BytecodeArrayRef>; JSInliningHeuristic::kMaxCallPolymorphism as usize],
-    // TODO(2206): For now polymorphic inlining is treated orthogonally to
-    // inlining based on SharedFunctionInfo. This should be unified and the
-    // above array should be switched to SharedFunctionInfo instead. Currently
-    // we use {num_functions == 1 && functions[0].is_null()} as an indicator.
+    /// TODO(2206): For now polymorphic inlining is treated orthogonally to
+    /// inlining based on SharedFunctionInfo. This should be unified and the
+    /// above array should be switched to SharedFunctionInfo instead. Currently
+    /// we use {num_functions == 1 && functions[0].is_null()} as an indicator.
     pub shared_info: OptionalRef<SharedFunctionInfoRef>,
     pub num_functions: i32,
+    /// The call site at which to inline.
     pub node: *mut Node,
+    /// Relative frequency of this call site.
     pub frequency: CallFrequency,
     pub total_size: i32,
     pub own_size: i32,
@@ -1595,7 +1723,7 @@ impl JSInliningHeuristic_Candidate {
         Self {
             functions: {
                 let mut v_1 = rt::room!([OptionalRef<JSFunctionRef>; 4]);
-                rt::construct_array(&raw mut v_1 as *mut OptionalRef<JSFunctionRef>, 4usize, |e_2| {
+                rt::construct_array(&raw mut v_1 as *mut OptionalRef<JSFunctionRef>, rt::len(&raw const v_1), |e_2| {
                     *e_2 = OptionalRef::<JSFunctionRef>::new()
                 });
                 v_1
@@ -1603,9 +1731,11 @@ impl JSInliningHeuristic_Candidate {
             can_inline_function: [false; JSInliningHeuristic::kMaxCallPolymorphism as usize],
             bytecode: {
                 let mut v_3 = rt::room!([OptionalRef<BytecodeArrayRef>; 4]);
-                rt::construct_array(&raw mut v_3 as *mut OptionalRef<BytecodeArrayRef>, 4usize, |e_4| {
-                    *e_4 = OptionalRef::<BytecodeArrayRef>::new()
-                });
+                rt::construct_array(
+                    &raw mut v_3 as *mut OptionalRef<BytecodeArrayRef>,
+                    rt::len(&raw const v_3),
+                    |e_4| *e_4 = OptionalRef::<BytecodeArrayRef>::new(),
+                );
                 v_3
             },
             shared_info: OptionalRef::<SharedFunctionInfoRef>::new(),
@@ -1619,7 +1749,7 @@ impl JSInliningHeuristic_Candidate {
     }
 }
 
-// Comparator for candidates.
+/// Comparator for candidates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSInliningHeuristic_CandidateCompare {
@@ -1634,7 +1764,7 @@ impl JSInliningHeuristic {
     #[inline]
     pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph_ }
 
-    // TODO(neis): Make heap broker a component of JSGraph?
+    /// TODO(neis): Make heap broker a component of JSGraph?
     #[inline]
     pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker_ }
 

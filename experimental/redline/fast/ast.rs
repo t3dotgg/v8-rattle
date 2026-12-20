@@ -205,6 +205,7 @@ pub unsafe fn IsExpressionKind(kind: NodeKind) -> bool {
 }
 
 impl Node {
+    /// ObjectPattern/ArrayPattern/AssignmentPattern/Rest
     pub unsafe fn IsPattern(this: *const Self) -> bool {
         match (*this).kind {
             node_kind::kObjectPattern
@@ -215,6 +216,7 @@ impl Node {
         }
     }
 
+    /// FunctionDeclaration/FunctionExpression/Arrow
     pub unsafe fn IsFunction(this: *const Self) -> bool {
         match (*this).kind {
             node_kind::kFunctionDeclaration | node_kind::kFunctionExpression | node_kind::kArrowFunctionExpression => {
@@ -224,6 +226,7 @@ impl Node {
         }
     }
 
+    /// ClassDeclaration/ClassExpression
     pub unsafe fn IsClass(this: *const Self) -> bool {
         (*this).kind == node_kind::kClassDeclaration || (*this).kind == node_kind::kClassExpression
     }
@@ -314,6 +317,9 @@ pub unsafe fn OperatorText_AssignOp(op: AssignOp) -> *const i8 {
     c"?".as_ptr()
 }
 
+/// Binary operator precedence (higher binds tighter), 1 = `??`, 2 = `||`,
+/// 3 = `&&`, 4 = `|`, 5 = `^`, 6 = `&`, 7 = equality, 8 = relational,
+/// 9 = shift, 10 = additive, 11 = multiplicative, 12 = `**`.
 pub unsafe fn BinaryPrecedence(op: BinaryOp) -> i32 {
     match op {
         binary_op::kBitOr => return 4,
@@ -357,6 +363,10 @@ pub unsafe fn VariableKindText(kind: VariableKind) -> *const i8 {
     c"?".as_ptr()
 }
 
+// ---------------------------------------------------------------------------
+// Helpers.
+
+/// Returns the FunctionData of a function-like node, or nullptr.
 pub unsafe fn fast_AsFunctionData_Node_ptr_f1f4a(node: *mut Node) -> *mut FunctionData {
     if node.is_null() {
         return std::ptr::null_mut::<FunctionData>();
@@ -499,7 +509,6 @@ pub mod node_kind {
     pub const kTemplateElement: u8 = 68;
 }
 
-// chain
 pub const kNumNodeKinds: i32 = 69;
 
 pub type UnaryOp = u8;
@@ -602,14 +611,17 @@ pub mod meta_property_kind {
     pub const kImportMeta: u8 = 1;
 }
 
+// ---------------------------------------------------------------------------
+// Nodes.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node {
     pub kind: NodeKind,
-    // Set by the parser for directive prologues / strictness tracking etc.
+    /// Set by the parser for directive prologues / strictness tracking etc.
     pub flags: u8,
     pub id: u32,
-    // Byte offsets into the source this node was parsed from, or -1.
+    /// Byte offsets into the source this node was parsed from, or -1.
     pub start: i32,
     pub end: i32,
 }
@@ -669,11 +681,14 @@ impl Expression {
     pub unsafe fn new(p1: NodeKind) -> Self { Self { base: Node::new(p1) } }
 }
 
+// --- Program ---------------------------------------------------------------
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Program {
     pub base: Node,
     pub body: __Cr_vector_Statement_ptr_35b77,
+    /// has a "use strict" directive
     pub strict: bool,
 }
 
@@ -696,13 +711,15 @@ impl Program {
     pub const kKind: NodeKind = node_kind::kProgram;
 }
 
+// --- Statements ------------------------------------------------------------
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionStatement {
     pub base: Statement,
     pub expression: *mut Expression,
-    // For directive prologue entries (e.g. "use strict"): the raw string
-    // literal text without quotes. Empty for ordinary statements.
+    /// For directive prologue entries (e.g. "use strict"): the raw string
+    /// literal text without quotes. Empty for ordinary statements.
     pub directive: basic_string_view<i8, char_traits_i8>,
     pub is_directive: bool,
 }
@@ -795,6 +812,7 @@ impl WithStatement {
 #[derive(Clone, Copy)]
 pub struct ReturnStatement {
     pub base: Statement,
+    /// nullable
     pub argument: *mut Expression,
 }
 
@@ -830,6 +848,7 @@ impl LabeledStatement {
 #[derive(Clone, Copy)]
 pub struct BreakStatement {
     pub base: Statement,
+    /// nullable
     pub label: *mut Identifier,
 }
 
@@ -846,6 +865,7 @@ impl BreakStatement {
 #[derive(Clone, Copy)]
 pub struct ContinueStatement {
     pub base: Statement,
+    /// nullable
     pub label: *mut Identifier,
 }
 
@@ -864,6 +884,7 @@ pub struct IfStatement {
     pub base: Statement,
     pub test: *mut Expression,
     pub consequent: *mut Statement,
+    /// nullable
     pub alternate: *mut Statement,
 }
 
@@ -885,6 +906,7 @@ impl IfStatement {
 #[derive(Clone, Copy)]
 pub struct SwitchCase {
     pub base: Node,
+    /// nullptr for `default:`
     pub test: *mut Expression,
     pub consequent: __Cr_vector_Statement_ptr_35b77,
 }
@@ -959,6 +981,7 @@ impl ThrowStatement {
 #[derive(Clone, Copy)]
 pub struct CatchClause {
     pub base: Node,
+    /// Identifier or pattern; nullptr if omitted
     pub param: *mut Expression,
     pub body: *mut BlockStatement,
 }
@@ -979,7 +1002,9 @@ impl CatchClause {
 pub struct TryStatement {
     pub base: Statement,
     pub block: *mut BlockStatement,
+    /// nullable
     pub handler: *mut CatchClause,
+    /// nullable
     pub finalizer: *mut BlockStatement,
 }
 
@@ -1041,8 +1066,11 @@ impl DoWhileStatement {
 #[derive(Clone, Copy)]
 pub struct ForStatement {
     pub base: Statement,
+    /// VariableDeclaration or Expression; nullable
     pub init: *mut Node,
+    /// nullable
     pub test: *mut Expression,
+    /// nullable
     pub update: *mut Expression,
     pub body: *mut Statement,
 }
@@ -1066,6 +1094,7 @@ impl ForStatement {
 #[derive(Clone, Copy)]
 pub struct ForInStatement {
     pub base: Statement,
+    /// VariableDeclaration or pattern/Identifier/Member
     pub left: *mut Node,
     pub right: *mut Expression,
     pub body: *mut Statement,
@@ -1110,17 +1139,22 @@ impl ForOfStatement {
     pub const kKind: NodeKind = node_kind::kForOfStatement;
 }
 
-// Fields shared by all function-like nodes. Not a Node itself.
+/// Fields shared by all function-like nodes. Not a Node itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionData {
+    /// nullable (not Node::id)
     pub name: *mut Identifier,
+    /// Identifier / patterns / RestElement
     pub params: __Cr_vector_Expression_ptr_1a37f,
+    /// nullptr for concise arrow bodies
     pub body: *mut BlockStatement,
+    /// concise arrow body
     pub expression_body: *mut Expression,
     pub is_async: bool,
     pub is_generator: bool,
     pub is_arrow: bool,
+    /// body (or enclosing code) is strict
     pub strict: bool,
 }
 
@@ -1184,7 +1218,9 @@ impl FunctionDeclaration {
 #[derive(Clone, Copy)]
 pub struct VariableDeclarator {
     pub base: Node,
+    /// Identifier or pattern
     pub target: *mut Expression,
+    /// nullable
     pub init: *mut Expression,
 }
 
@@ -1234,11 +1270,13 @@ impl VariableDeclaration {
     pub const kKind: NodeKind = node_kind::kVariableDeclaration;
 }
 
-// Fields shared by class declarations and expressions.
+/// Fields shared by class declarations and expressions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassData {
+    /// nullable (not Node::id)
     pub name: *mut Identifier,
+    /// nullable
     pub super_class: *mut Expression,
     pub body: *mut ClassBody,
 }
@@ -1270,10 +1308,13 @@ impl ClassDeclaration {
     pub const kKind: NodeKind = node_kind::kClassDeclaration;
 }
 
+// --- Expressions -----------------------------------------------------------
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Identifier {
     pub base: Expression,
+    /// cooked (escapes resolved), UTF-8
     pub name: basic_string_view<i8, char_traits_i8>,
 }
 
@@ -1290,6 +1331,7 @@ impl Identifier {
 #[derive(Clone, Copy)]
 pub struct PrivateIdentifier {
     pub base: Expression,
+    /// without the leading '#'
     pub name: basic_string_view<i8, char_traits_i8>,
 }
 
@@ -1333,6 +1375,7 @@ impl BooleanLiteral {
 pub struct NumericLiteral {
     pub base: Expression,
     pub value: f64,
+    /// source text when parsed, empty when synthesized
     pub raw: basic_string_view<i8, char_traits_i8>,
 }
 
@@ -1353,6 +1396,7 @@ impl NumericLiteral {
 #[derive(Clone, Copy)]
 pub struct BigIntLiteral {
     pub base: Expression,
+    /// including the trailing 'n'
     pub raw: basic_string_view<i8, char_traits_i8>,
 }
 
@@ -1367,7 +1411,9 @@ impl BigIntLiteral {
 #[derive(Clone, Copy)]
 pub struct StringLiteral {
     pub base: Expression,
+    /// cooked, WTF-8 (lone surrogates encoded as 3 bytes)
     pub value: string,
+    /// source text including quotes, or empty
     pub raw: basic_string_view<i8, char_traits_i8>,
 }
 
@@ -1441,6 +1487,7 @@ impl Super {
 #[derive(Clone, Copy)]
 pub struct ArrayExpression {
     pub base: Expression,
+    /// nullptr entries are holes
     pub elements: __Cr_vector_Expression_ptr_1a37f,
 }
 
@@ -1468,8 +1515,10 @@ impl ArrayExpression {
 #[derive(Clone, Copy)]
 pub struct Property {
     pub base: Node,
+    /// Identifier, String/Numeric/BigInt literal,
+    /// PrivateIdentifier, or any expr if computed
     pub key: *mut Expression,
-    // PrivateIdentifier, or any expr if computed
+    /// FunctionExpression for methods/accessors
     pub value: *mut Expression,
     pub property_kind: PropertyKind,
     pub computed: bool,
@@ -1498,6 +1547,7 @@ impl Property {
 #[derive(Clone, Copy)]
 pub struct ObjectExpression {
     pub base: Expression,
+    /// Property or SpreadElement
     pub properties: __Cr_vector_Node_ptr_bfb49,
 }
 
@@ -1640,6 +1690,7 @@ impl UpdateExpression {
 pub struct BinaryExpression {
     pub base: Expression,
     pub op: BinaryOp,
+    /// PrivateIdentifier for `#x in obj`
     pub left: *mut Expression,
     pub right: *mut Expression,
 }
@@ -1686,6 +1737,7 @@ impl LogicalExpression {
 pub struct AssignmentExpression {
     pub base: Expression,
     pub op: AssignOp,
+    /// Identifier, MemberExpression or pattern
     pub left: *mut Expression,
     pub right: *mut Expression,
 }
@@ -1708,9 +1760,12 @@ impl AssignmentExpression {
 #[derive(Clone, Copy)]
 pub struct MemberExpression {
     pub base: Expression,
+    /// may be Super
     pub object: *mut Expression,
+    /// Identifier/PrivateIdentifier or expr
     pub property: *mut Expression,
     pub computed: bool,
+    /// `a?.b`
     pub optional: bool,
 }
 
@@ -1754,8 +1809,11 @@ impl ConditionalExpression {
 #[derive(Clone, Copy)]
 pub struct CallExpression {
     pub base: Expression,
+    /// may be Super
     pub callee: *mut Expression,
+    /// SpreadElement allowed
     pub arguments: __Cr_vector_Expression_ptr_1a37f,
+    /// `f?.()`
     pub optional: bool,
 }
 
@@ -1851,6 +1909,7 @@ impl SequenceExpression {
 #[derive(Clone, Copy)]
 pub struct YieldExpression {
     pub base: Expression,
+    /// nullable
     pub argument: *mut Expression,
     pub delegate: bool,
 }
@@ -1888,6 +1947,7 @@ pub struct TemplateElement {
     pub base: Node,
     pub raw: basic_string_view<i8, char_traits_i8>,
     pub cooked: string,
+    /// false for invalid escapes in tagged templates
     pub cooked_valid: bool,
     pub tail: bool,
 }
@@ -1919,6 +1979,7 @@ impl TemplateElement {
 #[derive(Clone, Copy)]
 pub struct TemplateLiteral {
     pub base: Expression,
+    /// quasis.size() == expressions.size() + 1
     pub quasis: vector_TemplateElement_ptr,
     pub expressions: __Cr_vector_Expression_ptr_1a37f,
 }
@@ -1987,8 +2048,9 @@ impl MetaProperty {
 pub struct ImportExpression {
     pub base: Expression,
     pub source: *mut Expression,
+    /// nullable
     pub options: *mut Expression,
-    // `import.defer(...)` (deferred import evaluation proposal).
+    /// `import.defer(...)` (deferred import evaluation proposal).
     pub is_defer: bool,
 }
 
@@ -2006,12 +2068,13 @@ impl ImportExpression {
     pub const kKind: NodeKind = node_kind::kImportExpression;
 }
 
-// Wraps an optional chain (`a?.b.c`) so that short-circuiting extent and
-// parenthesization are explicit.
+/// Wraps an optional chain (`a?.b.c`) so that short-circuiting extent and
+/// parenthesization are explicit.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ChainExpression {
     pub base: Expression,
+    /// MemberExpression or CallExpression
     pub expression: *mut Expression,
 }
 
@@ -2044,6 +2107,7 @@ impl SpreadElement {
 #[derive(Clone, Copy)]
 pub struct ObjectPattern {
     pub base: Expression,
+    /// Property (value is a pattern) or RestElement
     pub properties: __Cr_vector_Node_ptr_bfb49,
 }
 
@@ -2067,6 +2131,7 @@ impl ObjectPattern {
 #[derive(Clone, Copy)]
 pub struct ArrayPattern {
     pub base: Expression,
+    /// nullptr entries are holes
     pub elements: __Cr_vector_Expression_ptr_1a37f,
 }
 
@@ -2125,11 +2190,12 @@ impl AssignmentPattern {
     pub const kKind: NodeKind = node_kind::kAssignmentPattern;
 }
 
-// `%Name(args)` with --allow-natives-syntax.
+/// `%Name(args)` with --allow-natives-syntax.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeCallExpression {
     pub base: Expression,
+    /// without the '%'
     pub name: basic_string_view<i8, char_traits_i8>,
     pub arguments: __Cr_vector_Expression_ptr_1a37f,
 }
@@ -2156,6 +2222,8 @@ impl NativeCallExpression {
         }
     }
 }
+
+// --- Classes ---------------------------------------------------------------
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2189,10 +2257,11 @@ impl MethodDefinition {
 pub struct PropertyDefinition {
     pub base: Node,
     pub key: *mut Expression,
+    /// nullable
     pub value: *mut Expression,
     pub computed: bool,
     pub is_static: bool,
-    // `accessor x = 1;` auto-accessor (decorators proposal, --js-decorators).
+    /// `accessor x = 1;` auto-accessor (decorators proposal, --js-decorators).
     pub is_auto_accessor: bool,
 }
 
@@ -2239,6 +2308,7 @@ impl StaticBlock {
 #[derive(Clone, Copy)]
 pub struct ClassBody {
     pub base: Node,
+    /// MethodDefinition/PropertyDefinition/StaticBlock
     pub members: __Cr_vector_Node_ptr_bfb49,
 }
 
@@ -2260,7 +2330,7 @@ impl ClassBody {
     pub const kKind: NodeKind = node_kind::kClassBody;
 }
 
-// Calls `f(Node*)` for every non-null child, in source order.
+/// Calls `f(Node*)` for every non-null child, in source order.
 pub unsafe fn fast_ForEachChild_Lambda_Node_ptr_Lambda_ref_741_519ca(node: *mut Node, f: *mut DumpTree_Lambda) {
     fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_48c07(
         node,
@@ -3012,8 +3082,8 @@ impl<T: Copy> ForEachChild_Lambda_742<ParallelWalk_Lambda_278<T>> {
     }
 }
 
-// Pre-order traversal of the whole subtree; `f(Node*)` returns false to skip
-// the node's children.
+/// Pre-order traversal of the whole subtree; `f(Node*)` returns false to skip
+/// the node's children.
 pub unsafe fn fast_Walk_Node_ptr_Lambda_ref_752_4b7d9<F: Copy>(node: *mut Node, f: *mut GeneratedKinds_Lambda) {
     if node.is_null() {
         return;

@@ -144,6 +144,8 @@ pub unsafe fn BranchHintOf(op: *const Operator) -> BranchHint {
     match Operator::opcode(op) as IrOpcode_Value {
         IrOpcode::kIfValue => (*IfValueParametersOf(op)).hint(),
         IrOpcode::kIfDefault => *OpParameter::<BranchHint, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op),
+        // TODO(nicohartmann@): Should remove all uses of BranchHintOf for branches
+        // and replace with BranchParametersOf.
         IrOpcode::kBranch => (*BranchParametersOf(op)).hint(),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
@@ -199,6 +201,7 @@ pub unsafe fn AssertParametersOf(op: *const Operator) -> *const AssertParameters
     )
 }
 
+/// Helper function for return nodes, because returns have a hidden value input.
 pub unsafe fn ValueInputCountOfReturn(op: *const Operator) -> i32 {
     // Return nodes have a hidden input at index 0 which we ignore in the value
     // input count.
@@ -388,6 +391,8 @@ impl SparseInputMask_InputIterator {
         (*this).real_index_ = 0;
     }
 
+    /// Advance the iterator to the next sparse input. Only valid if the iterator
+    /// has not reached the end.
     pub unsafe fn Advance(this: *mut Self) {
         if Self::IsReal(this) {
             (*this).real_index_ = (*this).real_index_.wrapping_add(1);
@@ -395,18 +400,25 @@ impl SparseInputMask_InputIterator {
         (*this).bit_mask_ >>= 1;
     }
 
+    /// Advance to the next real value or the end. Only valid if the iterator is
+    /// not dense. Returns the number of empty values that were skipped. This can
+    /// return 0 and in that case, it does not advance.
     pub unsafe fn AdvanceToNextRealOrEnd(this: *mut Self) -> usize {
         let count = CountTrailingZeros_u32_32((*this).bit_mask_) as usize;
         (*this).bit_mask_ = (*this).bit_mask_.wrapping_shr(count as u32);
         count
     }
 
+    /// Get the current sparse input's real node value. Only valid if the
+    /// current sparse input is real.
     pub unsafe fn GetReal(this: *const Self) -> *mut Node { Node::InputAt((*this).parent_, (*this).real_index_) }
 
+    /// True if the current sparse input is a real input node.
     pub unsafe fn IsReal(this: *const Self) -> bool {
         (*this).bit_mask_ == SparseInputMask::kDenseBitMask || ((*this).bit_mask_ & SparseInputMask::kEntryMask) != 0
     }
 
+    /// True if the iterator has reached the end of the sparse inputs.
     pub unsafe fn IsEnd(this: *const Self) -> bool {
         (*this).bit_mask_ == SparseInputMask::kEndMarker
             || ((*this).bit_mask_ == SparseInputMask::kDenseBitMask
@@ -415,10 +427,13 @@ impl SparseInputMask_InputIterator {
 }
 
 impl SparseInputMask {
+    /// Counts how many real values are in the sparse array. Only valid for
+    /// non-dense masks.
     pub unsafe fn CountReal(this: *const Self) -> i32 {
         CountPopulation_u32((*this).bit_mask_).wrapping_sub(CountPopulation_u32(Self::kEndMarker)) as i32
     }
 
+    /// Returns an iterator over the sparse inputs of {node}.
     pub unsafe fn IterateOverInputs(this: *mut Self, node: *mut Node) -> SparseInputMask_InputIterator {
         rt::local!(v_1, SparseInputMask_InputIterator);
         SparseInputMask_InputIterator::ctor(v_1, (*this).bit_mask_, node);
@@ -1980,13 +1995,14 @@ impl CommonOperatorGlobalCache_EndOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_41ff1(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
+    /// counts
     #[inline]
     pub unsafe fn compiler_ctor_d3d3a(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"End".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"End".as_ptr(),
             0,
             0,
             1,
@@ -2024,8 +2040,8 @@ impl CommonOperatorGlobalCache_EndOperator<2> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"End".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"End".as_ptr(),
             0,
             0,
             2,
@@ -2063,8 +2079,8 @@ impl CommonOperatorGlobalCache_EndOperator<3> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"End".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"End".as_ptr(),
             0,
             0,
             3,
@@ -2102,8 +2118,8 @@ impl CommonOperatorGlobalCache_EndOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"End".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"End".as_ptr(),
             0,
             0,
             4,
@@ -2141,8 +2157,8 @@ impl CommonOperatorGlobalCache_EndOperator<5> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"End".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"End".as_ptr(),
             0,
             0,
             5,
@@ -2180,8 +2196,8 @@ impl CommonOperatorGlobalCache_EndOperator<6> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"End".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"End".as_ptr(),
             0,
             0,
             6,
@@ -2219,8 +2235,8 @@ impl CommonOperatorGlobalCache_EndOperator<7> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"End".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"End".as_ptr(),
             0,
             0,
             7,
@@ -2258,8 +2274,8 @@ impl CommonOperatorGlobalCache_EndOperator<8> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"End".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"End".as_ptr(),
             0,
             0,
             8,
@@ -2312,13 +2328,14 @@ impl CommonOperatorGlobalCache_ReturnOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_a1667(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
+    /// counts
     #[inline]
     pub unsafe fn compiler_ctor_0c5fe(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
-            c"Return".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            /* name */ c"Return".as_ptr(),
             1 + 1,
             1,
             1,
@@ -2356,8 +2373,8 @@ impl CommonOperatorGlobalCache_ReturnOperator<2> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
-            c"Return".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            /* name */ c"Return".as_ptr(),
             2 + 1,
             1,
             1,
@@ -2395,8 +2412,8 @@ impl CommonOperatorGlobalCache_ReturnOperator<3> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
-            c"Return".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            /* name */ c"Return".as_ptr(),
             3 + 1,
             1,
             1,
@@ -2434,8 +2451,8 @@ impl CommonOperatorGlobalCache_ReturnOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
-            c"Return".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            /* name */ c"Return".as_ptr(),
             4 + 1,
             1,
             1,
@@ -2449,24 +2466,24 @@ impl CommonOperatorGlobalCache_ReturnOperator<4> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator<const semantics: i32, const hint: u8> {
+pub struct CommonOperatorGlobalCache_BranchOperator<const SEMANTICS: i32, const HINT: u8> {
     pub base: Operator1_BranchParameters,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_BranchOperator_vtable<const semantics: i32, const hint: u8> {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator<semantics, hint>),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator<semantics, hint>),
-    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator<semantics, hint>, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator<semantics, hint>) -> usize,
+pub struct CommonOperatorGlobalCache_BranchOperator_vtable<const SEMANTICS: i32, const HINT: u8> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator<SEMANTICS, HINT>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_BranchOperator<SEMANTICS, HINT>),
+    pub Equals: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator<SEMANTICS, HINT>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_BranchOperator<SEMANTICS, HINT>) -> usize,
     pub PrintToImpl: unsafe fn(
-        *const CommonOperatorGlobalCache_BranchOperator<semantics, hint>,
+        *const CommonOperatorGlobalCache_BranchOperator<SEMANTICS, HINT>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
     pub PrintParameter: unsafe fn(
-        *const CommonOperatorGlobalCache_BranchOperator<semantics, hint>,
+        *const CommonOperatorGlobalCache_BranchOperator<SEMANTICS, HINT>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
@@ -2515,19 +2532,20 @@ impl CommonOperatorGlobalCache_BranchOperator<0, 2> {
         Operator1_BranchParameters::compiler_dtor_73284(this as *mut Operator1_BranchParameters);
     }
 
+    /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_3a99a(this: *mut Self) {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(0, 2),
         );
         (*this).base.base.vptr =
@@ -2583,14 +2601,14 @@ impl CommonOperatorGlobalCache_BranchOperator<0, 0> {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(0, 0),
         );
         (*this).base.base.vptr =
@@ -2646,14 +2664,14 @@ impl CommonOperatorGlobalCache_BranchOperator<0, 1> {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(0, 1),
         );
         (*this).base.base.vptr =
@@ -2709,14 +2727,14 @@ impl CommonOperatorGlobalCache_BranchOperator<1, 2> {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(1, 2),
         );
         (*this).base.base.vptr =
@@ -2772,14 +2790,14 @@ impl CommonOperatorGlobalCache_BranchOperator<1, 0> {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(1, 0),
         );
         (*this).base.base.vptr =
@@ -2835,14 +2853,14 @@ impl CommonOperatorGlobalCache_BranchOperator<1, 1> {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(1, 1),
         );
         (*this).base.base.vptr =
@@ -2898,14 +2916,14 @@ impl CommonOperatorGlobalCache_BranchOperator<2, 2> {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(2, 2),
         );
         (*this).base.base.vptr =
@@ -2961,14 +2979,14 @@ impl CommonOperatorGlobalCache_BranchOperator<2, 0> {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(2, 0),
         );
         (*this).base.base.vptr =
@@ -3024,14 +3042,14 @@ impl CommonOperatorGlobalCache_BranchOperator<2, 1> {
         Operator1_BranchParameters::ctor_BranchParameters(
             this as *mut Operator1_BranchParameters,
             IrOpcode::kBranch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Branch".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Branch".as_ptr(),
             1,
             0,
             1,
             0,
             0,
-            2,
+            /* counts */ 2,
             BranchParameters::new(2, 1),
         );
         (*this).base.base.vptr =
@@ -3081,13 +3099,14 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_7c91c(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
+    /// counts
     #[inline]
     pub unsafe fn compiler_ctor_da2aa(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"EffectPhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"EffectPhi".as_ptr(),
             0,
             1,
             1,
@@ -3126,8 +3145,8 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<2> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"EffectPhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"EffectPhi".as_ptr(),
             0,
             2,
             1,
@@ -3166,8 +3185,8 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<3> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"EffectPhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"EffectPhi".as_ptr(),
             0,
             3,
             1,
@@ -3206,8 +3225,8 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"EffectPhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"EffectPhi".as_ptr(),
             0,
             4,
             1,
@@ -3246,8 +3265,8 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<5> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"EffectPhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"EffectPhi".as_ptr(),
             0,
             5,
             1,
@@ -3286,8 +3305,8 @@ impl CommonOperatorGlobalCache_EffectPhiOperator<6> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"EffectPhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"EffectPhi".as_ptr(),
             0,
             6,
             1,
@@ -3369,19 +3388,20 @@ impl CommonOperatorGlobalCache_BeginRegionOperator<1> {
         Operator1_AtomicMemoryOrder::compiler_dtor_4d66d(this as *mut Operator1_AtomicMemoryOrder);
     }
 
+    /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_64741(this: *mut Self) {
         Operator1_AtomicMemoryOrder::ctor_RegionObservability(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kBeginRegion as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"BeginRegion".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"BeginRegion".as_ptr(),
             0,
             1,
             0,
             0,
             1,
-            0,
+            /* counts */ 0,
             1,
         );
         (*this).base.base.vptr =
@@ -3437,14 +3457,14 @@ impl CommonOperatorGlobalCache_BeginRegionOperator<0> {
         Operator1_AtomicMemoryOrder::ctor_RegionObservability(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kBeginRegion as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"BeginRegion".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"BeginRegion".as_ptr(),
             0,
             1,
             0,
             0,
             1,
-            0,
+            /* counts */ 0,
             0,
         );
         (*this).base.base.vptr =
@@ -3514,13 +3534,14 @@ impl CommonOperatorGlobalCache_LoopOperator<1> {
         Operator1_FeedbackSource::compiler_dtor_a1eb1(this as *mut Operator1_FeedbackSource);
     }
 
+    /// counts
     #[inline]
     pub unsafe fn compiler_ctor_6d14d(this: *mut Self) {
         Operator1_FeedbackSource::ctor_FeedbackSource(
             this as *mut Operator1_FeedbackSource,
             IrOpcode::kLoop as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Loop".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Loop".as_ptr(),
             0,
             0,
             1,
@@ -3582,8 +3603,8 @@ impl CommonOperatorGlobalCache_LoopOperator<2> {
         Operator1_FeedbackSource::ctor_FeedbackSource(
             this as *mut Operator1_FeedbackSource,
             IrOpcode::kLoop as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Loop".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Loop".as_ptr(),
             0,
             0,
             2,
@@ -3635,13 +3656,14 @@ impl CommonOperatorGlobalCache_MergeOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_fe66b(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
+    /// counts
     #[inline]
     pub unsafe fn compiler_ctor_49cbb(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Merge".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Merge".as_ptr(),
             0,
             0,
             1,
@@ -3679,8 +3701,8 @@ impl CommonOperatorGlobalCache_MergeOperator<2> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Merge".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Merge".as_ptr(),
             0,
             0,
             2,
@@ -3718,8 +3740,8 @@ impl CommonOperatorGlobalCache_MergeOperator<3> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Merge".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Merge".as_ptr(),
             0,
             0,
             3,
@@ -3757,8 +3779,8 @@ impl CommonOperatorGlobalCache_MergeOperator<4> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Merge".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Merge".as_ptr(),
             0,
             0,
             4,
@@ -3796,8 +3818,8 @@ impl CommonOperatorGlobalCache_MergeOperator<5> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Merge".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Merge".as_ptr(),
             0,
             0,
             5,
@@ -3835,8 +3857,8 @@ impl CommonOperatorGlobalCache_MergeOperator<6> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Merge".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Merge".as_ptr(),
             0,
             0,
             6,
@@ -3874,8 +3896,8 @@ impl CommonOperatorGlobalCache_MergeOperator<7> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Merge".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Merge".as_ptr(),
             0,
             0,
             7,
@@ -3913,8 +3935,8 @@ impl CommonOperatorGlobalCache_MergeOperator<8> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
-            c"Merge".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
+            /* name */ c"Merge".as_ptr(),
             0,
             0,
             8,
@@ -4077,15 +4099,15 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator<19> {
     pub unsafe fn compiler_ctor_65fcc(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimize as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"Deoptimize".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimize as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"Deoptimize".as_ptr(),
             1,
             1,
             1,
             0,
             0,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(19, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4140,15 +4162,15 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator<20> {
     pub unsafe fn compiler_ctor_78355(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimize as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"Deoptimize".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimize as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"Deoptimize".as_ptr(),
             1,
             1,
             1,
             0,
             0,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(20, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4203,15 +4225,15 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator<29> {
     pub unsafe fn compiler_ctor_cee9f(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimize as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"Deoptimize".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimize as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"Deoptimize".as_ptr(),
             1,
             1,
             1,
             0,
             0,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(29, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4266,15 +4288,15 @@ impl CommonOperatorGlobalCache_DeoptimizeOperator<64> {
     pub unsafe fn compiler_ctor_84a56(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimize as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"Deoptimize".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimize as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"Deoptimize".as_ptr(),
             1,
             1,
             1,
             0,
             0,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(64, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4357,15 +4379,15 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator<7> {
     pub unsafe fn compiler_ctor_3bf04(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeIf".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeIf".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(7, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4423,15 +4445,15 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator<9> {
     pub unsafe fn compiler_ctor_60209(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeIf".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeIf".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(9, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4489,15 +4511,15 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator<29> {
     pub unsafe fn compiler_ctor_0866a(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeIf".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeIf".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(29, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4555,15 +4577,15 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator<51> {
     pub unsafe fn compiler_ctor_2b926(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeIf".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeIf".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(51, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4621,15 +4643,15 @@ impl CommonOperatorGlobalCache_DeoptimizeIfOperator<53> {
     pub unsafe fn compiler_ctor_cb792(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeIf".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeIf".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(53, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4712,15 +4734,15 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<27> {
     pub unsafe fn compiler_ctor_91b02(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeUnless".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(27, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4778,15 +4800,15 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<28> {
     pub unsafe fn compiler_ctor_42e20(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeUnless".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(28, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4844,15 +4866,15 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<33> {
     pub unsafe fn compiler_ctor_25826(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeUnless".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(33, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4910,15 +4932,15 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<39> {
     pub unsafe fn compiler_ctor_d0a04(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeUnless".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(39, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -4976,15 +4998,15 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<40> {
     pub unsafe fn compiler_ctor_36765(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeUnless".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(40, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -5042,15 +5064,15 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<0> {
     pub unsafe fn compiler_ctor_4d5f0(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeUnless".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(0, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -5108,15 +5130,15 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<63> {
     pub unsafe fn compiler_ctor_5950f(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeUnless".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(63, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -5174,15 +5196,15 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<64> {
     pub unsafe fn compiler_ctor_29d97(this: *mut Self) {
         Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
             this as *mut Operator1_DeoptimizeParameters,
-            IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"DeoptimizeUnless".as_ptr(),
+            /* opcode */ IrOpcode::kDeoptimizeUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"DeoptimizeUnless".as_ptr(),
             2,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             DeoptimizeParameters::new(64, FeedbackSource::new()),
         );
         (*this).base.base.vptr =
@@ -5192,25 +5214,25 @@ impl CommonOperatorGlobalCache_DeoptimizeUnlessOperator<64> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator<const trap_id: i32, const has_frame_state: bool> {
+pub struct CommonOperatorGlobalCache_TrapIfOperator<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> {
     pub base: Operator1_i32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapIfOperator_vtable<const trap_id: i32, const has_frame_state: bool> {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>),
+pub struct CommonOperatorGlobalCache_TrapIfOperator_vtable<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator<TRAP_ID, HAS_FRAME_STATE>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapIfOperator<TRAP_ID, HAS_FRAME_STATE>),
     pub Equals:
-        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>) -> usize,
+        unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator<TRAP_ID, HAS_FRAME_STATE>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapIfOperator<TRAP_ID, HAS_FRAME_STATE>) -> usize,
     pub PrintToImpl: unsafe fn(
-        *const CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>,
+        *const CommonOperatorGlobalCache_TrapIfOperator<TRAP_ID, HAS_FRAME_STATE>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
     pub PrintParameter: unsafe fn(
-        *const CommonOperatorGlobalCache_TrapIfOperator<trap_id, has_frame_state>,
+        *const CommonOperatorGlobalCache_TrapIfOperator<TRAP_ID, HAS_FRAME_STATE>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
@@ -5257,19 +5279,20 @@ impl CommonOperatorGlobalCache_TrapIfOperator<1525, false> {
         Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
     }
 
+    /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_f3542(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapIf".as_ptr(),
+            /* opcode */ IrOpcode::kTrapIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapIf".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1525,
         );
         (*this).base.base.vptr =
@@ -5322,15 +5345,15 @@ impl CommonOperatorGlobalCache_TrapIfOperator<1525, true> {
     pub unsafe fn compiler_ctor_1b334(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapIf".as_ptr(),
+            /* opcode */ IrOpcode::kTrapIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapIf".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1525,
         );
         (*this).base.base.vptr =
@@ -5383,15 +5406,15 @@ impl CommonOperatorGlobalCache_TrapIfOperator<1527, false> {
     pub unsafe fn compiler_ctor_f1539(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapIf".as_ptr(),
+            /* opcode */ IrOpcode::kTrapIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapIf".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1527,
         );
         (*this).base.base.vptr =
@@ -5444,15 +5467,15 @@ impl CommonOperatorGlobalCache_TrapIfOperator<1527, true> {
     pub unsafe fn compiler_ctor_85150(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapIf".as_ptr(),
+            /* opcode */ IrOpcode::kTrapIf as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapIf".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1527,
         );
         (*this).base.base.vptr =
@@ -5462,27 +5485,27 @@ impl CommonOperatorGlobalCache_TrapIfOperator<1527, true> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator<const trap_id: i32, const has_frame_state: bool> {
+pub struct CommonOperatorGlobalCache_TrapUnlessOperator<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> {
     pub base: Operator1_i32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonOperatorGlobalCache_TrapUnlessOperator_vtable<const trap_id: i32, const has_frame_state: bool> {
-    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>),
-    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>),
+pub struct CommonOperatorGlobalCache_TrapUnlessOperator_vtable<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> {
+    pub destroy: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator<TRAP_ID, HAS_FRAME_STATE>),
+    pub delete: unsafe fn(*mut CommonOperatorGlobalCache_TrapUnlessOperator<TRAP_ID, HAS_FRAME_STATE>),
     pub Equals: unsafe fn(
-        *const CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>,
+        *const CommonOperatorGlobalCache_TrapUnlessOperator<TRAP_ID, HAS_FRAME_STATE>,
         *const Operator,
     ) -> bool,
-    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>) -> usize,
+    pub HashCode: unsafe fn(*const CommonOperatorGlobalCache_TrapUnlessOperator<TRAP_ID, HAS_FRAME_STATE>) -> usize,
     pub PrintToImpl: unsafe fn(
-        *const CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>,
+        *const CommonOperatorGlobalCache_TrapUnlessOperator<TRAP_ID, HAS_FRAME_STATE>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
     pub PrintParameter: unsafe fn(
-        *const CommonOperatorGlobalCache_TrapUnlessOperator<trap_id, has_frame_state>,
+        *const CommonOperatorGlobalCache_TrapUnlessOperator<TRAP_ID, HAS_FRAME_STATE>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
@@ -5529,19 +5552,20 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1524, false> {
         Operator1_i32::compiler_dtor_efe08(this as *mut Operator1_i32);
     }
 
+    /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_3efe0(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1524,
         );
         (*this).base.base.vptr =
@@ -5594,15 +5618,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1524, true> {
     pub unsafe fn compiler_ctor_d601b(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1524,
         );
         (*this).base.base.vptr =
@@ -5655,15 +5679,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1525, false> {
     pub unsafe fn compiler_ctor_aacc7(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1525,
         );
         (*this).base.base.vptr =
@@ -5716,15 +5740,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1525, true> {
     pub unsafe fn compiler_ctor_3ec3b(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1525,
         );
         (*this).base.base.vptr =
@@ -5777,15 +5801,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1527, false> {
     pub unsafe fn compiler_ctor_c4f4b(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1527,
         );
         (*this).base.base.vptr =
@@ -5838,15 +5862,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1527, true> {
     pub unsafe fn compiler_ctor_1c0f4(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1527,
         );
         (*this).base.base.vptr =
@@ -5899,15 +5923,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1528, false> {
     pub unsafe fn compiler_ctor_1dd3f(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1528,
         );
         (*this).base.base.vptr =
@@ -5960,15 +5984,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1528, true> {
     pub unsafe fn compiler_ctor_48936(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1528,
         );
         (*this).base.base.vptr =
@@ -6021,15 +6045,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1522, false> {
     pub unsafe fn compiler_ctor_66a1f(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1522,
         );
         (*this).base.base.vptr =
@@ -6082,15 +6106,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1522, true> {
     pub unsafe fn compiler_ctor_2a56f(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1522,
         );
         (*this).base.base.vptr =
@@ -6143,15 +6167,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1529, false> {
     pub unsafe fn compiler_ctor_a0bd8(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1529,
         );
         (*this).base.base.vptr =
@@ -6204,15 +6228,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1529, true> {
     pub unsafe fn compiler_ctor_52263(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1529,
         );
         (*this).base.base.vptr =
@@ -6265,15 +6289,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1526, false> {
     pub unsafe fn compiler_ctor_bcee3(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1526,
         );
         (*this).base.base.vptr =
@@ -6326,15 +6350,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1526, true> {
     pub unsafe fn compiler_ctor_17e52(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1526,
         );
         (*this).base.base.vptr =
@@ -6387,15 +6411,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1532, false> {
     pub unsafe fn compiler_ctor_fb8ac(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1532,
         );
         (*this).base.base.vptr =
@@ -6448,15 +6472,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1532, true> {
     pub unsafe fn compiler_ctor_a2e7b(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1532,
         );
         (*this).base.base.vptr =
@@ -6509,15 +6533,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1520, false> {
     pub unsafe fn compiler_ctor_ce0da(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + false as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1520,
         );
         (*this).base.base.vptr =
@@ -6570,15 +6594,15 @@ impl CommonOperatorGlobalCache_TrapUnlessOperator<1520, true> {
     pub unsafe fn compiler_ctor_cb5b5(this: *mut Self) {
         Operator1_i32::ctor_TrapId(
             this as *mut Operator1_i32,
-            IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
-            c"TrapUnless".as_ptr(),
+            /* opcode */ IrOpcode::kTrapUnless as u16,
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
+            /* name */ c"TrapUnless".as_ptr(),
             (1 + true as i32) as usize,
             1,
             1,
             0,
             1,
-            1,
+            /* counts */ 1,
             1520,
         );
         (*this).base.base.vptr =
@@ -6654,19 +6678,20 @@ impl CommonOperatorGlobalCache_PhiOperator<1, 2> {
         Operator1_AtomicMemoryOrder::compiler_dtor_9f43a(this as *mut Operator1_AtomicMemoryOrder);
     }
 
+    /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_5bf8c(this: *mut Self) {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             2,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             1,
         );
         (*this).base.base.vptr =
@@ -6722,14 +6747,14 @@ impl CommonOperatorGlobalCache_PhiOperator<18, 2> {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             2,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             18,
         );
         (*this).base.base.vptr =
@@ -6785,14 +6810,14 @@ impl CommonOperatorGlobalCache_PhiOperator<9, 1> {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             1,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             9,
         );
         (*this).base.base.vptr =
@@ -6848,14 +6873,14 @@ impl CommonOperatorGlobalCache_PhiOperator<9, 2> {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             2,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             9,
         );
         (*this).base.base.vptr =
@@ -6911,14 +6936,14 @@ impl CommonOperatorGlobalCache_PhiOperator<9, 3> {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             3,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             9,
         );
         (*this).base.base.vptr =
@@ -6974,14 +6999,14 @@ impl CommonOperatorGlobalCache_PhiOperator<9, 4> {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             4,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             9,
         );
         (*this).base.base.vptr =
@@ -7037,14 +7062,14 @@ impl CommonOperatorGlobalCache_PhiOperator<9, 5> {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             5,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             9,
         );
         (*this).base.base.vptr =
@@ -7100,14 +7125,14 @@ impl CommonOperatorGlobalCache_PhiOperator<9, 6> {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             6,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             9,
         );
         (*this).base.base.vptr =
@@ -7163,14 +7188,14 @@ impl CommonOperatorGlobalCache_PhiOperator<4, 2> {
         Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
             this as *mut Operator1_AtomicMemoryOrder,
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Phi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Phi".as_ptr(),
             2,
             0,
             1,
             1,
             0,
-            0,
+            /* counts */ 0,
             4,
         );
         (*this).base.base.vptr =
@@ -7223,13 +7248,14 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<4> {
     #[inline]
     pub unsafe fn compiler_dtor_b1a9e(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
+    /// counts
     #[inline]
     pub unsafe fn compiler_ctor_887a3(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"InductionVariablePhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"InductionVariablePhi".as_ptr(),
             4,
             0,
             1,
@@ -7271,8 +7297,8 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<5> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"InductionVariablePhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"InductionVariablePhi".as_ptr(),
             5,
             0,
             1,
@@ -7314,8 +7340,8 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<6> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"InductionVariablePhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"InductionVariablePhi".as_ptr(),
             6,
             0,
             1,
@@ -7357,8 +7383,8 @@ impl CommonOperatorGlobalCache_InductionVariablePhiOperator<7> {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"InductionVariablePhi".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"InductionVariablePhi".as_ptr(),
             7,
             0,
             1,
@@ -7430,19 +7456,20 @@ impl CommonOperatorGlobalCache_ParameterOperator<0> {
         Operator1_ParameterInfo::compiler_dtor_05981(this as *mut Operator1_ParameterInfo);
     }
 
+    /// parameter and name
     #[inline]
     pub unsafe fn compiler_ctor_5a3cf(this: *mut Self) {
         Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Parameter".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Parameter".as_ptr(),
             1,
             0,
             0,
             1,
             0,
-            0,
+            /* counts, */ 0,
             ParameterInfo::new(0, std::ptr::null::<i8>()),
         );
         (*this).base.base.vptr =
@@ -7495,14 +7522,14 @@ impl CommonOperatorGlobalCache_ParameterOperator<1> {
         Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Parameter".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Parameter".as_ptr(),
             1,
             0,
             0,
             1,
             0,
-            0,
+            /* counts, */ 0,
             ParameterInfo::new(1, std::ptr::null::<i8>()),
         );
         (*this).base.base.vptr =
@@ -7555,14 +7582,14 @@ impl CommonOperatorGlobalCache_ParameterOperator<2> {
         Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Parameter".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Parameter".as_ptr(),
             1,
             0,
             0,
             1,
             0,
-            0,
+            /* counts, */ 0,
             ParameterInfo::new(2, std::ptr::null::<i8>()),
         );
         (*this).base.base.vptr =
@@ -7615,14 +7642,14 @@ impl CommonOperatorGlobalCache_ParameterOperator<3> {
         Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Parameter".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Parameter".as_ptr(),
             1,
             0,
             0,
             1,
             0,
-            0,
+            /* counts, */ 0,
             ParameterInfo::new(3, std::ptr::null::<i8>()),
         );
         (*this).base.base.vptr =
@@ -7675,14 +7702,14 @@ impl CommonOperatorGlobalCache_ParameterOperator<4> {
         Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Parameter".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Parameter".as_ptr(),
             1,
             0,
             0,
             1,
             0,
-            0,
+            /* counts, */ 0,
             ParameterInfo::new(4, std::ptr::null::<i8>()),
         );
         (*this).base.base.vptr =
@@ -7735,14 +7762,14 @@ impl CommonOperatorGlobalCache_ParameterOperator<5> {
         Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Parameter".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Parameter".as_ptr(),
             1,
             0,
             0,
             1,
             0,
-            0,
+            /* counts, */ 0,
             ParameterInfo::new(5, std::ptr::null::<i8>()),
         );
         (*this).base.base.vptr =
@@ -7795,14 +7822,14 @@ impl CommonOperatorGlobalCache_ParameterOperator<6> {
         Operator1_ParameterInfo::ctor_ParameterInfo(
             this as *mut Operator1_ParameterInfo,
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Parameter".as_ptr(),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
+            /* name */ c"Parameter".as_ptr(),
             1,
             0,
             0,
             1,
             0,
-            0,
+            /* counts, */ 0,
             ParameterInfo::new(6, std::ptr::null::<i8>()),
         );
         (*this).base.base.vptr =
@@ -7867,19 +7894,20 @@ impl CommonOperatorGlobalCache_ProjectionOperator<0> {
         Operator1_usize::compiler_dtor_4cc6d(this as *mut Operator1_usize);
     }
 
+    /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_46172(this: *mut Self) {
         Operator1_usize::ctor_usize(
             this as *mut Operator1_usize,
-            IrOpcode::kProjection as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Projection".as_ptr(),
+            /* opcode */ IrOpcode::kProjection as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"Projection".as_ptr(),
             1,
             0,
             1,
             1,
             0,
-            0,
+            /* counts, */ 0,
             0,
         );
         (*this).base.base.vptr =
@@ -7929,15 +7957,15 @@ impl CommonOperatorGlobalCache_ProjectionOperator<1> {
     pub unsafe fn compiler_ctor_b67c8(this: *mut Self) {
         Operator1_usize::ctor_usize(
             this as *mut Operator1_usize,
-            IrOpcode::kProjection as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"Projection".as_ptr(),
+            /* opcode */ IrOpcode::kProjection as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"Projection".as_ptr(),
             1,
             0,
             1,
             1,
             0,
-            0,
+            /* counts, */ 0,
             1,
         );
         (*this).base.base.vptr =
@@ -8013,19 +8041,20 @@ impl CommonOperatorGlobalCache_StateValuesOperator<0> {
         Operator1_SparseInputMask::compiler_dtor_d749f(this as *mut Operator1_SparseInputMask);
     }
 
+    /// parameter
     #[inline]
     pub unsafe fn compiler_ctor_6a1db(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             0,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8083,15 +8112,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<10> {
     pub unsafe fn compiler_ctor_c53ad(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             10,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8149,15 +8178,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<11> {
     pub unsafe fn compiler_ctor_f61c0(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             11,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8215,15 +8244,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<12> {
     pub unsafe fn compiler_ctor_75b93(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             12,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8281,15 +8310,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<13> {
     pub unsafe fn compiler_ctor_f11c8(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             13,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8347,15 +8376,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<14> {
     pub unsafe fn compiler_ctor_55b38(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             14,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8410,15 +8439,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<1> {
     pub unsafe fn compiler_ctor_4b57d(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             1,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8473,15 +8502,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<2> {
     pub unsafe fn compiler_ctor_dbb82(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             2,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8536,15 +8565,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<3> {
     pub unsafe fn compiler_ctor_c404a(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             3,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8599,15 +8628,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<4> {
     pub unsafe fn compiler_ctor_bbae1(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             4,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8662,15 +8691,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<5> {
     pub unsafe fn compiler_ctor_6d0cd(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             5,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8725,15 +8754,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<6> {
     pub unsafe fn compiler_ctor_07b0c(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             6,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8788,15 +8817,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<7> {
     pub unsafe fn compiler_ctor_a5431(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             7,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8851,15 +8880,15 @@ impl CommonOperatorGlobalCache_StateValuesOperator<8> {
     pub unsafe fn compiler_ctor_36095(this: *mut Self) {
         Operator1_SparseInputMask::ctor_SparseInputMask(
             this as *mut Operator1_SparseInputMask,
-            IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
-            c"StateValues".as_ptr(),
+            /* opcode */ IrOpcode::kStateValues as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            /* name */ c"StateValues".as_ptr(),
             8,
             0,
             0,
             1,
             0,
-            0,
+            /* counts */ 0,
             SparseInputMask::Dense(),
         );
         (*this).base.base.vptr =
@@ -8922,6 +8951,9 @@ impl CommonOperatorBuilder {
         &raw const (*(*this).cache_).kLoopExitEffectOperator as *const Operator
     }
 
+    /// A dummy value node temporarily used as input when the actual value doesn't
+    /// matter. This operator is inserted only in SimplifiedLowering and is
+    /// expected to not survive dead code elimination.
     pub unsafe fn Plug(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kPlugOperator as *const Operator
     }
@@ -8955,10 +8987,13 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
+        // --
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kEnd as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"End".as_ptr(),
             0,
             0,
@@ -8978,10 +9013,13 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
+        // --
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kReturn as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             c"Return".as_ptr(),
             value_input_count.wrapping_add(1) as usize,
             1,
@@ -9026,15 +9064,16 @@ impl CommonOperatorBuilder {
         ) as *const Operator
     }
 
+    /// SLVerifierHint is used only during SimplifiedLowering. It may be introduced
+    /// during lowering to provide additional hints for the verifier. These nodes
+    /// are removed at the end of SimplifiedLowering after verification.
     pub unsafe fn SLVerifierHint(
         this: *mut Self,
         semantics: *const Operator,
         override_output_type: *const __Cr_optional_15d95<Type>,
     ) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = SLVerifierHintParameters::new(semantics, *override_output_type);
         Zone::New_cbcf(
-            this_1,
+            Self::zone(this),
             IrOpcode::kSLVerifierHint as u16,
             Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             c"SLVerifierHint".as_ptr(),
@@ -9044,10 +9083,12 @@ impl CommonOperatorBuilder {
             1,
             0,
             0,
-            a_2,
+            SLVerifierHintParameters::new(semantics, *override_output_type),
         ) as *const Operator
     }
 
+    /// TODO(nicohartmann@): Remove the default argument for {semantics} once all
+    /// uses are updated.
     pub unsafe fn Branch(this: *mut Self, hint: BranchHint, semantics: BranchSemantics) -> *const Operator {
         if semantics == branch_semantics::kJS && hint == branch_hint::kNone {
             return &raw const (*(*this).cache_).kBranchJSNoneOperator.base.base;
@@ -9104,10 +9145,15 @@ impl CommonOperatorBuilder {
         }
         // Uncached
         let parameter = DeoptimizeParameters::new(reason, *feedback);
+        // --
+        // opcodes
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_DeoptimizeParameters(
             Self::zone(this),
             IrOpcode::kDeoptimize as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             c"Deoptimize".as_ptr(),
             1,
             1,
@@ -9141,10 +9187,15 @@ impl CommonOperatorBuilder {
         }
         // Uncached
         let parameter = DeoptimizeParameters::new(reason, *feedback);
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_DeoptimizeParameters(
             Self::zone(this),
             IrOpcode::kDeoptimizeIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             c"DeoptimizeIf".as_ptr(),
             2,
             1,
@@ -9187,10 +9238,15 @@ impl CommonOperatorBuilder {
         }
         // Uncached
         let parameter = DeoptimizeParameters::new(reason, *feedback);
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_DeoptimizeParameters(
             Self::zone(this),
             IrOpcode::kDeoptimizeUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             c"DeoptimizeUnless".as_ptr(),
             2,
             1,
@@ -9210,10 +9266,15 @@ impl CommonOperatorBuilder {
         line: i32,
     ) -> *const Operator {
         let parameter = AssertParameters::new(semantics, condition_string, file, line);
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_AssertParameters(
             Self::zone(this),
             IrOpcode::kAssert as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             c"Assert".as_ptr(),
             1,
             1,
@@ -9244,10 +9305,15 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_TrapId(
             Self::zone(this),
             IrOpcode::kTrapIf as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             c"TrapIf".as_ptr(),
             1i32.wrapping_add(has_frame_state as i32) as usize,
             1,
@@ -9327,10 +9393,15 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_TrapId(
             Self::zone(this),
             IrOpcode::kTrapUnless as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
+            op_or(Operator::kFoldable, /* properties */ Operator::kNoThrow),
             c"TrapUnless".as_ptr(),
             1i32.wrapping_add(has_frame_state as i32) as usize,
             1,
@@ -9343,10 +9414,13 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn Switch(this: *mut Self, control_output_count: usize) -> *const Operator {
+        // --
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kSwitch as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"Switch".as_ptr(),
             1,
             0,
@@ -9358,12 +9432,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn IfValue(this: *mut Self, index: i32, comparison_order: i32, hint: BranchHint) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = IfValueParameters::new(index, comparison_order, hint);
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_IfValueParameters(
-            this_1,
+            Self::zone(this),
             IrOpcode::kIfValue as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"IfValue".as_ptr(),
             0,
             0,
@@ -9371,15 +9447,19 @@ impl CommonOperatorBuilder {
             0,
             0,
             1,
-            a_2,
+            IfValueParameters::new(index, comparison_order, hint),
         ) as *const Operator
     }
 
     pub unsafe fn IfDefault(this: *mut Self, hint: BranchHint) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_BranchHint(
             Self::zone(this),
             IrOpcode::kIfDefault as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"IfDefault".as_ptr(),
             0,
             0,
@@ -9392,10 +9472,13 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn Start(this: *mut Self, value_output_count: i32) -> *const Operator {
+        // --
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kStart as u16,
-            op_or(Operator::kFoldable, Operator::kNoThrow),
+            op_or(Operator::kFoldable, /* opcode */ Operator::kNoThrow),
             c"Start".as_ptr(),
             0,
             0,
@@ -9415,10 +9498,14 @@ impl CommonOperatorBuilder {
             }
         }
         // Uncached.
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_FeedbackSource(
             Self::zone(this),
             IrOpcode::kLoop as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"Loop".as_ptr(),
             0,
             0,
@@ -9443,10 +9530,13 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
+        // --
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kMerge as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"Merge".as_ptr(),
             0,
             0,
@@ -9462,10 +9552,14 @@ impl CommonOperatorBuilder {
             machine_representation::kTagged => &raw const (*(*this).cache_).kLoopExitValuekTaggedOperator.base.base,
             _ => {
                 // Uncached.
+                // --
+                // name
+                // counts
+                // parameter
                 Zone::New_Operator1_MachineRepresentation(
                     Self::zone(this),
                     IrOpcode::kLoopExitValue as u16,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+                    Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
                     c"LoopExitValue".as_ptr(),
                     1,
                     0,
@@ -9493,12 +9587,14 @@ impl CommonOperatorBuilder {
             }
         }
         // Uncached.
-        let this_1 = Self::zone(this);
-        let a_2 = ParameterInfo::new(index, debug_name);
+        // --
+        // name
+        // counts
+        // parameter info
         Zone::New_Operator1_ParameterInfo(
-            this_1,
+            Self::zone(this),
             IrOpcode::kParameter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Parameter".as_ptr(),
             1,
             0,
@@ -9506,15 +9602,19 @@ impl CommonOperatorBuilder {
             1,
             0,
             0,
-            a_2,
+            ParameterInfo::new(index, debug_name),
         ) as *const Operator
     }
 
     pub unsafe fn OsrValue(this: *mut Self, index: i32) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kOsrValue as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"OsrValue".as_ptr(),
             0,
             0,
@@ -9527,10 +9627,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn Int32Constant(this: *mut Self, value: i32) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kInt32Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Int32Constant".as_ptr(),
             0,
             0,
@@ -9543,10 +9647,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn Int64Constant(this: *mut Self, value: isize) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_isize(
             Self::zone(this),
             IrOpcode::kInt64Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Int64Constant".as_ptr(),
             0,
             0,
@@ -9559,10 +9667,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn TaggedIndexConstant(this: *mut Self, value: i32) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kTaggedIndexConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TaggedIndexConstant".as_ptr(),
             0,
             0,
@@ -9575,10 +9687,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn Float32Constant(this: *mut Self, value: f32) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_f32(
             Self::zone(this),
             IrOpcode::kFloat32Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Float32Constant".as_ptr(),
             0,
             0,
@@ -9598,10 +9714,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn Float64Constant_Float64(this: *mut Self, value: Float64) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_Float64(
             Self::zone(this),
             IrOpcode::kFloat64Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Float64Constant".as_ptr(),
             0,
             0,
@@ -9614,10 +9734,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn ExternalConstant(this: *mut Self, value: *const ExternalReference) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_ExternalReference(
             Self::zone(this),
             IrOpcode::kExternalConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ExternalConstant".as_ptr(),
             0,
             0,
@@ -9630,10 +9754,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn NumberConstant(this: *mut Self, value: f64) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_f64(
             Self::zone(this),
             IrOpcode::kNumberConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"NumberConstant".as_ptr(),
             0,
             0,
@@ -9646,10 +9774,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn PointerConstant(this: *mut Self, value: isize) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_isize(
             Self::zone(this),
             IrOpcode::kPointerConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"PointerConstant".as_ptr(),
             0,
             0,
@@ -9662,10 +9794,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn HeapConstant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_Handle_HeapObject(
             Self::zone(this),
             IrOpcode::kHeapConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"HeapConstant".as_ptr(),
             0,
             0,
@@ -9678,10 +9814,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn CompressedHeapConstant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_Handle_HeapObject(
             Self::zone(this),
             IrOpcode::kCompressedHeapConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"CompressedHeapConstant".as_ptr(),
             0,
             0,
@@ -9694,10 +9834,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn TrustedHeapConstant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_Handle_HeapObject(
             Self::zone(this),
             IrOpcode::kTrustedHeapConstant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TrustedHeapConstant".as_ptr(),
             0,
             0,
@@ -9724,12 +9868,14 @@ pub unsafe fn StaticAssertSourceOf(op: *const Operator) -> *const i8 {
 
 impl CommonOperatorBuilder {
     pub unsafe fn RelocatableInt32Constant(this: *mut Self, value: i32, rmode: RelocInfo_Mode) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = RelocatablePtrConstantInfo::new(value, rmode);
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_da73(
-            this_1,
+            Self::zone(this),
             IrOpcode::kRelocatableInt32Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"RelocatableInt32Constant".as_ptr(),
             0,
             0,
@@ -9737,17 +9883,19 @@ impl CommonOperatorBuilder {
             1,
             0,
             0,
-            a_2,
+            RelocatablePtrConstantInfo::new(value, rmode),
         ) as *const Operator
     }
 
     pub unsafe fn RelocatableInt64Constant(this: *mut Self, value: isize, rmode: RelocInfo_Mode) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = RelocatablePtrConstantInfo::new_isize(value, rmode);
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_da73(
-            this_1,
+            Self::zone(this),
             IrOpcode::kRelocatableInt64Constant as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"RelocatableInt64Constant".as_ptr(),
             0,
             0,
@@ -9755,15 +9903,19 @@ impl CommonOperatorBuilder {
             1,
             0,
             0,
-            a_2,
+            RelocatablePtrConstantInfo::new_isize(value, rmode),
         ) as *const Operator
     }
 
     pub unsafe fn ObjectId(this: *mut Self, object_id: u32) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_u32(
             Self::zone(this),
             IrOpcode::kObjectId as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ObjectId".as_ptr(),
             0,
             0,
@@ -9781,12 +9933,14 @@ impl CommonOperatorBuilder {
         hint: BranchHint,
         semantics: BranchSemantics,
     ) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = SelectParameters::new(rep, hint, semantics);
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_SelectParameters(
-            this_1,
+            Self::zone(this),
             IrOpcode::kSelect as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Select".as_ptr(),
             3,
             0,
@@ -9794,7 +9948,7 @@ impl CommonOperatorBuilder {
             1,
             0,
             0,
-            a_2,
+            SelectParameters::new(rep, hint, semantics),
         ) as *const Operator
     }
 
@@ -9827,10 +9981,14 @@ impl CommonOperatorBuilder {
             return &raw const (*(*this).cache_).kPhikWord322Operator.base.base;
         }
         // Uncached.
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_MachineRepresentation(
             Self::zone(this),
             IrOpcode::kPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"Phi".as_ptr(),
             value_input_count as usize,
             0,
@@ -9843,10 +10001,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn TypeGuard(this: *mut Self, type_: Type) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_Type(
             Self::zone(this),
             IrOpcode::kTypeGuard as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TypeGuard".as_ptr(),
             1,
             1,
@@ -9879,10 +10041,8 @@ impl CommonOperatorBuilder {
         output_representation: MachineRepresentation,
         output_type: Type,
     ) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = ExitMachineGraphParameters::new(output_representation, output_type);
         Zone::New_6d34(
-            this_1,
+            Self::zone(this),
             IrOpcode::kExitMachineGraph as u16,
             Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             c"ExitMachineGraph".as_ptr(),
@@ -9892,7 +10052,7 @@ impl CommonOperatorBuilder {
             1,
             0,
             0,
-            a_2,
+            ExitMachineGraphParameters::new(output_representation, output_type),
         ) as *const Operator
     }
 
@@ -9907,10 +10067,13 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
+        // --
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kEffectPhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kKontrol),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kKontrol),
             c"EffectPhi".as_ptr(),
             0,
             effect_input_count as usize,
@@ -9922,7 +10085,6 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn InductionVariablePhi(this: *mut Self, input_count: i32) -> *const Operator {
-        // increment and at least one bound.
         match input_count {
             4 => return &raw const (*(*this).cache_).kInductionVariablePhi4Operator as *const Operator,
             5 => return &raw const (*(*this).cache_).kInductionVariablePhi5Operator as *const Operator,
@@ -9931,10 +10093,13 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
+        // --
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kInductionVariablePhi as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"InductionVariablePhi".as_ptr(),
             input_count as usize,
             0,
@@ -9979,10 +10144,14 @@ impl CommonOperatorBuilder {
             }
         }
         // Uncached.
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_SparseInputMask(
             Self::zone(this),
             IrOpcode::kStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"StateValues".as_ptr(),
             arguments as usize,
             0,
@@ -9999,29 +10168,34 @@ impl CommonOperatorBuilder {
         types: *const ZoneVector<MachineType>,
         bitmask: SparseInputMask,
     ) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = ZoneVector::<MachineType>::size(types) as i32;
-        let a_3 = TypedStateValueInfo::new(types, bitmask);
+        // --
+        // name
+        // counts
+        // parameters
         Zone::New_Operator1_TypedStateValueInfo(
-            this_1,
+            Self::zone(this),
             IrOpcode::kTypedStateValues as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TypedStateValues".as_ptr(),
-            a_2 as usize,
+            ZoneVector::<MachineType>::size(types) as i32 as usize,
             0,
             0,
             1,
             0,
             0,
-            a_3,
+            TypedStateValueInfo::new(types, bitmask),
         ) as *const Operator
     }
 
     pub unsafe fn ArgumentsElementsState(this: *mut Self, type_: CreateArgumentsType) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_CreateArgumentsType(
             Self::zone(this),
             IrOpcode::kArgumentsElementsState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ArgumentsElementsState".as_ptr(),
             0,
             0,
@@ -10034,10 +10208,13 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn ArgumentsLengthState(this: *mut Self) -> *const Operator {
+        // --
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kArgumentsLengthState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ArgumentsLengthState".as_ptr(),
             0,
             0,
@@ -10055,12 +10232,14 @@ pub unsafe fn ArgumentsStateTypeOf(op: *const Operator) -> CreateArgumentsType {
 
 impl CommonOperatorBuilder {
     pub unsafe fn ObjectState(this: *mut Self, object_id: u32, pointer_slots: i32) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = ObjectStateInfo::new(object_id, pointer_slots);
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_ObjectStateInfo(
-            this_1,
+            Self::zone(this),
             IrOpcode::kObjectState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"ObjectState".as_ptr(),
             pointer_slots as usize,
             0,
@@ -10068,7 +10247,7 @@ impl CommonOperatorBuilder {
             1,
             0,
             0,
-            a_2,
+            ObjectStateInfo::new(object_id, pointer_slots),
         ) as *const Operator
     }
 
@@ -10077,21 +10256,22 @@ impl CommonOperatorBuilder {
         object_id: u32,
         types: *const ZoneVector<MachineType>,
     ) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = ZoneVector::<MachineType>::size(types) as i32;
-        let a_3 = TypedObjectStateInfo::new(object_id, types);
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_TypedObjectStateInfo(
-            this_1,
+            Self::zone(this),
             IrOpcode::kTypedObjectState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"TypedObjectState".as_ptr(),
-            a_2 as usize,
+            ZoneVector::<MachineType>::size(types) as i32 as usize,
             0,
             0,
             1,
             0,
             0,
-            a_3,
+            TypedObjectStateInfo::new(object_id, types),
         ) as *const Operator
     }
 }
@@ -10127,10 +10307,14 @@ impl CommonOperatorBuilder {
         function_info: *const FrameStateFunctionInfo,
     ) -> *const Operator {
         let state_info = FrameStateInfo::new(bailout_id, state_combine, function_info);
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_FrameStateInfo(
             Self::zone(this),
             IrOpcode::kFrameState as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"FrameState".as_ptr(),
             5,
             0,
@@ -10338,10 +10522,15 @@ impl CommonOperatorBuilder {
             _ => {}
         }
         // Uncached.
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_usize(
             Self::zone(this),
             IrOpcode::kProjection as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
             c"Projection".as_ptr(),
             1,
             0,
@@ -10353,6 +10542,8 @@ impl CommonOperatorBuilder {
         ) as *const Operator
     }
 
+    /// Constructs a new merge or phi operator with the same opcode as {op}, but
+    /// with {size} inputs.
     pub unsafe fn ResizeMergeOrPhi(this: *mut Self, op: *const Operator, size: i32) -> *const Operator {
         if Operator::opcode(op) as i32 == IrOpcode::kPhi as i32 {
             Self::Phi(this, PhiRepresentationOf(op), size)
@@ -10367,6 +10558,7 @@ impl CommonOperatorBuilder {
         }
     }
 
+    /// Constructs function info for frame state construction.
     pub unsafe fn CreateFrameStateFunctionInfo(
         this: *mut Self,
         type_: FrameStateType,
@@ -10406,10 +10598,14 @@ impl CommonOperatorBuilder {
     }
 
     pub unsafe fn DeadValue(this: *mut Self, rep: MachineRepresentation, value_input_count: i32) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_MachineRepresentation(
             Self::zone(this),
             IrOpcode::kDeadValue as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kPure),
             c"DeadValue".as_ptr(),
             value_input_count as usize,
             0,
@@ -10426,13 +10622,13 @@ pub unsafe fn FrameStateInfoOf(op: *const Operator) -> *const FrameStateInfo {
     OpParameter::<FrameStateInfo, compiler_OpEqualTo_686cf<FrameStateInfo>, compiler_OpHash_b52b5<FrameStateInfo>>(op)
 }
 
-// The semantics of IrOpcode::kBranch changes throughout the pipeline, and in
-// particular is not the same before SimplifiedLowering (JS semantics) and after
-// (machine branch semantics). Some passes are applied both before and after
-// SimplifiedLowering, and use the BranchSemantics enum to know how branches
-// should be treated.
-// TODO(nicohartmann@): Need to remove BranchSemantics::kUnspecified once all
-// branch uses have been updated.
+/// The semantics of IrOpcode::kBranch changes throughout the pipeline, and in
+/// particular is not the same before SimplifiedLowering (JS semantics) and after
+/// (machine branch semantics). Some passes are applied both before and after
+/// SimplifiedLowering, and use the BranchSemantics enum to know how branches
+/// should be treated.
+/// TODO(nicohartmann@): Need to remove BranchSemantics::kUnspecified once all
+/// branch uses have been updated.
 pub type BranchSemantics = i32;
 pub mod branch_semantics {
     pub const kJS: i32 = 0;
@@ -10527,7 +10723,7 @@ impl AssertParameters {
     pub unsafe fn line(this: *const Self) -> i32 { (*this).line_ }
 }
 
-// Parameters for the {Deoptimize} operator.
+/// Parameters for the {Deoptimize} operator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizeParameters {
@@ -10572,8 +10768,8 @@ impl SelectParameters {
     pub unsafe fn semantics(self) -> BranchSemantics { self.semantics_ }
 }
 
-// The {IrOpcode::kParameter} opcode represents an incoming parameter to the
-// function. This class bundles the index and a debug name for such operators.
+/// The {IrOpcode::kParameter} opcode represents an incoming parameter to the
+/// function. This class bundles the index and a debug name for such operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterInfo {
@@ -10665,45 +10861,45 @@ impl RelocatablePtrConstantInfo {
     pub unsafe fn type_(self) -> RelocatablePtrConstantInfo_Type { self.type_ }
 }
 
-// Used to define a sparse set of inputs. This can be used to efficiently encode
-// nodes that can have a lot of inputs, but where many inputs can have the same
-// value.
+/// Used to define a sparse set of inputs. This can be used to efficiently encode
+/// nodes that can have a lot of inputs, but where many inputs can have the same
+/// value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SparseInputMask {
-    //
-    // The sparse input mask has a bitmask specifying if the node's inputs are
-    // represented sparsely. If the bitmask value is 0, then the inputs are dense;
-    // otherwise, they should be interpreted as follows:
-    //
-    //   * The bitmask represents which values are real, with 1 for real values
-    //     and 0 for empty values.
-    //   * The inputs to the node are the real values, in the order of the 1s from
-    //     least- to most-significant.
-    //   * The top bit of the bitmask is a guard indicating the end of the values,
-    //     whether real or empty (and is not representative of a real input
-    //     itself). This is used so that we don't have to additionally store a
-    //     value count.
-    //
-    // So, for N 1s in the bitmask, there are N - 1 inputs into the node.
+    ///
+    /// The sparse input mask has a bitmask specifying if the node's inputs are
+    /// represented sparsely. If the bitmask value is 0, then the inputs are dense;
+    /// otherwise, they should be interpreted as follows:
+    ///
+    ///   * The bitmask represents which values are real, with 1 for real values
+    ///     and 0 for empty values.
+    ///   * The inputs to the node are the real values, in the order of the 1s from
+    ///     least- to most-significant.
+    ///   * The top bit of the bitmask is a guard indicating the end of the values,
+    ///     whether real or empty (and is not representative of a real input
+    ///     itself). This is used so that we don't have to additionally store a
+    ///     value count.
+    ///
+    /// So, for N 1s in the bitmask, there are N - 1 inputs into the node.
     pub bit_mask_: u32,
 }
 
 impl SparseInputMask {
-    // The mask representing a dense input set.
+    /// The mask representing a dense input set.
     pub const kDenseBitMask: u32 = 0;
 
-    // The bits representing the end of a sparse input set.
+    /// The bits representing the end of a sparse input set.
     pub const kEndMarker: u32 = 1;
 
-    // The mask for accessing a sparse input entry in the bitmask.
+    /// The mask for accessing a sparse input entry in the bitmask.
     pub const kEntryMask: u32 = 1;
 
-    // The number of bits in the mask, minus one for the end marker.
+    /// The number of bits in the mask, minus one for the end marker.
     pub const kMaxSparseInputs: i32 = (size_of::<u32>() * kBitsPerByte as usize - 1) as i32;
 }
 
-// An iterator over a node's sparse inputs.
+/// An iterator over a node's sparse inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SparseInputMask_InputIterator {
@@ -10719,15 +10915,15 @@ impl SparseInputMask_InputIterator {
     #[inline]
     pub unsafe fn real_index(this: *const Self) -> i32 { (*this).real_index_ }
 
-    // Get the current sparse input, returning either a real input node if
-    // the current sparse input is real, or the given {empty_value} if the
-    // current sparse input is empty.
+    /// Get the current sparse input, returning either a real input node if
+    /// the current sparse input is real, or the given {empty_value} if the
+    /// current sparse input is empty.
     #[inline]
     pub unsafe fn Get(this: *const Self, empty_value: *mut Node) -> *mut Node {
         if Self::IsReal(this) { Self::GetReal(this) } else { empty_value }
     }
 
-    // True if the current sparse input is an empty value.
+    /// True if the current sparse input is an empty value.
     #[inline]
     pub unsafe fn IsEmpty(this: *const Self) -> bool { !Self::IsReal(this) }
 }
@@ -10736,7 +10932,7 @@ impl SparseInputMask {
     #[inline]
     pub unsafe fn new(bit_mask: u32) -> Self { Self { bit_mask_: bit_mask } }
 
-    // Provides a SparseInputMask representing a dense input set.
+    /// Provides a SparseInputMask representing a dense input set.
     #[inline]
     pub unsafe fn Dense() -> Self { Self::new(Self::kDenseBitMask) }
 
@@ -10767,9 +10963,9 @@ impl TypedStateValueInfo {
     pub unsafe fn sparse_input_mask(self) -> SparseInputMask { self.sparse_input_mask_ }
 }
 
-// Used to mark a region (as identified by BeginRegion/FinishRegion) as either
-// JavaScript-observable or not (i.e. allocations are not JavaScript observable
-// themselves, but transitioning stores are).
+/// Used to mark a region (as identified by BeginRegion/FinishRegion) as either
+/// JavaScript-observable or not (i.e. allocations are not JavaScript observable
+/// themselves, but transitioning stores are).
 pub type RegionObservability = u8;
 pub mod region_observability {
     pub const kObservable: u8 = 0;
@@ -10854,8 +11050,8 @@ impl LoadTrustedPointerParameters {
     pub unsafe fn op_eq(self, p1: Self) -> bool { self.offset == p1.offset && self.tag.op_eq(p1.tag) }
 }
 
-// Interface for building common operators that can be used at any level of IR,
-// including JavaScript, mid-level, and low-level.
+/// Interface for building common operators that can be used at any level of IR,
+/// including JavaScript, mid-level, and low-level.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorBuilder {
@@ -10868,6 +11064,8 @@ impl CommonOperatorBuilder {
     pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone_ }
 }
 
+// Node wrappers.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonNodeWrapperBase {
@@ -10879,10 +11077,10 @@ impl CommonNodeWrapperBase {
     pub unsafe fn new(node: *mut Node) -> Self { Self { base: NodeWrapper::new(node) } }
 }
 
-// TODO(jgruber): This class doesn't match the usual OpcodeNode naming
-// convention for historical reasons (it was originally a very basic typed node
-// wrapper similar to Effect and Control). Consider updating the name, with low
-// priority.
+/// TODO(jgruber): This class doesn't match the usual OpcodeNode naming
+/// convention for historical reasons (it was originally a very basic typed node
+/// wrapper similar to Effect and Control). Consider updating the name, with low
+/// priority.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameState {
@@ -10908,7 +11106,7 @@ impl FrameState {
 
     pub const kFrameStateOuterStateInput: i32 = 5;
 
-    // Note: The parameters should be accessed through StateValuesAccess.
+    /// Note: The parameters should be accessed through StateValuesAccess.
     #[inline]
     pub unsafe fn parameters(self) -> *mut Node {
         let n = Node::InputAt(self.base.base.node(), Self::kFrameStateParametersInput);
@@ -10921,8 +11119,8 @@ impl FrameState {
         n
     }
 
-    // TODO(jgruber): Consider renaming this to the more meaningful
-    // 'accumulator'.
+    /// TODO(jgruber): Consider renaming this to the more meaningful
+    /// 'accumulator'.
     #[inline]
     pub unsafe fn stack(self) -> *mut Node { Node::InputAt(self.base.base.node(), Self::kFrameStateStackInput) }
 
@@ -10932,8 +11130,8 @@ impl FrameState {
     #[inline]
     pub unsafe fn function(self) -> *mut Node { Node::InputAt(self.base.base.node(), Self::kFrameStateFunctionInput) }
 
-    // An outer frame state exists for inlined functions; otherwise it points at
-    // the start node. Could also be dead.
+    /// An outer frame state exists for inlined functions; otherwise it points at
+    /// the start node. Could also be dead.
     #[inline]
     pub unsafe fn outer_frame_state(self) -> *mut Node {
         let result = Node::InputAt(self.base.base.node(), Self::kFrameStateOuterStateInput);
@@ -10951,11 +11149,11 @@ impl StartNode {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self { Self { base: CommonNodeWrapperBase::new(node) } }
 
-    // These outputs are in addition to formal parameters.
+    /// These outputs are in addition to formal parameters.
     pub const kExtraOutputCount: i32 = 4 + true as i32;
 
-    // Takes the formal parameter count of the current function (including
-    // receiver) and returns the number of value outputs of the start node.
+    /// Takes the formal parameter count of the current function (including
+    /// receiver) and returns the number of value outputs of the start node.
     #[inline]
     pub unsafe fn OutputArityForFormalParameterCount(argc: i32) -> i32 {
         let kClosure: i32 = 1;
@@ -10963,6 +11161,8 @@ impl StartNode {
         let kArgCount: i32 = 1;
         let kDispatchHandle: i32 = 1;
         let kContext: i32 = 1;
+        // Checking related linkage methods here since they rely on Start node
+        // layout.
         argc.wrapping_add(kClosure)
             .wrapping_add(kNewTarget)
             .wrapping_add(kArgCount)
@@ -10975,9 +11175,9 @@ impl StartNode {
         Operator::ValueOutputCount(Node::op(self.base.base.node())).wrapping_sub(Self::kExtraOutputCount)
     }
 
-    // Note these functions don't return the index of the Start output; instead
-    // they return the index assigned to the Parameter node.
-    // TODO(jgruber): Consider unifying the two.
+    /// Note these functions don't return the index of the Start output; instead
+    /// they return the index assigned to the Parameter node.
+    /// TODO(jgruber): Consider unifying the two.
     #[inline]
     pub unsafe fn NewTargetParameterIndex(self) -> i32 {
         Linkage::GetJSCallNewTargetParamIndex(self.FormalParameterCount())
@@ -10993,11 +11193,11 @@ impl StartNode {
         Linkage::GetJSCallContextParamIndex(self.FormalParameterCount())
     }
 
-    // TODO(jgruber): Remove this function and use
-    // Linkage::GetJSCallContextParamIndex instead. This currently doesn't work
-    // because tests don't create valid Start nodes - for example, they may add
-    // only two context outputs (and not the closure, new target, argc). Once
-    // tests are fixed, remove this function.
+    /// TODO(jgruber): Remove this function and use
+    /// Linkage::GetJSCallContextParamIndex instead. This currently doesn't work
+    /// because tests don't create valid Start nodes - for example, they may add
+    /// only two context outputs (and not the closure, new target, argc). Once
+    /// tests are fixed, remove this function.
     #[inline]
     pub unsafe fn ContextParameterIndex_MaybeNonStandardLayout(self) -> i32 {
         // The context is always the last parameter to a JavaScript function, and
@@ -11016,8 +11216,8 @@ impl StartNode {
         self.ContextParameterIndex_MaybeNonStandardLayout()
     }
 
-    // Unlike ContextParameterIndex_MaybeNonStandardLayout above, these return
-    // output indices (and not the index assigned to a Parameter).
+    /// Unlike ContextParameterIndex_MaybeNonStandardLayout above, these return
+    /// output indices (and not the index assigned to a Parameter).
     #[inline]
     pub unsafe fn NewTargetOutputIndex(self) -> i32 {
         // Indices assigned to parameters are off-by-one (Parameters indices start

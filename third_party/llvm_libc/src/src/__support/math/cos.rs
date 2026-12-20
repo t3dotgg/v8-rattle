@@ -48,6 +48,9 @@ pub unsafe fn cos_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *con
     // cos(x) = cos((k * pi/128 + u)
     //        = cos(u) * cos(k*pi/128) - sin(u) * sin(k*pi/128)
     let r = quick_add_128(quick_mul_128(&raw const cos_k_f128, cos_u), quick_mul_128(&raw const msin_k_f128, sin_u));
+    // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
+    // https://github.com/llvm/llvm-project/issues/96452.
+
     DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
 }
 
@@ -89,6 +92,8 @@ pub unsafe fn cos(x: f64) -> f64 {
                 // For |x| < 2^-27, |cos(x) - 1| < |x|^2/2 < 2^-54 = ulp(1 - 2^-53)/2.
                 return round_result_slightly_down_f64(1.0);
             }
+            // No range reduction needed.
+
             // Use degree-8 polynomial approximation:
             //   cos(x) ~ 1 + a1 * x^2 + a2 * x^4 + a3 * x^6 + a4 * x^8
             //          ~ 1 + x^2 * Q(x^2).
@@ -152,8 +157,8 @@ pub unsafe fn cos(x: f64) -> f64 {
     rr.lo += msin_k_sin_y.lo + cos_k_cos_y.lo;
     let rlp = rr.lo + err;
     let rlm = rr.lo - err;
-    let r_upper = rr.hi + rlp;
-    let r_lower = rr.hi + rlm;
+    let r_upper = rr.hi + rlp; // (rr.lo + ERR);
+    let r_lower = rr.hi + rlm; // (rr.lo - ERR);
     // Ziv's rounding test.
     if r_upper == r_lower {
         return r_upper;
@@ -161,12 +166,14 @@ pub unsafe fn cos(x: f64) -> f64 {
     cos_accurate(x, x_e, k, &raw const range_reduction_large)
 }
 
-// Use degree-8 polynomial approximation:
-//   cos(x) ~ 1 + a1 * x^2 + a2 * x^4 + a3 * x^6 + a4 * x^8
-//          ~ 1 + x^2 * Q(x^2).
-// > P = fpminimax(cos(x), [|0, 2, 4, 6, 8|], [|1, D...|], [0, 2^-4]);
-// > dirtyinfnorm(cos(x) - P, [-2^-4, 2^-4]);
-// 0x1.3cfe...p-70
-// > P;
+// No range reduction needed.
+
+/// Use degree-8 polynomial approximation:
+///   cos(x) ~ 1 + a1 * x^2 + a2 * x^4 + a3 * x^6 + a4 * x^8
+///          ~ 1 + x^2 * Q(x^2).
+/// > P = fpminimax(cos(x), [|0, 2, 4, 6, 8|], [|1, D...|], [0, 2^-4]);
+/// > dirtyinfnorm(cos(x) - P, [-2^-4, 2^-4]);
+/// 0x1.3cfe...p-70
+/// > P;
 pub static cos_COEFFS: rt::Const<[f64; 4]> =
     rt::Const::new([-0.5, 0.041666666666661425, -0.0013888888826265567, 2.479925520961421e-05]);

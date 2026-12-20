@@ -21,5 +21,12 @@
 use crate::builtin::__va_list_tag;
 use crate::imports::{stdout, vfprintf};
 
+// For -D_FORTIFY_SOURCE{,=2} bits/stdio2.h will define a different
+// inline.
+
+/// Write formatted output to stdout from argument list ARG.
+///
+/// This function is a possible cancellation point and therefore not
+/// marked with __THROW.
 #[inline]
 pub unsafe fn vprintf(__fmt: *const i8, __arg: *mut __va_list_tag) -> i32 { vfprintf(*stdout.p(), __fmt, __arg) }

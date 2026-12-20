@@ -65,6 +65,8 @@ use crate::src::utils::locked_queue::LockedQueue;
 use crate::src::utils::utils::{BytecodeOffset, PrintF};
 
 impl JSHeapBroker {
+    /// TODO(v8:7700): Refactor this once the broker is no longer
+    /// Turbofan-specific.
     pub unsafe fn AttachLocalIsolateForMaglev(
         this: *mut Self,
         info: *mut MaglevCompilationInfo,
@@ -87,8 +89,8 @@ impl JSHeapBroker {
 
 pub static kMaglevCompilerName: rt::Const<[i8; 7]> = rt::Const::new(rt::chars(b"Maglev"));
 
-// LocalIsolateScope encapsulates the phase where persistent handles are
-// attached to the LocalHeap inside {local_isolate}.
+/// LocalIsolateScope encapsulates the phase where persistent handles are
+/// attached to the LocalHeap inside {local_isolate}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalIsolateScope {
@@ -115,7 +117,6 @@ impl LocalIsolateScope {
 }
 
 impl MaglevCompilationJob {
-    // static
     pub unsafe fn New(
         isolate: *mut Isolate,
         function: Handle<JSFunction>,
@@ -436,6 +437,7 @@ pub static MaglevCompilationJob_RecordCompilationStats_compiled_functions: rt::G
 pub static MaglevCompilationJob_RecordCompilationStats_code_size: rt::Global<i32> = rt::Global::new(0);
 
 impl MaglevCompilationJob {
+    /// Intended for use as a globally unique id in trace events.
     pub unsafe fn trace_id(this: *const Self) -> usize {
         // Xor together the this pointer, the info pointer, and the top level
         // function's Handle address, to try to make the id more unique on platforms
@@ -473,8 +475,8 @@ impl MaglevCompilationJob {
     }
 }
 
-// The JobTask is posted to V8::GetCurrentPlatform(). It's responsible for
-// processing the incoming queue on a worker thread.
+/// The JobTask is posted to V8::GetCurrentPlatform(). It's responsible for
+/// processing the incoming queue on a worker thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevConcurrentDispatcher_JobTask {
@@ -546,6 +548,8 @@ impl MaglevConcurrentDispatcher_JobTask {
                     LocalIsolate::runtime_call_stats(local_isolate),
                     local_isolate,
                 );
+                // A retry leaves the job in kReadyToExecute, which finalization cannot
+                // handle, so it must never reach the outgoing queue.
                 let _cmp = base_CmpNEImpl_T_T_425_6be21(status, CompilationJob::RETRY_ON_MAIN_THREAD);
                 rt::check!(_cmp, V8_Fatal, c"status != CompilationJob::RETRY_ON_MAIN_THREAD");
                 LockedQueue::<unique_ptr_MaglevCompilationJob>::Enqueue_unique_ptr_MaglevCompilationJob(
@@ -561,6 +565,8 @@ impl MaglevConcurrentDispatcher_JobTask {
                 Self::destruction_queue(this),
                 &raw mut job,
             ) {
+                // Maglev jobs aren't cheap to destruct, so destroy them here in the
+                // background thread rather than on the main thread.
                 unique_ptr_MaglevCompilationJob::reset_MaglevCompilationJob_ptr(
                     &raw mut job,
                     std::ptr::null_mut::<MaglevCompilationJob>(),
@@ -656,6 +662,7 @@ impl MaglevConcurrentDispatcher {
         unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).job_handle_);
     }
 
+    /// Called from the main thread.
     pub unsafe fn EnqueueJob(this: *mut Self, job: *mut unique_ptr_MaglevCompilationJob) {
         LockedQueue::<unique_ptr_MaglevCompilationJob>::Enqueue_unique_ptr_MaglevCompilationJob(
             &raw mut (*this).incoming_queue_,
@@ -665,6 +672,7 @@ impl MaglevConcurrentDispatcher {
         ((**(this_1 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_1);
     }
 
+    /// Called from the main thread.
     pub unsafe fn FinalizeFinishedJobs(this: *mut Self) {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         while !LockedQueue::<unique_ptr_MaglevCompilationJob>::IsEmpty(&raw const (*this).outgoing_queue_) {
@@ -777,15 +785,15 @@ impl MaglevConcurrentDispatcher {
     }
 }
 
-// The job is a single actual compilation task.
+/// The job is a single actual compilation task.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevCompilationJob {
     pub base: OptimizedCompilationJob,
     pub bailout_reason_: BailoutReason,
     pub info_: unique_ptr_MaglevCompilationInfo,
-    // TODO(pthier): Gather more fine grained stats for maglev compilation.
-    // Currently only totals are collected.
+    /// TODO(pthier): Gather more fine grained stats for maglev compilation.
+    /// Currently only totals are collected.
     pub zone_stats_: ZoneStats,
     pub pipeline_statistics_: unique_ptr_MaglevPipelineStatistics,
 }
@@ -822,8 +830,8 @@ impl MaglevCompilationJob {
     pub unsafe fn info(this: *const Self) -> *mut MaglevCompilationInfo { (*this).info_.get() }
 }
 
-// The public API for Maglev concurrent compilation.
-// Keep this as minimal as possible.
+/// The public API for Maglev concurrent compilation.
+/// Keep this as minimal as possible.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevConcurrentDispatcher {

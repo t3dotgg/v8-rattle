@@ -28,6 +28,11 @@ use crate::src::objects::tagged_field::{
 };
 
 impl JSArray {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// [length]: The length property.
     #[inline]
     pub unsafe fn length(this: *const Self) -> Tagged_Number { (*this).length_.internal_load_const_8b84d() }
 
@@ -46,6 +51,8 @@ impl JSArray {
         TaggedMember_Number::internal_Relaxed_Load_const_9bd37(&raw const (*this).length_)
     }
 
+    /// Overload the length setter to skip write barrier when the length
+    /// is set to a smi. This matches the set function on FixedArray.
     #[inline]
     pub unsafe fn set_length(this: *mut Self, length: Tagged_Smi) {
         Self::set_length_Tagged_Number(
@@ -60,6 +67,7 @@ impl JSArray {
         new_length > Self::kMaxFastArrayLength
     }
 
+    /// Set the content of the array to the content of storage.
     #[inline]
     pub unsafe fn SetContent(isolate: *mut Isolate, array: DirectHandle<Self>, storage: DirectHandle<FixedArrayBase>) {
         let storage_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -80,6 +88,10 @@ impl JSArray {
         Self::set_length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Smi::FromUInt(storage_len));
     }
 
+    /// Checks whether the Array has the current realm's Array.prototype as its
+    /// prototype. This function is best-effort and only gives a conservative
+    /// approximation, erring on the side of false, in particular with respect
+    /// to Proxies and objects with a hidden prototype.
     #[inline]
     pub unsafe fn HasArrayPrototype(this: *mut Self, isolate: *mut Isolate) -> bool {
         Map::prototype(HeapObject::map(&raw const (*this).base.base.base).op_arrow())
@@ -179,6 +191,7 @@ impl JSArrayIterator {
         );
     }
 
+    /// [kind]: the [[ArrayIterationKind]] inobject property.
     #[inline]
     pub unsafe fn kind(this: *const Self) -> IterationKind { Self::raw_kind(this) }
 
@@ -194,28 +207,28 @@ pub struct JSArray {
 }
 
 impl JSArray {
-    // Number of element slots to pre-allocate for an empty array.
+    /// Number of element slots to pre-allocate for an empty array.
     pub const kPreallocatedArrayElements: i32 = 4;
 
     pub const kLengthDescriptorIndex: i32 = 0;
 
-    // Max. number of elements being copied in Array builtins.
+    /// Max. number of elements being copied in Array builtins.
     pub const kMaxCopyElements: i32 = 100;
 
-    // Maximum array length for which Maglev/TurboFan inline an insertion sort
-    // instead of calling the generic PowerSort builtin.  PowerSort itself uses
-    // BinaryInsertionSort below this threshold too.
+    /// Maximum array length for which Maglev/TurboFan inline an insertion sort
+    /// instead of calling the generic PowerSort builtin.  PowerSort itself uses
+    /// BinaryInsertionSort below this threshold too.
     pub const kMaxInlineSortLength: i32 = 16;
 
-    // Valid array indices range from +0 <= i < 2^32 - 1 (kMaxUInt32).
+    /// Valid array indices range from +0 <= i < 2^32 - 1 (kMaxUInt32).
     pub const kMaxArrayLength: u32 = JSObject::kMaxElementCount;
 
     pub const kMaxArrayIndex: u32 = JSObject::kMaxElementIndex;
 
-    // This constant is somewhat arbitrary. Any large enough value would work.
+    /// This constant is somewhat arbitrary. Any large enough value would work.
     pub const kMaxFastArrayLength: u32 = 32 * 1024 * 1024;
 
-    // Min. stack size for detecting an Array.prototype.join() call cycle.
+    /// Min. stack size for detecting an Array.prototype.join() call cycle.
     pub const kMinJoinStackSize: u32 = 2;
 
     pub const kHeaderSize: i32 = size_of::<Self>() as i32;
@@ -230,7 +243,7 @@ pub struct JSArrayIterator {
     pub base: JSObject,
     pub iterated_object_: TaggedMember_JSReceiver,
     pub next_index_: TaggedMember_Number,
-    // SmiTagged<IterationKind>.
+    /// SmiTagged<IterationKind>.
     pub kind_: TaggedMember_Smi,
 }
 

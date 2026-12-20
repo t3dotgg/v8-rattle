@@ -104,13 +104,17 @@ impl shared_ptr<LocationReference, *mut LocationReference> {
         __cntrl: *mut __shared_ptr_emplace<LocationReference, 528>,
     ) -> Self {
         let mut r: Self = Self::__Cr_new_2f63b();
-        let ___r = rt::guard(&raw mut r);
+        let _r = rt::guard(&raw mut r);
         r.__ptr_ = __p;
         r.__cntrl_ = __cntrl as *mut __shared_weak_count;
-        core::mem::forget(___r);
+        core::mem::forget(_r);
         r
     }
 }
+
+//
+// std::allocate_shared and std::make_shared
+//
 
 pub unsafe fn __allocate_shared_impl_d86c(
     __alloc: allocator<LocationReference>,
@@ -118,7 +122,7 @@ pub unsafe fn __allocate_shared_impl_d86c(
 ) -> shared_ptr<LocationReference, *mut LocationReference> {
     rt::local!(guard, __allocation_guard_7845);
     __allocation_guard_7845::ctor_allocator_LocationReference(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
+    let _guard = rt::guard(guard);
     let p_1 = __allocation_guard_7845::__get(guard);
     __shared_ptr_emplace::<LocationReference, 528>::ctor_LocationReference_ref(p_1, __alloc, __args);
     let control_block: *mut __shared_ptr_emplace<LocationReference, 528> =

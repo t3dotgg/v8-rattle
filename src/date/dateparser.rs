@@ -11,12 +11,73 @@ use crate::src::objects::smi::Smi;
 use crate::src::strings::char_predicates::{AsciiAlphaToLower, IsDecimalDigit, IsWhiteSpace, IsWhiteSpaceOrLineTerminator};
 
 impl DateParser {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Parse the string as a date. If parsing succeeds, return true after
+    /// filling out the output array as follows (all integers are Smis):
+    /// [0]: year
+    /// [1]: month (0 = Jan, 1 = Feb, ...)
+    /// [2]: day
+    /// [3]: hour
+    /// [4]: minute
+    /// [5]: second
+    /// [6]: millisecond
+    /// [7]: UTC offset in seconds, or null value if no timezone specified
+    /// If parsing fails, return false (content of output array is not defined).
     pub unsafe fn Parse_const_u8(isolate: *mut Isolate, str_: base_Vector_d161b<u8>, out: *mut f64) -> bool {
         let mut in_ = DateParser_InputReader::<u8>::new(str_);
         let mut scanner = DateParser_DateStringTokenizer::<u8>::new(&raw mut in_);
         let mut tz = DateParser_TimeZoneComposer::new();
         let mut time = DateParser_TimeComposer::new();
         let mut day = DateParser_DayComposer::new();
+        // Specification:
+        // Accept ES5 ISO 8601 date-time-strings or legacy dates compatible
+        // with Safari.
+        // ES5 ISO 8601 dates:
+        //   [('-'|'+')yy]yyyy[-MM[-DD]][THH:mm[:ss[.sss]][Z|(+|-)hh:mm]]
+        //   where yyyy is in the range 0000..9999 and
+        //         +/-yyyyyy is in the range -999999..+999999 -
+        //           but -000000 is invalid (year zero must be positive),
+        //         MM is in the range 01..12,
+        //         DD is in the range 01..31,
+        //         MM and DD defaults to 01 if missing,,
+        //         HH is generally in the range 00..23, but can be 24 if mm, ss
+        //           and sss are zero (or missing), representing midnight at the
+        //           end of a day,
+        //         mm and ss are in the range 00..59,
+        //         sss is in the range 000..999,
+        //         hh is in the range 00..23,
+        //         mm, ss, and sss default to 00 if missing, and
+        //         timezone defaults to Z if missing
+        //           (following Safari, ISO actually demands local time).
+        //  Extensions:
+        //   We also allow sss to have more or less than three digits (but at
+        //   least one).
+        //   We allow hh:mm to be specified as hhmm.
+        // Legacy dates:
+        //  Any unrecognized word before the first number is ignored.
+        //  Parenthesized text is ignored.
+        //  An unsigned number followed by ':' is a time value, and is
+        //  added to the TimeComposer. A number followed by '::' adds a second
+        //  zero as well. A number followed by '.' is also a time and must be
+        //  followed by milliseconds.
+        //  Any other number is a date component and is added to DayComposer.
+        //  A month name (or really: any word having the same first three letters
+        //  as a month name) is recorded as a named month in the Day composer.
+        //  A word recognizable as a time-zone is recorded as such, as is
+        //  '(+|-)(hhmm|hh:)'.
+        //  Legacy dates don't allow extra signs ('+' or '-') or umatched ')'
+        //  after a number has been read (before the first number, any garbage
+        //  is allowed).
+        // Intersection of the two:
+        //  A string that matches both formats (e.g. 1970-01-01) will be
+        //  parsed as an ES5 date-time string - which means it will default
+        //  to UTC time-zone. That's unavoidable if following the ES5
+        //  specification.
+        //  After a valid "T" has been read while scanning an ES5 datetime string,
+        //  the input can no longer be a valid legacy date, since the "T" is a
+        //  garbage string after a number has been read.
+
         // First try getting as far as possible with as ES5 Date Time String.
         let mut next_unhandled_token =
             Self::ParseES5DateTime_const_u8(&raw mut scanner, &raw mut day, &raw mut time, &raw mut tz);
@@ -155,6 +216,8 @@ impl DateParser {
             {
                 // Extra sign or ')' is illegal if a number has been read.
                 return false;
+            } else {
+                // Ignore other characters and whitespace.
             }
             token = DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(&raw mut scanner);
         }
@@ -173,6 +236,54 @@ impl DateParser {
         let mut tz = DateParser_TimeZoneComposer::new();
         let mut time = DateParser_TimeComposer::new();
         let mut day = DateParser_DayComposer::new();
+        // Specification:
+        // Accept ES5 ISO 8601 date-time-strings or legacy dates compatible
+        // with Safari.
+        // ES5 ISO 8601 dates:
+        //   [('-'|'+')yy]yyyy[-MM[-DD]][THH:mm[:ss[.sss]][Z|(+|-)hh:mm]]
+        //   where yyyy is in the range 0000..9999 and
+        //         +/-yyyyyy is in the range -999999..+999999 -
+        //           but -000000 is invalid (year zero must be positive),
+        //         MM is in the range 01..12,
+        //         DD is in the range 01..31,
+        //         MM and DD defaults to 01 if missing,,
+        //         HH is generally in the range 00..23, but can be 24 if mm, ss
+        //           and sss are zero (or missing), representing midnight at the
+        //           end of a day,
+        //         mm and ss are in the range 00..59,
+        //         sss is in the range 000..999,
+        //         hh is in the range 00..23,
+        //         mm, ss, and sss default to 00 if missing, and
+        //         timezone defaults to Z if missing
+        //           (following Safari, ISO actually demands local time).
+        //  Extensions:
+        //   We also allow sss to have more or less than three digits (but at
+        //   least one).
+        //   We allow hh:mm to be specified as hhmm.
+        // Legacy dates:
+        //  Any unrecognized word before the first number is ignored.
+        //  Parenthesized text is ignored.
+        //  An unsigned number followed by ':' is a time value, and is
+        //  added to the TimeComposer. A number followed by '::' adds a second
+        //  zero as well. A number followed by '.' is also a time and must be
+        //  followed by milliseconds.
+        //  Any other number is a date component and is added to DayComposer.
+        //  A month name (or really: any word having the same first three letters
+        //  as a month name) is recorded as a named month in the Day composer.
+        //  A word recognizable as a time-zone is recorded as such, as is
+        //  '(+|-)(hhmm|hh:)'.
+        //  Legacy dates don't allow extra signs ('+' or '-') or umatched ')'
+        //  after a number has been read (before the first number, any garbage
+        //  is allowed).
+        // Intersection of the two:
+        //  A string that matches both formats (e.g. 1970-01-01) will be
+        //  parsed as an ES5 date-time string - which means it will default
+        //  to UTC time-zone. That's unavoidable if following the ES5
+        //  specification.
+        //  After a valid "T" has been read while scanning an ES5 datetime string,
+        //  the input can no longer be a valid legacy date, since the "T" is a
+        //  garbage string after a number has been read.
+
         // First try getting as far as possible with as ES5 Date Time String.
         let mut next_unhandled_token =
             Self::ParseES5DateTime_const_u16(&raw mut scanner, &raw mut day, &raw mut time, &raw mut tz);
@@ -312,6 +423,8 @@ impl DateParser {
             {
                 // Extra sign or ')' is illegal if a number has been read.
                 return false;
+            } else {
+                // Ignore other characters and whitespace.
             }
             token = DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(&raw mut scanner);
         }
@@ -518,7 +631,7 @@ impl DateParser_InputReader<u8> {
         this
     }
 
-    // Advance to the next character of the string.
+    /// Advance to the next character of the string.
     #[inline]
     pub unsafe fn internal_Next_d1338(this: *mut Self) {
         (*this).ch_ = if (*this).index_ < (*this).buffer_.length() {
@@ -529,9 +642,9 @@ impl DateParser_InputReader<u8> {
         (*this).index_ = (*this).index_.wrapping_add(1);
     }
 
-    // Read a string of digits as an unsigned number. Cap value at
-    // kMaxSignificantDigits, but skip remaining digits if the numeral
-    // is longer.
+    /// Read a string of digits as an unsigned number. Cap value at
+    /// kMaxSignificantDigits, but skip remaining digits if the numeral
+    /// is longer.
     #[inline]
     pub unsafe fn internal_ReadUnsignedNumeral_2a77c(this: *mut Self) -> i32 {
         let mut n: i32 = 0;
@@ -551,9 +664,9 @@ impl DateParser_InputReader<u8> {
         n
     }
 
-    // Read a word (sequence of chars. >= 'A'), fill the given buffer with a
-    // lower-case prefix, and pad any remainder of the buffer with zeroes.
-    // Return word length.
+    /// Read a word (sequence of chars. >= 'A'), fill the given buffer with a
+    /// lower-case prefix, and pad any remainder of the buffer with zeroes.
+    /// Return word length.
     #[inline]
     pub unsafe fn internal_ReadWord_u32_ptr_i32_684ad(this: *mut Self, prefix: *mut u32, prefix_size: i32) -> i32 {
         let mut len: i32 = 0;
@@ -570,7 +683,7 @@ impl DateParser_InputReader<u8> {
         len
     }
 
-    // The skip methods return whether they actually skipped something.
+    /// The skip methods return whether they actually skipped something.
     #[inline]
     pub unsafe fn internal_Skip_u32_d5ffc(this: *mut Self, c: u32) -> bool {
         if (*this).ch_ == c {
@@ -674,6 +787,11 @@ impl DateParser_InputReader<u16> {
 }
 
 impl DateParser {
+    /// Tries to parse an ES5 Date Time String. Returns the next token
+    /// to continue with in the legacy date string parser. If parsing is
+    /// complete, returns DateToken::EndOfInput(). If terminally unsuccessful,
+    /// returns DateToken::Invalid(). Otherwise parsing continues in the
+    /// legacy parser.
     pub unsafe fn ParseES5DateTime_const_u8(
         scanner: *mut DateParser_DateStringTokenizer<u8>,
         day: *mut DateParser_DayComposer,
@@ -1135,7 +1253,7 @@ impl DateParser_DayComposer {
             (*this).index_ = v_1.wrapping_add(1);
             *(&raw mut (*this).comp_ as *mut i32).offset(v_1 as isize) = 1;
         }
-        let mut year: i32 = 0;
+        let mut year: i32 = 0; // Default year is 0 (=> 2000) for KJS compatibility.
         let month: i32;
         let day: i32;
         if (*this).named_month_ == DateParser::kNone {
@@ -1178,7 +1296,7 @@ impl DateParser_DayComposer {
             return false;
         }
         *output.offset(DateParser::YEAR as isize) = year as f64;
-        *output.offset(DateParser::MONTH as isize) = month.wrapping_sub(1) as f64;
+        *output.offset(DateParser::MONTH as isize) = month.wrapping_sub(1) as f64; // 0-based
         *output.offset(DateParser::DAY as isize) = day as f64;
         true
     }
@@ -1281,7 +1399,10 @@ pub static DateParser_KeywordTable_array: rt::Const<[[i8; 5]; 28]> = rt::Const::
 ]);
 
 impl DateParser_KeywordTable {
-    // We could use perfect hashing here, but this is not a bottleneck.
+    /// Look up a word in the keyword table and return an index.
+    /// 'pre' contains a prefix of the word, zero-padded to size kPrefixLength
+    /// and 'len' is the word length.
+    /// We could use perfect hashing here, but this is not a bottleneck.
     pub unsafe fn Lookup(pre: *const u32, len: i32) -> i32 {
         let mut i: i32 = 0;
         while (*(DateParser_KeywordTable_array.p() as *const [i8; 5]).offset(i as isize))[3] as i32
@@ -1364,19 +1485,19 @@ impl DateParser {
     pub const UTC_OFFSET: DateParser_Enum = 7;
     pub const OUTPUT_SIZE: DateParser_Enum = 8;
 
-    // Range testing
+    /// Range testing
     #[inline]
     pub unsafe fn Between(x: i32, lo: i32, hi: i32) -> bool { x.wrapping_sub(lo) as u32 <= hi.wrapping_sub(lo) as u32 }
 
-    // Indicates a missing value.
+    /// Indicates a missing value.
     pub const kNone: i32 = kMaxInt;
 
-    // Maximal number of digits used to build the value of a numeral.
-    // Remaining digits are ignored.
+    /// Maximal number of digits used to build the value of a numeral.
+    /// Remaining digits are ignored.
     pub const kMaxSignificantDigits: i32 = 9;
 }
 
-// InputReader provides basic string parsing and character classification.
+/// InputReader provides basic string parsing and character classification.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateParser_InputReader<Char> {
@@ -1415,6 +1536,7 @@ impl DateParser {
 #[derive(Clone, Copy)]
 pub struct DateParser_DateToken {
     pub tag_: i32,
+    /// Number of characters.
     pub length_: i32,
     pub value_: i32,
 }
@@ -1479,7 +1601,7 @@ impl DateParser_DateToken {
         Self::IsKeywordType(this, DateParser::TIME_ZONE_NAME) && (*this).length_ == 1 && (*this).value_ == 0
     }
 
-    // Factory functions.
+    /// Factory functions.
     #[inline]
     pub unsafe fn Keyword(tag: DateParser_KeywordType, value: i32, length: i32) -> Self {
         Self::new(tag as i32, length, value)
@@ -1530,7 +1652,7 @@ impl<Char: Copy> DateParser_DateStringTokenizer<Char> {
     pub unsafe fn Peek(this: *mut Self) -> DateParser_DateToken { (*this).next_ }
 }
 
-// KeywordTable maps names of months, time zones, am/pm to numbers.
+/// KeywordTable maps names of months, time zones, am/pm to numbers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateParser_KeywordTable {
@@ -1538,13 +1660,13 @@ pub struct DateParser_KeywordTable {
 }
 
 impl DateParser_KeywordTable {
-    // Get the type of the keyword at index i.
+    /// Get the type of the keyword at index i.
     #[inline]
     pub unsafe fn GetType(i: i32) -> DateParser_KeywordType {
         (*(DateParser_KeywordTable_array.p() as *const [i8; 5]).offset(i as isize))[3] as DateParser_KeywordType
     }
 
-    // Get the value of the keyword at index i.
+    /// Get the value of the keyword at index i.
     #[inline]
     pub unsafe fn GetValue(i: i32) -> i32 {
         (*(DateParser_KeywordTable_array.p() as *const [i8; 5]).offset(i as isize))[4] as i32
@@ -1669,7 +1791,7 @@ pub struct DateParser_DayComposer {
     pub comp_: [i32; DateParser_DayComposer::kSize as usize],
     pub index_: i32,
     pub named_month_: i32,
-    // If set, ensures that data is always parsed in year-month-date order.
+    /// If set, ensures that data is always parsed in year-month-date order.
     pub is_iso_date_: bool,
 }
 

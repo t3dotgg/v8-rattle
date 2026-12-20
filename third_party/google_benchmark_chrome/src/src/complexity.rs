@@ -30,7 +30,10 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::statis
 };
 use crate::third_party::google_benchmark_chrome::src::src::log::{GetNullLogInstance, op_shl};
 
-// Internal function to calculate the different scalability forms
+// Source project : https://github.com/ismaelJimenez/cpp.leastsq
+// Adapted to be used with google benchmark
+
+/// Internal function to calculate the different scalability forms
 pub unsafe fn FittingCurve(complexity: BigO) -> Option<unsafe fn(isize) -> f64> {
     match complexity {
         oN => FittingCurve_Lambda_35::to_fn(&FittingCurve_Lambda_35 { _empty: 0 }),
@@ -144,7 +147,7 @@ impl FittingCurve_Lambda_50 {
     pub unsafe fn call(this: *const Self, p1: isize) -> f64 { 1.0 }
 }
 
-// Function to return an string for the calculated complexity
+/// Function to return an string for the calculated complexity
 pub unsafe fn GetBigOString(ret: *mut string, complexity: BigO) {
     match complexity {
         oN => {
@@ -170,6 +173,16 @@ pub unsafe fn GetBigOString(ret: *mut string, complexity: BigO) {
         }
     }
 }
+
+// Find the coefficient for the high-order term in the running time, by
+// minimizing the sum of squares of relative error, for the fitting curve
+// given by the lambda expression.
+//   - n             : Vector containing the size of the benchmark tests.
+//   - time          : Vector containing the times for the benchmark tests.
+//   - fitting_curve : lambda expression (e.g. [](ComplexityN n) {return n; };).
+
+// For a deeper explanation on the algorithm logic, please refer to
+// https://en.wikipedia.org/wiki/Least_squares#Least_squares,_regression_analysis_and_statistics
 
 pub unsafe fn MinimalLeastSq(
     n: *const vector_isize,
@@ -206,15 +219,17 @@ pub unsafe fn MinimalLeastSq(
     result
 }
 
-// Find the coefficient for the high-order term in the running time, by
-// minimizing the sum of squares of relative error.
-//   - n          : Vector containing the size of the benchmark tests.
-//   - time       : Vector containing the times for the benchmark tests.
-//   - complexity : If different than oAuto, the fitting curve will stick to
-//                  this one. If it is oAuto, it will be calculated the best
-//                  fitting curve.
+/// Find the coefficient for the high-order term in the running time, by
+/// minimizing the sum of squares of relative error.
+///   - n          : Vector containing the size of the benchmark tests.
+///   - time       : Vector containing the times for the benchmark tests.
+///   - complexity : If different than oAuto, the fitting curve will stick to
+///                  this one. If it is oAuto, it will be calculated the best
+///                  fitting curve.
 pub unsafe fn MinimalLeastSq_BigO(n: *const vector_isize, time: *const vector_f64, complexity: BigO) -> LeastSq {
     GetNullLogInstance();
+    // Do not compute fitting curve is less than two
+    // benchmark runs are given
     GetNullLogInstance();
     GetNullLogInstance();
     let mut best_fit: LeastSq;
@@ -246,6 +261,11 @@ pub unsafe fn MinimalLeastSq_BigO(n: *const vector_isize, time: *const vector_f6
     best_fit
 }
 
+// Source project : https://github.com/ismaelJimenez/cpp.leastsq
+// Adapted to be used with google benchmark
+
+/// Return a vector containing the bigO and RMS information for the specified
+/// list of reports. If 'reports.size() < 2' an empty vector is returned.
 pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     *ret = vector_Run::new();
     let _results = rt::guard(ret);
@@ -286,6 +306,7 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
         if use_real_time_for_initial_big_o {
             result_real = MinimalLeastSq_BigO(&raw const n, &raw const real_time, *InitialBigO);
             InitialBigO = &raw const result_real.complexity;
+            // The Big-O complexity for CPU time must have the same Big-O function!
         }
         result_cpu = MinimalLeastSq_BigO(&raw const n, &raw const cpu_time, *InitialBigO);
         InitialBigO = &raw const result_cpu.complexity;
@@ -356,6 +377,15 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     vector_Run::push_back_Run_ref(ret, rms);
     core::mem::forget(_results);
 }
+
+// This data structure will contain the result returned by MinimalLeastSq
+//   - coef        : Estimated coefficient for the high-order term as
+//                   interpolated from data.
+//   - rms         : Normalized Root Mean Squared Error.
+//   - complexity  : Scalability form (e.g. oN, oNLogN). In case a scalability
+//                   form has been provided to MinimalLeastSq this will return
+//                   the same value. In case BigO::oAuto has been selected, this
+//                   parameter will return the best fitting curve detected.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

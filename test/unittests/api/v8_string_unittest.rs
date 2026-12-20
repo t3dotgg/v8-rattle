@@ -97,6 +97,8 @@ impl StringApiTest_IsInStringTable_Test {
             c"bar".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
+        // Initially, neither is in the table if they were created with kNormal
+        // (default).
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
@@ -272,6 +274,8 @@ impl StringApiTest_IsInStringTable_Test {
                 }
             }
         }
+        // Also the original string and the alternative string should now be found in
+        // the table.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(

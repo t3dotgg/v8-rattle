@@ -18,7 +18,22 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/socket.h
 
-// Structure describing a generic socket address.
+// Get the architecture-dependent definition of enum __socket_type.
+
+// Protocol families.
+
+// Address families.
+
+// Socket level values.  Others are defined in the appropriate headers.
+//
+// XXX These definitions also should go into the appropriate headers as
+// far as they are available.
+
+// Maximum queue length specifiable by listen.
+
+// Get the definition of the macro to define the common sockaddr members.
+
+/// Structure describing a generic socket address.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sockaddr {

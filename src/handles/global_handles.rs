@@ -68,6 +68,8 @@ use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::tasks::task_utils::MakeCancelableTask;
 
 impl GlobalHandles {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn internal_Create_T_19_50ebd<T: Copy>(
         this: *mut Self,
@@ -118,6 +120,8 @@ impl GlobalHandles {
 }
 
 impl GlobalHandleVector<HeapObject> {
+    /// Handles into the GlobalHandleVector become invalid when they are removed,
+    /// so "pop" returns a raw object rather than a handle.
     #[inline]
     pub unsafe fn Pop(this: *mut Self) -> Tagged_HeapObject {
         let obj = Cast_HeapObject_Object_Tagged(
@@ -226,11 +230,19 @@ impl GlobalHandleCircularQueue_HeapObject {
 
 pub const kBlockSize: usize = 256;
 
-// Various internal weakness types for Persistent and Global handles.
+/// Various internal weakness types for Persistent and Global handles.
 pub type WeaknessType = i32;
 pub mod weakness_type {
+    /// Weakness with custom callback and an embedder-provided parameter.
     pub const kCallback: i32 = 0;
+    /// Weakness with custom callback and an embedder-provided parameter. In
+    /// addition the first two embedder fields are passed along. Note that the
+    /// internal fields must contain aligned non-V8 pointers. Getting pointers to
+    /// V8 objects through this interface would be GC unsafe so in that case the
+    /// embedder gets a null pointer instead.
     pub const kCallbackWithTwoEmbedderFields: i32 = 1;
+    /// Weakness where the handle is automatically reset in the garbage collector
+    /// when the object is no longer reachable.
     pub const kNoCallback: i32 = 2;
 }
 
@@ -254,9 +266,11 @@ impl GlobalHandles_NodeBlock_Node {
         space: *mut GlobalHandles_NodeSpace_Node,
         next: *mut Self,
     ) {
-        rt::construct_array(&raw mut (*this).nodes_ as *mut GlobalHandles_Node, 256usize, |e_1| {
-            *e_1 = GlobalHandles_Node::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).nodes_ as *mut GlobalHandles_Node,
+            rt::len(&raw const (*this).nodes_),
+            |e_1| *e_1 = GlobalHandles_Node::new(),
+        );
         (*this).next_ = next;
         (*this).global_handles_ = global_handles;
         (*this).space_ = space;
@@ -471,21 +485,21 @@ impl GlobalHandles_NodeSpace_Node {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeBase_Node {
-    // Storage for object pointer.
-    //
-    // Placed first to avoid offset computation. The stored data is equivalent to
-    // an Object. It is stored as a plain Address for convenience (smallest number
-    // of casts), and because it is a private implementation detail: the public
-    // interface provides type safety.
+    /// Storage for object pointer.
+    ///
+    /// Placed first to avoid offset computation. The stored data is equivalent to
+    /// an Object. It is stored as a plain Address for convenience (smallest number
+    /// of casts), and because it is a private implementation detail: the public
+    /// interface provides type safety.
     pub object_: usize,
-    // Class id set by the embedder.
+    /// Class id set by the embedder.
     pub class_id_: u16,
-    // Index in the containing handle block.
+    /// Index in the containing handle block.
     pub index_: u8,
     pub flags_: u8,
-    // The meaning of this field depends on node state:
-    // - Node in free list: Stores next free node pointer.
-    // - Otherwise, specific to the node implementation.
+    /// The meaning of this field depends on node state:
+    /// - Node in free list: Stores next free node pointer.
+    /// - Otherwise, specific to the node implementation.
     pub data_: NodeBase_Node_Union,
 }
 
@@ -505,7 +519,7 @@ impl NodeBase_Node {
         (*this).data_.next_free = free_list;
     }
 
-    // Publishes all internal state to be consumed by other threads.
+    /// Publishes all internal state to be consumed by other threads.
     #[inline]
     pub unsafe fn Publish(this: *mut Self, object: Tagged_Object) -> Handle<Object> {
         *(*this).data_.parameter() = std::ptr::null_mut::<rt::c_void>();
@@ -563,9 +577,9 @@ impl NodeBase_Node {
     }
 }
 
-// The meaning of this field depends on node state:
-// - Node in free list: Stores next free node pointer.
-// - Otherwise, specific to the node implementation.
+/// The meaning of this field depends on node state:
+/// - Node in free list: Stores next free node pointer.
+/// - Otherwise, specific to the node implementation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeBase_Node_Union {
@@ -605,17 +619,21 @@ pub unsafe fn ExtractInternalFields(
 #[derive(Clone, Copy)]
 pub struct GlobalHandles_Node {
     pub base: NodeBase_Node,
-    // Handle specific callback - might be a weak reference in disguise.
+    /// Handle specific callback - might be a weak reference in disguise.
     pub weak_callback_: Option<unsafe fn(*const WeakCallbackInfo<(), rt::c_void>)>,
 }
 
-// State transition diagram:
-// FREE -> NORMAL <-> WEAK -> {NEAR_DEATH, FREE} -> FREE
+/// State transition diagram:
+/// FREE -> NORMAL <-> WEAK -> {NEAR_DEATH, FREE} -> FREE
 pub type GlobalHandles_Node_State = u32;
 impl GlobalHandles_Node {
     pub const FREE: GlobalHandles_Node_State = 0;
+    /// Strong global handle.
     pub const NORMAL: GlobalHandles_Node_State = 1;
+    /// Flagged as weak and still considered as live.
     pub const WEAK: GlobalHandles_Node_State = 2;
+    /// Temporary state used in GC to sanity check that handles are reset in
+    /// their first pass callback.
     pub const NEAR_DEATH: GlobalHandles_Node_State = 3;
 
     #[inline]
@@ -633,6 +651,8 @@ impl GlobalHandles_Node {
             std::ptr::null_mut::<i8>()
         }
     }
+
+    // State and flag accessors.
 
     #[inline]
     pub unsafe fn state(this: *const Self) -> GlobalHandles_Node_State {
@@ -695,7 +715,7 @@ impl GlobalHandles_Node {
     #[inline]
     pub unsafe fn IsWeakRetainer(this: *const Self) -> bool { Self::state(this) == Self::WEAK }
 
-    // Accessors for next free node in the free list.
+    /// Accessors for next free node in the free list.
     #[inline]
     pub unsafe fn next_free(this: *mut Self) -> *mut Self { (*this).base.data_.next_free }
 
@@ -795,7 +815,7 @@ impl GlobalHandles_Node {
         GlobalHandles_NodeBlock_Node::global_handles(GlobalHandles_NodeBlock_Node::From(this))
     }
 
-    // Fields that are not used for managing node memory.
+    /// Fields that are not used for managing node memory.
     #[inline]
     pub unsafe fn ClearImplFields(this: *mut Self) { (*this).weak_callback_ = None; }
 }
@@ -810,6 +830,7 @@ impl GlobalHandles {
             .wrapping_mul(size_of::<GlobalHandles_Node>())
     }
 
+    /// Number of global handles.
     pub unsafe fn handles_count(this: *const Self) -> usize {
         GlobalHandles_NodeSpace_Node::handles_count((*this).regular_nodes_.op_arrow())
     }
@@ -838,6 +859,7 @@ pub unsafe fn NeedsTrackingInYoungNodes_Node(value: Tagged_Object, node: *mut Gl
 }
 
 impl GlobalHandles {
+    /// Creates a new global handle that is alive until Destroy is called.
     pub unsafe fn Create_Tagged_Object(this: *mut Self, value: Tagged_Object) -> Handle<Object> {
         let node = GlobalHandles_NodeSpace_Node::Allocate((*this).regular_nodes_.op_arrow());
         if NeedsTrackingInYoungNodes_Node(value, node) {
@@ -856,12 +878,16 @@ impl GlobalHandles {
         Self::Create(global_handles, *location)
     }
 
-    // static
+    //
+    // API for regular handles.
+    //
+
     pub unsafe fn MoveGlobal(from: *mut *mut usize, to: *mut *mut usize) {
         let node = NodeBase_Node::FromLocation(*from);
         if GlobalHandles_Node::IsWeak(node) && GlobalHandles_Node::IsPhantomResetHandle(node) {
             NodeBase_Node::set_parameter(node as *mut NodeBase_Node, to as *mut rt::c_void);
         }
+        // Strong handles do not require fixups.
     }
 
     pub unsafe fn Destroy(location: *mut usize) {
@@ -870,6 +896,15 @@ impl GlobalHandles {
         }
     }
 
+    /// Make the global handle weak and set the callback parameter for the
+    /// handle.  When the garbage collector recognizes that only weak global
+    /// handles point to an object the callback function is invoked (for each
+    /// handle) with the handle and corresponding parameter as arguments.  By
+    /// default the handle still contains a pointer to the object that is being
+    /// collected.  For this reason the object is not collected until the next
+    /// GC.  For a phantom weak handle the handle is cleared (set to a Smi)
+    /// before the callback is invoked, but the handle can still be identified
+    /// in the callback by using the location() of the handle.
     pub unsafe fn MakeWeak_usize_ptr(
         location: *mut usize,
         parameter: *mut rt::c_void,
@@ -888,6 +923,7 @@ impl GlobalHandles {
         GlobalHandles_Node::MakeWeak(NodeBase_Node::FromLocation(*location_addr), location_addr);
     }
 
+    /// Clear the weakness of a global handle.
     pub unsafe fn ClearWeakness(location: *mut usize) -> *mut rt::c_void {
         GlobalHandles_Node::ClearWeakness(NodeBase_Node::FromLocation(location))
     }
@@ -896,10 +932,15 @@ impl GlobalHandles {
         GlobalHandles_Node::AnnotateStrongRetainer(NodeBase_Node::FromLocation(location), label);
     }
 
+    /// Tells whether global handle is weak.
     pub unsafe fn IsWeak(location: *mut usize) -> bool {
         GlobalHandles_Node::IsWeak(NodeBase_Node::FromLocation(location))
     }
 
+    /// Clears a weak `node` for which `should_reset_node()` returns true.
+    ///
+    /// Returns false if a node is weak and alive which requires further
+    /// processing, and true in all other cases (e.g. also strong nodes).
     #[inline(always)]
     pub unsafe fn ResetWeakNodeIfDead(
         this: *mut Self,
@@ -924,6 +965,8 @@ impl GlobalHandles {
         true
     }
 
+    /// Marks handles that are phantom or have callbacks based on the predicate
+    /// |should_reset_handle| as pending.
     pub unsafe fn IterateWeakRootsForPhantomHandles(
         this: *mut Self,
         should_reset_handle: Option<unsafe fn(*mut Heap, usize) -> bool>,
@@ -940,6 +983,12 @@ impl GlobalHandles {
         }
     }
 
+    //  Note: The following *Young* methods are used for the Scavenger to
+    //  identify and process handles in the young generation. The set of young
+    //  handles is complete but the methods may encounter handles that are
+    //  already in old space.
+
+    /// Iterates over strong and dependent handles. See the note above.
     pub unsafe fn IterateYoungStrongAndDependentRoots(this: *mut Self, v: *mut RootVisitor) {
         for node in rt::values(
             __Cr_vector_Node_ptr_44cc6::begin(&raw mut (*this).young_nodes_).__i_,
@@ -956,6 +1005,9 @@ impl GlobalHandles {
         }
     }
 
+    /// Processes all young weak objects:
+    /// - Weak objects for which `should_reset_handle()` returns true are reset;
+    /// - Others are passed to `v` iff `v` is not null.
     pub unsafe fn ProcessWeakYoungObjects(
         this: *mut Self,
         v: *mut RootVisitor,
@@ -1060,10 +1112,13 @@ pub unsafe fn ClearListOfYoungNodesImpl_Node(isolate: *mut Isolate, node_list: *
 }
 
 impl GlobalHandles {
+    /// Updates the list of young nodes that is maintained separately.
     pub unsafe fn UpdateListOfYoungNodes(this: *mut Self) {
         UpdateListOfYoungNodesImpl_Node((*this).isolate_, &raw mut (*this).young_nodes_);
     }
 
+    /// Clears the list of young nodes, assuming that the young generation is
+    /// empty.
     pub unsafe fn ClearListOfYoungNodes(this: *mut Self) {
         ClearListOfYoungNodesImpl_Node((*this).isolate_, &raw mut (*this).young_nodes_);
     }
@@ -1093,6 +1148,9 @@ impl GlobalHandles {
                 Self::isolate(this),
                 GlobalHandles_PendingPhantomCallback::kFirstPass,
             );
+            // Transition to second pass. It is required that the first pass callback
+            // resets the handle using |v8::PersistentBase::Reset|. Also see comments
+            // on |v8::WeakCallbackInfo|.
             rt::check!(
                 GlobalHandles_Node::FREE == GlobalHandles_Node::state(node),
                 V8_Fatal,
@@ -1135,7 +1193,11 @@ impl GlobalHandles_PendingPhantomCallback {
 }
 
 impl GlobalHandles {
+    /// Schedule or invoke second pass weak callbacks.
     pub unsafe fn PostGarbageCollectionProcessing(this: *mut Self, gc_callback_flags: GCCallbackFlags) {
+        // Process weak global handle callbacks. This must be done after the
+        // GC is completely done, because the callbacks may invoke arbitrary
+        // API functions.
         if vector_PendingPhantomCallback::empty(&raw const (*this).second_pass_callbacks_) {
             return;
         }
@@ -1338,6 +1400,7 @@ impl EternalHandles {
         vector_usize_ptr::__Cr_dtor_6810b(&raw mut (*this).blocks_);
     }
 
+    /// Iterates over all handles.
     pub unsafe fn IterateAllRoots(this: *mut Self, visitor: *mut RootVisitor) {
         let mut limit = (*this).size_;
         for block in rt::values(
@@ -1355,6 +1418,7 @@ impl EternalHandles {
         }
     }
 
+    /// Iterates over all handles which might be in the young generation.
     pub unsafe fn IterateYoungRoots(this: *mut Self, visitor: *mut RootVisitor) {
         for index in rt::values(
             vector_i32::begin(&raw mut (*this).young_node_indices_).__i_,
@@ -1369,6 +1433,7 @@ impl EternalHandles {
         }
     }
 
+    /// Rebuilds new space list.
     pub unsafe fn PostGarbageCollectionProcessing(this: *mut Self) {
         let mut last: usize = 0;
         for index in rt::values(
@@ -1410,15 +1475,15 @@ impl EternalHandles {
     }
 }
 
-// Global handles hold handles that are independent of stack-state and can have
-// callbacks and finalizers attached to them.
+/// Global handles hold handles that are independent of stack-state and can have
+/// callbacks and finalizers attached to them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalHandles {
     pub isolate_: *mut Isolate,
     pub regular_nodes_: unique_ptr_NodeSpace_Node,
-    // Contains all nodes holding young objects. Note: when the list
-    // is accessed, some of the objects may have been promoted already.
+    /// Contains all nodes holding young objects. Note: when the list
+    /// is accessed, some of the objects may have been promoted already.
     pub young_nodes_: __Cr_vector_Node_ptr_44cc6,
     pub pending_phantom_callbacks_: vector_4606,
     pub second_pass_callbacks_: vector_PendingPhantomCallback,
@@ -1484,7 +1549,7 @@ impl EternalHandles {
         Self { size_: 0, blocks_: vector_usize_ptr::new(), young_node_indices_: vector_i32::new() }
     }
 
-    // Grab the handle for an existing EternalHandle.
+    /// Grab the handle for an existing EternalHandle.
     #[inline]
     pub unsafe fn Get(this: *mut Self, index: i32) -> Handle<Object> {
         Handle::<Object>::new_usize_ptr(Self::GetLocation(this, index))
@@ -1499,8 +1564,8 @@ impl EternalHandles {
 
     pub const kMask: i32 = 0xff;
 
-    // Gets the slot for an index. This returns an Address* rather than an
-    // ObjectSlot in order to avoid #including slots.h in this header file.
+    /// Gets the slot for an index. This returns an Address* rather than an
+    /// ObjectSlot in order to avoid #including slots.h in this header file.
     #[inline]
     pub unsafe fn GetLocation(this: *mut Self, index: i32) -> *mut usize {
         (*vector_usize_ptr::op_index(&raw mut (*this).blocks_, index.wrapping_shr(Self::kShift as u32) as usize))
@@ -1508,9 +1573,9 @@ impl EternalHandles {
     }
 }
 
-// A vector of global Handles which automatically manages the backing of those
-// Handles as a vector of strong-rooted addresses. Handles returned by the
-// vector are valid as long as they are present in the vector.
+/// A vector of global Handles which automatically manages the backing of those
+/// Handles as a vector of strong-rooted addresses. Handles returned by the
+/// vector are valid as long as they are present in the vector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalHandleVector<T> {
@@ -1542,8 +1607,8 @@ impl<T: Copy> GlobalHandleVector_Iterator_<T> {
     pub unsafe fn op_ne(this: *const Self, that: Self) -> bool { !__Cr_op_eq_T_T_bc68b::<usize>((*this).it_, that.it_) }
 }
 
-// A circular queue of global Handles which automatically manages the backing of
-// those Handles as a queue of strong-rooted addresses.
+/// A circular queue of global Handles which automatically manages the backing of
+/// those Handles as a queue of strong-rooted addresses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalHandleCircularQueue_HeapObject {

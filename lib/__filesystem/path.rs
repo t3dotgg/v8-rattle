@@ -99,6 +99,7 @@ impl path {
     pub const native_format: path_format = 1;
     pub const generic_format: path_format = 2;
 
+    /// constructors and destructor
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).__pn_); }
 
@@ -135,6 +136,15 @@ impl path {
         _PathCVT_i8::__append_source_const_i8_ptr(&raw mut (*this).__pn_, __src);
     }
 
+    // #if _LIBCPP_HAS_LOCALIZATION
+    // TODO Implement locale conversions.
+    // template <class _Source, class = _EnableIfPathable<_Source, void> >
+    // path(const _Source& __src, const locale& __loc, format = format::auto_format);
+    // template <class _InputIt>
+    // path(_InputIt __first, _InputIt _last, const locale& __loc,
+    // format = format::auto_format);
+    // #endif
+
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).__pn_); }
 
@@ -166,13 +176,13 @@ pub unsafe fn op_eq(__lhs: *const path, __rhs: *const path) -> bool {
 #[inline]
 pub unsafe fn op_div(ret: *mut path, __lhs: *const path, __rhs: *const path) {
     path::filesystem_ctor_path_ref_0a18a(ret, __lhs);
-    let ___result = rt::guard(ret);
+    let _result = rt::guard(ret);
     path::op_div_assign(ret, __rhs);
-    core::mem::forget(___result);
+    core::mem::forget(_result);
 }
 
 impl path {
-    // native format observers
+    /// native format observers
     #[inline]
     pub unsafe fn native(this: *const Self) -> *const string { &raw const (*this).__pn_ }
 
@@ -213,7 +223,7 @@ impl path {
         }
     }
 
-    // query
+    /// query
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool { string::__Cr_empty_const_672c8(&raw const (*this).__pn_) }
 

@@ -98,6 +98,7 @@ impl HandleBase {
         Self { location_: LocalHandleScope::GetHandle(local_heap, object) }
     }
 
+    /// Check if this handle refers to the exact same object as the other handle.
     #[inline(always)]
     pub unsafe fn is_identical_to(self, that: Self) -> bool {
         if self.location_ == that.location_ {
@@ -111,7 +112,8 @@ impl HandleBase {
 }
 
 impl<T: Copy> Handle<T> {
-    // Allocate a new handle for the object, do not canonicalize.
+    /// Allocate a new handle for the object.
+    /// Allocate a new handle for the object, do not canonicalize.
     #[inline(always)]
     pub unsafe fn New(object: internal_Tagged_c3d49<T, Tagged_HeapObject>, isolate: *mut Isolate) -> Self {
         Self::new_usize_ptr(HandleScope::CreateHandle(isolate, object.base.base.ptr()))
@@ -173,13 +175,19 @@ impl<T: Copy> Handle<T> {
         Self { base: HandleBase::new(location), _of: std::marker::PhantomData }
     }
 
-    // Constructor for handling automatic up casting.
-    // Ex. Handle<JSFunction> can be passed when Handle<Object> is expected.
+    /// Constructor for handling automatic up casting.
+    /// Ex. Handle<JSFunction> can be passed when Handle<Object> is expected.
     #[inline(always)]
     pub unsafe fn new_T_172<S: Copy>(handle: Handle<S>) -> Self {
         Self { base: handle.base, _of: std::marker::PhantomData }
     }
 
+    /// Access a member of the T object referenced by this handle.
+    ///
+    /// This is actually a double dereference -- first it dereferences the Handle
+    /// pointing to a Tagged<T>, and then continues through Tagged<T>::operator->.
+    /// This means that this is only permitted for Tagged<T> with an operator->,
+    /// i.e. for on-heap object T.
     #[inline(always)]
     pub unsafe fn internal_op_arrow_const_e867b(self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
         // For non-HeapObjects, there's no on-heap object to dereference, so
@@ -205,6 +213,9 @@ impl<T: Copy> Handle<T> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
         internal_Tagged_c3d49::<T, Tagged_HeapObject>::internal_new_usize_70aa1(*self.base.location())
     }
 
@@ -213,6 +224,9 @@ impl<T: Copy> Handle<T> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
         internal_Tagged_351e1::<T, Tagged_HeapObject>::internal_new_usize_eb8cf(*self.base.location())
     }
 
@@ -221,20 +235,23 @@ impl<T: Copy> Handle<T> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
         internal_Tagged_351e1::<T, Tagged_Object>::internal_new_usize_380c7(*self.base.location())
     }
 
-    // Consider declaring values that contain empty handles as
-    // MaybeHandle to force validation before being used as handles.
+    /// Consider declaring values that contain empty handles as
+    /// MaybeHandle to force validation before being used as handles.
     #[inline]
     pub unsafe fn null() -> Self { Self::new() }
 
-    // Location equality.
+    /// Location equality.
     #[inline]
     pub unsafe fn equals(self, other: Self) -> bool { self.base.address() == other.base.address() }
 
-    // Patches this Handle's value, in-place, with a new value. All indirect
-    // handles with the same location will see this update.
+    /// Patches this Handle's value, in-place, with a new value. All indirect
+    /// handles with the same location will see this update.
     #[inline]
     pub unsafe fn PatchValue(this: *mut Self, new_value: internal_Tagged_c3d49<T, Tagged_HeapObject>) {
         *(*this).base.location_ = new_value.base.base.ptr();
@@ -280,6 +297,9 @@ impl Handle<HeapObject> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
         Tagged_HeapObject::new_usize(*self.base.location())
     }
 
@@ -399,6 +419,9 @@ impl Handle<FieldType> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
         internal_Tagged_c3d49::<FieldType, Tagged_Object>::internal_new_usize_4fbfc(*self.base.location())
     }
 }
@@ -424,6 +447,9 @@ impl Handle<Object> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
         Tagged_Object::new_usize(*self.base.location())
     }
 
@@ -462,6 +488,9 @@ impl Handle<Smi> {
         // This static type check also fails for forward class declarations. We
         // check on access instead of on construction to allow Handles to forward
         // declared types.
+        // Direct construction of Tagged from address, without a type check, because
+        // we rather trust Handle<T> to contain a T than include all the respective
+        // -inl.h headers for SLOW_DCHECKs.
         Tagged_Smi::new_usize(*self.base.location())
     }
 }
@@ -897,6 +926,7 @@ impl HandleScope {
         this
     }
 
+    /// Close the handle scope resetting limits to a previous state.
     #[inline(always)]
     pub unsafe fn CloseScope(isolate: *mut Isolate, mut prev_next: *mut usize, prev_limit: *mut usize) {
         let current = Isolate::handle_scope_data(isolate);
@@ -910,11 +940,22 @@ impl HandleScope {
         }
     }
 
+    /// Closes the HandleScope (invalidating all handles
+    /// created in the scope of the HandleScope) and returns
+    /// a Handle backed by the parent scope holding the
+    /// value of the argument handle.
+    ///
+    /// TODO(42203211): When direct handles are enabled, the version with
+    /// HandleType = DirectHandle does not need to be called, as it simply
+    /// closes the scope (which is done by the scope's destructor anyway)
+    /// and returns its parameter. This will be cleaned up after direct
+    /// handles ship.
     pub unsafe fn internal_CloseAndEscape_T_254_d0f9d<T: Copy>(this: *mut Self, handle_value: Handle<T>) -> Handle<T> {
         let current = Isolate::handle_scope_data((*this).isolate_);
         let value = handle_value.internal_op_deref_const_a21ff();
         // Throw away all handles in the current scope.
         Self::CloseScope((*this).isolate_, (*this).prev_next_, (*this).prev_limit_);
+        // Allocate one handle in the parent scope.
         let result = Handle::<T>::internal_new_T_Isolate_ptr_8d6f3(value, (*this).isolate_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -932,6 +973,7 @@ impl HandleScope {
         let value = handle_value.internal_op_deref_const_6bcd5();
         // Throw away all handles in the current scope.
         Self::CloseScope((*this).isolate_, (*this).prev_next_, (*this).prev_limit_);
+        // Allocate one handle in the parent scope.
         let result = DirectHandle::<T>::internal_new_T_Isolate_ptr_439a9(value, (*this).isolate_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -949,6 +991,7 @@ impl HandleScope {
         let value = handle_value.internal_op_deref_const_e170f();
         // Throw away all handles in the current scope.
         Self::CloseScope((*this).isolate_, (*this).prev_next_, (*this).prev_limit_);
+        // Allocate one handle in the parent scope.
         let result = DirectHandle::<HeapObject>::new_Tagged_HeapObject_Isolate_ptr(value, (*this).isolate_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -966,6 +1009,7 @@ impl HandleScope {
         let value = handle_value.internal_op_deref_const_1a7e3();
         // Throw away all handles in the current scope.
         Self::CloseScope((*this).isolate_, (*this).prev_next_, (*this).prev_limit_);
+        // Allocate one handle in the parent scope.
         let result = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(value, (*this).isolate_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -980,6 +1024,7 @@ impl HandleScope {
         let value = handle_value.internal_op_deref_const_2e33d();
         // Throw away all handles in the current scope.
         Self::CloseScope((*this).isolate_, (*this).prev_next_, (*this).prev_limit_);
+        // Allocate one handle in the parent scope.
         let result = Handle::<Object>::new_Tagged_Object_Isolate_ptr(value, (*this).isolate_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -997,6 +1042,7 @@ impl HandleScope {
         let value = handle_value.internal_op_deref_const_8c205();
         // Throw away all handles in the current scope.
         Self::CloseScope((*this).isolate_, (*this).prev_next_, (*this).prev_limit_);
+        // Allocate one handle in the parent scope.
         let result = DirectHandle::<JSAny>::internal_new_T_Isolate_ptr_654e3(value, (*this).isolate_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -1011,6 +1057,7 @@ impl HandleScope {
         let value = handle_value.internal_op_deref_const_fd519();
         // Throw away all handles in the current scope.
         Self::CloseScope((*this).isolate_, (*this).prev_next_, (*this).prev_limit_);
+        // Allocate one handle in the parent scope.
         let result = Handle::<JSAny>::internal_new_T_Isolate_ptr_9baf5(value, (*this).isolate_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -1020,6 +1067,7 @@ impl HandleScope {
         result
     }
 
+    /// Creates a new handle with the given value.
     #[inline(always)]
     pub unsafe fn CreateHandle(isolate: *mut Isolate, value: usize) -> *mut usize {
         let data = Isolate::handle_scope_data(isolate);
@@ -1113,15 +1161,15 @@ impl HandleScope {
     }
 }
 
-// ----------------------------------------------------------------------------
-// Base class for Handle instantiations. Don't use directly.
+/// ----------------------------------------------------------------------------
+/// Base class for Handle instantiations. Don't use directly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleBase {
-    // This uses type Address* as opposed to a pointer type to a typed
-    // wrapper class, because it doesn't point to instances of such a
-    // wrapper class. Design overview:
-    // https://docs.google.com/document/d/1_w49sakC1XM1OptjTurBDqO86NE16FH8LwbeUAtrbCo
+    /// This uses type Address* as opposed to a pointer type to a typed
+    /// wrapper class, because it doesn't point to instances of such a
+    /// wrapper class. Design overview:
+    /// https://docs.google.com/document/d/1_w49sakC1XM1OptjTurBDqO86NE16FH8LwbeUAtrbCo
     pub location_: *mut usize,
 }
 
@@ -1134,9 +1182,14 @@ impl HandleBase {
     #[inline(always)]
     pub unsafe fn is_null(self) -> bool { self.location_.is_null() }
 
+    /// Returns the raw address where this handle is stored. This should only be
+    /// used for hashing handles; do not ever try to dereference it.
     #[inline(always)]
     pub unsafe fn address(self) -> usize { self.location_ as usize }
 
+    /// Returns the address to where the raw pointer is stored.
+    /// TODO(leszeks): This should probably be a const Address*, to encourage using
+    /// PatchValue for modifying the handle's value.
     #[inline(always)]
     pub unsafe fn location(self) -> *mut usize { self.location_ }
 
@@ -1147,17 +1200,17 @@ impl HandleBase {
     pub unsafe fn new(location: *mut usize) -> Self { Self { location_: location } }
 }
 
-// ----------------------------------------------------------------------------
-// A Handle provides a reference to an object that survives relocation by
-// the garbage collector.
-//
-// Handles are only valid within a HandleScope. When a handle is created
-// for an object a cell is allocated in the current HandleScope.
-//
-// Also note that Handles do not provide default equality comparison or hashing
-// operators on purpose. Such operators would be misleading, because intended
-// semantics is ambiguous between Handle location and object identity. Instead
-// use either {is_identical_to} or {location} explicitly.
+/// ----------------------------------------------------------------------------
+/// A Handle provides a reference to an object that survives relocation by
+/// the garbage collector.
+///
+/// Handles are only valid within a HandleScope. When a handle is created
+/// for an object a cell is allocated in the current HandleScope.
+///
+/// Also note that Handles do not provide default equality comparison or hashing
+/// operators on purpose. Such operators would be misleading, because intended
+/// semantics is ambiguous between Handle location and object identity. Instead
+/// use either {is_identical_to} or {location} explicitly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Handle<T> {
@@ -1279,7 +1332,7 @@ pub type Handle_Union_Undefined_String_ = Handle<internal_Union_e13b5<Undefined,
 
 pub type Handle_7884 = Handle<internal_Union_e13b5<WasmTrustedInstanceData, WasmImportData>>;
 
-// Provide function object for location equality comparison.
+/// Provide function object for location equality comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Handle_equal_to<T> {
@@ -1292,7 +1345,7 @@ impl<T: Copy> Handle_equal_to<T> {
     pub unsafe fn call(self, lhs: Handle<T>, rhs: Handle<T>) -> bool { lhs.equals(rhs) }
 }
 
-// Provide function object for location hashing.
+/// Provide function object for location hashing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Handle_hash<T> {
@@ -1307,19 +1360,19 @@ impl<T: Copy> Handle_hash<T> {
     }
 }
 
-// ----------------------------------------------------------------------------
-// A stack-allocated class that governs a number of local handles.
-// After a handle scope has been created, all local handles will be
-// allocated within that handle scope until either the handle scope is
-// deleted or another handle scope is created.  If there is already a
-// handle scope and a new one is created, all allocations will take
-// place in the new handle scope until it is deleted.  After that,
-// new handles will again be allocated in the original handle scope.
-//
-// After the handle scope of a local handle has been deleted the
-// garbage collector will no longer track the object stored in the
-// handle and may deallocate it.  The behavior of accessing a handle
-// for which the handle scope has been deleted is undefined.
+/// ----------------------------------------------------------------------------
+/// A stack-allocated class that governs a number of local handles.
+/// After a handle scope has been created, all local handles will be
+/// allocated within that handle scope until either the handle scope is
+/// deleted or another handle scope is created.  If there is already a
+/// handle scope and a new one is created, all allocations will take
+/// place in the new handle scope until it is deleted.  After that,
+/// new handles will again be allocated in the original handle scope.
+///
+/// After the handle scope of a local handle has been deleted the
+/// garbage collector will no longer track the object stored in the
+/// handle and may deallocate it.  The behavior of accessing a handle
+/// for which the handle scope has been deleted is undefined.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleScope {
@@ -1337,17 +1390,17 @@ impl HandleScope {
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 
-    // Limit for number of handles with --check-handle-count. This is
-    // large enough to compile natives and pass unit tests with some
-    // slack for future changes to natives.
+    /// Limit for number of handles with --check-handle-count. This is
+    /// large enough to compile natives and pass unit tests with some
+    /// slack for future changes to natives.
     pub const kCheckHandleThreshold: i32 = 48 * 1024;
 }
 
-// ----------------------------------------------------------------------------
-// When conservative stack scanning is disabled, DirectHandle is a wrapper
-// around IndirectHandle (i.e. Handle). To preserve conservative stack scanning
-// semantics, DirectHandle be implicitly created from an IndirectHandle, but
-// does not implicitly convert to an IndirectHandle.
+/// ----------------------------------------------------------------------------
+/// When conservative stack scanning is disabled, DirectHandle is a wrapper
+/// around IndirectHandle (i.e. Handle). To preserve conservative stack scanning
+/// semantics, DirectHandle be implicitly created from an IndirectHandle, but
+/// does not implicitly convert to an IndirectHandle.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandle<T> {
@@ -1536,6 +1589,13 @@ impl<T: Copy> DirectHandle<T> {
     #[inline(always)]
     pub unsafe fn is_null(self) -> bool { self.handle_.base.is_null() }
 
+    /// Sets this Handle's value, in place, with a new value. Notice that, for
+    /// efficiency reasons, this is implemented by calling method PatchValue of the
+    /// underlying indirect handle. However, it should be considered as equivalent
+    /// to a simple handle assignment, i.e., as if affecting only the specific
+    /// handle and not all other indirect handles with the same location.
+    /// TODO(42203211): Calls to this method will eventually be replaced by direct
+    /// handle assignments, when the migration to direct handles is complete.
     #[inline(always)]
     pub unsafe fn SetValue(this: *mut Self, new_value: internal_Tagged_c3d49<T, Tagged_HeapObject>) {
         Handle::<T>::PatchValue(&raw mut (*this).handle_, new_value);
@@ -1686,8 +1746,8 @@ pub unsafe fn indirect_handle_LocalIsolate_ptr<T: Copy>(
     handle.handle_
 }
 
-// A variant of DirectHandle that is suitable for off-stack allocation.
-// Used internally by DirectHandleVector<T>. Not to be used directly!
+/// A variant of DirectHandle that is suitable for off-stack allocation.
+/// Used internally by DirectHandleVector<T>. Not to be used directly!
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandleUnchecked<T> {
@@ -1704,8 +1764,8 @@ impl<T: Copy> DirectHandleUnchecked<T> {
         }
     }
 
-    // Implicit conversion from handles.
-    // NOLINTNEXTLINE(runtime/explicit)
+    /// Implicit conversion from handles.
+    /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
     pub unsafe fn new_T(other: DirectHandle<T>) -> Self {
         Self {

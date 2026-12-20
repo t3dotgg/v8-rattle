@@ -2,10 +2,12 @@
 """names.py pack PROFILE NAMES... OUT          a profile that says functions by name, from one with ids, and lines `ID NAME`
 names.py unpack PACKED CRATE PROFILE ORDER     the same with the ids of the crate in this folder: the compiler's part, and the order for tools/layout
 names.py list CRATE                            lines `ID NAME` for all functions and methods of a crate
+names.py check PACKED CRATE                    says if this crate, from which the profile is, gives other numbers than the compiler did: then names are lost
 
 The compiler knows a function by a hash of its path. The path of a method has the number of its `impl` block among all of the same type in the file, `impl-Scanner-6::Next`, so one more
 block before it gives another id to each method that follows. A build with other arguments, or a small change of the translator, would lose a third of the profile that way. So the
-packed file has names, and each build looks up the numbers that its own source has.
+packed file has names, and each build looks up the numbers that its own source has. That is the block's place in the text, except where a body calls a macro that
+may write an item: Rattle expands such a block early, and it comes after all others. The rules of `rt::local!` had the word `type` for some hours, which was enough.
 
 A packed file begins with a line `n NAME` for each function. The other lines (README.md) have the number of such a line, from 0, in place of an id.
 """
@@ -159,13 +161,29 @@ def pack(profile, name_files, out):
     return f'{len(table)} functions, {sum(it[0] == "#" for it in table)} without a name'
 
 
-def unpack(packed, crate, profile, order):
+def read(packed):
+    """The lines of a packed file, and how many of them are names."""
     if packed.endswith('.zst'):
         lines = subprocess.run(['zstd', '-dc', packed], stdout=subprocess.PIPE, text=True, check=True).stdout.splitlines()
     else:
         with open(packed) as f:
             lines = f.read().splitlines()
-    count = next((i for i, it in enumerate(lines) if it[:2] != 'n '), len(lines))
+    return lines, next((i for i, it in enumerate(lines) if it[:2] != 'n '), len(lines))
+
+
+def check(packed, crate):
+    lines, count = read(packed)
+    old = [it[2:] for it in lines[:count]]
+    new, moved = current(old, crate)
+    first = next((f'{a} is {b} here' for a, b in zip(old, new) if a != b), '')
+    if moved > count // 100:
+        return f'WARNING: {moved} of {count} functions of this profile get another name in the crate that it is from ({first}), so a build loses their counts. ' \
+               'Is there a macro in crates/rt that looks to Rattle as if it wrote items (names.py)?'
+    return f'{moved} of {count} functions get another name in the same crate'
+
+
+def unpack(packed, crate, profile, order):
+    lines, count = read(packed)
     if not count:  # from a round of make.py, for the same crate
         for path, kinds in (profile, 'cf'), (order, 'ow'):
             with open(path, 'w') as f:
@@ -204,6 +222,8 @@ def main():
             print(pack(profile, names, out))
         case ['unpack', packed, crate, profile, order]:
             print(unpack(packed, crate, profile, order))
+        case ['check', packed, crate]:
+            print(check(packed, crate))
         case ['list', crate]:
             for name in all_names(crate):
                 print(id_of(name), name)

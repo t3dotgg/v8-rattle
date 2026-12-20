@@ -77,10 +77,10 @@ pub const EXPECT_RESULT: Expectations = 0;
 pub const EXPECT_EXCEPTION: Expectations = 1;
 pub const EXPECT_ERROR: Expectations = 2;
 
-// A DeclarationContext holds a reference to a v8::Context and keeps
-// track of various declaration related counters to make it easier to
-// track if global declarations in the presence of interceptors behave
-// the right way.
+/// A DeclarationContext holds a reference to a v8::Context and keeps
+/// track of various declaration related counters to make it easier to
+/// track if global declarations in the presence of interceptors behave
+/// the right way.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclarationContext_vtable {
@@ -153,13 +153,13 @@ impl DeclarationContext {
     #[inline]
     pub unsafe fn query_count(this: *const Self) -> i32 { (*this).query_count_ }
 
-    // Perform optional initialization steps on the context after it has
-    // been created. Defaults to none but may be overwritten.
+    /// Perform optional initialization steps on the context after it has
+    /// been created. Defaults to none but may be overwritten.
     #[inline]
     pub unsafe fn PostInitializeContext(this: *mut Self, context: Local<Context>) {}
 
-    // Get the holder for the interceptor. Default to the instance template
-    // but may be overwritten.
+    /// Get the holder for the interceptor. Default to the instance template
+    /// but may be overwritten.
     #[inline]
     pub unsafe fn GetHolder(this: *mut Self, function: Local<FunctionTemplate>) -> Local<ObjectTemplate> {
         FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const function))
@@ -198,8 +198,8 @@ impl DeclarationContext {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kDeclarationContextTag: u16 = 27;
 
 impl DeclarationContext {
@@ -343,6 +343,8 @@ impl DeclarationContext {
         InvokeMemoryReducingMajorGCs(Self::i_isolate(this));
     }
 
+    /// The handlers are called as static functions that forward
+    /// to the instance specific virtual methods.
     pub unsafe fn HandleGet(key: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
         let context = Self::GetInstance(PropertyCallbackInfo::<Value>::DataV2::<
             { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
@@ -420,6 +422,8 @@ impl DeclarationContext {
     pub unsafe fn Query(this: *mut Self, key: Local<Name>) -> Local<Integer> { Local::<Integer>::new() }
 }
 
+/// Test global declaration of a property the interceptor doesn't know
+/// about and doesn't handle.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclsTest_Unknown_Test {
@@ -461,6 +465,8 @@ impl DeclsTest_Unknown_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
         *(this as *mut *const rt::Table) = &raw const DeclsTest_Unknown_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test global declaration of a property the interceptor doesn't know
+        // about and doesn't handle.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -473,7 +479,7 @@ impl DeclsTest_Unknown_Test {
             DeclarationContext::Check(
                 &raw mut context,
                 c"var x; x".as_ptr(),
-                1,
+                /* access */ 1,
                 0,
                 0,
                 EXPECT_RESULT,
@@ -490,8 +496,8 @@ impl DeclsTest_Unknown_Test {
             DeclarationContext::Check(
                 &raw mut context,
                 c"var x = 0; x".as_ptr(),
-                1,
-                1,
+                /* access */ 1,
+                /* initialization */ 1,
                 0,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
@@ -508,7 +514,7 @@ impl DeclsTest_Unknown_Test {
             DeclarationContext::Check(
                 &raw mut context,
                 c"function x() { }; x".as_ptr(),
-                1,
+                /* access */ 1,
                 1,
                 1,
                 EXPECT_RESULT,
@@ -664,7 +670,7 @@ impl DeclsTest_Absent_Test {
             DeclarationContext::Check(
                 &raw mut context.base,
                 c"var x; x".as_ptr(),
-                1,
+                /* access */ 1,
                 0,
                 0,
                 EXPECT_RESULT,
@@ -681,8 +687,8 @@ impl DeclsTest_Absent_Test {
             DeclarationContext::Check(
                 &raw mut context.base,
                 c"var x = 0; x".as_ptr(),
-                1,
-                1,
+                /* access */ 1,
+                /* initialization */ 1,
                 0,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
@@ -699,7 +705,7 @@ impl DeclsTest_Absent_Test {
             DeclarationContext::Check(
                 &raw mut context.base,
                 c"function x() { }; x".as_ptr(),
-                1,
+                /* access */ 1,
                 1,
                 1,
                 EXPECT_RESULT,
@@ -712,7 +718,7 @@ impl DeclsTest_Absent_Test {
             DeclarationContext::Check(
                 &raw mut context.base,
                 c"if (false) { var x = 0 }; x".as_ptr(),
-                1,
+                /* access */ 1,
                 0,
                 0,
                 EXPECT_RESULT,
@@ -917,7 +923,7 @@ impl DeclsTest_Appearing_Test {
             DeclarationContext::Check(
                 &raw mut context as *mut DeclarationContext,
                 c"var x; x".as_ptr(),
-                1,
+                /* access */ 1,
                 0,
                 0,
                 EXPECT_RESULT,
@@ -934,8 +940,8 @@ impl DeclsTest_Appearing_Test {
             DeclarationContext::Check(
                 &raw mut context as *mut DeclarationContext,
                 c"var x = 0; x".as_ptr(),
-                1,
-                1,
+                /* access */ 1,
+                /* initialization */ 1,
                 0,
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Number>(Number::New_i32(
@@ -952,7 +958,7 @@ impl DeclsTest_Appearing_Test {
             DeclarationContext::Check(
                 &raw mut context as *mut DeclarationContext,
                 c"function x() { }; x".as_ptr(),
-                1,
+                /* access */ 1,
                 1,
                 1,
                 EXPECT_RESULT,
@@ -1056,7 +1062,7 @@ impl ExistsInPrototypeContext {
         Integer::New(DeclarationContext::isolate(this as *const DeclarationContext), None_ as i32)
     }
 
-    // Use the prototype as the holder for the interceptors.
+    /// Use the prototype as the holder for the interceptors.
     #[inline]
     pub unsafe fn GetHolder(this: *mut Self, function: Local<FunctionTemplate>) -> Local<ObjectTemplate> {
         FunctionTemplate::PrototypeTemplate(Local::<FunctionTemplate>::op_arrow(&raw const function))
@@ -1265,7 +1271,7 @@ impl AbsentInPrototypeContext {
         Local::<Integer>::new()
     }
 
-    // Use the prototype as the holder for the interceptors.
+    /// Use the prototype as the holder for the interceptors.
     #[inline]
     pub unsafe fn GetHolder(this: *mut Self, function: Local<FunctionTemplate>) -> Local<ObjectTemplate> {
         FunctionTemplate::PrototypeTemplate(Local::<FunctionTemplate>::op_arrow(&raw const function))
@@ -1966,7 +1972,7 @@ impl DeclsTest_CrossScriptReferencesHarmony_Test {
             let _context_2 = rt::guard(context);
             SimpleContext::Check(
                 context,
-                c"function d0() { return x0 }".as_ptr(),
+                /* dynamic lookup */ c"function d0() { return x0 }".as_ptr(),
                 EXPECT_RESULT,
                 Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
                     WithIsolateMixin_TestWithPlatform,

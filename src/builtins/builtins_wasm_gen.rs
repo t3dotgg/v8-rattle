@@ -589,7 +589,53 @@ impl WasmToJsWrapperInvalidSigAssembler {
 }
 
 impl Generate {
+    /// Suppose we wanted to generate JavaScript constructor functions that wrap
+    /// exported Wasm functions as follows:
+    ///
+    ///   function MakeConstructor(wasm_instance, name) {
+    ///     let wasm_func = wasm_instance.exports[name];
+    ///     return function(...args) {
+    ///       return wasm_func(...args);
+    ///     }
+    ///   }
+    ///   let Foo = MakeConstructor(...);
+    ///   let foo = new Foo(1, 2, 3);
+    ///
+    /// This builtin models the code that these functions would have: it fetches the
+    /// target Wasm function from a Context slot and tail-calls to it with the
+    /// existing arguments on the stack. So when mass-creating such constructors,
+    /// we don't need to compile any bytecode, we only need to allocate an
+    /// appropriate Context and use this builtin as the code.
+    /// Ideas for future optimizations:
+    /// (1) Introduce a fast path version of this wrapper that immediately and
+    ///     unconditionally performs the tail call; it can be used whenever the
+    ///     wrapped function's (dynamic) signature guarantees that it always
+    ///     returns a JSReceiver (in Wasm terms: a subtype of (ref struct)).
+    /// (2) Build inlining support in Turbofan that skips the wrapper entirely.
     pub unsafe fn WasmConstructorWrapper(state: *mut CodeAssemblerState) {
+        // Suppose we wanted to generate JavaScript constructor functions that wrap
+        // exported Wasm functions as follows:
+        //
+        //   function MakeConstructor(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(...args);
+        //     }
+        //   }
+        //   let Foo = MakeConstructor(...);
+        //   let foo = new Foo(1, 2, 3);
+        //
+        // This builtin models the code that these functions would have: it fetches the
+        // target Wasm function from a Context slot and tail-calls to it with the
+        // existing arguments on the stack. So when mass-creating such constructors,
+        // we don't need to compile any bytecode, we only need to allocate an
+        // appropriate Context and use this builtin as the code.
+        // Ideas for future optimizations:
+        // (1) Introduce a fast path version of this wrapper that immediately and
+        //     unconditionally performs the tail call; it can be used whenever the
+        //     wrapped function's (dynamic) signature guarantees that it always
+        //     returns a JSReceiver (in Wasm terms: a subtype of (ref struct)).
+        // (2) Build inlining support in Turbofan that skips the wrapper entirely.
         rt::local!(assembler, WasmConstructorWrapperAssembler);
         WasmConstructorWrapperAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -750,6 +796,29 @@ impl WasmConstructorWrapperAssembler {
         index: Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // Suppose we wanted to generate JavaScript constructor functions that wrap
+        // exported Wasm functions as follows:
+        //
+        //   function MakeConstructor(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(...args);
+        //     }
+        //   }
+        //   let Foo = MakeConstructor(...);
+        //   let foo = new Foo(1, 2, 3);
+        //
+        // This builtin models the code that these functions would have: it fetches the
+        // target Wasm function from a Context slot and tail-calls to it with the
+        // existing arguments on the stack. So when mass-creating such constructors,
+        // we don't need to compile any bytecode, we only need to allocate an
+        // appropriate Context and use this builtin as the code.
+        // Ideas for future optimizations:
+        // (1) Introduce a fast path version of this wrapper that immediately and
+        //     unconditionally performs the tail call; it can be used whenever the
+        //     wrapped function's (dynamic) signature guarantees that it always
+        //     returns a JSReceiver (in Wasm terms: a subtype of (ref struct)).
+        // (2) Build inlining support in Turbofan that skips the wrapper entirely.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -759,6 +828,29 @@ impl WasmConstructorWrapperAssembler {
         index: Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSFunction> {
+        // Suppose we wanted to generate JavaScript constructor functions that wrap
+        // exported Wasm functions as follows:
+        //
+        //   function MakeConstructor(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(...args);
+        //     }
+        //   }
+        //   let Foo = MakeConstructor(...);
+        //   let foo = new Foo(1, 2, 3);
+        //
+        // This builtin models the code that these functions would have: it fetches the
+        // target Wasm function from a Context slot and tail-calls to it with the
+        // existing arguments on the stack. So when mass-creating such constructors,
+        // we don't need to compile any bytecode, we only need to allocate an
+        // appropriate Context and use this builtin as the code.
+        // Ideas for future optimizations:
+        // (1) Introduce a fast path version of this wrapper that immediately and
+        //     unconditionally performs the tail call; it can be used whenever the
+        //     wrapped function's (dynamic) signature guarantees that it always
+        //     returns a JSReceiver (in Wasm terms: a subtype of (ref struct)).
+        // (2) Build inlining support in Turbofan that skips the wrapper entirely.
         CodeAssembler::Parameter_JSFunction(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -768,6 +860,29 @@ impl WasmConstructorWrapperAssembler {
         index: Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // Suppose we wanted to generate JavaScript constructor functions that wrap
+        // exported Wasm functions as follows:
+        //
+        //   function MakeConstructor(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(...args);
+        //     }
+        //   }
+        //   let Foo = MakeConstructor(...);
+        //   let foo = new Foo(1, 2, 3);
+        //
+        // This builtin models the code that these functions would have: it fetches the
+        // target Wasm function from a Context slot and tail-calls to it with the
+        // existing arguments on the stack. So when mass-creating such constructors,
+        // we don't need to compile any bytecode, we only need to allocate an
+        // appropriate Context and use this builtin as the code.
+        // Ideas for future optimizations:
+        // (1) Introduce a fast path version of this wrapper that immediately and
+        //     unconditionally performs the tail call; it can be used whenever the
+        //     wrapped function's (dynamic) signature guarantees that it always
+        //     returns a JSReceiver (in Wasm terms: a subtype of (ref struct)).
+        // (2) Build inlining support in Turbofan that skips the wrapper entirely.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -776,12 +891,58 @@ impl WasmConstructorWrapperAssembler {
         this: *mut Self,
         index: Builtin_WasmConstructorWrapper_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // Suppose we wanted to generate JavaScript constructor functions that wrap
+        // exported Wasm functions as follows:
+        //
+        //   function MakeConstructor(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(...args);
+        //     }
+        //   }
+        //   let Foo = MakeConstructor(...);
+        //   let foo = new Foo(1, 2, 3);
+        //
+        // This builtin models the code that these functions would have: it fetches the
+        // target Wasm function from a Context slot and tail-calls to it with the
+        // existing arguments on the stack. So when mass-creating such constructors,
+        // we don't need to compile any bytecode, we only need to allocate an
+        // appropriate Context and use this builtin as the code.
+        // Ideas for future optimizations:
+        // (1) Introduce a fast path version of this wrapper that immediately and
+        //     unconditionally performs the tail call; it can be used whenever the
+        //     wrapped function's (dynamic) signature guarantees that it always
+        //     returns a JSReceiver (in Wasm terms: a subtype of (ref struct)).
+        // (2) Build inlining support in Turbofan that skips the wrapper entirely.
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         WasmBuiltinsAssembler::ctor(this as *mut WasmBuiltinsAssembler, state);
+        // Suppose we wanted to generate JavaScript constructor functions that wrap
+        // exported Wasm functions as follows:
+        //
+        //   function MakeConstructor(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(...args);
+        //     }
+        //   }
+        //   let Foo = MakeConstructor(...);
+        //   let foo = new Foo(1, 2, 3);
+        //
+        // This builtin models the code that these functions would have: it fetches the
+        // target Wasm function from a Context slot and tail-calls to it with the
+        // existing arguments on the stack. So when mass-creating such constructors,
+        // we don't need to compile any bytecode, we only need to allocate an
+        // appropriate Context and use this builtin as the code.
+        // Ideas for future optimizations:
+        // (1) Introduce a fast path version of this wrapper that immediately and
+        //     unconditionally performs the tail call; it can be used whenever the
+        //     wrapped function's (dynamic) signature guarantees that it always
+        //     returns a JSReceiver (in Wasm terms: a subtype of (ref struct)).
+        // (2) Build inlining support in Turbofan that skips the wrapper entirely.
     }
 
     #[inline]
@@ -792,7 +953,57 @@ pub const WasmConstructorWrapperAssembler_GenerateWasmConstructorWrapperImpl_kSl
     kConstructorFunctionContextSlot;
 
 impl Generate {
+    /// Similar, but for exported Wasm functions that can be called as methods,
+    /// i.e. that pass their JS-side receiver as their Wasm-side first parameter.
+    /// To wrap a Wasm function like the following:
+    ///
+    ///   (func (export "bar") (param $recv externref) (param $other ...)
+    ///     (do-something-with $recv)
+    ///   )
+    ///
+    /// we create wrappers here that behave as if they were created by this
+    /// JS snippet:
+    ///
+    ///   function MakeMethod(wasm_instance, name) {
+    ///     let wasm_func = wasm_instance.exports[name];
+    ///     return function(...args) {
+    ///       return wasm_func(this, ...args);
+    ///     }
+    ///   }
+    ///   Foo.prototype.bar = MakeMethod(..., "bar");
+    ///
+    /// So that when called like this:
+    ///
+    ///   let foo = new Foo();
+    ///   foo.bar("other");
+    ///
+    /// the Wasm function receives {foo} as $recv and "other" as $other.
     pub unsafe fn WasmMethodWrapper(state: *mut CodeAssemblerState) {
+        // Similar, but for exported Wasm functions that can be called as methods,
+        // i.e. that pass their JS-side receiver as their Wasm-side first parameter.
+        // To wrap a Wasm function like the following:
+        //
+        //   (func (export "bar") (param $recv externref) (param $other ...)
+        //     (do-something-with $recv)
+        //   )
+        //
+        // we create wrappers here that behave as if they were created by this
+        // JS snippet:
+        //
+        //   function MakeMethod(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(this, ...args);
+        //     }
+        //   }
+        //   Foo.prototype.bar = MakeMethod(..., "bar");
+        //
+        // So that when called like this:
+        //
+        //   let foo = new Foo();
+        //   foo.bar("other");
+        //
+        // the Wasm function receives {foo} as $recv and "other" as $other.
         rt::local!(assembler, WasmMethodWrapperAssembler);
         WasmMethodWrapperAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -878,6 +1089,31 @@ impl WasmMethodWrapperAssembler {
         index: Builtin_WasmMethodWrapper_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // Similar, but for exported Wasm functions that can be called as methods,
+        // i.e. that pass their JS-side receiver as their Wasm-side first parameter.
+        // To wrap a Wasm function like the following:
+        //
+        //   (func (export "bar") (param $recv externref) (param $other ...)
+        //     (do-something-with $recv)
+        //   )
+        //
+        // we create wrappers here that behave as if they were created by this
+        // JS snippet:
+        //
+        //   function MakeMethod(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(this, ...args);
+        //     }
+        //   }
+        //   Foo.prototype.bar = MakeMethod(..., "bar");
+        //
+        // So that when called like this:
+        //
+        //   let foo = new Foo();
+        //   foo.bar("other");
+        //
+        // the Wasm function receives {foo} as $recv and "other" as $other.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -886,12 +1122,62 @@ impl WasmMethodWrapperAssembler {
         this: *mut Self,
         index: Builtin_WasmMethodWrapper_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // Similar, but for exported Wasm functions that can be called as methods,
+        // i.e. that pass their JS-side receiver as their Wasm-side first parameter.
+        // To wrap a Wasm function like the following:
+        //
+        //   (func (export "bar") (param $recv externref) (param $other ...)
+        //     (do-something-with $recv)
+        //   )
+        //
+        // we create wrappers here that behave as if they were created by this
+        // JS snippet:
+        //
+        //   function MakeMethod(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(this, ...args);
+        //     }
+        //   }
+        //   Foo.prototype.bar = MakeMethod(..., "bar");
+        //
+        // So that when called like this:
+        //
+        //   let foo = new Foo();
+        //   foo.bar("other");
+        //
+        // the Wasm function receives {foo} as $recv and "other" as $other.
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         WasmBuiltinsAssembler::ctor(this as *mut WasmBuiltinsAssembler, state);
+        // Similar, but for exported Wasm functions that can be called as methods,
+        // i.e. that pass their JS-side receiver as their Wasm-side first parameter.
+        // To wrap a Wasm function like the following:
+        //
+        //   (func (export "bar") (param $recv externref) (param $other ...)
+        //     (do-something-with $recv)
+        //   )
+        //
+        // we create wrappers here that behave as if they were created by this
+        // JS snippet:
+        //
+        //   function MakeMethod(wasm_instance, name) {
+        //     let wasm_func = wasm_instance.exports[name];
+        //     return function(...args) {
+        //       return wasm_func(this, ...args);
+        //     }
+        //   }
+        //   Foo.prototype.bar = MakeMethod(..., "bar");
+        //
+        // So that when called like this:
+        //
+        //   let foo = new Foo();
+        //   foo.bar("other");
+        //
+        // the Wasm function receives {foo} as $recv and "other" as $other.
     }
 
     #[inline]
@@ -933,7 +1219,19 @@ impl WasmBuiltinsAssembler {
 }
 
 impl Generate {
+    /// Wasm uses private symbols (e.g. wasm_exception_tag_symbol) to stamp certain
+    /// objects. This builtin checks for presence of such symbols; it is a
+    /// specialization of "GetOwnProperty" behavior: if the object is not a plain
+    /// JS object or the property is not an own data property, return undefined.
+    /// To allow compilers to assume no side effects from this builtin, it's
+    /// particularly important to not invoke any getters.
     pub unsafe fn WasmGetOwnProperty(state: *mut CodeAssemblerState) {
+        // Wasm uses private symbols (e.g. wasm_exception_tag_symbol) to stamp certain
+        // objects. This builtin checks for presence of such symbols; it is a
+        // specialization of "GetOwnProperty" behavior: if the object is not a plain
+        // JS object or the property is not an own data property, return undefined.
+        // To allow compilers to assume no side effects from this builtin, it's
+        // particularly important to not invoke any getters.
         rt::local!(assembler, WasmGetOwnPropertyAssembler);
         WasmGetOwnPropertyAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1166,6 +1464,12 @@ impl WasmGetOwnPropertyAssembler {
         index: WasmGetOwnPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // Wasm uses private symbols (e.g. wasm_exception_tag_symbol) to stamp certain
+        // objects. This builtin checks for presence of such symbols; it is a
+        // specialization of "GetOwnProperty" behavior: if the object is not a plain
+        // JS object or the property is not an own data property, return undefined.
+        // To allow compilers to assume no side effects from this builtin, it's
+        // particularly important to not invoke any getters.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1175,12 +1479,24 @@ impl WasmGetOwnPropertyAssembler {
         index: WasmGetOwnPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Symbol> {
+        // Wasm uses private symbols (e.g. wasm_exception_tag_symbol) to stamp certain
+        // objects. This builtin checks for presence of such symbols; it is a
+        // specialization of "GetOwnProperty" behavior: if the object is not a plain
+        // JS object or the property is not an own data property, return undefined.
+        // To allow compilers to assume no side effects from this builtin, it's
+        // particularly important to not invoke any getters.
         CodeAssembler::Parameter_Symbol(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         WasmBuiltinsAssembler::ctor(this as *mut WasmBuiltinsAssembler, state);
+        // Wasm uses private symbols (e.g. wasm_exception_tag_symbol) to stamp certain
+        // objects. This builtin checks for presence of such symbols; it is a
+        // specialization of "GetOwnProperty" behavior: if the object is not a plain
+        // JS object or the property is not an own data property, return undefined.
+        // To allow compilers to assume no side effects from this builtin, it's
+        // particularly important to not invoke any getters.
     }
 
     #[inline]

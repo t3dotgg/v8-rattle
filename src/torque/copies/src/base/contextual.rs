@@ -33,11 +33,11 @@ use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::VisitResult;
 use crate::src::torque::utils::TorqueMessages;
 
-// A {Scope} contains a new object of type {VarType} and gives
-// ContextualVariable::Get() access to it. Upon destruction, the contextual
-// variable is restored to the state before the {Scope} was created. Scopes
-// have to follow a stack discipline:  A {Scope} has to be destructed before
-// any older scope is destructed.
+/// A {Scope} contains a new object of type {VarType} and gives
+/// ContextualVariable::Get() access to it. Upon destruction, the contextual
+/// variable is restored to the state before the {Scope} was created. Scopes
+/// have to follow a stack discipline:  A {Scope} has to be destructed before
+/// any older scope is destructed.
 impl rt::Destroy for ContextualVariable_Scope<BuildFlags, BuildFlags> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ContextualVariable_Scope<BuildFlags, BuildFlags>) {
@@ -204,6 +204,7 @@ impl ContextualVariable_Scope<BuildFlags, BuildFlags> {
 
     #[inline]
     pub unsafe fn base_dtor_be4e1(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<BuildFlags, BuildFlags>::base_Top_01ed8() = (*this).previous_;
         BuildFlags::dtor(&raw mut (*this).value_);
     }
@@ -221,6 +222,7 @@ impl ContextualVariable_Scope<CurrentAst, Ast> {
 
     #[inline]
     pub unsafe fn base_dtor_e9b86(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<CurrentAst, Ast>::base_Top_43c9d() = (*this).previous_;
         Ast::dtor(&raw mut (*this).value_);
     }
@@ -237,6 +239,7 @@ impl ContextualVariable_Scope<CurrentCompilerOptions, TorqueCompilerOptions> {
 
     #[inline]
     pub unsafe fn base_dtor_470df(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<CurrentCompilerOptions, TorqueCompilerOptions>::base_Top_89b8a() = (*this).previous_;
         TorqueCompilerOptions::dtor(&raw mut (*this).value_);
     }
@@ -252,6 +255,7 @@ impl ContextualVariable_Scope<CurrentScope, *mut Scope> {
 
     #[inline]
     pub unsafe fn base_dtor_1110e(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<CurrentScope, *mut Scope>::base_Top_b924e() = (*this).previous_;
     }
 }
@@ -266,6 +270,7 @@ impl ContextualVariable_Scope<CurrentSourcePosition, SourcePosition> {
 
     #[inline]
     pub unsafe fn base_dtor_d8e2d(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Top_72479() = (*this).previous_;
     }
 }
@@ -281,6 +286,7 @@ impl ContextualVariable_Scope<DiagnosticsFiles, vector_SourceId> {
 
     #[inline]
     pub unsafe fn base_dtor_dedef(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<DiagnosticsFiles, vector_SourceId>::base_Top_f9e22() = (*this).previous_;
         vector_SourceId::__Cr_dtor_29b11(&raw mut (*this).value_);
     }
@@ -303,6 +309,7 @@ impl ContextualVariable_Scope<GlobalContext, GlobalContext> {
 
     #[inline]
     pub unsafe fn base_dtor_9fa0d(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<GlobalContext, GlobalContext>::base_Top_5069e() = (*this).previous_;
         GlobalContext::dtor(&raw mut (*this).value_);
     }
@@ -319,6 +326,7 @@ impl ContextualVariable_Scope<ImplementationVisitor_CurrentCallable, *mut Callab
 
     #[inline]
     pub unsafe fn base_dtor_07df6(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<ImplementationVisitor_CurrentCallable, *mut Callable>::base_Top_9d480() =
             (*this).previous_;
     }
@@ -337,6 +345,7 @@ impl ContextualVariable_Scope<ImplementationVisitor_CurrentFileStreams, *mut Glo
 
     #[inline]
     pub unsafe fn base_dtor_2b59f(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<ImplementationVisitor_CurrentFileStreams, *mut GlobalContext_PerFileStreams>::base_Top_2d94b() = (*this).previous_;
     }
 }
@@ -352,6 +361,7 @@ impl ContextualVariable_6175_Scope {
 
     #[inline]
     pub unsafe fn base_dtor_08255(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable_6175::base_Top_a96da() = (*this).previous_;
         __Cr_optional_695cf::<VisitResult, __optional_move_base_VisitResult_0>::__Cr_dtor_61dea(
             &raw mut (*this).value_,
@@ -370,6 +380,7 @@ impl ContextualVariable_b6f4_Scope {
 
     #[inline]
     pub unsafe fn base_dtor_9aa7f(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable_b6f4::base_Top_5ea30() = (*this).previous_;
         BindingsManager::<LocalLabel>::dtor(&raw mut (*this).value_);
     }
@@ -386,6 +397,7 @@ impl ContextualVariable_6d75_Scope {
 
     #[inline]
     pub unsafe fn base_dtor_5ce55(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable_6d75::base_Top_39e3d() = (*this).previous_;
         BindingsManager::<LocalValue>::dtor(&raw mut (*this).value_);
     }
@@ -403,6 +415,7 @@ impl ContextualVariable_Scope<KytheData, KytheData> {
 
     #[inline]
     pub unsafe fn base_dtor_fdf23(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<KytheData, KytheData>::base_Top_578f9() = (*this).previous_;
         KytheData::dtor(&raw mut (*this).value_);
     }
@@ -420,6 +433,7 @@ impl ContextualVariable_Scope<LanguageServerData, LanguageServerData> {
 
     #[inline]
     pub unsafe fn base_dtor_d45c8(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<LanguageServerData, LanguageServerData>::base_Top_aeede() = (*this).previous_;
         LanguageServerData::dtor(&raw mut (*this).value_);
     }
@@ -436,6 +450,7 @@ impl ContextualVariable_Scope<Logger, Logger> {
 
     #[inline]
     pub unsafe fn base_dtor_bb9cf(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<Logger, Logger>::base_Top_a4b67() = (*this).previous_;
         Logger::dtor(&raw mut (*this).value_);
     }
@@ -453,6 +468,7 @@ impl ContextualVariable_Scope<RustBorder, RustBorder> {
 
     #[inline]
     pub unsafe fn base_dtor_88400(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<RustBorder, RustBorder>::base_Top_e9651() = (*this).previous_;
         RustBorder::dtor(&raw mut (*this).value_);
     }
@@ -497,6 +513,7 @@ impl ContextualVariable_Scope<SourceFileMap, SourceFileMap> {
 
     #[inline]
     pub unsafe fn base_dtor_c490f(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<SourceFileMap, SourceFileMap>::base_Top_702bd() = (*this).previous_;
         SourceFileMap::dtor(&raw mut (*this).value_);
     }
@@ -512,6 +529,7 @@ impl ContextualVariable_Scope<TargetArchitecture, TargetArchitecture> {
 
     #[inline]
     pub unsafe fn base_dtor_38681(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<TargetArchitecture, TargetArchitecture>::base_Top_02618() = (*this).previous_;
     }
 }
@@ -527,6 +545,7 @@ impl ContextualVariable_Scope<TorqueFileList, vector_string> {
 
     #[inline]
     pub unsafe fn base_dtor_7abf2(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<TorqueFileList, vector_string>::base_Top_64cf7() = (*this).previous_;
         vector_string::__Cr_dtor_81355(&raw mut (*this).value_);
     }
@@ -543,6 +562,7 @@ impl ContextualVariable_Scope<TorqueMessages, vector_TorqueMessage> {
 
     #[inline]
     pub unsafe fn base_dtor_24e14(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<TorqueMessages, vector_TorqueMessage>::base_Top_4ebf5() = (*this).previous_;
         vector_TorqueMessage::__Cr_dtor_1d9fc(&raw mut (*this).value_);
     }
@@ -559,6 +579,7 @@ impl ContextualVariable_Scope<TypeOracle, TypeOracle> {
 
     #[inline]
     pub unsafe fn base_dtor_a65ff(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<TypeOracle, TypeOracle>::base_Top_c3e2d() = (*this).previous_;
         TypeOracle::dtor(&raw mut (*this).value_);
     }
@@ -567,6 +588,7 @@ impl ContextualVariable_Scope<TypeOracle, TypeOracle> {
 impl ContextualVariable_Scope<CurrentSourceFile, SourceId> {
     #[inline]
     pub unsafe fn base_dtor_3d5aa(this: *mut Self) {
+        // Ensure stack discipline.
         *ContextualVariable::<CurrentSourceFile, SourceId>::base_Top_b37e2() = (*this).previous_;
     }
 }

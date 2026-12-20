@@ -23,6 +23,8 @@ use crate::src::snapshot::deserializer::StringTableInsertionKey;
 use crate::src::utils::allocation::{AlignedAllocWithRetry, AlignedFree};
 
 impl OffHeapHashTableBase_OffHeapStringHashSet {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn ctor(this: *mut Self, capacity: i32) {
         (*this).number_of_elements_ = 0;
         (*this).number_of_deleted_elements_ = 0;
@@ -82,7 +84,6 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         }
     }
 
-    // static
     #[inline]
     pub unsafe fn HasSufficientCapacityToAdd_i32(
         capacity: i32,
@@ -103,7 +104,6 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         false
     }
 
-    // static
     #[inline]
     pub unsafe fn ComputeCapacity(at_least_space_for: i32) -> i32 {
         // Add 50% slack to make slot collisions sufficiently unlikely.
@@ -113,9 +113,9 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         capacity.max(StringTable_OffHeapStringHashSet::kMinCapacity)
     }
 
-    // static
     #[inline]
     pub unsafe fn ComputeCapacityWithShrink(current_capacity: i32, at_least_space_for: i32) -> i32 {
+        // Only shrink if the table is very empty to avoid performance penalty.
         if at_least_space_for > current_capacity / StringTable_OffHeapStringHashSet::kMaxEmptyFactor {
             return current_capacity;
         }
@@ -462,6 +462,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
 
     #[inline]
     pub unsafe fn FindInsertionEntry(this: *const Self, cage_base: PtrComprCageBase, hash: u32) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut count: u32 = 1;
         let mut entry = Self::FirstProbe(hash, (*this).capacity_ as u32);
@@ -484,6 +485,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut InternalizedStringKey,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -528,6 +530,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut SeqSubStringKey<SeqOneByteString>,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -572,6 +575,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut SeqSubStringKey<SeqTwoByteString>,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -616,6 +620,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut SequentialStringKey<u8>,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -660,6 +665,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut SequentialStringKey<u16>,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -704,6 +710,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut StringTableInsertionKey,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -748,6 +755,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut SequentialStringKey<u8>,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -792,6 +800,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut SequentialStringKey<u16>,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -836,6 +845,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         key: *mut StringTableInsertionKey,
         hash: u32,
     ) -> InternalIndex {
+        // The derived class must guarantee the hash table is never full.
         let derived_this = this as *const StringTable_OffHeapStringHashSet;
         let mut insertion_entry = InternalIndex::NotFound();
         let mut count: u32 = 1;
@@ -873,6 +883,9 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         }
     }
 
+    /// Returns memory to hold a Derived, which may be inline inside Container. The
+    /// offset of the elements_ field relative to Container must be passed for
+    /// static layout checks.
     #[inline]
     pub unsafe fn Allocate_Data_20(capacity: i32) -> *mut rt::c_void {
         // Make sure that the elements_ array is at the end of Container, with no
@@ -885,7 +898,6 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         )
     }
 
-    // static
     #[inline]
     pub unsafe fn Free(table: *mut rt::c_void) { AlignedFree(table); }
 
@@ -979,7 +991,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     #[inline]
     pub unsafe fn GetSizeExcludingHeader_const(self) -> usize { Self::GetSizeExcludingHeader(self.capacity_) }
 
-    // Returns probe entry.
+    /// Returns probe entry.
     #[inline]
     pub unsafe fn FirstProbe(hash: u32, size: u32) -> InternalIndex {
         InternalIndex::new((hash & size.wrapping_sub(1)) as usize)
@@ -1011,51 +1023,53 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
     }
 }
 
-// A base class for building off-heap hash tables (e.g. the string table) that
-// stores tagged values.
-//
-// It is a variable sized structure, with a "header" followed directly in memory
-// by the elements themselves. These are accessed as offsets from the elements_
-// field, which itself provides storage for the first element.
-//
-// The elements themselves are stored as an open-addressed hash table, with
-// quadratic probing and Smi 0 and Smi 1 as the empty and deleted sentinels,
-// respectively.
-//
-// It is a CRTP class whose derived class must provide the following
-// definitions:
-//
-//  // The number of elements per table entry.
-//  static constexpr int kEntrySize;
-//
-//  // The factor by which to decide if the table ought to shrink.
-//  static constexpr int kMaxEmptyFactor;
-//
-//  // The minimum number of elements for new tables.
-//  static constexpr int kMinCapacity;
-//
-//  // Computes the hash of a key {obj}.
-//  static uint32_t Hash(Tagged<Object> obj);
-//
-//  // Returns whether the lookup key {key} matches the key element {obj}.
-//  template <typename IsolateT, typename Key>
-//  static bool KeyIsMatch(IsolateT* isolate, Key key, Tagged<Object> obj);
-//
-//  // Load the key object at entry {index}, decompressing it if needed.
-//  Tagged<Object> GetKey(PtrComprCageBase, InternalIndex index);
-//
-//  // Store the key object at the entry {index}.
-//  void SetKey(InternalIndex index, Tagged<Object> key);
-//
-//  // Store an entire entry at {index}. The arity of this function must be
-//  // kEntrySize + 1.
-//  void Set(InternalIndex index, Tagged<Object>...);
-//
-//  // Copy an entry in this table at {from_index} into the entry in {to} at
-//  // {to_index}, exclusive of the key.
-//  void CopyEntryExcludingKeyInto(PtrComprCageBase, InternalIndex from_index,
-//                                 Derived* to, InternalIndex to_index);
-//
+// Has to be the last include (doesn't have include guards):
+
+/// A base class for building off-heap hash tables (e.g. the string table) that
+/// stores tagged values.
+///
+/// It is a variable sized structure, with a "header" followed directly in memory
+/// by the elements themselves. These are accessed as offsets from the elements_
+/// field, which itself provides storage for the first element.
+///
+/// The elements themselves are stored as an open-addressed hash table, with
+/// quadratic probing and Smi 0 and Smi 1 as the empty and deleted sentinels,
+/// respectively.
+///
+/// It is a CRTP class whose derived class must provide the following
+/// definitions:
+///
+///  // The number of elements per table entry.
+///  static constexpr int kEntrySize;
+///
+///  // The factor by which to decide if the table ought to shrink.
+///  static constexpr int kMaxEmptyFactor;
+///
+///  // The minimum number of elements for new tables.
+///  static constexpr int kMinCapacity;
+///
+///  // Computes the hash of a key {obj}.
+///  static uint32_t Hash(Tagged<Object> obj);
+///
+///  // Returns whether the lookup key {key} matches the key element {obj}.
+///  template <typename IsolateT, typename Key>
+///  static bool KeyIsMatch(IsolateT* isolate, Key key, Tagged<Object> obj);
+///
+///  // Load the key object at entry {index}, decompressing it if needed.
+///  Tagged<Object> GetKey(PtrComprCageBase, InternalIndex index);
+///
+///  // Store the key object at the entry {index}.
+///  void SetKey(InternalIndex index, Tagged<Object> key);
+///
+///  // Store an entire entry at {index}. The arity of this function must be
+///  // kEntrySize + 1.
+///  void Set(InternalIndex index, Tagged<Object>...);
+///
+///  // Copy an entry in this table at {from_index} into the entry in {to} at
+///  // {to_index}, exclusive of the key.
+///  void CopyEntryExcludingKeyInto(PtrComprCageBase, InternalIndex from_index,
+///                                 Derived* to, InternalIndex to_index);
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffHeapHashTableBase_OffHeapStringHashSet {

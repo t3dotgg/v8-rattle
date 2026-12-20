@@ -111,13 +111,13 @@ impl AlphaNum {
         Self { piece_: ExtractStringification_Duration(sink, v), digits_: rt::room!([i8; 32]) }
     }
 
-    // This overload matches scoped enums.  We must explicitly cast to the
-    // underlying type, but use integral promotion for the same reason as above.
+    /// This overload matches scoped enums.  We must explicitly cast to the
+    /// underlying type, but use integral promotion for the same reason as above.
     #[inline]
     pub unsafe fn ctor_TimeBudgetType(this: *mut Self, e: TimeBudgetType) { Self::ctor(this, e); }
 }
 
-// Support 5 or more arguments
+/// Support 5 or more arguments
 #[inline]
 pub unsafe fn StrCat(
     ret: *mut string,
@@ -170,7 +170,7 @@ pub unsafe fn StrCat_string(
     );
 }
 
-// Support 5 or more arguments
+/// Support 5 or more arguments
 #[inline]
 pub unsafe fn StrAppend_i8_array(
     dest: *mut string,

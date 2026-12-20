@@ -19,7 +19,9 @@ impl array_TNode_Object_4 {
         Self {
             __elems_: {
                 let mut v_1 = rt::room!([TNode<Object>; 4]);
-                rt::construct_array(&raw mut v_1 as *mut TNode<Object>, 4usize, |e_2| *e_2 = TNode::<Object>::new());
+                rt::construct_array(&raw mut v_1 as *mut TNode<Object>, rt::len(&raw const v_1), |e_2| {
+                    *e_2 = TNode::<Object>::new()
+                });
                 v_1
             },
         }

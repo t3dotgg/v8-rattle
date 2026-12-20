@@ -8,11 +8,15 @@ use crate::include::libplatform::v8_tracing::{TraceObject, TraceObject_ArgValue,
 use crate::lib::__memory::unique_ptr::unique_ptr_ConvertableToTraceFormat;
 use crate::src::base::platform::platform::OS;
 
+/// We perform checks for nullptr strings since it is possible that a string arg
+/// value is nullptr.
 #[inline(always)]
 pub unsafe fn GetAllocLength(str_: *const i8) -> usize {
     if !str_.is_null() { rt::strlen(str_).wrapping_add(1) } else { 0 }
 }
 
+/// Copies |*member| into |*buffer|, sets |*member| to point to this new
+/// location, and then advances |*buffer| by the amount written.
 #[inline(always)]
 pub unsafe fn CopyTraceObjectParameter(buffer: *mut *mut i8, member: *mut *const i8) {
     if (*member).is_null() {
@@ -134,7 +138,10 @@ impl TraceObject {
         if !(*this).parameter_copy_storage_.is_null() {
             rt::operator_delete((*this).parameter_copy_storage_ as *mut rt::c_void);
         }
-        rt::destroy_array(&raw mut (*this).arg_convertables_ as *mut unique_ptr_ConvertableToTraceFormat, 2usize);
+        rt::destroy_array(
+            &raw mut (*this).arg_convertables_ as *mut unique_ptr_ConvertableToTraceFormat,
+            rt::len(&raw const (*this).arg_convertables_),
+        );
     }
 
     pub unsafe fn UpdateDuration(this: *mut Self, timestamp: isize, cpu_timestamp: isize) {

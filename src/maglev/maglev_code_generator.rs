@@ -612,47 +612,51 @@ pub type NeedsDecompression = u32;
 pub const kDoesNotNeedDecompression: NeedsDecompression = 0;
 pub const kNeedsDecompression: NeedsDecompression = 1;
 
-// The ParallelMoveResolver is used to resolve multiple moves between registers
-// and stack slots that are intended to happen, semantically, in parallel. It
-// finds chains of moves that would clobber each other, and emits them in a non
-// clobbering order; it also detects cycles of moves and breaks them by moving
-// to a temporary.
-//
-// For example, given the moves:
-//
-//     r1 -> r2
-//     r2 -> r3
-//     r3 -> r4
-//     r4 -> r1
-//     r4 -> r5
-//
-// These can be represented as a move graph
-//
-//     r2 → r3
-//     ↑     ↓
-//     r1 ← r4 → r5
-//
-// and safely emitted (breaking the cycle with a temporary) as
-//
-//     r1 -> tmp
-//     r4 -> r1
-//     r4 -> r5
-//     r3 -> r4
-//     r2 -> r3
-//    tmp -> r2
-//
-// It additionally keeps track of materialising moves, which don't have a stack
-// slot but rather materialise a value from, e.g., a constant. These can safely
-// be emitted at the end, once all the parallel moves are done.
+/// The ParallelMoveResolver is used to resolve multiple moves between registers
+/// and stack slots that are intended to happen, semantically, in parallel. It
+/// finds chains of moves that would clobber each other, and emits them in a non
+/// clobbering order; it also detects cycles of moves and breaks them by moving
+/// to a temporary.
+///
+/// For example, given the moves:
+///
+///     r1 -> r2
+///     r2 -> r3
+///     r3 -> r4
+///     r4 -> r1
+///     r4 -> r5
+///
+/// These can be represented as a move graph
+///
+///     r2 → r3
+///     ↑     ↓
+///     r1 ← r4 → r5
+///
+/// and safely emitted (breaking the cycle with a temporary) as
+///
+///     r1 -> tmp
+///     r4 -> r1
+///     r4 -> r5
+///     r3 -> r4
+///     r2 -> r3
+///    tmp -> r2
+///
+/// It additionally keeps track of materialising moves, which don't have a stack
+/// slot but rather materialise a value from, e.g., a constant. These can safely
+/// be emitted at the end, once all the parallel moves are done.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMoveResolver<RegisterT, const DecompressIfNeeded: bool, T> {
     pub masm_: *mut MaglevAssembler,
     pub scratch_: RegisterT,
-    // moves_from_register_[source] = target.
+    // Keep moves to/from registers and stack slots separate -- there are a fixed
+    // number of registers but an infinite number of stack slots, so the register
+    // moves can be kept in a fixed size array while the stack slot moves need a
+    // map.
+    /// moves_from_register_[source] = target.
     pub moves_from_register_: __Cr_array_b7f31<T, 16>,
-    // TODO(victorgomes): Use MaglevAssembler::StackSlot instead of int32_t.
-    // moves_from_stack_slot_[source] = target.
+    /// TODO(victorgomes): Use MaglevAssembler::StackSlot instead of int32_t.
+    /// moves_from_stack_slot_[source] = target.
     pub moves_from_stack_slot_: flat_hash_map<
         i32,
         T,
@@ -661,9 +665,9 @@ pub struct ParallelMoveResolver<RegisterT, const DecompressIfNeeded: bool, T> {
         allocator<pair<i32, T>>,
         container_internal_raw_hash_map_b3e01<FlatHashMapPolicy<i32, T>>,
     >,
-    // materializing_register_moves[target] = node.
+    /// materializing_register_moves[target] = node.
     pub materializing_register_moves_: __Cr_array_b7f31<*mut ValueNode, 16>,
-    // materializing_stack_slot_moves = {(node,target), ... }.
+    /// materializing_stack_slot_moves = {(node,target), ... }.
     pub materializing_stack_slot_moves_: vector_pair_i32_ValueNode_ptr,
     pub scratch_has_cycle_start_: bool,
 }
@@ -692,7 +696,7 @@ impl ParallelMoveResolver_Register_0 {
         (*this).scratch_ = RegisterBase::<Register>::internal_no_reg_c6fc0();
         rt::construct_array(
             &raw mut (*this).moves_from_register_.__elems_ as *mut ParallelMoveResolver_GapMoveTargets<Register>,
-            16usize,
+            rt::len(&raw const (*this).moves_from_register_.__elems_),
             |e_1| ParallelMoveResolver_GapMoveTargets::<Register>::ctor(e_1),
         );
         (*this).moves_from_stack_slot_ = flat_hash_map_i32_c486::absl_new_62f29();
@@ -799,6 +803,9 @@ impl ParallelMoveResolver_Register_0 {
         ) {
             let source_reg = ToRegisterT_Register(&raw const source);
             if target_reg.base.op_eq(source_reg.base) {
+                // We should never have a register aliasing case that needs
+                // decompression, since this path is only used by exception phis and
+                // they have no reg->reg moves.
                 return;
             }
             __Cr_array_GapMoveTargets_16_61236::op_index(
@@ -849,7 +856,7 @@ impl ParallelMoveResolver_Register_0 {
             }
             container_internal_raw_hash_map_b3e01::<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d>::op_index_i32_6f32(&raw mut (*this).moves_from_stack_slot_.base, &raw const source_slot)
         } else {
-            vector_pair_i32_ValueNode_ptr::__Cr_emplace_back_T_T_1088_e37cb(
+            vector_pair_i32_ValueNode_ptr::__Cr_emplace_back_T_T_1091_e37cb(
                 &raw mut (*this).materializing_stack_slot_moves_,
                 target_slot,
                 node,
@@ -859,8 +866,8 @@ impl ParallelMoveResolver_Register_0 {
         SmallVector_i32_1::push_back(&raw mut (*targets).stack_slots, target_slot);
     }
 
-    // Finds and clears the targets for a given source. In terms of move graph,
-    // this returns and removes all outgoing edges from the source.
+    /// Finds and clears the targets for a given source. In terms of move graph,
+    /// this returns and removes all outgoing edges from the source.
     #[inline]
     pub unsafe fn local_PopTargets_Register_299ff(
         ret: *mut ParallelMoveResolver_GapMoveTargets<Register>,
@@ -883,10 +890,10 @@ impl ParallelMoveResolver_Register_0 {
         }
     }
 
-    // Emit a single move chain starting at the given source (either a register or
-    // a stack slot). This is a destructive operation on the move graph, and
-    // removes the emitted edges from the graph. Subsequent calls with the same
-    // source should emit no code.
+    /// Emit a single move chain starting at the given source (either a register or
+    /// a stack slot). This is a destructive operation on the move graph, and
+    /// removes the emitted edges from the graph. Subsequent calls with the same
+    /// source should emit no code.
     #[inline]
     pub unsafe fn local_StartEmitMoveChain_i32_i32_371_e8855(this: *mut Self, source: i32) {
         let mut targets = rt::room!(ParallelMoveResolver_GapMoveTargets<Register>);
@@ -1143,9 +1150,9 @@ impl ParallelMoveResolver_Register_0 {
         has_cycle
     }
 
-    // Calls RecursivelyEmitMoveChain for each target of a source. This is used to
-    // share target visiting code between StartEmitMoveChain and
-    // ContinueEmitMoveChain.
+    /// Calls RecursivelyEmitMoveChain for each target of a source. This is used to
+    /// share target visiting code between StartEmitMoveChain and
+    /// ContinueEmitMoveChain.
     #[inline]
     pub unsafe fn local_RecursivelyEmitMoveChainTargets_i32_i32_GapMoveTargets_ref_433_59dc4(
         this: *mut Self,
@@ -1239,6 +1246,7 @@ impl ParallelMoveResolver_Register_0 {
             }
             (*this).scratch_
         };
+        // Now emit moves from that cached register instead of from the stack slot.
         MaglevAssembler::Move_Register_StackSlot(
             Self::masm(this),
             register_with_slot_value,
@@ -1276,7 +1284,7 @@ impl ParallelMoveResolver_Register_1 {
         (*this).scratch_ = RegisterBase::<Register>::internal_no_reg_c6fc0();
         rt::construct_array(
             &raw mut (*this).moves_from_register_.__elems_ as *mut ParallelMoveResolver_Register_1_GapMoveTargets,
-            16usize,
+            rt::len(&raw const (*this).moves_from_register_.__elems_),
             |e_1| ParallelMoveResolver_Register_1_GapMoveTargets::ctor(e_1),
         );
         (*this).moves_from_stack_slot_ = flat_hash_map_i32_cb71::absl_new_62f29();
@@ -1377,6 +1385,9 @@ impl ParallelMoveResolver_Register_1 {
             if InstructionOperand::IsAnyRegister(&raw const source) {
                 let source_reg = ToRegisterT_Register(&raw const source);
                 if target_reg.base.op_eq(source_reg.base) {
+                    // We should never have a register aliasing case that needs
+                    // decompression, since this path is only used by exception phis and
+                    // they have no reg->reg moves.
                     return;
                 }
                 __Cr_array_b7f31::<ParallelMoveResolver_Register_1_GapMoveTargets, 16>::op_index(
@@ -1444,7 +1455,7 @@ impl ParallelMoveResolver_Register_1 {
                 if needs_decompression == kNeedsDecompression {
                     ValueNode::SetTaggedResultNeedsDecompress(node);
                 }
-                vector_pair_i32_ValueNode_ptr::__Cr_emplace_back_T_T_1088_e37cb(
+                vector_pair_i32_ValueNode_ptr::__Cr_emplace_back_T_T_1091_e37cb(
                     &raw mut (*this).materializing_stack_slot_moves_,
                     target_slot,
                     node,
@@ -1856,6 +1867,7 @@ impl ParallelMoveResolver_Register_1 {
             }
             (*this).scratch_
         };
+        // Now emit moves from that cached register instead of from the stack slot.
         MaglevAssembler::Move_Register_StackSlot(
             Self::masm(this),
             register_with_slot_value,
@@ -1904,7 +1916,7 @@ impl ParallelMoveResolver_XMMRegister_0 {
         (*this).scratch_ = RegisterBase::<XMMRegister>::internal_no_reg_b50a2();
         rt::construct_array(
             &raw mut (*this).moves_from_register_.__elems_ as *mut ParallelMoveResolver_GapMoveTargets<XMMRegister>,
-            16usize,
+            rt::len(&raw const (*this).moves_from_register_.__elems_),
             |e_1| ParallelMoveResolver_GapMoveTargets::<XMMRegister>::ctor(e_1),
         );
         (*this).moves_from_stack_slot_ = flat_hash_map_i32_5357::absl_new_62f29();
@@ -2011,6 +2023,9 @@ impl ParallelMoveResolver_XMMRegister_0 {
         ) {
             let source_reg = ToRegisterT_XMMRegister(&raw const source);
             if target_reg.base.op_eq(source_reg.base) {
+                // We should never have a register aliasing case that needs
+                // decompression, since this path is only used by exception phis and
+                // they have no reg->reg moves.
                 return;
             }
             __Cr_array_GapMoveTargets_16_2e1ba::op_index(
@@ -2061,7 +2076,7 @@ impl ParallelMoveResolver_XMMRegister_0 {
             }
             container_internal_raw_hash_map_b3e01::<container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4>::op_index_i32_e562(&raw mut (*this).moves_from_stack_slot_.base, &raw const source_slot)
         } else {
-            vector_pair_i32_ValueNode_ptr::__Cr_emplace_back_T_T_1088_e37cb(
+            vector_pair_i32_ValueNode_ptr::__Cr_emplace_back_T_T_1091_e37cb(
                 &raw mut (*this).materializing_stack_slot_moves_,
                 target_slot,
                 node,
@@ -2424,6 +2439,7 @@ impl ParallelMoveResolver_XMMRegister_0 {
             }
             (*this).scratch_
         };
+        // Now emit moves from that cached register instead of from the stack slot.
         MaglevAssembler::Move_XMMRegister_StackSlot(
             Self::masm(this),
             register_with_slot_value,
@@ -2467,8 +2483,8 @@ pub static ParallelMoveResolver_kAllocatableRegistersT_: rt::Const<RegListBase<R
 pub static ParallelMoveResolver_XMMRegister_0_kAllocatableRegistersT_: rt::Const<RegListBase<XMMRegister>> =
     rt::Const::new(ParallelMoveResolver_XMMRegister_0::kAllocatableRegistersT);
 
-// For the GapMoveTargets::needs_decompression member when DecompressIfNeeded
-// is false.
+/// For the GapMoveTargets::needs_decompression member when DecompressIfNeeded
+/// is false.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMoveResolver_DummyNeedsDecompression<RegisterT> {
@@ -2477,13 +2493,13 @@ pub struct ParallelMoveResolver_DummyNeedsDecompression<RegisterT> {
 }
 
 impl<RegisterT: Copy> ParallelMoveResolver_DummyNeedsDecompression<RegisterT> {
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new(p1: NeedsDecompression) -> Self { Self { _empty: 0, _of: std::marker::PhantomData } }
 }
 
-// The targets of moves from a source, i.e. the set of outgoing edges for
-// a node in the move graph.
+/// The targets of moves from a source, i.e. the set of outgoing edges for
+/// a node in the move graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMoveResolver_GapMoveTargets<RegisterT> {
@@ -2541,6 +2557,8 @@ impl<RegisterT: Copy> ParallelMoveResolver_GapMoveTargets<RegisterT> {
 pub struct ParallelMoveResolver_Register_1_GapMoveTargets {
     pub stack_slots: SmallVector_i32_1,
     pub registers: RegListBase<Register>,
+    /// We only need this field for DecompressIfNeeded, otherwise use an empty
+    /// dummy value.
     pub needs_decompression: NeedsDecompression,
 }
 
@@ -2685,6 +2703,25 @@ impl ExceptionHandlerTrampolineBuilder {
         }
         let catch_block = ExceptionHandlerInfo::catch_block(handler_info);
         let deopt_info = NodeBase::lazy_deopt_info(node);
+        // The exception handler trampoline resolves moves for exception phis and
+        // then jumps to the actual catch block. There are a few points worth
+        // noting:
+        //
+        // - All source locations are assumed to be stack slots, except the
+        // accumulator which is stored in kReturnRegister0. We don't emit an
+        // explicit move for it, instead it is pushed and popped at the boundaries
+        // of the entire move sequence (necessary due to materialisation).
+        //
+        // - Some values may require materialisation, i.e. heap number construction
+        // through calls to the NewHeapNumber builtin. To avoid potential conflicts
+        // with other moves (which may happen due to stack slot reuse, i.e. a
+        // target location of move A may equal source location of move B), we
+        // materialise and push results to new temporary stack slots before the
+        // main move sequence, and then pop results into their final target
+        // locations afterwards. Note this is only safe because a) materialised
+        // values are tagged and b) the stack walk treats unknown stack slots as
+        // tagged.
+
         let lazy_frame = LazyDeoptInfo::GetFrameForExceptionHandler(deopt_info, handler_info);
         // TODO(v8:7700): Handle inlining.
         rt::local!(direct_moves, ParallelMoveResolver_Register_1);
@@ -2768,6 +2805,11 @@ impl ExceptionHandlerTrampolineBuilder {
                 }
                 let target = Node::result(phi as *mut Node) as *const ValueLocation;
                 if Phi::owner(phi).op_eq(crate::src::interpreter::bytecode_register::Register::virtual_accumulator()) {
+                    // If the accumulator is live, then it is the exception object located
+                    // at kReturnRegister0.  We don't emit a move for it since the value is
+                    // already in the right spot, but we do have to ensure it isn't
+                    // clobbered by calls to the NewHeapNumber builtin during
+                    // materialisation.
                     *save_accumulator = true;
                     break 'next;
                 }
@@ -2778,6 +2820,10 @@ impl ExceptionHandlerTrampolineBuilder {
                 if !vobj.is_null() {
                     source = &raw mut (*VirtualObject::allocation(vobj)).base.base.base.base;
                 }
+                // All registers must have been spilled due to the call.
+                // TODO(jgruber): Which call? Because any throw requires at least a call
+                // to Runtime::kThrowFoo?
+                // The DeoptInfoVisitor should unwrap identity nodes in frame states.
                 match NodeBase::properties(&raw const (*source).base.base).value_representation() {
                     value_representation::kTagged => {
                         ParallelMoveResolver_Register_1::local_RecordMove_ValueNode_ptr_InstructionOperand_AllocatedOpera_46ab7(direct_moves, source, RegallocValueNodeInfo::allocation(ValueNode::regalloc_info(source)), AllocatedOperand::cast_InstructionOperand_ref(ValueLocation::operand_const(target)), if ValueNode::decompresses_tagged_result(phi as *const ValueNode) { kNeedsDecompression } else { kDoesNotNeedDecompression } != 0);
@@ -2810,6 +2856,19 @@ impl ExceptionHandlerTrampolineBuilder {
         if SmallVector_Move_16::empty(moves) {
             return;
         }
+        // It's possible to optimize this further, at the cost of additional
+        // complexity:
+        //
+        // - If the target location is a register, we could theoretically move the
+        // materialised result there immediately, with the additional complication
+        // that following calls to NewHeapNumber may clobber the register.
+        //
+        // - If the target location is a stack slot which is neither a source nor
+        // target slot for any other moves (direct or materialising), we could move
+        // the result there directly instead of pushing and later popping it. This
+        // doesn't seem worth the extra code complexity though, given we are
+        // talking about a presumably infrequent case for exception handlers.
+
         AssemblerBase::RecordComment(
             (*this).masm() as *mut AssemblerBase,
             basic_string_view::<i8, char_traits_i8> {
@@ -2922,6 +2981,7 @@ impl MaglevCodeGeneratingNodeProcessor {
         } else {
             MaglevAssembler::Prologue(Self::masm(this), graph);
         }
+        // Maglev always sets up a frame.
         MacroAssemblerBase::set_has_frame(Self::masm(this) as *mut MacroAssemblerBase, true);
         // "Deferred" computation has to be done before block removal, because
         // block removal doesn't propagate deferredness of removed blocks.
@@ -3233,6 +3293,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -3367,6 +3430,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -3501,6 +3567,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -3635,6 +3704,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -4401,6 +4473,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -4535,6 +4610,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -4669,6 +4747,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -6441,6 +6522,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -6575,6 +6659,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -6705,6 +6792,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -6839,6 +6929,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -6973,6 +7066,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -7107,6 +7203,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -7241,6 +7340,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -7375,6 +7477,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -7509,6 +7614,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -7643,6 +7751,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -7777,6 +7888,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -7911,6 +8025,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -8045,6 +8162,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -8179,6 +8299,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -8313,6 +8436,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -8447,6 +8573,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -8581,6 +8710,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -8715,6 +8847,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -8939,6 +9074,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -9073,6 +9211,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -12179,6 +12320,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -12313,6 +12457,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -12447,6 +12594,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -12581,6 +12731,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -12715,6 +12868,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -12849,6 +13005,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -12983,6 +13142,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -13117,6 +13279,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -13251,6 +13416,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -13385,6 +13553,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -13519,6 +13690,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -13653,6 +13827,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -13787,6 +13964,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -13921,6 +14101,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -14055,6 +14238,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -14189,6 +14375,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -14323,6 +14512,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -14457,6 +14649,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -14591,6 +14786,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -14725,6 +14923,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -14859,6 +15060,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -14993,6 +15197,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -15127,6 +15334,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -15261,6 +15471,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -15395,6 +15608,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -15529,6 +15745,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -15663,6 +15882,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -15889,6 +16111,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -16113,6 +16338,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -16247,6 +16475,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -16381,6 +16612,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -16515,6 +16749,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -16649,6 +16886,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -16783,6 +17023,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -16917,6 +17160,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -17051,6 +17297,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -17185,6 +17434,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -17319,6 +17571,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -17453,6 +17708,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -17587,6 +17845,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -17721,6 +17982,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -17941,6 +18205,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -18165,6 +18432,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -18299,6 +18569,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -18433,6 +18706,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -18653,6 +18929,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -18787,6 +19066,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -18921,6 +19203,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -19055,6 +19340,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -19189,6 +19477,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -19323,6 +19614,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -19457,6 +19751,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -19591,6 +19888,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -19725,6 +20025,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -19859,6 +20162,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -19993,6 +20299,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -20127,6 +20436,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -20261,6 +20573,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -20395,6 +20710,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -20529,6 +20847,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -20663,6 +20984,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -20797,6 +21121,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -20931,6 +21258,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -21065,6 +21395,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -21199,6 +21532,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -21333,6 +21669,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -21467,6 +21806,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -21601,6 +21943,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -21735,6 +22080,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -21869,6 +22217,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -22003,6 +22354,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -22137,6 +22491,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -22271,6 +22628,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -22405,6 +22765,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -22539,6 +22902,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -22939,6 +23305,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -23163,6 +23532,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -23297,6 +23669,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -23431,6 +23806,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -23565,6 +23943,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -23699,6 +24080,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -23833,6 +24217,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -23967,6 +24354,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -24101,6 +24491,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -24235,6 +24628,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -24369,6 +24765,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -24503,6 +24902,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -24637,6 +25039,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -24771,6 +25176,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -24905,6 +25313,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -25039,6 +25450,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -25173,6 +25587,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -25307,6 +25724,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -25441,6 +25861,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -25575,6 +25998,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -25709,6 +26135,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -25843,6 +26272,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -25977,6 +26409,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -26111,6 +26546,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -26245,6 +26683,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -26379,6 +26820,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -26513,6 +26957,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -26647,6 +27094,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -26871,6 +27321,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -27005,6 +27458,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -27139,6 +27595,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -27273,6 +27732,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -27407,6 +27869,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -27541,6 +28006,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -27675,6 +28143,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -27809,6 +28280,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -27943,6 +28417,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -28077,6 +28554,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -28211,6 +28691,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -28345,6 +28828,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -28479,6 +28965,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -28613,6 +29102,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -28747,6 +29239,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -28881,6 +29376,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -29015,6 +29513,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -29149,6 +29650,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -29283,6 +29787,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -29417,6 +29924,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -29551,6 +30061,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -29685,6 +30198,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -29819,6 +30335,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -29953,6 +30472,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -30087,6 +30609,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -30221,6 +30746,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -30355,6 +30883,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -30489,6 +31020,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -30623,6 +31157,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -30757,6 +31294,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -30891,6 +31431,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -31025,6 +31568,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -31159,6 +31705,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -31293,6 +31842,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -31427,6 +31979,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -31561,6 +32116,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -31695,6 +32253,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -31829,6 +32390,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -31963,6 +32527,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -32097,6 +32664,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -32231,6 +32801,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -32545,6 +33118,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -32679,6 +33255,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -32813,6 +33392,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -32947,6 +33529,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -33081,6 +33666,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -33215,6 +33803,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -33349,6 +33940,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -33483,6 +34077,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -33617,6 +34214,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -33751,6 +34351,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -33885,6 +34488,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -34019,6 +34625,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -34153,6 +34762,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -34287,6 +34899,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -34421,6 +35036,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -34555,6 +35173,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -34689,6 +35310,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -34823,6 +35447,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -34957,6 +35584,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -35091,6 +35721,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -35225,6 +35858,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -35359,6 +35995,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -35493,6 +36132,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -35627,6 +36269,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -35761,6 +36406,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -35895,6 +36543,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -36029,6 +36680,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -36253,6 +36907,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -36387,6 +37044,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -36521,6 +37181,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -36655,6 +37318,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -36789,6 +37455,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -36923,6 +37592,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -37057,6 +37729,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -37164,6 +37839,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -37298,6 +37976,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -37612,6 +38293,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -37746,6 +38430,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -38052,6 +38739,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -38186,6 +38876,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -38410,6 +39103,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -38544,6 +39240,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -38678,6 +39377,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -38812,6 +39514,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -38946,6 +39651,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -39080,6 +39788,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -40204,6 +40915,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -40338,6 +41052,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -41372,6 +42089,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -41506,6 +42226,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -41640,6 +42363,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -41774,6 +42500,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -41908,6 +42637,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -42042,6 +42774,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -42176,6 +42911,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -42310,6 +43048,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -42531,6 +43272,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -42665,6 +43409,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -42799,6 +43546,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -42933,6 +43683,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -43067,6 +43820,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -43201,6 +43957,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -43335,6 +44094,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -44005,6 +44767,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -44139,6 +44904,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -44269,6 +45037,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -44403,6 +45174,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -44537,6 +45311,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -44671,6 +45448,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -44895,6 +45675,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -45205,6 +45988,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -45339,6 +46125,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -45473,6 +46262,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -45607,6 +46399,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -45741,6 +46536,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -45875,6 +46673,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -46009,6 +46810,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -46143,6 +46947,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -46277,6 +47084,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -46411,6 +47221,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -46635,6 +47448,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -46769,6 +47585,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -46903,6 +47722,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -47037,6 +47859,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -47171,6 +47996,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -47305,6 +48133,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -47439,6 +48270,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -47573,6 +48407,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -47707,6 +48544,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -47841,6 +48681,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -47975,6 +48818,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -48109,6 +48955,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -48243,6 +49092,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -48377,6 +49229,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -48511,6 +49366,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -48645,6 +49503,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -48779,6 +49640,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -48913,6 +49777,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -49047,6 +49914,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -49181,6 +50051,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -49315,6 +50188,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         ToDoubleRegister_InstructionOperand_ref(&raw const source.base.base),
                     );
                 }
+            } else {
+                // Otherwise, the result source stack slot should be equal to the
+                // spill slot.
             }
         }
         process_result::kContinue
@@ -49661,8 +50537,8 @@ impl MaglevCodeGeneratingNodeProcessor {
         MaglevCodeGenState::graph_labeller(Self::code_gen_state(this))
     }
 
-    // Jump threading: instead of jumping to an empty block A which just
-    // unconditionally jumps to B, redirect the jump to B directly.
+    /// Jump threading: instead of jumping to an empty block A which just
+    /// unconditionally jumps to B, redirect the jump to B directly.
     #[inline]
     pub unsafe fn local_PatchJumps_T_1107_bfff5<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
         let control_node = NodeBase::Cast::<BranchControlNode>(node as *mut NodeBase);
@@ -49714,6 +50590,11 @@ impl MaglevCodeGeneratingNodeProcessor {
     #[inline]
     pub unsafe fn ComputeDeferred(this: *mut Self, graph: *mut Graph) -> i32 {
         let mut deferred_count: i32 = 0;
+        // Propagate deferredness: If a block is deferred, defer all its successors,
+        // except if a successor has another predecessor which is not deferred.
+
+        // In addition, if all successors of a block are deferred, defer it too.
+
         // Work queue is a queue of blocks which are deferred, so we'll need to
         // check whether to defer their successors and predecessors.
         rt::local!(work_queue, SmallZoneVector_BasicBlock_ptr_32);
@@ -49958,6 +50839,7 @@ impl MaglevFrameTranslationBuilder {
                 return;
             }
             deopt_frame_frame_type::kInlinedArgumentsFrame => {
+                // The inlined arguments frame can never be the top frame.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             deopt_frame_frame_type::kConstructInvokeStubFrame => {
@@ -50255,6 +51137,7 @@ impl MaglevFrameTranslationBuilder {
             Self::BuildDeoptFrameSingleValue(this, value, current_input_location, virtual_objects);
         }
         if BuiltinContinuationDeoptFrame::is_javascript(frame) {
+            // Fixed register parameters for JS frames.
             // kJavaScriptCallTargetRegister
             FrameTranslationBuilder::StoreLiteral(
                 (*this).translation_array_builder_,
@@ -50412,6 +51295,8 @@ impl MaglevFrameTranslationBuilder {
         virtual_objects: *const VirtualObjectList,
     ) {
         let opcode = NodeBase::opcode(&raw const (*value).base.base);
+        // Identity nodes must have been unwrapped earlier using
+        // VirtualObject::UnwrapIdentities.
         if IsConstantNode(opcode) {
             if opcode == opcode::kFloat64Constant {
                 FrameTranslationBuilder::StoreDoubleLiteral(
@@ -50613,6 +51498,11 @@ impl MaglevFrameTranslationBuilder {
         input_location: *mut *const InputLocation,
         virtual_objects: *const VirtualObjectList,
     ) {
+        // TODO(leszeks): The input locations array happens to be in the same
+        // order as closure+parameters+context+locals+accumulator are accessed
+        // here. We should make this clearer and guard against this invariant
+        // failing.
+
         // Closure
         Self::BuildDeoptFrameSingleValue(this, closure, input_location, virtual_objects);
         // Parameters
@@ -50913,6 +51803,7 @@ impl MaglevCodeGenerator {
     }
 
     pub unsafe fn RecordInlinedFunctions(this: *mut Self) {
+        // The inlined functions should be the first literals.
         let range_1 = Graph::inlined_functions((*this).graph_);
         for inlined in rt::each(
             ZoneVector::<OptimizedCompilationInfo_InlinedFunctionHolder>::begin(range_1),
@@ -50944,7 +51835,7 @@ impl MaglevCodeGenerator {
             {
                 let mut range_1 = rt::room!(vector_DeferredCodeInfo_ptr);
                 MaglevCodeGenState::TakeDeferredCode(&raw mut range_1, &raw mut (*this).code_gen_state_);
-                let ___range3 = rt::guard(&raw mut range_1);
+                let _range_1 = rt::guard(&raw mut range_1);
                 for deferred_code in rt::values(
                     vector_DeferredCodeInfo_ptr::begin(&raw mut range_1).__i_,
                     vector_DeferredCodeInfo_ptr::end(&raw mut range_1).__i_,
@@ -51132,6 +52023,8 @@ impl MaglevCodeGenerator {
         for node in
             rt::values(vector_NodeBase_ptr::begin_const(range_1).__i_, vector_NodeBase_ptr::end_const(range_1).__i_)
         {
+            // Materializations of Phi inputs in the trampoline could allocate
+            // HeapNumbers.
             ExceptionHandlerTrampolineBuilder::Build(Self::masm(this), node);
         }
     }
@@ -51142,6 +52035,8 @@ impl MaglevCodeGenerator {
         )) {
             return;
         }
+        // This code is never executed; it's just for inserting weak embedded objects
+        // into the code.
         AssemblerBase::RecordComment(
             Self::masm(this) as *mut AssemblerBase,
             basic_string_view::<i8, char_traits_i8> {

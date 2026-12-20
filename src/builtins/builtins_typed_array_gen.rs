@@ -89,7 +89,10 @@ use crate::src::runtime::runtime::Runtime;
 use rt::offset_of;
 
 impl TypedArrayBuiltinsAssembler {
-    // Sets the embedder fields to 0 for a TypedArray which is under construction.
+    // -----------------------------------------------------------------------------
+    // ES6 section 22.2 TypedArray Objects
+
+    /// Sets the embedder fields to 0 for a TypedArray which is under construction.
     pub unsafe fn SetupTypedArrayEmbedderFields(this: *mut Self, holder: TNode<JSTypedArray>) {
         CodeStubAssembler::InitializeJSAPIObjectWithEmbedderSlotsCppHeapWrapperPtr(
             this as *mut CodeStubAssembler,
@@ -108,9 +111,9 @@ impl TypedArrayBuiltinsAssembler {
         }
     }
 
-    // Allocate a new ArrayBuffer and initialize it with empty properties and
-    // elements.
-    // TODO(bmeurer,v8:4153): Rename this and maybe fix up the implementation a bit.
+    /// Allocate a new ArrayBuffer and initialize it with empty properties and
+    /// elements.
+    /// TODO(bmeurer,v8:4153): Rename this and maybe fix up the implementation a bit.
     pub unsafe fn AllocateEmptyOnHeapBuffer(this: *mut Self, context: TNode<Context>) -> TNode<JSArrayBuffer> {
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
         let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
@@ -276,7 +279,9 @@ impl TypedArrayBaseConstructorAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-typedarray-constructors
     pub unsafe fn TypedArrayConstructor(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-typedarray-constructors
         rt::local!(assembler, TypedArrayConstructorAssembler);
         TypedArrayConstructorAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -396,6 +401,7 @@ impl TypedArrayConstructorAssembler {
         index: Builtin_TypedArrayConstructor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-typedarray-constructors
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -405,6 +411,7 @@ impl TypedArrayConstructorAssembler {
         index: Builtin_TypedArrayConstructor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSFunction> {
+        // https://tc39.es/ecma262/#sec-typedarray-constructors
         CodeAssembler::Parameter_JSFunction(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -414,12 +421,14 @@ impl TypedArrayConstructorAssembler {
         index: Builtin_TypedArrayConstructor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-typedarray-constructors
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         TypedArrayBuiltinsAssembler::ctor(this as *mut TypedArrayBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-typedarray-constructors
     }
 
     #[inline]
@@ -427,6 +436,7 @@ impl TypedArrayConstructorAssembler {
         this: *mut Self,
         index: Builtin_TypedArrayConstructor_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-typedarray-constructors
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -435,7 +445,9 @@ impl TypedArrayConstructorAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.bytelength
     pub unsafe fn TypedArrayPrototypeByteLength(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.bytelength
         rt::local!(assembler, TypedArrayPrototypeByteLengthAssembler);
         TypedArrayPrototypeByteLengthAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -563,6 +575,7 @@ impl TypedArrayPrototypeByteLengthAssembler {
         index: Builtin_TypedArrayPrototypeByteLength_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.bytelength
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -572,12 +585,14 @@ impl TypedArrayPrototypeByteLengthAssembler {
         index: Builtin_TypedArrayPrototypeByteLength_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.bytelength
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         TypedArrayBuiltinsAssembler::ctor(this as *mut TypedArrayBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.bytelength
     }
 
     #[inline]
@@ -585,7 +600,9 @@ impl TypedArrayPrototypeByteLengthAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.byteoffset
     pub unsafe fn TypedArrayPrototypeByteOffset(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.byteoffset
         rt::local!(assembler, TypedArrayPrototypeByteOffsetAssembler);
         TypedArrayPrototypeByteOffsetAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -692,6 +709,7 @@ impl TypedArrayPrototypeByteOffsetAssembler {
         index: Builtin_TypedArrayPrototypeByteOffset_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.byteoffset
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -701,12 +719,14 @@ impl TypedArrayPrototypeByteOffsetAssembler {
         index: Builtin_TypedArrayPrototypeByteOffset_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.byteoffset
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         TypedArrayBuiltinsAssembler::ctor(this as *mut TypedArrayBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.byteoffset
     }
 
     #[inline]
@@ -714,7 +734,9 @@ impl TypedArrayPrototypeByteOffsetAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.length
     pub unsafe fn TypedArrayPrototypeLength(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.length
         rt::local!(assembler, TypedArrayPrototypeLengthAssembler);
         TypedArrayPrototypeLengthAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -810,6 +832,7 @@ impl TypedArrayPrototypeLengthAssembler {
         index: Builtin_TypedArrayPrototypeLength_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.length
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -819,12 +842,14 @@ impl TypedArrayPrototypeLengthAssembler {
         index: Builtin_TypedArrayPrototypeLength_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.length
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         TypedArrayBuiltinsAssembler::ctor(this as *mut TypedArrayBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype.length
     }
 
     #[inline]
@@ -832,6 +857,8 @@ impl TypedArrayPrototypeLengthAssembler {
 }
 
 impl TypedArrayBuiltinsAssembler {
+    /// Returns true if kind is either UINT8_ELEMENTS, UINT8_CLAMPED_ELEMENTS,
+    /// RAB_GSAB_UINT8_ELEMENTS, or RAB_GSAB_UINT8_CLAMPED_ELEMENTS.
     pub unsafe fn IsUint8ElementsKind(this: *mut Self, kind: TNode<Int32T>) -> TNode<BoolT> {
         CodeAssembler::Word32Or(
             &raw mut (*this).base.base_CodeAssembler,
@@ -876,6 +903,8 @@ impl TypedArrayBuiltinsAssembler {
         )
     }
 
+    /// Returns true if kind is either BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS,
+    /// RAB_GSAB_BIGINT64_ELEMENTS, or RAB_GSAB_BIGUINT64_ELEMENTS.
     pub unsafe fn IsBigInt64ElementsKind(this: *mut Self, kind: TNode<Int32T>) -> TNode<BoolT> {
         CodeAssembler::Word32Or(
             &raw mut (*this).base.base_CodeAssembler,
@@ -894,6 +923,7 @@ impl TypedArrayBuiltinsAssembler {
         )
     }
 
+    /// Returns the byte size of an element for a TypedArray elements kind.
     pub unsafe fn GetTypedArrayElementSize(this: *mut Self, elements_kind: TNode<Int32T>) -> TNode<IntPtrT> {
         rt::local!(element_size, TypedCodeAssemblerVariable<IntPtrT>);
         TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
@@ -933,6 +963,7 @@ impl TypedArrayBuiltinsAssembler_GetTypedArrayElementSize_Lambda {
 }
 
 impl TypedArrayBuiltinsAssembler {
+    /// Returns information (byte size and map) about a TypedArray's elements.
     pub unsafe fn GetTypedArrayElementsInfo_TNode_JSTypedArray(
         this: *mut Self,
         typed_array: TNode<JSTypedArray>,
@@ -1060,6 +1091,9 @@ impl TypedArrayBuiltinsAssembler_GetDefaultConstructor_Lambda {
 }
 
 impl TypedArrayBuiltinsAssembler {
+    /// Implements `ValidateTypedArray` except the
+    /// `IsTypedArrayOutOfBounds(taRecord)` check. Useful if later code already
+    /// does that validation. https://tc39.es/ecma262/#sec-validatetypedarray
     pub unsafe fn PartiallyValidateTypedArrayMaybeOOB(
         this: *mut Self,
         context: TNode<Context>,
@@ -1124,6 +1158,8 @@ impl TypedArrayBuiltinsAssembler {
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, success);
+        // Does not check for OOB since the clients of this function do that already.
+
         CodeAssembler_CheckedNode_Object_1::to_TNode_JSTypedArray(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             obj,
@@ -1131,6 +1167,8 @@ impl TypedArrayBuiltinsAssembler {
         ))
     }
 
+    /// Implements `ValidateTypedArray` and also returns the length.
+    /// https://tc39.es/ecma262/#sec-validatetypedarray
     pub unsafe fn ValidateTypedArrayAndGetLength(
         this: *mut Self,
         context: TNode<Context>,
@@ -1605,7 +1643,7 @@ impl TypedArrayBuiltinsAssembler {
             if_unknown_type,
             &raw mut elements_kinds as *const i32,
             &raw mut elements_kind_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 24]>(),
+            rt::len(&raw const elements_kinds),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_uint8array);
         __Cr_function_fn_aa4f5::__Cr_call_T_T_T_const_53249(
@@ -1838,6 +1876,8 @@ impl TypedArrayBuiltinsAssembler {
                 )),
             ),
         );
+        // Add JSTypedArray::ExternalPointerCompensationForOnHeapArray() to offset.
+        // See JSTypedArray::InitOnHeapDataPtrAfterDeserialization().
         offset = CodeAssembler::Unsigned(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::IntPtrAdd(
@@ -2230,7 +2270,9 @@ impl TypedArrayBuiltinsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-get-%typedarray%.prototype-@@tostringtag
     pub unsafe fn TypedArrayPrototypeToStringTag(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype-@@tostringtag
         rt::local!(assembler, TypedArrayPrototypeToStringTagAssembler);
         TypedArrayPrototypeToStringTagAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2475,6 +2517,9 @@ impl TypedArrayPrototypeToStringTagAssembler {
             )),
         );
         // clang-format off
+        // The TYPED_ARRAYS macro is invoked twice because while the RAB/GSAB-backed
+        // TAs have distinct ElementsKinds internally, they have the same "class"
+        // name for toString output.
         let mut elements_kind_labels: [*mut CodeAssemblerLabel; 24] = [
             return_uint8array,
             return_int8array,
@@ -2501,6 +2546,9 @@ impl TypedArrayPrototypeToStringTagAssembler {
             return_float64array,
             return_float16array,
         ];
+        // The use of FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND below is not a typo! This
+        // computes an index into elements_kind_labels, and all TypedArray
+        // ElementsKind values are contiguous.
         let mut elements_kinds: [i32; 24] = [
             UINT8_ELEMENTS as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
             INT8_ELEMENTS as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
@@ -2527,6 +2575,10 @@ impl TypedArrayPrototypeToStringTagAssembler {
             RAB_GSAB_FLOAT64_ELEMENTS as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
             RAB_GSAB_FLOAT16_ELEMENTS as i32 - FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
         ];
+        // clang-format on
+
+        // We offset the dispatch by FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, so that
+        // this can be turned into a non-sparse table switch for ideal performance.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_receiverisheapobject);
         let receiver_heap_object =
             CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
@@ -2565,12 +2617,14 @@ impl TypedArrayPrototypeToStringTagAssembler {
         index: Builtin_TypedArrayPrototypeToStringTag_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype-@@tostringtag
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         TypedArrayBuiltinsAssembler::ctor(this as *mut TypedArrayBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-get-%typedarray%.prototype-@@tostringtag
     }
 
     #[inline]

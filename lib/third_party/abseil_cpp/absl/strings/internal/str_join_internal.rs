@@ -33,27 +33,31 @@ use crate::lib::third_party::abseil_cpp::absl::strings::resize_and_overwrite::{
     absl_StringResizeAndOverwrite_string_Lambda_string_ref_usize_Lambda_186_ea53e,
 };
 
+// A type that's used to overload the JoinAlgorithm() function (defined below)
+// for ranges that do not require additional formatting (e.g., a range of
+// strings).
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoFormatter {
     pub _empty: u8,
 }
 
-// A joining algorithm that's optimized for a forward iterator range of
-// string-like objects that do not need any additional formatting. This is to
-// optimize the common case of joining, say, a std::vector<string> or a
-// std::vector<absl::string_view>.
-//
-// This is an overload of the previous JoinAlgorithm() function. Here the
-// Formatter argument is of type NoFormatter. Since NoFormatter is an internal
-// type, this overload is only invoked when strings::Join() is called with a
-// range of string-like objects (e.g., std::string, absl::string_view), and an
-// explicit Formatter argument was NOT specified.
-//
-// The optimization is that the needed space will be reserved in the output
-// string to avoid the need to resize while appending. To do this, the iterator
-// range will be traversed twice: once to calculate the total needed size, and
-// then again to copy the elements and delimiters to the output string.
+/// A joining algorithm that's optimized for a forward iterator range of
+/// string-like objects that do not need any additional formatting. This is to
+/// optimize the common case of joining, say, a std::vector<string> or a
+/// std::vector<absl::string_view>.
+///
+/// This is an overload of the previous JoinAlgorithm() function. Here the
+/// Formatter argument is of type NoFormatter. Since NoFormatter is an internal
+/// type, this overload is only invoked when strings::Join() is called with a
+/// range of string-like objects (e.g., std::string, absl::string_view), and an
+/// explicit Formatter argument was NOT specified.
+///
+/// The optimization is that the needed space will be reserved in the output
+/// string to avoid the need to resize while appending. To do this, the iterator
+/// range will be traversed twice: once to calculate the total needed size, and
+/// then again to copy the elements and delimiters to the output string.
 pub unsafe fn JoinAlgorithm_0c6e(
     ret: *mut string,
     mut start: __wrap_iter<*const string>,
@@ -70,10 +74,7 @@ pub unsafe fn JoinAlgorithm_0c6e(
         // in memory strings to overflow a uint64_t.
         let mut result_size = string::__Cr_size_const_a6eef(start_value);
         let mut it = start;
-        while !{
-            let p_1 = __wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut it) as *const __wrap_iter<*const string>;
-            __Cr_op_eq_T_T_1f82b::<string>(*p_1, end)
-        } {
+        while !__Cr_op_eq_T_T_1f82b::<string>(*__wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut it), end) {
             result_size = result_size.wrapping_add(sep.size());
             result_size = result_size.wrapping_add(string::__Cr_size_const_a6eef(it.op_deref()));
         }
@@ -129,10 +130,7 @@ pub unsafe fn JoinAlgorithm___wrap_iter_string_ptr_void(
         // in memory strings to overflow a uint64_t.
         let mut result_size = string::__Cr_size_const_a6eef(start_value);
         let mut it = start;
-        while !{
-            let p_1 = __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut it) as *const __wrap_iter<*mut string>;
-            __Cr_op_eq_T_T_bc68b::<string>(*p_1, end)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<string>(*__wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut it), end) {
             result_size = result_size.wrapping_add(sep.size());
             result_size = result_size.wrapping_add(string::__Cr_size_const_a6eef(it.op_deref()));
         }

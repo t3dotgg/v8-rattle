@@ -101,6 +101,7 @@ impl MemoryAllocator {
         if !pool.is_null() {
             MemoryPool::ReleaseOnTearDown(pool, (*this).isolate_);
         }
+        // Check that spaces were torn down before MemoryAllocator.
         // TODO(gc) this will be true again when we fix FreeMemory.
         // DCHECK_EQ(0, size_executable_);
         (*this).capacity_ = 0;
@@ -142,6 +143,7 @@ impl MemoryAllocator {
         }
     }
 
+    /// Frees the given memory region.
     pub unsafe fn FreeMemoryRegion(this: *mut Self, page_allocator: *mut PageAllocator, base: usize, size: usize) {
         FreePages(page_allocator, base as *mut rt::c_void, size);
     }
@@ -162,6 +164,8 @@ pub unsafe fn HandleAllocationFailure(heap: *mut Heap, executable: Executability
 }
 
 impl MemoryAllocator {
+    /// Internal raw allocation method that allocates an aligned MemoryChunk and
+    /// sets the right memory permissions.
     pub unsafe fn AllocateAlignedMemory(
         this: *mut Self,
         chunk_size: usize,
@@ -250,7 +254,18 @@ impl MemoryAllocator {
         base
     }
 
+    /// Computes the size of a MemoryChunk from the size of the object_area.
     pub unsafe fn ComputeChunkSize(area_size: usize, space: AllocationSpace) -> usize {
+        //
+        // +----------------------------+<- base aligned at MemoryChunk::kAlignment
+        // |          Header            |
+        // +----------------------------+<- area_start_ (base + area_start_)
+        // |           Area             |
+        // +----------------------------+<- area_end_ (area_start + area_size)
+        // |  Committed but not used    |
+        // +----------------------------+<- base + chunk_size
+        //
+
         RoundUp_usize(
             MemoryChunkLayout::ObjectStartOffsetInMemoryChunk(space).wrapping_add(area_size),
             Self::GetCommitPageSize(),
@@ -344,6 +359,10 @@ impl MemoryAllocator {
         }
     }
 
+    /// Partially release |bytes_to_free| bytes starting at |start_free|. Note that
+    /// internally memory is freed from |start_free| to the end of the reservation.
+    /// Additional memory beyond the page is not accounted though, so
+    /// |bytes_to_free| is computed by the caller.
     pub unsafe fn PartialFreeMemory(
         this: *mut Self,
         chunk: *mut BasePage,
@@ -406,6 +425,8 @@ impl MemoryAllocator {
         }
     }
 
+    /// Performs all necessary bookkeeping to free the memory, but does not free
+    /// it.
     pub unsafe fn UnregisterMutableMemoryChunk(this: *mut Self, page: *mut MutablePage) {
         Self::UnregisterMemoryChunk(this, page as *mut BasePage);
     }
@@ -447,6 +468,9 @@ impl MemoryAllocator {
         }
     }
 
+    /// PreFreeMemory logically frees the object, i.e., it unregisters the
+    /// memory, logs a delete event and adds the chunk to remembered unmapped
+    /// pages.
     pub unsafe fn PreFreeMemory(this: *mut Self, chunk_metadata: *mut MutablePage) {
         if (*v8_flags.p()).log.to_bool() {
             V8FileLogger::DeleteEvent(
@@ -466,6 +490,8 @@ impl MemoryAllocator {
         BasePage::set_is_pre_freed(chunk_metadata as *mut BasePage);
     }
 
+    /// PerformFreeMemory can be called concurrently when PreFree was executed
+    /// before.
     pub unsafe fn PerformFreeMemory(this: *mut Self, chunk_metadata: *mut MutablePage) {
         Self::DeleteMemoryChunk(chunk_metadata);
     }
@@ -653,19 +679,25 @@ impl MemoryAllocator {
         };
         if executable != 0 {
             let _scope = rt::scoped(RwxMemoryWriteScope::new(c"Initialize a new MemoryChunk.".as_ptr()));
-            let p_5 = (*__Cr_optional_695cf::<
-                MemoryAllocator_MemoryChunkAllocationResult,
-                __optional_move_base_MemoryChunkAllocationResult_0,
-            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
-            .chunk as *mut MemoryChunk;
-            MemoryChunk::ctor(p_5, trusted_flags, metadata as *mut BasePage);
+            MemoryChunk::ctor(
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .chunk as *mut MemoryChunk,
+                trusted_flags,
+                metadata as *mut BasePage,
+            );
         } else {
-            let p_6 = (*__Cr_optional_695cf::<
-                MemoryAllocator_MemoryChunkAllocationResult,
-                __optional_move_base_MemoryChunkAllocationResult_0,
-            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
-            .chunk as *mut MemoryChunk;
-            MemoryChunk::ctor(p_6, trusted_flags, metadata as *mut BasePage);
+            MemoryChunk::ctor(
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .chunk as *mut MemoryChunk,
+                trusted_flags,
+                metadata as *mut BasePage,
+            );
         }
         ((**(space as *const *const Space_vtable)).InitializePage)(space, metadata as *mut MutablePage);
         Self::RecordMemoryChunkCreated(this, metadata as *const BasePage);
@@ -739,12 +771,15 @@ impl MemoryAllocator {
             );
             p_1
         };
-        let p_3 = (*__Cr_optional_695cf::<
-            MemoryAllocator_MemoryChunkAllocationResult,
-            __optional_move_base_MemoryChunkAllocationResult_0,
-        >::__Cr_op_arrow_f3827(chunk_info))
-        .chunk as *mut MemoryChunk;
-        MemoryChunk::ctor(p_3, ReadOnlyPage::InitialFlags(metadata), metadata as *mut BasePage);
+        MemoryChunk::ctor(
+            (*__Cr_optional_695cf::<
+                MemoryAllocator_MemoryChunkAllocationResult,
+                __optional_move_base_MemoryChunkAllocationResult_0,
+            >::__Cr_op_arrow_f3827(chunk_info))
+            .chunk as *mut MemoryChunk,
+            ReadOnlyPage::InitialFlags(metadata),
+            metadata as *mut BasePage,
+        );
         metadata
     }
 
@@ -872,19 +907,25 @@ impl MemoryAllocator {
         };
         if executable != 0 {
             let _scope = rt::scoped(RwxMemoryWriteScope::new(c"Initialize a new MemoryChunk.".as_ptr()));
-            let p_5 = (*__Cr_optional_695cf::<
-                MemoryAllocator_MemoryChunkAllocationResult,
-                __optional_move_base_MemoryChunkAllocationResult_0,
-            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
-            .chunk as *mut MemoryChunk;
-            MemoryChunk::ctor(p_5, trusted_flags, metadata as *mut BasePage);
+            MemoryChunk::ctor(
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .chunk as *mut MemoryChunk,
+                trusted_flags,
+                metadata as *mut BasePage,
+            );
         } else {
-            let p_6 = (*__Cr_optional_695cf::<
-                MemoryAllocator_MemoryChunkAllocationResult,
-                __optional_move_base_MemoryChunkAllocationResult_0,
-            >::__Cr_op_arrow_f3827(&raw mut chunk_info))
-            .chunk as *mut MemoryChunk;
-            MemoryChunk::ctor(p_6, trusted_flags, metadata as *mut BasePage);
+            MemoryChunk::ctor(
+                (*__Cr_optional_695cf::<
+                    MemoryAllocator_MemoryChunkAllocationResult,
+                    __optional_move_base_MemoryChunkAllocationResult_0,
+                >::__Cr_op_arrow_f3827(&raw mut chunk_info))
+                .chunk as *mut MemoryChunk,
+                trusted_flags,
+                metadata as *mut BasePage,
+            );
         }
         Self::RecordMemoryChunkCreated(this, metadata as *const BasePage);
         metadata
@@ -906,6 +947,7 @@ impl MemoryAllocator {
             BasePage::set_area_end(page as *mut BasePage, new_area_end);
             return true;
         }
+        // Currently we only support growing.
         if !VirtualMemory::Resize(
             &raw mut (*page).base.base.reservation_,
             BasePage::ChunkAddress(page as *const BasePage),
@@ -930,6 +972,8 @@ impl MemoryAllocator {
         true
     }
 
+    /// See AllocatePage for public interface. Note that currently we only
+    /// support pools for NOT_EXECUTABLE pages of size MemoryChunk::kPageSize.
     pub unsafe fn AllocateUninitializedPageFromDelayedOrPool(
         ret: *mut __Cr_optional_695cf<
             MemoryAllocator_MemoryChunkAllocationResult,
@@ -973,6 +1017,7 @@ impl MemoryAllocator {
         let start = (*__Cr_optional_15d95::<PooledPage_Result_>::__Cr_op_arrow_35013(&raw mut maybe_result))
             .uninitialized_chunk
             .begin();
+        // Pooled pages are always regular data pages.
         let mut reservation = VirtualMemory::new(Self::data_page_allocator(this), start, size as usize);
         let _reservation = rt::guard(&raw mut reservation);
         if ShouldZapGarbage() {
@@ -1073,6 +1118,7 @@ impl MemoryAllocator {
         }
     }
 
+    /// Initialize page sizes field in V8::Initialize.
     pub unsafe fn InitializeOncePerProcess() {
         *MemoryAllocator_commit_page_size_.p() = if (*v8_flags.p()).v8_os_page_size.to_i32() > 0 {
             (*v8_flags.p()).v8_os_page_size.to_i32().wrapping_mul(KB) as usize
@@ -1088,12 +1134,16 @@ impl MemoryAllocator {
             WhichPowerOfTwo_usize(*MemoryAllocator_commit_page_size_.p()) as usize;
     }
 
+    /// Sets memory permissions on executable memory chunks. This entails page
+    /// header (RW), guard pages (no access) and the object area (code modification
+    /// permissions).
     pub unsafe fn SetPermissionsOnExecutableMemoryChunk(
         this: *mut Self,
         vm: *mut VirtualMemory,
         start: usize,
         chunk_size: usize,
     ) -> bool {
+        // All addresses and sizes must be aligned to the commit page size.
         if Isolate::RequiresCodeRange((*this).isolate_) {
             // The pages of the code range are already mapped RWX, we just need to
             // recommit them.
@@ -1140,6 +1190,7 @@ impl MemoryAllocator {
                     __Cr___tree_node_c55ed<*const MemoryChunk, *const MemoryChunk>,
                 >(&raw const (*this).large_pages_),
             ) {
+                // The chunk could be inside a large page.
                 let large_page_chunk =
                     *__tree_const_iterator_5034::__Cr_op_deref_const_5e1ef(&__Cr_next_T_isize_28_3408b::<
                         *const MemoryChunk,
@@ -1156,6 +1207,7 @@ impl MemoryAllocator {
         std::ptr::null::<MemoryChunk>()
     }
 
+    /// Insert and remove normal and large pages that are owned by this allocator.
     pub unsafe fn RecordMemoryChunkCreated(this: *mut Self, metadata: *const BasePage) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).chunks_mutex_));
         if BasePage::is_large(metadata) {
@@ -1186,7 +1238,6 @@ impl MemoryAllocator {
         }
     }
 
-    // static
     pub unsafe fn DeleteMemoryChunk(metadata: *mut MutablePage) {
         // The Metadata contains a VirtualMemory reservation and the destructor will
         // release the MemoryChunk.
@@ -1261,44 +1312,44 @@ impl MemoryAllocator {
     }
 }
 
-// `MemoryAllocator` provides infrastructure to allocate and release pages of
-// different kinds. It sits between higher level V8 spaces and
-// the OS or a memory pool.  It is designed to be Isolate-local which means that
-// pages never get reused across Isolates.
+/// `MemoryAllocator` provides infrastructure to allocate and release pages of
+/// different kinds. It sits between higher level V8 spaces and
+/// the OS or a memory pool.  It is designed to be Isolate-local which means that
+/// pages never get reused across Isolates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryAllocator {
     pub isolate_: *mut Isolate,
-    // Page allocator used for allocating data pages. Depending on the
-    // configuration it may be a page allocator instance provided by v8::Platform
-    // or a BoundedPageAllocator (when pointer compression is enabled).
+    /// Page allocator used for allocating data pages. Depending on the
+    /// configuration it may be a page allocator instance provided by v8::Platform
+    /// or a BoundedPageAllocator (when pointer compression is enabled).
     pub data_page_allocator_: *mut PageAllocator,
-    // Allocator for read-only pages.
+    /// Allocator for read-only pages.
     pub read_only_page_allocator_: *mut PageAllocator,
-    // Page allocator used for allocating code pages. Depending on the
-    // configuration it may be a page allocator instance provided by v8::Platform
-    // or a BoundedPageAllocator from Heap::code_range_ (when pointer compression
-    // is enabled or on those 64-bit architectures where pc-relative 32-bit
-    // displacement can be used for call and jump instructions).
+    /// Page allocator used for allocating code pages. Depending on the
+    /// configuration it may be a page allocator instance provided by v8::Platform
+    /// or a BoundedPageAllocator from Heap::code_range_ (when pointer compression
+    /// is enabled or on those 64-bit architectures where pc-relative 32-bit
+    /// displacement can be used for call and jump instructions).
     pub code_page_allocator_: *mut PageAllocator,
-    // Page allocator used for allocating trusted pages. When the sandbox is
-    // enabled, trusted pages are allocated outside of the sandbox so that their
-    // content cannot be corrupted by an attacker. When the sandbox is disabled,
-    // this is the same as data_page_allocator_.
+    /// Page allocator used for allocating trusted pages. When the sandbox is
+    /// enabled, trusted pages are allocated outside of the sandbox so that their
+    /// content cannot be corrupted by an attacker. When the sandbox is disabled,
+    /// this is the same as data_page_allocator_.
     pub trusted_page_allocator_: *mut PageAllocator,
-    // Maximum space size in bytes.
+    /// Maximum space size in bytes.
     pub capacity_: usize,
-    // Allocated space size in bytes.
+    /// Allocated space size in bytes.
     pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Allocated executable space size in bytes.
+    /// Allocated executable space size in bytes.
     pub size_executable_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // We keep the lowest and highest addresses allocated as a quick way
-    // of determining that pointers are outside the heap. The estimate is
-    // conservative, i.e. not all addresses in 'allocated' space are allocated
-    // to our heap. The range is [lowest, highest[, inclusive on the low end
-    // and exclusive on the high end. Addresses are distinguished between
-    // executable and not-executable, as they may generally be placed in distinct
-    // areas of the heap.
+    /// We keep the lowest and highest addresses allocated as a quick way
+    /// of determining that pointers are outside the heap. The estimate is
+    /// conservative, i.e. not all addresses in 'allocated' space are allocated
+    /// to our heap. The range is [lowest, highest[, inclusive on the low end
+    /// and exclusive on the high end. Addresses are distinguished between
+    /// executable and not-executable, as they may generally be placed in distinct
+    /// areas of the heap.
     pub lowest_not_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub highest_not_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub lowest_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
@@ -1306,23 +1357,23 @@ pub struct MemoryAllocator {
     pub reserved_chunk_at_virtual_memory_limit_:
         __Cr_optional_695cf<VirtualMemory, __optional_move_base_VirtualMemory_0>,
     pub pool_: *mut MemoryPool,
-    // Allocated normal and large pages are stored here, to be used during
-    // conservative stack scanning.
+    /// Allocated normal and large pages are stored here, to be used during
+    /// conservative stack scanning.
     pub normal_pages_: unordered_set_c981,
     pub large_pages_: set_const_MemoryChunk_ptr,
     pub chunks_mutex_: Mutex,
-    // Delayed pages that can be returned with `ReleaseDelayedPages()`. Until
-    // returned they are kept locally to this allocator essentially making them
-    // private to this Isolate. This is useful for callers that want to eventually
-    // free memory but want to keep the memory Isolate-local until it is returned.
-    //
-    // Set of regular pages that are delayed then pool. Delayed pages can be
-    // immediately reused for allocations.
+    /// Delayed pages that can be returned with `ReleaseDelayedPages()`. Until
+    /// returned they are kept locally to this allocator essentially making them
+    /// private to this Isolate. This is useful for callers that want to eventually
+    /// free memory but want to keep the memory Isolate-local until it is returned.
+    ///
+    /// Set of regular pages that are delayed then pool. Delayed pages can be
+    /// immediately reused for allocations.
     pub delayed_then_pooled_pages_: __Cr_vector_NormalPage_ptr_f8e8a,
-    // Set of large delayed then pooled pages. Delayed pages cannot be reused (not
-    // implemented).
+    /// Set of large delayed then pooled pages. Delayed pages cannot be reused (not
+    /// implemented).
     pub delayed_then_pooled_large_pages_: vector_LargePage_ptr,
-    // Set of delayed then released pages. No reuse is possible here.
+    /// Set of delayed then released pages. No reuse is possible here.
     pub delayed_then_released_pages_: vector_MutablePage_ptr,
 }
 
@@ -1343,15 +1394,28 @@ impl MemoryAllocator {
 
 pub type MemoryAllocator_AllocationMode = i32;
 pub mod memory_allocator_allocation_mode {
+    /// Regular allocation path. Does not use pooled or delayed pages.
     pub const kRegular: i32 = 0;
+    /// Tries allocating a page from delayed and pooled pages before allocating a
+    /// new page.
     pub const kTryDelayedAndPooled: i32 = 1;
 }
 
 pub type MemoryAllocator_FreeMode = i32;
 pub mod memory_allocator_free_mode {
+    /// Frees page immediately on the main thread.
     pub const kImmediately: i32 = 0;
+    /// Allows the page to be pooled. Pooling may fail for various reasons. E.g.,
+    /// the page pool may be disabled or some pooling quotas may be reached.
     pub const kPool: i32 = 1;
+    /// Requires that freeing the page is delayed until `ReleaseDelayedPages()`
+    /// is called. Such pages can be reused for allocation but since they are not
+    /// shared globally the caller is guaranteed that the pages stays around
+    /// temporarily. This is necessary for e.g. pointers updating that needs
+    /// freed pages to still stay around.
     pub const kDelayThenRelease: i32 = 2;
+    /// Same as `kDelayThenRelease` with the difference that pages are pooled
+    /// instead of released after delaying.
     pub const kDelayThenPool: i32 = 3;
 }
 
@@ -1362,25 +1426,30 @@ impl MemoryAllocator {
     #[inline(always)]
     pub unsafe fn GetCommitPageSizeBits() -> isize { *MemoryAllocator_commit_page_size_bits_.p() as isize }
 
-    // Returns allocated spaces in bytes.
+    /// Returns allocated spaces in bytes.
     #[inline]
     pub unsafe fn Size(this: *const Self) -> usize {
         __atomic_base_usize_0::to_usize(&raw const (*this).size_.base.base)
     }
 
-    // Returns allocated executable spaces in bytes.
+    /// Returns allocated executable spaces in bytes.
     #[inline]
     pub unsafe fn SizeExecutable(this: *const Self) -> usize {
         __atomic_base_usize_0::to_usize(&raw const (*this).size_executable_.base.base)
     }
 
-    // Returns the maximum available bytes of heaps.
+    /// Returns the maximum available bytes of heaps.
     #[inline]
     pub unsafe fn Available(this: *const Self) -> usize {
         let size = Self::Size(this);
         if (*this).capacity_ < size { 0 } else { (*this).capacity_.wrapping_sub(size) }
     }
 
+    /// Returns an indication of whether a pointer is in a space that has
+    /// been allocated by this MemoryAllocator. It is conservative, allowing
+    /// false negatives (i.e., if a pointer is outside the allocated space, it may
+    /// return false) but not false positives (i.e., if a pointer is inside the
+    /// allocated space, it will definitely return false).
     #[inline(always)]
     pub unsafe fn IsOutsideAllocatedSpace(this: *const Self, address: usize) -> bool {
         Self::IsOutsideAllocatedSpace_Executability(this, address, NOT_EXECUTABLE)
@@ -1417,17 +1486,17 @@ impl MemoryAllocator {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Page allocator instance for allocating non-executable pages.
-    // Guaranteed to be a valid pointer.
+    /// Page allocator instance for allocating non-executable pages.
+    /// Guaranteed to be a valid pointer.
     #[inline]
     pub unsafe fn data_page_allocator(this: *const Self) -> *mut PageAllocator { (*this).data_page_allocator_ }
 
-    // Page allocator instance for allocating executable pages.
-    // Guaranteed to be a valid pointer.
+    /// Page allocator instance for allocating executable pages.
+    /// Guaranteed to be a valid pointer.
     #[inline]
     pub unsafe fn code_page_allocator(this: *const Self) -> *mut PageAllocator { (*this).code_page_allocator_ }
 
-    // Returns page allocator suitable for allocating pages for the given space.
+    /// Returns page allocator suitable for allocating pages for the given space.
     #[inline]
     pub unsafe fn page_allocator(this: *const Self, space: AllocationSpace) -> *mut PageAllocator {
         match space {
@@ -1445,14 +1514,14 @@ impl MemoryAllocator {
     }
 }
 
-// Used to store all data about MemoryChunk allocation, e.g. in
-// AllocateUninitializedChunk.
+/// Used to store all data about MemoryChunk allocation, e.g. in
+/// AllocateUninitializedChunk.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryAllocator_MemoryChunkAllocationResult {
     pub chunk: *mut rt::c_void,
-    // If we reuse a pooled chunk return the metadata allocation here to be
-    // reused.
+    /// If we reuse a pooled chunk return the metadata allocation here to be
+    /// reused.
     pub optional_metadata: *mut rt::c_void,
     pub size: usize,
     pub area_start: usize,
@@ -1497,6 +1566,8 @@ impl MemoryAllocator {
     #[inline]
     pub unsafe fn memory_pool(this: *mut Self) -> *mut MemoryPool { (*this).pool_ }
 
+    /// Internal allocation method for all pages/memory chunks. Returns data about
+    /// the uninitialized memory region.
     #[inline]
     pub unsafe fn AllocateUninitializedChunk(
         ret: *mut __Cr_optional_695cf<

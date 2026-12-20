@@ -28,18 +28,17 @@ pub unsafe fn __insertion_sort_move_fa6a(
     if !__Cr_op_eq_T_T_bc68b::<pair<usize, i32>>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_pair_usize_i32___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<pair<usize, i32>>(
             last2,
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<pair<usize, i32>>(__first1),
         );
         last2 = last2.add(1);
-        while !{
-            let p_1 = __wrap_iter_pair_usize_i32_ptr::__Cr_op_inc_0be8d(&raw mut __first1)
-                as *const __wrap_iter_pair_usize_i32_ptr;
-            __Cr_op_eq_T_T_bc68b::<pair<usize, i32>>(*p_1, __last1)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<pair<usize, i32>>(
+            *__wrap_iter_pair_usize_i32_ptr::__Cr_op_inc_0be8d(&raw mut __first1),
+            __last1,
+        ) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
@@ -81,7 +80,7 @@ pub unsafe fn __merge_move_construct_19d5(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_pair_usize_i32___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<pair<usize, i32>>(__first1, __last1) {
             while !__Cr_op_eq_T_T_bc68b::<pair<usize, i32>>(__first2, __last2) {
@@ -188,7 +187,7 @@ pub unsafe fn __stable_sort_move_37cd(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_pair_usize_i32___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             let p_1 = (*__wrap_iter_pair_usize_i32_ptr::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref()
                 as *const pair<usize, i32>;
             let p_2 = __first1.op_deref() as *const pair<usize, i32>;
@@ -282,7 +281,7 @@ pub unsafe fn __stable_sort_impl_5acb(
 ) {
     let len = __Cr_op_sub_T_T_218_cf9af::<pair<usize, i32>>(__last, __first);
     let mut unique_buf = unique_ptr_pair_usize_i32_8c0d::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair_pair_usize_i32_ptr_isize::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<pair<usize, i32>>(), 0);
     if len > 0 {
         unique_ptr_pair_usize_i32_8c0d::op_assign(

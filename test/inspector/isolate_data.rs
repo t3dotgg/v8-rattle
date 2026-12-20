@@ -279,6 +279,7 @@ impl InspectorIsolateData {
         V8InspectorClient::dtor(this as *mut V8InspectorClient);
     }
 
+    /// Setting things up.
     pub unsafe fn CreateContextGroup(this: *mut Self) -> i32 {
         (*this).last_context_group_id_ = (*this).last_context_group_id_.wrapping_add(1);
         let context_group_id = (*this).last_context_group_id_;
@@ -330,7 +331,7 @@ impl InspectorIsolateData {
             context_group_id.wrapping_mul(2) as usize as *mut rt::c_void,
             kContextGroupIdTag,
         );
-        vector_Global_Context::emplace_back_Isolate_ptr_ref_T_1088(
+        vector_Global_Context::emplace_back_Isolate_ptr_ref_T_1091(
             map_i32_vector_Global_Context::__Cr_op_index_i32_ref_decc3(
                 &raw mut (*this).contexts_,
                 &raw const context_group_id,
@@ -372,6 +373,9 @@ impl InspectorIsolateData {
             / 2) as i32
     }
 
+    /// Compiles and instantiates the module, and registers it under |name| so
+    /// that it can be resolved as a dependency. |evaluate| is false for modules
+    /// that must stay unevaluated, e.g. the target of an `import defer`.
     pub unsafe fn RegisterModule(
         this: *mut Self,
         context: Local<Context>,
@@ -420,7 +424,6 @@ impl InspectorIsolateData {
         }
     }
 
-    // static
     pub unsafe fn ModuleResolveCallback(
         context: Local<Context>,
         specifier: Local<String_>,
@@ -458,6 +461,7 @@ impl InspectorIsolateData {
         maybe_module
     }
 
+    /// Working with V8Inspector api.
     pub unsafe fn ConnectSession(
         this: *mut Self,
         context_group_id: i32,
@@ -585,7 +589,7 @@ impl InspectorIsolateData {
         {
             rt::local!(range_1, vector_i32);
             Self::GetSessionIds(range_1, this, context_group_id);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
                 let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
                 if __Cr_op_ne_T_T_c0603::<
@@ -648,7 +652,7 @@ impl InspectorIsolateData {
         {
             rt::local!(range_1, vector_i32);
             Self::GetSessionIds(range_1, this, context_group_id);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
                 let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
                 if __Cr_op_ne_T_T_c0603::<
@@ -686,7 +690,7 @@ impl InspectorIsolateData {
         {
             rt::local!(range_1, vector_i32);
             Self::GetSessionIds(range_1, this, context_group_id);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for session_id in rt::values(vector_i32::begin(range_1).__i_, vector_i32::end(range_1).__i_) {
                 let it = map_i32_51f1::__Cr_find_i32_ref_11059(&raw mut (*this).sessions_, &raw const session_id);
                 if __Cr_op_ne_T_T_c0603::<
@@ -806,7 +810,6 @@ impl InspectorIsolateData {
         DumpAsyncTaskStacksStateForTest((*this).inspector_.get());
     }
 
-    // static
     pub unsafe fn HandleMessage(message: Local<Message>, exception: Local<Value>) -> i32 {
         let isolate = Isolate::GetCurrent();
         let context = Isolate::GetEnteredOrMicrotaskContext(isolate);
@@ -886,12 +889,10 @@ impl InspectorIsolateData {
         ) as i32
     }
 
-    // static
     pub unsafe fn MessageHandler(message: Local<Message>, exception: Local<Value>) {
         Self::HandleMessage(message, exception);
     }
 
-    // static
     pub unsafe fn PromiseRejectHandler(data: PromiseRejectMessage) {
         let isolate = Isolate::GetCurrent();
         let context = Isolate::GetEnteredOrMicrotaskContext(isolate);
@@ -934,13 +935,19 @@ impl InspectorIsolateData {
         let exception = PromiseRejectMessage::GetValue(&raw const data);
         let exception_id = Self::HandleMessage(Exception::CreateMessage(isolate, exception), exception);
         if exception_id != 0 && !Isolate::IsExecutionTerminating(isolate) {
-            Object::SetPrivate(
+            if Object::SetPrivate(
                 Local::<Promise>::op_arrow(&raw const promise) as *mut Object,
                 Isolate::GetCurrentContext(isolate),
                 id_private,
                 Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, exception_id)),
             )
-            .v8_IsNothing_const_179c1();
+            .v8_IsNothing_const_179c1()
+            {
+                // Handling the |message| above calls back into JavaScript (by reporting
+                // it via CDP) in case of `inspector-test`, and can lead to terminating
+                // execution on the |isolate|, in which case the API call above will
+                // return immediately.
+            }
         }
     }
 
@@ -1030,10 +1037,12 @@ impl InspectorIsolateData {
         .FromMaybe(&false)
     }
 
+    /// V8InspectorClient implementation.
     pub unsafe fn ensureDefaultContextInGroup(this: *mut Self, context_group_id: i32) -> Local<Context> {
         Self::GetDefaultContext(this, context_group_id)
     }
 
+    /// Test utilities.
     pub unsafe fn SetCurrentTimeMS(this: *mut Self, time: f64) {
         (*this).current_time_ = time;
         (*this).current_time_set_ = true;
@@ -1399,8 +1408,8 @@ pub struct InspectorIsolateData {
     pub setup_global_tasks_: vector_unique_ptr_SetupGlobalTask,
     pub array_buffer_allocator_: unique_ptr_Allocator,
     pub isolate_: __Cr_unique_ptr_3dab3<Isolate, InspectorIsolateData_IsolateDeleter>,
-    // The locker_ field has to come after isolate_ because the locker has to
-    // outlive the isolate.
+    /// The locker_ field has to come after isolate_ because the locker has to
+    /// outlive the isolate.
     pub locker_: __Cr_optional_695cf<Locker, __optional_move_base_Locker_0>,
     pub inspector_: unique_ptr_V8Inspector,
     pub last_context_group_id_: i32,
@@ -1623,10 +1632,10 @@ impl InspectorIsolateData {
     }
 }
 
-// The isolate gets deleted by its {Dispose} method, not by the default
-// deleter. Therefore we have to define a custom deleter for the unique_ptr to
-// call {Dispose}. We have to use the unique_ptr so that the isolate get
-// disposed in the right order, relative to other member variables.
+/// The isolate gets deleted by its {Dispose} method, not by the default
+/// deleter. Therefore we have to define a custom deleter for the unique_ptr to
+/// call {Dispose}. We have to use the unique_ptr so that the isolate get
+/// disposed in the right order, relative to other member variables.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorIsolateData_IsolateDeleter {

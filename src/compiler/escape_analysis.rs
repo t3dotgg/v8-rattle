@@ -162,11 +162,11 @@ impl SparseSidetable<*mut VirtualObject> {
     }
 }
 
-// Keeps track of the changes to the current node during reduction.
-// Encapsulates the current state of the IR graph and the reducer state like
-// side-tables. All access to the IR and the reducer state should happen through
-// a ReduceScope to ensure that changes and dependencies are tracked and all
-// necessary node revisitations happen.
+/// Keeps track of the changes to the current node during reduction.
+/// Encapsulates the current state of the IR graph and the reducer state like
+/// side-tables. All access to the IR and the reducer state should happen through
+/// a ReduceScope to ensure that changes and dependencies are tracked and all
+/// necessary node revisitations happen.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReduceScope {
@@ -192,14 +192,14 @@ impl ReduceScope {
     pub unsafe fn reduction(this: *mut Self) -> *mut EffectGraphReducer_Reduction { (*this).reduction_ }
 }
 
-// A VariableTracker object keeps track of the values of variables at all points
-// of the effect chain and introduces new phi nodes when necessary.
-// Initially and by default, variables are mapped to nullptr, which means that
-// the variable allocation point does not dominate the current point on the
-// effect chain. We map variables that represent uninitialized memory to the
-// Dead node to ensure it is not read.
-// Unmapped values are impossible by construction, it is indistinguishable if a
-// PersistentMap does not contain an element or maps it to the default element.
+/// A VariableTracker object keeps track of the values of variables at all points
+/// of the effect chain and introduces new phi nodes when necessary.
+/// Initially and by default, variables are mapped to nullptr, which means that
+/// the variable allocation point does not dominate the current point on the
+/// effect chain. We map variables that represent uninitialized memory to the
+/// Dead node to ensure it is not read.
+/// Unmapped values are impossible by construction, it is indistinguishable if a
+/// PersistentMap does not contain an element or maps it to the default element.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableTracker {
@@ -212,7 +212,7 @@ pub struct VariableTracker {
     pub tick_counter_: *mut TickCounter,
 }
 
-// The state of all variables at one point in the effect chain.
+/// The state of all variables at one point in the effect chain.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableTracker_State {
@@ -305,8 +305,8 @@ impl VariableTracker_Scope {
     }
 }
 
-// Encapsulates the current state of the escape analysis reducer to preserve
-// invariants regarding changes and re-visitation.
+/// Encapsulates the current state of the escape analysis reducer to preserve
+/// invariants regarding changes and re-visitation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EscapeAnalysisTracker {
@@ -386,7 +386,7 @@ impl EscapeAnalysisTracker_Scope {
         vobject
     }
 
-    // Create or retrieve a virtual object for the current node.
+    /// Create or retrieve a virtual object for the current node.
     #[inline]
     pub unsafe fn InitVirtualObject(this: *mut Self, size: i32) -> *const VirtualObject {
         let mut vobject = *SparseSidetable::<*mut VirtualObject>::compiler_Get_Node_ptr_const_f2639(
@@ -428,8 +428,8 @@ impl EscapeAnalysisTracker_Scope {
         }
     }
 
-    // The inputs of the current node have to be accessed through the scope to
-    // ensure that they respect the node replacements.
+    /// The inputs of the current node have to be accessed through the scope to
+    /// ensure that they respect the node replacements.
     #[inline]
     pub unsafe fn ValueInput(this: *mut Self, i: i32) -> *mut Node {
         EscapeAnalysisTracker::ResolveReplacement(
@@ -446,7 +446,7 @@ impl EscapeAnalysisTracker_Scope {
         )
     }
 
-    // Accessing the current node is fine for `FrameState nodes.
+    /// Accessing the current node is fine for `FrameState nodes.
     #[inline]
     pub unsafe fn CurrentNode(this: *mut Self) -> *mut Node { (*this).base.base.current_node() }
 
@@ -497,21 +497,19 @@ impl EscapeAnalysisTracker_Scope {
                     if Node::opcode(use_) == IrOpcode::kFrameState && !Self::FrameStateMightLazyDeopt(this, use_) {
                         break 'switch;
                     }
-                    let p_1 = unordered_map_Node_ptr_bool_2f43::__Cr_op_index_Node_ptr_ref_621c8(
+                    *unordered_map_Node_ptr_bool_2f43::__Cr_op_index_Node_ptr_ref_621c8(
                         &raw mut (*(*this).tracker_).framestate_might_lazy_deopt_.base,
                         &raw const framestate,
-                    );
-                    *p_1 = true;
+                    ) = true;
                     return true;
                 }
             }
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
-        let p_2 = unordered_map_Node_ptr_bool_2f43::__Cr_op_index_Node_ptr_ref_621c8(
+        *unordered_map_Node_ptr_bool_2f43::__Cr_op_index_Node_ptr_ref_621c8(
             &raw mut (*(*this).tracker_).framestate_might_lazy_deopt_.base,
             &raw const framestate,
-        );
-        *p_2 = false;
+        ) = false;
         false
     }
 
@@ -601,6 +599,9 @@ impl EffectGraphReducer {
     }
 
     pub unsafe fn ReduceFrom(this: *mut Self, node: *mut Node) {
+        // Perform DFS and eagerly trigger revisitation as soon as possible.
+        // A stack element {node, i} indicates that input i of node should be visited
+        // next.
         __Cr_stack_NodeState_ZoneDeque_NodeState_f8ce2::__Cr_push_T_fe67f::<32>(
             &raw mut (*this).stack_.base,
             &mut EffectGraphReducer_NodeState { node, input_index: 0 },
@@ -688,6 +689,7 @@ impl EffectGraphReducer {
         }
     }
 
+    /// Mark node for revisitation.
     pub unsafe fn Revisit(this: *mut Self, node: *mut Node) {
         if NodeMarker::<u8>::compiler_Get_Node_ptr_55569(&raw mut (*this).state_, node)
             == effect_graph_reducer_state::kVisited
@@ -759,6 +761,14 @@ impl VariableTracker_Scope {
 
 impl VariableTracker {
     pub unsafe fn MergeInputs(this: *mut Self, effect_phi: *mut Node) -> VariableTracker_State {
+        // A variable that is mapped to [nullptr] was not assigned a value on every
+        // execution path to the current effect phi. Relying on the invariant that
+        // every variable is initialized (at least with a sentinel like the Dead
+        // node), this means that the variable initialization does not dominate the
+        // current point. So for loop effect phis, we can keep nullptr for a variable
+        // as long as the first input of the loop has nullptr for this variable. For
+        // non-loop effect phis, we can even keep it nullptr as long as any input has
+        // nullptr.
         let arity = Operator::EffectInputCount(Node::op(effect_phi));
         let control = NodeProperties::GetControlInput(effect_phi, 0);
         let is_loop = Node::opcode(control) == IrOpcode::kLoop;
@@ -833,6 +843,8 @@ impl VariableTracker {
                     }
                     VariableTracker_State::Set(&raw mut result, var, old_value);
                 } else if num_defined_inputs == 1 && is_loop {
+                    // For loop effect phis, the variable initialization dominates iff it
+                    // dominates the first input.
                     VariableTracker_State::Set(&raw mut result, var, value);
                 } else if num_defined_inputs < arity {
                     // If the variable is undefined on some input of this non-loop effect
@@ -1452,9 +1464,9 @@ impl VirtualObject {
     }
 }
 
-// {EffectGraphReducer} reduces up to a fixed point. It distinguishes changes to
-// the effect output of a node from changes to the value output to reduce the
-// number of revisitations.
+/// {EffectGraphReducer} reduces up to a fixed point. It distinguishes changes to
+/// the effect output of a node from changes to the value output to reduce the
+/// number of revisitations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EffectGraphReducer {
@@ -1504,9 +1516,9 @@ impl EffectGraphReducer {
     #[inline]
     pub unsafe fn ReduceGraph(this: *mut Self) { Self::ReduceFrom(this, TFGraph::end((*this).graph_)); }
 
-    // Add a new root node to start reduction from. This is useful if the reducer
-    // adds nodes that are not yet reachable, but should already be considered
-    // part of the graph.
+    /// Add a new root node to start reduction from. This is useful if the reducer
+    /// adds nodes that are not yet reachable, but should already be considered
+    /// part of the graph.
     #[inline]
     pub unsafe fn AddRoot(this: *mut Self, node: *mut Node) {
         NodeMarker::<u8>::Set_State(&raw mut (*this).state_, node, effect_graph_reducer_state::kRevisit);
@@ -1532,8 +1544,8 @@ pub mod effect_graph_reducer_state {
     pub const kVisited: u8 = 3;
 }
 
-// A variable is an abstract storage location, which is lowered to SSA values
-// and phi nodes by {VariableTracker}.
+/// A variable is an abstract storage location, which is lowered to SSA values
+/// and phi nodes by {VariableTracker}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Variable {
@@ -1567,8 +1579,8 @@ impl Variable {
     pub const kInvalid: i32 = -1;
 }
 
-// An object that can track the nodes in the graph whose current reduction
-// depends on the value of the object.
+/// An object that can track the nodes in the graph whose current reduction
+/// depends on the value of the object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Dependable {
@@ -1596,8 +1608,8 @@ impl Dependable {
     }
 }
 
-// A virtual object represents an allocation site and tracks the Variables
-// associated with its fields as well as its global escape status.
+/// A virtual object represents an allocation site and tracks the Variables
+/// associated with its fields as well as its global escape status.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualObject {
@@ -1642,8 +1654,8 @@ impl VirtualObject {
         kTaggedSize.wrapping_mul(ZoneVector::<Variable>::size(&raw const (*this).fields_) as i32)
     }
 
-    // Escaped might mean that the object escaped to untracked memory or that it
-    // is used in an operation that requires materialization.
+    /// Escaped might mean that the object escaped to untracked memory or that it
+    /// is used in an operation that requires materialization.
     #[inline]
     pub unsafe fn SetEscaped(this: *mut Self) { (*this).escaped_ = true; }
 

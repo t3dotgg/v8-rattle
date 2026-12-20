@@ -72,6 +72,10 @@ use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
 impl BreakPointInfo {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, source_position: i32) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).break_point_info_map());
@@ -85,6 +89,7 @@ impl BreakPointInfo {
         );
     }
 
+    /// Accessors
     #[inline]
     pub unsafe fn source_position(this: *const Self) -> i32 {
         (*this).source_position_.internal_load_const_f32e3().value()
@@ -129,6 +134,7 @@ impl BreakPoint {
         );
     }
 
+    /// Accessors
     #[inline]
     pub unsafe fn id(this: *const Self) -> i32 { (*this).id_.internal_load_const_f32e3().value() }
 
@@ -306,6 +312,7 @@ impl DebugInfo {
         Self::set_debugger_hints(this, Self::debugger_hints(this).base.internal_with_i32_const_70_ef1f9::<0, 2, { BitField_i32_0_2::base_kMask_30f76 }, { BitField_i32_0_2::base_kMax_6f39f }, { base_kShift_185f4 }>(value));
     }
 
+    /// Indicates the side effect state.
     #[inline]
     pub unsafe fn side_effect_state(this: *const Self) -> i32 {
         Self::debugger_hints(this)
@@ -313,6 +320,10 @@ impl DebugInfo {
             .internal_get_const_64_83e79::<0, 2, { BitField_i32_0_2::base_kMask_30f76 }, { base_kShift_185f4 }>()
     }
 
+    // --- Debugger hint flags ---
+    // ---------------------------
+
+    /// Indicates that the function should be skipped during stepping.
     #[inline]
     pub unsafe fn debug_is_blackboxed(this: *const Self) -> bool {
         Self::debugger_hints(this).base.internal_get_const_64_fa84f::<2, { BitField_bool_2_1::base_kMask_79836 }>()
@@ -330,6 +341,7 @@ impl DebugInfo {
         );
     }
 
+    /// Indicates that |debug_is_blackboxed| has been computed and set.
     #[inline]
     pub unsafe fn computed_debug_is_blackboxed(this: *const Self) -> bool {
         Self::debugger_hints(this).base.internal_get_const_64_fa84f::<3, { BitField_bool_3_1::base_kMask_5ca20 }>()
@@ -347,6 +359,8 @@ impl DebugInfo {
         );
     }
 
+    /// Id assigned to the function for debugging.
+    /// This could also be implemented as a weak hash table.
     #[inline]
     pub unsafe fn debugging_id(this: *const Self) -> i32 {
         Self::debugger_hints(this)
@@ -359,6 +373,9 @@ impl DebugInfo {
         Self::set_debugger_hints(this, Self::debugger_hints(this).base.internal_with_i32_const_70_ef1f9::<4, 20, { BitField_i32_4_20::base_kMask_f492f }, { BitField_i32_4_20::base_kMax_753e4 }, { base_kShift_148a0 }>(value));
     }
 
+    /// Specifies whether the associated function has an instrumented bytecode
+    /// array. If so, OriginalBytecodeArray returns the non-instrumented bytecode,
+    /// and DebugBytecodeArray returns the instrumented bytecode.
     #[inline]
     pub unsafe fn HasInstrumentedBytecodeArray(this: *mut Self) -> bool { Self::has_debug_bytecode_array(this) }
 
@@ -438,6 +455,7 @@ impl StackFrameInfo {
     #[inline]
     pub unsafe fn flags(this: *const Self) -> StackFrameInfo_Flags { (*this).flags_.internal_load_const_60e3b() }
 
+    /// The script for the stack frame.
     #[inline]
     pub unsafe fn script(this: *const Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
         let mut object = Self::shared_or_script(this).base;
@@ -453,6 +471,7 @@ impl StackFrameInfo {
         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(object, SourceLocation::CurrentIfDebug())
     }
 
+    /// The bytecode offset or source position for the stack frame.
     #[inline]
     pub unsafe fn bytecode_offset_or_source_position(this: *const Self) -> i32 {
         (*this).bytecode_offset_or_source_position_.internal_load_const_f32e3().value()
@@ -468,6 +487,7 @@ impl StackFrameInfo {
         );
     }
 
+    /// Indicates that the frame corresponds to a 'new' invocation.
     #[inline]
     pub unsafe fn is_constructor(this: *const Self) -> bool { Self::flags(this).is_constructor() }
 }
@@ -485,6 +505,7 @@ impl StackTraceInfo {
         TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(&raw mut (*this).frames_, witness, frames);
     }
 
+    /// Accessors
     #[inline]
     pub unsafe fn id(this: *const Self) -> i32 { (*this).id_.internal_load_const_f32e3().value() }
 
@@ -493,6 +514,7 @@ impl StackTraceInfo {
         (*this).frames_.internal_load_const_2c95f()
     }
 
+    /// Access to the stack frames.
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 {
         // TODO(375937549): Convert to uint32_t.
@@ -625,7 +647,7 @@ impl DebugScriptScopeInfo {
 }
 
 impl CoverageInfo {
-    // CoverageInfo.
+    /// CoverageInfo.
     #[inline]
     pub unsafe fn slot_count(this: *const Self) -> i32 { (*this).slot_count_ }
 
@@ -651,12 +673,19 @@ impl CoverageInfo {
 }
 
 impl DebugInfo {
+    /// DebugInfo can be detached from the SharedFunctionInfo iff it is empty.
     pub unsafe fn IsEmpty(this: *const Self) -> bool {
         Self::flags(this, kRelaxedLoad).base.to_u32() == Self::kNone && Self::debugger_hints(this).base.to_u32() == 0
     }
 
+    // --- Break points ---
+    // --------------------
+
     pub unsafe fn HasBreakInfo(this: *const Self) -> bool { Self::flags(this, kRelaxedLoad).has_break_info() }
 
+    /// Returns current debug execution mode. Debug execution mode defines by
+    /// applied to bytecode patching. False for breakpoints, true for side effect
+    /// checks.
     pub unsafe fn DebugExecutionMode(this: *const Self) -> DebugInfo_ExecutionMode {
         if Self::flags(this, kRelaxedLoad).debug_execution_mode() { Self::kSideEffects } else { Self::kBreakpoints }
     }
@@ -708,6 +737,8 @@ impl DebugInfo {
         Self::set_flags(this, new_flags, kRelaxedStore);
     }
 
+    /// Accessors to flag whether to break before entering the function.
+    /// This is used to break for functions with no source, e.g. builtins.
     pub unsafe fn SetBreakAtEntry(this: *mut Self) {
         Self::set_flags(this, Self::flags(this, kRelaxedLoad).with_break_at_entry(true), kRelaxedStore);
     }
@@ -718,9 +749,12 @@ impl DebugInfo {
 
     pub unsafe fn BreakAtEntry(this: *const Self) -> bool { Self::flags(this, kRelaxedLoad).break_at_entry() }
 
+    /// Returns whether we should be able to break before entering the function.
+    /// This is true for functions with no source, e.g. builtins.
     pub unsafe fn CanBreakAtEntry(this: *const Self) -> bool { Self::flags(this, kRelaxedLoad).can_break_at_entry() }
 
-    // Check if there is a break point at this source position.
+    /// Check if there is a break point at a source position.
+    /// Check if there is a break point at this source position.
     pub unsafe fn HasBreakPoint(this: *mut Self, isolate: *mut Isolate, source_position: i32) -> bool {
         // Get the break point info object for this code offset.
         let break_point_info = Self::GetBreakPointInfo(this, isolate, source_position);
@@ -739,7 +773,8 @@ impl DebugInfo {
         ) > 0
     }
 
-    // Get the break point info object for this source position.
+    /// Get the break point info object for a source position.
+    /// Get the break point info object for this source position.
     pub unsafe fn GetBreakPointInfo(this: *mut Self, isolate: *mut Isolate, source_position: i32) -> Tagged_Object {
         let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             Self::break_points(this).op_arrow() as *const FixedArrayBase,
@@ -764,6 +799,7 @@ impl DebugInfo {
         Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
     }
 
+    /// Attempt to clear a break point. Return true if successful.
     pub unsafe fn ClearBreakPoint(
         isolate: *mut Isolate,
         debug_info: DirectHandle<Self>,
@@ -800,6 +836,7 @@ impl DebugInfo {
         false
     }
 
+    /// Set a break point.
     pub unsafe fn SetBreakPoint(
         isolate: *mut Isolate,
         debug_info: DirectHandle<Self>,
@@ -890,7 +927,7 @@ impl DebugInfo {
         );
     }
 
-    // Get the break point objects for a source position.
+    /// Get the break point objects for a source position.
     pub unsafe fn GetBreakPoints(this: *mut Self, isolate: *mut Isolate, source_position: i32) -> DirectHandle<Object> {
         let break_point_info = Self::GetBreakPointInfo(this, isolate, source_position);
         if IsUndefined(break_point_info) {
@@ -916,7 +953,8 @@ impl DebugInfo {
         )
     }
 
-    // Get the total number of break points.
+    /// Get the number of break points for this function.
+    /// Get the total number of break points.
     pub unsafe fn GetBreakPointCount(this: *mut Self, isolate: *mut Isolate) -> u32 {
         let mut count: u32 = 0;
         let break_points_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -940,6 +978,7 @@ impl DebugInfo {
         count
     }
 
+    /// Find the break point info holding this break point object.
     pub unsafe fn FindBreakPointInfo(
         isolate: *mut Isolate,
         debug_info: DirectHandle<Self>,
@@ -978,8 +1017,12 @@ impl DebugInfo {
         )
     }
 
+    // --- Block Coverage ---
+    // ----------------------
+
     pub unsafe fn HasCoverageInfo(this: *const Self) -> bool { Self::flags(this, kRelaxedLoad).has_coverage_info() }
 
+    /// Clears all fields related to block coverage.
     pub unsafe fn ClearCoverageInfo(this: *mut Self, isolate: *mut Isolate) {
         if Self::HasCoverageInfo(this) {
             Self::set_coverage_info(
@@ -1014,7 +1057,8 @@ pub unsafe fn IsEqual(
 }
 
 impl BreakPointInfo {
-    // Remove the specified break point object.
+    /// Removes a break point.
+    /// Remove the specified break point object.
     pub unsafe fn ClearBreakPoint(
         isolate: *mut Isolate,
         break_point_info: DirectHandle<Self>,
@@ -1041,6 +1085,7 @@ impl BreakPointInfo {
             }
             return;
         }
+        // If there are multiple break points shrink the array
         let old_array = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_BreakPoint_Undefined, FixedArray>(
                 Self::break_points(break_point_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1093,7 +1138,8 @@ impl BreakPointInfo {
         }
     }
 
-    // Add the specified break point object.
+    /// Set a break point.
+    /// Add the specified break point object.
     pub unsafe fn SetBreakPoint(
         isolate: *mut Isolate,
         break_point_info: DirectHandle<Self>,
@@ -1208,6 +1254,7 @@ impl BreakPointInfo {
         );
     }
 
+    /// Check if break point info has this break point.
     pub unsafe fn HasBreakPoint(
         isolate: *mut Isolate,
         break_point_info: DirectHandle<Self>,
@@ -1256,6 +1303,7 @@ impl BreakPointInfo {
         false
     }
 
+    /// Check if break point info has break point with this id.
     pub unsafe fn GetBreakPointById(
         isolate: *mut Isolate,
         break_point_info: DirectHandle<Self>,
@@ -1308,7 +1356,8 @@ impl BreakPointInfo {
         MaybeDirectHandle::<BreakPoint>::new()
     }
 
-    // Get the number of break points.
+    /// Get the number of break points for this code offset.
+    /// Get the number of break points.
     pub unsafe fn GetBreakPointCount(this: *mut Self, isolate: *mut Isolate) -> u32 {
         // No break point.
         if IsUndefined_Tagged_HeapObject(Self::break_points(this).base) {
@@ -1351,6 +1400,7 @@ impl CoverageInfo {
         Self::set_slots_block_count(this, slot_index, 0);
     }
 
+    /// Print debug info.
     pub unsafe fn CoverageInfoPrint(this: *mut Self, os: *mut ostream, mut function_name: unique_ptr_i8_array) {
         let _function_name = rt::guard(&raw mut function_name);
         op_shl_char_traits_i8_i8_ptr(os, c"Coverage info (".as_ptr());
@@ -1386,7 +1436,6 @@ impl CoverageInfo {
 }
 
 impl StackFrameInfo {
-    // static
     pub unsafe fn GetSourcePosition(info: DirectHandle<Self>) -> i32 {
         if IsScript_Tagged_HeapObject(
             Self::shared_or_script(info.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
@@ -1558,6 +1607,9 @@ impl DebugInfo {
     pub const kDeoptimizedForBreakInfo: DebugInfo_Flag = BitField_bool_6_1::base_kMask_f0941;
 }
 
+// --- Debug execution ---
+// -----------------------
+
 pub type DebugInfo_ExecutionMode = u8;
 impl DebugInfo {
     pub const kBreakpoints: DebugInfo_ExecutionMode = 0;
@@ -1597,7 +1649,7 @@ pub struct BreakPointInfo {
     pub break_points_: TaggedMember_07dd,
 }
 
-// Layout of a single slot within CoverageInfo.
+/// Layout of a single slot within CoverageInfo.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoverageInfoSlot {
@@ -1627,6 +1679,7 @@ impl CoverageInfo {
     #[inline]
     pub unsafe fn slots(this: *mut Self) -> *mut [CoverageInfoSlot; 0] { &raw mut (*this).flexible_array_member_data_ }
 
+    /// Computes the size for a CoverageInfo instance of a given length.
     #[inline]
     pub unsafe fn SizeFor(slot_count: i32) -> i32 {
         ((Self::OffsetOfDataStart_CoverageInfo() as isize)

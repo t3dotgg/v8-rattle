@@ -568,12 +568,14 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
             let kStep: i32 = -1;
             let kMsbOffset: i32 = 1;
             let mut bytes = rt::room!([Matcher<*mut Node, *mut Node>; 2]);
-            rt::construct_array(&raw mut bytes as *mut Matcher<*mut Node, *mut Node>, 2usize, |e_8| {
-                *e_8 = Matcher::<*mut Node, *mut Node>::new()
-            });
+            rt::construct_array(
+                &raw mut bytes as *mut Matcher<*mut Node, *mut Node>,
+                rt::len(&raw const bytes),
+                |e_8| *e_8 = Matcher::<*mut Node, *mut Node>::new(),
+            );
             let _bytes = rt::guard(&raw mut bytes);
             let mut i: i32 = 0;
-            while i < size_of::<[i8; 2]>() as i32 {
+            while i < rt::len(&raw const bytes) as i32 {
                 {
                     rt::temp!(t_10, Matcher<MachineType, MachineType>);
                     rt::temp!(t_12, Matcher_i32);
@@ -695,12 +697,14 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
             let kStep: i32 = -1;
             let kMsbOffset: i32 = 1;
             let mut bytes = rt::room!([Matcher<*mut Node, *mut Node>; 2]);
-            rt::construct_array(&raw mut bytes as *mut Matcher<*mut Node, *mut Node>, 2usize, |e_8| {
-                *e_8 = Matcher::<*mut Node, *mut Node>::new()
-            });
+            rt::construct_array(
+                &raw mut bytes as *mut Matcher<*mut Node, *mut Node>,
+                rt::len(&raw const bytes),
+                |e_8| *e_8 = Matcher::<*mut Node, *mut Node>::new(),
+            );
             let _bytes = rt::guard(&raw mut bytes);
             let mut i: i32 = 0;
-            while i < size_of::<[i8; 2]>() as i32 {
+            while i < rt::len(&raw const bytes) as i32 {
                 {
                     rt::temp!(t_10, Matcher<MachineType, MachineType>);
                     rt::temp!(t_12, Matcher_i32);
@@ -822,12 +826,14 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
             let kStep: i32 = -1;
             let kMsbOffset: i32 = 3;
             let mut bytes = rt::room!([Matcher<*mut Node, *mut Node>; 4]);
-            rt::construct_array(&raw mut bytes as *mut Matcher<*mut Node, *mut Node>, 4usize, |e_8| {
-                *e_8 = Matcher::<*mut Node, *mut Node>::new()
-            });
+            rt::construct_array(
+                &raw mut bytes as *mut Matcher<*mut Node, *mut Node>,
+                rt::len(&raw const bytes),
+                |e_8| *e_8 = Matcher::<*mut Node, *mut Node>::new(),
+            );
             let _bytes = rt::guard(&raw mut bytes);
             let mut i: i32 = 0;
-            while i < size_of::<[i8; 4]>() as i32 {
+            while i < rt::len(&raw const bytes) as i32 {
                 {
                     rt::temp!(t_10, Matcher<MachineType, MachineType>);
                     rt::temp!(t_12, Matcher_i32);
@@ -989,12 +995,14 @@ impl InterpreterAssemblerTest_InterpreterAssemblerForTest {
             let kStep: i32 = -1;
             let kMsbOffset: i32 = 3;
             let mut bytes = rt::room!([Matcher<*mut Node, *mut Node>; 4]);
-            rt::construct_array(&raw mut bytes as *mut Matcher<*mut Node, *mut Node>, 4usize, |e_8| {
-                *e_8 = Matcher::<*mut Node, *mut Node>::new()
-            });
+            rt::construct_array(
+                &raw mut bytes as *mut Matcher<*mut Node, *mut Node>,
+                rt::len(&raw const bytes),
+                |e_8| *e_8 = Matcher::<*mut Node, *mut Node>::new(),
+            );
             let _bytes = rt::guard(&raw mut bytes);
             let mut i: i32 = 0;
-            while i < size_of::<[i8; 4]>() as i32 {
+            while i < rt::len(&raw const bytes) as i32 {
                 {
                     rt::temp!(t_10, Matcher<MachineType, MachineType>);
                     rt::temp!(t_12, Matcher_i32);

@@ -15,6 +15,7 @@ impl ActiveSystemPages {
 
     pub unsafe fn Add(this: *mut Self, start: usize, end: usize, page_size_bits: usize) -> usize {
         let page_size = 1i32.wrapping_shl(page_size_bits as u32) as usize;
+        // Make sure we actually get the bitcount as argument.
         let start_page_bit = RoundDown_usize(start, page_size as isize).wrapping_shr(page_size_bits as u32);
         let end_page_bit = RoundUp_usize(end, page_size as isize).wrapping_shr(page_size_bits as u32);
         let bits = end_page_bit.wrapping_sub(start_page_bit);
@@ -41,11 +42,12 @@ impl ActiveSystemPages {
     }
 
     pub unsafe fn Size(this: *const Self, page_size_bits: usize) -> usize {
+        // Make sure we don't get the full page size as argument.
         (*this).value_.count().wrapping_mul(1usize.wrapping_shl(page_size_bits as u32))
     }
 }
 
-// Class implements a bitset of system pages on a heap page.
+/// Class implements a bitset of system pages on a heap page.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ActiveSystemPages {
@@ -56,7 +58,7 @@ impl ActiveSystemPages {
     #[inline]
     pub unsafe fn new() -> Self { Self { value_: bitset_64::__Cr_new_6746e() } }
 
-    // Defines the maximum number of system pages that can be tracked in one
-    // instance.
+    /// Defines the maximum number of system pages that can be tracked in one
+    /// instance.
     pub const kMaxPages: usize = 64;
 }

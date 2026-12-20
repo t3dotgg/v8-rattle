@@ -33,8 +33,8 @@ pub struct Voidify {
 }
 
 impl Voidify {
-    // This has to be an operator with a precedence lower than << but higher than
-    // ?:
+    /// This has to be an operator with a precedence lower than << but higher than
+    /// ?:
     #[inline]
     #[cold]
     pub unsafe fn op_land_LogMessage_ref(self, message: *mut LogMessage) {

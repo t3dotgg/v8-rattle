@@ -302,9 +302,9 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 };
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{AssertionFailure, AssertionSuccess};
 
-// Separate the error generating code from the code path to reduce the stack
-// frame size of CmpHelperEQ. This helps reduce the overhead of some sanitizers
-// when calling EXPECT_* in a tight loop.
+/// Separate the error generating code from the code path to reduce the stack
+/// frame size of CmpHelperEQ. This helps reduce the overhead of some sanitizers
+/// when calling EXPECT_* in a tight loop.
 pub unsafe fn CmpHelperEQFailure_bool_i32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -3887,7 +3887,7 @@ pub unsafe fn CmpHelperEQFailure_void_ptr_const_void_ptr(
     }
 }
 
-// The helper function for {ASSERT|EXPECT}_EQ.
+/// The helper function for {ASSERT|EXPECT}_EQ.
 pub unsafe fn internal_CmpHelperEQ_Elem_Elem_i8_ptr_i8_ptr_Elem_ref_Elem_ref_1396_5b558(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -6490,7 +6490,7 @@ pub unsafe fn CmpHelperEQ_void_ptr_const_void_ptr(
 }
 
 impl EqHelper {
-    // This templatized version is for the general case.
+    /// This templatized version is for the general case.
     #[inline]
     pub unsafe fn internal_Compare_Elem_Elem_i8_ptr_i8_ptr_Elem_ref_Elem_ref_1415_0a83e(
         ret: *mut AssertionResult,
@@ -8522,9 +8522,9 @@ impl EqHelper {
     }
 }
 
-// Separate the error generating code from the code path to reduce the stack
-// frame size of CmpHelperOP. This helps reduce the overhead of some sanitizers
-// when calling EXPECT_OP in a tight loop.
+/// Separate the error generating code from the code path to reduce the stack
+/// frame size of CmpHelperOP. This helps reduce the overhead of some sanitizers
+/// when calling EXPECT_OP in a tight loop.
 pub unsafe fn CmpHelperOpFailure_bool_bool(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -11426,6 +11426,9 @@ pub unsafe fn CmpHelperOpFailure_void_ptr_void_ptr(
     }
 }
 
+// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+/// Implements the helper function for {ASSERT|EXPECT}_NE
 pub unsafe fn CmpHelperNE_bool_bool(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -11433,6 +11436,9 @@ pub unsafe fn CmpHelperNE_bool_bool(
     val1: *const bool,
     val2: *const bool,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11447,6 +11453,9 @@ pub unsafe fn CmpHelperNE_i8_ptr_i8_ptr(
     val1: *const *mut i8,
     val2: *const *mut i8,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11461,6 +11470,9 @@ pub unsafe fn CmpHelperNE_i8_array_string(
     val1: *const [i8; 15],
     val2: *const string,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !op_eq_i8_char_traits_i8_allocator_i8(val2, val1 as *const i8) {
         AssertionSuccess(ret);
     } else {
@@ -11475,6 +11487,9 @@ pub unsafe fn CmpHelperNE_const_i8_ptr_const_i8_ptr(
     val1: *const *const i8,
     val2: *const *const i8,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11489,6 +11504,9 @@ pub unsafe fn CmpHelperNE_0f38(
     val1: *const *const SnapshotSourceScopeData,
     val2: *const *const SnapshotSourceScopeData,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11503,6 +11521,9 @@ pub unsafe fn CmpHelperNE_9ec6(
     val1: *const *mut CompactableGCed,
     val2: *const BasicMember_CompactableGCed_9dbc,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if op_ne_CompactableGCed_3237(*val1, val2) {
         AssertionSuccess(ret);
     } else {
@@ -11517,6 +11538,9 @@ pub unsafe fn CmpHelperNE_GCed_ptr_const_void_ptr(
     val1: *const *mut crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed,
     val2: *const *const rt::c_void,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 as *const rt::c_void != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11531,6 +11555,9 @@ pub unsafe fn CmpHelperNE_Age_Age(
     val1: *const AgeTable_Age,
     val2: *const AgeTable_Age,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11552,6 +11579,9 @@ pub unsafe fn CmpHelperNE_i32_i32(
     val1: *const i32,
     val2: *const i32,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11566,6 +11596,9 @@ pub unsafe fn CmpHelperNE_isize_isize(
     val1: *const isize,
     val2: *const isize,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11580,6 +11613,9 @@ pub unsafe fn CmpHelperNE_a86c(
     val1: *const __wrap_iter<*const BasicMember_const_GCed_a77d>,
     val2: *const __wrap_iter<*const BasicMember_const_GCed_a77d>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !__Cr_op_eq_T_T_1f82b::<BasicMember_const_GCed_a77d>(*val1, *val2) {
         AssertionSuccess(ret);
     } else {
@@ -11597,6 +11633,9 @@ pub unsafe fn CmpHelperNE_c566(
     val1: *const __wrap_iter<*mut *mut BasePage>,
     val2: *const __wrap_iter<*mut *mut BasePage>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !__Cr_op_eq_T_T_bc68b::<*mut BasePage>(*val1, *val2) {
         AssertionSuccess(ret);
     } else {
@@ -11614,6 +11653,9 @@ pub unsafe fn CmpHelperNE_a1e1(
     val1: *const __wrap_iter<*mut MemoryRange>,
     val2: *const __wrap_iter<*mut MemoryRange>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !__Cr_op_eq_T_T_bc68b::<MemoryRange>(*val1, *val2) {
         AssertionSuccess(ret);
     } else {
@@ -11631,6 +11673,9 @@ pub unsafe fn CmpHelperNE_atomic_State_State(
     val1: *const __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
     val2: *const LazyCompileDispatcher_Job_State,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if __atomic_base_i32_0::to_State(val1 as *const __atomic_base_i32_0) != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11648,6 +11693,9 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_i8_ptr(
     val1: *const *mut rt::c_void,
     val2: *const *mut i8,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -11662,6 +11710,9 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_20eb(
     val1: *const *mut rt::c_void,
     val2: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !BasicPersistent::<LargeSampledObject, StrongPersistentPolicy>::to_LargeSampledObject_ptr(val2).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -11676,6 +11727,9 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_9b64(
     val1: *const *mut rt::c_void,
     val2: *const shared_ptr<WasmModule, *const WasmModule>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !__Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<WasmModule>(*val2, std::ptr::null_mut::<rt::c_void>()) {
         AssertionSuccess(ret);
     } else {
@@ -11690,6 +11744,9 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_unique_ptr_i32(
     val1: *const *mut rt::c_void,
     val2: *const unique_ptr_i32,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !crate::lib::__memory::unique_ptr::op_eq::<i32, __Cr_default_delete_b7b17<i32>>(
         *val2,
         std::ptr::null_mut::<rt::c_void>(),
@@ -11707,6 +11764,9 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_u8_ptr(
     val1: *const *mut rt::c_void,
     val2: *const *mut u8,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -11721,6 +11781,9 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_StackSlot(
     val1: *const *mut rt::c_void,
     val2: *const Stack_StackSlot,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !op_eq_mutrtcvoid(*val2, std::ptr::null_mut::<rt::c_void>()) {
         AssertionSuccess(ret);
     } else {
@@ -11735,6 +11798,9 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_fn(
     val1: *const *mut rt::c_void,
     val2: *const Option<unsafe fn(*mut rt::c_void)>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_none() {
         AssertionSuccess(ret);
     } else {
@@ -11749,6 +11815,9 @@ pub unsafe fn CmpHelperNE_mutrtcvoid_void_ptr(
     val1: *const *mut rt::c_void,
     val2: *const *mut rt::c_void,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val2).is_null() {
         AssertionSuccess(ret);
     } else {
@@ -11763,6 +11832,9 @@ pub unsafe fn CmpHelperNE_string_i8_array(
     val1: *const string,
     val2: *const [i8; 3],
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !op_eq_i8_char_traits_i8_allocator_i8(val1, val2 as *const i8) {
         AssertionSuccess(ret);
     } else {
@@ -11777,6 +11849,9 @@ pub unsafe fn CmpHelperNE_b86a(
     val1: *const unique_ptr_PropertyIterator,
     val2: *const *mut rt::c_void,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !crate::lib::__memory::unique_ptr::op_eq::<PropertyIterator, __Cr_default_delete_b7b17<PropertyIterator>>(
         *val1,
         std::ptr::null_mut::<rt::c_void>(),
@@ -11797,6 +11872,9 @@ pub unsafe fn CmpHelperNE_u8_ptr_u8_ptr(
     val1: *const *mut u8,
     val2: *const *mut u8,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11811,6 +11889,9 @@ pub unsafe fn internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54
     val1: *const u32,
     val2: *const u32,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11832,6 +11913,9 @@ pub unsafe fn CmpHelperNE_u32_usize(
     val1: *const u32,
     val2: *const usize,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 as usize != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11846,6 +11930,9 @@ pub unsafe fn internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_ee
     val1: *const u32,
     val2: *const u32,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != rt::load_volatile(val2) {
         AssertionSuccess(ret);
     } else {
@@ -11867,6 +11954,9 @@ pub unsafe fn CmpHelperNE_usize_u32(
     val1: *const usize,
     val2: *const u32,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 as usize {
         AssertionSuccess(ret);
     } else {
@@ -11881,6 +11971,9 @@ pub unsafe fn internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref
     val1: *const usize,
     val2: *const usize,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11902,6 +11995,9 @@ pub unsafe fn internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref
     val1: *const usize,
     val2: *const usize,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != rt::load_volatile(val2) {
         AssertionSuccess(ret);
     } else {
@@ -11923,6 +12019,9 @@ pub unsafe fn CmpHelperNE_u16_u16(
     val1: *const u16,
     val2: *const u16,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -11937,6 +12036,9 @@ pub unsafe fn CmpHelperNE_3244(
     val1: *const TracedReference<Object>,
     val2: *const Local<Object>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if op_ne_Object((*val1).base.base, val2) {
         AssertionSuccess(ret);
     } else {
@@ -11958,6 +12060,9 @@ pub unsafe fn CmpHelperNE_Flags1_Flags1(
     val1: *const Flags<u32, u32>,
     val2: *const Flags<u32, u32>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if (*val1).op_ne_Flags1_ref(*val2) {
         AssertionSuccess(ret);
     } else {
@@ -11972,6 +12077,9 @@ pub unsafe fn CmpHelperNE_TimeDelta_TimeDelta(
     val1: *const TimeDelta,
     val2: *const TimeDelta,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !(*val1).op_eq(*val2) {
         AssertionSuccess(ret);
     } else {
@@ -11993,6 +12101,9 @@ pub unsafe fn CmpHelperNE_UniqueArray_i32_UniqueArray_i32(
     val1: *const UniqueArray<i32, *mut i32>,
     val2: *const UniqueArray<i32, *mut i32>,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !crate::src::base::unique_array::op_eq::<i32>(val1, val2) {
         AssertionSuccess(ret);
     } else {
@@ -12010,6 +12121,9 @@ pub unsafe fn CmpHelperNE_SegmentBase_SegmentBase(
     val1: *const SegmentedTableBase_SegmentBase,
     val2: *const SegmentedTableBase_SegmentBase,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if (*val1).op_ne(*val2) {
         AssertionSuccess(ret);
     } else {
@@ -12027,6 +12141,9 @@ pub unsafe fn CmpHelperNE_a7b1(
     val1: *const Tagged_HeapObject,
     val2: *const Tagged_HeapObject,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if (*val1).base.op_ne::<1>((*val2).base) {
         AssertionSuccess(ret);
     } else {
@@ -12041,6 +12158,9 @@ pub unsafe fn CmpHelperNE_Tagged_Map_Tagged_ReadOnly_Map(
     val1: *const internal_Tagged_c3d49<Map, Tagged_HeapObject>,
     val2: *const Tagged_ReadOnly_Map,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if (*val1).base.base.op_ne::<1>((*val2).base.base.base) {
         AssertionSuccess(ret);
     } else {
@@ -12055,6 +12175,9 @@ pub unsafe fn CmpHelperNE_AddressingMode_AddressingMode(
     val1: *const AddressingMode,
     val2: *const AddressingMode,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12069,6 +12192,9 @@ pub unsafe fn CmpHelperNE_1823(
     val1: *const DeoptimizeParameters,
     val2: *const DeoptimizeParameters,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if op_ne_DeoptimizeParameters(*val1, *val2) {
         AssertionSuccess(ret);
     } else {
@@ -12083,6 +12209,9 @@ pub unsafe fn CmpHelperNE_FrameStateInfo_FrameStateInfo(
     val1: *const FrameStateInfo,
     val2: *const FrameStateInfo,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if op_ne(val1, val2) {
         AssertionSuccess(ret);
     } else {
@@ -12097,6 +12226,9 @@ pub unsafe fn CmpHelperNE_Kind_Kind(
     val1: *const InstructionOperand_Kind,
     val2: *const InstructionOperand_Kind,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12111,6 +12243,9 @@ pub unsafe fn CmpHelperNE_fcc2(
     val1: *const WasmTypeCheckConfig,
     val2: *const WasmTypeCheckConfig,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if !crate::src::compiler::wasm_compiler_definitions::op_eq(*val1, *val2) {
         AssertionSuccess(ret);
     } else {
@@ -12125,6 +12260,9 @@ pub unsafe fn CmpHelperNE_BlockIndex_BlockIndex(
     val1: *const BlockIndex,
     val2: *const BlockIndex,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if (*val1).op_ne(*val2) {
         AssertionSuccess(ret);
     } else {
@@ -12139,6 +12277,9 @@ pub unsafe fn CmpHelperNE_iterator_const_iterator(
     val1: *const KnaMap_i32_KnaMap_i32_i32_4_4_iterator,
     val2: *const KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if (*val1).op_ne::<128, maglev_KnaMap_InternalNode_a30cf<i32, KnaMap_i32_i32_4>>(val2) {
         AssertionSuccess(ret);
     } else {
@@ -12156,6 +12297,9 @@ pub unsafe fn CmpHelperNE_void_ptr_CompactableGCed_ptr(
     val1: *const *mut rt::c_void,
     val2: *const *mut crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::CompactableGCed,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 as *mut rt::c_void {
         AssertionSuccess(ret);
     } else {
@@ -12172,6 +12316,9 @@ pub unsafe fn CmpHelperNE_void_ptr_void_ptr(
     val1: *const *mut rt::c_void,
     val2: *const *mut rt::c_void,
 ) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
     if *val1 != *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12179,6 +12326,7 @@ pub unsafe fn CmpHelperNE_void_ptr_void_ptr(
     }
 }
 
+/// Implements the helper function for {ASSERT|EXPECT}_LE
 pub unsafe fn CmpHelperLE_f64_f64(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -12186,6 +12334,7 @@ pub unsafe fn CmpHelperLE_f64_f64(
     val1: *const f64,
     val2: *const f64,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12200,6 +12349,7 @@ pub unsafe fn CmpHelperLE_i32_i32(
     val1: *const i32,
     val2: *const i32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12214,6 +12364,7 @@ pub unsafe fn CmpHelperLE_i32_isize(
     val1: *const i32,
     val2: *const isize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as isize <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12228,6 +12379,7 @@ pub unsafe fn CmpHelperLE_u8_i32(
     val1: *const u8,
     val2: *const i32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as i32 <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12242,6 +12394,7 @@ pub unsafe fn CmpHelperLE_u32_u32(
     val1: *const u32,
     val2: *const u32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12263,6 +12416,7 @@ pub unsafe fn CmpHelperLE_u32_usize(
     val1: *const u32,
     val2: *const usize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as usize <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12277,6 +12431,7 @@ pub unsafe fn CmpHelperLE_usize_usize(
     val1: *const usize,
     val2: *const usize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12298,6 +12453,7 @@ pub unsafe fn CmpHelperLE_u16_usize(
     val1: *const u16,
     val2: *const usize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as usize <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12312,6 +12468,7 @@ pub unsafe fn CmpHelperLE_u16_u16(
     val1: *const u16,
     val2: *const u16,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12326,6 +12483,7 @@ pub unsafe fn CmpHelperLE_TimeDelta_TimeDelta(
     val1: *const TimeDelta,
     val2: *const TimeDelta,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143((*val1).op_cmp(*val2), _CmpUnspecifiedParam { _empty: 0 })
     {
         AssertionSuccess(ret);
@@ -12348,6 +12506,7 @@ pub unsafe fn CmpHelperLE_InstanceType_InstanceType(
     val1: *const InstanceType,
     val2: *const InstanceType,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12362,6 +12521,7 @@ pub unsafe fn CmpHelperLE_Slices_Word32Type_Word32Type(
     val1: *const Slices<WordType<32>>,
     val2: *const WordType<32>,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if op_le_Word32Type(val1, val2) {
         AssertionSuccess(ret);
     } else {
@@ -12383,6 +12543,7 @@ pub unsafe fn CmpHelperLE_Slices_Word64Type_Word64Type(
     val1: *const Slices<WordType<64>>,
     val2: *const WordType<64>,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if op_le_Word64Type(val1, val2) {
         AssertionSuccess(ret);
     } else {
@@ -12404,6 +12565,7 @@ pub unsafe fn CmpHelperLE_void_ptr_StackSlot(
     val1: *const *mut rt::c_void,
     val2: *const Stack_StackSlot,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LE
     if op_le(_CmpUnspecifiedParam { _empty: 0 }, op_cmp_void_ptr(*val2, *val1)) {
         AssertionSuccess(ret);
     } else {
@@ -12411,6 +12573,7 @@ pub unsafe fn CmpHelperLE_void_ptr_StackSlot(
     }
 }
 
+/// Implements the helper function for {ASSERT|EXPECT}_LT
 pub unsafe fn CmpHelperLT_const_void_ptr_const_void_ptr(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -12418,6 +12581,7 @@ pub unsafe fn CmpHelperLT_const_void_ptr_const_void_ptr(
     val1: *const *const rt::c_void,
     val2: *const *const rt::c_void,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12432,6 +12596,7 @@ pub unsafe fn CmpHelperLT_const_void_ptr_StackSlot(
     val1: *const *const rt::c_void,
     val2: *const Stack_StackSlot,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < (*val2).to_void_ptr() as *const rt::c_void {
         AssertionSuccess(ret);
     } else {
@@ -12446,6 +12611,7 @@ pub unsafe fn CmpHelperLT_GCInfo_array_GCInfo_array(
     val1: *const [GCInfo; 0],
     val2: *const [GCInfo; 0],
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if (val1 as *const GCInfo) < val2 as *const GCInfo {
         AssertionSuccess(ret);
     } else {
@@ -12460,6 +12626,7 @@ pub unsafe fn CmpHelperLT_f64_f64(
     val1: *const f64,
     val2: *const f64,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12474,6 +12641,7 @@ pub unsafe fn CmpHelperLT_i32_i32(
     val1: *const i32,
     val2: *const i32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12488,6 +12656,7 @@ pub unsafe fn CmpHelperLT_i32_isize(
     val1: *const i32,
     val2: *const isize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as isize) < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12502,6 +12671,7 @@ pub unsafe fn CmpHelperLT_isize_isize(
     val1: *const isize,
     val2: *const isize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12516,6 +12686,7 @@ pub unsafe fn CmpHelperLT_u32_isize(
     val1: *const u32,
     val2: *const isize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as isize) < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12530,6 +12701,7 @@ pub unsafe fn CmpHelperLT_u32_u32(
     val1: *const u32,
     val2: *const u32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12551,6 +12723,7 @@ pub unsafe fn CmpHelperLT_u32_usize(
     val1: *const u32,
     val2: *const usize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as usize) < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12565,6 +12738,7 @@ pub unsafe fn CmpHelperLT_usize_u32(
     val1: *const usize,
     val2: *const u32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 as usize {
         AssertionSuccess(ret);
     } else {
@@ -12579,6 +12753,7 @@ pub unsafe fn CmpHelperLT_usize_usize(
     val1: *const usize,
     val2: *const usize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12600,6 +12775,7 @@ pub unsafe fn CmpHelperLT_TimeDelta_TimeDelta(
     val1: *const TimeDelta,
     val2: *const TimeDelta,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185((*val1).op_cmp(*val2), _CmpUnspecifiedParam { _empty: 0 })
     {
         AssertionSuccess(ret);
@@ -12622,6 +12798,7 @@ pub unsafe fn CmpHelperLT_SegmentBase_SegmentBase(
     val1: *const SegmentedTableBase_SegmentBase,
     val2: *const SegmentedTableBase_SegmentBase,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1).op_lt(*val2) {
         AssertionSuccess(ret);
     } else {
@@ -12632,6 +12809,7 @@ pub unsafe fn CmpHelperLT_SegmentBase_SegmentBase(
     }
 }
 
+/// Implements the helper function for {ASSERT|EXPECT}_GE
 pub unsafe fn CmpHelperGE_f64_f64(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -12639,6 +12817,7 @@ pub unsafe fn CmpHelperGE_f64_f64(
     val1: *const f64,
     val2: *const f64,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12653,6 +12832,7 @@ pub unsafe fn CmpHelperGE_i32_i32(
     val1: *const i32,
     val2: *const i32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12667,6 +12847,7 @@ pub unsafe fn CmpHelperGE_isize_i32(
     val1: *const isize,
     val2: *const i32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 as isize {
         AssertionSuccess(ret);
     } else {
@@ -12681,6 +12862,7 @@ pub unsafe fn CmpHelperGE_u8_i32(
     val1: *const u8,
     val2: *const i32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 as i32 >= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12695,6 +12877,7 @@ pub unsafe fn CmpHelperGE_u32_u32(
     val1: *const u32,
     val2: *const u32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12716,6 +12899,7 @@ pub unsafe fn CmpHelperGE_u32_usize(
     val1: *const u32,
     val2: *const usize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 as usize >= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12730,6 +12914,7 @@ pub unsafe fn CmpHelperGE_usize_u32(
     val1: *const usize,
     val2: *const u32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 as usize {
         AssertionSuccess(ret);
     } else {
@@ -12744,6 +12929,7 @@ pub unsafe fn CmpHelperGE_usize_usize(
     val1: *const usize,
     val2: *const usize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12765,6 +12951,7 @@ pub unsafe fn CmpHelperGE_TimeDelta_TimeDelta(
     val1: *const TimeDelta,
     val2: *const TimeDelta,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if op_ge_strong_ordering((*val1).op_cmp(*val2), _CmpUnspecifiedParam { _empty: 0 }) {
         AssertionSuccess(ret);
     } else {
@@ -12786,6 +12973,7 @@ pub unsafe fn CmpHelperGE_TimeTicks_TimeTicks(
     val1: *const TimeTicks,
     val2: *const TimeTicks,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if op_ge_strong_ordering((*val1).base.op_cmp((*val2).base), _CmpUnspecifiedParam { _empty: 0 }) {
         AssertionSuccess(ret);
     } else {
@@ -12807,6 +12995,7 @@ pub unsafe fn CmpHelperGE_void_ptr_StackSlot(
     val1: *const *mut rt::c_void,
     val2: *const Stack_StackSlot,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GE
     if op_ge(_CmpUnspecifiedParam { _empty: 0 }, op_cmp_void_ptr(*val2, *val1)) {
         AssertionSuccess(ret);
     } else {
@@ -12814,6 +13003,7 @@ pub unsafe fn CmpHelperGE_void_ptr_StackSlot(
     }
 }
 
+/// Implements the helper function for {ASSERT|EXPECT}_GT
 pub unsafe fn CmpHelperGT_const_void_ptr_StackSlot(
     ret: *mut AssertionResult,
     expr1: *const i8,
@@ -12821,6 +13011,7 @@ pub unsafe fn CmpHelperGT_const_void_ptr_StackSlot(
     val1: *const *const rt::c_void,
     val2: *const Stack_StackSlot,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > (*val2).to_void_ptr() as *const rt::c_void {
         AssertionSuccess(ret);
     } else {
@@ -12835,6 +13026,7 @@ pub unsafe fn CmpHelperGT_f64_f64(
     val1: *const f64,
     val2: *const f64,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12849,6 +13041,7 @@ pub unsafe fn CmpHelperGT_i32_i32(
     val1: *const i32,
     val2: *const i32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12863,6 +13056,7 @@ pub unsafe fn CmpHelperGT_isize_i32(
     val1: *const isize,
     val2: *const i32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 as isize {
         AssertionSuccess(ret);
     } else {
@@ -12877,6 +13071,7 @@ pub unsafe fn CmpHelperGT_isize_isize(
     val1: *const isize,
     val2: *const isize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12891,6 +13086,7 @@ pub unsafe fn CmpHelperGT_u32_u32(
     val1: *const u32,
     val2: *const u32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12912,6 +13108,7 @@ pub unsafe fn CmpHelperGT_usize_f64(
     val1: *const usize,
     val2: *const f64,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 as f64 > *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12926,6 +13123,7 @@ pub unsafe fn CmpHelperGT_usize_u32(
     val1: *const usize,
     val2: *const u32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 as usize {
         AssertionSuccess(ret);
     } else {
@@ -12940,6 +13138,7 @@ pub unsafe fn CmpHelperGT_usize_usize(
     val1: *const usize,
     val2: *const usize,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12961,6 +13160,7 @@ pub unsafe fn CmpHelperGT_u16_u32(
     val1: *const u16,
     val2: *const u32,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 as u32 > *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12975,6 +13175,7 @@ pub unsafe fn CmpHelperGT_u16_u16(
     val1: *const u16,
     val2: *const u16,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         AssertionSuccess(ret);
     } else {
@@ -12989,6 +13190,7 @@ pub unsafe fn CmpHelperGT_GCEpoch_GCEpoch(
     val1: *const StrongAlias<GCEpochTag, u32>,
     val2: *const StrongAlias<GCEpochTag, u32>,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(op_cmp(*val1, *val2), _CmpUnspecifiedParam { _empty: 0 }) {
         AssertionSuccess(ret);
     } else {
@@ -13003,6 +13205,7 @@ pub unsafe fn CmpHelperGT_ThreadTicks_ThreadTicks(
     val1: *const ThreadTicks,
     val2: *const ThreadTicks,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
         (*val1).base.op_cmp((*val2).base),
         _CmpUnspecifiedParam { _empty: 0 },
@@ -13027,6 +13230,7 @@ pub unsafe fn CmpHelperGT_Time_Time(
     val1: *const Time,
     val2: *const Time,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
         (*val1).base.op_cmp((*val2).base),
         _CmpUnspecifiedParam { _empty: 0 },
@@ -13044,6 +13248,7 @@ pub unsafe fn CmpHelperGT_TimeDelta_TimeDelta(
     val1: *const TimeDelta,
     val2: *const TimeDelta,
 ) {
+    // Implements the helper function for {ASSERT|EXPECT}_GT
     if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4((*val1).op_cmp(*val2), _CmpUnspecifiedParam { _empty: 0 })
     {
         AssertionSuccess(ret);
@@ -13059,13 +13264,13 @@ pub unsafe fn CmpHelperGT_TimeDelta_TimeDelta(
     }
 }
 
-// Helper template function for comparing floating-points.
-//
-// Template parameter:
-//
-//   RawType: the raw floating-point type (either float or double)
-//
-// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+/// Helper template function for comparing floating-points.
+///
+/// Template parameter:
+///
+///   RawType: the raw floating-point type (either float or double)
+///
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 pub unsafe fn CmpHelperFloatingPointEQ_f32(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
@@ -13106,6 +13311,40 @@ pub unsafe fn CmpHelperFloatingPointEQ_f32(
         );
     }
 }
+
+// The pure interface class that all value-parameterized tests inherit from.
+// A value-parameterized class must inherit from both ::testing::Test and
+// ::testing::WithParamInterface. In most cases that just means inheriting
+// from ::testing::TestWithParam, but more complicated test hierarchies
+// may need to inherit from Test and WithParamInterface at different levels.
+//
+// This interface has support for accessing the test parameter value via
+// the GetParam() method.
+//
+// Use it with one of the parameter generator defining functions, like Range(),
+// Values(), ValuesIn(), Bool(), Combine(), and ConvertGenerator<T>().
+//
+// class FooTest : public ::testing::TestWithParam<int> {
+//  protected:
+//   FooTest() {
+//     // Can use GetParam() here.
+//   }
+//   ~FooTest() override {
+//     // Can use GetParam() here.
+//   }
+//   void SetUp() override {
+//     // Can use GetParam() here.
+//   }
+//   void TearDown override {
+//     // Can use GetParam() here.
+//   }
+// };
+// TEST_P(FooTest, DoesBar) {
+//   // Can use GetParam() method here.
+//   Foo foo;
+//   ASSERT_TRUE(foo.DoesBar(GetParam()));
+// }
+// INSTANTIATE_TEST_SUITE_P(OneToTenRange, FooTest, ::testing::Range(1, 10));
 
 pub static WithParamInterface_i32_VTABLE: rt::Const<(rt::VTable<WithParamInterface_vtable<i32>>,)> =
     rt::Const::new((rt::VTable {
@@ -13155,8 +13394,8 @@ impl WithParamInterface<i32> {
     #[inline]
     pub unsafe fn testing_dtor_fe9c4(this: *mut Self) {}
 
-    // The current parameter value. Is also available in the test fixture's
-    // constructor.
+    /// The current parameter value. Is also available in the test fixture's
+    /// constructor.
     #[inline]
     pub unsafe fn testing_GetParam_f0e00() -> *const i32 {
         if !IsTrue(!(*WithParamInterface_i32_parameter_.p()).is_null()) {
@@ -13235,8 +13474,8 @@ impl WithParamInterface<i32> {
         *WithParamInterface_TrapHandlerStyle_parameter_.p()
     }
 
-    // Sets parameter value. The caller is responsible for making sure the value
-    // remains alive and unchanged throughout the current test.
+    /// Sets parameter value. The caller is responsible for making sure the value
+    /// remains alive and unchanged throughout the current test.
     #[inline]
     pub unsafe fn SetParam(parameter: *const i32) { *WithParamInterface_i32_parameter_.p() = parameter; }
 
@@ -15018,6 +15257,9 @@ pub static WithParamInterface_CompileType_parameter_: rt::Global<*const CompileT
 pub static WithParamInterface_TrapHandlerStyle_parameter_: rt::Global<*const TrapHandlerStyle> =
     rt::Global::new(std::ptr::null::<TrapHandlerStyle>());
 
+// Most value-parameterized classes can ignore the existence of
+// WithParamInterface, and can just inherit from ::testing::TestWithParam.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithParam_i32 {
@@ -15392,8 +15634,11 @@ impl TestWithParam_CompileType {
 }
 
 impl ScopedTrace {
-    // Template version. Uses Message() to convert the values into strings.
-    // Slow, but flexible.
+    // The c'tor pushes the given source file location and message onto
+    // a trace stack maintained by Google Test.
+
+    /// Template version. Uses Message() to convert the values into strings.
+    /// Slow, but flexible.
     #[inline]
     pub unsafe fn ctor_i32(this: *mut Self, file: *const i8, line: i32, message: *const i32) {
         {
@@ -15433,64 +15678,64 @@ impl ScopedTrace {
     }
 }
 
-// Dynamically registers a test with the framework.
-//
-// This is an advanced API only to be used when the `TEST` macros are
-// insufficient. The macros should be preferred when possible, as they avoid
-// most of the complexity of calling this function.
-//
-// The `factory` argument is a factory callable (move-constructible) object or
-// function pointer that creates a new instance of the Test object. It
-// handles ownership to the caller. The signature of the callable is
-// `Fixture*()`, where `Fixture` is the test fixture class for the test. All
-// tests registered with the same `test_suite_name` must return the same
-// fixture type. This is checked at runtime.
-//
-// The framework will infer the fixture class from the factory and will call
-// the `SetUpTestSuite` and `TearDownTestSuite` for it.
-//
-// Must be called before `RUN_ALL_TESTS()` is invoked, otherwise behavior is
-// undefined.
-//
-// Use case example:
-//
-// class MyFixture : public ::testing::Test {
-//  public:
-//   // All of these optional, just like in regular macro usage.
-//   static void SetUpTestSuite() { ... }
-//   static void TearDownTestSuite() { ... }
-//   void SetUp() override { ... }
-//   void TearDown() override { ... }
-// };
-//
-// class MyTest : public MyFixture {
-//  public:
-//   explicit MyTest(int data) : data_(data) {}
-//   void TestBody() override { ... }
-//
-//  private:
-//   int data_;
-// };
-//
-// void RegisterMyTests(const std::vector<int>& values) {
-//   for (int v : values) {
-//     ::testing::RegisterTest(
-//         "MyFixture", ("Test" + std::to_string(v)).c_str(), nullptr,
-//         std::to_string(v).c_str(),
-//         __FILE__, __LINE__,
-//         // Important to use the fixture type as the return type here.
-//         [=]() -> MyFixture* { return new MyTest(v); });
-//   }
-// }
-// ...
-// int main(int argc, char** argv) {
-//   ::testing::InitGoogleTest(&argc, argv);
-//   std::vector<int> values_to_test = LoadValuesFromConfig();
-//   RegisterMyTests(values_to_test);
-//   ...
-//   return RUN_ALL_TESTS();
-// }
-//
+/// Dynamically registers a test with the framework.
+///
+/// This is an advanced API only to be used when the `TEST` macros are
+/// insufficient. The macros should be preferred when possible, as they avoid
+/// most of the complexity of calling this function.
+///
+/// The `factory` argument is a factory callable (move-constructible) object or
+/// function pointer that creates a new instance of the Test object. It
+/// handles ownership to the caller. The signature of the callable is
+/// `Fixture*()`, where `Fixture` is the test fixture class for the test. All
+/// tests registered with the same `test_suite_name` must return the same
+/// fixture type. This is checked at runtime.
+///
+/// The framework will infer the fixture class from the factory and will call
+/// the `SetUpTestSuite` and `TearDownTestSuite` for it.
+///
+/// Must be called before `RUN_ALL_TESTS()` is invoked, otherwise behavior is
+/// undefined.
+///
+/// Use case example:
+///
+/// class MyFixture : public ::testing::Test {
+///  public:
+///   // All of these optional, just like in regular macro usage.
+///   static void SetUpTestSuite() { ... }
+///   static void TearDownTestSuite() { ... }
+///   void SetUp() override { ... }
+///   void TearDown() override { ... }
+/// };
+///
+/// class MyTest : public MyFixture {
+///  public:
+///   explicit MyTest(int data) : data_(data) {}
+///   void TestBody() override { ... }
+///
+///  private:
+///   int data_;
+/// };
+///
+/// void RegisterMyTests(const std::vector<int>& values) {
+///   for (int v : values) {
+///     ::testing::RegisterTest(
+///         "MyFixture", ("Test" + std::to_string(v)).c_str(), nullptr,
+///         std::to_string(v).c_str(),
+///         __FILE__, __LINE__,
+///         // Important to use the fixture type as the return type here.
+///         [=]() -> MyFixture* { return new MyTest(v); });
+///   }
+/// }
+/// ...
+/// int main(int argc, char** argv) {
+///   ::testing::InitGoogleTest(&argc, argv);
+///   std::vector<int> values_to_test = LoadValuesFromConfig();
+///   RegisterMyTests(values_to_test);
+///   ...
+///   return RUN_ALL_TESTS();
+/// }
+///
 pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32_Lambda_2_f4fc3(
     test_suite_name: *const i8,
     test_name: *const i8,

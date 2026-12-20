@@ -13,6 +13,10 @@ use crate::src::objects::tagged::Tagged_JSPrototype;
 use crate::src::objects::tagged_field::TaggedMember_JSPrototype;
 
 impl JSProxy {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn target(this: *const Self) -> Tagged_JSPrototype { (*this).target_.internal_load_const_f543d() }
 
@@ -77,11 +81,11 @@ impl JSProxy {
     pub const kSize: i32 = Self::kHeaderSize;
 }
 
-// JSProxyRevocableResult is just a JSObject with a specific initial map.
-// This initial map adds in-object properties for "proxy" and "revoke".
-// See https://tc39.es/ecma262/#sec-proxy.revocable
-// Shape-style: no own C++ storage; fields live in the parent JSObject's
-// in-object property slots at fixed offsets past JSObject::kHeaderSize.
+/// JSProxyRevocableResult is just a JSObject with a specific initial map.
+/// This initial map adds in-object properties for "proxy" and "revoke".
+/// See https://tc39.es/ecma262/#sec-proxy.revocable
+/// Shape-style: no own C++ storage; fields live in the parent JSObject's
+/// in-object property slots at fixed offsets past JSObject::kHeaderSize.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSProxyRevocableResult {

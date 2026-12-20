@@ -193,6 +193,8 @@ impl BytecodeRegisterOptimizerTest {
     pub unsafe fn output(this: *mut Self) -> *const vector_RegisterTransfer { &raw const (*this).output_ }
 }
 
+// Sanity tests.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test {
@@ -276,6 +278,7 @@ impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test {
         (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
             &raw const BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_VTABLE.0.1.slots
                 as *const rt::Table;
+        // Sanity tests.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -563,6 +566,8 @@ impl BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test {
     }
 }
 
+// Basic Register Optimizations
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test {
@@ -644,6 +649,7 @@ impl BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test {
             &raw const BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
             &raw const BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_VTABLE.0.1.slots as *const rt::Table;
+        // Basic Register Optimizations
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

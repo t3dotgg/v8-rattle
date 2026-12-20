@@ -5,7 +5,7 @@
 //
 // From src/utils/bit-vector.cc, src/utils/bit-vector.h
 
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_i32_T_85_c6649;
+use crate::lib::__algorithm::copy_n::copy_n;
 use crate::lib::__algorithm::fill::fill_usize_ptr_i32;
 use crate::lib::__algorithm::fill_n::fill_n;
 use crate::lib::__bit::bit_ceil::bit_ceil_u32;
@@ -50,6 +50,7 @@ pub struct BitVector {
     pub data_end_: *mut usize,
 }
 
+/// IteratorBase
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVector_IteratorBase {
@@ -93,7 +94,7 @@ impl BitVector_IteratorBase {
     pub const kEndTag: BitVector_IteratorBase_EndTag = BitVector_IteratorBase_EndTag { _empty: 0 };
 }
 
-// Iterator for the elements of this BitVector.
+/// Iterator for the elements of this BitVector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVector_Iterator_ {
@@ -159,7 +160,7 @@ impl BitVector_Iterator_ {
     }
 }
 
-// Iterates backwards (highest bit first).
+/// Iterates backwards (highest bit first).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVector_ReverseIterator {
@@ -268,7 +269,7 @@ impl BitVector {
             (*this).data_.ptr_ = Zone::AllocateArray::<usize>(zone, data_length as usize);
             (*this).data_begin_ = (*this).data_.ptr_;
             (*this).data_end_ = (*this).data_begin_.offset(data_length as isize);
-            __Cr_copy_n_T_i32_T_85_c6649::<usize>((*other).data_begin_, data_length, (*this).data_begin_);
+            copy_n::<usize>((*other).data_begin_, data_length, (*this).data_begin_);
         }
     }
 
@@ -301,7 +302,7 @@ impl BitVector {
 
     #[inline]
     pub unsafe fn CopyFrom(this: *mut Self, other: *const Self) {
-        __Cr_copy_n_T_i32_T_85_c6649::<usize>((*other).data_begin_, Self::data_length(this), (*this).data_begin_);
+        copy_n::<usize>((*other).data_begin_, Self::data_length(this), (*this).data_begin_);
     }
 
     #[cfg(feature = "unittests")]
@@ -342,7 +343,7 @@ pub struct BitVector_CopyFrom_Lambda_224 {
 impl BitVector_CopyFrom_Lambda_224 {
     #[inline]
     pub unsafe fn call(this: *const Self, start_w: i32, num_words: i32) {
-        __Cr_copy_n_T_i32_T_85_c6649::<usize>(
+        copy_n::<usize>(
             (*(*this).other).data_begin_.offset(start_w as isize),
             num_words,
             (*(*this).this_).data_begin_.offset(start_w as isize),
@@ -359,7 +360,7 @@ impl BitVector {
         if new_data_length > old_data_length {
             let new_data = Zone::AllocateArray::<usize>(zone, new_data_length as usize);
             // Copy over the data.
-            __Cr_copy_n_T_i32_T_85_c6649::<usize>((*this).data_begin_, old_data_length, new_data);
+            copy_n::<usize>((*this).data_begin_, old_data_length, new_data);
             // Zero out the rest of the data.
             fill_usize_ptr_i32(
                 new_data.offset(old_data_length as isize),
@@ -546,7 +547,7 @@ impl BitVector {
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 { (*this).length_ }
 
-    // For overallocated vectors, finds the last bit to determine the used length.
+    /// For overallocated vectors, finds the last bit to determine the used length.
     #[inline]
     pub unsafe fn UsedLength(this: *const Self) -> i32 {
         let last = Self::rbegin(this);
@@ -580,10 +581,12 @@ impl BitVector {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitVector_DataStorage {
+    /// valid if >1 machine word is needed
     pub ptr_: *mut usize,
 }
 
 impl BitVector_DataStorage {
+    /// valid if <=1 machine word is needed
     #[inline(always)]
     pub unsafe fn inline_(&self) -> *mut usize { &raw const *self as *mut usize }
 }
@@ -728,8 +731,8 @@ impl GrowableBitVector {
 
     pub const kInitialLength: i32 = 1024;
 
-    // The allocated size is always a power of two, and needs to be strictly
-    // bigger than the biggest contained value.
+    /// The allocated size is always a power of two, and needs to be strictly
+    /// bigger than the biggest contained value.
     pub const kMaxSupportedValue: i32 = (1 << 30) - 1;
 
     #[inline]
@@ -739,6 +742,7 @@ impl GrowableBitVector {
 
     #[inline(never)]
     pub unsafe fn Grow(this: *mut Self, needed_value: i32, zone: *mut Zone) {
+        // Ensure that {std::bit_ceil} does not overflow {int} range.
         let _cmp = CmpGEImpl_i32_i32(Self::kMaxSupportedValue, needed_value);
         rt::check!(_cmp, V8_Fatal, c"kMaxSupportedValue >= needed_value");
         let new_length = Self::kInitialLength.max(bit_ceil_u32(needed_value.wrapping_add(1) as u32) as i32);

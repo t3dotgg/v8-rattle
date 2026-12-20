@@ -217,12 +217,12 @@ pub struct PipelineStatisticsBase {
     pub compilation_stats_: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
     pub code_kind_: CodeKind,
     pub function_name_: string,
-    // Stats for the entire compilation.
+    /// Stats for the entire compilation.
     pub total_stats_: PipelineStatisticsBase_CommonStats,
-    // Stats for phase kind.
+    /// Stats for phase kind.
     pub phase_kind_name_: *const i8,
     pub phase_kind_stats_: PipelineStatisticsBase_CommonStats,
-    // Stats for phase.
+    /// Stats for phase.
     pub phase_name_: *const i8,
     pub phase_stats_: PipelineStatisticsBase_CommonStats,
 }
@@ -274,8 +274,8 @@ pub struct TurbofanPipelineStatistics {
     pub base: PipelineStatisticsBase,
 }
 
-// We log detailed phase information about the pipeline
-// in both the v8.turbofan and the v8.wasm.turbofan categories.
+/// We log detailed phase information about the pipeline
+/// in both the v8.turbofan and the v8.wasm.turbofan categories.
 pub static TurbofanPipelineStatistics_kTraceCategory: rt::Const<[i8; 69]> =
     rt::Const::new(rt::chars(b"disabled-by-default-v8.turbofan,disabled-by-default-v8.wasm.turbofan"));
 

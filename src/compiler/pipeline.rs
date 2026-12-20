@@ -457,8 +457,8 @@ impl PipelineRunScope {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { ZoneStats_Scope::zone(&raw mut (*this).zone_scope_) }
 }
 
-// LocalIsolateScope encapsulates the phase where persistent handles are
-// attached to the LocalHeap inside {local_isolate}.
+/// LocalIsolateScope encapsulates the phase where persistent handles are
+/// attached to the LocalHeap inside {local_isolate}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalIsolateScope {
@@ -594,8 +594,8 @@ pub unsafe fn PrintFunctionSource(
     }
 }
 
-// Print information for the given inlining: which function was inlined and
-// where the inlining occurred.
+/// Print information for the given inlining: which function was inlined and
+/// where the inlining occurred.
 pub unsafe fn PrintInlinedFunctionInfo(
     info: *mut OptimizedCompilationInfo,
     isolate: *mut Isolate,
@@ -654,8 +654,8 @@ pub unsafe fn PrintInlinedFunctionInfo(
     ostream::__Cr_op_shl_fn_54236(os, Some(endl_i8_char_traits_i8));
 }
 
-// Print the source of all functions that participated in this optimizing
-// compilation. For inlined functions print source position of their inlining.
+/// Print the source of all functions that participated in this optimizing
+/// compilation. For inlined functions print source position of their inlining.
 pub unsafe fn PrintParticipatingSource(info: *mut OptimizedCompilationInfo, isolate: *mut Isolate) {
     rt::local!(id_assigner, SourceIdAssigner);
     SourceIdAssigner::ctor(
@@ -854,7 +854,7 @@ pub unsafe fn CreatePipelineStatistics_WasmCompilationData_ref(
         {
             let mut range_1 = rt::room!(string);
             ostringstream::str__const(&raw mut range_1, disassembly);
-            let ___range4 = rt::guard(&raw mut range_1);
+            let _range_1 = rt::guard(&raw mut range_1);
             for c in rt::each(string::__Cr_begin_97e26(&raw mut range_1).__i_, string::end(&raw mut range_1).__i_) {
                 op_shl_AsEscapedUC16ForJSON_ref(json_of as *mut ostream, &AsEscapedUC16ForJSON::new(*c as u16));
             }
@@ -1120,26 +1120,26 @@ pub unsafe fn TraceSchedule(
     }
 }
 
-// Print the code after compiling it.
+/// Print the code after compiling it.
 pub unsafe fn PrintCode(isolate: *mut Isolate, code: DirectHandle<Code>, info: *mut OptimizedCompilationInfo) {
     if (*v8_flags.p()).print_opt_source.to_bool() && OptimizedCompilationInfo::IsOptimizing(info) {
         PrintParticipatingSource(info, isolate);
     }
 }
 
-// The CheckMaps node can migrate objects with deprecated maps. Afterwards, we
-// check the resulting object against a fixed list of maps known at compile
-// time. This is problematic if we made any assumptions about an object with the
-// deprecated map, as it now changed shape. Therefore, we want to avoid
-// embedding deprecated maps, as objects with these maps can be changed by
-// CheckMaps.
-// The following code only checks for deprecated maps at the end of compilation,
-// but doesn't protect us against the embedded maps becoming deprecated later.
-// However, this is enough, since if the map becomes deprecated later, it will
-// migrate to a new map not yet known at compile time, so if we migrate to it as
-// part of a CheckMaps, this check will always fail afterwards and deoptimize.
-// This in turn relies on a runtime invariant that map migrations always target
-// newly allocated maps.
+/// The CheckMaps node can migrate objects with deprecated maps. Afterwards, we
+/// check the resulting object against a fixed list of maps known at compile
+/// time. This is problematic if we made any assumptions about an object with the
+/// deprecated map, as it now changed shape. Therefore, we want to avoid
+/// embedding deprecated maps, as objects with these maps can be changed by
+/// CheckMaps.
+/// The following code only checks for deprecated maps at the end of compilation,
+/// but doesn't protect us against the embedded maps becoming deprecated later.
+/// However, this is enough, since if the map becomes deprecated later, it will
+/// migrate to a new map not yet known at compile time, so if we migrate to it as
+/// part of a CheckMaps, this check will always fail afterwards and deoptimize.
+/// This in turn relies on a runtime invariant that map migrations always target
+/// newly allocated maps.
 pub unsafe fn CheckNoDeprecatedMaps(maps: base_Vector_d161b<Handle<Map>>) -> bool {
     for at_1 in rt::each(maps.begin(), maps.end()) {
         let map = DirectHandle::<Map>::internal_new_T_674_f08ef(*at_1);
@@ -1150,10 +1150,10 @@ pub unsafe fn CheckNoDeprecatedMaps(maps: base_Vector_d161b<Handle<Map>>) -> boo
     true
 }
 
-// Ensure that the RuntimeStats table is set on the PipelineData for
-// duration of the job phase and unset immediately afterwards. Each job
-// needs to set the correct RuntimeCallStats table depending on whether it
-// is running on a background or foreground thread.
+/// Ensure that the RuntimeStats table is set on the PipelineData for
+/// duration of the job phase and unset immediately afterwards. Each job
+/// needs to set the correct RuntimeCallStats table depending on whether it
+/// is running on a background or foreground thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PipelineJobScope {
@@ -1569,6 +1569,7 @@ impl PipelineCompilationJob {
 }
 
 impl PipelineImpl {
+    /// Helpers for executing pipeline phases.
     pub unsafe fn Run_ComputeSchedulePhase(this: *mut Self) -> bool {
         rt::local!(scope, PipelineRunScope);
         PipelineRunScope::ctor(scope, (*this).data_, ComputeSchedulePhase::phase_name());
@@ -1950,6 +1951,10 @@ impl GraphBuilderPhase {
                 OptimizedCompilationInfo::node_observer(TFPipelineData::info(data)),
             ),
         );
+        // We need to be certain that the parameter count reported by our output
+        // Code object matches what the code we compile expects. Otherwise, this
+        // may lead to effectively signature mismatches during function calls. This
+        // CHECK is a defense-in-depth measure to ensure this doesn't happen.
         let _cmp = CmpEQImpl_i32_usize(
             StartNode::new(TFGraph::start(MachineGraph::graph(TFPipelineData::jsgraph(data) as *const MachineGraph)))
                 .FormalParameterCount(),
@@ -3294,6 +3299,7 @@ impl PrintGraphPhase {
         let info = TFPipelineData::info(data);
         let graph = TFPipelineData::graph(data);
         if OptimizedCompilationInfo::trace_turbo_json(info) {
+            // Print JSON.
             rt::local!(scope, UnparkedScopeIfNeeded);
             UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
             let _scope = rt::guard(scope);
@@ -3352,6 +3358,7 @@ impl PrintGraphPhase {
                 &AsScheduledGraph::new(schedule),
             );
         } else if OptimizedCompilationInfo::trace_turbo_graph(info) {
+            // Simple textual RPO.
             rt::local!(scope, UnparkedScopeIfNeeded);
             UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), true);
             let _scope_3 = rt::guard(scope);
@@ -3431,6 +3438,7 @@ pub struct WasmTurboshaftWrapperCompilationJob {
     pub info_: OptimizedCompilationInfo,
     pub sig_: *const CanonicalSig,
     pub wrapper_info_: WrapperCompilationInfo,
+    /// Incoming call descriptor.
     pub call_descriptor_: *mut CallDescriptor,
     pub zone_stats_: ZoneStats,
     pub turboshaft_data_: PipelineData,
@@ -3588,7 +3596,6 @@ impl WasmTurboshaftWrapperCompilationJob {
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn NewWasmTurboshaftWrapperCompilationJob(
         isolate: *mut Isolate,
         sig: *const CanonicalSig,
@@ -3603,8 +3610,8 @@ impl Pipeline {
     }
 }
 
-// Temporary helpers for logic shared by the TurboFan and Turboshaft wrapper
-// compilation jobs. Remove them once wrappers are fully ported to Turboshaft.
+/// Temporary helpers for logic shared by the TurboFan and Turboshaft wrapper
+/// compilation jobs. Remove them once wrappers are fully ported to Turboshaft.
 pub unsafe fn TraceWrapperCompilation_i8_ptr(
     compiler: *const i8,
     info: *mut OptimizedCompilationInfo,
@@ -3852,6 +3859,7 @@ impl PipelineImpl {
         }
     }
 
+    /// Step A.1. Initialize the heap broker.
     pub unsafe fn InitializeHeapBroker(this: *mut Self) -> bool {
         let data = (*this).data_;
         TFPipelineData::BeginPhaseKind(data, c"V8.TFBrokerInitAndSerialization".as_ptr());
@@ -3909,6 +3917,7 @@ impl PipelineImpl {
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
+    /// Step A.2. Run the graph creation and initial optimization passes.
     pub unsafe fn CreateGraph(this: *mut Self, mut linkage: *mut Linkage) -> bool {
         let data = (*this).data_;
         rt::local!(unparked_scope, UnparkedScopeIfNeeded);
@@ -3919,6 +3928,7 @@ impl PipelineImpl {
             return false;
         }
         Self::RunPrintAndVerify(this, GraphBuilderPhase::phase_name(), true);
+        // Perform function context specialization and inlining (if enabled).
         if !Self::Run_InliningPhase(this) {
             return false;
         }
@@ -3942,13 +3952,17 @@ impl PipelineImpl {
         !OptimizedCompilationInfo::was_cancelled(Self::info(this))
     }
 
+    /// Step B. Run the concurrent optimization passes.
     pub unsafe fn OptimizeTurbofanGraph(this: *mut Self, mut linkage: *mut Linkage) -> bool {
         let data = (*this).data_;
         TFPipelineData::BeginPhaseKind(data, c"V8.TFLowering".as_ptr());
+        // Trim the graph before typing to ensure all nodes are typed.
         if !Self::Run_EarlyGraphTrimmingPhase(this) {
             return false;
         }
         Self::RunPrintAndVerify(this, EarlyGraphTrimmingPhase::phase_name(), true);
+        // Type the graph and keep the Typer running such that new nodes get
+        // automatically typed when they are created.
         if !Self::Run_TyperPhase_Typer_ptr(this, &mut TFPipelineData::CreateTyper(data)) {
             return false;
         }
@@ -3987,6 +4001,9 @@ impl PipelineImpl {
             }
             Self::RunPrintAndVerify(this, TypeAssertionsPhase::phase_name(), false);
         }
+        // Perform simplified lowering. This has to run w/o the Typer decorator,
+        // because we cannot compute meaningful types anyways, and the computed
+        // types might even conflict with the representation/truncation logic.
         if !Self::Run_e202(this, &raw mut linkage) {
             return false;
         }
@@ -4025,12 +4042,14 @@ impl PipelineImpl {
                 Self::RunPrintAndVerify(this, WasmOptimizationPhase::phase_name(), true);
             }
         }
+        // Run generic lowering pass.
         if !Self::Run_GenericLoweringPhase(this) {
             return false;
         }
         Self::RunPrintAndVerify(this, GenericLoweringPhase::phase_name(), true);
         TFPipelineData::BeginPhaseKind(data, c"V8.TFBlockBuilding".as_ptr());
         TFPipelineData::InitializeFrameData(data, Linkage::GetIncomingDescriptor(linkage));
+        // Run early optimization pass.
         if !Self::Run_EarlyOptimizationPhase(this) {
             return false;
         }
@@ -5945,13 +5964,13 @@ impl HashGraphForPGO_Lambda {
     }
 }
 
-// Compute a hash of the given graph, in a way that should provide the same
-// result in multiple runs of mksnapshot, meaning the hash cannot depend on any
-// external pointer values or uncompressed heap constants. This hash can be used
-// to reject profiling data if the builtin's current code doesn't match the
-// version that was profiled. Hash collisions are not catastrophic; in the worst
-// case, we just defer some blocks that ideally shouldn't be deferred. The
-// result value is in the valid Smi range.
+/// Compute a hash of the given graph, in a way that should provide the same
+/// result in multiple runs of mksnapshot, meaning the hash cannot depend on any
+/// external pointer values or uncompressed heap constants. This hash can be used
+/// to reject profiling data if the builtin's current code doesn't match the
+/// version that was profiled. Hash collisions are not catastrophic; in the worst
+/// case, we just defer some blocks that ideally shouldn't be deferred. The
+/// result value is in the valid Smi range.
 pub unsafe fn HashGraphForPGO_TFGraph_ptr(graph: *const TFGraph) -> i32 {
     rt::local!(local_zone, Zone);
     Zone::ctor(local_zone, Zone::allocator(TFGraph::zone(graph)), c"HashGraphForPGO".as_ptr());
@@ -5960,6 +5979,16 @@ pub unsafe fn HashGraphForPGO_TFGraph_ptr(graph: *const TFGraph) -> i32 {
     let kUnvisited: u8 = 0;
     let kOnStack: u8 = 1;
     let kVisited: u8 = 2;
+    // Do a depth-first post-order traversal of the graph. For every node, hash:
+    //
+    //   - the node's traversal number
+    //   - the opcode
+    //   - the number of inputs
+    //   - each input node's traversal number
+    //
+    // What's a traversal number? We can't use node IDs because they're not stable
+    // build-to-build, so we assign a new number for each node as it is visited.
+
     let mut state = ZoneVector::<u8>::new_usize_T_Zone_ptr(TFGraph::NodeCount(graph), kUnvisited, local_zone);
     let mut traversal_numbers =
         ZoneVector::<u32>::new_usize_T_Zone_ptr(TFGraph::NodeCount(graph), kUnassigned, local_zone);
@@ -6107,6 +6136,16 @@ pub unsafe fn ValidateProfileData(
             rt::local!(msg, __Cr_array_b7f31<i8, 256>);
             SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(msg), c"Rejected profile data for %s due to function change. Please use tools/builtins-pgo/generate.py to refresh it, you can also try adding `'checkout_pgo_profiles': True` to your .gclient file and run `gclient sync` to download the latest PGO profiles.".as_ptr(), rt::va!(debug_name));
             if (*v8_flags.p()).abort_on_bad_builtin_profile_data.to_bool() {
+                // mksnapshot might fail here because of the following reasons:
+                // * builtins were changed since the builtins profile generation,
+                // * current build options affect builtins code and they don't match
+                //   the options used for building the profile (for example, it might
+                //   be because of gn argument 'dcheck_always_on=true').
+                // To fix the issue one must either update the builtins PGO profiles
+                // (see tools/builtins-pgo/generate.py) or disable builtins PGO by
+                // setting gn argument v8_builtins_profiling_log_file="".
+                // One might also need to update the tools/builtins-pgo/generate.py if
+                // the set of default release arguments has changed.
                 V8_Fatal(c"%s".as_ptr(), rt::va!(__Cr_array_b7f31::<i8, 256>::data(msg)));
             } else {
                 PrintF(c"%s\n".as_ptr(), rt::va!(__Cr_array_b7f31::<i8, 256>::data(msg)));
@@ -6221,7 +6260,6 @@ impl CodeAssemblerCompilationJob {
         OptimizedCompilationInfo::set_builtin(&raw mut (*this).compilation_info_, builtin);
     }
 
-    // static
     pub unsafe fn ShouldOptimizeJumps(isolate: *mut Isolate) -> bool {
         Isolate::serializer_enabled(isolate)
             && (*v8_flags.p()).turbo_rewrite_far_jumps.to_bool()
@@ -6335,6 +6373,8 @@ impl CodeAssemblerCompilationJob {
         CompilationJob::SUCCEEDED
     }
 
+    /// ExecuteJobImpl is implemented in subclasses, as pipelines differ between
+    /// using Turbofan and Turboshaft.
     pub unsafe fn FinalizeJobImpl(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
         let mut scope = HandleScope::new(isolate);
         let _scope = rt::guard(&raw mut scope);
@@ -6370,10 +6410,10 @@ pub struct TurboshaftAssemblerBuiltinCompilationJob {
     pub assembler_options_: AssemblerOptions,
     pub profile_data_: *const ProfileDataFromFile,
     pub initial_graph_hash_: i32,
-    // Conditionally allocated, depending on flags.
+    /// Conditionally allocated, depending on flags.
     pub jump_opt_: unique_ptr_JumpOptimizationInfo,
     pub pipeline_statistics_: unique_ptr_TurbofanPipelineStatistics,
-    // Used to deterministically order finalization.
+    /// Used to deterministically order finalization.
     pub finalize_order_: i32,
 }
 
@@ -6652,7 +6692,6 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         CompilationJob::SUCCEEDED
     }
 
-    // static
     pub unsafe fn ShouldOptimizeJumps(this: *mut Self, isolate: *mut Isolate) -> bool {
         Isolate::serializer_enabled(isolate)
             && (*v8_flags.p()).turbo_rewrite_far_jumps.to_bool()
@@ -6683,7 +6722,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
 #[derive(Clone, Copy)]
 pub struct CodeAssemblerTurboshaftCompilationJob {
     pub base: CodeAssemblerCompilationJob,
-    // Initialized after CSA generates the graph in PrepareJobImpl.
+    /// Initialized after CSA generates the graph in PrepareJobImpl.
     pub pipeline_:
         __Cr_optional_695cf<CodeAssemblerCompilationJob_TFDataAndPipeline, __optional_move_base_TFDataAndPipeline_0>,
     pub turboshaft_data_: __Cr_optional_695cf<PipelineData, __optional_move_base_PipelineData_0>,
@@ -6904,7 +6943,6 @@ impl CodeAssemblerTurboshaftCompilationJob {
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn NewCSLinkageCodeStubBuiltinCompilationJob(
         isolate: *mut Isolate,
         builtin: Builtin,
@@ -6946,6 +6984,7 @@ impl Pipeline_NewCSLinkageCodeStubBuiltinCompilationJob_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, zone: *mut Zone) -> *mut CallDescriptor {
         let descriptor = CallInterfaceDescriptor::new((*this).interface_descriptor);
+        // Ensure descriptor is already initialized.
         Linkage::GetStubCallDescriptor(
             zone,
             &raw const descriptor,
@@ -6958,7 +6997,6 @@ impl Pipeline_NewCSLinkageCodeStubBuiltinCompilationJob_Lambda {
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn NewJSLinkageCodeStubBuiltinCompilationJob(
         isolate: *mut Isolate,
         builtin: Builtin,
@@ -7009,7 +7047,6 @@ impl Pipeline_NewJSLinkageCodeStubBuiltinCompilationJob_Lambda {
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn NewBytecodeHandlerCompilationJob(
         isolate: *mut Isolate,
         builtin: Builtin,
@@ -7061,7 +7098,6 @@ impl Pipeline_NewBytecodeHandlerCompilationJob_Lambda {
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn NewBytecodeHandlerCompilationJobTSA(
         isolate: *mut Isolate,
         builtin: Builtin,
@@ -7115,7 +7151,6 @@ impl Pipeline_NewBytecodeHandlerCompilationJobTSA_Lambda {
 }
 
 impl CodeAssemblerCompilationJob {
-    // static
     pub unsafe fn NewJobForTesting(
         isolate: *mut Isolate,
         builtin: Builtin,
@@ -7343,7 +7378,6 @@ pub unsafe fn TraceFinishWrapperCompilation(
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn GenerateCodeForWasmNativeStubFromTurboshaft(
         ret: *mut WasmCompilationResult,
         sig: *const CanonicalSig,
@@ -7480,6 +7514,8 @@ impl Pipeline {
                 c"turboshaft_pipeline.Run<turboshaft::WasmDeadCodeEliminationPhase>()"
             );
             if (*v8_flags.p()).turboshaft_enable_debug_features.to_bool() {
+                // This phase has to run very late to allow all previous phases to use
+                // debug features.
                 rt::check!(
                     crate::src::compiler::turboshaft::pipelines::Pipeline::Run_DebugFeatureLoweringPhase(
                         &raw mut turboshaft_pipeline
@@ -7539,7 +7575,6 @@ pub unsafe fn SerializeInliningPositions(
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn GenerateWasmCode(
         ret: *mut WasmCompilationResult,
         env: *mut CompilationEnv,
@@ -7791,6 +7826,8 @@ impl Pipeline {
             );
         }
         if (*v8_flags.p()).wasm_loop_unrolling.to_bool() {
+            // TODO(384870251): Note that if we don't run this, subsequent analyses and
+            // optimizations (DCE, decompression optimization) can run much slower.
             rt::check!(
                 crate::src::compiler::turboshaft::pipelines::Pipeline::Run_LoopUnrollingPhase(
                     &raw mut turboshaft_pipeline
@@ -7808,6 +7845,11 @@ impl Pipeline {
                 c"turboshaft_pipeline.Run<turboshaft::WasmGCOptimizePhase>()"
             );
         }
+        // TODO(mliedtke): This phase could be merged with the WasmGCOptimizePhase
+        // if wasm_opt is enabled to improve compile time. Consider potential code
+        // size increase.
+        // TODO(384870251,dmercardier): Run a CopyingPhase with LoopFinder to
+        // improve block ordering, independent of loop unrolling.
         rt::check!(
             crate::src::compiler::turboshaft::pipelines::Pipeline::Run_WasmLoweringPhase(&raw mut turboshaft_pipeline),
             V8_Fatal,
@@ -7840,6 +7882,8 @@ impl Pipeline {
             c"turboshaft_pipeline.Run<turboshaft::WasmDeadCodeEliminationPhase>()"
         );
         if (*v8_flags.p()).turboshaft_enable_debug_features.to_bool() {
+            // This phase has to run very late to allow all previous phases to use
+            // debug features.
             rt::check!(
                 crate::src::compiler::turboshaft::pipelines::Pipeline::Run_DebugFeatureLoweringPhase(
                     &raw mut turboshaft_pipeline
@@ -7849,6 +7893,8 @@ impl Pipeline {
             );
         }
         TFPipelineData::BeginPhaseKind(data, c"V8.InstructionSelection".as_ptr());
+        // Instruction selection for JavaScript may fail, but for Wasm we should
+        // always succeed (e.g., by enforcing limits in earlier phases).
         rt::check!(
             GenerateCodeFromTurboshaftGraph(
                 &raw mut linkage,
@@ -8056,7 +8102,6 @@ impl Pipeline {
         core::mem::forget(_result);
     }
 
-    // static
     pub unsafe fn GenerateCodeForTesting(
         info: *mut OptimizedCompilationInfo,
         isolate: *mut Isolate,
@@ -8377,7 +8422,6 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn GenerateCodeForTesting_CallDescriptor_ptr(
         info: *mut OptimizedCompilationInfo,
         isolate: *mut Isolate,
@@ -8416,7 +8460,6 @@ impl Pipeline_GenerateCodeForTesting_Lambda {
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn GenerateWasmCodeForTesting(
         ret: *mut WasmCompilationResult,
         info: *mut OptimizedCompilationInfo,
@@ -8499,7 +8542,6 @@ impl Pipeline_GenerateWasmCodeForTesting_Lambda {
 }
 
 impl Pipeline {
-    // static
     pub unsafe fn GenerateTurboshaftCodeForTesting(
         call_descriptor: *mut CallDescriptor,
         data: *mut PipelineData,
@@ -8572,7 +8614,7 @@ impl Pipeline {
         MaybeHandle::<Code>::new()
     }
 
-    // static
+    /// Returns a new compilation job for the given JavaScript function.
     pub unsafe fn NewCompilationJob(
         isolate: *mut Isolate,
         function: Handle<JSFunction>,
@@ -8591,8 +8633,10 @@ impl Pipeline {
 }
 
 impl PipelineImpl {
+    /// Substep B.1. Produce a scheduled graph.
     pub unsafe fn ComputeScheduledGraph(this: *mut Self) -> bool {
         let data = (*this).data_;
+        // We should only schedule the graph if it is not scheduled yet.
         if !Self::Run_ComputeSchedulePhase(this) {
             return false;
         }

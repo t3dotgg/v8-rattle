@@ -17,10 +17,10 @@ pub struct integral_constant<_Tp> {
 
 impl integral_constant<bool> {
     #[inline]
-    pub unsafe fn to_bool<const __v: bool>(self) -> bool { __v }
+    pub unsafe fn to_bool<const __V: bool>(self) -> bool { __V }
 }
 
 impl integral_constant<usize> {
     #[inline]
-    pub unsafe fn to_usize<const __v: usize>(self) -> usize { __v }
+    pub unsafe fn to_usize<const __V: usize>(self) -> usize { __V }
 }

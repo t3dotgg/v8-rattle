@@ -112,8 +112,7 @@ impl WeakContainerTest {
             let p_1 =
                 Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap)));
             *t_4.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base);
-            let a_2 = (*t_4.live()).get();
-            *t_5.p() = make_unique_Marker_0(p_1, &raw mut (*a_2).base.base, config);
+            *t_5.p() = make_unique_Marker_0(p_1, &raw mut (*(*t_4.live()).get()).base.base, config);
             let a_3 = t_5.live();
             unique_ptr_MarkerBase::__Cr_op_assign_T_213_8bd7d::<Marker>(
                 TestWithHeap::GetMarkerRef(this as *mut TestWithHeap),

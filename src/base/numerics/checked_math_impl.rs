@@ -68,9 +68,9 @@ impl CheckedMulOp<usize, usize> {
     }
 }
 
-// Left shift. Shifts less than 0 or greater than or equal to the number
-// of bits in the promoted type are undefined. Shifts of negative values
-// are undefined. Otherwise it is defined when the result fits.
+/// Left shift. Shifts less than 0 or greater than or equal to the number
+/// of bits in the promoted type are undefined. Shifts of negative values
+/// are undefined. Otherwise it is defined when the result fits.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckedLshOp_i32_i32 {
@@ -96,13 +96,13 @@ impl CheckedLshOp_i32_i32 {
     }
 }
 
-// Integrals require quite a bit of additional housekeeping to manage state.
+/// Integrals require quite a bit of additional housekeeping to manage state.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckedNumericState<T> {
-    // is_valid_ precedes value_ because member initializers in the constructors
-    // are evaluated in field order, and is_valid_ must be read when initializing
-    // value_.
+    /// is_valid_ precedes value_ because member initializers in the constructors
+    /// are evaluated in field order, and is_valid_ must be read when initializing
+    /// value_.
     pub is_valid_: bool,
     pub value_: T,
 }
@@ -141,7 +141,7 @@ impl<T: Copy> CheckedNumericState<T> {
     #[inline]
     pub unsafe fn value(self) -> T { self.value_ }
 
-    // Ensures that a type conversion does not trigger undefined behavior.
+    /// Ensures that a type conversion does not trigger undefined behavior.
     #[inline]
     pub unsafe fn WellDefinedConversionOrZero(value: T, is_valid: bool) -> T { value }
 }

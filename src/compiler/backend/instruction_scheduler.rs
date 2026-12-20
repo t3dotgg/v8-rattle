@@ -422,7 +422,7 @@ impl InstructionScheduler_SchedulingQueue<1> {
         InstructionScheduler_ScheduleGraphNode::total_backward_latency(node)
     }
 
-    // Use this heuristic when total latencies are the same.
+    /// Use this heuristic when total latencies are the same.
     #[inline]
     pub unsafe fn compiler_GetTieBreakLatency_ScheduleGraphNode_ptr_const_0b965(
         this: *const Self,
@@ -871,21 +871,33 @@ impl InstructionScheduler_ScheduleGraphNode {
         (*this).resource_ = resource;
     }
 
+    /// Mark the instruction represented by 'node' as a dependency of this one.
+    /// The current instruction will be registered as an unscheduled predecessor
+    /// of 'node' (i.e. it must be scheduled before 'node').
     pub unsafe fn AddSuccessor(this: *mut Self, node: *mut Self) {
         SmallVector_d51e::push_back(&raw mut (*this).successors_.base, node);
         (*node).unscheduled_predecessors_count_ = (*node).unscheduled_predecessors_count_.wrapping_add(1);
     }
 
+    /// Mark the current instruction as dependent upon the instruction
+    /// represented by 'node'. The instruction at 'node' will be registered as an
+    /// unscheduled successor of the current instruction.
     pub unsafe fn AddPredecessor(this: *mut Self, node: *mut Self) {
         SmallVector_d51e::push_back(&raw mut (*this).predecessors_.base, node);
         (*node).unscheduled_successor_count_ = (*node).unscheduled_successor_count_.wrapping_add(1);
     }
 
+    /// Mark the instruction represented by 'node' as a data-dependency of this
+    /// one. The current instruction will be registered as an unscheduled
+    /// predecessor of 'node' (i.e. it must be scheduled before 'node').
     pub unsafe fn AddDataSuccessor(this: *mut Self, node: *mut Self) {
         SmallVector_d51e::push_back(&raw mut (*this).data_successors_.base, node);
         Self::AddSuccessor(this, node);
     }
 
+    /// Mark the current instruction as data-dependent upon the instruction
+    /// represented by 'node'. The instruction at 'node' will be registered as an
+    /// unscheduled successor of the current instruction.
     pub unsafe fn AddDataPredecessor(this: *mut Self, node: *mut Self) {
         SmallVector_d51e::push_back(&raw mut (*this).data_predecessors_.base, node);
         Self::AddPredecessor(this, node);
@@ -939,6 +951,7 @@ impl InstructionScheduler {
         }
         let resource = Self::GetInstructionResource(instr);
         let new_node = Zone::New_ScheduleGraphNode(Self::zone(this), Self::zone(this), instr, resource);
+        // We should not have branches in the middle of a block.
         let AddDependence = InstructionScheduler_AddInstruction_Lambda_235 { _empty: 0 };
         let AddDataDependence = InstructionScheduler_AddInstruction_Lambda_239 { _empty: 0 };
         // Make sure that instructions are not scheduled before the last
@@ -1083,6 +1096,8 @@ impl InstructionScheduler_AddInstruction_Lambda_239 {
 }
 
 impl InstructionScheduler {
+    /// Perform scheduling for the current block specifying the queue type to
+    /// use to determine the next best candidate.
     pub unsafe fn Schedule(this: *mut Self) {
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
             PrintF(
@@ -1209,6 +1224,7 @@ impl InstructionScheduler_Schedule_Lambda_350 {
 }
 
 impl InstructionScheduler {
+    /// Reset own state.
     pub unsafe fn Reset(this: *mut Self) {
         ZoneVector::<*mut InstructionScheduler_ScheduleGraphNode>::internal_clear_b4641(&raw mut (*this).graph_);
         unordered_map_i32_a718::clear(&raw mut (*this).operands_map_.base);
@@ -1221,6 +1237,7 @@ impl InstructionScheduler {
         SmallVector_Instruction_ptr_1df9::clear(&raw mut (*this).backward_sequence_.base);
     }
 
+    /// Perform forward scheduling for the current block.
     pub unsafe fn ScheduleForward_0(this: *mut Self) -> i32 {
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
             PrintF(c"Trying forward scheduling\n".as_ptr(), rt::va!());
@@ -1337,6 +1354,7 @@ impl InstructionScheduler {
         cycle
     }
 
+    /// Perform backwardscheduling for the current block.
     pub unsafe fn ScheduleBackward_1(this: *mut Self) -> i32 {
         if (*v8_flags.p()).trace_turbo_instruction_scheduling.to_bool() {
             PrintF(c"Trying backward scheduling\n".as_ptr(), rt::va!());
@@ -1398,6 +1416,9 @@ impl InstructionScheduler {
 
     pub unsafe fn GetInstructionFlags(this: *const Self, instr: *const Instruction) -> i32 {
         match Instruction::arch_opcode(instr) {
+            // Despite its name this opcode will produce a
+            // reference to a frame slot, so it is not affected
+            // by the arm64 dual stack issues mentioned below.
             kArchNop
             | kArchPause
             | kArchStackCheckOffset
@@ -1961,13 +1982,24 @@ impl InstructionScheduler {
     }
 }
 
-// A set of flags describing properties of the instructions so that the
-// scheduler is aware of dependencies between instructions.
+/// A set of flags describing properties of the instructions so that the
+/// scheduler is aware of dependencies between instructions.
 pub type ArchOpcodeFlags = u32;
 pub const kNoOpcodeFlags: ArchOpcodeFlags = 0;
+/// The instruction has some side effects (memory
+/// store, function call...)
 pub const kHasSideEffect: ArchOpcodeFlags = 1;
+/// The instruction is a memory load.
 pub const kIsLoadOperation: ArchOpcodeFlags = 2;
+/// The instruction may be associated with a
+/// deopt or trap check which must be run before
+/// instruction e.g. div on Intel platform which
+/// will raise an exception when the divisor is
+/// zero.
 pub const kMayNeedDeoptOrTrapCheck: ArchOpcodeFlags = 4;
+/// The instruction can cause GC or it reads/writes registers
+/// that are not explicitly given. Nothing can be reordered
+/// across such an instruction.
 pub const kIsBarrier: ArchOpcodeFlags = 8;
 
 pub type ArchInstResource = u8;
@@ -2017,13 +2049,13 @@ impl ResourceAllocation {
         Self::GetFreeUnits(this, resource) != 0
     }
 
-    // Get the number of free units of the given resource.
+    /// Get the number of free units of the given resource.
     #[inline]
     pub unsafe fn GetFreeUnits(this: *const Self, resource: ArchInstResource) -> i8 {
         *__Cr_array_b7f31::<i8, 6>::op_index_const(&raw const (*this).free_units_, resource as usize)
     }
 
-    // Reset the allocation table.
+    /// Reset the allocation table.
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
         for i in 0..arch_inst_resource::kNumResources as i32 {
@@ -2031,20 +2063,20 @@ impl ResourceAllocation {
         }
     }
 
-    // Set the maximum number of units for the given resource.
+    /// Set the maximum number of units for the given resource.
     #[inline]
     pub unsafe fn SetUnits(this: *mut Self, resource: ArchInstResource, units: i8) {
         *__Cr_array_b7f31::<i8, 6>::op_index(&raw mut (*this).total_units_, resource as usize) = units;
     }
 
-    // Set the number of free units to the maximum available.
+    /// Set the number of free units to the maximum available.
     #[inline]
     pub unsafe fn FreeUnits(this: *mut Self, resource: ArchInstResource) {
         let total = Self::GetTotalUnits(this, resource);
         *__Cr_array_b7f31::<i8, 6>::op_index(&raw mut (*this).free_units_, resource as usize) = total;
     }
 
-    // Get the total number of units of the given resource.
+    /// Get the total number of units of the given resource.
     #[inline]
     pub unsafe fn GetTotalUnits(this: *const Self, resource: ArchInstResource) -> i8 {
         *__Cr_array_b7f31::<i8, 6>::op_index_const(&raw const (*this).total_units_, resource as usize)
@@ -2061,17 +2093,17 @@ pub struct InstructionScheduler {
     pub graph_: ZoneVector<*mut InstructionScheduler_ScheduleGraphNode>,
     pub forward_ready_list_: InstructionScheduler_SchedulingQueue<0>,
     pub backward_ready_list_: InstructionScheduler_SchedulingQueue<1>,
-    // Last side effect instruction encountered while building the graph.
+    /// Last side effect instruction encountered while building the graph.
     pub last_side_effect_instr_: *mut InstructionScheduler_ScheduleGraphNode,
-    // Set of load instructions encountered since the last side effect instruction
-    // which will be added as predecessors of the next instruction with side
-    // effects.
+    /// Set of load instructions encountered since the last side effect instruction
+    /// which will be added as predecessors of the next instruction with side
+    /// effects.
     pub pending_loads_: ZoneVector<*mut InstructionScheduler_ScheduleGraphNode>,
-    // Last deoptimization or trap instruction encountered while building the
-    // graph.
+    /// Last deoptimization or trap instruction encountered while building the
+    /// graph.
     pub last_deopt_or_trap_: *mut InstructionScheduler_ScheduleGraphNode,
-    // Keep track of definition points for virtual registers. This is used to
-    // record operand dependencies in the scheduling graph.
+    /// Keep track of definition points for virtual registers. This is used to
+    /// record operand dependencies in the scheduling graph.
     pub operands_map_: ZoneUnorderedMap_i32_ScheduleGraphNode_ptr,
 }
 
@@ -2083,8 +2115,8 @@ impl InstructionScheduler {
     }
 }
 
-// A scheduling graph node.
-// Represent an instruction and their dependencies.
+/// A scheduling graph node.
+/// Represent an instruction and their dependencies.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionScheduler_ScheduleGraphNode {
@@ -2093,44 +2125,44 @@ pub struct InstructionScheduler_ScheduleGraphNode {
     pub data_successors_: SmallZoneVector<*mut InstructionScheduler_ScheduleGraphNode, 8, 64>,
     pub predecessors_: SmallZoneVector<*mut InstructionScheduler_ScheduleGraphNode, 8, 64>,
     pub data_predecessors_: SmallZoneVector<*mut InstructionScheduler_ScheduleGraphNode, 8, 64>,
-    // Number of unscheduled predecessors for this node.
+    /// Number of unscheduled predecessors for this node.
     pub unscheduled_predecessors_count_: i32,
-    // Number of unscheduled successors for this node.
+    /// Number of unscheduled successors for this node.
     pub unscheduled_successor_count_: i32,
-    // Estimate of the instruction latency (the number of cycles it takes for
-    // instruction to complete).
+    /// Estimate of the instruction latency (the number of cycles it takes for
+    /// instruction to complete).
     pub latency_: i32,
-    // The sum of all the latencies on the path from this node to the end of
-    // the graph (i.e. a node with no successor).
+    /// The sum of all the latencies on the path from this node to the end of
+    /// the graph (i.e. a node with no successor).
     pub total_forward_latency_: i32,
-    // The sum of all the latencies on the path from this node to the start of
-    // the graph (i.e. a node with no predecessor).
+    /// The sum of all the latencies on the path from this node to the start of
+    /// the graph (i.e. a node with no predecessor).
     pub total_backward_latency_: i32,
-    // The scheduler keeps a nominal cycle count to keep track of when the
-    // result of an instruction is available. This field is updated by the
-    // scheduler to indicate when the value of all the operands of this
-    // instruction will be available.
+    /// The scheduler keeps a nominal cycle count to keep track of when the
+    /// result of an instruction is available. This field is updated by the
+    /// scheduler to indicate when the value of all the operands of this
+    /// instruction will be available.
     pub start_cycle_: i32,
-    // The hardware resource that instr requires.
+    /// The hardware resource that instr requires.
     pub resource_: ArchInstResource,
 }
 
 impl InstructionScheduler_ScheduleGraphNode {
-    // Check if all the predecessors of this instruction have been scheduled.
+    /// Check if all the predecessors of this instruction have been scheduled.
     #[inline]
     pub unsafe fn HasUnscheduledPredecessor(this: *mut Self) -> bool { (*this).unscheduled_predecessors_count_ != 0 }
 
-    // Check if all the successors of this instruction have been scheduled.
+    /// Check if all the successors of this instruction have been scheduled.
     #[inline]
     pub unsafe fn HasUnscheduledSuccessor(this: *mut Self) -> bool { (*this).unscheduled_successor_count_ != 0 }
 
-    // Record that we have scheduled one of the predecessors of this node.
+    /// Record that we have scheduled one of the predecessors of this node.
     #[inline]
     pub unsafe fn DropUnscheduledPredecessor(this: *mut Self) {
         (*this).unscheduled_predecessors_count_ = (*this).unscheduled_predecessors_count_.wrapping_sub(1);
     }
 
-    // Record that we have scheduled one of the successors of this node.
+    /// Record that we have scheduled one of the successors of this node.
     #[inline]
     pub unsafe fn DropUnscheduledSuccessor(this: *mut Self) {
         (*this).unscheduled_successor_count_ = (*this).unscheduled_successor_count_.wrapping_sub(1);
@@ -2190,8 +2222,8 @@ impl InstructionScheduler_ScheduleGraphNode {
     pub unsafe fn resource(this: *const Self) -> ArchInstResource { (*this).resource_ }
 }
 
-// Keep track of all nodes ready to be scheduled (i.e. all their dependencies
-// have been scheduled.
+/// Keep track of all nodes ready to be scheduled (i.e. all their dependencies
+/// have been scheduled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionScheduler_SchedulingQueue<const kDirection: u8> {
@@ -2205,12 +2237,12 @@ impl InstructionScheduler {
     #[inline]
     pub unsafe fn IsBarrier(this: *const Self, flags: i32) -> bool { (flags & kIsBarrier as i32) != 0 }
 
-    // Check whether the given instruction has side effects (e.g. function call,
-    // memory store).
+    /// Check whether the given instruction has side effects (e.g. function call,
+    /// memory store).
     #[inline]
     pub unsafe fn HasSideEffect(this: *const Self, flags: i32) -> bool { (flags & kHasSideEffect as i32) != 0 }
 
-    // Return true if the instruction is a memory load.
+    /// Return true if the instruction is a memory load.
     #[inline]
     pub unsafe fn IsLoadOperation(this: *const Self, flags: i32) -> bool { (flags & kIsLoadOperation as i32) != 0 }
 
@@ -2222,20 +2254,20 @@ impl InstructionScheduler {
                 && Instruction::memory_access_mode(instr) != kMemoryAccessDirect)
     }
 
-    // The scheduler will not move the following instructions before the last
-    // deopt/trap check:
-    //  * loads (this is conservative)
-    //  * instructions with side effect
-    //  * other deopts/traps
-    // Any other instruction can be moved, apart from those that raise exceptions
-    // on specific inputs - these are filtered out by the deopt/trap check.
+    /// The scheduler will not move the following instructions before the last
+    /// deopt/trap check:
+    ///  * loads (this is conservative)
+    ///  * instructions with side effect
+    ///  * other deopts/traps
+    /// Any other instruction can be moved, apart from those that raise exceptions
+    /// on specific inputs - these are filtered out by the deopt/trap check.
     #[inline]
     pub unsafe fn MayNeedDeoptOrTrapCheck(this: *const Self, instr: *const Instruction) -> bool {
         (Self::GetInstructionFlags(this, instr) & kMayNeedDeoptOrTrapCheck as i32) != 0
     }
 
-    // Return true if the instruction cannot be moved before the last deopt or
-    // trap point we encountered.
+    /// Return true if the instruction cannot be moved before the last deopt or
+    /// trap point we encountered.
     #[inline]
     pub unsafe fn DependsOnDeoptOrTrap(this: *const Self, instr: *const Instruction, flags: i32) -> bool {
         Self::MayNeedDeoptOrTrapCheck(this, instr)
@@ -2245,11 +2277,11 @@ impl InstructionScheduler {
             || Self::IsLoadOperation(this, flags)
     }
 
-    // Live-in register markers are nop instructions which are emitted at the
-    // beginning of a basic block so that the register allocator will find a
-    // defining instruction for live-in values. They must not be moved.
-    // Identify nops used as a definition point for live-in registers at
-    // function entry.
+    /// Live-in register markers are nop instructions which are emitted at the
+    /// beginning of a basic block so that the register allocator will find a
+    /// defining instruction for live-in values. They must not be moved.
+    /// Identify nops used as a definition point for live-in registers at
+    /// function entry.
     #[inline]
     pub unsafe fn IsFixedRegisterParameter(this: *const Self, instr: *const Instruction) -> bool {
         Instruction::arch_opcode(instr) == kArchNop

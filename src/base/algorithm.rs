@@ -7,9 +7,9 @@
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_8171f;
 use crate::src::base::memcopy::MemCopy;
 
-// Version of `std::copy()` that delegates to `base::MemCopy()` when possible.
-// Unlike `std::copy()` we don't allow any overlaps as our implementation
-// assumes `std::execution::par_unseq` execution policy under the hood.
+/// Version of `std::copy()` that delegates to `base::MemCopy()` when possible.
+/// Unlike `std::copy()` we don't allow any overlaps as our implementation
+/// assumes `std::execution::par_unseq` execution policy under the hood.
 pub unsafe fn Copy_<T: Copy>(first: *const T, last: *const T, d_first: *mut T) -> *mut T {
     let count = __Cr_distance_T_T_73_8171f::<T>(first, last);
     let src_ptr = first;

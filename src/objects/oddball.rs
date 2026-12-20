@@ -29,6 +29,10 @@ use crate::src::objects::tagged_field::{
 };
 use crate::src::objects::union::internal_Union_e13b5;
 
+// Include the non-inl header before the rest of the headers.
+
+// Has to be the last include (doesn't have include guards):
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastTraits_Oddball {
@@ -101,6 +105,8 @@ impl Oddball {
         TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).kind_, Smi::FromInt(kind as i32));
     }
 
+    /// Finish initializing the oddball's string and number fields once the read-
+    /// only string table and HeapNumbers have been created.
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn FinishInitialization(
@@ -170,11 +176,13 @@ impl False {
 }
 
 impl Oddball {
+    /// [to_number_raw]: Cached raw to_number computed at startup.
     #[inline]
     pub unsafe fn to_number_raw(this: *const Self) -> f64 {
         UnalignedDoubleMember::value(&raw const (*this).to_number_raw_)
     }
 
+    /// [to_number_raw]: Cached raw to_number computed at startup.
     #[inline]
     pub unsafe fn set_to_number_raw(this: *mut Self, value: f64) {
         UnalignedDoubleMember::set_value(&raw mut (*this).to_number_raw_, value);
@@ -186,6 +194,7 @@ impl Oddball {
         UnalignedDoubleMember::set_value_as_bits(&raw mut (*this).to_number_raw_, bits);
     }
 
+    /// [to_string]: Cached to_string computed at startup.
     #[inline]
     pub unsafe fn to_string(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).to_string_.internal_load_const_2c95f()
@@ -205,6 +214,7 @@ impl Oddball {
         );
     }
 
+    /// [to_number]: Cached to_number computed at startup.
     #[inline]
     pub unsafe fn to_number(this: *const Self) -> Tagged_Number { (*this).to_number_.internal_load_const_8b84d() }
 
@@ -218,6 +228,7 @@ impl Oddball {
         );
     }
 
+    /// [typeof]: Cached type_of computed at startup.
     #[inline]
     pub unsafe fn type_of(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).type_of_.internal_load_const_2c95f()
@@ -240,7 +251,7 @@ impl Oddball {
     #[inline]
     pub unsafe fn kind(this: *const Self) -> u8 { (*this).kind_.internal_load_const_f32e3().value() as u8 }
 
-    // static
+    /// ES6 section 7.1.3 ToNumber for Boolean, Null, Undefined.
     #[inline]
     pub unsafe fn ToNumber(isolate: *mut Isolate, input: DirectHandle<Self>) -> Handle_Number {
         internal_handle_T_Isolate_ptr_72_a2e4f::<internal_Union_e13b5<Smi, HeapNumber>>(

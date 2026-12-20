@@ -30,6 +30,8 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
 impl MaglevSafepointTable {
+    /// The isolate and pc arguments are used for figuring out whether pc
+    /// belongs to the embedded or un-embedded code blob.
     pub unsafe fn ctor_Isolate_ptr_usize_Tagged_Code(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -84,6 +86,7 @@ impl MaglevSafepointTable {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Returns the entry for the given pc.
     pub unsafe fn FindEntry(this: *const Self, pc: usize) -> MaglevSafepointEntry {
         let pc_offset = pc.wrapping_sub((*this).instruction_start_) as i32;
         // Trampoline PCs are larger than all entry PCs, so we can distinguish them
@@ -126,7 +129,6 @@ impl MaglevSafepointTable {
         )
     }
 
-    // static
     pub unsafe fn FindEntry_Isolate_ptr(
         isolate: *mut Isolate,
         code: internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
@@ -229,6 +231,7 @@ impl MaglevSafepointTable {
 }
 
 impl MaglevSafepointTableBuilder {
+    /// Define a new safepoint for the current position in the body.
     pub unsafe fn DefineSafepoint(
         ret: *mut MaglevSafepointTableBuilder_Safepoint,
         this: *mut Self,
@@ -240,6 +243,10 @@ impl MaglevSafepointTableBuilder {
         );
     }
 
+    /// Find the Deoptimization Info with pc offset {pc} and update its
+    /// trampoline field. Calling this function ensures that the safepoint
+    /// table contains the trampoline PC {trampoline} that replaced the
+    /// return PC {pc} on the stack.
     pub unsafe fn UpdateDeoptimizationInfo(
         this: *mut Self,
         pc: i32,
@@ -300,6 +307,8 @@ impl MaglevSafepointTableBuilder {
             &raw const value_to_bytes,
             max_deopt_index.wrapping_add(1),
         );
+        // Add a CHECK to ensure we never overflow the space in the bitfield, even for
+        // huge functions which might not be covered by tests.
         rt::check!(
             BitField_i32_1_3::base_is_valid_i32_66427::<{ BitField_i32_1_3::base_kMax_2fada }>(register_indexes_size),
             V8_Fatal,
@@ -455,13 +464,13 @@ impl MaglevSafepointEntry {
     pub unsafe fn tagged_register_indexes(this: *const Self) -> u32 { (*this).tagged_register_indexes_ }
 }
 
-// A wrapper class for accessing the safepoint table embedded into the
-// InstructionStream object.
+/// A wrapper class for accessing the safepoint table embedded into the
+/// InstructionStream object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevSafepointTable {
     pub instruction_start_: usize,
-    // Safepoint table layout.
+    /// Safepoint table layout.
     pub safepoint_table_address_: usize,
     pub stack_slots_: u32,
     pub length_: i32,
@@ -478,7 +487,7 @@ impl MaglevSafepointTable {
         Self::kHeaderSize.wrapping_add((*this).length_.wrapping_mul(Self::entry_size(this)))
     }
 
-    // Read only the PC offset from entry |index|, without decoding the rest.
+    /// Read only the PC offset from entry |index|, without decoding the rest.
     #[inline]
     pub unsafe fn GetEntryPc(this: *const Self, index: i32) -> i32 {
         let mut entry_ptr = (*this)
@@ -488,7 +497,7 @@ impl MaglevSafepointTable {
         Self::read_bytes(&raw mut entry_ptr, Self::pc_size(this))
     }
 
-    // Read only the trampoline PC from entry |index|.  Requires has_deopt_data().
+    /// Read only the trampoline PC from entry |index|.  Requires has_deopt_data().
     #[inline]
     pub unsafe fn GetEntryTrampolinePc(this: *const Self, index: i32) -> i32 {
         let mut entry_ptr = (*this)
@@ -602,6 +611,8 @@ impl MaglevSafepointTable {
         result
     }
 
+    /// Binary search for an exact pc offset match.  Returns the index of the
+    /// matching entry, or -1 if not found.
     #[inline(always)]
     pub unsafe fn BinarySearchPc(this: *const Self, pc_offset: i32) -> i32 {
         let mut lo: i32 = 0;

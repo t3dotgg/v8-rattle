@@ -43,14 +43,14 @@ use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_string_Action};
 use crate::src::copies::lib::__algorithm::find::find___wrap_iter_string_ptr_string;
 
-// ---------------------------------------------------------------------------
-// The runtime side. Everything the helper needs from the builtins is
-// captured up front because the program under test may have replaced them.
-// Actions are reported as "EXPLORE_ACTION: <json>" lines on the fuzzout
-// channel (redline('REDLINE_PRINT', ...)). Failures: "EXPLORE_FAILURE:
-// <id>". Argument descriptors: {"a": i} the i-th probe argument, {"n": "7"}
-// a number, {"s": "x"} a string, {"bi": "7"} a bigint, {"b": true},
-// {"u": 1} undefined, {"f": 1} a fresh identity-like callback.
+/// ---------------------------------------------------------------------------
+/// The runtime side. Everything the helper needs from the builtins is
+/// captured up front because the program under test may have replaced them.
+/// Actions are reported as "EXPLORE_ACTION: <json>" lines on the fuzzout
+/// channel (redline('REDLINE_PRINT', ...)). Failures: "EXPLORE_FAILURE:
+/// <id>". Argument descriptors: {"a": i} the i-th probe argument, {"n": "7"}
+/// a number, {"s": "x"} a string, {"bi": "7"} a bigint, {"b": true},
+/// {"u": 1} undefined, {"f": 1} a fresh identity-like callback.
 pub static kExploreRuntime: rt::Const<[i8; 14510]> = rt::Const::new(rt::chars(b"const __redline_explore = (function() {\n  const ObjectGetOwnPropertyNames = Object.getOwnPropertyNames;\n  const ObjectGetPrototypeOf = Object.getPrototypeOf;\n  const ObjectPrototype = Object.prototype;\n  const FunctionPrototype = Function.prototype;\n  const ReflectApply = Reflect.apply;\n  const ReflectConstruct = Reflect.construct;\n  const ArrayPush = Array.prototype.push;\n  const JSONStringify = JSON.stringify;\n  const NumberIsInteger = Number.isInteger;\n  const NumberIsFinite = Number.isFinite;\n  const NumberIsNaN = Number.isNaN;\n  const MathFloor = Math.floor;\n  const SymbolIterator = Symbol.iterator;\n  const StringCharCodeAt = String.prototype.charCodeAt;\n  const emit = typeof redline === 'function' ? function(s) { redline('REDLINE_PRINT', s); }\n                                              : function(s) {};\n  function push(a, v) { ReflectApply(ArrayPush, a, [v]); }\n\n  let rngState = 1;\n  function reseed(s) { rngState = (s >>> 0) || 1; }\n  function random() {\n    let x = rngState;\n    x ^= x << 13; x >>>= 0;\n    x ^= x >>> 17;\n    x ^= x << 5; x >>>= 0;\n    rngState = x;\n    return x / 4294967296;\n  }\n  function randomInt(n) { return MathFloor(random() * n); }\n  function pick(a) { return a[randomInt(a.length)]; }\n  function chance(p) { return random() < p; }\n  function hashString(s) {\n    let h = 2166136261;\n    for (let i = 0; i < s.length; i++) {\n      h ^= ReflectApply(StringCharCodeAt, s, [i]);\n      h = (h * 16777619) >>> 0;\n    }\n    return h;\n  }\n\n  const results = {__proto__: null};\n  let exploring = false;\n  let args = [];\n  let canAwait = false;\n  let mutable = false;\n\n  const INTEGERS = [0, 1, -1, 2, 3, 7, 8, 16, 31, 32, 64, 100, 127, 128, 255, 256, 1000,\n                    1023, 1024, 4096, 65535, 65536, 1073741823, 2147483647, 2147483648,\n                    4294967295, 4294967296, 9007199254740991, -2147483648];\n  const NUMBERS = [0.5, -0.0, 1.5, 1e6, 1e-6, 3.14, 1e21, 1e300, NaN, Infinity, -Infinity];\n  const STRINGS = ['', 'a', 'abc', 'length', '0', '1', 'x', 'constructor', 'valueOf', 'toString',\n                   'undefined', '\\u0000', 'ab\\u{1F600}'];\n  const PROPERTY_NAMES = ['a', 'b', 'c', 'x', 'y', 'foo', 'bar', 'length', 'name', 'value',\n                          'valueOf', 'toString', 'then', 'next', 'done', '0', '1', '2', '100',\n                          '-1', '4294967295', 'size', 'key'];\n  const CALLBACK_METHODS = ['map', 'filter', 'forEach', 'reduce', 'reduceRight', 'sort', 'find',\n                            'findIndex', 'findLast', 'findLastIndex', 'some', 'every', 'flatMap',\n                            'then', 'catch', 'finally', 'replace', 'replaceAll', 'toSorted',\n                            'groupBy', 'from', 'register', 'addEventListener', 'take', 'drop'];\n  const ARITHMETIC = ['+', '-', '*', '/', '%', '**'];\n  const BITWISE = ['|', '&', '^', '<<', '>>', '>>>'];\n  const COMPARISONS = ['==', '===', '!=', '!==', '<', '<=', '>', '>='];\n  const UNARY = ['-', '+', '!', '~', 'typeof', 'void'];\n\n  function isObject(v) { return typeof v === 'object' && v !== null; }\n  function isFunction(v) { return typeof v === 'function'; }\n  function includes(a, v) { for (let i = 0; i < a.length; i++) if (a[i] === v) return true; return false; }\n\n  // --- inputs ---------------------------------------------------------------\n  function argInput(i) { return {a: i}; }\n  function randomArgument() {\n    if (args.length === 0) return {u: 1};\n    return argInput(randomInt(args.length));\n  }\n  function findArgument(predicate) {\n    for (let i = 0; i < args.length; i++) {\n      let ok = false;\n      try { ok = predicate(args[i]); } catch (e) {}\n      if (ok) return argInput(i);\n    }\n    return null;\n  }\n  function randomNumberInput() {\n    return findArgument(x => typeof x === 'number') ||\n           (chance(0.7) ? {n: '' + pick(INTEGERS)} : {n: '' + pick(NUMBERS)});\n  }\n  function randomIntegerInput(lo, hi) {\n    return findArgument(x => NumberIsInteger(x) && x >= lo && x < hi) ||\n           {n: '' + (lo + randomInt(hi - lo))};\n  }\n  function randomBigintInput() {\n    return findArgument(x => typeof x === 'bigint') || {bi: '' + pick(INTEGERS)};\n  }\n  function randomStringInput() {\n    return findArgument(x => typeof x === 'string') || {s: pick(STRINGS)};\n  }\n  function anyInput() {\n    const r = random();\n    if (r < 0.6 && args.length > 0) return randomArgument();\n    if (r < 0.75) return {n: '' + pick(INTEGERS)};\n    if (r < 0.85) return {s: pick(STRINGS)};\n    if (r < 0.9) return {b: chance(0.5)};\n    if (r < 0.95) return {f: 1};\n    return {u: 1};\n  }\n  function argumentsFor(name, count) {\n    const inputs = [];\n    const wantsCallback = includes(CALLBACK_METHODS, name);\n    for (let i = 0; i < count; i++) {\n      if (i === 0 && wantsCallback && chance(0.8)) push(inputs, {f: 1});\n      else push(inputs, anyInput());\n    }\n    return inputs;\n  }\n  function valueOf(input) {\n    if ('a' in input) return args[input.a];\n    if ('n' in input) return +input.n;\n    if ('s' in input) return input.s;\n    if ('bi' in input) return BigInt(input.n === undefined ? input.bi : input.n);\n    if ('b' in input) return input.b;\n    if ('f' in input) return function(a, b) { return a; };\n    return undefined;\n  }\n  function valuesOf(inputs) {\n    const out = [];\n    for (let i = 0; i < inputs.length; i++) push(out, valueOf(inputs[i]));\n    return out;\n  }\n\n  // --- introspection -------------------------------------------------------\n  function propertyNames(o, skipOwn) {\n    const names = [];\n    const seen = {__proto__: null};\n    let depth = 0;\n    let p = o;\n    // Large arrays/typed arrays: enumerating every index is slow and\n    // pointless; start at the prototype.\n    if (skipOwn) { try { p = ObjectGetPrototypeOf(o); } catch (e) { return names; } }\n    for (; p !== null && p !== undefined && depth < 6; depth++) {\n      if ((p === ObjectPrototype || p === FunctionPrototype) && !chance(0.15)) break;\n      let own;\n      try { own = ObjectGetOwnPropertyNames(p); } catch (e) { break; }\n      for (let i = 0; i < own.length; i++) {\n        const n = own[i];\n        if (n === '__proto__' || n === 'caller' || n === 'callee' || n === 'arguments') continue;\n        if (n === 'constructor' && !chance(0.1)) continue;\n        if (seen[n]) continue;\n        seen[n] = true;\n        push(names, n);\n      }\n      try { p = ObjectGetPrototypeOf(p); } catch (e) { break; }\n    }\n    return names;\n  }\n  function looksLikeConstructor(f) {\n    let name;\n    try { name = f.name; } catch (e) { return false; }\n    if (typeof name !== 'string' || name.length === 0) return chance(0.1);\n    const c = ReflectApply(StringCharCodeAt, name, [0]);\n    return (c >= 65 && c <= 90) ? chance(0.9) : chance(0.1);\n  }\n  function arity(f) {\n    let n;\n    try { n = f.length; } catch (e) { return 0; }\n    if (!NumberIsInteger(n) || n < 0 || n > 8) return 1;\n    return n;\n  }\n\n  // --- action selection ----------------------------------------------------\n  function exploreObject(o) {\n    const r = random();\n    let length = -1;\n    try { if (NumberIsInteger(o.length) && o.length >= 0) length = o.length; } catch (e) {}\n    if (length > 0 && r < 0.2) {\n      const index = randomIntegerInput(0, length + 1);\n      return chance(0.5) ? {op: 'getElem', index: index}\n                         : {op: 'setElem', index: index, args: [anyInput()]};\n    }\n    let iterable = false;\n    try { iterable = isFunction(o[SymbolIterator]); } catch (e) {}\n    if (iterable && r < 0.3) return chance(0.7) ? {op: 'iterate'} : {op: 'keys'};\n    let thenable = false;\n    try { thenable = isFunction(o.then); } catch (e) {}\n    if (thenable && canAwait && r < 0.5) return {op: 'await'};\n    const names = propertyNames(o, length > 200);\n    if (names.length === 0 || r > 0.9) {\n      return {op: 'setProp', name: pick(PROPERTY_NAMES), args: [anyInput()]};\n    }\n    const name = pick(names);\n    let value;\n    try { value = o[name]; } catch (e) { return {op: 'getProp', name: name}; }\n    if (isFunction(value)) {\n      const inputs = argumentsFor(name, arity(value));\n      const construct = looksLikeConstructor(value);\n      return {op: construct ? 'constructMethod' : 'callMethod', name: name, args: inputs};\n    }\n    const r2 = random();\n    if (r2 < 0.55) return {op: 'getProp', name: name};\n    if (r2 < 0.85) return {op: 'setProp', name: name, args: [anyInput()]};\n    return {op: 'setProp', name: pick(PROPERTY_NAMES), args: [anyInput()]};\n  }\n  function exploreFunction(f) {\n    if (chance(0.4)) return exploreObject(f);\n    const inputs = argumentsFor(f.name, arity(f));\n    return {op: looksLikeConstructor(f) ? 'construct' : 'call', args: inputs};\n  }\n  function exploreNumber(n) {\n    const r = random();\n    if (r < 0.15) return exploreObject(new Number(n));\n    if (r < 0.3) {\n      if (NumberIsNaN(n) || !NumberIsFinite(n)) return {op: 'unary', operator: pick(UNARY)};\n      return {op: 'compare', operator: pick(COMPARISONS), args: [randomNumberInput()]};\n    }\n    if (r < 0.45) return {op: 'unary', operator: pick(UNARY)};\n    if (r < 0.55 && mutable) return {op: 'update', operator: chance(0.5) ? '++' : '--'};\n    if (r < 0.75) return {op: 'binary', operator: pick(BITWISE), args: [randomIntegerInput(0, 64)]};\n    return {op: 'binary', operator: pick(ARITHMETIC), args: [randomNumberInput()]};\n  }\n  function exploreBigint(b) {\n    const r = random();\n    if (r < 0.15) return exploreObject(Object(b));\n    if (r < 0.35) return {op: 'compare', operator: pick(COMPARISONS), args: [randomBigintInput()]};\n    if (r < 0.5) return {op: 'unary', operator: chance(0.5) ? '-' : '~'};\n    const ops = ['+', '-', '*', '/', '%', '**', '|', '&', '^', '<<', '>>'];\n    return {op: 'binary', operator: pick(ops), args: [randomBigintInput()]};\n  }\n  function exploreString(s) {\n    const r = random();\n    if (r < 0.1) return {op: 'compare', operator: pick(['==', '===', '<', '>']), args: [randomStringInput()]};\n    if (r < 0.2) return {op: 'binary', operator: '+', args: [anyInput()]};\n    if (r < 0.3 && s.length > 0) return {op: 'getElem', index: randomIntegerInput(0, s.length)};\n    return exploreObject(new String(s));\n  }\n  function exploreBoolean(b) {\n    const r = random();\n    if (r < 0.3) return {op: 'unary', operator: '!'};\n    return {op: 'logical', operator: pick(['&&', '||']), args: [randomArgument()]};\n  }\n  function exploreNullish(v) {\n    return chance(0.7) ? {op: 'logical', operator: '??', args: [randomArgument()]}\n                       : {op: 'compare', operator: pick(['==', '===']), args: [anyInput()]};\n  }\n  function exploreSymbol(s) {\n    return chance(0.5) ? {op: 'getProp', name: 'description'}\n                       : {op: 'callMethod', name: 'toString', args: []};\n  }\n  function chooseAction(v) {\n    if (v === null || v === undefined) return exploreNullish(v);\n    switch (typeof v) {\n      case 'object': return exploreObject(v);\n      case 'function': return exploreFunction(v);\n      case 'number': return exploreNumber(v);\n      case 'bigint': return exploreBigint(v);\n      case 'string': return exploreString(v);\n      case 'boolean': return exploreBoolean(v);\n      case 'symbol': return exploreSymbol(v);\n      default: return exploreObject(Object(v));\n    }\n  }\n\n  // --- action execution (validation) ---------------------------------------\n  function perform(action, v) {\n    const a = action.args ? valuesOf(action.args) : [];\n    switch (action.op) {\n      case 'callMethod': return ReflectApply(v[action.name], v, a);\n      case 'constructMethod': return ReflectConstruct(v[action.name], a);\n      case 'getProp': return v[action.name];\n      case 'setProp': v[action.name] = a[0]; return;\n      case 'getElem': return v[valueOf(action.index)];\n      case 'setElem': v[valueOf(action.index)] = a[0]; return;\n      case 'call': return ReflectApply(v, undefined, a);\n      case 'construct': return ReflectConstruct(v, a);\n      case 'binary':\n        switch (action.operator) {\n          case '+': return v + a[0]; case '-': return v - a[0]; case '*': return v * a[0];\n          case '/': return v / a[0]; case '%': return v % a[0]; case '**': return v ** a[0];\n          case '|': return v | a[0]; case '&': return v & a[0]; case '^': return v ^ a[0];\n          case '<<': return v << a[0]; case '>>': return v >> a[0]; case '>>>': return v >>> a[0];\n        }\n        return;\n      case 'compare':\n        switch (action.operator) {\n          case '==': return v == a[0]; case '===': return v === a[0];\n          case '!=': return v != a[0]; case '!==': return v !== a[0];\n          case '<': return v < a[0]; case '<=': return v <= a[0];\n          case '>': return v > a[0]; case '>=': return v >= a[0];\n        }\n        return;\n      case 'unary':\n        switch (action.operator) {\n          case '-': return -v; case '+': return +v; case '!': return !v; case '~': return ~v;\n          case 'typeof': return typeof v; case 'void': return void v;\n        }\n        return;\n      case 'update': return action.operator === '++' ? v + 1 : v - 1;\n      case 'logical':\n        switch (action.operator) {\n          case '&&': return v && a[0]; case '||': return v || a[0]; case '??': return v ?? a[0];\n        }\n        return;\n      case 'iterate': { let n = 0; for (const x of v) { if (++n > 100) break; } return; }\n      case 'keys': { let n = 0; for (const k in v) { if (++n > 100) break; } return; }\n      case 'await': return;\n    }\n  }\n\n  function explore(id, v, probeArgs, flags, seed) {\n    if (exploring) return;\n    exploring = true;\n    try {\n      args = probeArgs;\n      canAwait = (flags & 1) !== 0;\n      mutable = (flags & 2) !== 0;\n      let action = results[id];\n      if (action === undefined) {\n        reseed(hashString(id) ^ seed);\n        for (let attempt = 0; attempt < 4 && action === undefined; attempt++) {\n          const candidate = chooseAction(v);\n          let ok = true;\n          try { perform(candidate, v); } catch (e) { ok = false; }\n          if (ok) action = candidate;\n        }\n        if (action === undefined) {\n          results[id] = null;\n          emit('EXPLORE_FAILURE: ' + id);\n        } else {\n          action.id = id;\n          results[id] = action;\n          emit('EXPLORE_ACTION: ' + JSONStringify(action));\n        }\n      } else if (action !== null) {\n        try { perform(action, v); } catch (e) {}\n      }\n    } catch (e) {\n      try { emit('EXPLORE_ERROR: ' + id + ' ' + e); } catch (e2) {}\n    }\n    exploring = false;\n  }\n  return explore;\n})();\ntry { %NeverOptimizeFunction(__redline_explore); } catch (e) {}\n"));
 
 pub const kMaxProbes: i32 = 3;
@@ -84,8 +84,8 @@ pub unsafe fn IsBoring(v: *const Variable) -> bool {
     )
 }
 
-// Prefers variables whose static type is unknown or object-like: those are
-// the ones where runtime inspection adds the most information.
+/// Prefers variables whose static type is unknown or object-like: those are
+/// the ones where runtime inspection adds the most information.
 pub unsafe fn ExploreWeight(v: *const Variable) -> f64 {
     match (*v).type_ {
         js_type::kUnknown | js_type::kObject | js_type::kClass | js_type::kFunction => 4.0,
@@ -141,8 +141,8 @@ pub unsafe fn LiteralFor(t: *mut Tree, arg: *const ExploreArg) -> *mut Expressio
     Undefined(t) as *mut Expression
 }
 
-// The statement `try { __redline_explore("id", v, [args], flags, seed); } catch
-// (e) {}`.
+/// The statement `try { __redline_explore("id", v, [args], flags, seed); } catch
+/// (e) {}`.
 pub unsafe fn MakeExploreProbe(
     t: *mut Tree,
     probe: *const ExploreProbe,
@@ -187,12 +187,15 @@ pub unsafe fn MakeExploreProbe(
     }
 }
 
+// --- applying actions -------------------------------------------------------
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Action {
     pub id: string,
     pub op: string,
     pub name: string,
+    /// operator
     pub op_text: string,
     pub index: JsonValue,
     pub args: vector_JsonValue,
@@ -340,7 +343,7 @@ pub unsafe fn ParseAction(json: *const JsonValue, action: *mut Action) -> bool {
     !string::__Cr_empty_const_672c8(&raw const (*action).id) && !string::__Cr_empty_const_672c8(&raw const (*action).op)
 }
 
-// Maps an argument descriptor to an expression; nullptr if malformed.
+/// Maps an argument descriptor to an expression; nullptr if malformed.
 pub unsafe fn ExpressionFor(b: *mut Builder, probe: *const ExploreProbe, input: *const JsonValue) -> *mut Expression {
     let t = Builder::tree(b);
     if !JsonValue::is_object(input) {
@@ -541,8 +544,8 @@ pub unsafe fn Access(t: *mut Tree, object: *mut Expression, name: *const string)
     Index(t, object, Str(t, string::to_string_view(name)) as *mut Expression) as *mut Expression
 }
 
-// Builds the statements for `action` on `probe.variable`; empty if the
-// action cannot be expressed (malformed or not applicable).
+/// Builds the statements for `action` on `probe.variable`; empty if the
+/// action cannot be expressed (malformed or not applicable).
 pub unsafe fn StatementsFor(
     ret: *mut __Cr_vector_Statement_ptr_35b77,
     b: *mut Builder,
@@ -785,8 +788,12 @@ pub unsafe fn StatementsFor(
             ret,
             ExprStmt(
                 t,
-                Update(t, uop, false, StatementsFor_Lambda_551::call(&raw const var) as *mut Expression)
-                    as *mut Expression,
+                Update(
+                    t,
+                    uop,
+                    /* prefix= */ false,
+                    StatementsFor_Lambda_551::call(&raw const var) as *mut Expression,
+                ) as *mut Expression,
             ) as *mut Statement,
         );
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"iterate".as_ptr()) {
@@ -815,7 +822,8 @@ pub unsafe fn StatementsFor(
             Binary(
                 t,
                 binary_op::kGreaterThan,
-                Update(t, update_op::kIncrement, true, Id(t, counter) as *mut Expression) as *mut Expression,
+                Update(t, update_op::kIncrement, /* prefix= */ true, Id(t, counter) as *mut Expression)
+                    as *mut Expression,
                 Num(t, 1e02) as *mut Expression,
             ) as *mut Expression,
             Break(t, basic_string_view::<i8, char_traits_i8>::new()) as *mut Statement,
@@ -985,7 +993,7 @@ impl StatementsFor_Lambda_560 {
 }
 
 impl RuntimeAssistedMutator {
-    // static
+    /// The statement `try { function("id", v, extra...); } catch (e) {}`.
     pub unsafe fn MakeProbe(
         t: *mut Tree,
         function: basic_string_view<i8, char_traits_i8>,
@@ -1046,7 +1054,8 @@ impl RuntimeAssistedMutator {
         }
     }
 
-    // static
+    /// Finds the probe statement for `id` (the try statement wrapping the call
+    /// of `function`), or nullptr.
     pub unsafe fn FindProbe(
         b: *mut Builder,
         mut function: basic_string_view<i8, char_traits_i8>,
@@ -1351,6 +1360,8 @@ impl ExploreMutator_Mutate_Lambda {
     }
 }
 
+/// Rewrites the probes in `builder`'s tree according to the actions in the
+/// target's fuzzout output (see ExploreMutator::Apply).
 pub unsafe fn ApplyExploreActions(
     b: *mut Builder,
     probes: *const vector_ExploreProbe,
@@ -1454,11 +1465,39 @@ pub static ApplyExploreActions_kAction: rt::Const<basic_string_view<i8, char_tra
         _of: std::marker::PhantomData,
     });
 
+// The runtime-assisted "Explore" mutator, after Fuzzilli's ExplorationMutator.
+//
+// Static type guesses only go so far: for most variables the fuzzer does not
+// know which properties and methods exist, and it never knows about objects
+// coming from builtins it has no model of (d8.test.*, Intl, user classes,
+// ...). Exploration asks the target instead:
+//
+//  1. Mutate(): inserts a few probes `__redline_explore("eN", v, [args])`
+//     (wrapped in try/catch) at random statement positions, each exploring
+//     one visible variable `v` with a few other visible variables and
+//     literals as potential arguments. The probes are described in
+//     MutationContext::probes.
+//  2. The worker executes the instrumented program with kExploreRuntime
+//     prepended. At runtime the probe inspects the value (typeof, property
+//     names along the prototype chain, function arity, ...) picks an action
+//     that makes sense for it (call a method, load/store a property, call or
+//     construct a function, arithmetic/comparison for primitives, iterate,
+//     ...), performs it to check that it does not throw, and reports it as
+//     one JSON line "EXPLORE_ACTION: {...}" on the fuzzout channel.
+//  3. ApplyExploreActions() replaces every probe that reported an action by
+//     ordinary code performing exactly that action (`let rN = v.m(a, b);`),
+//     and removes the probes that reported nothing. The result is a normal,
+//     deterministic program that is executed and evaluated as usual.
+//
+// One exploration therefore costs one extra execution.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExploreArg {
     pub kind: ExploreArg_Kind,
+    /// variable name, number/bigint digits or string value
     pub text: string,
+    /// boolean value
     pub flag: bool,
 }
 
@@ -1507,9 +1546,12 @@ pub mod explore_arg_kind {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExploreProbe {
+    /// "e<N>"/"p<N>", unique within the program
     pub id: string,
+    /// explored/probed variable
     pub variable: string,
     pub args: vector_ExploreArg,
+    /// the probe sits in an async function
     pub can_await: bool,
 }
 
@@ -1543,10 +1585,10 @@ impl ExploreProbe {
     }
 }
 
-// A mutator in two halves: Mutate() only instruments the tree (and fills
-// MutationContext::probes); the worker runs the instrumented program with
-// runtime() prepended and hands the target's fuzzout to Apply(), which
-// turns the probes into ordinary code.
+/// A mutator in two halves: Mutate() only instruments the tree (and fills
+/// MutationContext::probes); the worker runs the instrumented program with
+/// runtime() prepended and hands the target's fuzzout to Apply(), which
+/// turns the probes into ordinary code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeAssistedMutator {
@@ -1662,7 +1704,7 @@ impl ExploreMutator {
     pub unsafe fn dtor(this: *mut Self) { RuntimeAssistedMutator::dtor(this as *mut RuntimeAssistedMutator); }
 }
 
-// Name of the runtime helper function the probes call.
+/// Name of the runtime helper function the probes call.
 pub static ExploreMutator_kProbeFunction: rt::Const<basic_string_view<i8, char_traits_i8>> =
     rt::Const::new(basic_string_view::<i8, char_traits_i8> {
         __data_: c"__redline_explore".as_ptr(),

@@ -44,6 +44,8 @@ use crate::third_party::inspector_protocol::crdtp::protocol_core::{
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
 
+// ------------- Enum values from types.
+
 pub static Metainfo_domainName: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"Debugger"));
 
 pub static Metainfo_commandPrefix: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"Debugger."));
@@ -1075,7 +1077,6 @@ impl SearchMatch {
 }
 
 impl crate::gen_::include::inspector::Debugger::SearchMatch {
-    // static
     pub unsafe fn fromBinary(data: *const u8, length: usize) -> __Cr_unique_ptr_SearchMatch_25ae3 {
         __Cr_unique_ptr_SearchMatch_25ae3::new_SearchMatch_5850(
             &mut rt::scoped(DeserializableProtocolObject::<SearchMatch>::v8_crdtp_FromBinary_u8_ptr_usize_c5c3c(
@@ -1561,6 +1562,8 @@ impl ResolvedBreakpoint {
     }
 }
 
+// ------------- Enum values from params.
+
 pub static Any: rt::Global<*const i8> = rt::Global::new(c"any".as_ptr());
 
 pub static Current: rt::Global<*const i8> = rt::Global::new(c"current".as_ptr());
@@ -1644,6 +1647,8 @@ pub static ReasonEnum_XHR_ef160: rt::Global<*const i8> = rt::Global::new(c"XHR".
 pub static ReasonEnum_Step_34000: rt::Global<*const i8> = rt::Global::new(c"step".as_ptr());
 
 impl Frontend {
+    // ------------- Frontend notifications.
+
     pub unsafe fn breakpointResolved(
         this: *mut Self,
         breakpointId: *const String16,
@@ -2011,6 +2016,8 @@ impl Frontend {
     }
 }
 
+// --------------------- Dispatcher.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainDispatcherImpl {
@@ -2052,9 +2059,9 @@ impl DomainDispatcherImpl {
     pub unsafe fn dtor(this: *mut Self) { DomainDispatcher::dtor(this as *mut DomainDispatcher); }
 }
 
-// This helper method with a static map of command methods (instance methods
-// of DomainDispatcherImpl declared just above) by their name is used immediately below,
-// in the DomainDispatcherImpl::Dispatch method.
+/// This helper method with a static map of command methods (instance methods
+/// of DomainDispatcherImpl declared just above) by their name is used immediately below,
+/// in the DomainDispatcherImpl::Dispatch method.
 pub unsafe fn CommandByName(command_name: __Cr_span_af3c9<u8, *const u8>) -> rt::MemberFn {
     if CommandByName_commands_guard.begin() {
         *CommandByName_commands.p() = CommandByName_Lambda::call(&CommandByName_Lambda { _empty: 0 });
@@ -2076,279 +2083,241 @@ pub static CommandByName_commands_guard: rt::StaticGuard = rt::StaticGuard::new(
 impl CommandByName_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut vector_pair_span_const_u8_member {
-        let commands: *mut vector_pair_span_const_u8_member = {
-            let mut t_2 = rt::room!(rt::MemberFn);
-            let mut t_3 = rt::room!(rt::MemberFn);
-            let mut t_4 = rt::room!(rt::MemberFn);
-            let mut t_5 = rt::room!(rt::MemberFn);
-            let mut t_6 = rt::room!(rt::MemberFn);
-            let mut t_7 = rt::room!(rt::MemberFn);
-            let mut t_8 = rt::room!(rt::MemberFn);
-            let mut t_9 = rt::room!(rt::MemberFn);
-            let mut t_10 = rt::room!(rt::MemberFn);
-            let mut t_11 = rt::room!(rt::MemberFn);
-            let mut t_12 = rt::room!(rt::MemberFn);
-            let mut t_13 = rt::room!(rt::MemberFn);
-            let mut t_14 = rt::room!(rt::MemberFn);
-            let mut t_15 = rt::room!(rt::MemberFn);
-            let mut t_16 = rt::room!(rt::MemberFn);
-            let mut t_17 = rt::room!(rt::MemberFn);
-            let mut t_18 = rt::room!(rt::MemberFn);
-            let mut t_19 = rt::room!(rt::MemberFn);
-            let mut t_20 = rt::room!(rt::MemberFn);
-            let mut t_21 = rt::room!(rt::MemberFn);
-            let mut t_22 = rt::room!(rt::MemberFn);
-            let mut t_23 = rt::room!(rt::MemberFn);
-            let mut t_24 = rt::room!(rt::MemberFn);
-            let mut t_25 = rt::room!(rt::MemberFn);
-            let mut t_26 = rt::room!(rt::MemberFn);
-            let mut t_27 = rt::room!(rt::MemberFn);
-            let mut t_28 = rt::room!(rt::MemberFn);
-            let mut t_29 = rt::room!(rt::MemberFn);
-            let mut t_30 = rt::room!(rt::MemberFn);
-            let mut t_31 = rt::room!(rt::MemberFn);
-            let mut t_32 = rt::room!(rt::MemberFn);
-            let mut t_33 = rt::room!(rt::MemberFn);
-            let mut t_34 = rt::room!(rt::MemberFn);
-            let p_1 = rt::operator_new(size_of::<vector_pair_span_const_u8_member>())
-                as *mut vector_pair_span_const_u8_member;
-            let t_35: [pair_span_const_u8_member; 33] = [
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"continueToLocation".as_ptr()), {
-                    t_2 = rt::MemberFn::new(
-                        DomainDispatcherImpl::continueToLocation
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_2
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"disable".as_ptr()), {
-                    t_3 = rt::MemberFn::new(
-                        DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_3
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"disassembleWasmModule".as_ptr()), {
-                    t_4 = rt::MemberFn::new(
-                        DomainDispatcherImpl::disassembleWasmModule
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_4
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"enable".as_ptr()), {
-                    t_5 = rt::MemberFn::new(
-                        DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_5
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"evaluateOnCallFrame".as_ptr()), {
-                    t_6 = rt::MemberFn::new(
-                        DomainDispatcherImpl::evaluateOnCallFrame
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_6
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getPossibleBreakpoints".as_ptr()), {
-                    t_7 = rt::MemberFn::new(
-                        DomainDispatcherImpl::getPossibleBreakpoints
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_7
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getScriptSource".as_ptr()), {
-                    t_8 = rt::MemberFn::new(
-                        DomainDispatcherImpl::getScriptSource
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_8
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getStackTrace".as_ptr()), {
-                    t_9 = rt::MemberFn::new(
-                        DomainDispatcherImpl::getStackTrace as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_9
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getWasmBytecode".as_ptr()), {
-                    t_10 = rt::MemberFn::new(
-                        DomainDispatcherImpl::getWasmBytecode
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_10
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"nextWasmDisassemblyChunk".as_ptr()), {
-                    t_11 = rt::MemberFn::new(
-                        DomainDispatcherImpl::nextWasmDisassemblyChunk
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_11
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"pause".as_ptr()), {
-                    t_12 = rt::MemberFn::new(
-                        DomainDispatcherImpl::pause as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_12
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"pauseOnAsyncCall".as_ptr()), {
-                    t_13 = rt::MemberFn::new(
-                        DomainDispatcherImpl::pauseOnAsyncCall
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_13
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"removeBreakpoint".as_ptr()), {
-                    t_14 = rt::MemberFn::new(
-                        DomainDispatcherImpl::removeBreakpoint
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_14
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"restartFrame".as_ptr()), {
-                    t_15 = rt::MemberFn::new(
-                        DomainDispatcherImpl::restartFrame as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_15
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"resume".as_ptr()), {
-                    t_16 = rt::MemberFn::new(
-                        DomainDispatcherImpl::resume as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_16
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"searchInContent".as_ptr()), {
-                    t_17 = rt::MemberFn::new(
-                        DomainDispatcherImpl::searchInContent
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_17
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setAsyncCallStackDepth".as_ptr()), {
-                    t_18 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setAsyncCallStackDepth
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_18
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
-                    SpanFrom(c"setBlackboxExecutionContexts".as_ptr()),
-                    {
-                        t_19 = rt::MemberFn::new(
+        let commands =
+            rt::operator_new(size_of::<vector_pair_span_const_u8_member>()) as *mut vector_pair_span_const_u8_member;
+        vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
+            commands,
+            initializer_list::<pair_span_const_u8_member> {
+                __begin_: &[
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"continueToLocation".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::continueToLocation
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"disable".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"disassembleWasmModule".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::disassembleWasmModule
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"enable".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"evaluateOnCallFrame".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::evaluateOnCallFrame
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"getPossibleBreakpoints".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::getPossibleBreakpoints
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"getScriptSource".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::getScriptSource
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"getStackTrace".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::getStackTrace
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"getWasmBytecode".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::getWasmBytecode
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"nextWasmDisassemblyChunk".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::nextWasmDisassemblyChunk
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"pause".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::pause as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"pauseOnAsyncCall".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::pauseOnAsyncCall
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"removeBreakpoint".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::removeBreakpoint
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"restartFrame".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::restartFrame
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"resume".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::resume as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"searchInContent".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::searchInContent
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setAsyncCallStackDepth".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setAsyncCallStackDepth
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setBlackboxExecutionContexts".as_ptr()),
+                        &mut rt::MemberFn::new(
                             DomainDispatcherImpl::setBlackboxExecutionContexts
                                 as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        );
-                        &raw mut t_19
-                    },
-                ),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setBlackboxPatterns".as_ptr()), {
-                    t_20 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setBlackboxPatterns
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_20
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setBlackboxedRanges".as_ptr()), {
-                    t_21 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setBlackboxedRanges
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_21
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setBreakpoint".as_ptr()), {
-                    t_22 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setBreakpoint as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_22
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setBreakpointByUrl".as_ptr()), {
-                    t_23 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setBreakpointByUrl
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_23
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setBreakpointOnFunctionCall".as_ptr()), {
-                    t_24 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setBreakpointOnFunctionCall
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_24
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setBreakpointsActive".as_ptr()), {
-                    t_25 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setBreakpointsActive
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_25
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
-                    SpanFrom(c"setInstrumentationBreakpoint".as_ptr()),
-                    {
-                        t_26 = rt::MemberFn::new(
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setBlackboxPatterns".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setBlackboxPatterns
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setBlackboxedRanges".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setBlackboxedRanges
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setBreakpoint".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setBreakpoint
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setBreakpointByUrl".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setBreakpointByUrl
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setBreakpointOnFunctionCall".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setBreakpointOnFunctionCall
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setBreakpointsActive".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setBreakpointsActive
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setInstrumentationBreakpoint".as_ptr()),
+                        &mut rt::MemberFn::new(
                             DomainDispatcherImpl::setInstrumentationBreakpoint
                                 as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        );
-                        &raw mut t_26
-                    },
-                ),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setPauseOnExceptions".as_ptr()), {
-                    t_27 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setPauseOnExceptions
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_27
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setReturnValue".as_ptr()), {
-                    t_28 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setReturnValue as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_28
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setScriptSource".as_ptr()), {
-                    t_29 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setScriptSource
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_29
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setSkipAllPauses".as_ptr()), {
-                    t_30 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setSkipAllPauses
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_30
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setVariableValue".as_ptr()), {
-                    t_31 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setVariableValue
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_31
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"stepInto".as_ptr()), {
-                    t_32 = rt::MemberFn::new(
-                        DomainDispatcherImpl::stepInto as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_32
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"stepOut".as_ptr()), {
-                    t_33 = rt::MemberFn::new(
-                        DomainDispatcherImpl::stepOut as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_33
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"stepOver".as_ptr()), {
-                    t_34 = rt::MemberFn::new(
-                        DomainDispatcherImpl::stepOver as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_34
-                }),
-            ];
-            vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
-                p_1,
-                initializer_list::<pair_span_const_u8_member> {
-                    __begin_: &raw const t_35 as *const pair_span_const_u8_member,
-                    __size_: 33,
-                },
-            );
-            p_1
-        };
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setPauseOnExceptions".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setPauseOnExceptions
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setReturnValue".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setReturnValue
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setScriptSource".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setScriptSource
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setSkipAllPauses".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setSkipAllPauses
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setVariableValue".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setVariableValue
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"stepInto".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::stepInto as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"stepOut".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::stepOut as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"stepOver".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::stepOver as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                ] as *const [pair_span_const_u8_member; 33]
+                    as *const pair_span_const_u8_member,
+                __size_: 33,
+            },
+        );
         commands
     }
 }
@@ -2535,6 +2504,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn disable(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -4081,6 +4052,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn pause(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -7324,6 +7297,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn stepOut(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -7493,8 +7468,8 @@ impl DomainDispatcherImpl {
     }
 }
 
-// This helper method (with a static map of redirects) is used from Dispatcher::wire
-// immediately below.
+/// This helper method (with a static map of redirects) is used from Dispatcher::wire
+/// immediately below.
 pub unsafe fn SortedRedirects() -> *const vector_pair_span_const_u8_span_const_u8 {
     if SortedRedirects_redirects_guard.begin() {
         *SortedRedirects_redirects.p() = SortedRedirects_Lambda::call(&SortedRedirects_Lambda { _empty: 0 });
@@ -7526,7 +7501,6 @@ impl SortedRedirects_Lambda {
 }
 
 impl Dispatcher {
-    // static
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
         let mut dispatcher = __Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backend_ptr_712_e436d(
             UberDispatcher::channel(uber),
@@ -7541,6 +7515,8 @@ impl Dispatcher {
         );
     }
 }
+
+// ------------- Type and builder declarations.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7609,6 +7585,7 @@ impl Location_LocationBuilder<0> {
         Self { m_result: unique_ptr_Location::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setScriptId(this: *mut Self, value: *const String16) -> *mut Location_LocationBuilder<2> {
         Location::setScriptId((*this).m_result.op_arrow(), value);
@@ -7620,6 +7597,7 @@ impl Location_LocationBuilder<6> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr_Location { unique_ptr_Location::new(&raw mut (*this).m_result) }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setColumnNumber(this: *mut Self, value: i32) -> *mut Self {
         Location::setColumnNumber((*this).m_result.op_arrow(), value);
@@ -7782,6 +7760,7 @@ impl CallFrame_CallFrameBuilder<0> {
         Self { m_result: __Cr_unique_ptr_CallFrame_bd9ae::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCallFrameId(this: *mut Self, value: *const String16) -> *mut CallFrame_CallFrameBuilder<2> {
         CallFrame::setCallFrameId((*this).m_result.op_arrow(), value);
@@ -7795,6 +7774,7 @@ impl CallFrame_CallFrameBuilder<126> {
         __Cr_unique_ptr_CallFrame_bd9ae::new(&raw mut (*this).m_result)
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCanBeRestarted(this: *mut Self, value: bool) -> *mut Self {
         CallFrame::setCanBeRestarted((*this).m_result.op_arrow(), value);
@@ -7869,6 +7849,7 @@ impl Scope_ScopeBuilder<0> {
         Self { m_result: unique_ptr_Scope::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setType(this: *mut Self, value: *const String16) -> *mut Scope_ScopeBuilder<2> {
         Scope::setType((*this).m_result.op_arrow(), value);
@@ -7966,6 +7947,7 @@ impl SearchMatch_SearchMatchBuilder<0> {
         Self { m_result: __Cr_unique_ptr_SearchMatch_f5056::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLineNumber(this: *mut Self, value: f64) -> *mut SearchMatch_SearchMatchBuilder<2> {
         SearchMatch::setLineNumber((*this).m_result.op_arrow(), value);
@@ -8047,6 +8029,7 @@ impl BreakLocation_BreakLocationBuilder<0> {
         Self { m_result: unique_ptr_BreakLocation::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setScriptId(this: *mut Self, value: *const String16) -> *mut BreakLocation_BreakLocationBuilder<2> {
         BreakLocation::setScriptId((*this).m_result.op_arrow(), value);
@@ -8060,6 +8043,7 @@ impl BreakLocation_BreakLocationBuilder<6> {
         unique_ptr_BreakLocation::new(&raw mut (*this).m_result)
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setColumnNumber(this: *mut Self, value: i32) -> *mut Self {
         BreakLocation::setColumnNumber((*this).m_result.op_arrow(), value);
@@ -8136,6 +8120,7 @@ impl WasmDisassemblyChunk_WasmDisassemblyChunkBuilder<0> {
         }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setBytecodeOffsets(
         this: *mut Self,
@@ -8229,6 +8214,7 @@ impl DebugSymbols_DebugSymbolsBuilder<0> {
         this as *mut DebugSymbols_DebugSymbolsBuilder<2>
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setType(this: *mut Self, value: *const String16) -> *mut DebugSymbols_DebugSymbolsBuilder<2> {
         DebugSymbols::setType((*this).m_result.op_arrow(), value);
@@ -8302,6 +8288,7 @@ impl ResolvedBreakpoint_ResolvedBreakpointBuilder<0> {
         Self { m_result: unique_ptr_ResolvedBreakpoint::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setBreakpointId(
         this: *mut Self,
@@ -8334,11 +8321,12 @@ impl ResolvedBreakpoint {
 }
 
 impl Location {
-    // ------------- Type and builder method definitions.
-    //
-    // These methods separate from the type declaration because of
-    // https://github.com/llvm/llvm-project/issues/59966. The DevTools protocol has
-    // mutually recursive types, so we cannot simply reorder the types.
+    /// Defined below
+    /// ------------- Type and builder method definitions.
+    ///
+    /// These methods separate from the type declaration because of
+    /// https://github.com/llvm/llvm-project/issues/59966. The DevTools protocol has
+    /// mutually recursive types, so we cannot simply reorder the types.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const Location_VTABLE.0.0.slots as *const rt::Table;
@@ -8346,14 +8334,17 @@ impl Location {
         ProtocolObject::<Self>::v8_crdtp_dtor_c4337(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setScriptId(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_scriptId, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLineNumber(this: *mut Self, value: i32) { (*this).m_lineNumber = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setColumnNumber(this: *mut Self, value: i32) {
         (*this).m_columnNumber = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(value);
@@ -8361,6 +8352,7 @@ impl Location {
 }
 
 impl Location_LocationBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setLineNumber(this: *mut Self, value: i32) -> *mut Location_LocationBuilder<6> {
         Location::setLineNumber((*this).m_result.op_arrow(), value);
@@ -8369,6 +8361,7 @@ impl Location_LocationBuilder<2> {
 }
 
 impl Location {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_a06d8();
@@ -8380,11 +8373,13 @@ impl Location {
 }
 
 impl ScriptPosition {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         ProtocolObject::<Self>::v8_crdtp_dtor_6cf8e(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ProtocolObject::<Self>::v8_crdtp_new_57f9a(), m_lineNumber: 0, m_columnNumber: 0 };
@@ -8396,6 +8391,7 @@ impl ScriptPosition {
 }
 
 impl LocationRange {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const LocationRange_VTABLE.0.0.slots as *const rt::Table;
@@ -8405,6 +8401,7 @@ impl LocationRange {
         ProtocolObject::<Self>::v8_crdtp_dtor_98f8c(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_aef5d();
@@ -8416,6 +8413,7 @@ impl LocationRange {
 }
 
 impl CallFrame {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const CallFrame_VTABLE.0.0.slots as *const rt::Table;
@@ -8430,33 +8428,39 @@ impl CallFrame {
         ProtocolObject::<Self>::v8_crdtp_dtor_45b8f(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCallFrameId(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_callFrameId, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setFunctionName(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_functionName, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setFunctionLocation(this: *mut Self, mut value: unique_ptr_Location) {
         let _value = rt::guard(&raw mut value);
         unique_ptr_Location::op_assign_unique_ptr_Location_ref(&raw mut (*this).m_functionLocation, &raw mut value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLocation(this: *mut Self, mut value: unique_ptr_Location) {
         let _value = rt::guard(&raw mut value);
         unique_ptr_Location::op_assign_unique_ptr_Location_ref(&raw mut (*this).m_location, &raw mut value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setUrl(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_url, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setScopeChain(this: *mut Self, mut value: unique_ptr_vector_unique_ptr_Scope) {
         let _value = rt::guard(&raw mut value);
@@ -8466,6 +8470,7 @@ impl CallFrame {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setThis(this: *mut Self, mut value: __Cr_unique_ptr_RemoteObject_46b3c) {
         let _value = rt::guard(&raw mut value);
@@ -8475,6 +8480,7 @@ impl CallFrame {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setReturnValue(this: *mut Self, mut value: __Cr_unique_ptr_RemoteObject_46b3c) {
         let _value = rt::guard(&raw mut value);
@@ -8484,6 +8490,7 @@ impl CallFrame {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCanBeRestarted(this: *mut Self, value: bool) {
         (*this).m_canBeRestarted = __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(value);
@@ -8491,6 +8498,7 @@ impl CallFrame {
 }
 
 impl CallFrame_CallFrameBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setFunctionName(this: *mut Self, value: *const String16) -> *mut CallFrame_CallFrameBuilder<6> {
         CallFrame::setFunctionName((*this).m_result.op_arrow(), value);
@@ -8499,6 +8507,7 @@ impl CallFrame_CallFrameBuilder<2> {
 }
 
 impl CallFrame_CallFrameBuilder<6> {
+    /// Defined below
     #[inline]
     pub unsafe fn setLocation(this: *mut Self, mut value: unique_ptr_Location) -> *mut CallFrame_CallFrameBuilder<14> {
         let _value = rt::guard(&raw mut value);
@@ -8508,6 +8517,7 @@ impl CallFrame_CallFrameBuilder<6> {
 }
 
 impl CallFrame_CallFrameBuilder<14> {
+    /// Defined below
     #[inline]
     pub unsafe fn setUrl(this: *mut Self, value: *const String16) -> *mut CallFrame_CallFrameBuilder<30> {
         CallFrame::setUrl((*this).m_result.op_arrow(), value);
@@ -8516,6 +8526,7 @@ impl CallFrame_CallFrameBuilder<14> {
 }
 
 impl CallFrame_CallFrameBuilder<30> {
+    /// Defined below
     #[inline]
     pub unsafe fn setScopeChain(
         this: *mut Self,
@@ -8528,6 +8539,7 @@ impl CallFrame_CallFrameBuilder<30> {
 }
 
 impl CallFrame_CallFrameBuilder<62> {
+    /// Defined below
     #[inline]
     pub unsafe fn setThis(
         this: *mut Self,
@@ -8540,6 +8552,7 @@ impl CallFrame_CallFrameBuilder<62> {
 }
 
 impl CallFrame {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_ee33f();
@@ -8557,6 +8570,7 @@ impl CallFrame {
 }
 
 impl Scope {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const Scope_VTABLE.0.0.slots as *const rt::Table;
@@ -8571,11 +8585,13 @@ impl Scope {
         ProtocolObject::<Self>::v8_crdtp_dtor_9f701(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setType(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_type, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setObject(this: *mut Self, mut value: __Cr_unique_ptr_RemoteObject_46b3c) {
         let _value = rt::guard(&raw mut value);
@@ -8585,23 +8601,27 @@ impl Scope {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setName(this: *mut Self, value: *const String16) {
         __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_assign_String16_ref_0_String16_ref_444_cf981(&raw mut (*this).m_name, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setStartLocation(this: *mut Self, mut value: unique_ptr_Location) {
         let _value = rt::guard(&raw mut value);
         unique_ptr_Location::op_assign_unique_ptr_Location_ref(&raw mut (*this).m_startLocation, &raw mut value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setEndLocation(this: *mut Self, mut value: unique_ptr_Location) {
         let _value = rt::guard(&raw mut value);
         unique_ptr_Location::op_assign_unique_ptr_Location_ref(&raw mut (*this).m_endLocation, &raw mut value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setEmptyReason(this: *mut Self, value: *const String16) {
         __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_assign_String16_ref_0_String16_ref_444_cf981(&raw mut (*this).m_emptyReason, value);
@@ -8609,6 +8629,7 @@ impl Scope {
 }
 
 impl Scope_ScopeBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setObject(
         this: *mut Self,
@@ -8621,6 +8642,7 @@ impl Scope_ScopeBuilder<2> {
 }
 
 impl Scope {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_875b6();
@@ -8635,6 +8657,7 @@ impl Scope {
 }
 
 impl SearchMatch {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base_ProtocolObject_SearchMatch.base.vptr = &raw const SearchMatch_VTABLE.0.0.slots as *const rt::Table;
@@ -8644,9 +8667,11 @@ impl SearchMatch {
         ProtocolObject::<Self>::v8_crdtp_dtor_b1e77(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLineNumber(this: *mut Self, value: f64) { (*this).m_lineNumber = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLineContent(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_lineContent, value);
@@ -8654,6 +8679,7 @@ impl SearchMatch {
 }
 
 impl SearchMatch_SearchMatchBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setLineContent(this: *mut Self, value: *const String16) -> *mut SearchMatch_SearchMatchBuilder<6> {
         SearchMatch::setLineContent((*this).m_result.op_arrow(), value);
@@ -8662,6 +8688,7 @@ impl SearchMatch_SearchMatchBuilder<2> {
 }
 
 impl SearchMatch {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_2987a();
@@ -8674,6 +8701,7 @@ impl SearchMatch {
 }
 
 impl BreakLocation {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const BreakLocation_VTABLE.0.0.slots as *const rt::Table;
@@ -8682,19 +8710,23 @@ impl BreakLocation {
         ProtocolObject::<Self>::v8_crdtp_dtor_77e1d(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setScriptId(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_scriptId, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLineNumber(this: *mut Self, value: i32) { (*this).m_lineNumber = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setColumnNumber(this: *mut Self, value: i32) {
         (*this).m_columnNumber = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setType(this: *mut Self, value: *const String16) {
         __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_assign_String16_ref_0_String16_ref_444_cf981(&raw mut (*this).m_type, value);
@@ -8702,6 +8734,7 @@ impl BreakLocation {
 }
 
 impl BreakLocation_BreakLocationBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setLineNumber(this: *mut Self, value: i32) -> *mut BreakLocation_BreakLocationBuilder<6> {
         BreakLocation::setLineNumber((*this).m_result.op_arrow(), value);
@@ -8710,6 +8743,7 @@ impl BreakLocation_BreakLocationBuilder<2> {
 }
 
 impl BreakLocation {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_c01e1();
@@ -8722,6 +8756,7 @@ impl BreakLocation {
 }
 
 impl WasmDisassemblyChunk {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const WasmDisassemblyChunk_VTABLE.0.0.slots as *const rt::Table;
@@ -8730,12 +8765,14 @@ impl WasmDisassemblyChunk {
         ProtocolObject::<Self>::v8_crdtp_dtor_5319f(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLines(this: *mut Self, mut value: unique_ptr_vector_String16) {
         let _value = rt::guard(&raw mut value);
         unique_ptr_vector_String16::op_assign_unique_ptr_vector_String16_ref(&raw mut (*this).m_lines, &raw mut value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setBytecodeOffsets(this: *mut Self, mut value: unique_ptr_vector_i32) {
         let _value = rt::guard(&raw mut value);
@@ -8744,6 +8781,7 @@ impl WasmDisassemblyChunk {
 }
 
 impl WasmDisassemblyChunk_WasmDisassemblyChunkBuilder<4> {
+    /// Defined below
     #[inline]
     pub unsafe fn setLines(
         this: *mut Self,
@@ -8756,6 +8794,7 @@ impl WasmDisassemblyChunk_WasmDisassemblyChunkBuilder<4> {
 }
 
 impl WasmDisassemblyChunk {
+    /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
@@ -8769,6 +8808,7 @@ impl WasmDisassemblyChunk {
 }
 
 impl DebugSymbols {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const DebugSymbols_VTABLE.0.0.slots as *const rt::Table;
@@ -8779,16 +8819,19 @@ impl DebugSymbols {
         ProtocolObject::<Self>::v8_crdtp_dtor_4ec2d(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setType(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_type, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setExternalURL(this: *mut Self, value: *const String16) {
         __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_assign_String16_ref_0_String16_ref_444_cf981(&raw mut (*this).m_externalURL, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_e377d();
@@ -8799,6 +8842,7 @@ impl DebugSymbols {
 }
 
 impl ResolvedBreakpoint {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const ResolvedBreakpoint_VTABLE.0.0.slots as *const rt::Table;
@@ -8807,11 +8851,13 @@ impl ResolvedBreakpoint {
         ProtocolObject::<Self>::v8_crdtp_dtor_27d93(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setBreakpointId(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_breakpointId, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLocation(this: *mut Self, mut value: unique_ptr_Location) {
         let _value = rt::guard(&raw mut value);
@@ -8820,6 +8866,7 @@ impl ResolvedBreakpoint {
 }
 
 impl ResolvedBreakpoint_ResolvedBreakpointBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setLocation(
         this: *mut Self,
@@ -8832,6 +8879,7 @@ impl ResolvedBreakpoint_ResolvedBreakpointBuilder<2> {
 }
 
 impl ResolvedBreakpoint {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_5aa69();
@@ -8840,6 +8888,8 @@ impl ResolvedBreakpoint {
         (*this).m_location = unique_ptr_Location::new_157();
     }
 }
+
+// ------------- Backend interface.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9036,6 +9086,8 @@ impl Backend {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
+// ------------- Frontend interface.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frontend {
@@ -9046,6 +9098,8 @@ impl Frontend {
     #[inline]
     pub unsafe fn new(frontend_channel: *mut FrontendChannel) -> Self { Self { frontend_channel_: frontend_channel } }
 }
+
+// ------------- Dispatcher.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

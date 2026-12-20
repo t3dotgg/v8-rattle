@@ -97,11 +97,14 @@ impl ScopeIterator {
             FrameInspector::GetContext(frame_inspector),
             SourceLocation::CurrentIfDebug(),
         );
+        // We should not instantiate a ScopeIterator for wasm frames.
         Self::TryParseAndRetrieveScopes(this);
     }
 
     pub unsafe fn dtor(this: *mut Self) {}
 
+    /// Similar to JSFunction::GetName return the function's name or it's inferred
+    /// name.
     pub unsafe fn GetFunctionDebugName(this: *const Self) -> DirectHandle<Object> {
         if !(*this).function_.base.is_null() {
             return DirectHandle::<Object>::new_T_669::<String_>(JSFunction::GetDebugName(
@@ -233,6 +236,7 @@ impl ScopeIterator {
         Self::TryParseAndRetrieveScopes(this);
     }
 
+    /// Restart to the first scope and context.
     pub unsafe fn Restart(this: *mut Self) {
         (*this).function_ = FrameInspector::GetFunction((*this).frame_inspector_);
         (*this).context_ = internal_Cast_T_SourceLocation_520_d4b93::<Object, Context>(
@@ -358,7 +362,6 @@ impl ScopeIterator {
         }
     }
 
-    // static
     pub unsafe fn UnwrapEvaluationContext_Tagged_Context(
         context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
     ) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
@@ -492,6 +495,7 @@ impl ScopeIterator {
         )
     }
 
+    /// Returns whether the current scope declares any variables.
     pub unsafe fn DeclaresLocals(this: *const Self, mode: ScopeIterator_Mode) -> bool {
         let type_ = Self::Type(this);
         if type_ == Self::ScopeTypeWith {
@@ -531,6 +535,7 @@ impl ScopeIterator_DeclaresLocals_Lambda {
 }
 
 impl ScopeIterator {
+    /// Classifies the variables declared by the current scope.
     pub unsafe fn GetVariableInfo(this: *const Self, mode: ScopeIterator_Mode) -> ScopeIterator_VariableInfo {
         let type_ = Self::Type(this);
         // `with` and global scopes are backed by arbitrary objects. Consistent with
@@ -579,6 +584,8 @@ impl ScopeIterator_GetVariableInfo_Lambda {
 }
 
 impl ScopeIterator {
+    /// Returns whether the current scope should be ignored by debugger scope
+    /// numbers.
     pub unsafe fn ShouldIgnore(this: *const Self) -> bool {
         // Empty scopes are reported (e.g. so that they can be matched against
         // source maps), except for an empty script scope or eval scope. The latter
@@ -588,6 +595,8 @@ impl ScopeIterator {
             && !Self::DeclaresLocals(this, scope_iterator_mode::ALL)
     }
 
+    /// Advances the iterator by the given scope number, skipping ignored scopes.
+    /// Returns true if the scope was found, false otherwise.
     pub unsafe fn AdvanceToScopeNumber(this: *mut Self, mut scope_number: i32) -> bool {
         while !Self::Done(this) && Self::ShouldIgnore(this) {
             Self::Next(this);
@@ -624,6 +633,27 @@ impl ScopeIterator {
         false
     }
 
+    /// Whether `context_` belongs to the current script (`script_`).
+    ///
+    /// ScopeIterator walks the static DebugScriptScope tree (`current_scope()` in
+    /// `script_`) in lockstep with the runtime Context chain (`context_`), and
+    /// HasContext() matches a context-requiring static scope to `context_` by
+    /// comparing UniqueIdInScript().
+    ///
+    /// UniqueIdInScript() is only unique within a single script (character start
+    /// offset for ordinary scopes, or -2 for both EVAL_SCOPE and MODULE_SCOPE).
+    /// When execution pauses before an inner scope's runtime context has been
+    /// pushed (or after all contexts created inside an eval / new Function script
+    /// have been unwound while `current_scope()` has not yet crossed
+    /// FindEvalOuterScope()), `context_` already points to an enclosing runtime
+    /// context created outside the paused function or by an outer/caller script.
+    ///
+    /// Returns true iff `context_` was allocated for a scope in `script_` (and,
+    /// while still inside InPausedFunctionScopes(), inside the paused function
+    /// itself rather than its outer creation context `function_->context()`,
+    /// except for top-level script/module code which executes directly in its own
+    /// ScriptContext/ModuleContext), making UniqueIdInScript() comparison with
+    /// `current_scope()` meaningful.
     pub unsafe fn ContextBelongsToCurrentScript(this: *const Self) -> bool {
         if !Self::HasScope(this) {
             return true;
@@ -711,6 +741,15 @@ impl ScopeIterator {
 
     pub unsafe fn NeedsContext(this: *const Self) -> bool {
         let needs_context = DebugScriptScope::needs_context(&Self::current_scope(this));
+        // We try very hard to ensure that a function's context is already
+        // available when we pause right at the beginning of that function.
+        // This can be tricky when we pause via stack check or via
+        // `BreakOnNextFunctionCall`, which happens normally in the middle of frame
+        // construction and we have to "step into" the function first.
+        //
+        // We check this by ensuring that the current context is not the closure
+        // context should the function need one. In that case the function has already
+        // pushed the context and we are good.
         rt::check!(!(needs_context && (*this).current_scope_index_ == (*this).closure_scope_index_ && (DebugScriptScope::is_function_scope(&Self::current_scope(this)) || DebugScriptScope::is_eval_scope(&Self::current_scope(this))) && !(*this).function_.base.is_null()) || Self::UnwrapEvaluationContext_Tagged_Context(JSFunction::context((*this).function_.internal_op_arrow_const_e867b().op_arrow())).base.base.op_ne::<1>((*this).context_.internal_op_deref_const_a21ff().base.base), V8_Fatal, c"needs_context && current_scope_index_ == closure_scope_index_ && (current_scope().is_function_scope() || current_scope().is_eval_scope()) && !function_.is_null() implies UnwrapEvaluationContext(function_->context()) != *context_");
         needs_context
     }
@@ -789,9 +828,11 @@ impl ScopeIterator {
 
     pub unsafe fn AdvanceContext(this: *mut Self) { Self::AdvanceOneContext(this); }
 
+    /// Move to the next scope.
     pub unsafe fn Next(this: *mut Self) {
         let scope_type = Self::Type(this);
         if scope_type == Self::ScopeTypeGlobal {
+            // The global scope is always the last in the chain.
             (*this).context_ = Handle::<Context>::new();
             return;
         }
@@ -816,7 +857,7 @@ impl ScopeIterator {
         }
     }
 
-    // Return the type of the current scope.
+    /// Return the type of the current scope.
     pub unsafe fn Type(this: *const Self) -> ScopeIterator_ScopeType {
         if Self::HasScope(this) {
             match DebugScriptScope::scope_type(&Self::current_scope(this)) {
@@ -865,6 +906,7 @@ impl ScopeIterator {
         Self::ScopeTypeWith
     }
 
+    /// Return the JavaScript object with the content of the current scope.
     pub unsafe fn ScopeObject(this: *mut Self, mode: ScopeIterator_Mode) -> Handle<JSObject> {
         let type_ = Self::Type(this);
         if type_ == Self::ScopeTypeGlobal {
@@ -953,6 +995,7 @@ impl ScopeIterator_ScopeObject_Lambda {
 }
 
 impl ScopeIterator {
+    /// Helper functions.
     pub unsafe fn VisitScope(this: *const Self, visitor: *const __Cr_function_fn_a6b8c, mode: ScopeIterator_Mode) {
         match Self::Type(this) {
             Self::ScopeTypeLocal
@@ -979,6 +1022,7 @@ impl ScopeIterator {
         }
     }
 
+    /// Set variable value and return true on success.
     pub unsafe fn SetVariableValue(this: *mut Self, mut name: Handle<String_>, value: DirectHandle<Object>) -> bool {
         name = Factory::InternalizeString_String_(Isolate::factory((*this).isolate_), name);
         // Synthetic variables are compiler-introduced and not exposed to the user, so
@@ -1090,6 +1134,25 @@ impl ScopeIterator {
         }
     }
 
+    /// Checks whether a local/register slot is currently in its temporal dead
+    /// zone. When hole-initialization bytecodes are elided
+    /// (var.is_hole_initialization_elided), this uses the static source position
+    /// heuristic (GetSourcePosition() <= var.initializer_position). Note:
+    /// 1. Switch statements: ParserBase::ParseSwitchStatement forces hole
+    ///    initialization for all lexical locals in a switch scope so
+    ///    var.is_hole_initialization_elided is false and bytecode always emits
+    ///    explicit LdaTdzHole at scope entry. Uninitialized switch locals
+    ///    therefore always hold an actual TdzHole, and an `undefined` runtime
+    ///    value is always an initialized value.
+    /// 2. Multi-binding destructuring: When hole initialization is elided,
+    ///    IsLocalInTdz intentionally uses the lightweight static
+    ///    GetSourcePosition() <= var.initializer_position heuristic rather than
+    ///    scanning bytecode. For multi-binding destructuring patterns (e.g.
+    ///    `let [a, b = (debugger, 2)] = [undefined]`), the parser assigns the end
+    ///    position of the entire declaration to all bindings in the pattern, so
+    ///    earlier bindings initialized to `undefined` conservatively appear as
+    ///    unavailable until the declaration finishes. This is working as
+    ///    intended.
     pub unsafe fn IsLocalInTdz(this: *const Self, var: *const DebugVariableInfo, value: Tagged_Object) -> bool {
         if IsTheHole(value) || IsTdzHole(value) {
             return true;
@@ -1368,6 +1431,7 @@ impl ScopeIterator {
                     LOOKUP => {
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
+                    // REPL declared variables are ignored for now.
                     REPL_GLOBAL | UNALLOCATED => break 'next,
                     PARAMETER => {
                         if !Self::InInnerScope(this) {
@@ -1377,6 +1441,7 @@ impl ScopeIterator {
                                 ),
                             );
                         } else if (*this).frame_inspector_.is_null() {
+                            // Get the variable from the suspended generator.
                             let parameters_and_registers = JSGeneratorObject::parameters_and_registers(
                                 (*this).generator_.internal_op_arrow_const_e867b().op_arrow(),
                             );
@@ -1428,6 +1493,7 @@ impl ScopeIterator {
                                 ),
                             );
                         } else if (*this).frame_inspector_.is_null() {
+                            // Get the variable from the suspended generator.
                             let parameters_and_registers = JSGeneratorObject::parameters_and_registers(
                                 (*this).generator_.internal_op_arrow_const_e867b().op_arrow(),
                             );
@@ -1512,6 +1578,8 @@ impl ScopeIterator {
                             );
                             break 'switch;
                         }
+                        // Context::get() only DCHECKs the index. Make sure a context that is
+                        // out of sync with the parsed scope can't cause an out-of-bounds read.
                         let _cmp = CmpLTImpl_u32_u32(
                             index as u32,
                             Context::length((*this).context_.internal_op_arrow_const_e867b().op_arrow()) as u32,
@@ -1557,8 +1625,8 @@ impl ScopeIterator {
         false
     }
 
-    // Retrieve the with-context extension object. If the extension object is
-    // a proxy, return an empty object.
+    /// Retrieve the with-context extension object. If the extension object is
+    /// a proxy, return an empty object.
     pub unsafe fn WithContextExtension(this: *mut Self) -> Handle<JSObject> {
         rt::check!(
             Context::IsWithContext((*this).context_.internal_op_arrow_const_e867b().op_arrow()),
@@ -1579,8 +1647,8 @@ impl ScopeIterator {
         )
     }
 
-    // Create a plain JSObject which materializes the block scope for the specified
-    // block context.
+    /// Create a plain JSObject which materializes the block scope for the specified
+    /// block context.
     pub unsafe fn VisitLocalScope(
         this: *const Self,
         visitor: *const __Cr_function_fn_a6b8c,
@@ -1728,6 +1796,7 @@ impl ScopeIterator {
                 keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             ));
             for i in 0..keys_len {
+                // Names of variables introduced by eval are strings.
                 let key = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
                         TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -1757,6 +1826,30 @@ impl ScopeIterator {
         }
     }
 
+    /// Sets the value of a local variable in the current scope.
+    /// Note on TDZ handling:
+    /// - Context, script, and module lexical slots never elide TdzHole
+    ///   initialization, and writing over TdzHole via Context::Set would wrap a
+    ///   kNotAssigned (NoCell) slot in a ContextCell (leaking a raw ContextCell to
+    ///   JS).
+    /// - Stack and suspended-generator VariableLocation::LOCAL registers only emit
+    ///   TdzHole when a path before or across the initializer can read the
+    ///   register (Variable::binding_needs_init()); otherwise TdzHole
+    ///   initialization is elided and the register holds `undefined` until the
+    ///   initializer runs.
+    /// - Calling IsLocalInTdz here falsely rejected valid debugger writes to
+    ///   already-initialized `undefined` locals (such as in switch scopes where
+    ///   initializer_position is kMaxInt, or earlier bindings in multi-binding
+    ///   destructuring declarations where initializer_position is the end of the
+    ///   declaration).
+    /// - Working as intended (WAI): While overwriting `undefined` with another
+    ///   value in an elided-TDZ register via SetLocalVariableValue is
+    ///   theoretically observable (e.g. to a subsequent debugger read via
+    ///   VisitLocals / DebugEvaluate::Local before the initializer runs, since
+    ///   IsLocalInTdz only checks IsUndefined(value)), it cannot violate VM,
+    ///   compiler, deoptimization, or ContextCell invariants and is overwritten
+    ///   when the initializer executes. We intentionally do not care about this
+    ///   edge case and consider it working as intended.
     pub unsafe fn SetLocalVariableValue(
         this: *mut Self,
         variable_name: DirectHandle<String_>,
@@ -1784,6 +1877,7 @@ impl ScopeIterator {
                             return false;
                         }
                         if (*this).frame_inspector_.is_null() {
+                            // Set the variable in the suspended generator.
                             let parameters_and_registers = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
                                 JSGeneratorObject::parameters_and_registers(
                                     (*this).generator_.internal_op_arrow_const_e867b().op_arrow(),
@@ -1825,6 +1919,7 @@ impl ScopeIterator {
                             return false;
                         }
                         if (*this).frame_inspector_.is_null() {
+                            // Set the variable in the suspended generator.
                             let parameter_count = ScopeInfo::ParameterCount(
                                 SharedFunctionInfo::scope_info(
                                     JSFunction::shared((*this).function_.internal_op_arrow_const_e867b().op_arrow())
@@ -2158,35 +2253,35 @@ impl ScopeIterator {
     }
 }
 
-// Iterate over the actual scopes visible from a stack frame or from a closure.
-// The iteration proceeds from the innermost visible nested scope outwards.
-// All scopes are backed by an actual context except the local scope,
-// which is inserted "artificially" in the context chain.
+/// Iterate over the actual scopes visible from a stack frame or from a closure.
+/// The iteration proceeds from the innermost visible nested scope outwards.
+/// All scopes are backed by an actual context except the local scope,
+/// which is inserted "artificially" in the context chain.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeIterator {
     pub isolate_: *mut Isolate,
     pub frame_inspector_: *mut FrameInspector,
     pub generator_: Handle<JSGeneratorObject>,
-    // The currently-executing function from the inspected frame, or null if this
-    // ScopeIterator has already iterated to any Scope outside that function.
+    /// The currently-executing function from the inspected frame, or null if this
+    /// ScopeIterator has already iterated to any Scope outside that function.
     pub function_: Handle<JSFunction>,
     pub context_: Handle<Context>,
-    // The script and serialized scope tree containing the current scope. These
-    // start out as the paused script and move on to the caller's script when
-    // iteration leaves the root scope of a direct eval script.
-    // `current_scope_index_` indexes into `debug_scope_info_` and is set to -1
-    // once iteration leaves the outermost scope tree.
-    // `start_scope_index_` and `closure_scope_index_` always index into the
-    // paused script's scope tree.
+    /// The script and serialized scope tree containing the current scope. These
+    /// start out as the paused script and move on to the caller's script when
+    /// iteration leaves the root scope of a direct eval script.
+    /// `current_scope_index_` indexes into `debug_scope_info_` and is set to -1
+    /// once iteration leaves the outermost scope tree.
+    /// `start_scope_index_` and `closure_scope_index_` always index into the
+    /// paused script's scope tree.
     pub script_: Handle<Script>,
     pub debug_scope_info_: Handle<DebugScriptScopeInfo>,
     pub start_scope_index_: i32,
     pub closure_scope_index_: i32,
     pub current_scope_index_: i32,
     pub seen_script_scope_: bool,
-    // Set when paused at a return position. Iteration then starts at the
-    // closure scope and nested block, catch and with scopes are skipped.
+    /// Set when paused at a return position. Iteration then starts at the
+    /// closure scope and nested block, catch and with scopes are skipped.
     pub ignore_nested_scopes_: bool,
 }
 
@@ -2221,13 +2316,13 @@ impl ScopeIterator {
 
     pub const kScopeDetailsSize: i32 = 6;
 
-    // More scopes?
+    /// More scopes?
     #[inline]
     pub unsafe fn Done(this: *const Self) -> bool { (*this).context_.base.is_null() }
 }
 
-// Indicates which variables should be visited. Either only variables from the
-// scope that are available on the stack, or all variables.
+/// Indicates which variables should be visited. Either only variables from the
+/// scope that are available on the stack, or all variables.
 pub type ScopeIterator_Mode = i32;
 pub mod scope_iterator_mode {
     pub const STACK: i32 = 0;
@@ -2236,8 +2331,12 @@ pub mod scope_iterator_mode {
 
 pub type ScopeIterator_VariableInfo = i32;
 pub mod scope_iterator_variable_info {
+    /// The scope does not declare any variables.
     pub const kEmpty: i32 = 0;
+    /// The scope declares variables, but none of their values are available
+    /// (i.e. all of them are optimized out or in their TDZ).
     pub const kAllUnavailable: i32 = 1;
+    /// The scope declares at least one variable with an available value.
     pub const kAvailable: i32 = 2;
 }
 
@@ -2247,12 +2346,12 @@ impl ScopeIterator {
         DirectHandle::<Script>::internal_new_T_674_f08ef((*this).script_)
     }
 
-    // Whether the current scope is backed by a scope in `debug_scope_info_`.
+    /// Whether the current scope is backed by a scope in `debug_scope_info_`.
     #[inline]
     pub unsafe fn HasScope(this: *const Self) -> bool { (*this).current_scope_index_ != -1 }
 
-    // Whether the current scope is backed by `debug_scope_info_` and belongs to
-    // the paused function (i.e. its stack-allocated variables are available).
+    /// Whether the current scope is backed by `debug_scope_info_` and belongs to
+    /// the paused function (i.e. its stack-allocated variables are available).
     #[inline]
     pub unsafe fn InInnerScope(this: *const Self) -> bool { !(*this).function_.base.is_null() && Self::HasScope(this) }
 
@@ -2270,8 +2369,8 @@ impl ScopeIterator {
         __Cr_optional_15d95::<DebugScriptScope>::__Cr_new_T_389_124fd(Self::current_scope(this))
     }
 
-    // Returns the innermost runtime context at the current position. Unlike
-    // CurrentContext(), this is also valid for scopes without their own context.
+    /// Returns the innermost runtime context at the current position. Unlike
+    /// CurrentContext(), this is also valid for scopes without their own context.
     #[inline]
     pub unsafe fn EvaluationContext(this: *const Self) -> Handle<Context> { (*this).context_ }
 

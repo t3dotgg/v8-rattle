@@ -33,6 +33,9 @@ impl ConservativeTracingVisitor {
         while i < ObjectView::<0>::internal_Size_const_e5911(&raw const object_view) / size_of::<usize>() {
             'next: {
                 let maybe_full_ptr = *word.add(i);
+                // |object| may be uninitialized by design or just contain padding bytes.
+                // Copy into a local variable that is not poisoned for conservative marking.
+                // Copy into a temporary variable to maintain the original MSAN state.
                 // Neither first OS page, nor first cage page contain Oilpan objects.
                 if maybe_full_ptr <= SentinelPointer::kSentinelValue as usize {
                     break 'next;
@@ -183,8 +186,8 @@ impl VisitorFactory {
     pub unsafe fn CreateKey() -> Visitor_Key { rt::zeroed!(Visitor_Key) }
 }
 
-// Base visitor that is allowed to create a public cppgc::Visitor object and
-// use its internals.
+/// Base visitor that is allowed to create a public cppgc::Visitor object and
+/// use its internals.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VisitorBase {
@@ -323,7 +326,7 @@ impl RootVisitorBase {
     pub unsafe fn dtor(this: *mut Self) { RootVisitor::dtor(this as *mut RootVisitor); }
 }
 
-// Regular visitor that additionally allows for conservative tracing.
+/// Regular visitor that additionally allows for conservative tracing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeTracingVisitor_vtable {

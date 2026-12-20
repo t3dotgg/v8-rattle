@@ -252,6 +252,7 @@ impl WasmCompilationHintsBuilder {
         sig: *const CanonicalSig,
         packer: *mut CWasmArgumentsPacker,
     ) {
+        // The signature must be canonicalized.
         rt::local!(code_ref_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(code_ref_scope);
         let _code_ref_scope = rt::guard(code_ref_scope);
@@ -527,6 +528,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 __size_: 6,
             },
         );
+        // clang-format off
         let caller = WasmCompilationHintsBuilder::DefineFunction(
             builder,
             TestSignatures::i_ii(),
@@ -571,6 +573,8 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 __size_: 31,
             },
         );
+        // clang-format on
+
         WasmCompilationHintsBuilder::AddExport(builder, c"inc".as_ptr(), inc as u32);
         WasmCompilationHintsBuilder::AddExport(builder, c"dec".as_ptr(), dec as u32);
         WasmCompilationHintsBuilder::AddExport(builder, c"caller".as_ptr(), caller as u32);
@@ -677,6 +681,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
             )
             .op_arrow(),
         );
+        // Check compilation priorities.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -844,6 +849,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 }
             }
         }
+        // Check instruction frequencies.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1014,6 +1020,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 }
             }
         }
+        // Check call targets.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1046,6 +1053,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                 &map_u32_8547::__Cr_find_u32_ref_const_9e35f(&raw const (*module).call_targets, &(caller as u32)),
             ))
             .second;
+        // No call targets for direct calls.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(

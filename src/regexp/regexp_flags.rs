@@ -44,8 +44,8 @@ pub unsafe fn IsUnicodeSets(f: Flags<i32, i32>) -> bool { base_op_and_T_T_10d27(
 #[inline]
 pub unsafe fn IsEitherUnicode(f: Flags<i32, i32>) -> bool { IsUnicode(f) || IsUnicodeSets(f) }
 
-// Whether to rewind the index when it initially points into the middle of a
-// surrogate pair.
+/// Whether to rewind the index when it initially points into the middle of a
+/// surrogate pair.
 #[inline]
 pub unsafe fn ShouldOptionallyStepBackToLeadSurrogate(f: Flags<i32, i32>) -> bool {
     IsEitherUnicode(f) && (IsGlobal(f) || IsSticky(f))

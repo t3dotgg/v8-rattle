@@ -25,13 +25,13 @@ pub struct in_addr {
     pub s_addr: u32,
 }
 
-// Structure describing an Internet socket address.
+/// Structure describing an Internet socket address.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sockaddr_in {
     pub sin_family: u16,
     pub sin_port: u16,
     pub sin_addr: in_addr,
-    // Pad to size of `struct sockaddr'.
+    /// Pad to size of `struct sockaddr'.
     pub sin_zero: [u8; size_of::<sockaddr>() - size_of::<u16>() - size_of::<u16>() - size_of::<in_addr>()],
 }

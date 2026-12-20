@@ -38,25 +38,25 @@ use crate::lib::tuple::{tie_usize_ref_usize_ref_1142, tuple_usize_ref_usize_ref}
 use crate::src::strings::string_hasher::ConvertTo8BitHashReader;
 use crate::third_party::rapidhash_v8::rapidhash::{PlainHashReader, rapid_mix, rapid_mul128};
 
-// rapidhash main function.
-//
-// @param key     Buffer to be hashed.
-// @param len     Number of input bytes coming from the reader.
-// @param seed    64-bit seed used to alter the hash result predictably.
-// @param secret  Triplet of 64-bit secrets used to alter hash result
-//                predictably.
-//
-// Returns a 64-bit hash.
-//
-// The data flow is separated so that we never mix input data with pointers;
-//
-// a, b, seed, secret[0], secret[1], secret[2], see1 and see2 are affected
-// by the input data.
-//
-// p is only ever indexed by len, delta (comes from len only), i (comes from
-// len only) or integral constants. len is const, so no data can flow into it.
-//
-// No other reads from memory take place. No writes to memory take place.
+/// rapidhash main function.
+///
+/// @param key     Buffer to be hashed.
+/// @param len     Number of input bytes coming from the reader.
+/// @param seed    64-bit seed used to alter the hash result predictably.
+/// @param secret  Triplet of 64-bit secrets used to alter hash result
+///                predictably.
+///
+/// Returns a 64-bit hash.
+///
+/// The data flow is separated so that we never mix input data with pointers;
+///
+/// a, b, seed, secret[0], secret[1], secret[2], see1 and see2 are affected
+/// by the input data.
+///
+/// p is only ever indexed by len, delta (comes from len only), i (comes from
+/// len only) or integral constants. len is const, so no data can flow into it.
+///
+/// No other reads from memory take place. No writes to memory take place.
 #[inline(always)]
 pub unsafe fn rapidhash_PlainHashReader(mut p: *const u8, len: usize, mut seed: usize, secret: *const usize) -> usize {
     // For brevity.

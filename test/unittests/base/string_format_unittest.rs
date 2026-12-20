@@ -40,7 +40,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
-// Some hard-coded assumptions.
+/// Some hard-coded assumptions.
 pub const kMaxPrintedIntLen: i32 = 11;
 
 pub const kMaxPrintedUint32Len: i32 = 10;
@@ -463,6 +463,7 @@ impl FormattedStringTest_Int_Test {
                 }
             }
         }
+        // +1 for null-termination.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -627,6 +628,8 @@ impl FormattedStringTest_MaxInt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let message = base_FormattedString_04b8e::op_shl::<i32>(&base_FormattedString_04b8e::new(), i32::MAX);
         let mut result_arr = FormattedString_i32::base_PrintToArray_const_d41a9(&raw const message);
+        // We *nearly* used the full reserved array size (the minimum integer is still
+        // one character longer)..
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -789,6 +792,7 @@ impl FormattedStringTest_MinInt_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let message = base_FormattedString_04b8e::op_shl::<i32>(&base_FormattedString_04b8e::new(), i32::MIN);
         let mut result_arr = FormattedString_i32::base_PrintToArray_const_d41a9(&raw const message);
+        // We used the full reserved array size.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -977,6 +981,7 @@ impl FormattedStringTest_SizeT_Test {
                 }
             }
         }
+        // +1 for null-termination.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1142,6 +1147,7 @@ impl FormattedStringTest_MaxSizeT_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let message = base_FormattedString_04b8e::op_shl::<usize>(&base_FormattedString_04b8e::new(), usize::MAX);
         let mut result_arr = FormattedString_usize::base_PrintToArray_const_5e898(&raw const message);
+        // We used the full reserved array size.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(

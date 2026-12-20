@@ -150,7 +150,7 @@ impl WasmGCTypeAnalyzer {
                             __size_: 2,
                         }),
                     );
-                    SnapshotTable_ValueType::turboshaft_Seal_94597(&raw mut (*this).types_table_.base);
+                    SnapshotTable_ValueType::turboshaft_Seal_94597(&raw mut (*this).types_table_.base); // Discard the snapshot.
                     if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                         PrintF(
                             c"[b%u] Loop header b%u reprocessed at backedge #%u: %s\n".as_ptr(),
@@ -227,6 +227,7 @@ impl WasmGCTypeAnalyzer {
         BitVector::Remove(&raw mut (*this).block_is_unreachable_, Block::index(block).id() as i32);
         // Start new snapshot based on predecessor information.
         if Block::HasPredecessors(block) as i32 == 0 {
+            // The first block just starts with an empty snapshot.
             SnapshotTable_ValueType::StartNewSnapshot_initializer_list_Snapshot(
                 &raw mut (*this).types_table_.base,
                 std__initializer_list_Snapshot_e85c6::new(),
@@ -235,6 +236,8 @@ impl WasmGCTypeAnalyzer {
         } else if Block::IsLoop(block) {
             let forward_predecessor = Block::NeighboringPredecessor(Block::LastPredecessor(block)) as *const Block;
             if !Self::IsReachable(this, forward_predecessor) {
+                // If a loop isn't reachable through its forward edge, it can't possibly
+                // become reachable via the backedge.
                 if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                     PrintF(
                         c"[b%uu] Loop unreachable as forward predecessor b%u is unreachable\n".as_ptr(),
@@ -258,6 +261,8 @@ impl WasmGCTypeAnalyzer {
                 // this loop with forward edge and backedge.
                 Self::CreateMergeSnapshot(this, block);
             } else {
+                // The loop wasn't visited yet. There isn't any type information available
+                // for the backedge.
                 if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                     PrintF(
                         c"[b%u%s] First loop header evaluation: Ignoring all backedges on phis\n".as_ptr(),
@@ -389,6 +394,8 @@ impl WasmGCTypeAnalyzer {
                 opcode::kWasmTypeAnnotation => {
                     Self::ProcessTypeAnnotation(this, Operation::Cast::<WasmTypeAnnotationOp>(op));
                 }
+                // Handling branch conditions implying special values is handled on the
+                // beginning of the successor block.
                 _ => {}
             }
             Graph_OpIndexIterator::op_inc(&raw mut begin_1);
@@ -476,14 +483,14 @@ impl WasmGCTypeAnalyzer {
         );
     }
 
-    // In the JS-to-Wasm inlining pipeline, the entry-point is a JS function, so
-    // `signature_` (the Wasm signature of the compiled function) is null.
-    // The ParameterOp nodes represent the outer JS arguments, not the inlined
-    // Wasm function's parameters (which have been replaced by the arguments
-    // passed at the inlined call sites). Therefore, we cannot type the outer JS
-    // parameters using a Wasm signature, and we skip them. Type information
-    // will instead propagate from typed operations inside the inlined Wasm
-    // bodies (like casts, struct.get, etc.).
+    /// In the JS-to-Wasm inlining pipeline, the entry-point is a JS function, so
+    /// `signature_` (the Wasm signature of the compiled function) is null.
+    /// The ParameterOp nodes represent the outer JS arguments, not the inlined
+    /// Wasm function's parameters (which have been replaced by the arguments
+    /// passed at the inlined call sites). Therefore, we cannot type the outer JS
+    /// parameters using a Wasm signature, and we skip them. Type information
+    /// will instead propagate from typed operations inside the inlined Wasm
+    /// bodies (like casts, struct.get, etc.).
     pub unsafe fn ProcessParameter(this: *mut Self, parameter: *const ParameterOp) {
         if (*this).signature_.is_null() {
             return;
@@ -700,6 +707,9 @@ impl WasmGCTypeAnalyzer {
     }
 
     pub unsafe fn ProcessPhi(this: *mut Self, phi: *const PhiOp) {
+        // The result type of a phi is the union of all its input types.
+        // If any of the inputs is the default value ValueType(), there isn't any type
+        // knowledge inferrable.
         if (*this).is_first_loop_header_evaluation_ {
             // We don't know anything about the backedge yet, so we only use the
             // forward edge. We will revisit the loop header again once the block with
@@ -797,9 +807,13 @@ impl WasmGCTypeAnalyzer {
                     );
                 } else {
                     let mut type_ = Self::GetResolvedType(this, WasmTypeCheckOp::object(check).base);
+                    // When checking for a particular custom descriptor, static types
+                    // cannot predict the outcome.
                     if IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(type_, (*check).config.to, (*this).module_)
                         && !IsCastToCustomDescriptor((*this).module_, (*check).config)
                     {
+                        // The type check always succeeds, the target is impossible to be
+                        // reached.
                         BitVector::Add(&raw mut (*this).block_is_unreachable_, Block::index(target).id() as i32);
                         if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                             PrintF(
@@ -852,6 +866,7 @@ impl WasmGCTypeAnalyzer {
                 let is_null = Operation::Cast_const::<IsNullOp>(condition);
                 if (*branch).if_true as *const Block == target {
                     if Self::GetResolvedType(this, IsNullOp::object(is_null).base).base.is_non_nullable() {
+                        // The target is impossible to be reached.
                         BitVector::Add(&raw mut (*this).block_is_unreachable_, Block::index(target).id() as i32);
                         if (*v8_flags.p()).trace_wasm_typer.to_bool() {
                             PrintF(
@@ -1026,6 +1041,10 @@ impl WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda {
         // Initialize the type based on the first reachable predecessor.
         let mut first = kWasmBottom.base.to_ValueType();
         while i < (*this).reachable.size() {
+            // Uninhabitated types can only occur in unreachable code e.g. as a
+            // result of an always failing cast. Still reachability tracking might
+            // in some cases miss that a block becomes unreachable, so we still
+            // check for uninhabited in the if below.
             if *(*this).reachable.op_index(i) && !(*predecessors.op_index(i)).base.is_uninhabited() {
                 first = *predecessors.op_index(i);
                 i = i.wrapping_add(1);
@@ -1037,9 +1056,14 @@ impl WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda {
         while i < (*this).reachable.size() {
             'next: {
                 if !*(*this).reachable.op_index(i) {
+                    // Skip unreachable predecessors.
                     break 'next;
                 }
                 let type_ = *predecessors.op_index(i);
+                // Uninhabitated types can only occur in unreachable code e.g. as a
+                // result of an always failing cast. Still reachability tracking might
+                // in some cases miss that a block becomes unreachable, so we still
+                // check for uninhabited in the if below.
                 if type_.base.is_uninhabited() {
                     break 'next;
                 }
@@ -1057,6 +1081,9 @@ impl WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda {
 }
 
 impl WasmGCTypeAnalyzer {
+    /// Updates the knowledge in the side table about the type of {object},
+    /// returning the previous known type. Returns bottom if the refined type is
+    /// uninhabited. In this case the operation shall always trap.
     pub unsafe fn RefineTypeKnowledge(
         this: *mut Self,
         mut object: OpIndex,
@@ -1120,6 +1147,9 @@ impl WasmGCTypeAnalyzer {
         previous_value
     }
 
+    /// Updates the knowledge in the side table to be a non-nullable type for
+    /// {object}, returning the previous known type. Returns bottom if the refined
+    /// type is uninhabited. In this case the operation shall always trap.
     pub unsafe fn RefineTypeKnowledgeNotNull(this: *mut Self, mut object: OpIndex, op: *const Operation) -> ValueType {
         object = Self::ResolveAliases(this, object);
         let previous_value = SparseOpIndexSnapshotTable::<ValueType>::turboshaft_Get_OpIndex_const_e5072(
@@ -1188,6 +1218,10 @@ impl WasmGCTypeAnalyzer {
         }
     }
 
+    /// Returns the reachability status of a block. For any predecessor, this marks
+    /// whether the *end* of the block is reachable, for the current block it marks
+    /// whether the current instruction is reachable. (For successors the
+    /// reachability is unknown.)
     pub unsafe fn IsReachable(this: *const Self, block: *const Block) -> bool {
         !BitVector::Contains(&raw const (*this).block_is_unreachable_, Block::index(block).id() as i32)
     }
@@ -1207,6 +1241,28 @@ pub unsafe fn IsCastToCustomDescriptor(module: *const WasmModule, config: WasmTy
         && config.exactness == kExactMatchOnly
 }
 
+// The WasmGCTypedOptimizationReducer infers type information based on the input
+// graph and reduces type checks and casts based on that information.
+//
+// This is done in two steps:
+// 1) The WasmGCTypeAnalyzer infers the types based on the input graph, e.g.:
+//    func (param anyref) (result i32)
+//      local.get 0
+//      ref.test $MyType
+//      if                     // local 0 is known to be (a subtype of) $MyType
+//        local.get 0
+//        ref.cast $MyType     // the input of this cast is a subtype of $MyType
+//                             // it can be removed during reduction
+//        struct.get $MyType 0
+//        return
+//      end                    // local 0 is still anyref
+//        i32.const 0
+//
+// 2) The WasmGCTypedOptimizationReducer reduces the graph to a new graph
+//    potentially removing, simplifying (e.g. replacing a cast with a null
+//    check) or refining (setting the from type to a more specific type) type
+//    operations.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmGCTypeAnalyzer {
@@ -1215,24 +1271,24 @@ pub struct WasmGCTypeAnalyzer {
     pub phase_zone_: *mut Zone,
     pub module_: *const WasmModule,
     pub signature_: *const Signature<ValueType>,
-    // Contains the snapshots for all blocks in the CFG.
+    /// Contains the snapshots for all blocks in the CFG.
     pub types_table_: SparseOpIndexSnapshotTable<ValueType>,
-    // Maps the block id to a snapshot in the table defining the type knowledge
-    // at the end of the block.
+    /// Maps the block id to a snapshot in the table defining the type knowledge
+    /// at the end of the block.
     pub block_to_snapshot_: FixedBlockSidetable_MaybeSnapshot,
-    // Tracks reachability of blocks throughout the analysis. Marking a block as
-    // unreachable means that the block in question is unreachable from the
-    // current "point of view" of the analysis, e.g. marking the current block as
-    // "unreachable" means that from "now on" all succeeding statements can treat
-    // it as unreachable, not that the beginning of the block was unreachable.
+    /// Tracks reachability of blocks throughout the analysis. Marking a block as
+    /// unreachable means that the block in question is unreachable from the
+    /// current "point of view" of the analysis, e.g. marking the current block as
+    /// "unreachable" means that from "now on" all succeeding statements can treat
+    /// it as unreachable, not that the beginning of the block was unreachable.
     pub block_is_unreachable_: BitVector,
     pub current_block_: *const Block,
-    // For any operation that could potentially refined, this map stores an entry
-    // to the inferred input type based on the analysis.
+    /// For any operation that could potentially refined, this map stores an entry
+    /// to the inferred input type based on the analysis.
     pub input_type_map_: ZoneUnorderedMap_OpIndex_ValueType,
-    // Marker wheteher it is the first time visiting a loop header. In that case,
-    // loop phis can only use type information based on the forward edge of the
-    // loop. The value is false outside of loop headers.
+    /// Marker wheteher it is the first time visiting a loop header. In that case,
+    /// loop phis can only use type information based on the forward edge of the
+    /// loop. The value is false outside of loop headers.
     pub is_first_loop_header_evaluation_: bool,
 }
 
@@ -1272,10 +1328,12 @@ impl WasmGCTypeAnalyzer {
         (*this).current_block_ = std::ptr::null::<Block>();
         ZoneUnorderedMap_OpIndex_ValueType::ctor_Zone_ptr(&raw mut (*this).input_type_map_, (*this).phase_zone_, 0);
         (*this).is_first_loop_header_evaluation_ = false;
+        // If we ever want to run this analyzer for Wasm wrappers, we'll need
+        // to make it handle their {CanonicalSig} signatures.
     }
 
-    // Returns the input type for the operation or bottom if the operation shall
-    // always trap.
+    /// Returns the input type for the operation or bottom if the operation shall
+    /// always trap.
     #[inline]
     pub unsafe fn GetInputTypeOrSentinelType(this: *const Self, op: OpIndex) -> ValueType {
         let iter =
@@ -1390,6 +1448,7 @@ impl WasmGCTypedOptimizationReducer_50fe {
             -1,
         );
         if (*type_).AsNullable(kNullable).op_eq(top_type) {
+            // Only check for null (the lowering doesn't support it otherwise).
             {
                 let mut state =
                     rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_9dfd>>);
@@ -1467,8 +1526,16 @@ impl WasmGCTypedOptimizationReducer_50fe {
                 break 'no_change;
             }
             let type_ = WasmGCTypeAnalyzer::GetInputTypeOrSentinelType(&raw const (*this).analyzer_, op_idx.base);
+            // The static information should also be known to the analyzer. If this is
+            // not the case, it indicates that the input operation was not properly
+            // typed.
             Self::AssertType(this, WasmTypeCastOp::object(cast_op), &raw const type_);
             if type_.base.is_uninhabited() {
+                // We are either already in unreachable code (then this instruction isn't
+                // even emitted) or the type analyzer inferred that this instruction will
+                // always trap. In either case emitting an unconditional trap to increase
+                // the chances of logic errors just leading to wrong behaviors but not
+                // resulting in security issues.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_e2b0a(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base, OptionalV::<EagerFrameState>::new_OptionalOpIndex(GraphVisitor::<WasmLoadEliminationReducer<Self>>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_eabb8(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8, WasmTypeCastOp::frame_state(cast_op).base, -1)), trap_id::kTrapIllegalCast);
                 return V::<Object>::new_OpIndex(OpIndex::Invalid());
             }
@@ -1517,6 +1584,8 @@ impl WasmGCTypedOptimizationReducer_50fe {
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8, WasmTypeCastOp::object(cast_op), -1
                     );
                 }
+                // If the cast resulted in an uninhabitable type, the analyzer should have
+                // returned a sentinel (bottom) type as {type}.
                 rt::check!(
                     !Intersection(type_, (*cast_op).config.to, (*this).module_).type_.base.is_uninhabited(),
                     V8_Fatal,
@@ -1553,6 +1622,9 @@ impl WasmGCTypedOptimizationReducer_50fe {
                 break 'no_change;
             }
             let type_ = WasmGCTypeAnalyzer::GetInputTypeOrSentinelType(&raw const (*this).analyzer_, op_idx.base);
+            // The static information should also be known to the analyzer. If this is
+            // not the case, it indicates that the input operation was not properly
+            // typed.
             Self::AssertType(this, WasmTypeCheckOp::object(type_check), &raw const type_);
             if type_.base.is_uninhabited() {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_Unreachable_d6d21(
@@ -1568,6 +1640,8 @@ impl WasmGCTypedOptimizationReducer_50fe {
                     c"wasm::IsSameTypeHierarchy(type.heap_type(), type_check.config.to.heap_type())"
                 );
                 let to_nullable = (*type_check).config.to.base.is_nullable();
+                // When checking for a particular custom descriptor, static types
+                // cannot guarantee success.
                 if IsHeapSubtypeOf(type_.heap_type(), (*type_check).config.to.heap_type(), (*this).module_)
                     && !IsCastToCustomDescriptor((*this).module_, (*type_check).config)
                 {
@@ -1634,6 +1708,11 @@ impl WasmGCTypedOptimizationReducer_50fe {
             let type_ = WasmGCTypeAnalyzer::GetInputTypeOrSentinelType(&raw const (*this).analyzer_, op_idx.base);
             Self::AssertType(this, AssertNotNullOp::object(assert_not_null), &raw const type_);
             if type_.base.is_uninhabited() {
+                // We are either already in unreachable code (then this instruction isn't
+                // even emitted) or the type analyzer inferred that this instruction will
+                // always trap. In either case emitting an unconditional trap to increase
+                // the chances of logic errors just leading to wrong behaviors but not
+                // resulting in security issues.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_e2b0a(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base, OptionalV::<EagerFrameState>::new_OptionalOpIndex(GraphVisitor::<WasmLoadEliminationReducer<Self>>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_eabb8(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8, AssertNotNullOp::frame_state(assert_not_null).base, -1)), (*assert_not_null).trap_id);
                 return V::<Object>::new_OpIndex(OpIndex::Invalid());
             }
@@ -1726,6 +1805,11 @@ impl WasmGCTypedOptimizationReducer_50fe {
                 &raw const type_,
             );
             if type_.base.is_uninhabited() {
+                // We are either already in unreachable code (then this instruction isn't
+                // even emitted) or the type analyzer inferred that this instruction will
+                // always trap. In either case emitting an unconditional trap to increase
+                // the chances of logic errors just leading to wrong behaviors but not
+                // resulting in security issues.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_e2b0a(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base, OptionalV::<EagerFrameState>::new_OptionalOpIndex(GraphVisitor::<WasmLoadEliminationReducer<Self>>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_eabb8(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8, StructGetOp::frame_state(struct_get).base, -1)), trap_id::kTrapNullDereference);
                 return V::<Any>::new_OpIndex(OpIndex::Invalid());
             }
@@ -1760,6 +1844,11 @@ impl WasmGCTypedOptimizationReducer_50fe {
                 &raw const type_,
             );
             if type_.base.is_uninhabited() {
+                // We are either already in unreachable code (then this instruction isn't
+                // even emitted) or the type analyzer inferred that this instruction will
+                // always trap. In either case emitting an unconditional trap to increase
+                // the chances of logic errors just leading to wrong behaviors but not
+                // resulting in security issues.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_e2b0a(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base, OptionalV::<EagerFrameState>::new_OptionalOpIndex(GraphVisitor::<WasmLoadEliminationReducer<Self>>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_eabb8(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8, StructSetOp::frame_state(struct_set).base, -1)), trap_id::kTrapNullDereference);
                 return V::<None_>::new_OpIndex(OpIndex::Invalid());
             }
@@ -1795,6 +1884,11 @@ impl WasmGCTypedOptimizationReducer_50fe {
                 &raw const type_,
             );
             if type_.base.is_uninhabited() {
+                // We are either already in unreachable code (then this instruction isn't
+                // even emitted) or the type analyzer inferred that this instruction will
+                // always trap. In either case emitting an unconditional trap to increase
+                // the chances of logic errors just leading to wrong behaviors but not
+                // resulting in security issues.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_WasmTrap_OptionalV_EagerFrameState_TrapId_e2b0a(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8.base.base.base.base.base.base.base.base, OptionalV::<EagerFrameState>::new_OptionalOpIndex(GraphVisitor::<WasmLoadEliminationReducer<Self>>::turboshaft_MapToNewGraph_0_OptionalOpIndex_i32_464_eabb8(&raw mut (*Self::Asm(this)).base_GraphVisitor_2eb8, ArrayLengthOp::frame_state(array_length).base, -1)), trap_id::kTrapNullDereference);
                 return V::<WordWithBits<32>>::new_OpIndex(OpIndex::Invalid());
             }
@@ -1862,8 +1956,8 @@ impl WasmGCTypedOptimizationReducer_50fe {
         V::<Object>::new_OpIndex(UniformReducerAdapter_5133::turboshaft_ReduceInputGraphExternConvertAny_OpIndex_ExternConvertAnyOp_ref_a50ce(this as *mut UniformReducerAdapter_5133, op_idx.base, extern_convert_any))
     }
 
-    // TODO(14108): This isn't a type optimization and doesn't fit well into this
-    // reducer.
+    /// TODO(14108): This isn't a type optimization and doesn't fit well into this
+    /// reducer.
     #[inline]
     pub unsafe fn ReduceAnyConvertExtern(
         this: *mut Self,

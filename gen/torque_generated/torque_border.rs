@@ -297,7 +297,10 @@ use crate::src::strings::unicode::utf8_variant;
 use crate::src::wasm::module_instantiate::{kNoPromise, kPromise, kStressSwitch};
 use crate::src::wasm::value_type::{ValueType, ValueTypeBase, standard_type};
 use crate::src::wasm::wasm_constants::kMaxPolymorphism;
-use crate::src::wasm::wasm_linkage::{kFP32NeedNanBox, kIsBigEndian, kIsBigEndianOnSim, kIsFpAlwaysDouble};
+use crate::src::wasm::wasm_linkage::{
+    kFP32NeedNanBox, kFpParamRegisters, kFpReturnRegisters, kGpParamRegisters, kGpReturnRegisters, kIsBigEndian,
+    kIsBigEndianOnSim, kIsFpAlwaysDouble,
+};
 use crate::src::wasm::wasm_objects::{
     WasmArray, WasmCapiFunctionData, WasmContinuationObject, WasmCustomMap, WasmCustomMapWrapper, WasmExceptionTag,
     WasmExportedFunctionData, WasmFastApiCallData, WasmFuncRef, WasmFunctionData, WasmGlobalObject, WasmImportData,
@@ -306,6 +309,8 @@ use crate::src::wasm::wasm_objects::{
     WasmTagObject, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use rt::offset_of;
+
+// The functions of V8 that Torque's Rust code calls.
 
 pub unsafe fn Abort(state_: *mut CodeAssemblerState, p_0: isize) {
     {
@@ -17658,6 +17663,7 @@ pub unsafe fn objectStringConstant(state_: *mut CodeAssemblerState) -> *mut Node
 }
 
 impl TorqueGeneratedExportedMacrosAssembler {
+    /// https://crsrc.org/c/v8/src/builtins/array.tq?l=65&c=1
     pub unsafe fn EnsureArrayLengthWritable(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -17672,6 +17678,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=781&c=1
     pub unsafe fn ToInteger_Inline(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::ToInteger_Inline_0(
             (*this).state_,
@@ -17680,6 +17687,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1688&c=1
     pub unsafe fn RequireObjectCoercible(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -17694,6 +17702,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1805&c=1
     pub unsafe fn ChangeUintPtrNumberToUintPtr(this: *mut Self, p_0: TNode_Number) -> TNode<UintPtrT> {
         TNode::<UintPtrT>::UncheckedCast(crate::torque_generated::ChangeUintPtrNumberToUintPtr_0(
             (*this).state_,
@@ -17701,6 +17710,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1815&c=1
     pub unsafe fn ChangeSafeIntegerNumberToUintPtr(
         this: *mut Self,
         p_0: TNode_Number,
@@ -17713,6 +17723,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1839&c=1
     pub unsafe fn ToIndex(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -17727,6 +17738,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1939&c=1
     pub unsafe fn ConvertAndClampRelativeIndex_TNode_Context(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -17741,6 +17753,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1948&c=1
     pub unsafe fn ConvertAndClampRelativeIndex(
         this: *mut Self,
         p_0: TNode_Number,
@@ -17753,6 +17766,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=2007&c=1
     pub unsafe fn ClampToIndexRange_TNode_Context(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -17767,6 +17781,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=2016&c=1
     pub unsafe fn ClampToIndexRange(this: *mut Self, p_0: TNode_Number, p_1: TNode<UintPtrT>) -> TNode<UintPtrT> {
         TNode::<UintPtrT>::UncheckedCast(crate::torque_generated::ClampToIndexRange_1(
             (*this).state_,
@@ -17775,6 +17790,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=2053&c=1
     pub unsafe fn IsFastJSArray(this: *mut Self, p_0: TNode<Object>, p_1: TNode<Context>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsFastJSArray_0(
             (*this).state_,
@@ -17783,6 +17799,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=2061&c=1
     pub unsafe fn BranchIfFastJSArray(
         this: *mut Self,
         p_0: TNode<Object>,
@@ -17799,6 +17816,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=2071&c=1
     pub unsafe fn BranchIfFastJSArrayForRead(
         this: *mut Self,
         p_0: TNode<Object>,
@@ -17815,6 +17833,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=2084&c=1
     pub unsafe fn IsFastJSArrayWithNoCustomIteration(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -17827,6 +17846,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/base.tq?l=2089&c=1
     pub unsafe fn IsFastJSArrayForReadWithNoCustomIteration(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -17839,6 +17859,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/builtins-string.tq?l=15&c=1
     pub unsafe fn ToStringImpl(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::ToStringImpl_0(
             (*this).state_,
@@ -17847,74 +17868,92 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=12&c=1
     pub unsafe fn IsAccessorInfo(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsAccessorInfo_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=17&c=1
     pub unsafe fn IsAccessorPair(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsAccessorPair_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=22&c=1
     pub unsafe fn IsAllocationSite(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsAllocationSite_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=27&c=1
     pub unsafe fn IsCell(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsCell_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=32&c=1
     pub unsafe fn IsInstructionStream(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsInstructionStream_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=37&c=1
     pub unsafe fn IsCode(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsCode_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=42&c=1
     pub unsafe fn IsContext(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsContext_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=47&c=1
     pub unsafe fn IsExtendedMap(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsExtendedMap_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=52&c=1
     pub unsafe fn IsJSInterceptorMap(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsJSInterceptorMap_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=57&c=1
     pub unsafe fn IsCoverageInfo(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsCoverageInfo_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=62&c=1
     pub unsafe fn IsDebugInfo(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsDebugInfo_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=67&c=1
     pub unsafe fn IsFixedDoubleArray(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsFixedDoubleArray_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=72&c=1
     pub unsafe fn IsFeedbackCell(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsFeedbackCell_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=77&c=1
     pub unsafe fn IsFeedbackVector(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsFeedbackVector_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=82&c=1
     pub unsafe fn IsHeapNumber(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsHeapNumber_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=87&c=1
     pub unsafe fn IsJSModuleNamespace(this: *mut Self, p_0: TNode<Object>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsJSModuleNamespace_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=92&c=1
     pub unsafe fn IsJSPrototype(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsJSPrototype_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=97&c=1
     pub unsafe fn IsUninitializedHeapNumber(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsUninitializedHeapNumber_0(
             (*this).state_,
@@ -17922,22 +17961,27 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=102&c=1
     pub unsafe fn IsNativeContext(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsNativeContext_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=107&c=1
     pub unsafe fn IsNumber(this: *mut Self, p_0: TNode<Object>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsNumber_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=112&c=1
     pub unsafe fn IsPrivateSymbol(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsPrivateSymbol_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=117&c=1
     pub unsafe fn IsPromiseCapability(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsPromiseCapability_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=122&c=1
     pub unsafe fn IsPromiseFulfillReactionJobTask(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsPromiseFulfillReactionJobTask_0(
             (*this).state_,
@@ -17945,10 +17989,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=127&c=1
     pub unsafe fn IsPromiseReaction(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsPromiseReaction_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=132&c=1
     pub unsafe fn IsPromiseRejectReactionJobTask(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsPromiseRejectReactionJobTask_0(
             (*this).state_,
@@ -17956,6 +18002,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=137&c=1
     pub unsafe fn IsSharedFunctionInfo(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsSharedFunctionInfo_0(
             (*this).state_,
@@ -17963,14 +18010,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=142&c=1
     pub unsafe fn IsSymbol(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsSymbol_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/cast.tq?l=147&c=1
     pub unsafe fn IsTuple2(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsTuple2_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/collections.tq?l=217&c=1
     pub unsafe fn LoadKeyValuePairNoSideEffects(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -17991,6 +18041,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/collections.tq?l=251&c=1
     pub unsafe fn LoadKeyValuePair(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18009,10 +18060,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/frames.tq?l=134&c=1
     pub unsafe fn LoadTargetFromFrame(this: *mut Self) -> TNode<JSFunction> {
         TNode::<JSFunction>::UncheckedCast(crate::torque_generated::LoadTargetFromFrame_0((*this).state_))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/ic.tq?l=9&c=1
     pub unsafe fn CollectCallFeedback(
         this: *mut Self,
         p_0: TNode<JSAny>,
@@ -18036,6 +18089,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/ic.tq?l=17&c=1
     pub unsafe fn CollectInstanceOfFeedback(
         this: *mut Self,
         p_0: TNode<JSAny>,
@@ -18052,6 +18106,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/ic.tq?l=25&c=1
     pub unsafe fn CollectConstructFeedback(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18078,6 +18133,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/internal.tq?l=49&c=1
     pub unsafe fn ForInNextSlow(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18100,6 +18156,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/iterator.tq?l=150&c=1
     pub unsafe fn GetIteratorRecordAfterCreateAsyncFromSyncIterator(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18119,10 +18176,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/iterator.tq?l=184&c=1
     pub unsafe fn IteratorCloseOnException(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSReceiver>) {
         crate::torque_generated::IteratorCloseOnException_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/iterator.tq?l=206&c=1
     pub unsafe fn IteratorClose(this: *mut Self, p_0: TNode<Context>, p_1: TorqueStructIteratorRecord) {
         crate::torque_generated::IteratorClose_0(
             (*this).state_,
@@ -18132,6 +18191,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/math.tq?l=118&c=1
     pub unsafe fn MathPowImpl(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18146,6 +18206,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/number.tq?l=105&c=1
     pub unsafe fn IntToDecimalString(this: *mut Self, p_0: TNode<Int32T>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::IntToDecimalString_0(
             (*this).state_,
@@ -18153,6 +18214,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/object.tq?l=333&c=1
     pub unsafe fn ToPropertyDescriptor(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode_9fc7 {
         TNode_9fc7::UncheckedCast(crate::torque_generated::ToPropertyDescriptor_1(
             (*this).state_,
@@ -18161,6 +18223,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/object.tq?l=353&c=1
     pub unsafe fn FromPropertyDescriptor(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::FromPropertyDescriptor_0(
             (*this).state_,
@@ -18169,6 +18232,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-abstract-operations.tq?l=298&c=1
     pub unsafe fn CreatePromiseCapabilitiesExecutorContext(
         this: *mut Self,
         p_0: TNode<NativeContext>,
@@ -18181,6 +18245,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-abstract-operations.tq?l=311&c=1
     pub unsafe fn CreatePromiseCapability(
         this: *mut Self,
         p_0: TNode_Union_JSReceiver_Undefined,
@@ -18195,6 +18260,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-abstract-operations.tq?l=335&c=1
     pub unsafe fn CreatePromiseResolvingFunctions(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18218,6 +18284,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-abstract-operations.tq?l=468&c=1
     pub unsafe fn PerformPromiseThenImpl(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18236,6 +18303,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-all.tq?l=57&c=1
     pub unsafe fn CreatePromiseResolvingFunctionsContext(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18252,6 +18320,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-jobs.tq?l=12&c=1
     pub unsafe fn PromiseResolveThenableJobFast(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18270,14 +18339,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=42&c=1
     pub unsafe fn PromiseHasHandler(this: *mut Self, p_0: TNode<JSPromise>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::PromiseHasHandler_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=47&c=1
     pub unsafe fn PromiseInit(this: *mut Self, p_0: TNode<JSPromise>) {
         crate::torque_generated::PromiseInit_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=136&c=1
     pub unsafe fn RunContextPromiseHookInit(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18292,10 +18364,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=152&c=1
     pub unsafe fn RunContextPromiseHookResolve(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSPromise>) {
         crate::torque_generated::RunContextPromiseHookResolve_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=164&c=1
     pub unsafe fn RunContextPromiseHookResolve_TNode_Uint32T(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18310,10 +18384,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=171&c=1
     pub unsafe fn RunContextPromiseHookBefore(this: *mut Self, p_0: TNode<Context>, p_1: TNode<Union_JSPromise_98dd>) {
         crate::torque_generated::RunContextPromiseHookBefore_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=184&c=1
     pub unsafe fn RunContextPromiseHookBefore_TNode_Uint32T(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18328,10 +18404,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=194&c=1
     pub unsafe fn RunContextPromiseHookAfter(this: *mut Self, p_0: TNode<Context>, p_1: TNode<Union_JSPromise_98dd>) {
         crate::torque_generated::RunContextPromiseHookAfter_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=207&c=1
     pub unsafe fn RunContextPromiseHookAfter_TNode_Uint32T(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18346,6 +18424,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=271&c=1
     pub unsafe fn NewJSPromise_TNode_Object(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18358,10 +18437,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=282&c=1
     pub unsafe fn NewJSPromise(this: *mut Self, p_0: TNode<Context>) -> TNode<JSPromise> {
         TNode::<JSPromise>::UncheckedCast(crate::torque_generated::NewJSPromise_1((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=289&c=1
     pub unsafe fn NewJSPromise_PromiseState(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18376,6 +18457,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-reaction-job.tq?l=161&c=1
     pub unsafe fn PromiseFulfillReactionJobInline(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18394,6 +18476,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/promise-reaction-job.tq?l=195&c=1
     pub unsafe fn PromiseRejectReactionJobInline(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18412,6 +18495,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp-exec.tq?l=9&c=1
     pub unsafe fn RegExpPrototypeExecBodyFast(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18426,6 +18510,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp-match-all.tq?l=17&c=1
     pub unsafe fn RegExpPrototypeMatchAllImpl(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18442,6 +18527,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=35&c=1
     pub unsafe fn IsFastRegExpPermissive(this: *mut Self, p_0: TNode<Context>, p_1: TNode<HeapObject>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsFastRegExpPermissive_0(
             (*this).state_,
@@ -18450,6 +18536,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=42&c=1
     pub unsafe fn RegExpExec(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18464,6 +18551,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=122&c=1
     pub unsafe fn RegExpPrototypeExecBodyWithoutResultFast(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18480,6 +18568,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=330&c=1
     pub unsafe fn LoadLastIndex(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>, p_2: bool) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadLastIndex_0(
             (*this).state_,
@@ -18489,6 +18578,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=338&c=1
     pub unsafe fn LoadLastIndexAsLength(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18503,6 +18593,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=359&c=1
     pub unsafe fn StoreLastIndex(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18519,6 +18610,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=385&c=1
     pub unsafe fn IsRegExp(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsRegExp_0(
             (*this).state_,
@@ -18527,6 +18619,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=416&c=1
     pub unsafe fn RegExpCreate_TNode_NativeContext(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18543,6 +18636,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=427&c=1
     pub unsafe fn RegExpCreate(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18559,6 +18653,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/string-trim.tq?l=15&c=1
     pub unsafe fn IsWhiteSpaceOrLineTerminator(this: *mut Self, p_0: TNode<Uint16T>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsWhiteSpaceOrLineTerminator_0(
             (*this).state_,
@@ -18566,6 +18661,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/typed-array-createtypedarray.tq?l=405&c=1
     pub unsafe fn TypedArrayCreateByLength(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18584,6 +18680,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/typed-array-createtypedarray.tq?l=560&c=1
     pub unsafe fn TypedArraySpeciesCreateByLength(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18602,6 +18699,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=11&c=1
     pub unsafe fn IsJSArgumentsObjectWithLength(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18614,6 +18712,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=248&c=1
     pub unsafe fn EmitFastNewAllArguments(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18628,6 +18727,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=255&c=1
     pub unsafe fn EmitFastNewRestArguments(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18640,6 +18740,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=262&c=1
     pub unsafe fn EmitFastNewStrictArguments(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18652,6 +18753,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=269&c=1
     pub unsafe fn EmitFastNewSloppyArguments(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18664,6 +18766,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=352&c=1
     pub unsafe fn SloppyArgumentsLoad(
         this: *mut Self,
         p_0: TNode<JSObject>,
@@ -18678,6 +18781,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=359&c=1
     pub unsafe fn SloppyArgumentsHas(
         this: *mut Self,
         p_0: TNode<JSObject>,
@@ -18692,6 +18796,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=366&c=1
     pub unsafe fn SloppyArgumentsStore(
         this: *mut Self,
         p_0: TNode<JSObject>,
@@ -18708,6 +18813,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=63&c=1
     pub unsafe fn AllocateSyntheticFunctionContext(
         this: *mut Self,
         p_0: TNode<NativeContext>,
@@ -18720,6 +18826,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=226&c=1
     pub unsafe fn LoadContextElementNoCell_TNode_IntPtrT(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18732,6 +18839,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=231&c=1
     pub unsafe fn LoadContextElementNoCell_TNode_Smi(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18744,6 +18852,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=236&c=1
     pub unsafe fn LoadContextElementNoCell(this: *mut Self, p_0: TNode<Context>, p_1: i32) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadContextElementNoCell_2(
             (*this).state_,
@@ -18752,6 +18861,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=241&c=1
     pub unsafe fn LoadContextElement_TNode_IntPtrT(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18764,6 +18874,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=246&c=1
     pub unsafe fn LoadContextElement_TNode_Smi(this: *mut Self, p_0: TNode<Context>, p_1: TNode<Smi>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadContextElement_1(
             (*this).state_,
@@ -18772,6 +18883,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=251&c=1
     pub unsafe fn LoadContextElement(this: *mut Self, p_0: TNode<Context>, p_1: i32) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadContextElement_2(
             (*this).state_,
@@ -18780,6 +18892,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=256&c=1
     pub unsafe fn StoreContextElementNoCell_TNode_IntPtrT(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18794,6 +18907,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=261&c=1
     pub unsafe fn StoreContextElementNoCell_TNode_Smi(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18808,6 +18922,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=266&c=1
     pub unsafe fn StoreContextElementNoCell(this: *mut Self, p_0: TNode<Context>, p_1: i32, p_2: TNode<Object>) {
         crate::torque_generated::StoreContextElementNoCell_2(
             (*this).state_,
@@ -18817,6 +18932,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=272&c=1
     pub unsafe fn StoreContextElement_TNode_IntPtrT(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -18831,6 +18947,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=277&c=1
     pub unsafe fn StoreContextElement(this: *mut Self, p_0: TNode<Context>, p_1: i32, p_2: TNode<Object>) {
         crate::torque_generated::StoreContextElement_1(
             (*this).state_,
@@ -18840,14 +18957,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=41&c=1
     pub unsafe fn IsDetachedBuffer(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsDetachedBuffer_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=46&c=1
     pub unsafe fn IsSharedArrayBuffer(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsSharedArrayBuffer_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=51&c=1
     pub unsafe fn IsResizableArrayBuffer(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsResizableArrayBuffer_0(
             (*this).state_,
@@ -18855,6 +18975,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=56&c=1
     pub unsafe fn IsImmutableArrayBuffer(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsImmutableArrayBuffer_0(
             (*this).state_,
@@ -18862,6 +18983,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=94&c=1
     pub unsafe fn IsVariableLengthJSArrayBufferView(this: *mut Self, p_0: TNode<JSArrayBufferView>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsVariableLengthJSArrayBufferView_0(
             (*this).state_,
@@ -18869,6 +18991,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=99&c=1
     pub unsafe fn IsLengthTrackingJSArrayBufferView(this: *mut Self, p_0: TNode<JSArrayBufferView>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsLengthTrackingJSArrayBufferView_0(
             (*this).state_,
@@ -18876,10 +18999,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=137&c=1
     pub unsafe fn IsOnHeapTypedArray(this: *mut Self, p_0: TNode<JSTypedArray>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsOnHeapTypedArray_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=40&c=1
     pub unsafe fn CreateArrayIterator_TNode_Number(
         this: *mut Self,
         p_0: TNode<NativeContext>,
@@ -18896,6 +19021,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=55&c=1
     pub unsafe fn CreateArrayIterator(
         this: *mut Self,
         p_0: TNode<NativeContext>,
@@ -18910,6 +19036,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=126&c=1
     pub unsafe fn LoadMapPrototypeInfo(
         this: *mut Self,
         p_0: TNode<Map>,
@@ -18922,6 +19049,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=131&c=1
     pub unsafe fn LoadMapPrototypeSharedClosureInfo(
         this: *mut Self,
         p_0: TNode<Map>,
@@ -18936,10 +19064,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=140&c=1
     pub unsafe fn IsSimpleObjectMap(this: *mut Self, p_0: TNode<Map>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::IsSimpleObjectMap_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/name.tq?l=123&c=1
     pub unsafe fn MakeArrayIndexHash(this: *mut Self, p_0: TNode<Uint32T>, p_1: TNode<Uint32T>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::MakeArrayIndexHash_0(
             (*this).state_,
@@ -18948,6 +19078,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/name.tq?l=134&c=1
     pub unsafe fn DecodeArrayIndexFromHashField(this: *mut Self, p_0: TNode<Uint32T>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::DecodeArrayIndexFromHashField_0(
             (*this).state_,
@@ -18955,6 +19086,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=116&c=1
     pub unsafe fn IsCompatiblePropertyDescriptor(
         this: *mut Self,
         p_0: TNode<BoolT>,
@@ -18969,10 +19101,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=133&c=1
     pub unsafe fn CompletePropertyDescriptor(this: *mut Self, p_0: TNode<PropertyDescriptorObject>) {
         crate::torque_generated::CompletePropertyDescriptor_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=138&c=1
     pub unsafe fn LoadSharedFunctionInfoFormalParameterCountWithoutReceiver(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -18985,6 +19119,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=149&c=1
     pub unsafe fn LoadSharedFunctionInfoFormalParameterCountWithReceiver(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -18997,6 +19132,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=155&c=1
     pub unsafe fn IsSharedFunctionInfoDontAdaptArguments(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -19007,6 +19143,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=189&c=1
     pub unsafe fn AllocateNonEmptySeqOneByteString(this: *mut Self, p_0: TNode<Uint32T>) -> TNode<SeqOneByteString> {
         TNode::<SeqOneByteString>::UncheckedCast(crate::torque_generated::AllocateNonEmptySeqOneByteString_0(
             (*this).state_,
@@ -19014,6 +19151,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=195&c=1
     pub unsafe fn AllocateNonEmptySeqTwoByteString(this: *mut Self, p_0: TNode<Uint32T>) -> TNode<SeqTwoByteString> {
         TNode::<SeqTwoByteString>::UncheckedCast(crate::torque_generated::AllocateNonEmptySeqTwoByteString_0(
             (*this).state_,
@@ -19021,6 +19159,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=213&c=1
     pub unsafe fn AllocateSeqOneByteString(
         this: *mut Self,
         p_0: TNode<Uint32T>,
@@ -19031,6 +19170,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=219&c=1
     pub unsafe fn AllocateSeqTwoByteString(
         this: *mut Self,
         p_0: TNode<Uint32T>,
@@ -19041,6 +19181,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=61&c=1
     pub unsafe fn SwissNameDictionaryCapacityFor(this: *mut Self, p_0: TNode<IntPtrT>) -> TNode<IntPtrT> {
         TNode::<IntPtrT>::UncheckedCast(crate::torque_generated::SwissNameDictionaryCapacityFor_0(
             (*this).state_,
@@ -19048,6 +19189,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=82&c=1
     pub unsafe fn SwissNameDictionaryMaxUsableCapacity(this: *mut Self, p_0: TNode<IntPtrT>) -> TNode<IntPtrT> {
         TNode::<IntPtrT>::UncheckedCast(crate::torque_generated::SwissNameDictionaryMaxUsableCapacity_0(
             (*this).state_,
@@ -19055,6 +19197,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=94&c=1
     pub unsafe fn SwissNameDictionarySizeFor(this: *mut Self, p_0: TNode<IntPtrT>) -> TNode<IntPtrT> {
         TNode::<IntPtrT>::UncheckedCast(crate::torque_generated::SwissNameDictionarySizeFor_0(
             (*this).state_,
@@ -19062,6 +19205,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=104&c=1
     pub unsafe fn SwissNameDictionaryMetaTableSizePerEntryFor(this: *mut Self, p_0: TNode<IntPtrT>) -> TNode<IntPtrT> {
         TNode::<IntPtrT>::UncheckedCast(crate::torque_generated::SwissNameDictionaryMetaTableSizePerEntryFor_0(
             (*this).state_,
@@ -19069,6 +19213,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=116&c=1
     pub unsafe fn SwissNameDictionaryMetaTableSizeFor(this: *mut Self, p_0: TNode<IntPtrT>) -> TNode<IntPtrT> {
         TNode::<IntPtrT>::UncheckedCast(crate::torque_generated::SwissNameDictionaryMetaTableSizeFor_0(
             (*this).state_,
@@ -19076,12 +19221,14 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=133&c=1
     pub unsafe fn SwissNameDictionaryDataTableStartOffsetMT(this: *mut Self) -> TNode<IntPtrT> {
         TNode::<IntPtrT>::UncheckedCast(crate::torque_generated::SwissNameDictionaryDataTableStartOffsetMT_0(
             (*this).state_,
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=138&c=1
     pub unsafe fn SwissNameDictionaryCtrlTableStartOffsetMT(this: *mut Self, p_0: TNode<IntPtrT>) -> TNode<IntPtrT> {
         TNode::<IntPtrT>::UncheckedCast(crate::torque_generated::SwissNameDictionaryCtrlTableStartOffsetMT_0(
             (*this).state_,
@@ -19089,6 +19236,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=248&c=1
     pub unsafe fn SwissNameDictionaryDelete(
         this: *mut Self,
         p_0: TNode<SwissNameDictionary>,
@@ -19105,6 +19253,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=277&c=1
     pub unsafe fn SwissNameDictionaryFindEntrySIMD(
         this: *mut Self,
         p_0: TNode<SwissNameDictionary>,
@@ -19123,6 +19272,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=285&c=1
     pub unsafe fn SwissNameDictionaryFindEntryPortable(
         this: *mut Self,
         p_0: TNode<SwissNameDictionary>,
@@ -19141,6 +19291,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=300&c=1
     pub unsafe fn SwissNameDictionaryAddSIMD(
         this: *mut Self,
         p_0: TNode<SwissNameDictionary>,
@@ -19159,6 +19310,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=308&c=1
     pub unsafe fn SwissNameDictionaryAddPortable(
         this: *mut Self,
         p_0: TNode<SwissNameDictionary>,
@@ -19177,38 +19329,48 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=42&c=1
     pub unsafe fn TestConstexpr1(this: *mut Self) { crate::torque_generated::TestConstexpr1_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=49&c=1
     pub unsafe fn TestConstexprIf(this: *mut Self) { crate::torque_generated::TestConstexprIf_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=56&c=1
     pub unsafe fn TestConstexprReturn(this: *mut Self) {
         crate::torque_generated::TestConstexprReturn_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=71&c=1
     pub unsafe fn TestGotoLabel(this: *mut Self) -> TNode<Boolean> {
         TNode::<Boolean>::UncheckedCast(crate::torque_generated::TestGotoLabel_0((*this).state_))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=80&c=1
     pub unsafe fn TestGotoLabelWithOneParameter(this: *mut Self) -> TNode<Boolean> {
         TNode::<Boolean>::UncheckedCast(crate::torque_generated::TestGotoLabelWithOneParameter_0((*this).state_))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=90&c=1
     pub unsafe fn TestGotoLabelWithTwoParameters(this: *mut Self) -> TNode<Boolean> {
         TNode::<Boolean>::UncheckedCast(crate::torque_generated::TestGotoLabelWithTwoParameters_0((*this).state_))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=109&c=1
     pub unsafe fn TestBuiltinSpecialization(this: *mut Self) {
         crate::torque_generated::TestBuiltinSpecialization_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=136&c=1
     pub unsafe fn TestPartiallyUnusedLabel(this: *mut Self) -> TNode<Boolean> {
         TNode::<Boolean>::UncheckedCast(crate::torque_generated::TestPartiallyUnusedLabel_0((*this).state_))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=166&c=1
     pub unsafe fn TestMacroSpecialization(this: *mut Self) {
         crate::torque_generated::TestMacroSpecialization_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=192&c=1
     pub unsafe fn TestFunctionPointers(this: *mut Self, p_0: TNode<Context>) -> TNode<Boolean> {
         TNode::<Boolean>::UncheckedCast(crate::torque_generated::TestFunctionPointers_0(
             (*this).state_,
@@ -19216,6 +19378,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=201&c=1
     pub unsafe fn TestVariableRedeclaration(this: *mut Self, p_0: TNode<Context>) -> TNode<Boolean> {
         TNode::<Boolean>::UncheckedCast(crate::torque_generated::TestVariableRedeclaration_0(
             (*this).state_,
@@ -19223,18 +19386,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=208&c=1
     pub unsafe fn TestTernaryOperator(this: *mut Self, p_0: TNode<Smi>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestTernaryOperator_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=214&c=1
     pub unsafe fn TestFunctionPointerToGeneric(this: *mut Self) {
         crate::torque_generated::TestFunctionPointerToGeneric_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=226&c=1
     pub unsafe fn TestTypeAlias(this: *mut Self, p_0: TNode<Smi>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestTypeAlias_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=231&c=1
     pub unsafe fn TestUnsafeCast(this: *mut Self, p_0: TNode<Context>, p_1: TNode_Number) -> TNode<Boolean> {
         TNode::<Boolean>::UncheckedCast(crate::torque_generated::TestUnsafeCast_0(
             (*this).state_,
@@ -19243,28 +19410,35 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=242&c=1
     pub unsafe fn TestHexLiteral(this: *mut Self) { crate::torque_generated::TestHexLiteral_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=248&c=1
     pub unsafe fn TestLargeIntegerLiterals(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestLargeIntegerLiterals_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=254&c=1
     pub unsafe fn TestMultilineAssert(this: *mut Self) {
         crate::torque_generated::TestMultilineAssert_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=262&c=1
     pub unsafe fn TestNewlineInString(this: *mut Self) {
         crate::torque_generated::TestNewlineInString_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=271&c=1
     pub unsafe fn TestModuleConstBindings(this: *mut Self) {
         crate::torque_generated::TestModuleConstBindings_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=278&c=1
     pub unsafe fn TestLocalConstBindings(this: *mut Self) {
         crate::torque_generated::TestLocalConstBindings_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=304&c=1
     pub unsafe fn TestStruct1(this: *mut Self, p_0: TorqueStructTestStructA_0) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestStruct1_0(
             (*this).state_,
@@ -19274,6 +19448,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=309&c=1
     pub unsafe fn TestStruct2(this: *mut Self, p_0: TNode<Context>) -> TorqueStructTestStructA_0 {
         let mut nodes = rt::room!([*mut Node; 3]);
         crate::torque_generated::TestStruct2_0_to((*this).state_, p_0.to_Node_ptr(), &raw mut nodes as *mut *mut Node);
@@ -19284,6 +19459,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=318&c=1
     pub unsafe fn TestStruct3(this: *mut Self, p_0: TNode<Context>) -> TorqueStructTestStructA_0 {
         let mut nodes = rt::room!([*mut Node; 3]);
         crate::torque_generated::TestStruct3_0_to((*this).state_, p_0.to_Node_ptr(), &raw mut nodes as *mut *mut Node);
@@ -19294,6 +19470,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=344&c=1
     pub unsafe fn TestStruct4(this: *mut Self, p_0: TNode<Context>) -> TorqueStructTestStructC_0 {
         rt::local!(nodes, [*mut Node; 6]);
         crate::torque_generated::TestStruct4_0_to((*this).state_, p_0.to_Node_ptr(), nodes as *mut *mut Node);
@@ -19311,32 +19488,40 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=353&c=1
     pub unsafe fn CallTestStructInLabel(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::CallTestStructInLabel_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=362&c=1
     pub unsafe fn TestForLoop(this: *mut Self) { crate::torque_generated::TestForLoop_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=461&c=1
     pub unsafe fn TestSubtyping(this: *mut Self, p_0: TNode<Smi>) {
         crate::torque_generated::TestSubtyping_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=507&c=1
     pub unsafe fn TestTypeswitch(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestTypeswitch_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=515&c=1
     pub unsafe fn TestTypeswitchAsanLsanFailure(this: *mut Self, p_0: TNode<Context>, p_1: TNode<Object>) {
         crate::torque_generated::TestTypeswitchAsanLsanFailure_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=537&c=1
     pub unsafe fn TestGenericOverload(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestGenericOverload_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=545&c=1
     pub unsafe fn TestEquality(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestEquality_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=555&c=1
     pub unsafe fn TestOrAnd(this: *mut Self, p_0: TNode<BoolT>, p_1: TNode<BoolT>, p_2: TNode<BoolT>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::TestOrAnd_0(
             (*this).state_,
@@ -19346,6 +19531,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=560&c=1
     pub unsafe fn TestAndOr(this: *mut Self, p_0: TNode<BoolT>, p_1: TNode<BoolT>, p_2: TNode<BoolT>) -> TNode<BoolT> {
         TNode::<BoolT>::UncheckedCast(crate::torque_generated::TestAndOr_0(
             (*this).state_,
@@ -19355,44 +19541,55 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=565&c=1
     pub unsafe fn TestLogicalOperators(this: *mut Self) {
         crate::torque_generated::TestLogicalOperators_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=585&c=1
     pub unsafe fn TestCall(this: *mut Self, p_0: TNode<Smi>, label_A: *mut CodeAssemblerLabel) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestCall_0((*this).state_, p_0.to_Node_ptr(), label_A))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=591&c=1
     pub unsafe fn TestOtherwiseWithCode1(this: *mut Self) {
         crate::torque_generated::TestOtherwiseWithCode1_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=603&c=1
     pub unsafe fn TestOtherwiseWithCode2(this: *mut Self) {
         crate::torque_generated::TestOtherwiseWithCode2_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=613&c=1
     pub unsafe fn TestOtherwiseWithCode3(this: *mut Self) {
         crate::torque_generated::TestOtherwiseWithCode3_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=622&c=1
     pub unsafe fn TestForwardLabel(this: *mut Self) { crate::torque_generated::TestForwardLabel_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=633&c=1
     pub unsafe fn TestQualifiedAccess(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestQualifiedAccess_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=639&c=1
     pub unsafe fn TestCatch1(this: *mut Self, p_0: TNode<Context>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestCatch1_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=650&c=1
     pub unsafe fn TestCatch2Wrapper(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestCatch2Wrapper_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=655&c=1
     pub unsafe fn TestCatch2(this: *mut Self, p_0: TNode<Context>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestCatch2_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=666&c=1
     pub unsafe fn TestCatch3WrapperWithLabel(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -19401,10 +19598,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::TestCatch3WrapperWithLabel_0((*this).state_, p_0.to_Node_ptr(), label__Abort);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=672&c=1
     pub unsafe fn TestCatch3(this: *mut Self, p_0: TNode<Context>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestCatch3_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=689&c=1
     pub unsafe fn TestIterator(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSReceiver>, p_2: TNode<Map>) {
         crate::torque_generated::TestIterator_0(
             (*this).state_,
@@ -19414,24 +19613,30 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=708&c=1
     pub unsafe fn TestFrame1(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestFrame1_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=724&c=1
     pub unsafe fn TestNew(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestNew_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=748&c=1
     pub unsafe fn TestStructConstructor(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestStructConstructor_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=774&c=1
     pub unsafe fn TestConstInStructs(this: *mut Self) { crate::torque_generated::TestConstInStructs_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=785&c=1
     pub unsafe fn TestParentFrameArguments(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestParentFrameArguments_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=813&c=1
     pub unsafe fn TestNewFixedArrayFromSpread(this: *mut Self, p_0: TNode<Context>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::TestNewFixedArrayFromSpread_0(
             (*this).state_,
@@ -19439,8 +19644,10 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=846&c=1
     pub unsafe fn TestSlices(this: *mut Self) { crate::torque_generated::TestSlices_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=867&c=1
     pub unsafe fn TestSliceEnumeration(this: *mut Self, p_0: TNode<Context>) -> TNode<Undefined> {
         TNode::<Undefined>::UncheckedCast(crate::torque_generated::TestSliceEnumeration_0(
             (*this).state_,
@@ -19448,8 +19655,10 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=896&c=1
     pub unsafe fn TestStaticAssert(this: *mut Self) { crate::torque_generated::TestStaticAssert_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=915&c=1
     pub unsafe fn TestRedundantArrayElementCheck(this: *mut Self, p_0: TNode<Context>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestRedundantArrayElementCheck_0(
             (*this).state_,
@@ -19457,14 +19666,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=930&c=1
     pub unsafe fn TestRedundantSmiCheck(this: *mut Self, p_0: TNode<Context>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestRedundantSmiCheck_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=949&c=1
     pub unsafe fn TestGenericStruct1(this: *mut Self) -> TNode<IntPtrT> {
         TNode::<IntPtrT>::UncheckedCast(crate::torque_generated::TestGenericStruct1_0((*this).state_))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=970&c=1
     pub unsafe fn TestGenericStruct2(
         this: *mut Self,
     ) -> TorqueStructTestTuple_TestTuple_intptr_Smi_TestTuple_Smi_intptr_0 {
@@ -19482,6 +19694,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=989&c=1
     pub unsafe fn TestBitFieldLoad(
         this: *mut Self,
         p_0: TNode<Uint8T>,
@@ -19500,10 +19713,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=999&c=1
     pub unsafe fn TestBitFieldStore(this: *mut Self, p_0: TNode<Uint8T>) {
         crate::torque_generated::TestBitFieldStore_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1024&c=1
     pub unsafe fn TestBitFieldInit(
         this: *mut Self,
         p_0: TNode<BoolT>,
@@ -19520,10 +19735,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1060&c=1
     pub unsafe fn TestBitFieldUintptrOps(this: *mut Self, p_0: TNode<Uint32T>, p_1: TNode<UintPtrT>) {
         crate::torque_generated::TestBitFieldUintptrOps_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1101&c=1
     pub unsafe fn TestBitFieldMultipleFlags(this: *mut Self, p_0: TNode<BoolT>, p_1: TNode<Int32T>, p_2: TNode<BoolT>) {
         crate::torque_generated::TestBitFieldMultipleFlags_0(
             (*this).state_,
@@ -19533,16 +19750,20 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1125&c=1
     pub unsafe fn TestWord8Phi(this: *mut Self) { crate::torque_generated::TestWord8Phi_0((*this).state_); }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1138&c=1
     pub unsafe fn TestOffHeapSlice(this: *mut Self, p_0: TNode<RawPtrT>, p_1: TNode<IntPtrT>) {
         crate::torque_generated::TestOffHeapSlice_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1161&c=1
     pub unsafe fn TestCallMultiReturnBuiltin(this: *mut Self, p_0: TNode<Context>) {
         crate::torque_generated::TestCallMultiReturnBuiltin_0((*this).state_, p_0.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1168&c=1
     pub unsafe fn TestRunLazyTwice(this: *mut Self, p_0: *mut __Cr_function_7c2b3<TNode<Smi>>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::TestRunLazyTwice_0(
             (*this).state_,
@@ -19555,14 +19776,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1187&c=1
     pub unsafe fn TestCreateLazyNodeFromTorque(this: *mut Self) {
         crate::torque_generated::TestCreateLazyNodeFromTorque_0((*this).state_);
     }
 
+    /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=1211&c=1
     pub unsafe fn TestCellAccessors(this: *mut Self, p_0: TNode<Context>, p_1: TNode<Cell>) {
         crate::torque_generated::TestCellAccessors_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=476&c=1
     pub unsafe fn NodePower32(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -19581,6 +19805,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=504&c=1
     pub unsafe fn NodePower(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -19599,6 +19824,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/builtins/wasm-to-js.tq?l=59&c=1
     pub unsafe fn WasmToJSWrapper(this: *mut Self, p_0: TNode<WasmImportData>) -> TorqueStructWasmToJSResult {
         rt::local!(nodes, [*mut Node; 5]);
         crate::torque_generated::WasmToJSWrapper_0_to((*this).state_, p_0.to_Node_ptr(), nodes as *mut *mut Node);
@@ -19611,10 +19837,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/heap-object.tq?l=10&c=9
     pub unsafe fn LoadHeapObjectMap(this: *mut Self, p_0: TNode<HeapObject>) -> TNode<Map> {
         TNode::<Map>::UncheckedCast(crate::torque_generated::LoadHeapObjectMap_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array-base.tq?l=8&c=9
     pub unsafe fn LoadFixedArrayBaseLength(this: *mut Self, p_0: TNode<FixedArrayBase>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadFixedArrayBaseLength_0(
             (*this).state_,
@@ -19622,6 +19850,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=7&c=3
     pub unsafe fn FieldSliceFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<FixedArray>,
@@ -19640,6 +19869,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=7&c=3
     pub unsafe fn LoadFixedArrayObjects(this: *mut Self, p_0: TNode<FixedArray>, p_1: TNode<IntPtrT>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadFixedArrayObjects_0(
             (*this).state_,
@@ -19648,6 +19878,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=7&c=3
     pub unsafe fn StoreFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<FixedArray>,
@@ -19662,6 +19893,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/heap-number.tq?l=9&c=3
     pub unsafe fn LoadHeapNumberValue(this: *mut Self, p_0: TNode<HeapNumber>) -> TNode<Float64T> {
         TNode::<Float64T>::UncheckedCast(crate::torque_generated::LoadHeapNumberValue_0(
             (*this).state_,
@@ -19669,10 +19901,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/heap-number.tq?l=9&c=3
     pub unsafe fn StoreHeapNumberValue(this: *mut Self, p_0: TNode<HeapNumber>, p_1: TNode<Float64T>) {
         crate::torque_generated::StoreHeapNumberValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/name.tq?l=8&c=3
     pub unsafe fn LoadNameRawHashField(this: *mut Self, p_0: TNode<Name>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadNameRawHashField_0(
             (*this).state_,
@@ -19680,22 +19914,27 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/name.tq?l=8&c=3
     pub unsafe fn StoreNameRawHashField(this: *mut Self, p_0: TNode<Name>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreNameRawHashField_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=51&c=9
     pub unsafe fn LoadStringLength(this: *mut Self, p_0: TNode<String_>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadStringLength_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/name.tq?l=49&c=3
     pub unsafe fn LoadSymbolFlags(this: *mut Self, p_0: TNode<Symbol>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadSymbolFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/name.tq?l=49&c=3
     pub unsafe fn StoreSymbolFlags(this: *mut Self, p_0: TNode<Symbol>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreSymbolFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/name.tq?l=50&c=3
     pub unsafe fn LoadSymbolDescription(this: *mut Self, p_0: TNode<Symbol>) -> TNode_Union_String__Undefined {
         TNode_Union_String__Undefined::UncheckedCast(crate::torque_generated::LoadSymbolDescription_0(
             (*this).state_,
@@ -19703,10 +19942,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/name.tq?l=50&c=3
     pub unsafe fn StoreSymbolDescription(this: *mut Self, p_0: TNode<Symbol>, p_1: TNode_Union_String__Undefined) {
         crate::torque_generated::StoreSymbolDescription_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=9&c=3
     pub unsafe fn LoadOddballToNumberRaw(this: *mut Self, p_0: TNode<Oddball>) -> TNode<Float64T> {
         TNode::<Float64T>::UncheckedCast(crate::torque_generated::LoadOddballToNumberRaw_0(
             (*this).state_,
@@ -19714,10 +19955,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=9&c=3
     pub unsafe fn StoreOddballToNumberRaw(this: *mut Self, p_0: TNode<Oddball>, p_1: TNode<Float64T>) {
         crate::torque_generated::StoreOddballToNumberRaw_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=10&c=3
     pub unsafe fn LoadOddballToString(this: *mut Self, p_0: TNode<Oddball>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadOddballToString_0(
             (*this).state_,
@@ -19725,34 +19968,42 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=10&c=3
     pub unsafe fn StoreOddballToString(this: *mut Self, p_0: TNode<Oddball>, p_1: TNode<String_>) {
         crate::torque_generated::StoreOddballToString_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=11&c=3
     pub unsafe fn LoadOddballToNumber(this: *mut Self, p_0: TNode<Oddball>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::LoadOddballToNumber_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=11&c=3
     pub unsafe fn StoreOddballToNumber(this: *mut Self, p_0: TNode<Oddball>, p_1: TNode_Number) {
         crate::torque_generated::StoreOddballToNumber_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=12&c=3
     pub unsafe fn LoadOddballTypeOf(this: *mut Self, p_0: TNode<Oddball>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadOddballTypeOf_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=12&c=3
     pub unsafe fn StoreOddballTypeOf(this: *mut Self, p_0: TNode<Oddball>, p_1: TNode<String_>) {
         crate::torque_generated::StoreOddballTypeOf_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=13&c=3
     pub unsafe fn LoadOddballKind(this: *mut Self, p_0: TNode<Oddball>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadOddballKind_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=13&c=3
     pub unsafe fn StoreOddballKind(this: *mut Self, p_0: TNode<Oddball>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreOddballKind_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=10&c=3
     pub unsafe fn LoadJSReceiverPropertiesOrHash(
         this: *mut Self,
         p_0: TNode<JSReceiver>,
@@ -19763,6 +20014,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=10&c=3
     pub unsafe fn StoreJSReceiverPropertiesOrHash(
         this: *mut Self,
         p_0: TNode<JSReceiver>,
@@ -19775,10 +20027,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=11&c=9
     pub unsafe fn LoadContextLength(this: *mut Self, p_0: TNode<Context>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadContextLength_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=12&c=3
     pub unsafe fn FieldSliceContextElements(
         this: *mut Self,
         p_0: TNode<Context>,
@@ -19797,6 +20051,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=12&c=3
     pub unsafe fn LoadContextElements(this: *mut Self, p_0: TNode<Context>, p_1: TNode<IntPtrT>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadContextElements_0(
             (*this).state_,
@@ -19805,6 +20060,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=12&c=3
     pub unsafe fn StoreContextElements(this: *mut Self, p_0: TNode<Context>, p_1: TNode<IntPtrT>, p_2: TNode<Object>) {
         crate::torque_generated::StoreContextElements_0(
             (*this).state_,
@@ -19814,6 +20070,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=35&c=3
     pub unsafe fn LoadJSObjectElements(this: *mut Self, p_0: TNode<JSObject>) -> TNode<FixedArrayBase> {
         TNode::<FixedArrayBase>::UncheckedCast(crate::torque_generated::LoadJSObjectElements_0(
             (*this).state_,
@@ -19821,10 +20078,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=35&c=3
     pub unsafe fn StoreJSObjectElements(this: *mut Self, p_0: TNode<JSObject>, p_1: TNode<FixedArrayBase>) {
         crate::torque_generated::StoreJSObjectElements_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-promise.tq?l=37&c=3
     pub unsafe fn LoadJSPromiseReactionsOrResult(
         this: *mut Self,
         p_0: TNode<JSPromise>,
@@ -19835,6 +20094,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-promise.tq?l=37&c=3
     pub unsafe fn StoreJSPromiseReactionsOrResult(
         this: *mut Self,
         p_0: TNode<JSPromise>,
@@ -19847,14 +20107,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-promise.tq?l=38&c=3
     pub unsafe fn LoadJSPromiseFlags(this: *mut Self, p_0: TNode<JSPromise>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSPromiseFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-promise.tq?l=38&c=3
     pub unsafe fn StoreJSPromiseFlags(this: *mut Self, p_0: TNode<JSPromise>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSPromiseFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=38&c=3
     pub unsafe fn LoadJSFunctionDispatchHandle(this: *mut Self, p_0: TNode<JSFunction>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadJSFunctionDispatchHandle_0(
             (*this).state_,
@@ -19862,10 +20125,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=38&c=3
     pub unsafe fn StoreJSFunctionDispatchHandle(this: *mut Self, p_0: TNode<JSFunction>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreJSFunctionDispatchHandle_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=40&c=3
     pub unsafe fn LoadJSFunctionSharedFunctionInfo(
         this: *mut Self,
         p_0: TNode<JSFunction>,
@@ -19876,6 +20141,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=40&c=3
     pub unsafe fn StoreJSFunctionSharedFunctionInfo(
         this: *mut Self,
         p_0: TNode<JSFunction>,
@@ -19888,6 +20154,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=41&c=3
     pub unsafe fn LoadJSFunctionContext(this: *mut Self, p_0: TNode<JSFunction>) -> TNode<Context> {
         TNode::<Context>::UncheckedCast(crate::torque_generated::LoadJSFunctionContext_0(
             (*this).state_,
@@ -19895,10 +20162,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=41&c=3
     pub unsafe fn StoreJSFunctionContext(this: *mut Self, p_0: TNode<JSFunction>, p_1: TNode<Context>) {
         crate::torque_generated::StoreJSFunctionContext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=42&c=3
     pub unsafe fn LoadJSFunctionFeedbackCell(this: *mut Self, p_0: TNode<JSFunction>) -> TNode<FeedbackCell> {
         TNode::<FeedbackCell>::UncheckedCast(crate::torque_generated::LoadJSFunctionFeedbackCell_0(
             (*this).state_,
@@ -19906,10 +20175,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=42&c=3
     pub unsafe fn StoreJSFunctionFeedbackCell(this: *mut Self, p_0: TNode<JSFunction>, p_1: TNode<FeedbackCell>) {
         crate::torque_generated::StoreJSFunctionFeedbackCell_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=24&c=3
     pub unsafe fn FieldSliceWeakFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<WeakFixedArray>,
@@ -19928,6 +20199,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=24&c=3
     pub unsafe fn LoadWeakFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<WeakFixedArray>,
@@ -19938,6 +20210,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=24&c=3
     pub unsafe fn StoreWeakFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<WeakFixedArray>,
@@ -19952,6 +20225,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/foreign.tq?l=8&c=3
     pub unsafe fn LoadForeignForeignAddress(this: *mut Self, p_0: TNode<Foreign>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadForeignForeignAddress_0(
             (*this).state_,
@@ -19959,10 +20233,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/foreign.tq?l=8&c=3
     pub unsafe fn StoreForeignForeignAddress(this: *mut Self, p_0: TNode<Foreign>, p_1: TNode<ExternalPointerT>) {
         crate::torque_generated::StoreForeignForeignAddress_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=7&c=3
     pub unsafe fn LoadJSProxyTarget(this: *mut Self, p_0: TNode<JSProxy>) -> TNode_JSPrototype {
         TNode_JSPrototype::UncheckedCast(crate::torque_generated::LoadJSProxyTarget_0(
             (*this).state_,
@@ -19970,10 +20246,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=7&c=3
     pub unsafe fn StoreJSProxyTarget(this: *mut Self, p_0: TNode<JSProxy>, p_1: TNode_JSPrototype) {
         crate::torque_generated::StoreJSProxyTarget_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=8&c=3
     pub unsafe fn LoadJSProxyHandler(this: *mut Self, p_0: TNode<JSProxy>) -> TNode_JSPrototype {
         TNode_JSPrototype::UncheckedCast(crate::torque_generated::LoadJSProxyHandler_0(
             (*this).state_,
@@ -19981,18 +20259,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=8&c=3
     pub unsafe fn StoreJSProxyHandler(this: *mut Self, p_0: TNode<JSProxy>, p_1: TNode_JSPrototype) {
         crate::torque_generated::StoreJSProxyHandler_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=9&c=3
     pub unsafe fn LoadJSProxyFlags(this: *mut Self, p_0: TNode<JSProxy>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadJSProxyFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=9&c=3
     pub unsafe fn StoreJSProxyFlags(this: *mut Self, p_0: TNode<JSProxy>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreJSProxyFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=13&c=3
     pub unsafe fn LoadJSBoundFunctionBoundTargetFunction(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
@@ -20003,6 +20285,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=13&c=3
     pub unsafe fn StoreJSBoundFunctionBoundTargetFunction(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
@@ -20015,6 +20298,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=16&c=3
     pub unsafe fn LoadJSBoundFunctionBoundThis(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
@@ -20025,6 +20309,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=16&c=3
     pub unsafe fn StoreJSBoundFunctionBoundThis(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
@@ -20033,6 +20318,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSBoundFunctionBoundThis_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=19&c=3
     pub unsafe fn LoadJSBoundFunctionBoundArguments(this: *mut Self, p_0: TNode<JSBoundFunction>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadJSBoundFunctionBoundArguments_0(
             (*this).state_,
@@ -20040,6 +20326,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=19&c=3
     pub unsafe fn StoreJSBoundFunctionBoundArguments(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
@@ -20052,6 +20339,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=26&c=3
     pub unsafe fn LoadJSWrappedFunctionWrappedTargetFunction(
         this: *mut Self,
         p_0: TNode<JSWrappedFunction>,
@@ -20062,6 +20350,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=26&c=3
     pub unsafe fn StoreJSWrappedFunctionWrappedTargetFunction(
         this: *mut Self,
         p_0: TNode<JSWrappedFunction>,
@@ -20074,6 +20363,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=28&c=3
     pub unsafe fn LoadJSWrappedFunctionContext(this: *mut Self, p_0: TNode<JSWrappedFunction>) -> TNode<NativeContext> {
         TNode::<NativeContext>::UncheckedCast(crate::torque_generated::LoadJSWrappedFunctionContext_0(
             (*this).state_,
@@ -20081,6 +20371,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=28&c=3
     pub unsafe fn StoreJSWrappedFunctionContext(
         this: *mut Self,
         p_0: TNode<JSWrappedFunction>,
@@ -20089,6 +20380,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSWrappedFunctionContext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=61&c=3
     pub unsafe fn LoadJSAPIObjectWithEmbedderSlotsCppHeapWrappable(
         this: *mut Self,
         p_0: TNode<JSAPIObjectWithEmbedderSlots>,
@@ -20101,6 +20393,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=61&c=3
     pub unsafe fn StoreJSAPIObjectWithEmbedderSlotsCppHeapWrappable(
         this: *mut Self,
         p_0: TNode<JSAPIObjectWithEmbedderSlots>,
@@ -20113,6 +20406,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=77&c=3
     pub unsafe fn LoadJSSpecialObjectCppHeapWrappable(
         this: *mut Self,
         p_0: TNode<JSSpecialObject>,
@@ -20123,6 +20417,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=77&c=3
     pub unsafe fn StoreJSSpecialObjectCppHeapWrappable(
         this: *mut Self,
         p_0: TNode<JSSpecialObject>,
@@ -20135,6 +20430,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=78&c=3
     pub unsafe fn LoadMapInstanceSizeInWords(this: *mut Self, p_0: TNode<Map>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadMapInstanceSizeInWords_0(
             (*this).state_,
@@ -20142,10 +20438,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=78&c=3
     pub unsafe fn StoreMapInstanceSizeInWords(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreMapInstanceSizeInWords_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=79&c=3
     pub unsafe fn LoadMapInobjectPropertiesStartOrConstructorFunctionIndex(
         this: *mut Self,
         p_0: TNode<Map>,
@@ -20158,6 +20456,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=79&c=3
     pub unsafe fn StoreMapInobjectPropertiesStartOrConstructorFunctionIndex(
         this: *mut Self,
         p_0: TNode<Map>,
@@ -20170,6 +20469,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=80&c=3
     pub unsafe fn LoadMapUsedOrUnusedInstanceSizeInWords(this: *mut Self, p_0: TNode<Map>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadMapUsedOrUnusedInstanceSizeInWords_0(
             (*this).state_,
@@ -20177,6 +20477,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=80&c=3
     pub unsafe fn StoreMapUsedOrUnusedInstanceSizeInWords(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreMapUsedOrUnusedInstanceSizeInWords_0(
             (*this).state_,
@@ -20185,14 +20486,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=81&c=3
     pub unsafe fn LoadMapVisitorId(this: *mut Self, p_0: TNode<Map>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadMapVisitorId_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=81&c=3
     pub unsafe fn StoreMapVisitorId(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreMapVisitorId_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=82&c=3
     pub unsafe fn LoadMapInstanceType(this: *mut Self, p_0: TNode<Map>) -> TNode<Uint16T> {
         TNode::<Uint16T>::UncheckedCast(crate::torque_generated::LoadMapInstanceType_0(
             (*this).state_,
@@ -20200,42 +20504,52 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=82&c=3
     pub unsafe fn StoreMapInstanceType(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Uint16T>) {
         crate::torque_generated::StoreMapInstanceType_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=83&c=3
     pub unsafe fn LoadMapBitField(this: *mut Self, p_0: TNode<Map>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadMapBitField_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=83&c=3
     pub unsafe fn StoreMapBitField(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreMapBitField_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=84&c=3
     pub unsafe fn LoadMapBitField2(this: *mut Self, p_0: TNode<Map>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadMapBitField2_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=84&c=3
     pub unsafe fn StoreMapBitField2(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreMapBitField2_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=85&c=3
     pub unsafe fn LoadMapBitField3(this: *mut Self, p_0: TNode<Map>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadMapBitField3_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=85&c=3
     pub unsafe fn StoreMapBitField3(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreMapBitField3_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=89&c=3
     pub unsafe fn LoadMapPrototype(this: *mut Self, p_0: TNode<Map>) -> TNode_JSPrototype {
         TNode_JSPrototype::UncheckedCast(crate::torque_generated::LoadMapPrototype_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=89&c=3
     pub unsafe fn StoreMapPrototype(this: *mut Self, p_0: TNode<Map>, p_1: TNode_JSPrototype) {
         crate::torque_generated::StoreMapPrototype_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=90&c=3
     pub unsafe fn LoadMapConstructorOrBackPointerOrNativeContext(this: *mut Self, p_0: TNode<Map>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadMapConstructorOrBackPointerOrNativeContext_0(
             (*this).state_,
@@ -20243,6 +20557,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=90&c=3
     pub unsafe fn StoreMapConstructorOrBackPointerOrNativeContext(
         this: *mut Self,
         p_0: TNode<Map>,
@@ -20255,6 +20570,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=92&c=30
     pub unsafe fn LoadMapInstanceDescriptors(
         this: *mut Self,
         p_0: TNode<Map>,
@@ -20265,6 +20581,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=92&c=30
     pub unsafe fn StoreMapInstanceDescriptors(
         this: *mut Self,
         p_0: TNode<Map>,
@@ -20273,6 +20590,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreMapInstanceDescriptors_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=98&c=30
     pub unsafe fn LoadMapDependentCode(this: *mut Self, p_0: TNode<Map>) -> TNode_Union_Map_WeakArrayList {
         TNode_Union_Map_WeakArrayList::UncheckedCast(crate::torque_generated::LoadMapDependentCode_0(
             (*this).state_,
@@ -20280,10 +20598,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=98&c=30
     pub unsafe fn StoreMapDependentCode(this: *mut Self, p_0: TNode<Map>, p_1: TNode_Union_Map_WeakArrayList) {
         crate::torque_generated::StoreMapDependentCode_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=101&c=3
     pub unsafe fn LoadMapPrototypeValidityCell(this: *mut Self, p_0: TNode<Map>) -> TNode_Union_Cell_Smi {
         TNode_Union_Cell_Smi::UncheckedCast(crate::torque_generated::LoadMapPrototypeValidityCell_0(
             (*this).state_,
@@ -20291,10 +20611,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=101&c=3
     pub unsafe fn StoreMapPrototypeValidityCell(this: *mut Self, p_0: TNode<Map>, p_1: TNode_Union_Cell_Smi) {
         crate::torque_generated::StoreMapPrototypeValidityCell_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=102&c=3
     pub unsafe fn LoadMapTransitionsOrPrototypeInfo(this: *mut Self, p_0: TNode<Map>) -> TNode<Union_Map_fae5> {
         TNode::<Union_Map_fae5>::UncheckedCast(crate::torque_generated::LoadMapTransitionsOrPrototypeInfo_0(
             (*this).state_,
@@ -20302,6 +20624,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=102&c=3
     pub unsafe fn StoreMapTransitionsOrPrototypeInfo(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Union_Map_fae5>) {
         crate::torque_generated::StoreMapTransitionsOrPrototypeInfo_0(
             (*this).state_,
@@ -20310,6 +20633,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=25&c=3
     pub unsafe fn LoadWeakCellFinalizationRegistry(
         this: *mut Self,
         p_0: TNode<WeakCell>,
@@ -20320,6 +20644,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=25&c=3
     pub unsafe fn StoreWeakCellFinalizationRegistry(
         this: *mut Self,
         p_0: TNode<WeakCell>,
@@ -20332,6 +20657,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=26&c=3
     pub unsafe fn LoadWeakCellHoldings(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadWeakCellHoldings_0(
             (*this).state_,
@@ -20339,10 +20665,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=26&c=3
     pub unsafe fn StoreWeakCellHoldings(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreWeakCellHoldings_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=27&c=3
     pub unsafe fn LoadWeakCellTarget(
         this: *mut Self,
         p_0: TNode<WeakCell>,
@@ -20353,6 +20681,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=27&c=3
     pub unsafe fn StoreWeakCellTarget(
         this: *mut Self,
         p_0: TNode<WeakCell>,
@@ -20361,6 +20690,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWeakCellTarget_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=28&c=3
     pub unsafe fn LoadWeakCellUnregisterToken(
         this: *mut Self,
         p_0: TNode<WeakCell>,
@@ -20370,6 +20700,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=28&c=3
     pub unsafe fn StoreWeakCellUnregisterToken(
         this: *mut Self,
         p_0: TNode<WeakCell>,
@@ -20378,6 +20709,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWeakCellUnregisterToken_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=32&c=3
     pub unsafe fn LoadWeakCellPrev(this: *mut Self, p_0: TNode<WeakCell>) -> TNode_Union_Undefined_WeakCell {
         TNode_Union_Undefined_WeakCell::UncheckedCast(crate::torque_generated::LoadWeakCellPrev_0(
             (*this).state_,
@@ -20385,10 +20717,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=32&c=3
     pub unsafe fn StoreWeakCellPrev(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode_Union_Undefined_WeakCell) {
         crate::torque_generated::StoreWeakCellPrev_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=33&c=3
     pub unsafe fn LoadWeakCellNext(this: *mut Self, p_0: TNode<WeakCell>) -> TNode_Union_Undefined_WeakCell {
         TNode_Union_Undefined_WeakCell::UncheckedCast(crate::torque_generated::LoadWeakCellNext_0(
             (*this).state_,
@@ -20396,10 +20730,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=33&c=3
     pub unsafe fn StoreWeakCellNext(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode_Union_Undefined_WeakCell) {
         crate::torque_generated::StoreWeakCellNext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=41&c=3
     pub unsafe fn LoadWeakCellKeyListPrev(this: *mut Self, p_0: TNode<WeakCell>) -> TNode_Union_Undefined_WeakCell {
         TNode_Union_Undefined_WeakCell::UncheckedCast(crate::torque_generated::LoadWeakCellKeyListPrev_0(
             (*this).state_,
@@ -20407,10 +20743,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=41&c=3
     pub unsafe fn StoreWeakCellKeyListPrev(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode_Union_Undefined_WeakCell) {
         crate::torque_generated::StoreWeakCellKeyListPrev_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=42&c=3
     pub unsafe fn LoadWeakCellKeyListNext(this: *mut Self, p_0: TNode<WeakCell>) -> TNode_Union_Undefined_WeakCell {
         TNode_Union_Undefined_WeakCell::UncheckedCast(crate::torque_generated::LoadWeakCellKeyListNext_0(
             (*this).state_,
@@ -20418,10 +20756,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=42&c=3
     pub unsafe fn StoreWeakCellKeyListNext(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode_Union_Undefined_WeakCell) {
         crate::torque_generated::StoreWeakCellKeyListNext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=15&c=3
     pub unsafe fn LoadTemplateInfoTemplateInfoFlags(this: *mut Self, p_0: TNode<TemplateInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadTemplateInfoTemplateInfoFlags_0(
             (*this).state_,
@@ -20429,6 +20769,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=15&c=3
     pub unsafe fn StoreTemplateInfoTemplateInfoFlags(this: *mut Self, p_0: TNode<TemplateInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreTemplateInfoTemplateInfoFlags_0(
             (*this).state_,
@@ -20437,6 +20778,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=21&c=3
     pub unsafe fn LoadTemplateInfoWithPropertiesNumberOfProperties(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
@@ -20447,6 +20789,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=21&c=3
     pub unsafe fn StoreTemplateInfoWithPropertiesNumberOfProperties(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
@@ -20459,6 +20802,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=22&c=3
     pub unsafe fn LoadTemplateInfoWithPropertiesPropertyList(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
@@ -20468,6 +20812,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=22&c=3
     pub unsafe fn StoreTemplateInfoWithPropertiesPropertyList(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
@@ -20480,6 +20825,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=23&c=3
     pub unsafe fn LoadTemplateInfoWithPropertiesPropertyAccessors(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
@@ -20492,6 +20838,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=23&c=3
     pub unsafe fn StoreTemplateInfoWithPropertiesPropertyAccessors(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
@@ -20504,6 +20851,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=61&c=3
     pub unsafe fn LoadFunctionTemplateInfoClassName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20514,6 +20862,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=61&c=3
     pub unsafe fn StoreFunctionTemplateInfoClassName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20526,6 +20875,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=65&c=3
     pub unsafe fn LoadFunctionTemplateInfoInterfaceName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20536,6 +20886,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=65&c=3
     pub unsafe fn StoreFunctionTemplateInfoInterfaceName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20548,6 +20899,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=70&c=3
     pub unsafe fn LoadFunctionTemplateInfoSignature(this: *mut Self, p_0: TNode<FunctionTemplateInfo>) -> TNode_3794 {
         TNode_3794::UncheckedCast(crate::torque_generated::LoadFunctionTemplateInfoSignature_0(
             (*this).state_,
@@ -20555,6 +20907,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=70&c=3
     pub unsafe fn StoreFunctionTemplateInfoSignature(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20567,6 +20920,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=76&c=3
     pub unsafe fn LoadFunctionTemplateInfoRareData(this: *mut Self, p_0: TNode<FunctionTemplateInfo>) -> TNode_82bf {
         TNode_82bf::UncheckedCast(crate::torque_generated::LoadFunctionTemplateInfoRareData_0(
             (*this).state_,
@@ -20574,6 +20928,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=76&c=3
     pub unsafe fn StoreFunctionTemplateInfoRareData(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20586,6 +20941,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=77&c=3
     pub unsafe fn LoadFunctionTemplateInfoSharedFunctionInfo(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20596,6 +20952,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=77&c=3
     pub unsafe fn StoreFunctionTemplateInfoSharedFunctionInfo(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20608,6 +20965,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=81&c=3
     pub unsafe fn LoadFunctionTemplateInfoCachedPropertyName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20618,6 +20976,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=81&c=3
     pub unsafe fn StoreFunctionTemplateInfoCachedPropertyName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20630,6 +20989,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=88&c=36
     pub unsafe fn LoadFunctionTemplateInfoCallbackData(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20640,6 +21000,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=88&c=36
     pub unsafe fn StoreFunctionTemplateInfoCallbackData(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20652,6 +21013,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=91&c=3
     pub unsafe fn LoadFunctionTemplateInfoFlag(this: *mut Self, p_0: TNode<FunctionTemplateInfo>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadFunctionTemplateInfoFlag_0(
             (*this).state_,
@@ -20659,6 +21021,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=91&c=3
     pub unsafe fn StoreFunctionTemplateInfoFlag(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20667,6 +21030,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreFunctionTemplateInfoFlag_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=93&c=3
     pub unsafe fn LoadFunctionTemplateInfoLength(this: *mut Self, p_0: TNode<FunctionTemplateInfo>) -> TNode<Int16T> {
         TNode::<Int16T>::UncheckedCast(crate::torque_generated::LoadFunctionTemplateInfoLength_0(
             (*this).state_,
@@ -20674,6 +21038,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=93&c=3
     pub unsafe fn StoreFunctionTemplateInfoLength(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20686,6 +21051,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=96&c=3
     pub unsafe fn LoadFunctionTemplateInfoInstanceType(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20696,6 +21062,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=96&c=3
     pub unsafe fn StoreFunctionTemplateInfoInstanceType(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20708,6 +21075,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=101&c=3
     pub unsafe fn LoadFunctionTemplateInfoExceptionContext(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20718,6 +21086,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=101&c=3
     pub unsafe fn StoreFunctionTemplateInfoExceptionContext(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20730,6 +21099,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=109&c=3
     pub unsafe fn LoadFunctionTemplateInfoCallback(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20740,6 +21110,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=109&c=3
     pub unsafe fn StoreFunctionTemplateInfoCallback(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
@@ -20752,6 +21123,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=113&c=9
     pub unsafe fn LoadWasmFuncRefTrustedInternal(
         this: *mut Self,
         p_0: TNode<WasmFuncRef>,
@@ -20762,6 +21134,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collection.tq?l=11&c=3
     pub unsafe fn LoadJSCollectionTable(this: *mut Self, p_0: TNode<JSCollection>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadJSCollectionTable_0(
             (*this).state_,
@@ -20769,10 +21142,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collection.tq?l=11&c=3
     pub unsafe fn StoreJSCollectionTable(this: *mut Self, p_0: TNode<JSCollection>, p_1: TNode<Object>) {
         crate::torque_generated::StoreJSCollectionTable_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=7&c=3
     pub unsafe fn LoadPromiseCapabilityPromise(
         this: *mut Self,
         p_0: TNode<PromiseCapability>,
@@ -20783,6 +21158,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=7&c=3
     pub unsafe fn StorePromiseCapabilityPromise(
         this: *mut Self,
         p_0: TNode<PromiseCapability>,
@@ -20791,6 +21167,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StorePromiseCapabilityPromise_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=13&c=3
     pub unsafe fn LoadPromiseCapabilityResolve(this: *mut Self, p_0: TNode<PromiseCapability>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadPromiseCapabilityResolve_0(
             (*this).state_,
@@ -20798,10 +21175,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=13&c=3
     pub unsafe fn StorePromiseCapabilityResolve(this: *mut Self, p_0: TNode<PromiseCapability>, p_1: TNode<JSAny>) {
         crate::torque_generated::StorePromiseCapabilityResolve_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=14&c=3
     pub unsafe fn LoadPromiseCapabilityReject(this: *mut Self, p_0: TNode<PromiseCapability>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadPromiseCapabilityReject_0(
             (*this).state_,
@@ -20809,10 +21188,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=14&c=3
     pub unsafe fn StorePromiseCapabilityReject(this: *mut Self, p_0: TNode<PromiseCapability>, p_1: TNode<JSAny>) {
         crate::torque_generated::StorePromiseCapabilityReject_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=76&c=3
     pub unsafe fn LoadJSArrayBufferViewBuffer(this: *mut Self, p_0: TNode<JSArrayBufferView>) -> TNode<JSArrayBuffer> {
         TNode::<JSArrayBuffer>::UncheckedCast(crate::torque_generated::LoadJSArrayBufferViewBuffer_0(
             (*this).state_,
@@ -20820,6 +21201,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=76&c=3
     pub unsafe fn StoreJSArrayBufferViewBuffer(
         this: *mut Self,
         p_0: TNode<JSArrayBufferView>,
@@ -20828,6 +21210,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSArrayBufferViewBuffer_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=77&c=3
     pub unsafe fn LoadJSArrayBufferViewBitField(this: *mut Self, p_0: TNode<JSArrayBufferView>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadJSArrayBufferViewBitField_0(
             (*this).state_,
@@ -20835,10 +21218,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=77&c=3
     pub unsafe fn StoreJSArrayBufferViewBitField(this: *mut Self, p_0: TNode<JSArrayBufferView>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreJSArrayBufferViewBitField_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=80&c=3
     pub unsafe fn LoadJSArrayBufferViewRawByteOffset(
         this: *mut Self,
         p_0: TNode<JSArrayBufferView>,
@@ -20849,6 +21234,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=80&c=3
     pub unsafe fn StoreJSArrayBufferViewRawByteOffset(
         this: *mut Self,
         p_0: TNode<JSArrayBufferView>,
@@ -20861,6 +21247,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=82&c=3
     pub unsafe fn LoadJSArrayBufferViewRawByteLength(
         this: *mut Self,
         p_0: TNode<JSArrayBufferView>,
@@ -20871,6 +21258,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=82&c=3
     pub unsafe fn StoreJSArrayBufferViewRawByteLength(
         this: *mut Self,
         p_0: TNode<JSArrayBufferView>,
@@ -20883,6 +21271,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=123&c=3
     pub unsafe fn LoadJSTypedArrayRawLength(this: *mut Self, p_0: TNode<JSTypedArray>) -> TNode<UintPtrT> {
         TNode::<UintPtrT>::UncheckedCast(crate::torque_generated::LoadJSTypedArrayRawLength_0(
             (*this).state_,
@@ -20890,10 +21279,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=123&c=3
     pub unsafe fn StoreJSTypedArrayRawLength(this: *mut Self, p_0: TNode<JSTypedArray>, p_1: TNode<UintPtrT>) {
         crate::torque_generated::StoreJSTypedArrayRawLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=125&c=3
     pub unsafe fn LoadJSTypedArrayExternalPointer(this: *mut Self, p_0: TNode<JSTypedArray>) -> TNode<RawPtrT> {
         TNode::<RawPtrT>::UncheckedCast(crate::torque_generated::LoadJSTypedArrayExternalPointer_0(
             (*this).state_,
@@ -20901,6 +21292,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=125&c=3
     pub unsafe fn StoreJSTypedArrayExternalPointer(this: *mut Self, p_0: TNode<JSTypedArray>, p_1: TNode<RawPtrT>) {
         crate::torque_generated::StoreJSTypedArrayExternalPointer_0(
             (*this).state_,
@@ -20909,6 +21301,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=126&c=3
     pub unsafe fn LoadJSTypedArrayBasePointer(this: *mut Self, p_0: TNode<JSTypedArray>) -> TNode_Union_ByteArray_Smi {
         TNode_Union_ByteArray_Smi::UncheckedCast(crate::torque_generated::LoadJSTypedArrayBasePointer_0(
             (*this).state_,
@@ -20916,6 +21309,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=126&c=3
     pub unsafe fn StoreJSTypedArrayBasePointer(
         this: *mut Self,
         p_0: TNode<JSTypedArray>,
@@ -20924,6 +21318,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSTypedArrayBasePointer_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/data-handler.tq?l=8&c=3
     pub unsafe fn LoadDataHandlerSmiHandler(this: *mut Self, p_0: TNode<DataHandler>) -> TNode_Union_Code_Smi {
         TNode_Union_Code_Smi::UncheckedCast(crate::torque_generated::LoadDataHandlerSmiHandler_0(
             (*this).state_,
@@ -20931,10 +21326,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/data-handler.tq?l=8&c=3
     pub unsafe fn StoreDataHandlerSmiHandler(this: *mut Self, p_0: TNode<DataHandler>, p_1: TNode_Union_Code_Smi) {
         crate::torque_generated::StoreDataHandlerSmiHandler_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/data-handler.tq?l=9&c=3
     pub unsafe fn LoadDataHandlerValidityCell(this: *mut Self, p_0: TNode<DataHandler>) -> TNode_Union_Cell_Smi {
         TNode_Union_Cell_Smi::UncheckedCast(crate::torque_generated::LoadDataHandlerValidityCell_0(
             (*this).state_,
@@ -20942,10 +21339,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/data-handler.tq?l=9&c=3
     pub unsafe fn StoreDataHandlerValidityCell(this: *mut Self, p_0: TNode<DataHandler>, p_1: TNode_Union_Cell_Smi) {
         crate::torque_generated::StoreDataHandlerValidityCell_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=17&c=3
     pub unsafe fn LoadInterceptorInfoData(this: *mut Self, p_0: TNode<InterceptorInfo>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadInterceptorInfoData_0(
             (*this).state_,
@@ -20953,10 +21352,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=17&c=3
     pub unsafe fn StoreInterceptorInfoData(this: *mut Self, p_0: TNode<InterceptorInfo>, p_1: TNode<Object>) {
         crate::torque_generated::StoreInterceptorInfoData_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=18&c=3
     pub unsafe fn LoadInterceptorInfoFlags(this: *mut Self, p_0: TNode<InterceptorInfo>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadInterceptorInfoFlags_0(
             (*this).state_,
@@ -20964,10 +21365,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=18&c=3
     pub unsafe fn StoreInterceptorInfoFlags(this: *mut Self, p_0: TNode<InterceptorInfo>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreInterceptorInfoFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=20&c=3
     pub unsafe fn LoadInterceptorInfoGetter(this: *mut Self, p_0: TNode<InterceptorInfo>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadInterceptorInfoGetter_0(
             (*this).state_,
@@ -20975,6 +21378,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=20&c=3
     pub unsafe fn StoreInterceptorInfoGetter(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -20983,6 +21387,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreInterceptorInfoGetter_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=21&c=3
     pub unsafe fn LoadInterceptorInfoSetter(this: *mut Self, p_0: TNode<InterceptorInfo>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadInterceptorInfoSetter_0(
             (*this).state_,
@@ -20990,6 +21395,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=21&c=3
     pub unsafe fn StoreInterceptorInfoSetter(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -20998,6 +21404,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreInterceptorInfoSetter_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=22&c=3
     pub unsafe fn LoadInterceptorInfoQuery(this: *mut Self, p_0: TNode<InterceptorInfo>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadInterceptorInfoQuery_0(
             (*this).state_,
@@ -21005,6 +21412,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=22&c=3
     pub unsafe fn StoreInterceptorInfoQuery(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21013,6 +21421,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreInterceptorInfoQuery_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=23&c=3
     pub unsafe fn LoadInterceptorInfoDescriptor(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21023,6 +21432,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=23&c=3
     pub unsafe fn StoreInterceptorInfoDescriptor(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21031,6 +21441,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreInterceptorInfoDescriptor_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=24&c=3
     pub unsafe fn LoadInterceptorInfoDeleter(this: *mut Self, p_0: TNode<InterceptorInfo>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadInterceptorInfoDeleter_0(
             (*this).state_,
@@ -21038,6 +21449,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=24&c=3
     pub unsafe fn StoreInterceptorInfoDeleter(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21046,6 +21458,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreInterceptorInfoDeleter_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=25&c=3
     pub unsafe fn LoadInterceptorInfoEnumerator(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21056,6 +21469,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=25&c=3
     pub unsafe fn StoreInterceptorInfoEnumerator(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21064,6 +21478,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreInterceptorInfoEnumerator_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=26&c=3
     pub unsafe fn LoadInterceptorInfoDefiner(this: *mut Self, p_0: TNode<InterceptorInfo>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadInterceptorInfoDefiner_0(
             (*this).state_,
@@ -21071,6 +21486,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=26&c=3
     pub unsafe fn StoreInterceptorInfoDefiner(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21079,6 +21495,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreInterceptorInfoDefiner_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=28&c=3
     pub unsafe fn LoadInterceptorInfoIndexOf(this: *mut Self, p_0: TNode<InterceptorInfo>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadInterceptorInfoIndexOf_0(
             (*this).state_,
@@ -21086,6 +21503,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=28&c=3
     pub unsafe fn StoreInterceptorInfoIndexOf(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21094,6 +21512,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreInterceptorInfoIndexOf_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=29&c=3
     pub unsafe fn LoadInterceptorInfoIterableToList(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21104,6 +21523,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=29&c=3
     pub unsafe fn StoreInterceptorInfoIterableToList(
         this: *mut Self,
         p_0: TNode<InterceptorInfo>,
@@ -21116,6 +21536,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=34&c=3
     pub unsafe fn LoadAccessCheckInfoCallback(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
@@ -21126,6 +21547,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=34&c=3
     pub unsafe fn StoreAccessCheckInfoCallback(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
@@ -21134,6 +21556,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreAccessCheckInfoCallback_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=35&c=3
     pub unsafe fn LoadAccessCheckInfoNamedInterceptor(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
@@ -21143,6 +21566,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=35&c=3
     pub unsafe fn StoreAccessCheckInfoNamedInterceptor(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
@@ -21155,6 +21579,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=36&c=3
     pub unsafe fn LoadAccessCheckInfoIndexedInterceptor(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
@@ -21164,6 +21589,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=36&c=3
     pub unsafe fn StoreAccessCheckInfoIndexedInterceptor(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
@@ -21176,6 +21602,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=37&c=3
     pub unsafe fn LoadAccessCheckInfoData(this: *mut Self, p_0: TNode<AccessCheckInfo>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadAccessCheckInfoData_0(
             (*this).state_,
@@ -21183,10 +21610,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=37&c=3
     pub unsafe fn StoreAccessCheckInfoData(this: *mut Self, p_0: TNode<AccessCheckInfo>, p_1: TNode<Object>) {
         crate::torque_generated::StoreAccessCheckInfoData_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=53&c=3
     pub unsafe fn LoadAccessorInfoData(this: *mut Self, p_0: TNode<AccessorInfo>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadAccessorInfoData_0(
             (*this).state_,
@@ -21194,18 +21623,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=53&c=3
     pub unsafe fn StoreAccessorInfoData(this: *mut Self, p_0: TNode<AccessorInfo>, p_1: TNode<Object>) {
         crate::torque_generated::StoreAccessorInfoData_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=62&c=3
     pub unsafe fn LoadAccessorInfoName(this: *mut Self, p_0: TNode<AccessorInfo>) -> TNode<Name> {
         TNode::<Name>::UncheckedCast(crate::torque_generated::LoadAccessorInfoName_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=62&c=3
     pub unsafe fn StoreAccessorInfoName(this: *mut Self, p_0: TNode<AccessorInfo>, p_1: TNode<Name>) {
         crate::torque_generated::StoreAccessorInfoName_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=66&c=3
     pub unsafe fn LoadAccessorInfoGetter(this: *mut Self, p_0: TNode<AccessorInfo>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadAccessorInfoGetter_0(
             (*this).state_,
@@ -21213,10 +21646,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=66&c=3
     pub unsafe fn StoreAccessorInfoGetter(this: *mut Self, p_0: TNode<AccessorInfo>, p_1: TNode<ExternalPointerT>) {
         crate::torque_generated::StoreAccessorInfoGetter_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=67&c=3
     pub unsafe fn LoadAccessorInfoSetter(this: *mut Self, p_0: TNode<AccessorInfo>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadAccessorInfoSetter_0(
             (*this).state_,
@@ -21224,10 +21659,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=67&c=3
     pub unsafe fn StoreAccessorInfoSetter(this: *mut Self, p_0: TNode<AccessorInfo>, p_1: TNode<ExternalPointerT>) {
         crate::torque_generated::StoreAccessorInfoSetter_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=68&c=3
     pub unsafe fn LoadAccessorInfoFlags(this: *mut Self, p_0: TNode<AccessorInfo>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadAccessorInfoFlags_0(
             (*this).state_,
@@ -21235,10 +21672,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=68&c=3
     pub unsafe fn StoreAccessorInfoFlags(this: *mut Self, p_0: TNode<AccessorInfo>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreAccessorInfoFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=19&c=3
     pub unsafe fn LoadJSSloppyArgumentsObjectLength(this: *mut Self, p_0: TNode<JSArgumentsObject>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSSloppyArgumentsObjectLength_0(
             (*this).state_,
@@ -21246,6 +21685,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=19&c=3
     pub unsafe fn StoreJSSloppyArgumentsObjectLength(
         this: *mut Self,
         p_0: TNode<JSArgumentsObject>,
@@ -21258,6 +21698,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=20&c=3
     pub unsafe fn LoadJSSloppyArgumentsObjectCallee(this: *mut Self, p_0: TNode<JSArgumentsObject>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSSloppyArgumentsObjectCallee_0(
             (*this).state_,
@@ -21265,6 +21706,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=20&c=3
     pub unsafe fn StoreJSSloppyArgumentsObjectCallee(
         this: *mut Self,
         p_0: TNode<JSArgumentsObject>,
@@ -21277,6 +21719,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=25&c=3
     pub unsafe fn LoadJSStrictArgumentsObjectLength(this: *mut Self, p_0: TNode<JSArgumentsObject>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSStrictArgumentsObjectLength_0(
             (*this).state_,
@@ -21284,6 +21727,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=25&c=3
     pub unsafe fn StoreJSStrictArgumentsObjectLength(
         this: *mut Self,
         p_0: TNode<JSArgumentsObject>,
@@ -21296,6 +21740,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=30&c=3
     pub unsafe fn LoadSloppyArgumentsElementsContext(
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
@@ -21306,6 +21751,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=30&c=3
     pub unsafe fn StoreSloppyArgumentsElementsContext(
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
@@ -21318,6 +21764,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=31&c=3
     pub unsafe fn LoadSloppyArgumentsElementsArguments(
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
@@ -21328,6 +21775,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=31&c=3
     pub unsafe fn StoreSloppyArgumentsElementsArguments(
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
@@ -21340,6 +21788,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=32&c=3
     pub unsafe fn FieldSliceSloppyArgumentsElementsObjects(
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
@@ -21358,6 +21807,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=32&c=3
     pub unsafe fn LoadSloppyArgumentsElementsObjects(
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
@@ -21370,6 +21820,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=32&c=3
     pub unsafe fn StoreSloppyArgumentsElementsObjects(
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
@@ -21384,6 +21835,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=64&c=3
     pub unsafe fn LoadAliasedArgumentsEntryAliasedContextSlot(
         this: *mut Self,
         p_0: TNode<AliasedArgumentsEntry>,
@@ -21394,6 +21846,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=64&c=3
     pub unsafe fn StoreAliasedArgumentsEntryAliasedContextSlot(
         this: *mut Self,
         p_0: TNode<AliasedArgumentsEntry>,
@@ -21406,6 +21859,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=28&c=3
     pub unsafe fn LoadCallSiteInfoCodeObject(
         this: *mut Self,
         p_0: TNode<CallSiteInfo>,
@@ -21416,6 +21870,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=28&c=3
     pub unsafe fn StoreCallSiteInfoCodeObject(
         this: *mut Self,
         p_0: TNode<CallSiteInfo>,
@@ -21424,6 +21879,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreCallSiteInfoCodeObject_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=29&c=3
     pub unsafe fn LoadCallSiteInfoReceiverOrInstance(this: *mut Self, p_0: TNode<CallSiteInfo>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadCallSiteInfoReceiverOrInstance_0(
             (*this).state_,
@@ -21431,6 +21887,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=29&c=3
     pub unsafe fn StoreCallSiteInfoReceiverOrInstance(this: *mut Self, p_0: TNode<CallSiteInfo>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreCallSiteInfoReceiverOrInstance_0(
             (*this).state_,
@@ -21439,6 +21896,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=30&c=3
     pub unsafe fn LoadCallSiteInfoFunction(this: *mut Self, p_0: TNode<CallSiteInfo>) -> TNode_Union_JSFunction_Smi {
         TNode_Union_JSFunction_Smi::UncheckedCast(crate::torque_generated::LoadCallSiteInfoFunction_0(
             (*this).state_,
@@ -21446,6 +21904,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=30&c=3
     pub unsafe fn StoreCallSiteInfoFunction(
         this: *mut Self,
         p_0: TNode<CallSiteInfo>,
@@ -21454,6 +21913,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreCallSiteInfoFunction_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=31&c=3
     pub unsafe fn LoadCallSiteInfoCodeOffsetOrSourcePosition(this: *mut Self, p_0: TNode<CallSiteInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadCallSiteInfoCodeOffsetOrSourcePosition_0(
             (*this).state_,
@@ -21461,6 +21921,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=31&c=3
     pub unsafe fn StoreCallSiteInfoCodeOffsetOrSourcePosition(
         this: *mut Self,
         p_0: TNode<CallSiteInfo>,
@@ -21473,14 +21934,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=32&c=3
     pub unsafe fn LoadCallSiteInfoFlags(this: *mut Self, p_0: TNode<CallSiteInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadCallSiteInfoFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=32&c=3
     pub unsafe fn StoreCallSiteInfoFlags(this: *mut Self, p_0: TNode<CallSiteInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreCallSiteInfoFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/cell.tq?l=7&c=3
     pub unsafe fn LoadCellMaybeValue(this: *mut Self, p_0: TNode<Cell>) -> TNode<Union_HeapObject_Smi_Weak_HeapObject> {
         TNode::<Union_HeapObject_Smi_Weak_HeapObject>::UncheckedCast(crate::torque_generated::LoadCellMaybeValue_0(
             (*this).state_,
@@ -21488,6 +21952,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/cell.tq?l=7&c=3
     pub unsafe fn StoreCellMaybeValue(
         this: *mut Self,
         p_0: TNode<Cell>,
@@ -21496,6 +21961,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreCellMaybeValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=51&c=9
     pub unsafe fn LoadWeakArrayListCapacity(this: *mut Self, p_0: TNode<WeakArrayList>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadWeakArrayListCapacity_0(
             (*this).state_,
@@ -21503,6 +21969,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=52&c=3
     pub unsafe fn LoadWeakArrayListLength(this: *mut Self, p_0: TNode<WeakArrayList>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadWeakArrayListLength_0(
             (*this).state_,
@@ -21510,10 +21977,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=52&c=3
     pub unsafe fn StoreWeakArrayListLength(this: *mut Self, p_0: TNode<WeakArrayList>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreWeakArrayListLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=53&c=3
     pub unsafe fn FieldSliceWeakArrayListObjects(
         this: *mut Self,
         p_0: TNode<WeakArrayList>,
@@ -21532,6 +22001,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=53&c=3
     pub unsafe fn LoadWeakArrayListObjects(
         this: *mut Self,
         p_0: TNode<WeakArrayList>,
@@ -21542,6 +22012,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=53&c=3
     pub unsafe fn StoreWeakArrayListObjects(
         this: *mut Self,
         p_0: TNode<WeakArrayList>,
@@ -21556,6 +22027,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/trusted-object.tq?l=12&c=26
     pub unsafe fn LoadExposedTrustedObjectSelfTrustedPointer(
         this: *mut Self,
         p_0: TNode<ExposedTrustedObject>,
@@ -21565,6 +22037,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/trusted-object.tq?l=12&c=26
     pub unsafe fn StoreExposedTrustedObjectSelfTrustedPointer(
         this: *mut Self,
         p_0: TNode<ExposedTrustedObject>,
@@ -21577,6 +22050,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=9&c=9
     pub unsafe fn LoadBytecodeArrayLength(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadBytecodeArrayLength_0(
             (*this).state_,
@@ -21584,6 +22058,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=10&c=3
     pub unsafe fn LoadBytecodeArrayWrapper(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<BytecodeWrapper> {
         TNode::<BytecodeWrapper>::UncheckedCast(crate::torque_generated::LoadBytecodeArrayWrapper_0(
             (*this).state_,
@@ -21591,10 +22066,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=10&c=3
     pub unsafe fn StoreBytecodeArrayWrapper(this: *mut Self, p_0: TNode<BytecodeArray>, p_1: TNode<BytecodeWrapper>) {
         crate::torque_generated::StoreBytecodeArrayWrapper_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=11&c=3
     pub unsafe fn LoadBytecodeArraySourcePositionTable(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
@@ -21605,6 +22082,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=11&c=3
     pub unsafe fn StoreBytecodeArraySourcePositionTable(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
@@ -21617,6 +22095,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=12&c=3
     pub unsafe fn LoadBytecodeArrayHandlerTable(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<MaybeObject> {
         TNode::<MaybeObject>::UncheckedCast(crate::torque_generated::LoadBytecodeArrayHandlerTable_0(
             (*this).state_,
@@ -21624,10 +22103,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=12&c=3
     pub unsafe fn StoreBytecodeArrayHandlerTable(this: *mut Self, p_0: TNode<BytecodeArray>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreBytecodeArrayHandlerTable_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=13&c=3
     pub unsafe fn LoadBytecodeArrayConstantPool(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<MaybeObject> {
         TNode::<MaybeObject>::UncheckedCast(crate::torque_generated::LoadBytecodeArrayConstantPool_0(
             (*this).state_,
@@ -21635,10 +22116,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=13&c=3
     pub unsafe fn StoreBytecodeArrayConstantPool(this: *mut Self, p_0: TNode<BytecodeArray>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreBytecodeArrayConstantPool_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=14&c=3
     pub unsafe fn LoadBytecodeArrayFrameSize(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadBytecodeArrayFrameSize_0(
             (*this).state_,
@@ -21646,10 +22129,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=14&c=3
     pub unsafe fn StoreBytecodeArrayFrameSize(this: *mut Self, p_0: TNode<BytecodeArray>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreBytecodeArrayFrameSize_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=15&c=3
     pub unsafe fn LoadBytecodeArrayParameterSize(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<Uint16T> {
         TNode::<Uint16T>::UncheckedCast(crate::torque_generated::LoadBytecodeArrayParameterSize_0(
             (*this).state_,
@@ -21657,6 +22142,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=15&c=3
     pub unsafe fn StoreBytecodeArrayParameterSize(this: *mut Self, p_0: TNode<BytecodeArray>, p_1: TNode<Uint16T>) {
         crate::torque_generated::StoreBytecodeArrayParameterSize_0(
             (*this).state_,
@@ -21665,6 +22151,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=16&c=3
     pub unsafe fn LoadBytecodeArrayMaxArguments(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<Uint16T> {
         TNode::<Uint16T>::UncheckedCast(crate::torque_generated::LoadBytecodeArrayMaxArguments_0(
             (*this).state_,
@@ -21672,10 +22159,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=16&c=3
     pub unsafe fn StoreBytecodeArrayMaxArguments(this: *mut Self, p_0: TNode<BytecodeArray>, p_1: TNode<Uint16T>) {
         crate::torque_generated::StoreBytecodeArrayMaxArguments_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=17&c=3
     pub unsafe fn LoadBytecodeArrayIncomingNewTargetOrGeneratorRegister(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
@@ -21688,6 +22177,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=17&c=3
     pub unsafe fn StoreBytecodeArrayIncomingNewTargetOrGeneratorRegister(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
@@ -21700,6 +22190,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=19&c=3
     pub unsafe fn FieldSliceBytecodeArrayBytes(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
@@ -21718,6 +22209,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=19&c=3
     pub unsafe fn LoadBytecodeArrayBytes(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
@@ -21730,6 +22222,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=19&c=3
     pub unsafe fn StoreBytecodeArrayBytes(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
@@ -21744,6 +22237,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=27&c=3
     pub unsafe fn LoadBytecodeWrapperBytecode(
         this: *mut Self,
         p_0: TNode<BytecodeWrapper>,
@@ -21754,6 +22248,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=27&c=3
     pub unsafe fn StoreBytecodeWrapperBytecode(
         this: *mut Self,
         p_0: TNode<BytecodeWrapper>,
@@ -21762,6 +22257,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreBytecodeWrapperBytecode_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=17&c=9
     pub unsafe fn LoadScriptContextTableCapacity(this: *mut Self, p_0: TNode<ScriptContextTable>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadScriptContextTableCapacity_0(
             (*this).state_,
@@ -21769,6 +22265,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=18&c=3
     pub unsafe fn LoadScriptContextTableLength(this: *mut Self, p_0: TNode<ScriptContextTable>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadScriptContextTableLength_0(
             (*this).state_,
@@ -21776,10 +22273,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=18&c=3
     pub unsafe fn StoreScriptContextTableLength(this: *mut Self, p_0: TNode<ScriptContextTable>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreScriptContextTableLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=19&c=3
     pub unsafe fn LoadScriptContextTableNamesToContextIndex(
         this: *mut Self,
         p_0: TNode<ScriptContextTable>,
@@ -21789,6 +22288,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=19&c=3
     pub unsafe fn StoreScriptContextTableNamesToContextIndex(
         this: *mut Self,
         p_0: TNode<ScriptContextTable>,
@@ -21801,6 +22301,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=20&c=3
     pub unsafe fn FieldSliceScriptContextTableObjects(
         this: *mut Self,
         p_0: TNode<ScriptContextTable>,
@@ -21819,6 +22320,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=20&c=3
     pub unsafe fn LoadScriptContextTableObjects(
         this: *mut Self,
         p_0: TNode<ScriptContextTable>,
@@ -21831,6 +22333,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=20&c=3
     pub unsafe fn StoreScriptContextTableObjects(
         this: *mut Self,
         p_0: TNode<ScriptContextTable>,
@@ -21845,6 +22348,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=25&c=3
     pub unsafe fn LoadContextCellTaggedValue(this: *mut Self, p_0: TNode<ContextCell>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadContextCellTaggedValue_0(
             (*this).state_,
@@ -21852,10 +22356,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=25&c=3
     pub unsafe fn StoreContextCellTaggedValue(this: *mut Self, p_0: TNode<ContextCell>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreContextCellTaggedValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=26&c=3
     pub unsafe fn LoadContextCellDependentCode(this: *mut Self, p_0: TNode<ContextCell>) -> TNode<WeakArrayList> {
         TNode::<WeakArrayList>::UncheckedCast(crate::torque_generated::LoadContextCellDependentCode_0(
             (*this).state_,
@@ -21863,10 +22369,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=26&c=3
     pub unsafe fn StoreContextCellDependentCode(this: *mut Self, p_0: TNode<ContextCell>, p_1: TNode<WeakArrayList>) {
         crate::torque_generated::StoreContextCellDependentCode_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=27&c=3
     pub unsafe fn LoadContextCellState(this: *mut Self, p_0: TNode<ContextCell>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadContextCellState_0(
             (*this).state_,
@@ -21874,10 +22382,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=27&c=3
     pub unsafe fn StoreContextCellState(this: *mut Self, p_0: TNode<ContextCell>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreContextCellState_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=29&c=3
     pub unsafe fn LoadContextCellDoubleValue(this: *mut Self, p_0: TNode<ContextCell>) -> TNode<Float64T> {
         TNode::<Float64T>::UncheckedCast(crate::torque_generated::LoadContextCellDoubleValue_0(
             (*this).state_,
@@ -21885,10 +22395,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=29&c=3
     pub unsafe fn StoreContextCellDoubleValue(this: *mut Self, p_0: TNode<ContextCell>, p_1: TNode<Float64T>) {
         crate::torque_generated::StoreContextCellDoubleValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/scope-info.tq?l=121&c=42
     pub unsafe fn LoadScopeInfoFlags(this: *mut Self, p_0: TNode<ScopeInfo>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadScopeInfoFlags_0(
             (*this).state_,
@@ -21896,6 +22408,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/scope-info.tq?l=126&c=3
     pub unsafe fn LoadScopeInfoParameterCount(this: *mut Self, p_0: TNode<ScopeInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadScopeInfoParameterCount_0(
             (*this).state_,
@@ -21903,10 +22416,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/scope-info.tq?l=126&c=3
     pub unsafe fn StoreScopeInfoParameterCount(this: *mut Self, p_0: TNode<ScopeInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreScopeInfoParameterCount_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/scope-info.tq?l=130&c=9
     pub unsafe fn LoadScopeInfoContextLocalCount(this: *mut Self, p_0: TNode<ScopeInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadScopeInfoContextLocalCount_0(
             (*this).state_,
@@ -21914,6 +22429,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/scope-info.tq?l=133&c=3
     pub unsafe fn LoadScopeInfoPositionInfo(this: *mut Self, p_0: TNode<ScopeInfo>) -> TorqueStructPositionInfo_0 {
         let mut nodes = rt::room!([*mut Node; 2]);
         crate::torque_generated::LoadScopeInfoPositionInfo_0_to(
@@ -21927,6 +22443,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/scope-info.tq?l=133&c=3
     pub unsafe fn StoreScopeInfoPositionInfo(this: *mut Self, p_0: TNode<ScopeInfo>, p_1: TorqueStructPositionInfo_0) {
         crate::torque_generated::StoreScopeInfoPositionInfo_0(
             (*this).state_,
@@ -21936,6 +22453,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=7&c=3
     pub unsafe fn FieldSliceFixedDoubleArrayValues(
         this: *mut Self,
         p_0: TNode<FixedDoubleArray>,
@@ -21954,6 +22472,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=12&c=3
     pub unsafe fn FieldSliceByteArrayValues(
         this: *mut Self,
         p_0: TNode<ByteArray>,
@@ -21972,6 +22491,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=12&c=3
     pub unsafe fn LoadByteArrayValues(this: *mut Self, p_0: TNode<ByteArray>, p_1: TNode<IntPtrT>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadByteArrayValues_0(
             (*this).state_,
@@ -21980,6 +22500,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=12&c=3
     pub unsafe fn StoreByteArrayValues(
         this: *mut Self,
         p_0: TNode<ByteArray>,
@@ -21994,6 +22515,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=14&c=3
     pub unsafe fn LoadRegExpMatchInfoNumberOfCaptureRegisters(
         this: *mut Self,
         p_0: TNode<RegExpMatchInfo>,
@@ -22004,6 +22526,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=14&c=3
     pub unsafe fn StoreRegExpMatchInfoNumberOfCaptureRegisters(
         this: *mut Self,
         p_0: TNode<RegExpMatchInfo>,
@@ -22016,6 +22539,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=15&c=3
     pub unsafe fn LoadRegExpMatchInfoLastSubject(this: *mut Self, p_0: TNode<RegExpMatchInfo>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadRegExpMatchInfoLastSubject_0(
             (*this).state_,
@@ -22023,6 +22547,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=15&c=3
     pub unsafe fn StoreRegExpMatchInfoLastSubject(this: *mut Self, p_0: TNode<RegExpMatchInfo>, p_1: TNode<String_>) {
         crate::torque_generated::StoreRegExpMatchInfoLastSubject_0(
             (*this).state_,
@@ -22031,6 +22556,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=16&c=3
     pub unsafe fn LoadRegExpMatchInfoLastInput(this: *mut Self, p_0: TNode<RegExpMatchInfo>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadRegExpMatchInfoLastInput_0(
             (*this).state_,
@@ -22038,10 +22564,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=16&c=3
     pub unsafe fn StoreRegExpMatchInfoLastInput(this: *mut Self, p_0: TNode<RegExpMatchInfo>, p_1: TNode<Object>) {
         crate::torque_generated::StoreRegExpMatchInfoLastInput_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=18&c=3
     pub unsafe fn FieldSliceRegExpMatchInfoObjects(
         this: *mut Self,
         p_0: TNode<RegExpMatchInfo>,
@@ -22060,6 +22588,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=18&c=3
     pub unsafe fn LoadRegExpMatchInfoObjects(
         this: *mut Self,
         p_0: TNode<RegExpMatchInfo>,
@@ -22072,6 +22601,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=18&c=3
     pub unsafe fn StoreRegExpMatchInfoObjects(
         this: *mut Self,
         p_0: TNode<RegExpMatchInfo>,
@@ -22086,6 +22616,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/cpp-heap-external-object.tq?l=7&c=3
     pub unsafe fn LoadCppHeapExternalObjectCppHeapWrappable(
         this: *mut Self,
         p_0: TNode<CppHeapExternalObject>,
@@ -22096,6 +22627,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/cpp-heap-external-object.tq?l=7&c=3
     pub unsafe fn StoreCppHeapExternalObjectCppHeapWrappable(
         this: *mut Self,
         p_0: TNode<CppHeapExternalObject>,
@@ -22108,14 +22640,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=7&c=3
     pub unsafe fn LoadBreakPointId(this: *mut Self, p_0: TNode<BreakPoint>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadBreakPointId_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=7&c=3
     pub unsafe fn StoreBreakPointId(this: *mut Self, p_0: TNode<BreakPoint>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreBreakPointId_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=8&c=3
     pub unsafe fn LoadBreakPointCondition(this: *mut Self, p_0: TNode<BreakPoint>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadBreakPointCondition_0(
             (*this).state_,
@@ -22123,10 +22658,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=8&c=3
     pub unsafe fn StoreBreakPointCondition(this: *mut Self, p_0: TNode<BreakPoint>, p_1: TNode<String_>) {
         crate::torque_generated::StoreBreakPointCondition_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=14&c=3
     pub unsafe fn LoadBreakPointInfoSourcePosition(this: *mut Self, p_0: TNode<BreakPointInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadBreakPointInfoSourcePosition_0(
             (*this).state_,
@@ -22134,6 +22671,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=14&c=3
     pub unsafe fn StoreBreakPointInfoSourcePosition(this: *mut Self, p_0: TNode<BreakPointInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreBreakPointInfoSourcePosition_0(
             (*this).state_,
@@ -22142,6 +22680,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=16&c=3
     pub unsafe fn LoadBreakPointInfoBreakPoints(
         this: *mut Self,
         p_0: TNode<BreakPointInfo>,
@@ -22151,6 +22690,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=16&c=3
     pub unsafe fn StoreBreakPointInfoBreakPoints(
         this: *mut Self,
         p_0: TNode<BreakPointInfo>,
@@ -22159,6 +22699,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreBreakPointInfoBreakPoints_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=40&c=3
     pub unsafe fn LoadDebugInfoShared(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<SharedFunctionInfo> {
         TNode::<SharedFunctionInfo>::UncheckedCast(crate::torque_generated::LoadDebugInfoShared_0(
             (*this).state_,
@@ -22166,10 +22707,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=40&c=3
     pub unsafe fn StoreDebugInfoShared(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNode<SharedFunctionInfo>) {
         crate::torque_generated::StoreDebugInfoShared_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=42&c=3
     pub unsafe fn LoadDebugInfoDebuggerHints(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadDebugInfoDebuggerHints_0(
             (*this).state_,
@@ -22177,10 +22720,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=42&c=3
     pub unsafe fn StoreDebugInfoDebuggerHints(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreDebugInfoDebuggerHints_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=44&c=3
     pub unsafe fn LoadDebugInfoBreakPoints(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadDebugInfoBreakPoints_0(
             (*this).state_,
@@ -22188,18 +22733,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=44&c=3
     pub unsafe fn StoreDebugInfoBreakPoints(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreDebugInfoBreakPoints_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=46&c=36
     pub unsafe fn LoadDebugInfoFlags(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadDebugInfoFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=46&c=36
     pub unsafe fn StoreDebugInfoFlags(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreDebugInfoFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=47&c=3
     pub unsafe fn LoadDebugInfoCoverageInfo(
         this: *mut Self,
         p_0: TNode<DebugInfo>,
@@ -22210,6 +22759,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=47&c=3
     pub unsafe fn StoreDebugInfoCoverageInfo(
         this: *mut Self,
         p_0: TNode<DebugInfo>,
@@ -22218,6 +22768,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreDebugInfoCoverageInfo_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=51&c=3
     pub unsafe fn LoadDebugInfoOriginalBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<MaybeObject> {
         TNode::<MaybeObject>::UncheckedCast(crate::torque_generated::LoadDebugInfoOriginalBytecodeArray_0(
             (*this).state_,
@@ -22225,6 +22776,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=51&c=3
     pub unsafe fn StoreDebugInfoOriginalBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreDebugInfoOriginalBytecodeArray_0(
             (*this).state_,
@@ -22233,6 +22785,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=55&c=3
     pub unsafe fn LoadDebugInfoDebugBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<MaybeObject> {
         TNode::<MaybeObject>::UncheckedCast(crate::torque_generated::LoadDebugInfoDebugBytecodeArray_0(
             (*this).state_,
@@ -22240,6 +22793,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=55&c=3
     pub unsafe fn StoreDebugInfoDebugBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreDebugInfoDebugBytecodeArray_0(
             (*this).state_,
@@ -22248,6 +22802,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=70&c=9
     pub unsafe fn LoadCoverageInfoSlotCount(this: *mut Self, p_0: TNode<CoverageInfo>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadCoverageInfoSlotCount_0(
             (*this).state_,
@@ -22255,6 +22810,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=71&c=3
     pub unsafe fn FieldSliceCoverageInfoSlots(
         this: *mut Self,
         p_0: TNode<CoverageInfo>,
@@ -22273,6 +22829,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=87&c=3
     pub unsafe fn LoadStackFrameInfoSharedOrScript(
         this: *mut Self,
         p_0: TNode<StackFrameInfo>,
@@ -22282,6 +22839,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=87&c=3
     pub unsafe fn StoreStackFrameInfoSharedOrScript(
         this: *mut Self,
         p_0: TNode<StackFrameInfo>,
@@ -22294,6 +22852,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=88&c=3
     pub unsafe fn LoadStackFrameInfoFunctionName(this: *mut Self, p_0: TNode<StackFrameInfo>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadStackFrameInfoFunctionName_0(
             (*this).state_,
@@ -22301,6 +22860,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=88&c=3
     pub unsafe fn StoreStackFrameInfoFunctionName(this: *mut Self, p_0: TNode<StackFrameInfo>, p_1: TNode<String_>) {
         crate::torque_generated::StoreStackFrameInfoFunctionName_0(
             (*this).state_,
@@ -22309,6 +22869,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=89&c=3
     pub unsafe fn LoadStackFrameInfoFlags(this: *mut Self, p_0: TNode<StackFrameInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadStackFrameInfoFlags_0(
             (*this).state_,
@@ -22316,10 +22877,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=89&c=3
     pub unsafe fn StoreStackFrameInfoFlags(this: *mut Self, p_0: TNode<StackFrameInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreStackFrameInfoFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=90&c=3
     pub unsafe fn LoadStackFrameInfoBytecodeOffsetOrSourcePosition(
         this: *mut Self,
         p_0: TNode<StackFrameInfo>,
@@ -22330,6 +22893,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=90&c=3
     pub unsafe fn StoreStackFrameInfoBytecodeOffsetOrSourcePosition(
         this: *mut Self,
         p_0: TNode<StackFrameInfo>,
@@ -22342,14 +22906,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=96&c=3
     pub unsafe fn LoadStackTraceInfoId(this: *mut Self, p_0: TNode<StackTraceInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadStackTraceInfoId_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=96&c=3
     pub unsafe fn StoreStackTraceInfoId(this: *mut Self, p_0: TNode<StackTraceInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreStackTraceInfoId_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=98&c=3
     pub unsafe fn LoadStackTraceInfoFrames(this: *mut Self, p_0: TNode<StackTraceInfo>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadStackTraceInfoFrames_0(
             (*this).state_,
@@ -22357,10 +22924,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=98&c=3
     pub unsafe fn StoreStackTraceInfoFrames(this: *mut Self, p_0: TNode<StackTraceInfo>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreStackTraceInfoFrames_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=119&c=3
     pub unsafe fn LoadErrorStackDataRawDataForCallSiteInfosOrFormattedStack(
         this: *mut Self,
         p_0: TNode<ErrorStackData>,
@@ -22373,6 +22942,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=119&c=3
     pub unsafe fn StoreErrorStackDataRawDataForCallSiteInfosOrFormattedStack(
         this: *mut Self,
         p_0: TNode<ErrorStackData>,
@@ -22385,6 +22955,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=121&c=3
     pub unsafe fn LoadErrorStackDataStackTrace(this: *mut Self, p_0: TNode<ErrorStackData>) -> TNode<StackTraceInfo> {
         TNode::<StackTraceInfo>::UncheckedCast(crate::torque_generated::LoadErrorStackDataStackTrace_0(
             (*this).state_,
@@ -22392,6 +22963,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=121&c=3
     pub unsafe fn StoreErrorStackDataStackTrace(
         this: *mut Self,
         p_0: TNode<ErrorStackData>,
@@ -22400,6 +22972,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreErrorStackDataStackTrace_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=135&c=3
     pub unsafe fn LoadDebugScriptScopeInfoNumericData(
         this: *mut Self,
         p_0: TNode<DebugScriptScopeInfo>,
@@ -22410,6 +22983,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=135&c=3
     pub unsafe fn StoreDebugScriptScopeInfoNumericData(
         this: *mut Self,
         p_0: TNode<DebugScriptScopeInfo>,
@@ -22422,6 +22996,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=136&c=3
     pub unsafe fn LoadDebugScriptScopeInfoStringTable(
         this: *mut Self,
         p_0: TNode<DebugScriptScopeInfo>,
@@ -22432,6 +23007,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=136&c=3
     pub unsafe fn StoreDebugScriptScopeInfoStringTable(
         this: *mut Self,
         p_0: TNode<DebugScriptScopeInfo>,
@@ -22444,6 +23020,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=7&c=3
     pub unsafe fn LoadEnumCacheKeys(this: *mut Self, p_0: TNode<EnumCache>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadEnumCacheKeys_0(
             (*this).state_,
@@ -22451,10 +23028,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=7&c=3
     pub unsafe fn StoreEnumCacheKeys(this: *mut Self, p_0: TNode<EnumCache>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreEnumCacheKeys_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=8&c=3
     pub unsafe fn LoadEnumCacheIndices(this: *mut Self, p_0: TNode<EnumCache>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadEnumCacheIndices_0(
             (*this).state_,
@@ -22462,10 +23041,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=8&c=3
     pub unsafe fn StoreEnumCacheIndices(this: *mut Self, p_0: TNode<EnumCache>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreEnumCacheIndices_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=32&c=9
     pub unsafe fn LoadDescriptorArrayNumberOfAllDescriptors(
         this: *mut Self,
         p_0: TNode<DescriptorArray>,
@@ -22476,6 +23057,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=33&c=3
     pub unsafe fn LoadDescriptorArrayNumberOfDescriptors(
         this: *mut Self,
         p_0: TNode<DescriptorArray>,
@@ -22486,6 +23068,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=33&c=3
     pub unsafe fn StoreDescriptorArrayNumberOfDescriptors(
         this: *mut Self,
         p_0: TNode<DescriptorArray>,
@@ -22498,6 +23081,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=34&c=3
     pub unsafe fn LoadDescriptorArrayFlags(this: *mut Self, p_0: TNode<DescriptorArray>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadDescriptorArrayFlags_0(
             (*this).state_,
@@ -22505,10 +23089,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=34&c=3
     pub unsafe fn StoreDescriptorArrayFlags(this: *mut Self, p_0: TNode<DescriptorArray>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreDescriptorArrayFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=35&c=3
     pub unsafe fn LoadDescriptorArrayEnumCache(this: *mut Self, p_0: TNode<DescriptorArray>) -> TNode<EnumCache> {
         TNode::<EnumCache>::UncheckedCast(crate::torque_generated::LoadDescriptorArrayEnumCache_0(
             (*this).state_,
@@ -22516,10 +23102,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=35&c=3
     pub unsafe fn StoreDescriptorArrayEnumCache(this: *mut Self, p_0: TNode<DescriptorArray>, p_1: TNode<EnumCache>) {
         crate::torque_generated::StoreDescriptorArrayEnumCache_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=38&c=3
     pub unsafe fn FieldSliceDescriptorArrayEntries(
         this: *mut Self,
         p_0: TNode<DescriptorArray>,
@@ -22538,6 +23126,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/embedder-data-array.tq?l=8&c=3
     pub unsafe fn LoadEmbedderDataArrayLength(this: *mut Self, p_0: TNode<EmbedderDataArray>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadEmbedderDataArrayLength_0(
             (*this).state_,
@@ -22545,10 +23134,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/embedder-data-array.tq?l=8&c=3
     pub unsafe fn StoreEmbedderDataArrayLength(this: *mut Self, p_0: TNode<EmbedderDataArray>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreEmbedderDataArrayLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-cell.tq?l=7&c=3
     pub unsafe fn LoadFeedbackCellValue(this: *mut Self, p_0: TNode<FeedbackCell>) -> TNode<Union_14b6> {
         TNode::<Union_14b6>::UncheckedCast(crate::torque_generated::LoadFeedbackCellValue_0(
             (*this).state_,
@@ -22556,10 +23147,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-cell.tq?l=7&c=3
     pub unsafe fn StoreFeedbackCellValue(this: *mut Self, p_0: TNode<FeedbackCell>, p_1: TNode<Union_14b6>) {
         crate::torque_generated::StoreFeedbackCellValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-cell.tq?l=8&c=3
     pub unsafe fn LoadFeedbackCellDispatchHandle(this: *mut Self, p_0: TNode<FeedbackCell>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadFeedbackCellDispatchHandle_0(
             (*this).state_,
@@ -22567,6 +23160,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-cell.tq?l=8&c=3
     pub unsafe fn StoreFeedbackCellDispatchHandle(this: *mut Self, p_0: TNode<FeedbackCell>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreFeedbackCellDispatchHandle_0(
             (*this).state_,
@@ -22575,6 +23169,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-cell.tq?l=9&c=3
     pub unsafe fn LoadFeedbackCellInterruptBudget(this: *mut Self, p_0: TNode<FeedbackCell>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadFeedbackCellInterruptBudget_0(
             (*this).state_,
@@ -22582,6 +23177,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-cell.tq?l=9&c=3
     pub unsafe fn StoreFeedbackCellInterruptBudget(this: *mut Self, p_0: TNode<FeedbackCell>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreFeedbackCellInterruptBudget_0(
             (*this).state_,
@@ -22590,6 +23186,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=31&c=3
     pub unsafe fn FieldSliceClosureFeedbackCellArrayObjects(
         this: *mut Self,
         p_0: TNode<ClosureFeedbackCellArray>,
@@ -22608,6 +23205,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=31&c=3
     pub unsafe fn LoadClosureFeedbackCellArrayObjects(
         this: *mut Self,
         p_0: TNode<ClosureFeedbackCellArray>,
@@ -22620,6 +23218,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=31&c=3
     pub unsafe fn StoreClosureFeedbackCellArrayObjects(
         this: *mut Self,
         p_0: TNode<ClosureFeedbackCellArray>,
@@ -22634,6 +23233,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=36&c=9
     pub unsafe fn LoadFeedbackVectorLength(this: *mut Self, p_0: TNode<FeedbackVector>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadFeedbackVectorLength_0(
             (*this).state_,
@@ -22641,6 +23241,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=37&c=3
     pub unsafe fn LoadFeedbackVectorInvocationCount(this: *mut Self, p_0: TNode<FeedbackVector>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadFeedbackVectorInvocationCount_0(
             (*this).state_,
@@ -22648,6 +23249,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=37&c=3
     pub unsafe fn StoreFeedbackVectorInvocationCount(this: *mut Self, p_0: TNode<FeedbackVector>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreFeedbackVectorInvocationCount_0(
             (*this).state_,
@@ -22656,6 +23258,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=39&c=3
     pub unsafe fn LoadFeedbackVectorInvocationCountBeforeStable(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22666,6 +23269,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=39&c=3
     pub unsafe fn StoreFeedbackVectorInvocationCountBeforeStable(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22678,6 +23282,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=40&c=3
     pub unsafe fn LoadFeedbackVectorOsrState(this: *mut Self, p_0: TNode<FeedbackVector>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadFeedbackVectorOsrState_0(
             (*this).state_,
@@ -22685,10 +23290,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=40&c=3
     pub unsafe fn StoreFeedbackVectorOsrState(this: *mut Self, p_0: TNode<FeedbackVector>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreFeedbackVectorOsrState_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=41&c=3
     pub unsafe fn LoadFeedbackVectorFlags(this: *mut Self, p_0: TNode<FeedbackVector>) -> TNode<Uint16T> {
         TNode::<Uint16T>::UncheckedCast(crate::torque_generated::LoadFeedbackVectorFlags_0(
             (*this).state_,
@@ -22696,10 +23303,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=41&c=3
     pub unsafe fn StoreFeedbackVectorFlags(this: *mut Self, p_0: TNode<FeedbackVector>, p_1: TNode<Uint16T>) {
         crate::torque_generated::StoreFeedbackVectorFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=42&c=3
     pub unsafe fn LoadFeedbackVectorSharedFunctionInfo(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22710,6 +23319,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=42&c=3
     pub unsafe fn StoreFeedbackVectorSharedFunctionInfo(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22722,6 +23332,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=43&c=3
     pub unsafe fn LoadFeedbackVectorClosureFeedbackCellArray(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22731,6 +23342,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=43&c=3
     pub unsafe fn StoreFeedbackVectorClosureFeedbackCellArray(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22743,6 +23355,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=44&c=3
     pub unsafe fn LoadFeedbackVectorParentFeedbackCell(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22753,6 +23366,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=44&c=3
     pub unsafe fn StoreFeedbackVectorParentFeedbackCell(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22765,6 +23379,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=45&c=36
     pub unsafe fn FieldSliceFeedbackVectorRawFeedbackSlots(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22783,6 +23398,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=45&c=36
     pub unsafe fn LoadFeedbackVectorRawFeedbackSlots(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22797,6 +23413,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=45&c=36
     pub unsafe fn StoreFeedbackVectorRawFeedbackSlots(
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
@@ -22811,6 +23428,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=50&c=3
     pub unsafe fn LoadFeedbackMetadataSlotCount(this: *mut Self, p_0: TNode<FeedbackMetadata>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadFeedbackMetadataSlotCount_0(
             (*this).state_,
@@ -22818,10 +23436,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=50&c=3
     pub unsafe fn StoreFeedbackMetadataSlotCount(this: *mut Self, p_0: TNode<FeedbackMetadata>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreFeedbackMetadataSlotCount_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=51&c=3
     pub unsafe fn LoadFeedbackMetadataCreateClosureSlotCount(
         this: *mut Self,
         p_0: TNode<FeedbackMetadata>,
@@ -22832,6 +23452,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=51&c=3
     pub unsafe fn StoreFeedbackMetadataCreateClosureSlotCount(
         this: *mut Self,
         p_0: TNode<FeedbackMetadata>,
@@ -22844,6 +23465,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array-base.tq?l=16&c=9
     pub unsafe fn LoadTrustedFixedArrayBaseLength(
         this: *mut Self,
         p_0: TNode<TrustedFixedArrayBase>,
@@ -22854,6 +23476,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=14&c=3
     pub unsafe fn FieldSliceTrustedFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<TrustedFixedArray>,
@@ -22872,6 +23495,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=14&c=3
     pub unsafe fn LoadTrustedFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<TrustedFixedArray>,
@@ -22884,6 +23508,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=14&c=3
     pub unsafe fn StoreTrustedFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<TrustedFixedArray>,
@@ -22898,6 +23523,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=19&c=3
     pub unsafe fn FieldSliceProtectedFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<ProtectedFixedArray>,
@@ -22912,6 +23538,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         TorqueStructSlice_ProtectedPointer_Smi_OR_TrustedObject_MutableReference_ProtectedPointer_Smi_OR_TrustedObject_0 { object: TNode_Union_HeapObject_TaggedIndex::UncheckedCast(nodes[0]), offset: TNode::<IntPtrT>::UncheckedCast(nodes[1]), length: TNode::<IntPtrT>::UncheckedCast(nodes[2]), unsafeMarker: TorqueStructUnsafe_0 { _empty: 0 } }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=19&c=3
     pub unsafe fn LoadProtectedFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<ProtectedFixedArray>,
@@ -22924,6 +23551,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=19&c=3
     pub unsafe fn StoreProtectedFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<ProtectedFixedArray>,
@@ -22938,6 +23566,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=29&c=3
     pub unsafe fn FieldSliceWeakHomomorphicFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<WeakHomomorphicFixedArray>,
@@ -22956,6 +23585,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=29&c=3
     pub unsafe fn LoadWeakHomomorphicFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<WeakHomomorphicFixedArray>,
@@ -22970,6 +23600,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=29&c=3
     pub unsafe fn StoreWeakHomomorphicFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<WeakHomomorphicFixedArray>,
@@ -22984,6 +23615,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=34&c=3
     pub unsafe fn FieldSliceTrustedWeakFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<TrustedWeakFixedArray>,
@@ -23002,6 +23634,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=34&c=3
     pub unsafe fn LoadTrustedWeakFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<TrustedWeakFixedArray>,
@@ -23016,6 +23649,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=34&c=3
     pub unsafe fn StoreTrustedWeakFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<TrustedWeakFixedArray>,
@@ -23030,6 +23664,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
     pub unsafe fn FieldSliceProtectedWeakFixedArrayObjects(this: *mut Self, p_0: TNode<ProtectedWeakFixedArray>) -> TorqueStructSlice_ProtectedPointer_Smi_OR_TrustedObject_OR_Weak_TrustedObject_MutableReference_ProtectedPointer_Smi_OR_TrustedObject_OR_Weak_TrustedObject_0{
         let mut nodes = rt::room!([*mut Node; 3]);
         crate::torque_generated::FieldSliceProtectedWeakFixedArrayObjects_0_to(
@@ -23040,6 +23675,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         TorqueStructSlice_ProtectedPointer_Smi_OR_TrustedObject_OR_Weak_TrustedObject_MutableReference_ProtectedPointer_Smi_OR_TrustedObject_OR_Weak_TrustedObject_0 { object: TNode_Union_HeapObject_TaggedIndex::UncheckedCast(nodes[0]), offset: TNode::<IntPtrT>::UncheckedCast(nodes[1]), length: TNode::<IntPtrT>::UncheckedCast(nodes[2]), unsafeMarker: TorqueStructUnsafe_0 { _empty: 0 } }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
     pub unsafe fn LoadProtectedWeakFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<ProtectedWeakFixedArray>,
@@ -23052,6 +23688,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
     pub unsafe fn StoreProtectedWeakFixedArrayObjects(
         this: *mut Self,
         p_0: TNode<ProtectedWeakFixedArray>,
@@ -23066,6 +23703,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=44&c=9
     pub unsafe fn LoadArrayListCapacity(this: *mut Self, p_0: TNode<ArrayList>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadArrayListCapacity_0(
             (*this).state_,
@@ -23073,6 +23711,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=45&c=3
     pub unsafe fn LoadArrayListLength(this: *mut Self, p_0: TNode<ArrayList>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadArrayListLength_0(
             (*this).state_,
@@ -23080,10 +23719,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=45&c=3
     pub unsafe fn StoreArrayListLength(this: *mut Self, p_0: TNode<ArrayList>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreArrayListLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=46&c=3
     pub unsafe fn FieldSliceArrayListObjects(
         this: *mut Self,
         p_0: TNode<ArrayList>,
@@ -23102,6 +23743,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=46&c=3
     pub unsafe fn LoadArrayListObjects(this: *mut Self, p_0: TNode<ArrayList>, p_1: TNode<IntPtrT>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadArrayListObjects_0(
             (*this).state_,
@@ -23110,6 +23752,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=46&c=3
     pub unsafe fn StoreArrayListObjects(
         this: *mut Self,
         p_0: TNode<ArrayList>,
@@ -23124,6 +23767,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=17&c=3
     pub unsafe fn FieldSliceTrustedByteArrayValues(
         this: *mut Self,
         p_0: TNode<TrustedByteArray>,
@@ -23142,6 +23786,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=17&c=3
     pub unsafe fn LoadTrustedByteArrayValues(
         this: *mut Self,
         p_0: TNode<TrustedByteArray>,
@@ -23154,6 +23799,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=17&c=3
     pub unsafe fn StoreTrustedByteArrayValues(
         this: *mut Self,
         p_0: TNode<TrustedByteArray>,
@@ -23168,6 +23814,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/foreign.tq?l=13&c=3
     pub unsafe fn LoadTrustedForeignForeignAddress(this: *mut Self, p_0: TNode<TrustedForeign>) -> TNode<RawPtrT> {
         TNode::<RawPtrT>::UncheckedCast(crate::torque_generated::LoadTrustedForeignForeignAddress_0(
             (*this).state_,
@@ -23175,6 +23822,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/foreign.tq?l=13&c=3
     pub unsafe fn StoreTrustedForeignForeignAddress(this: *mut Self, p_0: TNode<TrustedForeign>, p_1: TNode<RawPtrT>) {
         crate::torque_generated::StoreTrustedForeignForeignAddress_0(
             (*this).state_,
@@ -23183,6 +23831,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/heap-number.tq?l=21&c=3
     pub unsafe fn LoadUninitializedHeapNumberValue(
         this: *mut Self,
         p_0: TNode<UninitializedHeapNumber>,
@@ -23193,6 +23842,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/heap-number.tq?l=21&c=3
     pub unsafe fn StoreUninitializedHeapNumberValue(
         this: *mut Self,
         p_0: TNode<UninitializedHeapNumber>,
@@ -23205,6 +23855,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=20&c=3
     pub unsafe fn LoadJSArrayBufferViewsOrDetachKey(
         this: *mut Self,
         p_0: TNode<JSArrayBuffer>,
@@ -23214,6 +23865,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=20&c=3
     pub unsafe fn StoreJSArrayBufferViewsOrDetachKey(
         this: *mut Self,
         p_0: TNode<JSArrayBuffer>,
@@ -23226,6 +23878,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=22&c=3
     pub unsafe fn LoadJSArrayBufferRawByteLength(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<UintPtrT> {
         TNode::<UintPtrT>::UncheckedCast(crate::torque_generated::LoadJSArrayBufferRawByteLength_0(
             (*this).state_,
@@ -23233,6 +23886,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=22&c=3
     pub unsafe fn StoreJSArrayBufferRawByteLength(this: *mut Self, p_0: TNode<JSArrayBuffer>, p_1: TNode<UintPtrT>) {
         crate::torque_generated::StoreJSArrayBufferRawByteLength_0(
             (*this).state_,
@@ -23241,6 +23895,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=24&c=3
     pub unsafe fn LoadJSArrayBufferRawMaxByteLength(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<UintPtrT> {
         TNode::<UintPtrT>::UncheckedCast(crate::torque_generated::LoadJSArrayBufferRawMaxByteLength_0(
             (*this).state_,
@@ -23248,6 +23903,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=24&c=3
     pub unsafe fn StoreJSArrayBufferRawMaxByteLength(this: *mut Self, p_0: TNode<JSArrayBuffer>, p_1: TNode<UintPtrT>) {
         crate::torque_generated::StoreJSArrayBufferRawMaxByteLength_0(
             (*this).state_,
@@ -23256,6 +23912,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=26&c=3
     pub unsafe fn LoadJSArrayBufferBackingStore(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<RawPtrT> {
         TNode::<RawPtrT>::UncheckedCast(crate::torque_generated::LoadJSArrayBufferBackingStore_0(
             (*this).state_,
@@ -23263,10 +23920,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=26&c=3
     pub unsafe fn StoreJSArrayBufferBackingStore(this: *mut Self, p_0: TNode<JSArrayBuffer>, p_1: TNode<RawPtrT>) {
         crate::torque_generated::StoreJSArrayBufferBackingStore_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=27&c=3
     pub unsafe fn LoadJSArrayBufferExtension(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadJSArrayBufferExtension_0(
             (*this).state_,
@@ -23274,6 +23933,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=27&c=3
     pub unsafe fn StoreJSArrayBufferExtension(
         this: *mut Self,
         p_0: TNode<JSArrayBuffer>,
@@ -23282,6 +23942,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSArrayBufferExtension_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=28&c=3
     pub unsafe fn LoadJSArrayBufferBitField(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadJSArrayBufferBitField_0(
             (*this).state_,
@@ -23289,10 +23950,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=28&c=3
     pub unsafe fn StoreJSArrayBufferBitField(this: *mut Self, p_0: TNode<JSArrayBuffer>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreJSArrayBufferBitField_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=147&c=3
     pub unsafe fn LoadJSDataViewOrRabGsabDataViewDataPointer(
         this: *mut Self,
         p_0: TNode<JSDataViewOrRabGsabDataView>,
@@ -23303,6 +23966,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=147&c=3
     pub unsafe fn StoreJSDataViewOrRabGsabDataViewDataPointer(
         this: *mut Self,
         p_0: TNode<JSDataViewOrRabGsabDataView>,
@@ -23315,6 +23979,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=74&c=3
     pub unsafe fn LoadJSFunctionWithPrototypePrototypeOrInitialMap(
         this: *mut Self,
         p_0: TNode<JSFunctionWithPrototype>,
@@ -23327,6 +23992,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=74&c=3
     pub unsafe fn StoreJSFunctionWithPrototypePrototypeOrInitialMap(
         this: *mut Self,
         p_0: TNode<JSFunctionWithPrototype>,
@@ -23339,6 +24005,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=9&c=3
     pub unsafe fn LoadJSArrayIteratorIteratedObject(this: *mut Self, p_0: TNode<JSArrayIterator>) -> TNode<JSReceiver> {
         TNode::<JSReceiver>::UncheckedCast(crate::torque_generated::LoadJSArrayIteratorIteratedObject_0(
             (*this).state_,
@@ -23346,6 +24013,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=9&c=3
     pub unsafe fn StoreJSArrayIteratorIteratedObject(
         this: *mut Self,
         p_0: TNode<JSArrayIterator>,
@@ -23358,6 +24026,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=34&c=3
     pub unsafe fn LoadJSArrayIteratorNextIndex(this: *mut Self, p_0: TNode<JSArrayIterator>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::LoadJSArrayIteratorNextIndex_0(
             (*this).state_,
@@ -23365,10 +24034,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=34&c=3
     pub unsafe fn StoreJSArrayIteratorNextIndex(this: *mut Self, p_0: TNode<JSArrayIterator>, p_1: TNode_Number) {
         crate::torque_generated::StoreJSArrayIteratorNextIndex_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=36&c=3
     pub unsafe fn LoadJSArrayIteratorKind(this: *mut Self, p_0: TNode<JSArrayIterator>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSArrayIteratorKind_0(
             (*this).state_,
@@ -23376,18 +24047,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=36&c=3
     pub unsafe fn StoreJSArrayIteratorKind(this: *mut Self, p_0: TNode<JSArrayIterator>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSArrayIteratorKind_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=67&c=3
     pub unsafe fn LoadJSArrayLength(this: *mut Self, p_0: TNode<JSArray>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::LoadJSArrayLength_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=67&c=3
     pub unsafe fn StoreJSArrayLength(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode_Number) {
         crate::torque_generated::StoreJSArrayLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=74&c=3
     pub unsafe fn LoadTemplateLiteralObjectRaw(this: *mut Self, p_0: TNode<TemplateLiteralObject>) -> TNode<JSArray> {
         TNode::<JSArray>::UncheckedCast(crate::torque_generated::LoadTemplateLiteralObjectRaw_0(
             (*this).state_,
@@ -23395,6 +24070,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=74&c=3
     pub unsafe fn StoreTemplateLiteralObjectRaw(
         this: *mut Self,
         p_0: TNode<TemplateLiteralObject>,
@@ -23403,6 +24079,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreTemplateLiteralObjectRaw_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=75&c=3
     pub unsafe fn LoadTemplateLiteralObjectFunctionLiteralId(
         this: *mut Self,
         p_0: TNode<TemplateLiteralObject>,
@@ -23413,6 +24090,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=75&c=3
     pub unsafe fn StoreTemplateLiteralObjectFunctionLiteralId(
         this: *mut Self,
         p_0: TNode<TemplateLiteralObject>,
@@ -23425,6 +24103,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=76&c=3
     pub unsafe fn LoadTemplateLiteralObjectSlotId(this: *mut Self, p_0: TNode<TemplateLiteralObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadTemplateLiteralObjectSlotId_0(
             (*this).state_,
@@ -23432,6 +24111,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=76&c=3
     pub unsafe fn StoreTemplateLiteralObjectSlotId(
         this: *mut Self,
         p_0: TNode<TemplateLiteralObject>,
@@ -23444,6 +24124,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collection-iterator.tq?l=9&c=3
     pub unsafe fn LoadJSCollectionIteratorTable(this: *mut Self, p_0: TNode<JSCollectionIterator>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadJSCollectionIteratorTable_0(
             (*this).state_,
@@ -23451,6 +24132,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collection-iterator.tq?l=9&c=3
     pub unsafe fn StoreJSCollectionIteratorTable(
         this: *mut Self,
         p_0: TNode<JSCollectionIterator>,
@@ -23459,6 +24141,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSCollectionIteratorTable_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collection-iterator.tq?l=11&c=3
     pub unsafe fn LoadJSCollectionIteratorIndex(this: *mut Self, p_0: TNode<JSCollectionIterator>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadJSCollectionIteratorIndex_0(
             (*this).state_,
@@ -23466,6 +24149,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collection-iterator.tq?l=11&c=3
     pub unsafe fn StoreJSCollectionIteratorIndex(
         this: *mut Self,
         p_0: TNode<JSCollectionIterator>,
@@ -23474,6 +24158,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSCollectionIteratorIndex_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collection.tq?l=22&c=3
     pub unsafe fn LoadJSWeakCollectionTable(this: *mut Self, p_0: TNode<JSWeakCollection>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadJSWeakCollectionTable_0(
             (*this).state_,
@@ -23481,10 +24166,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collection.tq?l=22&c=3
     pub unsafe fn StoreJSWeakCollectionTable(this: *mut Self, p_0: TNode<JSWeakCollection>, p_1: TNode<Object>) {
         crate::torque_generated::StoreJSWeakCollectionTable_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-disposable-stack.tq?l=32&c=3
     pub unsafe fn LoadJSDisposableStackBaseStack(
         this: *mut Self,
         p_0: TNode<JSDisposableStackBase>,
@@ -23495,6 +24182,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-disposable-stack.tq?l=32&c=3
     pub unsafe fn StoreJSDisposableStackBaseStack(
         this: *mut Self,
         p_0: TNode<JSDisposableStackBase>,
@@ -23507,6 +24195,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-disposable-stack.tq?l=33&c=3
     pub unsafe fn LoadJSDisposableStackBaseStatus(this: *mut Self, p_0: TNode<JSDisposableStackBase>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSDisposableStackBaseStatus_0(
             (*this).state_,
@@ -23514,6 +24203,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-disposable-stack.tq?l=33&c=3
     pub unsafe fn StoreJSDisposableStackBaseStatus(
         this: *mut Self,
         p_0: TNode<JSDisposableStackBase>,
@@ -23526,6 +24216,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-disposable-stack.tq?l=34&c=3
     pub unsafe fn LoadJSDisposableStackBaseError(this: *mut Self, p_0: TNode<JSDisposableStackBase>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadJSDisposableStackBaseError_0(
             (*this).state_,
@@ -23533,6 +24224,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-disposable-stack.tq?l=34&c=3
     pub unsafe fn StoreJSDisposableStackBaseError(
         this: *mut Self,
         p_0: TNode<JSDisposableStackBase>,
@@ -23545,6 +24237,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-disposable-stack.tq?l=35&c=3
     pub unsafe fn LoadJSDisposableStackBaseErrorMessage(
         this: *mut Self,
         p_0: TNode<JSDisposableStackBase>,
@@ -23555,6 +24248,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-disposable-stack.tq?l=35&c=3
     pub unsafe fn StoreJSDisposableStackBaseErrorMessage(
         this: *mut Self,
         p_0: TNode<JSDisposableStackBase>,
@@ -23567,6 +24261,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=19&c=3
     pub unsafe fn LoadJSGeneratorObjectFunction(this: *mut Self, p_0: TNode<JSGeneratorObject>) -> TNode<JSFunction> {
         TNode::<JSFunction>::UncheckedCast(crate::torque_generated::LoadJSGeneratorObjectFunction_0(
             (*this).state_,
@@ -23574,6 +24269,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=19&c=3
     pub unsafe fn StoreJSGeneratorObjectFunction(
         this: *mut Self,
         p_0: TNode<JSGeneratorObject>,
@@ -23582,6 +24278,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSGeneratorObjectFunction_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=20&c=3
     pub unsafe fn LoadJSGeneratorObjectContext(this: *mut Self, p_0: TNode<JSGeneratorObject>) -> TNode<Context> {
         TNode::<Context>::UncheckedCast(crate::torque_generated::LoadJSGeneratorObjectContext_0(
             (*this).state_,
@@ -23589,10 +24286,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=20&c=3
     pub unsafe fn StoreJSGeneratorObjectContext(this: *mut Self, p_0: TNode<JSGeneratorObject>, p_1: TNode<Context>) {
         crate::torque_generated::StoreJSGeneratorObjectContext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=21&c=3
     pub unsafe fn LoadJSGeneratorObjectReceiver(this: *mut Self, p_0: TNode<JSGeneratorObject>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSGeneratorObjectReceiver_0(
             (*this).state_,
@@ -23600,10 +24299,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=21&c=3
     pub unsafe fn StoreJSGeneratorObjectReceiver(this: *mut Self, p_0: TNode<JSGeneratorObject>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSGeneratorObjectReceiver_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=27&c=3
     pub unsafe fn LoadJSGeneratorObjectInputOrDebugPos(
         this: *mut Self,
         p_0: TNode<JSGeneratorObject>,
@@ -23614,6 +24315,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=27&c=3
     pub unsafe fn StoreJSGeneratorObjectInputOrDebugPos(
         this: *mut Self,
         p_0: TNode<JSGeneratorObject>,
@@ -23626,6 +24328,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=30&c=3
     pub unsafe fn LoadJSGeneratorObjectResumeMode(this: *mut Self, p_0: TNode<JSGeneratorObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSGeneratorObjectResumeMode_0(
             (*this).state_,
@@ -23633,6 +24336,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=30&c=3
     pub unsafe fn StoreJSGeneratorObjectResumeMode(this: *mut Self, p_0: TNode<JSGeneratorObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSGeneratorObjectResumeMode_0(
             (*this).state_,
@@ -23641,6 +24345,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=35&c=3
     pub unsafe fn LoadJSGeneratorObjectContinuation(this: *mut Self, p_0: TNode<JSGeneratorObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSGeneratorObjectContinuation_0(
             (*this).state_,
@@ -23648,6 +24353,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=35&c=3
     pub unsafe fn StoreJSGeneratorObjectContinuation(this: *mut Self, p_0: TNode<JSGeneratorObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSGeneratorObjectContinuation_0(
             (*this).state_,
@@ -23656,6 +24362,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=38&c=3
     pub unsafe fn LoadJSGeneratorObjectParametersAndRegisters(
         this: *mut Self,
         p_0: TNode<JSGeneratorObject>,
@@ -23666,6 +24373,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=38&c=3
     pub unsafe fn StoreJSGeneratorObjectParametersAndRegisters(
         this: *mut Self,
         p_0: TNode<JSGeneratorObject>,
@@ -23678,6 +24386,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=43&c=3
     pub unsafe fn LoadJSAsyncFunctionObjectPromise(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
@@ -23688,6 +24397,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=43&c=3
     pub unsafe fn StoreJSAsyncFunctionObjectPromise(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
@@ -23700,6 +24410,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=46&c=3
     pub unsafe fn LoadJSAsyncFunctionObjectAwaitResolveClosure(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
@@ -23709,6 +24420,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=46&c=3
     pub unsafe fn StoreJSAsyncFunctionObjectAwaitResolveClosure(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
@@ -23721,6 +24433,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=47&c=3
     pub unsafe fn LoadJSAsyncFunctionObjectAwaitRejectClosure(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
@@ -23730,6 +24443,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=47&c=3
     pub unsafe fn StoreJSAsyncFunctionObjectAwaitRejectClosure(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
@@ -23742,6 +24456,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=54&c=3
     pub unsafe fn LoadJSAsyncGeneratorObjectQueue(this: *mut Self, p_0: TNode<JSAsyncGeneratorObject>) -> TNode_1747 {
         TNode_1747::UncheckedCast(crate::torque_generated::LoadJSAsyncGeneratorObjectQueue_0(
             (*this).state_,
@@ -23749,6 +24464,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=54&c=3
     pub unsafe fn StoreJSAsyncGeneratorObjectQueue(
         this: *mut Self,
         p_0: TNode<JSAsyncGeneratorObject>,
@@ -23761,6 +24477,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=56&c=3
     pub unsafe fn LoadJSAsyncGeneratorObjectIsAwaiting(
         this: *mut Self,
         p_0: TNode<JSAsyncGeneratorObject>,
@@ -23771,6 +24488,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=56&c=3
     pub unsafe fn StoreJSAsyncGeneratorObjectIsAwaiting(
         this: *mut Self,
         p_0: TNode<JSAsyncGeneratorObject>,
@@ -23783,6 +24501,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=61&c=3
     pub unsafe fn LoadAsyncGeneratorRequestNext(this: *mut Self, p_0: TNode<AsyncGeneratorRequest>) -> TNode_1747 {
         TNode_1747::UncheckedCast(crate::torque_generated::LoadAsyncGeneratorRequestNext_0(
             (*this).state_,
@@ -23790,10 +24509,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=61&c=3
     pub unsafe fn StoreAsyncGeneratorRequestNext(this: *mut Self, p_0: TNode<AsyncGeneratorRequest>, p_1: TNode_1747) {
         crate::torque_generated::StoreAsyncGeneratorRequestNext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=62&c=3
     pub unsafe fn LoadAsyncGeneratorRequestResumeMode(
         this: *mut Self,
         p_0: TNode<AsyncGeneratorRequest>,
@@ -23804,6 +24525,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=62&c=3
     pub unsafe fn StoreAsyncGeneratorRequestResumeMode(
         this: *mut Self,
         p_0: TNode<AsyncGeneratorRequest>,
@@ -23816,6 +24538,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=63&c=3
     pub unsafe fn LoadAsyncGeneratorRequestValue(this: *mut Self, p_0: TNode<AsyncGeneratorRequest>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadAsyncGeneratorRequestValue_0(
             (*this).state_,
@@ -23823,6 +24546,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=63&c=3
     pub unsafe fn StoreAsyncGeneratorRequestValue(
         this: *mut Self,
         p_0: TNode<AsyncGeneratorRequest>,
@@ -23835,6 +24559,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=64&c=3
     pub unsafe fn LoadAsyncGeneratorRequestPromise(
         this: *mut Self,
         p_0: TNode<AsyncGeneratorRequest>,
@@ -23845,6 +24570,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=64&c=3
     pub unsafe fn StoreAsyncGeneratorRequestPromise(
         this: *mut Self,
         p_0: TNode<AsyncGeneratorRequest>,
@@ -23857,6 +24583,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=122&c=3
     pub unsafe fn LoadExtendedMapBitFieldEx(this: *mut Self, p_0: TNode<ExtendedMap>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadExtendedMapBitFieldEx_0(
             (*this).state_,
@@ -23864,10 +24591,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/map.tq?l=122&c=3
     pub unsafe fn StoreExtendedMapBitFieldEx(this: *mut Self, p_0: TNode<ExtendedMap>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreExtendedMapBitFieldEx_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=11&c=3
     pub unsafe fn LoadJSInterceptorMapFlags(this: *mut Self, p_0: TNode<JSInterceptorMap>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadJSInterceptorMapFlags_0(
             (*this).state_,
@@ -23875,10 +24604,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=11&c=3
     pub unsafe fn StoreJSInterceptorMapFlags(this: *mut Self, p_0: TNode<JSInterceptorMap>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreJSInterceptorMapFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=12&c=31
     pub unsafe fn FieldSliceJSInterceptorMapExtendedPadding(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23897,6 +24628,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=12&c=31
     pub unsafe fn LoadJSInterceptorMapExtendedPadding(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23909,6 +24641,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=12&c=31
     pub unsafe fn StoreJSInterceptorMapExtendedPadding(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23923,6 +24656,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=14&c=3
     pub unsafe fn LoadJSInterceptorMapNamedInterceptor(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23933,6 +24667,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=14&c=3
     pub unsafe fn StoreJSInterceptorMapNamedInterceptor(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23945,6 +24680,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=15&c=3
     pub unsafe fn LoadJSInterceptorMapIndexedInterceptor(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23955,6 +24691,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=15&c=3
     pub unsafe fn StoreJSInterceptorMapIndexedInterceptor(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23967,6 +24704,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=21&c=3
     pub unsafe fn LoadJSInterceptorMapFastCaseValidityCell(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23977,6 +24715,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=21&c=3
     pub unsafe fn StoreJSInterceptorMapFastCaseValidityCell(
         this: *mut Self,
         p_0: TNode<JSInterceptorMap>,
@@ -23989,6 +24728,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=17&c=3
     pub unsafe fn LoadJSIteratorHelperState(this: *mut Self, p_0: TNode<JSIteratorHelper>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSIteratorHelperState_0(
             (*this).state_,
@@ -23996,10 +24736,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=17&c=3
     pub unsafe fn StoreJSIteratorHelperState(this: *mut Self, p_0: TNode<JSIteratorHelper>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSIteratorHelperState_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=23&c=3
     pub unsafe fn LoadJSIteratorHelperSimpleUnderlyingIterator(
         this: *mut Self,
         p_0: TNode<JSIteratorHelperSimple>,
@@ -24016,6 +24758,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=23&c=3
     pub unsafe fn StoreJSIteratorHelperSimpleUnderlyingIterator(
         this: *mut Self,
         p_0: TNode<JSIteratorHelperSimple>,
@@ -24029,6 +24772,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=28&c=3
     pub unsafe fn LoadJSIteratorMapHelperMapper(this: *mut Self, p_0: TNode<JSIteratorMapHelper>) -> TNode<JSCallable> {
         TNode::<JSCallable>::UncheckedCast(crate::torque_generated::LoadJSIteratorMapHelperMapper_0(
             (*this).state_,
@@ -24036,6 +24780,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=28&c=3
     pub unsafe fn StoreJSIteratorMapHelperMapper(
         this: *mut Self,
         p_0: TNode<JSIteratorMapHelper>,
@@ -24044,6 +24789,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSIteratorMapHelperMapper_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=29&c=3
     pub unsafe fn LoadJSIteratorMapHelperCounter(this: *mut Self, p_0: TNode<JSIteratorMapHelper>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::LoadJSIteratorMapHelperCounter_0(
             (*this).state_,
@@ -24051,6 +24797,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=29&c=3
     pub unsafe fn StoreJSIteratorMapHelperCounter(this: *mut Self, p_0: TNode<JSIteratorMapHelper>, p_1: TNode_Number) {
         crate::torque_generated::StoreJSIteratorMapHelperCounter_0(
             (*this).state_,
@@ -24059,6 +24806,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=34&c=3
     pub unsafe fn LoadJSIteratorFilterHelperPredicate(
         this: *mut Self,
         p_0: TNode<JSIteratorFilterHelper>,
@@ -24069,6 +24817,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=34&c=3
     pub unsafe fn StoreJSIteratorFilterHelperPredicate(
         this: *mut Self,
         p_0: TNode<JSIteratorFilterHelper>,
@@ -24081,6 +24830,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=35&c=3
     pub unsafe fn LoadJSIteratorFilterHelperCounter(
         this: *mut Self,
         p_0: TNode<JSIteratorFilterHelper>,
@@ -24091,6 +24841,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=35&c=3
     pub unsafe fn StoreJSIteratorFilterHelperCounter(
         this: *mut Self,
         p_0: TNode<JSIteratorFilterHelper>,
@@ -24103,6 +24854,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=40&c=3
     pub unsafe fn LoadJSIteratorTakeHelperRemaining(this: *mut Self, p_0: TNode<JSIteratorTakeHelper>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::LoadJSIteratorTakeHelperRemaining_0(
             (*this).state_,
@@ -24110,6 +24862,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=40&c=3
     pub unsafe fn StoreJSIteratorTakeHelperRemaining(
         this: *mut Self,
         p_0: TNode<JSIteratorTakeHelper>,
@@ -24122,6 +24875,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=45&c=3
     pub unsafe fn LoadJSIteratorDropHelperRemaining(this: *mut Self, p_0: TNode<JSIteratorDropHelper>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::LoadJSIteratorDropHelperRemaining_0(
             (*this).state_,
@@ -24129,6 +24883,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=45&c=3
     pub unsafe fn StoreJSIteratorDropHelperRemaining(
         this: *mut Self,
         p_0: TNode<JSIteratorDropHelper>,
@@ -24141,6 +24896,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=50&c=3
     pub unsafe fn LoadJSIteratorFlatMapHelperMapper(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
@@ -24151,6 +24907,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=50&c=3
     pub unsafe fn StoreJSIteratorFlatMapHelperMapper(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
@@ -24163,6 +24920,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=51&c=3
     pub unsafe fn LoadJSIteratorFlatMapHelperCounter(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
@@ -24173,6 +24931,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=51&c=3
     pub unsafe fn StoreJSIteratorFlatMapHelperCounter(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
@@ -24185,6 +24944,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=52&c=3
     pub unsafe fn LoadJSIteratorFlatMapHelperInnerIterator(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
@@ -24201,6 +24961,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=52&c=3
     pub unsafe fn StoreJSIteratorFlatMapHelperInnerIterator(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
@@ -24214,6 +24975,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=57&c=3
     pub unsafe fn LoadJSIteratorConcatHelperIterables(
         this: *mut Self,
         p_0: TNode<JSIteratorConcatHelper>,
@@ -24224,6 +24986,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=57&c=3
     pub unsafe fn StoreJSIteratorConcatHelperIterables(
         this: *mut Self,
         p_0: TNode<JSIteratorConcatHelper>,
@@ -24236,6 +24999,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=58&c=3
     pub unsafe fn LoadJSIteratorConcatHelperCurrent(this: *mut Self, p_0: TNode<JSIteratorConcatHelper>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSIteratorConcatHelperCurrent_0(
             (*this).state_,
@@ -24243,6 +25007,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=58&c=3
     pub unsafe fn StoreJSIteratorConcatHelperCurrent(
         this: *mut Self,
         p_0: TNode<JSIteratorConcatHelper>,
@@ -24255,6 +25020,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=69&c=3
     pub unsafe fn LoadJSIteratorZipHelperUnderlyingIterators(
         this: *mut Self,
         p_0: TNode<JSIteratorZipHelper>,
@@ -24265,6 +25031,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=69&c=3
     pub unsafe fn StoreJSIteratorZipHelperUnderlyingIterators(
         this: *mut Self,
         p_0: TNode<JSIteratorZipHelper>,
@@ -24277,6 +25044,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=70&c=3
     pub unsafe fn LoadJSIteratorZipHelperMode(this: *mut Self, p_0: TNode<JSIteratorZipHelper>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSIteratorZipHelperMode_0(
             (*this).state_,
@@ -24284,10 +25052,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=70&c=3
     pub unsafe fn StoreJSIteratorZipHelperMode(this: *mut Self, p_0: TNode<JSIteratorZipHelper>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSIteratorZipHelperMode_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=71&c=3
     pub unsafe fn LoadJSIteratorZipHelperActiveCount(this: *mut Self, p_0: TNode<JSIteratorZipHelper>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSIteratorZipHelperActiveCount_0(
             (*this).state_,
@@ -24295,6 +25065,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=71&c=3
     pub unsafe fn StoreJSIteratorZipHelperActiveCount(
         this: *mut Self,
         p_0: TNode<JSIteratorZipHelper>,
@@ -24307,6 +25078,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=72&c=3
     pub unsafe fn LoadJSIteratorZipHelperPadding(
         this: *mut Self,
         p_0: TNode<JSIteratorZipHelper>,
@@ -24317,6 +25089,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=72&c=3
     pub unsafe fn StoreJSIteratorZipHelperPadding(
         this: *mut Self,
         p_0: TNode<JSIteratorZipHelper>,
@@ -24329,6 +25102,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=77&c=3
     pub unsafe fn LoadJSIteratorZipKeyedHelperKeys(
         this: *mut Self,
         p_0: TNode<JSIteratorZipKeyedHelper>,
@@ -24339,6 +25113,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=77&c=3
     pub unsafe fn StoreJSIteratorZipKeyedHelperKeys(
         this: *mut Self,
         p_0: TNode<JSIteratorZipKeyedHelper>,
@@ -24351,6 +25126,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=47&c=3
     pub unsafe fn LoadJSExternalObjectValue(this: *mut Self, p_0: TNode<JSExternalObject>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadJSExternalObjectValue_0(
             (*this).state_,
@@ -24358,6 +25134,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=47&c=3
     pub unsafe fn StoreJSExternalObjectValue(
         this: *mut Self,
         p_0: TNode<JSExternalObject>,
@@ -24366,6 +25143,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSExternalObjectValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=137&c=3
     pub unsafe fn LoadJSGlobalObjectGlobalProxy(this: *mut Self, p_0: TNode<JSGlobalObject>) -> TNode<JSGlobalProxy> {
         TNode::<JSGlobalProxy>::UncheckedCast(crate::torque_generated::LoadJSGlobalObjectGlobalProxy_0(
             (*this).state_,
@@ -24373,6 +25151,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=137&c=3
     pub unsafe fn StoreJSGlobalObjectGlobalProxy(
         this: *mut Self,
         p_0: TNode<JSGlobalObject>,
@@ -24381,6 +25160,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSGlobalObjectGlobalProxy_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=151&c=3
     pub unsafe fn LoadJSGlobalObjectGlobalProxyForApi(
         this: *mut Self,
         p_0: TNode<JSGlobalObject>,
@@ -24391,6 +25171,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=151&c=3
     pub unsafe fn StoreJSGlobalObjectGlobalProxyForApi(
         this: *mut Self,
         p_0: TNode<JSGlobalObject>,
@@ -24403,6 +25184,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=156&c=3
     pub unsafe fn LoadJSPrimitiveWrapperValue(this: *mut Self, p_0: TNode<JSPrimitiveWrapper>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSPrimitiveWrapperValue_0(
             (*this).state_,
@@ -24410,10 +25192,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=156&c=3
     pub unsafe fn StoreJSPrimitiveWrapperValue(this: *mut Self, p_0: TNode<JSPrimitiveWrapper>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSPrimitiveWrapperValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=162&c=3
     pub unsafe fn LoadJSMessageObjectMessageType(this: *mut Self, p_0: TNode<JSMessageObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSMessageObjectMessageType_0(
             (*this).state_,
@@ -24421,6 +25205,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=162&c=3
     pub unsafe fn StoreJSMessageObjectMessageType(this: *mut Self, p_0: TNode<JSMessageObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSMessageObjectMessageType_0(
             (*this).state_,
@@ -24429,6 +25214,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=164&c=3
     pub unsafe fn LoadJSMessageObjectArgument(this: *mut Self, p_0: TNode<JSMessageObject>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadJSMessageObjectArgument_0(
             (*this).state_,
@@ -24436,10 +25222,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=164&c=3
     pub unsafe fn StoreJSMessageObjectArgument(this: *mut Self, p_0: TNode<JSMessageObject>, p_1: TNode<Object>) {
         crate::torque_generated::StoreJSMessageObjectArgument_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=166&c=3
     pub unsafe fn LoadJSMessageObjectScript(this: *mut Self, p_0: TNode<JSMessageObject>) -> TNode<Script> {
         TNode::<Script>::UncheckedCast(crate::torque_generated::LoadJSMessageObjectScript_0(
             (*this).state_,
@@ -24447,10 +25235,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=166&c=3
     pub unsafe fn StoreJSMessageObjectScript(this: *mut Self, p_0: TNode<JSMessageObject>, p_1: TNode<Script>) {
         crate::torque_generated::StoreJSMessageObjectScript_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=168&c=3
     pub unsafe fn LoadJSMessageObjectStackTrace(
         this: *mut Self,
         p_0: TNode<JSMessageObject>,
@@ -24461,6 +25251,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=168&c=3
     pub unsafe fn StoreJSMessageObjectStackTrace(
         this: *mut Self,
         p_0: TNode<JSMessageObject>,
@@ -24469,6 +25260,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSMessageObjectStackTrace_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=169&c=3
     pub unsafe fn LoadJSMessageObjectSharedInfo(
         this: *mut Self,
         p_0: TNode<JSMessageObject>,
@@ -24479,6 +25271,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=169&c=3
     pub unsafe fn StoreJSMessageObjectSharedInfo(
         this: *mut Self,
         p_0: TNode<JSMessageObject>,
@@ -24487,6 +25280,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSMessageObjectSharedInfo_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=173&c=3
     pub unsafe fn LoadJSMessageObjectBytecodeOffset(this: *mut Self, p_0: TNode<JSMessageObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSMessageObjectBytecodeOffset_0(
             (*this).state_,
@@ -24494,6 +25288,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=173&c=3
     pub unsafe fn StoreJSMessageObjectBytecodeOffset(this: *mut Self, p_0: TNode<JSMessageObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSMessageObjectBytecodeOffset_0(
             (*this).state_,
@@ -24502,6 +25297,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=174&c=3
     pub unsafe fn LoadJSMessageObjectStartPosition(this: *mut Self, p_0: TNode<JSMessageObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSMessageObjectStartPosition_0(
             (*this).state_,
@@ -24509,6 +25305,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=174&c=3
     pub unsafe fn StoreJSMessageObjectStartPosition(this: *mut Self, p_0: TNode<JSMessageObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSMessageObjectStartPosition_0(
             (*this).state_,
@@ -24517,6 +25314,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=175&c=3
     pub unsafe fn LoadJSMessageObjectEndPosition(this: *mut Self, p_0: TNode<JSMessageObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSMessageObjectEndPosition_0(
             (*this).state_,
@@ -24524,6 +25322,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=175&c=3
     pub unsafe fn StoreJSMessageObjectEndPosition(this: *mut Self, p_0: TNode<JSMessageObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSMessageObjectEndPosition_0(
             (*this).state_,
@@ -24532,6 +25331,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=176&c=3
     pub unsafe fn LoadJSMessageObjectErrorLevel(this: *mut Self, p_0: TNode<JSMessageObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSMessageObjectErrorLevel_0(
             (*this).state_,
@@ -24539,18 +25339,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=176&c=3
     pub unsafe fn StoreJSMessageObjectErrorLevel(this: *mut Self, p_0: TNode<JSMessageObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSMessageObjectErrorLevel_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=184&c=3
     pub unsafe fn LoadJSDateValue(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Float64T> {
         TNode::<Float64T>::UncheckedCast(crate::torque_generated::LoadJSDateValue_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=184&c=3
     pub unsafe fn StoreJSDateValue(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Float64T>) {
         crate::torque_generated::StoreJSDateValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=187&c=3
     pub unsafe fn LoadJSDateYear(this: *mut Self, p_0: TNode<JSDate>) -> TNode_Union_HeapNumber_Smi {
         TNode_Union_HeapNumber_Smi::UncheckedCast(crate::torque_generated::LoadJSDateYear_0(
             (*this).state_,
@@ -24558,10 +25362,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=187&c=3
     pub unsafe fn StoreJSDateYear(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode_Union_HeapNumber_Smi) {
         crate::torque_generated::StoreJSDateYear_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=188&c=3
     pub unsafe fn LoadJSDateMonth(this: *mut Self, p_0: TNode<JSDate>) -> TNode_Union_HeapNumber_Smi {
         TNode_Union_HeapNumber_Smi::UncheckedCast(crate::torque_generated::LoadJSDateMonth_0(
             (*this).state_,
@@ -24569,10 +25375,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=188&c=3
     pub unsafe fn StoreJSDateMonth(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode_Union_HeapNumber_Smi) {
         crate::torque_generated::StoreJSDateMonth_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=189&c=3
     pub unsafe fn LoadJSDateDay(this: *mut Self, p_0: TNode<JSDate>) -> TNode_Union_HeapNumber_Smi {
         TNode_Union_HeapNumber_Smi::UncheckedCast(crate::torque_generated::LoadJSDateDay_0(
             (*this).state_,
@@ -24580,10 +25388,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=189&c=3
     pub unsafe fn StoreJSDateDay(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode_Union_HeapNumber_Smi) {
         crate::torque_generated::StoreJSDateDay_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=190&c=3
     pub unsafe fn LoadJSDateWeekday(this: *mut Self, p_0: TNode<JSDate>) -> TNode_Union_HeapNumber_Smi {
         TNode_Union_HeapNumber_Smi::UncheckedCast(crate::torque_generated::LoadJSDateWeekday_0(
             (*this).state_,
@@ -24591,10 +25401,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=190&c=3
     pub unsafe fn StoreJSDateWeekday(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode_Union_HeapNumber_Smi) {
         crate::torque_generated::StoreJSDateWeekday_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=191&c=3
     pub unsafe fn LoadJSDateHour(this: *mut Self, p_0: TNode<JSDate>) -> TNode_Union_HeapNumber_Smi {
         TNode_Union_HeapNumber_Smi::UncheckedCast(crate::torque_generated::LoadJSDateHour_0(
             (*this).state_,
@@ -24602,10 +25414,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=191&c=3
     pub unsafe fn StoreJSDateHour(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode_Union_HeapNumber_Smi) {
         crate::torque_generated::StoreJSDateHour_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=192&c=3
     pub unsafe fn LoadJSDateMin(this: *mut Self, p_0: TNode<JSDate>) -> TNode_Union_HeapNumber_Smi {
         TNode_Union_HeapNumber_Smi::UncheckedCast(crate::torque_generated::LoadJSDateMin_0(
             (*this).state_,
@@ -24613,10 +25427,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=192&c=3
     pub unsafe fn StoreJSDateMin(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode_Union_HeapNumber_Smi) {
         crate::torque_generated::StoreJSDateMin_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=193&c=3
     pub unsafe fn LoadJSDateSec(this: *mut Self, p_0: TNode<JSDate>) -> TNode_Union_HeapNumber_Smi {
         TNode_Union_HeapNumber_Smi::UncheckedCast(crate::torque_generated::LoadJSDateSec_0(
             (*this).state_,
@@ -24624,10 +25440,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=193&c=3
     pub unsafe fn StoreJSDateSec(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode_Union_HeapNumber_Smi) {
         crate::torque_generated::StoreJSDateSec_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=197&c=3
     pub unsafe fn LoadJSDateCacheStamp(this: *mut Self, p_0: TNode<JSDate>) -> TNode_Union_HeapNumber_Smi {
         TNode_Union_HeapNumber_Smi::UncheckedCast(crate::torque_generated::LoadJSDateCacheStamp_0(
             (*this).state_,
@@ -24635,10 +25453,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=197&c=3
     pub unsafe fn StoreJSDateCacheStamp(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode_Union_HeapNumber_Smi) {
         crate::torque_generated::StoreJSDateCacheStamp_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=202&c=3
     pub unsafe fn LoadJSAsyncFromSyncIteratorSyncIterator(
         this: *mut Self,
         p_0: TNode<JSAsyncFromSyncIterator>,
@@ -24649,6 +25469,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=202&c=3
     pub unsafe fn StoreJSAsyncFromSyncIteratorSyncIterator(
         this: *mut Self,
         p_0: TNode<JSAsyncFromSyncIterator>,
@@ -24661,6 +25482,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=205&c=3
     pub unsafe fn LoadJSAsyncFromSyncIteratorNext(
         this: *mut Self,
         p_0: TNode<JSAsyncFromSyncIterator>,
@@ -24671,6 +25493,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=205&c=3
     pub unsafe fn StoreJSAsyncFromSyncIteratorNext(
         this: *mut Self,
         p_0: TNode<JSAsyncFromSyncIterator>,
@@ -24683,6 +25506,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=211&c=3
     pub unsafe fn LoadJSStringIteratorString(this: *mut Self, p_0: TNode<JSStringIterator>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSStringIteratorString_0(
             (*this).state_,
@@ -24690,10 +25514,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=211&c=3
     pub unsafe fn StoreJSStringIteratorString(this: *mut Self, p_0: TNode<JSStringIterator>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSStringIteratorString_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=213&c=3
     pub unsafe fn LoadJSStringIteratorIndex(this: *mut Self, p_0: TNode<JSStringIterator>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSStringIteratorIndex_0(
             (*this).state_,
@@ -24701,10 +25527,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=213&c=3
     pub unsafe fn StoreJSStringIteratorIndex(this: *mut Self, p_0: TNode<JSStringIterator>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSStringIteratorIndex_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=221&c=3
     pub unsafe fn LoadJSValidIteratorWrapperUnderlying(
         this: *mut Self,
         p_0: TNode<JSValidIteratorWrapper>,
@@ -24721,6 +25549,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=221&c=3
     pub unsafe fn StoreJSValidIteratorWrapperUnderlying(
         this: *mut Self,
         p_0: TNode<JSValidIteratorWrapper>,
@@ -24734,6 +25563,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=14&c=3
     pub unsafe fn LoadJSProxyRevocableResultProxy(this: *mut Self, p_0: TNode<JSObject>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSProxyRevocableResultProxy_0(
             (*this).state_,
@@ -24741,6 +25571,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=14&c=3
     pub unsafe fn StoreJSProxyRevocableResultProxy(this: *mut Self, p_0: TNode<JSObject>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSProxyRevocableResultProxy_0(
             (*this).state_,
@@ -24749,6 +25580,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=15&c=3
     pub unsafe fn LoadJSProxyRevocableResultRevoke(this: *mut Self, p_0: TNode<JSObject>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSProxyRevocableResultRevoke_0(
             (*this).state_,
@@ -24756,6 +25588,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=15&c=3
     pub unsafe fn StoreJSProxyRevocableResultRevoke(this: *mut Self, p_0: TNode<JSObject>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSProxyRevocableResultRevoke_0(
             (*this).state_,
@@ -24764,6 +25597,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp-string-iterator.tq?l=15&c=3
     pub unsafe fn LoadJSRegExpStringIteratorIteratingRegExp(
         this: *mut Self,
         p_0: TNode<JSRegExpStringIterator>,
@@ -24774,6 +25608,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp-string-iterator.tq?l=15&c=3
     pub unsafe fn StoreJSRegExpStringIteratorIteratingRegExp(
         this: *mut Self,
         p_0: TNode<JSRegExpStringIterator>,
@@ -24786,6 +25621,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp-string-iterator.tq?l=17&c=3
     pub unsafe fn LoadJSRegExpStringIteratorIteratedString(
         this: *mut Self,
         p_0: TNode<JSRegExpStringIterator>,
@@ -24796,6 +25632,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp-string-iterator.tq?l=17&c=3
     pub unsafe fn StoreJSRegExpStringIteratorIteratedString(
         this: *mut Self,
         p_0: TNode<JSRegExpStringIterator>,
@@ -24808,6 +25645,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp-string-iterator.tq?l=18&c=3
     pub unsafe fn LoadJSRegExpStringIteratorFlags(this: *mut Self, p_0: TNode<JSRegExpStringIterator>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSRegExpStringIteratorFlags_0(
             (*this).state_,
@@ -24815,6 +25653,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp-string-iterator.tq?l=18&c=3
     pub unsafe fn StoreJSRegExpStringIteratorFlags(
         this: *mut Self,
         p_0: TNode<JSRegExpStringIterator>,
@@ -24827,14 +25666,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=20&c=3
     pub unsafe fn LoadRegExpDataTypeTag(this: *mut Self, p_0: TNode<RegExpData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadRegExpDataTypeTag_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=20&c=3
     pub unsafe fn StoreRegExpDataTypeTag(this: *mut Self, p_0: TNode<RegExpData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreRegExpDataTypeTag_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=21&c=3
     pub unsafe fn LoadRegExpDataOriginalSource(this: *mut Self, p_0: TNode<RegExpData>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadRegExpDataOriginalSource_0(
             (*this).state_,
@@ -24842,10 +25684,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=21&c=3
     pub unsafe fn StoreRegExpDataOriginalSource(this: *mut Self, p_0: TNode<RegExpData>, p_1: TNode<String_>) {
         crate::torque_generated::StoreRegExpDataOriginalSource_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=22&c=3
     pub unsafe fn LoadRegExpDataEscapedSource(this: *mut Self, p_0: TNode<RegExpData>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadRegExpDataEscapedSource_0(
             (*this).state_,
@@ -24853,18 +25697,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=22&c=3
     pub unsafe fn StoreRegExpDataEscapedSource(this: *mut Self, p_0: TNode<RegExpData>, p_1: TNode<String_>) {
         crate::torque_generated::StoreRegExpDataEscapedSource_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=23&c=3
     pub unsafe fn LoadRegExpDataFlags(this: *mut Self, p_0: TNode<RegExpData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadRegExpDataFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=23&c=3
     pub unsafe fn StoreRegExpDataFlags(this: *mut Self, p_0: TNode<RegExpData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreRegExpDataFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=24&c=3
     pub unsafe fn LoadRegExpDataWrapper(this: *mut Self, p_0: TNode<RegExpData>) -> TNode<RegExpDataWrapper> {
         TNode::<RegExpDataWrapper>::UncheckedCast(crate::torque_generated::LoadRegExpDataWrapper_0(
             (*this).state_,
@@ -24872,10 +25720,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=24&c=3
     pub unsafe fn StoreRegExpDataWrapper(this: *mut Self, p_0: TNode<RegExpData>, p_1: TNode<RegExpDataWrapper>) {
         crate::torque_generated::StoreRegExpDataWrapper_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=25&c=3
     pub unsafe fn LoadRegExpDataQuickCheckMask(this: *mut Self, p_0: TNode<RegExpData>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadRegExpDataQuickCheckMask_0(
             (*this).state_,
@@ -24883,10 +25733,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=25&c=3
     pub unsafe fn StoreRegExpDataQuickCheckMask(this: *mut Self, p_0: TNode<RegExpData>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreRegExpDataQuickCheckMask_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=26&c=3
     pub unsafe fn LoadRegExpDataQuickCheckValue(this: *mut Self, p_0: TNode<RegExpData>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadRegExpDataQuickCheckValue_0(
             (*this).state_,
@@ -24894,10 +25746,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=26&c=3
     pub unsafe fn StoreRegExpDataQuickCheckValue(this: *mut Self, p_0: TNode<RegExpData>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreRegExpDataQuickCheckValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
     pub unsafe fn FieldSliceRegExpDataQuickCheckRejectBitset(
         this: *mut Self,
         p_0: TNode<RegExpData>,
@@ -24916,6 +25770,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
     pub unsafe fn LoadRegExpDataQuickCheckRejectBitset(
         this: *mut Self,
         p_0: TNode<RegExpData>,
@@ -24928,6 +25783,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
     pub unsafe fn StoreRegExpDataQuickCheckRejectBitset(
         this: *mut Self,
         p_0: TNode<RegExpData>,
@@ -24942,6 +25798,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=29&c=3
     pub unsafe fn LoadRegExpDataInternalFlags(this: *mut Self, p_0: TNode<RegExpData>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadRegExpDataInternalFlags_0(
             (*this).state_,
@@ -24949,10 +25806,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=29&c=3
     pub unsafe fn StoreRegExpDataInternalFlags(this: *mut Self, p_0: TNode<RegExpData>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreRegExpDataInternalFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=35&c=3
     pub unsafe fn LoadAtomRegExpDataPattern(this: *mut Self, p_0: TNode<AtomRegExpData>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadAtomRegExpDataPattern_0(
             (*this).state_,
@@ -24960,10 +25819,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=35&c=3
     pub unsafe fn StoreAtomRegExpDataPattern(this: *mut Self, p_0: TNode<AtomRegExpData>, p_1: TNode<String_>) {
         crate::torque_generated::StoreAtomRegExpDataPattern_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=48&c=3
     pub unsafe fn LoadIrRegExpDataLatin1Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<MaybeObject> {
         TNode::<MaybeObject>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataLatin1Bytecode_0(
             (*this).state_,
@@ -24971,6 +25832,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=48&c=3
     pub unsafe fn StoreIrRegExpDataLatin1Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreIrRegExpDataLatin1Bytecode_0(
             (*this).state_,
@@ -24979,6 +25841,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=49&c=3
     pub unsafe fn LoadIrRegExpDataUc16Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<MaybeObject> {
         TNode::<MaybeObject>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataUc16Bytecode_0(
             (*this).state_,
@@ -24986,10 +25849,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=49&c=3
     pub unsafe fn StoreIrRegExpDataUc16Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreIrRegExpDataUc16Bytecode_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=50&c=3
     pub unsafe fn LoadIrRegExpDataCaptureNameMap(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<MaybeObject> {
         TNode::<MaybeObject>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataCaptureNameMap_0(
             (*this).state_,
@@ -24997,6 +25862,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=50&c=3
     pub unsafe fn StoreIrRegExpDataCaptureNameMap(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreIrRegExpDataCaptureNameMap_0(
             (*this).state_,
@@ -25005,6 +25871,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=51&c=3
     pub unsafe fn LoadIrRegExpDataLatin1Code(
         this: *mut Self,
         p_0: TNode<IrRegExpData>,
@@ -25015,6 +25882,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=51&c=3
     pub unsafe fn StoreIrRegExpDataLatin1Code(
         this: *mut Self,
         p_0: TNode<IrRegExpData>,
@@ -25023,6 +25891,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreIrRegExpDataLatin1Code_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=52&c=3
     pub unsafe fn LoadIrRegExpDataUc16Code(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<TrustedPointerHandleT> {
         TNode::<TrustedPointerHandleT>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataUc16Code_0(
             (*this).state_,
@@ -25030,6 +25899,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=52&c=3
     pub unsafe fn StoreIrRegExpDataUc16Code(
         this: *mut Self,
         p_0: TNode<IrRegExpData>,
@@ -25038,6 +25908,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreIrRegExpDataUc16Code_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=53&c=3
     pub unsafe fn LoadIrRegExpDataMaxRegisterCount(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataMaxRegisterCount_0(
             (*this).state_,
@@ -25045,6 +25916,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=53&c=3
     pub unsafe fn StoreIrRegExpDataMaxRegisterCount(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreIrRegExpDataMaxRegisterCount_0(
             (*this).state_,
@@ -25053,6 +25925,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=54&c=3
     pub unsafe fn LoadIrRegExpDataCaptureCount(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataCaptureCount_0(
             (*this).state_,
@@ -25060,10 +25933,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=54&c=3
     pub unsafe fn StoreIrRegExpDataCaptureCount(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreIrRegExpDataCaptureCount_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=55&c=3
     pub unsafe fn LoadIrRegExpDataTicksUntilTierUp(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataTicksUntilTierUp_0(
             (*this).state_,
@@ -25071,6 +25946,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=55&c=3
     pub unsafe fn StoreIrRegExpDataTicksUntilTierUp(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreIrRegExpDataTicksUntilTierUp_0(
             (*this).state_,
@@ -25079,6 +25955,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=56&c=3
     pub unsafe fn LoadIrRegExpDataBacktrackLimit(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataBacktrackLimit_0(
             (*this).state_,
@@ -25086,6 +25963,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=56&c=3
     pub unsafe fn StoreIrRegExpDataBacktrackLimit(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreIrRegExpDataBacktrackLimit_0(
             (*this).state_,
@@ -25094,6 +25972,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=57&c=3
     pub unsafe fn LoadIrRegExpDataBitField(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadIrRegExpDataBitField_0(
             (*this).state_,
@@ -25101,10 +25980,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=57&c=3
     pub unsafe fn StoreIrRegExpDataBitField(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreIrRegExpDataBitField_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=62&c=3
     pub unsafe fn LoadRegExpDataWrapperData(
         this: *mut Self,
         p_0: TNode<RegExpDataWrapper>,
@@ -25115,6 +25996,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=62&c=3
     pub unsafe fn StoreRegExpDataWrapperData(
         this: *mut Self,
         p_0: TNode<RegExpDataWrapper>,
@@ -25123,6 +26005,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreRegExpDataWrapperData_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=67&c=3
     pub unsafe fn LoadJSRegExpData(this: *mut Self, p_0: TNode<JSRegExp>) -> TNode<TrustedPointerHandleT> {
         TNode::<TrustedPointerHandleT>::UncheckedCast(crate::torque_generated::LoadJSRegExpData_0(
             (*this).state_,
@@ -25130,10 +26013,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=67&c=3
     pub unsafe fn StoreJSRegExpData(this: *mut Self, p_0: TNode<JSRegExp>, p_1: TNode<TrustedPointerHandleT>) {
         crate::torque_generated::StoreJSRegExpData_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=68&c=3
     pub unsafe fn LoadJSRegExpFlags(this: *mut Self, p_0: TNode<JSRegExp>) -> TNode_Union_Smi_Undefined {
         TNode_Union_Smi_Undefined::UncheckedCast(crate::torque_generated::LoadJSRegExpFlags_0(
             (*this).state_,
@@ -25141,10 +26026,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=68&c=3
     pub unsafe fn StoreJSRegExpFlags(this: *mut Self, p_0: TNode<JSRegExp>, p_1: TNode_Union_Smi_Undefined) {
         crate::torque_generated::StoreJSRegExpFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=109&c=3
     pub unsafe fn LoadJSRegExpResultIndex(this: *mut Self, p_0: TNode<JSArray>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSRegExpResultIndex_0(
             (*this).state_,
@@ -25152,10 +26039,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=109&c=3
     pub unsafe fn StoreJSRegExpResultIndex(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSRegExpResultIndex_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=110&c=3
     pub unsafe fn LoadJSRegExpResultInput(this: *mut Self, p_0: TNode<JSArray>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSRegExpResultInput_0(
             (*this).state_,
@@ -25163,10 +26052,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=110&c=3
     pub unsafe fn StoreJSRegExpResultInput(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSRegExpResultInput_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=111&c=3
     pub unsafe fn LoadJSRegExpResultGroups(this: *mut Self, p_0: TNode<JSArray>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSRegExpResultGroups_0(
             (*this).state_,
@@ -25174,10 +26065,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=111&c=3
     pub unsafe fn StoreJSRegExpResultGroups(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSRegExpResultGroups_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=114&c=3
     pub unsafe fn LoadJSRegExpResultRegexpInput(this: *mut Self, p_0: TNode<JSArray>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSRegExpResultRegexpInput_0(
             (*this).state_,
@@ -25185,10 +26078,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=114&c=3
     pub unsafe fn StoreJSRegExpResultRegexpInput(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSRegExpResultRegexpInput_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=115&c=3
     pub unsafe fn LoadJSRegExpResultRegexpLastIndex(this: *mut Self, p_0: TNode<JSArray>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSRegExpResultRegexpLastIndex_0(
             (*this).state_,
@@ -25196,6 +26091,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=115&c=3
     pub unsafe fn StoreJSRegExpResultRegexpLastIndex(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSRegExpResultRegexpLastIndex_0(
             (*this).state_,
@@ -25204,6 +26100,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=119&c=3
     pub unsafe fn LoadJSRegExpResultWithIndicesIndices(this: *mut Self, p_0: TNode<JSRegExpResult>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSRegExpResultWithIndicesIndices_0(
             (*this).state_,
@@ -25211,6 +26108,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=119&c=3
     pub unsafe fn StoreJSRegExpResultWithIndicesIndices(
         this: *mut Self,
         p_0: TNode<JSRegExpResult>,
@@ -25223,6 +26121,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=125&c=3
     pub unsafe fn LoadJSRegExpResultIndicesGroups(this: *mut Self, p_0: TNode<JSArray>) -> TNode<JSAny> {
         TNode::<JSAny>::UncheckedCast(crate::torque_generated::LoadJSRegExpResultIndicesGroups_0(
             (*this).state_,
@@ -25230,6 +26129,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=125&c=3
     pub unsafe fn StoreJSRegExpResultIndicesGroups(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSRegExpResultIndicesGroups_0(
             (*this).state_,
@@ -25238,6 +26138,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-shadow-realm.tq?l=7&c=3
     pub unsafe fn LoadJSShadowRealmNativeContext(this: *mut Self, p_0: TNode<JSShadowRealm>) -> TNode<NativeContext> {
         TNode::<NativeContext>::UncheckedCast(crate::torque_generated::LoadJSShadowRealmNativeContext_0(
             (*this).state_,
@@ -25245,6 +26146,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-shadow-realm.tq?l=7&c=3
     pub unsafe fn StoreJSShadowRealmNativeContext(
         this: *mut Self,
         p_0: TNode<JSShadowRealm>,
@@ -25257,6 +26159,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=12&c=3
     pub unsafe fn LoadJSFinalizationRegistryNativeContext(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25267,6 +26170,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=12&c=3
     pub unsafe fn StoreJSFinalizationRegistryNativeContext(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25279,6 +26183,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=13&c=3
     pub unsafe fn LoadJSFinalizationRegistryCleanup(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25289,6 +26194,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=13&c=3
     pub unsafe fn StoreJSFinalizationRegistryCleanup(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25301,6 +26207,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=14&c=3
     pub unsafe fn LoadJSFinalizationRegistryActiveCells(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25311,6 +26218,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=14&c=3
     pub unsafe fn StoreJSFinalizationRegistryActiveCells(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25323,6 +26231,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=15&c=3
     pub unsafe fn LoadJSFinalizationRegistryClearedCells(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25332,6 +26241,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=15&c=3
     pub unsafe fn StoreJSFinalizationRegistryClearedCells(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25344,6 +26254,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=16&c=3
     pub unsafe fn LoadJSFinalizationRegistryKeyMap(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25354,6 +26265,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=16&c=3
     pub unsafe fn StoreJSFinalizationRegistryKeyMap(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25366,6 +26278,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=19&c=3
     pub unsafe fn LoadJSFinalizationRegistryNextDirty(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25376,6 +26289,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=19&c=3
     pub unsafe fn StoreJSFinalizationRegistryNextDirty(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25388,6 +26302,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=20&c=3
     pub unsafe fn LoadJSFinalizationRegistryFlags(this: *mut Self, p_0: TNode<JSFinalizationRegistry>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSFinalizationRegistryFlags_0(
             (*this).state_,
@@ -25395,6 +26310,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=20&c=3
     pub unsafe fn StoreJSFinalizationRegistryFlags(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
@@ -25407,6 +26323,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=47&c=3
     pub unsafe fn LoadJSWeakRefTarget(
         this: *mut Self,
         p_0: TNode<JSWeakRef>,
@@ -25417,6 +26334,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=47&c=3
     pub unsafe fn StoreJSWeakRefTarget(
         this: *mut Self,
         p_0: TNode<JSWeakRef>,
@@ -25425,6 +26343,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSWeakRefTarget_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=7&c=3
     pub unsafe fn LoadObjectBoilerplateDescriptionBackingStoreSize(
         this: *mut Self,
         p_0: TNode<ObjectBoilerplateDescription>,
@@ -25435,6 +26354,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=7&c=3
     pub unsafe fn StoreObjectBoilerplateDescriptionBackingStoreSize(
         this: *mut Self,
         p_0: TNode<ObjectBoilerplateDescription>,
@@ -25447,6 +26367,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=8&c=3
     pub unsafe fn LoadObjectBoilerplateDescriptionFlags(
         this: *mut Self,
         p_0: TNode<ObjectBoilerplateDescription>,
@@ -25457,6 +26378,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=8&c=3
     pub unsafe fn StoreObjectBoilerplateDescriptionFlags(
         this: *mut Self,
         p_0: TNode<ObjectBoilerplateDescription>,
@@ -25469,6 +26391,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=9&c=3
     pub unsafe fn FieldSliceObjectBoilerplateDescriptionObjects(
         this: *mut Self,
         p_0: TNode<ObjectBoilerplateDescription>,
@@ -25487,6 +26410,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=9&c=3
     pub unsafe fn LoadObjectBoilerplateDescriptionObjects(
         this: *mut Self,
         p_0: TNode<ObjectBoilerplateDescription>,
@@ -25499,6 +26423,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=9&c=3
     pub unsafe fn StoreObjectBoilerplateDescriptionObjects(
         this: *mut Self,
         p_0: TNode<ObjectBoilerplateDescription>,
@@ -25513,6 +26438,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=14&c=3
     pub unsafe fn LoadArrayBoilerplateDescriptionFlags(
         this: *mut Self,
         p_0: TNode<ArrayBoilerplateDescription>,
@@ -25523,6 +26449,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=14&c=3
     pub unsafe fn StoreArrayBoilerplateDescriptionFlags(
         this: *mut Self,
         p_0: TNode<ArrayBoilerplateDescription>,
@@ -25535,6 +26462,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=15&c=3
     pub unsafe fn LoadArrayBoilerplateDescriptionConstantElements(
         this: *mut Self,
         p_0: TNode<ArrayBoilerplateDescription>,
@@ -25547,6 +26475,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=15&c=3
     pub unsafe fn StoreArrayBoilerplateDescriptionConstantElements(
         this: *mut Self,
         p_0: TNode<ArrayBoilerplateDescription>,
@@ -25559,6 +26488,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=20&c=3
     pub unsafe fn LoadRegExpBoilerplateDescriptionData(
         this: *mut Self,
         p_0: TNode<RegExpBoilerplateDescription>,
@@ -25569,6 +26499,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=20&c=3
     pub unsafe fn StoreRegExpBoilerplateDescriptionData(
         this: *mut Self,
         p_0: TNode<RegExpBoilerplateDescription>,
@@ -25581,6 +26512,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=21&c=3
     pub unsafe fn LoadRegExpBoilerplateDescriptionFlags(
         this: *mut Self,
         p_0: TNode<RegExpBoilerplateDescription>,
@@ -25591,6 +26523,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=21&c=3
     pub unsafe fn StoreRegExpBoilerplateDescriptionFlags(
         this: *mut Self,
         p_0: TNode<RegExpBoilerplateDescription>,
@@ -25603,6 +26536,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=26&c=3
     pub unsafe fn LoadClassBoilerplateArgumentsCount(this: *mut Self, p_0: TNode<ClassBoilerplate>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadClassBoilerplateArgumentsCount_0(
             (*this).state_,
@@ -25610,6 +26544,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=26&c=3
     pub unsafe fn StoreClassBoilerplateArgumentsCount(this: *mut Self, p_0: TNode<ClassBoilerplate>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreClassBoilerplateArgumentsCount_0(
             (*this).state_,
@@ -25618,6 +26553,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=27&c=3
     pub unsafe fn LoadClassBoilerplateStaticPropertiesTemplate(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25628,6 +26564,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=27&c=3
     pub unsafe fn StoreClassBoilerplateStaticPropertiesTemplate(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25640,6 +26577,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=28&c=3
     pub unsafe fn LoadClassBoilerplateStaticElementsTemplate(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25650,6 +26588,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=28&c=3
     pub unsafe fn StoreClassBoilerplateStaticElementsTemplate(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25662,6 +26601,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=29&c=3
     pub unsafe fn LoadClassBoilerplateStaticComputedProperties(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25672,6 +26612,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=29&c=3
     pub unsafe fn StoreClassBoilerplateStaticComputedProperties(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25684,6 +26625,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=30&c=3
     pub unsafe fn LoadClassBoilerplateInstancePropertiesTemplate(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25694,6 +26636,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=30&c=3
     pub unsafe fn StoreClassBoilerplateInstancePropertiesTemplate(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25706,6 +26649,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=31&c=3
     pub unsafe fn LoadClassBoilerplateInstanceElementsTemplate(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25716,6 +26660,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=31&c=3
     pub unsafe fn StoreClassBoilerplateInstanceElementsTemplate(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25728,6 +26673,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=32&c=3
     pub unsafe fn LoadClassBoilerplateInstanceComputedProperties(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25738,6 +26684,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=32&c=3
     pub unsafe fn StoreClassBoilerplateInstanceComputedProperties(
         this: *mut Self,
         p_0: TNode<ClassBoilerplate>,
@@ -25750,6 +26697,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=37&c=3
     pub unsafe fn LoadPrototypeSharedClosureInfoBoilerplateDescription(
         this: *mut Self,
         p_0: TNode<PrototypeSharedClosureInfo>,
@@ -25762,6 +26710,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=37&c=3
     pub unsafe fn StorePrototypeSharedClosureInfoBoilerplateDescription(
         this: *mut Self,
         p_0: TNode<PrototypeSharedClosureInfo>,
@@ -25774,6 +26723,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=38&c=3
     pub unsafe fn LoadPrototypeSharedClosureInfoClosureFeedbackCellArray(
         this: *mut Self,
         p_0: TNode<PrototypeSharedClosureInfo>,
@@ -25786,6 +26736,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=38&c=3
     pub unsafe fn StorePrototypeSharedClosureInfoClosureFeedbackCellArray(
         this: *mut Self,
         p_0: TNode<PrototypeSharedClosureInfo>,
@@ -25798,6 +26749,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=39&c=3
     pub unsafe fn LoadPrototypeSharedClosureInfoContext(
         this: *mut Self,
         p_0: TNode<PrototypeSharedClosureInfo>,
@@ -25808,6 +26760,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=39&c=3
     pub unsafe fn StorePrototypeSharedClosureInfoContext(
         this: *mut Self,
         p_0: TNode<PrototypeSharedClosureInfo>,
@@ -25820,6 +26773,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/managed.tq?l=7&c=3
     pub unsafe fn LoadCppGCManagedBaseCppGcWrapper(
         this: *mut Self,
         p_0: TNode<CppGCManagedBase>,
@@ -25830,6 +26784,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/managed.tq?l=7&c=3
     pub unsafe fn StoreCppGCManagedBaseCppGcWrapper(
         this: *mut Self,
         p_0: TNode<CppGCManagedBase>,
@@ -25842,6 +26797,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/megadom-handler.tq?l=9&c=3
     pub unsafe fn LoadMegaDomHandlerAccessor(
         this: *mut Self,
         p_0: TNode<MegaDomHandler>,
@@ -25851,6 +26807,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/megadom-handler.tq?l=9&c=3
     pub unsafe fn StoreMegaDomHandlerAccessor(
         this: *mut Self,
         p_0: TNode<MegaDomHandler>,
@@ -25859,6 +26816,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreMegaDomHandlerAccessor_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/megadom-handler.tq?l=10&c=3
     pub unsafe fn LoadMegaDomHandlerContext(
         this: *mut Self,
         p_0: TNode<MegaDomHandler>,
@@ -25868,6 +26826,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/megadom-handler.tq?l=10&c=3
     pub unsafe fn StoreMegaDomHandlerContext(
         this: *mut Self,
         p_0: TNode<MegaDomHandler>,
@@ -25876,6 +26835,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreMegaDomHandlerContext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=9&c=3
     pub unsafe fn LoadMicrotaskContinuationPreservedEmbedderData(
         this: *mut Self,
         p_0: TNode<Microtask>,
@@ -25886,6 +26846,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=9&c=3
     pub unsafe fn StoreMicrotaskContinuationPreservedEmbedderData(
         this: *mut Self,
         p_0: TNode<Microtask>,
@@ -25898,6 +26859,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=14&c=3
     pub unsafe fn LoadCallbackTaskCallback(this: *mut Self, p_0: TNode<CallbackTask>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadCallbackTaskCallback_0(
             (*this).state_,
@@ -25905,10 +26867,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=14&c=3
     pub unsafe fn StoreCallbackTaskCallback(this: *mut Self, p_0: TNode<CallbackTask>, p_1: TNode<Foreign>) {
         crate::torque_generated::StoreCallbackTaskCallback_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=15&c=3
     pub unsafe fn LoadCallbackTaskData(this: *mut Self, p_0: TNode<CallbackTask>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadCallbackTaskData_0(
             (*this).state_,
@@ -25916,10 +26880,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=15&c=3
     pub unsafe fn StoreCallbackTaskData(this: *mut Self, p_0: TNode<CallbackTask>, p_1: TNode<Object>) {
         crate::torque_generated::StoreCallbackTaskData_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=20&c=3
     pub unsafe fn LoadCallableTaskCallable(this: *mut Self, p_0: TNode<CallableTask>) -> TNode<JSReceiver> {
         TNode::<JSReceiver>::UncheckedCast(crate::torque_generated::LoadCallableTaskCallable_0(
             (*this).state_,
@@ -25927,10 +26893,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=20&c=3
     pub unsafe fn StoreCallableTaskCallable(this: *mut Self, p_0: TNode<CallableTask>, p_1: TNode<JSReceiver>) {
         crate::torque_generated::StoreCallableTaskCallable_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=21&c=3
     pub unsafe fn LoadCallableTaskContext(this: *mut Self, p_0: TNode<CallableTask>) -> TNode<NativeContext> {
         TNode::<NativeContext>::UncheckedCast(crate::torque_generated::LoadCallableTaskContext_0(
             (*this).state_,
@@ -25938,10 +26906,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=21&c=3
     pub unsafe fn StoreCallableTaskContext(this: *mut Self, p_0: TNode<CallableTask>, p_1: TNode<NativeContext>) {
         crate::torque_generated::StoreCallableTaskContext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=29&c=3
     pub unsafe fn LoadAsyncResumeTaskGenerator(
         this: *mut Self,
         p_0: TNode<AsyncResumeTask>,
@@ -25952,6 +26922,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=29&c=3
     pub unsafe fn StoreAsyncResumeTaskGenerator(
         this: *mut Self,
         p_0: TNode<AsyncResumeTask>,
@@ -25960,6 +26931,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreAsyncResumeTaskGenerator_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=30&c=3
     pub unsafe fn LoadAsyncResumeTaskValue(this: *mut Self, p_0: TNode<AsyncResumeTask>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadAsyncResumeTaskValue_0(
             (*this).state_,
@@ -25967,10 +26939,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=30&c=3
     pub unsafe fn StoreAsyncResumeTaskValue(this: *mut Self, p_0: TNode<AsyncResumeTask>, p_1: TNode<Object>) {
         crate::torque_generated::StoreAsyncResumeTaskValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=31&c=3
     pub unsafe fn LoadAsyncResumeTaskKind(this: *mut Self, p_0: TNode<AsyncResumeTask>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadAsyncResumeTaskKind_0(
             (*this).state_,
@@ -25978,10 +26952,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/microtask.tq?l=31&c=3
     pub unsafe fn StoreAsyncResumeTaskKind(this: *mut Self, p_0: TNode<AsyncResumeTask>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreAsyncResumeTaskKind_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=9&c=3
     pub unsafe fn LoadModuleExports(this: *mut Self, p_0: TNode<Module>) -> TNode<ObjectHashTable> {
         TNode::<ObjectHashTable>::UncheckedCast(crate::torque_generated::LoadModuleExports_0(
             (*this).state_,
@@ -25989,26 +26965,32 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=9&c=3
     pub unsafe fn StoreModuleExports(this: *mut Self, p_0: TNode<Module>, p_1: TNode<ObjectHashTable>) {
         crate::torque_generated::StoreModuleExports_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=11&c=3
     pub unsafe fn LoadModuleHash(this: *mut Self, p_0: TNode<Module>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadModuleHash_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=11&c=3
     pub unsafe fn StoreModuleHash(this: *mut Self, p_0: TNode<Module>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreModuleHash_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=12&c=3
     pub unsafe fn LoadModuleStatus(this: *mut Self, p_0: TNode<Module>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadModuleStatus_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=12&c=3
     pub unsafe fn StoreModuleStatus(this: *mut Self, p_0: TNode<Module>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreModuleStatus_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=13&c=3
     pub unsafe fn LoadModuleModuleNamespace(this: *mut Self, p_0: TNode<Module>) -> TNode_Union_Cell_Undefined {
         TNode_Union_Cell_Undefined::UncheckedCast(crate::torque_generated::LoadModuleModuleNamespace_0(
             (*this).state_,
@@ -26016,10 +26998,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=13&c=3
     pub unsafe fn StoreModuleModuleNamespace(this: *mut Self, p_0: TNode<Module>, p_1: TNode_Union_Cell_Undefined) {
         crate::torque_generated::StoreModuleModuleNamespace_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=14&c=3
     pub unsafe fn LoadModuleDeferredModuleNamespace(this: *mut Self, p_0: TNode<Module>) -> TNode_Union_Cell_Undefined {
         TNode_Union_Cell_Undefined::UncheckedCast(crate::torque_generated::LoadModuleDeferredModuleNamespace_0(
             (*this).state_,
@@ -26027,6 +27011,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=14&c=3
     pub unsafe fn StoreModuleDeferredModuleNamespace(
         this: *mut Self,
         p_0: TNode<Module>,
@@ -26039,6 +27024,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=16&c=3
     pub unsafe fn LoadModuleException(this: *mut Self, p_0: TNode<Module>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadModuleException_0(
             (*this).state_,
@@ -26046,10 +27032,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=16&c=3
     pub unsafe fn StoreModuleException(this: *mut Self, p_0: TNode<Module>, p_1: TNode<Object>) {
         crate::torque_generated::StoreModuleException_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=19&c=3
     pub unsafe fn LoadModuleTopLevelCapability(this: *mut Self, p_0: TNode<Module>) -> TNode_Union_JSPromise_Undefined {
         TNode_Union_JSPromise_Undefined::UncheckedCast(crate::torque_generated::LoadModuleTopLevelCapability_0(
             (*this).state_,
@@ -26057,6 +27045,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=19&c=3
     pub unsafe fn StoreModuleTopLevelCapability(
         this: *mut Self,
         p_0: TNode<Module>,
@@ -26065,6 +27054,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreModuleTopLevelCapability_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=24&c=3
     pub unsafe fn LoadJSModuleNamespaceModule(this: *mut Self, p_0: TNode<JSModuleNamespace>) -> TNode<Module> {
         TNode::<Module>::UncheckedCast(crate::torque_generated::LoadJSModuleNamespaceModule_0(
             (*this).state_,
@@ -26072,10 +27062,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=24&c=3
     pub unsafe fn StoreJSModuleNamespaceModule(this: *mut Self, p_0: TNode<JSModuleNamespace>, p_1: TNode<Module>) {
         crate::torque_generated::StoreJSModuleNamespaceModule_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=32&c=3
     pub unsafe fn LoadScriptOrModuleResourceName(this: *mut Self, p_0: TNode<ScriptOrModule>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadScriptOrModuleResourceName_0(
             (*this).state_,
@@ -26083,6 +27075,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=32&c=3
     pub unsafe fn StoreScriptOrModuleResourceName(this: *mut Self, p_0: TNode<ScriptOrModule>, p_1: TNode<Object>) {
         crate::torque_generated::StoreScriptOrModuleResourceName_0(
             (*this).state_,
@@ -26091,6 +27084,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=33&c=3
     pub unsafe fn LoadScriptOrModuleHostDefinedOptions(
         this: *mut Self,
         p_0: TNode<ScriptOrModule>,
@@ -26101,6 +27095,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/module.tq?l=33&c=3
     pub unsafe fn StoreScriptOrModuleHostDefinedOptions(
         this: *mut Self,
         p_0: TNode<ScriptOrModule>,
@@ -26113,6 +27108,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=18&c=3
     pub unsafe fn LoadSmallOrderedHashSetNumberOfElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashSet>,
@@ -26123,6 +27119,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=18&c=3
     pub unsafe fn StoreSmallOrderedHashSetNumberOfElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashSet>,
@@ -26135,6 +27132,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=19&c=3
     pub unsafe fn LoadSmallOrderedHashSetNumberOfDeletedElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashSet>,
@@ -26145,6 +27143,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=19&c=3
     pub unsafe fn StoreSmallOrderedHashSetNumberOfDeletedElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashSet>,
@@ -26157,6 +27156,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=20&c=9
     pub unsafe fn LoadSmallOrderedHashSetNumberOfBuckets(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashSet>,
@@ -26167,6 +27167,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=22&c=31
     pub unsafe fn FieldSliceSmallOrderedHashSetPadding(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashSet>,
@@ -26185,6 +27186,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=22&c=31
     pub unsafe fn LoadSmallOrderedHashSetPadding(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashSet>,
@@ -26197,6 +27199,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=22&c=31
     pub unsafe fn StoreSmallOrderedHashSetPadding(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashSet>,
@@ -26211,6 +27214,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=27&c=3
     pub unsafe fn LoadSmallOrderedHashMapNumberOfElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashMap>,
@@ -26221,6 +27225,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=27&c=3
     pub unsafe fn StoreSmallOrderedHashMapNumberOfElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashMap>,
@@ -26233,6 +27238,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=28&c=3
     pub unsafe fn LoadSmallOrderedHashMapNumberOfDeletedElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashMap>,
@@ -26243,6 +27249,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=28&c=3
     pub unsafe fn StoreSmallOrderedHashMapNumberOfDeletedElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashMap>,
@@ -26255,6 +27262,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=29&c=9
     pub unsafe fn LoadSmallOrderedHashMapNumberOfBuckets(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashMap>,
@@ -26265,6 +27273,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=31&c=31
     pub unsafe fn FieldSliceSmallOrderedHashMapPadding(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashMap>,
@@ -26283,6 +27292,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=31&c=31
     pub unsafe fn LoadSmallOrderedHashMapPadding(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashMap>,
@@ -26295,6 +27305,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=31&c=31
     pub unsafe fn StoreSmallOrderedHashMapPadding(
         this: *mut Self,
         p_0: TNode<SmallOrderedHashMap>,
@@ -26309,6 +27320,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=36&c=3
     pub unsafe fn LoadSmallOrderedNameDictionaryHash(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26319,6 +27331,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=36&c=3
     pub unsafe fn StoreSmallOrderedNameDictionaryHash(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26331,6 +27344,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=39&c=3
     pub unsafe fn LoadSmallOrderedNameDictionaryNumberOfElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26341,6 +27355,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=39&c=3
     pub unsafe fn StoreSmallOrderedNameDictionaryNumberOfElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26353,6 +27368,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=40&c=3
     pub unsafe fn LoadSmallOrderedNameDictionaryNumberOfDeletedElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26365,6 +27381,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=40&c=3
     pub unsafe fn StoreSmallOrderedNameDictionaryNumberOfDeletedElements(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26377,6 +27394,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=41&c=9
     pub unsafe fn LoadSmallOrderedNameDictionaryNumberOfBuckets(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26387,6 +27405,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=43&c=31
     pub unsafe fn FieldSliceSmallOrderedNameDictionaryPadding1(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26405,6 +27424,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=43&c=31
     pub unsafe fn LoadSmallOrderedNameDictionaryPadding1(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26417,6 +27437,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=43&c=31
     pub unsafe fn StoreSmallOrderedNameDictionaryPadding1(
         this: *mut Self,
         p_0: TNode<SmallOrderedNameDictionary>,
@@ -26431,6 +27452,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=37&c=3
     pub unsafe fn LoadPromiseReactionContinuationPreservedEmbedderData(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26441,6 +27463,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=37&c=3
     pub unsafe fn StorePromiseReactionContinuationPreservedEmbedderData(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26453,6 +27476,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=38&c=3
     pub unsafe fn LoadPromiseReactionNext(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26463,6 +27487,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=38&c=3
     pub unsafe fn StorePromiseReactionNext(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26471,6 +27496,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StorePromiseReactionNext_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=39&c=3
     pub unsafe fn LoadPromiseReactionRejectHandler(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26481,6 +27507,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=39&c=3
     pub unsafe fn StorePromiseReactionRejectHandler(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26493,6 +27520,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=40&c=3
     pub unsafe fn LoadPromiseReactionFulfillHandler(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26502,6 +27530,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=40&c=3
     pub unsafe fn StorePromiseReactionFulfillHandler(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26514,6 +27543,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=43&c=3
     pub unsafe fn LoadPromiseReactionPromiseOrCapability(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26524,6 +27554,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=43&c=3
     pub unsafe fn StorePromiseReactionPromiseOrCapability(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
@@ -26536,6 +27567,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=62&c=3
     pub unsafe fn LoadPromiseReactionJobTaskArgument(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
@@ -26546,6 +27578,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=62&c=3
     pub unsafe fn StorePromiseReactionJobTaskArgument(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
@@ -26558,6 +27591,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=63&c=3
     pub unsafe fn LoadPromiseReactionJobTaskContext(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
@@ -26568,6 +27602,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=63&c=3
     pub unsafe fn StorePromiseReactionJobTaskContext(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
@@ -26580,6 +27615,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=64&c=3
     pub unsafe fn LoadPromiseReactionJobTaskHandler(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
@@ -26589,6 +27625,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=64&c=3
     pub unsafe fn StorePromiseReactionJobTaskHandler(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
@@ -26601,6 +27638,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=67&c=3
     pub unsafe fn LoadPromiseReactionJobTaskPromiseOrCapability(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
@@ -26610,6 +27648,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=67&c=3
     pub unsafe fn StorePromiseReactionJobTaskPromiseOrCapability(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
@@ -26622,6 +27661,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=78&c=3
     pub unsafe fn LoadPromiseResolveThenableJobTaskContext(
         this: *mut Self,
         p_0: TNode<PromiseResolveThenableJobTask>,
@@ -26632,6 +27672,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=78&c=3
     pub unsafe fn StorePromiseResolveThenableJobTaskContext(
         this: *mut Self,
         p_0: TNode<PromiseResolveThenableJobTask>,
@@ -26644,6 +27685,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=79&c=3
     pub unsafe fn LoadPromiseResolveThenableJobTaskPromiseToResolve(
         this: *mut Self,
         p_0: TNode<PromiseResolveThenableJobTask>,
@@ -26654,6 +27696,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=79&c=3
     pub unsafe fn StorePromiseResolveThenableJobTaskPromiseToResolve(
         this: *mut Self,
         p_0: TNode<PromiseResolveThenableJobTask>,
@@ -26666,6 +27709,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=80&c=3
     pub unsafe fn LoadPromiseResolveThenableJobTaskThenable(
         this: *mut Self,
         p_0: TNode<PromiseResolveThenableJobTask>,
@@ -26676,6 +27720,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=80&c=3
     pub unsafe fn StorePromiseResolveThenableJobTaskThenable(
         this: *mut Self,
         p_0: TNode<PromiseResolveThenableJobTask>,
@@ -26688,6 +27733,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=81&c=3
     pub unsafe fn LoadPromiseResolveThenableJobTaskThen(
         this: *mut Self,
         p_0: TNode<PromiseResolveThenableJobTask>,
@@ -26698,6 +27744,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/promise.tq?l=81&c=3
     pub unsafe fn StorePromiseResolveThenableJobTaskThen(
         this: *mut Self,
         p_0: TNode<PromiseResolveThenableJobTask>,
@@ -26710,6 +27757,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-array.tq?l=7&c=3
     pub unsafe fn LoadPropertyArrayLengthAndHash(this: *mut Self, p_0: TNode<PropertyArray>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadPropertyArrayLengthAndHash_0(
             (*this).state_,
@@ -26717,6 +27765,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-array.tq?l=7&c=3
     pub unsafe fn StorePropertyArrayLengthAndHash(this: *mut Self, p_0: TNode<PropertyArray>, p_1: TNode<Smi>) {
         crate::torque_generated::StorePropertyArrayLengthAndHash_0(
             (*this).state_,
@@ -26725,14 +27774,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-cell.tq?l=8&c=3
     pub unsafe fn LoadPropertyCellName(this: *mut Self, p_0: TNode<PropertyCell>) -> TNode<Name> {
         TNode::<Name>::UncheckedCast(crate::torque_generated::LoadPropertyCellName_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-cell.tq?l=8&c=3
     pub unsafe fn StorePropertyCellName(this: *mut Self, p_0: TNode<PropertyCell>, p_1: TNode<Name>) {
         crate::torque_generated::StorePropertyCellName_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-cell.tq?l=9&c=3
     pub unsafe fn LoadPropertyCellPropertyDetailsRaw(this: *mut Self, p_0: TNode<PropertyCell>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadPropertyCellPropertyDetailsRaw_0(
             (*this).state_,
@@ -26740,6 +27792,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-cell.tq?l=9&c=3
     pub unsafe fn StorePropertyCellPropertyDetailsRaw(this: *mut Self, p_0: TNode<PropertyCell>, p_1: TNode<Smi>) {
         crate::torque_generated::StorePropertyCellPropertyDetailsRaw_0(
             (*this).state_,
@@ -26748,6 +27801,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-cell.tq?l=10&c=3
     pub unsafe fn LoadPropertyCellValue(this: *mut Self, p_0: TNode<PropertyCell>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadPropertyCellValue_0(
             (*this).state_,
@@ -26755,10 +27809,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-cell.tq?l=10&c=3
     pub unsafe fn StorePropertyCellValue(this: *mut Self, p_0: TNode<PropertyCell>, p_1: TNode<Object>) {
         crate::torque_generated::StorePropertyCellValue_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-cell.tq?l=11&c=3
     pub unsafe fn LoadPropertyCellDependentCode(this: *mut Self, p_0: TNode<PropertyCell>) -> TNode<WeakArrayList> {
         TNode::<WeakArrayList>::UncheckedCast(crate::torque_generated::LoadPropertyCellDependentCode_0(
             (*this).state_,
@@ -26766,10 +27822,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-cell.tq?l=11&c=3
     pub unsafe fn StorePropertyCellDependentCode(this: *mut Self, p_0: TNode<PropertyCell>, p_1: TNode<WeakArrayList>) {
         crate::torque_generated::StorePropertyCellDependentCode_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=49&c=3
     pub unsafe fn LoadPropertyDescriptorObjectFlags(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
@@ -26780,6 +27838,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=49&c=3
     pub unsafe fn StorePropertyDescriptorObjectFlags(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
@@ -26792,6 +27851,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=50&c=3
     pub unsafe fn LoadPropertyDescriptorObjectValue(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
@@ -26802,6 +27862,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=50&c=3
     pub unsafe fn StorePropertyDescriptorObjectValue(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
@@ -26814,6 +27875,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=51&c=3
     pub unsafe fn LoadPropertyDescriptorObjectGet(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
@@ -26824,6 +27886,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=51&c=3
     pub unsafe fn StorePropertyDescriptorObjectGet(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
@@ -26836,6 +27899,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=52&c=3
     pub unsafe fn LoadPropertyDescriptorObjectSet(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
@@ -26846,6 +27910,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/property-descriptor-object.tq?l=52&c=3
     pub unsafe fn StorePropertyDescriptorObjectSet(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
@@ -26858,6 +27923,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=19&c=3
     pub unsafe fn LoadPrototypeInfoModuleNamespace(this: *mut Self, p_0: TNode<PrototypeInfo>) -> TNode_2846 {
         TNode_2846::UncheckedCast(crate::torque_generated::LoadPrototypeInfoModuleNamespace_0(
             (*this).state_,
@@ -26865,6 +27931,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=19&c=3
     pub unsafe fn StorePrototypeInfoModuleNamespace(this: *mut Self, p_0: TNode<PrototypeInfo>, p_1: TNode_2846) {
         crate::torque_generated::StorePrototypeInfoModuleNamespace_0(
             (*this).state_,
@@ -26873,6 +27940,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=23&c=3
     pub unsafe fn LoadPrototypeInfoPrototypeUsers(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26883,6 +27951,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=23&c=3
     pub unsafe fn StorePrototypeInfoPrototypeUsers(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26895,6 +27964,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=25&c=3
     pub unsafe fn LoadPrototypeInfoPrototypeChainEnumCache(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26904,6 +27974,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=25&c=3
     pub unsafe fn StorePrototypeInfoPrototypeChainEnumCache(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26916,6 +27987,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=29&c=3
     pub unsafe fn LoadPrototypeInfoRegistrySlot(this: *mut Self, p_0: TNode<PrototypeInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadPrototypeInfoRegistrySlot_0(
             (*this).state_,
@@ -26923,10 +27995,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=29&c=3
     pub unsafe fn StorePrototypeInfoRegistrySlot(this: *mut Self, p_0: TNode<PrototypeInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StorePrototypeInfoRegistrySlot_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=31&c=3
     pub unsafe fn LoadPrototypeInfoBitField(this: *mut Self, p_0: TNode<PrototypeInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadPrototypeInfoBitField_0(
             (*this).state_,
@@ -26934,10 +28008,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=31&c=3
     pub unsafe fn StorePrototypeInfoBitField(this: *mut Self, p_0: TNode<PrototypeInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StorePrototypeInfoBitField_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=36&c=3
     pub unsafe fn LoadPrototypeInfoDerivedMaps(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26948,6 +28024,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=36&c=3
     pub unsafe fn StorePrototypeInfoDerivedMaps(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26956,6 +28033,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StorePrototypeInfoDerivedMaps_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=40&c=3
     pub unsafe fn LoadPrototypeInfoPrototypeSharedClosureInfo(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26966,6 +28044,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=40&c=3
     pub unsafe fn StorePrototypeInfoPrototypeSharedClosureInfo(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26978,6 +28057,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=44&c=3
     pub unsafe fn FieldSlicePrototypeInfoCachedHandler(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -26996,6 +28076,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=44&c=3
     pub unsafe fn LoadPrototypeInfoCachedHandler(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -27008,6 +28089,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=44&c=3
     pub unsafe fn StorePrototypeInfoCachedHandler(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
@@ -27022,6 +28104,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=26&c=3
     pub unsafe fn LoadScriptSource(this: *mut Self, p_0: TNode<Script>) -> TNode_Union_String__Undefined {
         TNode_Union_String__Undefined::UncheckedCast(crate::torque_generated::LoadScriptSource_0(
             (*this).state_,
@@ -27029,26 +28112,32 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=26&c=3
     pub unsafe fn StoreScriptSource(this: *mut Self, p_0: TNode<Script>, p_1: TNode_Union_String__Undefined) {
         crate::torque_generated::StoreScriptSource_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=29&c=3
     pub unsafe fn LoadScriptName(this: *mut Self, p_0: TNode<Script>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadScriptName_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=29&c=3
     pub unsafe fn StoreScriptName(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Object>) {
         crate::torque_generated::StoreScriptName_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=32&c=3
     pub unsafe fn LoadScriptLineOffset(this: *mut Self, p_0: TNode<Script>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadScriptLineOffset_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=32&c=3
     pub unsafe fn StoreScriptLineOffset(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreScriptLineOffset_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=36&c=3
     pub unsafe fn LoadScriptColumnOffset(this: *mut Self, p_0: TNode<Script>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadScriptColumnOffset_0(
             (*this).state_,
@@ -27056,18 +28145,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=36&c=3
     pub unsafe fn StoreScriptColumnOffset(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreScriptColumnOffset_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=38&c=3
     pub unsafe fn LoadScriptScriptType(this: *mut Self, p_0: TNode<Script>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadScriptScriptType_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=38&c=3
     pub unsafe fn StoreScriptScriptType(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreScriptScriptType_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=41&c=3
     pub unsafe fn LoadScriptLineEnds(this: *mut Self, p_0: TNode<Script>) -> TNode_Union_FixedArray_Smi {
         TNode_Union_FixedArray_Smi::UncheckedCast(crate::torque_generated::LoadScriptLineEnds_0(
             (*this).state_,
@@ -27075,18 +28168,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=41&c=3
     pub unsafe fn StoreScriptLineEnds(this: *mut Self, p_0: TNode<Script>, p_1: TNode_Union_FixedArray_Smi) {
         crate::torque_generated::StoreScriptLineEnds_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=44&c=3
     pub unsafe fn LoadScriptId(this: *mut Self, p_0: TNode<Script>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadScriptId_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=44&c=3
     pub unsafe fn StoreScriptId(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreScriptId_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=49&c=3
     pub unsafe fn LoadScriptEvalFromSharedOrWrappedArguments(
         this: *mut Self,
         p_0: TNode<Script>,
@@ -27096,6 +28193,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=49&c=3
     pub unsafe fn StoreScriptEvalFromSharedOrWrappedArguments(
         this: *mut Self,
         p_0: TNode<Script>,
@@ -27108,6 +28206,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=51&c=3
     pub unsafe fn LoadScriptEvalFromPosition(this: *mut Self, p_0: TNode<Script>) -> TNode_Union_CppGCManagedBase_Smi {
         TNode_Union_CppGCManagedBase_Smi::UncheckedCast(crate::torque_generated::LoadScriptEvalFromPosition_0(
             (*this).state_,
@@ -27115,6 +28214,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=51&c=3
     pub unsafe fn StoreScriptEvalFromPosition(
         this: *mut Self,
         p_0: TNode<Script>,
@@ -27123,6 +28223,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreScriptEvalFromPosition_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=53&c=3
     pub unsafe fn LoadScriptEvalFromScopeInfo(this: *mut Self, p_0: TNode<Script>) -> TNode_Union_ScopeInfo_Undefined {
         TNode_Union_ScopeInfo_Undefined::UncheckedCast(crate::torque_generated::LoadScriptEvalFromScopeInfo_0(
             (*this).state_,
@@ -27130,6 +28231,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=53&c=3
     pub unsafe fn StoreScriptEvalFromScopeInfo(
         this: *mut Self,
         p_0: TNode<Script>,
@@ -27138,14 +28240,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreScriptEvalFromScopeInfo_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=54&c=3
     pub unsafe fn LoadScriptInfos(this: *mut Self, p_0: TNode<Script>) -> TNode_b1e8 {
         TNode_b1e8::UncheckedCast(crate::torque_generated::LoadScriptInfos_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=54&c=3
     pub unsafe fn StoreScriptInfos(this: *mut Self, p_0: TNode<Script>, p_1: TNode_b1e8) {
         crate::torque_generated::StoreScriptInfos_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=58&c=3
     pub unsafe fn LoadScriptCompiledLazyFunctionPositions(
         this: *mut Self,
         p_0: TNode<Script>,
@@ -27155,6 +28260,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=58&c=3
     pub unsafe fn StoreScriptCompiledLazyFunctionPositions(
         this: *mut Self,
         p_0: TNode<Script>,
@@ -27167,14 +28273,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=61&c=3
     pub unsafe fn LoadScriptFlags(this: *mut Self, p_0: TNode<Script>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadScriptFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=61&c=3
     pub unsafe fn StoreScriptFlags(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreScriptFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=64&c=3
     pub unsafe fn LoadScriptSourceUrl(this: *mut Self, p_0: TNode<Script>) -> TNode_Union_String__Undefined {
         TNode_Union_String__Undefined::UncheckedCast(crate::torque_generated::LoadScriptSourceUrl_0(
             (*this).state_,
@@ -27182,10 +28291,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=64&c=3
     pub unsafe fn StoreScriptSourceUrl(this: *mut Self, p_0: TNode<Script>, p_1: TNode_Union_String__Undefined) {
         crate::torque_generated::StoreScriptSourceUrl_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=67&c=3
     pub unsafe fn LoadScriptSourceMappingUrl(this: *mut Self, p_0: TNode<Script>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadScriptSourceMappingUrl_0(
             (*this).state_,
@@ -27193,10 +28304,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=67&c=3
     pub unsafe fn StoreScriptSourceMappingUrl(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Object>) {
         crate::torque_generated::StoreScriptSourceMappingUrl_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=70&c=3
     pub unsafe fn LoadScriptDebugId(this: *mut Self, p_0: TNode<Script>) -> TNode_Union_String__Undefined {
         TNode_Union_String__Undefined::UncheckedCast(crate::torque_generated::LoadScriptDebugId_0(
             (*this).state_,
@@ -27204,10 +28317,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=70&c=3
     pub unsafe fn StoreScriptDebugId(this: *mut Self, p_0: TNode<Script>, p_1: TNode_Union_String__Undefined) {
         crate::torque_generated::StoreScriptDebugId_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=73&c=3
     pub unsafe fn LoadScriptHostDefinedOptions(this: *mut Self, p_0: TNode<Script>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadScriptHostDefinedOptions_0(
             (*this).state_,
@@ -27215,10 +28330,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=73&c=3
     pub unsafe fn StoreScriptHostDefinedOptions(this: *mut Self, p_0: TNode<Script>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreScriptHostDefinedOptions_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=82&c=3
     pub unsafe fn LoadScriptSourceHash(this: *mut Self, p_0: TNode<Script>) -> TNode_Union_String__Undefined {
         TNode_Union_String__Undefined::UncheckedCast(crate::torque_generated::LoadScriptSourceHash_0(
             (*this).state_,
@@ -27226,10 +28343,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/script.tq?l=82&c=3
     pub unsafe fn StoreScriptSourceHash(this: *mut Self, p_0: TNode<Script>, p_1: TNode_Union_String__Undefined) {
         crate::torque_generated::StoreScriptSourceHash_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=10&c=3
     pub unsafe fn LoadPreparseDataDataLength(this: *mut Self, p_0: TNode<PreparseData>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadPreparseDataDataLength_0(
             (*this).state_,
@@ -27237,10 +28356,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=10&c=3
     pub unsafe fn StorePreparseDataDataLength(this: *mut Self, p_0: TNode<PreparseData>, p_1: TNode<Int32T>) {
         crate::torque_generated::StorePreparseDataDataLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=11&c=3
     pub unsafe fn LoadPreparseDataChildrenLength(this: *mut Self, p_0: TNode<PreparseData>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadPreparseDataChildrenLength_0(
             (*this).state_,
@@ -27248,6 +28369,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=11&c=3
     pub unsafe fn StorePreparseDataChildrenLength(this: *mut Self, p_0: TNode<PreparseData>, p_1: TNode<Int32T>) {
         crate::torque_generated::StorePreparseDataChildrenLength_0(
             (*this).state_,
@@ -27256,6 +28378,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=16&c=3
     pub unsafe fn LoadInterpreterDataBytecodeArray(this: *mut Self, p_0: TNode<InterpreterData>) -> TNode<MaybeObject> {
         TNode::<MaybeObject>::UncheckedCast(crate::torque_generated::LoadInterpreterDataBytecodeArray_0(
             (*this).state_,
@@ -27263,6 +28386,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=16&c=3
     pub unsafe fn StoreInterpreterDataBytecodeArray(
         this: *mut Self,
         p_0: TNode<InterpreterData>,
@@ -27275,6 +28399,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=17&c=3
     pub unsafe fn LoadInterpreterDataInterpreterTrampoline(
         this: *mut Self,
         p_0: TNode<InterpreterData>,
@@ -27285,6 +28410,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=17&c=3
     pub unsafe fn StoreInterpreterDataInterpreterTrampoline(
         this: *mut Self,
         p_0: TNode<InterpreterData>,
@@ -27297,6 +28423,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=75&c=3
     pub unsafe fn LoadSharedFunctionInfoTrustedFunctionData(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27306,6 +28433,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=75&c=3
     pub unsafe fn StoreSharedFunctionInfoTrustedFunctionData(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27318,6 +28446,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=79&c=3
     pub unsafe fn LoadSharedFunctionInfoUntrustedFunctionData(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27328,6 +28457,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=79&c=3
     pub unsafe fn StoreSharedFunctionInfoUntrustedFunctionData(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27340,6 +28470,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=80&c=3
     pub unsafe fn LoadSharedFunctionInfoNameOrScopeInfo(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27349,6 +28480,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=80&c=3
     pub unsafe fn StoreSharedFunctionInfoNameOrScopeInfo(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27361,6 +28493,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=81&c=3
     pub unsafe fn LoadSharedFunctionInfoOuterScopeInfoOrFeedbackMetadata(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27373,6 +28506,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=81&c=3
     pub unsafe fn StoreSharedFunctionInfoOuterScopeInfoOrFeedbackMetadata(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27385,6 +28519,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=82&c=3
     pub unsafe fn LoadSharedFunctionInfoScript(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27395,6 +28530,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=82&c=3
     pub unsafe fn StoreSharedFunctionInfoScript(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27403,6 +28539,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreSharedFunctionInfoScript_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=86&c=3
     pub unsafe fn LoadSharedFunctionInfoLength(this: *mut Self, p_0: TNode<SharedFunctionInfo>) -> TNode<Uint16T> {
         TNode::<Uint16T>::UncheckedCast(crate::torque_generated::LoadSharedFunctionInfoLength_0(
             (*this).state_,
@@ -27410,10 +28547,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=86&c=3
     pub unsafe fn StoreSharedFunctionInfoLength(this: *mut Self, p_0: TNode<SharedFunctionInfo>, p_1: TNode<Uint16T>) {
         crate::torque_generated::StoreSharedFunctionInfoLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=102&c=3
     pub unsafe fn LoadSharedFunctionInfoFormalParameterCount(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27424,6 +28563,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=102&c=3
     pub unsafe fn StoreSharedFunctionInfoFormalParameterCount(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27436,6 +28576,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=103&c=3
     pub unsafe fn LoadSharedFunctionInfoFunctionTokenOffset(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27446,6 +28587,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=103&c=3
     pub unsafe fn StoreSharedFunctionInfoFunctionTokenOffset(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27458,6 +28600,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=106&c=3
     pub unsafe fn LoadSharedFunctionInfoExpectedNofProperties(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27468,6 +28611,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=106&c=3
     pub unsafe fn StoreSharedFunctionInfoExpectedNofProperties(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27480,6 +28624,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=107&c=3
     pub unsafe fn LoadSharedFunctionInfoFlags2(this: *mut Self, p_0: TNode<SharedFunctionInfo>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadSharedFunctionInfoFlags2_0(
             (*this).state_,
@@ -27487,10 +28632,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=107&c=3
     pub unsafe fn StoreSharedFunctionInfoFlags2(this: *mut Self, p_0: TNode<SharedFunctionInfo>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreSharedFunctionInfoFlags2_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=108&c=3
     pub unsafe fn LoadSharedFunctionInfoFlags(this: *mut Self, p_0: TNode<SharedFunctionInfo>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadSharedFunctionInfoFlags_0(
             (*this).state_,
@@ -27498,10 +28645,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=108&c=3
     pub unsafe fn StoreSharedFunctionInfoFlags(this: *mut Self, p_0: TNode<SharedFunctionInfo>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreSharedFunctionInfoFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=112&c=3
     pub unsafe fn LoadSharedFunctionInfoFunctionLiteralId(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27512,6 +28661,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=112&c=3
     pub unsafe fn StoreSharedFunctionInfoFunctionLiteralId(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27524,6 +28674,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=116&c=3
     pub unsafe fn LoadSharedFunctionInfoUniqueId(this: *mut Self, p_0: TNode<SharedFunctionInfo>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadSharedFunctionInfoUniqueId_0(
             (*this).state_,
@@ -27531,6 +28682,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=116&c=3
     pub unsafe fn StoreSharedFunctionInfoUniqueId(this: *mut Self, p_0: TNode<SharedFunctionInfo>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreSharedFunctionInfoUniqueId_0(
             (*this).state_,
@@ -27539,6 +28691,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=119&c=3
     pub unsafe fn LoadSharedFunctionInfoAge(this: *mut Self, p_0: TNode<SharedFunctionInfo>) -> TNode<Uint16T> {
         TNode::<Uint16T>::UncheckedCast(crate::torque_generated::LoadSharedFunctionInfoAge_0(
             (*this).state_,
@@ -27546,10 +28699,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=119&c=3
     pub unsafe fn StoreSharedFunctionInfoAge(this: *mut Self, p_0: TNode<SharedFunctionInfo>, p_1: TNode<Uint16T>) {
         crate::torque_generated::StoreSharedFunctionInfoAge_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=123&c=3
     pub unsafe fn LoadSharedFunctionInfoFeedbackSlot(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27560,6 +28715,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=123&c=3
     pub unsafe fn StoreSharedFunctionInfoFeedbackSlot(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
@@ -27572,6 +28728,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=132&c=3
     pub unsafe fn LoadSharedFunctionInfoWrapperSharedInfo(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfoWrapper>,
@@ -27582,6 +28739,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=132&c=3
     pub unsafe fn StoreSharedFunctionInfoWrapperSharedInfo(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfoWrapper>,
@@ -27594,6 +28752,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=164&c=3
     pub unsafe fn LoadUncompiledDataInferredName(this: *mut Self, p_0: TNode<UncompiledData>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadUncompiledDataInferredName_0(
             (*this).state_,
@@ -27601,6 +28760,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=164&c=3
     pub unsafe fn StoreUncompiledDataInferredName(this: *mut Self, p_0: TNode<UncompiledData>, p_1: TNode<String_>) {
         crate::torque_generated::StoreUncompiledDataInferredName_0(
             (*this).state_,
@@ -27609,6 +28769,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=165&c=3
     pub unsafe fn LoadUncompiledDataStartPosition(this: *mut Self, p_0: TNode<UncompiledData>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadUncompiledDataStartPosition_0(
             (*this).state_,
@@ -27616,6 +28777,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=165&c=3
     pub unsafe fn StoreUncompiledDataStartPosition(this: *mut Self, p_0: TNode<UncompiledData>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreUncompiledDataStartPosition_0(
             (*this).state_,
@@ -27624,6 +28786,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=166&c=3
     pub unsafe fn LoadUncompiledDataEndPosition(this: *mut Self, p_0: TNode<UncompiledData>) -> TNode<Int32T> {
         TNode::<Int32T>::UncheckedCast(crate::torque_generated::LoadUncompiledDataEndPosition_0(
             (*this).state_,
@@ -27631,10 +28794,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=166&c=3
     pub unsafe fn StoreUncompiledDataEndPosition(this: *mut Self, p_0: TNode<UncompiledData>, p_1: TNode<Int32T>) {
         crate::torque_generated::StoreUncompiledDataEndPosition_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=174&c=3
     pub unsafe fn LoadUncompiledDataWithPreparseDataPreparseData(
         this: *mut Self,
         p_0: TNode<UncompiledDataWithPreparseData>,
@@ -27645,6 +28810,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=174&c=3
     pub unsafe fn StoreUncompiledDataWithPreparseDataPreparseData(
         this: *mut Self,
         p_0: TNode<UncompiledDataWithPreparseData>,
@@ -27657,6 +28823,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=180&c=3
     pub unsafe fn LoadUncompiledDataWithoutPreparseDataWithJobJob(
         this: *mut Self,
         p_0: TNode<UncompiledDataWithoutPreparseDataWithJob>,
@@ -27667,6 +28834,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=180&c=3
     pub unsafe fn StoreUncompiledDataWithoutPreparseDataWithJobJob(
         this: *mut Self,
         p_0: TNode<UncompiledDataWithoutPreparseDataWithJob>,
@@ -27679,6 +28847,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=186&c=3
     pub unsafe fn LoadUncompiledDataWithPreparseDataAndJobJob(
         this: *mut Self,
         p_0: TNode<UncompiledDataWithPreparseDataAndJob>,
@@ -27689,6 +28858,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=186&c=3
     pub unsafe fn StoreUncompiledDataWithPreparseDataAndJobJob(
         this: *mut Self,
         p_0: TNode<UncompiledDataWithPreparseDataAndJob>,
@@ -27701,6 +28871,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=201&c=3
     pub unsafe fn LoadOnHeapBasicBlockProfilerDataBlockIds(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27711,6 +28882,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=201&c=3
     pub unsafe fn StoreOnHeapBasicBlockProfilerDataBlockIds(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27723,6 +28895,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=202&c=3
     pub unsafe fn LoadOnHeapBasicBlockProfilerDataCounts(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27733,6 +28906,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=202&c=3
     pub unsafe fn StoreOnHeapBasicBlockProfilerDataCounts(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27745,6 +28919,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=203&c=3
     pub unsafe fn LoadOnHeapBasicBlockProfilerDataBranches(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27755,6 +28930,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=203&c=3
     pub unsafe fn StoreOnHeapBasicBlockProfilerDataBranches(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27767,6 +28943,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=204&c=3
     pub unsafe fn LoadOnHeapBasicBlockProfilerDataName(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27777,6 +28954,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=204&c=3
     pub unsafe fn StoreOnHeapBasicBlockProfilerDataName(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27789,6 +28967,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=205&c=3
     pub unsafe fn LoadOnHeapBasicBlockProfilerDataSchedule(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27799,6 +28978,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=205&c=3
     pub unsafe fn StoreOnHeapBasicBlockProfilerDataSchedule(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27811,6 +28991,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=206&c=3
     pub unsafe fn LoadOnHeapBasicBlockProfilerDataCode(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27821,6 +29002,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=206&c=3
     pub unsafe fn StoreOnHeapBasicBlockProfilerDataCode(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27833,6 +29015,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=207&c=3
     pub unsafe fn LoadOnHeapBasicBlockProfilerDataHash(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27843,6 +29026,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=207&c=3
     pub unsafe fn StoreOnHeapBasicBlockProfilerDataHash(
         this: *mut Self,
         p_0: TNode<OnHeapBasicBlockProfilerData>,
@@ -27855,6 +29039,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=16&c=3
     pub unsafe fn LoadSourceTextModuleCode(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27865,6 +29050,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=16&c=3
     pub unsafe fn StoreSourceTextModuleCode(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27873,6 +29059,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreSourceTextModuleCode_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=22&c=3
     pub unsafe fn LoadSourceTextModuleRegularExports(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27883,6 +29070,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=22&c=3
     pub unsafe fn StoreSourceTextModuleRegularExports(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27895,6 +29083,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=23&c=3
     pub unsafe fn LoadSourceTextModuleRegularImports(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27905,6 +29094,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=23&c=3
     pub unsafe fn StoreSourceTextModuleRegularImports(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27917,6 +29107,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=28&c=3
     pub unsafe fn LoadSourceTextModuleRequestedModules(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27927,6 +29118,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=28&c=3
     pub unsafe fn StoreSourceTextModuleRequestedModules(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27939,6 +29131,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=33&c=36
     pub unsafe fn LoadSourceTextModuleImportMeta(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27949,6 +29142,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=33&c=36
     pub unsafe fn StoreSourceTextModuleImportMeta(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27961,6 +29155,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=38&c=3
     pub unsafe fn LoadSourceTextModuleCycleRoot(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27971,6 +29166,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=38&c=3
     pub unsafe fn StoreSourceTextModuleCycleRoot(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27979,6 +29175,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreSourceTextModuleCycleRoot_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=40&c=3
     pub unsafe fn LoadSourceTextModuleAsyncParentModules(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -27989,6 +29186,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=40&c=3
     pub unsafe fn StoreSourceTextModuleAsyncParentModules(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -28001,6 +29199,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=43&c=3
     pub unsafe fn LoadSourceTextModuleDfsIndex(this: *mut Self, p_0: TNode<SourceTextModule>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadSourceTextModuleDfsIndex_0(
             (*this).state_,
@@ -28008,10 +29207,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=43&c=3
     pub unsafe fn StoreSourceTextModuleDfsIndex(this: *mut Self, p_0: TNode<SourceTextModule>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreSourceTextModuleDfsIndex_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=44&c=3
     pub unsafe fn LoadSourceTextModuleDfsAncestorIndex(this: *mut Self, p_0: TNode<SourceTextModule>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadSourceTextModuleDfsAncestorIndex_0(
             (*this).state_,
@@ -28019,6 +29220,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=44&c=3
     pub unsafe fn StoreSourceTextModuleDfsAncestorIndex(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -28031,6 +29233,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=47&c=3
     pub unsafe fn LoadSourceTextModulePendingAsyncDependencies(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -28041,6 +29244,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=47&c=3
     pub unsafe fn StoreSourceTextModulePendingAsyncDependencies(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
@@ -28053,6 +29257,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=49&c=3
     pub unsafe fn LoadSourceTextModuleFlags(this: *mut Self, p_0: TNode<SourceTextModule>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadSourceTextModuleFlags_0(
             (*this).state_,
@@ -28060,10 +29265,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=49&c=3
     pub unsafe fn StoreSourceTextModuleFlags(this: *mut Self, p_0: TNode<SourceTextModule>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreSourceTextModuleFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=63&c=3
     pub unsafe fn LoadModuleRequestSpecifier(this: *mut Self, p_0: TNode<ModuleRequest>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadModuleRequestSpecifier_0(
             (*this).state_,
@@ -28071,10 +29278,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=63&c=3
     pub unsafe fn StoreModuleRequestSpecifier(this: *mut Self, p_0: TNode<ModuleRequest>, p_1: TNode<String_>) {
         crate::torque_generated::StoreModuleRequestSpecifier_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=67&c=3
     pub unsafe fn LoadModuleRequestImportAttributes(this: *mut Self, p_0: TNode<ModuleRequest>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadModuleRequestImportAttributes_0(
             (*this).state_,
@@ -28082,6 +29291,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=67&c=3
     pub unsafe fn StoreModuleRequestImportAttributes(
         this: *mut Self,
         p_0: TNode<ModuleRequest>,
@@ -28094,6 +29304,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=69&c=3
     pub unsafe fn LoadModuleRequestFlags(this: *mut Self, p_0: TNode<ModuleRequest>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadModuleRequestFlags_0(
             (*this).state_,
@@ -28101,10 +29312,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=69&c=3
     pub unsafe fn StoreModuleRequestFlags(this: *mut Self, p_0: TNode<ModuleRequest>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreModuleRequestFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=74&c=3
     pub unsafe fn LoadSourceTextModuleInfoEntryExportName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28114,6 +29327,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=74&c=3
     pub unsafe fn StoreSourceTextModuleInfoEntryExportName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28126,6 +29340,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=75&c=3
     pub unsafe fn LoadSourceTextModuleInfoEntryLocalName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28136,6 +29351,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=75&c=3
     pub unsafe fn StoreSourceTextModuleInfoEntryLocalName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28148,6 +29364,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=76&c=3
     pub unsafe fn LoadSourceTextModuleInfoEntryImportName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28157,6 +29374,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=76&c=3
     pub unsafe fn StoreSourceTextModuleInfoEntryImportName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28169,6 +29387,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=77&c=3
     pub unsafe fn LoadSourceTextModuleInfoEntryModuleRequest(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28179,6 +29398,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=77&c=3
     pub unsafe fn StoreSourceTextModuleInfoEntryModuleRequest(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28191,6 +29411,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=78&c=3
     pub unsafe fn LoadSourceTextModuleInfoEntryCellIndex(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28201,6 +29422,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=78&c=3
     pub unsafe fn StoreSourceTextModuleInfoEntryCellIndex(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28213,6 +29435,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=79&c=3
     pub unsafe fn LoadSourceTextModuleInfoEntryBegPos(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28223,6 +29446,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=79&c=3
     pub unsafe fn StoreSourceTextModuleInfoEntryBegPos(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28235,6 +29459,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=80&c=3
     pub unsafe fn LoadSourceTextModuleInfoEntryEndPos(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28245,6 +29470,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=80&c=3
     pub unsafe fn StoreSourceTextModuleInfoEntryEndPos(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
@@ -28257,6 +29483,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=78&c=3
     pub unsafe fn LoadConsStringFirst(this: *mut Self, p_0: TNode<ConsString>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadConsStringFirst_0(
             (*this).state_,
@@ -28264,10 +29491,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=78&c=3
     pub unsafe fn StoreConsStringFirst(this: *mut Self, p_0: TNode<ConsString>, p_1: TNode<String_>) {
         crate::torque_generated::StoreConsStringFirst_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=79&c=3
     pub unsafe fn LoadConsStringSecond(this: *mut Self, p_0: TNode<ConsString>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadConsStringSecond_0(
             (*this).state_,
@@ -28275,10 +29504,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=79&c=3
     pub unsafe fn StoreConsStringSecond(this: *mut Self, p_0: TNode<ConsString>, p_1: TNode<String_>) {
         crate::torque_generated::StoreConsStringSecond_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=86&c=3
     pub unsafe fn LoadExternalStringResource(this: *mut Self, p_0: TNode<ExternalString>) -> TNode<CppHeapPointerT> {
         TNode::<CppHeapPointerT>::UncheckedCast(crate::torque_generated::LoadExternalStringResource_0(
             (*this).state_,
@@ -28286,6 +29517,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=86&c=3
     pub unsafe fn StoreExternalStringResource(
         this: *mut Self,
         p_0: TNode<ExternalString>,
@@ -28294,6 +29526,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreExternalStringResource_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=88&c=3
     pub unsafe fn LoadExternalStringResourceData(
         this: *mut Self,
         p_0: TNode<ExternalString>,
@@ -28304,6 +29537,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=88&c=3
     pub unsafe fn StoreExternalStringResourceData(
         this: *mut Self,
         p_0: TNode<ExternalString>,
@@ -28316,6 +29550,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=141&c=9
     pub unsafe fn FieldSliceSeqOneByteStringChars(
         this: *mut Self,
         p_0: TNode<SeqOneByteString>,
@@ -28334,6 +29569,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=141&c=9
     pub unsafe fn LoadSeqOneByteStringChars(
         this: *mut Self,
         p_0: TNode<SeqOneByteString>,
@@ -28346,6 +29582,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=147&c=9
     pub unsafe fn FieldSliceSeqTwoByteStringChars(
         this: *mut Self,
         p_0: TNode<SeqTwoByteString>,
@@ -28364,6 +29601,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=147&c=9
     pub unsafe fn LoadSeqTwoByteStringChars(
         this: *mut Self,
         p_0: TNode<SeqTwoByteString>,
@@ -28376,6 +29614,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=153&c=3
     pub unsafe fn LoadSlicedStringParent(this: *mut Self, p_0: TNode<SlicedString>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadSlicedStringParent_0(
             (*this).state_,
@@ -28383,10 +29622,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=153&c=3
     pub unsafe fn StoreSlicedStringParent(this: *mut Self, p_0: TNode<SlicedString>, p_1: TNode<String_>) {
         crate::torque_generated::StoreSlicedStringParent_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=154&c=3
     pub unsafe fn LoadSlicedStringOffset(this: *mut Self, p_0: TNode<SlicedString>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadSlicedStringOffset_0(
             (*this).state_,
@@ -28394,10 +29635,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=154&c=3
     pub unsafe fn StoreSlicedStringOffset(this: *mut Self, p_0: TNode<SlicedString>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreSlicedStringOffset_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=160&c=3
     pub unsafe fn LoadThinStringActual(this: *mut Self, p_0: TNode<ThinString>) -> TNode<InternalizedString> {
         TNode::<InternalizedString>::UncheckedCast(crate::torque_generated::LoadThinStringActual_0(
             (*this).state_,
@@ -28405,10 +29648,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/string.tq?l=160&c=3
     pub unsafe fn StoreThinStringActual(this: *mut Self, p_0: TNode<ThinString>, p_1: TNode<InternalizedString>) {
         crate::torque_generated::StoreThinStringActual_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/struct.tq?l=16&c=3
     pub unsafe fn LoadForInEnumeratorHolderEnumCacheMap(
         this: *mut Self,
         p_0: TNode<ForInEnumeratorHolder>,
@@ -28419,6 +29664,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/struct.tq?l=16&c=3
     pub unsafe fn StoreForInEnumeratorHolderEnumCacheMap(
         this: *mut Self,
         p_0: TNode<ForInEnumeratorHolder>,
@@ -28431,6 +29677,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/struct.tq?l=17&c=3
     pub unsafe fn LoadForInEnumeratorHolderNamedKeys(
         this: *mut Self,
         p_0: TNode<ForInEnumeratorHolder>,
@@ -28441,6 +29688,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/struct.tq?l=17&c=3
     pub unsafe fn StoreForInEnumeratorHolderNamedKeys(
         this: *mut Self,
         p_0: TNode<ForInEnumeratorHolder>,
@@ -28453,6 +29701,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/struct.tq?l=18&c=3
     pub unsafe fn LoadForInEnumeratorHolderElementsLength(
         this: *mut Self,
         p_0: TNode<ForInEnumeratorHolder>,
@@ -28463,6 +29712,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/struct.tq?l=18&c=3
     pub unsafe fn StoreForInEnumeratorHolderElementsLength(
         this: *mut Self,
         p_0: TNode<ForInEnumeratorHolder>,
@@ -28475,6 +29725,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/struct.tq?l=19&c=3
     pub unsafe fn LoadForInEnumeratorHolderCacheLength(
         this: *mut Self,
         p_0: TNode<ForInEnumeratorHolder>,
@@ -28485,6 +29736,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/struct.tq?l=19&c=3
     pub unsafe fn StoreForInEnumeratorHolderCacheLength(
         this: *mut Self,
         p_0: TNode<ForInEnumeratorHolder>,
@@ -28497,6 +29749,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=11&c=3
     pub unsafe fn LoadSwissNameDictionaryHash(this: *mut Self, p_0: TNode<SwissNameDictionary>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadSwissNameDictionaryHash_0(
             (*this).state_,
@@ -28504,10 +29757,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=11&c=3
     pub unsafe fn StoreSwissNameDictionaryHash(this: *mut Self, p_0: TNode<SwissNameDictionary>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreSwissNameDictionaryHash_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=12&c=9
     pub unsafe fn LoadSwissNameDictionaryCapacity(this: *mut Self, p_0: TNode<SwissNameDictionary>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadSwissNameDictionaryCapacity_0(
             (*this).state_,
@@ -28515,6 +29770,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=13&c=3
     pub unsafe fn LoadSwissNameDictionaryMetaTable(
         this: *mut Self,
         p_0: TNode<SwissNameDictionary>,
@@ -28525,6 +29781,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=13&c=3
     pub unsafe fn StoreSwissNameDictionaryMetaTable(
         this: *mut Self,
         p_0: TNode<SwissNameDictionary>,
@@ -28537,6 +29794,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/synthetic-module.tq?l=7&c=3
     pub unsafe fn LoadSyntheticModuleName(this: *mut Self, p_0: TNode<SyntheticModule>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadSyntheticModuleName_0(
             (*this).state_,
@@ -28544,10 +29802,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/synthetic-module.tq?l=7&c=3
     pub unsafe fn StoreSyntheticModuleName(this: *mut Self, p_0: TNode<SyntheticModule>, p_1: TNode<String_>) {
         crate::torque_generated::StoreSyntheticModuleName_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/synthetic-module.tq?l=8&c=3
     pub unsafe fn LoadSyntheticModuleExportNames(this: *mut Self, p_0: TNode<SyntheticModule>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadSyntheticModuleExportNames_0(
             (*this).state_,
@@ -28555,6 +29815,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/synthetic-module.tq?l=8&c=3
     pub unsafe fn StoreSyntheticModuleExportNames(
         this: *mut Self,
         p_0: TNode<SyntheticModule>,
@@ -28567,6 +29828,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/synthetic-module.tq?l=9&c=3
     pub unsafe fn LoadSyntheticModuleEvaluationSteps(this: *mut Self, p_0: TNode<SyntheticModule>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadSyntheticModuleEvaluationSteps_0(
             (*this).state_,
@@ -28574,6 +29836,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/synthetic-module.tq?l=9&c=3
     pub unsafe fn StoreSyntheticModuleEvaluationSteps(
         this: *mut Self,
         p_0: TNode<SyntheticModule>,
@@ -28586,6 +29849,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/synthetic-module.tq?l=10&c=3
     pub unsafe fn LoadSyntheticModuleHostDefinedOptions(this: *mut Self, p_0: TNode<SyntheticModule>) -> TNode<Object> {
         TNode::<Object>::UncheckedCast(crate::torque_generated::LoadSyntheticModuleHostDefinedOptions_0(
             (*this).state_,
@@ -28593,6 +29857,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/synthetic-module.tq?l=10&c=3
     pub unsafe fn StoreSyntheticModuleHostDefinedOptions(
         this: *mut Self,
         p_0: TNode<SyntheticModule>,
@@ -28605,6 +29870,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/template-objects.tq?l=7&c=3
     pub unsafe fn LoadTemplateObjectDescriptionRawStrings(
         this: *mut Self,
         p_0: TNode<TemplateObjectDescription>,
@@ -28615,6 +29881,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/template-objects.tq?l=7&c=3
     pub unsafe fn StoreTemplateObjectDescriptionRawStrings(
         this: *mut Self,
         p_0: TNode<TemplateObjectDescription>,
@@ -28627,6 +29894,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/template-objects.tq?l=8&c=3
     pub unsafe fn LoadTemplateObjectDescriptionCookedStrings(
         this: *mut Self,
         p_0: TNode<TemplateObjectDescription>,
@@ -28637,6 +29905,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/template-objects.tq?l=8&c=3
     pub unsafe fn StoreTemplateObjectDescriptionCookedStrings(
         this: *mut Self,
         p_0: TNode<TemplateObjectDescription>,
@@ -28649,6 +29918,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=29&c=3
     pub unsafe fn LoadFunctionTemplateRareDataPrototypeTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28659,6 +29929,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=29&c=3
     pub unsafe fn StoreFunctionTemplateRareDataPrototypeTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28671,6 +29942,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=30&c=3
     pub unsafe fn LoadFunctionTemplateRareDataPrototypeProviderTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28681,6 +29953,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=30&c=3
     pub unsafe fn StoreFunctionTemplateRareDataPrototypeProviderTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28693,6 +29966,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=31&c=3
     pub unsafe fn LoadFunctionTemplateRareDataParentTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28703,6 +29977,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=31&c=3
     pub unsafe fn StoreFunctionTemplateRareDataParentTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28715,6 +29990,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=32&c=3
     pub unsafe fn LoadFunctionTemplateRareDataNamedPropertyHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28727,6 +30003,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=32&c=3
     pub unsafe fn StoreFunctionTemplateRareDataNamedPropertyHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28739,6 +30016,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=33&c=3
     pub unsafe fn LoadFunctionTemplateRareDataIndexedPropertyHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28751,6 +30029,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=33&c=3
     pub unsafe fn StoreFunctionTemplateRareDataIndexedPropertyHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28763,6 +30042,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=34&c=3
     pub unsafe fn LoadFunctionTemplateRareDataInstanceTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28773,6 +30053,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=34&c=3
     pub unsafe fn StoreFunctionTemplateRareDataInstanceTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28785,6 +30066,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=35&c=3
     pub unsafe fn LoadFunctionTemplateRareDataInstanceCallHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28795,6 +30077,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=35&c=3
     pub unsafe fn StoreFunctionTemplateRareDataInstanceCallHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28807,6 +30090,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=36&c=3
     pub unsafe fn LoadFunctionTemplateRareDataAccessCheckInfo(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28816,6 +30100,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=36&c=3
     pub unsafe fn StoreFunctionTemplateRareDataAccessCheckInfo(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28828,6 +30113,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=37&c=3
     pub unsafe fn LoadFunctionTemplateRareDataCFunctionOverloads(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28838,6 +30124,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=37&c=3
     pub unsafe fn StoreFunctionTemplateRareDataCFunctionOverloads(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
@@ -28850,6 +30137,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=121&c=3
     pub unsafe fn LoadObjectTemplateInfoConstructor(this: *mut Self, p_0: TNode<ObjectTemplateInfo>) -> TNode_3794 {
         TNode_3794::UncheckedCast(crate::torque_generated::LoadObjectTemplateInfoConstructor_0(
             (*this).state_,
@@ -28857,6 +30145,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=121&c=3
     pub unsafe fn StoreObjectTemplateInfoConstructor(this: *mut Self, p_0: TNode<ObjectTemplateInfo>, p_1: TNode_3794) {
         crate::torque_generated::StoreObjectTemplateInfoConstructor_0(
             (*this).state_,
@@ -28865,6 +30154,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=122&c=3
     pub unsafe fn LoadObjectTemplateInfoData(this: *mut Self, p_0: TNode<ObjectTemplateInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadObjectTemplateInfoData_0(
             (*this).state_,
@@ -28872,10 +30162,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=122&c=3
     pub unsafe fn StoreObjectTemplateInfoData(this: *mut Self, p_0: TNode<ObjectTemplateInfo>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreObjectTemplateInfoData_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=127&c=3
     pub unsafe fn LoadDictionaryTemplateInfoPropertyNames(
         this: *mut Self,
         p_0: TNode<DictionaryTemplateInfo>,
@@ -28886,6 +30178,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/templates.tq?l=127&c=3
     pub unsafe fn StoreDictionaryTemplateInfoPropertyNames(
         this: *mut Self,
         p_0: TNode<DictionaryTemplateInfo>,
@@ -28898,6 +30191,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=65&c=3
     pub unsafe fn LoadTurbofanBitsetTypeBitsetLow(this: *mut Self, p_0: TNode<TurbofanBitsetType>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadTurbofanBitsetTypeBitsetLow_0(
             (*this).state_,
@@ -28905,6 +30199,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=65&c=3
     pub unsafe fn StoreTurbofanBitsetTypeBitsetLow(
         this: *mut Self,
         p_0: TNode<TurbofanBitsetType>,
@@ -28917,6 +30212,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=66&c=3
     pub unsafe fn LoadTurbofanBitsetTypeBitsetHigh(this: *mut Self, p_0: TNode<TurbofanBitsetType>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadTurbofanBitsetTypeBitsetHigh_0(
             (*this).state_,
@@ -28924,6 +30220,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=66&c=3
     pub unsafe fn StoreTurbofanBitsetTypeBitsetHigh(
         this: *mut Self,
         p_0: TNode<TurbofanBitsetType>,
@@ -28936,6 +30233,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=71&c=3
     pub unsafe fn LoadTurbofanUnionTypeType1(this: *mut Self, p_0: TNode<TurbofanUnionType>) -> TNode<TurbofanType> {
         TNode::<TurbofanType>::UncheckedCast(crate::torque_generated::LoadTurbofanUnionTypeType1_0(
             (*this).state_,
@@ -28943,6 +30241,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=71&c=3
     pub unsafe fn StoreTurbofanUnionTypeType1(
         this: *mut Self,
         p_0: TNode<TurbofanUnionType>,
@@ -28951,6 +30250,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreTurbofanUnionTypeType1_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=72&c=3
     pub unsafe fn LoadTurbofanUnionTypeType2(this: *mut Self, p_0: TNode<TurbofanUnionType>) -> TNode<TurbofanType> {
         TNode::<TurbofanType>::UncheckedCast(crate::torque_generated::LoadTurbofanUnionTypeType2_0(
             (*this).state_,
@@ -28958,6 +30258,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=72&c=3
     pub unsafe fn StoreTurbofanUnionTypeType2(
         this: *mut Self,
         p_0: TNode<TurbofanUnionType>,
@@ -28966,6 +30267,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreTurbofanUnionTypeType2_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=77&c=3
     pub unsafe fn LoadTurbofanRangeTypeMin(this: *mut Self, p_0: TNode<TurbofanRangeType>) -> TNode<Float64T> {
         TNode::<Float64T>::UncheckedCast(crate::torque_generated::LoadTurbofanRangeTypeMin_0(
             (*this).state_,
@@ -28973,10 +30275,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=77&c=3
     pub unsafe fn StoreTurbofanRangeTypeMin(this: *mut Self, p_0: TNode<TurbofanRangeType>, p_1: TNode<Float64T>) {
         crate::torque_generated::StoreTurbofanRangeTypeMin_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=78&c=3
     pub unsafe fn LoadTurbofanRangeTypeMax(this: *mut Self, p_0: TNode<TurbofanRangeType>) -> TNode<Float64T> {
         TNode::<Float64T>::UncheckedCast(crate::torque_generated::LoadTurbofanRangeTypeMax_0(
             (*this).state_,
@@ -28984,10 +30288,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=78&c=3
     pub unsafe fn StoreTurbofanRangeTypeMax(this: *mut Self, p_0: TNode<TurbofanRangeType>, p_1: TNode<Float64T>) {
         crate::torque_generated::StoreTurbofanRangeTypeMax_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=83&c=3
     pub unsafe fn LoadTurbofanHeapConstantTypeConstant(
         this: *mut Self,
         p_0: TNode<TurbofanHeapConstantType>,
@@ -28998,6 +30304,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=83&c=3
     pub unsafe fn StoreTurbofanHeapConstantTypeConstant(
         this: *mut Self,
         p_0: TNode<TurbofanHeapConstantType>,
@@ -29010,6 +30317,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=88&c=3
     pub unsafe fn LoadTurbofanOtherNumberConstantTypeConstant(
         this: *mut Self,
         p_0: TNode<TurbofanOtherNumberConstantType>,
@@ -29020,6 +30328,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turbofan-types.tq?l=88&c=3
     pub unsafe fn StoreTurbofanOtherNumberConstantTypeConstant(
         this: *mut Self,
         p_0: TNode<TurbofanOtherNumberConstantType>,
@@ -29032,6 +30341,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=28&c=3
     pub unsafe fn LoadTurboshaftWord32RangeTypeFrom(
         this: *mut Self,
         p_0: TNode<TurboshaftWord32RangeType>,
@@ -29042,6 +30352,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=28&c=3
     pub unsafe fn StoreTurboshaftWord32RangeTypeFrom(
         this: *mut Self,
         p_0: TNode<TurboshaftWord32RangeType>,
@@ -29054,6 +30365,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=29&c=3
     pub unsafe fn LoadTurboshaftWord32RangeTypeTo(
         this: *mut Self,
         p_0: TNode<TurboshaftWord32RangeType>,
@@ -29064,6 +30376,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=29&c=3
     pub unsafe fn StoreTurboshaftWord32RangeTypeTo(
         this: *mut Self,
         p_0: TNode<TurboshaftWord32RangeType>,
@@ -29076,6 +30389,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=34&c=9
     pub unsafe fn LoadTurboshaftWord32SetTypeSetSize(
         this: *mut Self,
         p_0: TNode<TurboshaftWord32SetType>,
@@ -29086,6 +30400,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=35&c=3
     pub unsafe fn FieldSliceTurboshaftWord32SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftWord32SetType>,
@@ -29104,6 +30419,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=35&c=3
     pub unsafe fn LoadTurboshaftWord32SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftWord32SetType>,
@@ -29116,6 +30432,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=35&c=3
     pub unsafe fn StoreTurboshaftWord32SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftWord32SetType>,
@@ -29130,6 +30447,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=44&c=3
     pub unsafe fn LoadTurboshaftWord64RangeTypeFromHigh(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64RangeType>,
@@ -29140,6 +30458,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=44&c=3
     pub unsafe fn StoreTurboshaftWord64RangeTypeFromHigh(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64RangeType>,
@@ -29152,6 +30471,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=45&c=3
     pub unsafe fn LoadTurboshaftWord64RangeTypeFromLow(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64RangeType>,
@@ -29162,6 +30482,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=45&c=3
     pub unsafe fn StoreTurboshaftWord64RangeTypeFromLow(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64RangeType>,
@@ -29174,6 +30495,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=46&c=3
     pub unsafe fn LoadTurboshaftWord64RangeTypeToHigh(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64RangeType>,
@@ -29184,6 +30506,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=46&c=3
     pub unsafe fn StoreTurboshaftWord64RangeTypeToHigh(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64RangeType>,
@@ -29196,6 +30519,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=47&c=3
     pub unsafe fn LoadTurboshaftWord64RangeTypeToLow(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64RangeType>,
@@ -29206,6 +30530,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=47&c=3
     pub unsafe fn StoreTurboshaftWord64RangeTypeToLow(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64RangeType>,
@@ -29218,6 +30543,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=52&c=9
     pub unsafe fn LoadTurboshaftWord64SetTypeSetSize(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64SetType>,
@@ -29228,6 +30554,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=54&c=3
     pub unsafe fn FieldSliceTurboshaftWord64SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64SetType>,
@@ -29246,6 +30573,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=54&c=3
     pub unsafe fn LoadTurboshaftWord64SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64SetType>,
@@ -29258,6 +30586,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=54&c=3
     pub unsafe fn StoreTurboshaftWord64SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftWord64SetType>,
@@ -29272,6 +30601,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=60&c=3
     pub unsafe fn LoadTurboshaftFloat64TypeSpecialValues(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64Type>,
@@ -29282,6 +30612,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=60&c=3
     pub unsafe fn StoreTurboshaftFloat64TypeSpecialValues(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64Type>,
@@ -29294,6 +30625,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=65&c=3
     pub unsafe fn LoadTurboshaftFloat64RangeTypePadding(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64RangeType>,
@@ -29304,6 +30636,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=65&c=3
     pub unsafe fn StoreTurboshaftFloat64RangeTypePadding(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64RangeType>,
@@ -29316,6 +30649,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=66&c=3
     pub unsafe fn LoadTurboshaftFloat64RangeTypeMin(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64RangeType>,
@@ -29326,6 +30660,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=66&c=3
     pub unsafe fn StoreTurboshaftFloat64RangeTypeMin(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64RangeType>,
@@ -29338,6 +30673,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=67&c=3
     pub unsafe fn LoadTurboshaftFloat64RangeTypeMax(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64RangeType>,
@@ -29348,6 +30684,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=67&c=3
     pub unsafe fn StoreTurboshaftFloat64RangeTypeMax(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64RangeType>,
@@ -29360,6 +30697,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=72&c=9
     pub unsafe fn LoadTurboshaftFloat64SetTypeSetSize(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64SetType>,
@@ -29370,6 +30708,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=73&c=3
     pub unsafe fn FieldSliceTurboshaftFloat64SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64SetType>,
@@ -29388,6 +30727,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=73&c=3
     pub unsafe fn LoadTurboshaftFloat64SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64SetType>,
@@ -29400,6 +30740,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=73&c=3
     pub unsafe fn StoreTurboshaftFloat64SetTypeElements(
         this: *mut Self,
         p_0: TNode<TurboshaftFloat64SetType>,
@@ -29414,6 +30755,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=27&c=3
     pub unsafe fn LoadSortStateReceiver(this: *mut Self, p_0: TNode<SortState>) -> TNode<JSReceiver> {
         TNode::<JSReceiver>::UncheckedCast(crate::torque_generated::LoadSortStateReceiver_0(
             (*this).state_,
@@ -29421,10 +30763,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=27&c=3
     pub unsafe fn StoreSortStateReceiver(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<JSReceiver>) {
         crate::torque_generated::StoreSortStateReceiver_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=32&c=3
     pub unsafe fn LoadSortStateInitialReceiverMap(this: *mut Self, p_0: TNode<SortState>) -> TNode<Map> {
         TNode::<Map>::UncheckedCast(crate::torque_generated::LoadSortStateInitialReceiverMap_0(
             (*this).state_,
@@ -29432,6 +30776,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=32&c=3
     pub unsafe fn StoreSortStateInitialReceiverMap(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<Map>) {
         crate::torque_generated::StoreSortStateInitialReceiverMap_0(
             (*this).state_,
@@ -29440,6 +30785,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=33&c=3
     pub unsafe fn LoadSortStateInitialReceiverLength(this: *mut Self, p_0: TNode<SortState>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::LoadSortStateInitialReceiverLength_0(
             (*this).state_,
@@ -29447,6 +30793,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=33&c=3
     pub unsafe fn StoreSortStateInitialReceiverLength(this: *mut Self, p_0: TNode<SortState>, p_1: TNode_Number) {
         crate::torque_generated::StoreSortStateInitialReceiverLength_0(
             (*this).state_,
@@ -29455,6 +30802,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=36&c=3
     pub unsafe fn LoadSortStateUserCmpFn(this: *mut Self, p_0: TNode<SortState>) -> TNode<Union_JSBoundFunction_d7f0> {
         TNode::<Union_JSBoundFunction_d7f0>::UncheckedCast(crate::torque_generated::LoadSortStateUserCmpFn_0(
             (*this).state_,
@@ -29462,6 +30810,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=36&c=3
     pub unsafe fn StoreSortStateUserCmpFn(
         this: *mut Self,
         p_0: TNode<SortState>,
@@ -29470,6 +30819,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreSortStateUserCmpFn_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=38&c=3
     pub unsafe fn LoadSortStateIsResetToGeneric(this: *mut Self, p_0: TNode<SortState>) -> TNode<Boolean> {
         TNode::<Boolean>::UncheckedCast(crate::torque_generated::LoadSortStateIsResetToGeneric_0(
             (*this).state_,
@@ -29477,10 +30827,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=38&c=3
     pub unsafe fn StoreSortStateIsResetToGeneric(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<Boolean>) {
         crate::torque_generated::StoreSortStateIsResetToGeneric_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=43&c=3
     pub unsafe fn LoadSortStateMinGallop(this: *mut Self, p_0: TNode<SortState>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadSortStateMinGallop_0(
             (*this).state_,
@@ -29488,10 +30840,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=43&c=3
     pub unsafe fn StoreSortStateMinGallop(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreSortStateMinGallop_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=55&c=3
     pub unsafe fn LoadSortStatePendingRunsSize(this: *mut Self, p_0: TNode<SortState>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadSortStatePendingRunsSize_0(
             (*this).state_,
@@ -29499,10 +30853,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=55&c=3
     pub unsafe fn StoreSortStatePendingRunsSize(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreSortStatePendingRunsSize_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=56&c=3
     pub unsafe fn LoadSortStatePendingRuns(this: *mut Self, p_0: TNode<SortState>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadSortStatePendingRuns_0(
             (*this).state_,
@@ -29510,10 +30866,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=56&c=3
     pub unsafe fn StoreSortStatePendingRuns(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreSortStatePendingRuns_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=57&c=3
     pub unsafe fn LoadSortStatePendingPowers(this: *mut Self, p_0: TNode<SortState>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadSortStatePendingPowers_0(
             (*this).state_,
@@ -29521,10 +30879,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=57&c=3
     pub unsafe fn StoreSortStatePendingPowers(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreSortStatePendingPowers_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=62&c=3
     pub unsafe fn LoadSortStateWorkArray(this: *mut Self, p_0: TNode<SortState>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadSortStateWorkArray_0(
             (*this).state_,
@@ -29532,10 +30892,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=62&c=3
     pub unsafe fn StoreSortStateWorkArray(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreSortStateWorkArray_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=65&c=3
     pub unsafe fn LoadSortStateTempArray(this: *mut Self, p_0: TNode<SortState>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadSortStateTempArray_0(
             (*this).state_,
@@ -29543,10 +30905,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=65&c=3
     pub unsafe fn StoreSortStateTempArray(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreSortStateTempArray_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=68&c=3
     pub unsafe fn LoadSortStateSortLength(this: *mut Self, p_0: TNode<SortState>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadSortStateSortLength_0(
             (*this).state_,
@@ -29554,10 +30918,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=68&c=3
     pub unsafe fn StoreSortStateSortLength(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreSortStateSortLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=72&c=3
     pub unsafe fn LoadSortStateNumberOfUndefined(this: *mut Self, p_0: TNode<SortState>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadSortStateNumberOfUndefined_0(
             (*this).state_,
@@ -29565,6 +30931,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=72&c=3
     pub unsafe fn StoreSortStateNumberOfUndefined(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreSortStateNumberOfUndefined_0(
             (*this).state_,
@@ -29573,6 +30940,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=9&c=3
     pub unsafe fn LoadJSV8BreakIteratorLocale(this: *mut Self, p_0: TNode<JSV8BreakIterator>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSV8BreakIteratorLocale_0(
             (*this).state_,
@@ -29580,10 +30948,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=9&c=3
     pub unsafe fn StoreJSV8BreakIteratorLocale(this: *mut Self, p_0: TNode<JSV8BreakIterator>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSV8BreakIteratorLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=10&c=3
     pub unsafe fn LoadJSV8BreakIteratorIcuIteratorWithText(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29594,6 +30964,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=10&c=3
     pub unsafe fn StoreJSV8BreakIteratorIcuIteratorWithText(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29606,6 +30977,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=12&c=3
     pub unsafe fn LoadJSV8BreakIteratorBoundAdoptText(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29616,6 +30988,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=12&c=3
     pub unsafe fn StoreJSV8BreakIteratorBoundAdoptText(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29628,6 +31001,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=13&c=3
     pub unsafe fn LoadJSV8BreakIteratorBoundFirst(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29638,6 +31012,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=13&c=3
     pub unsafe fn StoreJSV8BreakIteratorBoundFirst(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29650,6 +31025,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=14&c=3
     pub unsafe fn LoadJSV8BreakIteratorBoundNext(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29660,6 +31036,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=14&c=3
     pub unsafe fn StoreJSV8BreakIteratorBoundNext(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29672,6 +31049,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=15&c=3
     pub unsafe fn LoadJSV8BreakIteratorBoundCurrent(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29682,6 +31060,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=15&c=3
     pub unsafe fn StoreJSV8BreakIteratorBoundCurrent(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29694,6 +31073,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=16&c=3
     pub unsafe fn LoadJSV8BreakIteratorBoundBreakType(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29704,6 +31084,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-break-iterator.tq?l=16&c=3
     pub unsafe fn StoreJSV8BreakIteratorBoundBreakType(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
@@ -29716,6 +31097,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collator.tq?l=9&c=3
     pub unsafe fn LoadJSCollatorIcuCollator(this: *mut Self, p_0: TNode<JSCollator>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadJSCollatorIcuCollator_0(
             (*this).state_,
@@ -29723,10 +31105,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collator.tq?l=9&c=3
     pub unsafe fn StoreJSCollatorIcuCollator(this: *mut Self, p_0: TNode<JSCollator>, p_1: TNode<Foreign>) {
         crate::torque_generated::StoreJSCollatorIcuCollator_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collator.tq?l=10&c=3
     pub unsafe fn LoadJSCollatorBoundCompare(
         this: *mut Self,
         p_0: TNode<JSCollator>,
@@ -29737,6 +31121,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collator.tq?l=10&c=3
     pub unsafe fn StoreJSCollatorBoundCompare(
         this: *mut Self,
         p_0: TNode<JSCollator>,
@@ -29745,6 +31130,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSCollatorBoundCompare_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collator.tq?l=11&c=3
     pub unsafe fn LoadJSCollatorLocale(this: *mut Self, p_0: TNode<JSCollator>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSCollatorLocale_0(
             (*this).state_,
@@ -29752,10 +31138,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-collator.tq?l=11&c=3
     pub unsafe fn StoreJSCollatorLocale(this: *mut Self, p_0: TNode<JSCollator>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSCollatorLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=23&c=3
     pub unsafe fn LoadJSDateTimeFormatLocale(this: *mut Self, p_0: TNode<JSDateTimeFormat>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSDateTimeFormatLocale_0(
             (*this).state_,
@@ -29763,10 +31151,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=23&c=3
     pub unsafe fn StoreJSDateTimeFormatLocale(this: *mut Self, p_0: TNode<JSDateTimeFormat>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSDateTimeFormatLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=24&c=3
     pub unsafe fn LoadJSDateTimeFormatIcuLocale(this: *mut Self, p_0: TNode<JSDateTimeFormat>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadJSDateTimeFormatIcuLocale_0(
             (*this).state_,
@@ -29774,10 +31164,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=24&c=3
     pub unsafe fn StoreJSDateTimeFormatIcuLocale(this: *mut Self, p_0: TNode<JSDateTimeFormat>, p_1: TNode<Foreign>) {
         crate::torque_generated::StoreJSDateTimeFormatIcuLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=25&c=3
     pub unsafe fn LoadJSDateTimeFormatIcuSimpleDateFormat(
         this: *mut Self,
         p_0: TNode<JSDateTimeFormat>,
@@ -29788,6 +31180,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=25&c=3
     pub unsafe fn StoreJSDateTimeFormatIcuSimpleDateFormat(
         this: *mut Self,
         p_0: TNode<JSDateTimeFormat>,
@@ -29800,6 +31193,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=26&c=3
     pub unsafe fn LoadJSDateTimeFormatIcuDateIntervalFormat(
         this: *mut Self,
         p_0: TNode<JSDateTimeFormat>,
@@ -29810,6 +31204,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=26&c=3
     pub unsafe fn StoreJSDateTimeFormatIcuDateIntervalFormat(
         this: *mut Self,
         p_0: TNode<JSDateTimeFormat>,
@@ -29822,6 +31217,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=27&c=3
     pub unsafe fn LoadJSDateTimeFormatBoundFormat(
         this: *mut Self,
         p_0: TNode<JSDateTimeFormat>,
@@ -29832,6 +31228,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=27&c=3
     pub unsafe fn StoreJSDateTimeFormatBoundFormat(
         this: *mut Self,
         p_0: TNode<JSDateTimeFormat>,
@@ -29844,6 +31241,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=28&c=3
     pub unsafe fn LoadJSDateTimeFormatFlags(this: *mut Self, p_0: TNode<JSDateTimeFormat>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSDateTimeFormatFlags_0(
             (*this).state_,
@@ -29851,10 +31249,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-date-time-format.tq?l=28&c=3
     pub unsafe fn StoreJSDateTimeFormatFlags(this: *mut Self, p_0: TNode<JSDateTimeFormat>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSDateTimeFormatFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-display-names.tq?l=21&c=3
     pub unsafe fn LoadJSDisplayNamesInternal(this: *mut Self, p_0: TNode<JSDisplayNames>) -> TNode<CppGCManagedBase> {
         TNode::<CppGCManagedBase>::UncheckedCast(crate::torque_generated::LoadJSDisplayNamesInternal_0(
             (*this).state_,
@@ -29862,6 +31262,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-display-names.tq?l=21&c=3
     pub unsafe fn StoreJSDisplayNamesInternal(
         this: *mut Self,
         p_0: TNode<JSDisplayNames>,
@@ -29870,6 +31271,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSDisplayNamesInternal_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-display-names.tq?l=22&c=3
     pub unsafe fn LoadJSDisplayNamesFlags(this: *mut Self, p_0: TNode<JSDisplayNames>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSDisplayNamesFlags_0(
             (*this).state_,
@@ -29877,10 +31279,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-display-names.tq?l=22&c=3
     pub unsafe fn StoreJSDisplayNamesFlags(this: *mut Self, p_0: TNode<JSDisplayNames>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSDisplayNamesFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-duration-format.tq?l=47&c=3
     pub unsafe fn LoadJSDurationFormatStyleFlags(this: *mut Self, p_0: TNode<JSDurationFormat>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSDurationFormatStyleFlags_0(
             (*this).state_,
@@ -29888,6 +31292,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-duration-format.tq?l=47&c=3
     pub unsafe fn StoreJSDurationFormatStyleFlags(this: *mut Self, p_0: TNode<JSDurationFormat>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSDurationFormatStyleFlags_0(
             (*this).state_,
@@ -29896,6 +31301,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-duration-format.tq?l=48&c=3
     pub unsafe fn LoadJSDurationFormatDisplayFlags(this: *mut Self, p_0: TNode<JSDurationFormat>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSDurationFormatDisplayFlags_0(
             (*this).state_,
@@ -29903,6 +31309,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-duration-format.tq?l=48&c=3
     pub unsafe fn StoreJSDurationFormatDisplayFlags(this: *mut Self, p_0: TNode<JSDurationFormat>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSDurationFormatDisplayFlags_0(
             (*this).state_,
@@ -29911,6 +31318,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-duration-format.tq?l=49&c=3
     pub unsafe fn LoadJSDurationFormatIcuLocale(this: *mut Self, p_0: TNode<JSDurationFormat>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadJSDurationFormatIcuLocale_0(
             (*this).state_,
@@ -29918,10 +31326,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-duration-format.tq?l=49&c=3
     pub unsafe fn StoreJSDurationFormatIcuLocale(this: *mut Self, p_0: TNode<JSDurationFormat>, p_1: TNode<Foreign>) {
         crate::torque_generated::StoreJSDurationFormatIcuLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-duration-format.tq?l=50&c=3
     pub unsafe fn LoadJSDurationFormatIcuNumberFormatter(
         this: *mut Self,
         p_0: TNode<JSDurationFormat>,
@@ -29932,6 +31342,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-duration-format.tq?l=50&c=3
     pub unsafe fn StoreJSDurationFormatIcuNumberFormatter(
         this: *mut Self,
         p_0: TNode<JSDurationFormat>,
@@ -29944,6 +31355,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-list-format.tq?l=17&c=3
     pub unsafe fn LoadJSListFormatLocale(this: *mut Self, p_0: TNode<JSListFormat>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSListFormatLocale_0(
             (*this).state_,
@@ -29951,10 +31363,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-list-format.tq?l=17&c=3
     pub unsafe fn StoreJSListFormatLocale(this: *mut Self, p_0: TNode<JSListFormat>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSListFormatLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-list-format.tq?l=18&c=3
     pub unsafe fn LoadJSListFormatIcuFormatter(this: *mut Self, p_0: TNode<JSListFormat>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadJSListFormatIcuFormatter_0(
             (*this).state_,
@@ -29962,18 +31376,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-list-format.tq?l=18&c=3
     pub unsafe fn StoreJSListFormatIcuFormatter(this: *mut Self, p_0: TNode<JSListFormat>, p_1: TNode<Foreign>) {
         crate::torque_generated::StoreJSListFormatIcuFormatter_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-list-format.tq?l=19&c=3
     pub unsafe fn LoadJSListFormatFlags(this: *mut Self, p_0: TNode<JSListFormat>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSListFormatFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-list-format.tq?l=19&c=3
     pub unsafe fn StoreJSListFormatFlags(this: *mut Self, p_0: TNode<JSListFormat>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSListFormatFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-locale.tq?l=9&c=3
     pub unsafe fn LoadJSLocaleIcuLocale(this: *mut Self, p_0: TNode<JSLocale>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadJSLocaleIcuLocale_0(
             (*this).state_,
@@ -29981,10 +31399,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-locale.tq?l=9&c=3
     pub unsafe fn StoreJSLocaleIcuLocale(this: *mut Self, p_0: TNode<JSLocale>, p_1: TNode<Foreign>) {
         crate::torque_generated::StoreJSLocaleIcuLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-number-format.tq?l=9&c=3
     pub unsafe fn LoadJSNumberFormatLocale(this: *mut Self, p_0: TNode<JSNumberFormat>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSNumberFormatLocale_0(
             (*this).state_,
@@ -29992,10 +31412,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-number-format.tq?l=9&c=3
     pub unsafe fn StoreJSNumberFormatLocale(this: *mut Self, p_0: TNode<JSNumberFormat>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSNumberFormatLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-number-format.tq?l=10&c=3
     pub unsafe fn LoadJSNumberFormatIcuNumberFormatter(this: *mut Self, p_0: TNode<JSNumberFormat>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadJSNumberFormatIcuNumberFormatter_0(
             (*this).state_,
@@ -30003,6 +31425,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-number-format.tq?l=10&c=3
     pub unsafe fn StoreJSNumberFormatIcuNumberFormatter(
         this: *mut Self,
         p_0: TNode<JSNumberFormat>,
@@ -30015,6 +31438,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-number-format.tq?l=12&c=3
     pub unsafe fn LoadJSNumberFormatBoundFormat(
         this: *mut Self,
         p_0: TNode<JSNumberFormat>,
@@ -30025,6 +31449,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-number-format.tq?l=12&c=3
     pub unsafe fn StoreJSNumberFormatBoundFormat(
         this: *mut Self,
         p_0: TNode<JSNumberFormat>,
@@ -30033,6 +31458,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSNumberFormatBoundFormat_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-plural-rules.tq?l=15&c=3
     pub unsafe fn LoadJSPluralRulesLocale(this: *mut Self, p_0: TNode<JSPluralRules>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSPluralRulesLocale_0(
             (*this).state_,
@@ -30040,10 +31466,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-plural-rules.tq?l=15&c=3
     pub unsafe fn StoreJSPluralRulesLocale(this: *mut Self, p_0: TNode<JSPluralRules>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSPluralRulesLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-plural-rules.tq?l=16&c=3
     pub unsafe fn LoadJSPluralRulesFlags(this: *mut Self, p_0: TNode<JSPluralRules>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSPluralRulesFlags_0(
             (*this).state_,
@@ -30051,10 +31479,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-plural-rules.tq?l=16&c=3
     pub unsafe fn StoreJSPluralRulesFlags(this: *mut Self, p_0: TNode<JSPluralRules>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSPluralRulesFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-plural-rules.tq?l=17&c=3
     pub unsafe fn LoadJSPluralRulesInternal(this: *mut Self, p_0: TNode<JSPluralRules>) -> TNode<CppGCManagedBase> {
         TNode::<CppGCManagedBase>::UncheckedCast(crate::torque_generated::LoadJSPluralRulesInternal_0(
             (*this).state_,
@@ -30062,10 +31492,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-plural-rules.tq?l=17&c=3
     pub unsafe fn StoreJSPluralRulesInternal(this: *mut Self, p_0: TNode<JSPluralRules>, p_1: TNode<CppGCManagedBase>) {
         crate::torque_generated::StoreJSPluralRulesInternal_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-relative-time-format.tq?l=16&c=3
     pub unsafe fn LoadJSRelativeTimeFormatLocale(this: *mut Self, p_0: TNode<JSRelativeTimeFormat>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSRelativeTimeFormatLocale_0(
             (*this).state_,
@@ -30073,6 +31505,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-relative-time-format.tq?l=16&c=3
     pub unsafe fn StoreJSRelativeTimeFormatLocale(
         this: *mut Self,
         p_0: TNode<JSRelativeTimeFormat>,
@@ -30085,6 +31518,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-relative-time-format.tq?l=17&c=3
     pub unsafe fn LoadJSRelativeTimeFormatNumberingSystem(
         this: *mut Self,
         p_0: TNode<JSRelativeTimeFormat>,
@@ -30095,6 +31529,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-relative-time-format.tq?l=17&c=3
     pub unsafe fn StoreJSRelativeTimeFormatNumberingSystem(
         this: *mut Self,
         p_0: TNode<JSRelativeTimeFormat>,
@@ -30107,6 +31542,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-relative-time-format.tq?l=18&c=3
     pub unsafe fn LoadJSRelativeTimeFormatIcuFormatter(
         this: *mut Self,
         p_0: TNode<JSRelativeTimeFormat>,
@@ -30117,6 +31553,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-relative-time-format.tq?l=18&c=3
     pub unsafe fn StoreJSRelativeTimeFormatIcuFormatter(
         this: *mut Self,
         p_0: TNode<JSRelativeTimeFormat>,
@@ -30129,6 +31566,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-relative-time-format.tq?l=19&c=3
     pub unsafe fn LoadJSRelativeTimeFormatFlags(this: *mut Self, p_0: TNode<JSRelativeTimeFormat>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSRelativeTimeFormatFlags_0(
             (*this).state_,
@@ -30136,10 +31574,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-relative-time-format.tq?l=19&c=3
     pub unsafe fn StoreJSRelativeTimeFormatFlags(this: *mut Self, p_0: TNode<JSRelativeTimeFormat>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSRelativeTimeFormatFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=14&c=3
     pub unsafe fn LoadJSSegmentIteratorIcuIteratorWithText(
         this: *mut Self,
         p_0: TNode<JSSegmentIterator>,
@@ -30150,6 +31590,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=14&c=3
     pub unsafe fn StoreJSSegmentIteratorIcuIteratorWithText(
         this: *mut Self,
         p_0: TNode<JSSegmentIterator>,
@@ -30162,6 +31603,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=16&c=3
     pub unsafe fn LoadJSSegmentIteratorRawString(this: *mut Self, p_0: TNode<JSSegmentIterator>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSSegmentIteratorRawString_0(
             (*this).state_,
@@ -30169,6 +31611,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=16&c=3
     pub unsafe fn StoreJSSegmentIteratorRawString(this: *mut Self, p_0: TNode<JSSegmentIterator>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSSegmentIteratorRawString_0(
             (*this).state_,
@@ -30177,6 +31620,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=17&c=3
     pub unsafe fn LoadJSSegmentIteratorFlags(this: *mut Self, p_0: TNode<JSSegmentIterator>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSSegmentIteratorFlags_0(
             (*this).state_,
@@ -30184,10 +31628,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=17&c=3
     pub unsafe fn StoreJSSegmentIteratorFlags(this: *mut Self, p_0: TNode<JSSegmentIterator>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSSegmentIteratorFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=24&c=3
     pub unsafe fn LoadJSSegmentDataObjectSegment(this: *mut Self, p_0: TNode<JSSegmentDataObject>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSSegmentDataObjectSegment_0(
             (*this).state_,
@@ -30195,6 +31641,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=24&c=3
     pub unsafe fn StoreJSSegmentDataObjectSegment(
         this: *mut Self,
         p_0: TNode<JSSegmentDataObject>,
@@ -30207,6 +31654,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=25&c=3
     pub unsafe fn LoadJSSegmentDataObjectIndex(this: *mut Self, p_0: TNode<JSSegmentDataObject>) -> TNode_Number {
         TNode_Number::UncheckedCast(crate::torque_generated::LoadJSSegmentDataObjectIndex_0(
             (*this).state_,
@@ -30214,10 +31662,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=25&c=3
     pub unsafe fn StoreJSSegmentDataObjectIndex(this: *mut Self, p_0: TNode<JSSegmentDataObject>, p_1: TNode_Number) {
         crate::torque_generated::StoreJSSegmentDataObjectIndex_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=26&c=3
     pub unsafe fn LoadJSSegmentDataObjectInput(this: *mut Self, p_0: TNode<JSSegmentDataObject>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSSegmentDataObjectInput_0(
             (*this).state_,
@@ -30225,10 +31675,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=26&c=3
     pub unsafe fn StoreJSSegmentDataObjectInput(this: *mut Self, p_0: TNode<JSSegmentDataObject>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSSegmentDataObjectInput_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=33&c=3
     pub unsafe fn LoadJSSegmentDataObjectWithIsWordLikeIsWordLike(
         this: *mut Self,
         p_0: TNode<JSSegmentDataObjectWithIsWordLike>,
@@ -30239,6 +31691,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=33&c=3
     pub unsafe fn StoreJSSegmentDataObjectWithIsWordLikeIsWordLike(
         this: *mut Self,
         p_0: TNode<JSSegmentDataObjectWithIsWordLike>,
@@ -30251,6 +31704,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segmenter.tq?l=16&c=3
     pub unsafe fn LoadJSSegmenterLocale(this: *mut Self, p_0: TNode<JSSegmenter>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSSegmenterLocale_0(
             (*this).state_,
@@ -30258,10 +31712,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segmenter.tq?l=16&c=3
     pub unsafe fn StoreJSSegmenterLocale(this: *mut Self, p_0: TNode<JSSegmenter>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSSegmenterLocale_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segmenter.tq?l=17&c=3
     pub unsafe fn LoadJSSegmenterIcuBreakIterator(this: *mut Self, p_0: TNode<JSSegmenter>) -> TNode<Foreign> {
         TNode::<Foreign>::UncheckedCast(crate::torque_generated::LoadJSSegmenterIcuBreakIterator_0(
             (*this).state_,
@@ -30269,6 +31725,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segmenter.tq?l=17&c=3
     pub unsafe fn StoreJSSegmenterIcuBreakIterator(this: *mut Self, p_0: TNode<JSSegmenter>, p_1: TNode<Foreign>) {
         crate::torque_generated::StoreJSSegmenterIcuBreakIterator_0(
             (*this).state_,
@@ -30277,14 +31734,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segmenter.tq?l=18&c=3
     pub unsafe fn LoadJSSegmenterFlags(this: *mut Self, p_0: TNode<JSSegmenter>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSSegmenterFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segmenter.tq?l=18&c=3
     pub unsafe fn StoreJSSegmenterFlags(this: *mut Self, p_0: TNode<JSSegmenter>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSSegmenterFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segments.tq?l=14&c=3
     pub unsafe fn LoadJSSegmentsIcuIteratorWithText(
         this: *mut Self,
         p_0: TNode<JSSegments>,
@@ -30295,6 +31755,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segments.tq?l=14&c=3
     pub unsafe fn StoreJSSegmentsIcuIteratorWithText(
         this: *mut Self,
         p_0: TNode<JSSegments>,
@@ -30307,6 +31768,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segments.tq?l=16&c=3
     pub unsafe fn LoadJSSegmentsRawString(this: *mut Self, p_0: TNode<JSSegments>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadJSSegmentsRawString_0(
             (*this).state_,
@@ -30314,18 +31776,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segments.tq?l=16&c=3
     pub unsafe fn StoreJSSegmentsRawString(this: *mut Self, p_0: TNode<JSSegments>, p_1: TNode<String_>) {
         crate::torque_generated::StoreJSSegmentsRawString_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segments.tq?l=17&c=3
     pub unsafe fn LoadJSSegmentsFlags(this: *mut Self, p_0: TNode<JSSegments>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadJSSegmentsFlags_0((*this).state_, p_0.to_Node_ptr()))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-segments.tq?l=17&c=3
     pub unsafe fn StoreJSSegmentsFlags(this: *mut Self, p_0: TNode<JSSegments>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreJSSegmentsFlags_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=9&c=3
     pub unsafe fn LoadJSTemporalDurationDuration(
         this: *mut Self,
         p_0: TNode<JSTemporalDuration>,
@@ -30336,6 +31802,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=9&c=3
     pub unsafe fn StoreJSTemporalDurationDuration(
         this: *mut Self,
         p_0: TNode<JSTemporalDuration>,
@@ -30348,6 +31815,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=14&c=3
     pub unsafe fn LoadJSTemporalInstantInstant(
         this: *mut Self,
         p_0: TNode<JSTemporalInstant>,
@@ -30358,6 +31826,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=14&c=3
     pub unsafe fn StoreJSTemporalInstantInstant(
         this: *mut Self,
         p_0: TNode<JSTemporalInstant>,
@@ -30366,6 +31835,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSTemporalInstantInstant_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=19&c=3
     pub unsafe fn LoadJSTemporalPlainDateTimeDateTime(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainDateTime>,
@@ -30376,6 +31846,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=19&c=3
     pub unsafe fn StoreJSTemporalPlainDateTimeDateTime(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainDateTime>,
@@ -30388,6 +31859,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=24&c=3
     pub unsafe fn LoadJSTemporalPlainDateDate(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainDate>,
@@ -30398,6 +31870,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=24&c=3
     pub unsafe fn StoreJSTemporalPlainDateDate(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainDate>,
@@ -30406,6 +31879,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSTemporalPlainDateDate_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=29&c=3
     pub unsafe fn LoadJSTemporalPlainMonthDayMonthDay(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainMonthDay>,
@@ -30416,6 +31890,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=29&c=3
     pub unsafe fn StoreJSTemporalPlainMonthDayMonthDay(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainMonthDay>,
@@ -30428,6 +31903,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=34&c=3
     pub unsafe fn LoadJSTemporalPlainTimeTime(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainTime>,
@@ -30438,6 +31914,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=34&c=3
     pub unsafe fn StoreJSTemporalPlainTimeTime(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainTime>,
@@ -30446,6 +31923,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreJSTemporalPlainTimeTime_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=39&c=3
     pub unsafe fn LoadJSTemporalPlainYearMonthYearMonth(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainYearMonth>,
@@ -30456,6 +31934,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=39&c=3
     pub unsafe fn StoreJSTemporalPlainYearMonthYearMonth(
         this: *mut Self,
         p_0: TNode<JSTemporalPlainYearMonth>,
@@ -30468,6 +31947,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=44&c=3
     pub unsafe fn LoadJSTemporalZonedDateTimeZonedDateTime(
         this: *mut Self,
         p_0: TNode<JSTemporalZonedDateTime>,
@@ -30478,6 +31958,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/objects/js-temporal-objects.tq?l=44&c=3
     pub unsafe fn StoreJSTemporalZonedDateTimeZonedDateTime(
         this: *mut Self,
         p_0: TNode<JSTemporalZonedDateTime>,
@@ -30490,6 +31971,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=54&c=3
     pub unsafe fn LoadWasmImportDataProtectedImportingInstanceData(
         this: *mut Self,
         p_0: TNode<WasmImportData>,
@@ -30502,6 +31984,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=54&c=3
     pub unsafe fn StoreWasmImportDataProtectedImportingInstanceData(
         this: *mut Self,
         p_0: TNode<WasmImportData>,
@@ -30514,6 +31997,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=55&c=3
     pub unsafe fn LoadWasmImportDataNativeContext(this: *mut Self, p_0: TNode<WasmImportData>) -> TNode<NativeContext> {
         TNode::<NativeContext>::UncheckedCast(crate::torque_generated::LoadWasmImportDataNativeContext_0(
             (*this).state_,
@@ -30521,6 +32005,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=55&c=3
     pub unsafe fn StoreWasmImportDataNativeContext(
         this: *mut Self,
         p_0: TNode<WasmImportData>,
@@ -30533,6 +32018,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=56&c=3
     pub unsafe fn LoadWasmImportDataCallable(
         this: *mut Self,
         p_0: TNode<WasmImportData>,
@@ -30543,6 +32029,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=56&c=3
     pub unsafe fn StoreWasmImportDataCallable(
         this: *mut Self,
         p_0: TNode<WasmImportData>,
@@ -30551,6 +32038,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmImportDataCallable_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=58&c=3
     pub unsafe fn LoadWasmImportDataWrapperBudget(this: *mut Self, p_0: TNode<WasmImportData>) -> TNode<Cell> {
         TNode::<Cell>::UncheckedCast(crate::torque_generated::LoadWasmImportDataWrapperBudget_0(
             (*this).state_,
@@ -30558,6 +32046,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=58&c=3
     pub unsafe fn StoreWasmImportDataWrapperBudget(this: *mut Self, p_0: TNode<WasmImportData>, p_1: TNode<Cell>) {
         crate::torque_generated::StoreWasmImportDataWrapperBudget_0(
             (*this).state_,
@@ -30566,6 +32055,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=60&c=3
     pub unsafe fn LoadWasmImportDataSig(this: *mut Self, p_0: TNode<WasmImportData>) -> TNode<RawPtrT> {
         TNode::<RawPtrT>::UncheckedCast(crate::torque_generated::LoadWasmImportDataSig_0(
             (*this).state_,
@@ -30573,10 +32063,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=60&c=3
     pub unsafe fn StoreWasmImportDataSig(this: *mut Self, p_0: TNode<WasmImportData>, p_1: TNode<RawPtrT>) {
         crate::torque_generated::StoreWasmImportDataSig_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=62&c=3
     pub unsafe fn LoadWasmImportDataBitField(this: *mut Self, p_0: TNode<WasmImportData>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadWasmImportDataBitField_0(
             (*this).state_,
@@ -30584,10 +32076,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=62&c=3
     pub unsafe fn StoreWasmImportDataBitField(this: *mut Self, p_0: TNode<WasmImportData>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreWasmImportDataBitField_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=41&c=3
     pub unsafe fn LoadWasmInstanceObjectTrustedData(
         this: *mut Self,
         p_0: TNode<WasmInstanceObject>,
@@ -30598,6 +32092,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=41&c=3
     pub unsafe fn StoreWasmInstanceObjectTrustedData(
         this: *mut Self,
         p_0: TNode<WasmInstanceObject>,
@@ -30610,6 +32105,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=42&c=3
     pub unsafe fn LoadWasmInstanceObjectModuleObject(
         this: *mut Self,
         p_0: TNode<WasmInstanceObject>,
@@ -30620,6 +32116,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=42&c=3
     pub unsafe fn StoreWasmInstanceObjectModuleObject(
         this: *mut Self,
         p_0: TNode<WasmInstanceObject>,
@@ -30632,6 +32129,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=43&c=3
     pub unsafe fn LoadWasmInstanceObjectExportsObject(
         this: *mut Self,
         p_0: TNode<WasmInstanceObject>,
@@ -30642,6 +32140,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=43&c=3
     pub unsafe fn StoreWasmInstanceObjectExportsObject(
         this: *mut Self,
         p_0: TNode<WasmInstanceObject>,
@@ -30654,6 +32153,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=72&c=3
     pub unsafe fn LoadWasmFastApiCallDataSignature(
         this: *mut Self,
         p_0: TNode<WasmFastApiCallData>,
@@ -30664,6 +32164,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=72&c=3
     pub unsafe fn StoreWasmFastApiCallDataSignature(
         this: *mut Self,
         p_0: TNode<WasmFastApiCallData>,
@@ -30676,6 +32177,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=73&c=3
     pub unsafe fn LoadWasmFastApiCallDataCallbackData(
         this: *mut Self,
         p_0: TNode<WasmFastApiCallData>,
@@ -30686,6 +32188,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=73&c=3
     pub unsafe fn StoreWasmFastApiCallDataCallbackData(
         this: *mut Self,
         p_0: TNode<WasmFastApiCallData>,
@@ -30698,6 +32201,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=74&c=3
     pub unsafe fn LoadWasmFastApiCallDataCachedMap(
         this: *mut Self,
         p_0: TNode<WasmFastApiCallData>,
@@ -30708,6 +32212,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=74&c=3
     pub unsafe fn StoreWasmFastApiCallDataCachedMap(
         this: *mut Self,
         p_0: TNode<WasmFastApiCallData>,
@@ -30720,6 +32225,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=87&c=9
     pub unsafe fn LoadWasmInternalFunctionProtectedImplicitArg(
         this: *mut Self,
         p_0: TNode<WasmInternalFunction>,
@@ -30730,6 +32236,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=90&c=3
     pub unsafe fn LoadWasmInternalFunctionExternal(
         this: *mut Self,
         p_0: TNode<WasmInternalFunction>,
@@ -30740,6 +32247,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=90&c=3
     pub unsafe fn StoreWasmInternalFunctionExternal(
         this: *mut Self,
         p_0: TNode<WasmInternalFunction>,
@@ -30752,6 +32260,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=98&c=9
     pub unsafe fn LoadWasmInternalFunctionFunctionIndex(
         this: *mut Self,
         p_0: TNode<WasmInternalFunction>,
@@ -30762,6 +32271,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=100&c=9
     pub unsafe fn LoadWasmInternalFunctionCallTarget(
         this: *mut Self,
         p_0: TNode<WasmInternalFunction>,
@@ -30772,6 +32282,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=102&c=9
     pub unsafe fn LoadWasmInternalFunctionSig(this: *mut Self, p_0: TNode<WasmInternalFunction>) -> TNode<RawPtrT> {
         TNode::<RawPtrT>::UncheckedCast(crate::torque_generated::LoadWasmInternalFunctionSig_0(
             (*this).state_,
@@ -30779,6 +32290,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=124&c=3
     pub unsafe fn LoadWasmFunctionDataFuncRef(this: *mut Self, p_0: TNode<WasmFunctionData>) -> TNode<WasmFuncRef> {
         TNode::<WasmFuncRef>::UncheckedCast(crate::torque_generated::LoadWasmFunctionDataFuncRef_0(
             (*this).state_,
@@ -30786,10 +32298,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=124&c=3
     pub unsafe fn StoreWasmFunctionDataFuncRef(this: *mut Self, p_0: TNode<WasmFunctionData>, p_1: TNode<WasmFuncRef>) {
         crate::torque_generated::StoreWasmFunctionDataFuncRef_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=126&c=3
     pub unsafe fn LoadWasmFunctionDataJsPromiseFlags(this: *mut Self, p_0: TNode<WasmFunctionData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmFunctionDataJsPromiseFlags_0(
             (*this).state_,
@@ -30797,6 +32311,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=126&c=3
     pub unsafe fn StoreWasmFunctionDataJsPromiseFlags(this: *mut Self, p_0: TNode<WasmFunctionData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmFunctionDataJsPromiseFlags_0(
             (*this).state_,
@@ -30805,6 +32320,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=129&c=3
     pub unsafe fn LoadWasmFunctionDataProtectedInternal(
         this: *mut Self,
         p_0: TNode<WasmFunctionData>,
@@ -30815,6 +32331,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=129&c=3
     pub unsafe fn StoreWasmFunctionDataProtectedInternal(
         this: *mut Self,
         p_0: TNode<WasmFunctionData>,
@@ -30827,6 +32344,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=140&c=3
     pub unsafe fn LoadWasmExportedFunctionDataProtectedInstanceData(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30839,6 +32357,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=140&c=3
     pub unsafe fn StoreWasmExportedFunctionDataProtectedInstanceData(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30851,6 +32370,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=141&c=3
     pub unsafe fn LoadWasmExportedFunctionDataFunctionIndex(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30861,6 +32381,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=141&c=3
     pub unsafe fn StoreWasmExportedFunctionDataFunctionIndex(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30873,6 +32394,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=143&c=3
     pub unsafe fn LoadWasmExportedFunctionDataWrapperBudget(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30883,6 +32405,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=143&c=3
     pub unsafe fn StoreWasmExportedFunctionDataWrapperBudget(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30895,6 +32418,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=148&c=3
     pub unsafe fn LoadWasmExportedFunctionDataPackedArgsSize(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30905,6 +32429,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=148&c=3
     pub unsafe fn StoreWasmExportedFunctionDataPackedArgsSize(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30917,6 +32442,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=149&c=3
     pub unsafe fn LoadWasmExportedFunctionDataCWrapperCode(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30926,6 +32452,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=149&c=3
     pub unsafe fn StoreWasmExportedFunctionDataCWrapperCode(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
@@ -30938,6 +32465,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=158&c=3
     pub unsafe fn LoadWasmCapiFunctionDataEmbedderData(
         this: *mut Self,
         p_0: TNode<WasmCapiFunctionData>,
@@ -30948,6 +32476,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=158&c=3
     pub unsafe fn StoreWasmCapiFunctionDataEmbedderData(
         this: *mut Self,
         p_0: TNode<WasmCapiFunctionData>,
@@ -30960,6 +32489,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=163&c=3
     pub unsafe fn LoadWasmResumeDataTrustedSuspender(
         this: *mut Self,
         p_0: TNode<WasmResumeData>,
@@ -30970,6 +32500,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=163&c=3
     pub unsafe fn StoreWasmResumeDataTrustedSuspender(
         this: *mut Self,
         p_0: TNode<WasmResumeData>,
@@ -30982,6 +32513,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=164&c=3
     pub unsafe fn LoadWasmResumeDataOnResume(this: *mut Self, p_0: TNode<WasmResumeData>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmResumeDataOnResume_0(
             (*this).state_,
@@ -30989,10 +32521,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=164&c=3
     pub unsafe fn StoreWasmResumeDataOnResume(this: *mut Self, p_0: TNode<WasmResumeData>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmResumeDataOnResume_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=169&c=3
     pub unsafe fn LoadWasmSuspenderObjectStack(this: *mut Self, p_0: TNode<WasmSuspenderObject>) -> TNode<RawPtrT> {
         TNode::<RawPtrT>::UncheckedCast(crate::torque_generated::LoadWasmSuspenderObjectStack_0(
             (*this).state_,
@@ -31000,10 +32534,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=169&c=3
     pub unsafe fn StoreWasmSuspenderObjectStack(this: *mut Self, p_0: TNode<WasmSuspenderObject>, p_1: TNode<RawPtrT>) {
         crate::torque_generated::StoreWasmSuspenderObjectStack_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=170&c=3
     pub unsafe fn LoadWasmSuspenderObjectParent(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
@@ -31014,6 +32550,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=170&c=3
     pub unsafe fn StoreWasmSuspenderObjectParent(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
@@ -31022,6 +32559,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmSuspenderObjectParent_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=171&c=3
     pub unsafe fn LoadWasmSuspenderObjectPromise(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
@@ -31032,6 +32570,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=171&c=3
     pub unsafe fn StoreWasmSuspenderObjectPromise(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
@@ -31044,6 +32583,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=172&c=3
     pub unsafe fn LoadWasmSuspenderObjectResume(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
@@ -31054,6 +32594,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=172&c=3
     pub unsafe fn StoreWasmSuspenderObjectResume(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
@@ -31062,6 +32603,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmSuspenderObjectResume_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=173&c=3
     pub unsafe fn LoadWasmSuspenderObjectReject(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
@@ -31072,6 +32614,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=173&c=3
     pub unsafe fn StoreWasmSuspenderObjectReject(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
@@ -31080,6 +32623,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmSuspenderObjectReject_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=178&c=3
     pub unsafe fn LoadWasmContinuationObjectStackObj(
         this: *mut Self,
         p_0: TNode<WasmContinuationObject>,
@@ -31090,6 +32634,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=178&c=3
     pub unsafe fn StoreWasmContinuationObjectStackObj(
         this: *mut Self,
         p_0: TNode<WasmContinuationObject>,
@@ -31102,6 +32647,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=185&c=3
     pub unsafe fn LoadWasmStackObjectStack(this: *mut Self, p_0: TNode<WasmStackObject>) -> TNode<ExternalPointerT> {
         TNode::<ExternalPointerT>::UncheckedCast(crate::torque_generated::LoadWasmStackObjectStack_0(
             (*this).state_,
@@ -31109,6 +32655,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=185&c=3
     pub unsafe fn StoreWasmStackObjectStack(
         this: *mut Self,
         p_0: TNode<WasmStackObject>,
@@ -31117,6 +32664,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmStackObjectStack_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=193&c=3
     pub unsafe fn LoadWasmExceptionTagIndex(this: *mut Self, p_0: TNode<WasmExceptionTag>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmExceptionTagIndex_0(
             (*this).state_,
@@ -31124,10 +32672,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=193&c=3
     pub unsafe fn StoreWasmExceptionTagIndex(this: *mut Self, p_0: TNode<WasmExceptionTag>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmExceptionTagIndex_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=200&c=3
     pub unsafe fn LoadWasmModuleObjectManagedNativeModule(
         this: *mut Self,
         p_0: TNode<WasmModuleObject>,
@@ -31138,6 +32688,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=200&c=3
     pub unsafe fn StoreWasmModuleObjectManagedNativeModule(
         this: *mut Self,
         p_0: TNode<WasmModuleObject>,
@@ -31150,6 +32701,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=201&c=3
     pub unsafe fn LoadWasmModuleObjectScript(this: *mut Self, p_0: TNode<WasmModuleObject>) -> TNode<Script> {
         TNode::<Script>::UncheckedCast(crate::torque_generated::LoadWasmModuleObjectScript_0(
             (*this).state_,
@@ -31157,10 +32709,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=201&c=3
     pub unsafe fn StoreWasmModuleObjectScript(this: *mut Self, p_0: TNode<WasmModuleObject>, p_1: TNode<Script>) {
         crate::torque_generated::StoreWasmModuleObjectScript_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=216&c=3
     pub unsafe fn LoadWasmTableObjectEntries(this: *mut Self, p_0: TNode<WasmTableObject>) -> TNode<FixedArray> {
         TNode::<FixedArray>::UncheckedCast(crate::torque_generated::LoadWasmTableObjectEntries_0(
             (*this).state_,
@@ -31168,10 +32722,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=216&c=3
     pub unsafe fn StoreWasmTableObjectEntries(this: *mut Self, p_0: TNode<WasmTableObject>, p_1: TNode<FixedArray>) {
         crate::torque_generated::StoreWasmTableObjectEntries_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=217&c=3
     pub unsafe fn LoadWasmTableObjectCurrentLength(this: *mut Self, p_0: TNode<WasmTableObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmTableObjectCurrentLength_0(
             (*this).state_,
@@ -31179,6 +32735,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=217&c=3
     pub unsafe fn StoreWasmTableObjectCurrentLength(this: *mut Self, p_0: TNode<WasmTableObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmTableObjectCurrentLength_0(
             (*this).state_,
@@ -31187,6 +32744,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=222&c=3
     pub unsafe fn LoadWasmTableObjectMaximumLength(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31196,6 +32754,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=222&c=3
     pub unsafe fn StoreWasmTableObjectMaximumLength(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31208,6 +32767,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=226&c=3
     pub unsafe fn LoadWasmTableObjectRawType(this: *mut Self, p_0: TNode<WasmTableObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmTableObjectRawType_0(
             (*this).state_,
@@ -31215,10 +32775,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=226&c=3
     pub unsafe fn StoreWasmTableObjectRawType(this: *mut Self, p_0: TNode<WasmTableObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmTableObjectRawType_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=228&c=3
     pub unsafe fn LoadWasmTableObjectTrustedDispatchTable(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31228,6 +32790,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         )
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=228&c=3
     pub unsafe fn StoreWasmTableObjectTrustedDispatchTable(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31240,6 +32803,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=232&c=3
     pub unsafe fn LoadWasmTableObjectTrustedData(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31250,6 +32814,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=232&c=3
     pub unsafe fn StoreWasmTableObjectTrustedData(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31262,6 +32827,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=233&c=3
     pub unsafe fn LoadWasmTableObjectAddressType(this: *mut Self, p_0: TNode<WasmTableObject>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadWasmTableObjectAddressType_0(
             (*this).state_,
@@ -31269,6 +32835,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=233&c=3
     pub unsafe fn StoreWasmTableObjectAddressType(this: *mut Self, p_0: TNode<WasmTableObject>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreWasmTableObjectAddressType_0(
             (*this).state_,
@@ -31277,6 +32844,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=235&c=3
     pub unsafe fn LoadWasmTableObjectPaddingForAddressType0(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31287,6 +32855,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=235&c=3
     pub unsafe fn StoreWasmTableObjectPaddingForAddressType0(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31299,6 +32868,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=236&c=3
     pub unsafe fn LoadWasmTableObjectPaddingForAddressType1(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31309,6 +32879,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=236&c=3
     pub unsafe fn StoreWasmTableObjectPaddingForAddressType1(
         this: *mut Self,
         p_0: TNode<WasmTableObject>,
@@ -31321,6 +32892,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=244&c=3
     pub unsafe fn LoadWasmMemoryObjectArrayBuffer(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
@@ -31331,6 +32903,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=244&c=3
     pub unsafe fn StoreWasmMemoryObjectArrayBuffer(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
@@ -31343,6 +32916,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=249&c=3
     pub unsafe fn LoadWasmMemoryObjectManagedBackingStore(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
@@ -31353,6 +32927,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=249&c=3
     pub unsafe fn StoreWasmMemoryObjectManagedBackingStore(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
@@ -31365,6 +32940,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=251&c=3
     pub unsafe fn LoadWasmMemoryObjectMaximumPages(this: *mut Self, p_0: TNode<WasmMemoryObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmMemoryObjectMaximumPages_0(
             (*this).state_,
@@ -31372,6 +32948,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=251&c=3
     pub unsafe fn StoreWasmMemoryObjectMaximumPages(this: *mut Self, p_0: TNode<WasmMemoryObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmMemoryObjectMaximumPages_0(
             (*this).state_,
@@ -31380,6 +32957,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=252&c=3
     pub unsafe fn LoadWasmMemoryObjectInstances(this: *mut Self, p_0: TNode<WasmMemoryObject>) -> TNode<WeakArrayList> {
         TNode::<WeakArrayList>::UncheckedCast(crate::torque_generated::LoadWasmMemoryObjectInstances_0(
             (*this).state_,
@@ -31387,6 +32965,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=252&c=3
     pub unsafe fn StoreWasmMemoryObjectInstances(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
@@ -31395,6 +32974,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmMemoryObjectInstances_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=253&c=3
     pub unsafe fn LoadWasmMemoryObjectAddressType(this: *mut Self, p_0: TNode<WasmMemoryObject>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadWasmMemoryObjectAddressType_0(
             (*this).state_,
@@ -31402,6 +32982,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=253&c=3
     pub unsafe fn StoreWasmMemoryObjectAddressType(this: *mut Self, p_0: TNode<WasmMemoryObject>, p_1: TNode<Uint8T>) {
         crate::torque_generated::StoreWasmMemoryObjectAddressType_0(
             (*this).state_,
@@ -31410,6 +32991,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=255&c=3
     pub unsafe fn LoadWasmMemoryObjectPaddingForFlags0(this: *mut Self, p_0: TNode<WasmMemoryObject>) -> TNode<Uint8T> {
         TNode::<Uint8T>::UncheckedCast(crate::torque_generated::LoadWasmMemoryObjectPaddingForFlags0_0(
             (*this).state_,
@@ -31417,6 +32999,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=255&c=3
     pub unsafe fn StoreWasmMemoryObjectPaddingForFlags0(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
@@ -31429,6 +33012,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=256&c=3
     pub unsafe fn LoadWasmMemoryObjectPaddingForFlags1(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
@@ -31439,6 +33023,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=256&c=3
     pub unsafe fn StoreWasmMemoryObjectPaddingForFlags1(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
@@ -31451,6 +33036,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=266&c=3
     pub unsafe fn LoadWasmGlobalObjectTrustedData(
         this: *mut Self,
         p_0: TNode<WasmGlobalObject>,
@@ -31461,6 +33047,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=266&c=3
     pub unsafe fn StoreWasmGlobalObjectTrustedData(
         this: *mut Self,
         p_0: TNode<WasmGlobalObject>,
@@ -31473,6 +33060,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=271&c=3
     pub unsafe fn LoadWasmGlobalObjectBuffer(
         this: *mut Self,
         p_0: TNode<WasmGlobalObject>,
@@ -31483,6 +33071,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=271&c=3
     pub unsafe fn StoreWasmGlobalObjectBuffer(
         this: *mut Self,
         p_0: TNode<WasmGlobalObject>,
@@ -31491,6 +33080,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmGlobalObjectBuffer_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=275&c=3
     pub unsafe fn LoadWasmGlobalObjectOffset(this: *mut Self, p_0: TNode<WasmGlobalObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmGlobalObjectOffset_0(
             (*this).state_,
@@ -31498,10 +33088,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=275&c=3
     pub unsafe fn StoreWasmGlobalObjectOffset(this: *mut Self, p_0: TNode<WasmGlobalObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmGlobalObjectOffset_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=276&c=3
     pub unsafe fn LoadWasmGlobalObjectRawType(this: *mut Self, p_0: TNode<WasmGlobalObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmGlobalObjectRawType_0(
             (*this).state_,
@@ -31509,10 +33101,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=276&c=3
     pub unsafe fn StoreWasmGlobalObjectRawType(this: *mut Self, p_0: TNode<WasmGlobalObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmGlobalObjectRawType_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=279&c=3
     pub unsafe fn LoadWasmGlobalObjectIsMutable(this: *mut Self, p_0: TNode<WasmGlobalObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmGlobalObjectIsMutable_0(
             (*this).state_,
@@ -31520,10 +33114,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=279&c=3
     pub unsafe fn StoreWasmGlobalObjectIsMutable(this: *mut Self, p_0: TNode<WasmGlobalObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmGlobalObjectIsMutable_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=284&c=3
     pub unsafe fn LoadWasmTagObjectTag(this: *mut Self, p_0: TNode<WasmTagObject>) -> TNode<HeapObject> {
         TNode::<HeapObject>::UncheckedCast(crate::torque_generated::LoadWasmTagObjectTag_0(
             (*this).state_,
@@ -31531,10 +33127,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=284&c=3
     pub unsafe fn StoreWasmTagObjectTag(this: *mut Self, p_0: TNode<WasmTagObject>, p_1: TNode<HeapObject>) {
         crate::torque_generated::StoreWasmTagObjectTag_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=285&c=3
     pub unsafe fn LoadWasmTagObjectCanonicalTypeIndex(this: *mut Self, p_0: TNode<WasmTagObject>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmTagObjectCanonicalTypeIndex_0(
             (*this).state_,
@@ -31542,6 +33140,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=285&c=3
     pub unsafe fn StoreWasmTagObjectCanonicalTypeIndex(this: *mut Self, p_0: TNode<WasmTagObject>, p_1: TNode<Smi>) {
         crate::torque_generated::StoreWasmTagObjectCanonicalTypeIndex_0(
             (*this).state_,
@@ -31550,6 +33149,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=286&c=3
     pub unsafe fn LoadWasmTagObjectTrustedData(
         this: *mut Self,
         p_0: TNode<WasmTagObject>,
@@ -31560,6 +33160,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=286&c=3
     pub unsafe fn StoreWasmTagObjectTrustedData(
         this: *mut Self,
         p_0: TNode<WasmTagObject>,
@@ -31568,6 +33169,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmTagObjectTrustedData_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=293&c=3
     pub unsafe fn LoadWasmTypeInfoCanonicalType(this: *mut Self, p_0: TNode<WasmTypeInfo>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadWasmTypeInfoCanonicalType_0(
             (*this).state_,
@@ -31575,10 +33177,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=293&c=3
     pub unsafe fn StoreWasmTypeInfoCanonicalType(this: *mut Self, p_0: TNode<WasmTypeInfo>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreWasmTypeInfoCanonicalType_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=294&c=3
     pub unsafe fn LoadWasmTypeInfoCanonicalElementType(this: *mut Self, p_0: TNode<WasmTypeInfo>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadWasmTypeInfoCanonicalElementType_0(
             (*this).state_,
@@ -31586,6 +33190,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=294&c=3
     pub unsafe fn StoreWasmTypeInfoCanonicalElementType(
         this: *mut Self,
         p_0: TNode<WasmTypeInfo>,
@@ -31598,6 +33203,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=295&c=9
     pub unsafe fn LoadWasmTypeInfoSupertypesLength(this: *mut Self, p_0: TNode<WasmTypeInfo>) -> TNode<Smi> {
         TNode::<Smi>::UncheckedCast(crate::torque_generated::LoadWasmTypeInfoSupertypesLength_0(
             (*this).state_,
@@ -31605,6 +33211,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=296&c=3
     pub unsafe fn FieldSliceWasmTypeInfoSupertypes(
         this: *mut Self,
         p_0: TNode<WasmTypeInfo>,
@@ -31623,6 +33230,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         }
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=296&c=3
     pub unsafe fn LoadWasmTypeInfoSupertypes(
         this: *mut Self,
         p_0: TNode<WasmTypeInfo>,
@@ -31635,6 +33243,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=296&c=3
     pub unsafe fn StoreWasmTypeInfoSupertypes(
         this: *mut Self,
         p_0: TNode<WasmTypeInfo>,
@@ -31649,6 +33258,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=311&c=3
     pub unsafe fn LoadWasmArrayLength(this: *mut Self, p_0: TNode<WasmArray>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadWasmArrayLength_0(
             (*this).state_,
@@ -31656,10 +33266,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=311&c=3
     pub unsafe fn StoreWasmArrayLength(this: *mut Self, p_0: TNode<WasmArray>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreWasmArrayLength_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=323&c=3
     pub unsafe fn LoadWasmCustomMapJsWrapper(
         this: *mut Self,
         p_0: TNode<WasmCustomMap>,
@@ -31670,6 +33282,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=323&c=3
     pub unsafe fn StoreWasmCustomMapJsWrapper(
         this: *mut Self,
         p_0: TNode<WasmCustomMap>,
@@ -31678,6 +33291,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         crate::torque_generated::StoreWasmCustomMapJsWrapper_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=327&c=3
     pub unsafe fn LoadWasmCustomMapNativeContextForWrapper(
         this: *mut Self,
         p_0: TNode<WasmCustomMap>,
@@ -31688,6 +33302,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=327&c=3
     pub unsafe fn StoreWasmCustomMapNativeContextForWrapper(
         this: *mut Self,
         p_0: TNode<WasmCustomMap>,
@@ -31700,6 +33315,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=332&c=3
     pub unsafe fn LoadWasmCustomMapWrapperWrapped(
         this: *mut Self,
         p_0: TNode<WasmCustomMapWrapper>,
@@ -31710,6 +33326,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=332&c=3
     pub unsafe fn StoreWasmCustomMapWrapperWrapped(
         this: *mut Self,
         p_0: TNode<WasmCustomMapWrapper>,
@@ -31722,6 +33339,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=337&c=3
     pub unsafe fn LoadWasmStringViewIterString(this: *mut Self, p_0: TNode<WasmStringViewIter>) -> TNode<String_> {
         TNode::<String_>::UncheckedCast(crate::torque_generated::LoadWasmStringViewIterString_0(
             (*this).state_,
@@ -31729,10 +33347,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=337&c=3
     pub unsafe fn StoreWasmStringViewIterString(this: *mut Self, p_0: TNode<WasmStringViewIter>, p_1: TNode<String_>) {
         crate::torque_generated::StoreWasmStringViewIterString_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=338&c=3
     pub unsafe fn LoadWasmStringViewIterOffset(this: *mut Self, p_0: TNode<WasmStringViewIter>) -> TNode<Uint32T> {
         TNode::<Uint32T>::UncheckedCast(crate::torque_generated::LoadWasmStringViewIterOffset_0(
             (*this).state_,
@@ -31740,10 +33360,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=338&c=3
     pub unsafe fn StoreWasmStringViewIterOffset(this: *mut Self, p_0: TNode<WasmStringViewIter>, p_1: TNode<Uint32T>) {
         crate::torque_generated::StoreWasmStringViewIterOffset_0((*this).state_, p_0.to_Node_ptr(), p_1.to_Node_ptr());
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=353&c=3
     pub unsafe fn LoadWasmSuspendingObjectCallable(
         this: *mut Self,
         p_0: TNode<WasmSuspendingObject>,
@@ -31754,6 +33376,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         ))
     }
 
+    /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=353&c=3
     pub unsafe fn StoreWasmSuspendingObjectCallable(
         this: *mut Self,
         p_0: TNode<WasmSuspendingObject>,
@@ -31766,6 +33389,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
     }
 }
+
+// The constants of V8 that Torque's Rust code names, and the functions that it calls.
 
 pub const AbortReason_kTurboshaftTypeAssertionFailed: isize = abort_reason::kTurboshaftTypeAssertionFailed as isize;
 
@@ -34589,13 +36214,13 @@ pub const WasmArray_HeaderSize_SharedFlag_true: isize = 16;
 
 pub const WasmToJSWrapperConstants_kSignatureOffset: isize = WasmToJSWrapperConstants::kSignatureOffset as isize;
 
-pub const arraysize_wasm_kFpParamRegisters: isize = size_of::<[i8; 6]>() as isize;
+pub const arraysize_wasm_kFpParamRegisters: isize = rt::len(kFpParamRegisters.p()) as isize;
 
-pub const arraysize_wasm_kFpReturnRegisters: isize = size_of::<[i8; 2]>() as isize;
+pub const arraysize_wasm_kFpReturnRegisters: isize = rt::len(kFpReturnRegisters.p()) as isize;
 
-pub const arraysize_wasm_kGpParamRegisters_minus_1: isize = (size_of::<[i8; 6]>() - 1) as isize;
+pub const arraysize_wasm_kGpParamRegisters_minus_1: isize = (rt::len(kGpParamRegisters.p()) - 1) as isize;
 
-pub const arraysize_wasm_kGpReturnRegisters: isize = size_of::<[i8; 2]>() as isize;
+pub const arraysize_wasm_kGpReturnRegisters: isize = rt::len(kGpReturnRegisters.p()) as isize;
 
 pub const constant_0_0_minus_kSmiMinValue: f64 = 1073741824.0;
 

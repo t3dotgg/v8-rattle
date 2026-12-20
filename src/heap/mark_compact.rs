@@ -254,6 +254,9 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 use rt::offset_of;
 
 impl MarkCompactCollector {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Marks the object and adds it to the worklist.
     #[inline(always)]
     pub unsafe fn MarkObject(this: *mut Self, obj: Tagged_HeapObject, target_worklist: MarkingHelper_WorklistTarget) {
         MarkingHelper::TryMarkAndPush_MarkingState(
@@ -265,6 +268,7 @@ impl MarkCompactCollector {
         );
     }
 
+    /// Marks the root object and adds it to the worklist.
     #[inline(always)]
     pub unsafe fn MarkRootObject(
         this: *mut Self,
@@ -295,7 +299,6 @@ impl MarkCompactCollector {
         }
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn RecordSlot_CompressedHeapObjectSlot_0_Tagged_HeapObject(
         host: Tagged_HeapObject,
@@ -374,7 +377,6 @@ impl MarkCompactCollector {
         Self::RecordSlot::<T>(host_chunk, slot, value);
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn RecordSlot<T: Copy>(
         host_chunk: *mut MemoryChunk,
@@ -413,6 +415,9 @@ impl MarkCompactCollector {
                 host_page,
                 MemoryChunk::Offset(host_chunk, slot.base.base.address()),
             );
+        } else {
+            // The only case that we do not record are local->shared references from
+            // client heaps, see the following DCHECKs.
         }
     }
 
@@ -454,6 +459,9 @@ impl MarkCompactCollector {
                 host_page,
                 MemoryChunk::Offset(host_chunk, slot.base.address()),
             );
+        } else {
+            // The only case that we do not record are local->shared references from
+            // client heaps, see the following DCHECKs.
         }
     }
 
@@ -502,6 +510,9 @@ impl MarkCompactCollector {
                 host_page,
                 MemoryChunk::Offset(host_chunk, slot.base.address()),
             );
+        } else {
+            // The only case that we do not record are local->shared references from
+            // client heaps, see the following DCHECKs.
         }
     }
 
@@ -543,6 +554,9 @@ impl MarkCompactCollector {
                 host_page,
                 MemoryChunk::Offset(host_chunk, slot.base.address()),
             );
+        } else {
+            // The only case that we do not record are local->shared references from
+            // client heaps, see the following DCHECKs.
         }
     }
 
@@ -591,6 +605,9 @@ impl MarkCompactCollector {
                 host_page,
                 MemoryChunk::Offset(host_chunk, slot.base.address()),
             );
+        } else {
+            // The only case that we do not record are local->shared references from
+            // client heaps, see the following DCHECKs.
         }
     }
 
@@ -632,6 +649,9 @@ impl MarkCompactCollector {
                 host_page,
                 MemoryChunk::Offset(host_chunk, slot.base.base.address()),
             );
+        } else {
+            // The only case that we do not record are local->shared references from
+            // client heaps, see the following DCHECKs.
         }
     }
 
@@ -646,7 +666,6 @@ impl MarkCompactCollector {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn IsOnEvacuationCandidate(obj: Tagged_MaybeObject) -> bool {
         MemoryChunk::IsEvacuationCandidate(MemoryChunk::FromAddress(obj.base.ptr()))
@@ -695,6 +714,10 @@ impl RootMarkingVisitor {
     }
 }
 
+// ==================================================================
+// MarkCompactCollector
+// ==================================================================
+
 pub unsafe fn NumberOfAvailableCores() -> i32 {
     if NumberOfAvailableCores_num_cores_guard.begin() {
         let this_1 = V8::GetCurrentPlatform();
@@ -702,6 +725,7 @@ pub unsafe fn NumberOfAvailableCores() -> i32 {
             ((**(this_1 as *const *const Platform_vtable)).NumberOfWorkerThreads)(this_1).wrapping_add(1);
         NumberOfAvailableCores_num_cores_guard.end();
     }
+    // This number of cores should be greater than zero and never change.
     *NumberOfAvailableCores_num_cores.p()
 }
 
@@ -718,8 +742,8 @@ pub unsafe fn NumberOfParallelCompactionTasks(heap: *mut Heap) -> i32 {
     tasks
 }
 
-// This visitor is used for marking on the main thread. It is cheaper than
-// the concurrent marking visitor because it does not snapshot JSObjects.
+/// This visitor is used for marking on the main thread. It is cheaper than
+/// the concurrent marking visitor because it does not snapshot JSObjects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MainMarkingVisitor {
@@ -904,6 +928,8 @@ impl MainMarkingVisitor {
         *(this as *mut *const rt::Table) = &raw const MainMarkingVisitor_VTABLE.0.0.slots as *const rt::Table;
     }
 
+    // Functions required by MarkingVisitorBase.
+
     #[inline]
     pub unsafe fn RecordSlot_CompressedHeapObjectSlot_0(
         this: *mut Self,
@@ -1067,6 +1093,7 @@ pub unsafe fn TraceFragmentation(space: *mut PagedSpace) {
 }
 
 impl MarkCompactCollector {
+    /// Returns whether compaction is running.
     pub unsafe fn StartCompaction(this: *mut Self, mode: MarkCompactCollector_StartCompactionMode) -> bool {
         // Bailouts for completely disabled compaction.
         if !(*v8_flags.p()).compact.to_bool() || Isolate::serializer_enabled(Heap::isolate((*this).heap_)) {
@@ -1115,8 +1142,8 @@ impl MarkCompactCollector {
     }
 }
 
-// Helper function to get the bytecode flushing mode based on the flags. This
-// is required because it is not safe to access flags in concurrent marker.
+/// Helper function to get the bytecode flushing mode based on the flags. This
+/// is required because it is not safe to access flags in concurrent marker.
 pub unsafe fn GetCodeFlushMode(isolate: *mut Isolate) -> EnumSet<i32, i32> {
     if Isolate::disable_bytecode_flushing(isolate) {
         return EnumSet::<i32, i32>::base_new_a428f();
@@ -1129,6 +1156,9 @@ pub unsafe fn GetCodeFlushMode(isolate: *mut Isolate) -> EnumSet<i32, i32> {
         EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut code_flush_mode, code_flush_mode::kFlushBaselineCode);
     }
     if (*v8_flags.p()).stress_flush_code.to_bool() {
+        // This is to check tests accidentally don't miss out on adding either flush
+        // bytecode or flush code along with stress flush code. stress_flush_code
+        // doesn't do anything if either one of them isn't enabled.
         EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut code_flush_mode, code_flush_mode::kForceFlush);
     }
     if Heap::IsLastResortGC(Isolate::heap(isolate)) {
@@ -1205,7 +1235,7 @@ impl MarkCompactCollector {
             {
                 rt::local!(range_1, vector_Handle_NativeContext);
                 Heap::FindAllNativeContexts(range_1, (*this).heap_);
-                let ___range3 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for context in rt::values(
                     vector_Handle_NativeContext::begin(range_1).__i_,
                     vector_Handle_NativeContext::end(range_1).__i_,
@@ -1275,7 +1305,10 @@ impl MarkCompactCollector {
         }
     }
 
+    /// Performs a global garbage collection.
     pub unsafe fn CollectGarbage(this: *mut Self) {
+        // Make sure that Prepare() has been called. The individual steps below will
+        // update the state as they proceed.
         Self::MaybeEnableBackgroundThreadsInCycle(this, mark_compact_collector_call_origin::kAtomicGC);
         Self::MarkLiveObjects(this);
         CppHeap::ProcessCrossThreadWeakness(CppHeap::From((*(*this).heap_).cpp_heap_));
@@ -1388,6 +1421,10 @@ impl MarkCompactCollector {
                 if BasePage::is_pinned_for_testing(p as *const BasePage) {
                     break 'next;
                 }
+                // Invariant: Evacuation candidates are just created when marking is
+                // started. This means that sweeping has finished. Furthermore, at the end
+                // of a GC all evacuation candidates are cleared and their slot buffers are
+                // released.
                 rt::check!(
                     !BasePage::is_evacuation_candidate(p as *const BasePage),
                     V8_Fatal,
@@ -1457,7 +1494,7 @@ impl MarkCompactCollector {
                     vector_pair_usize_NormalPage_ptr::size(&raw const pages),
                     pages_to_mark_count,
                 );
-                let ___range4 = rt::guard(range_2);
+                let _range_2 = rt::guard(range_2);
                 for i in rt::values(
                     vector_ElementOfImplCorpusType::begin(range_2).__i_,
                     vector_ElementOfImplCorpusType::end(range_2).__i_,
@@ -1553,6 +1590,8 @@ impl MarkCompactCollector_CollectEvacuationCandidates_Lambda {
 }
 
 impl MarkCompactCollector {
+    /// Prepares for GC by resetting relocation info in old and map spaces and
+    /// choosing spaces to compact.
     pub unsafe fn Prepare(this: *mut Self) {
         if !IncrementalMarking::IsMarking(Heap::incremental_marking((*this).heap_)) {
             Self::StartCompaction(this, mark_compact_collector_start_compaction_mode::kAtomic);
@@ -1577,7 +1616,11 @@ impl MarkCompactCollector {
         }
     }
 
+    /// Stop concurrent marking (either by preempting it right away or waiting for
+    /// it to complete as requested by |stop_request|).
     pub unsafe fn FinishConcurrentMarking(this: *mut Self) {
+        // FinishConcurrentMarking is called for both, concurrent and parallel,
+        // marking. It is safe to call this function when tasks are already finished.
         if (*v8_flags.p()).parallel_marking.to_bool() || (*v8_flags.p()).concurrent_marking.to_bool() {
             ConcurrentMarking::Join(Heap::concurrent_marking((*this).heap_));
             ConcurrentMarking::FlushMemoryChunkData(Heap::concurrent_marking((*this).heap_));
@@ -1615,6 +1658,7 @@ pub unsafe fn ShrinkPagesToObjectSizes(heap: *mut Heap, space: *mut OldLargeObje
 }
 
 impl MarkCompactCollector {
+    /// Finishes GC, performs heap verification if enabled.
     pub unsafe fn Finish(this: *mut Self) {
         {
             let _gc_tracer_scope2 = rt::scoped(GCTracer_Scope::new(
@@ -1622,6 +1666,9 @@ impl MarkCompactCollector {
                 GCTracer_Scope::MC_SWEEP,
                 thread_kind::kMain,
             ));
+            // Delay releasing empty new space pages and dead new large object pages
+            // until after pointer updating is done because dead old space objects may
+            // have slots pointing to these pages and will need to be updated.
             if !__Cr_vector_NormalPage_ptr_f8e8a::empty(&raw const (*this).empty_new_space_pages_to_be_swept_) {
                 let _sweep_scope = rt::scoped(GCTracer_Scope::new(
                     Heap::tracer((*this).heap_),
@@ -1697,6 +1744,8 @@ impl MarkCompactCollector {
         MemoryAllocator::ReleaseDelayedPages(Heap::memory_allocator((*this).heap_));
         // Shrink pages if possible after processing and filtering slots.
         ShrinkPagesToObjectSizes((*this).heap_, Heap::lo_space((*this).heap_));
+        // Ensure that the GC and the incremental marking phase keep this remembered
+        // set empty.
         if (*this).have_code_to_deoptimize_ {
             // Some code objects were marked for deoptimization during the GC.
             Deoptimizer::DeoptimizeMarkedCode(isolate);
@@ -1704,6 +1753,7 @@ impl MarkCompactCollector {
         }
     }
 
+    /// Free unmarked ArrayBufferExtensions.
     pub unsafe fn SweepArrayBufferExtensions(this: *mut Self) {
         ArrayBufferSweeper::RequestSweep(
             Heap::array_buffer_sweeper((*this).heap_),
@@ -1713,18 +1763,18 @@ impl MarkCompactCollector {
     }
 }
 
-// This visitor is used to visit the body of special objects held alive by
-// other roots.
-//
-// It is currently used for
-// - InstructionStream held alive by the top optimized frame. This code cannot
-// be deoptimized and thus have to be kept alive in an isolate way, i.e., it
-// should not keep alive other code objects reachable through the weak list but
-// they should keep alive its embedded pointers (which would otherwise be
-// dropped).
-// - Prefix of the string table.
-// - If V8_COMPRESS_POINTERS, client Isolates' waiter queue node
-// ExternalPointer_t in shared Isolates.
+/// This visitor is used to visit the body of special objects held alive by
+/// other roots.
+///
+/// It is currently used for
+/// - InstructionStream held alive by the top optimized frame. This code cannot
+/// be deoptimized and thus have to be kept alive in an isolate way, i.e., it
+/// should not keep alive other code objects reachable through the weak list but
+/// they should keep alive its embedded pointers (which would otherwise be
+/// dropped).
+/// - Prefix of the string table.
+/// - If V8_COMPRESS_POINTERS, client Isolates' waiter queue node
+/// ExternalPointer_t in shared Isolates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactCollector_CustomRootBodyMarkingVisitor {
@@ -1928,6 +1978,7 @@ impl MarkCompactCollector_CustomRootBodyMarkingVisitor {
     ) {
         let mut p = start;
         while p.base.op_lt(end.base) {
+            // The map slot should be handled in VisitMapPointer.
             Self::MarkObject(
                 this,
                 p.load_PtrComprCageBase(ObjectVisitorWithCageBases::cage_base(
@@ -1959,6 +2010,7 @@ impl MarkCompactCollector_CustomRootBodyMarkingVisitor {
         start: CompressedMaybeObjectSlot,
         end: CompressedMaybeObjectSlot,
     ) {
+        // At the moment, custom roots cannot contain weak pointers.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -1994,6 +2046,9 @@ impl MarkCompactCollector_CustomRootBodyMarkingVisitor {
                 this,
                 Tagged_Object::new_TaggedImpl_1_usize(JSDispatchTable::GetCode(jdt, handle).base.base),
             );
+        } else {
+            // The only case we are allowed to see a zero handle installed here is if
+            // the code is already marked deoptimized for cleared weak references.
         }
     }
 
@@ -2238,6 +2293,7 @@ impl MarkCompactCollector_SharedHeapObjectVisitor {
     ) {
         let mut p = start;
         while p.base.op_lt(end.base) {
+            // The map slot should be handled in VisitMapPointer.
             Self::CheckForSharedObject(
                 this,
                 host,
@@ -2266,6 +2322,7 @@ impl MarkCompactCollector_SharedHeapObjectVisitor {
     ) {
         let mut p = start;
         while p.base.op_lt(end.base) {
+            // The map slot should be handled in VisitMapPointer.
             Self::VisitPointer_CompressedMaybeObjectSlot(this, host, p);
             SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
@@ -2543,6 +2600,8 @@ impl MarkExternalPointerFromExternalStringTable {
                         string.op_arrow(),
                         &raw mut (*this).visitor as *mut ObjectVisitor,
                     );
+                } else {
+                    // The original external string may have been internalized.
                 }
             }
             SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut p.base);
@@ -2830,8 +2889,8 @@ impl MarkExternalPointerFromExternalStringTable_MarkExternalPointerTableVisitor 
     }
 }
 
-// Implementation of WeakObjectRetainer for mark compact GCs. All marked objects
-// are retained.
+/// Implementation of WeakObjectRetainer for mark compact GCs. All marked objects
+/// are retained.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactWeakObjectRetainer {
@@ -2912,14 +2971,17 @@ impl MarkCompactWeakObjectRetainer {
         slot: CompressedObjectSlot,
         object: Tagged_HeapObject,
     ) {
+        // `VisitWeakList` doesn't call write barriers. If `host` is old and
+        // `object` is young, which may be possible for JSFinalizationRegistries,
+        // record the slot for old-to-new.
         MarkCompactCollector::RecordSlot_CompressedObjectSlot_1_Tagged_HeapObject(host, slot, object);
     }
 }
 
-// Visitor that can handle all recording of slots. In additon to regular slots
-// recording for MarkCompact this includes:
-// - Full handling of old to shared pointers.
-// - Handling of aborted pages.
+/// Visitor that can handle all recording of slots. In additon to regular slots
+/// recording for MarkCompact this includes:
+/// - Full handling of old to shared pointers.
+/// - Handling of aborted pages.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecordMigratedSlotVisitor {
@@ -3144,6 +3206,8 @@ impl RecordMigratedSlotVisitor {
         host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
+        // This code is similar to the implementation of VisitPointer() modulo
+        // new kind of slot.
         let code = slot.base.internal_load_PtrComprCageBase_const_d5823(ObjectVisitorWithCageBases::code_cage_base(
             &raw const (*this).base.base,
         ));
@@ -3179,6 +3243,8 @@ impl RecordMigratedSlotVisitor {
         rinfo: *mut RelocInfo,
     ) {
         let target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo));
+        // The target is always in old space, we don't have to record the slot in
+        // the old-to-new remembered set.
         Self::RecordRelocSlot(this, host, rinfo, target.base);
     }
 
@@ -3194,7 +3260,7 @@ impl RecordMigratedSlotVisitor {
         Self::RecordRelocSlot(this, host, rinfo, object);
     }
 
-    // Entries that are skipped for recording.
+    /// Entries that are skipped for recording.
     #[inline]
     pub unsafe fn VisitExternalReference(
         this: *mut Self,
@@ -3304,6 +3370,11 @@ impl RecordMigratedSlotVisitor {
             } else if BasePage::is_trusted(value_page as *const BasePage)
                 && BasePage::is_trusted(host_page as *const BasePage)
             {
+                // When the sandbox is disabled, we use plain tagged pointers to
+                // reference trusted objects from untrusted ones. However, for these
+                // references we want to use the OLD_TO_OLD remembered set, so here
+                // we need to check that both the value chunk and the host chunk are
+                // trusted space chunks.
                 if BasePage::is_writable_shared(value_page as *const BasePage) {
                     RememberedSet::<6>::internal_Insert_MutablePage_ptr_usize_95_beedb::<6>(
                         host_page,
@@ -3443,6 +3514,8 @@ impl ProfilingMigrationObserver {
             if Is_BytecodeArray_HeapObject(dst) {
                 let bytecode_array =
                     TrustedCast_Tagged_HeapObject::<BytecodeArray>(dst, SourceLocation::CurrentIfDebug());
+                // TODO(saelo): remove `dest == OLD_SPACE` once BytecodeArrays are
+                // allocated in trusted space.
                 Logger::BytecodeMoveEvent(
                     Isolate::logger(Heap::isolate((*this).base.heap_)),
                     TrustedCast_Tagged_HeapObject::<BytecodeArray>(src, SourceLocation::CurrentIfDebug()),
@@ -3546,7 +3619,7 @@ impl EvacuateVisitorBase {
     pub const kObserved: EvacuateVisitorBase_MigrationMode = 1;
 
     #[inline]
-    pub unsafe fn RawMigrateObject<const mode: u32>(
+    pub unsafe fn RawMigrateObject<const MODE: u32>(
         base: *mut Self,
         dst: Tagged_HeapObject,
         src: Tagged_HeapObject,
@@ -3558,7 +3631,7 @@ impl EvacuateVisitorBase {
         let src_addr = src.address();
         if dest != CODE_SPACE {
             Heap::CopyBlock(dst_addr, src_addr, object_size);
-            if mode != Self::kFast {
+            if MODE != Self::kFast {
                 Self::ExecuteMigrationObservers(base, dest, src, dst, size as i32);
             }
             // In case the object's map gets relocated during GC we load the old map
@@ -3599,7 +3672,7 @@ impl EvacuateVisitorBase {
                     dst_addr.wrapping_sub(src_addr) as isize,
                 );
             }
-            if mode != Self::kFast {
+            if MODE != Self::kFast {
                 Self::ExecuteMigrationObservers(base, dest, src, dst, size as i32);
             }
             // In case the object's map gets relocated during GC we load the old map
@@ -3823,6 +3896,8 @@ impl EvacuateNewSpaceVisitor {
             HeapObject::set_map_word_forwarded(object.op_arrow(), actual, kRelaxedStore);
             return true;
         }
+        // TODO(mlippautz): Handle ConsString.
+
         false
     }
 }
@@ -4022,6 +4097,8 @@ impl EvacuateRecordOnlyVisitor {
     ) -> bool {
         let mut visitor = RecordMigratedSlotVisitor::new((*this).heap_);
         let map = HeapObject::map(object.op_arrow());
+        // Instead of calling object.IterateFast(cage_base(), &visitor) here
+        // we can shortcut and use the precomputed size value passed to the visitor.
         (*this).live_object_size_ = (*this)
             .live_object_size_
             .wrapping_add(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_bcff7(&raw mut size) as usize);
@@ -4039,7 +4116,8 @@ impl EvacuateRecordOnlyVisitor {
 }
 
 impl MarkCompactCollector {
-    // static
+    /// Callback function for telling whether the object *p is an unmarked
+    /// heap object.
     pub unsafe fn IsUnmarkedHeapObject(heap: *mut Heap, p: FullObjectSlot) -> bool {
         let o = p.op_deref();
         if !IsHeapObject(o) {
@@ -4057,7 +4135,6 @@ impl MarkCompactCollector {
         Self::IsUnmarkedHeapObject(p0, rt::same_bytes(p1))
     }
 
-    // static
     pub unsafe fn IsUnmarkedSharedHeapObject(client_heap: *mut Heap, p: FullObjectSlot) -> bool {
         let o = p.op_deref();
         if !IsHeapObject(o) {
@@ -4079,6 +4156,7 @@ impl MarkCompactCollector {
         Self::IsUnmarkedSharedHeapObject(p0, rt::same_bytes(p1))
     }
 
+    /// Mark the heap roots and all objects reachable from them.
     pub unsafe fn MarkRoots(this: *mut Self, root_visitor: *mut RootVisitor) {
         let isolate = Heap::isolate((*this).heap_);
         // Mark the heap roots including global variables, stack variables,
@@ -4134,6 +4212,7 @@ impl MarkCompactCollector_MarkRoots_Lambda {
 }
 
 impl MarkCompactCollector {
+    /// Mark the stack roots and all objects reachable from them.
     pub unsafe fn MarkRootsFromConservativeStack(this: *mut Self, root_visitor: *mut RootVisitor) {
         let _gc_tracer_scope7 = rt::scoped(GCTracer_Scope::new(
             Heap::tracer((*this).heap_),
@@ -4178,6 +4257,8 @@ impl MarkCompactCollector_MarkRootsFromConservativeStack_Lambda {
 }
 
 impl MarkCompactCollector {
+    /// Mark all objects that are directly referenced from one of the clients
+    /// heaps.
     pub unsafe fn MarkObjectsFromClientHeaps(this: *mut Self) {
         let isolate = Heap::isolate((*this).heap_);
         if !Isolate::is_shared_space_isolate(isolate) {
@@ -4260,6 +4341,7 @@ impl MarkCompactCollector {
         // In the old generation we can simply use the OLD_TO_SHARED remembered set to
         // find all incoming pointers into the shared heap.
         let mut page_iterator = OldGenerationMemoryChunkIterator::new(client_heap);
+        // Tracking OLD_TO_SHARED requires the write barrier.
         let mut page = OldGenerationMemoryChunkIterator::next(&raw mut page_iterator);
         while !page.is_null() {
             let slot_count =
@@ -4406,6 +4488,10 @@ impl MarkCompactCollector_MarkObjectsFromClientHeap_Lambda_2069 {
 }
 
 impl MarkCompactCollector {
+    /// Drains the cppgc and V8 marking worklists in a loop until ephemeron
+    /// processing reaches a fixpoint or a maximum number of iterations is reached.
+    /// Returns true if the fixpoint was reached.
+    /// It will also make use of parallel marking when enabled.
     pub unsafe fn MarkTransitiveClosureFixpoint(this: *mut Self) -> bool {
         let mut iterations: i32 = 0;
         let process_ephemerons_to_fixpoint =
@@ -4430,6 +4516,10 @@ impl MarkCompactCollector {
             if !reached_fixpoint {
                 return false;
             }
+            // Because cppgc concurrent marking is finished after the one for V8, we
+            // can have leftover V8 objects in the worklist. Check here whether this
+            // is the case and run another iteration to avoid a potentially costly
+            // single-threaded marking phase.
             if !(ConcurrentMarking::another_ephemeron_iteration(Heap::concurrent_marking((*this).heap_))
                 || !MarkingWorklists_Local::IsEmpty((*this).local_marking_worklists_.op_arrow())
                 || !IsCppHeapMarkingFinished((*this).heap_, (*this).local_marking_worklists_.get()))
@@ -4456,6 +4546,8 @@ impl MarkCompactCollector_MarkTransitiveClosureFixpoint_Lambda {
             if *(*this).iterations >= (*v8_flags.p()).ephemeron_fixpoint_iterations.to_i32() {
                 return false;
             }
+            // Move ephemerons from next_ephemerons into current_ephemerons to
+            // drain them in this iteration.
             Worklist::<Ephemeron, 64>::Merge(
                 &raw mut (*(*this).this_).weak_objects_.current_ephemerons,
                 &raw mut (*(*this).this_).weak_objects_.next_ephemerons,
@@ -4516,6 +4608,9 @@ impl MarkCompactCollector_MarkTransitiveClosureFixpoint_Lambda {
 }
 
 impl MarkCompactCollector {
+    /// Drains marking worklists for both V8 and the embedder in a loop until the
+    /// transitive closure is reached. Is used by both the fixpoint and linear-time
+    /// algorithms for ephemeron processing.
     pub unsafe fn ReachTransitiveClosureWithEmbedder_0(this: *mut Self) -> bool {
         let mut total_objects_processed: usize = 0;
         loop {
@@ -4560,12 +4655,16 @@ impl MarkCompactCollector {
         total_objects_processed > 0
     }
 
+    /// Runs the linear-time ephemeron processing algorithm. It builds the
+    /// key_to_values_ map for ephemeron pairs and uses it when draining the cppgc
+    /// and V8 marking worklists. This phase doesn't support parallel marking.
     pub unsafe fn MarkTransitiveClosureLinear(this: *mut Self) {
         let _gc_tracer_scope9 = rt::scoped(GCTracer_Scope::new(
             Heap::tracer((*this).heap_),
             GCTracer_Scope::MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR,
             thread_kind::kMain,
         ));
+        // This phase doesn't support parallel marking.
         // Update visitor to directly add new ephemerons to key_to_values_.
         MarkingVisitorBase::<MainMarkingVisitor>::SetKeyToValues(
             (*this).marking_visitor_.op_arrow() as *mut MarkingVisitorBase<MainMarkingVisitor>,
@@ -4591,6 +4690,7 @@ impl MarkCompactCollector {
             }
         }
         Self::ReachTransitiveClosureWithEmbedder_1(this);
+        // Check post-conditions after reaching the final transitive closure.
         rt::check!(
             Worklist_Local::<Ephemeron, 64>::IsLocalAndGlobalEmpty(
                 &raw const (*Self::local_weak_objects(this)).current_ephemerons_local
@@ -4616,6 +4716,7 @@ impl MarkCompactCollector {
         );
     }
 
+    /// Perform wrapper tracing if in use.
     pub unsafe fn ProcessCppHeapWorklist(this: *mut Self) {
         let _gc_tracer_scope10 = rt::scoped(GCTracer_Scope::new(
             Heap::tracer((*this).heap_),
@@ -4656,6 +4757,7 @@ impl MarkCompactCollector {
         while MarkingWorklists_Local::Pop((*this).local_marking_worklists_.op_arrow(), &raw mut object)
             || MarkingWorklists_Local::PopOnHold((*this).local_marking_worklists_.op_arrow(), &raw mut object)
         {
+            // The marking worklist should never contain filler objects.
             rt::check!(!IsFreeSpaceOrFiller(object), V8_Fatal, c"!IsFreeSpaceOrFiller(object)");
             let map = HeapObject::map(object.op_arrow());
             if is_per_context_mode {
@@ -4731,6 +4833,7 @@ impl MarkCompactCollector {
         while MarkingWorklists_Local::Pop((*this).local_marking_worklists_.op_arrow(), &raw mut object)
             || MarkingWorklists_Local::PopOnHold((*this).local_marking_worklists_.op_arrow(), &raw mut object)
         {
+            // The marking worklist should never contain filler objects.
             rt::check!(!IsFreeSpaceOrFiller(object), V8_Fatal, c"!IsFreeSpaceOrFiller(object)");
             let it =
                 raw_hash_set_3740::find_Tagged_HeapObject(&raw mut (*this).key_to_values_.base.base, &raw const object);
@@ -4813,6 +4916,9 @@ impl MarkCompactCollector {
         __Cr_make_pair_T_T_525_9be21::<usize, usize>(bytes_processed, objects_processed)
     }
 
+    /// Wrapper around `ApplyEphemeronSemantics`. Pushes unresolved ephemerons
+    /// into next_ephemerons. Returns true if the ephemeron value was warked by
+    /// this method.
     pub unsafe fn ProcessEphemeron(this: *mut Self, key: Tagged_HeapObject, value: Tagged_HeapObject) -> bool {
         let result = Self::ApplyEphemeronSemantics(this, key, value);
         if result == mark_compact_collector_ephemeron_result::kUnresolved {
@@ -4825,11 +4931,15 @@ impl MarkCompactCollector {
         result == mark_compact_collector_ephemeron_result::kMarkedValue
     }
 
+    /// Implements ephemeron semantics: Marks value if key is already reachable.
     pub unsafe fn ApplyEphemeronSemantics(
         this: *mut Self,
         key: Tagged_HeapObject,
         value: Tagged_HeapObject,
     ) -> MarkCompactCollector_EphemeronResult {
+        // Objects in the shared heap are prohibited from being used as keys in
+        // WeakMaps and WeakSets and therefore cannot be ephemeron keys, because that
+        // would enable thread local -> shared heap edges.
         // Usually values that should not be marked are not added to the ephemeron
         // worklist. However, minor collection during incremental marking may promote
         // strings from the younger generation into the shared heap. This
@@ -4859,8 +4969,12 @@ impl MarkCompactCollector {
         }
     }
 
+    /// Verify that ephemeron marking works as expected.
     pub unsafe fn VerifyEphemeronMarking(this: *mut Self) {}
 
+    /// If the call-site of the top optimized code was not prepared for
+    /// deoptimization, then treat embedded pointers in the code as strong as
+    /// otherwise they can die and try to deoptimize the underlying code.
     pub unsafe fn ProcessTopOptimizedFrame(this: *mut Self, visitor: *mut ObjectVisitor, isolate: *mut Isolate) {
         {
             rt::local!(it, StackFrameIterator);
@@ -4960,6 +5074,8 @@ pub unsafe fn ShouldRetainMap(
 }
 
 impl MarkCompactCollector {
+    /// Retain dying maps for `v8_flags.retain_maps_for_n_gc` garbage collections
+    /// to increase chances of reusing of map transition tree in future.
     pub unsafe fn RetainMaps(this: *mut Self) {
         // Retaining maps increases the chances of reusing map transitions at some
         // memory cost, hence disable it when trying to reduce memory footprint more
@@ -4969,7 +5085,7 @@ impl MarkCompactCollector {
         {
             rt::local!(range_1, vector_Tagged_WeakArrayList);
             Heap::FindAllRetainedMaps(range_1, (*this).heap_);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for retained_maps in rt::values(
                 vector_Tagged_WeakArrayList::begin(range_1).__i_,
                 vector_Tagged_WeakArrayList::end(range_1).__i_,
@@ -5093,6 +5209,8 @@ impl MarkCompactCollector {
                 GCTracer_Scope::MC_MARK_FULL_CLOSURE_SERIAL,
                 thread_kind::kMain,
             ));
+            // Complete the transitive closure single-threaded to avoid races with
+            // multiple threads when processing weak maps and embedder heaps.
             rt::check!(
                 ConcurrentMarking::IsStopped(Heap::concurrent_marking((*this).heap_)),
                 V8_Fatal,
@@ -5269,7 +5387,7 @@ impl ParallelClearingJob {
         JobTask::dtor(this as *mut JobTask);
     }
 
-    // v8::JobTask overrides.
+    /// v8::JobTask overrides.
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
         let item: *mut ParallelItem;
@@ -5425,6 +5543,8 @@ pub unsafe fn MakeParallelItem(ret: *mut ParallelItemBuilder, name: *const i8, a
 }
 
 impl MarkCompactCollector {
+    /// Clear non-live references in weak cells, transition and descriptor arrays,
+    /// and deoptimize dependent code of non-live maps.
     pub unsafe fn ClearNonLiveReferences(this: *mut Self) {
         let _gc_tracer_scope19 =
             rt::scoped(GCTracer_Scope::new(Heap::tracer((*this).heap_), GCTracer_Scope::MC_CLEAR, thread_kind::kMain));
@@ -5435,7 +5555,7 @@ impl MarkCompactCollector {
         // Clear Isolate::topmost_script_having_context slot if it's not alive.
         let maybe_caller_context =
             Tagged_Object::new_TaggedImpl_1_usize(Isolate::topmost_script_having_context(isolate).base.base);
-        if maybe_caller_context.base.IsHeapObject()
+        if maybe_caller_context.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
             && MarkingHelper::IsUnmarkedAndNotAlwaysLive_MarkingState(
                 (*this).heap_,
                 (*this).marking_state_,
@@ -5446,7 +5566,7 @@ impl MarkCompactCollector {
         }
         // Clear the EnqueueMicrotask cache if the NativeContext is not alive.
         let cached_context = Isolate::current_microtask_native_context(isolate);
-        if cached_context.base.IsHeapObject()
+        if cached_context.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
             && MarkingHelper::IsUnmarkedAndNotAlwaysLive_MarkingState(
                 (*this).heap_,
                 (*this).marking_state_,
@@ -5522,6 +5642,9 @@ impl MarkCompactCollector {
             });
             ParallelItemBuilder::Enqueue(t_5.live(), &raw const parallel_clearing_job)
         };
+        // We depend on `IterateWeakRootsForPhantomHandles()` being called
+        // before `ProcessOldCodeCandidates()` in order to identify flushed
+        // bytecode in the CPU profiler.
         let process_old_code_candidates_item: *mut ParallelItem = {
             rt::temp!(t_8, __Cr_function_fn_06830);
             rt::temp!(t_7, ParallelItemBuilder);
@@ -5549,6 +5672,7 @@ impl MarkCompactCollector {
             });
             ParallelItemBuilder::Enqueue(t_9.live(), &raw const parallel_clearing_job)
         };
+        // MarkDependentCodeForDeoptimization updates dispatch table entries.
         {
             rt::temp!(t_12, __Cr_function_fn_06830);
             rt::temp!(t_11, ParallelItemBuilder);
@@ -5602,6 +5726,8 @@ impl MarkCompactCollector {
             });
             ParallelItemBuilder::Enqueue(t_17.live(), &raw const parallel_clearing_job)
         };
+        // Do not run before these items finished, these may change
+        // the value of weak references.
         {
             rt::temp!(t_20, __Cr_function_fn_06830);
             rt::temp!(t_19, ParallelItemBuilder);
@@ -5625,6 +5751,8 @@ impl MarkCompactCollector {
                 &raw const parallel_clearing_job,
             );
         }
+        // Do not run before these items finished, these may change
+        // the value of weak references.
         {
             rt::temp!(t_22, __Cr_function_fn_06830);
             rt::temp!(t_21, ParallelItemBuilder);
@@ -5648,6 +5776,8 @@ impl MarkCompactCollector {
                 &raw const parallel_clearing_job,
             );
         }
+        // Do not run before these items finished, these may change
+        // the value of weak references.
         {
             rt::temp!(t_24, __Cr_function_fn_06830);
             rt::temp!(t_23, ParallelItemBuilder);
@@ -5671,6 +5801,11 @@ impl MarkCompactCollector {
                 &raw const parallel_clearing_job,
             );
         }
+        // The external string table needs to be processed first. Dropping
+        // external strings also updates their entries in the external pointer
+        // table.
+        // CollectPhantomCallbackData() accesses the external pointer table for
+        // embedder fields.
         {
             rt::temp!(t_26, __Cr_function_fn_06830);
             rt::temp!(t_25, ParallelItemBuilder);
@@ -5690,6 +5825,7 @@ impl MarkCompactCollector {
                 &raw const parallel_clearing_job,
             );
         }
+        // Flushing old SFIs modifies trusted pointer table.
         {
             rt::temp!(t_28, __Cr_function_fn_06830);
             rt::temp!(t_27, ParallelItemBuilder);
@@ -5729,6 +5865,9 @@ impl MarkCompactCollector {
             });
             ParallelItemBuilder::Enqueue(t_31.live(), &raw const parallel_clearing_job);
         }
+        // Both tasks access the dirty_js_finalization_registries_list.
+        // ProcessAllWeakReferences() iterates/updates it and ProcessJSWeakRefs()
+        // loads it for posting the cleanup task.
         {
             rt::temp!(t_34, __Cr_function_fn_06830);
             rt::temp!(t_33, ParallelItemBuilder);
@@ -5892,6 +6031,7 @@ impl MarkCompactCollector_ClearNonLiveReferences_Lambda_call_Lambda_2886 {
             Isolate::global_handles(client),
             Some(MarkCompactCollector::IsUnmarkedSharedHeapObject_plain),
         );
+        // No need to reset traced handles since they are always strong.
     }
 }
 
@@ -5987,6 +6127,19 @@ impl MarkCompactCollector_ClearNonLiveReferences_Lambda_call_Lambda_2934 {
             (*(*this).this_).marking_state_,
             code.base,
         ) {
+            // Baseline flushing: if the Code object is no longer
+            // alive, it must have been flushed and so we replace it
+            // with the CompileLazy builtin. Once we use leaptiering
+            // on all platforms, we can probably simplify the other
+            // code related to baseline flushing.
+
+            // Currently, we can also see optimized code here. This
+            // happens when a FeedbackCell for which no JSFunctions
+            // remain references optimized code. However, in that
+            // case we probably do want to delete the optimized code,
+            // so that is working as intended. It does mean, however,
+            // that we cannot DCHECK here that we only see baseline
+            // code.
             JSDispatchEntry::SetCodeAndEntrypointPointer(
                 entry,
                 (*(*this).compile_lazy).base.base.ptr(),
@@ -6306,6 +6459,9 @@ impl MarkCompactCollector_MarkDependentCodeForDeoptimization_Lambda {
 }
 
 impl MarkCompactCollector {
+    /// Checks if the given weak cell is a simple transition from the parent map
+    /// of the given dead target. If so it clears the transition and trims
+    /// the descriptor array of the parent if needed.
     pub unsafe fn ClearPotentialSimpleMapTransition(
         this: *mut Self,
         dead_target: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -6344,6 +6500,8 @@ impl MarkCompactCollector {
         }
     }
 
+    /// Special handling for clearing map slots.
+    /// Returns true if the slot was cleared.
     pub unsafe fn SpecialClearMapSlot(
         this: *mut Self,
         host: Tagged_HeapObject,
@@ -6380,6 +6538,7 @@ impl MarkCompactCollector {
         false
     }
 
+    /// Flushes a weakly held bytecode array from a shared function info.
     pub unsafe fn FlushBytecodeFromSFI(
         this: *mut Self,
         shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
@@ -6403,6 +6562,10 @@ impl MarkCompactCollector {
         // Replace the bytecode with an uncompiled data object.
         let bytecode_array =
             SharedFunctionInfo::GetBytecodeArrayForGC(shared_info.op_arrow(), Heap::isolate((*this).heap_));
+        // With in-sandbox corruption, the SFI::trusted_function_data_ handle could be
+        // swapped before getting flushed. The SBXCHECK ensures that we haven't marked
+        // this bytecode as live, so we don't flush out functions that are currently
+        // executing on the stack.
         rt::check!(
             !MarkingHelper::IsMarkedOrAlwaysLive_NonAtomicMarkingState(
                 (*this).heap_,
@@ -6495,6 +6658,8 @@ impl MarkCompactCollector {
                 },
             );
         }
+        // Mark the uncompiled data as black, and ensure all fields have already been
+        // marked.
         if MarkingHelper::GetLivenessMode((*this).heap_, uncompiled_data.base) == marking_helper_liveness_mode::kMarkbit
         {
             MarkingStateBase::<MarkingState, 0>::TryMarkAndAccountLiveBytes(
@@ -6551,6 +6716,8 @@ impl MarkCompactCollector_FlushBytecodeFromSFI_Lambda_3372 {
 }
 
 impl MarkCompactCollector {
+    /// Clears bytecode arrays / baseline code that have not been executed for
+    /// multiple collections.
     pub unsafe fn ProcessOldCodeCandidates(this: *mut Self) {
         let mut flushing_candidate = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
         let mut number_of_flushed_sfis: i32 = 0;
@@ -6607,6 +6774,8 @@ impl MarkCompactCollector {
                     uncompiled_data,
                     UPDATE_WRITE_BARRIER,
                 );
+                // We want to continue here on purpose to trigger DiscardCompiledMetadata
+                // eventually.
             }
             let is_bytecode_live: bool = if (*v8_flags.p()).flush_baseline_code.to_bool()
                 && SharedFunctionInfo::HasBaselineCode(flushing_candidate.op_arrow())
@@ -6681,18 +6850,27 @@ impl MarkCompactCollector {
                 bytecode.base,
             );
         }
-        if !MarkingHelper::IsMarkedOrAlwaysLive_NonAtomicMarkingState(
+        if MarkingHelper::IsMarkedOrAlwaysLive_NonAtomicMarkingState(
             (*this).heap_,
             (*this).non_atomic_marking_state_,
             baseline_istream.base,
         ) {
-            if is_bytecode_live || bytecode_already_decompiled {
-                // Reset the function_data field to the BytecodeArray, InterpreterData,
-                // or UncompiledData found on the baseline code. We can skip this step
-                // if the BytecodeArray is not live and not already decompiled, because
-                // FlushBytecodeFromSFI below will set the function_data field.
-                SharedFunctionInfo::FlushBaselineCode(flushing_candidate.op_arrow());
-            }
+            // Currently baseline code holds bytecode array strongly and it is
+            // always ensured that bytecode is live if baseline code is live. Hence
+            // baseline code can safely load bytecode array without any additional
+            // checks. In future if this changes we need to update these checks to
+            // flush code if the bytecode is not live and also update baseline code
+            // to bailout if there is no bytecode.
+            // Regardless of whether the Code is a Code or
+            // the InstructionStream itself, if the InstructionStream is live then
+            // the Code has to be live and will have been marked via
+            // the owning JSFunction.
+        } else if is_bytecode_live || bytecode_already_decompiled {
+            // Reset the function_data field to the BytecodeArray, InterpreterData,
+            // or UncompiledData found on the baseline code. We can skip this step
+            // if the BytecodeArray is not live and not already decompiled, because
+            // FlushBytecodeFromSFI below will set the function_data field.
+            SharedFunctionInfo::FlushBaselineCode(flushing_candidate.op_arrow());
         }
         if !is_bytecode_live {
             Self::FlushSFI(this, flushing_candidate, bytecode_already_decompiled);
@@ -6705,6 +6883,8 @@ impl MarkCompactCollector {
         sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         bytecode_already_decompiled: bool,
     ) {
+        // If baseline code flushing is disabled we should only flush bytecode
+        // from functions that don't have baseline data.
         if bytecode_already_decompiled {
             {
                 rt::temp!(t_1, __Cr_function_fn_667c0);
@@ -6743,6 +6923,7 @@ impl MarkCompactCollector_FlushSFI_Lambda {
 }
 
 impl MarkCompactCollector {
+    /// Resets any JSFunctions which have had their bytecode flushed.
     pub unsafe fn ClearFlushedJsFunctions(this: *mut Self) {
         let mut flushed_js_function = internal_Tagged_c3d49::<JSFunction, Tagged_HeapObject>::new();
         while Worklist_Tagged_JSFunction_64_Local::Pop(
@@ -6784,6 +6965,8 @@ impl MarkCompactCollector_ClearFlushedJsFunctions_Lambda {
 }
 
 impl MarkCompactCollector {
+    /// Compact every array in the global list of transition arrays and
+    /// trim the corresponding descriptor array if a transition target is non-live.
     pub unsafe fn ClearFullMapTransitions(this: *mut Self) {
         let mut array = internal_Tagged_c3d49::<TransitionArray, Tagged_HeapObject>::new();
         let isolate = Heap::isolate((*this).heap_);
@@ -6799,6 +6982,9 @@ impl MarkCompactCollector {
                 if TransitionArray::GetTargetIfExists(array.op_arrow(), 0, isolate, &raw mut map) {
                     let constructor_or_back_pointer = Map::constructor_or_back_pointer(map.op_arrow());
                     if IsSmi_Tagged_Object(constructor_or_back_pointer) {
+                        // This map is still being deserialized. Skip transition clearing to
+                        // prevent premature descriptor array trimming during
+                        // deserialization.
                         continue;
                     }
                     let parent = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -6824,8 +7010,8 @@ impl MarkCompactCollector {
         }
     }
 
-    // Returns false if no maps have died, or if the transition array is
-    // still being deserialized.
+    /// Returns false if no maps have died, or if the transition array is
+    /// still being deserialized.
     pub unsafe fn TransitionArrayNeedsCompaction(
         this: *mut Self,
         transitions: internal_Tagged_c3d49<TransitionArray, Tagged_HeapObject>,
@@ -6834,6 +7020,8 @@ impl MarkCompactCollector {
         for i in 0..num_transitions {
             let raw_target = TransitionArray::GetRawTarget(transitions.op_arrow(), i);
             if raw_target.base.internal_IsSmi_const_be119() {
+                // This target is still being deserialized. Abort compaction to prevent
+                // premature descriptor array trimming during deserialization.
                 return false;
             } else if MarkingHelper::IsUnmarkedAndNotAlwaysLive_NonAtomicMarkingState(
                 (*this).heap_,
@@ -7006,6 +7194,9 @@ impl MarkCompactCollector {
         Map::set_owns_descriptors(map.op_arrow(), true);
     }
 
+    /// After all reachable objects have been marked those weak map entries
+    /// with an unreachable key are removed from all encountered weak maps.
+    /// The linked list of all encountered weak maps is destroyed.
     pub unsafe fn ClearWeakCollections(this: *mut Self) {
         let mut table = internal_Tagged_c3d49::<EphemeronHashTable, Tagged_HeapObject>::new();
         while Worklist_Tagged_EphemeronHashTable_64_Local::Pop(
@@ -7041,6 +7232,7 @@ impl MarkCompactCollector {
         }
     }
 
+    /// Common implementation of the above two.
     pub unsafe fn ClearWeakReferences_d5e8(
         this: *mut Self,
         worklist: *mut Worklist_HeapObjectAndSlot_64_Local,
@@ -7115,6 +7307,10 @@ impl MarkCompactCollector {
         }
     }
 
+    /// Goes through the list of encountered trivial weak references and clears
+    /// those with dead values. This is performed in a parallel job. In short, a
+    /// weak reference is considered trivial if its value does not require special
+    /// weakness clearing.
     pub unsafe fn ClearTrivialWeakReferences(this: *mut Self) {
         let cleared_weak_ref = Tagged_HeapObjectReference::new_Tagged_ClearedWeakValue(ClearedValue());
         Self::ClearWeakReferences_d5e8(
@@ -7124,6 +7320,7 @@ impl MarkCompactCollector {
         );
     }
 
+    /// Same, but for trusted space.
     pub unsafe fn ClearTrustedWeakReferences(this: *mut Self) {
         let cleared_weak_ref = Tagged_HeapObjectReference::new_Tagged_ClearedWeakValue(ClearedTrustedValue());
         Self::ClearWeakReferences_edbf(
@@ -7133,6 +7330,10 @@ impl MarkCompactCollector {
         );
     }
 
+    /// Goes through the list of encountered non-trivial weak references with
+    /// dead values. If the value is a dead map and the parent map transitions to
+    /// the dead map via weak cell, then this function also clears the map
+    /// transition.
     pub unsafe fn ClearNonTrivialWeakReferences(this: *mut Self) {
         let mut slot = HeapObjectAndSlotPOD::<CompressedHeapObjectSlot>::detail_new_fd84e();
         let cleared_weak_ref = Tagged_HeapObjectReference::new_Tagged_ClearedWeakValue(ClearedValue());
@@ -7177,6 +7378,8 @@ impl MarkCompactCollector {
         }
     }
 
+    /// Goes through the list of encountered JSWeakRefs and WeakCells and clears
+    /// those with dead values.
     pub unsafe fn ProcessJSWeakRefs(this: *mut Self, delegate: *mut JobDelegate) {
         let mut weak_ref = internal_Tagged_c3d49::<JSWeakRef, Tagged_HeapObject>::new();
         let isolate = Heap::isolate((*this).heap_);
@@ -7313,7 +7516,6 @@ impl MarkCompactCollector_ProcessJSWeakRefs_Lambda {
 }
 
 impl MarkCompactCollector {
-    // static
     pub unsafe fn ShouldRecordRelocSlot(
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         rinfo: *mut RelocInfo,
@@ -7324,7 +7526,6 @@ impl MarkCompactCollector {
         MemoryChunk::IsEvacuationCandidate(target_chunk) && !(*source_chunk).ShouldSkipEvacuationSlotRecording()
     }
 
-    // static
     pub unsafe fn ProcessRelocInfo(
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         rinfo: *mut RelocInfo,
@@ -7363,7 +7564,6 @@ impl MarkCompactCollector {
         result
     }
 
-    // static
     pub unsafe fn RecordRelocSlot(
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         rinfo: *mut RelocInfo,
@@ -7384,14 +7584,14 @@ impl MarkCompactCollector {
     }
 }
 
-// MakeSlotValue for slots that cannot be weak.
-// Only STRONG reference type is accepted. Attempts to use WEAK reference type
-// will fail to compile due to missing template instantiation.
+/// MakeSlotValue for slots that cannot be weak.
+/// Only STRONG reference type is accepted. Attempts to use WEAK reference type
+/// will fail to compile due to missing template instantiation.
 pub unsafe fn MakeSlotValue(heap_object: Tagged_HeapObject) -> Tagged_Object {
     Tagged_Object::new_TaggedImpl_1_usize(heap_object.base)
 }
 
-// MakeSlotValue for slots that can be weak.
+/// MakeSlotValue for slots that can be weak.
 pub unsafe fn local_MakeSlotValue_Tagged_HeapObject_4092_66ed7(heap_object: Tagged_HeapObject) -> Tagged_MaybeObject {
     Tagged_MaybeObject::new_HeapObject(heap_object)
 }
@@ -7816,8 +8016,8 @@ pub unsafe fn UpdateStrongCodeSlot(
     }
 }
 
-// Visitor for updating root pointers and to-space pointers.
-// It does not expect to encounter pointers to dead objects.
+/// Visitor for updating root pointers and to-space pointers.
+/// It does not expect to encounter pointers to dead objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PointersUpdatingVisitor {
@@ -8164,6 +8364,7 @@ impl PointersUpdatingVisitor {
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         rinfo: *mut RelocInfo,
     ) {
+        // This visitor nevers visits code objects.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -8173,6 +8374,7 @@ impl PointersUpdatingVisitor {
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         rinfo: *mut RelocInfo,
     ) {
+        // This visitor nevers visits code objects.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -8248,6 +8450,7 @@ impl MarkCompactCollector {
         if !new_lo_space.is_null() {
             NewLargeObjectSpace::Flip(new_lo_space);
         }
+        // Old space.
         __Cr_vector_NormalPage_ptr_f8e8a::__Cr_op_assign_T_3184f(
             &raw mut (*this).old_space_evacuation_pages_,
             &raw mut (*this).evacuation_candidates_,
@@ -8285,7 +8488,11 @@ impl MarkCompactCollector {
             __Cr_vector_NormalPage_ptr_f8e8a::end(&raw mut (*this).new_space_evacuation_pages_).__i_,
         ) {
             if BasePage::evacuation_was_aborted(p as *const BasePage) {
+                // Page evacuation was aborted. Promote the page in-place to old space and
+                // sweep it.
                 EvacuateNewToOldSpacePageVisitor::Move(p);
+                // Move() sets will_be_promoted(), so we will enter the branch below to
+                // clear the flag and add the page to the sweeper.
                 PagedSpaceBase::DecreaseAllocatedBytes(
                     Heap::old_space((*this).heap_) as *mut PagedSpaceBase,
                     BasePage::allocated_bytes(p as *const BasePage),
@@ -8298,6 +8505,7 @@ impl MarkCompactCollector {
                 BasePage::set_will_be_promoted(p as *mut BasePage, false);
                 Sweeper::AddPage((*this).sweeper_, OLD_SPACE, p);
             } else if (*v8_flags.p()).minor_ms.to_bool() {
+                // Sweep non-promoted pages to add them back to the free list.
                 let space = Heap::paged_new_space((*this).heap_);
                 if PagedNewSpace::ShouldReleaseEmptyPage(space) {
                     Self::ReleasePage(this, PagedNewSpace::paged_space(space) as *mut PagedSpaceBase, p);
@@ -8346,14 +8554,14 @@ impl MarkCompactCollector {
 #[derive(Clone, Copy)]
 pub struct Evacuator {
     pub heap_: *mut Heap,
-    // Locally cached collector data.
+    /// Locally cached collector data.
     pub local_allocator_: EvacuationAllocator,
     pub record_visitor_: RecordMigratedSlotVisitor,
-    // Visitors for the corresponding spaces.
+    /// Visitors for the corresponding spaces.
     pub new_space_visitor_: EvacuateNewSpaceVisitor,
     pub new_to_old_page_visitor_: EvacuateNewToOldSpacePageVisitor,
     pub old_space_visitor_: EvacuateOldSpaceVisitor,
-    // Book keeping info.
+    /// Book keeping info.
     pub duration_: f64,
     pub bytes_compacted_: isize,
 }
@@ -8442,6 +8650,8 @@ impl Evacuator {
         }
     }
 
+    /// Merge back locally cached info sequentially. Note that this method needs
+    /// to be called from the main thread.
     pub unsafe fn Finalize(this: *mut Self) {
         EvacuationAllocator::Finalize(&raw mut (*this).local_allocator_);
         GCTracer::AddCompactionEvent(Heap::tracer((*this).heap_), (*this).duration_, (*this).bytes_compacted_ as usize);
@@ -8467,6 +8677,12 @@ pub struct LiveObjectVisitor {
 }
 
 impl LiveObjectVisitor {
+    /// Visits marked objects using `bool Visitor::Visit(HeapObject object, size_t
+    /// size)` as long as the return value is true.
+    ///
+    /// Returns whether all objects were successfully visited. Upon returning
+    /// false, also sets `failed_object` to the object for which the visitor
+    /// returned false.
     pub unsafe fn VisitMarkedObjects_EvacuateNewSpaceVisitor(
         page: *mut NormalPage,
         visitor: *mut EvacuateNewSpaceVisitor,
@@ -8509,6 +8725,9 @@ impl LiveObjectVisitor {
         true
     }
 
+    /// Visits marked objects using `bool Visitor::Visit(HeapObject object, size_t
+    /// size)` as long as the return value is true. Assumes that the return value
+    /// is always true (success).
     pub unsafe fn VisitMarkedObjectsNoFail_EvacuateNewToOldSpacePageVisitor(
         page: *mut NormalPage,
         visitor: *mut EvacuateNewToOldSpacePageVisitor,
@@ -8543,6 +8762,7 @@ impl LiveObjectVisitor {
 }
 
 impl Evacuator {
+    /// |saved_live_bytes| returns the live bytes of the page that was processed.
     pub unsafe fn RawEvacuatePage(this: *mut Self, page: *mut MutablePage) -> bool {
         let evacuation_mode = Self::ComputeEvacuationMode(page);
         match evacuation_mode {
@@ -8812,8 +9032,8 @@ pub mod memory_reduction_mode {
     pub const kShouldReduceMemory: i32 = 1;
 }
 
-// NewSpacePages with more live bytes than this threshold qualify for fast
-// evacuation.
+/// NewSpacePages with more live bytes than this threshold qualify for fast
+/// evacuation.
 pub unsafe fn NewSpacePageEvacuationThreshold() -> isize {
     (((*v8_flags.p()).page_promotion_threshold.to_i32() as usize)
         .wrapping_mul(MemoryChunkLayout::AllocatableMemoryInDataPage())
@@ -8944,7 +9164,7 @@ impl PrecisePagePinningVisitor {
     #[inline]
     pub unsafe fn HandlePointer(this: *mut Self, p: FullObjectSlot) {
         let object = p.op_deref();
-        if !object.base.IsHeapObject() {
+        if !object.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>() {
             return;
         }
         let chunk = MemoryChunk::FromHeapObject_HeapObject(Cast_HeapObject_Object_Tagged(
@@ -8966,6 +9186,8 @@ impl PrecisePagePinningVisitor {
             return;
         }
         if BasePage::owner_identity(page as *const BasePage) == NEW_SPACE {
+            // Young gen pages are not considered evacuation candidates. Pinning is
+            // done by marking them as quarantined and promoting the page as is.
             if BasePage::is_quarantined(page as *const BasePage) {
                 return;
             }
@@ -9137,6 +9359,7 @@ impl MarkCompactCollector {
                         &raw mut it, 0
                     ));
                 let object = LargePage::GetObject(current);
+                // The black-allocated flag was already cleared in SweepLargeSpace().
                 if (*(*this).marking_state_).base.internal_IsMarked_Tagged_HeapObject_const_70ed4(object) {
                     OldLargeObjectSpace::PromoteNewLargeObject(Heap::lo_space((*this).heap_), current);
                     BasePage::set_will_be_promoted(current as *mut BasePage, true);
@@ -9235,7 +9458,7 @@ impl EvacuationWeakObjectRetainer {
 
     #[inline]
     pub unsafe fn RetainAs(this: *mut Self, object: Tagged_Object) -> Tagged_Object {
-        if object.base.IsHeapObject() {
+        if object.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>() {
             let heap_object = Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug());
             let map_word = HeapObject::map_word_RelaxedLoadTag(heap_object.op_arrow(), kRelaxedLoad);
             if map_word.IsForwardingAddress() {
@@ -9595,6 +9818,9 @@ impl RememberedSetUpdatingItem {
             return;
         }
         if !FlagValues::sticky_mark_bits.to_bool() {}
+        // OLD_TO_NEW slots are recorded in dead memory, so they might point to
+        // dead objects. They can also point to live objects on new space pages
+        // where evacuation was aborted.
         UpdateSlot_CompressedMaybeObjectSlot(cage_base, slot);
     }
 
@@ -9618,6 +9844,9 @@ impl RememberedSetUpdatingItem {
             return;
         }
         if !FlagValues::sticky_mark_bits.to_bool() {}
+        // OLD_TO_NEW slots are recorded in dead memory, so they might point to
+        // dead objects. They can also point to live objects on new space pages
+        // where evacuation was aborted.
         UpdateSlot_FullMaybeObjectSlot(cage_base, slot);
     }
 
@@ -9631,7 +9860,7 @@ impl RememberedSetUpdatingItem {
     }
 
     #[inline]
-    pub unsafe fn UpdateUntypedOldToNewPointers<const old_to_new_type: u32, const N: usize>(this: *mut Self) {
+    pub unsafe fn UpdateUntypedOldToNewPointers<const OLD_TO_NEW_TYPE: u32, const N: usize>(this: *mut Self) {
         if MutablePage::internal_slot_set_127_f66e7::<N>((*this).page_).is_null() {
             return;
         }
@@ -9639,27 +9868,27 @@ impl RememberedSetUpdatingItem {
         // Marking bits are cleared already when the page is already swept. This
         // is fine since in that case the sweeper has already removed dead invalid
         // objects as well.
-        RememberedSet::<old_to_new_type>::internal_Iterate_MutablePage_ptr_Lambda_EmptyBucketMode_194_772d9::<N>(
+        RememberedSet::<OLD_TO_NEW_TYPE>::internal_Iterate_MutablePage_ptr_Lambda_EmptyBucketMode_194_772d9::<N>(
             (*this).page_,
-            RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda::<old_to_new_type> {
+            RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda::<OLD_TO_NEW_TYPE> {
                 this_: this,
                 cage_base,
             },
             KEEP_EMPTY_BUCKETS,
         );
         // Full GCs will empty new space, so [old_to_new_type] is empty.
-        MutablePage::ReleaseSlotSet((*this).page_, old_to_new_type);
+        MutablePage::ReleaseSlotSet((*this).page_, OLD_TO_NEW_TYPE);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<const old_to_new_type: u32> {
+pub struct RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<const OLD_TO_NEW_TYPE: u32> {
     pub this_: *mut RememberedSetUpdatingItem,
     pub cage_base: PtrComprCageBase,
 }
 
-impl<const old_to_new_type: u32> RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<old_to_new_type> {
+impl<const OLD_TO_NEW_TYPE: u32> RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<OLD_TO_NEW_TYPE> {
     #[inline]
     pub unsafe fn call(this: *const Self, slot: CompressedMaybeObjectSlot) -> SlotCallbackResult {
         RememberedSetUpdatingItem::CheckAndUpdateOldToNewSlot_CompressedMaybeObjectSlot(
@@ -9782,6 +10011,12 @@ impl RememberedSetUpdatingItem {
         if MutablePage::internal_slot_set_127_f66e7::<4>((*this).page_).is_null() {
             return;
         }
+        // When the sandbox is enabled, we must not process the TRUSTED_TO_CODE
+        // remembered set on any chunk that is located inside the sandbox (in which
+        // case the set should be unused). This is because an attacker could either
+        // directly modify the TRUSTED_TO_CODE set on such a chunk, or trick the GC
+        // into populating it with invalid pointers, both of which may lead to
+        // memory corruption inside the (trusted) code space here.
         rt::check!(
             OutsideSandbox(BasePage::ChunkAddress((*this).page_ as *const BasePage)),
             V8_Fatal,
@@ -9831,6 +10066,12 @@ impl RememberedSetUpdatingItem {
         if MutablePage::internal_slot_set_127_f66e7::<5>((*this).page_).is_null() {
             return;
         }
+        // When the sandbox is enabled, we must not process the TRUSTED_TO_TRUSTED
+        // remembered set on any chunk that is located inside the sandbox (in which
+        // case the set should be unused). This is because an attacker could either
+        // directly modify the TRUSTED_TO_TRUSTED set on such a chunk, or trick the
+        // GC into populating it with invalid pointers, both of which may lead to
+        // memory corruption inside the trusted space here.
         rt::check!(
             OutsideSandbox(BasePage::ChunkAddress((*this).page_ as *const BasePage)),
             V8_Fatal,
@@ -9950,6 +10191,7 @@ impl RememberedSetUpdatingItem {
         );
         // Full GCs will empty new space, so OLD_TO_NEW is empty.
         MutablePage::ReleaseTypedSlotSet((*this).page_, OLD_TO_NEW);
+        // OLD_TO_NEW_BACKGROUND typed slots set should always be empty.
     }
 }
 
@@ -10233,6 +10475,9 @@ impl MarkCompactCollector {
                     );
                 }
             }
+            // Iterating to space may require a valid body descriptor for e.g.
+            // WasmStruct which races with updating a slot in Map. Since to space is
+            // empty after a full GC, such races can't happen.
             let mut pointers_updating_job =
                 make_unique_5c65(Heap::isolate((*this).heap_), this, &raw mut updating_items);
             let _pointers_updating_job = rt::guard(&raw mut pointers_updating_job);
@@ -10276,6 +10521,7 @@ impl MarkCompactCollector {
         InnerPointerToCodeCache::Flush(Isolate::inner_pointer_to_code_cache(Heap::isolate((*this).heap_)));
     }
 
+    /// Updates pointers to shared objects from client heaps.
     pub unsafe fn UpdatePointersInClientHeaps(this: *mut Self) {
         let isolate = Heap::isolate((*this).heap_);
         if !Isolate::is_shared_space_isolate(isolate) {
@@ -10418,6 +10664,7 @@ impl MarkCompactCollector_UpdatePointersInClientHeap_Lambda_call_Lambda {
 }
 
 impl MarkCompactCollector {
+    /// Update pointers in sandbox-related pointer tables.
     pub unsafe fn UpdatePointersInPointerTables(this: *mut Self) {
         // Process an entry of a pointer table, returning either the relocated object
         // or a null pointer if the object wasn't relocated.
@@ -10658,6 +10905,9 @@ impl MarkCompactCollector {
 }
 
 pub unsafe fn ReRecordPage(heap: *mut Heap, failed_start: usize, page: *mut NormalPage) {
+    // Aborted compaction page. We have to record slots here, since we
+    // might not have recorded them in first place.
+
     // Remove mark bits in evacuated area.
     MarkingBitmap::ClearRange_1(
         MutablePage::marking_bitmap(page as *mut MutablePage),
@@ -10700,9 +10950,11 @@ pub unsafe fn ReRecordPage(heap: *mut Heap, failed_start: usize, page: *mut Norm
         page as *mut MutablePage,
         EvacuateRecordOnlyVisitor::live_object_size(&raw const visitor),
     );
+    // Array buffers will be processed during pointer updating.
 }
 
 impl MarkCompactCollector {
+    /// Returns number of aborted pages.
     pub unsafe fn PostProcessAbortedEvacuationCandidates(this: *mut Self) -> usize {
         // Actually abort evacuation on pages that ran into OOM during parallel
         // compaction.
@@ -10743,6 +10995,9 @@ impl MarkCompactCollector {
             if BasePage::evacuation_was_aborted(page as *const BasePage) {
                 // Pages are handled later when the non-aborted ones are released.
                 aborted_pages_verified = aborted_pages_verified.wrapping_add(1);
+            } else {
+                // There's no need to fix flags for successful evacuation candidates as
+                // such pages will be released momentarily.
             }
         }
         for page in rt::values(
@@ -10897,6 +11152,8 @@ impl MarkCompactCollector {
         let add_to_pool =
             (*v8_flags.p()).large_page_pool.to_bool() && BaseSpace::identity(space as *const BaseSpace) == NEW_LO_SPACE;
         let free_mode: MemoryAllocator_FreeMode = if add_to_pool {
+            // We don't need to delay freeing for pages that we can pool. The allocator
+            // doesn't support `kPool` for large pages, so we choose `kDelayThenPool`.
             memory_allocator_free_mode::kDelayThenPool
         } else if delay_freeing {
             memory_allocator_free_mode::kDelayThenRelease
@@ -10928,6 +11185,8 @@ impl MarkCompactCollector {
         LargeObjectSpace::set_objects_size(space, surviving_object_size);
     }
 
+    /// Starts sweeping of spaces by contributing on the main thread and setting
+    /// up other pages for sweeping. Does not start sweeper tasks.
     pub unsafe fn Sweep(this: *mut Self) {
         Sweeper::InitializeMajorSweeping((*this).sweeper_);
         let _gc_tracer_scope52 =
@@ -11025,6 +11284,7 @@ impl RootMarkingVisitor {
 
     pub unsafe fn dtor(this: *mut Self) { RootVisitor::dtor(this as *mut RootVisitor); }
 
+    /// Keep this synced with `RootsReferencesExtractor::VisitRunningCode()`.
     pub unsafe fn VisitRunningCode(
         this: *mut Self,
         code_slot: FullObjectSlot,
@@ -11117,7 +11377,7 @@ pub static RootMarkingVisitor_VTABLE: rt::Const<(rt::VTable<RootMarkingVisitor_v
         },
     },));
 
-// Collector for young and old generation.
+/// Collector for young and old generation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkCompactCollector {
@@ -11126,8 +11386,8 @@ pub struct MarkCompactCollector {
     pub page_parallel_job_semaphore_: Semaphore,
     pub uses_shared_heap_: bool,
     pub is_shared_space_isolate_: bool,
-    // True if we are collecting slots to perform evacuation from evacuation
-    // candidates.
+    /// True if we are collecting slots to perform evacuation from evacuation
+    /// candidates.
     pub compacting_: bool,
     pub black_allocation_: bool,
     pub have_code_to_deoptimize_: bool,
@@ -11139,30 +11399,30 @@ pub struct MarkCompactCollector {
     pub local_weak_objects_: __Cr_unique_ptr_Local_e0e41,
     pub native_context_inferrer_: NativeContextInferrer,
     pub native_context_stats_: NativeContextStats,
-    // Candidates for pages that should be evacuated.
+    /// Candidates for pages that should be evacuated.
     pub evacuation_candidates_: __Cr_vector_NormalPage_ptr_f8e8a,
-    // Pages that are actually processed during evacuation.
+    /// Pages that are actually processed during evacuation.
     pub old_space_evacuation_pages_: __Cr_vector_NormalPage_ptr_f8e8a,
     pub new_space_evacuation_pages_: __Cr_vector_NormalPage_ptr_f8e8a,
     pub aborted_evacuation_candidates_due_to_oom_: vector_pair_usize_NormalPage_ptr,
     pub aborted_evacuation_candidates_due_to_flags_: __Cr_vector_NormalPage_ptr_f8e8a,
     pub promoted_large_pages_: vector_LargePage_ptr,
     pub aborted_evacuation_candidates_due_to_running_code_: flat_hash_set_NormalPage_ptr_31cc,
-    // Map which stores ephemeron pairs for the linear-time algorithm.
+    /// Map which stores ephemeron pairs for the linear-time algorithm.
     pub key_to_values_: flat_hash_map_3705,
     pub marking_state_: *mut MarkingState,
     pub non_atomic_marking_state_: *mut NonAtomicMarkingState,
     pub sweeper_: *mut Sweeper,
-    // Counts the number of major mark-compact collections. The counter is
-    // incremented right after marking. This is used for:
-    // - marking descriptor arrays. See NumberOfMarkedDescriptors. Only the lower
-    //   two bits are used, so it is okay if this counter overflows and wraps
-    //   around.
+    /// Counts the number of major mark-compact collections. The counter is
+    /// incremented right after marking. This is used for:
+    /// - marking descriptor arrays. See NumberOfMarkedDescriptors. Only the lower
+    ///   two bits are used, so it is okay if this counter overflows and wraps
+    ///   around.
     pub epoch_: u32,
-    // Bytecode flushing is disabled when the code coverage mode is changed. Since
-    // that can happen while a GC is happening and we need the
-    // code_flush_mode_ to remain the same through out a GC, we record this at
-    // the start of each GC.
+    /// Bytecode flushing is disabled when the code coverage mode is changed. Since
+    /// that can happen while a GC is happening and we need the
+    /// code_flush_mode_ to remain the same through out a GC, we record this at
+    /// the start of each GC.
     pub code_flush_mode_: EnumSet<i32, i32>,
     pub empty_new_space_pages_to_be_swept_: __Cr_vector_NormalPage_ptr_f8e8a,
     pub use_background_threads_in_cycle_: bool,
@@ -11183,8 +11443,11 @@ pub mod mark_compact_collector_call_origin {
 
 pub type MarkCompactCollector_EphemeronResult = i32;
 pub mod mark_compact_collector_ephemeron_result {
+    /// Both key and value are still unmarked.
     pub const kUnresolved: i32 = 0;
+    /// Value got marked because key was already marked.
     pub const kMarkedValue: i32 = 1;
+    /// Value is already marked or always live in this GC.
     pub const kResolved: i32 = 2;
 }
 

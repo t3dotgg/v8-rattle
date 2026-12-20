@@ -47,6 +47,11 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::unicode::Latin1;
 
 impl JSSegmentIterator {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// SegmentIterator accessors.
     #[inline]
     pub unsafe fn icu_iterator_with_text(this: *const Self) -> Tagged_99ae {
         internal_Cast_T_SourceLocation_520_d1ea1::<
@@ -162,7 +167,8 @@ impl JSSegmentIterator {
         JSSegmenter::GetGranularityString(isolate, Self::granularity(this))
     }
 
-    // https://tc39.es/ecma402/#sec-createsegmentiterator
+    /// https://tc39.es/ecma402/#sec-CreateSegmentIterator
+    /// https://tc39.es/ecma402/#sec-createsegmentiterator
     pub unsafe fn Create(
         isolate: *mut Isolate,
         mut input_string: DirectHandle<String_>,
@@ -226,8 +232,30 @@ impl JSSegmentIterator {
         MaybeDirectHandle::<Self>::new_T_259::<Self>(segment_iterator)
     }
 
-    // https://tc39.es/ecma402/#sec-%segmentiteratorprototype%.next
+    /// https://tc39.es/ecma402/#sec-segment-iterator-prototype-next
+    /// https://tc39.es/ecma402/#sec-%segmentiteratorprototype%.next
     pub unsafe fn Next(isolate: *mut Isolate, segment_iterator: DirectHandle<Self>) -> MaybeDirectHandle<JSReceiver> {
+        // Sketches of ideas for future performance improvements, roughly in order
+        // of difficulty:
+        // - Add a fast path for grapheme segmentation of one-byte strings that
+        //   entirely skips calling into ICU.
+        // - When we enter this function, perform a batch of calls into ICU and
+        //   stash away the results, so the next couple of invocations can access
+        //   them from a (Torque?) builtin without calling into C++.
+        // - Implement compiler support for escape-analyzing the JSSegmentDataObject
+        //   and avoid allocating it when possible.
+
+        // TODO(v8:14681): We StackCheck here to break execution in the event of an
+        // interrupt. Ordinarily in JS loops, this stack check should already be
+        // occurring, however some loops implemented within CodeStubAssembler and
+        // Torque builtins do not currently implement these checks. A preferable
+        // solution which would benefit other iterators implemented in C++ include:
+        //   1) Performing the stack check in CEntry, which would provide a solution
+        //   for all methods implemented in C++.
+        //
+        //   2) Rewriting the loop to include an outer loop, which performs periodic
+        //   stack checks every N loop bodies (where N is some arbitrary heuristic
+        //   selected to allow short loop counts to run with few interruptions).
         let mut stack_check = StackLimitCheck::new(isolate);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -263,6 +291,11 @@ impl JSSegmentIterator {
                 true,
             ));
         }
+        // 8. Set iterator.[[IteratedStringNextSegmentCodeUnitIndex]] to endIndex.
+
+        // 9. Let segmentData be ! CreateSegmentDataObject(segmenter, string,
+        // startIndex, endIndex).
+
         let mut segment_data = DirectHandle::<JSSegmentDataObject>::new();
         if Self::granularity(segment_iterator.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             == js_segmenter_granularity::GRAPHEME

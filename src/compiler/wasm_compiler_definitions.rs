@@ -71,6 +71,7 @@ pub unsafe fn GetDebugName(
 ) -> basic_string_view<i8, char_traits_i8> {
     let mut module_bytes: __Cr_optional_15d95<ModuleWireBytes> =
         ((**(wire_bytes as *const *const WireBytesStorage_vtable)).GetModuleBytes)(wire_bytes);
+    // V8_ENABLE_WASM_SIMD256_REVEC
     if __optional_storage_base_ModuleWireBytes::__Cr_has_value_const_8f61d(
         &raw const module_bytes.base.base.base.base.base,
     ) && ((*v8_flags.p()).trace_turbo.to_bool()
@@ -167,29 +168,41 @@ pub unsafe fn GetContinuationResumeDescriptor(zone: *mut Zone) -> *mut CallDescr
     );
     let kCalleeSaveRegisters = RegListBase::<Register>::new();
     let kCalleeSaveFPRegisters = RegListBase::<XMMRegister>::new();
-    let a_1 = SignatureBuilder_8166::Get(&raw const locations);
-    let a_2 = RegListBase::<Register>::new();
+    // --
+    // kind
+    // tag
+    // TODO(thibaudm): Use the CPT.
+    // target MachineType
+    // target location
+    // location_sig
+    // parameter slot count
+    // callee-saved registers
+    // callee-saved fp regs
+    // debug name
+    // allocatable registers
+    // return slot count
+    // signature hash
     Zone::New_CallDescriptor(
         zone,
         CallDescriptor::kResumeWasmContinuation,
         kInvalidEntrypointTag,
         target_type,
         target_loc,
-        a_1,
+        SignatureBuilder_8166::Get(&raw const locations),
         0,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         kCalleeSaveRegisters,
         kCalleeSaveFPRegisters,
-        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+        Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
         c"wasm-resume".as_ptr(),
-        a_2,
+        RegListBase::<Register>::new(),
         0,
         0,
         kDontAdaptArgumentsSentinel,
     )
 }
 
-// General code uses the above configuration data.
+/// General code uses the above configuration data.
 pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
     zone: *mut Zone,
     fsig: *const Signature<CanonicalValueType>,
@@ -233,6 +246,7 @@ pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
             descriptor_kind = CallDescriptor::kCallWasmCapiFunction;
         }
         kWasmContinuation => {
+            // Already handled.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         _ => {}
@@ -242,7 +256,19 @@ pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
     } else {
         CallDescriptor::kNoFlags
     });
-    let a_1 = RegListBase::<Register>::new();
+    // --
+    // kind
+    // tag
+    // target MachineType
+    // target location
+    // location_sig
+    // parameter slot count
+    // callee-saved registers
+    // callee-saved fp regs
+    // flags
+    // debug name
+    // allocatable registers
+    // return slot count
     Zone::New_CallDescriptor(
         zone,
         descriptor_kind,
@@ -251,12 +277,12 @@ pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
         target_loc,
         location_sig,
         parameter_slots as usize,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         kCalleeSaveRegisters,
         kCalleeSaveFPRegisters,
         flags,
         c"wasm-call".as_ptr(),
-        a_1,
+        RegListBase::<Register>::new(),
         return_slots as usize,
         signature_hash,
         kDontAdaptArgumentsSentinel,
@@ -301,6 +327,7 @@ pub unsafe fn GetWasmCallDescriptor_ValueType(
             descriptor_kind = CallDescriptor::kCallWasmCapiFunction;
         }
         kWasmContinuation => {
+            // Already handled.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         _ => {}
@@ -310,7 +337,19 @@ pub unsafe fn GetWasmCallDescriptor_ValueType(
     } else {
         CallDescriptor::kNoFlags
     });
-    let a_1 = RegListBase::<Register>::new();
+    // --
+    // kind
+    // tag
+    // target MachineType
+    // target location
+    // location_sig
+    // parameter slot count
+    // callee-saved registers
+    // callee-saved fp regs
+    // flags
+    // debug name
+    // allocatable registers
+    // return slot count
     Zone::New_CallDescriptor(
         zone,
         descriptor_kind,
@@ -319,12 +358,12 @@ pub unsafe fn GetWasmCallDescriptor_ValueType(
         target_loc,
         location_sig,
         parameter_slots as usize,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         kCalleeSaveRegisters,
         kCalleeSaveFPRegisters,
         flags,
         c"wasm-call".as_ptr(),
-        a_1,
+        RegListBase::<Register>::new(),
         return_slots as usize,
         signature_hash,
         kDontAdaptArgumentsSentinel,
@@ -354,10 +393,10 @@ pub unsafe fn op_shl_SubtypeCheckExactness_ref(os: *mut ostream, exactness: Subt
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// If {to} is nullable, it means that null passes the check.
-// {from} may change in compiler optimization passes as the object's type gets
-// narrowed.
-// TODO(12166): Add modules if we have cross-module inlining.
+/// If {to} is nullable, it means that null passes the check.
+/// {from} may change in compiler optimization passes as the object's type gets
+/// narrowed.
+/// TODO(12166): Add modules if we have cross-module inlining.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTypeCheckConfig {
@@ -416,13 +455,16 @@ pub const kCanOmitBoundsCheck: StrongAlias<EnforceBoundsCheckTag, bool> =
 
 pub type BoundsCheckResult = i32;
 pub mod bounds_check_result {
+    /// Dynamically checked (using 1-2 conditional branches).
     pub const kDynamicallyChecked: i32 = 0;
+    /// OOB handled via the trap handler.
     pub const kTrapHandler: i32 = 1;
+    /// Statically known to be in bounds.
     pub const kInBounds: i32 = 2;
 }
 
-// Static knowledge about whether a wasm-gc operation, such as struct.get, needs
-// a null check.
+/// Static knowledge about whether a wasm-gc operation, such as struct.get, needs
+/// a null check.
 pub type CheckForNull = bool;
 pub const kWithoutNullCheck: CheckForNull = false;
 pub const kWithNullCheck: CheckForNull = true;
@@ -447,6 +489,8 @@ pub unsafe fn BuildLocations_MachineType(
         Signature::<MachineType>::return_count(sig),
         Signature::<MachineType>::parameter_count(sig).wrapping_add(extra_params as usize),
     );
+    // untagged_parameter_slots
+    // untagged_return_slots
     IterateSignatureImpl_32dc(
         sig,
         extra_callable_param,
@@ -472,6 +516,8 @@ pub unsafe fn BuildLocations_CanonicalValueType(
         Signature::<CanonicalValueType>::return_count(sig),
         Signature::<CanonicalValueType>::parameter_count(sig).wrapping_add(extra_params as usize),
     );
+    // untagged_parameter_slots
+    // untagged_return_slots
     IterateSignatureImpl_029c(
         sig,
         extra_callable_param,
@@ -497,6 +543,8 @@ pub unsafe fn BuildLocations_ValueType(
         Signature::<ValueType>::return_count(sig),
         Signature::<ValueType>::parameter_count(sig).wrapping_add(extra_params as usize),
     );
+    // untagged_parameter_slots
+    // untagged_return_slots
     IterateSignatureImpl_c043(
         sig,
         extra_callable_param,

@@ -22,6 +22,11 @@ use crate::src::objects::tagged_field::{
 };
 
 impl PropertyCell {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// [dependent_code]: code that depends on the type of the global property.
     #[inline]
     pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode, Tagged_HeapObject> {
         (*this).dependent_code_.internal_load_const_2c95f()
@@ -41,6 +46,7 @@ impl PropertyCell {
         );
     }
 
+    /// [name]: the name of the global property.
     #[inline]
     pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
         (*this).name_.internal_load_const_2c95f()
@@ -60,6 +66,7 @@ impl PropertyCell {
         );
     }
 
+    /// [property_details]: details of the global property.
     #[inline]
     pub unsafe fn property_details_raw(this: *const Self) -> Tagged_Smi {
         (*this).property_details_raw_.internal_load_const_f32e3()
@@ -95,6 +102,7 @@ impl PropertyCell {
         );
     }
 
+    /// [value]: value of the global property.
     #[inline]
     pub unsafe fn value(this: *const Self) -> Tagged_Object { (*this).value_.internal_load_const_8fdac() }
 
@@ -155,6 +163,8 @@ impl PropertyCell {
         }
     }
 
+    /// Changes the value and/or property details.
+    /// For global properties:
     #[inline]
     pub unsafe fn Transition(this: *mut Self, new_details: PropertyDetails, new_value: DirectHandle<Object>) {
         // This code must be in sync with its counterpart in

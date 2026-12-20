@@ -23,8 +23,8 @@ pub unsafe fn GetTypename_TestGarbagedCollectedData() -> *const i8 {
     &raw const (*GetTypename_TestGarbagedCollectedData_buffer.p()).name as *const i8
 }
 
-// NameBuffer is an indirection that is needed to make sure that only a
-// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
+/// NameBuffer is an indirection that is needed to make sure that only a
+/// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
 pub static GetTypename_TestGarbagedCollectedData_buffer: rt::Const<NameBuffer<25, 26>> =
     rt::Const::new(NameBuffer::<25, 26> { name: rt::chars(b"TestGarbagedCollectedData") });
 

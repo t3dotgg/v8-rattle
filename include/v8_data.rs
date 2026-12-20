@@ -4,16 +4,16 @@
 //
 // From include/v8-data.h
 
-// *
-// The superclass of objects that can reside on V8's heap.
+/// *
+/// The superclass of objects that can reside on V8's heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Data {
     pub _empty: u8,
 }
 
-// *
-// A fixed-sized array with elements of type Data.
+/// *
+/// A fixed-sized array with elements of type Data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedArray {

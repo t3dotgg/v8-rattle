@@ -72,7 +72,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
     FuzzTestFuzzerImpl_RunOneInput_Lambda, Runtime_ctor_Lambda_244,
 };
 
-// An implementation of std::invoke_r of C++23.
+/// An implementation of std::invoke_r of C++23.
 pub unsafe fn InvokeR_5b69(
     f: *const RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda,
     args: *const FuzzTest,
@@ -232,16 +232,19 @@ pub unsafe fn InvokeR_void_Lambda_ref_f25d(
     invoke_Lambda_ref_6f9b(f, args, args_3);
 }
 
-// A discriminator when calling the "manager" function that describes operation
-// type-erased operation should be invoked.
 //
-// "dispose" specifies that the manager should perform a destroy.
 //
-// "relocate_from_to" specifies that the manager should perform a move.
-//
-// "relocate_from_to_and_query_rust" is identical to "relocate_from_to" for C++
-// managers, but instructs Rust managers to perform a special operation that
-// can be detected by the caller.
+
+/// A discriminator when calling the "manager" function that describes operation
+/// type-erased operation should be invoked.
+///
+/// "dispose" specifies that the manager should perform a destroy.
+///
+/// "relocate_from_to" specifies that the manager should perform a move.
+///
+/// "relocate_from_to_and_query_rust" is identical to "relocate_from_to" for C++
+/// managers, but instructs Rust managers to perform a special operation that
+/// can be detected by the caller.
 pub type FunctionToCall = u8;
 pub mod function_to_call {
     pub const dispose: u8 = 0;
@@ -249,8 +252,8 @@ pub mod function_to_call {
     pub const relocate_from_to_and_query_rust: u8 = 2;
 }
 
-// The portion of `AnyInvocable` state that contains either a pointer to the
-// target object or the object itself in local storage
+/// The portion of `AnyInvocable` state that contains either a pointer to the
+/// target object or the object itself in local storage
 #[repr(C, align(16))]
 #[derive(Clone, Copy)]
 pub struct TypeErasedState {
@@ -258,7 +261,7 @@ pub struct TypeErasedState {
 }
 
 impl TypeErasedState {
-    // Local-storage for the type-erased object when small and trivial enough
+    /// Local-storage for the type-erased object when small and trivial enough
     #[inline(always)]
     pub unsafe fn storage(&self) -> *mut [u8; 16] { &raw const *self as *mut [u8; 16] }
 }
@@ -266,24 +269,24 @@ impl TypeErasedState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeErasedState_Struct {
-    // A pointer to the type-erased object when remotely stored
+    /// A pointer to the type-erased object when remotely stored
     pub target: *mut rt::c_void,
-    // The size of the object for `RemoteManagerTrivial`
+    /// The size of the object for `RemoteManagerTrivial`
     pub size: usize,
 }
 
-// A typed accessor for the object in `TypeErasedState` storage
+/// A typed accessor for the object in `TypeErasedState` storage
 pub unsafe fn ObjectInLocalStorage<T: Copy>(state: *mut TypeErasedState) -> *mut T {
     // We launder here because the storage may be reused with the same type.
     launder::<*mut T>((*state).storage() as *mut T)
 }
 
-// The manager that is used when AnyInvocable is empty
+/// The manager that is used when AnyInvocable is empty
 #[inline]
 pub unsafe fn EmptyManager(p1: FunctionToCall, p2: *mut TypeErasedState, p3: *mut TypeErasedState) {}
 
-// The manager that is used when a target function is in local storage and is
-// a trivially copyable type.
+/// The manager that is used when a target function is in local storage and is
+/// a trivially copyable type.
 #[inline]
 pub unsafe fn LocalManagerTrivial(p1: FunctionToCall, from: *mut TypeErasedState, to: *mut TypeErasedState) {
     // This single statement without branching handles both possible operations.
@@ -300,11 +303,13 @@ pub unsafe fn LocalManagerTrivial(p1: FunctionToCall, from: *mut TypeErasedState
     // requires a different function to be created for each T that is stored
     // locally, which can cause unnecessary bloat and be less cache friendly.
     *to = *from;
+    // Note: Because the type is trivially copyable, the destructor does not need
+    // to be called ("trivially copyable" requires a trivial destructor).
 }
 
-// The invoker that is used when a target function is in local storage
-// Note: QualTRef here is the target function type along with cv and reference
-// qualifiers that must be used when calling the function.
+/// The invoker that is used when a target function is in local storage
+/// Note: QualTRef here is the target function type along with cv and reference
+/// qualifiers that must be used when calling the function.
 pub unsafe fn internal_any_invocable_LocalInvoker_0_void_Lambda_ref_TypeErasedState_ptr_266_34542(
     state: *mut TypeErasedState,
 ) {
@@ -336,8 +341,8 @@ pub unsafe fn LocalInvoker_0_void_2931(
     InvokeR_void_Lambda_ref_f25d(f, args, args_3);
 }
 
-// The manager that is used when a target function is in remote storage and it
-// has a trivial destructor
+/// The manager that is used when a target function is in remote storage and it
+/// has a trivial destructor
 #[inline]
 pub unsafe fn RemoteManagerTrivial(operation: FunctionToCall, from: *mut TypeErasedState, to: *mut TypeErasedState) {
     match operation {
@@ -355,8 +360,8 @@ pub unsafe fn RemoteManagerTrivial(operation: FunctionToCall, from: *mut TypeEra
     rt::trap()
 }
 
-// The manager that is used when a target function is in remote storage and the
-// destructor of the type is not trivial
+/// The manager that is used when a target function is in remote storage and the
+/// destructor of the type is not trivial
 pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_821ba(
     operation: FunctionToCall,
     from: *mut TypeErasedState,
@@ -958,7 +963,7 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
     rt::trap()
 }
 
-// The invoker that is used when a target function is in remote storage
+/// The invoker that is used when a target function is in remote storage
 pub unsafe fn RemoteInvoker_0_e65c(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
     let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda;
     InvokeR_5b69(f, args)
@@ -1059,16 +1064,21 @@ pub unsafe fn RemoteInvoker_0_void_Lambda_ref(state: *mut TypeErasedState) {
     internal_any_invocable_InvokeR_void_Lambda_Lambda_ref_117_774d2(f);
 }
 
-// A constructor name-tag used with CoreImpl (below) to request the
-// conversion-constructor. QualDecayedTRef is the decayed-type of the object to
-// wrap, along with the cv and reference qualifiers that must be applied when
-// performing an invocation of the wrapped object.
+//
+//
+
+/// A constructor name-tag used with CoreImpl (below) to request the
+/// conversion-constructor. QualDecayedTRef is the decayed-type of the object to
+/// wrap, along with the cv and reference qualifiers that must be applied when
+/// performing an invocation of the wrapped object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedConversionConstruct<QualDecayedTRef> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<QualDecayedTRef>,
 }
+
+// A std::unique_ptr deleter that deletes memory allocated via ::operator new.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1084,11 +1094,13 @@ impl TrivialDeleter {
     pub unsafe fn call(self, target: *mut rt::c_void) { rt::operator_delete(target); }
 }
 
-// A helper base class for all core operations of AnyInvocable that do not
-// depend on the cv/ref qualifiers of the function type.
+/// A helper base class for all core operations of AnyInvocable that do not
+/// depend on the cv/ref qualifiers of the function type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoreImpl_0_9a01 {
+    //
+    //
     pub state_: TypeErasedState,
     pub manager_: Option<unsafe fn(FunctionToCall, *mut TypeErasedState, *mut TypeErasedState)>,
     pub invoker_: Option<unsafe fn(*mut TypeErasedState, *const FuzzTest) -> unique_ptr_FuzzTestFuzzer>,
@@ -1097,6 +1109,8 @@ pub struct CoreImpl_0_9a01 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoreImpl_0_void_ce91 {
+    //
+    //
     pub state_: TypeErasedState,
     pub manager_: Option<unsafe fn(FunctionToCall, *mut TypeErasedState, *mut TypeErasedState)>,
     pub invoker_: Option<
@@ -1107,15 +1121,17 @@ pub struct CoreImpl_0_void_ce91 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoreImpl_0_void {
+    //
+    //
     pub state_: TypeErasedState,
     pub manager_: Option<unsafe fn(FunctionToCall, *mut TypeErasedState, *mut TypeErasedState)>,
     pub invoker_: Option<unsafe fn(*mut TypeErasedState)>,
 }
 
 impl CoreImpl_0_9a01 {
-    // Note: QualDecayedTRef here includes the cv-ref qualifiers associated with
-    // the invocation of the Invocable. The unqualified type is the target object
-    // type to be stored.
+    /// Note: QualDecayedTRef here includes the cv-ref qualifiers associated with
+    /// the invocation of the Invocable. The unqualified type is the target object
+    /// type to be stored.
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__d8165(
         p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda>,
@@ -1324,7 +1340,7 @@ impl CoreImpl_0_9a01 {
         rt::known((*this).manager_)(function_to_call::dispose, &raw mut (*this).state_, &raw mut (*this).state_);
     }
 
-    // Use local (inline) storage for applicable target object types.
+    /// Use local (inline) storage for applicable target object types.
     #[inline]
     pub unsafe fn internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_93b76(
         this: *mut Self,
@@ -1928,8 +1944,8 @@ impl CoreImpl_0_void {
     }
 }
 
-// A constructor name-tag used with Impl to request the
-// conversion-constructor
+/// A constructor name-tag used with Impl to request the
+/// conversion-constructor
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConversionConstruct {
@@ -2166,6 +2182,7 @@ impl Impl<CoreImpl_0_void_ce91> {
     }
 }
 
+/// Rvalue-ref-qualified partial specializations
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Impl_fn {
@@ -2175,6 +2192,7 @@ pub struct Impl_fn {
 impl Impl_fn {
     #[inline]
     pub unsafe fn ExtractInvoker(this: *mut Self) -> Option<unsafe fn(*mut TypeErasedState)> {
+        // Rvalue-ref-qualified partial specializations
         let invoker = (*this).base.invoker_;
         invoker
     }
@@ -2186,6 +2204,7 @@ impl Impl_fn {
         f: *mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076,
     ) {
         CoreImpl_0_void::internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__c253b(this as *mut CoreImpl_0_void, rt::zeroed!(TypedConversionConstruct<*mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076>), f);
+        // Rvalue-ref-qualified partial specializations
     }
 
     #[inline]
@@ -2195,6 +2214,7 @@ impl Impl_fn {
         f: *mut FuzzTestFuzzerImpl_RunOneInput_Lambda,
     ) {
         CoreImpl_0_void::internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__a4deb(this as *mut CoreImpl_0_void, rt::zeroed!(TypedConversionConstruct<*mut FuzzTestFuzzerImpl_RunOneInput_Lambda>), f);
+        // Rvalue-ref-qualified partial specializations
     }
 
     #[inline]
@@ -2208,7 +2228,10 @@ impl Impl_fn {
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) { rt::known(Self::ExtractInvoker(this))(&raw mut (*this).base.state_); }
+    pub unsafe fn call(this: *mut Self) {
+        // Rvalue-ref-qualified partial specializations
+        rt::known(Self::ExtractInvoker(this))(&raw mut (*this).base.state_);
+    }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { CoreImpl_0_void::dtor(this as *mut CoreImpl_0_void); }

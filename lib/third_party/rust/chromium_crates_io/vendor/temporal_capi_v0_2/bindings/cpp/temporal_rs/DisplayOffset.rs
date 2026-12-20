@@ -18,7 +18,7 @@ impl temporal_rs_DisplayOffset {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Auto } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: DisplayOffset_Value) -> Self { Self { value: v } }
 

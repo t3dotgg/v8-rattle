@@ -31,7 +31,7 @@ impl CageBaseGlobal {
     #[inline(always)]
     pub unsafe fn IsSet() -> bool { (*(*CageBaseGlobal_g_base_.p()).base() & !Self::kLowerHalfWordMask) != 0 }
 
-    // We keep the lower halfword as ones to speed up decompression.
+    /// We keep the lower halfword as ones to speed up decompression.
     pub const kLowerHalfWordMask: usize = kCagedHeapReservationAlignment - 1;
 }
 
@@ -49,9 +49,9 @@ impl CageBaseGlobal_Base {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedPointer {
-    // All constructors initialize `value_`. Do not add a default value here as it
-    // results in a non-atomic write on some builds, even when the atomic version
-    // of the constructor is used.
+    /// All constructors initialize `value_`. Do not add a default value here as it
+    /// results in a non-atomic write on some builds, even when the atomic version
+    /// of the constructor is used.
     pub value_: u32,
 }
 
@@ -116,6 +116,8 @@ impl CompressedPointer {
         let uptr = ptr as usize;
         // Shift the pointer and truncate.
         let compressed = uptr.wrapping_shr(kPointerCompressionShift) as u32;
+        // Normal compressed pointers must have the MSB set. This is guaranteed by
+        // the cage alignment.
         compressed
     }
 
@@ -140,6 +142,9 @@ impl CompressedPointer {
 
     pub const kCompressedSentinel: u32 = (SentinelPointer::kSentinelValue >> kPointerCompressionShift) as u32;
 
+    /// For a given memory `address`, this method iterates all possible pointers
+    /// that can be reasonably recovered with the current compression scheme and
+    /// passes them to `callback`.
     #[inline(always)]
     pub unsafe fn internal_VisitPossiblePointers_Lambda_void_ptr_Lambda_200_67e69(
         address: *const rt::c_void,
@@ -207,9 +212,9 @@ pub const CompressedPointer_VisitPossiblePointers_kSignExtensionMask: usize =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RawPointer {
-    // All constructors initialize `ptr_`. Do not add a default value here as it
-    // results in a non-atomic write on some builds, even when the atomic version
-    // of the constructor is used.
+    /// All constructors initialize `ptr_`. Do not add a default value here as it
+    /// results in a non-atomic write on some builds, even when the atomic version
+    /// of the constructor is used.
     pub ptr_: *const rt::c_void,
 }
 

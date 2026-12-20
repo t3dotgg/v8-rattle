@@ -67,6 +67,35 @@ impl BranchElimination {
     }
 
     pub unsafe fn SimplifyBranchCondition(this: *mut Self, branch: *mut Node) {
+        // Try to use a phi as a branch condition if the control flow from the branch
+        // is known from previous branches. For example, in the graph below, the
+        // control flow of the second_branch is predictable because the first_branch
+        // use the same branch condition. In such case, create a new phi with constant
+        // inputs and let the second branch use the phi as its branch condition. From
+        // this transformation, more branch folding opportunities would be exposed to
+        // later passes through branch cloning in Turboshaft's
+        // BranchEliminationReducer.
+        //
+        // condition                             condition
+        //    |   \                                   |
+        //    |  first_branch                        first_branch
+        //    |   /          \                       /          \
+        //    |  /            \                     /            \
+        //    |first_true  first_false           first_true  first_false
+        //    |  \           /                      \           /
+        //    |   \         /                        \         /
+        //    |  first_merge           ==>          first_merge
+        //    |       |                              /    |
+        //   second_branch                    1  0  /     |
+        //    /          \                     \ | /      |
+        //   /            \                     phi       |
+        // second_true  second_false              \       |
+        //                                      second_branch
+        //                                      /          \
+        //                                     /            \
+        //                                   second_true  second_false
+        //
+
         let SemanticsOf = BranchElimination_SimplifyBranchCondition_Lambda { phase: (*this).phase_ };
         let mut merge = NodeProperties::GetControlInput(branch, 0);
         if Node::opcode(merge) != IrOpcode::kMerge {
@@ -183,6 +212,25 @@ impl BranchElimination {
         phi: *mut Node,
         merge: *mut Node,
     ) -> bool {
+        // If the condition of the branch comes from two constant values,
+        // then try to merge the branches successors into its predecessors,
+        // and eliminate the (branch, phi, merge) nodes.
+        //
+        //  pred0   pred1
+        //     \    /
+        //      merge             0   1
+        //       |  \___________  |  /
+        //       |              \ | /              pred0     pred1
+        //       |               phi                 |         |
+        //       |   _____________/        =>        |         |
+        //       |  /                                |         |
+        //      branch                             succ0     succ1
+        //      /    \
+        //   false   true
+        //     |      |
+        //   succ0  succ1
+        //
+
         if !Node::OwnedBy(phi, branch) {
             return false;
         }
@@ -380,6 +428,7 @@ impl BranchElimination {
                 AdvancedReducer::RelaxEffectsAndControls(this as *mut AdvancedReducer, node);
                 let control = NodeProperties::GetControlInput(node, 0);
                 Node::Kill(node);
+                // Irrelevant argument
                 return AdvancedReducer::Replace(control);
             }
         }
@@ -541,8 +590,8 @@ impl BranchElimination {
     }
 }
 
-// Represents a condition along with its value in the current control path.
-// Also stores the node that branched on this condition.
+/// Represents a condition along with its value in the current control path.
+/// Also stores the node that branched on this condition.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCondition {
@@ -622,8 +671,8 @@ pub static BranchElimination_VTABLE: rt::Const<(rt::VTable<BranchElimination_vta
         },
     },));
 
-// TODO(nicohartmann@): Remove {Phase} once all Branch operators have
-// specified semantics.
+/// TODO(nicohartmann@): Remove {Phase} once all Branch operators have
+/// specified semantics.
 pub type BranchElimination_Phase = u32;
 impl BranchElimination {
     pub const kEARLY: BranchElimination_Phase = 0;

@@ -41,10 +41,10 @@ use crate::src::tracing::trace_event::{AddTraceEventImpl, SetTraceValue_T, Trace
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeUtf8 {
-    // In the most common cases, the buffer here will be stack allocated.
-    // A heap allocation will only occur if the data is more than MAX_STACK_LENGTH
-    // Given that this is used primarily for trace event categories and names,
-    // the MAX_STACK_LENGTH should be more than enough.
+    /// In the most common cases, the buffer here will be stack allocated.
+    /// A heap allocation will only occur if the data is more than MAX_STACK_LENGTH
+    /// Given that this is used primarily for trace event categories and names,
+    /// the MAX_STACK_LENGTH should be more than enough.
     pub buf_: *mut u8,
     pub data_: [u8; 100],
     pub allocated_: unique_ptr_u8_array,
@@ -161,6 +161,7 @@ pub unsafe fn GetCategoryGroupEnabled(isolate: *mut Isolate, string: DirectHandl
     )
 }
 
+/// Builins::kIsTraceCategoryEnabled(category) : bool
 pub unsafe fn Builtin_Impl_IsTraceCategoryEnabled(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let category = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
@@ -171,11 +172,11 @@ pub unsafe fn Builtin_Impl_IsTraceCategoryEnabled(args: BuiltinArguments, isolat
         );
     }
     if !IsString(category.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kTraceEventCategoryError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kTraceEventCategoryError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -193,11 +194,13 @@ pub unsafe fn Builtin_Impl_IsTraceCategoryEnabled(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn IsTraceCategoryEnabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // Builins::kIsTraceCategoryEnabled(category) : bool
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_IsTraceCategoryEnabled(args, isolate).base.ptr()
     }
 }
 
+/// Builtin::kTrace(phase, category, name, id, data) : bool
 pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let phase_arg = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
@@ -215,11 +218,11 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
         );
     }
     if !IsString(category.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kTraceEventCategoryError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kTraceEventCategoryError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -238,11 +241,11 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
         );
     }
     if !IsNumber(phase_arg.internal_op_deref_const_1a7e3()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kTraceEventPhaseError)
+                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kTraceEventPhaseError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -259,11 +262,11 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
             SourceLocation::CurrentIfDebug(),
         ))) as i8;
     if !IsString(name_arg.internal_op_deref_const_1a7e3()) {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kTraceEventNameError)
+                Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kTraceEventNameError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -276,11 +279,11 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
     let mut id: i32 = 0;
     if !IsNullOrUndefined(id_arg.internal_op_deref_const_1a7e3()) {
         if !IsNumber(id_arg.internal_op_deref_const_1a7e3()) {
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             return Isolate::Throw(
-                isolate___4,
+                isolate_5,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate___4), message_template::kTraceEventIDError)
+                    Factory::NewTypeError(Isolate::factory(isolate_5), message_template::kTraceEventIDError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -300,11 +303,11 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
     let name_str =
         internal_Cast_T_SourceLocation_520_cef79::<Object, String_>(name_arg, SourceLocation::CurrentIfDebug());
     if String_::length(name_str.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        let isolate___5 = isolate;
+        let isolate_6 = isolate;
         return Isolate::Throw(
-            isolate___5,
+            isolate_6,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___5), message_template::kTraceEventNameLengthError)
+                Factory::NewTypeError(Isolate::factory(isolate_6), message_template::kTraceEventNameLengthError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -321,7 +324,12 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
     let mut arg_json = DirectHandle::<Object>::new();
     let mut has_arg = false;
     if !IsUndefined(data_arg.internal_op_deref_const_fd519().base) {
-        let isolate___6 = isolate;
+        // Serializes the data argument as a JSON string, which is then
+        // copied into an object. This eliminates duplicated code but
+        // could have perf costs. It is also subject to all the same
+        // limitations as JSON.stringify() as it relates to circular
+        // references and value limitations (e.g. BigInt is not supported).
+        let isolate_7 = isolate;
         if !JsonStringify(
             isolate,
             data_arg,
@@ -335,7 +343,7 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
         .internal_To_T_const_289_0bbc7(&raw mut arg_json)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
             );
         }
         if IsString(arg_json.internal_op_deref_const_1a7e3()) {
@@ -378,11 +386,12 @@ pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) 
 
 impl CppBuiltin {
     pub unsafe fn Trace(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // Builtin::kTrace(phase, category, name, id, data) : bool
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_Trace(args, isolate).base.ptr()
     }
 }
 
-// We support passing one additional trace event argument with the
-// name "data". Any JSON serializable value may be passed.
+/// We support passing one additional trace event argument with the
+/// name "data". Any JSON serializable value may be passed.
 pub static Builtin_Impl_Trace_arg_name: rt::Global<*const i8> = rt::Global::new(c"data".as_ptr());

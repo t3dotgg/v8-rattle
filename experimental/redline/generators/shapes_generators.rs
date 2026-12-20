@@ -39,12 +39,12 @@ pub unsafe fn Push(out: *mut __Cr_vector_Statement_ptr_35b77, s: *mut Statement)
     s
 }
 
-// The name that the last cg.Declare() or ctx.Declare() registered.
+/// The name that the last cg.Declare() or ctx.Declare() registered.
 pub unsafe fn LastDeclared(ctx: *mut GenContext) -> basic_string_view<i8, char_traits_i8> {
     (*vector_Variable::front(&raw mut (*ctx).visible)).name
 }
 
-// The type guess of the visible variable `name`.
+/// The type guess of the visible variable `name`.
 pub unsafe fn TypeOf(ctx: *mut GenContext, name: basic_string_view<i8, char_traits_i8>) -> JsType {
     for v in rt::each(
         vector_Variable::begin(&raw mut (*ctx).visible).__i_,
@@ -57,7 +57,7 @@ pub unsafe fn TypeOf(ctx: *mut GenContext, name: basic_string_view<i8, char_trai
     js_type::kUnknown
 }
 
-// The context of the body of an object-literal method at this position.
+/// The context of the body of an object-literal method at this position.
 pub unsafe fn MethodContext(ret: *mut GenContext, ctx: *const GenContext) {
     GenContext::Nested(ret, ctx, true, false, false, false);
     let _nested = rt::guard(ret);
@@ -65,8 +65,8 @@ pub unsafe fn MethodContext(ret: *mut GenContext, ctx: *const GenContext) {
     core::mem::forget(_nested);
 }
 
-// The context of a class field initializer at this position: strict code
-// with `this`, but without `arguments`.
+/// The context of a class field initializer at this position: strict code
+/// with `this`, but without `arguments`.
 pub unsafe fn FieldContext(ret: *mut GenContext, ctx: *const GenContext) {
     GenContext::Nested(ret, ctx, true, true, false, false);
     let _nested = rt::guard(ret);
@@ -78,7 +78,7 @@ pub unsafe fn FieldContext(ret: *mut GenContext, ctx: *const GenContext) {
     core::mem::forget(_nested);
 }
 
-// A property name that is an identifier and not __proto__.
+/// A property name that is an identifier and not __proto__.
 pub unsafe fn PlainName(cg: *mut CodeGen) -> basic_string_view<i8, char_traits_i8> {
     let name = CodeGen::PropertyName(cg);
     if op_eq_i8_char_traits_i8_1(
@@ -95,6 +95,8 @@ pub unsafe fn PlainName(cg: *mut CodeGen) -> basic_string_view<i8, char_traits_i
         name
     }
 }
+
+// --- Imitation -----------------------------------------------------------
 
 pub static kImitationMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -229,7 +231,7 @@ pub unsafe fn start_kImitationUseChance() {
     );
 }
 
-// The kind of stand-in that ImitationGenerator builds for a value.
+/// The kind of stand-in that ImitationGenerator builds for a value.
 pub type ImitationKind = i32;
 pub mod imitation_kind {
     pub const kPrimitive: i32 = 0;
@@ -258,7 +260,7 @@ pub unsafe fn KindOf(type_: JsType, r: *mut Random) -> ImitationKind {
     }
 }
 
-// `{valueOf() {...; return v;}}` or `{[Symbol.toPrimitive](hint) {...}}`.
+/// `{valueOf() {...; return v;}}` or `{[Symbol.toPrimitive](hint) {...}}`.
 pub unsafe fn PrimitiveImitation(ctx: *mut GenContext, orig: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -381,7 +383,7 @@ pub unsafe fn PrimitiveImitation(ctx: *mut GenContext, orig: basic_string_view<i
     }
 }
 
-// A handler trap that runs generated code and then forwards to Reflect.
+/// A handler trap that runs generated code and then forwards to Reflect.
 pub unsafe fn ForwardingTrap(ctx: *mut GenContext) -> *mut Property {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -503,9 +505,9 @@ pub static ForwardingTrap_kTraps: rt::Const<[ForwardingTrap_Trap; 6]> = rt::Cons
     ForwardingTrap_Trap { name: c"ownKeys".as_ptr(), params: 1 },
 ]);
 
-// Members of a class that extends the constructor of the original. They are
-// fields, methods and getters with shared names. Thus they can shadow the
-// members of the original.
+/// Members of a class that extends the constructor of the original. They are
+/// fields, methods and getters with shared names. Thus they can shadow the
+/// members of the original.
 pub unsafe fn SubclassMembers(ret: *mut __Cr_vector_Node_ptr_bfb49, ctx: *mut GenContext, cg: *mut CodeGen) {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -635,6 +637,10 @@ pub unsafe fn SubclassMembers(ret: *mut __Cr_vector_Node_ptr_bfb49, ctx: *mut Ge
     core::mem::forget(_members);
 }
 
+/// Fuzzilli's ImitationGenerator (CodeGenerators.swift:3396). It builds a
+/// stand-in for a value. A primitive gets an object with a valueOf or a
+/// Symbol.toPrimitive hook. A function gets a proxy. An object gets a
+/// subclass instance, or an object with the original as prototype.
 pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -948,6 +954,8 @@ pub unsafe fn GenImitation(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
     true
 }
 
+// --- LiteralFactory ------------------------------------------------------
+
 pub static kLiteralFactoryMaxParams: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kLiteralFactoryMaxParams() {
@@ -1116,6 +1124,9 @@ pub unsafe fn start_kLiteralFactoryCollectChance() {
     );
 }
 
+/// Fuzzilli's ObjectBuilderFunctionGenerator (CodeGenerators.swift:629). A
+/// function returns a literal and runs 5-10 times, so that the literal's
+/// allocation site and boilerplate get feedback from many calls.
 pub unsafe fn GenLiteralFactory(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1234,7 +1245,7 @@ pub unsafe fn GenLiteralFactory(
     rt::local!(loop_, GenContext);
     GenContext::Inner(loop_, ctx, true, false);
     let _loop = rt::guard(loop_);
-    GenContext::Declare(loop_, counter, js_type::kNumber, true);
+    GenContext::Declare(loop_, counter, js_type::kNumber, /* is_constant= */ true);
     let mut lcg = CodeGen::new(loop_);
     let mut args = __Cr_vector_Expression_ptr_1a37f::new();
     let _args = rt::guard(&raw mut args);
@@ -1350,6 +1361,8 @@ impl GenLiteralFactory_Lambda {
         CodeGen::Value((*this).inner, js_type::kUnknown, 1)
     }
 }
+
+// --- NumberChain ---------------------------------------------------------
 
 pub static kNumberChainMinSteps: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -1546,8 +1559,8 @@ pub unsafe fn start_kNumberChainWarmupCalls() {
     );
 }
 
-// The Math functions with their arity. Math.random is left out because its
-// results change between runs.
+/// The Math functions with their arity. Math.random is left out because its
+/// results change between runs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MathFunction {
@@ -1595,8 +1608,8 @@ pub static kMathFunctions: rt::Const<[MathFunction; 36]> = rt::Const::new([
     MathFunction { name: c"sumPrecise".as_ptr(), min_args: 1, max_args: 1 },
 ]);
 
-// A number literal: an interesting integer or double of the environment, a
-// small random one, or -0, NaN or an infinity.
+/// A number literal: an interesting integer or double of the environment, a
+/// small random one, or -0, NaN or an infinity.
 pub unsafe fn NumberLiteral(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -1642,6 +1655,9 @@ pub unsafe fn NumberLiteral(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expr
     if Random::Coin(r) { CodeGen::Integer(cg) } else { CodeGen::Number(cg) }
 }
 
+/// Fuzzilli's NumberComputationGenerator (CodeGenerators.swift:3349). It
+/// makes 3-7 dependent `let` statements. Each one applies an operator or a
+/// Math function to the inputs and to the earlier results.
 pub unsafe fn GenNumberChain(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2036,6 +2052,8 @@ impl GenNumberChain_Lambda_621 {
     }
 }
 
+// --- Control flow --------------------------------------------------------
+
 pub static kTryFinallyMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kTryFinallyMaxStatements() {
@@ -2162,8 +2180,8 @@ pub unsafe fn start_kTryFinallyRuntimeConditionChance() {
     );
 }
 
-// A condition whose value is known only at run time: a boolean variable or
-// a condition expression, negated half of the time.
+/// A condition whose value is known only at run time: a boolean variable or
+/// a condition expression, negated half of the time.
 pub unsafe fn RuntimeCondition(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let mut condition = CodeGen::Variable(cg, js_type::kBoolean) as *mut Expression;
@@ -2176,7 +2194,7 @@ pub unsafe fn RuntimeCondition(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut E
     condition
 }
 
-// `try {...} finally {...}` without a catch clause.
+/// `try {...} finally {...}` without a catch clause.
 pub unsafe fn TryFinallyStatement(
     t: *mut Tree,
     block: *mut __Cr_vector_Statement_ptr_35b77,
@@ -2188,6 +2206,11 @@ pub unsafe fn TryFinallyStatement(
     s
 }
 
+/// Fuzzilli's TryFinallyGenerator (CodeGenerators.swift:3094) and
+/// ConditionalThrowGenerator (:3123). An exception of the try block runs the
+/// finally block and then propagates, so an outer try/catch guards it. Code
+/// after the try/finally runs only on normal completion. The generated code
+/// in both blocks can also contain break, continue and return.
 pub unsafe fn GenTryFinally(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -2283,7 +2306,7 @@ pub unsafe fn GenTryFinally(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
         let mut after = rt::room!(__Cr_vector_Statement_ptr_35b77);
         GenTryFinally_Lambda::call(&raw mut after, &raw const make_body, after_ctx);
         let _after = rt::guard(&raw mut after);
-        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
             guarded,
             __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(guarded)),
             __Cr_vector_Statement_ptr_35b77::begin(&raw mut after),
@@ -2494,6 +2517,10 @@ pub unsafe fn start_kComplexForLoopMaxIterations() {
     );
 }
 
+/// Fuzzilli's ComplexForLoopGenerator (CodeGenerators.swift:2872): `for`
+/// headers with several variables, or with an empty init, test or update.
+/// The loop variables are constant for the generated body, so that the loop
+/// always ends.
 pub unsafe fn GenComplexForLoop(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2508,9 +2535,9 @@ pub unsafe fn GenComplexForLoop(
     let _inner = rt::guard(inner);
     let mut init: *mut Node = std::ptr::null_mut::<Node>();
     let mut update: *mut Expression = std::ptr::null_mut::<Expression>();
-    let mut prologue = __Cr_vector_Statement_ptr_35b77::new();
+    let mut prologue = __Cr_vector_Statement_ptr_35b77::new(); // statements at the start of the body
     let _prologue = rt::guard(&raw mut prologue);
-    let mut epilogue = __Cr_vector_Statement_ptr_35b77::new();
+    let mut epilogue = __Cr_vector_Statement_ptr_35b77::new(); // statements at the end of the body
     let _epilogue = rt::guard(&raw mut epilogue);
     let mut test: *mut Expression;
     if Random::Chance(r, Tunable::call(kComplexForLoopNoVariableChance.p())) {
@@ -2532,7 +2559,7 @@ pub unsafe fn GenComplexForLoop(
                 as *mut Expression;
             update = dec;
         }
-        GenContext::Declare(inner, counter, js_type::kNumber, true);
+        GenContext::Declare(inner, counter, js_type::kNumber, /* is_constant= */ true);
     } else {
         // Several variables: `i` counts up to the bound `j`, and the update
         // changes all of them.
@@ -2653,7 +2680,7 @@ pub unsafe fn GenComplexForLoop(
             };
         }
         for v in rt::values(vector_string_view::begin(vars).__i_, vector_string_view::end(vars).__i_) {
-            GenContext::Declare(inner, v, js_type::kNumber, true);
+            GenContext::Declare(inner, v, js_type::kNumber, /* is_constant= */ true);
         }
     }
     if Random::Chance(r, Tunable::call(kComplexForLoopEmptyTestChance.p())) && !test.is_null() {
@@ -2708,13 +2735,13 @@ pub unsafe fn GenComplexForLoop(
         1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kComplexForLoopMaxStatements.p()).wrapping_sub(1), 0.5)),
     );
     let _body = rt::guard(body);
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
         body,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::begin(body)),
         __Cr_vector_Statement_ptr_35b77::begin(&raw mut prologue),
         __Cr_vector_Statement_ptr_35b77::end(&raw mut prologue),
     );
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
         body,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(body)),
         __Cr_vector_Statement_ptr_35b77::begin(&raw mut epilogue),
@@ -2846,9 +2873,9 @@ pub unsafe fn start_kLabeledLoopsTryChance() {
     );
 }
 
-// A loop of `iterations` iterations with an empty body. It is a counted for
-// loop, a while loop with a counter declared in `out`, or a for-of loop over
-// an array of values. `inner` gets the counter as a constant.
+/// A loop of `iterations` iterations with an empty body. It is a counted for
+/// loop, a while loop with a counter declared in `out`, or a for-of loop over
+/// an array of values. `inner` gets the counter as a constant.
 pub unsafe fn BoundedLoop(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2868,7 +2895,7 @@ pub unsafe fn BoundedLoop(
                     _of: std::marker::PhantomData,
                 },
             );
-            GenContext::Declare(inner, counter, js_type::kNumber, true);
+            GenContext::Declare(inner, counter, js_type::kNumber, /* is_constant= */ true);
             CountedLoop(
                 t,
                 counter,
@@ -2886,7 +2913,7 @@ pub unsafe fn BoundedLoop(
                 },
             );
             Push(out, Let(t, counter, Num(t, 0.0) as *mut Expression) as *mut Statement);
-            GenContext::Declare(inner, counter, js_type::kNumber, true);
+            GenContext::Declare(inner, counter, js_type::kNumber, /* is_constant= */ true);
             let test = Binary(
                 t,
                 binary_op::kLessThan,
@@ -2913,7 +2940,7 @@ pub unsafe fn BoundedLoop(
                     _of: std::marker::PhantomData,
                 },
             );
-            GenContext::Declare(inner, element, js_type::kUnknown, true);
+            GenContext::Declare(inner, element, js_type::kUnknown, /* is_constant= */ true);
             ForOf(
                 t,
                 variable_kind::kConst,
@@ -2927,7 +2954,7 @@ pub unsafe fn BoundedLoop(
     }
 }
 
-// The block of a loop made by BoundedLoop().
+/// The block of a loop made by BoundedLoop().
 pub unsafe fn LoopBlock(loop_: *mut Statement) -> *mut BlockStatement {
     let s = Node::As::<ForStatement, { ForStatement::kKind }>(loop_ as *mut Node);
     if !s.is_null() {
@@ -2940,9 +2967,9 @@ pub unsafe fn LoopBlock(loop_: *mut Statement) -> *mut BlockStatement {
     Node::Cast::<BlockStatement>((*Node::Cast::<ForOfStatement>(loop_ as *mut Node)).body as *mut Node)
 }
 
-// `jump` directly, in an if block or in a switch case. Call this before the
-// generation of the body that gets the jump: the condition must not use the
-// variables that the body declares.
+/// `jump` directly, in an if block or in a switch case. Call this before the
+/// generation of the body that gets the jump: the condition must not use the
+/// variables that the body declares.
 pub unsafe fn WrapJump(ctx: *mut GenContext, cg: *mut CodeGen, jump: *mut Statement) -> *mut Statement {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -3030,13 +3057,13 @@ pub unsafe fn WrapJump(ctx: *mut GenContext, cg: *mut CodeGen, jump: *mut Statem
     }
 }
 
-// Inserts `statements` together at a random position of `body`.
+/// Inserts `statements` together at a random position of `body`.
 pub unsafe fn InsertAtRandom(
     r: *mut Random,
     body: *mut __Cr_vector_Statement_ptr_35b77,
     statements: *const __Cr_vector_Statement_ptr_35b77,
 ) {
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_3e311(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_3e311(
         body,
         __wrap_iter::<*const *mut Statement>::new_T_56(
             __Cr_vector_Statement_ptr_35b77::begin(body).__Cr_op_add_isize_const_972f5(Random::Index(
@@ -3049,6 +3076,11 @@ pub unsafe fn InsertAtRandom(
     );
 }
 
+/// Fuzzilli's labeled LoopBreakGenerator and ContinueGenerator
+/// (CodeGenerators.swift:3026, :3031) and BlockBreakGenerator (:3345).
+/// Nested labeled loops with `break L` and `continue L` that leave the inner
+/// loops, also from if and switch blocks, or a labeled block left by `break`
+/// from nested statements. The generated bodies can use the labels too.
 pub unsafe fn GenLabeledLoops(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3206,7 +3238,7 @@ pub unsafe fn GenLabeledLoops(
     let _contexts = rt::guard(&raw mut contexts);
     vector_GenContext::__Cr_reserve_usize_c540e(&raw mut contexts, depth as usize);
     let mut parent = ctx;
-    let mut prelude = __Cr_vector_Statement_ptr_35b77::new();
+    let mut prelude = __Cr_vector_Statement_ptr_35b77::new(); // counters of while loops, before the outer loop
     let _prelude = rt::guard(&raw mut prelude);
     for level_ in 0..depth {
         let label = Builder::FreshName(
@@ -3238,7 +3270,7 @@ pub unsafe fn GenLabeledLoops(
             // The counter of an inner while loop restarts with each iteration of
             // the outer loop.
             let outer_body = &raw mut (*LoopBlock(*__Cr_vector_Statement_ptr_35b77::back(&raw mut loops))).body;
-            __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+            __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
                 outer_body,
                 __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(outer_body)),
                 __Cr_vector_Statement_ptr_35b77::begin(&raw mut resets),
@@ -3326,7 +3358,7 @@ pub unsafe fn GenLabeledLoops(
             let block =
                 &raw mut (*LoopBlock(*__Cr_vector_Statement_ptr_35b77::op_index(&raw mut loops, level_ as usize))).body;
             // Keep the counter resets that the loop setup put first.
-            __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+            __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
                 block,
                 __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(block)),
                 __Cr_vector_Statement_ptr_35b77::begin(body),
@@ -3370,6 +3402,8 @@ pub unsafe fn GenLabeledLoops(
     Push(out, labeled);
     true
 }
+
+// --- Symbols and iteration -----------------------------------------------
 
 pub static kSymbolHookMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -3518,7 +3552,7 @@ pub unsafe fn start_kSymbolHookOddSpeciesChance() {
     );
 }
 
-// The well-known symbols of JavaScriptEnvironment.swift:55.
+/// The well-known symbols of JavaScriptEnvironment.swift:55.
 pub static kWellKnownSymbols: rt::Const<[*const i8; 15]> = rt::Const::new([
     c"iterator".as_ptr(),
     c"asyncIterator".as_ptr(),
@@ -3537,8 +3571,8 @@ pub static kWellKnownSymbols: rt::Const<[*const i8; 15]> = rt::Const::new([
     c"asyncDispose".as_ptr(),
 ]);
 
-// A function expression with `params` parameters and a generated body that
-// ends with `return <result>`. A null result gives a generated value.
+/// A function expression with `params` parameters and a generated body that
+/// ends with `return <result>`. A null result gives a generated value.
 pub unsafe fn HookFunction(
     ctx: *mut GenContext,
     params: i32,
@@ -3619,9 +3653,9 @@ pub unsafe fn HookFunction(
     }
 }
 
-// The value to install for the well-known symbol `name`. It is a function of
-// the right kind for the protocol, or a plain value if the protocol reads
-// one. The hook of species is a getter, so *getter becomes true for it.
+/// The value to install for the well-known symbol `name`. It is a function of
+/// the right kind for the protocol, or a plain value if the protocol reads
+/// one. The hook of species is a getter, so *getter becomes true for it.
 pub unsafe fn HookValue(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3863,8 +3897,8 @@ pub unsafe fn HookValue(
     HookFunction(ctx, 0, std::ptr::null_mut::<Expression>(), false, false) as *mut Expression
 }
 
-// An operation that reads the hook of `name` on `receiver`, or nullptr when
-// it needs a context that this position does not give.
+/// An operation that reads the hook of `name` on `receiver`, or nullptr when
+/// it needs a context that this position does not give.
 pub unsafe fn HookUse(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -4448,6 +4482,10 @@ pub unsafe fn HookUse(
     }
 }
 
+/// Fuzzilli's WellKnownPropertyLoad/StoreGenerator (CodeGenerators.swift:3136,
+/// :3145). It installs a hook for one of the 15 well-known symbols. The
+/// receiver is an object, an array, a regexp, a function or a class
+/// prototype. Then an operation reads the hook.
 pub unsafe fn GenSymbolHook(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -4816,8 +4854,8 @@ pub unsafe fn start_kIteratorChainMaxCount() {
     );
 }
 
-// A callback for an iterator helper: an arrow with a generated expression,
-// or a function with a generated body.
+/// A callback for an iterator helper: an arrow with a generated expression,
+/// or a function with a generated body.
 pub unsafe fn HelperCallback(ctx: *mut GenContext, params: i32, returns_iterable: bool) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -4878,6 +4916,12 @@ pub unsafe fn HelperCallback(ctx: *mut GenContext, params: i32, returns_iterable
     }
 }
 
+/// Fuzzilli's IteratorZipGenerator and IteratorZipKeyedGenerator
+/// (CodeGenerators.swift:2199, :2232) and the typed Iterator helpers of
+/// JavaScriptEnvironment.swift. The source is Iterator.from of any iterable,
+/// or Iterator.zip or Iterator.zipKeyed with options. Lazy helpers follow
+/// (map, filter, take, drop and flatMap). A consumer ends the chain (toArray,
+/// reduce, some, every, find, forEach or a spread).
 pub unsafe fn GenIteratorChain(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -5098,30 +5142,32 @@ pub unsafe fn GenIteratorChain(
                 ) as *mut Expression;
             }
             2 => {
-                let mut t_10 = rt::room!([*mut Expression; 1]);
-                rt::temp!(t_9, __Cr_vector_Expression_ptr_1a37f);
-                chain = CallMethod(
-                    t,
-                    chain,
-                    basic_string_view::<i8, char_traits_i8> {
-                        __data_: c"flatMap".as_ptr(),
-                        __size_: 7,
-                        _of: std::marker::PhantomData,
-                    },
-                    {
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
-                            t_9.p(),
-                            initializer_list::<*mut Expression> {
-                                __begin_: {
-                                    t_10 = [HelperCallback(ctx, 1, true)];
-                                    &raw const t_10
-                                } as *const *mut Expression,
-                                __size_: 1,
-                            },
-                        );
-                        t_9.live()
-                    },
-                ) as *mut Expression;
+                {
+                    let mut t_10 = rt::room!([*mut Expression; 1]);
+                    rt::temp!(t_9, __Cr_vector_Expression_ptr_1a37f);
+                    chain = CallMethod(
+                        t,
+                        chain,
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"flatMap".as_ptr(),
+                            __size_: 7,
+                            _of: std::marker::PhantomData,
+                        },
+                        {
+                            __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                                t_9.p(),
+                                initializer_list::<*mut Expression> {
+                                    __begin_: {
+                                        t_10 = [HelperCallback(ctx, 1, /* iterable= */ true)];
+                                        &raw const t_10
+                                    } as *const *mut Expression,
+                                    __size_: 1,
+                                },
+                            );
+                            t_9.live()
+                        },
+                    ) as *mut Expression;
+                }
             }
             _ => {
                 let mut t_12 = rt::room!([*mut Expression; 1]);
@@ -5327,6 +5373,10 @@ pub unsafe fn start_kAnyIterableMaxPairs() {
     );
 }
 
+/// An expression that evaluates to an iterable of any kind. It can be a
+/// visible array, string, Map, Set or typed array, or a string literal. It
+/// can also be a new Map or Set, an iterator of an array, or a generator
+/// object. Spreads and `yield*` use it.
 pub unsafe fn AnyIterable(cg: *mut CodeGen) -> *mut Expression {
     let r = CodeGen::rng(cg);
     let t = CodeGen::tree(cg);
@@ -5532,13 +5582,16 @@ pub unsafe fn AnyIterable(cg: *mut CodeGen) -> *mut Expression {
 pub static AnyIterable_kTypes: rt::Const<[JsType; 5]> =
     rt::Const::new([js_type::kArray, js_type::kString, js_type::kMap, js_type::kSet, js_type::kTypedArray]);
 
+/// Generators for program shapes that Fuzzilli makes and the other generators
+/// do not make. They make imitations of values, literal factories, number
+/// chains, control flow shapes, well-known symbol hooks and iterator chains.
 pub unsafe fn ShapesGenerators(ret: *mut vector_ShapesGenerator) {
     vector_ShapesGenerator::__Cr_ctor_T_494ed(ret, initializer_list::<ShapesGenerator> { __begin_: &[ShapesGenerator { name: c"Imitation".as_ptr(), description: c"a stand-in for a value: valueOf/toPrimitive hook, proxy, subclass instance or __proto__ literal".as_ptr(), weight: 1.5, requirements: kRecursive, fn_: Some(GenImitation) }, ShapesGenerator { name: c"LiteralFactory".as_ptr(), description: c"function mk(a) { ...; return {x: a}; } called 5-10 times in a loop".as_ptr(), weight: 1.0, requirements: kRecursive, fn_: Some(GenLiteralFactory) }, ShapesGenerator { name: c"NumberChain".as_ptr(), description: c"3-7 dependent let statements with arithmetic, bitwise, shift and Math operations".as_ptr(), weight: 2.0, requirements: kNoRequirement, fn_: Some(GenNumberChain) }, ShapesGenerator { name: c"TryFinally".as_ptr(), description: c"try { try {...} finally {...} } catch {}: a catch-less try/finally in a guard".as_ptr(), weight: 1.0, requirements: kRecursive, fn_: Some(GenTryFinally) }, ShapesGenerator { name: c"ComplexForLoop".as_ptr(), description: c"for (let i = 0, j = n; ; i++, j--) with several variables or an empty part".as_ptr(), weight: 1.0, requirements: kRecursive, fn_: Some(GenComplexForLoop) }, ShapesGenerator { name: c"LabeledLoops".as_ptr(), description: c"L1: for (...) { L2: while (...) { if (c) continue L1; } } and break L from nested blocks".as_ptr(), weight: 1.0, requirements: kRecursive, fn_: Some(GenLabeledLoops) }, ShapesGenerator { name: c"SymbolHook".as_ptr(), description: c"o[Symbol.split] = function(s, l) {...} for the 15 well-known symbols, then a use".as_ptr(), weight: 1.0, requirements: kRecursive, fn_: Some(GenSymbolHook) }, ShapesGenerator { name: c"IteratorChain".as_ptr(), description: c"Iterator.from(x).map(f).take(n).toArray(), Iterator.zip([a, b], {mode})".as_ptr(), weight: 1.0, requirements: kRecursive, fn_: Some(GenIteratorChain) }] as *const [ShapesGenerator; 8] as *const ShapesGenerator, __size_: 8 });
 }
 
-// One generator of shapes_generators.cc or template_generators.cc.
-// GeneratorSet::CreateDefault() registers these entries after the generators
-// of generators.cc.
+/// One generator of shapes_generators.cc or template_generators.cc.
+/// GeneratorSet::CreateDefault() registers these entries after the generators
+/// of generators.cc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShapesGenerator {

@@ -37,6 +37,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// Tests effects of (CSP) "unsafe-eval" and "wasm-eval" callback functions.
+//
+// Note: These tests are in a separate test file because the tests dynamically
+// change the isolate in terms of allow_wasm_code_gen_callback.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodegenTest {
@@ -87,10 +92,13 @@ impl WasmCodegenTest {
     }
 }
 
-// Possible values for callback pointers.
+/// Possible values for callback pointers.
 pub type TestValue = u32;
+/// no callback.
 pub const kTestUsingNull: TestValue = 0;
+/// callback returning false.
 pub const kTestUsingFalse: TestValue = 1;
+/// callbacl returning true.
 pub const kTestUsingTrue: TestValue = 2;
 
 pub const kNumTestValues: i32 = 3;
@@ -98,13 +106,13 @@ pub const kNumTestValues: i32 = 3;
 pub static TestValueName: rt::Global<[*const i8; kNumTestValues as usize]> =
     rt::Global::new([c"null".as_ptr(), c"false".as_ptr(), c"true".as_ptr()]);
 
-// Defined to simplify iterating over TestValues;
+/// Defined to simplify iterating over TestValues;
 pub static AllTestValues: rt::Const<[TestValue; kNumTestValues as usize]> =
     rt::Const::new([kTestUsingNull, kTestUsingFalse, kTestUsingTrue]);
 
-// This list holds the results of setting allow_wasm_code_gen_callback using
-// TestValue's. The value in the list is true if code gen is
-// allowed, and false otherwise.
+/// This list holds the results of setting allow_wasm_code_gen_callback using
+/// TestValue's. The value in the list is true if code gen is
+/// allowed, and false otherwise.
 pub static ExpectedResults: rt::Const<[bool; kNumTestValues as usize]> = rt::Const::new([true, false, true]);
 
 pub unsafe fn TrueCallback_plain(p0: usize, p1: usize) -> bool { TrueCallback(rt::same_bytes(p0), rt::same_bytes(p1)) }
@@ -117,7 +125,7 @@ pub unsafe fn FalseCallback_plain(p0: usize, p1: usize) -> bool {
 
 pub unsafe fn FalseCallback(p1: Local<Context>, p2: Local<String_>) -> bool { false }
 
-// Defines the Callback to use for the corresponding TestValue.
+/// Defines the Callback to use for the corresponding TestValue.
 pub static Callback: rt::Global<[Option<unsafe fn(usize, usize) -> bool>; kNumTestValues as usize]> =
     rt::Global::new([
         None,
@@ -165,7 +173,7 @@ pub unsafe fn TestModule(isolate: *mut Isolate, wire_bytes: __Cr_span_af3c9<u8, 
     let module_object = Object::CallAsConstructor(
         Local::<Object>::op_arrow(&raw const module_class),
         context,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         &raw mut args as *mut Local<Value>,
     );
     let _cmp = CmpEQImpl_bool_bool(TryCatch::HasCaught(try_catch), module_object.IsEmpty());

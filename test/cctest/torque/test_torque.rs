@@ -2332,6 +2332,7 @@ pub unsafe fn TestTestBitFieldMultipleFlags() {
         kNumParams,
     );
     let _ft = rt::guard(ft);
+    // No need to call it; we just checked StaticAsserts during compilation.
 }
 
 pub static register_test_TestBitFieldMultipleFlags: rt::Global<CcTest> = rt::Global::zeroed();
@@ -2729,6 +2730,7 @@ pub unsafe fn start_register_test_TestReturnNever_NotCalled() {
     rt::at_exit!(register_test_TestReturnNever_NotCalled.p());
 }
 
+/// Test calling a builtin that calls a runtime fct with return type {never}.
 pub unsafe fn TestTestReturnNever_Runtime_Called() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
@@ -2777,6 +2779,7 @@ pub unsafe fn start_register_test_TestReturnNever_Runtime_Called() {
     rt::at_exit!(register_test_TestReturnNever_Runtime_Called.p());
 }
 
+/// Test calling a builtin that calls another builtin with return type {never}.
 pub unsafe fn TestTestReturnNever_Builtin_Called() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
@@ -2832,6 +2835,7 @@ pub unsafe fn MockUseCounterCallback(isolate: *mut Isolate, feature: Isolate_Use
     *p_1 = (*p_1).wrapping_add(1);
 }
 
+/// Test @incrementUseCounter
 pub unsafe fn TestTestIncrementUseCounterInBuiltin() {
     CcTest::InitializeVM();
     let isolate = CcTest::isolate();
@@ -2989,7 +2993,7 @@ pub unsafe fn start_register_test_TestNodePower() {
     rt::at_exit!(register_test_TestNodePower.p());
 }
 
-// Fixed test cases
+/// Fixed test cases
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestTestNodePower_TestCase {

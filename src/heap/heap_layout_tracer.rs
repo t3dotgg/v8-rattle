@@ -39,7 +39,6 @@ pub unsafe fn TypeToCollectorName(gc_type: GCType) -> *const i8 {
 }
 
 impl HeapLayoutTracer {
-    // static
     pub unsafe fn GCProloguePrintHeapLayout(
         isolate: *mut Isolate,
         gc_type: GCType,
@@ -57,7 +56,6 @@ impl HeapLayoutTracer {
         Self::PrintHeapLayout(cout.p(), heap);
     }
 
-    // static
     pub unsafe fn GCEpiloguePrintHeapLayout(
         isolate: *mut Isolate,
         gc_type: GCType,
@@ -74,7 +72,6 @@ impl HeapLayoutTracer {
         Self::PrintHeapLayout(cout.p(), heap);
     }
 
-    // static
     pub unsafe fn PrintMemoryChunk(os: *mut ostream, chunk: *const BasePage, owner_name: *const i8) {
         ostream::__Cr_op_shl_fn_54236(
             op_shl_char_traits_i8_i8_ptr(
@@ -127,7 +124,6 @@ impl HeapLayoutTracer {
         );
     }
 
-    // static
     pub unsafe fn PrintHeapLayout(os: *mut ostream, heap: *mut Heap) {
         if (*v8_flags.p()).minor_ms.to_bool() {
             let range_1 = Heap::paged_new_space(heap);

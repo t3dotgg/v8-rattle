@@ -322,6 +322,8 @@ impl AllocationObserverTest_Step_Test {
         rt::check!(_cmp, V8_Fatal, c"observer100.Invocations() == 1");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(VerifyStepObserver::Invocations(&raw mut observer200), 0);
         rt::check!(_cmp, V8_Fatal, c"observer200.Invocations() == 0");
+        // aligned_object_size
+        // smallest step size
         let _cmp = CmpEQImpl_usize_i32(AllocationCounter::NextBytes(&raw const counter), 10 + 100);
         rt::check!(_cmp, V8_Fatal, c"counter.NextBytes() == 10 + 100");
         VerifyStepObserver::Expect(&raw mut observer100, 90, 16);
@@ -332,6 +334,8 @@ impl AllocationObserverTest_Step_Test {
         rt::check!(_cmp, V8_Fatal, c"observer100.Invocations() == 2");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(VerifyStepObserver::Invocations(&raw mut observer200), 1);
         rt::check!(_cmp, V8_Fatal, c"observer200.Invocations() == 1");
+        // aligned_object_size
+        // smallest step size
         let _cmp = CmpEQImpl_usize_i32(AllocationCounter::NextBytes(&raw const counter), 20 + 100);
         rt::check!(_cmp, V8_Fatal, c"counter.NextBytes() == 20 + 100");
     }
@@ -495,6 +499,8 @@ impl AllocationObserverTest_RecursiveAdd_Test {
         rt::check!(_cmp, V8_Fatal, c"counter.NextBytes() == 100");
         AllocationCounter::AdvanceAllocationObservers(&raw mut counter, 90);
         AllocationCounter::InvokeAllocationObservers(&raw mut counter, kSomeObjectAddress, 10, 10);
+        // aligned_object_size
+        // smallest step size
         let _cmp = CmpEQImpl_usize_i32(AllocationCounter::NextBytes(&raw const counter), 10 + 50);
         rt::check!(_cmp, V8_Fatal, c"counter.NextBytes() == 10 + 50");
     }
@@ -659,6 +665,8 @@ impl AllocationObserverTest_RecursiveRemove_Test {
         rt::check!(_cmp, V8_Fatal, c"counter.NextBytes() == 50");
         AllocationCounter::AdvanceAllocationObservers(&raw mut counter, 40);
         AllocationCounter::InvokeAllocationObservers(&raw mut counter, kSomeObjectAddress, 10, 10);
+        // aligned_object_size
+        // smallest step size
         let _cmp = CmpEQImpl_usize_i32(AllocationCounter::NextBytes(&raw const counter), 10 + 50);
         rt::check!(_cmp, V8_Fatal, c"counter.NextBytes() == 10 + 50");
     }

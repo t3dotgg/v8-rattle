@@ -15,7 +15,11 @@ use crate::src::common::globals::{branch_hint, goto_hint};
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerLabel, TypedCodeAssemblerVariable};
 
 impl CodeStubAssembler {
-    // fp16_ieee_to_fp32_value()
+    // The following code-stub-assembler implementation corresponds with
+    // third_party/fp16/includes/fp16.h to use software-implemented
+    // floating point conversion between float16 and float32.
+
+    /// fp16_ieee_to_fp32_value()
     pub unsafe fn ChangeFloat16ToFloat32(this: *mut Self, value: TNode<Float16RawBitsT>) -> TNode<Float32T> {
         // Extend the half-precision floating-point number to 32 bits and shift to the
         // upper part of the 32-bit word:
@@ -84,6 +88,7 @@ impl CodeStubAssembler {
         // Note that the above operations do not handle denormal inputs (where biased
         // exponent == 0). However, they also do not operate on denormal inputs, and
         // do not produce denormal results.
+        // 0xE0U << 23
         let exp_offset = CodeAssembler::Uint32Constant(this as *mut CodeAssembler, 0x70000000);
         let exp_scale = CodeAssembler::Float32Constant(this as *mut CodeAssembler, 1.92593e-34f32 as f64);
         let normalized_value = CodeAssembler::Float32Mul(
@@ -102,6 +107,36 @@ impl CodeStubAssembler {
             ),
             exp_scale,
         );
+        // Convert denormalized half-precision inputs into single-precision results
+        // (always normalized). Zero inputs are also handled here.
+        //
+        // In a denormalized number the biased exponent is zero, and mantissa has
+        // on-zero bits. First, we shift mantissa into bits 0-9 of the 32-bit word.
+        //
+        //                 zeros           |  mantissa
+        //     +---------------------------+------------+
+        //     |0000 0000 0000 0000 0000 00|MM MMMM MMMM|
+        //     +---------------------------+------------+
+        // Bits             10-31                0-9
+        //
+        // Now, remember that denormalized half-precision numbers are represented as:
+        //   FP16 = mantissa * 2**(-24).
+        // The trick is to construct a normalized single-precision number with the
+        // same mantissa and thehalf-precision input and with an exponent which would
+        // scale the corresponding mantissa bits to 2**(-24). A normalized
+        // single-precision floating-point number is represented as: FP32 = (1 +
+        // mantissa * 2**(-23)) * 2**(exponent - 127) Therefore, when the biased
+        // exponent is 126, a unit change in the mantissa of the input denormalized
+        // half-precision number causes a change of the constructud single-precision
+        // number by 2**(-24), i.e. the same ammount.
+        //
+        // The last step is to adjust the bias of the constructed single-precision
+        // number. When the input half-precision number is zero, the constructed
+        // single-precision number has the value of FP32 = 1 * 2**(126 - 127) =
+        // 2**(-1) = 0.5 Therefore, we need to subtract 0.5 from the constructed
+        // single-precision number to get the numerical equivalent of the input
+        // half-precision number.
+
         let magic_mask = CodeAssembler::ReinterpretCast::<Uint32T>(
             this as *mut CodeAssembler,
             CodeAssembler::Word32Shl_TNode_Uint32T(
@@ -132,6 +167,13 @@ impl CodeStubAssembler {
             ),
             magic_bias,
         );
+        // - Choose either results of conversion of input as a normalized number, or
+        // as a denormalized number, depending on the input exponent. The variable
+        // two_w contains input exponent in bits 27-31, therefore if its smaller than
+        // 2**27, the input is either a denormal number, or zero.
+        // - Combine the result of conversion of exponent and mantissa with the sign
+        // of the input number.
+
         let denormalized_cutoff = CodeAssembler::Uint32Constant(this as *mut CodeAssembler, 0x8000000);
         rt::local!(var_result, TypedCodeAssemblerVariable<Uint32T>);
         TypedCodeAssemblerVariable::<Uint32T>::ctor::<{ PhiMachineRepresentationOf }>(
@@ -182,7 +224,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // fp16_ieee_from_fp32_value()
+    /// fp16_ieee_from_fp32_value()
     pub unsafe fn TruncateFloat32ToFloat16(this: *mut Self, value: TNode<Float32T>) -> TNode<Float16RawBitsT> {
         rt::local!(base, TypedCodeAssemblerVariable<Float32T>);
         TypedCodeAssemblerVariable::<Float32T>::ctor::<{ PhiMachineRepresentationOf_Float32T }>(

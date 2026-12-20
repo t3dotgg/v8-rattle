@@ -48,6 +48,13 @@ use crate::src::zone::zone_containers::ZoneVector;
 use crate::src::zone::zone_list::ZoneList;
 
 impl ExperimentalRegExp {
+    /// Initialization & Compilation
+    /// -------------------------------------------------------------------------
+    /// Check whether a parsed regexp pattern can be compiled and executed by the
+    /// EXPERIMENTAL engine.
+    /// TODO(mbid, v8:10765): This walks the Tree, but it could also be
+    /// checked on the fly in the parser.  Not done currently because walking the
+    /// AST again is more flexible and less error prone (but less performant).
     pub unsafe fn CanBeHandled(
         tree: *mut Tree,
         original_source: DirectHandle<String_>,
@@ -144,7 +151,7 @@ pub unsafe fn VectorToByteArray_Instruction(
     byte_array
 }
 
-// Compiles source pattern, but doesn't change the regexp object.
+/// Compiles source pattern, but doesn't change the regexp object.
 pub unsafe fn CompileImpl(
     isolate: *mut Isolate,
     re_data: DirectHandle<IrRegExpData>,
@@ -163,6 +170,8 @@ pub unsafe fn CompileImpl(
     ));
     let parse_success = Parser::ParseRegExpFromHeapString(isolate, zone, original_source, flags, &raw mut parse_result);
     if !parse_success {
+        // The pattern was already parsed successfully during initialization, so
+        // the only way parsing can fail now is because of stack overflow.
         RegExp::ThrowRegExpException(
             isolate,
             DirectHandle::<RegExpData>::new_T_669::<IrRegExpData>(re_data),
@@ -270,7 +279,7 @@ pub unsafe fn ExecRawImpl(
 }
 
 impl ExperimentalRegExp {
-    // Returns the number of matches.
+    /// Returns the number of matches.
     pub unsafe fn ExecRaw(
         isolate: *mut Isolate,
         call_origin: RegExp_CallOrigin,
@@ -318,6 +327,7 @@ impl ExperimentalRegExp {
 pub const ExperimentalRegExp_ExecRaw_kIsLatin1: bool = true;
 
 impl ExperimentalRegExp {
+    /// Execution:
     pub unsafe fn MatchForCallFromJs(
         subject: usize,
         start_position: i32,
@@ -355,7 +365,6 @@ impl ExperimentalRegExp {
         )
     }
 
-    // static
     pub unsafe fn Exec(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<IrRegExpData>,
@@ -441,6 +450,8 @@ impl ExperimentalRegExp {
         )
     }
 
+    /// Compile and execute a regexp with the experimental engine, regardless of
+    /// its type tag.  The regexp itself is not changed (apart from lastIndex).
     pub unsafe fn OneshotExec(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<IrRegExpData>,

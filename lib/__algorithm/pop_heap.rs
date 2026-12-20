@@ -125,10 +125,11 @@ pub unsafe fn __pop_heap_2640(
     __comp: *mut FastIterateArray_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<FastIterateArray_Entry>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<FastIterateArray_Entry>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_a82a(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -149,10 +150,11 @@ pub unsafe fn __pop_heap_2f5e(
     __comp: *mut OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_c7bf3::<TurbofanCompilationJob>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_c7bf3::<TurbofanCompilationJob>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_e188(__first, comp_ref, __len);
         __deque_iterator_31f5::op_dec::<64>(&raw mut __last);
         if __Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(hole, __last) {
@@ -179,10 +181,11 @@ pub unsafe fn __pop_heap_91e7(
     __comp: *mut CodeGenerator_AssembleCode_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_c7bf3::<DeoptimizationExit>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_c7bf3::<DeoptimizationExit>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_7c7d(__first, comp_ref, __len);
         __deque_iterator_933d::op_dec::<64>(&raw mut __last);
         if __Cr_op_eq_T_T_4611b::<*mut DeoptimizationExit>(hole, __last) {
@@ -208,11 +211,12 @@ pub unsafe fn __pop_heap_c7b9(
     __comp: *mut PendingDependencies_InstallAllPredictable_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
         let top =
-            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const TemplateHashMapEntry_d008>(__first);
+            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const TemplateHashMapEntry_d008>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_adb0(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -234,10 +238,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_Lambda_i32_ptr(
     __comp: *mut GraphBuilder_Run_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_beb7(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -258,10 +263,11 @@ pub unsafe fn __pop_heap_5247(
     __comp: *mut op_shl_Lambda_307,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, u32>>(__first);
+        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, u32>>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_831a(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -285,12 +291,13 @@ pub unsafe fn __pop_heap_0658(
     __comp: *mut TracedHandles_GetNodeBounds_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
         let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
             pair<*const rt::c_void, *const rt::c_void>,
-        >(__first);
+        >(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_a356(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -316,10 +323,11 @@ pub unsafe fn __pop_heap_08a9(
     __comp: *mut PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut BasePage>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut BasePage>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_0ba8(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -340,11 +348,12 @@ pub unsafe fn __pop_heap_90f2(
     __comp: *mut MarkCompactCollector_CollectEvacuationCandidates_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
         let mut top =
-            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, *mut NormalPage>>(__first);
+            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, *mut NormalPage>>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_d2df(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -368,10 +377,11 @@ pub unsafe fn __pop_heap_07e4(
     __comp: *mut ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectStats_ObjectData>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectStats_ObjectData>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_f375(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -392,10 +402,11 @@ pub unsafe fn __pop_heap_168d(
     __comp: *mut HighestPostDominatingHole_16_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ControlNode>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ControlNode>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_8297(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -416,10 +427,11 @@ pub unsafe fn __pop_heap_81af(
     __comp: *mut SortIndices_Lambda,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32(); // create a hole at __first
         let mut hole = __floyd_sift_down_200e(__first, comp_ref, __len);
         SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
             &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
@@ -447,10 +459,11 @@ pub unsafe fn __pop_heap_68e7(
     __comp: *mut Module_GetModuleNamespace_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<Handle<String_>>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<Handle<String_>>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_be7c(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -471,10 +484,11 @@ pub unsafe fn __pop_heap_5cc0(
     __comp: *mut CollectScopeTree_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Variable>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Variable>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_f336(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -495,10 +509,11 @@ pub unsafe fn __pop_heap_e4ba(
     __comp: *mut Serializer_OptimizeBackReferences_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<u32>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<u32>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_77d0(__first, comp_ref, __len);
         __wrap_iter::<*mut u32>::__Cr_op_dec_62b7f(&raw mut __last);
         if __Cr_op_eq_T_T_bc68b::<u32>(hole, __last) {
@@ -519,10 +534,11 @@ pub unsafe fn __pop_heap_8542(
     __comp: *mut BuiltinsSorter_SortClusters_Lambda_144,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Cluster>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Cluster>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_7f96(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -543,11 +559,12 @@ pub unsafe fn __pop_heap_82a0(
     __comp: *mut BuiltinsSorter_InitializeClusters_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
         let top =
-            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BuiltinsSorter_BuiltinDensitySlot>(__first);
+            *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BuiltinsSorter_BuiltinDensitySlot>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_f23f(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -569,10 +586,11 @@ pub unsafe fn __pop_heap_33a5(
     __comp: *mut LiftoffStackSlots_SortInPushOrder_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<LiftoffStackSlots_Slot>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<LiftoffStackSlots_Slot>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_4f7f(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -593,13 +611,14 @@ pub unsafe fn __pop_heap_b3c3(
     __comp: *mut NativeModule_TransferNewOwnedCodeLocked_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
         let mut top = unique_ptr_WasmCode::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
             unique_ptr_WasmCode,
-        >(__first));
-        let ___top = rt::guard(&raw mut top);
+        >(__first)); // create a hole at __first
+        let _top = rt::guard(&raw mut top);
         let mut hole = __floyd_sift_down_100b(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -623,10 +642,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_Lambda_u32_ptr(
     __comp: *mut ExternalReferenceList_ctor_Lambda,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_7558(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -647,10 +667,11 @@ pub unsafe fn __pop_heap_WasmCode_ptr_ptr<T: Copy>(
     __comp: *mut WasmWrapperCache_Free_Lambda<T>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut WasmCode>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut WasmCode>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_WasmCode_ptr_ptr::<T>(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -671,10 +692,11 @@ pub unsafe fn __Cr___pop_heap_T_T_fn_ref_isize_35_f5045<T: Copy>(
     __comp: *mut Option<unsafe fn(*const T, *const T) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first); // create a hole at __first
         let mut hole = __Cr___floyd_sift_down_T_fn_ref_isize_84_646e3::<T>(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -695,10 +717,11 @@ pub unsafe fn __pop_heap_6c58(
     __comp: *mut Option<unsafe fn(*const BreakLocation, *const BreakLocation) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BreakLocation>(__first);
+        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BreakLocation>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_bf91(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -722,10 +745,11 @@ pub unsafe fn __Cr___pop_heap_T_T_fn_ref_isize_35_f0c69<T: Copy>(
     __comp: *mut Option<unsafe fn(*const T, *const T) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut T>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut T>(__first); // create a hole at __first
         let mut hole = __Cr___floyd_sift_down_T_fn_ref_isize_84_7f87b::<T>(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -746,10 +770,11 @@ pub unsafe fn __Cr___pop_heap_T_T_fn_ref_isize_35_16ba7<T: Copy>(
     __comp: *mut Option<unsafe fn(T, T) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first); // create a hole at __first
         let mut hole = __Cr___floyd_sift_down_T_fn_ref_isize_84_09da1::<T>(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -770,10 +795,11 @@ pub unsafe fn __pop_heap_deab(
     __comp: *mut Option<unsafe fn(f64, f64) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first).to_f64();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first).to_f64(); // create a hole at __first
         let mut hole = __floyd_sift_down_00fe(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_f64_f64_1::op_dec::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1,
@@ -801,10 +827,11 @@ pub unsafe fn __pop_heap_b3b8(
     __comp: *mut Option<unsafe fn(f32, f32) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first).to_f32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first).to_f32(); // create a hole at __first
         let mut hole = __floyd_sift_down_bd3a(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_f32_f32_1::op_dec::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1,
@@ -832,10 +859,11 @@ pub unsafe fn __pop_heap_534b(
     __comp: *mut Option<unsafe fn(i32, i32) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first).to_i32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first).to_i32(); // create a hole at __first
         let mut hole = __floyd_sift_down_cebb(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_i32_i32_1::op_dec::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1,
@@ -863,10 +891,11 @@ pub unsafe fn __pop_heap_697c(
     __comp: *mut Option<unsafe fn(isize, isize) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first).to_isize();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first).to_isize(); // create a hole at __first
         let mut hole = __floyd_sift_down_3599(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_isize_isize_1::op_dec::<
             { SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 },
@@ -894,10 +923,11 @@ pub unsafe fn __pop_heap_1e86(
     __comp: *mut Option<unsafe fn(i16, i16) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first).to_i16();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first).to_i16(); // create a hole at __first
         let mut hole = __floyd_sift_down_d87a(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_i16_i16_1::op_dec::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1,
@@ -925,10 +955,11 @@ pub unsafe fn __pop_heap_a794(
     __comp: *mut Option<unsafe fn(i8, i8) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first).to_i8();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first).to_i8(); // create a hole at __first
         let mut hole = __floyd_sift_down_8bfa(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_i8_i8_1::op_dec::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1,
@@ -956,10 +987,11 @@ pub unsafe fn __pop_heap_8444(
     __comp: *mut Option<unsafe fn(u8, u8) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first).to_u8();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first).to_u8(); // create a hole at __first
         let mut hole = __floyd_sift_down_ce3f(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_u8_u8_1::op_dec::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1,
@@ -987,10 +1019,11 @@ pub unsafe fn __pop_heap_a158(
     __comp: *mut Option<unsafe fn(u32, u32) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(__first).to_u32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(__first).to_u32(); // create a hole at __first
         let mut hole = __floyd_sift_down_04dd(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_u32_u32_1::op_dec::<{ internal_kSlotDataSize_4d82c }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u32_u32_1,
@@ -1018,10 +1051,11 @@ pub unsafe fn __pop_heap_e953(
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(__first).to_usize();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(__first).to_usize(); // create a hole at __first
         let mut hole = __floyd_sift_down_f222(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_usize_usize_1::op_dec::<{ internal_kSlotDataSize_e5c4a }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_usize_usize_1,
@@ -1049,10 +1083,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_f64_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f64>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f64>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down__ClassicAlgPolicy_fn_ref_f64_ptr(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1073,10 +1108,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_f32_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f32>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f32>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down__ClassicAlgPolicy_fn_ref_f32_ptr(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1097,10 +1133,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_i32_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down__ClassicAlgPolicy_fn_ref_i32_ptr(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1121,10 +1158,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_isize_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<isize>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<isize>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_822f(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1145,10 +1183,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_i16_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i16>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i16>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down__ClassicAlgPolicy_fn_ref_i16_ptr(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1169,10 +1208,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_i8_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i8>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i8>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down__ClassicAlgPolicy_fn_ref_i8_ptr(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1193,10 +1233,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_u8_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u8>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u8>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down__ClassicAlgPolicy_fn_ref_u8_ptr(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1217,10 +1258,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_u32_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down__ClassicAlgPolicy_fn_ref_u32_ptr(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1241,10 +1283,11 @@ pub unsafe fn __pop_heap__ClassicAlgPolicy_fn_usize_ptr(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<usize>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<usize>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_d046(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1265,10 +1308,11 @@ pub unsafe fn __pop_heap_6386(
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first).to_u16();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first).to_u16(); // create a hole at __first
         let mut hole = __floyd_sift_down_9934(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_u16_u16_1::op_dec::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1,
@@ -1296,10 +1340,11 @@ pub unsafe fn __pop_heap_3099(
     __comp: *mut __Cr___less_9257e,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const CompilationDependency>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const CompilationDependency>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_975e(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1320,10 +1365,11 @@ pub unsafe fn __pop_heap_fcc5(
     __comp: *mut __Cr___less_9257e,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, usize>>(__first);
+        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, usize>>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_14b3(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1347,6 +1393,7 @@ pub unsafe fn __pop_heap_4fbb(
     __comp: *mut __Cr___less_9257e,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
@@ -1355,7 +1402,7 @@ pub unsafe fn __pop_heap_4fbb(
             top,
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
         );
-        let ___top = rt::guard(top);
+        let _top = rt::guard(top); // create a hole at __first
         let mut hole = __floyd_sift_down_f0c5(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1379,10 +1426,11 @@ pub unsafe fn __pop_heap_1aca(
     __comp: *mut __Cr___less_9257e,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<SharedFunctionInfoAndCount>(__first);
+        let mut top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<SharedFunctionInfoAndCount>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_e4da(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1406,10 +1454,11 @@ pub unsafe fn __pop_heap_e155(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first).to_f64();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first).to_f64(); // create a hole at __first
         let mut hole = __floyd_sift_down_a108(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_f64_f64_1::op_dec::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_f64_f64_1,
@@ -1437,10 +1486,11 @@ pub unsafe fn __pop_heap_32d4(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first).to_f32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first).to_f32(); // create a hole at __first
         let mut hole = __floyd_sift_down_2f16(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_f32_f32_1::op_dec::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_f32_f32_1,
@@ -1468,10 +1518,11 @@ pub unsafe fn __pop_heap_b9c7(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first).to_i32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first).to_i32(); // create a hole at __first
         let mut hole = __floyd_sift_down_bef2(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_i32_i32_1::op_dec::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i32_i32_1,
@@ -1499,10 +1550,11 @@ pub unsafe fn __pop_heap_62f7(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first).to_isize();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first).to_isize(); // create a hole at __first
         let mut hole = __floyd_sift_down_9f32(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_isize_isize_1::op_dec::<
             { SlotBase_UnalignedSlot_isize_isize_1::internal_kSlotDataSize_5a2a7 },
@@ -1530,10 +1582,11 @@ pub unsafe fn __pop_heap_694f(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first).to_i16();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first).to_i16(); // create a hole at __first
         let mut hole = __floyd_sift_down_f48b(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_i16_i16_1::op_dec::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i16_i16_1,
@@ -1561,10 +1614,11 @@ pub unsafe fn __pop_heap_010f(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first).to_i8();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first).to_i8(); // create a hole at __first
         let mut hole = __floyd_sift_down_07e1(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_i8_i8_1::op_dec::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_i8_i8_1,
@@ -1592,10 +1646,11 @@ pub unsafe fn __pop_heap_b06e(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first).to_u8();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first).to_u8(); // create a hole at __first
         let mut hole = __floyd_sift_down_5ca5(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_u8_u8_1::op_dec::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u8_u8_1,
@@ -1623,10 +1678,11 @@ pub unsafe fn __pop_heap_c67d(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(__first).to_u32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(__first).to_u32(); // create a hole at __first
         let mut hole = __floyd_sift_down_a7d3(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_u32_u32_1::op_dec::<{ internal_kSlotDataSize_4d82c }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u32_u32_1,
@@ -1654,10 +1710,11 @@ pub unsafe fn __pop_heap_d156(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(__first).to_usize();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(__first).to_usize(); // create a hole at __first
         let mut hole = __floyd_sift_down_1644(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_usize_usize_1::op_dec::<{ internal_kSlotDataSize_e5c4a }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_usize_usize_1,
@@ -1685,10 +1742,11 @@ pub unsafe fn __pop_heap_f6da(
     __comp: *mut __Cr___less_9257e,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first).to_u16();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first).to_u16(); // create a hole at __first
         let mut hole = __floyd_sift_down_6cde(__first, comp_ref, __len);
         SlotBase_UnalignedSlot_u16_u16_1::op_dec::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(
             &raw mut __last as *mut SlotBase_UnalignedSlot_u16_u16_1,
@@ -1716,10 +1774,11 @@ pub unsafe fn __pop_heap_f1d7(
     __comp: *mut __Cr___less_9257e,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ObjectData>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ObjectData>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_48bf(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1740,10 +1799,11 @@ pub unsafe fn __pop_heap_3b94(
     __comp: *mut __Cr_less_755af<CompilationUnitQueues_BigUnit>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<CompilationUnitQueues_BigUnit>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<CompilationUnitQueues_BigUnit>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_82b9(__first, comp_ref, __len);
         __wrap_iter::<*mut CompilationUnitQueues_BigUnit>::__Cr_op_dec_62b7f(&raw mut __last);
         if __Cr_op_eq_T_T_bc68b::<CompilationUnitQueues_BigUnit>(hole, __last) {
@@ -1770,12 +1830,13 @@ pub unsafe fn __pop_heap_6861(
     __comp: *mut __Cr_less_755af<CompilationUnitQueues_NonblockingPriorityUnit>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
         let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<
             CompilationUnitQueues_NonblockingPriorityUnit,
-        >(__first);
+        >(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_ba66(__first, comp_ref, __len);
         __wrap_iter::<*mut CompilationUnitQueues_NonblockingPriorityUnit>::__Cr_op_dec_62b7f(&raw mut __last);
         if __Cr_op_eq_T_T_bc68b::<CompilationUnitQueues_NonblockingPriorityUnit>(hole, __last) {
@@ -1803,10 +1864,11 @@ pub unsafe fn __pop_heap_b1e5(
     __comp: *mut CaptureIndexLess,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Capture>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Capture>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_eef9(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1827,10 +1889,11 @@ pub unsafe fn __pop_heap_a2b7(
     __comp: *mut EnumIndexComparator<GlobalDictionary>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32(); // create a hole at __first
         let mut hole = __floyd_sift_down_2467(__first, comp_ref, __len);
         SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
             &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
@@ -1858,10 +1921,11 @@ pub unsafe fn __pop_heap_cbf4(
     __comp: *mut EnumIndexComparator<NameDictionary>,
     __len: i32,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
+        let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32(); // create a hole at __first
         let mut hole = __floyd_sift_down_c0cc(__first, comp_ref, __len);
         SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
             &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
@@ -1889,10 +1953,11 @@ pub unsafe fn __pop_heap_19c3(
     __comp: *mut LinearScanAllocator_InactiveLiveRangeOrdering,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut LiveRange>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut LiveRange>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_8d81(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1913,10 +1978,11 @@ pub unsafe fn __pop_heap_adc6(
     __comp: *mut LiveRangeOrdering,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut TopLevelLiveRange>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut TopLevelLiveRange>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_a1c0(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1937,10 +2003,11 @@ pub unsafe fn __pop_heap_0684(
     __comp: *mut MaglevCallSiteInfoCompare,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut MaglevCallSiteInfo>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut MaglevCallSiteInfo>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_5daf(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -1961,10 +2028,11 @@ pub unsafe fn __pop_heap_1811(
     __comp: *mut TreeNodeOrdering,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*mut InliningTree>(__first);
+        let top = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*mut InliningTree>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down_fcc9(__first, comp_ref, __len);
         __wrap_iter::<*mut *mut InliningTree>::__Cr_op_dec_62b7f(&raw mut __last);
         if __Cr_op_eq_T_T_bc68b::<*mut InliningTree>(hole, __last) {
@@ -1985,14 +2053,15 @@ pub unsafe fn __pop_heap_e7c7(
     __comp: *mut DefaultForegroundTaskRunner_DelayedEntryCompare,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
         let mut top =
             DefaultForegroundTaskRunner_DelayedEntry::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<
                 DefaultForegroundTaskRunner_DelayedEntry,
-            >(__first));
-        let ___top = rt::guard(&raw mut top);
+            >(__first)); // create a hole at __first
+        let _top = rt::guard(&raw mut top);
         let mut hole = __floyd_sift_down_e855(__first, comp_ref, __len);
         __wrap_iter::<*mut DefaultForegroundTaskRunner_DelayedEntry>::__Cr_op_dec_62b7f(&raw mut __last);
         if __Cr_op_eq_T_T_bc68b::<DefaultForegroundTaskRunner_DelayedEntry>(hole, __last) {
@@ -2023,6 +2092,7 @@ pub unsafe fn __pop_heap__RangeAlgPolicy_3db9(
     __comp: *mut _ProjectedPred_less_member,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
@@ -2030,7 +2100,7 @@ pub unsafe fn __pop_heap__RangeAlgPolicy_3db9(
         LoopInfo::ctor(
             top,
             _IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<LoopInfo>(__first),
-        );
+        ); // create a hole at __first
         let mut hole = __floyd_sift_down__RangeAlgPolicy_1838(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
@@ -2054,10 +2124,11 @@ pub unsafe fn __pop_heap__RangeAlgPolicy_02f1(
     __comp: *mut greater<i32>,
     __len: isize,
 ) {
+    // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        let top = *_IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<i32>(__first);
+        let top = *_IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<i32>(__first); // create a hole at __first
         let mut hole = __floyd_sift_down__RangeAlgPolicy_6078(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {

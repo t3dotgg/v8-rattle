@@ -514,7 +514,7 @@ pub type WasmRunner_u32_usize_usize = wasm_WasmRunner_74b7d<u32, usize, usize>;
 pub type WasmRunner_usize_usize_usize = wasm_WasmRunner_74b7d<usize, usize, usize>;
 
 impl WasmRunner_f64_f64_f64_f64_f64 {
-    // If the caller does not provide an isolate, use the current test isolate.
+    /// If the caller does not provide an isolate, use the current test isolate.
     #[inline]
     pub unsafe fn wasm_ctor_TestExecutionTier_91_c982d(this: *mut Self, execution_tier: TestExecutionTier) {
         CommonWasmRunner_f64_f64_f64_f64_f64::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_3106b(
@@ -905,7 +905,7 @@ impl wasm_WasmRunner_97b6d<i32, i32> {
         );
     }
 
-    // If an isolate is provided, use that.
+    /// If an isolate is provided, use that.
     #[inline]
     pub unsafe fn wasm_ctor_TestExecutionTier_ref_Isolate_ptr_TestExecutionTier_ref_99_e5a89(
         this: *mut Self,

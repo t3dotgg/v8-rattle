@@ -22,6 +22,11 @@ impl ObjectStartBitmap {
         (Self::load::<0>(this, cell_index) as i32 & 1i32.wrapping_shl(object_bit as u32)) != 0
     }
 
+    /// Iterates all object starts recorded in the bitmap.
+    ///
+    /// The callback is of type
+    ///   void(Address)
+    /// and is passed the object start address as parameter.
     #[inline]
     pub unsafe fn internal_Iterate_Lambda_Lambda_const_219_31a36(
         this: *const Self,

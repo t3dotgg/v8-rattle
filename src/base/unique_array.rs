@@ -40,8 +40,8 @@ use crate::src::wasm::wasm_module::CallSiteFeedback;
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// A dynamically allocated `unique_ptr<T[]>` keeping track of the size. This is
-// analogous to std::dynarray or base::HeapArray in Chromium.
+/// A dynamically allocated `unique_ptr<T[]>` keeping track of the size. This is
+/// analogous to std::dynarray or base::HeapArray in Chromium.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniqueArray<T, U> {
@@ -71,8 +71,8 @@ impl<T: Copy> UniqueArray<T, *mut T> {
         __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_dtor_67e15(&raw mut (*this).data_);
     }
 
-    // Allocates a new array of the specified size via the default allocator.
-    // Elements in the new array are value-initialized.
+    /// Allocates a new array of the specified size via the default allocator.
+    /// Elements in the new array are value-initialized.
     #[inline]
     pub unsafe fn base_New_usize_ecb4d(ret: *mut Self, size: usize)
     where
@@ -85,8 +85,8 @@ impl<T: Copy> UniqueArray<T, *mut T> {
         *ret = Self::new_T(make_unique_usize::<T>(size), size);
     }
 
-    // Allocates a new array of the specified size via the default allocator and
-    // initializes all elements by assigning from `init`.
+    /// Allocates a new array of the specified size via the default allocator and
+    /// initializes all elements by assigning from `init`.
     #[inline]
     pub unsafe fn New_T(ret: *mut Self, size: usize, init: T)
     where
@@ -103,8 +103,8 @@ impl<T: Copy> UniqueArray<T, *mut T> {
         core::mem::forget(_arr);
     }
 
-    // Allocates a new array of the specified size via the default allocator.
-    // Elements in the new array are default-initialized.
+    /// Allocates a new array of the specified size via the default allocator.
+    /// Elements in the new array are default-initialized.
     #[inline]
     pub unsafe fn base_NewForOverwrite_usize_e4919(ret: *mut Self, size: usize)
     where
@@ -117,7 +117,7 @@ impl<T: Copy> UniqueArray<T, *mut T> {
         *ret = Self::new_T(make_unique_for_overwrite::<T>(size), size);
     }
 
-    // Allocates a new array containing the specified collection of values.
+    /// Allocates a new array containing the specified collection of values.
     #[inline]
     pub unsafe fn CopiedFrom_usize(ret: *mut Self, data: *const T, size: usize)
     where
@@ -148,12 +148,12 @@ impl<T: Copy> UniqueArray<T, *mut T> {
         }
     }
 
-    // Move construction and move assignment from `UniqueArray<U>` to
-    // `UniqueArray<T>`, instantiable if `std::unique_ptr<U[]>` can be converted
-    // to `std::unique_ptr<T[]>`. Can also be used to convert `UniqueArray<T>` to
-    // `UniqueArray<const T>`.
-    // These also function as the standard move construction/assignment operator.
-    // `other` is left as an empty array.
+    /// Move construction and move assignment from `UniqueArray<U>` to
+    /// `UniqueArray<T>`, instantiable if `std::unique_ptr<U[]>` can be converted
+    /// to `std::unique_ptr<T[]>`. Can also be used to convert `UniqueArray<T>` to
+    /// `UniqueArray<const T>`.
+    /// These also function as the standard move construction/assignment operator.
+    /// `other` is left as an empty array.
     #[inline]
     pub unsafe fn base_ctor_T_79_06f03(this: *mut Self, other: *mut Self) {
         (*this).data_ = __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_new_435_2f58f();
@@ -189,7 +189,7 @@ impl<T: Copy> UniqueArray<T, *mut T> {
     #[inline]
     pub unsafe fn base_end_const_b725b(this: *const Self) -> *mut T { Self::begin(this).add((*this).length_) }
 
-    // Access individual array elements - checks bounds in debug mode.
+    /// Access individual array elements - checks bounds in debug mode.
     #[inline]
     pub unsafe fn base_op_index_usize_const_9276d(this: *const Self, index: usize) -> *mut T {
         (*this).data_.__Cr_op_index_usize_const_49957(index)
@@ -200,7 +200,7 @@ impl<T: Copy> UniqueArray<T, *mut T> {
         __Cr_unique_ptr_80a71::<[T; 0], *mut T>::__Cr_op_index_usize_const_7c687(&raw const (*this).data_, index)
     }
 
-    // Returns a `std::span<T>` view of the data in this array.
+    /// Returns a `std::span<T>` view of the data in this array.
     #[inline]
     pub unsafe fn base_as_span_const_05b4d(this: *const Self) -> __Cr_span_af3c9<T, *mut T> {
         __Cr_span_af3c9::<T, *mut T>::__Cr_new_T_usize_439_06eeb(Self::begin(this), Self::size(this))
@@ -215,8 +215,8 @@ impl<T: Copy> UniqueArray<T, *mut T> {
         Self::base_as_span_const_05b4d(this).__Cr_subspan_usize_usize_const_0928d(offset, count)
     }
 
-    // Releases the backing data from this array and transfers ownership to the
-    // caller. This array will be empty afterwards.
+    /// Releases the backing data from this array and transfers ownership to the
+    /// caller. This array will be empty afterwards.
     #[inline]
     pub unsafe fn base_ReleaseData_a075d(this: *mut Self) -> __Cr_unique_ptr_80a71<[T; 0], *mut T> {
         (*this).length_ = 0;
@@ -533,19 +533,19 @@ impl UniqueArray<WasmCodeRange, *mut WasmCodeRange> {
 }
 
 impl<T: Copy, U: Copy> UniqueArray<T, U> {
-    // Returns the length of the array as a size_t.
+    /// Returns the length of the array as a size_t.
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).length_ }
 
-    // Returns whether or not the array is empty.
+    /// Returns whether or not the array is empty.
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool { (*this).length_ == 0 }
 
     #[inline]
     pub unsafe fn begin(this: *const Self) -> U { (*this).data_.get() }
 
-    // In addition to `begin`, do provide a `data()` accessor for API
-    // compatibility with other sequential containers.
+    /// In addition to `begin`, do provide a `data()` accessor for API
+    /// compatibility with other sequential containers.
     #[inline]
     pub unsafe fn data(this: *const Self) -> U { Self::begin(this) }
 }
@@ -587,8 +587,8 @@ pub unsafe fn op_eq_173<T: Copy>(lhs: *const UniqueArray<T, *const T>, rhs: __Cr
     )
 }
 
-// Construct a UniqueArray from a start pointer and a size.
-// The data will be copied.
+/// Construct a UniqueArray from a start pointer and a size.
+/// The data will be copied.
 #[inline]
 pub unsafe fn UniqueCopyOf_usize<T: Copy>(ret: *mut UniqueArray<T, *mut T>, data: *const T, size: usize)
 where
@@ -607,9 +607,9 @@ pub unsafe fn UniqueCopyOf_WasmCodeRange(
     UniqueArray::<WasmCodeRange, *mut WasmCodeRange>::CopiedFrom_WasmCodeRange_ptr(ret, data, size);
 }
 
-// Construct a UniqueArray from anything compatible with std::data and
-// std::size (e.g. an array, or a container providing a `data()` and `size()`
-// accessor). The data will be copied.
+/// Construct a UniqueArray from anything compatible with std::data and
+/// std::size (e.g. an array, or a container providing a `data()` and `size()`
+/// accessor). The data will be copied.
 #[inline]
 pub unsafe fn base_UniqueCopyOf_T_189_0cccf<T: Copy, const N: usize>(ret: *mut UniqueArray<T, *mut T>, c: *const [T; N])
 where

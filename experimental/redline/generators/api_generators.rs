@@ -34,7 +34,7 @@ use crate::lib::initializer_list::{initializer_list, initializer_list_string_vie
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 pub unsafe fn PushAll(out: *mut __Cr_vector_Statement_ptr_35b77, statements: *const __Cr_vector_Statement_ptr_35b77) {
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_3e311(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_3e311(
         out,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(out)),
         __Cr_vector_Statement_ptr_35b77::begin_const(statements),
@@ -42,13 +42,13 @@ pub unsafe fn PushAll(out: *mut __Cr_vector_Statement_ptr_35b77, statements: *co
     );
 }
 
-// The name that the last cg.Declare() registered. Declare() puts the new
-// variable at the front of the visible list.
+/// The name that the last cg.Declare() registered. Declare() puts the new
+/// variable at the front of the visible list.
 pub unsafe fn LastDeclared(ctx: *const GenContext) -> basic_string_view<i8, char_traits_i8> {
     (*vector_Variable::front_const(&raw const (*ctx).visible)).name
 }
 
-// A parameter of a new function, with the type that its body sees.
+/// A parameter of a new function, with the type that its body sees.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Param {
@@ -56,8 +56,8 @@ pub struct Param {
     pub type_: JsType,
 }
 
-// The context of the body of a new function at `at`. The body sees the
-// parameters.
+/// The context of the body of a new function at `at`. The body sees the
+/// parameters.
 pub unsafe fn FunctionContext(
     ret: *mut GenContext,
     at: *const GenContext,
@@ -74,7 +74,7 @@ pub unsafe fn FunctionContext(
     core::mem::forget(_nested);
 }
 
-// A function expression or an arrow function with `params` and `body`.
+/// A function expression or an arrow function with `params` and `body`.
 pub unsafe fn MakeFunction(
     t: *mut Tree,
     arrow: bool,
@@ -110,7 +110,7 @@ pub unsafe fn MakeFunction(
     ) as *mut Expression
 }
 
-// A number, string, boolean, null or undefined literal.
+/// A number, string, boolean, null or undefined literal.
 pub unsafe fn PrimitiveLiteral(c: *mut CodeGen) -> *mut Expression {
     CodeGen::Literal(
         c,
@@ -125,7 +125,7 @@ pub unsafe fn PrimitiveLiteral(c: *mut CodeGen) -> *mut Expression {
     )
 }
 
-// A visible variable or a primitive literal. This expression cannot throw.
+/// A visible variable or a primitive literal. This expression cannot throw.
 pub unsafe fn PlainValue(c: *mut CodeGen) -> *mut Expression {
     if Random::Coin(CodeGen::rng(c)) {
         let id = CodeGen::Variable(c, js_type::kUnknown);
@@ -136,8 +136,8 @@ pub unsafe fn PlainValue(c: *mut CodeGen) -> *mut Expression {
     PrimitiveLiteral(c)
 }
 
-// The names of the program functions around the insertion point of `ctx`:
-// `function f() {}`, `let f = function() {}` and `f = () => {}`.
+/// The names of the program functions around the insertion point of `ctx`:
+/// `function f() {}`, `let f = function() {}` and `f = () => {}`.
 pub unsafe fn EnclosingFunctionNames(ret: *mut vector_string_view, ctx: *mut GenContext) {
     *ret = vector_string_view::new();
     let _names = rt::guard(ret);
@@ -202,10 +202,10 @@ pub unsafe fn EnclosingFunctionNames(ret: *mut vector_string_view, ctx: *mut Gen
     core::mem::forget(_names);
 }
 
-// Makes the program functions around the insertion point invisible in
-// `later`, a context for code that runs in a later job. A call of such a
-// function there can start the same job again, without end, and the program
-// then times out.
+/// Makes the program functions around the insertion point invisible in
+/// `later`, a context for code that runs in a later job. A call of such a
+/// function there can start the same job again, without end, and the program
+/// then times out.
 pub unsafe fn HideEnclosingFunctions(later: *mut GenContext) {
     rt::local!(names, vector_string_view);
     EnclosingFunctionNames(names, later);
@@ -235,6 +235,9 @@ impl HideEnclosingFunctions_Lambda {
         )
     }
 }
+
+// --- PromiseOps
+// ------------------------------------------------------------------
 
 pub static kPromiseOpsMaxShapes: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -811,7 +814,7 @@ pub unsafe fn PromiseBodyCount(r: *mut Random) -> i32 {
     1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kPromiseOpsMaxStatements.p()).wrapping_sub(1), 0.5))
 }
 
-// `Promise.name(args)`.
+/// `Promise.name(args)`.
 pub unsafe fn PromiseCall(
     t: *mut Tree,
     name: basic_string_view<i8, char_traits_i8>,
@@ -832,9 +835,9 @@ pub unsafe fn PromiseCall(
     ) as *mut Expression
 }
 
-// The last statement of an executor or of a then method: a call of `resolve`
-// or `reject`, or a throw. It is nullptr for a then method that never calls
-// back.
+/// The last statement of an executor or of a then method: a call of `resolve`
+/// or `reject`, or a throw. It is nullptr for a then method that never calls
+/// back.
 pub unsafe fn Settle(
     nested: *mut GenContext,
     mut resolve: basic_string_view<i8, char_traits_i8>,
@@ -874,8 +877,8 @@ pub unsafe fn Settle(
     }
 }
 
-// `new Promise((resolve, reject) => {...})` with a generated body, then a
-// resolve or reject call or a throw.
+/// `new Promise((resolve, reject) => {...})` with a generated body, then a
+/// resolve or reject call or a throw.
 pub unsafe fn NewPromise(at: *mut GenContext) -> *mut Expression {
     let r = GenContext::rng(at);
     let t = GenContext::tree(at);
@@ -960,8 +963,8 @@ pub unsafe fn NewPromise(at: *mut GenContext) -> *mut Expression {
     }
 }
 
-// `{ then(resolve, reject) {...} }` with a generated body, then a resolve or
-// reject call, a throw or nothing.
+/// `{ then(resolve, reject) {...} }` with a generated body, then a resolve or
+/// reject call, a throw or nothing.
 pub unsafe fn Thenable(at: *mut GenContext) -> *mut Expression {
     let t = GenContext::tree(at);
     rt::local!(params, vector_Param);
@@ -1074,10 +1077,10 @@ pub unsafe fn Thenable(at: *mut GenContext) -> *mut Expression {
     }
 }
 
-// A promise for code at `at`: a visible promise, Promise.resolve(v),
-// Promise.reject(e) or a new promise. With `may_reject` false, it is only a
-// visible promise or Promise.resolve(v). A loop over an array stops at the
-// first rejection, and the next rejections then stay unhandled.
+/// A promise for code at `at`: a visible promise, Promise.resolve(v),
+/// Promise.reject(e) or a new promise. With `may_reject` false, it is only a
+/// visible promise or Promise.resolve(v). A loop over an array stops at the
+/// first rejection, and the next rejections then stay unhandled.
 pub unsafe fn SomePromise(at: *mut GenContext, may_reject: bool) -> *mut Expression {
     let r = GenContext::rng(at);
     let t = GenContext::tree(at);
@@ -1145,7 +1148,7 @@ pub unsafe fn SomePromise(at: *mut GenContext, may_reject: bool) -> *mut Express
     NewPromise(at)
 }
 
-// An array of promises, thenables and values.
+/// An array of promises, thenables and values.
 pub unsafe fn PromiseArray(at: *mut GenContext, may_reject: bool) -> *mut Expression {
     let r = GenContext::rng(at);
     let mut c = CodeGen::new(at);
@@ -1171,8 +1174,8 @@ pub unsafe fn PromiseArray(at: *mut GenContext, may_reject: bool) -> *mut Expres
     ) as *mut Expression
 }
 
-// The last statement of a callback: it returns a value, a thenable or a
-// promise, or it throws.
+/// The last statement of a callback: it returns a value, a thenable or a
+/// promise, or it throws.
 pub unsafe fn CallbackEnd(nested: *mut GenContext) -> *mut Statement {
     let r = GenContext::rng(nested);
     let t = GenContext::tree(nested);
@@ -1189,8 +1192,8 @@ pub unsafe fn CallbackEnd(nested: *mut GenContext) -> *mut Statement {
     Return(t, CodeGen::Value(&raw mut inner, js_type::kUnknown, 1)) as *mut Statement
 }
 
-// A callback of a then, catch or finally link, or a mapping function: a
-// generated body and CallbackEnd().
+/// A callback of a then, catch or finally link, or a mapping function: a
+/// generated body and CallbackEnd().
 pub unsafe fn Callback(at: *mut GenContext, param_count: i32) -> *mut Expression {
     let r = GenContext::rng(at);
     let arrow = Random::Chance(r, Tunable::call(kPromiseOpsArrowChance.p()));
@@ -1231,7 +1234,7 @@ pub unsafe fn Callback(at: *mut GenContext, param_count: i32) -> *mut Expression
     )
 }
 
-// `promise.then(f).catch(g).finally(h)`: 1-3 links with generated callbacks.
+/// `promise.then(f).catch(g).finally(h)`: 1-3 links with generated callbacks.
 pub unsafe fn Chain(at: *mut GenContext, mut promise: *mut Expression) -> *mut Expression {
     let r = GenContext::rng(at);
     let t = GenContext::tree(at);
@@ -1348,8 +1351,8 @@ pub unsafe fn Chain(at: *mut GenContext, mut promise: *mut Expression) -> *mut E
     promise
 }
 
-// `promise.catch(e => e)` or `promise.then(v => v, e => e)`. These handlers
-// cannot throw, thus the result does not reject.
+/// `promise.catch(e => e)` or `promise.then(v => v, e => e)`. These handlers
+/// cannot throw, thus the result does not reject.
 pub unsafe fn Handled(at: *mut GenContext, promise: *mut Expression) -> *mut Expression {
     let r = GenContext::rng(at);
     let t = GenContext::tree(at);
@@ -1450,8 +1453,8 @@ pub unsafe fn Handled(at: *mut GenContext, promise: *mut Expression) -> *mut Exp
     }
 }
 
-// Appends `promise` as a declaration or as a statement. Most of the time, the
-// promise first gets a last handler.
+/// Appends `promise` as a declaration or as a statement. Most of the time, the
+/// promise first gets a last handler.
 pub unsafe fn EmitPromise(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1481,8 +1484,8 @@ pub unsafe fn EmitPromise(
     }
 }
 
-// `const w = Promise.withResolvers()` and a chain on w.promise. The call of
-// w.resolve(v) or w.reject(e) goes to `deferred`, after the other shapes.
+/// `const w = Promise.withResolvers()` and a chain on w.promise. The call of
+/// w.resolve(v) or w.reject(e) goes to `deferred`, after the other shapes.
 pub unsafe fn WithResolvers(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1562,9 +1565,9 @@ pub unsafe fn WithResolvers(
     }
 }
 
-// `async function* g(a) {...}` with generated statements and 1-3 yields of
-// generated values. Declares g at `ctx`, and returns its name and its number
-// of parameters.
+/// `async function* g(a) {...}` with generated statements and 1-3 yields of
+/// generated values. Declares g at `ctx`, and returns its name and its number
+/// of parameters.
 pub unsafe fn AsyncGenerator(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1635,8 +1638,8 @@ pub unsafe fn AsyncGenerator(
     name
 }
 
-// The iterable of Array.fromAsync or of for await: a call of a new async
-// generator, or an array of promises, thenables and values.
+/// The iterable of Array.fromAsync or of for await: a call of a new async
+/// generator, or an array of promises, thenables and values.
 pub unsafe fn AsyncSource(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1650,7 +1653,7 @@ pub unsafe fn AsyncSource(
     CodeGen::CallWithArguments(cg, Id(GenContext::tree(ctx), g) as *mut Expression, param_count) as *mut Expression
 }
 
-// `Array.fromAsync(source)`, sometimes with a mapping function.
+/// `Array.fromAsync(source)`, sometimes with a mapping function.
 pub unsafe fn FromAsync(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1688,9 +1691,9 @@ pub unsafe fn FromAsync(
     ) as *mut Expression
 }
 
-// `for await (const x of source) {...}` with a generated body. In an async
-// function, the loop can stay bare. Elsewhere it goes into a new async arrow
-// function that is called at once.
+/// `for await (const x of source) {...}` with a generated body. In an async
+/// function, the loop can stay bare. Elsewhere it goes into a new async arrow
+/// function that is called at once.
 pub unsafe fn ForAwait(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) {
     let r = GenContext::rng(ctx);
     let mut t = GenContext::tree(ctx);
@@ -1770,11 +1773,14 @@ impl ForAwait_Lambda {
             *(*this).source,
             Block(*(*this).t, &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body)).0)
                 as *mut Statement,
-            true,
+            /* is_await= */ true,
         ) as *mut Statement
     }
 }
 
+/// Fuzzilli: PromiseGenerator (CodeGen/CodeGenerators.swift:3243) and
+/// ForAwaitOfLoopGenerator (CodeGen/CodeGenerators.swift:2931). Fuzzilli gets
+/// the combinators, the chains and Array.fromAsync from its typed builtins.
 pub unsafe fn GenPromiseOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let mut deferred = __Cr_vector_Statement_ptr_35b77::new();
@@ -1862,6 +1868,12 @@ pub unsafe fn GenPromiseOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
     true
 }
 
+// --- HostObjectDecl
+// --------------------------------------------------------------
+
+/// One shape by default. An interceptor object and an access-checked object
+/// in the same program make every later execution slower (6 ms to about
+/// 250 ms each). This continues until the d8 process respawns.
 pub static kHostObjectDeclMaxShapes: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kHostObjectDeclMaxShapes() {
@@ -2202,16 +2214,16 @@ pub unsafe fn start_kHostObjectDeclKnownKeyChance() {
     );
 }
 
-// A host object that this invocation made.
+/// A host object that this invocation made.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HostObject {
     pub name: basic_string_view<i8, char_traits_i8>,
-    // True if setAccessPolicy accepts the object.
+    /// True if setAccessPolicy accepts the object.
     pub access_checked: bool,
-    // True if a property operation on the object can throw.
+    /// True if a property operation on the object can throw.
     pub may_throw: bool,
-    // The property name that the interceptor callback checks, or empty.
+    /// The property name that the interceptor callback checks, or empty.
     pub key: basic_string_view<i8, char_traits_i8>,
 }
 
@@ -2227,7 +2239,7 @@ impl HostObject {
     }
 }
 
-// `d8.test.name(args)`.
+/// `d8.test.name(args)`.
 pub unsafe fn D8TestCall(
     t: *mut Tree,
     name: basic_string_view<i8, char_traits_i8>,
@@ -2256,11 +2268,11 @@ pub unsafe fn D8TestCall(
     ) as *mut Expression
 }
 
-// The interceptor callback of a host object: a function of the property name
-// with generated statements. It returns a visible value or a literal.
-// Sets *may_throw if the callback can throw, and *key to the property name
-// that it checks. Fuzzilli: buildInterceptorCallback
-// (Profiles/V8CommonProfile.swift:360).
+/// The interceptor callback of a host object: a function of the property name
+/// with generated statements. It returns a visible value or a literal.
+/// Sets *may_throw if the callback can throw, and *key to the property name
+/// that it checks. Fuzzilli: buildInterceptorCallback
+/// (Profiles/V8CommonProfile.swift:360).
 pub unsafe fn InterceptorCallback(
     ctx: *mut GenContext,
     may_throw: *mut bool,
@@ -2368,9 +2380,9 @@ pub unsafe fn InterceptorCallback(
     )
 }
 
-// An access policy that d8 accepts: true, false, "same-context" or
-// "security-token". Sets *denies for false, which stops all access.
-// Fuzzilli: buildAccessCheck (Profiles/V8CommonProfile.swift:353).
+/// An access policy that d8 accepts: true, false, "same-context" or
+/// "security-token". Sets *denies for false, which stops all access.
+/// Fuzzilli: buildAccessCheck (Profiles/V8CommonProfile.swift:353).
 pub unsafe fn AccessPolicy(ctx: *mut GenContext, denies: *mut bool) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
@@ -2398,7 +2410,7 @@ pub unsafe fn AccessPolicy(ctx: *mut GenContext, denies: *mut bool) -> *mut Expr
     ) as *mut Expression
 }
 
-// A key for a load or an `in` check on `object`.
+/// A key for a load or an `in` check on `object`.
 pub unsafe fn HostObjectKey(c: *mut CodeGen, object: *const HostObject) -> *mut Expression {
     if !(*object).key.empty() && Random::Chance(CodeGen::rng(c), Tunable::call(kHostObjectDeclKnownKeyChance.p())) {
         return Str(CodeGen::tree(c), (*object).key) as *mut Expression;
@@ -2410,8 +2422,8 @@ pub unsafe fn HostObjectKey(c: *mut CodeGen, object: *const HostObject) -> *mut 
     }
 }
 
-// 1-3 property loads, stores, `in` checks, removes or key lists on `object`,
-// sometimes in a loop. An operation that can throw is in a try statement.
+/// 1-3 property loads, stores, `in` checks, removes or key lists on `object`,
+/// sometimes in a loop. An operation that can throw is in a try statement.
 pub unsafe fn HostObjectOps(
     ctx: *mut GenContext,
     object: *const HostObject,
@@ -2703,8 +2715,8 @@ impl HostObjectOps_Lambda {
     }
 }
 
-// `d8.test.createInterceptorObject(function(k) {...})` and operations on it.
-// Fuzzilli: V8InterceptorObjectGenerator (Profiles/V8CommonProfile.swift:367).
+/// `d8.test.createInterceptorObject(function(k) {...})` and operations on it.
+/// Fuzzilli: V8InterceptorObjectGenerator (Profiles/V8CommonProfile.swift:367).
 pub unsafe fn InterceptorObject(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2758,10 +2770,10 @@ pub unsafe fn InterceptorObject(
     vector_HostObject::__Cr_push_back_T_e0fab(made, &raw const object);
 }
 
-// `d8.test.createAccessCheckedObject(policy)`, or
-// `d8.test.createAccessCheckedInterceptorObject(policy, function(k) {...})`,
-// and operations on it. Fuzzilli: V8AccessCheckedObjectGenerator
-// (Profiles/V8CommonProfile.swift:383).
+/// `d8.test.createAccessCheckedObject(policy)`, or
+/// `d8.test.createAccessCheckedInterceptorObject(policy, function(k) {...})`,
+/// and operations on it. Fuzzilli: V8AccessCheckedObjectGenerator
+/// (Profiles/V8CommonProfile.swift:383).
 pub unsafe fn AccessCheckedObject(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2851,10 +2863,10 @@ pub unsafe fn AccessCheckedObject(
     vector_HostObject::__Cr_push_back_T_e0fab(made, &raw const object);
 }
 
-// The method name of the call that initializes `v`
-// (`createAccessCheckedObject` for `let v = d8.test.createAccessCheckedObject(
-// p)`), or empty if `v` has another initializer or if an assignment changes
-// it.
+/// The method name of the call that initializes `v`
+/// (`createAccessCheckedObject` for `let v = d8.test.createAccessCheckedObject(
+/// p)`), or empty if `v` has another initializer or if an assignment changes
+/// it.
 pub unsafe fn InitializerMethod(v: *const Variable) -> basic_string_view<i8, char_traits_i8> {
     let binding = (*v).binding as *const Binding;
     if binding.is_null() || (*binding).assigned || (*binding).declaration.is_null() {
@@ -2879,14 +2891,14 @@ pub unsafe fn InitializerMethod(v: *const Variable) -> basic_string_view<i8, cha
     if !property.is_null() { (*property).name } else { basic_string_view::<i8, char_traits_i8>::new() }
 }
 
-// True if `v` holds an access-checked object of the program: its initializer
-// calls d8.test.createAccessCheckedObject or
-// createAccessCheckedInterceptorObject, and no assignment changes it.
+/// True if `v` holds an access-checked object of the program: its initializer
+/// calls d8.test.createAccessCheckedObject or
+/// createAccessCheckedInterceptorObject, and no assignment changes it.
 pub unsafe fn IsAccessCheckedVariable(v: *const Variable) -> bool {
     InitializerMethod(v).__Cr_starts_with_i8_ptr_const_e23b3(c"createAccessChecked".as_ptr())
 }
 
-// True if `v` holds an interceptor object of the program.
+/// True if `v` holds an interceptor object of the program.
 pub unsafe fn IsInterceptorVariable(v: *const Variable) -> bool {
     op_eq_i8_char_traits_i8_1(
         InitializerMethod(v),
@@ -2898,11 +2910,11 @@ pub unsafe fn IsInterceptorVariable(v: *const Variable) -> bool {
     )
 }
 
-// `d8.test.setAccessPolicy(object, policy)` on an access-checked object of
-// this invocation or of the program, then operations on it. Sometimes the
-// object is any visible variable, and the call is in a try statement.
-// Without an access-checked object, it makes one first. Fuzzilli:
-// V8SetAccessPolicyGenerator (Profiles/V8CommonProfile.swift:407).
+/// `d8.test.setAccessPolicy(object, policy)` on an access-checked object of
+/// this invocation or of the program, then operations on it. Sometimes the
+/// object is any visible variable, and the call is in a try statement.
+/// Without an access-checked object, it makes one first. Fuzzilli:
+/// V8SetAccessPolicyGenerator (Profiles/V8CommonProfile.swift:407).
 pub unsafe fn SetAccessPolicy(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2986,7 +2998,7 @@ pub unsafe fn SetAccessPolicy(
     let mut i: usize = 0;
     while i < vector_HostObject::size(made) {
         if (*vector_HostObject::op_index(made, i)).access_checked {
-            vector_pair_string_view_i32::__Cr_emplace_back_T_T_1088_e37cb(
+            vector_pair_string_view_i32::__Cr_emplace_back_T_T_1091_e37cb(
                 &raw mut candidates,
                 (*vector_HostObject::op_index(made, i)).name,
                 i as i32,
@@ -2999,12 +3011,12 @@ pub unsafe fn SetAccessPolicy(
         vector_Variable::end(&raw mut (*ctx).visible).__i_,
     ) {
         if IsAccessCheckedVariable(v) {
-            vector_pair_string_view_i32::__Cr_emplace_back_T_T_1088_e37cb(&raw mut candidates, (*v).name, -1);
+            vector_pair_string_view_i32::__Cr_emplace_back_T_T_1091_e37cb(&raw mut candidates, (*v).name, -1);
         }
     }
     if vector_pair_string_view_i32::empty(&raw const candidates) {
         AccessCheckedObject(ctx, cg, out, made);
-        vector_pair_string_view_i32::__Cr_emplace_back_T_T_1088_e37cb(
+        vector_pair_string_view_i32::__Cr_emplace_back_T_T_1091_e37cb(
             &raw mut candidates,
             (*vector_HostObject::back(made)).name,
             vector_HostObject::size(made).wrapping_sub(1) as i32,
@@ -3057,6 +3069,11 @@ pub unsafe fn SetAccessPolicy(
     HostObjectOps(ctx, &raw const object, out);
 }
 
+/// Fuzzilli: V8InterceptorObjectGenerator, V8AccessCheckedObjectGenerator and
+/// V8SetAccessPolicyGenerator (Profiles/V8CommonProfile.swift:367-412).
+/// A program gets either interceptor objects or access-checked objects, not
+/// both. With both, every later execution in the same d8 process is slower,
+/// until the process respawns.
 pub unsafe fn GenHostObjectDecl(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3101,6 +3118,7 @@ pub unsafe fn GenHostObjectDecl(
         } {
             0 => {
                 if has_access_checked {
+                    // the weights of all shapes are 0
                     return false;
                 }
                 InterceptorObject(ctx, cg, out, &raw mut made);
@@ -3119,12 +3137,14 @@ pub unsafe fn GenHostObjectDecl(
     true
 }
 
+/// Generators for builtin APIs that need more than one typed call: promise
+/// combinators and async iteration, and the host objects of d8.test.
 pub unsafe fn ApiGenerators(ret: *mut vector_ApiGenerator) {
     vector_ApiGenerator::__Cr_ctor_T_494ed(ret, initializer_list::<ApiGenerator> { __begin_: &[ApiGenerator { name: c"PromiseOps".as_ptr(), description: c"new Promise(executor), Promise.all/allSettled/any/race/withResolvers, then/catch/finally chains, Array.fromAsync, for await".as_ptr(), weight: 2.0, requirements: kRecursive, fn_: Some(GenPromiseOps) }, ApiGenerator { name: c"HostObjectDecl".as_ptr(), description: c"d8.test interceptor and access-checked objects, setAccessPolicy, property operations on them".as_ptr(), weight: 1.0, requirements: kRecursive, fn_: Some(GenHostObjectDecl) }] as *const [ApiGenerator; 2] as *const ApiGenerator, __size_: 2 });
 }
 
-// One generator of api_generators.cc. GeneratorSet::CreateDefault() registers
-// these entries after the generators of generators.cc.
+/// One generator of api_generators.cc. GeneratorSet::CreateDefault() registers
+/// these entries after the generators of generators.cc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiGenerator {

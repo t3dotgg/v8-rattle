@@ -22,6 +22,8 @@ impl HandlerTableBuilder {
         (*this).entries_ = ZoneVector::<HandlerTableBuilder_Entry>::new(zone);
     }
 
+    /// Builds the actual handler table by copying the current values into a heap
+    /// object. Any further mutations to the builder won't be reflected.
     pub unsafe fn ToHandlerTable_Isolate(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<TrustedByteArray> {
         let mut effective_size: u32 = 0;
         for entry in rt::each(
@@ -103,6 +105,8 @@ impl HandlerTableBuilder {
         table_byte_array
     }
 
+    /// Creates a new handler table entry and returns a {hander_id} identifying the
+    /// entry, so that it can be referenced by below setter functions.
     pub unsafe fn NewHandlerEntry(this: *mut Self) -> i32 {
         let handler_id = ZoneVector::<HandlerTableBuilder_Entry>::size(&raw const (*this).entries_) as i32;
         // Avoid unnecessary spaces
@@ -123,6 +127,9 @@ impl HandlerTableBuilder {
         handler_id
     }
 
+    /// Setter functions that modify certain values within the handler table entry
+    /// being referenced by the given {handler_id}. All values will be encoded by
+    /// the resulting {HandlerTable} class when copied into the heap.
     pub unsafe fn SetTryRegionStart(this: *mut Self, handler_id: i32, offset: usize) {
         (*ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, handler_id as usize))
             .offset_start = offset as i32;
@@ -154,7 +161,7 @@ impl HandlerTableBuilder {
     }
 }
 
-// A helper class for constructing exception handler tables for the interpreter.
+/// A helper class for constructing exception handler tables for the interpreter.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandlerTableBuilder {
@@ -164,11 +171,15 @@ pub struct HandlerTableBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandlerTableBuilder_Entry {
+    /// Bytecode offset starting try-region.
     pub offset_start: i32,
+    /// Bytecode offset ending try-region.
     pub offset_end: i32,
+    /// Bytecode offset of handler target.
     pub offset_target: i32,
+    /// Register holding context for handler.
+    /// Optimistic prediction for handler.
     pub context: Register,
-    // Optimistic prediction for handler.
     pub catch_prediction_: HandlerTable_CatchPrediction,
     pub dropped: bool,
 }

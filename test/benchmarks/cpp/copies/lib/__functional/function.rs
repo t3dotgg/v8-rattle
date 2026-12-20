@@ -195,6 +195,7 @@ impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, i32> {
 }
 
 impl __Cr_function_8eaa9<i32, unique_ptr_ThreadRunnerBase> {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn __Cr_new_30b60() -> Self { Self { __f_: __function___policy_func_fn_8bc50::__function_new_1d697() } }
 

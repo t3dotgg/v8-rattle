@@ -83,6 +83,10 @@ use crate::src::utils::boxed_float::Float64;
 use rt::offset_of;
 
 impl InlinedAllocation {
+    // ---
+    // Nodes
+    // ---
+
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
         UseRegister(Self::AllocationBlockInput(this));
         if Self::offset(this) == 0 {
@@ -125,7 +129,7 @@ impl ArgumentsLength {
         Assembler::decl_Register(
             masm as *mut Assembler,
             ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base)),
-        );
+        ); // Remove receiver.
     }
 }
 
@@ -177,6 +181,7 @@ impl LoadTypedArrayLength {
         );
         let shift_size = ElementsKindToShiftSize((*this).elements_kind_);
         if shift_size > 0 {
+            // TODO(leszeks): Merge this shift with the one in LoadBoundedSize.
             Assembler::shrq_Register(masm as *mut Assembler, result_register, Immediate::new(shift_size));
         }
     }
@@ -233,6 +238,7 @@ impl CheckedIntPtrToInt32 {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let input_reg = ToRegister(Self::ValueInput(this));
+        // Copy input(32 bit signed) to scratch. Is input equal(64 bit) to scratch?
         Assembler::movsxlq_Register(masm as *mut Assembler, kScratchRegister, input_reg);
         Assembler::cmpq_Register_Register(masm as *mut Assembler, kScratchRegister, input_reg);
         MaglevAssembler::EmitEagerDeoptIf_CheckedIntPtrToInt32(masm, not_equal, deoptimize_reason::kNotInt32, this);
@@ -255,6 +261,7 @@ impl CheckFloat64SameValue {
             MaglevAssembler::Move_XMMRegister_Float64(masm, double_scratch, Self::value(this));
             MaglevAssembler::CompareFloat64AndJumpIf(masm, double_scratch, target, kNotEqual, fail, fail, Label::kFar);
             if Float64::get_scalar(&Self::value(this)) == 0.0 {
+                // If value is +0.0 or -0.0.
                 let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
                 Assembler::movq_Register_XMMRegister(masm as *mut Assembler, scratch, target);
                 Assembler::testq_Register_Register(masm as *mut Assembler, scratch, scratch);
@@ -453,7 +460,7 @@ impl Int32MultiplyOverflownBits {
         } else {
             UseRegister(Self::RightInput(this));
         }
-        DefineAsFixed(&raw mut (*this).base.base.base.base.base, rdx);
+        DefineAsFixed(&raw mut (*this).base.base.base.base.base, rdx); // imull returns high bits in rdx.
         NodeBase::RequireSpecificTemporary(&raw mut (*this).base.base.base.base.base.base, rax);
     }
 
@@ -489,6 +496,8 @@ impl Int32Divide {
         let mut right = ToRegister(Int32BinaryNode::<Self, 3>::RightInput(this as *mut Int32BinaryNode<Self, 3>));
         let mut do_division = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
+        // TODO(leszeks): peephole optimise division by a constant.
+
         Assembler::movl_Register_Register(masm as *mut Assembler, rax, left);
         Assembler::testl_Register_Register(masm as *mut Assembler, right, right);
         MaglevAssembler::JumpToDeferredIf_Lambda_1a00(
@@ -500,7 +509,7 @@ impl Int32Divide {
             &raw mut right,
         );
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut do_division));
-        Assembler::cdq(masm as *mut Assembler);
+        Assembler::cdq(masm as *mut Assembler); // Sign extend eax into edx.
         Assembler::idivl_Register(masm as *mut Assembler, right);
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
     }
@@ -536,9 +545,15 @@ impl Int32Divide_GenerateCode_Lambda {
         right: Register,
     ) {
         let mut right_is_neg = Label::new();
+        // Truncated value of anything divided by 0 is 0.
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut right_is_neg, Label::kFar);
         Assembler::xorl_Register_Register(masm as *mut Assembler, rax, rax);
         Assembler::jmp_Label_ptr(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
+        // Return -left if right = -1.
+        // This avoids a hardware exception if left = INT32_MIN.
+        // Int32Divide returns a truncated value and according to
+        // ecma262#sec-toint32, the truncated value of INT32_MIN
+        // is INT32_MIN.
         Assembler::bind(masm as *mut Assembler, &raw mut right_is_neg);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, right, Immediate::new(-1));
         Assembler::j_Label_ptr(
@@ -597,6 +612,8 @@ impl Int32AddWithOverflow {
             ));
             Assembler::addl_Register_Register(masm as *mut Assembler, left, right);
         }
+        // None of the mutated input registers should be a register input into the
+        // eager deopt info.
         MaglevAssembler::EmitEagerDeoptIf_Int32AddWithOverflow(masm, overflow, deoptimize_reason::kOverflow, this);
     }
 }
@@ -646,6 +663,8 @@ impl Int32SubtractWithOverflow {
             ));
             Assembler::subl_Register_Register(masm as *mut Assembler, left, right);
         }
+        // None of the mutated input registers should be a register input into the
+        // eager deopt info.
         MaglevAssembler::EmitEagerDeoptIf_Int32SubtractWithOverflow(masm, overflow, deoptimize_reason::kOverflow, this);
     }
 }
@@ -674,7 +693,10 @@ impl Int32MultiplyWithOverflow {
             temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         Assembler::movl_Register_Register(masm as *mut Assembler, saved_left, result);
+        // TODO(leszeks): peephole optimise multiplication by a constant.
         Assembler::imull_Register_Register(masm as *mut Assembler, result, right);
+        // None of the mutated input registers should be a register input into the
+        // eager deopt info.
         MaglevAssembler::EmitEagerDeoptIf_Int32MultiplyWithOverflow(masm, overflow, deoptimize_reason::kOverflow, this);
         // If the result is zero, check if either lhs or rhs is negative.
         let mut end = Label::new();
@@ -682,6 +704,10 @@ impl Int32MultiplyWithOverflow {
         Assembler::j_Label_ptr(masm as *mut Assembler, not_zero, &raw mut end, Label::kFar);
         Assembler::orl_Register_Register(masm as *mut Assembler, saved_left, right);
         MacroAssembler::Cmp(masm as *mut MacroAssembler, saved_left, 0);
+        // If one of them is negative, we must have a -0 result, which is non-int32,
+        // so deopt.
+        // TODO(leszeks): Consider splitting these deopts to have distinct deopt
+        // reasons. Otherwise, the reason has to match the above.
         MaglevAssembler::EmitEagerDeoptIf_Int32MultiplyWithOverflow(masm, negative, deoptimize_reason::kOverflow, this);
         Assembler::bind(masm as *mut Assembler, &raw mut end);
     }
@@ -702,6 +728,26 @@ impl Int32ModulusWithOverflow {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // If AreAliased(lhs, rhs):
+        //   deopt if lhs < 0  // Minus zero.
+        //   0
+        //
+        // Otherwise, use the same algorithm as in MachineLoweringReducer:
+        //   if rhs <= 0 then
+        //     rhs = -rhs
+        //     deopt if rhs == 0
+        //   if lhs < 0 then
+        //     let lhs_abs = -lhs in
+        //     let res = lhs_abs % rhs in
+        //     deopt if res == 0
+        //     -res
+        //   else
+        //     let msk = rhs - 1 in
+        //     if rhs & msk == 0 then
+        //       lhs & msk
+        //     else
+        //       lhs % rhs
+
         let mut lhs = ToRegister(Int32BinaryWithOverflowNode::<Self, 4>::LeftInput(
             this as *mut Int32BinaryWithOverflowNode<Self, 4>,
         ));
@@ -709,7 +755,11 @@ impl Int32ModulusWithOverflow {
             this as *mut Int32BinaryWithOverflowNode<Self, 4>,
         ));
         if lhs.base.op_eq(rhs.base) {
+            // For the modulus algorithm described above, lhs and rhs must not alias
+            // each other.
             Assembler::testl_Register_Register(masm as *mut Assembler, lhs, lhs);
+            // TODO(victorgomes): This ideally should be kMinusZero, but Maglev only
+            // allows one deopt reason per IR.
             MaglevAssembler::EmitEagerDeoptIf_Int32ModulusWithOverflow(
                 masm,
                 negative,
@@ -754,6 +804,7 @@ impl Int32ModulusWithOverflow {
         });
         Assembler::testl_Register_Register(masm as *mut Assembler, rhs, mask);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_zero, &raw mut rhs_not_power_of_2, Label::kNear);
+        // {rhs} is power of 2.
         Assembler::andl_Register_Register(masm as *mut Assembler, mask, lhs);
         Assembler::movl_Register_Register(
             masm as *mut Assembler,
@@ -762,9 +813,12 @@ impl Int32ModulusWithOverflow {
         );
         Assembler::jmp_Label_ptr(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done), Label::kNear);
         Assembler::bind(masm as *mut Assembler, &raw mut rhs_not_power_of_2);
+        // `divl(divisor)` divides rdx:rax by the divisor and stores the
+        // quotient in rax, the remainder in rdx.
         Assembler::movl_Register_Register(masm as *mut Assembler, rax, lhs);
         Assembler::xorl_Register_Register(masm as *mut Assembler, rdx, rdx);
         Assembler::divl_Register(masm as *mut Assembler, rhs);
+        // Result is implicitly written to rdx.
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
     }
 }
@@ -866,12 +920,16 @@ impl Int32ModulusWithOverflow_GenerateCode_Lambda_507 {
         rhs: Register,
         node: *mut Int32ModulusWithOverflow,
     ) {
+        // `divl(divisor)` divides rdx:rax by the divisor and stores the
+        // quotient in rax, the remainder in rdx.
         Assembler::movl_Register_Register(masm as *mut Assembler, rax, lhs);
         Assembler::negl_Register(masm as *mut Assembler, rax);
         Assembler::xorl_Register_Register(masm as *mut Assembler, rdx, rdx);
         Assembler::divl_Register(masm as *mut Assembler, rhs);
         Assembler::negl_Register(masm as *mut Assembler, rdx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_zero, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
+        // TODO(victorgomes): This ideally should be kMinusZero, but Maglev only
+        // allows one deopt reason per IR.
         MaglevAssembler::EmitEagerDeopt_Int32ModulusWithOverflow(
             masm,
             node,
@@ -902,7 +960,15 @@ impl Int32DivideWithOverflow {
             this as *mut Int32BinaryWithOverflowNode<Self, 3>,
         ));
         Assembler::movl_Register_Register(masm as *mut Assembler, rax, left);
+        // TODO(leszeks): peephole optimise division by a constant.
+
+        // Sign extend eax into edx.
         Assembler::cdq(masm as *mut Assembler);
+        // Pre-check for overflow, since idiv throws a division exception on overflow
+        // rather than setting the overflow flag. Logic is identical to
+        // REDUCE(WordBinopDeoptOnOverflow) in machine-lowering-reducer-inl.h
+
+        // Check if {right} is positive (and not zero).
         MacroAssembler::Cmp(masm as *mut MacroAssembler, right, 0);
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         MaglevAssembler::JumpToDeferredIf_Lambda_dce0(
@@ -914,8 +980,12 @@ impl Int32DivideWithOverflow {
             &mut { this },
         );
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
+        // Perform the actual integer division.
         Assembler::idivl_Register(masm as *mut Assembler, right);
+        // Check that the remainder is zero.
         MacroAssembler::Cmp(masm as *mut MacroAssembler, rdx, 0);
+        // None of the mutated input registers should be a register input into the
+        // eager deopt info.
         MaglevAssembler::EmitEagerDeoptIf_Int32DivideWithOverflow(masm, not_zero, deoptimize_reason::kNotInt32, this);
     }
 }
@@ -956,13 +1026,28 @@ impl Int32DivideWithOverflow_GenerateCode_Lambda {
         right: Register,
         node: *mut Int32DivideWithOverflow,
     ) {
+        // {right} is negative or zero.
+
+        // Check if {right} is zero.
+        // We've already done the compare and flags won't be cleared yet.
+        // TODO(leszeks): Using kNotInt32 here, but kDivisionByZero would be
+        // better. Right now all eager deopts in a node have to be the same --
+        // we should allow a node to emit multiple eager deopts with different
+        // reasons.
         MaglevAssembler::EmitEagerDeoptIf_Int32DivideWithOverflow(masm, equal, deoptimize_reason::kNotInt32, node);
+        // Check if {left} is zero, as that would produce minus zero. Left is in
+        // rax already.
         MacroAssembler::Cmp(masm as *mut MacroAssembler, rax, 0);
+        // TODO(leszeks): Better DeoptimizeReason = kMinusZero.
         MaglevAssembler::EmitEagerDeoptIf_Int32DivideWithOverflow(masm, zero, deoptimize_reason::kNotInt32, node);
+        // Check if {left} is kMinInt and {right} is -1, in which case we'd have
+        // to return -kMinInt, which is not representable as Int32.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(kMinInt));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, right, Immediate::new(-1));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
+        // TODO(leszeks): Better DeoptimizeReason = kOverflow, but
+        // eager_deopt_info is already configured as kNotInt32.
         MaglevAssembler::EmitEagerDeopt_Int32DivideWithOverflow(masm, node, deoptimize_reason::kNotInt32);
     }
 }
@@ -1256,6 +1341,7 @@ impl Int32NegateWithOverflow {
         let value = ToRegister(Int32UnaryWithOverflowNode::<Self, 13>::ValueInput(
             this as *mut Int32UnaryWithOverflowNode<Self, 13>,
         ));
+        // Deopt when the result would be -0.
         Assembler::testl_Register_Register(masm as *mut Assembler, value, value);
         MaglevAssembler::EmitEagerDeoptIf_Int32NegateWithOverflow(masm, zero, deoptimize_reason::kOverflow, this);
         Assembler::negl_Register(masm as *mut Assembler, value);
@@ -1368,6 +1454,8 @@ impl Float64Modulus {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // Approach copied from code-generator-x64.cc
+        // Allocate space to use fld to move the value to the FPU stack.
         MacroAssembler::AllocateStackSpace(masm as *mut MacroAssembler, kDoubleSize);
         rt::local!(scratch_stack_space, Operand);
         Operand::ctor_Register_i32(scratch_stack_space, rsp, 0);
@@ -1390,7 +1478,10 @@ impl Float64Modulus {
         // Loop while fprem isn't done.
         let mut mod_loop = Label::new();
         Assembler::bind(masm as *mut Assembler, &raw mut mod_loop);
+        // This instructions traps on all kinds inputs, but we are assuming the
+        // floating point control word is set to ignore them all.
         Assembler::fprem(masm as *mut Assembler);
+        // The following 2 instruction implicitly use rax.
         Assembler::fnstsw_ax(masm as *mut Assembler);
         if CpuFeatures::IsSupported(SAHF) {
             Assembler::sahf(masm as *mut Assembler);
@@ -1401,6 +1492,7 @@ impl Float64Modulus {
             Assembler::popfq(masm as *mut Assembler);
         }
         Assembler::j_Label_ptr(masm as *mut Assembler, parity_even, &raw mut mod_loop, Label::kFar);
+        // Move output to stack and clean up.
         Assembler::fstp(masm as *mut Assembler, 1);
         Assembler::fstp_d(masm as *mut Assembler, *scratch_stack_space);
         SharedMacroAssemblerBase::Movsd_XMMRegister_Operand(
@@ -1468,6 +1560,9 @@ impl Float64Round {
                 in_,
                 kRoundToNearest,
             );
+            // RoundToNearest rounds to even on tie, while JS expects it to round
+            // towards +Infinity. Fix the difference by checking if we rounded down by
+            // exactly 0.5, and if so, round to the other side.
             SharedMacroAssemblerBase::Subsd_XMMRegister_XMMRegister(masm as *mut SharedMacroAssemblerBase, temp, out);
             MaglevAssembler::Move_XMMRegister_f64(masm, kScratchDoubleReg, 0.5);
             let mut done = Label::new();
@@ -1477,6 +1572,7 @@ impl Float64Round {
                 kScratchDoubleReg,
             );
             MaglevAssembler::JumpIf(masm, not_equal, &raw mut done, Label::kNear);
+            // Fix wrong tie-to-even by adding 0.5 twice.
             SharedMacroAssemblerBase::Addsd_XMMRegister_XMMRegister(
                 masm as *mut SharedMacroAssemblerBase,
                 out,
@@ -1564,12 +1660,14 @@ pub unsafe fn local_Float64MinMaxHelper_Lambda_Lambda_MaglevAssembler_ptr_XMMReg
     Assembler::j_Label_ptr(masm as *mut Assembler, parity_even, &raw mut has_nan, Label::kFar);
     Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut left_is_min, Label::kNear);
     Assembler::j_Label_ptr(masm as *mut Assembler, above, &raw mut right_is_min, Label::kNear);
+    // The values are equal. We still need to handle -0 vs 0.
     SharedMacroAssemblerBase::Movmskpd_Register_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         kScratchRegister,
         left_and_out,
     );
-    Assembler::testl_Register_Immediate(masm as *mut Assembler, kScratchRegister, Immediate::new(1));
+    Assembler::testl_Register_Immediate(masm as *mut Assembler, kScratchRegister, Immediate::new(1)); // Sign bit.
+    // If left has sign bit 0, right might still have the sign bit set.
     Assembler::j_Label_ptr(masm as *mut Assembler, zero, &raw mut right_is_min, Label::kNear);
     Assembler::bind(masm as *mut Assembler, &raw mut left_is_min);
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut done, Label::kFar);
@@ -1604,12 +1702,14 @@ pub unsafe fn local_Float64MinMaxHelper_Lambda_Lambda_MaglevAssembler_ptr_XMMReg
     Assembler::j_Label_ptr(masm as *mut Assembler, parity_even, &raw mut has_nan, Label::kFar);
     Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut left_is_min, Label::kNear);
     Assembler::j_Label_ptr(masm as *mut Assembler, above, &raw mut right_is_min, Label::kNear);
+    // The values are equal. We still need to handle -0 vs 0.
     SharedMacroAssemblerBase::Movmskpd_Register_XMMRegister(
         masm as *mut SharedMacroAssemblerBase,
         kScratchRegister,
         left_and_out,
     );
-    Assembler::testl_Register_Immediate(masm as *mut Assembler, kScratchRegister, Immediate::new(1));
+    Assembler::testl_Register_Immediate(masm as *mut Assembler, kScratchRegister, Immediate::new(1)); // Sign bit.
+    // If left has sign bit 0, right might still have the sign bit set.
     Assembler::j_Label_ptr(masm as *mut Assembler, zero, &raw mut right_is_min, Label::kNear);
     Assembler::bind(masm as *mut Assembler, &raw mut left_is_min);
     Float64Max_GenerateCode_Lambda_998::call(&raw const left_is_min_code);
@@ -1638,6 +1738,8 @@ impl Float64Min {
         }
         let mut left_and_out = ToDoubleRegister(Self::LeftInput(this));
         let mut right = ToDoubleRegister(Self::RightInput(this));
+        // Left is min
+        // Right is min
         local_Float64MinMaxHelper_Lambda_Lambda_MaglevAssembler_ptr_XMMRegister_XMMRegister_Lam_dd89b(
             masm,
             left_and_out,
@@ -1686,6 +1788,8 @@ impl Float64Max {
         }
         let mut left_and_out = ToDoubleRegister(Self::LeftInput(this));
         let mut right = ToDoubleRegister(Self::RightInput(this));
+        // Left is min
+        // Right is min
         local_Float64MinMaxHelper_Lambda_Lambda_MaglevAssembler_ptr_XMMRegister_XMMRegister_Lam_d5d5f(
             masm,
             left_and_out,
@@ -1789,6 +1893,9 @@ impl ChangeFloat64ToHoleyFloat64 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // A Float64 value could contain a NaN with the bit pattern that has a special
+        // interpretation in the HoleyFloat64 representation, so we need to canicalize
+        // those before changing representation.
         MacroAssembler::CanonicalizeNaN_XMMRegister(
             masm as *mut MacroAssembler,
             ToDoubleRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base)),
@@ -1804,6 +1911,8 @@ impl Float64ToSilencedFloat64 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // The hole value is a signalling NaN, so just silence it to get the
+        // float64 value.
         MacroAssembler::CanonicalizeNaN_XMMRegister(
             masm as *mut MacroAssembler,
             ToDoubleRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base)),
@@ -1834,6 +1943,7 @@ pub unsafe fn HandleInterruptsAndTiering(
     type_: ReduceInterruptBudgetType,
 ) {
     if FlagValues::verify_write_barriers.to_bool() {
+        // The safepoint/interrupt might trigger GC.
         MaglevAssembler::ResetLastYoungAllocation(masm);
     }
     // Call into the TieringManager. For loops, pass the OSR bytecode offset and
@@ -1884,6 +1994,7 @@ pub unsafe fn HandleInterruptsAndTiering(
                 &MaglevAssembler::native_context(masm),
             )),
         );
+        // Note: must not cause a lazy deopt!
         MaglevAssembler::CallRuntime_i32(masm, Runtime::kBytecodeBudgetInterrupt_Maglev, 1);
         SaveRegisterStateForCall::DefineSafepoint(&raw mut save_register_state);
     }
@@ -1968,9 +2079,9 @@ impl ReduceInterruptBudgetForReturn {
 }
 
 impl Return {
-    // ---
-    // Control nodes
-    // ---
+    /// ---
+    /// Control nodes
+    /// ---
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) { UseFixed(Self::ValueInput(this), kReturnRegister0); }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -1982,11 +2093,15 @@ impl Return {
         // We're not going to continue execution, so we can use an arbitrary register
         // here instead of relying on temporaries from the register allocator.
         let actual_params_size = r8;
+        // Compute the size of the actual parameters + receiver (in bytes).
+        // TODO(leszeks): Consider making this an input into Return to reuse the
+        // incoming argc's register (if it's still valid).
         Assembler::movq_Register_Operand(masm as *mut Assembler, actual_params_size, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kArgCOffset);
             *v_1
         });
+        // Leave the frame.
         MacroAssembler::LeaveFrame(masm as *mut MacroAssembler, StackFrame::MAGLEV);
         // If actual is bigger than formal, then we should use it to free up the stack
         // arguments.
@@ -1997,12 +2112,14 @@ impl Return {
             Immediate::new(formal_params_size),
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, greater, &raw mut drop_dynamic_arg_size, Label::kFar);
+        // Drop receiver + arguments according to static formal arguments size.
         MacroAssembler::Ret_i32(
             masm as *mut MacroAssembler,
             formal_params_size.wrapping_mul(kSystemPointerSize),
             kScratchRegister,
         );
         Assembler::bind(masm as *mut Assembler, &raw mut drop_dynamic_arg_size);
+        // Drop receiver + arguments according to dynamic arguments size.
         MacroAssembler::DropArguments_Register(masm as *mut MacroAssembler, actual_params_size, r9);
         MacroAssembler::Ret(masm as *mut MacroAssembler);
     }

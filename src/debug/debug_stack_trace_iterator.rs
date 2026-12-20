@@ -360,6 +360,8 @@ impl DebugStackTraceIterator {
             return false;
         }
         let frame = DebuggableStackFrameIterator::frame(&raw const (*this).iterator_) as *mut StackFrame;
+        // We do not support restarting WASM frames.
+
         if StackFrame::is_wasm(frame) {
             return false;
         }

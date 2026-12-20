@@ -205,6 +205,7 @@ impl PredictablePlatform {
         location: *const SourceLocation,
     ) {
         let _task = rt::guard(&raw mut task);
+        // Never run delayed tasks.
     }
 
     #[inline]
@@ -264,6 +265,9 @@ impl PredictablePlatform {
     pub unsafe fn GetZeroSegmentSize(this: *mut Self) -> usize { PartitionAddressSpace::GetZeroSegmentSize() }
 }
 
+/// Returns a predictable v8::Platform implementation.
+/// Worker threads are disabled, idle tasks are disallowed, and the time reported
+/// by {MonotonicallyIncreasingTime} is deterministic.
 pub unsafe fn MakePredictablePlatform(mut platform: __Cr_unique_ptr_Platform_41566) -> __Cr_unique_ptr_Platform_41566 {
     let _platform = rt::guard(&raw mut platform);
     __Cr_unique_ptr_Platform_41566::__Cr_new_T_192_5224d::<PredictablePlatform>(
@@ -276,9 +280,9 @@ pub unsafe fn MakePredictablePlatform(mut platform: __Cr_unique_ptr_Platform_415
 pub struct DelayedTasksPlatform {
     pub base: Platform,
     pub platform_: __Cr_unique_ptr_Platform_41566,
-    // The Mutex protects the RNG, which is used by foreground and background
-    // threads, and the {delayed_task_runners_} map might be accessed concurrently
-    // by the shared_ptr destructor.
+    /// The Mutex protects the RNG, which is used by foreground and background
+    /// threads, and the {delayed_task_runners_} map might be accessed concurrently
+    /// by the shared_ptr destructor.
     pub mutex_: Mutex,
     pub rng_: RandomNumberGenerator,
     pub delayed_task_runners_: unordered_map_TaskRunner_ptr_f88f,
@@ -383,6 +387,7 @@ impl DelayedTasksPlatform {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
+        // When the platform shuts down, all task runners must be freed.
         unordered_map_TaskRunner_ptr_f88f::__Cr_dtor_c5739(&raw mut (*this).delayed_task_runners_);
         Mutex::dtor(&raw mut (*this).mutex_);
         __Cr_unique_ptr_Platform_41566::__Cr_dtor_d5f60(&raw mut (*this).platform_);
@@ -923,6 +928,9 @@ impl DelayedTasksPlatform {
     }
 }
 
+/// Returns a v8::Platform implementation which randomly delays tasks (both
+/// foreground and background) for stress-testing different interleavings.
+/// If {random_seed} is 0, a random seed is chosen.
 pub unsafe fn MakeDelayedTasksPlatform(
     mut platform: __Cr_unique_ptr_Platform_41566,
     mut random_seed: isize,
@@ -938,10 +946,10 @@ pub unsafe fn MakeDelayedTasksPlatform(
     )
 }
 
-// We use the task queue of {kProcessGlobalPredictablePlatformWorkerTaskQueue}
-// for worker tasks of the {PredictablePlatform}. At the moment, {nullptr} is a
-// valid value for the isolate. If this ever changes, we either have to allocate
-// a core isolate, or refactor the implementation of worker tasks in the
-// {PredictablePlatform}.
+/// We use the task queue of {kProcessGlobalPredictablePlatformWorkerTaskQueue}
+/// for worker tasks of the {PredictablePlatform}. At the moment, {nullptr} is a
+/// valid value for the isolate. If this ever changes, we either have to allocate
+/// a core isolate, or refactor the implementation of worker tasks in the
+/// {PredictablePlatform}.
 pub static kProcessGlobalPredictablePlatformWorkerTaskQueue: rt::Const<*mut Isolate> =
     rt::Const::new(std::ptr::null_mut::<Isolate>());

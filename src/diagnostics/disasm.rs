@@ -6,9 +6,9 @@
 
 use crate::lib::array::__Cr_array_b7f31;
 
-// Interface and default implementation for converting addresses and
-// register-numbers to text.  The default implementation is machine
-// specific.
+/// Interface and default implementation for converting addresses and
+/// register-numbers to text.  The default implementation is machine
+/// specific.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameConverter_vtable {
@@ -58,15 +58,15 @@ impl NameConverter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Given a root-register-relative offset, returns either a name or nullptr if
-    // none is found.
-    // TODO(jgruber,v8:7989): This is a temporary solution until we can preserve
-    // code comments through snapshotting.
+    /// Given a root-register-relative offset, returns either a name or nullptr if
+    /// none is found.
+    /// TODO(jgruber,v8:7989): This is a temporary solution until we can preserve
+    /// code comments through snapshotting.
     #[inline]
     pub unsafe fn RootRelativeName(this: *const Self, offset: i32) -> *const i8 { std::ptr::null::<i8>() }
 }
 
-// A generic Disassembler interface
+/// A generic Disassembler interface
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Disassembler {
@@ -80,7 +80,7 @@ impl Disassembler {
     pub const kContinueOnUnimplementedOpcode: Disassembler_UnimplementedOpcodeAction = 0;
     pub const kAbortOnUnimplementedOpcode: Disassembler_UnimplementedOpcodeAction = 1;
 
-    // Caller deallocates converter.
+    /// Caller deallocates converter.
     #[inline]
     pub unsafe fn new(
         converter: *const NameConverter,

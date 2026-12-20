@@ -13,7 +13,7 @@
 //
 // From third_party/siphash/halfsiphash.cc
 
-// Simplified half-siphash-2-4 implementation for 4 byte input.
+/// Simplified half-siphash-2-4 implementation for 4 byte input.
 pub unsafe fn halfsiphash(value: u32, seed: usize) -> u32 {
     let mut v0: u32 = 0;
     let mut v1: u32 = 0;
@@ -27,6 +27,7 @@ pub unsafe fn halfsiphash(value: u32, seed: usize) -> u32 {
     v1 ^= k[1];
     v0 ^= k[0];
     v3 ^= value;
+    // 2 c-rounds
     v0 = v0.wrapping_add(v1);
     v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
     v1 ^= v0;
@@ -57,6 +58,7 @@ pub unsafe fn halfsiphash(value: u32, seed: usize) -> u32 {
     v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
     v0 ^= value;
     v3 ^= b;
+    // 2 c-rounds
     v0 = v0.wrapping_add(v1);
     v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
     v1 ^= v0;
@@ -87,6 +89,7 @@ pub unsafe fn halfsiphash(value: u32, seed: usize) -> u32 {
     v2 = (v2 << 16) | v2.wrapping_shr((32i32 - 16) as u32);
     v0 ^= b;
     v2 ^= 0xff;
+    // 4 d-rounds
     v0 = v0.wrapping_add(v1);
     v1 = (v1 << 5) | v1.wrapping_shr((32i32 - 5) as u32);
     v1 ^= v0;

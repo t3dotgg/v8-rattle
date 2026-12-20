@@ -288,6 +288,7 @@ pub unsafe fn __RT_impl_Runtime_DebugBreakOnBytecode(args: Arguments<0>, isolate
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(bytecode::kIllegal as i32).base),
         );
     }
+    // Return the handler from the original bytecode array.
     let interpreted_frame = JavaScriptStackFrameIterator::frame(it) as *mut InterpretedFrame;
     if Isolate::debug_execution_mode(isolate) == DebugInfo::kSideEffects {
         let side_effect_check_failed =
@@ -604,6 +605,7 @@ impl Runtime {
                     && PrototypeIterator::HasAccess(iter)
                     && IsJSGlobalProxy(object.internal_op_deref_const_1a7e3())
                 {
+                    // Skip JSGlobalObject as the [[Prototype]].
                     PrototypeIterator::Advance(iter);
                     prototype = DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>(
                         PrototypeIterator::GetCurrent_PrototypeIterator_ref::<internal_Union_e13b5<JSReceiver, Null>>(
@@ -1280,11 +1282,25 @@ pub unsafe fn SetScopeVariableValue(
     ScopeIterator::SetVariableValue(it, variable_name, new_value)
 }
 
+/// Change variable value in closure or local scope
+/// args[0]: number or JsFunction: break id or function
+/// args[1]: number: scope index
+/// args[2]: string: variable name
+/// args[3]: object: new value
+///
+/// Return true if success and false otherwise
 pub unsafe fn Runtime_SetGeneratorScopeVariableValue(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // Change variable value in closure or local scope
+    // args[0]: number or JsFunction: break id or function
+    // args[1]: number: scope index
+    // args[2]: string: variable name
+    // args[3]: object: new value
+    //
+    // Return true if success and false otherwise
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_SetGeneratorScopeVariableValue(args, isolate).base.ptr()
 }
@@ -1347,7 +1363,11 @@ pub unsafe fn __RT_impl_Runtime_GetBreakLocations(args: Arguments<0>, isolate: *
     )
 }
 
+/// Returns the state of break on exceptions
+/// args[0]: boolean indicating uncaught exceptions
 pub unsafe fn Runtime_IsBreakOnException(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Returns the state of break on exceptions
+    // args[0]: boolean indicating uncaught exceptions
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_IsBreakOnException(args, isolate).base.ptr()
 }
@@ -1361,7 +1381,9 @@ pub unsafe fn __RT_impl_Runtime_IsBreakOnException(args: Arguments<0>, isolate: 
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(result as i32).base)
 }
 
+/// Clear all stepping set by PrepareStep.
 pub unsafe fn Runtime_ClearStepping(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Clear all stepping set by PrepareStep.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ClearStepping(args, isolate).base.ptr()
 }
@@ -1460,7 +1482,11 @@ pub unsafe fn __RT_impl_Runtime_FunctionGetInferredName(args: Arguments<0>, isol
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string().base.base.base)
 }
 
+/// Performs a GC.
+/// Presently, it only does a full GC.
 pub unsafe fn Runtime_CollectGarbage(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Performs a GC.
+    // Presently, it only does a full GC.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_CollectGarbage(args, isolate).base.ptr()
 }
@@ -1624,6 +1650,9 @@ pub unsafe fn ScriptLocationFromLine(
     opt_column: DirectHandle<Object>,
     offset: i32,
 ) -> DirectHandle<Object> {
+    // Line and column are possibly undefined and we need to handle these cases,
+    // additionally subtracting corresponding offsets.
+
     let mut line: i32 = 0;
     if !IsNullOrUndefined(opt_line.internal_op_deref_const_1a7e3()) {
         rt::check!(IsNumber(opt_line.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*opt_line)");
@@ -1648,7 +1677,7 @@ pub unsafe fn ScriptLocationFromLine(
     GetJSPositionInfo(script, line_position.wrapping_add(column), script_offset_flag::kNoOffset, isolate)
 }
 
-// Slow traversal over all scripts on the heap.
+/// Slow traversal over all scripts on the heap.
 pub unsafe fn GetScriptById(isolate: *mut Isolate, needle: i32, result: *mut DirectHandle<Script>) -> bool {
     rt::local!(iterator, Script_Iterator_);
     Script_Iterator_::ctor(iterator, isolate);
@@ -1663,11 +1692,13 @@ pub unsafe fn GetScriptById(isolate: *mut Isolate, needle: i32, result: *mut Dir
     false
 }
 
+/// TODO(5530): Rename once conflicting function has been deleted.
 pub unsafe fn Runtime_ScriptLocationFromLine2(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // TODO(5530): Rename once conflicting function has been deleted.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_ScriptLocationFromLine2(args, isolate).base.ptr()
 }
@@ -1688,7 +1719,11 @@ pub unsafe fn __RT_impl_Runtime_ScriptLocationFromLine2(args: Arguments<0>, isol
     ScriptLocationFromLine(isolate, script, opt_line, opt_column, offset).internal_op_deref_const_1a7e3()
 }
 
+/// On function call, depending on circumstances, prepare for stepping in,
+/// or perform a side effect check.
 pub unsafe fn Runtime_DebugOnFunctionCall(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // On function call, depending on circumstances, prepare for stepping in,
+    // or perform a side effect check.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_DebugOnFunctionCall(args, isolate).base.ptr()
 }
@@ -1706,6 +1741,9 @@ pub unsafe fn __RT_impl_Runtime_DebugOnFunctionCall(args: Arguments<0>, isolate:
         );
         Debug::DeoptimizeFunction(Isolate::debug(isolate), shared);
         if Isolate::debug_execution_mode(isolate) == DebugInfo::kSideEffects {
+            // Side-effect free evaluation always runs with breaks disabled, so
+            // there is no need to prepare stepping, even if stepping or a pause on
+            // the next function call was requested before the evaluation started.
             if !Debug::PerformSideEffectCheck(Isolate::debug(isolate), fun, receiver) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -1721,11 +1759,13 @@ pub unsafe fn __RT_impl_Runtime_DebugOnFunctionCall(args: Arguments<0>, isolate:
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
+/// Set one shot breakpoints for the suspended generator object.
 pub unsafe fn Runtime_DebugPrepareStepInSuspendedGenerator(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // Set one shot breakpoints for the suspended generator object.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_DebugPrepareStepInSuspendedGenerator(args, isolate).base.ptr()
 }
@@ -1842,7 +1882,7 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectCoverage(args: Arguments<0>, isolate
         for j in 0..num_functions {
             let function_data =
                 vector_CoverageFunction::op_index_const(&raw const (*script_data).functions, j as usize);
-            vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1088(
+            vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1091(
                 &raw mut ranges,
                 (*function_data).start,
                 (*function_data).end,
@@ -1851,7 +1891,7 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectCoverage(args: Arguments<0>, isolate
             let mut k: usize = 0;
             while k < vector_CoverageBlock::size(&raw const (*function_data).blocks) {
                 let block_data = vector_CoverageBlock::op_index_const(&raw const (*function_data).blocks, k);
-                vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1088(
+                vector_CoverageBlock::emplace_back_i32_ref_i32_ref_u32_ref_1091(
                     &raw mut ranges,
                     (*block_data).start,
                     (*block_data).end,
@@ -2086,6 +2126,7 @@ pub unsafe fn Runtime_IncBlockCounter(args_length: i32, args_object: *mut usize,
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_IncBlockCounter(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Never called. See the IncBlockCounter builtin instead.
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -2222,6 +2263,9 @@ pub unsafe fn __RT_impl_Runtime_ProfileCreateSnapshotDataBlob(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // Used only by the test/memory/Memory.json benchmark. This creates a snapshot
+    // blob and outputs various statistics around it.
+
     DisableEmbeddedBlobRefcounting();
     // We use this flag to tell the serializer not to finalize/seal RO space -
     // this already happened after deserializing the main Isolate.
@@ -2246,7 +2290,7 @@ pub unsafe fn __RT_impl_Runtime_ProfileCreateSnapshotDataBlob(
 pub static __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kNoEmbeddedSource: rt::Const<*mut i8> =
     rt::Const::new(std::ptr::null_mut::<i8>());
 
-// We use this flag to tell the serializer not to finalize/seal RO space -
-// this already happened after deserializing the main Isolate.
+/// We use this flag to tell the serializer not to finalize/seal RO space -
+/// this already happened after deserializing the main Isolate.
 pub const __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kSerializerFlags: Flags<u32, u32> =
     Flags::<u32, u32> { mask_: Snapshot::kAllowActiveIsolateForTesting, _of: std::marker::PhantomData };

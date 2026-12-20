@@ -11,6 +11,8 @@
 
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 
+// [iterator.cust.move]
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __fn {
@@ -18,6 +20,8 @@ pub struct __fn {
 }
 
 impl __fn {
+    // NOLINTEND(libcpp-robust-against-adl)
+
     #[inline]
     pub unsafe fn __iter_move_call_T_const_73_eb93f<T: Copy>(self, __i: *mut T) -> *mut T { __i }
 

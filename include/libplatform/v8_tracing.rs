@@ -69,7 +69,7 @@ impl TraceObject {
         (*this).num_args_ = 0;
         rt::construct_array(
             &raw mut (*this).arg_convertables_ as *mut unique_ptr_ConvertableToTraceFormat,
-            2usize,
+            rt::len(&raw const (*this).arg_convertables_),
             |e_1| *e_1 = unique_ptr_ConvertableToTraceFormat::new_157(),
         );
         (*this).parameter_copy_storage_ = std::ptr::null_mut::<i8>();
@@ -181,7 +181,9 @@ pub struct TraceBufferChunk {
 
 impl TraceBufferChunk {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { rt::destroy_array(&raw mut (*this).chunk_ as *mut TraceObject, 64usize); }
+    pub unsafe fn dtor(this: *mut Self) {
+        rt::destroy_array(&raw mut (*this).chunk_ as *mut TraceObject, rt::len(&raw const (*this).chunk_));
+    }
 
     #[inline]
     pub unsafe fn IsFull(this: *const Self) -> bool { (*this).next_free_ == Self::kChunkSize }
@@ -241,11 +243,16 @@ impl TraceBuffer {
     pub const kRingBufferChunks: usize = 1024;
 }
 
-// Options determines how the trace buffer stores data.
+/// Options determines how the trace buffer stores data.
 pub type TraceRecordMode = u32;
+/// Record until the trace buffer is full.
 pub const RECORD_UNTIL_FULL: TraceRecordMode = 0;
+/// Record until the user ends the trace. The trace buffer is a fixed size
+/// and we use it as a ring buffer during recording.
 pub const RECORD_CONTINUOUSLY: TraceRecordMode = 1;
+/// Record until the trace buffer is full, but with a huge buffer size.
 pub const RECORD_AS_MUCH_AS_POSSIBLE: TraceRecordMode = 2;
+/// Echo to console. Events are discarded.
 pub const ECHO_TO_CONSOLE: TraceRecordMode = 3;
 
 #[repr(C)]
@@ -286,11 +293,11 @@ impl TraceConfig {
     pub unsafe fn IsArgumentFilterEnabled(this: *const Self) -> bool { (*this).enable_argument_filter_() }
 }
 
-// *
-// V8 Tracing controller default implementation.
-//
-// Will become obsolete in Perfetto build
-// (v8_use_perfetto_json_export = true).
+/// *
+/// V8 Tracing controller default implementation.
+///
+/// Will become obsolete in Perfetto build
+/// (v8_use_perfetto_json_export = true).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracingController {
@@ -367,13 +374,16 @@ pub static TracingController_VTABLE: rt::Const<(rt::VTable<TracingController_vta
         },
     },));
 
-// The pointer returned from GetCategoryGroupEnabled() points to a value with
-// zero or more of the following bits. Used in this class only. The
-// TRACE_EVENT macros should only use the value as a bool. These values must
-// be in sync with macro values in TraceEvent.h in Blink.
+/// The pointer returned from GetCategoryGroupEnabled() points to a value with
+/// zero or more of the following bits. Used in this class only. The
+/// TRACE_EVENT macros should only use the value as a bool. These values must
+/// be in sync with macro values in TraceEvent.h in Blink.
 pub type TracingController_CategoryGroupEnabledFlags = u32;
 impl TracingController {
+    /// Category group enabled for the recording mode.
     pub const ENABLED_FOR_RECORDING: TracingController_CategoryGroupEnabledFlags = 1 << 0;
+    /// Category group enabled by SetEventCallbackEnabled().
     pub const ENABLED_FOR_EVENT_CALLBACK: TracingController_CategoryGroupEnabledFlags = 1 << 2;
+    /// Category group enabled to export events to ETW.
     pub const ENABLED_FOR_ETW_EXPORT: TracingController_CategoryGroupEnabledFlags = 1 << 3;
 }

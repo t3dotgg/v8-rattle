@@ -230,6 +230,8 @@ impl LanguageServerMessage_InitializeRequest_Test_TestBody_Lambda {
             Response::<InitializeResult>::ls_ctor_JsonValue_71776(response, t_1.live());
         }
         let _response = rt::guard(response);
+        // Check that the response id matches up with the request id, and that
+        // the language server signals its support for definitions.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(

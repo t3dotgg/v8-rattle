@@ -4,19 +4,19 @@
 //
 // From include/cppgc/name-provider.h
 
-// *
-// NameProvider allows for providing a human-readable name for garbage-collected
-// objects.
-//
-// There's two cases of names to distinguish:
-// a. Explicitly specified names via using NameProvider. Such names are always
-//   preserved in the system.
-// b. Internal names that Oilpan infers from a C++ type on the class hierarchy
-//   of the object. This is not necessarily the type of the actually
-//   instantiated object.
-//
-// Depending on the build configuration, Oilpan may hide names, i.e., represent
-// them with kHiddenName, of case b. to avoid exposing internal details.
+/// *
+/// NameProvider allows for providing a human-readable name for garbage-collected
+/// objects.
+///
+/// There's two cases of names to distinguish:
+/// a. Explicitly specified names via using NameProvider. Such names are always
+///   preserved in the system.
+/// b. Internal names that Oilpan infers from a C++ type on the class hierarchy
+///   of the object. This is not necessarily the type of the actually
+///   instantiated object.
+///
+/// Depending on the build configuration, Oilpan may hide names, i.e., represent
+/// them with kHiddenName, of case b. to avoid exposing internal details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameProvider_vtable {
@@ -49,20 +49,20 @@ impl NameProvider {
     pub unsafe fn new() -> Self { Self { vptr: &raw const NameProvider_VTABLE.0.0.slots as *const rt::Table } }
 }
 
-// *
-// Name that is used when hiding internals.
+/// *
+/// Name that is used when hiding internals.
 pub static NameProvider_kHiddenName: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"InternalNode"));
 
-// *
-// Name that is used in case compiler support is missing for composing a name
-// from C++ types.
+/// *
+/// Name that is used in case compiler support is missing for composing a name
+/// from C++ types.
 pub static NameProvider_kNoNameDeducible: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"<No name>"));
 
 impl NameProvider {
-    // *
-    // Indicating whether the build supports extracting C++ names as object names.
-    //
-    // @returns true if C++ names should be hidden and represented by kHiddenName.
+    /// *
+    /// Indicating whether the build supports extracting C++ names as object names.
+    ///
+    /// @returns true if C++ names should be hidden and represented by kHiddenName.
     #[inline]
     pub unsafe fn SupportsCppClassNamesAsObjectNames() -> bool { true }
 

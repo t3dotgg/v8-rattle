@@ -11,6 +11,8 @@
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::test_::unittests::objects::swiss_name_dictionary_infra::{FakeH1, FakeH2};
 
+// [optional.relops] Relational operators
+
 #[inline]
 pub unsafe fn op_eq_usize_usize_0_optional_usize_ref(
     __x: *const __Cr_optional_15d95<usize>,
@@ -55,6 +57,8 @@ pub unsafe fn op_eq_FakeH2_FakeH2_0(
     (*__Cr_optional_15d95::<FakeH2>::__Cr_op_deref_const_d5249(__x))
         .op_eq(*__Cr_optional_15d95::<FakeH2>::__Cr_op_deref_const_d5249(__y))
 }
+
+// [optional.comp.with.t] Comparison with T
 
 #[inline]
 pub unsafe fn op_eq_usize_usize_0(__x: *const __Cr_optional_15d95<usize>, __v: *const usize) -> bool {

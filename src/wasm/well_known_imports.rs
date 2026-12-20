@@ -13,11 +13,14 @@ use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_atomic_WellKnownImport_array_0;
 
+/// For debugging/tracing.
 pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
     match wki {
+        // Generic:
         well_known_import::kUninstantiated => return c"uninstantiated".as_ptr(),
         well_known_import::kGeneric => return c"generic".as_ptr(),
         well_known_import::kLinkError => return c"LinkError".as_ptr(),
+        // DataView methods:
         well_known_import::kDataViewGetBigInt64 => return c"DataView.getBigInt64".as_ptr(),
         well_known_import::kDataViewGetBigUint64 => return c"DataView.getBigUint64".as_ptr(),
         well_known_import::kDataViewGetFloat32 => return c"DataView.getFloat32".as_ptr(),
@@ -39,6 +42,7 @@ pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
         well_known_import::kDataViewSetUint16 => return c"DataView.setUint16".as_ptr(),
         well_known_import::kDataViewSetUint32 => return c"DataView.setUint32".as_ptr(),
         well_known_import::kDataViewByteLength => return c"DataView.byteLength".as_ptr(),
+        // Math functions.
         well_known_import::kMathF64Acos => return c"Math.acos".as_ptr(),
         well_known_import::kMathF64Asin => return c"Math.asin".as_ptr(),
         well_known_import::kMathF64Atan => return c"Math.atan".as_ptr(),
@@ -50,6 +54,7 @@ pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
         well_known_import::kMathF64Log => return c"Math.log".as_ptr(),
         well_known_import::kMathF64Pow => return c"Math.pow".as_ptr(),
         well_known_import::kMathF64Sqrt => return c"Math.sqrt".as_ptr(),
+        // String-related functions:
         well_known_import::kDoubleToString => return c"DoubleToString".as_ptr(),
         well_known_import::kIntToString => return c"IntToString".as_ptr(),
         well_known_import::kParseFloat => return c"ParseFloat".as_ptr(),
@@ -60,6 +65,7 @@ pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
         well_known_import::kStringToLowerCaseStringref | well_known_import::kStringToLowerCaseImported => {
             return c"String.toLowerCase".as_ptr();
         }
+        // JS String Builtins:
         well_known_import::kStringCast | well_known_import::kStringCastShared => return c"js-string:cast".as_ptr(),
         well_known_import::kStringCharCodeAt | well_known_import::kStringCharCodeAtShared => {
             return c"js-string:charCodeAt".as_ptr();
@@ -107,7 +113,9 @@ pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
         well_known_import::kStringToWtf16Array | well_known_import::kStringToWtf16ArrayShared => {
             return c"js-string:intoCharCodeArray".as_ptr();
         }
+        // Custom Descriptors
         well_known_import::kConfigureAllPrototypes => return c"js-prototypes:configureAll".as_ptr(),
+        // Fast API Call:
         well_known_import::kFastAPICall => return c"fast API call".as_ptr(),
         _ => {}
     }
@@ -115,6 +123,8 @@ pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
 }
 
 impl WellKnownImportsList {
+    /// Note: you probably want to be holding the associated NativeModule's
+    /// {allocation_lock_} when calling this method.
     pub unsafe fn Update(this: *mut Self, entries: base_Vector_02473<u8>) -> StrongAlias<UpdateResultTag, bool> {
         for i in 0..entries.size() {
             let entry = *entries.op_index(i);
@@ -147,6 +157,10 @@ impl WellKnownImportsList {
                         (*this).statuses_.__Cr_op_index_usize_const_49957(j) as *const __atomic_base_WaitState_0,
                         memory_order_relaxed,
                     )) {
+                        // Since compile-time imports take precedence over provided imports,
+                        // they cannot cause an invalidation of a well-known import and
+                        // we can keep their status; and that is load-bearing so that
+                        // instantiation knows which imports to provide "magically".
                         continue;
                     }
                     __atomic_base_WaitState_0::store(
@@ -161,6 +175,7 @@ impl WellKnownImportsList {
         Self::kOK
     }
 
+    /// Intended for deserialization. Does not check consistency with code.
     pub unsafe fn Initialize_Vector_const_WellKnownImport(this: *mut Self, entries: base_Vector_d161b<u8>) {
         for i in 0..entries.size() {
             __atomic_base_WaitState_0::store(
@@ -174,10 +189,17 @@ impl WellKnownImportsList {
 
 pub type WellKnownImport = u8;
 pub mod well_known_import {
+    /// Generic:
     pub const kUninstantiated: u8 = 0;
     pub const kGeneric: u8 = 1;
     pub const kLinkError: u8 = 2;
+    ///
+    /// Compile-time "builtin" imports:
+    ///
     pub const kFirstCompileTimeImport: u8 = 3;
+    /// JS String Builtins
+    /// https://github.com/WebAssembly/js-string-builtins
+    /// TODO(14179): Rename some of these to reflect the new import names.
     pub const kStringCast: u8 = kFirstCompileTimeImport;
     pub const kStringCastShared: u8 = 4;
     pub const kStringCharCodeAt: u8 = 5;
@@ -212,8 +234,14 @@ pub mod well_known_import {
     pub const kStringToUtf8ArrayShared: u8 = 34;
     pub const kStringToWtf16Array: u8 = 35;
     pub const kStringToWtf16ArrayShared: u8 = 36;
+    /// JS Prototypes setup (Custom Descriptors proposal)
     pub const kConfigureAllPrototypes: u8 = 37;
     pub const kLastCompileTimeImport: u8 = kConfigureAllPrototypes;
+    //
+    // End of compile-time "builtin" imports.
+    //
+
+    /// DataView methods:
     pub const kDataViewGetBigInt64: u8 = 38;
     pub const kDataViewGetBigUint64: u8 = 39;
     pub const kDataViewGetFloat32: u8 = 40;
@@ -235,6 +263,7 @@ pub mod well_known_import {
     pub const kDataViewSetUint16: u8 = 56;
     pub const kDataViewSetUint32: u8 = 57;
     pub const kDataViewByteLength: u8 = 58;
+    /// Math functions.
     pub const kMathF64Acos: u8 = 59;
     pub const kMathF64Asin: u8 = 60;
     pub const kMathF64Atan: u8 = 61;
@@ -245,7 +274,9 @@ pub mod well_known_import {
     pub const kMathF64Exp: u8 = 66;
     pub const kMathF64Log: u8 = 67;
     pub const kMathF64Pow: u8 = 68;
+    /// Used by dart2wasm. f64.sqrt is equivalent.
     pub const kMathF64Sqrt: u8 = 69;
+    /// String-related functions:
     pub const kDoubleToString: u8 = 70;
     pub const kIntToString: u8 = 71;
     pub const kParseFloat: u8 = 72;
@@ -254,6 +285,7 @@ pub mod well_known_import {
     pub const kStringToLocaleLowerCaseStringref: u8 = 75;
     pub const kStringToLowerCaseStringref: u8 = 76;
     pub const kStringToLowerCaseImported: u8 = 77;
+    /// Fast API calls:
     pub const kFastAPICall: u8 = 78;
 }
 
@@ -268,11 +300,11 @@ pub unsafe fn IsCompileTimeImport(wki: WellKnownImport) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WellKnownImportsList {
-    // Operations that need to ensure that they see a consistent view of
-    // {statuses_} for some period of time should use the associated
-    // NativeModule's {allocation_lock_} for that purpose (which they will
-    // likely need anyway, due to WellKnownImport statuses and published
-    // code objects needing to stay in sync).
+    /// Operations that need to ensure that they see a consistent view of
+    /// {statuses_} for some period of time should use the associated
+    /// NativeModule's {allocation_lock_} for that purpose (which they will
+    /// likely need anyway, due to WellKnownImport statuses and published
+    /// code objects needing to stay in sync).
     pub statuses_: unique_ptr_atomic_WellKnownImport_array,
 }
 
@@ -291,7 +323,7 @@ impl WellKnownImportsList {
     #[inline]
     pub unsafe fn new() -> Self { Self { statuses_: unique_ptr_atomic_WellKnownImport_array::__Cr_new_435_2f58f() } }
 
-    // Regular initialization. Allocates size-dependent internal data.
+    /// Regular initialization. Allocates size-dependent internal data.
     #[inline]
     pub unsafe fn Initialize(this: *mut Self, size: i32) {
         unique_ptr_atomic_WellKnownImport_array::__Cr_op_assign_T_2ad63(

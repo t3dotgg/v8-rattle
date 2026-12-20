@@ -173,6 +173,7 @@ pub struct Types {
     pub Integer: Type,
     pub types: vector_Type,
     pub values: vector_Handle_Object,
+    /// "Integer" values used for range limits.
     pub integers: DirectHandleVector<Object>,
     pub zone_: *mut Zone,
     pub js_heap_broker_: JSHeapBroker,
@@ -793,6 +794,7 @@ impl Types {
     pub unsafe fn Fuzz(this: *mut Self, depth: i32) -> Type {
         match RandomNumberGenerator::NextInt_i32((*this).rng_, if depth == 0 { 3 } else { 20 }) {
             0 => {
+                // bitset
                 let n: i32 = 1i32
                     .wrapping_add(1)
                     .wrapping_add(1)
@@ -1981,6 +1983,7 @@ impl Types {
                 result
             }
             1 => {
+                // constant
                 let mut i = RandomNumberGenerator::NextInt_i32(
                     (*this).rng_,
                     vector_Handle_Object::size(&raw const (*this).values) as i32,
@@ -2008,6 +2011,7 @@ impl Types {
                 )
             }
             2 => {
+                // range
                 let mut i = RandomNumberGenerator::NextInt_i32(
                     (*this).rng_,
                     DirectHandleVector::<Object>::size(&raw const (*this).integers) as i32,
@@ -2030,6 +2034,7 @@ impl Types {
                 Type::Range_f64(min, max, (*this).zone_)
             }
             _ => {
+                // union
                 let n = RandomNumberGenerator::NextInt_i32((*this).rng_, 10);
                 let mut type_ = (*this).None_;
                 for _ in 0..n {

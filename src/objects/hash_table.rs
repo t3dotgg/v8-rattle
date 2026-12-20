@@ -37,6 +37,10 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::roots::roots::{EarlyReadOnlyRoots, GetReadOnlyRoots, ReadOnlyRoots, RootsTable};
 
 impl EphemeronHashTable {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn set_key(this: *mut Self, index: i32, value: Tagged_Object) {
         TaggedMember_Object::Relaxed_Store_no_write_barrier_Tagged_Object(
@@ -75,6 +79,7 @@ impl EphemeronHashTable {
 }
 
 impl HashTableBase {
+    /// Returns the number of elements in the hash table.
     #[inline]
     pub unsafe fn NumberOfElements(this: *const Self) -> u32 {
         Cast_Smi_Object_Tagged(
@@ -87,6 +92,7 @@ impl HashTableBase {
         .value() as u32
     }
 
+    /// Returns the number of deleted elements in the hash table.
     #[inline]
     pub unsafe fn NumberOfDeletedElements(this: *const Self) -> u32 {
         Cast_Smi_Object_Tagged(
@@ -99,6 +105,7 @@ impl HashTableBase {
         .value() as u32
     }
 
+    /// Returns the capacity of the hash table.
     #[inline]
     pub unsafe fn Capacity(this: *const Self) -> u32 {
         Cast_Smi_Object_Tagged(
@@ -116,11 +123,15 @@ impl HashTableBase {
         InternalIndex_Range::new(Self::Capacity(this) as usize)
     }
 
+    /// ElementAdded should be called whenever an element is added to a
+    /// hash table.
     #[inline]
     pub unsafe fn ElementAdded(this: *mut Self) {
         Self::SetNumberOfElements(this, Self::NumberOfElements(this).wrapping_add(1) as i32);
     }
 
+    /// ElementRemoved should be called whenever an element is removed from
+    /// a hash table.
     #[inline]
     pub unsafe fn ElementRemoved(this: *mut Self) {
         Self::SetNumberOfElements(this, Self::NumberOfElements(this).wrapping_sub(1) as i32);
@@ -133,7 +144,8 @@ impl HashTableBase {
         Self::SetNumberOfDeletedElements(this, (Self::NumberOfDeletedElements(this) as i32).wrapping_add(n));
     }
 
-    // static
+    /// Computes the required capacity for a table holding the given
+    /// number of elements. May be more than HashTable::kMaxCapacity.
     #[inline]
     pub unsafe fn ComputeCapacity(at_least_space_for: u32) -> u32 {
         // Add 50% slack to make slot collisions sufficiently unlikely.
@@ -144,6 +156,8 @@ impl HashTableBase {
         capacity.max(Self::kMinCapacity)
     }
 
+    /// Set the number of elements in the hash table after a bulk of elements was
+    /// added.
     #[inline]
     pub unsafe fn SetInitialNumberOfElements(this: *mut Self, nof: i32) {
         TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
@@ -153,6 +167,7 @@ impl HashTableBase {
         );
     }
 
+    /// Update the number of elements in the hash table.
     #[inline]
     pub unsafe fn SetNumberOfElements(this: *mut Self, nof: i32) {
         TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
@@ -162,6 +177,7 @@ impl HashTableBase {
         );
     }
 
+    /// Update the number of deleted elements in the hash table.
     #[inline]
     pub unsafe fn SetNumberOfDeletedElements(this: *mut Self, nod: i32) {
         TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
@@ -173,7 +189,6 @@ impl HashTableBase {
 }
 
 impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
-    // static
     #[inline]
     pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle<Map> {
         DirectHandle::<Map>::internal_new_T_674_84c5b::<ReadOnly<Map>>(RootsTable::hash_table_map(roots))
@@ -209,7 +224,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         )
     }
 
-    // Find entry for key otherwise return kNotFound.
+    /// Find entry for key otherwise return kNotFound.
     #[inline]
     pub unsafe fn internal_FindEntry_ReadOnlyRoots_DirectHandle_Name_i32_6d681<
         const N: bool,
@@ -324,14 +339,14 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         )
     }
 
-    // static
+    /// Returns whether k is a real key.  The hole and undefined are not allowed as
+    /// keys and can be used to indicate missing or deleted elements.
     #[inline]
     pub unsafe fn IsKey(roots: ReadOnlyRoots, k: Tagged_Object) -> bool {
         // TODO(leszeks): Dictionaries that don't delete could skip the hole check.
         !IsUndefined(k) && !IsTheHole(k)
     }
 
-    // static
     #[inline]
     pub unsafe fn IsKey_EarlyReadOnlyRoots(roots: EarlyReadOnlyRoots, k: Tagged_Object) -> bool {
         // TODO(leszeks): Dictionaries that don't delete could skip the hole check.
@@ -371,6 +386,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         true
     }
 
+    /// Returns the key at entry.
     #[inline]
     pub unsafe fn KeyAt<const N: i32, const M: i32>(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -422,8 +438,12 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         );
     }
 
+    /// Sets the capacity of the hash table.
     #[inline]
     pub unsafe fn SetCapacity(this: *mut Self, capacity: u32) {
+        // To scale a computed hash code to fit within the hash table, we
+        // use bit-wise AND with a mask, so the capacity must be positive
+        // and non-zero.
         TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             &raw mut (*this).base.base.base,
             HashTableBase::kCapacityIndex as u32,
@@ -431,7 +451,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         );
     }
 
-    // Returns probe entry.
+    /// Returns probe entry.
     #[inline]
     pub unsafe fn internal_FirstProbe_u32_u32_60065<const N: bool, const M: u32>(
         hash: u32,
@@ -440,17 +460,20 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         if !N || size <= 1 << M {
             return InternalIndex::new((hash & size.wrapping_sub(1)) as usize);
         }
+        // If the hash only has N bits and size is large, the hashes will all be
+        // clustered at the beginning of the hash table. This distributes the
+        // items more evenly and makes the lookup chains shorter.
         let coefficient = size.wrapping_shr(M);
         InternalIndex::new((hash.wrapping_mul(coefficient) & size.wrapping_sub(1)) as usize)
     }
 
-    // Returns the index for an entry (of the key)
+    /// Returns the index for an entry (of the key)
     #[inline]
     pub unsafe fn EntryToIndex<const N: i32, const M: i32>(entry: InternalIndex) -> i32 {
         entry.as_int().wrapping_mul(N).wrapping_add(M)
     }
 
-    // Returns the entry for an index (of the key)
+    /// Returns the entry for an index (of the key)
     #[inline]
     pub unsafe fn internal_IndexToEntry_i32_d6ab1<const N: i32, const M: i32>(index: i32) -> InternalIndex {
         InternalIndex::new((index.wrapping_sub(N) / M) as usize)
@@ -461,7 +484,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         InternalIndex::new(index.wrapping_sub(N) as usize)
     }
 
-    // Returns the index for a slot address in the object.
+    /// Returns the index for a slot address in the object.
     #[inline]
     pub unsafe fn SlotToIndex(object: usize, slot: usize) -> i32 {
         (slot.wrapping_sub(object).wrapping_sub(size_of::<HashTableBase>()) / kTaggedSize as usize) as i32
@@ -469,7 +492,6 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 }
 
 impl NameToIndexHashTable {
-    // static
     #[inline]
     pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle<Map> {
         DirectHandle::<Map>::internal_new_T_674_84c5b::<ReadOnly<Map>>(RootsTable::name_to_index_hash_table_map(roots))
@@ -477,7 +499,6 @@ impl NameToIndexHashTable {
 }
 
 impl RegisteredSymbolTable {
-    // static
     #[inline]
     pub unsafe fn GetMap(roots: *mut RootsTable) -> DirectHandle<Map> {
         DirectHandle::<Map>::internal_new_T_674_84c5b::<ReadOnly<Map>>(RootsTable::registered_symbol_table_map(roots))
@@ -485,7 +506,6 @@ impl RegisteredSymbolTable {
 }
 
 impl EphemeronHashTable {
-    // static
     #[inline]
     pub unsafe fn GetMap(roots: *mut RootsTable) -> Handle<Map> {
         Handle::<Map>::new_T_172::<ReadOnly<Map>>(RootsTable::ephemeron_hash_table_map(roots))
@@ -841,6 +861,9 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         {
             return InternalIndex::new((hash & size.wrapping_sub(1)) as usize);
         }
+        // If the hash only has N bits and size is large, the hashes will all be
+        // clustered at the beginning of the hash table. This distributes the
+        // items more evenly and makes the lookup chains shorter.
         let coefficient = size.wrapping_shr(*EphemeronHashTableShape_kHashBits.p());
         InternalIndex::new((hash.wrapping_mul(coefficient) & size.wrapping_sub(1)) as usize)
     }
@@ -1001,6 +1024,7 @@ impl NameToIndexHashTable {
         key: DirectHandle<Name>,
         index: i32,
     ) -> Handle<Self> {
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         table = HashTable::<Self, NameToIndexShape>::EnsureCapacity_Isolate_Handle_Handle_NameToIndexHashTable(
             isolate,
@@ -1044,6 +1068,7 @@ impl NameToIndexHashTable {
         key: DirectHandle<Name>,
         index: i32,
     ) -> Handle<Self> {
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         table = HashTable::<Self, NameToIndexShape>::EnsureCapacity_LocalIsolate_Handle_Handle_NameToIndexHashTable(
             isolate,
@@ -1077,6 +1102,45 @@ impl NameToIndexHashTable {
     }
 }
 
+// Has to be the last include (doesn't have include guards):
+
+// HashTable is a subclass of FixedArray that implements a hash table
+// that uses open addressing and quadratic probing.
+//
+// In order for the quadratic probing to work, elements that have not
+// yet been used and elements that have been deleted are
+// distinguished.  Probing continues when deleted elements are
+// encountered and stops when unused elements are encountered.
+//
+// - Elements with key == undefined have not been used yet.
+// - Elements with key == the_hole have been deleted.
+//
+// The hash table class is parameterized with a Shape.
+// Shape must be a class with the following interface:
+//   class ExampleShape {
+//    public:
+//     // Tells whether key matches other.
+//     static bool IsMatch(Key key, Tagged<Object> other);
+//     // Returns the hash value for key.
+//     static uint32_t Hash(ReadOnlyRoots roots, Key key);
+//     // Returns the hash value for object.
+//     static uint32_t HashForObject(ReadOnlyRoots roots,
+//                                   Tagged<Object> object);
+//     // Convert key to an object.
+//     static inline DirectHandle<Object> AsHandle(Isolate* isolate, Key key);
+//     // The prefix size indicates number of elements in the beginning
+//     // of the backing storage.
+//     static const int kPrefixSize = ..;
+//     // The Element size indicates number of elements per entry.
+//     static const int kEntrySize = ..;
+//     // Indicates whether IsMatch can deal with other being the_hole (a
+//     // deleted entry).
+//     static const bool kMatchNeedsHoleCheck = ..;
+//   };
+// The prefix size indicates an amount of memory in the
+// beginning of the backing storage that can be used for non-element
+// information by subclasses.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseShape<KeyT> {
@@ -1096,11 +1160,11 @@ pub struct HashTableBase {
 }
 
 impl HashTableBase {
-    // Note: these are currently Smi fields but treated as uint32_t.
-    // TODO(saelo): these really should be raw uint32_t fields and not Smis. This
-    // requires deriving from TaggedArrayBase instead of FixedArray (see also the
-    // TODO in HashTable below), then adding custom fields to the ShapeT, and
-    // finally providing a custom BodyDescriptor that skips over these fields.
+    /// Note: these are currently Smi fields but treated as uint32_t.
+    /// TODO(saelo): these really should be raw uint32_t fields and not Smis. This
+    /// requires deriving from TaggedArrayBase instead of FixedArray (see also the
+    /// TODO in HashTable below), then adding custom fields to the ShapeT, and
+    /// finally providing a custom BodyDescriptor that skips over these fields.
     pub const kNumberOfElementsIndex: i32 = 0;
 
     pub const kNumberOfDeletedElementsIndex: i32 = 1;
@@ -1109,7 +1173,7 @@ impl HashTableBase {
 
     pub const kPrefixStartIndex: i32 = 3;
 
-    // Minimum capacity for newly created hash tables.
+    /// Minimum capacity for newly created hash tables.
     pub const kMinCapacity: u32 = 4;
 
     #[inline]
@@ -1160,20 +1224,20 @@ pub const kElementsStartOffset: i32 = 20;
 
 pub static HashTable_0777_kElementsStartOffset_: rt::Const<i32> = rt::Const::new(kElementsStartOffset);
 
-// Maximal capacity of HashTable. Based on maximal length of underlying
-// FixedArray. Staying below kMaxCapacity also ensures that EntryToIndex
-// cannot overflow.
+/// Maximal capacity of HashTable. Based on maximal length of underlying
+/// FixedArray. Staying below kMaxCapacity also ensures that EntryToIndex
+/// cannot overflow.
 pub const internal_kMaxCapacity_4b0f4: u32 = 33554432;
 
 pub const internal_kMaxCapacity_f9eeb: u32 = 67108864;
 
-// Don't shrink a HashTable below this capacity.
+/// Don't shrink a HashTable below this capacity.
 pub const kMinShrinkCapacity: i32 = 16;
 
-// Keep already-old hashtables in old space when growing above this capacity.
+/// Keep already-old hashtables in old space when growing above this capacity.
 pub const kMinCapacityForOldGrowth: i32 = 256;
 
-// HashTableKey is an abstract superclass for virtual key behavior.
+/// HashTableKey is an abstract superclass for virtual key behavior.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashTableKey_vtable {
@@ -1208,8 +1272,8 @@ impl HashTableKey {
         Self { vptr: &raw const HashTableKey_VTABLE.0.0.slots as *const rt::Table, hash_: hash }
     }
 
-    // Returns the hash value for this key.
-    // Required.
+    /// Returns the hash value for this key.
+    /// Required.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
@@ -1240,8 +1304,8 @@ pub struct ObjectHashTableShape {
 }
 
 impl ObjectHashTableShape {
-    // TODO(marja): Investigate whether adding hash spreading here would help
-    // other use cases.
+    /// TODO(marja): Investigate whether adding hash spreading here would help
+    /// other use cases.
     pub const kDoHashSpreading: bool = false;
 
     pub const kHashBits: u32 = 0;
@@ -1254,9 +1318,9 @@ pub struct EphemeronHashTableShape {
 }
 
 impl EphemeronHashTableShape {
-    // To support large WeakMaps, spread the probes more evenly if the hash table
-    // is big and we don't have enough hash bits to cover it all. This needs to be
-    // in sync with code generated by WeakCollectionsBuiltinsAssembler.
+    /// To support large WeakMaps, spread the probes more evenly if the hash table
+    /// is big and we don't have enough hash bits to cover it all. This needs to be
+    /// in sync with code generated by WeakCollectionsBuiltinsAssembler.
     pub const kDoHashSpreading: bool = true;
 }
 
@@ -1268,7 +1332,7 @@ pub struct ObjectHashTableBase<Derived, Shape> {
 }
 
 impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
-    // Returns the index to the value of an entry.
+    /// Returns the index to the value of an entry.
     #[inline]
     pub unsafe fn EntryToValueIndex(entry: InternalIndex) -> i32 {
         HashTable::<Derived, Shape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(entry)
@@ -1276,8 +1340,8 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
     }
 }
 
-// ObjectHashTable maps keys that are arbitrary objects to object values by
-// using the identity hash of the key for hashing purposes.
+/// ObjectHashTable maps keys that are arbitrary objects to object values by
+/// using the identity hash of the key for hashing purposes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectHashTable {
@@ -1290,11 +1354,11 @@ pub struct EphemeronHashTable {
     pub base: ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
 }
 
-// ObjectMultihashTable is a hash table that maps Object keys to N Object
-// values. The Object values are stored inline in the underlying FixedArray.
-//
-// This is not a generic multimap where each key can map to a variable number of
-// values. Each key always maps to exactly N values.
+/// ObjectMultihashTable is a hash table that maps Object keys to N Object
+/// values. The Object values are stored inline in the underlying FixedArray.
+///
+/// This is not a generic multimap where each key can map to a variable number of
+/// values. Each key always maps to exactly N values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectMultiHashTableShape_2 {

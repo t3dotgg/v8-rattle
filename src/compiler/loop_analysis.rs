@@ -32,16 +32,17 @@ use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneDeque, ZoneUnorderedSet_Node_ptr, ZoneVector};
 
-// Temporary information for each node during marking.
+/// Temporary information for each node during marking.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeInfo {
     pub node: *mut Node,
+    /// link in chaining loop members
     pub next: *mut NodeInfo,
     pub backwards_visited: bool,
 }
 
-// Temporary loop info needed during traversal and building the loop tree.
+/// Temporary loop info needed during traversal and building the loop tree.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TempLoopInfo {
@@ -52,22 +53,22 @@ pub struct TempLoopInfo {
     pub loop_: *mut LoopTree_Loop,
 }
 
-// Encapsulation of the loop finding algorithm.
-// -----------------------------------------------------------------------------
-// Conceptually, the contents of a loop are those nodes that are "between" the
-// loop header and the backedges of the loop. Graphs in the soup of nodes can
-// form improper cycles, so standard loop finding algorithms that work on CFGs
-// aren't sufficient. However, in valid TurboFan graphs, all cycles involve
-// either a {Loop} node or a phi. The {Loop} node itself and its accompanying
-// phis are treated together as a set referred to here as the loop header.
-// This loop finding algorithm works by traversing the graph in two directions,
-// first from nodes to their inputs, starting at {end}, then in the reverse
-// direction, from nodes to their uses, starting at loop headers.
-// 1 bit per loop per node per direction are required during the marking phase.
-// To handle nested loops correctly, the algorithm must filter some reachability
-// marks on edges into/out-of the loop header nodes.
-// Note: this algorithm assumes there are no unreachable loop header nodes
-// (including loop phis).
+/// Encapsulation of the loop finding algorithm.
+/// -----------------------------------------------------------------------------
+/// Conceptually, the contents of a loop are those nodes that are "between" the
+/// loop header and the backedges of the loop. Graphs in the soup of nodes can
+/// form improper cycles, so standard loop finding algorithms that work on CFGs
+/// aren't sufficient. However, in valid TurboFan graphs, all cycles involve
+/// either a {Loop} node or a phi. The {Loop} node itself and its accompanying
+/// phis are treated together as a set referred to here as the loop header.
+/// This loop finding algorithm works by traversing the graph in two directions,
+/// first from nodes to their inputs, starting at {end}, then in the reverse
+/// direction, from nodes to their uses, starting at loop headers.
+/// 1 bit per loop per node per direction are required during the marking phase.
+/// To handle nested loops correctly, the algorithm must filter some reachability
+/// marks on edges into/out-of the loop header nodes.
+/// Note: this algorithm assumes there are no unreachable loop header nodes
+/// (including loop phis).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopFinderImpl {
@@ -184,7 +185,7 @@ impl LoopFinderImpl {
         ZoneVector::<i32>::size(&raw const (*(*this).loop_tree_).node_to_loop_num_) as i32
     }
 
-    // Tb = Tb | (Fb - loop_filter)
+    /// Tb = Tb | (Fb - loop_filter)
     #[inline]
     pub unsafe fn PropagateBackwardMarks(this: *mut Self, from: *mut Node, to: *mut Node, loop_filter: i32) -> bool {
         if from == to {
@@ -208,7 +209,7 @@ impl LoopFinderImpl {
         change
     }
 
-    // Tb = Tb | B
+    /// Tb = Tb | B
     #[inline]
     pub unsafe fn SetBackwardMark(this: *mut Self, to: *mut Node, loop_num: i32) -> bool {
         let tp = (*this)
@@ -220,7 +221,7 @@ impl LoopFinderImpl {
         next != prev
     }
 
-    // Tf = Tf | B
+    /// Tf = Tf | B
     #[inline]
     pub unsafe fn SetForwardMark(this: *mut Self, to: *mut Node, loop_num: i32) -> bool {
         let tp = (*this)
@@ -232,7 +233,7 @@ impl LoopFinderImpl {
         next != prev
     }
 
-    // Tf = Tf | (Ff & Tb)
+    /// Tf = Tf | (Ff & Tb)
     #[inline]
     pub unsafe fn PropagateForwardMarks(this: *mut Self, from: *mut Node, to: *mut Node) -> bool {
         if from == to {
@@ -265,7 +266,7 @@ impl LoopFinderImpl {
             != 0
     }
 
-    // Propagate marks backward from loop headers.
+    /// Propagate marks backward from loop headers.
     #[inline]
     pub unsafe fn PropagateBackward(this: *mut Self) {
         Self::ResizeBackwardMarks(this);
@@ -323,7 +324,7 @@ impl LoopFinderImpl {
         }
     }
 
-    // Make a new loop if necessary for the given node.
+    /// Make a new loop if necessary for the given node.
     #[inline]
     pub unsafe fn CreateLoopInfo(this: *mut Self, node: *mut Node) -> i32 {
         let mut loop_num = Self::LoopNum(this, node);
@@ -353,7 +354,7 @@ impl LoopFinderImpl {
 
     #[inline]
     pub unsafe fn SetLoopMark(this: *mut Self, node: *mut Node, loop_num: i32) {
-        Self::info(this, node);
+        Self::info(this, node); // create the NodeInfo
         Self::SetBackwardMark(this, node, loop_num);
         *ZoneVector::<i32>::op_index(&raw mut (*(*this).loop_tree_).node_to_loop_num_, Node::id(node) as usize) =
             loop_num;
@@ -406,6 +407,7 @@ impl LoopFinderImpl {
             (new_width.wrapping_mul(max) as usize).wrapping_mul(size_of::<u32>()),
         );
         if (*this).width_ > 0 {
+            // copy old matrix data.
             for i in 0..max {
                 let np = new_backward.offset(i.wrapping_mul(new_width) as isize);
                 let op = (*this).backward_.offset(i.wrapping_mul((*this).width_) as isize);
@@ -431,7 +433,7 @@ impl LoopFinderImpl {
         );
     }
 
-    // Propagate marks forward from loops.
+    /// Propagate marks forward from loops.
     #[inline]
     pub unsafe fn PropagateForward(this: *mut Self) {
         Self::ResizeForwardMarks(this);
@@ -571,6 +573,7 @@ impl LoopFinderImpl {
             if innermost.is_null() {
                 continue;
             }
+            // Return statements should never be found by forward or backward walk.
             rt::check!(
                 Node::opcode((*ni).node) != IrOpcode::kReturn,
                 V8_Fatal,
@@ -589,7 +592,7 @@ impl LoopFinderImpl {
         }
     }
 
-    // Handle the simpler case of a single loop (no checks for nesting necessary).
+    /// Handle the simpler case of a single loop (no checks for nesting necessary).
     #[inline]
     pub unsafe fn FinishSingleLoop(this: *mut Self) {
         // Place nodes into the loop header and body.
@@ -604,6 +607,7 @@ impl LoopFinderImpl {
             if (*ni).node.is_null() || !Self::IsInLoop(this, (*ni).node, 1) {
                 continue;
             }
+            // Return statements should never be found by forward or backward walk.
             rt::check!(
                 Node::opcode((*ni).node) != IrOpcode::kReturn,
                 V8_Fatal,
@@ -617,8 +621,8 @@ impl LoopFinderImpl {
         Self::SerializeLoop(this, (*li).loop_);
     }
 
-    // Recursively serialize the list of header nodes and body nodes
-    // so that nested loops occupy nested intervals.
+    /// Recursively serialize the list of header nodes and body nodes
+    /// so that nested loops occupy nested intervals.
     #[inline]
     pub unsafe fn SerializeLoop(this: *mut Self, loop_: *mut LoopTree_Loop) {
         let loop_num = LoopTree::LoopNum((*this).loop_tree_, loop_);
@@ -675,7 +679,7 @@ impl LoopFinderImpl {
         (*loop_).exits_end_ = ZoneVector::<*mut Node>::size(&raw const (*(*this).loop_tree_).loop_nodes_) as i32;
     }
 
-    // Connect the LoopTree loops to their parents recursively.
+    /// Connect the LoopTree loops to their parents recursively.
     #[inline]
     pub unsafe fn ConnectLoopTree(this: *mut Self, loop_num: i32) -> *mut LoopTree_Loop {
         let li = ZoneVector::<TempLoopInfo>::op_index(&raw mut (*this).loops_, loop_num.wrapping_sub(1) as usize);
@@ -758,6 +762,7 @@ impl LoopFinderImpl {
 }
 
 impl LoopFinder {
+    /// Build a loop tree for the entire graph.
     pub unsafe fn BuildLoopTree(graph: *mut TFGraph, tick_counter: *mut TickCounter, zone: *mut Zone) -> *mut LoopTree {
         let loop_tree = Zone::New_LoopTree(TFGraph::zone(graph), TFGraph::NodeCount(graph), TFGraph::zone(graph));
         rt::local!(finder, LoopFinderImpl);
@@ -770,7 +775,15 @@ impl LoopFinder {
         loop_tree
     }
 
-    // static
+    /// Find all nodes in the loop headed by {loop_header} if it contains no nested
+    /// loops.
+    /// Assumption: *if* this loop has no nested loops, all exits from the loop are
+    /// marked with LoopExit, LoopExitEffect, LoopExitValue, or End nodes.
+    /// Returns {nullptr} if
+    /// 1) the loop size (in graph nodes) exceeds {max_size},
+    /// 2) {calls_are_large} and a function call is found in the loop, excluding
+    ///    calls to a set of wasm builtins,
+    /// 3) a nested loop is found in the loop.
     pub unsafe fn FindSmallInnermostLoopFromHeader(
         loop_header: *mut Node,
         all_nodes: *mut AllNodes,
@@ -834,6 +847,7 @@ impl LoopFinder {
                     if Node::InputAt(node, 1) != loop_header {
                         return std::ptr::null_mut::<ZoneUnorderedSet_Node_ptr>();
                     }
+                    // LoopExitValue/Effect uses are inside the loop. The rest are not.
                     let range_2 = Node::uses(node);
                     let mut begin_2 = range_2.begin();
                     let end_2 = range_2.end();
@@ -861,6 +875,8 @@ impl LoopFinder {
                         return std::ptr::null_mut::<ZoneUnorderedSet_Node_ptr>();
                     }
                 }
+                // If unrolling, call nodes are considered to have unbounded size,
+                // i.e. >max_size, with the exception of certain wasm builtins.
                 IrOpcode::kTailCall | IrOpcode::kJSWasmCall | IrOpcode::kJSCall => {
                     if purpose == loop_finder_purpose::kLoopUnrolling {
                         return std::ptr::null_mut::<ZoneUnorderedSet_Node_ptr>();
@@ -983,6 +999,9 @@ impl LoopFinder {
                         Node_Uses_const_iterator::op_inc(&raw mut begin_6);
                     }
                 }
+                // Rationale for array.get: loops that contain an array.get also
+                // contain a bounds check, which needs to load the array's length,
+                // which benefits from load elimination after peeling.
                 _ => {
                     if matches!(on_1, IrOpcode::kWasmArrayGet | IrOpcode::kStringPrepareForGetCodeunit) {
                         // Rationale for PrepareForGetCodeunit: this internal operation is
@@ -1111,6 +1130,7 @@ impl LoopFinder {
 }
 
 impl LoopTree {
+    /// Return the header control node for a loop.
     pub unsafe fn HeaderNode(this: *mut Self, loop_: *const LoopTree_Loop) -> *mut Node {
         let first = *Self::HeaderNodes(this, loop_).base_begin_const_9c209();
         if Node::opcode(first) == IrOpcode::kLoop {
@@ -1122,6 +1142,8 @@ impl LoopTree {
 }
 
 impl NodeCopier {
+    /// Returns the mapping of {node} in the {copy_index}'th copy, or {node} itself
+    /// if it is not present in the mapping. The copies are 0-indexed.
     pub unsafe fn map_u32(this: *mut Self, node: *mut Node, copy_index: u32) -> *mut Node {
         if NodeMarker::<usize>::compiler_Get_Node_ptr_33fb6(&raw mut (*this).node_map_, node) == 0 {
             return node;
@@ -1133,6 +1155,7 @@ impl NodeCopier {
         )
     }
 
+    /// Insert a new mapping from {original} to {new_copies} into the copier.
     pub unsafe fn Insert_ZoneVector_Node_ptr_ref(
         this: *mut Self,
         original: *mut Node,
@@ -1152,6 +1175,7 @@ impl NodeCopier {
         );
     }
 
+    /// Helper version of {Insert} for one copy.
     pub unsafe fn Insert(this: *mut Self, original: *mut Node, copy: *mut Node) {
         NodeMarker::<usize>::Set_usize(
             &raw mut (*this).node_map_,
@@ -1163,10 +1187,11 @@ impl NodeCopier {
     }
 }
 
-// TODO(titzer): don't assume entry edges have a particular index.
+/// TODO(titzer): don't assume entry edges have a particular index.
+/// assume loops are entered here.
 pub const kAssumedLoopEntryIndex: i32 = 0;
 
-// Represents a tree of loops in a graph.
+/// Represents a tree of loops in a graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopTree {
@@ -1188,8 +1213,8 @@ impl LoopTree {
     }
 }
 
-// Represents a loop in the tree of loops, including the header nodes,
-// the body, and any nested loops.
+/// Represents a loop in the tree of loops, including the header nodes,
+/// the body, and any nested loops.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopTree_Loop {
@@ -1249,7 +1274,7 @@ impl LoopTree_Loop {
 }
 
 impl LoopTree {
-    // Return the innermost nested loop, if any, that contains {node}.
+    /// Return the innermost nested loop, if any, that contains {node}.
     #[inline]
     pub unsafe fn ContainingLoop(this: *mut Self, node: *mut Node) -> *mut LoopTree_Loop {
         if Node::id(node) as usize >= ZoneVector::<i32>::size(&raw const (*this).node_to_loop_num_) {
@@ -1263,8 +1288,8 @@ impl LoopTree {
         }
     }
 
-    // Check if the {loop} contains the {node}, either directly or by containing
-    // a nested loop that contains {node}.
+    /// Check if the {loop} contains the {node}, either directly or by containing
+    /// a nested loop that contains {node}.
     #[inline]
     pub unsafe fn Contains(this: *mut Self, loop_: *const LoopTree_Loop, node: *mut Node) -> bool {
         let mut c = Self::ContainingLoop(this, node);
@@ -1277,13 +1302,13 @@ impl LoopTree {
         false
     }
 
-    // Return the list of outer loops.
+    /// Return the list of outer loops.
     #[inline]
     pub unsafe fn outer_loops(this: *const Self) -> *const ZoneVector<*mut LoopTree_Loop> {
         &raw const (*this).outer_loops_
     }
 
-    // Return the unique loop number for a given loop. Loop numbers start at {1}.
+    /// Return the unique loop number for a given loop. Loop numbers start at {1}.
     #[inline]
     pub unsafe fn LoopNum(this: *const Self, loop_: *const LoopTree_Loop) -> i32 {
         1i32.wrapping_add(rt::ptr_diff(
@@ -1292,7 +1317,7 @@ impl LoopTree {
         ) as i32)
     }
 
-    // Return a range which can iterate over the header nodes of {loop}.
+    /// Return a range which can iterate over the header nodes of {loop}.
     #[inline]
     pub unsafe fn HeaderNodes(this: *mut Self, loop_: *const LoopTree_Loop) -> iterator_range<*mut *mut Node> {
         iterator_range::<*mut *mut Node>::new_T(
@@ -1301,7 +1326,7 @@ impl LoopTree {
         )
     }
 
-    // Return a range which can iterate over the body nodes of {loop}.
+    /// Return a range which can iterate over the body nodes of {loop}.
     #[inline]
     pub unsafe fn BodyNodes(this: *mut Self, loop_: *const LoopTree_Loop) -> iterator_range<*mut *mut Node> {
         iterator_range::<*mut *mut Node>::new_T(
@@ -1310,7 +1335,7 @@ impl LoopTree {
         )
     }
 
-    // Return a range which can iterate over the body nodes of {loop}.
+    /// Return a range which can iterate over the body nodes of {loop}.
     #[inline]
     pub unsafe fn ExitNodes(this: *mut Self, loop_: *const LoopTree_Loop) -> iterator_range<*mut *mut Node> {
         iterator_range::<*mut *mut Node>::new_T(
@@ -1319,7 +1344,7 @@ impl LoopTree {
         )
     }
 
-    // Return a range which can iterate over the nodes of {loop}.
+    /// Return a range which can iterate over the nodes of {loop}.
     #[inline]
     pub unsafe fn LoopNodes(this: *mut Self, loop_: *const LoopTree_Loop) -> iterator_range<*mut *mut Node> {
         iterator_range::<*mut *mut Node>::new_T(
@@ -1328,7 +1353,7 @@ impl LoopTree {
         )
     }
 
-    // Return the node that represents the control, i.e. the loop node itself.
+    /// Return the node that represents the control, i.e. the loop node itself.
     #[inline]
     pub unsafe fn GetLoopControl(this: *mut Self, loop_: *const LoopTree_Loop) -> *mut Node {
         // TODO(turbofan): make the loop control node always first?
@@ -1381,23 +1406,23 @@ pub mod loop_finder_purpose {
     pub const kLoopUnrolling: i32 = 1;
 }
 
-// Copies a range of nodes any number of times.
+/// Copies a range of nodes any number of times.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeCopier {
-    // Maps a node to its index in the {copies_} vector.
+    /// Maps a node to its index in the {copies_} vector.
     pub node_map_: NodeMarker<usize>,
-    // The vector which contains the mapped nodes.
+    /// The vector which contains the mapped nodes.
     pub copies_: *mut ZoneVector<*mut Node>,
-    // How many copies of the nodes should be generated.
+    /// How many copies of the nodes should be generated.
     pub copy_count_: u32,
 }
 
 impl NodeCopier {
-    // {max}: The maximum number of nodes that this copier will track, including
-    //        the original nodes and all copies.
-    // {p}: A vector that holds the original nodes and all copies.
-    // {copy_count}: How many times the nodes should be copied.
+    /// {max}: The maximum number of nodes that this copier will track, including
+    ///        the original nodes and all copies.
+    /// {p}: A vector that holds the original nodes and all copies.
+    /// {copy_count}: How many times the nodes should be copied.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph: *mut TFGraph, max: u32, p: *mut ZoneVector<*mut Node>, copy_count: u32) {
         NodeMarker::<usize>::ctor(&raw mut (*this).node_map_, graph, max);
@@ -1405,6 +1430,7 @@ impl NodeCopier {
         (*this).copy_count_ = copy_count;
     }
 
+    /// Helper version of {map} for one copy.
     #[inline(always)]
     pub unsafe fn map(this: *mut Self, node: *mut Node) -> *mut Node { Self::map_u32(this, node, 0) }
 

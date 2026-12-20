@@ -315,26 +315,26 @@ use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducer_ec23;
 
-// A drop-in replacement for std::vector that uses a Zone for its allocations,
-// and (contrary to a std::vector subclass with custom allocator) gives us
-// precise control over its implementation and performance characteristics.
-//
-// When working on this code, keep the following rules of thumb in mind:
-// - Everything between {data_} and {end_} (exclusive) is a live instance of T.
-//   When writing to these slots, use the {CopyingOverwrite} or
-//   {MovingOverwrite} helpers.
-// - Everything between {end_} (inclusive) and {capacity_} (exclusive) is
-//   considered uninitialized memory. When writing to these slots, use the
-//   {CopyToNewStorage} or {MoveToNewStorage} helpers. Obviously, also use
-//   these helpers to initialize slots in newly allocated backing stores.
-// - When shrinking, call ~T on all slots between the new and the old position
-//   of {end_} to maintain the above invariant. Also call ~T on all slots in
-//   discarded backing stores.
-// - The interface offered by {ZoneVector} should be a subset of
-//   {std::vector}'s API, so that calling code doesn't need to be aware of
-//   ZoneVector's implementation details and can assume standard C++ behavior.
-//   (It's okay if we don't support everything that std::vector supports; we
-//   can fill such gaps when use cases arise.)
+/// A drop-in replacement for std::vector that uses a Zone for its allocations,
+/// and (contrary to a std::vector subclass with custom allocator) gives us
+/// precise control over its implementation and performance characteristics.
+///
+/// When working on this code, keep the following rules of thumb in mind:
+/// - Everything between {data_} and {end_} (exclusive) is a live instance of T.
+///   When writing to these slots, use the {CopyingOverwrite} or
+///   {MovingOverwrite} helpers.
+/// - Everything between {end_} (inclusive) and {capacity_} (exclusive) is
+///   considered uninitialized memory. When writing to these slots, use the
+///   {CopyToNewStorage} or {MoveToNewStorage} helpers. Obviously, also use
+///   these helpers to initialize slots in newly allocated backing stores.
+/// - When shrinking, call ~T on all slots between the new and the old position
+///   of {end_} to maintain the above invariant. Also call ~T on all slots in
+///   discarded backing stores.
+/// - The interface offered by {ZoneVector} should be a subset of
+///   {std::vector}'s API, so that calling code doesn't need to be aware of
+///   ZoneVector's implementation details and can assume standard C++ behavior.
+///   (It's okay if we don't support everything that std::vector supports; we
+///   can fill such gaps when use cases arise.)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneVector<T> {
@@ -566,7 +566,7 @@ impl rt::Destroy for ZoneVector<TurboshaftSpecialRPONumberer_SpecialRPOStackFram
 }
 
 impl<T: Copy> ZoneVector<T> {
-    // Constructs an empty vector.
+    /// Constructs an empty vector.
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
         Self {
@@ -577,8 +577,8 @@ impl<T: Copy> ZoneVector<T> {
         }
     }
 
-    // Constructs a new vector and fills it with {size} elements, each
-    // constructed via the default constructor.
+    /// Constructs a new vector and fills it with {size} elements, each
+    /// constructed via the default constructor.
     #[inline]
     pub unsafe fn internal_new_usize_Zone_ptr_0b163(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
@@ -597,8 +597,8 @@ impl<T: Copy> ZoneVector<T> {
         this
     }
 
-    // Constructs a new vector and fills it with {size} elements, each
-    // having the value {def}.
+    /// Constructs a new vector and fills it with {size} elements, each
+    /// having the value {def}.
     #[inline]
     pub unsafe fn new_usize_T_Zone_ptr(size: usize, def: T, zone: *mut Zone) -> Self {
         let mut this = Self {
@@ -617,8 +617,8 @@ impl<T: Copy> ZoneVector<T> {
         this
     }
 
-    // Constructs a new vector and fills it with the contents of the given
-    // initializer list.
+    /// Constructs a new vector and fills it with the contents of the given
+    /// initializer list.
     #[inline]
     pub unsafe fn new_T_Zone_ptr(list: initializer_list<T>, zone: *mut Zone) -> Self {
         let mut this = Self {
@@ -639,8 +639,8 @@ impl<T: Copy> ZoneVector<T> {
         this
     }
 
-    // Constructs a new vector and fills it with the contents of the range
-    // [first, last).
+    /// Constructs a new vector and fills it with the contents of the range
+    /// [first, last).
     #[inline]
     pub unsafe fn internal_new_T_T_Zone_ptr_102_9f7c7(mut first: *const T, last: *const T, zone: *mut Zone) -> Self {
         let mut this = Self {
@@ -680,9 +680,11 @@ impl<T: Copy> ZoneVector<T> {
         Self::internal_op_assign_T_d2e55(this, other);
     }
 
-    // Assignment operators.
+    /// Assignment operators.
     #[inline]
     pub unsafe fn internal_op_assign_T_fa537(this: *mut Self, other: *const Self) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
         let src = (*other).data_;
         if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
             let dst = (*this).data_;
@@ -708,6 +710,7 @@ impl<T: Copy> ZoneVector<T> {
 
     #[inline]
     pub unsafe fn internal_op_assign_T_d2e55(this: *mut Self, other: *mut Self) -> *mut Self {
+        // Self-assignment would cause undefined behavior, and is probably a bug.
         // Move-assigning vectors from different zones would have surprising
         // lifetime semantics regardless of how we choose to implement it (keep
         // the old zone? Take the new zone?).
@@ -1826,7 +1829,7 @@ impl<A0: Copy> ZoneVector<A0> {
         let index = rt::ptr_diff(pos, (*this).data_) as usize;
         let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
         if Self::capacity(this) < Self::size(this).wrapping_add(count) {
-            *assignable = 0;
+            *assignable = 0; // Fresh memory is not assignable (must be constructed).
             let old_data = (*this).data_;
             let old_end = (*this).end_;
             let old_size = Self::size(this);
@@ -1870,6 +1873,7 @@ impl<A0: Copy> ZoneVector<A0> {
             let assignable_slots = to_shift.min(count);
             *assignable = assignable_slots;
             if to_shift > 0 {
+                // Add V8_ASSUME to silence gcc null check warning.
                 rt::memmove(
                     pos.add(count) as *mut rt::c_void,
                     pos as *const rt::c_void,
@@ -1903,6 +1907,8 @@ impl ZoneVector<pair_Variable_OpIndex> {
 
     #[inline]
     pub unsafe fn op_assign_ZoneVector_pair_Variable_OpIndex_ref(this: *mut Self, other: *const Self) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
         let mut src = (*other).data_;
         if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
             let mut dst = (*this).data_;
@@ -1946,6 +1952,8 @@ impl ZoneVector<ZoneVector<MapRef>> {
 
     #[inline]
     pub unsafe fn op_assign_ZoneVector_ZoneVector_MapRef_ref(this: *mut Self, other: *const Self) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
         let mut src = (*other).data_;
         if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
             let mut dst = (*this).data_;
@@ -2034,6 +2042,8 @@ impl ZoneVector<PropertyAccessInfo> {
 
     #[inline]
     pub unsafe fn op_assign_ZoneVector_PropertyAccessInfo_ref(this: *mut Self, other: *const Self) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
         let mut src = (*other).data_;
         if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
             let mut dst = (*this).data_;
@@ -3112,7 +3122,7 @@ impl ZoneVector_pair_OpIndex_OpIndex {
         let index = rt::ptr_diff(pos, (*this).data_) as usize;
         let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
         if Self::capacity(this) < Self::size(this).wrapping_add(count) {
-            *assignable = 0;
+            *assignable = 0; // Fresh memory is not assignable (must be constructed).
             let old_data = (*this).data_;
             let old_end = (*this).end_;
             let old_size = Self::size(this);
@@ -3165,6 +3175,8 @@ impl ZoneVector_pair_OpIndex_OpIndex {
                 src = src.sub(1);
                 Self::internal_MoveToNewStorage_T_T_107b9(this, dst, src);
             }
+            // Move (by assignment) elements into previously used area. This is
+            // "DEFG" in "case 2" in the example above.
             while src as *const pair<OpIndex, OpIndex> > pos {
                 dst = dst.sub(1);
                 src = src.sub(1);
@@ -4009,8 +4021,8 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
     }
 }
 
-// A wrapper subclass for std::deque to make it easy to construct one
-// that uses a zone allocator.
+/// A wrapper subclass for std::deque to make it easy to construct one
+/// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneDeque<T> {
@@ -4038,7 +4050,7 @@ impl<T: Copy> ZoneDeque<T> {
         __Cr_deque_ed089::<T>::dtor::<N, M>(this as *mut __Cr_deque_ed089<T>);
     }
 
-    // Constructs an empty deque.
+    /// Constructs an empty deque.
     #[inline]
     pub unsafe fn new_Zone_ptr(zone: *mut Zone) -> Self {
         let mut this = Self { base: rt::room::<__Cr_deque_ed089<T>>() };
@@ -4200,10 +4212,10 @@ impl rt::Destroy for ZoneDeque<MaglevGraphBuilder_HandlerTableEntry> {
     }
 }
 
-// A wrapper subclass for std::list to make it easy to construct one
-// that uses a zone allocator.
-// TODO(all): This should be renamed to ZoneList once we got rid of our own
-// home-grown ZoneList that actually is a ZoneVector.
+/// A wrapper subclass for std::list to make it easy to construct one
+/// that uses a zone allocator.
+/// TODO(all): This should be renamed to ZoneList once we got rid of our own
+/// home-grown ZoneList that actually is a ZoneVector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneLinkedList<T> {
@@ -4224,7 +4236,7 @@ impl<T: Copy> ZoneLinkedList<T> {
         );
     }
 
-    // Constructs an empty list.
+    /// Constructs an empty list.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         __Cr_list_d117f::<T, ZoneAllocator<T>, ZoneAllocator<__list_node<T>>>::ctor(
@@ -4241,8 +4253,8 @@ impl ZoneLinkedList<FilterGroupsCompileVisitor_BFEntry> {
     }
 }
 
-// A wrapper subclass for std::forward_list to make it easy to construct one
-// that uses a zone allocator.
+/// A wrapper subclass for std::forward_list to make it easy to construct one
+/// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneForwardList<T> {
@@ -4272,7 +4284,7 @@ impl<const N: i32> ZoneForwardList<Handle<internal_Module_InState_25c13<SourceTe
         );
     }
 
-    // Constructs an empty list.
+    /// Constructs an empty list.
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
         Self {
@@ -4287,8 +4299,8 @@ impl<const N: i32> ZoneForwardList<Handle<internal_Module_InState_25c13<SourceTe
     }
 }
 
-// A wrapper subclass for std::priority_queue to make it easy to construct one
-// that uses a zone allocator.
+/// A wrapper subclass for std::priority_queue to make it easy to construct one
+/// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevCallSiteCandidates {
@@ -4296,7 +4308,7 @@ pub struct MaglevCallSiteCandidates {
 }
 
 impl MaglevCallSiteCandidates {
-    // Constructs an empty list.
+    /// Constructs an empty list.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         priority_queue_64cc::ctor(
@@ -4307,8 +4319,8 @@ impl MaglevCallSiteCandidates {
     }
 }
 
-// A wrapper subclass for std::queue to make it easy to construct one
-// that uses a zone allocator.
+/// A wrapper subclass for std::queue to make it easy to construct one
+/// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneQueue<T> {
@@ -4328,7 +4340,7 @@ impl<T: Copy> ZoneQueue<T> {
         queue::<T, ZoneDeque<T>>::__Cr_dtor_eef3b::<N, M>(this as *mut queue<T, ZoneDeque<T>>);
     }
 
-    // Constructs an empty queue.
+    /// Constructs an empty queue.
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self
     where
@@ -4348,8 +4360,8 @@ impl rt::Destroy for ZoneQueue<*mut Node> {
     unsafe fn destroy(this: *mut ZoneQueue<*mut Node>) { ZoneQueue::<*mut Node>::dtor::<64, 64>(this) }
 }
 
-// A wrapper subclass for std::stack to make it easy to construct one that uses
-// a zone allocator.
+/// A wrapper subclass for std::stack to make it easy to construct one that uses
+/// a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneStack<T> {
@@ -4362,7 +4374,7 @@ impl<T: Copy> ZoneStack<T> {
         stack::<T, ZoneDeque<T>>::__Cr_dtor_7be97::<N, M>(this as *mut stack<T, ZoneDeque<T>>);
     }
 
-    // Constructs an empty stack.
+    /// Constructs an empty stack.
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self
     where
@@ -4403,8 +4415,8 @@ impl rt::Destroy for ZoneStack<RpoNumber> {
     unsafe fn destroy(this: *mut ZoneStack<RpoNumber>) { ZoneStack::<RpoNumber>::dtor::<128, 128>(this) }
 }
 
-// A wrapper subclass for std::set to make it easy to construct one that uses
-// a zone allocator.
+/// A wrapper subclass for std::set to make it easy to construct one that uses
+/// a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneSet<K, Compare, T> {
@@ -4558,15 +4570,15 @@ impl rt::Destroy for ZoneSet_ValueNode_ptr {
 }
 
 impl<K: Copy, Compare: Copy, T: Copy> ZoneSet<K, Compare, T> {
-    // Constructs an empty set.
+    /// Constructs an empty set.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         set::<K, Compare, ZoneAllocator<K>, __Cr___tree_07227<K, Compare, ZoneAllocator<K>, ZoneAllocator<T>>>::__Cr_ctor_T_T_f3749(this as *mut set<K, Compare, ZoneAllocator<K>, __Cr___tree_07227<K, Compare, ZoneAllocator<K>, ZoneAllocator<T>>>, rt::zeroed::<Compare>(), ZoneAllocator::<K>::new(zone));
     }
 }
 
-// A wrapper subclass for std::multiset to make it easy to construct one that
-// uses a zone allocator.
+/// A wrapper subclass for std::multiset to make it easy to construct one that
+/// uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneMultiset_LiveRange_ptr_0067 {
@@ -4579,7 +4591,7 @@ impl ZoneMultiset_LiveRange_ptr_0067 {
         multiset_LiveRange_ptr_9b38::__Cr_dtor_d38c6(this as *mut multiset_LiveRange_ptr_9b38);
     }
 
-    // Constructs an empty multiset.
+    /// Constructs an empty multiset.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         multiset_LiveRange_ptr_9b38::ctor_UnhandledLiveRangeOrdering_ref(
@@ -4590,8 +4602,8 @@ impl ZoneMultiset_LiveRange_ptr_0067 {
     }
 }
 
-// A wrapper subclass for std::map to make it easy to construct one that uses
-// a zone allocator.
+/// A wrapper subclass for std::map to make it easy to construct one that uses
+/// a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_ZoneMap_b5bd3<K, V, Compare> {
@@ -4620,7 +4632,7 @@ impl<K: Copy, V: Copy, Compare: Copy> internal_ZoneMap_b5bd3<K, V, Compare> {
         );
     }
 
-    // Constructs an empty map.
+    /// Constructs an empty map.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         __Cr_map_70abd::<K, V, Compare, __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>::ctor_T(
@@ -5015,8 +5027,8 @@ pub type ZoneMap_Capture_ptr_8bf2 =
 pub type ZoneMap_Capture_ptr_4bbf =
     internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16, 1>>;
 
-// A wrapper subclass for std::unordered_map to make it easy to construct one
-// that uses a zone allocator.
+/// A wrapper subclass for std::unordered_map to make it easy to construct one
+/// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneUnorderedMap<K, V, Hash, KeyEqual> {
@@ -5042,7 +5054,7 @@ impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneUnorderedMap<K, V, Hash, 
         );
     }
 
-    // Constructs an empty map.
+    /// Constructs an empty map.
     #[inline]
     pub unsafe fn ctor_Zone_ptr(this: *mut Self, zone: *mut Zone, bucket_count: usize) {
         __Cr_unordered_map_7b685::<K, V, Hash, KeyEqual>::ctor_usize(
@@ -5233,8 +5245,8 @@ pub type ZoneUnorderedMap_3e96 = ZoneUnorderedMap<
     __Cr_equal_to_7c429<*mut InlinedAllocation>,
 >;
 
-// A wrapper subclass for std::unordered_set to make it easy to construct one
-// that uses a zone allocator.
+/// A wrapper subclass for std::unordered_set to make it easy to construct one
+/// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneUnorderedSet<K, Hash, KeyEqual> {
@@ -5254,7 +5266,7 @@ impl<K: Copy, Hash: Copy, KeyEqual: Copy> ZoneUnorderedSet<K, Hash, KeyEqual> {
         unordered_set::<K, Hash, KeyEqual, ZoneAllocator<K>, __Cr___hash_table_51e7d<K, Hash, KeyEqual, K>>::__Cr_dtor_6ff7b(this as *mut unordered_set<K, Hash, KeyEqual, ZoneAllocator<K>, __Cr___hash_table_51e7d<K, Hash, KeyEqual, K>>);
     }
 
-    // Constructs an empty set.
+    /// Constructs an empty set.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, bucket_count: usize) {
         unordered_set::<K, Hash, KeyEqual, ZoneAllocator<K>, __Cr___hash_table_51e7d<K, Hash, KeyEqual, K>>::ctor_usize_T_T_T(this as *mut unordered_set<K, Hash, KeyEqual, ZoneAllocator<K>, __Cr___hash_table_51e7d<K, Hash, KeyEqual, K>>, bucket_count, &rt::zeroed::<Hash>(), &rt::zeroed::<KeyEqual>(), &ZoneAllocator::<K>::new(zone));
@@ -5290,8 +5302,8 @@ pub type ZoneUnorderedSet_OpIndex = ZoneUnorderedSet<OpIndex, hash<OpIndex>, __C
 pub type ZoneUnorderedSet_InlinedAllocation_ptr =
     ZoneUnorderedSet<*mut InlinedAllocation, hash<*mut InlinedAllocation>, __Cr_equal_to_7c429<*mut InlinedAllocation>>;
 
-// A wrapper subclass for std::multimap to make it easy to construct one that
-// uses a zone allocator.
+/// A wrapper subclass for std::multimap to make it easy to construct one that
+/// uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneMultimap_eec4 {
@@ -5299,7 +5311,7 @@ pub struct ZoneMultimap_eec4 {
 }
 
 impl ZoneMultimap_eec4 {
-    // Constructs an empty multimap.
+    /// Constructs an empty multimap.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         multimap_c7b2::ctor_AstRawStringComparer_ref(
@@ -5310,8 +5322,8 @@ impl ZoneMultimap_eec4 {
     }
 }
 
-// A wrapper subclass for base::SmallVector to make it easy to construct one
-// that uses a zone allocator.
+/// A wrapper subclass for base::SmallVector to make it easy to construct one
+/// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallZoneVector<T, const kSize: usize, const N: usize> {
@@ -5412,7 +5424,7 @@ impl SmallZoneVector_LiftoffVarState_16 {
 }
 
 impl<T: Copy, const kSize: usize, const N: usize> SmallZoneVector<T, kSize, N> {
-    // Constructs an empty small vector.
+    /// Constructs an empty small vector.
     #[inline]
     pub unsafe fn ctor<const M: usize>(this: *mut Self, zone: *mut Zone) {
         base_SmallVector_cb3a9::<T, kSize, N>::ctor::<M>(
@@ -5444,8 +5456,8 @@ impl SmallZoneVector_OpIndex_16 {
     }
 }
 
-// Used by SmallZoneMap below. Essentially a closure around placement-new of
-// the "full" fallback ZoneMap. Called once SmallMap grows beyond kArraySize.
+/// Used by SmallZoneMap below. Essentially a closure around placement-new of
+/// the "full" fallback ZoneMap. Called once SmallMap grows beyond kArraySize.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneMapInit<ZoneMap> {
@@ -5463,9 +5475,9 @@ impl<T: Copy, U: Copy, V: Copy> ZoneMapInit<internal_ZoneMap_b5bd3<T, U, V>> {
     }
 }
 
-// A wrapper subclass for base::SmallMap to make it easy to construct one that
-// uses a zone-allocated std::map as the fallback once the SmallMap outgrows
-// its inline storage.
+/// A wrapper subclass for base::SmallMap to make it easy to construct one that
+/// uses a zone-allocated std::map as the fallback once the SmallMap outgrows
+/// its inline storage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallZoneMap<K, V, Compare, T> {
@@ -5651,10 +5663,10 @@ impl rt::Destroy for SmallZoneMap_TopLevelLiveRange_ptr_i32_16 {
     }
 }
 
-// A wrapper subclass for absl::flat_hash_map to make it easy to construct one
-// that uses a zone allocator. If you want to use a user-defined type as key
-// (K), you'll need to define a AbslHashValue function for it (see
-// https://abseil.io/docs/cpp/guides/hash).
+/// A wrapper subclass for absl::flat_hash_map to make it easy to construct one
+/// that uses a zone allocator. If you want to use a user-defined type as key
+/// (K), you'll need to define a AbslHashValue function for it (see
+/// https://abseil.io/docs/cpp/guides/hash).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneAbslFlatHashMap<K, V, Hash, KeyEqual> {
@@ -5683,7 +5695,7 @@ impl ZoneAbslFlatHashMap_1a57 {
         flat_hash_map_b442::absl_dtor_0b76c(this as *mut flat_hash_map_b442);
     }
 
-    // Constructs an empty map.
+    /// Constructs an empty map.
     #[inline]
     pub unsafe fn internal_ctor_Zone_ptr_usize_f69ab(this: *mut Self, zone: *mut Zone, bucket_count: usize) {
         flat_hash_map_b442::ctor_ZoneAllocator_pair_const_AstRawString_ptr_i32_ref(
@@ -6457,10 +6469,10 @@ impl ZoneAbslFlatHashMap_DeoptFrame_ptr_9842 {
     }
 }
 
-// A wrapper subclass for absl::flat_hash_set to make it easy to construct one
-// that uses a zone allocator. If you want to use a user-defined type as key
-// (K), you'll need to define a AbslHashValue function for it (see
-// https://abseil.io/docs/cpp/guides/hash).
+/// A wrapper subclass for absl::flat_hash_set to make it easy to construct one
+/// that uses a zone allocator. If you want to use a user-defined type as key
+/// (K), you'll need to define a AbslHashValue function for it (see
+/// https://abseil.io/docs/cpp/guides/hash).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneAbslFlatHashSet<K, Hash, KeyEqual> {
@@ -6485,7 +6497,7 @@ impl ZoneAbslFlatHashSet_V_None__c8df {
         flat_hash_set_V_None__bd4c::absl_dtor_c3aa2(this as *mut flat_hash_set_V_None__bd4c);
     }
 
-    // Constructs an empty map.
+    /// Constructs an empty map.
     #[inline]
     pub unsafe fn internal_ctor_Zone_ptr_usize_39c0c(this: *mut Self, zone: *mut Zone, bucket_count: usize) {
         flat_hash_set_V_None__bd4c::ctor_usize_Hash_V_None__ref_equal_to_V_None__ref_Zon(

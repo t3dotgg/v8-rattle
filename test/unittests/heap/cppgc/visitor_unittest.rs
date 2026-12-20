@@ -2052,6 +2052,7 @@ impl VisitorTest_DispatchTraceGCedMixin_Test {
         } else {
             &raw mut (*gced_mixin_app).base_GCedMixin
         };
+        // Ensure that we indeed test dispatching an inner object.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_void_ptr_void_ptr(
@@ -2249,6 +2250,7 @@ impl VisitorTest_DispatchTraceWeakGCed_Test {
             BasicMember_GCed_53e2::to_GCed_ptr(ref_) as *const rt::c_void,
         );
         Visitor::Trace_GCed_BasicMember_GCed_53e2_ref(&raw mut visitor.base.base.base, ref_);
+        // No marking, so reference should be cleared.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -2384,6 +2386,7 @@ impl VisitorTest_DispatchTraceWeakGCedMixin_Test {
         } else {
             &raw mut (*gced_mixin_app).base_GCedMixin
         };
+        // Ensure that we indeed test dispatching an inner object.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_void_ptr_void_ptr(
@@ -2416,6 +2419,7 @@ impl VisitorTest_DispatchTraceWeakGCedMixin_Test {
         let mut visitor =
             CheckingVisitor::new_void_ptr(gced_mixin as *const rt::c_void, gced_mixin_app as *const rt::c_void);
         Visitor::Trace_GCedMixin(&raw mut visitor.base.base.base, ref_);
+        // No marking, so reference should be cleared.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCedMixin>(
@@ -3619,7 +3623,7 @@ impl GCedWithMultipleMember<CompressedPointer> {
         Self {
             fields: {
                 rt::local!(v_1, [BasicMember_501a; 17]);
-                rt::construct_array(v_1 as *mut BasicMember_501a, 17usize, |e_2| {
+                rt::construct_array(v_1 as *mut BasicMember_501a, rt::len(v_1), |e_2| {
                     *e_2 = BasicMember_501a::internal_new_0c6a5()
                 });
                 *v_1
@@ -3642,9 +3646,11 @@ impl GCedWithMultipleMember<CompressedPointer> {
 impl GCedWithMultipleMember<RawPointer> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).fields as *mut BasicMember_22e9, 17usize, |e_1| {
-            *e_1 = BasicMember_22e9::internal_new_484ef()
-        });
+        rt::construct_array(
+            &raw mut (*this).fields as *mut BasicMember_22e9,
+            rt::len(&raw const (*this).fields),
+            |e_1| *e_1 = BasicMember_22e9::internal_new_484ef(),
+        );
     }
 
     pub const local_kExpectedTraceCount_c8967: usize = kNumElements;
@@ -4134,7 +4140,7 @@ impl GCedWithMultipleComposite {
         Self {
             fields: {
                 rt::local!(v_1, [Composite; 17]);
-                rt::construct_array(v_1 as *mut Composite, 17usize, |e_2| _ = Composite::new());
+                rt::construct_array(v_1 as *mut Composite, rt::len(v_1), |e_2| _ = Composite::new());
                 *v_1
             },
         }
@@ -4174,9 +4180,11 @@ impl GCedWithMultipleCompositeUninitializedVtable {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, initialized_fields: usize) {
-        rt::construct_array(&raw mut (*this).fields as *mut CompositeWithVtable, 17usize, |e_1| {
-            *e_1 = CompositeWithVtable::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).fields as *mut CompositeWithVtable,
+            rt::len(&raw const (*this).fields),
+            |e_1| *e_1 = CompositeWithVtable::new(),
+        );
         // Clear some vtable pointers. Such objects should not be traced.
         rt::memset(
             (&raw mut (*this).fields as *mut CompositeWithVtable).add(initialized_fields) as *mut rt::c_void,

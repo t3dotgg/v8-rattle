@@ -133,6 +133,7 @@ impl CagedHeapDeathTest_AgeTableUncommittedBeforeGenerationalGCEnabled_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
+        // Test cannot run if Generational GC was already enabled.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapBase::generational_gc_supported(
@@ -388,6 +389,7 @@ impl CagedHeapTest_AgeTableCommittedAfterGenerationalGCEnabled_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test cannot run if Generational GC was already enabled.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapBase::generational_gc_supported(

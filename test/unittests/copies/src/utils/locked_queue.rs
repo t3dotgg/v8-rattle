@@ -50,11 +50,11 @@ impl LockedQueue<i32> {
     }
 }
 
-// Simple lock-based unbounded size queue (multi producer; multi consumer) based
-// on "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue
-// Algorithms" by M. Scott and M. Michael.
-// See:
-// https://www.cs.rochester.edu/research/synchronization/pseudocode/queues.html
+/// Simple lock-based unbounded size queue (multi producer; multi consumer) based
+/// on "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue
+/// Algorithms" by M. Scott and M. Michael.
+/// See:
+/// https://www.cs.rochester.edu/research/synchronization/pseudocode/queues.html
 impl rt::Destroy for LockedQueue<i32> {
     #[inline(always)]
     unsafe fn destroy(this: *mut LockedQueue<i32>) { LockedQueue::<i32>::internal_dtor_3571d(this) }

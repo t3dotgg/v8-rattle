@@ -33,7 +33,7 @@ pub unsafe fn __sift_up_97f4(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(__last),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             loop {
                 pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
                     __last,

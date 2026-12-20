@@ -42,6 +42,7 @@ pub unsafe fn VPrintFToString(str_: *mut string, str_offset: usize, format: *con
                 &raw mut args_copy as *mut __va_list_tag,
             );
             if written < 0 {
+                // not enough space.
                 break 'next;
             }
             string::__Cr_resize_usize_e5ae4(str_, str_offset.wrapping_add(written as usize));
@@ -58,7 +59,6 @@ pub unsafe fn PrintFToString(str_: *mut string, str_offset: usize, format: *cons
 }
 
 impl WasmError {
-    // static
     pub unsafe fn FormatError(ret: *mut string, format: *const i8, args: *mut __va_list_tag) {
         string::ctor(ret);
         let _result = rt::guard(ret);
@@ -112,6 +112,7 @@ impl ErrorThrower {
         Self::Format(this, Self::kRuntimeError, format, &raw mut arguments as *mut __va_list_tag);
     }
 
+    /// Create and return exception object.
     pub unsafe fn Reify(this: *mut Self) -> DirectHandle<JSObject> {
         let mut constructor = DirectHandle::<JSFunction>::new();
         match (*this).error_type_ {
@@ -164,6 +165,7 @@ impl ErrorThrower {
         )
     }
 
+    /// Reset any error which was set on this thrower.
     pub unsafe fn Reset(this: *mut Self) {
         (*this).error_type_ = Self::kNone;
         string::clear(&raw mut (*this).error_msg_);
@@ -260,7 +262,7 @@ impl WasmError {
     pub const kNoErrorOffset: u32 = kMaxUInt32;
 }
 
-// Either a result of type T, or a WasmError.
+/// Either a result of type T, or a WasmError.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Result_<T> {
@@ -277,7 +279,7 @@ impl Result_<*mut rt::c_void> {
     #[inline]
     pub unsafe fn wasm_dtor_fcd75(this: *mut Self) { WasmError::dtor(&raw mut (*this).error_); }
 
-    // Construct a Result from anything that can be used to construct a T value.
+    /// Construct a Result from anything that can be used to construct a T value.
     #[inline]
     pub unsafe fn ctor_mutrtcvoid(this: *mut Self, value: *mut *mut rt::c_void) {
         (*this).value_ = std::ptr::null_mut::<rt::c_void>();
@@ -290,9 +292,9 @@ impl Result_<*mut rt::c_void> {
         WasmError::wasm_ctor_WasmError_ref_44398(&raw mut (*this).error_, error);
     }
 
-    // Implicitly convert a Result<T> to Result<U> if T implicitly converts to U.
-    // Only provide that for r-value references (i.e. temporary objects) though,
-    // to be used if passing or returning a result by value.
+    /// Implicitly convert a Result<T> to Result<U> if T implicitly converts to U.
+    /// Only provide that for r-value references (i.e. temporary objects) though,
+    /// to be used if passing or returning a result by value.
     #[inline]
     pub unsafe fn to_Result__shared_ptr_WasmModule_shared_ptr_WasmModule(
         ret: *mut Result__shared_ptr_WasmModule,
@@ -353,10 +355,10 @@ impl Result__shared_ptr_WasmModule {
         WasmError::wasm_ctor_WasmError_ref_44398(&raw mut (*this).error_, error);
     }
 
-    // Accessor for the value. Returns const reference if {this} is l-value or
-    // const, and returns r-value reference if {this} is r-value. This allows to
-    // extract non-copyable values like {std::unique_ptr} by using
-    // {std::move(result).value()}.
+    /// Accessor for the value. Returns const reference if {this} is l-value or
+    /// const, and returns r-value reference if {this} is r-value. This allows to
+    /// extract non-copyable values like {std::unique_ptr} by using
+    /// {std::move(result).value()}.
     #[inline]
     pub unsafe fn value_const(this: *const Self) -> *const shared_ptr<WasmModule, *mut WasmModule> {
         &raw const (*this).value_
@@ -394,7 +396,7 @@ impl<T: Copy> Result_<T> {
     pub unsafe fn value(this: *mut Self) -> *mut T { &raw mut (*this).value_ }
 }
 
-// A helper for generating error messages that bubble up to JS exceptions.
+/// A helper for generating error messages that bubble up to JS exceptions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ErrorThrower {
@@ -445,10 +447,13 @@ impl ErrorThrower {
 pub type ErrorThrower_ErrorType = u32;
 impl ErrorThrower {
     pub const kNone: ErrorThrower_ErrorType = 0;
+    /// General errors.
     pub const kTypeError: ErrorThrower_ErrorType = 1;
     pub const kRangeError: ErrorThrower_ErrorType = 2;
+    /// Wasm errors.
     pub const kCompileError: ErrorThrower_ErrorType = 3;
     pub const kLinkError: ErrorThrower_ErrorType = 4;
     pub const kRuntimeError: ErrorThrower_ErrorType = 5;
+    /// Marker.
     pub const kFirstWasmError: ErrorThrower_ErrorType = ErrorThrower::kCompileError;
 }

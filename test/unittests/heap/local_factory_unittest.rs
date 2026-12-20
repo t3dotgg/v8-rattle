@@ -1902,6 +1902,9 @@ impl LocalFactoryTest_EagerFunction_Test {
                 }
             }
         }
+        // TODO(leszeks): Add compilation support and enable these checks.
+        // EXPECT_TRUE(eager_sfi->is_compiled());
+        // EXPECT_TRUE(eager_sfi->HasBytecodeArray());
     }
 }
 

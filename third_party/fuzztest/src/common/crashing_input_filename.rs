@@ -32,6 +32,11 @@ use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_InputFileComponents;
 use crate::third_party::fuzztest::src::fuzztest::internal::io::Basename;
 
+/// Returns the components of an input file extracted from the file name.
+/// The file name is expected to be in the format
+/// `<bug_id>-<crash_signature>-<input_signature>` or `<input_signature>` for
+/// backwards compatibility, where `<crash_signature>` and `<input_signature>`
+/// don't contain dashes.
 pub unsafe fn ParseCrashingInputFilename(
     ret: *mut StatusOr_InputFileComponents,
     input_file_path: basic_string_view<i8, char_traits_i8>,
@@ -51,7 +56,11 @@ pub unsafe fn ParseCrashingInputFilename(
             rt::temp!(t_1, InputFileComponents);
             let v_2 = t_1.p();
             string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).bug_id, vector_string::op_index(&raw mut parts, 0));
-            string::ctor_0(&raw mut (*v_2).crash_signature, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            string::ctor_0(
+                &raw mut (*v_2).crash_signature,
+                /* crash_signature= */ rt::EMPTY.as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             string::__Cr_ctor_string_ref_366d5(
                 &raw mut (*v_2).input_signature,
                 vector_string::op_index(&raw mut parts, 0),
@@ -95,6 +104,7 @@ pub unsafe fn ParseCrashingInputFilename(
         }
         return;
     }
+    // bug_id=
     {
         rt::temp!(t_7, InputFileComponents);
         let v_8 = t_7.p();
@@ -110,10 +120,12 @@ pub unsafe fn ParseCrashingInputFilename(
         );
         string::__Cr_ctor_string_ref_c350e(
             &raw mut (*v_8).crash_signature,
+            /* crash_signature= */
             vector_string::op_index(&raw mut parts, vector_string::size(&raw const parts).wrapping_sub(2)),
         );
         string::__Cr_ctor_string_ref_c350e(
             &raw mut (*v_8).input_signature,
+            /* input_signature= */
             vector_string::op_index(&raw mut parts, vector_string::size(&raw const parts).wrapping_sub(1)),
         );
         StatusOr_InputFileComponents::ctor_InputFileComponents_0(ret, t_7.live());
@@ -123,12 +135,12 @@ pub unsafe fn ParseCrashingInputFilename(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InputFileComponents {
-    // The identifier that is used to keep track of the crash over time even if
-    // the crash signature or the crashing input changes.
+    /// The identifier that is used to keep track of the crash over time even if
+    /// the crash signature or the crashing input changes.
     pub bug_id: string,
-    // The hash of the crash metadata used to deduplicate crashes.
+    /// The hash of the crash metadata used to deduplicate crashes.
     pub crash_signature: string,
-    // The hash of the input.
+    /// The hash of the input.
     pub input_signature: string,
 }
 

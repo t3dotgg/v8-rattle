@@ -43,6 +43,8 @@ impl LocalDeclEncoder {
         rt::ptr_diff(pos, buffer) as usize
     }
 
+    /// Add locals declarations to this helper. Return the index of the newly added
+    /// local(s), with an optional adjustment for the parameters.
     pub unsafe fn AddLocals(this: *mut Self, mut count: u32, type_: ValueType) -> u32 {
         let result = (*this).total_.wrapping_add(if !(*this).sig_.is_null() {
             Signature::<ValueType>::parameter_count((*this).sig_)
@@ -63,14 +65,16 @@ impl LocalDeclEncoder {
         result
     }
 
-    // Size = (size of locals count) +
-    // (for each local pair <reps, type>, (size of reps) + (size of type))
+    /// Size = (size of locals count) +
+    /// (for each local pair <reps, type>, (size of reps) + (size of type))
     pub unsafe fn Size(this: *const Self) -> usize {
         let mut size = LEBHelper::sizeof_u32v(ZoneVector_pair_u32_ValueType::size(&raw const (*this).local_decls_));
         for p in rt::values(
             ZoneVector_pair_u32_ValueType::begin_const(&raw const (*this).local_decls_),
             ZoneVector_pair_u32_ValueType::end_const(&raw const (*this).local_decls_),
         ) {
+            // number of locals
+            // Opcode
             size = size.wrapping_add(
                 LEBHelper::sizeof_u32v(p.first as usize)
                     .wrapping_add(1)
@@ -87,7 +91,7 @@ impl LocalDeclEncoder {
     }
 }
 
-// A helper for encoding local declarations prepended to the body of a function.
+/// A helper for encoding local declarations prepended to the body of a function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalDeclEncoder {

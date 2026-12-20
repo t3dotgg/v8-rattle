@@ -364,11 +364,13 @@ pub mod node_type {
     pub const kAnyHeapObject: u32 = kUnknown - kSmi;
 }
 
-// Some leaf node types only exist to complement other leaf node types in a
-// combined type. We never expect to see these as standalone types.
+/// Some leaf node types only exist to complement other leaf node types in a
+/// combined type. We never expect to see these as standalone types.
 #[inline]
 pub unsafe fn NodeTypeIsNeverStandalone(type_: NodeType) -> bool {
     match type_ {
+        // "Other" string types should be considered internal and never appear as
+        // standalone leaf types.
         node_type::kOtherCallable | node_type::kOtherString => true,
         _ => false,
     }
@@ -380,6 +382,8 @@ pub unsafe fn EmptyNodeType() -> NodeType { 0 }
 pub type NodeTypeIsVariant = i32;
 pub mod node_type_is_variant {
     pub const kDefault: i32 = 0;
+    /// Allows the lhs of `NodeTypeIs` to be kNone, in which case the result is
+    /// always true. Usually this is unexpected and caused by dead code.
     pub const kAllowNone: i32 = 1;
 }
 
@@ -389,16 +393,16 @@ pub unsafe fn IntersectType(left: NodeType, right: NodeType) -> NodeType { left 
 #[inline]
 pub unsafe fn UnionType(left: NodeType, right: NodeType) -> NodeType { left | right }
 
-// TODO(jgruber): Switch the default value back to kDefault once
-// BranchResult/BuildBranchIfFoo can signal an Abort.
+/// TODO(jgruber): Switch the default value back to kDefault once
+/// BranchResult/BuildBranchIfFoo can signal an Abort.
 #[inline]
 pub unsafe fn NodeTypeIs(type_: NodeType, to_check: NodeType, variant: NodeTypeIsVariant) -> bool {
     let right = to_check;
     (type_ & !right) == 0
 }
 
-// TODO(dmercadier): similarly to NodeTypeIs, try to disallow kNone here because
-// it can lead to confusing results.
+/// TODO(dmercadier): similarly to NodeTypeIs, try to disallow kNone here because
+/// it can lead to confusing results.
 #[inline]
 pub unsafe fn NodeTypeCanBe(type_: NodeType, to_check: NodeType) -> bool {
     let right = to_check;

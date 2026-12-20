@@ -1114,6 +1114,7 @@ pub unsafe fn GetInstancePrototype(
         return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
     let mut instance_prototype = Handle::<Object>::new();
+    // TODO(cbruni): decide what to do here.
     if !JSReceiver::GetProperty_DirectHandle_Name(
         isolate,
         DirectHandle::<JSReceiver>::new_T_669::<JSFunction>(parent_instance),
@@ -1333,7 +1334,8 @@ pub unsafe fn AddPropertyToPropertyList(
 }
 
 impl ApiNatives {
-    // static
+    /// A convenient internal wrapper around FunctionTemplate::New() for creating
+    /// getter/setter callback function templates.
     pub unsafe fn CreateAccessorFunctionTemplateInfo(
         i_isolate: *mut Isolate,
         callback: Option<unsafe fn(*const FunctionCallbackInfo<Value>)>,
@@ -1590,6 +1592,7 @@ impl ApiNatives {
         let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(
             FunctionTemplateInfo::GetOrCreateSharedFunctionInfo(isolate, obj, maybe_name),
         );
+        // To simplify things, API functions always have shared name.
         let result: Handle<JSFunction> = {
             rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
@@ -1603,6 +1606,8 @@ impl ApiNatives {
         if FunctionTemplateInfo::remove_prototype(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return result;
         }
+        // Down from here is only valid for API functions that can be used as a
+        // constructor (don't set the "remove prototype" flag).
         if FunctionTemplateInfo::read_only_prototype(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             HeapObject::set_map(
                 result.internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
@@ -1660,6 +1665,7 @@ impl ApiNatives {
                 GetInstanceTemplate.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             );
         }
+        // JSFunction requires information about the prototype slot.
         let instance_size = JSObject::GetHeaderSize_InstanceType(type_)
             .wrapping_add(kEmbedderDataSlotSize.wrapping_mul(embedder_field_count));
         let map = internal_Cast_T_SourceLocation_520_cef79::<ExtendedMap, JSInterceptorMap>(
@@ -1773,6 +1779,11 @@ impl ApiNatives {
         );
         // Mark as undetectable if needed.
         if FunctionTemplateInfo::undetectable(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            // We only allow callable undetectable receivers here, since this whole
+            // undetectable business is only to support document.all, which is both
+            // undetectable and callable. If we ever see the need to have an object
+            // that is undetectable but not callable, we need to update the types.h
+            // to allow encoding this.
             rt::check!(
                 !IsUndefined_Tagged_HeapObject(
                     FunctionTemplateInfo::GetInstanceCallHandler(

@@ -34,18 +34,24 @@ use crate::src::zone::zone_containers::ZoneVector;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CaseInfo {
+    /// The case value.
     pub value: i32,
+    /// The order for lowering to comparisons (less means earlier).
     pub order: i32,
+    /// The basic blocks corresponding to the case value.
     pub branch: *mut Block,
 }
 
-// Helper struct containing data about a table or lookup switch.
+/// Helper struct containing data about a table or lookup switch.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwitchInfo {
     pub cases_: *const ZoneVector<CaseInfo>,
+    /// minimum value of {cases_}
     pub min_value_: i32,
+    /// maximum value of {cases_}
     pub max_value_: i32,
+    /// |max_value - min_value| + 1
     pub value_range_: usize,
     pub default_branch_: *mut Block,
 }
@@ -122,8 +128,8 @@ impl SwitchInfo {
     pub unsafe fn default_branch(this: *const Self) -> *mut Block { (*this).default_branch_ }
 }
 
-// A helper class for the instruction selector that simplifies construction of
-// Operands. This class implements a base for architecture-specific helpers.
+/// A helper class for the instruction selector that simplifies construction of
+/// Operands. This class implements a base for architecture-specific helpers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OperandGenerator {
@@ -138,7 +144,10 @@ impl OperandGenerator {
     }
 
     #[inline]
-    pub unsafe fn NoOutput(this: *mut Self) -> InstructionOperand { InstructionOperand::new() }
+    pub unsafe fn NoOutput(this: *mut Self) -> InstructionOperand {
+        // Generates an invalid operand.
+        InstructionOperand::new()
+    }
 
     #[inline]
     pub unsafe fn DefineAsRegister(this: *mut Self, node: OpIndex) -> InstructionOperand {
@@ -282,8 +291,8 @@ impl OperandGenerator {
         .base
     }
 
-    // Use register or operand for the node. If a register is chosen, it won't
-    // alias any temporary or output registers.
+    /// Use register or operand for the node. If a register is chosen, it won't
+    /// alias any temporary or output registers.
     #[inline]
     pub unsafe fn UseUnique(this: *mut Self, node: OpIndex) -> InstructionOperand {
         Self::Use_UnallocatedOperand(
@@ -294,8 +303,8 @@ impl OperandGenerator {
         .base
     }
 
-    // Use a unique register for the node that does not alias any temporary or
-    // output registers.
+    /// Use a unique register for the node that does not alias any temporary or
+    /// output registers.
     #[inline]
     pub unsafe fn UseUniqueRegister(this: *mut Self, node: OpIndex) -> InstructionOperand {
         Self::Use_UnallocatedOperand(
@@ -380,8 +389,8 @@ impl OperandGenerator {
         Self::Use_UnallocatedOperand(this, node, Self::ToUnallocatedOperand(this, location, (*this).GetVReg(node))).base
     }
 
-    // Used to force gap moves from the from_location to the to_location
-    // immediately before an instruction.
+    /// Used to force gap moves from the from_location to the to_location
+    /// immediately before an instruction.
     #[inline]
     pub unsafe fn UsePointerLocation(
         this: *mut Self,
@@ -641,6 +650,8 @@ impl OperandGenerator {
         secondary_location: LinkageLocation,
         virtual_register: i32,
     ) -> UnallocatedOperand {
+        // We only support the primary location being a register and the secondary
+        // one a slot.
         let reg_id = primary_location.AsRegister();
         let slot_id = secondary_location.AsCalleeFrameSlot();
         UnallocatedOperand::new_i32_i32_i32(reg_id, slot_id, virtual_register)
@@ -690,6 +701,9 @@ impl OperandGenerator {
         )
     }
 }
+
+// Compare chain support for conditional compare (ccmp) instruction selection.
+// Shared between ARM64 and x64 (APX) backends.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

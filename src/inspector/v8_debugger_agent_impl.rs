@@ -171,17 +171,17 @@ pub const kBreakpointHintMaxLength: usize = 128;
 
 pub const kBreakpointHintMaxSearchOffset: isize = 80 * 10;
 
-// Limit the number of breakpoints returned, as we otherwise may exceed
-// the maximum length of a message in mojo (see https://crbug.com/1105172).
+/// Limit the number of breakpoints returned, as we otherwise may exceed
+/// the maximum length of a message in mojo (see https://crbug.com/1105172).
 pub const kMaxNumBreakpoints: usize = 1000;
 
-// TODO(1099680): getScriptSource and getWasmBytecode return Wasm wire bytes
-// as protocol::Binary, which is encoded as JSON string in the communication
-// to the DevTools front-end and hence leads to either crashing the renderer
-// that is being debugged or the renderer that's running the front-end if we
-// allow arbitrarily big Wasm byte sequences here. Ideally we would find a
-// different way to transfer the wire bytes (middle- to long-term), but as a
-// short-term solution, we should at least not crash.
+/// TODO(1099680): getScriptSource and getWasmBytecode return Wasm wire bytes
+/// as protocol::Binary, which is encoded as JSON string in the communication
+/// to the DevTools front-end and hence leads to either crashing the renderer
+/// that is being debugged or the renderer that's running the front-end if we
+/// allow arbitrarily big Wasm byte sequences here. Ideally we would find a
+/// different way to transfer the wire bytes (middle- to long-term), but as a
+/// short-term solution, we should at least not crash.
 pub const kWasmBytecodeMaxLength: usize = (String_::kMaxLength / 4 * 3) as usize;
 
 pub static kWasmBytecodeExceedsTransferLimit: rt::Const<[i8; 48]> =
@@ -315,10 +315,10 @@ pub unsafe fn positionComparator_plain(p0: *const pair<i32, i32>, p1: *const pai
     positionComparator(*p0, *p1)
 }
 
-// {ranges} is a sorted list of [start, end) pairs, flattened into a single
-// vector: [ranges[0], ranges[1]), [ranges[2], ranges[3]), ... A trailing
-// start without an end extends to the end of the script.
-// Returns true, iff [start, end) lies within a single range of {ranges}.
+/// {ranges} is a sorted list of [start, end) pairs, flattened into a single
+/// vector: [ranges[0], ranges[1]), [ranges[2], ranges[3]), ... A trailing
+/// start without an end extends to the end of the script.
+/// Returns true, iff [start, end) lies within a single range of {ranges}.
 pub unsafe fn isWithinOneRange(
     ranges: *const vector_pair_i32_i32,
     start: *const Location,
@@ -746,7 +746,7 @@ pub unsafe fn buildScopes(
                 scope_iterator_variable_info::kAvailable => {}
                 _ => {}
             }
-            vector_unique_ptr_Scope::__Cr_emplace_back_T_1088_e9251((*scopes).op_arrow(), &raw mut scope);
+            vector_unique_ptr_Scope::__Cr_emplace_back_T_1091_e9251((*scopes).op_arrow(), &raw mut scope);
         }
         ((**(iterator as *const *const ScopeIterator_vtable)).Advance)(iterator);
     }
@@ -973,6 +973,7 @@ impl V8DebuggerAgentImpl {
         }
     }
 
+    /// Part of the protocol.
     pub unsafe fn enable(
         ret: *mut DispatchResponse,
         this: *mut Self,
@@ -1556,6 +1557,7 @@ impl V8DebuggerAgentImpl {
             }
             let isMatch = Matcher::matches(matcher, script.op_deref());
             if !isMatch {
+                // Check Match First
                 continue;
             }
             if !Self::enabled(this) {
@@ -1630,7 +1632,7 @@ impl V8DebuggerAgentImpl {
                 }
             }
             if location.to_bool() {
-                vector_unique_ptr_Location::__Cr_emplace_back_T_1088_e9251((*locations).op_arrow(), &raw mut location);
+                vector_unique_ptr_Location::__Cr_emplace_back_T_1091_e9251((*locations).op_arrow(), &raw mut location);
             }
         }
         if hint.to_bool() {
@@ -1969,6 +1971,7 @@ impl V8DebuggerAgentImpl {
             }
             let isMatch = Matcher::matches(matcher, script.op_deref());
             if !isMatch && !isInstrumentation {
+                // Check Match First
                 continue;
             }
             if !Self::enabled(this) {
@@ -2196,7 +2199,7 @@ impl V8DebuggerAgentImpl {
                     });
                 }
             }
-            vector_unique_ptr_BreakLocation::__Cr_emplace_back_T_1088_e9251(
+            vector_unique_ptr_BreakLocation::__Cr_emplace_back_T_1091_e9251(
                 (*locations).op_arrow(),
                 &raw mut breakLocation,
             );
@@ -3041,9 +3044,9 @@ impl DisassemblyCollectorImpl {
         ));
     }
 
-    // For a large Ritz module, the average is about 50 chars per line,
-    // so (with 2-byte String16 chars) this should give approximately 20 MB
-    // per chunk.
+    /// For a large Ritz module, the average is about 50 chars per line,
+    /// so (with 2-byte String16 chars) this should give approximately 20 MB
+    /// per chunk.
     pub const kLinesPerChunk: usize = 200_000;
 }
 
@@ -3149,6 +3152,7 @@ impl V8DebuggerAgentImpl {
             )))
             .0,
         );
+        // Even an empty module would disassemble to "(module)", never to zero lines.
         let mut chunk = rt::room!(DisassemblyChunk);
         DisassemblyCollectorImpl::NextChunk(&raw mut chunk, collector.op_arrow());
         let _chunk = rt::guard(&raw mut chunk);
@@ -3801,22 +3805,20 @@ impl V8DebuggerAgentImpl {
                     return;
                 }
             }
-            let mut t_12 = false;
-            let mut t_13: i32 = 0;
             let this_11 = it.op_arrow();
             DebugStackTraceIterator::Evaluate(
                 this_11 as *mut DebugStackTraceIterator,
                 toV8String((*this).m_isolate, expression),
-                __Cr_optional_15d95::<bool>::value_or_const(&raw const throwOnSideEffect, &raw mut t_12),
-                __Cr_optional_15d95::<i32>::value_or_const(&raw const scopeNumber, &raw mut t_13),
+                __Cr_optional_15d95::<bool>::value_or_const(&raw const throwOnSideEffect, &mut false),
+                __Cr_optional_15d95::<i32>::value_or_const(&raw const scopeNumber, &mut 0),
             )
         };
         // Re-initialize after running client's code, as it could have destroyed
         // context or session.
         {
-            rt::temp!(t_14, DispatchResponse);
-            InjectedScript_Scope::initialize(t_14.p(), scope as *mut InjectedScript_Scope);
-            DispatchResponse::op_assign(response, t_14.live());
+            rt::temp!(t_12, DispatchResponse);
+            InjectedScript_Scope::initialize(t_12.p(), scope as *mut InjectedScript_Scope);
+            DispatchResponse::op_assign(response, t_12.live());
         }
         if !DispatchResponse::IsSuccess(response) {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
@@ -3851,31 +3853,31 @@ impl V8DebuggerAgentImpl {
         let _wrapOptions = rt::guard(&raw mut wrapOptions);
         if __Cr_optional_15d95::<bool>::value_or_const(&raw const returnByValue, &mut false) {
             {
-                rt::temp!(t_16, WrapOptions);
-                rt::temp!(t_15, WrapOptions);
-                WrapOptions::ctor(t_15.p(), {
-                    *t_16.p() = WrapOptions {
+                rt::temp!(t_14, WrapOptions);
+                rt::temp!(t_13, WrapOptions);
+                WrapOptions::ctor(t_13.p(), {
+                    *t_14.p() = WrapOptions {
                         mode: wrap_mode::kJson,
                         serializationOptions: WrapSerializationOptions {
                             maxDepth: kMaxInt,
                             additionalParameters: Global::<Object>::new(),
                         },
                     };
-                    t_16.live()
+                    t_14.live()
                 });
-                WrapOptions::op_assign(&raw mut wrapOptions, t_15.live());
+                WrapOptions::op_assign(&raw mut wrapOptions, t_13.live());
             }
         }
         {
-            rt::temp!(t_17, String16);
+            rt::temp!(t_15, String16);
             InjectedScript::wrapEvaluateResult(
                 ret,
                 InjectedScript_Scope::injectedScript(scope as *const InjectedScript_Scope),
                 maybeResultValue,
                 InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope),
                 {
-                    __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_value_or_i8_array_ref_i8_array_ref_const_557_8a477(t_17.p(), objectGroup, rt::EMPTY.as_ptr() as *const [i8; 1]);
-                    t_17.live()
+                    __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_value_or_i8_array_ref_i8_array_ref_const_557_8a477(t_15.p(), objectGroup, rt::EMPTY.as_ptr() as *const [i8; 1]);
+                    t_15.live()
                 },
                 &raw const wrapOptions,
                 __Cr_optional_15d95::<bool>::value_or_const(&raw const throwOnSideEffect, &mut false),
@@ -4188,6 +4190,8 @@ impl V8DebuggerAgentImpl {
     }
 
     pub unsafe fn setBlackboxPattern(ret: *mut DispatchResponse, this: *mut Self, pattern: *const String16) {
+        // * caseSensitive
+        // * multiline
         let p_1 = rt::operator_new(size_of::<V8Regex>()) as *mut V8Regex;
         V8Regex::ctor(p_1, (*this).m_inspector, pattern, true, false);
         let mut regex = unique_ptr_V8Regex::new_165(p_1);
@@ -4562,7 +4566,7 @@ impl V8DebuggerAgentImpl {
                         __Cr_unique_ptr_RemoteObject_46b3c::new(&raw mut value),
                     );
                 }
-                __Cr_vector_unique_ptr_CallFrame_38dbf::__Cr_emplace_back_T_1088_e9251(
+                __Cr_vector_unique_ptr_CallFrame_38dbf::__Cr_emplace_back_T_1091_e9251(
                     (*result).op_arrow(),
                     &raw mut frame,
                 );
@@ -4688,7 +4692,7 @@ pub unsafe fn getDebugSymbols(
                     });
                 }
             }
-            vector_unique_ptr_DebugSymbols::__Cr_emplace_back_T_1088_e9251(
+            vector_unique_ptr_DebugSymbols::__Cr_emplace_back_T_1091_e9251(
                 (*debug_symbols).op_arrow(),
                 &raw mut protocolDebugSymbol,
             );
@@ -4948,7 +4952,7 @@ impl V8DebuggerAgentImpl {
         while __Cr_op_ne_T_T_c0603::<String16, unique_ptr_Location, __tree_node_2b94>(begin_2, end_2) {
             let pair = __map_iterator::<__tree_iterator_178d>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
                 as *const pair<String16, unique_ptr_Location>;
-            vector_unique_ptr_ResolvedBreakpoint::__Cr_emplace_back_T_1088_e9251(resolvedBreakpointObjects.op_arrow(), &mut rt::scoped(ResolvedBreakpoint_ResolvedBreakpointBuilder::<6>::build(ResolvedBreakpoint_ResolvedBreakpointBuilder::<2>::setLocation(ResolvedBreakpoint_ResolvedBreakpointBuilder::<0>::setBreakpointId(&mut rt::scoped(ResolvedBreakpoint::create()).0, &raw const (*pair).first), ProtocolObject::<crate::gen_::src::inspector::protocol::Debugger::Location>::v8_crdtp_Clone__const_ff129((*pair).second.op_arrow() as *const ProtocolObject<crate::gen_::src::inspector::protocol::Debugger::Location>)))).0);
+            vector_unique_ptr_ResolvedBreakpoint::__Cr_emplace_back_T_1091_e9251(resolvedBreakpointObjects.op_arrow(), &mut rt::scoped(ResolvedBreakpoint_ResolvedBreakpointBuilder::<6>::build(ResolvedBreakpoint_ResolvedBreakpointBuilder::<2>::setLocation(ResolvedBreakpoint_ResolvedBreakpointBuilder::<0>::setBreakpointId(&mut rt::scoped(ResolvedBreakpoint::create()).0, &raw const (*pair).first), ProtocolObject::<crate::gen_::src::inspector::protocol::Debugger::Location>::v8_crdtp_Clone__const_ff129((*pair).second.op_arrow() as *const ProtocolObject<crate::gen_::src::inspector::protocol::Debugger::Location>)))).0);
             __map_iterator::<__tree_iterator_178d>::op_inc(&raw mut begin_2);
         }
         {
@@ -4971,7 +4975,7 @@ impl V8DebuggerAgentImpl {
                     t_11.live()
                 },
                 unique_ptr_DictionaryValue::new(&raw mut executionContextAuxData),
-                __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false),
+                __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(/* isLiveEdit */ false),
                 {
                     __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::ctor_optional_String16_ref(
                         t_12.p(),
@@ -5094,6 +5098,7 @@ impl V8DebuggerAgentImpl {
         );
     }
 
+    /// Interface for V8InspectorImpl
     pub unsafe fn didPauseOnInstrumentation(this: *mut Self, instrumentationId: i32) {
         rt::local!(breakReason, String16);
         String16::ctor_i8_ptr(breakReason, *ReasonEnum_Other_deda9.p());
@@ -5426,6 +5431,9 @@ impl V8DebuggerAgentImpl {
                 vector_b469::push_back_pair_String16_5977_ref(&raw mut hitReasons, t_21.live());
             }
         }
+        // We should always know why we pause: either the pause relates to this agent
+        // (`hitReason` is non empty), or it relates to another agent (hit a
+        // breakpoint there, or a triggered pause was scheduled by other agent).
         rt::local!(breakReason, String16);
         String16::ctor_i8_ptr(breakReason, *ReasonEnum_Other_deda9.p());
         let _breakReason_2 = rt::guard(breakReason);
@@ -5682,6 +5690,8 @@ impl V8DebuggerAgentImpl {
         (*it.op_arrow()).second.get()
     }
 
+    /// Validates {ranges} and converts them into a map from script id to sorted
+    /// range boundaries (see isWithinOneRange) in {result}.
     pub unsafe fn processLocationRanges(
         ret: *mut DispatchResponse,
         this: *mut Self,
@@ -5726,7 +5736,7 @@ impl V8DebuggerAgentImpl {
                 core::mem::forget(_res);
                 return;
             }
-            vector_pair_i32_i32::__Cr_emplace_back_T_T_1088_e37cb(
+            vector_pair_i32_i32::__Cr_emplace_back_T_T_1091_e37cb(
                 unordered_map_String16_vector_pair_i32_i32::__Cr_op_index_String16_ref_d8241(
                     &raw mut skipListInit,
                     &raw const scriptId,
@@ -5734,7 +5744,7 @@ impl V8DebuggerAgentImpl {
                 ScriptPosition::getLineNumber(start),
                 ScriptPosition::getColumnNumber(start),
             );
-            vector_pair_i32_i32::__Cr_emplace_back_T_T_1088_e37cb(
+            vector_pair_i32_i32::__Cr_emplace_back_T_T_1091_e37cb(
                 unordered_map_String16_vector_pair_i32_i32::__Cr_op_index_String16_ref_d8241(
                     &raw mut skipListInit,
                     &raw const scriptId,
@@ -6090,6 +6100,8 @@ pub type V8DebuggerAgentImpl_EnableState = u32;
 impl V8DebuggerAgentImpl {
     pub const kDisabled: V8DebuggerAgentImpl_EnableState = 0;
     pub const kEnabled: V8DebuggerAgentImpl_EnableState = 1;
+    /// This is the same as 'disabled', but it cannot become enabled
+    /// again.
     pub const kStopping: V8DebuggerAgentImpl_EnableState = 2;
 }
 

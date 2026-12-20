@@ -21,27 +21,27 @@ use crate::lib::__atomic::atomic::{
 use crate::lib::__atomic::fence::atomic_thread_fence;
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed};
 
-// A SequenceLock implements lock-free reads. A sequence counter is incremented
-// before and after each write, and readers access the counter before and after
-// accessing the protected data. If the counter is verified to not change during
-// the access, and the sequence counter value was even, then the reader knows
-// that the read was race-free and valid. Otherwise, the reader must fall back
-// to a Mutex-based code path.
-//
-// This particular SequenceLock starts in an "uninitialized" state in which
-// TryRead() returns false. It must be enabled by calling MarkInitialized().
-// This serves as a marker that the associated flag value has not yet been
-// initialized and a slow path needs to be taken.
-//
-// The memory reads and writes protected by this lock must use the provided
-// `TryRead()` and `Write()` functions. These functions behave similarly to
-// `memcpy()`, with one oddity: the protected data must be an array of
-// `std::atomic<uint64>`. This is to comply with the C++ standard, which
-// considers data races on non-atomic objects to be undefined behavior. See "Can
-// Seqlocks Get Along With Programming Language Memory Models?"[1] by Hans J.
-// Boehm for more details.
-//
-// [1] https://www.hpl.hp.com/techreports/2012/HPL-2012-68.pdf
+/// A SequenceLock implements lock-free reads. A sequence counter is incremented
+/// before and after each write, and readers access the counter before and after
+/// accessing the protected data. If the counter is verified to not change during
+/// the access, and the sequence counter value was even, then the reader knows
+/// that the read was race-free and valid. Otherwise, the reader must fall back
+/// to a Mutex-based code path.
+///
+/// This particular SequenceLock starts in an "uninitialized" state in which
+/// TryRead() returns false. It must be enabled by calling MarkInitialized().
+/// This serves as a marker that the associated flag value has not yet been
+/// initialized and a slow path needs to be taken.
+///
+/// The memory reads and writes protected by this lock must use the provided
+/// `TryRead()` and `Write()` functions. These functions behave similarly to
+/// `memcpy()`, with one oddity: the protected data must be an array of
+/// `std::atomic<uint64>`. This is to comply with the C++ standard, which
+/// considers data races on non-atomic objects to be undefined behavior. See "Can
+/// Seqlocks Get Along With Programming Language Memory Models?"[1] by Hans J.
+/// Boehm for more details.
+///
+/// [1] https://www.hpl.hp.com/techreports/2012/HPL-2012-68.pdf
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SequenceLock {
@@ -52,18 +52,18 @@ impl SequenceLock {
     #[inline]
     pub unsafe fn new() -> Self { Self { lock_: atomic_isize::__Cr_new_T_c444d(Self::kUninitialized) } }
 
-    // Copy "size" bytes of data from "src" to "dst", protected as a read-side
-    // critical section of the sequence lock.
-    //
-    // Unlike traditional sequence lock implementations which loop until getting a
-    // clean read, this implementation returns false in the case of concurrent
-    // calls to `Write`. In such a case, the caller should fall back to a
-    // locking-based slow path.
-    //
-    // Returns false if the sequence lock was not yet marked as initialized.
-    //
-    // NOTE: If this returns false, "dst" may be overwritten with undefined
-    // (potentially uninitialized) data.
+    /// Copy "size" bytes of data from "src" to "dst", protected as a read-side
+    /// critical section of the sequence lock.
+    ///
+    /// Unlike traditional sequence lock implementations which loop until getting a
+    /// clean read, this implementation returns false in the case of concurrent
+    /// calls to `Write`. In such a case, the caller should fall back to a
+    /// locking-based slow path.
+    ///
+    /// Returns false if the sequence lock was not yet marked as initialized.
+    ///
+    /// NOTE: If this returns false, "dst" may be overwritten with undefined
+    /// (potentially uninitialized) data.
     #[inline]
     pub unsafe fn TryRead(
         this: *const Self,
@@ -91,8 +91,8 @@ impl SequenceLock {
         seq_before == seq_after
     }
 
-    // Perform the equivalent of "memcpy(dst, src, size)", but using relaxed
-    // atomics.
+    /// Perform the equivalent of "memcpy(dst, src, size)", but using relaxed
+    /// atomics.
     #[inline]
     pub unsafe fn RelaxedCopyFromAtomic(
         dst: *mut rt::c_void,

@@ -283,10 +283,10 @@ use crate::src::wasm::value_type::ModuleTypeIndex;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// This reducer adds explicit int64 -> int32 truncation operations. This is
-// needed as Turbofan does not have an explicit truncation operation.
-// TODO(12783): Once the Turboshaft graph is not created from Turbofan, this
-// reducer can be removed.
+/// This reducer adds explicit int64 -> int32 truncation operations. This is
+/// needed as Turbofan does not have an explicit truncation operation.
+/// TODO(12783): Once the Turboshaft graph is not created from Turbofan, this
+/// reducer can be removed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExplicitTruncationReducer_14fc {
@@ -8028,7 +8028,7 @@ impl ExplicitTruncationReducer_14fc {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
-    const opcode: u8,
+    const OPCODE: u8,
     Continuation,
     Ts0,
     Ts1,
@@ -8052,7 +8052,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_72_7c24_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
-    const opcode: u8,
+    const OPCODE: u8,
     Continuation,
     Ts0,
     Ts1,
@@ -8090,7 +8090,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_73_afeb_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
-    const opcode: u8,
+    const OPCODE: u8,
     Continuation,
     Ts0,
     Ts1,
@@ -8132,7 +8132,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_121_52b5_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_9e795<
-    const opcode: u8,
+    const OPCODE: u8,
     Continuation,
     Ts0,
     Ts1,
@@ -8164,7 +8164,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_123_d578_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
-    const opcode: u8,
+    const OPCODE: u8,
     Continuation,
     Ts0,
     Ts1,
@@ -8192,7 +8192,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_80_e8ec_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
-    const opcode: u8,
+    const OPCODE: u8,
     Continuation,
     Ts0,
     Ts1,
@@ -8376,7 +8376,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_74_305a_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<const opcode: u8, Continuation, Ts0> {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<const OPCODE: u8, Continuation, Ts0> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
     pub _of: std::marker::PhantomData<(Continuation, Ts0)>,
 }
@@ -8464,7 +8464,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_138_a909_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<const opcode: u8, Continuation> {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<const OPCODE: u8, Continuation> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
     pub _of: std::marker::PhantomData<Continuation>,
 }
@@ -8818,7 +8818,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_173_8995_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a96f1<
-    const opcode: u8,
+    const OPCODE: u8,
     Continuation,
     Ts0,
     Ts1,

@@ -16,10 +16,26 @@ use crate::third_party::re2::src::re2::prog::{
     kInstEmptyWidth, kInstFail, kInstMatch, kInstNop,
 };
 
+// Tested by search_test.cc, exhaustive_test.cc, tester.cc
+
+// Prog::SearchBitState is a regular expression search with submatch
+// tracking for small regular expressions and texts.  Similarly to
+// testing/backtrack.cc, it allocates a bitmap with (count of
+// lists) * (length of text) bits to make sure it never explores the
+// same (instruction list, character position) multiple times.  This
+// limits the search to run in time linear in the length of the text.
+//
+// Unlike testing/backtrack.cc, SearchBitState is not recursive
+// on the text.
+//
+// SearchBitState is a fast replacement for the NFA code on small
+// regexps and texts when SearchOnePass cannot be used.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Job {
     pub id: i32,
+    /// run length encoding
     pub rle: i32,
     pub p: *const i8,
 }
@@ -27,18 +43,30 @@ pub struct Job {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitState {
-    // Search parameters
+    /// Search parameters
+    /// program being run
     pub prog_: *mut Prog,
+    /// text being searched
     pub text_: basic_string_view<i8, char_traits_i8>,
+    /// greater context of text being searched
     pub context_: basic_string_view<i8, char_traits_i8>,
+    /// whether search is anchored at text.begin()
     pub anchored_: bool,
+    /// whether search wants leftmost-longest match
     pub longest_: bool,
+    /// whether match must end at text.end()
     pub endmatch_: bool,
+    /// submatches to fill in
     pub submatch_: *mut basic_string_view<i8, char_traits_i8>,
+    ///   # of submatches to fill in
     pub nsubmatch_: i32,
+    /// bitmap: (list ID, char*) pairs visited
     pub visited_: PODArray<usize>,
+    /// capture registers
     pub cap_: PODArray<*const i8>,
+    /// stack of text positions to explore
     pub job_: PODArray<Job>,
+    /// stack size
     pub njob_: i32,
 }
 
@@ -55,7 +83,7 @@ impl BitState {
         PODArray::<usize>::dtor(&raw mut (*this).visited_);
     }
 
-    // Search state
+    /// Search state
     pub const kVisitedBits: i32 = 64;
 
     pub unsafe fn ctor(this: *mut Self, prog: *mut Prog) {
@@ -73,13 +101,13 @@ impl BitState {
         (*this).njob_ = 0;
     }
 
-    // Given the text being searched and current visited state,
-    // as well as a list ID, should the search visit the (list ID, p) pair?
-    // If so, remember that it was visited so that the next time,
-    // we don't repeat the visit.
-    // We pass text and visited to this as a static method so that the
-    // caller can do those loads once instead of this code dereferencing
-    // them multiple times.
+    /// Given the text being searched and current visited state,
+    /// as well as a list ID, should the search visit the (list ID, p) pair?
+    /// If so, remember that it was visited so that the next time,
+    /// we don't repeat the visit.
+    /// We pass text and visited to this as a static method so that the
+    /// caller can do those loads once instead of this code dereferencing
+    /// them multiple times.
     #[inline]
     pub unsafe fn ShouldVisit(
         text: basic_string_view<i8, char_traits_i8>,
@@ -101,7 +129,7 @@ impl BitState {
         true
     }
 
-    // Grow the stack.
+    /// Grow the stack.
     pub unsafe fn GrowStack(this: *mut Self) {
         let mut tmp = PODArray::<Job>::new_i32(2i32.wrapping_mul(PODArray::<Job>::size(&raw const (*this).job_)));
         let _tmp = rt::guard(&raw mut tmp);
@@ -113,7 +141,7 @@ impl BitState {
         PODArray::<Job>::op_assign(&raw mut (*this).job_, &raw mut tmp);
     }
 
-    // Push (id, p) onto the stack, growing it if necessary.
+    /// Push (id, p) onto the stack, growing it if necessary.
     pub unsafe fn Push(this: *mut Self, id: i32, p: *const i8) {
         if (*this).njob_ >= PODArray::<Job>::size(&raw const (*this).job_) {
             Self::GrowStack(this);
@@ -166,8 +194,8 @@ impl BitState {
         (*top).p = p;
     }
 
-    // Try a search from instruction id0 in state p0.
-    // Return whether it succeeded.
+    /// Try a search from instruction id0 in state p0.
+    /// Return whether it succeeded.
     pub unsafe fn TrySearch(this: *mut Self, id0: i32, p0: *const i8) -> bool {
         let mut jump: i32 = 0;
         let mut matched = false;
@@ -198,6 +226,7 @@ impl BitState {
                 (*this).njob_ = (*this).njob_.wrapping_add(1);
             }
             'Loop: loop {
+                // Visit id, p.
                 let ip = Prog::inst((*this).prog_, id);
                 'switch: {
                     jump = match Prog_Inst::opcode(ip) {
@@ -299,20 +328,20 @@ impl BitState {
                                             break 'case;
                                         }
                                         if Prog_Inst::hint(ip) != 0 {
-                                            Self::Push(this, id.wrapping_add(Prog_Inst::hint(ip)), p);
+                                            Self::Push(this, id.wrapping_add(Prog_Inst::hint(ip)), p); // try the next when we're done
                                         }
                                         id = Prog_Inst::out(ip);
                                         p = p.add(1);
                                         break 'CheckAndLoop;
                                     }
                                     if Prog_Inst::last(ip) == 0 {
-                                        Self::Push(this, id.wrapping_add(1), p);
+                                        Self::Push(this, id.wrapping_add(1), p); // try the next when we're done
                                     }
                                     if 0 <= Prog_Inst::cap(ip)
                                         && Prog_Inst::cap(ip) < PODArray::<*const i8>::size(&raw const (*this).cap_)
                                     {
                                         // Capture p to register, but save old value first.
-                                        Self::Push(this, id.wrapping_neg(), *(*this).cap_.op_index(Prog_Inst::cap(ip)));
+                                        Self::Push(this, id.wrapping_neg(), *(*this).cap_.op_index(Prog_Inst::cap(ip))); // undo when we're done
                                         *(*this).cap_.op_index(Prog_Inst::cap(ip)) = p;
                                     }
                                     id = Prog_Inst::out(ip);
@@ -323,13 +352,13 @@ impl BitState {
                                     break 'case;
                                 }
                                 if Prog_Inst::last(ip) == 0 {
-                                    Self::Push(this, id.wrapping_add(1), p);
+                                    Self::Push(this, id.wrapping_add(1), p); // try the next when we're done
                                 }
                                 id = Prog_Inst::out(ip);
                                 break 'CheckAndLoop;
                             }
                             if Prog_Inst::last(ip) == 0 {
-                                Self::Push(this, id.wrapping_add(1), p);
+                                Self::Push(this, id.wrapping_add(1), p); // try the next when we're done
                             }
                             id = Prog_Inst::out(ip);
                         }
@@ -398,7 +427,9 @@ impl BitState {
         matched
     }
 
-    // Search text (within context) for prog_.
+    /// The usual Search prototype.
+    /// Can only call Search once per BitState.
+    /// Search text (within context) for prog_.
     pub unsafe fn Search(
         this: *mut Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -476,6 +507,7 @@ impl BitState {
                 }
             }
             *(*this).cap_.op_index(0) = p;
+            // Match must be leftmost; done.
             if Self::TrySearch(this, Prog::start((*this).prog_), p) {
                 return true;
             }
@@ -491,7 +523,7 @@ impl BitState {
 }
 
 impl Prog {
-    // Bit-state search.
+    /// Bit-state search.
     pub unsafe fn SearchBitState(
         this: *mut Self,
         text: basic_string_view<i8, char_traits_i8>,

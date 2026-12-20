@@ -346,7 +346,7 @@ pub struct MockPlatform_MockTaskRunner_vtable {
 pub struct MockPlatform_MockTaskRunner {
     pub base: TaskRunner,
     pub tasks_lock_: Mutex,
-    // We do not execute tasks concurrently, so we only need one list of tasks.
+    /// We do not execute tasks concurrently, so we only need one list of tasks.
     pub tasks_: queue_unique_ptr_Task,
 }
 
@@ -972,7 +972,7 @@ impl MetricsRecorder {
     #[inline]
     pub unsafe fn AddMainThreadEvent(this: *mut Self, event: *const WasmModuleDecoded, id: Recorder_ContextId) {
         rt::check!(!id.IsEmpty(), V8_Fatal, c"!id.IsEmpty()");
-        vector_WasmModuleDecoded::__Cr_emplace_back_T_1088_22289(&raw mut (*this).module_decoded_, event);
+        vector_WasmModuleDecoded::__Cr_emplace_back_T_1091_22289(&raw mut (*this).module_decoded_, event);
     }
 
     #[inline]
@@ -982,7 +982,7 @@ impl MetricsRecorder {
         id: Recorder_ContextId,
     ) {
         rt::check!(!id.IsEmpty(), V8_Fatal, c"!id.IsEmpty()");
-        vector_WasmModuleCompiled::__Cr_emplace_back_T_1088_22289(&raw mut (*this).module_compiled_, event);
+        vector_WasmModuleCompiled::__Cr_emplace_back_T_1091_22289(&raw mut (*this).module_compiled_, event);
     }
 
     #[inline]
@@ -992,7 +992,7 @@ impl MetricsRecorder {
         id: Recorder_ContextId,
     ) {
         rt::check!(!id.IsEmpty(), V8_Fatal, c"!id.IsEmpty()");
-        vector_WasmModuleInstantiated::__Cr_emplace_back_T_1088_22289(&raw mut (*this).module_instantiated_, event);
+        vector_WasmModuleInstantiated::__Cr_emplace_back_T_1091_22289(&raw mut (*this).module_instantiated_, event);
     }
 }
 
@@ -1093,7 +1093,7 @@ pub unsafe fn RunCompile_TestEventMetrics(
     while status == compilation_status::kPending {
         MockPlatform::ExecuteTasks(platform);
     }
-    MockPlatform::ExecuteTasks(platform);
+    MockPlatform::ExecuteTasks(platform); // Complete pending tasks beyond compilation.
     let _cmp = base_CmpEQImpl_T_T_424_100d3(compilation_status::kFinished, status);
     rt::check!(_cmp, V8_Fatal, c"CompilationStatus::kFinished == status");
     let _cmp =
@@ -1191,6 +1191,7 @@ pub unsafe fn RunCompile_TestEventMetrics(
         V8_Fatal,
         c"recorder->module_instantiated_.back().success"
     );
+    // We currently don't support true async instantiation.
     rt::check!(
         !(*vector_WasmModuleInstantiated::back(&raw mut (*recorder.op_arrow()).module_instantiated_)).async_,
         V8_Fatal,

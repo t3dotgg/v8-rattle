@@ -156,6 +156,8 @@ use crate::src::wasm::wasm_objects::{
 use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash};
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
 
+// Include the non-inl header before the rest of the headers.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InnerPointerToCodeCache {
@@ -166,7 +168,10 @@ pub struct InnerPointerToCodeCache {
 impl InnerPointerToCodeCache {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        rt::destroy_array(&raw mut (*this).cache_ as *mut InnerPointerToCodeCache_Entry, 1024usize);
+        rt::destroy_array(
+            &raw mut (*this).cache_ as *mut InnerPointerToCodeCache_Entry,
+            rt::len(&raw const (*this).cache_),
+        );
     }
 }
 
@@ -174,8 +179,8 @@ impl InnerPointerToCodeCache {
 #[derive(Clone, Copy)]
 pub struct InnerPointerToCodeCache_Entry {
     pub inner_pointer: usize,
-    // TODO(jkummerow): The std::optional needs 8 bytes to store presence of
-    // the value; we could just use Smi::zero() as sentinel instead.
+    /// TODO(jkummerow): The std::optional needs 8 bytes to store presence of
+    /// the value; we could just use Smi::zero() as sentinel instead.
     pub code: optional_Tagged_GcSafeCode,
     pub safepoint_kind: InnerPointerToCodeCache_Entry_Kind,
     pub safepoint_entry: SafepointEntry,
@@ -257,9 +262,11 @@ impl InnerPointerToCodeCache {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate_ = isolate;
-        rt::construct_array(&raw mut (*this).cache_ as *mut InnerPointerToCodeCache_Entry, 1024usize, |e_1| {
-            *e_1 = InnerPointerToCodeCache_Entry::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).cache_ as *mut InnerPointerToCodeCache_Entry,
+            rt::len(&raw const (*this).cache_),
+            |e_1| *e_1 = InnerPointerToCodeCache_Entry::new(),
+        );
     }
 
     #[inline]
@@ -284,20 +291,25 @@ impl InnerPointerToCodeCache {
 }
 
 impl StackHandler {
+    /// Get the address of this stack handler.
     #[inline]
     pub unsafe fn address(this: *const Self) -> usize { this as *mut Self as usize }
 
+    /// Get the next stack handler in the chain.
     #[inline]
     pub unsafe fn next(this: *const Self) -> *mut Self {
         let offset = StackHandlerConstants::kNextOffset;
         Self::FromAddress(*Memory::<usize>(Self::address(this).wrapping_add(offset as usize)))
     }
 
+    /// Get the next stack handler, as an Address. This is safe to use even
+    /// when the next handler is null.
     #[inline]
     pub unsafe fn next_address(this: *const Self) -> usize {
         *Memory::<usize>(Self::address(this).wrapping_add(StackHandlerConstants::kNextOffset as usize))
     }
 
+    /// Conversion support.
     #[inline]
     pub unsafe fn FromAddress(address: usize) -> *mut Self { address as *mut Self }
 }
@@ -316,6 +328,7 @@ impl StackFrame {
         this
     }
 
+    /// Get the top handler from the current stack iterator.
     #[inline]
     pub unsafe fn top_handler(this: *const Self) -> *mut StackHandler {
         StackFrameIteratorBase::handler((*this).iterator_)
@@ -324,15 +337,19 @@ impl StackFrame {
     #[inline]
     pub unsafe fn pc(this: *const Self) -> usize { Self::ReadPC(Self::pc_address(this)) }
 
+    /// Skip authentication of the PC, when using CFI. Used in the profiler, where
+    /// in certain corner-cases we do not use an address on the stack, which would
+    /// be signed, as the PC of the frame.
     #[inline]
     pub unsafe fn unauthenticated_pc(this: *const Self) -> usize {
         Self::unauthenticated_pc_usize_ptr(Self::pc_address(this))
     }
 
-    // static
     #[inline]
     pub unsafe fn unauthenticated_pc_usize_ptr(pc_address: *mut usize) -> usize { *pc_address }
 
+    /// Conditionally calls either pc() or unauthenticated_pc() based on whether
+    /// this is fast C call stack frame.
     #[inline]
     pub unsafe fn maybe_unauthenticated_pc(this: *const Self) -> usize {
         if !Self::InFastCCall(this) && !Self::is_profiler_entry_frame(this) && !Self::is_stack_exit_frame(this) {
@@ -353,6 +370,7 @@ impl StackFrame {
         PointerAuthentication::AuthenticatePC(pc_address, kSystemPointerSize as u32)
     }
 
+    /// Resolves pc_address through the resolution address function if one is set.
     #[inline]
     pub unsafe fn ResolveReturnAddressLocation(pc_address: *mut usize) -> *mut usize {
         if (*StackFrame_return_address_location_resolver_.p()).is_none() {
@@ -498,6 +516,8 @@ impl ApiCallbackExitFrame {
         ))
     }
 
+    /// ApiCallbackExitFrame might contain either FunctionTemplateInfo or
+    /// JSFunction in the function slot.
     #[inline]
     pub unsafe fn target(this: *const Self) -> Tagged_HeapObject {
         let function = Self::target_slot(this).op_deref();
@@ -611,6 +631,7 @@ impl CommonFrame {
         this
     }
 
+    /// Access the expressions in the stack frame including locals.
     #[inline]
     pub unsafe fn GetExpression(this: *const Self, index: i32) -> Tagged_Object {
         Tagged_Object::new_usize(*Memory::<usize>(
@@ -624,6 +645,7 @@ impl CommonFrame {
             value.base.ptr();
     }
 
+    /// Accessors.
     #[inline]
     pub unsafe fn caller_fp(this: *const Self) -> usize {
         *Memory::<usize>(
@@ -641,6 +663,8 @@ impl CommonFrame {
 }
 
 impl CommonFrameWithJSLinkage {
+    /// Determines if the standard frame for the given frame pointer is a
+    /// construct frame.
     #[inline]
     pub unsafe fn IsConstructFrame(fp: usize) -> bool {
         let frame_type = *Memory::<isize>(fp.wrapping_add(TypedFrameConstants::kFrameTypeOffset as usize));
@@ -945,9 +969,10 @@ impl DebuggableStackFrameIterator {
 }
 
 impl StackFrameIteratorForProfiler {
-    // static
     #[inline]
     pub unsafe fn IsValidFrameType(type_: StackFrame_Type) -> bool {
+        // V8_ENABLE_DRUMBRAKE
+        // V8_ENABLE_WEBASSEMBLY
         StackFrame::IsJavaScript(type_)
             || type_ == StackFrame::EXIT
             || type_ == StackFrame::BUILTIN_EXIT
@@ -980,8 +1005,8 @@ pub unsafe fn IsWasmToJsWrapperCSA(pc: usize) -> bool {
     false
 }
 
-// Iterator that supports traversing the stack handlers of a
-// particular frame. Needs to know the top of the handler chain.
+/// Iterator that supports traversing the stack handlers of a
+/// particular frame. Needs to know the top of the handler chain.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackHandlerIterator {
@@ -993,6 +1018,9 @@ impl StackHandlerIterator {
     #[inline]
     pub unsafe fn new(frame: *const StackFrame, handler: *mut StackHandler) -> Self {
         let mut this = Self { limit_: StackFrame::fp(frame), handler_: handler };
+        // Make sure the handler has already been unwound to this frame. With stack
+        // switching this is not equivalent to the inequality below, because the
+        // frame and the handler could be in different stacks.
         // For CWasmEntry frames, the handler was registered by the last C++
         // frame (Execution::CallWasm), so even though its address is already
         // beyond the limit, we know we always want to unwind one handler.
@@ -1015,6 +1043,9 @@ impl StackHandlerIterator {
 }
 
 impl StackFrameIteratorBase {
+    // -------------------------------------------------------------------------
+
+    /// An iterator that iterates over a given thread's stack.
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         (*this).vptr = &raw const StackFrameIteratorBase_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
@@ -1117,6 +1148,9 @@ impl StackFrameIterator {
         }
         // Advance to the calling frame.
         StackFrameIteratorBase::SetNewFrame_State_ptr(this as *mut StackFrameIteratorBase, type_, &raw mut state);
+        // When we're done iterating over the stack frames, the handler
+        // chain must have been completely unwound. Except if we are only iterating
+        // the first stack of the chain for wasm stack-switching.
     }
 
     pub unsafe fn Reframe(this: *mut Self) -> *mut StackFrame {
@@ -1133,6 +1167,12 @@ pub unsafe fn GetStateForFastCCallCallerFP(
     pc_address: usize,
     state: *mut StackFrame_State,
 ) -> StackFrame_Type {
+    // 'Fast C calls' are a special type of C call where we call directly from
+    // JS to C without an exit frame in between. The CEntryStub is responsible
+    // for setting Isolate::c_entry_fp, meaning that it won't be set for fast C
+    // calls. To keep the stack iterable, we store the FP and PC of the caller
+    // of the fast C call on the isolate.
+    // We start iterating the stack from this topmost JS frame.
     (*state).fp = fp;
     (*state).sp = kNullAddress;
     (*state).pc_address = pc_address as *mut usize;
@@ -1142,6 +1182,7 @@ pub unsafe fn GetStateForFastCCallCallerFP(
 }
 
 impl StackFrameIterator {
+    /// Go back to the first frame.
     pub unsafe fn Reset(this: *mut Self, top: *mut ThreadLocalTop) {
         let mut state = StackFrame_State::new();
         let fast_c_call_caller_fp = IsolateData::fast_c_call_caller_fp(Isolate::isolate_data((*this).base.isolate_));
@@ -1162,6 +1203,7 @@ impl StackFrameIterator {
         StackFrameIteratorBase::SetNewFrame_State_ptr(this as *mut StackFrameIteratorBase, type_, &raw mut state);
     }
 
+    /// Go to the first frame of this stack.
     pub unsafe fn Reset_StackMemory_ptr(this: *mut Self, top: *mut ThreadLocalTop, stack: *mut StackMemory) {
         if !StackMemory::has_frames(stack) {
             // The stack has not been started yet or has already retired.
@@ -1181,6 +1223,7 @@ impl StackFrameIterator {
 }
 
 impl StackFrameIteratorBase {
+    /// Update the current frame to the given state.
     pub unsafe fn SetNewFrame_State_ptr(this: *mut Self, type_: StackFrame_Type, state: *mut StackFrame_State) {
         Self::SetNewFrame(this, type_);
         if !(*this).frame_.is_null() {
@@ -1188,6 +1231,7 @@ impl StackFrameIteratorBase {
         }
     }
 
+    /// A helper function, can set the frame to nullptr.
     pub unsafe fn SetNewFrame(this: *mut Self, type_: StackFrame_Type) {
         match type_ {
             StackFrame::ENTRY => {
@@ -1344,6 +1388,9 @@ impl StackFrameIteratorBase {
                     rt::new_at((*this).WasmLiftoffSetupFrame_(), WasmLiftoffSetupFrame::new(this)) as *mut StackFrame;
                 return;
             }
+            // We don't expect to see NUMBER_OF_TYPES or MANUAL, but stay robust against
+            // them rather than being UNREACHABLE in case stack frame iteration gets
+            // wonky.
             StackFrame::NO_FRAME_TYPE | StackFrame::NUMBER_OF_TYPES | StackFrame::MANUAL => {}
             _ => {}
         }
@@ -1352,6 +1399,8 @@ impl StackFrameIteratorBase {
 }
 
 impl TypedFrameWithJSLinkage {
+    // -------------------------------------------------------------------------
+
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         CommonFrame::IterateExpressions(this as *const CommonFrame, v);
         StackFrame::IteratePc(
@@ -1364,6 +1413,8 @@ impl TypedFrameWithJSLinkage {
 }
 
 impl ConstructFrame {
+    // -------------------------------------------------------------------------
+
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         // The frame contains the actual argument count (intptr) that should not
         // be visited.
@@ -1399,6 +1450,8 @@ impl ConstructFrame {
 }
 
 impl JavaScriptStackFrameIterator {
+    // -------------------------------------------------------------------------
+
     pub unsafe fn Advance(this: *mut Self) {
         loop {
             StackFrameIterator::Advance(&raw mut (*this).iterator_);
@@ -1412,6 +1465,8 @@ impl JavaScriptStackFrameIterator {
 }
 
 impl DebuggableStackFrameIterator {
+    // -------------------------------------------------------------------------
+
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         StackFrameIterator::ctor(&raw mut (*this).iterator_, isolate);
         if !Self::done(this) && !Self::IsValidFrame(StackFrameIterator::frame(&raw const (*this).iterator_)) {
@@ -1419,6 +1474,7 @@ impl DebuggableStackFrameIterator {
         }
     }
 
+    /// Skip frames until the frame with the given id is reached.
     pub unsafe fn ctor_StackFrameId(this: *mut Self, isolate: *mut Isolate, id: StackFrameId) {
         Self::ctor(this, isolate);
         while !Self::done(this) && StackFrame::id(Self::frame(this) as *const StackFrame) != id {
@@ -1447,6 +1503,9 @@ impl DebuggableStackFrameIterator {
         vector_Tagged_SharedFunctionInfo::size(&raw const infos) as i32
     }
 
+    /// Use this instead of FrameSummary::GetInnermost(javascript_frame) to keep
+    /// filtering behavior consistent with the rest of
+    /// DebuggableStackFrameIterator.
     pub unsafe fn GetTopValidFrame(ret: *mut FrameSummary, this: *const Self) {
         // Like FrameSummary::GetInnermost, but additionally observes
         // DebuggableStackFrameIterator filtering semantics.
@@ -1478,7 +1537,6 @@ impl DebuggableStackFrameIterator {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn IsValidFrame(frame: *mut StackFrame) -> bool {
         if StackFrame::is_javascript(frame) {
             let function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> =
@@ -1491,6 +1549,8 @@ impl DebuggableStackFrameIterator {
         false
     }
 }
+
+// -------------------------------------------------------------------------
 
 pub unsafe fn IsInterpreterFramePc(
     isolate: *mut Isolate,
@@ -1544,6 +1604,11 @@ pub unsafe fn IsInterpreterFramePc(
 }
 
 impl StackFrameIteratorForProfiler {
+    /// Returns true if the pc points to a bytecode handler and the frame pointer
+    /// doesn't seem to be a bytecode handler's frame, which implies that the
+    /// bytecode handler has an elided frame. This is not precise and might give
+    /// false negatives since it relies on checks to the frame's type marker,
+    /// which might be uninitialized.
     pub unsafe fn IsNoFrameBytecodeHandlerPc(this: *const Self, isolate: *mut Isolate, pc: usize, fp: usize) -> bool {
         let d = EmbeddedData::FromBlob_Isolate_ptr(isolate);
         if pc < EmbeddedData::InstructionStartOfBytecodeHandlers(&raw const d)
@@ -1555,6 +1620,7 @@ impl StackFrameIteratorForProfiler {
         if !Self::IsValidStackAddress(this, frame_type_address) {
             return false;
         }
+        // Check if top stack frame is a bytecode handler stub frame.
         let marker = *Memory::<isize>(frame_type_address);
         if StackFrame::IsTypeMarker(marker as usize) && StackFrame::MarkerToType(marker) == StackFrame::STUB {
             // Bytecode handler built a frame.
@@ -1580,6 +1646,8 @@ impl StackFrameIteratorForProfiler {
         (*this).external_callback_scope_ = Isolate::external_callback_scope(isolate);
         (*this).top_link_register_ = lr;
         if !IsolateData::stack_is_iterable(Isolate::isolate_data(isolate)) {
+            // The stack is not iterable in a short time interval during deoptimization.
+            // See also: ExternalReference::stack_is_iterable_address.
             return;
         }
         // For Advance below, we need frame_ to be set; and that only happens if the
@@ -1592,6 +1660,13 @@ impl StackFrameIteratorForProfiler {
         let fast_c_fp = IsolateData::fast_c_call_caller_fp(Isolate::isolate_data(isolate));
         let type_: StackFrame_Type;
         if fast_c_fp != kNullAddress {
+            // 'Fast C calls' are a special type of C call where we call directly from
+            // JS to C without an exit frame in between. The CEntryStub is responsible
+            // for setting Isolate::c_entry_fp, meaning that it won't be set for fast C
+            // calls. To keep the stack iterable, we store the FP and PC of the caller
+            // of the fast C call on the isolate. This is guaranteed to be the topmost
+            // JS frame, because fast C calls cannot call back into JS. We start
+            // iterating the stack from this topmost JS frame.
             state.fp = fast_c_fp;
             state.sp = sp;
             state.pc_address = IsolateData::fast_c_call_caller_pc_address(Isolate::isolate_data(isolate)) as *mut usize;
@@ -1623,6 +1698,9 @@ impl StackFrameIteratorForProfiler {
             state.pc_address = StackFrame::ResolveReturnAddressLocation(
                 fp.wrapping_add(CommonFrameConstants::kCallerPCOffset as usize) as *mut usize,
             );
+            // Ensure frame structure is not broken, otherwise it doesn't make
+            // sense to try to detect a frame type.
+            // Ensure there is a context/frame type value in the frame.
             let mut can_lookup_frame_type =
                 sp < fp && fp.wrapping_sub(sp) >= TypedFrameConstants::kFixedFrameSizeFromFp as usize;
             // If the current PC is in a bytecode handler, the top stack frame isn't
@@ -1672,6 +1750,7 @@ impl StackFrameIteratorForProfiler {
                 type_ = StackFrameIteratorForProfiler_ctor_kTypeForAdvance;
             }
         } else {
+            // Not iterable.
             return;
         }
         StackFrameIteratorBase::SetNewFrame_State_ptr(this as *mut StackFrameIteratorBase, type_, &raw mut state);
@@ -1681,9 +1760,9 @@ impl StackFrameIteratorForProfiler {
     }
 }
 
-// For Advance below, we need frame_ to be set; and that only happens if the
-// type is not NO_FRAME_TYPE.
-// TODO(jgruber): Clean this up.
+/// For Advance below, we need frame_ to be set; and that only happens if the
+/// type is not NO_FRAME_TYPE.
+/// TODO(jgruber): Clean this up.
 pub const StackFrameIteratorForProfiler_ctor_kTypeForAdvance: StackFrame_Type = StackFrame::TURBOFAN_JS;
 
 impl StackFrameIteratorForProfiler {
@@ -1754,6 +1833,9 @@ impl StackFrameIteratorForProfiler {
         // sure that caller FP address is valid.
         let next_exit_frame_fp_address =
             StackFrame::fp(frame).wrapping_add(EntryFrameConstants::kNextExitFrameFPOffset as usize);
+        // Profiling tick might be triggered in the middle of JSEntry builtin
+        // before the next_exit_frame_fp value is initialized. IsValidExitFrame()
+        // is able to deal with such a case, so just suppress the MSan warning.
         let next_exit_frame_fp = *Memory::<usize>(next_exit_frame_fp_address);
         Self::IsValidExitFrame(this, next_exit_frame_fp)
     }
@@ -1843,10 +1925,14 @@ impl StackFrameIteratorForProfilerForTesting {
             &raw const StackFrameIteratorForProfilerForTesting_VTABLE.0.0.slots as *const rt::Table;
     }
 
+    /// Redeclare methods needed by the test. Otherwise we'd have to
+    /// export individual methods on the base class (which we don't want to risk).
     pub unsafe fn Advance(this: *mut Self) {
         StackFrameIteratorForProfiler::Advance(this as *mut StackFrameIteratorForProfiler);
     }
 }
+
+// -------------------------------------------------------------------------
 
 pub unsafe fn GetContainingCode(isolate: *mut Isolate, pc: usize) -> optional_Tagged_GcSafeCode {
     (*InnerPointerToCodeCache::GetCacheEntry(Isolate::inner_pointer_to_code_cache(isolate), pc)).code
@@ -1904,10 +1990,16 @@ impl StackFrame {
                 &raw mut visited_istream as *mut TaggedImpl<1, usize>,
             )),
         );
+        // Note this covers two important cases:
+        // 1. the associated InstructionStream object did not move, and
+        // 2. `holder` is an embedded builtin and has no InstructionStream.
         let _cmp = CmpEQImpl_5af9(visited_istream, old_istream);
         rt::check!(_cmp, V8_Fatal, c"visited_istream == old_istream");
     }
 
+    /// Sets a callback function for return-address rewriting profilers
+    /// to resolve the location of a return address to the location of the
+    /// profiler's stashed return address.
     pub unsafe fn SetReturnAddressLocationResolver(resolver: Option<unsafe fn(usize) -> usize>) {
         *StackFrame_return_address_location_resolver_.p() = resolver;
     }
@@ -1958,6 +2050,13 @@ pub unsafe fn SafeStackFrameType(candidate: StackFrame_Type) -> StackFrame_Type 
         | StackFrame::WASM_TO_JS
         | StackFrame::WASM_STACK_ENTRY
         | StackFrame::WASM_STACK_EXIT => return candidate,
+        // Any other marker value is likely to be a bogus stack frame when being
+        // called from the profiler (in particular, JavaScript frames, including
+        // interpreted frames, should never have a StackFrame::Type marker).
+        // Consider these frames "native".
+        // TODO(jgruber): For the StackFrameIterator, I'm not sure this fallback
+        // makes sense. Shouldn't we know how to handle all frames we encounter
+        // there?
         StackFrame::BASELINE
         | StackFrame::BUILTIN
         | StackFrame::INTERPRETED
@@ -2026,6 +2125,10 @@ impl StackFrameIterator {
             }
             code_kind::MAGLEV => {
                 if StackFrame::IsTypeMarker(marker as usize) {
+                    // An INTERNAL frame can be set up with an associated Maglev code
+                    // object when calling into runtime to handle tiering. In this case,
+                    // all stack slots are tagged pointers and should be visited through
+                    // the usual logic.
                     return StackFrame::INTERNAL;
                 }
                 return StackFrame::MAGLEV;
@@ -2042,9 +2145,11 @@ impl StackFrameIterator {
             }
             code_kind::C_WASM_ENTRY => return StackFrame::C_WASM_ENTRY,
             code_kind::WASM_TO_JS_FUNCTION | code_kind::WASM_STACK_ENTRY => {
+                // Should have been found by the WasmCode lookup above.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             code_kind::WASM_FUNCTION | code_kind::WASM_TO_CAPI_FUNCTION => {
+                // These never appear as on-heap Code objects.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             code_kind::BYTECODE_HANDLER | code_kind::REGEXP | code_kind::INTERPRETED_FUNCTION => {
@@ -2093,6 +2198,7 @@ impl StackFrameIteratorForProfiler {
 }
 
 impl StackFrame {
+    /// Get the type and the state of the calling frame.
     pub unsafe fn GetCallerState(this: *const Self, state: *mut StackFrame_State) -> StackFrame_Type {
         ((**(this as *const *const StackFrame_vtable)).ComputeCallerState)(this, state);
         ((**((*this).iterator_ as *const *const StackFrameIteratorBase_vtable)).ComputeStackFrameType)(
@@ -2184,6 +2290,7 @@ impl ExitFrame {
         (*state).callee_pc = kNullAddress;
     }
 
+    /// Garbage collection support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         // The arguments are traversed as part of the expression stack of
         // the calling frame.
@@ -2197,6 +2304,7 @@ impl ExitFrame {
 }
 
 impl ApiNamedAccessorExitFrame {
+    /// GC support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         ((**(v as *const *const RootVisitor_vtable)).VisitRootPointer)(
             v,
@@ -2209,6 +2317,9 @@ impl ApiNamedAccessorExitFrame {
 }
 
 impl ExitFrame {
+    /// Compute the state and type of an exit frame given a frame
+    /// pointer. Used when constructing the first stack frame seen by an
+    /// iterator and the frames following entry frames.
     pub unsafe fn GetStateForFramePointer(fp: usize, state: *mut StackFrame_State) -> StackFrame_Type {
         if fp == 0 {
             return StackFrame::NO_FRAME_TYPE;
@@ -2275,6 +2386,7 @@ impl ExitFrame {
 }
 
 impl BuiltinExitFrame {
+    /// Summarize Frame
     pub unsafe fn Summarize(
         ret: *mut FrameSummaries,
         this: *const Self,
@@ -2325,10 +2437,15 @@ impl BuiltinExitFrame {
         argc.wrapping_sub(BuiltinExitFrameConstants::kNumExtraArgsWithReceiver as u32)
     }
 
+    /// Check if this frame is a constructor frame invoked through 'new'.
     pub unsafe fn IsConstructor(this: *const Self) -> bool { !IsUndefined(Self::new_target_slot_object(this)) }
 }
 
 impl ApiCallbackExitFrame {
+    /// In case function slot contains FunctionTemplateInfo, instantiate the
+    /// function, stores it in the function slot and returns JSFunction handle.
+    /// Returns an empty handle if instantiation would be required and either
+    /// allow_allocation is false or interrupt-handler side effects are disallowed.
     pub unsafe fn GetFunction(
         this: *const Self,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
@@ -2350,6 +2467,7 @@ impl ApiCallbackExitFrame {
             ),
             StackFrame::isolate(this as *const StackFrame),
         );
+        // Instantiate function for the correct context.
         let native_context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
             Context::native_context(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
@@ -2432,7 +2550,7 @@ impl ApiCallbackExitFrame {
 }
 
 impl ApiConstructExitFrame {
-    // Garbage collection support.
+    /// Garbage collection support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         // New.target slot is located in the frame, so it has to be visited
         // explicitly.
@@ -2447,11 +2565,14 @@ impl ApiConstructExitFrame {
 }
 
 impl ApiAccessorExitFrame {
+    /// Summarize Frame
     pub unsafe fn Summarize(
         ret: *mut FrameSummaries,
         this: *const Self,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
     ) {
+        // Theses kinds of frames are not supposed to appear in exception stack
+        // traces.
         *ret = rt::zeroed!(FrameSummaries);
         FrameSummaries::ctor(ret);
     }
@@ -2813,11 +2934,13 @@ impl ApiIndexedAccessorExitFrame {
         index: i32,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
     ) {
+        // These frames are not created yet.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
 
 impl CommonFrame {
+    /// Returns the address of the n'th expression stack element.
     pub unsafe fn GetExpressionAddress(this: *const Self, n: i32) -> usize {
         let offset = StandardFrameConstants::kExpressionsOffset;
         StackFrame::fp(this as *const StackFrame)
@@ -2836,6 +2959,8 @@ impl UnoptimizedJSFrame {
 }
 
 impl CommonFrame {
+    /// Accessors.
+    /// TODO(victorgomes): CommonFrames don't have context.
     pub unsafe fn context(this: *const Self) -> Tagged_Object {
         Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(StackFrame::isolate(this as *const StackFrame))
@@ -2884,11 +3009,15 @@ impl CommonFrame {
             as *mut usize;
     }
 
+    /// Build a list with summaries for this frame including all inlined frames.
+    /// The functions are ordered bottom-to-top (i.e. summaries.last() is the
+    /// top-most activation; caller comes before callee).
     pub unsafe fn Summarize(
         ret: *mut FrameSummaries,
         this: *const Self,
         allow_allocation: StrongAlias<AllowAllocationTag, bool>,
     ) {
+        // This should only be called on frames which override this method.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
@@ -3028,6 +3157,35 @@ pub unsafe fn GetMaglevSafepointEntryFromCodeCache(
 
 impl WasmFrame {
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
+        //  ===  WasmFrame ===
+        //  +-------------------------+-----------------------------------------
+        //  |   out_param n           |  <-- parameters_base / sp
+        //  |       ...               |
+        //  |   out_param 0           |  (these can be tagged or untagged)
+        //  +-------------------------+-----------------------------------------
+        //  |   spill_slot n          |  <-- parameters_limit                  ^
+        //  |       ...               |                               spill_slot_space
+        //  |   spill_slot 0          |                                        v
+        //  +-------------------------+-----------------------------------------
+        //  | WasmFeedback(*)         |  <-- frame_header_base                 ^
+        //  |- - - - - - - - - - - - -|                                        |
+        //  | WasmTrustedInstanceData |                                        |
+        //  |- - - - - - - - - - - - -|                                        |
+        //  |   Type Marker           |                                        |
+        //  |- - - - - - - - - - - - -|                              frame_header_size
+        //  | [Constant Pool]         |                                        |
+        //  |- - - - - - - - - - - - -|                                        |
+        //  | saved frame ptr         |  <-- fp                                |
+        //  |- - - - - - - - - - - - -|                                        |
+        //  |  return addr            |  <-- tagged_parameter_limit            v
+        //  +-------------------------+-----------------------------------------
+        //  |    in_param n           |
+        //  |       ...               |
+        //  |    in_param 0           |  <-- first_tagged_parameter_slot
+        //  +-------------------------+-----------------------------------------
+        //
+        // (*) Only if compiled by Liftoff and with --wasm-inlining.
+
         let pair = WasmCodeManager::LookupCodeAndSafepoint(
             GetWasmCodeManager(),
             StackFrame::isolate(this as *const StackFrame),
@@ -3246,7 +3404,7 @@ impl TypedFrame {
                 let mut slot_offset: i32 = 0;
                 // We have to do a reverse lookup in the kGPParamRegisters array. This
                 // can be optimized if necessary.
-                for i in 1..size_of::<[i8; 6]>() {
+                for i in 1..rt::len(kGpParamRegisters.p()) {
                     if (*(kGpParamRegisters.p() as *const Register).add(i)).base.code() as i32 == l.AsRegister() {
                         // The first register (the instance) does not get spilled.
                         slot_offset = (i as i32).wrapping_sub(1);
@@ -3269,8 +3427,8 @@ impl TypedFrame {
                 // Caller FP + return address + signature + spilled registers (without the
                 // instance register).
                 let slots_per_float64 = (kDoubleSize / kSystemPointerSize) as usize;
-                let mut param_start_offset: usize = (size_of::<[i8; 6]>() - 1)
-                    .wrapping_add(size_of::<[i8; 6]>().wrapping_mul(slots_per_float64))
+                let mut param_start_offset: usize = (rt::len(kGpParamRegisters.p()) - 1)
+                    .wrapping_add(rt::len(kFpParamRegisters.p()).wrapping_mul(slots_per_float64))
                     .wrapping_add(2)
                     .wrapping_add(size_of_sig);
                 // The wasm-to-js wrapper pushes all but the first gp parameter register
@@ -3279,7 +3437,7 @@ impl TypedFrame {
                 // size of a double on the stack is two words, then there is an alignment
                 // word between the pushed gp registers and the pushed fp registers, so
                 // that the whole spill area is double-size aligned.
-                if size_of::<[i8; 6]>() % 2 == 0 && kSystemPointerSize != kDoubleSize {
+                if rt::len(kGpParamRegisters.p()) % 2 == 0 && kSystemPointerSize != kDoubleSize {
                     param_start_offset = param_start_offset.wrapping_add(1);
                 }
                 let param_start = FullObjectSlot::new_usize(
@@ -3293,6 +3451,25 @@ impl TypedFrame {
     }
 
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
+        //  ===  TypedFrame ===
+        //  +-----------------+-----------------------------------------
+        //  |   out_param n   |  <-- parameters_base / sp
+        //  |       ...       |
+        //  |   out_param 0   |
+        //  +-----------------+-----------------------------------------
+        //  |   spill_slot n  |  <-- parameters_limit          ^
+        //  |       ...       |                          spill_slot_count
+        //  |   spill_slot 0  |                                v
+        //  +-----------------+-----------------------------------------
+        //  |   Type Marker   |  <-- frame_header_base         ^
+        //  |- - - - - - - - -|                                |
+        //  | [Constant Pool] |                                |
+        //  |- - - - - - - - -|                           kFixedSlotCount
+        //  | saved frame ptr |  <-- fp                        |
+        //  |- - - - - - - - -|                                |
+        //  |  return addr    |                                v
+        //  +-----------------+-----------------------------------------
+
         // Find the code and compute the safepoint information. The pc is
         // unauthenticated when it comes from IsolateData, i.e. during a fast C call.
         let inner_pointer = StackFrame::maybe_unauthenticated_pc(this as *const StackFrame);
@@ -3308,6 +3485,7 @@ impl TypedFrame {
         let code = *optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut (*entry).code);
         let is_generic_wasm_to_js = GcSafeCode::is_builtin(code.op_arrow())
             && GcSafeCode::builtin_id(code.op_arrow()) == builtin::WasmToJsWrapperCSA;
+        // Optimized wasm-to-js frames map to the WasmFrame type.
         if is_generic_wasm_to_js {
             Self::IterateParamsOfGenericWasmToJSWrapper(this, v);
         }
@@ -3332,6 +3510,8 @@ impl TypedFrame {
         if !StackFrame::InFastCCall(this as *const StackFrame)
             && CommonFrame::HasTaggedOutgoingParams(this as *const CommonFrame, code)
         {
+            // Parameters passed to the callee.
+
             // Frame layout without stack switching (stack grows upwards):
             //
             //         | callee      |
@@ -3386,6 +3566,7 @@ impl TypedFrame {
                 rt::same_bytes(parameters_limit),
             );
         }
+        // Visit pointer spill slots and locals.
         VisitSpillSlots(
             StackFrame::isolate(this as *const StackFrame),
             v,
@@ -3412,6 +3593,41 @@ impl TypedFrame {
 
 impl MaglevFrame {
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
+        //  ===  MaglevFrame ===
+        //  +-----------------+-----------------------------------------
+        //  |   out_param n   |  <-- parameters_base / sp
+        //  |       ...       |
+        //  |   out_param 0   |
+        //  +-----------------+-----------------------------------------
+        //  | pushed_double n |  <-- parameters_limit          ^
+        //  |       ...       |                                |
+        //  | pushed_double 0 |                                |
+        //  +- - - - - - - - -+                     num_extra_spill_slots
+        //  |   pushed_reg n  |                                |
+        //  |       ...       |                                |
+        //  |   pushed_reg 0  |  <-- pushed_register_base      v
+        //  +-----------------+-----------------------------------------
+        //  | untagged_slot n |                                ^
+        //  |       ...       |                                |
+        //  | untagged_slot 0 |                                |
+        //  +- - - - - - - - -+                         spill_slot_count
+        //  |  tagged_slot n  |                                |
+        //  |       ...       |                                |
+        //  |  tagged_slot 0  |                                v
+        //  +-----------------+-----------------------------------------
+        //  |      argc       |  <-- frame_header_base         ^
+        //  |- - - - - - - - -|                                |
+        //  |   JSFunction    |                                |
+        //  |- - - - - - - - -|                                |
+        //  |    Context      |                                |
+        //  |- - - - - - - - -|                          kFixedSlotCount
+        //  | [Constant Pool] |                                |
+        //  |- - - - - - - - -|                                |
+        //  | saved frame ptr |  <-- fp                        |
+        //  |- - - - - - - - -|                                |
+        //  |  return addr    |                                v
+        //  +-----------------+-----------------------------------------
+
         // Find the code and compute the safepoint information.
         let inner_pointer = StackFrame::pc(this as *const StackFrame);
         let entry = InnerPointerToCodeCache::GetCacheEntry(
@@ -3438,6 +3654,7 @@ impl MaglevFrame {
         let tagged_slot_count = MaglevSafepointEntry::num_tagged_slots(&raw const maglev_safepoint_entry);
         let spill_slot_count =
             GcSafeCode::stack_slots(code.op_arrow()).wrapping_sub(StandardFrameConstants::kFixedSlotCount as u32);
+        // Visit the outgoing parameters if they are tagged.
         let parameters_base = FullObjectSlot::new_usize_ptr(Memory::<usize>(StackFrame::sp(this as *const StackFrame)));
         let parameters_limit = SlotBase_FullObjectSlot_usize_8::internal_op_sub_u32_1a78f(
             &mut SlotBase_FullObjectSlot_usize_8::internal_op_sub_u32_1a78f(
@@ -3597,6 +3814,29 @@ impl TurbofanStubWithContextFrame {
 
 impl CommonFrame {
     pub unsafe fn IterateTurbofanJSOptimizedFrame(this: *const Self, v: *mut RootVisitor) {
+        //  ===  TurbofanJSFrame ===
+        //  +-----------------+-----------------------------------------
+        //  |   out_param n   |  <-- parameters_base / sp
+        //  |       ...       |
+        //  |   out_param 0   |
+        //  +-----------------+-----------------------------------------
+        //  |   spill_slot n  | <-- parameters_limit           ^
+        //  |       ...       |                          spill_slot_count
+        //  |   spill_slot 0  |                                v
+        //  +-----------------+-----------------------------------------
+        //  |      argc       |  <-- frame_header_base         ^
+        //  |- - - - - - - - -|                                |
+        //  |   JSFunction    |                                |
+        //  |- - - - - - - - -|                                |
+        //  |    Context      |                                |
+        //  |- - - - - - - - -|                           kFixedSlotCount
+        //  | [Constant Pool] |                                |
+        //  |- - - - - - - - -|                                |
+        //  | saved frame ptr |  <-- fp                        |
+        //  |- - - - - - - - -|                                |
+        //  |  return addr    |                                v
+        //  +-----------------+-----------------------------------------
+
         // Find the code and compute the safepoint information.
         let inner_pointer = StackFrame::maybe_unauthenticated_pc(this as *const StackFrame);
         let entry = InnerPointerToCodeCache::GetCacheEntry(
@@ -3640,7 +3880,11 @@ impl CommonFrame {
                     rt::same_bytes(parameters_limit),
                 );
             }
+        } else {
+            // There are no outgoing parameters to visit for fast C calls.
         }
+        // Spill slots are in the region ]frame_header_base, parameters_limit];
+        // Visit pointer spill slots and locals.
         VisitSpillSlots(
             StackFrame::isolate(this as *const StackFrame),
             v,
@@ -3690,6 +3934,8 @@ impl StubFrame {
         (*optional_Tagged_GcSafeCode::__Cr_value_f7c19(&raw mut code_lookup)).base
     }
 
+    /// Lookup exception handler for current {pc}, returns -1 if none found. Only
+    /// TurboFan stub frames are supported.
     pub unsafe fn LookupExceptionHandlerInTable(this: *mut Self) -> i32 {
         let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
         let mut pc_offset: i32 = -1;
@@ -3725,6 +3971,7 @@ impl StubFrame {
             | builtin::ThrowIndexOfCalledOnNull
             | builtin::ThrowToLowerCaseCalledOnNull
             | builtin::WasmIntToString => {
+                // When adding builtins here, also implement naming support for them.
                 rt::local!(summary, FrameSummary_BuiltinFrameSummary);
                 FrameSummary_BuiltinFrameSummary::ctor(
                     summary,
@@ -3743,6 +3990,7 @@ impl StubFrame {
 }
 
 impl JavaScriptFrame {
+    /// Debugger access.
     pub unsafe fn SetParameterValue(this: *const Self, index: i32, value: Tagged_Object) {
         let _cmp = CmpLEImpl_i32_i32(-1, index);
         rt::check!(_cmp, V8_Fatal, c"-1 <= index");
@@ -3751,6 +3999,7 @@ impl JavaScriptFrame {
             value.base.ptr();
     }
 
+    /// Check if this frame is a constructor frame invoked through 'new'.
     pub unsafe fn IsConstructor(this: *const Self) -> bool {
         CommonFrameWithJSLinkage::IsConstructFrame(CommonFrame::caller_fp(this as *const CommonFrame))
     }
@@ -3784,6 +4033,7 @@ impl JavaScriptFrame {
         StackFrame::fp(this as *const StackFrame).wrapping_add(CommonFrameConstants::kCallerSPOffset as usize)
     }
 
+    /// Return a list with {SharedFunctionInfo} objects of this frame.
     pub unsafe fn GetFunctions_vector_Tagged_SharedFunctionInfo_ptr(
         this: *const Self,
         functions: *mut vector_Tagged_SharedFunctionInfo,
@@ -3810,6 +4060,7 @@ impl JavaScriptFrame {
         }
     }
 
+    /// Returns {AbstractCode, code offset} pair for this frame's PC value.
     pub unsafe fn GetActiveCodeAndOffset(this: *const Self) -> tuple_Tagged_AbstractCode_i32 {
         let mut code_offset: i32 = 0;
         let abstract_code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject> =
@@ -3843,10 +4094,12 @@ impl JavaScriptFrame {
 }
 
 impl CommonFrameWithJSLinkage {
+    /// Check if this frame is a constructor frame invoked through 'new'.
     pub unsafe fn IsConstructor(this: *const Self) -> bool {
         Self::IsConstructFrame(CommonFrame::caller_fp(this as *const CommonFrame))
     }
 
+    /// Summarize Frame
     pub unsafe fn Summarize(
         ret: *mut FrameSummaries,
         this: *const Self,
@@ -3891,6 +4144,7 @@ impl CommonFrameWithJSLinkage {
 }
 
 impl JavaScriptFrame {
+    /// Accessors.
     pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::function_slot_object(this),
@@ -3898,10 +4152,16 @@ impl JavaScriptFrame {
         )
     }
 
-    pub unsafe fn unchecked_function(this: *const Self) -> Tagged_Object { Self::function_slot_object(this) }
+    pub unsafe fn unchecked_function(this: *const Self) -> Tagged_Object {
+        // During deoptimization of an optimized function, we may have yet to
+        // materialize some closures on the stack. The arguments marker object
+        // marks this case.
+        Self::function_slot_object(this)
+    }
 }
 
 impl CommonFrameWithJSLinkage {
+    /// Access the parameters.
     pub unsafe fn receiver(this: *const Self) -> Tagged_Object {
         // TODO(cbruni): document this better
         Self::GetParameter(this, -1)
@@ -3926,6 +4186,10 @@ impl JavaScriptFrame {
 }
 
 impl CommonFrameWithJSLinkage {
+    /// Lookup exception handler for current {pc}, returns -1 if none found. Also
+    /// returns data associated with the handler site specific to the frame type:
+    ///  - OptimizedJSFrame  : Data is not used and will not return a value.
+    ///  - UnoptimizedJSFrame: Data is the register index holding the context.
     pub unsafe fn LookupExceptionHandlerInTable(
         this: *mut Self,
         stack_depth: *mut i32,
@@ -4031,7 +4295,6 @@ impl JavaScriptFrame {
         }
     }
 
-    // static
     pub unsafe fn CollectFunctionAndOffsetForICStats(
         isolate: *mut Isolate,
         function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
@@ -4108,6 +4371,8 @@ impl JavaScriptBuiltinContinuationFrame {
     }
 
     pub unsafe fn ComputeParametersCount(this: *const Self) -> u32 {
+        // Assert that the first allocatable register is also the argument count
+        // register.
         let argc_object = Tagged_Object::new_usize(*Memory::<usize>(
             StackFrame::fp(this as *const StackFrame)
                 .wrapping_add(BuiltinContinuationFrameConstants::kArgCOffset as usize),
@@ -4134,6 +4399,8 @@ impl JavaScriptBuiltinContinuationFrame {
 }
 
 impl JavaScriptBuiltinContinuationWithCatchFrame {
+    /// Patch in the exception object at the appropriate location into the stack
+    /// frame.
     pub unsafe fn SetException(this: *mut Self, exception: Tagged_Object) {
         let argc: u32 = JavaScriptBuiltinContinuationFrame::ComputeParametersCount(
             this as *const JavaScriptBuiltinContinuationFrame,
@@ -4141,6 +4408,7 @@ impl JavaScriptBuiltinContinuationWithCatchFrame {
         let exception_argument_slot = StackFrame::fp(this as *const StackFrame)
             .wrapping_add(CommonFrameConstants::kFixedFrameSizeAboveFp as usize)
             .wrapping_add((argc as usize).wrapping_sub(1).wrapping_mul(kSystemPointerSize as usize));
+        // Only allow setting exception if previous value was the hole.
         let _cmp = CmpEQImpl_6c20(
             ReadOnlyRoots::new_Isolate_ptr(StackFrame::isolate(this as *const StackFrame)).the_hole_value(),
             Tagged_Object::new_usize(*Memory::<usize>(exception_argument_slot)),
@@ -4346,6 +4614,7 @@ impl FrameSummary_WasmFrameSummary {
     }
 
     pub unsafe fn wasm_instance(this: *const Self) -> DirectHandle<WasmInstanceObject> {
+        // TODO(42204563): Avoid crashing if the instance object is not available.
         rt::check!(
             WasmTrustedInstanceData::has_instance_object(
                 (*this).instance_data_.internal_op_arrow_const_e867b().op_arrow()
@@ -4400,6 +4669,7 @@ impl FrameSummary_WasmInlinedFrameSummary {
     }
 
     pub unsafe fn wasm_instance(this: *const Self) -> DirectHandle<WasmInstanceObject> {
+        // TODO(42204563): Avoid crashing if the instance object is not available.
         rt::check!(
             WasmTrustedInstanceData::has_instance_object(
                 (*this).instance_data_.internal_op_arrow_const_e867b().op_arrow()
@@ -4548,6 +4818,7 @@ impl FrameSummary {
         *ret = *SmallVector_FrameSummary_3::op_index(&raw mut (*summaries).frames, index as usize);
     }
 
+    /// Dispatched accessors.
     pub unsafe fn receiver(this: *const Self) -> Handle<Object> {
         match (*(*this).base_()).kind() {
             Self::JAVASCRIPT => FrameSummary_JavaScriptFrameSummary::receiver((*this).javascript_summary_()),
@@ -4725,6 +4996,11 @@ impl OptimizedJSFrame {
             rt::check!(data.base.is_null(), V8_Fatal, c"data.is_null()");
             rt::fatal!(V8_Fatal, c"Missing deoptimization information for OptimizedJSFrame::Summarize.");
         }
+        // Lightweight walk: iterate frame headers only, resolving just the
+        // function and receiver from the live frame via ResolveTaggedValue.
+        // This avoids the expensive TranslatedState::Init + Prepare path that
+        // would parse every value in every inlined frame.
+
         let literal_array = DeoptimizationData::LiteralArray(data.op_arrow());
         // Lightweight walk: resolve function and receiver from live frame headers
         // and build JavaScriptFrameSummary objects directly.
@@ -4849,6 +5125,9 @@ impl OptimizedJSFrame {
         FrameSummaries::ctor_FrameSummaries_ref(ret, summaries);
     }
 
+    /// Full TranslatedState-based walk, used as fallback when the lightweight
+    /// path in Summarize() encounters frames it cannot handle (e.g.
+    /// wasm-inlined-into-JS frames).
     pub unsafe fn SummarizeFull(
         ret: *mut FrameSummaries,
         this: *const Self,
@@ -4874,6 +5153,7 @@ impl OptimizedJSFrame {
                 // The translation commands are ordered and the function is always
                 // at the first position, and the receiver is next.
                 let mut translated_values = TranslatedFrame::begin(it);
+                // Get the correct function in the optimized frame.
                 rt::check!(
                     !TranslatedValue::IsMaterializedObject(TranslatedFrame_iterator::op_arrow(
                         &raw mut translated_values
@@ -4971,6 +5251,7 @@ impl OptimizedJSFrame {
             } else if TranslatedFrame::kind(it) == TranslatedFrame::kConstructCreateStub
                 || TranslatedFrame::kind(it) == TranslatedFrame::kConstructInvokeStub
             {
+                // The next encountered JS frame will be marked as a constructor call.
                 is_constructor = true;
             } else if TranslatedFrame::kind(it) == TranslatedFrame::kWasmInlinedIntoJS {
                 let shared_info = TranslatedFrame::shared_info(it);
@@ -5006,11 +5287,15 @@ impl OptimizedJSFrame {
         core::mem::forget(_summaries);
     }
 
+    /// Lookup exception handler for current {pc}, returns -1 if none found.
     pub unsafe fn LookupExceptionHandlerInTable(
         this: *mut Self,
         data: *mut i32,
         prediction: *mut HandlerTable_CatchPrediction,
     ) -> i32 {
+        // We cannot perform exception prediction on optimized code. Instead, we need
+        // to use FrameSummary to find the corresponding code offset in unoptimized
+        // code to perform prediction there.
         let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
         let mut pc_offset: i32 = -1;
         let mut t_2 = StackFrame::LookupCodeAndOffset(this as *const StackFrame);
@@ -5087,7 +5372,8 @@ impl TurbofanJSFrame {
 }
 
 impl OptimizedJSFrame {
-    // static
+    /// Like GetDeoptimizationData, but takes an explicit PC instead of reading
+    /// it from the frame.  Can be used without a live frame.
     pub unsafe fn GetDeoptimizationDataForPC(
         isolate: *mut Isolate,
         code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
@@ -5125,6 +5411,9 @@ impl OptimizedJSFrame {
         Self::GetDeoptimizationDataForPC(StackFrame::isolate(this as *const StackFrame), code, pc, deopt_index)
     }
 
+    /// Return a list with {SharedFunctionInfo} objects of this frame.
+    /// The functions are ordered bottom-to-top (i.e. functions.last()
+    /// is the top-most activation)
     pub unsafe fn GetFunctions(this: *const Self, functions: *mut vector_Tagged_SharedFunctionInfo) {
         // Delegate to JS frame in absence of turbofan deoptimization.
         // TODO(turbofan): Revisit once we support deoptimization across the board.
@@ -5151,7 +5440,7 @@ impl OptimizedJSFrame {
         // in the deoptimization translation are ordered bottom-to-top.
         while jsframe_count != 0 {
             let opcode = DeoptTranslationIterator::SeekNextJSFrame(it as *mut DeoptTranslationIterator);
-            DeoptTranslationIterator::NextOperand(it as *mut DeoptTranslationIterator);
+            DeoptTranslationIterator::NextOperand(it as *mut DeoptTranslationIterator); // Skip bailout id.
             jsframe_count = jsframe_count.wrapping_sub(1);
             // The second operand of the frame points to the function.
             let shared = DeoptimizationLiteralArray::get(
@@ -5179,12 +5468,14 @@ impl OptimizedJSFrame {
 }
 
 impl UnoptimizedJSFrame {
+    /// Accessors.
     pub unsafe fn position(this: *const Self) -> i32 {
         let code = Self::GetBytecodeArray(this);
         let code_offset: i32 = ((**(this as *const *const UnoptimizedJSFrame_vtable)).GetBytecodeOffset)(this);
         BytecodeArray::SourcePosition(code.op_arrow(), code_offset)
     }
 
+    /// Lookup exception handler for current {pc}, returns -1 if none found.
     pub unsafe fn LookupExceptionHandlerInTable(
         this: *mut Self,
         context_register: *mut i32,
@@ -5210,6 +5501,7 @@ impl UnoptimizedJSFrame {
         handler_index
     }
 
+    /// Returns the frame's current bytecode array.
     pub unsafe fn GetBytecodeArray(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
         let index = UnoptimizedFrameConstants::kBytecodeArrayExpressionIndex;
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<BytecodeArray>(
@@ -5219,12 +5511,12 @@ impl UnoptimizedJSFrame {
     }
 }
 
-// Validates that an interpreter register index points to a legitimate register
-// in the unoptimized frame: either a local register in the register file,
-// a parameter passed by the caller, or a recognized fixed frame
-// pseudo-register. This prevents out-of-bounds reads into adjacent frames or
-// into the frame linkage gap (saved FP / return address) between the context
-// and parameters.
+/// Validates that an interpreter register index points to a legitimate register
+/// in the unoptimized frame: either a local register in the register file,
+/// a parameter passed by the caller, or a recognized fixed frame
+/// pseudo-register. This prevents out-of-bounds reads into adjacent frames or
+/// into the frame linkage gap (saved FP / return address) between the context
+/// and parameters.
 pub unsafe fn IsValidInterpreterRegisterIndex(
     bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
     register_index: i32,
@@ -5250,6 +5542,7 @@ pub unsafe fn IsValidInterpreterRegisterIndex(
 }
 
 impl UnoptimizedJSFrame {
+    /// Access to the interpreter register file for this frame.
     pub unsafe fn ReadInterpreterRegister(this: *const Self, register_index: i32) -> Tagged_Object {
         let bytecode_array = Self::GetBytecodeArray(this);
         rt::check!(
@@ -5261,6 +5554,7 @@ impl UnoptimizedJSFrame {
         CommonFrame::GetExpression(this as *const CommonFrame, index.wrapping_add(register_index))
     }
 
+    /// Build a list with summaries for this frame including all inlined frames.
     pub unsafe fn Summarize(
         ret: *mut FrameSummaries,
         this: *const Self,
@@ -5288,12 +5582,15 @@ impl UnoptimizedJSFrame {
 }
 
 impl InterpretedFrame {
+    /// Returns the current offset into the bytecode stream.
     pub unsafe fn GetBytecodeOffset(this: *const Self) -> i32 {
         let index = InterpreterFrameConstants::kBytecodeOffsetExpressionIndex;
         let raw_offset = Smi::ToInt(CommonFrame::GetExpression(this as *const CommonFrame, index));
         raw_offset.wrapping_sub(BytecodeArray::kHeaderSize).wrapping_add(kHeapObjectTag)
     }
 
+    /// Updates the current offset into the bytecode stream, mainly used for stack
+    /// unwinding to continue execution at a different bytecode offset.
     pub unsafe fn PatchBytecodeOffset(this: *mut Self, new_offset: i32) {
         let index = InterpreterFrameConstants::kBytecodeOffsetExpressionIndex;
         let raw_offset = (BytecodeArray::kHeaderSize - kHeapObjectTag).wrapping_add(new_offset);
@@ -5304,6 +5601,8 @@ impl InterpretedFrame {
         );
     }
 
+    /// Updates the frame's BytecodeArray with |bytecode_array|. Used by the
+    /// debugger to swap execution onto a BytecodeArray patched with breakpoints.
     pub unsafe fn PatchBytecodeArray(
         this: *mut Self,
         bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
@@ -5316,6 +5615,9 @@ impl InterpretedFrame {
         );
     }
 
+    /// Returns the original (non-debug) BytecodeArray associated with this frame's
+    /// SharedFunctionInfo after verifying that the frame's current BytecodeArray
+    /// is consistent with it.
     pub unsafe fn GetOriginalBytecodeArray(
         this: *const Self,
     ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
@@ -5332,6 +5634,7 @@ impl InterpretedFrame {
 }
 
 impl BaselineFrame {
+    /// Returns the current offset into the bytecode stream.
     pub unsafe fn GetBytecodeOffset(this: *const Self) -> i32 {
         let code = StackFrame::LookupCode(this as *const StackFrame);
         Code::GetBytecodeOffsetForBaselinePC(
@@ -5414,6 +5717,7 @@ impl TypedFrame {
 }
 
 impl WasmFrame {
+    /// Printing support.
     pub unsafe fn Print(
         this: *const Self,
         accumulator: *mut StringStream,
@@ -5511,7 +5815,9 @@ impl WasmFrame {
         )
     }
 
+    /// Accessors.
     pub unsafe fn wasm_instance(this: *const Self) -> internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject> {
+        // TODO(42204563): Avoid crashing if the instance object is not available.
         rt::check!(
             WasmTrustedInstanceData::has_instance_object(
                 ((**(this as *const *const WasmFrame_vtable)).trusted_instance_data)(this).op_arrow()
@@ -5566,6 +5872,9 @@ impl WasmFrame {
         tuple_SourcePosition_i32::new_SourcePosition_ref_i32_ref_0(pos, func_index)
     }
 
+    /// Returns the module-relative byte position in the module of the innermost
+    /// inlined frame. This method is handle-free; use FrameSummary for more
+    /// comprehensive information.
     pub unsafe fn position(this: *const Self) -> i32 {
         let mut parts = Self::GetInnermostSourcePositionAndFunctionIndex(this);
         let pos = get_0_SourcePosition_i32(&raw mut parts);
@@ -5579,6 +5888,9 @@ impl WasmFrame {
         )
     }
 
+    /// Returns the function index of the innermost inlined frame.
+    /// This method is handle-free; use FrameSummary for more comprehensive
+    /// information.
     pub unsafe fn GetInnermostFunctionIndex(this: *const Self) -> i32 {
         let code: *mut WasmCode = Self::wasm_code(this);
         if !code.is_null() && WasmCode::is_liftoff(code) {
@@ -5670,6 +5982,7 @@ impl WasmFrame {
         core::mem::forget(_summaries);
     }
 
+    /// Lookup exception handler for current {pc}, returns -1 if none found.
     pub unsafe fn LookupExceptionHandlerInTable(this: *mut Self) -> i32 {
         let code = WasmCodeManager::LookupCode_Isolate_ptr(
             GetWasmCodeManager(),
@@ -5688,6 +6001,7 @@ impl WasmFrame {
 }
 
 impl WasmDebugBreakFrame {
+    /// GC support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         let mut parts = WasmCodeManager::LookupCodeAndSafepoint(
             GetWasmCodeManager(),
@@ -5696,6 +6010,11 @@ impl WasmDebugBreakFrame {
         );
         let safepoint_entry = __Cr_get_T_610_df36d::<WasmCode, SafepointEntry>(&raw mut parts);
         if !(*safepoint_entry).base.is_initialized() {
+            // Trap handler traps from non-debugging code also enter a WASM_DEBUG_BREAK
+            // frame via kWasmTrapHandlerThrowTrap, but do not emit safepoints with
+            // callee-saved registers. In that case, there are no tagged registers to
+            // iterate. Debugging code, however, must always have an initialized
+            // safepoint.
             return;
         }
         let mut tagged_register_indexes = SafepointEntry::tagged_register_indexes(safepoint_entry);
@@ -5755,6 +6074,7 @@ impl WasmToJsFrame {
             )),
             SourceLocation::CurrentIfDebug(),
         );
+        // TODO(42204563): Avoid crashing if the instance object is not available.
         rt::check!(
             WasmTrustedInstanceData::has_instance_object(
                 WasmImportData::importing_instance_data(import_data.op_arrow()).op_arrow()
@@ -5837,7 +6157,6 @@ impl WasmStackEntryFrame {
 }
 
 impl WasmJspiFrame {
-    // static
     pub unsafe fn GetStateForJumpBuffer(jmpbuf: *mut JumpBuffer, state: *mut StackFrame_State) {
         ExitFrame::FillState((*jmpbuf).fp, (*jmpbuf).sp, state);
         (*state).pc_address = &raw mut (*jmpbuf).pc;
@@ -5888,6 +6207,7 @@ impl WasmLiftoffSetupFrame {
         );
     }
 
+    /// Garbage collection support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         let spilled_instance_slot = FullObjectSlot::new_usize_ptr(Memory::<usize>(
             StackFrame::fp(this as *const StackFrame)
@@ -6005,6 +6325,7 @@ pub unsafe fn PrintFunctionSource(
 }
 
 impl JavaScriptFrame {
+    /// Printing support.
     pub unsafe fn Print(
         this: *const Self,
         accumulator: *mut StringStream,
@@ -6315,6 +6636,7 @@ impl JavaScriptFrame {
 }
 
 impl EntryFrame {
+    /// Garbage collection support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         StackFrame::IteratePc(
             this as *const StackFrame,
@@ -6326,6 +6648,8 @@ impl EntryFrame {
 }
 
 impl CommonFrame {
+    /// Iterate over expression stack including stack handlers, locals,
+    /// and parts of the fixed part including context and code fields.
     pub unsafe fn IterateExpressions(this: *const Self, v: *mut RootVisitor) {
         let last_object_offset = StandardFrameConstants::kLastObjectOffset;
         let marker = *Memory::<isize>(
@@ -6348,6 +6672,7 @@ impl CommonFrame {
 }
 
 impl JavaScriptFrame {
+    /// Garbage collection support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         // The frame contains the actual argument count (intptr) that should not be
         // visited.
@@ -6383,6 +6708,7 @@ impl JavaScriptFrame {
 }
 
 impl InternalFrame {
+    /// Garbage collection support.
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
         let code = StackFrame::GcSafeLookupCode(this as *const StackFrame);
         StackFrame::IteratePc(
@@ -6403,8 +6729,10 @@ impl InternalFrame {
     }
 }
 
-// Predictably converts PC to uint32 by calculating offset of the PC in
-// from the embedded builtins start or from respective MemoryChunk.
+// -------------------------------------------------------------------------
+
+/// Predictably converts PC to uint32 by calculating offset of the PC in
+/// from the embedded builtins start or from respective MemoryChunk.
 pub unsafe fn PcAddressForHashing(isolate: *mut Isolate, address: usize) -> u32 {
     let mut hashable_address: u32 = 0;
     if OffHeapInstructionStream::TryGetAddressForHashing(isolate, address, &raw mut hashable_address) {
@@ -6418,7 +6746,18 @@ impl InnerPointerToCodeCache {
         let hash = hash32(PcAddressForHashing((*this).isolate_, inner_pointer));
         let index = hash & (Self::kInnerPointerToCodeCacheSize - 1) as u32;
         let entry = Self::cache(this, index as i32);
-        if (*entry).inner_pointer != inner_pointer {
+        if (*entry).inner_pointer == inner_pointer {
+            // Why this DCHECK holds is nontrivial:
+            //
+            // - the cache is filled lazily on calls to this function.
+            // - this function may be called while GC, and in particular
+            //   MarkCompactCollector::UpdatePointersAfterEvacuation, is in progress.
+            // - the cache is cleared at the end of UpdatePointersAfterEvacuation.
+            // - now, why does pointer equality hold even during moving GC?
+            // - .. because GcSafeFindCodeForInnerPointer does not follow forwarding
+            //   pointers and always returns the old object (which is still valid,
+            //   *except* for the map_word).
+        } else {
             // Because this code may be interrupted by a profiling signal that
             // also queries the cache, we cannot update inner_pointer before the code
             // has been set. Otherwise, we risk trying to use a cache entry before
@@ -6482,7 +6821,6 @@ pub const UnoptimizedFrameInfo_ctor_kTheAccumulator: i32 = 1;
 pub const UnoptimizedFrameInfo_ctor_kTopOfStackPadding: i32 = 0;
 
 impl UnoptimizedFrameInfo {
-    // static
     pub unsafe fn GetStackSizeForAdditionalArguments(parameters_count: i32) -> u32 {
         parameters_count.wrapping_add(ArgumentPaddingSlots(parameters_count)).wrapping_mul(kSystemPointerSize) as u32
     }
@@ -6493,6 +6831,12 @@ impl ConstructStubFrameInfo {
         // Note: This is according to the Translation's notion of 'parameters' which
         // differs to that of the SharedFunctionInfo, e.g. by including the receiver.
         let parameters_count = translation_height;
+        // If the construct frame appears to be topmost we should ensure that the
+        // value of result register is preserved during continuation execution.
+        // We do this here by "pushing" the result of the constructor function to
+        // the top of the reconstructed stack and popping it in
+        // {Builtin::kNotifyDeoptimized}.
+
         let argument_padding = ArgumentPaddingSlots(parameters_count);
         let adjusted_height: i32 = if is_topmost || frame_info_kind == frame_info_kind::kConservative {
             parameters_count
@@ -6508,12 +6852,24 @@ impl ConstructStubFrameInfo {
     }
 }
 
+// If the construct frame appears to be topmost we should ensure that the
+// value of result register is preserved during continuation execution.
+// We do this here by "pushing" the result of the constructor function to
+// the top of the reconstructed stack and popping it in
+// {Builtin::kNotifyDeoptimized}.
+
 pub const ConstructStubFrameInfo_ctor_kTopOfStackPadding: i32 = 0;
 
 pub const ConstructStubFrameInfo_ctor_kTheResult: i32 = 1;
 
 impl FastConstructStubFrameInfo {
     pub unsafe fn ctor(this: *mut Self, is_topmost: bool) {
+        // If the construct frame appears to be topmost we should ensure that the
+        // value of result register is preserved during continuation execution.
+        // We do this here by "pushing" the result of the constructor function to
+        // the top of the reconstructed stack and popping it in
+        // {Builtin::kNotifyDeoptimized}.
+
         let adjusted_height = ArgumentPaddingSlots(1).wrapping_add(if is_topmost {
             FastConstructStubFrameInfo_ctor_kTheResult.wrapping_add(FastConstructStubFrameInfo_ctor_kTopOfStackPadding)
         } else {
@@ -6525,6 +6881,12 @@ impl FastConstructStubFrameInfo {
             .wrapping_add(FastConstructFrameConstants::kFixedFrameSize as u32);
     }
 }
+
+// If the construct frame appears to be topmost we should ensure that the
+// value of result register is preserved during continuation execution.
+// We do this here by "pushing" the result of the constructor function to
+// the top of the reconstructed stack and popping it in
+// {Builtin::kNotifyDeoptimized}.
 
 pub const FastConstructStubFrameInfo_ctor_kTopOfStackPadding: i32 = 0;
 
@@ -6587,11 +6949,11 @@ impl BuiltinContinuationFrameInfo {
     }
 }
 
-// If the builtins frame appears to be topmost we should ensure that the
-// value of result register is preserved during continuation execution.
-// We do this here by "pushing" the result of callback function to the
-// top of the reconstructed stack and popping it in
-// {Builtin::kNotifyDeoptimized}.
+/// If the builtins frame appears to be topmost we should ensure that the
+/// value of result register is preserved during continuation execution.
+/// We do this here by "pushing" the result of callback function to the
+/// top of the reconstructed stack and popping it in
+/// {Builtin::kNotifyDeoptimized}.
 pub const BuiltinContinuationFrameInfo_ctor_kTopOfStackPadding: i32 = 0;
 
 pub const BuiltinContinuationFrameInfo_ctor_kTheResult: i32 = 1;
@@ -6616,7 +6978,7 @@ pub struct StackHandler {
     pub _empty: u8,
 }
 
-// Abstract base class for all stack frames.
+/// Abstract base class for all stack frames.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackFrame_vtable {
@@ -6689,13 +7051,15 @@ impl StackFrame {
     pub const WASM_EXIT: StackFrame_Type = 32;
     pub const WASM_LIFTOFF_SETUP: StackFrame_Type = 33;
     pub const NUMBER_OF_TYPES: StackFrame_Type = 34;
+    /// Used by FrameScope to indicate that the stack frame is constructed
+    /// manually and the FrameScope does not need to emit code.
     pub const MANUAL: StackFrame_Type = 35;
 }
 
-// Used to mark the outermost JS entry frame.
-//
-// The mark is an opaque value that should be pushed onto the stack directly,
-// carefully crafted to not be interpreted as a tagged pointer.
+/// Used to mark the outermost JS entry frame.
+///
+/// The mark is an opaque value that should be pushed onto the stack directly,
+/// carefully crafted to not be interpreted as a tagged pointer.
 pub type StackFrame_JsFrameMarker = u32;
 impl StackFrame {
     pub const INNER_JSENTRY_FRAME: StackFrame_JsFrameMarker = ((0 << kSmiTagSize) | kSmiTag) as u32;
@@ -6713,8 +7077,8 @@ pub struct StackFrame_State {
     pub constant_pool_address: *mut usize,
     pub is_profiler_entry_frame: bool,
     pub is_stack_exit_frame: bool,
-    // The iteration depth of StackFrameIterator,
-    // see StackFrameIterator::Advance.
+    /// The iteration depth of StackFrameIterator,
+    /// see StackFrameIterator::Advance.
     pub iteration_depth: u32,
 }
 
@@ -6736,41 +7100,41 @@ impl StackFrame_State {
 }
 
 impl StackFrame {
-    // Convert a stack frame type to a marker that can be stored on the stack.
-    //
-    // The marker is an opaque value, not intended to be interpreted in any way
-    // except being checked by IsTypeMarker or converted by MarkerToType.
-    // It has the same tagging as Smis, so any marker value that does not pass
-    // IsTypeMarker can instead be interpreted as a tagged pointer.
-    //
-    // Note that the marker is not a Smi: Smis on 64-bit architectures are stored
-    // in the top 32 bits of a 64-bit value, which in turn makes them expensive
-    // (in terms of code/instruction size) to push as immediates onto the stack.
+    /// Convert a stack frame type to a marker that can be stored on the stack.
+    ///
+    /// The marker is an opaque value, not intended to be interpreted in any way
+    /// except being checked by IsTypeMarker or converted by MarkerToType.
+    /// It has the same tagging as Smis, so any marker value that does not pass
+    /// IsTypeMarker can instead be interpreted as a tagged pointer.
+    ///
+    /// Note that the marker is not a Smi: Smis on 64-bit architectures are stored
+    /// in the top 32 bits of a 64-bit value, which in turn makes them expensive
+    /// (in terms of code/instruction size) to push as immediates onto the stack.
     #[inline]
     pub unsafe fn TypeToMarker(type_: StackFrame_Type) -> i32 {
         (type_ as i32).wrapping_shl(kSmiTagSize as u32) | kSmiTag
     }
 
-    // Convert a marker back to a stack frame type.
-    //
-    // Unlike the return value of TypeToMarker, this takes an intptr_t, as that is
-    // the type of the value on the stack.
+    /// Convert a marker back to a stack frame type.
+    ///
+    /// Unlike the return value of TypeToMarker, this takes an intptr_t, as that is
+    /// the type of the value on the stack.
     #[inline]
     pub unsafe fn MarkerToType(marker: isize) -> StackFrame_Type {
         marker.wrapping_shr(kSmiTagSize as u32) as StackFrame_Type
     }
 
-    // Check if a marker is a stack frame type marker.
-    //
-    // Returns true if the given marker is tagged as a stack frame type marker,
-    // and should be converted back to a stack frame type using MarkerToType.
+    /// Check if a marker is a stack frame type marker.
+    ///
+    /// Returns true if the given marker is tagged as a stack frame type marker,
+    /// and should be converted back to a stack frame type using MarkerToType.
     #[inline]
     pub unsafe fn IsTypeMarker(function_or_marker: usize) -> bool {
         (function_or_marker & kSmiTagMask as usize) == kSmiTag as usize
             && function_or_marker < ((Self::NUMBER_OF_TYPES as i32) << kSmiTagSize) as usize
     }
 
-    // Type testers.
+    /// Type testers.
     #[inline]
     pub unsafe fn is_entry(this: *const Self) -> bool {
         ((**(this as *const *const StackFrame_vtable)).type_)(this) == Self::ENTRY
@@ -6889,7 +7253,7 @@ impl StackFrame {
         Self::IsJavaScript(((**(this as *const *const StackFrame_vtable)).type_)(this))
     }
 
-    // Accessors.
+    /// Accessors.
     #[inline]
     pub unsafe fn sp(this: *const Self) -> usize { (*this).state_.sp }
 
@@ -6916,8 +7280,8 @@ impl StackFrame {
     #[inline]
     pub unsafe fn is_stack_exit_frame(this: *const Self) -> bool { (*this).state_.is_stack_exit_frame }
 
-    // If the stack pointer is missing, this is a fast C call frame. For such
-    // frames we cannot compute a stack pointer because of the missing ExitFrame.
+    /// If the stack pointer is missing, this is a fast C call frame. For such
+    /// frames we cannot compute a stack pointer because of the missing ExitFrame.
     #[inline]
     pub unsafe fn InFastCCall(this: *const Self) -> bool { (*this).state_.sp == kNullAddress }
 
@@ -6927,12 +7291,12 @@ impl StackFrame {
     #[inline]
     pub unsafe fn constant_pool_address(this: *const Self) -> *mut usize { (*this).state_.constant_pool_address }
 
-    // Get the id of this stack frame.
+    /// Get the id of this stack frame.
     #[inline]
     pub unsafe fn id(this: *const Self) -> StackFrameId { Self::caller_sp(this) as StackFrameId }
 }
 
-// Printing support.
+/// Printing support.
 pub type StackFrame_PrintMode = u32;
 impl StackFrame {
     pub const OVERVIEW: StackFrame_PrintMode = 0;
@@ -7050,7 +7414,7 @@ impl FrameSummary_WasmFrameSummary {
     #[inline]
     pub unsafe fn code(this: *const Self) -> *mut WasmCode { (*this).code_ }
 
-    // Returns the wire bytes offset relative to the function entry.
+    /// Returns the wire bytes offset relative to the function entry.
     #[inline]
     pub unsafe fn code_offset(this: *const Self) -> i32 { (*this).byte_offset_ }
 
@@ -7069,14 +7433,15 @@ impl FrameSummary_WasmFrameSummary {
     }
 }
 
-// Summary of a wasm frame inlined into JavaScript. (Wasm frames inlined into
-// wasm are expressed by a WasmFrameSummary.)
+/// Summary of a wasm frame inlined into JavaScript. (Wasm frames inlined into
+/// wasm are expressed by a WasmFrameSummary.)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameSummary_WasmInlinedFrameSummary {
     pub base: FrameSummary_FrameSummaryBase,
     pub instance_data_: Handle<WasmTrustedInstanceData>,
     pub function_index_: i32,
+    /// relative to function offset.
     pub op_wire_bytes_offset_: i32,
 }
 
@@ -7185,11 +7550,11 @@ impl FrameSummary {
     pub unsafe fn IsWasmInlined(this: *const Self) -> bool { (*(*this).base_()).kind() == Self::WASM_INLINED }
 }
 
-// FrameSummaries represents a collection of summarized frames
-// within a standard frame. In unoptimized code, there is only one frame,
-// while in optimized code, multiple frames may exist due to inlining.
-// The functions are ordered bottom-to-top (i.e. summaries.last() is the
-// top-most activation; caller comes before callee).
+/// FrameSummaries represents a collection of summarized frames
+/// within a standard frame. In unoptimized code, there is only one frame,
+/// while in optimized code, multiple frames may exist due to inlining.
+/// The functions are ordered bottom-to-top (i.e. summaries.last() is the
+/// top-most activation; caller comes before callee).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameSummaries {
@@ -7290,8 +7655,8 @@ impl CommonFrame {
     }
 }
 
-// This frame is used for TF-optimized code without JS linkage, but
-// contains the context instead of a type marker.
+/// This frame is used for TF-optimized code without JS linkage, but
+/// contains the context instead of a type marker.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurbofanStubWithContextFrame {
@@ -7647,12 +8012,12 @@ impl NativeFrame {
     #[inline]
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::NATIVE }
 
-    // Garbage collection support.
+    /// Garbage collection support.
     #[inline]
     pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {}
 }
 
-// Entry frames are used to enter JavaScript execution from C.
+/// Entry frames are used to enter JavaScript execution from C.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EntryFrame {
@@ -7699,9 +8064,9 @@ impl EntryFrame {
     #[inline]
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::ENTRY }
 
-    // The caller stack pointer for entry frames is always zero. The
-    // real information about the caller frame is available through the
-    // link to the top exit frame.
+    /// The caller stack pointer for entry frames is always zero. The
+    /// real information about the caller frame is available through the
+    /// link to the top exit frame.
     #[inline]
     pub unsafe fn GetCallerStackPointer(this: *const Self) -> usize { 0 }
 }
@@ -7754,8 +8119,8 @@ impl ConstructEntryFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::CONSTRUCT_ENTRY }
 }
 
-// Exit frames are used to exit JavaScript execution and go to C, or to switch
-// out of the current stack for wasm stack-switching.
+/// Exit frames are used to exit JavaScript execution and go to C, or to switch
+/// out of the current stack for wasm stack-switching.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExitFrame {
@@ -7803,9 +8168,9 @@ impl ExitFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::EXIT }
 }
 
-// Builtin exit frames are a special case of exit frames, which are used
-// whenever C++ builtins (e.g., Math.acos) are called. Their main purpose is
-// to allow such builtins to appear in stack traces.
+/// Builtin exit frames are a special case of exit frames, which are used
+/// whenever C++ builtins (e.g., Math.acos) are called. Their main purpose is
+/// to allow such builtins to appear in stack traces.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinExitFrame {
@@ -7851,13 +8216,13 @@ impl BuiltinExitFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::BUILTIN_EXIT }
 }
 
-// Api callback exit frames are a special case of exit frames, which are used
-// whenever an Api functions (such as v8::Function or v8::FunctionTemplate) are
-// called. Their main purpose is to support preprocessing of exceptions thrown
-// from Api functions and as a bonus it allows these functions to appear in
-// stack traces (see v8_flags.experimental_stack_trace_frames).
-// TODO(ishell, http://crbug.com/326505377): Rename the class and frame type
-// to ApiCallExitFrame and API_CALL_EXIT.
+/// Api callback exit frames are a special case of exit frames, which are used
+/// whenever an Api functions (such as v8::Function or v8::FunctionTemplate) are
+/// called. Their main purpose is to support preprocessing of exceptions thrown
+/// from Api functions and as a bonus it allows these functions to appear in
+/// stack traces (see v8_flags.experimental_stack_trace_frames).
+/// TODO(ishell, http://crbug.com/326505377): Rename the class and frame type
+/// to ApiCallExitFrame and API_CALL_EXIT.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiCallbackExitFrame {
@@ -7903,7 +8268,7 @@ impl ApiCallbackExitFrame {
     #[inline]
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::API_CALLBACK_EXIT }
 
-    // Summarize Frame
+    /// Summarize Frame
     #[inline]
     pub unsafe fn Summarize(
         ret: *mut FrameSummaries,
@@ -7962,7 +8327,7 @@ impl ApiConstructExitFrame {
     #[inline]
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::API_CONSTRUCT_EXIT }
 
-    // Summarize Frame
+    /// Summarize Frame
     #[inline]
     pub unsafe fn Summarize(
         ret: *mut FrameSummaries,
@@ -7973,10 +8338,10 @@ impl ApiConstructExitFrame {
     }
 }
 
-// Api accessor exit frames are a special case of exit frames, which are used
-// whenever an Api property accessor callbacks (v8::AccessorGetterCallback or
-// v8::AccessorSetterCallback) are called. Their main purpose is to support
-// preprocessing of exceptions thrown from these callbacks.
+/// Api accessor exit frames are a special case of exit frames, which are used
+/// whenever an Api property accessor callbacks (v8::AccessorGetterCallback or
+/// v8::AccessorSetterCallback) are called. Their main purpose is to support
+/// preprocessing of exceptions thrown from these callbacks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiAccessorExitFrame {
@@ -8020,7 +8385,7 @@ pub static ApiAccessorExitFrame_VTABLE: rt::Const<(rt::VTable<ApiAccessorExitFra
         },
     },));
 
-// Exit frame used for calling named Api accessor/interceptor callbacks.
+/// Exit frame used for calling named Api accessor/interceptor callbacks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiNamedAccessorExitFrame {
@@ -8072,7 +8437,7 @@ impl ApiNamedAccessorExitFrame {
     pub unsafe fn cast(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
 }
 
-// Exit frame used for calling indexed Api interceptor callbacks.
+/// Exit frame used for calling indexed Api interceptor callbacks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiIndexedAccessorExitFrame {
@@ -8237,9 +8602,9 @@ pub static OptimizedJSFrame_VTABLE: rt::Const<(rt::VTable<OptimizedJSFrame_vtabl
     },
 },));
 
-// An unoptimized frame is a JavaScript frame that is executing bytecode. It
-// may be executing it using the interpreter, or via baseline code compiled from
-// the bytecode.
+/// An unoptimized frame is a JavaScript frame that is executing bytecode. It
+/// may be executing it using the interpreter, or via baseline code compiled from
+/// the bytecode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnoptimizedJSFrame {
@@ -8650,8 +9015,8 @@ impl TurbofanJSFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::TURBOFAN_JS }
 }
 
-// Builtin frames are built for builtins with JavaScript linkage, such as
-// various standard library functions (i.e. Math.asin, Math.floor, etc.).
+/// Builtin frames are built for builtins with JavaScript linkage, such as
+/// various standard library functions (i.e. Math.asin, Math.floor, etc.).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinFrame {
@@ -8779,7 +9144,7 @@ impl WasmFrame {
     pub unsafe fn cast(frame: *mut StackFrame) -> *mut Self { frame as *mut Self }
 }
 
-// Wasm to C-API exit frame.
+/// Wasm to C-API exit frame.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmExitFrame {
@@ -9271,8 +9636,8 @@ impl InternalFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::INTERNAL }
 }
 
-// Construct frames are special trampoline frames introduced to handle
-// function invocations through 'new'.
+/// Construct frames are special trampoline frames introduced to handle
+/// function invocations through 'new'.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstructFrame {
@@ -9320,8 +9685,8 @@ impl ConstructFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::CONSTRUCT }
 }
 
-// Fast construct frames are special construct trampoline frames that avoid
-// pushing arguments to the stack twice.
+/// Fast construct frames are special construct trampoline frames that avoid
+/// pushing arguments to the stack twice.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastConstructFrame {
@@ -9623,7 +9988,12 @@ impl IrregexpFrame {
     pub unsafe fn type_(this: *const Self) -> StackFrame_Type { StackFrame::IRREGEXP }
 
     #[inline]
-    pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn Iterate(this: *const Self, v: *mut RootVisitor) {
+        // Irregexp frames should not be visited by GC because they are not visible
+        // to any stack iterator except StackFrameIteratorForProfiler, which is not
+        // used by GC.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 }
 
 #[repr(C)]
@@ -9640,9 +10010,9 @@ pub struct StackFrameIteratorBase {
     pub EntryFrame_: EntryFrame,
     pub frame_: *mut StackFrame,
     pub handler_: *mut StackHandler,
-    // Stop at the end of the topmost (wasm) stack.
+    /// Stop at the end of the topmost (wasm) stack.
     pub first_stack_only_: bool,
-    // Current wasm stack being iterated.
+    /// Current wasm stack being iterated.
     pub wasm_stack_: *mut StackMemory,
 }
 
@@ -9843,12 +10213,12 @@ pub static StackFrameIterator_VTABLE: rt::Const<(rt::VTable<StackFrameIterator_v
         slots: StackFrameIterator_vtable { ComputeStackFrameType: StackFrameIterator::ComputeStackFrameType },
     },));
 
-// Depending on the use case, users of the StackFrameIterator should either:
-// - Use the default constructor, which iterates the active stack and its
-// ancestors, but not the suspended stacks.
-// - Or use the constructor below to iterate the topmost stack only, and
-// iterate the {Isolate::wasm_stacks()} list on the side to visit all
-// inactive stacks.
+/// Depending on the use case, users of the StackFrameIterator should either:
+/// - Use the default constructor, which iterates the active stack and its
+/// ancestors, but not the suspended stacks.
+/// - Or use the constructor below to iterate the topmost stack only, and
+/// iterate the {Isolate::wasm_stacks()} list on the side to visit all
+/// inactive stacks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackFrameIterator_FirstStackOnly {
@@ -9860,7 +10230,7 @@ impl StackFrameIterator {
     pub unsafe fn frame(this: *const Self) -> *mut StackFrame { (*this).base.frame_ }
 }
 
-// A wrapper around StackFrameIterator that skips over all non-JS frames.
+/// A wrapper around StackFrameIterator that skips over all non-JS frames.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JavaScriptStackFrameIterator {
@@ -9898,8 +10268,8 @@ impl JavaScriptStackFrameIterator {
     pub unsafe fn done(this: *const Self) -> bool { StackFrameIteratorBase::done(&raw const (*this).iterator_.base) }
 }
 
-// A wrapper around StackFrameIterator that skips over all non-debuggable
-// frames (i.e. it iterates over Wasm and debuggable JS frames).
+/// A wrapper around StackFrameIterator that skips over all non-debuggable
+/// frames (i.e. it iterates over Wasm and debuggable JS frames).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebuggableStackFrameIterator {
@@ -9911,13 +10281,13 @@ impl DebuggableStackFrameIterator {
     pub unsafe fn done(this: *const Self) -> bool { StackFrameIteratorBase::done(&raw const (*this).iterator_.base) }
 }
 
-// Similar to StackFrameIterator, but can be created and used at any time and
-// any stack state. Currently, the only user is the profiler; if this ever
-// changes, find another name for this class.
-// IMPORTANT: Do not mark this class as V8_EXPORT_PRIVATE. The profiler creates
-// instances of this class from a signal handler. If we use V8_EXPORT_PRIVATE
-// "ld" inserts a symbol stub for the constructor call that may crash with
-// a stackoverflow when called from a signal handler.
+/// Similar to StackFrameIterator, but can be created and used at any time and
+/// any stack state. Currently, the only user is the profiler; if this ever
+/// changes, find another name for this class.
+/// IMPORTANT: Do not mark this class as V8_EXPORT_PRIVATE. The profiler creates
+/// instances of this class from a signal handler. If we use V8_EXPORT_PRIVATE
+/// "ld" inserts a symbol stub for the constructor call that may crash with
+/// a stackoverflow when called from a signal handler.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackFrameIteratorForProfiler_vtable {
@@ -9955,10 +10325,10 @@ impl StackFrameIteratorForProfiler {
     }
 }
 
-// We cannot export 'StackFrameIteratorForProfiler' for cctests since the
-// linker inserted symbol stub may cause a stack overflow
-// (https://crbug.com/1449195).
-// We subclass it and export the subclass instead.
+/// We cannot export 'StackFrameIteratorForProfiler' for cctests since the
+/// linker inserted symbol stub may cause a stack overflow
+/// (https://crbug.com/1449195).
+/// We subclass it and export the subclass instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackFrameIteratorForProfilerForTesting_vtable {
@@ -9984,28 +10354,36 @@ pub static StackFrameIteratorForProfilerForTesting_VTABLE: rt::Const<(
     },
 },));
 
-// How to calculate the frame layout information. Precise, when all information
-// is available during deoptimization. Conservative, when an overapproximation
-// is fine.
-// TODO(jgruber): Investigate whether the conservative kind can be removed. It
-// seems possible: 1. is_topmost should be known through the outer_state chain
-// of FrameStateDescriptor; 2. the deopt_kind may be a property of the bailout
-// id; 3. for continuation_mode, we only care whether it is a mode with catch,
-// and that is likewise known at compile-time.
-// There is nothing specific blocking this, the investigation just requires time
-// and it is not that important to get the exact frame height at compile-time.
+// Frame layout helper classes. Used by the deoptimizer and instruction
+// selector.
+// -------------------------------------------------------------------------
+
+/// How to calculate the frame layout information. Precise, when all information
+/// is available during deoptimization. Conservative, when an overapproximation
+/// is fine.
+/// TODO(jgruber): Investigate whether the conservative kind can be removed. It
+/// seems possible: 1. is_topmost should be known through the outer_state chain
+/// of FrameStateDescriptor; 2. the deopt_kind may be a property of the bailout
+/// id; 3. for continuation_mode, we only care whether it is a mode with catch,
+/// and that is likewise known at compile-time.
+/// There is nothing specific blocking this, the investigation just requires time
+/// and it is not that important to get the exact frame height at compile-time.
 pub type FrameInfoKind = i32;
 pub mod frame_info_kind {
     pub const kPrecise: i32 = 0;
     pub const kConservative: i32 = 1;
 }
 
-// Used by the deoptimizer. Corresponds to frame kinds:
+/// Used by the deoptimizer. Corresponds to frame kinds:
 pub type BuiltinContinuationMode = i32;
 pub mod builtin_continuation_mode {
+    /// BuiltinContinuationFrame
     pub const STUB: i32 = 0;
+    /// JavaScriptBuiltinContinuationFrame
     pub const JAVASCRIPT: i32 = 1;
+    /// JavaScriptBuiltinContinuationWithCatchFrame
     pub const JAVASCRIPT_WITH_CATCH: i32 = 2;
+    /// JavaScriptBuiltinContinuationWithCatchFrame
     pub const JAVASCRIPT_HANDLE_EXCEPTION: i32 = 3;
 }
 
@@ -10101,11 +10479,9 @@ impl FastConstructStubFrameInfo {
     #[inline]
     pub unsafe fn Conservative() -> Self {
         // Assume it is the top most frame when conservative.
-        {
-            rt::local!(v_1, Self);
-            Self::ctor(v_1, true);
-            *v_1
-        }
+        rt::local!(v_1, Self);
+        Self::ctor(v_1, true);
+        *v_1
     }
 
     #[inline]
@@ -10157,20 +10533,18 @@ impl BuiltinContinuationFrameInfo {
     ) -> Self {
         // It doesn't matter what we pass as is_topmost, deopt_kind and
         // continuation_mode; these values are ignored in conservative mode.
-        {
-            rt::local!(v_1, Self);
-            Self::ctor(
-                v_1,
-                parameters_count,
-                continuation_descriptor,
-                register_config,
-                false,
-                deoptimize_kind::kEager,
-                builtin_continuation_mode::STUB,
-                frame_info_kind::kConservative,
-            );
-            *v_1
-        }
+        rt::local!(v_1, Self);
+        Self::ctor(
+            v_1,
+            parameters_count,
+            continuation_descriptor,
+            register_config,
+            false,
+            deoptimize_kind::kEager,
+            builtin_continuation_mode::STUB,
+            frame_info_kind::kConservative,
+        );
+        *v_1
     }
 
     #[inline]

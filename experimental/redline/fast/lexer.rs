@@ -248,6 +248,7 @@ pub unsafe fn IsKeyword(tok: Tok) -> bool { tok >= tok::kBreak && tok <= tok::kW
 
 pub unsafe fn IsAssignmentOperator(tok: Tok) -> bool { tok >= tok::kAssign && tok <= tok::kAssignNullish }
 
+/// UTF-8 helpers shared with the printer.
 pub unsafe fn AppendUtf8(out: *mut string, c: u32) {
     if c < 0x80 {
         string::push_back(out, c as i8);
@@ -267,6 +268,8 @@ pub unsafe fn AppendUtf8(out: *mut string, c: u32) {
     }
 }
 
+/// Decodes one code point at `pos` (returns U+FFFD for malformed input and
+/// consumes one byte).
 pub unsafe fn DecodeUtf8(text: basic_string_view<i8, char_traits_i8>, pos: usize, length: *mut usize) -> u32 {
     if pos >= text.size() {
         *length = 0;
@@ -358,6 +361,7 @@ impl Lexer {
         }
     }
 
+    /// Returns the code point at pos_ and its length in bytes (0 at EOF).
     pub unsafe fn Peek(this: *const Self, length: *mut usize) -> u32 {
         DecodeUtf8((*this).source_, (*this).pos_, length)
     }
@@ -478,6 +482,7 @@ impl Lexer {
         }
     }
 
+    /// Scans the next token; '/' and '/=' are returned as division operators.
     pub unsafe fn Next(this: *mut Self) -> *const Token {
         let mut newline_seen = false;
         Self::SkipWhitespaceAndComments(this, &raw mut newline_seen);
@@ -883,7 +888,7 @@ impl Lexer {
             if p >= (*this).source_.size() || digits == 0 {
                 return false;
             }
-            p = p.wrapping_add(1);
+            p = p.wrapping_add(1); // '}'
         } else {
             for _ in 0..4i32 {
                 if p >= (*this).source_.size() {
@@ -960,7 +965,7 @@ impl Lexer {
         let start = (*this).pos_;
         rt::local!(digits, string);
         string::ctor(digits);
-        let _digits = rt::guard(digits);
+        let _digits = rt::guard(digits); // cleaned text for conversion
         let is_digit = Lexer_ScanNumber_Lambda_682 { _empty: 0 };
         let scan_digits = Lexer_ScanNumber_Lambda_683 { this_: this, digits };
         let check_no_trailing_id_or_digit = Lexer_ScanNumber_Lambda_710 { this_: this };
@@ -1319,9 +1324,9 @@ impl Lexer_ScanNumber_Lambda_738 {
 }
 
 impl Lexer {
-    // Scans an escape sequence; pos_ is at the backslash. Appends the cooked
-    // value to `out`. In templates, invalid escapes clear *cooked_valid instead of
-    // raising an error.
+    /// Scans an escape sequence; pos_ is at the backslash. Appends the cooked
+    /// value to `out`. In templates, invalid escapes clear *cooked_valid instead of
+    /// raising an error.
     pub unsafe fn ScanEscape(
         this: *mut Self,
         out: *mut string,
@@ -1329,7 +1334,7 @@ impl Lexer {
         mut cooked_valid: *mut bool,
     ) -> bool {
         let mut escape_start = (*this).pos_;
-        (*this).pos_ = (*this).pos_.wrapping_add(1);
+        (*this).pos_ = (*this).pos_.wrapping_add(1); // backslash
         let mut len: usize = 0;
         let c = Self::Peek(this, &raw mut len);
         let invalid = Lexer_ScanEscape_Lambda {
@@ -1518,7 +1523,7 @@ impl Lexer_ScanEscape_Lambda {
 
 impl Lexer {
     pub unsafe fn ScanString(this: *mut Self, quote: u32) {
-        (*this).pos_ = (*this).pos_.wrapping_add(1);
+        (*this).pos_ = (*this).pos_.wrapping_add(1); // opening quote
         rt::local!(value, string);
         string::ctor(value);
         let _value = rt::guard(value);
@@ -1553,8 +1558,8 @@ impl Lexer {
         Self::Finish(this, tok::kString);
     }
 
-    // Scans a template span; pos_ is just after the opening '`' or the '}' that
-    // closes a substitution.
+    /// Scans a template span; pos_ is just after the opening '`' or the '}' that
+    /// closes a substitution.
     pub unsafe fn ScanTemplateSpan(this: *mut Self, is_head: bool) {
         rt::local!(cooked, string);
         string::ctor(cooked);
@@ -1613,6 +1618,8 @@ impl Lexer {
         }
     }
 
+    /// Called by the parser when the current token is kRightBrace closing a
+    /// template substitution.
     pub unsafe fn RescanAsTemplateContinuation(this: *mut Self) -> bool {
         if (*this).token_.type_ != tok::kRightBrace {
             return false;
@@ -1631,6 +1638,8 @@ impl Lexer {
         (*this).token_.type_ != tok::kIllegal
     }
 
+    /// Called by the parser when the current token is kDiv or kAssignDiv in a
+    /// position where a regular expression literal is allowed.
     pub unsafe fn RescanAsRegExp(this: *mut Self) -> bool {
         if (*this).token_.type_ != tok::kDiv && (*this).token_.type_ != tok::kAssignDiv {
             return false;
@@ -1818,14 +1827,21 @@ pub mod tok {
     pub const kVoid: u8 = 91;
     pub const kWhile: u8 = 92;
     pub const kWith: u8 = 93;
+    /// Identifiers, including contextual keywords (let, yield, await, async,
+    /// of, get, set, static, using, ...), and escaped reserved words.
     pub const kName: u8 = 94;
+    /// #name
     pub const kPrivateName: u8 = 95;
     pub const kNumber: u8 = 96;
     pub const kBigInt: u8 = 97;
     pub const kString: u8 = 98;
+    /// `...${
     pub const kTemplateHead: u8 = 99;
+    /// `...`
     pub const kNoSubstitutionTemplate: u8 = 100;
+    /// }...${
     pub const kTemplateMiddle: u8 = 101;
+    /// }...`
     pub const kTemplateTail: u8 = 102;
     pub const kRegExp: u8 = 103;
     pub const kEOF: u8 = 104;
@@ -1838,21 +1854,21 @@ pub struct Token {
     pub type_: Tok,
     pub start: i32,
     pub end: i32,
-    // A line terminator precedes the token (for ASI and restricted productions).
+    /// A line terminator precedes the token (for ASI and restricted productions).
     pub newline_before: bool,
-    // Identifier/keyword written with unicode escapes.
+    /// Identifier/keyword written with unicode escapes.
     pub has_escape: bool,
-    // Numeric literal with a legacy octal / leading-zero form (strict error).
+    /// Numeric literal with a legacy octal / leading-zero form (strict error).
     pub legacy_octal: bool,
-    // Strings/templates: contained a legacy octal escape or \8 \9.
+    /// Strings/templates: contained a legacy octal escape or \8 \9.
     pub legacy_octal_escape: bool,
-    // Templates: the cooked value is invalid (only allowed in tagged templates).
+    /// Templates: the cooked value is invalid (only allowed in tagged templates).
     pub cooked_valid: bool,
     pub number_value: f64,
-    // Cooked value: identifier name (always set), string contents, template
-    // span contents, regexp pattern.
+    /// Cooked value: identifier name (always set), string contents, template
+    /// span contents, regexp pattern.
     pub value: string,
-    // RegExp flags.
+    /// RegExp flags.
     pub flags: string,
 }
 

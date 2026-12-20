@@ -14,13 +14,11 @@ use crate::src::compiler::operator::Operator;
 use crate::src::runtime::runtime::Runtime;
 
 impl OperatorProperties {
-    // static
     pub unsafe fn HasContextInput(op: *const Operator) -> bool {
         let opcode = Operator::opcode(op) as IrOpcode_Value;
         IrOpcode::IsJsOpcode(opcode)
     }
 
-    // static
     pub unsafe fn NeedsExactContext(op: *const Operator) -> bool {
         let opcode = Operator::opcode(op) as IrOpcode_Value;
         match opcode {
@@ -1075,7 +1073,6 @@ impl OperatorProperties {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn HasFrameStateInput(op: *const Operator) -> bool {
         match Operator::opcode(op) as IrOpcode_Value {
             IrOpcode::kJSSetPrototypeProperties => true,
@@ -1084,7 +1081,18 @@ impl OperatorProperties {
                 let p = CallRuntimeParametersOf(op);
                 Linkage::NeedsFrameStateInput((*p).id())
             }
+            // Strict equality cannot lazily deoptimize.
             IrOpcode::kJSStrictEqual => false,
+            // Binary operations
+            // Bitwise operations
+            // Shift operations
+            // Compare operations
+            // Object operations
+            // Property access operations
+            // Conversions
+            // Call operations
+            // Misc operations
+            // Iterator protocol operations
             IrOpcode::kJSAdd
             | IrOpcode::kJSSubtract
             | IrOpcode::kJSMultiply
@@ -1179,7 +1187,6 @@ impl OperatorProperties {
         }
     }
 
-    // static
     pub unsafe fn GetTotalInputCount(op: *const Operator) -> i32 {
         Operator::ValueInputCount(op)
             .wrapping_add(Self::GetContextInputCount(op))
@@ -1188,7 +1195,6 @@ impl OperatorProperties {
             .wrapping_add(Operator::ControlInputCount(op))
     }
 
-    // static
     pub unsafe fn IsBasicBlockBegin(op: *const Operator) -> bool {
         let opcode = Operator::opcode(op);
         opcode as i32 == IrOpcode::kStart as i32

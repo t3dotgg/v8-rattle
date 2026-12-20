@@ -209,41 +209,40 @@ use crate::src::objects::casting::{
     internal_Is_T_202_f653b, internal_Is_T_202_f7273, internal_Is_T_202_f73d3, internal_Is_T_202_f7e39,
     internal_Is_T_202_f9b77, internal_Is_T_202_fc17d, internal_Is_T_202_ff9d5,
     internal_Is_Tagged_ClearedWeakValue_202_3df65, internal_Is_Tagged_ClearedWeakValue_202_58153,
-    internal_Is_Tagged_ClearedWeakValue_202_846eb, internal_Is_Tagged_ClearedWeakValue_202_d3345,
-    internal_TryCast_T_T_281_01429, internal_TryCast_T_T_281_3b3df, internal_TryCast_T_T_281_679d9,
-    internal_TryCast_T_T_281_6866d, internal_TryCast_T_T_281_c8333, internal_TryCast_T_T_281_f03c5,
-    internal_TryCast_T_Tagged_5b2e_ptr_281_275e9, internal_TryCast_T_Tagged_5b2e_ptr_281_32fa3,
-    internal_TryCast_T_Tagged_5b2e_ptr_281_717df, internal_TryCast_T_Tagged_5b2e_ptr_281_76aed,
-    internal_TryCast_T_Tagged_5b2e_ptr_281_9ae6d, internal_TryCast_T_Tagged_60d8_ptr_281_217cd,
-    internal_TryCast_T_Tagged_60d8_ptr_281_37e5f, internal_TryCast_T_Tagged_60d8_ptr_281_75777,
-    internal_TryCast_T_Tagged_60d8_ptr_281_88d5d, internal_TryCast_T_Tagged_60d8_ptr_281_ea643,
-    internal_TryCast_T_Tagged_6c12_ptr_281_44e29, internal_TryCast_T_Tagged_6c12_ptr_281_7b2b3,
-    internal_TryCast_T_Tagged_6c12_ptr_281_7c283, internal_TryCast_T_Tagged_6c12_ptr_281_85631,
-    internal_TryCast_T_Tagged_6c12_ptr_281_c566d, internal_TryCast_T_Tagged_6c12_ptr_281_dea85,
-    internal_TryCast_T_Tagged_ByteArray_ptr_281_19b89, internal_TryCast_T_Tagged_ByteArray_ptr_281_7a675,
-    internal_TryCast_T_Tagged_ByteArray_ptr_281_88a39, internal_TryCast_T_Tagged_ByteArray_ptr_281_b0b23,
-    internal_TryCast_T_Tagged_ByteArray_ptr_281_d637d, internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_0da87,
-    internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_37973, internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_9f9bf,
-    internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_b926f, internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_c07a1,
-    internal_TryCast_T_Tagged_FixedArray_ptr_281_6d17d, internal_TryCast_T_Tagged_FixedArray_ptr_281_c2775,
-    internal_TryCast_T_Tagged_FixedArray_ptr_281_cc0a3, internal_TryCast_T_Tagged_FixedArray_ptr_281_d828b,
-    internal_TryCast_T_Tagged_FixedArray_ptr_281_faaab, internal_TryCast_T_Tagged_HeapObject_ptr_281_14487,
-    internal_TryCast_T_Tagged_HeapObject_ptr_281_30717, internal_TryCast_T_Tagged_HeapObject_ptr_281_53ba9,
-    internal_TryCast_T_Tagged_HeapObject_ptr_281_58e51, internal_TryCast_T_Tagged_HeapObject_ptr_281_6120f,
-    internal_TryCast_T_Tagged_HeapObject_ptr_281_cfbe7, internal_TryCast_T_Tagged_JSAny_ptr_281_15641,
-    internal_TryCast_T_Tagged_JSAny_ptr_281_4ae89, internal_TryCast_T_Tagged_JSAny_ptr_281_51ce5,
-    internal_TryCast_T_Tagged_JSAny_ptr_281_93da3, internal_TryCast_T_Tagged_JSAny_ptr_281_fc391,
-    internal_TryCast_T_Tagged_JSPrimitive_ptr_281_39b6f, internal_TryCast_T_Tagged_JSPrimitive_ptr_281_630e3,
-    internal_TryCast_T_Tagged_JSPrimitive_ptr_281_6fac9, internal_TryCast_T_Tagged_JSPrimitive_ptr_281_9859f,
-    internal_TryCast_T_Tagged_JSPrimitive_ptr_281_b2547, internal_TryCast_T_Tagged_MaybeObject_ptr_281_10b37,
-    internal_TryCast_T_Tagged_MaybeObject_ptr_281_44e33, internal_TryCast_T_Tagged_MaybeObject_ptr_281_5c189,
-    internal_TryCast_T_Tagged_MaybeObject_ptr_281_9d22b, internal_TryCast_T_Tagged_MaybeObject_ptr_281_bcb01,
-    internal_TryCast_T_Tagged_Number_ptr_281_5a4e5, internal_TryCast_T_Tagged_Number_ptr_281_7b2e3,
-    internal_TryCast_T_Tagged_Number_ptr_281_8b99f, internal_TryCast_T_Tagged_Number_ptr_281_9786f,
-    internal_TryCast_T_Tagged_Number_ptr_281_cbdad, internal_TryCast_T_Tagged_Object_ptr_281_058cf,
-    internal_TryCast_T_Tagged_Object_ptr_281_6b863, internal_TryCast_T_Tagged_Object_ptr_281_6b9eb,
-    internal_TryCast_T_Tagged_Object_ptr_281_7e5a9, internal_TryCast_T_Tagged_Object_ptr_281_f8c39,
-    internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_17af3,
+    internal_Is_Tagged_ClearedWeakValue_202_846eb, internal_TryCast_T_T_281_01429, internal_TryCast_T_T_281_3b3df,
+    internal_TryCast_T_T_281_679d9, internal_TryCast_T_T_281_6866d, internal_TryCast_T_T_281_c8333,
+    internal_TryCast_T_T_281_f03c5, internal_TryCast_T_Tagged_5b2e_ptr_281_275e9,
+    internal_TryCast_T_Tagged_5b2e_ptr_281_32fa3, internal_TryCast_T_Tagged_5b2e_ptr_281_717df,
+    internal_TryCast_T_Tagged_5b2e_ptr_281_76aed, internal_TryCast_T_Tagged_5b2e_ptr_281_9ae6d,
+    internal_TryCast_T_Tagged_60d8_ptr_281_217cd, internal_TryCast_T_Tagged_60d8_ptr_281_37e5f,
+    internal_TryCast_T_Tagged_60d8_ptr_281_75777, internal_TryCast_T_Tagged_60d8_ptr_281_88d5d,
+    internal_TryCast_T_Tagged_60d8_ptr_281_ea643, internal_TryCast_T_Tagged_6c12_ptr_281_44e29,
+    internal_TryCast_T_Tagged_6c12_ptr_281_7b2b3, internal_TryCast_T_Tagged_6c12_ptr_281_7c283,
+    internal_TryCast_T_Tagged_6c12_ptr_281_85631, internal_TryCast_T_Tagged_6c12_ptr_281_c566d,
+    internal_TryCast_T_Tagged_6c12_ptr_281_dea85, internal_TryCast_T_Tagged_ByteArray_ptr_281_19b89,
+    internal_TryCast_T_Tagged_ByteArray_ptr_281_7a675, internal_TryCast_T_Tagged_ByteArray_ptr_281_88a39,
+    internal_TryCast_T_Tagged_ByteArray_ptr_281_b0b23, internal_TryCast_T_Tagged_ByteArray_ptr_281_d637d,
+    internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_0da87, internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_37973,
+    internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_9f9bf, internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_b926f,
+    internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_c07a1, internal_TryCast_T_Tagged_FixedArray_ptr_281_6d17d,
+    internal_TryCast_T_Tagged_FixedArray_ptr_281_c2775, internal_TryCast_T_Tagged_FixedArray_ptr_281_cc0a3,
+    internal_TryCast_T_Tagged_FixedArray_ptr_281_d828b, internal_TryCast_T_Tagged_FixedArray_ptr_281_faaab,
+    internal_TryCast_T_Tagged_HeapObject_ptr_281_14487, internal_TryCast_T_Tagged_HeapObject_ptr_281_30717,
+    internal_TryCast_T_Tagged_HeapObject_ptr_281_53ba9, internal_TryCast_T_Tagged_HeapObject_ptr_281_58e51,
+    internal_TryCast_T_Tagged_HeapObject_ptr_281_6120f, internal_TryCast_T_Tagged_HeapObject_ptr_281_cfbe7,
+    internal_TryCast_T_Tagged_JSAny_ptr_281_15641, internal_TryCast_T_Tagged_JSAny_ptr_281_4ae89,
+    internal_TryCast_T_Tagged_JSAny_ptr_281_51ce5, internal_TryCast_T_Tagged_JSAny_ptr_281_93da3,
+    internal_TryCast_T_Tagged_JSAny_ptr_281_fc391, internal_TryCast_T_Tagged_JSPrimitive_ptr_281_39b6f,
+    internal_TryCast_T_Tagged_JSPrimitive_ptr_281_630e3, internal_TryCast_T_Tagged_JSPrimitive_ptr_281_6fac9,
+    internal_TryCast_T_Tagged_JSPrimitive_ptr_281_9859f, internal_TryCast_T_Tagged_JSPrimitive_ptr_281_b2547,
+    internal_TryCast_T_Tagged_MaybeObject_ptr_281_10b37, internal_TryCast_T_Tagged_MaybeObject_ptr_281_44e33,
+    internal_TryCast_T_Tagged_MaybeObject_ptr_281_5c189, internal_TryCast_T_Tagged_MaybeObject_ptr_281_9d22b,
+    internal_TryCast_T_Tagged_MaybeObject_ptr_281_bcb01, internal_TryCast_T_Tagged_Number_ptr_281_5a4e5,
+    internal_TryCast_T_Tagged_Number_ptr_281_7b2e3, internal_TryCast_T_Tagged_Number_ptr_281_8b99f,
+    internal_TryCast_T_Tagged_Number_ptr_281_9786f, internal_TryCast_T_Tagged_Number_ptr_281_cbdad,
+    internal_TryCast_T_Tagged_Object_ptr_281_058cf, internal_TryCast_T_Tagged_Object_ptr_281_6b863,
+    internal_TryCast_T_Tagged_Object_ptr_281_6b9eb, internal_TryCast_T_Tagged_Object_ptr_281_7e5a9,
+    internal_TryCast_T_Tagged_Object_ptr_281_f8c39, internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_17af3,
     internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_4bdab,
     internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_56609,
     internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_8d611,
@@ -411,11 +410,11 @@ use crate::test_::unittests::copies::src::objects::casting::{
     CheckedCast_d664, CheckedCast_d6ba, CheckedCast_d6e2, CheckedCast_d6f9, CheckedCast_d949, CheckedCast_dd8a,
     CheckedCast_dee6, CheckedCast_e006, CheckedCast_e546, CheckedCast_e589, CheckedCast_e8be, CheckedCast_e993,
     CheckedCast_e9c3, CheckedCast_f0b5, CheckedCast_f49c, CheckedCast_f575, CheckedCast_f7d7, Is_0335, Is_0832,
-    Is_0d47, Is_1378, Is_1c0e, Is_1cab, Is_22b9, Is_243f, Is_24be, Is_2502, Is_254a, Is_26e1, Is_2749, Is_2bcc,
-    Is_3aa1, Is_3b6d, Is_405b, Is_4185, Is_4233, Is_4662, Is_46b6, Is_4725, Is_4c9c, Is_53c3, Is_5559, Is_5794,
-    Is_57f8, Is_584f, Is_6052, Is_60ee, Is_61ef, Is_62e8, Is_6598, Is_66a6, Is_670b, Is_6f38, Is_701d, Is_703d,
-    Is_7708, Is_79e3, Is_84fc, Is_8643, Is_87de, Is_8c4a, Is_8e55, Is_9693, Is_96a0, Is_9741, Is_97af, Is_9d62,
-    Is_9e05, Is_9eca, Is_ByteArray_168a, Is_ByteArray_679b, Is_ByteArray_HeapObject, Is_ByteArray_HeapObjectReference,
+    Is_0d47, Is_1c0e, Is_1cab, Is_22b9, Is_243f, Is_24be, Is_2502, Is_254a, Is_26e1, Is_2749, Is_2bcc, Is_3aa1,
+    Is_3b6d, Is_405b, Is_4185, Is_4233, Is_4662, Is_46b6, Is_4725, Is_4c9c, Is_53c3, Is_5559, Is_5794, Is_57f8,
+    Is_584f, Is_6052, Is_60ee, Is_61ef, Is_62e8, Is_6598, Is_66a6, Is_670b, Is_6f38, Is_701d, Is_703d, Is_7708,
+    Is_79e3, Is_84fc, Is_8643, Is_87de, Is_8c4a, Is_8e55, Is_9693, Is_96a0, Is_9741, Is_97af, Is_9d62, Is_9e05,
+    Is_9eca, Is_ByteArray_168a, Is_ByteArray_679b, Is_ByteArray_HeapObject, Is_ByteArray_HeapObjectReference,
     Is_ByteArray_MaybeObject, Is_ByteArray_Object, Is_ByteArray_ReadOnly_HeapObject, Is_ByteArray_Smi,
     Is_ByteArray_Union_Smi_FixedArray, Is_ByteArray_Weak_HeapObject, Is_ClearedWeakValue_1295,
     Is_ClearedWeakValue_718e, Is_ClearedWeakValue_HeapObject, Is_ClearedWeakValue_Object, Is_ClearedWeakValue_Smi,
@@ -106148,7 +106147,7 @@ pub unsafe fn CheckCast_c47c(value: internal_Tagged_c3d49<ByteArray, Tagged_Heap
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>>(value),
+            &internal_Is_T_202_4e93d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -106177,6 +106176,7 @@ pub unsafe fn CheckCast_c47c(value: internal_Tagged_c3d49<ByteArray, Tagged_Heap
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -106357,7 +106357,7 @@ pub unsafe fn CheckCast_9e2b(value: Tagged_ClearedWeakValue, expected: bool) {
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &Is_1378(value),
+            &internal_Is_T_202_4e93d::<Tagged_ClearedWeakValue, true>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -106379,7 +106379,16 @@ pub unsafe fn CheckCast_9e2b(value: Tagged_ClearedWeakValue, expected: bool) {
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_bool_bool(&raw mut gtest_ar, c"expected".as_ptr(), c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(), &raw const expected, &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_ClearedWeakValue_Tagged_ClearedWeakValue_622_e2630(value));
+        EqHelper::Compare_bool_bool(
+            &raw mut gtest_ar,
+            c"expected".as_ptr(),
+            c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
+            &raw const expected,
+            &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
+                Tagged_ClearedWeakValue,
+                true,
+            >(value),
+        );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -106556,7 +106565,7 @@ pub unsafe fn CheckCast_bf2c(value: internal_Tagged_c3d49<FixedArray, Tagged_Hea
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>>(value),
+            &internal_Is_T_202_4e93d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -106585,6 +106594,7 @@ pub unsafe fn CheckCast_bf2c(value: internal_Tagged_c3d49<FixedArray, Tagged_Hea
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -106765,7 +106775,7 @@ pub unsafe fn CheckCast_3551(value: Tagged_HeapObject, expected: bool) {
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<Tagged_HeapObject>(value),
+            &internal_Is_T_202_4e93d::<Tagged_HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -106794,6 +106804,7 @@ pub unsafe fn CheckCast_3551(value: Tagged_HeapObject, expected: bool) {
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 Tagged_HeapObject,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -106972,7 +106983,7 @@ pub unsafe fn CheckCast_7af7(value: Tagged_Object, expected: bool) {
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<Tagged_Object>(value),
+            &internal_Is_T_202_4e93d::<Tagged_Object, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -107001,6 +107012,7 @@ pub unsafe fn CheckCast_7af7(value: Tagged_Object, expected: bool) {
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 Tagged_Object,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -107179,7 +107191,7 @@ pub unsafe fn CheckCast_529f(value: Tagged_ReadOnly_ByteArray, expected: bool) {
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<Tagged_ReadOnly_ByteArray>(value),
+            &internal_Is_T_202_4e93d::<Tagged_ReadOnly_ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -107208,6 +107220,7 @@ pub unsafe fn CheckCast_529f(value: Tagged_ReadOnly_ByteArray, expected: bool) {
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 Tagged_ReadOnly_ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -107388,7 +107401,7 @@ pub unsafe fn CheckCast_a852(value: Tagged_ReadOnly_FixedArray, expected: bool) 
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<Tagged_ReadOnly_FixedArray>(value),
+            &internal_Is_T_202_4e93d::<Tagged_ReadOnly_FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -107417,6 +107430,7 @@ pub unsafe fn CheckCast_a852(value: Tagged_ReadOnly_FixedArray, expected: bool) 
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 Tagged_ReadOnly_FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -107597,7 +107611,7 @@ pub unsafe fn CheckCast_6bdb(value: Tagged_ReadOnly_HeapObject, expected: bool) 
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<Tagged_ReadOnly_HeapObject>(value),
+            &internal_Is_T_202_4e93d::<Tagged_ReadOnly_HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -107626,6 +107640,7 @@ pub unsafe fn CheckCast_6bdb(value: Tagged_ReadOnly_HeapObject, expected: bool) 
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 Tagged_ReadOnly_HeapObject,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -107793,7 +107808,7 @@ pub unsafe fn CheckCast_15b4(value: Tagged_Smi, expected: bool) {
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<Tagged_Smi>(value),
+            &internal_Is_T_202_4e93d::<Tagged_Smi, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -107822,6 +107837,7 @@ pub unsafe fn CheckCast_15b4(value: Tagged_Smi, expected: bool) {
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 Tagged_Smi,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -108000,7 +108016,7 @@ pub unsafe fn CheckCast_ff6c(value: Tagged_Union_FixedArray_ByteArray, expected:
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<Tagged_Union_FixedArray_ByteArray>(value),
+            &internal_Is_T_202_4e93d::<Tagged_Union_FixedArray_ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -108029,6 +108045,7 @@ pub unsafe fn CheckCast_ff6c(value: Tagged_Union_FixedArray_ByteArray, expected:
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 Tagged_Union_FixedArray_ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -108836,9 +108853,10 @@ pub unsafe fn CheckCast_bcd5(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>>(
-                value,
-            ),
+            &internal_Is_T_202_4e93d::<
+                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                false,
+            >(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -108867,6 +108885,7 @@ pub unsafe fn CheckCast_bcd5(
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -109266,7 +109285,7 @@ pub unsafe fn CheckCast_f7e0(value: Tagged_Union_Smi_FixedArray, expected: bool)
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<Tagged_Union_Smi_FixedArray>(value),
+            &internal_Is_T_202_4e93d::<Tagged_Union_Smi_FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -109295,6 +109314,7 @@ pub unsafe fn CheckCast_f7e0(value: Tagged_Union_Smi_FixedArray, expected: bool)
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
                 Tagged_Union_Smi_FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -110924,7 +110944,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_ByteArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110953,6 +110973,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_ByteArray(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -111138,7 +111159,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_ClearedWeakValue(value: Tagged_ClearedWea
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_Tagged_ClearedWeakValue_202_d3345::<ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ClearedWeakValue, ByteArray, true>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -111165,7 +111186,10 @@ pub unsafe fn CheckCast_Weak_ByteArray_ClearedWeakValue(value: Tagged_ClearedWea
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::AllowFrom_Tagged_ClearedWeakValue(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
+                Tagged_ClearedWeakValue,
+                true,
+            >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -111353,7 +111377,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_FixedArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -111382,6 +111406,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_FixedArray(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -111567,7 +111592,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_HeapObject(value: Tagged_HeapObject, expe
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_HeapObject, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_HeapObject, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -111594,7 +111619,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_HeapObject(value: Tagged_HeapObject, expe
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<Tagged_HeapObject>(
+            &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<Tagged_HeapObject, false>(
                 value,
             ),
         );
@@ -111781,7 +111806,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_Object(value: Tagged_Object, expected: bo
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Object, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Object, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -111808,7 +111833,9 @@ pub unsafe fn CheckCast_Weak_ByteArray_Object(value: Tagged_Object, expected: bo
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<Tagged_Object>(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<Tagged_Object, false>(
+                value,
+            ),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -111993,7 +112020,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_f714(value: Tagged_ReadOnly_ByteArray, ex
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_ByteArray, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_ByteArray, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -112022,6 +112049,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_f714(value: Tagged_ReadOnly_ByteArray, ex
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -112207,7 +112235,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_a093(value: Tagged_ReadOnly_FixedArray, e
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_FixedArray, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_FixedArray, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -112236,6 +112264,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_a093(value: Tagged_ReadOnly_FixedArray, e
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -112421,7 +112450,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_9913(value: Tagged_ReadOnly_HeapObject, e
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -112450,6 +112479,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_9913(value: Tagged_ReadOnly_HeapObject, e
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_HeapObject,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -112635,7 +112665,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_Smi(value: Tagged_Smi, expected: bool) {
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Smi, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Smi, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -112662,7 +112692,9 @@ pub unsafe fn CheckCast_Weak_ByteArray_Smi(value: Tagged_Smi, expected: bool) {
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<Tagged_Smi>(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<Tagged_Smi, false>(
+                value,
+            ),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -112847,7 +112879,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_642c(value: Tagged_Union_FixedArray_ByteA
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Union_FixedArray_ByteArray, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Union_FixedArray_ByteArray, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -112876,6 +112908,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_642c(value: Tagged_Union_FixedArray_ByteA
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_Union_FixedArray_ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -113699,6 +113732,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_4859(
             &internal_Is_T_202_67b8d::<
                 internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
                 ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -113728,6 +113762,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_4859(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -114131,7 +114166,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_9057(value: Tagged_Union_Smi_FixedArray, 
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, ByteArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -114160,6 +114195,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_9057(value: Tagged_Union_Smi_FixedArray, 
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_Union_Smi_FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -115819,7 +115855,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_ByteArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -115848,6 +115884,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_ByteArray(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -116033,7 +116070,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_ClearedWeakValue(value: Tagged_ClearedWe
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_Tagged_ClearedWeakValue_202_d3345::<FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ClearedWeakValue, FixedArray, true>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116060,7 +116097,10 @@ pub unsafe fn CheckCast_Weak_FixedArray_ClearedWeakValue(value: Tagged_ClearedWe
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::AllowFrom_Tagged_ClearedWeakValue(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
+                Tagged_ClearedWeakValue,
+                true,
+            >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116248,7 +116288,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_FixedArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116277,6 +116317,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_FixedArray(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -116462,7 +116503,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_HeapObject(value: Tagged_HeapObject, exp
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_HeapObject, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_HeapObject, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116489,9 +116530,10 @@ pub unsafe fn CheckCast_Weak_FixedArray_HeapObject(value: Tagged_HeapObject, exp
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<Tagged_HeapObject>(
-                value,
-            ),
+            &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
+                Tagged_HeapObject,
+                false,
+            >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116676,7 +116718,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_Object(value: Tagged_Object, expected: b
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Object, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Object, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116703,7 +116745,9 @@ pub unsafe fn CheckCast_Weak_FixedArray_Object(value: Tagged_Object, expected: b
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<Tagged_Object>(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<Tagged_Object, false>(
+                value,
+            ),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116888,7 +116932,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_57ad(value: Tagged_ReadOnly_ByteArray, e
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_ByteArray, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_ByteArray, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116917,6 +116961,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_57ad(value: Tagged_ReadOnly_ByteArray, e
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -117102,7 +117147,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_a50d(value: Tagged_ReadOnly_FixedArray, 
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_FixedArray, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_FixedArray, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117131,6 +117176,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_a50d(value: Tagged_ReadOnly_FixedArray, 
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -117316,7 +117362,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_0606(value: Tagged_ReadOnly_HeapObject, 
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117345,6 +117391,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_0606(value: Tagged_ReadOnly_HeapObject, 
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_HeapObject,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -117530,7 +117577,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_Smi(value: Tagged_Smi, expected: bool) {
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Smi, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Smi, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117557,7 +117604,9 @@ pub unsafe fn CheckCast_Weak_FixedArray_Smi(value: Tagged_Smi, expected: bool) {
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<Tagged_Smi>(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<Tagged_Smi, false>(
+                value,
+            ),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117742,7 +117791,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_5204(value: Tagged_Union_FixedArray_Byte
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Union_FixedArray_ByteArray, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Union_FixedArray_ByteArray, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -117771,6 +117820,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_5204(value: Tagged_Union_FixedArray_Byte
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_Union_FixedArray_ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -118594,6 +118644,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_1816(
             &internal_Is_T_202_67b8d::<
                 internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
                 FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -118623,6 +118674,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_1816(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -119026,7 +119078,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_e36f(value: Tagged_Union_Smi_FixedArray,
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, FixedArray>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -119055,6 +119107,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_e36f(value: Tagged_Union_Smi_FixedArray,
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_Union_Smi_FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -120717,7 +120770,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_ByteArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120746,6 +120799,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_ByteArray(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -120923,7 +120977,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_ClearedWeakValue(value: Tagged_ClearedWe
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_Tagged_ClearedWeakValue_202_d3345::<HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ClearedWeakValue, HeapObject, true>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120950,7 +121004,10 @@ pub unsafe fn CheckCast_Weak_HeapObject_ClearedWeakValue(value: Tagged_ClearedWe
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::AllowFrom_Tagged_ClearedWeakValue(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
+                Tagged_ClearedWeakValue,
+                true,
+            >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121126,7 +121183,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_FixedArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121155,6 +121212,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_FixedArray(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -121332,7 +121390,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_HeapObject(value: Tagged_HeapObject, exp
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_HeapObject, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_HeapObject, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121359,9 +121417,10 @@ pub unsafe fn CheckCast_Weak_HeapObject_HeapObject(value: Tagged_HeapObject, exp
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<Tagged_HeapObject>(
-                value,
-            ),
+            &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
+                Tagged_HeapObject,
+                false,
+            >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121534,7 +121593,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_Object(value: Tagged_Object, expected: b
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Object, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Object, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121561,7 +121620,9 @@ pub unsafe fn CheckCast_Weak_HeapObject_Object(value: Tagged_Object, expected: b
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<Tagged_Object>(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<Tagged_Object, false>(
+                value,
+            ),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121734,7 +121795,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_81fc(value: Tagged_ReadOnly_ByteArray, e
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_ByteArray, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_ByteArray, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121763,6 +121824,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_81fc(value: Tagged_ReadOnly_ByteArray, e
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -121940,7 +122002,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_b212(value: Tagged_ReadOnly_FixedArray, 
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_FixedArray, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_FixedArray, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121969,6 +122031,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_b212(value: Tagged_ReadOnly_FixedArray, 
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -122146,7 +122209,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_a8bc(value: Tagged_ReadOnly_HeapObject, 
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -122175,6 +122238,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_a8bc(value: Tagged_ReadOnly_HeapObject, 
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_ReadOnly_HeapObject,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -122348,7 +122412,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_Smi(value: Tagged_Smi, expected: bool) {
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Smi, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Smi, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -122375,7 +122439,9 @@ pub unsafe fn CheckCast_Weak_HeapObject_Smi(value: Tagged_Smi, expected: bool) {
             c"expected".as_ptr(),
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
-            &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<Tagged_Smi>(value),
+            &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<Tagged_Smi, false>(
+                value,
+            ),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -122548,7 +122614,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_046c(value: Tagged_Union_FixedArray_Byte
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Union_FixedArray_ByteArray, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Union_FixedArray_ByteArray, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -122577,6 +122643,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_046c(value: Tagged_Union_FixedArray_Byte
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_Union_FixedArray_ByteArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -123387,6 +123454,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_7bc6(
             &internal_Is_T_202_67b8d::<
                 internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
                 HeapObject,
+                false,
             >(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -123416,6 +123484,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_7bc6(
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
                 internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -123812,7 +123881,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_36bf(value: Tagged_Union_Smi_FixedArray,
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, HeapObject>(value),
+            &internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -123841,6 +123910,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_36bf(value: Tagged_Union_Smi_FixedArray,
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
                 Tagged_Union_Smi_FixedArray,
+                false,
             >(value),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -127855,6 +127925,9 @@ impl CastingTest_Number_Test {
     }
 }
 
+/// FieldType's predicate depends on the Smi value, so it detects Smi payload
+/// corruption when stripping strength from maybe-weak sources (Any() is Smi(1),
+/// whose payload bit overlaps the weak tag bit under 31-bit Smi tagging).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_FieldType_Test {
@@ -127894,6 +127967,9 @@ impl CastingTest_FieldType_Test {
     pub unsafe fn ctor(this: *mut Self) {
         TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) = &raw const CastingTest_FieldType_Test_VTABLE.0.0.slots as *const rt::Table;
+        // FieldType's predicate depends on the Smi value, so it detects Smi payload
+        // corruption when stripping strength from maybe-weak sources (Any() is Smi(1),
+        // whose payload bit overlaps the weak tag bit under 31-bit Smi tagging).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

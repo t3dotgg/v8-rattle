@@ -924,6 +924,8 @@ impl pair<SourceId, set_SourceId> {
     }
 }
 
+// [pairs.spec], specialized algorithms
+
 #[inline]
 pub unsafe fn op_eq_usize_Symbol_ptr_3289(__x: pair<usize, *mut Symbol>, __y: pair<usize, *mut Symbol>) -> bool {
     __x.first == __y.first && __x.second == __y.second

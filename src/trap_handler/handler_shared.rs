@@ -37,6 +37,9 @@ pub static CoveredMemoryRecordsLock_spinlock_: rt::Global<atomic_flag> = rt::Glo
 
 impl MetadataLock {
     pub unsafe fn ctor(this: *mut Self) {
+        // This lock is taken from inside the trap handler. As such, we must only
+        // take this lock if the trap handler guard is active on this thread. This
+        // way, we avoid a deadlock in case we cause a fault while holding the lock.
         if !TrapHandlerGuard::IsActiveOnCurrentThread() {
             MetadataLock_ctor_Lambda::call(&MetadataLock_ctor_Lambda { _empty: 0 });
             rt::unreachable();
@@ -52,8 +55,14 @@ pub struct MetadataLock_ctor_Lambda {
 }
 
 impl MetadataLock_ctor_Lambda {
+    /// This lock is taken from inside the trap handler. As such, we must only
+    /// take this lock if the trap handler guard is active on this thread. This
+    /// way, we avoid a deadlock in case we cause a fault while holding the lock.
     #[inline]
     pub unsafe fn call(this: *const Self) {
+        // This lock is taken from inside the trap handler. As such, we must only
+        // take this lock if the trap handler guard is active on this thread. This
+        // way, we avoid a deadlock in case we cause a fault while holding the lock.
         rt::debug_break();
         rt::trap();
     }
@@ -85,6 +94,9 @@ impl MetadataLock_dtor_Lambda {
 
 impl SandboxRecordsLock {
     pub unsafe fn ctor(this: *mut Self) {
+        // This lock is taken from inside the trap handler. As such, we must only
+        // take this lock if the trap handler guard is active on this thread. This
+        // way, we avoid a deadlock in case we cause a fault while holding the lock.
         if !TrapHandlerGuard::IsActiveOnCurrentThread() {
             SandboxRecordsLock_ctor_Lambda::call(&SandboxRecordsLock_ctor_Lambda { _empty: 0 });
             rt::unreachable();
@@ -100,8 +112,14 @@ pub struct SandboxRecordsLock_ctor_Lambda {
 }
 
 impl SandboxRecordsLock_ctor_Lambda {
+    /// This lock is taken from inside the trap handler. As such, we must only
+    /// take this lock if the trap handler guard is active on this thread. This
+    /// way, we avoid a deadlock in case we cause a fault while holding the lock.
     #[inline]
     pub unsafe fn call(this: *const Self) {
+        // This lock is taken from inside the trap handler. As such, we must only
+        // take this lock if the trap handler guard is active on this thread. This
+        // way, we avoid a deadlock in case we cause a fault while holding the lock.
         rt::debug_break();
         rt::trap();
     }
@@ -133,6 +151,9 @@ impl SandboxRecordsLock_dtor_Lambda {
 
 impl CoveredMemoryRecordsLock {
     pub unsafe fn ctor(this: *mut Self) {
+        // This lock is taken from inside the trap handler. As such, we must only
+        // take this lock if the trap handler guard is active on this thread. This
+        // way, we avoid a deadlock in case we cause a fault while holding the lock.
         if !TrapHandlerGuard::IsActiveOnCurrentThread() {
             CoveredMemoryRecordsLock_ctor_Lambda::call(&CoveredMemoryRecordsLock_ctor_Lambda { _empty: 0 });
             rt::unreachable();
@@ -148,8 +169,14 @@ pub struct CoveredMemoryRecordsLock_ctor_Lambda {
 }
 
 impl CoveredMemoryRecordsLock_ctor_Lambda {
+    /// This lock is taken from inside the trap handler. As such, we must only
+    /// take this lock if the trap handler guard is active on this thread. This
+    /// way, we avoid a deadlock in case we cause a fault while holding the lock.
     #[inline]
     pub unsafe fn call(this: *const Self) {
+        // This lock is taken from inside the trap handler. As such, we must only
+        // take this lock if the trap handler guard is active on this thread. This
+        // way, we avoid a deadlock in case we cause a fault while holding the lock.
         rt::debug_break();
         rt::trap();
     }

@@ -18,6 +18,8 @@ use crate::src::handles::handles::DirectHandleVector;
 use crate::src::objects::js_function::JSFunction;
 use crate::test_::unittests::heap::cppgc::test_platform::{TestPlatform, TestPlatform_vtable};
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_TestPlatform_TestPlatform_ptr(__location: *mut TestPlatform) -> *mut TestPlatform {
     TestPlatform::ctor(
@@ -53,6 +55,11 @@ pub unsafe fn __construct_at_04fd(
         DirectHandleVector::<JSFunction>::new_T::<Isolate>(__args),
     )
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_TestPlatform(__loc: *mut TestPlatform) {

@@ -241,7 +241,6 @@ impl IsolateGroup {
         }
     }
 
-    // static
     pub unsafe fn InitializeOncePerProcess() {
         rt::check!(
             (*IsolateGroup_default_isolate_group_.p()).is_null(),
@@ -264,9 +263,10 @@ impl IsolateGroup {
         ExternalCodeCompressionScheme::InitBase(V8HeapCompressionSchemeImpl::<MainCage>::internal_base_690a9());
     }
 
-    // static
     pub unsafe fn TearDownOncePerProcess() { Self::ReleaseDefault(); }
 
+    /// Release a reference on an isolate group, possibly freeing any shared memory
+    /// resources.
     pub unsafe fn Release(this: *mut Self) {
         if __Cr___atomic_base_b8bb1::<i32>::__Cr_op_dec_cd203(&raw mut (*this).reference_count_.base) == 0 {
             if !this.is_null() {
@@ -320,6 +320,10 @@ impl IsolateGroup {
         (*this).read_only_artifacts_.get()
     }
 
+    /// Unlike page_allocator() this one is supposed to be used for allocation
+    /// of memory for array backing stores or Wasm memory. When pointer compression
+    /// is enabled it allocates memory outside of the pointer compression
+    /// cage. When sandbox is enabled, it allocates memory within the sandbox.
     pub unsafe fn GetBackingStorePageAllocator(this: *mut Self) -> weak_ptr<PageAllocator> {
         Sandbox::page_allocator_weak(Self::sandbox(this))
     }
@@ -378,11 +382,15 @@ impl IsolateGroup {
                 std::ptr::null_mut::<ReadOnlyArtifacts>(),
             );
             OptimizingCompileTaskExecutor::Stop((*this).optimizing_compile_task_executor_.op_arrow());
+            // We are removing the last isolate from the group. If this group has a
+            // shared heap, the last isolate has to be the shared space isolate.
             if Isolate::is_shared_space_isolate(isolate) {
                 let _cmp = base_CmpEQImpl_T_T_424_ff5e1::<Isolate>(isolate, (*this).shared_space_isolate_);
                 rt::check!(_cmp, V8_Fatal, c"isolate == shared_space_isolate_");
                 (*this).shared_space_isolate_ = std::ptr::null_mut::<Isolate>();
             }
+        } else {
+            // The shared space isolate needs to be removed last.
         }
         let _cmp = CmpEQImpl_usize_i32(
             container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut Isolate>>::erase_T(
@@ -426,7 +434,12 @@ impl IsolateGroup {
         )
     }
 
-    // static
+    /// Create a new isolate group, allocating a fresh pointer cage if pointer
+    /// compression is enabled.  If new groups cannot be created in this build
+    /// configuration, abort.
+    ///
+    /// The pointer cage for isolates in this group will be released when the
+    /// group's refcount drops to zero.  The group's initial refcount is 1.
     pub unsafe fn New() -> *mut Self {
         if !Self::CanCreateNewGroups() {
             rt::fatal!(
@@ -448,7 +461,7 @@ impl IsolateGroup {
         group
     }
 
-    // static
+    /// Only used for testing.
     pub unsafe fn ReleaseDefault() {
         let group = Self::GetDefault();
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -473,28 +486,28 @@ impl IsolateGroup {
     }
 }
 
-// An IsolateGroup allows an API user to control which isolates get allocated
-// together in a shared pointer cage.
-//
-// The standard configuration of V8 is to enable pointer compression and to
-// allocate all isolates in a single shared pointer cage
-// (V8_COMPRESS_POINTERS_IN_SHARED_CAGE).  This also enables the sandbox
-// (V8_ENABLE_SANDBOX), of which there can currently be only one per process, as
-// it requires a large part of the virtual address space.
-//
-// The standard configuration comes with a limitation, in that the total size of
-// the compressed pointer cage is limited to 4 GB.  Some API users would like
-// pointer compression but also want to avoid the 4 GB limit of the shared
-// pointer cage.  Isolate groups allow users to declare which isolates should be
-// co-located in a single pointer cage.
-//
-// Isolate groups are useful only if pointer compression is enabled.  Otherwise,
-// the isolate could just allocate pages from the global system allocator;
-// there's no need to stay within any particular address range.  If pointer
-// compression is disabled, there is just one global isolate group.
-//
-// Note that JavaScript objects can only be passed between isolates of the same
-// group.  Ensuring this invariant is the responsibility of the API user.
+/// An IsolateGroup allows an API user to control which isolates get allocated
+/// together in a shared pointer cage.
+///
+/// The standard configuration of V8 is to enable pointer compression and to
+/// allocate all isolates in a single shared pointer cage
+/// (V8_COMPRESS_POINTERS_IN_SHARED_CAGE).  This also enables the sandbox
+/// (V8_ENABLE_SANDBOX), of which there can currently be only one per process, as
+/// it requires a large part of the virtual address space.
+///
+/// The standard configuration comes with a limitation, in that the total size of
+/// the compressed pointer cage is limited to 4 GB.  Some API users would like
+/// pointer compression but also want to avoid the 4 GB limit of the shared
+/// pointer cage.  Isolate groups allow users to declare which isolates should be
+/// co-located in a single pointer cage.
+///
+/// Isolate groups are useful only if pointer compression is enabled.  Otherwise,
+/// the isolate could just allocate pages from the global system allocator;
+/// there's no need to stay within any particular address range.  If pointer
+/// compression is disabled, there is just one global isolate group.
+///
+/// Note that JavaScript objects can only be passed between isolates of the same
+/// group.  Ensuring this invariant is the responsibility of the API user.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateGroup {
@@ -509,22 +522,22 @@ pub struct IsolateGroup {
     pub code_range_: unique_ptr_CodeRange,
     pub external_ref_table_: [usize; ExternalReferenceTable::kSizeIsolateIndependent as usize],
     pub process_wide_: bool,
-    // Mutex used to synchronize adding and removing of isolates to this group. It
-    // is also used to ensure that ReadOnlyArtifacts creation is only done once.
+    /// Mutex used to synchronize adding and removing of isolates to this group. It
+    /// is also used to ensure that ReadOnlyArtifacts creation is only done once.
     pub mutex_: Mutex,
     pub read_only_artifacts_: unique_ptr_ReadOnlyArtifacts,
     pub shared_read_only_heap_: *mut ReadOnlyHeap,
     pub shared_space_isolate_: *mut Isolate,
-    // Used to track and safepoint all isolates in this isolate group.
+    /// Used to track and safepoint all isolates in this isolate group.
     pub global_safepoint_: unique_ptr_GlobalSafepoint,
     pub optimizing_compile_task_executor_: unique_ptr_OptimizingCompileTaskExecutor,
-    // Set of isolates currently in the IsolateGroup. Guarded by mutex_.
+    /// Set of isolates currently in the IsolateGroup. Guarded by mutex_.
     pub isolates_: flat_hash_set_Isolate_ptr_Hash_fdf1,
-    // The first isolate to join the group. However, it will be replaced by
-    // another isolate if that isolate tears down before all other isolates have
-    // left (which can happen when --shared-heap is disabled). Atomic because
-    // main_isolate() is read without holding mutex_ while RemoveIsolate() may
-    // reassign it under mutex_.
+    /// The first isolate to join the group. However, it will be replaced by
+    /// another isolate if that isolate tears down before all other isolates have
+    /// left (which can happen when --shared-heap is disabled). Atomic because
+    /// main_isolate() is read without holding mutex_ while RemoveIsolate() may
+    /// reassign it under mutex_.
     pub main_isolate_: __Cr_atomic_d8969<*mut Isolate>,
     pub sandbox_: *mut Sandbox,
     pub metadata_pointer_table_: [IsolateGroup_BasePageTableEntry; MemoryChunkConstants::kMetadataPointerTableSize],
@@ -544,8 +557,8 @@ impl IsolateGroup_BasePageTableEntry {
         Self { metadata_: std::ptr::null_mut::<BasePage>(), isolate_: std::ptr::null_mut::<Isolate>() }
     }
 
-    // This indicates that the metadata entry can be read from any isolates
-    // (in essence, for the read-only or shared pages).
+    /// This indicates that the metadata entry can be read from any isolates
+    /// (in essence, for the read-only or shared pages).
     pub const kReadOnlyOrSharedEntryIsolateSentinel: usize = usize::MAX;
 
     #[inline]
@@ -553,6 +566,10 @@ impl IsolateGroup_BasePageTableEntry {
         if self.isolate_ == Self::kReadOnlyOrSharedEntryIsolateSentinel as *mut Isolate {
             return;
         }
+        // This should be a `SBXCHECK_EQ()` which doesn't currently work as we
+        // don't allow nesting of DisallowSandboxAccess in AllowSandboxAccess
+        // scopes. There's no sandbox access in the condition so this replacement
+        // is fine.
         let _cmp = base_CmpEQImpl_T_T_424_2232d::<Isolate, Isolate>(self.isolate_, isolate);
         rt::check!(_cmp, V8_Fatal, c"isolate_ == isolate");
     }
@@ -562,17 +579,17 @@ impl IsolateGroup_BasePageTableEntry {
 }
 
 impl IsolateGroup {
-    // InitializeOncePerProcess should be called early on to initialize the
-    // process-wide group.
+    /// InitializeOncePerProcess should be called early on to initialize the
+    /// process-wide group.
     #[inline]
     pub unsafe fn AcquireDefault() -> *mut Self { Self::Acquire(Self::GetDefault()) }
 
-    // Return true if we can create additional isolate groups: only the case if
-    // multiple pointer cages were configured in at build-time.
+    /// Return true if we can create additional isolate groups: only the case if
+    /// multiple pointer cages were configured in at build-time.
     #[inline]
     pub unsafe fn CanCreateNewGroups() -> bool { false }
 
-    // Obtain a fresh reference on the isolate group.
+    /// Obtain a fresh reference on the isolate group.
     #[inline]
     pub unsafe fn Acquire(this: *mut Self) -> *mut Self {
         __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(&raw mut (*this).reference_count_.base, 0);
@@ -744,7 +761,7 @@ impl IsolateGroup {
         (*this).sandbox_ = std::ptr::null_mut::<Sandbox>();
         rt::construct_array(
             &raw mut (*this).metadata_pointer_table_ as *mut IsolateGroup_BasePageTableEntry,
-            32768usize,
+            rt::len(&raw const (*this).metadata_pointer_table_),
             |e_2| *e_2 = IsolateGroup_BasePageTableEntry::new(),
         );
         TrustedRange::ctor(&raw mut (*this).trusted_range_);

@@ -274,12 +274,12 @@ impl DeoptimizableCodeIterator {
     }
 }
 
-// {FrameWriter} offers a stack writer abstraction for writing
-// FrameDescriptions. The main service the class provides is managing
-// {top_offset_}, i.e. the offset of the next slot to write to.
-//
-// Note: Not in an anonymous namespace due to the friend class declaration
-// in Deoptimizer.
+/// {FrameWriter} offers a stack writer abstraction for writing
+/// FrameDescriptions. The main service the class provides is managing
+/// {top_offset_}, i.e. the offset of the next slot to write to.
+///
+/// Note: Not in an anonymous namespace due to the friend class declaration
+/// in Deoptimizer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameWriter {
@@ -321,9 +321,9 @@ impl FrameWriter {
         }
     }
 
-    // There is no check against the allowed addresses for bottommost frames, as
-    // the caller's pc could be anything. The caller's pc pushed here should never
-    // be re-signed.
+    /// There is no check against the allowed addresses for bottommost frames, as
+    /// the caller's pc could be anything. The caller's pc pushed here should never
+    /// be re-signed.
     #[inline]
     pub unsafe fn PushBottommostCallerPc(this: *mut Self, pc: isize) {
         (*this).top_offset_ = (*this).top_offset_.wrapping_sub(kPCOnStackSize as u32);
@@ -360,6 +360,8 @@ impl FrameWriter {
     #[inline]
     pub unsafe fn PushTranslatedContext(this: *mut Self, iterator: *const TranslatedFrame_iterator) {
         let obj = Self::PushTranslatedValue(this, iterator, c"context".as_ptr());
+        // The context slot of a StandardFrame shares its offset with the frame
+        // type marker of a TypedFrame, so it must never contain a Smi marker.
         rt::check!(IsHeapObject(obj), V8_Fatal, c"IsHeapObject(obj)");
     }
 
@@ -390,6 +392,10 @@ impl FrameWriter {
         iterator: *mut TranslatedFrame_iterator,
         parameters_count: i32,
     ) {
+        // Walk values forward (receiver first, argN last) and write each into its
+        // destination slot. The layout matches a reverse-push: receiver lands at
+        // the lowest offset and argN at the highest. This avoids buffering
+        // iterators in a temporary vector.
         let _cmp = CmpGEImpl_u32_i32((*this).top_offset_, parameters_count.wrapping_mul(kSystemPointerSize));
         rt::check!(_cmp, V8_Fatal, c"top_offset_ >= parameters_count * kSystemPointerSize");
         let final_top_offset =
@@ -494,8 +500,8 @@ impl FrameWriter {
 }
 
 impl Deoptimizer {
-    // We rely on this function not causing a GC. It is called from generated code
-    // without having a real stack frame in place.
+    /// We rely on this function not causing a GC. It is called from generated code
+    /// without having a real stack frame in place.
     pub unsafe fn New(
         raw_function: usize,
         kind: DeoptimizeKind,
@@ -524,16 +530,22 @@ impl Deoptimizer {
         result
     }
 
+    /// Delete and deregister the deoptimizer from the current isolate. Returns the
+    /// count of output (liftoff) frames that were constructed by the deoptimizer.
     pub unsafe fn DeleteForWasm(isolate: *mut Isolate) -> usize {
+        // The deoptimizer disallows garbage collections.
         let deoptimizer = Self::Grab(isolate);
         let output_count = Self::output_count(deoptimizer);
         if !deoptimizer.is_null() {
             Self::dtor(deoptimizer);
             Malloced::op_delete(deoptimizer as *mut rt::c_void);
         }
+        // Now garbage collections are allowed again.
         output_count as usize
     }
 
+    /// The returned object with information on the optimized frame needs to be
+    /// freed before another one can be generated.
     pub unsafe fn DebuggerInspectableFrame(
         frame: *mut JavaScriptFrame,
         jsframe_index: i32,
@@ -562,6 +574,8 @@ impl Deoptimizer {
             V8_Fatal,
             c"frame_it != translated_values.end()"
         );
+        // We only include kJavaScriptBuiltinContinuation frames above to get the
+        // counting right.
         let _cmp = base_CmpEQImpl_T_T_424_cba87(TranslatedFrame::kind(frame_it), TranslatedFrame::kUnoptimizedFunction);
         rt::check!(_cmp, V8_Fatal, c"frame_it->kind() == TranslatedFrame::kUnoptimizedFunction");
         let info = Malloced::op_new(size_of::<DeoptimizedFrameInfo>()) as *mut DeoptimizedFrameInfo;
@@ -612,9 +626,9 @@ impl ActivationsFinder {
         this
     }
 
-    // Find the frames with activations of codes marked for deoptimization, search
-    // for the trampoline to the deoptimizer call respective to each code, and use
-    // it to replace the current pc on the stack.
+    /// Find the frames with activations of codes marked for deoptimization, search
+    /// for the trampoline to the deoptimizer call respective to each code, and use
+    /// it to replace the current pc on the stack.
     #[inline]
     pub unsafe fn VisitThread(this: *mut Self, isolate: *mut Isolate, top: *mut ThreadLocalTop) {
         {
@@ -680,8 +694,11 @@ impl ActivationsFinder {
 }
 
 impl Deoptimizer {
-    // Replace pc on the stack for codes marked for deoptimization.
-    // static
+    /// Deoptimizes all optimized code that has been previously marked
+    /// (via code->set_marked_for_deoptimization) and unlinks all functions that
+    /// refer to that code.
+    /// Replace pc on the stack for codes marked for deoptimization.
+    /// static
     pub unsafe fn DeoptimizeMarkedCode(isolate: *mut Isolate) {
         let topmost_optimized_code = internal_Tagged_c3d49::<GcSafeCode, Tagged_HeapObject>::new();
         let safe_to_deopt_topmost_optimized_code = false;
@@ -713,7 +730,10 @@ impl Deoptimizer {
         Self::DeoptimizeMarkedCode(isolate);
     }
 
-    // static
+    /// Deoptimize the function now. Its current optimized code will never be run
+    /// again and any activations of the optimized code will get deoptimized when
+    /// execution returns. If {code} is specified then the given code is targeted
+    /// instead of the function code (e.g. OSR code not installed on function).
     pub unsafe fn DeoptimizeFunction(
         function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
         reason: LazyDeoptimizeReason,
@@ -733,7 +753,8 @@ impl Deoptimizer {
         }
     }
 
-    // static
+    /// Deoptimizes all optimized code that implements the given function (whether
+    /// directly or inlined).
     pub unsafe fn DeoptimizeAllOptimizedCodeWithFunction(
         isolate: *mut Isolate,
         function: DirectHandle<SharedFunctionInfo>,
@@ -771,7 +792,12 @@ impl Deoptimizer {
         }
     }
 
-    // static
+    /// Check the given address against a list of allowed addresses, to prevent a
+    /// potential attacker from using the frame creation process in the
+    /// deoptimizer, in particular the signing process, to gain control over the
+    /// program.
+    /// This function makes a crash if the address is not valid. If it's valid,
+    /// it returns the given address.
     pub unsafe fn EnsureValidReturnAddress(isolate: *mut Isolate, address: usize) -> usize {
         // TODO(42201233): We should make sure everything here we use for validation
         // (builtins array, code object, and offset values) are not writable.
@@ -1008,6 +1034,7 @@ impl Deoptimizer {
         let size = Self::ComputeInputFrameSize(this);
         let parameter_count = Code::parameter_count((*this).compiled_code_.op_arrow()) as i32;
         (*this).input_ = FrameDescription::Create(size, parameter_count, (*this).isolate_);
+        // Calculate the deopt exit index from return address.
         let deopt_data = Code::deoptimization_data((*this).compiled_code_.op_arrow());
         let deopt_start = Code::instruction_start((*this).compiled_code_.op_arrow())
             .wrapping_add(DeoptimizationData::DeoptExitStart(deopt_data.op_arrow()).value() as usize);
@@ -1138,6 +1165,8 @@ impl Deoptimizer {
             PrintF__IO_FILE_ptr(file, c", ".as_ptr(), rt::va!());
         }
         crate::src::objects::tagged_impl::ShortPrint__IO_FILE_ptr::<1>((*this).compiled_code_.base.base, file);
+        // DEBUG
+        // DEBUG
         PrintF__IO_FILE_ptr(
             file,
             c", opt id %d, bytecode offset %d, deopt exit %d, FP to SP delta %d, caller SP 0x%012lx, pc 0x%012lx]\n"
@@ -1177,7 +1206,7 @@ impl Deoptimizer {
         );
     }
 
-    // static
+    /// Tracing.
     pub unsafe fn TraceMarkForDeoptimization(
         isolate: *mut Isolate,
         code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
@@ -1229,7 +1258,6 @@ impl Deoptimizer {
         );
     }
 
-    // static
     pub unsafe fn TraceEvictFromOptimizedCodeCache(
         isolate: *mut Isolate,
         sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
@@ -1252,7 +1280,6 @@ impl Deoptimizer {
         PrintF__IO_FILE_ptr(CodeTracer_Scope::file(&raw const scope), c"]\n".as_ptr(), rt::va!());
     }
 
-    // static
     pub unsafe fn TraceDeoptAll(isolate: *mut Isolate) {
         if !(*v8_flags.p()).trace_deopt_verbose.to_bool() {
             return;
@@ -1362,7 +1389,7 @@ impl Deoptimizer {
             TranslatedFrame::bytecode_offset(frame),
             is_topmost,
         );
-        let unused_ = rt::guard(&raw mut parts);
+        let _parts = rt::guard(&raw mut parts);
         let wasm_code =
             __Cr_get_T_610_8d36b::<*mut WasmCode, unique_ptr_LiftoffFrameDescriptionForDeopt>(&raw mut parts);
         let liftoff_description =
@@ -1545,6 +1572,8 @@ impl Deoptimizer {
             );
         }
         let mut liftoff_iter = vector_LiftoffVarState::begin(&raw mut (*(*liftoff_description).op_arrow()).var_state);
+        // On 32 bit platforms int64s are represented as 2 values on Turbofan.
+        // Liftoff on the other hand treats them as 1 value (a register pair).
         let _cmp = CmpEQImpl_usize_i32(
             vector_LiftoffVarState::size(&raw const (*(*liftoff_description).op_arrow()).var_state),
             TranslatedFrame::GetValueCount(frame),
@@ -1804,9 +1833,9 @@ impl Deoptimizer {
 pub const Deoptimizer_DoComputeWasmLiftoffFrame_kLiftoffStackBias: i32 = 0;
 
 impl Deoptimizer {
-    // Build up the output frames for a wasm deopt. This creates the
-    // FrameDescription objects representing the output frames to be "materialized"
-    // on the stack.
+    /// Build up the output frames for a wasm deopt. This creates the
+    /// FrameDescription objects representing the output frames to be "materialized"
+    /// on the stack.
     pub unsafe fn DoComputeOutputFramesWasmImpl(this: *mut Self) {
         rt::check!((*v8_flags.p()).wasm_deopt.to_bool(), V8_Fatal, c"v8_flags.wasm_deopt");
         let mut timer = ElapsedTimer::new();
@@ -1953,8 +1982,7 @@ impl Deoptimizer {
                     iter,
                     unordered_map_u32_FunctionTypeFeedback::end(&raw mut (*feedback).feedback_for_function),
                 ) {
-                    let o_5 = &raw mut (*iter.op_arrow()).second;
-                    (*o_5).set_needs_reprocessing_after_deopt(true);
+                    (*iter.op_arrow()).second.set_needs_reprocessing_after_deopt(true);
                 }
             }
             // Reset tierup priority. This is important as the tierup trigger will only
@@ -2001,6 +2029,15 @@ impl Deoptimizer {
         if Self::verbose_tracing_enabled(this) {
             Self::TraceDeoptEnd(this, TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer)));
         }
+        // The following invariant is fairly tricky to guarantee, since the size of
+        // an optimized frame and its deoptimized counterparts usually differs. We
+        // thus need to consider the case in which deoptimized frames are larger than
+        // the optimized frame in stack checks in optimized code. We do this by
+        // applying an offset to stack checks (see kArchStackPointerGreaterThan in the
+        // code generator).
+        // Note that we explicitly allow deopts to exceed the limit by a certain
+        // number of slack bytes.
+        // GE and not GT because the runtime stack check allows SP == stack limit.
         let _cmp = CmpGEImpl_usize_usize(
             ((*this).caller_frame_top_ as usize).wrapping_sub(total_output_frame_size),
             StackGuard::real_jslimit(stack_guard).wrapping_sub(kStackLimitSlackForDeoptimizationInBytes as usize),
@@ -2015,6 +2052,8 @@ impl Deoptimizer {
         return_stack_slots: *mut i32,
     ) {
         let mut result_collector = rt::room!(Deoptimizer_GetWasmStackSlotsCounts_DummyResultCollector);
+        // untagged_slots
+        // untagged_return_slots
         wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_FunctionSig_ptr_bool_DummyResultCollector_ref_i_81db9(sig, false, &raw mut result_collector, std::ptr::null_mut::<i32>(), parameter_stack_slots, std::ptr::null_mut::<i32>(), return_stack_slots);
     }
 }
@@ -2067,9 +2106,13 @@ pub unsafe fn DeoptimizedMaglevvedCodeEarly(
 }
 
 impl Deoptimizer {
-    // We rely on this function not causing a GC.  It is called from generated code
-    // without having a real stack frame in place.
+    /// We rely on this function not causing a GC.  It is called from generated code
+    /// without having a real stack frame in place.
     pub unsafe fn DoComputeOutputFrames(this: *mut Self) {
+        // When we call this function, the return address of the previous frame has
+        // been removed from the stack by the DeoptimizationEntry builtin, so the
+        // stack is not iterable by the StackFrameIteratorForProfiler.
+
         let mut timer = ElapsedTimer::new();
         if (*v8_flags.p()).wasm_deopt.to_bool() && (*this).function_.base.is_null() {
             Self::DoComputeOutputFramesWasmImpl(this);
@@ -2078,6 +2121,9 @@ impl Deoptimizer {
         // Determine basic deoptimization information.  The optimized frame is
         // described by the input data.
         let input_data = Code::deoptimization_data((*this).compiled_code_.op_arrow());
+        // Read caller's PC, caller's FP and caller's constant pool values
+        // from input frame. Compute caller's frame top address.
+
         let fp_reg = JavaScriptFrame::fp_register();
         (*this).stack_fp_ = FrameDescription::GetRegister((*this).input_, fp_reg.base.code() as u32);
         (*this).caller_frame_top_ =
@@ -2334,6 +2380,15 @@ impl Deoptimizer {
         if Self::verbose_tracing_enabled(this) {
             Self::TraceDeoptEnd(this, TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(&raw const timer)));
         }
+        // The following invariant is fairly tricky to guarantee, since the size of
+        // an optimized frame and its deoptimized counterparts usually differs. We
+        // thus need to consider the case in which deoptimized frames are larger than
+        // the optimized frame in stack checks in optimized code. We do this by
+        // applying an offset to stack checks (see kArchStackPointerGreaterThan in the
+        // code generator).
+        // Note that we explicitly allow deopts to exceed the limit by a certain
+        // number of slack bytes.
+        // GE and not GT because the runtime stack check allows SP == stack limit.
         let _cmp = CmpGEImpl_usize_usize(
             ((*this).caller_frame_top_ as usize).wrapping_sub(total_output_frame_size),
             StackGuard::real_jslimit(stack_guard).wrapping_sub(kStackLimitSlackForDeoptimizationInBytes as usize),
@@ -2341,7 +2396,14 @@ impl Deoptimizer {
         rt::check!(_cmp, V8_Fatal, c"static_cast<uintptr_t>(caller_frame_top_) - total_output_frame_size >= stack_guard->real_jslimit() - kStackLimitSlackForDeoptimizationInBytes");
     }
 
-    // static
+    /// Whether the deopt exit is contained by the outermost loop containing the
+    /// osr'd loop. For example:
+    ///
+    ///  for (;;) {
+    ///    for (;;) {
+    ///    }  // OSR is triggered on this backedge (osr_offset = JumpLoop's
+    ///    offset).
+    ///  }  // This is the outermost loop containing the osr'd loop.
     pub unsafe fn DeoptExitIsInsideOsrLoop(
         isolate: *mut Isolate,
         function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
@@ -2439,6 +2501,8 @@ impl Deoptimizer {
                 {
                     *outer_loop_osr_offset = BytecodeOffset::new(BytecodeArrayIterator::current_offset(it));
                     loop_found = true;
+                    // Keep iterating, maybe there's an outer loop of this loop with the
+                    // suitable code kind.
                 }
                 let loop_nesting_level = BytecodeArrayIterator::GetImmediateOperand(it, 1);
                 if loop_nesting_level == 0 {
@@ -2453,7 +2517,7 @@ impl Deoptimizer {
     }
 }
 
-// Get the dispatch builtin for unoptimized frames.
+/// Get the dispatch builtin for unoptimized frames.
 pub unsafe fn DispatchBuiltinFor(advance_bc: bool, is_restart_frame: bool) -> Builtin {
     if is_restart_frame {
         return builtin::RestartFrameTrampoline;
@@ -2610,6 +2674,10 @@ impl Deoptimizer {
             let fp_reg = JavaScriptFrame::fp_register();
             FrameDescription::SetRegister(output_frame, fp_reg.base.code() as u32, fp_value);
         }
+        // For the bottommost output frame the context can be gotten from the input
+        // frame. For all subsequent output frames it can be gotten from the function
+        // so long as we don't inline functions that need local contexts.
+
         // When deoptimizing into a catch block, we need to take the context
         // from a register that was specified in the handler table.
         let mut context_pos = TranslatedFrame_iterator::op_post_inc(&raw mut value_iterator, 0);
@@ -2686,6 +2754,10 @@ impl Deoptimizer {
                         FrameDescription::GetRegister((*this).input_, kReturnRegister0.base.code() as u32),
                         c"return value 0\n".as_ptr(),
                     );
+                    // We do not handle the situation when one return value should go into
+                    // the accumulator and another one into an ordinary register. Since
+                    // the interpreter should never create such situation, just assert
+                    // this does not happen.
                     let _cmp = CmpLEImpl_i32_i32(return_value_first_reg.wrapping_add(return_value_count), locals_count);
                     rt::check!(_cmp, V8_Fatal, c"return_value_first_reg + return_value_count <= locals_count");
                 } else {
@@ -2763,7 +2835,7 @@ impl Deoptimizer {
                     );
                 }
             }
-            TranslatedFrame_iterator::op_inc(&raw mut value_iterator);
+            TranslatedFrame_iterator::op_inc(&raw mut value_iterator); // Move over the accumulator.
         } else {
             // For non-topmost frames, skip the accumulator translation. For those
             // frames, the return value from the callee will become the accumulator.
@@ -2808,6 +2880,7 @@ impl Deoptimizer {
         translated_frame: *mut TranslatedFrame,
         frame_index: i32,
     ) {
+        // Inlined arguments frame can not be the topmost, nor the bottom most frame.
         rt::check!(frame_index < (*this).output_count_.wrapping_sub(1), V8_Fatal, c"frame_index < output_count_ - 1");
         let _cmp = CmpGTImpl_i32_i32(frame_index, 0);
         rt::check!(_cmp, V8_Fatal, c"frame_index > 0");
@@ -2816,6 +2889,11 @@ impl Deoptimizer {
             V8_Fatal,
             c"(output_[frame_index]) == nullptr"
         );
+        // During deoptimization we need push the extra arguments of inlined functions
+        // (arguments with index greater than the formal parameter count).
+        // For more info, see the design document:
+        // https://docs.google.com/document/d/150wGaUREaZI6YWqOQFD5l2mWQXaPbbZjcAIJLOFrzMs
+
         let mut value_iterator = TranslatedFrame::begin(translated_frame);
         let argument_count_without_receiver = TranslatedFrame::height(translated_frame).wrapping_sub(1) as i32;
         let formal_parameter_count_without_receiver =
@@ -2872,8 +2950,8 @@ impl Deoptimizer {
             // count are in the fake adaptor frame, because they are used to create the
             // arguments object. We should however not push them, since the interpreter
             // frame will do that.
-            TranslatedFrame_iterator::op_post_inc(&raw mut value_iterator, 0);
-            TranslatedFrame_iterator::op_post_inc(&raw mut value_iterator, 0);
+            TranslatedFrame_iterator::op_post_inc(&raw mut value_iterator, 0); // Skip function.
+            TranslatedFrame_iterator::op_post_inc(&raw mut value_iterator, 0); // Skip receiver.
             for _ in 0..formal_parameter_count_without_receiver {
                 TranslatedFrame_iterator::op_post_inc(&raw mut value_iterator, 0);
             }
@@ -2888,6 +2966,9 @@ impl Deoptimizer {
     ) {
         let mut value_iterator = TranslatedFrame::begin(translated_frame);
         let is_topmost = (*this).output_count_.wrapping_sub(1) == frame_index;
+        // The construct frame could become topmost only if we inlined a constructor
+        // call which does a tail call (otherwise the tail callee's frame would be
+        // the topmost one). So it could only be the DeoptimizeKind::kLazy case.
         rt::check!(
             !is_topmost || (*this).deopt_kind_ == deoptimize_kind::kLazy,
             V8_Fatal,
@@ -3011,6 +3092,7 @@ impl Deoptimizer {
             let context_value = Smi::zero().base.ptr() as isize;
             let context_reg = JavaScriptFrame::context_register();
             FrameDescription::SetRegister(output_frame, context_reg.base.code() as u32, context_value);
+            // Set the continuation for the topmost frame.
             let continuation = Builtins::code(Isolate::builtins((*this).isolate_), builtin::NotifyDeoptimized);
             FrameDescription::SetContinuation(output_frame, Code::instruction_start(continuation.op_arrow()) as isize);
         }
@@ -3023,6 +3105,9 @@ impl Deoptimizer {
     ) {
         let mut value_iterator = TranslatedFrame::begin(translated_frame);
         let is_topmost = (*this).output_count_.wrapping_sub(1) == frame_index;
+        // The construct frame could become topmost only if we inlined a constructor
+        // call which does a tail call (otherwise the tail callee's frame would be
+        // the topmost one). So it could only be the DeoptimizeKind::kLazy case.
         rt::check!(
             !is_topmost || (*this).deopt_kind_ == deoptimize_kind::kLazy,
             V8_Fatal,
@@ -3130,6 +3215,7 @@ impl Deoptimizer {
             let context_value = Smi::zero().base.ptr() as isize;
             let context_reg = JavaScriptFrame::context_register();
             FrameDescription::SetRegister(output_frame, context_reg.base.code() as u32, context_value);
+            // Set the continuation for the topmost frame.
             let continuation = Builtins::code(Isolate::builtins((*this).isolate_), builtin::NotifyDeoptimized);
             FrameDescription::SetContinuation(output_frame, Code::instruction_start(continuation.op_arrow()) as isize);
         }
@@ -3244,64 +3330,64 @@ impl Deoptimizer {
         )
     }
 
-    // BuiltinContinuationFrames capture the machine state that is expected as input
-    // to a builtin, including both input register values and stack parameters. When
-    // the frame is reactivated (i.e. the frame below it returns), a
-    // ContinueToBuiltin stub restores the register state from the frame and tail
-    // calls to the actual target builtin, making it appear that the stub had been
-    // directly called by the frame above it. The input values to populate the frame
-    // are taken from the deopt's FrameState.
-    //
-    // Frame translation happens in two modes, EAGER and LAZY. In EAGER mode, all of
-    // the parameters to the Builtin are explicitly specified in the TurboFan
-    // FrameState node. In LAZY mode, there is always one fewer parameters specified
-    // in the FrameState than expected by the Builtin. In that case, construction of
-    // BuiltinContinuationFrame adds the final missing parameter during
-    // deoptimization, and that parameter is always on the stack and contains the
-    // value returned from the callee of the call site triggering the LAZY deopt
-    // (e.g. rax on x64). This requires that continuation Builtins for LAZY deopts
-    // must have at least one stack parameter.
-    //
-    //                TO
-    //    |          ....           |
-    //    +-------------------------+
-    //    | arg padding (arch dept) |<- at most 1*kSystemPointerSize
-    //    +-------------------------+
-    //    |     builtin param 0     |<- FrameState input value n becomes
-    //    +-------------------------+
-    //    |           ...           |
-    //    +-------------------------+
-    //    |     builtin param m     |<- FrameState input value n+m-1, or in
-    //    +-----needs-alignment-----+   the LAZY case, return LAZY result value
-    //    | ContinueToBuiltin entry |
-    //    +-------------------------+
-    // |  |    saved frame (FP)     |
-    // |  +=====needs=alignment=====+<- fpreg
-    // |  |constant pool (if ool_cp)|
-    // v  +-------------------------+
-    //    |BUILTIN_CONTINUATION mark|
-    //    +-------------------------+
-    //    |  JSFunction (or zero)   |<- only if JavaScript builtin
-    //    +-------------------------+
-    //    |  frame height above FP  |
-    //    +-------------------------+
-    //    |         context         |<- this non-standard context slot contains
-    //    +-------------------------+   the context, even for non-JS builtins.
-    //    |      builtin index      |
-    //    +-------------------------+
-    //    | builtin input GPR reg0  |<- populated from deopt FrameState using
-    //    +-------------------------+   the builtin's CallInterfaceDescriptor
-    //    |          ...            |   to map a FrameState's 0..n-1 inputs to
-    //    +-------------------------+   the builtin's n input register params.
-    //    | builtin input GPR regn  |
-    //    +-------------------------+
-    //    | reg padding (arch dept) |
-    //    +-----needs--alignment----+
-    //    | res padding (arch dept) |<- only if {is_topmost}; result is pop'd by
-    //    +-------------------------+<- kNotifyDeopt ASM stub and moved to acc
-    //    |      result  value      |<- reg, as ContinueToBuiltin stub expects.
-    //    +-----needs-alignment-----+<- spreg
-    //
+    /// BuiltinContinuationFrames capture the machine state that is expected as input
+    /// to a builtin, including both input register values and stack parameters. When
+    /// the frame is reactivated (i.e. the frame below it returns), a
+    /// ContinueToBuiltin stub restores the register state from the frame and tail
+    /// calls to the actual target builtin, making it appear that the stub had been
+    /// directly called by the frame above it. The input values to populate the frame
+    /// are taken from the deopt's FrameState.
+    ///
+    /// Frame translation happens in two modes, EAGER and LAZY. In EAGER mode, all of
+    /// the parameters to the Builtin are explicitly specified in the TurboFan
+    /// FrameState node. In LAZY mode, there is always one fewer parameters specified
+    /// in the FrameState than expected by the Builtin. In that case, construction of
+    /// BuiltinContinuationFrame adds the final missing parameter during
+    /// deoptimization, and that parameter is always on the stack and contains the
+    /// value returned from the callee of the call site triggering the LAZY deopt
+    /// (e.g. rax on x64). This requires that continuation Builtins for LAZY deopts
+    /// must have at least one stack parameter.
+    ///
+    ///                TO
+    ///    |          ....           |
+    ///    +-------------------------+
+    ///    | arg padding (arch dept) |<- at most 1*kSystemPointerSize
+    ///    +-------------------------+
+    ///    |     builtin param 0     |<- FrameState input value n becomes
+    ///    +-------------------------+
+    ///    |           ...           |
+    ///    +-------------------------+
+    ///    |     builtin param m     |<- FrameState input value n+m-1, or in
+    ///    +-----needs-alignment-----+   the LAZY case, return LAZY result value
+    ///    | ContinueToBuiltin entry |
+    ///    +-------------------------+
+    /// |  |    saved frame (FP)     |
+    /// |  +=====needs=alignment=====+<- fpreg
+    /// |  |constant pool (if ool_cp)|
+    /// v  +-------------------------+
+    ///    |BUILTIN_CONTINUATION mark|
+    ///    +-------------------------+
+    ///    |  JSFunction (or zero)   |<- only if JavaScript builtin
+    ///    +-------------------------+
+    ///    |  frame height above FP  |
+    ///    +-------------------------+
+    ///    |         context         |<- this non-standard context slot contains
+    ///    +-------------------------+   the context, even for non-JS builtins.
+    ///    |      builtin index      |
+    ///    +-------------------------+
+    ///    | builtin input GPR reg0  |<- populated from deopt FrameState using
+    ///    +-------------------------+   the builtin's CallInterfaceDescriptor
+    ///    |          ...            |   to map a FrameState's 0..n-1 inputs to
+    ///    +-------------------------+   the builtin's n input register params.
+    ///    | builtin input GPR regn  |
+    ///    +-------------------------+
+    ///    | reg padding (arch dept) |
+    ///    +-----needs--alignment----+
+    ///    | res padding (arch dept) |<- only if {is_topmost}; result is pop'd by
+    ///    +-------------------------+<- kNotifyDeopt ASM stub and moved to acc
+    ///    |      result  value      |<- reg, as ContinueToBuiltin stub expects.
+    ///    +-----needs-alignment-----+<- spreg
+    ///
     pub unsafe fn DoComputeBuiltinContinuation(
         this: *mut Self,
         translated_frame: *mut TranslatedFrame,
@@ -3353,6 +3439,7 @@ impl Deoptimizer {
                 rt::check!(code == kJavaScriptCallArgCountRegister.base.code() as i32 || code == kJavaScriptCallDispatchHandleRegister.base.code() as i32, V8_Fatal, c"code == kJavaScriptCallArgCountRegister.code() || code == kJavaScriptCallDispatchHandleRegister.code()");
                 has_argc = true;
             } else {
+                // Any other argument must be a tagged value.
                 rt::check!(IsAnyTagged(type_.representation()), V8_Fatal, c"IsAnyTagged(type.representation())");
             }
         }
@@ -3787,10 +3874,10 @@ impl Deoptimizer {
     }
 }
 
-// Get the actual deopt call PC from the return address of the deopt, which
-// points to immediately after the deopt call).
-//
-// See also the Deoptimizer constructor.
+/// Get the actual deopt call PC from the return address of the deopt, which
+/// points to immediately after the deopt call).
+///
+/// See also the Deoptimizer constructor.
 pub unsafe fn GetDeoptCallPCFromReturnPC(
     return_pc: usize,
     code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
@@ -3818,6 +3905,11 @@ impl Deoptimizer {
         let result = fixed_size_above_fp.wrapping_add((*this).fp_to_sp_delta_ as u32);
         let stack_slots = Code::stack_slots((*this).compiled_code_.op_arrow());
         if Code::is_maglevved((*this).compiled_code_.op_arrow()) && !(*this).deoptimizing_throw_ {
+            // Maglev code can deopt in deferred code which has spilled registers across
+            // the call. These will be included in the fp_to_sp_delta, but the expected
+            // frame size won't include them, so we need to check for less-equal rather
+            // than equal. For deoptimizing throws, these will have already been trimmed
+            // off.
             let _cmp = CmpLEImpl_u32_u32(
                 fixed_size_above_fp
                     .wrapping_add(stack_slots.wrapping_mul(kSystemPointerSize as u32))
@@ -3847,6 +3939,11 @@ impl Deoptimizer {
                 rt::check!(_cmp, V8_Fatal, c"fixed_size_above_fp + (stack_slots * kSystemPointerSize) - CommonFrameConstants::kFixedFrameSizeAboveFp + extra_spills * kSystemPointerSize == result");
             }
         } else {
+            // TurboFan code can be deopted right after fast API calls, when parameters
+            // may still be on the stack.
+            // TODO(422364570): Find a way to get the exact stack size here, and then
+            // use the `CHECK_EQ` here instead of `CHECK_LE`, similar to what Maglev
+            // does.
             let _cmp = CmpLEImpl_u32_u32(
                 fixed_size_above_fp
                     .wrapping_add(stack_slots.wrapping_mul(kSystemPointerSize as u32))
@@ -3858,13 +3955,11 @@ impl Deoptimizer {
         result
     }
 
-    // static
     pub unsafe fn ComputeIncomingArgumentSize(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) -> u32 {
         let parameter_slots = Code::parameter_count(code.op_arrow()) as i32;
         parameter_slots.wrapping_mul(kSystemPointerSize) as u32
     }
 
-    // static
     pub unsafe fn ComputeDeoptInfo(
         code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         pc: usize,
@@ -3933,33 +4028,33 @@ pub struct Deoptimizer {
     pub catch_handler_data_: i32,
     pub catch_handler_pc_offset_: i32,
     pub restart_frame_index_: i32,
-    // Input frame description.
+    /// Input frame description.
     pub input_: *mut FrameDescription,
-    // Number of output frames.
+    /// Number of output frames.
     pub output_count_: i32,
-    // Array of output frame descriptions.
+    /// Array of output frame descriptions.
     pub output_: *mut *mut FrameDescription,
-    // Caller frame details computed from input frame.
+    /// Caller frame details computed from input frame.
     pub caller_frame_top_: isize,
     pub caller_fp_: isize,
     pub caller_pc_: isize,
     pub caller_constant_pool_: isize,
-    // The argument count of the bottom most frame.
+    /// The argument count of the bottom most frame.
     pub actual_argument_count_: i32,
-    // Key for lookup of previously materialized objects.
+    /// Key for lookup of previously materialized objects.
     pub stack_fp_: isize,
     pub deopt_info_: Deoptimizer_DeoptInfo,
     pub code_validity_: Deoptimizer_CodeValidity,
     pub translated_state_: TranslatedState,
     pub values_to_materialize_: vector_ValueToMaterialize,
     pub feedback_vector_to_materialize_: vector_ValueToMaterialize,
-    // Use a DisallowSandboxAccess scope for most of the deoptimizer to prevent
-    // the deoptimizer from accessing untrusted data in the sandbox. This way, we
-    // get some level of assurance that actions taken by the deoptimizer cannot
-    // be influenced by untrusted in-sandbox data but purely rely on trusted data.
+    /// Use a DisallowSandboxAccess scope for most of the deoptimizer to prevent
+    /// the deoptimizer from accessing untrusted data in the sandbox. This way, we
+    /// get some level of assurance that actions taken by the deoptimizer cannot
+    /// be influenced by untrusted in-sandbox data but purely rely on trusted data.
     pub disallow_sandbox_access_: __Cr_optional_15d95<DisallowSandboxAccess>,
-    // Note: This is intentionally not a unique_ptr s.t. the Deoptimizer
-    // satisfies is_standard_layout, needed for offsetof().
+    /// Note: This is intentionally not a unique_ptr s.t. the Deoptimizer
+    /// satisfies is_standard_layout, needed for offsetof().
     pub trace_scope_: *mut CodeTracer_Scope,
 }
 
@@ -4010,15 +4105,15 @@ impl Deoptimizer {
     #[inline]
     pub unsafe fn output_count(this: *const Self) -> i32 { (*this).output_count_ }
 
-    // Where the deopt exit occurred *in the outermost frame*, i.e in the
-    // function we generated OSR'd code for. If the deopt occurred in an inlined
-    // function, this would point at the corresponding outermost Call bytecode.
+    /// Where the deopt exit occurred *in the outermost frame*, i.e in the
+    /// function we generated OSR'd code for. If the deopt occurred in an inlined
+    /// function, this would point at the corresponding outermost Call bytecode.
     #[inline]
     pub unsafe fn bytecode_offset_in_outermost_frame(this: *const Self) -> BytecodeOffset {
         (*this).bytecode_offset_in_outermost_frame_
     }
 
-    // InstructionStream generation support.
+    /// InstructionStream generation support.
     #[inline]
     pub unsafe fn input_offset() -> i32 { offset_of!(Self, input_) as i32 }
 
@@ -4036,12 +4131,12 @@ impl Deoptimizer {
 
     pub const kMaxNumberOfEntries: i32 = 16384;
 
-    // This marker is passed to Deoptimizer::New as {deopt_exit_index} on
-    // platforms that have fixed deopt sizes. The actual deoptimization id is then
-    // calculated from the return address.
+    /// This marker is passed to Deoptimizer::New as {deopt_exit_index} on
+    /// platforms that have fixed deopt sizes. The actual deoptimization id is then
+    /// calculated from the return address.
     pub const kFixedExitSizeMarker: u32 = kMaxUInt32;
 
-    // Tracing.
+    /// Tracing.
     #[inline]
     pub unsafe fn tracing_enabled(this: *const Self) -> bool { !(*this).trace_scope_.is_null() }
 

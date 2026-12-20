@@ -21,16 +21,16 @@ pub struct __parse_number_result___wrap_iter_const_i8_ptr {
     pub __value: u32,
 }
 
-// *
-// The maximum value of a numeric argument.
-//
-// This is used for:
-// * arg-id
-// * width as value or arg-id.
-// * precision as value or arg-id.
-//
-// The value is compatible with the maximum formatting width and precision
-// using the `%*` syntax on a 32-bit system.
+/// *
+/// The maximum value of a numeric argument.
+///
+/// This is used for:
+/// * arg-id
+/// * width as value or arg-id.
+/// * precision as value or arg-id.
+///
+/// The value is compatible with the maximum formatting width and precision
+/// using the `%*` syntax on a 32-bit system.
 pub const __number_max: u32 = 2147483647;
 
 #[inline]
@@ -40,6 +40,7 @@ pub unsafe fn __parse_zero_db92(
     __parse_ctx: *mut format_parse_context,
 ) -> __parse_number_result___wrap_iter_const_i8_ptr {
     format_parse_context::check_arg_id(__parse_ctx, 0);
+    // can never be larger than the maximum.
     __parse_number_result___wrap_iter_const_i8_ptr {
         __last: *__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __begin),
         __value: 0,
@@ -68,11 +69,11 @@ pub unsafe fn __parse_manual_dc49(
     r
 }
 
-// *
-// Parses a number.
-//
-// The number is used for the 31-bit values @em width and @em precision. This
-// allows a maximum value of 2147483647.
+/// *
+/// Parses a number.
+///
+/// The number is used for the 31-bit values @em width and @em precision. This
+/// allows a maximum value of 2147483647.
 #[inline]
 pub unsafe fn __parse_number___wrap_iter_const_i8_ptr(
     mut __begin: __wrap_iter<*const i8>,
@@ -89,10 +90,7 @@ pub unsafe fn __parse_number___wrap_iter_const_i8_ptr(
         __end_input
     };
     let mut value = (*__begin.op_deref() as u32).wrapping_sub(b'0' as u32);
-    while !{
-        let p_1 = __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __begin) as *const __wrap_iter<*const i8>;
-        __Cr_op_eq_T_T_1f82b::<i8>(*p_1, end)
-    } {
+    while !__Cr_op_eq_T_T_1f82b::<i8>(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut __begin), end) {
         if *__begin.op_deref() < b'0' as i8 || *__begin.op_deref() > b'9' as i8 {
             return __parse_number_result___wrap_iter_const_i8_ptr { __last: __begin, __value: value };
         }
@@ -125,11 +123,11 @@ pub unsafe fn __parse_number___wrap_iter_const_i8_ptr(
     __parse_number_result___wrap_iter_const_i8_ptr { __last: __begin, __value: value }
 }
 
-// *
-// Multiplexer for all parse functions.
-//
-// The parser will return a pointer beyond the last consumed character. This
-// should be the closing '}' of the arg-id.
+/// *
+/// Multiplexer for all parse functions.
+///
+/// The parser will return a pointer beyond the last consumed character. This
+/// should be the closing '}' of the arg-id.
 #[inline]
 pub unsafe fn __parse_arg_id_044b(
     __begin: __wrap_iter<*const i8>,
@@ -138,6 +136,9 @@ pub unsafe fn __parse_arg_id_044b(
 ) -> __parse_number_result___wrap_iter_const_i8_ptr {
     match *__begin.op_deref() {
         48 => return __parse_zero_db92(__begin, __end, __parse_ctx),
+        // This case is conditionally valid. It's allowed in an arg-id in the
+        // replacement-field, but not in the std-format-spec. The caller can
+        // provide a better diagnostic, so accept it here unconditionally.
         58 | 125 => return __parse_automatic_4b41(__begin, __end, __parse_ctx),
         _ => {}
     }

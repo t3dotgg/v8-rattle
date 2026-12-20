@@ -240,6 +240,7 @@ impl WeakMapsTest_Weakness_Test {
         }
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *NumberOfWeakCalls.p());
         rt::check!(_cmp, V8_Fatal, c"0 == NumberOfWeakCalls");
+        // Symbol key should be deleted.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             2,
             HashTableBase::NumberOfElements(
@@ -395,6 +396,7 @@ impl WeakMapsTest_Shrinking_Test {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let weakmap =
             DirectHandle::<JSWeakMap>::internal_new_T_674_f08ef(Factory::NewJSWeakMap(Isolate::factory(isolate)));
+        // Check initial capacity.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             32,
             HashTableBase::Capacity(
@@ -441,6 +443,7 @@ impl WeakMapsTest_Shrinking_Test {
                 );
             }
         }
+        // Check increased capacity.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             128,
             HashTableBase::Capacity(
@@ -454,6 +457,7 @@ impl WeakMapsTest_Shrinking_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"128 == Cast<EphemeronHashTable>(weakmap->table())->Capacity()");
+        // Force a full GC.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             32,
             HashTableBase::NumberOfElements(
@@ -507,6 +511,7 @@ impl WeakMapsTest_Shrinking_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"32 == Cast<EphemeronHashTable>(weakmap->table())->NumberOfDeletedElements()");
+        // Check shrunk capacity.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             32,
             HashTableBase::Capacity(
@@ -968,6 +973,8 @@ impl WeakMapsTest_WeakMapScavenge_Test {
     }
 }
 
+/// Test that weak map values on an evacuation candidate which are not reachable
+/// by other paths are correctly recorded in the slots buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTest_Regress2060a_Test {
@@ -1008,7 +1015,7 @@ impl WeakMapsTest_Regress2060a_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
@@ -1074,6 +1081,7 @@ impl WeakMapsTest_Regress2060a_Test {
                 );
             }
         }
+        // Force compacting garbage collection.
         rt::check!((*v8_flags.p()).compact_on_every_full_gc.to_bool(), V8_Fatal, c"v8_flags.compact_on_every_full_gc");
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
     }
@@ -1083,6 +1091,8 @@ impl WeakMapsTest_Regress2060a_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const WeakMapsTest_Regress2060a_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that weak map values on an evacuation candidate which are not reachable
+        // by other paths are correctly recorded in the slots buffer.
     }
 }
 
@@ -1115,6 +1125,8 @@ impl WeakMapsTest_Regress2060a_Test {
     }
 }
 
+/// Test that weak map keys on an evacuation candidate which are reachable by
+/// other strong paths are correctly recorded in the slots buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakMapsTest_Regress2060b_Test {
@@ -1155,7 +1167,7 @@ impl WeakMapsTest_Regress2060b_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
@@ -1176,13 +1188,10 @@ impl WeakMapsTest_Regress2060b_Test {
         let first_page: *mut NormalPage = PagedSpaceBase::first_page(this_1);
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(heap) as *mut PagedSpace);
         // Fill up weak map with keys on an evacuation candidate.
-        let mut keys: [Handle<JSObject>; 32] = {
-            rt::local!(v_2, [Handle<JSObject>; 32]);
-            rt::construct_array(v_2 as *mut Handle<JSObject>, 32usize, |e_3| *e_3 = Handle::<JSObject>::new());
-            *v_2
-        };
+        rt::local!(keys, [Handle<JSObject>; 32]);
+        rt::construct_array(keys as *mut Handle<JSObject>, rt::len(keys), |e_2| *e_2 = Handle::<JSObject>::new());
         for i in 0..32i32 {
-            *(&raw mut keys as *mut Handle<JSObject>).offset(i as isize) = Factory::NewJSObject(
+            *(keys as *mut Handle<JSObject>).offset(i as isize) = Factory::NewJSObject(
                 factory,
                 function,
                 allocation_type::kOld,
@@ -1190,7 +1199,7 @@ impl WeakMapsTest_Regress2060b_Test {
             );
             rt::check!(
                 !HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                    (*(&raw mut keys as *mut Handle<JSObject>).offset(i as isize)).internal_op_deref_const_a21ff().base
+                    (*(keys as *mut Handle<JSObject>).offset(i as isize)).internal_op_deref_const_a21ff().base
                 ),
                 V8_Fatal,
                 c"!HeapLayout::InYoungGeneration(*keys[i])"
@@ -1199,9 +1208,8 @@ impl WeakMapsTest_Regress2060b_Test {
                 !BasePage::Contains(
                     first_page as *const BasePage,
                     HeapObject::address(
-                        (*(&raw mut keys as *mut Handle<JSObject>).offset(i as isize))
-                            .internal_op_arrow_const_e867b()
-                            .op_arrow() as *const HeapObject
+                        (*(keys as *mut Handle<JSObject>).offset(i as isize)).internal_op_arrow_const_e867b().op_arrow()
+                            as *const HeapObject
                     )
                 ),
                 V8_Fatal,
@@ -1214,10 +1222,7 @@ impl WeakMapsTest_Regress2060b_Test {
             let smi = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(i), isolate);
             let hash = Object::GetOrCreateHash(
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    (*(&raw mut keys as *mut Handle<JSObject>).offset(i as isize))
-                        .internal_op_deref_const_a21ff()
-                        .base
-                        .base,
+                    (*(keys as *mut Handle<JSObject>).offset(i as isize)).internal_op_deref_const_a21ff().base.base,
                 ),
                 isolate,
             )
@@ -1225,12 +1230,14 @@ impl WeakMapsTest_Regress2060b_Test {
             JSWeakCollection::Set(
                 DirectHandle::<JSWeakCollection>::new_T_669::<JSWeakMap>(weakmap),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(
-                    *(&raw mut keys as *mut Handle<JSObject>).offset(i as isize),
+                    *(keys as *mut Handle<JSObject>).offset(i as isize),
                 ),
                 DirectHandle::<Object>::new_T_669::<Smi>(smi),
                 hash,
             );
         }
+        // Force compacting garbage collection. The subsequent collections are used
+        // to verify that key references were actually updated.
         rt::check!((*v8_flags.p()).compact_on_every_full_gc.to_bool(), V8_Fatal, c"v8_flags.compact_on_every_full_gc");
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
@@ -1242,6 +1249,8 @@ impl WeakMapsTest_Regress2060b_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const WeakMapsTest_Regress2060b_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that weak map keys on an evacuation candidate which are reachable by
+        // other strong paths are correctly recorded in the slots buffer.
     }
 }
 

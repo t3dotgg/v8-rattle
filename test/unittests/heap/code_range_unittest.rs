@@ -320,7 +320,7 @@ impl RedZoneTest_AddWholeReservationAsRedZone_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(parts, pair<VirtualMemory, unique_ptr_BoundedPageAllocator>);
         InitializeReservationAndAllocator(parts);
-        let unused_ = rt::guard(parts);
+        let _parts = rt::guard(parts);
         let allocator = __Cr_get_T_610_04e97::<VirtualMemory, unique_ptr_BoundedPageAllocator>(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
@@ -354,6 +354,7 @@ impl RedZoneTest_AddWholeReservationAsRedZone_Test {
                 }
             }
         }
+        // Free the memory to return into initial state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(FreePage(
@@ -394,6 +395,7 @@ impl RedZoneTest_AddWholeReservationAsRedZone_Test {
                 }
             }
         }
+        // Add the whole region as red zone.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RedZones::TryAdd(
@@ -438,6 +440,7 @@ impl RedZoneTest_AddWholeReservationAsRedZone_Test {
                 }
             }
         }
+        // Allocation should not return anything anymore.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -466,6 +469,8 @@ impl RedZoneTest_AddWholeReservationAsRedZone_Test {
             }
         }
         RedZones::Reset(&raw mut red_zones);
+        // Even after resetting the red zones we won't be able to reuse the red zone
+        // space.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -599,11 +604,12 @@ impl RedZoneTest_SplitOnce_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(parts, pair<VirtualMemory, unique_ptr_BoundedPageAllocator>);
         InitializeReservationAndAllocator(parts);
-        let unused_ = rt::guard(parts);
+        let _parts = rt::guard(parts);
         let allocator = __Cr_get_T_610_04e97::<VirtualMemory, unique_ptr_BoundedPageAllocator>(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
         RedZones::Initialize(&raw mut red_zones, (*allocator).get());
+        // Add the whole region as red zone.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RedZones::TryAdd(
@@ -648,6 +654,7 @@ impl RedZoneTest_SplitOnce_Test {
                 }
             }
         }
+        // Allocation should not return anything anymore.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -675,6 +682,7 @@ impl RedZoneTest_SplitOnce_Test {
                 }
             }
         }
+        // We split the red zone and remove the 2nd page.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RedZones::TryRemove(
@@ -719,6 +727,7 @@ impl RedZoneTest_SplitOnce_Test {
                 }
             }
         }
+        // Subsequent allocation should return the 2nd page.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -746,6 +755,7 @@ impl RedZoneTest_SplitOnce_Test {
                 }
             }
         }
+        // Subsequent allocation should not find anything anymore.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -880,11 +890,12 @@ impl RedZoneTest_SplitAll_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(parts, pair<VirtualMemory, unique_ptr_BoundedPageAllocator>);
         InitializeReservationAndAllocator(parts);
-        let unused_ = rt::guard(parts);
+        let _parts = rt::guard(parts);
         let allocator = __Cr_get_T_610_04e97::<VirtualMemory, unique_ptr_BoundedPageAllocator>(parts);
         let mut red_zones = RedZones::new();
         let _red_zones = rt::guard(&raw mut red_zones);
         RedZones::Initialize(&raw mut red_zones, (*allocator).get());
+        // Add the whole region as red zone.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RedZones::TryAdd(
@@ -929,6 +940,7 @@ impl RedZoneTest_SplitAll_Test {
                 }
             }
         }
+        // Allocation should not return anything anymore.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(

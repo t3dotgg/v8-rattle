@@ -186,8 +186,8 @@ impl GCInfoTableSection {
     }
 }
 
-// Trait determines how the garbage collector treats objects wrt. to traversing,
-// finalization, and naming.
+/// Trait determines how the garbage collector treats objects wrt. to traversing,
+/// finalization, and naming.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCInfoTrait<T> {

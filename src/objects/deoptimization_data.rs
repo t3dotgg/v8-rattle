@@ -57,6 +57,10 @@ use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::utils::BytecodeOffset;
 
 impl DeoptimizationData {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn FrameTranslation(
         this: *const Self,
@@ -331,6 +335,11 @@ impl DeoptimizationData {
         )
     }
 
+    /// In case the innermost frame is a builtin continuation stub, then this field
+    /// actually contains the builtin id. See uses of
+    /// `Builtins::GetBuiltinFromBytecodeOffset`.
+    /// TODO(olivf): Add some validation that callers do not misinterpret the
+    /// result.
     #[inline]
     pub unsafe fn GetBytecodeOffsetOrBuiltinContinuationId(this: *const Self, i: i32) -> BytecodeOffset {
         BytecodeOffset::new(Self::BytecodeOffsetRaw(this, i).value())
@@ -351,6 +360,8 @@ impl DeoptimizationData {
 }
 
 impl DeoptimizationLiteralArray {
+    /// Getters for literals. These include runtime checks that the pointer was not
+    /// cleared, if the literal was held weakly.
     #[inline]
     pub unsafe fn get(this: *const Self, index: i32) -> Tagged_Object {
         Self::get_PtrComprCageBase(this, GetPtrComprCageBase(), index)
@@ -360,19 +371,32 @@ impl DeoptimizationLiteralArray {
     pub unsafe fn get_PtrComprCageBase(this: *const Self, cage_base: PtrComprCageBase, index: i32) -> Tagged_Object {
         let maybe =
             TaggedArrayBase_6b0d::internal_get_u32_const_9e362(this as *const TaggedArrayBase_6b0d, index as u32);
+        // Slots in the DeoptimizationLiteralArray should only be cleared when there
+        // is no possible code path that could need that slot. This works because the
+        // weakly-held deoptimization literals are basically local variables that
+        // TurboFan has decided not to keep on the stack. Thus, if the deoptimization
+        // literal goes away, then whatever code needed it should be unreachable. The
+        // exception is currently running InstructionStream: in that case, the
+        // deoptimization literals array might be the only thing keeping the target
+        // object alive. Thus, when an InstructionStream is running, we strongly mark
+        // all of its deoptimization literals.
         rt::check!(
             !maybe.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             V8_Fatal,
             c"!maybe.IsCleared()"
         );
-        maybe.base.GetHeapObjectOrSmi()
+        maybe.base.GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
     }
 
+    /// TODO(jgruber): Swap these names around. It's confusing that this
+    /// WeakFixedArray subclass redefines `get` with different semantics.
     #[inline]
     pub unsafe fn get_raw(this: *const Self, index: i32) -> Tagged_MaybeObject {
         TaggedArrayBase_6b0d::internal_get_u32_const_9e362(this as *const TaggedArrayBase_6b0d, index as u32)
     }
 
+    /// Setter for literals. This will set the object as strong or weak depending
+    /// on InstructionStream::IsWeakObjectInOptimizedCode.
     #[inline]
     pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Object) {
         let mut maybe = Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(value);
@@ -500,6 +524,9 @@ impl DeoptimizationLiteral {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Serialization / deserialization support.
+    /// `Write` returns the number of bytes written into the vector.
+    /// `Read` writes into the out parameter and returns the number of bytes read.
     pub unsafe fn SerializationSize(this: *const Self) -> usize {
         match (*this).kind_ {
             deoptimization_literal_kind::kInvalid
@@ -588,11 +615,10 @@ impl DeoptimizationLiteral_Write_Lambda {
 }
 
 impl DeoptimizationLiteral {
-    // static
     pub unsafe fn Read(mut buffer: base_Vector_d161b<u8>, out: *mut Self) -> usize {
         let kind = *buffer.op_index(0);
         base_Vector_d161b::<u8>::op_add_assign(&raw mut buffer, DeoptimizationLiteral_Read_kSizeOfKind);
-        let Read = DeoptimizationLiteral_Read_Lambda_114 { _empty: 0 };
+        let Read = DeoptimizationLiteral_Read_Lambda_114 { _empty: 0 }; // NOLINT(readability/braces)
         match kind {
             deoptimization_literal_kind::kInvalid
             | deoptimization_literal_kind::kObject
@@ -664,6 +690,7 @@ pub struct DeoptimizationLiteral_Read_Lambda_114 {
 }
 
 impl DeoptimizationLiteral_Read_Lambda_114 {
+    /// NOLINT(readability/braces)
     #[inline]
     pub unsafe fn call_i32_i32(
         this: *const Self,
@@ -777,7 +804,8 @@ impl DeoptimizationLiteral_Read_Lambda_142 {
 }
 
 impl DeoptimizationData {
-    // TODO(375937549): Convert deopt_entry_count to uint32_t.
+    /// Allocates a DeoptimizationData.
+    /// TODO(375937549): Convert deopt_entry_count to uint32_t.
     pub unsafe fn New(isolate: *mut Isolate, deopt_entry_count: i32) -> Handle<Self> {
         UncheckedCast::<ProtectedFixedArray, Self>(FactoryBase::<Factory>::internal_NewProtectedFixedArray_u32_39d13(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -806,6 +834,8 @@ impl DeoptimizationData {
         )
     }
 
+    /// Returns the inlined function at the given position in LiteralArray, or the
+    /// outer function if index == kNotInlinedIndex.
     pub unsafe fn GetInlinedFunction(
         this: *mut Self,
         index: i32,
@@ -828,6 +858,8 @@ impl DeoptTranslationIterator {
         (*this).remaining_ops_to_use_from_previous_translation_ = 0;
         (*this).previous_index_ = 0;
         (*this).ops_since_previous_index_was_updated_ = 0;
+        // Starting at a location other than a BEGIN would make
+        // MATCH_PREVIOUS_TRANSLATION instructions not work.
     }
 }
 
@@ -923,6 +955,8 @@ impl DeoptTranslationIterator {
             let lookback_distance = VLQDecodeUnsigned_u8_ptr((*this).buffer_.begin(), &raw mut temp_index);
             if lookback_distance != 0 {
                 (*this).previous_index_ = (*this).index_.wrapping_sub(1).wrapping_sub(lookback_distance as i32);
+                // The previous BEGIN should specify zero as its lookback distance,
+                // meaning it won't use MATCH_PREVIOUS_TRANSLATION.
             }
             (*this).ops_since_previous_index_was_updated_ = 1;
         } else if opcode == translation_opcode::MATCH_PREVIOUS_TRANSLATION {
@@ -942,7 +976,7 @@ impl DeoptTranslationIterator {
 
     pub unsafe fn EnterBeginOpcode(this: *mut Self) -> DeoptimizationFrameTranslation_FrameCount {
         Self::NextOpcode(this);
-        Self::NextOperand(this);
+        Self::NextOperand(this); // Skip lookback distance.
         let frame_count = Self::NextOperand(this);
         let jsframe_count = Self::NextOperand(this);
         DeoptimizationFrameTranslation_FrameCount { total_frame_count: frame_count, js_frame_count: jsframe_count }
@@ -988,8 +1022,10 @@ impl DeoptTranslationIterator {
     }
 }
 
-// This class holds data required during deoptimization. It does not have its
-// own instance type.
+// Has to be the last include (doesn't have include guards):
+
+/// This class holds data required during deoptimization. It does not have its
+/// own instance type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizationLiteralArray {
@@ -1003,6 +1039,8 @@ pub mod deoptimization_literal_kind {
     pub const kSignedBigInt64: u8 = 2;
     pub const kUnsignedBigInt64: u8 = 3;
     pub const kInvalid: u8 = 4;
+    /// These kinds are used by Wasm only (as unoptimized JS doesn't have these
+    /// types).
     pub const kWasmI31Ref: u8 = 5;
     pub const kWasmInt32: u8 = 6;
     pub const kWasmFloat32: u8 = 7;
@@ -1010,9 +1048,9 @@ pub mod deoptimization_literal_kind {
     pub const kWasmInt64: u8 = kSignedBigInt64;
 }
 
-// A deoptimization literal during code generation. For JS this is transformed
-// into a heap object after code generation. For Wasm the DeoptimizationLiteral
-// is directly used by the deoptimizer.
+/// A deoptimization literal during code generation. For JS this is transformed
+/// into a heap object after code generation. For Wasm the DeoptimizationLiteral
+/// is directly used by the deoptimizer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizationLiteral {
@@ -1182,14 +1220,14 @@ pub struct DeoptimizationFrameTranslation_FrameCount {
 pub struct DeoptTranslationIterator {
     pub buffer_: base_Vector_d161b<u8>,
     pub index_: i32,
-    // This decrementing counter indicates how many more times to read operations
-    // from the previous translation before continuing to move the index forward.
+    /// This decrementing counter indicates how many more times to read operations
+    /// from the previous translation before continuing to move the index forward.
     pub remaining_ops_to_use_from_previous_translation_: i32,
-    // An index into buffer_ for operations starting at a previous BEGIN, which
-    // can be used to read operations referred to by MATCH_PREVIOUS_TRANSLATION.
+    /// An index into buffer_ for operations starting at a previous BEGIN, which
+    /// can be used to read operations referred to by MATCH_PREVIOUS_TRANSLATION.
     pub previous_index_: i32,
-    // When starting a new MATCH_PREVIOUS_TRANSLATION operation, we'll need to
-    // advance the previous_index_ by this many steps.
+    /// When starting a new MATCH_PREVIOUS_TRANSLATION operation, we'll need to
+    /// advance the previous_index_ by this many steps.
     pub ops_since_previous_index_was_updated_: i32,
 }
 
@@ -1202,7 +1240,7 @@ impl DeoptTranslationIterator {
     }
 }
 
-// Iterator over the deoptimization values. The iterator is not GC-safe.
+/// Iterator over the deoptimization values. The iterator is not GC-safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizationFrameTranslation_Iterator_ {
@@ -1210,12 +1248,12 @@ pub struct DeoptimizationFrameTranslation_Iterator_ {
     pub no_gc_: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 }
 
-// DeoptimizationData is a fixed array used to hold the deoptimization data for
-// optimized code.  It also contains information about functions that were
-// inlined.  If N different functions were inlined then the first N elements of
-// the literal array will contain these functions.
-//
-// It can be empty.
+/// DeoptimizationData is a fixed array used to hold the deoptimization data for
+/// optimized code.  It also contains information about functions that were
+/// inlined.  If N different functions were inlined then the first N elements of
+/// the literal array will contain these functions.
+///
+/// It can be empty.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizationData {
@@ -1223,7 +1261,7 @@ pub struct DeoptimizationData {
 }
 
 impl DeoptimizationData {
-    // Layout description.  Indices in the array.
+    /// Layout description.  Indices in the array.
     pub const kFrameTranslationIndex: i32 = 0;
 
     pub const kInlinedFunctionCountIndex: i32 = 1;
@@ -1250,7 +1288,7 @@ impl DeoptimizationData {
 
     pub const kFirstDeoptEntryIndex: i32 = 12;
 
-    // Offsets of deopt entry elements relative to the start of the entry.
+    /// Offsets of deopt entry elements relative to the start of the entry.
     pub const kBytecodeOffsetRawOffset: i32 = 0;
 
     pub const kTranslationIndexOffset: i32 = 1;

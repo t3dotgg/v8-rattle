@@ -21,6 +21,9 @@ use crate::src::torque::source_positions::{LineAndColumn, SourceId, SourcePositi
 use crate::src::torque::type_oracle::TypeOracle;
 
 impl ContextualVariable<LanguageServerData, LanguageServerData> {
+    /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
+    /// If there is a linking error for `ExportedTop()`, then the contextual
+    /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
     pub unsafe fn base_ExportedTop_808cd() -> *mut *mut ContextualVariable_Scope<LanguageServerData, LanguageServerData>
     {
         ContextualVariable_e067_top_.p()
@@ -66,6 +69,7 @@ impl LanguageServerData {
         __Cr_optional_15d95::<SourcePosition>::__Cr_new_nullopt_t_7c9c5(nullopt)
     }
 
+    /// Splits all declarables up by SourceId and filters out auto-generated ones.
     pub unsafe fn PrepareAllDeclarableSymbols(this: *mut Self) {
         let all_declarables = &raw const (*(*this).global_context_.op_arrow()).declarables_;
         for declarable in rt::each(
@@ -89,9 +93,9 @@ impl LanguageServerData {
     }
 }
 
-// This contextual class holds all the necessary data to answer incoming
-// LSP requests. It is reset for each compilation step and all information
-// is calculated eagerly during compilation.
+/// This contextual class holds all the necessary data to answer incoming
+/// LSP requests. It is reset for each compilation step and all information
+/// is calculated eagerly during compilation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LanguageServerData {

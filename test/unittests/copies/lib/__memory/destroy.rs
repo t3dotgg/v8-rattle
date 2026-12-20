@@ -87,7 +87,7 @@ pub unsafe fn __destroy_NonTrivial_i32_ptr(
     __first
 }
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_allocator_Value_b26d(
     __alloc: *mut allocator<Value>,

@@ -1968,6 +1968,8 @@ impl NonAtomicBitmapTest_SetAndClearRange_Test {
     pub unsafe fn dtor(this: *mut Self) { TestWithMarkingBitmap::dtor(this as *mut TestWithMarkingBitmap); }
 }
 
+/// AllBitsSetInRange() and AllBitsClearInRange() are only used when verifying
+/// the heap on the main thread so they don't have atomic implementations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NonAtomicBitmapTest_ClearMultipleRanges_Test {
@@ -2009,6 +2011,8 @@ impl NonAtomicBitmapTest_ClearMultipleRanges_Test {
         TestWithMarkingBitmap::ctor(this as *mut TestWithMarkingBitmap);
         (*this).base.base.vptr =
             &raw const NonAtomicBitmapTest_ClearMultipleRanges_Test_VTABLE.0.0.slots as *const rt::Table;
+        // AllBitsSetInRange() and AllBitsClearInRange() are only used when verifying
+        // the heap on the main thread so they don't have atomic implementations.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

@@ -25,7 +25,9 @@ impl AstFunctionLiteralIdReindexer {
         if !AstTraversalVisitor::<Self>::CheckStackOverflow(this as *mut AstTraversalVisitor<Self>) {}
     }
 
+    /// AstTraversalVisitor implementation.
     pub unsafe fn VisitFunctionLiteral(this: *mut Self, lit: *mut FunctionLiteral) {
+        // Make sure we're not already in the visited set.
         AstTraversalVisitor::<Self>::internal_VisitFunctionLiteral_FunctionLiteral_ptr_fa202(
             this as *mut AstTraversalVisitor<Self>,
             lit,
@@ -44,6 +46,9 @@ impl AstFunctionLiteralIdReindexer {
     }
 
     pub unsafe fn VisitClassLiteral(this: *mut Self, expr: *mut ClassLiteral) {
+        // Manually visit the class literal so that we can change the property walk.
+        // This should be kept in-sync with AstTraversalVisitor::VisitClassLiteral.
+
         if !ClassLiteral::extends(expr).is_null() {
             AstTraversalVisitor::<Self>::internal_Visit_AstNode_ptr_3db46(
                 this as *mut AstTraversalVisitor<Self>,
@@ -142,8 +147,8 @@ impl AllowReindexScope {
     }
 }
 
-// Changes the ID of all FunctionLiterals in the given Expression by adding the
-// given delta.
+/// Changes the ID of all FunctionLiterals in the given Expression by adding the
+/// given delta.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstFunctionLiteralIdReindexer {

@@ -27,9 +27,9 @@ impl CombinedHeapObjectIterator {
     }
 }
 
-// This class allows iteration over the entire heap (Heap and ReadOnlyHeap). It
-// uses the HeapObjectIterator to iterate over non-read-only objects and accepts
-// the same filtering option.
+/// This class allows iteration over the entire heap (Heap and ReadOnlyHeap). It
+/// uses the HeapObjectIterator to iterate over non-read-only objects and accepts
+/// the same filtering option.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CombinedHeapObjectIterator {

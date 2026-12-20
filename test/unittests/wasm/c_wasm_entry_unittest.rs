@@ -48,6 +48,13 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// *
+// We test the interface from C to compiled wasm code by generating a wasm
+// function, creating a corresponding signature, compiling the c wasm entry for
+// that signature, and then calling that entry using different test values.
+// The result is compared against the expected result, computed from a lambda
+// passed to the CWasmEntryArgTester.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CWasmEntryArgTester_f64_f64_f64 {
@@ -568,6 +575,7 @@ impl<Args0: Copy> CWasmEntryArgTester<f64, Args0> {
     }
 }
 
+/// Pass int32_t, return int32_t.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CWasmEntryTest_TestCWasmEntryArgPassing_int32_Test {
@@ -610,9 +618,11 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_int32_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const CWasmEntryTest_TestCWasmEntryArgPassing_int32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Pass int32_t, return int32_t.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Return 2*<0> + 1.
         rt::local!(tester, CWasmEntryArgTester<i32, i32>);
         {
             rt::temp!(t_1, __Cr_function_8eaa9<i32, i32>);
@@ -712,6 +722,7 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_int32_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self, a: i32) -> i32 { AddWithWraparound_i32(MulWithWraparound_i32(2, a), 1) }
 }
 
+/// Pass int64_t, return double.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CWasmEntryTest_TestCWasmEntryArgPassing_double_int64_Test {
@@ -755,9 +766,11 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_double_int64_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const CWasmEntryTest_TestCWasmEntryArgPassing_double_int64_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Pass int64_t, return double.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Return (double)<0>.
         rt::local!(tester, CWasmEntryArgTester<f64, isize>);
         {
             rt::temp!(t_1, __Cr_function_8eaa9<isize, f64>);
@@ -851,6 +864,7 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_double_int64_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self, a: isize) -> f64 { a as f64 }
 }
 
+/// Pass double, return int64_t.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CWasmEntryTest_TestCWasmEntryArgPassing_int64_double_Test {
@@ -894,9 +908,11 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_int64_double_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const CWasmEntryTest_TestCWasmEntryArgPassing_int64_double_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Pass double, return int64_t.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Return (int64_t)<0>.
         rt::local!(tester, CWasmEntryArgTester<isize, f64>);
         {
             rt::temp!(t_1, __Cr_function_8eaa9<f64, isize>);
@@ -992,6 +1008,7 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_int64_double_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self, d: f64) -> isize { rt::f64_to_isize(d) }
 }
 
+/// Pass float, return double.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CWasmEntryTest_TestCWasmEntryArgPassing_float_double_Test {
@@ -1035,9 +1052,11 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_float_double_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const CWasmEntryTest_TestCWasmEntryArgPassing_float_double_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Pass float, return double.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Return 2*(double)<0> + 1.
         rt::local!(tester, CWasmEntryArgTester<f64, f32>);
         {
             rt::temp!(t_1, __Cr_function_8eaa9<f32, f64>);
@@ -1155,6 +1174,7 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_float_double_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self, f: f32) -> f64 { 2.0 * f as f64 + 1.0 }
 }
 
+/// Pass two doubles, return double.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CWasmEntryTest_TestCWasmEntryArgPassing_double_double_Test {
@@ -1198,9 +1218,11 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_double_double_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const CWasmEntryTest_TestCWasmEntryArgPassing_double_double_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Pass two doubles, return double.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Return <0> + <1>.
         rt::local!(tester, CWasmEntryArgTester_f64_f64_f64);
         {
             rt::temp!(t_1, __Cr_function_fn_1fac5);
@@ -1298,6 +1320,7 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_double_double_Test_TestBody_Lambda 
     pub unsafe fn call(this: *const Self, a: f64, b: f64) -> f64 { a + b }
 }
 
+/// Pass int32_t, int64_t, float and double, return double.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CWasmEntryTest_TestCWasmEntryArgPassing_AllTypes_Test {
@@ -1341,9 +1364,14 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_AllTypes_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const CWasmEntryTest_TestCWasmEntryArgPassing_AllTypes_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Pass int32_t, int64_t, float and double, return double.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Convert all arguments to double, add them and return the sum.
+        // <0+1+2> + <3>
+        // <0+1> + <2>
+        // <0> + <1>
         rt::local!(tester, CWasmEntryArgTester_f64_i32_isize_f32_f64);
         {
             rt::temp!(t_1, __Cr_function_fn_7f912);
@@ -1353,18 +1381,18 @@ impl CWasmEntryTest_TestCWasmEntryArgPassing_AllTypes_Test {
                     __begin_: &[
                         kExprLocalGet as u8,
                         0,
-                        kExprF64SConvertI32 as u8,
+                        /* <0> to double */ kExprF64SConvertI32 as u8,
                         kExprLocalGet as u8,
                         1,
                         kExprF64SConvertI64 as u8,
-                        kExprF64Add as u8,
+                        /* <1> to double */ kExprF64Add as u8,
                         kExprLocalGet as u8,
                         2,
                         kExprF64ConvertF32 as u8,
-                        kExprF64Add as u8,
+                        /* <2> to double */ kExprF64Add as u8,
                         kExprLocalGet as u8,
                         3,
-                        kExprF64Add as u8,
+                        /* <3> */ kExprF64Add as u8,
                     ] as *const [u8; 14] as *const u8,
                     __size_: 14,
                 },

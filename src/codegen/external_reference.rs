@@ -163,6 +163,9 @@ use crate::src::wasm::wasm_js::{
 };
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
 
+// -----------------------------------------------------------------------------
+// Common double constants.
+
 pub const double_min_int_constant: f64 = -2147483648.0;
 
 pub static double_min_int_constant_: rt::Const<f64> = rt::Const::new(double_min_int_constant);
@@ -396,7 +399,7 @@ pub struct Struct_194 {
     pub d: u32,
 }
 
-// This is 2147483648.0, which is 1 more than INT32_MAX.
+/// This is 2147483648.0, which is 1 more than INT32_MAX.
 pub const wasm_int32_overflow_as_float: Struct_194 =
     Struct_194 { a: 0x4f00_0000, b: 0x4f00_0000, c: 0x4f00_0000, d: 0x4f00_0000 };
 
@@ -427,7 +430,13 @@ pub static wasm_i32x8_int32_overflow_as_float: rt::Const<Struct_206> = rt::Const
 });
 
 impl ExternalReference {
+    // Implementation of ExternalReference
+
     pub unsafe fn address(this: *const Self) -> usize {
+        // If this CHECK triggers, then an ExternalReference gets created with an
+        // IsolateFieldId where the root register is not available, and therefore
+        // IsolateFieldIds cannot be used, or ExternalReferences with IsolateFieldIds
+        // don't get supported yet and support should be added.
         rt::check!(!(*this).IsIsolateFieldId(), V8_Fatal, c"!IsIsolateFieldId()");
         (*this).raw_
     }
@@ -448,12 +457,16 @@ pub unsafe fn BuiltinCallTypeForResultSize(result_size: i32) -> ExternalReferenc
 }
 
 impl ExternalReference {
-    // static
     pub unsafe fn Create_ApiFunction_ptr(fun: *mut ApiFunction, type_: ExternalReference_Type) -> Self {
         Self::new_usize(Self::Redirect(ApiFunction::address(fun), type_))
     }
 
-    // static
+    /// The following version is used by JSCallReducer in the compiler
+    /// to create a reference for a fast API call, with one or more
+    /// overloads. In simulator builds, it additionally "registers"
+    /// the overloads with the simulator to ensure it maintains a
+    /// mapping of callable Address'es to a function signature, encoding
+    /// GP and FP arguments.
     pub unsafe fn Create_Isolate_ptr(
         isolate: *mut Isolate,
         fun: *mut ApiFunction,
@@ -465,15 +478,12 @@ impl ExternalReference {
         Self::new_usize(Self::Redirect(ApiFunction::address(fun), type_))
     }
 
-    // static
     pub unsafe fn Create(id: Runtime_FunctionId) -> Self { Self::Create_Function_ptr(Runtime::FunctionForId(id)) }
 
-    // static
     pub unsafe fn Create_Function_ptr(f: *const Runtime_Function) -> Self {
         Self::new_usize(Self::Redirect((*f).entry, BuiltinCallTypeForResultSize((*f).result_size as i32)))
     }
 
-    // static
     pub unsafe fn Create_usize(address: usize, type_: ExternalReference_Type) -> Self {
         Self::new_usize(Self::Redirect(address, type_))
     }
@@ -516,17 +526,14 @@ impl ExternalReference {
 
     pub unsafe fn bytecode_size_table_address() -> Self { Self::new_usize(Bytecodes::bytecode_size_table_address()) }
 
-    // static
     pub unsafe fn Create_StatsCounter_ptr(counter: *mut StatsCounter) -> Self {
         Self::new_usize(StatsCounter::GetInternalPointer(counter) as usize)
     }
 
-    // static
     pub unsafe fn Create_IsolateFieldId_Isolate_ptr(id: IsolateFieldId, isolate: *mut Isolate) -> Self {
         Self::new_usize(IsolateData::GetAddress(Isolate::isolate_data(isolate), id))
     }
 
-    // static
     pub unsafe fn Create_SCTableReference_ref(table_ref: *const SCTableReference) -> Self {
         Self::new_usize((*table_ref).address())
     }
@@ -534,15 +541,15 @@ impl ExternalReference {
 
 pub unsafe fn fp64_to_fp16_raw_bits(input: f64) -> u32 { DoubleToFloat16(input) as u32 }
 
-// Since floating point parameters and return value are not supported
-// for C-linkage functions on 32bit architectures, we should use raw bits.
+/// Since floating point parameters and return value are not supported
+/// for C-linkage functions on 32bit architectures, we should use raw bits.
 pub unsafe fn fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch(hi: u32, lo: u32) -> u32 {
     let input = ((hi as usize) << 32) | lo as usize;
     DoubleToFloat16(base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const input)) as u32
 }
 
-// Since floating point parameters and return value are not supported
-// for C-linkage functions on 32bit architectures, we should use raw bits.
+/// Since floating point parameters and return value are not supported
+/// for C-linkage functions on 32bit architectures, we should use raw bits.
 pub unsafe fn fp16_raw_bits_ieee_to_fp32_raw_bits(input: u32) -> u32 {
     let value = fp16_ieee_to_fp32_value(input as u16);
     base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const value)
@@ -620,7 +627,7 @@ impl ExternalReference {
     }
 }
 
-// Returns an smi if it needs to break, Code otherwise.
+/// Returns an smi if it needs to break, Code otherwise.
 pub unsafe fn DebugBreakAtEntry(isolate: *mut Isolate, raw_sfi: usize) -> usize {
     let sfi = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
         Tagged_Object::new_usize(raw_sfi),
@@ -708,7 +715,6 @@ impl ExternalReference {
         ))
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn runtime_function_table_address_for_unittests(isolate: *mut Isolate) -> Self {
         Self::runtime_function_table_address(isolate)
@@ -721,7 +727,9 @@ impl ExternalReference {
         rt::stub(external_function)
     }
 
-    // static
+    /// Returns C function associated with given redirection trampoline for
+    /// simulated builds.
+    /// Returns the same address otherwise.
     pub unsafe fn UnwrapRedirection(redirection_trampoline: usize) -> usize {
         rt::function_of_stub(redirection_trampoline)
     }
@@ -1477,6 +1485,7 @@ impl ExternalReference {
 
     pub unsafe fn address_of_jslimit(isolate: *mut Isolate) -> Self {
         let address = StackGuard::address_of_jslimit(Isolate::stack_guard(isolate));
+        // For efficient generated code, this should be root-register-addressable.
         Self::new_usize(address)
     }
 
@@ -1485,11 +1494,13 @@ impl ExternalReference {
             Isolate::stack_guard(isolate),
             stack_guard_interrupt_level::kNoHeapWrites,
         );
+        // For efficient generated code, this should be root-register-addressable.
         Self::new_usize(address)
     }
 
     pub unsafe fn address_of_real_jslimit(isolate: *mut Isolate) -> Self {
         let address = StackGuard::address_of_real_jslimit(Isolate::stack_guard(isolate));
+        // For efficient generated code, this should be root-register-addressable.
         Self::new_usize(address)
     }
 
@@ -1547,8 +1558,8 @@ impl ExternalReference {
         Self::new_void_ptr(&raw mut (*v8_flags.p()).mock_arraybuffer_allocator as *mut rt::c_void)
     }
 
-    // TODO(jgruber): Update the other extrefs pointing at v8_flags. addresses to be
-    // called address_of_FLAG_foo (easier grep-ability).
+    /// TODO(jgruber): Update the other extrefs pointing at v8_flags. addresses to be
+    /// called address_of_FLAG_foo (easier grep-ability).
     pub unsafe fn address_of_log_or_trace_osr() -> Self {
         Self::new_void_ptr(&raw mut (*v8_flags.p()).log_or_trace_osr as *mut rt::c_void)
     }
@@ -1694,7 +1705,6 @@ impl ExternalReference {
         Self::Create_ApiFunction_ptr(&raw mut thunk_fun, thunk_type)
     }
 
-    // static
     pub unsafe fn invoke_function_callback(mode: CallApiCallbackMode) -> Self {
         match mode {
             call_api_callback_mode::kGeneric => return Self::invoke_function_callback_generic(),
@@ -2176,6 +2186,11 @@ pub unsafe fn StringWriteToFlatTwoByte(source: usize, sink: *mut u16, start: i32
 }
 
 pub unsafe fn ExternalOneByteStringGetChars(string: usize) -> *const u8 {
+    // The following CHECK is a workaround to prevent a CFI bug where
+    // ExternalOneByteStringGetChars() and ExternalTwoByteStringGetChars() are
+    // merged by the linker, resulting in one of the input type's vtable address
+    // failing the address range check.
+    // TODO(chromium:1160961): Consider removing the CHECK when CFI is fixed.
     rt::check!(
         IsExternalOneByteString(Tagged_Object::new_usize(string)),
         V8_Fatal,
@@ -2191,6 +2206,11 @@ pub unsafe fn ExternalOneByteStringGetChars(string: usize) -> *const u8 {
 }
 
 pub unsafe fn ExternalTwoByteStringGetChars(string: usize) -> *const u16 {
+    // The following CHECK is a workaround to prevent a CFI bug where
+    // ExternalOneByteStringGetChars() and ExternalTwoByteStringGetChars() are
+    // merged by the linker, resulting in one of the input type's vtable address
+    // failing the address range check.
+    // TODO(chromium:1160961): Consider removing the CHECK when CFI is fixed.
     rt::check!(
         IsExternalTwoByteString(Tagged_Object::new_usize(string)),
         V8_Fatal,
@@ -2235,8 +2255,8 @@ impl ExternalReference {
     }
 }
 
-// See:
-// https://lemire.me/blog/2021/06/03/computing-the-number-of-digits-of-an-integer-even-faster/
+/// See:
+/// https://lemire.me/blog/2021/06/03/computing-the-number-of-digits-of-an-integer-even-faster/
 pub static kLog10OffsetTable: rt::Const<[usize; 32]> = rt::Const::new([
     0x100000000,
     0x1fffffff6,
@@ -2401,7 +2421,7 @@ pub unsafe fn HasUnpairedSurrogate(code_units: *const u16, length: usize) -> u32
     }
 }
 
-// Use uint32_t to avoid complexity around bool return types.
+/// Use uint32_t to avoid complexity around bool return types.
 pub const HasUnpairedSurrogate_kTrue: u32 = 1;
 
 pub const HasUnpairedSurrogate_kFalse: u32 = 0;
@@ -2990,31 +3010,62 @@ pub unsafe fn abort_with_sandbox_violation() {
     OS::Abort()
 }
 
-// An ExternalReference represents a C++ address used in the generated
-// code. All references to C++ functions and variables must be encapsulated
-// in an ExternalReference instance. This is done in order to track the
-// origin of all external references in the code so that they can be bound
-// to the correct addresses when deserializing a heap.
+/// An ExternalReference represents a C++ address used in the generated
+/// code. All references to C++ functions and variables must be encapsulated
+/// in an ExternalReference instance. This is done in order to track the
+/// origin of all external references in the code so that they can be bound
+/// to the correct addresses when deserializing a heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalReference {
     pub raw_: usize,
 }
 
-// Used in the simulator to support different native api calls.
+/// Used in the simulator to support different native api calls.
 pub type ExternalReference_Type = u32;
 impl ExternalReference {
+    /// Builtin call.
+    /// Address f(v8::internal::Arguments).
+    /// default
     pub const BUILTIN_CALL: ExternalReference_Type = 0;
+    /// Builtin call returning object pair.
+    /// ObjectPair f(v8::internal::Arguments).
     pub const BUILTIN_CALL_PAIR: ExternalReference_Type = 1;
+    // TODO(mslekova): Once FAST_C_CALL is supported in the simulator,
+    // the following four specific types and their special handling
+    // can be removed, as the generic call supports them.
+
+    /// Builtin that takes float arguments and returns an int.
+    /// int f(double, double).
     pub const BUILTIN_COMPARE_CALL: ExternalReference_Type = 2;
+    /// Builtin call that returns floating point.
+    /// double f(double, double).
     pub const BUILTIN_FP_FP_CALL: ExternalReference_Type = 3;
+    /// Builtin call that returns floating point.
+    /// double f(double).
     pub const BUILTIN_FP_CALL: ExternalReference_Type = 4;
+    /// Builtin call that returns floating point.
+    /// double f(double, int).
     pub const BUILTIN_FP_INT_CALL: ExternalReference_Type = 5;
+    /// Builtin call that returns floating point.
+    /// double f(Address tagged_ptr).
     pub const BUILTIN_FP_POINTER_CALL: ExternalReference_Type = 6;
+    /// Builtin call that takes a double and returns an int.
+    /// int f(double).
     pub const BUILTIN_INT_FP_CALL: ExternalReference_Type = 7;
+    /// Direct call to API function callback.
+    /// void f(v8::FunctionCallbackInfo&)
     pub const DIRECT_API_CALL: ExternalReference_Type = 8;
+    /// Direct call to accessor getter callback.
+    /// void f(Local<Name>, PropertyCallbackInfo&)
+    /// v8::Intercepted f(Local<Name>, PropertyCallbackInfo&)
     pub const DIRECT_GETTER_CALL: ExternalReference_Type = 9;
+    /// Direct call to accessor setter callback.
+    /// void f(Local<Name>, Local<Value>, PropertyCallbackInfo&)
+    /// v8::Intercepted f(Local<Name>, Local<Value>, PropertyCallbackInfo&)
     pub const DIRECT_SETTER_CALL: ExternalReference_Type = 10;
+    /// C call, either representing a fast API call or used in tests.
+    /// Can have arbitrary signature from the types supported by the fast API.
     pub const FAST_C_CALL: ExternalReference_Type = 11;
 
     pub const kExternalReferenceCountIsolateIndependent: i32 = 298;
@@ -3045,13 +3096,13 @@ impl ExternalReference {
     #[inline]
     pub unsafe fn raw(self) -> usize { self.raw_ }
 
-    // Returns the machine code behind a function pointer or a redirection
-    // trampoline: the symbol table has the function's name for that address.
-    // Returns the same address where a function pointer is one of code.
+    /// Returns the machine code behind a function pointer or a redirection
+    /// trampoline: the symbol table has the function's name for that address.
+    /// Returns the same address where a function pointer is one of code.
     pub unsafe fn EntrypointOf(function: usize) -> usize { rt::code_of(function) }
 
-    // IsolateFieldId's are encoded as `id + kFirstIsolateFieldIdValue` in order
-    // to avoid clash between first IsolateFieldId and kNullAddress.
+    /// IsolateFieldId's are encoded as `id + kFirstIsolateFieldIdValue` in order
+    /// to avoid clash between first IsolateFieldId and kNullAddress.
     pub const kFirstIsolateFieldIdValue: usize = 1;
 
     #[inline]
@@ -3074,7 +3125,7 @@ impl ExternalReference {
         this
     }
 
-    // This is an unchecked constructor, used only in FromRawAddress.
+    /// This is an unchecked constructor, used only in FromRawAddress.
     #[inline]
     pub unsafe fn new_usize_mutrtcvoid(address: usize, p2: *mut rt::c_void) -> Self { Self { raw_: address } }
 

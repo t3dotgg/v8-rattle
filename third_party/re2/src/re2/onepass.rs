@@ -29,28 +29,162 @@ use crate::third_party::re2::src::re2::prog::{
 };
 use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 
+// Tested by search_test.cc.
+//
+// Prog::SearchOnePass is an efficient implementation of
+// regular expression search with submatch tracking for
+// what I call "one-pass regular expressions".  (An alternate
+// name might be "backtracking-free regular expressions".)
+//
+// One-pass regular expressions have the property that
+// at each input byte during an anchored match, there may be
+// multiple alternatives but only one can proceed for any
+// given input byte.
+//
+// For example, the regexp /x*yx*/ is one-pass: you read
+// x's until a y, then you read the y, then you keep reading x's.
+// At no point do you have to guess what to do or back up
+// and try a different guess.
+//
+// On the other hand, /x*x/ is not one-pass: when you're
+// looking at an input "x", it's not clear whether you should
+// use it to extend the x* or as the final x.
+//
+// More examples: /([^ ]*) (.*)/ is one-pass; /(.*) (.*)/ is not.
+// /(\d+)-(\d+)/ is one-pass; /(\d+).(\d+)/ is not.
+//
+// A simple intuition for identifying one-pass regular expressions
+// is that it's always immediately obvious when a repetition ends.
+// It must also be immediately obvious which branch of an | to take:
+//
+// /x(y|z)/ is one-pass, but /(xy|xz)/ is not.
+//
+// The NFA-based search in nfa.cc does some bookkeeping to
+// avoid the need for backtracking and its associated exponential blowup.
+// But if we have a one-pass regular expression, there is no
+// possibility of backtracking, so there is no need for the
+// extra bookkeeping.  Hence, this code.
+//
+// On a one-pass regular expression, the NFA code in nfa.cc
+// runs at about 1/20 of the backtracking-based PCRE speed.
+// In contrast, the code in this file runs at about the same
+// speed as PCRE.
+//
+// One-pass regular expressions get used a lot when RE is
+// used for parsing simple strings, so it pays off to
+// notice them and handle them efficiently.
+//
+// See also Anne Brüggemann-Klein and Derick Wood,
+// "One-unambiguous regular languages", Information and Computation 142(2).
+
+// Silence "zero-sized array in struct/union" warning for OneState::action.
+
 pub const ExtraDebug: bool = false;
 
-// A state in the one-pass NFA - just an array of actions indexed
-// by the bytemap_[] of the next input byte.  (The bytemap
-// maps next input bytes into equivalence classes, to reduce
-// the memory footprint.)
+// The key insight behind this implementation is that the
+// non-determinism in an NFA for a one-pass regular expression
+// is contained.  To explain what that means, first a
+// refresher about what regular expression programs look like
+// and how the usual NFA execution runs.
+//
+// In a regular expression program, only the kInstByteRange
+// instruction processes an input byte c and moves on to the
+// next byte in the string (it does so if c is in the given range).
+// The kInstByteRange instructions correspond to literal characters
+// and character classes in the regular expression.
+//
+// The kInstAlt instructions are used as wiring to connect the
+// kInstByteRange instructions together in interesting ways when
+// implementing | + and *.
+// The kInstAlt instruction forks execution, like a goto that
+// jumps to ip->out() and ip->out1() in parallel.  Each of the
+// resulting computation paths is called a thread.
+//
+// The other instructions -- kInstEmptyWidth, kInstMatch, kInstCapture --
+// are interesting in their own right but like kInstAlt they don't
+// advance the input pointer.  Only kInstByteRange does.
+//
+// The automaton execution in nfa.cc runs all the possible
+// threads of execution in lock-step over the input.  To process
+// a particular byte, each thread gets run until it either dies
+// or finds a kInstByteRange instruction matching the byte.
+// If the latter happens, the thread stops just past the
+// kInstByteRange instruction (at ip->out()) and waits for
+// the other threads to finish processing the input byte.
+// Then, once all the threads have processed that input byte,
+// the whole process repeats.  The kInstAlt state instruction
+// might create new threads during input processing, but no
+// matter what, all the threads stop after a kInstByteRange
+// and wait for the other threads to "catch up".
+// Running in lock step like this ensures that the NFA reads
+// the input string only once.
+//
+// Each thread maintains its own set of capture registers
+// (the string positions at which it executed the kInstCapture
+// instructions corresponding to capturing parentheses in the
+// regular expression).  Repeated copying of the capture registers
+// is the main performance bottleneck in the NFA implementation.
+//
+// A regular expression program is "one-pass" if, no matter what
+// the input string, there is only one thread that makes it
+// past a kInstByteRange instruction at each input byte.  This means
+// that there is in some sense only one active thread throughout
+// the execution.  Other threads might be created during the
+// processing of an input byte, but they are ephemeral: only one
+// thread is left to start processing the next input byte.
+// This is what I meant above when I said the non-determinism
+// was "contained".
+//
+// To execute a one-pass regular expression program, we can build
+// a DFA (no non-determinism) that has at most as many states as
+// the NFA (compare this to the possibly exponential number of states
+// in the general case).  Each state records, for each possible
+// input byte, the next state along with the conditions required
+// before entering that state -- empty-width flags that must be true
+// and capture operations that must be performed.  It also records
+// whether a set of conditions required to finish a match at that
+// point in the input rather than process the next byte.
+
+/// A state in the one-pass NFA - just an array of actions indexed
+/// by the bytemap_[] of the next input byte.  (The bytemap
+/// maps next input bytes into equivalence classes, to reduce
+/// the memory footprint.)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OneState {
+    /// conditions to match right now.
     pub matchcond: u32,
     pub action: [u32; 0],
 }
 
+// The uint32_t conditions in the action are a combination of
+// condition and capture bits and the next state.  The bottom 16 bits
+// are the condition and capture bits, and the top 16 are the index of
+// the next state.
+//
+// Bits 0-5 are the empty-width flags from prog.h.
+// Bit 6 is kMatchWins, which means the match takes
+// priority over moving to next in a first-match search.
+// The remaining bits mark capture registers that should
+// be set to the current input position.  The capture bits
+// start at index 2, since the search loop can take care of
+// cap[0], cap[1] (the overall match position).
+// That means we can handle up to 5 capturing parens: $1 through $4, plus $0.
+// No input position can satisfy both kEmptyWordBoundary
+// and kEmptyNonWordBoundary, so we can use that as a sentinel
+// instead of needing an extra bit.
+
+/// number of bits below index
 pub const kIndexShift: i32 = 16;
 
+/// number of empty flags in prog.h
 pub const kEmptyShift: i32 = 6;
 
 pub const kRealCapShift: i32 = kEmptyShift + 1;
 
 pub const kRealMaxCap: i32 = (kIndexShift - kRealCapShift) / 2 * 2;
 
-// Parameters used to skip over cap[0], cap[1].
+/// Parameters used to skip over cap[0], cap[1].
 pub const kCapShift: i32 = kRealCapShift - 2;
 
 pub const kMaxCap: i32 = kRealMaxCap + 2;
@@ -61,8 +195,8 @@ pub const kCapMask: u32 = (((1i32 << kRealMaxCap) - 1) << kRealCapShift) as u32;
 
 pub const kImpossible: u32 = kEmptyWordBoundary | kEmptyNonWordBoundary;
 
-// Check, at compile time, that prog.h agrees with math above.
-// This function is never called.
+/// Check, at compile time, that prog.h agrees with math above.
+/// This function is never called.
 pub unsafe fn OnePass_Checks() {
     // kMaxCap counts pointers, kMaxOnePassCapture counts pairs.
 }
@@ -75,8 +209,8 @@ pub unsafe fn Satisfy(cond: u32, context: basic_string_view<i8, char_traits_i8>,
     true
 }
 
-// Apply the capture bits in cond, saving p to the appropriate
-// locations in cap[].
+/// Apply the capture bits in cond, saving p to the appropriate
+/// locations in cap[].
 pub unsafe fn ApplyCaptures(cond: u32, p: *const i8, cap: *mut *const i8, ncap: i32) {
     for i in 2..ncap {
         if (cond & (1i32 << kCapShift).wrapping_shl(i as u32) as u32) != 0 {
@@ -85,7 +219,7 @@ pub unsafe fn ApplyCaptures(cond: u32, p: *const i8, cap: *mut *const i8, ncap: 
     }
 }
 
-// Computes the OneState* for the given nodeindex.
+/// Computes the OneState* for the given nodeindex.
 #[inline]
 pub unsafe fn IndexToNode(nodes: *mut u8, statesize: i32, nodeindex: i32) -> *mut OneState {
     nodes.offset(statesize.wrapping_mul(nodeindex) as isize) as *mut OneState
@@ -174,6 +308,14 @@ impl Prog {
                     nextmatchcond = kImpossible;
                 }
                 'skipmatch: {
+                    // This code section is carefully tuned.
+                    // The goto sequence is about 10% faster than the
+                    // obvious rewrite as a large if statement in the
+                    // ASCIIMatchRE2 and DotMatchRE2 benchmarks.
+
+                    // Saving the match capture registers is expensive.
+                    // Is this intermediate match worth thinking about?
+
                     // Not if we want a full match.
                     if kind == Self::kFullMatch {
                         break 'skipmatch;
@@ -267,26 +409,30 @@ pub struct InstCond {
 }
 
 impl Prog {
-    // Returns whether this is a one-pass program; that is,
-    // returns whether it is safe to use SearchOnePass on this program.
-    // These conditions must be true for any instruction ip:
-    //
-    //   (1) for any other Inst nip, there is at most one input-free
-    //       path from ip to nip.
-    //   (2) there is at most one kInstByte instruction reachable from
-    //       ip that matches any particular byte c.
-    //   (3) there is at most one input-free path from ip to a kInstMatch
-    //       instruction.
-    //
-    // This is actually just a conservative approximation: it might
-    // return false when the answer is true, when kInstEmptyWidth
-    // instructions are involved.
-    // Constructs and saves corresponding one-pass NFA on success.
+    /// One-pass NFA: only correct if IsOnePass() is true,
+    /// but much faster than NFA (competitive with PCRE)
+    /// for those expressions.
+    /// Returns whether this is a one-pass program; that is,
+    /// returns whether it is safe to use SearchOnePass on this program.
+    /// These conditions must be true for any instruction ip:
+    ///
+    ///   (1) for any other Inst nip, there is at most one input-free
+    ///       path from ip to nip.
+    ///   (2) there is at most one kInstByte instruction reachable from
+    ///       ip that matches any particular byte c.
+    ///   (3) there is at most one input-free path from ip to a kInstMatch
+    ///       instruction.
+    ///
+    /// This is actually just a conservative approximation: it might
+    /// return false when the answer is true, when kInstEmptyWidth
+    /// instructions are involved.
+    /// Constructs and saves corresponding one-pass NFA on success.
     pub unsafe fn IsOnePass(this: *mut Self) -> bool {
         if (*this).did_onepass_ {
             return !(*this).onepass_nodes_.data().is_null();
         }
         (*this).did_onepass_ = true;
+        // no match
         if Self::start(this) == 0 {
             return false;
         }
@@ -307,7 +453,7 @@ impl Prog {
         let stacksize = Self::inst_count(this, kInstCapture)
             .wrapping_add(Self::inst_count(this, kInstEmptyWidth))
             .wrapping_add(Self::inst_count(this, kInstNop))
-            .wrapping_add(1);
+            .wrapping_add(1); // + 1 for start inst
         rt::local!(stack_storage, FixedArray_InstCond_64);
         FixedArray_InstCond_64::ctor(stack_storage, stacksize as usize, rt::zeroed!(allocator<InstCond>));
         let _stack_storage = rt::guard(stack_storage);
@@ -315,7 +461,7 @@ impl Prog {
         let size = Self::size(this);
         rt::local!(nodebyid_storage, FixedArray_i32_128);
         FixedArray_i32_128::ctor_i32_ref(nodebyid_storage, size as usize, &-1, rt::zeroed!(allocator<i32>));
-        let _nodebyid_storage = rt::guard(nodebyid_storage);
+        let _nodebyid_storage = rt::guard(nodebyid_storage); // indexed by ip
         let nodebyid = FixedArray_i32_128::data(nodebyid_storage);
         // Originally, nodes was a uint8_t[maxnodes*statesize], but that was
         // unnecessarily optimistic: why allocate a large amount of memory
@@ -360,6 +506,8 @@ impl Prog {
                         let ip = Self::inst(this, id);
                         match Prog_Inst::opcode(ip) {
                             kInstAltMatch => {
+                                // TODO(rsc): Ignoring kInstAltMatch optimization.
+                                // Should implement it in this engine, but it's subtle.
                                 // If already on work queue, (1) is violated: bail out.
                                 if !AddQ(&raw mut workq, id.wrapping_add(1)) {
                                     break 'fail;
@@ -558,6 +706,12 @@ impl Prog {
                                 if Prog_Inst::opcode(ip) == kInstEmptyWidth {
                                     cond |= Prog_Inst::empty(ip);
                                 }
+                                // kInstCapture and kInstNop always proceed to ip->out().
+                                // kInstEmptyWidth only sometimes proceeds to ip->out(),
+                                // but as a conservative approximation we assume it always does.
+                                // We could be a little more precise by looking at what c
+                                // is, but that seems like overkill.
+
                                 // If already on work queue, (1) is violated: bail out.
                                 if !AddQ(&raw mut workq, Prog_Inst::out(ip)) {
                                     if ExtraDebug {
@@ -663,6 +817,7 @@ impl Prog {
                 it = it.add(1);
             }
             if ExtraDebug {
+                // For debugging, dump one-pass NFA to ABSL_LOG(ERROR).
                 {
                     rt::temp!(t_20, LogMessage);
                     rt::temp!(t_21, string);

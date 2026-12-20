@@ -7,15 +7,15 @@
 use crate::src::flags::flags::v8_flags;
 use crate::test_::unittests::logging::counters_unittest::MockHistogram;
 
-// AggretatedMemoryHistogram collects (time, value) sample pairs and turns
-// them into time-uniform samples for the backing histogram, such that the
-// backing histogram receives one sample every T ms, where the T is controlled
-// by the v8_flags.histogram_interval.
-//
-// More formally: let F be a real-valued function that maps time to sample
-// values. We define F as a linear interpolation between adjacent samples. For
-// each time interval [x; x + T) the backing histogram gets one sample value
-// that is the average of F(t) in the interval.
+/// AggretatedMemoryHistogram collects (time, value) sample pairs and turns
+/// them into time-uniform samples for the backing histogram, such that the
+/// backing histogram receives one sample every T ms, where the T is controlled
+/// by the v8_flags.histogram_interval.
+///
+/// More formally: let F be a real-valued function that maps time to sample
+/// values. We define F as a linear interpolation between adjacent samples. For
+/// each time interval [x; x + T) the backing histogram gets one sample value
+/// that is the average of F(t) in the interval.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregatedMemoryHistogram_MockHistogram {
@@ -28,7 +28,7 @@ pub struct AggregatedMemoryHistogram_MockHistogram {
 }
 
 impl AggregatedMemoryHistogram_MockHistogram {
-    // Note: public for testing purposes only.
+    /// Note: public for testing purposes only.
     #[inline]
     pub unsafe fn new_MockHistogram_ptr(backing_histogram: *mut MockHistogram) -> Self {
         let mut this = Self::new();
@@ -48,6 +48,15 @@ impl AggregatedMemoryHistogram_MockHistogram {
         }
     }
 
+    /// Invariants that hold before and after AddSample if
+    /// is_initialized_ is true:
+    ///
+    /// 1) For we processed samples that came in before start_ms_ and sent the
+    /// corresponding aggregated samples to backing histogram.
+    /// 2) (last_ms_, last_value_) is the last received sample.
+    /// 3) last_ms_ < start_ms_ + v8_flags.histogram_interval.
+    /// 4) aggregate_value_ is the average of the function that is constructed by
+    /// linearly interpolating samples received between start_ms_ and last_ms_.
     pub unsafe fn AddSample(this: *mut Self, current_ms: f64, current_value: f64) {
         if !(*this).is_initialized_ {
             (*this).aggregate_value_ = current_value;

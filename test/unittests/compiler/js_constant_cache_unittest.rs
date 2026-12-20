@@ -99,7 +99,7 @@ impl JSCacheTesterHelper {
     }
 }
 
-// TODO(dcarney): JSConstantCacheTester inherits from JSGraph???
+/// TODO(dcarney): JSConstantCacheTester inherits from JSGraph???
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTester {
@@ -1055,8 +1055,8 @@ impl JSConstantCacheTest_NoAliasing_Test {
             JSGraph::ConstantNoHole(&raw mut (*T).base_JSGraph, 21.0),
             JSGraph::ConstantNoHole(&raw mut (*T).base_JSGraph, 22.2),
         ];
-        for i in 0..size_of::<[i8; 10]>() {
-            for j in 0..size_of::<[i8; 10]>() {
+        for i in 0..rt::len(&raw const nodes) {
+            for j in 0..rt::len(&raw const nodes) {
                 if i != j {
                     let _cmp = CmpNEImpl_Node_ptr_Node_ptr(
                         *(&raw mut nodes as *mut *mut Node).add(i),
@@ -1764,7 +1764,9 @@ impl JSConstantCacheTest_ExternalReferences_Test {
             &raw const JSConstantCacheTest_ExternalReferences_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {}
+    pub unsafe fn TestBody(this: *mut Self) {
+        // TODO(titzer): test canonicalization of external references.
+    }
 }
 
 pub static JSConstantCacheTest_ExternalReferences_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
@@ -2018,7 +2020,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test {
             20, 21, 21, 22, 23, 24, 25, 15, 30, 31, 45, 46, 47, 48,
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 41]>() {
+        while i < rt::len(&raw const constants) {
             let count_before = TFGraph::NodeCount(MachineGraph::graph(&raw const (*T).base_JSGraph.base));
             let mut nodes_before =
                 ZoneVector::<*mut Node>::new(JSCacheTesterHelper::main_zone(T as *mut JSCacheTesterHelper));
@@ -2026,6 +2028,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test {
             let n =
                 MachineGraph::Int32Constant(&raw mut (*T).base_JSGraph.base, *(&raw mut constants as *mut i32).add(i));
             if (Node::id(n) as usize) < count_before {
+                // An old ID indicates a cached node. It should have been in the set.
                 rt::check!(Contains(&raw mut nodes_before, n), V8_Fatal, c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
@@ -2151,7 +2154,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test {
             11.0, -33.3, -33.3, -22.0, -11.0,
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(&raw const constants) {
             let count_before = TFGraph::NodeCount(MachineGraph::graph(&raw const (*T).base_JSGraph.base));
             let mut nodes_before =
                 ZoneVector::<*mut Node>::new(JSCacheTesterHelper::main_zone(T as *mut JSCacheTesterHelper));
@@ -2161,6 +2164,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test {
                 *(&raw mut constants as *mut f64).add(i),
             );
             if (Node::id(n) as usize) < count_before {
+                // An old ID indicates a cached node. It should have been in the set.
                 rt::check!(Contains(&raw mut nodes_before, n), V8_Fatal, c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
@@ -2286,7 +2290,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test {
             25,
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 27]>() {
+        while i < rt::len(&raw const constants) {
             let count_before = TFGraph::NodeCount(MachineGraph::graph(&raw const (*T).base_JSGraph.base));
             let mut nodes_before =
                 ZoneVector::<*mut Node>::new(JSCacheTesterHelper::main_zone(T as *mut JSCacheTesterHelper));
@@ -2296,6 +2300,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test {
                 *(&raw mut constants as *mut i32).add(i) as isize,
             );
             if (Node::id(n) as usize) < count_before {
+                // An old ID indicates a cached node. It should have been in the set.
                 rt::check!(Contains(&raw mut nodes_before, n), V8_Fatal, c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
@@ -2421,13 +2426,14 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test {
             11.0, -33.3, -33.3, -22.0, -11.0,
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(&raw const constants) {
             let count_before = TFGraph::NodeCount(MachineGraph::graph(&raw const (*T).base_JSGraph.base));
             let mut nodes_before =
                 ZoneVector::<*mut Node>::new(JSCacheTesterHelper::main_zone(T as *mut JSCacheTesterHelper));
             JSGraph::GetCachedNodes(&raw mut (*T).base_JSGraph, &raw mut nodes_before);
             let n = JSGraph::ConstantNoHole(&raw mut (*T).base_JSGraph, *(&raw mut constants as *mut f64).add(i));
             if (Node::id(n) as usize) < count_before {
+                // An old ID indicates a cached node. It should have been in the set.
                 rt::check!(Contains(&raw mut nodes_before, n), V8_Fatal, c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
@@ -2559,7 +2565,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test {
             ExternalReference::address_of_one_half(),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const constants) {
             let count_before = TFGraph::NodeCount(MachineGraph::graph(&raw const (*T).base_JSGraph.base));
             let mut nodes_before =
                 ZoneVector::<*mut Node>::new(JSCacheTesterHelper::main_zone(T as *mut JSCacheTesterHelper));
@@ -2569,6 +2575,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test {
                 *(&raw mut constants as *mut ExternalReference).add(i),
             );
             if (Node::id(n) as usize) < count_before {
+                // An old ID indicates a cached node. It should have been in the set.
                 rt::check!(Contains(&raw mut nodes_before, n), V8_Fatal, c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
@@ -2714,7 +2721,7 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test {
         ];
         let mut nodes = ZoneVector::<*mut Node>::new(JSCacheTesterHelper::main_zone(T as *mut JSCacheTesterHelper));
         JSGraph::GetCachedNodes(&raw mut (*T).base_JSGraph, &raw mut nodes);
-        for i in 0..size_of::<[i8; 18]>() {
+        for i in 0..rt::len(&raw const constants) {
             rt::check!(
                 Contains(&raw mut nodes, *(&raw mut constants as *mut *mut Node).add(i)),
                 V8_Fatal,

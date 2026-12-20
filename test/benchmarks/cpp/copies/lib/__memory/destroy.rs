@@ -16,7 +16,7 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinf
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_runner::BenchmarkRunner;
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_allocator_Run_Run_ptr_Run_ptr(
     __alloc: *mut allocator<BenchmarkReporter_Run>,

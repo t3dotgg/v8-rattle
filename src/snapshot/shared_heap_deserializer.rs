@@ -24,6 +24,8 @@ use crate::src::snapshot::snapshot_source_sink::SnapshotByteSource;
 use crate::src::utils::utils::PrintF;
 
 impl SharedHeapDeserializer {
+    /// Depending on runtime flags, deserialize shared heap objects into the
+    /// Isolate.
     pub unsafe fn DeserializeIntoIsolate(this: *mut Self) {
         // Don't deserialize into isolates that don't own their string table. If there
         // are client Isolates, the shared heap object cache should already be
@@ -63,6 +65,8 @@ impl SharedHeapDeserializer {
     }
 
     pub unsafe fn DeserializeStringTable(this: *mut Self) {
+        // See SharedHeapSerializer::SerializeStringTable.
+
         // Get the string table size.
         let length =
             SnapshotByteSource::GetUint30(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>)) as i32;
@@ -93,8 +97,8 @@ impl SharedHeapDeserializer {
     }
 }
 
-// Initializes objects in the shared isolate that are not already included in
-// the startup snapshot.
+/// Initializes objects in the shared isolate that are not already included in
+/// the startup snapshot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapDeserializer {
@@ -179,7 +183,7 @@ impl SharedHeapDeserializer {
             SnapshotData::UntrustedPayload(shared_heap_data),
             SnapshotData::TrustedPayload(shared_heap_data),
             SerializedData::GetMagicNumber(shared_heap_data as *const SerializedData),
-            false,
+            /* deserializing_user_code */ false,
             can_rehash,
             deserializer_snapshot_trust_level::kUntrustedWithTrustedSection,
         );

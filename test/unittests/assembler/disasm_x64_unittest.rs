@@ -478,7 +478,10 @@ impl DisasmX64Test_EVEXVectorW_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut buffer: [u8; 12] = [0x62, 0xf1, 0x7e, 8, 0x2a, 0xc0, 0x62, 0xf1, 0xfe, 8, 0x2a, 0xc0];
+        let mut buffer: [u8; 12] = [
+            0x62, 0xf1, 0x7e, 8, 0x2a, /* vcvtlsi2ss xmm0,xmm0,rax */ 0xc0, 0x62, 0xf1, 0xfe, 8, 0x2a,
+            /* vcvtqsi2ss xmm0,xmm0,rax */ 0xc0,
+        ];
         rt::local!(converter, NameConverter);
         NameConverter::ctor(converter);
         let mut disassembler = Disassembler::new(converter, Disassembler::kAbortOnUnimplementedOpcode);
@@ -721,6 +724,10 @@ impl DisasmX64Test_DisasmX64_Test {
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 8192]>() as i32),
         );
         let _assm = rt::guard(assm);
+        // Some instructions are tested in DisasmX64CheckOutput.
+
+        // Calls
+
         let mut L1 = Label::new();
         let mut L2 = Label::new();
         Assembler::bind(assm, &raw mut L1);
@@ -755,6 +762,7 @@ impl DisasmX64Test_DisasmX64_Test {
         Assembler::nop(assm);
         let mut Ljcc = Label::new();
         Assembler::nop(assm);
+        // long jumps
         Assembler::j_Label_ptr(assm, overflow, &raw mut Ljcc, Label::kFar);
         Assembler::j_Label_ptr(assm, no_overflow, &raw mut Ljcc, Label::kFar);
         Assembler::j_Label_ptr(assm, below, &raw mut Ljcc, Label::kFar);
@@ -773,6 +781,7 @@ impl DisasmX64Test_DisasmX64_Test {
         Assembler::j_Label_ptr(assm, greater, &raw mut Ljcc, Label::kFar);
         Assembler::nop(assm);
         Assembler::bind(assm, &raw mut Ljcc);
+        // short jumps
         Assembler::j_Label_ptr(assm, overflow, &raw mut Ljcc, Label::kFar);
         Assembler::j_Label_ptr(assm, no_overflow, &raw mut Ljcc, Label::kFar);
         Assembler::j_Label_ptr(assm, below, &raw mut Ljcc, Label::kFar);
@@ -1555,8 +1564,8 @@ impl DisasmX64Test_DisasmX64_Test {
 
 pub const kAssemblerBufferSize: i32 = 8192;
 
-// Helper to package up all the required classes for disassembling into a
-// buffer using |InstructionDecode|.
+/// Helper to package up all the required classes for disassembling into a
+/// buffer using |InstructionDecode|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisassemblerTester {
@@ -1625,6 +1634,8 @@ impl DisassemblerTester {
     pub unsafe fn pc_offset(this: *mut Self) -> i32 { AssemblerBase::pc_offset(&raw const (*this).assm_.base) }
 }
 
+/// Tests that compares the checks the disassembly output with an expected
+/// string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisasmX64Test_DisasmX64CheckOutput_Test {
@@ -1668,12 +1679,15 @@ impl DisasmX64Test_DisasmX64CheckOutput_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DisasmX64Test_DisasmX64CheckOutput_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that compares the checks the disassembly output with an expected
+        // string.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(t, DisassemblerTester);
         DisassemblerTester::ctor(t);
         let _t = rt::guard(t);
+        // Short immediate instructions
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
         Assembler::addq_Register_Immediate(&raw mut (*t).assm_, rax, Immediate::new(12345678));
         let _cmp: bool = {
@@ -1724,7 +1738,7 @@ impl DisasmX64Test_DisasmX64CheckOutput_Test {
             })
         };
         rt::check!(_cmp, V8_Fatal, c"\"48254e61bc00         REX.W and rax,0xbc614e\" == t.InstructionDecode()");
-        (*t).prev_offset = DisassemblerTester::pc_offset(t);
+        (*t).prev_offset = DisassemblerTester::pc_offset(t); // [rsp+rcx*2);
         Assembler::movq_Register_Operand(&raw mut (*t).assm_, rbx, {
             rt::local!(v_6, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_6, rsp, rcx, times_2, 0);
@@ -4282,6 +4296,7 @@ impl DisasmX64Test_DisasmX64CheckOutput_Test {
             })
         };
         rt::check!(_cmp, V8_Fatal, c"\"c20800               ret 0x8\" == t.InstructionDecode()");
+        // 0xD9 instructions
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
         Assembler::fld(&raw mut (*t).assm_, 1);
         let _cmp: bool = {
@@ -5013,10 +5028,10 @@ impl DisasmX64Test_DisasmX64CheckOutput_Test {
     }
 }
 
-// This compares just the disassemble instruction (without the hex).
-// Requires a |std::string actual| to be in scope.
-// Hard coded offset of 21, the hex part is 20 bytes, plus a space. If and when
-// the padding changes, this should be adjusted.
+/// This compares just the disassemble instruction (without the hex).
+/// Requires a |std::string actual| to be in scope.
+/// Hard coded offset of 21, the hex part is 20 bytes, plus a space. If and when
+/// the padding changes, this should be adjusted.
 pub const kHexOffset: i32 = 21;
 
 #[repr(C)]
@@ -23947,6 +23962,7 @@ impl DisasmX64Test_DisasmX64YMMRegister_Test {
             })
         };
         rt::check!(_cmp, V8_Fatal, c"\"c4e2e5bccd           vfnmadd231pd ymm1,ymm3,ymm5\" == t.InstructionDecode()");
+        // Short immediate instructions
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
         Assembler::vmovdqa_YMMRegister_YMMRegister(&raw mut (*t).assm_, ymm0, ymm1);
         let _cmp: bool = {
@@ -24135,6 +24151,7 @@ impl DisasmX64Test_DisasmX64YMMRegister_Test {
             })
         };
         rt::check!(_cmp, V8_Fatal, c"\"c4e36d06cb02         vperm2f128 ymm1,ymm2,ymm3,0x2\" == t.InstructionDecode()");
+        // vcmp
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
         Assembler::vcmpeqps_YMMRegister(&raw mut (*t).assm_, ymm5, ymm4, ymm1);
         let _cmp: bool = {
@@ -24287,6 +24304,7 @@ impl DisasmX64Test_DisasmX64YMMRegister_Test {
             V8_Fatal,
             c"\"c4627d17948b10270000 vptest ymm10,[rbx+rcx*4+0x2710]\" == t.InstructionDecode()"
         );
+        // SSE2_UNOP
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
         Assembler::vsqrtpd_YMMRegister_YMMRegister(&raw mut (*t).assm_, ymm1, ymm2);
         let _cmp: bool = {
@@ -24402,6 +24420,7 @@ impl DisasmX64Test_DisasmX64YMMRegister_Test {
         if !CpuFeatures::IsSupported(AVX2) {
             return;
         }
+        // Short immediate instructions
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
         Assembler::vbroadcastss_YMMRegister_XMMRegister(&raw mut (*t).assm_, ymm2, xmm1);
         let _cmp: bool = {
@@ -24555,6 +24574,7 @@ impl DisasmX64Test_DisasmX64YMMRegister_Test {
             V8_Fatal,
             c"\"c463fd00848b102700001e vpermq ymm8,[rbx+rcx*4+0x2710],0x1e\" == t.InstructionDecode()"
         );
+        // SSE4_UNOP
         (*t).prev_offset = DisassemblerTester::pc_offset(t);
         Assembler::vpmovsxbw_YMMRegister_XMMRegister(&raw mut (*t).assm_, ymm6, ymm5.base);
         let _cmp: bool = {

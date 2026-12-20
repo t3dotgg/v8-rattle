@@ -1910,6 +1910,7 @@ impl SafepointTableTest_Basic_Test {
             SafepointTableBuilder::DefineSafepoint(t_1.p(), builder, assembler, 0x143);
             t_1.live();
         }
+        // No tagged slots.
         SafepointTableBuilder::Emit(builder, assembler, SafepointTableTest_Basic_Test_TestBody_kStackSlotCount);
         let mut fake_code = AssemblerBase::ReleaseBuffer(assembler as *mut AssemblerBase);
         let _fake_code = rt::guard(&raw mut fake_code);
@@ -2727,15 +2728,16 @@ impl SafepointTableTest_Bigger_Test {
         // Test the deduplication logic: when looking for a PC between two safepoints
         // or trampoline, return the preceding safepoint/trampoline.
         let mut fallbacks: [pair<i32, i32>; 8] = [
-            pair::<i32, i32>::__Cr_new_T_T_155_a811d(0xdd, 0xdc),
-            pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x2c3, 0x21a),
-            pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x600, 0x5df),
-            pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x6bd, 0xdc),
-            pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x6c0, 0xdc),
-            pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x6c1, 0x21a),
+            /* Right after an existing PC. */ pair::<i32, i32>::__Cr_new_T_T_155_a811d(0xdd, 0xdc),
+            /* Right before the next PC. */ pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x2c3, 0x21a),
+            /* After the last PC. */ pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x600, 0x5df),
+            /* Trampoline. */ pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x6bd, 0xdc),
+            /* Between two trampolines. */ pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x6c0, 0xdc),
+            /* Next trampoline. */ pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x6c1, 0x21a),
+            /* Must rewind past two entries without trampolines. */
             pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x6dc, 0x490),
             pair::<i32, i32>::__Cr_new_T_T_155_a811d(0x700, 0x5df),
-        ];
+        ]; // Beyond the last trampoline.
         for at_4 in rt::each_in(&raw mut fallbacks) {
             let mut parts = *at_4;
             let lookup = __Cr_get_T_610_8d36b::<i32, i32>(&raw mut parts);
@@ -2947,6 +2949,9 @@ impl SafepointTableTest_DecodeSafepointEntry_Test {
             expected_vector: &raw mut expected_vector,
             tagged_slots: &raw mut tagged_slots,
         };
+        // These tests are not independent! In order to test the updating behavior,
+        // the {tagged_slots} vector is passed on from each test to the next.
+
         // Full encoding, setting three bytes.
         SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda::call(
             &raw const Test,
@@ -3061,6 +3066,7 @@ impl SafepointTableTest_DecodeSafepointEntry_Test {
     }
 }
 
+/// Bytes. Enough for this test.
 pub const SafepointTableTest_DecodeSafepointEntry_Test_TestBody_kSize: usize = 16;
 
 #[repr(C)]

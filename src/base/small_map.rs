@@ -65,6 +65,73 @@ use crate::test_::unittests::base::smallmap_unittest::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::reducer_test::TestInstance_CapturedOperation;
 
+// Copyright 2023 the V8 project authors. All rights reserved.
+// This file is a clone of "base/containers/small_map.h" in chromium.
+// Keep in sync, especially when fixing bugs.
+
+// SmallMap is a container with a std::map-like interface. It starts out backed
+// by an unsorted array but switches to some other container type if it grows
+// beyond this fixed size.
+//
+// PROS
+//
+//  - Good memory locality and low overhead for smaller maps.
+//  - Handles large maps without the degenerate performance of an array.
+//
+// CONS
+//
+//  - Larger code size than the alternatives.
+//
+// IMPORTANT NOTES
+//
+//  - Iterators are invalidated across mutations.
+//
+// DETAILS
+//
+// SmallMap will pick up the comparator from the underlying map type. In
+// std::map only a "less" operator is defined, which requires us to do two
+// comparisons per element when doing the brute-force search in the simple
+// array. std::unordered_map has a key_equal function which will be used.
+//
+// We define default overrides for the common map types to avoid this
+// double-compare, but you should be aware of this if you use your own operator<
+// for your map and supply your own version of == to the SmallMap. You can use
+// regular operator== by just doing:
+//
+//   SmallMap<std::map<MyKey, MyValue>, 4, std::equal_to<MyKey>>
+//
+//
+// USAGE
+// -----
+//
+// NormalMap:  The map type to fall back to. This also defines the key and value
+//             types for the SmallMap.
+// kArraySize:  The size of the initial array of results. This will be allocated
+//              with the SmallMap object rather than separately on the heap.
+//              Once the map grows beyond this size, the map type will be used
+//              instead.
+// EqualKey:  A functor which tests two keys for equality. If the wrapped map
+//            type has a "key_equal" member (unordered_map does), then that will
+//            be used by default. If the wrapped map type has a strict weak
+//            ordering "key_compare" (std::map does), that will be used to
+//            implement equality by default.
+// MapInit: A functor that takes a NormalMap* and uses it to initialize the map.
+//          This functor will be called at most once per SmallMap, when the map
+//          exceeds the threshold of kArraySize and we are about to copy values
+//          from the array to the map. The functor *must* initialize the
+//          NormalMap* argument with placement new, since after it runs we
+//          assume that the NormalMap has been initialized.
+//
+// Example:
+//   SmallMap<std::map<string, int>> days;
+//   days["sunday"   ] = 0;
+//   days["monday"   ] = 1;
+//   days["tuesday"  ] = 2;
+//   days["wednesday"] = 3;
+//   days["thursday" ] = 4;
+//   days["friday"   ] = 5;
+//   days["saturday" ] = 6;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallMapDefaultInit<NormalMap> {
@@ -138,9 +205,9 @@ impl select_equal_key_equal_key<map_OpIndex_OpIndex> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_SmallMap_9134b<EqualKey, T> {
-    // When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
-    // from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
-    // UsingFullMap.
+    /// When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
+    /// from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
+    /// UsingFullMap.
     pub size_: usize,
     pub functor_: SmallMapDefaultInit<__Cr_map_a2b55<T, T, __Cr_less_755af<T>, allocator<pair<T, T>>>>,
     pub pad_9: [u8; 7],
@@ -167,9 +234,9 @@ impl<EqualKey: Copy> rt::Destroy for base_SmallMap_9134b<EqualKey, i32> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_SmallMap_d1e8f<NormalMap, const kArraySize: usize, EqualKey, MapInit, T> {
-    // When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
-    // from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
-    // UsingFullMap.
+    /// When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
+    /// from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
+    /// UsingFullMap.
     pub size_: usize,
     pub functor_: MapInit,
     pub map_: NormalMap,
@@ -197,9 +264,9 @@ pub type SmallMap_38ac = base_SmallMap_d1e8f<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_SmallMap_c3a61<NormalMap, const kArraySize: usize, EqualKey, MapInit, const N: usize, T, U> {
-    // When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
-    // from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
-    // UsingFullMap.
+    /// When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
+    /// from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
+    /// UsingFullMap.
     pub size_: usize,
     pub functor_: MapInit,
     pub bytes: [u64; N],
@@ -232,9 +299,9 @@ pub type SmallMap_map_i32_Block_ptr_8_equal_key = base_SmallMap_c3a61<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_SmallMap_8e927<NormalMap, const kArraySize: usize, EqualKey, MapInit, T, U> {
-    // When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
-    // from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
-    // UsingFullMap.
+    /// When `size_ == kUsingFullMapSentinel`, we have switched storage strategies
+    /// from `array_[kArraySize] to `NormalMap map_`. See ConvertToRealMap and
+    /// UsingFullMap.
     pub size_: usize,
     pub functor_: MapInit,
     pub array_: [pair<T, U>; kArraySize],
@@ -517,8 +584,8 @@ impl<EqualKey: Copy, T: Copy> base_SmallMap_9134b<EqualKey, T> {
         }
     }
 
-    // Returns true if we have fallen back to using the underlying map
-    // representation.
+    /// Returns true if we have fallen back to using the underlying map
+    /// representation.
     #[inline]
     pub unsafe fn UsingFullMap(this: *const Self) -> bool { (*this).size_ == kUsingFullMapSentinel }
 
@@ -908,7 +975,7 @@ impl<T: Copy, U: Copy, const N: usize>
         }
     }
 
-    // Invalidates iterators. Returns iterator following the last removed element.
+    /// Invalidates iterators. Returns iterator following the last removed element.
     #[inline]
     pub unsafe fn base_erase_iterator_ref_968f3(
         this: *mut Self,
@@ -962,6 +1029,8 @@ impl<T: Copy, U: Copy, const N: usize>
             ));
         }
         let i = rt::ptr_diff((*position).array_iter_, (*this).array_() as *const pair<T, U>) as usize;
+        // TODO(crbug.com/817982): When we have a checked iterator, this CHECK might
+        // not be necessary.
         let _cmp = CmpLEImpl_usize_usize(i, (*this).size_);
         rt::check!(_cmp, V8_Fatal, c"i <= size_");
         (*this).size_ = (*this).size_.wrapping_sub(1);
@@ -2148,6 +2217,8 @@ impl<T: Copy, const kArraySize: usize>
             (*position).array_iter_,
             &raw mut (*this).array_ as *const pair<*mut T, FutexWaitList_HeadAndTail>,
         ) as usize;
+        // TODO(crbug.com/817982): When we have a checked iterator, this CHECK might
+        // not be necessary.
         let _cmp = CmpLEImpl_usize_usize(i, (*this).size_);
         rt::check!(_cmp, V8_Fatal, c"i <= size_");
         (*this).size_ = (*this).size_.wrapping_sub(1);
@@ -2224,7 +2295,7 @@ impl SmallMap_c691 {
         )
     }
 
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn emplace_MoveKey_ref_Dummy(
         this: *mut Self,
@@ -2258,7 +2329,7 @@ impl SmallMap_c691 {
             }
         }
         if (*this).size_ == 16 {
-            Self::base_ConvertToRealMap_99811(this);
+            Self::base_ConvertToRealMap_99811(this); // Invalidates all iterators!
             let ret_ = map_MoveKey_Dummy_d057::__Cr_emplace_T_1185_f36c1(
                 (*this).map_() as *mut map_MoveKey_Dummy_d057,
                 &raw mut x,
@@ -2375,7 +2446,7 @@ impl SmallMap_efe5 {
             }
         }
         if (*this).size_ == 16 {
-            Self::base_ConvertToRealMap_5b1d0(this);
+            Self::base_ConvertToRealMap_5b1d0(this); // Invalidates all iterators!
             let ret_ = map_MoveKey_usize_5ca7::__Cr_emplace_T_1185_f36c1(
                 (*this).map_() as *mut map_MoveKey_usize_5ca7,
                 &raw mut x,
@@ -2406,6 +2477,8 @@ impl SmallMap_efe5 {
             ));
         }
         let i = rt::ptr_diff((*position).array_iter_, &raw mut (*this).array_ as *const pair<MoveKey, usize>) as usize;
+        // TODO(crbug.com/817982): When we have a checked iterator, this CHECK might
+        // not be necessary.
         let _cmp = CmpLEImpl_usize_usize(i, (*this).size_);
         rt::check!(_cmp, V8_Fatal, c"i <= size_");
         (*this).size_ = (*this).size_.wrapping_sub(1);
@@ -2649,7 +2722,7 @@ impl<T: Copy>
 }
 
 impl SmallMap_bc8d {
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn base_op_index_string_ref_c56c9(this: *mut Self, key: *const string) -> *mut unique_ptr_Calendar {
         let compare = rt::room!(__Cr_equal_to_7c429<string>);
@@ -2710,9 +2783,8 @@ impl SmallMap_bc8d {
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
         for i in 0..9usize {
-            let p_1 = (&raw mut (*temp).array as *mut pair<string, unique_ptr_Calendar>).add(i);
             pair::<string, unique_ptr_Calendar>::__Cr_ctor_T_06c59(
-                p_1,
+                (&raw mut (*temp).array as *mut pair<string, unique_ptr_Calendar>).add(i),
                 (&raw mut (*this).array_ as *mut pair<string, unique_ptr_Calendar>).add(i),
             );
             pair::<string, unique_ptr_Calendar>::__Cr_dtor_6cda5(
@@ -2803,9 +2875,8 @@ impl SmallMap_abde {
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
         for i in 0..9usize {
-            let p_1 = (&raw mut (*temp).array as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i);
             pair::<string, unique_ptr_DateTimePatternGenerator>::__Cr_ctor_T_06c59(
-                p_1,
+                (&raw mut (*temp).array as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i),
                 (&raw mut (*this).array_ as *mut pair<string, unique_ptr_DateTimePatternGenerator>).add(i),
             );
             pair::<string, unique_ptr_DateTimePatternGenerator>::__Cr_dtor_18611(
@@ -2894,9 +2965,8 @@ impl SmallMap_6129 {
         let _temp = rt::guard(temp);
         // Move the current elements into a temporary array.
         for i in 0..9usize {
-            let p_1 = (&raw mut (*temp).array as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i);
             pair::<string, unique_ptr_SimpleDateFormat>::__Cr_ctor_T_06c59(
-                p_1,
+                (&raw mut (*temp).array as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i),
                 (&raw mut (*this).array_ as *mut pair<string, unique_ptr_SimpleDateFormat>).add(i),
             );
             pair::<string, unique_ptr_SimpleDateFormat>::__Cr_dtor_8bfc3(
@@ -2952,7 +3022,7 @@ impl SmallMap_map_OpIndex_OpIndex_4_equal_key {
         &raw mut (*(&raw mut (*this).array_ as *mut pair<OpIndex, OpIndex>).add(v_2)).second
     }
 
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn insert(
         this: *mut Self,
@@ -2981,7 +3051,7 @@ impl SmallMap_map_OpIndex_OpIndex_4_equal_key {
             }
         }
         if (*this).size_ == 4 {
-            Self::base_ConvertToRealMap_e06a9(this);
+            Self::base_ConvertToRealMap_e06a9(this); // Invalidates all iterators!
             let ret_ = map_OpIndex_OpIndex::__Cr_insert_pair_const_OpIndex_OpIndex_ref_7512b((*this).map_(), x);
             return __Cr_make_pair_T_T_525_9be21::<SmallMap_map_OpIndex_OpIndex_4_equal_key_iterator, bool>(
                 SmallMap_map_OpIndex_OpIndex_4_equal_key_iterator::base_new_T_c4bef(ret_.first),
@@ -2999,7 +3069,7 @@ impl SmallMap_map_OpIndex_OpIndex_4_equal_key {
         )
     }
 
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn insert_iterator(
         this: *mut Self,
@@ -3096,7 +3166,7 @@ impl SmallMap_7063 {
             }
         }
         if (*this).size_ == 4 {
-            Self::base_ConvertToRealMap_53ab1(this);
+            Self::base_ConvertToRealMap_53ab1(this); // Invalidates all iterators!
             let ret_ = map_Isolate_ptr_HeadAndTail::__Cr_insert_T_128cf((*this).map_(), x);
             return __Cr_make_pair_T_T_525_9be21::<SmallMap_7063_iterator, bool>(
                 SmallMap_7063_iterator::base_new_T_c4bef(ret_.first),
@@ -3172,7 +3242,7 @@ impl SmallMap_e939 {
             }
         }
         if (*this).size_ == 16 {
-            Self::base_ConvertToRealMap_82b68(this);
+            Self::base_ConvertToRealMap_82b68(this); // Invalidates all iterators!
             let ret_ = map_void_ptr_HeadAndTail::__Cr_insert_T_128cf((*this).map_(), x);
             return __Cr_make_pair_T_T_525_9be21::<SmallMap_e939_iterator, bool>(
                 SmallMap_e939_iterator::base_new_T_c4bef(ret_.first),
@@ -3410,7 +3480,7 @@ impl<Args1: Copy>
             }
         }
         if (*this).size_ == 16 {
-            Self::base_ConvertToRealMap_6a12f(this);
+            Self::base_ConvertToRealMap_6a12f(this); // Invalidates all iterators!
             let ret_ = __Cr_map_70abd::<
                 *mut TopLevelLiveRange,
                 Args1,
@@ -3557,7 +3627,7 @@ impl SmallMap_4241 {
             }
         }
         if (*this).size_ == 16 {
-            Self::base_ConvertToRealMap_6a12f(this);
+            Self::base_ConvertToRealMap_6a12f(this); // Invalidates all iterators!
             let ret_ = map_44a7::__Cr_emplace_T_1185_2e45b((*this).map_() as *mut map_44a7, &raw mut x);
             return __Cr_make_pair_T_T_525_9be21::<SmallMap_4241_iterator, bool>(
                 SmallMap_4241_iterator::base_new_T_c4bef(ret_.first),
@@ -3599,7 +3669,7 @@ impl SmallMap_4241 {
 }
 
 impl SmallMap_b8ea {
-    // Invalidates iterators.
+    /// Invalidates iterators.
     #[inline]
     pub unsafe fn try_emplace_i32(
         this: *mut Self,
@@ -3636,17 +3706,14 @@ impl SmallMap_b8ea {
             }
         }
         if (*this).size_ == 16 {
-            Self::base_ConvertToRealMap_90ebe(this);
+            Self::base_ConvertToRealMap_90ebe(this); // Invalidates all iterators!
             let ret_ = map_2ef9::try_emplace_i32_TopLevelLiveRange_ptr_ref((*this).map_() as *mut map_2ef9, key, args);
             return __Cr_make_pair_T_T_525_9be21::<SmallMap_b8ea_iterator, bool>(
                 SmallMap_b8ea_iterator::base_new_T_c4bef(ret_.first),
                 ret_.second,
             );
         }
-        let p_1 = (&raw mut (*this).array_
-            as *mut pair<*mut TopLevelLiveRange, LinearScanAllocator_ComputeStateFromManyPredecessors_Vote>)
-            .add((*this).size_);
-        pair::<*mut TopLevelLiveRange, LinearScanAllocator_ComputeStateFromManyPredecessors_Vote>::ctor_TopLevelLiveRange_ptr_ref_i32_0(p_1, *key, *args);
+        pair::<*mut TopLevelLiveRange, LinearScanAllocator_ComputeStateFromManyPredecessors_Vote>::ctor_TopLevelLiveRange_ptr_ref_i32_0((&raw mut (*this).array_ as *mut pair<*mut TopLevelLiveRange, LinearScanAllocator_ComputeStateFromManyPredecessors_Vote>).add((*this).size_), *key, *args);
         let v_2 = (*this).size_;
         (*this).size_ = v_2.wrapping_add(1);
         __Cr_make_pair_T_T_525_9be21::<SmallMap_b8ea_iterator, bool>(
@@ -3787,9 +3854,9 @@ impl<NormalMap: Copy, MapInit: Copy> base_SmallMap_d1e8f<NormalMap, 4, __Cr_equa
     }
 }
 
-// Storage for the elements in the temporary array. This is intentionally
-// declared as a union to avoid having to default-construct |kArraySize|
-// elements, only to move construct over them in the initial loop.
+/// Storage for the elements in the temporary array. This is intentionally
+/// declared as a union to avoid having to default-construct |kArraySize|
+/// elements, only to move construct over them in the initial loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallMap_ConvertToRealMap_Storage<NormalMap, const kArraySize: usize, EqualKey, MapInit, T, U> {

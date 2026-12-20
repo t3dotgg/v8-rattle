@@ -359,7 +359,7 @@ impl rt::Destroy for unique_ptr_RandomNumberGenerator {
 impl unique_ptr_CachedData {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_CachedData_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_CachedData_ptr(this, Self::release(__u));
+        Self::reset_CachedData_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -367,7 +367,7 @@ impl unique_ptr_CachedData {
 impl unique_ptr_SerializationData {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SerializationData_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SerializationData_ptr(this, Self::release(__u));
+        Self::reset_SerializationData_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -390,7 +390,7 @@ impl unique_ptr_SerializationData {
 impl unique_ptr_MemoryMappedFile {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MemoryMappedFile_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MemoryMappedFile_ptr(this, Self::release(__u));
+        Self::reset_MemoryMappedFile_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -398,7 +398,7 @@ impl unique_ptr_MemoryMappedFile {
 impl __Cr_unique_ptr_TracingController_8df68 {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_TracingController_ref_5c4d8(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_TracingController_ptr_ddc13(this, Self::release(__u));
+        Self::__Cr_reset_TracingController_ptr_ddc13(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }
@@ -406,7 +406,7 @@ impl __Cr_unique_ptr_TracingController_8df68 {
 impl unique_ptr_V8InspectorSession {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_V8InspectorSession_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_V8InspectorSession_ptr(this, Self::release(__u));
+        Self::reset_V8InspectorSession_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }

@@ -9,7 +9,7 @@ use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::execution::frames::{StackFrame, StackFrame_Type};
 
-// Helper types to make boolean flag easier to read at call-site.
+/// Helper types to make boolean flag easier to read at call-site.
 pub type InvokeType = i32;
 pub mod invoke_type {
     pub const kCall: i32 = 0;
@@ -18,7 +18,10 @@ pub mod invoke_type {
 
 pub type JumpMode = i32;
 pub mod jump_mode {
+    /// Does a direct jump to the given address
     pub const kJump: i32 = 0;
+    /// Pushes the given address as the current return address and
+    /// does a return
     pub const kPushAndReturn: i32 = 1;
 }
 
@@ -36,8 +39,14 @@ pub mod read_only_check {
 
 pub type ComparisonMode = i32;
 pub mod comparison_mode {
+    /// The default compare mode will use a 32-bit comparison when pointer
+    /// compression is enabled and the root is a tagged value.
     pub const kDefault: i32 = 0;
+    /// This mode can be used when the value to compare may not be located inside
+    /// the main pointer compression cage.
     pub const kFullPointer: i32 = 1;
+    /// The caller only tests the result for equality, so the comparison may
+    /// leave every flag other than Z undefined.
     pub const kEqualityOnly: i32 = 2;
 }
 
@@ -111,8 +120,8 @@ impl AllowExternalCallThatCantCauseGC {
     }
 }
 
-// Prevent the use of the RootArray during the lifetime of this
-// scope object.
+/// Prevent the use of the RootArray during the lifetime of this
+/// scope object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoRootArrayScope {

@@ -59,16 +59,16 @@ impl State {
         vector_isize::__Cr_dtor_6810b(&raw mut (*this).range_);
     }
 
-    // Only valid while the benchmark loop is running.
-    //
-    // Forced inline so the assertion is compiled with the caller's NDEBUG.
-    // State is exported, and MSVC otherwise calls the copy of this function
-    // inside benchmark.dll, which was built with the library's NDEBUG.
+    /// Only valid while the benchmark loop is running.
+    ///
+    /// Forced inline so the assertion is compiled with the caller's NDEBUG.
+    /// State is exported, and MSVC otherwise calls the copy of this function
+    /// inside benchmark.dll, which was built with the library's NDEBUG.
     #[inline(always)]
     pub unsafe fn PauseTiming(this: *mut Self) { Self::PauseTimingImpl(this); }
 
-    // Only valid while the benchmark loop is running. Forced inline for the
-    // same reason as PauseTiming().
+    /// Only valid while the benchmark loop is running. Forced inline for the
+    /// same reason as PauseTiming().
     #[inline(always)]
     pub unsafe fn ResumeTiming(this: *mut Self) { Self::ResumeTimingImpl(this); }
 

@@ -1349,6 +1349,7 @@ pub unsafe fn CheckFloat16LaneResult_f32(x: f32, y: f32, z: f32, expected: u16, 
         if IsCanonical_u16(actual) {
             return;
         }
+        // This is expected to assert; it's useful for debugging.
         let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
         rt::check!(_cmp, V8_Fatal, c"expected == actual");
     } else {
@@ -1513,6 +1514,7 @@ pub unsafe fn RunF16x8BinOpTest(
             for i in 0..8i32 {
                 let actual_lane =
                     *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+                // exact
                 CheckFloat16LaneResult(x, y, expected, actual_lane, true);
             }
         }
@@ -1578,7 +1580,7 @@ pub unsafe fn RunF16x8CompareOpTest(
             if !PlatformCanRepresent::<f32>(y) {
                 continue;
             }
-            let diff = x - y;
+            let diff = x - y; // Model comparison as subtraction.
             if !PlatformCanRepresent::<f32>(diff) {
                 continue;
             }
@@ -1599,10 +1601,13 @@ pub unsafe fn RunF16x8CompareOpTest(
     }
 }
 
+/// Returns true for very small and very large numbers. We skip these test
+/// values for the approximation instructions, which don't work at the extremes.
 pub unsafe fn IsExtreme(x: f32) -> bool {
     let abs_x = fabs(x);
     let kSmallFloatThreshold: f32 = 1.0e-32;
     let kLargeFloatThreshold: f32 = 1.0e32;
+    // 0 or -0 are fine.
     abs_x != 0.0 && (abs_x < kSmallFloatThreshold || abs_x > kLargeFloatThreshold)
 }
 
@@ -1627,6 +1632,7 @@ pub unsafe fn CheckFloatResult(x: f32, y: f32, expected: f32, actual: f32, exact
         if IsCanonical(actual) {
             return;
         }
+        // This is expected to assert; it's useful for debugging.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const expected),
             base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const actual),
@@ -1636,6 +1642,7 @@ pub unsafe fn CheckFloatResult(x: f32, y: f32, expected: f32, actual: f32, exact
         if exact {
             let _cmp = CmpEQImpl_f32_f32(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
+            // The sign of 0's must match.
             let _cmp = CmpEQImpl_bool_bool(signbit_void(expected), signbit_void(actual));
             rt::check!(_cmp, V8_Fatal, c"std::signbit(expected) == std::signbit(actual)");
             return;
@@ -1722,7 +1729,7 @@ pub unsafe fn RunF32x4UnOpTest(
         }
     }
     let mut f: usize = 0;
-    while f < size_of::<[i8; 11]>() {
+    while f < rt::len(nan_test_array.p()) {
         'next: {
             let x = base_bit_cast_T_144_2b5b3::<u32, f32>((nan_test_array.p() as *const u32).add(f));
             if !PlatformCanRepresent::<f32>(x) {
@@ -1754,9 +1761,9 @@ pub unsafe fn RunF32x4UnOpTest(
     }
 }
 
-// Relaxed-simd operations are deterministic only for some range of values.
-// Exclude those from being tested. Currently this is only used for f32x4, f64x2
-// relaxed min and max.
+/// Relaxed-simd operations are deterministic only for some range of values.
+/// Exclude those from being tested. Currently this is only used for f32x4, f64x2
+/// relaxed min and max.
 pub unsafe fn ShouldSkipTestingConstants_f64(opcode: WasmOpcode, lhs: f64, rhs: f64) -> bool {
     let has_nan = isnan_f64(lhs) || isnan_f64(rhs);
     let zeroes_of_opposite_signs = lhs == 0.0 && rhs == 0.0 && signbit_void_f64(lhs) != signbit_void_f64(rhs);
@@ -1843,19 +1850,20 @@ pub unsafe fn RunF32x4BinOpTest(
             for i in 0..4i32 {
                 let actual_lane =
                     *__Cr_array_b7f31::<f32, 4>::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                // exact
                 CheckFloatResult(x, y, expected, actual_lane, true);
             }
         }
     }
     let mut f: usize = 0;
-    while f < size_of::<[i8; 11]>() {
+    while f < rt::len(nan_test_array.p()) {
         'next: {
             let x = base_bit_cast_T_144_2b5b3::<u32, f32>((nan_test_array.p() as *const u32).add(f));
             if !PlatformCanRepresent::<f32>(x) {
                 break 'next;
             }
             let mut j: usize = 0;
-            while j < size_of::<[i8; 11]>() {
+            while j < rt::len(nan_test_array.p()) {
                 'next2: {
                     let y = base_bit_cast_T_144_2b5b3::<u32, f32>((nan_test_array.p() as *const u32).add(j));
                     if !PlatformCanRepresent::<f32>(y) {
@@ -1878,6 +1886,7 @@ pub unsafe fn RunF32x4BinOpTest(
                             &mut Simd128::to_f32x4(&raw const actual),
                             i as usize,
                         );
+                        // exact
                         CheckFloatResult(x, y, expected, actual_lane, true);
                     }
                 }
@@ -1947,7 +1956,7 @@ pub unsafe fn RunF32x4CompareOpTest(
             if !PlatformCanRepresent::<f32>(y) {
                 continue;
             }
-            let diff = x - y;
+            let diff = x - y; // Model comparison as subtraction.
             if !PlatformCanRepresent::<f32>(diff) {
                 continue;
             }
@@ -1972,6 +1981,7 @@ pub unsafe fn IsExtreme_f64(x: f64) -> bool {
     let abs_x: f64 = rt::math::fabs(x);
     let kSmallFloatThreshold: f64 = 1.0e-298;
     let kLargeFloatThreshold: f64 = 1.0e298;
+    // 0 or -0 are fine.
     abs_x != 0.0f32 as f64 && (abs_x < kSmallFloatThreshold || abs_x > kLargeFloatThreshold)
 }
 
@@ -1996,6 +2006,7 @@ pub unsafe fn CheckDoubleResult(x: f64, y: f64, expected: f64, actual: f64, exac
         if IsCanonical_f64(actual) {
             return;
         }
+        // This is expected to assert; it's useful for debugging.
         let _cmp = CmpEQImpl_usize_usize(
             base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const expected),
             base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const actual),
@@ -2005,6 +2016,7 @@ pub unsafe fn CheckDoubleResult(x: f64, y: f64, expected: f64, actual: f64, exac
         if exact {
             let _cmp = CmpEQImpl_f64_f64(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
+            // The sign of 0's must match.
             let _cmp = CmpEQImpl_bool_bool(signbit_void_f64(expected), signbit_void_f64(actual));
             rt::check!(_cmp, V8_Fatal, c"std::signbit(expected) == std::signbit(actual)");
             return;
@@ -2091,7 +2103,7 @@ pub unsafe fn RunF64x2UnOpTest(
         }
     }
     let mut d: usize = 0;
-    while d < size_of::<[i8; 12]>() {
+    while d < rt::len(double_nan_test_array.p()) {
         'next: {
             let x = base_bit_cast_T_144_2b5b3::<usize, f64>((double_nan_test_array.p() as *const usize).add(d));
             if !PlatformCanRepresent::<f64>(x) {
@@ -2197,19 +2209,20 @@ pub unsafe fn RunF64x2BinOpTest(
             for i in 0..2i32 {
                 let actual_lane =
                     *__Cr_array_b7f31::<f64, 2>::op_index(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+                // exact
                 CheckDoubleResult(x, y, expected, actual_lane, true);
             }
         }
     }
     let mut d: usize = 0;
-    while d < size_of::<[i8; 12]>() {
+    while d < rt::len(double_nan_test_array.p()) {
         'next: {
             let x = base_bit_cast_T_144_2b5b3::<usize, f64>((double_nan_test_array.p() as *const usize).add(d));
             if !PlatformCanRepresent::<f64>(x) {
                 break 'next;
             }
             let mut j: usize = 0;
-            while j < size_of::<[i8; 12]>() {
+            while j < rt::len(double_nan_test_array.p()) {
                 'next2: {
                     let y = base_bit_cast_T_144_2b5b3::<usize, f64>((double_nan_test_array.p() as *const usize).add(j));
                     let expected: f64 = rt::known(expected_op)(x, y);
@@ -2229,6 +2242,7 @@ pub unsafe fn RunF64x2BinOpTest(
                             &mut Simd128::to_f64x2(&raw const actual),
                             i as usize,
                         );
+                        // exact
                         CheckDoubleResult(x, y, expected, actual_lane, true);
                     }
                 }
@@ -2310,7 +2324,7 @@ pub unsafe fn RunF64x2CompareOpTest(
             if !PlatformCanRepresent::<f64>(y) {
                 continue;
             }
-            let diff = x - y;
+            let diff = x - y; // Model comparison as subtraction.
             if !PlatformCanRepresent::<f64>(diff) {
                 continue;
             }
@@ -2342,7 +2356,7 @@ pub unsafe fn RunI8x32BinOpRevecTest_i8_fn(opcode: WasmOpcode, expected_op: Opti
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize0 = rt::guard(scope_wasm_revectorize0);
+    let _scope_wasm_revectorize0 = rt::guard(scope_wasm_revectorize0);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -2500,7 +2514,7 @@ pub unsafe fn RunI8x32BinOpRevecTest_u8_fn(opcode: WasmOpcode, expected_op: Opti
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize0 = rt::guard(scope_wasm_revectorize0);
+    let _scope_wasm_revectorize0 = rt::guard(scope_wasm_revectorize0);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -2658,7 +2672,7 @@ pub unsafe fn RunI16x16UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize1 = rt::guard(scope_wasm_revectorize1);
+    let _scope_wasm_revectorize1 = rt::guard(scope_wasm_revectorize1);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -2768,7 +2782,7 @@ pub unsafe fn RunI16x16BinOpRevecTest_i16_fn(opcode: WasmOpcode, expected_op: Op
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
+    let _scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -2926,7 +2940,7 @@ pub unsafe fn RunI16x16BinOpRevecTest_u16_fn(opcode: WasmOpcode, expected_op: Op
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
+    let _scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -3084,7 +3098,7 @@ pub unsafe fn RunI16x16ShiftOpRevecTest(opcode: WasmOpcode, expected_op: Option<
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize3 = rt::guard(scope_wasm_revectorize3);
+    let _scope_wasm_revectorize3 = rt::guard(scope_wasm_revectorize3);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -3249,7 +3263,7 @@ pub unsafe fn RunI32x8UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
+    let _scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -3359,7 +3373,7 @@ pub unsafe fn RunI32x8BinOpRevecTest_i32_fn(opcode: WasmOpcode, expected_op: Opt
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
+    let _scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -3517,7 +3531,7 @@ pub unsafe fn RunI32x8BinOpRevecTest_u32_fn(opcode: WasmOpcode, expected_op: Opt
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
+    let _scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -3675,7 +3689,7 @@ pub unsafe fn RunI32x8ShiftOpRevecTest(opcode: WasmOpcode, expected_op: Option<u
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize6 = rt::guard(scope_wasm_revectorize6);
+    let _scope_wasm_revectorize6 = rt::guard(scope_wasm_revectorize6);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -3840,7 +3854,7 @@ pub unsafe fn RunI64x4BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize7 = rt::guard(scope_wasm_revectorize7);
+    let _scope_wasm_revectorize7 = rt::guard(scope_wasm_revectorize7);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -3998,7 +4012,7 @@ pub unsafe fn RunI64x4ShiftOpRevecTest(opcode: WasmOpcode, expected_op: Option<u
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize8 = rt::guard(scope_wasm_revectorize8);
+    let _scope_wasm_revectorize8 = rt::guard(scope_wasm_revectorize8);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -4163,7 +4177,7 @@ pub unsafe fn RunF32x8UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize9 = rt::guard(scope_wasm_revectorize9);
+    let _scope_wasm_revectorize9 = rt::guard(scope_wasm_revectorize9);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -4269,7 +4283,7 @@ pub unsafe fn RunF32x8UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
         CheckFloatResult(x, x, expected, *memory.add(14), true);
     }
     let mut f: usize = 0;
-    while f < size_of::<[i8; 11]>() {
+    while f < rt::len(nan_test_array.p()) {
         'next: {
             let x = base_bit_cast_T_144_2b5b3::<u32, f32>((nan_test_array.p() as *const u32).add(f));
             if !PlatformCanRepresent::<f32>(x) {
@@ -4304,7 +4318,7 @@ pub unsafe fn RunF32x8BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize10 = rt::guard(scope_wasm_revectorize10);
+    let _scope_wasm_revectorize10 = rt::guard(scope_wasm_revectorize10);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -4458,20 +4472,22 @@ pub unsafe fn RunF32x8BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
                 64,
             );
             for i in 0..4i32 {
+                // exact
                 CheckFloatResult(x, y, expected, *memory.offset(i.wrapping_add(16) as isize), true);
+                // exact
                 CheckFloatResult(x, y, expected, *memory.offset(i.wrapping_add(20) as isize), true);
             }
         }
     }
     let mut f: usize = 0;
-    while f < size_of::<[i8; 11]>() {
+    while f < rt::len(nan_test_array.p()) {
         'next: {
             let x = base_bit_cast_T_144_2b5b3::<u32, f32>((nan_test_array.p() as *const u32).add(f));
             if !PlatformCanRepresent::<f32>(x) {
                 break 'next;
             }
             let mut j: usize = 0;
-            while j < size_of::<[i8; 11]>() {
+            while j < rt::len(nan_test_array.p()) {
                 'next2: {
                     let y = base_bit_cast_T_144_2b5b3::<u32, f32>((nan_test_array.p() as *const u32).add(j));
                     if !PlatformCanRepresent::<f32>(y) {
@@ -4513,7 +4529,9 @@ pub unsafe fn RunF32x8BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
                         64,
                     );
                     for i in 0..4i32 {
+                        // exact
                         CheckFloatResult(x, y, expected, *memory.offset(i.wrapping_add(16) as isize), true);
+                        // exact
                         CheckFloatResult(x, y, expected, *memory.offset(i.wrapping_add(20) as isize), true);
                     }
                 }
@@ -4531,7 +4549,7 @@ pub unsafe fn RunF32x8CompareOpRevecTest(opcode: WasmOpcode, expected_op: Option
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize11 = rt::guard(scope_wasm_revectorize11);
+    let _scope_wasm_revectorize11 = rt::guard(scope_wasm_revectorize11);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -4649,7 +4667,7 @@ pub unsafe fn RunF32x8CompareOpRevecTest(opcode: WasmOpcode, expected_op: Option
             if !PlatformCanRepresent::<f32>(y) {
                 continue;
             }
-            let diff = x - y;
+            let diff = x - y; // Model comparison as subtraction.
             if !PlatformCanRepresent::<f32>(diff) {
                 continue;
             }
@@ -4688,7 +4706,7 @@ pub unsafe fn RunF64x4UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize12 = rt::guard(scope_wasm_revectorize12);
+    let _scope_wasm_revectorize12 = rt::guard(scope_wasm_revectorize12);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -4794,7 +4812,7 @@ pub unsafe fn RunF64x4UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
         CheckDoubleResult(x, x, expected, *memory.add(7), true);
     }
     let mut d: usize = 0;
-    while d < size_of::<[i8; 12]>() {
+    while d < rt::len(double_nan_test_array.p()) {
         'next: {
             let x = base_bit_cast_T_144_2b5b3::<usize, f64>((double_nan_test_array.p() as *const usize).add(d));
             if !PlatformCanRepresent::<f64>(x) {
@@ -4829,7 +4847,7 @@ pub unsafe fn RunF64x4BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize13 = rt::guard(scope_wasm_revectorize13);
+    let _scope_wasm_revectorize13 = rt::guard(scope_wasm_revectorize13);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -4983,20 +5001,22 @@ pub unsafe fn RunF64x4BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
                 64,
             );
             for i in 0..2i32 {
+                // exact
                 CheckDoubleResult(x, y, expected, *memory.offset(i.wrapping_add(8) as isize), true);
+                // exact
                 CheckDoubleResult(x, y, expected, *memory.offset(i.wrapping_add(10) as isize), true);
             }
         }
     }
     let mut f: usize = 0;
-    while f < size_of::<[i8; 12]>() {
+    while f < rt::len(double_nan_test_array.p()) {
         'next: {
             let x = base_bit_cast_T_144_2b5b3::<usize, f64>((double_nan_test_array.p() as *const usize).add(f));
             if !PlatformCanRepresent::<f64>(x) {
                 break 'next;
             }
             let mut j: usize = 0;
-            while j < size_of::<[i8; 12]>() {
+            while j < rt::len(double_nan_test_array.p()) {
                 'next2: {
                     let y = base_bit_cast_T_144_2b5b3::<usize, f64>((double_nan_test_array.p() as *const usize).add(j));
                     if !PlatformCanRepresent::<f64>(y) {
@@ -5038,7 +5058,9 @@ pub unsafe fn RunF64x4BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
                         64,
                     );
                     for i in 0..2i32 {
+                        // exact
                         CheckDoubleResult(x, y, expected, *memory.offset(i.wrapping_add(8) as isize), true);
+                        // exact
                         CheckDoubleResult(x, y, expected, *memory.offset(i.wrapping_add(10) as isize), true);
                     }
                 }
@@ -5056,7 +5078,7 @@ pub unsafe fn RunF64x4CompareOpRevecTest(opcode: WasmOpcode, expected_op: Option
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize14 = rt::guard(scope_wasm_revectorize14);
+    let _scope_wasm_revectorize14 = rt::guard(scope_wasm_revectorize14);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -5174,7 +5196,7 @@ pub unsafe fn RunF64x4CompareOpRevecTest(opcode: WasmOpcode, expected_op: Option
             if !PlatformCanRepresent::<f64>(y) {
                 continue;
             }
-            let diff = x - y;
+            let diff = x - y; // Model comparison as subtraction.
             if !PlatformCanRepresent::<f64>(diff) {
                 continue;
             }
@@ -5213,7 +5235,7 @@ pub unsafe fn RunI8x32UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize15 = rt::guard(scope_wasm_revectorize15);
+    let _scope_wasm_revectorize15 = rt::guard(scope_wasm_revectorize15);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -5323,7 +5345,7 @@ pub unsafe fn RunI32x8ConvertF32x8RevecTest_i32(opcode: WasmOpcode, expected_op:
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize16 = rt::guard(scope_wasm_revectorize16);
+    let _scope_wasm_revectorize16 = rt::guard(scope_wasm_revectorize16);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -5425,7 +5447,7 @@ pub unsafe fn RunI32x8ConvertF32x8RevecTest_u32(opcode: WasmOpcode, expected_op:
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize16 = rt::guard(scope_wasm_revectorize16);
+    let _scope_wasm_revectorize16 = rt::guard(scope_wasm_revectorize16);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -5527,7 +5549,7 @@ pub unsafe fn RunF32x8ConvertI32x8RevecTest<const N: bool>(opcode: WasmOpcode) {
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize17 = rt::guard(scope_wasm_revectorize17);
+    let _scope_wasm_revectorize17 = rt::guard(scope_wasm_revectorize17);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -5630,7 +5652,7 @@ pub unsafe fn RunIntExtensionRevecTest_i32_isize(
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
+    let _scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -5754,7 +5776,7 @@ pub unsafe fn RunIntExtensionRevecTest_i16_i32(opcode_low: WasmOpcode, opcode_hi
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
+    let _scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -5878,7 +5900,7 @@ pub unsafe fn RunIntExtensionRevecTest_i8_i16(opcode_low: WasmOpcode, opcode_hig
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
+    let _scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -6002,7 +6024,7 @@ pub unsafe fn RunIntExtensionRevecTest_u8_u16(opcode_low: WasmOpcode, opcode_hig
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
+    let _scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -6130,7 +6152,7 @@ pub unsafe fn RunIntExtensionRevecTest_u32_usize(
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
+    let _scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -6254,7 +6276,7 @@ pub unsafe fn RunIntExtensionRevecTest_u16_u32(opcode_low: WasmOpcode, opcode_hi
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
+    let _scope_wasm_revectorize18 = rt::guard(scope_wasm_revectorize18);
     if !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -6378,7 +6400,7 @@ pub unsafe fn RunIntToIntNarrowingRevecTest_i32_i16(opcode: WasmOpcode) {
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
+    let _scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -6550,7 +6572,7 @@ pub unsafe fn RunIntToIntNarrowingRevecTest_i32_u16(opcode: WasmOpcode) {
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
+    let _scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -6722,7 +6744,7 @@ pub unsafe fn RunIntToIntNarrowingRevecTest_i16_i8(opcode: WasmOpcode) {
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
+    let _scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -6894,7 +6916,7 @@ pub unsafe fn RunIntToIntNarrowingRevecTest_i16_u8(opcode: WasmOpcode) {
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
+    let _scope_wasm_revectorize19 = rt::guard(scope_wasm_revectorize19);
     if !CpuFeatures::IsSupported(AVX) || !CpuFeatures::IsSupported(AVX2) {
         return;
     }
@@ -7601,7 +7623,7 @@ impl TSSimd256VerifyScope {
     }
 }
 
-// Generic expected value functions.
+/// Generic expected value functions.
 pub unsafe fn Negate_f64_void(a: f64) -> f64 { -a }
 
 pub unsafe fn Negate_f32_void(a: f32) -> f32 { -a }
@@ -7626,17 +7648,17 @@ pub unsafe fn Maximum_i16(a: i16, b: i16) -> i16 { a.max(b) }
 
 pub unsafe fn Maximum_i8(a: i8, b: i8) -> i8 { a.max(b) }
 
-// Test some values not included in the float inputs from value_helper. These
-// tests are useful for opcodes that are synthesized during code gen, like Min
-// and Max on ia32 and x64.
+/// Test some values not included in the float inputs from value_helper. These
+/// tests are useful for opcodes that are synthesized during code gen, like Min
+/// and Max on ia32 and x64.
 pub static nan_test_array: rt::Const<[u32; 11]> = rt::Const::new([
     0x7FC00000, 0xFFC00000, 0x7FFFFFFF, 0xFFFFFFFF, 0x7F876543, 0xFF876543, 0x7FA00000, 0x7F800000, 0xFF800000,
     0x3F800000, 0xBF800000,
 ]);
 
-// Test some values not included in the double inputs from value_helper. These
-// tests are useful for opcodes that are synthesized during code gen, like Min
-// and Max on ia32 and x64.
+/// Test some values not included in the double inputs from value_helper. These
+/// tests are useful for opcodes that are synthesized during code gen, like Min
+/// and Max on ia32 and x64.
 pub static double_nan_test_array: rt::Const<[usize; 12]> = rt::Const::new([
     0x7FF8000000000001,
     0xFFF8000000000001,
@@ -7652,5 +7674,5 @@ pub static double_nan_test_array: rt::Const<[usize; 12]> = rt::Const::new([
     0xBFF0000000000000,
 ]);
 
-// Returns true if the platform can represent the result.
+/// Returns true if the platform can represent the result.
 pub unsafe fn PlatformCanRepresent<T: Copy>(x: T) -> bool { true }

@@ -10,6 +10,11 @@ use crate::lib::__vector::vector::vector_JsType;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_PreSerialized_vector_u8_0;
 
 impl Serializable {
+    // =============================================================================
+    // Serializable - An object to be emitted as a sequence of bytes.
+    // =============================================================================
+
+    /// Convenience: Invokes |AppendSerialized| on an empty vector.
     pub unsafe fn Serialize(ret: *mut vector_JsType, this: *const Self) {
         *ret = vector_JsType::new();
         let _out = rt::guard(ret);
@@ -63,7 +68,7 @@ impl PreSerialized {
 
     #[inline]
     pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
-        vector_JsType::__Cr_insert_T_T_T_539_3e311(
+        vector_JsType::__Cr_insert_T_T_T_542_3e311(
             out,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
             vector_JsType::begin_const(&raw const (*this).bytes_),
@@ -73,7 +78,8 @@ impl PreSerialized {
 }
 
 impl Serializable {
-    // static
+    /// Wraps a vector of |bytes| into a Serializable for situations in which we
+    /// eagerly serialize a structure.
     pub unsafe fn From(bytes: *mut vector_JsType) -> unique_ptr_Serializable {
         unique_ptr_Serializable::__Cr_new_T_192_5224d::<PreSerialized>(
             &mut rt::scoped(make_unique_PreSerialized_vector_u8_0(bytes)).0,
@@ -81,9 +87,9 @@ impl Serializable {
     }
 }
 
-// =============================================================================
-// Serializable - An object to be emitted as a sequence of bytes.
-// =============================================================================
+/// =============================================================================
+/// Serializable - An object to be emitted as a sequence of bytes.
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Serializable_vtable {

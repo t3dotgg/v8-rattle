@@ -38,26 +38,30 @@ use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::utils::allocation::{AlignedAllocWithRetry, AlignedFree};
 
+// Include the non-inl header before the rest of the headers.
+
+// Has to be the last include (doesn't have include guards):
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringForwardingTable_Record {
-    // Always a pointer to the string that needs to be transitioned.
+    /// Always a pointer to the string that needs to be transitioned.
     pub original_string_: u32,
-    // The field either stores the forward string object, or a raw hash.
-    // For strings forwarded to an internalized string (to be converted to a
-    // ThinString during GC), this field always contrains the internalized string
-    // object.
-    // It is guaranteed that only computed hash values (LSB = 0) are stored,
-    // therefore a raw hash is distinguishable from a string object by the
-    // heap object tag.
-    // Raw hashes can be overwritten by forward string objects, whereas
-    // forward string objects will never be overwritten once set.
+    /// The field either stores the forward string object, or a raw hash.
+    /// For strings forwarded to an internalized string (to be converted to a
+    /// ThinString during GC), this field always contrains the internalized string
+    /// object.
+    /// It is guaranteed that only computed hash values (LSB = 0) are stored,
+    /// therefore a raw hash is distinguishable from a string object by the
+    /// heap object tag.
+    /// Raw hashes can be overwritten by forward string objects, whereas
+    /// forward string objects will never be overwritten once set.
     pub forward_string_or_hash_: u32,
-    // Although this is an external pointer, we are using Address instead of
-    // ExternalPointer_t to not have to deal with the ExternalPointerTable.
-    // This is OK, as the StringForwardingTable is outside of the V8 sandbox.
-    // The LSB is used to indicate whether the external resource is a one-byte
-    // (LSB = 1) or two-byte (LSB = 0) external string resource.
+    /// Although this is an external pointer, we are using Address instead of
+    /// ExternalPointer_t to not have to deal with the ExternalPointerTable.
+    /// This is OK, as the StringForwardingTable is outside of the V8 sandbox.
+    /// The LSB is used to indicate whether the external resource is a one-byte
+    /// (LSB = 1) or two-byte (LSB = 0) external string resource.
     pub external_resource_: usize,
 }
 
@@ -307,7 +311,8 @@ impl StringForwardingTable {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
 
-    // static
+    /// Returns the block for a given index and sets the index within this block
+    /// as out parameter.
     #[inline]
     pub unsafe fn BlockForIndex(index: i32, index_in_block: *mut u32) -> u32 {
         // The block is the leftmost set bit of the index, corrected by the size
@@ -320,7 +325,6 @@ impl StringForwardingTable {
         block_index
     }
 
-    // static
     #[inline]
     pub unsafe fn IndexInBlock(index: i32, block_index: u32) -> u32 {
         // Clear out the leftmost set bit (the block index) to get the index within
@@ -329,7 +333,6 @@ impl StringForwardingTable {
             & !1u32.wrapping_shl(block_index.wrapping_add(Self::kInitialBlockSizeHighestBit as u32))
     }
 
-    // static
     #[inline]
     pub unsafe fn CapacityForBlock(block_index: u32) -> u32 {
         1u32.wrapping_shl(block_index.wrapping_add(Self::kInitialBlockSizeHighestBit as u32))
@@ -376,6 +379,7 @@ impl StringForwardingTable_Block {
     }
 
     pub unsafe fn op_new(size: usize, capacity: i32) -> *mut rt::c_void {
+        // Make sure the size given is the size of the Block structure.
         // Make sure the Record class is trivial and has standard layout.
         // Make sure that the elements_ array is at the end of Block, with no padding,
         // so that subsequent elements can be accessed as offsets from elements_.
@@ -486,7 +490,6 @@ impl StringForwardingTable_BlockVector {
         );
     }
 
-    // static
     pub unsafe fn Grow(data: *mut Self, capacity: usize, mutex: *const Mutex) -> unique_ptr_BlockVector {
         let mut new_data = make_unique_BlockVector_0(capacity);
         let _new_data = rt::guard(&raw mut new_data);
@@ -534,7 +537,7 @@ impl StringForwardingTable {
     }
 
     pub unsafe fn InitializeBlockVector(this: *mut Self) {
-        let blocks = (*vector_unique_ptr_BlockVector::__Cr_emplace_back_T_1088_e9251(
+        let blocks = (*vector_unique_ptr_BlockVector::__Cr_emplace_back_T_1091_e9251(
             &raw mut (*this).block_vector_storage_,
             &mut rt::scoped(make_unique_BlockVector_0(Self::kInitialBlockVectorCapacity as usize)).0,
         ))
@@ -543,6 +546,10 @@ impl StringForwardingTable {
         __atomic_base_BlockVector_ptr_0::store(&raw mut (*this).blocks_.base, blocks, memory_order_relaxed);
     }
 
+    /// Ensure that |block| exists in the BlockVector already. If not, a new block
+    /// is created (with capacity double the capacity of the last block) and
+    /// inserted into the BlockVector. The BlockVector itself might grow (to double
+    /// the capacity).
     pub unsafe fn EnsureCapacity(this: *mut Self, block_index: u32) -> *mut StringForwardingTable_BlockVector {
         let mut blocks = __atomic_base_BlockVector_ptr_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).blocks_.base,
@@ -585,6 +592,7 @@ impl StringForwardingTable {
         blocks
     }
 
+    /// Returns the index of the added record.
     pub unsafe fn AddForwardString(
         this: *mut Self,
         string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -652,6 +660,9 @@ impl StringForwardingTable {
         index
     }
 
+    /// Returns true when the resource was set. When an external resource is
+    /// already set for the record, false is returned and the resource not stored.
+    /// The caller is responsible for disposing the resource.
     pub unsafe fn TryUpdateExternalResource<T: Copy, const N: bool>(
         this: *mut Self,
         index: i32,
@@ -700,7 +711,6 @@ impl StringForwardingTable {
         )
     }
 
-    // static
     pub unsafe fn GetForwardStringAddress(isolate: *mut Isolate, index: i32) -> usize {
         Self::GetForwardString(
             Isolate::string_forwarding_table(isolate),
@@ -731,7 +741,6 @@ impl StringForwardingTable {
         )
     }
 
-    // static
     pub unsafe fn GetRawHashStatic(isolate: *mut Isolate, index: i32) -> u32 {
         Self::GetRawHash(Isolate::string_forwarding_table(isolate), PtrComprCageBase::new_Isolate_ptr(isolate), index)
     }
@@ -759,6 +768,7 @@ impl StringForwardingTable {
         )
     }
 
+    /// Dispose all external resources stored in the table.
     pub unsafe fn TearDown(this: *mut Self) {
         let mut disposed_resources = unordered_set_usize::new();
         let _disposed_resources = rt::guard(&raw mut disposed_resources);
@@ -818,6 +828,7 @@ impl StringForwardingTable {
     }
 
     pub unsafe fn UpdateAfterYoungEvacuation(this: *mut Self) {
+        // This is only used for the Scavenger.
         if Self::empty(this) {
             return;
         }
@@ -878,38 +889,40 @@ impl StringForwardingTable {
     }
 }
 
-// Mapping from forwarding indices (stored in a string's hash field) to
-// internalized strings/external resources.
-// The table is used to handle string transitions (temporarily until the next
-// full GC, during which actual string transitions happen) that overwrite the
-// string buffer. In particular these are Internalization and Externalization.
-// The table is organised in "blocks". As writes only append new entries, the
-// organisation in blocks allows lock-free writes. We need a lock only for
-// growing the table (adding more blocks). When the vector holding the blocks
-// needs to grow, we keep a copy of the old vector alive to allow concurrent
-// reads while the vector is relocated.
+// Has to be the last include (doesn't have include guards):
+
+/// Mapping from forwarding indices (stored in a string's hash field) to
+/// internalized strings/external resources.
+/// The table is used to handle string transitions (temporarily until the next
+/// full GC, during which actual string transitions happen) that overwrite the
+/// string buffer. In particular these are Internalization and Externalization.
+/// The table is organised in "blocks". As writes only append new entries, the
+/// organisation in blocks allows lock-free writes. We need a lock only for
+/// growing the table (adding more blocks). When the vector holding the blocks
+/// needs to grow, we keep a copy of the old vector alive to allow concurrent
+/// reads while the vector is relocated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringForwardingTable {
     pub isolate_: *mut Isolate,
     pub blocks_: __Cr_atomic_d8969<*mut StringForwardingTable_BlockVector>,
-    // We need a vector of BlockVectors to keep old BlockVectors alive when we
-    // grow the table, due to concurrent reads that may still hold a pointer to
-    // them. |block_vector_sotrage_| is only accessed while we grow with the mutex
-    // held. All regular access go through |block_|, which holds a pointer to the
-    // current BlockVector.
+    /// We need a vector of BlockVectors to keep old BlockVectors alive when we
+    /// grow the table, due to concurrent reads that may still hold a pointer to
+    /// them. |block_vector_sotrage_| is only accessed while we grow with the mutex
+    /// held. All regular access go through |block_|, which holds a pointer to the
+    /// current BlockVector.
     pub block_vector_storage_: vector_unique_ptr_BlockVector,
     pub next_free_index_: atomic_i32,
     pub grow_mutex_: Mutex,
 }
 
 impl StringForwardingTable {
-    // Capacity for the first block.
+    /// Capacity for the first block.
     pub const kInitialBlockSize: i32 = 16;
 
     pub const kInitialBlockSizeHighestBit: i32 = 4;
 
-    // Initial capacity in the block vector.
+    /// Initial capacity in the block vector.
     pub const kInitialBlockVectorCapacity: i32 = 4;
 
     #[inline]

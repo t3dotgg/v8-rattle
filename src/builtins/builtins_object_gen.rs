@@ -659,8 +659,13 @@ impl ObjectEntriesValuesBuiltinsAssembler {
                 loop_,
                 branch_hint::kNone,
             );
+            // We dont use BuildFastLoop.
+            // Instead, we use hand-written loop
+            // because of we need to use 'continue' functionality.
             CodeStubAssembler::Bind(&raw mut (*this).base.base, loop_);
             {
+                // Currently, we will not invoke getters,
+                // so, map will not be changed.
                 let descriptor_entry = TypedCodeAssemblerVariable::<IntPtrT>::value(var_descriptor_number);
                 let next_key = CodeStubAssembler::LoadKeyByDescriptorEntry_TNode_IntPtrT(
                     &raw mut (*this).base.base,
@@ -850,7 +855,9 @@ impl ObjectEntriesValuesBuiltinsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-object.prototype.hasownproperty
     pub unsafe fn ObjectPrototypeHasOwnProperty(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-object.prototype.hasownproperty
         rt::local!(assembler, ObjectPrototypeHasOwnPropertyAssembler);
         ObjectPrototypeHasOwnPropertyAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1108,6 +1115,7 @@ impl ObjectPrototypeHasOwnPropertyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-object.prototype.hasownproperty
     }
 
     #[inline]
@@ -1116,6 +1124,7 @@ impl ObjectPrototypeHasOwnPropertyAssembler {
         index: Builtin_ObjectPrototypeHasOwnProperty_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-object.prototype.hasownproperty
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1125,6 +1134,7 @@ impl ObjectPrototypeHasOwnPropertyAssembler {
         index: Builtin_ObjectPrototypeHasOwnProperty_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-object.prototype.hasownproperty
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1133,7 +1143,9 @@ impl ObjectPrototypeHasOwnPropertyAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-object.assign
     pub unsafe fn ObjectAssign(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-object.assign
         rt::local!(assembler, ObjectAssignAssembler);
         ObjectAssignAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1305,6 +1317,7 @@ impl ObjectAssignAssembler {
                 slow_path,
                 goto_hint::kNone,
             );
+            // Double-check that the meta map is not contextless.
             // Chances are very slim that cloning is possible if we have different
             // instance sizes.
             // TODO(olivf): Re-Evaluate this once we have a faster target map lookup
@@ -1432,6 +1445,14 @@ impl ObjectAssignAssembler {
                 CodeAssemblerLabel::kDeferred,
             );
             let _runtime_map_lookup = rt::guard(runtime_map_lookup);
+            // Check if our particular source->target combination is fast clonable.
+            // E.g., this ensures that we only have fast properties and in general that
+            // the binary layout is compatible for `FastCloneJSObject`.
+            // If such a clone map exists then it can be found in the transition array
+            // with object_assign_clone_transition_symbol as a key. If this transition
+            // slot is cleared, then the map is not clonable. If the key is missing
+            // from the transitions we rely on the runtime function
+            // ObjectAssignTryFastcase that does the actual computation.
             rt::local!(clone_map, TypedCodeAssemblerVariable<Map>);
             TypedCodeAssemblerVariable::<Map>::ctor::<{ PhiMachineRepresentationOf_Map }>(
                 clone_map,
@@ -1644,6 +1665,7 @@ impl ObjectAssignAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, continue_fast_path);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, continue_fast_path);
+            // target_is_new
             CodeStubAssembler::internal_FastCloneJSObject_Lambda_TNode_HeapObject_TNode_Map_TNode_Map_Lambda_ref_55fa3(
                 &raw mut (*this).base.base,
                 TNode::<HeapObject>::new_T::<JSReceiver>(from),
@@ -1693,6 +1715,7 @@ impl ObjectAssignAssembler {
             );
         }
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, done);
+        // 5. Return to.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, done);
         CodeStubArguments::PopAndReturn(args, TNode::<JSAny>::new_T::<JSReceiver>(to));
     }
@@ -1700,6 +1723,7 @@ impl ObjectAssignAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-object.assign
     }
 
     #[inline]
@@ -1708,6 +1732,7 @@ impl ObjectAssignAssembler {
         index: Builtin_ObjectAssign_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-object.assign
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1716,6 +1741,7 @@ impl ObjectAssignAssembler {
         this: *mut Self,
         index: Builtin_ObjectAssign_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-object.assign
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -1784,7 +1810,9 @@ impl ObjectAssignAssembler_GenerateObjectAssignImpl_Lambda_616 {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-object.keys
     pub unsafe fn ObjectKeys(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-object.keys
         rt::local!(assembler, ObjectKeysAssembler);
         ObjectKeysAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1902,6 +1930,7 @@ impl ObjectKeysAssembler {
             if_slow,
             goto_hint::kNone,
         );
+        // Ensure that the {object} doesn't have any elements.
         let object_elements = CodeStubAssembler::LoadElements(
             &raw mut (*this).base.base,
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
@@ -1931,6 +1960,7 @@ impl ObjectKeysAssembler {
             if_slow,
             branch_hint::kNone,
         );
+        // Check whether there are enumerable properties.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_empty_elements);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -1946,6 +1976,9 @@ impl ObjectKeysAssembler {
             if_fast,
             branch_hint::kNone,
         );
+        // TODO(solanes): These if_xxx here and below seem to be quite similar for
+        // ObjectKeys and for ObjectGetOwnPropertyNames. In particular, if_fast seem
+        // to be the exact same.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_fast);
         // The {object} has a usable enum cache, use that.
         let object_descriptors = CodeStubAssembler::LoadMapDescriptors(&raw mut (*this).base.base, object_map);
@@ -2060,6 +2093,7 @@ impl ObjectKeysAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-object.keys
     }
 
     #[inline]
@@ -2068,6 +2102,7 @@ impl ObjectKeysAssembler {
         index: Builtin_ObjectKeys_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-object.keys
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2077,6 +2112,7 @@ impl ObjectKeysAssembler {
         index: Builtin_ObjectKeys_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-object.keys
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2085,7 +2121,9 @@ impl ObjectKeysAssembler {
 }
 
 impl Generate {
+    /// https://github.com/tc39/proposal-accessible-object-hasownproperty
     pub unsafe fn ObjectHasOwn(state: *mut CodeAssemblerState) {
+        // https://github.com/tc39/proposal-accessible-object-hasownproperty
         rt::local!(assembler, ObjectHasOwnAssembler);
         ObjectHasOwnAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2113,6 +2151,15 @@ impl rt::Destroy for ObjectHasOwnAssembler {
 
 impl ObjectHasOwnAssembler {
     pub unsafe fn GenerateObjectHasOwnImpl(this: *mut Self) {
+        // Object.prototype.hasOwnProperty()
+        // 1. Let obj be ? ToObject(O).
+        // 2. Let key be ? ToPropertyKey(P).
+        // 3. Return ? HasOwnProperty(obj, key).
+        //
+        // ObjectPrototypeHasOwnProperty has similar semantics with steps 1 and 2
+        // swapped. We check if ToObject can fail and delegate the rest of the
+        // execution to ObjectPrototypeHasOwnProperty.
+
         let target = Self::Parameter_Object(
             this,
             Builtin_ObjectHasOwn_InterfaceDescriptor::kJSTarget,
@@ -2189,6 +2236,7 @@ impl ObjectHasOwnAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // https://github.com/tc39/proposal-accessible-object-hasownproperty
     }
 
     #[inline]
@@ -2197,6 +2245,7 @@ impl ObjectHasOwnAssembler {
         index: Builtin_ObjectHasOwn_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://github.com/tc39/proposal-accessible-object-hasownproperty
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2206,6 +2255,7 @@ impl ObjectHasOwnAssembler {
         index: Builtin_ObjectHasOwn_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://github.com/tc39/proposal-accessible-object-hasownproperty
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2214,7 +2264,9 @@ impl ObjectHasOwnAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-object.getOwnPropertyNames
     pub unsafe fn ObjectGetOwnPropertyNames(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-object.getOwnPropertyNames
         rt::local!(assembler, ObjectGetOwnPropertyNamesAssembler);
         ObjectGetOwnPropertyNamesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2360,6 +2412,7 @@ impl ObjectGetOwnPropertyNamesAssembler {
             if_slow,
             branch_hint::kNone,
         );
+        // Check if the {object} has a usable enum cache.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_empty_elements);
         let object_bit_field3 = CodeStubAssembler::LoadMapBitField3(&raw mut (*this).base.base, object_map);
         let object_enum_length =
@@ -2411,6 +2464,9 @@ impl ObjectGetOwnPropertyNamesAssembler {
             if_fast,
             branch_hint::kNone,
         );
+        // TODO(solanes): These if_xxx here and below seem to be quite similar for
+        // ObjectKeys and for ObjectGetOwnPropertyNames. In particular, if_fast seem
+        // to be the exact same.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_fast);
         // The {object} has a usable enum cache and all own properties are
         // enumerable, use that.
@@ -2555,6 +2611,7 @@ impl ObjectGetOwnPropertyNamesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-object.getOwnPropertyNames
     }
 
     #[inline]
@@ -2563,6 +2620,7 @@ impl ObjectGetOwnPropertyNamesAssembler {
         index: Builtin_ObjectGetOwnPropertyNames_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-object.getOwnPropertyNames
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2572,6 +2630,7 @@ impl ObjectGetOwnPropertyNamesAssembler {
         index: Builtin_ObjectGetOwnPropertyNames_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-object.getOwnPropertyNames
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2696,7 +2755,9 @@ impl ObjectEntriesAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-object.prototype.isprototypeof
     pub unsafe fn ObjectPrototypeIsPrototypeOf(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-object.prototype.isprototypeof
         rt::local!(assembler, ObjectPrototypeIsPrototypeOfAssembler);
         ObjectPrototypeIsPrototypeOfAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2840,6 +2901,7 @@ impl ObjectPrototypeIsPrototypeOfAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-object.prototype.isprototypeof
     }
 
     #[inline]
@@ -2848,6 +2910,7 @@ impl ObjectPrototypeIsPrototypeOfAssembler {
         index: Builtin_ObjectPrototypeIsPrototypeOf_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-object.prototype.isprototypeof
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2857,6 +2920,7 @@ impl ObjectPrototypeIsPrototypeOfAssembler {
         index: Builtin_ObjectPrototypeIsPrototypeOf_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-object.prototype.isprototypeof
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3122,7 +3186,7 @@ impl ObjectToStringAssembler {
                 label: if_value,
             },
         ];
-        let kNumCases: usize = size_of::<[i8; 10]>();
+        let kNumCases: usize = rt::len(&raw const kJumpTable);
         rt::local!(case_labels, [*mut CodeAssemblerLabel; 10]);
         rt::local!(case_values, [i32; 10]);
         for i in 0..kNumCases {
@@ -3139,7 +3203,7 @@ impl ObjectToStringAssembler {
             if_object,
             case_values as *const i32,
             case_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 10]>(),
+            rt::len(case_values),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_arguments);
         TypedCodeAssemblerVariable::<String_>::op_assign(
@@ -3749,6 +3813,7 @@ impl ObjectToStringAssembler {
                     branch_hint::kNone,
                 )
             };
+            // Lookup the @@toStringTag property on the {receiver_heap_object}.
             rt::local!(var_tag, TypedCodeAssemblerVariable<Object>);
             TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
                 var_tag,
@@ -3933,7 +3998,9 @@ impl ObjectToStringAssembler_GenerateObjectToStringImpl_Lambda_call_Lambda_1196 
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-object.create
     pub unsafe fn ObjectCreate(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-object.create
         rt::local!(assembler, ObjectCreateAssembler);
         ObjectCreateAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -4112,6 +4179,7 @@ impl ObjectCreateAssembler {
             no_properties,
             branch_hint::kNone,
         );
+        // Create a new object with the given prototype.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, no_properties);
         {
             rt::local!(map, TypedCodeAssemblerVariable<Map>);
@@ -4336,6 +4404,7 @@ impl ObjectCreateAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-object.create
     }
 
     #[inline]
@@ -4344,6 +4413,7 @@ impl ObjectCreateAssembler {
         index: Builtin_ObjectCreate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<NativeContext> {
+        // https://tc39.es/ecma262/#sec-object.create
         CodeAssembler::Parameter_NativeContext(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -4352,6 +4422,7 @@ impl ObjectCreateAssembler {
         this: *mut Self,
         index: Builtin_ObjectCreate_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-object.create
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -4360,7 +4431,9 @@ impl ObjectCreateAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-object.is
     pub unsafe fn ObjectIs(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-object.is
         rt::local!(assembler, ObjectIsAssembler);
         ObjectIsAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -4435,6 +4508,7 @@ impl ObjectIsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-object.is
     }
 
     #[inline]
@@ -4443,6 +4517,7 @@ impl ObjectIsAssembler {
         index: Builtin_ObjectIs_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-object.is
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -4970,7 +5045,9 @@ impl InstanceOf_BaselineAssembler {
 }
 
 impl Generate {
+    /// ES6 section 7.3.19 OrdinaryHasInstance ( C, O )
     pub unsafe fn OrdinaryHasInstance(state: *mut CodeAssemblerState) {
+        // ES6 section 7.3.19 OrdinaryHasInstance ( C, O )
         rt::local!(assembler, OrdinaryHasInstanceAssembler);
         OrdinaryHasInstanceAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5027,6 +5104,7 @@ impl OrdinaryHasInstanceAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // ES6 section 7.3.19 OrdinaryHasInstance ( C, O )
     }
 
     #[inline]
@@ -5035,6 +5113,7 @@ impl OrdinaryHasInstanceAssembler {
         index: CompareDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // ES6 section 7.3.19 OrdinaryHasInstance ( C, O )
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -5044,6 +5123,7 @@ impl OrdinaryHasInstanceAssembler {
         index: CompareDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // ES6 section 7.3.19 OrdinaryHasInstance ( C, O )
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -5573,7 +5653,9 @@ impl OrdinaryGetOwnPropertyDescriptorAssembler {
 }
 
 impl Generate {
+    /// ES6 section 19.1.2.7 Object.getOwnPropertyDescriptor ( O, P )
     pub unsafe fn ObjectGetOwnPropertyDescriptor(state: *mut CodeAssemblerState) {
+        // ES6 section 19.1.2.7 Object.getOwnPropertyDescriptor ( O, P )
         rt::local!(assembler, ObjectGetOwnPropertyDescriptorAssembler);
         ObjectGetOwnPropertyDescriptorAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5645,6 +5727,7 @@ impl ObjectGetOwnPropertyDescriptorAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ObjectBuiltinsAssembler::ctor(this as *mut ObjectBuiltinsAssembler, state);
+        // ES6 section 19.1.2.7 Object.getOwnPropertyDescriptor ( O, P )
     }
 
     #[inline]
@@ -5653,6 +5736,7 @@ impl ObjectGetOwnPropertyDescriptorAssembler {
         index: Builtin_ObjectGetOwnPropertyDescriptor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // ES6 section 19.1.2.7 Object.getOwnPropertyDescriptor ( O, P )
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -5661,6 +5745,7 @@ impl ObjectGetOwnPropertyDescriptorAssembler {
         this: *mut Self,
         index: Builtin_ObjectGetOwnPropertyDescriptor_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // ES6 section 19.1.2.7 Object.getOwnPropertyDescriptor ( O, P )
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -5669,8 +5754,10 @@ impl ObjectGetOwnPropertyDescriptorAssembler {
 }
 
 impl ObjectBuiltinsAssembler {
-    // TODO(v8:11167) remove remove |context| and |object| parameters once
-    // OrderedNameDictionary supported.
+    /// TODO(v8:11167) remove |context| and |object| once OrderedNameDictionary
+    /// supported.
+    /// TODO(v8:11167) remove remove |context| and |object| parameters once
+    /// OrderedNameDictionary supported.
     pub unsafe fn AddToDictionaryIf(
         this: *mut Self,
         condition: TNode<BoolT>,
@@ -6203,6 +6290,9 @@ impl ObjectBuiltinsAssembler {
         TypedCodeAssemblerVariable::<HeapObject>::value(result)
     }
 }
+
+// -----------------------------------------------------------------------------
+// ES6 section 19.1 Object Objects
 
 #[repr(C)]
 #[derive(Clone, Copy)]

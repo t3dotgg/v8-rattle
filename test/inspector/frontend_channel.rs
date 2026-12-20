@@ -28,8 +28,8 @@ pub struct FrontendChannelImpl {
     pub base_enable_shared_from_this_FrontendChannelImpl: enable_shared_from_this<FrontendChannelImpl>,
     pub task_runner_: *mut TaskRunner,
     pub context_group_id_: i32,
-    // We make this eternal because we don't know on which thread the
-    // FrontendChannelImpl will be destroyed.
+    /// We make this eternal because we don't know on which thread the
+    /// FrontendChannelImpl will be destroyed.
     pub function_: Eternal<Function>,
 }
 

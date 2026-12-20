@@ -32,7 +32,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Create InstructionBlocks with a single block.
+/// Create InstructionBlocks with a single block.
 pub unsafe fn CreateSingleBlock(zone: *mut Zone) -> *mut ZoneVector<*mut InstructionBlock> {
     let block = Zone::New_InstructionBlock(
         zone,
@@ -49,8 +49,8 @@ pub unsafe fn CreateSingleBlock(zone: *mut Zone) -> *mut ZoneVector<*mut Instruc
     blocks
 }
 
-// Wrapper around the InstructionScheduler. Kept in v8::internal::compiler to
-// match `friend class InstructionSchedulerTester` in InstructionScheduler.
+/// Wrapper around the InstructionScheduler. Kept in v8::internal::compiler to
+/// match `friend class InstructionSchedulerTester` in InstructionScheduler.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionSchedulerTester {

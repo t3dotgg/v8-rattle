@@ -647,6 +647,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                 return;
             }
         }
+        // Neither otherObject is a template object
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(

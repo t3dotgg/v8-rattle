@@ -25,6 +25,7 @@ use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
 use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 
+/// x <= y && y <= z
 #[inline]
 pub unsafe fn __sort3_8b19(
     __x: *mut *const Tunable,
@@ -32,25 +33,32 @@ pub unsafe fn __sort3_8b19(
     __z: *mut *const Tunable,
     __c: *mut TunableRegistry_All_Lambda,
 ) -> bool {
+    // if x <= y
     if !TunableRegistry_All_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !TunableRegistry_All_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__y, __z); // x <= z && y < z
+        // if x > y
         if TunableRegistry_All_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if TunableRegistry_All_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if TunableRegistry_All_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const Tunable>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -62,25 +70,32 @@ pub unsafe fn __sort3_dca8(
     __z: *mut vector_ElementOfImplCorpusType,
     __c: *mut DataflowReducer_Reduce_Lambda,
 ) -> bool {
+    // if x <= y
     if !DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __y, __x) {
+        // if y <= z
         if !DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __y, __x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_vector_usize_ptr_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -173,8 +188,8 @@ pub unsafe fn __sort5_b183(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.
 pub unsafe fn __insertion_sort_654b(
     __first: *mut *const Tunable,
     __last: *mut *const Tunable,
@@ -263,7 +278,7 @@ pub unsafe fn __insertion_sort_b6f6(
             let mut t = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -367,11 +382,11 @@ pub unsafe fn __insertion_sort_4fb0(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
-// The implementation below has no bounds check (unguarded) for the inner loop.
-// Assumes that there is an element in the position (__first - 1) and that each
-// element in the input range is greater or equal to the element at __first - 1.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
+/// The implementation below has no bounds check (unguarded) for the inner loop.
+/// Assumes that there is an element in the position (__first - 1) and that each
+/// element in the input range is greater or equal to the element at __first - 1.
 pub unsafe fn __insertion_sort_unguarded_82cd(
     __first: *mut *const Tunable,
     __last: *mut *const Tunable,
@@ -398,7 +413,7 @@ pub unsafe fn __insertion_sort_unguarded_82cd(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -421,7 +436,7 @@ pub unsafe fn __insertion_sort_unguarded_aab4(
             let mut t = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -435,7 +450,7 @@ pub unsafe fn __insertion_sort_unguarded_aab4(
                 if !DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, &raw const t, k) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(j, &raw mut t);
         }
         i = i.add(1);
@@ -597,7 +612,7 @@ pub unsafe fn __insertion_sort_incomplete_d3c0(
             let mut t = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(i),
             );
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -628,17 +643,17 @@ pub unsafe fn __insertion_sort_incomplete_d3c0(
     true
 }
 
-// Partition [__first, __last) using the comparator __comp.  *__first has the
-// chosen pivot.  Elements that are equivalent are kept to the right of the
-// pivot.  Returns the iterator for the pivot and a bool value which is true if
-// the provided range is already sorted, false otherwise.  We assume that the
-// length of the range is at least three elements.
+/// Partition [__first, __last) using the comparator __comp.  *__first has the
+/// chosen pivot.  Elements that are equivalent are kept to the right of the
+/// pivot.  Returns the iterator for the pivot and a bool value which is true if
+/// the provided range is already sorted, false otherwise.  We assume that the
+/// length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_dae6(
     mut __first: *mut *const Tunable,
     mut __last: *mut *const Tunable,
     __comp: *mut TunableRegistry_All_Lambda,
 ) -> pair<*mut *const Tunable, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -711,13 +726,13 @@ pub unsafe fn __partition_with_equals_on_right_4cfe(
     mut __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) -> pair<*mut vector_ElementOfImplCorpusType, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot =
         vector_ElementOfImplCorpusType::__Cr_new_T_8c437(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
             vector_ElementOfImplCorpusType,
         >(__first));
-    let ___pivot = rt::guard(&raw mut pivot);
+    let _pivot = rt::guard(&raw mut pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -786,14 +801,14 @@ pub unsafe fn __partition_with_equals_on_right_4cfe(
     __Cr_make_pair_T_T_525_9be21::<*mut vector_ElementOfImplCorpusType, bool>(pivot_pos, already_partitioned)
 }
 
-// Similar to the above function.  Elements equivalent to the pivot are put to
-// the left of the pivot.  Returns the iterator to the pivot element.
+/// Similar to the above function.  Elements equivalent to the pivot are put to
+/// the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_fac5(
     mut __first: *mut *const Tunable,
     mut __last: *mut *const Tunable,
     __comp: *mut TunableRegistry_All_Lambda,
 ) -> *mut *const Tunable {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const Tunable>(__first);
     if TunableRegistry_All_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -854,13 +869,13 @@ pub unsafe fn __partition_with_equals_on_left_5f03(
     mut __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) -> *mut vector_ElementOfImplCorpusType {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot =
         vector_ElementOfImplCorpusType::__Cr_new_T_8c437(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
             vector_ElementOfImplCorpusType,
         >(__first));
-    let ___pivot = rt::guard(&raw mut pivot);
+    let _pivot = rt::guard(&raw mut pivot);
     if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, &raw const pivot, __last.sub(1)) {
         // Guarded.
         loop {
@@ -918,13 +933,13 @@ pub unsafe fn __partition_with_equals_on_left_5f03(
     __first
 }
 
-// The main sorting function.  Implements introsort combined with other ideas:
-//  - option of using block quick sort for partitioning,
-//  - guarded and unguarded insertion sort for small lengths,
-//  - Tuckey's ninther technique for computing the pivot,
-//  - check on whether partition was not required.
-// The implementation is partly based on Orson Peters' pattern-defeating
-// quicksort, published at: <https://github.com/orlp/pdqsort>.
+/// The main sorting function.  Implements introsort combined with other ideas:
+///  - option of using block quick sort for partitioning,
+///  - guarded and unguarded insertion sort for small lengths,
+///  - Tuckey's ninther technique for computing the pivot,
+///  - check on whether partition was not required.
+/// The implementation is partly based on Orson Peters' pattern-defeating
+/// quicksort, published at: <https://github.com/orlp/pdqsort>.
 pub unsafe fn __introsort_59fc(
     mut __first: *mut *const Tunable,
     mut __last: *mut *const Tunable,
@@ -932,7 +947,9 @@ pub unsafe fn __introsort_59fc(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -1067,7 +1084,9 @@ pub unsafe fn __introsort_a52e(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -1200,6 +1219,7 @@ pub unsafe fn __sort_dispatch_dbd2(
     __last: *mut *const Tunable,
     __comp: *mut TunableRegistry_All_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -1216,6 +1236,7 @@ pub unsafe fn __sort_dispatch_e327(
     __last: *mut vector_ElementOfImplCorpusType,
     __comp: *mut DataflowReducer_Reduce_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }

@@ -117,6 +117,7 @@ impl IncrementalMarkingJob {
         rt::check!((*v8_flags.p()).incremental_marking_task.to_bool(), V8_Fatal, c"v8_flags.incremental_marking_task");
     }
 
+    /// Schedules a task. Safe to be called from any thread.
     pub unsafe fn ScheduleTask(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).pending_task_ || Heap::IsTearingDown((*this).heap_) {
@@ -161,6 +162,7 @@ impl IncrementalMarkingJob {
 }
 
 impl IncrementalMarkingJob_Task {
+    /// CancelableTask overrides.
     pub unsafe fn RunInternal(this: *mut Self) {
         let _state = rt::scoped(VMState::<1>::new(Self::isolate(this)));
         // Set the current isolate such that trusted pointer tables etc are
@@ -245,14 +247,17 @@ impl IncrementalMarkingJob {
         current_time_to_task
     }
 
+    /// Returns a weighted average of time to task. For delayed tasks the time to
+    /// task is only recorded after the initial delay. In case a task is currently
+    /// running, it is added to the average.
     pub unsafe fn AverageTimeToTask(this: *const Self) -> __Cr_optional_15d95<TimeDelta> {
         GCTracer::AverageTimeToIncrementalMarkingTask(Heap::tracer((*this).heap_))
     }
 }
 
-// The incremental marking job uses platform tasks to perform incremental
-// marking actions (start, step, finalize). The job posts regular foreground
-// tasks or delayed foreground tasks if marking progress allows.
+/// The incremental marking job uses platform tasks to perform incremental
+/// marking actions (start, step, finalize). The job posts regular foreground
+/// tasks or delayed foreground tasks if marking progress allows.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingJob {

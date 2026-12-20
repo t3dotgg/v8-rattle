@@ -680,7 +680,6 @@ impl GCedWithFinalizer {
     }
 }
 
-// static
 pub static GCedWithFinalizer_destructor_counter: rt::Global<usize> = rt::Global::new(0);
 
 #[repr(C)]
@@ -945,7 +944,10 @@ impl GCHeapTest_ObjectPayloadSize_Test {
                     TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
                 );
             }
-            rt::local!(aligned_object_sizes, [usize; size_of::<[i8; 5]>()]);
+            rt::local!(
+                aligned_object_sizes,
+                [usize; rt::len(GCHeapTest_ObjectPayloadSize_Test_TestBody_kObjectSizes.p())]
+            );
             transform_const_usize_ptr_usize_ptr_Lambda(
                 cbegin_usize_array(GCHeapTest_ObjectPayloadSize_Test_TestBody_kObjectSizes.p()),
                 cend_usize_array(GCHeapTest_ObjectPayloadSize_Test_TestBody_kObjectSizes.p()),
@@ -958,6 +960,8 @@ impl GCHeapTest_ObjectPayloadSize_Test {
                 0,
                 GCHeapTest_ObjectPayloadSize_Test_TestBody_Lambda_159 { _empty: 0 },
             ) as usize;
+            // TODO(chromium:1056170): Change to EXPECT_EQ when proper sweeping is
+            // implemented.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_usize_usize(
@@ -4765,6 +4769,8 @@ pub unsafe fn LargeChainOfNewStates_Persistent(heap: *mut crate::include::cppgc:
             }
         }
     }
+    // Terminate() requires destructors to stop creating new state within a few
+    // garbage collections.
     loop {
         if jump == 0 && AlwaysTrue() {
             let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -4883,6 +4889,8 @@ pub unsafe fn LargeChainOfNewStates_CrossThreadPersistent(heap: *mut crate::incl
             }
         }
     }
+    // Terminate() requires destructors to stop creating new state within a few
+    // garbage collections.
     loop {
         if jump == 0 && AlwaysTrue() {
             let mut gtest_dt = std::ptr::null_mut::<DeathTest>();

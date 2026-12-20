@@ -51,8 +51,14 @@ pub unsafe fn GetCodeRangeAddressHint() -> *mut CodeRangeAddressHint {
 pub unsafe fn FunctionInStaticBinaryForAddressHint() {}
 
 impl RedZones {
+    /// Initializes the red zones with an underlying allocator.
     pub unsafe fn Initialize(this: *mut Self, allocator: *mut BoundedPageAllocator) { (*this).allocator_ = allocator; }
 
+    /// Adds a `region` as red zone if it is contained (partially or full) in the
+    /// region managed by the underlying allocator. The `region` must not be part
+    /// of the red zone already. The allocator must still be able to allocate the
+    /// region. Returns true if `region` was added as a red zone and false
+    /// otherwise.
     pub unsafe fn TryAdd(this: *mut Self, region: AddressRegion) -> bool {
         if (*this).allocator_.is_null() {
             return false;
@@ -65,10 +71,14 @@ impl RedZones {
         if overlap.size() == 0 {
             return false;
         }
+        // The region passed in here already needs to be sufficiently aligned to the
+        // allocator.
         let _cmp =
             CmpEQImpl_i32_usize(0, rt::rem(overlap.size(), BoundedPageAllocator::AllocatePageSize((*this).allocator_)));
         rt::check!(_cmp, V8_Fatal, c"0 == overlap.size() % allocator_->AllocatePageSize()");
-        vector_AddressRegion::__Cr_emplace_back_T_1088_2584d(&raw mut (*this).red_zones_, overlap);
+        vector_AddressRegion::__Cr_emplace_back_T_1091_2584d(&raw mut (*this).red_zones_, overlap);
+        // TODO(429538831): Once better understood, turn this into a regular
+        // OOM.
         rt::check!(
             BoundedPageAllocator::AllocatePagesAt(
                 (*this).allocator_,
@@ -82,9 +92,9 @@ impl RedZones {
         true
     }
 
-    // Removes a `needle` from the red zones if it is contained (partially or
-    // full) in the existing red zones. Returns true if `needle` was removed from
-    // the existing red zones, and false otherwise.
+    /// Removes a `needle` from the red zones if it is contained (partially or
+    /// full) in the existing red zones. Returns true if `needle` was removed from
+    /// the existing red zones, and false otherwise.
     pub unsafe fn TryRemove(this: *mut Self, needle: AddressRegion) -> bool {
         if (*this).allocator_.is_null() {
             return false;
@@ -101,6 +111,10 @@ impl RedZones {
                 __wrap_iter::<*mut AddressRegion>::__Cr_op_inc_0be8d(&raw mut it);
                 continue;
             }
+            // We have an overlap. We cannot partially free the red zone here but
+            // have to return all of it and then conditonally re-add ranges
+            // manually. This is necessary as we still want the non-removed parts to
+            // be unavailable for allocation.
             let _cmp = CmpEQImpl_i32_usize(0, rt::rem(overlap.size(), allocate_page_size));
             rt::check!(_cmp, V8_Fatal, c"0 == overlap.size() % allocate_page_size");
             BoundedPageAllocator::FreePages(
@@ -140,7 +154,7 @@ impl RedZones {
             }
         }
         // Add the new red zones.
-        vector_AddressRegion::__Cr_insert_T_T_T_539_c4e87(
+        vector_AddressRegion::__Cr_insert_T_T_T_542_c4e87(
             &raw mut (*this).red_zones_,
             __wrap_iter::<*const AddressRegion>::new_T_56(vector_AddressRegion::end(&raw mut (*this).red_zones_)),
             vector_AddressRegion::begin(&raw mut new_red_zones),
@@ -226,11 +240,15 @@ impl CodeRange {
         VirtualMemoryCage::dtor(this as *mut VirtualMemoryCage);
     }
 
-    // static
+    /// Returns the size of the initial area of a code range, which is marked
+    /// writable and reserved to contain unwind information.
     pub unsafe fn GetWritableReservedAreaSize() -> usize {
         kReservedCodeRangePages.wrapping_mul(MemoryAllocator::GetCommitPageSize() as usize)
     }
 
+    /// Initialize the address space reservation for the code range. The immutable
+    /// flag specifies if the reservation will live until the end of the process
+    /// and can be sealed.
     pub unsafe fn InitReservation(
         this: *mut Self,
         mut page_allocator: *mut PageAllocator,
@@ -276,6 +294,9 @@ impl CodeRange {
         // section.
         let kShouldTryHarder = (*v8_flags.p()).better_code_range_allocation.to_bool();
         if kShouldTryHarder {
+            // TODO(v8:11880): consider using base::OS::GetFirstFreeMemoryRangeWithin()
+            // to avoid attempts that's going to fail anyway.
+
             rt::local!(candidate_cage, VirtualMemoryCage);
             VirtualMemoryCage::ctor(candidate_cage);
             let _candidate_cage = rt::guard(candidate_cage);
@@ -353,6 +374,7 @@ impl CodeRange {
         if (*v8_flags.p()).abort_on_far_code_range.to_bool()
             && !preferred_region.contains_AddressRegion(VirtualMemoryCage::region(this as *const VirtualMemoryCage))
         {
+            // We didn't manage to allocate the code range close enough.
             rt::fatal!(V8_Fatal, c"Failed to allocate code range close to the .text section");
         }
         // On some platforms, specifically Win64, we need to reserve some pages at
@@ -402,16 +424,40 @@ impl CodeRange {
             }
         }
         RedZones::Initialize(&raw mut (*this).red_zones_, (*this).base.page_allocator_.get());
+        // Contiguous RO space supports checking for RO space objects via raw
+        // compressed addresses. In case the code range crosses a
+        // `kPtrComprCageBaseAlignment` (4GiB) boundary we need to add a
+        // corresponding red zone to the code range so that no compressed
+        // code pointers look like RO-space.
+        //
+        // Cases:
+        // - CR: code range
+        // - RZ: red zone aligned at 4G of size kContiguousReadOnlyReservationSize
+        //                       |--------- CR ---------|
+        //                |--- RZ ---|
+        //                             |--- RZ ---|
+        //                                           |--- RZ ---|
+
+        // The checks below only work when the code range is not fully contained
+        // within the aligned region.
         let _cmp = CmpGEImpl_usize_usize(
             VirtualMemoryCage::size(this as *const VirtualMemoryCage),
             kContiguousReadOnlyReservationSize,
         );
         rt::check!(_cmp, V8_Fatal, c"size() >= kContiguousReadOnlyReservationSize");
+        // Read-only red zone addresses repeat every kPtrComprCageBaseAlignment
+        // (4GiB), but there's at most one red zone region that overlaps with the
+        // code range. The code below can deal with multiple overlaps though.
         let _cmp = CmpGEImpl_usize_usize(
             kPtrComprCageBaseAlignment - kContiguousReadOnlyReservationSize,
             VirtualMemoryCage::size(this as *const VirtualMemoryCage),
         );
         rt::check!(_cmp, V8_Fatal, c"kPtrComprCageBaseAlignment - kContiguousReadOnlyReservationSize >= size()");
+        // To keep it simple and avoid computing various cases, we just loop over
+        // with a window of kPtrComprCageBaseAlignment-aligned possible starts and
+        // commit those that are contained in the code range.
+        // We add excluded_allocatable_area_size as that area is generally already
+        // reserved at the beginning of the code range.
         let _cmp = CmpEQImpl_i32_usize(0, rt::rem(excluded_allocatable_area_size, allocate_page_size));
         rt::check!(_cmp, V8_Fatal, c"0 == excluded_allocatable_area_size % allocate_page_size");
         let _cmp = CmpEQImpl_i32_usize(0, rt::rem(kContiguousReadOnlyReservationSize, allocate_page_size));
@@ -430,6 +476,7 @@ impl CodeRange {
             if red_zone_start < red_zone_end {
                 number_of_red_zones = number_of_red_zones.wrapping_add(1);
                 let red_zone_size = red_zone_end.wrapping_sub(red_zone_start);
+                // Sanity check until bug is resolved.
                 let _cmp =
                     CmpLTImpl_usize_usize(red_zone_size, VirtualMemoryCage::size(this as *const VirtualMemoryCage));
                 rt::check!(_cmp, V8_Fatal, c"red_zone_size < size()");
@@ -457,6 +504,11 @@ impl CodeRange {
         rt::check!(_cmp, V8_Fatal, c"red_zones_.num_red_zones() <= 1");
         let _cmp = CmpLEImpl_i32_i32(number_of_red_zones, 1);
         rt::check!(_cmp, V8_Fatal, c"number_of_red_zones <= 1");
+        // Don't pre-commit the code cage on Windows since it uses memory and it's not
+        // required for recommit.
+        // iOS cannot adjust page permissions for MAP_JIT'd pages, they are set as RWX
+        // at the start.
+
         if params.page_initialization_mode == page_initialization_mode::kRecommitOnly {
             let base = BoundedPageAllocator::begin((*this).base.page_allocator_.op_arrow())
                 .wrapping_add(excluded_allocatable_area_size) as *mut rt::c_void;
@@ -485,17 +537,17 @@ impl CodeRange {
         true
     }
 
-    // Preferred region for the code range is an intersection of the following
-    // regions:
-    // a) [builtins - kMaxPCRelativeDistance, builtins + kMaxPCRelativeDistance)
-    // b) [RoundDown(builtins, 4GB), RoundUp(builtins, 4GB)) in order to ensure
-    // Requirement (a) is there to avoid remaping of embedded builtins into
-    // the code for architectures where PC-relative jump/call distance is big
-    // enough.
-    // Requirement (b) is aiming at helping CPU branch predictors in general and
-    // in case V8_EXTERNAL_CODE_SPACE is enabled it ensures that
-    // ExternalCodeCompressionScheme works for all pointers in the code range.
-    // static
+    /// Preferred region for the code range is an intersection of the following
+    /// regions:
+    /// a) [builtins - kMaxPCRelativeDistance, builtins + kMaxPCRelativeDistance)
+    /// b) [RoundDown(builtins, 4GB), RoundUp(builtins, 4GB)) in order to ensure
+    /// Requirement (a) is there to avoid remaping of embedded builtins into
+    /// the code for architectures where PC-relative jump/call distance is big
+    /// enough.
+    /// Requirement (b) is aiming at helping CPU branch predictors in general and
+    /// in case V8_EXTERNAL_CODE_SPACE is enabled it ensures that
+    /// ExternalCodeCompressionScheme works for all pointers in the code range.
+    /// static
     pub unsafe fn GetPreferredRegion(radius_in_megabytes: usize, allocate_page_size: usize) -> AddressRegion {
         // Compute builtins location.
         let mut embedded_blob_code_start = Isolate::CurrentEmbeddedBlobCode() as usize;
@@ -531,6 +583,10 @@ impl CodeRange {
     }
 
     pub unsafe fn Free(this: *mut Self) {
+        // TODO(361480580): this DCHECK is temporarily disabled since we free the
+        // global CodeRange in the PoolTest.
+        // DCHECK(!immutable_);
+
         if VirtualMemoryCage::IsReserved(this as *const VirtualMemoryCage) {
             CodeRangeAddressHint::NotifyFreedCodeRange(
                 GetCodeRangeAddressHint(),
@@ -541,6 +597,16 @@ impl CodeRange {
         }
     }
 
+    /// Remap and copy the embedded builtins into this CodeRange. This method is
+    /// idempotent and only performs the copy once. This property is so that this
+    /// method can be used uniformly regardless of whether there is a single global
+    /// pointer address space or multiple pointer cages. Returns the address of
+    /// the copy.
+    ///
+    /// The builtins code region will be freed with the code range at tear down.
+    ///
+    /// When ENABLE_SLOW_DCHECKS is on, the contents of the embedded_blob_code are
+    /// compared against the already copied version.
     pub unsafe fn RemapEmbeddedBuiltins(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -667,6 +733,8 @@ impl CodeRange {
             }
         }
         if ThreadIsolation::Enabled() {
+            // iOS code pages are already RWX and don't need to be modified.
+
             let this_6 = VirtualMemoryCage::page_allocator(this as *const VirtualMemoryCage);
             if !BoundedPageAllocator::RecommitPages(
                 this_6,
@@ -730,9 +798,9 @@ impl CodeRange {
     }
 }
 
-// Set of address regions that are made unaivailable for the underlying
-// allocator by acquiring them from the provided allocator and making them
-// unavailable.
+/// Set of address regions that are made unaivailable for the underlying
+/// allocator by acquiring them from the provided allocator and making them
+/// unavailable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedZones {
@@ -754,9 +822,9 @@ impl RedZones {
         Self { allocator_: std::ptr::null_mut::<BoundedPageAllocator>(), red_zones_: vector_AddressRegion::new() }
     }
 
-    // Clears the red zones and throws away the allocator without touching the
-    // actual memory. After invoking `Reset()` it's impossible to manage the
-    // underlying red zones any longer.
+    /// Clears the red zones and throws away the allocator without touching the
+    /// actual memory. After invoking `Reset()` it's impossible to manage the
+    /// underlying red zones any longer.
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
         (*this).allocator_ = std::ptr::null_mut::<BoundedPageAllocator>();
@@ -769,17 +837,17 @@ impl RedZones {
     }
 }
 
-// The process-wide singleton that keeps track of code range regions with the
-// intention to reuse free code range regions as a workaround for CFG memory
-// leaks (see crbug.com/870054).
+/// The process-wide singleton that keeps track of code range regions with the
+/// intention to reuse free code range regions as a workaround for CFG memory
+/// leaks (see crbug.com/870054).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeRangeAddressHint {
     pub mutex_: Mutex,
-    // A map from code range size to an array of recently freed code range
-    // addresses. There should be O(1) different code range sizes.
-    // The length of each array is limited by the peak number of code ranges,
-    // which should be also O(1).
+    /// A map from code range size to an array of recently freed code range
+    /// addresses. There should be O(1) different code range sizes.
+    /// The length of each array is limited by the peak number of code ranges,
+    /// which should be also O(1).
     pub recently_freed_: unordered_map_usize_vector_usize,
 }
 
@@ -804,47 +872,47 @@ impl CodeRangeAddressHint {
     }
 }
 
-// A code range is a virtual memory cage that may contain executable code. It
-// has the following layout.
-//
-// +---------+---------+-----------------  ~~~  -+
-// |   RW    |   ...   |     ...                 |
-// +---------+---------+------------------ ~~~  -+
-// ^                   ^
-// base                allocatable base
-//
-// <------------------><------------------------->
-//   non-allocatable       allocatable region
-//   region
-// <-------->
-//  reserved
-// <--------------------------------------------->
-//                 CodeRange
-//
-// The start of the reservation may include reserved page with read-write access
-// as required by some platforms (Win64) followed by an unmapped region which
-// make allocatable base MemoryChunk::kAlignment-aligned. The cage's page
-// allocator explicitly marks the optional reserved page as occupied, so it's
-// excluded from further allocations.
-//
-// The following conditions hold:
-// 1) |reservation()->region()| == [base(), base() + size()[,
-// 2) |base| is OS page size aligned,
-// 3) |allocatable base| is MemoryChunk::kAlignment-aligned,
-// 4) non-allocatable region might be empty (if |base| == |allocatable base|),
-// 5) if optional RW pages are necessary and they don't fit into non-allocatable
-//    region, then the first page is excluded from allocatable area.
+/// A code range is a virtual memory cage that may contain executable code. It
+/// has the following layout.
+///
+/// +---------+---------+-----------------  ~~~  -+
+/// |   RW    |   ...   |     ...                 |
+/// +---------+---------+------------------ ~~~  -+
+/// ^                   ^
+/// base                allocatable base
+///
+/// <------------------><------------------------->
+///   non-allocatable       allocatable region
+///   region
+/// <-------->
+///  reserved
+/// <--------------------------------------------->
+///                 CodeRange
+///
+/// The start of the reservation may include reserved page with read-write access
+/// as required by some platforms (Win64) followed by an unmapped region which
+/// make allocatable base MemoryChunk::kAlignment-aligned. The cage's page
+/// allocator explicitly marks the optional reserved page as occupied, so it's
+/// excluded from further allocations.
+///
+/// The following conditions hold:
+/// 1) |reservation()->region()| == [base(), base() + size()[,
+/// 2) |base| is OS page size aligned,
+/// 3) |allocatable base| is MemoryChunk::kAlignment-aligned,
+/// 4) non-allocatable region might be empty (if |base| == |allocatable base|),
+/// 5) if optional RW pages are necessary and they don't fit into non-allocatable
+///    region, then the first page is excluded from allocatable area.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeRange {
     pub base: VirtualMemoryCage,
-    // Used when short builtin calls are enabled, where embedded builtins are
-    // copied into the CodeRange so calls can be nearer.
+    /// Used when short builtin calls are enabled, where embedded builtins are
+    /// copied into the CodeRange so calls can be nearer.
     pub embedded_blob_code_copy_: __Cr_atomic_d8969<*mut u8>,
-    // When sharing a CodeRange among Isolates, calls to RemapEmbeddedBuiltins may
-    // race during Isolate::Init.
+    /// When sharing a CodeRange among Isolates, calls to RemapEmbeddedBuiltins may
+    /// race during Isolate::Init.
     pub remap_embedded_builtins_mutex_: Mutex,
-    // Red zones that we should not allocate in.
+    /// Red zones that we should not allocate in.
     pub red_zones_: RedZones,
 }
 

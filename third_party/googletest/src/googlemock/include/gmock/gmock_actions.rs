@@ -110,11 +110,20 @@ use crate::third_party::googletest::src::googlemock::include::gmock::internal::g
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::IllegalDoDefault;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::ImplicitCast_;
 
-// BuiltInDefaultValueGetter<T, true>::Get() returns a
-// default-constructed T value.  BuiltInDefaultValueGetter<T,
-// false>::Get() crashes with an error.
+// To implement an action Foo, define:
+//   1. a class FooAction that implements the ActionInterface interface, and
+//   2. a factory function that creates an Action object from a
+//      const FooAction*.
 //
-// This primary template is used when kDefaultConstructible is true.
+// The two-level delegation design follows that of Matcher, providing
+// consistency for extension developers.  It also eases ownership
+// management as Action objects can now be copied like plain values.
+
+/// BuiltInDefaultValueGetter<T, true>::Get() returns a
+/// default-constructed T value.  BuiltInDefaultValueGetter<T,
+/// false>::Get() crashes with an error.
+///
+/// This primary template is used when kDefaultConstructible is true.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltInDefaultValueGetter<T> {
@@ -147,13 +156,13 @@ impl BuiltInDefaultValueGetter<Reduction> {
     pub unsafe fn internal_Get_2182e() -> Reduction { Reduction::new(std::ptr::null_mut::<Node>()) }
 }
 
-// BuiltInDefaultValue<T>::Get() returns the "built-in" default value
-// for type T, which is NULL when T is a raw pointer type, 0 when T is
-// a numeric type, false when T is bool, or "" when T is string or
-// std::string.  In addition, in C++11 and above, it turns a
-// default-constructed T value if T is default constructible.  For any
-// other type T, the built-in default T value is undefined, and the
-// function will abort the process.
+/// BuiltInDefaultValue<T>::Get() returns the "built-in" default value
+/// for type T, which is NULL when T is a raw pointer type, 0 when T is
+/// a numeric type, false when T is bool, or "" when T is string or
+/// std::string.  In addition, in C++11 and above, it turns a
+/// default-constructed T value if T is default constructible.  For any
+/// other type T, the built-in default T value is undefined, and the
+/// function will abort the process.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltInDefaultValue<T> {
@@ -162,8 +171,8 @@ pub struct BuiltInDefaultValue<T> {
 }
 
 impl<T: Copy> BuiltInDefaultValue<T> {
-    // This function returns true if and only if type T has a built-in default
-    // value.
+    /// This function returns true if and only if type T has a built-in default
+    /// value.
     #[inline]
     pub unsafe fn Exists() -> bool { true }
 }
@@ -197,8 +206,8 @@ impl BuiltInDefaultValue<Reduction> {
     pub unsafe fn internal_Get_37af0() -> Reduction { BuiltInDefaultValueGetter::<Reduction>::internal_Get_2182e() }
 }
 
-// This partial specialization defines the default values for pointer
-// types.
+/// This partial specialization defines the default values for pointer
+/// types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltInDefaultValue_const_i8_ptr {
@@ -227,6 +236,7 @@ impl BuiltInDefaultValue_bool {
     pub unsafe fn Get() -> bool { false }
 }
 
+/// NOLINT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltInDefaultValue_usize {
@@ -235,47 +245,53 @@ pub struct BuiltInDefaultValue_usize {
 
 impl BuiltInDefaultValue_usize {
     #[inline]
-    pub unsafe fn Exists() -> bool { true }
+    pub unsafe fn Exists() -> bool {
+        // NOLINT
+        true
+    }
 
     #[inline]
-    pub unsafe fn Get() -> usize { 0 }
+    pub unsafe fn Get() -> usize {
+        // NOLINT
+        0
+    }
 }
 
-// An action that can only be used once.
-//
-// This is accepted by WillOnce, which doesn't require the underlying action to
-// be copy-constructible (only move-constructible), and promises to invoke it as
-// an rvalue reference. This allows the action to work with move-only types like
-// std::move_only_function in a type-safe manner.
-//
-// For example:
-//
-//     // Assume we have some API that needs to accept a unique pointer to some
-//     // non-copyable object Foo.
-//     void AcceptUniquePointer(std::unique_ptr<Foo> foo);
-//
-//     // We can define an action that provides a Foo to that API. Because It
-//     // has to give away its unique pointer, it must not be called more than
-//     // once, so its call operator is &&-qualified.
-//     struct ProvideFoo {
-//       std::unique_ptr<Foo> foo;
-//
-//       void operator()() && {
-//         AcceptUniquePointer(std::move(Foo));
-//       }
-//     };
-//
-//     // This action can be used with WillOnce.
-//     EXPECT_CALL(mock, Call)
-//         .WillOnce(ProvideFoo{std::make_unique<Foo>(...)});
-//
-//     // But a call to WillRepeatedly will fail to compile. This is correct,
-//     // since the action cannot correctly be used repeatedly.
-//     EXPECT_CALL(mock, Call)
-//         .WillRepeatedly(ProvideFoo{std::make_unique<Foo>(...)});
-//
-// A less-contrived example would be an action that returns an arbitrary type,
-// whose &&-qualified call operator is capable of dealing with move-only types.
+/// An action that can only be used once.
+///
+/// This is accepted by WillOnce, which doesn't require the underlying action to
+/// be copy-constructible (only move-constructible), and promises to invoke it as
+/// an rvalue reference. This allows the action to work with move-only types like
+/// std::move_only_function in a type-safe manner.
+///
+/// For example:
+///
+///     // Assume we have some API that needs to accept a unique pointer to some
+///     // non-copyable object Foo.
+///     void AcceptUniquePointer(std::unique_ptr<Foo> foo);
+///
+///     // We can define an action that provides a Foo to that API. Because It
+///     // has to give away its unique pointer, it must not be called more than
+///     // once, so its call operator is &&-qualified.
+///     struct ProvideFoo {
+///       std::unique_ptr<Foo> foo;
+///
+///       void operator()() && {
+///         AcceptUniquePointer(std::move(Foo));
+///       }
+///     };
+///
+///     // This action can be used with WillOnce.
+///     EXPECT_CALL(mock, Call)
+///         .WillOnce(ProvideFoo{std::make_unique<Foo>(...)});
+///
+///     // But a call to WillRepeatedly will fail to compile. This is correct,
+///     // since the action cannot correctly be used repeatedly.
+///     EXPECT_CALL(mock, Call)
+///         .WillRepeatedly(ProvideFoo{std::make_unique<Foo>(...)});
+///
+/// A less-contrived example would be an action that returns an arbitrary type,
+/// whose &&-qualified call operator is capable of dealing with move-only types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnceAction<T> {
@@ -295,9 +311,9 @@ impl testing_OnceAction_fn_b5201 {
         __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_dtor_da1a2(&raw mut (*this).function_);
     }
 
-    // Construct from a callable that is directly compatible with our mocked
-    // signature: it accepts our function type's arguments and returns something
-    // convertible to our result type.
+    /// Construct from a callable that is directly compatible with our mocked
+    /// signature: it accepts our function type's arguments and returns something
+    /// convertible to our result type.
     #[inline]
     pub unsafe fn testing_ctor_Lambda_0_Lambda_ref_462_1af06(
         this: *mut Self,
@@ -372,8 +388,8 @@ impl OnceAction<__Cr_function_7c2b3<usize>> {
         Self { function_: __Cr_function_7c2b3::<usize>::__Cr_new_function_fn_ref_4834f(&raw mut (*p1).function_) }
     }
 
-    // Invoke the underlying action callable with which we were constructed,
-    // handing it the supplied arguments.
+    /// Invoke the underlying action callable with which we were constructed,
+    /// handing it the supplied arguments.
     #[inline]
     pub unsafe fn testing_Call_ce438(this: *mut Self) -> usize {
         __Cr_function_7c2b3::<usize>::call(&raw const (*this).function_)
@@ -517,7 +533,7 @@ impl OnceAction<__Cr_function_fn_1027a> {
         );
     }
 
-    // As above, but for a callable that ignores the mocked function's arguments.
+    /// As above, but for a callable that ignores the mocked function's arguments.
     #[inline]
     pub unsafe fn ctor_OnceImpl_Maybe_u32_0(this: *mut Self, callable: ReturnAction_Maybe_u32_OnceImpl_Maybe_u32) {
         Self::ctor_f818(
@@ -768,18 +784,18 @@ impl<T: Copy, U: Copy> OnceAction<__Cr_function_3d7ed<*mut Isolate, *mut Local<T
     }
 }
 
-// An adaptor that wraps a callable that is compatible with our signature and
-// being invoked as an rvalue reference so that it can be used as an
-// StdFunctionAdaptor. This throws away type safety, but that's fine because
-// this is only used by WillOnce, which we know calls at most once.
-//
-// Once we have something like std::move_only_function from C++23, we can do
-// away with this.
+/// An adaptor that wraps a callable that is compatible with our signature and
+/// being invoked as an rvalue reference so that it can be used as an
+/// StdFunctionAdaptor. This throws away type safety, but that's fine because
+/// this is only used by WillOnce, which we know calls at most once.
+///
+/// Once we have something like std::move_only_function from C++23, we can do
+/// away with this.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnceAction_StdFunctionAdaptor<Callable> {
-    // We must put the callable on the heap so that we are copyable, which
-    // std::function needs.
+    /// We must put the callable on the heap so that we are copyable, which
+    /// std::function needs.
     pub callable_: shared_ptr<Callable, *mut Callable>,
 }
 
@@ -808,9 +824,9 @@ impl<Callable: Copy> OnceAction_StdFunctionAdaptor<Callable> {
 pub type OnceAction_fn_StdFunctionAdaptor_OnceImpl_usize =
     OnceAction_StdFunctionAdaptor<ReturnAction_OnceImpl<i32, usize>>;
 
-// A tag indicating that the (otherwise universal) constructor is accepting
-// the callable itself, instead of e.g. stealing calls for the move
-// constructor.
+/// A tag indicating that the (otherwise universal) constructor is accepting
+/// the callable itself, instead of e.g. stealing calls for the move
+/// constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnceAction_StdFunctionAdaptor_CallableTag<Callable> {
@@ -836,24 +852,24 @@ impl
         Self { callable_: __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f4422(callable) }
     }
 
-    // Rather than explicitly returning Result, we return whatever the wrapped
-    // callable returns. This allows for compatibility with existing uses like
-    // the following, when the mocked function returns void:
-    //
-    //     EXPECT_CALL(mock_fn_, Call)
-    //         .WillOnce([&] {
-    //            [...]
-    //            return 0;
-    //         });
-    //
-    // Such a callable can be turned into std::function<void()>. If we use an
-    // explicit return type of Result here then it *doesn't* work with
-    // std::function, because we'll get a "void function should not return a
-    // value" error.
-    //
-    // We need not worry about incompatible result types because the SFINAE on
-    // OnceAction already checks this for us. std::is_invocable_r_v itself makes
-    // the same allowance for void result types.
+    /// Rather than explicitly returning Result, we return whatever the wrapped
+    /// callable returns. This allows for compatibility with existing uses like
+    /// the following, when the mocked function returns void:
+    ///
+    ///     EXPECT_CALL(mock_fn_, Call)
+    ///         .WillOnce([&] {
+    ///            [...]
+    ///            return 0;
+    ///         });
+    ///
+    /// Such a callable can be turned into std::function<void()>. If we use an
+    /// explicit return type of Result here then it *doesn't* work with
+    /// std::function, because we'll get a "void function should not return a
+    /// value" error.
+    ///
+    /// We need not worry about incompatible result types because the SFINAE on
+    /// OnceAction already checks this for us. std::is_invocable_r_v itself makes
+    /// the same allowance for void result types.
     #[inline]
     pub unsafe fn testing_call_Isolate_ptr_Isolate_ptr_ref_const_538_1495c(self, args: *mut Isolate) -> bool {
         ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda::call(
@@ -1201,8 +1217,8 @@ impl OnceAction_StdFunctionAdaptor<DefaultPlatformTest_PumpMessageLoopNested_Tes
     }
 }
 
-// An adaptor that makes a callable that accepts zero arguments callable with
-// our mocked arguments.
+/// An adaptor that makes a callable that accepts zero arguments callable with
+/// our mocked arguments.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnceAction_IgnoreIncomingArguments<Callable> {
@@ -1245,19 +1261,19 @@ impl OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction {
     }
 }
 
-// When an unexpected function call is encountered, Google Mock will
-// let it return a default value if the user has specified one for its
-// return type, or if the return type has a built-in default value;
-// otherwise Google Mock won't know what value to return and will have
-// to abort the process.
-//
-// The DefaultValue<T> class allows a user to specify the
-// default value for a type T that is both copyable and publicly
-// destructible (i.e. anything that can be used as a function return
-// type).  The usage is:
-//
-//   // Sets the default value for type T to be foo.
-//   DefaultValue<T>::Set(foo);
+/// When an unexpected function call is encountered, Google Mock will
+/// let it return a default value if the user has specified one for its
+/// return type, or if the return type has a built-in default value;
+/// otherwise Google Mock won't know what value to return and will have
+/// to abort the process.
+///
+/// The DefaultValue<T> class allows a user to specify the
+/// default value for a type T that is both copyable and publicly
+/// destructible (i.e. anything that can be used as a function return
+/// type).  The usage is:
+///
+///   // Sets the default value for type T to be foo.
+///   DefaultValue<T>::Set(foo);
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultValue<T> {
@@ -1266,8 +1282,8 @@ pub struct DefaultValue<T> {
 }
 
 impl DefaultValue<Reduction> {
-    // Sets the default value for type T; requires T to be
-    // copy-constructable and have a public destructor.
+    /// Sets the default value for type T; requires T to be
+    /// copy-constructable and have a public destructor.
     #[inline]
     pub unsafe fn Set(x: Reduction) {
         let p_1 = *DefaultValue_Reduction_producer_.p();
@@ -1281,7 +1297,7 @@ impl DefaultValue<Reduction> {
         ) as *mut DefaultValue_ValueProducer<Reduction>;
     }
 
-    // Unsets the default value for type T.
+    /// Unsets the default value for type T.
     #[inline]
     pub unsafe fn Clear() {
         let p_1 = *DefaultValue_Reduction_producer_.p();
@@ -1291,20 +1307,20 @@ impl DefaultValue<Reduction> {
         *DefaultValue_Reduction_producer_.p() = std::ptr::null_mut::<DefaultValue_ValueProducer<Reduction>>();
     }
 
-    // Returns true if and only if the user has set the default value for type T.
+    /// Returns true if and only if the user has set the default value for type T.
     #[inline]
     pub unsafe fn testing_IsSet_9b2d4() -> bool { !(*DefaultValue_Reduction_producer_.p()).is_null() }
 
-    // Returns true if T has a default return value set by the user or there
-    // exists a built-in default value.
+    /// Returns true if T has a default return value set by the user or there
+    /// exists a built-in default value.
     #[inline]
     pub unsafe fn testing_Exists_deaaa() -> bool {
         Self::testing_IsSet_9b2d4() || BuiltInDefaultValue::<Reduction>::Exists()
     }
 
-    // Returns the default value for type T if the user has set one;
-    // otherwise returns the built-in default value. Requires that Exists()
-    // is true, which ensures that the return value is well-defined.
+    /// Returns the default value for type T if the user has set one;
+    /// otherwise returns the built-in default value. Requires that Exists()
+    /// is true, which ensures that the return value is well-defined.
     #[inline]
     pub unsafe fn testing_Get_0d64b() -> Reduction {
         if (*DefaultValue_Reduction_producer_.p()).is_null() {
@@ -1584,8 +1600,8 @@ impl DefaultValue_Reduction_FixedValueProducer {
     pub unsafe fn Produce(this: *mut Self) -> Reduction { (*this).value_ }
 }
 
-// This specialization allows DefaultValue<void>::Get() to
-// compile.
+/// This specialization allows DefaultValue<void>::Get() to
+/// compile.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultValue_void {
@@ -1629,16 +1645,16 @@ pub static DefaultValue_MaybeLocal_SharedArrayBuffer_producer_: rt::Global<
 pub static DefaultValue_Reduction_producer_: rt::Global<*mut DefaultValue_ValueProducer<Reduction>> =
     rt::Global::new(std::ptr::null_mut::<DefaultValue_ValueProducer<Reduction>>());
 
-// An Action<R(Args...)> is a copyable and IMMUTABLE (except by assignment)
-// object that represents an action to be taken when a mock function of type
-// R(Args...) is called. The implementation of Action<T> is just a
-// std::shared_ptr to const ActionInterface<T>. Don't inherit from Action! You
-// can view an object implementing ActionInterface<F> as a concrete action
-// (including its current state), and an Action<F> object as a handle to it.
+/// An Action<R(Args...)> is a copyable and IMMUTABLE (except by assignment)
+/// object that represents an action to be taken when a mock function of type
+/// R(Args...) is called. The implementation of Action<T> is just a
+/// std::shared_ptr to const ActionInterface<T>. Don't inherit from Action! You
+/// can view an object implementing ActionInterface<F> as a concrete action
+/// (including its current state), and an Action<F> object as a handle to it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Action<T> {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
+    /// fun_ is an empty function if and only if this is the DoDefault() action.
     pub fun_: T,
 }
 
@@ -1674,22 +1690,23 @@ impl testing_Action_fn_ac875 {
         __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_dtor_da1a2(&raw mut (*this).fun_);
     }
 
-    // Constructs a null Action.  Needed for storing Action objects in
-    // STL containers.
+    /// Constructs a null Action.  Needed for storing Action objects in
+    /// STL containers.
     #[inline]
     pub unsafe fn testing_new_41598() -> Self {
         Self { fun_: __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78() }
     }
 
-    // Construct an Action from a specified callable.
-    // This cannot take std::function directly, because then Action would not be
-    // directly constructible from lambda (it would require two conversions).
+    /// Construct an Action from a specified callable.
+    /// This cannot take std::function directly, because then Action would not be
+    /// directly constructible from lambda (it would require two conversions).
     #[inline]
     pub unsafe fn testing_ctor_Lambda_void_Lambda_ref_769_78677(
         this: *mut Self,
         fun: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3054,
     ) {
         (*this).fun_ = __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_81ee8(
             this,
             fun,
@@ -1703,6 +1720,7 @@ impl testing_Action_fn_ac875 {
         fun: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
     ) {
         (*this).fun_ = __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_new_59c78();
+        // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_68f83(
             this,
             fun,
@@ -1753,12 +1771,12 @@ impl Action<__Cr_function_fn_0dc22> {
         __Cr_function_fn_0dc22::__Cr_dtor_427d2(&raw mut (*this).fun_);
     }
 
-    // Performs the action.  Note that this method is const even though
-    // the corresponding method in ActionInterface is not.  The reason
-    // is that a const Action<F> means that it cannot be re-bound to
-    // another concrete action, not that the concrete action it binds to
-    // cannot change state.  (Think of the difference between a const
-    // pointer and a pointer to const.)
+    /// Performs the action.  Note that this method is const even though
+    /// the corresponding method in ActionInterface is not.  The reason
+    /// is that a const Action<F> means that it cannot be re-bound to
+    /// another concrete action, not that the concrete action it binds to
+    /// cannot change state.  (Think of the difference between a const
+    /// pointer and a pointer to const.)
     #[inline]
     pub unsafe fn Perform_tuple_FunctionRef_fn(this: *const Self, mut args: tuple_FunctionRef_fn) -> bool {
         if Self::testing_IsDoDefault_const_5e369(this) {
@@ -1816,7 +1834,7 @@ impl testing_Action_fn_ac04e {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct testing_Action_fn_1387d {
-    // fun_ is an empty function if and only if this is the DoDefault() action.
+    /// fun_ is an empty function if and only if this is the DoDefault() action.
     pub fun_: __Cr_function_7c2b3<__Cr_optional_15d95<i32>>,
 }
 
@@ -1840,7 +1858,7 @@ impl testing_Action_fn_1387d {
         __Cr_function_7c2b3::<__Cr_optional_15d95<i32>>::__Cr_dtor_b5689(&raw mut (*this).fun_);
     }
 
-    // Returns true if and only if this is the DoDefault() action.
+    /// Returns true if and only if this is the DoDefault() action.
     #[inline]
     pub unsafe fn IsDoDefault(this: *const Self) -> bool {
         __Cr_op_eq_function_fn_ref_mutrtcvoid_734_67df7::<__Cr_optional_15d95<i32>>(
@@ -1899,6 +1917,7 @@ impl Action<__Cr_function_7c2b3<usize>> {
     #[inline]
     pub unsafe fn ctor_Impl_usize_void(this: *mut Self, fun: ReturnAction_Impl<i32, usize>) {
         (*this).fun_ = __Cr_function_7c2b3::<usize>::__Cr_new_61a81();
+        // NOLINT
         Self::Init_Impl_usize(this, fun, integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData });
     }
 
@@ -1908,6 +1927,7 @@ impl Action<__Cr_function_7c2b3<usize>> {
         fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_7c2b3<usize>>,
     ) {
         (*this).fun_ = __Cr_function_7c2b3::<usize>::__Cr_new_61a81();
+        // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_feaa4(
             this,
             fun,
@@ -1968,6 +1988,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithHostObject_ctor_Lambda_3059,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_5d11b(
             this,
             fun,
@@ -1981,6 +2002,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_f7810(
             this,
             fun,
@@ -1994,6 +2016,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_8b898(
             this,
             fun,
@@ -2007,6 +2030,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_55aa6(
             this,
             fun,
@@ -2020,6 +2044,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3263,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_27d35(
             this,
             fun,
@@ -2033,6 +2058,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3337,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_4db35(
             this,
             fun,
@@ -2046,6 +2072,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3369,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_a903e(
             this,
             fun,
@@ -2059,6 +2086,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3394,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_31aa1(
             this,
             fun,
@@ -2072,6 +2100,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_4d8bc(
             this,
             fun,
@@ -2085,6 +2114,7 @@ impl Action<__Cr_function_fn_ccfbc> {
         fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_ccfbc>,
     ) {
         (*this).fun_ = __Cr_function_fn_ccfbc::__Cr_new_c3d2f();
+        // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_59c60(
             this,
             fun,
@@ -2232,6 +2262,7 @@ impl Action<__Cr_function_fn_1027a> {
     #[inline]
     pub unsafe fn ctor_Impl_Maybe_u32_void(this: *mut Self, fun: ReturnAction_Maybe_u32_Impl_Maybe_u32) {
         (*this).fun_ = __Cr_function_fn_1027a::__Cr_new_75182();
+        // NOLINT
         Self::Init_Impl_Maybe_u32(this, fun, integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData });
     }
 
@@ -2241,6 +2272,7 @@ impl Action<__Cr_function_fn_1027a> {
         fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_1027a>,
     ) {
         (*this).fun_ = __Cr_function_fn_1027a::__Cr_new_75182();
+        // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_11d4f(
             this,
             fun,
@@ -2322,6 +2354,7 @@ impl Action<__Cr_function_fn_96194> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151,
     ) {
         (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_37be9(
             this,
             fun,
@@ -2335,6 +2368,7 @@ impl Action<__Cr_function_fn_96194> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189,
     ) {
         (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_c5eea(
             this,
             fun,
@@ -2348,6 +2382,7 @@ impl Action<__Cr_function_fn_96194> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229,
     ) {
         (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_1721d(
             this,
             fun,
@@ -2361,6 +2396,7 @@ impl Action<__Cr_function_fn_96194> {
         fun: *mut ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3269,
     ) {
         (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_a014a(
             this,
             fun,
@@ -2374,6 +2410,7 @@ impl Action<__Cr_function_fn_96194> {
         fun: *mut ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3311,
     ) {
         (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        // NOLINT
         Self::testing_Init_Lambda_Lambda_ref_true_type_823_9c189(
             this,
             fun,
@@ -2387,6 +2424,7 @@ impl Action<__Cr_function_fn_96194> {
         fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_96194>,
     ) {
         (*this).fun_ = __Cr_function_fn_96194::__Cr_new_e7d67();
+        // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_c8959(
             this,
             fun,
@@ -2487,6 +2525,7 @@ impl Action<__Cr_function_fn_3eedd> {
         fun: ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer,
     ) {
         (*this).fun_ = __Cr_function_fn_3eedd::__Cr_new_a493a();
+        // NOLINT
         Self::Init_a94f(this, fun, integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData });
     }
 
@@ -2496,6 +2535,7 @@ impl Action<__Cr_function_fn_3eedd> {
         fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_3eedd>,
     ) {
         (*this).fun_ = __Cr_function_fn_3eedd::__Cr_new_a493a();
+        // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_91372(
             this,
             fun,
@@ -2579,6 +2619,7 @@ impl testing_Action_fn_800e0 {
         fun: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
     ) {
         (*this).fun_ = __Cr_function_8eaa9::<*mut Node, Reduction>::__Cr_new_4b403();
+        // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_a422a(
             this,
             fun,
@@ -2629,6 +2670,7 @@ impl Action<__Cr_function_fn_d0930> {
         fun: *mut TypedExpectation_ActionAdaptor<__Cr_function_fn_d0930>,
     ) {
         (*this).fun_ = __Cr_function_fn_d0930::new();
+        // NOLINT
         Self::testing_Init_ActionAdaptor_ActionAdaptor_ref_true_type_823_4fb0e(
             this,
             fun,
@@ -3131,7 +3173,7 @@ impl<T: Copy, U: Copy> Action_IgnoreArgs<ReturnAction_Impl<T, U>> {
     }
 }
 
-// The general implementation of Return(R). Specializations follow below.
+/// The general implementation of Return(R). Specializations follow below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnAction<R> {
@@ -3146,6 +3188,7 @@ impl<R: Copy> ReturnAction<R> {
 impl ReturnAction<i32> {
     #[inline]
     pub unsafe fn to_OnceAction_fn_usize_void(ret: *mut OnceAction<__Cr_function_7c2b3<usize>>, this: *mut Self) {
+        // NOLINT
         OnceAction::<__Cr_function_7c2b3<usize>>::ctor_OnceImpl_usize_0(
             ret,
             rt::scoped(ReturnAction_OnceImpl::<i32, usize>::new_i32_ref((*this).value_)).0,
@@ -3154,6 +3197,7 @@ impl ReturnAction<i32> {
 
     #[inline]
     pub unsafe fn to_Action_fn_usize_void(ret: *mut Action<__Cr_function_7c2b3<usize>>, this: *const Self) {
+        // NOLINT
         Action::<__Cr_function_7c2b3<usize>>::ctor_Impl_usize_void(
             ret,
             rt::scoped(ReturnAction_Impl::<i32, usize>::new_i32_ref((*this).value_)).0,
@@ -3164,6 +3208,7 @@ impl ReturnAction<i32> {
 impl ReturnAction<Maybe<u32>> {
     #[inline]
     pub unsafe fn to_OnceAction_fn_Maybe_u32_359f(ret: *mut OnceAction<__Cr_function_fn_1027a>, this: *mut Self) {
+        // NOLINT
         OnceAction::<__Cr_function_fn_1027a>::ctor_OnceImpl_Maybe_u32_0(
             ret,
             rt::scoped(ReturnAction_Maybe_u32_OnceImpl_Maybe_u32::new_Maybe_u32_ref((*this).value_)).0,
@@ -3172,6 +3217,7 @@ impl ReturnAction<Maybe<u32>> {
 
     #[inline]
     pub unsafe fn to_Action_fn_Maybe_u32_89a2(ret: *mut Action<__Cr_function_fn_1027a>, this: *const Self) {
+        // NOLINT
         Action::<__Cr_function_fn_1027a>::ctor_Impl_Maybe_u32_void(
             ret,
             rt::scoped(ReturnAction_Maybe_u32_Impl_Maybe_u32::new_Maybe_u32_ref((*this).value_)).0,
@@ -3182,6 +3228,7 @@ impl ReturnAction<Maybe<u32>> {
 impl ReturnAction<Reduction> {
     #[inline]
     pub unsafe fn to_OnceAction_fn_Reduction_Node_ptr_void(ret: *mut testing_OnceAction_fn_a9deb, this: *mut Self) {
+        // NOLINT
         testing_OnceAction_fn_a9deb::ctor_OnceImpl_Reduction_0(
             ret,
             rt::scoped(ReturnAction_OnceImpl::<Reduction, Reduction>::new_Reduction_ref((*this).value_)).0,
@@ -3192,6 +3239,7 @@ impl ReturnAction<Reduction> {
 impl ReturnAction<Local<SharedArrayBuffer>> {
     #[inline]
     pub unsafe fn to_Action_fn_bf15(ret: *mut Action<__Cr_function_fn_3eedd>, this: *const Self) {
+        // NOLINT
         Action::<__Cr_function_fn_3eedd>::ctor_a9e5(
             ret,
             rt::scoped(
@@ -3204,7 +3252,7 @@ impl ReturnAction<Local<SharedArrayBuffer>> {
     }
 }
 
-// Implements the Return(x) action for a mock function that returns type U.
+/// Implements the Return(x) action for a mock function that returns type U.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnAction_Impl<R, U> {
@@ -3293,90 +3341,90 @@ impl ReturnAction_Maybe_u32_Impl_Maybe_u32 {
     }
 }
 
-// We put our state on the heap so that the compiler-generated copy/move
-// constructors work correctly even when U is a reference-like type. This is
-// necessary only because we eagerly create State::value (see the note on
-// that symbol for details). If we instead had only the input value as a
-// member then the default constructors would work fine.
-//
-// For example, when R is std::string and U is std::string_view, value is a
-// reference to the string backed by input_value. The copy constructor would
-// copy both, so that we wind up with a new input_value object (with the
-// same contents) and a reference to the *old* input_value object rather
-// than the new one.
+/// We put our state on the heap so that the compiler-generated copy/move
+/// constructors work correctly even when U is a reference-like type. This is
+/// necessary only because we eagerly create State::value (see the note on
+/// that symbol for details). If we instead had only the input value as a
+/// member then the default constructors would work fine.
+///
+/// For example, when R is std::string and U is std::string_view, value is a
+/// reference to the string backed by input_value. The copy constructor would
+/// copy both, so that we wind up with a new input_value object (with the
+/// same contents) and a reference to the *old* input_value object rather
+/// than the new one.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnAction_Impl_State<R, U> {
-    // A copy of the value originally provided by the user. We retain this in
-    // addition to the value of the mock function's result type below in case
-    // the latter is a reference-like type. See the std::string_view example
-    // in the documentation on Return.
+    /// A copy of the value originally provided by the user. We retain this in
+    /// addition to the value of the mock function's result type below in case
+    /// the latter is a reference-like type. See the std::string_view example
+    /// in the documentation on Return.
     pub input_value: R,
-    // The value we actually return, as the type returned by the mock function
-    // itself.
-    //
-    // We eagerly initialize this here, rather than lazily doing the implicit
-    // conversion automatically each time Perform is called, for historical
-    // reasons: in 2009-11, commit a070cbd91c (Google changelist 13540126)
-    // made the Action<U()> conversion operator eagerly convert the R value to
-    // U, but without keeping the R alive. This broke the use case discussed
-    // in the documentation for Return, making reference-like types such as
-    // std::string_view not safe to use as U where the input type R is a
-    // value-like type such as std::string.
-    //
-    // The example the commit gave was not very clear, nor was the issue
-    // thread (https://github.com/google/googlemock/issues/86), but it seems
-    // the worry was about reference-like input types R that flatten to a
-    // value-like type U when being implicitly converted. An example of this
-    // is std::vector<bool>::reference, which is often a proxy type with an
-    // reference to the underlying vector:
-    //
-    //     // Helper method: have the mock function return bools according
-    //     // to the supplied script.
-    //     void SetActions(MockFunction<bool(size_t)>& mock,
-    //                     const std::vector<bool>& script) {
-    //       for (size_t i = 0; i < script.size(); ++i) {
-    //         EXPECT_CALL(mock, Call(i)).WillOnce(Return(script[i]));
-    //       }
-    //     }
-    //
-    //     TEST(Foo, Bar) {
-    //       // Set actions using a temporary vector, whose operator[]
-    //       // returns proxy objects that references that will be
-    //       // dangling once the call to SetActions finishes and the
-    //       // vector is destroyed.
-    //       MockFunction<bool(size_t)> mock;
-    //       SetActions(mock, {false, true});
-    //
-    //       EXPECT_FALSE(mock.AsStdFunction()(0));
-    //       EXPECT_TRUE(mock.AsStdFunction()(1));
-    //     }
-    //
-    // This eager conversion helps with a simple case like this, but doesn't
-    // fully make these types work in general. For example the following still
-    // uses a dangling reference:
-    //
-    //     TEST(Foo, Baz) {
-    //       MockFunction<std::vector<std::string>()> mock;
-    //
-    //       // Return the same vector twice, and then the empty vector
-    //       // thereafter.
-    //       auto action = Return(std::initializer_list<std::string>{
-    //           "taco", "burrito",
-    //       });
-    //
-    //       EXPECT_CALL(mock, Call)
-    //           .WillOnce(action)
-    //           .WillOnce(action)
-    //           .WillRepeatedly(Return(std::vector<std::string>{}));
-    //
-    //       EXPECT_THAT(mock.AsStdFunction()(),
-    //                   ElementsAre("taco", "burrito"));
-    //       EXPECT_THAT(mock.AsStdFunction()(),
-    //                   ElementsAre("taco", "burrito"));
-    //       EXPECT_THAT(mock.AsStdFunction()(), IsEmpty());
-    //     }
-    //
+    /// The value we actually return, as the type returned by the mock function
+    /// itself.
+    ///
+    /// We eagerly initialize this here, rather than lazily doing the implicit
+    /// conversion automatically each time Perform is called, for historical
+    /// reasons: in 2009-11, commit a070cbd91c (Google changelist 13540126)
+    /// made the Action<U()> conversion operator eagerly convert the R value to
+    /// U, but without keeping the R alive. This broke the use case discussed
+    /// in the documentation for Return, making reference-like types such as
+    /// std::string_view not safe to use as U where the input type R is a
+    /// value-like type such as std::string.
+    ///
+    /// The example the commit gave was not very clear, nor was the issue
+    /// thread (https://github.com/google/googlemock/issues/86), but it seems
+    /// the worry was about reference-like input types R that flatten to a
+    /// value-like type U when being implicitly converted. An example of this
+    /// is std::vector<bool>::reference, which is often a proxy type with an
+    /// reference to the underlying vector:
+    ///
+    ///     // Helper method: have the mock function return bools according
+    ///     // to the supplied script.
+    ///     void SetActions(MockFunction<bool(size_t)>& mock,
+    ///                     const std::vector<bool>& script) {
+    ///       for (size_t i = 0; i < script.size(); ++i) {
+    ///         EXPECT_CALL(mock, Call(i)).WillOnce(Return(script[i]));
+    ///       }
+    ///     }
+    ///
+    ///     TEST(Foo, Bar) {
+    ///       // Set actions using a temporary vector, whose operator[]
+    ///       // returns proxy objects that references that will be
+    ///       // dangling once the call to SetActions finishes and the
+    ///       // vector is destroyed.
+    ///       MockFunction<bool(size_t)> mock;
+    ///       SetActions(mock, {false, true});
+    ///
+    ///       EXPECT_FALSE(mock.AsStdFunction()(0));
+    ///       EXPECT_TRUE(mock.AsStdFunction()(1));
+    ///     }
+    ///
+    /// This eager conversion helps with a simple case like this, but doesn't
+    /// fully make these types work in general. For example the following still
+    /// uses a dangling reference:
+    ///
+    ///     TEST(Foo, Baz) {
+    ///       MockFunction<std::vector<std::string>()> mock;
+    ///
+    ///       // Return the same vector twice, and then the empty vector
+    ///       // thereafter.
+    ///       auto action = Return(std::initializer_list<std::string>{
+    ///           "taco", "burrito",
+    ///       });
+    ///
+    ///       EXPECT_CALL(mock, Call)
+    ///           .WillOnce(action)
+    ///           .WillOnce(action)
+    ///           .WillRepeatedly(Return(std::vector<std::string>{}));
+    ///
+    ///       EXPECT_THAT(mock.AsStdFunction()(),
+    ///                   ElementsAre("taco", "burrito"));
+    ///       EXPECT_THAT(mock.AsStdFunction()(),
+    ///                   ElementsAre("taco", "burrito"));
+    ///       EXPECT_THAT(mock.AsStdFunction()(), IsEmpty());
+    ///     }
+    ///
     pub value: U,
 }
 
@@ -3411,14 +3459,14 @@ impl ReturnAction_Maybe_u32_Impl_Maybe_u32_State {
     }
 }
 
-// Implements the Return(x) action for a mock function that returns type U,
-// but is only executed at most once. This allows us to store the original
-// value and move construct the return value type on the first (and only)
-// call.
+/// Implements the Return(x) action for a mock function that returns type U,
+/// but is only executed at most once. This allows us to store the original
+/// value and move construct the return value type on the first (and only)
+/// call.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnAction_OnceImpl<R, U> {
-    // Move the input value to the heap and make it copyable.
+    /// Move the input value to the heap and make it copyable.
     pub input_value_: shared_ptr<R, *mut R>,
     pub _of: std::marker::PhantomData<U>,
 }
@@ -3487,7 +3535,7 @@ impl<R: Copy> ReturnAction_OnceImpl<R, R> {
     pub unsafe fn internal_call_d8ead(this: *mut Self) -> R { *(*this).input_value_.op_deref() }
 }
 
-// Implements the polymorphic DoDefault() action.
+/// Implements the polymorphic DoDefault() action.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DoDefaultAction {
@@ -3495,8 +3543,9 @@ pub struct DoDefaultAction {
 }
 
 impl DoDefaultAction {
-    // This template type conversion operator allows DoDefault() to be
-    // used in any function.
+    /// This template type conversion operator allows DoDefault() to be
+    /// used in any function.
+    /// NOLINT
     #[inline]
     pub unsafe fn internal_to_Action_fn_fn_const_1263_2dfa7(ret: *mut testing_Action_fn_ac875, this: Self) {
         *ret = testing_Action_fn_ac875::testing_new_41598();
@@ -3573,32 +3622,32 @@ impl DoDefaultAction {
     }
 }
 
-// Creates an action that returns a value.
-//
-// The returned type can be used with a mock function returning a non-void,
-// non-reference type U as follows:
-//
-//  *  If R is convertible to U and U is move-constructible, then the action can
-//     be used with WillOnce.
-//
-//  *  If const R& is convertible to U and U is copy-constructible, then the
-//     action can be used with both WillOnce and WillRepeatedly.
-//
-// The mock expectation contains the R value from which the U return value is
-// constructed (a move/copy of the argument to Return). This means that the R
-// value will survive at least until the mock object's expectations are cleared
-// or the mock object is destroyed, meaning that U can safely be a
-// reference-like type such as std::string_view:
-//
-//     // The mock function returns a view of a copy of the string fed to
-//     // Return. The view is valid even after the action is performed.
-//     MockFunction<std::string_view()> mock;
-//     EXPECT_CALL(mock, Call).WillOnce(Return(std::string("taco")));
-//     const std::string_view result = mock.AsStdFunction()();
-//     EXPECT_EQ("taco", result);
-//
+/// Creates an action that returns a value.
+///
+/// The returned type can be used with a mock function returning a non-void,
+/// non-reference type U as follows:
+///
+///  *  If R is convertible to U and U is move-constructible, then the action can
+///     be used with WillOnce.
+///
+///  *  If const R& is convertible to U and U is copy-constructible, then the
+///     action can be used with both WillOnce and WillRepeatedly.
+///
+/// The mock expectation contains the R value from which the U return value is
+/// constructed (a move/copy of the argument to Return). This means that the R
+/// value will survive at least until the mock object's expectations are cleared
+/// or the mock object is destroyed, meaning that U can safely be a
+/// reference-like type such as std::string_view:
+///
+///     // The mock function returns a view of a copy of the string fed to
+///     // Return. The view is valid even after the action is performed.
+///     MockFunction<std::string_view()> mock;
+///     EXPECT_CALL(mock, Call).WillOnce(Return(std::string("taco")));
+///     const std::string_view result = mock.AsStdFunction()();
+///     EXPECT_EQ("taco", result);
+///
 pub unsafe fn Return<R: Copy>(value: R) -> ReturnAction<R> { ReturnAction::<R>::new(value) }
 
-// Creates an action that does the default action for the give mock function.
+/// Creates an action that does the default action for the give mock function.
 #[inline]
 pub unsafe fn DoDefault() -> DoDefaultAction { rt::zeroed!(DoDefaultAction) }

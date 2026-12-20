@@ -59,21 +59,23 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-// clang-format off
+/// clang-format off
 pub type Enum = i32;
 pub const kRegularObject: Enum = 0;
 pub const kCodeObject: Enum = 1;
 pub const kTrustedObject: Enum = 2;
 pub const kNumberOfObjects: Enum = 3;
 
+// clang-format on
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecordingVisitor {
     pub base: RootVisitor,
     pub rng_: *mut RandomNumberGenerator,
-    // Some heap objects that we want to check if they are visited or not.
+    /// Some heap objects that we want to check if they are visited or not.
     pub the_object_: [Tagged_HeapObject; kNumberOfObjects as usize],
-    // Have the objects been found?
+    /// Have the objects been found?
     pub found_: [bool; kNumberOfObjects as usize],
 }
 
@@ -133,7 +135,7 @@ impl RecordingVisitor {
             rng_: Isolate::random_number_generator(isolate),
             the_object_: {
                 let mut v_1 = rt::room!([Tagged_HeapObject; 3]);
-                rt::construct_array(&raw mut v_1 as *mut Tagged_HeapObject, 3usize, |e_2| {
+                rt::construct_array(&raw mut v_1 as *mut Tagged_HeapObject, rt::len(&raw const v_1), |e_2| {
                     *e_2 = Tagged_HeapObject::new()
                 });
                 v_1
@@ -255,7 +257,7 @@ impl RecordingVisitor {
         );
         let _assm = rt::guard(assm);
         for _ in 0..size {
-            Assembler::nop(assm);
+            Assembler::nop(assm); // supported on all architectures
         }
         let mut desc = CodeDesc::new();
         Assembler::GetCode(assm, isolate, &raw mut desc);
@@ -281,6 +283,14 @@ impl RecordingVisitor {
         .internal_op_deref_const_a21ff()
     }
 }
+
+// In the following, we avoid negative tests, i.e., tests checking that objects
+// are not visited when there are no pointers to them on the stack. Such tests
+// are generally fragile and could fail on some platforms because of unforeseen
+// compiler optimizations. In general we cannot ensure in a portable way that
+// no pointer remained on the stack (or in some register) after the
+// initialization of RecordingVisitor and until the invocation of
+// Stack::IteratePointers.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -324,6 +334,13 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ConservativeStackVisitorTest_DirectBasePointer_Test_VTABLE.0.0.slots as *const rt::Table;
+        // In the following, we avoid negative tests, i.e., tests checking that objects
+        // are not visited when there are no pointers to them on the stack. Such tests
+        // are generally fragile and could fail on some platforms because of unforeseen
+        // compiler optimizations. In general we cannot ensure in a portable way that
+        // no pointer remained on the stack (or in some register) after the
+        // initialization of RecordingVisitor and until the invocation of
+        // Stack::IteratePointers.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -391,6 +408,7 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
             Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
             &raw mut stack_visitor.base.base,
         );
+        // Make sure to keep the pointers alive.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_3c4d1(
@@ -472,6 +490,7 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
                 }
             }
         }
+        // The objects should have been visited.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RecordingVisitor::found(
@@ -720,6 +739,7 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
             Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
             &raw mut stack_visitor.base.base,
         );
+        // Make sure to keep the pointers alive.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_3c4d1(
@@ -801,6 +821,7 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
                 }
             }
         }
+        // The objects should have been visited.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RecordingVisitor::found(
@@ -1049,6 +1070,7 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
             Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
             &raw mut stack_visitor.base.base,
         );
+        // Make sure to keep the pointers alive.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_3c4d1(
@@ -1130,6 +1152,7 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
                 }
             }
         }
+        // The objects should have been visited.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RecordingVisitor::found(
@@ -1377,6 +1400,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                 Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 &raw mut stack_visitor.base.base,
             );
+            // Make sure to keep the pointers alive.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_ee5d4(
@@ -1459,6 +1483,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                 }
             }
         }
+        // The objects should have been visited.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RecordingVisitor::found(
@@ -1706,6 +1731,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                 Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 &raw mut stack_visitor.base.base,
             );
+            // Make sure to keep the pointers alive.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_ee5d4(
@@ -1788,6 +1814,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                 }
             }
         }
+        // The objects should have been visited.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RecordingVisitor::found(
@@ -2033,6 +2060,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                 Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 &raw mut stack_visitor.base.base,
             );
+            // Make sure to keep the pointers alive.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_ee5d4(
@@ -2115,6 +2143,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                 }
             }
         }
+        // The objects should have been visited.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RecordingVisitor::found(
@@ -2363,6 +2392,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                 Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 &raw mut stack_visitor.base.base,
             );
+            // Make sure to keep the pointers alive.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_ee5d4(
@@ -2445,6 +2475,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                 }
             }
         }
+        // The objects should have been visited.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RecordingVisitor::found(

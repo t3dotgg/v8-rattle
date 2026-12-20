@@ -771,6 +771,7 @@ impl LocalHeap {
         Heap::wrapped_function_name_accessor(Self::heap(this))
     }
 
+    /// Allocate an uninitialized object.
     #[inline]
     pub unsafe fn AllocateRaw(
         this: *mut Self,
@@ -790,7 +791,8 @@ impl LocalHeap {
         )
     }
 
-    pub unsafe fn AllocateRawWith<const mode: u32>(
+    /// Allocate an uninitialized object.
+    pub unsafe fn AllocateRawWith<const MODE: u32>(
         this: *mut Self,
         mut object_size: i32,
         type_: AllocationType,
@@ -799,7 +801,7 @@ impl LocalHeap {
         hint: AllocationHint,
     ) -> Tagged_HeapObject {
         object_size = object_size;
-        HeapAllocator::AllocateRawWith::<mode>(
+        HeapAllocator::AllocateRawWith::<MODE>(
             &raw mut (*this).heap_allocator_,
             object_size,
             type_,
@@ -904,6 +906,8 @@ impl LocalHeap {
         MaybeHandle::<T>::new_NullMaybeHandleType(kNullMaybeHandle)
     }
 
+    /// Allocates an uninitialized object and crashes when object
+    /// cannot be allocated.
     #[inline]
     pub unsafe fn AllocateRawOrFail(
         this: *mut Self,
@@ -1214,6 +1218,12 @@ impl LocalHeap {
         }
     }
 
+    /// Execute the callback while the local heap is parked. All threads must
+    /// always park via these methods, not directly with `ParkedScope`.
+    /// The callback must be a callable object, expecting either no parameters or a
+    /// const ParkedScope&, which serves as a witness for parking. The first
+    /// variant checks if we are on the main thread or not. Use the other two
+    /// variants if this already known.
     #[inline(always)]
     pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_6abec(
         this: *mut Self,
@@ -1561,9 +1571,10 @@ impl SetCurrentLocalHeapScope {
 rt::thread_local! { pub static g_current_local_heap_: *mut LocalHeap; }
 
 impl LocalHeap {
-    // static
     pub unsafe fn SetCurrent(local_heap: *mut Self) { *g_current_local_heap_.p() = local_heap; }
 
+    /// The parameter `stack_start` is only used for stack-allocated instances,
+    /// where `kind == ThreadKind::kBackground`.
     pub unsafe fn ctor(
         this: *mut Self,
         heap: *mut Heap,
@@ -1703,6 +1714,7 @@ impl LocalHeap_dtor_Lambda {
 }
 
 impl LocalHeap {
+    /// Used to make SetupMainThread() available to unit tests.
     pub unsafe fn SetUpMainThreadForTesting(this: *mut Self) {
         Self::Unpark(this);
         HeapAllocator::Setup(&raw mut (*this).heap_allocator_);
@@ -1710,6 +1722,7 @@ impl LocalHeap {
         Self::SetUpSharedMarking(this);
     }
 
+    /// Set up this LocalHeap as main thread.
     pub unsafe fn SetUpMainThread(this: *mut Self) {
         HeapAllocator::Setup(&raw mut (*this).heap_allocator_);
         Self::SetUpMarkingBarrier(this);
@@ -1788,6 +1801,7 @@ impl LocalHeap {
             ) {
                 return;
             }
+            // CAS above failed, so state is Running with some additional flag.
             if Self::is_main_thread(this) {
                 if current_state.IsSafepointRequested() {
                     let old_state = LocalHeap_AtomicThreadState::SetParked(&raw mut (*this).state_);
@@ -1836,6 +1850,7 @@ impl LocalHeap {
             ) {
                 return;
             }
+            // CAS above failed, so state is Parked with some additional flag.
             if Self::is_main_thread(this) {
                 if current_state.IsSafepointRequested() {
                     Self::SleepInUnpark(this);
@@ -1940,18 +1955,24 @@ impl LocalHeap_SleepInSafepoint_Lambda {
 }
 
 impl LocalHeap {
+    /// Give up all LABs. Used for e.g. full GCs.
     pub unsafe fn FreeLinearAllocationAreas(this: *mut Self) {
         HeapAllocator::FreeLinearAllocationAreas(&raw mut (*this).heap_allocator_);
     }
 
+    /// Make all LABs iterable.
     pub unsafe fn MakeLinearAllocationAreasIterable(this: *mut Self) {
         HeapAllocator::MakeLinearAllocationAreasIterable(&raw mut (*this).heap_allocator_);
     }
 
+    /// Mark/Unmark all LABs except for new and shared space. Use for black
+    /// allocation.
     pub unsafe fn MarkLinearAllocationAreasBlack(this: *mut Self) {
         HeapAllocator::MarkLinearAllocationAreasBlack(&raw mut (*this).heap_allocator_);
     }
 
+    /// Mark/Unmark linear allocation areas in shared heap black. Used for black
+    /// allocation.
     pub unsafe fn MarkSharedLinearAllocationAreasBlack(this: *mut Self) {
         if !HeapAllocator::shared_space_allocator(&raw mut (*this).heap_allocator_).is_null() {
             MainAllocator::MarkLinearAllocationAreaBlack(HeapAllocator::shared_space_allocator(
@@ -1960,6 +1981,8 @@ impl LocalHeap {
         }
     }
 
+    /// Free all LABs and reset free-lists except for the new and shared space.
+    /// Used on black allocation.
     pub unsafe fn FreeLinearAllocationAreasAndResetFreeLists(this: *mut Self) {
         HeapAllocator::FreeLinearAllocationAreasAndResetFreeLists(&raw mut (*this).heap_allocator_);
     }
@@ -1972,6 +1995,10 @@ impl LocalHeap {
         }
     }
 
+    /// Adds a callback that is invoked with the given |data| after each GC.
+    /// The callback is invoked on the main thread before any background thread
+    /// resumes. The callback must not allocate or make any other calls that
+    /// can trigger GC.
     pub unsafe fn AddGCEpilogueCallback(
         this: *mut Self,
         callback: Option<unsafe fn(*mut rt::c_void)>,
@@ -2014,15 +2041,15 @@ impl LocalHeap {
     }
 }
 
-// LocalHeap is used by the GC to track all threads with heap access in order to
-// stop them before performing a collection. LocalHeaps can be either Parked or
-// Running and are in Parked mode when initialized.
-//   Running: Thread is allowed to access the heap but needs to give the GC the
-//            chance to run regularly by manually invoking Safepoint(). The
-//            thread can be parked using ParkedScope.
-//   Parked:  Heap access is not allowed, so the GC will not stop this thread
-//            for a collection. Useful when threads do not need heap access for
-//            some time or for blocking operations like locking a mutex.
+/// LocalHeap is used by the GC to track all threads with heap access in order to
+/// stop them before performing a collection. LocalHeaps can be either Parked or
+/// Running and are in Parked mode when initialized.
+///   Running: Thread is allowed to access the heap but needs to give the GC the
+///            chance to run regularly by manually invoking Safepoint(). The
+///            thread can be parked using ParkedScope.
+///   Parked:  Heap access is not allowed, so the GC will not stop this thread
+///            for a collection. Useful when threads do not need heap access for
+///            some time or for blocking operations like locking a mutex.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalHeap {
@@ -2043,7 +2070,7 @@ pub struct LocalHeap {
     pub roots_providers_: SmallVector_GCRootsProvider_ptr_4,
     pub heap_allocator_: HeapAllocator,
     pub saved_marking_barrier_: *mut MarkingBarrier,
-    // Stack information for the thread using this local heap.
+    /// Stack information for the thread using this local heap.
     pub stack_: Stack,
     pub stack_start_scope_: __Cr_optional_695cf<StackStartScope, __optional_move_base_StackStartScope_0>,
 }
@@ -2054,8 +2081,8 @@ impl rt::Destroy for LocalHeap {
 }
 
 impl LocalHeap {
-    // Frequently invoked by local thread to check whether safepoint was requested
-    // from the main thread.
+    /// Frequently invoked by local thread to check whether safepoint was requested
+    /// from the main thread.
     #[inline]
     pub unsafe fn Safepoint(this: *mut Self) {
         let current = LocalHeap_AtomicThreadState::load_relaxed(&raw const (*this).state_);
@@ -2131,11 +2158,17 @@ impl LocalHeap {
     #[inline]
     pub unsafe fn marking_barrier(this: *mut Self) -> *mut MarkingBarrier { (*this).marking_barrier_.get() }
 
+    /// Fetches a pointer to the current LocalHeap from the TLS variable or returns
+    /// nullptr if not set.
     #[inline(always)]
-    pub unsafe fn TryGetCurrent() -> *mut Self { *g_current_local_heap_.p() }
+    pub unsafe fn TryGetCurrent() -> *mut Self {
+        // Fetches a pointer to the current LocalHeap from the TLS variable or returns
+        // nullptr if not set.
+        *g_current_local_heap_.p()
+    }
 
-    // Fetches a pointer to the current LocalHeap from the TLS variable. DHECKs
-    // that LocalHeap is non-null.
+    /// Fetches a pointer to the current LocalHeap from the TLS variable. DHECKs
+    /// that LocalHeap is non-null.
     #[inline]
     pub unsafe fn Current() -> *mut Self {
         let local_heap = Self::TryGetCurrent();

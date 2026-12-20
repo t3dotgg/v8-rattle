@@ -68,8 +68,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-// We can't just use the size of the moves collection, because of
-// redundant moves which need to be discounted.
+/// We can't just use the size of the moves collection, because of
+/// redundant moves which need to be discounted.
 pub unsafe fn GetMoveCount(moves: *const ParallelMove) -> i32 {
     let mut move_count: i32 = 0;
     for move_ in rt::values(
@@ -761,7 +761,7 @@ impl RegisterAllocatorTest_CanAllocateFPRegisters_Test {
         let out1 = InstructionSequenceTest::EmitOI(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::FPReg(1, InstructionSequenceTest::kFloat64),
-            size_of::<[i8; 6]>(),
+            rt::len(&raw const inputs),
             &raw mut inputs as *mut InstructionSequenceTest_TestOperand,
         );
         InstructionSequenceTest::Return(this as *mut InstructionSequenceTest, out1);
@@ -1474,15 +1474,12 @@ impl RegisterAllocatorTest_DiamondManyPhis_Test {
             ),
         );
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
-        let mut t_vals: [InstructionSequenceTest_VReg; 32] = {
-            rt::local!(v_1, [InstructionSequenceTest_VReg; 32]);
-            rt::construct_array(v_1 as *mut InstructionSequenceTest_VReg, 32usize, |e_2| {
-                *e_2 = InstructionSequenceTest_VReg::new()
-            });
-            *v_1
-        };
+        rt::local!(t_vals, [InstructionSequenceTest_VReg; 32]);
+        rt::construct_array(t_vals as *mut InstructionSequenceTest_VReg, rt::len(t_vals), |e_1| {
+            *e_1 = InstructionSequenceTest_VReg::new()
+        });
         for i in 0..kPhis {
-            *(&raw mut t_vals as *mut InstructionSequenceTest_VReg).offset(i as isize) =
+            *(t_vals as *mut InstructionSequenceTest_VReg).offset(i as isize) =
                 InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
         }
         InstructionSequenceTest::EndBlock(
@@ -1497,15 +1494,12 @@ impl RegisterAllocatorTest_DiamondManyPhis_Test {
             ),
         );
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
-        let mut f_vals: [InstructionSequenceTest_VReg; 32] = {
-            rt::local!(v_3, [InstructionSequenceTest_VReg; 32]);
-            rt::construct_array(v_3 as *mut InstructionSequenceTest_VReg, 32usize, |e_4| {
-                *e_4 = InstructionSequenceTest_VReg::new()
-            });
-            *v_3
-        };
+        rt::local!(f_vals, [InstructionSequenceTest_VReg; 32]);
+        rt::construct_array(f_vals as *mut InstructionSequenceTest_VReg, rt::len(f_vals), |e_2| {
+            *e_2 = InstructionSequenceTest_VReg::new()
+        });
         for i in 0..kPhis {
-            *(&raw mut f_vals as *mut InstructionSequenceTest_VReg).offset(i as isize) =
+            *(f_vals as *mut InstructionSequenceTest_VReg).offset(i as isize) =
                 InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
         }
         InstructionSequenceTest::EndBlock(
@@ -1520,24 +1514,20 @@ impl RegisterAllocatorTest_DiamondManyPhis_Test {
             ),
         );
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
-        let mut merged: [InstructionSequenceTest_TestOperand; 32] = {
-            rt::local!(v_5, [InstructionSequenceTest_TestOperand; 32]);
-            rt::construct_array(v_5 as *mut InstructionSequenceTest_TestOperand, 32usize, |e_6| {
-                *e_6 = InstructionSequenceTest_TestOperand::new()
-            });
-            *v_5
-        };
+        rt::local!(merged, [InstructionSequenceTest_TestOperand; 32]);
+        rt::construct_array(merged as *mut InstructionSequenceTest_TestOperand, rt::len(merged), |e_3| {
+            *e_3 = InstructionSequenceTest_TestOperand::new()
+        });
         for i in 0..kPhis {
-            *(&raw mut merged as *mut InstructionSequenceTest_TestOperand).offset(i as isize) =
-                InstructionSequenceTest::Use(InstructionSequenceTest_VReg::new_PhiInstruction_ptr(
-                    InstructionSequenceTest::Phi_VReg(
-                        this as *mut InstructionSequenceTest,
-                        *(&raw mut t_vals as *mut InstructionSequenceTest_VReg).offset(i as isize),
-                        *(&raw mut f_vals as *mut InstructionSequenceTest_VReg).offset(i as isize),
-                        InstructionSequenceTest_VReg::new(),
-                        InstructionSequenceTest_VReg::new(),
-                    ),
-                ));
+            *(merged as *mut InstructionSequenceTest_TestOperand).offset(i as isize) = InstructionSequenceTest::Use(
+                InstructionSequenceTest_VReg::new_PhiInstruction_ptr(InstructionSequenceTest::Phi_VReg(
+                    this as *mut InstructionSequenceTest,
+                    *(t_vals as *mut InstructionSequenceTest_VReg).offset(i as isize),
+                    *(f_vals as *mut InstructionSequenceTest_VReg).offset(i as isize),
+                    InstructionSequenceTest_VReg::new(),
+                    InstructionSequenceTest_VReg::new(),
+                )),
+            );
         }
         InstructionSequenceTest::Return(
             this as *mut InstructionSequenceTest,
@@ -1545,7 +1535,7 @@ impl RegisterAllocatorTest_DiamondManyPhis_Test {
                 this as *mut InstructionSequenceTest,
                 InstructionSequenceTest::Slot_i32(-1, InstructionSequenceTest::kNoRep),
                 kPhis as usize,
-                &raw mut merged as *mut InstructionSequenceTest_TestOperand,
+                merged as *mut InstructionSequenceTest_TestOperand,
             ),
         );
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
@@ -1659,19 +1649,15 @@ impl RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test {
         let kPhis = kNumRegisters as i32 * 2;
         // First diamond.
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
-        let mut vals: [InstructionSequenceTest_VReg; 32] = {
-            rt::local!(v_1, [InstructionSequenceTest_VReg; 32]);
-            rt::construct_array(v_1 as *mut InstructionSequenceTest_VReg, 32usize, |e_2| {
-                *e_2 = InstructionSequenceTest_VReg::new()
-            });
-            *v_1
-        };
+        rt::local!(vals, [InstructionSequenceTest_VReg; 32]);
+        rt::construct_array(vals as *mut InstructionSequenceTest_VReg, rt::len(vals), |e_1| {
+            *e_1 = InstructionSequenceTest_VReg::new()
+        });
         for i in 0..kPhis {
-            *(&raw mut vals as *mut InstructionSequenceTest_VReg).offset(i as isize) =
-                InstructionSequenceTest::Parameter(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::Slot_i32((-1i32).wrapping_sub(i), InstructionSequenceTest::kNoRep),
-                );
+            *(vals as *mut InstructionSequenceTest_VReg).offset(i as isize) = InstructionSequenceTest::Parameter(
+                this as *mut InstructionSequenceTest,
+                InstructionSequenceTest::Slot_i32((-1i32).wrapping_sub(i), InstructionSequenceTest::kNoRep),
+            );
         }
         InstructionSequenceTest::EndBlock(
             this as *mut InstructionSequenceTest,
@@ -1746,24 +1732,20 @@ impl RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test {
             ),
         );
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
-        let mut merged: [InstructionSequenceTest_TestOperand; 32] = {
-            rt::local!(v_3, [InstructionSequenceTest_TestOperand; 32]);
-            rt::construct_array(v_3 as *mut InstructionSequenceTest_TestOperand, 32usize, |e_4| {
-                *e_4 = InstructionSequenceTest_TestOperand::new()
-            });
-            *v_3
-        };
+        rt::local!(merged, [InstructionSequenceTest_TestOperand; 32]);
+        rt::construct_array(merged as *mut InstructionSequenceTest_TestOperand, rt::len(merged), |e_2| {
+            *e_2 = InstructionSequenceTest_TestOperand::new()
+        });
         for i in 0..kPhis {
-            *(&raw mut merged as *mut InstructionSequenceTest_TestOperand).offset(i as isize) =
-                InstructionSequenceTest::Use(InstructionSequenceTest_VReg::new_PhiInstruction_ptr(
-                    InstructionSequenceTest::Phi_VReg(
-                        this as *mut InstructionSequenceTest,
-                        *(&raw mut vals as *mut InstructionSequenceTest_VReg).offset(i as isize),
-                        *(&raw mut vals as *mut InstructionSequenceTest_VReg).offset(i as isize),
-                        InstructionSequenceTest_VReg::new(),
-                        InstructionSequenceTest_VReg::new(),
-                    ),
-                ));
+            *(merged as *mut InstructionSequenceTest_TestOperand).offset(i as isize) = InstructionSequenceTest::Use(
+                InstructionSequenceTest_VReg::new_PhiInstruction_ptr(InstructionSequenceTest::Phi_VReg(
+                    this as *mut InstructionSequenceTest,
+                    *(vals as *mut InstructionSequenceTest_VReg).offset(i as isize),
+                    *(vals as *mut InstructionSequenceTest_VReg).offset(i as isize),
+                    InstructionSequenceTest_VReg::new(),
+                    InstructionSequenceTest_VReg::new(),
+                )),
+            );
         }
         InstructionSequenceTest::Return(
             this as *mut InstructionSequenceTest,
@@ -1771,7 +1753,7 @@ impl RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test {
                 this as *mut InstructionSequenceTest,
                 InstructionSequenceTest::Reg_i32(0, InstructionSequenceTest::kNoRep),
                 kPhis as usize,
-                &raw mut merged as *mut InstructionSequenceTest_TestOperand,
+                merged as *mut InstructionSequenceTest_TestOperand,
             ),
         );
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
@@ -1891,15 +1873,14 @@ impl RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Test {
         InstructionSequenceTest::SetNumRegs(this as *mut InstructionSequenceTest, kNumRegs as i32, kNumRegs as i32);
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
         let constant = InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
-        let mut parameters: [InstructionSequenceTest_VReg; 4] = {
-            let mut v_1 = rt::room!([InstructionSequenceTest_VReg; 4]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionSequenceTest_VReg, 4usize, |e_2| {
-                *e_2 = InstructionSequenceTest_VReg::new()
-            });
-            v_1
-        };
+        let mut parameters = rt::room!([InstructionSequenceTest_VReg; 4]);
+        rt::construct_array(
+            &raw mut parameters as *mut InstructionSequenceTest_VReg,
+            rt::len(&raw const parameters),
+            |e_1| *e_1 = InstructionSequenceTest_VReg::new(),
+        );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const parameters) {
             *(&raw mut parameters as *mut InstructionSequenceTest_VReg).add(i) =
                 InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
             i = i.wrapping_add(1);
@@ -1910,7 +1891,7 @@ impl RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Test {
         // Loop header.
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const parameters) {
             *(&raw mut phis as *mut *mut PhiInstruction).add(i) = InstructionSequenceTest::Phi(
                 this as *mut InstructionSequenceTest,
                 *(&raw mut parameters as *mut InstructionSequenceTest_VReg).add(i),
@@ -1921,7 +1902,7 @@ impl RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Test {
         // Perform some computations.
         // something like phi[i] += const
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const parameters) {
             let result = InstructionSequenceTest::EmitOI_TestOperand(
                 this as *mut InstructionSequenceTest,
                 InstructionSequenceTest::Same(),
@@ -2246,45 +2227,34 @@ impl RegisterAllocatorTest_MoveLotsOfConstants_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
-        let mut constants: [InstructionSequenceTest_VReg; 16] = {
-            rt::local!(v_1, [InstructionSequenceTest_VReg; 16]);
-            rt::construct_array(v_1 as *mut InstructionSequenceTest_VReg, 16usize, |e_2| {
-                *e_2 = InstructionSequenceTest_VReg::new()
-            });
-            *v_1
-        };
+        rt::local!(constants, [InstructionSequenceTest_VReg; 16]);
+        rt::construct_array(constants as *mut InstructionSequenceTest_VReg, rt::len(constants), |e_1| {
+            *e_1 = InstructionSequenceTest_VReg::new()
+        });
         let mut i: usize = 0;
-        while i < size_of::<[i8; 16]>() {
-            *(&raw mut constants as *mut InstructionSequenceTest_VReg).add(i) =
+        while i < rt::len(constants) {
+            *(constants as *mut InstructionSequenceTest_VReg).add(i) =
                 InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
             i = i.wrapping_add(1);
         }
-        let mut call_ops: [InstructionSequenceTest_TestOperand; 32] = {
-            rt::local!(v_3, [InstructionSequenceTest_TestOperand; 32]);
-            rt::construct_array(v_3 as *mut InstructionSequenceTest_TestOperand, 32usize, |e_4| {
-                *e_4 = InstructionSequenceTest_TestOperand::new()
-            });
-            *v_3
-        };
+        rt::local!(call_ops, [InstructionSequenceTest_TestOperand; 32]);
+        rt::construct_array(call_ops as *mut InstructionSequenceTest_TestOperand, rt::len(call_ops), |e_2| {
+            *e_2 = InstructionSequenceTest_TestOperand::new()
+        });
         for i in 0..kNumRegisters as i32 {
-            *(&raw mut call_ops as *mut InstructionSequenceTest_TestOperand).offset(i as isize) =
-                InstructionSequenceTest::Reg(
-                    *(&raw mut constants as *mut InstructionSequenceTest_VReg).offset(i as isize),
-                    i,
-                );
+            *(call_ops as *mut InstructionSequenceTest_TestOperand).offset(i as isize) =
+                InstructionSequenceTest::Reg(*(constants as *mut InstructionSequenceTest_VReg).offset(i as isize), i);
         }
         for i in 0..kNumRegisters as i32 {
-            *(&raw mut call_ops as *mut InstructionSequenceTest_TestOperand)
-                .offset(i.wrapping_add(kNumRegisters as i32) as isize) = InstructionSequenceTest::Slot(
-                *(&raw mut constants as *mut InstructionSequenceTest_VReg).offset(i as isize),
-                i,
-            );
+            *(call_ops as *mut InstructionSequenceTest_TestOperand)
+                .offset(i.wrapping_add(kNumRegisters as i32) as isize) =
+                InstructionSequenceTest::Slot(*(constants as *mut InstructionSequenceTest_VReg).offset(i as isize), i);
         }
         InstructionSequenceTest::EmitCall(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Slot_i32(-1, InstructionSequenceTest::kNoRep),
-            size_of::<[i8; 32]>(),
-            &raw mut call_ops as *mut InstructionSequenceTest_TestOperand,
+            rt::len(call_ops),
+            call_ops as *mut InstructionSequenceTest_TestOperand,
         );
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::Last());
         RegisterAllocatorTest::Allocate(this as *mut RegisterAllocatorTest);
@@ -2406,16 +2376,13 @@ impl RegisterAllocatorTest_SplitBeforeInstruction_Test {
             InstructionSequenceTest::Slot_i32(-2, InstructionSequenceTest::kNoRep),
         );
         // Fill registers.
-        let mut values: [InstructionSequenceTest_VReg; 6] = {
-            rt::local!(v_1, [InstructionSequenceTest_VReg; 6]);
-            rt::construct_array(v_1 as *mut InstructionSequenceTest_VReg, 6usize, |e_2| {
-                *e_2 = InstructionSequenceTest_VReg::new()
-            });
-            *v_1
-        };
+        rt::local!(values, [InstructionSequenceTest_VReg; 6]);
+        rt::construct_array(values as *mut InstructionSequenceTest_VReg, rt::len(values), |e_1| {
+            *e_1 = InstructionSequenceTest_VReg::new()
+        });
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
-            *(&raw mut values as *mut InstructionSequenceTest_VReg).add(i) = InstructionSequenceTest::Define(
+        while i < rt::len(values) {
+            *(values as *mut InstructionSequenceTest_VReg).add(i) = InstructionSequenceTest::Define(
                 this as *mut InstructionSequenceTest,
                 InstructionSequenceTest::Reg_i32(i as i32, InstructionSequenceTest::kNoRep),
             );
@@ -2433,7 +2400,7 @@ impl RegisterAllocatorTest_SplitBeforeInstruction_Test {
         );
         InstructionSequenceTest::EmitI_TestOperand(
             this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::Reg(values[0], 0),
+            InstructionSequenceTest::Reg((*values)[0], 0),
             InstructionSequenceTest_TestOperand::new(),
             InstructionSequenceTest_TestOperand::new(),
             InstructionSequenceTest_TestOperand::new(),
@@ -2558,16 +2525,13 @@ impl RegisterAllocatorTest_SplitBeforeInstruction2_Test {
             InstructionSequenceTest::Slot_i32(-2, InstructionSequenceTest::kNoRep),
         );
         // Fill registers.
-        let mut values: [InstructionSequenceTest_VReg; 6] = {
-            rt::local!(v_1, [InstructionSequenceTest_VReg; 6]);
-            rt::construct_array(v_1 as *mut InstructionSequenceTest_VReg, 6usize, |e_2| {
-                *e_2 = InstructionSequenceTest_VReg::new()
-            });
-            *v_1
-        };
+        rt::local!(values, [InstructionSequenceTest_VReg; 6]);
+        rt::construct_array(values as *mut InstructionSequenceTest_VReg, rt::len(values), |e_1| {
+            *e_1 = InstructionSequenceTest_VReg::new()
+        });
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
-            *(&raw mut values as *mut InstructionSequenceTest_VReg).add(i) = InstructionSequenceTest::Define(
+        while i < rt::len(values) {
+            *(values as *mut InstructionSequenceTest_VReg).add(i) = InstructionSequenceTest::Define(
                 this as *mut InstructionSequenceTest,
                 InstructionSequenceTest::Reg_i32(i as i32, InstructionSequenceTest::kNoRep),
             );
@@ -2585,8 +2549,8 @@ impl RegisterAllocatorTest_SplitBeforeInstruction2_Test {
         );
         InstructionSequenceTest::EmitI_TestOperand(
             this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::Reg(values[0], InstructionSequenceTest::kNoValue),
-            InstructionSequenceTest::Reg(values[1], InstructionSequenceTest::kNoValue),
+            InstructionSequenceTest::Reg((*values)[0], InstructionSequenceTest::kNoValue),
+            InstructionSequenceTest::Reg((*values)[1], InstructionSequenceTest::kNoValue),
             InstructionSequenceTest_TestOperand::new(),
             InstructionSequenceTest_TestOperand::new(),
         );
@@ -3154,20 +3118,18 @@ impl RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
         // Fill registers.
-        let mut values: [InstructionSequenceTest_VReg; 16] = {
-            rt::local!(v_1, [InstructionSequenceTest_VReg; 16]);
-            rt::construct_array(v_1 as *mut InstructionSequenceTest_VReg, 16usize, |e_2| {
-                *e_2 = InstructionSequenceTest_VReg::new()
-            });
-            *v_1
-        };
+        rt::local!(values, [InstructionSequenceTest_VReg; 16]);
+        rt::construct_array(values as *mut InstructionSequenceTest_VReg, rt::len(values), |e_1| {
+            *e_1 = InstructionSequenceTest_VReg::new()
+        });
         let mut i: usize = 0;
-        while i < size_of::<[i8; 16]>() {
+        while i < rt::len(values) {
             'next: {
                 if i == 0 || i == 1 {
+                    // Leave a hole for c_1 to take.
                     break 'next;
                 }
-                *(&raw mut values as *mut InstructionSequenceTest_VReg).add(i) = InstructionSequenceTest::Define(
+                *(values as *mut InstructionSequenceTest_VReg).add(i) = InstructionSequenceTest::Define(
                     this as *mut InstructionSequenceTest,
                     InstructionSequenceTest::Reg_i32(i as i32, InstructionSequenceTest::kNoRep),
                 );
@@ -3186,17 +3148,14 @@ impl RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test {
         );
         // Use previous values to force c_1 to split before the previous instruction.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 16]>() {
+        while i < rt::len(values) {
             'next: {
                 if i == 0 || i == 1 {
                     break 'next;
                 }
                 InstructionSequenceTest::EmitI_TestOperand(
                     this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::Reg(
-                        *(&raw mut values as *mut InstructionSequenceTest_VReg).add(i),
-                        i as i32,
-                    ),
+                    InstructionSequenceTest::Reg(*(values as *mut InstructionSequenceTest_VReg).add(i), i as i32),
                     InstructionSequenceTest_TestOperand::new(),
                     InstructionSequenceTest_TestOperand::new(),
                     InstructionSequenceTest_TestOperand::new(),
@@ -3436,20 +3395,16 @@ impl RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
         // Fill registers.
-        let mut values: [InstructionSequenceTest_VReg; 16] = {
-            rt::local!(v_1, [InstructionSequenceTest_VReg; 16]);
-            rt::construct_array(v_1 as *mut InstructionSequenceTest_VReg, 16usize, |e_2| {
-                *e_2 = InstructionSequenceTest_VReg::new()
-            });
-            *v_1
-        };
-        let mut i: usize = size_of::<[i8; 16]>();
+        rt::local!(values, [InstructionSequenceTest_VReg; 16]);
+        rt::construct_array(values as *mut InstructionSequenceTest_VReg, rt::len(values), |e_1| {
+            *e_1 = InstructionSequenceTest_VReg::new()
+        });
+        let mut i: usize = rt::len(values);
         while i > 0 {
-            *(&raw mut values as *mut InstructionSequenceTest_VReg).add(i.wrapping_sub(1)) =
-                InstructionSequenceTest::Define(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::Reg_i32(i.wrapping_sub(1) as i32, InstructionSequenceTest::kNoRep),
-                );
+            *(values as *mut InstructionSequenceTest_VReg).add(i.wrapping_sub(1)) = InstructionSequenceTest::Define(
+                this as *mut InstructionSequenceTest,
+                InstructionSequenceTest::Reg_i32(i.wrapping_sub(1) as i32, InstructionSequenceTest::kNoRep),
+            );
             i = i.wrapping_sub(1);
         }
         let c = InstructionSequenceTest::DefineConstant(this as *mut InstructionSequenceTest, 0);
@@ -3478,11 +3433,11 @@ impl RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test {
             InstructionSequenceTest_VReg::new(),
             InstructionSequenceTest_VReg::new(),
         );
-        let mut i: usize = size_of::<[i8; 16]>();
+        let mut i: usize = rt::len(values);
         while i > 0 {
             InstructionSequenceTest::Phi_VReg(
                 this as *mut InstructionSequenceTest,
-                *(&raw mut values as *mut InstructionSequenceTest_VReg).add(i.wrapping_sub(1)),
+                *(values as *mut InstructionSequenceTest_VReg).add(i.wrapping_sub(1)),
                 InstructionSequenceTest_VReg::new(),
                 InstructionSequenceTest_VReg::new(),
                 InstructionSequenceTest_VReg::new(),
@@ -3940,7 +3895,7 @@ impl RegisterAllocatorTest_SingleDeferredBlockSpill_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B0
         let var = InstructionSequenceTest::EmitOI_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Reg_i32(0, InstructionSequenceTest::kNoRep),
@@ -3953,7 +3908,7 @@ impl RegisterAllocatorTest_SingleDeferredBlockSpill_Test {
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Branch(InstructionSequenceTest::Reg(var, InstructionSequenceTest::kNoValue), 1, 2),
         );
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B1
         InstructionSequenceTest::EndBlock(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Jump(
@@ -3965,7 +3920,7 @@ impl RegisterAllocatorTest_SingleDeferredBlockSpill_Test {
                 ),
             ),
         );
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, true);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, true); // B2
         InstructionSequenceTest::EmitCall_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Slot_i32(-1, InstructionSequenceTest::kNoRep),
@@ -3975,10 +3930,10 @@ impl RegisterAllocatorTest_SingleDeferredBlockSpill_Test {
             InstructionSequenceTest_TestOperand::new(),
         );
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B3
         InstructionSequenceTest::EmitNop(this as *mut InstructionSequenceTest);
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B4
         InstructionSequenceTest::Return_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Reg(var, 0),
@@ -3987,6 +3942,7 @@ impl RegisterAllocatorTest_SingleDeferredBlockSpill_Test {
         RegisterAllocatorTest::Allocate(this as *mut RegisterAllocatorTest);
         let var_def_index: i32 = 1;
         let call_index: i32 = 3;
+        // We should have no parallel moves at the "var_def_index" position.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -4018,6 +3974,7 @@ impl RegisterAllocatorTest_SingleDeferredBlockSpill_Test {
                 }
             }
         }
+        // The spill should be performed at the position "call_index".
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsParallelMovePresent(
@@ -4168,7 +4125,7 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B0
         let var1 = InstructionSequenceTest::EmitOI_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Reg_i32(0, InstructionSequenceTest::kNoRep),
@@ -4197,7 +4154,7 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Branch(InstructionSequenceTest::Reg(var1, 0), 1, 2),
         );
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, true);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, true); // B1
         InstructionSequenceTest::EmitCall_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Slot_i32(-2, InstructionSequenceTest::kNoRep),
@@ -4217,16 +4174,16 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
                 ),
             ),
         );
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B2
         InstructionSequenceTest::EmitNop(this as *mut InstructionSequenceTest);
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B3
         InstructionSequenceTest::EmitNop(this as *mut InstructionSequenceTest);
         InstructionSequenceTest::EndBlock(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Branch(InstructionSequenceTest::Reg(var2, 0), 1, 2),
         );
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, true);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, true); // B4
         InstructionSequenceTest::EmitCall_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Slot_i32(-1, InstructionSequenceTest::kNoRep),
@@ -4246,10 +4203,10 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
                 ),
             ),
         );
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B5
         InstructionSequenceTest::EmitNop(this as *mut InstructionSequenceTest);
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
-        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
+        InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false); // B6
         InstructionSequenceTest::Return_TestOperand(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Reg(var3, 2),
@@ -5034,7 +4991,7 @@ impl RegisterAllocatorTest_AllocateBlockedRegDeferredClampBelowStart_Test {
         InstructionSequenceTest::EndBlock(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Branch(InstructionSequenceTest::Reg(c, InstructionSequenceTest::kNoValue), 1, 2),
-        );
+        ); // succs: B1 (deferred), B2
         // B1 (deferred): a call clobbers all registers, defs re-occupy all
         // registers, ending with a jump that uses `d` in a register. The next block
         // in RPO order (B2) is not deferred.
@@ -5062,7 +5019,7 @@ impl RegisterAllocatorTest_AllocateBlockedRegDeferredClampBelowStart_Test {
         InstructionSequenceTest::EndBlock(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Jump(2, InstructionSequenceTest::Reg(d, InstructionSequenceTest::kNoValue)),
-        );
+        ); // succ: B3
         // B2 (non-deferred; predecessor B0).
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
         InstructionSequenceTest::EmitNop(this as *mut InstructionSequenceTest);
@@ -5076,7 +5033,7 @@ impl RegisterAllocatorTest_AllocateBlockedRegDeferredClampBelowStart_Test {
                     InstructionSequenceTest::kNoRep,
                 ),
             ),
-        );
+        ); // succ: B3
         // B3: merge with phis keeping `z0..z2` live out of B1, and a late use of `d`
         // so that its split child survives past the B2 block boundary.
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
@@ -5265,7 +5222,7 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
         InstructionSequenceTest::EmitCall(
             this as *mut InstructionSequenceTest,
             InstructionSequenceTest::Slot_i32(-2, InstructionSequenceTest::kNoRep),
-            size_of::<[i8; 4]>(),
+            rt::len(&raw const call2_inputs),
             &raw mut call2_inputs as *mut InstructionSequenceTest_TestOperand,
         );
         let call2_index = InstructionSequence::LastInstructionIndex(InstructionSequenceTest::sequence(

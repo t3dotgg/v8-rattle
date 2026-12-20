@@ -160,14 +160,11 @@ pub static ThreadsTest_ThreadIdValidation_Test_VTABLE: rt::Const<(
 impl ThreadsTest_ThreadIdValidation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kNThreads: i32 = 100;
-        let mut threads: [unique_ptr_ThreadIdValidationThread; 100] = {
-            rt::local!(v_1, [unique_ptr_ThreadIdValidationThread; 100]);
-            rt::construct_array(v_1 as *mut unique_ptr_ThreadIdValidationThread, 100usize, |e_2| {
-                *e_2 = unique_ptr_ThreadIdValidationThread::new_157()
-            });
-            *v_1
-        };
-        let _threads = rt::guard(&raw mut threads);
+        rt::local!(threads, [unique_ptr_ThreadIdValidationThread; 100]);
+        rt::construct_array(threads as *mut unique_ptr_ThreadIdValidationThread, rt::len(threads), |e_1| {
+            *e_1 = unique_ptr_ThreadIdValidationThread::new_157()
+        });
+        let _threads = rt::guard(threads);
         rt::local!(refs, vector_ThreadId);
         vector_ThreadId::__Cr_ctor_usize_T_653eb(refs, kNThreads as usize, &ThreadId::Invalid());
         let _refs = rt::guard(refs);
@@ -179,21 +176,16 @@ impl ThreadsTest_ThreadIdValidation_Test {
             let prev: *mut ThreadIdValidationThread = if i == 100 - 1 {
                 std::ptr::null_mut::<ThreadIdValidationThread>()
             } else {
-                (*(&raw mut threads as *mut unique_ptr_ThreadIdValidationThread).offset(i.wrapping_add(1) as isize))
-                    .get()
+                (*(threads as *mut unique_ptr_ThreadIdValidationThread).offset(i.wrapping_add(1) as isize)).get()
             };
-            {
-                rt::temp!(t_4, unique_ptr_ThreadIdValidationThread);
-                *t_4.p() = make_unique_ThreadIdValidationThread_0(prev as *mut Thread, refs, i as u32, semaphore);
-                let a_3 = t_4.live();
-                unique_ptr_ThreadIdValidationThread::op_assign_unique_ptr_ThreadIdValidationThread_ref(
-                    (&raw mut threads as *mut unique_ptr_ThreadIdValidationThread).offset(i as isize),
-                    a_3,
-                );
-            }
+            unique_ptr_ThreadIdValidationThread::op_assign_unique_ptr_ThreadIdValidationThread_ref(
+                (threads as *mut unique_ptr_ThreadIdValidationThread).offset(i as isize),
+                &mut rt::scoped(make_unique_ThreadIdValidationThread_0(prev as *mut Thread, refs, i as u32, semaphore))
+                    .0,
+            );
             i = i.wrapping_sub(1);
         }
-        rt::check!(Thread::Start(threads[0].op_arrow() as *mut Thread), V8_Fatal, c"threads[0]->Start()");
+        rt::check!(Thread::Start((*threads)[0].op_arrow() as *mut Thread), V8_Fatal, c"threads[0]->Start()");
         for _ in 0..kNThreads {
             Semaphore::Wait(semaphore);
         }

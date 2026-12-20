@@ -375,13 +375,13 @@ pub struct ASTNode_NodeCount_Lambda {
 impl ASTNode_NodeCount_Lambda {
     #[inline]
     pub unsafe fn call<T: Copy>(this: *const Self, arg: T) -> usize {
-        let result: usize = 1;
+        let result: usize = 1; // count self.
         result
     }
 
     #[inline]
     pub unsafe fn call_vector_ASTNode_ref(this: *const Self, arg: *const vector_ASTNode) -> usize {
-        let mut result: usize = 1;
+        let mut result: usize = 1; // count self.
         for child in rt::each(vector_ASTNode::begin_const(arg).__i_, vector_ASTNode::end_const(arg).__i_) {
             result = result.wrapping_add(ASTNode::NodeCount(child));
         }
@@ -591,15 +591,15 @@ impl<T: Copy> CheckASTCorpusStructure_Lambda<T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringLiteralDomain<const id: i32> {
+pub struct StringLiteralDomain<const ID: i32> {
     pub _empty: u8,
 }
 
-impl<const id: i32> StringLiteralDomain<id> {
+impl<const ID: i32> StringLiteralDomain<ID> {
     #[inline]
     pub unsafe fn InitWithBudget(ret: *mut ASTNode, p1: BitGenRef, p2: i32) {
         *ret = ASTNode {
-            type_id: id,
+            type_id: ID,
             children: variant_monostate_0335::__Cr_new_monostate_0_0_0_monostate_0_0_monostate_ref_1199_d2278(
                 rt::zeroed!(monostate),
             ),
@@ -610,7 +610,7 @@ impl<const id: i32> StringLiteralDomain<id> {
     pub unsafe fn Mutate(val: *mut ASTNode, prng: BitGenRef, p3: *const MutationMetadata, p4: bool) {}
 
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 
     #[inline]
     pub unsafe fn IsMutable(p1: *const ASTNode) -> bool { false }
@@ -619,7 +619,7 @@ impl<const id: i32> StringLiteralDomain<id> {
     pub unsafe fn SerializeCorpus(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<0>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<0>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -658,7 +658,7 @@ impl<const id: i32> StringLiteralDomain<id> {
 
     #[inline]
     pub unsafe fn ValidateCorpusValue(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<0>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<0>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -911,7 +911,7 @@ impl StringLiteralDomain<190> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegexLiteralDomain<const id: i32> {
+pub struct RegexLiteralDomain<const ID: i32> {
     pub _empty: u8,
 }
 
@@ -3381,16 +3381,16 @@ impl RegexLiteralDomain<210> {
     }
 }
 
-impl<const id: i32> RegexLiteralDomain<id> {
+impl<const ID: i32> RegexLiteralDomain<ID> {
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 
     #[inline]
     pub unsafe fn IsMutable(p1: *const ASTNode) -> bool { true }
 
     #[inline]
     pub unsafe fn ValidateCorpusValue(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<1>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<1>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -3518,27 +3518,27 @@ pub static RegexLiteralDomain_199_kStrCharSet15_GetInnerRegexpDomain_inner_domai
 pub static RegexLiteralDomain_202_kStrCharSet3_GetInnerRegexpDomain_inner_domain_guard: rt::StaticGuard =
     rt::StaticGuard::new();
 
-// Use for random AST generation. To avoid inifite recursive generation (i.e.,
-// for grammar rules like `expr: expr '+' expr | literal`), we limit the
-// generation with budget. We first assign the budget to be `kMaxGenerationNum`.
-// Every time we generate a AST node, we decrement the budget by one. When we
-// are running out of the budget (the budget is less or equal than 0), the
-// generation will be in FallBack mode. The FallBack Mode ensures the generation
-// ends. Specifically, every grammar rule that has more than 1 production rules
-// has a fallback index. When every grammar rule chooses the fallback index
-// during generation (aka, the FallBack Mode is on), generation will guarantee
-// to end. The fallback index is precalculated by the code generator. The idea
-// is simple: We define a symbol (terminal or non-terminal) as safe if it
-// generates a finite string in the fallback mode. First we mark all terminals
-// as safe. If a non-terminal has a production rule that consists of only safe
-// symbols, we use the index of production rule as the fallback index and mark
-// the non-terminal is safe. We repeat the process until every grammar rule has
-// a fallback index.
+/// Use for random AST generation. To avoid inifite recursive generation (i.e.,
+/// for grammar rules like `expr: expr '+' expr | literal`), we limit the
+/// generation with budget. We first assign the budget to be `kMaxGenerationNum`.
+/// Every time we generate a AST node, we decrement the budget by one. When we
+/// are running out of the budget (the budget is less or equal than 0), the
+/// generation will be in FallBack mode. The FallBack Mode ensures the generation
+/// ends. Specifically, every grammar rule that has more than 1 production rules
+/// has a fallback index. When every grammar rule chooses the fallback index
+/// during generation (aka, the FallBack Mode is on), generation will guarantee
+/// to end. The fallback index is precalculated by the code generator. The idea
+/// is simple: We define a symbol (terminal or non-terminal) as safe if it
+/// generates a finite string in the fallback mode. First we mark all terminals
+/// as safe. If a non-terminal has a production rule that consists of only safe
+/// symbols, we use the index of production rule as the fallback index and mark
+/// the non-terminal is safe. We repeat the process until every grammar rule has
+/// a fallback index.
 pub const kMaxGenerationNum: i32 = 200;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VectorDomain<const id: i32, ElementT, const min: i32, const max: i32> {
+pub struct VectorDomain<const ID: i32, ElementT, const MIN: i32, const MAX: i32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<ElementT>,
 }
@@ -3848,7 +3848,7 @@ impl VectorDomain_101_00f5 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -3877,7 +3877,7 @@ impl VectorDomain_101_00f5 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -3918,7 +3918,7 @@ impl VectorDomain_101_00f5 {
     }
 }
 
-impl<const id: i32> VectorDomain<id, DecimalDigitsNode, 0, 1> {
+impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode, 0, 1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_47439(
         ret: *mut ASTNode,
@@ -3941,7 +3941,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitsNode, 0, 1> {
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
         }
-        (*ret).type_id = id;
+        (*ret).type_id = ID;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
     }
 
@@ -3954,7 +3954,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitsNode, 0, 1> {
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(val, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(val, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -4037,7 +4037,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitsNode, 0, 1> {
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_78441(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -4123,7 +4123,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitsNode, 0, 1> {
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_da5d7(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -4184,7 +4184,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitsNode, 0, 1> {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -4213,7 +4213,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitsNode, 0, 1> {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -4490,7 +4490,7 @@ impl VectorDomain_115_6ea8 {
         }
         if !can_remove_element {
             // Cannot remove elements, let's shrink them.
-            VariantDomain_47_0_AsciiLetterNode_Literal8::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_bec0d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+            VariantDomain_47_0_AsciiLetterNode_Literal8::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_bec0d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
             vector_ASTNode::erase___wrap_iter_const_ASTNode_ptr(
@@ -4509,7 +4509,7 @@ impl VectorDomain_115_6ea8 {
                     >(elements, include_end::kNo, prng)),
                 );
             } else {
-                VariantDomain_47_0_AsciiLetterNode_Literal8::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_bec0d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+                VariantDomain_47_0_AsciiLetterNode_Literal8::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_bec0d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
             }
         }
     }
@@ -4808,7 +4808,7 @@ impl VectorDomain_116_9071 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -4837,7 +4837,7 @@ impl VectorDomain_116_9071 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -4878,7 +4878,7 @@ impl VectorDomain_116_9071 {
     }
 }
 
-impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 0, 1> {
+impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 0, 1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_6b42d<const N: i32>(
         ret: *mut ASTNode,
@@ -4897,12 +4897,12 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 0, 1> {
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
         }
-        (*ret).type_id = id;
+        (*ret).type_id = ID;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
     }
 
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 
     #[inline]
     pub unsafe fn grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765<const N: i32>(
@@ -4913,7 +4913,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 0, 1> {
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(val, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(val, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -4980,7 +4980,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 0, 1> {
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_0e801<const N: i32>(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -5069,7 +5069,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 0, 1> {
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -5122,7 +5122,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 0, 1> {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -5151,7 +5151,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 0, 1> {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -5442,7 +5442,7 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -5471,7 +5471,7 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -5762,7 +5762,7 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -5791,7 +5791,7 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -5832,7 +5832,7 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
     }
 }
 
-impl<const id: i32> VectorDomain<id, ClassUnionNode, 0, 1> {
+impl<const ID: i32> VectorDomain<ID, ClassUnionNode, 0, 1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_e1305(
         ret: *mut ASTNode,
@@ -5855,7 +5855,7 @@ impl<const id: i32> VectorDomain<id, ClassUnionNode, 0, 1> {
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
         }
-        (*ret).type_id = id;
+        (*ret).type_id = ID;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
     }
 
@@ -5868,7 +5868,7 @@ impl<const id: i32> VectorDomain<id, ClassUnionNode, 0, 1> {
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(val, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(val, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -5943,7 +5943,7 @@ impl<const id: i32> VectorDomain<id, ClassUnionNode, 0, 1> {
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_2815d(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -6029,7 +6029,7 @@ impl<const id: i32> VectorDomain<id, ClassUnionNode, 0, 1> {
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_ebe85(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -6082,7 +6082,7 @@ impl<const id: i32> VectorDomain<id, ClassUnionNode, 0, 1> {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -6111,7 +6111,7 @@ impl<const id: i32> VectorDomain<id, ClassUnionNode, 0, 1> {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -6152,7 +6152,7 @@ impl<const id: i32> VectorDomain<id, ClassUnionNode, 0, 1> {
     }
 }
 
-impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 1, 1000> {
+impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 1, 1000> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_967ff<const N: i32, T: Copy, const M: i32>(
         ret: *mut ASTNode,
@@ -6176,7 +6176,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 1, 1000> {
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
         }
-        (*ret).type_id = id;
+        (*ret).type_id = ID;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
     }
 
@@ -6193,7 +6193,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 1, 1000> {
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(val, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(val, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -6249,7 +6249,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 1, 1000> {
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -6344,7 +6344,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 1, 1000> {
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -6397,7 +6397,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 1, 1000> {
         }
         if !can_remove_element {
             // Cannot remove elements, let's shrink them.
-            grammar_TupleDomain_3a2e1::<N, T, ClassSetOperandNode>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_dd0dd::<M>(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+            grammar_TupleDomain_3a2e1::<N, T, ClassSetOperandNode>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_dd0dd::<M>(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
             vector_ASTNode::erase___wrap_iter_const_ASTNode_ptr(
@@ -6416,7 +6416,7 @@ impl<const id: i32, ElementT: Copy> VectorDomain<id, ElementT, 1, 1000> {
                     >(elements, include_end::kNo, prng)),
                 );
             } else {
-                grammar_TupleDomain_3a2e1::<N, T, ClassSetOperandNode>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_dd0dd::<M>(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+                grammar_TupleDomain_3a2e1::<N, T, ClassSetOperandNode>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_dd0dd::<M>(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
             }
         }
     }
@@ -6710,7 +6710,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
         }
         if !can_remove_element {
             // Cannot remove elements, let's shrink them.
-            grammar_TupleDomain_4a293::<64, NonEmptyClassStringNode>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_6a51d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+            grammar_TupleDomain_4a293::<64, NonEmptyClassStringNode>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_6a51d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
             vector_ASTNode::erase___wrap_iter_const_ASTNode_ptr(
@@ -6729,7 +6729,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
                     >(elements, include_end::kNo, prng)),
                 );
             } else {
-                grammar_TupleDomain_4a293::<64, NonEmptyClassStringNode>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_6a51d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+                grammar_TupleDomain_4a293::<64, NonEmptyClassStringNode>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_6a51d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
             }
         }
     }
@@ -7028,7 +7028,7 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -7057,7 +7057,7 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -7098,7 +7098,7 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
     }
 }
 
-impl<const id: i32> VectorDomain<id, DecimalDigitNode, 1, 1000> {
+impl<const ID: i32> VectorDomain<ID, DecimalDigitNode, 1, 1000> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_f3377(
         ret: *mut ASTNode,
@@ -7122,7 +7122,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitNode, 1, 1000> {
                 vector_ASTNode::emplace_back_ASTNode(&raw mut children, t_1.live());
             }
         }
-        (*ret).type_id = id;
+        (*ret).type_id = ID;
         variant_monostate_0335::ctor_849f(&raw mut (*ret).children, &raw mut children);
     }
 
@@ -7135,7 +7135,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitNode, 1, 1000> {
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(val, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(val, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -7196,7 +7196,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitNode, 1, 1000> {
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_2f183(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -7285,7 +7285,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitNode, 1, 1000> {
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_b7b93(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -7338,7 +7338,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitNode, 1, 1000> {
         }
         if !can_remove_element {
             // Cannot remove elements, let's shrink them.
-            grammar_TupleDomain_4a293::<6, CharSet5>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_8ec58(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+            grammar_TupleDomain_4a293::<6, CharSet5>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_8ec58(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
             vector_ASTNode::erase___wrap_iter_const_ASTNode_ptr(
@@ -7357,7 +7357,7 @@ impl<const id: i32> VectorDomain<id, DecimalDigitNode, 1, 1000> {
                     >(elements, include_end::kNo, prng)),
                 );
             } else {
-                grammar_TupleDomain_4a293::<6, CharSet5>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_8ec58(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+                grammar_TupleDomain_4a293::<6, CharSet5>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_8ec58(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
             }
         }
     }
@@ -7671,7 +7671,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -7700,7 +7700,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -7977,7 +7977,7 @@ impl VectorDomain_72_4687 {
         }
         if !can_remove_element {
             // Cannot remove elements, let's shrink them.
-            grammar_TupleDomain_4a293::<4, Literal1>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_4440b(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+            grammar_TupleDomain_4a293::<4, Literal1>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_4440b(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
             vector_ASTNode::erase___wrap_iter_const_ASTNode_ptr(
@@ -7996,7 +7996,7 @@ impl VectorDomain_72_4687 {
                     >(elements, include_end::kNo, prng)),
                 );
             } else {
-                grammar_TupleDomain_4a293::<4, Literal1>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_4440b(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+                grammar_TupleDomain_4a293::<4, Literal1>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_4440b(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
             }
         }
     }
@@ -8307,7 +8307,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -8336,7 +8336,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -8636,7 +8636,7 @@ impl VectorDomain_76_HexDigitsSubNode8_0_1 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -8665,7 +8665,7 @@ impl VectorDomain_76_HexDigitsSubNode8_0_1 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -8952,7 +8952,7 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
         }
         if !can_remove_element {
             // Cannot remove elements, let's shrink them.
-            grammar_TupleDomain_4a293::<15, AlternativeSubNode12>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_59e6a(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+            grammar_TupleDomain_4a293::<15, AlternativeSubNode12>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_59e6a(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
             vector_ASTNode::erase___wrap_iter_const_ASTNode_ptr(
@@ -8971,7 +8971,7 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
                     >(elements, include_end::kNo, prng)),
                 );
             } else {
-                grammar_TupleDomain_4a293::<15, AlternativeSubNode12>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_59e6a(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+                grammar_TupleDomain_4a293::<15, AlternativeSubNode12>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_59e6a(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
             }
         }
     }
@@ -9261,7 +9261,7 @@ impl VectorDomain_82_TermNode_1_1000 {
         }
         if !can_remove_element {
             // Cannot remove elements, let's shrink them.
-            VariantDomain_16_0_AssertionNode_TermSubNode14::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_b9d0d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+            VariantDomain_16_0_AssertionNode_TermSubNode14::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_b9d0d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
             vector_ASTNode::erase___wrap_iter_const_ASTNode_ptr(
@@ -9280,7 +9280,7 @@ impl VectorDomain_82_TermNode_1_1000 {
                     >(elements, include_end::kNo, prng)),
                 );
             } else {
-                VariantDomain_16_0_AssertionNode_TermSubNode14::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_b9d0d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+                VariantDomain_16_0_AssertionNode_TermSubNode14::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_b9d0d(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
             }
         }
     }
@@ -9579,7 +9579,7 @@ impl VectorDomain_83_QuantifierNode_0_1 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -9608,7 +9608,7 @@ impl VectorDomain_83_QuantifierNode_0_1 {
                     .op_deref(),
                     prng,
                     &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                    true,
+                    /* only_shrink= */ true,
                 );
             }
         }
@@ -9915,7 +9915,7 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
                     .op_deref(),
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                true,
+                /* only_shrink= */ true,
             );
         } else if !can_shrink_element {
             // Cannot shrink elements, let's remove one.
@@ -9935,7 +9935,7 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
                     >(elements, include_end::kNo, prng)),
                 );
             } else {
-                TupleDomain_26_Literal4_GroupNameNode::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_359b7::<172>(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, true);
+                TupleDomain_26_Literal4_GroupNameNode::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_359b7::<172>(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d::<ASTNode>(elements, include_end::kNo, prng).op_deref(), prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ true);
             }
         }
     }
@@ -9983,7 +9983,7 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
     }
 }
 
-impl<const id: i32> VectorDomain<id, Literal49, 0, 1> {
+impl<const ID: i32> VectorDomain<ID, Literal49, 0, 1> {
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1148d(output: *mut string, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
@@ -10033,21 +10033,21 @@ impl VectorDomain_92_Literal41_0_1 {
     }
 }
 
-impl<const id: i32, ElementT: Copy, const min: i32, const max: i32> VectorDomain<id, ElementT, min, max> {
+impl<const ID: i32, ElementT: Copy, const MIN: i32, const MAX: i32> VectorDomain<ID, ElementT, MIN, MAX> {
     #[inline]
     pub unsafe fn IsMutable(p1: *const ASTNode) -> bool { true }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_4a293<const id: i32, ElementT0> {
+pub struct grammar_TupleDomain_4a293<const ID: i32, ElementT0> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<ElementT0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_3a2e1<const id: i32, ElementT0, ElementT1> {
+pub struct grammar_TupleDomain_3a2e1<const ID: i32, ElementT0, ElementT1> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
 }
@@ -10064,7 +10064,7 @@ pub type TupleDomain_105_d927 = grammar_TupleDomain_3a2e1<105, UnicodeLeadSurrog
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_4d989<const id: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
+pub struct grammar_TupleDomain_4d989<const ID: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2, ElementT3)>,
 }
@@ -10082,7 +10082,7 @@ pub type TupleDomain_110_Literal33_Hex4DigitsNode = grammar_TupleDomain_3a2e1<11
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_e2ca9<const id: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_TupleDomain_e2ca9<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
 }
@@ -10194,15 +10194,15 @@ pub type TupleDomain_98_Literal44_7329 = grammar_TupleDomain_e2ca9<98, Literal44
 
 pub type TupleDomain_99_Literal45_GroupNameNode = grammar_TupleDomain_3a2e1<99, Literal45, GroupNameNode>;
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_4a293<id, ElementT0> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_4a293<ID, ElementT0> {
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_89a35<const N: i32>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_fc8dd::<id, ElementT0, N>(grammar_TupleDomain_IsMutable_Lambda_462_3375f::<
-            id,
+        internal_ApplyIndex_Lambda_54_fc8dd::<ID, ElementT0, N>(grammar_TupleDomain_IsMutable_Lambda_462_3375f::<
+            ID,
             ElementT0,
         > {
             result: &raw mut result,
@@ -10217,8 +10217,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_4a293<id, ElementT0> {
         val: *const ASTNode,
     ) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_a0b1f::<id, ElementT0, N, T, M, U>(
-            grammar_TupleDomain_IsMutable_Lambda_462_3375f::<id, ElementT0> {
+        internal_ApplyIndex_Lambda_54_a0b1f::<ID, ElementT0, N, T, M, U>(
+            grammar_TupleDomain_IsMutable_Lambda_462_3375f::<ID, ElementT0> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -10230,8 +10230,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_4a293<id, ElementT0> {
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_35d9f<const N: i32, T: Copy>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_09a91::<id, ElementT0, N, T>(grammar_TupleDomain_IsMutable_Lambda_462_3375f::<
-            id,
+        internal_ApplyIndex_Lambda_54_09a91::<ID, ElementT0, N, T>(grammar_TupleDomain_IsMutable_Lambda_462_3375f::<
+            ID,
             ElementT0,
         > {
             result: &raw mut result,
@@ -10246,7 +10246,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_4a293<id, ElementT0> {
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -10280,8 +10280,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_4a293<id, ElementT0> {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_3e6cd::<id, ElementT0, N>(
-            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab::<id, ElementT0> {
+        internal_ApplyIndex_Lambda_54_3e6cd::<ID, ElementT0, N>(
+            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab::<ID, ElementT0> {
                 status: ret,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -10291,9 +10291,9 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_4a293<id, ElementT0> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, ElementT1> {
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, ElementT1> {
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_ad01b<
@@ -10310,8 +10310,8 @@ impl<const id: i32, ElementT0: Copy, ElementT1: Copy> grammar_TupleDomain_3a2e1<
         val: *const ASTNode,
     ) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_55fcb::<id, ElementT0, ElementT1, N, M, T, U, V, K, W, L, N2>(
-            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<id, ElementT0, ElementT1> {
+        internal_ApplyIndex_Lambda_54_55fcb::<ID, ElementT0, ElementT1, N, M, T, U, V, K, W, L, N2>(
+            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<ID, ElementT0, ElementT1> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -10325,8 +10325,8 @@ impl<const id: i32, ElementT0: Copy, ElementT1: Copy> grammar_TupleDomain_3a2e1<
         val: *const ASTNode,
     ) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_98a27::<id, ElementT0, ElementT1, N, T, M, U, K>(
-            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<id, ElementT0, ElementT1> {
+        internal_ApplyIndex_Lambda_54_98a27::<ID, ElementT0, ElementT1, N, T, M, U, K>(
+            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<ID, ElementT0, ElementT1> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -10348,8 +10348,8 @@ impl<const id: i32, ElementT0: Copy, ElementT1: Copy> grammar_TupleDomain_3a2e1<
         val: *const ASTNode,
     ) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_8f33d::<id, ElementT0, ElementT1, N, T, M, K, L, U, N2>(
-            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<id, ElementT0, ElementT1> {
+        internal_ApplyIndex_Lambda_54_8f33d::<ID, ElementT0, ElementT1, N, T, M, K, L, U, N2>(
+            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<ID, ElementT0, ElementT1> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -10359,18 +10359,18 @@ impl<const id: i32, ElementT0: Copy, ElementT1: Copy> grammar_TupleDomain_3a2e1<
     }
 }
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy, ElementT3: Copy>
-    grammar_TupleDomain_4d989<id, ElementT0, ElementT1, ElementT2, ElementT3>
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy, ElementT3: Copy>
+    grammar_TupleDomain_4d989<ID, ElementT0, ElementT1, ElementT2, ElementT3>
 {
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 }
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
-    grammar_TupleDomain_e2ca9<id, ElementT0, ElementT1, ElementT2>
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
+    grammar_TupleDomain_e2ca9<ID, ElementT0, ElementT1, ElementT2>
 {
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 }
 
 impl TupleDomain_94_Literal42_eb3c {
@@ -10629,8 +10629,7 @@ impl grammar_TupleDomain_4a293<13, DisjunctionNode> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
-                        grammar_TupleDomain_4a293::<14, DisjunctionSubNode11>::grammar_InitWithBudget_BitGenRef_i32_50a08(a_3, prng, generation_budget);
+                        grammar_TupleDomain_4a293::<14, DisjunctionSubNode11>::grammar_InitWithBudget_BitGenRef_i32_50a08(t_2.p() as *mut ASTNode, prng, generation_budget);
                         t_2.live()
                     } as *const ASTNode,
                     __size_: 1,
@@ -10867,9 +10866,8 @@ impl grammar_TupleDomain_4a293<0, CharSet0> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<192>::grammar_InitWithBudget_BitGenRef_i32_263fb(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -11054,9 +11052,8 @@ impl grammar_TupleDomain_4a293<10, HexDigitsNode> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         grammar_TupleDomain_4a293::<9, HexDigitsSubNode5>::grammar_InitWithBudget_BitGenRef_i32_7c0ce(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -11522,7 +11519,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscapeSequenceNode> {
+impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, RegExpUnicodeEscapeSequenceNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_3a733(
         ret: *mut ASTNode,
@@ -11552,7 +11549,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
                     __size_: 2,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -11565,7 +11562,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 2)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -11578,7 +11575,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
         internal_ApplyIndex_Lambda_54_7a15d::<
-            id,
+            ID,
             RegExpUnicodeEscapeSequenceNode,
             31,
             0,
@@ -11588,7 +11585,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
             RegExpUnicodeEscapeSequenceSubNode39,
             RegExpUnicodeEscapeSequenceSubNode40,
             RegExpUnicodeEscapeSequenceSubNode41,
-        >(grammar_TupleDomain_Mutate_Lambda_432_88753::<id, CharSet15, RegExpUnicodeEscapeSequenceNode> {
+        >(grammar_TupleDomain_Mutate_Lambda_432_88753::<ID, CharSet15, RegExpUnicodeEscapeSequenceNode> {
             val,
             mutables: &raw mut mutables,
             _of: std::marker::PhantomData,
@@ -11612,8 +11609,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_cbf4f::<id>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
-            id,
+        internal_ApplyIndex_Lambda_54_cbf4f::<ID>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
+            ID,
             CharSet15,
             RegExpUnicodeEscapeSequenceNode,
         > {
@@ -11628,8 +11625,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
 
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8038d(output: *mut string, val: *const ASTNode) {
-        internal_ApplyIndex_Lambda_54_b1bd1::<id>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
-            id,
+        internal_ApplyIndex_Lambda_54_b1bd1::<ID>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
+            ID,
             CharSet15,
             RegExpUnicodeEscapeSequenceNode,
         > {
@@ -11643,7 +11640,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_90a73(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -11659,8 +11656,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_a1a9f::<id>(grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<
-            id,
+        internal_ApplyIndex_Lambda_54_a1a9f::<ID>(grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<
+            ID,
             CharSet15,
             RegExpUnicodeEscapeSequenceNode,
         > {
@@ -11705,8 +11702,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_e924d::<id>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
-            id,
+        internal_ApplyIndex_Lambda_54_e924d::<ID>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
+            ID,
             CharSet15,
             RegExpUnicodeEscapeSequenceNode,
         > {
@@ -11736,7 +11733,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_155fb(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -11770,8 +11767,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_29f07::<id>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<
-            id,
+        internal_ApplyIndex_Lambda_54_29f07::<ID>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<
+            ID,
             CharSet15,
             RegExpUnicodeEscapeSequenceNode,
         > {
@@ -11783,7 +11780,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, RegExpUnicodeEscape
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode> {
+impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_d8a91(
         ret: *mut ASTNode,
@@ -11813,7 +11810,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
                     __size_: 2,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -11826,7 +11823,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 2)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -11838,8 +11835,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_d76d9::<id>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
-            id,
+        internal_ApplyIndex_Lambda_54_d76d9::<ID>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
+            ID,
             UnicodeLeadSurrogateNode,
             UnicodeTrailSurrogateNode,
         > {
@@ -11866,8 +11863,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_551af::<id>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
-            id,
+        internal_ApplyIndex_Lambda_54_551af::<ID>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
+            ID,
             UnicodeLeadSurrogateNode,
             UnicodeTrailSurrogateNode,
         > {
@@ -11882,8 +11879,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
 
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4fe55(output: *mut string, val: *const ASTNode) {
-        internal_ApplyIndex_Lambda_54_42189::<id>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
-            id,
+        internal_ApplyIndex_Lambda_54_42189::<ID>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
+            ID,
             UnicodeLeadSurrogateNode,
             UnicodeTrailSurrogateNode,
         > {
@@ -11896,8 +11893,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_a2d55(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_29a8b::<id>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
-            id,
+        internal_ApplyIndex_Lambda_54_29a8b::<ID>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
+            ID,
             UnicodeLeadSurrogateNode,
             UnicodeTrailSurrogateNode,
         > {
@@ -11912,7 +11909,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_33e29(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -11928,8 +11925,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_f2ee3::<id>(grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<
-            id,
+        internal_ApplyIndex_Lambda_54_f2ee3::<ID>(grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<
+            ID,
             UnicodeLeadSurrogateNode,
             UnicodeTrailSurrogateNode,
         > {
@@ -11974,8 +11971,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_63707::<id>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
-            id,
+        internal_ApplyIndex_Lambda_54_63707::<ID>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
+            ID,
             UnicodeLeadSurrogateNode,
             UnicodeTrailSurrogateNode,
         > {
@@ -12005,7 +12002,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_04e3b(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -12039,8 +12036,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, UnicodeLeadSurrogateNode, Unic
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_22ce9::<id>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<
-            id,
+        internal_ApplyIndex_Lambda_54_22ce9::<ID>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<
+            ID,
             UnicodeLeadSurrogateNode,
             UnicodeTrailSurrogateNode,
         > {
@@ -12295,7 +12292,7 @@ impl TupleDomain_106_Literal33_efb2 {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, Literal33, ElementT1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_99c29<const N: i32>(
         ret: *mut ASTNode,
@@ -12321,7 +12318,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
                     __size_: 2,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -12334,7 +12331,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 2)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -12346,8 +12343,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_6ad79::<id, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
-            id,
+        internal_ApplyIndex_Lambda_54_6ad79::<ID, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
+            ID,
             Literal33,
             ElementT1,
         > {
@@ -12374,8 +12371,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_a760b::<id, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
-            id,
+        internal_ApplyIndex_Lambda_54_a760b::<ID, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
+            ID,
             Literal33,
             ElementT1,
         > {
@@ -12393,8 +12390,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
         output: *mut string,
         val: *const ASTNode,
     ) {
-        internal_ApplyIndex_Lambda_54_51c1f::<id, ElementT1, N>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
-            id,
+        internal_ApplyIndex_Lambda_54_51c1f::<ID, ElementT1, N>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
+            ID,
             Literal33,
             ElementT1,
         > {
@@ -12407,8 +12404,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_04dff<const N: i32>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_9de7d::<id, ElementT1, N>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
-            id,
+        internal_ApplyIndex_Lambda_54_9de7d::<ID, ElementT1, N>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
+            ID,
             Literal33,
             ElementT1,
         > {
@@ -12423,7 +12420,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_6238f<const N: i32>(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -12439,8 +12436,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_28867::<id, ElementT1, N>(
-            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<id, Literal33, ElementT1> {
+        internal_ApplyIndex_Lambda_54_28867::<ID, ElementT1, N>(
+            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<ID, Literal33, ElementT1> {
                 inner_subs,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -12483,8 +12480,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_125bb::<id, ElementT1, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
-            id,
+        internal_ApplyIndex_Lambda_54_125bb::<ID, ElementT1, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
+            ID,
             Literal33,
             ElementT1,
         > {
@@ -12517,7 +12514,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -12551,8 +12548,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_bec63::<id, ElementT1, N>(
-            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<id, Literal33, ElementT1> {
+        internal_ApplyIndex_Lambda_54_bec63::<ID, ElementT1, N>(
+            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<ID, Literal33, ElementT1> {
                 status: ret,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -12562,7 +12559,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, Literal33, El
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_b26a7(
         ret: *mut ASTNode,
@@ -12588,7 +12585,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
                     __size_: 2,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -12601,7 +12598,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 2)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -12613,8 +12610,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_cbb61::<id>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
-            id,
+        internal_ApplyIndex_Lambda_54_cbb61::<ID>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
+            ID,
             Literal33,
             Hex4DigitsNode,
         > {
@@ -12641,8 +12638,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_af681::<id>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
-            id,
+        internal_ApplyIndex_Lambda_54_af681::<ID>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
+            ID,
             Literal33,
             Hex4DigitsNode,
         > {
@@ -12657,8 +12654,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
 
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5f135(output: *mut string, val: *const ASTNode) {
-        internal_ApplyIndex_Lambda_54_cb443::<id>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
-            id,
+        internal_ApplyIndex_Lambda_54_cb443::<ID>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
+            ID,
             Literal33,
             Hex4DigitsNode,
         > {
@@ -12671,8 +12668,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_025dd(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_6da71::<id>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
-            id,
+        internal_ApplyIndex_Lambda_54_6da71::<ID>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
+            ID,
             Literal33,
             Hex4DigitsNode,
         > {
@@ -12687,7 +12684,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_43fdb(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -12703,8 +12700,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_0370d::<id>(grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<
-            id,
+        internal_ApplyIndex_Lambda_54_0370d::<ID>(grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<
+            ID,
             Literal33,
             Hex4DigitsNode,
         > {
@@ -12749,8 +12746,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_89809::<id>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
-            id,
+        internal_ApplyIndex_Lambda_54_89809::<ID>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
+            ID,
             Literal33,
             Hex4DigitsNode,
         > {
@@ -12780,7 +12777,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_4a869(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -12814,8 +12811,8 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_2b741::<id>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<
-            id,
+        internal_ApplyIndex_Lambda_54_2b741::<ID>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<
+            ID,
             Literal33,
             Hex4DigitsNode,
         > {
@@ -12827,7 +12824,7 @@ impl<const id: i32> grammar_TupleDomain_3a2e1<id, Literal33, Hex4DigitsNode> {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Literal13> {
+impl<const ID: i32> grammar_TupleDomain_e2ca9<ID, Literal34, CodePointNode, Literal13> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_c2625(
         ret: *mut ASTNode,
@@ -12854,7 +12851,7 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
                     __size_: 3,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -12867,7 +12864,7 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 3)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -12879,8 +12876,8 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_96501::<id>(grammar_TupleDomain_Mutate_Lambda_432_1a0ad::<
-            id,
+        internal_ApplyIndex_Lambda_54_96501::<ID>(grammar_TupleDomain_Mutate_Lambda_432_1a0ad::<
+            ID,
             Literal34,
             CodePointNode,
             Literal13,
@@ -12908,8 +12905,8 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_27e35::<id>(grammar_TupleDomain_Mutate_Lambda_443_03feb::<
-            id,
+        internal_ApplyIndex_Lambda_54_27e35::<ID>(grammar_TupleDomain_Mutate_Lambda_443_03feb::<
+            ID,
             Literal34,
             CodePointNode,
             Literal13,
@@ -12925,8 +12922,8 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
 
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_25323(output: *mut string, val: *const ASTNode) {
-        internal_ApplyIndex_Lambda_54_aa9d7::<id>(grammar_TupleDomain_ToString_Lambda_453_454e9::<
-            id,
+        internal_ApplyIndex_Lambda_54_aa9d7::<ID>(grammar_TupleDomain_ToString_Lambda_453_454e9::<
+            ID,
             Literal34,
             CodePointNode,
             Literal13,
@@ -12940,8 +12937,8 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_27623(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_f00a3::<id>(grammar_TupleDomain_IsMutable_Lambda_462_e12c5::<
-            id,
+        internal_ApplyIndex_Lambda_54_f00a3::<ID>(grammar_TupleDomain_IsMutable_Lambda_462_e12c5::<
+            ID,
             Literal34,
             CodePointNode,
             Literal13,
@@ -12957,7 +12954,7 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_8164b(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -12973,8 +12970,8 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_fb57f::<id>(grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf::<
-            id,
+        internal_ApplyIndex_Lambda_54_fb57f::<ID>(grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf::<
+            ID,
             Literal34,
             CodePointNode,
             Literal13,
@@ -13020,8 +13017,8 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_f4ef9::<id>(grammar_TupleDomain_ParseCorpus_Lambda_499_3938f::<
-            id,
+        internal_ApplyIndex_Lambda_54_f4ef9::<ID>(grammar_TupleDomain_ParseCorpus_Lambda_499_3938f::<
+            ID,
             Literal34,
             CodePointNode,
             Literal13,
@@ -13052,7 +13049,7 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_4cfa3(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -13086,8 +13083,8 @@ impl<const id: i32> grammar_TupleDomain_e2ca9<id, Literal34, CodePointNode, Lite
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_6a1e1::<id>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1::<
-            id,
+        internal_ApplyIndex_Lambda_54_6a1e1::<ID>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1::<
+            ID,
             Literal34,
             CodePointNode,
             Literal13,
@@ -15495,7 +15492,7 @@ impl TupleDomain_128_d4a7 {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, ClassSetOperandNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, ClassSetOperandNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_0e25b<const N: i32>(
         ret: *mut ASTNode,
@@ -15521,7 +15518,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
                     __size_: 2,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -15534,7 +15531,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 2)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -15546,8 +15543,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_06a3f::<id, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
-            id,
+        internal_ApplyIndex_Lambda_54_06a3f::<ID, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
+            ID,
             ElementT0,
             ClassSetOperandNode,
         > {
@@ -15574,8 +15571,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_49f2f::<id, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
-            id,
+        internal_ApplyIndex_Lambda_54_49f2f::<ID, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
+            ID,
             ElementT0,
             ClassSetOperandNode,
         > {
@@ -15591,8 +15588,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_d9213<const N: i32>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_c7fed::<id, ElementT0, N>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
-            id,
+        internal_ApplyIndex_Lambda_54_c7fed::<ID, ElementT0, N>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
+            ID,
             ElementT0,
             ClassSetOperandNode,
         > {
@@ -15607,7 +15604,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_ee941<const N: i32>(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -15623,8 +15620,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_ba98d::<id, ElementT0, N>(
-            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<id, ElementT0, ClassSetOperandNode> {
+        internal_ApplyIndex_Lambda_54_ba98d::<ID, ElementT0, N>(
+            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<ID, ElementT0, ClassSetOperandNode> {
                 inner_subs,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -15667,8 +15664,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_86e83::<id, ElementT0, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
-            id,
+        internal_ApplyIndex_Lambda_54_86e83::<ID, ElementT0, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
+            ID,
             ElementT0,
             ClassSetOperandNode,
         > {
@@ -15701,7 +15698,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -15735,8 +15732,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_42201::<id, ElementT0, N>(
-            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<id, ElementT0, ClassSetOperandNode> {
+        internal_ApplyIndex_Lambda_54_42201::<ID, ElementT0, N>(
+            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<ID, ElementT0, ClassSetOperandNode> {
                 status: ret,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -15746,7 +15743,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Cl
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, ElementT1, ClassContentsNode, Literal10> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_4d989<ID, Literal9, ElementT1, ClassContentsNode, Literal10> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_30e0d<const N: i32>(
         ret: *mut ASTNode,
@@ -15778,7 +15775,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
                     __size_: 4,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -15791,7 +15788,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 4)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -15803,8 +15800,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_f4531::<id, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_432_9b67f::<
-            id,
+        internal_ApplyIndex_Lambda_54_f4531::<ID, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_432_9b67f::<
+            ID,
             Literal9,
             ElementT1,
             ClassContentsNode,
@@ -15833,8 +15830,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_92c59::<id, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_443_f5591::<
-            id,
+        internal_ApplyIndex_Lambda_54_92c59::<ID, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_443_f5591::<
+            ID,
             Literal9,
             ElementT1,
             ClassContentsNode,
@@ -15854,8 +15851,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
         output: *mut string,
         val: *const ASTNode,
     ) {
-        internal_ApplyIndex_Lambda_54_c3227::<id, ElementT1, N>(grammar_TupleDomain_ToString_Lambda_453_9d5d5::<
-            id,
+        internal_ApplyIndex_Lambda_54_c3227::<ID, ElementT1, N>(grammar_TupleDomain_ToString_Lambda_453_9d5d5::<
+            ID,
             Literal9,
             ElementT1,
             ClassContentsNode,
@@ -15870,8 +15867,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_30537<const N: i32>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_c2aab::<id, ElementT1, N>(grammar_TupleDomain_IsMutable_Lambda_462_7ff91::<
-            id,
+        internal_ApplyIndex_Lambda_54_c2aab::<ID, ElementT1, N>(grammar_TupleDomain_IsMutable_Lambda_462_7ff91::<
+            ID,
             Literal9,
             ElementT1,
             ClassContentsNode,
@@ -15888,7 +15885,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_67465<const N: i32>(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -15904,9 +15901,9 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_7376f::<id, ElementT1, N>(
+        internal_ApplyIndex_Lambda_54_7376f::<ID, ElementT1, N>(
             grammar_TupleDomain_SerializeCorpus_Lambda_476_7b119::<
-                id,
+                ID,
                 Literal9,
                 ElementT1,
                 ClassContentsNode,
@@ -15954,8 +15951,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_ff121::<id, ElementT1, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_6e41b::<
-            id,
+        internal_ApplyIndex_Lambda_54_ff121::<ID, ElementT1, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_6e41b::<
+            ID,
             Literal9,
             ElementT1,
             ClassContentsNode,
@@ -15990,7 +15987,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -16024,9 +16021,9 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_4d989<id, Literal9, Ele
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_47e35::<id, ElementT1, N>(
+        internal_ApplyIndex_Lambda_54_47e35::<ID, ElementT1, N>(
             grammar_TupleDomain_ValidateCorpusValue_Lambda_524_2b04b::<
-                id,
+                ID,
                 Literal9,
                 ElementT1,
                 ClassContentsNode,
@@ -16778,9 +16775,8 @@ impl grammar_TupleDomain_4a293<14, DisjunctionSubNode11> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         VectorDomain_81_AlternativeNode_1_1000::grammar_InitWithBudget_BitGenRef_i32_50d4d(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -17006,7 +17002,7 @@ impl grammar_TupleDomain_4a293<14, DisjunctionSubNode11> {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, CharSet15, ElementT1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_1a29f<const N: i32>(
         ret: *mut ASTNode,
@@ -17032,7 +17028,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
                     __size_: 2,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -17045,7 +17041,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 2)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -17057,8 +17053,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_82b91::<id, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
-            id,
+        internal_ApplyIndex_Lambda_54_82b91::<ID, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
+            ID,
             CharSet15,
             ElementT1,
         > {
@@ -17085,8 +17081,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_28fff::<id, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
-            id,
+        internal_ApplyIndex_Lambda_54_28fff::<ID, ElementT1, N>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
+            ID,
             CharSet15,
             ElementT1,
         > {
@@ -17113,8 +17109,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
         val: *const ASTNode,
     ) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_defd9::<id, ElementT1, N, M, T, U, V, W, X, Y>(
-            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<id, CharSet15, ElementT1> {
+        internal_ApplyIndex_Lambda_54_defd9::<ID, ElementT1, N, M, T, U, V, W, X, Y>(
+            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<ID, CharSet15, ElementT1> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -17135,8 +17131,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
         val: *const ASTNode,
     ) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_27ec7::<id, ElementT1, N, M, T, U, V, W>(
-            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<id, CharSet15, ElementT1> {
+        internal_ApplyIndex_Lambda_54_27ec7::<ID, ElementT1, N, M, T, U, V, W>(
+            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<ID, CharSet15, ElementT1> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -17148,8 +17144,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_c47d9<const N: i32>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_9b6bb::<id, ElementT1, N>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
-            id,
+        internal_ApplyIndex_Lambda_54_9b6bb::<ID, ElementT1, N>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
+            ID,
             CharSet15,
             ElementT1,
         > {
@@ -17164,7 +17160,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_ee1a1<const N: i32>(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -17180,8 +17176,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_b6ca3::<id, ElementT1, N>(
-            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<id, CharSet15, ElementT1> {
+        internal_ApplyIndex_Lambda_54_b6ca3::<ID, ElementT1, N>(
+            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<ID, CharSet15, ElementT1> {
                 inner_subs,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -17224,8 +17220,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_ecf85::<id, ElementT1, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
-            id,
+        internal_ApplyIndex_Lambda_54_ecf85::<ID, ElementT1, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
+            ID,
             CharSet15,
             ElementT1,
         > {
@@ -17258,7 +17254,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -17292,8 +17288,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, CharSet15, El
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_8f0bf::<id, ElementT1, N>(
-            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<id, CharSet15, ElementT1> {
+        internal_ApplyIndex_Lambda_54_8f0bf::<ID, ElementT1, N>(
+            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<ID, CharSet15, ElementT1> {
                 status: ret,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -17317,9 +17313,8 @@ impl grammar_TupleDomain_4a293<15, AlternativeSubNode12> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         VectorDomain_82_TermNode_1_1000::grammar_InitWithBudget_BitGenRef_i32_57fd4(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -17800,9 +17795,8 @@ impl grammar_TupleDomain_4a293<21, CharSet10> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<205>::grammar_InitWithBudget_BitGenRef_i32_0ac32(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -17989,9 +17983,8 @@ impl grammar_TupleDomain_4a293<22, SourceCharacterNode> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         grammar_TupleDomain_4a293::<0, CharSet0>::grammar_InitWithBudget_BitGenRef_i32_56915(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -18246,9 +18239,8 @@ impl grammar_TupleDomain_4a293<25, CharSet11> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<209>::grammar_InitWithBudget_BitGenRef_i32_23fd5(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -18421,7 +18413,7 @@ impl grammar_TupleDomain_4a293<25, CharSet11> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, GroupNameNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, GroupNameNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_2bbc9<const N: i32>(
         ret: *mut ASTNode,
@@ -18447,7 +18439,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
                     __size_: 2,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -18460,7 +18452,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 2)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -18472,8 +18464,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_836e9::<id, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
-            id,
+        internal_ApplyIndex_Lambda_54_836e9::<ID, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_432_88753::<
+            ID,
             ElementT0,
             GroupNameNode,
         > {
@@ -18500,8 +18492,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_821c7::<id, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
-            id,
+        internal_ApplyIndex_Lambda_54_821c7::<ID, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_443_687cd::<
+            ID,
             ElementT0,
             GroupNameNode,
         > {
@@ -18517,8 +18509,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_a78bf<const N: i32>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_bab2d::<id, ElementT0, N>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
-            id,
+        internal_ApplyIndex_Lambda_54_bab2d::<ID, ElementT0, N>(grammar_TupleDomain_IsMutable_Lambda_462_df75b::<
+            ID,
             ElementT0,
             GroupNameNode,
         > {
@@ -18533,7 +18525,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_014c3<const N: i32>(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -18549,8 +18541,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_e3b53::<id, ElementT0, N>(
-            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<id, ElementT0, GroupNameNode> {
+        internal_ApplyIndex_Lambda_54_e3b53::<ID, ElementT0, N>(
+            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<ID, ElementT0, GroupNameNode> {
                 inner_subs,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -18593,8 +18585,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_dc92b::<id, ElementT0, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
-            id,
+        internal_ApplyIndex_Lambda_54_dc92b::<ID, ElementT0, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<
+            ID,
             ElementT0,
             GroupNameNode,
         > {
@@ -18627,7 +18619,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -18661,8 +18653,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, Gr
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_b0ec1::<id, ElementT0, N>(
-            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<id, ElementT0, GroupNameNode> {
+        internal_ApplyIndex_Lambda_54_b0ec1::<ID, ElementT0, N>(
+            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<ID, ElementT0, GroupNameNode> {
                 status: ret,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -19167,9 +19159,8 @@ impl grammar_TupleDomain_4a293<3, CharSet4> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<207>::grammar_InitWithBudget_BitGenRef_i32_b62a5(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -19354,9 +19345,8 @@ impl grammar_TupleDomain_4a293<32, CharSet12> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<203>::grammar_InitWithBudget_BitGenRef_i32_f9843(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -19543,9 +19533,8 @@ impl grammar_TupleDomain_4a293<33, CharSet13> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<204>::grammar_InitWithBudget_BitGenRef_i32_be5bb(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -19718,7 +19707,7 @@ impl grammar_TupleDomain_4a293<33, CharSet13> {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_4a293<ID, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_fad73(
         ret: *mut ASTNode,
@@ -19732,9 +19721,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         TupleDomain_12_HexDigitNode_4818::grammar_InitWithBudget_BitGenRef_i32_1b5ad(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -19743,7 +19731,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
                     __size_: 1,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -19756,7 +19744,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 1)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -19768,7 +19756,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_dc003::<id>(grammar_TupleDomain_Mutate_Lambda_432_fc863::<id, Hex4DigitsNode> {
+        internal_ApplyIndex_Lambda_54_dc003::<ID>(grammar_TupleDomain_Mutate_Lambda_432_fc863::<ID, Hex4DigitsNode> {
             val,
             mutables: &raw mut mutables,
             _of: std::marker::PhantomData,
@@ -19792,7 +19780,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_9c4c7::<id>(grammar_TupleDomain_Mutate_Lambda_443_98d91::<id, Hex4DigitsNode> {
+        internal_ApplyIndex_Lambda_54_9c4c7::<ID>(grammar_TupleDomain_Mutate_Lambda_443_98d91::<ID, Hex4DigitsNode> {
             choice: &raw mut choice,
             val,
             prng: &raw mut prng,
@@ -19804,8 +19792,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
 
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_abf71(output: *mut string, val: *const ASTNode) {
-        internal_ApplyIndex_Lambda_54_665a9::<id>(
-            grammar_TupleDomain_ToString_Lambda_453_88bad::<id, Hex4DigitsNode> {
+        internal_ApplyIndex_Lambda_54_665a9::<ID>(
+            grammar_TupleDomain_ToString_Lambda_453_88bad::<ID, Hex4DigitsNode> {
                 output,
                 val,
                 _of: std::marker::PhantomData,
@@ -19816,8 +19804,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_ea45f(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_7ea71::<id>(
-            grammar_TupleDomain_IsMutable_Lambda_462_3375f::<id, Hex4DigitsNode> {
+        internal_ApplyIndex_Lambda_54_7ea71::<ID>(
+            grammar_TupleDomain_IsMutable_Lambda_462_3375f::<ID, Hex4DigitsNode> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -19830,7 +19818,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_946b7(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -19846,8 +19834,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_0b3db::<id>(grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5::<
-            id,
+        internal_ApplyIndex_Lambda_54_0b3db::<ID>(grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5::<
+            ID,
             Hex4DigitsNode,
         > {
             inner_subs,
@@ -19891,8 +19879,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_bb5a3::<id>(grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d::<
-            id,
+        internal_ApplyIndex_Lambda_54_bb5a3::<ID>(grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d::<
+            ID,
             Hex4DigitsNode,
         > {
             parsed_child_nodes: &raw mut parsed_child_nodes,
@@ -19921,7 +19909,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_412d5(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -19955,8 +19943,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, Hex4DigitsNode> {
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_c4259::<id>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab::<
-            id,
+        internal_ApplyIndex_Lambda_54_c4259::<ID>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab::<
+            ID,
             Hex4DigitsNode,
         > {
             status: ret,
@@ -20220,8 +20208,7 @@ impl grammar_TupleDomain_4a293<4, Literal1> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
-                        StringLiteralDomain::<181>::InitWithBudget(a_3, prng, generation_budget);
+                        StringLiteralDomain::<181>::InitWithBudget(t_2.p() as *mut ASTNode, prng, generation_budget);
                         t_2.live()
                     } as *const ASTNode,
                     __size_: 1,
@@ -20458,8 +20445,7 @@ impl grammar_TupleDomain_4a293<41, UnicodePropertyNameCharactersNode> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
-                        grammar_TupleDomain_4a293::<42, UnicodePropertyNameCharactersSubNode45>::grammar_InitWithBudget_BitGenRef_i32_df595(a_3, prng, generation_budget);
+                        grammar_TupleDomain_4a293::<42, UnicodePropertyNameCharactersSubNode45>::grammar_InitWithBudget_BitGenRef_i32_df595(t_2.p() as *mut ASTNode, prng, generation_budget);
                         t_2.live()
                     } as *const ASTNode,
                     __size_: 1,
@@ -20701,8 +20687,11 @@ impl grammar_TupleDomain_4a293<42, UnicodePropertyNameCharactersSubNode45> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
-                        VectorDomain_115_6ea8::grammar_InitWithBudget_BitGenRef_i32_be55f(a_3, prng, generation_budget);
+                        VectorDomain_115_6ea8::grammar_InitWithBudget_BitGenRef_i32_be55f(
+                            t_2.p() as *mut ASTNode,
+                            prng,
+                            generation_budget,
+                        );
                         t_2.live()
                     } as *const ASTNode,
                     __size_: 1,
@@ -20928,7 +20917,7 @@ impl grammar_TupleDomain_4a293<42, UnicodePropertyNameCharactersSubNode45> {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharactersNode> {
+impl<const ID: i32> grammar_TupleDomain_4a293<ID, UnicodePropertyValueCharactersNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_1a8d9(
         ret: *mut ASTNode,
@@ -20942,14 +20931,13 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
-                        grammar_TupleDomain_4a293::<45, UnicodePropertyValueCharactersSubNode46>::grammar_InitWithBudget_BitGenRef_i32_8b80d(a_3, prng, generation_budget);
+                        grammar_TupleDomain_4a293::<45, UnicodePropertyValueCharactersSubNode46>::grammar_InitWithBudget_BitGenRef_i32_8b80d(t_2.p() as *mut ASTNode, prng, generation_budget);
                         t_2.live()
                     } as *const ASTNode,
                     __size_: 1,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -20962,7 +20950,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 1)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -20975,13 +20963,13 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
         internal_ApplyIndex_Lambda_54_a6aa9::<
-            id,
+            ID,
             UnicodePropertyValueCharactersNode,
             45,
             UnicodePropertyValueCharactersSubNode46,
             116,
             UnicodePropertyValueCharacterNode,
-        >(grammar_TupleDomain_Mutate_Lambda_432_fc863::<id, UnicodePropertyValueCharactersNode> {
+        >(grammar_TupleDomain_Mutate_Lambda_432_fc863::<ID, UnicodePropertyValueCharactersNode> {
             val,
             mutables: &raw mut mutables,
             _of: std::marker::PhantomData,
@@ -21005,8 +20993,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_f7e29::<id>(grammar_TupleDomain_Mutate_Lambda_443_98d91::<
-            id,
+        internal_ApplyIndex_Lambda_54_f7e29::<ID>(grammar_TupleDomain_Mutate_Lambda_443_98d91::<
+            ID,
             UnicodePropertyValueCharactersNode,
         > {
             choice: &raw mut choice,
@@ -21020,8 +21008,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
 
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d61f5(output: *mut string, val: *const ASTNode) {
-        internal_ApplyIndex_Lambda_54_ac5d1::<id>(grammar_TupleDomain_ToString_Lambda_453_88bad::<
-            id,
+        internal_ApplyIndex_Lambda_54_ac5d1::<ID>(grammar_TupleDomain_ToString_Lambda_453_88bad::<
+            ID,
             UnicodePropertyValueCharactersNode,
         > {
             output,
@@ -21034,7 +21022,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_9ebbd(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -21050,8 +21038,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_a361f::<id>(grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5::<
-            id,
+        internal_ApplyIndex_Lambda_54_a361f::<ID>(grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5::<
+            ID,
             UnicodePropertyValueCharactersNode,
         > {
             inner_subs,
@@ -21095,8 +21083,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_ed8cb::<id>(grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d::<
-            id,
+        internal_ApplyIndex_Lambda_54_ed8cb::<ID>(grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d::<
+            ID,
             UnicodePropertyValueCharactersNode,
         > {
             parsed_child_nodes: &raw mut parsed_child_nodes,
@@ -21125,7 +21113,7 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
 
     #[inline]
     pub unsafe fn grammar_ValidateCorpusValue_ASTNode_ref_87dab(ret: *mut Status, astnode: *const ASTNode) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -21159,8 +21147,8 @@ impl<const id: i32> grammar_TupleDomain_4a293<id, UnicodePropertyValueCharacters
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_577b1::<id>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab::<
-            id,
+        internal_ApplyIndex_Lambda_54_577b1::<ID>(grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab::<
+            ID,
             UnicodePropertyValueCharactersNode,
         > {
             status: ret,
@@ -21185,8 +21173,11 @@ impl grammar_TupleDomain_4a293<45, UnicodePropertyValueCharactersSubNode46> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
-                        VectorDomain_116_9071::grammar_InitWithBudget_BitGenRef_i32_39227(a_3, prng, generation_budget);
+                        VectorDomain_116_9071::grammar_InitWithBudget_BitGenRef_i32_39227(
+                            t_2.p() as *mut ASTNode,
+                            prng,
+                            generation_budget,
+                        );
                         t_2.live()
                     } as *const ASTNode,
                     __size_: 1,
@@ -21653,7 +21644,7 @@ impl TupleDomain_5_d4ec {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOperandNode, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, ClassSetOperandNode, ElementT1> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_b3327<
         const N: i32,
@@ -21689,7 +21680,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
                     __size_: 2,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -21708,7 +21699,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 2)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -21721,7 +21712,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
         internal_ApplyIndex_Lambda_54_9428f::<
-            id,
+            ID,
             ClassSetOperandNode,
             ElementT1,
             60,
@@ -21733,7 +21724,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
             T,
             1,
             1000,
-        >(grammar_TupleDomain_Mutate_Lambda_432_88753::<id, ClassSetOperandNode, ElementT1> {
+        >(grammar_TupleDomain_Mutate_Lambda_432_88753::<ID, ClassSetOperandNode, ElementT1> {
             val,
             mutables: &raw mut mutables,
             _of: std::marker::PhantomData,
@@ -21757,8 +21748,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_c4b25::<id, ElementT1, N, T, M, U, K>(
-            grammar_TupleDomain_Mutate_Lambda_443_687cd::<id, ClassSetOperandNode, ElementT1> {
+        internal_ApplyIndex_Lambda_54_c4b25::<ID, ElementT1, N, T, M, U, K>(
+            grammar_TupleDomain_Mutate_Lambda_443_687cd::<ID, ClassSetOperandNode, ElementT1> {
                 choice: &raw mut choice,
                 val,
                 prng: &raw mut prng,
@@ -21782,7 +21773,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -21798,8 +21789,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_4dd31::<id, ElementT1, N, T, M, U, K>(
-            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<id, ClassSetOperandNode, ElementT1> {
+        internal_ApplyIndex_Lambda_54_4dd31::<ID, ElementT1, N, T, M, U, K>(
+            grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff::<ID, ClassSetOperandNode, ElementT1> {
                 inner_subs,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -21842,8 +21833,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_8ca55::<id, ElementT1, N, T, M, U, K>(
-            grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<id, ClassSetOperandNode, ElementT1> {
+        internal_ApplyIndex_Lambda_54_8ca55::<ID, ElementT1, N, T, M, U, K>(
+            grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9::<ID, ClassSetOperandNode, ElementT1> {
                 parsed_child_nodes: &raw mut parsed_child_nodes,
                 children: &raw mut children,
                 _of: std::marker::PhantomData,
@@ -21880,7 +21871,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -21914,8 +21905,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<id, ClassSetOpera
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_1bf8f::<id, ElementT1, N, T, M, U, K>(
-            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<id, ClassSetOperandNode, ElementT1> {
+        internal_ApplyIndex_Lambda_54_1bf8f::<ID, ElementT1, N, T, M, U, K>(
+            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd::<ID, ClassSetOperandNode, ElementT1> {
                 status: ret,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -22181,9 +22172,8 @@ impl grammar_TupleDomain_4a293<6, CharSet5> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<196>::grammar_InitWithBudget_BitGenRef_i32_864b1(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -22607,9 +22597,8 @@ impl grammar_TupleDomain_4a293<63, ClassStringDisjunctionContentsSubNode66> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         VectorDomain_136_ClassStringNode_1_1000::grammar_InitWithBudget_BitGenRef_i32_81721(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -22849,8 +22838,11 @@ impl grammar_TupleDomain_4a293<64, NonEmptyClassStringNode> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
-                        TupleDomain_65_5bb4::grammar_InitWithBudget_BitGenRef_i32_765a8(a_3, prng, generation_budget);
+                        TupleDomain_65_5bb4::grammar_InitWithBudget_BitGenRef_i32_765a8(
+                            t_2.p() as *mut ASTNode,
+                            prng,
+                            generation_budget,
+                        );
                         t_2.live()
                     } as *const ASTNode,
                     __size_: 1,
@@ -23343,9 +23335,8 @@ impl grammar_TupleDomain_4a293<69, CharSet17> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<193>::grammar_InitWithBudget_BitGenRef_i32_a193e(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -23532,9 +23523,8 @@ impl grammar_TupleDomain_4a293<7, CharSet6> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<198>::grammar_InitWithBudget_BitGenRef_i32_bb634(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -24440,9 +24430,8 @@ impl grammar_TupleDomain_4a293<8, CharSet7> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         RegexLiteralDomain::<197>::grammar_InitWithBudget_BitGenRef_i32_7030b(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -24856,7 +24845,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13 {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, DisjunctionNode, Literal37> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<ID, ElementT0, DisjunctionNode, Literal37> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_1d597<const N: i32>(
         ret: *mut ASTNode,
@@ -24879,7 +24868,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
                     __size_: 3,
                 },
             );
-            ASTNode { type_id: id, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
+            ASTNode { type_id: ID, children: variant_monostate_0335::new_vector_ASTNode_0_dd4d(t_1.live()) }
         };
     }
 
@@ -24892,7 +24881,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !(CheckASTNodeTypeIdAndChildType::<2>(val, id)
+            if !(CheckASTNodeTypeIdAndChildType::<2>(val, ID)
                 && vector_ASTNode::size(get_vector_ASTNode_5f90(&raw mut (*val).children)) == 3)
             {
                 ctor_i8_ptr_i32_i8_ptr(t_1.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(), 428, c"CheckASTNodeTypeIdAndChildType<std::vector<ASTNode>>(val, id) && std::get<std::vector<ASTNode>>(val.children).size() == sizeof...(ElementT)".as_ptr());
@@ -24904,8 +24893,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
         }
         let mut mutables = vector_i32::new();
         let _mutables = rt::guard(&raw mut mutables);
-        internal_ApplyIndex_Lambda_54_0c1d9::<id, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_432_1a0ad::<
-            id,
+        internal_ApplyIndex_Lambda_54_0c1d9::<ID, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_432_1a0ad::<
+            ID,
             ElementT0,
             DisjunctionNode,
             Literal37,
@@ -24933,8 +24922,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
             &raw mut mutables,
             Uniform_i32_BitGenRef_ref(&raw mut prng, 0, vector_i32::size(&raw const mutables) as i32) as usize,
         );
-        internal_ApplyIndex_Lambda_54_63951::<id, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_443_03feb::<
-            id,
+        internal_ApplyIndex_Lambda_54_63951::<ID, ElementT0, N>(grammar_TupleDomain_Mutate_Lambda_443_03feb::<
+            ID,
             ElementT0,
             DisjunctionNode,
             Literal37,
@@ -24951,8 +24940,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_dd317<const N: i32>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_47123::<id, ElementT0, N>(grammar_TupleDomain_IsMutable_Lambda_462_e12c5::<
-            id,
+        internal_ApplyIndex_Lambda_54_47123::<ID, ElementT0, N>(grammar_TupleDomain_IsMutable_Lambda_462_e12c5::<
+            ID,
             ElementT0,
             DisjunctionNode,
             Literal37,
@@ -24968,7 +24957,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
     pub unsafe fn grammar_SerializeCorpus_ASTNode_ref_77081<const N: i32>(ret: *mut IRObject, astnode: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+            if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/in_grammar_impl.h".as_ptr(),
@@ -24984,8 +24973,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
         let mut expansion_obj = IRObject::new();
         let _expansion_obj = rt::guard(&raw mut expansion_obj);
         let inner_subs = IRObject::MutableSubs(&raw mut expansion_obj);
-        internal_ApplyIndex_Lambda_54_a4ba7::<id, ElementT0, N>(
-            grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf::<id, ElementT0, DisjunctionNode, Literal37> {
+        internal_ApplyIndex_Lambda_54_a4ba7::<ID, ElementT0, N>(
+            grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf::<ID, ElementT0, DisjunctionNode, Literal37> {
                 inner_subs,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -25028,8 +25017,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let mut parsed_child_nodes = vector_optional_ASTNode::new();
         let _parsed_child_nodes = rt::guard(&raw mut parsed_child_nodes);
-        internal_ApplyIndex_Lambda_54_fedf3::<id, ElementT0, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_3938f::<
-            id,
+        internal_ApplyIndex_Lambda_54_fedf3::<ID, ElementT0, N>(grammar_TupleDomain_ParseCorpus_Lambda_499_3938f::<
+            ID,
             ElementT0,
             DisjunctionNode,
             Literal37,
@@ -25063,7 +25052,7 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
         ret: *mut Status,
         astnode: *const ASTNode,
     ) {
-        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, id) {
+        if !CheckASTNodeTypeIdAndChildType::<2>(astnode, ID) {
             InvalidArgumentError(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -25097,8 +25086,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<id, ElementT0, Di
         }
         OkStatus(ret);
         let _status = rt::guard(ret);
-        internal_ApplyIndex_Lambda_54_43ffb::<id, ElementT0, N>(
-            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1::<id, ElementT0, DisjunctionNode, Literal37> {
+        internal_ApplyIndex_Lambda_54_43ffb::<ID, ElementT0, N>(
+            grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1::<ID, ElementT0, DisjunctionNode, Literal37> {
                 status: ret,
                 astnode,
                 _of: std::marker::PhantomData,
@@ -25122,9 +25111,8 @@ impl grammar_TupleDomain_4a293<9, HexDigitsSubNode5> {
                 t_1.p(),
                 initializer_list::<ASTNode> {
                     __begin_: {
-                        let a_3 = t_2.p() as *mut ASTNode;
                         VectorDomain_75_HexDigitsSubNode6_1_1000::grammar_InitWithBudget_BitGenRef_i32_fe92d(
-                            a_3,
+                            t_2.p() as *mut ASTNode,
                             prng,
                             generation_budget,
                         );
@@ -25832,7 +25820,7 @@ impl TupleDomain_97_Literal43_cdeb {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_Mutate_Lambda_432_fc863<const id: i32, ElementT0> {
+pub struct grammar_TupleDomain_Mutate_Lambda_432_fc863<const ID: i32, ElementT0> {
     pub val: *mut ASTNode,
     pub mutables: *mut vector_i32,
     pub _of: std::marker::PhantomData<ElementT0>,
@@ -25840,7 +25828,7 @@ pub struct grammar_TupleDomain_Mutate_Lambda_432_fc863<const id: i32, ElementT0>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_Mutate_Lambda_432_88753<const id: i32, ElementT0, ElementT1> {
+pub struct grammar_TupleDomain_Mutate_Lambda_432_88753<const ID: i32, ElementT0, ElementT1> {
     pub val: *mut ASTNode,
     pub mutables: *mut vector_i32,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
@@ -25851,7 +25839,7 @@ pub type TupleDomain_77_5128_Mutate_Lambda_432 =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_Mutate_Lambda_432_9b67f<const id: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
+pub struct grammar_TupleDomain_Mutate_Lambda_432_9b67f<const ID: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
     pub val: *mut ASTNode,
     pub mutables: *mut vector_i32,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2, ElementT3)>,
@@ -25909,7 +25897,7 @@ pub type TupleDomain_95_CharSet15_AtomEscapeNode_Mutate_Lambda_432 =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_Mutate_Lambda_432_1a0ad<const id: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_TupleDomain_Mutate_Lambda_432_1a0ad<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub val: *mut ASTNode,
     pub mutables: *mut vector_i32,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
@@ -26047,7 +26035,7 @@ pub type TupleDomain_65_5bb4_Mutate_Lambda_432 =
 pub type TupleDomain_89_Literal39_65fb_Mutate_Lambda_432 =
     grammar_TupleDomain_Mutate_Lambda_432_1a0ad<89, Literal39, DisjunctionNode, Literal37>;
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_432_fc863<id, ElementT0> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_432_fc863<ID, ElementT0> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_432_f3d11<const N: i32>(
         this: *const Self,
@@ -26110,7 +26098,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_Mutate_Lambda_432 {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753<id, CharSet15, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753<ID, CharSet15, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_b5043<
         const N: i32,
@@ -26188,8 +26176,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_Mutate_Lambda_432_88753<id, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
+impl<const ID: i32>
+    grammar_TupleDomain_Mutate_Lambda_432_88753<ID, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_22fdb(
@@ -26244,7 +26232,7 @@ impl TupleDomain_106_Literal33_efb2_Mutate_Lambda_432 {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753<id, Literal33, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753<ID, Literal33, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_bd3e3<const N: i32>(
         this: *const Self,
@@ -26265,7 +26253,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_432_88753<id, Literal33, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_Mutate_Lambda_432_88753<ID, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_aed73(
         this: *const Self,
@@ -26287,7 +26275,7 @@ impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_432_88753<id, Literal33, H
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_432_1a0ad<id, Literal34, CodePointNode, Literal13> {
+impl<const ID: i32> grammar_TupleDomain_Mutate_Lambda_432_1a0ad<ID, Literal34, CodePointNode, Literal13> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_1b019(
         this: *const Self,
@@ -26428,8 +26416,8 @@ impl TupleDomain_12_HexDigitNode_4818_Mutate_Lambda_432 {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_Mutate_Lambda_432_88753<id, ElementT0, NonemptyClassRangesNoDashNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_Mutate_Lambda_432_88753<ID, ElementT0, NonemptyClassRangesNoDashNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_9fd25<const N: i32, T: Copy, U: Copy>(
@@ -26452,8 +26440,8 @@ impl<const id: i32, ElementT0: Copy>
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_Mutate_Lambda_432_9b67f<id, ElementT0, Literal8, ClassAtomNode, ClassContentsNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_Mutate_Lambda_432_9b67f<ID, ElementT0, Literal8, ClassAtomNode, ClassContentsNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_7ca57<const N: i32, T: Copy, U: Copy>(
@@ -26508,8 +26496,8 @@ impl TupleDomain_126_e499_Mutate_Lambda_432 {
     }
 }
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy>
-    grammar_TupleDomain_Mutate_Lambda_432_88753<id, ElementT0, ElementT1>
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy>
+    grammar_TupleDomain_Mutate_Lambda_432_88753<ID, ElementT0, ElementT1>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_d1215<
@@ -26596,7 +26584,7 @@ impl<const id: i32, ElementT0: Copy, ElementT1: Copy>
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753<id, ElementT0, ClassSetOperandNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753<ID, ElementT0, ClassSetOperandNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_28421<const N: i32>(
         this: *const Self,
@@ -26618,8 +26606,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_Mutate_Lambda_432_9b67f<id, Literal9, ElementT1, ClassContentsNode, Literal10>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_Mutate_Lambda_432_9b67f<ID, Literal9, ElementT1, ClassContentsNode, Literal10>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_9ca95<const N: i32>(
@@ -26723,7 +26711,7 @@ impl grammar_TupleDomain_Mutate_Lambda_432_fc863<22, SourceCharacterNode> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753<id, ElementT0, GroupNameNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_432_88753<ID, ElementT0, GroupNameNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_a4f27<const N: i32>(
         this: *const Self,
@@ -26784,7 +26772,7 @@ impl TupleDomain_27_Literal5_64ea_Mutate_Lambda_432 {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_432_fc863<id, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_Mutate_Lambda_432_fc863<ID, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_432_01ba9(
         this: *const Self,
@@ -26950,8 +26938,8 @@ impl TupleDomain_84_AtomNode_TermSubNode13_Mutate_Lambda_432 {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_Mutate_Lambda_432_1a0ad<id, ElementT0, DisjunctionNode, Literal37>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_Mutate_Lambda_432_1a0ad<ID, ElementT0, DisjunctionNode, Literal37>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_1e73b<const N: i32>(
@@ -27076,7 +27064,7 @@ impl TupleDomain_97_Literal43_cdeb_Mutate_Lambda_432 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_Mutate_Lambda_443_98d91<const id: i32, ElementT0> {
+pub struct grammar_TupleDomain_Mutate_Lambda_443_98d91<const ID: i32, ElementT0> {
     pub choice: *mut i32,
     pub val: *mut ASTNode,
     pub prng: *mut BitGenRef,
@@ -27087,7 +27075,7 @@ pub struct grammar_TupleDomain_Mutate_Lambda_443_98d91<const id: i32, ElementT0>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_Mutate_Lambda_443_687cd<const id: i32, ElementT0, ElementT1> {
+pub struct grammar_TupleDomain_Mutate_Lambda_443_687cd<const ID: i32, ElementT0, ElementT1> {
     pub choice: *mut i32,
     pub val: *mut ASTNode,
     pub prng: *mut BitGenRef,
@@ -27110,7 +27098,7 @@ pub type TupleDomain_120_a45e_Mutate_Lambda_443 =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_Mutate_Lambda_443_f5591<const id: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
+pub struct grammar_TupleDomain_Mutate_Lambda_443_f5591<const ID: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
     pub choice: *mut i32,
     pub val: *mut ASTNode,
     pub prng: *mut BitGenRef,
@@ -27163,7 +27151,7 @@ pub type TupleDomain_12_HexDigitNode_4818_Mutate_Lambda_443 =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_Mutate_Lambda_443_03feb<const id: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_TupleDomain_Mutate_Lambda_443_03feb<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub choice: *mut i32,
     pub val: *mut ASTNode,
     pub prng: *mut BitGenRef,
@@ -27352,7 +27340,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_Mutate_Lambda_443 {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, CharSet15, RegExpUnicodeEscapeSequenceNode> {
+impl<const ID: i32> grammar_TupleDomain_Mutate_Lambda_443_687cd<ID, CharSet15, RegExpUnicodeEscapeSequenceNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_dc7ad(
         this: *const Self,
@@ -27381,8 +27369,8 @@ impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, CharSet15, R
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_Mutate_Lambda_443_687cd<id, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
+impl<const ID: i32>
+    grammar_TupleDomain_Mutate_Lambda_443_687cd<ID, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_23e71(
@@ -27436,7 +27424,7 @@ impl TupleDomain_106_Literal33_efb2_Mutate_Lambda_443 {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, Literal33, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<ID, Literal33, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_f1df3<const N: i32>(
         this: *const Self,
@@ -27457,7 +27445,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, Literal33, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_Mutate_Lambda_443_687cd<ID, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_f6963(
         this: *const Self,
@@ -27486,7 +27474,7 @@ impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, Literal33, H
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_443_03feb<id, Literal34, CodePointNode, Literal13> {
+impl<const ID: i32> grammar_TupleDomain_Mutate_Lambda_443_03feb<ID, Literal34, CodePointNode, Literal13> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_c9583(
         this: *const Self,
@@ -27867,7 +27855,7 @@ impl grammar_TupleDomain_Mutate_Lambda_443_98d91<13, DisjunctionNode> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, ElementT0, ClassSetOperandNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<ID, ElementT0, ClassSetOperandNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_3bdb3<const N: i32>(
         this: *const Self,
@@ -27896,8 +27884,8 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_Mutate_Lambda_443_f5591<id, Literal9, ElementT1, ClassContentsNode, Literal10>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_Mutate_Lambda_443_f5591<ID, Literal9, ElementT1, ClassContentsNode, Literal10>
 {
     #[inline]
     pub unsafe fn call<const N: i32>(
@@ -28032,7 +28020,7 @@ impl grammar_TupleDomain_Mutate_Lambda_443_98d91<14, DisjunctionSubNode11> {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, CharSet15, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<ID, CharSet15, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_895cb<const N: i32>(
         this: *const Self,
@@ -28149,7 +28137,7 @@ impl grammar_TupleDomain_Mutate_Lambda_443_98d91<25, CharSet11> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, ElementT0, GroupNameNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<ID, ElementT0, GroupNameNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_77e37<const N: i32>(
         this: *const Self,
@@ -28295,7 +28283,7 @@ impl grammar_TupleDomain_Mutate_Lambda_443_98d91<33, CharSet13> {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_443_98d91<id, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_Mutate_Lambda_443_98d91<ID, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_443_25c2d(
         this: *const Self,
@@ -28370,7 +28358,7 @@ impl grammar_TupleDomain_Mutate_Lambda_443_98d91<42, UnicodePropertyNameCharacte
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_Mutate_Lambda_443_98d91<id, UnicodePropertyValueCharactersNode> {
+impl<const ID: i32> grammar_TupleDomain_Mutate_Lambda_443_98d91<ID, UnicodePropertyValueCharactersNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_443_681d9(
         this: *const Self,
@@ -28411,7 +28399,7 @@ impl TupleDomain_5_d4ec_Mutate_Lambda_443 {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<id, ClassSetOperandNode, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_Mutate_Lambda_443_687cd<ID, ClassSetOperandNode, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_5065f<
         const N: i32,
@@ -28724,8 +28712,8 @@ impl TupleDomain_84_AtomNode_TermSubNode13_Mutate_Lambda_443 {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_Mutate_Lambda_443_03feb<id, ElementT0, DisjunctionNode, Literal37>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_Mutate_Lambda_443_03feb<ID, ElementT0, DisjunctionNode, Literal37>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_83e53<const N: i32>(
@@ -28920,11 +28908,11 @@ impl TupleDomain_132_Literal50_405f {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_3a2e1<id, CharSet15, Literal11> {
+impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, Literal11> {
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_bad6f(output: *mut string, val: *const ASTNode) {
-        internal_ApplyIndex_Lambda_54_3feb5::<id>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
-            id,
+        internal_ApplyIndex_Lambda_54_3feb5::<ID>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
+            ID,
             CharSet15,
             Literal11,
         > {
@@ -29047,7 +29035,7 @@ impl TupleDomain_99_Literal45_GroupNameNode {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ToString_Lambda_453_1a407<const id: i32, ElementT0, ElementT1> {
+pub struct grammar_TupleDomain_ToString_Lambda_453_1a407<const ID: i32, ElementT0, ElementT1> {
     pub output: *mut string,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
@@ -29064,7 +29052,7 @@ pub type TupleDomain_85_CharSet15_Literal11_ToString_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ToString_Lambda_453_9d5d5<const id: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
+pub struct grammar_TupleDomain_ToString_Lambda_453_9d5d5<const ID: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
     pub output: *mut string,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2, ElementT3)>,
@@ -29086,7 +29074,7 @@ pub type TupleDomain_126_e499_ToString_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ToString_Lambda_453_88bad<const id: i32, ElementT0> {
+pub struct grammar_TupleDomain_ToString_Lambda_453_88bad<const ID: i32, ElementT0> {
     pub output: *mut string,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<ElementT0>,
@@ -29106,7 +29094,7 @@ pub type TupleDomain_109_Literal33_bb28_ToString_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ToString_Lambda_453_454e9<const id: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_TupleDomain_ToString_Lambda_453_454e9<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub output: *mut string,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
@@ -29319,7 +29307,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_ToString_Lambda {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ToString_Lambda_453_1a407<id, CharSet15, RegExpUnicodeEscapeSequenceNode> {
+impl<const ID: i32> grammar_TupleDomain_ToString_Lambda_453_1a407<ID, CharSet15, RegExpUnicodeEscapeSequenceNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_174c1(
         this: *const Self,
@@ -29343,8 +29331,8 @@ impl<const id: i32> grammar_TupleDomain_ToString_Lambda_453_1a407<id, CharSet15,
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_ToString_Lambda_453_1a407<id, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
+impl<const ID: i32>
+    grammar_TupleDomain_ToString_Lambda_453_1a407<ID, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_bf2ef(
@@ -29409,7 +29397,7 @@ impl TupleDomain_106_Literal33_efb2_ToString_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_ToString_Lambda_453_1a407<id, Literal33, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_ToString_Lambda_453_1a407<ID, Literal33, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_a6317<const N: i32>(
         this: *const Self,
@@ -29433,7 +29421,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_ToString_Lambda_453_1a4
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ToString_Lambda_453_1a407<id, Literal33, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_ToString_Lambda_453_1a407<ID, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_8aa35(
         this: *const Self,
@@ -29457,7 +29445,7 @@ impl<const id: i32> grammar_TupleDomain_ToString_Lambda_453_1a407<id, Literal33,
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ToString_Lambda_453_454e9<id, Literal34, CodePointNode, Literal13> {
+impl<const ID: i32> grammar_TupleDomain_ToString_Lambda_453_454e9<ID, Literal34, CodePointNode, Literal13> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -29825,8 +29813,8 @@ impl TupleDomain_132_Literal50_405f_ToString_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_ToString_Lambda_453_9d5d5<id, Literal9, ElementT1, ClassContentsNode, Literal10>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_ToString_Lambda_453_9d5d5<ID, Literal9, ElementT1, ClassContentsNode, Literal10>
 {
     #[inline]
     pub unsafe fn call<const N: i32>(
@@ -29943,7 +29931,7 @@ impl grammar_TupleDomain_ToString_Lambda_453_88bad<14, DisjunctionSubNode11> {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ToString_Lambda_453_1a407<id, CharSet15, Literal11> {
+impl<const ID: i32> grammar_TupleDomain_ToString_Lambda_453_1a407<ID, CharSet15, Literal11> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_58d3f(
         this: *const Self,
@@ -30171,7 +30159,7 @@ impl grammar_TupleDomain_ToString_Lambda_453_88bad<33, CharSet13> {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ToString_Lambda_453_88bad<id, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_ToString_Lambda_453_88bad<ID, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_453_e3291(
         this: *const Self,
@@ -30249,7 +30237,7 @@ impl grammar_TupleDomain_ToString_Lambda_453_88bad<42, UnicodePropertyNameCharac
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ToString_Lambda_453_88bad<id, UnicodePropertyValueCharactersNode> {
+impl<const ID: i32> grammar_TupleDomain_ToString_Lambda_453_88bad<ID, UnicodePropertyValueCharactersNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_453_e3ee5(
         this: *const Self,
@@ -30921,12 +30909,12 @@ impl TupleDomain_99_Literal45_GroupNameNode_ToString_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, NonemptyClassRangesNoDashNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, NonemptyClassRangesNoDashNode> {
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_a67ff<const N: i32, T: Copy, U: Copy>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_a089b::<id, ElementT0, N, T, U>(
-            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<id, ElementT0, NonemptyClassRangesNoDashNode> {
+        internal_ApplyIndex_Lambda_54_a089b::<ID, ElementT0, N, T, U>(
+            grammar_TupleDomain_IsMutable_Lambda_462_df75b::<ID, ElementT0, NonemptyClassRangesNoDashNode> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -30936,14 +30924,14 @@ impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<id, ElementT0, No
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_4d989<id, ElementT0, Literal8, ClassAtomNode, ClassContentsNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_4d989<ID, ElementT0, Literal8, ClassAtomNode, ClassContentsNode>
 {
     #[inline]
     pub unsafe fn grammar_IsMutable_ASTNode_ref_8c497<const N: i32, T: Copy, U: Copy>(val: *const ASTNode) -> bool {
         let mut result = false;
-        internal_ApplyIndex_Lambda_54_35a9f::<id, ElementT0, N, T, U>(
-            grammar_TupleDomain_IsMutable_Lambda_462_7ff91::<id, ElementT0, Literal8, ClassAtomNode, ClassContentsNode> {
+        internal_ApplyIndex_Lambda_54_35a9f::<ID, ElementT0, N, T, U>(
+            grammar_TupleDomain_IsMutable_Lambda_462_7ff91::<ID, ElementT0, Literal8, ClassAtomNode, ClassContentsNode> {
                 result: &raw mut result,
                 val,
                 _of: std::marker::PhantomData,
@@ -30955,7 +30943,7 @@ impl<const id: i32, ElementT0: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_IsMutable_Lambda_462_7ff91<const id: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
+pub struct grammar_TupleDomain_IsMutable_Lambda_462_7ff91<const ID: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
     pub result: *mut bool,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2, ElementT3)>,
@@ -30974,7 +30962,7 @@ pub type TupleDomain_106_Literal33_efb2_IsMutable_Lambda = grammar_TupleDomain_I
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_IsMutable_Lambda_462_3375f<const id: i32, ElementT0> {
+pub struct grammar_TupleDomain_IsMutable_Lambda_462_3375f<const ID: i32, ElementT0> {
     pub result: *mut bool,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<ElementT0>,
@@ -30982,7 +30970,7 @@ pub struct grammar_TupleDomain_IsMutable_Lambda_462_3375f<const id: i32, Element
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_IsMutable_Lambda_462_e12c5<const id: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_TupleDomain_IsMutable_Lambda_462_e12c5<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub result: *mut bool,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
@@ -30993,7 +30981,7 @@ pub type TupleDomain_89_Literal39_65fb_IsMutable_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_IsMutable_Lambda_462_df75b<const id: i32, ElementT0, ElementT1> {
+pub struct grammar_TupleDomain_IsMutable_Lambda_462_df75b<const ID: i32, ElementT0, ElementT1> {
     pub result: *mut bool,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
@@ -31180,7 +31168,7 @@ pub type TupleDomain_104_CharSet15_b6cb_IsMutable_Lambda =
 pub type TupleDomain_99_Literal45_GroupNameNode_IsMutable_Lambda =
     grammar_TupleDomain_IsMutable_Lambda_462_df75b<99, Literal45, GroupNameNode>;
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_IsMutable_Lambda_462_3375f<id, ElementT0> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_IsMutable_Lambda_462_3375f<ID, ElementT0> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_462_07537<const N: i32>(
         this: *const Self,
@@ -31237,7 +31225,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_IsMutable_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, CharSet15, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_IsMutable_Lambda_462_df75b<ID, CharSet15, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_c7de1<
         const N: i32,
@@ -31302,8 +31290,8 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_IsMutable_Lambda_462_df
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
+impl<const ID: i32>
+    grammar_TupleDomain_IsMutable_Lambda_462_df75b<ID, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_6b907(
@@ -31355,7 +31343,7 @@ impl TupleDomain_106_Literal33_efb2_IsMutable_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, Literal33, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_IsMutable_Lambda_462_df75b<ID, Literal33, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_54b93<const N: i32>(
         this: *const Self,
@@ -31374,7 +31362,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_IsMutable_Lambda_462_df
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, Literal33, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_IsMutable_Lambda_462_df75b<ID, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_bf0ff(
         this: *const Self,
@@ -31393,7 +31381,7 @@ impl<const id: i32> grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, Literal33
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_IsMutable_Lambda_462_e12c5<id, Literal34, CodePointNode, Literal13> {
+impl<const ID: i32> grammar_TupleDomain_IsMutable_Lambda_462_e12c5<ID, Literal34, CodePointNode, Literal13> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_cda29(
         this: *const Self,
@@ -31490,8 +31478,8 @@ impl TupleDomain_12_HexDigitNode_4818_IsMutable_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, ElementT0, NonemptyClassRangesNoDashNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_IsMutable_Lambda_462_df75b<ID, ElementT0, NonemptyClassRangesNoDashNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_83cd5<const N: i32, T: Copy, U: Copy>(
@@ -31509,8 +31497,8 @@ impl<const id: i32, ElementT0: Copy>
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_IsMutable_Lambda_462_7ff91<id, ElementT0, Literal8, ClassAtomNode, ClassContentsNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_IsMutable_Lambda_462_7ff91<ID, ElementT0, Literal8, ClassAtomNode, ClassContentsNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_af523<const N: i32, T: Copy, U: Copy>(
@@ -31549,8 +31537,8 @@ impl TupleDomain_126_e499_IsMutable_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy>
-    grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, ElementT0, ElementT1>
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy>
+    grammar_TupleDomain_IsMutable_Lambda_462_df75b<ID, ElementT0, ElementT1>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_ad35d<
@@ -31624,8 +31612,8 @@ impl<const id: i32, ElementT0: Copy, ElementT1: Copy>
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, ElementT0, ClassSetOperandNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_IsMutable_Lambda_462_df75b<ID, ElementT0, ClassSetOperandNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_8670d<const N: i32>(
@@ -31643,8 +31631,8 @@ impl<const id: i32, ElementT0: Copy>
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_IsMutable_Lambda_462_7ff91<id, Literal9, ElementT1, ClassContentsNode, Literal10>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_IsMutable_Lambda_462_7ff91<ID, Literal9, ElementT1, ClassContentsNode, Literal10>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_9a9b5<const N: i32>(
@@ -31726,7 +31714,7 @@ impl grammar_TupleDomain_IsMutable_Lambda_462_3375f<22, SourceCharacterNode> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_IsMutable_Lambda_462_df75b<id, ElementT0, GroupNameNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_IsMutable_Lambda_462_df75b<ID, ElementT0, GroupNameNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_f7483<const N: i32>(
         this: *const Self,
@@ -31775,7 +31763,7 @@ impl TupleDomain_27_Literal5_64ea_IsMutable_Lambda {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_IsMutable_Lambda_462_3375f<id, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_IsMutable_Lambda_462_3375f<ID, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_462_f9379(
         this: *const Self,
@@ -31893,8 +31881,8 @@ impl TupleDomain_84_AtomNode_TermSubNode13_IsMutable_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_IsMutable_Lambda_462_e12c5<id, ElementT0, DisjunctionNode, Literal37>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_IsMutable_Lambda_462_e12c5<ID, ElementT0, DisjunctionNode, Literal37>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_ccacb<const N: i32>(
@@ -31989,7 +31977,7 @@ impl TupleDomain_97_Literal43_cdeb_IsMutable_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<const id: i32, ElementT0> {
+pub struct grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<const ID: i32, ElementT0> {
     pub inner_subs: *mut vector_IRObject,
     pub astnode: *const ASTNode,
     pub _of: std::marker::PhantomData<ElementT0>,
@@ -31998,7 +31986,7 @@ pub struct grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<const id: i32, E
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_SerializeCorpus_Lambda_476_7b119<
-    const id: i32,
+    const ID: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -32019,7 +32007,7 @@ pub type TupleDomain_62_CharSet15_413b_SerializeCorpus_Lambda = grammar_TupleDom
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<const id: i32, ElementT0, ElementT1> {
+pub struct grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<const ID: i32, ElementT0, ElementT1> {
     pub inner_subs: *mut vector_IRObject,
     pub astnode: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
@@ -32044,7 +32032,7 @@ pub type TupleDomain_79_Literal33_Hex4DigitsNode_SerializeCorpus_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf<const id: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub inner_subs: *mut vector_IRObject,
     pub astnode: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
@@ -32313,8 +32301,8 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_SerializeCorpus_Lambda {
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, CharSet15, RegExpUnicodeEscapeSequenceNode>
+impl<const ID: i32>
+    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<ID, CharSet15, RegExpUnicodeEscapeSequenceNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_c5ae7(
@@ -32349,8 +32337,8 @@ impl<const id: i32>
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
+impl<const ID: i32>
+    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<ID, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_e5409(
@@ -32443,7 +32431,7 @@ impl TupleDomain_106_Literal33_efb2_SerializeCorpus_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, Literal33, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<ID, Literal33, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_3b16b<const N: i32>(
         this: *const Self,
@@ -32477,7 +32465,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_SerializeCorpus_Lambda_
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, Literal33, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<ID, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_200bd(
         this: *const Self,
@@ -32511,7 +32499,7 @@ impl<const id: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, Lit
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf<id, Literal34, CodePointNode, Literal13> {
+impl<const ID: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf<ID, Literal34, CodePointNode, Literal13> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_be6f5(
         this: *const Self,
@@ -32995,8 +32983,8 @@ impl grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<13, DisjunctionNode> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, ElementT0, ClassSetOperandNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<ID, ElementT0, ClassSetOperandNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_eb50b<const N: i32>(
@@ -33031,8 +33019,8 @@ impl<const id: i32, ElementT0: Copy>
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_SerializeCorpus_Lambda_476_7b119<id, Literal9, ElementT1, ClassContentsNode, Literal10>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_SerializeCorpus_Lambda_476_7b119<ID, Literal9, ElementT1, ClassContentsNode, Literal10>
 {
     #[inline]
     pub unsafe fn call<const N: i32>(
@@ -33203,7 +33191,7 @@ impl grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<14, DisjunctionSubNode
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, CharSet15, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<ID, CharSet15, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_322c1<const N: i32>(
         this: *const Self,
@@ -33355,8 +33343,8 @@ impl grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<25, CharSet11> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, ElementT0, GroupNameNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<ID, ElementT0, GroupNameNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_c48f9<const N: i32>(
@@ -33533,7 +33521,7 @@ impl grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<33, CharSet13> {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<id, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<ID, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_476_6c91b(
         this: *const Self,
@@ -33645,7 +33633,7 @@ impl grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<42, UnicodePropertyNam
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<id, UnicodePropertyValueCharactersNode> {
+impl<const ID: i32> grammar_TupleDomain_SerializeCorpus_Lambda_476_26ba5<ID, UnicodePropertyValueCharactersNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_476_5063b(
         this: *const Self,
@@ -33713,8 +33701,8 @@ impl TupleDomain_5_d4ec_SerializeCorpus_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<id, ClassSetOperandNode, ElementT1>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_SerializeCorpus_Lambda_476_f28ff<ID, ClassSetOperandNode, ElementT1>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_9715b<
@@ -34135,8 +34123,8 @@ impl TupleDomain_84_AtomNode_TermSubNode13_SerializeCorpus_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf<id, ElementT0, DisjunctionNode, Literal37>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_SerializeCorpus_Lambda_476_bf3cf<ID, ElementT0, DisjunctionNode, Literal37>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_b339f<const N: i32>(
@@ -34365,7 +34353,7 @@ impl TupleDomain_97_Literal43_cdeb_SerializeCorpus_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<const id: i32, ElementT0> {
+pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<const ID: i32, ElementT0> {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
     pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
     pub _of: std::marker::PhantomData<ElementT0>,
@@ -34373,7 +34361,7 @@ pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<const id: i32, Eleme
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_6e41b<const id: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
+pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_6e41b<const ID: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
     pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2, ElementT3)>,
@@ -34384,7 +34372,7 @@ pub type TupleDomain_97_Literal43_cdeb_ParseCorpus_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<const id: i32, ElementT0, ElementT1> {
+pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<const ID: i32, ElementT0, ElementT1> {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
     pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
@@ -34403,7 +34391,7 @@ pub type TupleDomain_123_c113_ParseCorpus_Lambda = grammar_TupleDomain_ParseCorp
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<const id: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
     pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
@@ -34661,7 +34649,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_ParseCorpus_Lambda {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, CharSet15, RegExpUnicodeEscapeSequenceNode> {
+impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, CharSet15, RegExpUnicodeEscapeSequenceNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_1d287(
         this: *const Self,
@@ -34691,8 +34679,8 @@ impl<const id: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, CharSet
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
+impl<const ID: i32>
+    grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_04b75(
@@ -34773,7 +34761,7 @@ impl TupleDomain_106_Literal33_efb2_ParseCorpus_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, Literal33, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, Literal33, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_87db5<const N: i32>(
         this: *const Self,
@@ -34803,7 +34791,7 @@ impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, Literal33, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_b996f(
         this: *const Self,
@@ -34833,7 +34821,7 @@ impl<const id: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, Literal
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<id, Literal34, CodePointNode, Literal13> {
+impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<ID, Literal34, CodePointNode, Literal13> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_68f83(
         this: *const Self,
@@ -35255,8 +35243,8 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<13, DisjunctionNode> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, ElementT0, ClassSetOperandNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, ElementT0, ClassSetOperandNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_ed923<const N: i32>(
@@ -35287,8 +35275,8 @@ impl<const id: i32, ElementT0: Copy>
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_ParseCorpus_Lambda_499_6e41b<id, Literal9, ElementT1, ClassContentsNode, Literal10>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_ParseCorpus_Lambda_499_6e41b<ID, Literal9, ElementT1, ClassContentsNode, Literal10>
 {
     #[inline]
     pub unsafe fn call<const N: i32>(
@@ -35437,7 +35425,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<14, DisjunctionSubNode11> 
     }
 }
 
-impl<const id: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, CharSet15, ElementT1> {
+impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, CharSet15, ElementT1> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_a0be1<const N: i32>(
         this: *const Self,
@@ -35573,7 +35561,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<25, CharSet11> {
     }
 }
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, ElementT0, GroupNameNode> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, ElementT0, GroupNameNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_e7281<const N: i32>(
         this: *const Self,
@@ -35729,7 +35717,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<33, CharSet13> {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<id, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<ID, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_499_f98a9(
         this: *const Self,
@@ -35831,7 +35819,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<42, UnicodePropertyNameCha
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<id, UnicodePropertyValueCharactersNode> {
+impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<ID, UnicodePropertyValueCharactersNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_499_f400b(
         this: *const Self,
@@ -35893,8 +35881,8 @@ impl TupleDomain_5_d4ec_ParseCorpus_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<id, ClassSetOperandNode, ElementT1>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, ClassSetOperandNode, ElementT1>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_ff073<
@@ -36267,8 +36255,8 @@ impl TupleDomain_84_AtomNode_TermSubNode13_ParseCorpus_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<id, ElementT0, DisjunctionNode, Literal37>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<ID, ElementT0, DisjunctionNode, Literal37>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_c4a3f<const N: i32>(
@@ -36467,7 +36455,7 @@ impl TupleDomain_97_Literal43_cdeb_ParseCorpus_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<const id: i32, ElementT0, ElementT1> {
+pub struct grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<const ID: i32, ElementT0, ElementT1> {
     pub status: *mut Status,
     pub astnode: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
@@ -36478,7 +36466,7 @@ pub type TupleDomain_138_CharSet15_53f1_ValidateCorpusValue_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<const id: i32, ElementT0> {
+pub struct grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<const ID: i32, ElementT0> {
     pub status: *mut Status,
     pub astnode: *const ASTNode,
     pub _of: std::marker::PhantomData<ElementT0>,
@@ -36492,7 +36480,7 @@ pub type TupleDomain_109_Literal33_bb28_ValidateCorpusValue_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1<const id: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub status: *mut Status,
     pub astnode: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
@@ -36537,7 +36525,7 @@ pub type TupleDomain_111_Literal34_daef_ValidateCorpusValue_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ValidateCorpusValue_Lambda_524_2b04b<
-    const id: i32,
+    const ID: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -36735,7 +36723,7 @@ pub type TupleDomain_87_Literal36_9c04_ValidateCorpusValue_Lambda =
 pub type TupleDomain_95_CharSet15_AtomEscapeNode_ValidateCorpusValue_Lambda =
     grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<95, CharSet15, AtomEscapeNode>;
 
-impl<const id: i32, ElementT0: Copy> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<id, ElementT0> {
+impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<ID, ElementT0> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_524_0cfb1<const N: i32>(
         this: *const Self,
@@ -36811,8 +36799,8 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_ValidateCorpusValue_Lambda {
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id, CharSet15, RegExpUnicodeEscapeSequenceNode>
+impl<const ID: i32>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<ID, CharSet15, RegExpUnicodeEscapeSequenceNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_7ae17(
@@ -36849,8 +36837,8 @@ impl<const id: i32>
     }
 }
 
-impl<const id: i32>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
+impl<const ID: i32>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<ID, UnicodeLeadSurrogateNode, UnicodeTrailSurrogateNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_af7a5(
@@ -36945,8 +36933,8 @@ impl TupleDomain_106_Literal33_efb2_ValidateCorpusValue_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id, Literal33, ElementT1>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<ID, Literal33, ElementT1>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_9974b<const N: i32>(
@@ -36983,7 +36971,7 @@ impl<const id: i32, ElementT1: Copy>
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id, Literal33, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<ID, Literal33, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_79c6f(
         this: *const Self,
@@ -37019,7 +37007,7 @@ impl<const id: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id,
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1<id, Literal34, CodePointNode, Literal13> {
+impl<const ID: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1<ID, Literal34, CodePointNode, Literal13> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_7b173(
         this: *const Self,
@@ -37547,8 +37535,8 @@ impl grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<13, DisjunctionNod
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id, ElementT0, ClassSetOperandNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<ID, ElementT0, ClassSetOperandNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_3c9e3<const N: i32>(
@@ -37585,8 +37573,8 @@ impl<const id: i32, ElementT0: Copy>
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_2b04b<id, Literal9, ElementT1, ClassContentsNode, Literal10>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_2b04b<ID, Literal9, ElementT1, ClassContentsNode, Literal10>
 {
     #[inline]
     pub unsafe fn call<const N: i32>(
@@ -37769,8 +37757,8 @@ impl grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<14, DisjunctionSub
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id, CharSet15, ElementT1>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<ID, CharSet15, ElementT1>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_c1a5f<const N: i32>(
@@ -37883,8 +37871,8 @@ impl grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<22, SourceCharacte
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id, ElementT0, GroupNameNode>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<ID, ElementT0, GroupNameNode>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_10bf5<const N: i32>(
@@ -38003,7 +37991,7 @@ impl TupleDomain_28_dfe9_ValidateCorpusValue_Lambda {
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<id, Hex4DigitsNode> {
+impl<const ID: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<ID, Hex4DigitsNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_524_d2999(
         this: *const Self,
@@ -38117,7 +38105,7 @@ impl grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<42, UnicodePropert
     }
 }
 
-impl<const id: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<id, UnicodePropertyValueCharactersNode> {
+impl<const ID: i32> grammar_TupleDomain_ValidateCorpusValue_Lambda_524_f79ab<ID, UnicodePropertyValueCharactersNode> {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_const_524_1c435(
         this: *const Self,
@@ -38187,8 +38175,8 @@ impl TupleDomain_5_d4ec_ValidateCorpusValue_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<id, ClassSetOperandNode, ElementT1>
+impl<const ID: i32, ElementT1: Copy>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_8d3fd<ID, ClassSetOperandNode, ElementT1>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_3f9e1<
@@ -38543,8 +38531,8 @@ impl TupleDomain_84_AtomNode_TermSubNode13_ValidateCorpusValue_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy>
-    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1<id, ElementT0, DisjunctionNode, Literal37>
+impl<const ID: i32, ElementT0: Copy>
+    grammar_TupleDomain_ValidateCorpusValue_Lambda_524_1abf1<ID, ElementT0, DisjunctionNode, Literal37>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_c13d3<const N: i32>(
@@ -38781,7 +38769,7 @@ impl TupleDomain_97_Literal43_cdeb_ValidateCorpusValue_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_VariantDomain_942ff<const id: i32, const fallback_index: i32, ElementT0, ElementT1, ElementT2> {
+pub struct grammar_VariantDomain_942ff<const ID: i32, const FALLBACK_INDEX: i32, ElementT0, ElementT1, ElementT2> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
 }
@@ -38790,7 +38778,7 @@ pub type VariantDomain_1_0_CharSet1_Literal0_Literal1 = grammar_VariantDomain_94
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct grammar_VariantDomain_aeebf<const id: i32, const fallback_index: i32, ElementT0, ElementT1> {
+pub struct grammar_VariantDomain_aeebf<const ID: i32, const FALLBACK_INDEX: i32, ElementT0, ElementT1> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
 }
@@ -38814,8 +38802,8 @@ pub type VariantDomain_2_0_CharSet2_Literal0_CharSet3 = grammar_VariantDomain_94
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_27197<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -38841,8 +38829,8 @@ pub type VariantDomain_20_1_84bd = grammar_VariantDomain_27197<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_a7013<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -38952,18 +38940,18 @@ pub type VariantDomain_66_0_41d5 = grammar_VariantDomain_a7013<
     ClassSetCharacterSubNode70,
 >;
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
-    grammar_VariantDomain_942ff<id, 0, ElementT0, ElementT1, ElementT2>
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
+    grammar_VariantDomain_942ff<ID, 0, ElementT0, ElementT1, ElementT2>
 {
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 }
 
-impl<const id: i32, const fallback_index: i32, ElementT0: Copy, ElementT1: Copy>
-    grammar_VariantDomain_aeebf<id, fallback_index, ElementT0, ElementT1>
+impl<const ID: i32, const FALLBACK_INDEX: i32, ElementT0: Copy, ElementT1: Copy>
+    grammar_VariantDomain_aeebf<ID, FALLBACK_INDEX, ElementT0, ElementT1>
 {
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 
     #[inline]
     pub unsafe fn IsMutable(val: *const ASTNode) -> bool {
@@ -39345,9 +39333,8 @@ impl VariantDomain_17_0_CharSet8_5edf {
         }
         {
             rt::temp!(t_8, [ASTNode; 1]);
-            let a_9 = t_8.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_9,
+                t_8.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -39581,18 +39568,18 @@ impl VariantDomain_17_0_CharSet8_5edf {
 }
 
 impl<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0: Copy,
     ElementT1: Copy,
     ElementT2: Copy,
     ElementT3: Copy,
     ElementT4: Copy,
     ElementT5: Copy,
-> grammar_VariantDomain_27197<id, fallback_index, ElementT0, ElementT1, ElementT2, ElementT3, ElementT4, ElementT5>
+> grammar_VariantDomain_27197<ID, FALLBACK_INDEX, ElementT0, ElementT1, ElementT2, ElementT3, ElementT4, ElementT5>
 {
     #[inline]
-    pub unsafe fn TypeId() -> i32 { id }
+    pub unsafe fn TypeId() -> i32 { ID }
 
     #[inline]
     pub unsafe fn IsMutable(val: *const ASTNode) -> bool {
@@ -39915,9 +39902,8 @@ impl VariantDomain_66_0_41d5 {
         }
         {
             rt::temp!(t_5, [ASTNode; 1]);
-            let a_6 = t_5.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_6,
+                t_5.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -40359,9 +40345,8 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -40752,9 +40737,8 @@ impl VariantDomain_11_0_0b4a {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -41132,9 +41116,8 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -41518,9 +41501,8 @@ impl VariantDomain_19_0_CharSet9_8b3b {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -41925,9 +41907,8 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -42450,9 +42431,8 @@ impl VariantDomain_20_1_84bd {
         }
         {
             rt::temp!(t_7, [ASTNode; 1]);
-            let a_8 = t_7.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_8,
+                t_7.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -42960,9 +42940,8 @@ impl VariantDomain_23_1_aed7 {
         }
         {
             rt::temp!(t_5, [ASTNode; 1]);
-            let a_6 = t_5.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_6,
+                t_5.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -43490,9 +43469,8 @@ impl VariantDomain_24_2_ecca {
         }
         {
             rt::temp!(t_7, [ASTNode; 1]);
-            let a_8 = t_7.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_8,
+                t_7.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -43971,9 +43949,8 @@ impl VariantDomain_29_0_854d {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -44417,9 +44394,8 @@ impl VariantDomain_30_0_31f2 {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -44944,9 +44920,8 @@ impl VariantDomain_31_0_7ef9 {
         }
         {
             rt::temp!(t_7, [ASTNode; 1]);
-            let a_8 = t_7.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_8,
+                t_7.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -45433,9 +45408,8 @@ impl VariantDomain_37_0_103b {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -45824,9 +45798,8 @@ impl VariantDomain_39_0_CharSet14_cda5 {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -46205,9 +46178,8 @@ impl VariantDomain_40_0_82eb {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -46585,9 +46557,8 @@ impl VariantDomain_46_1_1619 {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -46966,9 +46937,8 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -47345,9 +47315,8 @@ impl VariantDomain_49_0_f078 {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -47759,9 +47728,8 @@ impl VariantDomain_50_0_7e5a {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -48203,9 +48171,8 @@ impl VariantDomain_51_0_d708 {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -48611,9 +48578,8 @@ impl VariantDomain_52_0_Literal8_716d {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -48996,9 +48962,8 @@ impl VariantDomain_53_0_e129 {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -49432,9 +49397,8 @@ impl VariantDomain_54_0_Literal11_081b {
         }
         {
             rt::temp!(t_5, [ASTNode; 1]);
-            let a_6 = t_5.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_6,
+                t_5.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -49913,9 +49877,8 @@ impl VariantDomain_55_0_cb66 {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -50338,9 +50301,8 @@ impl VariantDomain_56_0_0da9 {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -50751,9 +50713,8 @@ impl VariantDomain_60_2_3a50 {
         }
         {
             rt::temp!(t_4, [ASTNode; 1]);
-            let a_5 = t_4.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_5,
+                t_4.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -51154,9 +51115,8 @@ impl VariantDomain_61_1_69d8 {
         }
         {
             rt::temp!(t_3, [ASTNode; 1]);
-            let a_4 = t_3.p() as *mut ASTNode;
             ASTNode::grammar_ctor_ASTNode_ref_82944(
-                a_4,
+                t_3.p() as *mut ASTNode,
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_op_deref_6c06b(
                     &raw mut child_node,
                 ),
@@ -51298,8 +51258,8 @@ impl VariantDomain_61_1_69d8 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_InitWithBudget_Lambda_548_a766f<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -51324,8 +51284,8 @@ pub type VariantDomain_37_0_103b_InitWithBudget_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_InitWithBudget_Lambda_548_c03d1<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -51367,8 +51327,8 @@ pub type VariantDomain_31_0_7ef9_InitWithBudget_Lambda = grammar_VariantDomain_I
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_InitWithBudget_Lambda_548_d53c9<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
 > {
@@ -51428,8 +51388,8 @@ pub type VariantDomain_2_0_CharSet2_Literal0_CharSet3_InitWithBudget_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_InitWithBudget_Lambda_548_12563<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -51547,8 +51507,8 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1_InitWithBudget_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
-    grammar_VariantDomain_InitWithBudget_Lambda_548_a766f<id, 0, ElementT0, ElementT1, ElementT2>
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
+    grammar_VariantDomain_InitWithBudget_Lambda_548_a766f<ID, 0, ElementT0, ElementT1, ElementT2>
 {
     #[inline]
     pub unsafe fn grammar_call_T_const_548_58625<const N: i32>(this: *const Self, I: integral_constant<usize>) {
@@ -51934,8 +51894,8 @@ impl VariantDomain_20_1_84bd_InitWithBudget_Lambda {
 }
 
 impl<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0: Copy,
     ElementT1: Copy,
     ElementT2: Copy,
@@ -51944,8 +51904,8 @@ impl<
     ElementT5: Copy,
 >
     grammar_VariantDomain_InitWithBudget_Lambda_548_c03d1<
-        id,
-        fallback_index,
+        ID,
+        FALLBACK_INDEX,
         ElementT0,
         ElementT1,
         ElementT2,
@@ -52013,10 +51973,10 @@ impl VariantDomain_23_1_aed7_InitWithBudget_Lambda {
     }
 }
 
-impl<const id: i32, const fallback_index: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy, ElementT3: Copy>
+impl<const ID: i32, const FALLBACK_INDEX: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy, ElementT3: Copy>
     grammar_VariantDomain_InitWithBudget_Lambda_548_12563<
-        id,
-        fallback_index,
+        ID,
+        FALLBACK_INDEX,
         ElementT0,
         ElementT1,
         ElementT2,
@@ -52491,8 +52451,8 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8_InitWithBudget_Lambda {
     }
 }
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy>
-    grammar_VariantDomain_InitWithBudget_Lambda_548_d53c9<id, 0, ElementT0, ElementT1>
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy>
+    grammar_VariantDomain_InitWithBudget_Lambda_548_d53c9<ID, 0, ElementT0, ElementT1>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, I: integral_constant<usize>) {
@@ -52553,8 +52513,8 @@ impl VariantDomain_49_0_f078_InitWithBudget_Lambda {
     }
 }
 
-impl<const id: i32, ElementT1: Copy, ElementT2: Copy>
-    grammar_VariantDomain_InitWithBudget_Lambda_548_a766f<id, 0, ClassAtomNode, ElementT1, ElementT2>
+impl<const ID: i32, ElementT1: Copy, ElementT2: Copy>
+    grammar_VariantDomain_InitWithBudget_Lambda_548_a766f<ID, 0, ClassAtomNode, ElementT1, ElementT2>
 {
     #[inline]
     pub unsafe fn call_integral_constant_usize_0_const_548(this: *const Self, I: integral_constant<usize>) {
@@ -53033,8 +52993,8 @@ impl VariantDomain_66_0_41d5_InitWithBudget_Lambda {
     }
 }
 
-impl<const id: i32, const fallback_index: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
-    grammar_VariantDomain_942ff<id, fallback_index, ElementT0, ElementT1, ElementT2>
+impl<const ID: i32, const FALLBACK_INDEX: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
+    grammar_VariantDomain_942ff<ID, FALLBACK_INDEX, ElementT0, ElementT1, ElementT2>
 {
     #[inline]
     pub unsafe fn IsMutable(val: *const ASTNode) -> bool {
@@ -53043,8 +53003,8 @@ impl<const id: i32, const fallback_index: i32, ElementT0: Copy, ElementT1: Copy,
     }
 }
 
-impl<const id: i32, const fallback_index: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy, ElementT3: Copy>
-    grammar_VariantDomain_a7013<id, fallback_index, ElementT0, ElementT1, ElementT2, ElementT3>
+impl<const ID: i32, const FALLBACK_INDEX: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy, ElementT3: Copy>
+    grammar_VariantDomain_a7013<ID, FALLBACK_INDEX, ElementT0, ElementT1, ElementT2, ElementT3>
 {
     #[inline]
     pub unsafe fn IsMutable(val: *const ASTNode) -> bool {
@@ -53056,8 +53016,8 @@ impl<const id: i32, const fallback_index: i32, ElementT0: Copy, ElementT1: Copy,
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_SwitchToAlternative_Lambda_692_49dbf<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
 > {
@@ -53077,8 +53037,8 @@ pub type VariantDomain_46_1_1619_SwitchToAlternative_Lambda_692 =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_SwitchToAlternative_Lambda_692_ff9a1<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -53100,8 +53060,8 @@ pub type VariantDomain_60_2_3a50_SwitchToAlternative_Lambda_692 =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_SwitchToAlternative_Lambda_692_f4219<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -53125,8 +53085,8 @@ pub type VariantDomain_54_0_Literal11_081b_SwitchToAlternative_Lambda_692 =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_SwitchToAlternative_Lambda_692_bbfa1<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -53505,8 +53465,8 @@ impl VariantDomain_24_2_ecca_SwitchToAlternative_Lambda_692 {
     }
 }
 
-impl<const id: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
-    grammar_VariantDomain_SwitchToAlternative_Lambda_692_ff9a1<id, 0, ElementT0, ElementT1, ElementT2>
+impl<const ID: i32, ElementT0: Copy, ElementT1: Copy, ElementT2: Copy>
+    grammar_VariantDomain_SwitchToAlternative_Lambda_692_ff9a1<ID, 0, ElementT0, ElementT1, ElementT2>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_c72af<
@@ -53649,8 +53609,8 @@ impl VariantDomain_49_0_f078_SwitchToAlternative_Lambda_692 {
     }
 }
 
-impl<const id: i32, ElementT1: Copy, ElementT2: Copy>
-    grammar_VariantDomain_SwitchToAlternative_Lambda_692_ff9a1<id, 0, ClassAtomNode, ElementT1, ElementT2>
+impl<const ID: i32, ElementT1: Copy, ElementT2: Copy>
+    grammar_VariantDomain_SwitchToAlternative_Lambda_692_ff9a1<ID, 0, ClassAtomNode, ElementT1, ElementT2>
 {
     #[inline]
     pub unsafe fn grammar_call_integral_constant_usize_0_integral_constant_usi_60dbb<
@@ -53816,8 +53776,8 @@ impl VariantDomain_66_0_41d5_SwitchToAlternative_Lambda_692 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_SwitchToAlternative_Lambda_703_b4a31<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
 > {
@@ -53833,8 +53793,8 @@ pub type VariantDomain_56_0_0da9_SwitchToAlternative_Lambda_703 =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_SwitchToAlternative_Lambda_703_436d3<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -53875,8 +53835,8 @@ pub type VariantDomain_19_0_CharSet9_8b3b_SwitchToAlternative_Lambda_703 =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_SwitchToAlternative_Lambda_703_3cc7d<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,
@@ -53905,8 +53865,8 @@ pub type VariantDomain_20_1_84bd_SwitchToAlternative_Lambda_703 =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_VariantDomain_SwitchToAlternative_Lambda_703_8b281<
-    const id: i32,
-    const fallback_index: i32,
+    const ID: i32,
+    const FALLBACK_INDEX: i32,
     ElementT0,
     ElementT1,
     ElementT2,

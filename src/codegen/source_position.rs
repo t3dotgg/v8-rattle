@@ -147,6 +147,7 @@ impl SourcePosition {
         core::mem::forget(_stack);
     }
 
+    /// Assumes that the code object is optimized.
     pub unsafe fn InliningStack(
         ret: *mut vector_SourcePositionInfo,
         this: *const Self,
@@ -387,31 +388,31 @@ impl SourcePositionInfo {
     }
 }
 
-// SourcePosition stores
-// - is_external (1 bit true/false)
-//
-// - if is_external is true:
-// - external_line (20 bits, non-negative int)
-// - external_file_id (10 bits, non-negative int)
-//
-// - if is_external is false:
-// - script_offset (30 bit non-negative int or kNoSourcePosition)
-//
-// - In both cases, there is an inlining_id.
-// - inlining_id (16 bit non-negative int or kNotInlined).
-//
-// An "external" SourcePosition is one given by a file_id and a line,
-// suitable for embedding references to .cc or .tq files.
-// Otherwise, a SourcePosition contains an offset into a JavaScript
-// file.
-//
-// A defined inlining_id refers to positions in
-// OptimizedCompilationInfo::inlined_functions or
-// DeoptimizationData::InliningPositions, depending on the compilation stage.
+/// SourcePosition stores
+/// - is_external (1 bit true/false)
+///
+/// - if is_external is true:
+/// - external_line (20 bits, non-negative int)
+/// - external_file_id (10 bits, non-negative int)
+///
+/// - if is_external is false:
+/// - script_offset (30 bit non-negative int or kNoSourcePosition)
+///
+/// - In both cases, there is an inlining_id.
+/// - inlining_id (16 bit non-negative int or kNotInlined).
+///
+/// An "external" SourcePosition is one given by a file_id and a line,
+/// suitable for embedding references to .cc or .tq files.
+/// Otherwise, a SourcePosition contains an offset into a JavaScript
+/// file.
+///
+/// A defined inlining_id refers to positions in
+/// OptimizedCompilationInfo::inlined_functions or
+/// DeoptimizationData::InliningPositions, depending on the compilation stage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePosition {
-    // Leaving the highest bit untouched to allow for signed conversion.
+    /// Leaving the highest bit untouched to allow for signed conversion.
     pub value_: usize,
 }
 
@@ -425,8 +426,8 @@ impl SourcePosition {
         this
     }
 
-    // External SourcePositions should use the following method to construct
-    // SourcePositions to avoid confusion.
+    /// External SourcePositions should use the following method to construct
+    /// SourcePositions to avoid confusion.
     #[inline]
     pub unsafe fn External(line: i32, file_id: i32) -> Self { Self::new_i32(line, file_id, Self::kNotInlined) }
 
@@ -549,7 +550,7 @@ impl SourcePosition {
         position
     }
 
-    // Used by SourcePosition::External(line, file_id).
+    /// Used by SourcePosition::External(line, file_id).
     #[inline]
     pub unsafe fn new_i32(line: i32, file_id: i32, inlining_id: i32) -> Self {
         let mut this = Self { value_: 0 };
@@ -570,9 +571,9 @@ pub unsafe fn op_ne(lhs: SourcePosition, rhs: SourcePosition) -> bool { !op_eq(l
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InliningPosition {
-    // position of the inlined call
+    /// position of the inlined call
     pub position: SourcePosition,
-    // references position in DeoptimizationData::literals()
+    /// references position in DeoptimizationData::literals()
     pub inlined_function_id: i32,
 }
 
@@ -584,11 +585,11 @@ impl InliningPosition {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmInliningPosition {
-    // Non-canonicalized (module-specific) index of the inlined function.
+    /// Non-canonicalized (module-specific) index of the inlined function.
     pub inlinee_func_index: i32,
-    // Whether the call was a tail call.
+    /// Whether the call was a tail call.
     pub was_tail_call: bool,
-    // Source location of the caller.
+    /// Source location of the caller.
     pub caller_pos: SourcePosition,
 }
 

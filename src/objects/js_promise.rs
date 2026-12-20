@@ -18,6 +18,10 @@ use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_d500};
 use crate::src::objects::union::Union_Smi_79d6;
 
 impl JSPromise {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn reactions_or_result(this: *const Self) -> internal_Tagged_351e1<Union_Smi_79d6, Tagged_Object> {
         (*this).reactions_or_result_.internal_load_const_8b84d()
@@ -45,6 +49,12 @@ impl JSPromise {
         SmiBitFieldMember::<JSPromise_Flags>::internal_store_Flags_782a9(&raw mut (*this).flags_, value);
     }
 
+    /// [is_native_resolver_invoked]: This is a part of simpler anti double
+    /// settlement mechanism for native promises unlike the "promiseOrEmpty"
+    /// machinery required by the spec for JavaScript promises.
+    /// https://tc39.es/ecma262/#sec-createresolvingfunctions
+    /// Returns true if v8::Resolver::Resolve() or Reject() was called for this
+    /// promise.
     #[inline]
     pub unsafe fn is_native_resolver_invoked(this: *const Self) -> bool {
         Self::flags(this).base.internal_get_const_64_fa84f::<2, { BitField_bool_2_1::base_kMask_79836 }>()
@@ -62,6 +72,7 @@ impl JSPromise {
         );
     }
 
+    /// [has_handler]: Whether this promise has a reject handler or not.
     #[inline]
     pub unsafe fn has_handler(this: *const Self) -> bool {
         Self::flags(this).base.internal_get_const_64_fa84f::<3, { BitField_bool_3_1::base_kMask_5ca20 }>()
@@ -79,6 +90,8 @@ impl JSPromise {
         );
     }
 
+    /// [is_silent]: Whether this promise should cause the debugger to pause when
+    /// rejected.
     #[inline]
     pub unsafe fn is_silent(this: *const Self) -> bool {
         Self::flags(this).base.internal_get_const_64_fa84f::<4, { BitField_bool_4_1::base_kMask_3af7d }>()
@@ -96,7 +109,8 @@ impl JSPromise {
         );
     }
 
-    // static
+    /// Computes next valid async task ID, silently wrapping around max
+    /// value and skipping invalid (zero) ID.
     #[inline]
     pub unsafe fn GetNextAsyncTaskId(mut async_task_id: u32) -> u32 {
         loop {
@@ -122,9 +136,11 @@ impl JSPromise {
         Self::set_flags(this, Self::flags(this).with_async_task_id(id));
     }
 
+    /// [result]: Checks that the promise is settled and returns the result.
     #[inline]
     pub unsafe fn result(this: *const Self) -> Tagged_Object { Self::reactions_or_result(this).base }
 
+    /// [reactions]: Checks that the promise is pending and returns the reactions.
     #[inline]
     pub unsafe fn reactions(this: *const Self) -> Tagged_Object { Self::reactions_or_result(this).base }
 }
@@ -133,8 +149,8 @@ impl JSPromise {
 #[derive(Clone, Copy)]
 pub struct JSPromise {
     pub base: JSObjectWithEmbedderSlots,
-    // Smi 0 terminated list of PromiseReaction objects in case the JSPromise
-    // was not settled yet, otherwise the result.
+    /// Smi 0 terminated list of PromiseReaction objects in case the JSPromise
+    /// was not settled yet, otherwise the result.
     pub reactions_or_result_: TaggedMember_d500,
     pub flags_: SmiBitFieldMember<JSPromise_Flags>,
 }
@@ -143,7 +159,7 @@ impl JSPromise {
     pub const kInvalidAsyncTaskId: u32 = 0;
 }
 
-// Flags layout.
+/// Flags layout.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSPromise_Flags {

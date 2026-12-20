@@ -1,7 +1,7 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/struct_timeval.h
 
-// A time value that is accurate to the nearest
-// microsecond but also has a range of years.
+/// A time value that is accurate to the nearest
+/// microsecond but also has a range of years.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct timeval {

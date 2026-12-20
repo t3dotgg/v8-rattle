@@ -22,7 +22,7 @@ use crate::lib::__thread::thread::thread;
 use crate::lib::__utility::pair::pair;
 use crate::lib::string::string;
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_allocator_Hit_Hit_ptr_Hit_ptr(
     __alloc: *mut allocator<Hit>,

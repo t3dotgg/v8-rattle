@@ -95,11 +95,11 @@ pub unsafe fn Runtime_ThrowConstAssignError(args_length: i32, args_object: *mut 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowConstAssignError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate__), message_template::kConstAssign)
+            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kConstAssign)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -117,11 +117,11 @@ pub unsafe fn Runtime_ThrowUsingAssignError(args_length: i32, args_object: *mut 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowUsingAssignError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate__), message_template::kUsingAssign)
+            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kUsingAssign)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -143,11 +143,11 @@ pub unsafe fn Runtime_ThrowAwaitUsingAssignError(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowAwaitUsingAssignError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate__), message_template::kAwaitUsingAssign)
+            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kAwaitUsingAssign)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -170,12 +170,12 @@ pub unsafe fn ThrowRedeclarationError(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if redeclaration_type == redeclaration_type::kSyntaxError {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewSyntaxError_Handle_String_(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kVarRedeclaration,
                     name,
                 )
@@ -187,12 +187,12 @@ pub unsafe fn ThrowRedeclarationError(
             false,
         )
     } else {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kVarRedeclaration,
                     name,
                 )
@@ -206,7 +206,7 @@ pub unsafe fn ThrowRedeclarationError(
     }
 }
 
-// May throw a RedeclarationError.
+/// May throw a RedeclarationError.
 pub unsafe fn DeclareGlobal(
     isolate: *mut Isolate,
     global: DirectHandle<JSGlobalObject>,
@@ -259,6 +259,8 @@ pub unsafe fn DeclareGlobal(
     }
     if LookupIterator::IsFound(it) {
         let old_attributes = Maybe::<u32>::v8_FromJust_const_fc48b(&raw const maybe);
+        // The name was declared before; check for conflicting re-declarations.
+
         // Skip var re-declarations.
         if is_var {
             return Tagged_Object::new_TaggedImpl_1_usize(
@@ -266,6 +268,8 @@ pub unsafe fn DeclareGlobal(
             );
         }
         if (old_attributes & DONT_DELETE) != 0 {
+            // Only allow reconfiguring globals to functions in user code (no
+            // natives, which are marked as read-only).
             // Check whether we can reconfigure the existing property into a
             // function.
             if (old_attributes & READ_ONLY) as i32 != 0
@@ -294,7 +298,8 @@ pub unsafe fn DeclareGlobal(
     if !is_var {
         LookupIterator::Restart(it);
     }
-    let isolate__ = isolate;
+    // Define or redefine own property.
+    let isolate_2 = isolate;
     if JSObject::DefineOwnPropertyIgnoreAttributes_Object_Handle(
         it,
         value,
@@ -305,7 +310,7 @@ pub unsafe fn DeclareGlobal(
     .IsEmpty()
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -642,6 +647,11 @@ pub unsafe fn __RT_impl_Runtime_AddAsyncDisposableValue(args: Arguments<0>, isol
     let _scope = rt::scoped(HandleScope::new(isolate));
     let stack = DirectHandle::<JSDisposableStackBase>::internal_new_T_674_f08ef(args.at::<JSDisposableStackBase>(0));
     let value = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(1));
+    // CreateDisposableResource
+    // 1. If method is not present, then
+    //   a. If V is either null or undefined, then
+    //     i. Set V to undefined.
+    //     ii. Set method to undefined.
     if AddToDisposableStack(
         isolate,
         stack,
@@ -714,7 +724,7 @@ pub unsafe fn __RT_impl_Runtime_DisposeDisposableStack(args: Arguments<0>, isola
         disposable_stack_state::kDisposed,
     );
     let mut result = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !JSDisposableStackBase::DisposeResources(
         isolate,
         disposable_stack,
@@ -723,7 +733,7 @@ pub unsafe fn __RT_impl_Runtime_DisposeDisposableStack(args: Arguments<0>, isola
     .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -774,12 +784,12 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
     // extended (their extension slot holds the SourceTextModule), so disallow
     // hoisting var/function declarations into them altogether.
     if Context::IsModuleContext(context.internal_op_arrow_const_e867b().op_arrow()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewEvalError_Handle_String_(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kVarNotAllowedInEvalScope,
                     name,
                 )
@@ -894,6 +904,9 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
     } else if ScopeInfo::HasContextExtensionSlot(
         Context::scope_info(context.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
     ) {
+        // Sloppy varblock and function contexts might not have an extension object
+        // yet. Sloppy eval will never have an extension object, as vars are hoisted
+        // out, and lets are known statically.
         object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             Isolate::factory(isolate),
             DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::context_extension_function(isolate)),
@@ -915,12 +928,12 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
             );
         }
     } else {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewEvalError_Handle_String_(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kVarNotAllowedInEvalScope,
                     name,
                 )
@@ -932,7 +945,7 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
             false,
         );
     }
-    let isolate___3 = isolate;
+    let isolate_4 = isolate;
     if JSObject::SetOwnPropertyIgnoreAttributes(
         object,
         DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name),
@@ -942,7 +955,7 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
     .IsEmpty()
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -979,8 +992,8 @@ pub unsafe fn __RT_impl_Runtime_DeclareEvalVar(args: Arguments<0>, isolate: *mut
     )
 }
 
-// Find the arguments of the JavaScript function invocation that called
-// into C++ code. Collect these in a newly allocated array of handles.
+/// Find the arguments of the JavaScript function invocation that called
+/// into C++ code. Collect these in a newly allocated array of handles.
 pub unsafe fn GetCallerArguments(ret: *mut DirectHandleVector<Object>, isolate: *mut Isolate) {
     // Find frame containing arguments passed to the caller.
     rt::local!(it, JavaScriptStackFrameIterator);
@@ -1228,9 +1241,9 @@ pub struct HandleArguments {
 }
 
 impl HandleArguments {
-    // If direct handles are enabled, it is the responsibility of the caller to
-    // ensure that the memory pointed to by `array` is scanned during CSS, e.g.,
-    // it comes from a `DirectHandleVector<Object>`.
+    /// If direct handles are enabled, it is the responsibility of the caller to
+    /// ensure that the memory pointed to by `array` is scanned during CSS, e.g.,
+    /// it comes from a `DirectHandleVector<Object>`.
     #[inline]
     pub unsafe fn new(array: base_Vector_d161b<DirectHandle<Object>>) -> Self { Self { array_: array } }
 
@@ -1423,7 +1436,9 @@ pub unsafe fn __RT_impl_Runtime_NewFunctionContext(args: Arguments<0>, isolate: 
     )
 }
 
+/// TODO(jgruber): Rename these functions to 'New...Context'.
 pub unsafe fn Runtime_PushWithContext(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // TODO(jgruber): Rename these functions to 'New...Context'.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_PushWithContext(args, isolate).base.ptr()
 }
@@ -1442,7 +1457,9 @@ pub unsafe fn __RT_impl_Runtime_PushWithContext(args: Arguments<0>, isolate: *mu
     )
 }
 
+/// TODO(jgruber): Rename these functions to 'New...Context'.
 pub unsafe fn Runtime_PushCatchContext(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // TODO(jgruber): Rename these functions to 'New...Context'.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_PushCatchContext(args, isolate).base.ptr()
 }
@@ -1461,7 +1478,9 @@ pub unsafe fn __RT_impl_Runtime_PushCatchContext(args: Arguments<0>, isolate: *m
     )
 }
 
+/// TODO(jgruber): Rename these functions to 'New...Context'.
 pub unsafe fn Runtime_PushBlockContext(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // TODO(jgruber): Rename these functions to 'New...Context'.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_PushBlockContext(args, isolate).base.ptr()
 }
@@ -1590,12 +1609,12 @@ pub unsafe fn LoadLookupSlot(
         // at {flag}, so that it also covers imports, whose cell belongs to the
         // exporting module. The hole must never escape as a value.
         if IsTdzHole(value.internal_op_deref_const_2e33d()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kNotDefined,
                         name,
                     )
@@ -1629,12 +1648,12 @@ pub unsafe fn LoadLookupSlot(
         if flag == kNeedsInitialization
             && Context::IsElementTdzHole(holder_context.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index)
         {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kNotDefined,
                         name,
                     )
@@ -1689,12 +1708,13 @@ pub unsafe fn LoadLookupSlot(
         return MaybeDirectHandle::<Object>::new_T_259::<Object>(value);
     }
     if should_throw == kThrowOnError {
-        let isolate___3 = isolate;
+        // The property doesn't exist - throw exception.
+        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kNotDefined,
                     name,
                 )
@@ -1728,16 +1748,16 @@ pub unsafe fn Runtime_LoadLookupSlot(args_length: i32, args_object: *mut usize, 
 pub unsafe fn __RT_impl_Runtime_LoadLookupSlot(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String_>(0);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
     if !LoadLookupSlot(isolate, name, kThrowOnError, std::ptr::null_mut::<Handle<Object>>())
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn Runtime_LoadLookupSlotInsideTypeof(
@@ -1753,16 +1773,16 @@ pub unsafe fn Runtime_LoadLookupSlotInsideTypeof(
 pub unsafe fn __RT_impl_Runtime_LoadLookupSlotInsideTypeof(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String_>(0);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
     if !LoadLookupSlot(isolate, name, kDontThrow, std::ptr::null_mut::<Handle<Object>>())
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn Runtime_LoadLookupSlotForCall(
@@ -1864,12 +1884,12 @@ pub unsafe fn StoreLookupSlot(
             ));
         // Check for uninitialized bindings, see LoadLookupSlot.
         if IsTdzHole(SourceTextModule::LoadVariable(isolate, module, index).internal_op_deref_const_2e33d()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kNotDefined,
                         name,
                     )
@@ -1885,11 +1905,11 @@ pub unsafe fn StoreLookupSlot(
         if (attributes & READ_ONLY) == 0 {
             SourceTextModule::StoreVariable(module, index, value);
         } else {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kConstAssign)
+                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kConstAssign)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1908,12 +1928,12 @@ pub unsafe fn StoreLookupSlot(
         if flag == kNeedsInitialization
             && Context::IsElementTdzHole(holder_context.internal_op_arrow_const_e867b().op_arrow(), index)
         {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kNotDefined,
                         name,
                     )
@@ -1936,11 +1956,11 @@ pub unsafe fn StoreLookupSlot(
                 Isolate::MarkContextSlotNotAssignedIsUnreliable(isolate);
             }
         } else if !is_sloppy_function_name || is_strict(language_mode) {
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             Isolate::Throw(
-                isolate___4,
+                isolate_5,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate___4), message_template::kConstAssign)
+                    Factory::NewTypeError(Isolate::factory(isolate_5), message_template::kConstAssign)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1962,12 +1982,13 @@ pub unsafe fn StoreLookupSlot(
             JSReceiver,
         >(holder, SourceLocation::CurrentIfDebug()))
     } else if is_strict(language_mode) {
-        let isolate___5 = isolate;
+        // If absent in strict mode: throw.
+        let isolate_6 = isolate;
         Isolate::Throw(
-            isolate___5,
+            isolate_6,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate___5),
+                    Isolate::factory(isolate_6),
                     message_template::kNotDefined,
                     name,
                 )
@@ -2018,16 +2039,16 @@ pub unsafe fn __RT_impl_Runtime_StoreLookupSlot_Sloppy(args: Arguments<0>, isola
     let name = args.at::<String_>(0);
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let context = Handle::<Context>::internal_new_T_Isolate_ptr_8d6f3(Isolate::context(isolate), isolate);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
     if !StoreLookupSlot(isolate, context, name, value, language_mode::kSloppy, FOLLOW_CHAINS)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn Runtime_StoreLookupSlot_Strict(
@@ -2045,23 +2066,27 @@ pub unsafe fn __RT_impl_Runtime_StoreLookupSlot_Strict(args: Arguments<0>, isola
     let name = args.at::<String_>(0);
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let context = Handle::<Context>::internal_new_T_Isolate_ptr_8d6f3(Isolate::context(isolate), isolate);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
     if !StoreLookupSlot(isolate, context, name, value, language_mode::kStrict, FOLLOW_CHAINS)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
+/// Store into a dynamic declaration context for sloppy-mode block-scoped
+/// function hoisting which leaks out of an eval.
 pub unsafe fn Runtime_StoreLookupSlot_SloppyHoisting(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // Store into a dynamic declaration context for sloppy-mode block-scoped
+    // function hoisting which leaks out of an eval.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_StoreLookupSlot_SloppyHoisting(args, isolate).base.ptr()
 }
@@ -2079,16 +2104,16 @@ pub unsafe fn __RT_impl_Runtime_StoreLookupSlot_SloppyHoisting(
         Context::declaration_context(Isolate::context(isolate).op_arrow()),
         isolate,
     );
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
     if !StoreLookupSlot(isolate, declaration_context, name, value, language_mode::kSloppy, lookup_flags)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn Runtime_StoreGlobalNoHoleCheckForReplLetOrConst(

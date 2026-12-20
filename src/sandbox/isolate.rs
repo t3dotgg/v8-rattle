@@ -21,6 +21,8 @@ use crate::src::sandbox::trusted_pointer_table::{TrustedPointerTable, TrustedPoi
 use crate::src::sandbox::trusted_pointer_tag::IsSharedTrustedPointerType;
 
 impl IsolateForSandbox {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn GetExternalPointerTableFor(this: *mut Self, tag_range: TagRange) -> *mut ExternalPointerTable {
         let mut isolate = IsolateForPointerCompression::new_Isolate((*this).isolate_);
@@ -61,6 +63,7 @@ impl IsolateForSandbox {
         Heap::trusted_pointer_space(Isolate::heap((*this).isolate_))
     }
 
+    /// Object is needed in case it comes from shared space.
     #[inline]
     pub unsafe fn GetExternalPointerTableTagFor(
         this: *mut Self,
@@ -116,6 +119,11 @@ impl IsolateForPointerCompression {
         Heap::cpp_heap_pointer_space(Isolate::heap((*this).isolate_))
     }
 }
+
+// A reference to an Isolate that only exposes the pointer-compression- and
+// sandbox-related parts of an isolate, in particular the various pointer
+// tables. Can be used off-thread and implicitly constructed from both an
+// Isolate* and a LocalIsolate*.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

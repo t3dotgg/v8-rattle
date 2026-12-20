@@ -14,7 +14,7 @@ use crate::test_::unittests::codegen::code_stub_assembler_unittest::{
 };
 
 impl CodeStubAssembler {
-    // Variadic version of LogicalOr. Callable arguments are short-circuited.
+    /// Variadic version of LogicalOr. Callable arguments are short-circuited.
     #[inline]
     pub unsafe fn LogicalAny_TNode_BoolT_Lambda_Lambda_Lambda(
         this: *mut Self,

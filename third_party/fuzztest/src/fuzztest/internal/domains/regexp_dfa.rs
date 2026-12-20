@@ -100,6 +100,8 @@ impl RegexpDFA {
         core::mem::forget(_result);
     }
 
+    /// Randomly walk from the state of `from_state_id` to any state of
+    /// `to_state_ids` or an end state.
     pub unsafe fn FindPath(
         ret: *mut __Cr_vector_Edge_d92ad,
         this: *mut Self,
@@ -158,6 +160,11 @@ impl RegexpDFA {
         core::mem::forget(_path);
     }
 
+    /// Randomly DFS from the state of `from_state_id` to the state of
+    /// `to_state_id`, trying to find a path of length less than, if no, equal to
+    /// `length`. If we have multiple such paths, randomly pick one of them. Since
+    /// this (nearly) fully explores all the paths, there is no big difference in
+    /// the efficiency. And we prefer DFS to BFS for better readability.
     pub unsafe fn FindPathWithinLengthDFS(
         ret: *mut __Cr_vector_Edge_d92ad,
         this: *mut Self,
@@ -351,10 +358,10 @@ impl RegexpDFA {
     }
 }
 
-// Each state maintains an edge and a counter for each possible length. The
-// edge is the last edge in the path from `from_state` to the state and can
-// be used to reconstruct the path. And the counter is the number of paths
-// to the state, which can be used for reservoir sampling.
+/// Each state maintains an edge and a counter for each possible length. The
+/// edge is the last edge in the path from `from_state` to the state and can
+/// be used to reconstruct the path. And the counter is the number of paths
+/// to the state, which can be used for reservoir sampling.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexpDFA_FindPathWithinLengthDFS_LastEdgeAndCounter {
@@ -563,6 +570,8 @@ impl RegexpDFA {
         StatusOr_string::ctor_string_0(ret, result);
     }
 
+    /// Given a state and the next input character, try to match the character and
+    /// return the index in State::next. Return `nullopt` if the matching fails.
     pub unsafe fn NextState(
         this: *const Self,
         cur_state: *const RegexpDFA_State,
@@ -662,6 +671,7 @@ impl RegexpDFA {
             Regexp::LikePerl,
             std::ptr::null_mut::<RegexpStatus>(),
         );
+        // Is the regexp valid?
         {
             rt::temp!(t_2, LogMessageFatal);
             if re.is_null() {
@@ -732,6 +742,11 @@ impl RegexpDFA {
             let mut j: i32 = 0;
             while (j.wrapping_add(1) as usize) < vector_i32::size(transition_vec) {
                 'next: {
+                    // If `transition_vec[bytemap_idx] == state_id` at state `s`, it means
+                    // that given a character `c` whose bytemap index is `bytemap_idx`,
+                    // `s` will transition into state with id `state_id`. The bytemap index
+                    // that equals `bytemap_range()` means the end of the string.
+
                     let next_state_id = *vector_i32::op_index(transition_vec, j as usize);
                     if next_state_id == kDeadState {
                         break 'next;
@@ -824,7 +839,7 @@ impl RegexpDFA_BuildEntireDFA_Lambda_277 {
                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<312>(LogMessage::op_shl_i8_array_ref::<40>(LogMessage::InternalStream(t_1.live() as *mut LogMessage), c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40]), c"The memory budget for building the state machine (DFA) for the given regular expression has been exhausted. You might try to reduce the number of states by using more specific character classes (e.g., [[:alpha:]] instead of `.`, i.e., any character) in your regular expression, or wait until the issue is fixed.".as_ptr() as *const [i8; 312]));
             }
         }
-        vector_vector_i32::__Cr_emplace_back_T_T_1088_f2dd7(
+        vector_vector_i32::__Cr_emplace_back_T_T_1091_f2dd7(
             (*this).transition_table,
             &raw mut next,
             &mut next.offset(Prog::bytemap_range((*(*this).compiled_regexp).op_arrow()) as isize).add(1),
@@ -852,6 +867,18 @@ impl RegexpDFA_BuildEntireDFA_Lambda_322 {
 }
 
 impl RegexpDFA {
+    /// Assign weights (the probability of being picked during random walk)
+    /// for edges of the DFA so that very long strings are less likely.  All the
+    /// edge weights of a state sums to 1.  A node is "safe" if it has an high
+    /// chance (currently at least 50%, defined by `kProbToSafeNode`) to reach
+    /// closer to the end state. We separate the edges into safe and unsafe ones.
+    /// The safe edges transition to safe nodes. First we mark every end
+    /// states/nodes as safe nodes. Next we start BFS from the safe nodes. For each
+    /// node to be handled during the exploration, we assign
+    /// `kProbToSafeNode/num_safe_edges` to each safe edge and `(1 -
+    /// kProbToSafeNode)/num_of_unsafe_edges` to the unsafe ones. After that we can
+    /// mark the node as safe because it has now at least 50% chance to go to
+    /// another safe node, which is closer to the end nodes.
     pub unsafe fn ComputeEdgeWeights(this: *mut Self) {
         let kProbToSafeNode: f64 = 0.5;
         // A graph to record the predecessor states for every state.
@@ -987,10 +1014,13 @@ impl RegexpDFA {
         }
     }
 
-    // Compress a state if the state has only one outgoing state. For example, if we
-    // have S0-(a)->S1-(b)->S2, then we can compress S1 to S0 and get S0-(ab)->S2.
-    // We do so by setting S0's outgoing edge to S2 and append S1's matching
-    // characters to S0's edge.
+    /// Compress the DFA so that every state except the end states have at least
+    /// two outgoing states. With this condition, every non-ending states are good
+    /// candidates for mutation.
+    /// Compress a state if the state has only one outgoing state. For example, if we
+    /// have S0-(a)->S1-(b)->S2, then we can compress S1 to S0 and get S0-(ab)->S2.
+    /// We do so by setting S0's outgoing edge to S2 and append S1's matching
+    /// characters to S0's edge.
     pub unsafe fn CompressStates(this: *mut Self) {
         rt::local!(is_dead_state, vector_bool);
         vector_bool::ctor_bool_ref(is_dead_state, vector_State::size(&raw const (*this).states_), &false);
@@ -1028,7 +1058,7 @@ impl RegexpDFA {
                     while !__Cr_op_eq_T_T_bc68b::<RegexpDFA_State_StateTransition>(begin_1, end_1) {
                         let parts_2 = begin_1.op_deref();
                         if (*parts_2).next_state_id as usize == i {
-                            vector_i16::__Cr_insert_T_T_T_539_3e311(
+                            vector_i16::__Cr_insert_T_T_T_542_3e311(
                                 &raw mut (*parts_2).chars_to_match,
                                 __wrap_iter::<*const i16>::new_T_56(vector_i16::end(
                                     &raw mut (*parts_2).chars_to_match,
@@ -1093,7 +1123,7 @@ impl RegexpDFA {
     }
 }
 
-// Represents the deterministic finite automaton (DFA) of a regular expression.
+/// Represents the deterministic finite automaton (DFA) of a regular expression.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexpDFA {
@@ -1121,10 +1151,10 @@ impl RegexpDFA {
 #[derive(Clone, Copy)]
 pub struct RegexpDFA_State {
     pub next: vector_StateTransition,
-    // The weight represents the probability of an edge being chosen during
-    // random walk. The larger the weight, the higher chance the edge gets
-    // picked. An edge transitioning to a node that is more likely to reach the
-    // end state has larger weight than that doesn't.
+    /// The weight represents the probability of an edge being chosen during
+    /// random walk. The larger the weight, the higher chance the edge gets
+    /// picked. An edge transitioning to a node that is more likely to reach the
+    /// end state has larger weight than that doesn't.
     pub edge_weight_distribution: discrete_distribution,
 }
 
@@ -1172,8 +1202,8 @@ impl RegexpDFA_State {
     pub unsafe fn is_end_state(this: *const Self) -> bool { vector_StateTransition::empty(&raw const (*this).next) }
 }
 
-// The special character `256` (kEndOfString) indicates the end of the input
-// string.
+/// The special character `256` (kEndOfString) indicates the end of the input
+/// string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexpDFA_State_StateTransition {
@@ -1212,7 +1242,7 @@ impl RegexpDFA_State_StateTransition {
     pub unsafe fn dtor(this: *mut Self) { vector_i16::__Cr_dtor_6810b(&raw mut (*this).chars_to_match); }
 }
 
-// `edge_index` is the index for the outgoing edge in State::next
+/// `edge_index` is the index for the outgoing edge in State::next
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexpDFA_Edge {
@@ -1230,8 +1260,8 @@ impl RegexpDFA {
     #[inline]
     pub unsafe fn new() -> Self { Self { states_: vector_State::new(), end_state_id_: 0 } }
 
-    // We need a special character representing "end of string". This is necessary
-    // to make sure that we have exact matches: i.e., that we always reach end
-    // states with the "end of string".
+    /// We need a special character representing "end of string". This is necessary
+    /// to make sure that we have exact matches: i.e., that we always reach end
+    /// states with the "end of string".
     pub const kEndOfString: i16 = 256;
 }

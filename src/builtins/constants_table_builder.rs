@@ -37,8 +37,14 @@ impl BuiltinsConstantsTableBuilder {
             rt::zeroed!(FreeStoreAllocationPolicy),
         );
         Mutex::ctor(&raw mut (*this).mutex_);
+        // Ensure this is only called once per Isolate.
+        // And that the initial value of the builtins constants table can be treated
+        // as a constant, which means that codegen will load it using the root
+        // register.
     }
 
+    /// Returns the index within the builtins constants table for the given
+    /// object, possibly adding the object to the table. Objects are deduplicated.
     pub unsafe fn AddObject(this: *mut Self, object: Handle<Object>) -> u32 {
         // This method is called concurrently from both the main thread and
         // compilation threads. Constant indices need to be reproducible during
@@ -75,6 +81,9 @@ impl BuiltinsConstantsTableBuilder {
         !find_result.is_null()
     }
 
+    /// Self-references during code generation start out by referencing a handle
+    /// with a temporary dummy object. Once the final InstructionStream object
+    /// exists, such entries in the constants map must be patched up.
     pub unsafe fn PatchSelfReference(
         this: *mut Self,
         self_reference: DirectHandle<Object>,
@@ -94,6 +103,9 @@ impl BuiltinsConstantsTableBuilder {
         }
     }
 
+    /// References to the array that stores basic block usage counters start out as
+    /// references to a unique oddball. Once the actual array has been allocated,
+    /// such entries in the constants map must be patched up.
     pub unsafe fn PatchBasicBlockCountersReference(this: *mut Self, counters: Handle<ByteArray>) {
         let mut key: u32 = 0;
         if internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::Delete(
@@ -111,6 +123,8 @@ impl BuiltinsConstantsTableBuilder {
         }
     }
 
+    /// Should be called after all affected code (e.g. builtins and bytecode
+    /// handlers) has been generated.
     pub unsafe fn Finalize(this: *mut Self) {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         // An empty map means there's nothing to do.
@@ -160,17 +174,17 @@ impl BuiltinsConstantsTableBuilder {
     }
 }
 
-// Utility class to build the builtins constants table and store it on the root
-// list. The constants table contains constants used by builtins, and is there
-// to avoid directly embedding them into code objects, which would not be
-// possible for off-heap (and thus immutable) code objects.
+/// Utility class to build the builtins constants table and store it on the root
+/// list. The constants table contains constants used by builtins, and is there
+/// to avoid directly embedding them into code objects, which would not be
+/// possible for off-heap (and thus immutable) code objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinsConstantsTableBuilder {
     pub isolate_: *mut Isolate,
     pub map_: internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy>,
-    // Protects accesses to map_, which is concurrently accessed when generating
-    // builtins off-main-thread.
+    /// Protects accesses to map_, which is concurrently accessed when generating
+    /// builtins off-main-thread.
     pub mutex_: Mutex,
 }
 

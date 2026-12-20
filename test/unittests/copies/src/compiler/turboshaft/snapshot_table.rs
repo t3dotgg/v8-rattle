@@ -110,22 +110,22 @@ impl SnapshotTable_Snapshot<i32, NoKeyData> {
 }
 
 impl SnapshotTable_bool_KeyData {
-    // A new Snapshot is based on a list of predecessor Snapshots. If no
-    // predecessor is given, the new Snapshot is based on the initial state of the
-    // table. A single predecessor Snapshot resets the table to exactly this
-    // Snapshot. In the case of multiple Snapshots, a merge function is used to
-    // unify values that were set since the last common ancestor snapshot.
-    // The previous Snapshot needs to be closed using Seal() before another one
-    // can be created.
-    // The function `change_callback` is invoked for every atomic update to a
-    // table entry as part of switching to the new snapshot and merging.
-    // Note that the callback might be invoked multiple times for the same key,
-    // because we first roll-back changes to the common ancestor and then apply
-    // the merge function. The second update will have the new value of the first
-    // update as old value. We should not rely on the exact sequence of updates,
-    // only on the fact that the updates collectively transform the table into the
-    // new state. The motivation for this feature are secondary indices that need
-    // to be kept in sync with the main table.
+    /// A new Snapshot is based on a list of predecessor Snapshots. If no
+    /// predecessor is given, the new Snapshot is based on the initial state of the
+    /// table. A single predecessor Snapshot resets the table to exactly this
+    /// Snapshot. In the case of multiple Snapshots, a merge function is used to
+    /// unify values that were set since the last common ancestor snapshot.
+    /// The previous Snapshot needs to be closed using Seal() before another one
+    /// can be created.
+    /// The function `change_callback` is invoked for every atomic update to a
+    /// table entry as part of switching to the new snapshot and merging.
+    /// Note that the callback might be invoked multiple times for the same key,
+    /// because we first roll-back changes to the common ancestor and then apply
+    /// the merge function. The second update will have the new value of the first
+    /// update as old value. We should not rely on the exact sequence of updates,
+    /// only on the fact that the updates collectively transform the table into the
+    /// new state. The motivation for this feature are secondary indices that need
+    /// to be kept in sync with the main table.
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_152_aa8a7(
         this: *mut Self,
@@ -175,7 +175,7 @@ impl SnapshotTable_bool_KeyData {
         );
     }
 
-    // {Set} returns whether the {new_value} is different from the previous value.
+    /// {Set} returns whether the {new_value} is different from the previous value.
     #[inline]
     pub unsafe fn Set_SnapshotTableKey_bool_KeyData(
         this: *mut Self,
@@ -323,6 +323,11 @@ impl SnapshotTable_bool_KeyData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -388,6 +393,11 @@ impl SnapshotTable_bool_KeyData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -813,6 +823,11 @@ impl SnapshotTable_i32 {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -870,6 +885,11 @@ impl SnapshotTable_i32 {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -927,6 +947,11 @@ impl SnapshotTable_i32 {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -992,6 +1017,11 @@ impl SnapshotTable_i32 {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1329,6 +1359,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1396,6 +1431,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1463,6 +1503,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1530,6 +1575,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1597,6 +1647,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1671,6 +1726,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1738,6 +1798,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1807,6 +1872,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1883,6 +1953,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -1950,6 +2025,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -2017,6 +2097,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -2084,6 +2169,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -2153,6 +2243,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -2229,6 +2324,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.
@@ -2296,6 +2396,11 @@ impl SnapshotTable_OpIndex_VariableData {
         if predecessor_count < 1 {
             return;
         }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values_` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values_`.
         let common_ancestor = (*(*this).current_snapshot_).parent;
         // Collect all the entries that require merging. For this, we walk the logs of
         // the predecessors backwards until reaching the common ancestor.

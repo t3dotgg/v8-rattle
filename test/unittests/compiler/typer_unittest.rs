@@ -92,7 +92,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-// TODO(titzer): generate a large set of deterministic inputs for these tests.
+/// TODO(titzer): generate a large set of deterministic inputs for these tests.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TyperTest {
@@ -276,7 +276,7 @@ impl TyperTest {
         __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut inputs, p0);
         __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut inputs, p1);
         if JSOperator::IsBinaryWithFeedback(Operator::opcode(op)) {
-            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::UndefinedConstant(this));
+            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::UndefinedConstant(this)); // Feedback vector.
         }
         if OperatorProperties::HasContextInput(op) {
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut inputs, (*this).context_node_);
@@ -385,7 +385,7 @@ impl TyperTest {
         subtype
     }
 
-    // Careful, this function runs O(max_width^5) trials.
+    /// Careful, this function runs O(max_width^5) trials.
     #[inline]
     pub unsafe fn TestBinaryArithOpCloseToZero_fn(
         this: *mut Self,
@@ -1709,6 +1709,12 @@ pub unsafe fn FeedbackSourceWithOneBinarySlot(R: *mut TyperTest) -> FeedbackSour
     *v_1
 }
 
+// ------------------------------------------------------------------------------
+// Soundness
+//   For simplicity, we currently only test soundness on expression operators
+//   that have a direct equivalent in C++.  Also, testing is currently limited
+//   to ranges as input types.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TyperTest_TypeJSAdd_Test {
@@ -1759,6 +1765,11 @@ impl TyperTest_TypeJSAdd_Test {
     pub unsafe fn ctor(this: *mut Self) {
         TyperTest::ctor(this as *mut TyperTest);
         *(this as *mut *const rt::Table) = &raw const TyperTest_TypeJSAdd_Test_VTABLE.0.0.slots as *const rt::Table;
+        // ------------------------------------------------------------------------------
+        // Soundness
+        //   For simplicity, we currently only test soundness on expression operators
+        //   that have a direct equivalent in C++.  Also, testing is currently limited
+        //   to ranges as input types.
     }
 }
 
@@ -3956,6 +3967,7 @@ impl TyperTest_TypeSpeculativeNumberEqual_Test {
     pub unsafe fn dtor(this: *mut Self) { TyperTest::dtor(this as *mut TyperTest); }
 }
 
+/// For numbers there's no difference between strict and non-strict equality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TyperTest_TypeJSStrictEqual_Test {
@@ -4004,6 +4016,7 @@ impl TyperTest_TypeJSStrictEqual_Test {
         TyperTest::ctor(this as *mut TyperTest);
         *(this as *mut *const rt::Table) =
             &raw const TyperTest_TypeJSStrictEqual_Test_VTABLE.0.0.slots as *const rt::Table;
+        // For numbers there's no difference between strict and non-strict equality.
     }
 }
 
@@ -21275,15 +21288,19 @@ impl TyperTest_Manual_Operation_NumberMax_Test {
         let b = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::MinusZero(), zero_or_minuszero);
         rt::check!(Type::Is(&Type::MinusZero(), b), V8_Fatal, c"Type::MinusZero().Is(b)");
         rt::check!(Type::Is(&raw const zero, b), V8_Fatal, c"zero.Is(b)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const a, b), V8_Fatal, c"a.Is(b)");
         let c = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, zero_or_minuszero, Type::MinusZero());
         rt::check!(Type::Is(&Type::MinusZero(), c), V8_Fatal, c"Type::MinusZero().Is(c)");
         rt::check!(Type::Is(&raw const zero, c), V8_Fatal, c"zero.Is(c)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const a, c), V8_Fatal, c"a.Is(c)");
         let d = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, zero_or_minuszero, zero_or_minuszero);
         rt::check!(Type::Is(&Type::MinusZero(), d), V8_Fatal, c"Type::MinusZero().Is(d)");
         rt::check!(Type::Is(&raw const zero, d), V8_Fatal, c"zero.Is(d)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const b, d), V8_Fatal, c"b.Is(d)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const c, d), V8_Fatal, c"c.Is(d)");
         let e = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(
             t,
@@ -21296,16 +21313,20 @@ impl TyperTest_Manual_Operation_NumberMax_Test {
         );
         rt::check!(Type::Is(&Type::MinusZero(), e), V8_Fatal, c"Type::MinusZero().Is(e)");
         rt::check!(Type::Is(&raw const dot_five, e), V8_Fatal, c"dot_five.Is(e)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const a, e), V8_Fatal, c"a.Is(e)");
         let f = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::MinusZero(), zero);
         rt::check!(Type::Is(&raw const zero, f), V8_Fatal, c"zero.Is(f)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const f, b), V8_Fatal, c"f.Is(b)");
         let g = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, zero, Type::MinusZero());
         rt::check!(Type::Is(&raw const zero, g), V8_Fatal, c"zero.Is(g)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const g, c), V8_Fatal, c"g.Is(c)");
         let h = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::Signed32(), Type::MinusZero());
         rt::check!(Type::Is(&Type::MinusZero(), h), V8_Fatal, c"Type::MinusZero().Is(h)");
         let i = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::Signed32(), zero_or_minuszero);
+        // Monotonicity.
         rt::check!(Type::Is(&raw const h, i), V8_Fatal, c"h.Is(i)");
     }
 
@@ -21449,15 +21470,19 @@ impl TyperTest_Manual_Operation_NumberMin_Test {
         let b = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::MinusZero(), zero_or_minuszero);
         rt::check!(Type::Is(&Type::MinusZero(), b), V8_Fatal, c"Type::MinusZero().Is(b)");
         rt::check!(Type::Is(&raw const zero, b), V8_Fatal, c"zero.Is(b)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const a, b), V8_Fatal, c"a.Is(b)");
         let c = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, zero_or_minuszero, Type::MinusZero());
         rt::check!(Type::Is(&Type::MinusZero(), c), V8_Fatal, c"Type::MinusZero().Is(c)");
         rt::check!(Type::Is(&raw const zero, c), V8_Fatal, c"zero.Is(c)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const a, c), V8_Fatal, c"a.Is(c)");
         let d = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, zero_or_minuszero, zero_or_minuszero);
         rt::check!(Type::Is(&Type::MinusZero(), d), V8_Fatal, c"Type::MinusZero().Is(d)");
         rt::check!(Type::Is(&raw const zero, d), V8_Fatal, c"zero.Is(d)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const b, d), V8_Fatal, c"b.Is(d)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const c, d), V8_Fatal, c"c.Is(d)");
         let e = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(
             t,
@@ -21470,18 +21495,22 @@ impl TyperTest_Manual_Operation_NumberMin_Test {
         );
         rt::check!(Type::Is(&Type::MinusZero(), e), V8_Fatal, c"Type::MinusZero().Is(e)");
         rt::check!(Type::Is(&raw const minus_dot_five, e), V8_Fatal, c"minus_dot_five.Is(e)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const a, e), V8_Fatal, c"a.Is(e)");
         let f = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::MinusZero(), zero);
         rt::check!(Type::Is(&Type::MinusZero(), f), V8_Fatal, c"Type::MinusZero().Is(f)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const f, b), V8_Fatal, c"f.Is(b)");
         let g = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, zero, Type::MinusZero());
         rt::check!(Type::Is(&Type::MinusZero(), g), V8_Fatal, c"Type::MinusZero().Is(g)");
+        // Monotonicity.
         rt::check!(Type::Is(&raw const g, c), V8_Fatal, c"g.Is(c)");
         let h = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, one, Type::MinusZero());
         rt::check!(Type::Is(&Type::MinusZero(), h), V8_Fatal, c"Type::MinusZero().Is(h)");
         let i = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::Signed32(), Type::MinusZero());
         rt::check!(Type::Is(&Type::MinusZero(), i), V8_Fatal, c"Type::MinusZero().Is(i)");
         let j = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::Signed32(), zero_or_minuszero);
+        // Monotonicity.
         rt::check!(Type::Is(&raw const i, j), V8_Fatal, c"i.Is(j)");
     }
 

@@ -31,6 +31,9 @@ impl WeakCodeRegistry {
         vector_CodeEntry_ptr::__Cr_push_back_T_7444b(&raw mut (*this).entries_, entry);
     }
 
+    /// Removes all dead code objects from the registry, invoking the provided
+    /// listener for each new CodeEntry that is no longer referenced on the heap
+    /// (if set).
     pub unsafe fn Sweep(this: *mut Self, listener: *mut WeakCodeRegistry_Listener) {
         let mut alive_entries = vector_CodeEntry_ptr::new();
         let _alive_entries = rt::guard(&raw mut alive_entries);
@@ -53,6 +56,7 @@ impl WeakCodeRegistry {
         vector_CodeEntry_ptr::__Cr_op_assign_T_3184f(&raw mut (*this).entries_, &raw mut alive_entries);
     }
 
+    /// Removes all heap object tracking from stored CodeEntries.
     pub unsafe fn Clear(this: *mut Self) {
         for entry in rt::values(
             vector_CodeEntry_ptr::begin(&raw mut (*this).entries_).__i_,
@@ -68,9 +72,9 @@ impl WeakCodeRegistry {
 #[derive(Clone, Copy)]
 pub struct WeakCodeRegistry {
     pub isolate_: *mut Isolate,
-    // Invariant: Entries will always be removed here before the
-    // InstructionStreamMap is destroyed. CodeEntries should not be freed while
-    // their heap objects exist.
+    /// Invariant: Entries will always be removed here before the
+    /// InstructionStreamMap is destroyed. CodeEntries should not be freed while
+    /// their heap objects exist.
     pub entries_: vector_CodeEntry_ptr,
 }
 

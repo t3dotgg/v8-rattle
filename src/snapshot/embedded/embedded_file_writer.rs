@@ -133,6 +133,7 @@ impl EmbeddedFileWriter {
             SourcePositionTableIterator::kExternalOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
+        // Release builds must not contain debug infos.
         rt::check!(SourcePositionTableIterator::done(positions), V8_Fatal, c"positions.done()");
         // Some builtins (InterpreterPushArgsThenFastConstructFunction,
         // JSConstructStubGeneric) have entry points located in the middle of them, we
@@ -347,8 +348,8 @@ impl EmbeddedFileWriter {
     }
 }
 
-// UMA needs an exposed function-type label at the start of the embedded
-// code section.
+/// UMA needs an exposed function-type label at the start of the embedded
+/// code section.
 pub static EmbeddedFileWriter_WriteCodeSection_kCodeStartForProfilerSymbolName: rt::Global<*const i8> =
     rt::Global::new(c"v8_code_start_for_profiler_".as_ptr());
 
@@ -369,51 +370,51 @@ impl EmbeddedFileWriter {
         // 1. .debug_abbrev
         rt::fprintf(fp, c".section .debug_abbrev,\"\",@progbits\n".as_ptr(), rt::va!());
         rt::fprintf(fp, c".Ldebug_abbrev0:\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 17\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 37\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 14\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 19\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 5\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 3\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 14\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 16\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 23\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 27\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 14\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 17\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 18\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 6\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 2\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 46\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 3\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 14\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 17\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 18\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 6\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!());
+        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!()); // Abbrev 1
+        rt::fprintf(fp, c"  .byte 17\n".as_ptr(), rt::va!()); // DW_TAG_compile_unit
+        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!()); // DW_CHILDREN_yes
+        rt::fprintf(fp, c"  .byte 37\n".as_ptr(), rt::va!()); // DW_AT_producer
+        rt::fprintf(fp, c"  .byte 14\n".as_ptr(), rt::va!()); // DW_FORM_strp
+        rt::fprintf(fp, c"  .byte 19\n".as_ptr(), rt::va!()); // DW_AT_language
+        rt::fprintf(fp, c"  .byte 5\n".as_ptr(), rt::va!()); // DW_FORM_data2
+        rt::fprintf(fp, c"  .byte 3\n".as_ptr(), rt::va!()); // DW_AT_name
+        rt::fprintf(fp, c"  .byte 14\n".as_ptr(), rt::va!()); // DW_FORM_strp
+        rt::fprintf(fp, c"  .byte 16\n".as_ptr(), rt::va!()); // DW_AT_stmt_list
+        rt::fprintf(fp, c"  .byte 23\n".as_ptr(), rt::va!()); // DW_FORM_sec_offset
+        rt::fprintf(fp, c"  .byte 27\n".as_ptr(), rt::va!()); // DW_AT_comp_dir
+        rt::fprintf(fp, c"  .byte 14\n".as_ptr(), rt::va!()); // DW_FORM_strp
+        rt::fprintf(fp, c"  .byte 17\n".as_ptr(), rt::va!()); // DW_AT_low_pc
+        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!()); // DW_FORM_addr
+        rt::fprintf(fp, c"  .byte 18\n".as_ptr(), rt::va!()); // DW_AT_high_pc
+        rt::fprintf(fp, c"  .byte 6\n".as_ptr(), rt::va!()); // DW_FORM_data4
+        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!()); // EOM
+        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!()); // EOM
+        rt::fprintf(fp, c"  .byte 2\n".as_ptr(), rt::va!()); // Abbrev 2
+        rt::fprintf(fp, c"  .byte 46\n".as_ptr(), rt::va!()); // DW_TAG_subprogram
+        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!()); // DW_CHILDREN_no
+        rt::fprintf(fp, c"  .byte 3\n".as_ptr(), rt::va!()); // DW_AT_name
+        rt::fprintf(fp, c"  .byte 14\n".as_ptr(), rt::va!()); // DW_FORM_strp
+        rt::fprintf(fp, c"  .byte 17\n".as_ptr(), rt::va!()); // DW_AT_low_pc
+        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!()); // DW_FORM_addr
+        rt::fprintf(fp, c"  .byte 18\n".as_ptr(), rt::va!()); // DW_AT_high_pc
+        rt::fprintf(fp, c"  .byte 6\n".as_ptr(), rt::va!()); // DW_FORM_data4
+        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!()); // EOM
+        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!()); // EOM
+        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!()); // End of abbrev
         // 2. .debug_info
         rt::fprintf(fp, c".section .debug_info,\"\",@progbits\n".as_ptr(), rt::va!());
         rt::fprintf(fp, c".Lcu_begin0:\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .long .Ldebug_info_end0 - .Ldebug_info_start0\n".as_ptr(), rt::va!());
+        rt::fprintf(fp, c"  .long .Ldebug_info_end0 - .Ldebug_info_start0\n".as_ptr(), rt::va!()); // Length
         rt::fprintf(fp, c".Ldebug_info_start0:\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .short 4\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .long .debug_abbrev\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .byte %d\n".as_ptr(), rt::va!(kSystemPointerSize));
-        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .long .Linfo_string0\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .short 2\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .long .Linfo_string1\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .long .Lline_table_start0\n".as_ptr(), rt::va!());
-        rt::fprintf(fp, c"  .long .Linfo_string2\n".as_ptr(), rt::va!());
+        rt::fprintf(fp, c"  .short 4\n".as_ptr(), rt::va!()); // Version
+        rt::fprintf(fp, c"  .long .debug_abbrev\n".as_ptr(), rt::va!()); // Abbrev offset
+        rt::fprintf(fp, c"  .byte %d\n".as_ptr(), rt::va!(kSystemPointerSize)); // Address size
+        rt::fprintf(fp, c"  .byte 1\n".as_ptr(), rt::va!()); // Abbrev 1 (Compile Unit)
+        rt::fprintf(fp, c"  .long .Linfo_string0\n".as_ptr(), rt::va!()); // Producer
+        rt::fprintf(fp, c"  .short 2\n".as_ptr(), rt::va!()); // Language (C)
+        rt::fprintf(fp, c"  .long .Linfo_string1\n".as_ptr(), rt::va!()); // Name
+        rt::fprintf(fp, c"  .long .Lline_table_start0\n".as_ptr(), rt::va!()); // Stmt list
+        rt::fprintf(fp, c"  .long .Linfo_string2\n".as_ptr(), rt::va!()); // Comp dir
         ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).IndentedDataDirective)(
             w,
             PointerSizeDirective(),
@@ -428,23 +429,23 @@ impl EmbeddedFileWriter {
                     t_1.live()
                 })),
             );
-        }
-        rt::fprintf(fp, c"  .long %u\n".as_ptr(), rt::va!(EmbeddedData::code_size(blob)));
-        let mut string_offset: i32 = 3;
+        } // Low PC
+        rt::fprintf(fp, c"  .long %u\n".as_ptr(), rt::va!(EmbeddedData::code_size(blob))); // High PC
+        let mut string_offset: i32 = 3; // We already have 3 strings in header!
         for embedded_index in 0..crate::builtin_definitions::COUNT as u32 {
             let builtin = EmbeddedData::GetBuiltinId(blob, embedded_index);
             let name = Builtins::name(builtin);
-            rt::fprintf(fp, c"  .byte 2\n".as_ptr(), rt::va!());
+            rt::fprintf(fp, c"  .byte 2\n".as_ptr(), rt::va!()); // Abbrev 2 (Subprogram)
             rt::fprintf(fp, c"  .long .Linfo_string%d\n".as_ptr(), rt::va!(string_offset));
-            string_offset = string_offset.wrapping_add(1);
+            string_offset = string_offset.wrapping_add(1); // Name
             ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).IndentedDataDirective)(
                 w,
                 PointerSizeDirective(),
             );
-            rt::fprintf(fp, c"Builtins_%s\n".as_ptr(), rt::va!(name));
-            rt::fprintf(fp, c"  .long %u\n".as_ptr(), rt::va!(EmbeddedData::InstructionSizeOf(blob, builtin)));
+            rt::fprintf(fp, c"Builtins_%s\n".as_ptr(), rt::va!(name)); // Low PC
+            rt::fprintf(fp, c"  .long %u\n".as_ptr(), rt::va!(EmbeddedData::InstructionSizeOf(blob, builtin))); // High PC
         }
-        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!());
+        rt::fprintf(fp, c"  .byte 0\n".as_ptr(), rt::va!()); // End of children
         rt::fprintf(fp, c".Ldebug_info_end0:\n".as_ptr(), rt::va!());
         // 3. .debug_str
         rt::fprintf(fp, c".section .debug_str,\"MS\",@progbits,1\n".as_ptr(), rt::va!());
@@ -509,7 +510,6 @@ impl EmbeddedFileWriter {
         ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).FileEpilogue)(w);
     }
 
-    // static
     pub unsafe fn WriteBinaryContentsAsInlineAssembly(
         w: *mut PlatformEmbeddedFileWriterBase,
         data: *const u8,
@@ -625,15 +625,15 @@ impl EmbeddedFileWriter {
     }
 }
 
-// Generates the embedded.S file which is later compiled into the final v8
-// binary. Its contents are exported through two symbols:
-//
-// v8_<variant>_embedded_blob_ (intptr_t):
-//     a pointer to the start of the embedded blob.
-// v8_<variant>_embedded_blob_size_ (uint32_t):
-//     size of the embedded blob in bytes.
-//
-// The variant is usually "Default" but can be modified in multisnapshot builds.
+/// Generates the embedded.S file which is later compiled into the final v8
+/// binary. Its contents are exported through two symbols:
+///
+/// v8_<variant>_embedded_blob_ (intptr_t):
+///     a pointer to the start of the embedded blob.
+/// v8_<variant>_embedded_blob_size_ (uint32_t):
+///     size of the embedded blob in bytes.
+///
+/// The variant is usually "Default" but can be modified in multisnapshot builds.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbeddedFileWriter_vtable {
@@ -652,16 +652,16 @@ pub struct EmbeddedFileWriter {
     pub label_info_: [__Cr_vector_LabelInfo_a1a71; crate::builtin_definitions::COUNT as usize],
     pub external_filenames_: map_string_i32,
     pub external_filenames_by_index_: vector_const_i8_ptr,
-    // Filename to use when source locations are missing.
+    /// Filename to use when source locations are missing.
     pub builtin_marker_sources_id_: i32,
-    // The file to generate or nullptr.
+    /// The file to generate or nullptr.
     pub embedded_src_path_: *const i8,
-    // The variant is only used in multi-snapshot builds and otherwise set to
-    // "Default".
+    /// The variant is only used in multi-snapshot builds and otherwise set to
+    /// "Default".
     pub embedded_variant_: *const i8,
-    // {target_arch} and {target_os} control the generated assembly format. Note
-    // these may differ from both host- and target-platforms specified through
-    // e.g. V8_OS_* and V8_TARGET_ARCH_* defines.
+    /// {target_arch} and {target_os} control the generated assembly format. Note
+    /// these may differ from both host- and target-platforms specified through
+    /// e.g. V8_OS_* and V8_TARGET_ARCH_* defines.
     pub target_arch_: *const i8,
     pub target_os_: *const i8,
 }
@@ -688,15 +688,21 @@ impl EmbeddedFileWriter {
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut EmbeddedFileWriterInterface) = EmbeddedFileWriterInterface::new();
         (*this).base.vptr = &raw const EmbeddedFileWriter_VTABLE.0.0.slots as *const rt::Table;
-        rt::construct_array(&raw mut (*this).source_positions_ as *mut vector_JsType, 2537usize, |e_1| {
-            *e_1 = vector_JsType::new()
-        });
-        rt::construct_array(&raw mut (*this).code_comments_ as *mut vector_JsType, 2537usize, |e_2| {
-            *e_2 = vector_JsType::new()
-        });
-        rt::construct_array(&raw mut (*this).label_info_ as *mut __Cr_vector_LabelInfo_a1a71, 2537usize, |e_3| {
-            *e_3 = __Cr_vector_LabelInfo_a1a71::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).source_positions_ as *mut vector_JsType,
+            rt::len(&raw const (*this).source_positions_),
+            |e_1| *e_1 = vector_JsType::new(),
+        );
+        rt::construct_array(
+            &raw mut (*this).code_comments_ as *mut vector_JsType,
+            rt::len(&raw const (*this).code_comments_),
+            |e_2| *e_2 = vector_JsType::new(),
+        );
+        rt::construct_array(
+            &raw mut (*this).label_info_ as *mut __Cr_vector_LabelInfo_a1a71,
+            rt::len(&raw const (*this).label_info_),
+            |e_3| *e_3 = __Cr_vector_LabelInfo_a1a71::new(),
+        );
         map_string_i32::ctor(&raw mut (*this).external_filenames_);
         (*this).external_filenames_by_index_ = vector_const_i8_ptr::new();
         (*this).builtin_marker_sources_id_ = 0;
@@ -711,9 +717,18 @@ impl EmbeddedFileWriter {
         (*this).base.vptr = &raw const EmbeddedFileWriter_VTABLE.0.0.slots as *const rt::Table;
         vector_const_i8_ptr::__Cr_dtor_6810b(&raw mut (*this).external_filenames_by_index_);
         map_string_i32::__Cr_dtor_10063(&raw mut (*this).external_filenames_);
-        rt::destroy_array(&raw mut (*this).label_info_ as *mut __Cr_vector_LabelInfo_a1a71, 2537usize);
-        rt::destroy_array(&raw mut (*this).code_comments_ as *mut vector_JsType, 2537usize);
-        rt::destroy_array(&raw mut (*this).source_positions_ as *mut vector_JsType, 2537usize);
+        rt::destroy_array(
+            &raw mut (*this).label_info_ as *mut __Cr_vector_LabelInfo_a1a71,
+            rt::len(&raw const (*this).label_info_),
+        );
+        rt::destroy_array(
+            &raw mut (*this).code_comments_ as *mut vector_JsType,
+            rt::len(&raw const (*this).code_comments_),
+        );
+        rt::destroy_array(
+            &raw mut (*this).source_positions_ as *mut vector_JsType,
+            rt::len(&raw const (*this).source_positions_),
+        );
     }
 
     #[inline]
@@ -780,6 +795,7 @@ impl EmbeddedFileWriter {
 
     #[inline]
     pub unsafe fn WriteExternalFilenames(this: *const Self, w: *mut PlatformEmbeddedFileWriterBase) {
+        // Release builds must not contain debug infos.
         let _cmp = CmpEQImpl_usize_i32(vector_const_i8_ptr::size(&raw const (*this).external_filenames_by_index_), 0);
         rt::check!(_cmp, V8_Fatal, c"external_filenames_by_index_.size() == 0");
         ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).Comment)(
@@ -871,7 +887,7 @@ impl EmbeddedFileWriter {
         PlatformEmbeddedFileWriterBase::Newline(w);
     }
 
-    // In assembly directives, filename ids need to begin with 1.
+    /// In assembly directives, filename ids need to begin with 1.
     pub const kFirstExternalFilenameId: i32 = 1;
 
     #[inline]

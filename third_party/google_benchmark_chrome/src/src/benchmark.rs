@@ -83,12 +83,16 @@ use crate::third_party::google_benchmark_chrome::src::src::string_util::StrSplit
 use crate::third_party::google_benchmark_chrome::src::src::thread_manager::ThreadManager;
 use crate::third_party::google_benchmark_chrome::src::src::thread_timer::ThreadTimer;
 
+/// Print a list of benchmarks. This option overrides all other options.
 pub static FLAGS_benchmark_list_tests: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_list_tests() {
     *FLAGS_benchmark_list_tests.p() = BoolFromEnv(c"benchmark_list_tests".as_ptr(), false);
 }
 
+/// A regular expression that specifies the set of benchmarks to execute.  If
+/// this flag is empty, or if this flag is the string \"all\", all benchmarks
+/// linked into the binary are run.
 pub static FLAGS_benchmark_filter: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_filter() {
@@ -100,6 +104,20 @@ pub unsafe fn start_FLAGS_benchmark_filter() {
     rt::at_exit!(FLAGS_benchmark_filter.p());
 }
 
+/// Specification of how long to run the benchmark.
+///
+/// It can be either an exact number of iterations (specified as `<integer>x`),
+/// or a minimum number of seconds (specified as `<float>s`). If the latter
+/// format (ie., min seconds) is used, the system may run the benchmark longer
+/// until the results are considered significant.
+///
+/// For backward compatibility, the `s` suffix may be omitted, in which case,
+/// the specified number is interpreted as the number of seconds.
+///
+/// For cpu-time based tests, this is the lower bound
+/// on the total cpu time used by all threads that make up the test.  For
+/// real-time based tests, this is the lower bound on the elapsed time of the
+/// benchmark execution, regardless of number of threads.
 pub static FLAGS_benchmark_min_time: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_min_time() {
@@ -111,24 +129,36 @@ pub unsafe fn start_FLAGS_benchmark_min_time() {
     rt::at_exit!(FLAGS_benchmark_min_time.p());
 }
 
+/// Minimum number of seconds a benchmark should be run before results should be
+/// taken into account. This e.g can be necessary for benchmarks of code which
+/// needs to fill some form of cache before performance is of interest.
+/// Note: results gathered within this period are discarded and not used for
+/// reported result.
 pub static FLAGS_benchmark_min_warmup_time: rt::Global<f64> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_min_warmup_time() {
     *FLAGS_benchmark_min_warmup_time.p() = DoubleFromEnv(c"benchmark_min_warmup_time".as_ptr(), 0.0);
 }
 
+/// The number of runs of each benchmark. If greater than 1, the mean and
+/// standard deviation of the runs will be reported.
 pub static FLAGS_benchmark_repetitions: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_repetitions() {
     *FLAGS_benchmark_repetitions.p() = Int32FromEnv(c"benchmark_repetitions".as_ptr(), 1);
 }
 
+/// If enabled, forces each benchmark to execute exactly one iteration and one
+/// repetition, bypassing any configured
+/// MinTime()/MinWarmUpTime()/Iterations()/Repetitions()
 pub static FLAGS_benchmark_dry_run: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_dry_run() {
     *FLAGS_benchmark_dry_run.p() = BoolFromEnv(c"benchmark_dry_run".as_ptr(), false);
 }
 
+/// If set, enable random interleaving of repetitions of all benchmarks.
+/// See http://github.com/google/benchmark/issues/1051 for details.
 pub static FLAGS_benchmark_enable_random_interleaving: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_enable_random_interleaving() {
@@ -136,18 +166,28 @@ pub unsafe fn start_FLAGS_benchmark_enable_random_interleaving() {
         BoolFromEnv(c"benchmark_enable_random_interleaving".as_ptr(), false);
 }
 
+/// Report the result of each benchmark repetitions. When 'true' is specified
+/// only the mean, standard deviation, and other statistics are reported for
+/// repeated benchmarks. Affects all reporters.
 pub static FLAGS_benchmark_report_aggregates_only: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_report_aggregates_only() {
     *FLAGS_benchmark_report_aggregates_only.p() = BoolFromEnv(c"benchmark_report_aggregates_only".as_ptr(), false);
 }
 
+/// Display the result of each benchmark repetitions. When 'true' is specified
+/// only the mean, standard deviation, and other statistics are displayed for
+/// repeated benchmarks. Unlike benchmark_report_aggregates_only, only affects
+/// the display reporter, but  *NOT* file reporter, which will still contain
+/// all the output.
 pub static FLAGS_benchmark_display_aggregates_only: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_display_aggregates_only() {
     *FLAGS_benchmark_display_aggregates_only.p() = BoolFromEnv(c"benchmark_display_aggregates_only".as_ptr(), false);
 }
 
+/// The format to use for console output.
+/// Valid values are 'console', 'json', or 'csv'.
 pub static FLAGS_benchmark_format: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_format() {
@@ -159,6 +199,8 @@ pub unsafe fn start_FLAGS_benchmark_format() {
     rt::at_exit!(FLAGS_benchmark_format.p());
 }
 
+/// The format to use for file output.
+/// Valid values are 'console', 'json', or 'csv'.
 pub static FLAGS_benchmark_out_format: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_out_format() {
@@ -170,6 +212,7 @@ pub unsafe fn start_FLAGS_benchmark_out_format() {
     rt::at_exit!(FLAGS_benchmark_out_format.p());
 }
 
+/// The file to write additional output to.
 pub static FLAGS_benchmark_out: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_out() {
@@ -181,6 +224,10 @@ pub unsafe fn start_FLAGS_benchmark_out() {
     rt::at_exit!(FLAGS_benchmark_out.p());
 }
 
+/// Whether to use colors in the output.  Valid values:
+/// 'true'/'yes'/1, 'false'/'no'/0, and 'auto'. 'auto' means to use colors if
+/// the output is being sent to a terminal and the TERM environment variable is
+/// set to a terminal type that supports colors.
 pub static FLAGS_benchmark_color: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_color() {
@@ -192,12 +239,16 @@ pub unsafe fn start_FLAGS_benchmark_color() {
     rt::at_exit!(FLAGS_benchmark_color.p());
 }
 
+/// Whether to use tabular format when printing user counters to the console.
+/// Valid values: 'true'/'yes'/1, 'false'/'no'/0.  Defaults to false.
 pub static FLAGS_benchmark_counters_tabular: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_counters_tabular() {
     *FLAGS_benchmark_counters_tabular.p() = BoolFromEnv(c"benchmark_counters_tabular".as_ptr(), false);
 }
 
+/// List of additional perf counters to collect, in libpfm format. For more
+/// information about libpfm: https://man7.org/linux/man-pages/man3/libpfm.3.html
 pub static FLAGS_benchmark_perf_counters: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_perf_counters() {
@@ -209,6 +260,8 @@ pub unsafe fn start_FLAGS_benchmark_perf_counters() {
     rt::at_exit!(FLAGS_benchmark_perf_counters.p());
 }
 
+/// Extra context to include in the output formatted as comma-separated key-value
+/// pairs. Kept internal as it's only used for parsing from env/command line.
 pub static FLAGS_benchmark_context: rt::Global<map_string_string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_context() {
@@ -222,6 +275,8 @@ pub unsafe fn start_FLAGS_benchmark_context() {
     rt::at_exit!(FLAGS_benchmark_context.p());
 }
 
+/// Set the default time unit to use for reports
+/// Valid values are 'ns', 'us', 'ms' or 's'
 pub static FLAGS_benchmark_time_unit: rt::Global<string> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_benchmark_time_unit() {
@@ -233,20 +288,21 @@ pub unsafe fn start_FLAGS_benchmark_time_unit() {
     rt::at_exit!(FLAGS_benchmark_time_unit.p());
 }
 
+/// The level of verbose logging to output
 pub static FLAGS_v: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_v() { *FLAGS_v.p() = Int32FromEnv(c"v".as_ptr(), 0); }
 
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+/// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 pub static global_context: rt::Global<*mut map_string_string> =
     rt::Global::new(std::ptr::null_mut::<map_string_string>());
 
 pub unsafe fn GetGlobalContext() -> *mut *mut map_string_string { global_context.p() }
 
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+/// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 pub static global_force_escape_pointer: rt::Global<*const rt::c_void> = rt::Global::zeroed();
 
-// FIXME: Verify if LTO still messes this up?
+/// FIXME: Verify if LTO still messes this up?
 pub unsafe fn UseCharPointer(v: *const i8) {
     // We want to escape the pointer `v` so that the compiler can not eliminate
     // computations that produced it. To do that, we escape the pointer by storing
@@ -299,6 +355,12 @@ impl State {
                     Counter::new(0.0, Counter::kAvgIterations, Counter::kIs1000);
             }
         }
+        // Ensure commonly accessed data is on the first cache line. State is not a
+        // standard-layout type, so the offset is measured on the live object.
+        //
+        // The check is enabled under NDEBUG as well: a State is constructed once per
+        // benchmark instance and thread, never inside the iteration loop.
+        // cache_line_size=
         {
             rt::temp!(t_1, CheckHandler);
             op_shl::<72>(
@@ -315,6 +377,9 @@ impl State {
         }
     }
 
+    /// The checked entry points above forward here; keeping the bodies out of
+    /// line keeps the assertions with the caller, whose NDEBUG decides whether
+    /// they are compiled in.
     pub unsafe fn PauseTimingImpl(this: *mut Self) {
         // Add in time accumulated so far
         ThreadTimer::StopTimer((*this).timer_);
@@ -330,6 +395,7 @@ impl State {
             ) {
                 let name = &raw const (*name_and_measurement).first;
                 let measurement = (*name_and_measurement).second;
+                // Counter was inserted with `kAvgIterations` flag by the constructor.
                 (*UserCounters::__Cr_op_index_string_ref_d70c5(&raw mut (*this).counters, name)).value += measurement;
             }
         }
@@ -415,8 +481,8 @@ impl State {
     }
 }
 
-// Flushes streams after invoking reporter methods that write to them. This
-// ensures users get timely updates even when streams are not line-buffered.
+/// Flushes streams after invoking reporter methods that write to them. This
+/// ensures users get timely updates even when streams are not line-buffered.
 pub unsafe fn FlushStreams(reporter: *mut BenchmarkReporter) {
     if reporter.is_null() {
         return;
@@ -425,7 +491,7 @@ pub unsafe fn FlushStreams(reporter: *mut BenchmarkReporter) {
     flush_i8_char_traits_i8(BenchmarkReporter::GetErrorStream(reporter));
 }
 
-// Reports in both display and file reporters.
+/// Reports in both display and file reporters.
 pub unsafe fn Report(
     display_reporter: *mut BenchmarkReporter,
     file_reporter: *mut BenchmarkReporter,
@@ -486,6 +552,7 @@ pub unsafe fn RunBenchmarks(
     display_reporter: *mut BenchmarkReporter,
     file_reporter: *mut BenchmarkReporter,
 ) {
+    // Note the file_reporter can be null.
     GetNullLogInstance();
     // Determine the width of the name field using a minimum width of 10.
     let mut might_have_aggregates = *FLAGS_benchmark_repetitions.p() > 1;
@@ -516,6 +583,7 @@ pub unsafe fn RunBenchmarks(
     BenchmarkReporter_Context::ctor(context);
     (*context).name_field_width = name_field_width;
     // Keep track of running times of all instances of each benchmark family.
+    // family_index
     rt::local!(per_family_reports, map_i32_PerFamilyRunReports);
     map_i32_PerFamilyRunReports::ctor(per_family_reports);
     let _per_family_reports = rt::guard(per_family_reports);
@@ -611,6 +679,8 @@ pub unsafe fn RunBenchmarks(
             if BenchmarkRunner::HasRepeatsRemaining(runner) {
                 continue;
             }
+            // FIXME: report each repetition separately, not all of them in bulk.
+
             BenchmarkReporter::ReportRunsConfig(
                 display_reporter,
                 BenchmarkRunner::GetMinTime(runner),
@@ -789,7 +859,7 @@ pub unsafe fn RunSpecifiedBenchmarks_BenchmarkReporter_ptr_BenchmarkReporter_ptr
     spec_: *mut string,
 ) -> usize {
     if string::__Cr_empty_const_672c8(spec_) || op_eq_i8_char_traits_i8_allocator_i8(spec_, c"all".as_ptr()) {
-        string::op_assign_i8_ptr(spec_, c".".as_ptr());
+        string::op_assign_i8_ptr(spec_, c".".as_ptr()); // Regexp that matches all benchmarks
     }
     // Setup the reporters
     rt::local!(output_file, ofstream);
@@ -882,7 +952,7 @@ pub unsafe fn RunSpecifiedBenchmarks_BenchmarkReporter_ptr_BenchmarkReporter_ptr
     vector_BenchmarkInstance::size(&raw const benchmarks)
 }
 
-// stores the time unit benchmarks use by default
+/// stores the time unit benchmarks use by default
 pub static default_time_unit: rt::Global<TimeUnit> = rt::Global::new(kNanosecond);
 
 pub unsafe fn GetDefaultTimeUnit() -> TimeUnit { *default_time_unit.p() }

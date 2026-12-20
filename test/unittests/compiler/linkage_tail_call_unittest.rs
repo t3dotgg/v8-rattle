@@ -96,41 +96,43 @@ impl LinkageTailCall {
         locations: *mut Signature<LinkageLocation>,
     ) -> *mut CallDescriptor {
         let mut stack_arguments: usize = 0;
-        let mut i: usize = 0;
-        while i < Signature::<LinkageLocation>::parameter_count(locations) {
+        for i in 0..Signature::<LinkageLocation>::parameter_count(locations) {
             if Signature::<LinkageLocation>::GetParam(locations, i).IsCallerFrameSlot() {
                 stack_arguments = stack_arguments.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
         }
         let mut stack_returns: usize = 0;
-        let mut i: usize = 0;
-        while i < Signature::<LinkageLocation>::return_count(locations) {
+        for i in 0..Signature::<LinkageLocation>::return_count(locations) {
             if Signature::<LinkageLocation>::GetReturn(locations, i).IsCallerFrameSlot() {
                 stack_returns = stack_returns.wrapping_add(1);
             }
-            i = i.wrapping_add(1);
         }
-        let this_1 = WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-        );
-        let a_2 = MachineType::AnyTagged();
-        let a_3 = LinkageLocation::ForAnyRegister(MachineType::Pointer());
-        let a_4 = RegListBase::<Register>::new();
+        // kind
+        // tag
+        // target MachineType
+        // target location
+        // location_sig
+        // stack_parameter_count
+        // callee-saved
+        // callee-saved fp
+        // debug name
+        // allocatable_registers
         Zone::New_CallDescriptor(
-            this_1,
+            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
+                this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             CallDescriptor::kCallCodeObject,
             kCodeEntrypointTagForTesting,
-            a_2,
-            a_3,
+            MachineType::AnyTagged(),
+            LinkageLocation::ForAnyRegister(MachineType::Pointer()),
             locations,
             stack_arguments,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             kNoCalleeSaved,
             kNoCalleeSavedFp,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u32, u32>::base_new_T_a7beb(/* flags, */ CallDescriptor::kNoFlags),
             c"test-tail-call".as_ptr(),
-            a_4,
+            RegListBase::<Register>::new(),
             stack_returns,
             kInvalidWasmSignatureHash,
             kDontAdaptArgumentsSentinel,
@@ -1629,7 +1631,7 @@ impl LinkageTailCall_MatchingStackParameters_Test {
             ),
             1,
             op,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(&raw const parameters) as i32,
             &raw mut parameters as *const *mut Node,
             false,
         );
@@ -1868,7 +1870,7 @@ impl LinkageTailCall_NonMatchingStackParameters_Test {
             ),
             1,
             op,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(&raw const parameters) as i32,
             &raw mut parameters as *const *mut Node,
             false,
         );
@@ -2111,7 +2113,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test {
             ),
             1,
             op,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(&raw const parameters) as i32,
             &raw mut parameters as *const *mut Node,
             false,
         );
@@ -2367,7 +2369,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
             ),
             1,
             op,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(&raw const parameters) as i32,
             &raw mut parameters as *const *mut Node,
             false,
         );
@@ -2624,7 +2626,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test {
             ),
             1,
             op,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(&raw const parameters) as i32,
             &raw mut parameters as *const *mut Node,
             false,
         );
@@ -2884,7 +2886,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test {
             ),
             1,
             op,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(&raw const parameters) as i32,
             &raw mut parameters as *const *mut Node,
             false,
         );

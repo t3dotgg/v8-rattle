@@ -46,7 +46,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-// Adapted from cctest/test-api.cc
+/// Adapted from cctest/test-api.cc
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestOneByteResource {

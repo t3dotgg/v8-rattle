@@ -20,10 +20,10 @@ use crate::lib::string_view::basic_string_view;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::lib::__format::format_arg_store::__create_format_arg_format_context_const_i8_ptr;
 
-// Pseudo constuctor for basic_format_arg
-//
-// Modeled after template<class T> explicit basic_format_arg(T& v) noexcept;
-// [format.arg]/4-6
+/// Pseudo constuctor for basic_format_arg
+///
+/// Modeled after template<class T> explicit basic_format_arg(T& v) noexcept;
+/// [format.arg]/4-6
 pub unsafe fn __create_format_arg_format_context_const_i8_array(
     __value: *const [i8; 1],
 ) -> basic_format_arg_format_context {
@@ -31,6 +31,8 @@ pub unsafe fn __create_format_arg_format_context_const_i8_array(
     // Not all types can be used to directly initialize the
     // __basic_format_arg_value.  First handle all types needing adjustment, the
     // final else requires no adjustment.
+    // Using std::size on a character array will add the NUL-terminator to the size.
+    // When the _Traits or _Allocator are different an implicit conversion will fail.
     let pbegin = __Cr_begin_T_23_2e67b::<i8, 1>(__value);
     let pzero = char_traits_i8::__Cr_find_i8_ptr_usize_i8_ref_e4922(pbegin, 1, 0);
     rt::check!(!pzero.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"format_arg_store.h:204: libc++ Hardening assertion __pzero != nullptr failed: formatting a non-null-terminated array\n".as_ptr()));
@@ -48,6 +50,8 @@ pub unsafe fn __create_format_arg_format_context_string(__value: *mut string) ->
     // Not all types can be used to directly initialize the
     // __basic_format_arg_value.  First handle all types needing adjustment, the
     // final else requires no adjustment.
+    // Using std::size on a character array will add the NUL-terminator to the size.
+    // When the _Traits or _Allocator are different an implicit conversion will fail.
     basic_format_arg_format_context::new___arg_t(
         arg,
         __basic_format_arg_value_format_context::new_string_view(basic_string_view::<i8, char_traits_i8>::new_T(
@@ -64,6 +68,8 @@ pub unsafe fn __create_format_arg_format_context_string_view(
     // Not all types can be used to directly initialize the
     // __basic_format_arg_value.  First handle all types needing adjustment, the
     // final else requires no adjustment.
+    // Using std::size on a character array will add the NUL-terminator to the size.
+    // When the _Traits or _Allocator are different an implicit conversion will fail.
     basic_format_arg_format_context::new___arg_t(
         arg,
         __basic_format_arg_value_format_context::new_string_view(basic_string_view::<i8, char_traits_i8>::new_T(
@@ -213,9 +219,11 @@ impl<const _Np: usize> __packed_format_arg_store<_Np> {
         Self {
             __values_: {
                 let mut v_1 = rt::room::<[__basic_format_arg_value_format_context; _Np]>();
-                rt::construct_array(&raw mut v_1 as *mut __basic_format_arg_value_format_context, _Np, |e_2| {
-                    *e_2 = __basic_format_arg_value_format_context::new()
-                });
+                rt::construct_array(
+                    &raw mut v_1 as *mut __basic_format_arg_value_format_context,
+                    rt::len(&raw const v_1),
+                    |e_2| *e_2 = __basic_format_arg_value_format_context::new(),
+                );
                 v_1
             },
             __types_: 0,

@@ -33,6 +33,8 @@ pub const kResizeFactor: i32 = 2;
 impl IdentityMapBase {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const IdentityMapBase_VTABLE.0.0.slots as *const rt::Table;
+        // Clear must be called by the subclass to avoid calling the virtual
+        // DeleteArray function from the destructor.
         GCRootsProvider::dtor(this as *mut GCRootsProvider);
     }
 
@@ -67,15 +69,22 @@ impl IdentityMapBase {
         (*this).is_iterable_ = false;
     }
 
+    /// Internal implementation should not be called directly by subclasses.
+    /// The result is {index, found}. The index is either:
+    ///   * The index where the key was found (found=true)
+    ///   * The index of the first empty space encountered (found=false)
+    ///   * -1 if the table is full and the key was not found (found=false)
     pub unsafe fn ScanKeysFor(this: *const Self, address: usize, hash: u32) -> pair<i32, bool> {
         let start = hash as i32 & (*this).mask_;
         let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
         let mut index = start;
         while index < (*this).capacity_ {
             if *(*this).keys_.offset(index as isize) == address {
+                // Found.
                 return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, true);
             }
             if *(*this).keys_.offset(index as isize) == not_mapped {
+                // Not found.
                 return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, false);
             }
             index = index.wrapping_add(1);
@@ -83,9 +92,11 @@ impl IdentityMapBase {
         let mut index: i32 = 0;
         while index < start {
             if *(*this).keys_.offset(index as isize) == address {
+                // Found.
                 return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, true);
             }
             if *(*this).keys_.offset(index as isize) == not_mapped {
+                // Not found.
                 return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, false);
             }
             index = index.wrapping_add(1);
@@ -109,14 +120,17 @@ impl IdentityMapBase {
         let mut index = start;
         loop {
             if *(*this).keys_.offset(index as isize) == address {
+                // Found.
                 return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, true);
             }
             if *(*this).keys_.offset(index as isize) == not_mapped {
+                // Free entry.
                 (*this).size_ = (*this).size_.wrapping_add(1);
                 *(*this).keys_.offset(index as isize) = address;
                 return pair::<i32, bool>::__Cr_new_T_T_155_a811d(index, false);
             }
             index = index.wrapping_add(1) & (*this).mask_;
+            // We should never loop back to the start.
         }
     }
 
@@ -132,6 +146,7 @@ impl IdentityMapBase {
             && (*this).size_.wrapping_mul(kResizeFactor) < (*this).capacity_ / kResizeFactor
         {
             Self::Resize(this, (*this).capacity_ / kResizeFactor);
+            // No need to fix collisions as resize reinserts keys.
             return true;
         }
         // Move any collisions to their new correct location.
@@ -221,11 +236,12 @@ impl IdentityMapBase {
         (*this).hasher_.call_usize_ref(address) as u32
     }
 
-    // Searches this map for the given key using the object's address
-    // as the identity, returning:
-    //    found => a pointer to the storage location for the value, true
-    //    not found => a pointer to a new storage location for the value, false
+    /// Searches this map for the given key using the object's address
+    /// as the identity, returning:
+    ///    found => a pointer to the storage location for the value, true
+    ///    not found => a pointer to a new storage location for the value, false
     pub unsafe fn FindOrInsertEntry(this: *mut Self, key: usize) -> IdentityMapFindResult<usize> {
+        // Don't allow insertion while iterable.
         rt::check!(!Self::is_iterable(this), V8_Fatal, c"!is_iterable()");
         if (*this).capacity_ == 0 {
             return IdentityMapFindResult::<usize> { entry: Self::InsertEntry(this, key), already_exists: false };
@@ -237,11 +253,12 @@ impl IdentityMapBase {
         }
     }
 
-    // Searches this map for the given key using the object's address
-    // as the identity, returning:
-    //    found => a pointer to the storage location for the value
-    //    not found => {nullptr}
+    /// Searches this map for the given key using the object's address
+    /// as the identity, returning:
+    ///    found => a pointer to the storage location for the value
+    ///    not found => {nullptr}
     pub unsafe fn FindEntry(this: *const Self, key: usize) -> *mut usize {
+        // Don't allow find by key while iterable (might rehash).
         rt::check!(!Self::is_iterable(this), V8_Fatal, c"!is_iterable()");
         if (*this).size_ == 0 {
             return std::ptr::null_mut::<usize>();
@@ -250,9 +267,10 @@ impl IdentityMapBase {
         if index >= 0 { (*this).values_.offset(index as isize) } else { std::ptr::null_mut::<usize>() }
     }
 
-    // Inserts the given key using the object's address as the identity, returning
-    // a pointer to the new storage location for the value.
+    /// Inserts the given key using the object's address as the identity, returning
+    /// a pointer to the new storage location for the value.
     pub unsafe fn InsertEntry(this: *mut Self, key: usize) -> *mut usize {
+        // Don't allow find by key while iterable (might rehash).
         rt::check!(!Self::is_iterable(this), V8_Fatal, c"!is_iterable()");
         if (*this).capacity_ == 0 {
             // Allocate the initial storage for keys and values.
@@ -294,32 +312,37 @@ impl IdentityMapBase {
         (*this).values_.offset(index as isize)
     }
 
-    // Deletes the given key from the map using the object's address as the
-    // identity, returning true iff the key was found (in which case, the value
-    // argument will be set to the deleted entry's value).
+    /// Deletes the given key from the map using the object's address as the
+    /// identity, returning true iff the key was found (in which case, the value
+    /// argument will be set to the deleted entry's value).
     pub unsafe fn DeleteEntry(this: *mut Self, key: usize, deleted_value: *mut usize) -> bool {
+        // Don't allow deletion by key while iterable.
         rt::check!(!Self::is_iterable(this), V8_Fatal, c"!is_iterable()");
         if (*this).size_ == 0 {
             return false;
         }
         let index = Self::Lookup(this, key);
         if index < 0 {
+            // No entry found.
             return false;
         }
         Self::DeleteIndex(this, index, deleted_value)
     }
 
     pub unsafe fn KeyAtIndex(this: *const Self, index: i32) -> usize {
+        // Must be iterable to access by index;
         rt::check!(Self::is_iterable(this), V8_Fatal, c"is_iterable()");
         *(*this).keys_.offset(index as isize)
     }
 
     pub unsafe fn EntryAtIndex(this: *const Self, index: i32) -> *mut usize {
+        // Must be iterable to access by index;
         rt::check!(Self::is_iterable(this), V8_Fatal, c"is_iterable()");
         (*this).values_.offset(index as isize)
     }
 
     pub unsafe fn NextIndex(this: *const Self, mut index: i32) -> i32 {
+        // Must be iterable to access by index;
         rt::check!(Self::is_iterable(this), V8_Fatal, c"is_iterable()");
         let not_mapped = ReadOnlyRoots::new((*this).heap_).not_mapped_symbol().base.base.base.ptr();
         index = index.wrapping_add(1);
@@ -333,6 +356,7 @@ impl IdentityMapBase {
     }
 
     pub unsafe fn Rehash(this: *mut Self) {
+        // Can't rehash while iterating.
         rt::check!(!Self::is_iterable(this), V8_Fatal, c"!is_iterable()");
         // Mark as no longer invalidated.
         (*this).invalidated_ = false;
@@ -377,7 +401,9 @@ impl IdentityMapBase {
     }
 
     pub unsafe fn Resize(this: *mut Self, new_capacity: i32) {
+        // Can't resize while iterating.
         rt::check!(!Self::is_iterable(this), V8_Fatal, c"!is_iterable()");
+        // Resize the internal storage and reinsert all the key/value pairs.
         let old_capacity = (*this).capacity_;
         let old_keys = (*this).keys_;
         let old_values = (*this).values_;
@@ -411,6 +437,7 @@ impl IdentityMapBase {
         );
     }
 
+    /// GCRootsProvider implementation.
     pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
         ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
             v,
@@ -431,15 +458,15 @@ pub struct IdentityMapFindResult<T> {
     pub already_exists: bool,
 }
 
-// Base class of identity maps contains shared code for all template
-// instantiations.
+/// Base class of identity maps contains shared code for all template
+/// instantiations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdentityMapBase {
     pub base: GCRootsProvider,
     pub hasher_: hash<usize>,
     pub heap_: *mut Heap,
-    // Set to true on GCs. We need to Rehash() once true.
+    /// Set to true on GCs. We need to Rehash() once true.
     pub invalidated_: bool,
     pub size_: i32,
     pub capacity_: i32,
@@ -508,26 +535,26 @@ impl IdentityMapBase {
     }
 }
 
-// Implements an identity map from object addresses to a given value type {V}.
-// The map is robust w.r.t. garbage collection by synchronization with the
-// supplied {heap}.
-//
-//  * Keys are treated as strong roots.
-//  * The value type {V} must be reinterpret_cast'able to {uintptr_t}
-//  * The value type {V} must not be a heap type.
-//
-// Note: IdentityMap methods must not be called during the mark-compact phase
-// since rehashing there may lead to incorrect results.
-// Note: When using IdentityMap in concurrent settings, be aware that reads
-// (e.g. `Find`) may trigger lazy rehashing and thus must be treated as write
-// operations wrt synchronization.
+/// Implements an identity map from object addresses to a given value type {V}.
+/// The map is robust w.r.t. garbage collection by synchronization with the
+/// supplied {heap}.
+///
+///  * Keys are treated as strong roots.
+///  * The value type {V} must be reinterpret_cast'able to {uintptr_t}
+///  * The value type {V} must not be a heap type.
+///
+/// Note: IdentityMap methods must not be called during the mark-compact phase
+/// since rehashing there may lead to incorrect results.
+/// Note: When using IdentityMap in concurrent settings, be aware that reads
+/// (e.g. `Find`) may trigger lazy rehashing and thus must be treated as write
+/// operations wrt synchronization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_IdentityMap_03147<V, AllocationPolicy> {
     pub base: GCRootsProvider,
     pub hasher_: hash<usize>,
     pub heap_: *mut Heap,
-    // Set to true on GCs. We need to Rehash() once true.
+    /// Set to true on GCs. We need to Rehash() once true.
     pub invalidated_: bool,
     pub size_: i32,
     pub capacity_: i32,
@@ -691,9 +718,9 @@ impl internal_IdentityMap_03147<i32, DefaultAllocationPolicy> {
         IdentityMapBase::dtor(this as *mut IdentityMapBase);
     }
 
-    // TODO(ishell): consider removing virtual methods in favor of combining
-    // IdentityMapBase and IdentityMap into one class. This would also save
-    // space when sizeof(V) is less than sizeof(uintptr_t).
+    /// TODO(ishell): consider removing virtual methods in favor of combining
+    /// IdentityMapBase and IdentityMap into one class. This would also save
+    /// space when sizeof(V) is less than sizeof(uintptr_t).
     #[inline]
     pub unsafe fn internal_NewPointerArray_usize_usize_eacf7(
         this: *mut Self,
@@ -789,8 +816,8 @@ impl internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy> {
         IdentityMapBase::dtor(this as *mut IdentityMapBase);
     }
 
-    // Insert the value for the given key. The key must not have previously
-    // existed.
+    /// Insert the value for the given key. The key must not have previously
+    /// existed.
     #[inline]
     pub unsafe fn Insert_DirectHandle_Object(this: *mut Self, key: DirectHandle<Object>, v: u32) {
         Self::Insert(this, key.internal_op_deref_const_1a7e3(), v);
@@ -940,10 +967,10 @@ impl internal_IdentityMap_03147<SerializerReference, DefaultAllocationPolicy> {
 }
 
 impl<V: Copy, AllocationPolicy: Copy> internal_IdentityMap_03147<V, AllocationPolicy> {
-    // Searches this map for the given key using the object's address
-    // as the identity, returning:
-    //    found => a pointer to the storage location for the value, true
-    //    not found => a pointer to a new storage location for the value, false
+    /// Searches this map for the given key using the object's address
+    /// as the identity, returning:
+    ///    found => a pointer to the storage location for the value, true
+    ///    not found => a pointer to a new storage location for the value, false
     #[inline]
     pub unsafe fn FindOrInsert_DirectHandle_Object(
         this: *mut Self,
@@ -958,10 +985,10 @@ impl<V: Copy, AllocationPolicy: Copy> internal_IdentityMap_03147<V, AllocationPo
         IdentityMapFindResult::<V> { entry: raw.entry as *mut V, already_exists: raw.already_exists }
     }
 
-    // Searches this map for the given key using the object's address
-    // as the identity, returning:
-    //    found => a pointer to the storage location for the value
-    //    not found => {nullptr}
+    /// Searches this map for the given key using the object's address
+    /// as the identity, returning:
+    ///    found => a pointer to the storage location for the value
+    ///    not found => {nullptr}
     #[inline]
     pub unsafe fn Find_DirectHandle_Object(this: *const Self, key: DirectHandle<Object>) -> *mut V {
         Self::Find(this, key.internal_op_deref_const_1a7e3())
@@ -987,7 +1014,7 @@ impl<V: Copy, AllocationPolicy: Copy> internal_IdentityMap_03147<V, AllocationPo
         deleted_something
     }
 
-    // Removes all elements from the map.
+    /// Removes all elements from the map.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) { IdentityMapBase::Clear(this as *mut IdentityMapBase); }
 }
@@ -1031,8 +1058,8 @@ impl<V: Copy> internal_IdentityMap_77165<V> {
     pub unsafe fn Clear(this: *mut Self) { IdentityMapBase::Clear(this as *mut IdentityMapBase); }
 }
 
-// Iterator over IdentityMap. The IteratableScope used to create this Iterator
-// must be live for the duration of the iteration.
+/// Iterator over IdentityMap. The IteratableScope used to create this Iterator
+/// must be live for the duration of the iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdentityMap_Iterator_<V, AllocationPolicy, T> {

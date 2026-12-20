@@ -427,6 +427,10 @@ unsafe fn rare_pow(mut x: f64, y: f64) -> f64 {
             // differences in std::pow during differential correctness fuzzing.
             return 42.0;
         }
+        // 0 ** y is 0 for y > 0. glibc's way to that has 90 instructions.
+        if x.to_bits() == 0 && y > 0.0 {
+            return 0.0;
+        }
         return rt::direct::pow(x, y);
     }
     crate::src::base::ieee754::pow(x, y)

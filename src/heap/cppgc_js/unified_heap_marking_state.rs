@@ -17,6 +17,8 @@ use crate::src::heap::marking_worklist::MarkingWorklists_Local;
 use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
 use crate::src::objects::object_predicates::IsHeapObject;
 
+// Include the non-inl header before the rest of the headers.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicTracedReferenceExtractor {
@@ -86,9 +88,9 @@ impl UnifiedHeapMarkingState {
     }
 }
 
-// `UnifiedHeapMarkingState` is used to handle `TracedReferenceBase` and
-// friends. It is used when `CppHeap` is attached but also detached. In detached
-// mode, the expectation is that no non-null `TracedReferenceBase` is found.
+/// `UnifiedHeapMarkingState` is used to handle `TracedReferenceBase` and
+/// friends. It is used when `CppHeap` is attached but also detached. In detached
+/// mode, the expectation is that no non-null `TracedReferenceBase` is found.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapMarkingState {

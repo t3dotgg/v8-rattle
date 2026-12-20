@@ -26,10 +26,11 @@ pub const kSurrogateEnd: u32 = 0xdfff;
 
 pub const kNonBmpStart: u32 = 0x10000;
 
-// This implements ECMAScript 2020 21.2.2.8.2 (Runtime Semantics:
-// Canonicalize) step 3, which is used to determine whether
-// characters match when ignoreCase is true and unicode is false.
+/// This implements ECMAScript 2020 21.2.2.8.2 (Runtime Semantics:
+/// Canonicalize) step 3, which is used to determine whether
+/// characters match when ignoreCase is true and unicode is false.
 pub unsafe fn Canonicalize(ch: i32) -> i32 {
+    // a. Assert: ch is a UTF-16 code unit.
     let _cmp = CmpLEImpl_i32_i32(ch, 0xffff);
     rt::check!(_cmp, V8_Fatal, c"ch <= 0xffff");
     // b. Let s be the String value consisting of the single code unit ch.
@@ -54,12 +55,12 @@ pub unsafe fn Canonicalize(ch: i32) -> i32 {
     cu
 }
 
-// Removes supplementary code points from |set| and returns whether any were
-// present. Since Unicode 18, the case closure of a BMP character can contain
-// supplementary code points (U+1DF95 LATIN SMALL LIGATURE LONG S WITH
-// DESCENDER S case-folds to U+00DF LATIN SMALL LETTER SHARP S). Non-unicode
-// ignoreCase matching compares UTF-16 code units, so a supplementary code
-// point never matches a BMP character and does not take part in Canonicalize.
+/// Removes supplementary code points from |set| and returns whether any were
+/// present. Since Unicode 18, the case closure of a BMP character can contain
+/// supplementary code points (U+1DF95 LATIN SMALL LIGATURE LONG S WITH
+/// DESCENDER S case-folds to U+00DF LATIN SMALL LETTER SHARP S). Non-unicode
+/// ignoreCase matching compares UTF-16 code units, so a supplementary code
+/// point never matches a BMP character and does not take part in Canonicalize.
 pub unsafe fn RemoveSupplementary(set: *mut UnicodeSet) -> bool {
     let kFirstSupplementary = kNonBmpStart as i32;
     if UnicodeSet::containsSome(set, kFirstSupplementary, 0x10ffff) == 0 {
@@ -69,7 +70,7 @@ pub unsafe fn RemoveSupplementary(set: *mut UnicodeSet) -> bool {
     true
 }
 
-// The following code generates "src/regexp/special-case.cc".
+/// The following code generates "src/regexp/special-case.cc".
 pub unsafe fn PrintSet(out: *mut ofstream, name: *const i8, set: *const UnicodeSet) {
     op_shl_char_traits_i8_i8_ptr(
         op_shl_char_traits_i8_i8_ptr(
@@ -173,8 +174,8 @@ pub unsafe fn PrintSet(out: *mut ofstream, name: *const i8, set: *const UnicodeS
     );
 }
 
-// The same for Rust, as a table of ranges. port/src/regexp/special-case.rs
-// makes the set from it.
+/// The same for Rust, as a table of ranges. port/src/regexp/special-case.rs
+/// makes the set from it.
 pub unsafe fn PrintRustSet(out: *mut ofstream, name: *const i8, set: *const UnicodeSet) {
     ostream::__Cr_op_shl_fn_912af(
         op_shl_char_traits_i8_i8_ptr(
@@ -240,6 +241,7 @@ pub unsafe fn PrintSpecial(out: *mut ofstream, is_rust: bool) {
     // Iterate through all chars in BMP except surrogates.
     for i in 0..kNonBmpStart as i32 {
         if i >= kSurrogateStart as i32 && i <= kSurrogateEnd as i32 {
+            // Ignore surrogate range
             continue;
         }
         set(current, i, i);

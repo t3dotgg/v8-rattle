@@ -56,6 +56,10 @@ use crate::third_party::inspector_protocol::crdtp::status::{Status, error};
 use crate::third_party::inspector_protocol::crdtp::status_test_support::{StatusIs, StatusIsOk};
 use crate::third_party::inspector_protocol::crdtp::test_platform_v8::{UTF16ToUTF8, UTF8ToUTF16};
 
+// =============================================================================
+// json::NewJSONEncoder - for encoding streaming parser events as JSON
+// =============================================================================
+
 pub unsafe fn WriteUTF8AsUTF16(writer: *mut ParserHandler, utf8: *const string) {
     {
         rt::temp!(t_1, vector_u16);
@@ -124,7 +128,14 @@ impl JsonEncoder_OverlongEncodings_Test {
         rt::local!(chars, vector_JsType);
         vector_JsType::__Cr_ctor_T_494ed(
             chars,
-            initializer_list::<u8> { __begin_: &[0xf0u8, 0x80, 0x81, 0xbf] as *const [u8; 4] as *const u8, __size_: 4 },
+            initializer_list::<u8> {
+                __begin_: &[
+                    /* Starts 4 byte utf8 sequence */ 0xf0u8, /* continuation byte */ 0x80,
+                    /* continuation byte w/ payload bit 7 set to 1. */ 0x81,
+                    /* continuation byte w/ payload bits 0-6 set to 11111. */ 0xbf,
+                ] as *const [u8; 4] as *const u8,
+                __size_: 4,
+            },
         );
         let _chars = rt::guard(chars);
         let this_1 = writer.op_arrow();
@@ -1279,8 +1290,9 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
         let mut writer = NewJSONEncoder(out, &raw mut status);
         let _writer = rt::guard(&raw mut writer);
         let this_1 = writer.op_arrow();
-        ((**(this_1 as *const *const ParserHandler_vtable)).HandleArrayBegin)(this_1);
+        ((**(this_1 as *const *const ParserHandler_vtable)).HandleArrayBegin)(this_1); // This emits [, which starts an array.
         {
+            // 🌎 takes four bytes to encode in UTF-8. We test with the first three;
             // This means we're trying to emit a string that consists solely of an
             // incomplete UTF-8 sequence. So the string in the JSON output is empty.
             rt::local!(world_utf8, string);
@@ -1352,6 +1364,7 @@ impl JsonEncoder_IncompleteUtf8Sequence_Test {
             }
         }
         {
+            // This time, the incomplete sequence is at the end of the string.
             rt::local!(msg, string);
             string::ctor_0(msg, c"Hello, \xf0\x9f\x8c".as_ptr(), rt::zeroed!(allocator<i8>));
             let _msg = rt::guard(msg);
@@ -1805,7 +1818,7 @@ impl JsonStdStringWriterTest_ScalarsAreRenderedAsInt_Test {
             }
         }
         let this_6 = writer.op_arrow();
-        ((**(this_6 as *const *const ParserHandler_vtable)).HandleDouble)(this_6, -9007199254740991.0);
+        ((**(this_6 as *const *const ParserHandler_vtable)).HandleDouble)(this_6, -9007199254740991.0); // Note HandleDouble here.
         let this_7 = writer.op_arrow();
         ((**(this_7 as *const *const ParserHandler_vtable)).HandleString8)(
             this_7,
@@ -1839,7 +1852,7 @@ impl JsonStdStringWriterTest_ScalarsAreRenderedAsInt_Test {
             }
         }
         let this_11 = writer.op_arrow();
-        ((**(this_11 as *const *const ParserHandler_vtable)).HandleDouble)(this_11, 9007199254740991.0);
+        ((**(this_11 as *const *const ParserHandler_vtable)).HandleDouble)(this_11, 9007199254740991.0); // Note HandleDouble here.
         let this_12 = writer.op_arrow();
         ((**(this_12 as *const *const ParserHandler_vtable)).HandleMapEnd)(this_12);
         {
@@ -2479,6 +2492,7 @@ impl JsonStdStringWriterTest_BinaryEncodedAsJsonString_Test {
             }
         }
         {
+            // "Hello, world.", verified with base64decode.org.
             rt::local!(out, string);
             string::ctor(out);
             let _out_4 = rt::guard(out);
@@ -2956,6 +2970,10 @@ impl JsonStdStringWriterTest_DoubleToString_LeadingZero_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// =============================================================================
+// json::ParseJSON - for receiving streaming parser events for JSON
+// =============================================================================
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Log {
@@ -3092,6 +3110,8 @@ impl Log {
 
     #[inline]
     pub unsafe fn HandleBinary(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
+        // JSON doesn't have native support for arbitrary bytes, so our parser will
+        // never call this.
         V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
     }
 
@@ -4324,6 +4344,9 @@ impl JsonParserTest_Unicode_ParseUtf16_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Globe character. utf8: 0xF0 0x9F 0x8C 0x8E; utf16: 0xD83C 0xDF0E.
+        // Crescent moon character. utf8: 0xF0 0x9F 0x8C 0x99; utf16: 0xD83C 0xDF19.
+
         // We provide the moon with json escape, but the earth as utf16 input.
         // Either way they arrive as utf8 (after decoding in log_.str()).
         rt::local!(json, vector_u16);
@@ -4503,6 +4526,10 @@ impl JsonParserTest_Unicode_ParseUtf16_SingleEscapeUpToFFFF_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // 0xFFFF is the max codepoint that can be represented as a single \u escape.
+        // One way to write this is \uffff, another way is to encode it as a 3 byte
+        // UTF-8 sequence (0xef 0xbf 0xbf). Both are equivalent.
+
         // Example with both ways of encoding code point 0xFFFF in a JSON string.
         rt::local!(json, string);
         string::ctor_0(json, c"{\"escape\": \"\xef\xbf\xbf or \\uffff\"}".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -4545,6 +4572,7 @@ impl JsonParserTest_Unicode_ParseUtf16_SingleEscapeUpToFFFF_Test {
                 }
             }
         }
+        // Shows both inputs result in equivalent output once converted to UTF-8.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -4572,6 +4600,8 @@ impl JsonParserTest_Unicode_ParseUtf16_SingleEscapeUpToFFFF_Test {
                 }
             }
         }
+        // Make an even stronger assertion: The parser represents \xffff as a single
+        // UTF-16 char.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -4754,6 +4784,12 @@ impl JsonParserTest_Unicode_ParseUtf8_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Used below:
+        // гласность - example for 2 byte utf8, Russian word "glasnost"
+        // 屋 - example for 3 byte utf8, Chinese word for "house"
+        // 🌎 - example for 4 byte utf8: 0xF0 0x9F 0x8C 0x8E; utf16: 0xD83C 0xDF0E.
+        // 🌙 - example for escapes: utf8: 0xF0 0x9F 0x8C 0x99; utf16: 0xD83C 0xDF19.
+
         // We provide the moon with json escape, but the earth as utf8 input.
         // Either way they arrive as utf8 (after decoding in log_.str()).
         rt::local!(json, string);

@@ -155,14 +155,19 @@ use crate::test_::unittests::copies::lib::__memory::uninitialized_algorithms::{
     uninitialized_default_construct_NonTrivial_i32_ptr, uninitialized_fill_2e3e, uninitialized_move_f2a0,
 };
 
-// Minimal SmallVector implementation. Uses inline storage first, switches to
-// dynamic storage when it overflows.
-// The alignment is necessary for 32-bit MSVC: When passing SmallVector by
-// value, it ends up being 4-byte aligned only (and so does `inline_storage`),
-// unless we specify alignment here.
+/// Minimal SmallVector implementation. Uses inline storage first, switches to
+/// dynamic storage when it overflows.
+/// The alignment is necessary for 32-bit MSVC: When passing SmallVector by
+/// value, it ends up being 4-byte aligned only (and so does `inline_storage`),
+/// unless we specify alignment here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_SmallVector_fb147<T, const kSize: usize, const N: usize> {
+    // Invariants:
+    // 1. The elements in the range between `begin_` (included) and `end_` (not
+    //    included) will be initialized at all times.
+    // 2. All other elements outside the range, both in the inline storage and in
+    //    the dynamic storage (if it exists), will be uninitialized at all times.
     pub begin_: *mut T,
     pub end_: *mut T,
     pub end_of_storage_: *mut T,
@@ -193,6 +198,11 @@ impl rt::Destroy for base_SmallVector_DecodedLocalEntry_8_1336a {
 #[derive(Clone, Copy)]
 pub struct base_SmallVector_cb3a9<T, const kSize: usize, const N: usize> {
     pub allocator_: ZoneAllocator<T>,
+    // Invariants:
+    // 1. The elements in the range between `begin_` (included) and `end_` (not
+    //    included) will be initialized at all times.
+    // 2. All other elements outside the range, both in the inline storage and in
+    //    the dynamic storage (if it exists), will be uninitialized at all times.
     pub begin_: *mut T,
     pub end_: *mut T,
     pub end_of_storage_: *mut T,
@@ -1186,10 +1196,10 @@ impl<T: Copy, const kSize: usize, const N: usize> base_SmallVector_fb147<T, kSiz
         (*this).end_of_storage_ = (*this).begin_.add(M);
     }
 
-    // Constructs a SmallVector with `size` elements. These elements will be
-    // default-initialized(!), differently to e.g. `std::vector`. If
-    // value-initialization is desired, use the constructor overload with an
-    // explicit `initial_value` instead.
+    /// Constructs a SmallVector with `size` elements. These elements will be
+    /// default-initialized(!), differently to e.g. `std::vector`. If
+    /// value-initialization is desired, use the constructor overload with an
+    /// explicit `initial_value` instead.
     #[inline(always)]
     pub unsafe fn ctor_usize_T<const M: usize>(this: *mut Self, size: usize, allocator: allocator<T>) {
         (*this).begin_ = Self::inline_storage_begin(this);
@@ -1470,10 +1480,10 @@ impl<T: Copy, const kSize: usize, const N: usize> base_SmallVector_fb147<T, kSiz
         pos
     }
 
-    // Resizes the SmallVector to the provided `new_size`. If `new_size` is larger
-    // than the current size, the new elements will not be default-initialized,
-    // (meaning the objects will only be allocated, not constructed.)
-    // This is only valid if `T` is an implicit lifetime type.
+    /// Resizes the SmallVector to the provided `new_size`. If `new_size` is larger
+    /// than the current size, the new elements will not be default-initialized,
+    /// (meaning the objects will only be allocated, not constructed.)
+    /// This is only valid if `T` is an implicit lifetime type.
     #[inline]
     pub unsafe fn resize_no_init(this: *mut Self, new_size: usize) {
         if new_size > Self::capacity(this) {
@@ -1482,8 +1492,8 @@ impl<T: Copy, const kSize: usize, const N: usize> base_SmallVector_fb147<T, kSiz
         (*this).end_ = (*this).begin_.add(new_size);
     }
 
-    // Resizes the SmallVector to the provided `new_size`. If `new_size` is larger
-    // than the current size, the new elements will be default-initialized.
+    /// Resizes the SmallVector to the provided `new_size`. If `new_size` is larger
+    /// than the current size, the new elements will be default-initialized.
     #[inline]
     pub unsafe fn base_resize_usize_0a733(this: *mut Self, new_size: usize) {
         if new_size > Self::capacity(this) {
@@ -1512,10 +1522,12 @@ impl<T: Copy, const kSize: usize, const N: usize> base_SmallVector_fb147<T, kSiz
         }
     }
 
-    // Clear without reverting back to inline storage.
+    /// Clear without reverting back to inline storage.
     #[inline]
     pub unsafe fn base_clear_85319(this: *mut Self) { (*this).end_ = (*this).begin_; }
 
+    /// Grows the backing store by a factor of two. Returns the new end of the used
+    /// storage (this reduces binary size).
     #[inline(never)]
     pub unsafe fn base_Grow_afb2b(this: *mut Self) { Self::base_Grow_usize_1e227(this, 0); }
 
@@ -1538,6 +1550,7 @@ impl<T: Copy, const kSize: usize, const N: usize> base_SmallVector_fb147<T, kSiz
         Self::base_emplace_back_unchecked_T_348_68b5d(this, &raw mut x);
     }
 
+    /// Grows the backing store by a factor of two, and at least to {min_capacity}.
     #[inline(never)]
     pub unsafe fn base_Grow_usize_1e227(this: *mut Self, min_capacity: usize) {
         let in_use = rt::ptr_diff((*this).end_, (*this).begin_) as usize;
@@ -1558,6 +1571,7 @@ impl<T: Copy, const kSize: usize, const N: usize> base_SmallVector_fb147<T, kSiz
         allocator::<T>::__Cr_allocate_usize_4c8a3(this as *mut allocator<T>, number_of_elements)
     }
 
+    /// Mostly there is nothing to do, so the test isn't worth a call.
     #[inline(always)]
     pub unsafe fn base_FreeStorage_974df(this: *mut Self) {
         if Self::is_big(this) {
@@ -1576,8 +1590,8 @@ impl<T: Copy, const kSize: usize, const N: usize> base_SmallVector_fb147<T, kSiz
         }
     }
 
-    // Clear and go back to inline storage. Dynamic storage is *not* freed. For
-    // internal use only.
+    /// Clear and go back to inline storage. Dynamic storage is *not* freed. For
+    /// internal use only.
     #[inline]
     pub unsafe fn base_reset_to_inline_storage_12dc3<const M: usize>(this: *mut Self) {
         (*this).begin_ = Self::inline_storage_begin(this);
@@ -2675,8 +2689,7 @@ impl SmallVector_TranslatedFrame_3 {
     pub unsafe fn emplace_back_unchecked_TranslatedFrame(this: *mut Self, args: *mut TranslatedFrame) {
         let storage = (*this).end_ as *mut rt::c_void;
         (*this).end_ = (*this).end_.add(1);
-        let p_1 = storage as *mut TranslatedFrame;
-        TranslatedFrame::ctor(p_1, args);
+        TranslatedFrame::ctor(storage as *mut TranslatedFrame, args);
     }
 
     #[inline(never)]

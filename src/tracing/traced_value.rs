@@ -45,7 +45,7 @@ pub unsafe fn EscapeAndAppendString(mut value: *const i8, result: *mut string) {
                     rt::local!(number_buffer, [i8; 8]);
                     OS::SNPrintF(
                         number_buffer as *mut i8,
-                        size_of::<[i8; 8]>(),
+                        rt::len(number_buffer),
                         c"\\u%04X".as_ptr(),
                         rt::va!(c as u32),
                     );
@@ -60,7 +60,6 @@ pub unsafe fn EscapeAndAppendString(mut value: *const i8, result: *mut string) {
 }
 
 impl TracedValue {
-    // static
     pub unsafe fn Create() -> unique_ptr_TracedValue {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1);
@@ -80,6 +79,7 @@ impl TracedValue {
         ConvertableToTraceFormat::dtor(this as *mut ConvertableToTraceFormat);
     }
 
+    /// These methods assume that |name| is a long lived "quoted" string.
     pub unsafe fn SetInteger(this: *mut Self, name: *const i8, value: i32) {
         Self::WriteName(this, name);
         {
@@ -203,6 +203,7 @@ impl TracedValue {
         string::op_add_assign_i8_ptr(&raw mut (*this).data_, c"\":".as_ptr());
     }
 
+    /// ConvertableToTraceFormat implementation.
     pub unsafe fn AppendAsTraceFormat(this: *const Self, out: *mut string) {
         string::op_add_assign(out, b'{' as i8);
         string::op_add_assign_string_ref(out, &raw const (*this).data_);

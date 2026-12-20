@@ -21,8 +21,8 @@ impl LabelInfo {
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
 }
 
-// Detailed source-code information about builtins can only be obtained by
-// registration on the isolate during compilation.
+/// Detailed source-code information about builtins can only be obtained by
+/// registration on the isolate during compilation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbeddedFileWriterInterface_vtable {

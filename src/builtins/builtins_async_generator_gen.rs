@@ -262,8 +262,8 @@ impl AsyncGeneratorBuiltinsAssembler {
         )
     }
 
-    // Shared implementation for the 3 Async Iterator protocol methods of Async
-    // Generators.
+    /// Shared implementation for the 3 Async Iterator protocol methods of Async
+    /// Generators.
     pub unsafe fn AsyncGeneratorEnqueue(
         this: *mut Self,
         args: *mut CodeStubArguments,
@@ -558,6 +558,8 @@ impl AsyncGeneratorBuiltinsAssembler {
         Self::AsyncGeneratorAwaitResume(this, context, async_generator_object, value, resume_mode);
     }
 
+    /// Shared implementation of the catchable and uncatchable variations of Await
+    /// for AsyncGenerators.
     pub unsafe fn AsyncGeneratorAwait_AsyncGeneratorAwaitDescriptor(this: *mut Self) {
         let async_generator_object = CodeAssembler::Parameter_JSAsyncGeneratorObject(
             &raw mut (*this).base.base.base.base_CodeAssembler,
@@ -779,6 +781,8 @@ impl AsyncGeneratorBuiltinsAssembler {
     }
 }
 
+/// https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-next
+/// https://tc39.es/ecma262/#sec-asyncgenerator-prototype-next
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncGeneratorPrototypeNextAssembler {
@@ -796,6 +800,8 @@ impl AsyncGeneratorPrototypeNextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncGeneratorBuiltinsAssembler::ctor(this as *mut AsyncGeneratorBuiltinsAssembler, state);
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-next
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-next
     }
 
     pub unsafe fn GenerateAsyncGeneratorPrototypeNextImpl(this: *mut Self) {
@@ -833,6 +839,8 @@ impl AsyncGeneratorPrototypeNextAssembler {
         index: Builtin_AsyncGeneratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-next
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-next
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -841,6 +849,8 @@ impl AsyncGeneratorPrototypeNextAssembler {
         this: *mut Self,
         index: Builtin_AsyncGeneratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-next
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-next
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base.base.base_CodeAssembler, index)
     }
 
@@ -852,6 +862,8 @@ impl AsyncGeneratorPrototypeNextAssembler {
 
 impl Generate {
     pub unsafe fn AsyncGeneratorPrototypeNext(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-next
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-next
         rt::local!(assembler, AsyncGeneratorPrototypeNextAssembler);
         AsyncGeneratorPrototypeNextAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -869,6 +881,8 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-return
+/// https://tc39.es/ecma262/#sec-asyncgenerator-prototype-return
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncGeneratorPrototypeReturnAssembler {
@@ -886,6 +900,8 @@ impl AsyncGeneratorPrototypeReturnAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncGeneratorBuiltinsAssembler::ctor(this as *mut AsyncGeneratorBuiltinsAssembler, state);
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-return
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-return
     }
 
     pub unsafe fn GenerateAsyncGeneratorPrototypeReturnImpl(this: *mut Self) {
@@ -923,6 +939,8 @@ impl AsyncGeneratorPrototypeReturnAssembler {
         index: Builtin_AsyncGeneratorPrototypeReturn_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-return
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-return
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -931,6 +949,8 @@ impl AsyncGeneratorPrototypeReturnAssembler {
         this: *mut Self,
         index: Builtin_AsyncGeneratorPrototypeReturn_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-return
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-return
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base.base.base_CodeAssembler, index)
     }
 
@@ -942,6 +962,8 @@ impl AsyncGeneratorPrototypeReturnAssembler {
 
 impl Generate {
     pub unsafe fn AsyncGeneratorPrototypeReturn(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-return
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-return
         rt::local!(assembler, AsyncGeneratorPrototypeReturnAssembler);
         AsyncGeneratorPrototypeReturnAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -959,6 +981,8 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-throw
+/// https://tc39.es/ecma262/#sec-asyncgenerator-prototype-throw
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncGeneratorPrototypeThrowAssembler {
@@ -976,6 +1000,8 @@ impl AsyncGeneratorPrototypeThrowAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncGeneratorBuiltinsAssembler::ctor(this as *mut AsyncGeneratorBuiltinsAssembler, state);
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-throw
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-throw
     }
 
     pub unsafe fn GenerateAsyncGeneratorPrototypeThrowImpl(this: *mut Self) {
@@ -1013,6 +1039,8 @@ impl AsyncGeneratorPrototypeThrowAssembler {
         index: Builtin_AsyncGeneratorPrototypeThrow_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-throw
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-throw
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1021,6 +1049,8 @@ impl AsyncGeneratorPrototypeThrowAssembler {
         this: *mut Self,
         index: Builtin_AsyncGeneratorPrototypeThrow_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-throw
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-throw
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base.base.base_CodeAssembler, index)
     }
 
@@ -1032,6 +1062,8 @@ impl AsyncGeneratorPrototypeThrowAssembler {
 
 impl Generate {
     pub unsafe fn AsyncGeneratorPrototypeThrow(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgenerator-prototype-throw
+        // https://tc39.es/ecma262/#sec-asyncgenerator-prototype-throw
         rt::local!(assembler, AsyncGeneratorPrototypeThrowAssembler);
         AsyncGeneratorPrototypeThrowAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1286,6 +1318,15 @@ impl AsyncGeneratorResumeNextAssembler {
             AsyncGeneratorResumeNextDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f1c24.p() }),
         );
+        // The penultimate step of
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgeneratorresolve and
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgeneratorreject both
+        // recursively invoke AsyncGeneratorResumeNext() again.
+        //
+        // This implementation does not implement this recursively, but instead
+        // performs a loop in AsyncGeneratorResumeNext, which  continues as long as
+        // there is an AsyncGeneratorRequest in the queue, and as long as the
+        // generator is not suspended due to an AwaitExpression.
         rt::local!(var_state, TypedCodeAssemblerVariable<Smi>);
         TypedCodeAssemblerVariable::<Smi>::ctor_T::<{ PhiMachineRepresentationOf_Smi }>(
             var_state,
@@ -1651,6 +1692,12 @@ impl AsyncGeneratorResolveAssembler {
             AsyncGeneratorResolveDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_b6267.p() }),
         );
+        // This operation should be called only when the `value` parameter has been
+        // Await-ed. Typically, this means `value` is not a JSPromise value. However,
+        // it may be a JSPromise value whose "then" method has been overridden to a
+        // non-callable value. This can't be checked with assertions due to being
+        // observable, but keep it in mind.
+
         let next = AsyncGeneratorBuiltinsAssembler::TakeFirstAsyncGeneratorRequestFromQueue(
             this as *mut AsyncGeneratorBuiltinsAssembler,
             generator,
@@ -1771,6 +1818,8 @@ impl AsyncGeneratorResolveAssembler {
             iter_result,
         );
         CodeAssembler::Goto(&raw mut (*this).base.base.base.base.base_CodeAssembler, return_promise);
+        // Per spec, AsyncGeneratorResolve() returns undefined. However, for the
+        // benefit of %TraceExit(), return the Promise.
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base.base, return_promise);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
@@ -2588,6 +2637,10 @@ impl AsyncGeneratorReturnAssembler_GenerateAsyncGeneratorReturnImpl_Lambda {
     }
 }
 
+/// On-resolve closure for Await in AsyncGeneratorReturn
+/// Resume the generator with "return" resume_mode, and finally perform
+/// AsyncGeneratorResumeNext. Per
+/// https://tc39.es/proposal-async-iteration/#sec-asyncgeneratoryield step 8.e
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncGeneratorReturnResolveClosureAssembler {
@@ -2605,6 +2658,10 @@ impl AsyncGeneratorReturnResolveClosureAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncGeneratorBuiltinsAssembler::ctor(this as *mut AsyncGeneratorBuiltinsAssembler, state);
+        // On-resolve closure for Await in AsyncGeneratorReturn
+        // Resume the generator with "return" resume_mode, and finally perform
+        // AsyncGeneratorResumeNext. Per
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgeneratoryield step 8.e
     }
 
     pub unsafe fn GenerateAsyncGeneratorReturnResolveClosureImpl(this: *mut Self) {
@@ -2632,6 +2689,10 @@ impl AsyncGeneratorReturnResolveClosureAssembler {
         index: Builtin_AsyncGeneratorReturnResolveClosure_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // On-resolve closure for Await in AsyncGeneratorReturn
+        // Resume the generator with "return" resume_mode, and finally perform
+        // AsyncGeneratorResumeNext. Per
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgeneratoryield step 8.e
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2641,6 +2702,10 @@ impl AsyncGeneratorReturnResolveClosureAssembler {
         index: Builtin_AsyncGeneratorReturnResolveClosure_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // On-resolve closure for Await in AsyncGeneratorReturn
+        // Resume the generator with "return" resume_mode, and finally perform
+        // AsyncGeneratorResumeNext. Per
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgeneratoryield step 8.e
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2652,6 +2717,10 @@ impl AsyncGeneratorReturnResolveClosureAssembler {
 
 impl Generate {
     pub unsafe fn AsyncGeneratorReturnResolveClosure(state: *mut CodeAssemblerState) {
+        // On-resolve closure for Await in AsyncGeneratorReturn
+        // Resume the generator with "return" resume_mode, and finally perform
+        // AsyncGeneratorResumeNext. Per
+        // https://tc39.es/proposal-async-iteration/#sec-asyncgeneratoryield step 8.e
         rt::local!(assembler, AsyncGeneratorReturnResolveClosureAssembler);
         AsyncGeneratorReturnResolveClosureAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2669,6 +2738,9 @@ impl Generate {
     }
 }
 
+/// On-resolve closure for Await in AsyncGeneratorReturn
+/// Perform AsyncGeneratorResolve({awaited_value}, true) and finally perform
+/// AsyncGeneratorResumeNext.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncGeneratorReturnClosedResolveClosureAssembler {
@@ -2686,6 +2758,9 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncGeneratorBuiltinsAssembler::ctor(this as *mut AsyncGeneratorBuiltinsAssembler, state);
+        // On-resolve closure for Await in AsyncGeneratorReturn
+        // Perform AsyncGeneratorResolve({awaited_value}, true) and finally perform
+        // AsyncGeneratorResumeNext.
     }
 
     pub unsafe fn GenerateAsyncGeneratorReturnClosedResolveClosureImpl(this: *mut Self) {
@@ -2743,6 +2818,9 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
         index: Builtin_AsyncGeneratorReturnClosedResolveClosure_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // On-resolve closure for Await in AsyncGeneratorReturn
+        // Perform AsyncGeneratorResolve({awaited_value}, true) and finally perform
+        // AsyncGeneratorResumeNext.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2752,6 +2830,9 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
         index: Builtin_AsyncGeneratorReturnClosedResolveClosure_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // On-resolve closure for Await in AsyncGeneratorReturn
+        // Perform AsyncGeneratorResolve({awaited_value}, true) and finally perform
+        // AsyncGeneratorResumeNext.
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2763,6 +2844,9 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
 
 impl Generate {
     pub unsafe fn AsyncGeneratorReturnClosedResolveClosure(state: *mut CodeAssemblerState) {
+        // On-resolve closure for Await in AsyncGeneratorReturn
+        // Perform AsyncGeneratorResolve({awaited_value}, true) and finally perform
+        // AsyncGeneratorResumeNext.
         rt::local!(assembler, AsyncGeneratorReturnClosedResolveClosureAssembler);
         AsyncGeneratorReturnClosedResolveClosureAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);

@@ -202,9 +202,9 @@ pub unsafe fn CheckTransitionArrayLookups(
     }
 }
 
-// Creates function with (Map, Name) arguments. Returns Smi with the index of
-// the name value of the found descriptor (DescriptorArray::ToKeyIndex())
-// or null otherwise.
+/// Creates function with (Map, Name) arguments. Returns Smi with the index of
+/// the name value of the found descriptor (DescriptorArray::ToKeyIndex())
+/// or null otherwise.
 pub unsafe fn CreateCsaDescriptorArrayLookup(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
     // We are not allowed to generate code in jitless mode.
     if (*v8_flags.p()).jitless.to_bool() {
@@ -290,8 +290,8 @@ pub unsafe fn CreateCsaDescriptorArrayLookup(isolate: *mut Isolate) -> DirectHan
     DirectHandle::<JSFunction>::internal_new_T_674_f08ef(result_function)
 }
 
-// Creates function with (TransitionArray, Name) arguments. Returns transition
-// map if transition is found or null otherwise.
+/// Creates function with (TransitionArray, Name) arguments. Returns transition
+/// map if transition is found or null otherwise.
 pub unsafe fn CreateCsaTransitionArrayLookup(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
     // We are not allowed to generate code in jitless mode.
     if (*v8_flags.p()).jitless.to_bool() {

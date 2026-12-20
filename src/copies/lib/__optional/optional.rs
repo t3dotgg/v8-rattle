@@ -16456,7 +16456,7 @@ impl __Cr_optional_695cf<VirtualMemory, __optional_move_base_VirtualMemory_0> {
         __Cr___optional_move_assign_base_a32dd::<VirtualMemory, __optional_move_base_VirtualMemory_0>::ctor_in_place_t_VirtualMemory_ref(this as *mut __Cr___optional_move_assign_base_a32dd<VirtualMemory, __optional_move_base_VirtualMemory_0>, in_place, __v);
     }
 
-    // LWG2756
+    /// LWG2756
     #[inline]
     pub unsafe fn op_assign_VirtualMemory_0(this: *mut Self, __v: *mut VirtualMemory) -> *mut Self {
         if __optional_storage_base_VirtualMemory::__Cr_has_value_const_c7ad7(
@@ -18594,7 +18594,7 @@ impl __Cr_optional_15d95<i32> {
         Self { base: __Cr___optional_move_assign_base_0df29::<i32>::__Cr_new_in_place_t_u32_ref_f2ad9(in_place, __v) }
     }
 
-    // LWG2756: conditionally explicit conversion from optional<_Up>&&
+    /// LWG2756: conditionally explicit conversion from optional<_Up>&&
     #[inline]
     pub unsafe fn ctor_UCollationResult_0(this: *mut Self, __v: *mut __Cr_optional_15d95<i32>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<i32>::__Cr_new_3f259();
@@ -18675,7 +18675,7 @@ impl __Cr_optional_15d95<u32> {
         Self { base: __Cr___optional_move_assign_base_0df29::<u32>::__Cr_new_in_place_t_usize_ref_54e26(in_place, __v) }
     }
 
-    // LWG2756: conditionally explicit conversion from const optional<_Up>&
+    /// LWG2756: conditionally explicit conversion from const optional<_Up>&
     #[inline]
     pub unsafe fn ctor_Unit_0(this: *mut Self, __v: *const __Cr_optional_15d95<temporal_rs_Unit>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<u32>::__Cr_new_ffd57();

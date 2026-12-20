@@ -121,7 +121,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Eq, HashEq_Hash};
 
-// Defines how slots are initialized/destroyed/moved.
+/// Defines how slots are initialized/destroyed/moved.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct hash_policy_traits<Policy> {
@@ -307,35 +307,35 @@ pub type hash_policy_traits_FlatHashSetPolicy_V_None_ = hash_policy_traits<FlatH
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> hash_policy_traits<FlatHashMapPolicy<*const T, U>> {
-    // Provides generalized access to the key for elements, both for elements in
-    // the table and for elements that have not yet been inserted (or even
-    // constructed).  We would like an API that allows us to say: `key(args...)`
-    // but we cannot do that for all cases, so we use this more general API that
-    // can be used for many things, including the following:
-    //
-    //   - Given an element in a table, get its key.
-    //   - Given an element initializer, get its key.
-    //   - Given `emplace()` arguments, get the element key.
-    //
-    // Implementations of this must adhere to a very strict technical
-    // specification around aliasing and consuming arguments:
-    //
-    // Let `value_type` be the result type of `element()` without ref- and
-    // cv-qualifiers. The first argument is a functor, the rest are constructor
-    // arguments for `value_type`. Returns `std::forward<F>(f)(k, xs...)`, where
-    // `k` is the element key, and `xs...` are the new constructor arguments for
-    // `value_type`. It's allowed for `k` to alias `xs...`, and for both to alias
-    // `ts...`. The key won't be touched once `xs...` are used to construct an
-    // element; `ts...` won't be touched at all, which allows `apply()` to consume
-    // any rvalues among them.
-    //
-    // If `value_type` is constructible from `Ts&&...`, `Policy::apply()` must not
-    // trigger a hard compile error unless it originates from `f`. In other words,
-    // `Policy::apply()` must be SFINAE-friendly. If `value_type` is not
-    // constructible from `Ts&&...`, either SFINAE or a hard compile error is OK.
-    //
-    // If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
-    // `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
+    /// Provides generalized access to the key for elements, both for elements in
+    /// the table and for elements that have not yet been inserted (or even
+    /// constructed).  We would like an API that allows us to say: `key(args...)`
+    /// but we cannot do that for all cases, so we use this more general API that
+    /// can be used for many things, including the following:
+    ///
+    ///   - Given an element in a table, get its key.
+    ///   - Given an element initializer, get its key.
+    ///   - Given `emplace()` arguments, get the element key.
+    ///
+    /// Implementations of this must adhere to a very strict technical
+    /// specification around aliasing and consuming arguments:
+    ///
+    /// Let `value_type` be the result type of `element()` without ref- and
+    /// cv-qualifiers. The first argument is a functor, the rest are constructor
+    /// arguments for `value_type`. Returns `std::forward<F>(f)(k, xs...)`, where
+    /// `k` is the element key, and `xs...` are the new constructor arguments for
+    /// `value_type`. It's allowed for `k` to alias `xs...`, and for both to alias
+    /// `ts...`. The key won't be touched once `xs...` are used to construct an
+    /// element; `ts...` won't be touched at all, which allows `apply()` to consume
+    /// any rvalues among them.
+    ///
+    /// If `value_type` is constructible from `Ts&&...`, `Policy::apply()` must not
+    /// trigger a hard compile error unless it originates from `f`. In other words,
+    /// `Policy::apply()` must be SFINAE-friendly. If `value_type` is not
+    /// constructible from `Ts&&...`, either SFINAE or a hard compile error is OK.
+    ///
+    /// If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
+    /// `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
     #[inline]
     pub unsafe fn container_internal_apply_T_T_130_6cb1b(
         f: *mut EqualElement<*const T, HashEq_Eq<*const T>, *const T>,
@@ -395,8 +395,8 @@ impl<T: Copy> hash_policy_traits<FlatHashMapPolicy<i32, T>> {
         FlatHashMapPolicyBase::apply_HashElement_Hash_i32_1_0_ref::<T>(f, ts)
     }
 
-    // Returns the "value" (as opposed to the "key") portion of the element. Used
-    // by maps to implement `operator[]`, `at()` and `insert_or_assign()`.
+    /// Returns the "value" (as opposed to the "key") portion of the element. Used
+    /// by maps to implement `operator[]`, `at()` and `insert_or_assign()`.
     #[inline]
     pub unsafe fn value(elem: *mut pair<i32, T>) -> *mut T { FlatHashMapPolicyBase::value::<i32, T>(elem) }
 }

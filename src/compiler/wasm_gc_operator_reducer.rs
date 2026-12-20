@@ -150,6 +150,10 @@ impl WasmGCOperatorReducer {
         )
     }
 
+    /// Returns the intersection of the type marked on {object} and the type
+    /// information about object tracked on {control}'s control path (if present).
+    /// If {allow_non_wasm}, we bail out if the object's type is not a wasm type
+    /// by returning bottom.
     pub unsafe fn ObjectTypeFromContext(
         this: *mut Self,
         mut object: *mut Node,
@@ -279,9 +283,9 @@ impl WasmGCOperatorReducer {
         )
     }
 
-    // If the condition of this node's branch is a type check or a null check,
-    // add the additional information about the type-checked node to the path
-    // state.
+    /// If the condition of this node's branch is a type check or a null check,
+    /// add the additional information about the type-checked node to the path
+    /// state.
     pub unsafe fn ReduceIf(this: *mut Self, node: *mut Node, condition: bool) -> Reduction {
         let branch = NodeProperties::GetControlInput(node, 0);
         if Node::opcode(branch) == IrOpcode::kDead {
@@ -439,6 +443,7 @@ impl WasmGCOperatorReducer {
                 std::ptr::null_mut::<Node>(),
             );
             Node::Kill(node);
+            // Irrelevant replacement.
             return AdvancedReducer::Replace(object);
         }
         // Optimize the check away if the argument is known to be null.
@@ -458,6 +463,7 @@ impl WasmGCOperatorReducer {
                 std::ptr::null_mut::<Node>(),
             );
             Node::Kill(node);
+            // Irrelevant replacement.
             return AdvancedReducer::Replace(object);
         }
         Reducer::NoChange()
@@ -496,7 +502,7 @@ impl WasmGCOperatorReducer {
         let object = NodeProperties::GetValueInput(node, 0);
         // Since TypeGuards can be generated for JavaScript, and this phase is run
         // for wasm-into-JS inlining, we cannot assume the object has a wasm type.
-        let object_type = Self::ObjectTypeFromContext(this, object, control, true);
+        let object_type = Self::ObjectTypeFromContext(this, object, control, /* allow_non_wasm = */ true);
         if object_type.type_.base.is_uninhabited() {
             return Reducer::NoChange();
         }
@@ -804,6 +810,8 @@ impl WasmGCOperatorReducer {
             Node::Kill(node);
             return AdvancedReducer::Replace(condition);
         }
+        // TODO(12166): Think about modules below if we have cross-module inlining.
+
         // Update the from-type in the type cast.
         let current_config = *OpParameter::<
             WasmTypeCheckConfig,
@@ -949,11 +957,11 @@ impl NodeWithType {
     pub unsafe fn IsSet(this: *mut Self) -> bool { !(*this).node.is_null() }
 }
 
-// This class optimizes away wasm-gc type checks and casts. Two types of
-// information are used:
-// - Types already marked on graph nodes.
-// - Path-dependent type information that is inferred when a type check is used
-//   as a branch condition.
+/// This class optimizes away wasm-gc type checks and casts. Two types of
+/// information are used:
+/// - Types already marked on graph nodes.
+/// - Path-dependent type information that is inferred when a type check is used
+///   as a branch condition.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmGCOperatorReducer {

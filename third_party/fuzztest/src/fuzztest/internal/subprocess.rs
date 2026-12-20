@@ -48,12 +48,18 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 };
 
 impl TerminationStatus {
+    /// Constructs TerminationStatus from a raw `status` value, e.g., returned by
+    /// the waitpid() system call.
     pub unsafe fn ctor(this: *mut Self, status: i32) { (*this).status_ = status; }
 
+    /// True iff the process exited (wasn't terminated by a signal).
     pub unsafe fn Exited(this: *const Self) -> bool { ((*this).status_ & 0x7f) == 0 }
 
+    /// True iff the process was terminated by a signal.
     pub unsafe fn Signaled(this: *const Self) -> bool { ((*this).status_ & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 }
 
+    /// If Exited, returns an ExitCodeT.
+    /// If Signaled, returns a SignalT.
     pub unsafe fn Status(this: *const Self) -> variant_ExitCodeT_SignalT {
         if Self::Exited(this) {
             return variant_ExitCodeT_SignalT::__Cr_new_T_1199_190ad(((*this).status_ & 0xff00) >> 8);
@@ -77,7 +83,7 @@ impl TerminationStatus {
     }
 }
 
-// Helper class for running commands in a subprocess.
+/// Helper class for running commands in a subprocess.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubProcess {
@@ -86,12 +92,12 @@ pub struct SubProcess {
 }
 
 impl SubProcess {
-    // Pipe file descriptors pairs. Index 0 is for stdout, index 1 is for stderr.
+    /// Pipe file descriptors pairs. Index 0 is for stdout, index 1 is for stderr.
     pub const kStdOutIdx: i32 = 0;
 
     pub const kStdErrIdx: i32 = 1;
 
-    // Creates parent/child pipes for piping stdout/stderr from child to parent.
+    /// Creates parent/child pipes for piping stdout/stderr from child to parent.
     pub unsafe fn CreatePipes(this: *mut Self) {
         {
             let mut t_1 = rt::room!([i32; 2]);
@@ -190,8 +196,8 @@ impl SubProcess {
         }
     }
 
-    // Create file actions, which specify file-related actions to be performed in
-    // the child between the fork() and exec() steps.
+    /// Create file actions, which specify file-related actions to be performed in
+    /// the child between the fork() and exec() steps.
     pub unsafe fn CreateChildFileActions(this: *mut Self) -> posix_spawn_file_actions_t {
         rt::local!(actions, posix_spawn_file_actions_t);
         let mut err = posix_spawn_file_actions_init(actions);
@@ -314,7 +320,7 @@ impl SubProcess {
         *actions
     }
 
-    // Do fork() and exec() in one step, using posix_spawnp().
+    /// Do fork() and exec() in one step, using posix_spawnp().
     pub unsafe fn StartChild(
         this: *mut Self,
         command_line: Span<string, *const string>,
@@ -575,9 +581,9 @@ pub unsafe fn Wait(pid: i32) -> i32 {
     }
 }
 
-// TODO(lszekeres): Consider optimizing this further by eliminating polling.
-// Could potentially be done using pselect() to wait for SIGCHLD with a timeout.
-// I.e., by setting all args to null, except timeout with a sigmask for SIGCHLD.
+/// TODO(lszekeres): Consider optimizing this further by eliminating polling.
+/// Could potentially be done using pselect() to wait for SIGCHLD with a timeout.
+/// I.e., by setting all args to null, except timeout with a sigmask for SIGCHLD.
 pub unsafe fn WaitWithStopChecker(pid: i32, should_stop: FunctionRef<unsafe fn(usize) -> bool>) -> i32 {
     let mut status: i32 = 0;
     let sleep_duration = Duration { rep_hi_: Duration_HiRep { lo_: 0, hi_: 0 }, rep_lo_: 400000000 };
@@ -585,6 +591,7 @@ pub unsafe fn WaitWithStopChecker(pid: i32, should_stop: FunctionRef<unsafe fn(u
         let ret_ = waitpid(pid, &raw mut status, 1);
         if !(ret_ == -1 && ShouldRetry(*__errno_location())) {
             if ret_ == 0 {
+                // Still running.
                 if should_stop.call() {
                     {
                         rt::temp!(t_1, LogMessageFatal);
@@ -657,6 +664,12 @@ impl SubProcess {
     }
 }
 
+/// Runs `command_line` in a subprocess and passes through its stdout/stderr to
+/// `on_stdout_output` and `on_stderr_output` callbacks. Environment variables
+/// can be set via `environment` if it is not std::nullopt, otherwise environment
+/// will be inherited from the current process (`environ`). If the optional
+/// `should_stop` callback is provided, it will be periodically called: process
+/// would be terminated when it returns true.
 pub unsafe fn RunCommandWithCallbacks(
     command_line: Span<string, *const string>,
     on_stdout_output: absl_FunctionRef_fn_f1771,
@@ -668,6 +681,12 @@ pub unsafe fn RunCommandWithCallbacks(
     SubProcess::Run(&raw mut proc, command_line, on_stdout_output, on_stderr_output, should_stop, environment)
 }
 
+/// Runs `command_line` in a subprocess and returns the run results that captures
+/// the stdout/stderr as strings. Environment variables
+/// can be set via `environment` if it is not std::nullopt, otherwise environment
+/// will be inherited from the current process (`environ`). `environment`. If
+/// optional `timeout` is provided, the process is terminated after the given
+/// timeout. The timeout will be rounded up to seconds.
 pub unsafe fn RunCommand(
     ret: *mut RunResults,
     command_line: Span<string, *const string>,
@@ -736,21 +755,21 @@ pub type ExitCodeT = i32;
 
 pub type SignalT = i32;
 
-// Represents the termination status of a process.
+/// Represents the termination status of a process.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TerminationStatus {
-    // The raw status.
+    /// The raw status.
     pub status_: i32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunResults {
-    // Termination status.
+    /// Termination status.
     pub status: TerminationStatus,
-    // Contents of stdout.
+    /// Contents of stdout.
     pub stdout_output: string,
-    // Contents of stderr.
+    /// Contents of stderr.
     pub stderr_output: string,
 }

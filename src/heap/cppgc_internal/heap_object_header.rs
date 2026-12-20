@@ -50,35 +50,37 @@ impl HeapObjectHeader {
     }
 }
 
-// HeapObjectHeader contains meta data per object and is prepended to each
-// object.
-//
-// +-----------------+------+------------------------------------------+
-// | name            | bits |                                          |
-// +-----------------+------+------------------------------------------+
-// | padding         |   32 | Only present on 64-bit platform.         |
-// +-----------------+------+------------------------------------------+
-// | GCInfoIndex     |   14 |                                          |
-// | unused          |    1 |                                          |
-// | in construction |    1 | In construction encoded as |false|.      |
-// +-----------------+------+------------------------------------------+
-// | size            |   15 | 17 bits because allocations are aligned. |
-// | mark bit        |    1 |                                          |
-// +-----------------+------+------------------------------------------+
-//
-// Notes:
-// - See |GCInfoTable| for constraints on GCInfoIndex.
-// - |size| for regular objects is encoded with 15 bits but can actually
-//   represent sizes up to |kBlinkPageSize| (2^17) because allocations are
-//   always 4 byte aligned (see kAllocationGranularity) on 32bit. 64bit uses
-//   8 byte aligned allocations which leaves 1 bit unused.
-// - |size| for large objects is encoded as 0. The size of a large object is
-//   stored in |LargeObjectPage::PayloadSize()|.
-// - |mark bit| and |in construction| bits are located in separate 16-bit halves
-//    to allow potentially accessing them non-atomically.
+/// HeapObjectHeader contains meta data per object and is prepended to each
+/// object.
+///
+/// +-----------------+------+------------------------------------------+
+/// | name            | bits |                                          |
+/// +-----------------+------+------------------------------------------+
+/// | padding         |   32 | Only present on 64-bit platform.         |
+/// +-----------------+------+------------------------------------------+
+/// | GCInfoIndex     |   14 |                                          |
+/// | unused          |    1 |                                          |
+/// | in construction |    1 | In construction encoded as |false|.      |
+/// +-----------------+------+------------------------------------------+
+/// | size            |   15 | 17 bits because allocations are aligned. |
+/// | mark bit        |    1 |                                          |
+/// +-----------------+------+------------------------------------------+
+///
+/// Notes:
+/// - See |GCInfoTable| for constraints on GCInfoIndex.
+/// - |size| for regular objects is encoded with 15 bits but can actually
+///   represent sizes up to |kBlinkPageSize| (2^17) because allocations are
+///   always 4 byte aligned (see kAllocationGranularity) on 32bit. 64bit uses
+///   8 byte aligned allocations which leaves 1 bit unused.
+/// - |size| for large objects is encoded as 0. The size of a large object is
+///   stored in |LargeObjectPage::PayloadSize()|.
+/// - |mark bit| and |in construction| bits are located in separate 16-bit halves
+///    to allow potentially accessing them non-atomically.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectHeader {
+    // If cage is enabled, to save on space required by sweeper metadata, we store
+    // the list of to-be-finalized objects inlined in HeapObjectHeader.
     pub next_unfinalized_: u32,
     pub encoded_high_: u16,
     pub encoded_low_: u16,
@@ -107,13 +109,11 @@ impl HeapObjectHeader {
         BitField_usize_1_15_u16::base_encode_usize_114db(size / kAllocationGranularity)
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_FromObject_void_ptr_e86a1(object: *mut rt::c_void) -> *mut Self {
         (object as *mut u8).offset((size_of::<Self>() as isize).wrapping_neg()) as *mut Self
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_FromObject_void_ptr_b0838(object: *const rt::c_void) -> *const Self {
         (object as *const u8).offset((size_of::<Self>() as isize).wrapping_neg()) as *const Self
@@ -127,6 +127,7 @@ impl HeapObjectHeader {
         atomic_ref::<usize>::new_usize_ref(this as *mut usize).base.store_usize(header_word, memory_order_relaxed);
     }
 
+    /// The object starts directly after the HeapObjectHeader.
     #[inline]
     pub unsafe fn ObjectStart(this: *const Self) -> *mut u8 { (this as *mut u8).add(size_of::<Self>()) }
 
@@ -174,11 +175,13 @@ impl HeapObjectHeader {
 
     #[inline]
     pub unsafe fn ObjectSize_1(this: *const Self) -> usize {
+        // The following DCHECK also fails for large objects.
         Self::AllocatedSize_1(this).wrapping_sub(size_of::<Self>())
     }
 
     #[inline]
     pub unsafe fn ObjectSize_0(this: *const Self) -> usize {
+        // The following DCHECK also fails for large objects.
         Self::AllocatedSize_0(this).wrapping_sub(size_of::<Self>())
     }
 
@@ -201,6 +204,8 @@ impl HeapObjectHeader {
         let encoded = Self::internal_LoadEncoded_const_365_6af37::<1>(this);
         !BitField_bool_15_1_u16::base_decode_u16_f6653::<{ BitField_bool_15_1_u16::base_kMask_783fb }>(encoded)
     }
+
+    // Use MarkObjectAsFullyConstructed() to mark an object as being constructed.
 
     pub unsafe fn IsMarked_1(this: *const Self) -> bool {
         let encoded = Self::internal_LoadEncoded_const_365_3e925::<0, 0>(this);
@@ -277,20 +282,20 @@ impl HeapObjectHeader {
     }
 
     #[inline]
-    pub unsafe fn internal_LoadEncoded_const_365_3e925<const part: u8, const memory_order: u32>(
+    pub unsafe fn internal_LoadEncoded_const_365_3e925<const PART: u8, const MEMORY_ORDER: u32>(
         this: *const Self,
     ) -> u16 {
-        let half: *const u16 = if part == heap_object_header_encoded_half::kLow {
+        let half: *const u16 = if PART == heap_object_header_encoded_half::kLow {
             &raw const (*this).encoded_low_
         } else {
             &raw const (*this).encoded_high_
         };
-        atomic_ref::<u16>::new_u16_ref(half as *mut u16).base.__Cr_load_memory_order_const_f28b1(memory_order)
+        atomic_ref::<u16>::new_u16_ref(half as *mut u16).base.__Cr_load_memory_order_const_f28b1(MEMORY_ORDER)
     }
 
     #[inline]
-    pub unsafe fn internal_LoadEncoded_const_365_6af37<const part: u8>(this: *const Self) -> u16 {
-        let half: *const u16 = if part == heap_object_header_encoded_half::kLow {
+    pub unsafe fn internal_LoadEncoded_const_365_6af37<const PART: u8>(this: *const Self) -> u16 {
+        let half: *const u16 = if PART == heap_object_header_encoded_half::kLow {
             &raw const (*this).encoded_low_
         } else {
             &raw const (*this).encoded_high_
@@ -300,6 +305,11 @@ impl HeapObjectHeader {
 
     #[inline]
     pub unsafe fn StoreEncoded_1_0_0(this: *mut Self, bits: u16, mask: u16) {
+        // Caveat: Not all changes to HeapObjectHeader's bitfields go through
+        // StoreEncoded. The following have their own implementations and need to be
+        // kept in sync:
+        // - HeapObjectHeader::TryMarkAtomic
+        // - MarkObjectAsFullyConstructed (API)
         let half: *mut u16 = if 0 == heap_object_header_encoded_half::kLow {
             &raw mut (*this).encoded_low_
         } else {
@@ -315,6 +325,11 @@ impl HeapObjectHeader {
 
     #[inline]
     pub unsafe fn StoreEncoded_0_0_0(this: *mut Self, bits: u16, mask: u16) {
+        // Caveat: Not all changes to HeapObjectHeader's bitfields go through
+        // StoreEncoded. The following have their own implementations and need to be
+        // kept in sync:
+        // - HeapObjectHeader::TryMarkAtomic
+        // - MarkObjectAsFullyConstructed (API)
         let half: *mut u16 = if 0 == heap_object_header_encoded_half::kLow {
             &raw mut (*this).encoded_low_
         } else {

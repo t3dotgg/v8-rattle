@@ -144,9 +144,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraversalState {
-    // The maximum node depth during domain initialization and mutation.
+    /// The maximum node depth during domain initialization and mutation.
     pub depth_budget: i32,
-    // The maximum number of added nodes during domain initialization.
+    /// The maximum number of added nodes during domain initialization.
     pub init_budget: i32,
     pub status: Status,
     pub error_trace: vector_string,

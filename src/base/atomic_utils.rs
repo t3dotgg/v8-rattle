@@ -15,8 +15,8 @@ use crate::src::base::atomicops::{
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::heap::slot_set::{SlotSet, TypedSlots_Chunk};
 
-// Deprecated. Use std::atomic<T> for new code.
-// Flag using T atomically. Also accepts void* as T.
+/// Deprecated. Use std::atomic<T> for new code.
+/// Flag using T atomically. Also accepts void* as T.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicValue<T> {
@@ -102,7 +102,7 @@ impl<T: Copy> base_AtomicValue_cast_helper_a2765<*mut T> {
     pub unsafe fn to_return_type(value: isize) -> *mut T { value as usize as *mut T }
 }
 
-// Provides atomic operations for a values stored at some address.
+/// Provides atomic operations for a values stored at some address.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsAtomicImpl<TAtomicStorageType> {
@@ -200,8 +200,8 @@ impl AsAtomicImpl<i32> {
         ))
     }
 
-    // Atomically sets bits selected by the mask to the given value.
-    // Returns false if the bits are already set as needed.
+    /// Atomically sets bits selected by the mask to the given value.
+    /// Returns false if the bits are already set as needed.
     #[inline]
     pub unsafe fn Release_SetBits_u32(addr: *mut u32, bits: u32, mask: u32) -> bool {
         let mut old_value = Self::Relaxed_Load_u32(addr);
@@ -314,8 +314,8 @@ impl AsAtomicImpl<isize> {
         ))
     }
 
-    // Atomically sets bits selected by the mask to the given value.
-    // Returns false if the bits are already set as needed.
+    /// Atomically sets bits selected by the mask to the given value.
+    /// Returns false if the bits are already set as needed.
     #[inline]
     pub unsafe fn Relaxed_SetBits_usize_usize(addr: *mut usize, bits: usize, mask: usize) -> bool {
         let mut old_value = Self::Relaxed_Load_usize(addr);
@@ -335,8 +335,8 @@ impl AsAtomicImpl<isize> {
         true
     }
 
-    // Atomically sets bits selected by the mask to 1. Returns false if the bits
-    // are already set as needed.
+    /// Atomically sets bits selected by the mask to 1. Returns false if the bits
+    /// are already set as needed.
     #[inline]
     pub unsafe fn Relaxed_SetBits_usize(addr: *mut usize, mask: usize) -> bool {
         let old_value = Self::Relaxed_Load_usize(addr);
@@ -444,6 +444,6 @@ impl<TAtomicStorageType: Copy> AsAtomicImpl<TAtomicStorageType> {
     }
 }
 
-// Prefer using `std::atomic_ref<T>`.
+/// Prefer using `std::atomic_ref<T>`.
 #[inline(always)]
 pub unsafe fn AsAtomicPtr_i32(t: *mut i32) -> *mut atomic_i32 { t as *mut atomic_i32 }

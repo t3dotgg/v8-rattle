@@ -135,8 +135,8 @@ impl RememberedSetOperations {
 }
 
 impl RememberedSet<3> {
-    // Given a page and a slot in that page, this function returns true if
-    // the remembered set contains the slot.
+    /// Given a page and a slot in that page, this function returns true if
+    /// the remembered set contains the slot.
     #[inline]
     pub unsafe fn Contains(chunk: *mut MutablePage, slot_addr: usize) -> bool {
         let slot_set = MutablePage::internal_slot_set_127_3b083::<3>(chunk);
@@ -149,12 +149,12 @@ impl RememberedSet<3> {
 }
 
 impl RememberedSet<0> {
-    // Iterates and filters the remembered set in the given memory chunk with
-    // the given callback. The callback should take (Address slot) and return
-    // SlotCallbackResult.
-    //
-    // Notice that |mode| can only be of FREE* or PREFREE* if there are no other
-    // threads concurrently inserting slots.
+    /// Iterates and filters the remembered set in the given memory chunk with
+    /// the given callback. The callback should take (Address slot) and return
+    /// SlotCallbackResult.
+    ///
+    /// Notice that |mode| can only be of FREE* or PREFREE* if there are no other
+    /// threads concurrently inserting slots.
     #[inline]
     pub unsafe fn internal_Iterate_0_Lambda_MutablePage_ptr_Lambda_EmptyBucketMode_194_8a289(
         chunk: *mut MutablePage,

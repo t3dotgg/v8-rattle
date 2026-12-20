@@ -14,9 +14,9 @@ use crate::src::codegen::x64::register_x64::{
     Register, XMMRegister, r9, rax, rbx, rcx, rdx, rsi, xmm1, xmm2, xmm3, xmm4, xmm5, xmm6,
 };
 
-// ===========================================================================
-// == x64 ====================================================================
-// ===========================================================================
+/// ===========================================================================
+/// == x64 ====================================================================
+/// ===========================================================================
 pub static kGpParamRegisters: rt::Const<[Register; 6]> = rt::Const::new([rsi, rax, rdx, rcx, rbx, r9]);
 
 pub static kGpReturnRegisters: rt::Const<[Register; 2]> = rt::Const::new([rax, rdx]);
@@ -37,8 +37,8 @@ pub const kIsBigEndianOnSim: bool = false;
 
 pub const kFP32NeedNanBox: bool = false;
 
-// The parameter index where the trusted instance data should be placed in wasm
-// call descriptors. This is used by the Int64Lowering::LowerNode method.
+/// The parameter index where the trusted instance data should be placed in wasm
+/// call descriptors. This is used by the Int64Lowering::LowerNode method.
 pub const kWasmInstanceDataParameterIndex: i32 = 0;
 
 #[repr(C)]
@@ -129,9 +129,9 @@ impl LinkageAllocator {
         .code() as i32
     }
 
-    // Stackslots are counted upwards starting from 0 (or the offset set by
-    // {SetStackOffset}. If {type} needs more than one stack slot, the lowest
-    // used stack slot is returned.
+    /// Stackslots are counted upwards starting from 0 (or the offset set by
+    /// {SetStackOffset}. If {type} needs more than one stack slot, the lowest
+    /// used stack slot is returned.
     #[inline]
     pub unsafe fn NextStackSlot(this: *mut Self, type_: MachineRepresentation) -> i32 {
         let num_slots = AlignedSlotAllocator::NumSlotsForWidth(ElementSizeInBytes(type_));
@@ -148,14 +148,14 @@ impl LinkageAllocator {
     }
 }
 
-// Helper for allocating either a GP, FP or Simd128 reg, or the next stack slot.
+/// Helper for allocating either a GP, FP or Simd128 reg, or the next stack slot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinkageLocationAllocator {
     pub allocator_: LinkageAllocator,
-    // Since params and returns are in different stack frames, we must allocate
-    // them separately. Parameter slots don't need an offset, but return slots
-    // must be offset to just before the param slots, using this |slot_offset_|.
+    /// Since params and returns are in different stack frames, we must allocate
+    /// them separately. Parameter slots don't need an offset, but return slots
+    /// must be offset to just before the param slots, using this |slot_offset_|.
     pub slot_offset_: i32,
 }
 

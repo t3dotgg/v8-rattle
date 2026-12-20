@@ -110,24 +110,38 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 };
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
-// What a piece of code needs from its surroundings to stay syntactically
-// valid when moved elsewhere.
+// --- subtree analysis
+// ------------------------------------------------------------
+
+/// What a piece of code needs from its surroundings to stay syntactically
+/// valid when moved elsewhere.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Requirements {
+    /// `return` outside a nested function
     pub needs_function: bool,
+    /// `await` / for-await outside a nested fn
     pub needs_async: bool,
+    /// `yield`
     pub needs_generator: bool,
+    /// unlabeled `break` outside own loop/switch
     pub needs_break: bool,
+    /// unlabeled `continue` outside own loop
     pub needs_continue: bool,
+    /// `with`, `delete x`, legacy octal
     pub needs_sloppy: bool,
+    /// `arguments` outside own non-arrow fn
     pub needs_arguments: bool,
+    /// `super` outside own method
     pub needs_super: bool,
+    /// `new.target` outside own function
     pub needs_new_target: bool,
+    /// labeled jump to a label not inside
     pub has_external_label: bool,
+    /// top-level let/const/class
     pub has_lexical_declaration: bool,
-    // Labels declared by the node itself (outside nested functions): the
-    // destination must not already be inside a label of the same name.
+    /// Labels declared by the node itself (outside nested functions): the
+    /// destination must not already be inside a label of the same name.
     pub declared_labels: vector_string_view,
 }
 
@@ -642,7 +656,7 @@ pub unsafe fn Compatible(req: *const Requirements, ctx: *const Builder_Context) 
     true
 }
 
-// Visits two subtrees of identical shape in parallel.
+/// Visits two subtrees of identical shape in parallel.
 pub unsafe fn ParallelWalk<F: Copy>(a: *mut Node, b: *mut Node, f: *mut SpliceMutator_Splice_Lambda_2237) {
     if a.is_null() || b.is_null() {
         return;
@@ -712,9 +726,9 @@ pub unsafe fn IsDirective(s: *const Statement) -> bool {
     !e.is_null() && (*e).is_directive
 }
 
-// True if `root` mentions a private name (`o.#p`, `#p in o`) without being
-// the class that declares it: moved anywhere else, such code is an early
-// error ("Private field must be declared in an enclosing class").
+/// True if `root` mentions a private name (`o.#p`, `#p in o`) without being
+/// the class that declares it: moved anywhere else, such code is an early
+/// error ("Private field must be declared in an enclosing class").
 pub unsafe fn UsesPrivateNameOfEnclosingClass(root: *mut Node) -> bool {
     if Node::IsClass(root) {
         return false;
@@ -737,6 +751,7 @@ impl UsesPrivateNameOfEnclosingClass_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, n: *mut Node) -> bool {
         if *(*this).found || Node::IsClass(n) {
+            // a nested class declares its own names
             return false;
         }
         if (*n).Is::<{ PrivateIdentifier::kKind }>() {
@@ -746,7 +761,7 @@ impl UsesPrivateNameOfEnclosingClass_Lambda {
     }
 }
 
-// True if `root` contains a reference to one of `bindings`.
+/// True if `root` contains a reference to one of `bindings`.
 pub unsafe fn Uses(b: *mut Builder, root: *mut Node, bindings: *const vector_Binding_ptr) -> bool {
     if vector_Binding_ptr::empty(bindings) {
         return false;
@@ -789,7 +804,7 @@ impl Uses_Lambda {
     }
 }
 
-// Builds a generation context at a statement slot.
+/// Builds a generation context at a statement slot.
 pub unsafe fn ContextForSlot(
     ret: *mut GenContext,
     b: *mut Builder,
@@ -812,7 +827,7 @@ pub unsafe fn ContextForSlot(
     core::mem::forget(_gen);
 }
 
-// Builds a generation context at an arbitrary node.
+/// Builds a generation context at an arbitrary node.
 pub unsafe fn ContextForNode(ret: *mut GenContext, b: *mut Builder, node: *mut Node, ctx: *mut MutationContext) {
     GenContext::ctor_Builder_ref(ret, b, (*ctx).generators, (*ctx).env);
     let _gen = rt::guard(ret);
@@ -870,6 +885,9 @@ pub unsafe fn Describe(ret: *mut string, node: *mut Node) {
     }
     core::mem::forget(_s);
 }
+
+// --- Operation mutator
+// --------------------------------------------------------------
 
 pub static kOperationEmptyStringCandidateChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -1004,8 +1022,8 @@ pub unsafe fn start_kOperationCharEditChance() {
     Tunable::ctor(kOperationCharEditChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"mutators.Operation.char_edit_chance".as_ptr(), __size_: 35, _of: std::marker::PhantomData }, 0.4, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a string literal gets a one-character edit (add, remove or replace) rather than a new value".as_ptr(), __size_: 108, _of: std::marker::PhantomData });
 }
 
-// The regular expression flags that do not change the syntax of the
-// pattern. The `u` and `v` flags do, so the mutator never toggles them.
+/// The regular expression flags that do not change the syntax of the
+/// pattern. The `u` and `v` flags do, so the mutator never toggles them.
 pub static kSyntaxNeutralRegExpFlags: rt::Const<basic_string_view<i8, char_traits_i8>> =
     rt::Const::new(basic_string_view::<i8, char_traits_i8> {
         __data_: c"dgimsy".as_ptr(),
@@ -1013,7 +1031,7 @@ pub static kSyntaxNeutralRegExpFlags: rt::Const<basic_string_view<i8, char_trait
         _of: std::marker::PhantomData,
     });
 
-// A printable ASCII character for a one-character string edit.
+/// A printable ASCII character for a one-character string edit.
 pub unsafe fn RandomStringChar(r: *mut Random) -> i8 { *(*RandomStringChar_kChars.p()).op_index(Random::Index(r, 48)) }
 
 pub static RandomStringChar_kChars: rt::Const<basic_string_view<i8, char_traits_i8>> =
@@ -1023,7 +1041,7 @@ pub static RandomStringChar_kChars: rt::Const<basic_string_view<i8, char_traits_
         _of: std::marker::PhantomData,
     });
 
-// True if `pos` is not inside a multi-byte WTF-8 sequence of `s`.
+/// True if `pos` is not inside a multi-byte WTF-8 sequence of `s`.
 pub unsafe fn IsCharBoundary(s: *const string, pos: usize) -> bool {
     pos >= string::__Cr_size_const_a6eef(s) || (*string::__Cr_op_index_usize_const_95e27(s, pos) as u8 & 0xC0) != 0x80
 }
@@ -1065,7 +1083,7 @@ impl OperationMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // Fuzzilli: OperationMutator, weight 1, up to 7 simultaneous.
+    /// Fuzzilli: OperationMutator, weight 1, up to 7 simultaneous.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -1254,6 +1272,7 @@ impl OperationMutator {
                     && (*Node::Cast::<BinaryExpression>(parent)).op == binary_op::kExp
                     && (*Node::Cast::<BinaryExpression>(parent)).left as *mut Node == node
                 {
+                    // `-x ** 2`
                     return false;
                 }
                 {
@@ -1363,7 +1382,7 @@ impl OperationMutator {
                     5 => Random::Range(r, 0, Tunable::AsInt(kOperationRandomNumberMax.p()) as isize) as f64,
                     6 => old / 2.0,
                     _ => (Random::Next(r) >> 32) as f64,
-                };
+                }; // Assigned on every path of the switch below.
                 if v == old {
                     return false;
                 }
@@ -1432,6 +1451,7 @@ impl OperationMutator {
                     } else if pos >= string::__Cr_size_const_a6eef(old)
                         || *string::__Cr_op_index_usize_7901d(old, pos) as u8 >= 0x80
                     {
+                        // Only ASCII characters are removed or replaced.
                         return false;
                     } else if action == 1 {
                         string::erase_usize(v, pos, 1);
@@ -1707,6 +1727,9 @@ impl OperationMutator {
     }
 }
 
+// --- Input mutator
+// -------------------------------------------------------------------
+
 pub static kInputSkipUndefinedChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kInputSkipUndefinedChance() {
@@ -1798,9 +1821,9 @@ pub unsafe fn start_kInputSubtypeChance() {
     Tunable::ctor(kInputSubtypeChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"mutators.Input.subtype_chance".as_ptr(), __size_: 29, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a visible variable of an object subtype (an array, a map, a function and others) is an acceptable replacement for an object".as_ptr(), __size_: 140, _of: std::marker::PhantomData });
 }
 
-// Types whose values are objects with a more specific behavior. A variable
-// of such a type can replace a plain object. Fuzzilli's InputMutator
-// (aware) uses subtypes the same way.
+/// Types whose values are objects with a more specific behavior. A variable
+/// of such a type can replace a plain object. Fuzzilli's InputMutator
+/// (aware) uses subtypes the same way.
 pub unsafe fn IsObjectSubtype(type_: JsType) -> bool {
     match type_ {
         js_type::kArray
@@ -1873,7 +1896,7 @@ impl InputMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // Fuzzilli: InputMutator (loose 2 + aware 1), up to 7 simultaneous.
+    /// Fuzzilli: InputMutator (loose 2 + aware 1), up to 7 simultaneous.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -2085,6 +2108,9 @@ impl InputMutator_Mutate_Lambda {
     }
 }
 
+// --- Remove mutator
+// -----------------------------------------------------------------
+
 pub static kRemoveElementChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kRemoveElementChance() {
@@ -2164,8 +2190,8 @@ impl RemoveMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // No Fuzzilli counterpart: weight 0 by default (enable with
-    // --mutator-weights).
+    /// No Fuzzilli counterpart: weight 0 by default (enable with
+    /// --mutator-weights).
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -2228,7 +2254,7 @@ impl RemoveMutator {
                             );
                             t_2.live()
                         },
-                        false,
+                        /* block_scoped_only= */ false,
                     );
                     !vector_Binding_ptr::empty(t_1.live())
                 } {
@@ -2398,6 +2424,9 @@ impl RemoveMutator_RemoveElement_Lambda {
     }
 }
 
+// --- Insert (code generation) mutator
+// --------------------------------------------------
+
 pub static kInsertSlotAttempts: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kInsertSlotAttempts() {
@@ -2492,11 +2521,11 @@ impl InsertMutator {
         Mutator::dtor(this as *mut Mutator);
     }
 
-    // Inserts between min_count and min_count + extra_count generator outputs
-    // (geometrically distributed) at a random slot, or at the top of the
-    // program with `at_top` (the "fresh values" prefix every mutation chain
-    // starts with, after Fuzzilli's buildPrefix()). `max_simultaneous` slots
-    // may be filled per application (Fuzzilli's CodeGenMutator: 3).
+    /// Inserts between min_count and min_count + extra_count generator outputs
+    /// (geometrically distributed) at a random slot, or at the top of the
+    /// program with `at_top` (the "fresh values" prefix every mutation chain
+    /// starts with, after Fuzzilli's buildPrefix()). `max_simultaneous` slots
+    /// may be filled per application (Fuzzilli's CodeGenMutator: 3).
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -2525,8 +2554,8 @@ impl InsertMutator {
         (*this).cannot_throw_ = cannot_throw;
     }
 
-    // How many generator outputs one application inserts: min_count plus a
-    // geometrically distributed 0..extra_count.
+    /// How many generator outputs one application inserts: min_count plus a
+    /// geometrically distributed 0..extra_count.
     #[inline]
     pub unsafe fn SetInsertCounts(this: *mut Self, min_count: i32, extra_count: i32) -> bool {
         (*this).min_count_ = min_count;
@@ -2649,7 +2678,7 @@ impl InsertMutator {
         true
     }
 
-    // Inserts the output of one member generator at `slot`.
+    /// Inserts the output of one member generator at `slot`.
     #[inline]
     pub unsafe fn InsertMembers(
         this: *mut Self,
@@ -2704,8 +2733,8 @@ impl InsertMutator {
         true
     }
 
-    // Asks the generator strategy for one generator that is applicable here
-    // and, if this mutator has a generator list, on that list.
+    /// Asks the generator strategy for one generator that is applicable here
+    /// and, if this mutator has a generator list, on that list.
     #[inline]
     pub unsafe fn PickGenerator(this: *mut Self, gen_: *const GenContext) -> *mut Generator {
         let set = (*gen_).generators;
@@ -2759,6 +2788,9 @@ impl InsertMutator_PickGenerator_Lambda {
         Generator::Applicable(g, (*this).gen_)
     }
 }
+
+// --- Expression mutator
+// -------------------------------------------------------------
 
 pub static kExpressionMaxAttempts: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -3063,8 +3095,8 @@ impl ExpressionMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // Closest Fuzzilli counterpart: PropertyAccessorMutator (weight 1, shared
-    // with Call), up to 3 simultaneous.
+    /// Closest Fuzzilli counterpart: PropertyAccessorMutator (weight 1, shared
+    /// with Call), up to 3 simultaneous.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -3158,6 +3190,7 @@ impl ExpressionMutator {
                     }
                     _ => {
                         if (*e).base.Is::<{ SpreadElement::kKind }>() {
+                            // `...x + 1` is not an expression
                             break 'next;
                         }
                         replacement = Self::Wrap(this, &raw mut cg, e, gen_, exp_left);
@@ -3187,8 +3220,8 @@ impl ExpressionMutator {
         false
     }
 
-    // Wraps `e` in a new expression that uses it. `e` is detached from its
-    // parent by the caller's Replace; it may be reused inside the wrapper.
+    /// Wraps `e` in a new expression that uses it. `e` is detached from its
+    /// parent by the caller's Replace; it may be reused inside the wrapper.
     #[inline]
     pub unsafe fn Wrap(
         this: *mut Self,
@@ -4148,6 +4181,9 @@ impl ExpressionMutator {
     }
 }
 
+// --- Wrap mutator
+// ---------------------------------------------------------------------
+
 pub static kWrapMaxAttempts: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kWrapMaxAttempts() {
@@ -4248,7 +4284,7 @@ impl WrapMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // No Fuzzilli counterpart: weight 0 by default.
+    /// No Fuzzilli counterpart: weight 0 by default.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -4330,14 +4366,14 @@ impl WrapMutator {
                 let _run_nodes = rt::guard(run_nodes);
                 if {
                     rt::temp!(t_1, vector_Binding_ptr);
-                    Builder::EscapingBindings(t_1.p(), b, run_nodes, true);
+                    Builder::EscapingBindings(t_1.p(), b, run_nodes, /* block_scoped_only= */ true);
                     !vector_Binding_ptr::empty(t_1.live())
                 } {
                     break 'next;
                 }
                 let vars_escape: bool = {
                     rt::temp!(t_2, vector_Binding_ptr);
-                    Builder::EscapingBindings(t_2.p(), b, run_nodes, false);
+                    Builder::EscapingBindings(t_2.p(), b, run_nodes, /* block_scoped_only= */ false);
                     !vector_Binding_ptr::empty(t_2.live())
                 };
                 let t = Builder::tree(b);
@@ -4558,6 +4594,9 @@ impl WrapMutator {
 
 pub static WrapMutator_Mutate_kCounts: rt::Const<[f64; 7]> = rt::Const::new([2.0, 3.0, 5.0, 1e01, 1e02, 1e03, 1e04]);
 
+// --- Duplicate / Reorder
+// ------------------------------------------------------------------
+
 pub static kDuplicateMaxAttempts: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kDuplicateMaxAttempts() {
@@ -4616,7 +4655,7 @@ impl DuplicateMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // No Fuzzilli counterpart: weight 0 by default.
+    /// No Fuzzilli counterpart: weight 0 by default.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -4789,7 +4828,7 @@ impl ReorderMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // No Fuzzilli counterpart: weight 0 by default.
+    /// No Fuzzilli counterpart: weight 0 by default.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -4923,6 +4962,9 @@ impl ReorderMutator {
     }
 }
 
+// --- Call mutator
+// ------------------------------------------------------------------------
+
 pub static kCallMaxAttempts: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kCallMaxAttempts() {
@@ -4981,8 +5023,8 @@ impl CallMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // Closest Fuzzilli counterpart: PropertyAccessorMutator (weight 1, shared
-    // with Expression), up to 3 simultaneous.
+    /// Closest Fuzzilli counterpart: PropertyAccessorMutator (weight 1, shared
+    /// with Expression), up to 3 simultaneous.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -5170,7 +5212,7 @@ impl CallMutator {
                             },
                         );
                         let _new_args = rt::guard(new_args);
-                        __Cr_vector_Expression_ptr_1a37f::__Cr_insert_T_T_T_539_c4e87(
+                        __Cr_vector_Expression_ptr_1a37f::__Cr_insert_T_T_T_542_c4e87(
                             new_args,
                             __wrap_iter::<*const *mut Expression>::new_T_56(__Cr_vector_Expression_ptr_1a37f::end(
                                 new_args,
@@ -5228,6 +5270,9 @@ impl CallMutator_Mutate_Lambda {
         (*n).Is::<{ NewExpression::kKind }>()
     }
 }
+
+// --- Splice mutator
+// ---------------------------------------------------------------------
 
 pub static kSpliceMinDonorNodes: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -5400,10 +5445,10 @@ pub unsafe fn start_kSpliceMutatingStatementChance() {
     );
 }
 
-// Clones a statement from a donor tree into the destination, renaming the
-// donor's own bindings to avoid clashes and rewiring references to
-// variables declared outside the donor statement to variables visible at
-// the destination (or fresh declarations).
+/// Clones a statement from a donor tree into the destination, renaming the
+/// donor's own bindings to avoid clashes and rewiring references to
+/// variables declared outside the donor statement to variables visible at
+/// the destination (or fresh declarations).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpliceMutator {
@@ -5441,7 +5486,7 @@ impl SpliceMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // Fuzzilli: SpliceMutator, weight 2, up to 7 simultaneous.
+    /// Fuzzilli: SpliceMutator, weight 2, up to 7 simultaneous.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -6164,6 +6209,9 @@ impl SpliceMutator_Splice_Lambda_2271 {
     }
 }
 
+// --- Combine mutator
+// -----------------------------------------------------------------------
+
 pub static kCombineIifeChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kCombineIifeChance() {
@@ -6287,7 +6335,7 @@ impl CombineMutator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutator::dtor(this as *mut Mutator); }
 
-    // Fuzzilli: CombineMutator, weight 1, one program per application.
+    /// Fuzzilli: CombineMutator, weight 1, one program per application.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
@@ -6480,7 +6528,9 @@ impl CombineMutator {
 }
 
 impl MutatorSet {
-    // static
+    // --- MutatorSet
+    // ------------------------------------------------------------------------------
+
     pub unsafe fn CreateDefault() -> unique_ptr_MutatorSet {
         let mut set = make_unique_T_712::<Self>(Self::new());
         let _set = rt::guard(&raw mut set);
@@ -6497,10 +6547,10 @@ impl MutatorSet {
                     &mut 2,
                     &mut rt::scoped(vector_string::new()).0,
                     &mut false,
-                    &mut 1,
-                    &mut 2,
-                    &mut false,
-                    &mut 3,
+                    /* min_count= */ &mut 1,
+                    /* extra_count= */ &mut 2,
+                    /* at_top= */ &mut false,
+                    /* max_simultaneous= */ &mut 3,
                 ))
                 .0,
             ),
@@ -6557,11 +6607,11 @@ impl MutatorSet {
                     &mut 0,
                     prefix_generators,
                     &mut false,
-                    &mut 10,
-                    &mut 5,
-                    &mut true,
-                    &mut 1,
-                    &mut true,
+                    /* min_count= */ &mut 10,
+                    /* extra_count= */ &mut 5,
+                    /* at_top= */ &mut true,
+                    /* max_simultaneous= */ &mut 1,
+                    /* cannot_throw= */ &mut true,
                 ))
                 .0,
             ),
@@ -6696,6 +6746,8 @@ impl MutatorSet_CreateDefault_Lambda {
 }
 
 impl MutatorSet {
+    /// Number of fresh values the Prefix mutator declares: min_values plus
+    /// 0..extra_values (FuzzConfig::prefix_min_values/prefix_extra_values).
     pub unsafe fn ConfigurePrefix(this: *mut Self, min_values: i32, extra_values: i32) -> bool {
         let prefix = Self::Find(
             this,
@@ -6709,6 +6761,8 @@ impl MutatorSet {
             && ((**(prefix as *const *const Mutator_vtable)).SetInsertCounts)(prefix, min_values, extra_values)
     }
 
+    /// Installs a selection strategy and initializes it with the mutators
+    /// (weight names are validated here). Returns false with *error set.
     pub unsafe fn SetSelector(this: *mut Self, mut selector: unique_ptr_Selector_Mutator, error: *mut string) -> bool {
         let _selector = rt::guard(&raw mut selector);
         let this_1 = selector.op_arrow();
@@ -6754,6 +6808,8 @@ impl MutatorSet {
         core::mem::forget(_names);
     }
 
+    /// Picks a mutator with the strategy. Mutators needing a partner are only
+    /// eligible when `has_partner`.
     pub unsafe fn Pick(this: *const Self, rng: *mut Random, has_partner: bool) -> *mut Mutator {
         let index: usize = {
             rt::temp!(t_2, __Cr_function_8eaa9<*const Mutator, bool>);
@@ -6791,6 +6847,12 @@ impl MutatorSet_Pick_Lambda {
         (*this).has_partner || !Mutator::needs_partner(m)
     }
 }
+
+// --- selection strategies for mutators -------------------------------------
+//
+// To add one: derive from Selector<Mutator>, then add a Register() line
+// below. Parameters are declared in the Entry so that the configuration is
+// validated before the fuzzer starts.
 
 pub unsafe fn RegisterBuiltinSelectors_Mutator(registry: *mut SelectorRegistry<Mutator>) {
     {
@@ -6943,6 +7005,12 @@ impl MutationContext {
     }
 }
 
+/// Applies `mutator` to a copy of `parent`'s tree. On success returns the
+/// mutated tree; on failure returns nullptr. `rounds` sub-mutations are
+/// attempted (at least one must succeed).
+/// Applies `mutator` `rounds` times to a copy of `parent`'s tree. Returns the
+/// mutated tree, or nullptr if no round changed anything. For runtime-assisted
+/// mutators `probes` (if given) receives the inserted probes.
 pub unsafe fn ApplyMutation(
     mutator: *mut Mutator,
     parent: *const crate::experimental::redline::core_::program::Program,

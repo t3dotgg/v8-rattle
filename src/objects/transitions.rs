@@ -64,7 +64,10 @@ use crate::src::objects::union::{Union_Smi_Map_Weak_Map_07c1, Union_TransitionAr
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 
 impl TransitionsAccessor {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn GetTransitionArray_Tagged_MaybeObject(
         isolate: *mut Isolate,
@@ -76,7 +79,6 @@ impl TransitionsAccessor {
         )
     }
 
-    // static
     #[inline]
     pub unsafe fn GetTransitionArray(
         isolate: *mut Isolate,
@@ -127,6 +129,7 @@ impl TransitionArray {
         )
     }
 
+    /// Accessors for side-step transitions.
     #[inline]
     pub unsafe fn HasSideStepTransitions(this: *mut Self) -> bool {
         TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
@@ -276,7 +279,10 @@ impl TransitionsAccessor {
             }
             Self::kWeakRef => {
                 let map = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeWeak(),
+                    (*this)
+                        .raw_transitions_
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 return Self::GetSimpleTransitionKey(map);
@@ -291,6 +297,7 @@ impl TransitionsAccessor {
 }
 
 impl TransitionArray {
+    /// Accessors for fetching instance transition at transition number.
     #[inline]
     pub unsafe fn SetKey(this: *mut Self, transition_number: i32, key: internal_Tagged_c3d49<Name, Tagged_HeapObject>) {
         TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
@@ -314,7 +321,6 @@ impl TransitionArray {
 }
 
 impl TransitionsAccessor {
-    // static
     #[inline]
     pub unsafe fn GetTargetDetails(
         name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
@@ -322,6 +328,7 @@ impl TransitionsAccessor {
     ) -> PropertyDetails {
         let descriptor = Map::LastAdded(target.op_arrow());
         let descriptors = Map::instance_descriptors_AcquireLoadTag(target.op_arrow(), kAcquireLoad);
+        // Transitions are allowed only for the last added property.
         DescriptorArray::GetDetails(descriptors.op_arrow(), descriptor)
     }
 
@@ -333,7 +340,6 @@ impl TransitionsAccessor {
         Map::GetLastDescriptorDetails(transition.op_arrow())
     }
 
-    // static
     #[inline]
     pub unsafe fn GetSimpleTransitionKey(
         transition: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -342,11 +348,10 @@ impl TransitionsAccessor {
         DescriptorArray::GetKey(Map::instance_descriptors(transition.op_arrow()).op_arrow(), descriptor)
     }
 
-    // static
     #[inline]
     pub unsafe fn GetTargetFromRaw(raw: Tagged_MaybeObject) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-            raw.base.GetHeapObjectAssumeWeak(),
+            raw.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -380,7 +385,10 @@ impl TransitionsAccessor {
             }
             Self::kWeakRef => {
                 return internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeWeak(),
+                    (*this)
+                        .raw_transitions_
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
             }
@@ -434,7 +442,7 @@ impl TransitionArray {
         name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
         out_insertion_index: *mut i32,
     ) -> i32 {
-        Self::SearchName(this, name, false, out_insertion_index)
+        Self::SearchName(this, name, /* concurrent_search= */ false, out_insertion_index)
     }
 
     #[inline]
@@ -447,6 +455,8 @@ impl TransitionArray {
         Self::SearchAndGetTarget(this, kind, name, attributes)
     }
 
+    /// Search a non-property transition (like elements kind, observe or frozen
+    /// transitions).
     #[inline]
     pub unsafe fn SearchSpecial(
         this: *mut Self,
@@ -462,6 +472,7 @@ impl TransitionArray {
         )
     }
 
+    /// Search a first transition for a given property name.
     #[inline]
     pub unsafe fn SearchName(
         this: *mut Self,
@@ -488,6 +499,8 @@ impl TransitionArray {
         out_insertion_index: *mut i32,
     ) -> i32 {
         let end = Self::number_of_transitions(this);
+        // Binary search must not be used for small number of descriptors since
+        // the descriptor array is not sorted yet.
         let hash = Name::hash(name.op_arrow());
         // Find the first index whose key's hash is greater-than-or-equal-to the
         // search hash.
@@ -557,6 +570,9 @@ impl TransitionArray {
 }
 
 impl TransitionsAccessor {
+    /// {concurrent_access} signals that the TransitionsAccessor will only be used
+    /// in background threads. It acquires a reader lock for critical paths, as
+    /// well as blocking the accessor from modifying the TransitionsArray.
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
@@ -580,7 +596,6 @@ impl TransitionsAccessor {
     #[inline]
     pub unsafe fn Capacity(this: *mut Self) -> i32 { TransitionArray::Capacity(Self::transitions(this).op_arrow()) }
 
-    // static
     #[inline]
     pub unsafe fn GetEncoding_Tagged_MaybeObject(
         isolate: *mut Isolate,
@@ -593,7 +608,13 @@ impl TransitionsAccessor {
             Self::kUninitialized
         } else if raw_transitions.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             Self::kWeakRef
-        } else if raw_transitions.base.GetHeapObjectIfStrong_Isolate_ptr(isolate, &raw mut heap_object) {
+        } else if raw_transitions
+            .base
+            .GetHeapObjectIfStrong_Isolate_ptr::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                isolate,
+                &raw mut heap_object,
+            )
+        {
             if IsTransitionArray(heap_object) {
                 Self::kFullTransitionArray
             } else if IsPrototypeInfo_Tagged_HeapObject(heap_object) {
@@ -608,7 +629,6 @@ impl TransitionsAccessor {
         }
     }
 
-    // static
     #[inline]
     pub unsafe fn GetEncoding(isolate: *mut Isolate, map: DirectHandle<Map>) -> TransitionsAccessor_Encoding {
         let raw_transitions = Tagged_MaybeObject::internal_new_T_674_85e65::<Union_Smi_Map_Weak_Map_07c1>(
@@ -620,7 +640,6 @@ impl TransitionsAccessor {
         Self::GetEncoding_Tagged_MaybeObject(isolate, raw_transitions)
     }
 
-    // static
     #[inline]
     pub unsafe fn SearchTransition_Isolate_ptr(
         isolate: *mut Isolate,
@@ -641,7 +660,6 @@ impl TransitionsAccessor {
         MaybeHandle::<Map>::new_T_Isolate_ptr(result, isolate)
     }
 
-    // static
     #[inline]
     pub unsafe fn SearchSpecial_Isolate_ptr(
         isolate: *mut Isolate,
@@ -655,19 +673,21 @@ impl TransitionsAccessor {
         MaybeHandle::<Map>::new_T_Isolate_ptr(result, isolate)
     }
 
-    // static
+    /// Convenient helper for calling from the main thread, for other cases
+    /// use the instance method above.
     #[inline]
     pub unsafe fn GetPrototypeTransition_Isolate_ptr(
         isolate: *mut Isolate,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         prototype: Tagged_Object,
     ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Map, Tagged_HeapObject>> {
+        // This helper is supposed to be used only from the main thread.
         Self::GetPrototypeTransition(&mut Self::new(isolate, map, false), prototype)
     }
 }
 
 impl TransitionArray {
-    // TODO(375937549): Convert to uint32_t.
+    /// TODO(375937549): Convert to uint32_t.
     #[inline]
     pub unsafe fn number_of_transitions(this: *const Self) -> i32 {
         if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -686,6 +706,8 @@ impl TransitionArray {
         transitions
     }
 
+    /// Compares two tuples <key, kind, attributes>, returns -1 if
+    /// tuple1 is "less" than tuple2, 0 if tuple1 equal to tuple2 and 1 otherwise.
     #[inline]
     pub unsafe fn CompareKeys(
         key1: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
@@ -704,6 +726,8 @@ impl TransitionArray {
         Self::CompareDetails(kind1, attributes1, kind2, attributes2)
     }
 
+    /// Compares keys, returns -1 if key1 is "less" than key2,
+    /// 0 if key1 equal to key2 and 1 otherwise.
     #[inline]
     pub unsafe fn CompareNames(
         key1: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
@@ -718,6 +742,8 @@ impl TransitionArray {
         0
     }
 
+    /// Compares two details, returns -1 if details1 is "less" than details2,
+    /// 0 if details1 equal to details2 and 1 otherwise.
     #[inline]
     pub unsafe fn CompareDetails(
         kind1: PropertyKind,
@@ -755,7 +781,7 @@ impl TransitionArray {
         );
     }
 
-    // TODO(375937549): Convert to uint32_t.
+    /// TODO(375937549): Convert to uint32_t.
     #[inline]
     pub unsafe fn Capacity(this: *mut Self) -> i32 {
         let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -861,7 +887,10 @@ impl TransitionsAccessor {
             }
             Self::kWeakRef => {
                 let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeWeak(),
+                    (*this)
+                        .raw_transitions_
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 let name = Self::GetSimpleTransitionKey(target);
@@ -941,7 +970,10 @@ impl TransitionsAccessor {
             }
             Self::kWeakRef => {
                 let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeWeak(),
+                    (*this)
+                        .raw_transitions_
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 let name = Self::GetSimpleTransitionKey(target);
@@ -1018,7 +1050,10 @@ impl TransitionsAccessor {
             | Self::kMigrationTarget => return,
             Self::kWeakRef => {
                 let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeWeak(),
+                    (*this)
+                        .raw_transitions_
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 MapUpdater_UpdateFieldType_Lambda_1297::call(&raw const callback, target);
@@ -1072,7 +1107,9 @@ impl TransitionsAccessor {
                         {
                             MapUpdater_UpdateFieldType_Lambda_1298::call(
                                 &raw const side_step_transition_callback,
-                                target.base.GetHeapObjectOrSmi(),
+                                target
+                                    .base
+                                    .GetHeapObjectOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                             );
                         }
                         i = i.wrapping_add(1);
@@ -1099,7 +1136,10 @@ impl TransitionsAccessor {
             | Self::kMigrationTarget => return,
             Self::kWeakRef => {
                 let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeWeak(),
+                    (*this)
+                        .raw_transitions_
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 Map_DeprecateTransitionTreeImpl_Lambda::call(&raw const callback, target);
@@ -1147,7 +1187,6 @@ impl TransitionsAccessor {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     #[inline]
     pub unsafe fn GetSimpleTransition(
         isolate: *mut Isolate,
@@ -1161,7 +1200,7 @@ impl TransitionsAccessor {
         );
         match Self::GetEncoding_Tagged_MaybeObject(isolate, raw_transitions) {
             Self::kWeakRef => internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                raw_transitions.base.GetHeapObjectAssumeWeak(),
+                raw_transitions.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 SourceLocation::CurrentIfDebug(),
             ),
             _ => internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new(),
@@ -1171,7 +1210,12 @@ impl TransitionsAccessor {
     pub unsafe fn HasSimpleTransitionTo(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
         match Self::encoding(this) {
             Self::kWeakRef => {
-                return (*this).raw_transitions_.base.GetHeapObjectAssumeWeak().base.op_eq::<1>(map.base.base);
+                return (*this)
+                    .raw_transitions_
+                    .base
+                    .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
+                    .base
+                    .op_eq::<1>(map.base.base);
             }
             Self::kPrototypeInfo
             | Self::kPrototypeSharedClosureInfo
@@ -1183,7 +1227,6 @@ impl TransitionsAccessor {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn InsertHelper(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1320,6 +1363,7 @@ impl TransitionsAccessor {
             Self::ReplaceTransitions_DirectHandle_TransitionArray(isolate, map, result);
             return;
         }
+        // At this point, we know that the map has a full TransitionArray.
         let mut insertion_index = kNotFound;
         let is_special_transition = flag == SPECIAL_TRANSITION;
         let details: PropertyDetails = if is_special_transition {
@@ -1398,6 +1442,7 @@ impl TransitionsAccessor {
         }
         // We're gonna need a bigger TransitionArray.
         let slack = Map::SlackForArraySize(number_of_transitions, Self::kMaxNumberOfTransitions);
+        // TODO(375937549): Convert these to uint32_t.
         let result = Factory::NewTransitionArray(Isolate::factory(isolate), new_nof as u32, slack as u32);
         // The map's transition array may have shrunk during the allocation above as
         // it was weakly traversed, though it is guaranteed not to disappear. Trim the
@@ -1491,7 +1536,10 @@ impl TransitionsAccessor {
             | Self::kMigrationTarget => return internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new(),
             Self::kWeakRef => {
                 let map = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeWeak(),
+                    (*this)
+                        .raw_transitions_
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 if !Self::IsMatchingMap(map, name, kind, attributes) {
@@ -1514,6 +1562,7 @@ impl TransitionsAccessor {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Searches for a transition with a special symbol.
     pub unsafe fn SearchSpecial(
         this: *mut Self,
         name: internal_Tagged_c3d49<Symbol, Tagged_HeapObject>,
@@ -1536,7 +1585,8 @@ impl TransitionsAccessor {
         TransitionArray::GetTarget(Self::transitions(this).op_arrow(), transition)
     }
 
-    // static
+    /// Returns true for non-property transitions like elements kind, or
+    /// or frozen/sealed transitions.
     pub unsafe fn IsSpecialTransition(
         roots: ReadOnlyRoots,
         name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
@@ -1566,6 +1616,11 @@ impl TransitionsAccessor {
         MaybeHandle::<Map>::new_T_39::<Map>(Handle::<Map>::internal_new_T_Isolate_ptr_8d6f3(target, (*this).isolate_))
     }
 
+    /// Find all transitions with given name and calls the callback.
+    /// Neither GCs nor operations requiring Isolate::full_transition_array_access
+    /// lock are allowed inside the callback.
+    /// If any of the GC- or lock-requiring processing is necessary, it has to be
+    /// done outside of the callback.
     pub unsafe fn ForEachTransitionTo(
         this: *mut Self,
         name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
@@ -1579,7 +1634,10 @@ impl TransitionsAccessor {
             | Self::kMigrationTarget => return,
             Self::kWeakRef => {
                 let target = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                    (*this).raw_transitions_.base.GetHeapObjectAssumeWeak(),
+                    (*this)
+                        .raw_transitions_
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 let descriptor = Map::LastAdded(target.op_arrow());
@@ -1606,7 +1664,6 @@ impl TransitionsAccessor {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn CanHaveMoreTransitions(isolate: *mut Isolate, map: DirectHandle<Map>) -> bool {
         if Map::is_dictionary_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return false;
@@ -1625,7 +1682,6 @@ impl TransitionsAccessor {
         true
     }
 
-    // static
     pub unsafe fn IsMatchingMap(
         target: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
@@ -1647,7 +1703,6 @@ impl TransitionsAccessor {
 }
 
 impl TransitionArray {
-    // static
     pub unsafe fn CompactPrototypeTransitionArray(
         isolate: *mut Isolate,
         array: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
@@ -1692,7 +1747,6 @@ impl TransitionArray {
         new_number_of_transitions < number_of_transitions
     }
 
-    // static
     pub unsafe fn GrowPrototypeTransitionArray(
         array: DirectHandle<WeakFixedArray>,
         mut new_capacity: u32,
@@ -1720,7 +1774,15 @@ impl TransitionArray {
 }
 
 impl TransitionsAccessor {
-    // static
+    /// ===== PROTOTYPE TRANSITIONS =====
+    /// When you set the prototype of an object using the __proto__ accessor you
+    /// need a new map for the object (the prototype is stored in the map).  In
+    /// order not to multiply maps unnecessarily we store these as transitions in
+    /// the original map.  That way we can transition to the same map if the same
+    /// prototype is set, rather than creating a new map every time.  The
+    /// transitions are in the form of a map where the keys are prototype objects
+    /// and the values are the maps they transition to.
+    /// PutPrototypeTransition can trigger GC.
     pub unsafe fn PutPrototypeTransition(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1732,6 +1794,13 @@ impl TransitionsAccessor {
             V8_Fatal,
             c"AllowJSObjectModification::IsAllowed(isolate)"
         );
+        // Only the main thread should write to transition arrays.
+        // It's OK to read the transition array without holding the
+        // full_transition_array_access lock in read mode, since this is only called
+        // in the main thread, and the main thread is the only writer. In addition, we
+        // shouldn't GC while holding the lock, because it will cause a deadlock if a
+        // background thread is waiting for the shared mutex outside of a safepoint.
+
         // Don't cache prototype transition if this map is either shared, or a map of
         // a prototype.
         if Map::is_prototype_map(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -1841,7 +1910,6 @@ impl TransitionsAccessor {
 }
 
 impl TransitionArray {
-    // static
     pub unsafe fn SetNumberOfPrototypeTransitions(
         proto_transitions: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
         value: u32,
@@ -1885,7 +1953,11 @@ impl TransitionsAccessor {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
+    /// During the first-time Map::Update and Map::TryUpdate, the migration target
+    /// map could be cached in the raw_transitions slot of the old map that is
+    /// deprecated from the map transition tree. The next time old map is updated,
+    /// we will check this cache slot as a shortcut to get the migration target
+    /// map.
     pub unsafe fn SetMigrationTarget(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1914,7 +1986,6 @@ impl TransitionsAccessor {
         internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new()
     }
 
-    // static
     #[inline]
     pub unsafe fn ReplaceTransitions(isolate: *mut Isolate, map: DirectHandle<Map>, new_transitions: Tagged_a6bc) {
         Map::set_raw_transitions_ReleaseStoreTag(
@@ -1925,7 +1996,6 @@ impl TransitionsAccessor {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn ReplaceTransitions_DirectHandle_TransitionArray(
         isolate: *mut Isolate,
@@ -1939,7 +2009,6 @@ impl TransitionsAccessor {
         );
     }
 
-    // static
     pub unsafe fn SetPrototypeTransitions(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1961,7 +2030,6 @@ impl TransitionsAccessor {
         );
     }
 
-    // static
     pub unsafe fn EnsureHasFullTransitionArray(isolate: *mut Isolate, map: DirectHandle<Map>) {
         let mut encoding = Self::GetEncoding_Tagged_MaybeObject(
             isolate,
@@ -2039,7 +2107,9 @@ impl TransitionsAccessor {
                     SmallVector_Tagged_Map_16::base_emplace_back_T_219_b70d1(
                         stack,
                         &mut internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
-                            raw_transitions.base.GetHeapObjectAssumeWeak(),
+                            raw_transitions
+                                .base
+                                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                             SourceLocation::CurrentIfDebug(),
                         ),
                     );
@@ -2088,6 +2158,8 @@ impl TransitionsAccessor {
 }
 
 impl TransitionArray {
+    // Private non-static helper functions (operating on full transition arrays).
+
     pub unsafe fn SearchDetails(
         this: *mut Self,
         mut transition: i32,
@@ -2136,6 +2208,7 @@ impl TransitionArray {
         internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new()
     }
 
+    /// Search a  transition for a given kind, property name and attributes.
     pub unsafe fn Search(
         this: *mut Self,
         kind: PropertyKind,
@@ -2163,6 +2236,7 @@ impl TransitionArray {
         Self::SearchDetailsAndGetTarget(this, transition, kind, attributes)
     }
 
+    /// Find all transitions with given name and calls the callback.
     pub unsafe fn ForEachTransitionTo(
         this: *mut Self,
         name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
@@ -2310,7 +2384,6 @@ impl TransitionsAccessor {
         true
     }
 
-    // static
     pub unsafe fn EnsureHasSideStepTransitions(isolate: *mut Isolate, map: DirectHandle<Map>) {
         Self::EnsureHasFullTransitionArray(isolate, map);
         let transitions = Self::GetTransitionArray_Tagged_MaybeObject(
@@ -2330,7 +2403,6 @@ impl TransitionsAccessor {
 }
 
 impl TransitionArray {
-    // static
     pub unsafe fn CreateSideStepTransitions(isolate: *mut Isolate, transitions: DirectHandle<Self>) {
         let result = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(WeakFixedArray::New_Isolate(
             isolate,
@@ -2361,10 +2433,10 @@ pub unsafe fn op_shl(os: *mut ostream, sidestep: SideStepTransition_Kind) -> *mu
     os
 }
 
-// Descriptor for the contents of special side-step transition arrays.
-// Side-step transitions are accessed through the TransitionsAccessor which
-// enforces adherence to this format. The entries are either weak, Empty, or
-// Unreachable.
+/// Descriptor for the contents of special side-step transition arrays.
+/// Side-step transitions are accessed through the TransitionsAccessor which
+/// enforces adherence to this format. The entries are either weak, Empty, or
+/// Unreachable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SideStepTransition {
@@ -2393,23 +2465,23 @@ impl SideStepTransition {
     pub const kLastMapIdx: u32 = side_step_transition_kind::kObjectAssign;
 }
 
-// TransitionsAccessor is a helper class to encapsulate access to the various
-// ways a Map can store transitions to other maps in its respective field at
-// Map::kTransitionsOrPrototypeInfo.
-// It caches state information internally, which becomes stale when a Map's
-// transitions storage changes or when a GC cycle clears dead transitions;
-// so while a TransitionsAccessor instance can be used for several read-only
-// operations in a row (provided no GC happens between them), it must be
-// discarded and recreated after "Insert" and "UpdateHandler" operations.
-//
-// Internal details: a Map's field either holds an in-place weak reference to a
-// transition target, or a StoreIC handler for a transitioning store (which in
-// turn points to its target map), or a TransitionArray for several target maps
-// and/or handlers as well as prototype and ElementsKind transitions.  Property
-// details (and in case of inline target storage, the key) are retrieved from
-// the target map's descriptor array.  Stored transitions are weak in the GC
-// sense: both single transitions stored inline and TransitionArray fields are
-// cleared when the map they refer to is not otherwise reachable.
+/// TransitionsAccessor is a helper class to encapsulate access to the various
+/// ways a Map can store transitions to other maps in its respective field at
+/// Map::kTransitionsOrPrototypeInfo.
+/// It caches state information internally, which becomes stale when a Map's
+/// transitions storage changes or when a GC cycle clears dead transitions;
+/// so while a TransitionsAccessor instance can be used for several read-only
+/// operations in a row (provided no GC happens between them), it must be
+/// discarded and recreated after "Insert" and "UpdateHandler" operations.
+///
+/// Internal details: a Map's field either holds an in-place weak reference to a
+/// transition target, or a StoreIC handler for a transitioning store (which in
+/// turn points to its target map), or a TransitionArray for several target maps
+/// and/or handlers as well as prototype and ElementsKind transitions.  Property
+/// details (and in case of inline target storage, the key) are retrieved from
+/// the target map's descriptor array.  Stored transitions are weak in the GC
+/// sense: both single transitions stored inline and TransitionArray fields are
+/// cleared when the map they refer to is not otherwise reachable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsAccessor {
@@ -2421,8 +2493,8 @@ pub struct TransitionsAccessor {
 }
 
 impl TransitionsAccessor {
-    // Insert a new transition into |map|'s transition array, extending it
-    // as necessary. This can trigger GC.
+    /// Insert a new transition into |map|'s transition array, extending it
+    /// as necessary. This can trigger GC.
     #[inline]
     pub unsafe fn Insert(
         isolate: *mut Isolate,
@@ -2466,12 +2538,12 @@ impl TransitionsAccessor {
         );
     }
 
-    // The size of transition arrays are limited so they do not end up in large
-    // object space. Otherwise ClearNonLiveReferences would leak memory while
-    // applying in-place right trimming.
+    /// The size of transition arrays are limited so they do not end up in large
+    /// object space. Otherwise ClearNonLiveReferences would leak memory while
+    /// applying in-place right trimming.
     pub const kMaxNumberOfTransitions: i32 = 1024 + 512;
 
-    // Traverse the transition tree in preorder.
+    /// Traverse the transition tree in preorder.
     #[inline]
     pub unsafe fn TraverseTransitionTree(this: *mut Self, callback: *const __Cr_function_fn_4630d) {
         // Make sure that we do not allocate in the callback.
@@ -2487,7 +2559,7 @@ impl TransitionsAccessor {
     }
 }
 
-// Allow tests to use inheritance to access internals.
+/// Allow tests to use inheritance to access internals.
 pub type TransitionsAccessor_Encoding = u32;
 impl TransitionsAccessor {
     pub const kPrototypeInfo: TransitionsAccessor_Encoding = 0;
@@ -2508,13 +2580,13 @@ pub struct TransitionArray {
 }
 
 impl TransitionArray {
-    // Do linear search for small arrays, and for searches in the background
-    // thread.
+    /// Do linear search for small arrays, and for searches in the background
+    /// thread.
     pub const kMaxElementsForLinearSearch: i32 = 32;
 
     pub const kNotFound: i32 = -1;
 
-    // Layout for full transition arrays.
+    /// Layout for full transition arrays.
     pub const kPrototypeTransitionsIndex: i32 = 0;
 
     pub const kSideStepTransitionsIndex: i32 = 1;
@@ -2523,14 +2595,14 @@ impl TransitionArray {
 
     pub const kFirstIndex: u32 = 3;
 
-    // Layout of map transition entries in full transition arrays.
+    /// Layout of map transition entries in full transition arrays.
     pub const kEntryKeyIndex: i32 = 0;
 
     pub const kEntryTargetIndex: i32 = 1;
 
     pub const kEntrySize: i32 = 2;
 
-    // Conversion from transition number to array indices.
+    /// Conversion from transition number to array indices.
     #[inline]
     pub unsafe fn ToKeyIndex(transition_number: i32) -> i32 {
         // TODO(375937549): Consider returning uint32_t.
@@ -2547,18 +2619,18 @@ impl TransitionArray {
             .wrapping_add(Self::kEntryTargetIndex)
     }
 
-    // ===== PROTOTYPE TRANSITIONS =====
-    // Cache format:
-    //    0: finger - index of the first free cell in the cache
-    //    1 + i: target map
+    /// ===== PROTOTYPE TRANSITIONS =====
+    /// Cache format:
+    ///    0: finger - index of the first free cell in the cache
+    ///    1 + i: target map
     pub const kProtoTransitionHeaderSize: u32 = 1;
 
     pub const kMaxCachedPrototypeTransitions: u32 = 256;
 
     pub const kProtoTransitionNumberOfEntriesOffset: u32 = 0;
 
-    // Returns the fixed array length required to hold number_of_transitions
-    // transitions.
+    /// Returns the fixed array length required to hold number_of_transitions
+    /// transitions.
     #[inline]
     pub unsafe fn LengthFor(number_of_transitions: i32) -> i32 {
         // TODO(375937549): Consider returning uint32_t.

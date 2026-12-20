@@ -140,7 +140,9 @@ impl NumberBuiltinsReducer_5626 {
         // BigInt case.
         let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_BigInt_Label_BigInt_ref_SourceLocation_5684_c2f75(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, if_bigint, SourceLocation::CurrentIfDebug());
         let bigint_value = get_1_bool_V_BigInt(&raw mut parts_2);
-        FeedbackCollectorReducer_35d3::HasFeedbackCollector();
+        if FeedbackCollectorReducer_35d3::HasFeedbackCollector() {
+            // Feedback has been set already in `TaggedToWord32OrBigIntImpl`.
+        }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<Object>(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<BigInt>(BuiltinsReducer_3ab1::CallRuntime_BigIntUnaryOp(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base, context, &runtime_BigIntUnaryOp_Arguments { x: *bigint_value, opcode: AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_SmiConstant_Tagged_Smi_f3045(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, Smi::internal_FromEnum_T_92_1a48d(operation::kBitwiseNot)) })));
         let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Object_Label_Object_ref_SourceLocation_5684_574e9(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
         let result = get_1_bool_V_Object(&raw mut parts_3);

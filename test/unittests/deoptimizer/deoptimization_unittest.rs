@@ -155,10 +155,12 @@ impl DeoptimizationTest {
     }
 }
 
-// Utility class to set the following runtime flags when constructed and return
-// to their default state when destroyed:
-//   --minimum-invocations-before-optimization --allow-natives-syntax
-//   --noturbo-inlining
+// Size of temp buffer for formatting small strings.
+
+/// Utility class to set the following runtime flags when constructed and return
+/// to their default state when destroyed:
+///   --minimum-invocations-before-optimization --allow-natives-syntax
+///   --noturbo-inlining
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowNativesSyntaxNoInlining {

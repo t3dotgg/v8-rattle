@@ -36,6 +36,13 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
+// -----------------------------------------------------------------------------
+// ES6 section 20.1 Number Objects
+
+// -----------------------------------------------------------------------------
+// ES6 section 20.1 Number Objects
+
+/// ES6 section 20.1.3.2 Number.prototype.toExponential ( fractionDigits )
 pub unsafe fn Builtin_Impl_NumberPrototypeToExponential(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -59,12 +66,12 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToExponential(
         ));
     }
     if !IsNumber(value.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotGeneric,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -86,13 +93,13 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToExponential(
     let value_number = Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3());
     // Convert the {fraction_digits} to an integer first.
     let mut fraction_digits_number = 0.0f64;
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Maybe::<f64>::v8_To_T_const_78c1d(
         &Object::IntegerValue_Object_Handle(isolate, fraction_digits),
         &raw mut fraction_digits_number,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     if isnan_f64(value_number) {
@@ -113,12 +120,12 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToExponential(
         );
     }
     if fraction_digits_number < 0.0 || fraction_digits_number > kMaxFractionDigits as f64 {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kNumberFormatRange,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -158,11 +165,16 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // -----------------------------------------------------------------------------
+        // ES6 section 20.1 Number Objects
+
+        // ES6 section 20.1.3.2 Number.prototype.toExponential ( fractionDigits )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberPrototypeToExponential(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 20.1.3.3 Number.prototype.toFixed ( fractionDigits )
 pub unsafe fn Builtin_Impl_NumberPrototypeToFixed(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
@@ -183,12 +195,12 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToFixed(args: BuiltinArguments, isolat
         ));
     }
     if !IsNumber(value.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotGeneric,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -210,23 +222,23 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToFixed(args: BuiltinArguments, isolat
     let value_number = Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3());
     // Convert the {fraction_digits} to an integer first.
     let mut fraction_digits_number = 0.0f64;
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Maybe::<f64>::v8_To_T_const_78c1d(
         &Object::IntegerValue_Object_Handle(isolate, fraction_digits),
         &raw mut fraction_digits_number,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     // Check if the {fraction_digits} are in the supported range.
     if fraction_digits_number < 0.0 || fraction_digits_number > kMaxFractionDigits as f64 {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate___3),
+                    Isolate::factory(isolate_4),
                     message_template::kNumberFormatRange,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -274,11 +286,13 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToFixed(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn NumberPrototypeToFixed(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 20.1.3.3 Number.prototype.toFixed ( fractionDigits )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberPrototypeToFixed(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 20.1.3.4 Number.prototype.toLocaleString ( [ r1 [ , r2 ] ] )
 pub unsafe fn Builtin_Impl_NumberPrototypeToLocaleString(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -303,12 +317,12 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToLocaleString(
     }
     // 1. Let x be ? thisNumberValue(this value)
     if !IsNumber(value.internal_op_deref_const_2e33d()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotGeneric,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -327,8 +341,8 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToLocaleString(
             false,
         );
     }
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_3 = isolate;
     if !Intl::NumberToLocaleString(
         isolate,
         value,
@@ -336,13 +350,13 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToLocaleString(
         DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
         method_name,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -351,11 +365,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // ES6 section 20.1.3.4 Number.prototype.toLocaleString ( [ r1 [ , r2 ] ] )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberPrototypeToLocaleString(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 20.1.3.5 Number.prototype.toPrecision ( precision )
 pub unsafe fn Builtin_Impl_NumberPrototypeToPrecision(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(0));
@@ -376,12 +392,12 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToPrecision(args: BuiltinArguments, is
         ));
     }
     if !IsNumber(value.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotGeneric,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -416,13 +432,13 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToPrecision(args: BuiltinArguments, is
     }
     // Convert the {precision} to an integer first.
     let mut precision_number = 0.0f64;
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Maybe::<f64>::v8_To_T_const_78c1d(
         &Object::IntegerValue_Object_Handle(isolate, precision),
         &raw mut precision_number,
     ) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     if isnan_f64(value_number) {
@@ -443,11 +459,11 @@ pub unsafe fn Builtin_Impl_NumberPrototypeToPrecision(args: BuiltinArguments, is
         );
     }
     if precision_number < 1.0 || precision_number > kMaxFractionDigits as f64 {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         return Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate___3), message_template::kToPrecisionFormatRange)
+                Factory::NewRangeError(Isolate::factory(isolate_4), message_template::kToPrecisionFormatRange)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -475,6 +491,7 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // ES6 section 20.1.3.5 Number.prototype.toPrecision ( precision )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_NumberPrototypeToPrecision(args, isolate).base.ptr()
     }

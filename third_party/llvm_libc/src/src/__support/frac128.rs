@@ -42,6 +42,7 @@ impl Frac128 {
         );
     }
 
+    /// Convert Frac128 number to Frac64 with truncation.
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
         rt::local!(v_1, Frac64);

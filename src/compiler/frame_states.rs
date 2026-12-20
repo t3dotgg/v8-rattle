@@ -46,6 +46,10 @@ pub unsafe fn op_eq_FrameStateFunctionInfo_ref(
     lhs: *const FrameStateFunctionInfo,
     rhs: *const FrameStateFunctionInfo,
 ) -> bool {
+    // If these static_asserts fail, then you've probably added a new field to
+    // FrameStateFunctionInfo or JSToWasmFrameStateFunctionInfo. Make sure to
+    // take it into account in this function, and update the static_assert.
+
     if FrameStateFunctionInfo::wasm_liftoff_frame_size(lhs) != FrameStateFunctionInfo::wasm_liftoff_frame_size(rhs)
         || FrameStateFunctionInfo::wasm_function_index(lhs) != FrameStateFunctionInfo::wasm_function_index(rhs)
     {
@@ -151,12 +155,12 @@ pub unsafe fn op_shl_FrameStateInfo_ref(os: *mut ostream, info: *const FrameStat
     os
 }
 
-// Lazy deopt points where the frame state is associated with a call get an
-// additional parameter for the return result from the call. The return result
-// is added by the deoptimizer and not explicitly specified in the frame state.
-// Lazy deopt points which can catch exceptions further get an additional
-// parameter, namely the exception thrown. The exception is also added by the
-// deoptimizer.
+/// Lazy deopt points where the frame state is associated with a call get an
+/// additional parameter for the return result from the call. The return result
+/// is added by the deoptimizer and not explicitly specified in the frame state.
+/// Lazy deopt points which can catch exceptions further get an additional
+/// parameter, namely the exception thrown. The exception is also added by the
+/// deoptimizer.
 pub unsafe fn DeoptimizerParameterCountFor(mode: ContinuationFrameStateMode) -> u8 {
     match mode {
         continuation_frame_state_mode::EAGER => return 0,
@@ -275,6 +279,8 @@ pub unsafe fn CreateJavaScriptBuiltinContinuationFrameState(
     outer_frame_state: *mut Node,
     mode: ContinuationFrameStateMode,
 ) -> FrameState {
+    // Depending on {mode}, final parameters are added by the deoptimizer
+    // and aren't explicitly passed in the frame state.
     let argc = JSGraph::ConstantNoHole(jsgraph, Builtins::GetStackParameterCount(name) as f64);
     let new_target = JSGraph::UndefinedConstant(jsgraph).to_Node_ptr();
     let kFixedJSFrameRegisterParameters: i32 = 4;
@@ -296,15 +302,15 @@ pub unsafe fn CreateJavaScriptBuiltinContinuationFrameState(
     }
     // Register parameters follow stack parameters. The context will be added by
     // instruction selector during FrameState translation.
-    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, target);
-    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, new_target);
-    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, argc);
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, target); // kJavaScriptCallTargetRegister
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, new_target); // kJavaScriptCallNewTargetRegister
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, argc); // kJavaScriptCallArgCountRegister
     // The dispatch handle isn't used by the continuation builtins.
     let handle = JSGraph::ConstantNoHole(
         jsgraph,
         *StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(kInvalidDispatchHandle_.p()) as f64,
     );
-    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, handle);
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, handle); // kJavaScriptDispatchHandleRegister
     CreateBuiltinContinuationFrameStateCommon(
         jsgraph,
         if mode == continuation_frame_state_mode::LAZY_WITH_CATCH {
@@ -332,7 +338,7 @@ pub unsafe fn CreateGenericLazyDeoptContinuationFrameState(
     outer_frame_state: *mut Node,
 ) -> FrameState {
     let mut stack_parameters: [*mut Node; 1] = [receiver];
-    let stack_parameter_count = size_of::<[i8; 1]>() as i32;
+    let stack_parameter_count = rt::len(&raw const stack_parameters) as i32;
     CreateJavaScriptBuiltinContinuationFrameState(
         graph,
         shared,
@@ -346,6 +352,9 @@ pub unsafe fn CreateGenericLazyDeoptContinuationFrameState(
     )
 }
 
+/// Creates GenericLazyDeoptContinuationFrameState if
+/// --experimental-stack-trace-frames is enabled, returns outer_frame_state
+/// otherwise.
 pub unsafe fn CreateInlinedApiFunctionFrameState(
     graph: *mut JSGraph,
     shared: SharedFunctionInfoRef,
@@ -357,6 +366,8 @@ pub unsafe fn CreateInlinedApiFunctionFrameState(
     outer_frame_state
 }
 
+/// Creates a FrameState otherwise identical to `frame_state` except the
+/// OutputFrameStateCombine is changed.
 pub unsafe fn CloneFrameState(
     jsgraph: *mut JSGraph,
     frame_state: FrameState,
@@ -382,8 +393,8 @@ pub unsafe fn CloneFrameState(
     ))
 }
 
-// Flag that describes how to combine the current environment with
-// the output of a node to obtain a framestate for lazy bailout.
+/// Flag that describes how to combine the current environment with
+/// the output of a node to obtain a framestate for lazy bailout.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OutputFrameStateCombine {
@@ -418,18 +429,36 @@ impl OutputFrameStateCombine {
     pub unsafe fn new(parameter: usize) -> Self { Self { parameter_: parameter } }
 }
 
-// The type of stack frame that a FrameState node represents.
+/// The type of stack frame that a FrameState node represents.
 pub type FrameStateType = i32;
 pub mod frame_state_type {
+    /// Represents an UnoptimizedJSFrame.
     pub const kUnoptimizedFunction: i32 = 0;
+    /// Represents inlined extra arguments.
     pub const kInlinedExtraArguments: i32 = 1;
+    /// Represents a frame created before creating a new
+    /// object in the construct stub.
     pub const kConstructCreateStub: i32 = 2;
+    /// Represents a frame created before invoking the
+    /// constructor in the construct stub.
     pub const kConstructInvokeStub: i32 = 3;
+    /// Represents a continuation to a stub.
     pub const kBuiltinContinuation: i32 = 4;
+    /// Represents a lazy deopt continuation for a
+    /// JS to Wasm call.
     pub const kJSToWasmBuiltinContinuation: i32 = 5;
+    /// Represents a Wasm function inlined into a
+    /// JS function.
     pub const kWasmInlinedIntoJS: i32 = 6;
+    /// Represents an unoptimized (liftoff) wasm
+    /// function.
     pub const kLiftoffFunction: i32 = 7;
+    /// Represents a continuation to a JavaScipt
+    /// builtin.
     pub const kJavaScriptBuiltinContinuation: i32 = 8;
+    /// Represents a continuation to a
+    /// JavaScipt builtin with a catch
+    /// handler.
     pub const kJavaScriptBuiltinContinuationWithCatch: i32 = 9;
 }
 

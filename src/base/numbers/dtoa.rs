@@ -65,16 +65,23 @@ pub unsafe fn DoubleToAscii(
 }
 
 pub type DtoaMode = u32;
+/// Return the shortest correct representation.
+/// For example the output of 0.299999999999999988897 is (the less accurate but
+/// correct) 0.3.
 pub const DTOA_SHORTEST: DtoaMode = 0;
+/// Return a fixed number of digits after the decimal point.
+/// For instance fixed(0.1, 4) becomes 0.1000
+/// If the input number is big, the output will be big.
 pub const DTOA_FIXED: DtoaMode = 1;
+/// Return a fixed number of digits, no matter what the exponent is.
 pub const DTOA_PRECISION: DtoaMode = 2;
 
-// The maximal length of digits a double can have in base 10 as returned by
-// 'DoubleToAscii'. This does neither include sign, decimal point nor exponent.
-// For example DoubleToAscii(-3.5844466002796428e+298, ..., buffer, ...) will
-// fill buffer with the string "35844466002796428", while sign and decimal point
-// position will be provided through additional output arguments.
-// kBase10MaximalLength refers to the maximal length of this string. Note that
-// DoubleToAscii null-terminates its input. So the given buffer should be at
-// least kBase10MaximalLength + 1 characters long.
+/// The maximal length of digits a double can have in base 10 as returned by
+/// 'DoubleToAscii'. This does neither include sign, decimal point nor exponent.
+/// For example DoubleToAscii(-3.5844466002796428e+298, ..., buffer, ...) will
+/// fill buffer with the string "35844466002796428", while sign and decimal point
+/// position will be provided through additional output arguments.
+/// kBase10MaximalLength refers to the maximal length of this string. Note that
+/// DoubleToAscii null-terminates its input. So the given buffer should be at
+/// least kBase10MaximalLength + 1 characters long.
 pub const kBase10MaximalLength: i32 = 17;

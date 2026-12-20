@@ -34,119 +34,119 @@ use crate::lib::third_party::icu::source::i18n::unicode::numfmt::NumberFormat;
 use crate::lib::third_party::icu::source::i18n::unicode::timezone::TimeZone;
 use crate::lib::third_party::icu::source::i18n::unicode::udat::UDateFormatBooleanAttribute;
 
-// *
-// DateFormat is an abstract class for a family of classes that convert dates and
-// times from their internal representations to textual form and back again in a
-// language-independent manner. Converting from the internal representation (milliseconds
-// since midnight, January 1, 1970) to text is known as "formatting," and converting
-// from text to millis is known as "parsing."  We currently define only one concrete
-// subclass of DateFormat: SimpleDateFormat, which can handle pretty much all normal
-// date formatting and parsing actions.
-// <P>
-// DateFormat helps you to format and parse dates for any locale. Your code can
-// be completely independent of the locale conventions for months, days of the
-// week, or even the calendar format: lunar vs. solar.
-// <P>
-// To format a date for the current Locale, use one of the static factory
-// methods:
-// <pre>
-// \code
-//     DateFormat* dfmt = DateFormat::createDateInstance();
-//     UDate myDate = Calendar::getNow();
-//     UnicodeString myString;
-//     myString = dfmt->format( myDate, myString );
-// \endcode
-// </pre>
-// If you are formatting multiple numbers, it is more efficient to get the
-// format and use it multiple times so that the system doesn't have to fetch the
-// information about the local language and country conventions multiple times.
-// <pre>
-// \code
-//     DateFormat* df = DateFormat::createDateInstance();
-//     UnicodeString myString;
-//     UDate myDateArr[] = { 0.0, 100000000.0, 2000000000.0 }; // test values
-//     for (int32_t i = 0; i < 3; ++i) {
-//         myString.remove();
-//         cout << df->format( myDateArr[i], myString ) << endl;
-//     }
-// \endcode
-// </pre>
-// To get specific fields of a date, you can use UFieldPosition to
-// get specific fields.
-// <pre>
-// \code
-//     DateFormat* dfmt = DateFormat::createDateInstance();
-//     FieldPosition pos(DateFormat::YEAR_FIELD);
-//     UnicodeString myString;
-//     myString = dfmt->format( myDate, myString );
-//     cout << myString << endl;
-//     cout << pos.getBeginIndex() << "," << pos. getEndIndex() << endl;
-// \endcode
-// </pre>
-// To format a date for a different Locale, specify it in the call to
-// createDateInstance().
-// <pre>
-// \code
-//      DateFormat* df =
-//          DateFormat::createDateInstance( DateFormat::SHORT, Locale::getFrance());
-// \endcode
-// </pre>
-// You can use a DateFormat to parse also.
-// <pre>
-// \code
-//      UErrorCode status = U_ZERO_ERROR;
-//      UDate myDate = df->parse(myString, status);
-// \endcode
-// </pre>
-// Use createDateInstance() to produce the normal date format for that country.
-// There are other static factory methods available. Use createTimeInstance()
-// to produce the normal time format for that country. Use createDateTimeInstance()
-// to produce a DateFormat that formats both date and time. You can pass in
-// different options to these factory methods to control the length of the
-// result; from SHORT to MEDIUM to LONG to FULL. The exact result depends on the
-// locale, but generally:
-// <ul type=round>
-//  <li>   SHORT is completely numeric, such as 12/13/52 or 3:30pm
-//  <li>   MEDIUM is longer, such as Jan 12, 1952
-//  <li>   LONG is longer, such as January 12, 1952 or 3:30:32pm
-//  <li>   FULL is pretty completely specified, such as
-//         Tuesday, April 12, 1952 AD or 3:30:42pm PST.
-// </ul>
-// You can also set the time zone on the format if you wish. If you want even
-// more control over the format or parsing, (or want to give your users more
-// control), you can try casting the DateFormat you get from the factory methods
-// to a SimpleDateFormat. This will work for the majority of countries; just
-// remember to check getDynamicClassID() before carrying out the cast.
-// <P>
-// You can also use forms of the parse and format methods with ParsePosition and
-// FieldPosition to allow you to
-// <ul type=round>
-//  <li>   Progressively parse through pieces of a string.
-//  <li>   Align any particular field, or find out where it is for selection
-//         on the screen.
-// </ul>
-//
-// <p><em>User subclasses are not supported.</em> While clients may write
-// subclasses, such code will not necessarily work and will not be
-// guaranteed to work stably from release to release.
+/// *
+/// DateFormat is an abstract class for a family of classes that convert dates and
+/// times from their internal representations to textual form and back again in a
+/// language-independent manner. Converting from the internal representation (milliseconds
+/// since midnight, January 1, 1970) to text is known as "formatting," and converting
+/// from text to millis is known as "parsing."  We currently define only one concrete
+/// subclass of DateFormat: SimpleDateFormat, which can handle pretty much all normal
+/// date formatting and parsing actions.
+/// <P>
+/// DateFormat helps you to format and parse dates for any locale. Your code can
+/// be completely independent of the locale conventions for months, days of the
+/// week, or even the calendar format: lunar vs. solar.
+/// <P>
+/// To format a date for the current Locale, use one of the static factory
+/// methods:
+/// <pre>
+/// \code
+///     DateFormat* dfmt = DateFormat::createDateInstance();
+///     UDate myDate = Calendar::getNow();
+///     UnicodeString myString;
+///     myString = dfmt->format( myDate, myString );
+/// \endcode
+/// </pre>
+/// If you are formatting multiple numbers, it is more efficient to get the
+/// format and use it multiple times so that the system doesn't have to fetch the
+/// information about the local language and country conventions multiple times.
+/// <pre>
+/// \code
+///     DateFormat* df = DateFormat::createDateInstance();
+///     UnicodeString myString;
+///     UDate myDateArr[] = { 0.0, 100000000.0, 2000000000.0 }; // test values
+///     for (int32_t i = 0; i < 3; ++i) {
+///         myString.remove();
+///         cout << df->format( myDateArr[i], myString ) << endl;
+///     }
+/// \endcode
+/// </pre>
+/// To get specific fields of a date, you can use UFieldPosition to
+/// get specific fields.
+/// <pre>
+/// \code
+///     DateFormat* dfmt = DateFormat::createDateInstance();
+///     FieldPosition pos(DateFormat::YEAR_FIELD);
+///     UnicodeString myString;
+///     myString = dfmt->format( myDate, myString );
+///     cout << myString << endl;
+///     cout << pos.getBeginIndex() << "," << pos. getEndIndex() << endl;
+/// \endcode
+/// </pre>
+/// To format a date for a different Locale, specify it in the call to
+/// createDateInstance().
+/// <pre>
+/// \code
+///      DateFormat* df =
+///          DateFormat::createDateInstance( DateFormat::SHORT, Locale::getFrance());
+/// \endcode
+/// </pre>
+/// You can use a DateFormat to parse also.
+/// <pre>
+/// \code
+///      UErrorCode status = U_ZERO_ERROR;
+///      UDate myDate = df->parse(myString, status);
+/// \endcode
+/// </pre>
+/// Use createDateInstance() to produce the normal date format for that country.
+/// There are other static factory methods available. Use createTimeInstance()
+/// to produce the normal time format for that country. Use createDateTimeInstance()
+/// to produce a DateFormat that formats both date and time. You can pass in
+/// different options to these factory methods to control the length of the
+/// result; from SHORT to MEDIUM to LONG to FULL. The exact result depends on the
+/// locale, but generally:
+/// <ul type=round>
+///  <li>   SHORT is completely numeric, such as 12/13/52 or 3:30pm
+///  <li>   MEDIUM is longer, such as Jan 12, 1952
+///  <li>   LONG is longer, such as January 12, 1952 or 3:30:32pm
+///  <li>   FULL is pretty completely specified, such as
+///         Tuesday, April 12, 1952 AD or 3:30:42pm PST.
+/// </ul>
+/// You can also set the time zone on the format if you wish. If you want even
+/// more control over the format or parsing, (or want to give your users more
+/// control), you can try casting the DateFormat you get from the factory methods
+/// to a SimpleDateFormat. This will work for the majority of countries; just
+/// remember to check getDynamicClassID() before carrying out the cast.
+/// <P>
+/// You can also use forms of the parse and format methods with ParsePosition and
+/// FieldPosition to allow you to
+/// <ul type=round>
+///  <li>   Progressively parse through pieces of a string.
+///  <li>   Align any particular field, or find out where it is for selection
+///         on the screen.
+/// </ul>
+///
+/// <p><em>User subclasses are not supported.</em> While clients may write
+/// subclasses, such code will not necessarily work and will not be
+/// guaranteed to work stably from release to release.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateFormat {
     pub base: Format,
-    // *
-    // The calendar that DateFormat uses to produce the time field values needed
-    // to implement date/time formatting. Subclasses should generally initialize
-    // this to the default calendar for the locale associated with this DateFormat.
-    // @stable ICU 2.4
+    /// *
+    /// The calendar that DateFormat uses to produce the time field values needed
+    /// to implement date/time formatting. Subclasses should generally initialize
+    /// this to the default calendar for the locale associated with this DateFormat.
+    /// @stable ICU 2.4
     pub fCalendar: *mut Calendar,
-    // *
-    // The number formatter that DateFormat uses to format numbers in dates and
-    // times. Subclasses should generally initialize this to the default number
-    // format for the locale associated with this DateFormat.
-    // @stable ICU 2.4
+    /// *
+    /// The number formatter that DateFormat uses to format numbers in dates and
+    /// times. Subclasses should generally initialize this to the default number
+    /// format for the locale associated with this DateFormat.
+    /// @stable ICU 2.4
     pub fNumberFormat: *mut NumberFormat,
-    // *
-    // enum set of active boolean attributes for this instance
+    /// *
+    /// enum set of active boolean attributes for this instance
     pub fBoolFlags: EnumSet_UDateFormatBooleanAttribute_0_4,
     pub fCapitalizationContext: UDisplayContext,
 }
@@ -211,12 +211,12 @@ pub struct DateFormat_vtable {
         unsafe extern "C" fn(*const DateFormat, UDateFormatBooleanAttribute, *mut UErrorCode) -> i8,
 }
 
-// *
-// Constants for various style patterns. These reflect the order of items in
-// the DateTimePatterns resource. There are 4 time patterns, 4 date patterns,
-// the default date-time pattern, and 4 date-time patterns. Each block of 4 values
-// in the resource occurs in the order full, long, medium, short.
-// @stable ICU 2.4
+/// *
+/// Constants for various style patterns. These reflect the order of items in
+/// the DateTimePatterns resource. There are 4 time patterns, 4 date patterns,
+/// the default date-time pattern, and 4 date-time patterns. Each block of 4 values
+/// in the resource occurs in the order full, long, medium, short.
+/// @stable ICU 2.4
 pub type DateFormat_EStyle = i32;
 impl DateFormat {
     pub const kNone: DateFormat_EStyle = -1;
@@ -225,14 +225,30 @@ impl DateFormat {
     pub const kMedium: DateFormat_EStyle = 2;
     pub const kShort: DateFormat_EStyle = 3;
     pub const kDateOffset: DateFormat_EStyle = DateFormat::kShort + 1;
+    // kFull   + kDateOffset = 4
+    // kLong   + kDateOffset = 5
+    // kMedium + kDateOffset = 6
+    // kShort  + kDateOffset = 7
+
     pub const kDateTime: DateFormat_EStyle = 8;
+    // Default DateTime
+
     pub const kDateTimeOffset: DateFormat_EStyle = DateFormat::kDateTime + 1;
+    // kFull   + kDateTimeOffset = 9
+    // kLong   + kDateTimeOffset = 10
+    // kMedium + kDateTimeOffset = 11
+    // kShort  + kDateTimeOffset = 12
+
+    /// relative dates
     pub const kRelative: DateFormat_EStyle = 1 << 7;
     pub const kFullRelative: DateFormat_EStyle = DateFormat::kFull | DateFormat::kRelative;
     pub const kLongRelative: DateFormat_EStyle = DateFormat::kLong | DateFormat::kRelative;
     pub const kMediumRelative: DateFormat_EStyle = DateFormat::kMedium | DateFormat::kRelative;
     pub const kShortRelative: DateFormat_EStyle = DateFormat::kShort | DateFormat::kRelative;
     pub const kDefault: DateFormat_EStyle = DateFormat::kMedium;
+    /// *
+    /// These constants are provided for backwards compatibility only.
+    /// Please use the C++ style constants defined above.
     pub const FULL: DateFormat_EStyle = DateFormat::kFull;
     pub const LONG: DateFormat_EStyle = DateFormat::kLong;
     pub const MEDIUM: DateFormat_EStyle = DateFormat::kMedium;

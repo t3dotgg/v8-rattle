@@ -32,6 +32,7 @@ impl PersistentRegionBase {
         (*this).oom_handler_ = oom_handler;
     }
 
+    /// Clears Persistent fields to avoid stale pointers after heap teardown.
     pub unsafe fn dtor(this: *mut Self) {
         Self::ClearAllUsedNodes(this);
         vector_c341::__Cr_dtor_35863(&raw mut (*this).nodes_);
@@ -150,6 +151,8 @@ impl PersistentRegionBase {
                     (*slots).op_deref(),
                     0,
                 ));
+                // First next was processed first in the loop above, guaranteeing that it
+                // either points to null or into a different node block.
                 (*this).free_list_head_ = first_next;
                 unique_ptr_array_PersistentNode_256::__Cr_reset_T_3fbf5(
                     slots,
@@ -193,7 +196,6 @@ impl PersistentRegionLock {
 
     pub unsafe fn dtor(this: *mut Self) { ProcessGlobalLock::Unlock(); }
 
-    // static
     pub unsafe fn AssertLocked() { ProcessGlobalLock::AssertHeld(); }
 }
 
@@ -202,6 +204,7 @@ impl CrossThreadPersistentRegion {
         PersistentRegionBase::ctor(this as *mut PersistentRegionBase, oom_handler);
     }
 
+    /// Clears Persistent fields to avoid stale pointers after heap teardown.
     pub unsafe fn dtor(this: *mut Self) {
         {
             rt::local!(guard, PersistentRegionLock);
@@ -209,6 +212,7 @@ impl CrossThreadPersistentRegion {
             let _guard = rt::guard(guard);
             PersistentRegionBase::ClearAllUsedNodes_CrossThreadPersistentBase(this as *mut PersistentRegionBase);
             vector_c341::__Cr_clear_daa23(&raw mut (*this).base.nodes_);
+            // PersistentRegionBase destructor will be a noop.
         }
         PersistentRegionBase::dtor(this as *mut PersistentRegionBase);
     }

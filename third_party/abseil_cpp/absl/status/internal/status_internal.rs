@@ -108,6 +108,7 @@ pub unsafe fn FindPayloadIndexByUrl(
 }
 
 impl StatusRep {
+    /// Payload methods correspond to the same methods in absl::Status.
     pub unsafe fn GetPayload(
         ret: *mut __Cr_optional_695cf<Cord, __optional_move_base_Cord_0>,
         this: *const Self,
@@ -395,6 +396,10 @@ impl StatusRep {
         true
     }
 
+    /// Returns an equivalent heap allocated StatusRep with refcount 1.
+    ///
+    /// If `new_message` is provided, the message will be replaced with the new
+    /// message.
     pub unsafe fn Clone_(
         this: *const Self,
         new_message: optional_ref_string_view,
@@ -445,13 +450,20 @@ impl StatusRep {
         Self::CloneAndUnref_optional_ref_string_view(this, optional_ref_string_view::new(nullopt), true, true)
     }
 
+    /// Same as Clone(), but also removes a reference to `this`. `this` is not safe
+    /// to be used after calling as it may have been deleted.
     pub unsafe fn CloneAndUnref_optional_ref_string_view(
         this: *const Self,
         new_message: optional_ref_string_view,
         include_payloads: bool,
         include_source_locations: bool,
     ) -> *mut Self {
-        let new_rep = Self::Clone_(this, new_message, include_payloads, include_source_locations);
+        let new_rep = Self::Clone_(
+            this,
+            new_message,
+            /* include_payloads= */ include_payloads,
+            /* include_source_locations= */ include_source_locations,
+        );
         if new_rep as *const Self != this {
             Self::Unref(this);
         }
@@ -459,7 +471,7 @@ impl StatusRep {
     }
 }
 
-// Convert canonical code to a value known to this binary.
+/// Convert canonical code to a value known to this binary.
 pub unsafe fn MapToLocalCode(value: i32) -> StatusCode {
     let code = value;
     match code {
@@ -486,26 +498,24 @@ pub unsafe fn MapToLocalCode(value: i32) -> StatusCode {
 
 pub unsafe fn MakeCheckFailString(status: *const Status, prefix: *const i8) -> *const i8 {
     // There's no need to free this string since the process is crashing.
-    {
-        rt::temp!(t_2, string);
-        let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-        let t_3 = AlphaNum::new(prefix);
-        let t_4 = AlphaNum::new(c" (".as_ptr());
-        Status::ToString(t_2.p(), status, status_to_string_mode::kWithEverything);
-        let t_5 = AlphaNum::new_allocator_i8(t_2.live());
-        let t_6 = AlphaNum::new(c")".as_ptr());
-        StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
-            p_1,
-            &raw const t_3,
-            &raw const t_4,
-            &raw const t_5,
-            &raw const t_6,
-        );
-        string::__Cr_c_str_const_e0295(IgnoreLeak_string(p_1))
-    }
+    rt::temp!(t_2, string);
+    let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
+    let t_3 = AlphaNum::new(prefix);
+    let t_4 = AlphaNum::new(c" (".as_ptr());
+    Status::ToString(t_2.p(), status, status_to_string_mode::kWithEverything);
+    let t_5 = AlphaNum::new_allocator_i8(t_2.live());
+    let t_6 = AlphaNum::new(c")".as_ptr());
+    StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
+        p_1,
+        &raw const t_3,
+        &raw const t_4,
+        &raw const t_5,
+        &raw const t_6,
+    );
+    string::__Cr_c_str_const_e0295(IgnoreLeak_string(p_1))
 }
 
-// Container for status payloads.
+/// Container for status payloads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Payload {
@@ -545,20 +555,20 @@ impl Payload {
     }
 }
 
-// Reference-counted representation of Status data.
+/// Reference-counted representation of Status data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusRep {
     pub ref_: atomic_i32,
     pub code_: StatusCode,
-    // As an internal implementation detail, we guarantee that if status.message()
-    // is non-empty, then the resulting string_view is null terminated.
-    // This is required to implement 'StatusMessageAsCStr(...)'
-    //
-    // NOTE: if most statuses are constructed with messages that are either empty
-    // or so long they don't fit in the std::string's local storage (small string
-    // optimization), replacing std::string with an entirely heap-allocated
-    // string might save memory at scale.
+    /// As an internal implementation detail, we guarantee that if status.message()
+    /// is non-empty, then the resulting string_view is null terminated.
+    /// This is required to implement 'StatusMessageAsCStr(...)'
+    ///
+    /// NOTE: if most statuses are constructed with messages that are either empty
+    /// or so long they don't fit in the std::string's local storage (small string
+    /// optimization), replacing std::string with an entirely heap-allocated
+    /// string might save memory at scale.
     pub message_: string,
     pub source_locations_: InlinedVector_SourceLocation_1,
     pub payloads_: unique_ptr_Payloads,
@@ -608,8 +618,8 @@ impl StatusRep {
     #[inline]
     pub unsafe fn message(this: *const Self) -> *const string { &raw const (*this).message_ }
 
-    // Ref and unref are const to allow access through a const pointer, and are
-    // used during copying operations.
+    /// Ref and unref are const to allow access through a const pointer, and are
+    /// used during copying operations.
     #[inline]
     pub unsafe fn Ref(this: *const Self) {
         __Cr___atomic_base_b8bb1::<i32>::fetch_add(&raw mut (*(this as *mut Self)).ref_.base, 1, memory_order_relaxed);

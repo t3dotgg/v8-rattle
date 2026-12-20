@@ -14,7 +14,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 
 impl Object {
-    // static
+    /// ES6 section 7.1.4 ToInteger
     #[inline]
     pub unsafe fn ToInteger_Object_Handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle_Number {
         if IsSmi_Tagged_Object(input.internal_op_deref_const_2e33d()) {

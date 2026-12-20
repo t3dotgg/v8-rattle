@@ -16,17 +16,17 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::mu
 use crate::third_party::llvm_libc::src::src::__support::big_int::{BigInt, WORD_SIZE, countl_zero_1281, op_and, op_ge};
 use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, op_eq, op_ne};
 
-// A generic class to perform computations of high precision floating points.
-// We store the value in dyadic format, including 3 fields:
-//   sign    : boolean value - false means positive, true means negative
-//   exponent: the exponent value of the least significant bit of the mantissa.
-//   mantissa: unsigned integer of length `Bits`.
-// So the real value that is stored is:
-//   real value = (-1)^sign * 2^exponent * (mantissa as unsigned integer)
-// The stored data is normal if for non-zero mantissa, the leading bit is 1.
-// The outputs of the constructors and most functions will be normalized.
-// To simplify and improve the efficiency, many functions will assume that the
-// inputs are normal.
+/// A generic class to perform computations of high precision floating points.
+/// We store the value in dyadic format, including 3 fields:
+///   sign    : boolean value - false means positive, true means negative
+///   exponent: the exponent value of the least significant bit of the mantissa.
+///   mantissa: unsigned integer of length `Bits`.
+/// So the real value that is stored is:
+///   real value = (-1)^sign * 2^exponent * (mantissa as unsigned integer)
+/// The stored data is normal if for non-zero mantissa, the leading bit is 1.
+/// The outputs of the constructors and most functions will be normalized.
+/// To simplify and improve the efficiency, many functions will assume that the
+/// inputs are normal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DyadicFloat<const Bits: usize, const N: usize> {
@@ -93,6 +93,8 @@ impl DyadicFloat<128, 2> {
         Self::fputil_normalize_9d48a(this);
     }
 
+    /// Normalizing the mantissa, bringing the leading 1 bit to the most
+    /// significant bit.
     #[inline]
     pub unsafe fn fputil_normalize_9d48a(this: *mut Self) -> *mut Self {
         if !BigInt::<128, 2>::is_zero(&raw const (*this).mantissa) {
@@ -106,6 +108,7 @@ impl DyadicFloat<128, 2> {
         this
     }
 
+    /// Used for aligning exponents.  Output might not be normalized.
     #[inline]
     pub unsafe fn fputil_shift_left_u32_df56b(this: *mut Self, shift_length: u32) -> *mut Self {
         (*this).exponent = (*this).exponent.wrapping_sub(shift_length as i32);
@@ -124,6 +127,7 @@ impl DyadicFloat<128, 2> {
         this
     }
 
+    /// Used for aligning exponents.  Output might not be normalized.
     #[inline]
     pub unsafe fn fputil_shift_right_u32_ad7cc(this: *mut Self, shift_length: u32) -> *mut Self {
         (*this).exponent = (*this).exponent.wrapping_add(shift_length as i32);
@@ -246,8 +250,8 @@ impl DyadicFloat<128, 2> {
         r
     }
 
-    // Assume that it is already normalized.
-    // Output is rounded correctly with respect to the current rounding mode.
+    /// Assume that it is already normalized.
+    /// Output is rounded correctly with respect to the current rounding mode.
     #[inline]
     pub unsafe fn fputil_as__f64_1_void_const_477_218ec(this: *const Self) -> f64 {
         Self::fputil_fast_as_f64_1_void_const_339_3f188(this)
@@ -255,6 +259,7 @@ impl DyadicFloat<128, 2> {
 
     #[inline]
     pub unsafe fn fputil_to_f64_f64_void_const_496_c8e2d(this: *const Self) -> f64 {
+        // ShouldSignalExceptions=
         Self::fputil_as__f64_1_void_const_477_218ec(this)
     }
 
@@ -459,6 +464,7 @@ impl DyadicFloat<256, 4> {
 
     #[inline]
     pub unsafe fn fputil_to_f64_f64_void_const_496_eab22(this: *const Self) -> f64 {
+        // ShouldSignalExceptions=
         Self::fputil_as__f64_1_void_const_477_83a4e(this)
     }
 
@@ -470,18 +476,18 @@ impl DyadicFloat<256, 4> {
     }
 }
 
-// Quick add - Add 2 dyadic floats with rounding toward 0 and then normalize
-// the output:
-//   - Align the exponents so that:
-//     new a.exponent = new b.exponent = max(a.exponent, b.exponent)
-//   - Add or subtract the mantissas depending on the signs.
-//   - Normalize the result.
-// The absolute errors compared to the mathematical sum is bounded by:
-//   | quick_add(a, b) - (a + b) | < MSB(a + b) * 2^(-Bits + 2),
-// i.e., errors are up to 2 ULPs.
-// Assume inputs are normalized (by constructors or other functions) so that
-// we don't need to normalize the inputs again in this function.  If the
-// inputs are not normalized, the results might lose precision significantly.
+/// Quick add - Add 2 dyadic floats with rounding toward 0 and then normalize
+/// the output:
+///   - Align the exponents so that:
+///     new a.exponent = new b.exponent = max(a.exponent, b.exponent)
+///   - Add or subtract the mantissas depending on the signs.
+///   - Normalize the result.
+/// The absolute errors compared to the mathematical sum is bounded by:
+///   | quick_add(a, b) - (a + b) | < MSB(a + b) * 2^(-Bits + 2),
+/// i.e., errors are up to 2 ULPs.
+/// Assume inputs are normalized (by constructors or other functions) so that
+/// we don't need to normalize the inputs again in this function.  If the
+/// inputs are not normalized, the results might lose precision significantly.
 #[inline]
 pub unsafe fn quick_add_128(mut a: DyadicFloat<128, 2>, mut b: DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
     if BigInt::<128, 2>::is_zero(&raw const a.mantissa) {
@@ -584,16 +590,16 @@ pub unsafe fn quick_add_256(mut a: DyadicFloat<256, 4>, mut b: DyadicFloat<256, 
     *DyadicFloat::<256, 4>::fputil_normalize_37bcb(result)
 }
 
-// Quick Mul - Slightly less accurate but efficient multiplication of 2 dyadic
-// floats with rounding toward 0 and then normalize the output:
-//   result.exponent = a.exponent + b.exponent + Bits,
-//   result.mantissa = quick_mul_hi(a.mantissa + b.mantissa)
-//                   ~ (full product a.mantissa * b.mantissa) >> Bits.
-// The errors compared to the mathematical product is bounded by:
-//   2 * errors of quick_mul_hi = 2 * (UInt<Bits>::WORD_COUNT - 1) in ULPs.
-// Assume inputs are normalized (by constructors or other functions) so that
-// we don't need to normalize the inputs again in this function.  If the
-// inputs are not normalized, the results might lose precision significantly.
+/// Quick Mul - Slightly less accurate but efficient multiplication of 2 dyadic
+/// floats with rounding toward 0 and then normalize the output:
+///   result.exponent = a.exponent + b.exponent + Bits,
+///   result.mantissa = quick_mul_hi(a.mantissa + b.mantissa)
+///                   ~ (full product a.mantissa * b.mantissa) >> Bits.
+/// The errors compared to the mathematical product is bounded by:
+///   2 * errors of quick_mul_hi = 2 * (UInt<Bits>::WORD_COUNT - 1) in ULPs.
+/// Assume inputs are normalized (by constructors or other functions) so that
+/// we don't need to normalize the inputs again in this function.  If the
+/// inputs are not normalized, the results might lose precision significantly.
 #[inline]
 pub unsafe fn quick_mul_128(a: *const DyadicFloat<128, 2>, b: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
     rt::local!(result, DyadicFloat<128, 2>);
@@ -652,7 +658,7 @@ pub unsafe fn quick_mul_256(a: *const DyadicFloat<256, 4>, b: *const DyadicFloat
     *result
 }
 
-// Simple polynomial approximation.
+/// Simple polynomial approximation.
 #[inline]
 pub unsafe fn multiply_add_128(
     a: *const DyadicFloat<128, 2>,

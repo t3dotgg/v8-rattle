@@ -65,8 +65,8 @@ pub struct LiftoffCompileEnvironment {
     pub isolate_: *mut Isolate,
     pub handle_scope_: HandleScope,
     pub zone_: Zone,
-    // wasm_runner_ is used to build actual code objects needed to request lazy
-    // generation of debug side tables.
+    /// wasm_runner_ is used to build actual code objects needed to request lazy
+    /// generation of debug side tables.
     pub wasm_runner_: WasmRunnerBase,
     pub code_ref_scope_: WasmCodeRefScope,
 }
@@ -354,7 +354,7 @@ impl DebugSideTableEntry {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Value_ee7f6::__Cr_dtor_6810b(&raw mut (*this).changed_values); }
 
-    // Construct via vector or implicitly via initializer list.
+    /// Construct via vector or implicitly via initializer list.
     #[inline]
     pub unsafe fn new_i32(stack_height: i32, changed_values: *mut __Cr_vector_Value_ee7f6) -> Self {
         Self { stack_height, changed_values: __Cr_vector_Value_ee7f6::__Cr_new_T_8c437(changed_values) }
@@ -382,7 +382,7 @@ impl DebugSideTableEntry {
             )
     }
 
-    // Check for equality, but ignore exact register and stack offset.
+    /// Check for equality, but ignore exact register and stack offset.
     #[inline]
     pub unsafe fn CheckValueEquals(a: *const DebugSideTable_Entry_Value, b: *const DebugSideTable_Entry_Value) -> bool {
         (*a).index == (*b).index
@@ -392,7 +392,7 @@ impl DebugSideTableEntry {
     }
 }
 
-// Named constructors to make the tests more readable.
+/// Named constructors to make the tests more readable.
 pub unsafe fn Constant(index: i32, type_: ValueType, constant: i32) -> DebugSideTable_Entry_Value {
     let mut value = DebugSideTable_Entry_Value::new();
     value.index = index;
@@ -1155,6 +1155,8 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test {
             &mut rt::scoped(vector_i32::new()).0,
         );
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // function entry, locals in registers.
+        // OOL stack check, locals spilled, stack still empty.
         {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 2]);
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 2]);
@@ -1325,6 +1327,9 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_Test {
             &mut rt::scoped(vector_i32::new()).0,
         );
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // function entry, local in register.
+        // call, local spilled, stack empty.
+        // OOL stack check, local spilled as before, stack empty.
         {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 1]);
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 1]);
@@ -1504,6 +1509,9 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test {
             &mut rt::scoped(vector_i32::new()).0,
         );
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // function entry, local in register.
+        // call, local is kConst.
+        // OOL stack check, local spilled.
         {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 1]);
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 1]);
@@ -1691,6 +1699,13 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
             &mut rt::scoped(vector_i32::new()).0,
         );
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // function entry, local in register.
+        // indirect call, local spilled, stack empty.
+        // OOL stack check, local still spilled.
+        // OOL trap (invalid index), local 0 and stack slot 2 are in
+        // registers.
+        // OOL trap (null func), stack unmodified.
+        // OOL trap (sig mismatch), stack unmodified.
         {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 1]);
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 1]);
@@ -1895,6 +1910,9 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test {
             &mut rt::scoped(vector_i32::new()).0,
         );
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // function entry, local in register.
+        // OOL stack check, local spilled, stack empty.
+        // OOL loop stack check, local still spilled, stack has {kConst}.
         {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 1]);
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 1]);
@@ -2069,6 +2087,12 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test {
             &mut rt::scoped(vector_i32::new()).0,
         );
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // function entry, locals in registers.
+        // OOL stack check, local spilled, stack empty.
+        // OOL trap (div by zero), locals are spilled because of
+        // SpillDivRegisters on x64 and ia32.
+        // OOL trap (div by zero), locals back in registers.
+        // OOL trap (unrepresentable), stack as before.
         {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 2]);
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 2]);
@@ -2246,7 +2270,10 @@ impl LiftoffInspectionTest_Liftoff_breakpoint_simple_Test {
                         t_1.p(),
                         initializer_list::<i32> {
                             __begin_: {
-                                t_2 = [1, 5];
+                                t_2 = [
+                                    /* break at beginning of function (first local.get) */ 1,
+                                    /* break at i32.add */ 5,
+                                ];
                                 &raw const t_2
                             } as *const i32,
                             __size_: 2,
@@ -2257,6 +2284,9 @@ impl LiftoffInspectionTest_Liftoff_breakpoint_simple_Test {
             )
         };
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // First break point, locals in registers.
+        // Second break point, locals unchanged, two register stack values.
+        // OOL stack check, locals spilled, stack empty.
         {
             let mut t_6 = rt::room!([DebugSideTable_Entry_Value; 2]);
             let mut t_7 = rt::room!([DebugSideTable_Entry_Value; 2]);
@@ -2456,7 +2486,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
                         t_1.p(),
                         initializer_list::<i32> {
                             __begin_: {
-                                t_2 = [18];
+                                t_2 = [/* Break at the end of the try block. */ 18];
                                 &raw const t_2
                             } as *const i32,
                             __size_: 1,
@@ -2467,6 +2497,9 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
             )
         };
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // function entry.
+        // throw.
+        // breakpoint.
         {
             let mut t_6 = rt::room!([DebugSideTable_Entry_Value; 1]);
             let mut t_7 = rt::room!([DebugSideTable_Entry_Value; 2]);
@@ -2649,6 +2682,10 @@ impl LiftoffInspectionTest_Regress1199526_Test {
             &mut rt::scoped(vector_i32::new()).0,
         );
         let _debug_side_table = rt::guard(&raw mut debug_side_table);
+        // function entry.
+        // break on entry.
+        // function call.
+        // loop stack check.
         {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 1]);
             rt::temp!(t_2, [DebugSideTableEntry; 4]);

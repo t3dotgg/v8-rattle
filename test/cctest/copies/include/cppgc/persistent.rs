@@ -11,7 +11,7 @@ use crate::include::cppgc::visitor::RootVisitor;
 use crate::include::v8_source_location::SourceLocation;
 use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
 
-// The basic class from which all Persistent classes are generated.
+/// The basic class from which all Persistent classes are generated.
 impl rt::Destroy for BasicPersistent<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy> {
     #[inline(always)]
     unsafe fn destroy(this: *mut BasicPersistent<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy>) {
@@ -34,7 +34,7 @@ impl rt::Destroy for BasicPersistent<TestGarbagedCollectedData, WeakPersistentPo
 }
 
 impl BasicPersistent<GCedWithCppHeapExternalJSRef, StrongPersistentPolicy> {
-    // Raw value constructors.
+    /// Raw value constructors.
     #[inline]
     pub unsafe fn internal_ctor_GCedWithCppHeapExternalJSRef_ptr_SourceLocation_9848e(
         this: *mut Self,

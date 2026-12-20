@@ -30,7 +30,9 @@ use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl CppBuiltin {
+    /// ES6 section 19.5.1.1 Error ( message )
     pub unsafe fn ErrorConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 19.5.1.1 Error ( message )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ErrorConstructor(args, isolate).base.ptr()
     }
@@ -39,8 +41,8 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_ErrorConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
-    let mut result__ = DirectHandle::<JSObject>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSObject>::new();
+    let isolate_2 = isolate;
     if !ErrorUtils::Construct(
         isolate,
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
@@ -48,17 +50,18 @@ pub unsafe fn Builtin_Impl_ErrorConstructor(args: BuiltinArguments, isolate: *mu
         DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1)),
         options,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn ErrorCaptureStackTrace(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // static
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ErrorCaptureStackTrace(args, isolate).base.ptr()
     }
@@ -69,11 +72,11 @@ pub unsafe fn Builtin_Impl_ErrorCaptureStackTrace(args: BuiltinArguments, isolat
     let object_obj = args.atOrUndefined(isolate, 1);
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kErrorCaptureStackTrace);
     if !IsJSObject(object_obj.internal_op_deref_const_2e33d()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kInvalidArgument)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -89,17 +92,20 @@ pub unsafe fn Builtin_Impl_ErrorCaptureStackTrace(args: BuiltinArguments, isolat
     let caller = args.atOrUndefined(isolate, 2);
     let mode: FrameSkipMode =
         if IsJSFunction(caller.internal_op_deref_const_2e33d()) { SKIP_UNTIL_SEEN } else { SKIP_FIRST };
-    let isolate___2 = isolate;
+    // Collect the stack trace and install the stack accessors.
+    let isolate_3 = isolate;
     if ErrorUtils::CaptureStackTrace(isolate, object, mode, caller).IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
 impl CppBuiltin {
+    /// ES6 section 19.5.3.4 Error.prototype.toString ( )
     pub unsafe fn ErrorPrototypeToString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 19.5.3.4 Error.prototype.toString ( )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ErrorPrototypeToString(args, isolate).base.ptr()
     }
@@ -107,24 +113,26 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_ErrorPrototypeToString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = Handle::<String_>::new();
-    let isolate__ = isolate;
+    let mut result = Handle::<String_>::new();
+    let isolate_2 = isolate;
     if !ErrorUtils::ToString(
         isolate,
         DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
         error_utils_to_string_message_source::kCurrentMessageProperty,
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-is-error/
     pub unsafe fn ErrorIsError(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/proposal-is-error/
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ErrorIsError(args, isolate).base.ptr()
     }
@@ -134,6 +142,10 @@ pub unsafe fn Builtin_Impl_ErrorIsError(args: BuiltinArguments, isolate: *mut Is
     let _scope = rt::scoped(HandleScope::new(isolate));
     let obj = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kErrorIsError);
+    // 1. If argument is not an Object, return false.
+    // 2. If argument has an [[ErrorData]] internal slot, return true.
+    // 3. Return false.
+
     if IsHeapObject(obj.internal_op_deref_const_1a7e3()) {
         let obj_map = HeapObject::map(
             Cast_HeapObject_Object_Tagged(obj.internal_op_deref_const_1a7e3(), SourceLocation::CurrentIfDebug())

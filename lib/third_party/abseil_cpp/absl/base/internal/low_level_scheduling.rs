@@ -21,21 +21,21 @@ use crate::imports::CurrentThreadIdentityIfPresent;
 use crate::lib::__atomic::atomic::__atomic_base_i32_0;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 
-// SchedulingGuard
-// Provides guard semantics that may be used to disable cooperative rescheduling
-// of the calling thread within specific program blocks.  This is used to
-// protect resources (e.g. low-level SpinLocks or Domain code) that cooperative
-// scheduling depends on.
-//
-// Domain implementations capable of rescheduling in reaction to involuntary
-// kernel thread actions (e.g blocking due to a pagefault or syscall) must
-// guarantee that an annotated thread is not allowed to (cooperatively)
-// reschedule until the annotated region is complete.
-//
-// It is an error to attempt to use a cooperatively scheduled resource (e.g.
-// Mutex) within a rescheduling-disabled region.
-//
-// All methods are async-signal safe.
+/// SchedulingGuard
+/// Provides guard semantics that may be used to disable cooperative rescheduling
+/// of the calling thread within specific program blocks.  This is used to
+/// protect resources (e.g. low-level SpinLocks or Domain code) that cooperative
+/// scheduling depends on.
+///
+/// Domain implementations capable of rescheduling in reaction to involuntary
+/// kernel thread actions (e.g blocking due to a pagefault or syscall) must
+/// guarantee that an annotated thread is not allowed to (cooperatively)
+/// reschedule until the annotated region is complete.
+///
+/// It is an error to attempt to use a cooperatively scheduled resource (e.g.
+/// Mutex) within a rescheduling-disabled region.
+///
+/// All methods are async-signal safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulingGuard {
@@ -43,8 +43,13 @@ pub struct SchedulingGuard {
 }
 
 impl SchedulingGuard {
-    // We don't use [[nodiscard]] here as some clients (e.g.
-    // FinishPotentiallyBlockingRegion()) cannot yet properly consume it.
+    /// Disable cooperative rescheduling of the calling thread.  It may still
+    /// initiate scheduling operations (e.g. wake-ups), however, it may not itself
+    /// reschedule.  Nestable.  The returned result is opaque, clients should not
+    /// attempt to interpret it.
+    /// REQUIRES: Result must be passed to a pairing EnableScheduling().
+    /// We don't use [[nodiscard]] here as some clients (e.g.
+    /// FinishPotentiallyBlockingRegion()) cannot yet properly consume it.
     #[inline]
     pub unsafe fn DisableRescheduling() -> bool {
         let identity = CurrentThreadIdentityIfPresent();
@@ -67,6 +72,9 @@ impl SchedulingGuard {
         }
     }
 
+    /// Marks the end of a rescheduling disabled region, previously started by
+    /// DisableRescheduling().
+    /// REQUIRES: Pairs with innermost call (and result) of DisableRescheduling().
     #[inline]
     pub unsafe fn EnableRescheduling(disable_result: bool) {
         if !disable_result {

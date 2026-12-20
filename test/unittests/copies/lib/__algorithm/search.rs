@@ -34,7 +34,7 @@ pub unsafe fn __search_random_access_impl_2948(
     __size1: isize,
     __size2: isize,
 ) -> pair_6dbd {
-    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1));
+    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1)); // Start of pattern match can't go beyond here
     loop {
         loop {
             if __Cr_op_eq_T_T_1f82b::<i8>(__first1, s) {
@@ -62,7 +62,7 @@ pub unsafe fn __search_random_access_impl_2948(
                     __first1.__Cr_op_add_isize_const_3e81d(__size2),
                 );
             }
-            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut m1);
+            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut m1); // no need to check range on __m1 because __s guarantees we have enough source
             if !__invoke___equal_to_ref_i8_ref_i8_ref_88(
                 *__pred,
                 *__invoke___identity_ref::<*const i8>(*__proj1, m1.op_deref()),
@@ -87,7 +87,7 @@ pub unsafe fn __search_random_access_impl_fd7f(
     __size1: isize,
     __size2: isize,
 ) -> pair_dae1 {
-    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1));
+    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1)); // Start of pattern match can't go beyond here
     loop {
         loop {
             if __Cr_op_eq_T_T_1f82b::<i32>(__first1, s) {
@@ -115,7 +115,7 @@ pub unsafe fn __search_random_access_impl_fd7f(
                     __first1.__Cr_op_add_isize_const_3e81d(__size2),
                 );
             }
-            __wrap_iter::<*const i32>::__Cr_op_inc_9f5ff(&raw mut m1);
+            __wrap_iter::<*const i32>::__Cr_op_inc_9f5ff(&raw mut m1); // no need to check range on __m1 because __s guarantees we have enough source
             if !__invoke___equal_to_ref_i32_ref_i32_ref_88(
                 *__pred,
                 *__invoke___identity_ref::<*const i32>(*__proj1, m1.op_deref()),
@@ -140,7 +140,7 @@ pub unsafe fn __search_random_access_impl_b9b3(
     __size1: isize,
     __size2: isize,
 ) -> pair_8ac1 {
-    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1));
+    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1)); // Start of pattern match can't go beyond here
     loop {
         loop {
             if __Cr_op_eq_T_T_1f82b::<u8>(__first1, s) {
@@ -168,7 +168,7 @@ pub unsafe fn __search_random_access_impl_b9b3(
                     __first1.__Cr_op_add_isize_const_3e81d(__size2),
                 );
             }
-            __wrap_iter::<*const u8>::__Cr_op_inc_9f5ff(&raw mut m1);
+            __wrap_iter::<*const u8>::__Cr_op_inc_9f5ff(&raw mut m1); // no need to check range on __m1 because __s guarantees we have enough source
             if !__invoke___equal_to_ref_u8_ref_u8_ref_88(
                 *__pred,
                 *__invoke___identity_ref::<*const u8>(*__proj1, m1.op_deref()),
@@ -193,7 +193,7 @@ pub unsafe fn __search_random_access_impl_6e0c(
     __size1: isize,
     __size2: isize,
 ) -> pair_e701 {
-    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1));
+    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1)); // Start of pattern match can't go beyond here
     loop {
         loop {
             if __Cr_op_eq_T_T_1f82b::<u16>(__first1, s) {
@@ -221,7 +221,7 @@ pub unsafe fn __search_random_access_impl_6e0c(
                     __first1.__Cr_op_add_isize_const_3e81d(__size2),
                 );
             }
-            __wrap_iter::<*const u16>::__Cr_op_inc_9f5ff(&raw mut m1);
+            __wrap_iter::<*const u16>::__Cr_op_inc_9f5ff(&raw mut m1); // no need to check range on __m1 because __s guarantees we have enough source
             if !__invoke___equal_to_ref_u16_ref_u16_ref(
                 *__pred,
                 *__invoke___identity_ref::<*const u16>(*__proj1, m1.op_deref()),
@@ -246,7 +246,7 @@ pub unsafe fn __search_random_access_impl_64b1(
     __size1: isize,
     __size2: isize,
 ) -> pair_e85d {
-    let s = __first1.__Cr_op_add_isize_const_972f5(__size1).__Cr_op_sub_isize_const_d33c5(__size2.wrapping_sub(1));
+    let s = __first1.__Cr_op_add_isize_const_972f5(__size1).__Cr_op_sub_isize_const_d33c5(__size2.wrapping_sub(1)); // Start of pattern match can't go beyond here
     loop {
         loop {
             if __Cr_op_eq_T_T_bc68b::<u8>(__first1, s) {
@@ -265,14 +265,13 @@ pub unsafe fn __search_random_access_impl_64b1(
         let mut m1 = __first1;
         let mut m2 = __first2;
         loop {
-            let p_1 = __wrap_iter::<*mut u8>::__Cr_op_inc_0be8d(&raw mut m2) as *const __wrap_iter<*mut u8>;
-            if __Cr_op_eq_T_T_bc68b::<u8>(*p_1, __last2) {
+            if __Cr_op_eq_T_T_bc68b::<u8>(*__wrap_iter::<*mut u8>::__Cr_op_inc_0be8d(&raw mut m2), __last2) {
                 return __Cr_make_pair_T_T_525_9be21::<__wrap_iter<*mut u8>, __wrap_iter<*mut u8>>(
                     __first1,
                     __first1.__Cr_op_add_isize_const_972f5(__size2),
                 );
             }
-            __wrap_iter::<*mut u8>::__Cr_op_inc_0be8d(&raw mut m1);
+            __wrap_iter::<*mut u8>::__Cr_op_inc_0be8d(&raw mut m1); // no need to check range on __m1 because __s guarantees we have enough source
             if !__invoke___equal_to_ref_u8_ref_u8_ref_88(
                 *__pred,
                 *__invoke___identity_ref::<*mut u8>(*__proj1, m1.op_deref()),

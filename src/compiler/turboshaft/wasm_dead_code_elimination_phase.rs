@@ -18,6 +18,11 @@ impl WasmDeadCodeEliminationPhase {
         let _scope = rt::guard(scope);
         // The value numbering ensures that load with similar patterns in the complex
         // loads can share those calculations.
+        // We make sure that DuplicationOptimizationReducer runs after
+        // LoadStoreSimplificationReducer, so that it can optimize
+        // Loads/Stores produced by LoadStoreSimplificationReducer
+        // (which, for simplificy, doesn't use the Assembler helper
+        // methods, but only calls Next::ReduceLoad/Store).
         turboshaft_CopyingPhase_d9921::turboshaft_Run_PipelineData_ptr_Zone_ptr_555fe(data, temp_zone);
     }
 }

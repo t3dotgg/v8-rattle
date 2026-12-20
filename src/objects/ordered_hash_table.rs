@@ -99,8 +99,8 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
         );
     }
 
-    // Returns total size in bytes required for a table of given
-    // capacity.
+    /// Returns total size in bytes required for a table of given
+    /// capacity.
     #[inline]
     pub unsafe fn SizeFor<const N: i32, const M: i32>(capacity: i32) -> i32 {
         let data_table_size = Self::DataTableSizeFor::<M>(capacity);
@@ -155,8 +155,8 @@ impl<Derived: Copy> SmallOrderedHashTableImpl<Derived> {
         capacity.wrapping_mul(N).wrapping_mul(kTaggedSize)
     }
 
-    // This is used for accessing the non |DataTable| part of the
-    // structure.
+    /// This is used for accessing the non |DataTable| part of the
+    /// structure.
     #[inline]
     pub unsafe fn getByte(this: *const Self, offset: i32, index: i32) -> u8 {
         HeapObject::ReadField::<u8>(
@@ -222,6 +222,7 @@ impl OrderedHashMap {
 }
 
 impl OrderedNameDictionary {
+    /// Returns the value for entry.
     #[inline]
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -234,7 +235,7 @@ impl OrderedNameDictionary {
         )
     }
 
-    // Set the value for entry.
+    /// Set the value for entry.
     #[inline]
     pub unsafe fn ValueAtPut(this: *mut Self, entry: InternalIndex, value: Tagged_Object) {
         TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
@@ -249,7 +250,7 @@ impl OrderedNameDictionary {
         );
     }
 
-    // Returns the property details for the property at entry.
+    /// Returns the property details for the property at entry.
     #[inline]
     pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
         // TODO(gsathya): Optimize the cast away.
@@ -266,6 +267,7 @@ impl OrderedNameDictionary {
         ))
     }
 
+    /// Set the details for entry.
     #[inline]
     pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
         // TODO(gsathya): Optimize the cast away.
@@ -282,6 +284,7 @@ impl OrderedNameDictionary {
 }
 
 impl SmallOrderedNameDictionary {
+    /// Returns the value for entry.
     #[inline]
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         SmallOrderedHashTableImpl::<Self>::GetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
@@ -291,7 +294,7 @@ impl SmallOrderedNameDictionary {
         )
     }
 
-    // Set the value for entry.
+    /// Set the value for entry.
     #[inline]
     pub unsafe fn ValueAtPut(this: *mut Self, entry: InternalIndex, value: Tagged_Object) {
         SmallOrderedHashTableImpl::<Self>::SetDataEntry::<{ Self::kEntrySize }, { Self::kPrefixSize }>(
@@ -302,7 +305,7 @@ impl SmallOrderedNameDictionary {
         );
     }
 
-    // Returns the property details for the property at entry.
+    /// Returns the property details for the property at entry.
     #[inline]
     pub unsafe fn DetailsAt(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
         // TODO(gsathya): Optimize the cast away. And store this in the data table.
@@ -316,7 +319,7 @@ impl SmallOrderedNameDictionary {
         ))
     }
 
-    // Set the details for entry.
+    /// Set the details for entry.
     #[inline]
     pub unsafe fn DetailsAtPut(this: *mut Self, entry: InternalIndex, value: PropertyDetails) {
         // TODO(gsathya): Optimize the cast away. And store this in the data table.
@@ -364,6 +367,75 @@ impl SmallOrderedHashMap {
     }
 }
 
+impl<Derived: Copy, TableType: Copy> OrderedHashTableIterator<Derived, TableType> {
+    /// Returns the current key of the iterator. This should only be called when
+    /// |HasMore| returns true.
+    #[inline]
+    pub unsafe fn CurrentKey<const N: i32, const M: i32, const K: i32>(this: *mut Self) -> Tagged_Object {
+        let table = internal_Cast_Tagged_Object_SourceLocation_520_19179::<TableType>(
+            JSCollectionIterator::table(this as *const JSCollectionIterator),
+            SourceLocation::CurrentIfDebug(),
+        );
+        let index = Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator));
+        let entry = InternalIndex::new(index as usize);
+        let key = OrderedHashTable::<TableType, N>::KeyAt::<M, K>(
+            table.op_arrow() as *mut OrderedHashTable<TableType, N>,
+            entry,
+        );
+        key
+    }
+
+    /// Transitions the iterator to the non obsolete backing store. This is a NOP
+    /// if the [table] is not obsolete.
+    pub unsafe fn Transition<const N: i32, const M: i32>(this: *mut Self) {
+        let mut table = internal_Cast_Tagged_Object_SourceLocation_520_19179::<TableType>(
+            JSCollectionIterator::table(this as *const JSCollectionIterator),
+            SourceLocation::CurrentIfDebug(),
+        );
+        if !OrderedHashTable::<TableType, N>::IsObsolete::<M>(table.op_arrow() as *mut OrderedHashTable<TableType, N>) {
+            return;
+        }
+        let mut index = Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator));
+        while OrderedHashTable::<TableType, N>::IsObsolete::<M>(table.op_arrow() as *mut OrderedHashTable<TableType, N>)
+        {
+            let next_table = OrderedHashTable::<TableType, N>::NextTable::<M>(
+                table.op_arrow() as *mut OrderedHashTable<TableType, N>
+            );
+            if index > 0 {
+                let nod = OrderedHashTable::<TableType, N>::NumberOfDeletedElements::<M>(
+                    table.op_arrow() as *const OrderedHashTable<TableType, N>
+                );
+                if nod == kClearedTableSentinel {
+                    index = 0;
+                } else {
+                    let old_index = index;
+                    for i in 0..nod {
+                        let removed_index = OrderedHashTable::<TableType, N>::RemovedIndexAt::<M>(
+                            table.op_arrow() as *mut OrderedHashTable<TableType, N>,
+                            i,
+                        );
+                        if removed_index >= old_index {
+                            break;
+                        }
+                        index = index.wrapping_sub(1);
+                    }
+                }
+            }
+            table = next_table;
+        }
+        JSCollectionIterator::set_table(
+            this as *mut JSCollectionIterator,
+            Tagged_Object::new_TaggedImpl_1_usize(table.base.base),
+            UPDATE_WRITE_BARRIER,
+        );
+        JSCollectionIterator::set_index(
+            this as *mut JSCollectionIterator,
+            Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(index).base),
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+}
+
 impl SmallOrderedNameDictionary {
     #[inline]
     pub unsafe fn SetHash(this: *mut Self, hash: i32) { (*this).hash_ = hash; }
@@ -394,6 +466,7 @@ impl OrderedNameDictionary {
 }
 
 impl OrderedHashTable<OrderedHashMap, 2> {
+    /// Returns an OrderedHashTable with a capacity of at least |capacity|.
     pub unsafe fn internal_Allocate_Isolate_ptr_i32_AllocationType_64e3b(
         isolate: *mut Isolate,
         mut capacity: i32,
@@ -406,12 +479,13 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         // field of this object.
         capacity = bit_ceil_u32(kInitialCapacity.max(capacity) as u32) as i32;
         if capacity > Self::MaxCapacity::<{ OrderedHashMap::kPrefixSize }, { Self::internal_kEntrySize_46205 }>() {
-            let isolate__ = isolate;
+            // Throw RangeError with a generic message.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCollectionGrowFailed,
                         FactoryBase::<Factory>::internal_empty_string_2ea47(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -461,6 +535,9 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         allocation: AllocationType,
         root_index: RootIndex,
     ) -> MaybeHandle<OrderedHashMap> {
+        // This is only supposed to be used to create the canonical empty versions
+        // of each ordered structure, and should not be used afterwards.
+        // Requires that the map has already been set up in the roots table.
         // TODO(375937549): Convert to uint32_t.
         let length = Self::HashTableStartIndex::<{ OrderedHashMap::kPrefixSize }>();
         let backing_store =
@@ -481,6 +558,8 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         MaybeHandle::<OrderedHashMap>::new_T_39::<OrderedHashMap>(table)
     }
 
+    /// Returns an OrderedHashTable (possibly |table|) with enough space
+    /// to add at least one new element.
     pub unsafe fn EnsureCapacityForAdding_DirectHandle(
         isolate: *mut Isolate,
         table: DirectHandle<OrderedHashMap>,
@@ -541,6 +620,8 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         OrderedHashMap::Rehash_Handle_i32(isolate, table, new_capacity)
     }
 
+    /// Returns an OrderedHashTable (possibly |table|) that's shrunken
+    /// if possible.
     pub unsafe fn Shrink_DirectHandle(
         isolate: *mut Isolate,
         table: DirectHandle<OrderedHashMap>,
@@ -570,6 +651,8 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         OrderedHashMap::Rehash_Handle_i32(isolate, table, capacity / 2).ToHandleChecked()
     }
 
+    /// Returns a new empty OrderedHashTable and records the clearing so that
+    /// existing iterators can be updated.
     pub unsafe fn Clear(isolate: *mut Isolate, table: Handle<OrderedHashMap>) -> Handle<OrderedHashMap> {
         let allocation_type: AllocationType =
             if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
@@ -842,7 +925,7 @@ impl OrderedHashTable<OrderedHashMap, 2> {
         new_table_candidate
     }
 
-    // The extra +1 is for linking the bucket chains together.
+    /// The extra +1 is for linking the bucket chains together.
     pub const internal_kEntrySize_46205: i32 = 2 + 1;
 
     pub const internal_kChainOffset_4683c: i32 = 2;
@@ -868,12 +951,13 @@ impl OrderedHashTable<OrderedHashSet, 1> {
         // field of this object.
         capacity = bit_ceil_u32(kInitialCapacity.max(capacity) as u32) as i32;
         if capacity > Self::MaxCapacity::<{ OrderedHashSet::kPrefixSize }, { Self::internal_kEntrySize_730b9 }>() {
-            let isolate__ = isolate;
+            // Throw RangeError with a generic message.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCollectionGrowFailed,
                         FactoryBase::<Factory>::internal_empty_string_2ea47(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -923,6 +1007,9 @@ impl OrderedHashTable<OrderedHashSet, 1> {
         allocation: AllocationType,
         root_index: RootIndex,
     ) -> MaybeHandle<OrderedHashSet> {
+        // This is only supposed to be used to create the canonical empty versions
+        // of each ordered structure, and should not be used afterwards.
+        // Requires that the map has already been set up in the roots table.
         // TODO(375937549): Convert to uint32_t.
         let length = Self::HashTableStartIndex::<{ OrderedHashSet::kPrefixSize }>();
         let backing_store =
@@ -1332,12 +1419,13 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
         capacity = bit_ceil_u32(kInitialCapacity.max(capacity) as u32) as i32;
         if capacity > Self::MaxCapacity::<{ OrderedNameDictionary::kPrefixSize }, { Self::internal_kEntrySize_140aa }>()
         {
-            let isolate__ = isolate;
+            // Throw RangeError with a generic message.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCollectionGrowFailed,
                         FactoryBase::<Factory>::internal_empty_string_2ea47(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1395,6 +1483,9 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
         allocation: AllocationType,
         root_index: RootIndex,
     ) -> MaybeHandle<OrderedNameDictionary> {
+        // This is only supposed to be used to create the canonical empty versions
+        // of each ordered structure, and should not be used afterwards.
+        // Requires that the map has already been set up in the roots table.
         // TODO(375937549): Convert to uint32_t.
         let length = Self::HashTableStartIndex::<{ OrderedNameDictionary::kPrefixSize }>();
         let backing_store =
@@ -1510,6 +1601,46 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
             return table;
         }
         OrderedNameDictionary::Rehash_Handle(isolate, table, capacity / 2).ToHandleChecked()
+    }
+
+    pub unsafe fn Clear_Handle_OrderedNameDictionary(
+        isolate: *mut Isolate,
+        table: Handle<OrderedNameDictionary>,
+    ) -> Handle<OrderedNameDictionary> {
+        let allocation_type: AllocationType =
+            if HeapLayout::InYoungGeneration_Tagged_HeapObject(table.internal_op_deref_const_a21ff().base) {
+                allocation_type::kYoung
+            } else {
+                allocation_type::kOld
+            };
+        let new_table =
+            Self::internal_Allocate_Isolate_ptr_i32_AllocationType_d4279(isolate, kInitialCapacity, allocation_type)
+                .ToHandleChecked();
+        if Self::NumberOfBuckets::<{ OrderedNameDictionary::kPrefixSize }>(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self,
+        ) > 0
+        {
+            // Don't try to modify the empty canonical table which lives in RO space.
+            Self::SetNextTable::<{ OrderedNameDictionary::kPrefixSize }>(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                new_table.internal_op_deref_const_a21ff(),
+            );
+            Self::SetNumberOfDeletedElements::<{ OrderedNameDictionary::kPrefixSize }>(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
+                kClearedTableSentinel,
+            );
+        }
+        new_table
+    }
+
+    /// Returns true if the OrderedHashTable contains the key
+    pub unsafe fn HasKey_Tagged_OrderedNameDictionary(
+        isolate: *mut Isolate,
+        table: internal_Tagged_c3d49<OrderedNameDictionary, Tagged_HeapObject>,
+        key: Tagged_Object,
+    ) -> bool {
+        let entry = OrderedNameDictionary::FindEntry::<Isolate>(table.op_arrow(), isolate, key);
+        entry.is_found()
     }
 
     pub unsafe fn Rehash_DirectHandle_DirectHandle_OrderedNameDictionary(
@@ -1741,6 +1872,8 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
         new_table_candidate
     }
 
+    /// Returns a true value if the OrderedHashTable contains the key and
+    /// the key has been deleted. This does not shrink the table.
     pub unsafe fn Delete_Tagged_OrderedNameDictionary(
         isolate: *mut Isolate,
         table: internal_Tagged_c3d49<OrderedNameDictionary, Tagged_HeapObject>,
@@ -1787,7 +1920,7 @@ impl OrderedHashTable<OrderedNameDictionary, 3> {
     pub unsafe fn PrefixIndex() -> i32 { 0 }
 }
 
-impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
+impl<Derived: Copy, const ENTRYSIZE: i32> OrderedHashTable<Derived, ENTRYSIZE> {
     pub unsafe fn HasKey<const N: i32, const M: i32, const K: i32>(
         isolate: *mut Isolate,
         table: internal_Tagged_c3d49<Derived, Tagged_HeapObject>,
@@ -1839,7 +1972,7 @@ impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
         let hash_table_hole = Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).hash_table_hole_value().base.base.base,
         );
-        for i in 0..entrysize {
+        for i in 0..ENTRYSIZE {
             TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 index.wrapping_add(i) as u32,
@@ -1852,7 +1985,7 @@ impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
         true
     }
 
-    // TODO(375937549): Convert return values to uint32_t.
+    /// TODO(375937549): Convert return values to uint32_t.
     #[inline]
     pub unsafe fn NumberOfElements<const N: i32>(this: *const Self) -> i32 {
         Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -1869,8 +2002,8 @@ impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
         ))
     }
 
-    // Returns the number of contiguous entries in the data table, starting at 0,
-    // that either are real entries or have been deleted.
+    /// Returns the number of contiguous entries in the data table, starting at 0,
+    /// that either are real entries or have been deleted.
     #[inline]
     pub unsafe fn UsedCapacity<const N: i32>(this: *const Self) -> i32 {
         Self::NumberOfElements::<N>(this).wrapping_add(Self::NumberOfDeletedElements::<N>(this))
@@ -1894,7 +2027,7 @@ impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
         InternalIndex_Range::new(Self::UsedCapacity::<N>(this) as usize)
     }
 
-    // use IsKey to check if this is a deleted entry.
+    /// use IsKey to check if this is a deleted entry.
     #[inline]
     pub unsafe fn KeyAt<const N: i32, const M: i32>(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -1911,7 +2044,7 @@ impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
         ))
     }
 
-    // The next newer table. This is only valid if the table is obsolete.
+    /// The next newer table. This is only valid if the table is obsolete.
     #[inline]
     pub unsafe fn NextTable<const N: i32>(this: *mut Self) -> internal_Tagged_c3d49<Derived, Tagged_HeapObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Derived>(
@@ -1923,7 +2056,7 @@ impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
         )
     }
 
-    // When the table is obsolete we store the indexes of the removed holes.
+    /// When the table is obsolete we store the indexes of the removed holes.
     #[inline]
     pub unsafe fn RemovedIndexAt<const N: i32>(this: *mut Self, index: i32) -> i32 {
         Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -1935,7 +2068,7 @@ impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
     #[inline]
     pub unsafe fn NumberOfElementsIndex<const N: i32>() -> i32 { N }
 
-    // The next table is stored at the same index as the nof elements.
+    /// The next table is stored at the same index as the nof elements.
     #[inline]
     pub unsafe fn NextTableIndex<const N: i32>() -> i32 { Self::NumberOfElementsIndex::<N>() }
 
@@ -2004,7 +2137,7 @@ impl<Derived: Copy, const entrysize: i32> OrderedHashTable<Derived, entrysize> {
         next_entry_int
     }
 
-    // Returns an index into |this| for the given entry.
+    /// Returns an index into |this| for the given entry.
     #[inline]
     pub unsafe fn EntryToIndexRaw<const N: i32, const M: i32>(this: *mut Self, entry: i32) -> i32 {
         Self::HashTableStartIndex::<N>()
@@ -2411,6 +2544,8 @@ impl OrderedNameDictionary {
 }
 
 impl OrderedHashMap {
+    /// This takes and returns raw Address values containing tagged Object
+    /// pointers because it is called via ExternalReference.
     pub unsafe fn GetHash(isolate: *mut Isolate, raw_key: usize) -> usize {
         let key = Tagged_Object::new_usize(raw_key);
         let hash = Object::GetHash(key);
@@ -2421,6 +2556,8 @@ impl OrderedHashMap {
         hash.base.ptr()
     }
 
+    /// Returns a value if the OrderedHashMap contains the key, otherwise
+    /// returns undefined.
     pub unsafe fn Add(
         isolate: *mut Isolate,
         mut table: Handle<Self>,
@@ -2826,6 +2963,7 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
         );
     }
 
+    /// Returns a true if the OrderedHashTable contains the key
     pub unsafe fn internal_HasKey_Isolate_ptr_DirectHandle_Object_a6946(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2835,6 +2973,8 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
             .is_found()
     }
 
+    /// Returns a true value if the table contains the key and
+    /// the key has been deleted. This does not shrink the table.
     pub unsafe fn Delete_Tagged_SmallOrderedHashSet(
         isolate: *mut Isolate,
         table: internal_Tagged_c3d49<SmallOrderedHashSet, Tagged_HeapObject>,
@@ -2937,6 +3077,24 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
         new_table
     }
 
+    pub unsafe fn Shrink_Handle_SmallOrderedHashSet(
+        isolate: *mut Isolate,
+        table: Handle<SmallOrderedHashSet>,
+    ) -> Handle<SmallOrderedHashSet> {
+        let nof = Self::internal_NumberOfElements_const_f1675(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
+        );
+        let capacity =
+            Self::internal_Capacity_const_5a193(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
+        if nof >= capacity >> 2 {
+            return table;
+        }
+        SmallOrderedHashSet::Rehash(isolate, table, capacity / 2)
+    }
+
+    /// Returns an SmallOrderedHashTable (possibly |table|) with enough
+    /// space to add at least one new element. Returns empty handle if
+    /// we've already reached MaxCapacity.
     pub unsafe fn Grow_Handle_SmallOrderedHashSet(
         isolate: *mut Isolate,
         table: Handle<SmallOrderedHashSet>,
@@ -2995,7 +3153,7 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
         InternalIndex::NotFound()
     }
 
-    // Returns the number elements that can fit into the allocated table.
+    /// Returns the number elements that can fit into the allocated table.
     #[inline]
     pub unsafe fn internal_Capacity_const_5a193(this: *const Self) -> i32 {
         let capacity =
@@ -3003,7 +3161,7 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
         capacity
     }
 
-    // Returns the number elements that are present in the table.
+    /// Returns the number elements that are present in the table.
     #[inline]
     pub unsafe fn internal_NumberOfElements_const_f1675(this: *const Self) -> i32 {
         let nof_elements = (*(this as *const SmallOrderedHashSet)).number_of_elements_ as i32;
@@ -3026,8 +3184,8 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
         InternalIndex_Range::new(Self::internal_UsedCapacity_const_9e103(this) as usize)
     }
 
-    // TODO(gsathya): Calculate all the various possible values for this
-    // at compile time since capacity can only be 4 different values.
+    /// TODO(gsathya): Calculate all the various possible values for this
+    /// at compile time since capacity can only be 4 different values.
     #[inline]
     pub unsafe fn internal_GetBucketsStartOffset_const_0dc3c(this: *const Self) -> i32 {
         let capacity = Self::internal_Capacity_const_5a193(this);
@@ -3045,8 +3203,8 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashSet> {
         Self::getByte(this, Self::internal_GetBucketsStartOffset_const_0dc3c(this), bucket) as i32
     }
 
-    // TODO(gsathya): Calculate all the various possible values for this
-    // at compile time since capacity can only be 4 different values.
+    /// TODO(gsathya): Calculate all the various possible values for this
+    /// at compile time since capacity can only be 4 different values.
     #[inline]
     pub unsafe fn internal_GetChainTableOffset_const_09974(this: *const Self) -> i32 {
         let nof_buckets = Self::internal_NumberOfBuckets_const_6c81c(this);
@@ -3257,6 +3415,18 @@ impl SmallOrderedHashTableImpl<SmallOrderedHashMap> {
             Self::internal_NumberOfElements_const_3321b(table.internal_op_arrow_const_e867b().op_arrow() as *const Self),
         );
         new_table
+    }
+
+    pub unsafe fn Shrink(isolate: *mut Isolate, table: Handle<SmallOrderedHashMap>) -> Handle<SmallOrderedHashMap> {
+        let nof = Self::internal_NumberOfElements_const_3321b(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const Self
+        );
+        let capacity =
+            Self::internal_Capacity_const_62cd9(table.internal_op_arrow_const_e867b().op_arrow() as *const Self);
+        if nof >= capacity >> 2 {
+            return table;
+        }
+        SmallOrderedHashMap::Rehash(isolate, table, capacity / 2)
     }
 
     pub unsafe fn Grow(isolate: *mut Isolate, table: Handle<SmallOrderedHashMap>) -> MaybeHandle<SmallOrderedHashMap> {
@@ -3588,7 +3758,7 @@ impl SmallOrderedHashTableImpl<SmallOrderedNameDictionary> {
         new_table
     }
 
-    pub unsafe fn Shrink(
+    pub unsafe fn Shrink_Handle_SmallOrderedNameDictionary(
         isolate: *mut Isolate,
         table: Handle<SmallOrderedNameDictionary>,
     ) -> Handle<SmallOrderedNameDictionary> {
@@ -4020,7 +4190,7 @@ impl SmallOrderedNameDictionary {
             table.internal_op_arrow_const_e867b().op_arrow() as *mut SmallOrderedHashTableImpl<Self>,
             nod.wrapping_add(1),
         );
-        SmallOrderedHashTableImpl::<Self>::Shrink(isolate, table)
+        SmallOrderedHashTableImpl::<Self>::Shrink_Handle_SmallOrderedNameDictionary(isolate, table)
     }
 }
 
@@ -4592,6 +4762,7 @@ impl OrderedNameDictionaryHandler {
         )
     }
 
+    /// Returns the value for entry.
     pub unsafe fn ValueAt(table: Tagged_HeapObject, entry: InternalIndex) -> Tagged_Object {
         if IsSmallOrderedNameDictionary(table) {
             return SmallOrderedNameDictionary::ValueAt(
@@ -4613,6 +4784,7 @@ impl OrderedNameDictionaryHandler {
         )
     }
 
+    /// Set the value for entry.
     pub unsafe fn ValueAtPut(table: Tagged_HeapObject, entry: InternalIndex, value: Tagged_Object) {
         if IsSmallOrderedNameDictionary(table) {
             SmallOrderedNameDictionary::ValueAtPut(
@@ -4637,6 +4809,7 @@ impl OrderedNameDictionaryHandler {
         );
     }
 
+    /// Returns the property details for the property at entry.
     pub unsafe fn DetailsAt(table: Tagged_HeapObject, entry: InternalIndex) -> PropertyDetails {
         if IsSmallOrderedNameDictionary(table) {
             return SmallOrderedNameDictionary::DetailsAt(
@@ -4658,6 +4831,7 @@ impl OrderedNameDictionaryHandler {
         )
     }
 
+    /// Set the details for entry.
     pub unsafe fn DetailsAtPut(table: Tagged_HeapObject, entry: InternalIndex, details: PropertyDetails) {
         if IsSmallOrderedNameDictionary(table) {
             SmallOrderedNameDictionary::DetailsAtPut(
@@ -4805,7 +4979,9 @@ impl OrderedNameDictionaryHandler {
                 SourceLocation::CurrentIfDebug(),
             );
             return DirectHandle::<HeapObject>::internal_new_T_674_84c5b::<SmallOrderedNameDictionary>(
-                SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::Shrink(isolate, small_dict),
+                SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::Shrink_Handle_SmallOrderedNameDictionary(
+                    isolate, small_dict,
+                ),
             );
         }
         let large_dict = internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, OrderedNameDictionary>(
@@ -4843,57 +5019,9 @@ impl OrderedNameDictionaryHandler {
     }
 }
 
-impl<Derived: Copy, TableType: Copy> OrderedHashTableIterator<Derived, TableType> {
-    pub unsafe fn Transition<const N: i32, const M: i32>(this: *mut Self) {
-        let mut table = internal_Cast_Tagged_Object_SourceLocation_520_19179::<TableType>(
-            JSCollectionIterator::table(this as *const JSCollectionIterator),
-            SourceLocation::CurrentIfDebug(),
-        );
-        if !OrderedHashTable::<TableType, N>::IsObsolete::<M>(table.op_arrow() as *mut OrderedHashTable<TableType, N>) {
-            return;
-        }
-        let mut index = Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator));
-        while OrderedHashTable::<TableType, N>::IsObsolete::<M>(table.op_arrow() as *mut OrderedHashTable<TableType, N>)
-        {
-            let next_table = OrderedHashTable::<TableType, N>::NextTable::<M>(
-                table.op_arrow() as *mut OrderedHashTable<TableType, N>
-            );
-            if index > 0 {
-                let nod = OrderedHashTable::<TableType, N>::NumberOfDeletedElements::<M>(
-                    table.op_arrow() as *const OrderedHashTable<TableType, N>
-                );
-                if nod == kClearedTableSentinel {
-                    index = 0;
-                } else {
-                    let old_index = index;
-                    for i in 0..nod {
-                        let removed_index = OrderedHashTable::<TableType, N>::RemovedIndexAt::<M>(
-                            table.op_arrow() as *mut OrderedHashTable<TableType, N>,
-                            i,
-                        );
-                        if removed_index >= old_index {
-                            break;
-                        }
-                        index = index.wrapping_sub(1);
-                    }
-                }
-            }
-            table = next_table;
-        }
-        JSCollectionIterator::set_table(
-            this as *mut JSCollectionIterator,
-            Tagged_Object::new_TaggedImpl_1_usize(table.base.base),
-            UPDATE_WRITE_BARRIER,
-        );
-        JSCollectionIterator::set_index(
-            this as *mut JSCollectionIterator,
-            Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(index).base),
-            UPDATE_WRITE_BARRIER,
-        );
-    }
-}
-
 impl OrderedHashTableIterator<JSMapIterator, OrderedHashMap> {
+    /// Whether the iterator has more elements. This needs to be called before
+    /// calling |CurrentKey| and/or |CurrentValue|.
     pub unsafe fn internal_HasMore_ca3ce(this: *mut Self) -> bool {
         let ro_roots = GetReadOnlyRoots();
         Self::Transition::<2, { OrderedHashMap::kPrefixSize }>(this);
@@ -4973,67 +5101,69 @@ impl OrderedHashTableIterator<JSSetIterator, OrderedHashSet> {
     }
 }
 
-// OrderedHashTable is a HashTable with Object keys that preserves
-// insertion order. There are Map and Set interfaces (OrderedHashMap
-// and OrderedHashTable, below). It is meant to be used by JSMap/JSSet.
-//
-// Only Object keys are supported, with Object::SameValueZero() used as the
-// equality operator and Object::GetHash() for the hash function.
-//
-// Based on the "Deterministic Hash Table" as described by Jason Orendorff at
-// https://wiki.mozilla.org/User:Jorend/Deterministic_hash_tables
-// Originally attributed to Tyler Close.
-//
-// Memory layout:
-//   [0] : Prefix
-//   [kPrefixSize]: element count
-//   [kPrefixSize + 1]: deleted element count
-//   [kPrefixSize + 2]: bucket count
-//   [kPrefixSize + 3..(kPrefixSize + 3 + NumberOfBuckets() - 1)]: "hash table",
-//                            where each item is an offset into the
-//                            data table (see below) where the first
-//                            item in this bucket is stored.
-//   [kPrefixSize + 3 + NumberOfBuckets()..length]: "data table", an
-//                            array of length Capacity() * kEntrySize,
-//                            where the first entrysize items are
-//                            handled by the derived class and the
-//                            item at kChainOffset is another entry
-//                            into the data table indicating the next
-//                            entry in this hash bucket.
-//
-// When we transition the table to a new version we obsolete it and reuse parts
-// of the memory to store information how to transition an iterator to the new
-// table:
-//
-// Memory layout for obsolete table:
-//   [0] : Prefix
-//   [kPrefixSize + 0]: Next newer table
-//   [kPrefixSize + 1]: deleted element count or kClearedTableSentinel if
-//                      the table was cleared
-//   [kPrefixSize + 2]: bucket count
-//   [kPrefixSize + 3..(kPrefixSize + 3 + NumberOfDeletedElements() - 1)]:
-//                      The indexes of the removed holes. This part is only
-//                      usable for non-cleared tables, as clearing removes the
-//                      deleted elements count.
-//   [kPrefixSize + 3 + NumberOfDeletedElements()..length]: Not used
+// Has to be the last include (doesn't have include guards):
+
+/// OrderedHashTable is a HashTable with Object keys that preserves
+/// insertion order. There are Map and Set interfaces (OrderedHashMap
+/// and OrderedHashTable, below). It is meant to be used by JSMap/JSSet.
+///
+/// Only Object keys are supported, with Object::SameValueZero() used as the
+/// equality operator and Object::GetHash() for the hash function.
+///
+/// Based on the "Deterministic Hash Table" as described by Jason Orendorff at
+/// https://wiki.mozilla.org/User:Jorend/Deterministic_hash_tables
+/// Originally attributed to Tyler Close.
+///
+/// Memory layout:
+///   [0] : Prefix
+///   [kPrefixSize]: element count
+///   [kPrefixSize + 1]: deleted element count
+///   [kPrefixSize + 2]: bucket count
+///   [kPrefixSize + 3..(kPrefixSize + 3 + NumberOfBuckets() - 1)]: "hash table",
+///                            where each item is an offset into the
+///                            data table (see below) where the first
+///                            item in this bucket is stored.
+///   [kPrefixSize + 3 + NumberOfBuckets()..length]: "data table", an
+///                            array of length Capacity() * kEntrySize,
+///                            where the first entrysize items are
+///                            handled by the derived class and the
+///                            item at kChainOffset is another entry
+///                            into the data table indicating the next
+///                            entry in this hash bucket.
+///
+/// When we transition the table to a new version we obsolete it and reuse parts
+/// of the memory to store information how to transition an iterator to the new
+/// table:
+///
+/// Memory layout for obsolete table:
+///   [0] : Prefix
+///   [kPrefixSize + 0]: Next newer table
+///   [kPrefixSize + 1]: deleted element count or kClearedTableSentinel if
+///                      the table was cleared
+///   [kPrefixSize + 2]: bucket count
+///   [kPrefixSize + 3..(kPrefixSize + 3 + NumberOfDeletedElements() - 1)]:
+///                      The indexes of the removed holes. This part is only
+///                      usable for non-cleared tables, as clearing removes the
+///                      deleted elements count.
+///   [kPrefixSize + 3 + NumberOfDeletedElements()..length]: Not used
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OrderedHashTable<Derived, const entrysize: i32> {
+pub struct OrderedHashTable<Derived, const ENTRYSIZE: i32> {
     pub base: FixedArray,
     pub _of: std::marker::PhantomData<Derived>,
 }
 
 pub const kNotFound: i32 = -1;
 
-// The minimum capacity. Note that despite this value, 0 is also a permitted
-// capacity, indicating a table without any storage for elements.
+/// The minimum capacity. Note that despite this value, 0 is also a permitted
+/// capacity, indicating a table without any storage for elements.
 pub const kInitialCapacity: i32 = 4;
 
 pub const kLoadFactor: i32 = 2;
 
-// NumberOfDeletedElements is set to kClearedTableSentinel when
-// the table is cleared, which allows iterator transitions to
-// optimize that case.
+/// NumberOfDeletedElements is set to kClearedTableSentinel when
+/// the table is cleared, which allows iterator transitions to
+/// optimize that case.
 pub const kClearedTableSentinel: i32 = -1;
 
 #[repr(C)]
@@ -5069,23 +5199,23 @@ impl SmallOrderedHashTable {
 
     pub const kNotFound: u8 = 0xFF;
 
-    // We use the value 255 to indicate kNotFound for chain and bucket
-    // values, which means that this value can't be used a valid
-    // index.
+    /// We use the value 255 to indicate kNotFound for chain and bucket
+    /// values, which means that this value can't be used a valid
+    /// index.
     pub const kMaxCapacity: i32 = 254;
 
-    // The load factor is used to derive the number of buckets from
-    // capacity during Allocation. We also depend on this to calaculate
-    // the capacity from number of buckets after allocation. If we
-    // decide to change kLoadFactor to something other than 2, capacity
-    // should be stored as another field of this object.
+    /// The load factor is used to derive the number of buckets from
+    /// capacity during Allocation. We also depend on this to calaculate
+    /// the capacity from number of buckets after allocation. If we
+    /// decide to change kLoadFactor to something other than 2, capacity
+    /// should be stored as another field of this object.
     pub const kLoadFactor: i32 = 2;
 
-    // Our growth strategy involves doubling the capacity until we reach
-    // kMaxCapacity, but since the kMaxCapacity is always less than 256,
-    // we will never fully utilize this table. We special case for 256,
-    // by changing the new capacity to be kMaxCapacity in
-    // SmallOrderedHashTable::Grow.
+    /// Our growth strategy involves doubling the capacity until we reach
+    /// kMaxCapacity, but since the kMaxCapacity is always less than 256,
+    /// we will never fully utilize this table. We special case for 256,
+    /// by changing the new capacity to be kMaxCapacity in
+    /// SmallOrderedHashTable::Grow.
     pub const kGrowthHack: i32 = 256;
 }
 
@@ -5136,10 +5266,10 @@ impl SmallOrderedHashMap {
     pub const kPrefixSize: i32 = 0;
 }
 
-// TODO(gsathya): Rename this to OrderedHashTable, after we rename
-// OrderedHashTable to LargeOrderedHashTable. Also set up a
-// OrderedHashSetBase class as a base class for the two tables and use
-// that instead of a HeapObject here.
+/// TODO(gsathya): Rename this to OrderedHashTable, after we rename
+/// OrderedHashTable to LargeOrderedHashTable. Also set up a
+/// OrderedHashSetBase class as a base class for the two tables and use
+/// that instead of a HeapObject here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrderedHashTableHandler<SmallTable, LargeTable> {
@@ -5147,7 +5277,7 @@ pub struct OrderedHashTableHandler<SmallTable, LargeTable> {
     pub _of: std::marker::PhantomData<(SmallTable, LargeTable)>,
 }
 
-// TODO(gsathya): Move this to OrderedHashTable
+/// TODO(gsathya): Move this to OrderedHashTable
 pub const OrderedHashTableMinSize: i32 = SmallOrderedHashTable::kGrowthHack << 1;
 
 #[repr(C)]

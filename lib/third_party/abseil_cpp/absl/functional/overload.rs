@@ -318,15 +318,15 @@ pub type Overload_Lambda_Lambda_4747 = absl_Overload_29633<
 >;
 
 impl Overload_Lambda_Lambda_13e6 {
-    // For historical reasons we want to support use that looks like a function
-    // call:
-    //
-    //     absl::Overload(lambda_1, lambda_2)
-    //
-    // This works automatically in C++20 because we have support for parenthesized
-    // aggregate initialization. Before then we must provide a constructor that
-    // makes this work.
-    //
+    /// For historical reasons we want to support use that looks like a function
+    /// call:
+    ///
+    ///     absl::Overload(lambda_1, lambda_2)
+    ///
+    /// This works automatically in C++20 because we have support for parenthesized
+    /// aggregate initialization. Before then we must provide a constructor that
+    /// makes this work.
+    ///
     #[inline]
     pub unsafe fn new(
         ts: Heap_ReportStatsAsCrashKeys_Lambda_5147,

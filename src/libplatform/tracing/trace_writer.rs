@@ -16,6 +16,8 @@ use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 
+/// Writes the given string to a stream, taking care to escape characters
+/// when necessary.
 #[inline(always)]
 pub unsafe fn WriteJSONStringToStream(str_: *const i8, stream: *mut ostream) {
     let len: usize = rt::strlen(str_);
@@ -45,6 +47,8 @@ pub unsafe fn WriteJSONStringToStream(str_: *const i8, stream: *mut ostream) {
             b'\\' => {
                 op_shl_char_traits_i8_i8_ptr(stream, c"\\\\".as_ptr());
             }
+            // Note that because we use double quotes for JSON strings,
+            // we don't need to escape single quotes.
             _ => {
                 op_shl_char_traits_i8(stream, *str_.add(i));
             }
@@ -293,6 +297,7 @@ impl JSONTraceWriter {
             i = i.wrapping_add(1);
         }
         op_shl_char_traits_i8_i8_ptr((*this).stream_, c"}}".as_ptr());
+        // TODO(fmeawad): Add support for Flow Events.
     }
 
     pub unsafe fn Flush(this: *mut Self) {}

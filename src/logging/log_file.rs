@@ -46,7 +46,6 @@ pub static LogFile_kLogToTemporaryFile: rt::Const<*const i8> = rt::Const::new(c"
 pub static LogFile_kLogToConsole: rt::Const<*const i8> = rt::Const::new(c"-".as_ptr());
 
 impl LogFile {
-    // static
     pub unsafe fn CreateOutputHandle(file_name: *mut string) -> *mut _IO_FILE {
         // If we're logging anything, we need to open the log file.
         if !(*v8_flags.p()).log.to_bool() {
@@ -68,12 +67,10 @@ impl LogFile {
         }
     }
 
-    // static
     pub unsafe fn IsLoggingToConsole(file_name: *mut string) -> bool {
         string::compare(file_name, *LogFile_kLogToConsole.p()) == 0
     }
 
-    // static
     pub unsafe fn IsLoggingToTemporaryFile(file_name: *mut string) -> bool {
         string::compare(file_name, *LogFile_kLogToTemporaryFile.p()) == 0
     }
@@ -154,6 +151,8 @@ impl LogFile {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
+    /// Use this method to create an instance of LogFile::MessageBuilder. This
+    /// method will return null if logging is disabled.
     pub unsafe fn NewMessageBuilder(this: *mut Self) -> unique_ptr_MessageBuilder {
         // Fast check of is_logging() without taking the lock. Bail out immediately if
         // logging isn't enabled.
@@ -173,6 +172,9 @@ impl LogFile {
         unique_ptr_MessageBuilder::new(&raw mut result)
     }
 
+    /// Frees all resources acquired in Initialize and Open... functions.
+    /// When a temporary file is used for the log, returns its stream descriptor,
+    /// leaving the file open.
     pub unsafe fn Close(this: *mut Self) -> *mut _IO_FILE {
         let mut result: *mut _IO_FILE = std::ptr::null_mut::<_IO_FILE>();
         if !(*this).output_handle_.is_null() {
@@ -193,6 +195,8 @@ impl LogFile {
 }
 
 impl LogFile_MessageBuilder {
+    /// Create a message builder starting from position 0.
+    /// This acquires the mutex in the log as well.
     pub unsafe fn ctor(this: *mut Self, log: *mut LogFile) {
         (*this).log_ = log;
         (*this).lock_guard_ = NoGarbageCollectionMutexGuard::new(&raw mut (*(*this).log_).mutex_);
@@ -359,6 +363,8 @@ impl LogFile_MessageBuilder {
         Self::AppendString_Tagged_String_(this, str_, __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(limit));
     }
 
+    /// Prints the format string into |log_->format_buffer_|. Returns the length
+    /// of the result, or kMessageBufferSize if it was truncated.
     pub unsafe fn FormatStringIntoBuffer(this: *mut Self, format: *const i8, args: *mut __va_list_tag) -> i32 {
         let buf = base_Vector_02473::<i8>::new_T_usize(
             (*(*this).log_).format_buffer_.get(),
@@ -389,6 +395,7 @@ impl LogFile_MessageBuilder {
         op_shl_char_traits_i8(&raw mut (*(*this).log_).os_ as *mut ostream, c);
     }
 
+    /// Finish the current log line an flush the it to the log file.
     pub unsafe fn WriteToLogFile(this: *mut Self) {
         ostream::__Cr_op_shl_fn_54236(&raw mut (*(*this).log_).os_ as *mut ostream, Some(endl_i8_char_traits_i8));
     }
@@ -467,21 +474,21 @@ pub mod log_separator {
     pub const kSeparator: i32 = 0;
 }
 
-// Functions and data for performing output of log messages.
+/// Functions and data for performing output of log messages.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogFile {
     pub logger_: *mut V8FileLogger,
     pub file_name_: string,
-    // When logging is active output_handle_ is used to store a pointer to log
-    // destination.  mutex_ should be acquired before using output_handle_.
+    /// When logging is active output_handle_ is used to store a pointer to log
+    /// destination.  mutex_ should be acquired before using output_handle_.
     pub output_handle_: *mut _IO_FILE,
     pub os_: OFStream,
-    // mutex_ is a Mutex used for enforcing exclusive
-    // access to the formatting buffer and the log file or log memory buffer.
+    /// mutex_ is a Mutex used for enforcing exclusive
+    /// access to the formatting buffer and the log file or log memory buffer.
     pub mutex_: Mutex,
-    // Buffer used for formatting log messages. This is a singleton buffer and
-    // mutex_ should be acquired before using it.
+    /// Buffer used for formatting log messages. This is a singleton buffer and
+    /// mutex_ should be acquired before using it.
     pub format_buffer_: unique_ptr_i8_array,
 }
 
@@ -494,12 +501,12 @@ impl LogFile {
         string::__Cr_dtor_8796b(&raw mut (*this).file_name_);
     }
 
-    // Size of buffer used for formatting log messages.
+    /// Size of buffer used for formatting log messages.
     pub const kMessageBufferSize: i32 = 2048;
 }
 
-// Utility class for formatting log messages. It escapes the given messages
-// and then appends them to the static buffer in Log.
+/// Utility class for formatting log messages. It escapes the given messages
+/// and then appends them to the static buffer in Log.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogFile_MessageBuilder {
@@ -516,8 +523,8 @@ impl LogFile_MessageBuilder {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { NoGarbageCollectionMutexGuard::dtor(&raw mut (*this).lock_guard_); }
 
-    // Delegate insertion to the underlying {log_}.
-    // All appended strings are escaped to maintain one-line log entries.
+    /// Delegate insertion to the underlying {log_}.
+    /// All appended strings are escaped to maintain one-line log entries.
     #[inline]
     pub unsafe fn op_shl_bool(this: *mut Self, value: bool) -> *mut Self {
         ostream::op_shl_bool(&raw mut (*(*this).log_).os_ as *mut ostream, value);

@@ -19,6 +19,8 @@ use crate::src::compiler::turbofan_types::Type;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::templates::CFunctionWithSignature;
 
+// [optional.relops] Relational operators
+
 #[inline]
 pub unsafe fn op_eq_bool_bool_0(__x: *const __Cr_optional_15d95<bool>, __y: *const __Cr_optional_15d95<bool>) -> bool {
     if (*__x).__Cr_to_bool_const_b2e93() != (*__y).__Cr_to_bool_const_b2e93() {
@@ -82,6 +84,8 @@ pub unsafe fn op_ne_u32_u32_0(__x: *const __Cr_optional_15d95<u32>, __y: *const 
         != *__Cr_optional_15d95::<u32>::__Cr_op_deref_const_d5249(__y)
 }
 
+// [optional.nullops] Comparison with nullopt
+
 #[inline]
 pub unsafe fn op_eq_CFunctionWithSignature(
     __x: *const __Cr_optional_695cf<CFunctionWithSignature, __optional_move_base_CFunctionWithSignature_1>,
@@ -89,6 +93,8 @@ pub unsafe fn op_eq_CFunctionWithSignature(
 ) -> bool {
     !__Cr_optional_695cf::<CFunctionWithSignature, __optional_move_base_CFunctionWithSignature_1>::__Cr_to_bool_const_f2ef7(__x)
 }
+
+// [optional.comp.with.t] Comparison with T
 
 #[inline]
 pub unsafe fn op_eq_Unit_Unit_0(

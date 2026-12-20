@@ -151,6 +151,8 @@ use crate::src::wasm::wasm_objects::{
 use rt::offset_of;
 
 impl Generate {
+    // For interpreter_entry_return_pc_offset. TODO(jkummerow): Drop.
+
     pub unsafe fn Adaptor(masm: *mut MacroAssembler, formal_parameter_count: i32, address: usize) {
         MacroAssembler::CodeEntry(masm);
         MacroAssembler::LoadAddress(
@@ -166,7 +168,9 @@ pub const kReceiverOnStackSize: i32 = kSystemPointerSize;
 
 pub type ArgumentsElementType = i32;
 pub mod arguments_element_type {
+    /// Push arguments as they are.
     pub const kRaw: i32 = 0;
+    /// Dereference arguments before pushing.
     pub const kHandle: i32 = 1;
 }
 
@@ -204,13 +208,27 @@ pub unsafe fn Generate_PushArguments(
 }
 
 pub unsafe fn Generate_JSBuiltinsConstructStubHelper(masm: *mut MacroAssembler) {
+    // ----------- S t a t e -------------
+    //  -- rax: number of arguments
+    //  -- rdi: constructor function
+    //  -- rdx: new target
+    //  -- rsi: context
+    // -----------------------------------
+
     let mut stack_overflow = Label::new();
     MacroAssembler::StackOverflowCheck(masm, rax, &raw mut stack_overflow, Label::kFar);
     // Enter a construct frame.
     {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::CONSTRUCT, SourceLocation::new()));
+        // Preserve the incoming parameters on the stack.
         MacroAssembler::Push_Register(masm, rsi);
         MacroAssembler::Push_Register(masm, rax);
+        // TODO(victorgomes): When the arguments adaptor is completely removed, we
+        // should get the formal parameter count and copy the arguments in its
+        // correct position (including any undefined), instead of delaying this to
+        // InvokeFunction.
+
+        // Set up pointer to first argument (skip receiver).
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rbx, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, CommonFrameConstants::kFixedFrameSizeAboveFp + kSystemPointerSize);
@@ -220,47 +238,73 @@ pub unsafe fn Generate_JSBuiltinsConstructStubHelper(masm: *mut MacroAssembler) 
         // rbx: Pointer to start of arguments.
         // rax: Number of arguments.
         Generate_PushArguments(masm, rbx, rax, rcx, arguments_element_type::kRaw);
+        // The receiver for the builtin/api call.
         MacroAssembler::PushRoot(masm, root_index::kTdzHoleValue);
+        // Call the function.
+        // rax: number of arguments (untagged)
+        // rdi: constructor function
+        // rdx: new target
         MacroAssembler::InvokeFunction(masm, rdi, rdx, rax, invoke_type::kCall, argument_adaption_mode::kAdapt);
+        // Restore arguments count from the frame.
         Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, ConstructFrameConstants::kLengthOffset);
             *v_2
         });
+        // Leave construct frame.
     }
+    // Remove caller arguments from the stack and return.
     MacroAssembler::DropArguments_Register(masm, rbx, rcx);
     Assembler::ret_(masm as *mut Assembler, 0);
     Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
     {
         let _scope_2 = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
         MacroAssembler::CallRuntime(masm, Runtime::kThrowStackOverflow);
-        Assembler::int3(masm as *mut Assembler);
+        Assembler::int3(masm as *mut Assembler); // This should be unreachable.
     }
 }
 
-// This code needs to be present in all continuations pushed onto the
-// stack during the deoptimization process. It is part of a scheme to ensure
-// that the return address immediately after the call to
-// Builtin::kAdaptShadowStackForDeopt is present on the hardware shadow stack.
-// Below, you'll see that this call is unconditionally jumped over. However,
-// during deoptimization, the address of the call is jumped to directly
-// and executed. The end result being that later, returning to that address
-// after the call will be successful because the user stack and the
-// shadow stack will be found to match perfectly.
+/// This code needs to be present in all continuations pushed onto the
+/// stack during the deoptimization process. It is part of a scheme to ensure
+/// that the return address immediately after the call to
+/// Builtin::kAdaptShadowStackForDeopt is present on the hardware shadow stack.
+/// Below, you'll see that this call is unconditionally jumped over. However,
+/// during deoptimization, the address of the call is jumped to directly
+/// and executed. The end result being that later, returning to that address
+/// after the call will be successful because the user stack and the
+/// shadow stack will be found to match perfectly.
 pub unsafe fn Generate_CallToAdaptShadowStackForDeopt(masm: *mut MacroAssembler, add_jump: bool) {}
 
 impl Generate {
-    // The construct stub for ES5 constructor functions and ES6 class constructors.
+    /// The construct stub for ES5 constructor functions and ES6 class constructors.
     pub unsafe fn JSConstructStubGeneric(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax: number of arguments (untagged)
+        //  -- rdi: constructor function
+        //  -- rdx: new target
+        //  -- rsi: context
+        //  -- sp[...]: constructor arguments
+        // -----------------------------------
+
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL, SourceLocation::new()));
+        // Enter a construct frame.
         MacroAssembler::EnterFrame(masm, StackFrame::CONSTRUCT);
         let mut post_instantiation_deopt_entry = Label::new();
         let mut not_create_implicit_receiver = Label::new();
+        // Preserve the incoming parameters on the stack.
         MacroAssembler::Push_Register(masm, rsi);
         MacroAssembler::Push_Register(masm, rax);
         MacroAssembler::Push_Register(masm, rdi);
         MacroAssembler::PushRoot(masm, root_index::kTheHoleValue);
         MacroAssembler::Push_Register(masm, rdx);
+        // ----------- S t a t e -------------
+        //  --         sp[0*kSystemPointerSize]: new target
+        //  --         sp[1*kSystemPointerSize]: padding
+        //  -- rdi and sp[2*kSystemPointerSize]: constructor function
+        //  --         sp[3*kSystemPointerSize]: argument count
+        //  --         sp[4*kSystemPointerSize]: context
+        // -----------------------------------
+
         let shared_function_info = TaggedRegister::new(rbx);
         MacroAssembler::LoadTaggedField_TaggedRegister(
             masm,
@@ -284,19 +328,38 @@ impl Generate {
             &raw mut not_create_implicit_receiver,
             Label::kNear,
         );
+        // If not derived class constructor: Allocate the new receiver object.
         MacroAssembler::CallBuiltin(masm, builtin::FastNewObject);
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut post_instantiation_deopt_entry, Label::kNear);
+        // Else: use TdzHoleValue as receiver for constructor call
         Assembler::bind(masm as *mut Assembler, &raw mut not_create_implicit_receiver);
         MacroAssembler::LoadRoot(masm, rax, root_index::kTdzHoleValue);
+        // ----------- S t a t e -------------
+        //  -- rax                          implicit receiver
+        //  -- Slot 4 / sp[0*kSystemPointerSize]  new target
+        //  -- Slot 3 / sp[1*kSystemPointerSize]  padding
+        //  -- Slot 2 / sp[2*kSystemPointerSize]  constructor function
+        //  -- Slot 1 / sp[3*kSystemPointerSize]  number of arguments
+        //  -- Slot 0 / sp[4*kSystemPointerSize]  context
+        // -----------------------------------
         Assembler::bind(masm as *mut Assembler, &raw mut post_instantiation_deopt_entry);
+        // Restore new target.
         MacroAssembler::Pop_Register(masm, rdx);
+        // Push the allocated receiver to the stack.
         MacroAssembler::Push_Register(masm, rax);
+        // We need two copies because we may have to return the original one
+        // and the calling conventions dictate that the called function pops the
+        // receiver. The second copy is pushed after the arguments, we saved in r8
+        // since rax needs to store the number of arguments before
+        // InvokingFunction.
         Assembler::movq_Register_Register(masm as *mut Assembler, r8, rax);
+        // Set up pointer to first argument (skip receiver).
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rbx, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, CommonFrameConstants::kFixedFrameSizeAboveFp + kSystemPointerSize);
             *v_1
         });
+        // Restore constructor function and argument count.
         Assembler::movq_Register_Operand(masm as *mut Assembler, rdi, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, ConstructFrameConstants::kConstructorOffset);
@@ -311,11 +374,18 @@ impl Generate {
         // Argument count in rax.
         let mut stack_overflow = Label::new();
         MacroAssembler::StackOverflowCheck(masm, rax, &raw mut stack_overflow, Label::kFar);
+        // TODO(victorgomes): When the arguments adaptor is completely removed, we
+        // should get the formal parameter count and copy the arguments in its
+        // correct position (including any undefined), instead of delaying this to
+        // InvokeFunction.
+
         // Copy arguments to the expression stack.
         // rbx: Pointer to start of arguments.
         // rax: Number of arguments.
         Generate_PushArguments(masm, rbx, rax, rcx, arguments_element_type::kRaw);
+        // Push implicit receiver.
         MacroAssembler::Push_Register(masm, r8);
+        // Call the function.
         MacroAssembler::InvokeFunction(masm, rdi, rdx, rax, invoke_type::kCall, argument_adaption_mode::kAdapt);
         // If the result is an object (in the ECMA sense), we should get rid
         // of the receiver and use the result; see ECMA-262 section 13.2.2-7
@@ -337,6 +407,8 @@ impl Generate {
             &raw mut check_result,
             kResultCheckDistance,
         );
+        // Throw away the result of the constructor invocation and use the
+        // on-stack receiver as the result.
         Assembler::bind(masm as *mut Assembler, &raw mut use_receiver);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
             rt::local!(v_4, Operand);
@@ -345,16 +417,20 @@ impl Generate {
         });
         MacroAssembler::JumpIfRoot(masm, rax, root_index::kTdzHoleValue, &raw mut do_throw, kResultCheckDistance);
         Assembler::bind(masm as *mut Assembler, &raw mut leave_and_return);
+        // Restore the arguments count.
         Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
             rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rbp, ConstructFrameConstants::kLengthOffset);
             *v_5
         });
         MacroAssembler::LeaveFrame(masm, StackFrame::CONSTRUCT);
+        // Remove caller arguments from the stack and return.
         MacroAssembler::DropArguments_Register(masm, rbx, rcx);
         Assembler::ret_(masm as *mut Assembler, 0);
+        // If the result is a smi, it is *not* an object in the ECMA sense.
         Assembler::bind(masm as *mut Assembler, &raw mut check_result);
         MacroAssembler::JumpIfSmi(masm, rax, &raw mut use_receiver, Label::kNear);
+        // Check if the type of the result is not an object in the ECMA sense.
         MacroAssembler::JumpIfJSAnyIsNotPrimitive(
             masm,
             rax,
@@ -365,20 +441,24 @@ impl Generate {
         );
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut use_receiver, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut do_throw);
+        // Restore context from the frame.
         Assembler::movq_Register_Operand(masm as *mut Assembler, rsi, {
             rt::local!(v_6, Operand);
             Operand::ctor_Register_i32(v_6, rbp, ConstructFrameConstants::kContextOffset);
             *v_6
         });
         MacroAssembler::CallRuntime(masm, Runtime::kThrowConstructorReturnedNonObject);
+        // We don't return here.
         Assembler::int3(masm as *mut Assembler);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
+        // Restore the context from the frame.
         Assembler::movq_Register_Operand(masm as *mut Assembler, rsi, {
             rt::local!(v_7, Operand);
             Operand::ctor_Register_i32(v_7, rbp, ConstructFrameConstants::kContextOffset);
             *v_7
         });
         MacroAssembler::CallRuntime(masm, Runtime::kThrowStackOverflow);
+        // This should be unreachable.
         Assembler::int3(masm as *mut Assembler);
         // Since the address below is returned into instead of being called directly,
         // special code to get that address on the shadow stack is necessary to avoid
@@ -401,14 +481,14 @@ impl Generate {
     }
 }
 
-// Called with the native C calling convention. The corresponding function
-// signature is either:
-//   using JSEntryFunction = GeneratedCode<Address(
-//       Address root_register_value, Address new_target, Address target,
-//       Address receiver, intptr_t argc, Address** argv)>;
-// or
-//   using JSEntryFunction = GeneratedCode<Address(
-//       Address root_register_value, MicrotaskQueue* microtask_queue)>;
+/// Called with the native C calling convention. The corresponding function
+/// signature is either:
+///   using JSEntryFunction = GeneratedCode<Address(
+///       Address root_register_value, Address new_target, Address target,
+///       Address receiver, intptr_t argc, Address** argv)>;
+/// or
+///   using JSEntryFunction = GeneratedCode<Address(
+///       Address root_register_value, MicrotaskQueue* microtask_queue)>;
 pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFrame_Type, entry_trampoline: Builtin) {
     let mut invoke = Label::new();
     let mut handler_entry = Label::new();
@@ -417,6 +497,13 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
     let mut not_outermost_js_2 = Label::new();
     {
         let _uninitialized_root_register = rt::scoped(NoRootArrayScope::new(masm));
+        // Set up the frame.
+        //
+        // Note: at this point we are entering V8-generated code from C++ and thus
+        // rbp can be an arbitrary value (-fomit-frame-pointer). Since V8 still
+        // needs to know where the next interesting frame is for the purpose of
+        // stack walks, we instead push the stored EXIT frame fp
+        // (IsolateAddressId::kCEntryFPAddress) below to a dedicated slot.
         AssemblerBase::RecordCfi(
             masm as *mut AssemblerBase,
             basic_string_view::<i8, char_traits_i8> {
@@ -427,6 +514,12 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
         );
         Assembler::pushq_Register(masm as *mut Assembler, rbp);
         Assembler::movq_Register_Register(masm as *mut Assembler, rbp, rsp);
+        // The layout of the stack at this point is:
+        // [rbp + 8]  : Return address of JSEntry back to C++ (Invoke).
+        // [rbp]      : Saved rbp of the caller (Invoke).
+        //
+        // We lock the CFA to rbp + 16.
+        // We tell GDB that the saved rbp is at cfa - 16 (which is [rbp]).
         AssemblerBase::RecordCfi(
             masm as *mut AssemblerBase,
             basic_string_view::<i8, char_traits_i8> {
@@ -443,19 +536,31 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
                 _of: std::marker::PhantomData,
             },
         );
+        // Push the stack frame type.
         MacroAssembler::Push_Immediate(masm, Immediate::new(StackFrame::TypeToMarker(type_)));
+        // Reserve a slot for the context. It is filled after the root register has
+        // been set up.
         MacroAssembler::AllocateStackSpace(masm, kSystemPointerSize);
+        // Save callee-saved registers (X64/X32/Win64 calling conventions).
         Assembler::pushq_Register(masm as *mut Assembler, r12);
         Assembler::pushq_Register(masm as *mut Assembler, r13);
         Assembler::pushq_Register(masm as *mut Assembler, r14);
         Assembler::pushq_Register(masm as *mut Assembler, r15);
         Assembler::pushq_Register(masm as *mut Assembler, rbx);
+        // Initialize the root register.
+        // C calling convention. The first argument is passed in kCArgRegs[0].
         Assembler::movq_Register_Register(masm as *mut Assembler, kRootRegister, (*kCArgRegs.p())[0]);
+        // Initialize the pointer cage base register.
         MacroAssembler::LoadRootRelative(masm, kPtrComprCageBaseRegister, IsolateData::cage_base_offset());
     }
     // Save copies of the top frame descriptor on the stack.
     let c_entry_fp_operand = MacroAssembler::AsMemOperand(masm, isolate_field_id::kCEntryFP);
     MacroAssembler::Push(masm, c_entry_fp_operand);
+    // Clear c_entry_fp, now we've pushed its previous value to the stack.
+    // If the c_entry_fp is not already zero and we don't clear it, the
+    // StackFrameIteratorForProfiler will assume we are executing C++ and miss
+    // the JS frames on top.
+    // Do the same for the fast C call fp and pc.
     MacroAssembler::Move(masm, c_entry_fp_operand, 0);
     let fast_c_call_fp_operand = MacroAssembler::AsMemOperand(masm, isolate_field_id::kFastCCallCallerFP);
     MacroAssembler::Push(masm, fast_c_call_fp_operand);
@@ -488,8 +593,12 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
     Assembler::bind(masm as *mut Assembler, &raw mut not_outermost_js);
     MacroAssembler::Push_Immediate(masm, Immediate::new(StackFrame::INNER_JSENTRY_FRAME as i32));
     Assembler::bind(masm as *mut Assembler, &raw mut cont);
+    // Jump to a faked try block that does the invoke, with a faked catch
+    // block that sets the exception.
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut invoke, Label::kFar);
     MacroAssembler::BindExceptionHandler(masm, &raw mut handler_entry);
+    // Exception handlers are always invoked in sandboxed execution mode, but
+    // this code runs unsandboxed, so here we need to manually ExitSandbox().
     MacroAssembler::ExitSandbox(masm);
     // Store the current pc as the handler offset. It's used later to create the
     // handler table.
@@ -497,6 +606,8 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
         Isolate::builtins(MacroAssemblerBase::isolate(masm as *const MacroAssemblerBase)),
         handler_entry.pos(),
     );
+    // Caught exception: Store result (exception) in the exception
+    // field in the JSEnv and return a failure sentinel.
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         MacroAssembler::AsMemOperand(masm, isolate_field_id::kException),
@@ -504,11 +615,16 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
     );
     MacroAssembler::LoadRoot(masm, rax, root_index::kException);
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut exit, Label::kFar);
+    // Invoke: Link this frame into the handler chain.
     Assembler::bind(masm as *mut Assembler, &raw mut invoke);
     MacroAssembler::PushStackHandler(masm);
+    // Invoke the function by calling through JS entry trampoline builtin and
+    // pop the faked function when we return.
     MacroAssembler::CallBuiltin(masm, entry_trampoline);
+    // Unlink this frame from the handler chain.
     MacroAssembler::PopStackHandler(masm);
     Assembler::bind(masm as *mut Assembler, &raw mut exit);
+    // Check if the current stack frame is marked as the outermost JS frame.
     MacroAssembler::Pop_Register(masm, rbx);
     Assembler::cmpq_Register_Immediate(
         masm as *mut Assembler,
@@ -527,7 +643,8 @@ pub unsafe fn Generate_JSEntryVariant(masm: *mut MacroAssembler, type_: StackFra
     Assembler::popq_Register(masm as *mut Assembler, r14);
     Assembler::popq_Register(masm as *mut Assembler, r13);
     Assembler::popq_Register(masm as *mut Assembler, r12);
-    Assembler::addq_Register_Immediate(masm as *mut Assembler, rsp, Immediate::new(2 * kSystemPointerSize));
+    Assembler::addq_Register_Immediate(masm as *mut Assembler, rsp, Immediate::new(2 * kSystemPointerSize)); // remove markers
+    // Restore frame pointer and return.
     Assembler::popq_Register(masm as *mut Assembler, rbp);
     Assembler::ret_(masm as *mut Assembler, 0);
     AssemblerBase::RecordCfi(
@@ -557,6 +674,17 @@ impl Generate {
 }
 
 pub unsafe fn Generate_JSEntryTrampolineHelper(masm: *mut MacroAssembler, is_construct: bool) {
+    // Expects six C++ function parameters.
+    // - Address root_register_value
+    // - Address new_target (tagged Object pointer)
+    // - Address function (tagged JSFunction pointer)
+    // - Address receiver (tagged Object pointer)
+    // - intptr_t argc
+    // - Address** argv (pointer to array of tagged Object pointers)
+    // (see Handle::Invoke in execution.cc).
+
+    // This builtins transitions into sandboxed execution mode.
+    // TODO(350324877): here EnterSandbox doesn't need to preserve all registers.
     MacroAssembler::EnterSandbox(masm);
     MacroAssemblerBase::SetSandboxingModeForCurrentBuiltin(
         masm as *mut MacroAssemblerBase,
@@ -564,18 +692,57 @@ pub unsafe fn Generate_JSEntryTrampolineHelper(masm: *mut MacroAssembler, is_con
     );
     // Open a C++ scope for the FrameScope.
     {
+        // Platform specific argument handling. After this, the stack contains
+        // an internal frame and the pushed function and receiver, and
+        // register rax and rbx holds the argument count and argument array,
+        // while rdi holds the function pointer, rsi the context, and rdx the
+        // new.target.
+
+        // MSVC parameters in:
+        // rcx        : root_register_value
+        // rdx        : new_target
+        // r8         : function
+        // r9         : receiver
+        // [rsp+0x20] : argc
+        // [rsp+0x28] : argv
+        //
+        // GCC parameters in:
+        // rdi : root_register_value
+        // rsi : new_target
+        // rdx : function
+        // rcx : receiver
+        // r8  : argc
+        // r9  : argv
+
         Assembler::movq_Register_Register(masm as *mut Assembler, rdi, (*kCArgRegs.p())[2]);
         MacroAssembler::Move_Register_Register(masm, rdx, (*kCArgRegs.p())[1]);
+        // rdi : function
+        // rdx : new_target
+
+        // Clear the context before we push it when entering the internal frame.
         MacroAssembler::Move_Register_isize(masm, rsi, 0);
         // Enter an internal frame.
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
         // Setup the context (we need to use the caller context from the isolate).
         let context_operand = MacroAssembler::AsMemOperand(masm, isolate_field_id::kContext);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rsi, context_operand);
+        // Push the function onto the stack.
         MacroAssembler::Push_Register(masm, rdi);
+        // Load the number of arguments and setup pointer to the arguments.
         Assembler::movq_Register_Register(masm as *mut Assembler, rax, r8);
         Assembler::movq_Register_Register(masm as *mut Assembler, rbx, r9);
-        Assembler::movq_Register_Register(masm as *mut Assembler, r9, (*kCArgRegs.p())[3]);
+        Assembler::movq_Register_Register(masm as *mut Assembler, r9, (*kCArgRegs.p())[3]); // Temporarily saving the receiver.
+        // Current stack contents:
+        // [rsp + kSystemPointerSize]     : Internal frame
+        // [rsp]                          : function
+        // Current register contents:
+        // rax : argc
+        // rbx : argv
+        // rsi : context
+        // rdi : function
+        // rdx : new.target
+        // r9  : receiver
+
         // Check if we have enough stack space to push all arguments.
         // Argument count in rax.
         let mut enough_stack_space = Label::new();
@@ -584,6 +751,7 @@ pub unsafe fn Generate_JSEntryTrampolineHelper(masm: *mut MacroAssembler, is_con
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut enough_stack_space, Label::kNear);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         MacroAssembler::CallRuntime(masm, Runtime::kThrowStackOverflow);
+        // This should be unreachable.
         Assembler::int3(masm as *mut Assembler);
         Assembler::bind(masm as *mut Assembler, &raw mut enough_stack_space);
         // Copy arguments to the stack.
@@ -592,12 +760,17 @@ pub unsafe fn Generate_JSEntryTrampolineHelper(masm: *mut MacroAssembler, is_con
         // rbx: Pointer to start of arguments.
         // rax: Number of arguments.
         Generate_PushArguments(masm, rbx, rax, rcx, arguments_element_type::kHandle);
+        // Push the receiver.
         MacroAssembler::Push_Register(masm, r9);
         // Invoke the builtin code.
         let builtin: Builtin =
             if is_construct { builtin::Construct } else { Builtins::Call(convert_receiver_mode::kAny) };
         MacroAssembler::CallBuiltin(masm, builtin);
+        // Exit the internal frame. Notice that this also removes the empty
+        // context and the function left on the stack by the code
+        // invocation.
     }
+    // TODO(350324877): here ExitSandbox doesn't need to preserve all registers.
     MacroAssembler::ExitSandbox(masm);
     Assembler::ret_(masm as *mut Assembler, 0);
 }
@@ -610,6 +783,7 @@ impl Generate {
     }
 
     pub unsafe fn RunMicrotasksTrampoline(masm: *mut MacroAssembler) {
+        // kCArgRegs[1]: microtask_queue
         Assembler::movq_Register_Register(
             masm as *mut Assembler,
             RunMicrotasksDescriptor::MicrotaskQueueRegister(),
@@ -620,6 +794,7 @@ impl Generate {
 }
 
 pub unsafe fn AssertCodeIsBaselineAllowClobber(masm: *mut MacroAssembler, code: Register, scratch: Register) {
+    // Verify that the code kind is baseline code via the CodeKind.
     Assembler::movl_Register_Operand(masm as *mut Assembler, scratch, FieldOperand(code, Code::kFlagsOffset as i32));
     MacroAssembler::DecodeField::<
         { MacroAssembler_DecodeField_BitField_CodeKind_0_4_shift },
@@ -673,6 +848,8 @@ pub unsafe fn GetSharedFunctionInfoBytecodeOrBaseline(
         },
         std::ptr::null_mut::<Label>(),
     );
+    // Fallthrough means none of the types matched or the field was invalid.
+    // The destination register is zeroed.
     Assembler::jmp_Label_ptr(masm as *mut Assembler, is_unavailable, Label::kFar);
     Assembler::bind(masm as *mut Assembler, &raw mut is_code);
     AssertCodeIsBaseline(masm, data, scratch1);
@@ -680,11 +857,18 @@ pub unsafe fn GetSharedFunctionInfoBytecodeOrBaseline(
     Assembler::bind(masm as *mut Assembler, &raw mut is_interpreter_data);
     MacroAssembler::LoadInterpreterDataBytecodeArray(masm, bytecode, data);
     Assembler::bind(masm as *mut Assembler, &raw mut is_bytecode_array);
+    // In this case, the bytecode register already contains the bytecode array.
 }
 
 impl Generate {
-    // static
     pub unsafe fn ResumeGeneratorTrampoline(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax    : the value to pass to the generator
+        //  -- rdx    : the JSGeneratorObject to resume
+        //  -- rsp[0] : return address
+        // -----------------------------------
+
+        // Store input value into generator object.
         MacroAssembler::StoreTaggedField(
             masm,
             FieldOperand(rdx, offset_of!(JSGeneratorObject, input_or_debug_pos_) as i32),
@@ -703,6 +887,8 @@ impl Generate {
             read_only_check::kInline,
             SlotDescriptor::ForDirectPointerSlot(),
         );
+        // Check that rdx is still valid, RecordWrite might have clobbered it.
+        // Load suspended function and context.
         MacroAssembler::LoadTaggedField(masm, rdi, FieldOperand(rdx, offset_of!(JSGeneratorObject, function_) as i32));
         MacroAssembler::LoadTaggedField(masm, rsi, FieldOperand(rdi, offset_of!(JSFunction, context_) as i32));
         // Flood function if we are stepping.
@@ -733,6 +919,12 @@ impl Generate {
             Label::kFar,
         );
         Assembler::bind(masm as *mut Assembler, &raw mut stepping_prepared);
+        // ----------- S t a t e -------------
+        //  -- rdx    : the JSGeneratorObject to resume
+        //  -- rdi    : generator function
+        //  -- rsi    : generator context
+        // -----------------------------------
+
         let decompr_scratch1 = r8;
         let argc = kJavaScriptCallArgCountRegister;
         let index = r9;
@@ -765,6 +957,7 @@ impl Generate {
             params_array,
             FieldOperand(rdx, offset_of!(JSGeneratorObject, parameters_and_registers_) as i32),
         );
+        // Exclude receiver.
         Assembler::leal_Register_Operand(masm as *mut Assembler, index, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, argc, -1);
@@ -780,6 +973,7 @@ impl Generate {
         );
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut loop_, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut done_loop);
+        // Push the receiver.
         MacroAssembler::PushTaggedField(
             masm,
             FieldOperand(rdx, offset_of!(JSGeneratorObject, receiver_) as i32),
@@ -816,12 +1010,14 @@ impl Generate {
         // We abuse new.target both to indicate that this is a resume call and to
         // pass in the generator object.  In ordinary calls, new.target is always
         // undefined because generator functions are non-constructable.
+        // Actual arguments count and code start are already initialized above.
         Assembler::jmp_Register(masm as *mut Assembler, rcx, false);
         Assembler::bind(masm as *mut Assembler, &raw mut prepare_step_in_if_stepping);
         {
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
             MacroAssembler::Push_Register(masm, rdx);
             MacroAssembler::Push_Register(masm, rdi);
+            // Push hole as receiver since we do not use it for stepping.
             MacroAssembler::PushRoot(masm, root_index::kTheHoleValue);
             MacroAssembler::CallRuntime(masm, Runtime::kDebugOnFunctionCall);
             MacroAssembler::Pop_Register(masm, rdx);
@@ -849,13 +1045,14 @@ impl Generate {
         {
             let _scope_3 = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
             MacroAssembler::CallRuntime(masm, Runtime::kThrowStackOverflow);
-            Assembler::int3(masm as *mut Assembler);
+            Assembler::int3(masm as *mut Assembler); // This should be unreachable.
         }
     }
 }
 
 pub unsafe fn LeaveInterpreterFrame(masm: *mut MacroAssembler, scratch1: Register, scratch2: Register) {
     let params_size = scratch1;
+    // Get the size of the formal parameters (in bytes).
     Assembler::movq_Register_Operand(masm as *mut Assembler, params_size, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
@@ -867,23 +1064,28 @@ pub unsafe fn LeaveInterpreterFrame(masm: *mut MacroAssembler, scratch1: Registe
         FieldOperand(params_size, offset_of!(BytecodeArray, parameter_size_) as i32),
     );
     let actual_params_size = scratch2;
+    // Compute the size of the actual parameters (in bytes).
     Assembler::movq_Register_Operand(masm as *mut Assembler, actual_params_size, {
         rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
         *v_2
     });
+    // If actual is bigger than formal, then we should use it to free up the stack
+    // arguments.
     Assembler::cmpq_Register_Register(masm as *mut Assembler, params_size, actual_params_size);
     Assembler::cmovq_Register(masm as *mut Assembler, kLessThan, params_size, actual_params_size);
+    // Leave the frame (also dropping the register file).
     Assembler::leave(masm as *mut Assembler);
+    // Drop receiver + arguments.
     MacroAssembler::DropArguments_Register(masm, params_size, scratch2);
 }
 
-// Tail-call |function_id| if |actual_state| == |expected_state|
-// Advance the current bytecode offset. This simulates what all bytecode
-// handlers do upon completion of the underlying operation. Will bail out to a
-// label if the bytecode (without prefix) is a return bytecode. Will not advance
-// the bytecode offset if the current bytecode is a JumpLoop, instead just
-// re-executing the JumpLoop to jump to the correct bytecode.
+/// Tail-call |function_id| if |actual_state| == |expected_state|
+/// Advance the current bytecode offset. This simulates what all bytecode
+/// handlers do upon completion of the underlying operation. Will bail out to a
+/// label if the bytecode (without prefix) is a return bytecode. Will not advance
+/// the bytecode offset if the current bytecode is a JumpLoop, instead just
+/// re-executing the JumpLoop to jump to the correct bytecode.
 pub unsafe fn AdvanceBytecodeOffsetOrReturn(
     masm: *mut MacroAssembler,
     bytecode_array: Register,
@@ -910,6 +1112,9 @@ pub unsafe fn AdvanceBytecodeOffsetOrReturn(
     let mut extra_wide = Label::new();
     Assembler::cmpb_Register_Immediate(masm as *mut Assembler, bytecode, Immediate::new(3));
     Assembler::j_Label_ptr(masm as *mut Assembler, above, &raw mut process_bytecode, Label::kNear);
+    // The code to load the next bytecode is common to both wide and extra wide.
+    // We can hoist them up here. incl has to happen before testb since it
+    // modifies the ZF flag.
     Assembler::incl_Register(masm as *mut Assembler, bytecode_offset);
     Assembler::testb_Register_Immediate(masm as *mut Assembler, bytecode, Immediate::new(1));
     Assembler::movzxbq_Register_Operand(masm as *mut Assembler, bytecode, {
@@ -918,6 +1123,7 @@ pub unsafe fn AdvanceBytecodeOffsetOrReturn(
         *v_1
     });
     Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut extra_wide, Label::kNear);
+    // Update table to the wide scaled table.
     Assembler::addq_Register_Immediate(
         masm as *mut Assembler,
         bytecode_size_table,
@@ -925,6 +1131,7 @@ pub unsafe fn AdvanceBytecodeOffsetOrReturn(
     );
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut process_bytecode, Label::kNear);
     Assembler::bind(masm as *mut Assembler, &raw mut extra_wide);
+    // Update table to the extra wide scaled table.
     Assembler::addq_Register_Immediate(
         masm as *mut Assembler,
         bytecode_size_table,
@@ -945,9 +1152,12 @@ pub unsafe fn AdvanceBytecodeOffsetOrReturn(
     let mut not_jump_loop = Label::new();
     Assembler::cmpb_Register_Immediate(masm as *mut Assembler, bytecode, Immediate::new(bytecode::kJumpLoop as i32));
     Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut not_jump_loop, Label::kNear);
+    // We need to restore the original bytecode_offset since we might have
+    // increased it to skip the wide / extra-wide prefix bytecode.
     Assembler::movq_Register_Register(masm as *mut Assembler, bytecode_offset, original_bytecode_offset);
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut end, Label::kNear);
     Assembler::bind(masm as *mut Assembler, &raw mut not_jump_loop);
+    // Otherwise, load the size of the current bytecode and advance the offset.
     Assembler::movzxbl_Register_Operand(masm as *mut Assembler, kScratchRegister, {
         rt::local!(v_2, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(v_2, bytecode_size_table, bytecode, times_1, 0);
@@ -990,20 +1200,20 @@ pub unsafe fn ResetFeedbackVectorOsrUrgency(masm: *mut MacroAssembler, feedback_
 }
 
 impl Generate {
-    // Generate code for entering a JS function with the interpreter.
-    // On entry to the function the receiver and arguments have been pushed on the
-    // stack left to right.
-    //
-    // The live registers are:
-    //   o rax: actual argument count
-    //   o rdi: the JS function object being called
-    //   o rdx: the incoming new target or generator object
-    //   o rsi: our context
-    //   o rbp: the caller's frame pointer
-    //   o rsp: stack pointer (pointing to return address)
-    //
-    // The function builds an interpreter frame. See InterpreterFrameConstants in
-    // frame-constants.h for its layout.
+    /// Generate code for entering a JS function with the interpreter.
+    /// On entry to the function the receiver and arguments have been pushed on the
+    /// stack left to right.
+    ///
+    /// The live registers are:
+    ///   o rax: actual argument count
+    ///   o rdi: the JS function object being called
+    ///   o rdx: the incoming new target or generator object
+    ///   o rsi: our context
+    ///   o rbp: the caller's frame pointer
+    ///   o rsp: stack pointer (pointing to return address)
+    ///
+    /// The function builds an interpreter frame. See InterpreterFrameConstants in
+    /// frame-constants.h for its layout.
     pub unsafe fn InterpreterEntryTrampoline_InterpreterEntryTrampolineMode(
         masm: *mut MacroAssembler,
         mode: Builtins_InterpreterEntryTrampolineMode,
@@ -1059,28 +1269,41 @@ impl Generate {
             Label::kNear,
         );
         ResetFeedbackVectorOsrUrgency(masm, feedback_vector, kScratchRegister);
+        // Increment invocation count for the function.
         Assembler::incl_Operand(
             masm as *mut Assembler,
             FieldOperand(feedback_vector, offset_of!(FeedbackVector, invocation_count_) as i32),
         );
+        // Open a frame scope to indicate that there is a frame on the stack.  The
+        // MANUAL indicates that the scope shouldn't actually generate code to set up
+        // the frame (that is done below).
+
+        // Note: By omitting the above code in jitless mode we also disable:
+        // - kFlagsLogNextExecution: only used for logging/profiling; and
+        // - kInvocationCountOffset: only used for tiering heuristics and code
+        //   coverage.
         Assembler::bind(masm as *mut Assembler, &raw mut push_stack_frame);
         let _frame_scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL, SourceLocation::new()));
-        Assembler::pushq_Register(masm as *mut Assembler, rbp);
+        Assembler::pushq_Register(masm as *mut Assembler, rbp); // Caller's frame pointer.
         Assembler::movq_Register_Register(masm as *mut Assembler, rbp, rsp);
-        MacroAssembler::Push_Register(masm, kContextRegister);
-        MacroAssembler::Push_Register(masm, kJavaScriptCallTargetRegister);
-        MacroAssembler::Push_Register(masm, kJavaScriptCallArgCountRegister);
+        MacroAssembler::Push_Register(masm, kContextRegister); // Callee's context.
+        MacroAssembler::Push_Register(masm, kJavaScriptCallTargetRegister); // Callee's JS function.
+        MacroAssembler::Push_Register(masm, kJavaScriptCallArgCountRegister); // Actual argument count.
+        // Load initial bytecode offset.
         MacroAssembler::Move_Register_isize(
             masm,
             kInterpreterBytecodeOffsetRegister,
             (BytecodeArray::kHeaderSize - kHeapObjectTag) as isize,
         );
+        // Push bytecode array and Smi tagged bytecode offset.
         MacroAssembler::Push_Register(masm, kInterpreterBytecodeArrayRegister);
         MacroAssembler::SmiTag_Register(masm, rcx, kInterpreterBytecodeOffsetRegister);
         MacroAssembler::Push_Register(masm, rcx);
+        // Push feedback vector.
         MacroAssembler::Push_Register(masm, feedback_vector);
         // Allocate the local and temporary register file on the stack.
         let mut stack_overflow = Label::new();
+        // Load frame size from the BytecodeArray object.
         Assembler::movl_Register_Operand(
             masm as *mut Assembler,
             rcx,
@@ -1096,6 +1319,7 @@ impl Generate {
             Operand::ctor_Register_Register_ScaleFactor_i32(v_1, rcx, r11, times_system_pointer_size, 0);
             *v_1
         });
+        // Do a stack check to ensure we don't go over the limit.
         Assembler::movq_Register_Register(masm as *mut Assembler, rax, rsp);
         Assembler::subq_Register_Register(masm as *mut Assembler, rax, r11);
         Assembler::cmpq_Register_Operand(
@@ -1110,7 +1334,9 @@ impl Generate {
         MacroAssembler::LoadRoot(masm, kInterpreterAccumulatorRegister, root_index::kUndefinedValue);
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut loop_check, Label::kNear);
         Assembler::bind(masm as *mut Assembler, &raw mut loop_header);
+        // TODO(rmcilroy): Consider doing more than one push per loop iteration.
         MacroAssembler::Push_Register(masm, kInterpreterAccumulatorRegister);
+        // Continue loop if not done.
         Assembler::bind(masm as *mut Assembler, &raw mut loop_check);
         Assembler::subq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(kSystemPointerSize));
         Assembler::j_Label_ptr(masm as *mut Assembler, greater_equal, &raw mut loop_header, Label::kNear);
@@ -1168,6 +1394,8 @@ impl Generate {
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut stack_check_interrupt, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut after_stack_check_interrupt);
+        // The accumulator is already loaded with undefined.
+
         // Load the dispatch table into a register and dispatch to the bytecode
         // handler at the current bytecode offset.
         let mut do_dispatch = Label::new();
@@ -1201,6 +1429,10 @@ impl Generate {
             );
             *v_4
         });
+        // X64 has this location as the interpreter_entry_return_offset for CET
+        // shadow stack rather than after `call`. InterpreterEnterBytecode will
+        // jump to this location and call kJavaScriptCallCodeStartRegister, which
+        // will form the valid shadow stack.
         AssemblerBase::RecordComment(
             masm as *mut AssemblerBase,
             basic_string_view::<i8, char_traits_i8> {
@@ -1216,6 +1448,8 @@ impl Generate {
                 AssemblerBase::pc_offset(masm as *const AssemblerBase),
             );
         } else {
+            // Both versions must be the same up to this point otherwise the builtins
+            // will not be interchangable.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 Heap::interpreter_entry_return_pc_offset(Isolate::heap(MacroAssemblerBase::isolate(
                     masm as *const MacroAssemblerBase,
@@ -1230,6 +1464,10 @@ impl Generate {
             );
         }
         Assembler::call_Register(masm as *mut Assembler, kJavaScriptCallCodeStartRegister);
+        // Any returns to the entry trampoline are either due to the return bytecode
+        // or the interpreter tail calling a builtin and then a dispatch.
+
+        // Get bytecode array and bytecode offset from the stack frame.
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
             rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
@@ -1274,6 +1512,8 @@ impl Generate {
             *v_8
         });
         MacroAssembler::CallRuntime_i32(masm, Runtime::kBytecodeBudgetInterrupt_Ignition, 1);
+        // After the call, restore the bytecode array, bytecode offset and accumulator
+        // registers again.
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
             rt::local!(v_9, Operand);
             Operand::ctor_Register_i32(v_9, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
@@ -1287,6 +1527,8 @@ impl Generate {
         MacroAssembler::LoadRoot(masm, kInterpreterAccumulatorRegister, root_index::kUndefinedValue);
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut after_budget_check, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_check_interrupt);
+        // Modify the bytecode offset in the stack to be kFunctionEntryBytecodeOffset
+        // for the call to the StackGuard.
         MacroAssembler::Move_Tagged_Smi(
             masm,
             {
@@ -1297,6 +1539,9 @@ impl Generate {
             Smi::FromInt(BytecodeArray::kHeaderSize - kHeapObjectTag + kFunctionEntryBytecodeOffset),
         );
         MacroAssembler::CallRuntime(masm, Runtime::kStackGuard);
+        // After the call, restore the bytecode array, bytecode offset and accumulator
+        // registers again. Also, restore the bytecode offset in the stack to its
+        // previous value.
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
             rt::local!(v_11, Operand);
             Operand::ctor_Register_i32(v_11, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
@@ -1321,12 +1566,12 @@ impl Generate {
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut after_stack_check_interrupt, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut compile_lazy);
         MacroAssembler::TailCallBuiltin(masm, builtin::CompileLazy);
-        Assembler::int3(masm as *mut Assembler);
+        Assembler::int3(masm as *mut Assembler); // Should not return.
         Assembler::bind(masm as *mut Assembler, &raw mut is_baseline);
         MacroAssembler::GenerateTailCallToReturnedCode(masm, Runtime::kInstallBaselineCode, jump_mode::kJump);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         MacroAssembler::CallRuntime(masm, Runtime::kThrowStackOverflow);
-        Assembler::int3(masm as *mut Assembler);
+        Assembler::int3(masm as *mut Assembler); // Should not return.
     }
 }
 
@@ -1336,6 +1581,7 @@ pub unsafe fn GenerateInterpreterPushArgs(
     start_address: Register,
     scratch: Register,
 ) {
+    // Find the argument with lowest address.
     Assembler::movq_Register_Register(masm as *mut Assembler, scratch, num_args);
     Assembler::negq_Register(masm as *mut Assembler, scratch);
     Assembler::leaq_Register_Operand(masm as *mut Assembler, start_address, {
@@ -1349,11 +1595,11 @@ pub unsafe fn GenerateInterpreterPushArgs(
         );
         *v_1
     });
+    // Push the arguments.
     MacroAssembler::PushArray(masm, start_address, num_args, scratch, macro_assembler_push_array_order::kReverse);
 }
 
 impl Generate {
-    // static
     pub unsafe fn InterpreterPushArgsThenCallImpl(
         masm: *mut MacroAssembler,
         receiver_mode: ConvertReceiverMode,
@@ -1368,13 +1614,16 @@ impl Generate {
         // -----------------------------------
         let mut stack_overflow = Label::new();
         if mode == interpreter_push_args_mode::kWithFinalSpread {
+            // The spread argument should not be pushed.
             Assembler::decl_Register(masm as *mut Assembler, rax);
         }
         Assembler::movl_Register_Register(masm as *mut Assembler, rcx, rax);
         if receiver_mode == convert_receiver_mode::kNullOrUndefined {
-            Assembler::decl_Register(masm as *mut Assembler, rcx);
+            Assembler::decl_Register(masm as *mut Assembler, rcx); // Exclude receiver.
         }
+        // Add a stack check before pushing arguments.
         MacroAssembler::StackOverflowCheck(masm, rcx, &raw mut stack_overflow, Label::kFar);
+        // Pop return address to allow tail-call after pushing arguments.
         MacroAssembler::PopReturnAddressTo(masm, kScratchRegister);
         // rbx and rdx will be modified.
         GenerateInterpreterPushArgs(masm, rcx, rbx, rdx);
@@ -1383,24 +1632,29 @@ impl Generate {
             MacroAssembler::PushRoot(masm, root_index::kUndefinedValue);
         }
         if mode == interpreter_push_args_mode::kWithFinalSpread {
+            // Pass the spread in the register rbx.
+            // rbx already points to the penultime argument, the spread
+            // is below that.
             Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
                 rt::local!(v_1, Operand);
                 Operand::ctor_Register_i32(v_1, rbx, -kSystemPointerSize);
                 *v_1
             });
         }
-        MacroAssembler::PushReturnAddressFrom(masm, kScratchRegister);
+        // Call the target.
+        MacroAssembler::PushReturnAddressFrom(masm, kScratchRegister); // Re-push return address.
         if mode == interpreter_push_args_mode::kWithFinalSpread {
             MacroAssembler::TailCallBuiltin(masm, builtin::CallWithSpread);
         } else {
             MacroAssembler::TailCallBuiltin(masm, Builtins::Call(receiver_mode));
         }
+        // Throw stack overflow exception.
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         MacroAssembler::TailCallRuntime(masm, Runtime::kThrowStackOverflow);
+        // This should be unreachable.
         Assembler::int3(masm as *mut Assembler);
     }
 
-    // static
     pub unsafe fn InterpreterPushArgsThenConstructImpl(masm: *mut MacroAssembler, mode: InterpreterPushArgsMode) {
         // ----------- S t a t e -------------
         //  -- rax : the number of arguments
@@ -1413,9 +1667,12 @@ impl Generate {
         //           they are to be pushed onto the stack.
         // -----------------------------------
         let mut stack_overflow = Label::new();
+        // Add a stack check before pushing arguments.
         MacroAssembler::StackOverflowCheck(masm, rax, &raw mut stack_overflow, Label::kFar);
+        // Pop return address to allow tail-call after pushing arguments.
         MacroAssembler::PopReturnAddressTo(masm, kScratchRegister);
         if mode == interpreter_push_args_mode::kWithFinalSpread {
+            // The spread argument should not be pushed.
             Assembler::decl_Register(masm as *mut Assembler, rax);
         }
         // rcx and r8 will be modified.
@@ -1426,30 +1683,39 @@ impl Generate {
             *v_1
         });
         GenerateInterpreterPushArgs(masm, argc_without_receiver, rcx, r8);
+        // Push slot for the receiver to be constructed.
         MacroAssembler::Push_Immediate(masm, Immediate::new(0));
         if mode == interpreter_push_args_mode::kWithFinalSpread {
+            // Pass the spread in the register rbx.
             Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
                 rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, rcx, -kSystemPointerSize);
                 *v_2
             });
+            // Push return address in preparation for the tail-call.
             MacroAssembler::PushReturnAddressFrom(masm, kScratchRegister);
         } else {
             MacroAssembler::PushReturnAddressFrom(masm, kScratchRegister);
         }
         if mode == interpreter_push_args_mode::kArrayFunction {
+            // Tail call to the array construct stub (still in the caller
+            // context at this point).
+            // Jump to the constructor function (rax, rbx, rdx passed on).
             MacroAssembler::TailCallBuiltin(masm, builtin::ArrayConstructorImpl);
         } else if mode == interpreter_push_args_mode::kWithFinalSpread {
+            // Call the constructor (rax, rdx, rdi passed on).
             MacroAssembler::TailCallBuiltin(masm, builtin::ConstructWithSpread);
         } else {
+            // Call the constructor (rax, rdx, rdi passed on).
             MacroAssembler::TailCallBuiltin(masm, builtin::Construct);
         }
+        // Throw stack overflow exception.
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         MacroAssembler::TailCallRuntime(masm, Runtime::kThrowStackOverflow);
+        // This should be unreachable.
         Assembler::int3(masm as *mut Assembler);
     }
 
-    // static
     pub unsafe fn ConstructForwardAllArgsImpl(masm: *mut MacroAssembler, which_frame: Builtins_ForwardWhichFrame) {
         // ----------- S t a t e -------------
         //  -- rdx : the new target (either the same as the constructor or
@@ -1471,13 +1737,18 @@ impl Generate {
             }
             _ => {}
         }
+        // Load the argument count into rax.
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rcx, StandardFrameConstants::kArgCOffset);
             *v_2
         });
+        // Add a stack check before copying arguments.
         MacroAssembler::StackOverflowCheck(masm, rax, &raw mut stack_overflow, Label::kFar);
+        // Pop return address to allow tail-call after forwarding arguments.
         MacroAssembler::PopReturnAddressTo(masm, kScratchRegister);
+        // Point rcx to the base of the argument list to forward, excluding the
+        // receiver.
         Assembler::addq_Register_Immediate(
             masm as *mut Assembler,
             rcx,
@@ -1491,11 +1762,15 @@ impl Generate {
             *v_3
         });
         MacroAssembler::PushArray(masm, rcx, argc_without_receiver, r8, macro_assembler_push_array_order::kNormal);
+        // Push slot for the receiver to be constructed.
         MacroAssembler::Push_Immediate(masm, Immediate::new(0));
         MacroAssembler::PushReturnAddressFrom(masm, kScratchRegister);
+        // Call the constructor (rax, rdx, rdi passed on).
         MacroAssembler::TailCallBuiltin(masm, builtin::Construct);
+        // Throw stack overflow exception.
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         MacroAssembler::TailCallRuntime(masm, Runtime::kThrowStackOverflow);
+        // This should be unreachable.
         Assembler::int3(masm as *mut Assembler);
     }
 }
@@ -1515,16 +1790,21 @@ pub unsafe fn NewImplicitReceiver(masm: *mut MacroAssembler) {
     //  -- FramePointer
     // -----------------------------------
     let implicit_receiver = rcx;
+    // Save live registers.
     MacroAssembler::SmiTag(masm, rax);
-    MacroAssembler::Push_Register(masm, rax);
-    MacroAssembler::Push_Register(masm, rdx);
-    MacroAssembler::Push_Register(masm, rdi);
+    MacroAssembler::Push_Register(masm, rax); // Number of arguments
+    MacroAssembler::Push_Register(masm, rdx); // NewTarget
+    MacroAssembler::Push_Register(masm, rdi); // Target
     MacroAssembler::CallBuiltin(masm, builtin::FastNewObject);
+    // Save result.
     Assembler::movq_Register_Register(masm as *mut Assembler, implicit_receiver, rax);
+    // Restore live registers.
     MacroAssembler::Pop_Register(masm, rdi);
     MacroAssembler::Pop_Register(masm, rdx);
     MacroAssembler::Pop_Register(masm, rax);
     MacroAssembler::SmiUntagUnsigned(masm, rax);
+    // Patch implicit receiver (in arguments)
+    // first argument
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
@@ -1534,6 +1814,7 @@ pub unsafe fn NewImplicitReceiver(masm: *mut MacroAssembler) {
         },
         implicit_receiver,
     );
+    // Patch second implicit (in construct frame)
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
@@ -1543,6 +1824,7 @@ pub unsafe fn NewImplicitReceiver(masm: *mut MacroAssembler) {
         },
         implicit_receiver,
     );
+    // Restore context.
     Assembler::movq_Register_Operand(masm as *mut Assembler, rsi, {
         rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rbp, FastConstructFrameConstants::kContextOffset);
@@ -1551,8 +1833,15 @@ pub unsafe fn NewImplicitReceiver(masm: *mut MacroAssembler) {
 }
 
 impl Generate {
-    // static
     pub unsafe fn InterpreterPushArgsThenFastConstructFunction(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdx : the new target
+        //  -- rdi : the constructor to call (checked to be a JSFunction)
+        //  -- rcx : the address of the first argument to be pushed. Subsequent
+        //           arguments should be consecutive above this, in the same order as
+        //           they are to be pushed onto the stack.
+        // -----------------------------------
         // Check if target has a [[Construct]] internal method.
         let mut non_constructor = Label::new();
         MacroAssembler::LoadMap(masm, kScratchRegister, rdi);
@@ -1569,6 +1858,7 @@ impl Generate {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL, SourceLocation::new()));
         MacroAssembler::EnterFrame(masm, StackFrame::FAST_CONSTRUCT);
         MacroAssembler::Push_Register(masm, rsi);
+        // Implicit receiver stored in the construct frame.
         MacroAssembler::PushRoot(masm, root_index::kTdzHoleValue);
         // Push arguments + implicit receiver.
         let argc_without_receiver = r11;
@@ -1578,6 +1868,7 @@ impl Generate {
             *v_1
         });
         GenerateInterpreterPushArgs(masm, argc_without_receiver, rcx, r12);
+        // Implicit receiver as part of the arguments (patched later if needed).
         MacroAssembler::PushRoot(masm, root_index::kTdzHoleValue);
         // Check if it is a builtin call.
         let mut builtin_call = Label::new();
@@ -1614,7 +1905,18 @@ impl Generate {
         );
         NewImplicitReceiver(masm);
         Assembler::bind(masm as *mut Assembler, &raw mut not_create_implicit_receiver);
+        // Call the function.
         MacroAssembler::InvokeFunction(masm, rdi, rdx, rax, invoke_type::kCall, argument_adaption_mode::kAdapt);
+        // ----------- S t a t e -------------
+        //  -- rax     constructor result
+        //
+        //  Stack:
+        //  -- Implicit Receiver
+        //  -- Context
+        //  -- FastConstructMarker
+        //  -- FramePointer
+        // -----------------------------------
+
         let mut deopt_entry = Label::new();
         Assembler::bind(masm as *mut Assembler, &raw mut deopt_entry);
         // If the result is an object (in the ECMA sense), we should get rid
@@ -1624,7 +1926,12 @@ impl Generate {
         let mut do_throw = Label::new();
         let mut leave_and_return = Label::new();
         let mut check_result = Label::new();
+        // If the result is undefined, we'll use the implicit receiver. Otherwise we
+        // do a smi check and fall through to check if the return value is a valid
+        // receiver.
         MacroAssembler::JumpIfNotRoot(masm, rax, root_index::kUndefinedValue, &raw mut check_result, Label::kNear);
+        // Throw away the result of the constructor invocation and use the
+        // on-stack receiver as the result.
         Assembler::bind(masm as *mut Assembler, &raw mut use_receiver);
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
             rt::local!(v_2, Operand);
@@ -1635,8 +1942,10 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut leave_and_return);
         MacroAssembler::LeaveFrame(masm, StackFrame::FAST_CONSTRUCT);
         Assembler::ret_(masm as *mut Assembler, 0);
+        // If the result is a smi, it is *not* an object in the ECMA sense.
         Assembler::bind(masm as *mut Assembler, &raw mut check_result);
         MacroAssembler::JumpIfSmi(masm, rax, &raw mut use_receiver, Label::kNear);
+        // Check if the type of the result is not an object in the ECMA sense.
         MacroAssembler::JumpIfJSAnyIsNotPrimitive(
             masm,
             rax,
@@ -1653,15 +1962,21 @@ impl Generate {
             *v_3
         });
         MacroAssembler::CallRuntime(masm, Runtime::kThrowConstructorReturnedNonObject);
+        // We don't return here.
         Assembler::int3(masm as *mut Assembler);
         Assembler::bind(masm as *mut Assembler, &raw mut builtin_call);
+        // TODO(victorgomes): Check the possibility to turn this into a tailcall.
         MacroAssembler::InvokeFunction(masm, rdi, rdx, rax, invoke_type::kCall, argument_adaption_mode::kAdapt);
         MacroAssembler::LeaveFrame(masm, StackFrame::FAST_CONSTRUCT);
         Assembler::ret_(masm as *mut Assembler, 0);
+        // Called Construct on an Object that doesn't have a [[Construct]] internal
+        // method.
         Assembler::bind(masm as *mut Assembler, &raw mut non_constructor);
         MacroAssembler::TailCallBuiltin(masm, builtin::ConstructedNonConstructable);
+        // Throw stack overflow exception.
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         MacroAssembler::TailCallRuntime(masm, Runtime::kThrowStackOverflow);
+        // This should be unreachable.
         Assembler::int3(masm as *mut Assembler);
         Generate_CallToAdaptShadowStackForDeopt(masm, false);
         // Store offset of return address for deoptimizer.
@@ -1682,6 +1997,10 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
     let interpreter_entry_return_pc_offset = Heap::interpreter_entry_return_pc_offset(Isolate::heap(
         MacroAssemblerBase::isolate(masm as *const MacroAssemblerBase),
     ));
+    // If the SFI function_data is an InterpreterData, the function will have a
+    // custom copy of the interpreter entry trampoline for profiling. If so,
+    // get the custom trampoline, otherwise grab the entry address of the global
+    // trampoline.
     Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kFunctionOffset);
@@ -1716,6 +2035,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
     MacroAssembler::LoadCodeInstructionStart(masm, rbx, rbx, kJSEntrypointTag);
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut trampoline_loaded, Label::kNear);
     Assembler::bind(masm as *mut Assembler, &raw mut builtin_trampoline);
+    // TODO(jgruber): Replace this by a lookup in the builtin entry table.
     Assembler::movq_Register_Operand(
         masm as *mut Assembler,
         rbx,
@@ -1734,6 +2054,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         Immediate::new(interpreter_entry_return_pc_offset.value()),
     );
     Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, rbx);
+    // Initialize dispatch table register.
     MacroAssembler::Move_Register_ExternalReference(
         masm,
         kInterpreterDispatchTableRegister,
@@ -1741,12 +2062,14 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
             masm as *const MacroAssemblerBase,
         )),
     );
+    // Get the bytecode array pointer from the frame.
     Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
         rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
         *v_2
     });
     if FlagValues::debug_code.to_bool() {
+        // Check function data field is actually a BytecodeArray object.
         MacroAssembler::IsObjectType(
             masm,
             kInterpreterBytecodeArrayRegister,
@@ -1754,6 +2077,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
             kScratchRegister,
         );
     }
+    // Get the target bytecode offset from the frame.
     MacroAssembler::SmiUntagUnsigned_Operand(masm, kInterpreterBytecodeOffsetRegister, {
         rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
@@ -1770,6 +2094,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         Assembler::int3(masm as *mut Assembler);
         Assembler::bind(masm as *mut Assembler, &raw mut okay);
     }
+    // Dispatch to the target bytecode.
     Assembler::movzxbq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
         rt::local!(v_4, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
@@ -1792,7 +2117,8 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         );
         *v_5
     });
-    Assembler::jmp_Register(masm as *mut Assembler, rbx, true);
+    // Jump to the interpreter entry, and call kJavaScriptCallCodeStartRegister.
+    Assembler::jmp_Register(masm as *mut Assembler, rbx, /* notrack= */ true);
 }
 
 impl Generate {
@@ -1802,6 +2128,7 @@ impl Generate {
             Isolate::heap(MacroAssemblerBase::isolate(masm as *const MacroAssemblerBase)),
             AssemblerBase::pc_offset(masm as *const AssemblerBase),
         );
+        // Get bytecode array and bytecode offset from the stack frame.
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
@@ -1820,6 +2147,7 @@ impl Generate {
             Immediate::new(BytecodeArray::kHeaderSize - kHeapObjectTag + kFunctionEntryBytecodeOffset),
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut function_entry_bytecode, Label::kFar);
+        // Load the current bytecode.
         Assembler::movzxbq_Register_Operand(masm as *mut Assembler, rbx, {
             rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
@@ -1843,6 +2171,7 @@ impl Generate {
             &raw mut if_return,
         );
         Assembler::bind(masm as *mut Assembler, &raw mut enter_bytecode);
+        // Convert new bytecode offset to a Smi and save in the stackframe.
         MacroAssembler::SmiTag(masm, kInterpreterBytecodeOffsetRegister);
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
@@ -1855,12 +2184,17 @@ impl Generate {
         );
         Generate_InterpreterEnterBytecode(masm);
         Assembler::bind(masm as *mut Assembler, &raw mut function_entry_bytecode);
+        // If the code deoptimizes during the implicit function entry stack interrupt
+        // check, it will have a bailout ID of kFunctionEntryBytecodeOffset, which is
+        // not a valid bytecode offset. Detect this case and advance to the first
+        // actual bytecode.
         MacroAssembler::Move_Register_isize(
             masm,
             kInterpreterBytecodeOffsetRegister,
             (BytecodeArray::kHeaderSize - kHeapObjectTag) as isize,
         );
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut enter_bytecode, Label::kFar);
+        // We should never take the if_return path.
         Assembler::bind(masm as *mut Assembler, &raw mut if_return);
         MacroAssembler::Abort(masm, abort_reason::kInvalidBytecodeAdvance);
     }
@@ -1874,13 +2208,13 @@ impl Generate {
         Generate_InterpreterEnterBytecode(masm);
     }
 
-    // static
     pub unsafe fn BaselineOutOfLinePrologue(masm: *mut MacroAssembler) {
         let feedback_cell = r8;
         let feedback_vector = r9;
         let return_address = r11;
         let descriptor = Builtins::CallInterfaceDescriptorFor(builtin::BaselineOutOfLinePrologue);
         let closure = descriptor.GetRegisterParameter(BaselineOutOfLinePrologueDescriptor::kClosure);
+        // Load the feedback cell and vector from the closure.
         MacroAssembler::LoadTaggedField(
             masm,
             feedback_cell,
@@ -1892,25 +2226,29 @@ impl Generate {
             FieldOperand(feedback_cell, offset_of!(FeedbackCell, value_) as i32),
         );
         ResetFeedbackVectorOsrUrgency(masm, feedback_vector, kScratchRegister);
+        // Increment invocation count for the function.
         Assembler::incl_Operand(
             masm as *mut Assembler,
             FieldOperand(feedback_vector, offset_of!(FeedbackVector, invocation_count_) as i32),
         );
+        // Save the return address, so that we can push it to the end of the newly
+        // set-up frame once we're done setting it up.
         MacroAssembler::PopReturnAddressTo(masm, return_address);
         let _frame_scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL, SourceLocation::new()));
         MacroAssembler::EnterFrame(masm, StackFrame::BASELINE);
+        // Callee's
+        // context.
         MacroAssembler::Push_Register(
             masm,
             descriptor.GetRegisterParameter(BaselineOutOfLinePrologueDescriptor::kCalleeContext),
         );
-        // context.
         let callee_js_function = descriptor.GetRegisterParameter(BaselineOutOfLinePrologueDescriptor::kClosure);
         ResetJSFunctionAge(masm, callee_js_function);
-        MacroAssembler::Push_Register(masm, callee_js_function);
+        MacroAssembler::Push_Register(masm, callee_js_function); // Callee's JS function.
         MacroAssembler::Push_Register(
             masm,
             descriptor.GetRegisterParameter(BaselineOutOfLinePrologueDescriptor::kJavaScriptCallArgCount),
-        );
+        ); // Actual argument count.
         // We'll use the bytecode for both code age/OSR resetting, and pushing
         // onto the frame, so load it into a register.
         let bytecode_array =
@@ -1921,6 +2259,14 @@ impl Generate {
         let new_target = descriptor.GetRegisterParameter(BaselineOutOfLinePrologueDescriptor::kJavaScriptCallNewTarget);
         let mut call_stack_guard = Label::new();
         let frame_size = descriptor.GetRegisterParameter(BaselineOutOfLinePrologueDescriptor::kStackFrameSize);
+        // Stack check. This folds the checks for both the interrupt stack limit
+        // check and the real stack limit into one by just checking for the
+        // interrupt limit. The interrupt limit is either equal to the real stack
+        // limit or tighter. By ensuring we have space until that limit after
+        // building the frame we can quickly precheck both at once.
+        //
+        // TODO(v8:11429): Backport this folded check to the
+        // InterpreterEntryTrampoline.
         MacroAssembler::Move_Register_Register(masm, kScratchRegister, rsp);
         Assembler::subq_Register_Register(masm as *mut Assembler, kScratchRegister, frame_size);
         Assembler::cmpq_Register_Operand(
@@ -1929,13 +2275,18 @@ impl Generate {
             MacroAssembler::StackLimitAsOperand(masm, stack_limit_kind::kInterruptStackLimit),
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut call_stack_guard, Label::kFar);
+        // Push the return address back onto the stack for return.
         MacroAssembler::PushReturnAddressFrom(masm, return_address);
+        // Return to caller pushed pc, without any frame teardown.
         MacroAssembler::LoadRoot(masm, kInterpreterAccumulatorRegister, root_index::kUndefinedValue);
         MacroAssembler::Ret(masm);
         Assembler::bind(masm as *mut Assembler, &raw mut call_stack_guard);
         {
+            // Push the baseline code return address now, as if it had been pushed by
+            // the call to this builtin.
             MacroAssembler::PushReturnAddressFrom(masm, return_address);
             let _inner_frame_scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
+            // Save incoming new target or generator
             MacroAssembler::Push_Register(masm, new_target);
             MacroAssembler::PushDispatchHandle(masm, kJavaScriptCallDispatchHandleRegister, rcx);
             MacroAssembler::SmiTag(masm, frame_size);
@@ -1944,19 +2295,31 @@ impl Generate {
             MacroAssembler::PopDispatchHandle(masm, kJavaScriptCallDispatchHandleRegister, rcx);
             MacroAssembler::Pop_Register(masm, new_target);
         }
+        // Return to caller pushed pc, without any frame teardown.
         MacroAssembler::LoadRoot(masm, kInterpreterAccumulatorRegister, root_index::kUndefinedValue);
         MacroAssembler::Ret(masm);
     }
 
-    // static
     pub unsafe fn BaselineOutOfLinePrologueDeopt(masm: *mut MacroAssembler) {
+        // We're here because we got deopted during BaselineOutOfLinePrologue's stack
+        // check. Undo all its frame creation and call into the interpreter instead.
+
+        // Drop feedback vector.
         MacroAssembler::Pop_Register(masm, kScratchRegister);
+        // Drop bytecode offset (was the feedback vector but got replaced during
+        // deopt).
         MacroAssembler::Pop_Register(masm, kScratchRegister);
+        // Drop bytecode array
         MacroAssembler::Pop_Register(masm, kScratchRegister);
+        // argc.
         MacroAssembler::Pop_Register(masm, kJavaScriptCallArgCountRegister);
+        // Closure.
         MacroAssembler::Pop_Register(masm, kJavaScriptCallTargetRegister);
+        // Context.
         MacroAssembler::Pop_Register(masm, kContextRegister);
+        // Drop frame pointer
         MacroAssembler::LeaveFrame(masm, StackFrame::BASELINE);
+        // Enter the interpreter.
         MacroAssembler::TailCallBuiltin(masm, builtin::InterpreterEntryTrampoline);
     }
 }
@@ -1971,8 +2334,11 @@ pub unsafe fn Generate_ContinueToBuiltinHelper(masm: *mut MacroAssembler, javasc
     let allocatable_register_count = RegisterConfiguration::num_allocatable_general_registers(config);
     if with_result {
         if javascript_builtin {
+            // kScratchRegister is not included in the allocateable registers.
             Assembler::movq_Register_Register(masm as *mut Assembler, kScratchRegister, rax);
         } else {
+            // Overwrite the hole inserted by the deoptimizer with the return value
+            // from the LAZY deopt point.
             Assembler::movq_Operand_Register(
                 masm as *mut Assembler,
                 {
@@ -2003,6 +2369,9 @@ pub unsafe fn Generate_ContinueToBuiltinHelper(masm: *mut MacroAssembler, javasc
         i = i.wrapping_sub(1);
     }
     if with_result && javascript_builtin {
+        // Overwrite the hole inserted by the deoptimizer with the return value from
+        // the LAZY deopt point. rax contains the arguments count, the return value
+        // from LAZY is always the last argument.
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
@@ -2031,6 +2400,9 @@ pub unsafe fn Generate_ContinueToBuiltinHelper(masm: *mut MacroAssembler, javasc
         *v_4
     });
     MacroAssembler::Drop_(masm, offsetToPC / kSystemPointerSize);
+    // Replace the builtin index Smi on the stack with the instruction start
+    // address of the builtin from the builtins table, and then jump to this
+    // address
     Assembler::popq_Register(masm as *mut Assembler, kScratchRegister);
     Assembler::movq_Register_Operand(
         masm as *mut Assembler,
@@ -2062,13 +2434,14 @@ impl Generate {
         {
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
             MacroAssembler::CallRuntime(masm, Runtime::kNotifyDeoptimized);
+            // Tear down internal frame.
         }
         Assembler::movq_Register_Operand(masm as *mut Assembler, rax, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, kPCOnStackSize);
             *v_1
         });
-        Assembler::ret_(masm as *mut Assembler, AddArgumentPaddingSlots(1).wrapping_mul(kSystemPointerSize));
+        Assembler::ret_(masm as *mut Assembler, AddArgumentPaddingSlots(1).wrapping_mul(kSystemPointerSize)); // Remove rax and padding.
     }
 }
 
@@ -2113,18 +2486,23 @@ pub unsafe fn GenerateCall(
         Immediate::new(BitField_bool_0_1_u8::base_kMask_b9260 as i32),
     );
     Assembler::j_Label_ptr(masm as *mut Assembler, zero, &raw mut non_callable, Label::kNear);
+    // Check if target is a proxy and call CallProxy external builtin
     Assembler::cmpw_Register_Immediate(
         masm as *mut Assembler,
         instance_type,
         Immediate::new(instance_types::JS_PROXY_TYPE as i32),
     );
     MacroAssembler::TailCallBuiltin_Condition(masm, builtin::CallProxy, equal);
+    // Check if target is a wrapped function and call CallWrappedFunction external
+    // builtin
     Assembler::cmpw_Register_Immediate(
         masm as *mut Assembler,
         instance_type,
         Immediate::new(instance_types::JS_WRAPPED_FUNCTION_TYPE as i32),
     );
     MacroAssembler::TailCallBuiltin_Condition(masm, builtin::CallWrappedFunction, equal);
+    // ES6 section 9.2.1 [[Call]] ( thisArgument, argumentsList)
+    // Check that the function is not a "classConstructor".
     Assembler::cmpw_Register_Immediate(
         masm as *mut Assembler,
         instance_type,
@@ -2140,15 +2518,19 @@ pub unsafe fn GenerateCall(
         StackArgumentsAccessor::GetReceiverOperand(&raw const args),
         target,
     );
+    // Let the "call_as_function_delegate" take care of the rest.
     MacroAssembler::LoadNativeContextSlot(masm, target, Context::CALL_AS_FUNCTION_DELEGATE_INDEX as i32);
     MacroAssembler::TailCallBuiltin(masm, Builtins::CallFunction(convert_receiver_mode::kNotNullOrUndefined));
+    // 3. Call to something that is not callable.
     Assembler::bind(masm as *mut Assembler, &raw mut non_callable);
     {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
         if !error_string_root.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            // Use the simpler error for Generate_Call
             MacroAssembler::Push_Register(masm, target);
             MacroAssembler::CallRuntime(masm, Runtime::kThrowCalledNonCallable);
         } else {
+            // Use the more specific error for Function.prototype.call/apply
             MacroAssembler::LoadRoot(
                 masm,
                 rdx,
@@ -2160,6 +2542,7 @@ pub unsafe fn GenerateCall(
             MacroAssembler::Trap(masm);
         }
     }
+    // 4. The function is a "classConstructor", need to raise an exception.
     Assembler::bind(masm as *mut Assembler, &raw mut class_constructor);
     {
         let _frame = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
@@ -2170,8 +2553,15 @@ pub unsafe fn GenerateCall(
 }
 
 impl Generate {
-    // static
     pub unsafe fn FunctionPrototypeApply(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax     : argc
+        //  -- rsp[0]  : return address
+        //  -- rsp[1]  : receiver
+        //  -- rsp[2]  : thisArg
+        //  -- rsp[3]  : argArray
+        // -----------------------------------
+
         // 1. Load receiver into rdi, argArray into rbx (if present), remove all
         // arguments from the stack (including the receiver), and push thisArg (if
         // present) instead.
@@ -2202,11 +2592,26 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut no_arg_array);
         Assembler::bind(masm as *mut Assembler, &raw mut no_this_arg);
         MacroAssembler::DropArgumentsAndPushNewReceiver_Register(masm, rax, rdx, rcx);
+        // ----------- S t a t e -------------
+        //  -- rbx     : argArray
+        //  -- rdi     : receiver
+        //  -- rsp[0]  : return address
+        //  -- rsp[8]  : thisArg
+        // -----------------------------------
+
+        // 2. We don't need to check explicitly for callable receiver here,
+        // since that's the first thing the Call/CallWithArrayLike builtins
+        // will do.
+
         // 3. Tail call with no arguments if argArray is null or undefined.
         let mut no_arguments = Label::new();
         MacroAssembler::JumpIfRoot(masm, rbx, root_index::kNullValue, &raw mut no_arguments, Label::kNear);
         MacroAssembler::JumpIfRoot(masm, rbx, root_index::kUndefinedValue, &raw mut no_arguments, Label::kNear);
+        // 4a. Apply the receiver to the given argArray.
         MacroAssembler::TailCallBuiltin(masm, builtin::CallWithArrayLike);
+        // 4b. The argArray is either null or undefined, so we tail call without any
+        // arguments to the receiver. Since we did not create a frame for
+        // Function.prototype.apply() yet, we use a normal Call builtin here.
         Assembler::bind(masm as *mut Assembler, &raw mut no_arguments);
         MacroAssembler::Move_Register_isize(masm, rax, JSParameterCount(0) as isize);
         let target = rdi;
@@ -2219,8 +2624,16 @@ impl Generate {
         );
     }
 
-    // static
     pub unsafe fn FunctionPrototypeCall(masm: *mut MacroAssembler) {
+        // Stack Layout:
+        // rsp[0]           : Return address
+        // rsp[8]           : Argument 0 (receiver: callable to call)
+        // rsp[16]          : Argument 1
+        //  ...
+        // rsp[8 * n]       : Argument n-1
+        // rsp[8 * (n + 1)] : Argument n
+        // rax contains the number of arguments, n.
+
         // 1. Get the callable to call (passed as receiver) from the stack.
         let args = StackArgumentsAccessor::new(rax);
         Assembler::movq_Register_Operand(
@@ -2228,6 +2641,7 @@ impl Generate {
             rdi,
             StackArgumentsAccessor::GetReceiverOperand(&raw const args),
         );
+        // 2. Save the return address and drop the callable.
         MacroAssembler::PopReturnAddressTo(masm, rbx);
         MacroAssembler::Pop_Register(masm, kScratchRegister);
         // 3. Make sure we have at least one argument.
@@ -2237,8 +2651,14 @@ impl Generate {
         MacroAssembler::PushRoot(masm, root_index::kUndefinedValue);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
+        // 4. Push back the return address one slot down on the stack (overwriting the
+        // original callable), making the original first argument the new receiver.
         MacroAssembler::PushReturnAddressFrom(masm, rbx);
-        Assembler::decq_Register(masm as *mut Assembler, rax);
+        Assembler::decq_Register(masm as *mut Assembler, rax); // One fewer argument (first argument is new receiver).
+        // 5. Call the callable.
+        // Since we did not create a frame for Function.prototype.call() yet,
+        // we use a normal Call builtin here.
+
         let target = rdi;
         GenerateCall(
             masm,
@@ -2250,6 +2670,15 @@ impl Generate {
     }
 
     pub unsafe fn ReflectApply(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax     : argc
+        //  -- rsp[0]  : return address
+        //  -- rsp[8]  : receiver
+        //  -- rsp[16] : target         (if argc >= 1)
+        //  -- rsp[24] : thisArgument   (if argc >= 2)
+        //  -- rsp[32] : argumentsList  (if argc == 3)
+        // -----------------------------------
+
         // 1. Load target into rdi (if present), argumentsList into rbx (if present),
         // remove all arguments from the stack (including the receiver), and push
         // thisArgument (if present) instead.
@@ -2264,26 +2693,47 @@ impl Generate {
             masm as *mut Assembler,
             rdi,
             StackArgumentsAccessor::op_index(&raw const args, 1),
-        );
+        ); // target
         Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut done, Label::kNear);
         Assembler::movq_Register_Operand(
             masm as *mut Assembler,
             rdx,
             StackArgumentsAccessor::op_index(&raw const args, 2),
-        );
+        ); // thisArgument
         Assembler::cmpq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(JSParameterCount(3)));
         Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut done, Label::kNear);
         Assembler::movq_Register_Operand(
             masm as *mut Assembler,
             rbx,
             StackArgumentsAccessor::op_index(&raw const args, 3),
-        );
+        ); // argumentsList
         Assembler::bind(masm as *mut Assembler, &raw mut done);
         MacroAssembler::DropArgumentsAndPushNewReceiver_Register(masm, rax, rdx, rcx);
+        // ----------- S t a t e -------------
+        //  -- rbx     : argumentsList
+        //  -- rdi     : target
+        //  -- rsp[0]  : return address
+        //  -- rsp[8]  : thisArgument
+        // -----------------------------------
+
+        // 2. We don't need to check explicitly for callable target here,
+        // since that's the first thing the Call/CallWithArrayLike builtins
+        // will do.
+
+        // 3. Apply the target to the given argumentsList.
         MacroAssembler::TailCallBuiltin(masm, builtin::CallWithArrayLike);
     }
 
     pub unsafe fn ReflectConstruct(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax     : argc
+        //  -- rsp[0]  : return address
+        //  -- rsp[8]  : receiver
+        //  -- rsp[16] : target
+        //  -- rsp[24] : argumentsList
+        //  -- rsp[32] : new.target (optional)
+        // -----------------------------------
+
         // 1. Load target into rdi (if present), argumentsList into rbx (if present),
         // new.target into rdx (if present, otherwise use target), remove all
         // arguments from the stack (including the receiver), and push thisArgument
@@ -2299,21 +2749,21 @@ impl Generate {
             masm as *mut Assembler,
             rdi,
             StackArgumentsAccessor::op_index(&raw const args, 1),
-        );
-        Assembler::movq_Register_Register(masm as *mut Assembler, rdx, rdi);
+        ); // target
+        Assembler::movq_Register_Register(masm as *mut Assembler, rdx, rdi); // new.target defaults to target
         Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut done, Label::kNear);
         Assembler::movq_Register_Operand(
             masm as *mut Assembler,
             rbx,
             StackArgumentsAccessor::op_index(&raw const args, 2),
-        );
+        ); // argumentsList
         Assembler::cmpq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(JSParameterCount(3)));
         Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut done, Label::kNear);
         Assembler::movq_Register_Operand(
             masm as *mut Assembler,
             rdx,
             StackArgumentsAccessor::op_index(&raw const args, 3),
-        );
+        ); // new.target
         Assembler::bind(masm as *mut Assembler, &raw mut done);
         MacroAssembler::DropArgumentsAndPushNewReceiver(
             masm,
@@ -2321,14 +2771,31 @@ impl Generate {
             MacroAssembler::RootAsOperand(masm, root_index::kUndefinedValue),
             rcx,
         );
+        // ----------- S t a t e -------------
+        //  -- rbx     : argumentsList
+        //  -- rdx     : new.target
+        //  -- rdi     : target
+        //  -- rsp[0]  : return address
+        //  -- rsp[8]  : receiver (undefined)
+        // -----------------------------------
+
+        // 2. We don't need to check explicitly for constructor target here,
+        // since that's the first thing the Construct/ConstructWithArrayLike
+        // builtins will do.
+
+        // 3. We don't need to check explicitly for constructor new.target here,
+        // since that's the second thing the Construct/ConstructWithArrayLike
+        // builtins will do.
+
+        // 4. Construct the target with the given new.target and argumentsList.
         MacroAssembler::TailCallBuiltin(masm, builtin::ConstructWithArrayLike);
     }
 }
 
-// Allocate new stack space for |count| arguments and shift all existing
-// arguments already on the stack. |pointer_to_new_space_out| points to the
-// first free slot on the stack to copy additional arguments to and
-// |argc_in_out| is updated to include |count|.
+/// Allocate new stack space for |count| arguments and shift all existing
+/// arguments already on the stack. |pointer_to_new_space_out| points to the
+/// first free slot on the stack to copy additional arguments to and
+/// |argc_in_out| is updated to include |count|.
 pub unsafe fn Generate_AllocateSpaceAndShiftExistingArguments(
     masm: *mut MacroAssembler,
     count: Register,
@@ -2374,6 +2841,8 @@ pub unsafe fn Generate_AllocateSpaceAndShiftExistingArguments(
     Assembler::bind(masm as *mut Assembler, &raw mut entry);
     Assembler::cmpq_Register_Register(masm as *mut Assembler, current, copy_count);
     Assembler::j_Label_ptr(masm as *mut Assembler, less_equal, &raw mut loop_, Label::kNear);
+    // Point to the next free slot above the shifted arguments (copy_count + 1
+    // slot for the return address).
     Assembler::leaq_Register_Operand(masm as *mut Assembler, pointer_to_new_space_out, {
         rt::local!(v_4, Operand);
         Operand::ctor_Register_Register_ScaleFactor_i32(
@@ -2385,13 +2854,25 @@ pub unsafe fn Generate_AllocateSpaceAndShiftExistingArguments(
         );
         *v_4
     });
-    Assembler::addl_Register_Register(masm as *mut Assembler, argc_in_out, count);
+    // We use addl instead of addq here because we can omit REX.W, saving 1 byte.
+    // We are especially constrained here because we are close to reaching the
+    // limit for a near jump to the stackoverflow label, so every byte counts.
+    Assembler::addl_Register_Register(masm as *mut Assembler, argc_in_out, count); // Update total number of arguments.
 }
 
 impl Generate {
-    // static
-    // TODO(v8:11615): Observe Code::kMaxArguments in CallOrConstructVarargs
+    /// static
+    /// TODO(v8:11615): Observe Code::kMaxArguments in CallOrConstructVarargs
     pub unsafe fn CallOrConstructVarargs(masm: *mut MacroAssembler, target_builtin: Builtin) {
+        // ----------- S t a t e -------------
+        //  -- rdi    : target
+        //  -- rax    : number of parameters on the stack
+        //  -- rbx    : arguments list (a FixedArray)
+        //  -- rcx    : len (number of elements to push from args)
+        //  -- rdx    : new.target (for [[Construct]])
+        //  -- rsp[0] : return address
+        // -----------------------------------
+
         if FlagValues::debug_code.to_bool() {
             // Allow rbx to be a FixedArray, or a FixedDoubleArray if rcx == 0.
             let mut ok = Label::new();
@@ -2404,6 +2885,7 @@ impl Generate {
             Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut fail, Label::kFar);
             MacroAssembler::Cmp(masm, rcx, 0);
             Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut ok, Label::kFar);
+            // Fall through.
             Assembler::bind(masm as *mut Assembler, &raw mut fail);
             MacroAssembler::Abort(masm, abort_reason::kOperandIsNotAFixedArray);
             Assembler::bind(masm as *mut Assembler, &raw mut ok);
@@ -2430,6 +2912,7 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut loop_);
         Assembler::cmpl_Register_Register(masm as *mut Assembler, current, num);
         Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut done, Label::kNear);
+        // Turn the hole into undefined as we go.
         MacroAssembler::LoadTaggedField(
             masm,
             value,
@@ -2451,8 +2934,11 @@ impl Generate {
         Assembler::incl_Register(masm as *mut Assembler, current);
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut loop_, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
+        // Tail-call to the actual Call or Construct builtin.
         MacroAssembler::TailCallBuiltin(masm, target_builtin);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
+        // Rewrite the stack frame to capture target, arguments list and length
+        // Pop return address
         MacroAssembler::Pop_Register(masm, kScratchRegister);
         // - receiver already on the stack.
         // - target
@@ -2462,7 +2948,9 @@ impl Generate {
         // - len of arguments list
         MacroAssembler::SmiTag(masm, rcx);
         MacroAssembler::Push_Register(masm, rcx);
+        // - return address
         MacroAssembler::Push_Register(masm, kScratchRegister);
+        // - adjust arg count
         Assembler::addq_Register_Immediate(
             masm as *mut Assembler,
             rax,
@@ -2471,12 +2959,18 @@ impl Generate {
         MacroAssembler::TailCallRuntime(masm, Runtime::kVarargStackOverflow);
     }
 
-    // static
     pub unsafe fn CallOrConstructForwardVarargs(
         masm: *mut MacroAssembler,
         mode: Builtins_CallOrConstructMode,
         target_builtin: Builtin,
     ) {
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdx : the new target (for [[Construct]] calls)
+        //  -- rdi : the target to call (can be any Object)
+        //  -- rcx : start index (to support rest parameters)
+        // -----------------------------------
+
         // Check if new.target has a [[Construct]] internal method.
         if mode == builtins_call_or_construct_mode::kConstruct {
             let mut new_target_constructor = Label::new();
@@ -2505,9 +2999,19 @@ impl Generate {
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kArgCOffset);
             *v_1
         });
-        Assembler::decq_Register(masm as *mut Assembler, r8);
+        Assembler::decq_Register(masm as *mut Assembler, r8); // Exclude receiver.
         Assembler::subl_Register_Register(masm as *mut Assembler, r8, rcx);
         Assembler::j_Label_ptr(masm as *mut Assembler, less_equal, &raw mut stack_done, Label::kFar);
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments already in the stack
+        //  -- rbp : point to the caller stack frame
+        //  -- rcx : start index (to support rest parameters)
+        //  -- rdx : the new target (for [[Construct]] calls)
+        //  -- rdi : the target to call (can be any Object)
+        //  -- r8  : number of arguments to copy, i.e. arguments count - start index
+        // -----------------------------------
+
+        // Check for stack overflow.
         MacroAssembler::StackOverflowCheck(masm, r8, &raw mut stack_overflow, Label::kNear);
         // Forward the arguments from the caller frame.
         // Move the arguments already in the stack,
@@ -2516,6 +3020,7 @@ impl Generate {
         // rax: Number of arguments already on the stack.
         // r9: Points to first free slot on the stack after arguments were shifted.
         Generate_AllocateSpaceAndShiftExistingArguments(masm, r8, rax, r9, r12, r15);
+        // Point to the first argument to copy (skipping receiver).
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rcx, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_ScaleFactor_i32(
@@ -2552,19 +3057,33 @@ impl Generate {
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, not_zero, &raw mut loop_, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_done);
+        // Tail-call to the actual Call or Construct builtin.
         MacroAssembler::TailCallBuiltin(masm, target_builtin);
         Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
         MacroAssembler::TailCallRuntime(masm, Runtime::kThrowStackOverflow);
     }
 
-    // static
     pub unsafe fn CallFunction(masm: *mut MacroAssembler, mode: ConvertReceiverMode) {
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdi : the function to call (checked to be a JSFunction)
+        // -----------------------------------
+
         let args = StackArgumentsAccessor::new(rax);
         MacroAssembler::LoadTaggedField(
             masm,
             rdx,
             FieldOperand(rdi, offset_of!(JSFunction, shared_function_info_) as i32),
         );
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdx : the shared function info.
+        //  -- rdi : the function to call (checked to be a JSFunction)
+        // -----------------------------------
+
+        // Enter the context of the function; ToObject has to run in the function
+        // context, and we also need to take the global proxy from the function
+        // context in case of conversion.
         MacroAssembler::LoadTaggedField(masm, rsi, FieldOperand(rdi, offset_of!(JSFunction, context_) as i32));
         // We need to convert the receiver for non-native sloppy mode functions.
         let mut done_convert = Label::new();
@@ -2574,7 +3093,15 @@ impl Generate {
             Immediate::new((BitField_bool_5_1::base_kMask_1b288 | BitField_bool_6_1::base_kMask_f0941) as i32),
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, not_zero, &raw mut done_convert, Label::kFar);
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdx : the shared function info.
+        //  -- rdi : the function to call (checked to be a JSFunction)
+        //  -- rsi : the function context.
+        // -----------------------------------
+
         if mode == convert_receiver_mode::kNullOrUndefined {
+            // Patch receiver to global proxy.
             MacroAssembler::LoadGlobalProxy(masm, rcx);
         } else {
             let mut convert_to_object = Label::new();
@@ -2610,6 +3137,7 @@ impl Generate {
                     Label::kNear,
                 );
                 Assembler::bind(masm as *mut Assembler, &raw mut convert_global_proxy);
+                // Patch receiver to global proxy.
                 MacroAssembler::LoadGlobalProxy(masm, rcx);
                 Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut convert_receiver, Label::kFar);
             }
@@ -2644,11 +3172,24 @@ impl Generate {
             rcx,
         );
         Assembler::bind(masm as *mut Assembler, &raw mut done_convert);
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdx : the shared function info.
+        //  -- rdi : the function to call (checked to be a JSFunction)
+        //  -- rsi : the function context.
+        // -----------------------------------
+
         MacroAssembler::InvokeFunctionCode(masm, rdi, no_reg, rax, invoke_type::kJump, argument_adaption_mode::kAdapt);
     }
 }
 
 pub unsafe fn Generate_PushBoundArguments(masm: *mut MacroAssembler) {
+    // ----------- S t a t e -------------
+    //  -- rax : the number of arguments
+    //  -- rdx : new.target (only in case of [[Construct]])
+    //  -- rdi : target (checked to be a JSBoundFunction)
+    // -----------------------------------
+
     // Load [[BoundArguments]] into rcx and length of that into rbx.
     let mut no_bound_arguments = Label::new();
     MacroAssembler::LoadTaggedField(masm, rcx, FieldOperand(rdi, offset_of!(JSBoundFunction, bound_arguments_) as i32));
@@ -2659,6 +3200,14 @@ pub unsafe fn Generate_PushBoundArguments(masm: *mut MacroAssembler) {
     );
     Assembler::testl_Register_Register(masm as *mut Assembler, rbx, rbx);
     Assembler::j_Label_ptr(masm as *mut Assembler, zero, &raw mut no_bound_arguments, Label::kFar);
+    // ----------- S t a t e -------------
+    //  -- rax : the number of arguments
+    //  -- rdx : new.target (only in case of [[Construct]])
+    //  -- rdi : target (checked to be a JSBoundFunction)
+    //  -- rcx : the [[BoundArguments]] (implemented as FixedArray)
+    //  -- rbx : the number of [[BoundArguments]] (checked to be non-zero)
+    // -----------------------------------
+
     // Check the stack for overflow.
     let mut stack_overflow = Label::new();
     MacroAssembler::StackOverflowCheck(masm, rbx, &raw mut stack_overflow, Label::kNear);
@@ -2671,12 +3220,17 @@ pub unsafe fn Generate_PushBoundArguments(masm: *mut MacroAssembler) {
         MacroAssembler::CallRuntime(masm, Runtime::kThrowStackOverflow);
     }
     Assembler::bind(masm as *mut Assembler, &raw mut done);
+    // Save Return Address and Receiver into registers.
     MacroAssembler::Pop_Register(masm, r8);
     MacroAssembler::Pop_Register(masm, r10);
     // Push [[BoundArguments]] to the stack.
     let mut loop_ = Label::new();
-    Assembler::addq_Register_Register(masm as *mut Assembler, rax, rbx);
+    Assembler::addq_Register_Register(masm as *mut Assembler, rax, rbx); // Adjust effective number of arguments.
     Assembler::bind(masm as *mut Assembler, &raw mut loop_);
+    // Instead of doing decl(rbx) here subtract kTaggedSize from the header
+    // offset in order to be able to move decl(rbx) right before the loop
+    // condition. This is necessary in order to avoid flags corruption by
+    // pointer decompression code.
     MacroAssembler::LoadTaggedField(
         masm,
         r12,
@@ -2690,14 +3244,18 @@ pub unsafe fn Generate_PushBoundArguments(masm: *mut MacroAssembler) {
     MacroAssembler::Push_Register(masm, r12);
     Assembler::decl_Register(masm as *mut Assembler, rbx);
     Assembler::j_Label_ptr(masm as *mut Assembler, greater, &raw mut loop_, Label::kFar);
+    // Recover Receiver and Return Address.
     MacroAssembler::Push_Register(masm, r10);
     MacroAssembler::Push_Register(masm, r8);
     Assembler::bind(masm as *mut Assembler, &raw mut no_bound_arguments);
 }
 
 impl Generate {
-    // static
     pub unsafe fn CallBoundFunctionImpl(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdi : the function to call (checked to be a JSBoundFunction)
+        // -----------------------------------
         // Patch the receiver to [[BoundThis]].
         let args = StackArgumentsAccessor::new(rax);
         MacroAssembler::LoadTaggedField(masm, rbx, FieldOperand(rdi, offset_of!(JSBoundFunction, bound_this_) as i32));
@@ -2708,6 +3266,7 @@ impl Generate {
         );
         // Push the [[BoundArguments]] onto the stack.
         Generate_PushBoundArguments(masm);
+        // Call the [[BoundTargetFunction]] via the Call builtin.
         MacroAssembler::LoadTaggedField(
             masm,
             rdi,
@@ -2716,7 +3275,6 @@ impl Generate {
         MacroAssembler::TailCallBuiltin(masm, Builtins::Call(convert_receiver_mode::kAny));
     }
 
-    // static
     pub unsafe fn Call(masm: *mut MacroAssembler, mode: ConvertReceiverMode) {
         // ----------- S t a t e -------------
         //  -- rax : the number of arguments
@@ -2726,8 +3284,14 @@ impl Generate {
         GenerateCall(masm, rax, target, mode, __Cr_optional_15d95::<u16>::__Cr_new_nullopt_t_10467(nullopt));
     }
 
-    // static
     pub unsafe fn ConstructFunction(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdx : the new target (checked to be a constructor)
+        //  -- rdi : the constructor to call (checked to be a JSFunction)
+        // -----------------------------------
+        // Calling convention for function specific ConstructStubs require
+        // rbx to contain either an AllocationSite or undefined.
         MacroAssembler::LoadRoot(masm, rbx, root_index::kUndefinedValue);
         // Jump to JSBuiltinsConstructStub or JSConstructStubGeneric.
         let shared_function_info = TaggedRegister::new(rcx);
@@ -2745,22 +3309,25 @@ impl Generate {
         MacroAssembler::TailCallBuiltin(masm, builtin::JSConstructStubGeneric);
     }
 
-    // static
     pub unsafe fn ConstructBoundFunction(masm: *mut MacroAssembler) {
+        // ----------- S t a t e -------------
+        //  -- rax : the number of arguments
+        //  -- rdx : the new target (checked to be a constructor)
+        //  -- rdi : the constructor to call (checked to be a JSBoundFunction)
+        // -----------------------------------
         // Push the [[BoundArguments]] onto the stack.
         Generate_PushBoundArguments(masm);
         // Patch new.target to [[BoundTargetFunction]] if new.target equals target.
-        {
-            let mut done = Label::new();
-            Assembler::cmpq_Register_Register(masm as *mut Assembler, rdi, rdx);
-            Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut done, Label::kNear);
-            MacroAssembler::LoadTaggedField(
-                masm,
-                rdx,
-                FieldOperand(rdi, offset_of!(JSBoundFunction, bound_target_function_) as i32),
-            );
-            Assembler::bind(masm as *mut Assembler, &raw mut done);
-        }
+        let mut done = Label::new();
+        Assembler::cmpq_Register_Register(masm as *mut Assembler, rdi, rdx);
+        Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut done, Label::kNear);
+        MacroAssembler::LoadTaggedField(
+            masm,
+            rdx,
+            FieldOperand(rdi, offset_of!(JSBoundFunction, bound_target_function_) as i32),
+        );
+        Assembler::bind(masm as *mut Assembler, &raw mut done);
+        // Construct the [[BoundTargetFunction]] via the Construct builtin.
         MacroAssembler::LoadTaggedField(
             masm,
             rdi,
@@ -2769,7 +3336,6 @@ impl Generate {
         MacroAssembler::TailCallBuiltin(masm, builtin::Construct);
     }
 
-    // static
     pub unsafe fn Construct(masm: *mut MacroAssembler) {
         // ----------- S t a t e -------------
         //  -- rax : the number of arguments
@@ -2785,6 +3351,7 @@ impl Generate {
         // Check if target is a Smi.
         let mut non_constructor = Label::new();
         MacroAssembler::JumpIfSmi(masm, target, &raw mut non_constructor, Label::kFar);
+        // Check if target has a [[Construct]] internal method.
         MacroAssembler::LoadMap(masm, map, target);
         Assembler::testb_Immediate(
             masm as *mut Assembler,
@@ -2792,6 +3359,7 @@ impl Generate {
             Immediate::new(BitField_bool_5_1_u8::base_kMask_a00a7 as i32),
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, zero, &raw mut non_constructor, Label::kFar);
+        // Dispatch based on instance type.
         MacroAssembler::CmpInstanceTypeRange(
             masm,
             map,
@@ -2800,12 +3368,15 @@ impl Generate {
             instance_types::LAST_JS_FUNCTION_TYPE,
         );
         MacroAssembler::TailCallBuiltin_Condition(masm, builtin::ConstructFunction, below_equal);
+        // Only dispatch to bound functions after checking whether they are
+        // constructors.
         Assembler::cmpw_Register_Immediate(
             masm as *mut Assembler,
             instance_type,
             Immediate::new(instance_types::JS_BOUND_FUNCTION_TYPE as i32),
         );
         MacroAssembler::TailCallBuiltin_Condition(masm, builtin::ConstructBoundFunction, equal);
+        // Only dispatch to proxies after checking whether they are constructors.
         Assembler::cmpw_Register_Immediate(
             masm as *mut Assembler,
             instance_type,
@@ -2813,21 +3384,29 @@ impl Generate {
         );
         MacroAssembler::TailCallBuiltin_Condition(masm, builtin::ConstructProxy, equal);
         // Called Construct on an exotic Object with a [[Construct]] internal method.
+        // Overwrite the original receiver with the (original) target.
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             StackArgumentsAccessor::GetReceiverOperand(&raw const args),
             target,
         );
+        // Let the "call_as_constructor_delegate" take care of the rest.
         MacroAssembler::LoadNativeContextSlot(masm, target, Context::CALL_AS_CONSTRUCTOR_DELEGATE_INDEX as i32);
         MacroAssembler::TailCallBuiltin(masm, Builtins::CallFunction(convert_receiver_mode::kAny));
+        // Called Construct on an Object that doesn't have a [[Construct]] internal
+        // method.
         Assembler::bind(masm as *mut Assembler, &raw mut non_constructor);
         MacroAssembler::TailCallBuiltin(masm, builtin::ConstructedNonConstructable);
     }
 }
 
 pub unsafe fn Generate_OSREntry(masm: *mut MacroAssembler, entry_address: Register) {
+    // Drop the return address on the stack and jump to the OSR entry
+    // point of the function.
     MacroAssembler::Drop_(masm, 1);
-    Assembler::jmp_Register(masm as *mut Assembler, entry_address, true);
+    // TODO(sroettger): Use the notrack prefix since not all OSR entries emit an
+    // endbr instruction yet.
+    Assembler::jmp_Register(masm as *mut Assembler, entry_address, /* notrack= */ true);
 }
 
 pub type OsrSourceTier = i32;
@@ -2844,19 +3423,25 @@ pub unsafe fn OnStackReplacement(
     expected_param_count: Register,
 ) {
     let mut jump_to_optimized_code = Label::new();
+    // If maybe_target_code is not null, no need to call into runtime.
     Assembler::testq_Register_Register(masm as *mut Assembler, maybe_target_code, maybe_target_code);
     Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut jump_to_optimized_code, Label::kNear);
     {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
+        // Preserve arguments
         MacroAssembler::Push_Register(masm, expected_param_count);
         MacroAssembler::CallRuntime(masm, Runtime::kCompileOptimizedOSR);
         MacroAssembler::Pop_Register(masm, expected_param_count);
     }
+    // If the code object is null, just return to the caller.
     Assembler::testq_Register_Register(masm as *mut Assembler, rax, rax);
     Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut jump_to_optimized_code, Label::kNear);
     Assembler::ret_(masm as *mut Assembler, 0);
     Assembler::bind(masm as *mut Assembler, &raw mut jump_to_optimized_code);
     if source == osr_source_tier::kMaglev {
+        // Maglev doesn't enter OSR'd code itself, since OSR depends on the
+        // unoptimized (~= Ignition) stack frame layout. Instead, return to Maglev
+        // code and let it deoptimize.
         Assembler::ret_(masm as *mut Assembler, 0);
         return;
     }
@@ -2880,6 +3465,7 @@ pub unsafe fn OnStackReplacement(
     Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut next, Label::kNear);
     {
         let _scope_2 = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
+        // Preserve arguments
         MacroAssembler::Push_Register(masm, maybe_target_code);
         MacroAssembler::Push_Register(masm, expected_param_count);
         MacroAssembler::CallRuntime_i32(masm, Runtime::kLogOrTraceOptimizedOSREntry, 0);
@@ -2896,8 +3482,12 @@ pub unsafe fn OnStackReplacement(
     Assembler::ret_(masm as *mut Assembler, 0);
     Assembler::bind(masm as *mut Assembler, &raw mut not_marked);
     if source == osr_source_tier::kInterpreter {
+        // Drop the handler frame that is be sitting on top of the actual
+        // JavaScript frame.
         Assembler::leave(masm as *mut Assembler);
     }
+    // Check we are actually jumping to an OSR code object. This among other
+    // things ensures that the object contains deoptimization data below.
     Assembler::movl_Register_Operand(
         masm as *mut Assembler,
         scratch,
@@ -2909,6 +3499,8 @@ pub unsafe fn OnStackReplacement(
         Immediate::new(BytecodeOffset::None_().ToInt()),
     );
     MacroAssembler::SbxCheck(masm, not_equal, abort_reason::kExpectedOsrCode);
+    // Check the target has a matching parameter count. This ensures that the OSR
+    // code will correctly tear down our frame when leaving.
     Assembler::movzxwq_Register_Operand(
         masm as *mut Assembler,
         scratch,
@@ -2922,6 +3514,7 @@ pub unsafe fn OnStackReplacement(
         scratch,
         FieldOperand(maybe_target_code, Code::kDeoptimizationDataOrInterpreterDataOffset as i32),
     );
+    // Load the OSR entrypoint offset from the deoptimization data.
     MacroAssembler::SmiUntagField(
         masm,
         scratch,
@@ -2931,6 +3524,7 @@ pub unsafe fn OnStackReplacement(
         ),
     );
     MacroAssembler::LoadCodeInstructionStart(masm, maybe_target_code, maybe_target_code, kJSEntrypointTag);
+    // Compute the target address = code_entry + osr_offset
     Assembler::addq_Register_Register(masm as *mut Assembler, maybe_target_code, scratch);
     Generate_OSREntry(masm, maybe_target_code);
 }
@@ -2959,7 +3553,6 @@ impl Generate {
         );
     }
 
-    // static
     pub unsafe fn MaglevFunctionEntryStackCheck(masm: *mut MacroAssembler, save_new_target: bool) {
         {
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
@@ -3008,7 +3601,7 @@ pub unsafe fn Generate_RestoreFrameDescriptionRegisters(masm: *mut MacroAssemble
     }
 }
 
-// Returns the offset beyond the last saved FP register.
+/// Returns the offset beyond the last saved FP register.
 pub unsafe fn SaveWasmParams(masm: *mut MacroAssembler) -> i32 {
     // Save all parameter registers (see wasm-linkage.h). They might be
     // overwritten in the subsequent runtime call. We don't have any callee-saved
@@ -3016,7 +3609,7 @@ pub unsafe fn SaveWasmParams(masm: *mut MacroAssembler) -> i32 {
     for reg in rt::values_in(kGpParamRegisters.p()) {
         MacroAssembler::Push_Register(masm, reg);
     }
-    MacroAssembler::AllocateStackSpace(masm, (kSimd128Size as usize * size_of::<[i8; 6]>()) as i32);
+    MacroAssembler::AllocateStackSpace(masm, (kSimd128Size as usize * rt::len(kFpParamRegisters.p())) as i32);
     let mut offset: i32 = 0;
     for reg in rt::values_in(kFpParamRegisters.p()) {
         Assembler::movdqu(
@@ -3033,8 +3626,8 @@ pub unsafe fn SaveWasmParams(masm: *mut MacroAssembler) -> i32 {
     offset
 }
 
-// Consumes the offset beyond the last saved FP register (as returned by
-// {SaveWasmParams}).
+/// Consumes the offset beyond the last saved FP register (as returned by
+/// {SaveWasmParams}).
 pub unsafe fn RestoreWasmParams(masm: *mut MacroAssembler, mut offset: i32) {
     let range_1 = base_Reversed_T_104_367cd::<XMMRegister>(kFpParamRegisters.p());
     let mut begin_1 = range_1.base_begin_const_9c209();
@@ -3052,7 +3645,7 @@ pub unsafe fn RestoreWasmParams(masm: *mut MacroAssembler, mut offset: i32) {
     Assembler::addq_Register_Immediate(
         masm as *mut Assembler,
         rsp,
-        Immediate::new((kSimd128Size as usize * size_of::<[i8; 6]>()) as i32),
+        Immediate::new((kSimd128Size as usize * rt::len(kFpParamRegisters.p())) as i32),
     );
     let range_2 = base_Reversed_T_104_367cd::<Register>(kGpParamRegisters.p());
     let mut begin_2 = range_2.base_begin_const_9c209();
@@ -3065,15 +3658,15 @@ pub unsafe fn RestoreWasmParams(masm: *mut MacroAssembler, mut offset: i32) {
 }
 
 impl Generate {
-    // When this builtin is called, the topmost stack entry is the calling pc.
-    // This is replaced with the following:
-    //
-    // [     calling pc      ]  <-- rsp; popped by {ret}.
-    // [   alignment slot    ]  (only if V8_X64_16BYTE_STACK_ALIGNMENT_BOOL)
-    // [   feedback vector   ]
-    // [ Wasm instance data  ]
-    // [  WASM frame marker  ]
-    // [      saved rbp      ]  <-- rbp; this is where "calling pc" used to be.
+    /// When this builtin is called, the topmost stack entry is the calling pc.
+    /// This is replaced with the following:
+    ///
+    /// [     calling pc      ]  <-- rsp; popped by {ret}.
+    /// [   alignment slot    ]  (only if V8_X64_16BYTE_STACK_ALIGNMENT_BOOL)
+    /// [   feedback vector   ]
+    /// [ Wasm instance data  ]
+    /// [  WASM frame marker  ]
+    /// [      saved rbp      ]  <-- rbp; this is where "calling pc" used to be.
     pub unsafe fn WasmLiftoffFrameSetup(masm: *mut MacroAssembler) {
         let func_index = kLiftoffFrameSetupFunctionReg;
         let vector = r15;
@@ -3096,6 +3689,7 @@ impl Generate {
         let mut done = Label::new();
         MacroAssembler::JumpIfSmi(masm, vector, &raw mut allocate_vector, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
+        // Increment the total invocation count of the function.
         MacroAssembler::SmiAddConstant(
             masm,
             FieldOperand(vector, FixedArray::OffsetOfDataStart_FixedArray()),
@@ -3106,6 +3700,18 @@ impl Generate {
         MacroAssembler::Push_Register(masm, calling_pc);
         Assembler::ret_(masm as *mut Assembler, 0);
         Assembler::bind(masm as *mut Assembler, &raw mut allocate_vector);
+        // Feedback vector doesn't exist yet. Call the runtime to allocate it.
+        // We temporarily change the frame type for this, because we need special
+        // handling by the stack walker in case of GC.
+        // For the runtime call, we create the following stack layout:
+        //
+        // [ reserved slot for NativeModule ]  <-- arg[2]
+        // [  ("declared") function index   ]  <-- arg[1] for runtime func.
+        // [       Wasm instance data       ]  <-- arg[0]
+        // [ ...spilled Wasm parameters...  ]
+        // [           calling pc           ]
+        // [   WASM_LIFTOFF_SETUP marker    ]
+        // [           saved rbp            ]
         Assembler::movq_Operand_Immediate(
             masm as *mut Assembler,
             {
@@ -3118,15 +3724,19 @@ impl Generate {
         MacroAssemblerBase::set_has_frame(masm as *mut MacroAssemblerBase, true);
         MacroAssembler::Push_Register(masm, calling_pc);
         let offset = SaveWasmParams(masm);
+        // Arguments to the runtime function: instance data, func_index.
         MacroAssembler::Push_Register(masm, kWasmImplicitArgRegister);
         MacroAssembler::SmiTag(masm, func_index);
         MacroAssembler::Push_Register(masm, func_index);
+        // Allocate a stack slot where the runtime function can spill a pointer
+        // to the NativeModule.
         MacroAssembler::Push_Register(masm, rsp);
         MacroAssembler::Move_Register_Tagged_Smi(masm, kContextRegister, Smi::zero());
         MacroAssembler::CallRuntime_i32(masm, Runtime::kWasmAllocateFeedbackVector, 3);
         Assembler::movq_Register_Register(masm as *mut Assembler, vector, kReturnRegister0);
         RestoreWasmParams(masm, offset);
         MacroAssembler::Pop_Register(masm, calling_pc);
+        // Restore correct frame type.
         Assembler::movq_Operand_Immediate(
             masm as *mut Assembler,
             {
@@ -3140,41 +3750,53 @@ impl Generate {
     }
 
     pub unsafe fn WasmCompileLazy(masm: *mut MacroAssembler) {
+        // The function index was pushed to the stack by the caller as int32.
         MacroAssembler::Pop_Register(masm, r15);
+        // Convert to Smi for the runtime call.
         MacroAssembler::SmiTag(masm, r15);
         {
-            let _hard_abort = rt::scoped(HardAbortScope::new(masm as *mut MacroAssemblerBase));
+            let _hard_abort = rt::scoped(HardAbortScope::new(masm as *mut MacroAssemblerBase)); // Avoid calls to Abort.
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
             // Save all parameters and restore them before jumping to the generated code
             // later. The spilled parameters are *not* visited by GC, but the
             // `WasmCompileLazy` runtime function does not trigger GC except for
             // exceptions (and then we unwind before using the spilled values).
             let offset = SaveWasmParams(masm);
+            // Push arguments for the runtime function.
             MacroAssembler::Push_Register(masm, kWasmImplicitArgRegister);
             MacroAssembler::Push_Register(masm, r15);
+            // Initialize the JavaScript context with 0. CEntry will use it to
+            // set the current context on the isolate.
             MacroAssembler::Move_Register_Tagged_Smi(masm, kContextRegister, Smi::zero());
             MacroAssembler::CallRuntime_i32(masm, Runtime::kWasmCompileLazy, 2);
+            // The runtime function returns the jump table slot offset as a Smi. Use
+            // that to compute the jump target in r15.
             MacroAssembler::SmiUntagUnsigned(masm, kReturnRegister0);
             Assembler::movq_Register_Register(masm as *mut Assembler, r15, kReturnRegister0);
             RestoreWasmParams(masm, offset);
+            // After the instance data register has been restored, we can add the jump
+            // table start to the jump table offset already stored in r15.
             Assembler::addq_Register_Operand(
                 masm as *mut Assembler,
                 r15,
                 FieldMemOperand(kWasmImplicitArgRegister, WasmTrustedInstanceData::kJumpTableStartOffset as i32),
             );
         }
+        // Finally, jump to the jump table slot for the function.
         Assembler::jmp_Register(masm as *mut Assembler, r15, false);
     }
 }
 
 pub type DebugBreakKind = i32;
 pub mod debug_break_kind {
+    /// Breakpoint or stepping (WasmDebugBreak).
     pub const kBreak: i32 = 0;
+    /// Trap in debug code or trap handler (WasmTrapHandlerThrowTrap).
     pub const kTrap: i32 = 1;
 }
 
 pub unsafe fn Generate_WasmDebugBreakOrTrap(masm: *mut MacroAssembler, kind: DebugBreakKind) {
-    let _hard_abort = rt::scoped(HardAbortScope::new(masm as *mut MacroAssemblerBase));
+    let _hard_abort = rt::scoped(HardAbortScope::new(masm as *mut MacroAssemblerBase)); // Avoid calls to Abort.
     {
         let _scope = rt::scoped(FrameScope::new(masm, StackFrame::WASM_DEBUG_BREAK, SourceLocation::new()));
         // Save all parameter registers. They might hold live values, we restore
@@ -3212,6 +3834,7 @@ pub unsafe fn Generate_WasmDebugBreakOrTrap(masm: *mut MacroAssembler, kind: Deb
             );
             RegListBase_ReverseIterator::<XMMRegister>::internal_op_inc_36825(&raw mut begin_2);
         }
+        // Load instance data.
         Assembler::movq_Register_Operand(masm as *mut Assembler, kScratchRegister, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, 0);
@@ -3228,6 +3851,8 @@ pub unsafe fn Generate_WasmDebugBreakOrTrap(masm: *mut MacroAssembler, kind: Deb
             FieldOperand(kWasmImplicitArgRegister, WasmTrustedInstanceData::kNativeContextOffset as i32),
         );
         if kind == debug_break_kind::kTrap {
+            // Reason was pushed before the frame.
+            // [rbp+0]=saved rbp, [rbp+8]=return address, [rbp+16]=reason.
             Assembler::pushq(masm as *mut Assembler, {
                 rt::local!(v_4, Operand);
                 Operand::ctor_Register_i32(v_4, rbp, 2 * kSystemPointerSize);
@@ -3297,6 +3922,7 @@ pub unsafe fn LoadJumpBuffer(masm: *mut MacroAssembler, stack: Register, load_pc
             false,
         );
     }
+    // The stack limit is set separately under the ExecutionAccess lock.
 }
 
 pub unsafe fn LoadTargetJumpBuffer(masm: *mut MacroAssembler, target_stack: Register) {
@@ -3307,7 +3933,7 @@ pub unsafe fn LoadTargetJumpBuffer(masm: *mut MacroAssembler, target_stack: Regi
     LoadJumpBuffer(masm, target_stack, false);
 }
 
-// Updates the stack limit and central stack info, and validates the switch.
+/// Updates the stack limit and central stack info, and validates the switch.
 pub unsafe fn SwitchStacks(
     masm: *mut MacroAssembler,
     fn_: ExternalReference,
@@ -3402,8 +4028,8 @@ pub unsafe fn ReloadParentStack(
     );
 }
 
-// Loads the context field of the WasmTrustedInstanceData or WasmImportData
-// depending on the data's type, and places the result in the input register.
+/// Loads the context field of the WasmTrustedInstanceData or WasmImportData
+/// depending on the data's type, and places the result in the input register.
 pub unsafe fn GetContextFromImplicitArg(masm: *mut MacroAssembler, data: Register) {
     MacroAssembler::LoadTaggedField(masm, kScratchRegister, FieldOperand(data, offset_of!(HeapObject, map_) as i32));
     MacroAssembler::CmpInstanceType(masm, kScratchRegister, instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE);
@@ -3484,9 +4110,17 @@ pub unsafe fn SwitchToAllocatedStack(
     );
     let target_stack = scratch;
     MacroAssembler::LoadRootRelative(masm, target_stack, IsolateData::active_stack_offset());
+    // Save the old stack's rbp in r9, and use it to access the parameters in
+    // the parent frame.
     Assembler::movq_Register_Register(masm as *mut Assembler, original_fp, rbp);
     LoadTargetJumpBuffer(masm, target_stack);
+    // Return address slot. The builtin itself returns by switching to the parent
+    // jump buffer and does not actually use this slot, but it is read by the
+    // profiler.
     MacroAssembler::Push_Immediate(masm, Immediate::new(kNullAddress as i32));
+    // Push the loaded rbp. We know it is null, because there is no frame yet,
+    // so we could also push 0 directly. In any case we need to push it, because
+    // this marks the base of the stack segment for the stack frame iterator.
     MacroAssembler::EnterFrame(masm, StackFrame::WASM_JSPI);
     let stack_space =
         WasmJspiFrameConstants::kNumSpillSlots * kSystemPointerSize + JSToWasmWrapperFrameConstants::kWrapperBufferSize;
@@ -3590,6 +4224,7 @@ pub unsafe fn SwitchBackAndReturnPromise(
         MacroAssembler::Pop_Register(masm, promise);
     }
     Assembler::bind(masm as *mut Assembler, return_promise);
+    // The initial wrapper and a resume callback have different argument cleanup.
     Assembler::jmp(
         masm as *mut Assembler,
         {
@@ -3601,9 +4236,9 @@ pub unsafe fn SwitchBackAndReturnPromise(
     );
 }
 
-// The return value of the wasm function becomes the parameter of the
-// FulfillPromise builtin, and the promise is the return value of this
-// wrapper.
+/// The return value of the wasm function becomes the parameter of the
+/// FulfillPromise builtin, and the promise is the return value of this
+/// wrapper.
 pub static SwitchBackAndReturnPromise_desc: rt::Late<FulfillPromiseDescriptor> = rt::Late::zeroed();
 
 pub static SwitchBackAndReturnPromise_desc_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -3611,6 +4246,7 @@ pub static SwitchBackAndReturnPromise_desc_guard: rt::StaticGuard = rt::StaticGu
 pub unsafe fn GenerateExceptionHandlingLandingPad(masm: *mut MacroAssembler, return_promise: *mut Label) {
     let catch_handler = AssemblerBase::pc_offset(masm as *const AssemblerBase);
     Assembler::endbr64(masm as *mut Assembler);
+    // Restore rsp to free the reserved stack slots for the sections.
     Assembler::leaq_Register_Operand(masm as *mut Assembler, rsp, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, WasmJspiFrameConstants::kLastSpillOffset);
@@ -3654,6 +4290,8 @@ pub unsafe fn GenerateExceptionHandlingLandingPad(masm: *mut MacroAssembler, ret
     MacroAssembler::LoadRoot(masm, debug_event, root_index::kTrueValue);
     MacroAssembler::CallBuiltin(masm, builtin::RejectPromise);
     MacroAssembler::Pop_Register(masm, promise);
+    // Run the rest of the wrapper normally (switch to the old stack,
+    // deconstruct the frame, ...).
     Assembler::jmp_Label_ptr(masm as *mut Assembler, return_promise, Label::kFar);
     Builtins::SetJSPIPromptHandlerOffset(
         Isolate::builtins(MacroAssemblerBase::isolate(masm as *const MacroAssemblerBase)),
@@ -3661,8 +4299,8 @@ pub unsafe fn GenerateExceptionHandlingLandingPad(masm: *mut MacroAssembler, ret
     );
 }
 
-// The exception becomes the parameter of the RejectPromise builtin, and the
-// promise is the return value of this wrapper.
+/// The exception becomes the parameter of the RejectPromise builtin, and the
+/// promise is the return value of this wrapper.
 pub static GenerateExceptionHandlingLandingPad_desc: rt::Late<RejectPromiseDescriptor> = rt::Late::zeroed();
 
 pub static GenerateExceptionHandlingLandingPad_desc_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -3672,10 +4310,11 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     let mut stack_overflow = Label::new();
     // The first GP parameter holds the trusted instance data or the import data.
     // This is handled specially.
-    let stack_params_offset =
-        ((size_of::<[i8; 6]>() - 1) * kSystemPointerSize as usize + size_of::<[i8; 6]>() * kDoubleSize as usize) as i32;
+    let stack_params_offset = ((rt::len(kGpParamRegisters.p()) - 1) * kSystemPointerSize as usize
+        + rt::len(kFpParamRegisters.p()) * kDoubleSize as usize) as i32;
     MacroAssembler::EnterFrame(masm, if stack_switch { StackFrame::WASM_JSPI } else { StackFrame::JS_TO_WASM });
     MacroAssembler::AllocateStackSpace(masm, WasmJspiFrameConstants::kNumSpillSlots * kSystemPointerSize);
+    // Load the implicit argument (instance data or import data) from the frame.
     Assembler::movq_Register_Operand(masm as *mut Assembler, kWasmImplicitArgRegister, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, JSToWasmWrapperFrameConstants::kImplicitArgOffset);
@@ -3795,6 +4434,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
         MacroAssembler::StackLimitAsOperand(masm, stack_limit_kind::kRealStackLimit),
     );
     Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut stack_overflow, Label::kFar);
+    // Allocate stack space for return values.
     Assembler::subq_Register_Register(masm as *mut Assembler, rsp, result_size);
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
@@ -3831,6 +4471,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     let mut finish_stack_params = Label::new();
     Assembler::cmpq_Register_Register(masm as *mut Assembler, last_stack_param, params_end);
     Assembler::j_Label_ptr(masm as *mut Assembler, above_equal, &raw mut finish_stack_params, Label::kFar);
+    // Push parameter
     Assembler::subq_Register_Immediate(masm as *mut Assembler, params_end, Immediate::new(kSystemPointerSize));
     Assembler::pushq(masm as *mut Assembler, {
         rt::local!(v_13, Operand);
@@ -3841,7 +4482,10 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     Assembler::bind(masm as *mut Assembler, &raw mut finish_stack_params);
     let mut next_offset: i32 = 0;
     let mut i: usize = 1;
-    while i < size_of::<[i8; 6]>() {
+    while i < rt::len(kGpParamRegisters.p()) {
+        // Check that {params_start} does not overlap with any of the parameter
+        // registers, so that we don't overwrite it by accident with the loads
+        // below.
         Assembler::movq_Register_Operand(masm as *mut Assembler, *(kGpParamRegisters.p() as *const Register).add(i), {
             rt::local!(v_14, Operand);
             Operand::ctor_Register_i32(v_14, params_start, next_offset);
@@ -3851,7 +4495,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
         i = i.wrapping_add(1);
     }
     let mut i: usize = 0;
-    while i < size_of::<[i8; 6]>() {
+    while i < rt::len(kFpParamRegisters.p()) {
         SharedMacroAssemblerBase::Movsd_XMMRegister_Operand(
             masm as *mut SharedMacroAssemblerBase,
             *(kFpParamRegisters.p() as *const XMMRegister).add(i),
@@ -3864,6 +4508,11 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
         next_offset = next_offset.wrapping_add(kDoubleSize);
         i = i.wrapping_add(1);
     }
+    // We do the call without a signature check here, since the wrapper loaded the
+    // signature from the same trusted object as the call target to set up the
+    // stack layout. We could add a signature hash and pass it through to verify
+    // it here, but an attacker that could corrupt the signature could also
+    // corrupt that signature hash (which is outside of the sandbox).
     MacroAssembler::CallWasmCodePointerNoSignatureCheck(masm, call_target);
     wrapper_buffer = rcx;
     Assembler::movq_Register_Operand(masm as *mut Assembler, wrapper_buffer, {
@@ -3955,7 +4604,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     let mut return_promise = Label::new();
     if stack_switch {
         SwitchBackAndReturnPromise(masm, r8, rdi, mode, &raw mut return_promise);
-        MacroAssembler::Trap(masm);
+        MacroAssembler::Trap(masm); // Unreachable.
     }
     Assembler::bind(masm as *mut Assembler, &raw mut suspend);
     Assembler::endbr64(masm as *mut Assembler);
@@ -3966,6 +4615,7 @@ pub unsafe fn JSToWasmWrapperHelper(masm: *mut MacroAssembler, mode: Promise) {
     if mode == kPromise {
         GenerateExceptionHandlingLandingPad(masm, &raw mut return_promise);
     }
+    // OOL code for handling stack overflow.
     Assembler::bind(masm as *mut Assembler, &raw mut stack_overflow);
     if stack_switch {
         Assembler::movq_Register_Operand(masm as *mut Assembler, kContextRegister, {
@@ -3996,11 +4646,14 @@ impl Generate {
     }
 
     pub unsafe fn WasmToJsWrapperAsm(masm: *mut MacroAssembler) {
+        // Pop the return address into a scratch register and push it later again. The
+        // return address has to be on top of the stack after all registers have been
+        // pushed, so that the return instruction can find it.
         Assembler::popq_Register(masm as *mut Assembler, kScratchRegister);
-        let required_stack_space = (size_of::<[i8; 6]>() * kDoubleSize as usize) as i32;
+        let required_stack_space = (rt::len(kFpParamRegisters.p()) * kDoubleSize as usize) as i32;
         Assembler::subq_Register_Immediate(masm as *mut Assembler, rsp, Immediate::new(required_stack_space));
         let mut i: i32 = 0;
-        while i < size_of::<[i8; 6]>() as i32 {
+        while i < rt::len(kFpParamRegisters.p()) as i32 {
             SharedMacroAssemblerBase::Movsd_Operand_XMMRegister(
                 masm as *mut SharedMacroAssemblerBase,
                 {
@@ -4014,17 +4667,22 @@ impl Generate {
         }
         // Push the GP registers in reverse order so that they are on the stack like
         // in an array, with the first item being at the lowest address.
-        let mut i: usize = size_of::<[i8; 6]>() - 1;
+        let mut i: usize = rt::len(kGpParamRegisters.p()) - 1;
         while i > 0 {
             Assembler::pushq_Register(masm as *mut Assembler, *(kGpParamRegisters.p() as *const Register).add(i));
             i = i.wrapping_sub(1);
         }
+        // Signature slot.
         Assembler::pushq_Register(masm as *mut Assembler, rax);
+        // Push the return address again.
         Assembler::pushq_Register(masm as *mut Assembler, kScratchRegister);
         MacroAssembler::TailCallBuiltin(masm, builtin::WasmToJsWrapperCSA);
     }
 
     pub unsafe fn WasmTrapHandlerLandingPad(masm: *mut MacroAssembler) {
+        // Push MessageTemplate::kNone as trap reason for WasmTrapHandlerThrowTrap;
+        // the runtime will determine the actual trap reason from the trapping
+        // instruction.
         MacroAssembler::Push_Tagged_Smi(masm, Smi::FromInt(message_template::kNone));
         Assembler::addq_Register_Immediate(
             masm as *mut Assembler,
@@ -4036,6 +4694,7 @@ impl Generate {
     }
 
     pub unsafe fn WasmSuspend(masm: *mut MacroAssembler) {
+        // Set up the stackframe.
         MacroAssembler::EnterFrame(masm, StackFrame::WASM_JSPI);
         let suspender = rax;
         MacroAssembler::AllocateStackSpace(masm, WasmJspiFrameConstants::kNumSpillSlots * kSystemPointerSize);
@@ -4087,6 +4746,10 @@ impl Generate {
     }
 }
 
+// Resume the suspender stored in the closure. We generate two variants of this
+// builtin: the onFulfilled variant resumes execution at the saved PC and
+// forwards the value, the onRejected variant throws the value.
+
 pub unsafe fn Generate_WasmResumeHelper(masm: *mut MacroAssembler, on_resume: OnResume) {
     Assembler::cmpq_Register_Immediate(
         masm as *mut Assembler,
@@ -4095,7 +4758,7 @@ pub unsafe fn Generate_WasmResumeHelper(masm: *mut MacroAssembler, on_resume: On
     );
     MacroAssembler::Check(masm, equal, abort_reason::kJSSignatureMismatch);
     MacroAssembler::EnterFrame(masm, StackFrame::WASM_JSPI);
-    let mut closure = kJSFunctionRegister;
+    let mut closure = kJSFunctionRegister; // rdi
     MacroAssembler::AllocateStackSpace(masm, WasmJspiFrameConstants::kNumSpillSlots * kSystemPointerSize);
     // Set a sentinel value for the spill slots visited by the GC.
     ResetWasmJspiFrameStackSlots(masm);
@@ -4152,6 +4815,10 @@ pub unsafe fn Generate_WasmResumeHelper(masm: *mut MacroAssembler, on_resume: On
         },
     );
     suspender = no_reg;
+    // -------------------------------------------
+    // Load state from target jmpbuf (longjmp).
+    // -------------------------------------------
+    // Move resolved value to return register.
     Assembler::movq_Register_Operand(masm as *mut Assembler, kReturnRegister0, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rbp, 3 * kSystemPointerSize);
@@ -4169,7 +4836,10 @@ pub unsafe fn Generate_WasmResumeHelper(masm: *mut MacroAssembler, on_resume: On
     if on_resume == on_resume::kThrow {
         // Switch to the target stack without restoring the PC.
         LoadJumpBuffer(masm, target_stack, false);
+        // Pop this frame now. The unwinder expects that the first WASM_JSPI
+        // frame is the outermost one.
         MacroAssembler::LeaveFrame(masm, StackFrame::WASM_JSPI);
+        // Forward the onRejected value to kThrow.
         Assembler::pushq_Register(masm as *mut Assembler, kReturnRegister0);
         MacroAssembler::Move_Register_Tagged_Smi(masm, kContextRegister, Smi::zero());
         MacroAssembler::CallRuntime(masm, Runtime::kThrow);
@@ -4182,6 +4852,7 @@ pub unsafe fn Generate_WasmResumeHelper(masm: *mut MacroAssembler, on_resume: On
     Assembler::endbr64(masm as *mut Assembler);
     MacroAssembler::LoadRoot(masm, kReturnRegister0, root_index::kUndefinedValue);
     MacroAssembler::LeaveFrame(masm, StackFrame::WASM_JSPI);
+    // Pop receiver + parameter.
     Assembler::ret_(masm as *mut Assembler, 2 * kSystemPointerSize);
 }
 
@@ -4212,6 +4883,7 @@ impl Generate {
         MacroAssembler::Trap(masm);
         Assembler::bind(masm as *mut Assembler, &raw mut return_);
         Assembler::endbr64(masm as *mut Assembler);
+        // Return the arg buffer.
         Assembler::movq_Register_Register(
             masm as *mut Assembler,
             kReturnRegister0,
@@ -4231,6 +4903,13 @@ impl Generate {
             StaticCallInterfaceDescriptor::<WasmFXResumeThrowDescriptor>::internal_GetRegisterParameter_i32_38d06(2);
         let trusted_instance_data =
             StaticCallInterfaceDescriptor::<WasmFXResumeThrowDescriptor>::internal_GetRegisterParameter_i32_38d06(3);
+        // If the target stack is in a suspended state, switch to it and throw the
+        // exception from there.
+        // If the stack has not been started yet, switching to it is invalid as it
+        // does not have a stack entry frame. Instead, retire it and throw the
+        // exception from the current stack.
+        // Both blocks exit with the arguments of the runtime call pushed on the
+        // stack.
         Assembler::cmpq_Operand_Immediate(
             masm as *mut Assembler,
             {
@@ -4283,11 +4962,13 @@ impl Generate {
             );
         }
         Assembler::bind(masm as *mut Assembler, &raw mut throw_);
+        // Throw the exception.
         MacroAssembler::Move_Register_Tagged_Smi(masm, kContextRegister, Smi::zero());
         MacroAssembler::CallRuntime(masm, Runtime::kWasmThrow);
         MacroAssembler::Trap(masm);
         Assembler::bind(masm as *mut Assembler, &raw mut return_);
         Assembler::endbr64(masm as *mut Assembler);
+        // Return the arg buffer.
         MacroAssembler::Move_Register_Register(
             masm,
             kReturnRegister0,
@@ -4303,6 +4984,12 @@ impl Generate {
             StaticCallInterfaceDescriptor::<WasmFXResumeThrowRefDescriptor>::internal_GetRegisterParameter_i32_2056b(0);
         let exnref =
             StaticCallInterfaceDescriptor::<WasmFXResumeThrowRefDescriptor>::internal_GetRegisterParameter_i32_2056b(1);
+        // If the target stack is in a suspended state, switch to it and throw the
+        // exception from there.
+        // If the stack has not been started yet, switching to it is invalid as it
+        // does not have a stack entry frame. Instead, retire it and throw the
+        // exception from the current stack.
+        // Both blocks exit with the exnref pushed on the stack.
         Assembler::cmpq_Operand_Immediate(
             masm as *mut Assembler,
             {
@@ -4351,6 +5038,8 @@ impl Generate {
             );
         }
         Assembler::bind(masm as *mut Assembler, &raw mut throw_);
+        // Throw the exnref. The builtin expects to be called from a wasm frame, so
+        // leave this frame first and tail call WasmThrowRef.
         MacroAssembler::Pop_Register(
             masm,
             StaticCallInterfaceDescriptor::<WasmThrowRefDescriptor>::internal_GetRegisterParameter_i32_ac0f9(0),
@@ -4360,6 +5049,7 @@ impl Generate {
         MacroAssembler::Trap(masm);
         Assembler::bind(masm as *mut Assembler, &raw mut return_);
         Assembler::endbr64(masm as *mut Assembler);
+        // Return the arg buffer.
         MacroAssembler::Move_Register_Register(
             masm,
             kReturnRegister0,
@@ -4433,8 +5123,10 @@ impl Generate {
         MacroAssembler::Pop_Register(masm, cont);
         MacroAssembler::Pop_Register(masm, arg_buffer);
         let mut ok = Label::new();
+        // Do not use {JumpIf} for the null check as it emits a {cmpl}.
         Assembler::testq_Register_Register(masm as *mut Assembler, target_stack, target_stack);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_zero, &raw mut ok, Label::kFar);
+        // No handler found.
         MacroAssembler::LeaveFrame(masm, StackFrame::WASM_STACK_EXIT);
         MacroAssembler::TailCallBuiltin(masm, builtin::ThrowWasmTrapSuspend);
         Assembler::bind(masm as *mut Assembler, &raw mut ok);
@@ -4526,10 +5218,12 @@ impl Generate {
             );
         }
         let mut ok = Label::new();
+        // Standard JumpIf macro does a 32bit compare, not 64bit.
         Assembler::testq_Register_Register(masm as *mut Assembler, kReturnRegister0, kReturnRegister0);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_zero, &raw mut ok, Label::kFar);
-        MacroAssembler::Drop_(masm, 1);
-        MacroAssembler::Pop_Register(masm, kContextRegister);
+        // No handler found.
+        MacroAssembler::Drop_(masm, 1); // Drop the pushed arg buffer.
+        MacroAssembler::Pop_Register(masm, kContextRegister); // Retrieve saved context.
         MacroAssembler::LeaveFrame(masm, StackFrame::WASM_STACK_EXIT);
         MacroAssembler::TailCallBuiltin(masm, builtin::ThrowWasmTrapSuspend);
         Assembler::bind(masm as *mut Assembler, &raw mut ok);
@@ -4538,8 +5232,8 @@ impl Generate {
         MacroAssembler::Move_Register_Register(masm, target_stack, kReturnRegister0);
         let arg_buffer =
             StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::internal_GetRegisterParameter_i32_07fad(1);
-        MacroAssembler::Pop_Register(masm, arg_buffer);
-        MacroAssembler::Pop_Register(masm, kScratchRegister);
+        MacroAssembler::Pop_Register(masm, arg_buffer); // Retrieve pushed arg buffer.
+        MacroAssembler::Pop_Register(masm, kScratchRegister); // Discard saved context.
         LoadJumpBuffer(masm, target_stack, true);
         MacroAssembler::Trap(masm);
         Assembler::bind(masm as *mut Assembler, &raw mut resume);
@@ -4595,12 +5289,17 @@ impl Generate {
 pub const kOldSPRegister: Register = r12;
 
 pub unsafe fn SwitchToTheCentralStackIfNeeded(masm: *mut MacroAssembler, r12_stack_slot_index: i32) {
+    // Store r12 value on the stack to restore on exit from the builtin.
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         ExitFrameStackSlotOperand(r12_stack_slot_index.wrapping_mul(kSystemPointerSize)),
         r12,
     );
+    // kOldSPRegister used as a switch flag, if it is zero - no switch performed
+    // if it is not zero, it contains old sp value.
     MacroAssembler::Move_Register_isize(masm, kOldSPRegister, 0);
+    // Using arg1-2 regs as temporary registers, because they will be rewritten
+    // before exiting to native code anyway.
     let mut do_not_need_to_switch = Label::new();
     Assembler::cmpb_Immediate(
         masm as *mut Assembler,
@@ -4608,6 +5307,8 @@ pub unsafe fn SwitchToTheCentralStackIfNeeded(masm: *mut MacroAssembler, r12_sta
         Immediate::new(0),
     );
     Assembler::j_Label_ptr(masm as *mut Assembler, not_zero, &raw mut do_not_need_to_switch, Label::kFar);
+    // Perform switching to the central stack.
+
     Assembler::movq_Register_Register(masm as *mut Assembler, kOldSPRegister, rsp);
     let central_stack_sp = (*kCArgRegs.p())[1];
     {
@@ -4636,7 +5337,12 @@ pub unsafe fn SwitchToTheCentralStackIfNeeded(masm: *mut MacroAssembler, r12_sta
         Immediate::new(SwitchToTheCentralStackIfNeeded_kReturnAddressSlotOffset),
     );
     Assembler::movq_Register_Register(masm as *mut Assembler, rsp, central_stack_sp);
+    // rsp should be aligned by 16 bytes,
+    // but it is not guaranteed for stored SP.
     MacroAssembler::AlignStackPointer(masm);
+    // Update the sp saved in the frame.
+    // It will be used to calculate the callee pc during GC.
+    // The pc is going to be on the new stack segment, so rewrite it here.
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         {
@@ -4679,6 +5385,7 @@ pub unsafe fn SwitchFromTheCentralStackIfNeeded(masm: *mut MacroAssembler, r12_s
         Assembler::popq_Register(masm as *mut Assembler, kReturnRegister0);
     }
     Assembler::bind(masm as *mut Assembler, &raw mut no_stack_change);
+    // Restore previous value of r12.
     Assembler::movq_Register_Operand(
         masm as *mut Assembler,
         r12,
@@ -4695,11 +5402,29 @@ impl Generate {
         switch_to_central_stack: bool,
     ) {
         rt::check!(result_size == 1 || result_size == 2, V8_Fatal, c"result_size == 1 || result_size == 2");
+        // TODO(422994386): At the moment, all C++ code expects to run unsandboxed.
+        // In the future, we should be able to also run C++ builtins and runtime
+        // functions in sandboxed execution mode. At that point, we'll either need a
+        // dedicated CEntry variants for switching out of sandboxed execution mode or
+        // we'll need to perform the mode switch at the start of the CPP function.
+        // The latter is only possible if we do not want/need to eventually require
+        // going through dedicated trampoline builtins for switching the sandboxing
+        // mode, so that needs to be taken into account.
         MacroAssembler::ExitSandbox(masm);
+        // This builtins transitions out of sandboxed execution mode.
         MacroAssemblerBase::SetSandboxingModeForCurrentBuiltin(
             masm as *mut MacroAssemblerBase,
             code_sandboxing_mode::kUnsandboxed,
         );
+        // rax: number of arguments including receiver
+        // rbx: pointer to C function  (C callee-saved)
+        // rbp: frame pointer of calling JS frame (restored after C call)
+        // rsp: stack pointer  (restored after C call)
+        // rsi: current context (restored)
+        //
+        // If argv_mode == ArgvMode::kRegister:
+        // r15: pointer to the first argument
+
         let kSwitchToTheCentralStackSlots: i32 = if switch_to_central_stack { 1 } else { 0 };
         // Simple results are returned in rax, and a struct of two pointers are
         // returned in rax+rdx.
@@ -4712,6 +5437,7 @@ impl Generate {
             kReservedStackSlots,
             if builtin_exit_frame { StackFrame::BUILTIN_EXIT } else { StackFrame::EXIT },
         );
+        // For --prof, see TickSample::kIncludeCEntryFrame.
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             MacroAssembler::AsMemOperand(masm, isolate_field_id::kCFunction),
@@ -4728,6 +5454,12 @@ impl Generate {
                 *v_1
             });
         }
+        // rbx: pointer to builtin function  (C callee-saved).
+        // rbp: frame pointer of exit frame  (restored after C call).
+        // rsp: stack pointer (restored after C call).
+        // rax: number of arguments including receiver
+        // r15: argv pointer (C callee-saved).
+
         if switch_to_central_stack {
             SwitchToTheCentralStackIfNeeded(masm, kR12SpillSlot);
         }
@@ -4738,12 +5470,14 @@ impl Generate {
         // Call C function. The arguments object will be created by stubs declared by
         // DECLARE_RUNTIME_FUNCTION().
         if result_size <= Builtins_Generate_CEntry_kMaxRegisterResultSize {
-            Assembler::movq_Register_Register(masm as *mut Assembler, (*kCArgRegs.p())[0], rax);
+            // Pass a pointer to the Arguments object as the first argument.
+            // Return result in single register (rax), or a register pair (rax, rdx).
+            Assembler::movq_Register_Register(masm as *mut Assembler, (*kCArgRegs.p())[0], rax); // argc.
             Assembler::movq_Register_Register(
                 masm as *mut Assembler,
                 (*kCArgRegs.p())[1],
                 Builtins_Generate_CEntry_kArgvRegister,
-            );
+            ); // argv.
             MacroAssembler::Move_Register_ExternalReference(
                 masm,
                 (*kCArgRegs.p())[2],
@@ -4753,8 +5487,12 @@ impl Generate {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         Assembler::call_Register(masm as *mut Assembler, rbx);
+        // Result is in rax or rdx:rax - do not destroy these registers!
+
         // Check result for exception sentinel.
         let mut exception_returned = Label::new();
+        // The returned value may be a trusted object, living outside of the main
+        // pointer compression cage, so we need to use full pointer comparison here.
         MacroAssembler::CompareRoot_Register(masm, rax, root_index::kException, comparison_mode::kFullPointer);
         Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut exception_returned, Label::kFar);
         if switch_to_central_stack {
@@ -4776,6 +5514,7 @@ impl Generate {
         }
         MacroAssembler::LeaveExitFrame(masm);
         if argv_mode == argv_mode::kStack {
+            // Drop arguments and the receiver from the caller stack.
             MacroAssembler::PopReturnAddressTo(masm, rcx);
             Assembler::leaq_Register_Operand(masm as *mut Assembler, rsp, {
                 rt::local!(v_2, Operand);
@@ -4786,14 +5525,15 @@ impl Generate {
         }
         MacroAssembler::EnterSandbox(masm);
         Assembler::ret_(masm as *mut Assembler, 0);
+        // Handling of exception.
         Assembler::bind(masm as *mut Assembler, &raw mut exception_returned);
         // Ask the runtime for help to determine the handler. This will set rax to
         // contain the current exception, don't clobber it.
         let find_handler = ExternalReference::Create(Runtime::kUnwindAndFindExceptionHandler);
         {
             let _scope = rt::scoped(FrameScope::new(masm, StackFrame::MANUAL, SourceLocation::new()));
-            MacroAssembler::Move_Register_isize(masm, (*kCArgRegs.p())[0], 0);
-            MacroAssembler::Move_Register_isize(masm, (*kCArgRegs.p())[1], 0);
+            MacroAssembler::Move_Register_isize(masm, (*kCArgRegs.p())[0], 0); // argc.
+            MacroAssembler::Move_Register_isize(masm, (*kCArgRegs.p())[1], 0); // argv.
             MacroAssembler::Move_Register_ExternalReference(
                 masm,
                 (*kCArgRegs.p())[2],
@@ -4809,6 +5549,7 @@ impl Generate {
             );
         }
         MacroAssembler::EnterSandbox(masm);
+        // Retrieve the handler context, SP and FP.
         Assembler::movq_Register_Operand(
             masm as *mut Assembler,
             rsi,
@@ -4839,7 +5580,9 @@ impl Generate {
             rsi,
         );
         Assembler::bind(masm as *mut Assembler, &raw mut skip);
+        // Clear c_entry_fp, like we do in `LeaveExitFrame`.
         MacroAssembler::Move(masm, MacroAssembler::AsMemOperand(masm, isolate_field_id::kCEntryFP), 0);
+        // Compute the handler entry address and jump to it.
         Assembler::movq_Register_Operand(
             masm as *mut Assembler,
             rdi,
@@ -4849,13 +5592,13 @@ impl Generate {
     }
 }
 
-// Simple results are returned in rax, and a struct of two pointers are
-// returned in rax+rdx.
+/// Simple results are returned in rax, and a struct of two pointers are
+/// returned in rax+rdx.
 pub const Builtins_Generate_CEntry_kMaxRegisterResultSize: i32 = 2;
 
-// Set up argv in a callee-saved register. It is reused below so it must be
-// retained across the C call. In case of ArgvMode::kRegister, r15 has
-// already been set by the caller.
+/// Set up argv in a callee-saved register. It is reused below so it must be
+/// retained across the C call. In case of ArgvMode::kRegister, r15 has
+/// already been set by the caller.
 pub const Builtins_Generate_CEntry_kArgvRegister: Register = r15;
 
 impl Generate {
@@ -4888,8 +5631,10 @@ impl Generate {
             Assembler::popq_Register(masm as *mut Assembler, gap);
         }
         let mut call_runtime = Label::new();
+        // wasm_grow_stack returns zero if it cannot grow a stack.
         Assembler::testq_Register_Register(masm as *mut Assembler, kReturnRegister0, kReturnRegister0);
         Assembler::j_Label_ptr(masm as *mut Assembler, zero, &raw mut call_runtime, Label::kNear);
+        // Calculate old FP - SP offset to adjust FP accordingly to new SP.
         Assembler::subq_Register_Register(masm as *mut Assembler, rbp, rsp);
         Assembler::addq_Register_Register(masm as *mut Assembler, rbp, kReturnRegister0);
         Assembler::movq_Register_Register(masm as *mut Assembler, rsp, kReturnRegister0);
@@ -5015,11 +5760,13 @@ impl Generate {
         Assembler::bind(masm as *mut Assembler, &raw mut process_64_bits);
         MacroAssembler::Cvttsd2siq_XMMRegister(masm, result_reg, kScratchDoubleReg);
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut done, Label::kNear);
+        // If the double was negative, negate the integer result.
         Assembler::bind(masm as *mut Assembler, &raw mut check_negative);
         Assembler::movl_Register_Register(masm as *mut Assembler, result_reg, scratch1);
         Assembler::negl_Register(masm as *mut Assembler, result_reg);
         Assembler::cmpl_Operand_Immediate(masm as *mut Assembler, *exponent_operand, Immediate::new(0));
         Assembler::cmovl_Register(masm as *mut Assembler, greater, result_reg, scratch1);
+        // Restore registers
         Assembler::bind(masm as *mut Assembler, &raw mut done);
         Assembler::movl_Operand_Register(masm as *mut Assembler, return_operand, result_reg);
         Assembler::popq_Register(masm as *mut Assembler, save_reg);
@@ -5028,7 +5775,29 @@ impl Generate {
         Assembler::ret_(masm as *mut Assembler, 0);
     }
 
+    // TODO(jgruber): Instead of explicitly setting up implicit_args_ on the stack
+    // in CallApiCallback, we could use the calling convention to set up the stack
+    // correctly in the first place.
+    //
+    // TODO(jgruber): I suspect that most of CallApiCallback could be implemented
+    // as a C++ trampoline, vastly simplifying the assembly implementation.
+
     pub unsafe fn CallApiCallbackImpl(masm: *mut MacroAssembler, mode: CallApiCallbackMode) {
+        // ----------- S t a t e -------------
+        // CallApiCallbackMode::kOptimizedNoProfiling/kOptimized modes:
+        //  -- rdx                 : api function address
+        // Both modes:
+        //  -- rcx                 : arguments count (not including the receiver)
+        //  -- rbx                 : FunctionTemplateInfo
+        //  -- rsi                 : context
+        //  -- rsp[0]              : return address
+        //  -- rsp[8]              : argument 0 (receiver)
+        //  -- rsp[16]             : argument 1
+        //  -- ...
+        //  -- rsp[argc * 8]       : argument (argc - 1)
+        //  -- rsp[(argc + 1) * 8] : argument argc
+        // -----------------------------------
+
         let function_callback_info_arg = (*kCArgRegs.p())[0];
         let mut api_function_address = no_reg;
         let mut argc = no_reg;
@@ -5053,6 +5822,19 @@ impl Generate {
             }
             _ => {}
         }
+        // Set up v8::FunctionCallbackInfo's Api arguments on the stack as follows:
+        //
+        //  Current state            |  Target state
+        // --------------------------+--------------------------------------------
+        //                           |  ...    JS arguments
+        //                           |  sp[5]: receiver        <- kReceiverIndex
+        //                           |  sp[4]: target          <- kTargetIndex
+        //                           |  sp[3]: context         <- kContextIndex
+        //  ...    JS arguments      |  sp[2]: undefined       <- kReturnValueIndex
+        //  sp[1]: receiver          |  sp[1]: isolate         <- kIsolateIndex
+        //  sp[0]: return address    |  sp[0]: return address
+        //
+
         MacroAssembler::StoreRootRelative(
             masm,
             IsolateData::topmost_script_having_context_offset(),
@@ -5060,10 +5842,10 @@ impl Generate {
         );
         MacroAssembler::PopReturnAddressTo(masm, scratch);
         MacroAssembler::LoadAddress(masm, kScratchRegister, ExternalReference::isolate_address());
-        MacroAssembler::Push_Register(masm, func_templ);
-        MacroAssembler::Push_Register(masm, kContextRegister);
-        MacroAssembler::PushRoot(masm, root_index::kUndefinedValue);
-        MacroAssembler::Push_Register(masm, kScratchRegister);
+        MacroAssembler::Push_Register(masm, func_templ); // kTargetIndex
+        MacroAssembler::Push_Register(masm, kContextRegister); // kContextIndex
+        MacroAssembler::PushRoot(masm, root_index::kUndefinedValue); // kReturnValueIndex
+        MacroAssembler::Push_Register(masm, kScratchRegister); // kIsolateIndex
         MacroAssembler::PushReturnAddressFrom(masm, scratch);
         if mode == call_api_callback_mode::kGeneric {
             {
@@ -5085,6 +5867,9 @@ impl Generate {
         );
         rt::local!(argc_operand, Operand);
         Operand::ctor_Register_i32(argc_operand, rbp, ApiCallbackExitFrameConstants::kFCIArgcOffset);
+        // kArgcIndex
+        // TODO(ishell): pass JSParameterCount(argc) to simplify things on the
+        // caller end.
         Assembler::movq_Operand_Register(masm as *mut Assembler, *argc_operand, argc);
         AssemblerBase::RecordComment(
             masm as *mut AssemblerBase,
@@ -5122,9 +5907,20 @@ impl Generate {
     }
 
     pub unsafe fn CallApiAccessorImpl(masm: *mut MacroAssembler, for_interceptor: bool, for_setter: bool) {
+        // ----------- S t a t e -------------
+        //  -- rsi                 : context
+        //  -- rdi (rcx on Win)    : name
+        //  -- rbx                 : accessor info / interceptor info
+        //  -- sp[4]               : value (only for setter case)
+        //  -- sp[3]               : should_throw_on_error (only for setter case)
+        //  -- sp[1]               : holder
+        //  -- sp[0]               : return address
+        // -----------------------------------
+
         let mut value_arg = no_reg;
         let mut callback = CallApiGetterDescriptor::CallbackRegister();
         let scratch = rax;
+        // All variants pass callback in the same register.
         let _cmp = CmpEQImpl_Register_ref_Register_ref(callback, CallApiSetterDescriptor::CallbackRegister());
         rt::check!(_cmp, V8_Fatal, c"callback == CallApiSetterDescriptor::CallbackRegister()");
         let name_arg: Register;
@@ -5139,17 +5935,35 @@ impl Generate {
             name_arg = (*kCArgRegs.p())[0];
             property_callback_info_arg = (*kCArgRegs.p())[1];
         }
+        // |name| is already in the required register.
         let _cmp = CmpEQImpl_Register_ref_Register_ref(name_arg, CallApiGetterDescriptor::NameRegister());
         rt::check!(_cmp, V8_Fatal, c"name_arg == CallApiGetterDescriptor::NameRegister()");
         let _cmp = CmpEQImpl_Register_ref_Register_ref(name_arg, CallApiSetterDescriptor::NameRegister());
         rt::check!(_cmp, V8_Fatal, c"name_arg == CallApiSetterDescriptor::NameRegister()");
+        // |callback| is allowed to clash with |value_arg| because the latter
+        // will be used only after the former is no longer necessary.
+        // Set up v8::PropertyCallbackInfo's arguments on the stack as follows:
+        //
+        //  Current state            |  Target state
+        // --------------------------+--------------------------------------------
+        //                           |  ...
+        //                           |  sp[6]: value (setter)  <- kValueIndex
+        //                           |  sp[5]: throw? (setter) <- kShouldThrow..Index
+        //  ...                      |  sp[4]: holder          <- kHolderIndex
+        //  sp[3]: value (setter)    |  sp[3]: callback info   <- kCallbackInfoIndex
+        //  sp[2]: throw? (setter)   |  sp[2]: undefined       <- kReturnValueIndex
+        //  sp[1]: holder            |  sp[1]: isolate         <- kIsolateIndex
+        //  sp[0]: return address    |  sp[0]: return address
+        //
+
         let default_value: RootIndex = if for_setter { root_index::kTrueValue } else { root_index::kUndefinedValue };
         MacroAssembler::PopReturnAddressTo(masm, scratch);
         MacroAssembler::LoadAddress(masm, kScratchRegister, ExternalReference::isolate_address());
-        MacroAssembler::Push_Register(masm, callback);
-        MacroAssembler::PushRoot(masm, default_value);
-        MacroAssembler::Push_Register(masm, kScratchRegister);
+        MacroAssembler::Push_Register(masm, callback); // kCallbackInfoIndex
+        MacroAssembler::PushRoot(masm, default_value); // kReturnValueIndex
+        MacroAssembler::Push_Register(masm, kScratchRegister); // kIsolateIndex
         MacroAssembler::PushReturnAddressFrom(masm, scratch);
+        // Context register must not clash with the registers used so far.
         MacroAssembler::EnterExitFrame(
             masm,
             ApiAccessorExitFrameConstants::getExtraSlotsCountFrom_ExitFrameConstants(),
@@ -5164,6 +5978,7 @@ impl Generate {
                 Immediate::new(kZapValue as i32),
             );
         }
+        // kPropertyKeyIndex
         Assembler::movq_Operand_Register(
             masm as *mut Assembler,
             {
@@ -5173,6 +5988,10 @@ impl Generate {
             },
             name_arg,
         );
+        // The context register (rsi) might overlap with property_callback_info_arg
+        // but the context value has been saved in EnterExitFrame and thus it could
+        // be used to pass arguments.
+        // property_callback_info_arg = v8::PropertyCallbackInfo&
         Assembler::leaq_Register_Operand(masm as *mut Assembler, property_callback_info_arg, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, ApiAccessorExitFrameConstants::kPropertyCallbackInfoOffset);
@@ -5267,11 +6086,14 @@ impl Generate {
         );
     }
 
-    pub unsafe fn DirectCEntry(masm: *mut MacroAssembler) { Assembler::int3(masm as *mut Assembler); }
+    pub unsafe fn DirectCEntry(masm: *mut MacroAssembler) {
+        Assembler::int3(masm as *mut Assembler); // Unused on this architecture.
+    }
 }
 
 pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind: DeoptimizeKind) {
     MacroAssembler::ExitSandbox(masm);
+    // This builtins transitions out of sandboxed execution mode.
     MacroAssemblerBase::SetSandboxingModeForCurrentBuiltin(
         masm as *mut MacroAssemblerBase,
         code_sandboxing_mode::kUnsandboxed,
@@ -5309,11 +6131,14 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
         MacroAssembler::AsMemOperand(masm, isolate_field_id::kCEntryFP),
         rbp,
     );
+    // Get the address of the location in the code object
+    // and compute the fp-to-sp delta in register arg5.
     Assembler::movq_Register_Operand(masm as *mut Assembler, (*kCArgRegs.p())[2], {
         rt::local!(v_2, Operand);
         Operand::ctor_Register_i32(v_2, rsp, Generate_DeoptimizationEntry_kCurrentOffsetToReturnAddress);
         *v_2
     });
+    // Load the fp-to-sp-delta.
     Assembler::leaq_Register_Operand(masm as *mut Assembler, (*kCArgRegs.p())[3], {
         rt::local!(v_3, Operand);
         Operand::ctor_Register_i32(v_3, rsp, Generate_DeoptimizationEntry_kCurrentOffsetToParentSP);
@@ -5321,6 +6146,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     });
     Assembler::subq_Register_Register(masm as *mut Assembler, (*kCArgRegs.p())[3], rbp);
     Assembler::negq_Register(masm as *mut Assembler, (*kCArgRegs.p())[3]);
+    // Allocate a new deoptimizer object.
     MacroAssembler::PrepareCallCFunction(masm, 5);
     MacroAssembler::Move_Register_isize(masm, rax, 0);
     let mut context_check = Label::new();
@@ -5338,6 +6164,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     Assembler::bind(masm as *mut Assembler, &raw mut context_check);
     Assembler::movq_Register_Register(masm as *mut Assembler, (*kCArgRegs.p())[0], rax);
     MacroAssembler::Move_Register_isize(masm, (*kCArgRegs.p())[1], deopt_kind as isize);
+    // r8 is kCArgRegs[4] on Linux.
     MacroAssembler::LoadAddress(masm, r8, ExternalReference::isolate_address());
     {
         let _scope = rt::scoped(AllowExternalCallThatCantCauseGC::new(masm));
@@ -5349,6 +6176,8 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
             std::ptr::null_mut::<Label>(),
         );
     }
+    // Preserve deoptimizer object in register rax and get the input
+    // frame descriptor pointer.
     Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
         rt::local!(v_6, Operand);
         Operand::ctor_Register_i32(v_6, rax, Deoptimizer::input_offset());
@@ -5389,18 +6218,26 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
         rsp,
         Immediate::new(Generate_DeoptimizationEntry_kXmmRegsSize),
     );
+    // Mark the stack as not iterable for the CPU profiler which won't be able to
+    // walk the stack without the return address.
     Assembler::movb_Immediate(
         masm as *mut Assembler,
         MacroAssembler::ExternalReferenceAsOperand(masm, isolate_field_id::kStackIsIterable),
         Immediate::new(0),
     );
+    // Remove the return address from the stack.
     Assembler::addq_Register_Immediate(masm as *mut Assembler, rsp, Immediate::new(kPCOnStackSize));
+    // Compute a pointer to the unwinding limit in register rcx; that is
+    // the first stack slot not part of the input frame.
     Assembler::movq_Register_Operand(masm as *mut Assembler, rcx, {
         rt::local!(v_10, Operand);
         Operand::ctor_Register_i32(v_10, rbx, FrameDescription::frame_size_offset());
         *v_10
     });
     Assembler::addq_Register_Register(masm as *mut Assembler, rcx, rsp);
+    // Unwind the stack down to - but not including - the unwinding
+    // limit and copy the contents of the activation frame to the input
+    // frame description.
     Assembler::leaq_Register_Operand(masm as *mut Assembler, rdx, {
         rt::local!(v_11, Operand);
         Operand::ctor_Register_i32(v_11, rbx, FrameDescription::frame_content_offset());
@@ -5419,6 +6256,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     Assembler::bind(masm as *mut Assembler, &raw mut pop_loop_header);
     Assembler::cmpq_Register_Register(masm as *mut Assembler, rcx, rsp);
     Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut pop_loop, Label::kFar);
+    // Compute the output frame in the deoptimizer.
     Assembler::pushq_Register(masm as *mut Assembler, rax);
     MacroAssembler::PrepareCallCFunction(masm, 2);
     Assembler::movq_Register_Register(masm as *mut Assembler, (*kCArgRegs.p())[0], rax);
@@ -5444,6 +6282,8 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     let mut inner_push_loop = Label::new();
     let mut outer_loop_header = Label::new();
     let mut inner_loop_header = Label::new();
+    // Outer loop state: rax = current FrameDescription**, rdx = one past the
+    // last FrameDescription**.
     Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
         rt::local!(v_14, Operand);
         Operand::ctor_Register_i32(v_14, rax, Deoptimizer::output_count_offset());
@@ -5461,6 +6301,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     });
     Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut outer_loop_header, Label::kFar);
     Assembler::bind(masm as *mut Assembler, &raw mut outer_push_loop);
+    // Inner loop state: rbx = current FrameDescription*, rcx = loop index.
     Assembler::movq_Register_Operand(masm as *mut Assembler, rbx, {
         rt::local!(v_17, Operand);
         Operand::ctor_Register_i32(v_17, rax, 0);
@@ -5492,6 +6333,7 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
     Assembler::bind(masm as *mut Assembler, &raw mut outer_loop_header);
     Assembler::cmpq_Register_Register(masm as *mut Assembler, rax, rdx);
     Assembler::j_Label_ptr(masm as *mut Assembler, below, &raw mut outer_push_loop, Label::kFar);
+    // Push pc and continuation from the last output frame.
     MacroAssembler::PushQuad(masm, {
         rt::local!(v_20, Operand);
         Operand::ctor_Register_i32(v_20, rbx, FrameDescription::pc_offset());
@@ -5530,15 +6372,16 @@ pub unsafe fn Generate_DeoptimizationEntry(masm: *mut MacroAssembler, deopt_kind
         Immediate::new(1),
     );
     MacroAssembler::EnterSandbox(masm);
+    // Return to the continuation point.
     Assembler::ret_(masm as *mut Assembler, 0);
 }
 
-// Save all xmm (simd / double) registers, they will later be copied to the
-// deoptimizer's FrameDescription.
+/// Save all xmm (simd / double) registers, they will later be copied to the
+/// deoptimizer's FrameDescription.
 pub const Generate_DeoptimizationEntry_kXmmRegsSize: i32 = kSimd128Size * kNumRegisters as i32;
 
-// Save all general purpose registers, they will later be copied to the
-// deoptimizer's FrameDescription.
+/// Save all general purpose registers, they will later be copied to the
+/// deoptimizer's FrameDescription.
 pub const Generate_DeoptimizationEntry_kNumberOfRegisters: i32 = kNumRegisters as i32;
 
 pub const Generate_DeoptimizationEntry_kCurrentOffsetToReturnAddress: i32 =
@@ -5557,6 +6400,9 @@ impl Generate {
     }
 
     pub unsafe fn DeoptimizationEntry_LazyAfterFastCall(masm: *mut MacroAssembler) {
+        // We get here directly after returning from a call to an API function from
+        // generated code. As such, we'll have left sandboxed execution mode for the
+        // call but haven't yet entered it again. Do so now.
         MacroAssembler::EnterSandbox(masm);
         // The deoptimizer may have been triggered right after the return of a fast
         // API call. In that case, exception handling and possible stack unwinding
@@ -5600,13 +6446,20 @@ impl Generate {
         MacroAssembler::LeaveFrame(masm, StackFrame::INTERNAL);
         MacroAssembler::TailCallBuiltin(masm, builtin::DeoptimizationEntry_Lazy);
         Assembler::bind(masm as *mut Assembler, &raw mut no_exception);
+        // LINT.IfChange(DeoptAfterFastCallSetReturnValue)
+        // Deoptimization expects that the return value of the API call is in the
+        // return register. As we only allow deoptimization if the return type is
+        // void, the return value is always `undefined`.
+        // TODO(crbug.com/418936518): Handle the return value in an actual
+        // deoptimization continuation.
         MacroAssembler::LoadRoot(masm, kReturnRegister0, root_index::kUndefinedValue);
+        // LINT.ThenChange()
         MacroAssembler::TailCallBuiltin(masm, builtin::DeoptimizationEntry_Lazy);
     }
 
-    // If there is baseline code on the shared function info, converts an
-    // interpreter frame into a baseline frame and continues execution in baseline
-    // code. Otherwise execution continues with bytecode.
+    /// If there is baseline code on the shared function info, converts an
+    /// interpreter frame into a baseline frame and continues execution in baseline
+    /// code. Otherwise execution continues with bytecode.
     pub unsafe fn InterpreterOnStackReplacement_ToBaseline(masm: *mut MacroAssembler) {
         let mut start = Label::new();
         Assembler::bind(masm as *mut Assembler, &raw mut start);
@@ -5652,8 +6505,11 @@ impl Generate {
             FieldOperand(feedback_cell, offset_of!(FeedbackCell, value_) as i32),
         );
         let mut install_baseline_code = Label::new();
+        // Check if feedback vector is valid. If not, call prepare for baseline to
+        // allocate it.
         MacroAssembler::IsObjectType(masm, feedback_vector, instance_types::FEEDBACK_VECTOR_TYPE, kScratchRegister);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut install_baseline_code, Label::kFar);
+        // Save bytecode offset from the stack frame.
         MacroAssembler::SmiUntagUnsigned_Operand(masm, kInterpreterBytecodeOffsetRegister, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, InterpreterFrameConstants::kBytecodeOffsetFromFp);
@@ -5689,6 +6545,7 @@ impl Generate {
             kInterpreterBytecodeOffsetRegister,
             Immediate::new(BytecodeArray::kHeaderSize - kHeapObjectTag),
         );
+        // Get bytecode array from the stack frame.
         Assembler::movq_Register_Operand(masm as *mut Assembler, kInterpreterBytecodeArrayRegister, {
             rt::local!(v_5, Operand);
             Operand::ctor_Register_i32(v_5, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
@@ -5722,7 +6579,7 @@ impl Generate {
         Assembler::addq_Register_Register(masm as *mut Assembler, code_obj, kReturnRegister0);
         Assembler::popq_Register(masm as *mut Assembler, kInterpreterAccumulatorRegister);
         Generate_OSREntry(masm, code_obj);
-        MacroAssembler::Trap(masm);
+        MacroAssembler::Trap(masm); // Unreachable.
         Assembler::bind(masm as *mut Assembler, &raw mut install_baseline_code);
         {
             let _scope_2 = rt::scoped(FrameScope::new(masm, StackFrame::INTERNAL, SourceLocation::new()));
@@ -5731,6 +6588,7 @@ impl Generate {
             MacroAssembler::CallRuntime_i32(masm, Runtime::kInstallBaselineCode, 1);
             Assembler::popq_Register(masm as *mut Assembler, kInterpreterAccumulatorRegister);
         }
+        // Retry from the start after installing baseline code.
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut start, Label::kFar);
     }
 
@@ -5740,6 +6598,11 @@ impl Generate {
             Isolate::heap(MacroAssemblerBase::isolate(masm as *const MacroAssemblerBase)),
             AssemblerBase::pc_offset(masm as *const AssemblerBase),
         );
+        // Restart the current frame:
+        // - Look up current function on the frame.
+        // - Leave the frame.
+        // - Restart the frame by calling the function.
+
         Assembler::movq_Register_Operand(masm as *mut Assembler, rdi, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rbp, StandardFrameConstants::kFunctionOffset);
@@ -5750,6 +6613,11 @@ impl Generate {
             Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
             *v_2
         });
+        // If the actual argument count for the previous invocation is smaller than
+        // the formal parameter count then use the latter as the actual argument
+        // count for the next invocation instead of the former.
+        // This approach avoids dropping adapted parameters for simplicity while
+        // keeping the caller stack balanced after the call.
         Assembler::movq_Register_Operand(masm as *mut Assembler, rcx, {
             rt::local!(v_3, Operand);
             Operand::ctor_Register_i32(v_3, rbp, UnoptimizedFrameConstants::kBytecodeArrayFromFp);
@@ -5763,6 +6631,8 @@ impl Generate {
         Assembler::cmpq_Register_Register(masm as *mut Assembler, rax, rcx);
         Assembler::cmovq_Register(masm as *mut Assembler, kLessThan, rax, rcx);
         MacroAssembler::LeaveFrame(masm, StackFrame::INTERPRETED);
+        // The arguments are already in the stack, but we might need to adapt them
+        // if the function signature changed.
         MacroAssembler::InvokeFunction(masm, rdi, no_reg, rax, invoke_type::kJump, argument_adaption_mode::kAdapt);
     }
 }

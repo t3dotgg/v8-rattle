@@ -27,6 +27,8 @@ use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::utils::utils::is_uintn;
 
 impl RelocInfo {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn Visit_ObjectVisitor(
         this: *mut Self,
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -95,6 +97,7 @@ impl RelocIteratorBase<RelocInfo> {
         (*this).rinfo_ = reloc_info;
         (*this).done_ = false;
         (*this).mode_mask_ = mode_mask;
+        // Relocation info is read backwards.
         if (*this).mode_mask_ == 0 {
             (*this).pos_ = (*this).end_;
         }
@@ -183,7 +186,7 @@ impl RelocIteratorBase<RelocInfo> {
         (*this).done_ = true;
     }
 
-    // Used for efficiently skipping unwanted modes.
+    /// Used for efficiently skipping unwanted modes.
     #[inline]
     pub unsafe fn internal_SetMode_Mode_51add(this: *mut Self, mode: RelocInfo_Mode) -> bool {
         if ((*this).mode_mask_ & 1i32.wrapping_shl(mode as u32)) == 0 {
@@ -221,6 +224,7 @@ impl RelocIteratorBase<WritableRelocInfo> {
         (*this).rinfo_ = reloc_info;
         (*this).done_ = false;
         (*this).mode_mask_ = mode_mask;
+        // Relocation info is read backwards.
         if (*this).mode_mask_ == 0 {
             (*this).pos_ = (*this).end_;
         }
@@ -335,6 +339,8 @@ impl RelocIteratorBase<WritableRelocInfo> {
 }
 
 impl RelocInfo {
+    /// Returns address and size of a slot for garbage collection reasons. Only
+    /// usable if `IsGCRelocMode()` is true.
     #[inline(always)]
     pub unsafe fn target_address_address_for_gc(this: *mut Self) -> usize {
         if (*this).rmode_ == Self::JS_DISPATCH_HANDLE {
@@ -471,6 +477,7 @@ impl<RelocInfoT: Copy> RelocIteratorBase_AdvanceReadLongPCJump_Lambda<RelocInfoT
 }
 
 impl RelocIterator {
+    /// Convenience wrapper.
     pub unsafe fn ctor_Tagged_Code(
         this: *mut Self,
         code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
@@ -479,6 +486,7 @@ impl RelocIterator {
         Self::ctor_Tagged_InstructionStream(this, Code::instruction_stream(code.op_arrow()), mode_mask);
     }
 
+    /// Prefer using this ctor when possible:
     pub unsafe fn ctor_Tagged_InstructionStream(
         this: *mut Self,
         istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -500,6 +508,7 @@ impl RelocIterator {
         );
     }
 
+    /// For the disassembler.
     pub unsafe fn ctor(this: *mut Self, code_reference: CodeReference) {
         Self::ctor_usize(
             this,
@@ -511,6 +520,7 @@ impl RelocIterator {
         );
     }
 
+    /// For FinalizeEmbeddedCodeTargets when creating embedded builtins.
     pub unsafe fn ctor_EmbeddedData_ptr(
         this: *mut Self,
         embedded_data: *mut EmbeddedData,
@@ -527,6 +537,7 @@ impl RelocIterator {
         );
     }
 
+    /// For Wasm.
     pub unsafe fn ctor_Vector_u8(
         this: *mut Self,
         instructions: base_Vector_02473<u8>,
@@ -563,6 +574,7 @@ impl RelocIterator {
 }
 
 impl WritableRelocIterator {
+    /// Constructor for iterating InstructionStreams.
     pub unsafe fn ctor(
         this: *mut Self,
         jit_allocation: *mut WritableJitAllocation,
@@ -591,6 +603,7 @@ impl WritableRelocIterator {
         );
     }
 
+    /// Constructor for iterating Wasm code.
     pub unsafe fn ctor_Vector_u8(
         this: *mut Self,
         jit_allocation: *mut WritableJitAllocation,
@@ -616,7 +629,11 @@ impl WritableRelocIterator {
 }
 
 impl RelocInfo {
-    // static
+    // -----------------------------------------------------------------------------
+    // Implementation of RelocInfo
+
+    /// The static pendant to IsCodedSpecially, just for off-heap targets. Used
+    /// during deserialization, when we don't actually have a RelocInfo handy.
     pub unsafe fn OffHeapTargetIsCodedSpecially() -> bool { false }
 
     pub unsafe fn wasm_call_address(this: *const Self) -> usize {
@@ -671,6 +688,7 @@ impl WritableRelocInfo {
         );
     }
 
+    /// Use this overload only when an InstructionStream host is not available.
     pub unsafe fn set_target_address(this: *mut Self, target: usize, icache_flush_mode: ICacheFlushMode) {
         Assembler::set_target_address_at(
             (*this).base.pc_,
@@ -729,20 +747,69 @@ impl RelocInfo {
     }
 
     pub unsafe fn HasTargetAddressAddress(this: *const Self) -> bool {
+        // TODO(jgruber): Investigate whether WASM_CALL is still appropriate on
+        // non-intel platforms now that wasm code is no longer on the heap.
+
         (Self::ModeMask((*this).rmode_) & RelocInfo_HasTargetAddressAddress_kTargetAddressAddressModeMask) != 0
     }
 }
 
+// TODO(jgruber): Investigate whether WASM_CALL is still appropriate on
+// non-intel platforms now that wasm code is no longer on the heap.
+
 pub const RelocInfo_HasTargetAddressAddress_kTargetAddressAddressModeMask: i32 = 18650;
 
-// Specifies whether to perform icache flush operations on RelocInfo updates.
-// If FLUSH_ICACHE_IF_NEEDED, the icache will always be flushed if an
-// instruction was modified. If SKIP_ICACHE_FLUSH the flush will always be
-// skipped (only use this if you will flush the icache manually before it is
-// executed).
+/// Specifies whether to perform icache flush operations on RelocInfo updates.
+/// If FLUSH_ICACHE_IF_NEEDED, the icache will always be flushed if an
+/// instruction was modified. If SKIP_ICACHE_FLUSH the flush will always be
+/// skipped (only use this if you will flush the icache manually before it is
+/// executed).
 pub type ICacheFlushMode = u32;
 pub const FLUSH_ICACHE_IF_NEEDED: ICacheFlushMode = 0;
 pub const SKIP_ICACHE_FLUSH: ICacheFlushMode = 1;
+
+// -----------------------------------------------------------------------------
+// Implementation of RelocInfoWriter and RelocIterator
+//
+// Relocation information is written backwards in memory, from high addresses
+// towards low addresses, byte by byte.  Therefore, in the encodings listed
+// below, the first byte listed it at the highest address, and successive
+// bytes in the record are at progressively lower addresses.
+//
+// Encoding
+//
+// The most common modes are given single-byte encodings.  Also, it is
+// easy to identify the type of reloc info and skip unwanted modes in
+// an iteration.
+//
+// The encoding relies on the fact that there are fewer than 14
+// different relocation modes using standard non-compact encoding.
+//
+// The first byte of a relocation record has a tag in its low 2 bits:
+// Here are the record schemes, depending on the low tag and optional higher
+// tags.
+//
+// Low tag:
+//   00: embedded_object:      [6-bit pc delta] 00
+//
+//   01: code_target:          [6-bit pc delta] 01
+//
+//   10: wasm_stub_call:       [6-bit pc delta] 10
+//
+//   11: long_record           [6 bit reloc mode] 11
+//                             followed by pc delta
+//                             followed by optional data depending on type.
+//
+//  If a pc delta exceeds 6 bits, it is split into a remainder that fits into
+//  6 bits and a part that does not. The latter is encoded as a long record
+//  with PC_JUMP as pseudo reloc info mode. The former is encoded as part of
+//  the following record in the usual way. The long pc jump record has variable
+//  length:
+//               pc-jump:        [PC_JUMP] 11
+//                               1 [7 bits data]
+//                                  ...
+//                               0 [7 bits data]
+//               (Bits 6..31 of pc delta, encoded with VLQ.)
 
 pub const kTagBits: i32 = 2;
 
@@ -762,11 +829,21 @@ pub const kSmallPCDeltaBits: i32 = kBitsPerByte - kTagBits;
 
 pub const kSmallPCDeltaMask: i32 = (1 << kSmallPCDeltaBits) - 1;
 
+// -----------------------------------------------------------------------------
+// Relocation information
+
+// Relocation information consists of the address (pc) of the datum
+// to which the relocation information applies, the relocation mode
+// (rmode), and an optional data field. The relocation mode may be
+// "descriptive" and not indicate a need for relocation, but simply
+// describe a property of the datum. Such rmodes are useful for GC
+// and nice disassembly output.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RelocInfo {
-    // On ARM/ARM64, note that pc_ is the address of the instruction referencing
-    // the constant pool and not the address of the constant pool entry.
+    /// On ARM/ARM64, note that pc_ is the address of the instruction referencing
+    /// the constant pool and not the address of the constant pool entry.
     pub pc_: usize,
     pub rmode_: RelocInfo_Mode,
     pub data_: isize,
@@ -775,30 +852,61 @@ pub struct RelocInfo {
 
 pub type RelocInfo_Mode = i8;
 impl RelocInfo {
+    // Please note the order is important (see IsRealRelocMode, IsGCRelocMode,
+    // and IsShareableRelocMode predicates below).
+
+    /// Never recorded value. Most common one, hence value 0.
     pub const NO_INFO: RelocInfo_Mode = 0;
     pub const CODE_TARGET: RelocInfo_Mode = 1;
+    /// TODO(ishell): rename to NEAR_CODE_TARGET.
+    /// LAST_CODE_TARGET_MODE
     pub const RELATIVE_CODE_TARGET: RelocInfo_Mode = 2;
     pub const COMPRESSED_EMBEDDED_OBJECT: RelocInfo_Mode = 3;
     pub const FULL_EMBEDDED_OBJECT: RelocInfo_Mode = 4;
+    /// An integer JSDispatchHandle, referring to an entry in the
+    /// JSDispatchTable.
+    /// LAST_GCED_ENUM
     pub const JS_DISPATCH_HANDLE: RelocInfo_Mode = 5;
+    /// FIRST_SHAREABLE_RELOC_MODE
     pub const WASM_CALL: RelocInfo_Mode = 6;
     pub const WASM_STUB_CALL: RelocInfo_Mode = 7;
     pub const WASM_CODE_POINTER_TABLE_ENTRY: RelocInfo_Mode = 8;
     pub const WASM_CANONICAL_SIG_ID: RelocInfo_Mode = 9;
     pub const WASM_CODE_POINTER: RelocInfo_Mode = 10;
+    /// The address of an external C++ function.
     pub const EXTERNAL_REFERENCE: RelocInfo_Mode = 11;
+    /// An address inside the same function.
     pub const INTERNAL_REFERENCE: RelocInfo_Mode = 12;
+    /// Encoded internal reference, used only on RISCV64, RISCV32, MIPS64
+    /// and PPC.
     pub const INTERNAL_REFERENCE_ENCODED: RelocInfo_Mode = 13;
+    /// An off-heap instruction stream target. See:
+    /// https://docs.google.com/document/d/1XmiXT54FQ0qqroWzRc8nzrpSSo_xoyFRkVgmonONEJk
+    /// TODO(ishell): rename to BUILTIN_ENTRY.
+    /// FIRST_BUILTIN_ENTRY_MODE
     pub const OFF_HEAP_TARGET: RelocInfo_Mode = 14;
+    /// An un-embedded off-heap instruction stream target.
+    /// See http://crbug.com/v8/11527 for details.
+    /// LAST_BUILTIN_ENTRY_MODE
     pub const NEAR_BUILTIN_ENTRY: RelocInfo_Mode = 15;
+    /// Marks constant and veneer pools. Only used on ARM and ARM64.
+    /// They use a custom noncompact encoding.
     pub const CONST_POOL: RelocInfo_Mode = 16;
     pub const VENEER_POOL: RelocInfo_Mode = 17;
     pub const DEOPT_SCRIPT_OFFSET: RelocInfo_Mode = 18;
+    /// Deoptimization source position.
     pub const DEOPT_INLINING_ID: RelocInfo_Mode = 19;
+    /// Deoptimization reason index.
     pub const DEOPT_REASON: RelocInfo_Mode = 20;
+    /// Deoptimization inlining id.
     pub const DEOPT_ID: RelocInfo_Mode = 21;
+    /// Id of the node that caused deoptimization. This
+    /// information is only recorded in debug builds.
     pub const DEOPT_NODE_ID: RelocInfo_Mode = 22;
+    /// This is not an actual reloc mode, but used to encode a long pc jump that
+    /// cannot be encoded as part of another record.
     pub const PC_JUMP: RelocInfo_Mode = 23;
+    /// Pseudo-types
     pub const NUMBER_OF_MODES: RelocInfo_Mode = 24;
     pub const LAST_CODE_TARGET_MODE: RelocInfo_Mode = RelocInfo::RELATIVE_CODE_TARGET;
     pub const FIRST_REAL_RELOC_MODE: RelocInfo_Mode = RelocInfo::CODE_TARGET;
@@ -817,11 +925,11 @@ impl RelocInfo {
         Self { pc_: pc, rmode_: rmode, data_: data, constant_pool_: constant_pool }
     }
 
-    // Convenience ctor.
+    /// Convenience ctor.
     #[inline]
     pub unsafe fn new(pc: usize, rmode: RelocInfo_Mode) -> Self { Self::new_isize(pc, rmode, 0, kNullAddress) }
 
-    // Is the relocation mode affected by GC?
+    /// Is the relocation mode affected by GC?
     #[inline]
     pub unsafe fn IsGCRelocMode(mode: RelocInfo_Mode) -> bool { mode <= Self::LAST_GCED_ENUM }
 
@@ -916,7 +1024,7 @@ impl RelocInfo {
     #[inline]
     pub unsafe fn ModeMask(mode: RelocInfo_Mode) -> i32 { 1i32.wrapping_shl(mode as u32) }
 
-    // Accessors
+    /// Accessors
     #[inline]
     pub unsafe fn pc(this: *const Self) -> usize { (*this).pc_ }
 
@@ -934,9 +1042,9 @@ impl RelocInfo {
     #[inline]
     pub unsafe fn JSDispatchHandleModeMask() -> i32 { Self::ModeMask(Self::JS_DISPATCH_HANDLE) }
 
-    // In addition to modes covered by the apply mask (which is applied at GC
-    // time, among others), this covers all modes that are relocated by
-    // InstructionStream::CopyFromNoFlush after code generation.
+    /// In addition to modes covered by the apply mask (which is applied at GC
+    /// time, among others), this covers all modes that are relocated by
+    /// InstructionStream::CopyFromNoFlush after code generation.
     #[inline]
     pub unsafe fn PostCodegenRelocationMask() -> i32 {
         Self::ModeMask(Self::CODE_TARGET)
@@ -975,8 +1083,8 @@ impl WritableRelocInfo {
     }
 }
 
-// RelocInfoWriter serializes a stream of relocation info. It writes towards
-// lower addresses.
+/// RelocInfoWriter serializes a stream of relocation info. It writes towards
+/// lower addresses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RelocInfoWriter {
@@ -994,8 +1102,8 @@ impl RelocInfoWriter {
     #[inline]
     pub unsafe fn last_pc(this: *const Self) -> *mut u8 { (*this).last_pc_ }
 
-    // Update the state of the stream after reloc info buffer
-    // and/or code is moved while the stream is active.
+    /// Update the state of the stream after reloc info buffer
+    /// and/or code is moved while the stream is active.
     #[inline]
     pub unsafe fn Reposition(this: *mut Self, pos: *mut u8, pc: *mut u8) {
         (*this).pos_ = pos;
@@ -1003,14 +1111,14 @@ impl RelocInfoWriter {
     }
 }
 
-// A RelocIterator iterates over relocation information.
-// Typical use:
-//
-//   for (RelocIterator it(code); !it.done(); it.next()) {
-//     // do something with it.rinfo() here
-//   }
-//
-// A mask can be specified to skip unwanted modes.
+/// A RelocIterator iterates over relocation information.
+/// Typical use:
+///
+///   for (RelocIterator it(code); !it.done(); it.next()) {
+///     // do something with it.rinfo() here
+///   }
+///
+/// A mask can be specified to skip unwanted modes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RelocIteratorBase<RelocInfoT> {
@@ -1027,7 +1135,7 @@ impl<RelocInfoT: Copy> RelocIteratorBase<RelocInfoT> {
     #[inline]
     pub unsafe fn done(this: *const Self) -> bool { (*this).done_ }
 
-    // The returned pointer is valid until the next call to next().
+    /// The returned pointer is valid until the next call to next().
     #[inline]
     pub unsafe fn rinfo(this: *mut Self) -> *mut RelocInfoT { &raw mut (*this).rinfo_ }
 

@@ -61,16 +61,20 @@ pub static g_test_handler_executed: rt::Global<bool> = rt::Global::new(false);
 
 pub static g_old_segv_action: rt::Global<sigaction> = rt::Global::zeroed();
 
+/// FPE or TRAP, depending on x64 or arm64.
 pub static g_old_other_action: rt::Global<sigaction> = rt::Global::zeroed();
 
+/// We get SIGBUS on Mac sometimes.
 pub static g_old_bus_action: rt::Global<sigaction> = rt::Global::zeroed();
 
-// Flag to indicate if the test handler should call the trap handler as a first
-// chance handler.
+/// Flag to indicate if the test handler should call the trap handler as a first
+/// chance handler.
 pub static g_use_as_first_chance_handler: rt::Global<bool> = rt::Global::new(false);
 
 pub type TrapHandlerStyle = i32;
+/// The test uses the default trap handler of V8.
 pub const kDefault: TrapHandlerStyle = 0;
+/// The test installs the trap handler callback in its own test handler.
 pub const kCallback: TrapHandlerStyle = 1;
 
 pub unsafe fn PrintTrapHandlerTestParam(ret: *mut string, info: TestParamInfo<i32>) {
@@ -93,17 +97,17 @@ pub unsafe fn PrintTrapHandlerTestParam(ret: *mut string, info: TestParamInfo<i3
 pub struct TrapHandlerTest {
     pub base_TestWithPlatform: WithDefaultPlatformMixin<Test>,
     pub base_WithParamInterface_TrapHandlerStyle: WithParamInterface<i32>,
-    // The array buffer allocator and the isolate used in the tests.
+    /// The array buffer allocator and the isolate used in the tests.
     pub array_buffer_allocator_: *mut ArrayBuffer_Allocator,
     pub isolate_: *mut Isolate,
-    // The backing store used for testing the trap handler.
+    /// The backing store used for testing the trap handler.
     pub backing_store_: __Cr_unique_ptr_BackingStore_43bf7,
-    // Address within the guard region of the wasm memory. Accessing this memory
-    // address causes a signal or exception.
+    /// Address within the guard region of the wasm memory. Accessing this memory
+    /// address causes a signal or exception.
     pub crash_address_: usize,
-    // Buffer for generated code.
+    /// Buffer for generated code.
     pub buffer_: unique_ptr_TestingAssemblerBuffer,
-    // Buffer for the code for the landing pad of the test handler.
+    /// Buffer for the code for the landing pad of the test handler.
     pub recovery_buffer_: unique_ptr_TestingAssemblerBuffer,
 }
 
@@ -265,6 +269,7 @@ impl TrapHandlerTest {
             rt::c_callback(Some(Self::SignalHandler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
         sigemptyset(&raw mut (*action).sa_mask);
         (*action).sa_flags = 4 | 0x08000000;
+        // SIGSEGV happens for wasm oob memory accesses on Linux.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -292,6 +297,7 @@ impl TrapHandlerTest {
                 }
             }
         }
+        // SIGBUS happens for wasm oob memory accesses on macOS.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -319,6 +325,7 @@ impl TrapHandlerTest {
                 }
             }
         }
+        // SIGFPE to simulate crashes which are not handled by the trap handler.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -371,6 +378,8 @@ impl TrapHandlerTest {
         // Clean up the trap handler
         RemoveTrapHandler();
         if !*g_test_handler_executed.p() {
+            // The test handler cleans up the signal handler setup in the test. If the
+            // test handler was not called, we have to do the cleanup ourselves.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -501,7 +510,7 @@ impl TrapHandlerTest {
         (*this).isolate_ as *mut crate::src::execution::isolate::Isolate
     }
 
-    // Execute the code in buffer.
+    /// Execute the code in buffer.
     #[inline]
     pub unsafe fn ExecuteBuffer(this: *mut Self) {
         TestingAssemblerBuffer::MakeExecutable((*this).buffer_.op_arrow());
@@ -553,8 +562,8 @@ impl TrapHandlerTest {
         }
     }
 
-    // Execute the code in buffer. We expect a crash which we recover from in the
-    // test handler.
+    /// Execute the code in buffer. We expect a crash which we recover from in the
+    /// test handler.
     #[inline]
     pub unsafe fn ExecuteExpectCrash(this: *mut Self, buffer: *mut TestingAssemblerBuffer, check_wasm_flag: bool) {
         {
@@ -641,6 +650,10 @@ impl TrapHandlerTest {
         *g_test_handler_executed.p() = false;
     }
 }
+
+// TODO(almuthanna): These tests were skipped because they cause a crash when
+// they are ran on Fuchsia. This issue should be solved later on
+// Ticket: https://crbug.com/1028617
 
 pub static landing_pad: rt::Global<Option<unsafe fn()>> = rt::Global::new(None);
 

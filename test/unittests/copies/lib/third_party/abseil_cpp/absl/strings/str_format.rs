@@ -110,28 +110,28 @@ use crate::third_party::re2::src::re2::dfa::DFA_State;
 use crate::third_party::re2::src::re2::prefilter::Prefilter_Op;
 use crate::third_party::re2::src::re2::prog::Prog_MatchKind;
 
-// StrFormat()
-//
-// Returns a `string` given a `printf()`-style format string and zero or more
-// additional arguments. Use it as you would `sprintf()`. `StrFormat()` is the
-// primary formatting function within the `str_format` library, and should be
-// used in most cases where you need type-safe conversion of types into
-// formatted strings.
-//
-// The format string generally consists of ordinary character data along with
-// one or more format conversion specifiers (denoted by the `%` character).
-// Ordinary character data is returned unchanged into the result string, while
-// each conversion specification performs a type substitution from
-// `StrFormat()`'s other arguments. See the comments for `FormatSpec` for full
-// information on the makeup of this format string.
-//
-// Example:
-//
-//   std::string s = absl::StrFormat(
-//       "Welcome to %s, Number %d!", "The Village", 6);
-//   EXPECT_EQ("Welcome to The Village, Number 6!", s);
-//
-// Returns an empty string in case of error.
+/// StrFormat()
+///
+/// Returns a `string` given a `printf()`-style format string and zero or more
+/// additional arguments. Use it as you would `sprintf()`. `StrFormat()` is the
+/// primary formatting function within the `str_format` library, and should be
+/// used in most cases where you need type-safe conversion of types into
+/// formatted strings.
+///
+/// The format string generally consists of ordinary character data along with
+/// one or more format conversion specifiers (denoted by the `%` character).
+/// Ordinary character data is returned unchanged into the result string, while
+/// each conversion specification performs a type substitution from
+/// `StrFormat()`'s other arguments. See the comments for `FormatSpec` for full
+/// information on the makeup of this format string.
+///
+/// Example:
+///
+///   std::string s = absl::StrFormat(
+///       "Welcome to %s, Number %d!", "The Village", 6);
+///   EXPECT_EQ("Welcome to The Village, Number 6!", s);
+///
+/// Returns an empty string in case of error.
 pub unsafe fn StrFormat(ret: *mut string, format: *const FormatSpecTemplate) {
     FormatPack(
         ret,
@@ -696,16 +696,16 @@ pub unsafe fn StrFormat_Simd128(
     );
 }
 
-// StrAppendFormat()
-//
-// Appends to a `dst` string given a format string, and zero or more additional
-// arguments, returning `*dst` as a convenience for chaining purposes. Appends
-// nothing in case of error (but possibly alters its capacity).
-//
-// Example:
-//
-//   std::string orig("For example PI is approximately ");
-//   std::cout << StrAppendFormat(&orig, "%12.6f", 3.14);
+/// StrAppendFormat()
+///
+/// Appends to a `dst` string given a format string, and zero or more additional
+/// arguments, returning `*dst` as a convenience for chaining purposes. Appends
+/// nothing in case of error (but possibly alters its capacity).
+///
+/// Example:
+///
+///   std::string orig("For example PI is approximately ");
+///   std::cout << StrAppendFormat(&orig, "%12.6f", 3.14);
 pub unsafe fn StrAppendFormat_i8(
     dst: *mut string,
     format: *const str_format_internal_FormatSpecTemplate_19611<0x1fffb>,
@@ -792,19 +792,19 @@ pub unsafe fn StrAppendFormat_usize(
     )
 }
 
-// FPrintF()
-//
-// Writes to a file given a format string and zero or more arguments. This
-// function is functionally equivalent to `std::fprintf()` (and type-safe);
-// prefer `absl::FPrintF()` over `std::fprintf()`.
-//
-// Example:
-//
-//   std::string_view s = "Ulaanbaatar";
-//   absl::FPrintF(stdout, "The capital of Mongolia is %s", s);
-//
-//   Outputs: "The capital of Mongolia is Ulaanbaatar"
-//
+/// FPrintF()
+///
+/// Writes to a file given a format string and zero or more arguments. This
+/// function is functionally equivalent to `std::fprintf()` (and type-safe);
+/// prefer `absl::FPrintF()` over `std::fprintf()`.
+///
+/// Example:
+///
+///   std::string_view s = "Ulaanbaatar";
+///   absl::FPrintF(stdout, "The capital of Mongolia is %s", s);
+///
+///   Outputs: "The capital of Mongolia is Ulaanbaatar"
+///
 pub unsafe fn FPrintF(output: *mut _IO_FILE, format: *const FormatSpecTemplate) -> i32 {
     FprintF(
         output,
@@ -1300,8 +1300,8 @@ pub unsafe fn FPrintF_usize(
 }
 
 impl FormatRawSink {
-    // Implicitly convert from any type that provides the hook function as
-    // described above.
+    /// Implicitly convert from any type that provides the hook function as
+    /// described above.
     #[inline]
     pub unsafe fn new_FormatSink_void(raw: *mut FormatSink) -> Self {
         Self { sink_: FormatRawSinkImpl::new_FormatSink(raw) }
@@ -1317,22 +1317,22 @@ impl FormatRawSink {
     pub unsafe fn new_string_void(raw: *mut string) -> Self { Self { sink_: FormatRawSinkImpl::new_string(raw) } }
 }
 
-// Format()
-//
-// Writes a formatted string to an arbitrary sink object (implementing the
-// `absl::FormatRawSink` interface), using a format string and zero or more
-// additional arguments.
-//
-// By default, `std::string`, `std::ostream`, and `absl::Cord` are supported as
-// destination objects. If a `std::string` is used the formatted string is
-// appended to it.
-//
-// `absl::Format()` is a generic version of `absl::StrAppendFormat()`, for
-// custom sinks. The format string, like format strings for `StrFormat()`, is
-// checked at compile-time.
-//
-// On failure, this function returns `false` and the state of the sink is
-// unspecified.
+/// Format()
+///
+/// Writes a formatted string to an arbitrary sink object (implementing the
+/// `absl::FormatRawSink` interface), using a format string and zero or more
+/// additional arguments.
+///
+/// By default, `std::string`, `std::ostream`, and `absl::Cord` are supported as
+/// destination objects. If a `std::string` is used the formatted string is
+/// appended to it.
+///
+/// `absl::Format()` is a generic version of `absl::StrAppendFormat()`, for
+/// custom sinks. The format string, like format strings for `StrFormat()`, is
+/// checked at compile-time.
+///
+/// On failure, this function returns `false` and the state of the sink is
+/// unspecified.
 pub unsafe fn Format(raw_sink: FormatRawSink, format: *const FormatSpecTemplate) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),

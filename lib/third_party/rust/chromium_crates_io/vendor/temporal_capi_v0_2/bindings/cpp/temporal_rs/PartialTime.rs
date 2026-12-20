@@ -41,6 +41,12 @@ impl temporal_rs_PartialTime {
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_PartialTime {
+        // .hour =
+        // .minute =
+        // .second =
+        // .millisecond =
+        // .microsecond =
+        // .nanosecond =
         capi_PartialTime {
             hour: if (*this).hour.base.base.base.base.base.__Cr_has_value_const_bef97() {
                 OptionU8 {

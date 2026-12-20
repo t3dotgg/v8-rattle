@@ -21,6 +21,8 @@ use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 
 impl LocalHandleScope {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn GetHandle(local_heap: *mut LocalHeap, value: usize) -> *mut usize {
         if LocalHeap::is_main_thread(local_heap) {
@@ -63,6 +65,11 @@ impl LocalHandleScope {
         }
     }
 
+    /// TODO(42203211): When direct handles are enabled, the version with
+    /// HandleType = DirectHandle does not need to be called, as it simply
+    /// closes the scope (which is done by the scope's destructor anyway)
+    /// and returns its parameter. This will be cleaned up after direct
+    /// handles ship.
     pub unsafe fn CloseAndEscape_ClassBoilerplate_Handle(
         this: *mut Self,
         handle_value: Handle<ClassBoilerplate>,
@@ -77,6 +84,7 @@ impl LocalHandleScope {
             current = &raw mut (*LocalHeap::handles((*this).local_heap_)).scope_;
             Self::CloseScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
         }
+        // Allocate one handle in the parent scope.
         let result = Handle::<ClassBoilerplate>::new_T_LocalHeap_ptr(value, (*this).local_heap_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -100,6 +108,7 @@ impl LocalHandleScope {
             current = &raw mut (*LocalHeap::handles((*this).local_heap_)).scope_;
             Self::CloseScope((*this).local_heap_, (*this).prev_next_, (*this).prev_limit_);
         }
+        // Allocate one handle in the parent scope.
         let result = DirectHandle::<HeapObject>::new_Tagged_HeapObject_LocalHeap_ptr(value, (*this).local_heap_);
         // Reinitialize the current scope (so that it's ready
         // to be used or closed again).
@@ -109,6 +118,7 @@ impl LocalHandleScope {
         result
     }
 
+    /// Close the handle scope resetting limits to a previous state.
     #[inline]
     pub unsafe fn CloseScope(local_heap: *mut LocalHeap, prev_next: *mut usize, prev_limit: *mut usize) {
         let handles = LocalHeap::handles(local_heap);

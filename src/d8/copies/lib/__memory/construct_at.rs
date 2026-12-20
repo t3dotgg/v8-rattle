@@ -46,6 +46,8 @@ use crate::src::d8::d8::{
 use crate::src::d8::d8_platforms::{DelayedTasksPlatform, DelayedTasksPlatform_DelayedTaskRunner};
 use crate::src::sandbox::sandbox::Sandbox;
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_ExecutionItem_ExecutionItem_ptr(
     __location: *mut TryExecuteBundle_ExecutionItem,
@@ -717,6 +719,11 @@ pub unsafe fn __construct_at_Worker_770c(
 ) -> *mut Worker {
     construct_at_Worker_Worker_ptr(__location, __args, __args_3)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_ExecutionItem(__loc: *mut TryExecuteBundle_ExecutionItem) {

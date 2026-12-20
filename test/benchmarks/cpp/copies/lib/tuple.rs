@@ -75,6 +75,8 @@ impl tuple_1a69 {
     }
 }
 
+// get
+
 #[inline]
 pub unsafe fn get_0_6cbe(__t: *mut tuple_1a69) -> *mut unique_ptr___thread_struct {
     __Cr___tuple_leaf_ee905::<0, unique_ptr___thread_struct>::__Cr_get_de6a9(

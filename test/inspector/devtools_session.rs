@@ -82,6 +82,7 @@ impl DevToolsSession {
         (*this).disconnected_ = false;
     }
 
+    /// ManagedChannel implementation.
     pub unsafe fn sendResponse(this: *mut Self, callId: i32, mut message: unique_ptr_StringBuffer) {
         let _message = rt::guard(&raw mut message);
         if (*this).disconnected_ {

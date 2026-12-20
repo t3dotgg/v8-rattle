@@ -57,9 +57,9 @@ pub unsafe fn __Cr___exchange_T_T_32_db753<T: Copy>(
     __Cr_vector_a38e9<T, allocator<T>>: rt::Destroy,
 {
     *ret = __Cr_vector_a38e9::<T, allocator<T>>::__Cr_new_T_8c437(__obj);
-    let ___old_value = rt::guard(ret);
+    let _old_value = rt::guard(ret);
     __Cr_vector_a38e9::<T, allocator<T>>::__Cr_op_assign_T_3184f(__obj, __new_value);
-    core::mem::forget(___old_value);
+    core::mem::forget(_old_value);
 }
 
 #[inline(always)]
@@ -77,9 +77,9 @@ pub unsafe fn __exchange_GapMoveTargets_ref<T: Copy>(
     __new_value: *mut ParallelMoveResolver_GapMoveTargets<T>,
 ) {
     ParallelMoveResolver_GapMoveTargets::<T>::ctor_GapMoveTargets_ref(ret, __obj);
-    let ___old_value = rt::guard(ret);
+    let _old_value = rt::guard(ret);
     ParallelMoveResolver_GapMoveTargets::<T>::op_assign(__obj, __new_value);
-    core::mem::forget(___old_value);
+    core::mem::forget(_old_value);
 }
 
 #[inline]

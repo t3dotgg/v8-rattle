@@ -1049,9 +1049,9 @@ pub static kMnemonics: rt::Const<[*const i8; 1038]> = rt::Const::new([
 ]);
 
 impl IrOpcode {
-    // static
+    /// Returns the mnemonic name of an opcode.
     pub unsafe fn Mnemonic(value: IrOpcode_Value) -> *const i8 {
-        let n = (value as usize).min(size_of::<[i8; 1038]>() - 1);
+        let n = (value as usize).min(rt::len(kMnemonics.p()) - 1);
         *(kMnemonics.p() as *const *const i8).add(n)
     }
 }
@@ -1060,8 +1060,8 @@ pub unsafe fn op_shl(os: *mut ostream, opcode: IrOpcode_Value) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(os, IrOpcode::Mnemonic(opcode))
 }
 
-// Declare an enumeration with all the opcodes at all levels so that they
-// can be globally, uniquely numbered.
+/// Declare an enumeration with all the opcodes at all levels so that they
+/// can be globally, uniquely numbered.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IrOpcode {
@@ -2109,31 +2109,31 @@ impl IrOpcode {
     pub const kJSDebugger: IrOpcode_Value = 1036;
     pub const kLast: IrOpcode_Value = 1036;
 
-    // Returns true if opcode for common operator.
+    /// Returns true if opcode for common operator.
     #[inline]
     pub unsafe fn IsCommonOpcode(value: IrOpcode_Value) -> bool {
         Self::kStart as i32 <= value as i32 && value as i32 <= Self::kStaticAssert as i32
     }
 
-    // Returns true if opcode for control operator.
+    /// Returns true if opcode for control operator.
     #[inline]
     pub unsafe fn IsControlOpcode(value: IrOpcode_Value) -> bool {
         Self::kStart as i32 <= value as i32 && value as i32 <= Self::kEnd as i32
     }
 
-    // Returns true if opcode for JavaScript operator.
+    /// Returns true if opcode for JavaScript operator.
     #[inline]
     pub unsafe fn IsJsOpcode(value: IrOpcode_Value) -> bool {
         Self::kJSEqual as i32 <= value as i32 && value as i32 <= Self::kJSDebugger as i32
     }
 
-    // Returns true if opcode for machine operator.
+    /// Returns true if opcode for machine operator.
     #[inline]
     pub unsafe fn IsMachineOpcode(value: IrOpcode_Value) -> bool {
         Self::kWord32Clz as i32 <= value as i32 && value as i32 <= Self::kTraceInstruction as i32
     }
 
-    // Returns true iff opcode is a machine-level constant.
+    /// Returns true iff opcode is a machine-level constant.
     #[inline]
     pub unsafe fn IsMachineConstantOpcode(value: IrOpcode_Value) -> bool {
         match value {
@@ -2149,7 +2149,7 @@ impl IrOpcode {
         }
     }
 
-    // Returns true if opcode for constant operator.
+    /// Returns true if opcode for constant operator.
     #[inline]
     pub unsafe fn IsConstantOpcode(value: IrOpcode_Value) -> bool {
         match value {
@@ -2181,9 +2181,9 @@ impl IrOpcode {
         Self::kIfTrue as i32 <= value as i32 && value as i32 <= Self::kIfDefault as i32
     }
 
-    // Returns true if opcode terminates control flow in a graph (i.e.
-    // respective nodes are expected to have control uses by the graphs {End}
-    // node only).
+    /// Returns true if opcode terminates control flow in a graph (i.e.
+    /// respective nodes are expected to have control uses by the graphs {End}
+    /// node only).
     #[inline]
     pub unsafe fn IsGraphTerminator(value: IrOpcode_Value) -> bool {
         value == Self::kDeoptimize
@@ -2193,13 +2193,13 @@ impl IrOpcode {
             || value == Self::kThrow
     }
 
-    // Returns true if opcode can be inlined.
+    /// Returns true if opcode can be inlined.
     #[inline]
     pub unsafe fn IsInlineeOpcode(value: IrOpcode_Value) -> bool {
         value == Self::kJSConstruct || value == Self::kJSCall
     }
 
-    // Returns true if opcode for comparison operator.
+    /// Returns true if opcode for comparison operator.
     #[inline]
     pub unsafe fn IsComparisonOpcode(value: IrOpcode_Value) -> bool {
         match value {

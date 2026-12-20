@@ -192,11 +192,11 @@ pub unsafe fn ThrowBigIntTooBig<T: Copy>(isolate: *mut Isolate) -> MaybeHandle<T
     if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
         FatalNoSecurityImpact(c"Aborting on invalid BigInt length".as_ptr(), rt::va!());
     }
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError(Isolate::factory(isolate__), message_template::kBigIntTooBig)
+            Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kBigIntTooBig)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -217,16 +217,17 @@ pub unsafe fn ThrowBigIntTooBig_MutableBigInt_LocalIsolate(isolate: *mut LocalIs
     if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
         FatalNoSecurityImpact(c"Aborting on invalid BigInt length".as_ptr(), rt::va!());
     }
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     LocalIsolate::Throw(
-        isolate__,
-        LocalFactory::NewRangeError(LocalIsolate::factory(isolate__), message_template::kBigIntTooBig)
+        isolate_2,
+        LocalFactory::NewRangeError(LocalIsolate::factory(isolate_2), message_template::kBigIntTooBig)
             .internal_op_deref_const_1a7e3(),
     );
     MaybeHandle::<MutableBigInt>::new_NullMaybeType(kNullMaybe)
 }
 
 impl MutableBigInt {
+    /// Allocation helpers.
     pub unsafe fn New_Isolate(isolate: *mut Isolate, length: u32, allocation: AllocationType) -> MaybeHandle<Self> {
         if length > BigIntBase::kMaxLength {
             return ThrowBigIntTooBig::<Self>(isolate);
@@ -291,7 +292,7 @@ impl MutableBigInt {
         if value == 0.0 {
             return Self::Zero_Isolate(isolate, allocation_type::kYoung);
         }
-        let sign = value < 0.0;
+        let sign = value < 0.0; // -0 was already handled above.
         let double_bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value);
         let raw_exponent = double_bits.wrapping_shr(Double::kPhysicalSignificandSize as u32) as i32 & 0x7FF;
         let exponent = raw_exponent.wrapping_sub(0x3FF) as u32;
@@ -316,7 +317,7 @@ impl MutableBigInt {
         //          msd_topbit         kDigitBits
         //
         let mut mantissa = (double_bits & Double::kSignificandMask) | Double::kHiddenBit;
-        let kMantissaTopBit = (Double::kSignificandSize - 1) as u32;
+        let kMantissaTopBit = (Double::kSignificandSize - 1) as u32; // 0-indexed.
         // 0-indexed position of most significant bit in the most significant digit.
         let msd_topbit = exponent % BigIntBase::kDigitBits;
         // Number of unused bits in {mantissa}. We'll keep them shifted to the
@@ -376,6 +377,7 @@ impl MutableBigInt {
         );
     }
 
+    /// Bottleneck for converting MutableBigInts to BigInts.
     pub unsafe fn MakeImmutable(maybe: MaybeHandle<Self>) -> MaybeHandle<BigInt> {
         let mut result = Handle::<Self>::new();
         if !maybe.internal_ToHandle_T_const_64_1503d(&raw mut result) {
@@ -429,8 +431,10 @@ impl MutableBigInt {
             // Canonicalize -0n.
             if new_length == 0 {
                 Self::set_sign(result.op_arrow(), false);
+                // TODO(jkummerow): If we cache a canonical 0n, return that here.
             }
         }
+        // Callers that don't require trimming must ensure this themselves.
     }
 
     #[inline(always)]
@@ -458,6 +462,7 @@ impl MutableBigInt {
 }
 
 impl BigInt {
+    /// Special functions for StringToBigIntHelper:
     pub unsafe fn Zero_Isolate(isolate: *mut Isolate, allocation: AllocationType) -> Handle<Self> {
         MutableBigInt::Zero_Isolate(isolate, allocation)
     }
@@ -466,6 +471,9 @@ impl BigInt {
         MutableBigInt::Zero_LocalIsolate(isolate, allocation)
     }
 
+    /// Implementation of the Spec methods, see:
+    /// https://tc39.es/proposal-bigint/#sec-numeric-types
+    /// Sections 1.1.1 through 1.1.19.
     pub unsafe fn UnaryMinus(isolate: *mut Isolate, x: DirectHandle<Self>) -> Handle<Self> {
         // Special case: There is no -0n.
         if BigIntBase::is_zero(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
@@ -506,12 +514,12 @@ impl BigInt {
     ) -> MaybeDirectHandle<Self> {
         // 1. If exponent is < 0, throw a RangeError exception.
         if BigIntBase::sign(exponent.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMustBePositive,
                         Factory::NewStringFromStaticChars::<9>(
                             Isolate::factory(isolate),
@@ -676,11 +684,11 @@ impl BigInt {
     pub unsafe fn Divide(isolate: *mut Isolate, x: DirectHandle<Self>, y: DirectHandle<Self>) -> MaybeHandle<Self> {
         // 1. If y is 0n, throw a RangeError exception.
         if BigIntBase::is_zero(y.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kBigIntDivZero)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kBigIntDivZero)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -751,11 +759,11 @@ impl BigInt {
     pub unsafe fn Remainder(isolate: *mut Isolate, x: DirectHandle<Self>, y: DirectHandle<Self>) -> MaybeHandle<Self> {
         // 1. If y is 0n, throw a RangeError exception.
         if BigIntBase::is_zero(y.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kBigIntDivZero)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kBigIntDivZero)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -882,23 +890,24 @@ impl BigInt {
     }
 }
 
-// Produces comparison result for {left_negative} == sign(x) != sign(y).
+/// Produces comparison result for {left_negative} == sign(x) != sign(y).
 pub unsafe fn UnequalSign(left_negative: bool) -> ComparisonResult {
     if left_negative { comparison_result::kLessThan } else { comparison_result::kGreaterThan }
 }
 
-// Produces result for |x| > |y|, with {both_negative} == sign(x) == sign(y);
+/// Produces result for |x| > |y|, with {both_negative} == sign(x) == sign(y);
 pub unsafe fn AbsoluteGreater(both_negative: bool) -> ComparisonResult {
     if both_negative { comparison_result::kLessThan } else { comparison_result::kGreaterThan }
 }
 
-// Produces result for |x| < |y|, with {both_negative} == sign(x) == sign(y).
+/// Produces result for |x| < |y|, with {both_negative} == sign(x) == sign(y).
 pub unsafe fn AbsoluteLess(both_negative: bool) -> ComparisonResult {
     if both_negative { comparison_result::kGreaterThan } else { comparison_result::kLessThan }
 }
 
 impl BigInt {
-    // (Never returns kUndefined.)
+    /// More convenient version of "bool LessThan(x, y)".
+    /// (Never returns kUndefined.)
     pub unsafe fn CompareToBigInt(x: DirectHandle<Self>, y: DirectHandle<Self>) -> ComparisonResult {
         let x_sign = BigIntBase::sign(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase);
         if x_sign != BigIntBase::sign(y.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
@@ -941,6 +950,7 @@ impl BigInt {
         true
     }
 
+    /// Other parts of the public interface.
     pub unsafe fn Increment(isolate: *mut Isolate, x: DirectHandle<Self>) -> MaybeHandle<Self> {
         if BigIntBase::sign(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
             let result = MutableBigInt::AbsoluteSubOne(isolate, DirectHandle::<BigIntBase>::new_T_669::<Self>(x));
@@ -1111,8 +1121,11 @@ impl BigInt {
         let double_bits = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const y);
         let raw_exponent = double_bits.wrapping_shr(Double::kPhysicalSignificandSize as u32) as i32 & 0x7FF;
         let mut mantissa = double_bits & Double::kSignificandMask;
+        // Non-finite doubles are handled above.
         let exponent = raw_exponent.wrapping_sub(0x3FF);
         if exponent < 0 {
+            // The absolute value of the double is less than 1. Only 0n has an
+            // absolute value smaller than that, but we've already covered that case.
             return AbsoluteGreater(x_sign);
         }
         let x_length = BigIntBase::length(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase);
@@ -1143,7 +1156,7 @@ impl BigInt {
         //              msd_topbit         kDigitBits
         //
         mantissa |= Double::kHiddenBit;
-        let kMantissaTopBit: u32 = 52;
+        let kMantissaTopBit: u32 = 52; // 0-indexed.
         // 0-indexed position of {x}'s most significant bit within the {msd}.
         let msd_topbit = (BigIntBase::kDigitBits - 1).wrapping_sub(msd_leading_zeros);
         // Shifted chunk of {mantissa} for comparing with {digit}.
@@ -1299,6 +1312,7 @@ impl BigInt {
                 );
             }
         } else {
+            // Generic path, handles anything.
             chars_allocated = ToStringResultLength(
                 BigIntBase::digits(bigint.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase),
                 radix,
@@ -1306,10 +1320,10 @@ impl BigInt {
             );
             if chars_allocated > String_::kMaxLength {
                 if should_throw == kThrowOnError {
-                    let isolate__ = isolate;
+                    let isolate_2 = isolate;
                     Isolate::Throw(
-                        isolate__,
-                        Factory::NewInvalidStringLengthError(Isolate::factory(isolate__))
+                        isolate_2,
+                        Factory::NewInvalidStringLengthError(Isolate::factory(isolate_2))
                             .internal_op_deref_const_1a7e3(),
                         std::ptr::null_mut::<MessageLocation>(),
                         false,
@@ -1356,6 +1370,9 @@ impl BigInt {
         MaybeHandle::<String_>::new_T_39::<SeqOneByteString>(result)
     }
 
+    /// Like the above, but adapted for the needs of producing error messages:
+    /// doesn't care about termination requests, and returns a default string
+    /// for inputs beyond a relatively low upper bound.
     pub unsafe fn NoSideEffectsToString(isolate: *mut Isolate, bigint: DirectHandle<Self>) -> DirectHandle<String_> {
         if BigIntBase::is_zero(bigint.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
             return DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -1424,12 +1441,12 @@ impl BigInt {
             .op_arrow(),
         );
         if !isfinite_f64(value) || DoubleToInteger(value) != value {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_DirectHandle_Object(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kBigIntFromNumber,
                         number,
                     )
@@ -1445,6 +1462,7 @@ impl BigInt {
         MaybeHandle::<Self>::new_T_39::<Self>(MutableBigInt::NewFromDouble(isolate, value))
     }
 
+    /// ECMAScript's ToBigInt (throws for Number input)
     pub unsafe fn FromObject_DirectHandle(
         isolate: *mut Isolate,
         mut obj: DirectHandle<Object>,
@@ -1508,12 +1526,12 @@ impl BigInt {
                         // type.
                         str_ = FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(factory as *mut FactoryBase<Factory>, prefix, internal_Cast_T_SourceLocation_520_cef79::<SeqTwoByteString, String_>(ellipsis, SourceLocation::CurrentIfDebug()), allocation_type::kYoung).ToHandleChecked();
                     }
-                    let isolate__ = isolate;
+                    let isolate_2 = isolate;
                     Isolate::Throw(
-                        isolate__,
+                        isolate_2,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::NewSyntaxError_DirectHandle_String_(
-                                Isolate::factory(isolate__),
+                                Isolate::factory(isolate_2),
                                 message_template::kBigIntFromObject,
                                 str_,
                             )
@@ -1529,12 +1547,12 @@ impl BigInt {
             }
             return MaybeDirectHandle::<Self>::new_T_259::<Self>(n);
         }
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kBigIntFromObject,
                     obj,
                 )
@@ -1616,12 +1634,12 @@ impl BigInt {
                         // type.
                         str_ = FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(factory as *mut FactoryBase<Factory>, prefix, internal_Cast_T_SourceLocation_520_cef79::<SeqTwoByteString, String_>(ellipsis, SourceLocation::CurrentIfDebug()), allocation_type::kYoung).ToHandleChecked();
                     }
-                    let isolate__ = isolate;
+                    let isolate_2 = isolate;
                     Isolate::Throw(
-                        isolate__,
+                        isolate_2,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::NewSyntaxError_DirectHandle_String_(
-                                Isolate::factory(isolate__),
+                                Isolate::factory(isolate_2),
                                 message_template::kBigIntFromObject,
                                 str_,
                             )
@@ -1637,12 +1655,12 @@ impl BigInt {
             }
             return MaybeHandle::<Self>::new_T_39::<Self>(n);
         }
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_Handle_Object(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kBigIntFromObject,
                     obj,
                 )
@@ -1656,6 +1674,9 @@ impl BigInt {
         MaybeHandle::<Self>::new_NullMaybeType(kNullMaybe)
     }
 
+    /// "The Number value for x", see:
+    /// https://tc39.es/ecma262/#sec-ecmascript-language-types-number-type
+    /// Returns a Smi or HeapNumber.
     pub unsafe fn ToNumber(isolate: *mut Isolate, x: DirectHandle<Self>) -> DirectHandle_Number {
         if BigIntBase::is_zero(x.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const BigIntBase) {
             return DirectHandle_Number::new_T_669::<Smi>(direct_handle_Smi(Smi::zero(), isolate));
@@ -1746,8 +1767,8 @@ impl MutableBigInt {
         base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const double_bits)
     }
 
-    // This is its own function to simplify control flow. The meaning of the
-    // parameters is defined by {ToDouble}'s local variable usage.
+    /// This is its own function to simplify control flow. The meaning of the
+    /// parameters is defined by {ToDouble}'s local variable usage.
     pub unsafe fn DecideRounding(
         x: DirectHandle<BigIntBase>,
         mantissa_bits_unset: i32,
@@ -1789,11 +1810,14 @@ impl MutableBigInt {
         Self::kTie
     }
 
-    // Adds 1 to the absolute value of {x} and sets the result's sign to {sign}.
-    // {result_storage} is optional; if present, it will be used to store the
-    // result, otherwise a new BigInt will be allocated for the result.
-    // {result_storage} and {x} may refer to the same BigInt for in-place
-    // modification.
+    // Internal helpers.
+
+    /// Internal helpers.
+    /// Adds 1 to the absolute value of {x} and sets the result's sign to {sign}.
+    /// {result_storage} is optional; if present, it will be used to store the
+    /// result, otherwise a new BigInt will be allocated for the result.
+    /// {result_storage} and {x} may refer to the same BigInt for in-place
+    /// modification.
     pub unsafe fn AbsoluteAddOne(
         isolate: *mut Isolate,
         x: DirectHandle<BigIntBase>,
@@ -1837,7 +1861,7 @@ impl MutableBigInt {
         MaybeHandle::<Self>::new_T_39::<Self>(result)
     }
 
-    // Subtracts 1 from the absolute value of {x}. {x} must not be zero.
+    /// Subtracts 1 from the absolute value of {x}. {x} must not be zero.
     pub unsafe fn AbsoluteSubOne(isolate: *mut Isolate, x: DirectHandle<BigIntBase>) -> Handle<Self> {
         let length = BigIntBase::length(x.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let result = Self::New_Isolate(isolate, length, allocation_type::kYoung).ToHandleChecked();
@@ -1859,7 +1883,7 @@ impl MutableBigInt {
 
 pub unsafe fn Terminate(isolate: *mut Isolate) { Isolate::TerminateExecution(isolate); }
 
-// {LocalIsolate} doesn't support interruption or termination.
+/// {LocalIsolate} doesn't support interruption or termination.
 pub unsafe fn Terminate_LocalIsolate_ptr(isolate: *mut LocalIsolate) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
 impl BigInt {
@@ -1909,8 +1933,9 @@ impl BigInt {
         MaybeHandle::<Self>::new_T_39::<Self>(MutableBigInt::MakeImmutable_Handle_MutableBigInt_301(result))
     }
 
-    // The serialization format MUST NOT CHANGE without updating the format
-    // version in value-serializer.cc!
+    /// Special functions for ValueSerializer/ValueDeserializer:
+    /// The serialization format MUST NOT CHANGE without updating the format
+    /// version in value-serializer.cc!
     pub unsafe fn GetBitfieldForSerialization(this: *const Self) -> u32 {
         // In order to make the serialization format the same on 32/64 bit builds,
         // we convert the length-in-digits to length-in-bytes for serialization.
@@ -1926,10 +1951,13 @@ impl BigInt {
         BitField_u32_1_31::base_decode_u32_f0a0f::<{ base_kMask_e2ccc }, { base_kShift_41d33 }>(bitfield) as usize
     }
 
-    // The serialization format MUST NOT CHANGE without updating the format
-    // version in value-serializer.cc!
+    /// Serialize the raw digits. {storage_length} is expected to be
+    /// {DigitsByteLengthForBitfield(GetBitfieldForSerialization())}.
+    /// The serialization format MUST NOT CHANGE without updating the format
+    /// version in value-serializer.cc!
     pub unsafe fn SerializeDigits(this: *mut Self, storage: *mut u8, storage_length: usize) {
         let num_digits_to_write = storage_length / BigIntBase::kDigitSize as usize;
+        // {storage_length} should have been computed from {length()}.
         rt::memcpy(
             storage as *mut rt::c_void,
             BigIntBase::raw_digits(this as *mut BigIntBase) as *const rt::c_void,
@@ -1937,8 +1965,8 @@ impl BigInt {
         );
     }
 
-    // The serialization format MUST NOT CHANGE without updating the format
-    // version in value-serializer.cc!
+    /// The serialization format MUST NOT CHANGE without updating the format
+    /// version in value-serializer.cc!
     pub unsafe fn FromSerializedDigits(
         isolate: *mut Isolate,
         bitfield: u32,
@@ -1947,7 +1975,7 @@ impl BigInt {
         let bytelength =
             BitField_u32_1_31::base_decode_u32_f0a0f::<{ base_kMask_e2ccc }, { base_kShift_41d33 }>(bitfield);
         let sign = BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(bitfield);
-        let length = bytelength.wrapping_add(BigIntBase::kDigitSize).wrapping_sub(1) / BigIntBase::kDigitSize;
+        let length = bytelength.wrapping_add(BigIntBase::kDigitSize).wrapping_sub(1) / BigIntBase::kDigitSize; // Round up.
         // There is no -0n. Reject corrupted serialized data.
         if length == 0 && sign == true {
             return MaybeDirectHandle::<Self>::new();
@@ -2232,6 +2260,8 @@ impl BigInt {
 }
 
 impl MutableBigInt {
+    /// Returns the least significant 64 bits, simulating two's complement
+    /// representation.
     pub unsafe fn GetRawBits(x: *mut BigIntBase, lossless: *mut bool) -> usize {
         if !lossless.is_null() {
             *lossless = true;
@@ -2346,8 +2376,8 @@ pub unsafe fn MutableBigInt_AbsoluteSubAndCanonicalize(result_addr: usize, x_add
     MutableBigInt::Canonicalize_u32(result, Digits::len(&raw mut R.base), top_digit);
 }
 
-// Returns 0 if it succeeded to obtain the result of multiplication.
-// Returns 1 if the computation is interrupted.
+/// Returns 0 if it succeeded to obtain the result of multiplication.
+/// Returns 1 if the computation is interrupted.
 pub unsafe fn MutableBigInt_AbsoluteMulAndCanonicalize(
     result_addr: usize,
     x_addr: usize,
@@ -2454,6 +2484,9 @@ pub unsafe fn MutableBigInt_AbsoluteModAndCanonicalize(
             MutableBigInt::Canonicalize_u32(result, Digits::len(&raw mut Z.base), top_digit);
             return 0;
         }
+        // Note for future improvements: it might be nice to support bigger
+        // X.len(), e.g. by proceeding in two steps, or by caching a larger
+        // inverse (and perhaps only using parts of it as needed).
     } else {
         let processor = Isolate::bigint_processor(isolate);
         let mut Y = BigIntBase::digits(y.op_arrow() as *const BigIntBase);
@@ -2494,8 +2527,8 @@ pub unsafe fn MutableBigInt_AbsoluteModAndCanonicalize(
     0
 }
 
-// If we didn't have a cache hit, see if it's time to cache the current
-// divisor now. Only cache divisors that we see a lot.
+/// If we didn't have a cache hit, see if it's time to cache the current
+/// divisor now. Only cache divisors that we see a lot.
 pub const MutableBigInt_AbsoluteModAndCanonicalize_kCachingThreshold: i32 = 100;
 
 pub unsafe fn MutableBigInt_BitwiseAndPosPosAndCanonicalize(result_addr: usize, x_addr: usize, y_addr: usize) {
@@ -2718,11 +2751,12 @@ pub unsafe fn RightShiftResultLength(x_addr: usize, x_sign: u32, shift: isize) -
     );
     // Must match the same-named constant in builtins-bigint.tq!
     // TODO(jkummerow): Make this more robust.
+    // {length} should be non-negative and fit in 30 bits.
     (state.must_round_down as u32).wrapping_shl(RightShiftResultLength_kMustRoundDownBitShift) | length
 }
 
-// Must match the same-named constant in builtins-bigint.tq!
-// TODO(jkummerow): Make this more robust.
+/// Must match the same-named constant in builtins-bigint.tq!
+/// TODO(jkummerow): Make this more robust.
 pub const RightShiftResultLength_kMustRoundDownBitShift: u32 = 30;
 
 pub unsafe fn MutableBigInt_RightShiftAndCanonicalize(
@@ -2768,7 +2802,7 @@ impl BigIntBase {
         )
     }
 
-    // For use by the GC.
+    /// For use by the GC.
     #[inline]
     pub unsafe fn length_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> u32 {
         BitField_u32_8_24::base_decode_u32_f0a0f::<{ base_kMask_65ab0 }, { base_kShift_20d63 }>(
@@ -2779,18 +2813,19 @@ impl BigIntBase {
         )
     }
 
-    // Maximum BigInt length, somewhat arbitrarily chosen.
+    /// Maximum BigInt length, somewhat arbitrarily chosen.
     pub const kMaxBitsBits: u32 = 30;
 
     pub const kMaxLength: u32 = (((1 << Self::kMaxBitsBits) - 1) / (kSystemPointerSize * kBitsPerByte)) as u32;
 
+    /// ~1 billion.
     pub const kMaxBits: u32 = Self::kMaxLength * kSystemPointerSize as u32 * kBitsPerByte as u32;
 
     pub const kDigitSize: u32 = size_of::<usize>() as u32;
 
     pub const kDigitBits: u32 = Self::kDigitSize * kBitsPerByte as u32;
 
-    // sign() == true means negative.
+    /// sign() == true means negative.
     #[inline]
     pub unsafe fn sign(this: *const Self) -> bool {
         BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(

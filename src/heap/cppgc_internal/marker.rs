@@ -237,7 +237,7 @@ pub unsafe fn DrainWorklistWithBytesAndTimeDeadline_19_150_Local_Lambda(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DrainWorklistWithBytesAndTimeDeadline_Lambda_70<
-    const scope_id: u32,
+    const SCOPE_ID: u32,
     const kDeadlineCheckInterval: usize,
     WorklistLocal,
     Callback,
@@ -296,8 +296,8 @@ pub type DrainWorklistWithBytesAndTimeDeadline_21_150_Local_Lambda_Lambda_70 =
         MarkerBase_ProcessWorklistsWithDeadline_Lambda_743,
     >;
 
-impl<const scope_id: u32, const kDeadlineCheckInterval: usize, T: Copy, const N: u16, Callback: Copy>
-    DrainWorklistWithBytesAndTimeDeadline_Lambda_70<scope_id, kDeadlineCheckInterval, Worklist_Local<T, N>, Callback>
+impl<const SCOPE_ID: u32, const kDeadlineCheckInterval: usize, T: Copy, const N: u16, Callback: Copy>
+    DrainWorklistWithBytesAndTimeDeadline_Lambda_70<SCOPE_ID, kDeadlineCheckInterval, Worklist_Local<T, N>, Callback>
 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
@@ -315,7 +315,7 @@ impl<const scope_id: u32, const kDeadlineCheckInterval: usize, T: Copy, const N:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DrainWorklistWithBytesAndTimeDeadline_Lambda_74<
-    const scope_id: u32,
+    const SCOPE_ID: u32,
     const kDeadlineCheckInterval: usize,
     WorklistLocal,
     Callback,
@@ -372,12 +372,12 @@ pub type DrainWorklistWithBytesAndTimeDeadline_16_30_Local_Lambda_Lambda_74 =
         MarkerBase_ProcessWorklistsWithDeadline_Lambda_673,
     >;
 
-impl<const scope_id: u32, const kDeadlineCheckInterval: usize, T: Copy, const N: u16, Callback: Copy>
-    DrainWorklistWithBytesAndTimeDeadline_Lambda_74<scope_id, kDeadlineCheckInterval, Worklist_Local<T, N>, Callback>
+impl<const SCOPE_ID: u32, const kDeadlineCheckInterval: usize, T: Copy, const N: u16, Callback: Copy>
+    DrainWorklistWithBytesAndTimeDeadline_Lambda_74<SCOPE_ID, kDeadlineCheckInterval, Worklist_Local<T, N>, Callback>
 {
     #[inline]
     pub unsafe fn call(ret: *mut StatsCollector_InternalScope<1, 0>, this: *const Self) {
-        *ret = StatsCollector_InternalScope::<1, 0>::new((*this).stats_collector, scope_id);
+        *ret = StatsCollector_InternalScope::<1, 0>::new((*this).stats_collector, SCOPE_ID);
     }
 }
 
@@ -394,7 +394,7 @@ pub struct MarkerBase_IncrementalMarkingTask {
     pub base: Task,
     pub marker_: *mut MarkerBase,
     pub stack_state_: EmbedderStackState,
-    // TODO(chromium:1056170): Change to CancelableTask.
+    /// TODO(chromium:1056170): Change to CancelableTask.
     pub handle_: SingleThreadedHandle,
 }
 
@@ -436,8 +436,11 @@ impl MarkerBase_IncrementalMarkingTask {
         (*this).handle_ = SingleThreadedHandle::new_NonEmptyTag(SingleThreadedHandle_NonEmptyTag { _empty: 0 });
     }
 
-    // static
     pub unsafe fn Post(runner: *mut TaskRunner, marker: *mut MarkerBase) -> SingleThreadedHandle {
+        // Incremental GC is possible only via the GCInvoker, so getting here
+        // guarantees that either non-nestable tasks or conservative stack
+        // scanning are supported. This is required so that the incremental
+        // task can safely finalize GC if needed.
         let non_nestable_tasks_enabled: bool =
             ((**(runner as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(runner);
         let mut task = make_unique_IncrementalMarkingTask_0(
@@ -563,6 +566,8 @@ impl MarkerBase_IncrementalMarkingAllocationObserver {
 }
 
 impl MarkerBase {
+    /// Initialize marking according to the given config. This method will
+    /// trigger incremental/concurrent marking if needed.
     pub unsafe fn StartMarking(this: *mut Self) {
         let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             HeapBase::stats_collector(Self::heap(this)),
@@ -611,6 +616,11 @@ impl MarkerBase {
         }
     }
 
+    /// Signals entering the atomic marking pause. The method
+    /// - stops incremental/concurrent marking;
+    /// - flushes back any in-construction worklists if needed;
+    /// - Updates the MarkingConfig if the stack state has changed;
+    /// - marks local roots
     pub unsafe fn EnterAtomicPause(this: *mut Self, stack_state: EmbedderStackState) {
         let _top_stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             HeapBase::stats_collector(Self::heap(this)),
@@ -653,6 +663,7 @@ impl MarkerBase {
         }
     }
 
+    /// Re-enable concurrent marking assuming it isn't enabled yet in GC cycle.
     pub unsafe fn ReEnableConcurrentMarking(this: *mut Self) {
         rt::check!((*this).is_marking_, V8_Fatal, c"is_marking_");
         if (*this).config_.marking_type == heap_marking_type::kAtomic {
@@ -668,6 +679,8 @@ impl MarkerBase {
         rt::check!(ConcurrentMarkerBase::IsActive(marker), V8_Fatal, c"marker.IsActive()");
     }
 
+    /// Signals leaving the atomic marking pause. This method expects no more
+    /// objects to be marked and merely updates marking states if needed.
     pub unsafe fn LeaveAtomicPause(this: *mut Self) {
         {
             let _top_stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
@@ -691,8 +704,19 @@ impl MarkerBase {
         HeapBase::SetStackStateOfPrevGC(Self::heap(this), (*this).config_.stack_state);
     }
 
+    /// Enters the process-global pause. The phase marks cross-thread roots and
+    /// acquires a lock that prevents any cross-thread references from being
+    /// created.
+    ///
+    /// The phase is ended with `LeaveAtomicPause()`.
     pub unsafe fn EnterProcessGlobalAtomicPause(this: *mut Self) { Self::VisitCrossThreadRoots(this); }
 
+    /// Combines:
+    /// - EnterAtomicPause()
+    /// - EnterProcessGlobalAtomicPause()
+    /// - AdvanceMarkingWithLimits()
+    /// - ProcessWeakness()
+    /// - LeaveAtomicPause()
     pub unsafe fn FinishMarking(this: *mut Self, stack_state: EmbedderStackState) {
         Self::EnterAtomicPause(this, stack_state);
         Self::EnterProcessGlobalAtomicPause(this);
@@ -861,6 +885,8 @@ impl MarkerBase {
             HeapBase::GetWeakPersistentRegion(Self::heap(this)) as *mut PersistentRegionBase,
             &raw mut (*root_marking_visitor).base.base,
         );
+        // Call weak callbacks on objects that may now be pointing to dead objects.
+
         if HeapBase::generational_gc_supported(Self::heap(this)) {
             let remembered_set = HeapBase::remembered_set(Self::heap(this));
             if (*this).config_.collection_type == collection_type::kMinor {
@@ -917,6 +943,7 @@ impl MarkerBase {
                 rt::known(item.callback)(&raw const broker, item.parameter);
             }
         }
+        // Weak callbacks should not add any new objects for marking.
     }
 
     pub unsafe fn VisitLocalRoots(this: *mut Self, stack_state: EmbedderStackState) {
@@ -1090,6 +1117,7 @@ impl MarkerBase {
     }
 
     pub unsafe fn AdvanceMarkingWithLimitsEpilogue(this: *mut Self) {
+        // Epilogue is only needed when marking is not finished.
         ((**(this as *const *const MarkerBase_vtable)).ScheduleIncrementalMarkingTask)(this);
         if (*this).config_.marking_type == heap_marking_type::kIncrementalAndConcurrent {
             ConcurrentMarkerBase::NotifyIncrementalMutatorStepCompleted(((**(this
@@ -1098,6 +1126,10 @@ impl MarkerBase {
         }
     }
 
+    /// Makes marking progress. The deadlines are only checked every few objects.
+    /// - `max_duration`: A maximum marking duration.
+    /// - `marked_bytes_limit`: Only process this many bytes. Ignored for
+    ///   processing concurrent bailout objects.
     pub unsafe fn AdvanceMarkingWithLimits(
         this: *mut Self,
         max_duration: TimeDelta,
@@ -1138,6 +1170,11 @@ impl MarkerBase {
         is_done
     }
 
+    /// Processes the worklists with given deadlines. The deadlines are only
+    /// checked every few objects.
+    /// - `time_deadline`: Time deadline that is always respected.
+    /// - `marked_bytes_deadline`: Only process this many bytes. Ignored for
+    ///   processing concurrent bailout objects.
     pub unsafe fn ProcessWorklistsWithDeadline(
         this: *mut Self,
         time_deadline: TimeTicks,
@@ -1240,11 +1277,11 @@ impl MarkerBase {
     }
 }
 
-// Bailout objects may be complicated to trace and thus might take longer
-// than other objects. Therefore we reduce the interval between deadline
-// checks to guarantee the deadline is not exceeded. This block also ignores
-// `marked_bytes_deadline` and instead forces marking of bailout objects
-// independent of the actual schedule. We only respect time deadlines here.
+/// Bailout objects may be complicated to trace and thus might take longer
+/// than other objects. Therefore we reduce the interval between deadline
+/// checks to guarantee the deadline is not exceeded. This block also ignores
+/// `marked_bytes_deadline` and instead forces marking of bailout objects
+/// independent of the actual schedule. We only respect time deadlines here.
 pub const MarkerBase_ProcessWorklistsWithDeadline_marked_bytes_deadline_for_bailout_objects: usize = usize::MAX;
 
 #[repr(C)]
@@ -1459,20 +1496,20 @@ impl Marker {
     }
 }
 
-// Marking algorithm. Example for a valid call sequence creating the marking
-// phase:
-// 1. StartMarking()
-// 2. AdvanceMarkingWithLimits() [Optional, depending on environment.]
-// 3. EnterAtomicPause()
-// 4. AdvanceMarkingWithLimits() [Optional]
-// 5. EnterProcessGlobalAtomicPause()
-// 6. AdvanceMarkingWithLimits()
-// 7. LeaveAtomicPause()
-//
-// Alternatively, FinishMarking() combines steps 3.-7.
-//
-// The marker protects cross-thread roots from being created between 5.-7. This
-// currently requires entering a process-global atomic pause.
+/// Marking algorithm. Example for a valid call sequence creating the marking
+/// phase:
+/// 1. StartMarking()
+/// 2. AdvanceMarkingWithLimits() [Optional, depending on environment.]
+/// 3. EnterAtomicPause()
+/// 4. AdvanceMarkingWithLimits() [Optional]
+/// 5. EnterProcessGlobalAtomicPause()
+/// 6. AdvanceMarkingWithLimits()
+/// 7. LeaveAtomicPause()
+///
+/// Alternatively, FinishMarking() combines steps 3.-7.
+///
+/// The marker protects cross-thread roots from being created between 5.-7. This
+/// currently requires entering a process-global atomic pause.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkerBase_vtable {
@@ -1531,7 +1568,7 @@ pub mod marker_base_write_barrier_type {
     pub const kSteele: i32 = 1;
 }
 
-// Pauses concurrent marking if running while this scope is active.
+/// Pauses concurrent marking if running while this scope is active.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkerBase_PauseConcurrentMarkingScope {
@@ -1543,8 +1580,8 @@ impl MarkerBase {
     #[inline]
     pub unsafe fn To_UnifiedHeapMarker(this: *mut Self) -> *mut UnifiedHeapMarker { this as *mut UnifiedHeapMarker }
 
-    // Returns the size of the bytes marked in the last invocation of
-    // `AdvanceMarkingWithLimits()`.
+    /// Returns the size of the bytes marked in the last invocation of
+    /// `AdvanceMarkingWithLimits()`.
     #[inline]
     pub unsafe fn last_bytes_marked(this: *const Self) -> usize { (*this).last_bytes_marked_ }
 
@@ -1700,13 +1737,13 @@ impl Marker {
 
 impl MarkerBase {
     #[inline]
-    pub unsafe fn WriteBarrierForObject<const type_: i32>(this: *mut Self, header: *mut HeapObjectHeader) {
+    pub unsafe fn WriteBarrierForObject<const TYPE_: i32>(this: *mut Self, header: *mut HeapObjectHeader) {
         // The Dijkstra barrier bails out on marked objects.
         // The Steele barrier marks the object regardless of its current state.
         // It's important to make sure the object is marked here since unmarking
         // below for in construction objects expects a marked object.
         let was_already_marked = !HeapObjectHeader::TryMarkAtomic(header);
-        if type_ == marker_base_write_barrier_type::kDijkstra {
+        if TYPE_ == marker_base_write_barrier_type::kDijkstra {
             if was_already_marked {
                 return;
             }
@@ -1725,7 +1762,7 @@ impl MarkerBase {
             );
             return;
         }
-        if type_ == marker_base_write_barrier_type::kDijkstra || !was_already_marked {
+        if TYPE_ == marker_base_write_barrier_type::kDijkstra || !was_already_marked {
             // Push previously unmarked objects to the write barrier worklist, even for
             // the Steele barrier, since popping from that worklist would also update
             // the marked bytes counter.

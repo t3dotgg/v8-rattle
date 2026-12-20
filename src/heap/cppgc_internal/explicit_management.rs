@@ -70,6 +70,7 @@ impl ExplicitManagementImpl {
             }
         }
         if BasePage::is_large(base_page) {
+            // Large object.
             BaseSpace::RemovePage(BasePage::space(base_page), base_page);
             StatsCollector::NotifyExplicitFree(
                 HeapBase::stats_collector(BasePage::heap(base_page)),
@@ -77,6 +78,7 @@ impl ExplicitManagementImpl {
             );
             LargePage::Destroy(LargePage::internal_From_BasePage_ptr_458e0(base_page));
         } else {
+            // Regular object.
             let header_size = HeapObjectHeader::AllocatedSize_0(header);
             let normal_page = NormalPage::internal_From_BasePage_ptr_53d57(base_page);
             let normal_space = BasePage::space(base_page) as *mut NormalPageSpace;
@@ -84,6 +86,7 @@ impl ExplicitManagementImpl {
             let payload_end = HeapObjectHeader::ObjectEnd_0(header) as *const u8;
             SetMemoryInaccessible(header as *mut rt::c_void, header_size);
             if payload_end == (*lab).start() as *const u8 {
+                // Returning to LAB.
                 NormalPageSpace_LinearAllocationBuffer::Set(
                     lab,
                     header as *mut u8,
@@ -91,11 +94,14 @@ impl ExplicitManagementImpl {
                 );
                 ObjectStartBitmap::ClearBit::<0>(NormalPage::object_start_bitmap(normal_page), (*lab).start());
             } else {
+                // Returning to free list.
                 StatsCollector::NotifyExplicitFree(HeapBase::stats_collector(BasePage::heap(base_page)), header_size);
                 FreeList::Add(
                     NormalPageSpace::free_list(normal_space),
                     FreeList_Block { address: header as *mut rt::c_void, size: header_size },
                 );
+                // No need to update the bitmap as the same bit is reused for the free
+                // list entry.
             }
         }
     }

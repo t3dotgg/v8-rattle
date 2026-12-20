@@ -24,7 +24,7 @@ pub unsafe fn __quoted_output_i8_char_traits_i8(
 ) -> *mut ostream {
     rt::local!(str_, string);
     string::ctor(str_);
-    let ___str = rt::guard(str_);
+    let _str = rt::guard(str_);
     string::push_back(str_, __delim);
     while __first != __last {
         if char_traits_i8::__Cr_eq_i8_i8_c43fb(*__first, __escape)

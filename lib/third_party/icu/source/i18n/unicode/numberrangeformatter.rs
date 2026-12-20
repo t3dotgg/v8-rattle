@@ -16,23 +16,27 @@ use crate::lib::third_party::icu::source::i18n::unicode::unumberrangeformatter::
 };
 use crate::opaque::{NumberRangeFormatterImpl, UFormattedNumberRangeData};
 
-// Do not enclose entire MacroProps with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
-// * @internal
+// Other helper classes would go here, but there are none.
+
+/// Do not enclose entire MacroProps with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
+/// * @internal
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RangeMacroProps {
     pub _empty: [u8; 8],
-    // * @internal
+    /// * @internal
+    /// = NumberFormatter::with();
     pub formatter1: UnlocalizedNumberFormatter,
-    // * @internal
+    /// * @internal
+    /// = NumberFormatter::with();
     pub formatter2: UnlocalizedNumberFormatter,
-    // * @internal
+    /// * @internal
     pub singleFormatter: bool,
-    // * @internal
+    /// * @internal
     pub collapse: UNumberRangeCollapse,
-    // * @internal
+    /// * @internal
     pub identityFallback: UNumberRangeIdentityFallback,
-    // * @internal
+    /// * @internal
     pub locale: Locale,
 }
 
@@ -55,13 +59,14 @@ impl RangeMacroProps {
     }
 }
 
-// *
-// An abstract base class for specifying settings related to number formatting. This class is implemented by
-// {@link UnlocalizedNumberRangeFormatter} and {@link LocalizedNumberRangeFormatter}. This class is not intended for
-// public subclassing.
+/// *
+/// An abstract base class for specifying settings related to number formatting. This class is implemented by
+/// {@link UnlocalizedNumberRangeFormatter} and {@link LocalizedNumberRangeFormatter}. This class is not intended for
+/// public subclassing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NumberRangeFormatterSettings<Derived> {
+    // NOTE: Uses default copy and move constructors.
     pub fMacros: RangeMacroProps,
     pub _of: std::marker::PhantomData<Derived>,
 }
@@ -72,18 +77,18 @@ impl NumberRangeFormatterSettings<UnlocalizedNumberRangeFormatter> {
 }
 
 impl<Derived: Copy> NumberRangeFormatterSettings<Derived> {
-    // Don't construct me directly!  Use (Un)LocalizedNumberFormatter.
+    /// Don't construct me directly!  Use (Un)LocalizedNumberFormatter.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { RangeMacroProps::ctor(&raw mut (*this).fMacros); }
 }
 
-// *
-// A NumberRangeFormatter that does not yet have a locale. In order to format, a locale must be specified.
-//
-// Instances of this class are immutable and thread-safe.
-//
-// @see NumberRangeFormatter
-// @stable ICU 63
+/// *
+/// A NumberRangeFormatter that does not yet have a locale. In order to format, a locale must be specified.
+///
+/// Instances of this class are immutable and thread-safe.
+///
+/// @see NumberRangeFormatter
+/// @stable ICU 63
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnlocalizedNumberRangeFormatter {
@@ -102,23 +107,23 @@ impl UnlocalizedNumberRangeFormatter {
         NumberRangeFormatterSettings::<Self>::dtor(this as *mut NumberRangeFormatterSettings<Self>);
     }
 
-    // *
-    // Default constructor: puts the formatter into a valid but undefined state.
-    //
-    // @stable ICU 63
+    /// *
+    /// Default constructor: puts the formatter into a valid but undefined state.
+    ///
+    /// @stable ICU 63
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         NumberRangeFormatterSettings::<Self>::ctor(this as *mut NumberRangeFormatterSettings<Self>);
     }
 }
 
-// *
-// A NumberRangeFormatter that has a locale associated with it; this means .formatRange() methods are available.
-//
-// Instances of this class are immutable and thread-safe.
-//
-// @see NumberFormatter
-// @stable ICU 63
+/// *
+/// A NumberRangeFormatter that has a locale associated with it; this means .formatRange() methods are available.
+///
+/// Instances of this class are immutable and thread-safe.
+///
+/// @see NumberFormatter
+/// @stable ICU 63
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalizedNumberRangeFormatter {
@@ -139,20 +144,20 @@ impl LocalizedNumberRangeFormatter {
     }
 }
 
-// *
-// The result of a number range formatting operation. This class allows the result to be exported in several data types,
-// including a UnicodeString and a FieldPositionIterator.
-//
-// Instances of this class are immutable and thread-safe.
-//
-// @stable ICU 63
+/// *
+/// The result of a number range formatting operation. This class allows the result to be exported in several data types,
+/// including a UnicodeString and a FieldPositionIterator.
+///
+/// Instances of this class are immutable and thread-safe.
+///
+/// @stable ICU 63
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormattedNumberRange {
     pub base: FormattedValue,
-    // Can't use LocalPointer because UFormattedNumberRangeData is forward-declared
+    /// Can't use LocalPointer because UFormattedNumberRangeData is forward-declared
     pub fData: *const UFormattedNumberRangeData,
-    // Error code for the terminal methods
+    /// Error code for the terminal methods
     pub fErrorCode: UErrorCode,
 }
 
@@ -162,9 +167,9 @@ impl rt::Destroy for FormattedNumberRange {
 }
 
 impl FormattedNumberRange {
-    // *
-    // Default constructor; makes an empty FormattedNumberRange.
-    // @stable ICU 70
+    /// *
+    /// Default constructor; makes an empty FormattedNumberRange.
+    /// @stable ICU 70
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {

@@ -115,6 +115,10 @@ use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::src::zone::zone_containers::{ZoneForwardList, ZoneSet_8e61, ZoneStack, ZoneVector};
 
 impl ModuleRequest {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -315,6 +319,10 @@ impl SourceTextModule {
         );
     }
 
+    /// [[CycleRoot]]: the root of this module's strongly connected component, set
+    /// when the component transitions out of kEvaluating. It stays TheHole if the
+    /// component fails synchronously; a module that fails asynchronously keeps
+    /// it, and its cycle root fails as well.
     #[inline]
     pub unsafe fn cycle_root(this: *const Self) -> Tagged_Union_SourceTextModule_TheHole {
         (*this).cycle_root_.internal_load_const_f543d()
@@ -642,6 +650,7 @@ impl SourceTextModule {
         );
     }
 
+    /// Helpers for Instantiate and Evaluate.
     pub unsafe fn CreateExport(
         isolate: *mut Isolate,
         module: DirectHandle_InState_SourceTextModule_1,
@@ -1004,6 +1013,7 @@ impl SourceTextModule {
                     SourceTextModuleInfoEntry::export_name(entry.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                         .base,
                 ) {
+                    // Indirect export.
                     continue;
                 }
                 let script = Handle::<Script>::internal_new_T_Isolate_ptr_8d6f3(
@@ -1104,6 +1114,7 @@ impl SourceTextModule {
         context: Local<Context>,
         callbacks: *const Module_UserResolveCallbacks,
     ) -> bool {
+        // One of the callbacks must be set, otherwise we cannot resolve.
         // Obtain requested modules.
         let module_info = DirectHandle::<SourceTextModuleInfo>::internal_new_T_Isolate_ptr_439a9(
             Self::info(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self),
@@ -1322,6 +1333,7 @@ impl SourceTextModule {
                 isolate,
             );
             if IsUndefined(export_name.internal_op_deref_const_1a7e3()) {
+                // Star export.
                 continue;
             }
             Self::CreateIndirectExport(
@@ -1337,6 +1349,7 @@ impl SourceTextModule {
         true
     }
 
+    /// Atomic state transitions:
     pub unsafe fn TransitionToLinking(
         isolate: *mut Isolate,
         module: Handle_InState_SourceTextModule_1,
@@ -1427,14 +1440,19 @@ impl SourceTextModule {
         )
     }
 
-    // https://tc39.es/ecma262/#sec-innermodulelinking and
-    // https://tc39.es/ecma262/#sec-innermoduleevaluation
+    /// https://tc39.es/ecma262/#sec-innermodulelinking and
+    /// https://tc39.es/ecma262/#sec-innermoduleevaluation
     pub unsafe fn TransitionComponent_4_Lambda(
         module: DirectHandle_InState_SourceTextModule_4,
         stack: *mut ZoneForwardList<Handle_InState_SourceTextModule_4>,
         trace_status: Module_Status,
         transition_ancestor: *mut SourceTextModule_TransitionComponentAfterEvaluation_Lambda,
     ) {
+        // Below, N/M means step N in InnerModuleLinking and step M in
+        // InnerModuleEvaluation.
+
+        // 11/14. Assert: module occurs exactly once in stack.
+        // 12/15. Assert: module.[[DFSAncestorIndex]] ≤ module.[[DFSIndex]].
         // 13/16. If module.[[DFSAncestorIndex]] = module.[[DFSIndex]], then
         if internal_Module_InState_25c13::<Self, 4>::dfs_ancestor_index(
             module.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1450,6 +1468,7 @@ impl SourceTextModule {
                 let ancestor = *forward_list_3a85::front(stack as *mut forward_list_3a85);
                 // ii. Remove the last element of stack.
                 forward_list_3a85::pop_front(stack as *mut forward_list_3a85);
+                // iii. Assert: requiredModule is a Cyclic Module Record.
                 // v/vii. If requiredModule and module are the same Module Record, set
                 //        done to true.
                 done = ancestor
@@ -1471,6 +1490,11 @@ impl SourceTextModule {
         trace_status: Module_Status,
         transition_ancestor: *mut SourceTextModule_TransitionComponentToLinked_Lambda,
     ) {
+        // Below, N/M means step N in InnerModuleLinking and step M in
+        // InnerModuleEvaluation.
+
+        // 11/14. Assert: module occurs exactly once in stack.
+        // 12/15. Assert: module.[[DFSAncestorIndex]] ≤ module.[[DFSIndex]].
         // 13/16. If module.[[DFSAncestorIndex]] = module.[[DFSIndex]], then
         if internal_Module_InState_25c13::<Self, 2>::dfs_ancestor_index(
             module.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1486,6 +1510,7 @@ impl SourceTextModule {
                 let ancestor = *forward_list_7333::front(stack as *mut forward_list_7333);
                 // ii. Remove the last element of stack.
                 forward_list_7333::pop_front(stack as *mut forward_list_7333);
+                // iii. Assert: requiredModule is a Cyclic Module Record.
                 // v/vii. If requiredModule and module are the same Module Record, set
                 //        done to true.
                 done = ancestor
@@ -1501,7 +1526,7 @@ impl SourceTextModule {
         }
     }
 
-    // https://tc39.es/ecma262/#sec-innermodulelinking
+    /// https://tc39.es/ecma262/#sec-innermodulelinking
     pub unsafe fn TransitionComponentToLinked(
         isolate: *mut Isolate,
         module: DirectHandle_InState_SourceTextModule_2,
@@ -1597,7 +1622,7 @@ impl SourceTextModule_TransitionComponentToLinked_Lambda {
 }
 
 impl SourceTextModule {
-    // https://tc39.es/ecma262/#sec-innermoduleevaluation
+    /// https://tc39.es/ecma262/#sec-innermoduleevaluation
     pub unsafe fn TransitionComponentAfterEvaluation(
         mut module: DirectHandle_InState_SourceTextModule_4,
         stack: *mut ZoneForwardList<Handle_InState_SourceTextModule_4>,
@@ -1620,6 +1645,9 @@ pub struct SourceTextModule_TransitionComponentAfterEvaluation_Lambda {
 impl SourceTextModule_TransitionComponentAfterEvaluation_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, ancestor: Handle_InState_SourceTextModule_4) {
+        // iv. Assert: requiredModule.[[AsyncEvaluationOrder]] is either an
+        //     integer or unset.
+        // viii. Assert: requiredModule.[[CycleRoot]] is empty.
         // ix. Set requiredModule.[[CycleRoot]] to module.
         SourceTextModule::set_cycle_root(
             ancestor.internal_op_arrow_const_e867b().op_arrow() as *mut SourceTextModule,
@@ -1822,6 +1850,7 @@ impl SourceTextModule {
                 isolate,
             );
             if IsUndefined(name.internal_op_deref_const_2e33d()) {
+                // Star export.
                 continue;
             }
             rt::local!(loc, MessageLocation);
@@ -1862,8 +1891,8 @@ impl SourceTextModule {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceTextModule_FinishInstantiate_Lambda_737 {
-    // SyntheticModules go straight to kLinked so this must be a
-    // SourceTextModule.
+    /// SyntheticModules go straight to kLinked so this must be a
+    /// SourceTextModule.
     pub module: *mut Handle_InState_SourceTextModule_2,
 }
 
@@ -1916,6 +1945,9 @@ impl SourceTextModule {
         rt::local!(more_exports, UnorderedStringMap);
         UnorderedStringMap::ctor(more_exports, zone);
         let _more_exports = rt::guard(more_exports);
+        // TODO(neis): Only allocate more_exports if there are star exports.
+        // Maybe split special_exports into indirect_exports and star_exports.
+
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let special_exports = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
             SourceTextModuleInfo::special_exports(
@@ -1943,8 +1975,13 @@ impl SourceTextModule {
                 SourceTextModuleInfoEntry::export_name(entry.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                     .base,
             ) {
+                // Indirect export.
                 continue;
             }
+            // Source phase imports store a JSReceiver (not a Module) in
+            // requested_modules. Guard against type confusion if a future change
+            // breaks the invariant that star exports only reference evaluation-phase
+            // imports.
             let _cmp = base_CmpEQImpl_T_T_424_a50cb(
                 ModuleRequest::phase(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
@@ -2042,13 +2079,16 @@ impl SourceTextModule {
                     );
                     if !insert_result.second {
                         let it = insert_result.first;
-                        if !((*it.op_arrow())
+                        if (*it.op_arrow())
                             .second
                             .internal_op_deref_const_2e33d()
                             .base
                             .op_eq::<1>(cell.internal_op_deref_const_a21ff().base.base)
-                            || IsUndefined((*it.op_arrow()).second.internal_op_deref_const_2e33d()))
+                            || IsUndefined((*it.op_arrow()).second.internal_op_deref_const_2e33d())
                         {
+                            // We already recorded this mapping before, or the name is already
+                            // known to be ambiguous.  In either case, there's nothing to do.
+                        } else {
                             // Different star exports provide different cells for this name, hence
                             // mark the name as ambiguous.
                             (*it.op_arrow()).second = Handle::<Object>::new_T_172::<Undefined>(
@@ -2070,6 +2110,7 @@ impl SourceTextModule {
             'next: {
                 let elem = begin_2.op_deref() as *const pair_1640;
                 if IsUndefined((*elem).second.internal_op_deref_const_2e33d()) {
+                    // Ambiguous export.
                     break 'next;
                 }
                 exports = ObjectHashTableBase::<ObjectHashTable, ObjectHashTableShape>::Put(
@@ -2135,6 +2176,7 @@ impl SourceTextModule {
                 );
             }
         }
+        // 2. Return UNUSED.
     }
 }
 
@@ -2155,6 +2197,7 @@ pub struct SourceTextModule_GatherAvailableAncestors_Lambda_910 {
 impl SourceTextModule_GatherAvailableAncestors_Lambda_910 {
     #[inline]
     pub unsafe fn call(this: *const Self, evaluating_parent: Handle_InState_SourceTextModule_5) {
+        // i. Assert: m.[[Status]] is EVALUATING-ASYNC.
         if __Cr_op_ne_T_T_76893::<Handle<SourceTextModule>, __tree_node_Handle_SourceTextModule_void_ptr>(
             set_bdbb::find_Handle_SourceTextModule_ref(
                 *(*this).exec_list as *mut set_bdbb,
@@ -2168,6 +2211,7 @@ impl SourceTextModule_GatherAvailableAncestors_Lambda_910 {
         ) {
             return;
         }
+        // ii. Assert: m.[[CycleRoot]] is not empty.
         // iii. If m.[[CycleRoot]].[[EvaluationError]] is empty, then
         if Module::status(
             internal_Module_InState_25c13::<SourceTextModule, 5>::GetCycleRoot_Isolate_ptr(
@@ -2178,6 +2222,8 @@ impl SourceTextModule_GatherAvailableAncestors_Lambda_910 {
             .op_arrow() as *const Module,
         ) != Module::kEvaluatedError
         {
+            // 1. Assert: m.[[AsyncEvaluation]] is true.
+            // 2. Assert: m.[[PendingAsyncDependencies]] > 0.
             // 3. Set m.[[PendingAsyncDependencies]] to
             //    m.[[PendingAsyncDependencies]] - 1.
             internal_Module_InState_25c13::<SourceTextModule, 5>::DecrementPendingAsyncDependencies(
@@ -2212,6 +2258,8 @@ impl SourceTextModule_GatherAvailableAncestors_Lambda_910 {
 }
 
 impl SourceTextModule {
+    /// Get the namespace object for [module_request] of [module].  If it doesn't
+    /// exist yet, it is created.
     pub unsafe fn GetModuleNamespace(
         isolate: *mut Isolate,
         module: DirectHandle<Self>,
@@ -2227,6 +2275,9 @@ impl SourceTextModule {
             ),
             SourceLocation::CurrentIfDebug(),
         );
+        // Source phase imports store a JSReceiver (not a Module) in
+        // requested_modules. Guard against type confusion if a future change
+        // routes a source-phase request through GetModuleNamespace.
         let _cmp =
             base_CmpNEImpl_T_T_425_301d5(ModuleRequest::phase(module_request.op_arrow()), module_import_phase::kSource);
         rt::check!(_cmp, V8_Fatal, c"module_request->phase() != ModuleImportPhase::kSource");
@@ -2272,13 +2323,16 @@ impl SourceTextModule {
         >(import_meta, SourceLocation::CurrentIfDebug()))
     }
 
-    // https://tc39.es/ecma262/#sec-async-module-execution-fulfilled
-    // Steps 2-7 (for the fulfilled module itself) and steps 12.c.iii.1-3 (for each
-    // available synchronous ancestor whose execution succeeded).
+    /// https://tc39.es/ecma262/#sec-async-module-execution-fulfilled
+    /// Steps 2-7 (for the fulfilled module itself) and steps 12.c.iii.1-3 (for each
+    /// available synchronous ancestor whose execution succeeded).
     pub unsafe fn TransitionAsyncToEvaluated(
         isolate: *mut Isolate,
         module: Handle_InState_SourceTextModule_5,
     ) -> Handle_InState_SourceTextModule_6 {
+        // 2. Assert: module.[[Status]] is EVALUATING-ASYNC.
+        // 3. Assert: module.[[AsyncEvaluationOrder]] is an integer.
+        // 4. Assert: module.[[EvaluationError]] is EMPTY.
         // 5. (12.c.iii.1.) Set module.[[AsyncEvaluationOrder]] to DONE.
         Self::set_async_evaluation_ordinal(
             module.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
@@ -2290,6 +2344,7 @@ impl SourceTextModule {
         if !IsUndefined_Tagged_HeapObject(
             Module::top_level_capability(evaluated.internal_op_arrow_const_e867b().op_arrow() as *const Module).base,
         ) {
+            // a. Assert: module.[[CycleRoot]] and module are the same Module Record.
             // b. Perform ! Call(module.[[TopLevelCapability]].[[Resolve]],
             //                   undefined, « undefined »).
             let capability = DirectHandle::<JSPromise>::internal_new_T_Isolate_ptr_439a9(
@@ -2322,7 +2377,8 @@ impl SourceTextModule {
         evaluated
     }
 
-    // https://tc39.es/ecma262/#sec-moduleevaluation
+    /// Implementation of spec concrete method Evaluate.
+    /// https://tc39.es/ecma262/#sec-moduleevaluation
     pub unsafe fn Evaluate(
         mut isolate: *mut Isolate,
         module: Handle_InState_SourceTextModule_3,
@@ -2378,6 +2434,7 @@ impl SourceTextModule {
                 >::op_deref(
                     &raw const begin_1
                 ));
+                //   i. Assert: m.[[Status]] is EVALUATING.
                 //  ii. Set m.[[Status]] to EVALUATED.
                 // iii. Set m.[[EvaluationError]] to result.
                 let is_root = m
@@ -2393,6 +2450,7 @@ impl SourceTextModule {
                     &raw mut begin_1,
                 );
             }
+            // b. Assert: module.[[Status]] is EVALUATED.
             rt::check!(!errored_module.is_null(), V8_Fatal, c"!errored_module.is_null()");
             // A termination exception cannot reject the capability: that would run
             // embedder code (see Isolate::ReportPromiseReject). Drop the capability
@@ -2437,6 +2495,8 @@ impl SourceTextModule {
                 return MaybeDirectHandle::<JSPromise>::new();
             }
         } else {
+            // 10. Else,
+            // a. Assert: module.[[Status]] is either EVALUATING-ASYNC or EVALUATED.
             let resolved = Module::MatchState_Handle_68c6(
                 Handle::<Self>::new_T_172::<internal_Module_InState_25c13<Self, 3>>(module),
                 &mut SourceTextModule_Evaluate_Lambda_1088 { _empty: 0 },
@@ -2445,6 +2505,7 @@ impl SourceTextModule {
                     isolate: &raw mut isolate,
                 },
             );
+            // d. Assert: stack is empty.
             if !resolved {
                 return MaybeDirectHandle::<JSPromise>::new();
             }
@@ -2475,6 +2536,7 @@ pub struct SourceTextModule_Evaluate_Lambda_1092 {
 impl SourceTextModule_Evaluate_Lambda_1092 {
     #[inline]
     pub unsafe fn call(this: *const Self, m: DirectHandle_InState_SourceTextModule_6) -> bool {
+        // c. If module.[[AsyncEvaluation]] is false, then
         // ii. Perform ! Call(capability.[[Resolve]], undefined,
         //                    «undefined»).
         if JSPromise::Resolve(
@@ -2502,7 +2564,10 @@ impl SourceTextModule_Evaluate_Lambda_1092 {
 }
 
 impl SourceTextModule {
-    // https://tc39.es/ecma262/#sec-async-module-execution-fulfilled
+    /// Used by builtins to fulfill or reject the promise associated
+    /// with async SourceTextModules. Return Nothing if the execution is
+    /// terminated.
+    /// https://tc39.es/ecma262/#sec-async-module-execution-fulfilled
     pub unsafe fn AsyncModuleExecutionFulfilled(mut isolate: *mut Isolate, module: Handle<Self>) -> Maybe<bool> {
         Module::MatchState_Handle_320e(
             module,
@@ -2521,6 +2586,8 @@ pub struct SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1121 {
 impl SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_1121 {
     #[inline]
     pub unsafe fn call(this: *const Self, errored: DirectHandle_InState_SourceTextModule_7) -> Maybe<bool> {
+        // 1. If module.[[Status]] is EVALUATED, then
+        //   a. Assert: module.[[EvaluationError]] is not EMPTY.
         //   b. Return UNUSED.
         v8_Just_T_148_b0ff5::<bool>(true)
     }
@@ -2591,6 +2658,7 @@ impl SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168 {
             if SourceTextModule::has_toplevel_await(
                 evaluating_m.internal_op_arrow_const_e867b().op_arrow() as *const SourceTextModule
             ) {
+                // i. Perform ExecuteAsyncModule(m).
                 let unused_tmp_array_for_use_macro: [Use; 1] =
                     [Use::new::<Maybe<bool>>(&mut SourceTextModule::ExecuteAsyncModule(
                         *(*this).isolate,
@@ -2599,6 +2667,7 @@ impl SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168 {
                         >(evaluating_m),
                     ))];
             } else {
+                // c. Else,
                 // i. Let result be m.ExecuteModule().
                 let mut exception = MaybeDirectHandle::<Object>::new();
                 // ii. If result is an abrupt completion, then
@@ -2642,7 +2711,7 @@ impl SourceTextModule_AsyncModuleExecutionFulfilled_Lambda_call_Lambda_1168 {
 }
 
 impl SourceTextModule {
-    // https://tc39.es/ecma262/#sec-async-module-execution-rejected
+    /// https://tc39.es/ecma262/#sec-async-module-execution-rejected
     pub unsafe fn AsyncModuleExecutionRejected(
         mut isolate: *mut Isolate,
         module: DirectHandle<Self>,
@@ -2675,6 +2744,9 @@ pub struct SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216 {
 impl SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216 {
     #[inline]
     pub unsafe fn call(this: *const Self, evaluating_module: DirectHandle_InState_SourceTextModule_5) {
+        // 2. Assert: module.[[Status]] is EVALUATING-ASYNC.
+        // 3. Assert: module.[[AsyncEvaluationOrder]] is an integer.
+        // 4. Assert: module.[[EvaluationError]] is EMPTY.
         // 7. Set module.[[AsyncEvaluationOrder]] to DONE.
         SourceTextModule::set_async_evaluation_ordinal(
             evaluating_module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut SourceTextModule,
@@ -2691,6 +2763,8 @@ impl SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216 {
             )
             .base,
         ) {
+            // a. Assert: module.[[CycleRoot]] and module are the same Module
+            //    Record.
             // Even if `exception` itself is catchable, an earlier
             // `JSPromise::Reject` in this recursive walk may have triggered
             // termination; drop `top_level_capability` without returning early so
@@ -2744,15 +2818,18 @@ impl SourceTextModule_AsyncModuleExecutionRejected_Lambda_1216 {
             ));
             SourceTextModule::AsyncModuleExecutionRejected(*(*this).isolate, m, *(*this).exception);
         }
+        // 10. Return UNUSED.
     }
 }
 
 impl SourceTextModule {
-    // static
+    /// Implementation of spec ExecuteAsyncModule. Return Nothing if the execution
+    /// is been terminated.
     pub unsafe fn ExecuteAsyncModule(
         isolate: *mut Isolate,
         module: DirectHandle<Module_InState_SourceTextModule_4_5>,
     ) -> Maybe<bool> {
+        // 1. Assert: module.[[Status]] is either EVALUATING or EVALUATING-ASYNC.
         rt::check!(
             Module::status(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Module)
                 == Module::kEvaluating
@@ -2761,6 +2838,7 @@ impl SourceTextModule {
             V8_Fatal,
             c"module->status() == kEvaluating || module->status() == kEvaluatingAsync"
         );
+        // 2. Assert: module.[[HasTLA]] is true.
         // 3. Let capability be ! NewPromiseCapability(%Promise%).
         let capability = DirectHandle::<JSPromise>::internal_new_T_674_f08ef(Factory::NewJSPromise(
             Isolate::factory(isolate),
@@ -2827,6 +2905,7 @@ impl SourceTextModule {
         .base
         .is_null()
         {
+            // This may only fail with a termination exception.
             rt::check!(Isolate::is_execution_terminating(isolate), V8_Fatal, c"isolate->is_execution_terminating()");
             return v8_Nothing_135_9b137();
         }
@@ -2836,12 +2915,17 @@ impl SourceTextModule {
         // InnerExecuteAsyncModule for asynchronous execution.
         let ret_ = Self::InnerExecuteAsyncModule(isolate, module, capability);
         if ret_.is_null() {
+            // The evaluation of async module cannot throw a JavaScript observable
+            // exception.
             return v8_Nothing_135_9b137();
         }
         // 10. Return UNUSED.
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// Implementation of spec ExecuteModule is broken up into
+    /// InnerExecuteAsyncModule for asynchronous modules and ExecuteModule
+    /// for synchronous modules.
     pub unsafe fn InnerExecuteAsyncModule(
         isolate: *mut Isolate,
         module: DirectHandle<Module_InState_SourceTextModule_4_5>,
@@ -2913,6 +2997,8 @@ impl SourceTextModule {
         true
     }
 
+    /// Implementation of spec abstract operation InnerModuleEvaluation. Sets
+    /// |body_threw| to true if a module body threw.
     pub unsafe fn InnerModuleEvaluation(
         mut isolate: *mut Isolate,
         module: Handle<Self>,
@@ -2956,7 +3042,7 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1393 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceTextModule_InnerModuleEvaluation_Lambda_1399 {
-    //   b. Otherwise return module.[[EvaluationError]].
+    ///   b. Otherwise return module.[[EvaluationError]].
     pub isolate: *mut *mut Isolate,
 }
 
@@ -2978,7 +3064,7 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1399 {
 #[derive(Clone, Copy)]
 pub struct SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
     pub dfs_index: *mut *mut u32,
-    // 10. Append module to stack.
+    /// 10. Append module to stack.
     pub stack: *mut *mut ZoneForwardList<Handle_InState_SourceTextModule_4>,
     pub isolate: *mut *mut Isolate,
     pub body_threw: *mut *mut bool,
@@ -2987,6 +3073,7 @@ pub struct SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
 impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
     #[inline]
     pub unsafe fn call(this: *const Self, linked_module: Handle_InState_SourceTextModule_3) -> bool {
+        // 4. Assert: module.[[Status]] is LINKED.
         // 5. Set module.[[Status]] to EVALUATING.
         let mut evaluating_module =
             Module::internal_TransitionStatus_T_221_8309b::<SourceTextModule, 3, 4>(linked_module);
@@ -3000,10 +3087,15 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
             evaluating_module.internal_op_arrow_const_e867b().op_arrow() as *mut SourceTextModule,
             **(*this).dfs_index as i32,
         );
+        // 8. Set module.[[PendingAsyncDependencies]] to 0.
         // 9. Set index to index + 1.
         **(*this).dfs_index = (**(*this).dfs_index).wrapping_add(1);
         // 10. Append module to stack.
         forward_list_3a85::push_front(*(*this).stack as *mut forward_list_3a85, &raw const evaluating_module);
+        // Check for stack overflow or interrupts after pushing
+        // {evaluating_module} onto {stack} so that if STACK_CHECK throws and
+        // returns false, {evaluating_module} is already on {stack} and will be
+        // transitioned to kEvaluatedError by SourceTextModule::Evaluate.
         let mut stack_check = StackLimitCheck::new(*(*this).isolate);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -3124,6 +3216,12 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
                 ) {
                     return false;
                 }
+                // ii. Assert: requiredModule.[[Status]] is EVALUATING if and only
+                //     if requiredModule is in stack.
+                // i. Assert: requiredModule.[[Status]] is one of EVALUATING,
+                //    EVALUATING-ASYNC, or EVALUATED.
+                // (kEvaluatedError already returned false from
+                // InnerModuleEvaluation above.)
                 let ok = Module::MatchState_Handle_13a3(
                     required_source_module,
                     &mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1498 {
@@ -3155,6 +3253,8 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
         ) || SourceTextModule::has_toplevel_await(
             evaluating_module.internal_op_arrow_const_e867b().op_arrow() as *const SourceTextModule
         ) {
+            // a. Assert: module.[[AsyncEvaluation]] is false and was never
+            //    previously set to true.
             // b. Set module.[[AsyncEvaluation]] to true.
             // c. NOTE: The order in which module records have their
             //    [[AsyncEvaluation]] fields transition to true is significant.
@@ -3181,6 +3281,7 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
                 }
             }
         } else {
+            // 13. Else,
             // a. Perform ? module.ExecuteModule().
             let mut exception = MaybeDirectHandle::<Object>::new();
             if !SourceTextModule::ExecuteModule(
@@ -3213,10 +3314,10 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1498 {
-    // iii. If requiredModule.[[Status]] is EVALUATING, then
-    //   1. Set module.[[DFSAncestorIndex]] to
-    //      min(module.[[DFSAncestorIndex]],
-    //          requiredModule.[[DFSAncestorIndex]]).
+    /// iii. If requiredModule.[[Status]] is EVALUATING, then
+    ///   1. Set module.[[DFSAncestorIndex]] to
+    ///      min(module.[[DFSAncestorIndex]],
+    ///          requiredModule.[[DFSAncestorIndex]]).
     pub evaluating_module: *mut Handle_InState_SourceTextModule_4,
     pub isolate: *mut *mut Isolate,
 }
@@ -3256,14 +3357,16 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1498 {
 #[derive(Clone, Copy)]
 pub struct SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516 {
     pub isolate: *mut *mut Isolate,
-    // 1. Set module.[[PendingAsyncDependencies]] to
-    //    module.[[PendingAsyncDependencies]] + 1.
+    /// 1. Set module.[[PendingAsyncDependencies]] to
+    ///    module.[[PendingAsyncDependencies]] + 1.
     pub evaluating_module: *mut Handle_InState_SourceTextModule_4,
 }
 
 impl SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516 {
     #[inline]
     pub unsafe fn call(this: *const Self, finished_req: DirectHandle<Module_InState_SourceTextModule_5_6>) -> bool {
+        // iv. Else,
+        //   1. Assert: requiredModule.[[CycleRoot]] is not empty.
         //   2. Set requiredModule to requiredModule.[[CycleRoot]].
         let cycle_root = DirectHandle::<SourceTextModule>::internal_new_T_674_f08ef(
             Module_InState_SourceTextModule_5_6::GetCycleRoot_Isolate_ptr(
@@ -3271,6 +3374,8 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516 {
                 *(*this).isolate,
             ),
         );
+        //   3. Assert: requiredModule.[[Status]] is either
+        //      EVALUATING-ASYNC or EVALUATED.
         Module::MatchState_DirectHandle_45eb(
             cycle_root,
             &mut SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1531 {
@@ -3288,8 +3393,8 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_1516 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1531 {
-    // 1. Set module.[[PendingAsyncDependencies]] to
-    //    module.[[PendingAsyncDependencies]] + 1.
+    /// 1. Set module.[[PendingAsyncDependencies]] to
+    ///    module.[[PendingAsyncDependencies]] + 1.
     pub evaluating_module: *mut Handle_InState_SourceTextModule_4,
     pub isolate: *mut *mut Isolate,
 }
@@ -3297,6 +3402,8 @@ pub struct SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda
 impl SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1531 {
     #[inline]
     pub unsafe fn call(this: *const Self, async_root: DirectHandle_InState_SourceTextModule_5) -> bool {
+        // v. If requiredModule.[[AsyncEvaluation]] is true,
+        //    then
         // 1. Set module.[[PendingAsyncDependencies]] to
         //    module.[[PendingAsyncDependencies]] + 1.
         internal_Module_InState_25c13::<SourceTextModule, 4>::IncrementPendingAsyncDependencies(
@@ -3329,8 +3436,8 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1544 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548 {
-    // 4. If requiredModule.[[EvaluationError]] is not
-    //    EMPTY, return ? module.[[EvaluationError]].
+    /// 4. If requiredModule.[[EvaluationError]] is not
+    ///    EMPTY, return ? module.[[EvaluationError]].
     pub isolate: *mut *mut Isolate,
 }
 
@@ -3350,6 +3457,9 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_call_Lambda_call_Lambda_1548 
 }
 
 impl SourceTextModule {
+    /// https://tc39.es/proposal-defer-import-eval/#sec-IsModuleSCCEvaluated
+    /// This function checks if the Strongly Connected Component (SCC) that the
+    /// module participates is evaluated.
     pub unsafe fn IsModuleSCCEvaluated(module: DirectHandle<Self>) -> bool {
         Module::MatchState_DirectHandle_85e5(
             module,
@@ -3399,7 +3509,7 @@ impl SourceTextModule_IsModuleSCCEvaluated_Lambda_1615 {
 }
 
 impl SourceTextModule {
-    // https://tc39.es/proposal-defer-import-eval/#sec-GatherAsynchronousTransitiveDependencies
+    /// https://tc39.es/proposal-defer-import-eval/#sec-GatherAsynchronousTransitiveDependencies
     pub unsafe fn GatherAsynchronousTransitiveDependencies(
         isolate: *mut Isolate,
         module: Handle<Module>,
@@ -3490,7 +3600,7 @@ impl SourceTextModule {
         }
     }
 
-    // https://tc39.es/proposal-defer-import-eval/#sec-ReadyForSyncExecution
+    /// https://tc39.es/proposal-defer-import-eval/#sec-ReadyForSyncExecution
     pub unsafe fn ReadyForSyncExecution(
         mut isolate: *mut Isolate,
         module: Handle<Module>,
@@ -3851,8 +3961,8 @@ impl SourceTextModule {
 pub struct SourceTextModule {
     pub base: Module,
     pub code_: TaggedMember_9752,
-    // Public for offsetof() in interpreter/baseline/compiler assemblers (some in
-    // anonymous namespaces that cannot be friended).
+    /// Public for offsetof() in interpreter/baseline/compiler assemblers (some in
+    /// anonymous namespaces that cannot be friended).
     pub regular_exports_: TaggedMember_FixedArray,
     pub regular_imports_: TaggedMember_FixedArray,
     pub requested_modules_: TaggedMember_FixedArray,
@@ -3888,26 +3998,26 @@ impl SourceTextModule_Flags {
 }
 
 impl SourceTextModule {
-    // async_evaluation_ordinal, top_level_capability, pending_async_dependencies,
-    // and async_parent_modules are used exclusively during evaluation of async
-    // modules and the modules which depend on them.
-    //
-    // If >1, this module is async and evaluating or currently evaluating an async
-    // child. The integer is an ordinal for when this module first started async
-    // evaluation and is used for sorting async parent modules when determining
-    // which parent module can start executing after an async evaluation
-    // completes.
-    //
-    // If 1, this module has finished async evaluating.
-    //
-    // If 0, this module is not async or has not been async evaluated.
+    /// async_evaluation_ordinal, top_level_capability, pending_async_dependencies,
+    /// and async_parent_modules are used exclusively during evaluation of async
+    /// modules and the modules which depend on them.
+    ///
+    /// If >1, this module is async and evaluating or currently evaluating an async
+    /// child. The integer is an ordinal for when this module first started async
+    /// evaluation and is used for sorting async parent modules when determining
+    /// which parent module can start executing after an async evaluation
+    /// completes.
+    ///
+    /// If 1, this module has finished async evaluating.
+    ///
+    /// If 0, this module is not async or has not been async evaluated.
     pub const kNotAsyncEvaluated: u32 = 0;
 
     pub const kAsyncEvaluateDidFinish: u32 = 1;
 }
 
-// SourceTextModuleInfo is to SourceTextModuleDescriptor what ScopeInfo is to
-// Scope.
+/// SourceTextModuleInfo is to SourceTextModuleDescriptor what ScopeInfo is to
+/// Scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceTextModuleInfo {
@@ -3976,8 +4086,8 @@ impl ModuleRequest_Flags {
 }
 
 impl ModuleRequest {
-    // The number of entries in the import_attributes FixedArray that are used for
-    // a single attribute.
+    /// The number of entries in the import_attributes FixedArray that are used for
+    /// a single attribute.
     pub const kAttributeEntrySize: usize = 3;
 }
 

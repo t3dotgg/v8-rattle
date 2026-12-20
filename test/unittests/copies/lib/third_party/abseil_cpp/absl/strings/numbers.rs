@@ -29,8 +29,8 @@ use crate::imports::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 
-// Implementation of SimpleAtoi, generalized to support arbitrary base (used
-// with base different from 10 elsewhere in Abseil implementation).
+/// Implementation of SimpleAtoi, generalized to support arbitrary base (used
+/// with base different from 10 elsewhere in Abseil implementation).
 pub unsafe fn safe_strtoi_base_i32(s: basic_string_view<i8, char_traits_i8>, out: *mut i32, base: i32) -> bool {
     let mut parsed = false;
     // These conditions are constexpr bools to suppress MSVC warning C4127.
@@ -117,6 +117,14 @@ pub unsafe fn safe_strtoi_base_usize(s: basic_string_view<i8, char_traits_i8>, o
     parsed
 }
 
+/// SimpleAtoi()
+///
+/// Converts the given string (optionally followed or preceded by ASCII
+/// whitespace) into an integer value, returning `true` if successful. The string
+/// must reflect a base-10 integer whose value falls within the range of the
+/// integer type (optionally preceded by a `+` or `-`). If any errors are
+/// encountered, this function returns `false`, leaving `out` in an unspecified
+/// state.
 pub unsafe fn SimpleAtoi_i32(str_: basic_string_view<i8, char_traits_i8>, out: *mut i32) -> bool {
     safe_strtoi_base_i32(str_, out, 10)
 }

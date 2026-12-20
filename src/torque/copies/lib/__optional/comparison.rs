@@ -13,6 +13,8 @@ use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string
 use crate::src::torque::types::{StructType, Type};
 use crate::src::torque::utils::StackRange;
 
+// [optional.relops] Relational operators
+
 #[inline]
 pub unsafe fn op_eq_const_Type_ptr_const_Type_ptr_0(
     __x: *const __Cr_optional_15d95<*const Type>,

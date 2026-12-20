@@ -59,7 +59,6 @@ use crate::src::wasm::wasm_objects::{WasmArray, WasmInstanceObject, WasmStruct};
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
 
-// static
 pub unsafe fn GetBuiltinCallDescriptor(
     name: Builtin,
     zone: *mut Zone,
@@ -68,21 +67,21 @@ pub unsafe fn GetBuiltinCallDescriptor(
     properties: Flags<u8, u8>,
 ) -> *mut CallDescriptor {
     let interface_descriptor = Builtins::CallInterfaceDescriptorFor(name);
+    // stub call mode
     Linkage::GetStubCallDescriptor(
-        zone,
-        &raw const interface_descriptor,
-        interface_descriptor.GetStackParameterCount(),
-        Flags::<u32, u32>::base_new_T_a7beb(if needs_frame_state {
+        /* zone */ zone,
+        /* descriptor */ &raw const interface_descriptor,
+        /* stack parameter count */ interface_descriptor.GetStackParameterCount(),
+        Flags::<u32, u32>::base_new_T_a7beb(/* flags */ if needs_frame_state {
             CallDescriptor::kNeedsFrameState
         } else {
             CallDescriptor::kNoFlags
         }),
-        properties,
+        /* properties */ properties,
         stub_mode,
     )
 }
 
-// static
 pub unsafe fn ObjectAccessForGCStores(type_: ValueType) -> ObjectAccess {
     ObjectAccess::new(
         MachineType::TypeForRepresentation(type_.base.machine_representation(), !type_.base.is_packed()),
@@ -91,8 +90,8 @@ pub unsafe fn ObjectAccessForGCStores(type_: ValueType) -> ObjectAccess {
 }
 
 impl WasmGraphAssembler {
-    // Sets {true_node} and {false_node} to their corresponding Branch outputs.
-    // Returns the Branch node. Does not change control().
+    /// Sets {true_node} and {false_node} to their corresponding Branch outputs.
+    /// Returns the Branch node. Does not change control().
     pub unsafe fn Branch(
         this: *mut Self,
         cond: *mut Node,
@@ -125,6 +124,7 @@ impl WasmGraphAssembler {
         branch
     }
 
+    /// Numeric conversions
     pub unsafe fn BuildTruncateIntPtrToInt32(this: *mut Self, value: *mut Node) -> *mut Node {
         if MachineOperatorBuilder::Is64(MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler))) {
             GraphAssembler::TruncateInt64ToInt32(this as *mut GraphAssembler, value)
@@ -216,6 +216,14 @@ impl WasmGraphAssembler {
             GraphAssembler::Word32Sar(this as *mut GraphAssembler, value, Self::BuildSmiShiftBitsConstant32(this)),
         )
     }
+
+    // Helper functions for dealing with HeapObjects.
+    // Rule of thumb: if access to a given field in an object is required in
+    // at least two places, put a helper function here.
+
+    // Helper functions for dealing with HeapObjects.
+    // Rule of thumb: if access to a given field in an object is required in
+    // at least two places, put a helper function here.
 
     pub unsafe fn Allocate(this: *mut Self, size: i32) -> *mut Node {
         Self::Allocate_Node_ptr(this, GraphAssembler::Int32Constant(this as *mut GraphAssembler, size))
@@ -429,6 +437,9 @@ impl WasmGraphAssembler {
                     .wrapping_add(Internals::kExternalEntityTableBasePointerOffset),
             )
         };
+        // We don't expect to see empty fields here. If this is ever needed, consider
+        // using an dedicated empty value entry for those tags instead (i.e. an entry
+        // with the right tag and nullptr payload).
         let entry = GraphAssembler::Load_Node_ptr(this as *mut GraphAssembler, MachineType::Pointer(), table, offset);
         if tag_range.Size() == 1 {
             // The common and simple case: we expect exactly one tag.
@@ -465,10 +476,11 @@ impl WasmGraphAssembler {
                 branch_hint::kTrue,
             );
             GraphAssembler::RuntimeAbort(this as *mut GraphAssembler, abort_reason::kExternalPointerTagMismatch);
-            GraphAssembler::Goto(this as *mut GraphAssembler, ok);
+            GraphAssembler::Goto(this as *mut GraphAssembler, ok); // Unreachable, but needed for graph coherency.
             GraphAssembler::Bind_0(this as *mut GraphAssembler, ok);
             pointer
         } else {
+            // Not currently supported. Implement once needed.
             rt::fatal!(V8_Fatal, c"unreachable code")
         }
     }
@@ -502,6 +514,8 @@ impl WasmGraphAssembler {
     }
 
     // Maps and their contents.
+
+    /// Maps and their contents.
     pub unsafe fn LoadMap(this: *mut Self, object: *mut Node) -> *mut Node {
         let map_word = Self::LoadImmutableFromObject(
             this,
@@ -536,6 +550,10 @@ impl WasmGraphAssembler {
         let offset = offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32;
         Self::LoadImmutableFromObject(this, MachineType::TaggedPointer(), map, offset.wrapping_sub(kHeapObjectTag))
     }
+
+    // FixedArrays.
+
+    // FixedArrays.
 
     pub unsafe fn LoadFixedArrayElement_Node_ptr(
         this: *mut Self,
@@ -697,6 +715,10 @@ impl WasmGraphAssembler {
         )
     }
 
+    // Functions, SharedFunctionInfos, FunctionData.
+
+    // Functions, SharedFunctionInfos, FunctionData.
+
     pub unsafe fn LoadSharedFunctionInfo(this: *mut Self, js_function: *mut Node) -> *mut Node {
         Self::LoadImmutableFromObject(
             this,
@@ -725,6 +747,10 @@ impl WasmGraphAssembler {
         )
     }
 
+    // JavaScript objects.
+
+    // JavaScript objects.
+
     pub unsafe fn LoadJSArrayElements(this: *mut Self, js_array: *mut Node) -> *mut Node {
         Self::LoadFromObject(
             this,
@@ -733,6 +759,10 @@ impl WasmGraphAssembler {
             (offset_of!(JSObject, elements_) - kHeapObjectTag as usize) as i32,
         )
     }
+
+    // WasmGC objects.
+
+    // WasmGC objects.
 
     pub unsafe fn FieldOffset(this: *mut Self, type_: *const StructType, field_index: u32) -> *mut Node {
         GraphAssembler::IntPtrConstant(
@@ -1095,6 +1125,10 @@ impl WasmGraphAssembler {
             TagRange::new(kWasmTrustedInstanceDataTrustedPointerTag),
         )
     }
+
+    // Generic helpers.
+
+    // Generic HeapObject helpers.
 
     pub unsafe fn HasInstanceType(this: *mut Self, heap_object: *mut Node, type_: InstanceType) -> *mut Node {
         let map = Self::LoadMap(this, heap_object);

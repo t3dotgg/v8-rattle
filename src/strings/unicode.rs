@@ -35,9 +35,9 @@ impl Utf16 {
 }
 
 impl Utf8 {
-    // Decodes UTF-8 bytes incrementally, allowing the decoding of bytes as they
-    // stream in. This **must** be followed by a call to ValueOfIncrementalFinish
-    // when the stream is complete, to ensure incomplete sequences are handled.
+    /// Decodes UTF-8 bytes incrementally, allowing the decoding of bytes as they
+    /// stream in. This **must** be followed by a call to ValueOfIncrementalFinish
+    /// when the stream is complete, to ensure incomplete sequences are handled.
     #[inline]
     pub unsafe fn ValueOfIncremental(
         cursor: *mut *const u8,
@@ -95,10 +95,10 @@ impl Utf8 {
 pub const Utf8_EncodeOneByte_kMask: i32 = !(1 << 6);
 
 impl Utf8 {
-    // Encode encodes the UTF-16 code units c and previous into the given str
-    // buffer, and combines surrogate code units into single code points. If
-    // replace_invalid is set to true, orphan surrogate code units will be replaced
-    // with kBadChar.
+    /// Encode encodes the UTF-16 code units c and previous into the given str
+    /// buffer, and combines surrogate code units into single code points. If
+    /// replace_invalid is set to true, orphan surrogate code units will be replaced
+    /// with kBadChar.
     #[inline]
     pub unsafe fn Encode(str_: *mut i8, mut c: u32, previous: i32, replace_invalid: bool) -> u32 {
         if c <= Self::kMaxOneByteChar {
@@ -203,6 +203,7 @@ impl Utf8 {
                 if Utf16::IsSurrogatePair(last as i32, character as i32) {
                     // We're in the middle of a surrogate pair. Delete the first part again.
                     write_index = write_index.wrapping_sub(Self::kSizeOfUnmatchedSurrogate as usize);
+                    // We've already read at least one character which is a lead surrogate
                     read_index = read_index.wrapping_sub(1);
                 }
                 break;
@@ -251,6 +252,7 @@ impl Utf8 {
                 if Utf16::IsSurrogatePair(last as i32, character as i32) {
                     // We're in the middle of a surrogate pair. Delete the first part again.
                     write_index = write_index.wrapping_sub(Self::kSizeOfUnmatchedSurrogate as usize);
+                    // We've already read at least one character which is a lead surrogate
                     read_index = read_index.wrapping_sub(1);
                 }
                 break;
@@ -314,8 +316,8 @@ impl Utf8 {
         0
     }
 
-    // This method decodes an UTF-8 value according to RFC 3629 and
-    // https://encoding.spec.whatwg.org/#utf-8-decoder .
+    /// This method decodes an UTF-8 value according to RFC 3629 and
+    /// https://encoding.spec.whatwg.org/#utf-8-decoder .
     pub unsafe fn CalculateValue(mut str_: *const u8, max_length: usize, cursor: *mut usize) -> u32 {
         let mut state = Utf8DfaDecoder::kAccept;
         let mut buffer: u32 = 0;
@@ -332,8 +334,8 @@ impl Utf8 {
         if state == Utf8DfaDecoder::kAccept { t } else { Self::kBadChar }
     }
 
-    // Finishes the incremental decoding, ensuring that if an unfinished sequence
-    // is left that it is replaced by a replacement char.
+    /// Finishes the incremental decoding, ensuring that if an unfinished sequence
+    /// is left that it is replaced by a replacement char.
     pub unsafe fn ValueOfIncrementalFinish(state: *mut Utf8DfaDecoder_State) -> u32 {
         if *state == Utf8DfaDecoder::kAccept {
             Self::kBufferEmpty
@@ -343,19 +345,36 @@ impl Utf8 {
         }
     }
 
+    /// Validate if the input has a valid utf-8 encoding. Unlike JS source code
+    /// this validation function will accept any unicode code point, including
+    /// kBadChar and BOMs.
+    ///
+    /// This method checks for:
+    /// - valid utf-8 endcoding (e.g. no over-long encodings),
+    /// - absence of surrogates,
+    /// - valid code point range.
     pub unsafe fn ValidateEncoding(bytes: *const u8, length: usize) -> bool {
         validate_utf8(bytes as *const i8, length)
     }
 }
 
 impl Utf16 {
-    // static
     pub unsafe fn ReplaceUnpairedSurrogates(source_code_units: *const u16, dest_code_units: *mut u16, length: usize) {
         to_well_formed_utf16(source_code_units, length, dest_code_units);
     }
 }
 
 impl Wtf8 {
+    /// Validate that the input has a valid WTF-8 encoding.
+    ///
+    /// This method checks for:
+    /// - valid utf-8 endcoding (e.g. no over-long encodings),
+    /// - absence of surrogate pairs,
+    /// - valid code point range.
+    ///
+    /// In terms of the WTF-8 specification (https://simonsapin.github.io/wtf-8/),
+    /// this function checks for a valid "generalized UTF-8" sequence, with the
+    /// additional constraint that surrogate pairs are not allowed.
     pub unsafe fn ValidateEncoding(bytes: *const u8, length: usize) -> bool {
         let mut state = GeneralizedUtf8DfaDecoder::kAccept;
         let mut current: u32 = 0;
@@ -376,7 +395,7 @@ impl Wtf8 {
         state == GeneralizedUtf8DfaDecoder::kAccept
     }
 
-    // Precondition: valid WTF-8.
+    /// Precondition: valid WTF-8.
     pub unsafe fn ScanForSurrogates(
         wtf8: base_Vector_d161b<u8>,
         surrogate_offsets: *mut vector_ElementOfImplCorpusType,
@@ -406,10 +425,15 @@ impl Wtf8 {
 }
 
 impl Uppercase {
+    // Uppercase:            point.category == 'Lu'
+    // TODO(jshin): Check if it's ok to exclude Other_Uppercase characters.
+
     pub unsafe fn Is(c: u32) -> bool { u_isupper_78(c as i32) != 0 }
 }
 
 impl Letter {
+    // Letter:               point.category in ['Lu', 'Ll', 'Lt', 'Lm', 'Lo', 'Nl']
+
     pub unsafe fn Is(c: u32) -> bool { u_isalpha_78(c as i32) != 0 }
 }
 
@@ -440,11 +464,11 @@ impl Utf16 {
 
     pub const kMaxNonSurrogateCharCode: u32 = 0xffff;
 
-    // Encoding a single UTF-16 code unit will produce 1, 2 or 3 bytes
-    // of UTF-8 data.  The special case where the unit is a surrogate
-    // trail produces 1 byte net, because the encoding of the pair is
-    // 4 bytes and the 3 bytes that were used to encode the lead surrogate
-    // can be reclaimed.
+    /// Encoding a single UTF-16 code unit will produce 1, 2 or 3 bytes
+    /// of UTF-8 data.  The special case where the unit is a surrogate
+    /// trail produces 1 byte net, because the encoding of the pair is
+    /// 4 bytes and the 3 bytes that were used to encode the lead surrogate
+    /// can be reclaimed.
     pub const kMaxExtraUtf8BytesForOneUtf16CodeUnit: i32 = 3;
 
     #[inline]
@@ -468,9 +492,19 @@ impl Latin1 {
 
 pub type Utf8Variant = u8;
 pub mod utf8_variant {
+    /// UTF-8.  Decoding an invalid byte sequence or encoding a
+    /// surrogate codepoint signals an error.
     pub const kUtf8: u8 = 0;
+    /// UTF-8.  Decoding an invalid byte sequence or encoding a
+    /// surrogate codepoint returns null.
     pub const kUtf8NoTrap: u8 = 1;
+    /// WTF-8: like UTF-8, but allows isolated (but not paired)
+    /// surrogate codepoints to be encoded and decoded.
     pub const kWtf8: u8 = 2;
+    /// Lossy UTF-8: Any byte sequence can be decoded without
+    /// error, replacing invalid UTF-8 with the replacement
+    /// character (U+FFFD).  Any sequence of codepoints can be
+    /// encoded without error, replacing surrogates with U+FFFD.
     pub const kLossyUtf8: u8 = 3;
     pub const kLastUtf8Variant: u8 = kLossyUtf8;
 }
@@ -482,12 +516,13 @@ pub struct Utf8 {
 }
 
 impl Utf8 {
-    // The unicode replacement character, used to signal invalid unicode
-    // sequences (e.g. an orphan surrogate) when converting to a UTF-8 encoding.
+    /// The unicode replacement character, used to signal invalid unicode
+    /// sequences (e.g. an orphan surrogate) when converting to a UTF-8 encoding.
     pub const kBadChar: u32 = 0xFFFD;
 
     pub const kBufferEmpty: u32 = 0;
 
+    /// any non-valid code point.
     pub const kIncomplete: u32 = 0xFFFFFFFC;
 
     pub const kMaxEncodedSize: u32 = 4;
@@ -498,22 +533,22 @@ impl Utf8 {
 
     pub const kMaxThreeByteChar: u32 = 0xffff;
 
-    // A single surrogate is coded as a 3 byte UTF-8 sequence, but two together
-    // that match are coded as a 4 byte UTF-8 sequence.
+    /// A single surrogate is coded as a 3 byte UTF-8 sequence, but two together
+    /// that match are coded as a 4 byte UTF-8 sequence.
     pub const kBytesSavedByCombiningSurrogates: u32 = 2;
 
     pub const kSizeOfUnmatchedSurrogate: u32 = 3;
 
-    // The maximum size a single UTF-16 code unit may take up when encoded as
-    // UTF-8.
+    /// The maximum size a single UTF-16 code unit may take up when encoded as
+    /// UTF-8.
     pub const kMax16BitCodeUnitSize: u32 = 3;
 
-    // The maximum size a single UTF-16 code unit known to be in the range
-    // [0,0xff] may take up when encoded as UTF-8.
+    /// The maximum size a single UTF-16 code unit known to be in the range
+    /// [0,0xff] may take up when encoded as UTF-8.
     pub const kMax8BitCodeUnitSize: u32 = 2;
 }
 
-// Encode the given characters as Utf8 into the provided output buffer.
+/// Encode the given characters as Utf8 into the provided output buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf8_EncodingResult {
@@ -539,6 +574,9 @@ pub struct Letter {
     pub _empty: u8,
 }
 
+/// LineTerminator:       'JS_Line_Terminator' in point.properties
+/// https://tc39.es/ecma262/#sec-line-terminators lists exactly 4 code points:
+/// LF (U+000A), CR (U+000D), LS(U+2028), PS(U+2029)
 #[inline(always)]
 pub unsafe fn IsLineTerminator(c: u32) -> bool { c == 0x000A || c == 0x000D || c == 0x2028 || c == 0x2029 }
 

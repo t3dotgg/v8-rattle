@@ -17,22 +17,40 @@ use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
 #[inline]
-pub unsafe fn begin_array_u8_0(__c: __Cr_array_8103f<u8, 1>) -> __wrap_iter<*const u8> { __c.begin_const() }
+pub unsafe fn begin_array_u8_0(__c: __Cr_array_8103f<u8, 1>) -> __wrap_iter<*const u8> {
+    // --------
+    __c.begin_const()
+}
 
 #[inline]
-pub unsafe fn begin_string(__c: *const string) -> __wrap_iter<*const i8> { string::__Cr_begin_const_a7072(__c) }
+pub unsafe fn begin_string(__c: *const string) -> __wrap_iter<*const i8> {
+    // --------
+    string::__Cr_begin_const_a7072(__c)
+}
 
 #[inline]
-pub unsafe fn begin_string_view(__c: basic_string_view<i8, char_traits_i8>) -> __wrap_iter<*const i8> { __c.begin() }
+pub unsafe fn begin_string_view(__c: basic_string_view<i8, char_traits_i8>) -> __wrap_iter<*const i8> {
+    // --------
+    __c.begin()
+}
 
 #[inline]
-pub unsafe fn end_array_u8_0(__c: __Cr_array_8103f<u8, 1>) -> __wrap_iter<*const u8> { __c.end_const() }
+pub unsafe fn end_array_u8_0(__c: __Cr_array_8103f<u8, 1>) -> __wrap_iter<*const u8> {
+    // --------
+    __c.end_const()
+}
 
 #[inline]
-pub unsafe fn end_string(__c: *const string) -> __wrap_iter<*const i8> { string::__Cr_end_const_83253(__c) }
+pub unsafe fn end_string(__c: *const string) -> __wrap_iter<*const i8> {
+    // --------
+    string::__Cr_end_const_83253(__c)
+}
 
 #[inline]
-pub unsafe fn end_string_view(__c: basic_string_view<i8, char_traits_i8>) -> __wrap_iter<*const i8> { __c.end() }
+pub unsafe fn end_string_view(__c: basic_string_view<i8, char_traits_i8>) -> __wrap_iter<*const i8> {
+    // --------
+    __c.end()
+}
 
 #[inline]
 pub unsafe fn cbegin_usize_array(__c: *const [usize; 5]) -> *const usize { __Cr_begin_T_23_2e67b::<usize, 5>(__c) }

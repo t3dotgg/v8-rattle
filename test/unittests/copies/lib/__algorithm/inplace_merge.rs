@@ -68,6 +68,7 @@ pub unsafe fn __half_inplace_merge_3519(
         }
         reverse_iterator::<__wrap_iter_pair_usize_i32_ptr>::__Cr_op_inc_993af(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_5200(
@@ -98,6 +99,7 @@ pub unsafe fn __half_inplace_merge_5200(
         }
         __wrap_iter_pair_usize_i32_ptr::__Cr_op_inc_0be8d(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __buffered_inplace_merge_9192(
@@ -184,11 +186,12 @@ pub unsafe fn __inplace_merge_467a(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: __wrap_iter_pair_usize_i32_ptr;
-        let mut m2: __wrap_iter_pair_usize_i32_ptr;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: __wrap_iter_pair_usize_i32_ptr; // "median" of [__first, __middle)
+        let mut m2: __wrap_iter_pair_usize_i32_ptr; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<pair<usize, i32>>(&raw mut m2, len21);
@@ -196,6 +199,7 @@ pub unsafe fn __inplace_merge_467a(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair<usize, i32>>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_6094b::<usize, i32>(__first, __middle);
                 return;
@@ -207,8 +211,8 @@ pub unsafe fn __inplace_merge_467a(
             m2 = lower_bound_4f59(__middle, __last, m1.op_deref(), *__comp);
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair<usize, i32>>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __Cr___rotate_T_T_T_163_aa3f1::<usize, i32>(m1, __middle, m2).first;

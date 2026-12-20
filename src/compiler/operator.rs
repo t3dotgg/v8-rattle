@@ -98,6 +98,9 @@ use crate::src::zone::zone_compact_set::{ZoneCompactSet, op_shl_MapRef};
 
 #[inline(always)]
 pub unsafe fn CheckRange_u8(val: usize) -> u8 {
+    // The getters on Operator for input and output counts currently return int.
+    // Thus check that the given value fits in the integer range.
+    // TODO(titzer): Remove this check once the getters return size_t.
     let _cmp = CmpLEImpl_usize_usize(val, (u8::MAX as usize).min(kMaxInt as usize));
     rt::check!(
         _cmp,
@@ -109,6 +112,9 @@ pub unsafe fn CheckRange_u8(val: usize) -> u8 {
 
 #[inline(always)]
 pub unsafe fn CheckRange_u32(val: usize) -> u32 {
+    // The getters on Operator for input and output counts currently return int.
+    // Thus check that the given value fits in the integer range.
+    // TODO(titzer): Remove this check once the getters return size_t.
     let _cmp = CmpLEImpl_usize_usize(val, (u32::MAX as usize).min(kMaxInt as usize));
     rt::check!(
         _cmp,
@@ -119,6 +125,7 @@ pub unsafe fn CheckRange_u32(val: usize) -> u32 {
 }
 
 impl Operator {
+    /// Constructor.
     pub unsafe fn ctor(
         this: *mut Self,
         opcode: u16,
@@ -196,18 +203,18 @@ impl Operator {
     }
 }
 
-// An operator represents description of the "computation" of a node in the
-// compiler IR. A computation takes values (i.e. data) as input and produces
-// zero or more values as output. The side-effects of a computation must be
-// captured by additional control and data dependencies which are part of the
-// IR graph.
-// Operators are immutable and describe the statically-known parts of a
-// computation. Thus they can be safely shared by many different nodes in the
-// IR graph, or even globally between graphs. Operators can have "static
-// parameters" which are compile-time constant parameters to the operator, such
-// as the name for a named field access, the ID of a runtime function, etc.
-// Static parameters are private to the operator and only semantically
-// meaningful to the operator itself.
+/// An operator represents description of the "computation" of a node in the
+/// compiler IR. A computation takes values (i.e. data) as input and produces
+/// zero or more values as output. The side-effects of a computation must be
+/// captured by additional control and data dependencies which are part of the
+/// IR graph.
+/// Operators are immutable and describe the statically-known parts of a
+/// computation. Thus they can be safely shared by many different nodes in the
+/// IR graph, or even globally between graphs. Operators can have "static
+/// parameters" which are compile-time constant parameters to the operator, such
+/// as the name for a named field access, the ID of a runtime function, etc.
+/// Static parameters are private to the operator and only semantically
+/// meaningful to the operator itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Operator_vtable {
@@ -225,6 +232,7 @@ pub struct Operator {
     pub mnemonic_: *const i8,
     pub opcode_: u16,
     pub properties_: Flags<u8, u8>,
+    /// Stored out of order for better field packing.
     pub effect_out_: u8,
     pub value_in_: u32,
     pub effect_in_: u32,
@@ -248,17 +256,25 @@ pub static Operator_VTABLE: rt::Const<(rt::VTable<Operator_vtable>,)> = rt::Cons
     },
 },));
 
-// Properties inform the operator-independent optimizer about legal
-// transformations for nodes that have this operator.
+/// Properties inform the operator-independent optimizer about legal
+/// transformations for nodes that have this operator.
 pub type Operator_Property = u8;
 impl Operator {
     pub const kNoProperties: Operator_Property = 0;
+    /// OP(a, b) == OP(b, a) for all inputs.
     pub const kCommutative: Operator_Property = 1 << 0;
+    /// OP(a, OP(b,c)) == OP(OP(a,b), c) for all inputs.
     pub const kAssociative: Operator_Property = 1 << 1;
+    /// OP(a); OP(a) == OP(a).
     pub const kIdempotent: Operator_Property = 1 << 2;
+    /// Has no scheduling dependency on Effects
     pub const kNoRead: Operator_Property = 1 << 3;
+    /// Does not modify any Effects and thereby
+    /// create new scheduling dependencies.
     pub const kNoWrite: Operator_Property = 1 << 4;
+    /// Can never generate an exception.
     pub const kNoThrow: Operator_Property = 1 << 5;
+    /// Can never generate an eager deoptimization exit.
     pub const kNoDeopt: Operator_Property = 1 << 6;
     pub const kFoldable: Operator_Property = Operator::kNoRead | Operator::kNoWrite;
     pub const kEliminatable: Operator_Property = Operator::kNoDeopt | Operator::kNoWrite | Operator::kNoThrow;
@@ -276,30 +292,30 @@ impl Operator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // A small integer unique to all instances of a particular kind of operator,
-    // useful for quick matching for specific kinds of operators. For fast access
-    // the opcode is stored directly in the operator object.
+    /// A small integer unique to all instances of a particular kind of operator,
+    /// useful for quick matching for specific kinds of operators. For fast access
+    /// the opcode is stored directly in the operator object.
     #[inline]
     pub unsafe fn opcode(this: *const Self) -> u16 { (*this).opcode_ }
 
-    // Returns a constant string representing the mnemonic of the operator,
-    // without the static parameters. Useful for debugging.
+    /// Returns a constant string representing the mnemonic of the operator,
+    /// without the static parameters. Useful for debugging.
     #[inline]
     pub unsafe fn mnemonic(this: *const Self) -> *const i8 { (*this).mnemonic_ }
 
-    // Check if this operator equals another operator. Equivalent operators can
-    // be merged, and nodes with equivalent operators and equivalent inputs
-    // can be merged.
+    /// Check if this operator equals another operator. Equivalent operators can
+    /// be merged, and nodes with equivalent operators and equivalent inputs
+    /// can be merged.
     #[inline]
     pub unsafe fn Equals(this: *const Self, that: *const Self) -> bool { Self::opcode(this) == Self::opcode(that) }
 
-    // Compute a hashcode to speed up equivalence-set checking.
-    // Equal operators should always have equal hashcodes, and unequal operators
-    // should have unequal hashcodes with high probability.
+    /// Compute a hashcode to speed up equivalence-set checking.
+    /// Equal operators should always have equal hashcodes, and unequal operators
+    /// should have unequal hashcodes with high probability.
     #[inline]
     pub unsafe fn HashCode(this: *const Self) -> usize { rt::zeroed!(hash<u16>).call_u16_ref(Self::opcode(this)) }
 
-    // Check whether this operator has the given property.
+    /// Check whether this operator has the given property.
     #[inline]
     pub unsafe fn HasProperty(this: *const Self, property: Operator_Property) -> bool {
         base_op_and_T_T_da37f(Self::properties(this), property).base_op_eq_T_const_847c7(property)
@@ -308,7 +324,7 @@ impl Operator {
     #[inline]
     pub unsafe fn properties(this: *const Self) -> Flags<u8, u8> { (*this).properties_ }
 
-    // TODO(titzer): convert return values here to size_t.
+    /// TODO(titzer): convert return values here to size_t.
     #[inline]
     pub unsafe fn ValueInputCount(this: *const Self) -> i32 { (*this).value_in_ as i32 }
 
@@ -351,8 +367,10 @@ impl Operator {
             as usize
     }
 
-    // Print the full operator into the given stream, including any
-    // static parameters. Useful for debugging and visualizing the IR.
+    // TODO(titzer): API for input and output types, for typechecking graph.
+
+    /// Print the full operator into the given stream, including any
+    /// static parameters. Useful for debugging and visualizing the IR.
     #[inline]
     pub unsafe fn PrintTo(this: *const Self, os: *mut ostream, verbose: Operator_PrintVerbosity) {
         // We cannot make PrintTo virtual, because default arguments to virtual
@@ -366,7 +384,7 @@ pub unsafe fn op_or(lhs: Operator_Property, rhs: Operator_Property) -> Flags<u8,
     base_op_or_T_T_62dcf(Flags::<u8, u8>::base_new_T_a7beb(lhs), rhs)
 }
 
-// Default equality function for below Operator1<*> class.
+/// Default equality function for below Operator1<*> class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct compiler_OpEqualTo_686cf<T> {
@@ -374,7 +392,7 @@ pub struct compiler_OpEqualTo_686cf<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-// Default hashing function for below Operator1<*> class.
+/// Default hashing function for below Operator1<*> class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct compiler_OpHash_b52b5<T> {
@@ -382,8 +400,8 @@ pub struct compiler_OpHash_b52b5<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-// A templatized implementation of Operator that has one static parameter of
-// type {T} with the proper default equality and hashing functions.
+/// A templatized implementation of Operator that has one static parameter of
+/// type {T} with the proper default equality and hashing functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Operator1<T, Pred, Hash> {
@@ -475,6 +493,12 @@ impl Operator1_bool {
             hash::<bool> { _empty: 0, _of: std::marker::PhantomData }.call_bool_ref(*Self::parameter(this)),
         )
     }
+
+    // For most parameter types, we have only a verbose way to print them, namely
+    // ostream << parameter. But for some types it is particularly useful to have
+    // a shorter way to print them for the node labels in Turbolizer. The
+    // following method can be overridden to provide a concise and a verbose
+    // printing of a parameter.
 
     #[inline]
     pub unsafe fn compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e7bac(
@@ -12644,15 +12668,15 @@ impl<T: Copy, Pred: Copy, Hash: Copy> Operator1<T, Pred, Hash> {
     pub unsafe fn parameter(this: *const Self) -> *const T { &raw const (*this).parameter_ }
 }
 
-// Helper to extract parameters from Operator1<*> operator.
+/// Helper to extract parameters from Operator1<*> operator.
 #[inline]
 pub unsafe fn OpParameter<T: Copy, U: Copy, V: Copy>(op: *const Operator) -> *const T {
     Operator1::<T, U, V>::parameter(Operator1::<T, U, V>::Cast(op))
 }
 
-// NOTE: We have to be careful to use the right equal/hash functions below, for
-// float/double we always use the ones operating on the bit level, for Handle<>
-// we always use the ones operating on the location level.
+/// NOTE: We have to be careful to use the right equal/hash functions below, for
+/// float/double we always use the ones operating on the bit level, for Handle<>
+/// we always use the ones operating on the location level.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OpEqualTo_f32 {

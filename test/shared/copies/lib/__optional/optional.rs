@@ -201,7 +201,7 @@ impl __Cr_optional_695cf<locale, __optional_move_base_locale_0> {
         __Cr___optional_move_assign_base_a32dd::<locale, __optional_move_base_locale_0>::ctor___optional_move_assign_base_locale_0_ref(this as *mut __Cr___optional_move_assign_base_a32dd<locale, __optional_move_base_locale_0>, p1 as *mut __Cr___optional_move_assign_base_a32dd<locale, __optional_move_base_locale_0>);
     }
 
-    // LWG2756
+    /// LWG2756
     #[inline]
     pub unsafe fn op_assign_locale_0(this: *mut Self, __v: *mut locale) -> *mut Self {
         if __optional_storage_base_locale::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base) {

@@ -7,8 +7,8 @@
 use crate::src::execution::isolate::Isolate;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
 
-// Almost identical to setup-isolate-full.cc. The difference is that while
-// testing the embedded snapshot blob can be missing.
+/// Almost identical to setup-isolate-full.cc. The difference is that while
+/// testing the embedded snapshot blob can be missing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetupIsolateDelegateForTests {
@@ -63,6 +63,6 @@ impl SetupIsolateDelegateForTests {
         if !compile_builtins {
             return;
         }
-        SetupIsolateDelegate::SetupBuiltinsInternal(isolate, false);
+        SetupIsolateDelegate::SetupBuiltinsInternal(isolate, /* compute_builtins_effects */ false);
     }
 }

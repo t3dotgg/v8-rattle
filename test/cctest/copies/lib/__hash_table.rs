@@ -121,7 +121,7 @@ impl __hash_table_isize_hash_isize_63fe___emplace_unique_isize_Lambda_792 {
                     hash,
                     *__args2,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_isize_hash_isize_63fe::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_isize_hash_isize_63fe::max_load_factor((*this).this_)
                 {
@@ -238,7 +238,7 @@ impl __hash_table_NodeType_c645___emplace_unique_NodeType_ref_Lambda_792 {
                     hash,
                     *__args2,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_u32_hash_u32_9f31::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_u32_hash_u32_9f31::max_load_factor((*this).this_)
                 {

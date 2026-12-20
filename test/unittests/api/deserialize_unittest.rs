@@ -269,6 +269,7 @@ impl DeserializeTest {
     }
 }
 
+/// Check that deserialization works.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeTest_Deserialize_Test {
@@ -309,6 +310,7 @@ impl DeserializeTest_Deserialize_Test {
         DeserializeTest::ctor(this as *mut DeserializeTest);
         *(this as *mut *const rt::Table) =
             &raw const DeserializeTest_Deserialize_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Check that deserialization works.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -439,6 +441,8 @@ impl DeserializeTest_Deserialize_Test {
     pub unsafe fn dtor(this: *mut Self) { DeserializeTest::dtor(this as *mut DeserializeTest); }
 }
 
+/// Check that deserialization with a different script rejects the cache but
+/// still works via standard compilation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeTest_DeserializeRejectsDifferentSource_Test {
@@ -482,6 +486,8 @@ impl DeserializeTest_DeserializeRejectsDifferentSource_Test {
         DeserializeTest::ctor(this as *mut DeserializeTest);
         *(this as *mut *const rt::Table) =
             &raw const DeserializeTest_DeserializeRejectsDifferentSource_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Check that deserialization with a different script rejects the cache but
+        // still works via standard compilation.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -676,6 +682,7 @@ impl DeserializeThread {
     }
 }
 
+/// Check that off-thread deserialization works.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeTest_OffThreadDeserialize_Test {
@@ -717,6 +724,7 @@ impl DeserializeTest_OffThreadDeserialize_Test {
         DeserializeTest::ctor(this as *mut DeserializeTest);
         *(this as *mut *const rt::Table) =
             &raw const DeserializeTest_OffThreadDeserialize_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Check that off-thread deserialization works.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -900,10 +908,10 @@ pub unsafe fn SourceWithLongMagicComments(ret: *mut string, mut body: basic_stri
     }
 }
 
-// Compiled scripts have the source map URL magic comment value as a slice of
-// the source (the source URL and debug ID are sequential copies). The code
-// cache contains it as a sequential string, since the slice could not be
-// deserialized off-thread, where the source is not available.
+/// Compiled scripts have the source map URL magic comment value as a slice of
+/// the source (the source URL and debug ID are sequential copies). The code
+/// cache contains it as a sequential string, since the slice could not be
+/// deserialized off-thread, where the source is not available.
 pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: Local<Script>, expect_slices: bool) {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let i_script = DirectHandle::<crate::src::objects::script::Script>::internal_new_T_Isolate_ptr_439a9(
@@ -1823,6 +1831,7 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
     }
 }
 
+/// Check that off-thread deserialization works.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
@@ -1867,6 +1876,7 @@ impl DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test {
         *(this as *mut *const rt::Table) =
             &raw const DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Check that off-thread deserialization works.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2102,6 +2112,7 @@ impl DeserializeStarterThread {
     }
 }
 
+/// Check that off-thread deserialization started from a background thread works.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
@@ -2146,6 +2157,7 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
         *(this as *mut *const rt::Table) =
             &raw const DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Check that off-thread deserialization started from a background thread works.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2316,15 +2328,15 @@ impl DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test {
     pub unsafe fn dtor(this: *mut Self) { DeserializeTest::dtor(this as *mut DeserializeTest); }
 }
 
-// This class is a dynamic wrapper for v8::ScriptOrigin, using v8::Global for
-// its fields, instead of v8::Local. Therefore, it can be used in tests such as
-// the ones below, which explicitly disable conservative stack scanning. In such
-// tests, using v8::ScriptOrigin in configurations where v8::Local is a direct
-// pointer (i.e., with v8_enable_direct_handle=true) would have been incorrect.
-// Without CSS, the GC could miss an object referenced by a v8::Local (if it was
-// not otherwise retained). Or, even if the object was retained, the GC could
-// move it without updating the v8::Local. In both cases, the v8::Local would
-// contain an invalid direct pointer after GC.
+/// This class is a dynamic wrapper for v8::ScriptOrigin, using v8::Global for
+/// its fields, instead of v8::Local. Therefore, it can be used in tests such as
+/// the ones below, which explicitly disable conservative stack scanning. In such
+/// tests, using v8::ScriptOrigin in configurations where v8::Local is a direct
+/// pointer (i.e., with v8_enable_direct_handle=true) would have been incorrect.
+/// Without CSS, the GC could miss an object referenced by a v8::Local (if it was
+/// not otherwise retained). Or, even if the object was retained, the GC could
+/// move it without updating the v8::Local. In both cases, the v8::Local would
+/// contain an invalid direct pointer after GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentScriptOrigin {
@@ -2414,11 +2426,11 @@ impl MergeDeserializedCodeTest {
     pub unsafe fn dtor(this: *mut Self) { DeserializeTest::dtor(this as *mut DeserializeTest); }
 }
 
-// The source code used in these tests.
+/// The source code used in these tests.
 pub static MergeDeserializedCodeTest_kSourceCode: rt::Const<[i8; 336]> = rt::Const::new(rt::chars(b"\n    // Looks like an IIFE but isn't, to get eagerly parsed:\n    { let captured = 10;\n      var eager = (function () {\n        // Actual IIFE, also eagerly parsed:\n        return (function iife() {\n          return captured, 42;\n        })();\n      });\n      // Lazily parsed:\n      var lazy = function () { return eager(); };\n    }\n  "));
 
-// Objects from the Script's object graph whose lifetimes and connectedness
-// are useful to track.
+/// Objects from the Script's object graph whose lifetimes and connectedness
+/// are useful to track.
 pub type MergeDeserializedCodeTest_ScriptObject = u32;
 impl MergeDeserializedCodeTest {
     pub const kScript: MergeDeserializedCodeTest_ScriptObject = 0;
@@ -2581,7 +2593,7 @@ impl MergeDeserializedCodeTest {
                 1,
             )
             .base
-            .GetHeapObjectAssumeWeak(),
+            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             SourceLocation::CurrentIfDebug(),
         );
         let _cmp = CmpEQImpl_bool_bool(SharedFunctionInfo::is_compiled(eager.op_arrow()), eager_should_be_compiled);
@@ -2613,7 +2625,7 @@ impl MergeDeserializedCodeTest {
                     2,
                 )
                 .base
-                .GetHeapObjectAssumeWeak(),
+                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 SourceLocation::CurrentIfDebug(),
             );
             rt::check!(SharedFunctionInfo::is_compiled(iife.op_arrow()), V8_Fatal, c"iife->is_compiled()");
@@ -2646,7 +2658,7 @@ impl MergeDeserializedCodeTest {
                 3,
             )
             .base
-            .GetHeapObjectAssumeWeak(),
+            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             SourceLocation::CurrentIfDebug(),
         );
         let _cmp = CmpEQImpl_bool_bool(SharedFunctionInfo::is_compiled(lazy.op_arrow()), lazy_should_be_compiled);
@@ -2675,7 +2687,7 @@ impl MergeDeserializedCodeTest {
                         index as u32,
                     )
                     .base
-                    .GetHeapObjectAssumeWeak(),
+                    .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
                 SharedFunctionInfo::EnsureOldForTesting(sfi);
@@ -2872,6 +2884,9 @@ impl MergeDeserializedCodeTest {
                     DeserializeTest::isolate(this as *mut DeserializeTest),
                     &raw const script,
                 );
+                // It doesn't make any sense to configure a test case which says it
+                // doesn't want to retain the toplevel SFI but does want to run the
+                // script later.
                 rt::check!(
                     (retained_before_background_merge & Self::kToplevelSfiFlag) as i32 != 0,
                     V8_Fatal,
@@ -2954,6 +2969,7 @@ impl MergeDeserializedCodeTest {
                 &Integer::New(DeserializeTest::isolate(this as *mut DeserializeTest), 42),
             );
             rt::check!(_cmp, V8_Fatal, c"RunGlobalFunc(\"lazy\") == v8::Integer::New(isolate(), 42)");
+            // lazy_should_be_compiled
             Self::ValidateStandaloneGraphAndPopulateArray(
                 this,
                 Self::GetSharedFunctionInfo_Script(script),
@@ -3133,14 +3149,14 @@ impl MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test {
         // Retain everything; age nothing.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kAllScriptObjects,
-            MergeDeserializedCodeTest::kNone,
-            false,
-            MergeDeserializedCodeTest::kAllScriptObjects,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kAllScriptObjects,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kNone,
+            /* run_code_after_background_merge */ false,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kAllScriptObjects,
             MergeDeserializedCodeTest::kNone,
             false,
             true,
-        );
+        ); // aged_after_background_merge
     }
 }
 
@@ -3250,14 +3266,14 @@ impl MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Test {
         // Retain nothing.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kNone,
-            MergeDeserializedCodeTest::kNone,
-            false,
-            MergeDeserializedCodeTest::kNone,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kNone,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kNone,
+            /* run_code_after_background_merge */ false,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kNone,
             MergeDeserializedCodeTest::kNone,
             false,
             true,
-        );
+        ); // aged_after_background_merge
     }
 }
 
@@ -3368,14 +3384,14 @@ impl MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLate_Test {
         // though other retainers are discarded.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kAllScriptObjects,
-            MergeDeserializedCodeTest::kNone,
-            false,
-            MergeDeserializedCodeTest::kNone,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kAllScriptObjects,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kNone,
+            /* run_code_after_background_merge */ false,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kNone,
             MergeDeserializedCodeTest::kNone,
             false,
             true,
-        );
+        ); // aged_after_background_merge
     }
 }
 
@@ -3483,14 +3499,14 @@ impl MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test {
         // Retain all SFIs but age them.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kAllSfis,
-            MergeDeserializedCodeTest::kAllCompiledSfis,
-            false,
-            MergeDeserializedCodeTest::kAllSfis,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kAllSfis,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kAllCompiledSfis,
+            /* run_code_after_background_merge */ false,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kAllSfis,
             MergeDeserializedCodeTest::kNone,
             false,
             true,
-        );
+        ); // aged_after_background_merge
     }
 }
 
@@ -3595,14 +3611,14 @@ impl MergeDeserializedCodeTest_MergeBasic_Test {
         // This is a common scenario which requires a merge.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kEagerAndLazy,
-            MergeDeserializedCodeTest::kToplevelSfiFlag,
-            false,
-            MergeDeserializedCodeTest::kNone,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kEagerAndLazy,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kToplevelSfiFlag,
+            /* run_code_after_background_merge */ false,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kNone,
             MergeDeserializedCodeTest::kNone,
             false,
             true,
-        );
+        ); // aged_after_background_merge
     }
 }
 
@@ -3711,14 +3727,14 @@ impl MergeDeserializedCodeTest_MergeBasicWithFlushing_Test {
         // This is a common scenario which requires a merge.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kEagerAndLazy,
-            MergeDeserializedCodeTest::kToplevelAndEager,
-            false,
-            MergeDeserializedCodeTest::kNone,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kEagerAndLazy,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kToplevelAndEager,
+            /* run_code_after_background_merge */ false,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kNone,
             MergeDeserializedCodeTest::kNone,
             false,
             true,
-        );
+        ); // aged_after_background_merge
     }
 }
 
@@ -3828,14 +3844,14 @@ impl MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test {
         // after completion on the main thread.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kEagerAndLazy,
-            MergeDeserializedCodeTest::kToplevelSfiFlag,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kEagerAndLazy,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kToplevelSfiFlag,
+            /* run_code_after_background_merge */ false,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kNone,
+            /* aged_after_background_merge */ MergeDeserializedCodeTest::kEagerSfiFlag,
+            /* lazy_should_be_compiled */ false,
             false,
-            MergeDeserializedCodeTest::kNone,
-            MergeDeserializedCodeTest::kEagerSfiFlag,
-            false,
-            false,
-        );
+        ); // eager_should_be_compiled
     }
 }
 
@@ -3947,14 +3963,14 @@ impl MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Test {
         // created when running the script, so the main thread needn't redo the merge.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kToplevelEagerAndLazy,
-            MergeDeserializedCodeTest::kToplevelSfiFlag,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kToplevelEagerAndLazy,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kToplevelSfiFlag,
+            /* run_code_after_background_merge */ true,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kAllScriptObjects,
+            /* aged_after_background_merge */ MergeDeserializedCodeTest::kNone,
             true,
-            MergeDeserializedCodeTest::kAllScriptObjects,
-            MergeDeserializedCodeTest::kNone,
             true,
-            true,
-        );
+        ); // lazy_should_be_compiled
     }
 }
 
@@ -4064,14 +4080,14 @@ impl MergeDeserializedCodeTest_MainThreadReMerge_Test {
         // IIFE SFI is recreated. Thus, the main thread must redo the merge.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kToplevelEagerAndLazy,
-            MergeDeserializedCodeTest::kToplevelAndEager,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kToplevelEagerAndLazy,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kToplevelAndEager,
+            /* run_code_after_background_merge */ true,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kAllScriptObjects,
+            /* aged_after_background_merge */ MergeDeserializedCodeTest::kToplevelSfiFlag,
             true,
-            MergeDeserializedCodeTest::kAllScriptObjects,
-            MergeDeserializedCodeTest::kToplevelSfiFlag,
             true,
-            true,
-        );
+        ); // lazy_should_be_compiled
     }
 }
 
@@ -4180,14 +4196,14 @@ impl MergeDeserializedCodeTest_Regress1360024_Test {
         // merge algorithm had selected any uncompiled SFIs from the new script.
         MergeDeserializedCodeTest::TestOffThreadMerge(
             this as *mut MergeDeserializedCodeTest,
-            MergeDeserializedCodeTest::kToplevelAndEager,
-            MergeDeserializedCodeTest::kToplevelAndEager,
+            /* retained_before_background_merge */ MergeDeserializedCodeTest::kToplevelAndEager,
+            /* aged_before_background_merge */ MergeDeserializedCodeTest::kToplevelAndEager,
+            /* run_code_after_background_merge */ true,
+            /* retained_after_background_merge */ MergeDeserializedCodeTest::kToplevelAndEager,
+            /* aged_after_background_merge */ MergeDeserializedCodeTest::kToplevelSfiFlag,
             true,
-            MergeDeserializedCodeTest::kToplevelAndEager,
-            MergeDeserializedCodeTest::kToplevelSfiFlag,
             true,
-            true,
-        );
+        ); // lazy_should_be_compiled
     }
 }
 
@@ -4389,6 +4405,8 @@ impl MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test {
             V8_Fatal,
             c"task->ShouldMergeWithExistingScript()"
         );
+        // Run the original script, which will cause its top-level SFI to become
+        // compiled again, and make the SFI for the nested function exist.
         rt::check!(
             !Script::Run(
                 Local::<Script>::op_arrow(&PersistentBase::<Script>::Get(
@@ -4987,6 +5005,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
         MergeDeserializedCodeTest_MergeThread::ctor(merge_thread, task.get());
         let _merge_thread = rt::guard(merge_thread);
         rt::check!(Thread::Start(merge_thread as *mut Thread), V8_Fatal, c"merge_thread.Start()");
+        // Wait until background merge is paused at the sync point.
         rt::check!(SynchronizationPointSupport::WaitUntilBlocked(SynchronizationPointSupport::Get(), basic_string_view::<i8, char_traits_i8> { __data_: c"BeforeGetOuterScopeInfo".as_ptr(), __size_: 23, _of: std::marker::PhantomData }, TimeDelta::FromSeconds(10)), V8_Fatal, c"base::SynchronizationPointSupport::Get()->WaitUntilBlocked( \"BeforeGetOuterScopeInfo\", base::TimeDelta::FromSeconds(10))");
         // While background merge is paused before reading outer scope info, trigger
         // real lazy compilation of 'f' on the main thread.
@@ -4999,6 +5018,7 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"42 == actual->Int32Value(context()).FromJust()");
+        // Resume the background merge thread.
         rt::check!(
             SynchronizationPointSupport::Resume(
                 SynchronizationPointSupport::Get(),
@@ -5110,6 +5130,25 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
 
 pub static MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_Test_TestBody_kSourceCode: rt::Const<[i8; 146]> = rt::Const::new(rt::chars(b"var outer = function () {\n  var x = 1;\n  var g = function () { return x; };\n  var f = function () { return 42; };\n  return f;\n};\nvar f = outer();"));
 
+/// POC: Relaxed-store publication of fresh SharedFunctionInfo into
+/// Script::infos() read concurrently by BackgroundMergeTask without acquire.
+///
+/// Writer (main thread): calling an uncompiled outer closure triggers lazy
+/// compilation, which for every nested function literal calls
+/// Compiler::GetSharedFunctionInfo -> NewSharedFunctionInfoForLiteral ->
+/// SharedFunctionInfo::SetScript. SetScript publishes the freshly-allocated
+/// SFI into the live cached Script's infos() WeakFixedArray with a relaxed
+/// store (fixed-array-inl.h TaggedArrayBase::set -> Relaxed_Store).
+///
+/// Reader (background thread): BackgroundMergeTask::BeginMergeInBackground
+/// iterates the same infos() array and relaxed-loads each slot
+/// (compiler.cc:2447), then immediately dereferences the loaded object
+/// (HasBytecodeArray / scope_info / RecordScopeInfos at 2466-2504).
+///
+/// There is no release fence between SFI field initialisation and the infos()
+/// pointer store, and no acquire on the infos() load. TSAN reports this as a
+/// data race; on ARM/ARM64 the background thread may observe the new pointer
+/// before the SFI's field stores are visible.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMerge_Test {
@@ -5156,6 +5195,25 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                 .0
                 .0
                 .slots as *const rt::Table;
+        // POC: Relaxed-store publication of fresh SharedFunctionInfo into
+        // Script::infos() read concurrently by BackgroundMergeTask without acquire.
+        //
+        // Writer (main thread): calling an uncompiled outer closure triggers lazy
+        // compilation, which for every nested function literal calls
+        // Compiler::GetSharedFunctionInfo -> NewSharedFunctionInfoForLiteral ->
+        // SharedFunctionInfo::SetScript. SetScript publishes the freshly-allocated
+        // SFI into the live cached Script's infos() WeakFixedArray with a relaxed
+        // store (fixed-array-inl.h TaggedArrayBase::set -> Relaxed_Store).
+        //
+        // Reader (background thread): BackgroundMergeTask::BeginMergeInBackground
+        // iterates the same infos() array and relaxed-loads each slot
+        // (compiler.cc:2447), then immediately dereferences the loaded object
+        // (HasBytecodeArray / scope_info / RecordScopeInfos at 2466-2504).
+        //
+        // There is no release fence between SFI field initialisation and the infos()
+        // pointer store, and no acquire on the infos() load. TSAN reports this as a
+        // data race; on ARM/ARM64 the background thread may observe the new pointer
+        // before the SFI's field stores are visible.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5297,6 +5355,9 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                 V8_Fatal,
                 c"!script->Run(context()).IsEmpty()"
             );
+            // Compile all padding + quick closures so the code cache is fully
+            // populated; this makes the deserialised new_script have an SFI in every
+            // slot, so the background merge does work for every iteration.
             rt::check!(!Script::Run(Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(DeserializeTest::context(&raw mut (*this).base.base), DeserializeTest::NewString(&raw mut (*this).base.base, c"for (var p of pad) p(); for (var q of quick) q();".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), DeserializeTest::context(&raw mut (*this).base.base)).IsEmpty(), V8_Fatal, c"!Script::Compile( context(), NewString(\"for (var p of pad) p(); for (var q of quick) q();\")) .ToLocalChecked() ->Run(context()) .IsEmpty()");
             unique_ptr_CachedData::reset_CachedData_ptr(
                 &raw mut cached_data,
@@ -5599,7 +5660,7 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
             );
             // Create a bunch of copies of the code cache data.
             for _ in 0..kSimultaneousScripts {
-                vector_unique_ptr_CachedData::__Cr_emplace_back_T_1088_d12f9(
+                vector_unique_ptr_CachedData::__Cr_emplace_back_T_1091_d12f9(
                     &raw mut cached_data,
                     &mut ScriptCompiler::CreateCodeCache(Script::GetUnboundScript(Local::<Script>::op_arrow(
                         &raw const script,
@@ -5611,6 +5672,7 @@ impl MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test {
             SharedFunctionInfo::EnsureOldForTesting(MergeDeserializedCodeTest::GetSharedFunctionInfo_Script(script));
         }
         {
+            // We need to invoke GC without stack, otherwise some objects may survive.
             rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
                 no_stack_scanning,
@@ -5943,7 +6005,7 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
                 Local::<Value>::new(),
                 false,
                 false,
-                true,
+                /* is_module= */ true,
                 Local::<Data>::new(),
             );
             let mut module_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
@@ -6208,6 +6270,12 @@ impl MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test {
 
 pub static MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test_TestBody_kPolyglotSource: rt::Const<[i8; 320]> = rt::Const::new(rt::chars(b"let L0 = 1;\nvar z, o;\nfunction g() { throw 1; }\nfunction K(a, b) { var t = globalThis.top; (t.__keep = t.__keep || []).push(a, b); }\nz = await /1; function lazyOuter() { function inner() {} } { try { g() } catch /* 1, o = { a: function () {}, 'NAMENAMENAMENAME' //*/\n(e) { K(() => e, function later() { return e }) } }\n"));
 
+/// Regression test for crbug.com/589815794:
+/// Serializer::ObjectSerializer::VisitPointers must not coalesce ReadOnlySpace
+/// slots into OutputRawData runs, because BackgroundMergeTask can concurrently
+/// overwrite ScopeInfo::inferred_function_name with a mutable heap string
+/// between VisitPointers and OutputRawData's PutRaw, leaving a raw dangling
+/// compressed heap pointer in the serialized code cache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test {
@@ -6256,6 +6324,12 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Regression test for crbug.com/589815794:
+        // Serializer::ObjectSerializer::VisitPointers must not coalesce ReadOnlySpace
+        // slots into OutputRawData runs, because BackgroundMergeTask can concurrently
+        // overwrite ScopeInfo::inferred_function_name with a mutable heap string
+        // between VisitPointers and OutputRawData's PutRaw, leaving a raw dangling
+        // compressed heap pointer in the serialized code cache.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6806,10 +6880,10 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
 
 pub static MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_kSource: rt::Const<[i8; 189]> = rt::Const::new(rt::chars(b"var G;\n(function setG(fn) { G = fn; })(\n  (function G() {\n    return {\n      copyWithin: function() {\n        eval('');\n        return new Error().stack;\n      }\n    }.copyWithin;\n  })\n);\n"));
 
-// 5. Run CreateCodeCache on the main thread while pausing right before
-// OutputRawData copies ScopeInfo raw bytes, and execute the background
-// merge (which mutates ScopeInfo::inferred_function_name to the heap string
-// "G.copyWithin") during that pause.
+/// 5. Run CreateCodeCache on the main thread while pausing right before
+/// OutputRawData copies ScopeInfo raw bytes, and execute the background
+/// merge (which mutates ScopeInfo::inferred_function_name to the heap string
+/// "G.copyWithin") during that pause.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_TestBody_RaceMergeThread

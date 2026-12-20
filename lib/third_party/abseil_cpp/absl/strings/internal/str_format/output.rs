@@ -27,7 +27,7 @@ use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatSink;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FILESink;
 
-// Provide RawSink integration with common types from the STL.
+/// Provide RawSink integration with common types from the STL.
 #[inline]
 pub unsafe fn AbslFormatFlush(out: *mut string, s: basic_string_view<i8, char_traits_i8>) {
     string::append_i8_ptr_usize(out, s.data(), s.size());
@@ -38,8 +38,8 @@ pub unsafe fn AbslFormatFlush_ostream_ptr(out: *mut ostream, s: basic_string_vie
     ostream::write(out, s.data(), s.size() as isize);
 }
 
-// This is a SFINAE to get a better compiler error message when the type
-// is not supported.
+/// This is a SFINAE to get a better compiler error message when the type
+/// is not supported.
 pub unsafe fn InvokeFlush_FormatSink(out: *mut FormatSink, s: basic_string_view<i8, char_traits_i8>) {
     crate::lib::third_party::abseil_cpp::absl::strings::str_format::AbslFormatFlush(out, s);
 }

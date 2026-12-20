@@ -35,11 +35,11 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
 
-// This reducer is part of the JavaScript pipeline and contains lowering of
-// wasm nodes (from inlined wasm functions).
-//
-// The reducer replaces all TrapIf nodes with a conditional goto to deferred
-// code containing a call to the trap builtin.
+/// This reducer is part of the JavaScript pipeline and contains lowering of
+/// wasm nodes (from inlined wasm functions).
+///
+/// The reducer replaces all TrapIf nodes with a conditional goto to deferred
+/// code containing a call to the trap builtin.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmJSLoweringReducer_a4ab {
@@ -120,6 +120,7 @@ impl WasmJSLoweringReducer_a4ab {
 
     #[inline]
     pub unsafe fn LowerWasmTrap(this: *mut Self, frame_state: OptionalV<EagerFrameState>, trap_id: TrapId) {
+        // All WasmTrap nodes in JS need to have a FrameState.
         let trap = trap_id;
         let needs_frame_state = true;
         let tf_descriptor = GetBuiltinCallDescriptor(
@@ -179,7 +180,7 @@ impl WasmJSLoweringReducer_a4ab {
                 .base
                 .base
                 .base,
-        );
+        ); // The trap builtin never returns.
     }
 
     #[inline]

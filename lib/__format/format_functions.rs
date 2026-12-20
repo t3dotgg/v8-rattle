@@ -369,9 +369,9 @@ pub unsafe fn __vformat_to_6071(
     )
 }
 
-// The function is _LIBCPP_ALWAYS_INLINE since the compiler is bad at inlining
-// https://reviews.llvm.org/D110499#inline-1180704
-// TODO FMT Evaluate whether we want to file a Clang bug report regarding this.
+/// The function is _LIBCPP_ALWAYS_INLINE since the compiler is bad at inlining
+/// https://reviews.llvm.org/D110499#inline-1180704
+/// TODO FMT Evaluate whether we want to file a Clang bug report regarding this.
 #[inline(always)]
 pub unsafe fn vformat_to_91fe(
     __out_it: back_insert_iterator<__output_buffer_i8>,
@@ -381,12 +381,17 @@ pub unsafe fn vformat_to_91fe(
     __vformat_to_6071(__out_it, __fmt, __args)
 }
 
+// Try constant folding the format string instead of going through the whole formatting machinery. If there is no
+// constant folding no extra code should be emitted (with optimizations enabled) and the function returns nullopt. When
+// constant folding is successful, the formatting is performed and the resulting string is returned.
+
 pub unsafe fn __try_constant_folding_i8(
     ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
     __fmt: basic_string_view<i8, char_traits_i8>,
     __args: basic_format_args_format_context,
 ) {
     // Fold strings not containing '{' or '}' to just return the string
+    // Make sure the compiler knows this call can be eliminated
     // Fold '{}' to the appropriate conversion function
     op_eq_i8_char_traits_i8_1(
         __fmt,
@@ -398,8 +403,8 @@ pub unsafe fn __try_constant_folding_i8(
     *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
 }
 
-// TODO FMT This needs to be a template or std::to_chars(floating-point) availability markup
-// fires too eagerly, see http://llvm.org/PR61563.
+/// TODO FMT This needs to be a template or std::to_chars(floating-point) availability markup
+/// fires too eagerly, see http://llvm.org/PR61563.
 #[inline(always)]
 pub unsafe fn vformat_void(
     ret: *mut string,
@@ -408,7 +413,7 @@ pub unsafe fn vformat_void(
 ) {
     let mut result = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
     __try_constant_folding_i8(&raw mut result, __fmt, __args);
-    let ___result = rt::guard(&raw mut result);
+    let _result = rt::guard(&raw mut result);
     if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const result.base.base.base.base.base) {
         string::__Cr_ctor_string_ref_c350e(
             ret,
@@ -418,7 +423,7 @@ pub unsafe fn vformat_void(
     }
     rt::local!(buffer, __allocating_buffer_i8);
     __allocating_buffer_i8::ctor(buffer);
-    let ___buffer = rt::guard(buffer);
+    let _buffer = rt::guard(buffer);
     vformat_to_91fe(__output_buffer_i8::__make_output_iterator(buffer as *mut __output_buffer_i8), __fmt, __args);
     string::ctor_string_view_0(ret, __allocating_buffer_i8::__view(buffer), rt::zeroed!(allocator<i8>));
 }

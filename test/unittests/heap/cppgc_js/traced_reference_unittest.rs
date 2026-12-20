@@ -2312,7 +2312,7 @@ impl TracedReferenceTest_EqualityHeterogenous_Test {
     }
 }
 
-// Must be used on stack.
+/// Must be used on stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSVisitorForTesting {
@@ -4567,9 +4567,9 @@ impl TracedReferenceTest_WriteBarrierForOnStackMove_Test {
     }
 }
 
-// A garbage-collected object that resets its own TracedReference from a
-// pre-finalizer. Blink reaches the same shape via
-// DOMTimer::Dispose() -> ScheduledAction::Dispose().
+/// A garbage-collected object that resets its own TracedReference from a
+/// pre-finalizer. Blink reaches the same shape via
+/// DOMTimer::Dispose() -> ScheduledAction::Dispose().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResettingPreFinalizer {
@@ -4606,6 +4606,14 @@ impl ResettingPreFinalizer {
     pub unsafe fn Dispose(this: *mut Self) { TracedReferenceBase::Reset(&raw mut (*this).ref_.base.base); }
 }
 
+/// A pre-finalizer only runs on an object the collector already found to be
+/// dead, so that object was never traced, and `ResetDeadNodes()` released its
+/// TracedNode earlier in the same atomic pause. If the object's pre-finalizer
+/// resets the TracedReference, it would release its TracedNode a second time.
+///
+/// Note that the pre-finalizer here does not misuse the API: cppgc documents
+/// that a pre-finalizer "may access the whole object graph, irrespective of
+/// whether objects are considered dead or alive".
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test {
@@ -4738,6 +4746,8 @@ impl TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test
             ),
             second,
         );
+        // The two references must be backed by distinct TracedNodes. With the double
+        // free, creating `ref2` reused `ref1`'s node and overwrote its object.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i8_ptr_i8_ptr_T_Local_Object_ref_1415::<Object>(
@@ -4802,6 +4812,14 @@ impl TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test
         *(this as *mut *const rt::Table) =
             &raw const TracedReferencePreFinalizerTest_PreFinalizerResetDoesNotDoubleFreeNode_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A pre-finalizer only runs on an object the collector already found to be
+        // dead, so that object was never traced, and `ResetDeadNodes()` released its
+        // TracedNode earlier in the same atomic pause. If the object's pre-finalizer
+        // resets the TracedReference, it would release its TracedNode a second time.
+        //
+        // Note that the pre-finalizer here does not misuse the API: cppgc documents
+        // that a pre-finalizer "may access the whole object graph, irrespective of
+        // whether objects are considered dead or alive".
     }
 }
 

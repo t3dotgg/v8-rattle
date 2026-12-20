@@ -1085,6 +1085,8 @@ impl CompilerTestWithPrintExtension_Print_Test {
     }
 }
 
+/// The following test method stems from my coding efforts today. It
+/// tests all the functionality I have added to the compiler today
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_Stuff_Test {
@@ -1126,13 +1128,23 @@ impl CompilerTest_Stuff_Test {
             this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
         );
         *(this as *mut *const rt::Table) = &raw const CompilerTest_Stuff_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The following test method stems from my coding efforts today. It
+        // tests all the functionality I have added to the compiler today
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         )));
-        let source: *const i8 = c"r = 0;\na = new Object;\nif (a == a) r+=1;\nif (a != new Object()) r+=2;\na.x = 42;\nif (a.x == 42) r+=4;\nfunction foo() { var x = 87; return x; }\nif (foo() == 87) r+=8;\nfunction bar() { var x; x = 99; return x; }\nif (bar() == 99) r+=16;\nfunction baz() { var x = 1, y, z = 2; y = 3; return x + y + z; }\nif (baz() == 6) r+=32;\nfunction Cons0() { this.x = 42; this.y = 87; }\nif (new Cons0().x == 42) r+=64;\nif (new Cons0().y == 87) r+=128;\nfunction Cons2(x, y) { this.sum = x + y; }\nif (new Cons2(3,4).sum == 7) r+=256;".as_ptr();
+        // 1
+        // 2
+        // 4
+        // 8
+        // 16
+        // 32
+        // 64
+        // 128
+        let source: *const i8 = c"r = 0;\na = new Object;\nif (a == a) r+=1;\nif (a != new Object()) r+=2;\na.x = 42;\nif (a.x == 42) r+=4;\nfunction foo() { var x = 87; return x; }\nif (foo() == 87) r+=8;\nfunction bar() { var x; x = 99; return x; }\nif (bar() == 99) r+=16;\nfunction baz() { var x = 1, y, z = 2; y = 3; return x + y + z; }\nif (baz() == 6) r+=32;\nfunction Cons0() { this.x = 42; this.y = 87; }\nif (new Cons0().x == 42) r+=64;\nif (new Cons0().y == 87) r+=128;\nfunction Cons2(x, y) { this.sum = x + y; }\nif (new Cons2(3,4).sum == 7) r+=256;".as_ptr(); // 256
         let fun = Compile(source);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1519,6 +1531,12 @@ impl CompilerTest_UncaughtThrow_Test {
     }
 }
 
+/// Tests calling a builtin function from C/C++ code, and the builtin function
+/// performs GC. It creates a stack frame looks like following:
+///   | C (PerformGC) |
+///   |   JS-to-C     |
+///   |      JS       |
+///   |   C-to-JS     |
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTestWithPrintExtension_C2JSFrames_Test {
@@ -1561,6 +1579,12 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
         CompilerTestWithPrintExtension::ctor(this as *mut CompilerTestWithPrintExtension);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTestWithPrintExtension_C2JSFrames_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests calling a builtin function from C/C++ code, and the builtin function
+        // performs GC. It creates a stack frame looks like following:
+        //   | C (PerformGC) |
+        //   |   JS-to-C     |
+        //   |      JS       |
+        //   |   C-to-JS     |
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1772,6 +1796,8 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
     }
 }
 
+/// Regression 236. Calling InitLineEnds on a Script with undefined
+/// source resulted in crash.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_Regression236_Test {
@@ -1814,6 +1840,8 @@ impl CompilerTest_Regression236_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_Regression236_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression 236. Calling InitLineEnds on a Script with undefined
+        // source resulted in crash.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2442,6 +2470,8 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"%OptimizeFunctionOnNextCall(f); f(fun1);".as_ptr(),
         );
+        // Verify that the feedback is still "gathered" despite a recompilation
+        // of the full code.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(JSFunction::HasAttachedOptimizedCode(
@@ -2723,6 +2753,8 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
             ),
             SourceLocation::CurrentIfDebug(),
         );
+        // If we are compiling lazily then it should not be compiled, and so no
+        // feedback vector allocated yet.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!SharedFunctionInfo::is_compiled(
@@ -2766,6 +2798,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"morphing_call();".as_ptr(),
         );
+        // Now a feedback vector / closure feedback cell array is allocated.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -2908,6 +2941,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
     }
 }
 
+/// Test that optimized code for different closures is actually shared.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_OptimizedCodeSharing1_Test {
@@ -2951,6 +2985,7 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_OptimizedCodeSharing1_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that optimized code for different closures is actually shared.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2990,6 +3025,8 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                     )),
                 ),
             );
+            // We only share optimized code
+            // if there are at least two closures.
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function MakeClosure() {  return function() { return x; };}var closure0 = MakeClosure();var closure1 = MakeClosure();%PrepareFunctionForOptimization(closure0);%DebugPrint(closure0());%OptimizeFunctionOnNextCall(closure0);%DebugPrint(closure0());closure1();var closure2 = MakeClosure(); closure2();".as_ptr());
             let fun1 = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
                 Utils::OpenDirectHandle_Function_ptr(
@@ -4012,13 +4049,12 @@ impl CompilerTest_CompileFunctionComplex_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"var x = 1;var y = 2;var z = 4;var a = {x: 8, y: 16};var b = {x: 32};".as_ptr(),
         );
-        let mut ext: [Local<crate::include::v8_object::Object>; 2] = {
-            let mut v_1 = rt::room!([Local<crate::include::v8_object::Object>; 2]);
-            rt::construct_array(&raw mut v_1 as *mut Local<crate::include::v8_object::Object>, 2usize, |e_2| {
-                *e_2 = Local::<crate::include::v8_object::Object>::new()
-            });
-            v_1
-        };
+        let mut ext = rt::room!([Local<crate::include::v8_object::Object>; 2]);
+        rt::construct_array(
+            &raw mut ext as *mut Local<crate::include::v8_object::Object>,
+            rt::len(&raw const ext),
+            |e_1| *e_1 = Local::<crate::include::v8_object::Object>::new(),
+        );
         ext[0] = Local::<crate::include::v8_object::Object>::v8_Cast_T_416_d5435::<Value>(
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
@@ -4092,13 +4128,13 @@ impl CompilerTest_CompileFunctionComplex_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, AssertHelper);
-                    Message::ctor(t_3.p());
-                    let a_4 = t_3.live() as *const Message;
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_5, string);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::ctor(t_2.p());
+                    let a_3 = t_2.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_5.p(),
+                        t_4.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
@@ -4108,16 +4144,16 @@ impl CompilerTest_CompileFunctionComplex_Test {
                         466,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_6.p(),
+                                t_5.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"!fun.IsEmpty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_6.live()
+                            t_5.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_5.live(), a_4);
+                    AssertHelper::op_assign(t_4.live(), a_3);
                 }
             }
         }
@@ -4173,13 +4209,13 @@ impl CompilerTest_CompileFunctionComplex_Test {
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
+                    rt::temp!(t_6, Message);
+                    rt::temp!(t_9, string);
+                    rt::temp!(t_8, AssertHelper);
+                    Message::ctor(t_6.p());
+                    let a_7 = t_6.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_9.p(),
+                        t_8.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
@@ -4189,16 +4225,16 @@ impl CompilerTest_CompileFunctionComplex_Test {
                         469,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                                t_9.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_10.live()
+                            t_9.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::op_assign(t_8.live(), a_7);
                 }
             }
         }
@@ -4233,13 +4269,13 @@ impl CompilerTest_CompileFunctionComplex_Test {
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
+                    rt::temp!(t_10, Message);
+                    rt::temp!(t_13, string);
+                    rt::temp!(t_12, AssertHelper);
+                    Message::ctor(t_10.p());
+                    let a_11 = t_10.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_13.p(),
+                        t_12.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
@@ -4249,16 +4285,16 @@ impl CompilerTest_CompileFunctionComplex_Test {
                         472,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_14.p(),
+                                t_13.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"result->IsNumber()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_14.live()
+                            t_13.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::op_assign(t_12.live(), a_11);
                 }
             }
         }
@@ -4281,18 +4317,18 @@ impl CompilerTest_CompileFunctionComplex_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
+                    rt::temp!(t_14, Message);
+                    rt::temp!(t_16, AssertHelper);
+                    Message::ctor(t_14.p());
+                    let a_15 = t_14.live() as *const Message;
                     AssertHelper::ctor(
-                        t_17.p(),
+                        t_16.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                         473,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::op_assign(t_16.live(), a_15);
                 }
             }
         }
@@ -4410,13 +4446,12 @@ impl CompilerTest_CompileFunctionArgs_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"var a = {x: 23};".as_ptr(),
         );
-        let mut ext: [Local<crate::include::v8_object::Object>; 1] = {
-            let mut v_1 = rt::room!([Local<crate::include::v8_object::Object>; 1]);
-            rt::construct_array(&raw mut v_1 as *mut Local<crate::include::v8_object::Object>, 1usize, |e_2| {
-                *e_2 = Local::<crate::include::v8_object::Object>::new()
-            });
-            v_1
-        };
+        let mut ext = rt::room!([Local<crate::include::v8_object::Object>; 1]);
+        rt::construct_array(
+            &raw mut ext as *mut Local<crate::include::v8_object::Object>,
+            rt::len(&raw const ext),
+            |e_1| *e_1 = Local::<crate::include::v8_object::Object>::new(),
+        );
         ext[0] = Local::<crate::include::v8_object::Object>::v8_Cast_T_416_d5435::<Value>(
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
@@ -4470,18 +4505,18 @@ impl CompilerTest_CompileFunctionArgs_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_5, AssertHelper);
-                    Message::ctor(t_3.p());
-                    let a_4 = t_3.live() as *const Message;
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::ctor(t_2.p());
+                    let a_3 = t_2.live() as *const Message;
                     AssertHelper::ctor(
-                        t_5.p(),
+                        t_4.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                         491,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_5.live(), a_4);
+                    AssertHelper::op_assign(t_4.live(), a_3);
                 }
             }
         }
@@ -4543,13 +4578,13 @@ impl CompilerTest_CompileFunctionArgs_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_8, AssertHelper);
-                    Message::ctor(t_6.p());
-                    let a_7 = t_6.live() as *const Message;
+                    rt::temp!(t_5, Message);
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_7, AssertHelper);
+                    Message::ctor(t_5.p());
+                    let a_6 = t_5.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_8.p(),
+                        t_7.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
@@ -4559,16 +4594,16 @@ impl CompilerTest_CompileFunctionArgs_Test {
                         495,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_9.p(),
+                                t_8.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_9.live()
+                            t_8.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_8.live(), a_7);
+                    AssertHelper::op_assign(t_7.live(), a_6);
                 }
             }
         }
@@ -4603,13 +4638,13 @@ impl CompilerTest_CompileFunctionArgs_Test {
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
-                    rt::temp!(t_12, AssertHelper);
-                    Message::ctor(t_10.p());
-                    let a_11 = t_10.live() as *const Message;
+                    rt::temp!(t_9, Message);
+                    rt::temp!(t_12, string);
+                    rt::temp!(t_11, AssertHelper);
+                    Message::ctor(t_9.p());
+                    let a_10 = t_9.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_12.p(),
+                        t_11.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
@@ -4619,16 +4654,16 @@ impl CompilerTest_CompileFunctionArgs_Test {
                         498,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_13.p(),
+                                t_12.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"result->IsNumber()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_13.live()
+                            t_12.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_12.live(), a_11);
+                    AssertHelper::op_assign(t_11.live(), a_10);
                 }
             }
         }
@@ -4651,18 +4686,18 @@ impl CompilerTest_CompileFunctionArgs_Test {
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_14, Message);
-                    rt::temp!(t_16, AssertHelper);
-                    Message::ctor(t_14.p());
-                    let a_15 = t_14.live() as *const Message;
+                    rt::temp!(t_13, Message);
+                    rt::temp!(t_15, AssertHelper);
+                    Message::ctor(t_13.p());
+                    let a_14 = t_13.live() as *const Message;
                     AssertHelper::ctor(
-                        t_16.p(),
+                        t_15.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                         499,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_16.live(), a_15);
+                    AssertHelper::op_assign(t_15.live(), a_14);
                 }
             }
         }
@@ -4781,13 +4816,12 @@ impl CompilerTest_CompileFunctionComments_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"var a = {x: 23, y: 1, z: 2};".as_ptr(),
         );
-        let mut ext: [Local<crate::include::v8_object::Object>; 1] = {
-            let mut v_1 = rt::room!([Local<crate::include::v8_object::Object>; 1]);
-            rt::construct_array(&raw mut v_1 as *mut Local<crate::include::v8_object::Object>, 1usize, |e_2| {
-                *e_2 = Local::<crate::include::v8_object::Object>::new()
-            });
-            v_1
-        };
+        let mut ext = rt::room!([Local<crate::include::v8_object::Object>; 1]);
+        rt::construct_array(
+            &raw mut ext as *mut Local<crate::include::v8_object::Object>,
+            rt::len(&raw const ext),
+            |e_1| *e_1 = Local::<crate::include::v8_object::Object>::new(),
+        );
         ext[0] = Local::<crate::include::v8_object::Object>::v8_Cast_T_416_d5435::<Value>(
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
@@ -4846,13 +4880,13 @@ impl CompilerTest_CompileFunctionComments_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, AssertHelper);
-                    Message::ctor(t_3.p());
-                    let a_4 = t_3.live() as *const Message;
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_5, string);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::ctor(t_2.p());
+                    let a_3 = t_2.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_5.p(),
+                        t_4.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
@@ -4862,16 +4896,16 @@ impl CompilerTest_CompileFunctionComments_Test {
                         515,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_6.p(),
+                                t_5.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"!fun.IsEmpty()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_6.live()
+                            t_5.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_5.live(), a_4);
+                    AssertHelper::op_assign(t_4.live(), a_3);
                 }
             }
         }
@@ -4933,13 +4967,13 @@ impl CompilerTest_CompileFunctionComments_Test {
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
+                    rt::temp!(t_6, Message);
+                    rt::temp!(t_9, string);
+                    rt::temp!(t_8, AssertHelper);
+                    Message::ctor(t_6.p());
+                    let a_7 = t_6.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_9.p(),
+                        t_8.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
@@ -4949,16 +4983,16 @@ impl CompilerTest_CompileFunctionComments_Test {
                         519,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                                t_9.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"context()->Global()->Has(context(), NewString(\"result\")).FromJust()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_10.live()
+                            t_9.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::op_assign(t_8.live(), a_7);
                 }
             }
         }
@@ -4993,13 +5027,13 @@ impl CompilerTest_CompileFunctionComments_Test {
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
+                    rt::temp!(t_10, Message);
+                    rt::temp!(t_13, string);
+                    rt::temp!(t_12, AssertHelper);
+                    Message::ctor(t_10.p());
+                    let a_11 = t_10.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_13.p(),
+                        t_12.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
@@ -5009,16 +5043,16 @@ impl CompilerTest_CompileFunctionComments_Test {
                         522,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_14.p(),
+                                t_13.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"result->IsNumber()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_14.live()
+                            t_13.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::op_assign(t_12.live(), a_11);
                 }
             }
         }
@@ -5041,18 +5075,18 @@ impl CompilerTest_CompileFunctionComments_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_15, Message);
-                    rt::temp!(t_17, AssertHelper);
-                    Message::ctor(t_15.p());
-                    let a_16 = t_15.live() as *const Message;
+                    rt::temp!(t_14, Message);
+                    rt::temp!(t_16, AssertHelper);
+                    Message::ctor(t_14.p());
+                    let a_15 = t_14.live() as *const Message;
                     AssertHelper::ctor(
-                        t_17.p(),
+                        t_16.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                         523,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_17.live(), a_16);
+                    AssertHelper::op_assign(t_16.live(), a_15);
                 }
             }
         }
@@ -6874,7 +6908,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                         this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
                     ),
                     &raw mut script_source,
-                    size_of::<[i8; 1]>(),
+                    rt::len(&raw const params),
                     &raw mut params as *mut Local<crate::include::v8_primitive::String_>,
                     0,
                     std::ptr::null_mut::<Local<crate::include::v8_object::Object>>(),
@@ -8368,6 +8402,8 @@ impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
                 }
             }
         }
+        // Check that eager compilation does not cause significantly higher (+100%)
+        // peak memory than lazy compilation.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_usize_usize(
@@ -8607,6 +8643,10 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                             ),
                         ),
                     );
+                    // The failed job is now sitting in OptimizingCompileDispatcher's output
+                    // queue waiting for main-thread finalization. Trigger a GC to verify
+                    // CanonicalHandlesMap unregistered its GCRootsProvider before zone
+                    // teardown, and check that no compiler zones are retained while queued.
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(OptimizingCompileDispatcher::HasJobs(
@@ -8987,7 +9027,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda {
     }
 }
 
-// Dummy external source stream which returns the whole source in one go.
+/// Dummy external source stream which returns the whole source in one go.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DummySourceStream {
@@ -9044,8 +9084,7 @@ impl DummySourceStream {
         if (*this).done_ {
             return 0;
         }
-        let n_1 = (*this).source_length_.wrapping_add(1) as usize;
-        let buf = rt::operator_new(rt::array_size::<u8>(n_1, 0)) as *mut u8;
+        let buf = rt::operator_new(rt::array_size::<u8>((*this).source_length_.wrapping_add(1) as usize, 0)) as *mut u8;
         rt::memcpy(
             buf as *mut rt::c_void,
             (*this).source_buffer_ as *const rt::c_void,
@@ -9057,6 +9096,9 @@ impl DummySourceStream {
     }
 }
 
+/// Tests that doing something that causes source positions to need to be
+/// collected after a background compilation task has started does result in
+/// source positions being collected.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
@@ -9102,6 +9144,9 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that doing something that causes source positions to need to be
+        // collected after a background compilation task has started does result in
+        // source positions being collected.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9299,6 +9344,7 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
     }
 }
 
+/// Tests that a GC during merge doesn't break the merge.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTest_GCDuringMerge_Test {
@@ -9340,6 +9386,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
         TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const BackgroundMergeTest_GCDuringMerge_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that a GC during merge doesn't break the merge.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9351,6 +9398,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             >(
                 this as *const TestWithNativeContext
             )));
+        // f is compiled eagerly thanks to the IIFE hack.
+        // f is compiled eagerly, so g's SFI exists. But, it is not compiled.
+        // g isn't compiled, so h's SFI does not exist.
         let source: *const i8 = c"f = (function f(x) {  let b = x;  return function g() {    return function h() {      return b;    }  }})".as_ptr();
         let mut source_string = Factory::NewStringFromUtf8(
             crate::src::execution::isolate::Isolate::factory(TestWithNativeContext::isolate::<
@@ -9411,6 +9461,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             V8_Fatal,
             c"!old_g->is_compiled(isolate())"
         );
+        // The top-level script should now be dead.
         rt::check!(
             TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
@@ -9422,6 +9473,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             V8_Fatal,
             c"old_script->infos()->get(kTopLevelId).IsCleared()"
         );
+        // f should still be alive by global reference.
         rt::check!(
             !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
@@ -9433,6 +9485,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             V8_Fatal,
             c"!old_script->infos()->get(kFId).IsCleared()"
         );
+        // g should be kept alive by our old_g handle.
         rt::check!(
             !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
@@ -9444,6 +9497,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             V8_Fatal,
             c"!old_script->infos()->get(kGId).IsCleared()"
         );
+        // h should be dead since g's bytecode was flushed.
         rt::check!(
             TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
@@ -9519,6 +9573,8 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                     ),
                 );
                 let _manual_gc = rt::guard(manual_gc);
+                // There's one more reference to the old_g -- clear it so that nothing is
+                // keeping it alive
                 rt::check!(
                     !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                         Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
@@ -9635,6 +9691,11 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 .ToHandleChecked(),
                 SourceLocation::CurrentIfDebug(),
             ));
+            // f should normally be compiled (with the old shared function info but the
+            // new bytecode). However, the extra GCs in finalization might cause it to
+            // be flushed, so we can't guarantee this check.
+            // CHECK(f->is_compiled(isolate()));
+
             // Execute f to get g's SFI (no g bytecode yet)
             let g = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
                 Object,
@@ -9807,6 +9868,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"MakeWeak(h->shared()) == old_script->infos()->get(kHId)");
+            // The old top-level died, so we have a new one.
             let _cmp = CmpNEImpl_6cc9(
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     top_level.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -9818,6 +9880,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"MakeWeak(top_level->shared()) != unmutated_old_script_list->get(kTopLevelId)");
+            // The old f was still alive, so it's the same.
             let _cmp = CmpEQImpl_62a1(
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -9829,6 +9892,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"MakeWeak(f->shared()) == unmutated_old_script_list->get(kFId)");
+            // The old g was still alive, so it's the same.
             let _cmp = CmpEQImpl_62a1(
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     g.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -9840,6 +9904,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"MakeWeak(g->shared()) == unmutated_old_script_list->get(kGId)");
+            // The old h died, so it's different.
             let _cmp = CmpNEImpl_6cc9(
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     h.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -9977,6 +10042,8 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
             V8_Fatal,
             c"!script->infos()->get(kGId).IsCleared()"
         );
+        // h in the script infos list was never initialized by the compilation, so
+        // it's the default value for a WeakFixedArray, which is `undefined`.
         rt::check!(
             Is_Undefined_MaybeObject(TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
                 Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,

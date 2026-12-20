@@ -4,11 +4,11 @@
 //
 // From src/heap/cppgc-internal/metric-recorder.h
 
-// *
-// Base class used for reporting GC statistics histograms. Embedders interested
-// in collecting histograms should implement the virtual AddMainThreadEvent
-// methods below and pass an instance of the implementation during Heap
-// creation.
+/// *
+/// Base class used for reporting GC statistics histograms. Embedders interested
+/// in collecting histograms should implement the virtual AddMainThreadEvent
+/// methods below and pass an instance of the implementation during Heap
+/// creation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MetricRecorder_vtable {

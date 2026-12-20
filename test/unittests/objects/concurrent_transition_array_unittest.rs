@@ -45,11 +45,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Background search thread class
+/// Background search thread class
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentSearchThread {
     pub base: Thread,
+    // protected instead of private due to having a subclass.
     pub heap_: *mut Heap,
     pub background_thread_started_: *mut Semaphore,
     pub ph_: unique_ptr_PersistentHandles,
@@ -151,9 +152,9 @@ impl ConcurrentSearchThread {
     pub unsafe fn heap(this: *mut Self) -> *mut Heap { (*this).heap_ }
 }
 
-// Background search thread class that creates the transitions accessor before
-// the main thread modifies the TransitionArray, and searches the transition
-// only after the main thread finished.
+/// Background search thread class that creates the transitions accessor before
+/// the main thread modifies the TransitionArray, and searches the transition
+/// only after the main thread finished.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentSearchOnOutdatedAccessorThread {
@@ -254,6 +255,7 @@ impl ConcurrentSearchOnOutdatedAccessorThread {
     }
 }
 
+/// Search on the main thread and in the background thread at the same time.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
@@ -300,6 +302,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Search on the main thread and in the background thread at the same time.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -464,6 +467,8 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
     }
 }
 
+/// Search and insert on the main thread, while the background thread searches at
+/// the same time.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
@@ -509,6 +514,8 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_FullFieldTransitions_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Search and insert on the main thread, while the background thread searches at
+        // the same time.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -720,6 +727,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
     }
 }
 
+/// Search and insert on the main thread which changes the encoding from kWeakRef
+/// to kFullTransitionArray, while the background thread searches at the same
+/// time.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
@@ -766,6 +776,9 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Search and insert on the main thread which changes the encoding from kWeakRef
+        // to kFullTransitionArray, while the background thread searches at the same
+        // time.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -990,6 +1003,9 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
     }
 }
 
+/// Search and insert on the main thread, while the background thread searches at
+/// the same time. In this case, we have a kFullTransitionArray with enough slack
+/// when we are concurrently writing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
@@ -1036,6 +1052,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Search and insert on the main thread, while the background thread searches at
+        // the same time. In this case, we have a kFullTransitionArray with enough slack
+        // when we are concurrently writing.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1308,6 +1327,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
     }
 }
 
+/// Search and insert on the main thread which changes the encoding from
+/// kUninitialized to kFullTransitionArray, while the background thread searches
+/// at the same time.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
@@ -1354,6 +1376,9 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Search and insert on the main thread which changes the encoding from
+        // kUninitialized to kFullTransitionArray, while the background thread searches
+        // at the same time.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1537,6 +1562,10 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
     }
 }
 
+/// In this test the background search will hold a pointer to an old transition
+/// array with no slack, while the main thread will try to insert a value into
+/// it. This makes it so that the main thread will create a new array, and the
+/// background thread will have a pointer to the old one.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPointer_Test {
@@ -1585,6 +1614,10 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
                 .0
                 .0
                 .slots as *const rt::Table;
+        // In this test the background search will hold a pointer to an old transition
+        // array with no slack, while the main thread will try to insert a value into
+        // it. This makes it so that the main thread will create a new array, and the
+        // background thread will have a pointer to the old one.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

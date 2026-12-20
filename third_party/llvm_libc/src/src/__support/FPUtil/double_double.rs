@@ -11,26 +11,26 @@
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 
-// Dekker's FastTwoSum:
-//   r_hi + r_lo ~ a + b
-// In precision `p`, it's exact if `lsb(a) >= ulp(b)` and one of the following
-// conditions satisfies:
-//   (i)   rounding mode = RN
-//   (ii)  e_a - e_b <= p
-//   (iii) rounding mode = RD and b >= 0
-//   (iv)  rounding mode = RU and b <= 0
-//   (v)   rounding mode = RZ and ab >= 0
-// Otherwise, the errors err = (a + b) - (r_hi + r_lo) is bounded by:
-//   |err| <= 2^(-2p + 1) * ufp(a + b) <= 2^(-2p + 1) * ufp(r_hi)
-// when `lsb(a) >= ulp(b)`.
-// In particular,
-//   |err| <=  2^-47 * ufp(r_hi) for single precision,
-//         <= 2^-105 * ufp(r_hi) for double precision.
-// If the condition `lsb(a) >= ulp(b)` does NOT satisfy, then:
-//   |err| < 3 * 2^(-p) * |r_hi|.
-// Reference:
-//   Jeannerod, C.-P. and Zimmermann, P., "FastTwoSum revisited", ARITH 2025,
-//     <https://www.arith2025.org/proceedings/215900a141.pdf>.
+/// Dekker's FastTwoSum:
+///   r_hi + r_lo ~ a + b
+/// In precision `p`, it's exact if `lsb(a) >= ulp(b)` and one of the following
+/// conditions satisfies:
+///   (i)   rounding mode = RN
+///   (ii)  e_a - e_b <= p
+///   (iii) rounding mode = RD and b >= 0
+///   (iv)  rounding mode = RU and b <= 0
+///   (v)   rounding mode = RZ and ab >= 0
+/// Otherwise, the errors err = (a + b) - (r_hi + r_lo) is bounded by:
+///   |err| <= 2^(-2p + 1) * ufp(a + b) <= 2^(-2p + 1) * ufp(r_hi)
+/// when `lsb(a) >= ulp(b)`.
+/// In particular,
+///   |err| <=  2^-47 * ufp(r_hi) for single precision,
+///         <= 2^-105 * ufp(r_hi) for double precision.
+/// If the condition `lsb(a) >= ulp(b)` does NOT satisfy, then:
+///   |err| < 3 * 2^(-p) * |r_hi|.
+/// Reference:
+///   Jeannerod, C.-P. and Zimmermann, P., "FastTwoSum revisited", ARITH 2025,
+///     <https://www.arith2025.org/proceedings/215900a141.pdf>.
 #[inline]
 pub unsafe fn exact_add_0_f64(a: f64, b: f64) -> NumberPair_f64 {
     let mut r = NumberPair_f64::new();
@@ -61,10 +61,10 @@ pub unsafe fn exact_sub_1_f64(a: f64, b: f64) -> NumberPair_f64 {
     r
 }
 
-// Following the above analysis of FastTwoSum,
-// If `lsb(a.hi) >= ulp(b.hi)`, then the errors:
-//   err = (a.hi + a.lo + b.hi + b.lo) - (r.hi - r.lo) is bounded by:
-//   |err| < 2^(-2p) * ufp(r.hi) + 2^(-p + 2) * ufp(a.lo + b.lo).
+/// Following the above analysis of FastTwoSum,
+/// If `lsb(a.hi) >= ulp(b.hi)`, then the errors:
+///   err = (a.hi + a.lo + b.hi + b.lo) - (r.hi - r.lo) is bounded by:
+///   |err| < 2^(-2p) * ufp(r.hi) + 2^(-p + 2) * ufp(a.lo + b.lo).
 #[inline]
 pub unsafe fn add_1_f64(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_f64 {
     let r = exact_add_1_f64(a.hi, b.hi);
@@ -73,13 +73,13 @@ pub unsafe fn add_1_f64(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_f64 
     exact_add_1_f64(r.hi, r_lo)
 }
 
-// Note: When FMA instruction is not available, the `exact_mult` function is
-// only correct for round-to-nearest mode.  See:
-//   Zimmermann, P., "Note on the Veltkamp/Dekker Algorithms with Directed
-//   Roundings," https://inria.hal.science/hal-04480440.
-// Using Theorem 1 in the paper above, without FMA instruction, if we restrict
-// the generated constants to precision <= 51, and splitting it by 2^28 + 1,
-// then a * b = r.hi + r.lo is exact for all rounding modes.
+/// Note: When FMA instruction is not available, the `exact_mult` function is
+/// only correct for round-to-nearest mode.  See:
+///   Zimmermann, P., "Note on the Veltkamp/Dekker Algorithms with Directed
+///   Roundings," https://inria.hal.science/hal-04480440.
+/// Using Theorem 1 in the paper above, without FMA instruction, if we restrict
+/// the generated constants to precision <= 51, and splitting it by 2^28 + 1,
+/// then a * b = r.hi + r.lo is exact for all rounding modes.
 #[inline]
 pub unsafe fn exact_mult_f64_27(a: f64, b: f64) -> NumberPair_f64 {
     let mut r = NumberPair_f64::new();
@@ -104,29 +104,29 @@ pub unsafe fn quick_mult_27(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_
     r
 }
 
-// Assuming |c| >= |a * b|.
+/// Assuming |c| >= |a * b|.
 #[inline]
 pub unsafe fn multiply_add_NumberPair_f64(a: NumberPair_f64, b: NumberPair_f64, c: NumberPair_f64) -> NumberPair_f64 {
     add_1_f64(c, quick_mult_27(a, b))
 }
 
-// Accurate double-double division, following Karp-Markstein's trick for
-// division, implemented in the CORE-MATH project at:
-// https://gitlab.inria.fr/core-math/core-math/-/blob/master/src/binary64/tan/tan.c#L1855
-//
-// Error bounds:
-// Let a = ah + al, b = bh + bl.
-// Let r = rh + rl be the approximation of (ah + al) / (bh + bl).
-// Then:
-//   (ah + al) / (bh + bl) - rh =
-// = ((ah - bh * rh) + (al - bl * rh)) / (bh + bl)
-// = (1 + O(bl/bh)) * ((ah - bh * rh) + (al - bl * rh)) / bh
-// Let q = round(1/bh), then the above expressions are approximately:
-// = (1 + O(bl / bh)) * (1 + O(2^-52)) * q * ((ah - bh * rh) + (al - bl * rh))
-// So we can compute:
-//   rl = q * (ah - bh * rh) + q * (al - bl * rh)
-// as accurate as possible, then the error is bounded by:
-//   |(ah + al) / (bh + bl) - (rh + rl)| < O(bl/bh) * (2^-52 + al/ah + bl/bh)
+/// Accurate double-double division, following Karp-Markstein's trick for
+/// division, implemented in the CORE-MATH project at:
+/// https://gitlab.inria.fr/core-math/core-math/-/blob/master/src/binary64/tan/tan.c#L1855
+///
+/// Error bounds:
+/// Let a = ah + al, b = bh + bl.
+/// Let r = rh + rl be the approximation of (ah + al) / (bh + bl).
+/// Then:
+///   (ah + al) / (bh + bl) - rh =
+/// = ((ah - bh * rh) + (al - bl * rh)) / (bh + bl)
+/// = (1 + O(bl/bh)) * ((ah - bh * rh) + (al - bl * rh)) / bh
+/// Let q = round(1/bh), then the above expressions are approximately:
+/// = (1 + O(bl / bh)) * (1 + O(2^-52)) * q * ((ah - bh * rh) + (al - bl * rh))
+/// So we can compute:
+///   rl = q * (ah - bh * rh) + q * (al - bl * rh)
+/// as accurate as possible, then the error is bounded by:
+///   |(ah + al) / (bh + bl) - (rh + rl)| < O(bl/bh) * (2^-52 + al/ah + bl/bh)
 #[inline]
 pub unsafe fn div_f64(a: NumberPair_f64, b: NumberPair_f64) -> NumberPair_f64 {
     let mut r = NumberPair_f64::new();

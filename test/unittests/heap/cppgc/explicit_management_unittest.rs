@@ -169,6 +169,7 @@ impl ExplicitManagementTest_FreeRegularObjectToLAB_Test {
         let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(o as *mut rt::c_void);
         let size = HeapObjectHeader::AllocatedSize_0(header);
         let needle = header as *mut u8;
+        // Test checks freeing to LAB.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u8_ptr_u8_ptr(
@@ -254,6 +255,7 @@ impl ExplicitManagementTest_FreeRegularObjectToLAB_Test {
                 }
             }
         }
+        // LAB is included in allocated object size, so no change is expected.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -1259,6 +1261,8 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                 }
             }
         }
+        // Second round didn't actually grow object because alignment restrictions
+        // already forced it to be large enough on the first Grow().
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -2431,6 +2435,7 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
         let heap = BasePage::heap(BasePage::internal_FromPayload_void_ptr_18f29(o as *mut rt::c_void));
         HeapBase::SetInAtomicPauseForTesting(heap, true);
         let allocated_size_before = ExplicitManagementTest::AllocatedObjectSize(this as *const ExplicitManagementTest);
+        // Grow:
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(
@@ -2471,6 +2476,7 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
                 }
             }
         }
+        // Shrink:
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Resize::<DynamicallySized>(o, AdditionalBytes::new(0))),

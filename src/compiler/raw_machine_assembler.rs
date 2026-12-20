@@ -151,6 +151,11 @@ impl RawMachineAssembler {
         pair::<*const i8, i32>::__Cr_new_T_T_155_a811d(file_name, line)
     }
 
+    // ===========================================================================
+    // The following utility methods create new nodes with specific operators and
+    // place them into the current basic block. They don't perform control flow,
+    // hence will not switch the current basic block.
+
     pub unsafe fn NullConstant(this: *mut Self) -> *mut Node {
         Self::HeapConstant(
             this,
@@ -185,7 +190,11 @@ impl RawMachineAssembler {
         )
     }
 
+    /// Only used for tests: Finalizes the schedule and exports it to be used for
+    /// code generation. Note that this RawMachineAssembler becomes invalid after
+    /// export.
     pub unsafe fn ExportForTest(this: *mut Self) -> *mut Schedule {
+        // Compute the correct codegen order.
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
             {
@@ -213,7 +222,11 @@ impl RawMachineAssembler {
         schedule
     }
 
+    /// Finalizes the schedule and transforms it into a graph that's suitable for
+    /// it to be used for Turbofan optimization and re-scheduling. Note that this
+    /// RawMachineAssembler becomes invalid after export.
     pub unsafe fn ExportForOptimization(this: *mut Self) -> *mut TFGraph {
+        // Compute the correct codegen order.
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"--- RAW SCHEDULE -------------------------------------------\n".as_ptr(), rt::va!());
             {
@@ -298,6 +311,7 @@ impl RawMachineAssembler {
                         if Node::UseCount(phi) != 1 {
                             break 'next;
                         }
+                        // Turn projection blocks into normal blocks.
                         let true_block = BasicBlock::SuccessorAt(block, 0);
                         let false_block = BasicBlock::SuccessorAt(block, 1);
                         Node::Kill(*BasicBlock::begin(true_block));
@@ -353,6 +367,9 @@ impl RawMachineAssembler {
         }
     }
 
+    /// A post-processing pass to add effect and control edges so that the graph
+    /// can be optimized and re-scheduled.
+    /// TODO(turbofan): Move this to a separate class.
     pub unsafe fn MakeReschedulable(this: *mut Self) {
         rt::local!(block_final_control, __Cr_vector_Node_ptr_6063a);
         __Cr_vector_Node_ptr_6063a::__Cr_ctor_usize_62ffd(
@@ -838,12 +855,18 @@ impl RawMachineAssembler {
         );
     }
 
+    /// Parameters.
     pub unsafe fn TargetParameter(this: *mut Self) -> *mut Node { (*this).target_parameter_ }
 
     pub unsafe fn Parameter(this: *mut Self, index: usize) -> *mut Node {
         *ZoneVector::<*mut Node>::op_index(&raw mut (*this).parameters_, index)
     }
 
+    // ===========================================================================
+    // The following utility methods deal with control flow, hence might switch
+    // the current basic block or create new basic blocks for labels.
+
+    /// Control flow.
     pub unsafe fn Goto(this: *mut Self, label: *mut RawMachineLabel) {
         Schedule::AddGoto(Self::schedule(this), Self::CurrentBlock(this), Self::Use(this, label));
         (*this).current_block_ = std::ptr::null_mut::<BasicBlock>();
@@ -878,6 +901,8 @@ impl RawMachineAssembler {
         (*this).current_block_ = std::ptr::null_mut::<BasicBlock>();
     }
 
+    /// Add success / exception successor blocks and ends the current block ending
+    /// in a potentially throwing call node.
     pub unsafe fn Continuations(
         this: *mut Self,
         call: *mut Node,
@@ -986,8 +1011,7 @@ impl RawMachineAssembler {
     }
 
     pub unsafe fn Return_i32(this: *mut Self, count: i32, vs: *mut *mut Node) {
-        let n_1 = count.wrapping_add(1) as usize;
-        let values = rt::operator_new(rt::array_size::<*mut Node>(n_1, 0)) as *mut *mut Node;
+        let values = rt::operator_new(rt::array_size::<*mut Node>(count.wrapping_add(1) as usize, 0)) as *mut *mut Node;
         *values.add(0) = Self::Int32Constant(this, 0);
         for i in 0..count {
             *values.offset(i.wrapping_add(1) as isize) = *vs.offset(i as isize);
@@ -1006,6 +1030,20 @@ impl RawMachineAssembler {
     }
 
     pub unsafe fn PopAndReturn(this: *mut Self, pop: *mut Node, value: *mut Node) {
+        // PopAndReturn is supposed to be used ONLY in CSA/Torque builtins for
+        // dropping ALL JS arguments that are currently located on the stack.
+        // The check below ensures that there are no directly accessible stack
+        // parameters from current builtin, which implies that the builtin with
+        // JS calling convention (TFJ) was created with kDontAdaptArgumentsSentinel.
+        // This simplifies semantics of this instruction because in case of presence
+        // of directly accessible stack parameters it's impossible to distinguish
+        // the following cases:
+        // 1) stack parameter is included in JS arguments (and therefore it will be
+        //    dropped as a part of 'pop' number of arguments),
+        // 2) stack parameter is NOT included in JS arguments (and therefore it should
+        //    be dropped in ADDITION to the 'pop' number of arguments).
+        // Additionally, in order to simplify assembly code, PopAndReturn is also
+        // not allowed in builtins with stub linkage and parameters on stack.
         let _cmp = CmpEQImpl_usize_i32(CallDescriptor::ParameterSlotCount(Self::call_descriptor(this)), 0);
         rt::check!(_cmp, V8_Fatal, c"call_descriptor()->ParameterSlotCount() == 0");
         let mut values: [*mut Node; 2] = [pop, value];
@@ -1107,30 +1145,39 @@ impl RawMachineAssembler {
         );
     }
 
+    /// Call a given call descriptor and the given arguments.
+    /// The call target is passed as part of the {inputs} array.
     pub unsafe fn CallN(
         this: *mut Self,
         call_descriptor: *mut CallDescriptor,
         input_count: i32,
         inputs: *const *mut Node,
     ) -> *mut Node {
+        // +1 is for target.
         Self::AddNode_i32(this, CommonOperatorBuilder::Call(Self::common(this), call_descriptor), input_count, inputs)
     }
 
+    /// Call a given call descriptor and the given arguments and frame-state.
+    /// The call target and frame state are passed as part of the {inputs} array.
     pub unsafe fn CallNWithFrameState(
         this: *mut Self,
         call_descriptor: *mut CallDescriptor,
         input_count: i32,
         inputs: *const *mut Node,
     ) -> *mut Node {
+        // +2 is for target and frame state.
         Self::AddNode_i32(this, CommonOperatorBuilder::Call(Self::common(this), call_descriptor), input_count, inputs)
     }
 
+    /// Tail call a given call descriptor and the given arguments.
+    /// The call target is passed as part of the {inputs} array.
     pub unsafe fn TailCallN(
         this: *mut Self,
         call_descriptor: *mut CallDescriptor,
         input_count: i32,
         inputs: *const *mut Node,
     ) {
+        // +1 is for target.
         let tail_call = Self::MakeNode(
             this,
             CommonOperatorBuilder::TailCall(Self::common(this), call_descriptor),
@@ -1326,6 +1373,11 @@ impl RawMachineAssembler {
         NodeProperties::ChangeOp(phi, new_op);
     }
 
+    // ===========================================================================
+    // The following generic node creation methods can be used for operators that
+    // are not covered by the above utility methods. There should rarely be a need
+    // to do that outside of testing though.
+
     pub unsafe fn AddNode_i32(
         this: *mut Self,
         op: *const Operator,
@@ -1353,17 +1405,17 @@ impl RawMachineLabel {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// The RawMachineAssembler produces a low-level IR graph. All nodes are wired
-// into a graph and also placed into a schedule immediately, hence subsequent
-// code generation can happen without the need for scheduling.
-//
-// In order to create a schedule on-the-fly, the assembler keeps track of basic
-// blocks by having one current basic block being populated and by referencing
-// other basic blocks through the use of labels.
-//
-// Also note that the generated graph is only valid together with the generated
-// schedule, using one without the other is invalid as the graph is inherently
-// non-schedulable due to missing control and effect dependencies.
+/// The RawMachineAssembler produces a low-level IR graph. All nodes are wired
+/// into a graph and also placed into a schedule immediately, hence subsequent
+/// code generation can happen without the need for scheduling.
+///
+/// In order to create a schedule on-the-fly, the assembler keeps track of basic
+/// blocks by having one current basic block being populated and by referencing
+/// other basic blocks through the use of labels.
+///
+/// Also note that the generated graph is only valid together with the generated
+/// schedule, using one without the other is invalid as the graph is inherently
+/// non-schedulable due to missing control and effect dependencies.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RawMachineAssembler {
@@ -1375,10 +1427,10 @@ pub struct RawMachineAssembler {
     pub common_: CommonOperatorBuilder,
     pub simplified_: SimplifiedOperatorBuilder,
     pub call_descriptor_: *mut CallDescriptor,
-    // See the dynamic_js_parameter_count() getter for an explanation of this
-    // field. If we're generating the code for a builtin that needs to obtain the
-    // parameter count at runtime, then this field will contain a node storing
-    // the actual parameter count. Otherwise it will be nullptr.
+    /// See the dynamic_js_parameter_count() getter for an explanation of this
+    /// field. If we're generating the code for a builtin that needs to obtain the
+    /// parameter count at runtime, then this field will contain a node storing
+    /// the actual parameter count. Otherwise it will be nullptr.
     pub dynamic_js_parameter_count_: *mut Node,
     pub target_parameter_: *mut Node,
     pub parameters_: ZoneVector<*mut Node>,
@@ -1407,7 +1459,7 @@ impl RawMachineAssembler {
     #[inline]
     pub unsafe fn call_descriptor(this: *const Self) -> *mut CallDescriptor { (*this).call_descriptor_ }
 
-    // Constants.
+    /// Constants.
     #[inline]
     pub unsafe fn PointerConstant(this: *mut Self, value: *mut rt::c_void) -> *mut Node {
         Self::IntPtrConstant(this, value as usize as isize)
@@ -1487,7 +1539,7 @@ impl RawMachineAssembler {
         )
     }
 
-    // Memory Operations.
+    /// Memory Operations.
     #[inline]
     pub unsafe fn Load(this: *mut Self, type_: MachineType, base: *mut Node) -> *mut Node {
         Self::Load_Node_ptr(this, type_, base, Self::IntPtrConstant(this, 0))
@@ -1721,6 +1773,7 @@ impl RawMachineAssembler {
     #[inline]
     pub unsafe fn UnalignedLoad(this: *mut Self, type_: MachineType, base: *mut Node, index: *mut Node) -> *mut Node {
         let rep = type_.representation();
+        // Tagged or compressed should never be unaligned
         if MachineOperatorBuilder::UnalignedLoadSupported(Self::machine(this), rep) {
             Self::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
                 this,
@@ -1756,6 +1809,7 @@ impl RawMachineAssembler {
         index: *mut Node,
         value: *mut Node,
     ) -> *mut Node {
+        // Tagged or compressed should never be unaligned
         if MachineOperatorBuilder::UnalignedStoreSupported(Self::machine(this), rep) {
             Self::AddNode_Node_ptr_Node_ptr(
                 this,
@@ -1775,7 +1829,7 @@ impl RawMachineAssembler {
         }
     }
 
-    // Atomic memory operations.
+    /// Atomic memory operations.
     #[inline]
     pub unsafe fn AtomicLoad(
         this: *mut Self,
@@ -2236,7 +2290,7 @@ impl RawMachineAssembler {
         Self::AddNode(this, MachineOperatorBuilder::MemoryBarrier(Self::machine(this), order))
     }
 
-    // Arithmetic Operations.
+    /// Arithmetic Operations.
     #[inline]
     pub unsafe fn WordAnd(this: *mut Self, a: *mut Node, b: *mut Node) -> *mut Node {
         Self::AddNode_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_1166(
@@ -3509,7 +3563,7 @@ impl RawMachineAssembler {
         )
     }
 
-    // Conversions.
+    /// Conversions.
     #[inline]
     pub unsafe fn BitcastTaggedToWord(this: *mut Self, a: *mut Node) -> *mut Node {
         Self::AddNode_Operator_ptr_Node_ptr_1166(
@@ -3938,7 +3992,7 @@ impl RawMachineAssembler {
         )
     }
 
-    // Float64 bit operations.
+    /// Float64 bit operations.
     #[inline]
     pub unsafe fn Float64ExtractLowWord32(this: *mut Self, a: *mut Node) -> *mut Node {
         Self::AddNode_Operator_ptr_Node_ptr_1166(
@@ -3986,7 +4040,7 @@ impl RawMachineAssembler {
         )
     }
 
-    // Stack operations.
+    /// Stack operations.
     #[inline]
     pub unsafe fn LoadFramePointer(this: *mut Self) -> *mut Node {
         Self::AddNode(this, MachineOperatorBuilder::LoadFramePointer(Self::machine(this)))
@@ -3997,7 +4051,7 @@ impl RawMachineAssembler {
         Self::AddNode(this, MachineOperatorBuilder::LoadParentFramePointer(Self::machine(this)))
     }
 
-    // SIMD operations that are needed outside of Wasm (e.g. in swisstable).
+    /// SIMD operations that are needed outside of Wasm (e.g. in swisstable).
     #[inline]
     pub unsafe fn I8x16Splat(this: *mut Self, a: *mut Node) -> *mut Node {
         Self::AddNode_Operator_ptr_Node_ptr_1166(this, MachineOperatorBuilder::I8x16Splat(Self::machine(this)), a)
@@ -4037,7 +4091,7 @@ impl RawMachineAssembler {
         Self::AddNode(this, MachineOperatorBuilder::LoadRootRegister(Self::machine(this)))
     }
 
-    // Pointer utilities.
+    /// Pointer utilities.
     #[inline]
     pub unsafe fn LoadFromPointer(
         this: *mut Self,
@@ -4089,7 +4143,7 @@ impl RawMachineAssembler {
         )
     }
 
-    // Variables.
+    /// Variables.
     #[inline]
     pub unsafe fn Phi_Node_ptr(this: *mut Self, rep: MachineRepresentation, n1: *mut Node, n2: *mut Node) -> *mut Node {
         Self::AddNode_Node_ptr_Node_ptr(
@@ -4166,29 +4220,31 @@ impl RawMachineAssembler {
     #[inline]
     pub unsafe fn source_positions(this: *mut Self) -> *mut SourcePositionTable { (*this).source_positions_ }
 
-    // The parameter count of the code, as specified by the call descriptor.
+    /// The parameter count of the code, as specified by the call descriptor.
     #[inline]
     pub unsafe fn parameter_count(this: *const Self) -> usize {
         CallDescriptor::ParameterCount((*this).call_descriptor_)
     }
 
-    // Most of the time, the parameter count is static and known at
-    // code-generation time through the call descriptor. However, certain
-    // varargs JS  builtins can be used for different functions with different
-    // JS  parameter counts. In those (rare) cases, we need to obtain the actual
-    // parameter count of the function object through which the code is invoked
-    // to be able to determine the total argument count (including padding
-    // arguments), which is in turn required to pop all arguments from the stack
-    // in the function epilogue.
-    //
-    // If we're generating the code for one of these special builtins, this
-    // function will return a node containing the actual JS parameter count.
-    // Otherwise it will be nullptr.
+    /// Most of the time, the parameter count is static and known at
+    /// code-generation time through the call descriptor. However, certain
+    /// varargs JS  builtins can be used for different functions with different
+    /// JS  parameter counts. In those (rare) cases, we need to obtain the actual
+    /// parameter count of the function object through which the code is invoked
+    /// to be able to determine the total argument count (including padding
+    /// arguments), which is in turn required to pop all arguments from the stack
+    /// in the function epilogue.
+    ///
+    /// If we're generating the code for one of these special builtins, this
+    /// function will return a node containing the actual JS parameter count.
+    /// Otherwise it will be nullptr.
     #[inline]
     pub unsafe fn dynamic_js_parameter_count(this: *mut Self) -> *mut Node { (*this).dynamic_js_parameter_count_ }
 
     #[inline]
     pub unsafe fn set_dynamic_js_parameter_count(this: *mut Self, parameter_count: *mut Node) {
+        // Must be set at the start of the builtin before any call/GC can sweep an
+        // unrooted dispatch table entry.
         (*this).dynamic_js_parameter_count_ = parameter_count;
     }
 

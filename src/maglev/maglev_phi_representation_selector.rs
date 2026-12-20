@@ -202,6 +202,7 @@ impl MaglevPhiRepresentationSelector {
             BasicBlock::successors(t_2.p(), block);
             *SmallVector_BasicBlock_ptr_2::op_index(t_2.live(), 0)
         };
+        // A stateless successor is a peeled loop-header clone, never an edge-split.
         // To be able to hoist above resumable loops we would have to be able to
         // convert during resumption.
         !BasicBlock::has_state(next) || !MergePointInterpreterFrameState::is_resumable_loop(BasicBlock::state(next))
@@ -313,6 +314,8 @@ impl MaglevPhiRepresentationSelector {
                     } else if NodeBase::is_conversion(&raw const (*input).base.base)
                         || NodeBase::Is::<{ NodeBase::opcode_of_ReturnedValue }>(&raw const (*input).base.base)
                     {
+                        // The graph builder tags all Phi inputs, so this conversion should
+                        // produce a tagged value.
                         // If we want to untag {node}, then we'll drop the conversion and use its
                         // input instead.
                         let unwrapped_conv_input =
@@ -351,6 +354,9 @@ impl MaglevPhiRepresentationSelector {
                                     node,
                                 ))
                             {
+                                // This is the backedge of a loop that has a peeled iteration. We
+                                // ignore it and speculatively assume that it will be the same as
+                                // the 1st input.
                                 *SmallVector_u8_8::op_index(untagging_kinds, i as usize) =
                                     maglev_phi_representation_selector_untagging_kind::kSpeculativePhiBackedge;
                                 break 'outer;
@@ -385,6 +391,8 @@ impl MaglevPhiRepresentationSelector {
                         // the untagging to. In the general case we give up, however in the
                         // special case of the value originating from the loop entry branch, we
                         // can try to hoist untagging out of the loop.
+                        // Since this hoisting can skip over several blocks we must guarantee
+                        // that we are not hoisting over a resumable loop.
                         if Graph::is_osr((*this).graph_)
                             && (*v8_flags.p()).maglev_hoist_osr_value_phi_untagging.to_bool()
                             && NodeBase::Is::<{ NodeBase::opcode_of_InitialValue }>(&raw const (*input).base.base)
@@ -553,6 +561,10 @@ impl MaglevPhiRepresentationSelector {
             || use_reprs.base_contains_T_const_8b8d1(use_representation::kUint32)
             || use_reprs.base_empty_const_d2af7()
         {
+            // We don't untag phis that are used as tagged (because we'd have to retag
+            // them later). We also ignore phis that are used as Uint32, because this is
+            // a fairly rare case and supporting it doesn't improve performance all that
+            // much but will increase code complexity.
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
                     rt::temp!(t_9, StdoutStream);
@@ -589,6 +601,25 @@ impl MaglevPhiRepresentationSelector {
             Self::EnsurePhiInputsTagged(this, node);
             return default_result;
         }
+        // Only allowed to have Uint32, Int32, Float64 and HoleyFloat64
+        // inputs from here.
+        // The rules for untagging are that we can only widen input representations,
+        // i.e. promote Int32 -> Float64 -> HoleyFloat64. We cannot convert from Int32
+        // to Uint32 and vise versa, but both can be converted to Float64.
+        //
+        // Inputs can always be used as more generic uses, and tighter uses always
+        // block more generic inputs. So, we can find the minimum generic use and
+        // maximum generic input, extend inputs upwards, uses downwards, and convert
+        // to the least generic use in the intersection.
+        //
+        // Of interest is the fact that we don't want to insert conversions which
+        // reduce genericity, e.g. Float64->Int32 conversions, since they could deopt
+        // and lead to deopt loops. The above logic ensures that if a Phi has Float64
+        // inputs and Int32 uses, we simply don't untag it.
+        //
+        // TODO(leszeks): The above logic could be implemented with bit magic if the
+        // representations were contiguous.
+
         let possible_inputs: EnumSet<u8, i8> =
             if input_reprs.base_contains_T_const_8b8d1(value_representation::kHoleyFloat64) {
                 EnumSet::<u8, i8> { bits_: 16, _of: std::marker::PhantomData }
@@ -655,6 +686,9 @@ impl MaglevPhiRepresentationSelector {
             && !has_float64_constant_input
             && use_reprs.contains_only(use_representation::kTruncatedInt32)
         {
+            // If the input is Float64/HoleyFloat64 we emit a check truncating
+            // conversion, but if we know it is a float64 constant, we know we cannot
+            // truncate it.
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
                     rt::temp!(t_13, StdoutStream);
@@ -668,7 +702,13 @@ impl MaglevPhiRepresentationSelector {
                     );
                 }
             }
-            Self::ConvertTaggedPhiTo(this, node, value_representation::kInt32, untagging_kinds, true);
+            Self::ConvertTaggedPhiTo(
+                this,
+                node,
+                value_representation::kInt32,
+                untagging_kinds,
+                /* truncating= */ true,
+            );
             return Self::kChanged;
         } else if intersection.base_contains_T_const_8b8d1(value_representation::kFloat64) {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
@@ -703,6 +743,7 @@ impl MaglevPhiRepresentationSelector {
             Self::ConvertTaggedPhiTo(this, node, value_representation::kHoleyFloat64, untagging_kinds, false);
             return Self::kChanged;
         }
+        // We don't untag the Phi.
         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
             {
                 rt::temp!(t_16, StdoutStream);
@@ -721,6 +762,12 @@ impl MaglevPhiRepresentationSelector {
     }
 
     pub unsafe fn EnsurePhiInputsTagged(this: *mut Self, phi: *mut Phi) {
+        // Since we are untagging some Phis, it's possible that one of the inputs of
+        // {phi} is an untagged Phi. However, if this function is called, then we've
+        // decided that {phi} is going to stay tagged, and thus, all of its inputs
+        // should be tagged. We'll thus insert tagging operation on the untagged phi
+        // inputs of {phi}.
+
         let skip_backedge: i32 = if Phi::is_loop_phi(phi) { 1 } else { 0 };
         let mut i: i32 = 0;
         while i < NodeBase::input_count(&raw const (*phi).base.base).wrapping_sub(skip_backedge) {
@@ -739,6 +786,9 @@ impl MaglevPhiRepresentationSelector {
                         __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(i),
                     ),
                 );
+            } else {
+                // Inputs of Phis that aren't Phi should always be tagged (except for the
+                // phis untagged by this class, but {phi} isn't one of them).
             }
             i = i.wrapping_add(1);
         }
@@ -807,6 +857,8 @@ pub unsafe fn GetOpcodeForConversion(from: ValueRepresentation, to: ValueReprese
                             return opcode::kCheckedFloat64ToInt32;
                         }
                         value_representation::kUint32 => {
+                            // The graph builder never inserts Tagged->Uint32 conversions, so we
+                            // don't have to handle this case.
                             rt::fatal!(V8_Fatal, c"unreachable code");
                         }
                         value_representation::kHoleyFloat64 => {
@@ -835,6 +887,8 @@ pub unsafe fn GetOpcodeForConversion(from: ValueRepresentation, to: ValueReprese
                         return opcode::kCheckedHoleyFloat64ToInt32;
                     }
                     value_representation::kUint32 => {
+                        // The graph builder never inserts Tagged->Uint32 conversions, so we
+                        // don't have to handle this case.
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     value_representation::kFloat64 => return opcode::kUnsafeHoleyFloat64ToFloat64,
@@ -1025,7 +1079,7 @@ impl MaglevPhiRepresentationSelector {
         input_index: i32,
         smi_constant: *const SmiConstant,
     ) {
-        let input = NodeBase::Cast_const::<ValueNode>(&raw const (*smi_constant).base.base.base.base.base.base);
+        let input = NodeBase::Cast_const::<ValueNode>(&raw const (*smi_constant).base.base.base.base.base.base); // For easy tracing
         match repr {
             value_representation::kInt32 => {
                 if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
@@ -1163,7 +1217,7 @@ impl MaglevPhiRepresentationSelector {
         input_index: i32,
         constant: *const HeapConstant,
     ) {
-        let input = NodeBase::Cast_const::<ValueNode>(&raw const (*constant).base.base.base.base.base.base);
+        let input = NodeBase::Cast_const::<ValueNode>(&raw const (*constant).base.base.base.base.base.base); // For easy tracing
         if repr == value_representation::kFloat64 {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
@@ -1330,10 +1384,14 @@ impl MaglevPhiRepresentationSelector {
         input_index: i32,
         input: *mut ValueNode,
     ) {
+        // Unwrapping the conversion.
         // Needs to insert a new conversion.
         let bypassed_input = ValueNode::UnwrapIdentities(NodeBase::input(&raw mut (*input).base.base, 0).node());
         let from_repr = ValueNode::value_representation(bypassed_input);
         let new_input: *mut ValueNode = if from_repr == repr {
+            // A HoleyFloat64ToTagged we bypass here converts holes to undefined, but
+            // the two are the same value: only stores tell them apart, and those
+            // canonicalize the bits themselves.
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
                 {
                     rt::temp!(t_1, StdoutStream);
@@ -1467,8 +1525,21 @@ impl MaglevPhiRepresentationSelector {
         input_index: i32,
         input_phi: *mut Phi,
     ) {
-        let input = NodeBase::Cast::<ValueNode>(&raw mut (*input_phi).base.base) as *const ValueNode;
+        let input = NodeBase::Cast::<ValueNode>(&raw mut (*input_phi).base.base) as *const ValueNode; // For easy tracing
+        // We allow speculative untagging of the backedge for loop phis from
+        // loops that have been peeled.
+        // This can lead to deopt loops (eg, if after the last iteration of a
+        // loop, a loop Phi has a specific representation that it never has in
+        // the loop), but this case should (hopefully) be rare.
+
+        // We know that we are on the backedge input of a peeled loop, because
+        // if it wasn't the case, then Process(Phi*) would not have decided to
+        // untag this Phi, and this function would not have been called (because
+        // except for backedges of peeled loops, tagged inputs prevent phi
+        // untagging).
         if input_phi == phi {
+            // The backedge is the phi itself, which means that it's already been
+            // untagged. Nothing to do.
             return;
         }
         (*this).eager_deopt_frame_ = LoopMergePointInterpreterFrameState::backedge_deopt_frame(
@@ -1589,7 +1660,7 @@ impl MaglevPhiRepresentationSelector {
         input_index: i32,
         input_phi: *mut Phi,
     ) {
-        let input = NodeBase::Cast::<ValueNode>(&raw mut (*input_phi).base.base) as *const ValueNode;
+        let input = NodeBase::Cast::<ValueNode>(&raw mut (*input_phi).base.base) as *const ValueNode; // For easy tracing
         let from_repr = ValueNode::value_representation(input_phi as *const ValueNode);
         if from_repr == repr {
             if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool() && Graph::is_tracing_enabled((*this).graph_) {
@@ -1842,6 +1913,8 @@ impl MaglevPhiRepresentationSelector {
         }
     }
 
+    /// Update the inputs of {phi} so that they all have {repr} representation, and
+    /// updates {phi}'s representation to {repr}.
     pub unsafe fn ConvertTaggedPhiTo(
         this: *mut Self,
         phi: *mut Phi,
@@ -1849,6 +1922,7 @@ impl MaglevPhiRepresentationSelector {
         untagging_kinds: *const SmallVector_u8_8,
         truncating: bool,
     ) {
+        // We currently only support Int32, Float64, and HoleyFloat64 untagged phis.
         NodeBase::change_representation(&raw mut (*phi).base.base, repr);
         let mut input_index: i32 = 0;
         while input_index < NodeBase::input_count(&raw const (*phi).base.base) {
@@ -1875,6 +1949,11 @@ impl MaglevPhiRepresentationSelector {
                 }
                 maglev_phi_representation_selector_untagging_kind::kUndefinedConstant => 'switch: {
                     if truncating {
+                        // Truncated phis have no tagged and no deopt-frame uses (those
+                        // record kTagged/kNonTruncated hints, which prevent truncated
+                        // untagging), so the undefined value cannot be observed and can be
+                        // replaced by its truncation:
+                        // ToInt32(ToNumber(undefined)) = ToInt32(NaN) = 0.
                         if (*v8_flags.p()).trace_maglev_phi_untagging.to_bool()
                             && Graph::is_tracing_enabled((*this).graph_)
                         {
@@ -1965,7 +2044,9 @@ impl MaglevPhiRepresentationSelector {
                         NodeBase::Cast::<Phi>(&raw mut (*input).base.base),
                     );
                 }
-                maglev_phi_representation_selector_untagging_kind::kSelfBackedge => {}
+                maglev_phi_representation_selector_untagging_kind::kSelfBackedge => {
+                    // Nothing to do.
+                }
                 maglev_phi_representation_selector_untagging_kind::kSpeculativePhiBackedge => {
                     Self::UntagBackedgePhiInput(
                         this,
@@ -2403,6 +2484,8 @@ impl MaglevPhiRepresentationSelector {
         ) as *mut ValueNode
     }
 
+    /// Updates {old_untagging} to reflect that its Phi input has been untagged and
+    /// that a different conversion is now needed.
     pub unsafe fn UpdateUntaggingOfPhi(
         this: *mut Self,
         phi: *mut Phi,
@@ -2411,6 +2494,10 @@ impl MaglevPhiRepresentationSelector {
     ) -> ProcessResult {
         let from_repr = ValueNode::value_representation(NodeBase::input(&raw mut (*old_untagging).base.base, 0).node());
         let to_repr = ValueNode::value_representation(old_untagging);
+        // Since initially Phis are tagged, it would make not sense for
+        // {old_conversion} to convert a Phi to a Tagged value.
+        // The graph builder never inserts Tagged->Uint32 conversions (and thus, we
+        // don't handle them in GetOpcodeForCheckedConversion).
         if from_repr == value_representation::kTagged {
             // The Phi hasn't been untagged, so we leave the conversion as it is.
             return process_result::kContinue;
@@ -2428,6 +2515,9 @@ impl MaglevPhiRepresentationSelector {
                     deoptimize_reason::kNotASmi,
                 );
             }
+            // CheckedSmiUntag serves a dual-purpose: it untags a Smi but it also
+            // ensures that this value is a Smi (and is therefore in Smi range). We need
+            // to make sure to preserve both of these aspects.
             match from_repr {
                 value_representation::kInt32 => {
                     NodeBase::OverwriteWith_CheckedSmiSizedInt32(&raw mut (*old_untagging).base.base);
@@ -2450,6 +2540,7 @@ impl MaglevPhiRepresentationSelector {
             return process_result::kContinue;
         }
         if from_repr == to_repr {
+            // CheckedSmiUntag needs special handling when Smis are 31 bits, cf above.
             NodeBase::OverwriteWith_Identity(&raw mut (*old_untagging).base.base);
             // All uses (except deopt frame ones) of this identity node will by bypassed
             // in UpdateNonUntaggingNodeInputs. The node does not need to be in the
@@ -2487,6 +2578,13 @@ impl MaglevPhiRepresentationSelector {
                 NodeBase::OverwriteWith_TruncateFloat64AsSafeIntToInt32(&raw mut (*old_untagging).base.base);
                 return process_result::kContinue;
             }
+            // A phi with holey-float64 inputs untags to HoleyFloat64. The
+            // HoleyFloat64 variant keeps the SafeInt range check (deopting on the hole,
+            // which is not a SafeInt) rather than falling through to the generic
+            // CheckedHoleyFloat64ToInt32, which deopt-loops on safe integers outside
+            // Int32 range.
+            // HoleyFloat64 is the only remaining possibility here: Tagged/Float64
+            // returned above, and Int32 was folded to Identity by the from == to check.
             NodeBase::OverwriteWith_a82d(&raw mut (*old_untagging).base.base);
             return process_result::kContinue;
         }
@@ -2658,6 +2756,7 @@ impl MaglevPhiRepresentationSelector {
                 NodeBase::OverwriteWith_CheckHoleyFloat64IsSmi(&raw mut (*node).base.base.base.base.base);
                 return process_result::kContinue;
             }
+            // kTagged is handled at the beginning of this function.
             value_representation::kTagged
             | value_representation::kUint32
             | value_representation::kIntPtr
@@ -2713,11 +2812,11 @@ impl MaglevPhiRepresentationSelector {
         process_result::kContinue
     }
 
-    // When a CheckedNumberOrOddballToUint8Clamped has an untagged Phi as input, we
-    // clamp the untagged value directly instead of retagging the Phi: an untagged
-    // phi is guaranteed to hold a number, except that HoleyFloat64 phis may hold
-    // the hole or undefined NaN patterns, which clamp to 0 — exactly the result of
-    // clamping ToNumber(undefined) = NaN.
+    /// When a CheckedNumberOrOddballToUint8Clamped has an untagged Phi as input, we
+    /// clamp the untagged value directly instead of retagging the Phi: an untagged
+    /// phi is guaranteed to hold a number, except that HoleyFloat64 phis may hold
+    /// the hole or undefined NaN patterns, which clamp to 0 — exactly the result of
+    /// clamping ToNumber(undefined) = NaN.
     pub unsafe fn UpdateNodePhiInput_CheckedNumberOrOddballToUint8Clamped_ptr(
         this: *mut Self,
         node: *mut CheckedNumberOrOddballToUint8Clamped,
@@ -2768,9 +2867,9 @@ impl MaglevPhiRepresentationSelector {
         block_process_result::kContinue
     }
 
-    // When a BranchIfToBooleanTrue has an untagged Int32/Float64 Phi as input, we
-    // convert it to a BranchIfInt32ToBooleanTrue/BranchIfFloat6ToBooleanTrue to
-    // avoid retagging the Phi.
+    /// When a BranchIfToBooleanTrue has an untagged Int32/Float64 Phi as input, we
+    /// convert it to a BranchIfInt32ToBooleanTrue/BranchIfFloat6ToBooleanTrue to
+    /// avoid retagging the Phi.
     pub unsafe fn UpdateNodePhiInput_BranchIfToBooleanTrue_ptr(
         this: *mut Self,
         node: *mut BranchIfToBooleanTrue,
@@ -2812,12 +2911,12 @@ impl MaglevPhiRepresentationSelector {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // When a ToBoolean/ToBooleanLogicalNot has an untagged Int32/Float64 Phi as
-    // input, we convert it to a Int32ToBoolean/Float6ToBoolean to avoid retagging
-    // the Phi. Note that it's not only for performance but also has a correctness
-    // aspect: the CheckType of the ToBoolean could become wrong because of phi
-    // untagging because retagging Float64s can produce Smis due to
-    // canonicalization.
+    /// When a ToBoolean/ToBooleanLogicalNot has an untagged Int32/Float64 Phi as
+    /// input, we convert it to a Int32ToBoolean/Float6ToBoolean to avoid retagging
+    /// the Phi. Note that it's not only for performance but also has a correctness
+    /// aspect: the CheckType of the ToBoolean could become wrong because of phi
+    /// untagging because retagging Float64s can produce Smis due to
+    /// canonicalization.
     pub unsafe fn UpdateNodePhiInput_ToBoolean_ptr(
         this: *mut Self,
         node: *mut ToBoolean,
@@ -2825,7 +2924,7 @@ impl MaglevPhiRepresentationSelector {
         input_index: i32,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        Self::UpdateNodePhiInputForToBoolean_ToBoolean(this, node, phi, input_index, false)
+        Self::UpdateNodePhiInputForToBoolean_ToBoolean(this, node, phi, input_index, /* flip= */ false)
     }
 
     pub unsafe fn UpdateNodePhiInput_ToBooleanLogicalNot_ptr(
@@ -2835,12 +2934,12 @@ impl MaglevPhiRepresentationSelector {
         input_index: i32,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        Self::UpdateNodePhiInputForToBoolean_ToBooleanLogicalNot(this, node, phi, input_index, true)
+        Self::UpdateNodePhiInputForToBoolean_ToBooleanLogicalNot(this, node, phi, input_index, /* flip= */ true)
     }
 
-    // When a BranchIfToBooleanTrue has an untagged Int32/Float64 Phi as input, we
-    // convert it to a BranchIfInt32ToBooleanTrue/BranchIfFloat6ToBooleanTrue to
-    // avoid retagging the Phi.
+    /// When a BranchIfToBooleanTrue has an untagged Int32/Float64 Phi as input, we
+    /// convert it to a BranchIfInt32ToBooleanTrue/BranchIfFloat6ToBooleanTrue to
+    /// avoid retagging the Phi.
     pub unsafe fn UpdateNodePhiInputForToBoolean_ToBoolean(
         this: *mut Self,
         node: *mut ToBoolean,
@@ -2979,9 +3078,9 @@ impl MaglevPhiRepresentationSelector {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // {node} was using {phi} without any untagging, which means that it was using
-    // {phi} as a tagged value, so, if we've untagged {phi}, we need to re-tag it
-    // for {node}.
+    /// {node} was using {phi} without any untagging, which means that it was using
+    /// {phi} as a tagged value, so, if we've untagged {phi}, we need to re-tag it
+    /// for {node}.
     pub unsafe fn UpdateNodePhiInput_NodeBase_ptr(
         this: *mut Self,
         node: *mut NodeBase,
@@ -2989,10 +3088,22 @@ impl MaglevPhiRepresentationSelector {
         input_index: i32,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        if !(NodeBase::is_conversion(node)
+        if NodeBase::is_conversion(node)
             || IsTruncatingToInt32(NodeBase::opcode(node))
-            || NodeBase::Is::<{ NodeBase::opcode_of_ReturnedValue }>(node))
+            || NodeBase::Is::<{ NodeBase::opcode_of_ReturnedValue }>(node)
         {
+            // {node} can't be an Untagging if we reached this point (because
+            // UpdateNodePhiInput is not called on untagging nodes).
+            // So, {node} has to be a conversion that takes an input an untagged node,
+            // and this input happens to be {phi}, which means that {node} is aware that
+            // {phi} isn't tagged. This means that {node} was inserted during the
+            // current phase. In this case, we don't do anything.
+            // Since IsUntagging returns true for all Tagged->Int32 truncations, those
+            // nodes will not reach this function. Furthermore, since the Phi is known
+            // to be untagged (due to the prior DCHECK), and there are no Uint32 Phis,
+            // any IsTruncatingToInt32 node that reaches here must be a Float64->Int32
+            // or a HoleyFloat64->Int32 truncation.
+        } else {
             NodeBase::change_input(
                 node,
                 input_index,
@@ -3013,6 +3124,10 @@ impl MaglevPhiRepresentationSelector {
 pub unsafe fn ModeForRetaggingKind(kind: MaglevPhiRepresentationSelector_RetaggingKind) -> NumberConversionMode {
     match kind {
         maglev_phi_representation_selector_retagging_kind::kSmi => {
+            // If the RetaggingKind is kSmi, we should use a conversion that always
+            // forces Smis rather than relying on one that could potentially
+            // introduce a HeapNumber (like all of the conversions that have a
+            // NumberConversionMode do).
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         maglev_phi_representation_selector_retagging_kind::kHeapNumber => {
@@ -3041,6 +3156,14 @@ impl MaglevPhiRepresentationSelector {
         }
     }
 
+    /// Returns a tagged node that represents a tagged version of {phi}.
+    /// If we are calling EnsurePhiTagged to ensure a Phi input of a Phi is tagged,
+    /// then {predecessor_index} should be set to the id of this input (ie, 0 for
+    /// the 1st input, 1 for the 2nd, etc.), so that we can use the SnapshotTable
+    /// to find existing tagging for {phi} in the {predecessor_index}th predecessor
+    /// of the current block. If {force_smi} is true, then the inserted tagging
+    /// will produce a Smi or deopt (eg, instead of a Int32ToNumber we'll insert a
+    /// CheckedSmiTagInt32).
     pub unsafe fn EnsurePhiTagged(
         this: *mut Self,
         phi: *mut Phi,
@@ -3072,6 +3195,56 @@ impl MaglevPhiRepresentationSelector {
                 }
             }
         }
+        // To preserve type safety and prevent storing HeapNumbers in Smi-typed slots,
+        // we carefully select the canonicalization mode when retagging, so that we
+        // produce exactly what the graph builder was expecting initially:
+        //
+        // 1. If the graph builder had Smi type recorded for this Phi at this point:
+        //
+        //   a. Either the Phi had Smi inputs. Since we preserve Sminess, this will
+        //      still be true, and a Phi will Smi inputs is guaranteed to be in Smi
+        //      range. Then, this function will emit an UnsafeSmiTagInt32, which will
+        //      produce a Smi.
+        //
+        //   b. Or, we've seen either a CheckSmi or a CheckedSmiUntag earlier, which
+        //      we'll have converted to CheckInt32IsSmi or CheckedSmiSizedInt32,
+        //      which means that once again we're guaranteed that our Phi is in Smi
+        //      range, and we'll call Int32ToNumber with kCanonicalizeSmi, which is
+        //      guaranteed to produce a Smi (note that an optimization would be to
+        //      use UnsafeSmiTagInt32 in that case as well, but that's future work).
+        //      Note that for this case we're guaranteed that {force_heap_number}
+        //      will be false: if a node's type didn't contain Smi, then the graph
+        //      builder would have emitted an unconditional deopt rather than a Smi
+        //      check.
+        //
+        // 2. If the graph builder had HeapNumber/HeapObject type for this Phi at this
+        //    point:
+        //
+        //   a. Either the Phi had HeapNum/HeapObj inputs (if it got untagged it means
+        //      HeapNumber rather than HeapObject). {force_heap_number} below will be
+        //      true, and we'll pass kForceHeapNumber to all conversions.
+        //
+        //   b. Or, we've seen a CheckHeapObject earlier, except that we don't have
+        //      any special rule for "UpdateNodePhiInput(CheckHeapObject" which means
+        //      that we'll call EnsurePhiTagged on the input of the CheckHeapObject
+        //      already, and that if this produed a Smi back then then the
+        //      CheckHeapObject will have failed, but if it succeeded it means that it
+        //      produced a HeapObject back then, and we're guaranteed to thus also
+        //      produce a HeapNumber now.
+        //      Note that this is also something that we could optimize: we could
+        //      lower CheckHeapObject(Phi) to something that deopts (or not) without
+        //      having to retag the Phi. However, the only reason to check for
+        //      HeapObjectness should be to store an object into a HeapObject field,
+        //      or at least because we require a Tagged version of the object, and
+        //      given that Phi untagging doesn't insert redundant tagging thanks to
+        //      the {phi_taggings_} SnapshotTable, optimizing CheckHeapObject would
+        //      just mean that we emit the tagged conversion later, which doesn't
+        //      really make anything better.
+        //
+        // 3. Or, the graph builder didn't care about Sminess/HeapObjectness of this
+        //    Phi, and so we can retag the phi however we want here. If possible,
+        //    we'll use kCanonicalizeSmi in that case.
+
         let kind = Self::GetRetaggingKindForPhi(this, phi);
         // We didn't already Tag {phi} on the current path; creating this tagging now.
         let mut tagged: *mut ValueNode = std::ptr::null_mut::<ValueNode>();
@@ -3148,6 +3321,7 @@ impl MaglevPhiRepresentationSelector {
                     ) as *mut ValueNode;
                 }
             }
+            // Already handled at the begining of this function.
             value_representation::kTagged
             | value_representation::kUint32
             | value_representation::kIntPtr
@@ -3158,6 +3332,9 @@ impl MaglevPhiRepresentationSelector {
             _ => {}
         }
         if predecessor_index.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            // We inserted the new tagging node in a predecessor of the current block,
+            // so we shouldn't update the snapshot table for the current block (and we
+            // can't update it for the predecessor either since its snapshot is sealed).
             return tagged;
         }
         if Self::HasKey(this, phi) {
@@ -3183,6 +3360,10 @@ impl MaglevPhiRepresentationSelector {
         tagged
     }
 
+    /// If {block} is the start of a loop header, FixLoopPhisBackedge inserts the
+    /// necessary tagging on the backedge of the loop Phis of the loop header.
+    /// Additionally, if {block} contains untagged loop phis whose backedges have
+    /// been updated to Identity, FixLoopPhisBackedge unwraps those Identity.
     pub unsafe fn FixLoopPhisBackedge(this: *mut Self, block: *mut BasicBlock) {
         // TODO(dmercadier): it would be interesting to compute a fix point for loop
         // phis, or at least to go over the loop header twice.
@@ -3197,7 +3378,16 @@ impl MaglevPhiRepresentationSelector {
             let backedge_index = Phi::backedge_index(phi);
             let backedge = Phi::backedge(phi);
             if ValueNode::value_representation(phi as *const ValueNode) == value_representation::kTagged {
+                // If the backedge is a Phi that was untagged, but {phi} is tagged, then
+                // we need to retag the backedge.
+
+                // Identity nodes are used to replace outdated untagging nodes after a phi
+                // has been untagged. Here, since the backedge was initially tagged, it
+                // couldn't have been such an untagging node, so it shouldn't be an
+                // Identity node now.
                 if ValueNode::value_representation(backedge) != value_representation::kTagged {
+                    // Since all Phi inputs are initially tagged, the fact that the backedge
+                    // is not tagged means that it's a Phi that we recently untagged.
                     NodeBase::change_input(
                         &raw mut (*phi).base.base,
                         backedge_index,
@@ -3206,17 +3396,24 @@ impl MaglevPhiRepresentationSelector {
                             NodeBase::Cast::<Phi>(&raw mut (*backedge).base.base),
                             MaglevReducer_MaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer_),
                             BasicBlockPosition::End(),
-                            std::ptr::null::<ProcessingState>(),
-                            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt),
+                            /* state */ std::ptr::null::<ProcessingState>(),
+                            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(/* predecessor_index */ nullopt),
                         ),
                     );
                 }
-            } else if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(&raw const (*backedge).base.base) {
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    backedge_index,
-                    NodeBase::input(&raw mut (*backedge).base.base, 0).node(),
-                );
+            } else {
+                // If {phi} was untagged and its backedge became Identity, then we need to
+                // unwrap it.
+                if NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(&raw const (*backedge).base.base) {
+                    // {backedge} should have the same representation as {phi}, although if
+                    // {phi} has HoleyFloat64 representation, the backedge is allowed to
+                    // have Float64 representation rather than HoleyFloat64.
+                    NodeBase::change_input(
+                        &raw mut (*phi).base.base,
+                        backedge_index,
+                        NodeBase::input(&raw mut (*backedge).base.base, 0).node(),
+                    );
+                }
             }
             ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
         }
@@ -3806,6 +4003,8 @@ impl MaglevPhiRepresentationSelector {
             );
         } else if BasicBlock::is_loop(new_block) {
             if !MergePointInterpreterFrameState::is_resumable_loop(BasicBlock::state(new_block)) {
+                // Non-resumable loops have a single forward edge that dominates the loop;
+                // we can thus just use it as the initial snapshot for the loop.
                 let kForwardPredecessorIndex: i32 = 0;
                 internal_ZoneVector_Snapshot_cde86::internal_push_back_T_ed28d(
                     &raw mut (*this).predecessors_,
@@ -3814,6 +4013,11 @@ impl MaglevPhiRepresentationSelector {
                         BasicBlock::predecessor_at(new_block, kForwardPredecessorIndex),
                     ),
                 );
+            } else {
+                // ... while resumable loops can be entered without going through the
+                // header. In that case we don't even attempt to reuse taggings from the
+                // predecessors and just start fresh. We're thus leaving {predecessors_}
+                // empty here.
             }
         } else {
             // A regular merge, we'll create Phis for Keys that have a value in all
@@ -3895,6 +4099,7 @@ impl MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1829 {
                 return std::ptr::null_mut::<ValueNode>();
             }
         }
+        // Only non-loop merge blocks should require Phis.
         // We create a Phi to merge all of the existing taggings.
         let predecessor_count = BasicBlock::predecessor_count(*(*this).new_block);
         let phi = NodeBase::maglev_New_Zone_ptr_usize_MergePointInterpreterFrameState__b0367(
@@ -3991,11 +4196,11 @@ pub static MaglevPhiRepresentationSelector_ShouldSkipUntagging_counter: rt::Glob
 pub struct MaglevPhiRepresentationSelector {
     pub graph_: *mut Graph,
     pub reducer_: MaglevReducer_MaglevPhiRepresentationSelector,
-    // {phi_taggings_} is a SnapshotTable containing mappings from untagged Phis
-    // to Tagged alternatives for those phis.
+    /// {phi_taggings_} is a SnapshotTable containing mappings from untagged Phis
+    /// to Tagged alternatives for those phis.
     pub phi_taggings_: SnapshotTable_ValueNode_ptr,
-    // {predecessors_} is used during merging, but we use an instance variable for
-    // it, in order to save memory and not reallocate it for each merge.
+    /// {predecessors_} is used during merging, but we use an instance variable for
+    /// it, in order to save memory and not reallocate it for each merge.
     pub predecessors_: internal_ZoneVector_Snapshot_cde86,
     pub snapshots_: flat_hash_map_u32_Snapshot_9bbc,
     pub enable_truncated_int32_phis_: bool,
@@ -4050,8 +4255,8 @@ impl MaglevPhiRepresentationSelector {
     pub const kRetryOnChange: MaglevPhiRepresentationSelector_ProcessPhiResult = 1;
     pub const kChanged: MaglevPhiRepresentationSelector_ProcessPhiResult = 2;
 
-    // The visitor method is a no-op since phis are processed in
-    // PreProcessBasicBlock.
+    /// The visitor method is a no-op since phis are processed in
+    /// PreProcessBasicBlock.
     #[inline]
     pub unsafe fn Process(this: *mut Self, node: *mut Phi, p2: *const ProcessingState) -> ProcessResult {
         process_result::kContinue
@@ -4107,11 +4312,11 @@ impl MaglevPhiRepresentationSelector {
         Self::UpdateNodeInputs::<NodeT>(this, node, state)
     }
 
-    // Since this pass changes the representation of Phis, it makes some untagging
-    // operations outdated: if we've decided that a Phi should have Int32
-    // representation, then we don't need to do a kCheckedSmiUntag before using
-    // it. UpdateNodeInputs(n) removes such untagging from {n}'s input (and insert
-    // new conversions if needed, from Int32 to Float64 for instance).
+    /// Since this pass changes the representation of Phis, it makes some untagging
+    /// operations outdated: if we've decided that a Phi should have Int32
+    /// representation, then we don't need to do a kCheckedSmiUntag before using
+    /// it. UpdateNodeInputs(n) removes such untagging from {n}'s input (and insert
+    /// new conversions if needed, from Int32 to Float64 for instance).
     #[inline]
     pub unsafe fn UpdateNodeInputs<UntaggingNodeT: Copy>(
         this: *mut Self,
@@ -4317,21 +4522,50 @@ impl MaglevPhiRepresentationSelector {
 pub type MaglevPhiRepresentationSelector_UntaggingKind = u8;
 pub mod maglev_phi_representation_selector_untagging_kind {
     pub const kNone: u8 = 0;
+    /// SmiConstants can trivially be turned into Int32Constant or
+    /// Float64Constant.
     pub const kSmiConstant: u8 = 1;
+    /// HeapNumberConstants can be turned into Float64Constant and sometimes
+    /// Int32Constants as well.
     pub const kHeapNumberConstant: u8 = 2;
+    /// The 'undefined' constant can be turned into the undefined NaN pattern
+    /// when untagging to HoleyFloat64.
     pub const kUndefinedConstant: u8 = 3;
+    /// Untagged inputs can be retrieved by taking the input of a conversion
+    /// nodes.
     pub const kConversion: u8 = 4;
+    /// Already untagged phis are by definition untagged.
     pub const kUntaggedPhi: u8 = 5;
+    /// Nodes with static untaggable type (like kSmi or kNumber) can be untagged
+    /// by inserting unchecked conversion nodes in the corresponding
+    /// predecessors.
     pub const kKnownSmi: u8 = 6;
     pub const kKnownNumber: u8 = 7;
+    /// A backedge that is equal to the Phi itself. Something like
+    /// `n10 = Phi(n3, n10)`.
     pub const kSelfBackedge: u8 = 8;
+    /// Note that the following cases can currently lead to deopt loops (but we
+    /// accept that since in general they do improve performance).
+    ///
+    /// We allow speculative untagging of backedge phis in loops with a peeled
+    /// iteration (if the forward edge (which is actually the peeled backedge) is
+    /// itself untaggable: we take this as a strong signal that the backedge can
+    /// be untagged without deopting).
     pub const kSpeculativePhiBackedge: u8 = 9;
+    /// Speculatively untagging loop phi input (in predecessor) without any
+    /// specific knowledge that this makes sense (except for the fact that the
+    /// other inputs should look untaggable and the use hints should also look
+    /// compatible with untagging).
     pub const kSpeculativeAny: u8 = 10;
+    /// InitialValues in OSR graphs can be speculatively untagged, in which case
+    /// the untagging goes into the prologue.
     pub const kSpeculativeOSRValue: u8 = 11;
 }
 
 pub type MaglevPhiRepresentationSelector_RetaggingKind = i32;
 pub mod maglev_phi_representation_selector_retagging_kind {
+    /// Input guaranteed to be in Smi range, so we'll use an Unsafe
+    /// conversion.
     pub const kSmi: i32 = 0;
     pub const kHeapNumber: i32 = 1;
     pub const kAnyNumber: i32 = 2;

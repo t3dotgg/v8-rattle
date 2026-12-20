@@ -100,7 +100,19 @@ use crate::testing::gmock_support::{BitEqMatcherP, IsInt32MatcherP_i32, IsString
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_more_matchers::IsEmptyMatcher;
 
-// A match result listener that stores the explanation in a string.
+// To implement a matcher Foo for type T, define:
+//   1. a class FooMatcherImpl that implements the
+//      MatcherInterface<T> interface, and
+//   2. a factory function that creates a Matcher<T> object from a
+//      FooMatcherImpl*.
+//
+// The two-level delegation design makes it possible to allow a user
+// to write "v" instead of "Eq(v)" where a Matcher is expected, which
+// is impossible if we pass matchers by pointers.  It also eases
+// ownership management as Matcher objects can now be copied like
+// plain values.
+
+/// A match result listener that stores the explanation in a string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringMatchResultListener {
@@ -150,15 +162,24 @@ impl StringMatchResultListener {
         stringstream::ctor(&raw mut (*this).ss_);
     }
 
-    // Returns the explanation accumulated so far.
+    /// Returns the explanation accumulated so far.
     #[inline]
     pub unsafe fn str_(ret: *mut string, this: *const Self) { stringstream::str__const(ret, &raw const (*this).ss_); }
 }
 
-// This general version is used when MatcherCast()'s argument is a
-// polymorphic matcher (i.e. something that can be converted to a
-// Matcher but is not one yet; for example, Eq(value)) or a value (for
-// example, "hello").
+// Anything inside the 'internal' namespace IS INTERNAL IMPLEMENTATION
+// and MUST NOT BE USED IN USER CODE!!!
+
+// The MatcherCastImpl class template is a helper for implementing
+// MatcherCast().  We need this helper in order to partially
+// specialize the implementation of MatcherCast() (C++ allows
+// class/struct templates to be partially specialized, but not
+// function templates.).
+
+/// This general version is used when MatcherCast()'s argument is a
+/// polymorphic matcher (i.e. something that can be converted to a
+/// Matcher but is not one yet; for example, Eq(value)) or a value (for
+/// example, "hello").
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_MatcherCastImpl_81c93<T, M> {
@@ -389,9 +410,9 @@ pub type MatcherCastImpl_Node_ptr_ref_b9af =
 pub type MatcherCastImpl_Node_ptr_ref_b4d2 =
     internal_MatcherCastImpl_81c93<*const *mut Node, VariadicMatcher<*mut Node, __tuple_impl_cd0d>>;
 
-// This more specialized version is used when MatcherCast()'s argument
-// is already a Matcher.  This only compiles when type T can be
-// statically converted to type U.
+/// This more specialized version is used when MatcherCast()'s argument
+/// is already a Matcher.  This only compiles when type T can be
+/// statically converted to type U.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_MatcherCastImpl_787f9<T, M> {
@@ -489,8 +510,8 @@ pub type MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr_Impl =
 pub type MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr_Impl_vtable =
     MatcherCastImpl_Impl_vtable<*const *mut Node, Matcher<*mut Node, *mut Node>>;
 
-// This even more specialized version is used for efficiently casting
-// a matcher to its own type.
+/// This even more specialized version is used for efficiently casting
+/// a matcher to its own type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_MatcherCastImpl_26539<T, M> {
@@ -511,7 +532,7 @@ pub type MatcherCastImpl_Node_ptr_Matcher_Node_ptr =
 pub type MatcherCastImpl_Node_ptr_ref_8e49 =
     internal_MatcherCastImpl_26539<*const *mut Node, Matcher<*const *mut Node, *mut Node>>;
 
-// Template specialization for parameterless Matcher.
+/// Template specialization for parameterless Matcher.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_MatcherBaseImpl_cad89<Derived> {
@@ -519,7 +540,7 @@ pub struct internal_MatcherBaseImpl_cad89<Derived> {
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-// Template specialization for Matcher with parameters.
+/// Template specialization for Matcher with parameters.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_MatcherBaseImpl_30369<Derived, T> {
@@ -534,15 +555,15 @@ pub type MatcherBaseImpl_BitEqMatcherP_f64 = internal_MatcherBaseImpl_30369<BitE
 pub type MatcherBaseImpl_BitEqMatcherP_f32 = internal_MatcherBaseImpl_30369<BitEqMatcherP<f32>, f32>;
 
 impl<Derived: Copy, T: Copy> internal_MatcherBaseImpl_30369<Derived, T> {
-    // Mark the constructor explicit for single argument T to avoid implicit
-    // conversions.
+    /// Mark the constructor explicit for single argument T to avoid implicit
+    /// conversions.
     #[inline]
     pub unsafe fn new(params: T) -> Self {
         Self { params_: __Cr_tuple_39ed7::<T>::__Cr_new_T_617_7c417(params), _of: std::marker::PhantomData }
     }
 }
 
-// If the explanation is not empty, prints it to the ostream.
+/// If the explanation is not empty, prints it to the ostream.
 #[inline]
 pub unsafe fn PrintIfNotEmpty(explanation: *const string, os: *mut ostream) {
     if !string::__Cr_empty_const_672c8(explanation) && !os.is_null() {
@@ -550,11 +571,11 @@ pub unsafe fn PrintIfNotEmpty(explanation: *const string, os: *mut ostream) {
     }
 }
 
-// Matches the value against the given matcher, prints the value and explains
-// the match result to the listener. Returns the match result.
-// 'listener' must not be NULL.
-// Value cannot be passed by const reference, because some matchers take a
-// non-const argument.
+/// Matches the value against the given matcher, prints the value and explains
+/// the match result to the listener. Returns the match result.
+/// 'listener' must not be NULL.
+/// Value cannot be passed by const reference, because some matchers take a
+/// non-const argument.
 pub unsafe fn internal_MatchPrintAndExplain_T_T_MatchResultListener_ptr_636_9b891<Value: Copy, T: Copy>(
     value: *const Value,
     matcher: *const T,
@@ -642,8 +663,8 @@ pub unsafe fn internal_MatchPrintAndExplain_T_T_MatchResultListener_ptr_636_7711
     match_
 }
 
-// An internal helper class for doing compile-time loop on a tuple's
-// fields.
+/// An internal helper class for doing compile-time loop on a tuple's
+/// fields.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TuplePrefix<const N: usize> {
@@ -651,9 +672,9 @@ pub struct TuplePrefix<const N: usize> {
 }
 
 impl TuplePrefix<1> {
-    // TuplePrefix<N>::Matches(matcher_tuple, value_tuple) returns true
-    // if and only if the first N fields of matcher_tuple matches
-    // the first N fields of value_tuple, respectively.
+    /// TuplePrefix<N>::Matches(matcher_tuple, value_tuple) returns true
+    /// if and only if the first N fields of matcher_tuple matches
+    /// the first N fields of value_tuple, respectively.
     #[inline]
     pub unsafe fn Matches<T: Copy>(
         matcher_tuple: *const __Cr_tuple_39ed7<Matcher<T, T>>,
@@ -669,7 +690,7 @@ impl TuplePrefix<1> {
     }
 }
 
-// The base case.
+/// The base case.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TuplePrefix_0 {
@@ -681,11 +702,11 @@ impl TuplePrefix_0 {
     pub unsafe fn Matches<T: Copy, U: Copy>(p1: T, p2: U) -> bool { true }
 }
 
-// TupleMatches(matcher_tuple, value_tuple) returns true if and only if
-// all matchers in matcher_tuple match the corresponding fields in
-// value_tuple.  It is a compiler error if matcher_tuple and
-// value_tuple have different number of fields or incompatible field
-// types.
+/// TupleMatches(matcher_tuple, value_tuple) returns true if and only if
+/// all matchers in matcher_tuple match the corresponding fields in
+/// value_tuple.  It is a compiler error if matcher_tuple and
+/// value_tuple have different number of fields or incompatible field
+/// types.
 pub unsafe fn TupleMatches<T: Copy>(
     matcher_tuple: *const __Cr_tuple_39ed7<Matcher<T, T>>,
     value_tuple: *const __Cr_tuple_39ed7<T>,
@@ -695,10 +716,10 @@ pub unsafe fn TupleMatches<T: Copy>(
     TuplePrefix::<1>::Matches::<T>(matcher_tuple, value_tuple)
 }
 
-// TransformTupleValues and its helper.
-//
-// TransformTupleValuesHelper hides the internal machinery that
-// TransformTupleValues uses to implement a tuple traversal.
+/// TransformTupleValues and its helper.
+///
+/// TransformTupleValuesHelper hides the internal machinery that
+/// TransformTupleValues uses to implement a tuple traversal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransformTupleValuesHelper<Tuple, Func, OutIter> {
@@ -1504,10 +1525,10 @@ impl<Tuple: Copy, T: Copy, U: Copy>
     }
 }
 
-// Implements _, a matcher that matches any value of any
-// type.  This is a polymorphic matcher, so we need a template type
-// conversion operator to make it appearing as a Matcher<T> for any
-// type T.
+/// Implements _, a matcher that matches any value of any
+/// type.  This is a polymorphic matcher, so we need a template type
+/// conversion operator to make it appearing as a Matcher<T> for any
+/// type T.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnythingMatcher {
@@ -1530,8 +1551,8 @@ impl AnythingMatcher {
     }
 }
 
-// Implements the polymorphic IsNull() matcher, which matches any raw or smart
-// pointer that is NULL.
+/// Implements the polymorphic IsNull() matcher, which matches any raw or smart
+/// pointer that is NULL.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsNullMatcher {
@@ -1548,16 +1569,16 @@ impl IsNullMatcher {
     }
 }
 
-// Polymorphic helper functions for narrow and wide string matchers.
+/// Polymorphic helper functions for narrow and wide string matchers.
 #[inline]
 pub unsafe fn CaseInsensitiveCStringEquals(lhs: *const i8, rhs: *const i8) -> bool {
     String_::CaseInsensitiveCStringEquals(lhs, rhs)
 }
 
-// VariadicMatcher is used for the variadic implementation of
-// AllOf(m_1, m_2, ...) and AnyOf(m_1, m_2, ...).
-// CombiningMatcher<T> is used to recursively combine the provided matchers
-// (of type Args...).
+/// VariadicMatcher is used for the variadic implementation of
+/// AllOf(m_1, m_2, ...) and AnyOf(m_1, m_2, ...).
+/// CombiningMatcher<T> is used to recursively combine the provided matchers
+/// (of type Args...).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariadicMatcher<Args0, T> {
@@ -1575,10 +1596,10 @@ pub type VariadicMatcher_AnyOfMatcherImpl_211b =
 #[cfg(feature = "unittests")]
 pub type VariadicMatcher_AnyOfMatcherImpl_3442 = VariadicMatcher<EqMatcher<i32>, __tuple_impl_6f1a>;
 
-// Implements the AnyOf(m1, m2) matcher for a particular argument type
-// T.  We do not nest it inside the AnyOfMatcher class template, as
-// that will prevent different instantiations of AnyOfMatcher from
-// sharing the same EitherOfMatcherImpl<T> class.
+/// Implements the AnyOf(m1, m2) matcher for a particular argument type
+/// T.  We do not nest it inside the AnyOfMatcher class template, as
+/// that will prevent different instantiations of AnyOfMatcher from
+/// sharing the same EitherOfMatcherImpl<T> class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnyOfMatcherImpl<T, U> {
@@ -1602,8 +1623,8 @@ pub type AnyOfMatcherImpl_Node_ptr_ref = AnyOfMatcherImpl<*const *mut Node, Matc
 pub type AnyOfMatcherImpl_Node_ptr_ref_vtable =
     AnyOfMatcherImpl_vtable<*const *mut Node, Matcher<*const *mut Node, *mut Node>>;
 
-// For implementing ASSERT_THAT() and EXPECT_THAT().  The template
-// argument M must be a type that can be converted to a matcher.
+/// For implementing ASSERT_THAT() and EXPECT_THAT().  The template
+/// argument M must be a type that can be converted to a matcher.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PredicateFormatterFromMatcher<M> {
@@ -1657,10 +1678,10 @@ impl<M: Copy> PredicateFormatterFromMatcher<M> {
     pub unsafe fn new(m: M) -> Self { Self { matcher_: m } }
 }
 
-// A helper function for converting a matcher to a predicate-formatter
-// without the user needing to explicitly write the type.  This is
-// used for implementing ASSERT_THAT() and EXPECT_THAT().
-// Implementation detail: 'matcher' is received by-value to force decaying.
+/// A helper function for converting a matcher to a predicate-formatter
+/// without the user needing to explicitly write the type.  This is
+/// used for implementing ASSERT_THAT() and EXPECT_THAT().
+/// Implementation detail: 'matcher' is received by-value to force decaying.
 #[inline]
 pub unsafe fn internal_MakePredicateFormatterFromMatcher_T_1737_827cb<M: Copy>(
     matcher: M,
@@ -1683,14 +1704,14 @@ pub unsafe fn internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d<T: Copy>(
     }
 }
 
-// Implements floating point equality matcher as a Matcher<T>.
+/// Implements floating point equality matcher as a Matcher<T>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatingEqMatcher_Impl<T> {
     pub base: MatcherInterface<T>,
     pub expected_: f64,
     pub nan_eq_nan_: bool,
-    // max_abs_error will be used for value comparison when >= 0.
+    /// max_abs_error will be used for value comparison when >= 0.
     pub max_abs_error_: f64,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -1710,7 +1731,7 @@ impl<T: Copy> FloatingEqMatcher_Impl<T> {
     pub unsafe fn HasMaxAbsError(this: *const Self) -> bool { (*this).max_abs_error_ >= 0.0 }
 }
 
-// Holds the logic common to ContainsMatcherImpl and EachMatcherImpl.
+/// Holds the logic common to ContainsMatcherImpl and EachMatcherImpl.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct QuantifierMatcherImpl<Container> {
@@ -1730,8 +1751,8 @@ pub struct QuantifierMatcherImpl_vtable<Container> {
         unsafe fn(*const QuantifierMatcherImpl<Container>, Container, *mut MatchResultListener) -> bool,
 }
 
-// Implements Contains(element_matcher) for the given argument type Container.
-// Symmetric to EachMatcherImpl.
+/// Implements Contains(element_matcher) for the given argument type Container.
+/// Symmetric to EachMatcherImpl.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContainsMatcherImpl<Container> {
@@ -1749,7 +1770,7 @@ pub struct ContainsMatcherImpl_vtable<Container> {
     pub MatchAndExplain: unsafe fn(*const ContainsMatcherImpl<Container>, Container, *mut MatchResultListener) -> bool,
 }
 
-// Implements ElementsAre() and ElementsAreArray().
+/// Implements ElementsAre() and ElementsAreArray().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsAreMatcherImpl<Container, T> {
@@ -1858,18 +1879,18 @@ impl<T: Copy, U: Copy> ElementsAreMatcherImpl<*const T, U> {
     }
 }
 
-// Connectivity matrix of (elements X matchers), in element-major order.
-// Initially, there are no edges.
-// Use NextGraph() to iterate over all possible edge configurations.
-// Use Randomize() to generate a random edge configuration.
+/// Connectivity matrix of (elements X matchers), in element-major order.
+/// Initially, there are no edges.
+/// Use NextGraph() to iterate over all possible edge configurations.
+/// Use Randomize() to generate a random edge configuration.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatchMatrix {
     pub num_elements_: usize,
     pub num_matchers_: usize,
-    // Each element is a char interpreted as bool. They are stored as a
-    // flattened array in lhs-major order, use 'SpaceIndex()' to translate
-    // a (ilhs, irhs) matrix coordinate into an offset.
+    /// Each element is a char interpreted as bool. They are stored as a
+    /// flattened array in lhs-major order, use 'SpaceIndex()' to translate
+    /// a (ilhs, irhs) matrix coordinate into an offset.
     pub matched_: vector_i8,
 }
 
@@ -1930,9 +1951,9 @@ impl UnorderedMatcherRequire {
         UnorderedMatcherRequire::Superset | UnorderedMatcherRequire::Subset;
 }
 
-// Untyped base class for implementing UnorderedElementsAre.  By
-// putting logic that's not specific to the element type here, we
-// reduce binary bloat and increase compilation speed.
+/// Untyped base class for implementing UnorderedElementsAre.  By
+/// putting logic that's not specific to the element type here, we
+/// reduce binary bloat and increase compilation speed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnorderedElementsAreMatcherImplBase {
@@ -1973,8 +1994,8 @@ impl UnorderedElementsAreMatcherImplBase {
     pub unsafe fn match_flags(this: *const Self) -> UnorderedMatcherRequire_Flags { (*this).match_flags_ }
 }
 
-// Implements UnorderedElementsAre, UnorderedElementsAreArray, IsSubsetOf, and
-// IsSupersetOf.
+/// Implements UnorderedElementsAre, UnorderedElementsAreArray, IsSubsetOf, and
+/// IsSupersetOf.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnorderedElementsAreMatcherImpl_vtable<Container, T> {
@@ -1985,8 +2006,8 @@ pub struct UnorderedElementsAreMatcherImpl_vtable<Container, T> {
     pub MatchAndExplain: unsafe fn(*const T, Container, *mut MatchResultListener) -> bool,
 }
 
-// Functor for use in TransformTuple.
-// Performs MatcherCast<Target> on an input argument of any type.
+/// Functor for use in TransformTuple.
+/// Performs MatcherCast<Target> on an input argument of any type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastAndAppendTransform<Target> {
@@ -1994,7 +2015,7 @@ pub struct CastAndAppendTransform<Target> {
     pub _of: std::marker::PhantomData<Target>,
 }
 
-// Implements UnorderedElementsAre.
+/// Implements UnorderedElementsAre.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnorderedElementsAreMatcher<MatcherTuple> {
@@ -2006,7 +2027,7 @@ impl<MatcherTuple: Copy> UnorderedElementsAreMatcher<MatcherTuple> {
     pub unsafe fn new(args: MatcherTuple) -> Self { Self { matchers_: args } }
 }
 
-// Implements ElementsAre.
+/// Implements ElementsAre.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsAreMatcher<MatcherTuple> {
@@ -2021,7 +2042,7 @@ impl<MatcherTuple: Copy> ElementsAreMatcher<MatcherTuple> {
     pub unsafe fn internal_new_T_075ad(args: *const MatcherTuple) -> Self { Self { matchers_: *args } }
 }
 
-// Implements ElementsAreArray().
+/// Implements ElementsAreArray().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsAreArrayMatcher<T> {
@@ -2066,6 +2087,21 @@ impl<T: Copy> ElementsAreArrayMatcher<T> {
         __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_T_211_49019(&raw mut (*this).matchers_, first, last);
     }
 }
+
+// ElementsAreArray(iterator_first, iterator_last)
+// ElementsAreArray(pointer, count)
+// ElementsAreArray(array)
+// ElementsAreArray(container)
+// ElementsAreArray({ e1, e2, ..., en })
+//
+// The ElementsAreArray() functions are like ElementsAre(...), except
+// that they are given a homogeneous sequence rather than taking each
+// element as a function argument. The sequence can be specified as an
+// array, a pointer and count, a vector, an initializer list, or an
+// STL iterator range. In each of these cases, the underlying sequence
+// can be either a sequence of values or a sequence of matchers.
+//
+// All forms of ElementsAreArray() make a copy of the input matcher sequence.
 
 #[inline]
 pub unsafe fn testing_ElementsAreArray_T_T_4618_990e3<T: Copy>(
@@ -2125,39 +2161,41 @@ pub unsafe fn testing_ElementsAreArray_T_4636_857bd<T: Copy>(
     );
 }
 
-// _ is a matcher that matches anything of any type.
-//
-// This definition is fine as:
-//
-//   1. The C++ standard permits using the name _ in a namespace that
-//      is not the global namespace or ::std.
-//   2. The AnythingMatcher class has no data member or constructor,
-//      so it's OK to create global variables of this type.
-//   3. c-style has approved of using _ in this case.
+/// _ is a matcher that matches anything of any type.
+///
+/// This definition is fine as:
+///
+///   1. The C++ standard permits using the name _ in a namespace that
+///      is not the global namespace or ::std.
+///   2. The AnythingMatcher class has no data member or constructor,
+///      so it's OK to create global variables of this type.
+///   3. c-style has approved of using _ in this case.
 pub const unused_: AnythingMatcher = AnythingMatcher { _empty: 0 };
 
 pub static unused__: rt::Const<AnythingMatcher> = rt::Const::new(unused_);
 
-// Creates a polymorphic matcher that matches any NULL pointer.
+/// Creates a polymorphic matcher that matches any NULL pointer.
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn IsNull() -> PolymorphicMatcher<IsNullMatcher> {
     MakePolymorphicMatcher::<IsNullMatcher>(rt::zeroed!(IsNullMatcher))
 }
 
-// Creates a matcher that matches any double argument approximately
-// equal to rhs, where two NANs are considered unequal.
+/// Creates a matcher that matches any double argument approximately
+/// equal to rhs, where two NANs are considered unequal.
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn DoubleEq(rhs: f64) -> FloatingEqMatcher_f64 { FloatingEqMatcher_f64::new(rhs, false) }
 
-// Creates a matcher that matches any double argument approximately
-// equal to rhs, including NaN values when rhs is NaN.
+/// Creates a matcher that matches any double argument approximately
+/// equal to rhs, including NaN values when rhs is NaN.
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn NanSensitiveDoubleEq(rhs: f64) -> FloatingEqMatcher_f64 { FloatingEqMatcher_f64::new(rhs, true) }
 
-// Matches a string equal to str.
+// String matchers.
+
+/// Matches a string equal to str.
 #[cfg(feature = "unittests")]
 pub unsafe fn StrEq<const N: usize>(ret: *mut PolymorphicMatcher<StrEqualityMatcher_string>, str_: *const [i8; N]) {
     {
@@ -2176,8 +2214,8 @@ pub unsafe fn StrEq<const N: usize>(ret: *mut PolymorphicMatcher<StrEqualityMatc
     }
 }
 
-// Creates a matcher that matches any string, std::string, or C string
-// that contains the given substring.
+/// Creates a matcher that matches any string, std::string, or C string
+/// that contains the given substring.
 #[cfg(feature = "unittests")]
 pub unsafe fn HasSubstr<const N: usize>(
     ret: *mut PolymorphicMatcher<HasSubstrMatcher_string>,
@@ -2194,7 +2232,7 @@ pub unsafe fn HasSubstr<const N: usize>(
     }
 }
 
-// Matches a string that ends with 'suffix' (case-sensitive).
+/// Matches a string that ends with 'suffix' (case-sensitive).
 #[cfg(feature = "unittests")]
 pub unsafe fn EndsWith<const N: usize>(ret: *mut PolymorphicMatcher<EndsWithMatcher_string>, suffix: *const [i8; N]) {
     {

@@ -10,10 +10,10 @@ use crate::include::cppgc::visitor::{Visitor, Visitor_vtable};
 use crate::samples::cppgc::hello_world::Rope;
 
 impl Visitor {
-    // *
-    // Trace method for Member.
-    //
-    // \param member Member reference retaining an object.
+    /// *
+    /// Trace method for Member.
+    ///
+    /// \param member Member reference retaining an object.
     #[inline]
     pub unsafe fn Trace_Rope(this: *mut Self, member: *const BasicMember_Rope_0d43) {
         let value = BasicMember_Rope_0d43::internal_GetAtomic_const_35b4d(member);

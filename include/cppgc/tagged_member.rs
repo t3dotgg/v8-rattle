@@ -7,17 +7,17 @@
 use crate::include::cppgc::member::BasicMember_GCed_89ac;
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCed, TestTag1, TestTag2};
 
-// The class allows to store a Member along with a single bit tag. It uses
-// distinct tag types, Tag1 and Tag2, to represent the two states of the tag.
-// The tag is stored in the least significant bit of the pointer.
-//
-// Example usage:
-//   struct ParentTag {};
-//   struct ShadowHostTag {};
-//
-//   /* Constructs a member with the pointer to parent tag: */
-//   TaggedUncompressedMember<Node, ParentTag, ShadowHostTag>
-//       m(ParentTag{}, parent);
+/// The class allows to store a Member along with a single bit tag. It uses
+/// distinct tag types, Tag1 and Tag2, to represent the two states of the tag.
+/// The tag is stored in the least significant bit of the pointer.
+///
+/// Example usage:
+///   struct ParentTag {};
+///   struct ShadowHostTag {};
+///
+///   /* Constructs a member with the pointer to parent tag: */
+///   TaggedUncompressedMember<Node, ParentTag, ShadowHostTag>
+///       m(ParentTag{}, parent);
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedUncompressedMember_GCed_TestTag1_TestTag2 {

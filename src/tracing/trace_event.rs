@@ -21,18 +21,27 @@ impl TraceEventHelper {
     }
 }
 
-// The pointer returned from GetCategoryGroupEnabled() points to a
-// value with zero or more of the following bits. Used in this class only.
-// The TRACE_EVENT macros should only use the value as a bool.
-// These values must be in sync with macro values in trace_log.h in
-// chromium.
+// Include first to ensure that V8_USE_PERFETTO can be defined before use.
+
+// This header file defines implementation details of how the trace macros in
+// trace-event-no-perfetto.h collect and store trace events. Anything not
+// implementation-specific should go in trace_macros_common.h instead of here.
+
+/// The pointer returned from GetCategoryGroupEnabled() points to a
+/// value with zero or more of the following bits. Used in this class only.
+/// The TRACE_EVENT macros should only use the value as a bool.
+/// These values must be in sync with macro values in trace_log.h in
+/// chromium.
 pub type CategoryGroupEnabledFlags = u32;
+/// Category group enabled for the recording mode.
 pub const kEnabledForRecording_CategoryGroupEnabledFlags: CategoryGroupEnabledFlags = 1 << 0;
+/// Category group enabled by SetEventCallbackEnabled().
 pub const kEnabledForEventCallback_CategoryGroupEnabledFlags: CategoryGroupEnabledFlags = 1 << 2;
+/// Category group enabled to export events to ETW.
 pub const kEnabledForETWExport_CategoryGroupEnabledFlags: CategoryGroupEnabledFlags = 1 << 3;
 
-// Specify these values when the corresponding argument of AddTraceEvent
-// is not used.
+/// Specify these values when the corresponding argument of AddTraceEvent
+/// is not used.
 pub const kZeroNumArgs: i32 = 0;
 
 pub const kNoId: usize = 0;
@@ -43,7 +52,7 @@ pub struct TraceEventHelper {
     pub _empty: u8,
 }
 
-// TraceID encapsulates an ID that can either be an integer or pointer.
+/// TraceID encapsulates an ID that can either be an integer or pointer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceID {
@@ -74,7 +83,7 @@ impl TraceID {
     pub unsafe fn scope(self) -> *const i8 { self.scope_ }
 }
 
-// Simple container for const char* that should be copied instead of retained.
+/// Simple container for const char* that should be copied instead of retained.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceStringWithCopy {
@@ -100,13 +109,12 @@ pub unsafe fn AddTraceEventImpl(
     arg_values: *const usize,
     flags: u32,
 ) -> usize {
-    let mut arg_convertables: [unique_ptr_ConvertableToTraceFormat; 2] = {
-        let mut v_1 = rt::room!([unique_ptr_ConvertableToTraceFormat; 2]);
-        rt::construct_array(&raw mut v_1 as *mut unique_ptr_ConvertableToTraceFormat, 2usize, |e_2| {
-            *e_2 = unique_ptr_ConvertableToTraceFormat::new_157()
-        });
-        v_1
-    };
+    let mut arg_convertables = rt::room!([unique_ptr_ConvertableToTraceFormat; 2]);
+    rt::construct_array(
+        &raw mut arg_convertables as *mut unique_ptr_ConvertableToTraceFormat,
+        rt::len(&raw const arg_convertables),
+        |e_1| *e_1 = unique_ptr_ConvertableToTraceFormat::new_157(),
+    );
     let _arg_convertables = rt::guard(&raw mut arg_convertables);
     if num_args > 0 && *arg_types.add(0) == 8 {
         unique_ptr_ConvertableToTraceFormat::reset_ConvertableToTraceFormat_ptr(
@@ -153,13 +161,12 @@ pub unsafe fn AddTraceEventWithTimestampImpl(
     flags: u32,
     timestamp: isize,
 ) -> usize {
-    let mut arg_convertables: [unique_ptr_ConvertableToTraceFormat; 2] = {
-        let mut v_1 = rt::room!([unique_ptr_ConvertableToTraceFormat; 2]);
-        rt::construct_array(&raw mut v_1 as *mut unique_ptr_ConvertableToTraceFormat, 2usize, |e_2| {
-            *e_2 = unique_ptr_ConvertableToTraceFormat::new_157()
-        });
-        v_1
-    };
+    let mut arg_convertables = rt::room!([unique_ptr_ConvertableToTraceFormat; 2]);
+    rt::construct_array(
+        &raw mut arg_convertables as *mut unique_ptr_ConvertableToTraceFormat,
+        rt::len(&raw const arg_convertables),
+        |e_1| *e_1 = unique_ptr_ConvertableToTraceFormat::new_157(),
+    );
     let _arg_convertables = rt::guard(&raw mut arg_convertables);
     if num_args > 0 && *arg_types.add(0) == 8 {
         unique_ptr_ConvertableToTraceFormat::reset_ConvertableToTraceFormat_ptr(
@@ -250,6 +257,12 @@ pub unsafe fn SetTraceValue_T<T: Copy>(
         value,
     );
 }
+
+// These AddTraceEvent template
+// function is defined here instead of in the macro, because the arg_values
+// could be temporary objects, such as std::string. In order to store
+// pointers to the internal c_str and pass through to the tracing API,
+// the arg_values must live throughout these procedures.
 
 #[inline(always)]
 pub unsafe fn AddTraceEvent(
@@ -366,7 +379,7 @@ pub unsafe fn AddTraceEventWithTimestamp(
     )
 }
 
-// Used by TRACE_EVENTx macros. Do not use directly.
+/// Used by TRACE_EVENTx macros. Do not use directly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedTracer {
@@ -380,7 +393,7 @@ impl rt::Destroy for ScopedTracer {
 }
 
 impl ScopedTracer {
-    // Note: members of data_ intentionally left uninitialized. See Initialize.
+    /// Note: members of data_ intentionally left uninitialized. See Initialize.
     #[inline]
     pub unsafe fn new() -> Self {
         Self { p_data_: std::ptr::null_mut::<ScopedTracer_Data>(), data_: rt::room!(ScopedTracer_Data) }
@@ -408,11 +421,11 @@ impl ScopedTracer {
     }
 }
 
-// This Data struct workaround is to avoid initializing all the members
-// in Data during construction of this object, since this object is always
-// constructed, even when tracing is disabled. If the members of Data were
-// members of this class instead, compiler warnings occur about potential
-// uninitialized accesses.
+/// This Data struct workaround is to avoid initializing all the members
+/// in Data during construction of this object, since this object is always
+/// constructed, even when tracing is disabled. If the members of Data were
+/// members of this class instead, compiler warnings occur about potential
+/// uninitialized accesses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedTracer_Data {

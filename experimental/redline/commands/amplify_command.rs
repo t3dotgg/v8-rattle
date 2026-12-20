@@ -29,9 +29,13 @@ use crate::lib::string::{
 };
 use crate::lib::string_view::basic_string_view;
 
+// "redline amplify": runs the amplify step (DESIGN.md 5.8) on one program and
+// prints the d8 flags that reproduce its crash, if any. The same code runs in
+// the fuzzer's crash triage.
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"amplify".as_ptr());
 
-// The value of a "key: value" line of a crash report header, or "".
+/// The value of a "key: value" line of a crash report header, or "".
 pub unsafe fn ReportField(ret: *mut string, report: *const string, key: *const string) {
     let mut prefix = rt::room!(string);
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(&raw mut prefix, key, c": ".as_ptr());
@@ -65,7 +69,7 @@ pub unsafe fn ReportField(ret: *mut string, report: *const string, key: *const s
     string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
-// The text between "--- stderr ---" and "--- stdout ---" of a crash report.
+/// The text between "--- stderr ---" and "--- stdout ---" of a crash report.
 pub unsafe fn ReportStderr(ret: *mut string, report: *const string) {
     rt::local!(open, string);
     string::ctor_0(open, c"--- stderr ---\n".as_ptr(), rt::zeroed!(allocator<i8>));

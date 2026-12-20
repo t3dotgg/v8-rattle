@@ -35,25 +35,25 @@ use crate::lib::list::__list_node;
 use crate::lib::variant::variant_37e9;
 use crate::src::zone::zone_allocator::RecyclingZoneAllocator;
 
-// Helper class to allocate memory using an Allocator in an exception safe
-// manner.
-//
-// The intended usage of this class is as follows:
-//
-// 0
-// 1     __allocation_guard<SomeAllocator> guard(alloc, 10);
-// 2     do_some_initialization_that_may_throw(guard.__get());
-// 3     save_allocated_pointer_in_a_noexcept_operation(guard.__release_ptr());
-// 4
-//
-// If line (2) throws an exception during initialization of the memory, the
-// guard's destructor will be called, and the memory will be released using
-// Allocator deallocation. Otherwise, we release the memory from the guard on
-// line (3) in an operation that can't throw -- after that, the guard is not
-// responsible for the memory anymore.
-//
-// This is similar to a unique_ptr, except it's easier to use with a
-// custom allocator.
+/// Helper class to allocate memory using an Allocator in an exception safe
+/// manner.
+///
+/// The intended usage of this class is as follows:
+///
+/// 0
+/// 1     __allocation_guard<SomeAllocator> guard(alloc, 10);
+/// 2     do_some_initialization_that_may_throw(guard.__get());
+/// 3     save_allocated_pointer_in_a_noexcept_operation(guard.__release_ptr());
+/// 4
+///
+/// If line (2) throws an exception during initialization of the memory, the
+/// guard's destructor will be called, and the memory will be released using
+/// Allocator deallocation. Otherwise, we release the memory from the guard on
+/// line (3) in an operation that can't throw -- after that, the guard is not
+/// responsible for the memory anymore.
+///
+/// This is similar to a unique_ptr, except it's easier to use with a
+/// custom allocator.
 impl rt::Destroy for __allocation_guard_7230 {
     #[inline(always)]
     unsafe fn destroy(this: *mut __allocation_guard_7230) { __allocation_guard_7230::__Cr_dtor_5aaf1(this) }
@@ -413,6 +413,7 @@ impl __allocation_guard_700b {
 
     #[inline]
     pub unsafe fn __release_ptr(this: *mut Self) -> *mut __list_node<variant_37e9> {
+        // not called __release() because it's a keyword in objective-c++
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = std::ptr::null_mut::<__list_node<variant_37e9>>();
         tmp

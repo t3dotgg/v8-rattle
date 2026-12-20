@@ -106,7 +106,6 @@ pub unsafe fn PrintAndVerify(graph: *mut Graph, printing_condition: bool, phase:
 }
 
 impl MaglevCompiler {
-    // static
     pub unsafe fn Compile(local_isolate: *mut LocalIsolate, compilation_info: *mut MaglevCompilationInfo) -> bool {
         MaglevCompilationInfo::set_optimization_id(compilation_info, LocalIsolate::NextOptimizationId(local_isolate));
         let mut graph_labeller_scope = __Cr_optional_695cf::<
@@ -314,6 +313,10 @@ impl MaglevCompiler {
             }
         }
         {
+            // Post-hoc optimisation:
+            //   - Remove unreachable blocks
+            //   - Dead node marking
+            //   - Cleaning up identity nodes
             SynchronizationPointSupport::BlockIfRequested(
                 SynchronizationPointSupport::Get(),
                 basic_string_view::<i8, char_traits_i8> {
@@ -336,6 +339,12 @@ impl MaglevCompiler {
             let mut regalloc_info = RegallocBlockInfo::new();
             let _regalloc_info = rt::guard(&raw mut regalloc_info);
             {
+                // Preprocessing for register allocation and code gen:
+                //   - Remove dead nodes
+                //   - Collect input/output location constraints
+                //   - Find the maximum number of stack arguments passed to calls
+                //   - Collect use information, for SSA liveness and next-use distance.
+                //   - Mark
                 SynchronizationPointSupport::BlockIfRequested(
                     SynchronizationPointSupport::Get(),
                     basic_string_view::<i8, char_traits_i8> {
@@ -419,7 +428,8 @@ impl MaglevCompiler {
         true
     }
 
-    // static
+    /// Called on the main thread after Compile has completed.
+    /// TODO(v8:7700): Move this to a different class?
     pub unsafe fn GenerateCode(
         isolate: *mut Isolate,
         compilation_info: *mut MaglevCompilationInfo,

@@ -102,6 +102,10 @@ use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
 impl ScopeInfo {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn HasSimpleParameters(this: *const Self) -> bool { Self::flags(this).has_simple_parameters() }
 
@@ -120,6 +124,10 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn ContextLocalCount(this: *const Self) -> i32 { Self::context_local_count(this) }
 
+    // -----------------------------------------------------------------------
+    // Named field accessors.
+
+    /// Named field accessors.
     #[inline]
     pub unsafe fn flags_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> ScopeInfo_Flags {
         __Cr___atomic_base_Flags_0_34f59::__Cr_load_memory_order_const_a0a8f(
@@ -193,7 +201,16 @@ impl ScopeInfo {
         );
     }
 
-    // LINT.IfChange(ContextLocalOffsets)
+    // -----------------------------------------------------------------------
+    // Variable-length conditional field offsets. Each offset chains off of
+    // the preceding one based on flags (scope type, has-* bits) and counts
+    // (context_local_count, module_variable_count). Each returned offset is
+    // the byte offset from the start of the object.
+
+    /// Conditional-slice offset accessors. Each returns the byte offset of
+    /// the corresponding variable-length field. Offsets chain off of each
+    /// other based on flags and preceding array lengths.
+    /// LINT.IfChange(ContextLocalOffsets)
     #[inline]
     pub unsafe fn ModuleVariableCountOffset(this: *const Self) -> i32 {
         // ModuleVariableCount is the first slot of the variable tail. It's
@@ -221,6 +238,8 @@ impl ScopeInfo {
         let has_hashtable = local_count >= kScopeInfoMaxInlinedLocalNamesSize;
         Self::ContextLocalNamesHashtableOffset(this).wrapping_add(if has_hashtable { kTaggedSize } else { 0 })
     }
+
+    // LINT.ThenChange(/src/codegen/code-stub-assembler.cc:ScopeInfoContextLocalOffsets)
 
     #[inline]
     pub unsafe fn SavedClassVariableInfoOffset(this: *const Self) -> i32 {
@@ -284,12 +303,17 @@ impl ScopeInfo {
         Self::DependentCodeOffset(this).wrapping_add(if has_dependent_code { kTaggedSize } else { 0 })
     }
 
+    /// Total byte size of this object (depends on flags and local counts).
     #[inline]
     pub unsafe fn AllocatedSize(this: *const Self) -> i32 {
         let is_function = Self::flags(this).scope_type() == FUNCTION_SCOPE;
         Self::UnusedParameterBitsOffset(this).wrapping_add(if is_function { kTaggedSize } else { 0 })
     }
 }
+
+// -----------------------------------------------------------------------
+// Raw slot accessors for variable-length fields. Given a byte offset
+// in the variable tail, compute the corresponding index into `data()`.
 
 #[inline]
 pub unsafe fn DataSlotIndex(byte_offset: i32) -> i32 {
@@ -299,6 +323,7 @@ pub unsafe fn DataSlotIndex(byte_offset: i32) -> i32 {
 impl ScopeInfo {
     #[inline]
     pub unsafe fn module_variable_count(this: *const Self) -> i32 {
+        // Only valid when scope_type == MODULE_SCOPE.
         Cast_Smi_Object_Tagged(
             (*(Self::data_const(this) as *const TaggedMember_Object).add(0)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
@@ -316,6 +341,8 @@ impl ScopeInfo {
         );
     }
 
+    /// Variable-length array accessors. Indices are bounds-checked in debug
+    /// builds against the corresponding slice length.
     #[inline]
     pub unsafe fn context_local_names(this: *const Self, i: i32) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         let slot = DataSlotIndex(Self::ContextLocalNamesOffset(this).wrapping_add(i.wrapping_mul(kTaggedSize)));
@@ -512,6 +539,13 @@ impl ScopeInfo {
         .value()
     }
 
+    /// Present only for module scopes with at least
+    /// kScopeInfoMaxInlinedLocalNamesSize module variables: maps a module
+    /// variable's name to its entry index in module_variables, so ModuleIndex()
+    /// does not have to scan the entries linearly. (Bundlers routinely emit
+    /// modules with hundreds of imported/exported bindings, and every free
+    /// variable of every lazily compiled function inside them is resolved
+    /// through ModuleIndex().)
     #[inline]
     pub unsafe fn HasModuleVariablesHashtable(this: *const Self) -> bool {
         Self::flags(this).scope_type() == MODULE_SCOPE
@@ -561,6 +595,11 @@ impl ScopeInfo {
         )
     }
 
+    /// Zero-initializes all GC-visible tagged slots (4 fixed Smi header fields
+    /// plus |tail_length| variable-part slots) with `value`. Safe to call only
+    /// immediately after allocation, before GC or any reader observes the
+    /// object; callers pass `tail_length` explicitly because the flags-derived
+    /// accessors (including length()) are not yet valid at this point.
     #[inline]
     pub unsafe fn InitializeTaggedMembers(this: *mut Self, value: Tagged_Object, tail_length: i32) {
         // Covers the fixed TaggedMember<Smi> header slots
@@ -573,6 +612,7 @@ impl ScopeInfo {
         );
     }
 
+    /// Return true if the local names are inlined in the scope info object.
     #[inline]
     pub unsafe fn HasInlinedLocalNames(this: *const Self) -> bool {
         Self::ContextLocalCount(this) < kScopeInfoMaxInlinedLocalNamesSize
@@ -871,13 +911,11 @@ impl<ScopeInfoPtr: Copy> ScopeInfo_LocalNamesRange<ScopeInfoPtr> {
 }
 
 impl ScopeInfo {
-    // static
     #[inline]
     pub unsafe fn IterateLocalNames(scope_info: DirectHandle<Self>) -> ScopeInfo_LocalNamesRange<DirectHandle<Self>> {
         ScopeInfo_LocalNamesRange::<DirectHandle<Self>>::new(scope_info)
     }
 
-    // static
     #[inline]
     pub unsafe fn IterateLocalNames_Tagged_ScopeInfo(
         scope_info: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -886,6 +924,8 @@ impl ScopeInfo {
         ScopeInfo_LocalNamesRange_Tagged_ScopeInfo::new(scope_info)
     }
 }
+
+// Has to be the last include (doesn't have include guards):
 
 pub unsafe fn NameToIndexHashTableEquals(
     a: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
@@ -925,7 +965,7 @@ pub unsafe fn NameToIndexHashTableEquals(
 }
 
 impl ScopeInfo {
-    // TODO(crbug.com/401059828): make it DEBUG only, once investigation is over.
+    /// TODO(crbug.com/401059828): make it DEBUG only, once investigation is over.
     pub unsafe fn Equals(
         this: *const Self,
         other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -1072,7 +1112,6 @@ impl ScopeInfo {
         true
     }
 
-    // static
     pub unsafe fn Create_Isolate(
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1117,6 +1156,7 @@ impl ScopeInfo {
         } else {
             variable_allocation_info::NONE
         };
+        // Make sure we allocate the correct amount.
         // If the number of locals is small, we inline directly
         // in the scope info object.
         let has_inlined_local_names = context_local_count < kScopeInfoMaxInlinedLocalNamesSize;
@@ -1453,6 +1493,7 @@ impl ScopeInfo {
                     index = index.wrapping_add(1);
                 }
             }
+            // If present, add the function variable name and its index.
             if has_function_name {
                 let var = DeclarationScope::function_var(Scope::AsDeclarationScope(scope));
                 let mut var_index: i32 = -1;
@@ -1478,6 +1519,7 @@ impl ScopeInfo {
                 // The inferred function name is taken from the SFI.
                 index = index.wrapping_add(1);
             }
+            // If present, add the outer scope info.
             if has_outer_scope_info {
                 Self::set_Tagged_Object(
                     scope_info.op_arrow(),
@@ -1583,6 +1625,7 @@ impl ScopeInfo {
         } else {
             variable_allocation_info::NONE
         };
+        // Make sure we allocate the correct amount.
         // If the number of locals is small, we inline directly
         // in the scope info object.
         let has_inlined_local_names = context_local_count < kScopeInfoMaxInlinedLocalNamesSize;
@@ -1919,6 +1962,7 @@ impl ScopeInfo {
                     index = index.wrapping_add(1);
                 }
             }
+            // If present, add the function variable name and its index.
             if has_function_name {
                 let var = DeclarationScope::function_var(Scope::AsDeclarationScope(scope));
                 let mut var_index: i32 = -1;
@@ -1944,6 +1988,7 @@ impl ScopeInfo {
                 // The inferred function name is taken from the SFI.
                 index = index.wrapping_add(1);
             }
+            // If present, add the outer scope info.
             if has_outer_scope_info {
                 Self::set_Tagged_Object(
                     scope_info.op_arrow(),
@@ -2005,7 +2050,6 @@ impl ScopeInfo {
         scope_info_handle
     }
 
-    // static
     pub unsafe fn CreateForWithScope(
         isolate: *mut Isolate,
         outer_scope: MaybeDirectHandle<Self>,
@@ -2060,12 +2104,10 @@ impl ScopeInfo {
         scope_info
     }
 
-    // static
     pub unsafe fn CreateGlobalThisBinding(isolate: *mut Isolate) -> DirectHandle<Self> {
         Self::CreateForBootstrapping(isolate, scope_info_bootstrapping_type::kScript)
     }
 
-    // static
     pub unsafe fn CreateForEmptyFunction(isolate: *mut Isolate) -> DirectHandle<Self> {
         let scope_info = Self::CreateForBootstrapping(isolate, scope_info_bootstrapping_type::kFunction);
         if (*v8_flags.p()).function_context_cells.to_bool() {
@@ -2083,17 +2125,14 @@ impl ScopeInfo {
         scope_info
     }
 
-    // static
     pub unsafe fn CreateForNativeContext(isolate: *mut Isolate) -> DirectHandle<Self> {
         Self::CreateForBootstrapping(isolate, scope_info_bootstrapping_type::kNative)
     }
 
-    // static
     pub unsafe fn CreateForShadowRealmNativeContext(isolate: *mut Isolate) -> DirectHandle<Self> {
         Self::CreateForBootstrapping(isolate, scope_info_bootstrapping_type::kShadowRealm)
     }
 
-    // static
     pub unsafe fn CreateForBootstrapping(
         isolate: *mut Isolate,
         type_: ScopeInfo_BootstrappingType,
@@ -2106,6 +2145,7 @@ impl ScopeInfo {
         let is_shadow_realm = type_ == scope_info_bootstrapping_type::kShadowRealm;
         let context_local_count: i32 = if is_empty_function || is_native_context { 0 } else { 1 };
         let has_inferred_function_name = is_empty_function;
+        // NOTE: Local names are always inlined here, since context_local_count < 2.
         let length: i32 = 2i32
             .wrapping_mul(context_local_count)
             .wrapping_add(if is_empty_function { Self::kFunctionNameEntries } else { 0 })
@@ -2119,6 +2159,8 @@ impl ScopeInfo {
                 allocation_type::kReadOnly,
             ),
         );
+        // Encode the flags.
+        // We don't know the value of this flag, so set defensively.
         let flags = ScopeInfo_Flags::new()
             .with_scope_type(if is_empty_function {
                 FUNCTION_SCOPE
@@ -2162,6 +2204,7 @@ impl ScopeInfo {
         Self::set_position_info_start(raw_scope_info.op_arrow(), 0);
         Self::set_position_info_end(raw_scope_info.op_arrow(), 0);
         let mut index: i32 = 0;
+        // Here we add info for context-allocated "this".
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         if context_local_count != 0 {
             Self::set_Tagged_Object(
@@ -2211,6 +2254,7 @@ impl ScopeInfo {
         )
     }
 
+    /// Setter that doesn't need write barrier.
     pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Smi) {
         TaggedMember_Object::Relaxed_Store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(index as isize),
@@ -2220,6 +2264,7 @@ impl ScopeInfo {
         );
     }
 
+    /// Setter with explicit barrier mode.
     pub unsafe fn set_Tagged_Object(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
         TaggedMember_Object::Relaxed_Store_Tagged_Object(
             (Self::data(this) as *mut TaggedMember_Object).offset(index as isize),
@@ -2283,21 +2328,32 @@ impl ScopeInfo {
         )
     }
 
+    /// Return the type of this scope.
     pub unsafe fn scope_type(this: *const Self) -> ScopeType { Self::flags(this).scope_type() }
 
     pub unsafe fn is_script_scope(this: *const Self) -> bool {
         Self::scope_type(this) == SCRIPT_SCOPE || Self::scope_type(this) == REPL_MODE_SCOPE
     }
 
+    /// Does this scope make a sloppy eval call?
     pub unsafe fn SloppyEvalCanExtendVars(this: *const Self) -> bool {
         let sloppy_eval_can_extend_vars = Self::flags(this).sloppy_eval_can_extend_vars();
         sloppy_eval_can_extend_vars
     }
 
+    /// Return the language mode of this scope.
     pub unsafe fn language_mode(this: *const Self) -> LanguageMode { Self::flags(this).language_mode() }
 
+    /// True if this scope is a (var) declaration scope.
     pub unsafe fn is_declaration_scope(this: *const Self) -> bool { Self::flags(this).declaration_scope() }
 
+    /// Return the number of context slots for code if a context is allocated. This
+    /// number consists of three parts:
+    ///  1. Size of header for every context.
+    ///  2. One context slot per context allocated local.
+    ///  3. One context slot for the function name if it is context allocated.
+    /// Parameters allocated in the context count as context allocated locals. If
+    /// no contexts are allocated for this scope ContextLength returns 0.
     pub unsafe fn ContextLength(this: *const Self) -> i32 {
         let context_locals = Self::ContextLocalCount(this);
         let function_name_context_slot = Self::HasContextAllocatedFunctionName(this);
@@ -2322,8 +2378,8 @@ impl ScopeInfo {
         })
     }
 
-    // Needs to be kept in sync with Scope::UniqueIdInScript and
-    // SharedFunctionInfo::UniqueIdInScript.
+    /// Needs to be kept in sync with Scope::UniqueIdInScript and
+    /// SharedFunctionInfo::UniqueIdInScript.
     pub unsafe fn UniqueIdInScript(this: *const Self) -> i32 {
         // Script scopes start "before" the script to avoid clashing with a scope that
         // starts on character 0.
@@ -2343,6 +2399,9 @@ impl ScopeInfo {
 
     pub unsafe fn HasContextExtensionSlot(this: *const Self) -> bool { Self::flags(this).has_context_extension_slot() }
 
+    /// Returns true if there is a context with created context extension
+    /// (meaningful only for contexts that call sloppy eval, see
+    /// SloppyEvalCanExtendVars()).
     pub unsafe fn SomeContextHasExtension(this: *const Self) -> bool { Self::flags(this).some_context_has_extension() }
 
     pub unsafe fn mark_some_context_has_extension(this: *mut Self) {
@@ -2357,10 +2416,13 @@ impl ScopeInfo {
         }) as i32
     }
 
+    /// Does this scope declare a "this" binding?
     pub unsafe fn HasReceiver(this: *const Self) -> bool {
         variable_allocation_info::NONE != Self::flags(this).receiver_variable()
     }
 
+    /// Does this scope declare a "this" binding, and the "this" binding is stack-
+    /// or context-allocated?
     pub unsafe fn HasAllocatedReceiver(this: *const Self) -> bool {
         // The receiver is allocated and needs to be deserialized during reparsing
         // when:
@@ -2377,10 +2439,16 @@ impl ScopeInfo {
             || Self::IsDebugEvaluateScope(this)
     }
 
+    /// Does this scope has class brand (for private methods)? If it's a class
+    /// scope, this indicates whether the class has a private brand. If it's a
+    /// constructor scope, this indicates whether it needs to initialize the
+    /// brand.
     pub unsafe fn ClassScopeHasPrivateBrand(this: *const Self) -> bool {
         Self::flags(this).class_scope_has_private_brand()
     }
 
+    /// Does this scope contain a saved class variable for checking receivers of
+    /// static private methods?
     pub unsafe fn HasSavedClassVariable(this: *const Self) -> bool { Self::flags(this).has_saved_class_variable() }
 
     pub unsafe fn IsSloppyNormalJSFunction(this: *const Self) -> bool {
@@ -2389,6 +2457,13 @@ impl ScopeInfo {
 
     pub unsafe fn CanOnlyAccessFixedFormalParameters(this: *const Self) -> bool {
         let function_kind = Self::function_kind(this);
+        // Can't be a SloppyNormalJSFunction.
+        // TODO(dcarney): Make this function kind filter exact. It's currently
+        //                fine if it's not as this results in conservation
+        //                optimizations.
+        // Can't have arguments allocated in the frame for any reason since this
+        // indicates potential reachability.
+        // Can't have rest parameters.
         !Self::IsSloppyNormalJSFunction(this)
             && (function_kind == function_kind::kNormalFunction || function_kind == function_kind::kArrowFunction)
             && !Self::flags(this).allocates_arguments()
@@ -2421,23 +2496,32 @@ impl ScopeInfo {
         );
     }
 
+    /// Returns true if this ScopeInfo is linked to an outer ScopeInfo.
     pub unsafe fn HasOuterScopeInfo(this: *const Self) -> bool { Self::flags(this).has_outer_scope_info() }
 
+    /// Returns true if this ScopeInfo was created for a debug-evaluate scope.
     pub unsafe fn IsDebugEvaluateScope(this: *const Self) -> bool { Self::flags(this).is_debug_evaluate_scope() }
 
+    /// Can be used to mark a ScopeInfo that looks like a with-scope as actually
+    /// being a debug-evaluate scope.
     pub unsafe fn SetIsDebugEvaluateScope(this: *mut Self) {
         rt::check!(!Self::IsEmpty(this), V8_Fatal, c"!this->IsEmpty()");
         Self::set_flags(this, Self::flags(this).with_is_debug_evaluate_scope(true), kRelaxedStore);
     }
 
+    /// Returns true if this ScopeInfo was created for a scope that skips the
+    /// closest outer class when resolving private names.
     pub unsafe fn PrivateNameLookupSkipsOuterClass(this: *const Self) -> bool {
         Self::flags(this).private_name_lookup_skips_outer_class()
     }
 
+    /// REPL mode scopes allow re-declaraction of let and const variables. They
+    /// come from debug evaluate but are different to IsDebugEvaluateScope().
     pub unsafe fn IsReplModeScope(this: *const Self) -> bool { Self::scope_type(this) == REPL_MODE_SCOPE }
 
     pub unsafe fn IsWrappedFunctionScope(this: *const Self) -> bool { Self::flags(this).is_wrapped_function() }
 
+    /// Return if contexts are allocated for this scope.
     pub unsafe fn HasContext(this: *const Self) -> bool { Self::ContextLength(this) > 0 }
 
     pub unsafe fn FunctionName(this: *const Self) -> Tagged_Union_Smi_String_ {
@@ -2448,6 +2532,8 @@ impl ScopeInfo {
         Tagged_Object::new_TaggedImpl_1_usize(Self::inferred_function_name(this).base.base)
     }
 
+    /// The function's name if it is non-empty, otherwise the inferred name or an
+    /// empty string.
     pub unsafe fn FunctionDebugName(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         if !Self::HasFunctionName(this) {
             return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
@@ -2480,6 +2566,7 @@ impl ScopeInfo {
         )
     }
 
+    /// Position information accessors.
     pub unsafe fn StartPosition(this: *const Self) -> i32 { Self::position_info_start(this) }
 
     pub unsafe fn EndPosition(this: *const Self) -> i32 { Self::position_info_end(this) }
@@ -2512,6 +2599,7 @@ impl ScopeInfo {
         Self::context_local_names(this, var)
     }
 
+    /// Return the mode of the given context local.
     pub unsafe fn ContextLocalMode(this: *const Self, var: i32) -> VariableMode {
         let value = Self::context_local_infos(this, var);
         BitField_CodeKind_0_4::base_decode_u32_b9b77::<{ BitField_CodeKind_0_4::base_kMask_b5ef6 }, { base_kShift_185f4 }>(
@@ -2519,6 +2607,7 @@ impl ScopeInfo {
         )
     }
 
+    /// Return whether the given context local variable is static.
     pub unsafe fn ContextLocalIsStaticFlag(this: *const Self, var: i32) -> IsStaticFlag {
         let value = Self::context_local_infos(this, var);
         BitField_IsStaticFlag_23_1::base_decode_u32_b9b77::<
@@ -2527,6 +2616,7 @@ impl ScopeInfo {
         >(value as u32)
     }
 
+    /// Return the initialization flag of the given context local.
     pub unsafe fn ContextLocalInitFlag(this: *const Self, var: i32) -> InitializationFlag {
         let value = Self::context_local_infos(this, var);
         BitField_InitializationFlag_4_1::base_decode_u32_b9b77::<
@@ -2559,6 +2649,7 @@ impl ScopeInfo {
         Self::StartPosition(this).wrapping_add(position)
     }
 
+    /// Return the initialization flag of the given context local.
     pub unsafe fn ContextLocalMaybeAssignedFlag(this: *const Self, var: i32) -> MaybeAssignedFlag {
         let value = Self::context_local_infos(this, var);
         BitField_MaybeAssignedFlag_5_1::base_decode_u32_b9b77::<
@@ -2567,8 +2658,10 @@ impl ScopeInfo {
         >(value as u32)
     }
 
-    // LINT.IfChange(VariableIsSynthetic)
-    // static
+    /// Return true if this local was introduced by the compiler, and should not be
+    /// exposed to the user in a debugger.
+    /// LINT.IfChange(VariableIsSynthetic)
+    /// static
     pub unsafe fn VariableIsSynthetic(name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
         // There's currently no flag stored on the ScopeInfo to indicate that a
         // variable is a compiler-introduced temporary. However, to avoid conflict
@@ -2585,8 +2678,13 @@ impl ScopeInfo {
             )
     }
 
+    // LINT.ThenChange(/src/debug/debug-scope-info.cc:VariableIsSynthetic)
+
     pub unsafe fn ModuleVariableCount(this: *const Self) -> i32 { Self::module_variable_count(this) }
 
+    /// Lookup metadata of a MODULE-allocated variable.  Return 0 if there is no
+    /// module variable with the given name (the index value of a MODULE variable
+    /// is never 0).
     pub unsafe fn ModuleIndex(
         this: *mut Self,
         name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -2680,14 +2778,23 @@ impl ScopeInfo {
         -1
     }
 
+    /// Lookup support for serialized scope info. Returns the local context slot
+    /// index for a given slot name if the slot is present; otherwise
+    /// returns a value < 0. The name must be an internalized string.
+    /// If the slot is present and mode != nullptr, sets *mode to the corresponding
+    /// mode for that variable.
     pub unsafe fn ContextSlotIndex(this: *mut Self, name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> i32 {
         let mut lookup_result = rt::room!(VariableLookupResult);
         Self::ContextSlotIndex_VariableLookupResult_ptr(this, name, &raw mut lookup_result)
     }
 
+    /// Lookup support for serialized scope info.  Returns the name and index of
+    /// the saved class variable in context local slots if scope is a class scope
+    /// and it contains static private methods that may be accessed.
     pub unsafe fn SavedClassVariable(this: *const Self) -> pair_Tagged_String__i32 {
         let class_variable_info = Self::saved_class_variable_info(this);
         if Self::HasInlinedLocalNames(this) {
+            // The saved class variable info corresponds to the context slot index.
             let index = class_variable_info.base.base.ToSmi().value().wrapping_sub(Context::MIN_CONTEXT_SLOTS as i32);
             let name = Self::ContextInlinedLocalName(this, index);
             __Cr_make_pair_T_T_525_9be21::<internal_Tagged_c3d49<String_, Tagged_HeapObject>, i32>(name, index)
@@ -2706,6 +2813,9 @@ impl ScopeInfo {
         }
     }
 
+    /// Lookup support for serialized scope info.  Returns the receiver context
+    /// slot index if scope has a "this" binding, and the binding is
+    /// context-allocated.  Otherwise returns a value < 0.
     pub unsafe fn ReceiverContextSlotIndex(this: *const Self) -> i32 {
         if Self::flags(this).receiver_variable() == variable_allocation_info::CONTEXT {
             return Self::ContextHeaderLength(this);
@@ -2713,6 +2823,7 @@ impl ScopeInfo {
         -1
     }
 
+    /// Returns the first parameter context slot index.
     pub unsafe fn ParametersStartIndex(this: *const Self) -> i32 {
         if Self::flags(this).receiver_variable() == variable_allocation_info::CONTEXT {
             return Self::ContextHeaderLength(this).wrapping_add(1);
@@ -2720,6 +2831,7 @@ impl ScopeInfo {
         Self::ContextHeaderLength(this)
     }
 
+    /// Same as above but works without knowing the name.
     pub unsafe fn FunctionContextSlotIndex(this: *const Self) -> i32 {
         if Self::HasContextAllocatedFunctionName(this) {
             return Self::function_variable_info_context_or_stack_slot_index(this);
@@ -2727,6 +2839,10 @@ impl ScopeInfo {
         -1
     }
 
+    /// Lookup support for serialized scope info. Returns the function context
+    /// slot index if the function name is present and context-allocated (named
+    /// function expressions, only), otherwise returns a value < 0. The name
+    /// must be an internalized string.
     pub unsafe fn FunctionContextSlotIndex_Tagged_String_(
         this: *const Self,
         name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -2779,6 +2895,9 @@ impl ScopeInfo {
         Self::ConvertOffsetToIndex(Self::ModuleVariablesHashtableOffset(this))
     }
 
+    /// Get metadata of i-th MODULE-allocated variable, where 0 <= i <
+    /// ModuleVariableCount.  The metadata is returned via out-arguments, which may
+    /// be nullptr if the corresponding information is not requested
     pub unsafe fn ModuleVariable(
         this: *mut Self,
         i: i32,
@@ -2836,6 +2955,9 @@ impl ScopeInfo {
     }
 
     pub unsafe fn Hash(this: *mut Self) -> u32 {
+        // Hash ScopeInfo based on its start and end position.
+        // Note: Ideally we'd also have the script ID. But since we only use the
+        // hash in a debug-evaluate cache, we don't worry too much about collisions.
         hash_combine_Flags_i32_i32(
             Self::flags_RelaxedLoadTag(this, kRelaxedLoad),
             &Self::StartPosition(this),
@@ -3276,6 +3398,7 @@ impl SourceTextModuleInfo {
         result
     }
 
+    /// Accessors for [regular_exports].
     pub unsafe fn RegularExportCount(this: *const Self) -> u32 {
         let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             Self::regular_exports(this).op_arrow() as *const FixedArrayBase,
@@ -3316,6 +3439,7 @@ impl SourceTextModuleInfo {
         )
     }
 
+    /// Whether the module has at least one `export * from '...'` statement.
     pub unsafe fn HasStarExports(this: *const Self) -> bool {
         let exports = Self::special_exports(this);
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -3370,8 +3494,8 @@ pub unsafe fn op_shl(os: *mut ostream, type_: ScopeType) -> *mut ostream {
 pub struct VariableLookupResult {
     pub context_index: u32,
     pub slot_index: i32,
-    // repl_mode flag is needed to disable inlining of 'const' variables in REPL
-    // mode.
+    /// repl_mode flag is needed to disable inlining of 'const' variables in REPL
+    /// mode.
     pub is_repl_mode: bool,
     pub is_static_flag: IsStaticFlag,
     pub mode: VariableMode,
@@ -3380,8 +3504,8 @@ pub struct VariableLookupResult {
     pub initializer_position: i32,
 }
 
-// Layout of the function_variable_info / module_variables sections of the
-// ScopeInfo tail (see the layout comment at the end of the class).
+/// Layout of the function_variable_info / module_variables sections of the
+/// ScopeInfo tail (see the layout comment at the end of the class).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionVariableInfo {
@@ -3402,7 +3526,7 @@ pub struct ModuleVariableInfo {
 pub struct ScopeInfo {
     pub base: HeapObject,
     pub flags_: __Cr_atomic_d82f7<ScopeInfo_Flags, __Cr___atomic_base_Flags_0_34f59>,
-    // TODO(jgruber): Consider plain uint32_t (or similar) for these.
+    /// TODO(jgruber): Consider plain uint32_t (or similar) for these.
     pub parameter_count_: TaggedMember_Smi,
     pub context_local_count_: TaggedMember_Smi,
     pub position_info_: ScopeInfo_PositionInfo,
@@ -3694,15 +3818,15 @@ impl ScopeInfo_Flags {
 }
 
 impl ScopeInfo {
-    // The maximum distance from the start position that can be stored for a
-    // variable's initializer position. High distance results in kMaxInt.
+    /// The maximum distance from the start position that can be stored for a
+    /// variable's initializer position. High distance results in kMaxInt.
     pub const kMaxVariablePositionDistance: i32 = 0xFFFF;
 }
 
-// Pre-port flat-index field identifiers, preserved for the crash-dump
-// `out_last_checked_field` encoding in Equals(). Indices 0..4 identify
-// fixed-header fields; values >= kVariablePartStart encode
-// (kVariablePartStart + tail_index).
+/// Pre-port flat-index field identifiers, preserved for the crash-dump
+/// `out_last_checked_field` encoding in Equals(). Indices 0..4 identify
+/// fixed-header fields; values >= kVariablePartStart encode
+/// (kVariablePartStart + tail_index).
 pub type ScopeInfo_Fields = u32;
 impl ScopeInfo {
     pub const kFlags: ScopeInfo_Fields = 0;
@@ -3727,7 +3851,7 @@ impl ScopeInfo {
     pub const kModuleVariableEntryLength: i32 = (size_of::<ModuleVariableInfo>() / kTaggedSize as usize) as i32;
 }
 
-// Match the Torque PositionInfo struct as one struct-typed field.
+/// Match the Torque PositionInfo struct as one struct-typed field.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeInfo_PositionInfo {
@@ -3749,16 +3873,23 @@ impl ScopeInfo {
         &raw mut (*this).flexible_array_member_data_
     }
 
-    // ModuleVariableCount is the first slot of the variable tail (data[0]).
+    /// ModuleVariableCount is the first slot of the variable tail (data[0]).
     pub const kModuleVariableCountOffset: i32 = 24;
 
-    // Derived from the C++ layout so adding/removing a TaggedMember<Smi>
-    // header field keeps this in sync automatically.
+    /// Derived from the C++ layout so adding/removing a TaggedMember<Smi>
+    /// header field keeps this in sync automatically.
     pub const kFixedTaggedHeaderSlotCount: i32 = 4;
 
+    /// Returns the size in bytes for a ScopeInfo with |length| variable-part
+    /// (tail) slots. |length| is the count returned by length(). Defined
+    /// out-of-line because it depends on OFFSET_OF_DATA_START(ScopeInfo).
     #[inline]
     pub unsafe fn SizeFor(length: i32) -> i32 { Self::OffsetOfElementAt(length) }
 
+    /// Conversions between offset (bytes from the beginning of the object)
+    /// and index (0-based position in the variable-part tail). Defined
+    /// out-of-line below the class because they depend on
+    /// OFFSET_OF_DATA_START(ScopeInfo).
     #[inline]
     pub unsafe fn OffsetOfElementAt(index: i32) -> i32 {
         Self::OffsetOfDataStart_ScopeInfo().wrapping_add(index.wrapping_mul(kTaggedSize))

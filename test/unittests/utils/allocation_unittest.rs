@@ -47,6 +47,18 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// TODO(eholk): Add a windows version of permissions tests.
+
+// These tests make sure the routines to allocate memory do so with the correct
+// permissions.
+//
+// Unfortunately, there is no API to find the protection of a memory address,
+// so instead we test permissions by installing a signal handler, probing a
+// memory location and recovering from the fault.
+//
+// We don't test the execution permission because to do so we'd have to
+// dynamically generate code and test if we can execute it.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryAllocationPermissionsTest {
@@ -140,7 +152,11 @@ impl MemoryAllocationPermissionsTest {
         rt::set_jump(MemoryAllocationPermissionsTest_continuation_.p() as *mut rt::c_void, save_sigs, || unsafe {
             match action {
                 memory_allocation_permissions_test_memory_action::kRead => {
-                    let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<i32>(&mut rt::load_volatile(buffer))];
+                    // static_cast to remove the reference and force a memory read.
+                    {
+                        let unused_tmp_array_for_use_macro: [Use; 1] =
+                            [Use::new::<i32>(&mut rt::load_volatile(buffer))];
+                    }
                 }
                 memory_allocation_permissions_test_memory_action::kWrite => {
                     rt::store_volatile(buffer, 0i32);
@@ -240,6 +256,10 @@ impl MemoryAllocationPermissionsTest {
 
 pub static MemoryAllocationPermissionsTest_continuation_: rt::Global<[__jmp_buf_tag; 1]> = rt::Global::zeroed();
 
+// TODO(almuthanna): This test was skipped because it causes a crash when it is
+// ran on Fuchsia. This issue should be solved later on
+// Ticket: https://crbug.com/1028617
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryAllocationPermissionsTest_DoTest_Test {
@@ -281,6 +301,9 @@ impl MemoryAllocationPermissionsTest_DoTest_Test {
         MemoryAllocationPermissionsTest::ctor(this as *mut MemoryAllocationPermissionsTest);
         *(this as *mut *const rt::Table) =
             &raw const MemoryAllocationPermissionsTest_DoTest_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(almuthanna): This test was skipped because it causes a crash when it is
+        // ran on Fuchsia. This issue should be solved later on
+        // Ticket: https://crbug.com/1028617
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -371,6 +394,8 @@ impl MemoryAllocationPermissionsTest_DoTest_Test {
         MemoryAllocationPermissionsTest::dtor(this as *mut MemoryAllocationPermissionsTest);
     }
 }
+
+// Basic tests of allocation.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -758,6 +783,7 @@ impl AllocationTest_ResizeMemory_Test {
         let mut allocation = VirtualMemory::new(bpa as *mut PageAllocator, allocate_at, NormalPage::kPageSize as usize);
         let _allocation = rt::guard(&raw mut allocation);
         let byte_address = allocate_at.wrapping_add(NormalPage::kPageSize as usize).wrapping_sub(page_size) as *mut u8;
+        // Not enough space to resize the allocation to 3 pages.
         rt::check!(
             !VirtualMemory::Resize(
                 &raw mut allocation,
@@ -768,6 +794,7 @@ impl AllocationTest_ResizeMemory_Test {
             V8_Fatal,
             c"!allocation.Resize(allocate_at, 3 * NormalPage::kPageSize, PageAllocator::Permission::kReadWrite)"
         );
+        // Just enough space to resize the allocation to 2 pages.
         rt::check!(
             VirtualMemory::Resize(
                 &raw mut allocation,
@@ -783,6 +810,7 @@ impl AllocationTest_ResizeMemory_Test {
         // Update byte in allocation. This byte should be cleared during the following
         // Release()/Resize() cycle.
         *byte_address = 42;
+        // Shrink down to slightly below 1 page.
         rt::check!(
             VirtualMemory::Release(
                 &raw mut allocation,
@@ -791,7 +819,10 @@ impl AllocationTest_ResizeMemory_Test {
             V8_Fatal,
             c"allocation.Release(allocate_at + NormalPage::kPageSize - page_size)"
         );
+        // Resize back to slightly below 2 pages.
         rt::check!(VirtualMemory::Resize(&raw mut allocation, allocate_at, ((2 * NormalPage::kPageSize) as usize).wrapping_sub(page_size), PageAllocator::kReadWrite), V8_Fatal, c"allocation.Resize(allocate_at, 2 * NormalPage::kPageSize - page_size, PageAllocator::Permission::kReadWrite)");
+        // Growing the allocation back again should still result in zero-initialized
+        // memory.
         let _cmp = CmpEQImpl_u8_i32(*byte_address, 0);
         rt::check!(_cmp, V8_Fatal, c"*byte_address == 0");
     }
@@ -962,6 +993,7 @@ impl AllocationTest_BoundedPageAllocatorInvalidSizes_Test {
                 c"!bpa.ReleasePages(reinterpret_cast<void*>(bpa.begin()), invalid_size, 0)"
             );
         }
+        // ReleasePages with new_size >= size should fail gracefully.
         rt::check!(
             !BoundedPageAllocator::ReleasePages(
                 bpa,
@@ -1052,6 +1084,8 @@ pub static AllocationTest_BoundedPageAllocatorInvalidSizes_Test_TestBody_invalid
         -(NormalPage::kPageSize as isize) as usize,
     ]);
 
+/// We use |AllocateAtLeast| in the accounting allocator, so we check only that
+/// we have _at least_ the expected amount of memory allocated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationTest_AccountingAllocatorCurrentAndMax_Test {
@@ -1094,6 +1128,8 @@ impl AllocationTest_AccountingAllocatorCurrentAndMax_Test {
         AllocationTest::ctor(this as *mut AllocationTest);
         *(this as *mut *const rt::Table) =
             &raw const AllocationTest_AccountingAllocatorCurrentAndMax_Test_VTABLE.0.0.slots as *const rt::Table;
+        // We use |AllocateAtLeast| in the accounting allocator, so we check only that
+        // we have _at least_ the expected amount of memory allocated.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

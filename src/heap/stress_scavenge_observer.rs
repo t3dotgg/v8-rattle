@@ -14,7 +14,7 @@ use crate::src::heap::heap::Heap;
 use crate::src::heap::new_spaces::{NewSpace, NewSpace_vtable};
 
 impl StressScavengeObserver {
-    // TODO(majeski): meaningful step_size
+    /// TODO(majeski): meaningful step_size
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         *(this as *mut AllocationObserver) = AllocationObserver::new(64);
         (*this).base.vptr = &raw const StressScavengeObserver_VTABLE.0.0.slots as *const rt::Table;
@@ -100,6 +100,8 @@ impl StressScavengeObserver {
         (*this).has_requested_gc_ = false;
     }
 
+    /// The maximum percent of the newspace capacity reached. This is tracked when
+    /// specifying --fuzzer-gc-analysis.
     pub unsafe fn MaxNewSpaceSizeReached(this: *const Self) -> f64 { (*this).max_new_space_size_reached_ }
 
     pub unsafe fn NextLimit(this: *mut Self, min: i32) -> i32 {

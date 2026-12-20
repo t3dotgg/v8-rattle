@@ -233,9 +233,11 @@ pub unsafe fn DeserializeTypeFeedback(decoder: *mut Decoder, module: *const Wasm
             ) {
                 let num_cases = Decoder::consume_i32v(decoder, c"num cases".as_ptr());
                 if num_cases == 0 {
+                    // no feedback
                     continue;
                 }
                 if num_cases == 1 {
+                    // monomorphic
                     let called_function_index = Decoder::consume_i32v(decoder, c"function index".as_ptr());
                     let call_count = Decoder::consume_i32v(decoder, c"call count".as_ptr());
                     CallSiteFeedback::wasm_op_assign_CallSiteFeedback_ref_0ab5a(
@@ -243,6 +245,7 @@ pub unsafe fn DeserializeTypeFeedback(decoder: *mut Decoder, module: *const Wasm
                         &mut rt::scoped(CallSiteFeedback::new_i32(called_function_index, call_count)).0,
                     );
                 } else {
+                    // polymorphic
                     let polymorphic =
                         rt::operator_new(rt::array_size::<CallSiteFeedback_PolymorphicCase>(num_cases as usize, 0))
                             as *mut CallSiteFeedback_PolymorphicCase;

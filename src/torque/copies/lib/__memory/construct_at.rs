@@ -62,6 +62,8 @@ use crate::src::torque::types::{
 };
 use crate::src::torque::utils::{Stack, TorqueMessage};
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_7f62(__location: *mut *const Callable, __args: *mut Callable) -> *mut *const Callable {
     rt::new_at(__location, __args)
@@ -2519,6 +2521,11 @@ pub unsafe fn __construct_at_858e(
 pub unsafe fn __construct_at_JsonValue_9e37(__location: *mut JsonValue, __args: *mut JsonValue) -> *mut JsonValue {
     construct_at_JsonValue_a92f(__location, __args)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_pair_const_fn_Symbol(__loc: *mut pair_const_fn_Symbol) {

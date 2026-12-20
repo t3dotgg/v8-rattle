@@ -109,6 +109,7 @@ impl PreFinalizerHandler_InvokePreFinalizers_Lambda {
 }
 
 impl PreFinalizerHandler {
+    /// Checks that the current thread is the thread that created the heap.
     pub unsafe fn CurrentThreadIsCreationThread(this: *mut Self) -> bool { true }
 
     pub unsafe fn NotifyAllocationInPrefinalizer(this: *mut Self, size: usize) {
@@ -126,15 +127,15 @@ pub struct PreFinalizer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreFinalizerHandler {
-    // Pre-finalizers are called in the reverse order in which they are
-    // registered by the constructors (including constructors of Mixin
-    // objects) for an object, by processing the ordered_pre_finalizers_
-    // back-to-front.
+    /// Pre-finalizers are called in the reverse order in which they are
+    /// registered by the constructors (including constructors of Mixin
+    /// objects) for an object, by processing the ordered_pre_finalizers_
+    /// back-to-front.
     pub ordered_pre_finalizers_: vector_PreFinalizer,
     pub current_ordered_pre_finalizers_: *mut vector_PreFinalizer,
     pub heap_: *mut HeapBase,
     pub is_invoking_: bool,
-    // Counter of bytes allocated during prefinalizers.
+    /// Counter of bytes allocated during prefinalizers.
     pub bytes_allocated_in_prefinalizers: usize,
 }
 

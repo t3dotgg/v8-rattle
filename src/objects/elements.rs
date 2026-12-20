@@ -145,6 +145,8 @@ use crate::src::utils::memcopy::CopyTagged;
 use crate::third_party::fp16::src::include::fp16::fp16::{fp16_ieee_from_fp32_value, fp16_ieee_to_fp32_value};
 
 impl ElementsAccessor {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn CollectElementIndices(
         this: *mut Self,
@@ -621,11 +623,11 @@ impl ElementsKindTraits_17 {
 }
 
 pub unsafe fn ThrowArrayLengthRangeError(isolate: *mut Isolate) -> MaybeDirectHandle<Object> {
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+            Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -653,10 +655,10 @@ pub unsafe fn GetWriteBarrierMode(
     HeapObject::GetWriteBarrierMode(ret, elements.op_arrow() as *mut HeapObject, promise);
 }
 
-// If kCopyToEndAndInitializeToHole is specified as the copy_size to
-// CopyElements, it copies all of elements from source after source_start to
-// destination array, padding any remaining uninitialized elements in the
-// destination array with the hole.
+/// If kCopyToEndAndInitializeToHole is specified as the copy_size to
+/// CopyElements, it copies all of elements from source after source_start to
+/// destination array, padding any remaining uninitialized elements in the
+/// destination array with the hole.
 pub const kCopyToEndAndInitializeToHole: u32 = kMaxUInt32;
 
 pub unsafe fn CopyObjectToObjectElements(
@@ -673,6 +675,10 @@ pub unsafe fn CopyObjectToObjectElements(
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(from_base.op_arrow()));
     let to_base_len =
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(to_base.op_arrow()));
+    // |raw_copy_size| is either kCopyToEndAndInitializeToHole or it must not
+    // cause OOB accesses in both from_base and to_base arrays. This is DCHECKed
+    // below.
+
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
     let mut copy_size = raw_copy_size;
     if raw_copy_size == kCopyToEndAndInitializeToHole {
@@ -723,6 +729,8 @@ pub unsafe fn CopyDictionaryToObjectElements(
     to_start: u32,
     raw_copy_size: u32,
 ) {
+    // Dictionaries requiring slow elements must never reach here and for
+    // the other dictionaries max_number_key() is guaranteed to be computed.
     let _cmp = CmpLEImpl_u32_u32(
         from_start,
         NumberDictionary::max_number_key(
@@ -736,6 +744,9 @@ pub unsafe fn CopyDictionaryToObjectElements(
     rt::check!(_cmp, V8_Fatal, c"from_start <= Cast<NumberDictionary>(from_base)->max_number_key()");
     let to_base_len =
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(to_base.op_arrow()));
+    // |raw_copy_size| value could be larger than to_base array's length.
+    // The code below handles this case.
+
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     let from = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
         from_base,
@@ -813,9 +824,9 @@ pub unsafe fn CopyDictionaryToObjectElements(
     }
 }
 
-// NOTE: this method violates the handlified function signature convention:
-// raw pointer parameters in the function that allocates.
-// See ElementsAccessorBase::CopyElements() for details.
+/// NOTE: this method violates the handlified function signature convention:
+/// raw pointer parameters in the function that allocates.
+/// See ElementsAccessorBase::CopyElements() for details.
 pub unsafe fn CopyDoubleToObjectElements(
     isolate: *mut Isolate,
     from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
@@ -828,6 +839,10 @@ pub unsafe fn CopyDoubleToObjectElements(
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(from_base.op_arrow()));
     let to_base_len =
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(to_base.op_arrow()));
+    // |raw_copy_size| is either kCopyToEndAndInitializeToHole or it must not
+    // cause OOB accesses in both from_base and to_base arrays. This is DCHECKed
+    // below.
+
     let mut copy_size = raw_copy_size;
     if raw_copy_size == kCopyToEndAndInitializeToHole {
         copy_size = from_base_len.wrapping_sub(from_start).min(to_base_len.wrapping_sub(to_start));
@@ -909,6 +924,10 @@ pub unsafe fn CopyDoubleToDoubleElements(
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(from_base.op_arrow()));
     let to_base_len =
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(to_base.op_arrow()));
+    // |raw_copy_size| is either kCopyToEndAndInitializeToHole or it must not
+    // cause OOB accesses in both from_base and to_base arrays. This is DCHECKed
+    // below.
+
     let mut copy_size = raw_copy_size;
     if raw_copy_size == kCopyToEndAndInitializeToHole {
         copy_size = from_base_len.wrapping_sub(from_start).min(to_base_len.wrapping_sub(to_start));
@@ -960,6 +979,10 @@ pub unsafe fn CopySmiToDoubleElements(
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(from_base.op_arrow()));
     let to_base_len =
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(to_base.op_arrow()));
+    // |raw_copy_size| is either kCopyToEndAndInitializeToHole or it must not
+    // cause OOB accesses in both from_base and to_base arrays. This is DCHECKed
+    // below.
+
     let mut copy_size = raw_copy_size;
     if raw_copy_size == kCopyToEndAndInitializeToHole {
         copy_size = from_base_len.wrapping_sub(from_start);
@@ -1012,6 +1035,10 @@ pub unsafe fn CopyPackedSmiToDoubleElements(
 ) {
     let to_base_len =
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(to_base.op_arrow()));
+    // |raw_copy_size| is either kCopyToEndAndInitializeToHole or it must not
+    // cause OOB accesses in both from_base and to_base arrays. This is DCHECKed
+    // below.
+
     let mut copy_size = raw_copy_size;
     let to_end: u32;
     if raw_copy_size == kCopyToEndAndInitializeToHole {
@@ -1064,6 +1091,10 @@ pub unsafe fn CopyObjectToDoubleElements(
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(from_base.op_arrow()));
     let to_base_len =
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(to_base.op_arrow()));
+    // |raw_copy_size| is either kCopyToEndAndInitializeToHole or it must not
+    // cause OOB accesses in both from_base and to_base arrays. This is DCHECKed
+    // below.
+
     let mut copy_size = raw_copy_size;
     if raw_copy_size == kCopyToEndAndInitializeToHole {
         copy_size = from_base_len.wrapping_sub(from_start);
@@ -1122,6 +1153,8 @@ pub unsafe fn CopyDictionaryToDoubleElements(
     to_start: u32,
     raw_copy_size: u32,
 ) {
+    // Dictionaries requiring slow elements must never reach here and for
+    // the other dictionaries max_number_key() is guaranteed to be computed.
     let _cmp = CmpLEImpl_u32_u32(
         from_start,
         NumberDictionary::max_number_key(
@@ -1135,6 +1168,9 @@ pub unsafe fn CopyDictionaryToDoubleElements(
     rt::check!(_cmp, V8_Fatal, c"from_start <= Cast<NumberDictionary>(from_base)->max_number_key()");
     let to_base_len =
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(to_base.op_arrow()));
+    // |raw_copy_size| value could be larger than to_base array's length.
+    // The code below handles this case.
+
     let from = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
         from_base,
         SourceLocation::CurrentIfDebug(),
@@ -1313,9 +1349,9 @@ pub unsafe fn IndexOfValueSlowPath(
     v8_Just_T_148_b0ff5::<isize>(-1)
 }
 
-// The InternalElementsAccessor is a helper class to expose otherwise protected
-// methods to its subclasses. Namely, we don't want to publicly expose methods
-// that take an entry (instead of an index) as an argument.
+/// The InternalElementsAccessor is a helper class to expose otherwise protected
+/// methods to its subclasses. Namely, we don't want to publicly expose methods
+/// that take an entry (instead of an index) as an argument.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InternalElementsAccessor {
@@ -1461,23 +1497,23 @@ impl InternalElementsAccessor {
     pub unsafe fn dtor(this: *mut Self) { ElementsAccessor::dtor(this as *mut ElementsAccessor); }
 }
 
-// Base class for element handler implementations. Contains the
-// the common logic for objects with different ElementsKinds.
-// Subclasses must specialize method for which the element
-// implementation differs from the base class implementation.
-//
-// This class is intended to be used in the following way:
-//
-//   class SomeElementsAccessor :
-//       public ElementsAccessorBase<SomeElementsAccessor,
-//                                   BackingStoreClass> {
-//     ...
-//   }
-//
-// This is an example of the Curiously Recurring Template Pattern (see
-// http://en.wikipedia.org/wiki/Curiously_recurring_template_pattern).  We use
-// CRTP to guarantee aggressive compile time optimizations (i.e.  inlining and
-// specialization of SomeElementsAccessor methods).
+/// Base class for element handler implementations. Contains the
+/// the common logic for objects with different ElementsKinds.
+/// Subclasses must specialize method for which the element
+/// implementation differs from the base class implementation.
+///
+/// This class is intended to be used in the following way:
+///
+///   class SomeElementsAccessor :
+///       public ElementsAccessorBase<SomeElementsAccessor,
+///                                   BackingStoreClass> {
+///     ...
+///   }
+///
+/// This is an example of the Curiously Recurring Template Pattern (see
+/// http://en.wikipedia.org/wiki/Curiously_recurring_template_pattern).  We use
+/// CRTP to guarantee aggressive compile time optimizations (i.e.  inlining and
+/// specialization of SomeElementsAccessor methods).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsAccessorBase<Subclass, ElementsTraitsParam> {
@@ -1976,11 +2012,11 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -2001,11 +2037,11 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -2068,6 +2104,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
             to_kind = GetHoleyElementsKind(to_kind);
         }
         if from_kind != to_kind {
+            // This method should never be called for any other case.
             let from_elements = DirectHandle::<FixedArrayBase>::internal_new_T_Isolate_ptr_439a9(
                 JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
@@ -2132,6 +2169,8 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
             JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
+        // This method should only be called if there's a reason to update the
+        // elements.
         Self::local_BasicGrowCapacityAndConvertImpl_Isolate_ptr_DirectHandle_JSObject_DirectHandle__b59a1(
             isolate,
             object,
@@ -2573,11 +2612,11 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -2589,6 +2628,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
         }
         let mut nof_elements = nof_elements_szt as u32;
         let mut initial_list_length = nof_elements.wrapping_add(nof_property_keys);
+        // Collect the element indices into a new list.
         let raw_array =
             Factory::TryNewFixedArray(Isolate::factory(isolate), initial_list_length, allocation_type::kYoung);
         let mut combined_keys = Handle::<FixedArray>::new();
@@ -4757,11 +4797,11 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4782,11 +4822,11 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -5223,11 +5263,11 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
         ));
         let nof_elements_szt = SloppyArgumentsElementsAccessor_b428::local_GetMaxNumberOfEntries_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_2b99d(isolate, object.internal_op_deref_const_6bcd5(), backing_store.internal_op_deref_const_6bcd5()) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -5239,6 +5279,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
         }
         let mut nof_elements = nof_elements_szt as u32;
         let mut initial_list_length = nof_elements.wrapping_add(nof_property_keys);
+        // Collect the element indices into a new list.
         let raw_array =
             Factory::TryNewFixedArray(Isolate::factory(isolate), initial_list_length, allocation_type::kYoung);
         let mut combined_keys = Handle::<FixedArray>::new();
@@ -5943,11 +5984,11 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -5959,6 +6000,7 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
         }
         let mut nof_elements = nof_elements_szt as u32;
         let mut initial_list_length = nof_elements.wrapping_add(nof_property_keys);
+        // Collect the element indices into a new list.
         let raw_array =
             Factory::TryNewFixedArray(Isolate::factory(isolate), initial_list_length, allocation_type::kYoung);
         let mut combined_keys = Handle::<FixedArray>::new();
@@ -6603,11 +6645,11 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
         ));
         let nof_elements_szt = SloppyArgumentsElementsAccessor_8d86::local_GetMaxNumberOfEntries_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_62570(isolate, object.internal_op_deref_const_6bcd5(), backing_store.internal_op_deref_const_6bcd5()) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6619,6 +6661,7 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
         }
         let mut nof_elements = nof_elements_szt as u32;
         let mut initial_list_length = nof_elements.wrapping_add(nof_property_keys);
+        // Collect the element indices into a new list.
         let raw_array =
             Factory::TryNewFixedArray(Isolate::factory(isolate), initial_list_length, allocation_type::kYoung);
         let mut combined_keys = Handle::<FixedArray>::new();
@@ -7315,11 +7358,11 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -7331,6 +7374,7 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
         }
         let mut nof_elements = nof_elements_szt as u32;
         let mut initial_list_length = nof_elements.wrapping_add(nof_property_keys);
+        // Collect the element indices into a new list.
         let raw_array =
             Factory::TryNewFixedArray(Isolate::factory(isolate), initial_list_length, allocation_type::kYoung);
         let mut combined_keys = Handle::<FixedArray>::new();
@@ -17349,6 +17393,13 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                 // the max of hte two values.
                 length.max(JSObject::NewElementsCapacity(capacity))
             };
+            // Grow the array to the new capacity. Note that this code will allow
+            // create backing stores that consist almost entirely of holes, for which
+            // `JSObject::ShouldConvertToSlowElements` would return "true". This is
+            // intentional, because we are assuming the user is setting a length to
+            // pre-size an array to then write to it within bounds. A subsequent
+            // resizing operation, like Array.p.push, might still trigger a transition
+            // to dictionary elements because of sparseness.
             if Self::local_GrowCapacityAndConvertImpl_Isolate_ptr_DirectHandle_JSObject_u32_f9f89::<N>(
                 isolate,
                 DirectHandle::<JSObject>::new_T_669::<JSArray>(array),
@@ -17453,6 +17504,13 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                 // the max of hte two values.
                 length.max(JSObject::NewElementsCapacity(capacity))
             };
+            // Grow the array to the new capacity. Note that this code will allow
+            // create backing stores that consist almost entirely of holes, for which
+            // `JSObject::ShouldConvertToSlowElements` would return "true". This is
+            // intentional, because we are assuming the user is setting a length to
+            // pre-size an array to then write to it within bounds. A subsequent
+            // resizing operation, like Array.p.push, might still trigger a transition
+            // to dictionary elements because of sparseness.
             if Self::local_GrowCapacityAndConvertImpl_Isolate_ptr_DirectHandle_JSObject_u32_e792b::<N>(
                 isolate,
                 DirectHandle::<JSObject>::new_T_669::<JSArray>(array),
@@ -17557,6 +17615,13 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                 // the max of hte two values.
                 length.max(JSObject::NewElementsCapacity(capacity))
             };
+            // Grow the array to the new capacity. Note that this code will allow
+            // create backing stores that consist almost entirely of holes, for which
+            // `JSObject::ShouldConvertToSlowElements` would return "true". This is
+            // intentional, because we are assuming the user is setting a length to
+            // pre-size an array to then write to it within bounds. A subsequent
+            // resizing operation, like Array.p.push, might still trigger a transition
+            // to dictionary elements because of sparseness.
             if StringWrapperElementsAccessor::<Subclass, T, ElementsTraitsParam>::GrowCapacityAndConvertImpl::<N>(
                 isolate,
                 DirectHandle::<JSObject>::new_T_669::<JSArray>(array),
@@ -17727,11 +17792,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17752,11 +17817,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17821,11 +17886,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17846,11 +17911,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17916,11 +17981,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17941,11 +18006,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -18010,11 +18075,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -18035,11 +18100,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -18104,6 +18169,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             to_kind = GetHoleyElementsKind(to_kind);
         }
         if from_kind != to_kind {
+            // This method should never be called for any other case.
             let from_elements = DirectHandle::<FixedArrayBase>::internal_new_T_Isolate_ptr_439a9(
                 JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
@@ -18169,6 +18235,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             to_kind = GetHoleyElementsKind(to_kind);
         }
         if from_kind != to_kind {
+            // This method should never be called for any other case.
             let from_elements = DirectHandle::<FixedArrayBase>::internal_new_T_Isolate_ptr_439a9(
                 JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
@@ -18235,6 +18302,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             to_kind = GetHoleyElementsKind(to_kind);
         }
         if from_kind != to_kind {
+            // This method should never be called for any other case.
             let from_elements = DirectHandle::<FixedArrayBase>::internal_new_T_Isolate_ptr_439a9(
                 JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
@@ -18291,6 +18359,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
+        // This method should only be called if there's a reason to update the
+        // elements.
         Self::local_BasicGrowCapacityAndConvertImpl_Isolate_ptr_DirectHandle_JSObject_DirectHandle__34d0d::<N>(
             isolate,
             object,
@@ -18318,6 +18388,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
+        // This method should only be called if there's a reason to update the
+        // elements.
         Self::local_BasicGrowCapacityAndConvertImpl_Isolate_ptr_DirectHandle_JSObject_DirectHandle__652a1::<N>(
             isolate,
             object,
@@ -19509,11 +19581,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -19525,6 +19597,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
         }
         let mut nof_elements = nof_elements_szt as u32;
         let mut initial_list_length = nof_elements.wrapping_add(nof_property_keys);
+        // Collect the element indices into a new list.
         let raw_array =
             Factory::TryNewFixedArray(Isolate::factory(isolate), initial_list_length, allocation_type::kYoung);
         let mut combined_keys = Handle::<FixedArray>::new();
@@ -19638,11 +19711,11 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -19654,6 +19727,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
         }
         let mut nof_elements = nof_elements_szt as u32;
         let mut initial_list_length = nof_elements.wrapping_add(nof_property_keys);
+        // Collect the element indices into a new list.
         let raw_array =
             Factory::TryNewFixedArray(Isolate::factory(isolate), initial_list_length, allocation_type::kYoung);
         let mut combined_keys = Handle::<FixedArray>::new();
@@ -20360,6 +20434,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
             to_kind = GetHoleyElementsKind(to_kind);
         }
         if from_kind != to_kind {
+            // This method should never be called for any other case.
             let from_elements = DirectHandle::<FixedArrayBase>::internal_new_T_Isolate_ptr_439a9(
                 JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
@@ -20424,6 +20499,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
             JSObject::elements(object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
+        // This method should only be called if there's a reason to update the
+        // elements.
         Self::local_BasicGrowCapacityAndConvertImpl_Isolate_ptr_DirectHandle_JSObject_DirectHandle__fd21f::<M>(
             isolate,
             object,
@@ -20798,11 +20875,11 @@ impl<const N: u8, ElementsTraitsParam: Copy>
             backing_store.internal_op_deref_const_6bcd5(),
         );
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -20814,6 +20891,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
         }
         let mut nof_elements = nof_elements_szt as u32;
         let mut initial_list_length = nof_elements.wrapping_add(nof_property_keys);
+        // Collect the element indices into a new list.
         let raw_array =
             Factory::TryNewFixedArray(Isolate::factory(isolate), initial_list_length, allocation_type::kYoung);
         let mut combined_keys = Handle::<FixedArray>::new();
@@ -21817,8 +21895,8 @@ impl DictionaryElementsAccessor {
         ) {
             let mut grown = DirectHandle::<NumberDictionary>::new();
             if !HashTable::<NumberDictionary, NumberDictionaryShape>::TryEnsureCapacity_Isolate_DirectHandle_DirectHandle_NumberDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut grown) {
-                let isolate__ = isolate;
-                Isolate::Throw(isolate__, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArrayLength).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                let isolate_2 = isolate;
+                Isolate::Throw(isolate_2, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return v8_Nothing_135_9b137();
             }
             JSObject::set_elements(
@@ -22344,6 +22422,8 @@ impl DictionaryElementsAccessor {
                     ) {
                         continue;
                     }
+                    // Otherwise, bailout or update elements
+
                     // If the array became empty, return true if searching for
                     // undefined (and if we'll continue searching beyond this index), and
                     // false otherwise.
@@ -22584,7 +22664,7 @@ impl DictionaryElementsAccessor {
     }
 }
 
-// Super class for all fast element arrays.
+/// Super class for all fast element arrays.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastElementsAccessor<Subclass, KindTraits> {
@@ -25443,6 +25523,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
         start: usize,
         end: usize,
     ) -> Maybe<bool> {
+        // Ensure indexes are within array bounds
+        // Make sure we have enough space.
         if end
             > ElementsAccessorBase::<Subclass, KindTraits>::GetCapacityImpl(
                 receiver.internal_op_deref_const_6bcd5(),
@@ -25468,6 +25550,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
         start: usize,
         end: usize,
     ) -> Maybe<bool> {
+        // Ensure indexes are within array bounds
+        // Make sure we have enough space.
         if end
             > ElementsAccessorBase::<Subclass, KindTraits>::GetCapacityImpl(
                 receiver.internal_op_deref_const_6bcd5(),
@@ -25541,6 +25625,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     }
                     v8_Just_T_148_b0ff5::<bool>(false)
                 } else {
+                    // Search for The Hole in HOLEY_DOUBLE_ELEMENTS or
+                    // PACKED_DOUBLE_ELEMENTS.
                     let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedDoubleArray>(
                         elements_base,
                         SourceLocation::CurrentIfDebug(),
@@ -25565,6 +25651,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                 // elements kinds can only contain Number values or undefined.
                 v8_Just_T_148_b0ff5::<bool>(false)
             } else {
+                // Search for non-number, non-Undefined value with either
+                // PACKED_ELEMENTS or HOLEY_ELEMENTS.
                 let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                     elements_base,
                     SourceLocation::CurrentIfDebug(),
@@ -25600,6 +25688,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                         continue;
                     }
                     if FixedDoubleArray::get_scalar(elements.op_arrow(), uk) == search_number {
+                        // This can never be undefined, otherwise search_number would be a
+                        // NaN.
                         return v8_Just_T_148_b0ff5::<bool>(true);
                     }
                 }
@@ -25653,6 +25743,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                 }
                 v8_Just_T_148_b0ff5::<bool>(false)
             } else {
+                // Search for NaN in PACKED_ELEMENTS or HOLEY_ELEMENTS. Return true
+                // if elementK->IsHeapNumber() && std::isnan(elementK->Number())
                 let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                     elements_base,
                     SourceLocation::CurrentIfDebug(),
@@ -25934,12 +26026,14 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
         let elms_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             backing_store.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         ));
+        // Check we do not overflow the new_length.
         let new_length = length.wrapping_add(add_size);
         if new_length > elms_len {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
             let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
+            // Copy over all objects to a new backing_store.
             if !ElementsAccessorBase::<Subclass, KindTraits>::local_ConvertElementsWithCapacity_Isolate_ptr_DirectHandle_JSObject_DirectHandle__56cd9::<N>(isolate, DirectHandle::<JSObject>::new_T_669::<JSArray>(receiver), backing_store, N, capacity, 0, copy_dst_index).internal_To_T_const_289_0bbc7(&raw mut backing_store) {
                 return Maybe::<u32>::v8_new_NullMaybeType_63471(kNullMaybe);
             }
@@ -25995,12 +26089,14 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
         let elms_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             backing_store.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         ));
+        // Check we do not overflow the new_length.
         let new_length = length.wrapping_add(add_size);
         if new_length > elms_len {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
             let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
+            // Copy over all objects to a new backing_store.
             if !ElementsAccessorBase::<Subclass, KindTraits>::local_ConvertElementsWithCapacity_Isolate_ptr_DirectHandle_JSObject_DirectHandle__5651f::<N>(isolate, DirectHandle::<JSObject>::new_T_669::<JSArray>(receiver), backing_store, N, capacity, 0, copy_dst_index).internal_To_T_const_289_0bbc7(&raw mut backing_store) {
                 return Maybe::<u32>::v8_new_NullMaybeType_63471(kNullMaybe);
             }
@@ -26056,12 +26152,14 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
         let elms_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             backing_store.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         ));
+        // Check we do not overflow the new_length.
         let new_length = length.wrapping_add(add_size);
         if new_length > elms_len {
             // New backing storage is needed.
             let capacity = JSObject::NewElementsCapacity(new_length);
             // If we add arguments to the start we have to shift the existing objects.
             let copy_dst_index: u32 = if add_position == AT_START { add_size } else { 0 };
+            // Copy over all objects to a new backing_store.
             if !ElementsAccessorBase::<Subclass, KindTraits>::local_ConvertElementsWithCapacity_Isolate_ptr_DirectHandle_JSObject_DirectHandle__5651f::<N>(isolate, DirectHandle::<JSObject>::new_T_669::<JSArray>(receiver), backing_store, N, capacity, 0, copy_dst_index).internal_To_T_const_289_0bbc7(&raw mut backing_store) {
                 return Maybe::<u32>::v8_new_NullMaybeType_63471(kNullMaybe);
             }
@@ -28031,11 +28129,11 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
         MaybeDirectHandle::<Object>::new_T_259::<JSObject>(receiver)
     }
 
-    // NOTE: this method violates the handlified function signature convention:
-    // raw pointer parameters in the function that allocates.
-    // See ElementsAccessor::CopyElements() for details.
-    // This method could actually allocate if copying from double elements to
-    // object elements.
+    /// NOTE: this method violates the handlified function signature convention:
+    /// raw pointer parameters in the function that allocates.
+    /// See ElementsAccessor::CopyElements() for details.
+    /// This method could actually allocate if copying from double elements to
+    /// object elements.
     #[inline]
     pub unsafe fn CopyElementsImpl<const N: u8>(
         isolate: *mut Isolate,
@@ -28096,9 +28194,13 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
             | RAB_GSAB_FLOAT64_ELEMENTS
             | RAB_GSAB_FLOAT16_ELEMENTS
             | WASM_ARRAY_ELEMENTS => {
+                // This function is currently only used for JSArrays with non-zero
+                // length.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            NO_ELEMENTS => {}
+            NO_ELEMENTS => {
+                // Nothing to do.
+            }
             _ => {}
         }
     }
@@ -29515,9 +29617,9 @@ impl<Subclass: Copy, KindTraits: Copy> FastNonextensibleObjectElementsAccessor<S
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // TODO(duongn): refactor this due to code duplication of sealed version.
-    // Consider using JSObject::NormalizeElements(). Also consider follow the fast
-    // element logic instead of changing to dictionary mode.
+    /// TODO(duongn): refactor this due to code duplication of sealed version.
+    /// Consider using JSObject::NormalizeElements(). Also consider follow the fast
+    /// element logic instead of changing to dictionary mode.
     #[inline]
     pub unsafe fn SetLengthImpl(
         isolate: *mut Isolate,
@@ -30772,9 +30874,9 @@ impl<Subclass: Copy, KindTraits: Copy> FastSealedObjectElementsAccessor<Subclass
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // TODO(duongn): refactor this due to code duplication of nonextensible
-    // version. Consider using JSObject::NormalizeElements(). Also consider follow
-    // the fast element logic instead of changing to dictionary mode.
+    /// TODO(duongn): refactor this due to code duplication of nonextensible
+    /// version. Consider using JSObject::NormalizeElements(). Also consider follow
+    /// the fast element logic instead of changing to dictionary mode.
     #[inline]
     pub unsafe fn SetLengthImpl(
         isolate: *mut Isolate,
@@ -33396,6 +33498,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastDoubleElementsAccessor<Subclass, Kind
             | RAB_GSAB_FLOAT32_ELEMENTS
             | RAB_GSAB_FLOAT64_ELEMENTS
             | RAB_GSAB_FLOAT16_ELEMENTS => {
+                // This function is currently only used for JSArrays with non-zero
+                // length.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -33997,7 +34101,7 @@ pub unsafe fn IsFloat16RawBitsZero(x: u16) -> bool {
     (x as i32 & !0x8000) == 0
 }
 
-// Super class for all external element arrays.
+/// Super class for all external element arrays.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedElementsAccessor<const Kind: u8, T> {
@@ -34560,6 +34664,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut isize;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<isize>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -34802,6 +34907,8 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -35118,6 +35225,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalBigInt64Array;
@@ -35140,6 +35248,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -35161,6 +35270,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -35768,6 +35878,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -35794,7 +35905,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
         false
     }
 
-    // https://tc39.es/ecma262/#sec-settypedarrayfromarraylike
+    /// https://tc39.es/ecma262/#sec-settypedarrayfromarraylike
     #[inline]
     pub unsafe fn local_CopyElementsHandleSlow_DirectHandle_JSAny_DirectHandle_JSTypedArray_us_97fb9(
         source: DirectHandle<JSAny>,
@@ -35803,6 +35914,10 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(24) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -35814,10 +35929,10 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -35825,21 +35940,23 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(24) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -35870,6 +35987,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -35882,9 +36000,9 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
         )
     }
 
-    // This doesn't guarantee that the destination array will be completely
-    // filled. The caller must do this by passing a source with equal length, if
-    // that is required.
+    /// This doesn't guarantee that the destination array will be completely
+    /// filled. The caller must do this by passing a source with equal length, if
+    /// that is required.
     #[inline]
     pub unsafe fn local_CopyElementsHandleImpl_Isolate_ptr_DirectHandle_JSAny_DirectHandle_JSO_3cc54(
         isolate: *mut Isolate,
@@ -36019,19 +36137,16 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
         )
     }
 
-    // static
+    /// Conversions from (other) scalar values.
     pub unsafe fn local_FromScalar_i32_2221f(value: i32) -> isize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_u32_0aee4(value: u32) -> isize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_f64_1ff7d(value: f64) -> isize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_usize_1dfed(value: usize) -> isize { value as isize }
 
-    // static
+    /// Conversions from objects / handles.
     pub unsafe fn local_FromObject_Tagged_Object_bool_ptr_f8d72(value: Tagged_Object, lossless: *mut bool) -> isize {
         BigInt::AsInt64(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<BigInt>(value, SourceLocation::CurrentIfDebug())
@@ -36040,7 +36155,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
         )
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_isize_fa6e0(isolate: *mut Isolate, value: isize) -> Handle<Object> {
         Handle::<Object>::new_T_172::<BigInt>(BigInt::FromInt64_Isolate(isolate, value, allocation_type::kYoung))
     }
@@ -36511,6 +36626,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut usize;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<usize>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -36753,6 +36869,8 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -37069,6 +37187,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalBigUint64Array;
@@ -37091,6 +37210,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -37112,6 +37232,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -37719,6 +37840,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -37753,6 +37875,10 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(23) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -37764,10 +37890,10 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -37775,21 +37901,23 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(23) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -37820,6 +37948,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -37966,19 +38095,16 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
         )
     }
 
-    // static
+    /// Conversions from (other) scalar values.
     pub unsafe fn local_FromScalar_i32_946d0(value: i32) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_u32_e5017(value: u32) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_f64_f1186(value: f64) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_isize_a7e3a(value: isize) -> usize { value as usize }
 
-    // static
+    /// Conversions from objects / handles.
     pub unsafe fn local_FromObject_Tagged_Object_bool_ptr_1fa1d(value: Tagged_Object, lossless: *mut bool) -> usize {
         BigInt::AsUint64(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<BigInt>(value, SourceLocation::CurrentIfDebug())
@@ -37987,7 +38113,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
         )
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_usize_cf923(isolate: *mut Isolate, value: usize) -> Handle<Object> {
         Handle::<Object>::new_T_172::<BigInt>(BigInt::FromUint64_Isolate(isolate, value, allocation_type::kYoung))
     }
@@ -38300,7 +38426,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
         ElementsAccessorBase_9e2e::local_dtor_e2ae0(this as *mut ElementsAccessorBase_9e2e);
     }
 
-    // Conversions from objects / handles.
+    /// Conversions from objects / handles.
     #[inline]
     pub unsafe fn local_FromObject_Tagged_Object_bool_ptr_bcd75(value: Tagged_Object, lossless: *mut bool) -> u16 {
         if IsSmi_Tagged_Object(value) {
@@ -38314,6 +38440,8 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_2f3f1(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -38482,6 +38610,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u16;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<u16>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -38742,6 +38871,8 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -39031,6 +39162,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalFloat16Array;
@@ -39053,6 +39185,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -39074,6 +39207,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -39691,6 +39825,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -39725,6 +39860,10 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(28) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -39736,10 +39875,10 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -39747,21 +39886,23 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(28) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -39792,6 +39933,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -39938,16 +40080,14 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
         )
     }
 
-    // static
     pub unsafe fn local_FromScalar_f64_2f3f1(value: f64) -> u16 { DoubleToFloat16(value) }
 
-    // static
+    /// Conversions from (other) scalar values.
     pub unsafe fn local_FromScalar_i32_00e61(value: i32) -> u16 { fp16_ieee_from_fp32_value(value as f32) }
 
-    // static
     pub unsafe fn local_FromScalar_u32_df0e0(value: u32) -> u16 { fp16_ieee_from_fp32_value(value as f32) }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u16_7848c(isolate: *mut Isolate, value: u16) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -40276,6 +40416,8 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_9524e(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -40444,6 +40586,7 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut f32;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<f32>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -40686,6 +40829,8 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -41038,6 +41183,7 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalFloat32Array;
@@ -41060,6 +41206,7 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -41081,6 +41228,7 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -41654,6 +41802,7 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -41688,6 +41837,10 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(26) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -41699,10 +41852,10 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -41710,21 +41863,23 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(26) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -41755,6 +41910,7 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -41901,10 +42057,9 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
         )
     }
 
-    // static
     pub unsafe fn local_FromScalar_f64_9524e(value: f64) -> f32 { DoubleToFloat32(value) }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_f32_26bab(isolate: *mut Isolate, value: f32) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -42233,6 +42388,8 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_a81b0(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -42401,6 +42558,7 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut f64;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<f64>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -42642,6 +42800,8 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -42990,6 +43150,7 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalFloat64Array;
@@ -43012,6 +43173,7 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -43033,6 +43195,7 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -43612,6 +43775,7 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -43646,6 +43810,10 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(27) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -43657,10 +43825,10 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -43668,21 +43836,23 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(27) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -43713,6 +43883,7 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -43859,10 +44030,9 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
         )
     }
 
-    // static
     pub unsafe fn local_FromScalar_f64_a81b0(value: f64) -> f64 { value }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_f64_59332(isolate: *mut Isolate, value: f64) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -44316,7 +44486,7 @@ impl TypedElementsAccessor<20, ElementsKindTraits_20> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_i16_ffedb(isolate: *mut Isolate, value: i16) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -44767,7 +44937,7 @@ impl TypedElementsAccessor<22, ElementsKindTraits_22> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_i32_48bb7(isolate: *mut Isolate, value: i32) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
             FactoryBase::<Factory>::NewNumberFromInt_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value),
@@ -45220,7 +45390,7 @@ impl TypedElementsAccessor<18, ElementsKindTraits_18> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_i8_a39a5(isolate: *mut Isolate, value: i8) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -45692,6 +45862,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut isize;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<isize>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -45934,6 +46105,8 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -46250,6 +46423,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalBigInt64Array;
@@ -46272,6 +46446,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -46293,6 +46468,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -46900,6 +47076,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -46934,6 +47111,10 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(36) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -46945,10 +47126,10 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -46956,21 +47137,23 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(36) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -47001,6 +47184,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -47147,19 +47331,16 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
         )
     }
 
-    // static
+    /// Conversions from (other) scalar values.
     pub unsafe fn local_FromScalar_i32_551cd(value: i32) -> isize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_u32_dea4a(value: u32) -> isize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_f64_0ae47(value: f64) -> isize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_usize_94032(value: usize) -> isize { value as isize }
 
-    // static
+    /// Conversions from objects / handles.
     pub unsafe fn local_FromObject_Tagged_Object_bool_ptr_53a69(value: Tagged_Object, lossless: *mut bool) -> isize {
         BigInt::AsInt64(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<BigInt>(value, SourceLocation::CurrentIfDebug())
@@ -47168,7 +47349,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
         )
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_isize_207da(isolate: *mut Isolate, value: isize) -> Handle<Object> {
         Handle::<Object>::new_T_172::<BigInt>(BigInt::FromInt64_Isolate(isolate, value, allocation_type::kYoung))
     }
@@ -47639,6 +47820,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut usize;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<usize>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -47881,6 +48063,8 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -48197,6 +48381,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalBigUint64Array;
@@ -48219,6 +48404,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -48240,6 +48426,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -48847,6 +49034,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -48881,6 +49069,10 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(35) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -48892,10 +49084,10 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -48903,21 +49095,23 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(35) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -48948,6 +49142,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -49094,19 +49289,16 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
         )
     }
 
-    // static
+    /// Conversions from (other) scalar values.
     pub unsafe fn local_FromScalar_i32_86bb4(value: i32) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_u32_7a517(value: u32) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_f64_58d69(value: f64) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn local_FromScalar_isize_48ba3(value: isize) -> usize { value as usize }
 
-    // static
+    /// Conversions from objects / handles.
     pub unsafe fn local_FromObject_Tagged_Object_bool_ptr_3bc64(value: Tagged_Object, lossless: *mut bool) -> usize {
         BigInt::AsUint64(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<BigInt>(value, SourceLocation::CurrentIfDebug())
@@ -49115,7 +49307,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
         )
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_usize_4e0bd(isolate: *mut Isolate, value: usize) -> Handle<Object> {
         Handle::<Object>::new_T_172::<BigInt>(BigInt::FromUint64_Isolate(isolate, value, allocation_type::kYoung))
     }
@@ -49441,6 +49633,8 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_81a55(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -49609,6 +49803,7 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u16;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<u16>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -49869,6 +50064,8 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -50158,6 +50355,7 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalFloat16Array;
@@ -50180,6 +50378,7 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -50201,6 +50400,7 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -50818,6 +51018,7 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -50852,6 +51053,10 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(40) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -50863,10 +51068,10 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -50874,21 +51079,23 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(40) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -50919,6 +51126,7 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -51065,16 +51273,14 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
         )
     }
 
-    // static
     pub unsafe fn local_FromScalar_f64_81a55(value: f64) -> u16 { DoubleToFloat16(value) }
 
-    // static
+    /// Conversions from (other) scalar values.
     pub unsafe fn local_FromScalar_i32_2589c(value: i32) -> u16 { fp16_ieee_from_fp32_value(value as f32) }
 
-    // static
     pub unsafe fn local_FromScalar_u32_9b23b(value: u32) -> u16 { fp16_ieee_from_fp32_value(value as f32) }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u16_1b2df(isolate: *mut Isolate, value: u16) -> Handle<Object> {
         Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::NewHeapNumber::<0>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -51403,6 +51609,8 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_fa7c9(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -51571,6 +51779,7 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut f32;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<f32>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -51813,6 +52022,8 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -52165,6 +52376,7 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalFloat32Array;
@@ -52187,6 +52399,7 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -52208,6 +52421,7 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -52781,6 +52995,7 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -52815,6 +53030,10 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(38) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -52826,10 +53045,10 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -52837,21 +53056,23 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(38) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -52882,6 +53103,7 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -53028,10 +53250,9 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
         )
     }
 
-    // static
     pub unsafe fn local_FromScalar_f64_fa7c9(value: f64) -> f32 { DoubleToFloat32(value) }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_f32_d1267(isolate: *mut Isolate, value: f32) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -53360,6 +53581,8 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_efd3b(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -53528,6 +53751,7 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut f64;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<f64>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -53769,6 +53993,8 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -54117,6 +54343,7 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalFloat64Array;
@@ -54139,6 +54366,7 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -54160,6 +54388,7 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -54739,6 +54968,7 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -54773,6 +55003,10 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(39) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -54784,10 +55018,10 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -54795,21 +55029,23 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(39) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -54840,6 +55076,7 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -54986,10 +55223,9 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
         )
     }
 
-    // static
     pub unsafe fn local_FromScalar_f64_efd3b(value: f64) -> f64 { value }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_f64_7e7f7(isolate: *mut Isolate, value: f64) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -55443,7 +55679,7 @@ impl TypedElementsAccessor<32, ElementsKindTraits_32> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_i16_d9714(isolate: *mut Isolate, value: i16) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -55894,7 +56130,7 @@ impl TypedElementsAccessor<34, ElementsKindTraits_34> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_i32_9a32d(isolate: *mut Isolate, value: i32) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
             FactoryBase::<Factory>::NewNumberFromInt_0(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value),
@@ -56347,7 +56583,7 @@ impl TypedElementsAccessor<30, ElementsKindTraits_30> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_i8_477b6(isolate: *mut Isolate, value: i8) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -56798,7 +57034,7 @@ impl TypedElementsAccessor<31, ElementsKindTraits_31> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u16_b682e(isolate: *mut Isolate, value: u16) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -57248,7 +57484,7 @@ impl TypedElementsAccessor<33, ElementsKindTraits_33> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u32_f8c3c(isolate: *mut Isolate, value: u32) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
             FactoryBase::<Factory>::NewNumberFromUint::<0>(
@@ -57579,6 +57815,8 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_3e28f(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -57747,6 +57985,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<u8>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -57989,6 +58228,8 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -58305,6 +58546,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalUint8ClampedArray;
@@ -58327,6 +58569,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -58348,6 +58591,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -58965,6 +59209,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -58999,6 +59244,10 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(37) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -59010,10 +59259,10 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -59021,21 +59270,23 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(37) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -59066,6 +59317,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -59212,7 +59464,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         )
     }
 
-    // static
+    /// Conversions from (other) scalar values.
     pub unsafe fn local_FromScalar_i32_584c9(value: i32) -> u8 {
         if value < 0 {
             return 0;
@@ -59223,7 +59475,6 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         value as u8
     }
 
-    // static
     pub unsafe fn local_FromScalar_u32_7c2ad(value: u32) -> u8 {
         // We need this special case for Uint32 -> Uint8Clamped, because the highest
         // Uint32 values will be negative as an int, clamping to 0, rather than 255.
@@ -59233,7 +59484,6 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         value as u8
     }
 
-    // static
     pub unsafe fn local_FromScalar_f64_3e28f(value: f64) -> u8 {
         // Handle NaNs and less than zero values which clamp to zero.
         if !(value > 0.0) {
@@ -59245,7 +59495,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         rt::math::lrint(value) as u8
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u8_d3b46(isolate: *mut Isolate, value: u8) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -59696,7 +59946,7 @@ impl TypedElementsAccessor<29, ElementsKindTraits_29> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u8_8ff1f(isolate: *mut Isolate, value: u8) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -60147,7 +60397,7 @@ impl TypedElementsAccessor<19, ElementsKindTraits_19> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u16_f09b0(isolate: *mut Isolate, value: u16) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -60597,7 +60847,7 @@ impl TypedElementsAccessor<21, ElementsKindTraits_21> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u32_52a81(isolate: *mut Isolate, value: u32) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
             FactoryBase::<Factory>::NewNumberFromUint::<0>(
@@ -60928,6 +61178,8 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_88fbb(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -61096,6 +61348,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<u8>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -61338,6 +61591,8 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -61654,6 +61909,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalUint8ClampedArray;
@@ -61676,6 +61932,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -61697,6 +61954,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -62314,6 +62572,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -62348,6 +62607,10 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(25) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -62359,10 +62622,10 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -62370,21 +62633,23 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(25) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -62415,6 +62680,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -62561,7 +62827,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         )
     }
 
-    // static
+    /// Conversions from (other) scalar values.
     pub unsafe fn local_FromScalar_i32_31300(value: i32) -> u8 {
         if value < 0 {
             return 0;
@@ -62572,7 +62838,6 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         value as u8
     }
 
-    // static
     pub unsafe fn local_FromScalar_u32_aefd4(value: u32) -> u8 {
         // We need this special case for Uint32 -> Uint8Clamped, because the highest
         // Uint32 values will be negative as an int, clamping to 0, rather than 255.
@@ -62582,7 +62847,6 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         value as u8
     }
 
-    // static
     pub unsafe fn local_FromScalar_f64_88fbb(value: f64) -> u8 {
         // Handle NaNs and less than zero values which clamp to zero.
         if !(value > 0.0) {
@@ -62594,7 +62858,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         rt::math::lrint(value) as u8
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u8_2cea6(isolate: *mut Isolate, value: u8) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
@@ -63045,14 +63309,14 @@ impl TypedElementsAccessor<17, ElementsKindTraits_17> {
         result
     }
 
-    // static
+    /// Conversion of scalar value to handlified object.
     pub unsafe fn local_ToHandle_Isolate_ptr_u8_f0007(isolate: *mut Isolate, value: u8) -> Handle<Object> {
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(value as i32), isolate))
     }
 }
 
 impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
-    // Conversions from (other) scalar values.
+    /// Conversions from (other) scalar values.
     #[inline]
     pub unsafe fn local_FromScalar_i32_c6509(value: i32) -> f32 { value as f32 }
 
@@ -63142,6 +63406,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_f6447(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -63165,6 +63431,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_7d18f(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -63188,6 +63456,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_2d25f(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -63211,6 +63481,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_d6e59(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -63234,6 +63506,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_84b77(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -63257,6 +63531,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 .op_arrow(),
             ))
         } else {
+            // Clamp undefined here as well. All other types have been
+            // converted to a number type further up in the call chain.
             Self::local_FromScalar_f64_acaa5(Oddball::to_number_raw(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Oddball>(
                     value,
@@ -63531,12 +63807,17 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             return;
         }
+        // Some static CHECKs (are optimized out if succeeding) to ensure that
+        // {data_ptr} is at least four byte aligned, and {std::atomic<uint32_t>}
+        // has size and alignment of four bytes, such that we can cast the
+        // {data_ptr} to it.
         let _cmp = CmpLEImpl_i32_usize(kInt32Size, align_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size <= alignof(ElementType)");
         let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == alignof(std::atomic<uint32_t>)");
         let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == sizeof(std::atomic<uint32_t>)");
+        // And dynamically check that we indeed have at least four byte alignment.
         // Store as multiple 32-bit words. Make {kNumWords} >= 1 to avoid compiler
         // warnings for the empty array or memcpy to an empty object.
         let kNumWords: usize = N;
@@ -63582,12 +63863,17 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             return;
         }
+        // Some static CHECKs (are optimized out if succeeding) to ensure that
+        // {data_ptr} is at least four byte aligned, and {std::atomic<uint32_t>}
+        // has size and alignment of four bytes, such that we can cast the
+        // {data_ptr} to it.
         let _cmp = CmpLEImpl_i32_usize(kInt32Size, align_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size <= alignof(ElementType)");
         let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == alignof(std::atomic<uint32_t>)");
         let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == sizeof(std::atomic<uint32_t>)");
+        // And dynamically check that we indeed have at least four byte alignment.
         // Store as multiple 32-bit words. Make {kNumWords} >= 1 to avoid compiler
         // warnings for the empty array or memcpy to an empty object.
         let kNumWords: usize = N;
@@ -63628,12 +63914,17 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // semantics. This will result in TSan failures.
             return __Cr___atomic_base_65f19::<U, __Cr___cxx_atomic_base_impl_4cd1b<U>>::__Cr_load_memory_order_const_a0a8f(&raw const (*(data_ptr as *mut __Cr_atomic_d82f7<U, __Cr___atomic_base_b8bb1<U>>)).base.base, memory_order_acquire);
         }
+        // Some static CHECKs (are optimized out if succeeding) to ensure that
+        // {data_ptr} is at least four byte aligned, and {std::atomic<uint32_t>}
+        // has size and alignment of four bytes, such that we can cast the
+        // {data_ptr} to it.
         let _cmp = CmpLEImpl_i32_usize(kInt32Size, align_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size <= alignof(ElementType)");
         let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == alignof(std::atomic<uint32_t>)");
         let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == sizeof(std::atomic<uint32_t>)");
+        // And dynamically check that we indeed have at least four byte alignment.
         // Load in multiple 32-bit words. Make {kNumWords} >= 1 to avoid compiler
         // warnings for the empty array or memcpy to an empty object.
         let kNumWords: usize = N;
@@ -63674,12 +63965,17 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // semantics. This will result in TSan failures.
             return __Cr___atomic_base_65f19::<U, __Cr___cxx_atomic_base_impl_4cd1b<U>>::__Cr_load_memory_order_const_a0a8f(data_ptr as *const __Cr___atomic_base_65f19<U, __Cr___cxx_atomic_base_impl_4cd1b<U>>, memory_order_acquire);
         }
+        // Some static CHECKs (are optimized out if succeeding) to ensure that
+        // {data_ptr} is at least four byte aligned, and {std::atomic<uint32_t>}
+        // has size and alignment of four bytes, such that we can cast the
+        // {data_ptr} to it.
         let _cmp = CmpLEImpl_i32_usize(kInt32Size, align_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size <= alignof(ElementType)");
         let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == alignof(std::atomic<uint32_t>)");
         let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == sizeof(std::atomic<uint32_t>)");
+        // And dynamically check that we indeed have at least four byte alignment.
         // Load in multiple 32-bit words. Make {kNumWords} >= 1 to avoid compiler
         // warnings for the empty array or memcpy to an empty object.
         let kNumWords: usize = N;
@@ -63753,6 +64049,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         length: u32,
         backing_store: DirectHandle<FixedArrayBase>,
     ) -> Maybe<bool> {
+        // External arrays do not support changing their length.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -63800,6 +64097,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value: isize = rt::f64_to_isize(search_value);
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63811,6 +64109,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value: usize = rt::f64_to_usize(search_value);
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63818,6 +64117,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
     pub unsafe fn local_ToTypedSearchValue_f64_u16_ptr_5c50f(search_value: f64, typed_search_value: *mut u16) -> bool {
         let typed_value = fp16_ieee_from_fp32_value(search_value as f32);
         *typed_search_value = typed_value;
+        // Loss of precision.
         fp16_ieee_to_fp32_value(typed_value) as f64 != search_value
     }
 
@@ -63829,6 +64129,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value = search_value as f32;
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63840,6 +64141,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value = search_value;
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value != search_value
     }
 
@@ -63851,6 +64153,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value: i16 = rt::f64_to_i16(search_value);
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63862,6 +64165,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value: i32 = rt::f64_to_i32(search_value);
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63873,6 +64177,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value: i8 = rt::f64_to_i8(search_value);
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63884,6 +64189,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value: u16 = rt::f64_to_u16(search_value);
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63895,6 +64201,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value: u32 = rt::f64_to_u32(search_value);
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63906,6 +64213,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_value: u8 = rt::f64_to_u8(search_value);
         *typed_search_value = typed_value;
+        // Loss of precision.
         typed_value as f64 != search_value
     }
 
@@ -63925,6 +64233,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i16;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<i16>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -63979,6 +64288,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i32;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<i32>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -64033,6 +64343,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut i8;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<i8>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -64087,6 +64398,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u16;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<u16>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -64141,6 +64453,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u32;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<u32>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -64195,6 +64508,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let data = JSTypedArray::DataPtr(typed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as *mut u8;
         let mut first = data.add(start);
         let last = data.add(end);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             size_of::<u8>().wrapping_mul(end) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -65217,6 +65531,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -65285,6 +65601,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -65353,6 +65671,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -65421,6 +65741,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -65489,6 +65811,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -65557,6 +65881,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
         let typed_array_length = JSTypedArray::GetLength(typed_array.op_arrow());
         if start_from >= typed_array_length {
+            // This can happen if the TypedArray got resized when we did ToInteger
+            // on the last parameter of lastIndexOf.
             if typed_array_length == 0 {
                 return v8_Just_T_148_b0ff5::<isize>(-1);
             }
@@ -65590,6 +65916,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             return;
         }
         let data = JSTypedArray::DataPtr(typed_array.op_arrow()) as *mut U;
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(Kind) as usize).wrapping_mul(len) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -65633,6 +65960,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             return;
         }
         let data = JSTypedArray::DataPtr(typed_array.op_arrow()) as *mut U;
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(Kind) as usize).wrapping_mul(len) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -67063,7 +67391,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         }
     }
 
-    // TODO(v8:11111): Update this once we have external RAB / GSAB array types.
+    /// TODO(v8:11111): Update this once we have external RAB / GSAB array types.
     #[inline]
     pub unsafe fn HasSimpleRepresentation(type_: ExternalArrayType) -> bool {
         !(type_ == kExternalFloat32Array
@@ -68230,6 +68558,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalInt16Array;
@@ -68252,6 +68581,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -68273,6 +68603,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -68733,6 +69064,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalInt32Array;
@@ -68755,6 +69087,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -68776,6 +69109,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -69236,6 +69570,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalInt8Array;
@@ -69258,6 +69593,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -69279,6 +69615,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -69739,6 +70076,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalUint16Array;
@@ -69761,6 +70099,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -69782,6 +70121,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -70290,6 +70630,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalUint32Array;
@@ -70312,6 +70653,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -70333,6 +70675,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -70793,6 +71136,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             c"!destination->IsDetachedOrOutOfBounds()"
         );
         let source_kind = JSObject::GetElementsKind(source.op_arrow() as *const JSObject);
+        // Make sure that we are in the right specialization for this destination.
         let source_type_and_size = JSTypedArray::TypeAndElementSizeFor(source_kind);
         let source_type = source_type_and_size.first;
         let destination_type = kExternalUint8Array;
@@ -70815,6 +71159,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let both_are_simple =
             Self::HasSimpleRepresentation(source_type) && Self::HasSimpleRepresentation(destination_type);
         let source_byte_length = length.wrapping_mul(source_size);
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             source_byte_length <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -70836,6 +71181,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             let mut cloned_source_elements = unique_ptr_u8_array::__Cr_new_435_2f58f();
             let _cloned_source_elements = rt::guard(&raw mut cloned_source_elements);
             let dest_byte_length = length.wrapping_mul(destination_size);
+            // Guard against switching the ElementsKind to make this too big.
             rt::check!(
                 dest_byte_length <= ArrayBufferBase::kMaxByteLength,
                 V8_Fatal,
@@ -71490,6 +71836,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -71645,6 +71992,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -71800,6 +72148,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -71955,6 +72304,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -72110,6 +72460,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -72265,6 +72616,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
+                // V8_ENABLE_UNDEFINED_DOUBLE
                 if FixedDoubleArray::is_the_hole(source_store.op_arrow(), i)
                     || FixedDoubleArray::is_undefined(source_store.op_arrow(), i)
                 {
@@ -72299,6 +72651,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(Kind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -72310,10 +72666,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72321,21 +72677,23 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -72366,6 +72724,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -72386,6 +72745,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(Kind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -72397,10 +72760,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72408,21 +72771,23 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -72453,6 +72818,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -72473,6 +72839,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(Kind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -72484,10 +72854,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72495,21 +72865,23 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -72540,6 +72912,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -72560,6 +72933,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(Kind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -72571,10 +72948,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72582,21 +72959,23 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -72627,6 +73006,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -72647,6 +73027,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(Kind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -72658,10 +73042,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72669,21 +73053,23 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -72714,6 +73100,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -72734,6 +73121,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         offset: usize,
     ) -> Tagged_Object {
         let isolate = Isolate::Current();
+        // 8. Let k be 0.
+        // 9. Repeat, while k < srcLength,
+
+        // Guard against switching the ElementsKind to make this too big.
         rt::check!(
             (ElementsKindToByteSize(Kind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
             V8_Fatal,
@@ -72745,10 +73136,10 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72756,21 +73147,23 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             //
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
-                let isolate___2 = isolate;
+                // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
+                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
                     );
                 }
             } else {
-                let isolate___3 = isolate;
+                // 2. Otherwise, let numValue be ? ToNumber(value).
+                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                     );
                 }
             }
@@ -72801,6 +73194,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                 InternalIndex::new(offset.wrapping_add(i)),
                 elem.internal_op_deref_const_1a7e3(),
             );
+            // e. Set k to k + 1.
         }
         // 10. Return unused.
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -79662,6 +80056,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_isize_ptr_usize_IsShared
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(24) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -79702,6 +80097,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_usize_ptr_usize_IsShared
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(23) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -79744,6 +80140,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u16_ptr_usize_IsSharedBu
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(DestKind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -79786,6 +80183,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_f32_ptr_usize_IsSharedBu
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(26) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -79826,6 +80224,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_f64_ptr_usize_IsSharedBu
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(27) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -79863,6 +80262,7 @@ pub unsafe fn CopyFromFloat16BackingStore_i16_ptr<const DestKind: u8, const Sour
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(DestKind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -79900,6 +80300,7 @@ pub unsafe fn CopyFromFloat16BackingStore_i32_ptr<const DestKind: u8, const Sour
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(DestKind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -79937,6 +80338,7 @@ pub unsafe fn CopyFromFloat16BackingStore<const DestKind: u8, const SourceKind: 
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(DestKind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -79977,6 +80379,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_isize_ptr_usize_IsShared
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(36) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -80017,6 +80420,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_usize_ptr_usize_IsShared
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(35) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -80057,6 +80461,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_f32_ptr_usize_IsSharedBu
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(38) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -80097,6 +80502,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_f64_ptr_usize_IsSharedBu
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(39) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -80139,6 +80545,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u16_ptr_usize_IsSharedBu
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(DestKind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -80176,6 +80583,7 @@ pub unsafe fn CopyFromFloat16BackingStore_u32_ptr<const DestKind: u8, const Sour
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(DestKind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -80216,6 +80624,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u8_ptr_usize_IsSharedBuf
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(37) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -80258,6 +80667,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u8_ptr_usize_IsSharedBuf
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(DestKind) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -80298,6 +80708,7 @@ pub unsafe fn local_CopyFromFloat16BackingStore_u16_ptr_u8_ptr_usize_IsSharedBuf
     mut length: usize,
     is_shared: IsSharedBuffer,
 ) {
+    // Guard against switching the ElementsKind to make this too big.
     rt::check!(
         (ElementsKindToByteSize(25) as usize).wrapping_mul(length) <= ArrayBufferBase::kMaxByteLength,
         V8_Fatal,
@@ -82675,6 +83086,7 @@ impl<Subclass: Copy, ArgumentsAccessor: Copy, KindTraits: Copy>
         length: u32,
         parameter_map: DirectHandle<FixedArrayBase>,
     ) -> Maybe<bool> {
+        // Sloppy arguments objects are not arrays.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -83167,6 +83579,8 @@ impl SlowSloppyArgumentsElementsAccessor {
                 details,
                 std::ptr::null_mut::<InternalIndex>(),
             );
+            // If the attributes were NONE, we would have called set rather than
+            // reconfigure.
             JSObject::RequireSlowElements(
                 object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 arguments.internal_op_deref_const_6bcd5(),
@@ -83653,6 +84067,8 @@ impl FastSloppyArgumentsElementsAccessor {
             isolate,
         );
         let from_kind = JSObject::GetElementsKind(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        // This method should only be called if there's a reason to update the
+        // elements.
         let mut arguments = DirectHandle::<FixedArrayBase>::new();
         if !ElementsAccessorBase::<Self, ElementsKindTraits_13>::local_ConvertElementsWithCapacity_Isolate_ptr_DirectHandle_JSObject_DirectHandle__1a947(isolate, object, DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(old_arguments), from_kind, capacity).internal_To_T_const_289_0bbc7(&raw mut arguments) {
             return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
@@ -84163,6 +84579,7 @@ impl StringWrapperElementsAccessor_479f {
     ) {
         let length = String_::length(Self::GetString(holder.internal_op_deref_const_6bcd5()).op_arrow());
         if entry.as_uint32() < length {
+            // String contents can't be deleted.
             return;
         }
         FastElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_DeleteImpl_Isolate_ptr_DirectHandle_JSObject_InternalIndex_adebf::<{ ElementsKindTraits_3::Kind }>(isolate, holder, entry.adjust_down(length as usize));
@@ -84176,6 +84593,7 @@ impl StringWrapperElementsAccessor_479f {
     ) {
         let length = String_::length(Self::GetString(holder.internal_op_deref_const_6bcd5()).op_arrow());
         if entry.as_uint32() < length {
+            // String contents are read-only.
             return;
         }
         FastSmiOrObjectElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_39e7f(JSObject::elements(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow()), entry.adjust_down(length as usize), value);
@@ -84220,6 +84638,7 @@ impl StringWrapperElementsAccessor_479f {
     ) {
         let length = String_::length(Self::GetString(object.internal_op_deref_const_6bcd5()).op_arrow());
         if entry.as_uint32() < length {
+            // String contents can't be reconfigured.
             return;
         }
         FastElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::ReconfigureImpl(
@@ -84540,6 +84959,7 @@ impl StringWrapperElementsAccessor_ab1b {
     ) {
         let length = String_::length(Self::GetString(holder.internal_op_deref_const_6bcd5()).op_arrow());
         if entry.as_uint32() < length {
+            // String contents can't be deleted.
             return;
         }
         DictionaryElementsAccessor::DeleteImpl(isolate, holder, entry.adjust_down(length as usize));
@@ -84553,6 +84973,7 @@ impl StringWrapperElementsAccessor_ab1b {
     ) {
         let length = String_::length(Self::GetString(holder.internal_op_deref_const_6bcd5()).op_arrow());
         if entry.as_uint32() < length {
+            // String contents are read-only.
             return;
         }
         DictionaryElementsAccessor::SetImpl_Tagged_FixedArrayBase(
@@ -84601,6 +85022,7 @@ impl StringWrapperElementsAccessor_ab1b {
     ) {
         let length = String_::length(Self::GetString(object.internal_op_deref_const_6bcd5()).op_arrow());
         if entry.as_uint32() < length {
+            // String contents can't be reconfigured.
             return;
         }
         DictionaryElementsAccessor::ReconfigureImpl(
@@ -84700,6 +85122,8 @@ impl<Subclass: Copy, BackingStoreAccessor: Copy, KindTraits: Copy>
             // are invalidated.
             Isolate::UpdateNoElementsProtectorOnSetLength(isolate, object);
         }
+        // This method should only be called if there's a reason to update the
+        // elements.
         ElementsAccessorBase::<Subclass, KindTraits>::local_BasicGrowCapacityAndConvertImpl_Isolate_ptr_DirectHandle_JSObject_DirectHandle__2f8df::<N, BackingStoreAccessor>(isolate, object, old_elements, from_kind, FAST_STRING_WRAPPER_ELEMENTS, capacity)
     }
 
@@ -85431,6 +85855,10 @@ pub unsafe fn ArrayConstructInitializeElements(
     MaybeDirectHandle::<Object>::new_T_259::<JSArray>(array)
 }
 
+/// Called directly from CSA.
+/// {raw_context}: Context pointer.
+/// {raw_source}: JSArray pointer.
+/// {raw_destination}: JSTypedArray pointer.
 pub unsafe fn CopyFastNumberJSArrayElementsToTypedArray(
     raw_context: usize,
     raw_source: usize,
@@ -85529,6 +85957,7 @@ pub unsafe fn CopyFastNumberJSArrayElementsToTypedArray(
     }
 }
 
+/// {raw_source}, {raw_destination}: JSTypedArray pointers.
 pub unsafe fn CopyTypedArrayElementsToTypedArray(
     raw_source: usize,
     raw_destination: usize,
@@ -85622,6 +86051,7 @@ pub unsafe fn CopyTypedArrayElementsToTypedArray(
     }
 }
 
+/// {raw_source}, {raw_destination}: JSTypedArray pointers.
 pub unsafe fn CopyTypedArrayElementsSlice(raw_source: usize, raw_destination: usize, start: usize, end: usize) {
     let source = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSTypedArray>(
         Tagged_Object::new_usize(raw_source),
@@ -86008,7 +86438,11 @@ impl ElementsAccessor {
             .base
             .base
             .base;
-            rt::construct_array(a_1.add(41), 215usize, |e_43| *e_43 = std::ptr::null_mut::<Self>());
+            rt::construct_array(
+                a_1.add(41),
+                rt::len(ElementsAccessor_InitializeOncePerProcess_accessor_array.p()) - 41,
+                |e_43| *e_43 = std::ptr::null_mut::<Self>(),
+            );
             ElementsAccessor_InitializeOncePerProcess_accessor_array_guard.end();
         }
         // Check that the ELEMENTS_LIST macro is in the same order as the ElementsKind
@@ -86277,8 +86711,8 @@ impl ElementsAccessor {
 pub static ElementsAccessor_elements_accessors_: rt::Global<*mut *mut ElementsAccessor> =
     rt::Global::new(std::ptr::null_mut::<*mut ElementsAccessor>());
 
-// Abstract base class for handles that can operate on objects with differing
-// ElementsKinds.
+/// Abstract base class for handles that can operate on objects with differing
+/// ElementsKinds.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsAccessor_vtable {
@@ -86401,7 +86835,7 @@ impl ElementsAccessor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Returns a shared ElementsAccessor for the specified ElementsKind.
+    /// Returns a shared ElementsAccessor for the specified ElementsKind.
     #[inline]
     pub unsafe fn ForKind(elements_kind: ElementsKind) -> *mut Self {
         *(*ElementsAccessor_elements_accessors_.p()).offset(elements_kind as isize)

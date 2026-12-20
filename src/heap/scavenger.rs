@@ -321,6 +321,10 @@ impl ScavengerWeakObjectsProcessor {
                 // The object is alive.
                 let map_word = HeapObject::map_word_RelaxedLoadTag(object.op_arrow(), kRelaxedLoad);
                 let new_object = map_word.ToForwardingAddress(object);
+                // `host` is younger than `object`, but in rare cases
+                // `host` could be promoted to old gen while `object` remains in
+                // young gen. For such cases a write barrier is needed to update the
+                // old-to-new remembered set.
                 slot.store(Tagged_Object::new_TaggedImpl_1_usize(new_object.base));
                 if HeapObjectWillBeOld(heap, host) {
                     if !HeapObjectWillBeOld(heap, new_object) {
@@ -349,6 +353,10 @@ impl ScavengerWeakObjectsProcessor {
                 // The object is alive.
                 let map_word = HeapObject::map_word_RelaxedLoadTag(object.op_arrow(), kRelaxedLoad);
                 let new_object = map_word.ToForwardingAddress(object);
+                // `host` is younger than `object`, but in rare cases
+                // `host` could be promoted to old gen while `object` remains in
+                // young gen. For such cases a write barrier is needed to update the
+                // old-to-new remembered set.
                 slot.store(Tagged_Object::new_TaggedImpl_1_usize(new_object.base));
                 if HeapObjectWillBeOld(heap, host) {
                     if !HeapObjectWillBeOld(heap, new_object) {
@@ -377,6 +385,10 @@ impl ScavengerWeakObjectsProcessor {
                 // The object is alive.
                 let map_word = HeapObject::map_word_RelaxedLoadTag(object.op_arrow(), kRelaxedLoad);
                 let new_object = map_word.ToForwardingAddress(object);
+                // `host` is younger than `object`, but in rare cases
+                // `host` could be promoted to old gen while `object` remains in
+                // young gen. For such cases a write barrier is needed to update the
+                // old-to-new remembered set.
                 slot.store(Tagged_Object::new_TaggedImpl_1_usize(new_object.base));
                 if HeapObjectWillBeOld(heap, host) {
                     if !HeapObjectWillBeOld(heap, new_object) {
@@ -648,8 +660,8 @@ impl Scavenger {
     pub const kPromoteIntoLocalHeap: Scavenger_PromotionHeapChoice = 0;
     pub const kPromoteIntoSharedHeap: Scavenger_PromotionHeapChoice = 1;
 
-    // Number of objects to process before interrupting for potentially waking
-    // up other tasks.
+    /// Number of objects to process before interrupting for potentially waking
+    /// up other tasks.
     pub const kInterruptThreshold: i32 = 128;
 
     #[inline]
@@ -1965,9 +1977,9 @@ pub struct PinnedObjectEntry {
     pub metadata: *mut MutablePage,
 }
 
-// Quarantined pages must be swept before the next GC. If the next GC uses
-// conservative scanning and encounters a stale object left over from a
-// previous GC, this can result in memory corruptions.
+/// Quarantined pages must be swept before the next GC. If the next GC uses
+/// conservative scanning and encounters a stale object left over from a
+/// previous GC, this can result in memory corruptions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScavengerCollector_QuarantinedPageSweeper {
@@ -2065,8 +2077,8 @@ impl ScavengerCollector {
     }
 }
 
-// Helper class for updating weak global handles. There's no additional scavenge
-// processing required here as this phase runs after actual scavenge.
+/// Helper class for updating weak global handles. There's no additional scavenge
+/// processing required here as this phase runs after actual scavenge.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalHandlesWeakRootsUpdatingVisitor {
@@ -2162,6 +2174,8 @@ impl GlobalHandlesWeakRootsUpdatingVisitor {
             return;
         }
         let heap_object = Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug());
+        // TODO(chromium:1336158): Turn the following CHECKs into DCHECKs after
+        // flushing out potential issues.
         rt::check!(Heap::InFromPage_Tagged_HeapObject(heap_object), V8_Fatal, c"Heap::InFromPage(heap_object)");
         let first_word = HeapObject::map_word_RelaxedLoadTag(heap_object.op_arrow(), kRelaxedLoad);
         rt::check!(first_word.IsForwardingAddress(), V8_Fatal, c"first_word.IsForwardingAddress()");
@@ -2170,10 +2184,12 @@ impl GlobalHandlesWeakRootsUpdatingVisitor {
             return;
         }
         UpdateHeapObjectReferenceSlot_FullHeapObjectSlot(FullHeapObjectSlot::new_T::<FullObjectSlot>(p.base), dest);
+        // The destination object should be in the "to" space. However, it could
+        // also be a large string if the original object was a shortcut candidate.
     }
 }
 
-// Remove this crashkey after chromium:1010312 is fixed.
+/// Remove this crashkey after chromium:1010312 is fixed.
 pub static g_dump_type_crash_key_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
 
 pub static g_active_heap_dumps: rt::Global<usize> = rt::Global::new(0);
@@ -2234,9 +2250,9 @@ impl ScopedFullHeapCrashKey {
     }
 }
 
-// A conservative stack scanning visitor implementation that:
-// 1) Filters out non-young objects, and
-// 2) Use the marking bitmap as a temporary object start bitmap.
+/// A conservative stack scanning visitor implementation that:
+/// 1) Filters out non-young objects, and
+/// 2) Use the marking bitmap as a temporary object start bitmap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct YoungGenerationConservativeStackVisitor {
@@ -2714,7 +2730,7 @@ impl PreciseObjectPinningVisitor {
     #[inline]
     pub unsafe fn HandlePointer(this: *mut Self, p: FullObjectSlot) {
         let object = p.op_deref();
-        if !object.base.IsHeapObject() {
+        if !object.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>() {
             return;
         }
         let heap_object = Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug());
@@ -2728,9 +2744,9 @@ impl PreciseObjectPinningVisitor {
     }
 }
 
-// A visitor for treating precise references conservatively (by passing them to
-// the conservative stack visitor). This visitor is used for streesing object
-// pinning in Scavenger.
+/// A visitor for treating precise references conservatively (by passing them to
+/// the conservative stack visitor). This visitor is used for streesing object
+/// pinning in Scavenger.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TreatConservativelyVisitor {
@@ -2884,6 +2900,9 @@ pub unsafe fn PinObjectsPrecise(heap: *mut Heap, scavenger: *mut Scavenger, pinn
 }
 
 pub unsafe fn RestorePinnedObjects(new_space: *mut SemiSpaceNewSpace, pinned_objects: *const PinnedObjects) {
+    // Restore the maps of quarantined objects. We use the iteration over
+    // quarantined objects to split them based on pages. This will be used below
+    // for sweeping the quarantined pages (since there are no markbits).
     let mut quarantined_objects_size: usize = 0;
     let mut begin_1 = PinnedObjects::begin_const(pinned_objects);
     let end_1 = PinnedObjects::end_const(pinned_objects);
@@ -2987,6 +3006,7 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
             } else {
                 let _guard =
                     rt::scoped(LockGuard::<Mutex>::new_Mutex_ref(MutablePage::mutex(page as *mut MutablePage)));
+                // If for some reason the page is swept twice, this DCHECK will fail.
                 let filler_size_on_page: usize = {
                     rt::temp!(t_2, __Cr_function_fn_e5c12);
                     __Cr_function_fn_e5c12::ctor_fn_void(t_2.p(), Some(Self::AddToFreeListFreeSpaceHandler));
@@ -3011,7 +3031,6 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
         PinnedObjects::__Cr_clear_b473f(&raw mut (*this).pinned_objects_);
     }
 
-    // static
     pub unsafe fn CreateFillerFreeSpaceHandler(heap: *mut Heap, address: usize, size: usize, should_zap: bool) {
         if should_zap {
             ZapBlock(address, size, ZapValue());
@@ -3025,7 +3044,6 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
         );
     }
 
-    // static
     pub unsafe fn AddToFreeListFreeSpaceHandler(heap: *mut Heap, address: usize, size: usize, should_zap: bool) {
         if should_zap {
             ZapBlock(address, size, ZapValue());
@@ -3091,8 +3109,8 @@ impl ScavengerCollector_QuarantinedPageSweeper {
     }
 }
 
-// Helper class for turning the scavenger into an object visitor that is also
-// filtering out non-HeapObjects and objects which do not reside in new space.
+/// Helper class for turning the scavenger into an object visitor that is also
+/// filtering out non-HeapObjects and objects which do not reside in new space.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootScavengeVisitor {
@@ -3169,8 +3187,8 @@ impl ScavengerEphemeronProcessor {
         Self::ClearOldEphemerons(heap);
     }
 
-    // Clear ephemeron entries from EphemeronHashTables in new-space whenever the
-    // entry has a dead new-space key.
+    /// Clear ephemeron entries from EphemeronHashTables in new-space whenever the
+    /// entry has a dead new-space key.
     #[inline]
     pub unsafe fn ClearYoungEphemerons(ephemeron_table_list: *mut Worklist_Tagged_EphemeronHashTable_128) {
         Worklist_Tagged_EphemeronHashTable_128::Iterate_Lambda(
@@ -3212,13 +3230,18 @@ impl ScavengerEphemeronProcessor_ClearYoungEphemerons_Lambda {
                 if !Heap::InFromPage_Tagged_HeapObject(key) {
                     break 'next;
                 }
+                // Checking whether an object is a hole without static roots requires a
+                // valid MapWord which is not guaranteed here in case we are looking at
+                // a forward pointer.
                 let map_word = HeapObject::map_word_RelaxedLoadTag(key.op_arrow(), kRelaxedLoad);
                 if !map_word.IsForwardingAddress() {
+                    // If the key is not forwarded, then it's dead.
                     ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::RemoveEntry(
                         table.op_arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
                         i,
                     );
                 } else {
+                    // Otherwise, we need to update the key slot to the forwarded address.
                     key_slot.StoreHeapObject(map_word.ToForwardingAddress(key));
                 }
             }
@@ -3228,8 +3251,8 @@ impl ScavengerEphemeronProcessor_ClearYoungEphemerons_Lambda {
 }
 
 impl ScavengerEphemeronProcessor {
-    // Clear ephemeron entries from EphemeronHashTables in old-space whenever the
-    // entry has a dead new-space key.
+    /// Clear ephemeron entries from EphemeronHashTables in old-space whenever the
+    /// entry has a dead new-space key.
     #[inline]
     pub unsafe fn ClearOldEphemerons(heap: *mut Heap) {
         let table_map = EphemeronRememberedSet::tables(Heap::ephemeron_remembered_set(heap));
@@ -3274,8 +3297,12 @@ impl ScavengerEphemeronProcessor {
                 if !Heap::InFromPage_Tagged_HeapObject(key) {
                     continue;
                 }
+                // Checking whether an object is a hole without static roots requires a
+                // valid MapWord which is not guaranteed here in case we are looking at
+                // a forward pointer.
                 let map_word = HeapObject::map_word_RelaxedLoadTag(key.op_arrow(), kRelaxedLoad);
                 if !map_word.IsForwardingAddress() {
+                    // If the key is not forwarded, then it's dead.
                     ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::RemoveEntry(
                         table.op_arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
                         InternalIndex::new(
@@ -3286,6 +3313,7 @@ impl ScavengerEphemeronProcessor {
                     );
                     container_internal_raw_hash_set_60269::<FlatHashSetPolicy<i32>>::container_internal_erase_iterator_9df0f::<i32>(indices as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>, raw_hash_set_FlatHashSetPolicy_i32_iterator::op_post_inc(&raw mut iti, 0));
                 } else {
+                    // Otherwise, we need to update the key slot to the forwarded address.
                     let forwarded = map_word.ToForwardingAddress(key);
                     key_slot.StoreHeapObject(forwarded);
                     if !HeapLayout::InYoungGeneration_Tagged_HeapObject(forwarded) {
@@ -3324,11 +3352,11 @@ pub unsafe fn SweepArrayBufferExtensions(heap: *mut Heap) {
     );
 }
 
-// Returns true if all surviving young objects should be promoted in this
-// scavenge. If most of the young generation survived the previous scavenge,
-// objects surviving this scavenge are likely to survive the next one too.
-// Promoting them right away avoids copying them first within the young
-// generation and later again into the old generation.
+/// Returns true if all surviving young objects should be promoted in this
+/// scavenge. If most of the young generation survived the previous scavenge,
+/// objects surviving this scavenge are likely to survive the next one too.
+/// Promoting them right away avoids copying them first within the young
+/// generation and later again into the old generation.
 pub unsafe fn ShouldPromoteAllYoungObjects(heap: *mut Heap) -> bool {
     if !(*v8_flags.p()).scavenger_high_survival_promotion.to_bool() {
         return false;
@@ -3370,15 +3398,15 @@ pub unsafe fn NumberOfScavengeTasks(heap: *mut Heap) -> i32 {
     tasks
 }
 
-// The maximum number of scavenger tasks including the main thread. The actual
-// number of tasks is determined at runtime.
+/// The maximum number of scavenger tasks including the main thread. The actual
+/// number of tasks is determined at runtime.
 pub const NumberOfScavengeTasks_kMaxScavengerTasks: i32 = 8;
 
 pub static NumberOfScavengeTasks_num_cores: rt::Global<i32> = rt::Global::zeroed();
 
 pub static NumberOfScavengeTasks_num_cores_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-// Returns the size of all surviving new large objects.
+/// Returns the size of all surviving new large objects.
 pub unsafe fn HandleSurvivingNewLargeObjects(
     heap: *mut Heap,
     surviving_new_large_objects: *const vector_6a07,
@@ -3414,6 +3442,8 @@ pub unsafe fn HandleSurvivingNewLargeObjects(
 }
 
 impl ScavengerCollector {
+    /// Performs synchronous parallel garbage collection based on semi-space
+    /// copying algorithm.
     pub unsafe fn CollectGarbage(this: *mut Self) {
         let isolate = Heap::isolate((*this).heap_);
         rt::local!(collect_full_heap_dump_if_crash, ScopedFullHeapCrashKey);
@@ -3479,7 +3509,7 @@ impl ScavengerCollector {
         let _scavengers = rt::guard(&raw mut scavengers);
         vector_unique_ptr_Scavenger::__Cr_reserve_usize_4df19(&raw mut scavengers, num_scavenge_tasks as usize);
         for _ in 0..num_scavenge_tasks {
-            vector_unique_ptr_Scavenger::__Cr_emplace_back_T_1088_e9251(
+            vector_unique_ptr_Scavenger::__Cr_emplace_back_T_1091_e9251(
                 &raw mut scavengers,
                 &mut rt::scoped(make_unique_Scavenger_0(
                     (*this).heap_,
@@ -3497,6 +3527,7 @@ impl ScavengerCollector {
             );
         }
         {
+            // Identify weak unmodified handles. Requires an unmodified graph.
             let _gc_tracer_scope5 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
                 GCTracer_Scope::SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY,
@@ -3507,6 +3538,9 @@ impl ScavengerCollector {
         let mut old_to_new_chunks = vector_b750::new();
         let _old_to_new_chunks = rt::guard(&raw mut old_to_new_chunks);
         {
+            // We must collect old-to-new pages before starting Scavenge because
+            // pages could be removed from the old generation for allocation which
+            // hides them from the iteration.
             let _gc_tracer_scope6 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
                 GCTracer_Scope::SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES,
@@ -3517,6 +3551,12 @@ impl ScavengerCollector {
                 ScavengerCollector_CollectGarbage_Lambda_1732 { old_to_new_chunks: &raw mut old_to_new_chunks },
             );
         }
+        // Pinning objects must be the first step and must happen before
+        // scavenging any objects. If we scavenge some object X
+        // and move it before all stack-reachable objects are pinned, and we
+        // later find that we need to pin X, it will be too late to undo the
+        // moving.
+
         if is_using_conservative_stack_scanning {
             PinObjectsConservative((*this).heap_, main_thread_scavenger, &raw mut pinned_objects, stack_scan_mode);
         }
@@ -3524,6 +3564,9 @@ impl ScavengerCollector {
             PinObjectsPrecise((*this).heap_, main_thread_scavenger, &raw mut pinned_objects);
         }
         {
+            // Start the parallel scavenger job before iterating roots. This allows
+            // background threads to start processing old_to_new pages while the main
+            // thread iterates roots in parallel.
             let _gc_tracer_scope7 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
                 GCTracer_Scope::SCAVENGER_SCAVENGE_PARALLEL_PHASE,
@@ -3549,6 +3592,7 @@ impl ScavengerCollector {
             let _job_handle = rt::guard(&raw mut job_handle);
             // Iterate roots on the main thread while background threads scavenge pages.
             {
+                // Copy roots.
                 let _gc_tracer_scope8 = rt::scoped(GCTracer_Scope::new(
                     Heap::tracer((*this).heap_),
                     GCTracer_Scope::SCAVENGER_SCAVENGE_ROOTS,
@@ -3582,6 +3626,11 @@ impl ScavengerCollector {
                     root_scavenge_visitor as *mut RootVisitor,
                 );
             }
+            // The destructor of RootScavengeVisitor calls Publish(), which publishes
+            // the main thread scavenger's local copied and promoted lists to the global
+            // worklists, making them available for processing by any worker thread.
+            // main_thread_scavenger is not used from this point forward anymore.
+
             // Notify the job system that more work is available now that root scanning
             // is finished.
             let this_1 = job_handle.op_arrow();
@@ -3600,6 +3649,7 @@ impl ScavengerCollector {
             );
         }
         {
+            // Scavenge weak global handles.
             let _gc_tracer_scope9 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
                 GCTracer_Scope::SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS,
@@ -3618,6 +3668,7 @@ impl ScavengerCollector {
             );
         }
         let surviving_new_large_objects_size: usize = {
+            // Finalize parallel scavenging.
             let _gc_tracer_scope10 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
                 GCTracer_Scope::SCAVENGER_SCAVENGE_FINALIZE,
@@ -3633,6 +3684,7 @@ impl ScavengerCollector {
                 Scavenger::Finalize((*scavenger).op_arrow(), &raw mut surviving_new_large_objects);
             }
             vector_unique_ptr_Scavenger::__Cr_clear_a7826(&raw mut scavengers);
+            // Sweep the external pointer table.
             ExternalPointerTable::Sweep(
                 Isolate::external_pointer_table(isolate),
                 Heap::young_external_pointer_space((*this).heap_),
@@ -3699,6 +3751,7 @@ impl ScavengerCollector {
         TracedHandles::UpdateListOfYoungNodes(Isolate::traced_handles(isolate));
         // Update how much has survived scavenge.
         Heap::IncrementYoungSurvivorsCounter((*this).heap_, Heap::SurvivedYoungObjectSize((*this).heap_));
+        // Large objects are not considered as they are not copied by the scavenger.
         Heap::UpdateHighYoungGenerationSurvivalRate(
             (*this).heap_,
             Heap::SurvivedYoungObjectSize((*this).heap_).wrapping_sub(surviving_new_large_objects_size),
@@ -3727,7 +3780,7 @@ impl ScavengerCollector_CollectGarbage_Lambda_1732 {
             || !MutablePage::internal_typed_slot_set_140_b3f8d::<0>(chunk).is_null()
             || !MutablePage::internal_slot_set_127_3b083::<1>(chunk).is_null()
         {
-            vector_b750::__Cr_emplace_back_T_T_1088_e37cb((*this).old_to_new_chunks, ParallelWorkItem::new(), chunk);
+            vector_b750::__Cr_emplace_back_T_T_1091_e37cb((*this).old_to_new_chunks, ParallelWorkItem::new(), chunk);
         }
     }
 }
@@ -3744,6 +3797,10 @@ impl ScavengerCollector_CollectGarbage_Lambda_1873 {
 }
 
 impl ScavengerCollector {
+    /// Pages may be left in a quarantined state after garbage collection. Objects
+    /// on those pages are not actually moving and as such the page has to be
+    /// swept which generally happens concurrently. The call here finishes
+    /// sweeping, possibly synchronously sweeping such pages as well.
     pub unsafe fn CompleteSweepingQuarantinedPagesIfNeeded(this: *mut Self) {
         if !ScavengerCollector_QuarantinedPageSweeper::IsSweeping((*this).quarantined_page_sweeper_.op_arrow()) {
             return;
@@ -3809,8 +3866,8 @@ impl Scavenger {
     }
 }
 
-// Threshold when to prioritize processing of the promoted list. Right
-// now we only look into the regular object list.
+/// Threshold when to prioritize processing of the promoted list. Right
+/// now we only look into the regular object list.
 pub const Scavenger_ShouldEagerlyProcessPromotedList_kProcessPromotedListThreshold: i32 =
     Worklist::<Scavenger_ScavengedObjectListEntry, 256>::base_kMinSegmentSize_e1d66 / 2;
 
@@ -3818,6 +3875,11 @@ impl Scavenger {
     #[inline]
     pub unsafe fn SynchronizePageAccess(this: *const Self, object: Tagged_MaybeObject) {}
 
+    /// Tries to allocate a new target and migrate `object` over to it. Returns
+    /// false if the space could not be allocated. Will return true if the object
+    /// was migrated and the `slot` was updated, independent of whether this
+    /// migrate operation copied the object or some other racing operation
+    /// succeeded.
     #[inline(always)]
     pub unsafe fn TryMigrateObject_CompressedHeapObjectSlot_Lambda(
         this: *mut Self,
@@ -3830,6 +3892,7 @@ impl Scavenger {
     ) -> bool {
         // GCMole suppression: TryMigrateObject runs inside Scavenger GC and
         // cannot trigger re-entrant GC.
+        // We should never reach this path for large objects.
         let mut target = Tagged_HeapObject::new();
         if !EvacuationAllocator::Allocate(
             &raw mut (*this).allocator_,
@@ -3896,6 +3959,7 @@ impl Scavenger {
     ) -> bool {
         // GCMole suppression: TryMigrateObject runs inside Scavenger GC and
         // cannot trigger re-entrant GC.
+        // We should never reach this path for large objects.
         let mut target = Tagged_HeapObject::new();
         if !EvacuationAllocator::Allocate(
             &raw mut (*this).allocator_,
@@ -3962,6 +4026,7 @@ impl Scavenger {
     ) -> bool {
         // GCMole suppression: TryMigrateObject runs inside Scavenger GC and
         // cannot trigger re-entrant GC.
+        // We should never reach this path for large objects.
         let mut target = Tagged_HeapObject::new();
         if !EvacuationAllocator::Allocate(
             &raw mut (*this).allocator_,
@@ -4013,7 +4078,7 @@ impl Scavenger {
     }
 
     #[inline(always)]
-    pub unsafe fn PromoteObject_CompressedHeapObjectSlot<const promotion_heap_choice: u32>(
+    pub unsafe fn PromoteObject_CompressedHeapObjectSlot<const PROMOTION_HEAP_CHOICE: u32>(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         slot: CompressedHeapObjectSlot,
@@ -4022,15 +4087,15 @@ impl Scavenger {
         object_fields: ObjectFields,
     ) -> bool {
         let target_space: AllocationSpace =
-            if promotion_heap_choice == Self::kPromoteIntoLocalHeap { OLD_SPACE } else { SHARED_SPACE };
-        Self::TryMigrateObject_CompressedHeapObjectSlot::<promotion_heap_choice>(
+            if PROMOTION_HEAP_CHOICE == Self::kPromoteIntoLocalHeap { OLD_SPACE } else { SHARED_SPACE };
+        Self::TryMigrateObject_CompressedHeapObjectSlot::<PROMOTION_HEAP_CHOICE>(
             this,
             map,
             slot,
             object,
             object_size,
             target_space,
-            Scavenger_PromoteObject_Lambda::<CompressedHeapObjectSlot, promotion_heap_choice> {
+            Scavenger_PromoteObject_Lambda::<CompressedHeapObjectSlot, PROMOTION_HEAP_CHOICE> {
                 this_: this,
                 map,
                 object_fields,
@@ -4041,7 +4106,7 @@ impl Scavenger {
     }
 
     #[inline(always)]
-    pub unsafe fn PromoteObject<const promotion_heap_choice: u32>(
+    pub unsafe fn PromoteObject<const PROMOTION_HEAP_CHOICE: u32>(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         slot: FullHeapObjectSlot,
@@ -4050,15 +4115,15 @@ impl Scavenger {
         object_fields: ObjectFields,
     ) -> bool {
         let target_space: AllocationSpace =
-            if promotion_heap_choice == Self::kPromoteIntoLocalHeap { OLD_SPACE } else { SHARED_SPACE };
-        Self::TryMigrateObject::<promotion_heap_choice>(
+            if PROMOTION_HEAP_CHOICE == Self::kPromoteIntoLocalHeap { OLD_SPACE } else { SHARED_SPACE };
+        Self::TryMigrateObject::<PROMOTION_HEAP_CHOICE>(
             this,
             map,
             slot,
             object,
             object_size,
             target_space,
-            Scavenger_PromoteObject_Lambda::<FullHeapObjectSlot, promotion_heap_choice> {
+            Scavenger_PromoteObject_Lambda::<FullHeapObjectSlot, PROMOTION_HEAP_CHOICE> {
                 this_: this,
                 map,
                 object_fields,
@@ -4068,8 +4133,9 @@ impl Scavenger {
         )
     }
 
+    /// Different cases for object evacuation.
     #[inline(always)]
-    pub unsafe fn EvacuateObjectDefault_CompressedHeapObjectSlot<const promotion_heap_choice: u32>(
+    pub unsafe fn EvacuateObjectDefault_CompressedHeapObjectSlot<const PROMOTION_HEAP_CHOICE: u32>(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         slot: CompressedHeapObjectSlot,
@@ -4090,7 +4156,7 @@ impl Scavenger {
         // We may want to promote this object if the object was already semi-space
         // copied in a previous young generation GC or if the semi-space copy above
         // failed.
-        if Self::PromoteObject_CompressedHeapObjectSlot::<promotion_heap_choice>(
+        if Self::PromoteObject_CompressedHeapObjectSlot::<PROMOTION_HEAP_CHOICE>(
             this,
             map,
             slot,
@@ -4108,7 +4174,7 @@ impl Scavenger {
     }
 
     #[inline(always)]
-    pub unsafe fn EvacuateObjectDefault<const promotion_heap_choice: u32>(
+    pub unsafe fn EvacuateObjectDefault<const PROMOTION_HEAP_CHOICE: u32>(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         slot: FullHeapObjectSlot,
@@ -4129,7 +4195,7 @@ impl Scavenger {
         // We may want to promote this object if the object was already semi-space
         // copied in a previous young generation GC or if the semi-space copy above
         // failed.
-        if Self::PromoteObject::<promotion_heap_choice>(this, map, slot, object, object_size, object_fields) {
+        if Self::PromoteObject::<PROMOTION_HEAP_CHOICE>(this, map, slot, object, object_size, object_fields) {
             return RememberedSetEntryNeeded_FullHeapObjectSlot((*this).heap_, slot);
         }
         // If promotion failed, we try to copy the object to the other semi-space.
@@ -4151,6 +4217,7 @@ impl Scavenger {
     ) -> bool {
         // GCMole suppression: TryMigrateObject runs inside Scavenger GC and
         // cannot trigger re-entrant GC.
+        // We should never reach this path for large objects.
         let mut target = Tagged_HeapObject::new();
         if !EvacuationAllocator::Allocate(
             &raw mut (*this).allocator_,
@@ -4281,7 +4348,7 @@ impl<THeapObjectSlot: Copy> Scavenger_SemiSpaceCopyObject_Lambda<THeapObjectSlot
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Scavenger_PromoteObject_Lambda<THeapObjectSlot, const promotion_heap_choice: u32> {
+pub struct Scavenger_PromoteObject_Lambda<THeapObjectSlot, const PROMOTION_HEAP_CHOICE: u32> {
     pub this_: *mut Scavenger,
     pub map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
     pub object_fields: ObjectFields,
@@ -4289,8 +4356,8 @@ pub struct Scavenger_PromoteObject_Lambda<THeapObjectSlot, const promotion_heap_
     pub _of: std::marker::PhantomData<THeapObjectSlot>,
 }
 
-impl<THeapObjectSlot: Copy, const promotion_heap_choice: u32>
-    Scavenger_PromoteObject_Lambda<THeapObjectSlot, promotion_heap_choice>
+impl<THeapObjectSlot: Copy, const PROMOTION_HEAP_CHOICE: u32>
+    Scavenger_PromoteObject_Lambda<THeapObjectSlot, PROMOTION_HEAP_CHOICE>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, target: Tagged_HeapObject) {
@@ -4406,6 +4473,8 @@ impl Scavenger {
             let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
                 InternalizedString,
             >(ThinString::actual(object.op_arrow()));
+            // ThinStrings always refer to internalized strings, which are always in old
+            // space.
             UpdateHeapObjectReferenceSlot_CompressedHeapObjectSlot(slot, actual.base);
             HeapObject::set_map_word_forwarded(object.op_arrow() as *mut HeapObject, actual.base, kRelaxedStore);
             return REMOVE_SLOT;
@@ -4432,6 +4501,8 @@ impl Scavenger {
             let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
                 InternalizedString,
             >(ThinString::actual(object.op_arrow()));
+            // ThinStrings always refer to internalized strings, which are always in old
+            // space.
             UpdateHeapObjectReferenceSlot_FullHeapObjectSlot(slot, actual.base);
             HeapObject::set_map_word_forwarded(object.op_arrow() as *mut HeapObject, actual.base, kRelaxedStore);
             return REMOVE_SLOT;
@@ -4574,13 +4645,16 @@ impl Scavenger {
         // that require re-reading the map.
         let visitor_id = Map::visitor_id(map.op_arrow());
         match visitor_id {
-            kVisitThinString => Self::EvacuateThinString_CompressedHeapObjectSlot(
-                this,
-                map,
-                slot,
-                internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ThinString>(source),
-                size,
-            ),
+            kVisitThinString => {
+                // At the moment we don't allow weak pointers to thin strings.
+                Self::EvacuateThinString_CompressedHeapObjectSlot(
+                    this,
+                    map,
+                    slot,
+                    internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ThinString>(source),
+                    size,
+                )
+            }
             kVisitShortcutCandidate => Self::EvacuateObjectDefault_CompressedHeapObjectSlot::<0>(
                 this,
                 map,
@@ -4622,13 +4696,16 @@ impl Scavenger {
         // that require re-reading the map.
         let visitor_id = Map::visitor_id(map.op_arrow());
         match visitor_id {
-            kVisitThinString => Self::EvacuateThinString_CompressedHeapObjectSlot(
-                this,
-                map,
-                slot,
-                internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ThinString>(source),
-                size,
-            ),
+            kVisitThinString => {
+                // At the moment we don't allow weak pointers to thin strings.
+                Self::EvacuateThinString_CompressedHeapObjectSlot(
+                    this,
+                    map,
+                    slot,
+                    internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ThinString>(source),
+                    size,
+                )
+            }
             kVisitShortcutCandidate => {
                 // At the moment we don't allow weak pointers to cons strings.
                 Self::EvacuateShortcutCandidate_CompressedHeapObjectSlot(
@@ -4672,13 +4749,16 @@ impl Scavenger {
         // that require re-reading the map.
         let visitor_id = Map::visitor_id(map.op_arrow());
         match visitor_id {
-            kVisitThinString => Self::EvacuateThinString_FullHeapObjectSlot(
-                this,
-                map,
-                slot,
-                internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ThinString>(source),
-                size,
-            ),
+            kVisitThinString => {
+                // At the moment we don't allow weak pointers to thin strings.
+                Self::EvacuateThinString_FullHeapObjectSlot(
+                    this,
+                    map,
+                    slot,
+                    internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ThinString>(source),
+                    size,
+                )
+            }
             kVisitShortcutCandidate => {
                 Self::EvacuateObjectDefault::<0>(this, map, slot, source, size, Map::ObjectFieldsFrom(visitor_id))
             }
@@ -4708,13 +4788,16 @@ impl Scavenger {
         // that require re-reading the map.
         let visitor_id = Map::visitor_id(map.op_arrow());
         match visitor_id {
-            kVisitThinString => Self::EvacuateThinString_FullHeapObjectSlot(
-                this,
-                map,
-                slot,
-                internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ThinString>(source),
-                size,
-            ),
+            kVisitThinString => {
+                // At the moment we don't allow weak pointers to thin strings.
+                Self::EvacuateThinString_FullHeapObjectSlot(
+                    this,
+                    map,
+                    slot,
+                    internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ThinString>(source),
+                    size,
+                )
+            }
             kVisitShortcutCandidate => {
                 // At the moment we don't allow weak pointers to cons strings.
                 Self::EvacuateShortcutCandidate_FullHeapObjectSlot(
@@ -4739,6 +4822,8 @@ impl Scavenger {
         }
     }
 
+    /// Scavenges an object |object| referenced from slot |p|. |object| is required
+    /// to be in from space.
     #[inline]
     pub unsafe fn ScavengeObject_CompressedHeapObjectSlot_1(
         this: *mut Self,
@@ -4903,6 +4988,8 @@ impl Scavenger {
         Self::EvacuateObject_FullHeapObjectSlot_0(this, p, map, object)
     }
 
+    /// Potentially scavenges an object referenced from |slot| if it is
+    /// indeed a HeapObject and resides in from space.
     #[inline]
     pub unsafe fn CheckAndScavengeObject_CompressedMaybeObjectSlot(
         this: *mut Self,
@@ -5104,6 +5191,8 @@ impl Scavenger {
         );
     }
 
+    /// Entry point for scavenging an old generation page. For scavenging single
+    /// objects see RootScavengingVisitor and ScavengerCopiedObjectVisitor below.
     pub unsafe fn ScavengePage(this: *mut Self, page: *mut MutablePage) {
         let record_old_to_shared_slots = Isolate::has_shared_space(Heap::isolate((*this).heap_));
         let chunk = BasePage::Chunk(page as *mut BasePage);
@@ -5180,6 +5269,8 @@ impl Scavenger_ScavengePage_Lambda_2481 {
     pub unsafe fn call(this: *const Self, slot: CompressedMaybeObjectSlot) -> SlotCallbackResult {
         let result =
             Scavenger::CheckAndScavengeObject_CompressedMaybeObjectSlot((*this).this_, (*(*this).this_).heap_, slot);
+        // A new space string might have been promoted into the shared heap
+        // during GC.
         if result == REMOVE_SLOT && (*this).record_old_to_shared_slots {
             Scavenger::CheckOldToNewSlotForSharedUntyped_CompressedMaybeObjectSlot(
                 (*this).this_,
@@ -5255,6 +5346,8 @@ impl Scavenger_ScavengePage_Lambda_2550 {
     pub unsafe fn call(this: *const Self, slot: CompressedMaybeObjectSlot) -> SlotCallbackResult {
         let result =
             Scavenger::CheckAndScavengeObject_CompressedMaybeObjectSlot((*this).this_, (*(*this).this_).heap_, slot);
+        // A new space string might have been promoted into the shared heap
+        // during GC.
         if result == REMOVE_SLOT && (*this).record_old_to_shared_slots {
             Scavenger::CheckOldToNewSlotForSharedUntyped_CompressedMaybeObjectSlot(
                 (*this).this_,
@@ -5268,6 +5361,8 @@ impl Scavenger_ScavengePage_Lambda_2550 {
 }
 
 impl Scavenger {
+    /// Processes remaining work (=objects) after single objects have been
+    /// manually scavenged using ScavengeObject or CheckAndScavengeObject.
     pub unsafe fn Process(this: *mut Self, delegate: *mut JobDelegate) {
         let mut copied_object_visitor = ScavengerCopiedObjectVisitor::new(this);
         let mut promoted_object_visitor = ScavengerPromotedObjectVisitor::new(this);
@@ -5322,6 +5417,7 @@ impl Scavenger {
         }
     }
 
+    /// Finalize the Scavenger. Needs to be called from the main thread.
     pub unsafe fn Finalize(this: *mut Self, surviving_new_large_objects: *mut vector_6a07) {
         let mut begin_1 = unordered_map_5a3f::begin(&raw mut (*this).local_ephemeron_remembered_set_);
         let end_1 = unordered_map_5a3f::end(&raw mut (*this).local_ephemeron_remembered_set_);
@@ -5415,6 +5511,7 @@ impl Scavenger {
         }
     }
 
+    /// Returns true if the object is a large young object, and false otherwise.
     pub unsafe fn PromoteIfLargeObject(this: *mut Self, object: Tagged_HeapObject) -> bool {
         let map = HeapObject::map(object.op_arrow());
         Self::HandleLargeObject(
@@ -5516,7 +5613,7 @@ impl RootScavengeVisitor {
     }
 }
 
-// Remove this crashkey after chromium:1010312 is fixed.
+/// Remove this crashkey after chromium:1010312 is fixed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedFullHeapCrashKey {
@@ -5528,7 +5625,7 @@ impl rt::Destroy for ScopedFullHeapCrashKey {
     unsafe fn destroy(this: *mut ScopedFullHeapCrashKey) { ScopedFullHeapCrashKey::dtor(this) }
 }
 
-// A semi-space copying garbage collector.
+/// A semi-space copying garbage collector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScavengerCollector {

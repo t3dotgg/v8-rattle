@@ -243,7 +243,9 @@ impl ShadowRealmBuiltinsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/proposal-shadowrealm/#sec-getwrappedvalue
     pub unsafe fn ShadowRealmGetWrappedValue(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-shadowrealm/#sec-getwrappedvalue
         rt::local!(assembler, ShadowRealmGetWrappedValueAssembler);
         ShadowRealmGetWrappedValueAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -456,6 +458,10 @@ impl ShadowRealmGetWrappedValueAssembler {
             slow_wrap,
             goto_hint::kNone,
         );
+        // We don't need to check the exact accessor here because the only case
+        // custom accessor arise is with function templates via API, and in that
+        // case the object is in dictionary mode
+
         let descriptors = CodeAssembler_CheckedNode_b693::to_TNode_DescriptorArray(&mut CodeAssembler::Cast_T::<
             internal_Union_e13b5<DescriptorArray, WasmStruct>,
         >(
@@ -569,6 +575,7 @@ impl ShadowRealmGetWrappedValueAssembler {
         index: ShadowRealmGetWrappedValueDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/proposal-shadowrealm/#sec-getwrappedvalue
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -578,12 +585,14 @@ impl ShadowRealmGetWrappedValueAssembler {
         index: ShadowRealmGetWrappedValueDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/proposal-shadowrealm/#sec-getwrappedvalue
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ShadowRealmBuiltinsAssembler::ctor(this as *mut ShadowRealmBuiltinsAssembler, state);
+        // https://tc39.es/proposal-shadowrealm/#sec-getwrappedvalue
     }
 
     #[inline]
@@ -593,7 +602,9 @@ impl ShadowRealmGetWrappedValueAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/proposal-shadowrealm/#sec-wrapped-function-exotic-objects-call-thisargument-argumentslist
     pub unsafe fn CallWrappedFunction(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-shadowrealm/#sec-wrapped-function-exotic-objects-call-thisargument-argumentslist
         rt::local!(assembler, CallWrappedFunctionAssembler);
         CallWrappedFunctionAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -623,6 +634,7 @@ impl CallWrappedFunctionAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ShadowRealmBuiltinsAssembler::ctor(this as *mut ShadowRealmBuiltinsAssembler, state);
+        // https://tc39.es/proposal-shadowrealm/#sec-wrapped-function-exotic-objects-call-thisargument-argumentslist
     }
 
     pub unsafe fn GenerateCallWrappedFunctionImpl(this: *mut Self) {
@@ -666,6 +678,7 @@ impl CallWrappedFunctionAssembler {
             ),
             rt::EMPTY.as_ptr(),
         ));
+        // 2. Assert: IsCallable(target) is true.
         // 4. Let callerRealm be ? GetFunctionRealm(F).
         let mut caller_context = CodeStubAssembler::LoadObjectField_Context(
             &raw mut (*this).base.base,
@@ -679,6 +692,9 @@ impl CallWrappedFunctionAssembler {
             target,
             target_not_callable,
         ));
+        // 5. NOTE: Any exception objects produced after this point are associated
+        // with callerRealm.
+
         rt::local!(args, CodeStubArguments);
         CodeStubArguments::ctor_CodeStubAssembler_ptr_TNode_IntPtrT(args, &raw mut (*this).base.base, argc_ptr);
         let receiver = TNode::<Object>::new_T::<JSAny>(CodeStubArguments::GetReceiver(args));
@@ -764,7 +780,7 @@ impl CallWrappedFunctionAssembler {
                 var_exception,
             );
             let _handler = rt::guard(handler);
-            let args_count = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 0);
+            let args_count = CodeAssembler::Int32Constant(&raw mut (*this).base.base.base_CodeAssembler, 0); // args already on the stack
             // 9. Let result be the Completion Record of Call(target,
             // wrappedThisArgument, wrappedArgs).
             CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_T_1449::<JSReceiver, Int32T, Int32T, FixedArray, Object>(
@@ -789,6 +805,7 @@ impl CallWrappedFunctionAssembler {
                 result,
             );
         CodeStubArguments::PopAndReturn(args, wrapped_result);
+        // 11. Else,
         CodeStubAssembler::Bind(&raw mut (*this).base.base, call_exception);
         // 11a. Throw a TypeError exception.
         ShadowRealmBuiltinsAssembler::ShadowRealmThrow(
@@ -808,6 +825,7 @@ impl CallWrappedFunctionAssembler {
         index: CallTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/proposal-shadowrealm/#sec-wrapped-function-exotic-objects-call-thisargument-argumentslist
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -817,6 +835,7 @@ impl CallWrappedFunctionAssembler {
         index: CallTrampolineDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSWrappedFunction> {
+        // https://tc39.es/proposal-shadowrealm/#sec-wrapped-function-exotic-objects-call-thisargument-argumentslist
         CodeAssembler::Parameter_JSWrappedFunction(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -825,6 +844,7 @@ impl CallWrappedFunctionAssembler {
         this: *mut Self,
         index: CallTrampolineDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/proposal-shadowrealm/#sec-wrapped-function-exotic-objects-call-thisargument-argumentslist
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -875,7 +895,9 @@ impl CallWrappedFunctionAssembler_GenerateCallWrappedFunctionImpl_Lambda {
 }
 
 impl Generate {
+    /// https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
     pub unsafe fn ShadowRealmPrototypeImportValue(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
         rt::local!(assembler, ShadowRealmPrototypeImportValueAssembler);
         ShadowRealmPrototypeImportValueAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -975,6 +997,7 @@ impl ShadowRealmPrototypeImportValueAssembler {
         index: Builtin_ShadowRealmPrototypeImportValue_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -984,12 +1007,14 @@ impl ShadowRealmPrototypeImportValueAssembler {
         index: Builtin_ShadowRealmPrototypeImportValue_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ShadowRealmBuiltinsAssembler::ctor(this as *mut ShadowRealmBuiltinsAssembler, state);
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealm.prototype.importvalue
     }
 
     #[inline]
@@ -999,7 +1024,7 @@ impl ShadowRealmPrototypeImportValueAssembler {
 }
 
 impl ShadowRealmBuiltinsAssembler {
-    // https://tc39.es/proposal-shadowrealm/#sec-shadowrealmimportvalue
+    /// https://tc39.es/proposal-shadowrealm/#sec-shadowrealmimportvalue
     pub unsafe fn ImportValue(
         this: *mut Self,
         caller_context: TNode<NativeContext>,
@@ -1061,7 +1086,11 @@ impl ShadowRealmBuiltinsAssembler {
 }
 
 impl Generate {
+    /// ExportGetter of
+    /// https://tc39.es/proposal-shadowrealm/#sec-shadowrealmimportvalue
     pub unsafe fn ShadowRealmImportValueFulfilled(state: *mut CodeAssemblerState) {
+        // ExportGetter of
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealmimportvalue
         rt::local!(assembler, ShadowRealmImportValueFulfilledAssembler);
         ShadowRealmImportValueFulfilledAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1152,6 +1181,12 @@ impl ShadowRealmImportValueFulfilledAssembler {
                 rt::EMPTY.as_ptr(),
             ),
         );
+        // 5. Let hasOwn be ? HasOwnProperty(exports, string).
+        // 6. If hasOwn is false, throw a TypeError exception.
+        // 7. Let value be ? Get(exports, string).
+
+        // The only exceptions thrown by Runtime::kGetModuleNamespaceExport are
+        // either the export is not found or the module is not initialized.
         rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_exception,
@@ -1214,6 +1249,8 @@ impl ShadowRealmImportValueFulfilledAssembler {
         index: Builtin_ShadowRealmImportValueFulfilled_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // ExportGetter of
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealmimportvalue
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1223,12 +1260,16 @@ impl ShadowRealmImportValueFulfilledAssembler {
         index: Builtin_ShadowRealmImportValueFulfilled_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // ExportGetter of
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealmimportvalue
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ShadowRealmBuiltinsAssembler::ctor(this as *mut ShadowRealmBuiltinsAssembler, state);
+        // ExportGetter of
+        // https://tc39.es/proposal-shadowrealm/#sec-shadowrealmimportvalue
     }
 
     #[inline]

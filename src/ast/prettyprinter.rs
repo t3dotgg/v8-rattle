@@ -90,6 +90,8 @@ impl CallPrinter {
         call_printer_error_hint::kNone
     }
 
+    /// The following routine prints the node with position |position| into a
+    /// string.
     pub unsafe fn Print_FunctionLiteral_ptr(
         this: *mut Self,
         program: *mut FunctionLiteral,
@@ -847,6 +849,7 @@ pub struct CallPrinter {
     pub isolate_: *mut Isolate,
     pub num_prints_: i32,
     pub builder_: IncrementalStringBuilder,
+    /// position of ast node to print
     pub position_: i32,
     pub found_: bool,
     pub done_: bool,

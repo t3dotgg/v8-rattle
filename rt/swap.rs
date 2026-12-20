@@ -71,26 +71,6 @@ macro_rules! call_code {
     }};
 }
 
-/// A value as the words in which C passes it.
-#[inline(always)]
-pub unsafe fn words<T: Copy, const N: usize>(value: T) -> [usize; N] {
-    let mut all = [0usize; N];
-    (&raw mut all).cast::<T>().write_unaligned(value);
-    all
-}
-
-/// The value that such words stand for.
-#[inline(always)]
-pub unsafe fn value<T: Copy, const N: usize>(words: [usize; N]) -> T {
-    (&raw const words).cast::<T>().read_unaligned()
-}
-
-/// What a constructor made, at its place. Behind its last member may be a member of the class that it is a base of.
-#[inline(always)]
-pub unsafe fn place<T: Copy, const SIZE: usize>(at: *mut T, value: T) {
-    crate::memcpy_inline(at, &raw const value, SIZE);
-}
-
 /// A variable of the program.
 pub struct Place<T>(usize, PhantomData<*mut T>);
 

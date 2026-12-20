@@ -23,21 +23,21 @@ use crate::src::compiler::turboshaft::sidetable::FixedOpIndexSidetable;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// Analyze the uses of values to determine if a compressed value has any uses
-// that need it to be decompressed. Since this analysis looks at uses, we
-// iterate the graph backwards, updating the analysis state for the inputs of an
-// operation. Due to loop phis, we need to compute a fixed-point. Therefore, we
-// re-visit the loop if a loop phi backedge changes something. As a performance
-// optimization, we keep track of operations (`candidates`) that need to be
-// updated potentially, so that we don't have to walk the whole graph again.
+/// Analyze the uses of values to determine if a compressed value has any uses
+/// that need it to be decompressed. Since this analysis looks at uses, we
+/// iterate the graph backwards, updating the analysis state for the inputs of an
+/// operation. Due to loop phis, we need to compute a fixed-point. Therefore, we
+/// re-visit the loop if a loop phi backedge changes something. As a performance
+/// optimization, we keep track of operations (`candidates`) that need to be
+/// updated potentially, so that we don't have to walk the whole graph again.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecompressionAnalyzer {
     pub graph: *const Graph,
     pub phase_zone: *mut Zone,
     pub is_wasm: bool,
-    // We use `uint8_t` instead of `bool` here to avoid the bitvector optimization
-    // of std::vector.
+    /// We use `uint8_t` instead of `bool` here to avoid the bitvector optimization
+    /// of std::vector.
     pub needs_decompression: FixedOpIndexSidetable<u8>,
     pub candidates: ZoneVector<OpIndex>,
 }
@@ -330,9 +330,9 @@ impl DecompressionAnalyzer {
         }
     }
 
-    // Checks if {base_idx} (which should be the base of a LoadOp) can be kept
-    // compressed and decompressed using complex addressing mode. If not, marks it
-    // as needing decompressiong.
+    /// Checks if {base_idx} (which should be the base of a LoadOp) can be kept
+    /// compressed and decompressed using complex addressing mode. If not, marks it
+    /// as needing decompressiong.
     pub unsafe fn MarkAddressingBase(this: *mut Self, base_idx: OpIndex) {
         let base = Graph::Get_const((*this).graph, base_idx);
         let load = Operation::turboshaft_TryCast_const_1024_c504d::<
@@ -366,9 +366,16 @@ impl DecompressionAnalyzer {
     }
 }
 
-// Instead of using `CopyingPhase`, we directly mutate the operations after
-// the analysis. Doing it in-place is possible because we only modify operation
-// options.
+/// The purpose of decompression optimization is to avoid unnecessary pointer
+/// decompression operations. If a compressed value loaded from the heap is only
+/// used as a Smi or to store it back into the heap, then there is no need to add
+/// the root pointer to make it dereferencable. By performing this optimization
+/// late in the pipeline, all the preceding phases can safely assume that
+/// everything is decompressed and do not need to worry about the distinction
+/// between compressed and uncompressed pointers.
+/// Instead of using `CopyingPhase`, we directly mutate the operations after
+/// the analysis. Doing it in-place is possible because we only modify operation
+/// options.
 pub unsafe fn RunDecompressionOptimization(graph: *mut Graph, phase_zone: *mut Zone, is_wasm: bool) {
     rt::local!(analyzer, DecompressionAnalyzer);
     DecompressionAnalyzer::ctor(analyzer, graph, phase_zone, is_wasm);

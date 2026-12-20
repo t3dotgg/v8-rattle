@@ -121,7 +121,7 @@ impl LoopUnrollingAnalyzer {
 }
 
 impl StaticCanonicalForLoopMatcher {
-    // Tries to match `phi cmp cst` (or `cst cmp phi`).
+    /// Tries to match `phi cmp cst` (or `cst cmp phi`).
     pub unsafe fn MatchPhiCompareCst(
         this: *const Self,
         cond_idx: OpIndex,
@@ -275,6 +275,9 @@ impl StaticCanonicalForLoopMatcher {
                         );
                     }
                 } else if right.base.op_eq(phi_idx) {
+                    // We have: phi(phi_cst, ... binop_op phi) cmp_op cmp_cst
+                    // eg, for (i = 0; i < 42; i = ... + i)
+
                     // We need the binop to be commutative, because CountIterations will
                     // simulate i = i op cst.
                     if Self::BinopIsCommutative(binop_op) {
@@ -306,6 +309,7 @@ impl StaticCanonicalForLoopMatcher {
     #[inline]
     pub unsafe fn BinopKindIsSupported(binop_kind: WordBinopOp_Kind) -> bool {
         match binop_kind {
+            // This list needs to be kept in sync with the `Next` function that follows.
             word_binop_op_kind::kAdd
             | word_binop_op_kind::kMul
             | word_binop_op_kind::kSub
@@ -807,9 +811,9 @@ pub unsafe fn DivWillOverflow_isize(dividend: isize, divisor: isize) -> bool { d
 pub unsafe fn DivWillOverflow<Int: Copy>(dividend: Int, divisor: Int) -> bool { false }
 
 impl StaticCanonicalForLoopMatcher {
-    // Returns true if the loop
-    // `for (i = init, i cmp_op max; i = i binop_op binop_cst)` has fewer than
-    // `max_iter_` iterations.
+    /// Returns true if the loop
+    /// `for (i = init, i cmp_op max; i = i binop_op binop_cst)` has fewer than
+    /// `max_iter_` iterations.
     pub unsafe fn CountIterationsImpl_i32(
         this: *const Self,
         init: i32,
@@ -820,6 +824,12 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: WordRepresentation,
         loop_if_cond_is: bool,
     ) -> IterationCount {
+        // It's a bit hard to compute the number of iterations without some kind of
+        // (simple) SMT solver, especially when taking overflows into account. Thus,
+        // we just simulate the evolution of the loop counter: we repeatedly compute
+        // `init binop_op binop_cst`, and compare the result with `max`. This is
+        // somewhat inefficient, so it should only be done if `kMaxExactIter` is
+        // small.
         let mut curr = init;
         let mut iter_count: usize = 0;
         while iter_count < Self::kMaxExactIter {
@@ -931,6 +941,12 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: WordRepresentation,
         loop_if_cond_is: bool,
     ) -> IterationCount {
+        // It's a bit hard to compute the number of iterations without some kind of
+        // (simple) SMT solver, especially when taking overflows into account. Thus,
+        // we just simulate the evolution of the loop counter: we repeatedly compute
+        // `init binop_op binop_cst`, and compare the result with `max`. This is
+        // somewhat inefficient, so it should only be done if `kMaxExactIter` is
+        // small.
         let mut curr = init;
         let mut iter_count: usize = 0;
         while iter_count < Self::kMaxExactIter {
@@ -1042,6 +1058,12 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: WordRepresentation,
         loop_if_cond_is: bool,
     ) -> IterationCount {
+        // It's a bit hard to compute the number of iterations without some kind of
+        // (simple) SMT solver, especially when taking overflows into account. Thus,
+        // we just simulate the evolution of the loop counter: we repeatedly compute
+        // `init binop_op binop_cst`, and compare the result with `max`. This is
+        // somewhat inefficient, so it should only be done if `kMaxExactIter` is
+        // small.
         let mut curr = init;
         let mut iter_count: usize = 0;
         while iter_count < Self::kMaxExactIter {
@@ -1153,6 +1175,12 @@ impl StaticCanonicalForLoopMatcher {
         binop_rep: WordRepresentation,
         loop_if_cond_is: bool,
     ) -> IterationCount {
+        // It's a bit hard to compute the number of iterations without some kind of
+        // (simple) SMT solver, especially when taking overflows into account. Thus,
+        // we just simulate the evolution of the loop counter: we repeatedly compute
+        // `init binop_op binop_cst`, and compare the result with `max`. This is
+        // somewhat inefficient, so it should only be done if `kMaxExactIter` is
+        // small.
         let mut curr = init;
         let mut iter_count: usize = 0;
         while iter_count < Self::kMaxExactIter {
@@ -1254,9 +1282,9 @@ impl StaticCanonicalForLoopMatcher {
         IterationCount::new()
     }
 
-    // Returns true if the loop
-    // `for (i = initial_input, i cmp_op cmp_cst; i = i binop_op binop_cst)` has
-    // fewer than `max_iter_` iterations.
+    /// Returns true if the loop
+    /// `for (i = initial_input, i cmp_op cmp_cst; i = i binop_op binop_cst)` has
+    /// fewer than `max_iter_` iterations.
     pub unsafe fn CountIterations(
         this: *const Self,
         cmp_cst: usize,
@@ -1400,11 +1428,11 @@ pub mod iteration_count_kind {
 }
 
 impl IterationCount {
-    // Loops with an exact number of iteration could be unrolled.
+    /// Loops with an exact number of iteration could be unrolled.
     #[inline]
     pub unsafe fn Exact(count: usize) -> Self { Self::new_Kind_usize(iteration_count_kind::kExact, count) }
 
-    // We can remove stack checks from loops with a small number of iterations.
+    /// We can remove stack checks from loops with a small number of iterations.
     #[inline]
     pub unsafe fn Approx(count: usize) -> Self { Self::new_Kind_usize(iteration_count_kind::kApprox, count) }
 
@@ -1450,6 +1478,21 @@ pub struct StaticCanonicalForLoopMatcher {
 }
 
 impl StaticCanonicalForLoopMatcher {
+    // In the context of this class, a "static canonical for-loop" is one of the
+    // form `for (let i = cst; i cmp cst; i = i binop cst)`. That is, a fairly
+    // simple for-loop, for which we can statically compute the number of
+    // iterations.
+    //
+    // There is an added constraint that this class can only match loops with few
+    // iterations (controlled by the `max_iter_` parameter), for performance
+    // reasons (because it's a bit tricky to compute how many iterations a loop
+    // has, see the `HasFewerIterationsThan` method).
+    //
+    // This class and its methods are not in OperationMatcher, even though they
+    // could fit there, because they seemed a bit too loop-unrolling specific.
+    // However, if they can ever be useful for something else, any of the
+    // "MatchXXX" method of this class could be moved to OperationMatcher.
+
     #[inline]
     pub unsafe fn new(matcher: *const OperationMatcher) -> Self { Self { matcher_: matcher } }
 }
@@ -1481,11 +1524,11 @@ pub mod static_canonical_for_loop_matcher_bin_op {
 }
 
 impl StaticCanonicalForLoopMatcher {
-    // When trying to compute the number of iterations of a loop, we simulate the
-    // first {kMaxExactIter} iterations of the loop, and check if the loop ends
-    // during these first few iterations. This is slightly inneficient, hence the
-    // small value for {kMaxExactIter}, but it's simpler than using a formula to
-    // compute the number of iterations (in particular because of overflows).
+    /// When trying to compute the number of iterations of a loop, we simulate the
+    /// first {kMaxExactIter} iterations of the loop, and check if the loop ends
+    /// during these first few iterations. This is slightly inneficient, hence the
+    /// small value for {kMaxExactIter}, but it's simpler than using a formula to
+    /// compute the number of iterations (in particular because of overflows).
     pub const kMaxExactIter: usize = 5;
 }
 
@@ -1495,9 +1538,9 @@ pub struct LoopUnrollingAnalyzer {
     pub input_graph_: *mut Graph,
     pub matcher_: OperationMatcher,
     pub loop_finder_: LoopFinder,
-    // {loop_iteration_count_} maps loop headers to number of iterations. It
-    // doesn't contain entries for loops for which we don't know the number of
-    // iterations.
+    /// {loop_iteration_count_} maps loop headers to number of iterations. It
+    /// doesn't contain entries for loops for which we don't know the number of
+    /// iterations.
     pub loop_iteration_count_: ZoneUnorderedMap_const_Block_ptr_IterationCount,
     pub canonical_loop_matcher_: StaticCanonicalForLoopMatcher,
     pub is_wasm_: bool,
@@ -1517,6 +1560,19 @@ impl LoopUnrollingAnalyzer {
         ZoneUnorderedMap_const_Block_ptr_IterationCount::internal_dtor_01029(&raw mut (*this).loop_iteration_count_);
         LoopFinder::dtor(&raw mut (*this).loop_finder_);
     }
+
+    // LoopUnrollingAnalyzer analyzes the loops of the graph, and in particular
+    // tries to figure out if some inner loops have a fixed (and known) number of
+    // iterations. In particular, it tries to pattern match loops like
+    //
+    //    for (let i = 0; i < 4; i++) { ... }
+    //
+    // where `i++` could alternatively be pretty much any WordBinopOp or
+    // OverflowCheckedBinopOp, and `i < 4` could be any ComparisonOp.
+    // Such loops, if small enough, could be fully unrolled.
+    //
+    // Loops that don't have statically-known bounds could still be partially
+    // unrolled if they are small enough.
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, phase_zone: *mut Zone, input_graph: *mut Graph, is_wasm: bool) {
@@ -1569,9 +1625,9 @@ impl LoopUnrollingAnalyzer {
         LoopFinder::GetLoopInfo(&raw const (*this).loop_finder_, loop_header).op_count
     }
 
-    // The returned unroll count is the total number of copies of the loop body
-    // in the resulting graph, i.e., an unroll count of N means N-1 copies of the
-    // body which were partially unrolled, and 1 for the original/remaining body.
+    /// The returned unroll count is the total number of copies of the loop body
+    /// in the resulting graph, i.e., an unroll count of N means N-1 copies of the
+    /// body which were partially unrolled, and 1 for the original/remaining body.
     #[inline]
     pub unsafe fn GetPartialUnrollCount(this: *const Self, loop_header: *const Block) -> usize {
         // Don't unroll if the function is already huge.
@@ -1629,15 +1685,15 @@ impl LoopUnrollingAnalyzer {
     #[inline]
     pub unsafe fn CanUnrollAtLeastOneLoop(this: *const Self) -> bool { (*this).can_unroll_at_least_one_loop_ }
 
-    // TODO(dmercadier): consider tweaking these value for a better size-speed
-    // trade-off. In particular, having the number of iterations to unroll be a
-    // function of the loop's size and a MaxLoopSize could make sense.
+    /// TODO(dmercadier): consider tweaking these value for a better size-speed
+    /// trade-off. In particular, having the number of iterations to unroll be a
+    /// function of the loop's size and a MaxLoopSize could make sense.
     pub const kMaxLoopSizeForFullUnrolling: usize = 150;
 
-    // This function size limit is quite arbitrary. It is large enough that we
-    // probably never hit it in JavaScript and it is lower than the operation
-    // count we have seen in some huge Wasm functions in the past, e.g., function
-    // #21937 of https://crbug.com/383661627 (1.7M operations, 2.7MB wire bytes).
+    /// This function size limit is quite arbitrary. It is large enough that we
+    /// probably never hit it in JavaScript and it is lower than the operation
+    /// count we have seen in some huge Wasm functions in the past, e.g., function
+    /// #21937 of https://crbug.com/383661627 (1.7M operations, 2.7MB wire bytes).
     pub const kMaxFunctionSizeForPartialUnrolling: usize = 1_000_000;
 
     pub const kJSMaxLoopSizeForPartialUnrolling: usize = 64;
@@ -1658,9 +1714,9 @@ impl LoopUnrollingAnalyzer {
 pub struct LoopStackCheckElisionReducer<Next> {
     pub base: Next,
     pub skip_next_stack_check_: bool,
-    // The analysis should have ran before the CopyingPhase starts, and stored in
-    // `PipelineData::Get().stack_checks_to_remove()` the loops whose stack checks
-    // should be removed.
+    /// The analysis should have ran before the CopyingPhase starts, and stored in
+    /// `PipelineData::Get().stack_checks_to_remove()` the loops whose stack checks
+    /// should be removed.
     pub stack_checks_to_remove_: *const ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32,
     pub remove_stack_checks_: bool,
     pub broker_: *mut JSHeapBroker,
@@ -1818,10 +1874,10 @@ impl<Next: Copy> LoopStackCheckElisionReducer<Next> {
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingReducer_c2d0 {
     pub base: MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a>>,
-    // The analysis should be ran ahead of time so that the LoopUnrollingPhase
-    // doesn't trigger the CopyingPhase if there are no loops to unroll.
+    /// The analysis should be ran ahead of time so that the LoopUnrollingPhase
+    /// doesn't trigger the CopyingPhase if there are no loops to unroll.
     pub analyzer_: *mut LoopUnrollingAnalyzer,
-    // {unrolling_} is true if a loop is currently being unrolled.
+    /// {unrolling_} is true if a loop is currently being unrolled.
     pub unrolling_: LoopUnrollingReducer_c2d0_UnrollingStatus,
     pub skip_next_stack_check_: bool,
     pub stack_checks_to_remove_: *const ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32,
@@ -1855,6 +1911,9 @@ impl LoopUnrollingReducer_c2d0 {
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_5b86 {
         (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_5b86
     }
+
+    // TODO(dmercadier): Add static_assert that this is ran as part of a
+    // CopyingPhase.
 
     #[inline]
     pub unsafe fn ReduceInputGraphGoto(this: *mut Self, ig_idx: V<None_>, gto: *const GotoOp) -> V<None_> {
@@ -1943,6 +2002,12 @@ impl LoopUnrollingReducer_c2d0 {
                     ),
                 );
                 return V::<None_>::new_OpIndex(OpIndex::Invalid());
+            } else {
+                // Both the true and false destinations of this block are in the loop,
+                // which means that the exit of the loop is later down the graph. We
+                // thus still emit the branch, which will lead to the loop being emitted
+                // (unless some other reducers in the stack manage to get rid of the
+                // loop).
             }
         }
         V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_6f0a>::turboshaft_ReduceInputGraphBranch_OpIndex_BranchOp_ref_dbb32(this as *mut UniformReducerAdapter<ValueNumberingReducer_6f0a>, ig_idx.base, branch))
@@ -1985,6 +2050,9 @@ impl LoopUnrollingReducer_c2d0 {
             // unrolling the next iterations of the loop.
             (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kNotUnrolling;
             if output_graph_header.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                // The loop that we're unrolling has a header (which means that we're
+                // only partially unrolling), which needs to be turned into a Merge (and
+                // its PendingLoopPhis into regular Phis).
                 Assembler_GraphVisitor_5b86::FinalizeLoop(
                     Self::Asm(this),
                     *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_67575(&raw mut output_graph_header),
@@ -2024,7 +2092,7 @@ impl LoopUnrollingReducer_c2d0 {
             GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turboshaft_CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp_ZoneSet_const_Block_ptr_BlockCmp_bool_bool_411_b64ca(&raw mut (*Self::Asm(this)).base_GraphVisitor_55f6, {
                 ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(t_1.p(), &raw const loop_body);
                 t_1.live()
-            }, true, false)
+            }, /* keep_loop_kinds */ true, false)
         };
         if Self::StopUnrollingIfUnreachable(
             this,
@@ -2049,7 +2117,7 @@ impl LoopUnrollingReducer_c2d0 {
                 GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turboshaft_CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp_ZoneSet_const_Block_ptr_BlockCmp_bool_bool_411_b64ca(&raw mut (*Self::Asm(this)).base_GraphVisitor_55f6, {
                     ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(t_2.p(), &raw const loop_body);
                     t_2.live()
-                }, false, false);
+                }, /* keep_loop_kinds */ false, false);
             }
             if Self::StopUnrollingIfUnreachable(
                 this,
@@ -2058,6 +2126,9 @@ impl LoopUnrollingReducer_c2d0 {
                 return true;
             }
         }
+        // ReduceInputGraphGoto ignores backedge Gotos while kUnrolling is true, which
+        // means that we are still missing the loop's backedge, which we thus emit
+        // now.
         let backedge_block = Assembler_GraphVisitor_5b86::current_block(Self::Asm(this));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_Goto_Block_ptr_b0544(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base,
@@ -2074,6 +2145,20 @@ impl LoopUnrollingReducer_c2d0 {
         output_graph_loop: *mut Block,
         backedge_block: *const Block,
     ) {
+        // FixLoopPhis for partially unrolled loops is a bit tricky: the mapping from
+        // input Loop Phis to output Loop Phis is in the Variable Snapshot of the
+        // header (`output_graph_loop`), but the mapping from the 2nd input of the
+        // input graph loop phis to the 2nd input of the output graph loop phis is in
+        // the snapshot of the backedge (`backedge_block`).
+        // VariableReducer::ReduceGotoOp (which was called right before this function
+        // because we emitted the backedge Goto) already set the current snapshot to
+        // be at the loop header. So, we start by computing the mapping input loop
+        // phis -> output loop phis (using the loop header's snapshot). Then, we
+        // restore the backedge snapshot to compute the mapping input graph 2nd phi
+        // input to output graph 2nd phi input.
+        // The mapping InputGraphPhi -> OutputGraphPendingPhi should be retrieved from
+        // `output_graph_loop`'s snapshot (the current mapping is for the latest
+        // folded loop iteration, not for the loop header).
         VariableReducer::<LoopStackCheckElisionReducer<Self>>::SealAndSaveVariableSnapshot(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
         );
@@ -2116,6 +2201,8 @@ impl LoopUnrollingReducer_c2d0 {
             }
             Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
         }
+        // The mapping for the InputGraphPhi 2nd input should however be retrieved
+        // from the last block of the loop.
         VariableReducer::<LoopStackCheckElisionReducer<Self>>::CloseTemporaryVariableSnapshot(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
         );
@@ -2184,7 +2271,7 @@ impl LoopUnrollingReducer_c2d0 {
                 GraphVisitor::<LoopStackCheckElisionReducer<Self>>::turboshaft_CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp_ZoneSet_const_Block_ptr_BlockCmp_bool_bool_411_b64ca(&raw mut (*Self::Asm(this)).base_GraphVisitor_55f6, {
                     ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(t_1.p(), &raw const loop_body);
                     t_1.live()
-                }, false, false);
+                }, /* keep_loop_kinds */ false, false);
             }
             if Self::StopUnrollingIfUnreachable(
                 this,
@@ -2205,7 +2292,15 @@ impl LoopUnrollingReducer_c2d0 {
 
 pub type LoopUnrollingReducer_c2d0_UnrollingStatus = i32;
 pub mod loop_unrolling_reducer_c2d0_unrolling_status {
+    /// Not currently unrolling a loop.
     pub const kNotUnrolling: i32 = 0;
+    /// Currently unrolling a loop.
     pub const kUnrolling: i32 = 1;
+    /// We use kRemoveLoop in 2 cases:
+    ///   - When unrolling is finished and we are currently emitting the header
+    ///     one last time, and should change its final branch into a Goto.
+    ///   - We decided to remove a loop and will just emit its header.
+    /// Both cases are fairly similar: we are currently emitting a loop header,
+    /// and would like to not emit the loop body that follows.
     pub const kRemoveLoop: i32 = 2;
 }

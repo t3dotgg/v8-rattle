@@ -28,6 +28,13 @@ use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
 use rt::offset_of;
 
 impl RegExpMatchInfo {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// Returns the number of captures, which is defined as the length of the
+    /// matchIndices objects of the last match. matchIndices contains two indices
+    /// for each capture (including the match itself), i.e. 2 * #captures + 2.
     #[inline]
     pub unsafe fn number_of_capture_registers(this: *const Self) -> i32 {
         (*this).number_of_capture_registers_.internal_load_const_f32e3().value()
@@ -43,6 +50,7 @@ impl RegExpMatchInfo {
         );
     }
 
+    /// Returns the subject string of the last match.
     #[inline]
     pub unsafe fn last_subject(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).last_subject_.internal_load_const_2c95f()
@@ -62,6 +70,7 @@ impl RegExpMatchInfo {
         );
     }
 
+    /// Like |last_subject|, but modifiable by the user.
     #[inline]
     pub unsafe fn last_input(this: *const Self) -> Tagged_Object { (*this).last_input_.internal_load_const_8fdac() }
 
@@ -94,7 +103,6 @@ impl RegExpMatchInfo {
         );
     }
 
-    // static
     pub unsafe fn New(isolate: *mut Isolate, capture_count: i32, allocation: AllocationType) -> DirectHandle<Self> {
         // TODO(375937549): Convert capacity and capture_count to uint32_t.
         let capacity = JSRegExp::RegistersForCaptureCount(capture_count);
@@ -166,7 +174,7 @@ impl RegExpMatchInfo {
 #[derive(Clone, Copy)]
 pub struct RegExpMatchInfo {
     pub base: TaggedArrayBase_RegExpMatchInfo_Smi,
-    // length_ / optional_padding_ live in FixedArrayBase.
+    /// length_ / optional_padding_ live in FixedArrayBase.
     pub number_of_capture_registers_: TaggedMember_Smi,
     pub last_subject_: TaggedMember_String_,
     pub last_input_: TaggedMember_Object,

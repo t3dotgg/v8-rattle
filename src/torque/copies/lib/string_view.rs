@@ -32,8 +32,10 @@ impl basic_string_view<i8, char_traits_i8> {
     }
 }
 
-// The dummy default template parameters are used to work around a MSVC issue with mangling, see VSO-409326 for details.
-// This applies to the other sufficient overloads below for the other comparison operators.
+// [string.view.comparison]
+
+/// The dummy default template parameters are used to work around a MSVC issue with mangling, see VSO-409326 for details.
+/// This applies to the other sufficient overloads below for the other comparison operators.
 #[inline]
 pub unsafe fn op_eq_i8_char_traits_i8_1(
     __lhs: basic_string_view<i8, char_traits_i8>,

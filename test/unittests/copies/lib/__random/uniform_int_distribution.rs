@@ -19,6 +19,7 @@ use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 
 impl __independent_bits_engine_BitGenRef_usize {
+    /// generating functions
     #[inline]
     pub unsafe fn __Cr_call_edb16(this: *mut Self) -> usize {
         Self::__Cr___eval_false_type_76d9c(this, rt::zeroed!(integral_constant<bool>))
@@ -83,6 +84,7 @@ impl __independent_bits_engine_RandomNumberGenerator_usize {
         Self::__Cr___eval_true_type_21ed4(this, rt::zeroed!(integral_constant<bool>))
     }
 
+    /// constructors and seeding functions
     pub unsafe fn ctor_RandomNumberGenerator_ref(this: *mut Self, __e: *mut RandomNumberGenerator, __w: usize) {
         (*this).__e_ = __e;
         (*this).__w_ = __w;
@@ -161,7 +163,7 @@ impl __independent_bits_engine_RandomNumberGenerator_usize {
 }
 
 impl uniform_int_distribution<i32> {
-    // generating functions
+    /// generating functions
     #[inline]
     pub unsafe fn call_mt19937(this: *mut Self, __g: *mut mt19937) -> i32 {
         Self::__Cr_call_mt19937_mt19937_ref_param_type_ref_210_219a0(this, __g, &raw const (*this).__p_)

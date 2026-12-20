@@ -1881,6 +1881,8 @@ pub static WasmTracingTest_TestTracingManyMismatches_Test_VTABLE: rt::Const<(
 
 impl WasmTracingTest_TestTracingManyMismatches_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // if i == 100, break
+        // if i >= 5 && i <= 40, store 0, if i >= 70, store 1, else store i
         let mut code_a: [u8; 115] = [
             kExprLoop as u8,
             kVoidCode,
@@ -1998,6 +2000,8 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             kExprEnd as u8,
             kExprEnd as u8,
         ];
+        // if i == 100, break
+        // if i >= 5 && i <= 40, store 2, if i >= 70, store 3, else store i
         let mut code_b: [u8; 115] = [
             kExprLoop as u8,
             kVoidCode,

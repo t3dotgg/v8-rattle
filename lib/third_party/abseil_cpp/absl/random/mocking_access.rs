@@ -17,20 +17,20 @@
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 
-// RandomMockingAccess must be a friend of any class which exposes an InvokeMock
-// method. All calls to InvokeMock should be made through RandomMockingAccess.
-//
-// Any URBG type which wants to participate in mocking should declare
-// RandomMockingAccess as a friend and have a protected or private method with
-// the signature:
-//
-// bool InvokeMock(absl::FastTypeIdType key_id, void* args_tuple, void* result)
-//
-// This method returns false when mocking is not enabled, otherwise it will
-// apply the mock.  Typically this will involve forwarding to an underlying
-// URBG such as absl::MockingBitGen by calling RandomMockingAccess::InvokeMock
-// after checking that RandomMockingAccess::HasInvokeMock<URBG> is true for the
-// underlying URBG type.
+/// RandomMockingAccess must be a friend of any class which exposes an InvokeMock
+/// method. All calls to InvokeMock should be made through RandomMockingAccess.
+///
+/// Any URBG type which wants to participate in mocking should declare
+/// RandomMockingAccess as a friend and have a protected or private method with
+/// the signature:
+///
+/// bool InvokeMock(absl::FastTypeIdType key_id, void* args_tuple, void* result)
+///
+/// This method returns false when mocking is not enabled, otherwise it will
+/// apply the mock.  Typically this will involve forwarding to an underlying
+/// URBG such as absl::MockingBitGen by calling RandomMockingAccess::InvokeMock
+/// after checking that RandomMockingAccess::HasInvokeMock<URBG> is true for the
+/// underlying URBG type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RandomMockingAccess {
@@ -38,7 +38,7 @@ pub struct RandomMockingAccess {
 }
 
 impl RandomMockingAccess {
-    // InvokeMock is private; calls to InvokeMock are proxied by MockingAccess.
+    /// InvokeMock is private; calls to InvokeMock are proxied by MockingAccess.
     #[inline]
     pub unsafe fn InvokeMock_BitGenRef(
         urbg: *mut BitGenRef,

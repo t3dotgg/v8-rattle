@@ -824,8 +824,8 @@ pub unsafe fn __is_null_fn(__f: *const __Cr_function_7c2b3<TNode<Name>>) -> bool
 }
 
 impl __policy {
-    // Returns a pointer to a static policy object suitable for the functor
-    // type.
+    /// Returns a pointer to a static policy object suitable for the functor
+    /// type.
     #[inline]
     pub unsafe fn __function___create_Lambda_367_b7d99() -> *const Self {
         __function___policy___create_Lambda___policy_381_3cb9d.p()
@@ -21598,6 +21598,7 @@ impl rt::Destroy for __Cr_function_fn_d1e8e {
 }
 
 impl __Cr_function_7c2b3<TNode<Context>> {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn __Cr_new_1f214() -> Self { Self { __f_: __function___policy_func_fn_830ad::__function_new_28fb7() } }
 
@@ -22722,6 +22723,7 @@ impl __Cr_function_fn_cb280 {
         __function___policy_func_fn_a8e50::__function_dtor_52457(&raw mut (*this).__f_);
     }
 
+    /// function invocation:
     #[inline]
     pub unsafe fn call_TNode_NativeContext(
         this: *const Self,

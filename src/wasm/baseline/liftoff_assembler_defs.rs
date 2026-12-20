@@ -6,5 +6,5 @@
 
 use crate::src::codegen::x64::register_x64::{Register, r12};
 
-// For the "WasmLiftoffFrameSetup" builtin.
+/// For the "WasmLiftoffFrameSetup" builtin.
 pub const kLiftoffFrameSetupFunctionReg: Register = r12;

@@ -127,7 +127,7 @@ impl JsonValue {
     pub const BOOL: JsonValue_Enum = 4;
     pub const IS_NULL: JsonValue_Enum = 5;
 
-    // JsonValues can only be moved, not copied.
+    /// JsonValues can only be moved, not copied.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).number_ = 0.0;

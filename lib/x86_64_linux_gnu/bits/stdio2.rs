@@ -29,10 +29,18 @@ pub unsafe fn vsnprintf(__s: *mut i8, __n: usize, __fmt: *const i8, __ap: *mut _
     __vsnprintf_chk(__s, __n, 0 - 1, usize::MAX, __fmt, __ap)
 }
 
+/// Get a newline-terminated string of finite length from STREAM.
+///
+/// This function is a possible cancellation point and therefore not
+/// marked with __THROW.
 #[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn fgets(__s: *mut i8, __n: i32, __stream: *mut _IO_FILE) -> *mut i8 { __fgets_alias(__s, __n, __stream) }
 
+/// Read chunks of generic data from STREAM.
+///
+/// This function is a possible cancellation point and therefore not
+/// marked with __THROW.
 #[inline(always)]
 pub unsafe fn fread(__ptr: *mut rt::c_void, __size: usize, __n: usize, __stream: *mut _IO_FILE) -> usize {
     __fread_alias(__ptr, __size, __n, __stream)

@@ -45,6 +45,7 @@ impl TracingCategoryObserver {
         }
     }
 
+    /// v8::TracingController::TraceStateObserver
     pub unsafe fn OnTraceEnabled(this: *mut Self) {
         let mut trace_event_unique_category_group_enabled48 =
             Acquire_Load_isize(TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic48.p()) as usize

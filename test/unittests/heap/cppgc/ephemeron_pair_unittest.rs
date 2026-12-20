@@ -1114,6 +1114,7 @@ impl EphemeronPairTest_EmptyKey_Test {
                 .base,
         );
         EphemeronPairTest::FinishMarking(this as *mut EphemeronPairTest);
+        // Key is not alive and value should thus not be held alive.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::IsMarked_0(
@@ -2246,6 +2247,8 @@ pub struct EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_TestBody_La
 impl EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, mut thiz: *mut KeyWithCallback) {
+        // The test doesn't use conservative stack scanning to retain key to
+        // avoid retaining value as a side effect.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectHeader::TryMarkAtomic(

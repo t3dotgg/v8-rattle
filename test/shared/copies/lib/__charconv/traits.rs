@@ -20,11 +20,11 @@ pub struct __traits_base_u128 {
 }
 
 impl __traits_base_u128 {
-    // The width estimation using a log10 algorithm.
-    //
-    // The algorithm is based on
-    // http://graphics.stanford.edu/~seander/bithacks.html#IntegerLog10
-    // Instead of using IntegerLogBase2 it uses __countl_zero.
+    /// The width estimation using a log10 algorithm.
+    ///
+    /// The algorithm is based on
+    /// http://graphics.stanford.edu/~seander/bithacks.html#IntegerLog10
+    /// Instead of using IntegerLogBase2 it uses __countl_zero.
     #[inline]
     pub unsafe fn __width(__v: u128) -> i32 {
         // There's always a bit set in the upper 64-bits.

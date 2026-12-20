@@ -3937,7 +3937,7 @@ impl __Cr_optional_695cf<BitField, __optional_move_base_BitField_0> {
         this
     }
 
-    // LWG2756
+    /// LWG2756
     #[inline]
     pub unsafe fn op_assign_BitField_0(this: *mut Self, __v: *mut BitField) -> *mut Self {
         if __optional_storage_base_BitField::__Cr_has_value_const_c7ad7(this as *const __optional_storage_base_BitField)
@@ -4503,7 +4503,7 @@ impl __Cr_optional_695cf<NameAndType, __optional_move_base_NameAndType_0> {
 }
 
 impl __Cr_optional_15d95<*const Callable> {
-    // LWG2756: conditionally explicit conversion from optional<_Up>&&
+    /// LWG2756: conditionally explicit conversion from optional<_Up>&&
     #[inline]
     pub unsafe fn ctor_Callable_ptr_0(this: *mut Self, __v: *mut __Cr_optional_15d95<*mut Callable>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<*const Callable>::__Cr_new_51559();

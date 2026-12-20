@@ -30,6 +30,8 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 
 impl ConservativeStackVisitorBase<MinorMSConservativeStackVisitor> {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn internal_new_Isolate_ptr_RootVisitor_ptr_3172d(
         isolate: *mut Isolate,
         root_visitor: *mut RootVisitor,
@@ -49,6 +51,13 @@ impl ConservativeStackVisitorBase<MinorMSConservativeStackVisitor> {
         this
     }
 
+    /// This method finds an object header based on a `maybe_inner_ptr`. It returns
+    /// `kNullAddress` if the parameter does not point to (the interior of) a valid
+    /// heap object. The allocator_ field is used to provide the set of valid heap
+    /// pages. The collector_ field is used to determine which kind of heap objects
+    /// we are interested in. For MARK_COMPACTOR all heap objects are considered,
+    /// whereas for young generation collectors we only consider objects in the
+    /// young generation.
     pub unsafe fn internal_FindBasePtr_usize_PtrComprCageBase_const_9557c(
         this: *const Self,
         maybe_inner_ptr: usize,
@@ -85,6 +94,8 @@ impl ConservativeStackVisitorBase<MinorMSConservativeStackVisitor> {
         let page = chunk_metadata as *const NormalPage;
         // Try to find the address of a previous valid object on this page.
         let mut base_ptr = MarkingBitmap::FindPreviousValidObject(page, maybe_inner_ptr);
+        // Iterate through the objects in the page forwards, until we find the object
+        // containing maybe_inner_ptr.
         let bitmap = MutablePage::marking_bitmap_const(page as *const MutablePage) as *mut MarkingBitmap;
         loop {
             let obj = HeapObject::FromAddress(base_ptr);
@@ -93,6 +104,9 @@ impl ConservativeStackVisitorBase<MinorMSConservativeStackVisitor> {
                 return kNullAddress;
             }
             let map = map_word.ToMap();
+            // If the following check ever fails, this most probably means that the page
+            // is not iterable and that we have missed some `Heap::MakeHeapIterable`
+            // before invoking CSS.
             let size = HeapObject::SizeFromMap(obj.op_arrow(), map);
             if maybe_inner_ptr < base_ptr.wrapping_add(size as usize) {
                 return if crate::src::objects::heap_object::IsFreeSpaceOrFiller(obj) {
@@ -139,6 +153,7 @@ impl ConservativeStackVisitorBase<MinorMSConservativeStackVisitor> {
             std::ptr::null::<i8>(),
             rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut root as *mut TaggedImpl<1, usize>)),
         );
+        // Check that the root visitor did not modify the root slot.
     }
 
     #[inline]
@@ -200,6 +215,8 @@ impl ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> {
         let page = chunk_metadata as *const NormalPage;
         // Try to find the address of a previous valid object on this page.
         let mut base_ptr = MarkingBitmap::FindPreviousValidObject(page, maybe_inner_ptr);
+        // Iterate through the objects in the page forwards, until we find the object
+        // containing maybe_inner_ptr.
         let bitmap = MutablePage::marking_bitmap_const(page as *const MutablePage) as *mut MarkingBitmap;
         loop {
             let obj = HeapObject::FromAddress(base_ptr);
@@ -208,6 +225,9 @@ impl ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> {
                 return kNullAddress;
             }
             let map = map_word.ToMap();
+            // If the following check ever fails, this most probably means that the page
+            // is not iterable and that we have missed some `Heap::MakeHeapIterable`
+            // before invoking CSS.
             let size = HeapObject::SizeFromMap(obj.op_arrow(), map);
             if maybe_inner_ptr < base_ptr.wrapping_add(size as usize) {
                 YoungGenerationConservativeStackVisitor::HandleObjectFound(obj, size as usize, bitmap);
@@ -255,6 +275,7 @@ impl ConservativeStackVisitorBase<YoungGenerationConservativeStackVisitor> {
             std::ptr::null::<i8>(),
             rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut root as *mut TaggedImpl<1, usize>)),
         );
+        // Check that the root visitor did not modify the root slot.
     }
 
     #[inline]
@@ -317,6 +338,8 @@ impl ConservativeStackVisitorBase<ConservativeStackVisitor> {
         let page = chunk_metadata as *const NormalPage;
         // Try to find the address of a previous valid object on this page.
         let mut base_ptr = MarkingBitmap::FindPreviousValidObject(page, maybe_inner_ptr);
+        // Iterate through the objects in the page forwards, until we find the object
+        // containing maybe_inner_ptr.
         let bitmap = MutablePage::marking_bitmap_const(page as *const MutablePage) as *mut MarkingBitmap;
         loop {
             let obj = HeapObject::FromAddress(base_ptr);
@@ -325,6 +348,9 @@ impl ConservativeStackVisitorBase<ConservativeStackVisitor> {
                 return kNullAddress;
             }
             let map = map_word.ToMap();
+            // If the following check ever fails, this most probably means that the page
+            // is not iterable and that we have missed some `Heap::MakeHeapIterable`
+            // before invoking CSS.
             let size = HeapObject::SizeFromMap(obj.op_arrow(), map);
             if maybe_inner_ptr < base_ptr.wrapping_add(size as usize) {
                 return if crate::src::objects::heap_object::IsFreeSpaceOrFiller(obj) {
@@ -379,6 +405,7 @@ impl ConservativeStackVisitorBase<ConservativeStackVisitor> {
             std::ptr::null::<i8>(),
             rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut root as *mut TaggedImpl<1, usize>)),
         );
+        // Check that the root visitor did not modify the root slot.
     }
 
     #[inline]
@@ -439,27 +466,27 @@ impl ConservativeStackVisitorBase_ConservativeStackVisitor_VisitPointer_Lambda_1
     }
 }
 
-// `ConcreteVisitor` must implement the following methods:
-// 1) FilterPage(const MemoryChunk*) - returns true if a page may contain
-//    interesting objects for the GC (e.g. a young page in a young gen GC).
-// 2) FilterLargeObject(Tagged<HeapObject>, MapWord) - returns true if the
-//    object should be handled by conservative stack scanning.
-// 3) FilterNormalObject(Tagged<HeapObject>, MapWord, MarkingBitmap*) - returns
-// true if the
-//    object should be handled by conservative stack scanning.
-// 4) HandleObjectFound(Tagged<HeapObject>, size_t, MarkingBitmap*) - Callback
-// whenever
-//    FindBasePtr finds a new object.
-// 5) OnlyScanMainV8Heap() - returns true if the visitor does not handle the
-// external code and trusted spaces.
+/// `ConcreteVisitor` must implement the following methods:
+/// 1) FilterPage(const MemoryChunk*) - returns true if a page may contain
+///    interesting objects for the GC (e.g. a young page in a young gen GC).
+/// 2) FilterLargeObject(Tagged<HeapObject>, MapWord) - returns true if the
+///    object should be handled by conservative stack scanning.
+/// 3) FilterNormalObject(Tagged<HeapObject>, MapWord, MarkingBitmap*) - returns
+/// true if the
+///    object should be handled by conservative stack scanning.
+/// 4) HandleObjectFound(Tagged<HeapObject>, size_t, MarkingBitmap*) - Callback
+/// whenever
+///    FindBasePtr finds a new object.
+/// 5) OnlyScanMainV8Heap() - returns true if the visitor does not handle the
+/// external code and trusted spaces.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeStackVisitorBase<ConcreteVisitor> {
     pub base: StackVisitor,
-    // The "interesting" cages where we conservatively scan pointers are:
-    // - The regular cage for the V8 heap.
-    // - The cage used for code objects, if an external code space is used.
-    // - The trusted space cage.
+    /// The "interesting" cages where we conservatively scan pointers are:
+    /// - The regular cage for the V8 heap.
+    /// - The cage used for code objects, if an external code space is used.
+    /// - The trusted space cage.
     pub cage_base_: PtrComprCageBase,
     pub code_cage_base_: PtrComprCageBase,
     pub code_address_region_: AddressRegion,

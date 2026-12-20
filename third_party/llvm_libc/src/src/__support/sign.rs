@@ -8,7 +8,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/sign.h
 
-// A type to interact with signed arithmetic types.
+/// A type to interact with signed arithmetic types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Sign {

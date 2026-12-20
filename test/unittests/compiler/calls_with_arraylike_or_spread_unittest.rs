@@ -266,10 +266,10 @@ impl CallsWithArrayLikeOrSpreadTest_ReduceJSCallWithArrayLike_Test {
                 t_1.live(),
                 126,
                 IrOpcode::kJSCall,
-                IrOpcode::kJSCall,
+                /* not JSCallWithArrayLike */ IrOpcode::kJSCall,
                 IrOpcode::kPhi,
             );
-        }
+        } // JSCall => Phi when the call is inlined.
     }
 }
 
@@ -385,7 +385,7 @@ impl CallsWithArrayLikeOrSpreadTest_ReduceJSCallWithSpread_Test {
                 t_1.live(),
                 126,
                 IrOpcode::kJSCallWithSpread,
-                IrOpcode::kJSCall,
+                /* not JSCallWithSpread */ IrOpcode::kJSCall,
                 IrOpcode::kPhi,
             );
         }
@@ -504,7 +504,7 @@ impl CallsWithArrayLikeOrSpreadTest_ReduceJSCreateClosure_Test {
                 t_1.live(),
                 126,
                 IrOpcode::kJSCall,
-                IrOpcode::kJSCall,
+                /* not JSCallWithArrayLike */ IrOpcode::kJSCall,
                 IrOpcode::kPhi,
             );
         }
@@ -624,7 +624,7 @@ impl CallsWithArrayLikeOrSpreadTest_ReduceJSCreateBoundFunction_Test {
                 t_1.live(),
                 168,
                 IrOpcode::kJSCall,
-                IrOpcode::kJSCall,
+                /* not JSCallWithArrayLike */ IrOpcode::kJSCall,
                 IrOpcode::kPhi,
             );
         }

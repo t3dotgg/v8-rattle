@@ -82,7 +82,7 @@ impl RawPtrT {
         MachineType { representation_: machine_representation::kWord64, semantic_: machine_semantic::kNone };
 }
 
-// A RawPtrT that is guaranteed to point into the sandbox.
+/// A RawPtrT that is guaranteed to point into the sandbox.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxedPtrT {
@@ -332,7 +332,7 @@ impl Float64T {
         MachineType { representation_: machine_representation::kFloat64, semantic_: machine_semantic::kNumber };
 }
 
-// Result of a comparison operation.
+/// Result of a comparison operation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BoolT {
@@ -344,7 +344,7 @@ impl BoolT {
         MachineType { representation_: machine_representation::kWord32, semantic_: machine_semantic::kInt32 };
 }
 
-// Value type of a Turbofan node with two results.
+/// Value type of a Turbofan node with two results.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PairT<T1, T2> {
@@ -577,8 +577,8 @@ pub struct internal_MachineRepresentationOf_4e7d9<Type> {
     pub _of: std::marker::PhantomData<Type>,
 }
 
-// If T defines kMachineType, then we take the machine representation from
-// there.
+/// If T defines kMachineType, then we take the machine representation from
+/// there.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_MachineRepresentationOf_8e5b1<Type> {
@@ -783,16 +783,16 @@ pub const PhiMachineRepresentationOf_JSAny: MachineRepresentation = internal_val
 
 pub const PhiMachineRepresentationOf_Number: MachineRepresentation = internal_value_ba666;
 
-// TNode<T> is an SSA value with the static type tag T, which is one of the
-// following:
-//   - MaybeObject> represents the type of all tagged values, including weak
-//     pointers.
-//   - a subclass of internal::Object represents a non-weak tagged type.
-//   - a subclass of internal::UntaggedT represents an untagged type
-//   - ExternalReference
-//   - PairT<T1, T2> for an operation returning two values, with types T1
-//     and T2
-//   - UnionOf<T1, T2, ...> represents a value of one of types T1, T2, etc.
+/// TNode<T> is an SSA value with the static type tag T, which is one of the
+/// following:
+///   - MaybeObject> represents the type of all tagged values, including weak
+///     pointers.
+///   - a subclass of internal::Object represents a non-weak tagged type.
+///   - a subclass of internal::UntaggedT represents an untagged type
+///   - ExternalReference
+///   - PairT<T1, T2> for an operation returning two values, with types T1
+///     and T2
+///   - UnionOf<T1, T2, ...> represents a value of one of types T1, T2, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TNode<T> {
@@ -968,10 +968,10 @@ impl<T: Copy> TNode<T> {
     pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node, _of: std::marker::PhantomData } }
 }
 
-// SloppyTNode<T> is a variant of TNode<T> and allows implicit casts from
-// Node*. It is intended for function arguments as long as some call sites
-// still use untyped Node* arguments.
-// TODO(turbofan): Delete this class once transition is finished.
+/// SloppyTNode<T> is a variant of TNode<T> and allows implicit casts from
+/// Node*. It is intended for function arguments as long as some call sites
+/// still use untyped Node* arguments.
+/// TODO(turbofan): Delete this class once transition is finished.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyTNode<T> {

@@ -74,6 +74,7 @@ pub struct ValueMatch_Wildcard<T> {
 }
 
 impl<T: Copy, U: Copy> ValueMatch<T, U> {
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new(index: *mut V<T>) -> Self {
         Self {
@@ -162,6 +163,7 @@ pub struct ValueMatch_Word_0_Wildcard {
 }
 
 impl ValueMatch_Word_0 {
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new(index: *mut V<Word>) -> Self {
         Self { v_: variant_Wildcard_OpIndex_OpIndex_ptr::new_V_Word_ptr_ref_0_a3da(index) }
@@ -244,6 +246,7 @@ impl<T: Copy> OptionMatch<T> {
         }
     }
 
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn detail_new_T_ce95b(value: T) -> Self {
         Self {
@@ -271,6 +274,7 @@ impl<T: Copy> OptionMatch<T> {
         }
     }
 
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn detail_new_T_a1719(value: *mut T) -> Self {
         Self {

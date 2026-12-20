@@ -25,5 +25,12 @@
 use crate::imports::AbslInternalSleepFor;
 use crate::lib::third_party::abseil_cpp::absl::time::time::Duration;
 
+/// SleepFor()
+///
+/// Sleeps for the specified duration, expressed as an `absl::Duration`.
+///
+/// Notes:
+/// * Signal interruptions will not reduce the sleep duration.
+/// * Returns immediately when passed a nonpositive duration.
 #[inline]
 pub unsafe fn SleepFor(duration: Duration) { AbslInternalSleepFor(duration); }

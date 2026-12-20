@@ -55,6 +55,8 @@ impl Frac64 {
         *v_1
     }
 
+    /// Fast hi part of the 128-bit product:
+    ///   0 <= ((a * b) >> 64) - (Frac64(a) * Frac64(b)).val[0] <= 1.
     #[inline(always)]
     pub unsafe fn op_mul(this: *const Self, other: Self) -> Self {
         Self::new(

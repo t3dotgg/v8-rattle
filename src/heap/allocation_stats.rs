@@ -8,23 +8,23 @@ use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, 
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::src::heap::base_page::BasePage;
 
-// An abstraction of the accounting statistics of a page-structured space.
-//
-// The stats are only set by functions that ensure they stay balanced. These
-// functions increase or decrease one of the non-capacity stats in conjunction
-// with capacity, or else they always balance increases and decreases to the
-// non-capacity stats.
+/// An abstraction of the accounting statistics of a page-structured space.
+///
+/// The stats are only set by functions that ensure they stay balanced. These
+/// functions increase or decrease one of the non-capacity stats in conjunction
+/// with capacity, or else they always balance increases and decreases to the
+/// non-capacity stats.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationStats {
-    // |capacity_|: The number of object-area bytes (i.e., not including page
-    // bookkeeping structures) currently in the space.
-    // During evacuation capacity of the main spaces is accessed from multiple
-    // threads to check the old generation hard limit.
+    /// |capacity_|: The number of object-area bytes (i.e., not including page
+    /// bookkeeping structures) currently in the space.
+    /// During evacuation capacity of the main spaces is accessed from multiple
+    /// threads to check the old generation hard limit.
     pub capacity_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // |max_capacity_|: The maximum capacity ever observed.
+    /// |max_capacity_|: The maximum capacity ever observed.
     pub max_capacity_: usize,
-    // |size_|: The number of allocated bytes.
+    /// |size_|: The number of allocated bytes.
     pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
@@ -54,7 +54,7 @@ impl AllocationStats {
         this
     }
 
-    // Zero out all the allocation statistics (i.e., no capacity).
+    /// Zero out all the allocation statistics (i.e., no capacity).
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
         __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).capacity_, 0);
@@ -67,7 +67,7 @@ impl AllocationStats {
         __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).size_, 0);
     }
 
-    // Accessors for the allocation statistics.
+    /// Accessors for the allocation statistics.
     #[inline]
     pub unsafe fn Capacity(this: *const Self) -> usize {
         __atomic_base_usize_0::to_usize(&raw const (*this).capacity_.base.base)

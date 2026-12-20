@@ -16,9 +16,26 @@ use crate::src::objects::string::{ConsString, InternalizedString, StringShape, S
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
 impl String_ {
-    // Note that RegExpExecInternal currently relies on this to in-place flatten
-    // the input `string`.
-    // static
+    // Flattens the string.  Checks first inline to see if it is
+    // necessary. The given `string` is in-place flattened, i.e. both
+    //
+    //   `t = String::Flatten(s); s->IsFlat()` and
+    //   `t = String::Flatten(s); t->IsFlat()`
+    //
+    // hold. `t` may be an unwrapped but semantically equivalent component of `s`.
+    //
+    // Non-flat ConsStrings are physically flattened by allocating a sequential
+    // string with the same data as the given string. The input `string` is
+    // mutated to a degenerate form, where the first component is the new
+    // sequential string and the second component is the empty string.  This form
+    // is considered flat, i.e. the string is in-place flattened.
+    //
+    // Degenerate cons strings are handled specially by the garbage
+    // collector (see IsShortcutCandidate).
+
+    /// Note that RegExpExecInternal currently relies on this to in-place flatten
+    /// the input `string`.
+    /// static
     #[inline(always)]
     pub unsafe fn Flatten_ConsString_DirectHandle(
         isolate: *mut Isolate,

@@ -153,7 +153,9 @@ impl OutputStreamWriter {
                 rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
+            // Expected to be the only possible reason for `to_chars` to fail.
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
+            // Write the current chunk and try again if we haven't already.
             rt::check!((*this).chunk_pos_ > 0, V8_Fatal, c"Chunk size insufficient to serialize number");
             Self::WriteChunk(this);
             Self::AddNumber_i32(this, n);
@@ -172,7 +174,9 @@ impl OutputStreamWriter {
                 rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
+            // Expected to be the only possible reason for `to_chars` to fail.
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
+            // Write the current chunk and try again if we haven't already.
             rt::check!((*this).chunk_pos_ > 0, V8_Fatal, c"Chunk size insufficient to serialize number");
             Self::WriteChunk(this);
             Self::AddNumber_isize(this, n);
@@ -191,7 +195,9 @@ impl OutputStreamWriter {
                 rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
+            // Expected to be the only possible reason for `to_chars` to fail.
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
+            // Write the current chunk and try again if we haven't already.
             rt::check!((*this).chunk_pos_ > 0, V8_Fatal, c"Chunk size insufficient to serialize number");
             Self::WriteChunk(this);
             Self::AddNumber_u8(this, n);
@@ -210,7 +216,9 @@ impl OutputStreamWriter {
                 rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
+            // Expected to be the only possible reason for `to_chars` to fail.
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
+            // Write the current chunk and try again if we haven't already.
             rt::check!((*this).chunk_pos_ > 0, V8_Fatal, c"Chunk size insufficient to serialize number");
             Self::WriteChunk(this);
             Self::AddNumber_u32(this, n);
@@ -229,7 +237,9 @@ impl OutputStreamWriter {
                 rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
+            // Expected to be the only possible reason for `to_chars` to fail.
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
+            // Write the current chunk and try again if we haven't already.
             rt::check!((*this).chunk_pos_ > 0, V8_Fatal, c"Chunk size insufficient to serialize number");
             Self::WriteChunk(this);
             Self::AddNumber_usize(this, n);

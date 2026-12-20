@@ -34,9 +34,9 @@ impl UntypedFormatSpecImpl {
     pub unsafe fn Extract_FormatSpecTemplate(s: *const FormatSpecTemplate) -> *const Self { &raw const (*s).base.spec_ }
 }
 
-// Implicitly convertible from `const char*`, `string_view`, and the
-// `ExtendedParsedFormat` type. This abstraction allows all format functions to
-// operate on any without providing too many overloads.
+/// Implicitly convertible from `const char*`, `string_view`, and the
+/// `ExtendedParsedFormat` type. This abstraction allows all format functions to
+/// operate on any without providing too many overloads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatSpecTemplate_262148_262148_1a65 {
@@ -56,7 +56,7 @@ pub struct FormatSpecTemplate {
 }
 
 impl FormatSpecTemplate_262148_262148_1a65 {
-    // Good format overload.
+    /// Good format overload.
     #[inline]
     pub unsafe fn new(s: *const i8) -> Self {
         Self { base: UntypedFormatSpec::new(basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(s)) }

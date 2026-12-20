@@ -10,7 +10,7 @@ use crate::src::compiler::write_barrier_kind::{
     kTrustedPointerWriteBarrier,
 };
 
-// Modes for ArchStoreWithWriteBarrier below.
+/// Modes for ArchStoreWithWriteBarrier below.
 pub type RecordWriteMode = i32;
 pub mod record_write_mode {
     pub const kValueIsMap: i32 = 0;
@@ -28,6 +28,7 @@ pub unsafe fn WriteBarrierKindToRecordWriteMode(write_barrier_kind: WriteBarrier
         kTrustedPointerWriteBarrier => return record_write_mode::kValueIsTrustedPointer,
         kEphemeronKeyWriteBarrier => return record_write_mode::kValueIsEphemeronKey,
         kFullWriteBarrier => return record_write_mode::kValueIsAny,
+        // Should not be passed as argument.
         _ => {}
     }
     rt::fatal!(V8_Fatal, c"unreachable code")
@@ -560,7 +561,7 @@ pub const kMode_MCR: AddressingMode = 20;
 pub const kMode_MCRI: AddressingMode = 21;
 pub const kLastAddressingMode: AddressingMode = 21;
 
-// The mode of the flags continuation (see below).
+/// The mode of the flags continuation (see below).
 pub type FlagsMode = u32;
 pub const kFlags_none: FlagsMode = 0;
 pub const kFlags_branch: FlagsMode = 1;
@@ -571,7 +572,7 @@ pub const kFlags_select: FlagsMode = 5;
 pub const kFlags_conditional_trap: FlagsMode = 6;
 pub const kFlags_conditional_branch: FlagsMode = 7;
 
-// The condition of flags continuation (see below).
+/// The condition of flags continuation (see below).
 pub type FlagsCondition = u8;
 pub const kEqual: FlagsCondition = 0;
 pub const kNotEqual: FlagsCondition = 1;
@@ -633,13 +634,13 @@ pub mod vector_length {
 
 pub const kLazyDeoptOnThrowSentinel: i32 = -1;
 
-// TODO(turbofan): {HasMemoryAccessMode} is currently only used to guard
-// decoding (in CodeGenerator and InstructionScheduler). Encoding (in
-// InstructionSelector) is not yet guarded. There are in fact instructions for
-// which InstructionSelector does set a MemoryAccessMode but CodeGenerator
-// doesn't care to consume it (e.g. kArm64LdrDecompressTaggedSigned). This is
-// scary. {HasMemoryAccessMode} does not include these instructions, so they can
-// be easily found by guarding encoding.
+/// TODO(turbofan): {HasMemoryAccessMode} is currently only used to guard
+/// decoding (in CodeGenerator and InstructionScheduler). Encoding (in
+/// InstructionSelector) is not yet guarded. There are in fact instructions for
+/// which InstructionSelector does set a MemoryAccessMode but CodeGenerator
+/// doesn't care to consume it (e.g. kArm64LdrDecompressTaggedSigned). This is
+/// scary. {HasMemoryAccessMode} does not include these instructions, so they can
+/// be easily found by guarding encoding.
 #[inline]
 pub unsafe fn HasMemoryAccessMode(opcode: ArchOpcode) -> bool {
     match opcode {

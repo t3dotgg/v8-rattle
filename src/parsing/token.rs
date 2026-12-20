@@ -262,7 +262,7 @@ pub static Token_string_length_: rt::Const<[u8; Token::kNumTokens as usize]> = r
     0, 7, 0, 0, 0, 0,
 ]);
 
-// precedence_[0] for accept_IN == false, precedence_[1] for accept_IN = true.
+/// precedence_[0] for accept_IN == false, precedence_[1] for accept_IN = true.
 pub static Token_precedence_: rt::Const<[[i8; Token::kNumTokens as usize]; 2]> = rt::Const::new([
     [
         if Token::kTemplateSpan as i32 == Token::kIn as i32 { 0 } else { 0 },
@@ -723,6 +723,8 @@ pub struct Token {
     pub _empty: u8,
 }
 
+// All token values.
+
 pub type Token_Value = u8;
 impl Token {
     pub const kTemplateSpan: Token_Value = 0;
@@ -847,8 +849,8 @@ impl Token {
     pub const kRegExpLiteral: Token_Value = 119;
     pub const kNumTokens: Token_Value = 120;
 
-    // Returns a string corresponding to the C++ token name
-    // (e.g. "kLessThan" for the token kLessThan).
+    /// Returns a string corresponding to the C++ token name
+    /// (e.g. "kLessThan" for the token kLessThan).
     #[inline]
     pub unsafe fn Name(token: Token_Value) -> *const i8 {
         *(Token_name_.p() as *const *const i8).offset(token as isize)
@@ -981,16 +983,16 @@ impl Token {
     #[inline]
     pub unsafe fn IsShiftOp(op: Token_Value) -> bool { base_IsInRange_T_T_T_20_971a3(op, Self::kShl, Self::kShr) }
 
-    // Returns a string corresponding to the JS token string
-    // (.e., "<" for the token kLessThan) or nullptr if the token doesn't
-    // have a (unique) string (e.g. a kIdentifier).
+    /// Returns a string corresponding to the JS token string
+    /// (.e., "<" for the token kLessThan) or nullptr if the token doesn't
+    /// have a (unique) string (e.g. a kIdentifier).
     #[inline]
     pub unsafe fn String_(token: Token_Value) -> *const i8 {
         *(Token_string_.p() as *const *const i8).offset(token as isize)
     }
 
-    // Returns the precedence > 0 for binary and compare
-    // operators; returns 0 otherwise.
+    /// Returns the precedence > 0 for binary and compare
+    /// operators; returns 0 otherwise.
     #[inline]
     pub unsafe fn Precedence(token: Token_Value, accept_IN: bool) -> i32 {
         *((Token_precedence_.p() as *const [i8; 120]).offset(accept_IN as isize) as *const i8).offset(token as isize)

@@ -49,11 +49,15 @@ pub unsafe fn acos(x: f64) -> f64 {
         // Use Dekker's 2SUM algorithm to compute the lower part.
         let mut r_lo = PI_OVER_TWO.hi - r_hi - r0.hi - r0.lo;
         r_lo = multiply_add(-x, p.lo, r_lo + PI_OVER_TWO.lo);
+        // Ziv's accuracy test.
+
         let r_upper = r_hi + (r_lo + err);
         let r_lower = r_hi + (r_lo - err);
         if r_upper == r_lower {
             return r_upper;
         }
+        // Ziv's accuracy test failed, perform 128-bit calculation.
+
         // Recalculate mod 1/64.
         idx = rt::f64_to_u32(nearest_integer(x_sq.hi * 64.0));
         // Get x^2 - idx/64 exactly.  When FMA is available, double-double
@@ -75,6 +79,8 @@ pub unsafe fn acos(x: f64) -> f64 {
         let r = quick_add_128(*PI_OVER_TWO_F128.p(), quick_mul_128(x_f128, &raw const p_f128));
         return DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r);
     }
+    // |x| >= 0.5
+
     let x_abs = FPBits_f64::get_val(&xbits.base.abs());
     // Maintaining the sign:
     let x_sign = *(acos_SIGN.p() as *const f64).offset(xbits.base.is_neg() as isize);
@@ -94,6 +100,34 @@ pub unsafe fn acos(x: f64) -> f64 {
         if !xbits.base.base.is_nan() {}
         return FPBits_f64::get_val(&FPRepSem_2_FPBits_f64::quiet_nan(Sign::POS, 0));
     }
+    // When |x| >= 0.5, we perform range reduction as follow:
+    //
+    // When 0.5 <= x < 1, let:
+    //   y = acos(x)
+    // We will use the double angle formula:
+    //   cos(2y) = 1 - 2 sin^2(y)
+    // and the complement angle identity:
+    //   x = cos(y) = 1 - 2 sin^2 (y/2)
+    // So:
+    //   sin(y/2) = sqrt( (1 - x)/2 )
+    // And hence:
+    //   y/2 = asin( sqrt( (1 - x)/2 ) )
+    // Equivalently:
+    //   acos(x) = y = 2 * asin( sqrt( (1 - x)/2 ) )
+    // Let u = (1 - x)/2, then:
+    //   acos(x) = 2 * asin( sqrt(u) )
+    // Moreover, since 0.5 <= x < 1:
+    //   0 < u <= 1/4, and 0 < sqrt(u) <= 0.5,
+    // And hence we can reuse the same polynomial approximation of asin(x) when
+    // |x| <= 0.5:
+    //   acos(x) ~ 2 * sqrt(u) * P(u).
+    //
+    // When -1 < x <= -0.5, we reduce to the previous case using the formula:
+    //   acos(x) = pi - acos(-x)
+    //           = pi - 2 * asin ( sqrt( (1 + x)/2 ) )
+    //           ~ pi - 2 * sqrt(u) * P(u),
+    // where u = (1 - |x|)/2.
+
     // u = (1 - |x|)/2
     let u = multiply_add(x_abs, -0.5, 0.5);
     // v_hi + v_lo ~ sqrt(u).
@@ -129,6 +163,8 @@ pub unsafe fn acos(x: f64) -> f64 {
         r_hi = r.hi;
         r_lo = PI.lo - r0.lo + r.lo;
     }
+    // Ziv's accuracy test.
+
     let r_upper = r_hi + (r_lo + err);
     let r_lower = r_hi + (r_lo - err);
     if r_upper == r_lower {
@@ -137,6 +173,26 @@ pub unsafe fn acos(x: f64) -> f64 {
     // Ziv's accuracy test failed, we redo the computations in DFloat128.
     // Recalculate mod 1/64.
     idx = rt::f64_to_u32(nearest_integer(u * 64.0));
+    // After the first step of Newton-Raphson approximating v = sqrt(u), we have
+    // that:
+    //   sqrt(u) = v_hi + h / (sqrt(u) + v_hi)
+    //      v_lo = h / (2 * v_hi)
+    // With error:
+    //   sqrt(u) - (v_hi + v_lo) = h * ( 1/(sqrt(u) + v_hi) - 1/(2*v_hi) )
+    //                           = -h^2 / (2*v * (sqrt(u) + v)^2).
+    // Since:
+    //   (sqrt(u) + v_hi)^2 ~ (2sqrt(u))^2 = 4u,
+    // we can add another correction term to (v_hi + v_lo) that is:
+    //   v_ll = -h^2 / (2*v_hi * 4u)
+    //        = -v_lo * (h / 4u)
+    //        = -vl * (h / 8u),
+    // making the errors:
+    //   sqrt(u) - (v_hi + v_lo + v_ll) = O(h^3)
+    // well beyond 128-bit precision needed.
+
+    // Get the rounding error of vl = 2 * v_lo ~ h / vh
+    // Get full product of vh * vl
+
     let vl_lo = multiply_add(-v_hi, vl, h) / v_hi;
     // vll = 2*v_ll = -vl * (h / (4u)).
     let t = h * -0.25 / u;
@@ -175,5 +231,5 @@ pub unsafe fn acos(x: f64) -> f64 {
     DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r_f128)
 }
 
-// Maintaining the sign:
+/// Maintaining the sign:
 pub static acos_SIGN: rt::Const<[f64; 2]> = rt::Const::new([1.0, -1.0]);

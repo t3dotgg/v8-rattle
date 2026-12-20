@@ -16,7 +16,7 @@ use crate::src::wasm::value_type::{
 };
 use crate::src::zone::zone::Zone;
 
-// A helper class with many useful signatures in order to simplify tests.
+/// A helper class with many useful signatures in order to simplify tests.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestSignatures {
@@ -24,13 +24,14 @@ pub struct TestSignatures {
 }
 
 impl TestSignatures {
-    // Empty signature.
+    /// Empty signature.
     #[inline]
     pub unsafe fn v_v() -> *mut Signature<ValueType> { TestSignatures_v_v_kSig.p() as *mut Signature<ValueType> }
 }
 
 pub static TestSignatures_v_v_kSig: rt::Global<internal_FixedSizeSignature_bf14f<ValueType>> = rt::Global::zeroed();
 
+/// Signatures with no return value.
 pub static TestSignatures_v_i_kSig: rt::Global<FixedSizeSignature_ValueType_0_1> = rt::Global::zeroed();
 
 pub static TestSignatures_v_i_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -39,6 +40,7 @@ impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn v_i() -> *mut Signature<ValueType> {
+        // Signatures with no return value.
         if TestSignatures_v_i_kSig_guard.begin() {
             Self::MakeSigNoReturn_IndependentValueType(TestSignatures_v_i_kSig.p(), kWasmI32);
             TestSignatures_v_i_kSig_guard.end();
@@ -111,6 +113,7 @@ impl TestSignatures {
     }
 }
 
+/// Returning one i32 value.
 pub static TestSignatures_i_v_kSig: rt::Global<FixedSizeSignature_ValueType_1> = rt::Global::zeroed();
 
 pub static TestSignatures_i_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -119,6 +122,7 @@ impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn i_v() -> *mut Signature<ValueType> {
+        // Returning one i32 value.
         if TestSignatures_i_v_kSig_guard.begin() {
             Self::MakeSig1Return(TestSignatures_i_v_kSig.p(), kWasmI32.to_ValueType());
             TestSignatures_i_v_kSig_guard.end();
@@ -332,6 +336,7 @@ impl TestSignatures {
     }
 }
 
+/// Returning one i64 value.
 pub static TestSignatures_l_v_kSig: rt::Global<FixedSizeSignature_ValueType_1> = rt::Global::zeroed();
 
 pub static TestSignatures_l_v_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -340,6 +345,7 @@ impl TestSignatures {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn l_v() -> *mut Signature<ValueType> {
+        // Returning one i64 value.
         if TestSignatures_l_v_kSig_guard.begin() {
             Self::MakeSig1Return(TestSignatures_l_v_kSig.p(), kWasmI64.to_ValueType());
             TestSignatures_l_v_kSig_guard.end();
@@ -420,6 +426,7 @@ impl TestSignatures {
     }
 }
 
+/// Returning one f32 value.
 pub static TestSignatures_f_f_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
 
 pub static TestSignatures_f_f_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -428,6 +435,7 @@ impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn f_f() -> *mut Signature<ValueType> {
+        // Returning one f32 value.
         if TestSignatures_f_f_kSig_guard.begin() {
             Self::MakeSig1Return_IndependentValueType(TestSignatures_f_f_kSig.p(), kWasmF32.to_ValueType(), kWasmF32);
             TestSignatures_f_f_kSig_guard.end();
@@ -468,6 +476,7 @@ impl TestSignatures {
     }
 }
 
+/// Returning one f64 value.
 pub static TestSignatures_d_d_kSig: rt::Global<FixedSizeSignature_ValueType_1_1> = rt::Global::zeroed();
 
 pub static TestSignatures_d_d_kSig_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -476,6 +485,7 @@ impl TestSignatures {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn d_d() -> *mut Signature<ValueType> {
+        // Returning one f64 value.
         if TestSignatures_d_d_kSig_guard.begin() {
             Self::MakeSig1Return_IndependentValueType(TestSignatures_d_d_kSig.p(), kWasmF64.to_ValueType(), kWasmF64);
             TestSignatures_d_d_kSig_guard.end();
@@ -619,7 +629,7 @@ impl TestSignatures {
         TestSignatures_s_i_kSig.p() as *mut Signature<ValueType>
     }
 
-    // Multi-return.
+    /// Multi-return.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn ii_v() -> *mut Signature<ValueType> {

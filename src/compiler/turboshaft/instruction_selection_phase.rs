@@ -142,14 +142,17 @@ impl TurboshaftSpecialRPONumberer {
                     continue;
                 }
                 if Self::rpo_number(this, succ) == Self::kBlockOnStack {
+                    // The successor is on the stack, so this is a backedge (cycle).
                     ZoneVector_pair_const_Block_ptr_usize::emplace_back_T(
                         &raw mut backedges,
                         &raw mut (*frame).block,
                         &mut (*frame).index.wrapping_sub(1),
                     );
+                    // Assign a new loop number to the header.
                     Self::set_loop_number(this, succ, num_loops);
                     num_loops = num_loops.wrapping_add(1);
                 } else {
+                    // Push the successor onto the stack.
                     TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda::call(&raw const Push, succ);
                 }
             } else {
@@ -169,10 +172,16 @@ impl TurboshaftSpecialRPONumberer {
         // Otherwise, compute the loop information from the backedges in order
         // to perform a traversal that groups loop bodies together.
         Self::ComputeLoopInfo(this, num_loops, &raw mut backedges);
+        // Initialize the "loop stack". We assume that the entry cannot be a loop
+        // header.
         rt::check!(!Self::has_loop_number(this, entry), V8_Fatal, c"!has_loop_number(entry)");
         let mut loop_: *mut TurboshaftSpecialRPONumberer_LoopInfo =
             std::ptr::null_mut::<TurboshaftSpecialRPONumberer_LoopInfo>();
         order = std::ptr::null::<Block>();
+        // Perform an iterative post-order traversal, visiting loop bodies before
+        // edges that lead out of loops. Visits each block once, but linking loop
+        // sections together is linear in the loop size, so overall is
+        // O(|B| + max(loop_depth) * max(|loop|))
         TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda::call(
             &raw const Push,
             Graph::StartBlock_const((*this).graph_),
@@ -189,12 +198,16 @@ impl TurboshaftSpecialRPONumberer {
             } else if Self::has_loop_number(this, block) {
                 // Process additional outgoing edges from the loop header.
                 if Self::rpo_number(this, block) == Self::kBlockOnStack {
+                    // Finish the loop body the first time the header is left on the
+                    // stack.
                     (*loop_).start = Self::PushFront(this, order, block);
                     order = (*loop_).end;
                     Self::set_rpo_number(this, block, Self::kBlockVisited2);
                     // Pop the loop stack and continue visiting outgoing edges within
                     // the context of the outer loop, if any.
                     loop_ = (*loop_).prev;
+                    // We leave the loop header on the stack; the rest of this iteration
+                    // and later iterations will go through its outgoing edges list.
                 }
                 // Use the next outgoing edge if there are any.
                 let outgoing_index =
@@ -224,6 +237,7 @@ impl TurboshaftSpecialRPONumberer {
                     // Push the successor onto the stack.
                     TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda::call(&raw const Push, succ);
                     if Self::has_loop_number(this, succ) {
+                        // Push the inner loop onto the loop stack.
                         let next = ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(
                             &raw mut (*this).loops_,
                             Self::loop_number(this, succ),
@@ -295,7 +309,7 @@ impl TurboshaftSpecialRPONumberer_ComputeSpecialRPO_Lambda {
 }
 
 impl TurboshaftSpecialRPONumberer {
-    // Computes loop membership from the backedges of the control flow graph.
+    /// Computes loop membership from the backedges of the control flow graph.
     pub unsafe fn ComputeLoopInfo(
         this: *mut Self,
         num_loops: usize,
@@ -342,6 +356,8 @@ impl TurboshaftSpecialRPONumberer {
                 SparseBitVector::new(Self::zone(this)),
             );
             if *backedge != header {
+                // As long as the header doesn't have a backedge to itself,
+                // Push the member onto the queue and process its predecessors.
                 SparseBitVector::Add(
                     (*ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::op_index(&raw mut (*this).loops_, loop_num))
                         .members,
@@ -533,6 +549,9 @@ impl InstructionSelectionPhase {
         // Initialize an instruction sequence.
         PipelineData::InitializeInstructionComponent(data, call_descriptor);
         // Run the actual instruction selection.
+        // For now only ensure a deterministic NaN pattern for Wasm code. The spec
+        // does not mandate it, but we want it for differential fuzzing.
+        // TODO(353475584): This will have to be refined for Wasm-in-JS inlining.
         rt::local!(selector, InstructionSelector);
         InstructionSelector::ForTurboshaft(
             selector,
@@ -594,18 +613,18 @@ impl InstructionSelectionPhase {
     }
 }
 
-// Compute the special reverse-post-order block ordering, which is essentially
-// a RPO of the graph where loop bodies are contiguous. Properties:
-// 1. If block A is a predecessor of B, then A appears before B in the order,
-//    unless B is a loop header and A is in the loop headed at B
-//    (i.e. A -> B is a backedge).
-// => If block A dominates block B, then A appears before B in the order.
-// => If block A is a loop header, A appears before all blocks in the loop
-//    headed at A.
-// 2. All loops are contiguous in the order (i.e. no intervening blocks that
-//    do not belong to the loop.)
-// Note a simple RPO traversal satisfies (1) but not (2).
-// TODO(nicohartmann@): Investigate faster and simpler alternatives.
+/// Compute the special reverse-post-order block ordering, which is essentially
+/// a RPO of the graph where loop bodies are contiguous. Properties:
+/// 1. If block A is a predecessor of B, then A appears before B in the order,
+///    unless B is a loop header and A is in the loop headed at B
+///    (i.e. A -> B is a backedge).
+/// => If block A dominates block B, then A appears before B in the order.
+/// => If block A is a loop header, A appears before all blocks in the loop
+///    headed at A.
+/// 2. All loops are contiguous in the order (i.e. no intervening blocks that
+///    do not belong to the loop.)
+/// Note a simple RPO traversal satisfies (1) but not (2).
+/// TODO(nicohartmann@): Investigate faster and simpler alternatives.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSpecialRPONumberer {
@@ -625,7 +644,7 @@ impl TurboshaftSpecialRPONumberer {
         ZoneVector::<TurboshaftSpecialRPONumberer_LoopInfo>::internal_dtor_fd070(&raw mut (*this).loops_);
     }
 
-    // Numbering for BasicBlock::rpo_number for this block traversal:
+    /// Numbering for BasicBlock::rpo_number for this block traversal:
     pub const kBlockOnStack: i32 = -2;
 
     pub const kBlockVisited1: i32 = -3;

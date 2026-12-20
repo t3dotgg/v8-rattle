@@ -288,6 +288,8 @@ use crate::third_party::re2::src::re2::parse::{Frame, Splice};
 use crate::third_party::re2::src::re2::prefilter_tree::PrefilterTree_Entry;
 use crate::third_party::re2::src::re2::regexp::Regexp;
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_Value_Value_Value_ptr(__location: *mut Value, __args: *mut Value) -> *mut Value {
     Json_ctor_Value_ref_6eaf1(__location, __args);
@@ -6117,6 +6119,11 @@ pub unsafe fn __construct_at_bd70(
 ) -> *mut ThreadWithNewIsolate {
     construct_at_9f04(__location, __args)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_Value(__loc: *mut Value) { Json_dtor_2e845(__loc); }

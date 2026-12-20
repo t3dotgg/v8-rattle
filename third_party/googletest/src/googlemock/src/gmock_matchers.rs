@@ -86,83 +86,84 @@ pub unsafe fn FormatMatcherDescription(
     }
 }
 
-// FindMaxBipartiteMatching and its helper class.
-//
-// Uses the well-known Ford-Fulkerson max flow method to find a maximum
-// bipartite matching. Flow is considered to be from left to right.
-// There is an implicit source node that is connected to all of the left
-// nodes, and an implicit sink node that is connected to all of the
-// right nodes. All edges have unit capacity.
-//
-// Neither the flow graph nor the residual flow graph are represented
-// explicitly. Instead, they are implied by the information in 'graph' and
-// a vector<int> called 'left_' whose elements are initialized to the
-// value kUnused. This represents the initial state of the algorithm,
-// where the flow graph is empty, and the residual flow graph has the
-// following edges:
-//   - An edge from source to each left_ node
-//   - An edge from each right_ node to sink
-//   - An edge from each left_ node to each right_ node, if the
-//     corresponding edge exists in 'graph'.
-//
-// When the TryAugment() method adds a flow, it sets left_[l] = r for some
-// nodes l and r. This induces the following changes:
-//   - The edges (source, l), (l, r), and (r, sink) are added to the
-//     flow graph.
-//   - The same three edges are removed from the residual flow graph.
-//   - The reverse edges (l, source), (r, l), and (sink, r) are added
-//     to the residual flow graph, which is a directional graph
-//     representing unused flow capacity.
-//
-// When the method augments a flow (moving left_[l] from some r1 to some
-// other r2), this can be thought of as "undoing" the above steps with
-// respect to r1 and "redoing" them with respect to r2.
-//
-// It bears repeating that the flow graph and residual flow graph are
-// never represented explicitly, but can be derived by looking at the
-// information in 'graph' and in left_.
-//
-// As an optimization, there is a second vector<int> called right_ which
-// does not provide any new information. Instead, it enables more
-// efficient queries about edges entering or leaving the right-side nodes
-// of the flow or residual flow graphs. The following invariants are
-// maintained:
-//
-// left[l] == kUnused or right[left[l]] == l
-// right[r] == kUnused or left[right[r]] == r
-//
-// . [ source ]                                        .
-// .   |||                                             .
-// .   |||                                             .
-// .   ||\--> left[0]=1  ---\    right[0]=-1 ----\     .
-// .   ||                   |                    |     .
-// .   |\---> left[1]=-1    \--> right[1]=0  ---\|     .
-// .   |                                        ||     .
-// .   \----> left[2]=2  ------> right[2]=2  --\||     .
-// .                                           |||     .
-// .         elements           matchers       vvv     .
-// .                                         [ sink ]  .
-//
-// See Also:
-//   [1] Cormen, et al (2001). "Section 26.2: The Ford-Fulkerson method".
-//       "Introduction to Algorithms (Second ed.)", pp. 651-664.
-//   [2] "Ford-Fulkerson algorithm", Wikipedia,
-//       'https://en.wikipedia.org/wiki/Ford%E2%80%93Fulkerson_algorithm'
+/// FindMaxBipartiteMatching and its helper class.
+///
+/// Uses the well-known Ford-Fulkerson max flow method to find a maximum
+/// bipartite matching. Flow is considered to be from left to right.
+/// There is an implicit source node that is connected to all of the left
+/// nodes, and an implicit sink node that is connected to all of the
+/// right nodes. All edges have unit capacity.
+///
+/// Neither the flow graph nor the residual flow graph are represented
+/// explicitly. Instead, they are implied by the information in 'graph' and
+/// a vector<int> called 'left_' whose elements are initialized to the
+/// value kUnused. This represents the initial state of the algorithm,
+/// where the flow graph is empty, and the residual flow graph has the
+/// following edges:
+///   - An edge from source to each left_ node
+///   - An edge from each right_ node to sink
+///   - An edge from each left_ node to each right_ node, if the
+///     corresponding edge exists in 'graph'.
+///
+/// When the TryAugment() method adds a flow, it sets left_[l] = r for some
+/// nodes l and r. This induces the following changes:
+///   - The edges (source, l), (l, r), and (r, sink) are added to the
+///     flow graph.
+///   - The same three edges are removed from the residual flow graph.
+///   - The reverse edges (l, source), (r, l), and (sink, r) are added
+///     to the residual flow graph, which is a directional graph
+///     representing unused flow capacity.
+///
+/// When the method augments a flow (moving left_[l] from some r1 to some
+/// other r2), this can be thought of as "undoing" the above steps with
+/// respect to r1 and "redoing" them with respect to r2.
+///
+/// It bears repeating that the flow graph and residual flow graph are
+/// never represented explicitly, but can be derived by looking at the
+/// information in 'graph' and in left_.
+///
+/// As an optimization, there is a second vector<int> called right_ which
+/// does not provide any new information. Instead, it enables more
+/// efficient queries about edges entering or leaving the right-side nodes
+/// of the flow or residual flow graphs. The following invariants are
+/// maintained:
+///
+/// left[l] == kUnused or right[left[l]] == l
+/// right[r] == kUnused or left[right[r]] == r
+///
+/// . [ source ]                                        .
+/// .   |||                                             .
+/// .   |||                                             .
+/// .   ||\--> left[0]=1  ---\    right[0]=-1 ----\     .
+/// .   ||                   |                    |     .
+/// .   |\---> left[1]=-1    \--> right[1]=0  ---\|     .
+/// .   |                                        ||     .
+/// .   \----> left[2]=2  ------> right[2]=2  --\||     .
+/// .                                           |||     .
+/// .         elements           matchers       vvv     .
+/// .                                         [ sink ]  .
+///
+/// See Also:
+///   [1] Cormen, et al (2001). "Section 26.2: The Ford-Fulkerson method".
+///       "Introduction to Algorithms (Second ed.)", pp. 651-664.
+///   [2] "Ford-Fulkerson algorithm", Wikipedia,
+///       'https://en.wikipedia.org/wiki/Ford%E2%80%93Fulkerson_algorithm'
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaxBipartiteMatchState {
+    /// not owned
     pub graph_: *const MatchMatrix,
-    // Each element of the left_ vector represents a left hand side node
-    // (i.e. an element) and each element of right_ is a right hand side
-    // node (i.e. a matcher). The values in the left_ vector indicate
-    // outflow from that node to a node on the right_ side. The values
-    // in the right_ indicate inflow, and specify which left_ node is
-    // feeding that right_ node, if any. For example, left_[3] == 1 means
-    // there's a flow from element #3 to matcher #1. Such a flow would also
-    // be redundantly represented in the right_ vector as right_[1] == 3.
-    // Elements of left_ and right_ are either kUnused or mutually
-    // referent. Mutually referent means that left_[right_[i]] = i and
-    // right_[left_[i]] = i.
+    /// Each element of the left_ vector represents a left hand side node
+    /// (i.e. an element) and each element of right_ is a right hand side
+    /// node (i.e. a matcher). The values in the left_ vector indicate
+    /// outflow from that node to a node on the right_ side. The values
+    /// in the right_ indicate inflow, and specify which left_ node is
+    /// feeding that right_ node, if any. For example, left_[3] == 1 means
+    /// there's a flow from element #3 to matcher #1. Such a flow would also
+    /// be redundantly represented in the right_ vector as right_[1] == 3.
+    /// Elements of left_ and right_ are either kUnused or mutually
+    /// referent. Mutually referent means that left_[right_[i]] = i and
+    /// right_[left_[i]] = i.
     pub left_: vector_ElementOfImplCorpusType,
     pub right_: vector_ElementOfImplCorpusType,
 }
@@ -194,7 +195,7 @@ impl MaxBipartiteMatchState {
         );
     }
 
-    // Returns the edges of a maximal match, each in the form {left, right}.
+    /// Returns the edges of a maximal match, each in the form {left, right}.
     #[inline]
     pub unsafe fn Compute(ret: *mut vector_pair_usize_usize, this: *mut Self) {
         // 'seen' is used for path finding { 0: unseen, 1: seen }.
@@ -214,6 +215,8 @@ impl MaxBipartiteMatchState {
         // node once.
         let mut ilhs: usize = 0;
         while ilhs < MatchMatrix::LhsSize((*this).graph_) {
+            // Reset the path-marking vector and try to find a path from
+            // source to sink starting at the left_[ilhs] node.
             if !IsTrue(*vector_ElementOfImplCorpusType::op_index(&raw mut (*this).left_, ilhs) == Self::kUnused) {
                 {
                     rt::temp!(t_1, GTestLog);
@@ -271,22 +274,22 @@ impl MaxBipartiteMatchState {
 pub static MaxBipartiteMatchState_kUnused_: rt::Const<usize> = rt::Const::new(MaxBipartiteMatchState::kUnused);
 
 impl MaxBipartiteMatchState {
-    // Perform a depth-first search from left node ilhs to the sink.  If a
-    // path is found, flow is added to the network by linking the left and
-    // right vector elements corresponding each segment of the path.
-    // Returns true if a path to sink was found, which means that a unit of
-    // flow was added to the network. The 'seen' vector elements correspond
-    // to right nodes and are marked to eliminate cycles from the search.
-    //
-    // Left nodes will only be explored at most once because they
-    // are accessible from at most one right node in the residual flow
-    // graph.
-    //
-    // Note that left_[ilhs] is the only element of left_ that TryAugment will
-    // potentially transition from kUnused to another value. Any other
-    // left_ element holding kUnused before TryAugment will be holding it
-    // when TryAugment returns.
-    //
+    /// Perform a depth-first search from left node ilhs to the sink.  If a
+    /// path is found, flow is added to the network by linking the left and
+    /// right vector elements corresponding each segment of the path.
+    /// Returns true if a path to sink was found, which means that a unit of
+    /// flow was added to the network. The 'seen' vector elements correspond
+    /// to right nodes and are marked to eliminate cycles from the search.
+    ///
+    /// Left nodes will only be explored at most once because they
+    /// are accessible from at most one right node in the residual flow
+    /// graph.
+    ///
+    /// Note that left_[ilhs] is the only element of left_ that TryAugment will
+    /// potentially transition from kUnused to another value. Any other
+    /// left_ element holding kUnused before TryAugment will be holding it
+    /// when TryAugment returns.
+    ///
     #[inline]
     pub unsafe fn TryAugment(this: *mut Self, ilhs: usize, seen: *mut vector_i8) -> bool {
         let mut irhs: usize = 0;
@@ -369,6 +372,9 @@ pub unsafe fn LogElementMatcherPairVec(pairs: *const vector_pair_usize_usize, st
 }
 
 impl MatchMatrix {
+    /// Treating the connectivity matrix as a (LhsSize()*RhsSize())-bit number,
+    /// adds 1 to that number; returns false if incrementing the graph left it
+    /// empty.
     pub unsafe fn NextGraph(this: *mut Self) -> bool {
         let mut ilhs: usize = 0;
         while ilhs < Self::LhsSize(this) {
@@ -393,7 +399,7 @@ impl MatchMatrix {
             let mut irhs: usize = 0;
             while irhs < Self::RhsSize(this) {
                 let b = vector_i8::op_index(&raw mut (*this).matched_, Self::SpaceIndex(this, ilhs, irhs));
-                *b = (rand() & 1) as i8;
+                *b = (rand() & 1) as i8; // NOLINT
                 irhs = irhs.wrapping_add(1);
             }
             ilhs = ilhs.wrapping_add(1);
@@ -421,6 +427,7 @@ impl MatchMatrix {
 }
 
 impl UnorderedElementsAreMatcherImplBase {
+    /// Describes this UnorderedElementsAre matcher.
     pub unsafe fn DescribeToImpl(this: *const Self, os: *mut ostream) {
         match Self::match_flags(this) {
             UnorderedMatcherRequire::ExactMatch => {
@@ -491,6 +498,7 @@ impl UnorderedElementsAreMatcherImplBase {
         }
     }
 
+    /// Describes the negation of this UnorderedElementsAre matcher.
     pub unsafe fn DescribeNegationToImpl(this: *const Self, os: *mut ostream) {
         match Self::match_flags(this) {
             UnorderedMatcherRequire::ExactMatch => {
@@ -571,11 +579,11 @@ impl UnorderedElementsAreMatcherImplBase {
         }
     }
 
-    // Checks that all matchers match at least one element, and that all
-    // elements match at least one matcher. This enables faster matching
-    // and better error reporting.
-    // Returns false, writing an explanation to 'listener', if and only
-    // if the success criteria are not met.
+    /// Checks that all matchers match at least one element, and that all
+    /// elements match at least one matcher. This enables faster matching
+    /// and better error reporting.
+    /// Returns false, writing an explanation to 'listener', if and only
+    /// if the success criteria are not met.
     pub unsafe fn VerifyMatchMatrix(
         this: *const Self,
         element_printouts: *const vector_string,

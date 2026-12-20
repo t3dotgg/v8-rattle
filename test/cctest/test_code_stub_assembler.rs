@@ -757,21 +757,23 @@ pub unsafe fn TestNumberToString() {
         -2147483647.9,
         -2147483648.0,
         -2147483648.5,
-        -2147483648.9,
+        /* SmiMin. */ -2147483648.9,
         2147483646.9,
         2147483647.0,
         2147483647.5,
-        2147483647.9,
+        /* SmiMax. */ 2147483647.9,
         -4294967295.9,
         -4294967296.0,
         -4294967296.5,
-        -4294967297.0,
+        /* - 2^32. */ -4294967297.0,
         4294967295.9,
         4294967296.0,
         4294967296.5,
-        4294967297.0,
+        /* 2^32. */ 4294967297.0,
     ];
-    let test_count = size_of::<[i8; 40]>() as i32;
+    // clang-format on
+
+    let test_count = rt::len(&raw const inputs) as i32;
     for i in 0..test_count {
         let smi_cache_length_before_addition =
             SmiStringCache::capacity(Factory::smi_string_cache(factory).internal_op_arrow_const_e867b().op_arrow());
@@ -922,19 +924,19 @@ pub unsafe fn TestToUint32() {
         -2147483647.9,
         -2147483648.0,
         -2147483648.5,
-        -2147483648.9,
+        /* SmiMin. */ -2147483648.9,
         2147483646.9,
         2147483647.0,
         2147483647.5,
-        2147483647.9,
+        /* SmiMax. */ 2147483647.9,
         -4294967295.9,
         -4294967296.0,
         -4294967296.5,
-        -4294967297.0,
+        /* - 2^32. */ -4294967297.0,
         4294967295.9,
         4294967296.0,
         4294967296.5,
-        4294967297.0,
+        /* 2^32. */ 4294967297.0,
     ];
     let mut expectations: [u32; 31] = [
         0,
@@ -969,7 +971,9 @@ pub unsafe fn TestToUint32() {
         0,
         1,
     ];
-    let test_count = size_of::<[i8; 31]>() as i32;
+    // clang-format on
+
+    let test_count = rt::len(&raw const inputs) as i32;
     for i in 0..test_count {
         let input_obj = Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
             FactoryBase::<Factory>::NewNumber::<0>(
@@ -1211,6 +1215,9 @@ pub unsafe fn TestConvertAndClampRelativeIndex() {
     let kMaxInt32 = i32::MAX as f64;
     let kMaxUInt32 = u32::MAX as f64;
     let kMaxUIntPtr = usize::MAX as f64;
+    // Simple Smi-range cases.
+    // Beyond Smi-range index cases.
+    // Beyond Smi-range length cases.
     let mut test_cases: [TestConvertAndClampRelativeIndex_Struct; 41] = [
         TestConvertAndClampRelativeIndex_Struct { index: 0.0, length: 0.0, expected_result: 0.0 },
         TestConvertAndClampRelativeIndex_Struct { index: 0.0, length: 42.0, expected_result: 0.0 },
@@ -1324,7 +1331,7 @@ pub unsafe fn TestConvertAndClampRelativeIndex() {
     ];
     let factory = Isolate::factory(isolate);
     let mut i: usize = 0;
-    while i < size_of::<[i8; 41]>() {
+    while i < rt::len(&raw const test_cases) {
         'next: {
             if (*(&raw mut test_cases as *mut TestConvertAndClampRelativeIndex_Struct).add(i)).length > kMaxUIntPtr {
                 // Test cases where length does not fit into uintptr are not valid, so
@@ -1595,6 +1602,9 @@ pub unsafe fn TestDecodeWordFromWord32() {
     );
     let _ft = rt::guard(ft);
     let result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(FunctionTester::Call(ft));
+    // value  = 00101111
+    // mask   = 00111000
+    // result = 101
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         5,
         Cast_Smi_Object_Tagged(
@@ -1623,7 +1633,7 @@ pub unsafe fn start_register_test_DecodeWordFromWord32() {
 }
 
 pub unsafe fn TestJSFunction() {
-    let kNumParams: i32 = 2;
+    let kNumParams: i32 = 2; // left, right.
     let isolate = CcTest::InitIsolateOnce();
     rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
@@ -2862,7 +2872,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
         Handle::<Name>::new_T_172::<Symbol>(Factory::NewPrivateSymbol(factory, allocation_type::kOld)),
     ];
     let mut i: usize = 0;
-    while i < size_of::<[i8; 9]>() {
+    while i < rt::len(&raw const keys) {
         let value = DirectHandle::<Object>::internal_new_T_674_84c5b::<PropertyCell>(Factory::NewPropertyCell(
             factory,
             DirectHandle::<Name>::internal_new_T_674_f08ef(*(&raw mut keys as *mut Handle<Name>).add(i)),
@@ -2882,7 +2892,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
         i = i.wrapping_add(1);
     }
     let mut i: usize = 0;
-    while i < size_of::<[i8; 9]>() {
+    while i < rt::len(&raw const keys) {
         let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::FindEntry_Isolate_DirectHandle_Name(
             dictionary.internal_op_arrow_const_e867b().op_arrow()
                 as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
@@ -2969,7 +2979,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
         Handle::<Name>::new_T_172::<Symbol>(Factory::NewPrivateSymbol(factory, allocation_type::kOld)),
     ];
     let mut i: usize = 0;
-    while i < size_of::<[i8; 9]>() {
+    while i < rt::len(&raw const non_existing_keys) {
         let entry = HashTable::<GlobalDictionary, GlobalDictionaryShape>::FindEntry_Isolate_DirectHandle_Name(
             dictionary.internal_op_arrow_const_e867b().op_arrow()
                 as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
@@ -3184,7 +3194,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
         Handle::<Name>::new_T_172::<Symbol>(Factory::NewPrivateSymbol(factory, allocation_type::kOld)),
     ];
     let mut i: usize = 0;
-    while i < size_of::<[i8; 9]>() {
+    while i < rt::len(&raw const keys) {
         let value = DirectHandle::<Object>::internal_new_T_674_84c5b::<PropertyCell>(Factory::NewPropertyCell(
             factory,
             DirectHandle::<Name>::internal_new_T_674_f08ef(*(&raw mut keys as *mut Handle<Name>).add(i)),
@@ -3204,7 +3214,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
         i = i.wrapping_add(1);
     }
     let mut i: usize = 0;
-    while i < size_of::<[i8; 9]>() {
+    while i < rt::len(&raw const keys) {
         let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
             { NameDictionaryShape::kMatchNeedsHoleCheck },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
@@ -3295,7 +3305,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
         Handle::<Name>::new_T_172::<Symbol>(Factory::NewPrivateSymbol(factory, allocation_type::kOld)),
     ];
     let mut i: usize = 0;
-    while i < size_of::<[i8; 9]>() {
+    while i < rt::len(&raw const non_existing_keys) {
         let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
             { NameDictionaryShape::kMatchNeedsHoleCheck },
             { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
@@ -3626,11 +3636,8 @@ pub unsafe fn TestTransitionLookup() {
     let ATTRS_COUNT = (READ_ONLY as i32 | DONT_ENUM as i32 | DONT_DELETE as i32) + 1;
     let kKeysCount: i32 = 300;
     let root_map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
-    let mut keys: [Handle<Name>; 300] = {
-        rt::local!(v_2, [Handle<Name>; 300]);
-        rt::construct_array(v_2 as *mut Handle<Name>, 300usize, |e_3| *e_3 = Handle::<Name>::new());
-        *v_2
-    };
+    rt::local!(keys, [Handle<Name>; 300]);
+    rt::construct_array(keys as *mut Handle<Name>, rt::len(keys), |e_2| *e_2 = Handle::<Name>::new());
     rt::local!(rand_gen, RandomNumberGenerator);
     RandomNumberGenerator::ctor_isize(rand_gen, (*v8_flags.p()).random_seed.to_i32() as isize);
     let factory = Isolate::factory(isolate);
@@ -3644,7 +3651,7 @@ pub unsafe fn TestTransitionLookup() {
             let random_key = RandomNumberGenerator::NextInt_i32(rand_gen, Smi::kMaxValue);
             Handle::<Name>::new_T_172::<String_>(CcTest::MakeName(c"p".as_ptr(), random_key))
         };
-        *(&raw mut keys as *mut Handle<Name>).offset(i as isize) = name;
+        *(keys as *mut Handle<Name>).offset(i as isize) = name;
         let is_private = Name::IsAnyPrivate(name.internal_op_arrow_const_e867b().op_arrow());
         let base_attributes: PropertyAttributes = if is_private { DONT_ENUM } else { NONE };
         // Ensure that all the combinations of cases are covered:
@@ -3685,6 +3692,8 @@ pub unsafe fn TestTransitionLookup() {
         ),
         isolate,
     );
+    // Ensure we didn't overflow transition array and therefore all the
+    // combinations of cases are covered.
     rt::check!(
         TransitionsAccessor::CanHaveMoreTransitions(isolate, root_map),
         V8_Fatal,
@@ -3694,7 +3703,7 @@ pub unsafe fn TestTransitionLookup() {
     let mut positive_lookup_tested = false;
     let mut negative_lookup_tested = false;
     for i in 0..kKeysCount {
-        let name = *(&raw mut keys as *mut Handle<Name>).offset(i as isize);
+        let name = *(keys as *mut Handle<Name>).offset(i as isize);
         let transition_number = TransitionArray::SearchNameForTesting(
             transitions.internal_op_arrow_const_e867b().op_arrow(),
             name.internal_op_deref_const_a21ff(),
@@ -4186,7 +4195,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     AddProperties(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 9]>(),
+        rt::len(&raw const names),
     );
     let _cmp = base_CmpEQImpl_T_T_424_eb435(
         instance_types::JS_OBJECT_TYPE,
@@ -4211,7 +4220,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     );
     vector_Handle_JSObject::__Cr_push_back_T_7444b(&raw mut objects, object);
     // Fast object, all inobject properties.
-    let inobject_properties = (size_of::<[i8; 9]>() * 2) as i32;
+    let inobject_properties = (rt::len(&raw const names) * 2) as i32;
     let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, inobject_properties));
     let object = Factory::NewJSObjectFromMap(
         factory,
@@ -4223,7 +4232,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     AddProperties(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 9]>(),
+        rt::len(&raw const names),
     );
     let _cmp = base_CmpEQImpl_T_T_424_eb435(
         instance_types::JS_OBJECT_TYPE,
@@ -4248,7 +4257,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     );
     vector_Handle_JSObject::__Cr_push_back_T_7444b(&raw mut objects, object);
     // Fast object, half inobject properties.
-    let inobject_properties = (size_of::<[i8; 9]>() / 2) as i32;
+    let inobject_properties = (rt::len(&raw const names) / 2) as i32;
     let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, inobject_properties));
     let object = Factory::NewJSObjectFromMap(
         factory,
@@ -4260,7 +4269,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     AddProperties(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 9]>(),
+        rt::len(&raw const names),
     );
     let _cmp = base_CmpEQImpl_T_T_424_eb435(
         instance_types::JS_OBJECT_TYPE,
@@ -4300,7 +4309,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     AddProperties(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 9]>(),
+        rt::len(&raw const names),
     );
     JSObject::NormalizeProperties(
         isolate,
@@ -4383,7 +4392,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     AddProperties(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 9]>(),
+        rt::len(&raw const names),
     );
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
@@ -4422,7 +4431,7 @@ pub unsafe fn TestTryHasOwnProperty() {
         vector_Handle_JSObject::end(&raw mut objects).__i_,
     ) {
         let mut name_index: usize = 0;
-        while name_index < size_of::<[i8; 9]>() {
+        while name_index < rt::len(&raw const names) {
             let name = *(&raw mut names as *mut Handle<Name>).add(name_index);
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::HasProperty_Isolate_ptr(
@@ -4485,7 +4494,7 @@ pub unsafe fn TestTryHasOwnProperty() {
             vector_Handle_JSObject::end(&raw mut objects).__i_,
         ) {
             let mut key_index: usize = 0;
-            while key_index < size_of::<[i8; 7]>() {
+            while key_index < rt::len(&raw const non_existing_names) {
                 let name = *(&raw mut non_existing_names as *mut Handle<Name>).add(key_index);
                 rt::check!(
                     !Maybe::<bool>::v8_FromJust_d919d(&mut JSReceiver::HasProperty_Isolate_ptr(
@@ -4870,9 +4879,9 @@ pub unsafe fn TestTryGetOwnProperty() {
     AddProperties_Handle_Object_ptr(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 17]>(),
+        rt::len(&raw const names),
         &raw mut values as *mut Handle<Object>,
-        size_of::<[i8; 14]>(),
+        rt::len(&raw const values),
         RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = base_CmpEQImpl_T_T_424_eb435(
@@ -4898,7 +4907,7 @@ pub unsafe fn TestTryGetOwnProperty() {
     );
     vector_Handle_JSObject::__Cr_push_back_T_7444b(&raw mut objects, object);
     // Fast object, all inobject properties.
-    let inobject_properties = (size_of::<[i8; 17]>() * 2) as i32;
+    let inobject_properties = (rt::len(&raw const names) * 2) as i32;
     let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, inobject_properties));
     let object = Factory::NewJSObjectFromMap(
         factory,
@@ -4910,9 +4919,9 @@ pub unsafe fn TestTryGetOwnProperty() {
     AddProperties_Handle_Object_ptr(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 17]>(),
+        rt::len(&raw const names),
         &raw mut values as *mut Handle<Object>,
-        size_of::<[i8; 14]>(),
+        rt::len(&raw const values),
         RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = base_CmpEQImpl_T_T_424_eb435(
@@ -4938,7 +4947,7 @@ pub unsafe fn TestTryGetOwnProperty() {
     );
     vector_Handle_JSObject::__Cr_push_back_T_7444b(&raw mut objects, object);
     // Fast object, half inobject properties.
-    let inobject_properties = (size_of::<[i8; 17]>() / 2) as i32;
+    let inobject_properties = (rt::len(&raw const names) / 2) as i32;
     let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, inobject_properties));
     let object = Factory::NewJSObjectFromMap(
         factory,
@@ -4950,9 +4959,9 @@ pub unsafe fn TestTryGetOwnProperty() {
     AddProperties_Handle_Object_ptr(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 17]>(),
+        rt::len(&raw const names),
         &raw mut values as *mut Handle<Object>,
-        size_of::<[i8; 14]>(),
+        rt::len(&raw const values),
         RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = base_CmpEQImpl_T_T_424_eb435(
@@ -4993,9 +5002,9 @@ pub unsafe fn TestTryGetOwnProperty() {
     AddProperties_Handle_Object_ptr(
         DirectHandle::<JSObject>::internal_new_T_674_f08ef(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 17]>(),
+        rt::len(&raw const names),
         &raw mut values as *mut Handle<Object>,
-        size_of::<[i8; 14]>(),
+        rt::len(&raw const values),
         RandomNumberGenerator::NextInt(rand_gen),
     );
     JSObject::NormalizeProperties(
@@ -5042,9 +5051,9 @@ pub unsafe fn TestTryGetOwnProperty() {
     AddProperties_Handle_Object_ptr(
         DirectHandle::<JSObject>::internal_new_T_674_84c5b::<JSGlobalObject>(object),
         &raw mut names as *mut Handle<Name>,
-        size_of::<[i8; 17]>(),
+        rt::len(&raw const names),
         &raw mut values as *mut Handle<Object>,
-        size_of::<[i8; 14]>(),
+        rt::len(&raw const values),
         RandomNumberGenerator::NextInt(rand_gen),
     );
     JSObject::AddProperty_DirectHandle_Name(
@@ -5082,12 +5091,14 @@ pub unsafe fn TestTryGetOwnProperty() {
         &raw mut objects,
         Handle::<JSObject>::new_T_172::<JSGlobalObject>(object),
     );
+    // TODO(ishell): test proxy and interceptors when they are supported.
+
     for object in rt::values(
         vector_Handle_JSObject::begin(&raw mut objects).__i_,
         vector_Handle_JSObject::end(&raw mut objects).__i_,
     ) {
         let mut name_index: usize = 0;
-        while name_index < size_of::<[i8; 17]>() {
+        while name_index < rt::len(&raw const names) {
             let name = *(&raw mut names as *mut Handle<Name>).add(name_index);
             let expected_value = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 JSReceiver::GetProperty_DirectHandle_Name(
@@ -5154,7 +5165,7 @@ pub unsafe fn TestTryGetOwnProperty() {
             vector_Handle_JSObject::end(&raw mut objects).__i_,
         ) {
             let mut key_index: usize = 0;
-            while key_index < size_of::<[i8; 7]>() {
+            while key_index < rt::len(&raw const non_existing_names) {
                 let name = *(&raw mut non_existing_names as *mut Handle<Name>).add(key_index);
                 let expected_value = DirectHandle::<Object>::internal_new_T_674_f08ef(
                     JSReceiver::GetProperty_DirectHandle_Name(
@@ -5206,6 +5217,7 @@ pub unsafe fn TestTryGetOwnProperty() {
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(
         FunctionTester::Call_T_T_37::<JSProxy, Name>(ft, object, names[0]).ToHandleChecked(),
     );
+    // Proxies are not supported yet.
     let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_242ab::<Symbol>(
         bailout_symbol.internal_op_deref_const_a21ff(),
         value.internal_op_deref_const_1a7e3(),
@@ -6292,6 +6304,20 @@ pub unsafe fn TestTryLookupElement() {
         smi42,
         expect_not_found,
     );
+    // TODO(ishell): uncomment once NO_ELEMENTS kind is supported.
+    //  {
+    //    Handle<Map> map = Map::Create(isolate, 0);
+    //    map->set_elements_kind(NO_ELEMENTS);
+    //    Handle<JSObject> object = factory->NewJSObjectFromMap(map);
+    //    CHECK_EQ(NO_ELEMENTS, object->map()->elements_kind());
+    //
+    //    CHECK_NOT_FOUND(object, 0);
+    //    CHECK_NOT_FOUND(object, 1);
+    //    CHECK_NOT_FOUND(object, 7);
+    //    CHECK_NOT_FOUND(object, 13);
+    //    CHECK_NOT_FOUND(object, 42);
+    //  }
+
     let handler = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArray(
         factory,
         0,
@@ -6455,7 +6481,7 @@ pub unsafe fn TestAllocateJSObjectFromMap() {
         FactoryBase::<Factory>::internal_empty_property_array_3d890(factory as *mut FactoryBase<Factory>),
     );
     let mut i: usize = 0;
-    while i < size_of::<[i8; 2]>() {
+    while i < rt::len(&raw const maps) {
         let map = *(&raw mut maps as *mut Handle<Map>).add(i);
         let result = DirectHandle::<JSObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
             Object,
@@ -6666,6 +6692,8 @@ pub unsafe fn TestAllocationFoldingCSA() {
         );
         rt::check!(_cmp, V8_Fatal, c"current_array->length().value() == i * kTaggedSize");
         if i != 1 {
+            // TODO(v8:13070): Align prev_array.AllocatedSize() to the allocation
+            // size.
             let _cmp = CmpEQImpl_usize_usize(
                 prev_array.base.address().wrapping_add(
                     PrimitiveArrayBase_ByteArray_u8::internal_AllocatedSize_const_5c2e7(
@@ -6701,8 +6729,8 @@ pub unsafe fn start_register_test_AllocationFoldingCSA() {
     rt::at_exit!(register_test_AllocationFoldingCSA.p());
 }
 
-// Tests that allocation code emitted by {csa_alloc} yields ordered hash tables
-// identical to those produced by {alloc}.
+/// Tests that allocation code emitted by {csa_alloc} yields ordered hash tables
+/// identical to those produced by {alloc}.
 pub unsafe fn TestDictionaryAllocation_NameDictionary(
     csa_alloc: *const __Cr_function_fn_f97b0,
     alloc_: *const __Cr_function_fn_01326,
@@ -7336,10 +7364,10 @@ pub unsafe fn MakeConstantNode_JSAny(m: *mut CodeStubAssembler, value: Handle<JS
     ))
 }
 
-// Builds a CSA function that calls |target| function with given arguments
-// |number_of_iterations| times and checks that the stack pointer values before
-// the calls and after the calls are the same.
-// Then this new function is called multiple times.
+/// Builds a CSA function that calls |target| function with given arguments
+/// |number_of_iterations| times and checks that the stack pointer values before
+/// the calls and after the calls are the same.
+/// Then this new function is called multiple times.
 pub unsafe fn CallFunctionWithStackPointerChecks_Handle_Smi_490e(
     isolate: *mut Isolate,
     mut expected_result: Handle<Object>,
@@ -7546,6 +7574,7 @@ pub unsafe fn TestPopAndReturnConstant() {
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
     let expected_result = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1234), isolate);
+    // Pass kActualParams arguments.
     CallFunctionWithStackPointerChecks_Handle_Smi_490e(
         isolate,
         Handle::<Object>::new_T_172::<Smi>(expected_result),
@@ -7623,6 +7652,7 @@ pub unsafe fn TestPopAndReturnVariable() {
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
     ));
     let expected_result = Handle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(1234), isolate);
+    // Pass kActualParams arguments.
     CallFunctionWithStackPointerChecks_Handle_Smi_490e(
         isolate,
         Handle::<Object>::new_T_172::<Smi>(expected_result),
@@ -8521,6 +8551,8 @@ pub unsafe fn TestArguments() {
         )
         .ToHandleChecked(),
     );
+    // When calling with undefined object as the receiver, the CallFunction
+    // builtin swaps it to the global proxy object.
     let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_242ab::<JSGlobalProxy>(
         Isolate::global_proxy(isolate).internal_op_deref_const_a21ff(),
         result.internal_op_deref_const_1a7e3(),
@@ -8809,6 +8841,12 @@ pub unsafe fn start_register_test_IsDebugActive() {
     rt::at_exit!(register_test_IsDebugActive.p());
 }
 
+/// Ensure that the kShortBuiltinCallsOldSpaceSizeThreshold constant can be used
+/// for detecting whether the machine has >= 4GB of physical memory by checking
+/// the max old space size.
+///
+/// Not on Android as short builtins do not depend on RAM on this platform, see
+/// comment in isolate.cc.
 pub unsafe fn TestShortBuiltinCallsThreshold() {
     let kPhysicalMemoryThreshold: usize = 4 * GB as usize;
     // If the physical memory is < kPhysicalMemoryThreshold then the old space
@@ -10520,6 +10558,7 @@ pub unsafe fn start_register_test_CreatePromiseGetCapabilitiesExecutorContext() 
 pub unsafe fn TestNewPromiseCapability() {
     let isolate = CcTest::InitIsolateOnce();
     {
+        // Builtin Promise
         let kNumParams: i32 = 0;
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
@@ -10656,6 +10695,7 @@ pub unsafe fn TestNewPromiseCapability() {
         }
     }
     {
+        // Custom Promise
         let kNumParams: i32 = 1;
         rt::local!(asm_tester, CodeAssemblerTester);
         CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
@@ -11011,14 +11051,11 @@ pub unsafe fn TestDirectMemoryTest8BitWord32() {
     rt::local!(bad, CodeAssemblerLabel);
     CodeAssemblerLabel::ctor(bad, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
     let _bad = rt::guard(bad);
-    let mut constants: [TNode<Uint32T>; 10] = {
-        rt::local!(v_1, [TNode<Uint32T>; 10]);
-        rt::construct_array(v_1 as *mut TNode<Uint32T>, 10usize, |e_2| *e_2 = TNode::<Uint32T>::new());
-        *v_1
-    };
+    rt::local!(constants, [TNode<Uint32T>; 10]);
+    rt::construct_array(constants as *mut TNode<Uint32T>, rt::len(constants), |e_1| *e_1 = TNode::<Uint32T>::new());
     let buffer_node = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
-        *(&raw mut constants as *mut TNode<Uint32T>).add(i) =
+        *(constants as *mut TNode<Uint32T>).add(i) =
             TNode::<Uint32T>::new_T::<Uint8T>(CodeStubAssembler::LoadBufferData_Uint8T(m, buffer_node, i as i32));
     }
     for i in 0..element_count as usize {
@@ -11027,7 +11064,7 @@ pub unsafe fn TestDirectMemoryTest8BitWord32() {
             let mut masked = TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32And_TNode_Uint32T(
                 m as *mut CodeAssembler,
                 TNode::<Uint32T>::new_T::<Uint8T>(loaded),
-                *(&raw mut constants as *mut TNode<Uint32T>).add(j),
+                *(constants as *mut TNode<Uint32T>).add(j),
             ));
             if (*(&raw mut buffer as *mut i8).add(j) & *(&raw mut buffer as *mut i8).add(i)) != 0 {
                 CodeAssembler::GotoIf(
@@ -11054,8 +11091,8 @@ pub unsafe fn TestDirectMemoryTest8BitWord32() {
             }
             masked = TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32And_TNode_Uint32T(
                 m as *mut CodeAssembler,
-                *(&raw mut constants as *mut TNode<Uint32T>).add(i),
-                *(&raw mut constants as *mut TNode<Uint32T>).add(j),
+                *(constants as *mut TNode<Uint32T>).add(i),
+                *(constants as *mut TNode<Uint32T>).add(j),
             ));
             if (*(&raw mut buffer as *mut i8).add(j) & *(&raw mut buffer as *mut i8).add(i)) != 0 {
                 CodeAssembler::GotoIf(
@@ -11133,14 +11170,11 @@ pub unsafe fn TestDirectMemoryTest16BitWord32() {
     rt::local!(bad, CodeAssemblerLabel);
     CodeAssemblerLabel::ctor(bad, m as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
     let _bad = rt::guard(bad);
-    let mut constants: [TNode<Uint32T>; 10] = {
-        rt::local!(v_1, [TNode<Uint32T>; 10]);
-        rt::construct_array(v_1 as *mut TNode<Uint32T>, 10usize, |e_2| *e_2 = TNode::<Uint32T>::new());
-        *v_1
-    };
+    rt::local!(constants, [TNode<Uint32T>; 10]);
+    rt::construct_array(constants as *mut TNode<Uint32T>, rt::len(constants), |e_1| *e_1 = TNode::<Uint32T>::new());
     let buffer_node1 = CodeAssembler::PointerConstant(m as *mut CodeAssembler, &raw mut buffer as *mut rt::c_void);
     for i in 0..element_count as usize {
-        *(&raw mut constants as *mut TNode<Uint32T>).add(i) = TNode::<Uint32T>::new_T::<Uint16T>(
+        *(constants as *mut TNode<Uint32T>).add(i) = TNode::<Uint32T>::new_T::<Uint16T>(
             CodeStubAssembler::LoadBufferData_Uint16T(m, buffer_node1, i.wrapping_mul(size_of::<i16>()) as i32),
         );
     }
@@ -11152,7 +11186,7 @@ pub unsafe fn TestDirectMemoryTest16BitWord32() {
             let mut masked = TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32And_TNode_Uint32T(
                 m as *mut CodeAssembler,
                 TNode::<Uint32T>::new_T::<Uint16T>(loaded),
-                *(&raw mut constants as *mut TNode<Uint32T>).add(j),
+                *(constants as *mut TNode<Uint32T>).add(j),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::GotoIf(
@@ -11183,7 +11217,7 @@ pub unsafe fn TestDirectMemoryTest16BitWord32() {
             masked = TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32And_TNode_Uint32T(
                 m as *mut CodeAssembler,
                 TNode::<Uint32T>::new_T::<Uint16T>(loaded),
-                *(&raw mut constants as *mut TNode<Uint32T>).add(j),
+                *(constants as *mut TNode<Uint32T>).add(j),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::GotoIf(
@@ -11210,8 +11244,8 @@ pub unsafe fn TestDirectMemoryTest16BitWord32() {
             }
             masked = TNode::<Word32T>::new_T::<Uint32T>(CodeAssembler::Word32And_TNode_Uint32T(
                 m as *mut CodeAssembler,
-                *(&raw mut constants as *mut TNode<Uint32T>).add(i),
-                *(&raw mut constants as *mut TNode<Uint32T>).add(j),
+                *(constants as *mut TNode<Uint32T>).add(i),
+                *(constants as *mut TNode<Uint32T>).add(j),
             ));
             if (*(&raw mut buffer as *mut i16).add(j) & *(&raw mut buffer as *mut i16).add(i)) != 0 {
                 CodeAssembler::GotoIf(
@@ -11354,6 +11388,7 @@ pub unsafe fn TestIsWhiteSpaceOrLineTerminator() {
     CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
     let _asm_tester = rt::guard(asm_tester);
     {
+        // Returns true if whitespace, false otherwise.
         rt::local!(m, CodeStubAssembler);
         CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(m);
@@ -11666,7 +11701,7 @@ pub unsafe fn TestIsNumberArrayIndex() {
         kMaxInt as f64 + 10.0,
     ];
     let mut i: usize = 0;
-    while i < size_of::<[i8; 26]>() {
+    while i < rt::len(&raw const indices) {
         let index = Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
             FactoryBase::<Factory>::NewNumber::<0>(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -11933,6 +11968,7 @@ pub unsafe fn TestNumberMinMax() {
         V8_Fatal,
         c"std::isnan(ft_max.CallChecked<HeapNumber>(double_a, nan)->value())"
     );
+    // Mixed smi/double values.
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
             FunctionTester::CallChecked_HeapNumber_f264(ft_max, smi_1, double_b)
@@ -12127,6 +12163,7 @@ pub unsafe fn TestNumberAddSub() {
         V8_Fatal,
         c"ft_sub.CallChecked<HeapNumber>(smi_min, smi_1)->value() == static_cast<double>(Smi::kMinValue) - 1"
     );
+    // Test mixed smi/double values.
     let _cmp = CmpEQImpl_f64_f64(
         HeapNumber::value(
             FunctionTester::CallChecked_HeapNumber_f264(ft_add, smi_1, double_a)
@@ -13323,6 +13360,8 @@ pub unsafe fn TestSingleInputPhiElimination() {
         kNumParams,
     );
     let _ft = rt::guard(ft);
+    // Generating code without an assert is enough to make sure that the
+    // single-input phi is properly eliminated.
 }
 
 pub static register_test_SingleInputPhiElimination: rt::Global<CcTest> = rt::Global::zeroed();
@@ -13804,13 +13843,15 @@ pub unsafe fn start_register_test_InstructionSchedulingCallerSavedRegisters() {
 
 pub unsafe fn TestWasmInt32ToHeapNumber() {
     let isolate = CcTest::InitIsolateOnce();
+    // Smi values.
+    // Test integers that can't be Smis (only possible if Smis are 31 bits).
     let mut test_values: [i32; 7] = [1, 0, -1, kSmiMaxValue, kSmiMinValue, kSmiMaxValue + 1, kSmiMinValue - 1];
     // FunctionTester can't handle Wasm type arguments, so for each test value,
     // build a function with the arguments baked in, then generate a no-argument
     // function to call.
     let kNumParams: i32 = 1;
     let mut i: usize = 0;
-    while i < size_of::<[i8; 7]>() {
+    while i < rt::len(&raw const test_values) {
         {
             let test_value = *(&raw mut test_values as *mut i32).add(i);
             rt::local!(asm_tester, CodeAssemblerTester);
@@ -13889,6 +13930,7 @@ pub unsafe fn TestWasmTaggedNonSmiToInt32() {
     let isolate = CcTest::InitIsolateOnce();
     let factory = Isolate::factory(isolate);
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // No Smis here; the builtin can't handle them correctly.
     let mut test_values: [Handle<Object>; 8] =
         [
             Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(
@@ -13951,7 +13993,7 @@ pub unsafe fn TestWasmTaggedNonSmiToInt32() {
     );
     let _ft = rt::guard(ft);
     let mut i: usize = 0;
-    while i < size_of::<[i8; 8]>() {
+    while i < rt::len(&raw const test_values) {
         let test_value = *(&raw mut test_values as *mut Handle<Object>).add(i);
         FunctionTester::Call_Handle_Object(ft, test_value);
         let expected = NumberToInt32(DirectHandle::<Object>::internal_new_T_674_f08ef(test_value));
@@ -13979,13 +14021,16 @@ pub unsafe fn start_register_test_WasmTaggedNonSmiToInt32() {
 
 pub unsafe fn TestWasmFloat32ToNumber() {
     let isolate = CcTest::InitIsolateOnce();
+    // Smi values.
+    // Max and min Smis can't be represented as floats.
+    // Non-Smi values.
     let mut test_values: [f32; 7] = [1.0, 0.0, -1.0, -0.0f64 as f32, 1.5f64 as f32, f32::NAN, f32::INFINITY];
     // FunctionTester can't handle Wasm type arguments, so for each test value,
     // build a function with the arguments baked in, then generate a no-argument
     // function to call.
     let kNumParams: i32 = 1;
     let mut i: usize = 0;
-    while i < size_of::<[i8; 7]>() {
+    while i < rt::len(&raw const test_values) {
         {
             let test_value = *(&raw mut test_values as *mut f32).add(i) as f64;
             rt::local!(asm_tester, CodeAssemblerTester);
@@ -14046,6 +14091,8 @@ pub unsafe fn start_register_test_WasmFloat32ToNumber() {
 
 pub unsafe fn TestWasmFloat64ToNumber() {
     let isolate = CcTest::InitIsolateOnce();
+    // Smi values.
+    // Non-Smi values.
     let mut test_values: [f64; 9] =
         [1.0, 0.0, -1.0, kSmiMaxValue as f64, kSmiMinValue as f64, -0.0, 1.5, f64::NAN, f64::INFINITY];
     // FunctionTester can't handle Wasm type arguments, so for each test value,
@@ -14053,7 +14100,7 @@ pub unsafe fn TestWasmFloat64ToNumber() {
     // function to call.
     let kNumParams: i32 = 1;
     let mut i: usize = 0;
-    while i < size_of::<[i8; 9]>() {
+    while i < rt::len(&raw const test_values) {
         {
             let test_value = *(&raw mut test_values as *mut f64).add(i);
             rt::local!(asm_tester, CodeAssemblerTester);
@@ -14132,6 +14179,9 @@ pub unsafe fn TestWasmTaggedToFloat64() {
     let isolate = CcTest::InitIsolateOnce();
     let factory = Isolate::factory(isolate);
     let _scope = rt::scoped(HandleScope::new(isolate));
+    // Smi values.
+    // Test some non-Smis.
+    // Integer Overflows on platforms with 32 bit Smis.
     let mut test_values: [Handle<Object>; 13] =
         [
             Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(1), isolate)),
@@ -14199,7 +14249,7 @@ pub unsafe fn TestWasmTaggedToFloat64() {
     );
     let _ft = rt::guard(ft);
     let mut i: usize = 0;
-    while i < size_of::<[i8; 13]>() {
+    while i < rt::len(&raw const test_values) {
         let test_value = *(&raw mut test_values as *mut Handle<Object>).add(i);
         FunctionTester::Call_Handle_Object(ft, test_value);
         let expected = NumberToFloat64(DirectHandle::<Object>::internal_new_T_674_f08ef(test_value));
@@ -14440,6 +14490,7 @@ pub unsafe fn TestPopCount() {
                 pair::<u32, i32>::__Cr_new_i32_ref_T_155_236b9(1 << 31, 1),
                 pair::<u32, i32>::__Cr_new_i32_ref_T_155_236b9(0b01010101010101010101010101010101, 16),
                 pair::<u32, i32>::__Cr_new_T_T_155_a811d(0b10101010101010101010101010101010, 16),
+                /* arbitrarily chosen */
                 pair::<u32, i32>::__Cr_new_T_T_155_a811d(0b11100011100000011100011111000111, 17),
             ] as *const [pair<u32, i32>; 6] as *const pair<u32, i32>,
             __size_: 6,
@@ -14470,6 +14521,9 @@ pub unsafe fn TestPopCount() {
             ),
         );
         if CodeAssembler::Is64(m as *const CodeAssembler) {
+            // TODO(emrich): enable once 64-bit operations are supported on 32-bit
+            // architectures.
+
             let pop64 = CodeStubAssembler::PopulationCount64(
                 m,
                 TNode::<Word64T>::new_T::<Uint64T>(CodeAssembler::Uint64Constant(m as *mut CodeAssembler, value64)),
@@ -14564,6 +14618,9 @@ pub unsafe fn TestCountTrailingZeros() {
             ),
         );
         if CodeAssembler::Is64(m as *const CodeAssembler) {
+            // TODO(emrich): enable once 64-bit operations are supported on 32-bit
+            // architectures.
+
             let pop64_ext = CodeStubAssembler::CountTrailingZeros64(
                 m,
                 TNode::<Word64T>::new_T::<Uint64T>(CodeAssembler::Uint64Constant(

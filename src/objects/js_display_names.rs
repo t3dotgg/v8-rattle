@@ -74,6 +74,10 @@ use crate::src::objects::tagged::{Tagged_Object, Tagged_d84f};
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_c12d};
 
 impl JSDisplayNames {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn internal(this: *const Self) -> Tagged_d84f {
         internal_Cast_T_SourceLocation_520_d1ea1::<CppGCManaged<DisplayNamesInternal>, CppGCManaged<DisplayNamesInternal>>(
@@ -127,9 +131,9 @@ impl JSDisplayNames {
     }
 }
 
-// Type: identifying the types of the display names.
-//
-// https://tc39.es/ecma402/#sec-properties-of-intl-displaynames-instances
+/// Type: identifying the types of the display names.
+///
+/// https://tc39.es/ecma402/#sec-properties-of-intl-displaynames-instances
 pub type Type = i32;
 pub mod type_ {
     pub const kUndefined: i32 = 0;
@@ -179,7 +183,7 @@ pub unsafe fn ToUDisplayContext(style: JSDisplayNames_Style) -> UDisplayContext 
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Abstract class for all different types.
+/// Abstract class for all different types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisplayNamesInternal_vtable {
@@ -366,11 +370,11 @@ impl LanguageNames {
                 code,
             ))
         {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArgument)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -381,17 +385,20 @@ impl LanguageNames {
             *ret = Maybe::<UnicodeString>::v8_new_NullMaybeType_8672d(kNullMaybe);
             return;
         }
+        // 1.b If IsStructurallyValidLanguageTag(code) is false, throw a RangeError
+        // exception.
+
         // 1.c Set code to CanonicalizeUnicodeLocaleId(code).
         canonicalize(l, &raw mut status);
         let mut checked = rt::room!(string);
         Locale::toLanguageTag_string(&raw mut checked, l, &raw mut status);
         let _checked = rt::guard(&raw mut checked);
         if U_FAILURE(status) != 0 {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidArgument)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArgument)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -467,11 +474,11 @@ impl RegionNames {
         string::ctor_0(code_str, code, rt::zeroed!(allocator<i8>));
         let _code_str = rt::guard(code_str);
         if !IsUnicodeRegionSubtag(code_str) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArgument)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -547,11 +554,11 @@ impl ScriptNames {
         string::ctor_0(code_str, code, rt::zeroed!(allocator<i8>));
         let _code_str = rt::guard(code_str);
         if !IsUnicodeScriptSubtag(code_str) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArgument)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -737,11 +744,11 @@ impl CurrencyNames {
         string::ctor_0(code_str, code, rt::zeroed!(allocator<i8>));
         let _code_str = rt::guard(code_str);
         if !Intl::IsWellFormedCurrency(string::to_string_view(code_str)) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArgument)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -817,11 +824,11 @@ impl CalendarNames {
         string::ctor_0(code_str, code, rt::zeroed!(allocator<i8>));
         let _code_str = rt::guard(code_str);
         if !Intl::IsWellFormedCalendar(string::to_string_view(code_str)) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArgument)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -988,11 +995,11 @@ impl DateTimeFieldNames {
     pub unsafe fn of(ret: *mut Maybe<UnicodeString>, this: *const Self, isolate: *mut Isolate, code: *const i8) {
         let field = StringToUDateTimePatternField(code);
         if field == UDATPG_FIELD_COUNT {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidArgument)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1063,7 +1070,9 @@ pub unsafe fn CreateInternal(
 }
 
 impl JSDisplayNames {
-    // https://tc39.es/ecma402/#sec-Intl.DisplayNames
+    /// Creates display names object with properties derived from input
+    /// locales and options.
+    /// https://tc39.es/ecma402/#sec-Intl.DisplayNames
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1083,9 +1092,15 @@ impl JSDisplayNames {
         let mut requested_locales = rt::room!(vector_string);
         Maybe::<vector_string>::v8_FromJust_const_754ca(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
+        // 4. Let options be ? GetOptionsObject(options).
         if !GetOptionsObject(isolate, input_options, service).internal_To_T_const_289_0bbc7(&raw mut options) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Note: No need to create a record. It's not observable.
+        // 5. Let opt be a new Record.
+
+        // 6. Let localeData be %DisplayNames%.[[LocaleData]].
+
         // 7. Let matcher be ? GetOption(options, "localeMatcher", "string", «
         // "lookup", "best fit" », "best fit").
         let maybe_locale_matcher = Intl::GetLocaleMatcher(isolate, options, service);
@@ -1118,11 +1133,11 @@ impl JSDisplayNames {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1176,6 +1191,8 @@ impl JSDisplayNames {
             return MaybeDirectHandle::<Self>::new();
         }
         let style_enum = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_style);
+        // 11. Set displayNames.[[Style]] to style.
+
         // 12. Let type be ? GetOption(options, "type", "string", « "language",
         // "region", "script", "currency" , "calendar", "dateTimeField", "unit"»,
         // undefined).
@@ -1238,11 +1255,11 @@ impl JSDisplayNames {
         let type_enum = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_type);
         // 13. If type is undefined, throw a TypeError exception.
         if type_enum == type_::kUndefined {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kInvalidArgument)
+                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kInvalidArgument)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1252,6 +1269,8 @@ impl JSDisplayNames {
             );
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // 14. Set displayNames.[[Type]] to type.
+
         // 15. Let fallback be ? GetOption(options, "fallback", "string",
         //     « "code", "none" », "code").
         let maybe_fallback = GetStringOption_span_const_string_view(
@@ -1284,6 +1303,8 @@ impl JSDisplayNames {
             return MaybeDirectHandle::<Self>::new();
         }
         let fallback_enum = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_fallback);
+        // 16. Set displayNames.[[Fallback]] to fallback.
+
         let mut language_display_enum = js_display_names_language_display::kDialect;
         // 24. Let languageDisplay be ? GetOption(options, "languageDisplay",
         // "string", « "dialect", "standard" », "dialect").
@@ -1321,6 +1342,28 @@ impl JSDisplayNames {
             // a. Set displayNames.[[LanguageDisplay]] to languageDisplay.
             language_display_enum = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_language_display);
         }
+        // Set displayNames.[[Fallback]] to fallback.
+
+        // 17. Set displayNames.[[Locale]] to the value of r.[[Locale]].
+
+        // Let dataLocale be r.[[dataLocale]].
+
+        // Let dataLocaleData be localeData.[[<dataLocale>]].
+
+        // Let types be dataLocaleData.[[types]].
+
+        // Assert: types is a Record (see 1.3.3).
+
+        // Let typeFields be types.[[<type>]].
+
+        // Assert: typeFields is a Record (see 1.3.3).
+
+        // Let styleFields be typeFields.[[<style>]].
+
+        // Assert: styleFields is a Record (see 1.3.3).
+
+        // Set displayNames.[[Fields]] to styleFields.
+
         let mut internal =
             shared_ptr::<DisplayNamesInternal, *mut DisplayNamesInternal>::new_DisplayNamesInternal_0(CreateInternal(
                 icu_locale,
@@ -1331,11 +1374,11 @@ impl JSDisplayNames {
             ));
         let _internal = rt::guard(&raw mut internal);
         if __Cr_op_eq_T_mutrtcvoid_1005_5d793::<DisplayNamesInternal>(internal, std::ptr::null_mut::<rt::c_void>()) {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kIcuError)
+                    Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1377,7 +1420,7 @@ impl JSDisplayNames {
         MaybeDirectHandle::<Self>::new_T_259::<Self>(display_names)
     }
 
-    // https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.resolvedOptions
+    /// https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.resolvedOptions
     pub unsafe fn ResolvedOptions(isolate: *mut Isolate, display_names: DirectHandle<Self>) -> DirectHandle<JSObject> {
         let factory = Isolate::factory(isolate);
         // 4. Let options be ! ObjectCreate(%ObjectPrototype%).
@@ -1489,7 +1532,7 @@ impl JSDisplayNames {
         options
     }
 
-    // https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.of
+    /// https://tc39.es/ecma402/#sec-Intl.DisplayNames.prototype.of
     pub unsafe fn Of(
         isolate: *mut Isolate,
         display_names: DirectHandle<Self>,
@@ -1642,19 +1685,22 @@ pub struct JSDisplayNames {
     pub flags_: SmiBitFieldMember<JSDisplayNames_Flags>,
 }
 
-// Style: identifying the display names style used.
-//
-// https://tc39.es/ecma402/#sec-properties-of-intl-displaynames-instances
+/// Style: identifying the display names style used.
+///
+/// https://tc39.es/ecma402/#sec-properties-of-intl-displaynames-instances
 pub type JSDisplayNames_Style = i32;
 pub mod js_display_names_style {
+    /// Everything spelled out.
     pub const kLong: i32 = 0;
+    /// Abbreviations used when possible.
     pub const kShort: i32 = 1;
+    /// Use the shortest possible form.
     pub const kNarrow: i32 = 2;
 }
 
-// Type: identifying the fallback of the display names.
-//
-// https://tc39.es/ecma402/#sec-properties-of-intl-displaynames-instances
+/// Type: identifying the fallback of the display names.
+///
+/// https://tc39.es/ecma402/#sec-properties-of-intl-displaynames-instances
 pub type JSDisplayNames_Fallback = i32;
 pub mod js_display_names_fallback {
     pub const kCode: i32 = 0;

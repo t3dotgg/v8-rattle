@@ -251,6 +251,9 @@ pub unsafe fn TestProfileNodeFindOrAddChildWithLineNumber() {
         &raw mut a,
         LineAndColumn { line: -1, column: CpuProfileNode::kNoColumnNumberInfo },
     );
+    // a --(22)--> child1
+    //   --(23)--> child1
+
     let mut child1 = CodeEntry::new(
         log_event_listener_code_tag::kFunction,
         c"child1".as_ptr(),
@@ -522,7 +525,7 @@ pub unsafe fn TestProfileTreeAddPathFromEnd() {
     vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
         path_vec,
         &raw mut path as *mut *mut CodeEntry,
-        (&raw mut path as *mut *mut CodeEntry).add(size_of::<[i8; 8]>()),
+        (&raw mut path as *mut *mut CodeEntry).add(rt::len(&raw const path)),
     );
     let _path_vec = rt::guard(path_vec);
     ProfileTree::AddPathFromEnd(
@@ -655,7 +658,7 @@ pub unsafe fn TestProfileTreeAddPathFromEnd() {
     vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
         path2_vec,
         &raw mut path2 as *mut *mut CodeEntry,
-        (&raw mut path2 as *mut *mut CodeEntry).add(size_of::<[i8; 3]>()),
+        (&raw mut path2 as *mut *mut CodeEntry).add(rt::len(&raw const path2)),
     );
     let _path2_vec = rt::guard(path2_vec);
     ProfileTree::AddPathFromEnd(
@@ -890,7 +893,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
         e1_path_vec,
         &raw mut e1_path as *mut *mut CodeEntry,
-        (&raw mut e1_path as *mut *mut CodeEntry).add(size_of::<[i8; 1]>()),
+        (&raw mut e1_path as *mut *mut CodeEntry).add(rt::len(&raw const e1_path)),
     );
     let _e1_path_vec = rt::guard(e1_path_vec);
     rt::local!(single_child_tree, ProfileTree);
@@ -932,7 +935,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
         e2_e1_path_vec,
         &raw mut e2_e1_path as *mut *mut CodeEntry,
-        (&raw mut e2_e1_path as *mut *mut CodeEntry).add(size_of::<[i8; 2]>()),
+        (&raw mut e2_e1_path as *mut *mut CodeEntry).add(rt::len(&raw const e2_e1_path)),
     );
     let _e2_e1_path_vec = rt::guard(e2_e1_path_vec);
     rt::local!(flat_tree, ProfileTree);
@@ -969,6 +972,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
         LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
         true,
     );
+    // Results in {root,0,0} -> {entry1,0,2} -> {entry2,0,3}
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, ProfileNode::self_ticks(ProfileTree::root(flat_tree)));
     rt::check!(_cmp, V8_Fatal, c"0u == flat_tree.root()->self_ticks()");
     node1 = ProfileTreeTestHelper::Walk(
@@ -989,6 +993,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     rt::check!(!node2.is_null(), V8_Fatal, c"node2");
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(3, ProfileNode::self_ticks(node2));
     rt::check!(_cmp, V8_Fatal, c"3u == node2->self_ticks()");
+    // Must calculate {root,5,0} -> {entry1,5,2} -> {entry2,3,3}
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, ProfileNode::self_ticks(ProfileTree::root(flat_tree)));
     rt::check!(_cmp, V8_Fatal, c"0u == flat_tree.root()->self_ticks()");
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(2, ProfileNode::self_ticks(node1));
@@ -998,7 +1003,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
         e2_path_vec,
         &raw mut e2_path as *mut *mut CodeEntry,
-        (&raw mut e2_path as *mut *mut CodeEntry).add(size_of::<[i8; 1]>()),
+        (&raw mut e2_path as *mut *mut CodeEntry).add(rt::len(&raw const e2_path)),
     );
     let _e2_path_vec = rt::guard(e2_path_vec);
     let mut entry3 = CodeEntry::new(
@@ -1016,7 +1021,7 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     vector_CodeEntry_ptr::__Cr_ctor_T_T_211_fca0f(
         e3_path_vec,
         &raw mut e3_path as *mut *mut CodeEntry,
-        (&raw mut e3_path as *mut *mut CodeEntry).add(size_of::<[i8; 1]>()),
+        (&raw mut e3_path as *mut *mut CodeEntry).add(rt::len(&raw const e3_path)),
     );
     let _e3_path_vec = rt::guard(e3_path_vec);
     rt::local!(wide_tree, ProfileTree);
@@ -1083,6 +1088,9 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
         LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
         true,
     );
+    // Results in            -> {entry1,0,2} -> {entry2,0,1}
+    //            {root,0,0} -> {entry2,0,3}
+    //                       -> {entry3,0,4}
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, ProfileNode::self_ticks(ProfileTree::root(wide_tree)));
     rt::check!(_cmp, V8_Fatal, c"0u == wide_tree.root()->self_ticks()");
     node1 = ProfileTreeTestHelper::Walk(
@@ -1121,6 +1129,9 @@ pub unsafe fn TestProfileTreeCalculateTotalTicks() {
     rt::check!(!node3.is_null(), V8_Fatal, c"node3");
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(4, ProfileNode::self_ticks(node3));
     rt::check!(_cmp, V8_Fatal, c"4u == node3->self_ticks()");
+    // Calculates             -> {entry1,3,2} -> {entry2,1,1}
+    //            {root,10,0} -> {entry2,3,3}
+    //                        -> {entry3,4,4}
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, ProfileNode::self_ticks(ProfileTree::root(wide_tree)));
     rt::check!(_cmp, V8_Fatal, c"0u == wide_tree.root()->self_ticks()");
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(2, ProfileNode::self_ticks(node1));
@@ -1336,7 +1347,7 @@ pub unsafe fn TestCodeMapMoveAndDeleteCode() {
         InstructionStreamMap::FindEntry(instruction_stream_map, ToAddress(0x1700), std::ptr::null_mut::<usize>()),
     );
     rt::check!(_cmp, V8_Fatal, c"entry2 == instruction_stream_map.FindEntry(ToAddress(0x1700))");
-    InstructionStreamMap::MoveCode(instruction_stream_map, ToAddress(0x1500), ToAddress(0x1700));
+    InstructionStreamMap::MoveCode(instruction_stream_map, ToAddress(0x1500), ToAddress(0x1700)); // Deprecate bbb.
     rt::check!(
         InstructionStreamMap::FindEntry(instruction_stream_map, ToAddress(0x1500), std::ptr::null_mut::<usize>())
             .is_null(),
@@ -1483,7 +1494,7 @@ pub unsafe fn TestSymbolizeTickSample() {
     (*sample2).pc = ToPointer(0x1925);
     (*sample2).tos = ToPointer(0x1900);
     (*sample2).stack[0] = ToPointer(0x1780);
-    (*sample2).stack[1] = ToPointer(0x10000);
+    (*sample2).stack[1] = ToPointer(0x10000); // non-existent.
     (*sample2).stack[2] = ToPointer(0x1620);
     (*sample2).frames_count = 3;
     {
@@ -1644,7 +1655,7 @@ pub unsafe fn TestSampleIds() {
     (*sample2).timestamp = TimeTicks::Now();
     (*sample2).pc = ToPointer(0x1925);
     (*sample2).stack[0] = ToPointer(0x1780);
-    (*sample2).stack[1] = ToPointer(0x10000);
+    (*sample2).stack[1] = ToPointer(0x10000); // non-existent.
     (*sample2).stack[2] = ToPointer(0x1620);
     (*sample2).frames_count = 3;
     {
@@ -2193,8 +2204,8 @@ impl MockPlatform_MockTaskRunner {
     #[inline]
     pub unsafe fn IdleTasksEnabled(this: *mut Self) -> bool { false }
 
-    // The runner supports non-nestable tasks (as that's required by cctests)
-    // but they are never executed.
+    /// The runner supports non-nestable tasks (as that's required by cctests)
+    /// but they are never executed.
     #[inline]
     pub unsafe fn NonNestableTasksEnabled(this: *const Self) -> bool { true }
 

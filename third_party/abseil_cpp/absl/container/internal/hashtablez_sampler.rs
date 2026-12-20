@@ -97,6 +97,7 @@ pub unsafe fn TriggerHashtablezConfigListener() {
     }
 }
 
+/// Returns a global Sampler.
 pub unsafe fn GlobalHashtablezSampler() -> *mut HashtablezSampler {
     if GlobalHashtablezSampler_sampler_guard.begin() {
         NoDestructor::<HashtablezSampler, 704>::absl_ctor_0_121_57627(GlobalHashtablezSampler_sampler.p());
@@ -110,6 +111,7 @@ pub static GlobalHashtablezSampler_sampler: rt::Global<NoDestructor<HashtablezSa
 pub static GlobalHashtablezSampler_sampler_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl HashtablezInfo {
+    /// Constructs the object but does not fill in any fields.
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut Sample_HashtablezInfo) = Sample_HashtablezInfo::new();
         (*this).capacity = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1();
@@ -126,6 +128,8 @@ impl HashtablezInfo {
 
     pub unsafe fn dtor(this: *mut Self) {}
 
+    /// Puts the object into a clean state, fills in the logically `const` members,
+    /// blocking for any readers that are currently sampling the object.
     pub unsafe fn PrepareForSampling(
         this: *mut Self,
         stride: isize,
@@ -148,7 +152,11 @@ impl HashtablezInfo {
         // The inliner makes hardcoded skip_count difficult (especially when combined
         // with LTO).  We use the ability to exclude stacks by regex when encoding
         // instead.
-        (*this).depth = GetStackTrace(&raw mut (*this).stack as *mut *mut rt::c_void, Self::kMaxStackDepth, 0) as u32;
+        (*this).depth = GetStackTrace(
+            &raw mut (*this).stack as *mut *mut rt::c_void,
+            Self::kMaxStackDepth,
+            /* skip_count= */ 0,
+        ) as u32;
         (*this).inline_element_size = inline_element_size_value;
         (*this).key_size = key_size_value;
         (*this).value_size = value_size_value;
@@ -192,10 +200,17 @@ pub static ShouldForceSampling_global_state: rt::Global<__Cr_atomic_d82f7<u32, _
         _of: std::marker::PhantomData,
     });
 
+/// Returns a sampling handle.
+/// Must be called only if HashSetShouldBeSampled() returned true.
+/// Returned handle still can be unsampled if sampling is not possible or if
+/// `info.is_hashtablez_enabled` is false.
 pub unsafe fn ForcedTrySample(p1: *const HashtableTypeInfo) -> HashtablezInfoHandle {
     HashtablezInfoHandle::new(std::ptr::null_mut::<rt::c_void>())
 }
 
+/// In case sampling needs to be disabled and re-enabled in tests, this function
+/// can be used to reset the sampling state for the current thread.
+/// It is useful to avoid sampling attempts and sampling delays in tests.
 pub unsafe fn TestOnlyRefreshSamplingStateForCurrentThread() {}
 
 pub unsafe fn SampleSlow(
@@ -326,6 +341,7 @@ pub unsafe fn SetHashtablezConfigListener(l: Option<unsafe fn()>) {
     );
 }
 
+/// Enables or disables sampling for Swiss tables.
 pub unsafe fn IsHashtablezEnabled() -> bool {
     __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
         g_hashtablez_enabled.p() as *const __atomic_base_bool_0,
@@ -342,6 +358,7 @@ pub unsafe fn SetHashtablezEnabledInternal(enabled: bool) {
     __atomic_base_bool_0::store(g_hashtablez_enabled.p() as *mut __atomic_base_bool_0, enabled, memory_order_release);
 }
 
+/// Sets the rate at which Swiss tables will be sampled.
 pub unsafe fn GetHashtablezSampleParameter() -> i32 {
     __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
         &raw const (*g_hashtablez_sample_parameter.p()).base.base,
@@ -358,6 +375,7 @@ pub unsafe fn SetHashtablezSampleParameterInternal(rate: i32) {
     if rate > 0 {
         __atomic_base_i32_0::store(&raw mut (*g_hashtablez_sample_parameter.p()).base.base, rate, memory_order_release);
     } else {
+        // NOLINT(runtime/int)
         let absl_raw_log_internal_basename: *const i8 =
             c"../../third_party/abseil-cpp/absl/container/internal/hashtablez_sampler.cc".as_ptr().add(53);
         RawLog_bf69f(
@@ -370,6 +388,7 @@ pub unsafe fn SetHashtablezSampleParameterInternal(rate: i32) {
     }
 }
 
+/// Sets a soft max for the number of samples that will be kept.
 pub unsafe fn GetHashtablezMaxSamples() -> usize { HashtablezSampler::GetMaxSamples(GlobalHashtablezSampler()) }
 
 pub unsafe fn SetHashtablezMaxSamples(max: usize) {
@@ -392,15 +411,15 @@ pub unsafe fn SetHashtablezMaxSamplesInternal(max: usize) {
     }
 }
 
-// Stores information about a sampled hashtable.  All mutations to this *must*
-// be made through `Record*` functions below.  All reads from this *must* only
-// occur in the callback to `HashtablezSampler::Iterate`.
+/// Stores information about a sampled hashtable.  All mutations to this *must*
+/// be made through `Record*` functions below.  All reads from this *must* only
+/// occur in the callback to `HashtablezSampler::Iterate`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashtablezInfo {
     pub base: Sample_HashtablezInfo,
-    // These fields are mutated by the various Record* APIs and need to be
-    // thread-safe.
+    /// These fields are mutated by the various Record* APIs and need to be
+    /// thread-safe.
     pub capacity: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub size: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub num_erases: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
@@ -412,23 +431,26 @@ pub struct HashtablezInfo {
     pub max_reserve: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub create_time: Time,
     pub depth: u32,
-    // The SOO capacity for this table in elements (not bytes). Note that sampled
-    // tables are never SOO because we need to store the infoz handle on the heap.
-    // Tables that would be SOO if not sampled should have: soo_capacity > 0 &&
-    // size <= soo_capacity && max_reserve <= soo_capacity.
+    /// The SOO capacity for this table in elements (not bytes). Note that sampled
+    /// tables are never SOO because we need to store the infoz handle on the heap.
+    /// Tables that would be SOO if not sampled should have: soo_capacity > 0 &&
+    /// size <= soo_capacity && max_reserve <= soo_capacity.
     pub soo_capacity: u16,
     pub stack: [*mut rt::c_void; HashtablezInfo::kMaxStackDepth as usize],
+    /// How big is the slot in bytes?
     pub inline_element_size: usize,
+    /// sizeof(key_type)
     pub key_size: usize,
+    /// sizeof(value_type)
     pub value_size: usize,
 }
 
 impl HashtablezInfo {
-    // All of the fields below are set by `PrepareForSampling`, they must not be
-    // mutated in `Record*` functions.  They are logically `const` in that sense.
-    // These are guarded by init_mu, but that is not externalized to clients,
-    // which can read them only during `SampleRecorder::Iterate` which will hold
-    // the lock.
+    /// All of the fields below are set by `PrepareForSampling`, they must not be
+    /// mutated in `Record*` functions.  They are logically `const` in that sense.
+    /// These are guarded by init_mu, but that is not externalized to clients,
+    /// which can read them only during `SampleRecorder::Iterate` which will hold
+    /// the lock.
     pub const kMaxStackDepth: i32 = 64;
 }
 
@@ -436,13 +458,13 @@ impl HashtablezInfo {
 #[derive(Clone, Copy)]
 pub struct SamplingState {
     pub next_sample: isize,
-    // When we make a sampling decision, we record that distance so we can weight
-    // each sample.
+    /// When we make a sampling decision, we record that distance so we can weight
+    /// each sample.
     pub sample_stride: isize,
 }
 
-// Ensure that when Hashtablez is turned off at compile time, HashtablezInfo can
-// be removed by the linker, in order to reduce the binary size.
+/// Ensure that when Hashtablez is turned off at compile time, HashtablezInfo can
+/// be removed by the linker, in order to reduce the binary size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashtablezInfoHandle {
@@ -475,9 +497,9 @@ impl HashtablezInfoHandle {
     pub unsafe fn RecordErase(this: *mut Self) {}
 }
 
-// Returns true if the next table should be sampled.
-// This function updates the global state.
-// If the function returns true, actual sampling should be done by calling
-// ForcedTrySample().
+/// Returns true if the next table should be sampled.
+/// This function updates the global state.
+/// If the function returns true, actual sampling should be done by calling
+/// ForcedTrySample().
 #[inline]
 pub unsafe fn ShouldSampleNextTable() -> bool { false }

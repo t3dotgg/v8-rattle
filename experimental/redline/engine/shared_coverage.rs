@@ -18,6 +18,13 @@ use crate::lib::string::string;
 use crate::lib::unordered_map::unordered_map_u32_i32;
 
 impl SharedCoverage {
+    /// Called by every worker after its target started. The first call sizes
+    /// the state; later calls only check that the target is the same binary.
+    /// `num_edges` is the size of the feature index space (CoverageMap::
+    /// num_edges()). Only features 1..counted_edges count for found_edges() and
+    /// coverage_fraction(). Crash deduplication reads only the edges
+    /// 1..real_edges (CoverageMap::real_edges()), not the bucket features. Zero
+    /// means num_edges.
     pub unsafe fn Initialize(
         this: *mut Self,
         num_edges: u32,
@@ -113,10 +120,12 @@ impl SharedCoverage {
                 memory_order_relaxed,
             );
         }
-        (*this).words_ = words;
+        (*this).words_ = words; // publishes the state (last)
         true
     }
 
+    /// (found_edges() - suppressed_flaky_edges()) / (counted_edges + 1): the
+    /// ratio Fuzzilli reports, without the suppressed flaky edges.
     pub unsafe fn coverage_fraction(this: *const Self) -> f64 {
         if (*this).num_edges_ == 0 {
             return 0.0;
@@ -129,6 +138,9 @@ impl SharedCoverage {
         found as f64 / (*this).counted_edges_.wrapping_add(1) as f64
     }
 
+    /// Claims every edge set in `bitmap` that nobody claimed before and
+    /// returns them (strictly increasing). The caller is now responsible for
+    /// these edges: it must either add a program for them or Release() them.
     pub unsafe fn ClaimNewEdges(ret: *mut vector_BigO, this: *mut Self, bitmap: *const u8) {
         *ret = vector_BigO::new();
         let _claimed = rt::guard(ret);
@@ -177,6 +189,7 @@ impl SharedCoverage {
         core::mem::forget(_claimed);
     }
 
+    /// Whether `bitmap` has unclaimed edges, without claiming them.
     pub unsafe fn HasNewEdges(this: *const Self, bitmap: *const u8) -> bool {
         let mut w: u32 = 0;
         while w < (*this).words_ {
@@ -200,6 +213,7 @@ impl SharedCoverage {
         false
     }
 
+    /// Gives claimed edges back (the program reaching them was not kept).
     pub unsafe fn Release(this: *mut Self, edges: *const vector_BigO) {
         let mut count: u32 = 0;
         for edge in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
@@ -226,6 +240,7 @@ impl SharedCoverage {
         }
     }
 
+    /// Marks edges as claimed without a program (state import, flaky edges).
     pub unsafe fn MarkSeen(this: *mut Self, edges: *const vector_BigO) {
         let mut count: u32 = 0;
         for edge in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
@@ -252,6 +267,7 @@ impl SharedCoverage {
         }
     }
 
+    /// Whether `edge` is currently claimed.
     pub unsafe fn IsSeen(this: *const Self, edge: u32) -> bool {
         if edge == 0 || edge > (*this).num_edges_ {
             return true;
@@ -264,6 +280,8 @@ impl SharedCoverage {
             == 0
     }
 
+    /// Number of seen features in [first, last], for the statistics. It scans
+    /// the virgin bits.
     pub unsafe fn CountSeen(this: *const Self, mut first: u32, mut last: u32) -> u32 {
         let mut count: u32 = 0;
         if first == 0 {
@@ -292,6 +310,8 @@ impl SharedCoverage {
         count
     }
 
+    /// Like ClaimNewEdges for the crash bits; returns whether the crash reached
+    /// edges no earlier crash reached (i.e. it is probably a new crash).
     pub unsafe fn ClaimNewCrashEdges(this: *mut Self, bitmap: *const u8) -> bool {
         let mut any = false;
         let mut w: u32 = 0;
@@ -325,6 +345,10 @@ impl SharedCoverage {
         any
     }
 
+    /// Records that `edge` was reached by a program but not reproducibly.
+    /// Returns true if the edge has now failed `threshold` times: the caller
+    /// should keep it claimed (so that it stops costing determinism re-runs)
+    /// instead of releasing it.
     pub unsafe fn RecordFlaky(this: *mut Self, edge: u32, threshold: i32) -> bool {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).flaky_mutex_);
@@ -345,15 +369,15 @@ impl SharedCoverage {
     }
 }
 
-// Coverage bookkeeping shared by all workers of a fuzzing session: which
-// edges some corpus program already reaches ("virgin bits", one bit per
-// edge, set while unseen), which edges some crash already reached, and how
-// often each edge failed a determinism check.
-//
-// Every worker owns a target process with its own bitmap (CoverageMap); the
-// bitmaps are scanned against this shared state. Claiming is atomic per
-// 64-bit word, so two workers that reach the same new edge at the same time
-// never both consider it new.
+/// Coverage bookkeeping shared by all workers of a fuzzing session: which
+/// edges some corpus program already reaches ("virgin bits", one bit per
+/// edge, set while unseen), which edges some crash already reached, and how
+/// often each edge failed a determinism check.
+///
+/// Every worker owns a target process with its own bitmap (CoverageMap); the
+/// bitmaps are scanned against this shared state. Claiming is atomic per
+/// 64-bit word, so two workers that reach the same new edge at the same time
+/// never both consider it new.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedCoverage {
@@ -409,8 +433,8 @@ impl SharedCoverage {
         )
     }
 
-    // The number of counted edges (1..counted_edges) that reached the flaky
-    // threshold. Like found_edges(), it does not include the other features.
+    /// The number of counted edges (1..counted_edges) that reached the flaky
+    /// threshold. Like found_edges(), it does not include the other features.
     #[inline]
     pub unsafe fn suppressed_flaky_edges(this: *const Self) -> usize {
         __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(

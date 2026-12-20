@@ -4,13 +4,13 @@
 //
 // From include/v8-microtask.h
 
-// *
-// Policy for running microtasks:
-//  - explicit: microtasks are invoked with the
-//              Isolate::PerformMicrotaskCheckpoint() method;
-//  - scoped: microtasks invocation is controlled by MicrotasksScope objects;
-//  - auto: microtasks are invoked when the script call depth decrements
-//          to zero.
+/// *
+/// Policy for running microtasks:
+///  - explicit: microtasks are invoked with the
+///              Isolate::PerformMicrotaskCheckpoint() method;
+///  - scoped: microtasks invocation is controlled by MicrotasksScope objects;
+///  - auto: microtasks are invoked when the script call depth decrements
+///          to zero.
 pub type MicrotasksPolicy = i32;
 pub mod microtasks_policy {
     pub const kExplicit: i32 = 0;

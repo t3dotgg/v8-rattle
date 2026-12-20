@@ -67,11 +67,11 @@ impl MakeGarbageCollectedTraitInternal {
     }
 }
 
-// Fast path for regular allocations for the default space with
-// `kDefaultAlignment` byte alignment.
+/// Fast path for regular allocations for the default space with
+/// `kDefaultAlignment` byte alignment.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCInfoType, const contain_mixins: i32>
+pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<GCInfoType, const CONTAIN_MIXINS: i32>
 {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<GCInfoType>,
@@ -432,7 +432,7 @@ impl internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<V8Con
     }
 }
 
-// Default space with >`kDefaultAlignment` byte alignment.
+/// Default space with >`kDefaultAlignment` byte alignment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29<GCInfoType> {
@@ -440,7 +440,7 @@ pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_d6d29
     pub _of: std::marker::PhantomData<GCInfoType>,
 }
 
-// Custom space with `kDefaultAlignment` byte alignment.
+/// Custom space with `kDefaultAlignment` byte alignment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_9229f<GCInfoType, CustomSpace> {
@@ -459,12 +459,12 @@ impl MakeGarbageCollectedTraitInternal {
         MakeGarbageCollectedTraitInternal_MixinTag { _empty: 0 };
 }
 
-// *
-// Base trait that provides utilities for advancers users that have custom
-// allocation needs (e.g., overriding size). It's expected that users override
-// MakeGarbageCollectedTrait (see below) and inherit from
-// MakeGarbageCollectedTraitBase and make use of the low-level primitives
-// offered to allocate and construct an object.
+/// *
+/// Base trait that provides utilities for advancers users that have custom
+/// allocation needs (e.g., overriding size). It's expected that users override
+/// MakeGarbageCollectedTrait (see below) and inherit from
+/// MakeGarbageCollectedTraitBase and make use of the low-level primitives
+/// offered to allocate and construct an object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MakeGarbageCollectedTraitBase<T> {
@@ -490,6 +490,13 @@ pub type MakeGarbageCollectedTraitBase_GCedWithInlinedArray_Small =
     MakeGarbageCollectedTraitBase<GCedWithInlinedArray<SimpleGCed<64>>>;
 
 impl MakeGarbageCollectedTraitBase<GCedBuffer> {
+    /// *
+    /// Allocates memory for an object of type T.
+    ///
+    /// \param handle AllocationHandle identifying the heap to allocate the object
+    ///  on.
+    /// \param size The size that should be reserved for the object.
+    /// \returns the memory to construct an object of type T on.
     #[inline(always)]
     pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_76b34(
         handle: *mut AllocationHandle,
@@ -600,33 +607,38 @@ impl MakeGarbageCollectedTraitBase<V8Console> {
 }
 
 impl<T: Copy> MakeGarbageCollectedTraitBase<T> {
+    /// *
+    /// Marks an object as fully constructed, resulting in precise handling by the
+    /// garbage collector.
+    ///
+    /// \param payload The base pointer the object is allocated at.
     #[inline(always)]
     pub unsafe fn MarkObjectAsFullyConstructed(payload: *const rt::c_void) {
         MakeGarbageCollectedTraitInternal::MarkObjectAsFullyConstructed(payload);
     }
 }
 
-// *
-// Passed to MakeGarbageCollected to specify how many bytes should be appended
-// to the allocated object.
-//
-// Example:
-// \code
-// class InlinedArray final : public GarbageCollected<InlinedArray> {
-// public:
-//  explicit InlinedArray(size_t bytes) : size(bytes), byte_array(this + 1) {}
-//  void Trace(Visitor*) const {}
-//
-//  size_t size;
-//  char* byte_array;
-// };
-//
-// auto* inlined_array = MakeGarbageCollected<InlinedArray(
-//   GetAllocationHandle(), AdditionalBytes(4), 4);
-// for (size_t i = 0; i < 4; i++) {
-//  Process(inlined_array->byte_array[i]);
-// }
-// \endcode
+/// *
+/// Passed to MakeGarbageCollected to specify how many bytes should be appended
+/// to the allocated object.
+///
+/// Example:
+/// \code
+/// class InlinedArray final : public GarbageCollected<InlinedArray> {
+/// public:
+///  explicit InlinedArray(size_t bytes) : size(bytes), byte_array(this + 1) {}
+///  void Trace(Visitor*) const {}
+///
+///  size_t size;
+///  char* byte_array;
+/// };
+///
+/// auto* inlined_array = MakeGarbageCollected<InlinedArray(
+///   GetAllocationHandle(), AdditionalBytes(4), 4);
+/// for (size_t i = 0; i < 4; i++) {
+///  Process(inlined_array->byte_array[i]);
+/// }
+/// \endcode
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AdditionalBytes {
@@ -638,15 +650,15 @@ impl AdditionalBytes {
     pub unsafe fn new(bytes: u32) -> Self { Self { value: bytes } }
 }
 
-// *
-// Default trait class that specifies how to construct an object of type T.
-// Advanced users may override how an object is constructed using the utilities
-// that are provided through MakeGarbageCollectedTraitBase.
-//
-// Any trait overriding construction must
-// - allocate through `MakeGarbageCollectedTraitBase<T>::Allocate`;
-// - mark the object as fully constructed using
-//  `MakeGarbageCollectedTraitBase<T>::MarkObjectAsFullyConstructed`;
+/// *
+/// Default trait class that specifies how to construct an object of type T.
+/// Advanced users may override how an object is constructed using the utilities
+/// that are provided through MakeGarbageCollectedTraitBase.
+///
+/// Any trait overriding construction must
+/// - allocate through `MakeGarbageCollectedTraitBase<T>::Allocate`;
+/// - mark the object as fully constructed using
+///  `MakeGarbageCollectedTraitBase<T>::MarkObjectAsFullyConstructed`;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MakeGarbageCollectedTrait<T> {
@@ -908,13 +920,13 @@ impl MakeGarbageCollectedTrait<GCedBuffer> {
     }
 }
 
-// *
-// Constructs a managed object of type T where T transitively inherits from
-// GarbageCollected.
-//
-// \param args List of arguments with which an instance of T will be
-//  constructed.
-// \returns an instance of type T.
+/// *
+/// Constructs a managed object of type T where T transitively inherits from
+/// GarbageCollected.
+///
+/// \param args List of arguments with which an instance of T will be
+///  constructed.
+/// \returns an instance of type T.
 #[cfg(feature = "unittests")]
 #[inline(always)]
 pub unsafe fn cppgc_MakeGarbageCollected_AllocationHandle_ref_T_336_89a17<T: Copy>(
@@ -1044,15 +1056,15 @@ pub unsafe fn MakeGarbageCollected_Data_02d5(
     object
 }
 
-// *
-// Constructs a managed object of type T where T transitively inherits from
-// GarbageCollected. Created objects will have additional bytes appended to
-// it. Allocated memory would suffice for `sizeof(T) + additional_bytes`.
-//
-// \param additional_bytes Denotes how many bytes to append to T.
-// \param args List of arguments with which an instance of T will be
-//  constructed.
-// \returns an instance of type T.
+/// *
+/// Constructs a managed object of type T where T transitively inherits from
+/// GarbageCollected. Created objects will have additional bytes appended to
+/// it. Allocated memory would suffice for `sizeof(T) + additional_bytes`.
+///
+/// \param additional_bytes Denotes how many bytes to append to T.
+/// \param args List of arguments with which an instance of T will be
+///  constructed.
+/// \returns an instance of type T.
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_GCedBuffer(
     handle: *mut AllocationHandle,

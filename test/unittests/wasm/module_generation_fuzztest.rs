@@ -234,6 +234,7 @@ impl ModuleGenerationTest {
         );
     }
 
+    /// The different fuzztest targets.
     pub unsafe fn TestMVP(this: *mut Self, tier_mask: i32, debug_mask: i32, input: *const vector_JsType) {
         Self::Test(this, WasmModuleGenerationOptions::MVP(), tier_mask, debug_mask, input, true);
     }
@@ -365,8 +366,10 @@ pub unsafe fn SimdSeeds(ret: *mut vector_tuple_i32_i32_vector_u8_bool) {
     let _regress_469286969 = rt::guard(&raw mut regress_469286969);
     {
         rt::temp!(t_2, [tuple_i32_i32_vector_u8_bool; 1]);
-        let a_3 = t_2.p() as *mut tuple_i32_i32_vector_u8_bool;
-        tuple_i32_i32_vector_u8_bool::ctor_tuple_i32_i32_vector_u8_bool_ref(a_3, &raw const regress_469286969);
+        tuple_i32_i32_vector_u8_bool::ctor_tuple_i32_i32_vector_u8_bool_ref(
+            t_2.p() as *mut tuple_i32_i32_vector_u8_bool,
+            &raw const regress_469286969,
+        );
         vector_tuple_i32_i32_vector_u8_bool::ctor_initializer_list_tuple_i32_i32_vector_u8_bool(
             ret,
             initializer_list::<tuple_i32_i32_vector_u8_bool> {

@@ -46,9 +46,9 @@ impl container_internal_raw_hash_map_e1163<NodeHashMapPolicy_5927, hash_pair_usi
         Self { base: container_internal_raw_hash_set_5da91::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::container_internal_new_53b1d(), _of: std::marker::PhantomData }
     }
 
-    // All `try_emplace()` overloads make the same guarantees regarding rvalue
-    // arguments as `std::unordered_map::try_emplace()`, namely that these
-    // functions will not move from rvalue arguments if insertions do not happen.
+    /// All `try_emplace()` overloads make the same guarantees regarding rvalue
+    /// arguments as `std::unordered_map::try_emplace()`, namely that these
+    /// functions will not move from rvalue arguments if insertions do not happen.
     #[inline]
     pub unsafe fn try_emplace_pair_usize_Symbol_ptr_0_0(
         this: *mut Self,
@@ -83,6 +83,11 @@ impl container_internal_raw_hash_map_e1163<NodeHashMapPolicy_5927, hash_pair_usi
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             container_internal_raw_hash_set_5da91::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::emplace_at_a228(this as *mut container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>, res.first, piecewise_construct, __Cr_forward_as_tuple_T_1154_70407::<*mut pair<usize, *mut Symbol>>(k), forward_as_tuple());
         }

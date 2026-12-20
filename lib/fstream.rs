@@ -39,38 +39,38 @@ pub struct filebuf {
     pub __st_: __mbstate_t,
     pub __st_last_: __mbstate_t,
     pub __om_: u32,
-    // Used to track the currently used mode and track whether the output should
-    // be unbuffered.
-    // [filebuf.virtuals]/12
-    //   If setbuf(0, 0) is called on a stream before any I/O has occurred on
-    //   that stream, the stream becomes unbuffered. Otherwise the results are
-    //   implementation-defined.
-    // This allows calling setbuf(0, 0)
-    // - before opening a file,
-    // - after opening a file, before
-    //   - a read
-    //   - a write
-    //   - a seek.
-    // Note that opening a file with ios_base::ate does a seek operation.
-    // Normally underflow, overflow, and sync change this flag to ios_base::in,
-    // ios_base_out, or 0.
-    //
-    // The ios_base::trunc and ios_base::ate flags are not used in __cm_. They
-    // are used to track the state of the unbuffered request. For readability
-    // they have the aliases __no_io_operations and __use_unbuffered_io
-    // respectively.
-    //
-    // The __no_io_operations and __use_unbuffered_io flags are used in the
-    // following way:
-    // - __no_io_operations is set upon construction to indicate the unbuffered
-    //   state can be set.
-    // - When requesting unbuffered output:
-    //   - If the file is open it sets the mode.
-    //   - Else places a request by adding the __use_unbuffered_io flag.
-    // - When a file is opened it checks whether both __no_io_operations and
-    //   __use_unbuffered_io are set. If so switches to unbuffered mode.
-    // - All file I/O operations change the mode effectively clearing the
-    //   __no_io_operations and __use_unbuffered_io flags.
+    /// Used to track the currently used mode and track whether the output should
+    /// be unbuffered.
+    /// [filebuf.virtuals]/12
+    ///   If setbuf(0, 0) is called on a stream before any I/O has occurred on
+    ///   that stream, the stream becomes unbuffered. Otherwise the results are
+    ///   implementation-defined.
+    /// This allows calling setbuf(0, 0)
+    /// - before opening a file,
+    /// - after opening a file, before
+    ///   - a read
+    ///   - a write
+    ///   - a seek.
+    /// Note that opening a file with ios_base::ate does a seek operation.
+    /// Normally underflow, overflow, and sync change this flag to ios_base::in,
+    /// ios_base_out, or 0.
+    ///
+    /// The ios_base::trunc and ios_base::ate flags are not used in __cm_. They
+    /// are used to track the state of the unbuffered request. For readability
+    /// they have the aliases __no_io_operations and __use_unbuffered_io
+    /// respectively.
+    ///
+    /// The __no_io_operations and __use_unbuffered_io flags are used in the
+    /// following way:
+    /// - __no_io_operations is set upon construction to indicate the unbuffered
+    ///   state can be set.
+    /// - When requesting unbuffered output:
+    ///   - If the file is open it sets the mode.
+    ///   - Else places a request by adding the __use_unbuffered_io flag.
+    /// - When a file is opened it checks whether both __no_io_operations and
+    ///   __use_unbuffered_io are set. If so switches to unbuffered mode.
+    /// - All file I/O operations change the mode effectively clearing the
+    ///   __no_io_operations and __use_unbuffered_io flags.
     pub __cm_: u32,
     pub __owns_eb_: bool,
     pub __owns_ib_: bool,
@@ -102,6 +102,8 @@ impl rt::Destroy for filebuf {
 }
 
 impl filebuf {
+    /// Update the buffer so that __file is considered to be the underlying file and is opened as __mode. This is used in
+    /// the open family of functions as well as various iostreams in sync_with_stdio(false) mode.
     #[inline]
     pub unsafe fn __adopt_file(this: *mut Self, __file: *mut _IO_FILE, __mode: u32) -> *mut Self {
         (*this).__file_ = __file;
@@ -124,6 +126,7 @@ impl filebuf {
         this
     }
 
+    /// 27.9.1.2 Constructors/destructor:
     pub unsafe fn ctor(this: *mut Self) {
         streambuf::ctor(this as *mut streambuf);
 
@@ -185,6 +188,12 @@ impl filebuf {
         streambuf::dtor(this as *mut streambuf);
     }
 
+    // Configures the fopen close-on-exec mode character, if any. This string will
+    // be appended to any mode string used by fstream for fopen/fdopen.
+    //
+    // Not all platforms support this, but it helps avoid fd-leaks on platforms that
+    // do.
+
     #[inline]
     pub unsafe fn __make_mdstring(__mode: u32) -> *const i8 {
         match __mode & !ios_base::ate {
@@ -228,7 +237,7 @@ impl filebuf {
             rt_ = this;
             let mut h: unique_ptr__IO_FILE_fn =
                 unique_ptr__IO_FILE_fn::new_T_T_176((*this).__file_, Some(fclose_plain));
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             if ((**(this as *const *const filebuf_vtable)).sync)(this) != 0 {
                 rt_ = std::ptr::null_mut::<Self>();
             }
@@ -251,6 +260,8 @@ impl filebuf {
         rt_
     }
 }
+
+// basic_ifstream
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -303,7 +314,7 @@ impl ifstream {
         }
     }
 
-    // extension
+    /// extension
     #[inline]
     pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const string, __mode: u32) {
         ios::ctor((this as *mut u8).add(184) as *mut ios);
@@ -333,6 +344,8 @@ impl ifstream {
         }
     }
 }
+
+// basic_ofstream
 
 #[repr(C)]
 #[derive(Clone, Copy)]

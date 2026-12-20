@@ -14,11 +14,11 @@
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
-// *
-// <code>UnicodeFunctor</code> is an abstract base class for objects
-// that perform match and/or replace operations on Unicode strings.
-// @author Alan Liu
-// @stable ICU 2.4
+/// *
+/// <code>UnicodeFunctor</code> is an abstract base class for objects
+/// that perform match and/or replace operations on Unicode strings.
+/// @author Alan Liu
+/// @stable ICU 2.4
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnicodeFunctor {

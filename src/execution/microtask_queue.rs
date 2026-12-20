@@ -79,7 +79,6 @@ pub static MicrotaskQueue_kFinishedMicrotaskCountOffset: rt::Const<usize> =
 pub static MicrotaskQueue_kMinimumCapacity: rt::Const<isize> = rt::Const::new(8);
 
 impl MicrotaskQueue {
-    // static
     pub unsafe fn SetUpDefaultMicrotaskQueue(isolate: *mut Isolate) {
         let handle = CppHeap::GetAllocationHandle(Heap::cpp_heap(Isolate::heap(isolate)));
         let microtask_queue = MakeGarbageCollected_MicrotaskQueue(handle);
@@ -87,7 +86,6 @@ impl MicrotaskQueue {
         Isolate::set_default_microtask_queue(isolate, microtask_queue);
     }
 
-    // static
     pub unsafe fn New(isolate: *mut Isolate) -> *mut Self {
         let handle = CppHeap::GetAllocationHandle(Heap::cpp_heap(Isolate::heap(isolate)));
         let microtask_queue = MakeGarbageCollected_MicrotaskQueue(handle);
@@ -129,7 +127,9 @@ impl MicrotaskQueue {
 
     pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {}
 
-    // static
+    /// Uses raw Address values because it's called via ExternalReference.
+    /// {raw_microtask} is a tagged Microtask pointer.
+    /// Returns Smi::kZero due to CallCFunction.
     pub unsafe fn CallEnqueueMicrotask(
         isolate: *mut Isolate,
         microtask_queue_pointer: isize,
@@ -143,6 +143,7 @@ impl MicrotaskQueue {
         Smi::zero().base.ptr()
     }
 
+    /// v8::MicrotaskQueue implementations.
     pub unsafe fn EnqueueMicrotask_Isolate_ptr_Local_Function(
         this: *mut Self,
         v8_isolate: *mut crate::include::v8_isolate::Isolate,
@@ -430,6 +431,9 @@ pub unsafe fn ExtractMicrotaskAttribution(
 }
 
 impl MicrotaskQueue {
+    /// Runs all queued Microtasks.
+    /// Returns -1 if the execution is terminating, otherwise, returns the number
+    /// of microtasks that ran in this round.
     pub unsafe fn RunMicrotasks(this: *mut Self, isolate: *mut Isolate) -> i32 {
         let _scope = rt::scoped(SetIsRunningMicrotasks::new(&raw mut (*this).is_running_microtasks_));
         rt::local!(suppress, Isolate_SuppressMicrotaskExecutionScope);
@@ -443,6 +447,7 @@ impl MicrotaskQueue {
             Self::OnCompleted(this, isolate);
             return 0;
         }
+        // We should not enter V8 if it's marked for termination.
         let base_count = (*this).finished_microtask_count_;
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let continuation_preserved_embedder_data = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
@@ -498,7 +503,7 @@ impl MicrotaskQueue {
                                 Tagged_Object::new_usize(raw_task),
                                 SourceLocation::CurrentIfDebug(),
                             ));
-                        let unused_ = rt::guard(&raw mut parts);
+                        let _parts = rt::guard(&raw mut parts);
                     }
                     i = i.wrapping_add(1);
                 }
@@ -530,6 +535,8 @@ impl MicrotaskQueue {
 pub static MicrotaskQueue_RunMicrotasks_trace_event_unique_atomic270: rt::Global<isize> = rt::Global::new(0);
 
 impl MicrotaskQueue {
+    /// Iterate all pending Microtasks in this queue as strong roots, so that
+    /// builtins can update the queue directly without the write barrier.
     pub unsafe fn IterateMicrotasks(this: *mut Self, visitor: *mut RootVisitor) {
         if (*this).size_ != 0 {
             // Iterate pending Microtasks as root objects to avoid the write barrier for
@@ -568,6 +575,7 @@ impl MicrotaskQueue {
         }
     }
 
+    /// Clears the queue by discarding all queued Microtasks.
     pub unsafe fn ClearMicrotasks(this: *mut Self) {
         if !(*this).ring_buffer_.is_null() {
             rt::operator_delete((*this).ring_buffer_ as *mut rt::c_void);
@@ -705,14 +713,14 @@ impl MicrotaskQueue {
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueue {
     pub base: crate::include::v8_microtask_queue::MicrotaskQueue,
-    // A ring buffer to hold Microtask instances.
-    // ring_buffer_[(start_ + i) % capacity_] contains |i|th Microtask for each
-    // |i| in [0, size_).
+    /// A ring buffer to hold Microtask instances.
+    /// ring_buffer_[(start_ + i) % capacity_] contains |i|th Microtask for each
+    /// |i| in [0, size_).
     pub size_: isize,
     pub capacity_: isize,
     pub start_: isize,
     pub ring_buffer_: *mut usize,
-    // The number of finished microtask.
+    /// The number of finished microtask.
     pub finished_microtask_count_: isize,
     pub microtasks_depth_: i32,
     pub microtasks_suppressions_: i32,
@@ -800,8 +808,8 @@ impl MicrotaskQueue {
     #[inline]
     pub unsafe fn IsRunningMicrotasks(this: *const Self) -> bool { (*this).is_running_microtasks_ }
 
-    // Microtasks scope depth represents nested scopes controlling microtasks
-    // invocation, which happens when depth reaches zero.
+    /// Microtasks scope depth represents nested scopes controlling microtasks
+    /// invocation, which happens when depth reaches zero.
     #[inline]
     pub unsafe fn IncrementMicrotasksScopeDepth(this: *mut Self) {
         (*this).microtasks_depth_ = (*this).microtasks_depth_.wrapping_add(1);
@@ -815,8 +823,8 @@ impl MicrotaskQueue {
     #[inline]
     pub unsafe fn GetMicrotasksScopeDepth(this: *const Self) -> i32 { (*this).microtasks_depth_ }
 
-    // Possibly nested microtasks suppression scopes prevent microtasks
-    // from running.
+    /// Possibly nested microtasks suppression scopes prevent microtasks
+    /// from running.
     #[inline]
     pub unsafe fn IncrementMicrotasksSuppressions(this: *mut Self) {
         (*this).microtasks_suppressions_ = (*this).microtasks_suppressions_.wrapping_add(1);
@@ -838,7 +846,7 @@ impl MicrotaskQueue {
     #[inline]
     pub unsafe fn microtasks_policy(this: *const Self) -> MicrotasksPolicy { (*this).microtasks_policy_ }
 
-    // v8::MicrotaskQueue implementation of the above.
+    /// v8::MicrotaskQueue implementation of the above.
     #[inline]
     pub unsafe fn SetMicrotasksPolicy(this: *mut Self, policy: MicrotasksPolicy) {
         Self::set_microtasks_policy(this, policy);

@@ -21,8 +21,8 @@ use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
 
-// Reads from `fd` into `out` until EOF, keeping at most `limit` bytes.
-// Returns false on EOF or error (i.e. when the fd should be closed).
+/// Reads from `fd` into `out` until EOF, keeping at most `limit` bytes.
+/// Returns false on EOF or error (i.e. when the fd should be closed).
 pub unsafe fn DrainFd(fd: i32, out: *mut string, limit: usize) -> bool {
     rt::local!(buffer, [i8; 65536]);
     loop {
@@ -31,6 +31,7 @@ pub unsafe fn DrainFd(fd: i32, out: *mut string, limit: usize) -> bool {
             if *__errno_location() == 4 {
                 continue;
             }
+            // keep open only if it would block
             return *__errno_location() == 11;
         }
         if n == 0 {
@@ -53,6 +54,10 @@ pub unsafe fn SetNonBlocking(fd: i32) {
     }
 }
 
+/// Runs `argv` (argv[0] is the executable path) with stdin from /dev/null,
+/// capturing stdout and stderr (each truncated at `max_output_bytes`). Kills
+/// the process group after `timeout_ms` milliseconds. Core dumps are disabled.
+/// The child's environment is inherited; `extra_env` (KEY=VALUE) is appended.
 pub unsafe fn RunSubprocess(
     ret: *mut SubprocessResult,
     argv: *const vector_string,
@@ -186,6 +191,7 @@ pub unsafe fn RunSubprocess(
         }
         if ready == 0 {
             if killed {
+                // give up waiting for output after a kill
                 break;
             }
             // Timeout: kill the whole process group.
@@ -240,22 +246,22 @@ pub unsafe fn RunSubprocess(
     core::mem::forget(_result);
 }
 
-// Result of running a child process to completion.
+/// Result of running a child process to completion.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubprocessResult {
-    // True if the child was started at all.
+    /// True if the child was started at all.
     pub started: bool,
-    // True if the child was killed because it exceeded the timeout.
+    /// True if the child was killed because it exceeded the timeout.
     pub timed_out: bool,
-    // Exit code if the child exited normally, otherwise -1.
+    /// Exit code if the child exited normally, otherwise -1.
     pub exit_code: i32,
-    // Terminating signal if the child was killed by one, otherwise 0.
+    /// Terminating signal if the child was killed by one, otherwise 0.
     pub signal: i32,
     pub stdout_data: string,
     pub stderr_data: string,
     pub elapsed_us: usize,
-    // Why `started` is false.
+    /// Why `started` is false.
     pub error: string,
 }
 

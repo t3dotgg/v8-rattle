@@ -711,7 +711,7 @@ impl CommonFields {
     pub unsafe fn CreateDefault_0() -> Self { Self::new_non_soo_tag_t(non_soo_tag_t { _empty: 0 }) }
 }
 
-// Allocates `n` bytes for a backing array.
+/// Allocates `n` bytes for a backing array.
 pub unsafe fn AllocateBackingArray_4_allocator_i8(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
     Allocate::<i8, AlignedType_4>(alloc_ as *mut allocator<i8>, n)
 }
@@ -743,9 +743,9 @@ pub unsafe fn DeallocateBackingArray_8_ZoneAllocator_i8(
 }
 
 impl AllocPolicy {
-    // TODO(b/382423690): Consider removing `value_size` from hashtablez
-    // sampling. It would shrink this struct by 4 bytes and reduce the number of
-    // shared instances (`kValueSize` would no longer be a template parameter).
+    /// TODO(b/382423690): Consider removing `value_size` from hashtablez
+    /// sampling. It would shrink this struct by 4 bytes and reduce the number of
+    /// shared instances (`kValueSize` would no longer be a template parameter).
     #[inline]
     pub unsafe fn GetNormalRef_16_8_8_16() -> *const Self { AllocPolicy_P_16_8_8_16_kP_.p() }
 
@@ -1295,9 +1295,9 @@ impl DtorPolicy {
     #[inline]
     pub unsafe fn GetRef_a214() -> *const Self { Self::R_81f8() }
 
-    // Code below is aimed to optimize linker input size. Destructors are being
-    // instantiated way more often than other functions, so we make a small effort
-    // to minimize the name length of static variables.
+    /// Code below is aimed to optimize linker input size. Destructors are being
+    /// instantiated way more often than other functions, so we make a small effort
+    /// to minimize the name length of static variables.
     #[inline]
     pub unsafe fn R_16_8() -> *const Self { DtorPolicy_R_16_8_p.p() }
 
@@ -1754,10 +1754,10 @@ pub static DtorPolicy_R_81f8_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
     destroy_slot: Some(raw_hash_set_80a2::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_d8d5a),
 });
 
-// For trivially relocatable types we use memcpy directly. This allows us to
-// share the same function body for raw_hash_set instantiations that have the
-// same slot size as long as they are relocatable.
-// Separate function for relocating single slot cause significant binary bloat.
+/// For trivially relocatable types we use memcpy directly. This allows us to
+/// share the same function body for raw_hash_set instantiations that have the
+/// same slot size as long as they are relocatable.
+/// Separate function for relocating single slot cause significant binary bloat.
 #[inline(never)]
 pub unsafe fn TransferNRelocatable_16(p1: *mut rt::c_void, dst: *mut rt::c_void, src: *mut rt::c_void, count: usize) {
     // TODO(b/382423690): Experiment with making specialization for power of 2 and
@@ -1794,7 +1794,7 @@ pub unsafe fn TransferNRelocatable_4(p1: *mut rt::c_void, dst: *mut rt::c_void, 
 }
 
 impl raw_hash_set_1302 {
-    // Whether this table is in SOO mode or non-SOO mode.
+    /// Whether this table is in SOO mode or non-SOO mode.
     #[inline]
     pub unsafe fn is_soo(this: *const Self) -> bool {
         Self::SooEnabled::<map_slot_type<*mut BasePage, isize>>() && Self::maybe_invalid_capacity(this).is_small()
@@ -1833,15 +1833,15 @@ impl raw_hash_set_1302 {
         Clear_0(Self::common(this), Self::GetAllocPolicy(), Self::container_internal_get_destroy_slot_fn_275be());
     }
 
-    // This overload kicks in if we can deduce the key from args. This enables us
-    // to avoid constructing value_type if an entry with the same key already
-    // exists.
-    //
-    // For example:
-    //
-    //   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
-    //   // Creates no std::string copies and makes no heap allocations.
-    //   m.emplace("abc", "xyz");
+    /// This overload kicks in if we can deduce the key from args. This enables us
+    /// to avoid constructing value_type if an entry with the same key already
+    /// exists.
+    ///
+    /// For example:
+    ///
+    ///   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
+    ///   // Creates no std::string copies and makes no heap allocations.
+    ///   m.emplace("abc", "xyz");
     #[inline]
     pub unsafe fn emplace_BasePage_ptr_ref_isize_0(
         this: *mut Self,
@@ -1855,8 +1855,8 @@ impl raw_hash_set_1302 {
         )
     }
 
-    // The API of find() has one extension: the type of the key argument doesn't
-    // have to be key_type. This is so called heterogeneous key support.
+    /// The API of find() has one extension: the type of the key argument doesn't
+    /// have to be key_type. This is so called heterogeneous key support.
     #[inline]
     pub unsafe fn find_BasePage_ptr(this: *mut Self, key: *const *mut BasePage) -> raw_hash_set_1302_iterator {
         if Self::is_small(this) {
@@ -2051,9 +2051,9 @@ impl raw_hash_set_1302 {
         }
     }
 
-    // Attempts to find `key` in the table; if it isn't found, returns an iterator
-    // where the value can be inserted into, with the control byte already set to
-    // `key`'s H2. Returns a bool indicating whether an insertion can take place.
+    /// Attempts to find `key` in the table; if it isn't found, returns an iterator
+    /// where the value can be inserted into, with the control byte already set to
+    /// `key`'s H2. Returns a bool indicating whether an insertion can take place.
     #[inline]
     pub unsafe fn find_or_prepare_insert_BasePage_ptr(this: *mut Self, key: *const *mut BasePage) -> pair_2a25 {
         if Self::is_small(this) {
@@ -2063,14 +2063,14 @@ impl raw_hash_set_1302 {
         }
     }
 
-    // Constructs the value in the space pointed by the iterator. This only works
-    // after an unsuccessful find_or_prepare_insert() and before any other
-    // modifications happen in the raw_hash_set.
-    //
-    // PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
-    // the key decomposed from `forward<Args>(args)...`, and the bool returned by
-    // find_or_prepare_insert(k) was true.
-    // POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
+    /// Constructs the value in the space pointed by the iterator. This only works
+    /// after an unsuccessful find_or_prepare_insert() and before any other
+    /// modifications happen in the raw_hash_set.
+    ///
+    /// PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
+    /// the key decomposed from `forward<Args>(args)...`, and the bool returned by
+    /// find_or_prepare_insert(k) was true.
+    /// POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
     #[inline]
     pub unsafe fn emplace_at_BasePage_ptr_ref_isize(
         this: *mut Self,
@@ -2079,6 +2079,8 @@ impl raw_hash_set_1302 {
         args_3: *mut isize,
     ) {
         Self::construct_BasePage_ptr_ref_isize(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -2101,9 +2103,9 @@ impl raw_hash_set_1302 {
         }
     }
 
-    // TODO(b/382423690): Try to type erase entire function or at least type erase
-    // by GetKey + Hash for memcpyable types.
-    // TODO(b/382423690): Try to type erase for big slots: sizeof(slot_type) > 16.
+    /// TODO(b/382423690): Try to type erase entire function or at least type erase
+    /// by GetKey + Hash for memcpyable types.
+    /// TODO(b/382423690): Try to type erase for big slots: sizeof(slot_type) > 16.
     #[inline]
     pub unsafe fn container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_ddbcc(
         common: *mut CommonFields,
@@ -2204,17 +2206,17 @@ impl raw_hash_set_9600 {
         this
     }
 
-    // This overload kicks in when the argument is a bitfield or an lvalue of
-    // insertable and decomposable type.
-    //
-    //   union { int n : 1; };
-    //   flat_hash_set<int> s;
-    //   s.insert(n);
-    //
-    //   flat_hash_set<std::string> s;
-    //   const char* p = "hello";
-    //   s.insert(p);
-    //
+    /// This overload kicks in when the argument is a bitfield or an lvalue of
+    /// insertable and decomposable type.
+    ///
+    ///   union { int n : 1; };
+    ///   flat_hash_set<int> s;
+    ///   s.insert(n);
+    ///
+    ///   flat_hash_set<std::string> s;
+    ///   const char* p = "hello";
+    ///   s.insert(p);
+    ///
     #[inline]
     pub unsafe fn insert_Tagged_CppGCManagedBase_0(
         this: *mut Self,
@@ -2861,7 +2863,7 @@ impl raw_hash_set_9600 {
 }
 
 impl raw_hash_set_3740_iterator {
-    // PRECONDITION: not an end() iterator.
+    /// PRECONDITION: not an end() iterator.
     #[inline]
     pub unsafe fn container_internal_op_deref_const_45176(
         this: *const Self,
@@ -2870,15 +2872,15 @@ impl raw_hash_set_3740_iterator {
         (*this).container_internal_unchecked_deref_const_8768d()
     }
 
-    // PRECONDITION: not an end() iterator.
+    /// PRECONDITION: not an end() iterator.
     #[inline]
     pub unsafe fn op_arrow(this: *const Self) -> *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1> {
         Self::assert_is_full(this, c"operator->".as_ptr());
         Self::container_internal_op_deref_const_45176(this)
     }
 
-    // Dereferences the iterator without ABSL Hardening iterator invalidation
-    // checks.
+    /// Dereferences the iterator without ABSL Hardening iterator invalidation
+    /// checks.
     #[inline]
     pub unsafe fn container_internal_unchecked_deref_const_8768d(
         self,
@@ -2888,7 +2890,7 @@ impl raw_hash_set_3740_iterator {
 }
 
 impl raw_hash_set_FlatHashSetPolicy_i32_iterator {
-    // PRECONDITION: not an end() iterator.
+    /// PRECONDITION: not an end() iterator.
     #[inline]
     pub unsafe fn op_post_inc(this: *mut Self, p1: i32) -> Self {
         let tmp = *this;
@@ -2924,8 +2926,8 @@ impl raw_hash_set_3740_const_iterator {
 }
 
 impl raw_hash_set_3740 {
-    // Note: can't use `= default` due to non-default noexcept (causes
-    // problems for some compilers). NOLINTNEXTLINE
+    /// Note: can't use `= default` due to non-default noexcept (causes
+    /// problems for some compilers). NOLINTNEXTLINE
     #[inline]
     pub unsafe fn container_internal_new_9cf7c() -> Self {
         Self { common_: CommonFields::CreateDefault_0(), _of: std::marker::PhantomData }
@@ -2945,8 +2947,8 @@ impl raw_hash_set_3740 {
         );
     }
 
-    // This overload is necessary because otherwise erase<K>(const K&) would be
-    // a better match if non-const iterator is passed as an argument.
+    /// This overload is necessary because otherwise erase<K>(const K&) would be
+    /// a better match if non-const iterator is passed as an argument.
     #[inline]
     pub unsafe fn erase(this: *mut Self, it: raw_hash_set_3740_iterator) {
         raw_hash_set_3740_iterator::assert_is_full(&raw const it, c"erase()".as_ptr());
@@ -2993,8 +2995,8 @@ impl raw_hash_set_3740 {
         common_policy_traits_cfd5::transfer_b161(&raw mut alloc_, to, from);
     }
 
-    // TODO(b/289225379): consider having a helper class that has the impls for
-    // SOO functionality.
+    /// TODO(b/289225379): consider having a helper class that has the impls for
+    /// SOO functionality.
     #[inline(always)]
     pub unsafe fn find_small_Tagged_HeapObject(
         this: *mut Self,
@@ -3064,10 +3066,10 @@ impl raw_hash_set_3740 {
         Destruct_0(Self::common(this), Self::container_internal_GetDtorPolicy_25428());
     }
 
-    // Erases, but does not destroy, the value pointed to by `it`.
-    //
-    // This merely updates the pertinent control byte. This can be used in
-    // conjunction with Policy::transfer to move the object to another place.
+    /// Erases, but does not destroy, the value pointed to by `it`.
+    ///
+    /// This merely updates the pertinent control byte. This can be used in
+    /// conjunction with Policy::transfer to move the object to another place.
     #[inline]
     pub unsafe fn erase_meta_only(this: *mut Self, it: raw_hash_set_3740_const_iterator) {
         if Self::is_small(this) {
@@ -3088,6 +3090,8 @@ impl raw_hash_set_3740 {
 
     #[inline]
     pub unsafe fn erase_meta_only_large(this: *mut Self, it: raw_hash_set_3740_const_iterator) {
+        // `it` can be non-iterable iterator, so we can't use
+        // it.control().
         EraseMetaOnlyLarge(
             Self::common(this),
             rt::ptr_diff(
@@ -3260,6 +3264,8 @@ impl raw_hash_set_3740 {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_0df8(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -3632,11 +3638,11 @@ impl raw_hash_set_026a {
         }
     }
 
-    // This overload kicks in when the argument is an rvalue of init_type. Its
-    // purpose is to handle brace-init-list arguments.
-    //
-    //   flat_hash_map<std::string, int> s;
-    //   s.insert({"abc", 42});
+    /// This overload kicks in when the argument is an rvalue of init_type. Its
+    /// purpose is to handle brace-init-list arguments.
+    ///
+    ///   flat_hash_map<std::string, int> s;
+    ///   s.insert({"abc", 42});
     #[inline]
     pub unsafe fn insert_pair_d9f1_ref(
         this: *mut Self,
@@ -3857,15 +3863,15 @@ impl raw_hash_set_49ce {
         Self::container_internal_destructor_impl_2715b(this);
     }
 
-    // Extension API: support for heterogeneous keys.
-    //
-    //   std::unordered_set<std::string> s;
-    //   // Turns "abc" into std::string.
-    //   s.count("abc");
-    //
-    //   ch_set<std::string> s;
-    //   // Uses "abc" directly without copying it into std::string.
-    //   s.count("abc");
+    /// Extension API: support for heterogeneous keys.
+    ///
+    ///   std::unordered_set<std::string> s;
+    ///   // Turns "abc" into std::string.
+    ///   s.count("abc");
+    ///
+    ///   ch_set<std::string> s;
+    ///   // Uses "abc" directly without copying it into std::string.
+    ///   s.count("abc");
     #[inline]
     pub unsafe fn count_const_AllocateOp_ptr(this: *const Self, key: *const *const AllocateOp) -> usize {
         (if Self::contains_const_AllocateOp_ptr(this, key) { 1i32 } else { 0i32 }) as usize
@@ -4035,6 +4041,8 @@ impl raw_hash_set_49ce {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_2203(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -4289,6 +4297,8 @@ impl raw_hash_set_9335 {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_b5fb(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -4883,6 +4893,8 @@ impl raw_hash_set_78a6 {
         args_3: *mut DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, OffsetListTraits>,
     ) {
         Self::construct_i32_1dcc(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -5897,6 +5909,8 @@ impl raw_hash_set_8d60 {
         args_3: *mut TurboshaftGraphBuildingInterface_BlockPhis,
     ) {
         Self::construct_Block_ptr_ref_BlockPhis(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -6288,6 +6302,8 @@ impl raw_hash_set_567d {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_fdf9(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -6948,6 +6964,8 @@ impl raw_hash_set_fec1 {
         args_3: *mut *mut Zone,
     ) {
         Self::construct_OpIndex_ref_Zone_ptr_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -7241,6 +7259,8 @@ impl raw_hash_set_5e65 {
         args_3: *mut BaseData,
     ) {
         Self::construct_OpIndex_BaseData(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -7367,11 +7387,11 @@ impl raw_hash_set_8f82 {
         Self::container_internal_destructor_impl_d30b6(this);
     }
 
-    // This overload kicks in when the argument is an rvalue of insertable and
-    // decomposable type other than init_type.
-    //
-    //   flat_hash_map<std::string, int> m;
-    //   m.insert(std::make_pair("abc", 42));
+    /// This overload kicks in when the argument is an rvalue of insertable and
+    /// decomposable type other than init_type.
+    ///
+    ///   flat_hash_map<std::string, int> m;
+    ///   m.insert(std::make_pair("abc", 42));
     #[inline]
     pub unsafe fn insert_pair_const_OpIndex_BlockIndex_0(
         this: *mut Self,
@@ -7439,7 +7459,7 @@ impl raw_hash_set_8f82 {
         );
     }
 
-    // Requires that lhs does not have a full SOO slot.
+    /// Requires that lhs does not have a full SOO slot.
     #[inline]
     pub unsafe fn move_common(
         rhs_is_full_soo: bool,
@@ -7515,6 +7535,7 @@ impl raw_hash_set_8f82 {
         if (*Self::char_alloc_ref(this)).op_eq(*Self::char_alloc_ref(that)) {
             return Self::assign_impl_0(this, that);
         }
+        // Aliasing can't happen here because allocs would compare equal above.
         Self::container_internal_destructor_impl_d30b6(this);
         // destructor_impl() leaves common() pointing at the freed backing array
         // (or at the stale small-table state), so reset it to the default state
@@ -7654,6 +7675,8 @@ impl raw_hash_set_8f82 {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_8553(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -7664,6 +7687,8 @@ impl raw_hash_set_8f82 {
         args_3: *mut BlockIndex,
     ) {
         Self::construct_const_OpIndex_BlockIndex(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -9263,6 +9288,8 @@ impl raw_hash_set_ba4b {
         args_3: *mut *mut rt::c_void,
     ) {
         Self::construct_BasicBlock_ptr_ref_mutrtcvoid(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -9525,6 +9552,8 @@ impl raw_hash_set_0494 {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_4034(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -10512,6 +10541,8 @@ impl raw_hash_set_872d {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_1bdb(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105525,6 +105556,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Abort_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105535,6 +105568,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1106(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105545,6 +105580,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_fa17(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105555,6 +105592,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d20e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105565,6 +105604,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_7e94(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105575,6 +105616,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_AssertInt32_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105585,6 +105628,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_724a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105595,6 +105640,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e7af(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105605,6 +105652,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9f82(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105615,6 +105664,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_AssumeMap_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105625,6 +105676,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_AssumeType_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105635,6 +105688,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6b8c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105645,6 +105700,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8a4f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105655,6 +105712,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_eee2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105665,6 +105724,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_899a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105675,6 +105736,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e1ab(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105685,6 +105748,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_479f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105695,6 +105760,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3c99(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105705,6 +105772,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b375(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105715,6 +105784,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1695(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105725,6 +105796,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c3d7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105735,6 +105808,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5dbe(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105745,6 +105820,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0ea5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105755,6 +105832,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1b8b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105765,6 +105844,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4dfc(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105775,6 +105856,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0395(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105785,6 +105868,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_BranchIfSmi_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105795,6 +105880,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2aed(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105805,6 +105892,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8635(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105815,6 +105904,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c512(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105825,6 +105916,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_903a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105835,6 +105928,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_de0d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105845,6 +105940,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e526(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105855,6 +105952,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c321(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105865,6 +105964,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Call_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105875,6 +105976,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CallBuiltin_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105885,6 +105988,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_886f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105895,6 +106000,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_69e1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105905,6 +106012,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6e9f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105915,6 +106024,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b6e7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105925,6 +106036,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CallRuntime_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105935,6 +106048,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CallSelf_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105945,6 +106060,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ef27(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105955,6 +106072,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a7a9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105965,6 +106084,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_27d5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105975,6 +106096,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_990d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105985,6 +106108,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8e26(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -105995,6 +106120,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0e25(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106005,6 +106132,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c830(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106015,6 +106144,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4c96(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106025,6 +106156,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5ee0(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106035,6 +106168,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_694c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106045,6 +106180,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3bf6(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106055,6 +106192,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_48f4(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106065,6 +106204,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b1ed(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106075,6 +106216,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c54f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106085,6 +106228,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d010(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106095,6 +106240,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f6d5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106105,6 +106252,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_da1b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106115,6 +106264,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ea0e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106125,6 +106276,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_cb82(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106135,6 +106288,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_25b4(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106145,6 +106300,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_09e1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106155,6 +106312,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3a4c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106165,6 +106324,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0eae(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106175,6 +106336,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_faf6(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106185,6 +106348,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_53a8(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106195,6 +106360,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_cf50(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106205,6 +106372,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CheckMaps_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106215,6 +106384,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_804b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106225,6 +106396,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2b3e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106235,6 +106408,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1df7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106245,6 +106420,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_cece(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106255,6 +106432,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d296(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106265,6 +106444,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CheckNumber_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106275,6 +106456,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CheckSmi_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106285,6 +106468,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CheckString_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106295,6 +106480,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_08e9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106305,6 +106492,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5935(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106315,6 +106504,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CheckSymbol_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106325,6 +106516,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c8b0(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106335,6 +106528,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_aa61(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106345,6 +106540,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_37cd(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106355,6 +106552,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_CheckValue_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106365,6 +106564,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_012d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106375,6 +106576,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9f4d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106385,6 +106588,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a173(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106395,6 +106600,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_930d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106405,6 +106612,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0ef4(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106415,6 +106624,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c150(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106425,6 +106636,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_10f3(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106435,6 +106648,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_eba5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106445,6 +106660,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5764(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106455,6 +106672,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_97c2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106465,6 +106684,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a8bd(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106475,6 +106696,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f773(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106485,6 +106708,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_36cf(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106495,6 +106720,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c699(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106505,6 +106732,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_963f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106515,6 +106744,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e193(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106525,6 +106756,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_90f7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106535,6 +106768,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0125(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106545,6 +106780,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b2e9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106555,6 +106792,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c73b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106565,6 +106804,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_68cb(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106575,6 +106816,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f4a5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106585,6 +106828,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_37dc(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106595,6 +106840,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_35f2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106605,6 +106852,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_150a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106615,6 +106864,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_45c5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106625,6 +106876,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_64b6(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106635,6 +106888,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6fb5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106645,6 +106900,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1f77(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106655,6 +106912,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_dcbe(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106665,6 +106924,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f44b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106675,6 +106936,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4a0c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106685,6 +106948,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Construct_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106695,6 +106960,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3ef7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106705,6 +106972,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d26d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106715,6 +106984,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_07ed(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106725,6 +106996,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4209(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106735,6 +107008,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_aa80(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106745,6 +107020,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e5a3(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106755,6 +107032,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b403(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106765,6 +107044,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4f32(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106775,6 +107056,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_aa0c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106785,6 +107068,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_988b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106795,6 +107080,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_36b8(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106805,6 +107092,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_357e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106815,6 +107104,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Dead_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106825,6 +107116,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_DeadValue_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106835,6 +107128,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_DebugBreak_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106845,6 +107140,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6bd6(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106855,6 +107152,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b271(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106865,6 +107164,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ee97(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106875,6 +107176,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Deopt_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106885,6 +107188,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6657(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106895,6 +107200,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_aa20(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106905,6 +107212,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_920a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106915,6 +107224,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Float64Abs_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106925,6 +107236,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Float64Add_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106935,6 +107248,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8d67(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106945,6 +107260,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_06c9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106955,6 +107272,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5d3d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106965,6 +107284,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d952(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106975,6 +107296,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9d41(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106985,6 +107308,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3671(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -106995,6 +107320,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d12a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107005,6 +107332,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Float64Max_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107015,6 +107344,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Float64Min_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107025,6 +107356,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b533(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107035,6 +107368,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1c48(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107045,6 +107380,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_989b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107055,6 +107392,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3088(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107065,6 +107404,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3ca8(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107075,6 +107416,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5c5d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107085,6 +107428,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_42b5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107095,6 +107440,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Float64Sqrt_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107105,6 +107452,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_901c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107115,6 +107464,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9cea(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107125,6 +107476,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5867(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107135,6 +107488,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c549(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107145,6 +107500,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1dbf(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107155,6 +107512,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9d7c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107165,6 +107524,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ForInNext_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107175,6 +107536,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_cbb8(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107185,6 +107548,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3185(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107195,6 +107560,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8682(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107205,6 +107572,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_GapMove_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107215,6 +107584,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_270d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107225,6 +107596,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6a8b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107235,6 +107608,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_GenericAdd_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107245,6 +107620,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_befc(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107255,6 +107632,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_64d3(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107265,6 +107644,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2fce(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107275,6 +107656,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2877(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107285,6 +107668,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9433(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107295,6 +107680,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e279(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107305,6 +107692,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2b6d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107315,6 +107704,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_7f48(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107325,6 +107716,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_54f9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107335,6 +107728,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_86ae(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107345,6 +107740,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3122(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107355,6 +107752,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_20fa(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107365,6 +107764,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_498e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107375,6 +107776,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_14b3(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107385,6 +107788,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_938f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107395,6 +107800,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_06a2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107405,6 +107812,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_71d8(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107415,6 +107824,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_37b4(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107425,6 +107836,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4d75(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107435,6 +107848,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4320(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107445,6 +107860,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_871d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107455,6 +107872,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3e96(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107465,6 +107884,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_GetIterator_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107475,6 +107896,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a794(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107485,6 +107908,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_99c4(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107495,6 +107920,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_728b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107505,6 +107932,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6897(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107515,6 +107944,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3e38(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107525,6 +107956,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4f6c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107535,6 +107968,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ee89(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107545,6 +107980,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a001(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107555,6 +107992,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_30a2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107565,6 +108004,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Identity_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107575,6 +108016,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3591(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107585,6 +108028,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_7f84(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107595,6 +108040,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Int32Add_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107605,6 +108052,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6adc(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107615,6 +108064,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ecd2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107625,6 +108076,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e04d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107635,6 +108088,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8dd7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107645,6 +108100,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e0f5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107655,6 +108112,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_990f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107665,6 +108124,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6b58(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107675,6 +108136,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6b16(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107685,6 +108148,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_23a7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107695,6 +108160,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1c0e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107705,6 +108172,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Int32Divide_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107715,6 +108184,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1492(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107725,6 +108196,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_341c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107735,6 +108208,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_bd74(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107745,6 +108220,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c91a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107755,6 +108232,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_590f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107765,6 +108244,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d941(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107775,6 +108256,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_276a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107785,6 +108268,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5f76(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107795,6 +108280,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a249(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107805,6 +108292,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ea8f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107815,6 +108304,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9389(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107825,6 +108316,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8fc1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107835,6 +108328,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0ef1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107845,6 +108340,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a022(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107855,6 +108352,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_110e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107865,6 +108364,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2ab2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107875,6 +108376,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_277f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107885,6 +108388,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9a34(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107895,6 +108400,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_39b5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107905,6 +108412,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ee32(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107915,6 +108424,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Jump_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107925,6 +108436,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_JumpLoop_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107935,6 +108448,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_00bb(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107945,6 +108460,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8960(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107955,6 +108472,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d216(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107965,6 +108484,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_55b5(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107975,6 +108496,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0e9f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107985,6 +108508,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4599(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -107995,6 +108520,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_679d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108005,6 +108532,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_219a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108015,6 +108544,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2c54(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108025,6 +108556,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5fa0(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108035,6 +108568,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_29b8(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108045,6 +108580,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_LoadFloat64_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108055,6 +108592,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_LoadGlobal_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108065,6 +108604,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_22c0(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108075,6 +108616,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_LoadInt32_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108085,6 +108628,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f1e7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108095,6 +108640,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_7719(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108105,6 +108652,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_248a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108115,6 +108664,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f81b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108125,6 +108676,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ca39(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108135,6 +108688,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_051d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108145,6 +108700,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_bc5e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108155,6 +108712,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1df9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108165,6 +108724,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8182(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108175,6 +108736,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_225e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108185,6 +108748,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0b86(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108195,6 +108760,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_LogicalNot_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108205,6 +108772,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5bc1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108215,6 +108784,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6b64(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108225,6 +108796,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_70db(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108235,6 +108808,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c5cb(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108245,6 +108820,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2db9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108255,6 +108832,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5a74(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108265,6 +108844,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0df9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108275,6 +108856,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2479(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108285,6 +108868,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f9b1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108295,6 +108880,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f56f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108305,6 +108892,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8f1b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108315,6 +108904,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_8b94(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108325,6 +108916,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_RestLength_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108335,6 +108928,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Retain_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108345,6 +108940,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Return_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108355,6 +108952,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2ee1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108365,6 +108964,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_778f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108375,6 +108976,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b066(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108385,6 +108988,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_81c3(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108395,6 +109000,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_64a0(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108405,6 +109012,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9b59(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108415,6 +109024,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0a9a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108425,6 +109036,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_SmiConstant_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108435,6 +109048,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_SmiToString_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108445,6 +109060,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6508(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108455,6 +109072,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a4c4(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108465,6 +109084,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e326(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108475,6 +109096,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5a9d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108485,6 +109108,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6809(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108495,6 +109120,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9391(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108505,6 +109132,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_da21(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108515,6 +109144,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0afb(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108525,6 +109156,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_dccd(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108535,6 +109168,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0020(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108545,6 +109180,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6af6(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108555,6 +109192,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_StoreGlobal_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108565,6 +109204,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_be93(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108575,6 +109216,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_StoreInt32_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108585,6 +109228,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ec48(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108595,6 +109240,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5135(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108605,6 +109252,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_35dd(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108615,6 +109264,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c2a1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108625,6 +109276,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_StoreMap_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108635,6 +109288,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_490d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108645,6 +109300,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_9592(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108655,6 +109312,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_774e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108665,6 +109324,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_aa14(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108675,6 +109336,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_StringAt_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108685,6 +109348,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_5b85(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108695,6 +109360,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_StringEqual_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108705,6 +109372,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a38f(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108715,6 +109384,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e4e1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108725,6 +109396,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_36a9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108735,6 +109408,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_StringSlice_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108745,6 +109420,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_23aa(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108755,6 +109432,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Switch_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108765,6 +109444,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_31d4(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108775,6 +109456,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_TaggedEqual_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108785,6 +109468,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a5d6(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108795,6 +109480,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c06d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108805,6 +109492,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_695a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108815,6 +109504,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_TestTypeOf_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108825,6 +109516,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a0d4(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108835,6 +109528,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Throw_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108845,6 +109540,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_efd9(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108855,6 +109552,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1608(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108865,6 +109564,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_c2df(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108875,6 +109576,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f634(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108885,6 +109588,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4a96(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108895,6 +109600,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ToBoolean_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108905,6 +109612,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_37e7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108915,6 +109624,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ToName_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108925,6 +109636,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a995(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108935,6 +109648,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ToObject_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108945,6 +109660,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_ToString_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108955,6 +109672,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_da0e(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108965,6 +109684,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_0c05(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108975,6 +109696,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_7b48(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108985,6 +109708,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_Trap_ptr_ref_Snapshot_ref(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -108995,6 +109720,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f42d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109005,6 +109732,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_e7e2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109015,6 +109744,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_a3ed(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109025,6 +109756,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_7add(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109035,6 +109768,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_71ab(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109045,6 +109780,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_3a6d(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109055,6 +109792,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d511(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109065,6 +109804,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6155(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109075,6 +109816,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_29cc(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109085,6 +109828,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_1d86(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109095,6 +109840,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6c72(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109105,6 +109852,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_fc8b(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109115,6 +109864,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_bed7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109125,6 +109876,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_90e3(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109135,6 +109888,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_f566(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109145,6 +109900,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6b47(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109155,6 +109912,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d747(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109165,6 +109924,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_96eb(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109175,6 +109936,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_4929(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109185,6 +109948,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_23dd(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109195,6 +109960,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_45ef(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109205,6 +109972,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d795(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109215,6 +109984,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_b21c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109225,6 +109996,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_095a(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109235,6 +110008,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_6c32(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109245,6 +110020,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_bb1c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109255,6 +110032,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_2838(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109265,6 +110044,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_7d1c(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109275,6 +110056,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_97e6(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109285,6 +110068,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_7bd7(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109295,6 +110080,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_17ab(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109305,6 +110092,8 @@ impl raw_hash_set_34eb {
         args_3: *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
     ) {
         Self::construct_d4c1(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -109892,6 +110681,8 @@ impl raw_hash_set_9085 {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_2c83(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -110969,6 +111760,8 @@ impl raw_hash_set_8b9b {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_9d24(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -111114,10 +111907,11 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>> {
         )
     }
 
-    // Moves elements from `src` into `this`.
-    // If the element already exists in `this`, it is left unmodified in `src`.
+    /// Moves elements from `src` into `this`.
+    /// If the element already exists in `this`, it is left unmodified in `src`.
     #[inline]
     pub unsafe fn merge_void(this: *mut Self, src: *mut Self) {
+        // NOLINT
         // Returns whether insertion took place.
         let insert_slot = raw_hash_set_FlatHashSetPolicy_i32_merge_void_Lambda { this_: this };
         if Self::is_small(src) {
@@ -111147,7 +111941,10 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>> {
     }
 
     #[inline]
-    pub unsafe fn merge_void_3423(this: *mut Self, src: *mut Self) { Self::merge_void(this, src); }
+    pub unsafe fn merge_void_3423(this: *mut Self, src: *mut Self) {
+        // NOLINT
+        Self::merge_void(this, src);
+    }
 
     #[inline(always)]
     pub unsafe fn equal_to_i32(this: *const Self, key: i32, slot: *mut i32) -> bool {
@@ -111757,15 +112554,15 @@ impl raw_hash_set_3a4d {
         )
     }
 
-    // Extension API: support for heterogeneous keys.
-    //
-    //   std::unordered_set<std::string> s;
-    //   // Turns "abc" into std::string.
-    //   s.erase("abc");
-    //
-    //   flat_hash_set<std::string> s;
-    //   // Uses "abc" directly without copying it into std::string.
-    //   s.erase("abc");
+    /// Extension API: support for heterogeneous keys.
+    ///
+    ///   std::unordered_set<std::string> s;
+    ///   // Turns "abc" into std::string.
+    ///   s.erase("abc");
+    ///
+    ///   flat_hash_set<std::string> s;
+    ///   // Uses "abc" directly without copying it into std::string.
+    ///   s.erase("abc");
     #[inline]
     pub unsafe fn erase_V_None_(this: *mut Self, key: *const V<None_>) -> usize {
         let it = Self::find_V_None_(this, key);
@@ -113197,6 +113994,8 @@ impl raw_hash_set_80a2 {
     #[inline]
     pub unsafe fn emplace_at_Phi_ptr_ref(this: *mut Self, slot: *mut *mut ValueNode, args: *mut Phi) {
         Self::construct_Phi_ptr_ref(this, slot, args);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -114749,6 +115548,8 @@ impl raw_hash_set_8a71 {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_8d76(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -115236,6 +116037,8 @@ impl raw_hash_set_7aac {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_0b25(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -115731,6 +116534,8 @@ impl raw_hash_set_560e {
         args_3: *mut *mut HeapEntry,
     ) {
         Self::construct_i8_ptr_ref_HeapEntry_ptr(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -115998,6 +116803,8 @@ impl raw_hash_set_1ad9 {
         args_3: *mut *mut Zone,
     ) {
         Self::construct_u32_Zone_ptr(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -116331,6 +117138,8 @@ impl raw_hash_set_2e8c {
         args_3: *mut unique_ptr_TypedSlots,
     ) {
         Self::construct_2bb2(this, slot, args, args_3);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -120603,7 +121412,7 @@ impl container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy
 #[derive(Clone, Copy)]
 pub struct raw_hash_set_FlatHashSetPolicy_i32_InsertSlot_0 {
     pub s: *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,
-    // Constructed slot. Either moved into place or destroyed.
+    /// Constructed slot. Either moved into place or destroyed.
     pub slot: *mut i32,
 }
 
@@ -120979,6 +121788,8 @@ impl HashtableFreeFunctionsAccess {
                 },
             ),
         );
+        // NOTE: IterateOverFullSlots allow removal of the current element, so we
+        // verify the size additionally here.
         num_deleted
     }
 }
@@ -121016,7 +121827,7 @@ impl HashtableFreeFunctionsAccess_EraseIf_Lambda_5511_Lambda {
     }
 }
 
-// Erases all elements that satisfy the predicate `pred` from the container `c`.
+/// Erases all elements that satisfy the predicate `pred` from the container `c`.
 pub unsafe fn EraseIf_9699(
     pred: *mut HeapBase_FilterSampledObjects_Lambda,
     c: *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut HeapObjectHeader>>,

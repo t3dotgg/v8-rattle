@@ -45,6 +45,8 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{MaybeObject, internal_Union_e13b5};
 
 impl<T: Copy> MaybeHandle<T> {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn new_T_Isolate_ptr(
         object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
@@ -88,16 +90,16 @@ impl<T: Copy> MaybeHandle<T> {
     #[inline(always)]
     pub unsafe fn new_NullMaybeHandleType(p1: NullMaybeHandleType) -> Self { Self::new() }
 
-    // Constructor for handling automatic up casting from Handle.
-    // Ex. Handle<JSArray> can be passed when MaybeHandle<Object> is expected.
+    /// Constructor for handling automatic up casting from Handle.
+    /// Ex. Handle<JSArray> can be passed when MaybeHandle<Object> is expected.
     #[inline(always)]
     pub unsafe fn new_T_39<S: Copy>(handle: Handle<S>) -> Self {
         Self { base: handle.base, _of: std::marker::PhantomData }
     }
 
-    // Constructor for handling automatic up casting.
-    // Ex. MaybeHandle<JSArray> can be passed when MaybeHandle<Object> is
-    // expected.
+    /// Constructor for handling automatic up casting.
+    /// Ex. MaybeHandle<JSArray> can be passed when MaybeHandle<Object> is
+    /// expected.
     #[inline(always)]
     pub unsafe fn new_T_47<S: Copy>(maybe_handle: MaybeHandle<S>) -> Self {
         Self { base: maybe_handle.base, _of: std::marker::PhantomData }
@@ -114,7 +116,7 @@ impl<T: Copy> MaybeHandle<T> {
         Handle::<T>::new_usize_ptr(self.base.location_)
     }
 
-    // Convert to a Handle with a type that can be upcasted to.
+    /// Convert to a Handle with a type that can be upcasted to.
     #[inline(always)]
     pub unsafe fn internal_ToHandle_T_const_64_1503d(self, out: *mut Handle<T>) -> bool {
         if self.base.is_null() {
@@ -137,8 +139,8 @@ impl<T: Copy> MaybeHandle<T> {
         }
     }
 
-    // Adapter methods to make error handling macros like
-    // ASSIGN_RETURN_ON_EXCEPTION work with MaybeHandles.
+    /// Adapter methods to make error handling macros like
+    /// ASSIGN_RETURN_ON_EXCEPTION work with MaybeHandles.
     #[inline(always)]
     pub unsafe fn internal_To_T_const_80_722a3(self, out: *mut Handle<T>) -> bool {
         self.internal_ToHandle_T_const_64_1503d(out)
@@ -159,7 +161,7 @@ impl<T: Copy> MaybeHandle<T> {
         self.internal_ToHandle_T_const_35_89ab9::<S>(out)
     }
 
-    // Location equality.
+    /// Location equality.
     #[inline]
     pub unsafe fn equals(self, other: Self) -> bool { self.base.address() == other.base.address() }
 
@@ -370,6 +372,7 @@ impl MaybeObjectDirectHandle {
         }
     }
 
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new_MaybeObjectHandle(object: MaybeObjectHandle) -> Self {
         Self {
@@ -428,14 +431,14 @@ pub const kNullMaybeHandle: NullMaybeHandleType = NullMaybeHandleType { _empty: 
 
 pub static kNullMaybeHandle_: rt::Const<NullMaybeHandleType> = rt::Const::new(kNullMaybeHandle);
 
-// ----------------------------------------------------------------------------
-// A Handle can be converted into a MaybeHandle. Converting a MaybeHandle
-// into a Handle requires checking that it does not point to nullptr. This
-// ensures nullptr checks before use.
-//
-// Also note that MaybeHandles do not provide default equality comparison or
-// hashing operators on purpose. Such operators would be misleading, because
-// intended semantics is ambiguous between handle location and object identity.
+/// ----------------------------------------------------------------------------
+/// A Handle can be converted into a MaybeHandle. Converting a MaybeHandle
+/// into a Handle requires checking that it does not point to nullptr. This
+/// ensures nullptr checks before use.
+///
+/// Also note that MaybeHandles do not provide default equality comparison or
+/// hashing operators on purpose. Such operators would be misleading, because
+/// intended semantics is ambiguous between handle location and object identity.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeHandle<T> {
@@ -458,8 +461,8 @@ pub type MaybeHandle_Number = MaybeHandle<internal_Union_e13b5<Smi, HeapNumber>>
 pub type MaybeHandle_0424 =
     MaybeHandle<internal_Union_e13b5<UncompiledDataWithPreparseDataAndJob, UncompiledDataWithoutPreparseDataWithJob>>;
 
-// A handle which contains a potentially weak pointer. Keeps it alive (strongly)
-// while the MaybeObjectHandle is alive.
+/// A handle which contains a potentially weak pointer. Keeps it alive (strongly)
+/// while the MaybeObjectHandle is alive.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeObjectHandle {
@@ -548,8 +551,8 @@ impl<T: Copy> MaybeDirectHandle<T> {
         self.handle_.internal_ToHandle_T_const_35_89ab9::<S>(out)
     }
 
-    // Adapter methods to make error handling macros like
-    // ASSIGN_RETURN_ON_EXCEPTION work with MaybeDirectHandles.
+    /// Adapter methods to make error handling macros like
+    /// ASSIGN_RETURN_ON_EXCEPTION work with MaybeDirectHandles.
     #[inline(always)]
     pub unsafe fn internal_To_T_const_289_0bbc7(self, out: *mut DirectHandle<T>) -> bool {
         self.internal_ToHandle_T_const_282_87837(out)

@@ -23,8 +23,8 @@ pub unsafe fn PCIsInCodeRange(code_range: MemoryRange, pc: *mut rt::c_void) -> b
         && (pc as *const rt::c_void) < CalculateEnd(code_range.start, code_range.length_in_bytes) as *const rt::c_void
 }
 
-// This relies on the fact that the code pages are ordered, and that they don't
-// overlap.
+/// This relies on the fact that the code pages are ordered, and that they don't
+/// overlap.
 pub unsafe fn PCIsInCodePages(code_pages_length: usize, code_pages: *const MemoryRange, pc: *mut rt::c_void) -> bool {
     let fake_range = MemoryRange { start: pc, length_in_bytes: 1 };
     let mut it = upper_bound_521c(
@@ -99,6 +99,35 @@ pub unsafe fn GetCallerSPFromFP(
 }
 
 impl Unwinder {
+    /// *
+    /// Attempt to unwind the stack to the most recent C++ frame. This function is
+    /// signal-safe and does not access any V8 state and thus doesn't require an
+    /// Isolate.
+    ///
+    /// The unwinder needs to know the location of the JS Entry Stub (a piece of
+    /// code that is run when C++ code calls into generated JS code). This is used
+    /// for edge cases where the current frame is being constructed or torn down
+    /// when the stack sample occurs.
+    ///
+    /// The unwinder also needs the virtual memory range of all possible V8 code
+    /// objects. There are two ranges required - the heap code range and the range
+    /// for code embedded in the binary.
+    ///
+    /// Available on x64, ARM64 and ARM32.
+    ///
+    /// \param code_pages A list of all of the ranges in which V8 has allocated
+    /// executable code. The caller should obtain this list by calling
+    /// Isolate::CopyCodePages() during the same interrupt/thread suspension that
+    /// captures the stack.
+    /// \param register_state The current registers. This is an in-out param that
+    /// will be overwritten with the register values after unwinding, on success.
+    /// \param stack_base The resulting stack pointer and frame pointer values are
+    /// bounds-checked against the stack_base and the original stack pointer value
+    /// to ensure that they are valid locations in the given stack. If these values
+    /// or any intermediate frame pointer values used during unwinding are ever out
+    /// of these bounds, unwinding will fail.
+    ///
+    /// \return True on success.
     pub unsafe fn TryUnwindV8Frames(
         entry_stubs: *const JSEntryStubs,
         code_pages_length: usize,
@@ -146,6 +175,14 @@ impl Unwinder {
         false
     }
 
+    /// *
+    /// Whether the PC is within the V8 code range represented by code_pages.
+    ///
+    /// If this returns false, then calling UnwindV8Frames() with the same PC
+    /// and unwind_state will always fail. If it returns true, then unwinding may
+    /// (but not necessarily) be successful.
+    ///
+    /// Available on x64, ARM64 and ARM32
     pub unsafe fn PCIsInV8(code_pages_length: usize, code_pages: *const MemoryRange, pc: *mut rt::c_void) -> bool {
         !pc.is_null() && PCIsInCodePages(code_pages_length, code_pages, pc)
     }

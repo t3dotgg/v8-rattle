@@ -83,7 +83,7 @@ pub struct _IterOps__ClassicAlgPolicy {
 }
 
 impl _IterOps__ClassicAlgPolicy {
-    // advance
+    /// advance
     #[inline]
     pub unsafe fn __Cr_advance_T_isize_85_febb1<T: Copy>(__iter: *mut *const T, __count: isize) {
         __Cr_advance_T_isize_65_16805::<T>(__iter, __count);
@@ -104,7 +104,7 @@ impl _IterOps__ClassicAlgPolicy {
         __Cr_advance_T_isize_65_85423::<T>(__iter, __count);
     }
 
-    // distance
+    /// distance
     #[inline]
     pub unsafe fn __Cr_distance_T_T_92_4106b<T: Copy>(__first: *mut T, __last: *mut T) -> isize {
         __Cr_distance_T_T_73_f178b::<T>(__first, __last)
@@ -131,7 +131,7 @@ impl _IterOps__ClassicAlgPolicy {
         __Cr_distance_T_T_73_d2a2d::<T>(__first, __last)
     }
 
-    // iter_move
+    /// iter_move
     #[inline]
     pub unsafe fn __Cr___iter_move_T_117_0ad1b<T: Copy>(__i: *mut T) -> *mut T { __i }
 
@@ -163,7 +163,7 @@ impl _IterOps__ClassicAlgPolicy {
     #[inline]
     pub unsafe fn __iter_move_129<T: Copy>(__i: UnalignedSlot<T>) -> UnalignedSlot_Reference<T> { __i.op_deref() }
 
-    // iter_swap
+    /// iter_swap
     #[inline]
     pub unsafe fn __Cr_iter_swap_T_T_137_4c9b5<T: Copy>(__a: *mut T, __b: *mut T) {
         __Cr_iter_swap_T_T_23_5e72f::<T>(__a, __b);
@@ -262,7 +262,7 @@ impl _IterOps__ClassicAlgPolicy {
         __Cr_iter_swap_T_T_23_e5445::<T>(__a, __b);
     }
 
-    // next
+    /// next
     #[inline]
     pub unsafe fn next<_Iterator: Copy>(p1: _Iterator, __last: _Iterator) -> _Iterator { __last }
 
@@ -289,7 +289,7 @@ impl _IterOps__ClassicAlgPolicy {
         __Cr_next_T_isize_28_989f9::<T>(__it, __n)
     }
 
-    // prev
+    /// prev
     #[inline]
     pub unsafe fn __Cr_prev_T_isize_156_0ec8b<T: Copy>(__iter: *mut T, __n: isize) -> *mut T {
         __Cr_prev_T_isize_32_6e16b::<T>(__iter, __n)

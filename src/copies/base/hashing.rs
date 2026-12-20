@@ -136,7 +136,7 @@ use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::ZoneVector;
 
 impl Hasher {
-    // Hash a value {t} and combine its hash into this hasher's hash.
+    /// Hash a value {t} and combine its hash into this hasher's hash.
     #[inline]
     pub unsafe fn Add_bool(this: *mut Self, t: bool) -> *mut Self {
         Self::AddHash(this, hash::<bool> { _empty: 0, _of: std::marker::PhantomData }.call_bool_ref(t))
@@ -389,7 +389,7 @@ impl Hasher {
         Self::AddHash(this, hash::<ValueType> { _empty: 0, _of: std::marker::PhantomData }.call_ValueType_ref(t))
     }
 
-    // Hash a range of values and combine the hashes into this hasher's hash.
+    /// Hash a range of values and combine the hashes into this hasher's hash.
     #[inline]
     pub unsafe fn AddRange_const_bool_ptr(this: *mut Self, mut first: *const bool, last: *const bool) -> *mut Self {
         // TODO(clemensb): If the iterator returns an integral or POD value smaller
@@ -486,7 +486,7 @@ impl Hasher {
         this
     }
 
-    // Hash a collection of values and combine the hashes into this hasher's hash.
+    /// Hash a collection of values and combine the hashes into this hasher's hash.
     #[inline]
     pub unsafe fn AddRange_Vector_const_u8(this: *mut Self, collection: base_Vector_d161b<u8>) -> *mut Self {
         Self::AddRange_const_u8_ptr(
@@ -520,7 +520,7 @@ impl Hasher {
         )
     }
 
-    // Hash multiple values and combine their hashes.
+    /// Hash multiple values and combine their hashes.
     #[inline]
     pub unsafe fn Combine_bool_usize_ptr_usize(ts: bool, ts_2: *mut usize, ts_3: *const usize) -> usize {
         let mut hasher = Self::new();
@@ -1515,7 +1515,7 @@ pub unsafe fn hash_value_ValueNode_ptr_i32(v: *const tuple_ValueNode_ptr_i32) ->
 #[inline(always)]
 pub unsafe fn hash_value_CheckForNull(v: CheckForNull) -> usize { hash_value_bool(v) }
 
-// Provide a hash_value function for each T with a hash_value member function.
+/// Provide a hash_value function for each T with a hash_value member function.
 #[inline(always)]
 pub unsafe fn hash_value_Float64(v: Float64) -> usize { v.hash_value() }
 
@@ -2465,9 +2465,9 @@ impl hash<ValueType> {
     pub unsafe fn call_ValueType_ref(self, v: ValueType) -> usize { hash_value_ValueType(v) }
 }
 
-// TODO(clemensb): Depending on the types in this template the compiler might
-// pick {hash_combine(size_t, size_t)} instead. Thus remove this template and
-// switch callers to {Hasher::Combine}.
+/// TODO(clemensb): Depending on the types in this template the compiler might
+/// pick {hash_combine(size_t, size_t)} instead. Thus remove this template and
+/// switch callers to {Hasher::Combine}.
 #[inline(always)]
 pub unsafe fn hash_combine_bool_usize_ptr_usize(vs: bool, vs_2: *mut usize, vs_3: *const usize) -> usize {
     Hasher::Combine_bool_usize_ptr_usize(vs, vs_2, vs_3)
@@ -3016,7 +3016,7 @@ pub unsafe fn hash_combine_ValueType_TrapId(vs: ValueType, vs_2: TrapId) -> usiz
     Hasher::Combine_ValueType_TrapId(vs, vs_2)
 }
 
-// TODO(clemensb): Switch users to {Hasher{}.AddRange(first, last).hash()}.
+/// TODO(clemensb): Switch users to {Hasher{}.AddRange(first, last).hash()}.
 #[inline(always)]
 pub unsafe fn hash_range_const_i8_ptr(first: *const i8, last: *const i8) -> usize {
     (*Hasher::AddRange_const_i8_ptr(&mut Hasher::new(), first, last)).hash()

@@ -205,6 +205,7 @@ impl InstructionSequenceTest {
         rt::check!(!(*this).current_block_.is_null(), V8_Fatal, c"(current_block_) != nullptr");
         let end = ZoneVector::<*mut Instruction>::size(InstructionSequence::instructions(Self::sequence(this))) as i32;
         if InstructionBlock::code_start((*this).current_block_) == end {
+            // Empty block.  Insert a nop.
             InstructionSequence::AddInstruction(
                 Self::sequence(this),
                 Instruction::New(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), kArchNop),
@@ -272,7 +273,7 @@ impl InstructionSequenceTest {
         let mut inputs: [InstructionSequenceTest_VReg; 4] =
             [incoming_vreg_0, incoming_vreg_1, incoming_vreg_2, incoming_vreg_3];
         let mut input_count: usize = 0;
-        while input_count < size_of::<[i8; 4]>() {
+        while input_count < rt::len(&raw const inputs) {
             if (*(&raw mut inputs as *mut InstructionSequenceTest_VReg).add(input_count)).value_ == Self::kNoValue {
                 break;
             }
@@ -286,10 +287,8 @@ impl InstructionSequenceTest {
             Self::NewReg(this, InstructionSequenceTest_TestOperand::new()).value_,
             input_count,
         );
-        let mut i: usize = 0;
-        while i < input_count {
+        for i in 0..input_count {
             Self::SetInput(this, phi, i, *(&raw mut inputs as *mut InstructionSequenceTest_VReg).add(i));
-            i = i.wrapping_add(1);
         }
         InstructionBlock::AddPhi((*this).current_block_, phi);
         phi
@@ -400,7 +399,7 @@ impl InstructionSequenceTest {
         let mut inputs: [InstructionSequenceTest_TestOperand; 4] = [input_op_0, input_op_1, input_op_2, input_op_3];
         Self::EmitI(
             this,
-            CountInputs(size_of::<[i8; 4]>(), &raw mut inputs as *mut InstructionSequenceTest_TestOperand),
+            CountInputs(rt::len(&raw const inputs), &raw mut inputs as *mut InstructionSequenceTest_TestOperand),
             &raw mut inputs as *mut InstructionSequenceTest_TestOperand,
         )
     }
@@ -440,7 +439,7 @@ impl InstructionSequenceTest {
         Self::EmitOI(
             this,
             output_op,
-            CountInputs(size_of::<[i8; 4]>(), &raw mut inputs as *mut InstructionSequenceTest_TestOperand),
+            CountInputs(rt::len(&raw const inputs), &raw mut inputs as *mut InstructionSequenceTest_TestOperand),
             &raw mut inputs as *mut InstructionSequenceTest_TestOperand,
         )
     }
@@ -489,7 +488,7 @@ impl InstructionSequenceTest {
             this,
             output_op_0,
             output_op_1,
-            CountInputs(size_of::<[i8; 4]>(), &raw mut inputs as *mut InstructionSequenceTest_TestOperand),
+            CountInputs(rt::len(&raw const inputs), &raw mut inputs as *mut InstructionSequenceTest_TestOperand),
             &raw mut inputs as *mut InstructionSequenceTest_TestOperand,
         )
     }
@@ -534,7 +533,7 @@ impl InstructionSequenceTest {
         Self::EmitCall(
             this,
             output_op,
-            CountInputs(size_of::<[i8; 4]>(), &raw mut inputs as *mut InstructionSequenceTest_TestOperand),
+            CountInputs(rt::len(&raw const inputs), &raw mut inputs as *mut InstructionSequenceTest_TestOperand),
             &raw mut inputs as *mut InstructionSequenceTest_TestOperand,
         )
     }
@@ -805,6 +804,7 @@ impl InstructionSequenceTest {
                 (*loop_data).expected_blocks_ = (*loop_data).expected_blocks_.wrapping_sub(1);
                 (*loop_data).loop_header_ = rpo;
             } else {
+                // This is a loop body.
                 let _cmp = CmpNEImpl_i32_i32(0, (*loop_data).expected_blocks_);
                 rt::check!(_cmp, V8_Fatal, c"0 != loop_data.expected_blocks_");
                 // TODO(dcarney): handle nested loops.
@@ -832,6 +832,7 @@ impl InstructionSequenceTest {
         instruction_block
     }
 
+    /// Called after all instructions have been inserted.
     pub unsafe fn WireBlocks(this: *mut Self) {
         rt::check!(Self::current_block(this).is_null(), V8_Fatal, c"!current_block()");
         rt::check!(
@@ -874,6 +875,7 @@ impl InstructionSequenceTest {
                         &mut InstructionBlock::rpo_number(block),
                     );
                 }
+                // Fallthrough.
                 Self::kFallThrough | Self::kJump => {
                     Self::WireBlock(this, offset, (*completion).offset_0_);
                 }
@@ -1012,7 +1014,7 @@ pub struct InstructionSequenceTest {
     pub num_double_registers_: i32,
     pub num_simd128_registers_: i32,
     pub num_simd256_registers_: i32,
-    // Block building state.
+    /// Block building state.
     pub instruction_blocks_: ZoneVector<*mut InstructionBlock>,
     pub instructions_: map_i32_const_Instruction_ptr,
     pub completions_: vector_BlockCompletion,
@@ -1086,6 +1088,7 @@ impl InstructionSequenceTest_VReg {
         Self { value_: InstructionSequenceTest::kNoValue, rep_: InstructionSequenceTest::kNoRep }
     }
 
+    /// NOLINT
     #[inline]
     pub unsafe fn new_PhiInstruction_ptr(phi: *mut PhiInstruction) -> Self {
         Self { value_: PhiInstruction::virtual_register(phi), rep_: InstructionSequenceTest::kNoRep }
@@ -1141,7 +1144,7 @@ impl InstructionSequenceTest_TestOperand {
         }
     }
 
-    // For tests that do register allocation.
+    /// For tests that do register allocation.
     #[inline]
     pub unsafe fn new_TestOperandType_VReg_i32(
         type_: InstructionSequenceTest_TestOperandType,
@@ -1151,7 +1154,7 @@ impl InstructionSequenceTest_TestOperand {
         Self { type_, vreg_: vreg, value_: value, rep_: vreg.rep_ }
     }
 
-    // For immediates, constants, and tests that don't do register allocation.
+    /// For immediates, constants, and tests that don't do register allocation.
     #[inline]
     pub unsafe fn new_TestOperandType_i32_MachineRepresentation(
         type_: InstructionSequenceTest_TestOperandType,

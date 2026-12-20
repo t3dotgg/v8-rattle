@@ -14,14 +14,16 @@ use crate::src::wasm::wasm_value::WasmValue;
 #[derive(Clone, Copy)]
 pub struct LiftoffVarState {
     pub loc_: LiftoffVarState_Location,
-    // TODO(wasm): This is redundant, the decoder already knows the type of each
-    // stack value. Try to collapse.
+    /// TODO(wasm): This is redundant, the decoder already knows the type of each
+    /// stack value. Try to collapse.
     pub kind_: ValueKind,
+    /// used if loc_ == kIntConst
     pub i32_const_: i32,
     pub spill_offset_: i32,
 }
 
 impl LiftoffVarState {
+    /// used if loc_ == kRegister
     #[inline(always)]
     pub unsafe fn reg_(&self) -> *mut LiftoffRegister { (&raw const *self as *mut u8).add(4) as *mut LiftoffRegister }
 }
@@ -79,7 +81,7 @@ impl LiftoffVarState {
     #[inline]
     pub unsafe fn loc(self) -> LiftoffVarState_Location { self.loc_ }
 
-    // The constant as 32-bit value, to be sign-extended if {kind()} is 64-bit.
+    /// The constant as 32-bit value, to be sign-extended if {kind()} is 64-bit.
     #[inline]
     pub unsafe fn i32_const(self) -> i32 { self.i32_const_ }
 
@@ -134,8 +136,8 @@ impl LiftoffVarState {
         (*this).i32_const_ = i32_const;
     }
 
-    // Copy src to this, except for offset, since src and this could have been
-    // from different stack states.
+    /// Copy src to this, except for offset, since src and this could have been
+    /// from different stack states.
     #[inline]
     pub unsafe fn Copy_(this: *mut Self, src: Self) {
         (*this).loc_ = src.loc();

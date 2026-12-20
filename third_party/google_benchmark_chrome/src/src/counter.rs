@@ -37,6 +37,7 @@ pub unsafe fn Finish(c: Counter, iterations: isize, cpu_time: f64, num_threads: 
         v /= iterations as f64;
     }
     if (c.flags & Counter::kInvert) != 0 {
+        // Invert is *always* last.
         v = 1.0 / v;
     }
     v

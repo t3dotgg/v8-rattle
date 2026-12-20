@@ -16,7 +16,7 @@
 
 use crate::lib::third_party::abseil_cpp::absl::numeric::int128::{op_mul, op_shr, uint128};
 
-// wide_multiply<T> multiplies two N-bit values to a 2N-bit result.
+/// wide_multiply<T> multiplies two N-bit values to a 2N-bit result.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wide_multiply<UIntType> {

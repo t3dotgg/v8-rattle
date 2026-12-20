@@ -9,14 +9,23 @@ use crate::src::base::atomicops::{Acquire_Load_i32, Release_Store_i32, SeqCst_Me
 use crate::src::profiler::circular_queue::{SamplingCircularQueue_Entry, kEmpty, kFull};
 
 impl SamplingCircularQueue_isize_12 {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Executed on the application thread.
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<isize, 12>, 12usize, |e_1| {
-            *e_1 = SamplingCircularQueue_Entry::<isize, 12>::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<isize, 12>,
+            rt::len(&raw const (*this).buffer_),
+            |e_1| *e_1 = SamplingCircularQueue_Entry::<isize, 12>::new(),
+        );
         (*this).enqueue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<isize, 12>;
         (*this).dequeue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<isize, 12>;
     }
 
+    /// Executed on the consumer (analyzer) thread.
+    /// Retrieves, but does not remove, the head of this queue, returning nullptr
+    /// if this queue is empty. After the record had been read by a consumer,
+    /// Remove must be called.
     pub unsafe fn Peek(this: *mut Self) -> *mut isize {
         SeqCst_MemoryFence();
         if Acquire_Load_i32(&raw const (*(*this).dequeue_pos_).marker) == kFull as i32 {
@@ -30,6 +39,8 @@ impl SamplingCircularQueue_isize_12 {
         (*this).dequeue_pos_ = Self::Next(this, (*this).dequeue_pos_);
     }
 
+    /// StartEnqueue returns a pointer to a memory location for storing the next
+    /// record or nullptr if all entries are full at the moment.
     pub unsafe fn StartEnqueue(this: *mut Self) -> *mut isize {
         SeqCst_MemoryFence();
         if Acquire_Load_i32(&raw const (*(*this).enqueue_pos_).marker) == kEmpty as i32 {
@@ -38,6 +49,8 @@ impl SamplingCircularQueue_isize_12 {
         std::ptr::null_mut::<isize>()
     }
 
+    /// Notifies the queue that the producer has complete writing data into the
+    /// memory returned by StartEnqueue and it can be passed to the consumer.
     pub unsafe fn FinishEnqueue(this: *mut Self) {
         Release_Store_i32(&raw mut (*(*this).enqueue_pos_).marker, kFull as i32);
         (*this).enqueue_pos_ = Self::Next(this, (*this).enqueue_pos_);
@@ -57,9 +70,11 @@ impl SamplingCircularQueue_isize_12 {
 
 impl SamplingCircularQueue_isize_4 {
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<isize, 4>, 4usize, |e_1| {
-            *e_1 = SamplingCircularQueue_Entry::<isize, 4>::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<isize, 4>,
+            rt::len(&raw const (*this).buffer_),
+            |e_1| *e_1 = SamplingCircularQueue_Entry::<isize, 4>::new(),
+        );
         (*this).enqueue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<isize, 4>;
         (*this).dequeue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<isize, 4>;
     }
@@ -102,12 +117,12 @@ impl SamplingCircularQueue_isize_4 {
     }
 }
 
-// Lock-free cache-friendly sampling circular queue for large
-// records. Intended for fast transfer of large records between a
-// single producer and a single consumer. If the queue is full,
-// StartEnqueue will return nullptr. The queue is designed with
-// a goal in mind to evade cache lines thrashing by preventing
-// simultaneous reads and writes to adjanced memory locations.
+/// Lock-free cache-friendly sampling circular queue for large
+/// records. Intended for fast transfer of large records between a
+/// single producer and a single consumer. If the queue is full,
+/// StartEnqueue will return nullptr. The queue is designed with
+/// a goal in mind to evade cache lines thrashing by preventing
+/// simultaneous reads and writes to adjanced memory locations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingCircularQueue_isize_12 {

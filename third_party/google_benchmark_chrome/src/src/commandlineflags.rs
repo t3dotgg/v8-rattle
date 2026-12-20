@@ -28,13 +28,13 @@ use crate::lib::string::{
 use crate::test_::benchmarks::cpp::copies::lib::__algorithm::transform::transform_575f;
 use crate::third_party::google_benchmark_chrome::src::src::string_util::StrSplit;
 
-// Parses 'str' for a 32-bit signed integer.  If successful, writes
-// the result to *value and returns true; otherwise leaves *value
-// unchanged and returns false.
+/// Parses 'str' for a 32-bit signed integer.  If successful, writes
+/// the result to *value and returns true; otherwise leaves *value
+/// unchanged and returns false.
 pub unsafe fn ParseInt32(src_text: *const string, str_: *const i8, value: *mut i32) -> bool {
     // Parses the environment variable as a decimal integer.
     let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-    let long_value = strtol(str_, &raw mut end, 10);
+    let long_value = strtol(str_, &raw mut end, 10); // NOLINT
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
         // No - an invalid character was encountered.
@@ -55,6 +55,9 @@ pub unsafe fn ParseInt32(src_text: *const string, str_: *const i8, value: *mut i
     }
     // Is the parsed value in the range of an Int32?
     let result = long_value as i32;
+    // The parsed value overflows as a long.  (strtol() returns
+    // LONG_MAX or LONG_MIN when the input overflows.)
+    // The parsed value overflows as an Int32.
     if long_value == isize::MAX || long_value == isize::MIN || result as isize != long_value {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
@@ -78,12 +81,12 @@ pub unsafe fn ParseInt32(src_text: *const string, str_: *const i8, value: *mut i
     true
 }
 
-// Parses 'str' for a double.  If successful, writes the result to *value and
-// returns true; otherwise leaves *value unchanged and returns false.
+/// Parses 'str' for a double.  If successful, writes the result to *value and
+/// returns true; otherwise leaves *value unchanged and returns false.
 pub unsafe fn ParseDouble(src_text: *const string, str_: *const i8, value: *mut f64) -> bool {
     // Parses the environment variable as a decimal integer.
     let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-    let double_value = strtod(str_, &raw mut end);
+    let double_value = strtod(str_, &raw mut end); // NOLINT
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
         // No - an invalid character was encountered.
@@ -106,8 +109,8 @@ pub unsafe fn ParseDouble(src_text: *const string, str_: *const i8, value: *mut 
     true
 }
 
-// Parses 'str' into KV pairs. If successful, writes the result to *value and
-// returns true; otherwise leaves *value unchanged and returns false.
+/// Parses 'str' into KV pairs. If successful, writes the result to *value and
+/// returns true; otherwise leaves *value unchanged and returns false.
 pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut map_string_string) -> bool {
     rt::local!(kvs, map_string_string);
     map_string_string::ctor(kvs);
@@ -119,7 +122,7 @@ pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut
             string::ctor_0(t_1.p(), str_, rt::zeroed!(allocator<i8>));
             StrSplit(range_1, t_1.live(), b',' as i8);
         }
-        let ___range2 = rt::guard(range_1);
+        let _range_1 = rt::guard(range_1);
         for kvpair in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
             rt::local!(kv, vector_string);
             StrSplit(kv, kvpair, b'=' as i8);
@@ -165,9 +168,9 @@ pub unsafe fn ParseKvPairs(src_text: *const string, str_: *const i8, value: *mut
     true
 }
 
-// Returns the name of the environment variable corresponding to the
-// given flag.  For example, FlagToEnvVar("foo") will return
-// "BENCHMARK_FOO" in the open-source version.
+/// Returns the name of the environment variable corresponding to the
+/// given flag.  For example, FlagToEnvVar("foo") will return
+/// "BENCHMARK_FOO" in the open-source version.
 pub unsafe fn FlagToEnvVar(ret: *mut string, flag: *const i8) {
     rt::local!(flag_str, string);
     string::ctor_0(flag_str, flag, rt::zeroed!(allocator<i8>));
@@ -291,11 +294,11 @@ pub unsafe fn KvPairsFromEnv(ret: *mut map_string_string, flag: *const i8, defau
     map_string_string::ctor_T(ret, value);
 }
 
-// Parses a string as a command line flag.  The string should have
-// the format "--flag=value".  When def_optional is true, the "=value"
-// part can be omitted.
-//
-// Returns the value of the flag, or nullptr if the parsing failed.
+/// Parses a string as a command line flag.  The string should have
+/// the format "--flag=value".  When def_optional is true, the "=value"
+/// part can be omitted.
+///
+/// Returns the value of the flag, or nullptr if the parsing failed.
 pub unsafe fn ParseFlagValue(str_: *const i8, flag: *const i8, def_optional: bool) -> *const i8 {
     // str and flag must not be nullptr.
     if str_.is_null() || flag.is_null() {
@@ -418,7 +421,7 @@ pub unsafe fn ParseKeyValueFlag(str_: *const i8, flag: *const i8, value: *mut ma
             string::ctor_0(t_1.p(), value_str, rt::zeroed!(allocator<i8>));
             StrSplit(range_1, t_1.live(), b',' as i8);
         }
-        let ___range1 = rt::guard(range_1);
+        let _range_1 = rt::guard(range_1);
         for kvpair in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
             rt::local!(kv, vector_string);
             StrSplit(kv, kvpair, b'=' as i8);

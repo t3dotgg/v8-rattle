@@ -50,11 +50,15 @@ pub static kPackBegMagic: rt::Const<[u8; 12]> = rt::Const::new([45, 67, 101, 110
 
 pub static kPackEndMagic: rt::Const<[u8; 12]> = rt::Const::new([45, 101, 100, 101, 112, 105, 116, 110, 101, 67, 45, 0]);
 
-// Simple implementations of `BlobFileReader` / `BlobFileWriter` based on
-// `PackBytesForAppendFile()` / `UnpackBytesFromAppendFile()`.
-// We expect to eventually replace this code with something more robust,
-// and efficient, e.g. possibly https://github.com/google/riegeli.
-// But the current implementation is fully functional.
+// TODO(ussuri): Return more informative statuses, at least with the file path
+//  included. That will require adjustments in the test: use
+//  `testing::status::StatusIs` instead of direct `absl::Status` comparisons).
+
+/// Simple implementations of `BlobFileReader` / `BlobFileWriter` based on
+/// `PackBytesForAppendFile()` / `UnpackBytesFromAppendFile()`.
+/// We expect to eventually replace this code with something more robust,
+/// and efficient, e.g. possibly https://github.com/google/riegeli.
+/// But the current implementation is fully functional.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimpleBlobFileReader {
@@ -109,6 +113,7 @@ impl SimpleBlobFileReader {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const SimpleBlobFileReader_VTABLE.0.0.slots as *const rt::Table;
         if !(*this).file_.is_null() && !(*this).closed_ {
+            // Virtual resolution is off in dtors, so use a specific Close().
             let mut absl_log_internal_check_ok_goo = pair::<*const Status, *const i8>::__Cr_new_134_c8de1();
             while {
                 rt::temp!(t_1, Status);
@@ -215,6 +220,7 @@ impl SimpleBlobFileReader {
             }
         }
         {
+            // close the file here, we won't need it.
             RemoteFileClose(ret, (*this).file_);
             let _status_value_2 = rt::guard(ret);
             if !Status::ok(ret) {
@@ -280,6 +286,7 @@ impl SimpleBlobFileReader {
             );
             return;
         }
+        // Clear the previous blob to save RAM.
         if (*this).next_to_read_blob_index_ != 0 {
             vector_JsType::__Cr_clear_b473f(vector_vector_u8::op_index(
                 &raw mut (*this).unpacked_blobs_,
@@ -294,7 +301,7 @@ impl SimpleBlobFileReader {
         OkStatus(ret);
     }
 
-    // Closes the file (it must be open).
+    /// Closes the file (it must be open).
     #[inline]
     pub unsafe fn Close(ret: *mut Status, this: *mut Self) {
         if (*this).closed_ {
@@ -335,7 +342,7 @@ impl SimpleBlobFileReader {
     }
 }
 
-// See SimpleBlobFileReader.
+/// See SimpleBlobFileReader.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimpleBlobFileWriter {
@@ -387,6 +394,7 @@ impl SimpleBlobFileWriter {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const SimpleBlobFileWriter_VTABLE.0.0.slots as *const rt::Table;
         if !(*this).file_.is_null() && !(*this).closed_ {
+            // Virtual resolution is off in dtors, so use a specific Close().
             let mut absl_log_internal_check_ok_goo = pair::<*const Status, *const i8>::__Cr_new_134_c8de1();
             while {
                 rt::temp!(t_1, Status);
@@ -636,8 +644,8 @@ impl SimpleBlobFileWriter {
     pub const kMaxBufferedBytes: usize = 100 * Self::kMB;
 }
 
-// Implementation of `BlobFileReader` that can read files written in legacy or
-// Riegeli (https://github.com/google/riegeli) format.
+/// Implementation of `BlobFileReader` that can read files written in legacy or
+/// Riegeli (https://github.com/google/riegeli) format.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultBlobFileReader {
@@ -685,6 +693,7 @@ impl DefaultBlobFileReader {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DefaultBlobFileReader_VTABLE.0.0.slots as *const rt::Table;
+        // Virtual resolution is off in dtors, so use a specific Close().
         let mut absl_log_internal_check_ok_goo = pair::<*const Status, *const i8>::__Cr_new_134_c8de1();
         while {
             rt::temp!(t_1, Status);
@@ -781,18 +790,25 @@ impl DefaultBlobFileReader {
     }
 }
 
-// Pack 'data' such that it can be appended to a file and later extracted:
-//   * kPackBegMagic
-//   * hash(data)
-//   * data.size() (8 bytes)
-//   * data itself
-//   * kPackEndMagic
-// Storing the magics and the hash is a precaution against partial writes.
-// UnpackBytesFromAppendFile looks for the kPackBegMagic and so
-// it will ignore any partially-written data.
-//
-// This is simple and efficient, but I wonder if there is a ready-to-use
-// standard open-source alternative. Or should we just use tar?
+/// Adds a prefix and a postfix to `data` such that the result can be
+/// appended to another such packed data and then the operation can be reversed.
+/// The purpose is to allow appending blobs of data to a (possibly remote) file
+/// such that when reading this file we can separate the blobs.
+/// NOTE: The now-default blob file format (Riegeli) doesn't need this, but some
+/// external clients continue to use plain blob files and are unlikely to switch
+/// (e.g. Chromium).
+/// Pack 'data' such that it can be appended to a file and later extracted:
+///   * kPackBegMagic
+///   * hash(data)
+///   * data.size() (8 bytes)
+///   * data itself
+///   * kPackEndMagic
+/// Storing the magics and the hash is a precaution against partial writes.
+/// UnpackBytesFromAppendFile looks for the kPackBegMagic and so
+/// it will ignore any partially-written data.
+///
+/// This is simple and efficient, but I wonder if there is a ready-to-use
+/// standard open-source alternative. Or should we just use tar?
 pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8, *const u8>) {
     *ret = vector_JsType::new();
     let _res = rt::guard(ret);
@@ -822,7 +838,7 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8, *co
     let size = blob.size();
     rt::local!(size_bytes, [u8; size_of::<usize>()]);
     (size_bytes as *mut usize).write_unaligned(size);
-    vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+    vector_JsType::__Cr_insert_T_T_T_542_8ec91(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         __Cr_begin_T_23_2e67b::<u8, 12>(kPackBegMagic.p()),
@@ -834,19 +850,19 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8, *co
         string::__Cr_begin_97e26(hash),
         string::end(hash),
     );
-    vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+    vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         __Cr_begin_T_23_a9371::<u8, 8>(size_bytes),
         __Cr_end_T_28_6c3bd::<u8, 8>(size_bytes),
     );
-    vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+    vector_JsType::__Cr_insert_T_T_T_542_8ec91(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         blob.begin(),
         blob.end(),
     );
-    vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+    vector_JsType::__Cr_insert_T_T_T_542_8ec91(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
         __Cr_begin_T_23_2e67b::<u8, 12>(kPackEndMagic.p()),
@@ -855,7 +871,11 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8, *co
     core::mem::forget(_res);
 }
 
-// Reverse to a sequence of PackBytesForAppendFile() appended to each other.
+/// Unpacks `packed_data` into `unpacked` and `hashes`.
+/// `packed_data` is multiple data packed by PackBytesForAppendFile()
+/// and merged together.
+/// `unpacked` or `hashes` can be nullptr.
+/// Reverse to a sequence of PackBytesForAppendFile() appended to each other.
 pub unsafe fn UnpackBytesFromAppendFile(
     packed_data: *const vector_JsType,
     unpacked: *mut vector_vector_u8,
@@ -920,13 +940,20 @@ pub unsafe fn UnpackBytesFromAppendFile(
     }
 }
 
+/// Creates a new object of a default implementation of BlobFileReader.
+/// The current default implementation supports reading files in the bespoke
+/// legacy or Riegeli (https://github.com/google/riegeli) format.
 pub unsafe fn DefaultBlobFileReaderFactory() -> unique_ptr_BlobFileReader {
     unique_ptr_BlobFileReader::__Cr_new_T_192_5224d::<DefaultBlobFileReader>(
         &mut rt::scoped(make_unique_T_712::<DefaultBlobFileReader>(DefaultBlobFileReader::new())).0,
     )
 }
 
+/// Creates a new object of a default implementation of BlobFileWriter.
+/// If `riegeli` is `true`, the implementation uses Riegeli
+/// (https://github.com/google/riegeli).
 pub unsafe fn DefaultBlobFileWriterFactory(riegeli: bool) -> unique_ptr_BlobFileWriter {
+    // CENTIPEDE_DISABLE_RIEGELI
     if riegeli {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -944,7 +971,18 @@ pub unsafe fn DefaultBlobFileWriterFactory(riegeli: bool) -> unique_ptr_BlobFile
     rt::unreachable()
 }
 
-// Reads blobs from a BlobFile. See the top file comment.
+// Blob is a sequence of bytes, a BlobFile is a sequence of blobs.
+// BlobFileReader reads blobs from a BlobFile.
+// BlobFileWriter writes blobs to a BlobFile.
+// Only one active BlobFileWriter is allowed for a given file.
+// Multiple BlobFileReader objects can open the same file, concurrently
+// with up to one BlobFileWriter.
+// BlobFileReader/BlobFileWriter should have some level of protection against
+// failed operations (may vary depending on the implementation).
+// Different implementations of BlobFileReader/BlobFileWriter don't have to
+// be file-format compatible.
+
+/// Reads blobs from a BlobFile. See the top file comment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlobFileReader_vtable {
@@ -980,13 +1018,13 @@ impl BlobFileReader {
     #[inline]
     pub unsafe fn new() -> Self { Self { vptr: &raw const BlobFileReader_VTABLE.0.0.slots as *const rt::Table } }
 
-    // Implementations must take care to call their Close() in the dtor, unless
-    // the client has already explicitly called it.
+    /// Implementations must take care to call their Close() in the dtor, unless
+    /// the client has already explicitly called it.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Writes blobs to a BlobFile. See the top file comment.
+/// Writes blobs to a BlobFile. See the top file comment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlobFileWriter_vtable {
@@ -1027,8 +1065,8 @@ impl BlobFileWriter {
     #[inline]
     pub unsafe fn new() -> Self { Self { vptr: &raw const BlobFileWriter_VTABLE.0.0.slots as *const rt::Table } }
 
-    // Implementations must take care to call their Close() in the dtor, unless
-    // the client has already explicitly called it.
+    /// Implementations must take care to call their Close() in the dtor, unless
+    /// the client has already explicitly called it.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }

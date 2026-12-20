@@ -64,8 +64,8 @@ use crate::src::tasks::cancelable_task::CancelableTaskManager;
 use crate::src::tasks::task_utils::MakeCancelableIdleTask_CancelableTaskManager_ptr;
 use crate::src::utils::utils::PrintF;
 
-// The maximum amount of time we should allow a single function's FinishNow to
-// spend opportunistically finalizing other finalizable jobs.
+/// The maximum amount of time we should allow a single function's FinishNow to
+/// spend opportunistically finalizing other finalizable jobs.
 pub const kMaxOpportunisticFinalizeTimeMs: i32 = 1;
 
 #[repr(C)]
@@ -308,6 +308,7 @@ impl LazyCompileDispatcher {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
+        // AbortAll must be called before LazyCompileDispatcher is destroyed.
         let this_1 = (*this).job_handle_.op_arrow();
         rt::check!(
             !((**(this_1 as *const *const JobHandle_vtable)).IsValid)(this_1),
@@ -332,27 +333,20 @@ impl LazyCompileDispatcher {
         mut character_stream: unique_ptr_Utf16CharacterStream,
     ) {
         let _character_stream = rt::guard(&raw mut character_stream);
-        let job: *mut LazyCompileDispatcher_Job = {
-            let mut t_2 = rt::room!(i32);
-            let p_1 = rt::operator_new(size_of::<LazyCompileDispatcher_Job>()) as *mut LazyCompileDispatcher_Job;
-            LazyCompileDispatcher_Job::ctor(
-                p_1,
-                make_unique_4f3a(
-                    (*this).isolate_,
-                    shared_info,
-                    &raw mut character_stream,
-                    &raw mut (*this).worker_thread_runtime_call_stats_,
-                    &raw mut (*this).background_compile_timer_,
-                    {
-                        t_2 = (*this).max_stack_size_ as i32;
-                        &raw mut t_2
-                    },
-                ),
-                isolate,
-                DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared_info),
-            );
-            p_1
-        };
+        let job = rt::operator_new(size_of::<LazyCompileDispatcher_Job>()) as *mut LazyCompileDispatcher_Job;
+        LazyCompileDispatcher_Job::ctor(
+            job,
+            make_unique_4f3a(
+                (*this).isolate_,
+                shared_info,
+                &raw mut character_stream,
+                &raw mut (*this).worker_thread_runtime_call_stats_,
+                &raw mut (*this).background_compile_timer_,
+                &mut ((*this).max_stack_size_ as i32),
+            ),
+            isolate,
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared_info),
+        );
         // Post a background worker task to perform the compilation on the worker
         // thread.
         {
@@ -367,10 +361,11 @@ impl LazyCompileDispatcher {
             Self::NotifyAddedBackgroundJob(this, &raw const lock);
         }
         // This is not in NotifyAddedBackgroundJob to avoid being inside the mutex.
-        let this_3 = (*this).job_handle_.op_arrow();
-        ((**(this_3 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_3);
+        let this_2 = (*this).job_handle_.op_arrow();
+        ((**(this_2 as *const *const JobHandle_vtable)).NotifyConcurrencyIncrease)(this_2);
     }
 
+    /// Returns true if there is a pending job registered for the given function.
     pub unsafe fn IsEnqueued(this: *const Self, shared: DirectHandle<SharedFunctionInfo>) -> bool {
         if !SharedFunctionInfo::HasUncompiledData(
             shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -474,6 +469,8 @@ impl LazyCompileDispatcher {
         );
     }
 
+    /// Blocks until the given function is compiled (and does so as fast as
+    /// possible). Returns true if the compile job was successful.
     pub unsafe fn FinishNow(this: *mut Self, function: DirectHandle<SharedFunctionInfo>) -> bool {
         if (*this).trace_compiler_dispatcher_ {
             PrintF(c"LazyCompileDispatcher: finishing ".as_ptr(), rt::va!());
@@ -518,6 +515,7 @@ impl LazyCompileDispatcher {
         success
     }
 
+    /// Aborts compilation job for the given function.
     pub unsafe fn AbortJob(this: *mut Self, shared_info: DirectHandle<SharedFunctionInfo>) {
         if (*this).trace_compiler_dispatcher_ {
             PrintF(c"LazyCompileDispatcher: aborting job for ".as_ptr(), rt::va!());
@@ -587,6 +585,7 @@ impl LazyCompileDispatcher {
         }
     }
 
+    /// Aborts all jobs, blocking until all jobs are aborted.
     pub unsafe fn AbortAll(this: *mut Self) {
         CancelableTaskManager::TryAbortAll((*this).idle_task_manager_.op_arrow());
         let this_1 = (*this).job_handle_.op_arrow();
@@ -766,6 +765,8 @@ impl LazyCompileDispatcher {
                         &raw mut (*job).state,
                         lazy_compile_dispatcher_job_state::kReadyToFinalize,
                     );
+                    // Schedule an idle task to finalize the compilation on the main thread
+                    // if the job has a shared function info registered.
                 } else {
                     __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::op_assign(
                         &raw mut (*job).state,
@@ -803,6 +804,8 @@ impl LazyCompileDispatcher {
                 rt::operator_delete(job as *mut rt::c_void);
             }
         }
+        // Don't touch |this| anymore after this point, as it might have been
+        // deleted.
     }
 
     pub unsafe fn PopSingleFinalizeJob(this: *mut Self) -> *mut LazyCompileDispatcher_Job {
@@ -884,12 +887,14 @@ impl LazyCompileDispatcher {
         }
     }
 
+    /// DeleteJob without the mutex held.
     pub unsafe fn DeleteJob(this: *mut Self, job: *mut LazyCompileDispatcher_Job) {
         let mut lock = LockGuard::<Mutex>::new(&raw mut (*this).mutex_);
         let _lock = rt::guard(&raw mut lock);
         Self::DeleteJob_MutexGuard_ref(this, job, &raw const lock);
     }
 
+    /// DeleteJob with the mutex already held.
     pub unsafe fn DeleteJob_MutexGuard_ref(
         this: *mut Self,
         job: *mut LazyCompileDispatcher_Job,
@@ -906,32 +911,32 @@ impl LazyCompileDispatcher {
     }
 }
 
-// The LazyCompileDispatcher uses a combination of idle tasks and background
-// tasks to parse and compile lazily parsed functions.
-//
-// As both parsing and compilation currently requires a preparation and
-// finalization step that happens on the main thread, every task has to be
-// advanced during idle time first. Depending on the properties of the task, it
-// can then be parsed or compiled on either background threads, or during idle
-// time. Last, it has to be finalized during idle time again.
-//
-// LazyCompileDispatcher::jobs_ maintains the list of all
-// LazyCompilerDispatcherJobs the LazyCompileDispatcher knows about.
-//
-// LazyCompileDispatcher::pending_background_jobs_ contains the set of
-// LazyCompilerDispatcherJobs that can be processed on a background thread.
-//
-// LazyCompileDispatcher::running_background_jobs_ contains the set of
-// LazyCompilerDispatcherJobs that are currently being processed on a background
-// thread.
-//
-// LazyCompileDispatcher::DoIdleWork tries to advance as many jobs out of jobs_
-// as possible during idle time. If a job can't be advanced, but is suitable for
-// background processing, it fires off background threads.
-//
-// LazyCompileDispatcher::DoBackgroundWork advances one of the pending jobs,
-// and then spins of another idle task to potentially do the final step on the
-// main thread.
+/// The LazyCompileDispatcher uses a combination of idle tasks and background
+/// tasks to parse and compile lazily parsed functions.
+///
+/// As both parsing and compilation currently requires a preparation and
+/// finalization step that happens on the main thread, every task has to be
+/// advanced during idle time first. Depending on the properties of the task, it
+/// can then be parsed or compiled on either background threads, or during idle
+/// time. Last, it has to be finalized during idle time again.
+///
+/// LazyCompileDispatcher::jobs_ maintains the list of all
+/// LazyCompilerDispatcherJobs the LazyCompileDispatcher knows about.
+///
+/// LazyCompileDispatcher::pending_background_jobs_ contains the set of
+/// LazyCompilerDispatcherJobs that can be processed on a background thread.
+///
+/// LazyCompileDispatcher::running_background_jobs_ contains the set of
+/// LazyCompilerDispatcherJobs that are currently being processed on a background
+/// thread.
+///
+/// LazyCompileDispatcher::DoIdleWork tries to advance as many jobs out of jobs_
+/// as possible during idle time. If a job can't be advanced, but is suitable for
+/// background processing, it fires off background threads.
+///
+/// LazyCompileDispatcher::DoBackgroundWork advances one of the pending jobs,
+/// and then spins of another idle task to potentially do the final step on the
+/// main thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LazyCompileDispatcher {
@@ -942,32 +947,32 @@ pub struct LazyCompileDispatcher {
     pub platform_: *mut Platform,
     pub max_stack_size_: usize,
     pub job_handle_: unique_ptr_JobHandle,
-    // Copy of v8_flags.trace_compiler_dispatcher to allow for access from any
-    // thread.
+    /// Copy of v8_flags.trace_compiler_dispatcher to allow for access from any
+    /// thread.
     pub trace_compiler_dispatcher_: bool,
     pub idle_task_manager_: unique_ptr_CancelableTaskManager,
-    // The following members can be accessed from any thread. Methods need to hold
-    // the mutex |mutex_| while accessing them.
+    /// The following members can be accessed from any thread. Methods need to hold
+    /// the mutex |mutex_| while accessing them.
     pub mutex_: Mutex,
-    // True if an idle task is scheduled to be run.
+    /// True if an idle task is scheduled to be run.
     pub idle_task_scheduled_: bool,
-    // The set of jobs that can be run on a background thread.
+    /// The set of jobs that can be run on a background thread.
     pub pending_background_jobs_: vector_Job_ptr,
-    // The set of jobs that can be finalized on the main thread.
+    /// The set of jobs that can be finalized on the main thread.
     pub finalizable_jobs_: vector_Job_ptr,
-    // The total number of jobs ready to execute on background, both those pending
-    // and those currently running.
+    /// The total number of jobs ready to execute on background, both those pending
+    /// and those currently running.
     pub num_jobs_for_background_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // A queue of jobs to delete on the background thread(s). Jobs in this queue
-    // are considered dead as far as the rest of the system is concerned, so they
-    // won't be pointed to by any SharedFunctionInfo and won't be in the all_jobs
-    // set above.
+    /// A queue of jobs to delete on the background thread(s). Jobs in this queue
+    /// are considered dead as far as the rest of the system is concerned, so they
+    /// won't be pointed to by any SharedFunctionInfo and won't be in the all_jobs
+    /// set above.
     pub jobs_to_dispose_: vector_Job_ptr,
-    // If not nullptr, then the main thread waits for the task processing
-    // this job, and blocks on the ConditionVariable main_thread_blocking_signal_.
+    /// If not nullptr, then the main thread waits for the task processing
+    /// this job, and blocks on the ConditionVariable main_thread_blocking_signal_.
     pub main_thread_blocking_on_job_: *mut LazyCompileDispatcher_Job,
     pub main_thread_blocking_signal_: ConditionVariable,
-    // Test support.
+    /// Test support.
     pub block_for_testing_: AtomicValue<bool>,
     pub semaphore_for_testing_: Semaphore,
 }
@@ -980,33 +985,47 @@ impl rt::Destroy for LazyCompileDispatcher {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LazyCompileDispatcher_Job {
-    // The task that this Job will run.
+    /// The task that this Job will run.
     pub task: unique_ptr_BackgroundCompileTask,
-    // The UncompiledData object of the function being compiled by this Job. The
-    // UncompiledData stores a trusted pointer to this Job, which can be used
-    // for a reverse lookup from function to Job. The Job has a reference to the
-    // UncompiledData so that it can clear the Job pointer when the Job is
-    // destroyed.
+    /// The UncompiledData object of the function being compiled by this Job. The
+    /// UncompiledData stores a trusted pointer to this Job, which can be used
+    /// for a reverse lookup from function to Job. The Job has a reference to the
+    /// UncompiledData so that it can clear the Job pointer when the Job is
+    /// destroyed.
     pub owning_uncompiled_data: MaybeHandle_0424,
-    // The state is atomic to allow unsynchronized reads from the main thread
-    // and background threads (e.g., in VerifyBackgroundTaskCount).
-    // Transitions that involve moving the job between queues (e.g., adding to
-    // pending_background_jobs_) must still be performed while holding the
-    // dispatcher's mutex_ to ensure the queues and state remain in sync for
-    // consistency checks.
+    /// The state is atomic to allow unsynchronized reads from the main thread
+    /// and background threads (e.g., in VerifyBackgroundTaskCount).
+    /// Transitions that involve moving the job between queues (e.g., adding to
+    /// pending_background_jobs_) must still be performed while holding the
+    /// dispatcher's mutex_ to ensure the queues and state remain in sync for
+    /// consistency checks.
     pub state: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
 }
 
 pub type LazyCompileDispatcher_Job_State = i32;
 pub mod lazy_compile_dispatcher_job_state {
+    // Background thread states (Enqueue + DoBackgroundWork)
+    // ---
+
+    /// In the pending task queue.
     pub const kPending: i32 = 0;
+    /// Currently running on a background thread.
     pub const kRunning: i32 = 1;
+    /// ... but we want to drop the result.
     pub const kAbortRequested: i32 = 2;
+    /// In the finalizable task queue.
     pub const kReadyToFinalize: i32 = 3;
     pub const kAborted: i32 = 4;
+    // Main thread states (FinishNow and FinalizeSingleJob)
+    // ---
+
+    /// Popped off the pending task queue.
     pub const kPendingToRunOnForeground: i32 = 5;
+    /// Popped off the finalizable task queue.
     pub const kFinalizingNow: i32 = 6;
+    /// ... and we want to abort
     pub const kAbortingNow: i32 = 7;
+    /// Finished finalizing, ready for deletion.
     pub const kFinalized: i32 = 8;
 }
 

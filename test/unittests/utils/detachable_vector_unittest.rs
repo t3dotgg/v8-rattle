@@ -613,6 +613,7 @@ impl DetachableVector_AfterFreeIsEmpty_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// This test relies on ASAN to detect leaks and double-frees.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DetachableVector_DetachLeaksBackingStore_Test {
@@ -654,6 +655,7 @@ impl DetachableVector_DetachLeaksBackingStore_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const DetachableVector_DetachLeaksBackingStore_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test relies on ASAN to detect leaks and double-frees.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -709,6 +711,7 @@ impl DetachableVector_DetachLeaksBackingStore_Test {
         );
         // The backing store should be leaked here - free was not called.
         DetachableVectorBase::detach(&raw mut v.base);
+        // We have transferred the backing store to the second vector.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -773,6 +776,7 @@ impl DetachableVector_DetachLeaksBackingStore_Test {
                 }
             }
         }
+        // The destructor of v2 will release the backing store.
     }
 }
 
@@ -1232,6 +1236,7 @@ impl DetachableVector_ShrinkToFit_Test {
         let mut v = DetachableVector::<usize>::new();
         let _v = rt::guard(&raw mut v);
         let kMinimumCapacity = *DetachableVectorBase_kMinimumCapacity.p();
+        // shrink_to_fit doesn't affect the empty capacity DetachableVector.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

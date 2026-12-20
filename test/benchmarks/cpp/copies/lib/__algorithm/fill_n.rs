@@ -11,6 +11,8 @@
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 
+// fill_n isn't specialized for std::memset, because the compiler already optimizes the loop to a call to std::memset.
+
 #[inline]
 pub unsafe fn __fill_n_7417(
     mut __first: back_insert_iterator<vector_ElementOfImplCorpusType>,

@@ -26,6 +26,7 @@ impl GraphTrimmer {
 
     pub unsafe fn dtor(this: *mut Self) {}
 
+    /// Trim nodes in the {graph} that are not reachable from {graph->end()}.
     pub unsafe fn TrimGraph(this: *mut Self) {
         // Mark end node as live.
         Self::MarkAsLive(this, TFGraph::end(Self::graph(this)));
@@ -91,7 +92,7 @@ impl GraphTrimmer {
     }
 }
 
-// Trims dead nodes from the node graph.
+/// Trims dead nodes from the node graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphTrimmer {
@@ -106,8 +107,8 @@ impl rt::Destroy for GraphTrimmer {
 }
 
 impl GraphTrimmer {
-    // Trim nodes in the {graph} that are not reachable from either {graph->end()}
-    // or any of the roots in the sequence [{begin},{end}[.
+    /// Trim nodes in the {graph} that are not reachable from either {graph->end()}
+    /// or any of the roots in the sequence [{begin},{end}[.
     #[inline]
     pub unsafe fn TrimGraph_Node_ptr_ptr(this: *mut Self, mut begin: *mut *mut Node, end: *mut *mut Node) {
         while begin != end {

@@ -25,20 +25,21 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
+/// ES6 section 24.3.1 JSON.parse.
 pub unsafe fn Builtin_Impl_JsonParse(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let source = args.atOrUndefined(isolate, 1);
     let reviver = args.atOrUndefined(isolate, 2);
     let mut string = Handle::<String_>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, source).internal_To_T_const_80_722a3(&raw mut string) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     string = String_::Flatten_String__Handle(isolate, string, allocation_type::kYoung);
-    let mut result__ = Handle::<Object>::new();
-    let isolate___2 = isolate;
+    let mut result = Handle::<Object>::new();
+    let isolate_3 = isolate;
     if !(if String_::IsOneByteRepresentationUnderneath(string.internal_op_deref_const_a21ff()) {
         JsonParser::<u8>::internal_Parse_Isolate_ptr_Handle_String__Handle_Object_option_47921(
             isolate,
@@ -58,22 +59,24 @@ pub unsafe fn Builtin_Impl_JsonParse(args: BuiltinArguments, isolate: *mut Isola
             ),
         )
     })
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_2e33d()
+    result.internal_op_deref_const_2e33d()
 }
 
 impl CppBuiltin {
     pub unsafe fn JsonParse(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 24.3.1 JSON.parse.
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_JsonParse(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 24.3.2 JSON.stringify.
 pub unsafe fn Builtin_Impl_JsonStringify(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
@@ -85,43 +88,47 @@ pub unsafe fn Builtin_Impl_JsonStringify(args: BuiltinArguments, isolate: *mut I
         SourceLocation::CurrentIfDebug(),
     );
     let indent = args.atOrUndefined(isolate, 3);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
-    if !JsonStringify(isolate, object, replacer, indent).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
+    if !JsonStringify(isolate, object, replacer, indent).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
     pub unsafe fn JsonStringify(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 24.3.2 JSON.stringify.
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_JsonStringify(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/proposal-json-parse-with-source/#sec-json.rawjson
 pub unsafe fn Builtin_Impl_JsonRawJson(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let text = args.atOrUndefined(isolate, 1);
-    let mut result__ = DirectHandle::<JSRawJson>::new();
-    let isolate__ = isolate;
-    if !JSRawJson::Create(isolate, text).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<JSRawJson>::new();
+    let isolate_2 = isolate;
+    if !JSRawJson::Create(isolate, text).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn JsonRawJson(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/proposal-json-parse-with-source/#sec-json.rawjson
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_JsonRawJson(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/proposal-json-parse-with-source/#sec-json.israwjson
 pub unsafe fn Builtin_Impl_JsonIsRawJson(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let text = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
@@ -132,6 +139,7 @@ pub unsafe fn Builtin_Impl_JsonIsRawJson(args: BuiltinArguments, isolate: *mut I
 
 impl CppBuiltin {
     pub unsafe fn JsonIsRawJson(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/proposal-json-parse-with-source/#sec-json.israwjson
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_JsonIsRawJson(args, isolate).base.ptr()
     }

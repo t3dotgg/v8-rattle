@@ -13,14 +13,14 @@ use crate::src::base::functional::function_ref::base_FunctionRef_fn_50d3d;
 use crate::src::utils::boxed_float::Float32;
 
 impl base_FunctionRef_fn_50d3d {
-    // Constructs a reference to the given function pointer. This constructor
-    // serves to exclude this case from lifetime analysis, since the underlying
-    // code pointed to by a function pointer is safe to invoke even if the
-    // lifetime of the pointer provided doesn't outlive us, e.g.:
-    //   `const FunctionRef<void(int)> ref = +[](int i) { ... };`
-    // Without this constructor, the above code would warn about dangling refs.
-    // TODO(pkasting): Also support ptr-to-member-functions; this requires changes
-    // in `absl::FunctionRef` or else rewriting this class to not use that one.
+    /// Constructs a reference to the given function pointer. This constructor
+    /// serves to exclude this case from lifetime analysis, since the underlying
+    /// code pointed to by a function pointer is safe to invoke even if the
+    /// lifetime of the pointer provided doesn't outlive us, e.g.:
+    ///   `const FunctionRef<void(int)> ref = +[](int i) { ... };`
+    /// Without this constructor, the above code would warn about dangling refs.
+    /// TODO(pkasting): Also support ptr-to-member-functions; this requires changes
+    /// in `absl::FunctionRef` or else rewriting this class to not use that one.
     #[inline]
     pub unsafe fn new_fn(func: Option<unsafe fn(u32, u32) -> Float32>) -> Self {
         Self { wrapped_func_ref_: absl_FunctionRef_fn_efbbf::new_fn_void_0(func) }

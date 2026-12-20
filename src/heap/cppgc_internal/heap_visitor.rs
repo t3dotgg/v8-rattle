@@ -19,10 +19,10 @@ use crate::src::heap::cppgc_internal::sweeper::{ConcurrentSweepTask, MutatorThre
 use crate::src::heap::cppgc_internal::unmarker::SequentialUnmarker;
 use crate::src::heap::cppgc_js::cpp_snapshot::{LiveObjectsIterator, PrePassIterator};
 
-// Visitor for heap, which also implements the accept (traverse) interface.
-// Implements preorder traversal of the heap. The order of traversal is defined.
-// Implemented as a CRTP visitor to avoid virtual calls and support better
-// inlining.
+/// Visitor for heap, which also implements the accept (traverse) interface.
+/// Implements preorder traversal of the heap. The order of traversal is defined.
+/// Implemented as a CRTP visitor to avoid virtual calls and support better
+/// inlining.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapVisitor<Derived> {
@@ -833,8 +833,8 @@ impl<Derived: Copy> HeapVisitor<Derived> {
         }
     }
 
-    // Visitor functions return true if no deeper processing is required.
-    // Users are supposed to override functions that need special treatment.
+    /// Visitor functions return true if no deeper processing is required.
+    /// Users are supposed to override functions that need special treatment.
     #[inline]
     pub unsafe fn VisitHeap(this: *mut Self, p1: *mut RawHeap) -> bool { false }
 

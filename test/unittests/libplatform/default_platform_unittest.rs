@@ -100,7 +100,7 @@ impl MockTask {
         FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Die_23);
     }
 
-    // See issue v8:8185
+    /// See issue v8:8185
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MockTask_VTABLE.0.0.slots as *const rt::Table;
@@ -190,7 +190,7 @@ impl MockIdleTask {
         FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Die_30);
     }
 
-    // See issue v8:8185
+    /// See issue v8:8185
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MockIdleTask_VTABLE.0.0.slots as *const rt::Table;
@@ -470,8 +470,8 @@ impl PlatformTest<DefaultPlatform> {
         shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3((*this).task_runner_)
     }
 
-    // These methods take ownership of the task. Tests might still reference them,
-    // if the tasks are expected to still exist.
+    /// These methods take ownership of the task. Tests might still reference them,
+    /// if the tasks are expected to still exist.
     #[inline]
     pub unsafe fn local_CallOnForegroundThread_Task_ptr_3a580(this: *mut Self, task: *mut Task) {
         TaskRunner::PostTask(
@@ -1323,6 +1323,8 @@ impl DefaultPlatformTest_PumpMessageLoopNested_Test {
             this as *mut PlatformTest<DefaultPlatform>,
             non_nestable_task4 as *mut Task,
         );
+        // Nestable tasks are FIFO; non-nestable tasks are FIFO. A task being
+        // non-nestable may cause it to be executed later, but not earlier.
         {
             let mut t_10 = rt::room!(DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda);
             rt::temp!(t_9, OnceAction<__Cr_function_fn_d0930>);
@@ -2980,9 +2982,7 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
         let _sem = rt::guard(sem);
         let mut task_executed = false;
         let task = rt::operator_new(size_of::<StrictMock<TestBackgroundTask>>()) as *mut StrictMock<TestBackgroundTask>;
-        let mut t_2: *mut Semaphore = { sem };
-        let mut t_3 = &raw mut task_executed;
-        StrictMock::<TestBackgroundTask>::ctor_Semaphore_ptr_bool_ptr(task, &raw mut t_2, &raw mut t_3);
+        StrictMock::<TestBackgroundTask>::ctor_Semaphore_ptr_bool_ptr(task, &mut { sem }, &mut &raw mut task_executed);
         MockSpec::<__Cr_tuple_ae173>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_38cab(
             MockSpec::<__Cr_tuple_ae173>::call(
                 &mut TestBackgroundTask::gmock_Die(task as *mut TestBackgroundTask),
@@ -3008,13 +3008,13 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_7, AssertHelper);
-                    Message::ctor(t_5.p());
-                    let a_6 = t_5.live() as *const Message;
+                    rt::temp!(t_3, Message);
+                    rt::temp!(t_6, string);
+                    rt::temp!(t_5, AssertHelper);
+                    Message::ctor(t_3.p());
+                    let a_4 = t_3.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_7.p(),
+                        t_5.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -3024,16 +3024,16 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
                         253,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_8.p(),
+                                t_6.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"sem.WaitFor(base::TimeDelta::FromSeconds(1))".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_8.live()
+                            t_6.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_7.live(), a_6);
+                    AssertHelper::op_assign(t_5.live(), a_4);
                 }
             }
         }
@@ -3045,13 +3045,13 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
-                    rt::temp!(t_11, AssertHelper);
-                    Message::ctor(t_9.p());
-                    let a_10 = t_9.live() as *const Message;
+                    rt::temp!(t_7, Message);
+                    rt::temp!(t_10, string);
+                    rt::temp!(t_9, AssertHelper);
+                    Message::ctor(t_7.p());
+                    let a_8 = t_7.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_11.p(),
+                        t_9.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/libplatform/default-platform-unittest.cc".as_ptr(),
@@ -3061,16 +3061,16 @@ impl CustomDefaultPlatformTest_RunBackgroundTask_Test {
                         254,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_12.p(),
+                                t_10.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"task_executed".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_12.live()
+                            t_10.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_11.live(), a_10);
+                    AssertHelper::op_assign(t_9.live(), a_8);
                 }
             }
         }

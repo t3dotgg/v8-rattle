@@ -155,20 +155,20 @@ use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compa
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{ContainerPrinter, StringPrinter};
 
-// Used for ChoosePosition();
+/// Used for ChoosePosition();
 pub type IncludeEnd = i32;
 pub mod include_end {
     pub const kYes: i32 = 0;
     pub const kNo: i32 = 1;
 }
 
-// Default maximum size for FuzzTest containers/lists.
+/// Default maximum size for FuzzTest containers/lists.
 pub const kDefaultContainerMaxSize: usize = 5000;
 
 pub static kDefaultContainerMaxSize_: rt::Const<usize> = rt::Const::new(kDefaultContainerMaxSize);
 
-// For cases where the type is a container, choose one of the elements in the
-// container.
+/// For cases where the type is a container, choose one of the elements in the
+/// container.
 pub unsafe fn internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf<T: Copy>(
     val: *mut __Cr_list_f801f<T, allocator<T>>,
     include_end: IncludeEnd,
@@ -233,23 +233,23 @@ pub unsafe fn internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d<T: Copy>(
     __Cr_next_T_isize_28_989f9::<T>(__Cr_vector_a38e9::<T, allocator<T>>::begin(val), i as isize)
 }
 
-// Common base for container domains. Provides common APIs.
+/// Common base for container domains. Provides common APIs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContainerOfImplBase<Derived, T, InnerDomainT, U, V, W> {
     pub base: DomainBase<Derived, T, U, __Cr_vector_a38e9<U, allocator<U>>, __Cr_vector_a38e9<T, allocator<T>>>,
     pub inner_: InnerDomainT,
-    // DO NOT use directly. Use min_size() and max_size() instead.
+    /// DO NOT use directly. Use min_size() and max_size() instead.
     pub min_size_: usize,
     pub max_size_: __Cr_optional_15d95<usize>,
     pub validate_max_size_: bool,
-    // Temporary memory dictionary. Collected from tracing the program
-    // execution. It will always be empty if no execution_coverage_ is found,
-    // for example when running with other fuzzer engines.
+    /// Temporary memory dictionary. Collected from tracing the program
+    /// execution. It will always be empty if no execution_coverage_ is found,
+    /// for example when running with other fuzzer engines.
     pub temporary_dict_: V,
-    // Dictionary provided by the user. It has the same type requirements as
-    // memory dictionaries, but it could be made more general.
-    // TODO(JunyangShao): make it more general.
+    /// Dictionary provided by the user. It has the same type requirements as
+    /// memory dictionaries, but it could be made more general.
+    /// TODO(JunyangShao): make it more general.
     pub manual_dict_: V,
     pub manual_dict_provider_: __Cr_optional_695cf<
         __Cr_function_703b7<*mut __Cr_vector_a38e9<T, allocator<T>>, *const __policy_storage>,
@@ -260,13 +260,13 @@ pub struct ContainerOfImplBase<Derived, T, InnerDomainT, U, V, W> {
             >,
         >,
     >,
-    // Permanent memory dictionary. Contains entries upgraded from
-    // temporary_dict_. Upgrade happens when a temporary_dict_ entry
-    // leads to new coverage.
+    /// Permanent memory dictionary. Contains entries upgraded from
+    /// temporary_dict_. Upgrade happens when a temporary_dict_ entry
+    /// leads to new coverage.
     pub permanent_dict_: V,
-    // Keep tracks of what temporary_dict_ entry was used in the last dictionary
-    // mutation. Will get upgraded into permanent_dict_ if it leads to new
-    // coverages.
+    /// Keep tracks of what temporary_dict_ entry was used in the last dictionary
+    /// mutation. Will get upgraded into permanent_dict_ if it leads to new
+    /// coverages.
     pub permanent_dict_candidate_: W,
     pub _of: std::marker::PhantomData<Derived>,
 }
@@ -559,38 +559,36 @@ impl ContainerOfImplBase_7ef9 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<
-                    list_tuple_string_CopyableAny,
-                    __optional_move_base_list_tuple_string_CopyableAny_0,
-                >::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_tuple_string_CopyableAny);
-            list_tuple_string_CopyableAny::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                {
-                    let mut parsed_elem = rt::room!(__Cr_optional_695cf<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>);
-                    AggregateOfImpl_22b7::internal_ParseCorpus_IRObject_ref_const_9d086(
-                        &raw mut parsed_elem,
-                        &raw const (*this).inner_,
-                        elem,
-                    );
-                    let _parsed_elem = rt::guard(&raw mut parsed_elem);
-                    if __Cr_optional_695cf::<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>::__Cr_to_bool_const_a5a8d(&raw const parsed_elem) {
-                        list_tuple_string_CopyableAny::insert___list_const_iterator_86c4(res, __list_const_iterator::<tuple_string_CopyableAny>::__Cr_new_T_0113b(list_tuple_string_CopyableAny::end(res)), __Cr_optional_695cf::<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>::__Cr_op_deref_6c06b(&raw mut parsed_elem));
-                    } else {
-                        *ret = __Cr_optional_695cf::<list_tuple_string_CopyableAny, __optional_move_base_list_tuple_string_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
-                        return;
-                    }
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<
+                list_tuple_string_CopyableAny,
+                __optional_move_base_list_tuple_string_CopyableAny_0,
+            >::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_tuple_string_CopyableAny);
+        list_tuple_string_CopyableAny::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            {
+                let mut parsed_elem = rt::room!(__Cr_optional_695cf<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>);
+                AggregateOfImpl_22b7::internal_ParseCorpus_IRObject_ref_const_9d086(
+                    &raw mut parsed_elem,
+                    &raw const (*this).inner_,
+                    elem,
+                );
+                let _parsed_elem = rt::guard(&raw mut parsed_elem);
+                if __Cr_optional_695cf::<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>::__Cr_to_bool_const_a5a8d(&raw const parsed_elem) {
+                    list_tuple_string_CopyableAny::insert___list_const_iterator_86c4(res, __list_const_iterator::<tuple_string_CopyableAny>::__Cr_new_T_0113b(list_tuple_string_CopyableAny::end(res)), __Cr_optional_695cf::<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>::__Cr_op_deref_6c06b(&raw mut parsed_elem));
+                } else {
+                    *ret = __Cr_optional_695cf::<list_tuple_string_CopyableAny, __optional_move_base_list_tuple_string_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
+                    return;
                 }
             }
-            __Cr_optional_695cf::<list_tuple_string_CopyableAny, __optional_move_base_list_tuple_string_CopyableAny_0>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_tuple_string_CopyableAny, __optional_move_base_list_tuple_string_CopyableAny_0>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -796,14 +794,14 @@ impl ContainerOfImplBase_9389 {
         DomainBase_ee10::domain_implementor_dtor_fc956(this as *mut DomainBase_ee10);
     }
 
-    // Some container mutation only applies to vector or string types which do
-    // not have a custom corpus type.
+    /// Some container mutation only applies to vector or string types which do
+    /// not have a custom corpus type.
     pub const internal_is_vector_or_string_73b0b: bool =
         !DomainBase_ee10::has_custom_corpus_type && is_vector_v_set_i32;
 
-    // The current implementation of container dictionary only supports
-    // vector or string container value_type, whose InnerDomain is
-    // an `ArbitraryImpl<T2>` where T2 is an integral type.
+    /// The current implementation of container dictionary only supports
+    /// vector or string container value_type, whose InnerDomain is
+    /// an `ArbitraryImpl<T2>` where T2 is an integral type.
     pub const internal_container_has_memory_dict_62fd1: bool = Self::internal_is_vector_or_string_73b0b;
 
     #[inline]
@@ -1000,38 +998,34 @@ impl ContainerOfImplBase_9389 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_i32, __optional_move_base_list_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_i32);
+        list_i32::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem =
+                DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
+                    &raw const (*this).inner_ as *const DomainBase_InRangeImpl_i32_i32,
+                    elem,
+                );
+            if parsed_elem.__Cr_to_bool_const_b2e93() {
+                list_i32::insert___list_const_iterator_i32_void_ptr(
+                    res,
+                    __list_const_iterator::<i32>::__Cr_new_T_0113b(list_i32::end(res)),
+                    __Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut parsed_elem),
+                );
+            } else {
                 *ret =
                     __Cr_optional_695cf::<list_i32, __optional_move_base_list_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
-            rt::local!(res, list_i32);
-            list_i32::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem =
-                    DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
-                        &raw const (*this).inner_ as *const DomainBase_InRangeImpl_i32_i32,
-                        elem,
-                    );
-                if parsed_elem.__Cr_to_bool_const_b2e93() {
-                    list_i32::insert___list_const_iterator_i32_void_ptr(
-                        res,
-                        __list_const_iterator::<i32>::__Cr_new_T_0113b(list_i32::end(res)),
-                        __Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut parsed_elem),
-                    );
-                } else {
-                    *ret = __Cr_optional_695cf::<list_i32, __optional_move_base_list_i32_0>::__Cr_new_nullopt_t_77985(
-                        nullopt,
-                    );
-                    return;
-                }
-            }
-            __Cr_optional_695cf::<list_i32, __optional_move_base_list_i32_0>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_i32, __optional_move_base_list_i32_0>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -2195,46 +2189,43 @@ impl ContainerOfImplBase_69ee {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_CopyableAny);
-            list_CopyableAny::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                {
-                    let mut parsed_elem =
-                        rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
-                    Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
-                        &raw mut parsed_elem,
-                        &raw const (*this).inner_,
-                        elem,
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_CopyableAny);
+        list_CopyableAny::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            {
+                let mut parsed_elem = rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
+                Domain::<Value>::fuzztest_ParseCorpus_IRObject_ref_const_dac29(
+                    &raw mut parsed_elem,
+                    &raw const (*this).inner_,
+                    elem,
+                );
+                let _parsed_elem = rt::guard(&raw mut parsed_elem);
+                if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
+                    &raw const parsed_elem,
+                ) {
+                    list_CopyableAny::insert___list_const_iterator_CopyableAny_void_ptr(
+                        res,
+                        __list_const_iterator::<CopyableAny>::__Cr_new_T_0113b(list_CopyableAny::end(res)),
+                        __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_6c06b(
+                            &raw mut parsed_elem,
+                        ),
                     );
-                    let _parsed_elem = rt::guard(&raw mut parsed_elem);
-                    if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
-                        &raw const parsed_elem,
-                    ) {
-                        list_CopyableAny::insert___list_const_iterator_CopyableAny_void_ptr(
-                            res,
-                            __list_const_iterator::<CopyableAny>::__Cr_new_T_0113b(list_CopyableAny::end(res)),
-                            __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_6c06b(
-                                &raw mut parsed_elem,
-                            ),
-                        );
-                    } else {
-                        *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
-                        return;
-                    }
+                } else {
+                    *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
+                    return;
                 }
             }
-            __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_ctor_T_389_48c77(
-                ret, res,
-            );
         }
+        __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_ctor_T_389_48c77(
+            ret, res,
+        );
     }
 
     #[inline]
@@ -4700,31 +4691,30 @@ impl ContainerOfImplBase_2a4c {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_tuple_ElementOfImplCorpusType_u8);
+        list_tuple_ElementOfImplCorpusType_u8::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem = AggregateOfImpl_DriverActionSpec_3f17::internal_ParseCorpus_IRObject_ref_const_60dbb(
+                &raw const (*this).inner_,
+                elem,
+            );
+            if __Cr_optional_695cf::<tuple_ElementOfImplCorpusType_u8, __optional_move_base_19ee>::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
+                list_tuple_ElementOfImplCorpusType_u8::__Cr_insert_T_T_13995(res, __list_const_iterator::<tuple_ElementOfImplCorpusType_u8>::__Cr_new_T_0113b(list_tuple_ElementOfImplCorpusType_u8::end(res)), __Cr_optional_695cf::<tuple_ElementOfImplCorpusType_u8, __optional_move_base_19ee>::__Cr_op_deref_6b635(&raw mut parsed_elem));
+            } else {
                 *ret = __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
-            rt::local!(res, list_tuple_ElementOfImplCorpusType_u8);
-            list_tuple_ElementOfImplCorpusType_u8::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem =
-                    AggregateOfImpl_DriverActionSpec_3f17::internal_ParseCorpus_IRObject_ref_const_60dbb(
-                        &raw const (*this).inner_,
-                        elem,
-                    );
-                if __Cr_optional_695cf::<tuple_ElementOfImplCorpusType_u8, __optional_move_base_19ee>::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
-                    list_tuple_ElementOfImplCorpusType_u8::__Cr_insert_T_T_13995(res, __list_const_iterator::<tuple_ElementOfImplCorpusType_u8>::__Cr_new_T_0113b(list_tuple_ElementOfImplCorpusType_u8::end(res)), __Cr_optional_695cf::<tuple_ElementOfImplCorpusType_u8, __optional_move_base_19ee>::__Cr_op_deref_6b635(&raw mut parsed_elem));
-                } else {
-                    *ret = __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_new_nullopt_t_77985(nullopt);
-                    return;
-                }
-            }
-            __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_ctor_T_389_48c77(
+            ret, res,
+        );
     }
 
     #[inline]
@@ -5142,34 +5132,34 @@ impl ContainerOfImplBase_89a0 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_tuple_u8_ElementOfImplCorpusType);
+        list_tuple_u8_ElementOfImplCorpusType::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem = AggregateOfImpl_EdgeSpec_1_4dbe::internal_ParseCorpus_IRObject_ref_const_d0ab0(
+                &raw const (*this).inner_,
+                elem,
+            );
+            if optional_tuple_u8_ElementOfImplCorpusType::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
+                list_tuple_u8_ElementOfImplCorpusType::__Cr_insert_T_T_13995(
+                    res,
+                    __list_const_iterator_d148::__Cr_new_T_0113b(list_tuple_u8_ElementOfImplCorpusType::end(res)),
+                    optional_tuple_u8_ElementOfImplCorpusType::__Cr_op_deref_6b635(&raw mut parsed_elem),
+                );
+            } else {
                 *ret = __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
-            rt::local!(res, list_tuple_u8_ElementOfImplCorpusType);
-            list_tuple_u8_ElementOfImplCorpusType::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem = AggregateOfImpl_EdgeSpec_1_4dbe::internal_ParseCorpus_IRObject_ref_const_d0ab0(
-                    &raw const (*this).inner_,
-                    elem,
-                );
-                if optional_tuple_u8_ElementOfImplCorpusType::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
-                    list_tuple_u8_ElementOfImplCorpusType::__Cr_insert_T_T_13995(
-                        res,
-                        __list_const_iterator_d148::__Cr_new_T_0113b(list_tuple_u8_ElementOfImplCorpusType::end(res)),
-                        optional_tuple_u8_ElementOfImplCorpusType::__Cr_op_deref_6b635(&raw mut parsed_elem),
-                    );
-                } else {
-                    *ret = __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_new_nullopt_t_77985(nullopt);
-                    return;
-                }
-            }
-            __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_ctor_T_389_48c77(
+            ret, res,
+        );
     }
 
     #[inline]
@@ -5594,45 +5584,42 @@ impl ContainerOfImplBase_db18 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_6dd3);
-            list_6dd3::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                {
-                    let mut parsed_elem = rt::room!(__Cr_optional_695cf<tuple_5bd2, __optional_move_base_c725>);
-                    AggregateOfImpl_SourceModuleSpec_d111::ParseCorpus(
-                        &raw mut parsed_elem,
-                        &raw const (*this).inner_,
-                        elem,
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_6dd3);
+        list_6dd3::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            {
+                let mut parsed_elem = rt::room!(__Cr_optional_695cf<tuple_5bd2, __optional_move_base_c725>);
+                AggregateOfImpl_SourceModuleSpec_d111::ParseCorpus(
+                    &raw mut parsed_elem,
+                    &raw const (*this).inner_,
+                    elem,
+                );
+                let _parsed_elem = rt::guard(&raw mut parsed_elem);
+                if __Cr_optional_695cf::<tuple_5bd2, __optional_move_base_c725>::__Cr_to_bool_const_a816d(
+                    &raw const parsed_elem,
+                ) {
+                    list_6dd3::insert___list_const_iterator_1e47(
+                        res,
+                        __list_const_iterator::<tuple_5bd2>::__Cr_new_T_0113b(list_6dd3::end(res)),
+                        __Cr_optional_695cf::<tuple_5bd2, __optional_move_base_c725>::__Cr_op_deref_3969b(
+                            &raw mut parsed_elem,
+                        ),
                     );
-                    let _parsed_elem = rt::guard(&raw mut parsed_elem);
-                    if __Cr_optional_695cf::<tuple_5bd2, __optional_move_base_c725>::__Cr_to_bool_const_a816d(
-                        &raw const parsed_elem,
-                    ) {
-                        list_6dd3::insert___list_const_iterator_1e47(
-                            res,
-                            __list_const_iterator::<tuple_5bd2>::__Cr_new_T_0113b(list_6dd3::end(res)),
-                            __Cr_optional_695cf::<tuple_5bd2, __optional_move_base_c725>::__Cr_op_deref_3969b(
-                                &raw mut parsed_elem,
-                            ),
-                        );
-                    } else {
-                        *ret = __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_new_nullopt_t_77985(
-                            nullopt,
-                        );
-                        return;
-                    }
+                } else {
+                    *ret =
+                        __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_new_nullopt_t_77985(nullopt);
+                    return;
                 }
             }
-            __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -6026,39 +6013,36 @@ impl ContainerOfImplBase_72c1 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_db77, __optional_move_base_a606>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_db77);
+        list_db77::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem = AggregateOfImpl_StmtSpec_1_041e::internal_ParseCorpus_IRObject_ref_const_23c49(
+                &raw const (*this).inner_,
+                elem,
+            );
+            if __Cr_optional_695cf::<tuple_59c5, __optional_move_base_0bb5>::__Cr_to_bool_const_f2ef7(
+                &raw const parsed_elem,
+            ) {
+                list_db77::__Cr_insert_T_T_ade91(
+                    res,
+                    __list_const_iterator::<tuple_59c5>::__Cr_new_T_0113b(list_db77::end(res)),
+                    __Cr_optional_695cf::<tuple_59c5, __optional_move_base_0bb5>::__Cr_op_deref_6b635(
+                        &raw mut parsed_elem,
+                    ),
+                );
+            } else {
                 *ret = __Cr_optional_695cf::<list_db77, __optional_move_base_a606>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
-            rt::local!(res, list_db77);
-            list_db77::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem = AggregateOfImpl_StmtSpec_1_041e::internal_ParseCorpus_IRObject_ref_const_23c49(
-                    &raw const (*this).inner_,
-                    elem,
-                );
-                if __Cr_optional_695cf::<tuple_59c5, __optional_move_base_0bb5>::__Cr_to_bool_const_f2ef7(
-                    &raw const parsed_elem,
-                ) {
-                    list_db77::__Cr_insert_T_T_ade91(
-                        res,
-                        __list_const_iterator::<tuple_59c5>::__Cr_new_T_0113b(list_db77::end(res)),
-                        __Cr_optional_695cf::<tuple_59c5, __optional_move_base_0bb5>::__Cr_op_deref_6b635(
-                            &raw mut parsed_elem,
-                        ),
-                    );
-                } else {
-                    *ret =
-                        __Cr_optional_695cf::<list_db77, __optional_move_base_a606>::__Cr_new_nullopt_t_77985(nullopt);
-                    return;
-                }
-            }
-            __Cr_optional_695cf::<list_db77, __optional_move_base_a606>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_db77, __optional_move_base_a606>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -6474,39 +6458,37 @@ impl ContainerOfImplBase_eb73 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<
+                list_ElementOfImplCorpusType,
+                __optional_move_base_list_ElementOfImplCorpusType_0,
+            >::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_ElementOfImplCorpusType);
+        list_ElementOfImplCorpusType::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem = ElementOfImpl_SyntheticModuleKind::ParseCorpus(&raw const (*this).inner_, elem);
+            if parsed_elem.__Cr_to_bool_const_b2e93() {
+                list_ElementOfImplCorpusType::insert___list_const_iterator_ElementOfImplCorpusType_void_ptr(
+                    res,
+                    __list_const_iterator::<ElementOfImplCorpusType>::__Cr_new_T_0113b(
+                        list_ElementOfImplCorpusType::end(res),
+                    ),
+                    __Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut parsed_elem),
+                );
+            } else {
                 *ret = __Cr_optional_695cf::<
                     list_ElementOfImplCorpusType,
                     __optional_move_base_list_ElementOfImplCorpusType_0,
                 >::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
-            rt::local!(res, list_ElementOfImplCorpusType);
-            list_ElementOfImplCorpusType::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem = ElementOfImpl_SyntheticModuleKind::ParseCorpus(&raw const (*this).inner_, elem);
-                if parsed_elem.__Cr_to_bool_const_b2e93() {
-                    list_ElementOfImplCorpusType::insert___list_const_iterator_ElementOfImplCorpusType_void_ptr(
-                        res,
-                        __list_const_iterator::<ElementOfImplCorpusType>::__Cr_new_T_0113b(
-                            list_ElementOfImplCorpusType::end(res),
-                        ),
-                        __Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut parsed_elem),
-                    );
-                } else {
-                    *ret = __Cr_optional_695cf::<
-                        list_ElementOfImplCorpusType,
-                        __optional_move_base_list_ElementOfImplCorpusType_0,
-                    >::__Cr_new_nullopt_t_77985(nullopt);
-                    return;
-                }
-            }
-            __Cr_optional_695cf::<list_ElementOfImplCorpusType, __optional_move_base_list_ElementOfImplCorpusType_0>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_ElementOfImplCorpusType, __optional_move_base_list_ElementOfImplCorpusType_0>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -6913,46 +6895,43 @@ impl ContainerOfImplBase_d0f4 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_CopyableAny);
-            list_CopyableAny::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                {
-                    let mut parsed_elem =
-                        rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
-                    Domain::<FuzzBinopOp>::fuzztest_ParseCorpus_IRObject_ref_const_c05fd(
-                        &raw mut parsed_elem,
-                        &raw const (*this).inner_,
-                        elem,
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_CopyableAny);
+        list_CopyableAny::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            {
+                let mut parsed_elem = rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
+                Domain::<FuzzBinopOp>::fuzztest_ParseCorpus_IRObject_ref_const_c05fd(
+                    &raw mut parsed_elem,
+                    &raw const (*this).inner_,
+                    elem,
+                );
+                let _parsed_elem = rt::guard(&raw mut parsed_elem);
+                if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
+                    &raw const parsed_elem,
+                ) {
+                    list_CopyableAny::insert___list_const_iterator_CopyableAny_void_ptr(
+                        res,
+                        __list_const_iterator::<CopyableAny>::__Cr_new_T_0113b(list_CopyableAny::end(res)),
+                        __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_6c06b(
+                            &raw mut parsed_elem,
+                        ),
                     );
-                    let _parsed_elem = rt::guard(&raw mut parsed_elem);
-                    if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
-                        &raw const parsed_elem,
-                    ) {
-                        list_CopyableAny::insert___list_const_iterator_CopyableAny_void_ptr(
-                            res,
-                            __list_const_iterator::<CopyableAny>::__Cr_new_T_0113b(list_CopyableAny::end(res)),
-                            __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_6c06b(
-                                &raw mut parsed_elem,
-                            ),
-                        );
-                    } else {
-                        *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
-                        return;
-                    }
+                } else {
+                    *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
+                    return;
                 }
             }
-            __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_ctor_T_389_48c77(
-                ret, res,
-            );
         }
+        __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_ctor_T_389_48c77(
+            ret, res,
+        );
     }
 
     #[inline]
@@ -7359,39 +7338,36 @@ impl ContainerOfImplBase_806d {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_c801, __optional_move_base_6a5a>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_c801);
+        list_c801::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem = AggregateOfImpl_FieldType_1_661c::internal_ParseCorpus_IRObject_ref_const_e0dbb(
+                &raw const (*this).inner_,
+                elem,
+            );
+            if __Cr_optional_695cf::<tuple_f893, __optional_move_base_8706>::__Cr_to_bool_const_47481(
+                &raw const parsed_elem,
+            ) {
+                list_c801::__Cr_insert_T_T_ade91(
+                    res,
+                    __list_const_iterator::<tuple_f893>::__Cr_new_T_0113b(list_c801::end(res)),
+                    __Cr_optional_695cf::<tuple_f893, __optional_move_base_8706>::__Cr_op_deref_0e987(
+                        &raw mut parsed_elem,
+                    ),
+                );
+            } else {
                 *ret = __Cr_optional_695cf::<list_c801, __optional_move_base_6a5a>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
-            rt::local!(res, list_c801);
-            list_c801::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem = AggregateOfImpl_FieldType_1_661c::internal_ParseCorpus_IRObject_ref_const_e0dbb(
-                    &raw const (*this).inner_,
-                    elem,
-                );
-                if __Cr_optional_695cf::<tuple_f893, __optional_move_base_8706>::__Cr_to_bool_const_47481(
-                    &raw const parsed_elem,
-                ) {
-                    list_c801::__Cr_insert_T_T_ade91(
-                        res,
-                        __list_const_iterator::<tuple_f893>::__Cr_new_T_0113b(list_c801::end(res)),
-                        __Cr_optional_695cf::<tuple_f893, __optional_move_base_8706>::__Cr_op_deref_0e987(
-                            &raw mut parsed_elem,
-                        ),
-                    );
-                } else {
-                    *ret =
-                        __Cr_optional_695cf::<list_c801, __optional_move_base_6a5a>::__Cr_new_nullopt_t_77985(nullopt);
-                    return;
-                }
-            }
-            __Cr_optional_695cf::<list_c801, __optional_move_base_6a5a>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_c801, __optional_move_base_6a5a>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -7803,46 +7779,43 @@ impl ContainerOfImplBase_4c63 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_CopyableAny);
-            list_CopyableAny::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                {
-                    let mut parsed_elem =
-                        rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
-                    Domain::<Module>::fuzztest_ParseCorpus_IRObject_ref_const_3ec71(
-                        &raw mut parsed_elem,
-                        &raw const (*this).inner_,
-                        elem,
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_CopyableAny);
+        list_CopyableAny::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            {
+                let mut parsed_elem = rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
+                Domain::<Module>::fuzztest_ParseCorpus_IRObject_ref_const_3ec71(
+                    &raw mut parsed_elem,
+                    &raw const (*this).inner_,
+                    elem,
+                );
+                let _parsed_elem = rt::guard(&raw mut parsed_elem);
+                if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
+                    &raw const parsed_elem,
+                ) {
+                    list_CopyableAny::insert___list_const_iterator_CopyableAny_void_ptr(
+                        res,
+                        __list_const_iterator::<CopyableAny>::__Cr_new_T_0113b(list_CopyableAny::end(res)),
+                        __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_6c06b(
+                            &raw mut parsed_elem,
+                        ),
                     );
-                    let _parsed_elem = rt::guard(&raw mut parsed_elem);
-                    if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
-                        &raw const parsed_elem,
-                    ) {
-                        list_CopyableAny::insert___list_const_iterator_CopyableAny_void_ptr(
-                            res,
-                            __list_const_iterator::<CopyableAny>::__Cr_new_T_0113b(list_CopyableAny::end(res)),
-                            __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_op_deref_6c06b(
-                                &raw mut parsed_elem,
-                            ),
-                        );
-                    } else {
-                        *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
-                        return;
-                    }
+                } else {
+                    *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
+                    return;
                 }
             }
-            __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_ctor_T_389_48c77(
-                ret, res,
-            );
         }
+        __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_ctor_T_389_48c77(
+            ret, res,
+        );
     }
 
     #[inline]
@@ -8249,41 +8222,38 @@ impl ContainerOfImplBase_7eda {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_24c3);
-            list_24c3::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                {
-                    let mut parsed_elem = rt::room!(__Cr_optional_695cf<variant_37e9, __optional_move_base_b664>);
-                    OneOfImpl_8399::ParseCorpus(&raw mut parsed_elem, &raw const (*this).inner_, elem);
-                    let _parsed_elem = rt::guard(&raw mut parsed_elem);
-                    if __Cr_optional_695cf::<variant_37e9, __optional_move_base_b664>::__Cr_to_bool_const_b3ec5(
-                        &raw const parsed_elem,
-                    ) {
-                        list_24c3::insert(
-                            res,
-                            __list_const_iterator::<variant_37e9>::__Cr_new_T_0113b(list_24c3::end(res)),
-                            __Cr_optional_695cf::<variant_37e9, __optional_move_base_b664>::__Cr_op_deref_44aac(
-                                &raw mut parsed_elem,
-                            ),
-                        );
-                    } else {
-                        *ret = __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::__Cr_new_nullopt_t_77985(
-                            nullopt,
-                        );
-                        return;
-                    }
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_24c3);
+        list_24c3::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            {
+                let mut parsed_elem = rt::room!(__Cr_optional_695cf<variant_37e9, __optional_move_base_b664>);
+                OneOfImpl_8399::ParseCorpus(&raw mut parsed_elem, &raw const (*this).inner_, elem);
+                let _parsed_elem = rt::guard(&raw mut parsed_elem);
+                if __Cr_optional_695cf::<variant_37e9, __optional_move_base_b664>::__Cr_to_bool_const_b3ec5(
+                    &raw const parsed_elem,
+                ) {
+                    list_24c3::insert(
+                        res,
+                        __list_const_iterator::<variant_37e9>::__Cr_new_T_0113b(list_24c3::end(res)),
+                        __Cr_optional_695cf::<variant_37e9, __optional_move_base_b664>::__Cr_op_deref_44aac(
+                            &raw mut parsed_elem,
+                        ),
+                    );
+                } else {
+                    *ret =
+                        __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::__Cr_new_nullopt_t_77985(nullopt);
+                    return;
                 }
             }
-            __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::ctor_3f38(ret, res);
         }
+        __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::ctor_3f38(ret, res);
     }
 
     #[inline]
@@ -8622,8 +8592,8 @@ impl ContainerOfImplBase_3ae1 {
         }
     }
 
-    // These are specific for containers only. They are not part of the common
-    // Domain API.
+    /// These are specific for containers only. They are not part of the common
+    /// Domain API.
     #[inline]
     pub unsafe fn WithSize(this: *mut Self, s: usize) -> *mut SequenceContainerOfImpl_vector_SubType_db79 {
         (*this).min_size_ = s;
@@ -8689,45 +8659,38 @@ impl ContainerOfImplBase_3ae1 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_c7b7);
-            list_c7b7::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                {
-                    rt::local!(parsed_elem, __Cr_optional_695cf<tuple_d73d, __optional_move_base_0cf0>);
-                    MapImpl_Lambda_4042::internal_ParseCorpus_IRObject_ref_const_07ce7(
-                        parsed_elem,
-                        &raw const (*this).inner_,
-                        elem,
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_c7b7);
+        list_c7b7::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            {
+                rt::local!(parsed_elem, __Cr_optional_695cf<tuple_d73d, __optional_move_base_0cf0>);
+                MapImpl_Lambda_4042::internal_ParseCorpus_IRObject_ref_const_07ce7(
+                    parsed_elem,
+                    &raw const (*this).inner_,
+                    elem,
+                );
+                let _parsed_elem = rt::guard(parsed_elem);
+                if __Cr_optional_695cf::<tuple_d73d, __optional_move_base_0cf0>::__Cr_to_bool_const_a816d(parsed_elem) {
+                    list_c7b7::insert___list_const_iterator_f75f(
+                        res,
+                        __list_const_iterator::<tuple_d73d>::__Cr_new_T_0113b(list_c7b7::end(res)),
+                        __Cr_optional_695cf::<tuple_d73d, __optional_move_base_0cf0>::__Cr_op_deref_3969b(parsed_elem),
                     );
-                    let _parsed_elem = rt::guard(parsed_elem);
-                    if __Cr_optional_695cf::<tuple_d73d, __optional_move_base_0cf0>::__Cr_to_bool_const_a816d(
-                        parsed_elem,
-                    ) {
-                        list_c7b7::insert___list_const_iterator_f75f(
-                            res,
-                            __list_const_iterator::<tuple_d73d>::__Cr_new_T_0113b(list_c7b7::end(res)),
-                            __Cr_optional_695cf::<tuple_d73d, __optional_move_base_0cf0>::__Cr_op_deref_3969b(
-                                parsed_elem,
-                            ),
-                        );
-                    } else {
-                        *ret = __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_new_nullopt_t_77985(
-                            nullopt,
-                        );
-                        return;
-                    }
+                } else {
+                    *ret =
+                        __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_new_nullopt_t_77985(nullopt);
+                    return;
                 }
             }
-            __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -9118,33 +9081,30 @@ impl ContainerOfImplBase_3040 {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_98dd, __optional_move_base_e6bd>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_98dd);
+        list_98dd::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem =
+                MapImpl_Lambda_5faa::internal_ParseCorpus_IRObject_ref_const_4a038(&raw const (*this).inner_, elem);
+            if optional_a48c::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
+                list_98dd::__Cr_insert_T_T_ade91(
+                    res,
+                    __list_const_iterator::<__Cr_tuple_39ed7<variant_09ab>>::__Cr_new_T_0113b(list_98dd::end(res)),
+                    optional_a48c::__Cr_op_deref_6b635(&raw mut parsed_elem),
+                );
+            } else {
                 *ret = __Cr_optional_695cf::<list_98dd, __optional_move_base_e6bd>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
-            rt::local!(res, list_98dd);
-            list_98dd::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem =
-                    MapImpl_Lambda_5faa::internal_ParseCorpus_IRObject_ref_const_4a038(&raw const (*this).inner_, elem);
-                if optional_a48c::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
-                    list_98dd::__Cr_insert_T_T_ade91(
-                        res,
-                        __list_const_iterator::<__Cr_tuple_39ed7<variant_09ab>>::__Cr_new_T_0113b(list_98dd::end(res)),
-                        optional_a48c::__Cr_op_deref_6b635(&raw mut parsed_elem),
-                    );
-                } else {
-                    *ret =
-                        __Cr_optional_695cf::<list_98dd, __optional_move_base_e6bd>::__Cr_new_nullopt_t_77985(nullopt);
-                    return;
-                }
-            }
-            __Cr_optional_695cf::<list_98dd, __optional_move_base_e6bd>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_98dd, __optional_move_base_e6bd>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -9778,39 +9738,38 @@ impl<T: Copy>
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_tuple_i8);
-            list_tuple_i8::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem = internal_MapImpl_1f82f::<
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_new_nullopt_t_77985(
+                nullopt,
+            );
+            return;
+        }
+        rt::local!(res, list_tuple_i8);
+        list_tuple_i8::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem =
+                internal_MapImpl_1f82f::<
                     ArbitraryBytes_Lambda<T>,
                     InRangeImpl<i8>,
                     T,
                     i8,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                >::internal_ParseCorpus_IRObject_ref_const_6bc5b(
-                    &raw const (*this).inner_, elem
+                >::internal_ParseCorpus_IRObject_ref_const_6bc5b(&raw const (*this).inner_, elem);
+            if parsed_elem.__Cr_to_bool_const_d0cc5() {
+                list_tuple_i8::__Cr_insert_T_T_13995(
+                    res,
+                    __list_const_iterator::<__Cr_tuple_39ed7<i8>>::__Cr_new_T_0113b(list_tuple_i8::end(res)),
+                    optional_tuple_i8::__Cr_op_deref_6bdcb(&raw mut parsed_elem),
                 );
-                if parsed_elem.__Cr_to_bool_const_d0cc5() {
-                    list_tuple_i8::__Cr_insert_T_T_13995(
-                        res,
-                        __list_const_iterator::<__Cr_tuple_39ed7<i8>>::__Cr_new_T_0113b(list_tuple_i8::end(res)),
-                        optional_tuple_i8::__Cr_op_deref_6bdcb(&raw mut parsed_elem),
-                    );
-                } else {
-                    *ret = __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_new_nullopt_t_77985(nullopt);
-                    return;
-                }
+            } else {
+                *ret = __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_new_nullopt_t_77985(nullopt);
+                return;
             }
-            __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -10031,42 +9990,38 @@ impl<T: Copy>
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        {
-            let mut subs = IRObject::Subs(obj);
-            if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
-                *ret = __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_new_nullopt_t_77985(nullopt);
-                return;
-            }
-            rt::local!(res, list_ff33);
-            list_ff33::ctor(res);
-            let _res = rt::guard(res);
-            let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
-            for elem in rt::each((*range_1).begin(), (*range_1).end()) {
-                let mut parsed_elem = internal_MapImpl_1f82f::<
+        let mut subs = IRObject::Subs(obj);
+        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+            *ret = __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_new_nullopt_t_77985(nullopt);
+            return;
+        }
+        rt::local!(res, list_ff33);
+        list_ff33::ctor(res);
+        let _res = rt::guard(res);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        for elem in rt::each((*range_1).begin(), (*range_1).end()) {
+            let mut parsed_elem =
+                internal_MapImpl_1f82f::<
                     ArbitraryBytes_Lambda<T>,
                     OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8,
                     T,
                     variant_i8_ElementOfImplCorpusType,
                     __Cr_vector_a38e9<T, allocator<T>>,
-                >::internal_ParseCorpus_IRObject_ref_const_c8677(
-                    &raw const (*this).inner_, elem
+                >::internal_ParseCorpus_IRObject_ref_const_c8677(&raw const (*this).inner_, elem);
+            if optional_f4fa::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
+                list_ff33::__Cr_insert_T_T_13995(
+                    res,
+                    __list_const_iterator::<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>::__Cr_new_T_0113b(
+                        list_ff33::end(res),
+                    ),
+                    optional_f4fa::__Cr_op_deref_6b635(&raw mut parsed_elem),
                 );
-                if optional_f4fa::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
-                    list_ff33::__Cr_insert_T_T_13995(
-                        res,
-                        __list_const_iterator::<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>::__Cr_new_T_0113b(
-                            list_ff33::end(res),
-                        ),
-                        optional_f4fa::__Cr_op_deref_6b635(&raw mut parsed_elem),
-                    );
-                } else {
-                    *ret =
-                        __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_new_nullopt_t_77985(nullopt);
-                    return;
-                }
+            } else {
+                *ret = __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_new_nullopt_t_77985(nullopt);
+                return;
             }
-            __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_ctor_T_389_48c77(ret, res);
         }
+        __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_ctor_T_389_48c77(ret, res);
     }
 
     #[inline]
@@ -10371,9 +10326,9 @@ impl<T: Copy>
 
 pub const kPermanentDictMaxSize: usize = 512;
 
-// Base class for associative container domains, such as Domain<std::set> and
-// Domain<absl::flat_hash_map>; these container have a key_type, used for
-// element access by key.
+/// Base class for associative container domains, such as Domain<std::set> and
+/// Domain<absl::flat_hash_map>; these container have a key_type, used for
+/// element access by key.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssociativeContainerOfImpl<T, InnerDomain, U> {
@@ -10504,7 +10459,7 @@ impl AssociativeContainerOfImpl_map_string_Value_0029 {
         Self::Grow_list_tuple_string_CopyableAny_ref(this, val, prng, 1, kFailuresAllowed);
     }
 
-    // Try to grow `val` by `n` elements.
+    /// Try to grow `val` by `n` elements.
     #[inline]
     pub unsafe fn Grow_list_tuple_string_CopyableAny_ref(
         this: *mut Self,
@@ -10561,7 +10516,7 @@ impl AssociativeContainerOfImpl_map_string_Value_0029 {
         }
     }
 
-    // Try to mutate the element in `it`.
+    /// Try to mutate the element in `it`.
     #[inline]
     pub unsafe fn MutateElement_list_tuple_string_CopyableAny_ref(
         this: *mut Self,

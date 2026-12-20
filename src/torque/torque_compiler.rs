@@ -307,6 +307,8 @@ pub unsafe fn CompileTorque(
             break 'tried;
         }
         if let Some(caught) = rt::caught::<TorqueAbortCompilation>(c"N2v88internal6torque22TorqueAbortCompilationE") {
+            // Do nothing. The relevant TorqueMessage is part of the
+            // TorqueMessages contextual.
             break 'tried;
         }
         return rt::nothing();
@@ -391,6 +393,8 @@ pub unsafe fn CompileTorque_vector_string_ref(
             break 'tried;
         }
         if let Some(caught) = rt::caught::<TorqueAbortCompilation>(c"N2v88internal6torque22TorqueAbortCompilationE") {
+            // Do nothing. The relevant TorqueMessage is part of the
+            // TorqueMessages contextual.
             break 'tried;
         }
         return rt::nothing();
@@ -483,6 +487,8 @@ pub unsafe fn CompileTorqueForKythe(
             break 'tried;
         }
         if let Some(caught) = rt::caught::<TorqueAbortCompilation>(c"N2v88internal6torque22TorqueAbortCompilationE") {
+            // Do nothing. The relevant TorqueMessage is part of the
+            // TorqueMessages contextual.
             break 'tried;
         }
         return rt::nothing();
@@ -507,42 +513,42 @@ pub struct TorqueCompilerOptions {
     pub collect_language_server_data: bool,
     pub collect_kythe_data: bool,
     pub output_tsa: bool,
-    // Writes the macros and builtins as Rust, and nothing else.
+    /// Writes the macros and builtins as Rust, and nothing else.
     pub output_rust: bool,
-    // dcheck(...) are only generated for debug builds. To provide
-    // language server support for statements inside dchecks, this flag
-    // can force generate them.
+    /// dcheck(...) are only generated for debug builds. To provide
+    /// language server support for statements inside dchecks, this flag
+    /// can force generate them.
     pub force_assert_statements: bool,
-    // Forge (Google3) can only run 64-bit executables. As Torque runs as part
-    // of the build process, we need a "cross-compile" mode when we target 32-bit
-    // architectures. Note that this does not needed in Chromium/V8 land, since we
-    // always build with the same bit width as the target architecture.
+    /// Forge (Google3) can only run 64-bit executables. As Torque runs as part
+    /// of the build process, we need a "cross-compile" mode when we target 32-bit
+    /// architectures. Note that this does not needed in Chromium/V8 land, since we
+    /// always build with the same bit width as the target architecture.
     pub force_32bit_output: bool,
-    // Adds extra comments in output that show Torque intermediate representation.
+    /// Adds extra comments in output that show Torque intermediate representation.
     pub annotate_ir: bool,
-    // Strips the v8-root in case the source path contains it as a prefix.
+    /// Strips the v8-root in case the source path contains it as a prefix.
     pub strip_v8_root: bool,
-    // Generates DWARF line info for Torque files.
+    /// Generates DWARF line info for Torque files.
     pub torque_dwarf: bool,
-    // Path to the metagen layout JSON (layouts.json). When set, the C++
-    // layouts it describes are verified against the Torque class layouts
-    // after type finalization; any difference is a compile error. Empty
-    // disables the check.
+    /// Path to the metagen layout JSON (layouts.json). When set, the C++
+    /// layouts it describes are verified against the Torque class layouts
+    /// after type finalization; any difference is a compile error. Empty
+    /// disables the check.
     pub layout_json_path: string,
-    // Takes the layouts of @cppObjectLayoutDefinition classes from the
-    // layout JSON: their .tq field blocks are replaced by fields built from
-    // the JSON records, after a strict comparison shows both describe the
-    // same layout. Off is the legacy mode, where the .tq field blocks stay
-    // authoritative and are only verified. Requires layout_json_path. This
-    // is the transition switch; the .tq field blocks will be deleted once
-    // the flag has been on by default for a while.
+    /// Takes the layouts of @cppObjectLayoutDefinition classes from the
+    /// layout JSON: their .tq field blocks are replaced by fields built from
+    /// the JSON records, after a strict comparison shows both describe the
+    /// same layout. Off is the legacy mode, where the .tq field blocks stay
+    /// authoritative and are only verified. Requires layout_json_path. This
+    /// is the transition switch; the .tq field blocks will be deleted once
+    /// the flag has been on by default for a while.
     pub use_cpp_layouts: bool,
-    // Optional path to the positions JSON (layout-positions.json) with
-    // per-member C++ source positions for diagnostics. The layout JSON has
-    // no positions so it only changes when a layout changes; this file
-    // changes when declaration positions change.
+    /// Optional path to the positions JSON (layout-positions.json) with
+    /// per-member C++ source positions for diagnostics. The layout JSON has
+    /// no positions so it only changes when a layout changes; this file
+    /// changes when declaration positions change.
     pub layout_positions_path: string,
-    // Emits #pragma kythe_inline_metadata annotations in generated C++ files.
+    /// Emits #pragma kythe_inline_metadata annotations in generated C++ files.
     pub kythe_inline_metadata: bool,
     pub kythe_default_corpus: string,
 }
@@ -626,14 +632,14 @@ pub struct CurrentCompilerOptions {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueCompilerResult {
-    // Map translating SourceIds to filenames. This field is
-    // set on errors, so the SourcePosition of the error can be
-    // resolved.
+    /// Map translating SourceIds to filenames. This field is
+    /// set on errors, so the SourcePosition of the error can be
+    /// resolved.
     pub source_file_map: __Cr_optional_695cf<SourceFileMap, __optional_move_base_SourceFileMap_0>,
-    // Eagerly collected data needed for the LanguageServer.
-    // Set the corresponding options flag to enable.
+    /// Eagerly collected data needed for the LanguageServer.
+    /// Set the corresponding options flag to enable.
     pub language_server_data: LanguageServerData,
-    // Errors collected during compilation.
+    /// Errors collected during compilation.
     pub messages: vector_TorqueMessage,
 }
 

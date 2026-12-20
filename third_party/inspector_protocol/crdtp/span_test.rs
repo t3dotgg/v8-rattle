@@ -34,9 +34,9 @@ use crate::third_party::inspector_protocol::crdtp::span::{
     SpanEquals_span_const_u8, SpanFrom, SpanFrom_T, SpanFrom_string_ref, SpanLessThan_span_const_u8,
 };
 
-// =============================================================================
-// span - sequence of bytes
-// =============================================================================
+/// =============================================================================
+/// span - sequence of bytes
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpanTest<T> {
@@ -1945,6 +1945,7 @@ impl SpanFromTest_FromConstCharAndLiteral_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Testing this is useful because strlen(nullptr) is undefined.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_const_u8(
@@ -2540,6 +2541,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Compare the empty span.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SpanLessThan_span_const_u8(
@@ -2704,6 +2706,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                 }
             }
         }
+        // Compare message and copy.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_17, string);

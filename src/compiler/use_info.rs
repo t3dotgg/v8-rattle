@@ -13,9 +13,11 @@ use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, check_for_minus_zero_mode};
 use crate::src::copies::base::hashing::{hash_combine_TruncationKind_IdentifyZeros, hash_combine_b58a};
 
-// Enum to specify if `+0` and `-0` should be treated as the same value.
+/// Enum to specify if `+0` and `-0` should be treated as the same value.
 pub type IdentifyZeros = u8;
+/// `+0` and `-0` should be treated as the same value.
 pub const kIdentifyZeros: IdentifyZeros = 0;
+/// `+0` and `-0` should be treated as different values.
 pub const kDistinguishZeros: IdentifyZeros = 1;
 
 #[repr(C)]
@@ -27,7 +29,7 @@ pub struct Truncation {
 }
 
 impl Truncation {
-    // Constructors.
+    /// Constructors.
     #[inline]
     pub unsafe fn None_() -> Self { Self::new(truncation_truncation_kind::kNone, kIdentifyZeros, false) }
 
@@ -69,7 +71,7 @@ impl Truncation {
         )
     }
 
-    // Queries.
+    /// Queries.
     #[inline]
     pub unsafe fn IsUnused(self) -> bool { self.kind_ == truncation_truncation_kind::kNone }
 
@@ -95,7 +97,7 @@ impl Truncation {
     #[inline]
     pub unsafe fn IdentifiesZeroAndMinusZero(self) -> bool { self.identify_zeros() == kIdentifyZeros }
 
-    // Operators.
+    /// Operators.
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool {
         self.kind() == other.kind()
@@ -195,22 +197,22 @@ pub unsafe fn op_shl_TypeCheckKind(os: *mut ostream, type_check: TypeCheckKind) 
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// The {UseInfo} class is used to describe a use of an input of a node.
-//
-// This information is used in two different ways, based on the phase:
-//
-// 1. During propagation, the use info is used to inform the input node
-//    about what part of the input is used (we call this truncation) and what
-//    is the preferred representation. For conversions that will require
-//    checks, we also keep track of whether a minus zero check is needed.
-//
-// 2. During lowering, the use info is used to properly convert the input
-//    to the preferred representation. The preferred representation might be
-//    insufficient to do the conversion (e.g. word32->float64 conv), so we also
-//    need the signedness information to produce the correct value.
-//    Additionally, use info may contain {CheckParameters} which contains
-//    information for the deoptimizer such as a CallIC on which speculation
-//    should be disallowed if the check fails.
+/// The {UseInfo} class is used to describe a use of an input of a node.
+///
+/// This information is used in two different ways, based on the phase:
+///
+/// 1. During propagation, the use info is used to inform the input node
+///    about what part of the input is used (we call this truncation) and what
+///    is the preferred representation. For conversions that will require
+///    checks, we also keep track of whether a minus zero check is needed.
+///
+/// 2. During lowering, the use info is used to properly convert the input
+///    to the preferred representation. The preferred representation might be
+///    insufficient to do the conversion (e.g. word32->float64 conv), so we also
+///    need the signedness information to produce the correct value.
+///    Additionally, use info may contain {CheckParameters} which contains
+///    information for the deoptimizer such as a CallIC on which speculation
+///    should be disallowed if the check fails.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UseInfo {
@@ -384,7 +386,7 @@ impl UseInfo {
         )
     }
 
-    // Possibly deoptimizing conversions.
+    /// Possibly deoptimizing conversions.
     #[inline]
     pub unsafe fn CheckedTaggedAsArrayIndex(feedback: FeedbackSource) -> Self {
         Self::new(
@@ -505,7 +507,7 @@ impl UseInfo {
         Self::new(machine_representation::kWord32, Truncation::Word32(), type_check_kind::kNumberOrOddball, feedback)
     }
 
-    // Undetermined representation.
+    /// Undetermined representation.
     #[inline]
     pub unsafe fn Any() -> Self {
         Self::new(
@@ -521,7 +523,7 @@ impl UseInfo {
         Self::new(machine_representation::kNone, Truncation::Bool(), type_check_kind::kNone, FeedbackSource::new())
     }
 
-    // Value not used.
+    /// Value not used.
     #[inline]
     pub unsafe fn None_() -> Self {
         Self::new(machine_representation::kNone, Truncation::None_(), type_check_kind::kNone, FeedbackSource::new())

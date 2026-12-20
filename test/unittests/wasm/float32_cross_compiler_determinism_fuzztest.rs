@@ -216,8 +216,8 @@ impl Float32CrossCompilerDeterminismTest {
     pub unsafe fn TestUnOp_plain(p0: *mut Self, p1: WasmOpcode, p2: u32) { Self::TestUnOp(p0, p1, rt::same_bytes(p2)) }
 }
 
-// IntRepresentation and FloatRepresentation allow to parameterize the test
-// for either passing integer values or floating point values.
+/// IntRepresentation and FloatRepresentation allow to parameterize the test
+/// for either passing integer values or floating point values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float32CrossCompilerDeterminismTest_IntRepresentation {
@@ -295,8 +295,8 @@ impl Float32CrossCompilerDeterminismTest_FloatRepresentation {
     }
 }
 
-// Those structs allow to reuse the same test logic for passing or embedding
-// values differently (constants or parameters or mixed).
+/// Those structs allow to reuse the same test logic for passing or embedding
+/// values differently (constants or parameters or mixed).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float32CrossCompilerDeterminismTest_ConstantInputs<ValueRepresentation> {
@@ -319,7 +319,7 @@ impl Float32CrossCompilerDeterminismTest_ConstantInputs<Float32CrossCompilerDete
 }
 
 impl Float32CrossCompilerDeterminismTest_ConstantInputs<Float32CrossCompilerDeterminismTest_FloatRepresentation> {
-    // This can be called with one or two parameters (for unops or binops).
+    /// This can be called with one or two parameters (for unops or binops).
     #[inline]
     pub unsafe fn Call_f32_f32(runner: *mut wasm_CommonWasmRunner_43501<f32>, p2: f32, p3: f32) -> f32 {
         wasm_CommonWasmRunner_43501::<f32>::wasm_Call_6b94f(runner)
@@ -451,15 +451,15 @@ pub struct Float32CrossCompilerDeterminismTest_TwoParamInputs<ValueRepresentatio
 
 impl Float32CrossCompilerDeterminismTest_TwoParamInputs<Float32CrossCompilerDeterminismTest_FloatRepresentation> {
     #[inline]
-    pub unsafe fn wasm_GetParam_Float32_102_85e2d<const param_idx: i32>(value: Float32) -> __Cr_array_b7f31<u8, 2> {
-        Float32CrossCompilerDeterminismTest_FloatRepresentation::Param(param_idx)
+    pub unsafe fn wasm_GetParam_Float32_102_85e2d<const PARAM_IDX: i32>(value: Float32) -> __Cr_array_b7f31<u8, 2> {
+        Float32CrossCompilerDeterminismTest_FloatRepresentation::Param(PARAM_IDX)
     }
 }
 
 impl Float32CrossCompilerDeterminismTest_TwoParamInputs<Float32CrossCompilerDeterminismTest_IntRepresentation> {
     #[inline]
-    pub unsafe fn wasm_GetParam_Float32_102_a35b9<const param_idx: i32>(value: Float32) -> __Cr_array_b7f31<u8, 2> {
-        Float32CrossCompilerDeterminismTest_IntRepresentation::Param(param_idx)
+    pub unsafe fn wasm_GetParam_Float32_102_a35b9<const PARAM_IDX: i32>(value: Float32) -> __Cr_array_b7f31<u8, 2> {
+        Float32CrossCompilerDeterminismTest_IntRepresentation::Param(PARAM_IDX)
     }
 }
 
@@ -568,6 +568,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_16::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
@@ -616,6 +617,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_16::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
@@ -678,6 +680,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_16::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
@@ -749,6 +752,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_16::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
@@ -820,6 +824,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_16::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
@@ -891,6 +896,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_16::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
@@ -960,6 +966,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_16::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
@@ -1008,6 +1015,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_16::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 16, 16>(bytecode).to_Vector_const_u8_u8(),
@@ -1055,6 +1063,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_10::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 10, 10>(bytecode).to_Vector_const_u8_u8(),
@@ -1096,6 +1105,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_10::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 10, 10>(bytecode).to_Vector_const_u8_u8(),
@@ -1137,6 +1147,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_10::end(bytecode),
             *Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 10, 10>(bytecode).to_Vector_const_u8_u8(),
@@ -1178,6 +1189,7 @@ impl Float32CrossCompilerDeterminismTest {
             SmallVector_u8_10::end(bytecode),
             Float32CrossCompilerDeterminismTest_IntRepresentation_from_f32.p(),
         );
+        // Compile.
         WasmRunnerBase::Build(
             runner as *mut WasmRunnerBase,
             base_VectorOf_T_256_5c07f::<u8, 10, 10>(bytecode).to_Vector_const_u8_u8(),
@@ -1216,6 +1228,9 @@ impl Float32CrossCompilerDeterminismTest {
             && Float32::is_nan(&raw const rhs)
             && (!Float32::is_quiet_nan(&raw const lhs) || !Float32::is_quiet_nan(&raw const rhs));
         // Remember all values from all configurations.
+        // Liftoff does not special-handle float32 constants, so we only test this
+        // one Liftoff mode.
+        // Turbofan, inputs as i32.
         rt::local!(results, SmallVector_Float32_9);
         SmallVector_Float32_9::base_ctor_T_T_d881b::<{ base_kInlineSize_b9ba5 }>(
             results,
@@ -1401,6 +1416,9 @@ impl Float32CrossCompilerDeterminismTest {
         let preserve_signalling_nan = Float32::is_nan(&raw const input)
             && !Float32::is_quiet_nan(&raw const input)
             && (opcode == kExprF32Neg || opcode == kExprF32Abs);
+        // Liftoff does not special-handle float32 constants, so we only test this
+        // one Liftoff mode.
+        // Turbofan, inputs as i32.
         rt::local!(results, SmallVector_Float32_5);
         SmallVector_Float32_5::base_ctor_T_T_d881b::<{ base_kInlineSize_fe6e9 }>(
             results,
@@ -1561,6 +1579,9 @@ impl Float32CrossCompilerDeterminismTest {
 
 #[inline]
 pub unsafe fn ArbitraryFloat32(ret: *mut Domain<Float32>) {
+    // Mapping function.
+    // Inverse mapping function, for mapping back initial seeds.
+    // Input to the mapping function.
     *ret = {
         rt::temp!(t_2, ArbitraryImpl<u32>);
         rt::temp!(t_1, ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32);

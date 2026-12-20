@@ -134,27 +134,50 @@ use crate::src::wasm::wasm_module::{AddressType, address_type};
 use crate::src::wasm::wasm_objects::{WasmMemoryObject, WasmModuleObject};
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 
-// Version 9: (imported from Blink)
-// Version 10: one-byte (Latin-1) strings
-// Version 11: properly separate undefined from the hole in arrays
-// Version 12: regexp and string objects share normal string encoding
-// Version 13: host objects have an explicit tag (rather than handling all
-//             unknown tags)
-// Version 14: flags for JSArrayBufferViews
-// Version 15: support for shared objects with an explicit tag
-// Version 16: don't truncate JSArrayBuffer's and JSArrayBufferView's lengths
-//             and offsets to 32-bit values and write full size_t's instead,
-//             make sure deserializer is ready to handle 64-bit values even on
-//             32-bit architectures. Allow serialization of resizable
-//             ArrayBuffers with maxByteLength larger than 4GB.
+// WARNING: This serialization format MUST remain backward compatible!
 //
-// WARNING: Increasing this value is a change which cannot safely be rolled
-// back without breaking compatibility with data stored on disk. It is
-// strongly recommended that you do not make such changes near a release
-// milestone branch point.
+// This format is used by APIs to persist values to disk, e.g. IndexedDB.
 //
-// Recent changes are routinely reverted in preparation for branch, and this
-// has been the cause of at least one bug in the past.
+// Backward compatibility means that when the format changes, deserializing
+// valid values in the older format must behave identically as before the
+// change. To maintain compatibility, either a format change does not affect the
+// deserializing behavior of valid values in the older format, or the
+// kLatestVersion constant is bumped.
+//
+// Adding a new tag is backwards compatible because no valid serialized value in
+// older formats would contain the new object tag.
+//
+// On the other hand, changing the format of a particular tag is backwards
+// incompatible and the version must be bumped. For example, a JSArrayBufferView
+// tag prior to version 14 was followed by the sub-tag, the byte offset, and the
+// byte length. Starting with version 14, a JSArrayBufferView tag is followed by
+// the sub-tag, the byte offset, the byte length, and flags. Due the addition of
+// flags, older valid serialized values for JSArrayBufferViews would be
+// misinterpreted by newer deserializers. This requires the version to be bumped
+// and the deserializer to handle both the old and new formats depending on the
+// version.
+
+/// Version 9: (imported from Blink)
+/// Version 10: one-byte (Latin-1) strings
+/// Version 11: properly separate undefined from the hole in arrays
+/// Version 12: regexp and string objects share normal string encoding
+/// Version 13: host objects have an explicit tag (rather than handling all
+///             unknown tags)
+/// Version 14: flags for JSArrayBufferViews
+/// Version 15: support for shared objects with an explicit tag
+/// Version 16: don't truncate JSArrayBuffer's and JSArrayBufferView's lengths
+///             and offsets to 32-bit values and write full size_t's instead,
+///             make sure deserializer is ready to handle 64-bit values even on
+///             32-bit architectures. Allow serialization of resizable
+///             ArrayBuffers with maxByteLength larger than 4GB.
+///
+/// WARNING: Increasing this value is a change which cannot safely be rolled
+/// back without breaking compatibility with data stored on disk. It is
+/// strongly recommended that you do not make such changes near a release
+/// milestone branch point.
+///
+/// Recent changes are routinely reverted in preparation for branch, and this
+/// has been the cause of at least one bug in the past.
 pub const kLatestVersion: u32 = 16;
 
 pub unsafe fn BytesNeededForVarint_u32(mut value: u32) -> usize {
@@ -171,51 +194,121 @@ pub unsafe fn BytesNeededForVarint_u32(mut value: u32) -> usize {
 
 pub type SerializationTag = u8;
 pub mod serialization_tag {
+    /// version:uint32_t (if at beginning of data, sets version > 0)
     pub const kVersion: u8 = 0xFF;
+    /// ignore
     pub const kPadding: u8 = 0;
+    /// refTableSize:uint32_t (previously used for sanity checks; safe to ignore)
     pub const kVerifyObjectCount: u8 = b'?';
+    /// Oddballs (no data).
     pub const kTheHole: u8 = b'-';
     pub const kUndefined: u8 = b'_';
     pub const kNull: u8 = b'0';
     pub const kTrue: u8 = b'T';
     pub const kFalse: u8 = b'F';
+    /// Number represented as 32-bit integer, ZigZag-encoded
+    /// (like sint32 in protobuf)
     pub const kInt32: u8 = b'I';
+    /// Number represented as 32-bit unsigned integer, varint-encoded
+    /// (like uint32 in protobuf)
     pub const kUint32: u8 = b'U';
+    /// Number represented as a 64-bit double.
+    /// Host byte order is used (N.B. this makes the format non-portable).
     pub const kDouble: u8 = b'N';
+    /// BigInt. Bitfield:uint32_t, then raw digits storage.
     pub const kBigInt: u8 = b'Z';
+    /// byteLength:uint32_t, then raw data
     pub const kUtf8String: u8 = b'S';
     pub const kOneByteString: u8 = b'"';
     pub const kTwoByteString: u8 = b'c';
+    /// Reference to a serialized object. objectID:uint32_t
     pub const kObjectReference: u8 = b'^';
+    /// Beginning of a JS object.
     pub const kBeginJSObject: u8 = b'o';
+    /// End of a JS object. numProperties:uint32_t
     pub const kEndJSObject: u8 = b'{';
+    /// Beginning of a sparse JS array. length:uint32_t
+    /// Elements and properties are written as key/value pairs, like objects.
     pub const kBeginSparseJSArray: u8 = b'a';
+    /// End of a sparse JS array. numProperties:uint32_t length:uint32_t
     pub const kEndSparseJSArray: u8 = b'@';
+    /// Beginning of a dense JS array. length:uint32_t
+    /// |length| elements, followed by properties as key/value pairs
     pub const kBeginDenseJSArray: u8 = b'A';
+    /// End of a dense JS array. numProperties:uint32_t length:uint32_t
     pub const kEndDenseJSArray: u8 = b'$';
+    /// Date. millisSinceEpoch:double
     pub const kDate: u8 = b'D';
+    /// Boolean object. No data.
     pub const kTrueObject: u8 = b'y';
     pub const kFalseObject: u8 = b'x';
+    /// Number object. value:double
     pub const kNumberObject: u8 = b'n';
+    /// BigInt object. Bitfield:uint32_t, then raw digits storage.
     pub const kBigIntObject: u8 = b'z';
+    /// String object, UTF-8 encoding. byteLength:uint32_t, then raw data.
     pub const kStringObject: u8 = b's';
+    /// Regular expression, UTF-8 encoding. byteLength:uint32_t, raw data,
+    /// flags:uint32_t.
     pub const kRegExp: u8 = b'R';
+    /// Beginning of a JS map.
     pub const kBeginJSMap: u8 = b';';
+    /// End of a JS map. length:uint32_t.
     pub const kEndJSMap: u8 = b':';
+    /// Beginning of a JS set.
     pub const kBeginJSSet: u8 = 39;
+    /// End of a JS set. length:uint32_t.
     pub const kEndJSSet: u8 = b',';
+    /// Array buffer. byteLength:uint32_t, then raw data.
     pub const kArrayBuffer: u8 = b'B';
+    /// Immutable array buffer. byteLength:uint32_t, then raw data.
     pub const kImmutableArrayBuffer: u8 = b'C';
+    /// Shared immutable array buffer (zero-copy for postMessage).
+    /// backingStoreID:uint32_t
     pub const kSharedImmutableArrayBuffer: u8 = b'E';
+    /// Resizable array buffer. byteLength:uint32_t, maxLength:uint32_t, raw data.
     pub const kResizableArrayBuffer: u8 = b'~';
+    /// Array buffer (transferred). transferID:uint32_t
     pub const kArrayBufferTransfer: u8 = b't';
+    /// View into an array buffer.
+    /// subtag:ArrayBufferViewTag, byteOffset:uint32_t, byteLength:uint32_t
+    /// For typed arrays, byteOffset and byteLength must be divisible by the size
+    /// of the element.
+    /// Note: kArrayBufferView is special, and should have an ArrayBuffer (or an
+    /// ObjectReference to one) serialized just before it. This is a quirk arising
+    /// from the previous stack-based implementation.
     pub const kArrayBufferView: u8 = b'V';
+    /// Shared array buffer. transferID:uint32_t
     pub const kSharedArrayBuffer: u8 = b'u';
+    /// A HeapObject shared across Isolates. sharedValueID:uint32_t
     pub const kSharedObject: u8 = b'p';
+    /// A wasm module object transfer. next value is its index.
     pub const kWasmModuleTransfer: u8 = b'w';
+    /// The delegate is responsible for processing all following data.
+    /// This "escapes" to whatever wire format the delegate chooses.
     pub const kHostObject: u8 = 92;
+    /// A transferred WebAssembly.Memory object. maximumPages:int32_t, then by
+    /// SharedArrayBuffer tag and its data.
     pub const kWasmMemoryTransfer: u8 = b'm';
+    /// A list of (subtag: ErrorTag, [subtag dependent data]). See ErrorTag for
+    /// details.
     pub const kError: u8 = b'r';
+    /// The following tags are reserved because they were in use in Chromium before
+    /// the kHostObject tag was introduced in format version 13, at
+    ///   v8           refs/heads/master@{#43466}
+    ///   chromium/src refs/heads/master@{#453568}
+    ///
+    /// They must not be reused without a version check to prevent old values from
+    /// starting to deserialize incorrectly. For simplicity, it's recommended to
+    /// avoid them altogether.
+    ///
+    /// This is the set of tags that existed in SerializationTag.h at that time and
+    /// still exist at the time of this writing (i.e., excluding those that were
+    /// removed on the Chromium side because there should be no real user data
+    /// containing them).
+    ///
+    /// It might be possible to also free up other tags which were never persisted
+    /// (e.g. because they were used only for transfer) in the future.
     pub const kLegacyReservedMessagePort: u8 = b'M';
     pub const kLegacyReservedBlob: u8 = b'b';
     pub const kLegacyReservedBlobIndex: u8 = b'i';
@@ -249,18 +342,28 @@ pub mod array_buffer_view_tag {
     pub const kDataView: u8 = b'?';
 }
 
-// Sub-tags only meaningful for error serialization.
+/// Sub-tags only meaningful for error serialization.
 pub type ErrorTag = u8;
 pub mod error_tag {
+    /// The error is an EvalError. No accompanying data.
     pub const kEvalErrorPrototype: u8 = b'E';
+    /// The error is a RangeError. No accompanying data.
     pub const kRangeErrorPrototype: u8 = b'R';
+    /// The error is a ReferenceError. No accompanying data.
     pub const kReferenceErrorPrototype: u8 = b'F';
+    /// The error is a SyntaxError. No accompanying data.
     pub const kSyntaxErrorPrototype: u8 = b'S';
+    /// The error is a TypeError. No accompanying data.
     pub const kTypeErrorPrototype: u8 = b'T';
+    /// The error is a URIError. No accompanying data.
     pub const kUriErrorPrototype: u8 = b'U';
+    /// Followed by message: string.
     pub const kMessage: u8 = b'm';
+    /// Followed by a JS object: cause.
     pub const kCause: u8 = b'c';
+    /// Followed by stack: string.
     pub const kStack: u8 = b's';
+    /// The end of this error information.
     pub const kEnd: u8 = b'.';
 }
 
@@ -337,15 +440,22 @@ impl ValueSerializer {
         Zone::dtor(&raw mut (*this).zone_);
     }
 
+    /// Writes out a header, which includes the format version.
     pub unsafe fn WriteHeader(this: *mut Self) {
         Self::WriteTag(this, serialization_tag::kVersion);
         Self::WriteVarint_u32(this, kLatestVersion);
     }
 
+    /// Indicate whether to treat ArrayBufferView objects as host objects,
+    /// i.e. pass them to Delegate::WriteHostObject. This should not be
+    /// called when no Delegate was passed.
+    ///
+    /// The default is not to treat ArrayBufferViews as host objects.
     pub unsafe fn SetTreatArrayBufferViewsAsHostObjects(this: *mut Self, mode: bool) {
         (*this).treat_array_buffer_views_as_host_objects_ = mode;
     }
 
+    /// Writing the wire format.
     pub unsafe fn WriteTag(this: *mut Self, tag: SerializationTag) {
         let mut raw_tag = tag;
         Self::WriteRawBytes(this, &raw mut raw_tag as *const rt::c_void, size_of::<u8>());
@@ -482,6 +592,7 @@ impl ValueSerializer {
         v8_Just_T_148_b0ff5::<*mut u8>((*this).buffer_.add(old_size))
     }
 
+    /// Managing allocations of the internal buffer.
     pub unsafe fn ExpandBuffer(this: *mut Self, required_capacity: usize) -> Maybe<bool> {
         let requested_capacity = required_capacity.max((*this).buffer_capacity_.wrapping_mul(2)).wrapping_add(64);
         let mut provided_capacity: usize = 0;
@@ -515,10 +626,14 @@ impl ValueSerializer {
         }
     }
 
+    /// Publicly exposed wire format writing methods.
+    /// These are intended for use within the delegate's WriteHostObject method.
     pub unsafe fn WriteUint32(this: *mut Self, value: u32) { Self::WriteVarint_u32(this, value); }
 
     pub unsafe fn WriteUint64(this: *mut Self, value: usize) { Self::WriteVarint_usize(this, value); }
 
+    /// Returns the buffer, allocated via the delegate, and its size.
+    /// Caller assumes ownership of the buffer.
     pub unsafe fn Release(this: *mut Self) -> pair<*mut u8, usize> {
         let result = __Cr_make_pair_T_T_525_9be21::<*mut u8, usize>((*this).buffer_, (*this).buffer_size_);
         (*this).buffer_ = std::ptr::null_mut::<u8>();
@@ -527,6 +642,9 @@ impl ValueSerializer {
         result
     }
 
+    /// Marks an ArrayBuffer as havings its contents transferred out of band.
+    /// Pass the corresponding JSArrayBuffer in the deserializing context to
+    /// ValueDeserializer::TransferArrayBuffer.
     pub unsafe fn TransferArrayBuffer(this: *mut Self, transfer_id: u32, array_buffer: DirectHandle<JSArrayBuffer>) {
         internal_IdentityMap_77165::<u32>::Insert_DirectHandle_Object(
             &raw mut (*this).array_buffer_transfer_map_,
@@ -535,6 +653,7 @@ impl ValueSerializer {
         );
     }
 
+    /// Serializes a V8 object into the buffer.
     pub unsafe fn WriteObject(this: *mut Self, object: DirectHandle<Object>) -> Maybe<bool> {
         // There is no sense in trying to proceed if we've previously run out of
         // memory. Bail immediately, as this likely implies that some write has
@@ -676,6 +795,7 @@ impl ValueSerializer {
         }
     }
 
+    /// Writing V8 objects of various kinds.
     pub unsafe fn WriteOddball(this: *mut Self, oddball: internal_Tagged_c3d49<Oddball, Tagged_HeapObject>) {
         let tag: SerializationTag = match Oddball::kind(oddball.op_arrow()) {
             Oddball::kUndefined => serialization_tag::kUndefined,
@@ -761,6 +881,7 @@ impl ValueSerializer {
                 DirectHandle::<Object>::new_T_669::<JSReceiver>(receiver),
             );
         }
+        // If we are at the end of the stack, abort. This function may recurse.
         let mut stack_check = StackLimitCheck::new((*this).isolate_);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -1486,8 +1607,8 @@ impl ValueSerializer {
                 v8_isolate,
                 rt::same_bytes(Utils::ToLocalShared(array_buffer)),
             );
-            let isolate__ = (*this).isolate_;
-            if Isolate::has_exception(isolate__) {
+            let isolate = (*this).isolate_;
+            if Isolate::has_exception(isolate) {
                 return v8_Nothing_135_9b137();
             }
             Self::WriteTag(this, serialization_tag::kSharedArrayBuffer);
@@ -1846,6 +1967,9 @@ impl ValueSerializer {
             },
         ) {
             Self::WriteVarint_u8(this, error_tag::kUriErrorPrototype);
+        } else {
+            // The default prototype in the deserialization side is Error.prototype, so
+            // we don't have to do anything here.
         }
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const message_found)
             && PropertyDescriptor::IsDataDescriptor(&raw mut message_desc)
@@ -1910,8 +2034,8 @@ impl ValueSerializer {
             (*this).isolate_ as *mut crate::include::v8_isolate::Isolate,
             rt::same_bytes(Utils::ToLocal_DirectHandle_WasmModuleObject(object)),
         );
-        let isolate__ = (*this).isolate_;
-        if Isolate::has_exception(isolate__) {
+        let isolate = (*this).isolate_;
+        if Isolate::has_exception(isolate) {
             return v8_Nothing_135_9b137();
         }
         let mut id: u32 = 0;
@@ -1974,8 +2098,8 @@ impl ValueSerializer {
                 v8_conveyor,
             ) {
                 (*this).shared_object_conveyor_ = std::ptr::null_mut::<SharedObjectConveyorHandles>();
-                let isolate__ = (*this).isolate_;
-                if Isolate::has_exception(isolate__) {
+                let isolate = (*this).isolate_;
+                if Isolate::has_exception(isolate) {
                     return v8_Nothing_135_9b137();
                 }
                 return v8_Nothing_135_9b137();
@@ -2019,13 +2143,16 @@ impl ValueSerializer {
             v8_isolate,
             rt::same_bytes(Utils::ToLocal_DirectHandle_JSObject(object)),
         );
-        let isolate__ = (*this).isolate_;
-        if Isolate::has_exception(isolate__) {
+        let isolate = (*this).isolate_;
+        if Isolate::has_exception(isolate) {
             return v8_Nothing_135_9b137();
         }
         Self::ThrowIfOutOfMemory(this)
     }
 
+    /// Reads the specified keys from the object and writes key-value pairs to the
+    /// buffer. Returns the number of keys actually written, which may be smaller
+    /// if some keys are not own properties when accessed.
     pub unsafe fn WriteJSObjectPropertiesSlow(
         this: *mut Self,
         object: DirectHandle<JSObject>,
@@ -2086,8 +2213,8 @@ impl ValueSerializer {
             v8_isolate,
             rt::same_bytes(Utils::ToLocal_DirectHandle_JSObject(js_object)),
         );
-        let isolate__ = (*this).isolate_;
-        if Isolate::has_exception(isolate__) {
+        let isolate = (*this).isolate_;
+        if Isolate::has_exception(isolate) {
             return v8_Nothing_135_9b137();
         }
         if (*this).out_of_memory_ {
@@ -2103,6 +2230,8 @@ impl ValueSerializer {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// Asks the delegate to handle an error that occurred during data cloning, by
+    /// throwing an exception appropriate for the host.
     #[inline(never)]
     pub unsafe fn ThrowDataCloneError(this: *mut Self, template_index: MessageTemplate) -> Maybe<bool> {
         Self::ThrowDataCloneError_DirectHandle_Object(this, template_index, DirectHandle::<Object>::new())
@@ -2211,6 +2340,7 @@ impl ValueDeserializer {
         __Cr_vector_shared_ptr_BackingStore_ac584::__Cr_dtor_9a447(&raw mut (*this).shared_immutable_backing_stores_);
     }
 
+    /// Runs version detection logic, which may fail if the format is invalid.
     pub unsafe fn ReadHeader(this: *mut Self) -> Maybe<bool> {
         if (*this).position_ < (*this).end_ && *(*this).position_ == serialization_tag::kVersion {
             Maybe::<u8>::v8_ToChecked_const_dd023(&Self::ReadTag(this));
@@ -2237,6 +2367,7 @@ impl ValueDeserializer {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// Reading the wire format.
     pub unsafe fn PeekTag(this: *const Self) -> Maybe<u8> {
         let mut peek_position = (*this).position_;
         let mut tag: SerializationTag = 0;
@@ -2287,6 +2418,8 @@ impl ValueDeserializer {
             return Self::ReadVarintLoop_u8(this);
         }
         let mut value: u8 = 0;
+        // Manually unroll the loop to achieve the best measured performance.
+        // This is ~15% faster than ReadVarintLoop.
         if 0 < size_of::<u8>() * 8 {
             let byte = *(*this).position_;
             (*this).position_ = (*this).position_.add(1);
@@ -2355,6 +2488,8 @@ impl ValueDeserializer {
             return Self::ReadVarintLoop_u32(this);
         }
         let mut value: u32 = 0;
+        // Manually unroll the loop to achieve the best measured performance.
+        // This is ~15% faster than ReadVarintLoop.
         if 0 < size_of::<u32>() * 8 {
             let byte = *(*this).position_;
             (*this).position_ = (*this).position_.add(1);
@@ -2423,6 +2558,8 @@ impl ValueDeserializer {
             return Self::ReadVarintLoop_usize(this);
         }
         let mut value: usize = 0;
+        // Manually unroll the loop to achieve the best measured performance.
+        // This is ~15% faster than ReadVarintLoop.
         if 0 < size_of::<usize>() * 8 {
             let byte = *(*this).position_;
             (*this).position_ = (*this).position_.add(1);
@@ -2608,6 +2745,8 @@ impl ValueDeserializer {
         true
     }
 
+    /// Publicly exposed wire format writing methods.
+    /// These are intended for use within the delegate's WriteHostObject method.
     pub unsafe fn ReadUint32(this: *mut Self, value: *mut u32) -> bool {
         Maybe::<u32>::v8_To_T_const_78c1d(&Self::ReadVarint_u32(this), value)
     }
@@ -2616,6 +2755,7 @@ impl ValueDeserializer {
         Maybe::<usize>::v8_To_T_const_78c1d(&Self::ReadVarint_usize(this), value)
     }
 
+    /// Read value as uint64_t and check that it fits into size_t.
     pub unsafe fn ReadSizeT(this: *mut Self, value: *mut usize) -> bool {
         let mut value64: usize = 0;
         if !Maybe::<usize>::v8_To_T_const_78c1d(&Self::ReadVarint_usize(this), &raw mut value64) || value64 > usize::MAX
@@ -2639,6 +2779,8 @@ impl ValueDeserializer {
         true
     }
 
+    /// Accepts the array buffer corresponding to the one passed previously to
+    /// ValueSerializer::TransferArrayBuffer.
     pub unsafe fn TransferArrayBuffer(this: *mut Self, transfer_id: u32, array_buffer: DirectHandle<JSArrayBuffer>) {
         if (*this).array_buffer_transfer_map_.base.is_null() {
             (*this).array_buffer_transfer_map_ = MaybeHandle::<SimpleNumberDictionary>::new_T_39::<SimpleNumberDictionary>(GlobalHandles::internal_Create_T_19_50ebd::<SimpleNumberDictionary>(Isolate::global_handles((*this).isolate_), HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__8284c((*this).isolate_, 0, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY).internal_op_deref_const_a21ff()));
@@ -2663,6 +2805,7 @@ impl ValueDeserializer {
         }
     }
 
+    /// Deserializes a V8 object from the buffer.
     pub unsafe fn ReadObjectWrapper(this: *mut Self) -> MaybeDirectHandle<Object> {
         // We had a bug which produced invalid version 13 data (see
         // crbug.com/1284506). This compatibility mode tries to first read the data
@@ -2701,6 +2844,7 @@ impl ValueDeserializer {
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, (*this).isolate_);
         let _no_js = rt::guard(no_js);
+        // If we are at the end of the stack, abort. This function may recurse.
         let mut stack_check = StackLimitCheck::new((*this).isolate_);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -2745,6 +2889,8 @@ impl ValueDeserializer {
         result
     }
 
+    /// Like ReadObject, but skips logic for special cases in simulating the
+    /// "stack machine".
     pub unsafe fn ReadObjectInternal(this: *mut Self) -> MaybeDirectHandle<Object> {
         let mut tag: SerializationTag = 0;
         if !Maybe::<u8>::v8_To_T_const_78c1d(&Self::ReadTag(this), &raw mut tag) {
@@ -2857,7 +3003,7 @@ impl ValueDeserializer {
                     this,
                     StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(false),
-                    false,
+                    /* is_immutable */ false,
                 ))
             }
             serialization_tag::kResizableArrayBuffer => {
@@ -2865,7 +3011,7 @@ impl ValueDeserializer {
                     this,
                     StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(true),
-                    false,
+                    /* is_immutable */ false,
                 ))
             }
             serialization_tag::kImmutableArrayBuffer => {
@@ -2873,7 +3019,7 @@ impl ValueDeserializer {
                     this,
                     StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                     StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(false),
-                    true,
+                    /* is_immutable */ true,
                 ))
             }
             serialization_tag::kSharedImmutableArrayBuffer => {
@@ -2887,7 +3033,7 @@ impl ValueDeserializer {
                     this,
                     StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
                     StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(false),
-                    false,
+                    /* is_immutable */ false,
                 ))
             }
             serialization_tag::kError => Self::ReadJSError(this),
@@ -2917,6 +3063,9 @@ impl ValueDeserializer {
         }
     }
 
+    /// Reads a string intended to be part of a more complicated object.
+    /// Before v12, these are UTF-8 strings. After, they can be any encoding
+    /// permissible for a string (with the relevant tag).
     pub unsafe fn ReadString(this: *mut Self) -> MaybeDirectHandle<String_> {
         if (*this).version_ < 12 {
             return Self::ReadUtf8String(this, allocation_type::kYoung);
@@ -2933,6 +3082,8 @@ impl ValueDeserializer {
         ))
     }
 
+    /// Reading V8 objects of specific kinds.
+    /// The tag is assumed to have already been read.
     pub unsafe fn ReadBigInt(this: *mut Self) -> MaybeDirectHandle<BigInt> {
         let mut bitfield: u32 = 0;
         if !Maybe::<u32>::v8_To_T_const_78c1d(&Self::ReadVarint_u32(this), &raw mut bitfield) {
@@ -3042,6 +3193,7 @@ impl ValueDeserializer {
     }
 
     pub unsafe fn ReadJSObject(this: *mut Self) -> MaybeDirectHandle<JSObject> {
+        // If we are at the end of the stack, abort. This function may recurse.
         let mut stack_check = StackLimitCheck::new((*this).isolate_);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -3075,6 +3227,7 @@ impl ValueDeserializer {
     }
 
     pub unsafe fn ReadSparseJSArray(this: *mut Self) -> MaybeDirectHandle<JSArray> {
+        // If we are at the end of the stack, abort. This function may recurse.
         let mut stack_check = StackLimitCheck::new((*this).isolate_);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -3124,6 +3277,7 @@ impl ValueDeserializer {
     }
 
     pub unsafe fn ReadDenseJSArray(this: *mut Self) -> MaybeDirectHandle<JSArray> {
+        // If we are at the end of the stack, abort. This function may recurse.
         let mut stack_check = StackLimitCheck::new((*this).isolate_);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -3449,6 +3603,7 @@ pub unsafe fn CanonicalizeCollectionKey(isolate: *mut Isolate, key: DirectHandle
 
 impl ValueDeserializer {
     pub unsafe fn ReadJSMap(this: *mut Self) -> MaybeDirectHandle<JSMap> {
+        // If we are at the end of the stack, abort. This function may recurse.
         let mut stack_check = StackLimitCheck::new((*this).isolate_);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -3520,6 +3675,7 @@ impl ValueDeserializer {
     }
 
     pub unsafe fn ReadJSSet(this: *mut Self) -> MaybeDirectHandle<JSSet> {
+        // If we are at the end of the stack, abort. This function may recurse.
         let mut stack_check = StackLimitCheck::new((*this).isolate_);
         if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
             && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -3610,8 +3766,8 @@ impl ValueDeserializer {
                     &raw mut sab_value,
                 )
             {
-                let isolate__ = (*this).isolate_;
-                if Isolate::has_exception(isolate__) {
+                let isolate = (*this).isolate_;
+                if Isolate::has_exception(isolate) {
                     return MaybeDirectHandle::<JSArrayBuffer>::new_NullMaybeType(kNullMaybe);
                 }
                 return MaybeDirectHandle::<JSArrayBuffer>::new();
@@ -4014,6 +4170,9 @@ impl ValueDeserializer {
             BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(serialized_flags);
         *is_backed_by_rab =
             BitField_bool_1_1::base_decode_u32_37bc9::<{ BitField_bool_1_1::base_kMask_abb4b }>(serialized_flags);
+        // TODO(marja): When the version number is bumped the next time, check that
+        // serialized_flags doesn't contain spurious 1-bits.
+
         if *is_backed_by_rab || *is_length_tracking {
             if !*StrongAlias::<ResizableFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_resizable_by_js(
                 buffer.op_arrow(),
@@ -4199,8 +4358,8 @@ impl ValueDeserializer {
                 &raw mut module_value,
             )
         {
-            let isolate__ = (*this).isolate_;
-            if Isolate::has_exception(isolate__) {
+            let isolate = (*this).isolate_;
+            if Isolate::has_exception(isolate) {
                 return MaybeDirectHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
             }
             return MaybeDirectHandle::<JSObject>::new();
@@ -4246,6 +4405,7 @@ impl ValueDeserializer {
         }
         // To break a cycle on deserialization, we first allocate the
         // `WasmMemoryObject`, then read the `JSArrayBuffer`, then link the two.
+        // backing store
         let result = WasmMemoryObject::New_MaybeDirectHandle_JSArrayBuffer(
             (*this).isolate_,
             MaybeDirectHandle::<JSArrayBuffer>::new(),
@@ -4309,8 +4469,8 @@ impl ValueDeserializer {
     }
 }
 
-// Throws a generic "deserialization failed" exception by default, unless a more
-// specific exception has already been thrown.
+/// Throws a generic "deserialization failed" exception by default, unless a more
+/// specific exception has already been thrown.
 pub unsafe fn ThrowDeserializationExceptionIfNonePending(isolate: *mut Isolate) {
     if !Isolate::has_exception(isolate) {
         Isolate::Throw(
@@ -4339,8 +4499,8 @@ impl ValueDeserializer {
         (*this).next_id_ = id.wrapping_add(1);
         let mut shared_object_id: u32 = 0;
         if !Maybe::<u32>::v8_To_T_const_78c1d(&Self::ReadVarint_u32(this), &raw mut shared_object_id) {
-            let isolate__ = (*this).isolate_;
-            if Isolate::has_exception(isolate__) {
+            let isolate = (*this).isolate_;
+            if Isolate::has_exception(isolate) {
                 return MaybeDirectHandle::<HeapObject>::new_NullMaybeType(kNullMaybe);
             }
             return MaybeDirectHandle::<HeapObject>::new();
@@ -4356,8 +4516,8 @@ impl ValueDeserializer {
                     (*this).isolate_ as *mut crate::include::v8_isolate::Isolate,
                 );
             if conveyor.is_null() {
-                let isolate___2 = (*this).isolate_;
-                if Isolate::has_exception(isolate___2) {
+                let isolate_2 = (*this).isolate_;
+                if Isolate::has_exception(isolate_2) {
                     return MaybeDirectHandle::<HeapObject>::new_NullMaybeType(kNullMaybe);
                 }
                 return MaybeDirectHandle::<HeapObject>::new();
@@ -4400,8 +4560,8 @@ impl ValueDeserializer {
             ),
             &raw mut object,
         ) {
-            let isolate__ = (*this).isolate_;
-            if Isolate::has_exception(isolate__) {
+            let isolate = (*this).isolate_;
+            if Isolate::has_exception(isolate) {
                 return MaybeDirectHandle::<JSObject>::new_NullMaybeType(kNullMaybe);
             }
             return MaybeDirectHandle::<JSObject>::new();
@@ -4418,8 +4578,8 @@ impl ValueDeserializer {
     }
 }
 
-// Copies a vector of property values into an object, given the map that should
-// be used.
+/// Copies a vector of property values into an object, given the map that should
+/// be used.
 pub unsafe fn CommitProperties(
     isolate: *mut Isolate,
     object: DirectHandle<JSObject>,
@@ -4457,6 +4617,8 @@ pub unsafe fn IsValidObjectKey(value: Tagged_Object, isolate: *mut Isolate) -> b
 }
 
 impl ValueDeserializer {
+    /// Reads key-value pairs into the object until the specified end tag is
+    /// encountered. If successful, returns the number of properties read.
     pub unsafe fn ReadJSObjectProperties(
         this: *mut Self,
         object: DirectHandle<JSObject>,
@@ -4642,6 +4804,8 @@ impl ValueDeserializer {
                     }
                     transitioning = false;
                 }
+                // Fell out of transitioning fast path. Commit the properties gathered so
+                // far, and then start setting properties slowly instead.
                 let _cmp = CmpLTImpl_usize_u32(DirectHandleVector::<Object>::size(&raw const properties), u32::MAX);
                 rt::check!(_cmp, V8_Fatal, c"properties.size() < std::numeric_limits<uint32_t>::max()");
                 rt::check!(
@@ -4682,6 +4846,9 @@ impl ValueDeserializer {
                 }
                 num_properties = num_properties.wrapping_add(1);
             }
+            // At this point, transitioning should be done, but at least one property
+            // should have been written (in the zero-property case, there is an early
+            // return).
         }
         // Slow path.
         loop {
@@ -4732,6 +4899,7 @@ impl ValueDeserializer {
         }
     }
 
+    /// Manipulating the map from IDs to reified objects.
     pub unsafe fn HasObjectWithID(this: *mut Self, id: u32) -> bool {
         id < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             (*this).id_map_.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
@@ -4829,6 +4997,11 @@ pub unsafe fn SetPropertiesFromKeyValuePairs(
 }
 
 impl ValueDeserializer {
+    /// Reads an object, consuming the entire buffer.
+    ///
+    /// This is required for the legacy "version 0" format, which did not allow
+    /// reference deduplication, and instead relied on a "stack" model for
+    /// deserializing, with the contents of objects and arrays provided first.
     pub unsafe fn ReadObjectUsingEntireBufferForLegacyFormat(this: *mut Self) -> MaybeDirectHandle<Object> {
         let mut scope = HandleScope::new((*this).isolate_);
         let _scope = rt::guard(&raw mut scope);
@@ -4992,11 +5165,11 @@ impl ValueDeserializer {
     }
 }
 
-// *
-// Writes V8 objects in a binary format that allows the objects to be cloned
-// according to the HTML structured clone algorithm.
-//
-// Format is based on Blink's previous serialization logic.
+/// *
+/// Writes V8 objects in a binary format that allows the objects to be cloned
+/// according to the HTML structured clone algorithm.
+///
+/// Format is based on Blink's previous serialization logic.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializer {
@@ -5009,14 +5182,14 @@ pub struct ValueSerializer {
     pub treat_array_buffer_views_as_host_objects_: bool,
     pub out_of_memory_: bool,
     pub zone_: Zone,
-    // To avoid extra lookups in the identity map, ID+1 is actually stored in the
-    // map (checking if the used identity is zero is the fast way of checking if
-    // the entry is new).
+    /// To avoid extra lookups in the identity map, ID+1 is actually stored in the
+    /// map (checking if the used identity is zero is the fast way of checking if
+    /// the entry is new).
     pub id_map_: internal_IdentityMap_77165<u32>,
     pub next_id_: u32,
-    // A similar map, for transferred array buffers.
+    /// A similar map, for transferred array buffers.
     pub array_buffer_transfer_map_: internal_IdentityMap_77165<u32>,
-    // The conveyor used to keep shared objects alive.
+    /// The conveyor used to keep shared objects alive.
     pub shared_object_conveyor_: *mut SharedObjectConveyorHandles,
     pub share_immutable_array_buffer_: ValueSerializer_SharedImmutableArrayBufferMode,
     pub shared_immutable_backing_stores_: __Cr_vector_shared_ptr_BackingStore_ac584,
@@ -5034,8 +5207,8 @@ impl ValueSerializer {
     }
 }
 
-// Deserializes values from data written with ValueSerializer, or a compatible
-// implementation.
+/// Deserializes values from data written with ValueSerializer, or a compatible
+/// implementation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueDeserializer {
@@ -5047,18 +5220,18 @@ pub struct ValueDeserializer {
     pub next_id_: u32,
     pub version_13_broken_data_mode_: bool,
     pub suppress_deserialization_errors_: bool,
-    // Always global handles.
+    /// Always global handles.
     pub id_map_: Handle<FixedArray>,
     pub array_buffer_transfer_map_: MaybeHandle<SimpleNumberDictionary>,
-    // The conveyor used to keep shared objects alive.
+    /// The conveyor used to keep shared objects alive.
     pub shared_object_conveyor_: *const SharedObjectConveyorHandles,
     pub shared_immutable_backing_stores_: __Cr_vector_shared_ptr_BackingStore_ac584,
 }
 
 impl ValueDeserializer {
-    // Reads the underlying wire format version. Likely mostly to be useful to
-    // legacy code reading old wire format versions. Must be called after
-    // ReadHeader.
+    /// Reads the underlying wire format version. Likely mostly to be useful to
+    /// legacy code reading old wire format versions. Must be called after
+    /// ReadHeader.
     #[inline]
     pub unsafe fn GetWireFormatVersion(this: *const Self) -> u32 { (*this).version_ }
 

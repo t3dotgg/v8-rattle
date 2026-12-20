@@ -113,7 +113,7 @@ impl ios_base {
     pub const end: ios_base_seekdir = 2;
 }
 
-// 27.5.2.6 callbacks;
+/// 27.5.2.6 callbacks;
 pub type ios_base_event = u32;
 impl ios_base {
     pub const erase_event: ios_base_event = 0;
@@ -133,6 +133,12 @@ impl ios_base {
     pub unsafe fn ctor(this: *mut Self) {
         (*this).vptr = (ios_base_VTABLE.p() as *const usize).add(2) as *const rt::Table;
         (*this).__loc_ = locale::new(rt::zeroed!(__private_constructor_tag), std::ptr::null_mut::<locale___imp>());
+        // Purposefully does no initialization
+        //
+        // Except for the locale, this is a sentinel to avoid destroying
+        // an uninitialized object. See
+        // test/libcxx/input.output/iostreams.base/ios.base/ios.base.cons/dtor.uninitialized.pass.cpp
+        // for the details.
     }
 
     #[inline]
@@ -158,6 +164,9 @@ impl rt::Destroy for ios_base_Init {
 }
 
 impl ios_base {
+    // fmtflags
+
+    /// 27.5.2.2 fmtflags state:
     #[inline]
     pub unsafe fn flags_const(this: *const Self) -> u32 { (*this).__fmtflags_ }
 
@@ -186,6 +195,8 @@ impl ios_base {
         r
     }
 
+    // precision
+
     #[inline]
     pub unsafe fn precision(this: *const Self) -> isize { (*this).__precision_ }
 
@@ -196,6 +207,8 @@ impl ios_base {
         r
     }
 
+    // width
+
     #[inline]
     pub unsafe fn width(this: *const Self) -> isize { (*this).__width_ }
 
@@ -205,6 +218,8 @@ impl ios_base {
         (*this).__width_ = __wide;
         r
     }
+
+    // iostate
 
     #[inline]
     pub unsafe fn rdstate(this: *const Self) -> u32 { (*this).__rdstate_ }
@@ -310,6 +325,8 @@ impl ios {
     pub unsafe fn ctor(this: *mut Self) {
         ios_base::ctor(this as *mut ios_base);
         (*this).base.vptr = (ios_VTABLE.p() as *const usize).add(2) as *const rt::Table;
+        // purposefully does no initialization
+        // since the destructor does nothing this does not have ios_base issues.
     }
 
     pub unsafe fn dtor(this: *mut Self) { __Cr_dtor_b271e(this as *mut ios_base); }
@@ -321,6 +338,7 @@ impl ios {
         _FillHelper_char_traits_i8::__init(&raw mut (*this).__fill_);
     }
 
+    /// 27.5.4.2 Members:
     #[inline]
     pub unsafe fn tie(this: *const Self) -> *mut ostream { (*this).__tie_ }
 

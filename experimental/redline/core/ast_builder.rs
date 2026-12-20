@@ -70,6 +70,7 @@ pub unsafe fn Undefined(t: *mut Tree) -> *mut Identifier {
     )
 }
 
+/// without 'n'
 pub unsafe fn BigInt(t: *mut Tree, digits: basic_string_view<i8, char_traits_i8>) -> *mut BigIntLiteral {
     let b = Tree::New_BigIntLiteral(t, -1, -1);
     {
@@ -189,12 +190,14 @@ pub unsafe fn Spread(t: *mut Tree, argument: *mut Expression) -> *mut SpreadElem
     s
 }
 
+/// `...argument`: a rest parameter, or the rest element of a pattern.
 pub unsafe fn Rest(t: *mut Tree, argument: *mut Expression) -> *mut RestElement {
     let r = Tree::New_RestElement(t, -1, -1);
     (*r).argument = argument;
     r
 }
 
+/// `left = right`: a parameter or a pattern element with a default value.
 pub unsafe fn WithDefault(t: *mut Tree, left: *mut Expression, right: *mut Expression) -> *mut AssignmentPattern {
     let p = Tree::New_AssignmentPattern(t, -1, -1);
     (*p).left = left;
@@ -384,6 +387,7 @@ pub unsafe fn FillFunction(
     (*fn_).is_generator = is_generator;
 }
 
+/// Functions. `body` statements are moved into a fresh block.
 pub unsafe fn Function(
     t: *mut Tree,
     name: basic_string_view<i8, char_traits_i8>,
@@ -486,6 +490,8 @@ pub unsafe fn ClassField(
     ClassField_Expression_ptr(t, Id(t, name) as *mut Expression, value, is_static)
 }
 
+/// The same with an explicit key node (a PrivateIdentifier for `#name`
+/// members, or any expression for computed keys).
 pub unsafe fn ClassMethod_Expression_ptr(
     t: *mut Tree,
     key: *mut Expression,
@@ -514,12 +520,14 @@ pub unsafe fn ClassField_Expression_ptr(
     p
 }
 
+/// name without the '#'
 pub unsafe fn PrivateId(t: *mut Tree, name: basic_string_view<i8, char_traits_i8>) -> *mut PrivateIdentifier {
     let p = Tree::New_PrivateIdentifier(t, -1, -1);
     (*p).name = Tree::Intern(t, name);
     p
 }
 
+/// `object.#name` (name without the '#').
 pub unsafe fn PrivateMember(
     t: *mut Tree,
     object: *mut Expression,
@@ -580,6 +588,7 @@ pub unsafe fn Class(
     cls
 }
 
+/// Statements.
 pub unsafe fn ExprStmt(t: *mut Tree, expression: *mut Expression) -> *mut ExpressionStatement {
     let s = Tree::New_ExpressionStatement(t, -1, -1);
     (*s).expression = expression;
@@ -631,6 +640,7 @@ pub unsafe fn Block(t: *mut Tree, body: *mut __Cr_vector_Statement_ptr_35b77) ->
     b
 }
 
+/// Wraps a statement into a block unless it already is one.
 pub unsafe fn AsBlock(t: *mut Tree, statement: *mut Statement) -> *mut BlockStatement {
     let block = Node::As::<BlockStatement, { BlockStatement::kKind }>(statement as *mut Node);
     if !block.is_null() {
@@ -693,6 +703,7 @@ pub unsafe fn For(
     s
 }
 
+/// for (let i = 0; i < count; i++) body
 pub unsafe fn CountedLoop(
     t: *mut Tree,
     counter: basic_string_view<i8, char_traits_i8>,
@@ -820,6 +831,9 @@ pub unsafe fn Labeled(
 
 pub unsafe fn Empty(t: *mut Tree) -> *mut EmptyStatement { Tree::New_EmptyStatement(t, -1, -1) }
 
+/// Sets the source position of every node in `node`'s subtree to
+/// [anchor, anchor] so that textual-order based analyses (TDZ
+/// approximation) treat synthesized code as located at `anchor`.
 pub unsafe fn Anchor(node: *mut Node, anchor: i32) {
     fast_Walk_Node_ptr_Lambda_ref_752_26bfb::<Anchor_Lambda>(node, &mut Anchor_Lambda { anchor });
 }

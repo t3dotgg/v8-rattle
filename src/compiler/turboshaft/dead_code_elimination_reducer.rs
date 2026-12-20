@@ -409,6 +409,50 @@ use crate::src::compiler::turboshaft::wasm_js_lowering_reducer::WasmJSLoweringRe
 use crate::src::copies::lib::tuple::tie_a287;
 use crate::src::zone::zone::Zone;
 
+// General overview
+//
+// DeadCodeAnalysis iterates the graph backwards to propagate liveness
+// information. This information consists of the ControlState and the
+// OperationState.
+//
+// OperationState reflects the liveness of operations. An operation is live if
+//
+//   1) The operation has the `IsRequiredWhenUnused()` property.
+//   2) Any of its outputs is live (is used in a live operation).
+//
+// If the operation is not live, it is dead and can be eliminated.
+//
+// ControlState describes to which block we could jump immediately without
+// changing the program semantics. That is missing any side effects, required
+// control flow or any live operations. This information is then used
+// at BranchOps to rewrite them to a GotoOp towards the corresponding block.
+// From the output control state(s) c after an operation, the control state c'
+// before the operation is computed as follows:
+//
+//                           | Bi               if ct, cf are Bi or Unreachable
+//   c' = [Branch](ct, cf) = {
+//                           | NotEliminatable  otherwise
+//
+// And if c' = Bi, then the BranchOp can be rewritten into GotoOp(Bi).
+//
+//                           | NotEliminatable  if Op is live
+//            c' = [Op](c) = {
+//                           | c                otherwise
+//
+//                           | Bk               if c = Bk
+//       c' = [Merge i](c) = { Bi               if Merge i has no live phis
+//                           | NotEliminatable  otherwise
+//
+// Where Merge is an imaginary operation at the start of every merge block. This
+// is the important part for the analysis. If block `Merge i` does not have any
+// live phi operations, then we don't necessarily need to distinguish the
+// control flow paths going into that block and if we further don't encounter
+// any live operations along any of the paths leading to `Merge i`
+// starting at some BranchOp, we can skip both branches and eliminate the
+// control flow entirely by rewriting the BranchOp into a GotoOp(Bi). Notice
+// that if the control state already describes a potential Goto-target Bk, then
+// we do not replace that in order to track the farthest block we can jump to.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlState {
@@ -416,24 +460,24 @@ pub struct ControlState {
     pub block: BlockIndex,
 }
 
-// Lattice:
-//
-//  NotEliminatable
-//     /  |  \
-//    B1 ... Bn
-//     \  |  /
-//    Unreachable
-//
-// We use ControlState to propagate information during the analysis about how
-// branches can be rewritten. Read the values like this:
-// - NotEliminatable: We cannot rewrite a branch, because we need the control
-// flow (e.g. because we have seen live operations on either branch or need
-// the phi at the merge).
-// - Bj: Control can be rewritten to go directly to Block Bj, because all
-// paths to that block are free of live operations.
-// - Unreachable: This is the bottom element and it represents that we haven't
-// seen anything live yet and are free to rewrite branches to any block
-// reachable from the current block.
+/// Lattice:
+///
+///  NotEliminatable
+///     /  |  \
+///    B1 ... Bn
+///     \  |  /
+///    Unreachable
+///
+/// We use ControlState to propagate information during the analysis about how
+/// branches can be rewritten. Read the values like this:
+/// - NotEliminatable: We cannot rewrite a branch, because we need the control
+/// flow (e.g. because we have seen live operations on either branch or need
+/// the phi at the merge).
+/// - Bj: Control can be rewritten to go directly to Block Bj, because all
+/// paths to that block are free of live operations.
+/// - Unreachable: This is the bottom element and it represents that we haven't
+/// seen anything live yet and are free to rewrite branches to any block
+/// reachable from the current block.
 pub type ControlState_Kind = u32;
 impl ControlState {
     pub const kUnreachable: ControlState_Kind = 0;
@@ -495,13 +539,13 @@ pub struct OperationState {
     pub _empty: u8,
 }
 
-// Lattice:
-//
-//   Live
-//    |
-//   Dead
-//
-// Describes the liveness state of an operation.
+/// Lattice:
+///
+///   Live
+///    |
+///   Dead
+///
+/// Describes the liveness state of an operation.
 pub type OperationState_Liveness = u8;
 impl OperationState {
     pub const kDead: OperationState_Liveness = 0;
@@ -523,9 +567,9 @@ pub struct DeadCodeAnalysis {
     pub liveness_: FixedOpIndexSidetable<u8>,
     pub entry_control_state_: FixedBlockSidetable<ControlState>,
     pub rewritable_branch_targets_: SparseOpIndexSideTable<BlockIndex>,
-    // The stack check at function entry of leaf functions can be eliminated, as
-    // it is guaranteed that another stack check will be hit eventually. This flag
-    // records if the current function is a leaf function.
+    /// The stack check at function entry of leaf functions can be eliminated, as
+    /// it is guaranteed that another stack check will be hit eventually. This flag
+    /// records if the current function is a leaf function.
     pub is_leaf_function_: bool,
 }
 
@@ -584,6 +628,10 @@ impl DeadCodeAnalysis {
             control_state = ControlState::LeastUpperBound(control_state, r);
             i = i.wrapping_add(1);
         }
+        // If control_state == ControlState::Block(b), then the merge block b is
+        // reachable through every path starting at the current block without any
+        // live operations.
+
         let op_range = Graph::OperationIndices((*this).graph_, block);
         let mut has_live_phis = false;
         let mut it = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const op_range);
@@ -592,58 +640,66 @@ impl DeadCodeAnalysis {
             let index = it.op_deref();
             let op = Graph::Get((*this).graph_, index) as *const Operation;
             let mut op_state = *FixedOpIndexSidetable::<u8>::op_index(&raw mut (*this).liveness_, index);
-            if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<DeadOp>::turboshaft_opcode_72616 }>(op) {
-                if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<CallOp>::turboshaft_opcode_d52f4 }>(op) {
-                    // The function contains a call, so it's not a leaf function.
-                    (*this).is_leaf_function_ = false;
-                } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<BranchOp>::turboshaft_opcode_5cf51 }>(
-                    op,
-                ) || Operation::turboshaft_Is_const_1005_d8ecd::<
-                    { OperationT::<GotoOp>::turboshaft_opcode_ae64e },
-                >(op)
-                {
-                    if op_ne(control_state, ControlState::NotEliminatable()) {
-                        // If we know a target block we can rewrite into a goto.
-                        if control_state.kind == ControlState::kBlock {
-                            let target = control_state.block;
-                            *SparseOpIndexSideTable::<BlockIndex>::turboshaft_op_index_OpIndex_9b91a(
-                                &raw mut (*this).rewritable_branch_targets_,
-                                index,
-                            ) = target;
-                        }
-                    } else {
-                        // Branch is live. We cannot rewrite it.
-                        op_state = OperationState::kLive;
-                        SparseOpIndexSideTable::<BlockIndex>::remove(
+            if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<DeadOp>::turboshaft_opcode_72616 }>(op) {
+                // Operation is already recognized as dead by a previous analysis.
+            } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<CallOp>::turboshaft_opcode_d52f4 }>(op)
+            {
+                // The function contains a call, so it's not a leaf function.
+                (*this).is_leaf_function_ = false;
+            } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<BranchOp>::turboshaft_opcode_5cf51 }>(
+                op,
+            ) || Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<GotoOp>::turboshaft_opcode_ae64e }>(
+                op,
+            ) {
+                if op_ne(control_state, ControlState::NotEliminatable()) {
+                    // Branch is still dead.
+                    // If we know a target block we can rewrite into a goto.
+                    if control_state.kind == ControlState::kBlock {
+                        let target = control_state.block;
+                        *SparseOpIndexSideTable::<BlockIndex>::turboshaft_op_index_OpIndex_9b91a(
                             &raw mut (*this).rewritable_branch_targets_,
                             index,
-                        );
+                        ) = target;
                     }
-                } else if Operation::IsRequiredWhenUnused(op) {
+                } else {
+                    // Branch is live. We cannot rewrite it.
                     op_state = OperationState::kLive;
-                } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
-                    op,
-                ) {
-                    has_live_phis = has_live_phis || op_state == OperationState::kLive;
-                    if Block::IsLoop(block) {
-                        let phi = Operation::Cast_const::<PhiOp>(op);
-                        // Check if the operation state of the input coming from the backedge
-                        // changes the liveness of the phi. In that case, trigger a revisit of
-                        // the loop.
-                        if *FixedOpIndexSidetable::<u8>::op_index(
-                            &raw mut (*this).liveness_,
-                            *OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(phi as *const OperationT<PhiOp>)
-                                .op_index(PhiOp::kLoopPhiBackEdgeIndex),
-                        ) < op_state
-                        {
-                            let backedge = Block::LastPredecessor(block);
-                            // Revisit the loop by increasing the {unprocessed_count} to include
-                            // all blocks of the loop.
-                            *unprocessed_count = (*unprocessed_count).max(Block::index(backedge).id().wrapping_add(1));
-                        }
+                    SparseOpIndexSideTable::<BlockIndex>::remove(&raw mut (*this).rewritable_branch_targets_, index);
+                }
+            } else if Operation::IsRequiredWhenUnused(op) {
+                op_state = OperationState::kLive;
+            } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(op)
+            {
+                has_live_phis = has_live_phis || op_state == OperationState::kLive;
+                if Block::IsLoop(block) {
+                    let phi = Operation::Cast_const::<PhiOp>(op);
+                    // Check if the operation state of the input coming from the backedge
+                    // changes the liveness of the phi. In that case, trigger a revisit of
+                    // the loop.
+                    if *FixedOpIndexSidetable::<u8>::op_index(
+                        &raw mut (*this).liveness_,
+                        *OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(phi as *const OperationT<PhiOp>)
+                            .op_index(PhiOp::kLoopPhiBackEdgeIndex),
+                    ) < op_state
+                    {
+                        let backedge = Block::LastPredecessor(block);
+                        // Revisit the loop by increasing the {unprocessed_count} to include
+                        // all blocks of the loop.
+                        *unprocessed_count = (*unprocessed_count).max(Block::index(backedge).id().wrapping_add(1));
                     }
                 }
             }
+            // TODO(nicohartmann@): Handle Stack Guards to allow elimination of
+            // otherwise empty loops.
+            //
+            // if(const CallOp* call = op.TryCast<CallOp>()) {
+            //   if(std::string(call->descriptor->descriptor->debug_name())
+            //     == "StackGuard") {
+            //       DCHECK_EQ(op_state, OperationState::kLive);
+            //       op_state = OperationState::kWeakLive;
+            //     }
+            // }
+
             // If everything is still dead. We don't need to update anything.
             if op_state == OperationState::kDead {
                 continue;
@@ -7057,11 +7113,11 @@ impl<Next: Copy> DeadCodeEliminationReducer<Next> {
     #[inline]
     pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
 
-    // DeadCodeElimination can change the control flow in somewhat unexpected ways
-    // (ie, a block with a single predecessor in the input graph can end up with
-    // multiple predecessors in the output graph), so we prevent the CopyingPhase
-    // from automatically inlining blocks with a single predecessor when we run
-    // the DeadCodeEliminationReducer.
+    /// DeadCodeElimination can change the control flow in somewhat unexpected ways
+    /// (ie, a block with a single predecessor in the input graph can end up with
+    /// multiple predecessors in the output graph), so we prevent the CopyingPhase
+    /// from automatically inlining blocks with a single predecessor when we run
+    /// the DeadCodeEliminationReducer.
     #[inline]
     pub unsafe fn CanAutoInlineBlocksWithSinglePredecessor(this: *const Self) -> bool { false }
 

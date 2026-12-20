@@ -76,19 +76,21 @@ impl ThreadedListTraits<Phi> {
     pub unsafe fn next(t: *mut Phi) -> *mut *mut Phi { Phi::next(t) }
 }
 
-// Represents a linked list that threads through the nodes in the linked list.
-// Entries in the list are pointers to nodes. By default nodes need to have a
-// T** next() method that returns the location where the next value is stored.
-// The kSupportsUnsafeInsertion flag defines whether the list supports insertion
-// of new elements into the list by just rewiring the next pointers without
-// updating the list object itself. Such an insertion might invalidate the
-// pointer to list tail and thus requires additional steps to recover the
-// pointer to the tail.
-// The default can be overwritten by providing a ThreadedTraits class.
+/// Represents a linked list that threads through the nodes in the linked list.
+/// Entries in the list are pointers to nodes. By default nodes need to have a
+/// T** next() method that returns the location where the next value is stored.
+/// The kSupportsUnsafeInsertion flag defines whether the list supports insertion
+/// of new elements into the list by just rewiring the next pointers without
+/// updating the list object itself. Such an insertion might invalidate the
+/// pointer to list tail and thus requires additional steps to recover the
+/// pointer to the tail.
+/// The default can be overwritten by providing a ThreadedTraits class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadedListBase<T, TLTraits> {
     pub head_: *mut T,
+    /// We need to ensure a valid `tail_` even when using a
+    /// const Iterator.
     pub tail_: *mut *mut T,
     pub _of: std::marker::PhantomData<TLTraits>,
 }
@@ -173,16 +175,16 @@ impl<T: Copy, TLTraits: Copy> ThreadedListBase<T, TLTraits> {
         ThreadedListBase_ConstIterator::<T, TLTraits>::new((*(this as *mut Self)).tail_)
     }
 
-    // Rewinds the list's tail to the reset point, i.e., cutting of the rest of
-    // the list, including the reset_point.
+    /// Rewinds the list's tail to the reset point, i.e., cutting of the rest of
+    /// the list, including the reset_point.
     #[inline]
     pub unsafe fn Rewind(this: *mut Self, reset_point: ThreadedListBase_Iterator_<T, TLTraits>) {
         (*this).tail_ = reset_point.entry_;
         *(*this).tail_ = std::ptr::null_mut::<T>();
     }
 
-    // Moves the tail of the from_list, starting at the from_location, to the end
-    // of this list.
+    /// Moves the tail of the from_list, starting at the from_location, to the end
+    /// of this list.
     #[inline]
     pub unsafe fn MoveTail(
         this: *mut Self,
@@ -212,6 +214,7 @@ impl ThreadedListBase_Declaration_EmptyBase {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<Declaration>::next_Declaration_ptr(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 }
 
@@ -221,6 +224,7 @@ impl ThreadedListBase_Parameter_EmptyBase {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<ParserFormalParameters_Parameter>::next_Parameter_ptr(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 }
 
@@ -230,6 +234,7 @@ impl ThreadedListBase_7bb2 {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<SloppyBlockFunctionStatement>::next_SloppyBlockFunctionStatement_ptr(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 }
 
@@ -239,6 +244,7 @@ impl ThreadedListBase_Variable_EmptyBase {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<Variable>::next_Variable_ptr(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 }
 
@@ -248,6 +254,7 @@ impl ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext> {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = VariableProxy_UnresolvedNext::next(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 
     #[inline]
@@ -299,6 +306,7 @@ impl ThreadedListBase_InlinedAllocation_EmptyBase {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<InlinedAllocation>::next_InlinedAllocation_ptr(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 }
 
@@ -308,6 +316,7 @@ impl ThreadedListBase_LessEqualConstraint_EmptyBase {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<LessEqualConstraint>::next_LessEqualConstraint_ptr(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 }
 
@@ -317,6 +326,7 @@ impl ThreadedListBase_Alternatives_EmptyBase {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<MergePointInterpreterFrameState_Alternatives>::next_Alternatives_ptr(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 }
 
@@ -326,6 +336,7 @@ impl ThreadedListBase_Phi_EmptyBase {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<Phi>::next(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 
     #[inline]
@@ -338,12 +349,12 @@ impl ThreadedListBase_Phi_EmptyBase {
         *ThreadedListTraits::<Phi>::next(old_head) = std::ptr::null_mut::<Phi>();
     }
 
-    // Removes the element at `it`, and returns a new iterator pointing to the
-    // element following the removed element (if `it` was pointing to the last
-    // element, then `end()` is returned). The head and the tail are updated. `it`
-    // should not be `end()`. Iterators that are currently on the same element as
-    // `it` are invalidated. Other iterators are not affected. If the last element
-    // is removed, existing `end()` iterators will be invalidated.
+    /// Removes the element at `it`, and returns a new iterator pointing to the
+    /// element following the removed element (if `it` was pointing to the last
+    /// element, then `end()` is returned). The head and the tail are updated. `it`
+    /// should not be `end()`. Iterators that are currently on the same element as
+    /// `it` are invalidated. Other iterators are not affected. If the last element
+    /// is removed, existing `end()` iterators will be invalidated.
     #[inline]
     pub unsafe fn base_RemoveAt_Iterator__4ecb6(
         this: *mut Self,

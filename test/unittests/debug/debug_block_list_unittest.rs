@@ -733,6 +733,8 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             ),
             TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
+        // Stack-allocated outer variables and parameters must be in outer's
+        // blocklist.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
@@ -856,6 +858,8 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                 }
             }
         }
+        // Context-allocated outer variables and parameters must not be in the
+        // blocklist.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
@@ -1052,6 +1056,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             inner_sfi,
         );
+        // 1. `inner`'s blocklist covers [inner, block) -> `in_stack`.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
@@ -1866,6 +1871,9 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             inner_sfi,
         );
+        // Neither `block` nor `middleNoContext` allocates a context, so `inner`'s
+        // blocklist [inner, outer) accumulates stack variables from `inner`,
+        // `block`, and `middleNoContext`.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(
@@ -2924,6 +2932,8 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             g_sfi,
         );
+        // `g`'s blocklist [g, f) contains `c` from the enclosing inner block,
+        // but not `a` or `b` from `f`.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(DebugBlockListTest::HasInBlockList(

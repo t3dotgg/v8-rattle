@@ -20,17 +20,13 @@ use crate::src::libplatform::default_platform::NewDefaultPlatform;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Fixture;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 
-// static
 pub static BenchmarkWithIsolate_platform_: rt::Global<*mut Platform> = rt::Global::zeroed();
 
-// static
 pub static BenchmarkWithIsolate_v8_isolate_: rt::Global<*mut Isolate> = rt::Global::zeroed();
 
-// static
 pub static BenchmarkWithIsolate_v8_ab_allocator_: rt::Global<*mut ArrayBuffer_Allocator> = rt::Global::zeroed();
 
 impl BenchmarkWithIsolate {
-    // static
     pub unsafe fn InitializeProcess() {
         V8::SetFlagsFromString(c"--allow-natives-syntax".as_ptr());
         *BenchmarkWithIsolate_platform_.p() = __Cr_unique_ptr_Platform_41566::release(
@@ -60,7 +56,6 @@ impl BenchmarkWithIsolate {
         Isolate::Enter(*BenchmarkWithIsolate_v8_isolate_.p());
     }
 
-    // static
     pub unsafe fn ShutdownProcess() {
         Isolate::Exit(*BenchmarkWithIsolate_v8_isolate_.p());
         Isolate::Dispose(*BenchmarkWithIsolate_v8_isolate_.p());
@@ -80,8 +75,8 @@ pub const kTypeOffset: usize = 0;
 
 pub const kInstanceOffset: usize = 1;
 
-// BenchmarkWithIsolate is a basic benchmark fixture that sets up the process
-// with a single Isolate.
+/// BenchmarkWithIsolate is a basic benchmark fixture that sets up the process
+/// with a single Isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BenchmarkWithIsolate {

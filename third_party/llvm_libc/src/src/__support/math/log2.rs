@@ -155,6 +155,7 @@ pub static LOG_R1: rt::Aligned<rt::Align16<()>, rt::Const<[NumberPair_f64; 128]>
     NumberPair_f64 { lo: 0.0, hi: 0.0 },
 ]));
 
+/// Extra errors from P is from using x^2 to reduce evaluation latency.
 pub const P_ERR: f64 = 1.7763568394002505e-15;
 
 pub static LOG2_TABLE: rt::Aligned<rt::Align16<()>, rt::Const<LogRR>> = rt::Aligned::new(rt::Const::new(LogRR {
@@ -3228,6 +3229,10 @@ pub static LOG2_TABLE: rt::Aligned<rt::Align16<()>, rt::Const<LogRR>> = rt::Alig
     ],
 }));
 
+/// > P = fpminimax(log2(1 + x)/x, 3, [|128...|], [-0x1.0002143p-29 , 0x1p-29]);
+/// > P;
+/// > dirtyinfnorm(log2(1 + x)/x - P, [-0x1.0002143p-29 , 0x1p-29]);
+/// 0x1.27ad5...p-121
 pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
@@ -3251,6 +3256,8 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
     },
 ]);
 
+/// Reuse the output of the fast pass range reduction.
+/// -2^-8 <= m_x < 2^-7
 #[inline]
 pub unsafe fn log2_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
     rt::local!(sum, DyadicFloat<128, 2>);
@@ -3311,7 +3318,9 @@ pub unsafe fn log2(x: f64) -> f64 {
     // Set m = 1.mantissa.
     let x_m = (x_u & 0x000F_FFFF_FFFF_FFFF) | 0x3FF0_0000_0000_0000;
     let m = FPBits_f64::get_val(&FPBits_f64::new_usize_0(x_m));
-    let u = multiply_add(r, m, -1.0);
+    // Perform exact range reduction
+
+    let u = multiply_add(r, m, -1.0); // exact
     // Exact sum:
     //   r1.hi + r1.lo = e_x * log(2)_hi - log(r)_hi + u
     let mut r1 = exact_add_1_f64((*(LOG_R1.p() as *const NumberPair_f64).offset(index as isize)).hi, u);

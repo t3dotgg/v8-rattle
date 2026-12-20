@@ -94,6 +94,8 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
+// For TNode types.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphAssembler_BlockInlineReduction {
@@ -120,6 +122,8 @@ impl GraphAssembler_BlockInlineReduction {
 }
 
 impl GraphAssembler {
+    /// Constructs a GraphAssembler. If {schedule} is not null, the graph assembler
+    /// will maintain the schedule as it updates blocks.
     pub unsafe fn ctor(
         this: *mut Self,
         mcgraph: *mut MachineGraph,
@@ -150,6 +154,7 @@ impl GraphAssembler {
         __Cr_optional_function_fn_e5b47::__Cr_dtor_f8e47(&raw mut (*this).node_changed_callback_);
     }
 
+    /// Value creation.
     pub unsafe fn IntPtrConstant(this: *mut Self, value: isize) -> *mut Node {
         Self::AddClonedNode(this, MachineGraph::IntPtrConstant(Self::mcgraph(this), value))
     }
@@ -2636,6 +2641,7 @@ impl ArrayBufferViewAccessBuilder {
         (*this).assembler_ = assembler;
         (*this).instance_type_ = instance_type;
         set_u8::ctor_T(&raw mut (*this).candidates_, candidates);
+        // TODO(v8:11111): Optimize for JS_RAB_GSAB_DATA_VIEW_TYPE too.
     }
 
     #[inline]
@@ -4152,6 +4158,11 @@ impl ArrayBufferViewAccessBuilder {
 }
 
 impl JSGraphAssembler {
+    /// Computes the byte length for a given {array_buffer_view}. If the set of
+    /// possible ElementsKinds is known statically pass as
+    /// {elements_kinds_candidates} to allow the assembler to generate more
+    /// efficient code. Pass an empty {elements_kinds_candidates} to generate code
+    /// that is generic enough to handle all ElementsKinds.
     pub unsafe fn ArrayBufferViewByteLength(
         this: *mut Self,
         array_buffer_view: TNode<JSArrayBufferView>,
@@ -4174,6 +4185,9 @@ impl JSGraphAssembler {
         )
     }
 
+    /// Load just the detached bit on a TypedArray or DataView. For the full
+    /// detached and out-of-bounds check on TypedArrays, please use
+    /// CheckIfTypedArrayWasDetachedOrOutOfBounds.
     pub unsafe fn ArrayBufferDetachedBit(this: *mut Self, buffer: TNode<HeapObject>) -> TNode<Word32T> {
         let bitfield = Self::EnterMachineGraph::<Word32T, Word32T>(
             this,
@@ -4202,6 +4216,11 @@ impl JSGraphAssembler {
         Self::ArrayBufferDetachedBit(this, buffer)
     }
 
+    /// Computes the length for a given {typed_array}. If the set of possible
+    /// ElementsKinds is known statically pass as {elements_kinds_candidates} to
+    /// allow the assembler to generate more efficient code. Pass an empty
+    /// {elements_kinds_candidates} to generate code that is generic enough to
+    /// handle all ElementsKinds.
     pub unsafe fn TypedArrayLength(
         this: *mut Self,
         typed_array: TNode<JSTypedArray>,
@@ -4227,6 +4246,8 @@ impl JSGraphAssembler {
         )
     }
 
+    /// Performs the full detached check. This includes fixed-length RABs whos
+    /// underlying buffer has been shrunk OOB.
     pub unsafe fn CheckIfTypedArrayWasDetachedOrOutOfBounds(
         this: *mut Self,
         typed_array: TNode<JSTypedArray>,
@@ -4512,6 +4533,9 @@ impl GraphAssembler {
         result
     }
 
+    /// This special variant doesn't connect the Unreachable node to end, and does
+    /// not reset current effect/control. Intended only for special use-cases like
+    /// lowering DeadValue.
     pub unsafe fn UnreachableWithoutConnectToEnd(this: *mut Self) -> *mut Node {
         Self::AddNode(
             this,
@@ -4936,6 +4960,7 @@ impl GraphAssembler {
         Self::InitializeEffectControl(this, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
     }
 
+    /// Branch hints are inferred from if_true/if_false deferred states.
     pub unsafe fn BranchWithCriticalSafetyCheck(
         this: *mut Self,
         condition: *mut Node,
@@ -4982,6 +5007,8 @@ impl GraphAssembler {
         node
     }
 
+    /// Adds {node} to the current position and updates assembler's current effect
+    /// and control.
     pub unsafe fn AddNode(this: *mut Self, node: *mut Node) -> *mut Node {
         if !ZoneVector::<*mut Reducer>::empty(&raw const (*this).inline_reducers_)
             && !(*this).inline_reductions_blocked_
@@ -5105,7 +5132,7 @@ impl GraphAssemblerHelper_4294967295 {
     }
 }
 
-// Label with statically known count of incoming branches and phis.
+/// Label with statically known count of incoming branches and phis.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphAssemblerLabel<const VarCount: usize, T, U> {
@@ -5264,20 +5291,20 @@ pub struct GraphAssembler {
     pub default_branch_semantics_: BranchSemantics,
     pub effect_: *mut Node,
     pub control_: *mut Node,
-    // {node_changed_callback_} should be called when a node outside the
-    // subgraph created by the graph assembler changes.
+    /// {node_changed_callback_} should be called when a node outside the
+    /// subgraph created by the graph assembler changes.
     pub node_changed_callback_: __Cr_optional_function_fn_e5b47,
-    // Inline reducers enable reductions to be performed to nodes as they are
-    // added to the graph with the graph assembler.
+    /// Inline reducers enable reductions to be performed to nodes as they are
+    /// added to the graph with the graph assembler.
     pub inline_reducers_: ZoneVector<*mut Reducer>,
     pub inline_reductions_blocked_: bool,
-    // Track loop information in order to properly mark loop exits with
-    // {LoopExit,LoopExitEffect,LoopExitValue} nodes. The outermost level has
-    // a nesting level of 0. See also GraphAssembler::LoopScope.
+    /// Track loop information in order to properly mark loop exits with
+    /// {LoopExit,LoopExitEffect,LoopExitValue} nodes. The outermost level has
+    /// a nesting level of 0. See also GraphAssembler::LoopScope.
     pub loop_nesting_level_: i32,
     pub loop_headers_: ZoneVector<*mut *mut Node>,
-    // Feature configuration. As more features are added, this should be turned
-    // into a bitfield.
+    /// Feature configuration. As more features are added, this should be turned
+    /// into a bitfield.
     pub mark_loop_exits_: bool,
 }
 
@@ -5300,7 +5327,7 @@ impl GraphAssembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Create label.
+    /// Create label.
     #[inline]
     pub unsafe fn MakeLabelFor(ret: *mut GraphAssemblerLabel_0, this: *mut Self, type_: GraphAssemblerLabelType) {
         let reps_array =
@@ -5360,7 +5387,7 @@ impl GraphAssembler {
         }
     }
 
-    // Convenience wrapper for creating non-deferred labels.
+    /// Convenience wrapper for creating non-deferred labels.
     #[inline]
     pub unsafe fn MakeLabel(ret: *mut GraphAssemblerLabel_0, this: *mut Self) {
         Self::MakeLabelFor(ret, this, graph_assembler_label_type::kNonDeferred);
@@ -5414,7 +5441,7 @@ impl GraphAssembler {
         Self::MakeLabelFor_MachineRepresentation(ret, this, graph_assembler_label_type::kNonDeferred, reps);
     }
 
-    // Convenience wrapper for creating loop labels.
+    /// Convenience wrapper for creating loop labels.
     #[inline]
     pub unsafe fn MakeLoopLabel_bda6(
         ret: *mut GraphAssemblerLabel_3,
@@ -5445,7 +5472,7 @@ impl GraphAssembler {
         Self::MakeLabelFor_MachineRepresentation(ret, this, graph_assembler_label_type::kLoop, reps);
     }
 
-    // Convenience wrapper for creating deferred labels.
+    /// Convenience wrapper for creating deferred labels.
     #[inline]
     pub unsafe fn MakeDeferredLabel(ret: *mut GraphAssemblerLabel_0, this: *mut Self) {
         Self::MakeLabelFor(ret, this, graph_assembler_label_type::kDeferred);
@@ -5481,6 +5508,9 @@ impl GraphAssembler {
         let mut var_array = __Cr_array_b7f31::<*mut Node, 1> { __elems_: [vars.to_Node_ptr()] };
         let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
         if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
             // Mark this exit to enable loop peeling.
             Self::AddNode(
                 this,
@@ -5557,6 +5587,7 @@ impl GraphAssembler {
                         1,
                         *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
                     );
+                    // Unsupported.
                     rt::check!(
                         !NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i)),
                         V8_Fatal,
@@ -5602,6 +5633,7 @@ impl GraphAssembler {
                     );
             }
         } else {
+            // Append to the merge, effect phi and phis.
             Node::AppendInput(
                 (*label).control_,
                 TFGraph::zone(Self::graph(this)),
@@ -5662,6 +5694,7 @@ impl GraphAssembler {
         (*label).merged_count_ = (*label).merged_count_.wrapping_add(1);
     }
 
+    /// Basic control operations.
     pub unsafe fn Bind<const VarCount: usize>(
         this: *mut Self,
         label: *mut GraphAssemblerLabel<
@@ -5770,6 +5803,10 @@ impl GraphAssembler {
         (*this).effect_ = std::ptr::null_mut::<Node>();
     }
 
+    // Control helpers.
+
+    /// {GotoIf(c, l, h)} is equivalent to {BranchWithHint(c, l, templ, h);
+    /// Bind(templ)}.
     pub unsafe fn GotoIf_Node_ptr_GraphAssemblerLabel_1_ptr_BranchHint_T<T: Copy>(
         this: *mut Self,
         condition: *mut Node,
@@ -5799,6 +5836,11 @@ impl GraphAssembler {
         );
     }
 
+    /// {GotoIfNot(c, l, h)} is equivalent to {BranchWithHint(c, templ, l, h);
+    /// Bind(templ)}.
+    /// The branch hint refers to the expected outcome of the provided condition,
+    /// so {GotoIfNot(..., BranchHint::kTrue)} means "optimize for the case where
+    /// the branch is *not* taken".
     pub unsafe fn GotoIfNot_Node_ptr_GraphAssemblerLabel_1_ptr_BranchHint_T<T: Copy>(
         this: *mut Self,
         condition: *mut Node,
@@ -5828,6 +5870,7 @@ impl GraphAssembler {
         );
     }
 
+    /// {GotoIf(c, l)} is equivalent to {Branch(c, l, templ);Bind(templ)}.
     pub unsafe fn GotoIf_Node_ptr_GraphAssemblerLabel_1_ptr_T_920<T: Copy>(
         this: *mut Self,
         condition: *mut Node,
@@ -5839,6 +5882,7 @@ impl GraphAssembler {
         Self::GotoIf_Node_ptr_GraphAssemblerLabel_1_ptr_BranchHint_T::<T>(this, condition, label, hint, vars);
     }
 
+    /// {GotoIfNot(c, l)} is equivalent to {Branch(c, templ, l);Bind(templ)}.
     pub unsafe fn GotoIfNot_Node_ptr_GraphAssemblerLabel_1_ptr_T_929<T: Copy>(
         this: *mut Self,
         condition: *mut Node,
@@ -5858,6 +5902,7 @@ impl GraphAssembler {
         !Self::control(this).base.to_Node_ptr().is_null()
     }
 
+    /// Updates current effect and control based on outputs of {node}.
     #[inline(always)]
     pub unsafe fn UpdateEffectControlWith(this: *mut Self, node: *mut Node) {
         if Operator::EffectOutputCount(Node::op(node)) > 0 {
@@ -5892,11 +5937,11 @@ impl GraphAssembler {
     }
 }
 
-// Updates machinery for creating {LoopExit,LoopExitEffect,LoopExitValue}
-// nodes on loop exits (which are necessary for loop peeling).
-//
-// All labels created while a LoopScope is live are considered to be inside
-// the loop.
+/// Updates machinery for creating {LoopExit,LoopExitEffect,LoopExitValue}
+/// nodes on loop exits (which are necessary for loop peeling).
+///
+/// All labels created while a LoopScope is live are considered to be inside
+/// the loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphAssembler_LoopScope_9_9 {
@@ -5923,8 +5968,8 @@ impl rt::Destroy for GraphAssembler_LoopScope_9 {
     unsafe fn destroy(this: *mut GraphAssembler_LoopScope_9) { GraphAssembler_LoopScope_9::dtor(this) }
 }
 
-// The internal scope is only here to increment the graph assembler's
-// nesting level prior to `loop_header_label` creation below.
+/// The internal scope is only here to increment the graph assembler's
+/// nesting level prior to `loop_header_label` creation below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphAssembler_LoopScope_9_9_LoopScopeInternal {
@@ -5973,6 +6018,7 @@ impl GraphAssembler_LoopScope_9_9 {
         (*this).internal_scope_ = GraphAssembler_LoopScope_9_9_LoopScopeInternal::new(gasm);
         (*this).gasm_ = gasm;
         GraphAssembler::MakeLoopLabel_e61e(&raw mut (*this).loop_header_label_, gasm, 9, 9);
+        // This feature may only be used if it has been enabled.
         ZoneVector::<*mut *mut Node>::internal_push_back_T_ed28d(
             &raw mut (*gasm).loop_headers_,
             &mut &raw mut (*this).loop_header_label_.control_,
@@ -5997,6 +6043,7 @@ impl GraphAssembler_LoopScope_9 {
         (*this).internal_scope_ = GraphAssembler_LoopScope_9_LoopScopeInternal::new(gasm);
         (*this).gasm_ = gasm;
         GraphAssembler::MakeLoopLabel_MachineRepresentation(&raw mut (*this).loop_header_label_, gasm, 9);
+        // This feature may only be used if it has been enabled.
         ZoneVector::<*mut *mut Node>::internal_push_back_T_ed28d(
             &raw mut (*gasm).loop_headers_,
             &mut &raw mut (*this).loop_header_label_.control_,
@@ -6015,7 +6062,7 @@ impl GraphAssembler_LoopScope_9 {
     }
 }
 
-// Upon destruction, restores effect and control to the state at construction.
+/// Upon destruction, restores effect and control to the state at construction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphAssembler_RestoreEffectControlScope {
@@ -6053,6 +6100,9 @@ impl GraphAssembler {
             __Cr_array_92459::<*mut Node> { __elems_: [__empty { _empty: 0 }; 8], _of: std::marker::PhantomData };
         let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
         if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
             // Mark this exit to enable loop peeling.
             Self::AddNode(
                 this,
@@ -6129,6 +6179,7 @@ impl GraphAssembler {
                         1,
                         *__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i),
                     );
+                    // Unsupported.
                     rt::check!(
                         !NodeProperties::IsTyped(*__Cr_array_92459::<*mut Node>::op_index(&raw mut var_array, i)),
                         V8_Fatal,
@@ -6170,6 +6221,7 @@ impl GraphAssembler {
                     );
             }
         } else {
+            // Append to the merge, effect phi and phis.
             Node::AppendInput(
                 (*label).control_,
                 TFGraph::zone(Self::graph(this)),
@@ -6242,6 +6294,9 @@ impl GraphAssembler {
         let _var_array = rt::guard(var_array);
         let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
         if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
             // Mark this exit to enable loop peeling.
             Self::AddNode(
                 this,
@@ -6321,6 +6376,7 @@ impl GraphAssembler {
                         1,
                         *SmallVector_Node_ptr_4::op_index(var_array, i),
                     );
+                    // Unsupported.
                     rt::check!(
                         !NodeProperties::IsTyped(*SmallVector_Node_ptr_4::op_index(var_array, i)),
                         V8_Fatal,
@@ -6369,6 +6425,7 @@ impl GraphAssembler {
                     );
             }
         } else {
+            // Append to the merge, effect phi and phis.
             Node::AppendInput(
                 (*label).control_,
                 TFGraph::zone(Self::graph(this)),
@@ -6438,6 +6495,9 @@ impl GraphAssembler {
         let mut var_array = __Cr_array_b7f31::<*mut Node, 2> { __elems_: [vars.to_Node_ptr(), vars_3.to_Node_ptr()] };
         let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
         if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
             // Mark this exit to enable loop peeling.
             Self::AddNode(
                 this,
@@ -6514,6 +6574,7 @@ impl GraphAssembler {
                         1,
                         *__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i),
                     );
+                    // Unsupported.
                     rt::check!(
                         !NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 2>::op_index(&raw mut var_array, i)),
                         V8_Fatal,
@@ -6559,6 +6620,7 @@ impl GraphAssembler {
                     );
             }
         } else {
+            // Append to the merge, effect phi and phis.
             Node::AppendInput(
                 (*label).control_,
                 TFGraph::zone(Self::graph(this)),
@@ -6632,6 +6694,9 @@ impl GraphAssembler {
         let mut var_array = __Cr_array_b7f31::<*mut Node, 3> { __elems_: [vars, vars_3, vars_4] };
         let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
         if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
             // Mark this exit to enable loop peeling.
             Self::AddNode(
                 this,
@@ -6708,6 +6773,7 @@ impl GraphAssembler {
                         1,
                         *__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i),
                     );
+                    // Unsupported.
                     rt::check!(
                         !NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 3>::op_index(&raw mut var_array, i)),
                         V8_Fatal,
@@ -6753,6 +6819,7 @@ impl GraphAssembler {
                     );
             }
         } else {
+            // Append to the merge, effect phi and phis.
             Node::AppendInput(
                 (*label).control_,
                 TFGraph::zone(Self::graph(this)),
@@ -6820,6 +6887,9 @@ impl GraphAssembler {
         let mut var_array = __Cr_array_b7f31::<*mut Node, 1> { __elems_: [vars] };
         let is_loop_exit = (*label).loop_nesting_level_ != (*this).loop_nesting_level_;
         if is_loop_exit {
+            // This feature may only be used if it has been enabled.
+            // Jumping from loops to loops not supported.
+            // Currently only the simple case of jumping one level is supported.
             // Mark this exit to enable loop peeling.
             Self::AddNode(
                 this,
@@ -6896,6 +6966,7 @@ impl GraphAssembler {
                         1,
                         *__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i),
                     );
+                    // Unsupported.
                     rt::check!(
                         !NodeProperties::IsTyped(*__Cr_array_b7f31::<*mut Node, 1>::op_index(&raw mut var_array, i)),
                         V8_Fatal,
@@ -6941,6 +7012,7 @@ impl GraphAssembler {
                     );
             }
         } else {
+            // Append to the merge, effect phi and phis.
             Node::AppendInput(
                 (*label).control_,
                 TFGraph::zone(Self::graph(this)),
@@ -7053,6 +7125,7 @@ impl GraphAssembler {
         }
     }
 
+    /// Branch hints are inferred from if_true/if_false deferred states.
     pub unsafe fn Branch(
         this: *mut Self,
         condition: *mut Node,
@@ -7516,8 +7589,8 @@ impl JSGraphAssembler {
         GraphAssembler::dtor(this as *mut GraphAssembler);
     }
 
-    // Constructs a JSGraphAssembler. If {schedule} is not null, the graph
-    // assembler will maintain the schedule as it updates blocks.
+    /// Constructs a JSGraphAssembler. If {schedule} is not null, the graph
+    /// assembler will maintain the schedule as it updates blocks.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -7628,10 +7701,10 @@ impl JSGraphAssembler {
     pub unsafe fn javascript(this: *const Self) -> *mut JSOperatorBuilder { JSGraph::javascript(Self::jsgraph(this)) }
 }
 
-// A catch scope represents a single catch handler. The handler can be
-// custom catch logic within the reduction itself; or a catch handler in the
-// outside graph into which the reduction will be integrated (in this case
-// the scope is called 'outermost').
+/// A catch scope represents a single catch handler. The handler can be
+/// custom catch logic within the reduction itself; or a catch handler in the
+/// outside graph into which the reduction will be integrated (in this case
+/// the scope is called 'outermost').
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSGraphAssembler_CatchScope {
@@ -7647,7 +7720,7 @@ impl rt::Destroy for JSGraphAssembler_CatchScope {
 }
 
 impl JSGraphAssembler_CatchScope {
-    // Only used to partially construct the outermost scope.
+    /// Only used to partially construct the outermost scope.
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self {
         Self {
@@ -7658,7 +7731,7 @@ impl JSGraphAssembler_CatchScope {
         }
     }
 
-    // For all inner scopes.
+    /// For all inner scopes.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, gasm: *mut JSGraphAssembler) {
         (*this).gasm_ = gasm;
@@ -7680,8 +7753,8 @@ impl JSGraphAssembler_CatchScope {
     #[inline]
     pub unsafe fn has_handler(this: *const Self) -> bool { (*this).has_handler_ }
 
-    // Should only be used to initialize the outermost scope (inner scopes
-    // always have a handler and are passed the gasm pointer at construction).
+    /// Should only be used to initialize the outermost scope (inner scopes
+    /// always have a handler and are passed the gasm pointer at construction).
     #[inline]
     pub unsafe fn set_has_handler(this: *mut Self, v: bool) { (*this).has_handler_ = v; }
 
@@ -7760,10 +7833,10 @@ impl JSGraphAssembler {
     #[inline]
     pub unsafe fn outermost_handler(this: *const Self) -> *mut Node { (*this).outermost_handler_ }
 
-    // TODO(jgruber): Currently, it's the responsibility of the developer to note
-    // which operations may throw and appropriately wrap these in a call to
-    // MayThrow (see e.g. JSCall3 and CallRuntime2). A more methodical approach
-    // would be good.
+    /// TODO(jgruber): Currently, it's the responsibility of the developer to note
+    /// which operations may throw and appropriately wrap these in a call to
+    /// MayThrow (see e.g. JSCall3 and CallRuntime2). A more methodical approach
+    /// would be good.
     #[inline]
     pub unsafe fn MayThrow(this: *mut Self, body: *const __Cr_function_7c2b3<TNode<Object>>) -> TNode<Object> {
         let result = __Cr_function_7c2b3::<TNode<Object>>::call(body);
@@ -7792,10 +7865,10 @@ impl JSGraphAssembler {
     }
 }
 
-// TODO(jgruber): Currently IfBuilder0 and IfBuilder1 are implemented as
-// separate classes. If, in the future, we encounter additional use cases that
-// return more than 1 value, we should merge these back into a single variadic
-// implementation.
+/// TODO(jgruber): Currently IfBuilder0 and IfBuilder1 are implemented as
+/// separate classes. If, in the future, we encounter additional use cases that
+/// return more than 1 value, we should merge these back into a single variadic
+/// implementation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSGraphAssembler_IfBuilder0_Boolean {
@@ -7858,6 +7931,10 @@ impl JSGraphAssembler_IfBuilder0_Boolean {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         {
+            // Ensure correct usage: effect/control must not have been modified while
+            // the IfBuilder0 instance is alive.
+            // Unlike IfBuilder1, this supports an empty then or else body. This is
+            // possible since the merge does not take any value inputs.
             if (*this).negate_cond_ {
                 swap_void(&raw mut (*this).then_body_, &raw mut (*this).else_body_);
             }

@@ -49,6 +49,11 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Managed_BreakIterato
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_Foreign, TaggedMember_String_};
 
 impl JSSegmenter {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// Segmenter accessors.
     #[inline]
     pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).locale_.internal_load_const_2c95f()
@@ -104,6 +109,8 @@ impl JSSegmenter {
     #[inline]
     pub unsafe fn granularity(this: *const Self) -> JSSegmenter_Granularity { Self::flags(this).granularity() }
 
+    /// Creates segmenter object with properties derived from input locales and
+    /// options.
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -122,6 +129,7 @@ impl JSSegmenter {
         Maybe::<vector_string>::v8_FromJust_const_754ca(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle::<JSReceiver>::new();
+        // 5. Let options be GetOptionsObject(_options_).
         if !GetOptionsObject(isolate, input_options, service).internal_To_T_const_289_0bbc7(&raw mut options) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
@@ -134,6 +142,8 @@ impl JSSegmenter {
             return MaybeDirectHandle::<Self>::new();
         }
         let matcher = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_locale_matcher);
+        // 10. Let localeData be %Segmenter%.[[LocaleData]].
+
         // 11. Let r be ResolveLocale(%Segmenter%.[[AvailableLocales]],
         // requestedLocales, opt, %Segmenter%.[[RelevantExtensionKeys]]).
         rt::local!(r, Intl_ResolvedLocale);
@@ -155,11 +165,11 @@ impl JSSegmenter {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -275,7 +285,7 @@ impl JSSegmenter {
         MaybeDirectHandle::<Self>::new_T_259::<Self>(segmenter)
     }
 
-    // https://tc39.es/ecma402/#sec-Intl.Segmenter.prototype.resolvedOptions
+    /// https://tc39.es/ecma402/#sec-Intl.Segmenter.prototype.resolvedOptions
     pub unsafe fn ResolvedOptions(isolate: *mut Isolate, segmenter: DirectHandle<Self>) -> DirectHandle<JSObject> {
         let factory = Isolate::factory(isolate);
         // 3. Let options be ! ObjectCreate(%ObjectPrototype%).
@@ -285,6 +295,18 @@ impl JSSegmenter {
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
+        // 4. For each row of Table 1, except the header row, do
+        // a. Let p be the Property value of the current row.
+        // b. Let v be the value of pr's internal slot whose name is the Internal Slot
+        //    value of the current row.
+        //
+        // c. If v is not undefined, then
+        //  i. Perform ! CreateDataPropertyOrThrow(options, p, v).
+        //    Table 1: Resolved Options of Segmenter Instances
+        //     Internal Slot                 Property
+        //     [[Locale]]                    "locale"
+        //     [[SegmenterGranularity]]      "granularity"
+
         let locale = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
             Self::locale(segmenter.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
@@ -353,13 +375,16 @@ pub struct JSSegmenter {
     pub flags_: SmiBitFieldMember<JSSegmenter_Flags>,
 }
 
-// Granularity: identifying the segmenter used.
-//
-// https://tc39.es/ecma402/#sec-segmenter-internal-slots
+/// Granularity: identifying the segmenter used.
+///
+/// https://tc39.es/ecma402/#sec-segmenter-internal-slots
 pub type JSSegmenter_Granularity = i32;
 pub mod js_segmenter_granularity {
+    /// for character-breaks
     pub const GRAPHEME: i32 = 0;
+    /// for word-breaks
     pub const WORD: i32 = 1;
+    /// for sentence-breaks
     pub const SENTENCE: i32 = 2;
 }
 

@@ -84,9 +84,9 @@ impl LsanPageAllocator {
     }
 }
 
-// This is a v8::PageAllocator implementation that decorates provided page
-// allocator object with leak sanitizer notifications when LEAK_SANITIZER
-// is defined.
+/// This is a v8::PageAllocator implementation that decorates provided page
+/// allocator object with leak sanitizer notifications when LEAK_SANITIZER
+/// is defined.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LsanPageAllocator {

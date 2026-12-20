@@ -105,6 +105,8 @@ impl WasmDeoptDataProcessor {
         );
         while !__Cr_op_eq_T_T_74c59::<DeoptimizationLiteral>(begin_1, end_1) {
             let literal = begin_1.op_deref();
+            // We can't serialize objects. Wasm should never contain object literals as
+            // it is isolate-independent.
             let _cmp = base_CmpNEImpl_T_T_425_e82cf((*literal).kind(), deoptimization_literal_kind::kObject);
             rt::check!(_cmp, V8_Fatal, c"literal.kind() != DeoptimizationLiteralKind::kObject");
             base_Vector_02473::<u8>::op_add_assign(
@@ -130,18 +132,19 @@ impl WasmDeoptDataProcessor_Serialize_Lambda {
     }
 }
 
-// The "header" of the full deopt data for an optimized wasm function containing
-// overall counts used to access the underlying translated values, literals etc.
+/// The "header" of the full deopt data for an optimized wasm function containing
+/// overall counts used to access the underlying translated values, literals etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmDeoptData {
+    /// Count of deopt points.
     pub entry_count: u32,
     pub translation_array_size: u32,
     pub num_deopt_literals: u32,
-    // The offset inside the code to the first deopt builtin call instruction.
-    // This is used to map a pc back to a the "deopt index".
+    /// The offset inside the code to the first deopt builtin call instruction.
+    /// This is used to map a pc back to a the "deopt index".
     pub deopt_exit_start_offset: i32,
-    // The count of eager deopt points.
+    /// The count of eager deopt points.
     pub eager_deopt_count: i32,
 }
 
@@ -161,11 +164,11 @@ impl WasmDeoptData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmDeoptEntry {
-    // The wire bytes offset of the deopt point. This is used to map a deopt entry
-    // to a liftoff deopt point.
+    /// The wire bytes offset of the deopt point. This is used to map a deopt entry
+    /// to a liftoff deopt point.
     pub bytecode_offset: BytecodeOffset,
-    // The index inside the translations array at which this deopt entry starts.
-    // (The translations array is shared for all deopt points of a function.)
+    /// The index inside the translations array at which this deopt entry starts.
+    /// (The translations array is shared for all deopt points of a function.)
     pub translation_index: i32,
 }
 
@@ -174,8 +177,8 @@ impl WasmDeoptEntry {
     pub unsafe fn new() -> Self { Self { bytecode_offset: BytecodeOffset::None_(), translation_index: -1 } }
 }
 
-// A view to access the deopt data stored in the WasmCode's metadata as raw
-// bytes.
+/// A view to access the deopt data stored in the WasmCode's metadata as raw
+/// bytes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmDeoptView {
@@ -229,16 +232,16 @@ pub struct WasmDeoptDataProcessor {
     pub _empty: u8,
 }
 
-// All the information needed by the deoptimizer to know what the Liftoff frame
-// has to look like.
+/// All the information needed by the deoptimizer to know what the Liftoff frame
+/// has to look like.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffFrameDescriptionForDeopt {
     pub wire_bytes_offset: u32,
     pub pc_offset: u32,
     pub var_state: vector_LiftoffVarState,
-    // If the trusted_instance is cached in a register additionally to the stack
-    // slot, this register needs to be updated as well.
+    /// If the trusted_instance is cached in a register additionally to the stack
+    /// slot, this register needs to be updated as well.
     pub trusted_instance: Register,
     pub total_frame_size: i32,
 }

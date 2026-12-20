@@ -42,6 +42,7 @@ use crate::src::tracing::trace_event::{
 use crate::src::utils::utils::PrintF;
 
 impl StartupDeserializer {
+    /// Deserialize the snapshot into an empty heap.
     pub unsafe fn DeserializeIntoIsolate(this: *mut Self) {
         let mut trace_event_unique_category_group_enabled24 =
             Acquire_Load_isize(StartupDeserializer_DeserializeIntoIsolate_trace_event_unique_atomic24.p()) as usize
@@ -95,6 +96,10 @@ impl StartupDeserializer {
         let _histogram_timer = rt::guard(histogram_timer);
         let _scope =
             rt::scoped(HandleScope::new(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)));
+        // No active threads.
+        // No active handles.
+        // Startup object cache is not yet populated.
+        // Builtins are already initialized if Code objects are in RO space.
         Self::DeserializeAndCheckExternalReferenceTable(this);
         Heap::IterateSmiRoots(
             Isolate::heap(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>)),
@@ -246,7 +251,7 @@ impl StartupDeserializer {
     }
 }
 
-// Initializes an isolate with context-independent data from a given snapshot.
+/// Initializes an isolate with context-independent data from a given snapshot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StartupDeserializer {
@@ -326,7 +331,7 @@ impl StartupDeserializer {
             SnapshotData::UntrustedPayload(startup_data),
             SnapshotData::TrustedPayload(startup_data),
             SerializedData::GetMagicNumber(startup_data as *const SerializedData),
-            false,
+            /* deserializing_user_code */ false,
             can_rehash,
             deserializer_snapshot_trust_level::kTrusted,
         );

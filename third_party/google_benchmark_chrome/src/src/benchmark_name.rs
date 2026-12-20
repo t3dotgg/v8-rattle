@@ -17,7 +17,7 @@
 use crate::lib::string::string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkName;
 
-// Compute the total size of a pack of std::strings
+/// Compute the total size of a pack of std::strings
 pub unsafe fn size_impl() -> usize { 0 }
 
 pub unsafe fn size_impl_string_string_f2ce(

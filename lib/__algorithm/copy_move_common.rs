@@ -38,6 +38,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compa
 #[cfg(feature = "v8")]
 use crate::lib::__algorithm::copy_backward::__copy_backward_impl__ClassicAlgPolicy;
 
+// `memmove` algorithms implementation.
+
 #[inline]
 pub unsafe fn __Cr___copy_trivial_impl_T_T_T_58_85ca5<_In: Copy>(
     __first: *mut _In,
@@ -162,24 +164,6 @@ pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_3411d<T: Copy>(
 }
 
 #[inline]
-pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_f7935<T: Copy>(
-    __first: *const T,
-    __last: *const T,
-    __out_first: *mut T,
-) -> __in_out_result<*const T, *mut T> {
-    let range: pair<*const T, *const T> = __Cr___unwrap_range_T_T_35_8c377::<*const T>(__first, __last);
-    let result: __in_out_result<*const T, *mut T> = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_c2c5b::<T>(
-        range.first,
-        range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
-    );
-    __in_out_result::<*const T, *mut T> {
-        __in_: __Cr___rewrap_range_T_T_46_45445::<T>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<T>(__out_first, result.__out_),
-    }
-}
-
-#[inline]
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_7c5f(
     __first: *const i8,
     __last: *const i8,
@@ -248,6 +232,24 @@ pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_ac043<T: Copy, const N: usi
 ) -> __in_out_result<*const T, *mut T> {
     let range = __Cr___unwrap_range_T_T_35_8c377::<*const T>(__first, __last);
     let result = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_8b465::<T, N>(
+        range.first,
+        range.second,
+        __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),
+    );
+    __in_out_result::<*const T, *mut T> {
+        __in_: __Cr___rewrap_range_T_T_46_45445::<T>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<T>(__out_first, result.__out_),
+    }
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_move_unwrap_iters_T_T_T_89_6523d<T: Copy>(
+    __first: *const T,
+    __last: *const T,
+    __out_first: *mut T,
+) -> __in_out_result<*const T, *mut T> {
+    let range: pair<*const T, *const T> = __Cr___unwrap_range_T_T_35_8c377::<*const T>(__first, __last);
+    let result: __in_out_result<*const T, *mut T> = rt::zeroed!(__copy_impl).__Cr_call_T_T_T_const_115_c2c5b::<T>(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_5a597::<*mut T>(__out_first),

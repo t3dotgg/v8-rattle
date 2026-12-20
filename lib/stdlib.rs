@@ -39,6 +39,7 @@ pub unsafe fn strtoll_plain(p0: *const i8, p1: *mut *mut i8, p2: i32) -> i64 { s
 
 pub unsafe fn strtoull_plain(p0: *const i8, p1: *mut *mut i8, p2: i32) -> u64 { strtoull(p0, p1, p2) }
 
+/// Convert a string to an integer.
 #[inline]
 pub unsafe fn atoi(__nptr: *const i8) -> i32 { strtol(__nptr, std::ptr::null_mut::<*mut i8>(), 10) as i32 }
 

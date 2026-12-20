@@ -1859,6 +1859,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
         BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
         rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
         BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_c2f43(member2, member1);
+        // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_T_161_c0949::<T, DijkstraWriteBarrierPolicy>(member1),
@@ -1924,6 +1925,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
         BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
         let mut member2 = BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
         BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_99281(&raw mut member2, member1);
+        // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_T_161_c0949::<T, DijkstraWriteBarrierPolicy>(member1),
@@ -1992,6 +1994,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
         BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
         rt::local!(member2, BasicMember_const_GCed_a77d);
         BasicMember_const_GCed_a77d::ctor_147::<T, DijkstraWriteBarrierPolicy>(member2, member1);
+        // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_T_161_c0949::<T, DijkstraWriteBarrierPolicy>(member1),
@@ -2063,6 +2066,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
         BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
         let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
         BasicMember_const_GCed_a77d::internal_op_assign_T_207_79153::<T>(&raw mut member2, member1);
+        // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_T_161_c0949::<T, DijkstraWriteBarrierPolicy>(member1),
@@ -2139,6 +2143,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
         BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::ctor_147::<T, U>(
             member2, member1,
         );
+        // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_T_161_c0949::<T, U>(member1),
@@ -2204,6 +2209,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
         BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
         let mut member2 = BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
         BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_207_b00e7::<T, U>(&raw mut member2, member1);
+        // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_T_161_c0949::<T, U>(member1),
@@ -2272,6 +2278,7 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member1, gced1);
         rt::local!(member2, BasicMember_const_GCed_a77d);
         BasicMember_const_GCed_a77d::internal_ctor_T_c2f43(member2, member1);
+        // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_T_161_c0949::<UntracedMemberTag, NoWriteBarrierPolicy>(
@@ -2345,6 +2352,7 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
         BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member1, gced1);
         let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
         BasicMember_const_GCed_a77d::internal_op_assign_BasicMember_GCed_50b4_ref_bd141(&raw mut member2, member1);
+        // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::testing_new_T_161_c0949::<UntracedMemberTag, NoWriteBarrierPolicy>(
@@ -8547,6 +8555,7 @@ impl MemberTest_WriteBarrierTriggered_Test {
             }
         }
         let mut member2 = MemberWithCustomBarrier::internal_new_mutrtcvoid_9c509(std::ptr::null_mut::<rt::c_void>());
+        // No initializing barriers for std::nullptr_t.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -8656,6 +8665,7 @@ impl MemberTest_WriteBarrierTriggered_Test {
                 }
             }
         }
+        // No initializing barriers for pointer sentinel.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -10563,7 +10573,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_729 {
     }
 }
 
-// There's at least one page that is not used in the beginning of the cage.
+/// There's at least one page that is not used in the beginning of the cage.
 pub const MemberTest_CompressedPointerFindCandidates_Test_TestBody_kAssumedCageRedZone: usize = kPageSize;
 
 pub const MemberTest_CompressedPointerFindCandidates_Test_TestBody_kReservationSize: usize =
@@ -10571,7 +10581,7 @@ pub const MemberTest_CompressedPointerFindCandidates_Test_TestBody_kReservationS
 
 pub const MemberTest_CompressedPointerFindCandidates_Test_TestBody_kMidOffset: usize = kCagedHeapMaxReservationSize / 2;
 
-// Define two distinct tag types for TaggedUncompressedMember
+/// Define two distinct tag types for TaggedUncompressedMember
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestTag1 {

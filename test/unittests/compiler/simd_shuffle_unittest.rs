@@ -45,7 +45,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
 
-// Helper to make calls to private shuffle functions.
+/// Helper to make calls to private shuffle functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimdShuffleTest {
@@ -100,7 +100,7 @@ pub struct SimdShuffleTest_TestShuffle<const Size: i32, const N: usize> {
 }
 
 impl SimdShuffleTest {
-    // Call testing members in wasm.
+    /// Call testing members in wasm.
     #[inline]
     pub unsafe fn CanonicalizeShuffle(
         inputs_equal: bool,
@@ -278,6 +278,10 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
         let mut needs_swap = false;
         let mut is_swizzle = false;
         // Test canonicalization driven by input shuffle.
+        // Identity is canonical.
+        // Non-canonical identity requires a swap.
+        // General shuffle, canonical is unchanged.
+        // Non-canonical shuffle requires a swap.
         let mut test_shuffles: [SimdShuffleTest_TestShuffle<16, 16>; 4] = [
             SimdShuffleTest_TestShuffle::<16, 16> {
                 non_canonical: __Cr_array_b7f31::<u8, 16> {
@@ -321,7 +325,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
             },
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const test_shuffles) {
             let mut shuffle =
                 (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeShuffle(
@@ -416,6 +420,10 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
             i = i.wrapping_add(1);
         }
         // Test canonicalization when inputs are equal (explicit swizzle).
+        // Identity is canonical.
+        // Non-canonical identity requires a swap.
+        // Canonicalized to swizzle.
+        // Canonicalized to swizzle.
         let mut test_swizzles: [SimdShuffleTest_TestShuffle<16, 16>; 4] = [
             SimdShuffleTest_TestShuffle::<16, 16> {
                 non_canonical: __Cr_array_b7f31::<u8, 16> {
@@ -455,7 +463,7 @@ impl SimdShuffleTest_CanonicalizeShuffle_Test {
             },
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const test_swizzles) {
             let mut shuffle =
                 (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<16, 16>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeShuffle(
@@ -656,6 +664,10 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
         let mut needs_swap = false;
         let mut is_swizzle = false;
         // Test canonicalization driven by input shuffle.
+        // Identity is canonical.
+        // Non-canonical identity requires a swap.
+        // General shuffle, canonical is unchanged.
+        // Non-canonical shuffle requires a swap.
         let mut test_shuffles: [SimdShuffleTest_TestShuffle<8, 8>; 4] = [
             SimdShuffleTest_TestShuffle::<8, 8> {
                 non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
@@ -683,7 +695,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
             },
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const test_shuffles) {
             let mut shuffle =
                 (*(&raw mut test_shuffles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeHalfShuffle(
@@ -776,6 +788,12 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
             i = i.wrapping_add(1);
         }
         // Test canonicalization when inputs are equal (explicit swizzle).
+        // Identity is canonical.
+        // Second-lane identity masks down to [0..7].
+        // Interleaved 8x8 swizzle.
+        // Interleaved 8x8 swizzle, starting from src1.
+        // Interleaved 8x8 swizzle, starting from upper half of src0.
+        // Interleaved 8x8 swizzle, starting from upper half of src1.
         let mut test_swizzles: [SimdShuffleTest_TestShuffle<8, 8>; 6] = [
             SimdShuffleTest_TestShuffle::<8, 8> {
                 non_canonical: __Cr_array_b7f31::<u8, 8> { __elems_: [0, 1, 2, 3, 4, 5, 6, 7] },
@@ -815,7 +833,7 @@ impl SimdShuffleTest_CanonicalizeHalfShuffle_Test {
             },
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const test_swizzles) {
             let mut shuffle =
                 (*(&raw mut test_swizzles as *mut SimdShuffleTest_TestShuffle<8, 8>).add(i)).non_canonical;
             SimdShuffleTest::CanonicalizeHalfShuffle(
@@ -1006,6 +1024,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Match shuffle that returns first source operand.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&__Cr_array_b7f31::<
@@ -1048,6 +1067,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
                 }
             }
         }
+        // The non-canonicalized identity shuffle doesn't match.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&__Cr_array_b7f31::<
@@ -1084,6 +1104,7 @@ impl SimdShuffleTest_TryMatchIdentity_Test {
                 }
             }
         }
+        // Even one lane out of place is not an identity shuffle.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchIdentity(&__Cr_array_b7f31::<
@@ -1228,6 +1249,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut index: i32 = 0;
+        // All lanes from the same 32 bit source lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<4, 4>(
@@ -1290,6 +1312,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                 }
             }
         }
+        // It shouldn't match for other vector shapes.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<8, 2>(
@@ -1372,6 +1395,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                 }
             }
         }
+        // All lanes from the same 16 bit source lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<8, 2>(
@@ -1429,6 +1453,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                 }
             }
         }
+        // It shouldn't match for other vector shapes.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<4, 4>(
@@ -1501,6 +1526,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                 }
             }
         }
+        // All lanes from the same 8 bit source lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat_16(
@@ -1563,6 +1589,7 @@ impl SimdShuffleTest_TryMatchSplat_Test {
                 }
             }
         }
+        // It shouldn't match for other vector shapes.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchSplat::<4, 4>(
@@ -1746,6 +1773,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut offset: u8 = 0;
+        // Ascending indices, jump at end to same input (concatenating swizzle).
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchConcat(
@@ -1808,6 +1836,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                 }
             }
         }
+        // Ascending indices, jump at end to other input (concatenating shuffle).
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchConcat(
@@ -1865,6 +1894,8 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                 }
             }
         }
+        // Shuffles that should not match:
+        // Ascending indices, but jump isn't at end/beginning.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchConcat(
@@ -1906,6 +1937,7 @@ impl SimdShuffleTest_TryMatchConcat_Test {
                 }
             }
         }
+        // Ascending indices, but multiple jumps.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchConcat(
@@ -2735,6 +2767,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut shuffle32x4 = rt::room!([u8; 4]);
+        // Match if each group of 4 bytes is from the same 32 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
@@ -2879,6 +2912,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
                 }
             }
         }
+        // Bytes must be in order in the 32 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
@@ -2915,6 +2949,7 @@ impl SimdShuffleTest_TryMatch32x4Shuffle_Test {
                 }
             }
         }
+        // Each group must start with the first byte in the 32 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
@@ -3052,6 +3087,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(shuffle32x8, [u8; 8]);
+        // Match if each group of 4 bytes is from the same 32 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
@@ -3307,6 +3343,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
                 }
             }
         }
+        // Bytes must be in order in the 32 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
@@ -3346,6 +3383,7 @@ impl SimdShuffleTest_TryMatch32x8Shuffle_Test {
                 }
             }
         }
+        // Each group must start with the first byte in the 32 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x8Shuffle(
@@ -3488,6 +3526,7 @@ impl SimdShuffleTest_TryMatch32x4Reverse_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let low_rev = __Cr_array_b7f31::<u8, 16> { __elems_: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3] };
         let mut shuffle32x4 = rt::room!(__Cr_array_b7f31<u8, 4>);
+        // low
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
@@ -4141,6 +4180,7 @@ impl SimdShuffleTest_TryMatch32x4OneLaneSwizzle_Test {
         let mut shuffle32x4 = rt::room!([u8; 4]);
         let mut from: u8 = 0;
         let mut to: u8 = 0;
+        // low
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch32x4Shuffle(
@@ -4820,6 +4860,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut shuffle16x1: u8 = 0;
+        // Match if each group of 2 bytes is from the same 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x1Shuffle(
@@ -4954,6 +4995,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                 }
             }
         }
+        // Bytes must be in order in the 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x1Shuffle(
@@ -4994,6 +5036,7 @@ impl SimdShuffleTest_TryMatch16x1Shuffle_Test {
                 }
             }
         }
+        // Each group must start with the first byte in the 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x1Shuffle(
@@ -5136,6 +5179,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut shuffle16x2 = rt::room!([u8; 2]);
+        // Match if each group of 2 bytes is from the same 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
@@ -5512,6 +5556,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                 }
             }
         }
+        // Bytes must be in order in the 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
@@ -5552,6 +5597,7 @@ impl SimdShuffleTest_TryMatch16x2Shuffle_Test {
                 }
             }
         }
+        // Each group must start with the first byte in the 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x2Shuffle(
@@ -5694,6 +5740,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut shuffle16x4 = rt::room!([u8; 4]);
+        // Match if each group of 2 bytes is from the same 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x4Shuffle(
@@ -5990,6 +6037,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                 }
             }
         }
+        // Bytes must be in order in the 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x4Shuffle(
@@ -6030,6 +6078,7 @@ impl SimdShuffleTest_TryMatch16x4Shuffle_Test {
                 }
             }
         }
+        // Each group must start with the first byte in the 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x4Shuffle(
@@ -6172,6 +6221,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(shuffle16x8, [u8; 8]);
+        // Match if each group of 2 bytes is from the same 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x8Shuffle(
@@ -6424,6 +6474,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
                 }
             }
         }
+        // Bytes must be in order in the 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x8Shuffle(
@@ -6460,6 +6511,7 @@ impl SimdShuffleTest_TryMatch16x8Shuffle_Test {
                 }
             }
         }
+        // Each group must start with the first byte in the 16 bit lane.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatch16x8Shuffle(
@@ -6596,6 +6648,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Match if each byte remains in place.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&__Cr_array_b7f31::<
@@ -6639,6 +6692,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
                 }
             }
         }
+        // Identity is a blend.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&__Cr_array_b7f31::<
@@ -6681,6 +6735,7 @@ impl SimdShuffleTest_TryMatchBlend_Test {
                 }
             }
         }
+        // Even one lane out of place is not a blend.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SimdShuffleTest::TryMatchBlend(&__Cr_array_b7f31::<

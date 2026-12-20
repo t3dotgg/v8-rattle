@@ -57,7 +57,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 
 impl absl_FunctionRef_fn_280ac {
-    // Internal constructor to supersede the copying constructor
+    /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn new_cd46(p1: in_place_t, f: *mut HashKey_b7f8) -> Self {
         let mut this = Self { ptr_: rt::room!(VoidPtr), invoker_: Some(InvokeObject_8056_plain) };
@@ -72,7 +72,7 @@ impl absl_FunctionRef_fn_280ac {
         this
     }
 
-    // Constructs a FunctionRef from any invocable type.
+    /// Constructs a FunctionRef from any invocable type.
     #[inline]
     pub unsafe fn new_b848(f: *mut HashKey_b7f8) -> Self { Self::new_cd46(in_place, f) }
 

@@ -26,18 +26,21 @@ use crate::src::base::enum_set::EnumSet;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 
-// Minimum stack size in KB required by compilers.
+/// Minimum stack size in KB required by compilers.
 pub const kStackSpaceRequiredForCompilation: i32 = 40;
 
-// In order to emit more efficient stack checks in optimized code,
-// deoptimization may implicitly exceed the V8 stack limit by this many bytes.
-// Stack checks in functions with `difference between optimized and unoptimized
-// stack frame sizes <= slack` can simply emit the simple stack check.
+/// In order to emit more efficient stack checks in optimized code,
+/// deoptimization may implicitly exceed the V8 stack limit by this many bytes.
+/// Stack checks in functions with `difference between optimized and unoptimized
+/// stack frame sizes <= slack` can simply emit the simple stack check.
 pub const kStackLimitSlackForDeoptimizationInBytes: i32 = 256;
 
-// This constant is used for detecting whether the machine has >= 4GB of
-// physical memory by checking the max old space size.
+/// This constant is used for detecting whether the machine has >= 4GB of
+/// physical memory by checking the max old space size.
 pub const kShortBuiltinCallsOldSpaceSizeThreshold: usize = 2 * GB as usize;
+
+// -----------------------------------------------------------------------------
+// Constants
 
 pub const kMaxInt: i32 = 0x7FFFFFFF;
 
@@ -75,6 +78,7 @@ pub const kByteSize: i32 = 1;
 
 pub const kCharSize: i32 = size_of::<i8>() as i32;
 
+/// NOLINT
 pub const kShortSize: i32 = size_of::<i16>() as i32;
 
 pub const kInt16Size: i32 = size_of::<i16>() as i32;
@@ -117,37 +121,37 @@ pub const kElidedFrameSlots: i32 = kPCOnStackSize / kSystemPointerSize;
 
 pub const kDoubleSizeLog2: i32 = 3;
 
-// The maximal length of the string representation for a double value.
-// 1) The max length for values in the scientific notation (e.g.
-// "-2.2250738585072020E-308"). is 24:
-// - 17 decimal digits, see base::kBase10MaximalLength (dtoa.h)
-// - 1 sign
-// - 1 decimal point
-// - 1 E or e
-// - 1 exponent sign
-// - 3 exponent
-// 2) The max length for values in the decimal notation (e.g.,
-// "-0.0000012345678901234567") is 25:
-// - 1 sign
-// - 1 digit
-// - 1 decimal point
-// - 5 zeros
-// - 17 decimal digits
+/// The maximal length of the string representation for a double value.
+/// 1) The max length for values in the scientific notation (e.g.
+/// "-2.2250738585072020E-308"). is 24:
+/// - 17 decimal digits, see base::kBase10MaximalLength (dtoa.h)
+/// - 1 sign
+/// - 1 decimal point
+/// - 1 E or e
+/// - 1 exponent sign
+/// - 3 exponent
+/// 2) The max length for values in the decimal notation (e.g.,
+/// "-0.0000012345678901234567") is 25:
+/// - 1 sign
+/// - 1 digit
+/// - 1 decimal point
+/// - 5 zeros
+/// - 17 decimal digits
 pub const kMaxDoubleStringLength: i32 = 25;
 
-// Total wasm code space per engine (i.e. per process) is limited to make
-// certain attacks that rely on heap spraying harder.
-// Do not access directly, but via the {--wasm-max-committed-code-mb} flag.
-// Just below 4GB, such that {kMaxWasmCodeMemory} fits in a 32-bit size_t.
+/// Total wasm code space per engine (i.e. per process) is limited to make
+/// certain attacks that rely on heap spraying harder.
+/// Do not access directly, but via the {--wasm-max-committed-code-mb} flag.
+/// Just below 4GB, such that {kMaxWasmCodeMemory} fits in a 32-bit size_t.
 pub const kMaxCommittedWasmCodeMB: u32 = 4095;
 
-// Use 1024 MB limit for code spaces on other platforms. This is smaller than
-// the total allowed code space (kMaxWasmCodeMemory) to avoid unnecessarily
-// big reservations, and to ensure that distances within a code space fit
-// within a 32-bit signed integer.
+/// Use 1024 MB limit for code spaces on other platforms. This is smaller than
+/// the total allowed code space (kMaxWasmCodeMemory) to avoid unnecessarily
+/// big reservations, and to ensure that distances within a code space fit
+/// within a 32-bit signed integer.
 pub const kDefaultMaxWasmCodeSpaceSizeMb: u32 = 1024;
 
-// Align IsolateData to a most common CPU cache line size.
+/// Align IsolateData to a most common CPU cache line size.
 pub const kIsolateDataAlignment: usize = 64;
 
 pub const kSystemPointerSizeLog2: i32 = 3;
@@ -156,13 +160,14 @@ pub const kPlatformRequiresCodeRange: bool = true;
 
 pub const kMaximalCodeRangeSize: usize = (512 * MB) as usize;
 
+/// OS page.
 pub const kMinExpectedOSPageSize: usize = (4 * KB) as usize;
 
 pub const kMinimumCodeRangeSize: usize = (64 * MB) as usize;
 
 pub const kReservedCodeRangePages: usize = 0;
 
-// These constants define the total trusted space memory per process.
+/// These constants define the total trusted space memory per process.
 pub const kMaximalTrustedRangeSize: usize = (1 * GB) as usize;
 
 pub const kTaggedSize: i32 = kInt32Size;
@@ -171,12 +176,12 @@ pub static kTaggedSize_: rt::Const<i32> = rt::Const::new(kTaggedSize);
 
 pub const kTaggedSizeLog2: i32 = 2;
 
-// The name used for virtual address space reservations backing the pointer
-// tables. This name is mostly useful for debugging/inspecting and should be
-// visible in e.g. /proc/$pid/maps if the system supports setting names on
-// virtual memory ranges (PR_SET_VMA_ANON_NAME on Linux).
-// TODO(saelo): It might be nicer to have one name per table type, e.g.
-// v8-external-pointer-table, v8-trusted-pointer-table, etc.
+/// The name used for virtual address space reservations backing the pointer
+/// tables. This name is mostly useful for debugging/inspecting and should be
+/// visible in e.g. /proc/$pid/maps if the system supports setting names on
+/// virtual memory ranges (PR_SET_VMA_ANON_NAME on Linux).
+/// TODO(saelo): It might be nicer to have one name per table type, e.g.
+/// v8-external-pointer-table, v8-trusted-pointer-table, etc.
 pub static kPointerTableAddressSpaceName: rt::Global<*const i8> = rt::Global::new(c"v8-pointer-table".as_ptr());
 
 #[cfg(feature = "v8")]
@@ -193,38 +198,42 @@ pub const kJSDispatchTableEntrySizeLog2: i32 = 5;
 
 pub const kJSDispatchTableReservationSize: usize = (16 * kJSDispatchTableEntrySize * MB) as usize;
 
-// !defined(V8_ENABLE_BUILTINS_OPTIMIZATION)
-// The maximum number of entries in a JSDispatchTable.
+/// The maximum number of entries in a JSDispatchTable.
 pub const kMaxJSDispatchEntries: usize = kJSDispatchTableReservationSize / kJSDispatchTableEntrySize as usize;
 
 pub const kJSDispatchHandleShift: u32 = 8;
 
-// This type defines the raw storage type for external (or off-V8 heap) pointers
-// stored on V8 heap.
+// To support 8GB heaps, all allocations are aligned to at least 8 bytes.
+
+/// This type defines the raw storage type for external (or off-V8 heap) pointers
+/// stored on V8 heap.
 pub const kExternalPointerSlotSize: i32 = size_of::<u32>() as i32;
 
-// The storage type for pointers referring to CppHeap objects stored on the V8
-// heap.
+/// The storage type for pointers referring to CppHeap objects stored on the V8
+/// heap.
 pub const kCppHeapPointerSlotSize: i32 = size_of::<u32>() as i32;
+
+// When the sandbox is enabled, trusted pointers are indices into the trusted
+// pointer table. Otherwise they are regular tagged pointers.
 
 pub const kTrustedPointerSize: i32 = size_of::<u32>() as i32;
 
-// Pointers between trusted objects use compressed pointers with the trusted
-// space base when the sandbox is enabled. Otherwise, they are regular tagged
-// pointers. Either way, they are always kTaggedSize fields.
+/// Pointers between trusted objects use compressed pointers with the trusted
+/// space base when the sandbox is enabled. Otherwise, they are regular tagged
+/// pointers. Either way, they are always kTaggedSize fields.
 pub const kProtectedPointerSize: i32 = kTaggedSize;
 
 #[cfg(feature = "v8")]
 pub const kJSDispatchHandleSize: i32 = size_of::<StrongAlias<JSDispatchHandleAliasTag, u32>>() as i32;
 
-// Dispatch handle constant used as a placeholder. This is currently used by
-// compilers when generating JS calls. In that case, the actual dispatch handle
-// value is only loaded by the low-level MacroAssembler operations, but a
-// placeholder value is necessary prior to that to satisfy linkage constraints.
-// TODO(saelo): instead, we could let the compiler load the dispatch handle
-// from the JSFunction and then use a MacroAssembler operation that uses the
-// dispatch handle directly. We just need to be sure that no GC can happen
-// between the load of the dispatch handle and the use.
+/// Dispatch handle constant used as a placeholder. This is currently used by
+/// compilers when generating JS calls. In that case, the actual dispatch handle
+/// value is only loaded by the low-level MacroAssembler operations, but a
+/// placeholder value is necessary prior to that to satisfy linkage constraints.
+/// TODO(saelo): instead, we could let the compiler load the dispatch handle
+/// from the JSFunction and then use a MacroAssembler operation that uses the
+/// dispatch handle directly. We just need to be sure that no GC can happen
+/// between the load of the dispatch handle and the use.
 #[cfg(feature = "v8")]
 pub const kPlaceholderDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32> =
     StrongAlias::<JSDispatchHandleAliasTag, u32> { value_: 0, _of: std::marker::PhantomData };
@@ -233,9 +242,9 @@ pub const kPlaceholderDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32>
 pub static kPlaceholderDispatchHandle_: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
     rt::Const::new(kPlaceholderDispatchHandle);
 
-// Dispatch handle constant that can be used for direct calls when it is known
-// that the callee doesn't use the dispatch handle. This is for example the
-// case when performing direct calls to JS builtins.
+/// Dispatch handle constant that can be used for direct calls when it is known
+/// that the callee doesn't use the dispatch handle. This is for example the
+/// case when performing direct calls to JS builtins.
 #[cfg(feature = "v8")]
 pub const kInvalidDispatchHandle: StrongAlias<JSDispatchHandleAliasTag, u32> =
     StrongAlias::<JSDispatchHandleAliasTag, u32> {
@@ -255,13 +264,13 @@ pub const kExternalAllocationSoftLimit: usize = Internals::kExternalAllocationSo
 
 pub static kExternalAllocationSoftLimit_: rt::Const<usize> = rt::Const::new(kExternalAllocationSoftLimit);
 
-// Maximum object size that gets allocated into regular pages. Objects larger
-// than that size are allocated in large object space and are never moved in
-// memory. This also applies to new space allocation, since objects are never
-// migrated from new space to large object space. Takes double alignment into
-// account.
-//
-// Current value: half of the page size.
+/// Maximum object size that gets allocated into regular pages. Objects larger
+/// than that size are allocated in large object space and are never moved in
+/// memory. This also applies to new space allocation, since objects are never
+/// migrated from new space to large object space. Takes double alignment into
+/// account.
+///
+/// Current value: half of the page size.
 #[cfg(feature = "v8")]
 pub const kMaxRegularHeapObjectSize: i32 = 1 << (kPageSizeBits - 1);
 
@@ -278,38 +287,43 @@ pub const kBitsPerSystemPointerLog2: i32 = kSystemPointerSizeLog2 + kBitsPerByte
 
 pub const kBitsPerInt: i32 = kIntSize * kBitsPerByte;
 
-// Quiet NaNs have bits 51 to 62 set, possibly the sign bit, and no
-// other bits set.
+/// Quiet NaNs have bits 51 to 62 set, possibly the sign bit, and no
+/// other bits set.
 pub const kQuietNaNMask: usize = 0xfff << 51;
 
 pub static kQuietNaNMask_: rt::Const<usize> = rt::Const::new(kQuietNaNMask);
 
 pub const kOneByteSize: i32 = kCharSize;
 
-// 128 bit SIMD value size.
+/// 128 bit SIMD value size.
 pub const kSimd128Size: i32 = 16;
 
-// Half of 128 bit SIMD value size.
+/// Half of 128 bit SIMD value size.
 pub const kSimd128HalfSize: i32 = kSimd128Size / 2;
 
-// 256 bit SIMD value size.
+/// 256 bit SIMD value size.
 pub const kSimd256Size: i32 = 32;
 
 pub const kContiguousReadOnlyReservationSize: usize = (16 * MB) as usize;
 
-// The mask here can be used to check whether any Tagged<T> (cage doesn't matter
-// here) is contained in RO space as follows:
-//   ((address & kContiguousReadOnlySpaceMask) == 0) => "object in RO space"
-// See `HeapLayout::InReadOnlySpace()` for usage.
-//
-// E.g., for a 8MiB contiguous region:
-// ```
-//   0x00000000ffffffff  // (kPtrComprCageBaseAlignment-1)
-// ^ 0x00000000007fffff  // (kContiguousReadOnlyReservationSize - 1)
-// = 0x00000000ff800000  // kContiguousReadOnlySpaceMask
-// ```
+/// The mask here can be used to check whether any Tagged<T> (cage doesn't matter
+/// here) is contained in RO space as follows:
+///   ((address & kContiguousReadOnlySpaceMask) == 0) => "object in RO space"
+/// See `HeapLayout::InReadOnlySpace()` for usage.
+///
+/// E.g., for a 8MiB contiguous region:
+/// ```
+///   0x00000000ffffffff  // (kPtrComprCageBaseAlignment-1)
+/// ^ 0x00000000007fffff  // (kContiguousReadOnlyReservationSize - 1)
+/// = 0x00000000ff800000  // kContiguousReadOnlySpaceMask
+/// ```
 pub const kContiguousReadOnlySpaceMask: usize =
     (kPtrComprCageBaseAlignment - 1) ^ (kContiguousReadOnlyReservationSize - 1);
+
+// -----------------------------------------------------------------------------
+// Declarations for use in both the preparser and the rest of V8.
+
+// The Strict Mode (ECMA-262 5th edition, 4.2.2).
 
 pub type LanguageMode = bool;
 pub mod language_mode {
@@ -346,13 +360,13 @@ pub unsafe fn is_strict(language_mode: LanguageMode) -> bool { language_mode != 
 #[inline]
 pub unsafe fn construct_language_mode(strict_bit: bool) -> LanguageMode { strict_bit }
 
-// Return kStrict if either of the language modes is kStrict, or kSloppy
-// otherwise.
+/// Return kStrict if either of the language modes is kStrict, or kSloppy
+/// otherwise.
 #[inline]
 pub unsafe fn stricter_language_mode(mode1: LanguageMode, mode2: LanguageMode) -> LanguageMode { mode1 | mode2 }
 
-// A non-keyed store is of the form a.x = foo or a["x"] = foo whereas
-// a keyed store is of the form a[expression] = foo.
+/// A non-keyed store is of the form a.x = foo or a["x"] = foo whereas
+/// a keyed store is of the form a[expression] = foo.
 pub type StoreOrigin = i32;
 pub mod store_origin {
     pub const kMaybeKeyed: i32 = 0;
@@ -371,22 +385,28 @@ pub mod context_mode {
     pub const kHasContextCells: i32 = 1;
 }
 
-// Whether floating point registers should be saved (and restored).
+/// Whether floating point registers should be saved (and restored).
 pub type SaveFPRegsMode = i32;
 pub mod save_fp_regs_mode {
     pub const kIgnore: i32 = 0;
     pub const kSave: i32 = 1;
 }
 
-// This enum describes the ownership semantics of a trusted pointer.
+/// This enum describes the ownership semantics of a trusted pointer.
 pub type TrustedPointerMode = i32;
 pub mod trusted_pointer_mode {
+    /// A regular reference from one HeapObject to another one through a trusted
+    /// pointer, where the referenced object should be kept alive as long as the
+    /// referencing object is alive.
     pub const kStrong: i32 = 0;
+    /// A reference from one HeapObject to another one through a trusted pointer
+    /// with custom ownership semantics. Used for example for references from
+    /// JSFunctions to Code objects which follow custom weak ownership semantics.
     pub const kCustom: i32 = 1;
 }
 
-// Whether arguments are passed on a known stack location or through a
-// register.
+/// Whether arguments are passed on a known stack location or through a
+/// register.
 pub type ArgvMode = i32;
 pub mod argv_mode {
     pub const kStack: i32 = 0;
@@ -395,31 +415,46 @@ pub mod argv_mode {
 
 pub type CallApiCallbackMode = i32;
 pub mod call_api_callback_mode {
+    /// This version of CallApiCallback used by IC system, it gets additional
+    /// target function argument which is used both for stack trace reconstruction
+    /// in case exception is thrown inside the callback and for callback
+    /// side-effects checking by debugger.
     pub const kGeneric: i32 = 0;
+    // The following two versions are used for generating calls from optimized
+    // code. They don't need to support side effects checking because function
+    // will be deoptimized when side effects checking is enabled, and they don't
+    // get the target function because it can be reconstructed from the lazy
+    // deopt info in case exception is thrown.
+
+    /// This version is used for compiling code when Isolate profiling or runtime
+    /// call stats is disabled. The code that uses this version must be created
+    /// with a dependency on NoProfilingProtector.
     pub const kOptimizedNoProfiling: i32 = 1;
+    /// This version contains a dynamic check for enabled profiler and it supports
+    /// runtime call stats.
     pub const kOptimized: i32 = 2;
 }
 
-// This constant is used to indicate that feedback is embedded in the bytecode
-// itself.
+/// This constant is used to indicate that feedback is embedded in the bytecode
+/// itself.
 pub const kFeedbackIsEmbedded: i32 = -1;
 
-// This constant is used as an sentinel value for embedded feedback in
-// byteocode, indicating an uninitialized state.
+/// This constant is used as an sentinel value for embedded feedback in
+/// byteocode, indicating an uninitialized state.
 pub const kUninitializedEmbeddedFeedback: i32 = 0;
 
-// The bytecode operand indices for embedded feedback. Unary bytecodes only
-// have a single operand (the embedded feedback itself), while binary and
-// compare bytecodes carry the embedded feedback as their second operand.
+/// The bytecode operand indices for embedded feedback. Unary bytecodes only
+/// have a single operand (the embedded feedback itself), while binary and
+/// compare bytecodes carry the embedded feedback as their second operand.
 pub const kUnaryEmbeddedFeedbackOperandIndex: i32 = 0;
 
 pub const kEmbeddedFeedbackOperandIndex: i32 = 1;
 
-// Invalid pointer value used for passing the "not intercepted" result from
-// CallNamedInterceptorXXXX/CallIndexedInterceptorXXX builtins to caller.
+/// Invalid pointer value used for passing the "not intercepted" result from
+/// CallNamedInterceptorXXXX/CallIndexedInterceptorXXX builtins to caller.
 pub const kNotInterceptedSentinel: u32 = kHeapObjectTag as u32;
 
-// ExtendedMap kinds.
+/// ExtendedMap kinds.
 pub type ExtendedMapKind = u8;
 pub mod extended_map_kind {
     pub const kJSInterceptorMap: u8 = 0;
@@ -439,26 +474,26 @@ pub unsafe fn op_shl_ExtendedMapKind(os: *mut ostream, kind: ExtendedMapKind) ->
     op_shl_char_traits_i8_i8_ptr(os, ExtendedMapKindToString(kind))
 }
 
-// This constant is used as an undefined value when passing source positions.
+/// This constant is used as an undefined value when passing source positions.
 pub const kNoSourcePosition: i32 = -1;
 
-// This constant is used to signal the function entry implicit stack check
-// bytecode offset.
+/// This constant is used to signal the function entry implicit stack check
+/// bytecode offset.
 pub const kFunctionEntryBytecodeOffset: i32 = -1;
 
-// This constant is used to signal the function exit interrupt budget handling
-// bytecode offset.
+/// This constant is used to signal the function exit interrupt budget handling
+/// bytecode offset.
 pub const kFunctionExitBytecodeOffset: i32 = -1;
 
-// This constant is used to indicate missing deoptimization information.
+/// This constant is used to indicate missing deoptimization information.
 pub const kNoDeoptimizationId: i32 = -1;
 
-// Deoptimize bailout kind:
-// - Eager: a check failed in the optimized code and deoptimization happens
-//   immediately.
-// - Lazy: the code has been marked as dependent on some assumption which
-//   is checked elsewhere and can trigger deoptimization the next time the
-//   code is executed.
+/// Deoptimize bailout kind:
+/// - Eager: a check failed in the optimized code and deoptimization happens
+///   immediately.
+/// - Lazy: the code has been marked as dependent on some assumption which
+///   is checked elsewhere and can trigger deoptimization the next time the
+///   code is executed.
 pub type DeoptimizeKind = u8;
 pub mod deoptimize_kind {
     pub const kEager: u8 = 0;
@@ -470,39 +505,43 @@ pub const kLastDeoptimizeKind: DeoptimizeKind = deoptimize_kind::kLazy;
 
 pub const kDeoptimizeKindCount: i32 = kLastDeoptimizeKind as i32 + 1;
 
-// Indicates whether the lookup is related to sloppy-mode block-scoped
-// function hoisting, and is a synthetic assignment for that.
+/// Indicates whether the lookup is related to sloppy-mode block-scoped
+/// function hoisting, and is a synthetic assignment for that.
 pub type LookupHoistingMode = i32;
 pub mod lookup_hoisting_mode {
     pub const kNormal: i32 = 0;
     pub const kLegacySloppy: i32 = 1;
 }
 
-// Mask for the sign bit in a smi.
+/// Mask for the sign bit in a smi.
 pub const kSmiSignMask: isize = (1usize << (kSmiValueSize + kSmiShiftSize + kSmiTagSize - 1)) as isize;
 
-// Mask applied to an integer hash so the result fits in a non-negative Smi
-// payload (safe to pass to Smi::FromInt). One bit narrower than the Smi value
-// field so the sign bit stays clear. Route Smi-stored integer hashes through
-// SmiHash32 / SmiHash64 (utils.h) so they all share this mask.
+/// Mask applied to an integer hash so the result fits in a non-negative Smi
+/// payload (safe to pass to Smi::FromInt). One bit narrower than the Smi value
+/// field so the sign bit stays clear. Route Smi-stored integer hashes through
+/// SmiHash32 / SmiHash64 (utils.h) so they all share this mask.
 pub const kSmiHashMask: u32 = ((1usize << (kSmiValueSize - 1)) - 1) as u32;
 
-// Desired alignment for tagged pointers.
+/// Desired alignment for tagged pointers.
 pub const kObjectAlignmentBits: i32 = kTaggedSizeLog2;
 
 pub const kObjectAlignment: isize = (1i32 << kObjectAlignmentBits) as isize;
 
 pub const kObjectAlignmentMask: isize = kObjectAlignment - 1;
 
-// Desired alignment for system pointers.
+/// Desired alignment for system pointers.
 pub const kPointerAlignment: isize = (1i32 << kSystemPointerSizeLog2) as isize;
 
 pub const kPointerAlignmentMask: isize = kPointerAlignment - 1;
 
-// Desired alignment for double values.
+/// Desired alignment for double values.
 pub const kDoubleAlignment: isize = 8;
 
 pub const kDoubleAlignmentMask: isize = kDoubleAlignment - 1;
+
+// Desired alignment for generated code is 64 bytes on x64 (to allow 64-bytes
+// loop header alignment) and 32 bytes (to improve cache line utilization) on
+// other architectures.
 
 pub const kCodeAlignmentBits: i32 = 6;
 
@@ -510,19 +549,22 @@ pub const kCodeAlignment: isize = (1i32 << kCodeAlignmentBits) as isize;
 
 pub const kWeakHeapObjectMask: usize = 1 << 1;
 
-// The lower 32 bits of the cleared weak reference value is always equal to
-// the |kClearedWeakHeapObjectLower32| constant but on 64-bit architectures
-// the value of the upper 32 bits part may be
-// 1) zero when pointer compression is disabled or for a kClearedWeakValue
-//    constant,
-// 2) upper 32 bits of the respective cage base when pointer compression is
-//    enabled (this is useful for detecting cases when a cleared value loaded
-//    from once cage is written to another cage).
-// Note, that real heap objects can't have lower 32 bits equal to 3 because
-// this offset belongs to page header. So, in either case it's enough to
-// compare only the lower 32 bits of a Tagged<MaybeObject> value in order to
-// figure out if it's a cleared reference or not.
+/// The lower 32 bits of the cleared weak reference value is always equal to
+/// the |kClearedWeakHeapObjectLower32| constant but on 64-bit architectures
+/// the value of the upper 32 bits part may be
+/// 1) zero when pointer compression is disabled or for a kClearedWeakValue
+///    constant,
+/// 2) upper 32 bits of the respective cage base when pointer compression is
+///    enabled (this is useful for detecting cases when a cleared value loaded
+///    from once cage is written to another cage).
+/// Note, that real heap objects can't have lower 32 bits equal to 3 because
+/// this offset belongs to page header. So, in either case it's enough to
+/// compare only the lower 32 bits of a Tagged<MaybeObject> value in order to
+/// figure out if it's a cleared reference or not.
 pub const kClearedWeakHeapObjectLower32: u32 = 3;
+
+// Zap-value: The value used for zapping dead objects.
+// Should be a recognizable hex value tagged as a failure.
 
 pub const kClearedFreeMemoryValue: usize = 0;
 
@@ -550,21 +592,40 @@ pub mod arguments_type {
     pub const kJS: i32 = 1;
 }
 
-// NOTE: SpaceIterator depends on AllocationSpace enumeration values being
-// consecutive.
+// -----------------------------------------------------------------------------
+// Miscellaneous
+
+/// NOTE: SpaceIterator depends on AllocationSpace enumeration values being
+/// consecutive.
 pub type AllocationSpace = u32;
+/// Immortal, immovable and immutable objects,
 pub const RO_SPACE: AllocationSpace = 0;
+/// Young generation space for regular objects collected
+/// with Scavenger/MinorMS.
 pub const NEW_SPACE: AllocationSpace = 1;
+/// Old generation regular object space.
 pub const OLD_SPACE: AllocationSpace = 2;
+/// Old generation code object space, marked executable.
 pub const CODE_SPACE: AllocationSpace = 3;
+/// Space shared between multiple isolates. Optional.
 pub const SHARED_SPACE: AllocationSpace = 4;
+/// Space for trusted objects. When the sandbox is enabled,
+/// this space will be located outside of it so that objects in
+/// it cannot directly be corrupted by an attacker.
 pub const TRUSTED_SPACE: AllocationSpace = 5;
+/// Trusted space but for shared objects. Optional.
 pub const SHARED_TRUSTED_SPACE: AllocationSpace = 6;
+/// Young generation large object space.
 pub const NEW_LO_SPACE: AllocationSpace = 7;
+/// Old generation large object space.
 pub const LO_SPACE: AllocationSpace = 8;
+/// Old generation large code object space.
 pub const CODE_LO_SPACE: AllocationSpace = 9;
+/// Space shared between multiple isolates. Optional.
 pub const SHARED_LO_SPACE: AllocationSpace = 10;
+/// Like TRUSTED_SPACE but for shared large objects.
 pub const SHARED_TRUSTED_LO_SPACE: AllocationSpace = 11;
+/// Like TRUSTED_SPACE but for large objects.
 pub const TRUSTED_LO_SPACE: AllocationSpace = 12;
 pub const FIRST_SPACE: AllocationSpace = RO_SPACE;
 pub const LAST_SPACE: AllocationSpace = TRUSTED_LO_SPACE;
@@ -634,14 +695,23 @@ pub unsafe fn op_shl_AllocationSpace(os: *mut ostream, space: AllocationSpace) -
 
 pub type AllocationType = u8;
 pub mod allocation_type {
+    /// Regular object allocated in NEW_SPACE or NEW_LO_SPACE.
     pub const kYoung: u8 = 0;
+    /// Regular object allocated in OLD_SPACE or LO_SPACE.
     pub const kOld: u8 = 1;
+    /// InstructionStream object allocated in CODE_SPACE or CODE_LO_SPACE.
     pub const kCode: u8 = 2;
+    /// Map object allocated in OLD_SPACE.
     pub const kMap: u8 = 3;
+    /// Object allocated in RO_SPACE.
     pub const kReadOnly: u8 = 4;
+    /// Regular object allocated in OLD_SPACE in the shared heap.
     pub const kSharedOld: u8 = 5;
+    /// Map object in OLD_SPACE in the shared heap.
     pub const kSharedMap: u8 = 6;
+    /// Trusted objects in TRUSTED_SPACE in the shared heap.
     pub const kSharedTrusted: u8 = 7;
+    /// Object allocated in TRUSTED_SPACE or TRUSTED_LO_SPACE.
     pub const kTrusted: u8 = 8;
 }
 
@@ -693,11 +763,11 @@ impl AllocationHint {
     pub unsafe fn new_bool(may_grow: bool) -> Self { Self { may_grow_: may_grow } }
 }
 
-// Reason for a garbage collection.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. If you add new items here, update
-// src/tools/metrics/histograms/enums.xml in chromium.
+/// Reason for a garbage collection.
+///
+/// These values are persisted to logs. Entries should not be renumbered and
+/// numeric values should never be reused. If you add new items here, update
+/// src/tools/metrics/histograms/enums.xml in chromium.
 pub type GarbageCollectionReason = i32;
 pub mod garbage_collection_reason {
     pub const kUnknown: i32 = 0;
@@ -794,13 +864,22 @@ pub unsafe fn IsSharedAllocationType(kind: AllocationType) -> bool {
 }
 
 pub type AllocationAlignment = u8;
+/// The allocated address is kTaggedSize aligned (this is default for most of
+/// the allocations).
 pub const kTaggedAligned: AllocationAlignment = 0;
+/// The allocated address is kDoubleSize aligned.
 pub const kDoubleAligned: AllocationAlignment = 1;
+/// The (allocated address + kTaggedSize) is kDoubleSize aligned.
 pub const kDoubleUnaligned: AllocationAlignment = 2;
 
 #[cfg(feature = "v8")]
 pub const kInitialGCEpoch: StrongAlias<GCEpochTag, u32> =
     StrongAlias::<GCEpochTag, u32> { value_: 0, _of: std::marker::PhantomData };
+
+// TODO(ishell, v8:8875): Consider using aligned allocations once the
+// allocation alignment inconsistency is fixed. For now we keep using
+// tagged aligned (not double aligned) access since all our supported platforms
+// allow tagged-aligned access to doubles and full words.
 
 pub type AccessMode = i32;
 pub mod access_mode {
@@ -862,8 +941,13 @@ pub mod code_flush_mode {
 
 pub type NewJSObjectType = u8;
 pub mod new_js_object_type {
+    /// JS objects that may require embedder fields depending on their instance
+    /// type. They are not API wrappers.
     pub const kMaybeEmbedderFieldsAndNoApiWrapper: u8 = 0;
+    /// JS objects that don't require any embedder fields and are not API wrappers.
     pub const kNoEmbedderFieldsAndNoApiWrapper: u8 = 1;
+    /// JS objects that may require embedder fields depending on their instance
+    /// type and also are API wrappers.
     pub const kMaybeEmbedderFieldsAndApiWrapper: u8 = 2;
 }
 
@@ -889,7 +973,7 @@ pub unsafe fn IsForceFlushingEnabled(mode: EnumSet<i32, i32>) -> bool {
 #[inline]
 pub unsafe fn IsFlushingDisabled(mode: EnumSet<i32, i32>) -> bool { mode.base_empty_const_4c3c9() }
 
-// Indicates whether a script should be parsed and compiled in REPL mode.
+/// Indicates whether a script should be parsed and compiled in REPL mode.
 pub type REPLMode = i32;
 pub mod repl_mode {
     pub const kYes: i32 = 0;
@@ -901,23 +985,25 @@ pub unsafe fn construct_repl_mode(is_repl_mode: bool) -> REPLMode {
     if is_repl_mode { repl_mode::kYes } else { repl_mode::kNo }
 }
 
-// Indicates whether a script is parsed during debugging.
+/// Indicates whether a script is parsed during debugging.
 pub type ParsingWhileDebugging = i32;
 pub mod parsing_while_debugging {
     pub const kYes: i32 = 0;
     pub const kNo: i32 = 1;
 }
 
-// Flag indicating whether code is built into the VM (one of the natives files).
+/// Flag indicating whether code is built into the VM (one of the natives files).
 pub type NativesFlag = u32;
 pub const NOT_NATIVES_CODE: NativesFlag = 0;
 pub const EXTENSION_CODE: NativesFlag = 1;
 pub const INSPECTOR_CODE: NativesFlag = 2;
 
-// ParseRestriction is used to restrict the set of valid statements in a
-// unit of compilation.  Restriction violations cause a syntax error.
+/// ParseRestriction is used to restrict the set of valid statements in a
+/// unit of compilation.  Restriction violations cause a syntax error.
 pub type ParseRestriction = bool;
+/// All expressions are allowed.
 pub const NO_PARSE_RESTRICTION: ParseRestriction = false;
+/// Only a single FunctionLiteral expression.
 pub const ONLY_SINGLE_FUNCTION_LITERAL: ParseRestriction = true;
 
 pub type ScriptEventType = i32;
@@ -930,17 +1016,26 @@ pub mod script_event_type {
     pub const kStreamingCompileForeground: i32 = 5;
 }
 
-// State for inline cache call sites. Aliased as IC::State.
+/// State for inline cache call sites. Aliased as IC::State.
 pub type InlineCacheState = i32;
 pub mod inline_cache_state {
+    /// No feedback will be collected.
     pub const NO_FEEDBACK: i32 = 0;
+    /// Has never been executed.
     pub const UNINITIALIZED: i32 = 1;
+    /// Has been executed and only one receiver type has been seen.
     pub const MONOMORPHIC: i32 = 2;
+    /// Check failed due to prototype (or map deprecation).
     pub const RECOMPUTE_HANDLER: i32 = 3;
+    /// Multiple receiver types have been seen.
     pub const POLYMORPHIC: i32 = 4;
+    /// Many DOM receiver types have been seen for the same accessor.
     pub const MEGADOM: i32 = 5;
+    /// Many receiver types have been seen with the same handler.
     pub const HOMOMORPHIC: i32 = 6;
+    /// Many receiver types have been seen.
     pub const MEGAMORPHIC: i32 = 7;
+    /// A generic handler is installed and no extra typefeedback is recorded.
     pub const GENERIC: i32 = 8;
 }
 
@@ -962,8 +1057,8 @@ pub mod interceptor_kind {
     pub const kIndexed: i32 = 1;
 }
 
-// The result that might be returned by Setter/Definer/Deleter interceptor
-// callback when it doesn't throw an exception.
+/// The result that might be returned by Setter/Definer/Deleter interceptor
+/// callback when it doesn't throw an exception.
 pub type InterceptorResult = i32;
 pub mod interceptor_result {
     pub const kFalse: i32 = 0;
@@ -977,9 +1072,9 @@ pub mod thread_kind {
     pub const kBackground: i32 = 1;
 }
 
-// Union used for customized checking of the IEEE double types
-// inlined within v8 runtime, rather than going to the underlying
-// platform headers and libraries
+/// Union used for customized checking of the IEEE double types
+/// inlined within v8 runtime, rather than going to the underlying
+/// platform headers and libraries
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IeeeDoubleLittleEndianArchType {
@@ -1024,7 +1119,7 @@ pub const kIeeeDoubleMantissaWordOffset: i32 = 0;
 
 pub const kIeeeDoubleExponentWordOffset: i32 = 4;
 
-// Prediction hint for branches.
+/// Prediction hint for branches.
 pub type BranchHint = u8;
 pub mod branch_hint {
     pub const kNone: u8 = 0;
@@ -1032,19 +1127,24 @@ pub mod branch_hint {
     pub const kFalse: u8 = 2;
 }
 
-// Like BranchHint but for GotoIf/GotoIfNot.
+/// Like BranchHint but for GotoIf/GotoIfNot.
 pub type GotoHint = u8;
 pub mod goto_hint {
     pub const kNone: u8 = 0;
+    /// Jump to the given label.
     pub const kLabel: u8 = 1;
+    /// Don't jump, fall through.
     pub const kFallthrough: u8 = 2;
 }
 
-// Defines hints about receiver values based on structural knowledge.
+/// Defines hints about receiver values based on structural knowledge.
 pub type ConvertReceiverMode = u32;
 pub mod convert_receiver_mode {
+    /// Guaranteed to be null or undefined.
     pub const kNullOrUndefined: u32 = 0;
+    /// Guaranteed to never be null or undefined.
     pub const kNotNullOrUndefined: u32 = 1;
+    /// No specific knowledge about receiver.
     pub const kAny: u32 = 2;
     pub const kLast: u32 = kAny;
 }
@@ -1070,16 +1170,16 @@ pub unsafe fn op_shl_ConvertReceiverMode(os: *mut ostream, mode: ConvertReceiver
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Valid hints for the abstract operation OrdinaryToPrimitive,
-// implemented according to ES6, section 7.1.1.
+/// Valid hints for the abstract operation OrdinaryToPrimitive,
+/// implemented according to ES6, section 7.1.1.
 pub type OrdinaryToPrimitiveHint = i32;
 pub mod ordinary_to_primitive_hint {
     pub const kNumber: i32 = 0;
     pub const kString: i32 = 1;
 }
 
-// Valid hints for the abstract operation ToPrimitive,
-// implemented according to ES6, section 7.1.1.
+/// Valid hints for the abstract operation ToPrimitive,
+/// implemented according to ES6, section 7.1.1.
 pub type ToPrimitiveHint = i32;
 pub mod to_primitive_hint {
     pub const kDefault: i32 = 0;
@@ -1087,7 +1187,7 @@ pub mod to_primitive_hint {
     pub const kString: i32 = 2;
 }
 
-// Defines specifics about arguments object or rest parameter creation.
+/// Defines specifics about arguments object or rest parameter creation.
 pub type CreateArgumentsType = u8;
 pub mod create_arguments_type {
     pub const kMappedArguments: u8 = 0;
@@ -1116,25 +1216,37 @@ pub unsafe fn op_shl_CreateArgumentsType(os: *mut ostream, type_: CreateArgument
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Threshold calculated using a microbenckmark.
-// https://chromium-review.googlesource.com/c/v8/v8/+/3429210
+/// Threshold calculated using a microbenckmark.
+/// https://chromium-review.googlesource.com/c/v8/v8/+/3429210
 pub const kScopeInfoMaxInlinedLocalNamesSize: i32 = 75;
 
-// The first 4 scopes are top-level scopes. The order is used for range checks.
+/// The first 4 scopes are top-level scopes. The order is used for range checks.
 pub type ScopeType = u8;
+/// Start of top-level scopes.
+/// The top-level scope for a script or a top-level eval.
 pub const SCRIPT_SCOPE: ScopeType = 0;
+/// The top-level scope for a repl-mode script.
 pub const REPL_MODE_SCOPE: ScopeType = 1;
+/// The top-level scope for an eval source.
 pub const EVAL_SCOPE: ScopeType = 2;
+/// The scope introduced by a module literal
 pub const MODULE_SCOPE: ScopeType = 3;
+/// End of top-level scopes.
+/// The scope introduced by a class.
 pub const CLASS_SCOPE: ScopeType = 4;
+/// The top-level scope for a function.
 pub const FUNCTION_SCOPE: ScopeType = 5;
+/// The scope introduced by catch.
 pub const CATCH_SCOPE: ScopeType = 6;
+/// The scope introduced by a new block.
 pub const BLOCK_SCOPE: ScopeType = 7;
+/// The scope introduced by with.
 pub const WITH_SCOPE: ScopeType = 8;
+/// Synthetic scope for ShadowRealm NativeContexts.
 pub const SHADOW_REALM_SCOPE: ScopeType = 9;
 
-// AllocationSiteMode controls whether allocations are tracked by an allocation
-// site.
+/// AllocationSiteMode controls whether allocations are tracked by an allocation
+/// site.
 pub type AllocationSiteMode = u32;
 pub const DONT_TRACK_ALLOCATION_SITE: AllocationSiteMode = 0;
 pub const TRACK_ALLOCATION_SITE: AllocationSiteMode = 1;
@@ -1163,44 +1275,84 @@ pub const kUndefinedNanInt64: usize = ((kUndefinedNanUpper32 as usize) << 32) | 
 #[inline]
 pub unsafe fn UndefinedNan() -> f64 { uint64_to_double(kUndefinedNanInt64) }
 
-// ES6 section 20.1.2.6 Number.MAX_SAFE_INTEGER
+/// ES6 section 20.1.2.6 Number.MAX_SAFE_INTEGER
+/// 2^53-1
 pub const kMaxSafeIntegerUint64: usize = (1 << 53) - 1;
 
 pub const kMaxSafeInteger: f64 = 9007199254740991.0;
 
-// ES6 section 21.1.2.8 Number.MIN_SAFE_INTEGER
+/// ES6 section 21.1.2.8 Number.MIN_SAFE_INTEGER
 pub const kMinSafeInteger: f64 = -9007199254740991.0;
 
 pub const kMaxUInt32Double: f64 = 4294967295.0;
 
+/// 2^52 - 1
 pub const kMaxAdditiveSafeInteger: isize = (1 << 52) - 1;
 
+/// - (2^52 - 1)
 pub const kMinAdditiveSafeInteger: isize = -(1 << 52) + 1;
 
+/// 2^50 - 1
 pub const kMaxAdditiveSafeIntegerFeedback: isize = (1 << 50) - 1;
 
+/// - 2^50
 pub const kMinAdditiveSafeIntegerFeedback: isize = -(1 << 50);
 
 pub const kAdditiveSafeIntegerFeedbackBitLength: i32 = 51;
 
-// Number of bits to shift left before addition to detect potential overflow.
+/// Number of bits to shift left before addition to detect potential overflow.
 pub const kAdditiveSafeIntegerFeedbackShift: i32 = 64 - kAdditiveSafeIntegerFeedbackBitLength;
 
-// The order of this enum has to be kept in sync with the predicates below.
+/// The order of this enum has to be kept in sync with the predicates below.
 pub type VariableMode = u8;
 pub mod variable_mode {
+    /// User declared variables:
+    /// declared via 'let' declarations (first lexical)
     pub const kLet: u8 = 0;
+    /// declared via 'const' declarations
     pub const kConst: u8 = 1;
+    /// declared via 'using' declaration for explicit resource management
     pub const kUsing: u8 = 2;
+    /// declared via 'await using' declaration for explicit resource
+    /// management
+    /// (last lexical)
     pub const kAwaitUsing: u8 = 3;
+    /// declared via 'var', and 'function' declarations
     pub const kVar: u8 = 4;
+    /// Variables introduced by the compiler:
+    /// temporary variables (not user-visible), stack-allocated
+    /// unless the scope as a whole has forced context allocation
     pub const kTemporary: u8 = 5;
+    /// always require dynamic lookup (we don't know
+    /// the declaration)
     pub const kDynamic: u8 = 6;
+    /// requires dynamic lookup, but we know that the
+    /// variable is global unless it has been shadowed
+    /// by an eval-introduced variable
     pub const kDynamicGlobal: u8 = 7;
+    /// requires dynamic lookup, but we know that the
+    /// variable is local and where it is unless it
+    /// has been shadowed by an eval-introduced
+    /// variable
     pub const kDynamicLocal: u8 = 8;
+    /// Variables for private methods or accessors whose access require
+    /// brand check. Declared only in class scopes by the compiler
+    /// and allocated only in class contexts:
+    /// Does not coexist with any other variable with the same
+    /// name in the same scope.
     pub const kPrivateMethod: u8 = 9;
+    /// Incompatible with variables with the same name but
+    /// any mode other than kPrivateGetterOnly. Transition to
+    /// kPrivateGetterAndSetter if a later declaration for the
+    /// same name with kPrivateGetterOnly is made.
     pub const kPrivateSetterOnly: u8 = 10;
+    /// Incompatible with variables with the same name but
+    /// any mode other than kPrivateSetterOnly. Transition to
+    /// kPrivateGetterAndSetter if a later declaration for the
+    /// same name with kPrivateSetterOnly is made.
     pub const kPrivateGetterOnly: u8 = 11;
+    /// Does not coexist with any other variable with the
+    /// same name in the same scope.
     pub const kPrivateGetterAndSetter: u8 = 12;
     pub const kFirstImmutableLexicalVariableMode: u8 = kConst;
     pub const kLastLexicalVariableMode: u8 = kAwaitUsing;
@@ -1263,43 +1415,67 @@ pub unsafe fn IsImmutableLexicalOrPrivateVariableMode(mode: VariableMode) -> boo
 pub unsafe fn IsLexicalVariableMode(mode: VariableMode) -> bool { mode <= variable_mode::kLastLexicalVariableMode }
 
 pub type VariableLocation = u8;
+/// Before and during variable allocation, a variable whose location is
+/// not yet determined.  After allocation, a variable looked up as a
+/// property on the global object (and possibly absent).  name() is the
+/// variable name, index() is invalid.
 pub const UNALLOCATED: VariableLocation = 0;
+/// A slot in the parameter section on the stack.  index() is the
+/// parameter index, counting left-to-right.  The receiver is index -1;
+/// the first parameter is index 0.
 pub const PARAMETER: VariableLocation = 1;
+/// A slot in the local section on the stack.  index() is the variable
+/// index in the stack frame, starting at 0.
 pub const LOCAL: VariableLocation = 2;
+/// An indexed slot in a heap context.  index() is the variable index in
+/// the context object on the heap, starting at 0.  scope() is the
+/// corresponding scope.
 pub const CONTEXT: VariableLocation = 3;
+/// A named slot in a heap context.  name() is the variable name in the
+/// context object on the heap, with lookup starting at the current
+/// context.  index() is invalid.
 pub const LOOKUP: VariableLocation = 4;
+/// A named slot in a module's export table.
 pub const MODULE: VariableLocation = 5;
+/// An indexed slot in a script context. index() is the variable
+/// index in the context object on the heap, starting at 0.
+/// Important: REPL_GLOBAL variables from different scripts with the
+///            same name share a single script context slot. Every
+///            script context will reserve a slot, but only one will be used.
+/// REPL_GLOBAL variables are stored in script contexts, but accessed like
+/// globals, i.e. they always require a lookup at runtime to find the right
+/// script context.
 pub const REPL_GLOBAL: VariableLocation = 6;
 pub const kLastVariableLocation: VariableLocation = REPL_GLOBAL;
 
-// ES6 specifies declarative environment records with mutable and immutable
-// bindings that can be in two states: initialized and uninitialized.
-// When accessing a binding, it needs to be checked for initialization.
-// However in the following cases the binding is initialized immediately
-// after creation so the initialization check can always be skipped:
-//
-// 1. Var declared local variables.
-//      var foo;
-// 2. A local variable introduced by a function declaration.
-//      function foo() {}
-// 3. Parameters
-//      function x(foo) {}
-// 4. Catch bound variables.
-//      try {} catch (foo) {}
-// 6. Function name variables of named function expressions.
-//      var x = function foo() {}
-// 7. Implicit binding of 'this'.
-// 8. Implicit binding of 'arguments' in functions.
-//
-// The following enum specifies a flag that indicates if the binding needs a
-// distinct initialization step (kNeedsInitialization) or if the binding is
-// immediately initialized upon creation (kCreatedInitialized).
+/// ES6 specifies declarative environment records with mutable and immutable
+/// bindings that can be in two states: initialized and uninitialized.
+/// When accessing a binding, it needs to be checked for initialization.
+/// However in the following cases the binding is initialized immediately
+/// after creation so the initialization check can always be skipped:
+///
+/// 1. Var declared local variables.
+///      var foo;
+/// 2. A local variable introduced by a function declaration.
+///      function foo() {}
+/// 3. Parameters
+///      function x(foo) {}
+/// 4. Catch bound variables.
+///      try {} catch (foo) {}
+/// 6. Function name variables of named function expressions.
+///      var x = function foo() {}
+/// 7. Implicit binding of 'this'.
+/// 8. Implicit binding of 'arguments' in functions.
+///
+/// The following enum specifies a flag that indicates if the binding needs a
+/// distinct initialization step (kNeedsInitialization) or if the binding is
+/// immediately initialized upon creation (kCreatedInitialized).
 pub type InitializationFlag = u8;
 pub const kNeedsInitialization: InitializationFlag = 0;
 pub const kCreatedInitialized: InitializationFlag = 1;
 
-// Static variables can only be used with the class in the closest
-// class scope as receivers.
+/// Static variables can only be used with the class in the closest
+/// class scope as receivers.
 pub type IsStaticFlag = u8;
 pub mod is_static_flag {
     pub const kNotStatic: u8 = 0;
@@ -1339,7 +1515,7 @@ impl BinaryOperationFeedback {
     pub const kAny: BinaryOperationFeedback_Type = 0x1FF;
 }
 
-// clang-format off
+/// clang-format off
 pub type BinaryOperationFeedback_TypeIndex = u8;
 pub mod binary_operation_feedback_type_index {
     pub const kNone: u8 = 0;
@@ -1361,7 +1537,7 @@ pub mod binary_operation_feedback_type_index {
 impl BinaryOperationFeedback {
     pub const kNumTypeIndices: u32 = binary_operation_feedback_type_index::kLastTypeIndex as u32 + 1;
 
-    // round up to 2^x for better memory access
+    /// round up to 2^x for better memory access
     pub const kTransitionMapStride: u32 = 16;
 
     #[inline]
@@ -1520,7 +1696,7 @@ impl CompareOperationFeedback {
     pub const kAny: CompareOperationFeedback_Type = CompareOperationFeedback::kAnyMask;
 }
 
-// clang-format off
+/// clang-format off
 pub type CompareOperationFeedback_TypeIndex = u8;
 pub mod compare_operation_feedback_type_index {
     pub const kNone: u8 = 0;
@@ -1601,7 +1777,7 @@ impl CompareOperationFeedback {
 
     pub const kNumTypeIndices: u32 = compare_operation_feedback_type_index::kLastTypeIndex as u32 + 1;
 
-    // round up to 2^x for better memory access
+    /// round up to 2^x for better memory access
     pub const kTransitionMapStride: u32 = 32;
 
     #[inline]
@@ -1703,11 +1879,11 @@ impl TypeOfFeedback {
         TypeOfFeedback::kSmi | TypeOfFeedback::kHeapNumber | TypeOfFeedback::kFunction | TypeOfFeedback::kString;
 }
 
-// Type feedback is encoded in such a way that, we can combine the feedback
-// at different points by performing an 'OR' operation. Type feedback moves
-// to a more generic type when we combine feedback.
-// kNone -> kEnumCacheKeysAndIndices -> kEnumCacheKeys -> kAny
-// kNone -> kEnumeratorHolder -> kAny
+/// Type feedback is encoded in such a way that, we can combine the feedback
+/// at different points by performing an 'OR' operation. Type feedback moves
+/// to a more generic type when we combine feedback.
+/// kNone -> kEnumCacheKeysAndIndices -> kEnumCacheKeys -> kAny
+/// kNone -> kEnumeratorHolder -> kAny
 pub type ForInFeedback = u8;
 pub mod for_in_feedback {
     pub const kNone: u8 = 0;
@@ -1719,7 +1895,10 @@ pub mod for_in_feedback {
 
 pub type UnicodeEncoding = u8;
 pub mod unicode_encoding {
+    /// Different unicode encodings in a |word32|:
+    /// hi 16bits -> trailing surrogate or 0, low 16bits -> lead surrogate
     pub const UTF16: u8 = 0;
+    /// full UTF32 code unit / Unicode codepoint
     pub const UTF32: u8 = 1;
 }
 
@@ -1759,8 +1938,13 @@ pub unsafe fn op_shl_CollectionKind(os: *mut ostream, kind: CollectionKind) -> *
 
 pub type IsolateExecutionModeFlag = u8;
 pub mod isolate_execution_mode_flag {
+    /// Default execution mode.
     pub const kNoFlags: u8 = 0;
+    /// Set if the Isolate is being profiled. Causes collection of extra compile
+    /// info.
     pub const kIsProfiling: u8 = 1 << 0;
+    /// Set if side effect checking is enabled for the Isolate.
+    /// See Debug::StartSideEffectCheckMode().
     pub const kCheckSideEffects: u8 = 1 << 1;
 }
 
@@ -1778,8 +1962,8 @@ pub unsafe fn op_or(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> Flags<u
     base_op_or_T_T_62dcf(Flags::<u8, u8>::base_new_T_a7beb(lhs), rhs)
 }
 
-// Flags for the runtime function kDefineKeyedOwnPropertyInLiteral.
-// - Whether the function name should be set or not.
+/// Flags for the runtime function kDefineKeyedOwnPropertyInLiteral.
+/// - Whether the function name should be set or not.
 pub type DefineKeyedOwnPropertyInLiteralFlag = i32;
 pub mod define_keyed_own_property_in_literal_flag {
     pub const kNoFlags: i32 = 0;
@@ -1806,28 +1990,28 @@ pub const kExternalUint8ClampedArray: ExternalArrayType = 10;
 pub const kExternalBigInt64Array: ExternalArrayType = 11;
 pub const kExternalBigUint64Array: ExternalArrayType = 12;
 
-// State machine:
-// S(tate)0: kPending
-// S1: kEarlySparkplug
-// S2: kDelayMaglev
-// S3: kEarlyMaglev
-// S4: kEarlyTurbofan
-// S5: kNormal
-//
-// C(ondition)0: sparkplug compile
-// C1: maglev compile
-// C2: deopt early
-// C3: ic was stable early
-// C4: turbofan compile
-// C5: ic change or deopt
-//
-// S0 - C0 -> S1 - C1 - C3 -> S3 - C4 -> S4 -|
-//                 |    |                    |
-//                 |    |--------------------|
-//                 |             |
-//                 C2            C5
-//                 |             |
-//                 --> S2        --> S5
+/// State machine:
+/// S(tate)0: kPending
+/// S1: kEarlySparkplug
+/// S2: kDelayMaglev
+/// S3: kEarlyMaglev
+/// S4: kEarlyTurbofan
+/// S5: kNormal
+///
+/// C(ondition)0: sparkplug compile
+/// C1: maglev compile
+/// C2: deopt early
+/// C3: ic was stable early
+/// C4: turbofan compile
+/// C5: ic change or deopt
+///
+/// S0 - C0 -> S1 - C1 - C3 -> S3 - C4 -> S4 -|
+///                 |    |                    |
+///                 |    |--------------------|
+///                 |             |
+///                 C2            C5
+///                 |             |
+///                 --> S2        --> S5
 pub type CachedTieringDecision = i32;
 pub mod cached_tiering_decision {
     pub const kPending: i32 = 0;
@@ -1909,12 +2093,15 @@ pub unsafe fn op_shl(os: *mut ostream, shared: StrongAlias<SharedFlagTag, bool>)
     )
 }
 
-// An architecture independent representation of the sets of registers available
-// for instruction creation.
+/// An architecture independent representation of the sets of registers available
+/// for instruction creation.
 pub type AliasingKind = i32;
 pub mod aliasing_kind {
+    /// Registers alias a single register of every other size (e.g. Intel).
     pub const kOverlap: i32 = 0;
+    /// Registers alias two registers of the next smaller size (e.g. ARM).
     pub const kCombine: i32 = 1;
+    /// SIMD128 Registers are independent of every other size (e.g Riscv)
     pub const kIndependent: i32 = 2;
 }
 
@@ -2008,14 +2195,14 @@ pub mod ic_check_type {
     pub const kProperty: i32 = 1;
 }
 
-// Helper stubs can be called in different ways depending on where the target
-// code is located and how the call sequence is expected to look like:
-//  - CodeObject: Call on-heap {Code} object via {RelocInfo::CODE_TARGET}.
-//  - WasmRuntimeStub: Call native {WasmCode} stub via
-//    {RelocInfo::WASM_STUB_CALL}.
-//  - BuiltinPointer: Call a builtin based on a builtin pointer with dynamic
-//    contents. If builtins are embedded, we call directly into off-heap code
-//    without going through the on-heap Code trampoline.
+/// Helper stubs can be called in different ways depending on where the target
+/// code is located and how the call sequence is expected to look like:
+///  - CodeObject: Call on-heap {Code} object via {RelocInfo::CODE_TARGET}.
+///  - WasmRuntimeStub: Call native {WasmCode} stub via
+///    {RelocInfo::WASM_STUB_CALL}.
+///  - BuiltinPointer: Call a builtin based on a builtin pointer with dynamic
+///    contents. If builtins are embedded, we call directly into off-heap code
+///    without going through the on-heap Code trampoline.
 pub type StubCallMode = i32;
 pub mod stub_call_mode {
     pub const kCallCodeObject: i32 = 0;
@@ -2045,23 +2232,23 @@ pub const kJSArgcReceiverSlots: i32 = 1;
 
 pub const kDontAdaptArgumentsSentinel: u16 = 0;
 
-// Helper to get the parameter count for functions with JS linkage.
+/// Helper to get the parameter count for functions with JS linkage.
 #[inline]
 pub unsafe fn JSParameterCount(param_count_without_receiver: i32) -> i32 {
     param_count_without_receiver.wrapping_add(kJSArgcReceiverSlots)
 }
 
-// A special {Parameter} index for JSCalls that represents the closure.
-// The constant is defined here for accessibility (without having to include TF
-// internals), even though it is mostly relevant to Turbofan.
+/// A special {Parameter} index for JSCalls that represents the closure.
+/// The constant is defined here for accessibility (without having to include TF
+/// internals), even though it is mostly relevant to Turbofan.
 pub const kJSCallClosureParameterIndex: i32 = -1;
 
 pub const kMinParameterIndex: i32 = kJSCallClosureParameterIndex;
 
-// Opaque data type for identifying stack frames. Used extensively
-// by the debugger.
-// ID_MIN_VALUE and ID_MAX_VALUE are specified to ensure that enumeration type
-// has correct value range (see Issue 830 for more details).
+/// Opaque data type for identifying stack frames. Used extensively
+/// by the debugger.
+/// ID_MIN_VALUE and ID_MAX_VALUE are specified to ensure that enumeration type
+/// has correct value range (see Issue 830 for more details).
 pub type StackFrameId = i32;
 pub const ID_MIN_VALUE: StackFrameId = kMinInt;
 pub const ID_MAX_VALUE: StackFrameId = kMaxInt;
@@ -2076,9 +2263,9 @@ pub mod exception_status {
 #[inline(always)]
 pub unsafe fn op_lnot(status: ExceptionStatus) -> bool { !status }
 
-// Used in the ScopeInfo flags fields for the function name variable for named
-// function expressions, and for the receiver. Must be declared here so that it
-// can be used in Torque.
+/// Used in the ScopeInfo flags fields for the function name variable for named
+/// function expressions, and for the receiver. Must be declared here so that it
+/// can be used in Torque.
 pub type VariableAllocationInfo = i32;
 pub mod variable_allocation_info {
     pub const NONE: i32 = 0;
@@ -2112,20 +2299,29 @@ pub struct int31_t {
 
 impl int31_t {
     #[inline]
-    pub unsafe fn new(value: i32) -> Self { Self { value_: value } }
+    pub unsafe fn new(value: i32) -> Self {
+        // NOLINT(runtime/explicit)
+        Self { value_: value }
+    }
 
     #[inline]
     pub unsafe fn to_i32(self) -> i32 { self.value_ }
 }
 
 pub type PropertiesEnumerationMode = u32;
+/// String and then Symbol properties according to the spec
+/// https://tc39.es/ecma262/#sec-object.assign
 pub const kEnumerationOrder: PropertiesEnumerationMode = 0;
+/// Order of property addition
 pub const kPropertyAdditionOrder: PropertiesEnumerationMode = 1;
 
 pub type StringTransitionStrategy = i32;
 pub mod string_transition_strategy {
+    /// The string must be transitioned to a new representation by first copying.
     pub const kCopy: i32 = 0;
+    /// The string can be transitioned in-place by changing its map.
     pub const kInPlace: i32 = 1;
+    /// The string is already transitioned to the desired representation.
     pub const kAlreadyTransitioned: i32 = 2;
 }
 
@@ -2145,7 +2341,17 @@ impl WasmCodePointer {
     pub unsafe fn new() -> Self { Self { value_: u32::MAX } }
 
     #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
+    pub unsafe fn new_u32(value: u32) -> Self {
+        // Most `WasmCodePointer`s are stored in trusted space (in
+        // `WasmInternalFunction` and `WasmDispatchTable`). A few rare pointers are
+        // stored in untrusted space, like feedback data. We need to be careful
+        // there to either validate the pointer before use or otherwise making sure
+        // that a manipulated code pointer does not cause a sandbox escape.
+        // This DCHECK does not protect against anything but catches such cases
+        // earlier.
+        // Calls via WasmCodePointer to already mask the value to avoid OOB reads.
+        Self { value_: value }
+    }
 
     #[inline]
     pub unsafe fn value(self) -> u32 { self.value_ }
@@ -2191,7 +2397,7 @@ pub unsafe fn op_shl_SilenceNanMode(os: *mut ostream, mode: SilenceNanMode) -> *
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Tag dispatching support for atomic loads and stores.
+/// Tag dispatching support for atomic loads and stores.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AcquireLoadTag {

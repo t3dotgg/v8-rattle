@@ -336,6 +336,7 @@ impl BreakHandler {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const BreakHandler_VTABLE.0.0.slots as *const rt::Table;
+        // Check that all expected breakpoints have been hit.
         let _cmp = CmpEQImpl_i32_usize((*this).count_, vector_BreakPoint::size(&raw const (*this).expected_breaks_));
         rt::check!(_cmp, V8_Fatal, c"count_ == expected_breaks_.size()");
         SetDebugDelegate(
@@ -460,7 +461,7 @@ pub unsafe fn ClearBreakpoint(
     );
 }
 
-// Wrapper with operator<<.
+/// Wrapper with operator<<.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmValWrapper {
@@ -672,7 +673,7 @@ impl CollectValuesBreakHandler {
     }
 }
 
-// Special template to explicitly cast to WasmValue.
+/// Special template to explicitly cast to WasmValue.
 pub unsafe fn MakeWasmVal_f64(arg: f64) -> WasmValue {
     rt::local!(v_1, WasmValue);
     WasmValue::ctor_f64(v_1, arg);
@@ -691,8 +692,9 @@ pub unsafe fn MakeWasmVal_i32(arg: i32) -> WasmValue {
     *v_1
 }
 
-// Translate long to i64 (ambiguous otherwise).
+/// Translate long to i64 (ambiguous otherwise).
 pub unsafe fn MakeWasmVal_isize(arg: isize) -> WasmValue {
+    // NOLINT: allow long parameter
     rt::local!(v_1, WasmValue);
     WasmValue::ctor_isize(v_1, arg);
     *v_1
@@ -1211,8 +1213,7 @@ pub unsafe fn RunWasm_WasmSimpleBreak(execution_tier: TestExecutionTier) {
     rt::local!(count_breaks, BreakHandler);
     {
         rt::temp!(t_1, [BreakHandler_BreakPoint; 1]);
-        let a_2 = t_1.p() as *mut BreakHandler_BreakPoint;
-        BreakHandler_BreakPoint::ctor(a_2, 4, BreakHandler::Continue);
+        BreakHandler_BreakPoint::ctor(t_1.p() as *mut BreakHandler_BreakPoint, 4, BreakHandler::Continue);
         BreakHandler::ctor(
             count_breaks,
             isolate,
@@ -1473,8 +1474,7 @@ pub unsafe fn RunWasm_WasmNonBreakablePosition(execution_tier: TestExecutionTier
     rt::local!(count_breaks, BreakHandler);
     {
         rt::temp!(t_1, [BreakHandler_BreakPoint; 1]);
-        let a_2 = t_1.p() as *mut BreakHandler_BreakPoint;
-        BreakHandler_BreakPoint::ctor(a_2, 4, BreakHandler::Continue);
+        BreakHandler_BreakPoint::ctor(t_1.p() as *mut BreakHandler_BreakPoint, 4, BreakHandler::Continue);
         BreakHandler::ctor(
             count_breaks,
             isolate,
@@ -1740,6 +1740,9 @@ pub unsafe fn RunWasm_WasmSimpleStepping(execution_tier: TestExecutionTier) {
         1,
         1,
     );
+    // I32Const
+    // I32Const
+    // I32Add
     rt::local!(count_breaks, BreakHandler);
     {
         rt::temp!(t_1, [BreakHandler_BreakPoint; 3]);
@@ -1988,6 +1991,10 @@ pub unsafe fn RunWasm_WasmStepInAndOut(execution_tier: TestExecutionTier) {
     WasmRunnerBase::SwitchToDebug(runner as *mut WasmRunnerBase);
     let f2 = WasmRunnerBase::NewFunction_void(runner as *mut WasmRunnerBase, std::ptr::null::<i8>());
     WasmFunctionCompiler::AllocateLocal(f2, kWasmI32.to_ValueType());
+    // Call f2 via indirect call, because a direct call requires f2 to exist when
+    // we compile main, but we need to compile main first so that the order of
+    // functions in the code section matches the function indexes.
+
     // return arg0
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
@@ -2036,6 +2043,10 @@ pub unsafe fn RunWasm_WasmStepInAndOut(execution_tier: TestExecutionTier) {
     );
     // Set first breakpoint on the LocalGet (offset 19) before the Call.
     SetBreakpoint(runner as *mut WasmRunnerBase, WasmFunctionCompiler::function_index(f2) as i32, 19, 19);
+    // LocalGet
+    // Call
+    // in f2
+    // After Call
     rt::local!(count_breaks, BreakHandler);
     {
         rt::temp!(t_1, [BreakHandler_BreakPoint; 4]);
@@ -2287,6 +2298,9 @@ pub unsafe fn RunWasm_WasmGetLocalsAndStack(execution_tier: TestExecutionTier) {
     WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmI64.to_ValueType());
     WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmF32.to_ValueType());
     WasmRunnerBase::AllocateLocal(runner as *mut WasmRunnerBase, kWasmF64.to_ValueType());
+    // set [1] to 17
+    // set [2] to <arg0> = 7
+    // set [3] to <arg1>/2 = 8.5
     WasmRunnerBase::Build_initializer_list_const_u8(
         runner as *mut WasmRunnerBase,
         initializer_list::<u8> {
@@ -2332,6 +2346,18 @@ pub unsafe fn RunWasm_WasmGetLocalsAndStack(execution_tier: TestExecutionTier) {
         7,
         7,
     );
+    // params + locals          stack
+    // 0: i64.const[17]
+    // 1: set_local[1]
+    // 2: get_local[0]
+    // 3: f32.convert_s
+    // 4: set_local[2]
+    // 5: get_local[1]
+    // 6: f64.convert_s
+    // 7: f64.const[2]
+    // 8: f64.div
+    // 9: set_local[3]
+    // 10: end
     rt::local!(break_handler, CollectValuesBreakHandler);
     {
         rt::temp!(t_1, [CollectValuesBreakHandler_BreakpointValues; 11]);
@@ -3598,8 +3624,7 @@ pub unsafe fn RunWasm_WasmBreakInPostMVP(execution_tier: TestExecutionTier) {
     rt::local!(count_breaks, BreakHandler);
     {
         rt::temp!(t_1, [BreakHandler_BreakPoint; 1]);
-        let a_2 = t_1.p() as *mut BreakHandler_BreakPoint;
-        BreakHandler_BreakPoint::ctor(a_2, 3, BreakHandler::Continue);
+        BreakHandler_BreakPoint::ctor(t_1.p() as *mut BreakHandler_BreakPoint, 3, BreakHandler::Continue);
         BreakHandler::ctor(
             count_breaks,
             isolate,
@@ -3837,7 +3862,7 @@ impl WasmBreakpointsTest_RunWasmTurbofan_WasmBreakInPostMVP_Test {
 pub unsafe fn RunWasm_Regress10889(execution_tier: TestExecutionTier) {
     rt::local!(scope_print_wasm_code0, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_print_wasm_code0, &raw mut (*v8_flags.p()).print_wasm_code, true);
-    let ___scope_print_wasm_code0 = rt::guard(scope_print_wasm_code0);
+    let _scope_print_wasm_code0 = rt::guard(scope_print_wasm_code0);
     rt::local!(runner, wasm_WasmRunner_2f23b<i32>);
     wasm_WasmRunner_2f23b::<i32>::wasm_ctor_TestExecutionTier_91_7c12c(runner, execution_tier);
     let _runner = rt::guard(runner);
@@ -4138,6 +4163,7 @@ pub unsafe fn RunWasm_WasmBreakpointMultipleScripts(execution_tier: TestExecutio
             FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
         ),
     ));
+    // Set two breakpoints at the same offset on script1, and one on script2.
     rt::check!(
         WasmScript::SetBreakPoint(script1, &raw mut code_offset, bp1),
         V8_Fatal,
@@ -4153,6 +4179,8 @@ pub unsafe fn RunWasm_WasmBreakpointMultipleScripts(execution_tier: TestExecutio
         V8_Fatal,
         c"WasmScript::SetBreakPoint(script2, &code_offset, bp3)"
     );
+    // Clearing bp1 (on script1) and bp3 (on script2) must leave bp2 active on
+    // script1.
     rt::check!(
         WasmScript::ClearBreakPoint(script1, code_offset, bp1),
         V8_Fatal,
@@ -4166,8 +4194,7 @@ pub unsafe fn RunWasm_WasmBreakpointMultipleScripts(execution_tier: TestExecutio
     rt::local!(count_breaks, BreakHandler);
     {
         rt::temp!(t_1, [BreakHandler_BreakPoint; 1]);
-        let a_2 = t_1.p() as *mut BreakHandler_BreakPoint;
-        BreakHandler_BreakPoint::ctor(a_2, 1, BreakHandler::Continue);
+        BreakHandler_BreakPoint::ctor(t_1.p() as *mut BreakHandler_BreakPoint, 1, BreakHandler::Continue);
         BreakHandler::ctor(
             count_breaks,
             isolate,
@@ -4196,6 +4223,8 @@ pub unsafe fn RunWasm_WasmBreakpointMultipleScripts(execution_tier: TestExecutio
     ));
     let _cmp = base_CmpEQImpl_T_T_424_52daf(14, GetIntReturnValue(retval));
     rt::check!(_cmp, V8_Fatal, c"14 == GetIntReturnValue(retval)");
+    // Clearing the last remaining breakpoint (bp2 on script1) must remove it
+    // from DebugInfo, and clearing again must return false.
     rt::check!(
         WasmScript::ClearBreakPoint(script1, code_offset, bp2),
         V8_Fatal,

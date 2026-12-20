@@ -718,6 +718,7 @@ impl HeapWriteBarrierTest_WriteBarrier_MarkingExtension_Test {
             host,
             extension,
         );
+        // Concurrent marking barrier should mark the value now.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ArrayBufferExtension::IsMarked(extension)),

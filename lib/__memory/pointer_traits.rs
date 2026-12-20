@@ -2129,10 +2129,10 @@ pub unsafe fn __to_address<T: Copy>(__p: __wrap_iter<T>) -> T { __p.op_arrow() }
 #[inline]
 pub unsafe fn to_address<T: Copy>(__p: __wrap_iter<T>) -> T { __to_address::<T>(__p) }
 
-// This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to
-// `__void_pointer` by obtaining the underlying raw pointer from the fancy pointer using `std::to_address`,
-// then dereferencing it to retrieve the pointed-to object, and finally constructing the target fancy pointer
-// to that object using the `std::pointer_traits<>::pointer_to` function.
+/// This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to
+/// `__void_pointer` by obtaining the underlying raw pointer from the fancy pointer using `std::to_address`,
+/// then dereferencing it to retrieve the pointed-to object, and finally constructing the target fancy pointer
+/// to that object using the `std::pointer_traits<>::pointer_to` function.
 #[inline]
 pub unsafe fn __Cr___static_fancy_pointer_cast_T_245_164bf<T: Copy, U: Copy>(__p: *mut T) -> *mut U {
     if !__p.is_null() { pointer_traits::<*mut U>::pointer_to(__p as *mut U) } else { std::ptr::null_mut::<U>() }

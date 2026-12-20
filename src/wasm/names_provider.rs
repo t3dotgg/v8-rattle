@@ -77,10 +77,10 @@ impl NamesProvider {
         Self::ComputeNamesFromImportsExports(this);
     }
 
-    // Function names are generally handled separately from other names; in
-    // particular we support decoding function names without decoding any other
-    // names, in which case also computing fallback names from imports and exports
-    // must happen separately.
+    /// Function names are generally handled separately from other names; in
+    /// particular we support decoding function names without decoding any other
+    /// names, in which case also computing fallback names from imports and exports
+    /// must happen separately.
     pub unsafe fn ComputeFunctionNamesFromImportsExports(this: *mut Self) {
         (*this).has_computed_function_import_names_ = true;
         // When tracing streaming compilations, we might not yet have wire bytes.
@@ -130,7 +130,9 @@ impl NamesProvider {
             vector_WasmImport::end_const(&raw const (*(*this).module_).import_table).__i_,
         ) {
             match import.kind {
-                kExternalFunction | kExternalExactFunction => {}
+                kExternalFunction | kExternalExactFunction => {
+                    // Functions are handled separately.
+                }
                 kExternalTable => {
                     if AdaptiveMap::<WireBytesRef>::Has(
                         &raw const (*(*this).name_section_names_.op_arrow()).table_names_,
@@ -175,7 +177,9 @@ impl NamesProvider {
             vector_WasmExport::end_const(&raw const (*(*this).module_).export_table).__i_,
         ) {
             match (*ex).kind {
-                kExternalFunction | kExternalExactFunction => {}
+                kExternalFunction | kExternalExactFunction => {
+                    // Functions are handled separately.
+                }
                 kExternalTable => {
                     if AdaptiveMap::<WireBytesRef>::Has(
                         &raw const (*(*this).name_section_names_.op_arrow()).table_names_,
@@ -218,18 +222,19 @@ impl NamesProvider {
     }
 }
 
-// Any disallowed characters get replaced with '_'. Reference:
-// https://webassembly.github.io/spec/core/text/values.html#text-id
+/// Any disallowed characters get replaced with '_'. Reference:
+/// https://webassembly.github.io/spec/core/text/values.html#text-id
 pub static kIdentifierChar: rt::Const<[i8; 96]> = rt::Const::new(rt::chars(
     b"_!_#$%&'__*+_-./0123456789:_<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ_\\_^_`abcdefghijklmnopqrstuvwxyz_|_~_",
 ));
 
-// To match legacy wasmparser behavior, we emit one '_' per invalid UTF16
-// code unit.
-// We could decide that we don't care much how exactly non-ASCII names are
-// rendered and simplify this to "one '_' per invalid UTF8 byte".
+/// To match legacy wasmparser behavior, we emit one '_' per invalid UTF16
+/// code unit.
+/// We could decide that we don't care much how exactly non-ASCII names are
+/// rendered and simplify this to "one '_' per invalid UTF8 byte".
 pub unsafe fn SanitizeUnicodeName(out: *mut StringBuilder, utf8_src: *const u8, length: usize) {
     if length == 0 {
+        // Illegal nullptrs arise below when length == 0.
         return;
     }
     let utf8_data = base_Vector_d161b::<u8>::new_T_usize(utf8_src, length);
@@ -931,8 +936,8 @@ impl CanonicalTypeNamesProvider {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamesProvider {
-    // Lazy loading must guard against concurrent modifications from multiple
-    // {WasmModuleObject}s.
+    /// Lazy loading must guard against concurrent modifications from multiple
+    /// {WasmModuleObject}s.
     pub mutex_: Mutex,
     pub has_decoded_: bool,
     pub has_computed_function_import_names_: bool,
@@ -952,9 +957,9 @@ impl rt::Destroy for NamesProvider {
     unsafe fn destroy(this: *mut NamesProvider) { NamesProvider::dtor(this) }
 }
 
-// {kWasmInternal}: only return raw name from name section.
-// {kDevTools}: prepend '$', use import/export names as fallback,
-// or "$funcN" as default.
+/// {kWasmInternal}: only return raw name from name section.
+/// {kDevTools}: prepend '$', use import/export names as fallback,
+/// or "$funcN" as default.
 pub type NamesProvider_FunctionNamesBehavior = bool;
 impl NamesProvider {
     pub const kWasmInternal: NamesProvider_FunctionNamesBehavior = false;
@@ -977,7 +982,7 @@ impl NamesProvider {
     }
 }
 
-// Specialized version for canonical type names.
+/// Specialized version for canonical type names.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CanonicalTypeNamesProvider {

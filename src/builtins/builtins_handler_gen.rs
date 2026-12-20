@@ -237,8 +237,8 @@ impl Generate {
 
     pub unsafe fn StoreIC_NoFeedback(state: *mut CodeAssemblerState) { StoreICNoFeedbackGenerator::Generate(state); }
 
-    // For the "no feedback" case, we don't need to distinguish between "in literal"
-    // and "not in literal".
+    /// For the "no feedback" case, we don't need to distinguish between "in literal"
+    /// and "not in literal".
     pub unsafe fn DefineNamedOwnIC_NoFeedback(state: *mut CodeAssemblerState) {
         DefineNamedOwnICNoFeedbackGenerator::Generate(state);
     }
@@ -389,7 +389,7 @@ impl HandlerBuiltinsAssembler {
             if_unknown_type,
             &raw mut combined_elements_kinds as *const i32,
             &raw mut elements_kind_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 12]>(),
+            rt::len(&raw const combined_elements_kinds),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS_HOLEY_SMI_ELEMENTS);
         __Cr_function_fn_9aa36::__Cr_call_T_T_const_0e045(case_function, PACKED_SMI_ELEMENTS, HOLEY_SMI_ELEMENTS);
@@ -1102,7 +1102,7 @@ impl HandlerBuiltinsAssembler {
             if_unknown_type,
             &raw mut elements_kinds as *const i32,
             &raw mut elements_kind_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 34]>(),
+            rt::len(&raw const elements_kinds),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_PACKED_SMI_ELEMENTS);
         if !handle_typed_elements_kind && IsTypedArrayOrRabGsabTypedArrayElementsKind(PACKED_SMI_ELEMENTS) {
@@ -1491,6 +1491,9 @@ impl HandlerBuiltinsAssembler {
         rt::local!(miss, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _miss = rt::guard(miss);
+        // For typed arrays maybe_converted_value contains the value obtained after
+        // calling ToNumber. We should pass the converted value to the runtime to
+        // avoid doing the user visible conversion again.
         rt::local!(maybe_converted_value, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             maybe_converted_value,

@@ -13,13 +13,13 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 
 impl internal_ExternalPointerMember_b9afb {
     #[inline]
-    pub unsafe fn Init_24<const tag: u16>(
+    pub unsafe fn Init_24<const TAG: u16>(
         this: *mut Self,
         host_address: usize,
         isolate: IsolateForSandbox,
         value: usize,
     ) {
-        InitExternalPointerField::<tag>(host_address, &raw mut (*this).storage_ as *mut i8 as usize, isolate, value);
+        InitExternalPointerField::<TAG>(host_address, &raw mut (*this).storage_ as *mut i8 as usize, isolate, value);
     }
 
     #[inline]
@@ -118,19 +118,21 @@ impl internal_ExternalPointerMember_b9afb {
     }
 }
 
+/// Creates and initializes an entry in the external pointer table and writes the
+/// handle for that entry to the field.
 #[inline(always)]
-pub unsafe fn InitExternalPointerField<const tag: u16>(
+pub unsafe fn InitExternalPointerField<const TAG: u16>(
     host_address: usize,
     field_address: usize,
     mut isolate: IsolateForSandbox,
     value: usize,
 ) -> u32 {
-    let table = IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange::new(tag));
+    let table = IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange::new(TAG));
     let handle = ExternalPointerTable::AllocateAndInitializeEntry(
         table,
-        IsolateForSandbox::GetExternalPointerTableSpaceFor(&raw mut isolate, TagRange::new(tag), host_address),
+        IsolateForSandbox::GetExternalPointerTableSpaceFor(&raw mut isolate, TagRange::new(TAG), host_address),
         value,
-        tag,
+        TAG,
     );
     // Use a Release_Store to ensure that the store of the pointer into the
     // table is not reordered after the store of the handle. Otherwise, other
@@ -174,6 +176,15 @@ pub unsafe fn Relaxed_ReadExternalPointerHandle(field_address: usize) -> u32 {
     AsAtomicImpl::<i32>::Relaxed_Load_u32(location)
 }
 
+/// If pointer compression is enabled: reads the ExternalPointerHandle from the
+/// field and loads the corresponding external pointer from the external pointer
+/// table. If pointer compression is disabled: loads the external pointer from
+/// the field.
+///
+/// This can be used for both regular and lazily-initialized external pointer
+/// fields since lazily-initialized field will initially contain
+/// kNullExternalPointerHandle, which is guaranteed to result in kNullAddress
+/// being returned from the external pointer table.
 #[inline(always)]
 pub unsafe fn internal_ReadExternalPointerField_usize_IsolateForSandbox_209_c5885<const N: u16>(
     field_address: usize,
@@ -214,18 +225,22 @@ pub unsafe fn ReadExternalPointerField_ExternalPointerTagRange(
     )
 }
 
+/// If pointer compression is enabled: reads the ExternalPointerHandle from the
+/// field and stores the external pointer to the corresponding entry in the
+/// external pointer table. If pointer compression is disabled: stores the
+/// external pointer to the field.
 #[inline(always)]
-pub unsafe fn WriteExternalPointerField<const tag: u16>(
+pub unsafe fn WriteExternalPointerField<const TAG: u16>(
     field_address: usize,
     mut isolate: IsolateForSandbox,
     value: usize,
 ) {
     let handle = Relaxed_ReadExternalPointerHandle(field_address);
     ExternalPointerTable::Set(
-        IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange::new(tag)),
+        IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, TagRange::new(TAG)),
         handle,
         value,
-        tag,
+        TAG,
     );
 }
 
@@ -235,11 +250,11 @@ pub struct internal_ExternalPointerMember_b9afb {
     pub storage_: [i8; size_of::<u32>()],
 }
 
-// Specialization of ExternalPointerMember for tags that need callback
-// redirection on the simulator.
-//
-// Currently only supports a single tag instead of a tag range, since different
-// tags need different redirection types.
+/// Specialization of ExternalPointerMember for tags that need callback
+/// redirection on the simulator.
+///
+/// Currently only supports a single tag instead of a tag range, since different
+/// tags need different redirection types.
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
 pub struct internal_ExternalPointerMember_231d9 {

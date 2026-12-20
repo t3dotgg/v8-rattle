@@ -101,6 +101,10 @@ use crate::src::tracing::traced_value::TracedValue;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 impl CodeEntry {
+    // Include the non-inl header before the rest of the headers.
+
+    /// CodeEntry may reference strings (|name|, |resource_name|) managed by a
+    /// StringsStorage instance. These must be freed via ReleaseStrings.
     #[inline]
     pub unsafe fn new(
         tag: LogEventListener_CodeTag,
@@ -171,6 +175,8 @@ impl SourcePositionTable {
         {
             return;
         }
+        // Check that we are inserting in ascending order, so that the vector remains
+        // sorted.
         if vector_SourcePositionTuple::empty(&raw const (*this).pc_offsets_to_lines_)
             || (*vector_SourcePositionTuple::back(&raw mut (*this).pc_offsets_to_lines_)).line_number != pos.line
             || (*vector_SourcePositionTuple::back(&raw mut (*this).pc_offsets_to_lines_)).column_number != pos.column
@@ -279,7 +285,6 @@ pub static CodeEntry_kUnresolvedFunctionName: rt::Const<*const i8> = rt::Const::
 pub static CodeEntry_kRootEntryName: rt::Const<*const i8> = rt::Const::new(c"(root)".as_ptr());
 
 impl CodeEntry {
-    // static
     pub unsafe fn program_entry() -> *mut Self {
         if CodeEntry_program_entry_kProgramEntry_guard.begin() {
             LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
@@ -303,7 +308,6 @@ pub static CodeEntry_program_entry_kProgramEntry: rt::Global<LeakyObject<CodeEnt
 pub static CodeEntry_program_entry_kProgramEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    // static
     pub unsafe fn idle_entry() -> *mut Self {
         if CodeEntry_idle_entry_kIdleEntry_guard.begin() {
             LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
@@ -327,7 +331,6 @@ pub static CodeEntry_idle_entry_kIdleEntry: rt::Global<LeakyObject<CodeEntry, 80
 pub static CodeEntry_idle_entry_kIdleEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    // static
     pub unsafe fn gc_entry() -> *mut Self {
         if CodeEntry_gc_entry_kGcEntry_guard.begin() {
             LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
@@ -351,7 +354,6 @@ pub static CodeEntry_gc_entry_kGcEntry: rt::Global<LeakyObject<CodeEntry, 80>> =
 pub static CodeEntry_gc_entry_kGcEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    // static
     pub unsafe fn unresolved_entry() -> *mut Self {
         if CodeEntry_unresolved_entry_kUnresolvedEntry_guard.begin() {
             LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
@@ -375,7 +377,6 @@ pub static CodeEntry_unresolved_entry_kUnresolvedEntry: rt::Global<LeakyObject<C
 pub static CodeEntry_unresolved_entry_kUnresolvedEntry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    // static
     pub unsafe fn root_entry() -> *mut Self {
         if CodeEntry_root_entry_kRootEntry_guard.begin() {
             LeakyObject::<Self, 80>::ctor_CodeTag_b1ff(
@@ -598,6 +599,10 @@ impl CodeEntry {
         (*this).rare_data_.get()
     }
 
+    /// Releases strings owned by this CodeEntry, which may be allocated in the
+    /// provided StringsStorage instance. This instance is not stored directly
+    /// with the CodeEntry in order to reduce memory footprint.
+    /// Called before every destruction.
     pub unsafe fn ReleaseStrings(this: *mut Self, strings: *mut StringsStorage) {
         if !(*this).name_.is_null() {
             StringsStorage::Release(strings, (*this).name_);
@@ -1032,7 +1037,7 @@ impl Position {
 }
 
 impl ProfileTree {
-    // Non-recursive implementation of a depth-first post-order tree traversal.
+    /// Non-recursive implementation of a depth-first post-order tree traversal.
     pub unsafe fn TraverseDepthFirst_DeleteNodesCallback(this: *mut Self, callback: *mut DeleteNodesCallback) {
         let mut stack = vector_Position::new();
         let _stack = rt::guard(&raw mut stack);
@@ -1059,6 +1064,7 @@ impl ProfileTree {
 }
 
 impl ContextFilter {
+    /// Invoked when a native context has changed address.
     pub unsafe fn OnMoveEvent(this: *mut Self, from_address: usize, to_address: usize) {
         if (*this).native_context_address() != from_address {
             return;
@@ -1190,6 +1196,7 @@ impl CpuProfile {
         false
     }
 
+    /// Add pc -> ... -> main() call path to the profile.
     pub unsafe fn AddPath(
         this: *mut Self,
         timestamp: TimeTicks,
@@ -1253,6 +1260,8 @@ impl CpuProfile {
                 ),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f59e3.p() }),
             );
+            // std::move ensures that the delegate_ will be null on the next sample,
+            // so we don't post a task multiple times.
         }
         let kSamplesFlushCount: i32 = 100;
         let kNodesFlushCount: i32 = 10;
@@ -1581,7 +1590,7 @@ impl CpuProfile {
 pub static CpuProfile_FinishProfile_trace_event_unique_atomic820: rt::Global<isize> = rt::Global::new(0);
 
 pub unsafe fn FlattenNodesTree(node: *const CpuProfileNode, nodes: *mut vector_const_CpuProfileNode_ptr) {
-    vector_const_CpuProfileNode_ptr::__Cr_emplace_back_T_1088_2584d(nodes, node);
+    vector_const_CpuProfileNode_ptr::__Cr_emplace_back_T_1091_2584d(nodes, node);
     let childrenCount = CpuProfileNode::GetChildrenCount(node);
     for i in 0..childrenCount {
         FlattenNodesTree(CpuProfileNode::GetChild(node, i), nodes);
@@ -1825,6 +1834,7 @@ impl InstructionStreamMap {
             if !entry.is_null() {
                 CodeEntryStorage::DecRef((*this).code_entries_, entry);
             } else {
+                // We expect all entries in the code mapping to contain a CodeEntry.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             __map_iterator::<__tree_iterator_8a06>::op_inc(&raw mut begin_1);
@@ -1832,6 +1842,8 @@ impl InstructionStreamMap {
         multimap_usize_CodeEntryMapInfo::__Cr_clear_ae8ed(&raw mut (*this).code_map_);
     }
 
+    /// Adds the given CodeEntry to the InstructionStreamMap. The
+    /// InstructionStreamMap takes ownership of the CodeEntry.
     pub unsafe fn AddCode(this: *mut Self, addr: usize, entry: *mut CodeEntry, size: u32) {
         multimap_usize_CodeEntryMapInfo::emplace(
             &raw mut (*this).code_map_,
@@ -1841,6 +1853,8 @@ impl InstructionStreamMap {
         CodeEntry::set_instruction_start(entry, addr);
     }
 
+    /// Attempts to remove the given CodeEntry from the InstructionStreamMap.
+    /// Returns true iff the entry was found and removed.
     pub unsafe fn RemoveCode(this: *mut Self, entry: *mut CodeEntry) -> bool {
         let range = multimap_usize_CodeEntryMapInfo::equal_range(
             &raw mut (*this).code_map_,
@@ -1994,6 +2008,7 @@ impl CpuProfilesCollection {
         (*this).isolate_ = isolate;
     }
 
+    /// This Method is only visible for testing
     pub unsafe fn StartProfilingForTesting(this: *mut Self, id: u32) -> CpuProfilingResult {
         rt::temp!(t_1, CpuProfilingOptions);
         CpuProfilingOptions::ctor_CpuProfilingMode(
@@ -2085,7 +2100,7 @@ impl CpuProfilesCollection {
             );
             p_1
         };
-        vector_unique_ptr_CpuProfile::__Cr_emplace_back_T_1088_d12f9(
+        vector_unique_ptr_CpuProfile::__Cr_emplace_back_T_1091_d12f9(
             &raw mut (*this).current_profiles_,
             &raw mut profile,
         );
@@ -2190,6 +2205,7 @@ impl CpuProfilesCollection {
     }
 
     pub unsafe fn RemoveProfile(this: *mut Self, mut profile: *mut CpuProfile) {
+        // Called from VM thread for a completed profile.
         let pos = find_if_123e(
             vector_unique_ptr_CpuProfile::begin(&raw mut (*this).finished_profiles_),
             vector_unique_ptr_CpuProfile::end(&raw mut (*this).finished_profiles_),
@@ -2220,6 +2236,9 @@ pub unsafe fn GreatestCommonDivisor(a: isize, b: isize) -> isize {
 }
 
 impl CpuProfilesCollection {
+    /// Finds a common sampling interval dividing each CpuProfile's interval,
+    /// rounded up to the nearest multiple of the CpuProfiler's sampling interval.
+    /// Returns 0 if no profiles are attached.
     pub unsafe fn GetCommonSamplingInterval(this: *mut Self) -> TimeDelta {
         let base_sampling_interval_us = TimeDelta::InMicroseconds(&CpuProfiler::sampling_interval((*this).profiler_));
         if base_sampling_interval_us == 0 {
@@ -2250,6 +2269,7 @@ impl CpuProfilesCollection {
         TimeDelta::FromMicroseconds(interval_us)
     }
 
+    /// Called from profile generator thread.
     pub unsafe fn AddPathToCurrentProfiles(
         this: *mut Self,
         timestamp: TimeTicks,
@@ -2299,6 +2319,7 @@ impl CpuProfilesCollection {
         }
     }
 
+    /// Called from profile generator thread.
     pub unsafe fn UpdateNativeContextAddressForCurrentProfiles(this: *mut Self, from: usize, to: usize) {
         let _profiles_guard =
             rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).current_profiles_mutex_));
@@ -2318,14 +2339,14 @@ pub struct LineAndColumn {
     pub column: i32,
 }
 
-// Provides a mapping from the offsets within generated code or a bytecode array
-// to the source line and inlining id.
+/// Provides a mapping from the offsets within generated code or a bytecode array
+/// to the source line and inlining id.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTable {
-    // This is logically a map, but we store it as a vector of tuples, sorted by
-    // the pc offset, so that we can save space and look up items using binary
-    // search.
+    /// This is logically a map, but we store it as a vector of tuples, sorted by
+    /// the pc offset, so that we can save space and look up items using binary
+    /// search.
     pub pc_offsets_to_lines_: vector_SourcePositionTuple,
 }
 
@@ -2389,6 +2410,8 @@ pub mod code_entry_code_type {
 impl CodeEntry {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
+        // No alive handles should be associated with the CodeEntry at time of
+        // destruction.
         unique_ptr_RareData::__Cr_dtor_8f166(&raw mut (*this).rare_data_);
         unique_ptr_SourcePositionTable::__Cr_dtor_9fe7a(&raw mut (*this).line_info_);
     }
@@ -2462,8 +2485,8 @@ impl CodeEntry {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Returns the start address of the instruction segment represented by this
-    // CodeEntry. Used as a key in the containing InstructionStreamMap.
+    /// Returns the start address of the instruction segment represented by this
+    /// CodeEntry. Used as a key in the containing InstructionStreamMap.
     #[inline]
     pub unsafe fn instruction_start(this: *const Self) -> usize { (*this).instruction_start_ }
 
@@ -2487,8 +2510,8 @@ impl CodeEntry {
         BitField_bool_31_1::base_decode_u32_37bc9::<{ BitField_bool_31_1::base_kMask_689f1 }>((*this).bit_field_)
     }
 
-    // Returns whether or not the lifetime of this CodeEntry is reference
-    // counted, and managed by an InstructionStreamMap.
+    /// Returns whether or not the lifetime of this CodeEntry is reference
+    /// counted, and managed by an InstructionStreamMap.
     #[inline]
     pub unsafe fn is_ref_counted(this: *const Self) -> bool {
         BitField_bool_28_1::base_decode_u32_37bc9::<{ BitField_bool_28_1::base_kMask_687a3 }>((*this).bit_field_)
@@ -2588,7 +2611,7 @@ pub struct CodeEntryAndPosition {
     pub line_and_column: LineAndColumn,
 }
 
-// Filters stack frames from sources other than a target native context.
+/// Filters stack frames from sources other than a target native context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextFilter {
@@ -2609,7 +2632,7 @@ impl ContextFilter {
         (native_context_address & !kHeapObjectTag as usize) == self.native_context_address_
     }
 
-    // Update the context's tracked address based on VM-thread events.
+    /// Update the context's tracked address based on VM-thread events.
     #[inline]
     pub unsafe fn set_native_context_address(this: *mut Self, address: usize) {
         (*this).native_context_address_ = address;
@@ -2630,7 +2653,7 @@ pub struct ProfileNode {
     pub children_list_: vector_ProfileNode_ptr,
     pub parent_: *mut ProfileNode,
     pub id_: u32,
-    // maps line and column --> number of ticks
+    /// maps line and column --> number of ticks
     pub line_and_column_ticks_: unordered_map_pair_i32_i32_i32_f161,
     pub deopt_infos_: vector_CpuProfileDeoptInfo,
 }
@@ -2770,8 +2793,8 @@ pub struct CpuProfile {
     pub profiler_: *mut CpuProfiler,
     pub streaming_next_sample_: usize,
     pub id_: u32,
-    // Number of microseconds worth of profiler ticks that should elapse before
-    // the next sample is recorded.
+    /// Number of microseconds worth of profiler ticks that should elapse before
+    /// the next sample is recorded.
     pub next_sample_delta_: TimeDelta,
 }
 
@@ -2920,8 +2943,8 @@ pub struct InstructionStreamMap_CodeEntryMapInfo {
     pub size: u32,
 }
 
-// Manages the lifetime of CodeEntry objects, and stores shared resources
-// between them.
+/// Manages the lifetime of CodeEntry objects, and stores shared resources
+/// between them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEntryStorage {
@@ -3091,7 +3114,7 @@ pub struct CpuProfilesCollection {
     pub resource_names_: StringsStorage,
     pub finished_profiles_: vector_unique_ptr_CpuProfile,
     pub profiler_: *mut CpuProfiler,
-    // Accessed by VM thread and profile generator thread.
+    /// Accessed by VM thread and profile generator thread.
     pub current_profiles_: vector_unique_ptr_CpuProfile,
     pub current_profiles_mutex_: RecursiveMutex,
     pub isolate_: *mut Isolate,
@@ -3122,7 +3145,7 @@ impl CpuProfilesCollection {
         StringsStorage::GetName_Tagged_Name(&raw mut (*this).resource_names_, name)
     }
 
-    // Limits the number of profiles that can be simultaneously collected.
+    /// Limits the number of profiles that can be simultaneously collected.
     pub const kMaxSimultaneousProfiles: i32 = 100;
 }
 

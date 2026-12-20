@@ -9,10 +9,28 @@ use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::trap_handler::handler_inside_posix::{HandleSignal, kOobSignal};
 
+// PLEASE READ BEFORE CHANGING THIS FILE!
+//
+// This file implements the support code for the out of bounds signal handler.
+// Nothing in here actually runs in the signal handler, but the code here
+// manipulates data structures used by the signal handler so we still need to be
+// careful. In order to minimize this risk, here are some rules to follow.
+//
+// 1. Avoid introducing new external dependencies. The files in src/trap-handler
+//    should be as self-contained as possible to make it easy to audit the code.
+//
+// 2. Any changes must be reviewed by someone from the crash reporting
+//    or security team. Se OWNERS for suggested reviewers.
+//
+// For more information, see:
+// https://docs.google.com/document/d/17y4kxuHFrVxAiuCP_FFtFA2HP5sNPsCD10KEx17Hz6M
+//
+// For the code that runs in the signal handler itself, see handler-inside.cc.
+
 pub static g_old_handler: rt::Global<sigaction> = rt::Global::zeroed();
 
-// When using the default signal handler, we save the old one to restore in case
-// V8 chooses not to handle the signal.
+/// When using the default signal handler, we save the old one to restore in case
+/// V8 chooses not to handle the signal.
 pub static g_is_default_signal_handler_registered: rt::Global<bool> = rt::Global::zeroed();
 
 pub unsafe fn RegisterDefaultTrapHandler() -> bool {

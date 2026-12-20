@@ -370,6 +370,10 @@ impl<T: Copy, const N: usize, U: Copy> Storage<T, N, U> {
         Self::NextCapacity(current_capacity).max(requested_capacity)
     }
 
+    // ---------------------------------------------------------------------------
+    // Storage Member Accessors
+    // ---------------------------------------------------------------------------
+
     #[inline]
     pub unsafe fn GetSizeAndIsAllocated(this: *mut Self) -> *mut usize {
         CompressedTuple::<allocator<T>, usize, usize, 1>::container_internal_get_242_be4b9(&raw mut (*this).metadata_)
@@ -416,10 +420,17 @@ impl<T: Copy, const N: usize, U: Copy> Storage<T, N, U> {
 }
 
 impl<T: Copy, U: Copy> Storage<T, 1, U> {
+    // ---------------------------------------------------------------------------
+    // Storage Constructors and Destructor
+    // ---------------------------------------------------------------------------
+
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            metadata_: CompressedTuple::<allocator<T>, usize, usize, 1>::new(rt::zeroed::<allocator<T>>(), 0),
+            metadata_: CompressedTuple::<allocator<T>, usize, usize, 1>::new(
+                rt::zeroed::<allocator<T>>(),
+                /* size and is_allocated */ 0,
+            ),
             data_: rt::room::<U>(),
             _of: std::marker::PhantomData,
         }
@@ -430,7 +441,9 @@ impl<T: Copy, const N: usize, const M: usize> Storage<T, N, Storage_Data<T, N, M
     #[inline]
     pub unsafe fn new_T(allocator: allocator<T>) -> Self {
         Self {
-            metadata_: CompressedTuple::<allocator<T>, usize, usize, 1>::new(allocator, 0),
+            metadata_: CompressedTuple::<allocator<T>, usize, usize, 1>::new(
+                allocator, /* size and is_allocated */ 0,
+            ),
             data_: rt::room::<Storage_Data<T, N, M>>(),
             _of: std::marker::PhantomData,
         }
@@ -438,9 +451,17 @@ impl<T: Copy, const N: usize, const M: usize> Storage<T, N, Storage_Data<T, N, M
 
     #[inline]
     pub unsafe fn inlined_vector_internal_GetAllocatedData_53147(this: *mut Self) -> *mut T {
+        // GCC 12 has a false-positive -Wmaybe-uninitialized warning here.
+
         (*(*this).data_.allocated()).allocated_data
     }
 
+    /// ABSL_ATTRIBUTE_NO_SANITIZE_CFI is used because the memory pointed to may be
+    /// uninitialized, a common pattern in allocate()+construct() APIs.
+    /// https://clang.llvm.org/docs/ControlFlowIntegrity.html#bad-cast-checking
+    /// NOTE: When this was written, LLVM documentation did not explicitly
+    /// mention that casting `char*` and using `reinterpret_cast` qualifies
+    /// as a bad cast.
     #[inline]
     pub unsafe fn inlined_vector_internal_GetInlinedData_9f8d7(this: *mut Self) -> *mut T {
         &raw mut (*this).data_.inlined.inlined_data as *mut T
@@ -484,6 +505,8 @@ impl Storage_SourceLocation_1_5f41 {
 
     #[inline]
     pub unsafe fn inlined_vector_internal_GetAllocatedData_ca2da(this: *mut Self) -> *mut SourceLocation {
+        // GCC 12 has a false-positive -Wmaybe-uninitialized warning here.
+
         (*this).data_.allocated.allocated_data
     }
 
@@ -632,6 +655,7 @@ impl Storage_SourceLocation_1_5f41 {
             allocator<SourceLocation>,
             SourceLocation,
         >(*Self::GetAllocator(this), last_ptr, *args);
+        // Move elements from old backing store to new backing store.
         inlined_vector_internal_ConstructElements_T_T_T_usize_130_9b091::<SourceLocation>(
             Self::GetAllocator(this),
             *AllocationTransaction::<SourceLocation>::GetData(&raw mut allocation_tx),
@@ -708,6 +732,10 @@ impl Storage_Payload_1_allocator_Payload {
         Self::inlined_vector_internal_DeallocateIfAllocated_e58a1(this);
     }
 
+    // ---------------------------------------------------------------------------
+    // Storage Member Mutators
+    // ---------------------------------------------------------------------------
+
     #[inline(never)]
     pub unsafe fn InitFrom(this: *mut Self, other: *const Self) {
         let n = Self::GetSize(other);
@@ -765,6 +793,7 @@ impl Storage_Payload_1_allocator_Payload {
         let last_ptr = construct_data.add(storage_view.size);
         // Construct new element.
         allocator_traits::<allocator<Payload>>::construct_Payload_Payload_0(*Self::GetAllocator(this), last_ptr, args);
+        // Move elements from old backing store to new backing store.
         ConstructElements_08d4(
             Self::GetAllocator(this),
             *AllocationTransaction::<Payload>::GetData(&raw mut allocation_tx),
@@ -817,9 +846,9 @@ pub struct Storage_Allocated<T, const N: usize> {
     pub allocated_capacity: usize,
 }
 
-// `kOptimalInlinedSize` is an automatically adjusted inlined capacity of the
-// `InlinedVector`. Sometimes, it is possible to increase the capacity (from
-// the user requested `N`) without increasing the size of the `InlinedVector`.
+/// `kOptimalInlinedSize` is an automatically adjusted inlined capacity of the
+/// `InlinedVector`. Sometimes, it is possible to increase the capacity (from
+/// the user requested `N`) without increasing the size of the `InlinedVector`.
 pub const kOptimalInlinedSize: usize = 1;
 
 #[repr(C, align(8))]

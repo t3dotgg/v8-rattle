@@ -10,14 +10,14 @@ use crate::src::bigint::bigint::{
     RWDigits_WritableDigitReference, kDigitBits, kNewtonInversionThreshold,
 };
 
-// These constants are primarily needed for Barrett division in div-barrett.cc,
-// and they're also needed by fast to-string conversion in tostring.cc.
+/// These constants are primarily needed for Barrett division in div-barrett.cc,
+/// and they're also needed by fast to-string conversion in tostring.cc.
 #[inline]
 pub unsafe fn DivideBarrettScratchSpace(n: u32) -> u32 { n.wrapping_add(2) }
 
-// Local values S and W need "n plus a few" digits; U needs 2*n "plus a few".
-// In all tested cases the "few" were either 2 or 3, so give 5 to be safe.
-// S and W are not live at the same time.
+/// Local values S and W need "n plus a few" digits; U needs 2*n "plus a few".
+/// In all tested cases the "few" were either 2 or 3, so give 5 to be safe.
+/// S and W are not live at the same time.
 pub const kInvertNewtonExtraSpace: u32 = 5;
 
 #[inline]
@@ -47,8 +47,8 @@ pub unsafe fn Copy_(mut Z: RWDigits, mut X: Digits) {
     }
 }
 
-// Z := X << shift
-// Z and X may alias for an in-place shift.
+/// Z := X << shift
+/// Z and X may alias for an in-place shift.
 #[inline]
 pub unsafe fn LeftShift(mut Z: RWDigits, mut X: Digits, shift: i32) {
     if shift == 0 {
@@ -76,8 +76,8 @@ pub unsafe fn LeftShift(mut Z: RWDigits, mut X: Digits, shift: i32) {
     }
 }
 
-// Z := X >> shift
-// Z and X may alias for an in-place shift.
+/// Z := X >> shift
+/// Z and X may alias for an in-place shift.
 #[inline]
 pub unsafe fn RightShift(mut Z: RWDigits, mut X: Digits, shift: i32) {
     Digits::Normalize(&raw mut X);
@@ -124,16 +124,16 @@ pub unsafe fn PutAt(mut Z: RWDigits, mut A: Digits, count: u32) {
     }
 }
 
-// Division algorithms typically need to left-shift their inputs into
-// "bit-normalized" form (i.e. top bit is set). The inputs are considered
-// read-only, and V8 relies on that by allowing concurrent reads from them,
-// so by default, {ShiftedDigits} allocate temporary storage for their
-// contents. In-place modification is opt-in for cases where callers can
-// guarantee that it is safe.
-// When callers allow in-place shifting and wish to undo it, they have to do
-// so manually using {Reset()}.
-// If {shift} is not given, it is auto-detected from {original}'s
-// leading zeros.
+/// Division algorithms typically need to left-shift their inputs into
+/// "bit-normalized" form (i.e. top bit is set). The inputs are considered
+/// read-only, and V8 relies on that by allowing concurrent reads from them,
+/// so by default, {ShiftedDigits} allocate temporary storage for their
+/// contents. In-place modification is opt-in for cases where callers can
+/// guarantee that it is safe.
+/// When callers allow in-place shifting and wish to undo it, they have to do
+/// so manually using {Reset()}.
+/// If {shift} is not given, it is auto-detected from {original}'s
+/// leading zeros.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftedDigits {

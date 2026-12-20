@@ -42,6 +42,9 @@ use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::allocation::Malloced;
 
 impl LargeObjectSpaceObjectIterator {
+    // -----------------------------------------------------------------------------
+    // LargeObjectSpaceObjectIterator
+
     pub unsafe fn ctor(this: *mut Self, space: *mut LargeObjectSpace) {
         *(this as *mut ObjectIterator) = ObjectIterator::new();
         (*this).base.vptr = &raw const LargeObjectSpaceObjectIterator_VTABLE.0.0.slots as *const rt::Table;
@@ -61,6 +64,9 @@ impl LargeObjectSpaceObjectIterator {
 }
 
 impl LargeObjectSpace {
+    // -----------------------------------------------------------------------------
+    // OldLargeObjectSpace
+
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, id: AllocationSpace) {
         *(this as *mut Space) =
             Space::new(heap, id, unique_ptr_FreeList::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
@@ -72,12 +78,14 @@ impl LargeObjectSpace {
         (*this).allocation_counter_ = AllocationCounter::new();
     }
 
+    /// Available bytes for objects in this space.
     pub unsafe fn Available(this: *const Self) -> usize {
         // We return zero here since we cannot take advantage of already allocated
         // large object memory.
         0
     }
 
+    /// Releases internal resources, frees objects in this space.
     pub unsafe fn TearDown(this: *mut Self) {
         while !List::<MutablePage>::Empty(&raw const (*this).base.memory_chunk_list_) {
             let page: *mut LargePage = Self::first_page(this);
@@ -240,6 +248,7 @@ impl LargeObjectSpace {
         page
     }
 
+    /// Approximate amount of physical memory committed for this space.
     pub unsafe fn CommittedPhysicalMemory(this: *const Self) -> usize {
         // On a platform that provides lazy committing of memory, we over-account
         // the actually committed memory. There is no easy way right now to support
@@ -341,6 +350,7 @@ impl LargeObjectSpace {
         );
     }
 
+    /// Checks whether a heap object is in this space; O(1).
     pub unsafe fn Contains(this: *const Self, object: Tagged_HeapObject) -> bool {
         let chunk =
             BasePage::FromHeapObject_Isolate_ptr(Heap::isolate(BaseSpace::heap(this as *const BaseSpace)), object);
@@ -348,6 +358,8 @@ impl LargeObjectSpace {
         owned
     }
 
+    /// Checks whether an address is in the object area in this space. Iterates all
+    /// objects in the space. May be slow.
     pub unsafe fn ContainsSlow(this: *const Self, addr: usize) -> bool {
         let chunk = MemoryChunk::FromAddress(addr);
         let mut begin_1 = Self::begin_const(this);
@@ -437,6 +449,7 @@ impl NewLargeObjectSpace {
         AllocationResult::FromObject(result)
     }
 
+    /// Available bytes for objects in this space.
     pub unsafe fn Available(this: *const Self) -> usize {
         // Due to resizing of large objects, SizeOfObjects() can become larger than
         // capacity_.
@@ -547,6 +560,10 @@ impl TrustedLargeObjectSpace {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Large objects ( > kMaxRegularHeapObjectSize ) are allocated and managed by
+// the large object space. Large objects do not move during garbage collections.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LargeObjectSpace_vtable {
@@ -574,13 +591,16 @@ pub struct LargeObjectSpace_vtable {
 #[derive(Clone, Copy)]
 pub struct LargeObjectSpace {
     pub base: Space,
+    /// allocated bytes
     pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// number of chunks
     pub page_count_: i32,
+    /// size of objects
     pub objects_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // The mutex has to be recursive because profiler tick might happen while
-    // holding this lock, then the profiler will try to iterate the call stack
-    // which might end up calling CodeLargeObjectSpace::FindPage() and thus
-    // trying to lock the mutex for a second time.
+    /// The mutex has to be recursive because profiler tick might happen while
+    /// holding this lock, then the profiler will try to iterate the call stack
+    /// which might end up calling CodeLargeObjectSpace::FindPage() and thus
+    /// trying to lock the mutex for a second time.
     pub allocation_mutex_: RecursiveMutex,
     pub allocation_counter_: AllocationCounter,
 }
@@ -636,7 +656,7 @@ impl LargeObjectSpace {
     #[inline]
     pub unsafe fn PageCount(this: *const Self) -> i32 { (*this).page_count_ }
 
-    // Checks whether the space is empty.
+    /// Checks whether the space is empty.
     #[inline]
     pub unsafe fn IsEmpty(this: *const Self) -> bool { Self::first_page_const(this).is_null() }
 
@@ -809,7 +829,7 @@ impl SharedLargeObjectSpace {
     pub unsafe fn dtor(this: *mut Self) { OldLargeObjectSpace::dtor(this as *mut OldLargeObjectSpace); }
 }
 
-// Similar to the TrustedSpace, but for large objects.
+/// Similar to the TrustedSpace, but for large objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedLargeObjectSpace_vtable {
@@ -875,7 +895,7 @@ impl TrustedLargeObjectSpace {
     pub unsafe fn dtor(this: *mut Self) { OldLargeObjectSpace::dtor(this as *mut OldLargeObjectSpace); }
 }
 
-// Similar to the TrustedLargeObjectSpace, but for shared objects.
+/// Similar to the TrustedLargeObjectSpace, but for shared objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedTrustedLargeObjectSpace_vtable {

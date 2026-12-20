@@ -32,16 +32,17 @@ use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_rela
 use crate::lib::third_party::abseil_cpp::absl::synchronization::mutex::{Mutex, MutexLock};
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::HashtablezInfo;
 
-// Sample<T> that has members required for linking samples in the linked list of
-// samples maintained by the SampleRecorder.  Type T defines the sampled data.
+/// Sample<T> that has members required for linking samples in the linked list of
+/// samples maintained by the SampleRecorder.  Type T defines the sampled data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Sample_HashtablezInfo {
-    // Guards the ability to restore the sample to a pristine state.  This
-    // prevents races with sampling and resurrecting an object.
+    /// Guards the ability to restore the sample to a pristine state.  This
+    /// prevents races with sampling and resurrecting an object.
     pub init_mu: Mutex,
     pub next: *mut HashtablezInfo,
     pub dead: *mut HashtablezInfo,
+    /// How many sampling events were required to sample this one.
     pub weight: isize,
 }
 
@@ -57,41 +58,41 @@ impl Sample_HashtablezInfo {
     }
 }
 
-// Holds samples and their associated stack traces with a soft limit of
-// `SetHashtablezMaxSamples()`.
-//
-// Thread safe.
+/// Holds samples and their associated stack traces with a soft limit of
+/// `SetHashtablezMaxSamples()`.
+///
+/// Thread safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashtablezSampler {
     pub dropped_samples_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub size_estimate_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub max_samples_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Intrusive lock free linked lists for tracking samples.
-    //
-    // `all_` records all samples (they are never removed from this list) and is
-    // terminated with a `nullptr`.
-    //
-    // `graveyard_.dead` is a circular linked list.  When it is empty,
-    // `graveyard_.dead == &graveyard`.  The list is circular so that
-    // every item on it (even the last) has a non-null dead pointer.  This allows
-    // `Iterate` to determine if a given sample is live or dead using only
-    // information on the sample itself.
-    //
-    // For example, nodes [A, B, C, D, E] with [A, C, E] alive and [B, D] dead
-    // looks like this (G is the Graveyard):
-    //
-    //           +---+    +---+    +---+    +---+    +---+
-    //    all -->| A |--->| B |--->| C |--->| D |--->| E |
-    //           |   |    |   |    |   |    |   |    |   |
-    //   +---+   |   | +->|   |-+  |   | +->|   |-+  |   |
-    //   | G |   +---+ |  +---+ |  +---+ |  +---+ |  +---+
-    //   |   |         |        |        |        |
-    //   |   | --------+        +--------+        |
-    //   +---+                                    |
-    //     ^                                      |
-    //     +--------------------------------------+
-    //
+    /// Intrusive lock free linked lists for tracking samples.
+    ///
+    /// `all_` records all samples (they are never removed from this list) and is
+    /// terminated with a `nullptr`.
+    ///
+    /// `graveyard_.dead` is a circular linked list.  When it is empty,
+    /// `graveyard_.dead == &graveyard`.  The list is circular so that
+    /// every item on it (even the last) has a non-null dead pointer.  This allows
+    /// `Iterate` to determine if a given sample is live or dead using only
+    /// information on the sample itself.
+    ///
+    /// For example, nodes [A, B, C, D, E] with [A, C, E] alive and [B, D] dead
+    /// looks like this (G is the Graveyard):
+    ///
+    ///           +---+    +---+    +---+    +---+    +---+
+    ///    all -->| A |--->| B |--->| C |--->| D |--->| E |
+    ///           |   |    |   |    |   |    |   |    |   |
+    ///   +---+   |   | +->|   |-+  |   | +->|   |-+  |   |
+    ///   | G |   +---+ |  +---+ |  +---+ |  +---+ |  +---+
+    ///   |   |         |        |        |        |
+    ///   |   | --------+        +--------+        |
+    ///   +---+                                    |
+    ///     ^                                      |
+    ///     +--------------------------------------+
+    ///
     pub all_: __Cr_atomic_d8969<*mut HashtablezInfo>,
     pub graveyard_: HashtablezInfo,
     pub dispose_: __Cr_atomic_d8969<Option<unsafe fn(*const HashtablezInfo)>>,
@@ -165,6 +166,8 @@ impl HashtablezSampler {
                 return std::ptr::null_mut::<HashtablezInfo>();
             }
             (*this).graveyard_.base.dead = (*sample).base.dead;
+            // Release the global graveyard lock early, before the potentially slow
+            // preparation.
         }
         // `sample` is detached from the graveyard and will not be used in PopDead.
         // SampleRecorder<T>::Iterate will acquire per sample lock, so there will be
@@ -180,6 +183,7 @@ impl HashtablezSampler {
         sample
     }
 
+    /// Registers for sampling.  Returns an opaque registration info.
     pub unsafe fn Register_isize_ref_6879(
         this: *mut Self,
         args: *const isize,
@@ -236,6 +240,7 @@ impl HashtablezSampler {
         sample
     }
 
+    /// Unregisters the sample.
     pub unsafe fn Unregister(this: *mut Self, sample: *mut HashtablezInfo) {
         Self::PushDead(this, sample);
         __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(

@@ -14,15 +14,15 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_sub_T_T_21
 use crate::lib::__utility::unreachable::__libcpp_unreachable;
 use crate::test_::shared::copies::lib::__bit::countl::countl_one_u8;
 
-// Helper struct for the result of a consume operation.
-//
-// The status value for a correct code point is 0. This allows a valid value to
-// be used without masking.
-// When the decoding fails it know the number of code units affected. For the
-// current use-cases that value is not needed, therefore it is not stored.
-// The escape routine needs the number of code units for both a valid and
-// invalid character and keeps track of it itself. Doing it in this result
-// unconditionally would give some overhead when the value is unneeded.
+/// Helper struct for the result of a consume operation.
+///
+/// The status value for a correct code point is 0. This allows a valid value to
+/// be used without masking.
+/// When the decoding fails it know the number of code units affected. For the
+/// current use-cases that value is not needed, therefore it is not stored.
+/// The escape routine needs the number of code units for both a valid and
+/// invalid character and keeps track of it itself. Doing it in this result
+/// unconditionally would give some overhead when the value is unneeded.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __consume_result {
@@ -30,8 +30,8 @@ pub struct __consume_result {
 }
 
 impl __consume_result {
-    // When __status == __ok it contains the decoded code point.
-    // Else it contains the replacement character U+FFFD
+    /// When __status == __ok it contains the decoded code point.
+    /// Else it contains the replacement character U+FFFD
     #[inline(always)]
     pub unsafe fn __code_point(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 31) as u32 }
 
@@ -51,15 +51,17 @@ impl __consume_result {
 
 pub type __consume_result_Enum = u32;
 impl __consume_result {
+    /// Consumed a well-formed code point.
     pub const __ok: __consume_result_Enum = 0;
+    /// Encountered invalid UTF-8
     pub const __error: __consume_result_Enum = 1;
 }
 
-// The error of a consume operation.
-//
-// This sets the code point to the replacement character. This code point does
-// not participate in the grapheme clustering, so grapheme clustering code can
-// ignore the error status and always use the code point.
+/// The error of a consume operation.
+///
+/// This sets the code point to the replacement character. This code point does
+/// not participate in the grapheme clustering, so grapheme clustering code can
+/// ignore the error status and always use the code point.
 pub const __consume_result_error: __consume_result = __consume_result { bits: 2147549181 };
 
 #[inline]
@@ -83,7 +85,7 @@ pub unsafe fn __is_continuation___wrap_iter_const_i8_ptr(mut __char: __wrap_iter
     true
 }
 
-// UTF-8 specialization.
+/// UTF-8 specialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __code_point_view_i8 {
@@ -103,28 +105,28 @@ impl __code_point_view_i8 {
     #[inline]
     pub unsafe fn __position(self) -> __wrap_iter<*const i8> { self.__first_ }
 
-    // https://www.unicode.org/versions/latest/ch03.pdf#G7404
-    // Based on Table 3-7, Well-Formed UTF-8 Byte Sequences
-    //
-    // Code Points        First Byte Second Byte Third Byte Fourth Byte  Remarks
-    // U+0000..U+007F     00..7F                                         U+0000..U+007F 1 code unit range
-    //                    C0..C1     80..BF                              invalid overlong encoding
-    // U+0080..U+07FF     C2..DF     80..BF                              U+0080..U+07FF 2 code unit range
-    //                    E0         80..9F      80..BF                  invalid overlong encoding
-    // U+0800..U+0FFF     E0         A0..BF      80..BF                  U+0800..U+FFFF 3 code unit range
-    // U+1000..U+CFFF     E1..EC     80..BF      80..BF
-    // U+D000..U+D7FF     ED         80..9F      80..BF
-    // U+D800..U+DFFF     ED         A0..BF      80..BF                  invalid encoding of surrogate code point
-    // U+E000..U+FFFF     EE..EF     80..BF      80..BF
-    //                    F0         80..8F      80..BF     80..BF       invalid overlong encoding
-    // U+10000..U+3FFFF   F0         90..BF      80..BF     80..BF       U+10000..U+10FFFF 4 code unit range
-    // U+40000..U+FFFFF   F1..F3     80..BF      80..BF     80..BF
-    // U+100000..U+10FFFF F4         80..8F      80..BF     80..BF
-    //                    F4         90..BF      80..BF     80..BF       U+110000.. invalid code point range
-    //
-    // Unlike other parsers, these invalid entries are tested after decoding.
-    // - The parser always needs to consume these code units
-    // - The code is optimized for well-formed UTF-8
+    /// https://www.unicode.org/versions/latest/ch03.pdf#G7404
+    /// Based on Table 3-7, Well-Formed UTF-8 Byte Sequences
+    ///
+    /// Code Points        First Byte Second Byte Third Byte Fourth Byte  Remarks
+    /// U+0000..U+007F     00..7F                                         U+0000..U+007F 1 code unit range
+    ///                    C0..C1     80..BF                              invalid overlong encoding
+    /// U+0080..U+07FF     C2..DF     80..BF                              U+0080..U+07FF 2 code unit range
+    ///                    E0         80..9F      80..BF                  invalid overlong encoding
+    /// U+0800..U+0FFF     E0         A0..BF      80..BF                  U+0800..U+FFFF 3 code unit range
+    /// U+1000..U+CFFF     E1..EC     80..BF      80..BF
+    /// U+D000..U+D7FF     ED         80..9F      80..BF
+    /// U+D800..U+DFFF     ED         A0..BF      80..BF                  invalid encoding of surrogate code point
+    /// U+E000..U+FFFF     EE..EF     80..BF      80..BF
+    ///                    F0         80..8F      80..BF     80..BF       invalid overlong encoding
+    /// U+10000..U+3FFFF   F0         90..BF      80..BF     80..BF       U+10000..U+10FFFF 4 code unit range
+    /// U+40000..U+FFFFF   F1..F3     80..BF      80..BF     80..BF
+    /// U+100000..U+10FFFF F4         80..8F      80..BF     80..BF
+    ///                    F4         90..BF      80..BF     80..BF       U+110000.. invalid code point range
+    ///
+    /// Unlike other parsers, these invalid entries are tested after decoding.
+    /// - The parser always needs to consume these code units
+    /// - The code is optimized for well-formed UTF-8
     #[inline]
     pub unsafe fn __consume(this: *mut Self) -> __consume_result {
         // Based on the number of leading 1 bits the number of code units in the
@@ -245,11 +247,11 @@ impl __code_point_view_i8 {
     }
 }
 
-// State machine to implement the Extended Grapheme Cluster Boundary
-//
-// The exact rules may change between Unicode versions.
-// This implements the extended rules see
-// https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries
+/// State machine to implement the Extended Grapheme Cluster Boundary
+///
+/// The exact rules may change between Unicode versions.
+/// This implements the extended rules see
+/// https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __extended_grapheme_cluster_break {
@@ -293,10 +295,13 @@ impl __extended_grapheme_cluster_break {
         result
     }
 
-    // The code point whose break propery are considered during the next
-    // evaluation cyle.
+    /// The code point whose break propery are considered during the next
+    /// evaluation cyle.
     #[inline]
     pub unsafe fn __current_code_point(this: *const Self) -> u32 { (*this).__prev_code_point_ }
+
+    // The naming of the identifiers matches the Unicode standard.
+    // NOLINTBEGIN(readability-identifier-naming)
 
     #[inline]
     pub unsafe fn __evaluate(this: *mut Self, __next_code_point: u32, __next_property: __property) -> bool {
@@ -320,16 +325,21 @@ impl __extended_grapheme_cluster_break {
 
     #[inline]
     pub unsafe fn __evaluate_none(this: *mut Self, __next_code_point: u32, __next_property: __property) -> bool {
+        // *** Break at the start and end of text, unless the text is empty. ***
+
         // *** Do not break between a CR and LF. Otherwise, break before and after controls. ***
+        // GB3
         if (*this).__prev_property_ == __property_::__CR && __next_property == __property_::__LF {
             return false;
         }
+        // GB4
         if (*this).__prev_property_ == __property_::__Control
             || (*this).__prev_property_ == __property_::__CR
             || (*this).__prev_property_ == __property_::__LF
         {
             return true;
         }
+        // GB5
         if __next_property == __property_::__Control
             || __next_property == __property_::__CR
             || __next_property == __property_::__LF
@@ -337,6 +347,7 @@ impl __extended_grapheme_cluster_break {
             return true;
         }
         // *** Do not break Hangul syllable sequences. ***
+        // GB6
         if (*this).__prev_property_ == __property_::__L
             && (__next_property == __property_::__L
                 || __next_property == __property_::__V
@@ -345,11 +356,13 @@ impl __extended_grapheme_cluster_break {
         {
             return false;
         }
+        // GB7
         if ((*this).__prev_property_ == __property_::__LV || (*this).__prev_property_ == __property_::__V)
             && (__next_property == __property_::__V || __next_property == __property_::__T)
         {
             return false;
         }
+        // GB8
         if ((*this).__prev_property_ == __property_::__LVT || (*this).__prev_property_ == __property_::__T)
             && __next_property == __property_::__T
         {
@@ -357,12 +370,15 @@ impl __extended_grapheme_cluster_break {
         }
         // *** Do not break before extending characters or ZWJ. ***
         if __next_property == __property_::__Extend || __next_property == __property_::__ZWJ {
+            // GB9
             return false;
         }
         // *** Do not break before SpacingMarks, or after Prepend characters. ***
+        // GB9a
         if __next_property == __property_::__SpacingMark {
             return false;
         }
+        // GB9b
         if (*this).__prev_property_ == __property_::__Prepend {
             return false;
         }
@@ -381,13 +397,17 @@ impl __extended_grapheme_cluster_break {
             (*this).__GB11_emoji_state_ = __extended_grapheme_cluster_break___gb11_emoji_state::__Extended_Pictographic;
             return true;
         }
+        // *** Do not break within emoji flag sequences ***
+
         // That is, do not break between regional indicator (RI) symbols if there
         // is an odd number of RI characters before the break point.
         if __next_property == __property_::__Regional_Indicator {
+            // GB12 + GB13
             (*this).__active_rule_ = __extended_grapheme_cluster_break___rule_::__GB12_GB13_regional_indicator;
             return true;
         }
         // *** Otherwise, break everywhere. ***
+        // GB999
         true
     }
 
@@ -506,11 +526,11 @@ pub mod __extended_grapheme_cluster_break___gb9c_indic_conjunct_break_state {
     pub const __Linker: i32 = 1;
 }
 
-// Helper class to extract an extended grapheme cluster from a Unicode character range.
-//
-// This function is used to determine the column width of an extended grapheme
-// cluster. In order to do that only the first code point is evaluated.
-// Therefore only this code point is extracted.
+/// Helper class to extract an extended grapheme cluster from a Unicode character range.
+///
+/// This function is used to determine the column width of an extended grapheme
+/// cluster. In order to do that only the first code point is evaluated.
+/// Therefore only this code point is extracted.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __extended_grapheme_cluster_view_i8 {
@@ -544,14 +564,14 @@ impl __extended_grapheme_cluster_view_i8 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __extended_grapheme_cluster_view_i8___cluster {
-    // The first code point of the extended grapheme cluster.
-    //
-    // The first code point is used to estimate the width of the extended
-    // grapheme cluster.
+    /// The first code point of the extended grapheme cluster.
+    ///
+    /// The first code point is used to estimate the width of the extended
+    /// grapheme cluster.
     pub __code_point_: u32,
-    // Points one beyond the last code unit in the extended grapheme cluster.
-    //
-    // It's expected the caller has the start position and thus can determine
-    // the code unit range of the extended grapheme cluster.
+    /// Points one beyond the last code unit in the extended grapheme cluster.
+    ///
+    /// It's expected the caller has the start position and thus can determine
+    /// the code unit range of the extended grapheme cluster.
     pub __last_: __wrap_iter<*const i8>,
 }

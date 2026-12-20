@@ -296,19 +296,24 @@ impl BigIntWithIsolate_CompareToDouble_Test {
             .ToHandleChecked(),
         );
         Compare(big, big_double, comparison_result::kEqual);
-        let two_52 = DirectHandle::<BigInt>::internal_new_T_674_f08ef(
-            BigIntLiteral_Isolate(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
-                c"0x10000000000000".as_ptr(),
-            )
-            .ToHandleChecked(),
+        Compare(
+            DirectHandle::<BigInt>::internal_new_T_674_f08ef(
+                BigIntLiteral_Isolate(
+                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<
+                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        >,
+                    ),
+                    c"0x10000000000000".as_ptr(),
+                )
+                .ToHandleChecked(),
+            ),
+            4503599627370496.0,
+            comparison_result::kEqual,
         );
-        Compare(two_52, 4503599627370496.0, comparison_result::kEqual);
     }
 }
 

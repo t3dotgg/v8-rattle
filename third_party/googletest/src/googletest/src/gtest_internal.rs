@@ -84,11 +84,11 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     ParseInternalRunDeathTestFlag,
 };
 
-// A valid random seed must be in [1, kMaxRandomSeed].
+/// A valid random seed must be in [1, kMaxRandomSeed].
 pub const kMaxRandomSeed: i32 = 99999;
 
-// Returns a random seed in range [1, kMaxRandomSeed] based on the
-// given --gtest_random_seed flag value.
+/// Returns a random seed in range [1, kMaxRandomSeed] based on the
+/// given --gtest_random_seed flag value.
 #[inline]
 pub unsafe fn GetRandomSeedFromFlag(random_seed_flag: i32) -> i32 {
     let raw_seed: u32 = if random_seed_flag == 0 { GetTimeInMillis() as u32 } else { random_seed_flag as u32 };
@@ -98,9 +98,9 @@ pub unsafe fn GetRandomSeedFromFlag(random_seed_flag: i32) -> i32 {
     normalized_seed
 }
 
-// Returns the first valid random seed after 'seed'.  The behavior is
-// undefined if 'seed' is invalid.  The seed after kMaxRandomSeed is
-// considered to be 1.
+/// Returns the first valid random seed after 'seed'.  The behavior is
+/// undefined if 'seed' is invalid.  The seed after kMaxRandomSeed is
+/// considered to be 1.
 #[inline]
 pub unsafe fn GetNextRandomSeed(seed: i32) -> i32 {
     if !IsTrue(1 <= seed && seed <= kMaxRandomSeed) {
@@ -137,12 +137,12 @@ pub unsafe fn GetNextRandomSeed(seed: i32) -> i32 {
     if next_seed > kMaxRandomSeed { 1 } else { next_seed }
 }
 
-// This class saves the values of all Google Test flags in its c'tor, and
-// restores them in its d'tor.
+/// This class saves the values of all Google Test flags in its c'tor, and
+/// restores them in its d'tor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GTestFlagSaver {
-    // Fields for saving the original values of flags.
+    /// Fields for saving the original values of flags.
     pub also_run_disabled_tests_: bool,
     pub break_on_failure_: bool,
     pub catch_exceptions_: bool,
@@ -167,7 +167,7 @@ pub struct GTestFlagSaver {
 }
 
 impl GTestFlagSaver {
-    // The c'tor.
+    /// The c'tor.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         string::ctor(&raw mut (*this).color_);
@@ -202,7 +202,7 @@ impl GTestFlagSaver {
         (*this).throw_on_failure_ = *FLAGS_gtest_throw_on_failure.p();
     }
 
-    // The d'tor is not virtual.  DO NOT INHERIT FROM THIS CLASS.
+    /// The d'tor is not virtual.  DO NOT INHERIT FROM THIS CLASS.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *FLAGS_gtest_also_run_disabled_tests.p() = (*this).also_run_disabled_tests_;
@@ -238,8 +238,10 @@ impl GTestFlagSaver {
     }
 }
 
-// Returns the number of elements in the given container that satisfy
-// the given predicate.
+// STL container utilities.
+
+/// Returns the number of elements in the given container that satisfy
+/// the given predicate.
 #[inline]
 pub unsafe fn CountIf<T: Copy>(
     c: *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
@@ -276,7 +278,7 @@ pub unsafe fn CountIf_vector_TestPartResult_fn(
     count
 }
 
-// Applies a function/functor to each element in the container.
+/// Applies a function/functor to each element in the container.
 pub unsafe fn ForEach<T: Copy>(
     c: *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
     functor: Option<unsafe fn(*mut T)>,
@@ -288,17 +290,17 @@ pub unsafe fn ForEach<T: Copy>(
     );
 }
 
-// Returns the i-th element of the vector, or default_value if i is not
-// in range [0, v.size()).
+/// Returns the i-th element of the vector, or default_value if i is not
+/// in range [0, v.size()).
 #[inline]
 pub unsafe fn GetElementOr_i32(v: *const vector_i32, i: i32, default_value: i32) -> i32 {
     if i < 0 || i >= vector_i32::size(v) as i32 { default_value } else { *vector_i32::op_index_const(v, i as usize) }
 }
 
-// Performs an in-place shuffle of a range of the vector's elements.
-// 'begin' and 'end' are element indices as an STL-style range;
-// i.e. [begin, end) are shuffled, where 'end' == size() means to
-// shuffle to the end of the vector.
+/// Performs an in-place shuffle of a range of the vector's elements.
+/// 'begin' and 'end' are element indices as an STL-style range;
+/// i.e. [begin, end) are shuffled, where 'end' == size() means to
+/// shuffle to the end of the vector.
 pub unsafe fn ShuffleRange_i32(random: *mut Random, begin: i32, end: i32, v: *mut vector_i32) {
     let size = vector_i32::size(v) as i32;
     if !IsTrue(0 <= begin && begin <= size) {
@@ -381,14 +383,14 @@ pub unsafe fn ShuffleRange_i32(random: *mut Random, begin: i32, end: i32, v: *mu
     }
 }
 
-// Performs an in-place shuffle of the vector's elements.
+/// Performs an in-place shuffle of the vector's elements.
 #[inline]
 pub unsafe fn Shuffle_i32(random: *mut Random, v: *mut vector_i32) {
     ShuffleRange_i32(random, 0, vector_i32::size(v) as i32, v);
 }
 
-// A function for deleting an object.  Handy for being used as a
-// functor.
+/// A function for deleting an object.  Handy for being used as a
+/// functor.
 pub unsafe fn Delete_Environment(x: *mut Environment) {
     if !x.is_null() {
         ((**(x as *const *const Environment_vtable)).delete)(x);
@@ -414,9 +416,9 @@ pub unsafe fn Delete_TestSuite(x: *mut TestSuite) {
     }
 }
 
-// A predicate that checks the key of a TestProperty against a known key.
-//
-// TestPropertyKeyIs is copyable.
+/// A predicate that checks the key of a TestProperty against a known key.
+///
+/// TestPropertyKeyIs is copyable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPropertyKeyIs {
@@ -432,38 +434,38 @@ impl TestPropertyKeyIs {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).key_); }
 
-    // Constructor.
-    //
-    // TestPropertyKeyIs has NO default constructor.
+    /// Constructor.
+    ///
+    /// TestPropertyKeyIs has NO default constructor.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, key: *const string) {
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).key_, key);
     }
 
-    // Returns true if and only if the test name of test property matches on key_.
+    /// Returns true if and only if the test name of test property matches on key_.
     #[inline]
     pub unsafe fn call(this: *const Self, test_property: *const TestProperty) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8(&raw const (*this).key_, TestProperty::key(test_property))
     }
 }
 
-// Class UnitTestOptions.
-//
-// This class contains functions for processing options the user
-// specifies when running the tests.  It has only static members.
-//
-// In most cases, the user can specify an option using either an
-// environment variable or a command line flag.  E.g. you can set the
-// test filter using either GTEST_FILTER or --gtest_filter.  If both
-// the variable and the flag are present, the latter overrides the
-// former.
+/// Class UnitTestOptions.
+///
+/// This class contains functions for processing options the user
+/// specifies when running the tests.  It has only static members.
+///
+/// In most cases, the user can specify an option using either an
+/// environment variable or a command line flag.  E.g. you can set the
+/// test filter using either GTEST_FILTER or --gtest_filter.  If both
+/// the variable and the flag are present, the latter overrides the
+/// former.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnitTestOptions {
     pub _empty: u8,
 }
 
-// The role interface for getting the OS stack trace as a string.
+/// The role interface for getting the OS stack trace as a string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OsStackTraceGetterInterface_vtable {
@@ -504,7 +506,7 @@ impl OsStackTraceGetterInterface {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// A working implementation of the OsStackTraceGetterInterface interface.
+/// A working implementation of the OsStackTraceGetterInterface interface.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OsStackTraceGetter {
@@ -547,7 +549,7 @@ impl OsStackTraceGetter {
     }
 }
 
-// Information about a Google Test trace point.
+/// Information about a Google Test trace point.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceInfo {
@@ -583,8 +585,8 @@ impl TraceInfo {
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
 }
 
-// This is the default global test part result reporter used in UnitTestImpl.
-// This class should only be used by UnitTestImpl.
+/// This is the default global test part result reporter used in UnitTestImpl.
+/// This class should only be used by UnitTestImpl.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultGlobalTestPartResultReporter {
@@ -622,8 +624,8 @@ impl DefaultGlobalTestPartResultReporter {
     }
 }
 
-// This is the default per thread test part result reporter used in
-// UnitTestImpl. This class should only be used by UnitTestImpl.
+/// This is the default per thread test part result reporter used in
+/// UnitTestImpl. This class should only be used by UnitTestImpl.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultPerThreadTestPartResultReporter {
@@ -661,10 +663,11 @@ impl DefaultPerThreadTestPartResultReporter {
     }
 }
 
-// The private implementation of the UnitTest class.  We don't protect
-// the methods under a mutex, as this class is not accessible by a
-// user and the UnitTest class that delegates work to this class does
-// proper locking.
+/// The private implementation of the UnitTest class.  We don't protect
+/// the methods under a mutex, as this class is not accessible by a
+/// user and the UnitTest class that delegates work to this class does
+/// proper locking.
+/// class UnitTestImpl
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnitTestImpl_vtable {
@@ -676,90 +679,90 @@ pub struct UnitTestImpl_vtable {
 #[derive(Clone, Copy)]
 pub struct UnitTestImpl {
     pub vptr: *const rt::Table,
-    // The UnitTest object that owns this implementation object.
+    /// The UnitTest object that owns this implementation object.
     pub parent_: *mut UnitTest,
-    // The working directory when the first TEST() or TEST_F() was
-    // executed.
+    /// The working directory when the first TEST() or TEST_F() was
+    /// executed.
     pub original_working_dir_: FilePath,
-    // The default test part result reporters.
+    /// The default test part result reporters.
     pub default_global_test_part_result_reporter_: DefaultGlobalTestPartResultReporter,
     pub default_per_thread_test_part_result_reporter_: DefaultPerThreadTestPartResultReporter,
-    // Points to (but doesn't own) the global test part result reporter.
+    /// Points to (but doesn't own) the global test part result reporter.
     pub global_test_part_result_reporter_: *mut TestPartResultReporterInterface,
-    // Protects read and write access to global_test_part_result_reporter_.
+    /// Protects read and write access to global_test_part_result_reporter_.
     pub global_test_part_result_reporter_mutex_: Mutex,
-    // Points to (but doesn't own) the per-thread test part result reporter.
+    /// Points to (but doesn't own) the per-thread test part result reporter.
     pub per_thread_test_part_result_reporter_: ThreadLocal<*mut TestPartResultReporterInterface>,
-    // The vector of environments that need to be set-up/torn-down
-    // before/after the tests are run.
+    /// The vector of environments that need to be set-up/torn-down
+    /// before/after the tests are run.
     pub environments_: vector_Environment_ptr,
-    // The vector of TestSuites in their original order.  It owns the
-    // elements in the vector.
+    /// The vector of TestSuites in their original order.  It owns the
+    /// elements in the vector.
     pub test_suites_: vector_TestSuite_ptr,
-    // The set of TestSuites by name.
+    /// The set of TestSuites by name.
     pub test_suites_by_name_: unordered_map_string_TestSuite_ptr,
-    // Provides a level of indirection for the test suite list to allow
-    // easy shuffling and restoring the test suite order.  The i-th
-    // element of this vector is the index of the i-th test suite in the
-    // shuffled order.
+    /// Provides a level of indirection for the test suite list to allow
+    /// easy shuffling and restoring the test suite order.  The i-th
+    /// element of this vector is the index of the i-th test suite in the
+    /// shuffled order.
     pub test_suite_indices_: vector_i32,
-    // ParameterizedTestRegistry object used to register value-parameterized
-    // tests.
+    /// ParameterizedTestRegistry object used to register value-parameterized
+    /// tests.
     pub parameterized_test_registry_: ParameterizedTestSuiteRegistry,
     pub type_parameterized_test_registry_: TypeParameterizedTestSuiteRegistry,
-    // The set holding the name of parameterized
-    // test suites that may go uninstantiated.
+    /// The set holding the name of parameterized
+    /// test suites that may go uninstantiated.
     pub ignored_parameterized_test_suites_: set_string,
-    // Indicates whether RegisterParameterizedTests() has been called already.
+    /// Indicates whether RegisterParameterizedTests() has been called already.
     pub parameterized_tests_registered_: bool,
-    // Index of the last death test suite registered.  Initially -1.
+    /// Index of the last death test suite registered.  Initially -1.
     pub last_death_test_suite_: i32,
-    // This points to the TestSuite for the currently running test.  It
-    // changes as Google Test goes through one test suite after another.
-    // When no test is running, this is set to NULL and Google Test
-    // stores assertion results in ad_hoc_test_result_.  Initially NULL.
+    /// This points to the TestSuite for the currently running test.  It
+    /// changes as Google Test goes through one test suite after another.
+    /// When no test is running, this is set to NULL and Google Test
+    /// stores assertion results in ad_hoc_test_result_.  Initially NULL.
     pub current_test_suite_: *mut TestSuite,
-    // This points to the TestInfo for the currently running test.  It
-    // changes as Google Test goes through one test after another.  When
-    // no test is running, this is set to NULL and Google Test stores
-    // assertion results in ad_hoc_test_result_.  Initially NULL.
+    /// This points to the TestInfo for the currently running test.  It
+    /// changes as Google Test goes through one test after another.  When
+    /// no test is running, this is set to NULL and Google Test stores
+    /// assertion results in ad_hoc_test_result_.  Initially NULL.
     pub current_test_info_: *mut TestInfo,
-    // Normally, a user only writes assertions inside a TEST or TEST_F,
-    // or inside a function called by a TEST or TEST_F.  Since Google
-    // Test keeps track of which test is current running, it can
-    // associate such an assertion with the test it belongs to.
-    //
-    // If an assertion is encountered when no TEST or TEST_F is running,
-    // Google Test attributes the assertion result to an imaginary "ad hoc"
-    // test, and records the result in ad_hoc_test_result_.
+    /// Normally, a user only writes assertions inside a TEST or TEST_F,
+    /// or inside a function called by a TEST or TEST_F.  Since Google
+    /// Test keeps track of which test is current running, it can
+    /// associate such an assertion with the test it belongs to.
+    ///
+    /// If an assertion is encountered when no TEST or TEST_F is running,
+    /// Google Test attributes the assertion result to an imaginary "ad hoc"
+    /// test, and records the result in ad_hoc_test_result_.
     pub ad_hoc_test_result_: TestResult,
-    // The list of event listeners that can be used to track events inside
-    // Google Test.
+    /// The list of event listeners that can be used to track events inside
+    /// Google Test.
     pub listeners_: TestEventListeners,
-    // The OS stack trace getter.  Will be deleted when the UnitTest
-    // object is destructed.  By default, an OsStackTraceGetter is used,
-    // but the user can set this field to use a custom getter if that is
-    // desired.
+    /// The OS stack trace getter.  Will be deleted when the UnitTest
+    /// object is destructed.  By default, an OsStackTraceGetter is used,
+    /// but the user can set this field to use a custom getter if that is
+    /// desired.
     pub os_stack_trace_getter_: *mut OsStackTraceGetterInterface,
-    // True if and only if PostFlagParsingInit() has been called.
+    /// True if and only if PostFlagParsingInit() has been called.
     pub post_flag_parse_init_performed_: bool,
-    // The random number seed used at the beginning of the test run.
+    /// The random number seed used at the beginning of the test run.
     pub random_seed_: i32,
-    // Our random number generator.
+    /// Our random number generator.
     pub random_: Random,
-    // The time of the test program start, in ms from the start of the
-    // UNIX epoch.
+    /// The time of the test program start, in ms from the start of the
+    /// UNIX epoch.
     pub start_timestamp_: isize,
-    // How long the test took to run, in milliseconds.
+    /// How long the test took to run, in milliseconds.
     pub elapsed_time_: isize,
-    // The decomposed components of the gtest_internal_run_death_test flag,
-    // parsed when RUN_ALL_TESTS is called.
+    /// The decomposed components of the gtest_internal_run_death_test flag,
+    /// parsed when RUN_ALL_TESTS is called.
     pub internal_run_death_test_flag_: unique_ptr_InternalRunDeathTestFlag,
     pub death_test_factory_: unique_ptr_DeathTestFactory,
-    // A per-thread stack of traces created by the SCOPED_TRACE() macro.
+    /// A per-thread stack of traces created by the SCOPED_TRACE() macro.
     pub gtest_trace_stack_: ThreadLocal<vector_TraceInfo>,
-    // The value of GTEST_FLAG(catch_exceptions) at the moment RunAllTests()
-    // starts.
+    /// The value of GTEST_FLAG(catch_exceptions) at the moment RunAllTests()
+    /// starts.
     pub catch_exceptions_: bool,
 }
 
@@ -776,29 +779,29 @@ pub static UnitTestImpl_VTABLE: rt::Const<(rt::VTable<UnitTestImpl_vtable>,)> = 
 },));
 
 impl UnitTestImpl {
-    // Gets the time of the test program start, in ms from the start of the
-    // UNIX epoch.
+    /// Gets the time of the test program start, in ms from the start of the
+    /// UNIX epoch.
     #[inline]
     pub unsafe fn start_timestamp(this: *const Self) -> isize { (*this).start_timestamp_ }
 
-    // Gets the elapsed time, in milliseconds.
+    /// Gets the elapsed time, in milliseconds.
     #[inline]
     pub unsafe fn elapsed_time(this: *const Self) -> isize { (*this).elapsed_time_ }
 
-    // Returns true if and only if the unit test passed (i.e. all test suites
-    // passed).
+    /// Returns true if and only if the unit test passed (i.e. all test suites
+    /// passed).
     #[inline]
     pub unsafe fn Passed(this: *const Self) -> bool { !Self::Failed(this) }
 
-    // Returns true if and only if the unit test failed (i.e. some test suite
-    // failed or something outside of all tests failed).
+    /// Returns true if and only if the unit test failed (i.e. some test suite
+    /// failed or something outside of all tests failed).
     #[inline]
     pub unsafe fn Failed(this: *const Self) -> bool {
         Self::failed_test_suite_count(this) > 0 || TestResult::Failed(Self::ad_hoc_test_result(this))
     }
 
-    // Gets the i-th test suite among all the test suites. i can range from 0 to
-    // total_test_suite_count() - 1. If i is not in that range, returns NULL.
+    /// Gets the i-th test suite among all the test suites. i can range from 0 to
+    /// total_test_suite_count() - 1. If i is not in that range, returns NULL.
     #[inline]
     pub unsafe fn GetTestSuite(this: *const Self, i: i32) -> *const TestSuite {
         let index = GetElementOr_i32(&raw const (*this).test_suite_indices_, i, -1);
@@ -809,11 +812,13 @@ impl UnitTestImpl {
         }
     }
 
+    //  Legacy API is deprecated but still available
+
     #[inline]
     pub unsafe fn GetTestCase(this: *const Self, i: i32) -> *const TestSuite { Self::GetTestSuite(this, i) }
 
-    // Gets the i-th test suite among all the test suites. i can range from 0 to
-    // total_test_suite_count() - 1. If i is not in that range, returns NULL.
+    /// Gets the i-th test suite among all the test suites. i can range from 0 to
+    /// total_test_suite_count() - 1. If i is not in that range, returns NULL.
     #[inline]
     pub unsafe fn GetMutableSuiteCase(this: *mut Self, i: i32) -> *mut TestSuite {
         let index = GetElementOr_i32(&raw const (*this).test_suite_indices_, i, -1);
@@ -824,21 +829,21 @@ impl UnitTestImpl {
         }
     }
 
-    // Provides access to the event listener list.
+    /// Provides access to the event listener list.
     #[inline]
     pub unsafe fn listeners(this: *mut Self) -> *mut TestEventListeners { &raw mut (*this).listeners_ }
 
-    // Returns the TestResult for the ad hoc test.
+    /// Returns the TestResult for the ad hoc test.
     #[inline]
     pub unsafe fn ad_hoc_test_result(this: *const Self) -> *const TestResult { &raw const (*this).ad_hoc_test_result_ }
 
-    // Adds a TestInfo to the unit test.
-    //
-    // Arguments:
-    //
-    //   set_up_tc:    pointer to the function that sets up the test suite
-    //   tear_down_tc: pointer to the function that tears down the test suite
-    //   test_info:    the TestInfo object
+    /// Adds a TestInfo to the unit test.
+    ///
+    /// Arguments:
+    ///
+    ///   set_up_tc:    pointer to the function that sets up the test suite
+    ///   tear_down_tc: pointer to the function that tears down the test suite
+    ///   test_info:    the TestInfo object
     #[inline]
     pub unsafe fn AddTestInfo(
         this: *mut Self,
@@ -890,8 +895,8 @@ impl UnitTestImpl {
         );
     }
 
-    // Returns ParameterizedTestSuiteRegistry object used to keep track of
-    // value-parameterized tests and instantiate and register them.
+    /// Returns ParameterizedTestSuiteRegistry object used to keep track of
+    /// value-parameterized tests and instantiate and register them.
     #[inline]
     pub unsafe fn parameterized_test_registry(this: *mut Self) -> *mut ParameterizedTestSuiteRegistry {
         &raw mut (*this).parameterized_test_registry_
@@ -902,14 +907,14 @@ impl UnitTestImpl {
         &raw mut (*this).ignored_parameterized_test_suites_
     }
 
-    // Returns TypeParameterizedTestSuiteRegistry object used to keep track of
-    // type-parameterized tests and instantiations of them.
+    /// Returns TypeParameterizedTestSuiteRegistry object used to keep track of
+    /// type-parameterized tests and instantiations of them.
     #[inline]
     pub unsafe fn type_parameterized_test_registry(this: *mut Self) -> *mut TypeParameterizedTestSuiteRegistry {
         &raw mut (*this).type_parameterized_test_registry_
     }
 
-    // Clears the results of all tests, except the ad hoc tests.
+    /// Clears the results of all tests, except the ad hoc tests.
     #[inline]
     pub unsafe fn ClearNonAdHocTestResult(this: *mut Self) {
         ForEach::<TestSuite>(&raw const (*this).test_suites_, Some(TestSuite::ClearTestSuiteResult));
@@ -930,12 +935,12 @@ impl UnitTestImpl {
     #[inline]
     pub unsafe fn current_test_info_const(this: *const Self) -> *const TestInfo { (*this).current_test_info_ }
 
-    // Returns the vector of environments that need to be set-up/torn-down
-    // before/after the tests are run.
+    /// Returns the vector of environments that need to be set-up/torn-down
+    /// before/after the tests are run.
     #[inline]
     pub unsafe fn environments(this: *mut Self) -> *mut vector_Environment_ptr { &raw mut (*this).environments_ }
 
-    // Getters for the per-thread Google Test trace stack.
+    /// Getters for the per-thread Google Test trace stack.
     #[inline]
     pub unsafe fn gtest_trace_stack(this: *mut Self) -> *mut vector_TraceInfo {
         ThreadLocal::<vector_TraceInfo>::internal_pointer_0fa91(&raw mut (*this).gtest_trace_stack_)
@@ -949,61 +954,61 @@ impl UnitTestImpl {
         );
     }
 
-    // Returns a pointer to the parsed --gtest_internal_run_death_test
-    // flag, or NULL if that flag was not specified.
-    // This information is useful only in a death test child process.
-    // Must not be called before a call to InitGoogleTest.
+    /// Returns a pointer to the parsed --gtest_internal_run_death_test
+    /// flag, or NULL if that flag was not specified.
+    /// This information is useful only in a death test child process.
+    /// Must not be called before a call to InitGoogleTest.
     #[inline]
     pub unsafe fn internal_run_death_test_flag(this: *const Self) -> *const InternalRunDeathTestFlag {
         (*this).internal_run_death_test_flag_.get()
     }
 
-    // Returns a pointer to the current death test factory.
+    /// Returns a pointer to the current death test factory.
     #[inline]
     pub unsafe fn death_test_factory(this: *mut Self) -> *mut DeathTestFactory { (*this).death_test_factory_.get() }
 
-    // Gets the random seed used at the start of the current test iteration.
+    /// Gets the random seed used at the start of the current test iteration.
     #[inline]
     pub unsafe fn random_seed(this: *const Self) -> i32 { (*this).random_seed_ }
 
-    // Gets the random number generator.
+    /// Gets the random number generator.
     #[inline]
     pub unsafe fn random(this: *mut Self) -> *mut Random { &raw mut (*this).random_ }
 
-    // Returns the value of GTEST_FLAG(catch_exceptions) at the moment
-    // UnitTest::Run() starts.
+    /// Returns the value of GTEST_FLAG(catch_exceptions) at the moment
+    /// UnitTest::Run() starts.
     #[inline]
     pub unsafe fn catch_exceptions(this: *const Self) -> bool { (*this).catch_exceptions_ }
 
-    // Used by UnitTest::Run() to capture the state of
-    // GTEST_FLAG(catch_exceptions) at the moment it starts.
+    /// Used by UnitTest::Run() to capture the state of
+    /// GTEST_FLAG(catch_exceptions) at the moment it starts.
     #[inline]
     pub unsafe fn set_catch_exceptions(this: *mut Self, value: bool) { (*this).catch_exceptions_ = value; }
 
-    // Sets the TestSuite object for the test that's currently running.
+    /// Sets the TestSuite object for the test that's currently running.
     #[inline]
     pub unsafe fn set_current_test_suite(this: *mut Self, a_current_test_suite: *mut TestSuite) {
         (*this).current_test_suite_ = a_current_test_suite;
     }
 
-    // Sets the TestInfo object for the test that's currently running.  If
-    // current_test_info is NULL, the assertion results will be stored in
-    // ad_hoc_test_result_.
+    /// Sets the TestInfo object for the test that's currently running.  If
+    /// current_test_info is NULL, the assertion results will be stored in
+    /// ad_hoc_test_result_.
     #[inline]
     pub unsafe fn set_current_test_info(this: *mut Self, a_current_test_info: *mut TestInfo) {
         (*this).current_test_info_ = a_current_test_info;
     }
 }
 
-// Convenience function for accessing the global UnitTest
-// implementation object.
+/// Convenience function for accessing the global UnitTest
+/// implementation object.
 #[inline]
 pub unsafe fn GetUnitTestImpl() -> *mut UnitTestImpl { UnitTest::impl_(UnitTest::GetInstance()) }
 
-// Attempts to parse a string into a positive integer pointed to by the
-// number parameter.  Returns true if that is possible.
-// GTEST_HAS_DEATH_TEST implies that we have ::std::string, so we can use
-// it here.
+/// Attempts to parse a string into a positive integer pointed to by the
+/// number parameter.  Returns true if that is possible.
+/// GTEST_HAS_DEATH_TEST implies that we have ::std::string, so we can use
+/// it here.
 pub unsafe fn ParseNaturalNumber_i32(str_: *const string, number: *mut i32) -> bool {
     // Fail fast if the given string does not begin with a digit;
     // this bypasses strtoXXX's "optional leading whitespace and plus
@@ -1015,7 +1020,7 @@ pub unsafe fn ParseNaturalNumber_i32(str_: *const string, number: *mut i32) -> b
     let mut end = std::ptr::null_mut::<i8>();
     // BiggestConvertible is the largest integer type that system-provided
     // string-to-number conversion routines can return.
-    let parsed = strtoull(string::__Cr_c_str_const_e0295(str_), &raw mut end, 10);
+    let parsed = strtoull(string::__Cr_c_str_const_e0295(str_), &raw mut end, 10); // NOLINT
     let parse_success = *end == 0 && *__errno_location() == 0;
     if !IsTrue(size_of::<i32>() <= size_of::<u64>()) {
         {
@@ -1040,7 +1045,8 @@ pub unsafe fn ParseNaturalNumber_i32(str_: *const string, number: *mut i32) -> b
     false
 }
 
-// Streams test results to the given port on the given host machine.
+/// Streams test results to the given port on the given host machine.
+/// class StreamingListener
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingListener {
@@ -1123,7 +1129,7 @@ impl StreamingListener {
     }
 }
 
-// Abstract base class for writing strings to a socket.
+/// Abstract base class for writing strings to a socket.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingListener_AbstractSocketWriter_vtable {
@@ -1164,11 +1170,11 @@ impl StreamingListener_AbstractSocketWriter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Closes the socket.
+    /// Closes the socket.
     #[inline]
     pub unsafe fn CloseConnection(this: *mut Self) {}
 
-    // Sends a string and a newline to the socket.
+    /// Sends a string and a newline to the socket.
     #[inline]
     pub unsafe fn SendLn(this: *mut Self, message: *const string) {
         {
@@ -1181,11 +1187,13 @@ impl StreamingListener_AbstractSocketWriter {
     }
 }
 
-// Concrete class for actually writing strings to a socket.
+/// Concrete class for actually writing strings to a socket.
+/// class SocketWriter
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingListener_SocketWriter {
     pub base: StreamingListener_AbstractSocketWriter,
+    /// socket file descriptor
     pub sockfd_: i32,
     pub host_name_: string,
     pub port_num_: string,
@@ -1237,7 +1245,7 @@ impl StreamingListener_SocketWriter {
         StreamingListener_AbstractSocketWriter::dtor(this as *mut StreamingListener_AbstractSocketWriter);
     }
 
-    // Sends a string to the socket.
+    /// Sends a string to the socket.
     #[inline]
     pub unsafe fn Send_(this: *mut Self, message: *const string) {
         if !IsTrue((*this).sockfd_ != -1) {
@@ -1285,7 +1293,7 @@ impl StreamingListener_SocketWriter {
         }
     }
 
-    // Closes the socket.
+    /// Closes the socket.
     #[inline]
     pub unsafe fn CloseConnection(this: *mut Self) {
         if !IsTrue((*this).sockfd_ != -1) {
@@ -1418,8 +1426,8 @@ impl StreamingListener {
         }
     }
 
-    // Note that "event=TestCaseStart" is a wire format and has to remain
-    // "case" for compatibility
+    /// Note that "event=TestCaseStart" is a wire format and has to remain
+    /// "case" for compatibility
     #[inline]
     pub unsafe fn OnTestSuiteStart(this: *mut Self, test_suite: *const TestSuite) {
         {
@@ -1437,8 +1445,8 @@ impl StreamingListener {
         }
     }
 
-    // Note that "event=TestCaseEnd" is a wire format and has to remain
-    // "case" for compatibility
+    /// Note that "event=TestCaseEnd" is a wire format and has to remain
+    /// "case" for compatibility
     #[inline]
     pub unsafe fn OnTestSuiteEnd(this: *mut Self, test_suite: *const TestSuite) {
         {
@@ -1623,14 +1631,14 @@ impl StreamingListener {
         }
     }
 
-    // Sends the given message and a newline to the socket.
+    /// Sends the given message and a newline to the socket.
     #[inline]
     pub unsafe fn SendLn(this: *mut Self, message: *const string) {
         StreamingListener_AbstractSocketWriter::SendLn((*this).socket_writer_.op_arrow(), message);
     }
 
-    // Called at the start of streaming to notify the receiver what
-    // protocol we are using.
+    /// Called at the start of streaming to notify the receiver what
+    /// protocol we are using.
     #[inline]
     pub unsafe fn Start(this: *mut Self) {
         {

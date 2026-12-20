@@ -4,7 +4,7 @@
 //
 // From src/compiler/turbofan.h
 
-// Whether the given JSFunction has an associated Script.
+/// Whether the given JSFunction has an associated Script.
 pub type IsScriptAvailable = i32;
 pub mod is_script_available {
     pub const kNo: i32 = 0;

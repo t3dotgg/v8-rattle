@@ -9110,7 +9110,9 @@ impl Generate {
         BitwiseNot_SignedSmall_BaselineAssembler::GenerateBitwiseNot_SignedSmall_BaselineImpl(assembler);
     }
 
+    /// Negate-only Number stub.
     pub unsafe fn Negate_Number_Baseline(state: *mut CodeAssemblerState) {
+        // Negate-only Number stub.
         rt::local!(assembler, Negate_Number_BaselineAssembler);
         Negate_Number_BaselineAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -9151,6 +9153,7 @@ impl Negate_Number_BaselineAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // Negate-only Number stub.
     }
 
     #[inline]
@@ -9159,6 +9162,7 @@ impl Negate_Number_BaselineAssembler {
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // Negate-only Number stub.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -9167,6 +9171,7 @@ impl Negate_Number_BaselineAssembler {
         this: *mut Self,
         index: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices,
     ) -> TNode<UintPtrT> {
+        // Negate-only Number stub.
         CodeAssembler::UncheckedParameter::<UintPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 

@@ -20,18 +20,18 @@ pub mod backing_store_on_failure_mode {
     pub const kOutOfMemory: i32 = 1;
 }
 
-// *
-// A wrapper around the backing store (i.e. the raw memory) of an array buffer.
-// See a document linked in http://crbug.com/v8/9908 for more information.
-//
-// The allocation and destruction of backing stores is generally managed by
-// V8. Clients should always use standard C++ memory ownership types (i.e.
-// std::unique_ptr and std::shared_ptr) to manage lifetimes of backing stores
-// properly, since V8 internal objects may alias backing stores.
-//
-// This object does not keep the underlying |ArrayBuffer::Allocator| alive by
-// default. Use Isolate::CreateParams::array_buffer_allocator_shared when
-// creating the Isolate to make it hold a reference to the allocator itself.
+/// *
+/// A wrapper around the backing store (i.e. the raw memory) of an array buffer.
+/// See a document linked in http://crbug.com/v8/9908 for more information.
+///
+/// The allocation and destruction of backing stores is generally managed by
+/// V8. Clients should always use standard C++ memory ownership types (i.e.
+/// std::unique_ptr and std::shared_ptr) to manage lifetimes of backing stores
+/// properly, since V8 internal objects may alias backing stores.
+///
+/// This object does not keep the underlying |ArrayBuffer::Allocator| alive by
+/// default. Use Isolate::CreateParams::array_buffer_allocator_shared when
+/// creating the Isolate to make it hold a reference to the allocator itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackingStore {
@@ -39,17 +39,17 @@ pub struct BackingStore {
 }
 
 impl BackingStore {
-    // *
-    // Prevent implicit instantiation of operator delete with size_t argument.
-    // The size_t argument would be incorrect because ptr points to the
-    // internal BackingStore object.
+    /// *
+    /// Prevent implicit instantiation of operator delete with size_t argument.
+    /// The size_t argument would be incorrect because ptr points to the
+    /// internal BackingStore object.
     #[inline]
     pub unsafe fn op_delete(ptr: *mut rt::c_void) { rt::operator_delete(ptr); }
 }
 
-// *
-// A base class for an instance of the built-in ArrayBuffer or SharedArrayBuffer
-// constructor.
+/// *
+/// A base class for an instance of the built-in ArrayBuffer or SharedArrayBuffer
+/// constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferBase {
@@ -64,28 +64,28 @@ impl ArrayBufferBase {
     pub const kMaxByteLength: usize = kMaxSafeBufferSizeForSandbox;
 }
 
-// *
-// An instance of the built-in ArrayBuffer constructor (ES6 draft 15.13.5).
+/// *
+/// An instance of the built-in ArrayBuffer constructor (ES6 draft 15.13.5).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBuffer {
     pub _empty: u8,
 }
 
-// *
-// A thread-safe allocator that V8 uses to allocate |ArrayBuffer|'s memory.
-// The allocator is a global V8 setting. It has to be set via
-// Isolate::CreateParams.
-//
-// Memory allocated through this allocator by V8 is accounted for as external
-// memory by V8. Note that V8 keeps track of the memory for all internalized
-// |ArrayBuffer|s. Responsibility for tracking external memory (using
-// Isolate::AdjustAmountOfExternalAllocatedMemory) is handed over to the
-// embedder upon externalization and taken over upon internalization (creating
-// an internalized buffer from an existing buffer).
-//
-// Note that it is unsafe to call back into V8 from any of the allocator
-// functions.
+/// *
+/// A thread-safe allocator that V8 uses to allocate |ArrayBuffer|'s memory.
+/// The allocator is a global V8 setting. It has to be set via
+/// Isolate::CreateParams.
+///
+/// Memory allocated through this allocator by V8 is accounted for as external
+/// memory by V8. Note that V8 keeps track of the memory for all internalized
+/// |ArrayBuffer|s. Responsibility for tracking external memory (using
+/// Isolate::AdjustAmountOfExternalAllocatedMemory) is handed over to the
+/// embedder upon externalization and taken over upon internalization (creating
+/// an internalized buffer from an existing buffer).
+///
+/// Note that it is unsafe to call back into V8 from any of the allocator
+/// functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBuffer_Allocator_vtable {
@@ -129,21 +129,21 @@ impl ArrayBuffer_Allocator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // Returns a size_t that determines the largest ArrayBuffer that can be
-    // allocated.  Override if your Allocator is more restrictive than the
-    // default.  Will only be called once, and the value returned will be
-    // cached.
-    // Should not return a value that is larger than kMaxByteLength.
+    /// *
+    /// Returns a size_t that determines the largest ArrayBuffer that can be
+    /// allocated.  Override if your Allocator is more restrictive than the
+    /// default.  Will only be called once, and the value returned will be
+    /// cached.
+    /// Should not return a value that is larger than kMaxByteLength.
     #[inline]
     pub unsafe fn MaxAllocationSize(this: *const Self) -> usize { ArrayBufferBase::kMaxByteLength }
 
-    // *
-    // Returns page allocator used by this Allocator instance.
-    //
-    // When the sandbox used by Allocator it is expected that this returns
-    // sandbox's page allocator.
-    // Otherwise, it should return system page allocator.
+    /// *
+    /// Returns page allocator used by this Allocator instance.
+    ///
+    /// When the sandbox used by Allocator it is expected that this returns
+    /// sandbox's page allocator.
+    /// Otherwise, it should return system page allocator.
     #[inline]
     pub unsafe fn GetPageAllocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
 }
@@ -153,9 +153,11 @@ impl ArrayBuffer {
     pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
-// *
-// A base class for an instance of one of "views" over ArrayBuffer,
-// including TypedArrays and DataView (ES6 draft 15.13).
+// Defined using gn arg `v8_array_buffer_view_internal_field_count`.
+
+/// *
+/// A base class for an instance of one of "views" over ArrayBuffer,
+/// including TypedArrays and DataView (ES6 draft 15.13).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferView {
@@ -168,8 +170,8 @@ impl ArrayBufferView {
     pub const kEmbedderFieldCount: i32 = Self::kInternalFieldCount;
 }
 
-// *
-// An instance of DataView constructor (ES6 draft 15.13.7).
+/// *
+/// An instance of DataView constructor (ES6 draft 15.13.7).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DataView {
@@ -181,8 +183,8 @@ impl DataView {
     pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
-// *
-// An instance of the built-in SharedArrayBuffer constructor.
+/// *
+/// An instance of the built-in SharedArrayBuffer constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedArrayBuffer {

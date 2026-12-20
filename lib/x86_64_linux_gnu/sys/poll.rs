@@ -18,7 +18,7 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/sys/poll.h
 
-// Data structure describing a polling request.
+/// Data structure describing a polling request.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct pollfd {

@@ -38,7 +38,7 @@ pub unsafe fn __Cr___find_end_impl_T_T_T_T_fn_ref___identity_ref___identity_ref_
     if len1 < len2 {
         return __Cr_make_pair_T_T_525_9be21::<*const T, *const T>(last1, last1);
     }
-    let s = __first1.offset(len2.wrapping_sub(1));
+    let s = __first1.offset(len2.wrapping_sub(1)); // End of pattern match can't go before here
     let mut l1 = last1;
     let mut l2 = last2;
     l2 = l2.sub(1);
@@ -98,7 +98,7 @@ pub unsafe fn __Cr___find_end_impl_T_T_T_T_fn_ref___identity_ref___identity_ref_
     if len1 < len2 {
         return __Cr_make_pair_T_T_525_9be21::<*const T, *const T>(last1, last1);
     }
-    let s = __first1.offset(len2.wrapping_sub(1));
+    let s = __first1.offset(len2.wrapping_sub(1)); // End of pattern match can't go before here
     let mut l1 = last1;
     let mut l2 = last2;
     l2 = l2.sub(1);

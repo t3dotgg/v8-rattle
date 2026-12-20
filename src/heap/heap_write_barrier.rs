@@ -70,7 +70,6 @@ use crate::src::sandbox::trusted_pointer::{TrustedPointerMember, TrustedPointerM
 use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTag, kBytecodeArrayTrustedPointerTag};
 
 impl WriteBarrier {
-    // static
     #[inline]
     pub unsafe fn CombinedWriteBarrierInternal(
         host: Tagged_HeapObject,
@@ -84,6 +83,9 @@ impl WriteBarrier {
         if !MemoryChunk::PointersFromHereAreInteresting(host_chunk) {
             return;
         }
+        // Either marking is on, or the host objects is in the old (non-shared)
+        // generation for which we record remembered sets.
+
         let value_chunk = MemoryChunk::FromHeapObject_HeapObject(value);
         // Old to old writes can bail out when marking is off.
         if !MemoryChunk::PointersToHereAreInteresting(value_chunk) {
@@ -92,7 +94,6 @@ impl WriteBarrier {
         Self::CombinedWriteBarrierInternalSlow(host, host_chunk, slot, value, value_chunk);
     }
 
-    // static
     #[inline]
     pub unsafe fn ComputeWriteBarrierModeForObject(
         object: Tagged_HeapObject,
@@ -111,7 +112,6 @@ impl WriteBarrier {
         UPDATE_WRITE_BARRIER
     }
 
-    // static
     #[inline]
     pub unsafe fn GetWriteBarrierModeForObject(
         ret: *mut WriteBarrierModeScope,
@@ -122,7 +122,6 @@ impl WriteBarrier {
         WriteBarrierModeScope::ctor_Tagged_HeapObject(ret, object, mode);
     }
 
-    // static
     #[inline]
     pub unsafe fn ForRelocInfo(
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -138,7 +137,6 @@ impl WriteBarrier {
         Self::MarkingForRelocInfo(host, rinfo, value);
     }
 
-    // static
     #[inline]
     pub unsafe fn ForValue_Tagged_HeapObject<T: Copy>(
         host: Tagged_HeapObject,
@@ -167,7 +165,6 @@ impl WriteBarrier {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_ForValue_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_0ed4d<T: Copy>(
         host: *mut HeapObject,
@@ -287,7 +284,6 @@ impl WriteBarrier {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn ForValue_CompressedMaybeObjectSlot<T: Copy>(
         host: *mut HeapObject,
@@ -316,7 +312,6 @@ impl WriteBarrier {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_ForTrustedPointer_HeapObject_ptr_T_T_WriteBarrierMode_284_3b801<T: Copy, const N: u16>(
         host: *mut HeapObject,
@@ -324,6 +319,8 @@ impl WriteBarrier {
         value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
+        // Indirect pointers are only used when the sandbox is enabled.
+
         // TODO(leszeks): Avoid the cast to Address here, pass a pointer to the actual
         // handle field.
         Self::ForTrustedPointer(
@@ -345,6 +342,8 @@ impl WriteBarrier {
         value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
+        // Indirect pointers are only used when the sandbox is enabled.
+
         // TODO(leszeks): Avoid the cast to Address here, pass a pointer to the actual
         // handle field.
         Self::ForTrustedPointer(
@@ -355,7 +354,6 @@ impl WriteBarrier {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_ForProtectedPointer_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_a7c91<T: Copy>(
         host: *mut HeapObject,
@@ -363,6 +361,9 @@ impl WriteBarrier {
         value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
+        // Only a host in trusted space may hold a ProtectedTaggedMember (i.e. a
+        // TaggedMember<T, TrustedSpaceCompressionScheme>). The type already implies
+        // trusted space, but DCHECK to catch misuse.
         let mut value_object = Tagged_HeapObject::new();
         if !value
             .base
@@ -390,6 +391,9 @@ impl WriteBarrier {
         value: internal_Tagged_351e1<internal_Union_e13b5<Smi, T>, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
+        // Only a host in trusted space may hold a ProtectedTaggedMember (i.e. a
+        // TaggedMember<T, TrustedSpaceCompressionScheme>). The type already implies
+        // trusted space, but DCHECK to catch misuse.
         let mut value_object = Tagged_HeapObject::new();
         if !value
             .base
@@ -576,7 +580,6 @@ impl WriteBarrier {
         );
     }
 
-    //   static
     #[inline]
     pub unsafe fn ForEphemeronHashTable(
         host: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
@@ -587,7 +590,7 @@ impl WriteBarrier {
         if Self::IsSkipWriteBarrierMode(mode) {
             return;
         }
-        if !value.base.IsHeapObject() {
+        if !value.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>() {
             return;
         }
         let host_chunk = MemoryChunk::FromHeapObject::<EphemeronHashTable>(host);
@@ -602,12 +605,13 @@ impl WriteBarrier {
                 CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(slot.base),
                 heap_object_value,
             );
+            // Only trigger the generation barrier while marking is off. That way we
+            // keep the remembered set empty after incremental marking started.
         } else if pointers_from_here_are_interesting && (*value_chunk).IsYoungOrSharedChunk() {
             Self::CombinedGenerationalAndSharedEphemeronBarrierSlow(host, slot.base.address(), heap_object_value);
         }
     }
 
-    // static
     #[inline]
     pub unsafe fn ForExternalPointer_IsolateForSandbox(
         isolate: IsolateForSandbox,
@@ -622,7 +626,6 @@ impl WriteBarrier {
         Self::Marking_IsolateForSandbox(isolate, host, slot, handle);
     }
 
-    // static
     #[inline]
     pub unsafe fn ForTrustedPointer(
         host: Tagged_HeapObject,
@@ -630,6 +633,8 @@ impl WriteBarrier {
         value: Tagged_HeapObject,
         mode: WriteBarrierMode,
     ) {
+        // Indirect pointers are only used when the sandbox is enabled.
+
         if mode == SKIP_WRITE_BARRIER {
             return;
         }
@@ -646,6 +651,8 @@ impl WriteBarrier {
         value: Tagged_Union_Code_BytecodeArray,
         mode: WriteBarrierMode,
     ) {
+        // Indirect pointers are only used when the sandbox is enabled.
+
         // TODO(leszeks): Avoid the cast to Address here, pass a pointer to the actual
         // handle field.
         Self::ForTrustedPointer(
@@ -656,7 +663,6 @@ impl WriteBarrier {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn ForJSDispatchHandle_Tagged_HeapObject(
         host: Tagged_HeapObject,
@@ -669,7 +675,6 @@ impl WriteBarrier {
         Self::Marking(host, handle);
     }
 
-    // static
     #[inline]
     pub unsafe fn ForJSDispatchHandle(
         host: *mut HeapObject,
@@ -679,7 +684,6 @@ impl WriteBarrier {
         Self::ForJSDispatchHandle_Tagged_HeapObject(Tagged_HeapObject::new_HeapObject_ptr(host), handle, mode);
     }
 
-    // static
     #[inline]
     pub unsafe fn ForProtectedPointer(
         host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
@@ -690,6 +694,7 @@ impl WriteBarrier {
         if mode == SKIP_WRITE_BARRIER {
             return;
         }
+        // Protected pointers are only used within trusted and shared trusted space.
         if MemoryChunk::InWritableSharedSpace(MemoryChunk::FromHeapObject::<TrustedObject>(value)) {
             Self::SharedSlow_Tagged_TrustedObject(host, slot, value);
         }
@@ -703,6 +708,9 @@ impl WriteBarrier {
         value: Tagged_8d14,
         mode: WriteBarrierMode,
     ) {
+        // Only a host in trusted space may hold a ProtectedTaggedMember (i.e. a
+        // TaggedMember<T, TrustedSpaceCompressionScheme>). The type already implies
+        // trusted space, but DCHECK to catch misuse.
         let mut value_object = Tagged_HeapObject::new();
         if !value
             .base
@@ -729,6 +737,9 @@ impl WriteBarrier {
         value: Tagged_8a87,
         mode: WriteBarrierMode,
     ) {
+        // Only a host in trusted space may hold a ProtectedTaggedMember (i.e. a
+        // TaggedMember<T, TrustedSpaceCompressionScheme>). The type already implies
+        // trusted space, but DCHECK to catch misuse.
         let mut value_object = Tagged_HeapObject::new();
         if !value
             .base
@@ -749,7 +760,6 @@ impl WriteBarrier {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn GenerationalForRelocInfo(
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -762,19 +772,16 @@ impl WriteBarrier {
         Self::GenerationalBarrierForCodeSlow(host, rinfo, object);
     }
 
-    // static
     #[inline]
     pub unsafe fn IsLocalMarking_Isolate(isolate: *mut Isolate) -> bool {
         IsolateData::is_local_marking(Isolate::isolate_data(isolate))
     }
 
-    // static
     #[inline]
     pub unsafe fn IsAnyMarking_Isolate(isolate: *mut Isolate) -> bool {
         IsolateData::is_any_marking_active(Isolate::isolate_data(isolate))
     }
 
-    // static
     #[inline]
     pub unsafe fn IsMarkingUntrusted(object: Tagged_HeapObject) -> bool {
         MemoryChunk::IsMarking(MemoryChunk::FromHeapObject_HeapObject(object))
@@ -782,7 +789,7 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn MarkingForTesting(host: Tagged_HeapObject, slot: CompressedObjectSlot, value: Tagged_Object) {
-        if !value.base.IsHeapObject() {
+        if !value.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>() {
             return;
         }
         let value_heap_object = Cast_HeapObject_Object_Tagged(value, SourceLocation::CurrentIfDebug());
@@ -808,6 +815,10 @@ impl WriteBarrier {
         {
             return;
         }
+        // This barrier is called from generated code and from C++ code.
+        // There must be no stores of InstructionStream values from generated code and
+        // all stores of InstructionStream values in C++ must be handled by
+        // CombinedWriteBarrierInternal().
         Self::Marking_CompressedHeapObjectSlot(
             host,
             CompressedHeapObjectSlot::new_T::<CompressedMaybeObjectSlot>(slot.base),
@@ -852,7 +863,6 @@ impl WriteBarrier {
         Self::SharedSlow(host, reloc_info, value);
     }
 
-    // static
     #[inline]
     pub unsafe fn ForArrayBufferExtension_Isolate(
         isolate: *mut Isolate,
@@ -911,22 +921,24 @@ impl WriteBarrier {
         Self::MarkingSlow(host, handle);
     }
 
-    // static
+    /// Invoked from traced handles where no host object is available.
     #[inline]
     pub unsafe fn MarkingFromTracedHandle(value: Tagged_Object) {
-        if !value.base.IsHeapObject() {
+        if !value.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>() {
             return;
         }
         Self::MarkingSlowFromTracedHandle(Cast_HeapObject_Object_Tagged(value, SourceLocation::CurrentIfDebug()));
     }
 
-    // static
     #[inline]
     pub unsafe fn ForCppHeapPointer(
         host: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
         slot: CppHeapPointerSlot,
         value: *mut rt::c_void,
     ) {
+        // This is currently a combined barrier for marking both CppHeapPointerTable
+        // entry and the `value` object.
+
         // The global write barrier guard is always armed when the young generation is
         // enabled for CppHeap. We must base these checks on trusted data to avoid
         // desync between table entry and value object.
@@ -948,7 +960,6 @@ impl WriteBarrier {
         Self::MarkingSlowFromCppHeapWrappable(MarkingBarrier::heap(marking_barrier), host, slot, value);
     }
 
-    // static
     #[inline]
     pub unsafe fn GenerationalBarrierForCppHeapPointer(
         heap: *mut Heap,
@@ -993,17 +1004,16 @@ impl WriteBarrier {
         MarkingBarrier::Write_CompressedHeapObjectSlot_1(marking_barrier, host, slot, value);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn MarkingSlowFromTracedHandle(value: Tagged_HeapObject) {
         let marking_barrier = Self::CurrentMarkingBarrier(value);
         MarkingBarrier::WriteWithoutHost(marking_barrier, value);
     }
 
-    // This is currently a combined barrier for marking both the CppHeapPointerTable
-    // entry and the referenced object (if any).
-    //
-    // static
+    /// This is currently a combined barrier for marking both the CppHeapPointerTable
+    /// entry and the referenced object (if any).
+    ///
+    /// static
     #[inline(never)]
     pub unsafe fn MarkingSlowFromCppHeapWrappable(
         heap: *mut Heap,
@@ -1018,6 +1028,8 @@ impl WriteBarrier {
         let space = IsolateForPointerCompression::GetCppHeapPointerTableSpace(&raw mut isolate);
         let handle = slot.Relaxed_LoadHandle();
         CppHeapPointerTable::Mark(table, space, handle, slot.base.address());
+        // The check here ensures that a handle (slot) and its object marking state
+        // stay in sync to avoid a marked handle pointing to an unmarked object.
         let _cmp = CmpEQImpl_usize_usize(CppHeapPointerTable::Get(table, handle, kAnyCppHeapPointer), object as usize);
         rt::check!(_cmp, V8_Fatal, c"table.Get(handle, kAnyCppHeapPointer) == reinterpret_cast<Address>(object)");
         if !object.is_null() {
@@ -1025,7 +1037,6 @@ impl WriteBarrier {
         }
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn GenerationalBarrierForCppHeapPointerSlow(
         heap: *mut Heap,
@@ -1046,7 +1057,6 @@ impl WriteBarrier {
         MarkingBarrier::Write_Tagged_InstructionStream(marking_barrier, host, reloc_info, value);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn SharedSlow(
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -1058,7 +1068,6 @@ impl WriteBarrier {
         RememberedSet::<3>::InsertTyped::<3>(info.page_metadata, info.slot_type, info.offset);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn SharedHeapBarrierSlow(object: Tagged_HeapObject, slot: usize) {
         let chunk = MemoryChunk::FromHeapObject_HeapObject(object);
@@ -1068,7 +1077,6 @@ impl WriteBarrier {
         );
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn SharedSlow_Tagged_TrustedObject(
         host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
@@ -1204,12 +1212,12 @@ impl WriteBarrier {
         0
     }
 
-    // static
     pub unsafe fn PageFlagsAreConsistent(object: Tagged_HeapObject) -> bool {
         let metadata = BasePage::FromHeapObject_Isolate_ptr(Isolate::Current(), object);
         let chunk = MemoryChunk::FromHeapObject_HeapObject(object);
         if !FlagValues::sticky_mark_bits.to_bool() {
             let identity = BaseSpace::identity(BasePage::owner(metadata));
+            // Generation consistency.
             let _cmp =
                 CmpEQImpl_bool_bool(identity == NEW_SPACE || identity == NEW_LO_SPACE, (*chunk).InYoungGeneration());
             rt::check!(
@@ -1225,6 +1233,8 @@ impl WriteBarrier {
             // bootstrapping, so explicitly allow this case.
             let heap = Heap::FromWritableHeapObject(object);
             if MemoryChunk::InWritableSharedSpace(chunk) {
+                // The marking bit is not set for chunks in shared spaces during MinorMS
+                // concurrent marking.
                 let _cmp = CmpEQImpl_bool_bool(
                     MemoryChunk::IsMarking(chunk),
                     IncrementalMarking::IsMajorMarking(Heap::incremental_marking(heap)),
@@ -1238,12 +1248,12 @@ impl WriteBarrier {
                 rt::check!(_cmp, V8_Fatal, c"chunk->IsMarking() == heap->incremental_marking()->IsMarking()");
             }
         } else {
+            // Non-writable RO_SPACE must never have marking flag set.
             rt::check!(!MemoryChunk::IsMarking(chunk), V8_Fatal, c"!chunk->IsMarking()");
         }
         true
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn GenerationalBarrierForCodeSlow(
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -1255,7 +1265,6 @@ impl WriteBarrier {
         RememberedSet::<0>::InsertTyped::<0>(info.page_metadata, info.slot_type, info.offset);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn CombinedGenerationalAndSharedEphemeronBarrierSlow(
         table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
@@ -1274,7 +1283,6 @@ impl WriteBarrier {
         }
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn CombinedGenerationalAndSharedBarrierSlow(
         object: Tagged_HeapObject,
@@ -1288,7 +1296,8 @@ impl WriteBarrier {
         }
     }
 
-    // static
+    /// Either marking is on, or we are dealing with an old (non-shared) to
+    /// young/shared write.
     #[inline(never)]
     pub unsafe fn CombinedWriteBarrierInternalSlow(
         host: Tagged_HeapObject,
@@ -1309,7 +1318,6 @@ impl WriteBarrier {
         }
     }
 
-    //  static
     #[inline(never)]
     pub unsafe fn GenerationalBarrierSlow(host: Tagged_HeapObject, slot: usize, value: Tagged_HeapObject) {
         let local_heap = LocalHeap::Current() as *const LocalHeap;
@@ -1331,7 +1339,7 @@ impl WriteBarrier {
         }
     }
 
-    // static
+    /// Trampolines for generated code. Have to take raw addresses.
     pub unsafe fn EphemeronKeyWriteBarrierFromCode(raw_object: usize, key_slot_address: usize, isolate: *mut Isolate) {
         let table = internal_Cast_Tagged_Object_SourceLocation_520_19179::<EphemeronHashTable>(
             Tagged_Object::new_usize(raw_object),
@@ -1379,6 +1387,8 @@ pub unsafe fn ForRangeImpl_CompressedMaybeObjectSlot<const kModeMask: i32, const
                 if compressed_page == cached_uninteresting_page {
                     break 'next;
                 }
+                // Fall through to decompressing the pointer and fetching its actual
+                // page header flags.
             }
             let value = slot.op_deref();
             let mut value_heap_object = Tagged_HeapObject::new();
@@ -1454,6 +1464,8 @@ pub unsafe fn ForRangeImpl<const kModeMask: i32, const N: u32>(
                 if compressed_page == cached_uninteresting_page {
                     break 'next;
                 }
+                // Fall through to decompressing the pointer and fetching its actual
+                // page header flags.
             }
             let value = slot.op_deref();
             let mut value_heap_object = Tagged_HeapObject::new();
@@ -1500,6 +1512,8 @@ pub unsafe fn ForRangeImpl<const kModeMask: i32, const N: u32>(
 pub const ForRangeImpl_kPageMask: u32 = !((NormalPage::kPageSize - 1) as u32);
 
 impl WriteBarrier {
+    /// Executes generational and/or marking write barrier for a [start, end) range
+    /// of non-weak slots inside |object|.
     pub unsafe fn ForRange_CompressedMaybeObjectSlot(
         heap: *mut Heap,
         object: Tagged_HeapObject,
@@ -1522,19 +1536,25 @@ impl WriteBarrier {
             }
         }
         match mode.to_u32() {
+            // Nothing to be done.
             0 => {}
+            // Generational only.
             kDoGenerationalOrShared => {
                 ForRangeImpl_CompressedMaybeObjectSlot::<1, 1>(heap, source_chunk, object, start_slot, end_slot);
             }
+            // Marking, no evacuation slot recording.
             kDoMarking => {
                 ForRangeImpl_CompressedMaybeObjectSlot::<2, 2>(heap, source_chunk, object, start_slot, end_slot);
             }
+            // Marking with evacuation slot recording.
             6 => {
                 ForRangeImpl_CompressedMaybeObjectSlot::<6, 6>(heap, source_chunk, object, start_slot, end_slot);
             }
+            // Generational and marking, no evacuation slot recording.
             3 => {
                 ForRangeImpl_CompressedMaybeObjectSlot::<3, 3>(heap, source_chunk, object, start_slot, end_slot);
             }
+            // Generational and marking with evacuation slot recording.
             7 => {
                 ForRangeImpl_CompressedMaybeObjectSlot::<7, 7>(heap, source_chunk, object, start_slot, end_slot);
             }
@@ -1566,19 +1586,25 @@ impl WriteBarrier {
             }
         }
         match mode.to_u32() {
+            // Nothing to be done.
             0 => {}
+            // Generational only.
             kDoGenerationalOrShared => {
                 ForRangeImpl::<1, 1>(heap, source_chunk, object, start_slot, end_slot);
             }
+            // Marking, no evacuation slot recording.
             kDoMarking => {
                 ForRangeImpl::<2, 2>(heap, source_chunk, object, start_slot, end_slot);
             }
+            // Marking with evacuation slot recording.
             6 => {
                 ForRangeImpl::<6, 6>(heap, source_chunk, object, start_slot, end_slot);
             }
+            // Generational and marking, no evacuation slot recording.
             3 => {
                 ForRangeImpl::<3, 3>(heap, source_chunk, object, start_slot, end_slot);
             }
+            // Generational and marking with evacuation slot recording.
             7 => {
                 ForRangeImpl::<7, 7>(heap, source_chunk, object, start_slot, end_slot);
             }
@@ -1603,8 +1629,8 @@ impl WriteBarrierModeScope {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// A scoped object that determines the write barrier mode for a given object.
-// The mode is only valid for the lifetime of this object.
+/// A scoped object that determines the write barrier mode for a given object.
+/// The mode is only valid for the lifetime of this object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WriteBarrierModeScope {
@@ -1624,12 +1650,12 @@ impl WriteBarrierModeScope {
     }
 }
 
-// Write barrier interface. It's preferred to use the macros defined in
-// `object-macros.h`.
-//
-// Refer to the `ForFoo()` versions which will dispatch to all relevant barriers
-// instead of emiting marking, compaction, generational, and shared barriers
-// separately.
+/// Write barrier interface. It's preferred to use the macros defined in
+/// `object-macros.h`.
+///
+/// Refer to the `ForFoo()` versions which will dispatch to all relevant barriers
+/// instead of emiting marking, compaction, generational, and shared barriers
+/// separately.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WriteBarrier {

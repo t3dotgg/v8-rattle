@@ -12,6 +12,7 @@ use crate::lib::__vector::vector::vector_const_Component_ptr;
 use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
+/// Renders a stats table (one row per component) for logging.
 pub unsafe fn FormatStatsTable(
     ret: *mut string,
     title: basic_string_view<i8, char_traits_i8>,
@@ -74,29 +75,35 @@ pub unsafe fn FormatStatsTable(
     core::mem::forget(_out);
 }
 
-// Counters every pluggable component (mutator, generator, reducer,
-// scheduler) keeps by default. They are the data behind the periodic stats
-// table and the `--stats` output of the CLI commands.
+/// Counters every pluggable component (mutator, generator, reducer,
+/// scheduler) keeps by default. They are the data behind the periodic stats
+/// table and the `--stats` output of the CLI commands.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ComponentStats {
+    /// times the component was asked
     pub invocations: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// ... and produced a result
     pub produced: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// result rejected by the V8 parser
     pub invalid: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// results executed in the target
     pub executed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub succeeded: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub failed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub timed_out: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub crashed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// results with new deterministic edges
     pub interesting: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// time spent inside the component
     pub time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // New deterministic edges of the corpus programs credited to the component.
+    /// New deterministic edges of the corpus programs credited to the component.
     pub new_edges: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Change-based fuzzing: the target features among those new edges.
+    /// Change-based fuzzing: the target features among those new edges.
     pub new_targets: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // All target executions the component caused: its results, the instrumented
-    // runs of a runtime-assisted mutator, and the determinism re-runs and
-    // minimizer probes of its candidates (the engine decides what it credits).
+    /// All target executions the component caused: its results, the instrumented
+    /// runs of a runtime-assisted mutator, and the determinism re-runs and
+    /// minimizer probes of its candidates (the engine decides what it credits).
     pub spent: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
@@ -253,7 +260,7 @@ impl Component {
     #[inline]
     pub unsafe fn stats_const(this: *const Self) -> *const ComponentStats { &raw const (*this).stats_ }
 
-    // One line of help for `redline help` / the shell.
+    /// One line of help for `redline help` / the shell.
     #[inline]
     pub unsafe fn description(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
         basic_string_view::<i8, char_traits_i8> {

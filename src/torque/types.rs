@@ -94,8 +94,8 @@ use crate::src::torque::utils::{
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 impl Type {
-    // This custom copy constructor doesn't copy aliases_ and id_ because they
-    // should be distinct for each type.
+    /// This custom copy constructor doesn't copy aliases_ and id_ because they
+    /// should be distinct for each type.
     pub unsafe fn ctor(this: *mut Self, other: *const Self) {
         *(this as *mut TypeBase) = TypeBase::new_TypeBase_ref(other as *const TypeBase);
         (*this).base.vptr = &raw const Type_VTABLE.0.0.slots as *const rt::Table;
@@ -123,6 +123,7 @@ impl Type {
         (*this).constexpr_version_ = std::ptr::null::<Self>();
     }
 
+    /// Default rendering for error messages etc.
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
         if set_string::__Cr_empty_const_bcfa1(&raw const (*(this as *mut Self)).aliases_) {
             {
@@ -188,6 +189,8 @@ impl Type {
         stringstream::str__const(ret, result);
     }
 
+    /// This name is not unique, but short and somewhat descriptive.
+    /// Used for naming generated code.
     pub unsafe fn SimpleName(ret: *mut string, this: *const Self) {
         if set_string::__Cr_empty_const_bcfa1(&raw const (*(this as *mut Self)).aliases_) {
             rt::local!(result, stringstream);
@@ -273,8 +276,8 @@ impl Type {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // TODO(danno): HandlifiedCppTypeName should be used universally in Torque
-    // where the C++ type of a Torque object is required.
+    /// TODO(danno): HandlifiedCppTypeName should be used universally in Torque
+    /// where the C++ type of a Torque object is required.
     pub unsafe fn HandlifiedCppTypeName(ret: *mut string, this: *const Self, kind: Type_HandleKind) {
         if ((**(this as *const *const Type_vtable)).IsSubtypeOf)(this, TypeOracle::GetSmiType()) {
             string::ctor_0(ret, c"int".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -403,7 +406,6 @@ impl Type {
         __Cr_optional_15d95::<*const AggregateType>::__Cr_new_nullopt_t_f9edb(nullopt)
     }
 
-    // static
     pub unsafe fn CommonSupertype(a: *const Self, b: *const Self) -> *const Self {
         let mut diff: i32 = Self::Depth(a).wrapping_sub(Self::Depth(b));
         let mut a_supertype = a;
@@ -615,6 +617,8 @@ impl AbstractType {
                 vector_TypeChecker::begin(&raw mut strong_runtime_types).__i_,
                 vector_TypeChecker::end(&raw mut strong_runtime_types).__i_,
             ) {
+                // Generic parameter in Weak<T> should have already been checked to
+                // extend HeapObject, so it couldn't itself be another weak type.
                 {
                     rt::temp!(t_3, TypeChecker);
                     vector_TypeChecker::push_back_TypeChecker_ref(ret, {
@@ -760,7 +764,6 @@ impl UnionType {
         stringstream::str__const(ret, result);
     }
 
-    // static
     pub unsafe fn InsertGeneratedTNodeTypeName(names: *mut set_string, t: *const Type) {
         if TypeBase::IsUnionType(t as *const TypeBase) {
             let range_1 = &raw const (*(t as *const Self)).types_;
@@ -905,7 +908,6 @@ impl UnionType {
         }
     }
 
-    // static
     pub unsafe fn InsertConstexprGeneratedTypeName(names: *mut set_string, t: *const Type) {
         if TypeBase::IsUnionType(t as *const TypeBase) {
             let range_1 = &raw const (*(t as *const Self)).types_;
@@ -1230,6 +1232,7 @@ impl AggregateType {
         false
     }
 
+    /// Use this lookup if you do not want to trigger finalization on this type.
     pub unsafe fn LookupFieldInternal(this: *const Self, name: *const string) -> *const Field {
         for field in rt::each(
             vector_Field::begin_const(&raw const (*this).fields_).__i_,
@@ -1332,6 +1335,7 @@ impl StructType {
         string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).generated_type_name_);
     }
 
+    /// Returns the sum of the size of all members.
     pub unsafe fn PackedSize(this: *const Self) -> usize {
         let mut result: usize = 0;
         let range_1: *const vector_Field = rt::ok!(AggregateType::fields(this as *const AggregateType));
@@ -1347,6 +1351,7 @@ impl StructType {
         result
     }
 
+    /// Classifies a struct as containing tagged data, untagged data, or both.
     pub unsafe fn ClassifyContents(this: *const Self) -> Flags<i32, i32> {
         let mut result: Flags<i32, i32> = Flags::<i32, i32>::base_new_T_a7beb(struct_type_classification_flag::kEmpty);
         let range_1: *const vector_Field = rt::ok!(AggregateType::fields(this as *const AggregateType));
@@ -1390,7 +1395,6 @@ impl StructType {
 }
 
 impl Type {
-    // static
     pub unsafe fn ComputeName(
         ret: *mut string,
         basename: *const string,
@@ -1460,7 +1464,6 @@ impl StructType {
 }
 
 impl Type {
-    // static
     pub unsafe fn MatchUnaryGeneric(type_: *const Self, generic: *mut GenericType) -> __Cr_optional_15d95<*const Self> {
         if !MaybeSpecializationKey::__Cr_to_bool_const_a5a8d(Self::GetSpecializedFrom(type_)) {
             return __Cr_optional_15d95::<*const Self>::__Cr_new_nullopt_t_f9edb(nullopt);
@@ -1684,13 +1687,14 @@ impl ClassType {
         {
             rt::local!(range_1, vector_Field);
             Self::ComputeAllFields(range_1, this);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for field in rt::each(vector_Field::begin(range_1).__i_, vector_Field::end(range_1).__i_) {
                 if __Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_to_bool_const_7821f(&raw const (*field).index)
                     && !(*field).index_is_constant
                 {
                     break;
                 }
+                // The header is allowed to end with an optional padding field of size 0.
                 vector_Field::__Cr_push_back_Field_ref_e4073(ret, field);
             }
         }
@@ -1703,11 +1707,12 @@ impl ClassType {
         {
             rt::local!(range_1, vector_Field);
             Self::ComputeAllFields(range_1, this);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for field in rt::each(vector_Field::begin(range_1).__i_, vector_Field::end(range_1).__i_) {
                 if !__Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_to_bool_const_7821f(&raw const (*field).index)
                     || (*field).index_is_constant
                 {
+                    // The header is allowed to end with an optional padding field of size 0.
                     continue;
                 }
                 vector_Field::__Cr_push_back_Field_ref_e4073(ret, field);
@@ -1716,6 +1721,9 @@ impl ClassType {
         core::mem::forget(_result);
     }
 
+    /// TODO(turbofan): We should no longer pass around types as const pointers, so
+    /// that we can avoid mutable fields and const initializers for
+    /// late-initialized portions of types like this one.
     pub unsafe fn InitializeInstanceTypes(
         this: *const Self,
         own: __Cr_optional_15d95<i32>,
@@ -1795,6 +1803,9 @@ pub unsafe fn ComputeSlotKindsHelper(
 }
 
 impl ClassType {
+    /// The slots of an object are the tagged pointer sized offsets in an object
+    /// that may or may not require GC visiting. These helper functions determine
+    /// what kind of GC visiting the individual slots require.
     pub unsafe fn ComputeHeaderSlotKinds(ret: *mut vector_ObjectSlotKind, this: *const Self) {
         *ret = vector_ObjectSlotKind::new();
         let _result = rt::guard(ret);
@@ -1894,6 +1905,8 @@ impl ClassType {
         std::ptr::null::<Field>()
     }
 
+    /// Given that the field exists in this class or a superclass, returns the
+    /// specific class that declared the field.
     pub unsafe fn GetClassDeclaringField(this: *const Self, f: *const Field) -> *const Self {
         for field in rt::each(
             vector_Field::begin_const(&raw const (*this).base.fields_).__i_,
@@ -2593,7 +2606,7 @@ impl ClassType {
             MakeNode_ReturnStatement_Expression_ptr(slice_expression) as *mut Statement,
         );
         let block = MakeNode_BlockStatement_06aa(
-            false,
+            /* deferred= */ false,
             &mut rt::scoped(__Cr_vector_Statement_ptr_8e4f4::__Cr_new_T_8c437(&raw mut statements)).0,
         ) as *mut Statement;
         let macro_: *mut Macro = rt::ok!(Declarations::DeclareMacro(
@@ -2957,6 +2970,9 @@ impl VisitResult {
 }
 
 impl Field {
+    /// TODO(danno): This likely should be refactored, the handling of the types
+    /// using the universal grab-bag utility with std::tie, as well as the
+    /// reliance of string types is quite clunky.
     pub unsafe fn GetFieldSizeInformation(ret: *mut tuple_usize_string, this: *const Self) {
         rt::local!(optional, __Cr_optional_695cf<tuple_usize_string, __optional_move_base_tuple_usize_string_0>);
         rt::ok!(SizeOf(optional, (*this).name_and_type.type_));
@@ -3323,7 +3339,7 @@ impl Type {
                     range_1,
                     *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(&raw mut struct_type) as *const Self
                 ));
-                let ___range3 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for field_type in
                     rt::values(vector_const_Type_ptr::begin(range_1).__i_, vector_const_Type_ptr::end(range_1).__i_)
                 {
@@ -3372,7 +3388,7 @@ impl Type {
                     range_1,
                     *__Cr_optional_15d95::<*const StructType>::__Cr_op_deref_67575(&raw mut struct_type) as *const Self
                 ));
-                let ___range3 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for field_type in
                     rt::values(vector_const_Type_ptr::begin(range_1).__i_, vector_const_Type_ptr::end(range_1).__i_)
                 {
@@ -3529,12 +3545,12 @@ impl SpecializationKey<GenericType> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeChecker {
-    // The type of the object. This string is not guaranteed to correspond to a
-    // C++ class, but just to a type checker function: for any type "Foo" here,
-    // the function IsFoo must exist.
+    /// The type of the object. This string is not guaranteed to correspond to a
+    /// C++ class, but just to a type checker function: for any type "Foo" here,
+    /// the function IsFoo must exist.
     pub type_: string,
-    // If {type} is "MaybeObject", then {weak_ref_to} indicates the corresponding
-    // strong object type. Otherwise, {weak_ref_to} is empty.
+    /// If {type} is "MaybeObject", then {weak_ref_to} indicates the corresponding
+    /// strong object type. Otherwise, {weak_ref_to} is empty.
     pub weak_ref_to: string,
 }
 
@@ -3585,7 +3601,7 @@ pub static Type_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
 #[derive(Clone, Copy)]
 pub struct Type {
     pub base: TypeBase,
-    // If {parent_} is not nullptr, then this type is a subtype of {parent_}.
+    /// If {parent_} is not nullptr, then this type is a subtype of {parent_}.
     pub parent_: *const Type,
     pub aliases_: set_string,
     pub id_: usize,
@@ -3828,12 +3844,12 @@ pub struct Field {
     pub aggregate: *const AggregateType,
     pub index: __Cr_optional_15d95<ClassFieldIndexInfo>,
     pub name_and_type: NameAndType,
-    // The byte offset of this field from the beginning of the containing class or
-    // struct. Most structs are never packed together in memory, and are only used
-    // to hold a batch of related CSA TNode values, in which case |offset| is
-    // irrelevant.
-    // The offset may be unknown because the field is after an indexed field or
-    // because we don't support the struct field for on-heap layouts.
+    /// The byte offset of this field from the beginning of the containing class or
+    /// struct. Most structs are never packed together in memory, and are only used
+    /// to hold a batch of related CSA TNode values, in which case |offset| is
+    /// irrelevant.
+    /// The offset may be unknown because the field is after an indexed field or
+    /// because we don't support the struct field for on-heap layouts.
     pub offset: __Cr_optional_15d95<usize>,
     pub custom_weak_marking: bool,
     pub const_qualified: bool,
@@ -4225,7 +4241,7 @@ pub static BuiltinPointerType_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeI
     rt::TypeInfo::with_base(c"N2v88internal6torque18BuiltinPointerTypeE", Type_TYPE_INFO.p() as *const rt::TypeInfo),
 );
 
-// For now, builtin pointers are restricted to Torque-defined builtins.
+/// For now, builtin pointers are restricted to Torque-defined builtins.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinPointerType {

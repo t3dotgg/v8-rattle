@@ -20,17 +20,21 @@ use crate::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
 #[derive(Clone, Copy)]
 pub struct CppHeapCreateParams {
     pub custom_spaces: vector_unique_ptr_CustomSpaceBase,
-    // *
-    // Specifies which kind of marking are supported by the heap. The type may be
-    // further reduced via runtime flags when attaching the heap to an Isolate.
+    /// *
+    /// Specifies which kind of marking are supported by the heap. The type may be
+    /// further reduced via runtime flags when attaching the heap to an Isolate.
     pub marking_support: Heap_MarkingType,
-    // *
-    // Specifies which kind of sweeping is supported by the heap. The type may be
-    // further reduced via runtime flags when attaching the heap to an Isolate.
+    /// *
+    /// Specifies which kind of sweeping is supported by the heap. The type may be
+    /// further reduced via runtime flags when attaching the heap to an Isolate.
     pub sweeping_support: Heap_SweepingType,
+    /// *
+    /// Optional marker representing the stack start of the thread creating the
+    /// heap.
+    /// TODO(540324230): Remove once embedders migrate to StackStartScope.
     pub stack_start_marker: __Cr_optional_15d95<StackStartMarker>,
-    // *
-    // Optional allocation sampler.
+    /// *
+    /// Optional allocation sampler.
     pub allocation_sampler: *mut AllocationSampler,
 }
 
@@ -57,12 +61,12 @@ impl CppHeapCreateParams {
     }
 }
 
-// *
-// A heap for allocating managed C++ objects.
-//
-// Similar to v8::Isolate, the heap may only be accessed from one thread at a
-// time. The heap may be used from different threads using the
-// v8::Locker/v8::Unlocker APIs which is different from generic Oilpan.
+/// *
+/// A heap for allocating managed C++ objects.
+///
+/// Similar to v8::Isolate, the heap may only be accessed from one thread at a
+/// time. The heap may be used from different threads using the
+/// v8::Locker/v8::Unlocker APIs which is different from generic Oilpan.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeap_vtable {
@@ -191,10 +195,10 @@ impl JSVisitor {
     pub unsafe fn Visit(this: *mut Self, ref_: *const TracedReferenceBase) {}
 }
 
-// *
-// Provided as input to `CppHeap::CollectCustomSpaceStatisticsAtLastGC()`.
-//
-// Its method is invoked with the results of the statistic collection.
+/// *
+/// Provided as input to `CppHeap::CollectCustomSpaceStatisticsAtLastGC()`.
+///
+/// Its method is invoked with the results of the statistic collection.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomSpaceStatisticsReceiver_vtable {

@@ -73,7 +73,7 @@ impl GTest_TestAdaptor {
         {
             rt::local!(range_1, vector_const_TestInfo_ptr);
             GetRegisteredTests(range_1);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for test in
                 rt::values(vector_const_TestInfo_ptr::begin(range_1).__i_, vector_const_TestInfo_ptr::end(range_1).__i_)
             {
@@ -452,6 +452,7 @@ pub unsafe fn RegisterTests_Test(
     RegisterSeparateRegressionTestForEachCrashingInput_Test(argc, argv, test, configuration);
 }
 
+/// Registers FUZZ_TEST as GoogleTest TEST-s.
 pub unsafe fn RegisterFuzzTestsAsGoogleTests(
     mut argc: *mut i32,
     mut argv: *mut *mut *mut i8,
@@ -490,8 +491,8 @@ impl RegisterFuzzTestsAsGoogleTests_Lambda {
     }
 }
 
-// A singleton validator class with Run() called when GoogleTest begins to run
-// the tests.
+/// A singleton validator class with Run() called when GoogleTest begins to run
+/// the tests.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzTestListingModeValidator {
@@ -549,8 +550,8 @@ pub static FuzzTestListingModeValidator_GetInstance_instance_guard: rt::StaticGu
 pub static FuzzTestListingModeValidator_GetInstance_Lambda_call_instance: rt::Global<FuzzTestListingModeValidator> =
     rt::Global::zeroed();
 
-// The proxy GoogleTest listener that calls the validator, needed as a separate
-// class since GoogleTest takes the life-time of the listener.
+/// The proxy GoogleTest listener that calls the validator, needed as a separate
+/// class since GoogleTest takes the life-time of the listener.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValidatorProxyListener {
@@ -667,10 +668,13 @@ impl FuzzTestListingModeValidator {
     }
 }
 
+/// Set listing mode validator for GoogleTest to check that fuzz test listing was
+/// properly handled.
 pub unsafe fn SetFuzzTestListingModeValidatorForGoogleTest(listing_mode: bool) {
     FuzzTestListingModeValidator::set_listing_mode(FuzzTestListingModeValidator::GetInstance(), listing_mode);
 }
 
+/// Returns the list of registered tests.
 pub unsafe fn GetRegisteredTests(ret: *mut vector_const_TestInfo_ptr) {
     *ret = vector_const_TestInfo_ptr::new();
     let _result = rt::guard(ret);
@@ -789,6 +793,11 @@ impl GTest_TestAdaptor {
             == 1
             && running_locally;
         if Runtime::run_mode(Runtime::instance()) == run_mode::kUnitTest {
+            // In "bug reproduction" mode, sometimes we need to reproduce multiple
+            // bugs, i.e., run multiple tests that lead to a crash.
+
+            // EXPECT_EXIT is required in the death-test subprocess, but in
+            // the subprocess there's only one test to run.
             let needs_subprocess = __optional_storage_base_string::__Cr_has_value_const_c7ad7(
                 &raw const (*this).configuration_.crashing_input_to_reproduce.base.base.base.base.base,
             ) && (!(*this).configuration_.replay_in_single_process || InDeathTestChild());
@@ -797,6 +806,12 @@ impl GTest_TestAdaptor {
                     &raw mut (*this).configuration_.preprocess_crash_reproducing,
                     &mut GTest_TestAdaptor_TestBody_Lambda { _empty: 0 },
                 );
+                // `RunInUnitTestMode` is supposed to fail and we wish to show the
+                // failure to the user. Directly running the test would terminate the
+                // process and using `EXPECT_DEATH` causes the test to pass. We use
+                // `EXPECT_EXIT` so that the test exit unsuccessfully, meaning that the
+                // test below fails without terminating the process.
+
                 loop {
                     if jump == 0 && AlwaysTrue() {
                         let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -910,6 +925,8 @@ impl GTest_TestAdaptor {
                 }
             }
         } else {
+            // TODO(b/245753736): Consider using `tolerate_failure` when FuzzTest can
+            // tolerate crashes in fuzzing mode.
             {
                 let this_13 = test.op_arrow();
                 let mut gtest_are_ = AssertionResultExpectation {

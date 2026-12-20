@@ -459,7 +459,7 @@ impl WasmBuilder {
             }
         }
         EncodeU32(b, vector_JsType::size(&raw const sec_types) as u32);
-        vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+        vector_JsType::__Cr_insert_T_T_T_542_c4e87(
             b,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
             vector_JsType::begin(&raw mut sec_types),
@@ -489,7 +489,7 @@ impl WasmBuilder {
                 EncodeU32(&raw mut sec, i as u32);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -505,7 +505,7 @@ impl WasmBuilder {
                 EncodeU32(&raw mut sec, num_imports.wrapping_add(i) as u32);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -521,7 +521,7 @@ impl WasmBuilder {
             vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0);
             EncodeU32(&raw mut sec, num_funcs as u32);
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -538,7 +538,7 @@ impl WasmBuilder {
                 1usize.wrapping_add(Random::Index((*this).r_, Tunable::AsInt(kWasmMaxMemoryPages.p()) as usize));
             EncodeU32(&raw mut sec, (*this).mem_pages_ as u32);
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -560,7 +560,7 @@ impl WasmBuilder {
                 vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 0x0B);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -630,7 +630,7 @@ impl WasmBuilder {
                 g_idx = g_idx.wrapping_add(1);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -651,7 +651,7 @@ impl WasmBuilder {
                 EncodeU32(&raw mut sec, num_imports.wrapping_add(i) as u32);
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -687,7 +687,7 @@ impl WasmBuilder {
                     &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).params,
                 );
                 let _all_locals = rt::guard(all_locals);
-                vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+                vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                     all_locals,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(all_locals)),
                     vector_JsType::begin(&raw mut locals),
@@ -727,7 +727,7 @@ impl WasmBuilder {
                 }
                 vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0x0B);
                 EncodeU32(&raw mut sec, vector_JsType::size(&raw const code) as u32);
-                vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+                vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                     &raw mut sec,
                     __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut sec)),
                     vector_JsType::begin(&raw mut code),
@@ -735,7 +735,7 @@ impl WasmBuilder {
                 );
             }
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -755,14 +755,14 @@ impl WasmBuilder {
             vector_JsType::__Cr_ctor_usize_T_653eb(data, 16, &0x42);
             let _data = rt::guard(data);
             EncodeU32(&raw mut sec, vector_JsType::size(data) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 &raw mut sec,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut sec)),
                 vector_JsType::begin(data),
                 vector_JsType::end(data),
             );
             EncodeU32(b, vector_JsType::size(&raw const sec) as u32);
-            vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+            vector_JsType::__Cr_insert_T_T_T_542_c4e87(
                 b,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(b)),
                 vector_JsType::begin(&raw mut sec),
@@ -886,32 +886,32 @@ impl WasmBuilder {
                         if arg_type == wasm_type::kI32 {
                             vector_JsType::__Cr_push_back_T_780bf(code, 0x41);
                             EncodeI32(code, 1);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x72);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x6E);
+                            vector_JsType::__Cr_push_back_T_780bf(code, 0x72); // i32.or 1 (never 0)
+                            vector_JsType::__Cr_push_back_T_780bf(code, 0x6E); // i32.div_u
                         } else if arg_type == wasm_type::kI64 {
                             vector_JsType::__Cr_push_back_T_780bf(code, 0x42);
                             EncodeI64(code, 1);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x84);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x80);
+                            vector_JsType::__Cr_push_back_T_780bf(code, 0x84); // i64.or 1 (never 0)
+                            vector_JsType::__Cr_push_back_T_780bf(code, 0x80); // i64.div_u
                         } else if arg_type == wasm_type::kF32 {
                             vector_JsType::__Cr_push_back_T_780bf(code, 0x43);
                             EncodeF32(code, 1.0);
                             vector_JsType::__Cr_push_back_T_780bf(code, 0x92);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0x95);
+                            vector_JsType::__Cr_push_back_T_780bf(code, 0x95); // f32.div
                         } else {
                             vector_JsType::__Cr_push_back_T_780bf(code, 0x44);
                             EncodeF64(code, 1.0);
                             vector_JsType::__Cr_push_back_T_780bf(code, 0xA0);
-                            vector_JsType::__Cr_push_back_T_780bf(code, 0xA3);
+                            vector_JsType::__Cr_push_back_T_780bf(code, 0xA3); // f64.div
                         }
                     } else if arg_type == wasm_type::kI32 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x6D);
+                        vector_JsType::__Cr_push_back_T_780bf(code, 0x6D); // i32.div_s
                     } else if arg_type == wasm_type::kI64 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x7F);
+                        vector_JsType::__Cr_push_back_T_780bf(code, 0x7F); // i64.div_s
                     } else if arg_type == wasm_type::kF32 {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0x95);
+                        vector_JsType::__Cr_push_back_T_780bf(code, 0x95); // f32.div
                     } else {
-                        vector_JsType::__Cr_push_back_T_780bf(code, 0xA3);
+                        vector_JsType::__Cr_push_back_T_780bf(code, 0xA3); // f64.div
                     }
                 } else if arg_type == wasm_type::kI32 {
                     if res == wasm_type::kI32 {
@@ -1148,13 +1148,20 @@ impl WasmBuilder {
     }
 }
 
+/// Builds a module from general building blocks: function types, imports,
+/// a memory with data, a function table with an element segment, globals and
+/// functions whose bodies are typed expression trees (arithmetic,
+/// comparisons, conversions, loads and stores, calls, call_indirect, select,
+/// blocks, ifs and bounded loops). Calls only go to lower function indices,
+/// loops are counted, and memory addresses are masked, so most executions
+/// terminate without a trap.
 pub unsafe fn RandomWasmModule(ret: *mut WasmModule, r: *mut Random) {
     let mut builder = WasmBuilder::new(r);
     let _builder = rt::guard(&raw mut builder);
     WasmBuilder::Build(ret, &raw mut builder);
 }
 
-// Value types of the generated modules (their binary encoding).
+/// Value types of the generated modules (their binary encoding).
 pub type WasmType = u8;
 pub mod wasm_type {
     pub const kI32: u8 = 0x7F;
@@ -1167,6 +1174,7 @@ pub mod wasm_type {
 #[derive(Clone, Copy)]
 pub struct WasmSignature {
     pub params: vector_JsType,
+    /// empty or one value
     pub results: vector_JsType,
 }
 
@@ -1200,19 +1208,21 @@ impl WasmSignature {
     }
 }
 
-// A random WebAssembly module, valid by construction, and what the JavaScript
-// side needs to use it.
+/// A random WebAssembly module, valid by construction, and what the JavaScript
+/// side needs to use it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModule {
     pub bytes: vector_JsType,
-    // Imported functions "m"."f0", "m"."f1", ... with their signatures.
+    /// Imported functions "m"."f0", "m"."f1", ... with their signatures.
     pub imports: vector_WasmSignature,
-    // Exported functions "e0", "e1", ... with their signatures.
+    /// Exported functions "e0", "e1", ... with their signatures.
     pub functions: vector_WasmSignature,
-    // Exported mutable globals "g0", "g1", ... with their types.
+    /// Exported mutable globals "g0", "g1", ... with their types.
     pub globals: vector_JsType,
+    /// exported as "mem"
     pub memory: bool,
+    /// exported as "tab"
     pub table: bool,
 }
 

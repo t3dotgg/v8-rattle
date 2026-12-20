@@ -17,8 +17,8 @@ pub struct LEBHelper {
 }
 
 impl LEBHelper {
-    // Write a 32-bit unsigned LEB to {dest}, updating {dest} to point after
-    // the last uint8_t written. No safety checks.
+    /// Write a 32-bit unsigned LEB to {dest}, updating {dest} to point after
+    /// the last uint8_t written. No safety checks.
     #[inline]
     pub unsafe fn write_u32v(dest: *mut *mut u8, mut val: u32) {
         while val >= 0x80 {
@@ -32,12 +32,13 @@ impl LEBHelper {
         *v_2 = (val & 0x7F) as u8;
     }
 
-    // Write a 32-bit signed LEB to {dest}, updating {dest} to point after
-    // the last uint8_t written. No safety checks.
+    /// Write a 32-bit signed LEB to {dest}, updating {dest} to point after
+    /// the last uint8_t written. No safety checks.
     #[inline]
     pub unsafe fn write_i32v(dest: *mut *mut u8, mut val: i32) {
         if val >= 0 {
             while val >= 0x40 {
+                // prevent sign extension.
                 let v_1 = *dest;
                 *dest = v_1.add(1);
                 *v_1 = (0x80 | (val & 0x7F)) as u8;
@@ -59,8 +60,8 @@ impl LEBHelper {
         }
     }
 
-    // Write a 64-bit unsigned LEB to {dest}, updating {dest} to point after
-    // the last uint8_t written. No safety checks.
+    /// Write a 64-bit unsigned LEB to {dest}, updating {dest} to point after
+    /// the last uint8_t written. No safety checks.
     #[inline]
     pub unsafe fn write_u64v(dest: *mut *mut u8, mut val: usize) {
         while val >= 0x80 {
@@ -74,12 +75,13 @@ impl LEBHelper {
         *v_2 = (val & 0x7F) as u8;
     }
 
-    // Write a 64-bit signed LEB to {dest}, updating {dest} to point after
-    // the last uint8_t written. No safety checks.
+    /// Write a 64-bit signed LEB to {dest}, updating {dest} to point after
+    /// the last uint8_t written. No safety checks.
     #[inline]
     pub unsafe fn write_i64v(dest: *mut *mut u8, mut val: isize) {
         if val >= 0 {
             while val >= 0x40 {
+                // prevent sign extension.
                 let v_1 = *dest;
                 *dest = v_1.add(1);
                 *v_1 = (0x80 | (val & 0x7F)) as u8;
@@ -101,8 +103,8 @@ impl LEBHelper {
         }
     }
 
-    // Read a 32-bit unsigned LEB from {src}, updating {src} to point after
-    // the last uint8_t read. No safety checks.
+    /// Read a 32-bit unsigned LEB from {src}, updating {src} to point after
+    /// the last uint8_t read. No safety checks.
     #[inline]
     pub unsafe fn read_u32v(src: *mut *const u8) -> u32 {
         let mut shift: u32 = 0;
@@ -120,7 +122,9 @@ impl LEBHelper {
         result
     }
 
-    // Compute the size of {val} if emitted as an LEB32.
+    // TODO(titzer): move core logic for decoding LEBs from decoder.h to here.
+
+    /// Compute the size of {val} if emitted as an LEB32.
     #[inline]
     pub unsafe fn sizeof_u32v(mut val: usize) -> usize {
         let mut size: usize = 0;
@@ -134,12 +138,13 @@ impl LEBHelper {
         size
     }
 
-    // Compute the size of {val} if emitted as an LEB32.
+    /// Compute the size of {val} if emitted as an LEB32.
     #[inline]
     pub unsafe fn sizeof_i32v(mut val: i32) -> usize {
         let mut size: usize = 1;
         if val >= 0 {
             while val >= 0x40 {
+                // prevent sign extension.
                 size = size.wrapping_add(1);
                 val >>= 7;
             }
@@ -152,7 +157,7 @@ impl LEBHelper {
         size
     }
 
-    // Compute the size of {val} if emitted as an unsigned LEB64.
+    /// Compute the size of {val} if emitted as an unsigned LEB64.
     #[inline]
     pub unsafe fn sizeof_u64v(mut val: usize) -> usize {
         let mut size: usize = 0;

@@ -53,9 +53,9 @@ use crate::test_::unittests::copies::lib::tuple::{
     make_from_tuple_e65e, make_from_tuple_f0f4, make_from_tuple_f8c2, make_from_tuple_fdb5, make_from_tuple_fdf5,
 };
 
-// DistributionCaller provides an opportunity to overload the general
-// mechanism for calling a distribution, allowing for mock-RNG classes
-// to intercept such calls.
+/// DistributionCaller provides an opportunity to overload the general
+/// mechanism for calling a distribution, allowing for mock-RNG classes
+/// to intercept such calls.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DistributionCaller<URBG> {
@@ -64,7 +64,7 @@ pub struct DistributionCaller<URBG> {
 }
 
 impl DistributionCaller<BitGen> {
-    // Default implementation of distribution caller.
+    /// Default implementation of distribution caller.
     #[inline]
     pub unsafe fn Impl_UniformDistributionWrapper_u32(p1: integral_constant<bool>, urbg: *mut BitGen) -> u32 {
         let mut dist = UniformDistributionWrapper_u32::new();
@@ -74,7 +74,7 @@ impl DistributionCaller<BitGen> {
         )
     }
 
-    // Default implementation of distribution caller.
+    /// Default implementation of distribution caller.
     #[inline]
     pub unsafe fn Call_UniformDistributionWrapper_u32(urbg: *mut BitGen) -> u32 {
         Self::Impl_UniformDistributionWrapper_u32(
@@ -85,8 +85,8 @@ impl DistributionCaller<BitGen> {
 }
 
 impl DistributionCaller<BitGenRef> {
-    // Mock implementation of distribution caller.
-    // The underlying KeyT must match the KeyT constructed by MockOverloadSet.
+    /// Mock implementation of distribution caller.
+    /// The underlying KeyT must match the KeyT constructed by MockOverloadSet.
     #[inline]
     pub unsafe fn Impl_bernoulli_distribution_f64_ref(
         p1: integral_constant<bool>,

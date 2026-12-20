@@ -61,6 +61,9 @@ use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{SpanFrom, SpanFrom_T, SpanFrom_string_ref};
 use crate::third_party::inspector_protocol::crdtp::status::Status;
 
+/// =============================================================================
+/// DispatchResponse - Error status and chaining / fall through
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DispatchResponseTest_OK_Test {
@@ -100,6 +103,9 @@ impl DispatchResponseTest_OK_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const DispatchResponseTest_OK_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // DispatchResponse - Error status and chaining / fall through
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1466,6 +1472,9 @@ impl DispatchResponseTest_FallThroughWithAssociatedData_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// =============================================================================
+/// Dispatchable - a shallow parser for CBOR encoded DevTools messages
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DispatchableTest_MessageMustBeAnObject_Test {
@@ -1506,6 +1515,9 @@ impl DispatchableTest_MessageMustBeAnObject_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const DispatchableTest_MessageMustBeAnObject_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // Dispatchable - a shallow parser for CBOR encoded DevTools messages
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2919,6 +2931,7 @@ impl DispatchableTest_MessageMayHaveStringSessionIdProperty_Test {
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // int32 is wrong type
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_4, string);
@@ -3213,6 +3226,7 @@ impl DispatchableTest_MessageMayHaveObjectParamsProperty_Test {
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // int32 is wrong type
                 {
                     rt::temp!(t_1, Message);
                     rt::temp!(t_4, string);
@@ -5122,6 +5136,9 @@ impl DispatchableTest_FaultyCBORTrailingJunk_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// =============================================================================
+/// Helpers for creating protocol cresponses and notifications.
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateErrorResponseTest_SmokeTest_Test {
@@ -5162,6 +5179,9 @@ impl CreateErrorResponseTest_SmokeTest_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const CreateErrorResponseTest_SmokeTest_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // Helpers for creating protocol cresponses and notifications.
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5836,9 +5856,9 @@ impl CreateNotificationTest_SmokeTest_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// =============================================================================
-// UberDispatcher - dispatches between domains (backends).
-// =============================================================================
+/// =============================================================================
+/// UberDispatcher - dispatches between domains (backends).
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestChannel {
@@ -6108,8 +6128,8 @@ impl UberDispatcherTest_MethodNotFound_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// A domain dispatcher which captured dispatched and executed commands in fields
-// for testing.
+/// A domain dispatcher which captured dispatched and executed commands in fields
+/// for testing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestDomain {
@@ -6176,13 +6196,13 @@ impl TestDomain {
         true
     }
 
-    // Command names of the dispatched commands.
+    /// Command names of the dispatched commands.
     #[inline]
     pub unsafe fn DispatchedCommands(ret: *mut vector_string, this: *const Self) {
         vector_string::__Cr_ctor_vector_string_ref_80f08(ret, &raw const (*this).dispatched_commands_);
     }
 
-    // Call ids of the executed commands.
+    /// Call ids of the executed commands.
     #[inline]
     pub unsafe fn ExecutedCommands(ret: *mut vector_i32, this: *const Self) {
         vector_i32::__Cr_ctor_T_b7b0f(ret, &raw const (*this).executed_commands_);

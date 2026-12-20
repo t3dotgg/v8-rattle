@@ -3610,7 +3610,7 @@ pub unsafe fn RunWasm_TryCatchCallIndirect(execution_tier: TestExecutionTier) {
     TestingModuleBuilder::AddIndirectFunctionTable(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         &raw mut indirect_function_table as *const u16,
-        size_of::<[i8; 1]>() as u32,
+        rt::len(&raw const indirect_function_table) as u32,
         kWasmFuncRef.base.to_ValueType(),
     );
     // Build the main test function.
@@ -3908,7 +3908,7 @@ pub unsafe fn RunWasm_TryCatchAllCallIndirect(execution_tier: TestExecutionTier)
     TestingModuleBuilder::AddIndirectFunctionTable(
         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
         &raw mut indirect_function_table as *const u16,
-        size_of::<[i8; 1]>() as u32,
+        rt::len(&raw const indirect_function_table) as u32,
         kWasmFuncRef.base.to_ValueType(),
     );
     // Build the main test function.
@@ -4830,7 +4830,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapUnreachable_Test {
 
 pub unsafe fn RunWasm_TryCatchTrapUnreachable(execution_tier: TestExecutionTier) {
     let mut code: [u8; 1] = [kExprUnreachable as u8];
-    TestTrapNotCaught(&raw mut code as *mut u8, size_of::<[i8; 1]>(), execution_tier);
+    TestTrapNotCaught(&raw mut code as *mut u8, rt::len(&raw const code), execution_tier);
 }
 
 #[repr(C)]
@@ -5051,7 +5051,7 @@ pub unsafe fn RunWasm_TryCatchTrapMemOutOfBounds(execution_tier: TestExecutionTi
         0,
         0,
     ];
-    TestTrapNotCaught(&raw mut code as *mut u8, size_of::<[i8; 5]>(), execution_tier);
+    TestTrapNotCaught(&raw mut code as *mut u8, rt::len(&raw const code), execution_tier);
 }
 
 #[repr(C)]
@@ -5267,7 +5267,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapDivByZero_Test {
 pub unsafe fn RunWasm_TryCatchTrapDivByZero(execution_tier: TestExecutionTier) {
     let mut code: [u8; 5] =
         [kExprLocalGet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32DivS as u8];
-    TestTrapNotCaught(&raw mut code as *mut u8, size_of::<[i8; 5]>(), execution_tier);
+    TestTrapNotCaught(&raw mut code as *mut u8, rt::len(&raw const code), execution_tier);
 }
 
 #[repr(C)]
@@ -5483,7 +5483,7 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapRemByZero_Test {
 pub unsafe fn RunWasm_TryCatchTrapRemByZero(execution_tier: TestExecutionTier) {
     let mut code: [u8; 5] =
         [kExprLocalGet as u8, 0, kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32RemS as u8];
-    TestTrapNotCaught(&raw mut code as *mut u8, size_of::<[i8; 5]>(), execution_tier);
+    TestTrapNotCaught(&raw mut code as *mut u8, rt::len(&raw const code), execution_tier);
 }
 
 #[repr(C)]
@@ -5698,8 +5698,8 @@ impl RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapTableFill_Test {
 
 pub unsafe fn RunWasm_TryCatchTrapTableFill(execution_tier: TestExecutionTier) {
     let table_index: i32 = 0;
-    let length: i32 = 10;
-    let start: i32 = 10;
+    let length: i32 = 10; // OOB.
+    let start: i32 = 10; // OOB.
     let mut code: [u8; 19] = [
         kExprI32Const as u8,
         ((length & ((1 << 7) - 1)) | 0x80) as u8,
@@ -5721,7 +5721,7 @@ pub unsafe fn RunWasm_TryCatchTrapTableFill(execution_tier: TestExecutionTier) {
         kExprI32Const as u8,
         (42i32 & ((1 << 7) - 1)) as u8,
     ];
-    TestTrapNotCaught(&raw mut code as *mut u8, size_of::<[i8; 19]>(), execution_tier);
+    TestTrapNotCaught(&raw mut code as *mut u8, rt::len(&raw const code), execution_tier);
 }
 
 #[repr(C)]

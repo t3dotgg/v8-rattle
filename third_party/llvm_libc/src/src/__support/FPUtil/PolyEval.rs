@@ -17,6 +17,13 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{D
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 
+// Evaluate polynomial using Horner's Scheme:
+// With polyeval(x, a_0, a_1, ..., a_n) = a_n * x^n + ... + a_1 * x + a_0, we
+// evaluated it as:  a_0 + x * (a_1 + x * ( ... (a_(n-1) + x * a_n) ... ) ) ).
+// We will use FMA instructions if available.
+// Example: to evaluate x^3 + 2*x^2 + 3*x + 4, call
+//   polyeval( x, 4.0, 3.0, 2.0, 1.0 )
+
 #[inline]
 pub unsafe fn polyeval_NumberPair_f64(p1: *const NumberPair_f64, a0: NumberPair_f64) -> NumberPair_f64 { a0 }
 

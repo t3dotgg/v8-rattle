@@ -32,8 +32,8 @@ pub unsafe fn EraseFromSet(set: *mut set_void_ptr, begin: *mut rt::c_void, end: 
     set_void_ptr::erase___tree_const_iterator_void_ptr_6bc2(set, from, to);
 }
 
-// TODO(1029379): Make the implementation functions private functions of
-// OldToNewRememberedSet to avoid parameter passing.
+/// TODO(1029379): Make the implementation functions private functions of
+/// OldToNewRememberedSet to avoid parameter passing.
 pub unsafe fn InvalidateCompressedRememberedSlots(
     heap: *const HeapBase,
     begin: *mut rt::c_void,
@@ -41,6 +41,7 @@ pub unsafe fn InvalidateCompressedRememberedSlots(
     remembered_slots_for_verification: *mut set_void_ptr,
 ) {
     let page = BasePage::internal_FromInnerAddress_HeapBase_ptr_void_ptr_5a1ea(heap, begin);
+    // The input range must reside within the same page.
     let slot_set = BasePage::slot_set(page);
     if slot_set.is_null() {
         return;
@@ -70,7 +71,7 @@ pub unsafe fn InvalidateUncompressedRememberedSlots(
     EraseFromSet(slots, begin, end);
 }
 
-// Visit remembered set that was recorded in the generational barrier.
+/// Visit remembered set that was recorded in the generational barrier.
 pub unsafe fn VisitSlot_0(
     heap: *const HeapBase,
     page: *const BasePage,
@@ -243,7 +244,7 @@ impl SlotRemover {
     }
 }
 
-// Visit remembered set that was recorded in the generational barrier.
+/// Visit remembered set that was recorded in the generational barrier.
 pub unsafe fn VisitRememberedSlots(
     heap: *mut HeapBase,
     mutator_marking_state: *mut MutatorMarkingState,
@@ -271,8 +272,8 @@ pub unsafe fn VisitRememberedSlots(
     }
 }
 
-// Visits source objects that were recorded in the generational barrier for
-// slots.
+/// Visits source objects that were recorded in the generational barrier for
+/// slots.
 pub unsafe fn VisitRememberedSourceObjects(
     remembered_source_objects: *const set_HeapObjectHeader_ptr,
     visitor: *mut Visitor,
@@ -305,9 +306,9 @@ pub unsafe fn VisitRememberedSourceObjects(
     }
 }
 
-// Revisit in-construction objects from previous GCs. We must do it to make
-// sure that we don't miss any initializing pointer writes if a previous GC
-// happened while an object was in-construction.
+/// Revisit in-construction objects from previous GCs. We must do it to make
+/// sure that we don't miss any initializing pointer writes if a previous GC
+/// happened while an object was in-construction.
 pub unsafe fn RevisitInConstructionObjects(
     remembered_in_construction_objects: *mut set_HeapObjectHeader_ptr,
     visitor: *mut Visitor,
@@ -325,6 +326,7 @@ pub unsafe fn RevisitInConstructionObjects(
     >(begin_1, end_1)
     {
         let hoh = *__tree_const_iterator_6c4e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
+        // The object must be marked on previous GC.
         if HeapObjectHeader::IsInConstruction_0(hoh) {
             ConservativeTracingVisitor::TraceConservatively(conservative_visitor, hoh);
         } else {
@@ -365,6 +367,7 @@ impl OldToNewRememberedSet {
         );
     }
 
+    /// Remembers an in-construction object to be retraced on the next minor GC.
     pub unsafe fn AddInConstructionObjectToBeRetraced(this: *mut Self, hoh: *mut HeapObjectHeader) {
         set_HeapObjectHeader_ptr::__Cr_insert_T_c100b(
             &raw mut (*this).remembered_in_construction_objects_.current,
@@ -441,6 +444,7 @@ impl OldToNewRememberedSet {
         OldToNewRememberedSet_RememberedInConstructionObjects::Reset(
             &raw mut (*this).remembered_in_construction_objects_,
         );
+        // Custom weak callbacks is alive across GCs.
     }
 
     pub unsafe fn IsEmpty(this: *const Self) -> bool {
@@ -494,15 +498,15 @@ pub struct SlotSet {
     pub _empty: u8,
 }
 
-// OldToNewRememberedSet represents a per-heap set of old-to-new references.
+/// OldToNewRememberedSet represents a per-heap set of old-to-new references.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OldToNewRememberedSet {
     pub heap_: *mut HeapBase,
     pub remembered_source_objects_: set_HeapObjectHeader_ptr,
     pub remembered_weak_callbacks_: set_WeakCallbackItem_const_Struct,
-    // Compressed slots are stored in slot-sets (per-page two-level bitmaps),
-    // whereas uncompressed are stored in std::set.
+    /// Compressed slots are stored in slot-sets (per-page two-level bitmaps),
+    /// whereas uncompressed are stored in std::set.
     pub remembered_uncompressed_slots_: set_void_ptr,
     pub remembered_slots_for_verification_: set_void_ptr,
     pub remembered_in_construction_objects_: OldToNewRememberedSet_RememberedInConstructionObjects,
@@ -536,7 +540,7 @@ impl OldToNewRememberedSet {
     }
 }
 
-// The class keeps track of inconstruction objects that should be revisited.
+/// The class keeps track of inconstruction objects that should be revisited.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OldToNewRememberedSet_RememberedInConstructionObjects {

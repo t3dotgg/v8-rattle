@@ -192,15 +192,15 @@ impl LateEscapeAnalysis {
     }
 }
 
-// Eliminate allocated objects that have no uses besides the stores initializing
-// the object.
+/// Eliminate allocated objects that have no uses besides the stores initializing
+/// the object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateEscapeAnalysis {
     pub base: AdvancedReducer,
     pub dead_: *mut Node,
     pub all_allocations_: ZoneUnorderedSet_Node_ptr,
-    // Key: Allocation; Value: Number of witnesses for the allocation escaping.
+    /// Key: Allocation; Value: Number of witnesses for the allocation escaping.
     pub escaping_allocations_: ZoneUnorderedMap_Node_ptr_i32,
     pub revisit_: ZoneDeque<*mut Node>,
 }

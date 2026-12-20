@@ -82,6 +82,10 @@ use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 impl Script {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -237,6 +241,7 @@ impl Script {
         );
     }
 
+    /// [source]: the script source.
     #[inline]
     pub unsafe fn source(this: *const Self) -> Tagged_Union_String__Undefined {
         (*this).source_.internal_load_const_f543d()
@@ -252,6 +257,7 @@ impl Script {
         );
     }
 
+    /// [name]: the script name.
     #[inline]
     pub unsafe fn name(this: *const Self) -> Tagged_Object { (*this).name_.internal_load_const_8fdac() }
 
@@ -260,6 +266,7 @@ impl Script {
         TaggedMember_Object::store_Tagged_Object(&raw mut (*this).name_, this as *mut HeapObject, value, mode);
     }
 
+    /// [line_offset]: script line offset in resource from where it was extracted.
     #[inline]
     pub unsafe fn line_offset(this: *const Self) -> i32 { (*this).line_offset_.internal_load_const_f32e3().value() }
 
@@ -273,6 +280,8 @@ impl Script {
         );
     }
 
+    /// [column_offset]: script column offset in resource from where it was
+    /// extracted.
     #[inline]
     pub unsafe fn column_offset(this: *const Self) -> i32 { (*this).column_offset_.internal_load_const_f32e3().value() }
 
@@ -286,6 +295,7 @@ impl Script {
         );
     }
 
+    /// [type]: the script type.
     #[inline]
     pub unsafe fn type_(this: *const Self) -> Script_Type { (*this).script_type_.internal_load_const_f32e3().value() }
 
@@ -299,6 +309,7 @@ impl Script {
         );
     }
 
+    /// [line_ends]: FixedArray of line ends positions.
     #[inline]
     pub unsafe fn line_ends(this: *const Self) -> Tagged_Union_Smi_FixedArray {
         (*this).line_ends_.internal_load_const_8b84d()
@@ -314,6 +325,7 @@ impl Script {
         );
     }
 
+    /// [id]: the script id.
     #[inline]
     pub unsafe fn id(this: *const Self) -> i32 { (*this).id_.internal_load_const_f32e3().value() }
 
@@ -348,6 +360,9 @@ impl Script {
         );
     }
 
+    /// [wasm_breakpoint_infos]: the list of {BreakPointInfo} objects describing
+    /// all WebAssembly breakpoints for modules/instances managed via this script.
+    /// This must only be called if the type of this script is TYPE_WASM.
     #[inline]
     pub unsafe fn wasm_breakpoint_infos(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_8262, FixedArray>(
@@ -371,11 +386,16 @@ impl Script {
         );
     }
 
+    /// [wasm_native_module]: the wasm {NativeModule} this script belongs to.
+    /// This must only be called if the type of this script is TYPE_WASM.
     #[inline]
     pub unsafe fn wasm_managed_native_module(this: *const Self) -> Tagged_Object {
         (*this).eval_from_position_.internal_load_const_8b84d().base
     }
 
+    /// [wasm_weak_instance_list]: the list of all {WasmInstanceObject} being
+    /// affected by breakpoints that are managed via this script.
+    /// This must only be called if the type of this script is TYPE_WASM.
     #[inline]
     pub unsafe fn wasm_weak_instance_list(
         this: *const Self,
@@ -400,26 +420,32 @@ impl Script {
         );
     }
 
+    /// Whether the script is implicitly wrapped in a function.
     #[inline]
     pub unsafe fn is_wrapped(this: *const Self) -> bool {
         let is_wrapped = Self::compilation_kind(this) == script_compilation_kind::kWrapped;
         is_wrapped
     }
 
+    /// Whether the script was compiled via eval (direct or indirect).
     #[inline]
     pub unsafe fn is_eval(this: *const Self) -> bool {
         Self::compilation_kind(this) == script_compilation_kind::kDirectEval
             || Self::compilation_kind(this) == script_compilation_kind::kIndirectEval
     }
 
+    /// Whether the script originated from an eval or Function constructor.
     #[inline]
     pub unsafe fn has_eval_origin(this: *const Self) -> bool {
         Self::is_eval(this) || Self::compilation_kind(this) == script_compilation_kind::kFunctionConstructor
     }
 
+    /// Whether the script is a top-level host script.
     #[inline]
     pub unsafe fn is_host(this: *const Self) -> bool { Self::compilation_kind(this) == script_compilation_kind::kHost }
 
+    /// [outer_language_mode]: the lexical language mode of the enclosing scope.
+    /// Encoded in the 'flags' field.
     #[inline]
     pub unsafe fn outer_language_mode(this: *const Self) -> LanguageMode { Self::flags(this).outer_language_mode() }
 
@@ -428,6 +454,8 @@ impl Script {
         Self::set_flags(this, Self::flags(this).with_outer_language_mode(mode));
     }
 
+    /// Whether the eval_from_shared field is set with a shared function info
+    /// for the eval site.
     #[inline]
     pub unsafe fn has_eval_from_shared(this: *const Self) -> bool {
         IsSharedFunctionInfo_Tagged_HeapObject(Self::eval_from_shared_or_wrapped_arguments(this).base)
@@ -448,6 +476,7 @@ impl Script {
         );
     }
 
+    /// [wrapped_arguments]: for the list of arguments in a wrapped script.
     #[inline]
     pub unsafe fn wrapped_arguments(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         internal_Cast_T_SourceLocation_520_31341::<Union_FixedArray_8262, FixedArray>(
@@ -456,6 +485,9 @@ impl Script {
         )
     }
 
+    /// [eval_from_position]: the source position in the code for the function
+    /// from which eval was called, as positive integer. Or the code offset in the
+    /// code from which eval was called, as negative integer.
     #[inline]
     pub unsafe fn eval_from_position(this: *const Self) -> i32 {
         internal_Cast_T_SourceLocation_520_16ead::<internal_Union_e13b5<Smi, CppGCManagedBase>>(
@@ -483,6 +515,8 @@ impl Script {
     #[inline]
     pub unsafe fn has_eval_from_scope_info(this: *const Self) -> bool { IsScopeInfo(Self::eval_from_scope_info(this)) }
 
+    /// [infos]: weak fixed array containing all shared function infos and scope
+    /// infos for eval created from this script.
     #[inline]
     pub unsafe fn infos(this: *const Self) -> internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject> {
         if Self::type_(this) == script_type::kWasm {
@@ -510,6 +544,10 @@ impl Script {
         );
     }
 
+    /// [break_on_entry] (wasm only): whether an instrumentation breakpoint is set
+    /// for this script; this information will be transferred to existing and
+    /// future instances to make sure that we stop before executing any code in
+    /// this wasm module.
     #[inline]
     pub unsafe fn break_on_entry(this: *const Self) -> bool { Self::flags(this).break_on_entry() }
 
@@ -518,6 +556,9 @@ impl Script {
         Self::set_flags(this, Self::flags(this).with_break_on_entry(value));
     }
 
+    /// Read/write the raw 'flags' field. This uses relaxed atomic loads/stores
+    /// because the flags are read by background compile threads and updated by the
+    /// main thread.
     #[inline]
     pub unsafe fn flags(this: *const Self) -> Script_Flags {
         // Use a relaxed load since background compile threads read the
@@ -531,6 +572,8 @@ impl Script {
         SmiBitFieldMember::<Script_Flags>::internal_Relaxed_Store_Flags_b40c1(&raw mut (*this).flags_, new_flags);
     }
 
+    /// [compilation_kind]: how the script was compiled (host, direct/indirect
+    /// eval, Function constructor, or wrapped). Encoded in the 'flags' field.
     #[inline]
     pub unsafe fn compilation_kind(this: *const Self) -> Script_CompilationKind { Self::flags(this).compilation_kind() }
 
@@ -539,6 +582,8 @@ impl Script {
         Self::set_flags(this, Self::flags(this).with_compilation_kind(kind));
     }
 
+    /// [compilation_state]: determines whether the script has already been
+    /// compiled. Encoded in the 'flags' field.
     #[inline]
     pub unsafe fn compilation_state(this: *mut Self) -> Script_CompilationState {
         Self::flags(this).compilation_state()
@@ -565,6 +610,9 @@ impl Script {
         Self::set_flags(this, Self::flags(this).with_deserialized(value));
     }
 
+    /// [is_embedded]: only ever set by the StartupSerializer for user scripts
+    /// baked into a snapshot, and intentionally preserved through the code cache.
+    /// Encoded in the 'flags' field.
     #[inline]
     pub unsafe fn is_embedded(this: *const Self) -> bool { Self::flags(this).is_embedded() }
 
@@ -573,6 +621,8 @@ impl Script {
         Self::set_flags(this, Self::flags(this).with_is_embedded(value));
     }
 
+    /// [is_repl_mode]: whether this script originated from a REPL via debug
+    /// evaluate and therefore has different semantics, e.g. re-declaring let.
     #[inline]
     pub unsafe fn is_repl_mode(this: *const Self) -> bool { Self::flags(this).is_repl_mode() }
 
@@ -581,6 +631,9 @@ impl Script {
         Self::set_flags(this, Self::flags(this).with_is_repl_mode(value));
     }
 
+    /// [origin_options]: optional attributes set by the embedder via ScriptOrigin,
+    /// and used by the embedder to make decisions about the script. V8 just passes
+    /// this through. Encoded in the 'flags' field.
     #[inline]
     pub unsafe fn origin_options(this: *mut Self) -> ScriptOriginOptions {
         ScriptOriginOptions::new(Self::flags(this).origin_options())
@@ -694,7 +747,8 @@ impl Script {
         Self::line_ends(this).base.base.op_ne::<1>(Smi::zero().base)
     }
 
-    // static
+    /// Initialize line_ends array with source code positions of line ends if
+    /// it doesn't exist yet.
     #[inline]
     pub unsafe fn InitLineEnds(isolate: *mut Isolate, script: DirectHandle<Self>) {
         if Self::has_line_ends(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -744,6 +798,8 @@ impl Script {
         );
     }
 
+    /// If script source is an external string, check that the underlying
+    /// resource is accessible. Otherwise, always return true.
     pub unsafe fn HasValidSource(this: *mut Self) -> bool {
         let src = Tagged_Object::new_TaggedImpl_1_usize(Self::source(this).base.base);
         if !IsString(src) {
@@ -776,6 +832,7 @@ impl Script {
         true
     }
 
+    /// If the script has a non-empty sourceURL comment.
     pub unsafe fn HasSourceURLComment(this: *const Self) -> bool {
         IsString_Tagged_HeapObject(Self::source_url(this).base)
             && String_::length(
@@ -787,6 +844,7 @@ impl Script {
             ) != 0
     }
 
+    /// If the script has a non-empty sourceMappingURL comment.
     pub unsafe fn HasSourceMappingURLComment(this: *const Self) -> bool {
         IsString(Self::source_mapping_url(this))
             && String_::length(
@@ -798,6 +856,9 @@ impl Script {
             ) != 0
     }
 
+    /// Streaming compilation only attaches the source to the Script upon
+    /// finalization. This predicate returns true, if this script may still be
+    /// unfinalized.
     pub unsafe fn IsMaybeUnfinalized(this: *const Self, isolate: *mut Isolate) -> bool {
         // TODO(v8:12051): A more robust detection, e.g. with a dedicated sentinel
         // value.
@@ -846,6 +907,8 @@ pub unsafe fn ToString_CompilationKind(type_: Script_CompilationKind) -> *const 
 }
 
 impl Script {
+    /// Look through the list of existing shared function infos to find one
+    /// that matches the function literal. Return empty handle if not found.
     pub unsafe fn FindSharedFunctionInfo_Isolate(
         script: DirectHandle<Self>,
         isolate: *mut Isolate,
@@ -854,6 +917,10 @@ impl Script {
         let function_literal_id = FunctionLiteral::function_literal_id(function_literal);
         let _cmp = CmpGEImpl_i32_i32(function_literal_id, 0);
         rt::check!(_cmp, V8_Fatal, c"function_literal_id >= 0");
+        // If this check fails, the problem is most probably the function id
+        // renumbering done by AstFunctionLiteralIdReindexer; in particular, that
+        // AstTraversalVisitor doesn't recurse properly in the construct which
+        // triggers the mismatch.
         let _cmp = CmpLTImpl_u32_u32(
             function_literal_id as u32,
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -927,6 +994,10 @@ impl Script {
         let function_literal_id = FunctionLiteral::function_literal_id(function_literal);
         let _cmp = CmpGEImpl_i32_i32(function_literal_id, 0);
         rt::check!(_cmp, V8_Fatal, c"function_literal_id >= 0");
+        // If this check fails, the problem is most probably the function id
+        // renumbering done by AstFunctionLiteralIdReindexer; in particular, that
+        // AstTraversalVisitor doesn't recurse properly in the construct which
+        // triggers the mismatch.
         let _cmp = CmpLTImpl_u32_u32(
             function_literal_id as u32,
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -1008,7 +1079,7 @@ impl Script_Iterator_ {
 }
 
 impl Script {
-    // static
+    /// Retrieve source position from where eval was called.
     pub unsafe fn GetEvalPosition(isolate: *mut Isolate, script: DirectHandle<Self>) -> i32 {
         let mut position = Self::eval_from_position(script.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if position < 0 {
@@ -1127,6 +1198,40 @@ impl Script {
         }
     }
 
+    pub unsafe fn InitLineEndsInternal_LocalIsolate(isolate: *mut LocalIsolate, script: DirectHandle<Self>) {
+        let src_obj = Tagged_Object::new_TaggedImpl_1_usize(
+            Self::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base.base,
+        );
+        if !IsString(src_obj) {
+            Self::set_line_ends(
+                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_Smi_FixedArray::internal_new_T_674_d916f::<FixedArray>(
+                    ReadOnlyRoots::new_LocalIsolate_ptr(isolate).empty_fixed_array(),
+                ),
+                UPDATE_WRITE_BARRIER,
+            );
+        } else {
+            let src = DirectHandle::<String_>::new_T_LocalIsolate_ptr(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    src_obj,
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            );
+            let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(String_::CalculateLineEnds_LocalIsolate(
+                isolate, src, true,
+            ));
+            Self::set_line_ends(
+                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                Tagged_Union_Smi_FixedArray::internal_new_T_674_97d97::<FixedArray>(
+                    array.internal_op_deref_const_6bcd5(),
+                ),
+                UPDATE_WRITE_BARRIER,
+            );
+        }
+    }
+
+    /// Will initialize the line ends if required.
     pub unsafe fn SetSource(isolate: *mut Isolate, script: DirectHandle<Self>, source: DirectHandle<String_>) {
         Self::set_source(
             script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1148,6 +1253,13 @@ impl Script {
         }
     }
 
+    /// Retrieves information about the given position, optionally with an offset.
+    /// Returns false on failure, and otherwise writes into the given info object
+    /// on success.
+    /// The static method should is preferable for handlified callsites because it
+    /// initializes the line ends array, avoiding expensive recomputations.
+    /// The non-static version is not allocating and safe for unhandlified
+    /// callsites.
     pub unsafe fn GetPositionInfo_DirectHandle_Script(
         script: DirectHandle<Self>,
         position: i32,
@@ -1158,6 +1270,11 @@ impl Script {
         Self::GetPositionInfo(script.op_arrow().internal_op_arrow_const_e867b().op_arrow(), position, info, offset_flag)
     }
 
+    /// Tells whether this script should be subject to debugging, e.g. for
+    /// - scope inspection
+    /// - internal break points
+    /// - coverage and type profile
+    /// - error stack trace
     pub unsafe fn IsSubjectToDebugging(this: *const Self) -> bool {
         match Self::type_(this) {
             script_type::kNormal | script_type::kWasm => return true,
@@ -1257,8 +1374,8 @@ impl Script {
         );
         let script_id = Self::id(this);
         let source_length = String_::length(source.op_arrow()) as i32;
-        let kSourceMaxLength: i32 = 25000000;
-        let kSplitMaxLength: i32 = 1000000;
+        let kSourceMaxLength: i32 = 25000000; // 25mb
+        let kSplitMaxLength: i32 = 1000000; // 1mb
         if source_length > kSourceMaxLength {
             let mut value = TracedValue::Create();
             let _value = rt::guard(&raw mut value);
@@ -1651,6 +1768,7 @@ impl Script {
         true
     }
 
+    /// Wrappers for GetPositionInfo
     pub unsafe fn GetColumnNumber_DirectHandle_Script(script: DirectHandle<Self>, code_pos: i32) -> i32 {
         let mut info = Script_PositionInfo::new();
         Self::GetPositionInfo_DirectHandle_Script(script, code_pos, &raw mut info, script_offset_flag::kWithOffset);
@@ -1683,7 +1801,6 @@ impl Script {
         Self::name(this)
     }
 
-    // static
     pub unsafe fn GetScriptHash(
         isolate: *mut Isolate,
         script: DirectHandle<Self>,
@@ -1787,12 +1904,12 @@ pub struct Script {
 }
 
 impl Script {
-    // Script ID used for temporary scripts, which shouldn't be added to the
-    // script list.
+    /// Script ID used for temporary scripts, which shouldn't be added to the
+    /// script list.
     pub const kTemporaryScriptId: i32 = -2;
 }
 
-// Script types.
+/// Script types.
 pub type Script_Type = i32;
 pub mod script_type {
     pub const kNative: i32 = 0;
@@ -1802,14 +1919,14 @@ pub mod script_type {
     pub const kInspector: i32 = 4;
 }
 
-// Script compilation state.
+/// Script compilation state.
 pub type Script_CompilationState = i32;
 pub mod script_compilation_state {
     pub const kInitial: i32 = 0;
     pub const kCompiled: i32 = 1;
 }
 
-// Script compilation kinds.
+/// Script compilation kinds.
 pub type Script_CompilationKind = i32;
 pub mod script_compilation_kind {
     pub const kHost: i32 = 0;
@@ -1937,13 +2054,17 @@ impl Script_Flags {
     }
 }
 
-// Carries information about a source position.
+/// Carries information about a source position.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Script_PositionInfo {
+    /// Zero-based line number.
     pub line: i32,
+    /// Zero-based column number.
     pub column: i32,
+    /// Position of first character in line.
     pub line_start: i32,
+    /// Position of final linebreak character in line.
     pub line_end: i32,
 }
 
@@ -1952,14 +2073,14 @@ impl Script_PositionInfo {
     pub unsafe fn new() -> Self { Self { line: -1, column: -1, line_start: -1, line_end: -1 } }
 }
 
-// Specifies whether to add offsets to position infos.
+/// Specifies whether to add offsets to position infos.
 pub type Script_OffsetFlag = i32;
 pub mod script_offset_flag {
     pub const kNoOffset: i32 = 0;
     pub const kWithOffset: i32 = 1;
 }
 
-// Iterate over all script objects on the heap.
+/// Iterate over all script objects on the heap.
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
 pub struct Script_Iterator_ {

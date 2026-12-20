@@ -246,9 +246,9 @@ impl Typer_BranchRefinements {
     }
 }
 
-// Returns the array's least element, ignoring NaN.
-// There must be at least one non-NaN element.
-// Any -0 is converted to 0.
+/// Returns the array's least element, ignoring NaN.
+/// There must be at least one non-NaN element.
+/// Any -0 is converted to 0.
 pub unsafe fn array_min_f64_4(a: *const __Cr_array_b7f31<f64, 4>) -> f64 {
     let mut x: f64 = f64::INFINITY;
     for i in 0..4usize {
@@ -256,6 +256,7 @@ pub unsafe fn array_min_f64_4(a: *const __Cr_array_b7f31<f64, 4>) -> f64 {
             x = rt::min(*__Cr_array_b7f31::<f64, 4>::op_index_const(a, i), x);
         }
     }
+    // -0 -> 0
     if x == 0.0 { 0.0 } else { x }
 }
 
@@ -266,12 +267,13 @@ pub unsafe fn array_min_f32_4(a: *const __Cr_array_b7f31<f32, 4>) -> f32 {
             x = rt::min(*__Cr_array_b7f31::<f32, 4>::op_index_const(a, i), x);
         }
     }
+    // -0 -> 0
     if x == 0.0 { 0.0 } else { x }
 }
 
-// Returns the array's greatest element, ignoring NaN.
-// There must be at least one non-NaN element.
-// Any -0 is converted to 0.
+/// Returns the array's greatest element, ignoring NaN.
+/// There must be at least one non-NaN element.
+/// Any -0 is converted to 0.
 pub unsafe fn array_max_f64_4(a: *const __Cr_array_b7f31<f64, 4>) -> f64 {
     let mut x: f64 = -f64::INFINITY;
     for i in 0..4usize {
@@ -279,6 +281,7 @@ pub unsafe fn array_max_f64_4(a: *const __Cr_array_b7f31<f64, 4>) -> f64 {
             x = rt::max(*__Cr_array_b7f31::<f64, 4>::op_index_const(a, i), x);
         }
     }
+    // -0 -> 0
     if x == 0.0 { 0.0 } else { x }
 }
 
@@ -289,6 +292,7 @@ pub unsafe fn array_max_f32_4(a: *const __Cr_array_b7f31<f32, 4>) -> f32 {
             x = rt::max(*__Cr_array_b7f31::<f32, 4>::op_index_const(a, i), x);
         }
     }
+    // -0 -> 0
     if x == 0.0 { 0.0 } else { x }
 }
 
@@ -327,14 +331,14 @@ impl WordOperationTyper<32> {
         Self::MakeRange_Vector_const_u32(WordType::<32>::set_elements::<u32>(t))
     }
 
-    // This function tries to find a somewhat reasonable range for a given set of
-    // values. If the elements span no more than half of the range, we just
-    // construct the range from min(elements) to max(elements) Otherwise, we
-    // consider a wrapping range because it is likely that there is a larger gap
-    // in the middle of the elements. For that, we start with a wrapping range
-    // from max(elements) to min(elements) and then incrementally add another
-    // element either by increasing the 'to' or decreasing the 'from' of the
-    // range, whichever leads to a smaller range.
+    /// This function tries to find a somewhat reasonable range for a given set of
+    /// values. If the elements span no more than half of the range, we just
+    /// construct the range from min(elements) to max(elements) Otherwise, we
+    /// consider a wrapping range because it is likely that there is a larger gap
+    /// in the middle of the elements. For that, we start with a wrapping range
+    /// from max(elements) to min(elements) and then incrementally add another
+    /// element either by increasing the 'to' or decreasing the 'from' of the
+    /// range, whichever leads to a smaller range.
     #[inline]
     pub unsafe fn MakeRange_Vector_const_u32(elements: base_Vector_d161b<u32>) -> pair<u32, u32> {
         if (*elements.op_index(elements.size().wrapping_sub(1))).wrapping_sub(*elements.op_index(0))
@@ -512,9 +516,9 @@ impl WordOperationTyper<32> {
         )
     }
 
-    // Computes the ranges to which the sides of the unsigned comparison (lhs <
-    // rhs) can be restricted when the comparison is true. When the comparison is
-    // true, we learn: lhs cannot be >= rhs.max and rhs cannot be <= lhs.min.
+    /// Computes the ranges to which the sides of the unsigned comparison (lhs <
+    /// rhs) can be restricted when the comparison is true. When the comparison is
+    /// true, we learn: lhs cannot be >= rhs.max and rhs cannot be <= lhs.min.
     #[inline]
     pub unsafe fn RestrictionForUnsignedLessThan_True(
         lhs: *const WordType<32>,
@@ -550,9 +554,9 @@ impl WordOperationTyper<32> {
         pair::<Type, Type>::__Cr_new_T_T_155_70917(restrict_lhs, restrict_rhs)
     }
 
-    // Computes the ranges to which the sides of the unsigned comparison (lhs <
-    // rhs) can be restricted when the comparison is false. When the comparison is
-    // false, we learn: lhs cannot be < rhs.min and rhs cannot be > lhs.max.
+    /// Computes the ranges to which the sides of the unsigned comparison (lhs <
+    /// rhs) can be restricted when the comparison is false. When the comparison is
+    /// false, we learn: lhs cannot be < rhs.min and rhs cannot be > lhs.max.
     #[inline]
     pub unsafe fn RestrictionForUnsignedLessThan_False(
         lhs: *const WordType<32>,
@@ -569,9 +573,9 @@ impl WordOperationTyper<32> {
         )
     }
 
-    // Computes the ranges to which the sides of the unsigned comparison (lhs <=
-    // rhs) can be restricted when the comparison is true. When the comparison is
-    // true, we learn: lhs cannot be > rhs.max and rhs cannot be < lhs.min.
+    /// Computes the ranges to which the sides of the unsigned comparison (lhs <=
+    /// rhs) can be restricted when the comparison is true. When the comparison is
+    /// true, we learn: lhs cannot be > rhs.max and rhs cannot be < lhs.min.
     #[inline]
     pub unsafe fn RestrictionForUnsignedLessThanOrEqual_True(
         lhs: *const WordType<32>,
@@ -588,9 +592,9 @@ impl WordOperationTyper<32> {
         )
     }
 
-    // Computes the ranges to which the sides of the unsigned comparison (lhs <=
-    // rhs) can be restricted when the comparison is false. When the comparison is
-    // false, we learn: lhs cannot be <= rhs.min and rhs cannot be >= lhs.max.
+    /// Computes the ranges to which the sides of the unsigned comparison (lhs <=
+    /// rhs) can be restricted when the comparison is false. When the comparison is
+    /// false, we learn: lhs cannot be <= rhs.min and rhs cannot be >= lhs.max.
     #[inline]
     pub unsafe fn RestrictionForUnsignedLessThanOrEqual_False(
         lhs: *const WordType<32>,
@@ -626,7 +630,7 @@ impl WordOperationTyper<32> {
         pair::<Type, Type>::__Cr_new_T_T_155_70917(restrict_lhs, restrict_rhs)
     }
 
-    // WidenMaximal widens one of the boundary to the extreme immediately.
+    /// WidenMaximal widens one of the boundary to the extreme immediately.
     #[inline]
     pub unsafe fn WidenMaximal(
         old_type: *const WordType<32>,
@@ -975,8 +979,8 @@ impl FloatOperationTyper<32> {
         FloatType::<32>::Set_u32(elements, special_values, zone)
     }
 
-    // Check if the elements in the set are all integers. This ignores special
-    // values (NaN, -0)!
+    /// Check if the elements in the set are all integers. This ignores special
+    /// values (NaN, -0)!
     #[inline]
     pub unsafe fn IsIntegerSet(t: *const FloatType<32>) -> bool {
         if !FloatType::<32>::is_set(t) {
@@ -1011,9 +1015,9 @@ impl FloatOperationTyper<32> {
         FloatType::<32>::has_nan(l) || FloatType::<32>::has_minus_zero(l) || FloatType::<32>::Contains(l, 0.0)
     }
 
-    // Tries to construct the product of two sets where values are generated using
-    // {combine}. Returns Type::Invalid() if a set cannot be constructed (e.g.
-    // because the result exceeds the maximal number of set elements).
+    /// Tries to construct the product of two sets where values are generated using
+    /// {combine}. Returns Type::Invalid() if a set cannot be constructed (e.g.
+    /// because the result exceeds the maximal number of set elements).
     #[inline]
     pub unsafe fn ProductSet(
         l: *const FloatType<32>,
@@ -1314,6 +1318,8 @@ impl FloatOperationTyper<32> {
             || ((*l_min == -Self::turboshaft_inf_140f8 || *l_max == Self::turboshaft_inf_140f8)
                 && (*r_min == -Self::turboshaft_inf_140f8 || *r_max == Self::turboshaft_inf_140f8));
         // Try to rule out -0.
+        // -0 / r (r > 0)
+        // 0 / r (r < 0)
         let mut maybe_minuszero =
             (FloatType::<32>::has_minus_zero(l) && *r_max > 0.0) || (FloatType::<32>::Contains(l, 0.0) && *r_min < 0.0);
         // if l can be negative and r can be positive, check if it can happen that
@@ -1363,6 +1369,7 @@ impl FloatOperationTyper<32> {
                 }
             } else if *l_min >= 0.0 && !FloatType::<32>::has_minus_zero(l) {
                 if r_all_positive {
+                    // All values are positive.
                     return Self::Range(0.0, Self::turboshaft_inf_140f8, special_values, zone).base;
                 } else {
                     // All values are negative.
@@ -2113,6 +2120,8 @@ impl FloatOperationTyper<64> {
             || ((*l_min == -Self::turboshaft_inf_ec858 || *l_max == Self::turboshaft_inf_ec858)
                 && (*r_min == -Self::turboshaft_inf_ec858 || *r_max == Self::turboshaft_inf_ec858));
         // Try to rule out -0.
+        // -0 / r (r > 0)
+        // 0 / r (r < 0)
         let mut maybe_minuszero = (FloatType::<64>::has_minus_zero(l) && *r_max > 0.0)
             || (FloatType::<64>::Contains_f64(l, 0.0) && *r_min < 0.0);
         // if l can be negative and r can be positive, check if it can happen that
@@ -2163,6 +2172,7 @@ impl FloatOperationTyper<64> {
                 }
             } else if *l_min >= 0.0 && !FloatType::<64>::has_minus_zero(l) {
                 if r_all_positive {
+                    // All values are positive.
                     return Self::Range_f64(0.0, Self::turboshaft_inf_ec858, special_values, zone).base;
                 } else {
                     // All values are negative.
@@ -2525,10 +2535,10 @@ impl FloatOperationTyper<64> {
         .base
     }
 
-    // Computes the ranges to which the sides of the comparison (lhs < rhs) can be
-    // restricted when the comparison is true. When the comparison is true, we
-    // learn: lhs cannot be >= rhs.max and rhs cannot be <= lhs.min and neither
-    // can be NaN.
+    /// Computes the ranges to which the sides of the comparison (lhs < rhs) can be
+    /// restricted when the comparison is true. When the comparison is true, we
+    /// learn: lhs cannot be >= rhs.max and rhs cannot be <= lhs.min and neither
+    /// can be NaN.
     #[inline]
     pub unsafe fn RestrictionForLessThan_True(
         lhs: *const FloatType<64>,
@@ -2563,9 +2573,9 @@ impl FloatOperationTyper<64> {
         pair::<Type, Type>::__Cr_new_T_T_155_70917(restrict_lhs, restrict_rhs)
     }
 
-    // Computes the ranges to which the sides of the comparison (lhs < rhs) can be
-    // restricted when the comparison is false. When the comparison is false, we
-    // learn: lhs cannot be < rhs.min and rhs cannot be > lhs.max.
+    /// Computes the ranges to which the sides of the comparison (lhs < rhs) can be
+    /// restricted when the comparison is false. When the comparison is false, we
+    /// learn: lhs cannot be < rhs.min and rhs cannot be > lhs.max.
     #[inline]
     pub unsafe fn RestrictionForLessThan_False(
         lhs: *const FloatType<64>,
@@ -2605,10 +2615,10 @@ impl FloatOperationTyper<64> {
         pair::<Type, Type>::__Cr_new_T_T_155_70917(restrict_lhs, restrict_rhs)
     }
 
-    // Computes the ranges to which the sides of the comparison (lhs <= rhs) can
-    // be restricted when the comparison is true. When the comparison is true, we
-    // learn: lhs cannot be > rhs.max and rhs cannot be < lhs.min and neither can
-    // be NaN.
+    /// Computes the ranges to which the sides of the comparison (lhs <= rhs) can
+    /// be restricted when the comparison is true. When the comparison is true, we
+    /// learn: lhs cannot be > rhs.max and rhs cannot be < lhs.min and neither can
+    /// be NaN.
     #[inline]
     pub unsafe fn RestrictionForLessThanOrEqual_True(
         lhs: *const FloatType<64>,
@@ -2639,9 +2649,9 @@ impl FloatOperationTyper<64> {
         )
     }
 
-    // Computes the ranges to which the sides of the comparison (lhs <= rhs) can
-    // be restricted when the comparison is false. When the comparison is false,
-    // we learn: lhs cannot be <= rhs.min and rhs cannot be >= lhs.max.
+    /// Computes the ranges to which the sides of the comparison (lhs <= rhs) can
+    /// be restricted when the comparison is false. When the comparison is false,
+    /// we learn: lhs cannot be <= rhs.min and rhs cannot be >= lhs.max.
     #[inline]
     pub unsafe fn RestrictionForLessThanOrEqual_False(
         lhs: *const FloatType<64>,
@@ -3207,8 +3217,10 @@ impl Typer {
         }
     }
 
+    /// Float32 operations
     #[inline]
     pub unsafe fn TypeFloat32Add(lhs: *const Type, rhs: *const Type, zone: *mut Zone) -> Type {
+        // Float32 operations
         if Type::IsNone(lhs) || Type::IsNone(rhs) {
             return Type::None_();
         }
@@ -3324,8 +3336,10 @@ impl Typer {
         FloatOperationTyper::<32>::Atan2(l, r, zone)
     }
 
+    /// Float64 operations
     #[inline]
     pub unsafe fn TypeFloat64Add(lhs: *const Type, rhs: *const Type, zone: *mut Zone) -> Type {
+        // Float64 operations
         if Type::IsNone(lhs) || Type::IsNone(rhs) {
             return Type::None_();
         }
@@ -3896,8 +3910,8 @@ impl Typer {
         }
     }
 
-    // For now we allow invalid inputs (which will then just lead to very generic
-    // typing). Once all operations are implemented, we are going to disable this.
+    /// For now we allow invalid inputs (which will then just lead to very generic
+    /// typing). Once all operations are implemented, we are going to disable this.
     #[inline]
     pub unsafe fn allow_invalid_inputs() -> bool { true }
 }

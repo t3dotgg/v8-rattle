@@ -44,13 +44,13 @@ use crate::src::utils::allocation::VirtualMemory;
 use rt::offset_of;
 
 impl MutablePage {
-    // static
     #[inline(always)]
     pub unsafe fn FromAddress(i: *const Isolate, a: usize) -> *mut Self {
         SbxCast_MutablePage_BasePage(BasePage::FromAddress_Isolate_ptr(i, a), SourceLocation::CurrentIfDebug())
     }
 
-    // static
+    /// Objects pointers always point within the first kPageSize, so these calls
+    /// are always correct.
     #[inline(always)]
     pub unsafe fn FromHeapObject(i: *const Isolate, o: Tagged_HeapObject) -> *mut Self {
         SbxCast_MutablePage_BasePage(BasePage::FromHeapObject_Isolate_ptr(i, o), SourceLocation::CurrentIfDebug())
@@ -124,6 +124,7 @@ impl MutablePage {
         );
     }
 
+    /// TODO(mlippautz): Replace those with non-executable or slow versions.
     #[inline(always)]
     pub unsafe fn SetFlagUnlocked(this: *mut Self, flag: MemoryChunk_Flag) {
         Self::RawSetTrustedAndUntrustedFlags(this, op_or((*this).trusted_main_thread_flags_, flag));
@@ -224,7 +225,6 @@ impl MutablePage {
         // dynamically allocated without alignment restrictions.
     }
 
-    // static
     pub unsafe fn OldGenerationPageFlags(
         marking_mode: MarkingMode,
         space: AllocationSpace,
@@ -262,7 +262,6 @@ impl MutablePage {
         flags_to_set
     }
 
-    // static
     pub unsafe fn YoungGenerationPageFlags(marking_mode: MarkingMode) -> Flags<MemoryChunk_Flag, usize> {
         let mut flags =
             Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING);
@@ -382,6 +381,8 @@ impl MutablePage {
         )
     }
 
+    /// Release memory allocated by the chunk, except that which is needed by
+    /// read-only space chunks.
     pub unsafe fn ReleaseAllocatedMemoryNeededForWritableChunk(this: *mut Self) {
         unique_ptr_ActiveSystemPages::__Cr_reset_T_3fbf5(
             &raw mut (*this).active_system_pages_,
@@ -405,6 +406,8 @@ impl MutablePage {
         }
     }
 
+    /// Release all memory allocated by the chunk. Should be called when memory
+    /// chunk is about to be freed.
     pub unsafe fn ReleaseAllAllocatedMemory(this: *mut Self) {
         Self::ReleaseAllocatedMemoryNeededForWritableChunk(this);
     }
@@ -423,6 +426,7 @@ impl MutablePage {
         new_slot_set
     }
 
+    /// Not safe to be called concurrently.
     pub unsafe fn ReleaseSlotSet(this: *mut Self, type_: RememberedSetType) {
         let slot_set = *(&raw mut (*this).slot_set_ as *mut *mut SlotSet).offset(type_ as isize);
         if !slot_set.is_null() {
@@ -450,6 +454,7 @@ impl MutablePage {
         typed_slot_set
     }
 
+    /// Not safe to be called concurrently.
     pub unsafe fn ReleaseTypedSlotSet(this: *mut Self, type_: RememberedSetType) {
         let typed_slot_set = *(&raw mut (*this).typed_slot_set_ as *mut *mut TypedSlotSet).offset(type_ as isize);
         if !typed_slot_set.is_null() {
@@ -531,43 +536,47 @@ pub const TRUSTED_TO_SHARED_TRUSTED: RememberedSetType = 6;
 pub const SURVIVOR_TO_EXTERNAL_POINTER: RememberedSetType = 7;
 pub const NUMBER_OF_REMEMBERED_SET_TYPES: RememberedSetType = 8;
 
-// A mutable page that represents a memory region owned by a specific space.
+/// A mutable page that represents a memory region owned by a specific space.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutablePage {
     pub base: BasePage,
-    // A single slot set for small pages (of size kPageSize) or an array of slot
-    // set for large pages. In the latter case the number of entries in the array
-    // is ceil(size() / kPageSize).
+    /// A single slot set for small pages (of size kPageSize) or an array of slot
+    /// set for large pages. In the latter case the number of entries in the array
+    /// is ceil(size() / kPageSize).
     pub slot_set_: [*mut SlotSet; NUMBER_OF_REMEMBERED_SET_TYPES as usize],
-    // A single slot set for small pages (of size kPageSize) or an array of slot
-    // set for large pages. In the latter case the number of entries in the array
-    // is ceil(size() / kPageSize).
+    /// A single slot set for small pages (of size kPageSize) or an array of slot
+    /// set for large pages. In the latter case the number of entries in the array
+    /// is ceil(size() / kPageSize).
     pub typed_slot_set_: [*mut TypedSlotSet; NUMBER_OF_REMEMBERED_SET_TYPES as usize],
-    // Used by the marker to keep track of the scanning progress in large objects
-    // that have a progress tracker and are scanned in increments and
-    // concurrently.
+    /// Used by the marker to keep track of the scanning progress in large objects
+    /// that have a progress tracker and are scanned in increments and
+    /// concurrently.
     pub marking_progress_tracker_: MarkingProgressTracker,
-    // Count of bytes marked black on page. With sticky mark-bits, the counter
-    // represents the size of the old objects allocated on the page. This is
-    // handy, since this counter is then used when starting sweeping to set the
-    // approximate allocated size on the space (before it gets refined due to
-    // right/left-trimming or slack tracking).
+    /// Count of bytes marked black on page. With sticky mark-bits, the counter
+    /// represents the size of the old objects allocated on the page. This is
+    /// handy, since this counter is then used when starting sweeping to set the
+    /// approximate allocated size on the space (before it gets refined due to
+    /// right/left-trimming or slack tracking).
     pub live_byte_count_: atomic_isize,
     pub concurrent_sweeping_: __Cr_atomic_d82f7<MutablePage_ConcurrentSweepingState, __atomic_base_isize_0>,
     pub list_node_: ListNode<MutablePage>,
     pub categories_: *mut FreeListCategory,
     pub possibly_empty_buckets_: PossiblyEmptyBuckets,
-    // This also serves as indicator for whether a page is large. See constructor.
+    /// This also serves as indicator for whether a page is large. See constructor.
     pub active_system_pages_: unique_ptr_ActiveSystemPages,
-    // Counts overall allocated LAB size on the page since the last GC. Used
-    // only for new space pages.
+    /// Counts overall allocated LAB size on the page since the last GC. Used
+    /// only for new space pages.
     pub allocated_lab_size_: usize,
-    // Counts the number of young gen GCs that a page survived in new space. This
-    // counter is reset to 0 whenever the page is empty.
+    /// Counts the number of young gen GCs that a page survived in new space. This
+    /// counter is reset to 0 whenever the page is empty.
     pub age_in_new_space_: usize,
     pub trusted_main_thread_flags_: Flags<MemoryChunk_Flag, usize>,
     pub marking_bitmap_: MarkingBitmap,
+    // Possibly platform-dependent fields should go last. We depend on the marking
+    // bitmap offset from generated code and assume that it's stable across 64-bit
+    // platforms. In theory, there could be a difference between Linux and Android
+    // in terms of Mutex size.
     pub mutex_: Mutex,
     pub object_mutex_: Mutex,
 }
@@ -585,9 +594,15 @@ impl MutablePage {
 
 pub type MutablePage_ConcurrentSweepingState = isize;
 pub mod mutable_page_concurrent_sweeping_state {
+    /// The page state when sweeping is complete or sweeping must not be
+    /// performed on that page. Sweeper threads that are done with their work
+    /// will set this value and not touch the page anymore.
     pub const kDone: isize = 0;
+    /// This page is ready for parallel sweeping.
     pub const kPendingSweeping: isize = 1;
+    /// This page is ready for parallel promoted page.
     pub const kPendingIteration: isize = 2;
+    /// This page is currently swept by a sweeper thread.
     pub const kInProgress: isize = 3;
 }
 
@@ -794,8 +809,8 @@ impl CastTraits_MutablePage {
     pub unsafe fn AllowFrom(page: *const BasePage) -> bool { BasePage::IsMutablePage(page) }
 }
 
-// Define special hash function for chunk pointers, to be used with std data
-// structures, e.g. std::unordered_set<MutablePage*, base::hash<MutablePage*>
+/// Define special hash function for chunk pointers, to be used with std data
+/// structures, e.g. std::unordered_set<MutablePage*, base::hash<MutablePage*>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct hash_MutablePage_ptr {

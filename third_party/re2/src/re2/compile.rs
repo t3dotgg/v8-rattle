@@ -36,31 +36,38 @@ use crate::third_party::re2::src::re2::walker::Regexp_Walker;
 use crate::third_party::re2::src::util::rune::runetochar;
 use crate::third_party::re2::src::util::utf::{Runemax, Runeself, UTFmax};
 
-// List of pointers to Inst* that need to be filled in (patched).
-// Because the Inst* haven't been filled in yet,
-// we can use the Inst* word to hold the list's "next" pointer.
-// It's kind of sleazy, but it works well in practice.
-// See http://swtch.com/~rsc/regexp/regexp1.html for inspiration.
+// Compile regular expression to Prog.
 //
-// Because the out and out1 fields in Inst are no longer pointers,
-// we can't use pointers directly here either.  Instead, head refers
-// to inst_[head>>1].out (head&1 == 0) or inst_[head>>1].out1 (head&1 == 1).
-// head == 0 represents the NULL list.  This is okay because instruction #0
-// is always the fail instruction, which never appears on a list.
+// Prog and Inst are defined in prog.h.
+// This file's external interface is just Regexp::CompileToProg.
+// The Compiler class defined in this file is private.
+
+/// List of pointers to Inst* that need to be filled in (patched).
+/// Because the Inst* haven't been filled in yet,
+/// we can use the Inst* word to hold the list's "next" pointer.
+/// It's kind of sleazy, but it works well in practice.
+/// See http://swtch.com/~rsc/regexp/regexp1.html for inspiration.
+///
+/// Because the out and out1 fields in Inst are no longer pointers,
+/// we can't use pointers directly here either.  Instead, head refers
+/// to inst_[head>>1].out (head&1 == 0) or inst_[head>>1].out1 (head&1 == 1).
+/// head == 0 represents the NULL list.  This is okay because instruction #0
+/// is always the fail instruction, which never appears on a list.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PatchList {
     pub head: u32,
+    /// for constant-time append
     pub tail: u32,
 }
 
 impl PatchList {
-    // Returns patch list containing just p.
+    /// Returns patch list containing just p.
     #[inline]
     pub unsafe fn Mk(p: u32) -> Self { Self { head: p, tail: p } }
 
-    // Patches all the entries on l to have value p.
-    // Caller must not ever use patch list again.
+    /// Patches all the entries on l to have value p.
+    /// Caller must not ever use patch list again.
     #[inline]
     pub unsafe fn Patch(inst0: *mut Prog_Inst, mut l: Self, p: u32) {
         while l.head != 0 {
@@ -75,7 +82,7 @@ impl PatchList {
         }
     }
 
-    // Appends two patch lists and returns result.
+    /// Appends two patch lists and returns result.
     #[inline]
     pub unsafe fn Append(inst0: *mut Prog_Inst, l1: Self, l2: Self) -> Self {
         if l1.head == 0 {
@@ -96,7 +103,7 @@ impl PatchList {
 
 pub const kNullPatchList: PatchList = PatchList { head: 0, tail: 0 };
 
-// Compiled program fragment.
+/// Compiled program fragment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frag {
@@ -129,25 +136,35 @@ impl Frag {
     pub unsafe fn new_u32(begin: u32, end: PatchList, nullable: bool) -> Self { Self { begin, end, nullable } }
 }
 
-// Input encodings.
+/// Input encodings.
 pub type Encoding = u32;
+/// UTF-8 (0-10FFFF)
 pub const kEncodingUTF8: Encoding = 1;
+/// Latin-1 (0-FF)
 pub const kEncodingLatin1: Encoding = 2;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Compiler {
     pub base: Regexp_Walker<Frag>,
+    /// Program being built.
     pub prog_: *mut Prog,
+    /// Did we give up compiling?
     pub failed_: bool,
+    /// Input encoding
     pub encoding_: Encoding,
+    /// Should program run backward over text?
     pub reversed_: bool,
     pub inst_: PODArray<Prog_Inst>,
+    /// Number of instructions used.
     pub ninst_: i32,
+    /// Maximum number of instructions.
     pub max_ninst_: i32,
+    /// Total memory budget.
     pub max_mem_: isize,
     pub rune_cache_: flat_hash_map_usize_i32_dfb1,
     pub rune_range_: Frag,
+    /// anchor mode for RE2::Set
     pub anchor_: RE2_Anchor,
 }
 
@@ -197,11 +214,11 @@ impl Compiler {
         (*this).encoding_ = kEncodingUTF8;
         (*this).reversed_ = false;
         (*this).ninst_ = 0;
-        (*this).max_ninst_ = 1;
+        (*this).max_ninst_ = 1; // make AllocInst for fail instruction okay
         (*this).max_mem_ = 0;
         let fail = Self::AllocInst(this, 1);
         Prog_Inst::InitFail((*this).inst_.op_index(fail));
-        (*this).max_ninst_ = 0;
+        (*this).max_ninst_ = 0; // Caller must change
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -215,6 +232,9 @@ impl Compiler {
         Regexp_Walker::<Frag>::re2_dtor_304ca(this as *mut Regexp_Walker<Frag>);
     }
 
+    /// Adds n instructions to the program.
+    /// Returns the index of the first one.
+    /// Returns -1 if no more instructions are available.
     pub unsafe fn AllocInst(this: *mut Self, n: i32) -> i32 {
         if (*this).failed_ || (*this).ninst_.wrapping_add(n) > (*this).max_ninst_ {
             (*this).failed_ = true;
@@ -249,15 +269,21 @@ impl Compiler {
         id
     }
 
-    // Returns an unmatchable fragment.
+    // These routines are somewhat hard to visualize in text --
+    // see http://swtch.com/~rsc/regexp/regexp1.html for
+    // pictures explaining what is going on here.
+
+    /// Returns a fragment that can't match anything.
+    /// Returns an unmatchable fragment.
     pub unsafe fn NoMatch(this: *mut Self) -> Frag { Frag::new() }
 }
 
-// Is a an unmatchable fragment?
+/// Is a an unmatchable fragment?
 pub unsafe fn IsNoMatch(a: Frag) -> bool { a.begin == 0 }
 
 impl Compiler {
-    // Given fragments a and b, returns fragment for ab.
+    /// Given fragments a and b, returns ab; a|b
+    /// Given fragments a and b, returns fragment for ab.
     pub unsafe fn Cat(this: *mut Self, a: Frag, b: Frag) -> Frag {
         if IsNoMatch(a) || IsNoMatch(b) {
             return Self::NoMatch(this);
@@ -278,7 +304,7 @@ impl Compiler {
         Frag::new_u32(a.begin, b.end, a.nullable && b.nullable)
     }
 
-    // Given fragments for a and b, returns fragment for a|b.
+    /// Given fragments for a and b, returns fragment for a|b.
     pub unsafe fn Alt(this: *mut Self, a: Frag, b: Frag) -> Frag {
         // Special case for convenience in loops.
         if IsNoMatch(a) {
@@ -295,7 +321,15 @@ impl Compiler {
         Frag::new_u32(id as u32, PatchList::Append((*this).inst_.data(), a.end, b.end), a.nullable || b.nullable)
     }
 
-    // Given a fragment for a, returns a fragment for a+ or a+? (if nongreedy)
+    // When capturing submatches in like-Perl mode, a kOpAlt Inst
+    // treats out_ as the first choice, out1_ as the second.
+    //
+    // For *, +, and ?, if out_ causes another repetition,
+    // then the operator is greedy.  If out1_ is the repetition
+    // (and out_ moves forward), then the operator is non-greedy.
+
+    /// Given fragment a, returns a+ or a+?; a* or a*?; a? or a??
+    /// Given a fragment for a, returns a fragment for a+ or a+? (if nongreedy)
     pub unsafe fn Plus(this: *mut Self, a: Frag, nongreedy: bool) -> Frag {
         let id = Self::AllocInst(this, 1);
         if id < 0 {
@@ -312,7 +346,7 @@ impl Compiler {
         Frag::new_u32(a.begin, pl, a.nullable)
     }
 
-    // Given a fragment for a, returns a fragment for a* or a*? (if nongreedy)
+    /// Given a fragment for a, returns a fragment for a* or a*? (if nongreedy)
     pub unsafe fn Star(this: *mut Self, a: Frag, nongreedy: bool) -> Frag {
         // When the subexpression is nullable, one Alt isn't enough to guarantee
         // correct priority ordering within the transitive closure. The simplest
@@ -335,7 +369,7 @@ impl Compiler {
         Frag::new_u32(id as u32, pl, true)
     }
 
-    // Given a fragment for a, returns a fragment for a? or a?? (if nongreedy)
+    /// Given a fragment for a, returns a fragment for a? or a?? (if nongreedy)
     pub unsafe fn Quest(this: *mut Self, a: Frag, nongreedy: bool) -> Frag {
         if IsNoMatch(a) {
             return Self::Nop(this);
@@ -354,7 +388,8 @@ impl Compiler {
         Frag::new_u32(id as u32, PatchList::Append((*this).inst_.data(), pl, a.end), true)
     }
 
-    // Returns a fragment for the byte range lo-hi.
+    /// Returns a fragment matching the byte range lo-hi.
+    /// Returns a fragment for the byte range lo-hi.
     pub unsafe fn ByteRange(this: *mut Self, lo: i32, hi: i32, foldcase: bool) -> Frag {
         let id = Self::AllocInst(this, 1);
         if id < 0 {
@@ -364,7 +399,8 @@ impl Compiler {
         Frag::new_u32(id as u32, PatchList::Mk((id << 1) as u32), false)
     }
 
-    // Returns a no-op fragment.  Sometimes unavoidable.
+    /// Returns a no-op fragment.
+    /// Returns a no-op fragment.  Sometimes unavoidable.
     pub unsafe fn Nop(this: *mut Self) -> Frag {
         let id = Self::AllocInst(this, 1);
         if id < 0 {
@@ -374,7 +410,8 @@ impl Compiler {
         Frag::new_u32(id as u32, PatchList::Mk((id << 1) as u32), true)
     }
 
-    // Returns a fragment that signals a match.
+    /// Returns a fragment that matches the empty string.
+    /// Returns a fragment that signals a match.
     pub unsafe fn Match(this: *mut Self, match_id: i32) -> Frag {
         let id = Self::AllocInst(this, 1);
         if id < 0 {
@@ -384,7 +421,8 @@ impl Compiler {
         Frag::new_u32(id as u32, kNullPatchList, false)
     }
 
-    // Returns a fragment matching a particular empty-width op (like ^ or $)
+    /// Returns a fragment matching an empty-width special op.
+    /// Returns a fragment matching a particular empty-width op (like ^ or $)
     pub unsafe fn EmptyWidth(this: *mut Self, empty: EmptyOp) -> Frag {
         let id = Self::AllocInst(this, 1);
         if id < 0 {
@@ -394,7 +432,8 @@ impl Compiler {
         Frag::new_u32(id as u32, PatchList::Mk((id << 1) as u32), true)
     }
 
-    // Given a fragment a, returns a fragment with capturing parens around a.
+    /// Given fragment a, returns (a) capturing as \n.
+    /// Given a fragment a, returns a fragment with capturing parens around a.
     pub unsafe fn Capture(this: *mut Self, a: Frag, n: i32) -> Frag {
         if IsNoMatch(a) {
             return Self::NoMatch(this);
@@ -410,18 +449,30 @@ impl Compiler {
     }
 }
 
-// A Rune is a name for a Unicode code point.
-// Returns maximum rune encoded by UTF-8 sequence of length len.
+/// A Rune is a name for a Unicode code point.
+/// Returns maximum rune encoded by UTF-8 sequence of length len.
 pub unsafe fn MaxRune(len: i32) -> i32 {
     let b: i32 = if len == 1 {
         7
     } else {
         8i32.wrapping_sub(len.wrapping_add(1)).wrapping_add(6i32.wrapping_mul(len.wrapping_sub(1)))
-    };
+    }; // number of Rune bits in len-byte UTF-8 sequence (len < UTFmax)
+    // maximum Rune for b bits.
     1i32.wrapping_shl(b as u32).wrapping_sub(1)
 }
 
 impl Compiler {
+    // Rune range compiler.
+
+    // The rune range compiler caches common suffix fragments,
+    // which are very common in UTF-8 (e.g., [80-bf]).
+    // The fragment suffixes are identified by their start
+    // instructions.  NULL denotes the eventual end match.
+    // The Frag accumulates in rune_range_.  Caching common
+    // suffixes reduces the UTF-8 "." from 32 to 24 instructions,
+    // and it reduces the corresponding one-pass NFA from 16 nodes to 8.
+
+    /// Begins a new alternation.
     pub unsafe fn BeginRange(this: *mut Self) {
         raw_hash_set_FlatHashMapPolicy_usize_i32::container_internal_clear_b8cdc(
             &raw mut (*this).rune_cache_.base.base,
@@ -430,6 +481,7 @@ impl Compiler {
         (*this).rune_range_.end = kNullPatchList;
     }
 
+    /// New suffix that matches the byte range lo-hi, then goes to next.
     pub unsafe fn UncachedRuneByteSuffix(this: *mut Self, lo: u8, hi: u8, foldcase: bool, next: i32) -> i32 {
         let f = Self::ByteRange(this, lo as i32, hi as i32, foldcase);
         if next != 0 {
@@ -475,6 +527,7 @@ impl Compiler {
         id
     }
 
+    /// Returns true iff the suffix is cached.
     pub unsafe fn IsCachedRuneByteSuffix(this: *mut Self, id: i32) -> bool {
         let lo = *(*(*this).inst_.op_index(id)).lo_();
         let hi = *(*(*this).inst_.op_index(id)).hi_();
@@ -495,6 +548,7 @@ impl Compiler {
         )
     }
 
+    /// Adds a suffix to alternation.
     pub unsafe fn AddSuffix(this: *mut Self, id: i32) {
         if (*this).failed_ {
             return;
@@ -517,6 +571,9 @@ impl Compiler {
         (*this).rune_range_.begin = alt as u32;
     }
 
+    /// Adds a suffix to the trie starting from the given root node.
+    /// Returns zero iff allocating an instruction fails. Otherwise, returns
+    /// the current root node, which might be different from what was given.
     pub unsafe fn AddSuffixRecursive(this: *mut Self, mut root: i32, id: i32) -> i32 {
         let f = Self::FindByteRange(this, root, id);
         if IsNoMatch(f) {
@@ -560,6 +617,8 @@ impl Compiler {
         }
         let mut out = Prog_Inst::out((*this).inst_.op_index(id));
         if !Self::IsCachedRuneByteSuffix(this, id) {
+            // The head should be the instruction most recently allocated, so free it
+            // instead of leaving it unreachable.
             (*(*this).inst_.op_index(id)).out_opcode_ = 0;
             (*(*this).inst_.op_index(id)).out1_ = 0;
             (*this).ninst_ = (*this).ninst_.wrapping_sub(1);
@@ -572,12 +631,16 @@ impl Compiler {
         root
     }
 
+    /// Compares two ByteRanges and returns true iff they are equal.
     pub unsafe fn ByteRangeEqual(this: *mut Self, id1: i32, id2: i32) -> bool {
         Prog_Inst::lo((*this).inst_.op_index(id1)) == Prog_Inst::lo((*this).inst_.op_index(id2))
             && Prog_Inst::hi((*this).inst_.op_index(id1)) == Prog_Inst::hi((*this).inst_.op_index(id2))
             && Prog_Inst::foldcase((*this).inst_.op_index(id1)) == Prog_Inst::foldcase((*this).inst_.op_index(id2))
     }
 
+    /// Finds the trie node for the given suffix. Returns a Frag in order to
+    /// distinguish between pointing at the root node directly (end.head == 0)
+    /// and pointing at an Alt's out1 or out (end.head&1 == 1 or 0, respectively).
     pub unsafe fn FindByteRange(this: *mut Self, mut root: i32, id: i32) -> Frag {
         if Prog_Inst::opcode((*this).inst_.op_index(root)) == kInstByteRange {
             if Self::ByteRangeEqual(this, root, id) {
@@ -622,8 +685,16 @@ impl Compiler {
         Self::NoMatch(this)
     }
 
+    /// Returns the alternation of all the added suffixes.
     pub unsafe fn EndRange(this: *mut Self) -> Frag { (*this).rune_range_ }
 
+    // Converts rune range lo-hi into a fragment that recognizes
+    // the bytes that would make up those runes in the current
+    // encoding (Latin 1 or UTF-8).
+    // This lets the machine work byte-by-byte even when
+    // using multibyte encodings.
+
+    /// Adds a fragment matching the rune range lo-hi.
     pub unsafe fn AddRuneRange(this: *mut Self, lo: i32, hi: i32, foldcase: bool) {
         match (*this).encoding_ {
             kEncodingLatin1 => {
@@ -707,7 +778,7 @@ impl Compiler {
         }
         // Split range into sections that agree on leading bytes.
         for i in 1..UTFmax as i32 {
-            let m = 1i32.wrapping_shl(6i32.wrapping_mul(i) as u32).wrapping_sub(1) as u32;
+            let m = 1i32.wrapping_shl(6i32.wrapping_mul(i) as u32).wrapping_sub(1) as u32; // last i bytes of a UTF-8 sequence
             if (lo as u32 & !m) != (hi as u32 & !m) {
                 if (lo as u32 & m) != 0 {
                     Self::AddRuneRangeUTF8(this, lo, lo | m as i32, foldcase);
@@ -807,7 +878,7 @@ impl Compiler {
         Self::AddSuffix(this, id);
     }
 
-    // Should not be called.
+    /// Should not be called.
     pub unsafe fn Copy_(this: *mut Self, arg: Frag) -> Frag {
         // We're using WalkExponential; there should be no copying.
         (*this).failed_ = true;
@@ -827,26 +898,37 @@ impl Compiler {
         Self::NoMatch(this)
     }
 
-    // Visits a node quickly; called once WalkExponential has
-    // decided to cut this walk short.
+    /// Visits a node quickly; called once WalkExponential has
+    /// decided to cut this walk short.
     pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, p2: Frag) -> Frag {
         (*this).failed_ = true;
         Self::NoMatch(this)
     }
 
-    // Called before traversing a node's children during the walk.
+    /// Interface for Regexp::Walker, which helps traverse the Regexp.
+    /// The walk is purely post-recursive: given the machines for the
+    /// children, PostVisit combines them to create the machine for
+    /// the current node.  The child_args are Frags.
+    /// The Compiler traverses the Regexp parse tree, visiting
+    /// each node in depth-first order.  It invokes PreVisit before
+    /// visiting the node's children and PostVisit after visiting
+    /// the children.
+    /// Called before traversing a node's children during the walk.
     pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, p2: Frag, stop: *mut bool) -> Frag {
         // Cut off walk if we've already failed.
         if (*this).failed_ {
             *stop = true;
         }
+        // not used by caller
         Frag::new()
     }
 
+    /// Single rune.
     pub unsafe fn Literal(this: *mut Self, r: i32, foldcase: bool) -> Frag {
         match (*this).encoding_ {
             kEncodingLatin1 => Self::ByteRange(this, r, r, foldcase),
             kEncodingUTF8 => {
+                // Make common case fast.
                 if r < Runeself as i32 {
                     return Self::ByteRange(this, r, r, foldcase);
                 }
@@ -871,8 +953,8 @@ impl Compiler {
         }
     }
 
-    // Called after traversing the node's children during the walk.
-    // Given their frags, build and return the frag for this re.
+    /// Called after traversing the node's children during the walk.
+    /// Given their frags, build and return the frag for this re.
     pub unsafe fn PostVisit(
         this: *mut Self,
         re: *mut Regexp,
@@ -1054,9 +1136,9 @@ impl Compiler {
     }
 }
 
-// Is this regexp required to start at the beginning of the text?
-// Only approximate; can return false for complicated regexps like (\Aa|\Ab),
-// but handles (\A(a|b)).  Could use the Walker to write a more exact one.
+/// Is this regexp required to start at the beginning of the text?
+/// Only approximate; can return false for complicated regexps like (\Aa|\Ab),
+/// but handles (\A(a|b)).  Could use the Walker to write a more exact one.
 pub unsafe fn IsAnchorStart(pre: *mut *mut Regexp, depth: i32) -> bool {
     let re = *pre;
     let mut sub = std::ptr::null_mut::<Regexp>();
@@ -1074,7 +1156,7 @@ pub unsafe fn IsAnchorStart(pre: *mut *mut Regexp, depth: i32) -> bool {
                 if IsAnchorStart(&raw mut sub, depth.wrapping_add(1)) {
                     let mut subcopy = PODArray::<*mut Regexp>::new_i32(Regexp::nsub(re));
                     let _subcopy = rt::guard(&raw mut subcopy);
-                    *subcopy.op_index(0) = sub;
+                    *subcopy.op_index(0) = sub; // already have reference
                     let mut i: i32 = 1;
                     while i < Regexp::nsub(re) {
                         *subcopy.op_index(i) = Regexp::Incref(*Regexp::sub(re).offset(i as isize));
@@ -1106,9 +1188,9 @@ pub unsafe fn IsAnchorStart(pre: *mut *mut Regexp, depth: i32) -> bool {
     false
 }
 
-// Is this regexp required to start at the end of the text?
-// Only approximate; can return false for complicated regexps like (a\z|b\z),
-// but handles ((a|b)\z).  Could use the Walker to write a more exact one.
+/// Is this regexp required to start at the end of the text?
+/// Only approximate; can return false for complicated regexps like (a\z|b\z),
+/// but handles ((a|b)\z).  Could use the Walker to write a more exact one.
 pub unsafe fn IsAnchorEnd(pre: *mut *mut Regexp, depth: i32) -> bool {
     let re = *pre;
     let mut sub = std::ptr::null_mut::<Regexp>();
@@ -1126,7 +1208,7 @@ pub unsafe fn IsAnchorEnd(pre: *mut *mut Regexp, depth: i32) -> bool {
                 if IsAnchorEnd(&raw mut sub, depth.wrapping_add(1)) {
                     let mut subcopy = PODArray::<*mut Regexp>::new_i32(Regexp::nsub(re));
                     let _subcopy = rt::guard(&raw mut subcopy);
-                    *subcopy.op_index(Regexp::nsub(re).wrapping_sub(1)) = sub;
+                    *subcopy.op_index(Regexp::nsub(re).wrapping_sub(1)) = sub; // already have reference
                     let mut i: i32 = 0;
                     while i < Regexp::nsub(re).wrapping_sub(1) {
                         *subcopy.op_index(i) = Regexp::Incref(*Regexp::sub(re).offset(i as isize));
@@ -1165,7 +1247,7 @@ impl Compiler {
         }
         (*this).max_mem_ = max_mem;
         if max_mem <= 0 {
-            (*this).max_ninst_ = 100000;
+            (*this).max_ninst_ = 100000; // more than enough
         } else if max_mem as usize <= size_of::<Prog>() {
             // No room for anything.
             (*this).max_ninst_ = 0;
@@ -1191,15 +1273,20 @@ impl Compiler {
         (*this).anchor_ = anchor;
     }
 
-    // Compiles re, returning program.
-    // Caller is responsible for deleting prog_.
-    // If reversed is true, compiles a program that expects
-    // to run over the input string backward (reverses all concatenations).
-    // The reversed flag is also recorded in the returned program.
+    /// Compiles Regexp to a new Prog.
+    /// Caller is responsible for deleting Prog when finished with it.
+    /// If reversed is true, compiles for walking over the input
+    /// string backward (reverses all concatenations).
+    /// Compiles re, returning program.
+    /// Caller is responsible for deleting prog_.
+    /// If reversed is true, compiles a program that expects
+    /// to run over the input string backward (reverses all concatenations).
+    /// The reversed flag is also recorded in the returned program.
     pub unsafe fn Compile(re: *mut Regexp, reversed: bool, max_mem: isize) -> *mut Prog {
         rt::local!(c, Self);
         Self::ctor(c);
         let _c = rt::guard(c);
+        // unused
         Self::Setup(c, Regexp::parse_flags(re), max_mem, RE2::UNANCHORED);
         (*c).reversed_ = reversed;
         // Simplify to remove things like counted repetitions
@@ -1274,9 +1361,9 @@ impl Compiler {
             Prog::set_dfa_mem((*this).prog_, (1i32 << 20) as isize);
         } else {
             let mut m = (*this).max_mem_.wrapping_sub(size_of::<Prog>() as isize);
-            m = m.wrapping_sub(((*(*this).prog_).size_ as isize).wrapping_mul(size_of::<Prog_Inst>() as isize));
+            m = m.wrapping_sub(((*(*this).prog_).size_ as isize).wrapping_mul(size_of::<Prog_Inst>() as isize)); // account for inst_
             if Prog::CanBitState((*this).prog_) {
-                m = m.wrapping_sub(((*(*this).prog_).size_ as isize).wrapping_mul(size_of::<u16>() as isize));
+                m = m.wrapping_sub(((*(*this).prog_).size_ as isize).wrapping_mul(size_of::<u16>() as isize)); // account for list_heads_
             }
             if m < 0 {
                 m = 0;
@@ -1290,7 +1377,12 @@ impl Compiler {
 }
 
 impl Regexp {
-    // Converts Regexp to Prog.
+    /// Compile to Prog.  See prog.h
+    /// Reverse prog expects to be run over text backward.
+    /// Construction and execution of prog will
+    /// stay within approximately max_mem bytes of memory.
+    /// If max_mem <= 0, a reasonable default is used.
+    /// Converts Regexp to Prog.
     pub unsafe fn CompileToProg(this: *mut Self, max_mem: isize) -> *mut Prog {
         Compiler::Compile(this, false, max_mem)
     }
@@ -1301,9 +1393,12 @@ impl Regexp {
 }
 
 impl Compiler {
+    /// Returns .* where dot = any byte
     pub unsafe fn DotStar(this: *mut Self) -> Frag { Self::Star(this, Self::ByteRange(this, 0, 0xff, false), true) }
 
-    // Compiles RE set to Prog.
+    /// Compiles alternation of all the re to a new Prog.
+    /// Each re has a match with an id equal to its index in the vector.
+    /// Compiles RE set to Prog.
     pub unsafe fn CompileSet(re: *mut Regexp, anchor: RE2_Anchor, max_mem: isize) -> *mut Prog {
         rt::local!(c, Self);
         Self::ctor(c);
@@ -1366,6 +1461,8 @@ impl Compiler {
 }
 
 impl Prog {
+    /// Compiles a collection of regexps to Prog.  Each regexp will have
+    /// its own Match instruction recording the index in the output vector.
     pub unsafe fn CompileSet(re: *mut Regexp, anchor: RE2_Anchor, max_mem: isize) -> *mut Self {
         Compiler::CompileSet(re, anchor, max_mem)
     }

@@ -138,6 +138,12 @@ pub unsafe fn IsModuloTruncation(truncation: *const Truncation) -> bool {
 }
 
 impl SimplifiedLoweringVerifier {
+    /// Generalize to a less strict truncation in the context of a given type. For
+    /// example, a Truncation::kWord32[kIdentifyZeros] does not have any effect on
+    /// a type Range(0, 100), because all equivalence classes are singleton, for
+    /// the values of the given type. We can use Truncation::Any[kDistinguishZeros]
+    /// instead to avoid a combinatorial explosion of occurring type-truncation-
+    /// pairs.
     pub unsafe fn GeneralizeTruncation(
         this: *const Self,
         truncation: *const Truncation,
@@ -171,7 +177,10 @@ impl SimplifiedLoweringVerifier {
                 }
                 Truncation::new(truncation_truncation_kind::kWord64, identify_zeros, false)
             }
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            _ => {
+                // TODO(nicohartmann): Support remaining truncations.
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
         }
     }
 
@@ -254,6 +263,8 @@ impl SimplifiedLoweringVerifier {
             IrOpcode::kTruncateTaggedToBit => {
                 let mut input_type = Self::InputType(this, node, 0);
                 let mut input_trunc = Self::InputTruncation(this, node, 0);
+                // Cannot have other truncation here, because identified values lead to
+                // different results when converted to bit.
                 rt::check!(
                     input_trunc.op_eq(Truncation::Bool())
                         || input_trunc.op_eq(Truncation::Any(kDistinguishZeros, false)),
@@ -524,6 +535,7 @@ impl SimplifiedLoweringVerifier {
                     let mut input_type = Self::InputType(this, node, 1i32.wrapping_add(i));
                     let mut input_trunc = Self::InputTruncation(this, node, 1i32.wrapping_add(i));
                     input_trunc = Self::GeneralizeTruncation(this, &raw const input_trunc, &raw const input_type);
+                    // No values must be lost due to truncation.
                     let _cmp =
                         CmpEQImpl_Truncation_ref_Truncation_ref(input_trunc, Truncation::Any(kDistinguishZeros, false));
                     rt::check!(_cmp, V8_Fatal, c"input_trunc == Truncation::Any()");
@@ -574,6 +586,7 @@ impl SimplifiedLoweringVerifier {
                 let machine_types = MachineTypesOf(Node::op(node));
                 let mut i: i32 = 0;
                 while i < ZoneVector::<MachineType>::size(machine_types) as i32 {
+                    // Inputs must not be truncated.
                     let _cmp = CmpEQImpl_Truncation_ref_Truncation_ref(
                         Self::InputTruncation(this, node, i),
                         Truncation::Any(kDistinguishZeros, false),
@@ -596,8 +609,17 @@ impl SimplifiedLoweringVerifier {
                 Self::SetTruncation(this, node, &Truncation::Any(kDistinguishZeros, false));
             }
             IrOpcode::kEnterMachineGraph | IrOpcode::kExitMachineGraph => {
+                // Eliminated during lowering.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
+            // Control operators
+            // Constant operators
+            // Inner operators
+            // Simplified change operators
+            // Simplified checked operators
+            // Simplified unary bigint operators
+            // Binary 32bit machine operators
+            // Binary 64bit machine operators
             IrOpcode::kLoop
             | IrOpcode::kSwitch
             | IrOpcode::kIfSuccess
@@ -1595,6 +1617,7 @@ impl SimplifiedLoweringVerifier {
             | IrOpcode::kWasmArrayInitializeLength
             | IrOpcode::kStringAsWtf16
             | IrOpcode::kStringPrepareForGetCodeunit => {
+                // SIMD operators should not be in the graph, yet.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}

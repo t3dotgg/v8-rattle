@@ -51,8 +51,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[derive(Clone, Copy)]
 pub struct Table64DecodingTest {
     pub base: TestWithIsolateAndZone,
-    // Table64 is part of the Memory64 proposal, enabled via WASM_FEATURE_SCOPE
-    // for individual tests.
+    /// Table64 is part of the Memory64 proposal, enabled via WASM_FEATURE_SCOPE
+    /// for individual tests.
     pub enabled_features_: WasmEnabledFeatures,
 }
 

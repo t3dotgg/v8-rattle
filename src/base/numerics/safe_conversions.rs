@@ -27,8 +27,8 @@ use crate::src::base::numerics::safe_conversions_impl::{
     kCommonMax_u8_i32, kCommonMin_u8_i32, kIsMinInRangeForNumericType,
 };
 
-// The following special case a few specific integer conversions where we can
-// eke out better performance than range checking.
+/// The following special case a few specific integer conversions where we can
+/// eke out better performance than range checking.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_IsValueInRangeFastOp_6658b<Dst, Src> {
@@ -46,7 +46,7 @@ impl<Dst: Copy, Src: Copy> internal_IsValueInRangeFastOp_6658b<Dst, Src> {
     }
 }
 
-// Signed to signed range comparison.
+/// Signed to signed range comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_IsValueInRangeFastOp_a74c5<Dst, Src> {
@@ -65,7 +65,7 @@ impl internal_IsValueInRangeFastOp_a74c5<i32, isize> {
     }
 }
 
-// Signed to unsigned range comparison.
+/// Signed to unsigned range comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_IsValueInRangeFastOp_376b3<Dst, Src> {
@@ -93,8 +93,8 @@ impl internal_IsValueInRangeFastOp_376b3<u8, isize> {
     }
 }
 
-// Convenience function that returns true if the supplied value is in range
-// for the destination type.
+/// Convenience function that returns true if the supplied value is in range
+/// for the destination type.
 #[inline]
 pub unsafe fn IsValueInRangeForNumericType_f64_f64(value: f64) -> bool {
     let underlying_value = value;
@@ -355,9 +355,9 @@ pub unsafe fn IsValueInRangeForNumericType(value: i32) -> bool {
     }
 }
 
-// checked_cast<> is analogous to static_cast<> for numeric types,
-// except that it CHECKs that the specified numeric conversion will not
-// overflow or underflow. NaN source will always trigger a CHECK.
+/// checked_cast<> is analogous to static_cast<> for numeric types,
+/// except that it CHECKs that the specified numeric conversion will not
+/// overflow or underflow. NaN source will always trigger a CHECK.
 #[inline]
 pub unsafe fn checked_cast_i32_CheckOnFailure_i32(value: i32) -> i32 {
     // This throws a compile-time error on evaluating the constexpr if it can be
@@ -478,9 +478,9 @@ pub unsafe fn checked_cast(value: i32) -> u16 {
     CheckOnFailure::HandleFailure::<u16>()
 }
 
-// Default boundaries for integral/float: max/infinity, lowest/-infinity, 0/NaN.
-// You may provide your own limits (e.g. to saturated_cast) so long as you
-// implement all of the static constexpr member functions in the class below.
+/// Default boundaries for integral/float: max/infinity, lowest/-infinity, 0/NaN.
+/// You may provide your own limits (e.g. to saturated_cast) so long as you
+/// implement all of the static constexpr member functions in the class below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SaturationDefaultLimits<T> {
@@ -541,6 +541,7 @@ impl SaturationDefaultLimits<u32> {
 pub unsafe fn saturated_cast_impl_i32_SaturationDefaultLimits_f64(value: f64, constraint: RangeCheck) -> i32 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             rt::f64_to_i32(value)
@@ -558,6 +559,7 @@ pub unsafe fn saturated_cast_impl_i32_SaturationDefaultLimits_f64(value: f64, co
 pub unsafe fn saturated_cast_impl_i32_SaturationDefaultLimits_u32(value: u32, constraint: RangeCheck) -> i32 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value as i32
@@ -573,6 +575,7 @@ pub unsafe fn saturated_cast_impl_i32_SaturationDefaultLimits_u32(value: u32, co
 pub unsafe fn saturated_cast_impl_i32_7dab(value: usize, constraint: RangeCheck) -> i32 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value as i32
@@ -588,6 +591,7 @@ pub unsafe fn saturated_cast_impl_i32_7dab(value: usize, constraint: RangeCheck)
 pub unsafe fn saturated_cast_impl_isize_561b(value: f64, constraint: RangeCheck) -> isize {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             rt::f64_to_isize(value)
@@ -605,6 +609,7 @@ pub unsafe fn saturated_cast_impl_isize_561b(value: f64, constraint: RangeCheck)
 pub unsafe fn saturated_cast_impl_u8_SaturationDefaultLimits_i32(value: i32, constraint: RangeCheck) -> u8 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value as u8
@@ -620,6 +625,7 @@ pub unsafe fn saturated_cast_impl_u8_SaturationDefaultLimits_i32(value: i32, con
 pub unsafe fn saturated_cast_impl_u32_SaturationDefaultLimits_u32(value: u32, constraint: RangeCheck) -> u32 {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value
@@ -635,6 +641,7 @@ pub unsafe fn saturated_cast_impl_u32_SaturationDefaultLimits_u32(value: u32, co
 pub unsafe fn saturated_cast_impl_usize_bab2(value: f64, constraint: RangeCheck) -> usize {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             rt::f64_to_usize(value)
@@ -652,6 +659,7 @@ pub unsafe fn saturated_cast_impl_usize_bab2(value: f64, constraint: RangeCheck)
 pub unsafe fn saturated_cast_impl_usize_4776(value: usize, constraint: RangeCheck) -> usize {
     // For some reason clang generates much better code when the branch is
     // structured exactly this way, rather than a sequence of checks.
+    // Skip this check for integral Src, which cannot be NaN.
     if !constraint.IsOverflowFlagSet() {
         if !constraint.IsUnderflowFlagSet() {
             value
@@ -663,9 +671,9 @@ pub unsafe fn saturated_cast_impl_usize_4776(value: usize, constraint: RangeChec
     }
 }
 
-// We can reduce the number of conditions and get slightly better performance
-// for normal signed and unsigned integer ranges. And in the specific case of
-// Arm, we can use the optimized saturation instructions.
+/// We can reduce the number of conditions and get slightly better performance
+/// for normal signed and unsigned integer ranges. And in the specific case of
+/// Arm, we can use the optimized saturation instructions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_SaturateFastOp_10ebf<Dst> {
@@ -764,10 +772,10 @@ impl internal_SaturateFastOp_baa83<usize, usize> {
     }
 }
 
-// saturated_cast<> is analogous to static_cast<> for numeric types, except
-// that the specified numeric conversion will saturate by default rather than
-// overflow or underflow, and NaN assignment to an integral will return 0.
-// All boundary condition behaviors can be overridden with a custom handler.
+/// saturated_cast<> is analogous to static_cast<> for numeric types, except
+/// that the specified numeric conversion will saturate by default rather than
+/// overflow or underflow, and NaN assignment to an integral will return 0.
+/// All boundary condition behaviors can be overridden with a custom handler.
 #[inline]
 pub unsafe fn saturated_cast_i32_SaturationDefaultLimits_f64(value: f64) -> i32 {
     let underlying_value = value;
@@ -872,9 +880,9 @@ pub unsafe fn saturated_cast_usize_eab3(value: usize) -> usize {
     }
 }
 
-// strict_cast<> is analogous to static_cast<> for numeric types, except that
-// it will cause a compile failure if the destination type is not large enough
-// to contain any value in the source type. It performs no runtime checking.
+/// strict_cast<> is analogous to static_cast<> for numeric types, except that
+/// it will cause a compile failure if the destination type is not large enough
+/// to contain any value in the source type. It performs no runtime checking.
 #[inline]
 pub unsafe fn strict_cast_f64_f64_f64(value: f64) -> f64 { value }
 
@@ -896,16 +904,16 @@ pub unsafe fn strict_cast_i32_u8_u8(value: u8) -> i32 { value as i32 }
 #[inline]
 pub unsafe fn strict_cast_i32_u16_u16(value: u16) -> i32 { value as i32 }
 
-// StrictNumeric implements compile time range checking between numeric types by
-// wrapping assignment operations in a strict_cast. This class is intended to be
-// used for function arguments and return types, to ensure the destination type
-// can always contain the source type. This is essentially the same as enforcing
-// -Wconversion in gcc and C4302 warnings on MSVC, but it can be applied
-// incrementally at API boundaries, making it easier to convert code so that it
-// compiles cleanly with truncation warnings enabled.
-// This template should introduce no runtime overhead, but it also provides no
-// runtime checking of any of the associated mathematical operations. Use
-// CheckedNumeric for runtime range checks of the actual value being assigned.
+/// StrictNumeric implements compile time range checking between numeric types by
+/// wrapping assignment operations in a strict_cast. This class is intended to be
+/// used for function arguments and return types, to ensure the destination type
+/// can always contain the source type. This is essentially the same as enforcing
+/// -Wconversion in gcc and C4302 warnings on MSVC, but it can be applied
+/// incrementally at API boundaries, making it easier to convert code so that it
+/// compiles cleanly with truncation warnings enabled.
+/// This template should introduce no runtime overhead, but it also provides no
+/// runtime checking of any of the associated mathematical operations. Use
+/// CheckedNumeric for runtime range checks of the actual value being assigned.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrictNumeric<T> {
@@ -913,30 +921,36 @@ pub struct StrictNumeric<T> {
 }
 
 impl<T: Copy> StrictNumeric<T> {
-    // This is not an explicit constructor because we implicitly upgrade regular
-    // numerics to StrictNumerics to make them easier to use.
+    /// This is not an explicit constructor because we implicitly upgrade regular
+    /// numerics to StrictNumerics to make them easier to use.
     #[inline]
     pub unsafe fn new(value: T) -> Self { Self { value_: value } }
 }
 
 impl StrictNumeric<i32> {
-    // If you got here from a compiler error, it's because you tried to assign
-    // from a source type to a destination type that has insufficient range.
-    // The solution may be to change the destination type you're assigning to,
-    // and use one large enough to represent the source.
-    // If you're assigning from a CheckedNumeric<> class, you may be able to use
-    // the AssignIfValid() member function, specify a narrower destination type to
-    // the member value functions (e.g. val.template ValueOrDie<Dst>()), use one
-    // of the value helper functions (e.g. ValueOrDieForType<Dst>(val)).
-    // If you've encountered an _ambiguous overload_ you can use a static_cast<>
-    // to explicitly cast the result to the destination type.
-    // If none of that works, you may be better served with the checked_cast<> or
-    // saturated_cast<> template functions for your particular use case.
+    /// If you got here from a compiler error, it's because you tried to assign
+    /// from a source type to a destination type that has insufficient range.
+    /// The solution may be to change the destination type you're assigning to,
+    /// and use one large enough to represent the source.
+    /// If you're assigning from a CheckedNumeric<> class, you may be able to use
+    /// the AssignIfValid() member function, specify a narrower destination type to
+    /// the member value functions (e.g. val.template ValueOrDie<Dst>()), use one
+    /// of the value helper functions (e.g. ValueOrDieForType<Dst>(val)).
+    /// If you've encountered an _ambiguous overload_ you can use a static_cast<>
+    /// to explicitly cast the result to the destination type.
+    /// If none of that works, you may be better served with the checked_cast<> or
+    /// saturated_cast<> template functions for your particular use case.
     #[inline]
-    pub unsafe fn to_i32_i32(self) -> i32 { self.value_ }
+    pub unsafe fn to_i32_i32(self) -> i32 {
+        // NOLINT(runtime/explicit)
+        self.value_
+    }
 }
 
 impl StrictNumeric<usize> {
     #[inline]
-    pub unsafe fn to_usize_usize(self) -> usize { self.value_ }
+    pub unsafe fn to_usize_usize(self) -> usize {
+        // NOLINT(runtime/explicit)
+        self.value_
+    }
 }

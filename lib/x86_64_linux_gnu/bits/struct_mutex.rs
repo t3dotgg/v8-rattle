@@ -27,8 +27,8 @@ pub struct __pthread_mutex_s {
     pub __count: u32,
     pub __owner: i32,
     pub __nusers: u32,
-    // KIND must stay at this position in the structure to maintain
-    // binary compatibility with static initializers.
+    /// KIND must stay at this position in the structure to maintain
+    /// binary compatibility with static initializers.
     pub __kind: i32,
     pub __spins: i16,
     pub __elision: i16,

@@ -230,6 +230,8 @@ impl Expression {
         this: *mut Self,
         callback: *mut __Cr_function_703b7<*const __policy_storage, *mut Self>,
     ) {
+        // TODO(szuend): Hoist this up to AstNode and make it a
+        //               general Ast visitor.
     }
 }
 
@@ -1003,6 +1005,7 @@ impl Ast {
         rt::local!(name, string);
         string::__Cr_ctor_string_ref_366d5(name, &raw const (*description).name);
         let _name = rt::guard(name);
+        // Suppress unused in release.
         vector_EnumDescription::push_back_EnumDescription_ref(&raw mut (*this).enum_descriptions_, description);
     }
 
@@ -1017,7 +1020,7 @@ pub static kThisParameterName: rt::Const<*const i8> = rt::Const::new(c"this".as_
 pub static Identifier_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque10IdentifierE", AstNode_TYPE_INFO.p()));
 
-// A Identifier is a string with a SourcePosition attached.
+/// A Identifier is a string with a SourcePosition attached.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Identifier {
@@ -2626,10 +2629,10 @@ pub static AssumeTypeImpossibleExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*con
         Expression_TYPE_INFO.p() as *const rt::TypeInfo,
     ));
 
-// This expression is only used in the desugaring of typeswitch, and it allows
-// to bake in the static information that certain types are impossible at a
-// certain position in the control flow.
-// The result type is the type of {expression} minus the provided type.
+/// This expression is only used in the desugaring of typeswitch, and it allows
+/// to bake in the static information that certain types are impossible at a
+/// certain position in the control flow.
+/// The result type is the type of {expression} minus the provided type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssumeTypeImpossibleExpression {
@@ -4449,10 +4452,10 @@ impl Annotation {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassFieldIndexInfo {
-    // The expression that can compute how many items are in the indexed field.
+    /// The expression that can compute how many items are in the indexed field.
     pub expr: *mut Expression,
-    // Whether the field was declared as optional, meaning it can only hold zero
-    // or one values, and thus should not require an index expression to access.
+    /// Whether the field was declared as optional, meaning it can only hold zero
+    /// or one values, and thus should not require an index expression to access.
     pub optional: bool,
 }
 
@@ -5437,6 +5440,12 @@ pub static GenericCallableDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const r
         Declaration_TYPE_INFO.p() as *const rt::TypeInfo,
     ));
 
+// The AST re-shuffles generics from the concrete syntax:
+// Instead of the generic parameters being part of a normal declaration,
+// a declaration with generic parameters gets wrapped in a generic declaration,
+// which holds the generic parameters. This corresponds to how you write
+// templates in C++, with the template parameters coming before the declaration.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericCallableDeclaration {
@@ -5799,9 +5808,9 @@ pub struct BitFieldStructDeclaration {
     pub base: TypeDeclaration,
     pub parent: *mut TypeExpression,
     pub fields: vector_BitFieldDeclaration,
-    // C++ scope (class or nested struct) where the hand-written
-    // `base::BitField<...>` typedefs live, harvested from `@cppScope('...')`.
-    // Empty means no C++ counterpart; Torque emits no drift asserts.
+    /// C++ scope (class or nested struct) where the hand-written
+    /// `base::BitField<...>` typedefs live, harvested from `@cppScope('...')`.
+    /// Empty means no C++ counterpart; Torque emits no drift asserts.
     pub cpp_scope: __Cr_optional_695cf<string, __optional_move_base_string_0>,
 }
 
@@ -7451,7 +7460,7 @@ pub unsafe fn MakeConstDeclarationStatement(
 ) -> *mut VarDeclarationStatement {
     rt::temp!(t_1, string);
     MakeNode_1904(
-        true,
+        /* const_qualified= */ true,
         MakeNode_Identifier_string({
             string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             t_1.live()

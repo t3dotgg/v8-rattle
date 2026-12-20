@@ -31,7 +31,7 @@ impl RE2_Set {
         (*this).compiled_ = false;
         (*this).size_ = 0;
         (*this).prog_ = unique_ptr_Prog::new_157();
-        RE2_Options::set_never_capture(&raw mut (*this).options_, true);
+        RE2_Options::set_never_capture(&raw mut (*this).options_, true); // might unblock some optimisations
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -44,6 +44,7 @@ impl RE2_Set {
         vector_pair_string_Regexp_ptr::__Cr_dtor_b8547(&raw mut (*this).elem_);
     }
 
+    /// Movable.
     pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
         (*this).options_ = (*other).options_;
         (*this).anchor_ = (*other).anchor_;
@@ -64,6 +65,8 @@ impl RE2_Set {
         this
     }
 
+    /// Returns the number of patterns in the set.
+    /// Can be called before or after Compile().
     pub unsafe fn Size(this: *const Self) -> i32 {
         if !(*this).compiled_ {
             return vector_pair_string_Regexp_ptr::size(&raw const (*this).elem_) as i32;
@@ -71,6 +74,12 @@ impl RE2_Set {
         (*this).size_
     }
 
+    /// Adds pattern to the set using the options passed to the constructor.
+    /// Returns the index that will identify the regexp in the output of Match(),
+    /// or -1 if the regexp cannot be parsed.
+    /// Indices are assigned in sequential order starting from 0.
+    /// Errors do not increment the index; if error is not NULL, *error will hold
+    /// the error message from the parser.
     pub unsafe fn Add(this: *mut Self, pattern: basic_string_view<i8, char_traits_i8>, error: *mut string) -> i32 {
         if (*this).compiled_ {
             {
@@ -147,7 +156,7 @@ impl RE2_Set {
         {
             rt::temp!(t_5, string);
             string::ctor_string_view_0(t_5.p(), pattern, rt::zeroed!(allocator<i8>));
-            vector_pair_string_Regexp_ptr::emplace_back_string_ref_T_1088(
+            vector_pair_string_Regexp_ptr::emplace_back_string_ref_T_1091(
                 &raw mut (*this).elem_,
                 t_5.live(),
                 &raw mut re,
@@ -156,6 +165,10 @@ impl RE2_Set {
         n
     }
 
+    /// Compiles the set in preparation for matching.
+    /// Returns false if the compiler runs out of memory.
+    /// Add() must not be called again after Compile().
+    /// Compile() must be called before Match().
     pub unsafe fn Compile(this: *mut Self) -> bool {
         if (*this).compiled_ {
             {
@@ -223,10 +236,17 @@ impl RE2_Set_Compile_Lambda {
 }
 
 impl RE2_Set {
+    /// Returns true if text matches at least one of the regexps in the set.
+    /// Fills v (if not NULL) with the indices of the matching regexps.
+    /// Callers must not expect v to be sorted.
+    /// The indices are in the half-open interval [0, Size()).
     pub unsafe fn Match(this: *const Self, text: basic_string_view<i8, char_traits_i8>, v: *mut vector_i32) -> bool {
         Self::Match_ErrorInfo_ptr(this, text, v, std::ptr::null_mut::<RE2_Set_ErrorInfo>())
     }
 
+    /// As above, but populates error_info (if not NULL) when none of the regexps
+    /// in the set matched. This can inform callers when DFA execution fails, for
+    /// example, because they might wish to handle that case differently.
     pub unsafe fn Match_ErrorInfo_ptr(
         this: *const Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -352,8 +372,8 @@ impl RE2_Set {
     }
 }
 
-// An RE2::Set represents a collection of regexps that can
-// be searched for simultaneously.
+/// An RE2::Set represents a collection of regexps that can
+/// be searched for simultaneously.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RE2_Set {
@@ -368,8 +388,11 @@ pub struct RE2_Set {
 pub type RE2_Set_ErrorKind = u32;
 impl RE2_Set {
     pub const kNoError: RE2_Set_ErrorKind = 0;
+    /// The set is not compiled.
     pub const kNotCompiled: RE2_Set_ErrorKind = 1;
+    /// The DFA ran out of memory.
     pub const kOutOfMemory: RE2_Set_ErrorKind = 2;
+    /// The result is inconsistent. This should never happen.
     pub const kInconsistent: RE2_Set_ErrorKind = 3;
 }
 

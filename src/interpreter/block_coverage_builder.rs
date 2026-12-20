@@ -13,13 +13,13 @@ use crate::src::interpreter::bytecode_array_builder::BytecodeArrayBuilder;
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::ZoneVector;
 
-// Used to generate IncBlockCounter bytecodes and the {source range, slot}
-// mapping for block coverage.
+/// Used to generate IncBlockCounter bytecodes and the {source range, slot}
+/// mapping for block coverage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockCoverageBuilder {
-    // Contains source range information for allocated block coverage counter
-    // slots. Slot i covers range slots_[i].
+    /// Contains source range information for allocated block coverage counter
+    /// slots. Slot i covers range slots_[i].
     pub slots_: ZoneVector<SourceRange>,
     pub builder_: *mut BytecodeArrayBuilder,
     pub source_range_map_: *mut SourceRangeMap,

@@ -119,8 +119,9 @@ impl ConstantArrayBuilder {
         );
     }
 
+    /// Returns the number of elements in the array.
     pub unsafe fn size(this: *const Self) -> usize {
-        let mut i: usize = size_of::<[i8; 3]>();
+        let mut i: usize = rt::len(&raw const (*this).idx_slice_);
         while i > 0 {
             i = i.wrapping_sub(1);
             let slice = *(&raw const (*this).idx_slice_ as *const *mut ConstantArrayBuilder_ConstantArraySlice).add(i);
@@ -141,6 +142,9 @@ impl ConstantArrayBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Returns the object, as a handle in |isolate|, that is in the constant pool
+    /// array at index |index|. Returns null if there is no handle at this index.
+    /// Only expected to be used in tests.
     pub unsafe fn At_Isolate(this: *const Self, index: usize, isolate: *mut Isolate) -> MaybeHandle<Object> {
         let slice = Self::IndexToSlice(this, index) as *const ConstantArrayBuilder_ConstantArraySlice;
         if index
@@ -173,6 +177,7 @@ impl ConstantArrayBuilder {
         MaybeHandle::<Object>::new()
     }
 
+    /// Generate a fixed array of constant handles based on inserted objects.
     pub unsafe fn ToFixedArray_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle<TrustedFixedArray> {
         let array_len = Self::size(this) as u32;
         let fixed_array = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
@@ -282,6 +287,8 @@ impl ConstantArrayBuilder {
         fixed_array
     }
 
+    /// Insert an object into the constants array if it is not already present.
+    /// Returns the array index associated with the object.
     pub unsafe fn Insert_Tagged_Smi(this: *mut Self, smi: Tagged_Smi) -> usize {
         let entry = map_Tagged_Smi_u32_a618::find_Tagged_Smi_ref(&raw mut (*this).smi_map_.base, &raw const smi);
         if __Cr_op_eq_T_T_414b9::<Tagged_Smi, u32, __tree_node_954c>(
@@ -489,7 +496,7 @@ impl ConstantArrayBuilder {
 
     pub unsafe fn AllocateIndexArray(this: *mut Self, entry: ConstantArrayBuilder_Entry, count: usize) -> u32 {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const (*this).idx_slice_) {
             if ConstantArrayBuilder_ConstantArraySlice::available(
                 *(&raw mut (*this).idx_slice_ as *mut *mut ConstantArrayBuilder_ConstantArraySlice).add(i),
             ) >= count
@@ -529,19 +536,28 @@ impl ConstantArrayBuilder {
         slice
     }
 
+    /// Inserts an empty entry and returns the array index associated with the
+    /// reservation. The entry's handle value can be inserted by calling
+    /// SetDeferredAt().
     pub unsafe fn InsertDeferred(this: *mut Self) -> usize {
         Self::AllocateIndex(this, ConstantArrayBuilder_Entry::Deferred()) as usize
     }
 
+    /// Inserts |size| consecutive empty entries and returns the array index
+    /// associated with the first reservation. Each entry's Smi value can be
+    /// inserted by calling SetJumpTableSmi().
     pub unsafe fn InsertJumpTable(this: *mut Self, size: usize) -> usize {
         Self::AllocateIndexArray(this, ConstantArrayBuilder_Entry::UninitializedJumpTableSmi(), size) as usize
     }
 
+    /// Sets the deferred value at |index| to |object|.
     pub unsafe fn SetDeferredAt(this: *mut Self, index: usize, object: Handle<Object>) {
         let slice = Self::IndexToSlice(this, index);
         ConstantArrayBuilder_Entry::SetDeferred(ConstantArrayBuilder_ConstantArraySlice::At(slice, index), object);
     }
 
+    /// Sets the jump table entry at |index| to |smi|. Note that |index| is the
+    /// constant pool index, not the switch case value.
     pub unsafe fn SetJumpTableSmi(this: *mut Self, index: usize, mut smi: Tagged_Smi) {
         let slice = Self::IndexToSlice(this, index);
         // Allow others to reuse these Smis, but insert using emplace to avoid
@@ -555,9 +571,12 @@ impl ConstantArrayBuilder {
         ConstantArrayBuilder_Entry::SetJumpTableSmi(ConstantArrayBuilder_ConstantArraySlice::At(slice, index), smi);
     }
 
+    /// Creates a reserved entry in the constant pool and returns
+    /// the size of the operand that'll be required to hold the entry
+    /// when committed.
     pub unsafe fn CreateReservedEntry(this: *mut Self, minimum_operand_size: OperandSize) -> OperandSize {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const (*this).idx_slice_) {
             if ConstantArrayBuilder_ConstantArraySlice::available(
                 *(&raw mut (*this).idx_slice_ as *mut *mut ConstantArrayBuilder_ConstantArraySlice).add(i),
             ) > 0
@@ -583,6 +602,8 @@ impl ConstantArrayBuilder {
         index
     }
 
+    /// Commit reserved entry and returns the constant pool index for the
+    /// SMI value.
     pub unsafe fn CommitReservedEntry(this: *mut Self, operand_size: OperandSize, value: Tagged_Smi) -> usize {
         Self::DiscardReservedEntry(this, operand_size);
         let entry = map_Tagged_Smi_u32_a618::find_Tagged_Smi_ref(&raw mut (*this).smi_map_.base, &raw const value);
@@ -606,6 +627,7 @@ impl ConstantArrayBuilder {
         index
     }
 
+    /// Discards constant pool reservation.
     pub unsafe fn DiscardReservedEntry(this: *mut Self, operand_size: OperandSize) {
         ConstantArrayBuilder_ConstantArraySlice::Unreserve(Self::OperandSizeToSlice(this, operand_size));
     }
@@ -615,6 +637,7 @@ impl ConstantArrayBuilder_Entry {
     pub unsafe fn ToHandle_Isolate(this: *const Self, isolate: *mut Isolate) -> Handle<Object> {
         match (*this).tag_ {
             constant_array_builder_entry_tag::kDeferred => {
+                // We shouldn't have any deferred entries by now.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             constant_array_builder_entry_tag::kHandle => return (*this).handle_,
@@ -712,6 +735,7 @@ impl ConstantArrayBuilder_Entry {
     pub unsafe fn ToHandle_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> Handle<Object> {
         match (*this).tag_ {
             constant_array_builder_entry_tag::kDeferred => {
+                // We shouldn't have any deferred entries by now.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             constant_array_builder_entry_tag::kHandle => return (*this).handle_,
@@ -811,10 +835,10 @@ impl ConstantArrayBuilder_Entry {
     }
 }
 
-// A helper class for constructing constant arrays for the
-// interpreter. Each instance of this class is intended to be used to
-// generate exactly one FixedArray of constants via the ToFixedArray
-// method.
+/// A helper class for constructing constant arrays for the
+/// interpreter. Each instance of this class is intended to be used to
+/// generate exactly one FixedArray of constants via the ToFixedArray
+/// method.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantArrayBuilder {
@@ -845,13 +869,13 @@ impl ConstantArrayBuilder {
         ZoneMap_Tagged_Smi_u32::dtor(&raw mut (*this).smi_map_);
     }
 
-    // Capacity of the 8-bit operand slice.
+    /// Capacity of the 8-bit operand slice.
     pub const k8BitCapacity: usize = (1u32 << kBitsPerByte) as usize;
 
-    // Capacity of the 16-bit operand slice.
+    /// Capacity of the 16-bit operand slice.
     pub const k16BitCapacity: usize = (1u32 << (2 * kBitsPerByte)) as usize - Self::k8BitCapacity;
 
-    // Capacity of the 32-bit operand slice.
+    /// Capacity of the 32-bit operand slice.
     pub const k32BitCapacity: usize = kMaxUInt32 as usize - Self::k16BitCapacity - Self::k8BitCapacity + 1;
 }
 

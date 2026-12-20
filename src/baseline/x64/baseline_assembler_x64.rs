@@ -48,8 +48,8 @@ use crate::src::runtime::runtime::Runtime;
 use crate::src::utils::utils::FeedbackSlot;
 use rt::offset_of;
 
-// Avoid using kScratchRegister(==r10) since the macro-assembler doesn't use
-// this scope and will conflict.
+/// Avoid using kScratchRegister(==r10) since the macro-assembler doesn't use
+/// this scope and will conflict.
 pub static kScratchRegisters: rt::Const<[Register; 5]> = rt::Const::new([r8, r9, r11, r12, r15]);
 
 #[repr(C)]
@@ -128,6 +128,8 @@ impl BaselineAssembler {
     #[inline]
     pub unsafe fn Bind(this: *mut Self, label: *mut Label) { Assembler::bind((*this).masm_ as *mut Assembler, label); }
 
+    /// Marks the current position as a valid jump target on CFI enabled
+    /// architectures.
     #[inline]
     pub unsafe fn JumpTarget(this: *mut Self) { Assembler::endbr64((*this).masm_ as *mut Assembler); }
 
@@ -185,6 +187,8 @@ impl BaselineAssembler {
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
     }
 
+    /// Fast JS_RECEIVER test which assumes to receive either a primitive object or
+    /// a js receiver.
     #[inline]
     pub unsafe fn JumpIfJSAnyIsPrimitive(
         this: *mut Self,
@@ -199,6 +203,7 @@ impl BaselineAssembler {
         MacroAssembler::JumpIfJSAnyIsPrimitive((*this).masm_, heap_object, scratch, target, distance);
     }
 
+    /// Might not load the map into the scratch register.
     #[inline]
     pub unsafe fn JumpIfObjectTypeFast(
         this: *mut Self,
@@ -247,6 +252,8 @@ impl BaselineAssembler {
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
     }
 
+    /// Jumps to |target| unless both |lhs| and |rhs| are Smis, using a single
+    /// merged tag test.
     #[inline]
     pub unsafe fn JumpIfNotBothSmi(
         this: *mut Self,
@@ -264,6 +271,7 @@ impl BaselineAssembler {
         MacroAssembler::JumpIfNotSmi_Register((*this).masm_, tmp, target, distance);
     }
 
+    /// Compares two tagged values without asserting that they are Smis.
     #[inline]
     pub unsafe fn JumpIfTagged_Condition_Register_Register_Label_ptr_Distance(
         this: *mut Self,
@@ -277,6 +285,8 @@ impl BaselineAssembler {
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
     }
 
+    /// value := value + Smi(constant). Jumps to |overflow| when the result is not
+    /// a valid Smi.
     #[inline]
     pub unsafe fn SmiAddConstantAndJumpIfOverflow(
         this: *mut Self,
@@ -306,6 +316,8 @@ impl BaselineAssembler {
         }
     }
 
+    /// Computes a tagged Smi Add/Sub into |output|. |output| may alias |lhs|.
+    /// Jumps to |overflow| without modifying |lhs| when the result is not a Smi.
     #[inline]
     pub unsafe fn SmiAddSubAndJumpIfOverflow(
         this: *mut Self,
@@ -363,6 +375,10 @@ impl BaselineAssembler {
         }
     }
 
+    /// Computes BitwiseAnd/BitwiseOr/BitwiseXor/ShiftRight in place.
+    /// TODO(yuheng): Add support for ShiftLeft and ShiftRightLogical with overflow
+    /// checks. They are currently omitted because their results can exceed the Smi
+    /// range.
     #[inline]
     pub unsafe fn SmiBitwiseOp(this: *mut Self, lhs: Register, rhs: Tagged_Smi, operation: Operation) {
         if SmiValuesAre31Bits() {
@@ -416,6 +432,8 @@ impl BaselineAssembler {
                     if shift == 0 {
                         return;
                     }
+                    // Combine untagging with the shift, then restore the Smi tag and
+                    // padding.
                     Assembler::sarq_Register(
                         (*this).masm_ as *mut Assembler,
                         lhs,
@@ -446,7 +464,7 @@ impl BaselineAssembler {
         }
     }
 
-    // cmp_tagged
+    /// cmp_tagged
     #[inline]
     pub unsafe fn JumpIfTagged_Condition_Register_Operand_Label_ptr_Distance(
         this: *mut Self,
@@ -473,6 +491,8 @@ impl BaselineAssembler {
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, cc, target, distance);
     }
 
+    /// Jumps to the true or false target if the value is a static root known to by
+    /// truthy/falsy, fallthrough otherwise.
     #[inline]
     pub unsafe fn JumpIfStaticRootToBoolean(
         this: *mut Self,
@@ -482,9 +502,13 @@ impl BaselineAssembler {
         false_target: *mut Label,
         false_distance: Label_Distance,
     ) {
+        // Smi zero is falsey.
         MacroAssembler::Cmp_Tagged_Smi((*this).masm_, value, Smi::zero());
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kEqual, false_target, false_distance);
+        // Other Smis are true.
         MacroAssembler::JumpIfSmi((*this).masm_, value, true_target, true_distance);
+        // The falsey static roots are at the start of the cage, just before the true
+        // value.
         Assembler::cmp_tagged_Register_Immediate(
             (*this).masm_ as *mut Assembler,
             value,
@@ -492,6 +516,7 @@ impl BaselineAssembler {
         );
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kUnsignedLessThan, false_target, false_distance);
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kEqual, true_target, true_distance);
+        // Fallthrough for more complex cases.
     }
 
     #[inline]
@@ -1188,6 +1213,15 @@ impl detail_PushAllHelper_39e15<RegisterList> {
 }
 
 impl BaselineAssembler {
+    /// Push the given values, in the given order. If the stack needs alignment
+    /// (looking at you Arm64), the stack is padded from the front (i.e. before the
+    /// first value is pushed).
+    ///
+    /// This supports pushing a RegisterList as the last value -- the list is
+    /// iterated and each interpreter Register is pushed.
+    ///
+    /// The total number of values pushed is returned. Note that this might be
+    /// different from sizeof(T...), specifically if there was a RegisterList.
     #[inline]
     pub unsafe fn Push(this: *mut Self) -> i32 { detail_PushAllHelper_9f20a::Push(this) }
 
@@ -1342,6 +1376,12 @@ impl BaselineAssembler {
         detail_PushAllHelper_39e15::<RegisterList>::Push_RegisterList(this, vals)
     }
 
+    /// Like Push(vals...), but pushes in reverse order, to support our reversed
+    /// order argument JS calling convention. Doesn't return the number of
+    /// arguments pushed though.
+    ///
+    /// Note that padding is still inserted before the first pushed value (i.e. the
+    /// last value).
     #[inline]
     pub unsafe fn PushReverse_Operand(this: *mut Self, vals: Operand) {
         detail_PushAllHelper_39e15::<Operand>::PushReverse(this, vals);
@@ -1412,6 +1452,19 @@ impl BaselineAssembler {
         detail_PushAllHelper_39e15::<RegisterList>::PushReverse_RegisterList(this, vals);
     }
 
+    /// Pop values off the stack into the given registers.
+    ///
+    /// Note that this inserts into registers in the given order, i.e. in reverse
+    /// order if the registers were pushed. This means that to spill registers,
+    /// push and pop have to be in reverse order, e.g.
+    ///
+    ///     Push(r1, r2, ..., rN);
+    ///     ClobberRegisters();
+    ///     Pop(rN, ..., r2, r1);
+    ///
+    /// On stack-alignment architectures, any padding is popped off after the last
+    /// register. This the behaviour of Push, which means that the above code still
+    /// works even if the number of registers doesn't match stack alignment.
     #[inline]
     pub unsafe fn Pop_Register_Register(this: *mut Self, registers: Register, registers_2: Register) {
         MacroAssembler::Pop_Register((*this).masm_, registers);
@@ -1459,6 +1512,10 @@ impl BaselineAssembler {
             SlotDescriptor::ForDirectPointerSlot(),
         );
     }
+
+    // Loads compressed pointer or loads from compressed pointer. This is because
+    // X64 supports complex addressing mode, pointer decompression can be done by
+    // [%compressed_base + %r1 + K].
 
     #[inline]
     pub unsafe fn LoadTaggedField_TaggedRegister_Register_i32(
@@ -1524,6 +1581,8 @@ impl BaselineAssembler {
         );
     }
 
+    /// Falls through and sets scratch_and_result to 0 on failure, jumps to
+    /// on_result on success.
     #[inline]
     pub unsafe fn TryLoadOptimizedOsrCode(
         this: *mut Self,
@@ -1544,6 +1603,8 @@ impl BaselineAssembler {
         );
     }
 
+    /// Loads the feedback cell from the function, and sets flags on add so that
+    /// we can compare afterward.
     #[inline]
     pub unsafe fn AddToInterruptBudgetAndJumpIfNotExceeded(
         this: *mut Self,
@@ -1645,6 +1706,7 @@ impl BaselineAssembler {
                 Self::LoadTaggedField_TaggedRegister_TaggedRegister_i32(this, tagged, tagged, Context::kPreviousOffset);
                 depth = depth.wrapping_sub(1);
             }
+            // Decompress tagged pointer.
             Assembler::orq_Register_Register(
                 (*this).masm_ as *mut Assembler,
                 TaggedRegister::reg(&raw mut tagged),
@@ -1788,11 +1850,14 @@ impl BaselineAssembler {
         let _scope = rt::guard(scope);
         let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
         let actual_params_size = scratch;
+        // Compute the size of the actual parameters + receiver.
         Assembler::movq_Register_Operand(Self::masm(&raw mut basm) as *mut Assembler, actual_params_size, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rbp, StandardFrameConstants::kArgCOffset);
             *v_2
         });
+        // If actual is bigger than formal, then we should use it to free up the stack
+        // arguments.
         Assembler::cmpq_Register_Register(Self::masm(&raw mut basm) as *mut Assembler, params_size, actual_params_size);
         Assembler::cmovq_Register(
             Self::masm(&raw mut basm) as *mut Assembler,
@@ -1800,7 +1865,9 @@ impl BaselineAssembler {
             params_size,
             actual_params_size,
         );
+        // Leave the frame (also dropping the register file).
         MacroAssembler::LeaveFrame(Self::masm(&raw mut basm), StackFrame::BASELINE);
+        // Drop receiver + arguments.
         MacroAssembler::DropArguments_Register(Self::masm(&raw mut basm), params_size, scratch);
         MacroAssembler::Ret(Self::masm(&raw mut basm));
     }

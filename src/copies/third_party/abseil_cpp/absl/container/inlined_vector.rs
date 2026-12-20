@@ -44,12 +44,12 @@ use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
 };
 
 impl InlinedVector_FormatArgImpl_4 {
-    // Creates an inlined vector with elements constructed from the provided
-    // forward iterator range [`first`, `last`).
-    //
-    // NOTE: the `enable_if` prevents ambiguous interpretation between a call to
-    // this constructor with two integral arguments and a call to the above
-    // `InlinedVector(size_type, const_reference)` constructor.
+    /// Creates an inlined vector with elements constructed from the provided
+    /// forward iterator range [`first`, `last`).
+    ///
+    /// NOTE: the `enable_if` prevents ambiguous interpretation between a call to
+    /// this constructor with two integral arguments and a call to the above
+    /// `InlinedVector(size_type, const_reference)` constructor.
     #[inline]
     pub unsafe fn ctor_const_FormatArgImpl_ptr_0(
         this: *mut Self,

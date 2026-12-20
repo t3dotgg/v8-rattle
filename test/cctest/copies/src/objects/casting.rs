@@ -10,9 +10,9 @@ use crate::src::objects::casting::{internal_NullOrIs_T_329_01f15, internal_Unche
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
-// `CheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
-// with a always-on dynamic type check ensuring that `value` is a tagged object
-// of type `T`. Null-valued holders are allowed.
+/// `CheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
+/// with a always-on dynamic type check ensuring that `value` is a tagged object
+/// of type `T`. Null-valued holders are allowed.
 #[inline]
 pub unsafe fn CheckedCast_TrustedByteArray_ed92(
     value: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,

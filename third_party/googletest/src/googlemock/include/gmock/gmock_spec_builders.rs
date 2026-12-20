@@ -101,9 +101,10 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actio
     testing_Action_fn_c55fc, testing_Action_fn_dd7b1,
 };
 
-// Abstract base class of FunctionMocker.  This is the
-// type-agnostic part of the function mocker interface.  Its pure
-// virtual methods are implemented by FunctionMocker.
+/// Abstract base class of FunctionMocker.  This is the
+/// type-agnostic part of the function mocker interface.  Its pure
+/// virtual methods are implemented by FunctionMocker.
+/// class UntypedFunctionMockerBase
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UntypedFunctionMockerBase_vtable {
@@ -126,24 +127,26 @@ pub struct UntypedFunctionMockerBase_vtable {
 #[derive(Clone, Copy)]
 pub struct UntypedFunctionMockerBase {
     pub vptr: *const rt::Table,
-    // Address of the mock object this mock method belongs to.  Only
-    // valid after this mock method has been called or
-    // ON_CALL/EXPECT_CALL has been invoked on it.
+    /// Address of the mock object this mock method belongs to.  Only
+    /// valid after this mock method has been called or
+    /// ON_CALL/EXPECT_CALL has been invoked on it.
+    /// Protected by g_gmock_mutex.
     pub mock_obj_: *const rt::c_void,
-    // Name of the function being mocked.  Only valid after this mock
-    // method has been called.
+    /// Name of the function being mocked.  Only valid after this mock
+    /// method has been called.
+    /// Protected by g_gmock_mutex.
     pub name_: *const i8,
-    // All default action specs for this function mocker.
+    /// All default action specs for this function mocker.
     pub untyped_on_call_specs_: vector_const_void_ptr,
-    // All expectations for this function mocker.
-    //
-    // It's undefined behavior to interleave expectations (EXPECT_CALLs
-    // or ON_CALLs) and mock function calls.  Also, the order of
-    // expectations is important.  Therefore it's a logic race condition
-    // to read/write untyped_expectations_ concurrently.  In order for
-    // tools like tsan to catch concurrent read/write accesses to
-    // untyped_expectations, we deliberately leave accesses to it
-    // unprotected.
+    /// All expectations for this function mocker.
+    ///
+    /// It's undefined behavior to interleave expectations (EXPECT_CALLs
+    /// or ON_CALLs) and mock function calls.  Also, the order of
+    /// expectations is important.  Therefore it's a logic race condition
+    /// to read/write untyped_expectations_ concurrently.  In order for
+    /// tools like tsan to catch concurrent read/write accesses to
+    /// untyped_expectations, we deliberately leave accesses to it
+    /// unprotected.
     pub untyped_expectations_: vector_shared_ptr_ExpectationBase,
 }
 
@@ -164,25 +167,26 @@ pub static UntypedFunctionMockerBase_VTABLE: rt::Const<(rt::VTable<UntypedFuncti
         },
     },));
 
-// Untyped base class for OnCallSpec<F>.
+/// Untyped base class for OnCallSpec<F>.
+/// class UntypedOnCallSpecBase
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UntypedOnCallSpecBase {
     pub file_: *const i8,
     pub line_: i32,
-    // The last clause in the ON_CALL() statement as seen so far.
-    // Initially kNone and changes as the statement is parsed.
+    /// The last clause in the ON_CALL() statement as seen so far.
+    /// Initially kNone and changes as the statement is parsed.
     pub last_clause_: UntypedOnCallSpecBase_Clause,
 }
 
 impl UntypedOnCallSpecBase {
-    // The arguments are the location of the ON_CALL() statement.
+    /// The arguments are the location of the ON_CALL() statement.
     #[inline]
     pub unsafe fn new(a_file: *const i8, a_line: i32) -> Self {
         Self { file_: a_file, line_: a_line, last_clause_: Self::kNone }
     }
 
-    // Where in the source file was the default action spec defined?
+    /// Where in the source file was the default action spec defined?
     #[inline]
     pub unsafe fn file(self) -> *const i8 { self.file_ }
 
@@ -190,44 +194,47 @@ impl UntypedOnCallSpecBase {
     pub unsafe fn line(self) -> i32 { self.line_ }
 }
 
-// Gives each clause in the ON_CALL() statement a name.
+/// Gives each clause in the ON_CALL() statement a name.
 pub type UntypedOnCallSpecBase_Clause = u32;
 impl UntypedOnCallSpecBase {
+    /// Do not change the order of the enum members!  The run-time
+    /// syntax checking relies on it.
     pub const kNone: UntypedOnCallSpecBase_Clause = 0;
     pub const kWith: UntypedOnCallSpecBase_Clause = 1;
     pub const kWillByDefault: UntypedOnCallSpecBase_Clause = 2;
 
-    // Asserts that the ON_CALL() statement has a certain property.
+    /// Asserts that the ON_CALL() statement has a certain property.
     #[inline]
     pub unsafe fn AssertSpecProperty(self, property: bool, failure_message: *const string) {
         Assert(property, self.file_, self.line_, failure_message);
     }
 
-    // Expects that the ON_CALL() statement has a certain property.
+    /// Expects that the ON_CALL() statement has a certain property.
     #[inline]
     pub unsafe fn ExpectSpecProperty(self, property: bool, failure_message: *const string) {
         Expect(property, self.file_, self.line_, failure_message);
     }
 }
 
-// This template class implements an ON_CALL spec.
+/// This template class implements an ON_CALL spec.
+/// class OnCallSpec
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnCallSpec<T, U, V> {
     pub base: UntypedOnCallSpecBase,
-    // The information in statement
-    //
-    //   ON_CALL(mock_object, Method(matchers))
-    //       .With(multi-argument-matcher)
-    //       .WillByDefault(action);
-    //
-    // is recorded in the data members like this:
-    //
-    //   source file that contains the statement => file_
-    //   line number of the statement            => line_
-    //   matchers                                => matchers_
-    //   multi-argument-matcher                  => extra_matcher_
-    //   action                                  => action_
+    /// The information in statement
+    ///
+    ///   ON_CALL(mock_object, Method(matchers))
+    ///       .With(multi-argument-matcher)
+    ///       .WillByDefault(action);
+    ///
+    /// is recorded in the data members like this:
+    ///
+    ///   source file that contains the statement => file_
+    ///   line number of the statement            => line_
+    ///   matchers                                => matchers_
+    ///   multi-argument-matcher                  => extra_matcher_
+    ///   action                                  => action_
     pub matchers_: T,
     pub extra_matcher_: Matcher<*const U, U>,
     pub action_: V,
@@ -321,7 +328,7 @@ pub type internal_OnCallSpec_fn_ae9c5 =
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> OnCallSpec<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>> {
-    // Returns true if and only if the given arguments match the matchers.
+    /// Returns true if and only if the given arguments match the matchers.
     #[inline]
     pub unsafe fn Matches(this: *const Self, args: *const __Cr_tuple_39ed7<T>) -> bool {
         TupleMatches::<T>(&raw const (*this).matchers_, args)
@@ -345,7 +352,7 @@ impl<T: Copy> OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
 }
 
 impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
-    // Returns the action specified by the user.
+    /// Returns the action specified by the user.
     #[inline]
     pub unsafe fn GetAction(this: *const Self) -> *const V {
         {
@@ -363,23 +370,40 @@ impl<T: Copy, U: Copy, V: Copy> OnCallSpec<T, U, V> {
     }
 }
 
-// Possible reactions on uninteresting calls.
+/// Possible reactions on uninteresting calls.
 pub type CallReaction = u32;
 pub const kAllow: CallReaction = 0;
 pub const kWarn: CallReaction = 1;
 pub const kFail: CallReaction = 2;
 
-// Utilities for manipulating mock objects.
+/// Utilities for manipulating mock objects.
+/// class Mock
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Mock {
     pub _empty: u8,
 }
 
+// An abstract handle of an expectation.  Useful in the .After()
+// clause of EXPECT_CALL() for setting the (partial) order of
+// expectations.  The syntax:
+//
+//   Expectation e1 = EXPECT_CALL(...)...;
+//   EXPECT_CALL(...).After(e1)...;
+//
+// sets two expectations where the latter can only be matched after
+// the former has been satisfied.
+//
+// Notes:
+//   - This class is copyable and has value semantics.
+//   - Constness is shallow: a const Expectation object itself cannot
+//     be modified, but the mutable methods of the ExpectationBase
+//     object it references can be called via expectation_base().
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Expectation {
-    // A shared_ptr that co-owns the expectation this handle references.
+    /// A shared_ptr that co-owns the expectation this handle references.
     pub expectation_base_: shared_ptr<ExpectationBase, *mut ExpectationBase>,
 }
 
@@ -407,8 +431,11 @@ impl Expectation {
         this
     }
 
-    // Returns true if and only if rhs references the same expectation as this
-    // object does.
+    // The compiler-generated copy ctor and operator= work exactly as
+    // intended, so we don't need to define our own.
+
+    /// Returns true if and only if rhs references the same expectation as this
+    /// object does.
     #[inline]
     pub unsafe fn op_eq(this: *const Self, rhs: *const Self) -> bool {
         op_eq::<ExpectationBase>((*this).expectation_base_, (*rhs).expectation_base_)
@@ -418,7 +445,7 @@ impl Expectation {
     pub unsafe fn op_ne(this: *const Self, rhs: *const Self) -> bool { !Self::op_eq(this, rhs) }
 }
 
-// This comparator is needed for putting Expectation objects into a set.
+/// This comparator is needed for putting Expectation objects into a set.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Expectation_Less {
@@ -433,26 +460,26 @@ impl Expectation_Less {
 }
 
 impl Expectation {
-    // Returns the expectation this object references.
+    /// Returns the expectation this object references.
     #[inline]
     pub unsafe fn expectation_base(this: *const Self) -> *const shared_ptr<ExpectationBase, *mut ExpectationBase> {
         &raw const (*this).expectation_base_
     }
 }
 
-// A set of expectation handles.  Useful in the .After() clause of
-// EXPECT_CALL() for setting the (partial) order of expectations.  The
-// syntax:
-//
-//   ExpectationSet es;
-//   es += EXPECT_CALL(...)...;
-//   es += EXPECT_CALL(...)...;
-//   EXPECT_CALL(...).After(es)...;
-//
-// sets three expectations where the last one can only be matched
-// after the first two have both been satisfied.
-//
-// This class is copyable and has value semantics.
+/// A set of expectation handles.  Useful in the .After() clause of
+/// EXPECT_CALL() for setting the (partial) order of expectations.  The
+/// syntax:
+///
+///   ExpectationSet es;
+///   es += EXPECT_CALL(...)...;
+///   es += EXPECT_CALL(...)...;
+///   EXPECT_CALL(...).After(es)...;
+///
+/// sets three expectations where the last one can only be matched
+/// after the first two have both been satisfied.
+///
+/// This class is copyable and has value semantics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpectationSet {
@@ -468,12 +495,12 @@ impl ExpectationSet {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { set_Expectation_Less::__Cr_dtor_8eeb6(&raw mut (*this).expectations_); }
 
-    // Constructs an empty set.
+    /// Constructs an empty set.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { set_Expectation_Less::ctor(&raw mut (*this).expectations_); }
 
-    // Implements the syntax
-    //   expectation_set += EXPECT_CALL(...);
+    /// Implements the syntax
+    ///   expectation_set += EXPECT_CALL(...);
     #[inline]
     pub unsafe fn op_add_assign(this: *mut Self, e: *const Expectation) -> *mut Self {
         set_Expectation_Less::insert_Expectation_ref(&raw mut (*this).expectations_, e);
@@ -495,13 +522,14 @@ impl ExpectationSet {
     }
 }
 
-// Sequence objects are used by a user to specify the relative order
-// in which the expectations should match.  They are copyable (we rely
-// on the compiler-defined copy constructor and assignment operator).
+/// Sequence objects are used by a user to specify the relative order
+/// in which the expectations should match.  They are copyable (we rely
+/// on the compiler-defined copy constructor and assignment operator).
+/// class Sequence
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Sequence {
-    // The last expectation in this sequence.
+    /// The last expectation in this sequence.
     pub last_expectation_: shared_ptr<Expectation, *mut Expectation>,
 }
 
@@ -516,7 +544,7 @@ impl Sequence {
         shared_ptr::<Expectation, *mut Expectation>::dtor(&raw mut (*this).last_expectation_);
     }
 
-    // Constructs an empty sequence.
+    /// Constructs an empty sequence.
     #[inline]
     pub unsafe fn new() -> Self {
         let p_1 = rt::operator_new(size_of::<Expectation>()) as *mut Expectation;
@@ -525,30 +553,30 @@ impl Sequence {
     }
 }
 
-// An object of this type causes all EXPECT_CALL() statements
-// encountered in its scope to be put in an anonymous sequence.  The
-// work is done in the constructor and destructor.  You should only
-// create an InSequence object on the stack.
-//
-// The sole purpose for this class is to support easy definition of
-// sequential expectations, e.g.
-//
-//   {
-//     InSequence dummy;  // The name of the object doesn't matter.
-//
-//     // The following expectations must match in the order they appear.
-//     EXPECT_CALL(a, Bar())...;
-//     EXPECT_CALL(a, Baz())...;
-//     ...
-//     EXPECT_CALL(b, Xyz())...;
-//   }
-//
-// You can create InSequence objects in multiple threads, as long as
-// they are used to affect different mock objects.  The idea is that
-// each thread can create and set up its own mocks as if it's the only
-// thread.  However, for clarity of your tests we recommend you to set
-// up mocks in the main thread unless you have a good reason not to do
-// so.
+/// An object of this type causes all EXPECT_CALL() statements
+/// encountered in its scope to be put in an anonymous sequence.  The
+/// work is done in the constructor and destructor.  You should only
+/// create an InSequence object on the stack.
+///
+/// The sole purpose for this class is to support easy definition of
+/// sequential expectations, e.g.
+///
+///   {
+///     InSequence dummy;  // The name of the object doesn't matter.
+///
+///     // The following expectations must match in the order they appear.
+///     EXPECT_CALL(a, Bar())...;
+///     EXPECT_CALL(a, Baz())...;
+///     ...
+///     EXPECT_CALL(b, Xyz())...;
+///   }
+///
+/// You can create InSequence objects in multiple threads, as long as
+/// they are used to affect different mock objects.  The idea is that
+/// each thread can create and set up its own mocks as if it's the only
+/// thread.  However, for clarity of your tests we recommend you to set
+/// up mocks in the main thread unless you have a good reason not to do
+/// so.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InSequence {
@@ -560,20 +588,21 @@ impl rt::Destroy for InSequence {
     unsafe fn destroy(this: *mut InSequence) { InSequence::dtor(this) }
 }
 
-// Base class for implementing expectations.
-//
-// There are two reasons for having a type-agnostic base class for
-// Expectation:
-//
-//   1. We need to store collections of expectations of different
-//   types (e.g. all pre-requisites of a particular expectation, all
-//   expectations in a sequence).  Therefore these expectation objects
-//   must share a common base class.
-//
-//   2. We can avoid binary code bloat by moving methods not depending
-//   on the template argument of Expectation to the base class.
-//
-// This class is internal and mustn't be used by user code directly.
+/// Base class for implementing expectations.
+///
+/// There are two reasons for having a type-agnostic base class for
+/// Expectation:
+///
+///   1. We need to store collections of expectations of different
+///   types (e.g. all pre-requisites of a particular expectation, all
+///   expectations in a sequence).  Therefore these expectation objects
+///   must share a common base class.
+///
+///   2. We can avoid binary code bloat by moving methods not depending
+///   on the template argument of Expectation to the base class.
+///
+/// This class is internal and mustn't be used by user code directly.
+/// class ExpectationBase
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpectationBase_vtable {
@@ -587,32 +616,42 @@ pub struct ExpectationBase_vtable {
 #[derive(Clone, Copy)]
 pub struct ExpectationBase {
     pub vptr: *const rt::Table,
-    // This group of fields are part of the spec and won't change after
-    // an EXPECT_CALL() statement finishes.
+    /// This group of fields are part of the spec and won't change after
+    /// an EXPECT_CALL() statement finishes.
+    /// The file that contains the expectation.
     pub file_: *const i8,
+    /// The line number of the expectation.
     pub line_: i32,
+    /// The EXPECT_CALL(...) source text.
     pub source_text_: string,
+    /// User-readable name for the expectation.
     pub description_: string,
-    // True if and only if the cardinality is specified explicitly.
+    /// True if and only if the cardinality is specified explicitly.
     pub cardinality_specified_: bool,
+    /// The cardinality of the expectation.
     pub cardinality_: Cardinality,
-    // The immediate pre-requisites (i.e. expectations that must be
-    // satisfied before this expectation can be matched) of this
-    // expectation.  We use std::shared_ptr in the set because we want an
-    // Expectation object to be co-owned by its FunctionMocker and its
-    // successors.  This allows multiple mock objects to be deleted at
-    // different times.
+    /// The immediate pre-requisites (i.e. expectations that must be
+    /// satisfied before this expectation can be matched) of this
+    /// expectation.  We use std::shared_ptr in the set because we want an
+    /// Expectation object to be co-owned by its FunctionMocker and its
+    /// successors.  This allows multiple mock objects to be deleted at
+    /// different times.
     pub immediate_prerequisites_: ExpectationSet,
-    // This group of fields are the current state of the expectation,
-    // and can change as the mock function is called.
+    /// This group of fields are the current state of the expectation,
+    /// and can change as the mock function is called.
+    /// How many times this expectation has been invoked.
     pub call_count_: i32,
+    /// True if and only if this expectation has retired.
     pub retired_: bool,
     pub untyped_actions_: vector_const_void_ptr,
     pub extra_matcher_specified_: bool,
+    /// True if a WillRepeatedly() was specified.
     pub repeated_action_specified_: bool,
     pub retires_on_saturation_: bool,
     pub last_clause_: ExpectationBase_Clause,
+    /// Under mutex_.
     pub action_count_checked_: bool,
+    /// Protects action_count_checked_.
     pub mutex_: Mutex,
 }
 
@@ -631,7 +670,7 @@ pub static ExpectationBase_VTABLE: rt::Const<(rt::VTable<ExpectationBase_vtable>
 },));
 
 impl ExpectationBase {
-    // Where in the source file was the expectation spec defined?
+    /// Where in the source file was the expectation spec defined?
     #[inline]
     pub unsafe fn file(this: *const Self) -> *const i8 { (*this).file_ }
 
@@ -643,11 +682,11 @@ impl ExpectationBase {
         string::__Cr_c_str_const_e0295(&raw const (*this).source_text_)
     }
 
-    // Returns the cardinality specified in the expectation spec.
+    /// Returns the cardinality specified in the expectation spec.
     #[inline]
     pub unsafe fn cardinality(this: *const Self) -> *const Cardinality { &raw const (*this).cardinality_ }
 
-    // Describes the source file location of this expectation.
+    /// Describes the source file location of this expectation.
     #[inline]
     pub unsafe fn DescribeLocationTo(this: *const Self, os: *mut ostream) {
         {
@@ -660,6 +699,7 @@ impl ExpectationBase {
 
 pub type ExpectationBase_Clause = u32;
 impl ExpectationBase {
+    /// Don't change the order of the enum members!
     pub const kNone: ExpectationBase_Clause = 0;
     pub const kWith: ExpectationBase_Clause = 1;
     pub const kTimes: ExpectationBase_Clause = 2;
@@ -669,71 +709,71 @@ impl ExpectationBase {
     pub const kWillRepeatedly: ExpectationBase_Clause = 6;
     pub const kRetiresOnSaturation: ExpectationBase_Clause = 7;
 
-    // Expects that the EXPECT_CALL() statement has the given property.
+    /// Expects that the EXPECT_CALL() statement has the given property.
     #[inline]
     pub unsafe fn ExpectSpecProperty(this: *const Self, property: bool, failure_message: *const string) {
         Expect(property, (*this).file_, (*this).line_, failure_message);
     }
 
-    // Returns true if and only if the user specified the cardinality
-    // explicitly using a .Times().
+    /// Returns true if and only if the user specified the cardinality
+    /// explicitly using a .Times().
     #[inline]
     pub unsafe fn cardinality_specified(this: *const Self) -> bool { (*this).cardinality_specified_ }
 
-    // Sets the cardinality of this expectation spec.
+    /// Sets the cardinality of this expectation spec.
     #[inline]
     pub unsafe fn set_cardinality(this: *mut Self, a_cardinality: Cardinality) {
         Cardinality::op_assign(&raw mut (*this).cardinality_, a_cardinality);
     }
 
-    // Returns true if and only if this expectation is retired.
+    /// Returns true if and only if this expectation is retired.
     #[inline]
     pub unsafe fn is_retired(this: *const Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         (*this).retired_
     }
 
-    // Retires this expectation.
+    /// Retires this expectation.
     #[inline]
     pub unsafe fn Retire(this: *mut Self) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         (*this).retired_ = true;
     }
 
-    // Returns a human-readable description of this expectation.
-    // Do not rely on this for correctness. It is only for human readability.
+    /// Returns a human-readable description of this expectation.
+    /// Do not rely on this for correctness. It is only for human readability.
     #[inline]
     pub unsafe fn GetDescription(this: *const Self) -> *const string { &raw const (*this).description_ }
 
-    // Returns true if and only if this expectation is satisfied.
+    /// Returns true if and only if this expectation is satisfied.
     #[inline]
     pub unsafe fn IsSatisfied(this: *const Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         (*Self::cardinality(this)).IsSatisfiedByCallCount((*this).call_count_)
     }
 
-    // Returns true if and only if this expectation is saturated.
+    /// Returns true if and only if this expectation is saturated.
     #[inline]
     pub unsafe fn IsSaturated(this: *const Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         (*Self::cardinality(this)).IsSaturatedByCallCount((*this).call_count_)
     }
 
-    // Returns true if and only if this expectation is over-saturated.
+    /// Returns true if and only if this expectation is over-saturated.
     #[inline]
     pub unsafe fn IsOverSaturated(this: *const Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         Cardinality::IsOverSaturatedByCallCount(Self::cardinality(this), (*this).call_count_)
     }
 
-    // Returns the number this expectation has been invoked.
+    /// Returns the number this expectation has been invoked.
     #[inline]
     pub unsafe fn call_count(this: *const Self) -> i32 {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         (*this).call_count_
     }
 
-    // Increments the number this expectation has been invoked.
+    /// Increments the number this expectation has been invoked.
     #[inline]
     pub unsafe fn IncrementCallCount(this: *mut Self) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
@@ -741,13 +781,14 @@ impl ExpectationBase {
     }
 }
 
-// Implements an expectation for the given function type.
+/// Implements an expectation for the given function type.
+/// class TypedExpectation
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedExpectation<T, U, V> {
     pub base: ExpectationBase,
-    // All the fields below won't change once the EXPECT_CALL()
-    // statement finishes.
+    /// All the fields below won't change once the EXPECT_CALL()
+    /// statement finishes.
     pub owner_: *mut FunctionMocker,
     pub matchers_: T,
     pub extra_matcher_: Matcher<*const U, U>,
@@ -935,14 +976,14 @@ pub type internal_TypedExpectation_fn_vtable_0f1d4 =
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, Action<V>> {
-    // Implements the .Times() clause.
+    /// Implements the .Times() clause.
     #[inline]
     pub unsafe fn Times_Cardinality_ref(this: *mut Self, a_cardinality: *const Cardinality) -> *mut Self {
         ExpectationBase::UntypedTimes(this as *mut ExpectationBase, a_cardinality);
         this
     }
 
-    // Implements the .Times() clause.
+    /// Implements the .Times() clause.
     #[inline]
     pub unsafe fn Times(this: *mut Self, n: i32) -> *mut Self {
         Self::Times_Cardinality_ref(this, &rt::scoped(Exactly(n)).0)
@@ -950,13 +991,13 @@ impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, Action<V>> {
 }
 
 impl<T: Copy, U: Copy, V: Copy> TypedExpectation<T, U, V> {
-    // Returns the action specified by the .WillRepeatedly() clause.
+    /// Returns the action specified by the .WillRepeatedly() clause.
     #[inline]
     pub unsafe fn repeated_action(this: *const Self) -> *const V { &raw const (*this).repeated_action_ }
 }
 
-// An adaptor that turns a OneAction<F> into something compatible with
-// Action<F>. Must be called at most once.
+/// An adaptor that turns a OneAction<F> into something compatible with
+/// Action<F>. Must be called at most once.
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1020,7 +1061,11 @@ impl<T: Copy, U: Copy> TypedExpectation_ActionAdaptor<__Cr_function_3d7ed<*mut I
 
 #[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> TypedExpectation<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tuple_39ed7<T>, Action<U>> {
-    // Returns true if and only if this expectation matches the given arguments.
+    // The following methods will be called only after the EXPECT_CALL()
+    // statement finishes and when the current thread holds
+    // g_gmock_mutex.
+
+    /// Returns true if and only if this expectation matches the given arguments.
     #[inline]
     pub unsafe fn Matches(this: *const Self, args: *const __Cr_tuple_39ed7<T>) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
@@ -1031,8 +1076,8 @@ impl<T: Copy, U: Copy> TypedExpectation<__Cr_tuple_39ed7<Matcher<T, T>>, __Cr_tu
             )
     }
 
-    // Returns true if and only if this expectation should handle the given
-    // arguments.
+    /// Returns true if and only if this expectation should handle the given
+    /// arguments.
     #[inline]
     pub unsafe fn ShouldHandleArguments(this: *const Self, args: *const __Cr_tuple_39ed7<T>) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
@@ -1073,8 +1118,8 @@ impl<T: Copy> TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
             && Self::Matches_tuple_ref(this, args)
     }
 
-    // Describes the result of matching the arguments against this
-    // expectation to the given ostream.
+    /// Describes the result of matching the arguments against this
+    /// expectation to the given ostream.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn ExplainMatchResultTo(this: *const Self, args: *const __Cr_tuple_ae173, os: *mut ostream) {
@@ -1149,7 +1194,7 @@ impl<T: Copy> TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
         }
     }
 
-    // Returns the action that should be taken for the current invocation.
+    /// Returns the action that should be taken for the current invocation.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_GetCurrentAction_FunctionMocker_fn_ptr_tuple_ref_const_c33bb(
@@ -1238,13 +1283,13 @@ impl<T: Copy> TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T> {
         }
     }
 
-    // Given the arguments of a mock function call, if the call will
-    // over-saturate this expectation, returns the default action;
-    // otherwise, returns the next action in this expectation.  Also
-    // describes *what* happened to 'what', and explains *why* Google
-    // Mock does it to 'why'.  This method is not const as it calls
-    // IncrementCallCount().  A return value of NULL means the default
-    // action.
+    /// Given the arguments of a mock function call, if the call will
+    /// over-saturate this expectation, returns the default action;
+    /// otherwise, returns the next action in this expectation.  Also
+    /// describes *what* happened to 'what', and explains *why* Google
+    /// Mock does it to 'why'.  This method is not const as it calls
+    /// IncrementCallCount().  A return value of NULL means the default
+    /// action.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_GetActionForArguments_FunctionMocker_fn_ptr_tuple_ref_ostream_ptr_ost_978cf(
@@ -1767,12 +1812,13 @@ impl<T: Copy, U: Copy>
     }
 }
 
+/// class MockSpec
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockSpec<T> {
-    // The function mocker that owns this spec.
+    /// The function mocker that owns this spec.
     pub function_mocker_: *mut FunctionMocker,
-    // The argument matchers specified in the spec.
+    /// The argument matchers specified in the spec.
     pub matchers_: T,
 }
 
@@ -1783,8 +1829,8 @@ impl MockSpec<tuple_Matcher_Isolate_ptr> {
         tuple_Matcher_Isolate_ptr::__Cr_dtor_1f48e(&raw mut (*this).matchers_);
     }
 
-    // Constructs a MockSpec object, given the function mocker object
-    // that the spec is associated with.
+    /// Constructs a MockSpec object, given the function mocker object
+    /// that the spec is associated with.
     #[inline]
     pub unsafe fn new_tuple_Matcher_Isolate_ptr_ref(
         function_mocker: *mut FunctionMocker,
@@ -1824,14 +1870,14 @@ impl MockSpec<__Cr_tuple_ae173> {
 }
 
 impl<T: Copy> MockSpec<T> {
-    // This operator overload is used to swallow the superfluous parameter list
-    // introduced by the ON/EXPECT_CALL macros. See the macro comments for more
-    // explanation.
+    /// This operator overload is used to swallow the superfluous parameter list
+    /// introduced by the ON/EXPECT_CALL macros. See the macro comments for more
+    /// explanation.
     #[inline]
     pub unsafe fn call(this: *mut Self, p1: WithoutMatchers, p2: *mut rt::c_void) -> *mut Self { this }
 }
 
-// Prints the held value as an action's result to os.
+/// Prints the held value as an action's result to os.
 pub unsafe fn PrintAsActionResult<T: Copy>(result: *const T, os: *mut ostream) {
     op_shl_char_traits_i8_i8_ptr(os, c"\n          Returns: ".as_ptr());
     // T may be a reference type, so we don't use UniversalPrint().
@@ -1941,6 +1987,7 @@ impl UntypedFunctionMockerBase_FailureCleanupHandler {
     }
 }
 
+/// class FunctionMocker
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionMocker {
@@ -1966,9 +2013,9 @@ pub struct FunctionMocker_vtable {
 }
 
 impl FunctionMocker {
-    // Returns the ON_CALL spec that matches this mock function with the
-    // given arguments; returns NULL if no matching ON_CALL is found.
-    // L = *
+    /// Returns the ON_CALL spec that matches this mock function with the
+    /// given arguments; returns NULL if no matching ON_CALL is found.
+    /// L = *
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn FindOnCallSpec<T: Copy, U: Copy>(
@@ -2010,13 +2057,13 @@ impl FunctionMocker {
         std::ptr::null::<OnCallSpec<__Cr_tuple_ae173, __Cr_tuple_ae173, T>>()
     }
 
-    // Performs the default action of this mock function on the given
-    // arguments and returns the result. Asserts (or throws if
-    // exceptions are enabled) with a helpful call description if there
-    // is no valid return value. This method doesn't depend on the
-    // mutable state of this object, and thus can be called concurrently
-    // without locking.
-    // L = *
+    /// Performs the default action of this mock function on the given
+    /// arguments and returns the result. Asserts (or throws if
+    /// exceptions are enabled) with a helpful call description if there
+    /// is no valid return value. This method doesn't depend on the
+    /// mutable state of this object, and thus can be called concurrently
+    /// without locking.
+    /// L = *
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn PerformDefaultAction<T: Copy>(
@@ -2080,9 +2127,11 @@ impl FunctionMocker {
         };
     }
 
-    // Describes what default action will be performed for the given
-    // arguments.
-    // L = *
+    // Some utilities needed for implementing UntypedInvokeWith().
+
+    /// Describes what default action will be performed for the given
+    /// arguments.
+    /// L = *
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_DescribeDefaultActionTo_T_ostream_ptr_const_30155<T: Copy, U: Copy, V: Copy>(
@@ -2164,8 +2213,8 @@ impl FunctionMocker {
         }
     }
 
-    // Returns the expectation that matches the arguments, or NULL if no
-    // expectation matches them.
+    /// Returns the expectation that matches the arguments, or NULL if no
+    /// expectation matches them.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn FindMatchingExpectationLocked<T: Copy, U: Copy>(
@@ -2214,7 +2263,7 @@ impl FunctionMocker {
         std::ptr::null_mut::<TypedExpectation<__Cr_tuple_ae173, __Cr_tuple_ae173, T>>()
     }
 
-    // Returns a message that the arguments don't match any expectation.
+    /// Returns a message that the arguments don't match any expectation.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn FormatUnexpectedCallMessageLocked_tuple_Isolate_ptr_ref<T: Copy>(
@@ -2243,8 +2292,8 @@ impl FunctionMocker {
         Self::PrintTriedExpectationsLocked::<T>(this, args, why);
     }
 
-    // Prints a list of expectations that have been tried against the
-    // current mock function call.
+    /// Prints a list of expectations that have been tried against the
+    /// current mock function call.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn PrintTriedExpectationsLocked_tuple_Isolate_ptr_ref<T: Copy>(

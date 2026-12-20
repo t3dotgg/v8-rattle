@@ -178,8 +178,10 @@ impl WeakReferencesTest_WeakReferencesBasic_Test {
             V8_Fatal,
             c"!HeapLayout::InYoungGeneration(*lh)"
         );
-        let a_2 = DataHandler::data1(lh.internal_op_arrow_const_e867b().op_arrow() as *const DataHandler);
-        let _cmp = CmpEQImpl_6299(code_object, a_2);
+        let _cmp = CmpEQImpl_6299(
+            code_object,
+            DataHandler::data1(lh.internal_op_arrow_const_e867b().op_arrow() as *const DataHandler),
+        );
         rt::check!(_cmp, V8_Fatal, c"code_object == lh->data1()");
         {
             let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
@@ -212,7 +214,7 @@ impl WeakReferencesTest_WeakReferencesBasic_Test {
                 unique_ptr_AssemblerBuffer::new_157(),
             );
             let _assm = rt::guard(assm);
-            Assembler::nop(assm);
+            Assembler::nop(assm); // supported on all architectures
             let mut desc = CodeDesc::new();
             Assembler::GetCode(
                 assm,
@@ -959,6 +961,8 @@ impl WeakReferencesTest_ObjectWithWeakFieldDies_Test {
                     )),
                     UPDATE_WRITE_BARRIER,
                 );
+                // inner_scope will go out of scope, so when marking the next time,
+                // *fixed_array will stay white.
             }
             // Do marking steps; this will store *lh into the list for later processing
             // (since it points to a white object).
@@ -1398,6 +1402,7 @@ impl WeakReferencesTest_WeakReferenceWriteBarrier_Test {
             );
         }
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
+        // Check that the write barrier treated the weak reference as strong.
         rt::check!(
             DataHandler::data1(lh.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const DataHandler)
                 .base
@@ -1719,6 +1724,10 @@ impl WeakReferencesTest_WeakArraysBasic_Test {
                 HandleScope::internal_CloseAndEscape_T_254_d0f9d::<FixedArray>(&raw mut inner_scope, index1),
             )
         };
+        // The references are only cleared by the mark-compact (scavenger treats weak
+        // references as strong). Thus we need to GC until the array reaches old
+        // space.
+
         // TODO(marja): update this when/if we do handle weak references in the new
         // space.
         TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
@@ -2238,6 +2247,10 @@ impl WeakReferencesTest_WeakArrayListBasic_Test {
             rt::check!(_cmp, V8_Fatal, c"array->get(6) == MakeWeak(*index6)");
             array = HandleScope::internal_CloseAndEscape_T_254_d0f9d::<WeakArrayList>(&raw mut inner_scope, array);
         }
+        // The references are only cleared by the mark-compact (scavenger treats weak
+        // references as strong). Thus we need to GC until the array reaches old
+        // space.
+
         // TODO(marja): update this when/if we do handle weak references in the new
         // space.
         TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
@@ -2934,7 +2947,7 @@ impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
                     0,
                 )
                 .base
-                .GetHeapObjectAssumeWeak(),
+                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 elem0.internal_op_deref_const_6bcd5(),
             );
             rt::check!(_cmp, V8_Fatal, c"array->get(0).GetHeapObjectAssumeWeak() == *elem0");
@@ -2944,7 +2957,7 @@ impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
                     1,
                 )
                 .base
-                .GetHeapObjectAssumeWeak(),
+                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 elem1.internal_op_deref_const_a21ff(),
             );
             rt::check!(_cmp, V8_Fatal, c"array->get(1).GetHeapObjectAssumeWeak() == *elem1");
@@ -2954,7 +2967,7 @@ impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
                     2,
                 )
                 .base
-                .GetHeapObjectAssumeWeak(),
+                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 elem2.internal_op_deref_const_6bcd5(),
             );
             rt::check!(_cmp, V8_Fatal, c"array->get(2).GetHeapObjectAssumeWeak() == *elem2");
@@ -2964,7 +2977,7 @@ impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
                     3,
                 )
                 .base
-                .GetHeapObjectAssumeWeak(),
+                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 elem3.internal_op_deref_const_a21ff(),
             );
             rt::check!(_cmp, V8_Fatal, c"array->get(3).GetHeapObjectAssumeWeak() == *elem3");
@@ -2974,7 +2987,7 @@ impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
                     4,
                 )
                 .base
-                .GetHeapObjectAssumeWeak(),
+                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 elem4.internal_op_deref_const_6bcd5(),
             );
             rt::check!(_cmp, V8_Fatal, c"array->get(4).GetHeapObjectAssumeWeak() == *elem4");
@@ -3002,7 +3015,7 @@ impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
                 1,
             )
             .base
-            .GetHeapObjectAssumeWeak(),
+            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             elem1.internal_op_deref_const_a21ff(),
         );
         rt::check!(_cmp, V8_Fatal, c"array->get(1).GetHeapObjectAssumeWeak() == *elem1");
@@ -3022,7 +3035,7 @@ impl WeakReferencesTest_ProtectedWeakFixedArray_Test {
                 3,
             )
             .base
-            .GetHeapObjectAssumeWeak(),
+            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             elem3.internal_op_deref_const_a21ff(),
         );
         rt::check!(_cmp, V8_Fatal, c"array->get(3).GetHeapObjectAssumeWeak() == *elem3");

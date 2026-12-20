@@ -154,13 +154,14 @@ impl<_Tp: Copy, const _Size: usize> __Cr_array_b7f31<_Tp, _Size> {
     where
         _Tp: rt::Destroy,
     {
-        rt::destroy_array(&raw mut (*this).__elems_ as *mut _Tp, _Size);
+        rt::destroy_array(&raw mut (*this).__elems_ as *mut _Tp, rt::len(&raw const (*this).__elems_));
     }
 
+    /// No explicit construct/copy/destroy for aggregate type
     #[inline]
     pub unsafe fn fill(this: *mut Self, __u: *const _Tp) { fill_n_T_usize_T_67::<_Tp>(Self::data(this), _Size, __u); }
 
-    // iterators:
+    /// iterators:
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut _Tp> { __wrap_iter::<*mut _Tp>::new_T(Self::data(this)) }
 
@@ -179,14 +180,14 @@ impl<_Tp: Copy, const _Size: usize> __Cr_array_b7f31<_Tp, _Size> {
         __wrap_iter::<*const _Tp>::new_T(Self::data_const(this).add(_Size))
     }
 
-    // capacity:
+    /// capacity:
     #[inline]
     pub unsafe fn __Cr_size_const_4e757(this: *const Self) -> usize { _Size }
 
     #[inline]
     pub unsafe fn __Cr_size_const_2ee19(self) -> usize { _Size }
 
-    // element access:
+    /// element access:
     #[inline]
     pub unsafe fn op_index(this: *mut Self, __n: usize) -> *mut _Tp {
         rt::check!(
@@ -312,7 +313,7 @@ impl<const _Size: usize> __Cr_array_b7f31<V<WordWithBits<32>>, _Size> {
         Self {
             __elems_: {
                 let mut v_1 = rt::room::<[V<WordWithBits<32>>; _Size]>();
-                rt::construct_array(&raw mut v_1 as *mut V<WordWithBits<32>>, _Size, |e_2| {
+                rt::construct_array(&raw mut v_1 as *mut V<WordWithBits<32>>, rt::len(&raw const v_1), |e_2| {
                     *e_2 = V::<WordWithBits<32>>::new()
                 });
                 v_1
@@ -326,7 +327,9 @@ impl<const _Size: usize> __Cr_array_b7f31<V<WordWithBits<32>>, _Size> {
         Self {
             __elems_: {
                 rt::local!(v_1, [V<WordWithBits<32>>; _Size]);
-                rt::construct_array(v_1 as *mut V<WordWithBits<32>>, _Size, |e_2| *e_2 = V::<WordWithBits<32>>::new());
+                rt::construct_array(v_1 as *mut V<WordWithBits<32>>, rt::len(v_1), |e_2| {
+                    *e_2 = V::<WordWithBits<32>>::new()
+                });
                 *v_1
             },
         }
@@ -396,7 +399,7 @@ impl<_Tp: Copy> __Cr_array_92459<_Tp> {
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut _Tp { std::ptr::null_mut::<_Tp>() }
 
-    // capacity:
+    /// capacity:
     #[inline]
     pub unsafe fn size(self) -> usize { 0 }
 }

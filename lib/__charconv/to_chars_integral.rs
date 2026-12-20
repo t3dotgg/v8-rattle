@@ -10,7 +10,6 @@
 // From third_party/libc++/src/include/__charconv/to_chars_integral.h
 
 use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_i32_T_85_f2a71;
 use crate::lib::__bit::countl::{__countl_zero, __countl_zero_usize};
 use crate::lib::__charconv::tables::{__base_16_lut, __base_2_lut, __base_8_lut};
 use crate::lib::__charconv::to_chars_result::{__to_chars_result, to_chars_result};
@@ -84,11 +83,7 @@ impl __integral_2 {
             let c = (__value % divisor as u128) as u32;
             __value = __value / divisor as u128;
             p = p.sub(4);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize),
-                4,
-                p,
-            );
+            rt::memmove_inline(p, (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize), 4usize);
         }
         loop {
             let c_2 = (__value % 2) as u32;
@@ -116,11 +111,7 @@ impl __integral_2 {
             let c = __value % divisor;
             __value = __value / divisor;
             p = p.sub(4);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize),
-                4,
-                p,
-            );
+            rt::memmove_inline(p, (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize), 4usize);
         }
         loop {
             let c_2 = __value % 2;
@@ -148,11 +139,7 @@ impl __integral_2 {
             let c = (__value % divisor as usize) as u32;
             __value = __value / divisor as usize;
             p = p.sub(4);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize),
-                4,
-                p,
-            );
+            rt::memmove_inline(p, (__base_2_lut.p() as *const i8).offset(4u32.wrapping_mul(c) as isize), 4usize);
         }
         loop {
             let c_2 = (__value % 2) as u32;
@@ -209,11 +196,7 @@ impl __integral_8 {
             let c = rt::rem(__value, divisor as u128) as u32;
             __value = rt::div(__value, divisor as u128);
             p = p.sub(2);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
-                2,
-                p,
-            );
+            rt::memmove_inline(p, (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
         }
         loop {
             let c_2 = (__value % 8) as u32;
@@ -241,11 +224,7 @@ impl __integral_8 {
             let c: u32 = rt::rem(__value, divisor);
             __value = rt::div(__value, divisor);
             p = p.sub(2);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
-                2,
-                p,
-            );
+            rt::memmove_inline(p, (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
         }
         loop {
             let c_2 = __value % 8;
@@ -273,11 +252,7 @@ impl __integral_8 {
             let c = rt::rem(__value, divisor as usize) as u32;
             __value = rt::div(__value, divisor as usize);
             p = p.sub(2);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
-                2,
-                p,
-            );
+            rt::memmove_inline(p, (__base_8_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
         }
         loop {
             let c_2 = (__value % 8) as u32;
@@ -334,11 +309,7 @@ impl __integral_16 {
             let c = rt::rem(__value, divisor as u128) as u32;
             __value = rt::div(__value, divisor as u128);
             p = p.sub(2);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
-                2,
-                p,
-            );
+            rt::memmove_inline(p, (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
         }
         if __first != __last {
             loop {
@@ -368,11 +339,7 @@ impl __integral_16 {
             let c: u32 = rt::rem(__value, divisor);
             __value = rt::div(__value, divisor);
             p = p.sub(2);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
-                2,
-                p,
-            );
+            rt::memmove_inline(p, (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
         }
         if __first != __last {
             loop {
@@ -402,11 +369,7 @@ impl __integral_16 {
             let c = rt::rem(__value, divisor as usize) as u32;
             __value = rt::div(__value, divisor as usize);
             p = p.sub(2);
-            __Cr_copy_n_T_i32_T_85_f2a71::<i8>(
-                (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize),
-                2,
-                p,
-            );
+            rt::memmove_inline(p, (__base_16_lut.p() as *const i8).offset(2u32.wrapping_mul(c) as isize), 2usize);
         }
         if __first != __last {
             loop {

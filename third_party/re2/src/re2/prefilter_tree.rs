@@ -66,6 +66,9 @@ impl PrefilterTree {
         __Cr_vector_Entry_53c04::__Cr_dtor_29c4d(&raw mut (*this).entries_);
     }
 
+    /// Adds the prefilter for the next regexp. Note that we assume that
+    /// Add called sequentially for all regexps. All Add calls
+    /// must precede Compile.
     pub unsafe fn Add(this: *mut Self, mut prefilter: *mut Prefilter) {
         if (*this).compiled_ {
             {
@@ -93,6 +96,12 @@ impl PrefilterTree {
         vector_Prefilter_ptr::__Cr_push_back_T_7444b(&raw mut (*this).prefilter_vec_, prefilter);
     }
 
+    /// The Compile returns a vector of string in atom_vec.
+    /// Call this after all the prefilters are added through Add.
+    /// No calls to Add after Compile are allowed.
+    /// The caller should use the returned set of strings to do string matching.
+    /// Each time a string matches, the corresponding index then has to be
+    /// and passed to RegexpsGivenStrings below.
     pub unsafe fn Compile(this: *mut Self, atom_vec: *mut vector_string) {
         if (*this).compiled_ {
             {
@@ -124,6 +133,9 @@ impl PrefilterTree {
         }
     }
 
+    /// Returns the prefilter node that has the same atom/subs as this
+    /// node. For the canonical node, returns node. Assumes that the
+    /// children of node have already been assigned unique ids.
     pub unsafe fn CanonicalNode(
         this: *mut Self,
         nodes: *mut flat_hash_set_Prefilter_ptr_6b8e,
@@ -144,6 +156,7 @@ impl PrefilterTree {
         std::ptr::null_mut::<Prefilter>()
     }
 
+    /// Returns true if the prefilter node should be kept.
     pub unsafe fn KeepNode(this: *const Self, node: *mut Prefilter) -> bool {
         if node.is_null() {
             return false;
@@ -204,6 +217,9 @@ impl PrefilterTree {
         }
     }
 
+    /// This function assigns unique ids to various parts of the
+    /// prefilter, by looking at if these nodes are already in the
+    /// PrefilterTree.
     pub unsafe fn AssignUniqueIds(
         this: *mut Self,
         nodes: *mut flat_hash_set_Prefilter_ptr_6b8e,
@@ -392,7 +408,7 @@ impl PrefilterTree {
                     let parents =
                         &raw const (*__Cr_vector_Entry_53c04::op_index(&raw mut (*this).entries_, child_id as usize))
                             .parents;
-                    vector_pair_usize_i32::__Cr_emplace_back_T_T_1088_e37cb(
+                    vector_pair_usize_i32::__Cr_emplace_back_T_T_1091_e37cb(
                         &raw mut entries_by_num_edges,
                         vector_i32::size(parents),
                         child_id,
@@ -435,7 +451,12 @@ impl PrefilterTree {
         }
     }
 
-    // Functions for triggering during search.
+    /// Given the indices of the atoms that matched, returns the indexes
+    /// of regexps that should be searched.  The matched_atoms should
+    /// contain all the ids of string atoms that were found to match the
+    /// content. The caller can use any string match engine to perform
+    /// this function. This function is thread safe.
+    /// Functions for triggering during search.
     pub unsafe fn RegexpsGivenStrings(this: *const Self, matched_atoms: *const vector_i32, regexps: *mut vector_i32) {
         vector_i32::__Cr_clear_b473f(regexps);
         if !(*this).compiled_ {
@@ -481,7 +502,7 @@ impl PrefilterTree {
                 vector_i32::__Cr_push_back_T_780bf(regexps, (*it).index());
                 it = it.add(1);
             }
-            vector_i32::__Cr_insert_T_T_T_539_3e311(
+            vector_i32::__Cr_insert_T_T_T_542_3e311(
                 regexps,
                 __wrap_iter::<*const i32>::new_T_56(vector_i32::end(regexps)),
                 vector_i32::begin_const(&raw const (*this).unfiltered_),
@@ -491,6 +512,7 @@ impl PrefilterTree {
         sort___wrap_iter_i32_ptr(vector_i32::begin(regexps), vector_i32::end(regexps));
     }
 
+    /// Given the matching atoms, find the regexps to be triggered.
     pub unsafe fn PropagateMatch(this: *const Self, atom_ids: *const vector_i32, regexps: *mut SparseArray<i32>) {
         let mut count = SparseArray::<i32>::new_i32(__Cr_vector_Entry_53c04::size(&raw const (*this).entries_) as i32);
         let _count = rt::guard(&raw mut count);
@@ -537,7 +559,9 @@ impl PrefilterTree {
         }
     }
 
-    // Debugging help.
+    /// Print debug prefilter. Also prints unique ids associated with
+    /// nodes of the prefilter of the regexp.
+    /// Debugging help.
     pub unsafe fn PrintPrefilter(this: *mut Self, regexpid: i32) {
         {
             rt::temp!(t_1, LogMessage);
@@ -554,6 +578,7 @@ impl PrefilterTree {
         }
     }
 
+    /// Used for debugging.
     pub unsafe fn PrintDebugInfo(this: *mut Self, nodes: *mut flat_hash_set_Prefilter_ptr_6b8e) {
         {
             rt::temp!(t_1, LogMessage);
@@ -644,6 +669,7 @@ impl PrefilterTree {
         }
     }
 
+    /// Recursively constructs a readable prefilter string.
     pub unsafe fn DebugNodeString(ret: *mut string, this: *const Self, node: *mut Prefilter) {
         string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         let _node_string = rt::guard(ret);
@@ -692,22 +718,33 @@ impl PrefilterTree {
     }
 }
 
+// The PrefilterTree class is used to form an AND-OR tree of strings
+// that would trigger each regexp. The 'prefilter' of each regexp is
+// added to PrefilterTree, and then PrefilterTree is used to find all
+// the unique strings across the prefilters. During search, by using
+// matches from a string matching engine, PrefilterTree deduces the
+// set of regexps that are to be triggered. The 'string matching
+// engine' itself is outside of this class, and the caller can use any
+// favorite engine. PrefilterTree provides a set of strings (called
+// atoms) that the user of this class should use to do the string
+// matching.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrefilterTree {
-    // These are all the nodes formed by Compile. Essentially, there is
-    // one node for each unique atom and each unique AND/OR node.
+    /// These are all the nodes formed by Compile. Essentially, there is
+    /// one node for each unique atom and each unique AND/OR node.
     pub entries_: __Cr_vector_Entry_53c04,
-    // indices of regexps that always pass through the filter (since we
-    // found no required literals in these regexps).
+    /// indices of regexps that always pass through the filter (since we
+    /// found no required literals in these regexps).
     pub unfiltered_: vector_i32,
-    // vector of Prefilter for all regexps.
+    /// vector of Prefilter for all regexps.
     pub prefilter_vec_: vector_Prefilter_ptr,
-    // Atom index in returned strings to entry id mapping.
+    /// Atom index in returned strings to entry id mapping.
     pub atom_index_to_id_: vector_i32,
-    // Has the prefilter tree been compiled.
+    /// Has the prefilter tree been compiled.
     pub compiled_: bool,
-    // Strings less than this length are not stored as atoms.
+    /// Strings less than this length are not stored as atoms.
     pub min_atom_len_: i32,
 }
 
@@ -735,24 +772,24 @@ impl PrefilterTree_PrefilterEqual {
     pub unsafe fn call(self, a: *const Prefilter, b: *const Prefilter) -> bool { op_eq(a, b) }
 }
 
-// Each unique node has a corresponding Entry that helps in
-// passing the matching trigger information along the tree.
+/// Each unique node has a corresponding Entry that helps in
+/// passing the matching trigger information along the tree.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrefilterTree_Entry {
-    // How many children should match before this node triggers the
-    // parent. For an atom and an OR node, this is 1 and for an AND
-    // node, it is the number of unique children.
+    /// How many children should match before this node triggers the
+    /// parent. For an atom and an OR node, this is 1 and for an AND
+    /// node, it is the number of unique children.
     pub propagate_up_at_count: i32,
-    // When this node is ready to trigger the parent, what are the indices
-    // of the parent nodes to trigger. The reason there may be more than
-    // one is because of sharing. For example (abc | def) and (xyz | def)
-    // are two different nodes, but they share the atom 'def'. So when
-    // 'def' matches, it triggers two parents, corresponding to the two
-    // different OR nodes.
+    /// When this node is ready to trigger the parent, what are the indices
+    /// of the parent nodes to trigger. The reason there may be more than
+    /// one is because of sharing. For example (abc | def) and (xyz | def)
+    /// are two different nodes, but they share the atom 'def'. So when
+    /// 'def' matches, it triggers two parents, corresponding to the two
+    /// different OR nodes.
     pub parents: vector_i32,
-    // When this node is ready to trigger the parent, what are the
-    // regexps that are triggered.
+    /// When this node is ready to trigger the parent, what are the
+    /// regexps that are triggered.
     pub regexps: vector_i32,
 }
 

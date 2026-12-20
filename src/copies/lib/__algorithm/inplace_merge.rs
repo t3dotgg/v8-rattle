@@ -122,6 +122,7 @@ pub unsafe fn __half_inplace_merge_e753(
         }
         __wrap_iter::<*mut CaseInfo>::__Cr_op_inc_0be8d(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_6049(
@@ -146,6 +147,7 @@ pub unsafe fn __half_inplace_merge_6049(
         }
         __result = __result.add(1);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_41e1(
@@ -170,6 +172,7 @@ pub unsafe fn __half_inplace_merge_41e1(
         }
         __wrap_iter::<*mut WasmExport>::__Cr_op_inc_0be8d(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_5bb6(
@@ -196,6 +199,7 @@ pub unsafe fn __half_inplace_merge_5bb6(
         }
         __result = __result.add(1);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_d880(
@@ -220,6 +224,7 @@ pub unsafe fn __half_inplace_merge_d880(
         }
         __result = __result.add(1);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_bc48(
@@ -250,6 +255,7 @@ pub unsafe fn __half_inplace_merge_bc48(
         }
         reverse_iterator::<__wrap_iter<*mut CaseInfo>>::__Cr_op_inc_993af(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_1978(
@@ -280,6 +286,7 @@ pub unsafe fn __half_inplace_merge_1978(
         }
         reverse_iterator::<*mut SwitchOp_Case>::__Cr_op_inc_a5871(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_b491(
@@ -310,6 +317,7 @@ pub unsafe fn __half_inplace_merge_b491(
         }
         reverse_iterator::<__wrap_iter<*mut WasmExport>>::__Cr_op_inc_993af(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_5aef(
@@ -334,6 +342,7 @@ pub unsafe fn __half_inplace_merge_5aef(
         }
         reverse_iterator::<*mut *mut Tree>::__Cr_op_inc_a5871(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_556b(
@@ -358,6 +367,7 @@ pub unsafe fn __half_inplace_merge_556b(
         }
         reverse_iterator::<*mut *mut Tree>::__Cr_op_inc_a5871(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_2279(
@@ -396,6 +406,7 @@ pub unsafe fn __half_inplace_merge_2279(
         }
         reverse_iterator::<__wrap_iter<*mut pair_span_const_u8_span_const_u8>>::__Cr_op_inc_993af(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_2bfb(
@@ -430,6 +441,7 @@ pub unsafe fn __half_inplace_merge_2bfb(
         }
         reverse_iterator::<__wrap_iter<*mut pair_span_const_u8_f2cd>>::__Cr_op_inc_993af(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_c146(
@@ -462,6 +474,7 @@ pub unsafe fn __half_inplace_merge_c146(
         }
         __wrap_iter::<*mut pair_span_const_u8_span_const_u8>::__Cr_op_inc_0be8d(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_fdde(
@@ -492,6 +505,7 @@ pub unsafe fn __half_inplace_merge_fdde(
         }
         __wrap_iter::<*mut pair_span_const_u8_f2cd>::__Cr_op_inc_0be8d(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __buffered_inplace_merge_eb66(
@@ -850,11 +864,12 @@ pub unsafe fn __inplace_merge_d984(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: __wrap_iter<*mut CaseInfo>;
-        let mut m2: __wrap_iter<*mut CaseInfo>;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: __wrap_iter<*mut CaseInfo>; // "median" of [__first, __middle)
+        let mut m2: __wrap_iter<*mut CaseInfo>; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<CaseInfo>(&raw mut m2, len21);
@@ -862,6 +877,7 @@ pub unsafe fn __inplace_merge_d984(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<CaseInfo>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_0f5dd::<CaseInfo>(__first, __middle);
                 return;
@@ -873,8 +889,8 @@ pub unsafe fn __inplace_merge_d984(
             m2 = lower_bound_a063(__middle, __last, m1.op_deref(), *__comp);
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<CaseInfo>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __Cr___rotate_T_T_T_163_fd285::<CaseInfo>(m1, __middle, m2).first;
@@ -935,11 +951,12 @@ pub unsafe fn __inplace_merge_46db(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: *mut SwitchOp_Case;
-        let mut m2: *mut SwitchOp_Case;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: *mut SwitchOp_Case; // "median" of [__first, __middle)
+        let mut m2: *mut SwitchOp_Case; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_ed21f::<SwitchOp_Case>(&raw mut m2, len21);
@@ -947,6 +964,7 @@ pub unsafe fn __inplace_merge_46db(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_4106b::<SwitchOp_Case>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<SwitchOp_Case>(__first, __middle);
                 return;
@@ -958,8 +976,8 @@ pub unsafe fn __inplace_merge_46db(
             m2 = lower_bound_Case_ptr_Case_Lambda(__middle, __last, m1, *__comp);
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_4106b::<SwitchOp_Case>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __Cr___rotate_T_T_T_163_44db5::<SwitchOp_Case>(m1, __middle, m2).first;
@@ -1020,11 +1038,12 @@ pub unsafe fn __inplace_merge_1658(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: __wrap_iter<*mut WasmExport>;
-        let mut m2: __wrap_iter<*mut WasmExport>;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: __wrap_iter<*mut WasmExport>; // "median" of [__first, __middle)
+        let mut m2: __wrap_iter<*mut WasmExport>; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<WasmExport>(&raw mut m2, len21);
@@ -1032,6 +1051,7 @@ pub unsafe fn __inplace_merge_1658(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<WasmExport>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_0f5dd::<WasmExport>(__first, __middle);
                 return;
@@ -1043,8 +1063,8 @@ pub unsafe fn __inplace_merge_1658(
             m2 = lower_bound_f60b(__middle, __last, m1.op_deref(), *__comp);
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<WasmExport>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __Cr___rotate_T_T_T_163_fd285::<WasmExport>(m1, __middle, m2).first;
@@ -1107,11 +1127,12 @@ pub unsafe fn __inplace_merge_8b7e(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: *mut *mut Tree;
-        let mut m2: *mut *mut Tree;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: *mut *mut Tree; // "median" of [__first, __middle)
+        let mut m2: *mut *mut Tree; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_ed21f::<*mut Tree>(&raw mut m2, len21);
@@ -1119,6 +1140,7 @@ pub unsafe fn __inplace_merge_8b7e(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_4106b::<*mut Tree>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Tree>(__first, __middle);
                 return;
@@ -1132,8 +1154,8 @@ pub unsafe fn __inplace_merge_8b7e(
             );
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_4106b::<*mut Tree>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __Cr___rotate_T_T_T_163_44db5::<*mut Tree>(m1, __middle, m2).first;
@@ -1194,11 +1216,12 @@ pub unsafe fn __inplace_merge_74d3(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: *mut *mut Tree;
-        let mut m2: *mut *mut Tree;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: *mut *mut Tree; // "median" of [__first, __middle)
+        let mut m2: *mut *mut Tree; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_ed21f::<*mut Tree>(&raw mut m2, len21);
@@ -1206,6 +1229,7 @@ pub unsafe fn __inplace_merge_74d3(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_4106b::<*mut Tree>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Tree>(__first, __middle);
                 return;
@@ -1219,8 +1243,8 @@ pub unsafe fn __inplace_merge_74d3(
             );
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_4106b::<*mut Tree>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __Cr___rotate_T_T_T_163_44db5::<*mut Tree>(m1, __middle, m2).first;
@@ -1281,11 +1305,12 @@ pub unsafe fn __inplace_merge_39eb(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: __wrap_iter<*mut pair_span_const_u8_span_const_u8>;
-        let mut m2: __wrap_iter<*mut pair_span_const_u8_span_const_u8>;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: __wrap_iter<*mut pair_span_const_u8_span_const_u8>; // "median" of [__first, __middle)
+        let mut m2: __wrap_iter<*mut pair_span_const_u8_span_const_u8>; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<pair_span_const_u8_span_const_u8>(
@@ -1303,6 +1328,7 @@ pub unsafe fn __inplace_merge_39eb(
                 _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair_span_const_u8_span_const_u8>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_6094b::<
                     __Cr_span_af3c9<u8, *const u8>,
@@ -1322,8 +1348,8 @@ pub unsafe fn __inplace_merge_39eb(
                 __middle, m2,
             );
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __Cr___rotate_T_T_T_163_aa3f1::<__Cr_span_af3c9<u8, *const u8>, __Cr_span_af3c9<u8, *const u8>>(
@@ -1387,11 +1413,12 @@ pub unsafe fn __inplace_merge_9bec(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: __wrap_iter<*mut pair_span_const_u8_f2cd>;
-        let mut m2: __wrap_iter<*mut pair_span_const_u8_f2cd>;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: __wrap_iter<*mut pair_span_const_u8_f2cd>; // "median" of [__first, __middle)
+        let mut m2: __wrap_iter<*mut pair_span_const_u8_f2cd>; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<pair_span_const_u8_f2cd>(&raw mut m2, len21);
@@ -1405,6 +1432,7 @@ pub unsafe fn __inplace_merge_9bec(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair_span_const_u8_f2cd>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::iter_swap_c381(__first, __middle);
                 return;
@@ -1416,8 +1444,8 @@ pub unsafe fn __inplace_merge_9bec(
             m2 = lower_bound_T::<unique_ptr_DomainDispatcher>(__middle, __last, m1.op_deref(), *__comp);
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair_span_const_u8_f2cd>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __rotate_bbe3(m1, __middle, m2).first;
@@ -1451,7 +1479,7 @@ pub unsafe fn __inplace_merge_f6f0(
         _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair_span_const_u8_span_const_u8>(__middle, __last);
     let buf_size = len1.min(len2);
     let mut unique_buf = __allocate_unique_temporary_buffer::<pair_span_const_u8_span_const_u8>(buf_size);
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     __inplace_merge_39eb(
         __first,
         __middle,
@@ -1474,7 +1502,7 @@ pub unsafe fn __inplace_merge_a45d(
     let len2 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair_span_const_u8_f2cd>(__middle, __last);
     let buf_size = len1.min(len2);
     let mut unique_buf = __allocate_unique_temporary_buffer::<pair_span_const_u8_f2cd>(buf_size);
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     __inplace_merge_9bec(
         __first,
         __middle,

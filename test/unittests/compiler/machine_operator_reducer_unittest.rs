@@ -1017,10 +1017,13 @@ pub static kComparisonBinaryOperators: rt::Const<[ComparisonBinaryOperator; 16]>
     },
 ]);
 
-// Avoid undefined behavior on signed integer overflow.
+/// Avoid undefined behavior on signed integer overflow.
 pub unsafe fn Shl(x: i32, y: i32) -> i32 { (x as u32).wrapping_shl(y as u32) as i32 }
 
 pub unsafe fn Shl_isize(x: isize, y: isize) -> isize { (x as usize).wrapping_shl(y as u32) as isize }
+
+// -----------------------------------------------------------------------------
+// ChangeFloat64ToFloat32
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1066,6 +1069,8 @@ impl MachineOperatorReducerTest_ChangeFloat64ToFloat32WithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeFloat64ToFloat32WithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeFloat64ToFloat32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1248,6 +1253,9 @@ impl MachineOperatorReducerTest_ChangeFloat64ToFloat32WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeFloat64ToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ChangeFloat64ToInt32WithChangeInt32ToFloat64_Test {
@@ -1292,6 +1300,8 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt32WithChangeInt32ToFloat64_Tes
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeFloat64ToInt32WithChangeInt32ToFloat64_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeFloat64ToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1659,6 +1669,9 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt32WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeFloat64ToInt64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ChangeFloat64ToInt64WithChangeInt64ToFloat64_Test {
@@ -1703,6 +1716,8 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt64WithChangeInt64ToFloat64_Tes
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeFloat64ToInt64WithChangeInt64ToFloat64_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeFloat64ToInt64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2070,6 +2085,9 @@ impl MachineOperatorReducerTest_ChangeFloat64ToInt64WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeFloat64ToUint32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ChangeFloat64ToUint32WithChangeUint32ToFloat64_Test {
@@ -2114,6 +2132,8 @@ impl MachineOperatorReducerTest_ChangeFloat64ToUint32WithChangeUint32ToFloat64_T
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeFloat64ToUint32WithChangeUint32ToFloat64_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeFloat64ToUint32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2481,6 +2501,9 @@ impl MachineOperatorReducerTest_ChangeFloat64ToUint32WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeInt32ToFloat64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ChangeInt32ToFloat64WithConstant_Test {
@@ -2525,6 +2548,8 @@ impl MachineOperatorReducerTest_ChangeInt32ToFloat64WithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeInt32ToFloat64WithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeInt32ToFloat64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2707,6 +2732,9 @@ impl MachineOperatorReducerTest_ChangeInt32ToFloat64WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeInt32ToInt64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ChangeInt32ToInt64WithConstant_Test {
@@ -2751,6 +2779,8 @@ impl MachineOperatorReducerTest_ChangeInt32ToInt64WithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeInt32ToInt64WithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeInt32ToInt64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2929,6 +2959,9 @@ impl MachineOperatorReducerTest_ChangeInt32ToInt64WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeInt64ToFloat64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ChangeInt64ToFloat64WithChangeFloat64ToInt64_Test {
@@ -2973,6 +3006,8 @@ impl MachineOperatorReducerTest_ChangeInt64ToFloat64WithChangeFloat64ToInt64_Tes
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeInt64ToFloat64WithChangeFloat64ToInt64_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeInt64ToFloat64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3344,6 +3379,9 @@ impl MachineOperatorReducerTest_ChangeInt64ToFloat64WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeUint32ToFloat64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ChangeUint32ToFloat64WithConstant_Test {
@@ -3388,6 +3426,8 @@ impl MachineOperatorReducerTest_ChangeUint32ToFloat64WithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeUint32ToFloat64WithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeUint32ToFloat64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3573,6 +3613,9 @@ impl MachineOperatorReducerTest_ChangeUint32ToFloat64WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeUint32ToUint64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ChangeUint32ToUint64WithConstant_Test {
@@ -3617,6 +3660,8 @@ impl MachineOperatorReducerTest_ChangeUint32ToUint64WithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ChangeUint32ToUint64WithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeUint32ToUint64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3805,6 +3850,9 @@ impl MachineOperatorReducerTest_ChangeUint32ToUint64WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// TruncateFloat64ToFloat32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_TruncateFloat64ToFloat32WithChangeFloat32ToFloat64_Test {
@@ -3851,6 +3899,8 @@ impl MachineOperatorReducerTest_TruncateFloat64ToFloat32WithChangeFloat32ToFloat
                 .0
                 .0
                 .slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // TruncateFloat64ToFloat32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4222,6 +4272,9 @@ impl MachineOperatorReducerTest_TruncateFloat64ToFloat32WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// TruncateFloat64ToWord32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_TruncateFloat64ToWord32WithChangeInt32ToFloat64_Test {
@@ -4266,6 +4319,8 @@ impl MachineOperatorReducerTest_TruncateFloat64ToWord32WithChangeInt32ToFloat64_
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_TruncateFloat64ToWord32WithChangeInt32ToFloat64_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // TruncateFloat64ToWord32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4633,6 +4688,9 @@ impl MachineOperatorReducerTest_TruncateFloat64ToWord32WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// TruncateInt64ToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_TruncateInt64ToInt32WithChangeInt32ToInt64_Test {
@@ -4677,6 +4735,8 @@ impl MachineOperatorReducerTest_TruncateInt64ToInt32WithChangeInt32ToInt64_Test 
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_TruncateInt64ToInt32WithChangeInt32ToInt64_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // TruncateInt64ToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5407,6 +5467,9 @@ impl MachineOperatorReducerTest_TruncateInt64ToInt32AfterLoadAndBitcast_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// RoundFloat64ToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_RoundFloat64ToInt32WithChangeInt32ToFloat64_Test {
@@ -5451,6 +5514,8 @@ impl MachineOperatorReducerTest_RoundFloat64ToInt32WithChangeInt32ToFloat64_Test
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_RoundFloat64ToInt32WithChangeInt32ToFloat64_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // RoundFloat64ToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5818,6 +5883,9 @@ impl MachineOperatorReducerTest_RoundFloat64ToInt32WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word32And
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test {
@@ -5862,6 +5930,8 @@ impl MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word32AndWithWord32ShlWithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word32And
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8881,6 +8951,9 @@ impl MachineOperatorReducerTest_Word32AndWithIncorrectBitField_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word32Or
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word32OrWithWord32And_Test {
@@ -8924,6 +8997,8 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word32OrWithWord32And_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word32Or
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9021,6 +9096,7 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
                                                     ),
                                                 );
                                                 match rhs {
+                                                    // x | 0 => x
                                                     0 => {
                                                         {
                                                             let mut gtest_are_ = AssertionResultExpectation {
@@ -9094,6 +9170,7 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
                                                             }
                                                         }
                                                     }
+                                                    // x | -1 => -1
                                                     -1 => {
                                                         {
                                                             let mut gtest_are_ = AssertionResultExpectation {
@@ -9155,6 +9232,7 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
                                                             }
                                                         }
                                                     }
+                                                    // (x & K1) | K2 => x | K2, if K1 | K2 == -1
                                                     _ => {
                                                         if (mask | rhs) == -1 {
                                                             {
@@ -9330,6 +9408,9 @@ impl MachineOperatorReducerTest_Word32OrWithWord32And_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word32Xor
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word32XorWithWord32XorAndMinusOne_Test {
@@ -9374,6 +9455,8 @@ impl MachineOperatorReducerTest_Word32XorWithWord32XorAndMinusOne_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word32XorWithWord32XorAndMinusOne_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word32Xor
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9773,6 +9856,9 @@ impl MachineOperatorReducerTest_Word32XorWithWord32XorAndMinusOne_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word32Ror
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_ReduceToWord32RorWithParameters_Test {
@@ -9817,6 +9903,8 @@ impl MachineOperatorReducerTest_ReduceToWord32RorWithParameters_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_ReduceToWord32RorWithParameters_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word32Ror
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -11360,6 +11448,9 @@ impl MachineOperatorReducerTest_Word32RorWithConstants_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word32Sar
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word32SarWithWord32ShlAndComparison_Test {
@@ -11404,6 +11495,8 @@ impl MachineOperatorReducerTest_Word32SarWithWord32ShlAndComparison_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word32SarWithWord32ShlAndComparison_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word32Sar
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -11914,6 +12007,9 @@ impl MachineOperatorReducerTest_Word32SarWithWord32ShlAndLoad_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word32Shr
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word32ShrWithWord32And_Test {
@@ -11957,6 +12053,8 @@ impl MachineOperatorReducerTest_Word32ShrWithWord32And_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word32ShrWithWord32And_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word32Shr
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -12129,6 +12227,9 @@ impl MachineOperatorReducerTest_Word32ShrWithWord32And_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word32Shl
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word32ShlWithZeroShift_Test {
@@ -12172,6 +12273,8 @@ impl MachineOperatorReducerTest_Word32ShlWithZeroShift_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word32ShlWithZeroShift_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word32Shl
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -13201,6 +13304,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                                                     }
                                                 }
                                                 if x == y {
+                                                    // (p >> x) << y => p
                                                     {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         PredicateFormatterFromMatcher::<*mut Node>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_33ad5(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<*mut Node>(p), c"r.replacement()".as_ptr(), &r.replacement());
@@ -13217,6 +13321,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                                                         }
                                                     }
                                                 } else if x < y {
+                                                    // (p >> x) << y => p << (y - x)
                                                     {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
@@ -13266,6 +13371,7 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
                                                         }
                                                     }
                                                 } else {
+                                                    // (p >> x) << y => p >> (x - y)
                                                     {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
@@ -13388,6 +13494,9 @@ impl MachineOperatorReducerTest_Word32ShlWithWord32SarShiftOutZeros_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word64Shl
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word64ShlWithZeroShift_Test {
@@ -13431,6 +13540,8 @@ impl MachineOperatorReducerTest_Word64ShlWithZeroShift_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word64ShlWithZeroShift_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word64Shl
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -14466,6 +14577,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                                                     }
                                                 }
                                                 if x == y {
+                                                    // (p >> x) << y => p
                                                     {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         PredicateFormatterFromMatcher::<*mut Node>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_33ad5(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<*mut Node>(p), c"r.replacement()".as_ptr(), &r.replacement());
@@ -14482,6 +14594,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                                                         }
                                                     }
                                                 } else if x < y {
+                                                    // (p >> x) << y => p << (y - x)
                                                     {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
@@ -14531,6 +14644,7 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
                                                         }
                                                     }
                                                 } else {
+                                                    // (p >> x) << y => p >> (x - y)
                                                     {
                                                         let mut gtest_ar = rt::room!(AssertionResult);
                                                         {
@@ -14653,6 +14767,9 @@ impl MachineOperatorReducerTest_Word64ShlWithWord64SarShiftOutZeros_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word32Equal
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Test {
@@ -14697,9 +14814,12 @@ impl MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Tes
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word32EqualWithShiftedMaskedValueAndConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word32Equal
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // ((x >> K1) & K2) == K3 => (x & (K2 << K1)) == (K3 << K1)
         for mask in rt::values_in(kUint32Values.p()) {
             let mut mask_done = false;
             while !mask_done {
@@ -15228,6 +15348,9 @@ impl MachineOperatorReducerTest_Word32EqualWithAddAndConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Word64Equal
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Test {
@@ -15272,9 +15395,12 @@ impl MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Tes
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Word64EqualWithShiftedMaskedValueAndConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Word64Equal
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // ((x >> K1) & K2) == K3 => (x & (K2 << K1)) == (K3 << K1)
         for mask in rt::values_in(kUint64Values.p()) {
             let mut mask_done = false;
             while !mask_done {
@@ -15803,6 +15929,9 @@ impl MachineOperatorReducerTest_Word64EqualWithAddAndConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Branch
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
@@ -15847,6 +15976,8 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Branch
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -16119,6 +16250,9 @@ impl MachineOperatorReducerTest_BranchWithShiftedMaskedValue_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32Sub
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32SubWithConstant_Test {
@@ -16161,6 +16295,8 @@ impl MachineOperatorReducerTest_Int32SubWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32SubWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32Sub
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -16383,6 +16519,9 @@ impl MachineOperatorReducerTest_Int32SubWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32Div, Int64Div
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32DivWithConstant_Test {
@@ -16425,6 +16564,8 @@ impl MachineOperatorReducerTest_Int32DivWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32DivWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32Div, Int64Div
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -18966,6 +19107,9 @@ impl MachineOperatorReducerTest_Int32DivWithParameters_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Uint32Div, Uint64Div
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Uint32DivWithConstant_Test {
@@ -19009,6 +19153,8 @@ impl MachineOperatorReducerTest_Uint32DivWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Uint32DivWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Uint32Div, Uint64Div
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -20384,6 +20530,9 @@ impl MachineOperatorReducerTest_Uint32DivWithParameters_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32Mod, Uint64Mod
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32ModWithConstant_Test {
@@ -20426,6 +20575,8 @@ impl MachineOperatorReducerTest_Int32ModWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32ModWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32Mod, Uint64Mod
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -23120,6 +23271,9 @@ impl MachineOperatorReducerTest_Int32ModWithParameters_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Uint32Mod, Uint64Mod
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Uint32ModWithConstant_Test {
@@ -23163,6 +23317,8 @@ impl MachineOperatorReducerTest_Uint32ModWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Uint32ModWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Uint32Mod, Uint64Mod
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -24528,6 +24684,9 @@ impl MachineOperatorReducerTest_Uint32ModWithParameters_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32Add, Int64Add
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32AddWithInt32SubWithConstantZero_Test {
@@ -24572,6 +24731,8 @@ impl MachineOperatorReducerTest_Int32AddWithInt32SubWithConstantZero_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32AddWithInt32SubWithConstantZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32Add, Int64Add
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -25442,6 +25603,9 @@ impl MachineOperatorReducerTest_Int64AddMergeConstants_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32Mul, Int64Mul
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32MulMergeConstants_Test {
@@ -25485,6 +25649,8 @@ impl MachineOperatorReducerTest_Int32MulMergeConstants_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32MulMergeConstants_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32Mul, Int64Mul
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -26054,6 +26220,9 @@ impl MachineOperatorReducerTest_Int64MulMergeConstants_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32AddWithOverflow
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32AddWithOverflowWithZero_Test {
@@ -26098,6 +26267,8 @@ impl MachineOperatorReducerTest_Int32AddWithOverflowWithZero_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32AddWithOverflowWithZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32AddWithOverflow
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -26801,6 +26972,9 @@ impl MachineOperatorReducerTest_Int32AddWithOverflowWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32SubWithOverflow
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32SubWithOverflowWithZero_Test {
@@ -26845,6 +27019,8 @@ impl MachineOperatorReducerTest_Int32SubWithOverflowWithZero_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32SubWithOverflowWithZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32SubWithOverflow
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -27385,6 +27561,9 @@ impl MachineOperatorReducerTest_Int32SubWithOverflowWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32MulWithOverflow
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32MulWithOverflowWithZero_Test {
@@ -27429,6 +27608,8 @@ impl MachineOperatorReducerTest_Int32MulWithOverflowWithZero_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32MulWithOverflowWithZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32MulWithOverflow
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -29164,6 +29345,9 @@ impl MachineOperatorReducerTest_Int32MulWithOverflowWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int64Mul
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int64MulWithZero_Test {
@@ -29206,6 +29390,8 @@ impl MachineOperatorReducerTest_Int64MulWithZero_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int64MulWithZero_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int64Mul
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -30492,6 +30678,9 @@ impl MachineOperatorReducerTest_Int64MulWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int32LessThan
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int32LessThanWithWord32Or_Test {
@@ -30535,6 +30724,8 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32Or_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int32LessThanWithWord32Or_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int32LessThan
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -31019,6 +31210,9 @@ impl MachineOperatorReducerTest_Int32LessThanWithWord32SarShiftOutZeros_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Uint32LessThan
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Uint32LessThanWithWord32Sar_Test {
@@ -31062,6 +31256,8 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32Sar_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Uint32LessThanWithWord32Sar_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Uint32LessThan
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -31539,6 +31735,9 @@ impl MachineOperatorReducerTest_Uint32LessThanWithWord32SarShiftOutZeros_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Uint64LessThan
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test {
@@ -31583,6 +31782,8 @@ impl MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Uint64LessThanWithWord64SarShiftOutZeros_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Uint64LessThan
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -32223,6 +32424,7 @@ impl MachineOperatorReducerTest_Uint64LessThanWithInt64AddDontReduce_Test {
                                             this as *mut MachineOperatorReducerTest,
                                             node,
                                         );
+                                        // Don't reduce because of potential overflow
                                         {
                                             let mut gtest_are_ = AssertionResultExpectation {
                                                 assertion_result: AssertionResult::new_bool_0(r.Changed()),
@@ -32441,6 +32643,7 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
                                             node,
                                         );
                                         if k2 == 0 {
+                                            // x <= 0  =>  x == 0
                                             {
                                                 let mut gtest_are_ = AssertionResultExpectation {
                                                     assertion_result: AssertionResult::new_bool_0(r.Changed()),
@@ -32464,6 +32667,7 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
                                                 }
                                             }
                                         } else if k2 == usize::MAX {
+                                            // x <= Max  =>  true
                                             {
                                                 let mut gtest_are_ = AssertionResultExpectation {
                                                     assertion_result: AssertionResult::new_bool_0(r.Changed()),
@@ -32487,6 +32691,7 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
                                                 }
                                             }
                                         } else {
+                                            // Don't reduce because of potential overflow
                                             {
                                                 let mut gtest_are_ = AssertionResultExpectation {
                                                     assertion_result: AssertionResult::new_bool_0(r.Changed()),
@@ -32580,6 +32785,9 @@ impl MachineOperatorReducerTest_Uint64LessThanOrEqualWithInt64AddDontReduce_Test
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Int64LessThan
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test {
@@ -32624,6 +32832,8 @@ impl MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Int64LessThanWithWord64SarShiftOutZeros_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Int64LessThan
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -33137,6 +33347,9 @@ impl MachineOperatorReducerTest_Int64LessThanWithInt32Reduction_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Mul
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64MulWithMinusOne_Test {
@@ -33180,6 +33393,8 @@ impl MachineOperatorReducerTest_Float64MulWithMinusOne_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64MulWithMinusOne_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Mul
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -34095,6 +34310,9 @@ impl MachineOperatorReducerTest_Float64MulWithTwo_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Div
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64DivWithMinusOne_Test {
@@ -34138,6 +34356,8 @@ impl MachineOperatorReducerTest_Float64DivWithMinusOne_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64DivWithMinusOne_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Div
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -34363,9 +34583,11 @@ impl MachineOperatorReducerTest_Float64DivWithPowerOfTwo_Test {
                                 let divisor =
                                     Double::new_usize(exponent.wrapping_shl(Double::kPhysicalSignificandSize as u32));
                                 if divisor.value() == 1.0 {
+                                    // Skip x / 1.0 => x.
                                     break 'next;
                                 }
                                 if !isnormal_f64(1.0 / divisor.value()) {
+                                    // Skip denormals.
                                     break 'next;
                                 }
                                 let r = MachineOperatorReducerTest::Reduce(
@@ -34512,6 +34734,9 @@ impl MachineOperatorReducerTest_Float64DivWithPowerOfTwo_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Acos
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64AcosWithConstant_Test {
@@ -34555,6 +34780,8 @@ impl MachineOperatorReducerTest_Float64AcosWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64AcosWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Acos
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -34735,6 +34962,9 @@ impl MachineOperatorReducerTest_Float64AcosWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Acosh
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64AcoshWithConstant_Test {
@@ -34778,6 +35008,8 @@ impl MachineOperatorReducerTest_Float64AcoshWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64AcoshWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Acosh
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -34958,6 +35190,9 @@ impl MachineOperatorReducerTest_Float64AcoshWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Asin
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64AsinWithConstant_Test {
@@ -35001,6 +35236,8 @@ impl MachineOperatorReducerTest_Float64AsinWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64AsinWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Asin
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -35181,6 +35418,9 @@ impl MachineOperatorReducerTest_Float64AsinWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Asinh
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64AsinhWithConstant_Test {
@@ -35224,6 +35464,8 @@ impl MachineOperatorReducerTest_Float64AsinhWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64AsinhWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Asinh
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -35404,6 +35646,9 @@ impl MachineOperatorReducerTest_Float64AsinhWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Atan
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64AtanWithConstant_Test {
@@ -35447,6 +35692,8 @@ impl MachineOperatorReducerTest_Float64AtanWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64AtanWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Atan
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -35627,6 +35874,9 @@ impl MachineOperatorReducerTest_Float64AtanWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Atanh
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64AtanhWithConstant_Test {
@@ -35670,6 +35920,8 @@ impl MachineOperatorReducerTest_Float64AtanhWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64AtanhWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Atanh
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -35850,6 +36102,9 @@ impl MachineOperatorReducerTest_Float64AtanhWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Atan2
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64Atan2WithConstant_Test {
@@ -35893,6 +36148,8 @@ impl MachineOperatorReducerTest_Float64Atan2WithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64Atan2WithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Atan2
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -36362,6 +36619,9 @@ impl MachineOperatorReducerTest_Float64Atan2WithNaN_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Cos
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64CosWithConstant_Test {
@@ -36405,6 +36665,8 @@ impl MachineOperatorReducerTest_Float64CosWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64CosWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Cos
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -36585,6 +36847,9 @@ impl MachineOperatorReducerTest_Float64CosWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Cosh
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64CoshWithConstant_Test {
@@ -36628,6 +36893,8 @@ impl MachineOperatorReducerTest_Float64CoshWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64CoshWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Cosh
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -36808,6 +37075,9 @@ impl MachineOperatorReducerTest_Float64CoshWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Exp
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64ExpWithConstant_Test {
@@ -36851,6 +37121,8 @@ impl MachineOperatorReducerTest_Float64ExpWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64ExpWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Exp
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -37031,6 +37303,9 @@ impl MachineOperatorReducerTest_Float64ExpWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Log
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64LogWithConstant_Test {
@@ -37074,6 +37349,8 @@ impl MachineOperatorReducerTest_Float64LogWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64LogWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Log
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -37254,6 +37531,9 @@ impl MachineOperatorReducerTest_Float64LogWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Log1p
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64Log1pWithConstant_Test {
@@ -37297,6 +37577,8 @@ impl MachineOperatorReducerTest_Float64Log1pWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64Log1pWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Log1p
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -37477,6 +37759,9 @@ impl MachineOperatorReducerTest_Float64Log1pWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Pow
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64PowWithConstant_Test {
@@ -37520,6 +37805,8 @@ impl MachineOperatorReducerTest_Float64PowWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64PowWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Pow
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -37983,6 +38270,9 @@ impl MachineOperatorReducerTest_Float64PowWithZeroExponent_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Sin
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64SinWithConstant_Test {
@@ -38026,6 +38316,8 @@ impl MachineOperatorReducerTest_Float64SinWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64SinWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Sin
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -38206,6 +38498,9 @@ impl MachineOperatorReducerTest_Float64SinWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Sinh
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64SinhWithConstant_Test {
@@ -38249,6 +38544,8 @@ impl MachineOperatorReducerTest_Float64SinhWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64SinhWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Sinh
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -38429,6 +38726,9 @@ impl MachineOperatorReducerTest_Float64SinhWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Tan
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64TanWithConstant_Test {
@@ -38472,6 +38772,8 @@ impl MachineOperatorReducerTest_Float64TanWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64TanWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Tan
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -38652,6 +38954,9 @@ impl MachineOperatorReducerTest_Float64TanWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Tanh
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64TanhWithConstant_Test {
@@ -38695,6 +39000,8 @@ impl MachineOperatorReducerTest_Float64TanhWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64TanhWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Tanh
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -38875,6 +39182,9 @@ impl MachineOperatorReducerTest_Float64TanhWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64InsertLowWord32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test {
@@ -38919,6 +39229,8 @@ impl MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64InsertLowWord32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -39127,6 +39439,9 @@ impl MachineOperatorReducerTest_Float64InsertLowWord32WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64InsertHighWord32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test {
@@ -39171,6 +39486,8 @@ impl MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64InsertHighWord32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -39379,6 +39696,9 @@ impl MachineOperatorReducerTest_Float64InsertHighWord32WithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64Equal
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64EqualWithConstant_Test {
@@ -39422,6 +39742,8 @@ impl MachineOperatorReducerTest_Float64EqualWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64EqualWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64Equal
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -40063,6 +40385,9 @@ impl MachineOperatorReducerTest_Float64EqualWithFloat32Constant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64LessThan
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64LessThanWithConstant_Test {
@@ -40106,6 +40431,8 @@ impl MachineOperatorReducerTest_Float64LessThanWithConstant_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64LessThanWithConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64LessThan
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -40884,6 +41211,9 @@ impl MachineOperatorReducerTest_Float64LessThanWithFloat32Constant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64LessThanOrEqual
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64LessThanOrEqualWithConstant_Test {
@@ -40928,6 +41258,8 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64LessThanOrEqualWithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64LessThanOrEqual
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -41708,6 +42040,9 @@ impl MachineOperatorReducerTest_Float64LessThanOrEqualWithFloat32Constant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Float64RoundDown
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_Float64RoundDownWithConstant_Test {
@@ -41752,6 +42087,8 @@ impl MachineOperatorReducerTest_Float64RoundDownWithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_Float64RoundDownWithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Float64RoundDown
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -41931,6 +42268,9 @@ impl MachineOperatorReducerTest_Float64RoundDownWithConstant_Test {
     pub unsafe fn dtor(this: *mut Self) { MachineOperatorReducerTest::dtor(this as *mut MachineOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Store
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorReducerTest_StoreRepWord8WithWord32And_Test {
@@ -41974,6 +42314,8 @@ impl MachineOperatorReducerTest_StoreRepWord8WithWord32And_Test {
         MachineOperatorReducerTest::ctor(this as *mut MachineOperatorReducerTest, 2);
         *(this as *mut *const rt::Table) =
             &raw const MachineOperatorReducerTest_StoreRepWord8WithWord32And_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Store
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -43488,8 +43830,8 @@ impl ReducerTester {
     #[inline]
     pub unsafe fn ValueOf_isize(this: *mut Self, op: *const Operator) -> isize { ValueOfOperator_isize(op) }
 
-    // Check that the reduction of this binop applied to constants {a} and {b}
-    // yields the {expect} value.
+    /// Check that the reduction of this binop applied to constants {a} and {b}
+    /// yields the {expect} value.
     #[inline]
     pub unsafe fn CheckFoldBinop_f64(this: *mut Self, expect: f64, a: f64, b: f64) {
         Self::CheckFoldBinop_f64_Node_ptr(this, expect, Self::Constant_f64(this, a), Self::Constant_f64(this, b));
@@ -43520,8 +43862,8 @@ impl ReducerTester {
         );
     }
 
-    // Check that the reduction of this binop applied to {a} and {b} yields
-    // the {expect} value.
+    /// Check that the reduction of this binop applied to {a} and {b} yields
+    /// the {expect} value.
     #[inline]
     pub unsafe fn CheckFoldBinop_f64_Node_ptr(this: *mut Self, expect: f64, a: *mut Node, b: *mut Node) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
@@ -43540,6 +43882,7 @@ impl ReducerTester {
         rt::check!(_cmp, V8_Fatal, c"n != reduction.replacement()");
         // Deal with NaNs.
         if expect == expect {
+            // We do not expect a NaN, check for equality.
             let _cmp = CmpEQImpl_f64_f64(expect, Self::ValueOf_f64(this, Node::op(reduction.replacement())));
             rt::check!(_cmp, V8_Fatal, c"expect == ValueOf<T>(reduction.replacement()->op())");
         } else {
@@ -43568,6 +43911,7 @@ impl ReducerTester {
         rt::check!(_cmp, V8_Fatal, c"n != reduction.replacement()");
         // Deal with NaNs.
         if expect == expect {
+            // We do not expect a NaN, check for equality.
             let _cmp = CmpEQImpl_f32_f32(expect, Self::ValueOf_f32(this, Node::op(reduction.replacement())));
             rt::check!(_cmp, V8_Fatal, c"expect == ValueOf<T>(reduction.replacement()->op())");
         } else {
@@ -43601,6 +43945,7 @@ impl ReducerTester {
         rt::check!(_cmp, V8_Fatal, c"n != reduction.replacement()");
         // Deal with NaNs.
         if expect == expect {
+            // We do not expect a NaN, check for equality.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(expect, Self::ValueOf_i32(this, Node::op(reduction.replacement())));
             rt::check!(_cmp, V8_Fatal, c"expect == ValueOf<T>(reduction.replacement()->op())");
         } else {
@@ -43634,6 +43979,7 @@ impl ReducerTester {
         rt::check!(_cmp, V8_Fatal, c"n != reduction.replacement()");
         // Deal with NaNs.
         if expect == expect {
+            // We do not expect a NaN, check for equality.
             let _cmp = CmpEQImpl_isize_isize(expect, Self::ValueOf_isize(this, Node::op(reduction.replacement())));
             rt::check!(_cmp, V8_Fatal, c"expect == ValueOf<T>(reduction.replacement()->op())");
         } else {
@@ -43644,8 +43990,8 @@ impl ReducerTester {
         }
     }
 
-    // Check that the reduction of this binop applied to {a} and {b} yields
-    // the {expect} node.
+    /// Check that the reduction of this binop applied to {a} and {b} yields
+    /// the {expect} node.
     #[inline]
     pub unsafe fn CheckBinop(this: *mut Self, expect: *mut Node, a: *mut Node, b: *mut Node) {
         rt::check!(!(*this).binop.is_null(), V8_Fatal, c"binop");
@@ -43664,8 +44010,8 @@ impl ReducerTester {
         rt::check!(_cmp, V8_Fatal, c"expect == reduction.replacement()");
     }
 
-    // Check that the reduction of this binop applied to {left} and {right} yields
-    // this binop applied to {left_expect} and {right_expect}.
+    /// Check that the reduction of this binop applied to {left} and {right} yields
+    /// this binop applied to {left_expect} and {right_expect}.
     #[inline]
     pub unsafe fn CheckFoldBinop(
         this: *mut Self,
@@ -43694,8 +44040,8 @@ impl ReducerTester {
         rt::check!(_cmp, V8_Fatal, c"right_expect == reduction.replacement()->InputAt(1)");
     }
 
-    // Check that the reduction of this binop applied to {left} and {right} yields
-    // the {op_expect} applied to {left_expect} and {right_expect}.
+    /// Check that the reduction of this binop applied to {left} and {right} yields
+    /// the {op_expect} applied to {left_expect} and {right_expect}.
     #[inline]
     pub unsafe fn CheckFoldBinop_i32_Operator_ptr(
         this: *mut Self,
@@ -43729,8 +44075,8 @@ impl ReducerTester {
         rt::check!(_cmp, V8_Fatal, c"right_expect == r.replacement()->InputAt(1)");
     }
 
-    // Check that the reduction of this binop applied to {left} and {right} yields
-    // the {op_expect} applied to {left_expect} and {right_expect}.
+    /// Check that the reduction of this binop applied to {left} and {right} yields
+    /// the {op_expect} applied to {left_expect} and {right_expect}.
     #[inline]
     pub unsafe fn CheckFoldBinop_i32_Node_ptr_Operator_ptr_i32_Node_ptr_Node_ptr_358(
         this: *mut Self,
@@ -43813,8 +44159,8 @@ impl ReducerTester {
         rt::check!(_cmp, V8_Fatal, c"right_expect == ValueOf<T>(r.replacement()->InputAt(1)->op())");
     }
 
-    // Check that if the given constant appears on the left, the reducer will
-    // swap it to be on the right.
+    /// Check that if the given constant appears on the left, the reducer will
+    /// swap it to be on the right.
     #[inline]
     pub unsafe fn CheckPutConstantOnRight_i32(this: *mut Self, constant: i32) {
         // TODO(titzer): CHECK(binop->HasProperty(Operator::kCommutative));
@@ -43860,8 +44206,8 @@ impl ReducerTester {
         }
     }
 
-    // Check that if the given constant appears on the left, the reducer will
-    // *NOT* swap it to be on the right.
+    /// Check that if the given constant appears on the left, the reducer will
+    /// *NOT* swap it to be on the right.
     #[inline]
     pub unsafe fn CheckDontPutConstantOnRight_i32(this: *mut Self, constant: i32) {
         rt::check!(
@@ -43986,11 +44332,11 @@ impl MachineOperatorReducerTesterTest_ReduceWord32And_Test {
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_i32(R, 0);
         let minus_1 = ReducerTester::Constant_i32(R, -1);
-        ReducerTester::CheckBinop(R, zero, x, zero);
-        ReducerTester::CheckBinop(R, zero, zero, x);
-        ReducerTester::CheckBinop(R, x, x, minus_1);
-        ReducerTester::CheckBinop(R, x, minus_1, x);
-        ReducerTester::CheckBinop(R, x, x, x);
+        ReducerTester::CheckBinop(R, zero, x, zero); // x  & 0  => 0
+        ReducerTester::CheckBinop(R, zero, zero, x); // 0  & x  => 0
+        ReducerTester::CheckBinop(R, x, x, minus_1); // x  & -1 => 0
+        ReducerTester::CheckBinop(R, x, minus_1, x); // -1 & x  => 0
+        ReducerTester::CheckBinop(R, x, x, x); // x  & x  => x
     }
 }
 
@@ -44122,11 +44468,11 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Or_Test {
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_i32(R, 0);
         let minus_1 = ReducerTester::Constant_i32(R, -1);
-        ReducerTester::CheckBinop(R, x, x, zero);
-        ReducerTester::CheckBinop(R, x, zero, x);
-        ReducerTester::CheckBinop(R, minus_1, x, minus_1);
-        ReducerTester::CheckBinop(R, minus_1, minus_1, x);
-        ReducerTester::CheckBinop(R, x, x, x);
+        ReducerTester::CheckBinop(R, x, x, zero); // x  & 0  => x
+        ReducerTester::CheckBinop(R, x, zero, x); // 0  & x  => x
+        ReducerTester::CheckBinop(R, minus_1, x, minus_1); // x  & -1 => -1
+        ReducerTester::CheckBinop(R, minus_1, minus_1, x); // -1 & x  => -1
+        ReducerTester::CheckBinop(R, x, x, x); // x  & x  => x
     }
 }
 
@@ -44258,9 +44604,9 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Xor_Test {
         ReducerTester::CheckPutConstantOnRight_i32(R, 4403);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_i32(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
-        ReducerTester::CheckBinop(R, x, zero, x);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, x);
+        ReducerTester::CheckBinop(R, x, x, zero); // x ^ 0  => x
+        ReducerTester::CheckBinop(R, x, zero, x); // 0 ^ x  => x
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, x); // x ^ x  => 0
     }
 }
 
@@ -44381,6 +44727,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Shl_Test {
         );
         let _R = rt::guard(R);
         (*R).binop = MachineOperatorBuilder::Word32Shl(&raw mut (*R).machine);
+        // TODO(titzer): out of range shifts
         let range_1 = ValueHelper::int32_vector();
         for x in rt::values(range_1.begin(), range_1.end()) {
             for y in 0..32i32 {
@@ -44390,7 +44737,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Shl_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_i32(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
+        ReducerTester::CheckBinop(R, x, x, zero); // x << 0  => x
     }
 }
 
@@ -44520,7 +44867,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord64Shl_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_isize(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
+        ReducerTester::CheckBinop(R, x, x, zero); // x << 0  => x
     }
 }
 
@@ -44641,6 +44988,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Shr_Test {
         );
         let _R = rt::guard(R);
         (*R).binop = MachineOperatorBuilder::Word32Shr(&raw mut (*R).machine);
+        // TODO(titzer): test out of range shifts
         let range_1 = ValueHelper::uint32_vector();
         for x in rt::values(range_1.begin(), range_1.end()) {
             for y in 0..32u32 {
@@ -44650,7 +44998,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Shr_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_i32(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
+        ReducerTester::CheckBinop(R, x, x, zero); // x >>> 0  => x
     }
 }
 
@@ -44780,7 +45128,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord64Shr_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_isize(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
+        ReducerTester::CheckBinop(R, x, x, zero); // x >>> 0  => x
     }
 }
 
@@ -44901,6 +45249,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Sar_Test {
         );
         let _R = rt::guard(R);
         (*R).binop = MachineOperatorBuilder::Word32Sar(&raw mut (*R).machine);
+        // TODO(titzer): test out of range shifts
         let range_1 = ValueHelper::int32_vector();
         for x in rt::values(range_1.begin(), range_1.end()) {
             for y in 0..32i32 {
@@ -44910,7 +45259,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord32Sar_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_i32(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
+        ReducerTester::CheckBinop(R, x, x, zero); // x >> 0  => x
     }
 }
 
@@ -45040,7 +45389,7 @@ impl MachineOperatorReducerTesterTest_ReduceWord64Sar_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 44);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_isize(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
+        ReducerTester::CheckBinop(R, x, x, zero); // x >> 0  => x
     }
 }
 
@@ -45322,9 +45671,9 @@ impl MachineOperatorReducerTesterTest_Word32Equal_Test {
             x,
             y,
         );
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, x, x);
-        ReducerTester::CheckFoldBinop(R, x, y, sub, zero);
-        ReducerTester::CheckFoldBinop(R, x, y, zero, sub);
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, x, x); // x == x  => 1
+        ReducerTester::CheckFoldBinop(R, x, y, sub, zero); // x - y == 0  => x == y
+        ReducerTester::CheckFoldBinop(R, x, y, zero, sub); // 0 == x - y  => x == y
     }
 }
 
@@ -45454,8 +45803,8 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Add_Test {
         ReducerTester::CheckPutConstantOnRight_i32(R, 4407);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_i32(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
-        ReducerTester::CheckBinop(R, x, zero, x);
+        ReducerTester::CheckBinop(R, x, x, zero); // x + 0  => x
+        ReducerTester::CheckBinop(R, x, zero, x); // 0 + x  => x
     }
 }
 
@@ -45585,8 +45934,8 @@ impl MachineOperatorReducerTesterTest_ReduceInt64Add_Test {
         ReducerTester::CheckPutConstantOnRight_i32(R, 41);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_isize(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
-        ReducerTester::CheckBinop(R, x, zero, x);
+        ReducerTester::CheckBinop(R, x, x, zero); // x + 0 => x
+        ReducerTester::CheckBinop(R, x, zero, x); // 0 + x => x
     }
 }
 
@@ -45716,7 +46065,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Sub_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 412);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_i32(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
+        ReducerTester::CheckBinop(R, x, x, zero); // x - 0  => x
     }
 }
 
@@ -45846,8 +46195,8 @@ impl MachineOperatorReducerTesterTest_ReduceInt64Sub_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 42);
         let x = ReducerTester::Parameter(R, 0);
         let zero = ReducerTester::Constant_isize(R, 0);
-        ReducerTester::CheckBinop(R, x, x, zero);
-        ReducerTester::CheckFoldBinop_isize_isize_Node_ptr_Node_ptr_3515(R, 0, x, x);
+        ReducerTester::CheckBinop(R, x, x, zero); // x - 0 => x
+        ReducerTester::CheckFoldBinop_isize_isize_Node_ptr_Node_ptr_3515(R, 0, x, x); // x - x => 0
         let k = ReducerTester::Constant_isize(R, 6);
         ReducerTester::CheckFoldBinop_isize_Node_ptr_Operator_ptr_isize_Node_ptr_Node_ptr_3(
             R,
@@ -45856,7 +46205,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt64Sub_Test {
             -6,
             x,
             k,
-        );
+        ); // x - K => x + -K
     }
 }
 
@@ -45989,10 +46338,10 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mul_Test {
         let zero = ReducerTester::Constant_i32(R, 0);
         let one = ReducerTester::Constant_i32(R, 1);
         let minus_one = ReducerTester::Constant_i32(R, -1);
-        ReducerTester::CheckBinop(R, zero, x, zero);
-        ReducerTester::CheckBinop(R, zero, zero, x);
-        ReducerTester::CheckBinop(R, x, x, one);
-        ReducerTester::CheckBinop(R, x, one, x);
+        ReducerTester::CheckBinop(R, zero, x, zero); // x * 0  => 0
+        ReducerTester::CheckBinop(R, zero, zero, x); // 0 * x  => 0
+        ReducerTester::CheckBinop(R, x, x, one); // x * 1  => x
+        ReducerTester::CheckBinop(R, x, one, x); // 1 * x  => x
         ReducerTester::CheckFoldBinop_i32_Operator_ptr(
             R,
             0,
@@ -46000,7 +46349,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mul_Test {
             x,
             minus_one,
             x,
-        );
+        ); // -1 * x  => 0 - x
         ReducerTester::CheckFoldBinop_i32_Operator_ptr(
             R,
             0,
@@ -46008,7 +46357,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mul_Test {
             x,
             x,
             minus_one,
-        );
+        ); // x * -1  => 0 - x
         for n in 1..31i32 {
             let multiplier = ReducerTester::Constant_i32(R, 1i32.wrapping_shl(n as u32));
             ReducerTester::CheckFoldBinop_i32_Node_ptr_Operator_ptr_i32_Node_ptr_Node_ptr_358(
@@ -46018,7 +46367,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mul_Test {
                 n,
                 x,
                 multiplier,
-            );
+            ); // x * 2^n => x << n
             ReducerTester::CheckFoldBinop_i32_Node_ptr_Operator_ptr_i32_Node_ptr_Node_ptr_358(
                 R,
                 x,
@@ -46026,7 +46375,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mul_Test {
                 n,
                 multiplier,
                 x,
-            );
+            ); // 2^n * x => x << n
         }
     }
 }
@@ -46152,9 +46501,10 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Div_Test {
             let range_2 = ValueHelper::int32_vector();
             for y in rt::values(range_2.begin(), range_2.end()) {
                 if y == 0 {
+                    // TODO(titzer): test / 0
                     continue;
                 }
-                let r: i32 = if y == -1 { NegateWithWraparound_i32(x) } else { rt::div(x, y) };
+                let r: i32 = if y == -1 { NegateWithWraparound_i32(x) } else { rt::div(x, y) }; // INT_MIN / -1 may explode in C
                 ReducerTester::CheckFoldBinop_i32(R, r, x, y);
             }
         }
@@ -46163,7 +46513,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Div_Test {
         let x = ReducerTester::Parameter(R, 0);
         let one = ReducerTester::Constant_i32(R, 1);
         let minus_one = ReducerTester::Constant_i32(R, -1);
-        ReducerTester::CheckBinop(R, x, x, one);
+        ReducerTester::CheckBinop(R, x, x, one); // x / 1  => x
         // TODO(titzer):                          // 0 / x  => 0 if x != 0
         // TODO(titzer):                          // x / 2^n => x >> n and round
         ReducerTester::CheckFoldBinop_i32_Operator_ptr(
@@ -46173,7 +46523,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Div_Test {
             x,
             x,
             minus_one,
-        );
+        ); // x / -1  => 0 - x
     }
 }
 
@@ -46299,6 +46649,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Div_Test {
             let range_2 = ValueHelper::uint32_vector();
             for y in rt::values(range_2.begin(), range_2.end()) {
                 if y == 0 {
+                    // TODO(titzer): test / 0
                     continue;
                 }
                 ReducerTester::CheckFoldBinop_i32(R, rt::div(x, y) as i32, x as i32, y as i32);
@@ -46308,7 +46659,9 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Div_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, -44371);
         let x = ReducerTester::Parameter(R, 0);
         let one = ReducerTester::Constant_i32(R, 1);
-        ReducerTester::CheckBinop(R, x, x, one);
+        ReducerTester::CheckBinop(R, x, x, one); // x / 1  => x
+        // TODO(titzer):                            // 0 / x  => 0 if x != 0
+
         for n in 1..32u32 {
             let divisor = ReducerTester::Constant_i32(R, 1u32.wrapping_shl(n) as i32);
             ReducerTester::CheckFoldBinop_i32_Node_ptr_Operator_ptr_i32_Node_ptr_Node_ptr_358(
@@ -46318,7 +46671,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Div_Test {
                 n as i32,
                 x,
                 divisor,
-            );
+            ); // x / 2^n => x >> n
         }
     }
 }
@@ -46444,9 +46797,10 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mod_Test {
             let range_2 = ValueHelper::int32_vector();
             for y in rt::values(range_2.begin(), range_2.end()) {
                 if y == 0 {
+                    // TODO(titzer): test % 0
                     continue;
                 }
-                let r: i32 = if y == -1 { 0 } else { rt::rem(x, y) };
+                let r: i32 = if y == -1 { 0 } else { rt::rem(x, y) }; // INT_MIN % -1 may explode in C
                 ReducerTester::CheckFoldBinop_i32(R, r, x, y);
             }
         }
@@ -46454,7 +46808,8 @@ impl MachineOperatorReducerTesterTest_ReduceInt32Mod_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, -4401);
         let x = ReducerTester::Parameter(R, 0);
         let one = ReducerTester::Constant_i32(R, 1);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, one);
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, one); // x % 1  => 0
+        // TODO(titzer):                       // x % 2^n => x & 2^n-1 and round
     }
 }
 
@@ -46580,6 +46935,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Mod_Test {
             let range_2 = ValueHelper::uint32_vector();
             for y in rt::values(range_2.begin(), range_2.end()) {
                 if y == 0 {
+                    // TODO(titzer): test x % 0
                     continue;
                 }
                 ReducerTester::CheckFoldBinop_i32(R, rt::rem(x, y) as i32, x as i32, y as i32);
@@ -46589,7 +46945,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Mod_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, -4371);
         let x = ReducerTester::Parameter(R, 0);
         let one = ReducerTester::Constant_i32(R, 1);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, one);
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, one); // x % 1  => 0
         for n in 1..32u32 {
             let divisor = ReducerTester::Constant_i32(R, 1u32.wrapping_shl(n) as i32);
             ReducerTester::CheckFoldBinop_i32_Node_ptr_Operator_ptr_i32_Node_ptr_Node_ptr_358(
@@ -46599,7 +46955,7 @@ impl MachineOperatorReducerTesterTest_ReduceUint32Mod_Test {
                 1u32.wrapping_shl(n).wrapping_sub(1) as i32,
                 x,
                 divisor,
-            );
+            ); // x % 2^n => x & 2^n-1
         }
     }
 }
@@ -46731,7 +47087,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32LessThan_Test {
         ReducerTester::CheckDontPutConstantOnRight_i32(R, 41399);
         ReducerTester::CheckDontPutConstantOnRight_i32(R, -440197);
         let x = ReducerTester::Parameter(R, 0);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, x);
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, x); // x < x  => 0
     }
 }
 
@@ -46867,7 +47223,7 @@ impl MachineOperatorReducerTesterTest_ReduceInt32LessThanOrEqual_Test {
             ReducerTester::CheckDontPutConstantOnRight_i32(R, i);
         }
         let x = ReducerTester::Parameter(R, 0);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, x, x);
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, x, x); // x <= x => 1
     }
 }
 
@@ -47002,9 +47358,9 @@ impl MachineOperatorReducerTesterTest_ReduceUint32LessThan_Test {
         let x = ReducerTester::Parameter(R, 0);
         let max = (*R).maxuint32;
         let zero = ReducerTester::Constant_i32(R, 0);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, max, x);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, zero);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, x);
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, max, x); // M < x  => 0
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, zero); // x < 0  => 0
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 0, x, x); // x < x  => 0
     }
 }
 
@@ -47140,9 +47496,9 @@ impl MachineOperatorReducerTesterTest_ReduceUint32LessThanOrEqual_Test {
         let x = ReducerTester::Parameter(R, 0);
         let max = (*R).maxuint32;
         let zero = ReducerTester::Constant_i32(R, 0);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, x, max);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, zero, x);
-        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, x, x);
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, x, max); // x <= M  => 1
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, zero, x); // 0 <= x  => 1
+        ReducerTester::CheckFoldBinop_i32_i32_Node_ptr_Node_ptr_3515(R, 1, x, x); // x <= x  => 1
     }
 }
 
@@ -47284,6 +47640,7 @@ impl MachineOperatorReducerTesterTest_ReduceLoadStore_Test {
             );
             let _reducer = rt::guard(reducer);
             let reduction = MachineOperatorReducer::Reduce(reducer, load);
+            // loads should not be reduced.
             rt::check!(!reduction.Changed(), V8_Fatal, c"!reduction.Changed()");
         }
         {
@@ -47308,6 +47665,7 @@ impl MachineOperatorReducerTesterTest_ReduceLoadStore_Test {
             );
             let _reducer_2 = rt::guard(reducer);
             let reduction = MachineOperatorReducer::Reduce(reducer, store);
+            // stores should not be reduced.
             rt::check!(!reduction.Changed(), V8_Fatal, c"!reduction.Changed()");
         }
     }

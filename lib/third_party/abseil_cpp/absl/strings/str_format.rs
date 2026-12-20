@@ -87,17 +87,17 @@ use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::ex
 };
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 
-// UntypedFormatSpec
-//
-// A type-erased class that can be used directly within untyped API entry
-// points. An `UntypedFormatSpec` is specifically used as an argument to
-// `FormatUntyped()`.
-//
-// Example:
-//
-//   absl::UntypedFormatSpec format("%d");
-//   std::string out;
-//   CHECK(absl::FormatUntyped(&out, format, {absl::FormatArg(1)}));
+/// UntypedFormatSpec
+///
+/// A type-erased class that can be used directly within untyped API entry
+/// points. An `UntypedFormatSpec` is specifically used as an argument to
+/// `FormatUntyped()`.
+///
+/// Example:
+///
+///   absl::UntypedFormatSpec format("%d");
+///   std::string out;
+///   CHECK(absl::FormatUntyped(&out, format, {absl::FormatArg(1)}));
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UntypedFormatSpec {
@@ -111,16 +111,16 @@ impl UntypedFormatSpec {
     }
 }
 
-// StreamFormat()
-//
-// Writes to an output stream given a format string and zero or more arguments,
-// generally in a manner that is more efficient than streaming the result of
-// `absl::StrFormat()`. The returned object must be streamed before the full
-// expression ends.
-//
-// Example:
-//
-//   std::cout << StreamFormat("%12.6f", 3.14);
+/// StreamFormat()
+///
+/// Writes to an output stream given a format string and zero or more arguments,
+/// generally in a manner that is more efficient than streaming the result of
+/// `absl::StrFormat()`. The returned object must be streamed before the full
+/// expression ends.
+///
+/// Example:
+///
+///   std::cout << StreamFormat("%12.6f", 3.14);
 pub unsafe fn StreamFormat_const_i8_ptr_f64_usize(
     ret: *mut Streamable,
     format: *const FormatSpecTemplate_262148_654848_655355,
@@ -349,41 +349,145 @@ pub unsafe fn StreamFormat_usize(
     );
 }
 
-// FormatRawSink
-//
-// FormatRawSink is a type erased wrapper around arbitrary sink objects
-// specifically used as an argument to `Format()`.
-//
-// All the object has to do define an overload of `AbslFormatFlush()` for the
-// sink, usually by adding a ADL-based free function in the same namespace as
-// the sink:
-//
-//   void AbslFormatFlush(MySink* dest, absl::string_view part);
-//
-// where `dest` is the pointer passed to `absl::Format()`. The function should
-// append `part` to `dest`.
-//
-// FormatRawSink does not own the passed sink object. The passed object must
-// outlive the FormatRawSink.
+// -----------------------------------------------------------------------------
+// Custom Output Formatting Functions
+// -----------------------------------------------------------------------------
+
+/// FormatRawSink
+///
+/// FormatRawSink is a type erased wrapper around arbitrary sink objects
+/// specifically used as an argument to `Format()`.
+///
+/// All the object has to do define an overload of `AbslFormatFlush()` for the
+/// sink, usually by adding a ADL-based free function in the same namespace as
+/// the sink:
+///
+///   void AbslFormatFlush(MySink* dest, absl::string_view part);
+///
+/// where `dest` is the pointer passed to `absl::Format()`. The function should
+/// append `part` to `dest`.
+///
+/// FormatRawSink does not own the passed sink object. The passed object must
+/// outlive the FormatRawSink.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatRawSink {
     pub sink_: FormatRawSinkImpl,
 }
 
-// FormatConversionChar
+// ------------------------------------------------------------------------------
+// StrFormat Extensions
+// ------------------------------------------------------------------------------
 //
-// Specifies the formatting character provided in the format string
-// passed to `StrFormat()`.
+// AbslStringify()
+//
+// A simpler customization API for formatting user-defined types using
+// absl::StrFormat(). The API relies on detecting an overload in the
+// user-defined type's namespace of a free (non-member) `AbslStringify()`
+// function as a friend definition with the following signature:
+//
+// template <typename Sink>
+// void AbslStringify(Sink& sink, const X& value);
+//
+// An `AbslStringify()` overload for a type should only be declared in the same
+// file and namespace as said type.
+//
+// Note that unlike with AbslFormatConvert(), AbslStringify() does not allow
+// customization of allowed conversion characters. AbslStringify() uses `%v` as
+// the underlying conversion specifier. Additionally, AbslStringify() supports
+// use with absl::StrCat while AbslFormatConvert() does not.
+//
+// Example:
+//
+// struct Point {
+//   // To add formatting support to `Point`, we simply need to add a free
+//   // (non-member) function `AbslStringify()`. This method prints in the
+//   // request format using the underlying `%v` specifier. You can add such a
+//   // free function using a friend declaration within the body of the class.
+//   // The sink parameter is a templated type to avoid requiring dependencies.
+//   template <typename Sink>
+//   friend void AbslStringify(Sink& sink, const Point& p) {
+//     absl::Format(&sink, "(%v, %v)", p.x, p.y);
+//   }
+//
+//   int x;
+//   int y;
+// };
+//
+// AbslFormatConvert()
+//
+// The StrFormat library provides a customization API for formatting
+// user-defined types using absl::StrFormat(). The API relies on detecting an
+// overload in the user-defined type's namespace of a free (non-member)
+// `AbslFormatConvert()` function, usually as a friend definition with the
+// following signature:
+//
+// absl::FormatConvertResult<...> AbslFormatConvert(
+//     const X& value,
+//     const absl::FormatConversionSpec& spec,
+//     absl::FormatSink *sink);
+//
+// An `AbslFormatConvert()` overload for a type should only be declared in the
+// same file and namespace as said type.
+//
+// The abstractions within this definition include:
+//
+// * An `absl::FormatConversionSpec` to specify the fields to pull from a
+//   user-defined type's format string
+// * An `absl::FormatSink` to hold the converted string data during the
+//   conversion process.
+// * An `absl::FormatConvertResult` to hold the status of the returned
+//   formatting operation
+//
+// The return type encodes all the conversion characters that your
+// AbslFormatConvert() routine accepts.  The return value should be {true}.
+// A return value of {false} will result in `StrFormat()` returning
+// an empty string.  This result will be propagated to the result of
+// `FormatUntyped`.
+//
+// Example:
+//
+// struct Point {
+//   // To add formatting support to `Point`, we simply need to add a free
+//   // (non-member) function `AbslFormatConvert()`.  This method interprets
+//   // `spec` to print in the request format. The allowed conversion characters
+//   // can be restricted via the type of the result, in this example
+//   // string and integral formatting are allowed (but not, for instance
+//   // floating point characters like "%f").  You can add such a free function
+//   // using a friend declaration within the body of the class:
+//   friend absl::FormatConvertResult<absl::FormatConversionCharSet::kString |
+//                                    absl::FormatConversionCharSet::kIntegral>
+//   AbslFormatConvert(const Point& p, const absl::FormatConversionSpec& spec,
+//                     absl::FormatSink* s) {
+//     if (spec.conversion_char() == absl::FormatConversionChar::s) {
+//       absl::Format(s, "x=%vy=%v", p.x, p.y);
+//     } else {
+//       absl::Format(s, "%v,%v", p.x, p.y);
+//     }
+//     return {true};
+//   }
+//
+//   int x;
+//   int y;
+// };
+
+// clang-format off
+
+/// FormatConversionChar
+///
+/// Specifies the formatting character provided in the format string
+/// passed to `StrFormat()`.
 pub type FormatConversionChar = u8;
 pub mod format_conversion_char {
     pub const c: u8 = 0;
+    /// text
     pub const s: u8 = 1;
     pub const d: u8 = 2;
     pub const i: u8 = 3;
     pub const o: u8 = 4;
     pub const u: u8 = 5;
     pub const x: u8 = 6;
+    /// int
     pub const X: u8 = 7;
     pub const f: u8 = 8;
     pub const F: u8 = 9;
@@ -392,27 +496,32 @@ pub mod format_conversion_char {
     pub const g: u8 = 12;
     pub const G: u8 = 13;
     pub const a: u8 = 14;
+    /// float
     pub const A: u8 = 15;
     pub const n: u8 = 16;
     pub const p: u8 = 17;
+    /// misc
     pub const v: u8 = 18;
 }
 
-// FormatConversionCharSet
-//
-// Specifies the _accepted_ conversion types as a template parameter to
-// FormatConvertResult for custom implementations of `AbslFormatConvert`.
-// Note the helper predefined alias definitions (kIntegral, etc.) below.
+/// FormatConversionCharSet
+///
+/// Specifies the _accepted_ conversion types as a template parameter to
+/// FormatConvertResult for custom implementations of `AbslFormatConvert`.
+/// Note the helper predefined alias definitions (kIntegral, etc.) below.
 pub type FormatConversionCharSet = usize;
 pub mod format_conversion_char_set {
+    /// text
     pub const c: usize = 2;
     pub const s: usize = 4;
+    /// integer
     pub const d: usize = 8;
     pub const i: usize = 16;
     pub const o: usize = 32;
     pub const u: usize = 64;
     pub const x: usize = 128;
     pub const X: usize = 256;
+    /// Float
     pub const f: usize = 512;
     pub const F: usize = 1024;
     pub const e: usize = 2048;
@@ -421,10 +530,13 @@ pub mod format_conversion_char_set {
     pub const G: usize = 16384;
     pub const a: usize = 32768;
     pub const A: usize = 65536;
+    /// misc
     pub const n: usize = 131072;
     pub const p: usize = 262144;
     pub const v: usize = 524288;
+    /// Used for width/precision '*' specification.
     pub const kStar: usize = 1;
+    /// Some predefined values:
     pub const kIntegral: usize = d | i | u | o | x | X;
     pub const kFloating: usize = a | e | f | g | A | E | F | G;
     pub const kNumeric: usize = kIntegral | kFloating;
@@ -432,12 +544,12 @@ pub mod format_conversion_char_set {
     pub const kPointer: usize = p;
 }
 
-// FormatSink
-//
-// A format sink is a generic abstraction to which conversions may write their
-// formatted string data. `absl::FormatConvert()` uses this sink to write its
-// formatted string.
-//
+/// FormatSink
+///
+/// A format sink is a generic abstraction to which conversions may write their
+/// formatted string data. `absl::FormatConvert()` uses this sink to write its
+/// formatted string.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatSink {
@@ -445,15 +557,15 @@ pub struct FormatSink {
 }
 
 impl FormatSink {
-    // Overload of FormatSink::Append() for appending the characters of a string
-    // view to a format sink.
+    /// Overload of FormatSink::Append() for appending the characters of a string
+    /// view to a format sink.
     #[inline]
     pub unsafe fn Append(this: *mut Self, v: basic_string_view<i8, char_traits_i8>) {
         FormatSinkImpl::Append((*this).sink_, v);
     }
 }
 
-// Support `absl::Format(&sink, format, args...)`.
+/// Support `absl::Format(&sink, format, args...)`.
 #[inline]
 pub unsafe fn AbslFormatFlush(sink: *mut FormatSink, v: basic_string_view<i8, char_traits_i8>) {
     FormatSink::Append(sink, v);

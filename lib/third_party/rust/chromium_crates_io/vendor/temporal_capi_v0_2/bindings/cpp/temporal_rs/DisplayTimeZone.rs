@@ -20,7 +20,7 @@ impl temporal_rs_DisplayTimeZone {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Auto } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: DisplayTimeZone_Value) -> Self { Self { value: v } }
 

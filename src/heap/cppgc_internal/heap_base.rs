@@ -337,7 +337,6 @@ impl HeapBase {
         ObjectSizeCounter::GetSize(&mut ObjectSizeCounter::new(), Self::raw_heap_const(this) as *mut RawHeap)
     }
 
-    // static
     pub unsafe fn InitializePageBackend(allocator: *mut PageAllocator) -> unique_ptr_PageBackend {
         let caged_heap = CagedHeap::Instance();
         make_unique_PageBackend_0(
@@ -346,6 +345,7 @@ impl HeapBase {
         )
     }
 
+    /// Returns amount of bytes allocated while executing prefinalizers.
     pub unsafe fn ExecutePreFinalizers(this: *mut Self) -> usize {
         // Pre finalizers are forbidden from allocating objects.
         rt::local!(no_gc_scope, DisallowGarbageCollectionScope);
@@ -378,9 +378,14 @@ impl HeapBase {
         OldToNewRememberedSet::Reset(&raw mut (*this).remembered_set_);
     }
 
+    /// Termination drops all roots (clears them out) and runs garbage collections
+    /// in a bounded fixed point loop  until no new objects are created in
+    /// destructors. Exceeding the loop bound results in a crash.
     pub unsafe fn Terminate(this: *mut Self) {
         rt::check!(!Self::IsMarking(this), V8_Fatal, c"!IsMarking()");
         rt::check!(!Self::IsGCForbidden(this), V8_Fatal, c"!IsGCForbidden()");
+        // Cannot use IsGCAllowed() as `Terminate()` will be invoked after detaching
+        // which implies GC is prohibited at this point.
         rt::check!(
             !Sweeper::IsSweepingOnMutatorThread(Self::sweeper(this)),
             V8_Fatal,
@@ -523,6 +528,7 @@ impl HeapBase {
         );
     }
 
+    /// MoveListener implementation:
     pub unsafe fn OnMove(this: *mut Self, from: *mut u8, to: *mut u8, size_including_header: usize) {
         let header_from = from as *mut HeapObjectHeader;
         let it = container_internal_raw_hash_set_60269::<FlatHashSetPolicy<*mut HeapObjectHeader>>::container_internal_find_T_3509_8cf2b(&raw mut (*this).sampled_objects_.base, &raw const header_from);
@@ -553,6 +559,8 @@ impl HeapBase {
     }
 
     pub unsafe fn RegisterMoveListener(this: *mut Self, listener: *mut MoveListener) {
+        // Registering the same listener multiple times would work, but probably
+        // indicates a mistake in the component requesting the registration.
         vector_MoveListener_ptr::__Cr_push_back_T_7444b(&raw mut (*this).move_listeners_, listener);
     }
 
@@ -694,7 +702,7 @@ impl CheckedAllocationSampler {
     }
 }
 
-// Base class for heap implementations.
+/// Base class for heap implementations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapBase_vtable {
@@ -717,14 +725,14 @@ pub struct HeapBase_vtable {
 pub struct HeapBase {
     pub base_MoveListener: MoveListener,
     pub base_HeapHandle: HeapHandle,
-    // This field should be first so that it is initialized first at heap creation
-    // and is available upon initialization of other fields.
+    /// This field should be first so that it is initialized first at heap creation
+    /// and is available upon initialization of other fields.
     pub heap_thread_id_: i32,
     pub raw_heap_: RawHeap,
     pub platform_: shared_ptr<Platform, *mut Platform>,
     pub oom_handler_: unique_ptr_FatalOutOfMemoryHandler,
     pub page_backend_: unique_ptr_PageBackend,
-    // HeapRegistry requires access to page_backend_.
+    /// HeapRegistry requires access to page_backend_.
     pub heap_registry_subscription_: HeapRegistry_Subscription,
     pub stats_collector_: unique_ptr_StatsCollector,
     pub stack_: unique_ptr_Stack,
@@ -907,8 +915,8 @@ impl HeapBase {
         if Self::generational_gc_supported(this) { sticky_bits::kEnabled } else { sticky_bits::kDisabled }
     }
 
-    // Returns whether objects should derive their name from C++ class names. Also
-    // requires build-time support through `CPPGC_SUPPORTS_OBJECT_NAMES`.
+    /// Returns whether objects should derive their name from C++ class names. Also
+    /// requires build-time support through `CPPGC_SUPPORTS_OBJECT_NAMES`.
     #[inline]
     pub unsafe fn name_of_unnamed_object(this: *const Self) -> HeapObjectNameForUnnamedObject {
         (*this).name_for_unnamed_object_
@@ -919,8 +927,8 @@ impl HeapBase {
         (*this).name_for_unnamed_object_ = value;
     }
 
-    // Callback support so that other components can listen to when objects are
-    // moved.
+    /// Callback support so that other components can listen to when objects are
+    /// moved.
     #[inline]
     pub unsafe fn HasMoveListeners(this: *const Self) -> bool {
         !vector_MoveListener_ptr::empty(&raw const (*this).move_listeners_)

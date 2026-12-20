@@ -46,12 +46,12 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::ostreams::StdoutStream;
 
 impl DependentCode {
-    // static
     pub unsafe fn DeoptimizeDependencyGroups_AllocationSite(
         isolate: *mut Isolate,
         object: internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>,
         groups: Flags<u32, u32>,
     ) {
+        // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(AllocationSite::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
@@ -60,6 +60,7 @@ impl DependentCode {
         object: internal_Tagged_c3d49<ContextCell, Tagged_HeapObject>,
         groups: Flags<u32, u32>,
     ) {
+        // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(ContextCell::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
@@ -68,6 +69,7 @@ impl DependentCode {
         object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         groups: Flags<u32, u32>,
     ) {
+        // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(Map::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
@@ -76,6 +78,7 @@ impl DependentCode {
         object: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
         groups: Flags<u32, u32>,
     ) {
+        // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(PropertyCell::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
@@ -84,9 +87,11 @@ impl DependentCode {
         object: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
         groups: Flags<u32, u32>,
     ) {
+        // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(ScopeInfo::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
     }
 
+    /// Get/Set {object}'s {DependentCode}.
     pub unsafe fn GetDependentCode(
         object: internal_Tagged_351e1<Union_Map_PropertyCell_1f90, Tagged_HeapObject>,
     ) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
@@ -324,6 +329,9 @@ impl DependentCode_InsertWeakCode_Lambda {
 }
 
 impl DependentCode {
+    /// The callback is called for all non-cleared entries, and should return true
+    /// iff the current entry should be cleared. The Function template argument
+    /// must be of type: bool (Tagged<Code>, DependencyGroups).
     pub unsafe fn internal_IterateAndCompact_Lambda_IsolateForSandbox_Lambda_ref_103_db0d9(
         this: *mut Self,
         isolate: IsolateForSandbox,
@@ -353,7 +361,7 @@ impl DependentCode {
                 fn_,
                 CodeWrapper::code(
                     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CodeWrapper>(
-                        obj.base.GetHeapObjectAssumeWeak(),
+                        obj.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                         SourceLocation::CurrentIfDebug(),
                     )
                     .op_arrow(),
@@ -402,7 +410,7 @@ impl DependentCode {
                 fn_,
                 CodeWrapper::code(
                     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CodeWrapper>(
-                        obj.base.GetHeapObjectAssumeWeak(),
+                        obj.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                         SourceLocation::CurrentIfDebug(),
                     )
                     .op_arrow(),
@@ -477,6 +485,8 @@ impl DependentCode_MarkCodeForDeoptimization_Lambda {
 }
 
 impl DependentCode {
+    /// Fills the given entry with the last non-cleared entry in this list, and
+    /// returns the new length after the last non-cleared entry has been moved.
     pub unsafe fn FillEntryFromBack(this: *mut Self, index: i32, length: i32) -> i32 {
         let mut i = length.wrapping_sub(Self::kSlotsPerEntry);
         while i > index {
@@ -507,6 +517,7 @@ impl DependentCode {
             }
             i = i.wrapping_sub(Self::kSlotsPerEntry);
         }
+        // No non-cleared entry found.
         index
     }
 
@@ -517,7 +528,6 @@ impl DependentCode {
         }
     }
 
-    // static
     pub unsafe fn empty_dependent_code(roots: *const ReadOnlyRoots) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         internal_Cast_T_SourceLocation_520_ccf65::<WeakArrayList, Self>(
             (*roots).empty_weak_array_list(),
@@ -562,17 +572,17 @@ impl DependentCode {
     }
 }
 
-// Dependent code is conceptually the list of {Code, DependencyGroup} tuples
-// associated with an object, where the dependency group is a reason that could
-// lead to a deopt of the corresponding code.
-//
-// Implementation details: DependentCode is a weak array list containing
-// entries, where each entry consists of a (weak) Code object and the
-// DependencyGroups bitset as a Smi.
-//
-// Note the underlying weak array list currently never shrinks physically (the
-// contents may shrink).
-// TODO(jgruber): Consider adding physical shrinking.
+/// Dependent code is conceptually the list of {Code, DependencyGroup} tuples
+/// associated with an object, where the dependency group is a reason that could
+/// lead to a deopt of the corresponding code.
+///
+/// Implementation details: DependentCode is a weak array list containing
+/// entries, where each entry consists of a (weak) Code object and the
+/// DependencyGroups bitset as a Smi.
+///
+/// Note the underlying weak array list currently never shrinks physically (the
+/// contents may shrink).
+/// TODO(jgruber): Consider adding physical shrinking.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DependentCode {
@@ -581,20 +591,44 @@ pub struct DependentCode {
 
 pub type DependentCode_DependencyGroup = u32;
 impl DependentCode {
+    /// Group of code objects that embed a transition to this map, and depend on
+    /// being deoptimized when the transition is replaced by a new version.
     pub const kTransitionGroup: DependentCode_DependencyGroup = 1 << 0;
+    /// Group of code objects that omit run-time prototype checks for prototypes
+    /// described by this map. The group is deoptimized whenever the following
+    /// conditions hold, possibly invalidating the assumptions embedded in the
+    /// code:
+    /// a) A fast-mode object described by this map changes shape (and
+    /// transitions to a new map), or
+    /// b) A dictionary-mode prototype described by this map changes shape, the
+    /// const-ness of one of its properties changes, or its [[Prototype]]
+    /// changes (only the latter causes a transition).
     pub const kPrototypeCheckGroup: DependentCode_DependencyGroup = 1 << 1;
+    /// Group of code objects that depends on global property values in property
+    /// cells not being changed.
     pub const kPropertyCellChangedGroup: DependentCode_DependencyGroup = 1 << 2;
+    /// Group of code objects that omit run-time checks for field(s) introduced
+    /// by this map, i.e. for the field type.
     pub const kFieldTypeGroup: DependentCode_DependencyGroup = 1 << 3;
     pub const kFieldConstGroup: DependentCode_DependencyGroup = 1 << 4;
     pub const kFieldRepresentationGroup: DependentCode_DependencyGroup = 1 << 5;
+    /// Group of code objects that omit run-time type checks for initial maps of
+    /// constructors.
     pub const kInitialMapChangedGroup: DependentCode_DependencyGroup = 1 << 6;
+    /// Group of code objects that depend on element transition information in
+    /// AllocationSites not being changed.
     pub const kAllocationSiteTransitionChangedGroup: DependentCode_DependencyGroup = 1 << 7;
+    /// Group of code objects that depend on a slot side table property of
+    /// a ScriptContext not being changed.
     pub const kContextCellChangedGroup: DependentCode_DependencyGroup = 1 << 8;
+    /// Group of code objects that depend on particular context's extension
+    /// slot to be empty.
     pub const kEmptyContextExtensionGroup: DependentCode_DependencyGroup = 1 << 9;
 
     pub const kEmptyDependentCode: RootIndex = root_index::kEmptyWeakArrayList;
 
-    // Constants exposed for tests.
+    /// Constants exposed for tests.
+    /// {code: weak InstructionStream, groups: Smi}.
     pub const kSlotsPerEntry: i32 = 2;
 
     pub const kCodeSlotOffset: i32 = 0;

@@ -46,6 +46,9 @@ use crate::src::torque::types::{Type, TypeBase};
 use crate::src::torque::utils::{TorqueMessage, TorqueMessage_Kind, torque_message_kind};
 
 impl ContextualVariable<DiagnosticsFiles, vector_SourceId> {
+    /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
+    /// If there is a linking error for `ExportedTop()`, then the contextual
+    /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
     pub unsafe fn base_ExportedTop_10fb9() -> *mut *mut ContextualVariable_Scope<DiagnosticsFiles, vector_SourceId> {
         ContextualVariable_DiagnosticsFiles_vector_SourceId_top_.p()
     }
@@ -152,6 +155,7 @@ pub unsafe fn ResetCompilationErrorDiagnostics(
                 error_file,
             );
         }
+        // Trigger empty array creation.
         {
             let mut t_3 = rt::room!(PublishDiagnosticsParams);
             [Use::new::<usize>(&mut PublishDiagnosticsParams::diagnostics_size({
@@ -173,11 +177,11 @@ pub unsafe fn ResetCompilationErrorDiagnostics(
     );
 }
 
-// Each notification must contain all diagnostics for a specific file,
-// because sending multiple notifications per file resets previously sent
-// diagnostics. Thus, two steps are needed:
-//   1) collect all notifications in this class.
-//   2) send one notification per entry (per file).
+/// Each notification must contain all diagnostics for a specific file,
+/// because sending multiple notifications per file resets previously sent
+/// diagnostics. Thus, two steps are needed:
+///   1) collect all notifications in this class.
+///   2) send one notification per entry (per file).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiagnosticCollector {
@@ -888,6 +892,7 @@ pub unsafe fn HandleDocumentSymbolRequest(
             }
         }
     }
+    // Trigger empty array creation in case no symbols were found.
     {
         let unused_tmp_array_for_use_macro: [Use; 1] =
             [Use::new::<usize>(&mut DocumentSymbolResponse::result_size(response))];
@@ -1055,6 +1060,10 @@ pub unsafe fn HandleMessage(
     }
 }
 
+/// A list of source Ids for which the LS provided diagnostic information
+/// after the last compile. The LS is responsible for syncing diagnostic
+/// information with the client. Before updated information can be sent,
+/// old diagnostic messages have to be reset.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiagnosticsFiles {

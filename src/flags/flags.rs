@@ -472,7 +472,7 @@ use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::PrintF__IO_FILE_ptr;
 
-// Define {v8_flags}, declared in flags.h.
+/// Define {v8_flags}, declared in flags.h.
 pub static v8_flags: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     experimental: FlagValue::<bool> { value_: false },
     array_destructure_bytecode: FlagValue::<bool> { value_: false },
@@ -1522,9 +1522,11 @@ pub static v8_flags: rt::Global<FlagValues> = rt::Global::new(FlagValues {
 });
 
 impl FlagHelpers {
-    // Checks if two flag names are equal, allowing for the second name to have a
-    // suffix starting with a white space character, e.g. "max_opt < 3". This is
-    // used in flag implications.
+    // Define all of our flags default values.
+
+    /// Checks if two flag names are equal, allowing for the second name to have a
+    /// suffix starting with a white space character, e.g. "max_opt < 3". This is
+    /// used in flag implications.
     pub unsafe fn EqualNameWithSuffix(a: *const i8, b: *const i8) -> bool {
         let mut ac: i8 = 0;
         let mut bc: i8 = 0;
@@ -1771,6 +1773,10 @@ impl FlagError {
 }
 
 impl Flag {
+    /// {change_flag} indicates if we're going to change the flag value.
+    /// Returns an updated value for {change_flag}, which is changed to false if a
+    /// weak implication is being ignored beause a flag is already set by a normal
+    /// implication or from the command-line.
     pub unsafe fn CheckFlagChange(
         this: *mut Self,
         new_set_by: Flag_SetBy,
@@ -2006,6 +2012,7 @@ impl Flag {
         change_flag
     }
 
+    /// Compare this flag's current value against the default.
     pub unsafe fn IsDefault(this: *const Self) -> bool {
         match (*this).type_ {
             Self::TYPE_BOOL => return Self::bool_variable(this) == Self::bool_default(this),
@@ -10090,21 +10097,21 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
     ]
 });
 
-pub const kNumFlags: usize = size_of::<[i8; 999]>();
+pub const kNumFlags: usize = rt::len(flags_.p());
 
 pub unsafe fn Flags() -> base_Vector_02473<Flag> { base_ArrayVector_T_243_ac2ff::<Flag, 999>(flags_.p()) }
 
-// Metadata for every flag (including aliases).
+/// Metadata for every flag (including aliases).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagMetadata {
-    // The name of the flag (primary or alias).
+    /// The name of the flag (primary or alias).
     pub name: *const i8,
-    // The description of the flag.
+    /// The description of the flag.
     pub comment: *const i8,
-    // Index of the primary flag in the global 'flags' array (skipping aliases).
+    /// Index of the primary flag in the global 'flags' array (skipping aliases).
     pub flag_index: i32,
-    // Index of the primary flag in this 'kFlagsMetadata' array.
+    /// Index of the primary flag in this 'kFlagsMetadata' array.
     pub canonical_index: i32,
 }
 
@@ -11111,7 +11118,7 @@ pub static kFlagsMetadata: rt::Const<__Cr_array_b7f31<FlagMetadata, 1000>> = rt:
     FlagMetadata { name: c"dump_allocations_digest_at_alloc".as_ptr(), comment: c"dump allocations digest each n-th allocation".as_ptr(), flag_index: 998, canonical_index: 999 },
 ] });
 
-// Pre-computed tables for efficient flag management.
+/// Pre-computed tables for efficient flag management.
 pub static kSortedFlagIndices: rt::Const<__Cr_array_b7f31<i32, 1000>> = rt::Const::new(__Cr_array_b7f31::<i32, 1000> {
     __elems_: [
         313, 815, 800, 120, 810, 628, 156, 796, 795, 730, 753, 180, 208, 407, 220, 305, 698, 1, 151, 798, 209, 215,
@@ -11162,8 +11169,8 @@ pub static kSortedFlagIndices: rt::Const<__Cr_array_b7f31<i32, 1000>> = rt::Cons
     ],
 });
 
-// Maps a primary flag's index in the 'flags' array to its index in the
-// 'kFlagsMetadata' array.
+/// Maps a primary flag's index in the 'flags' array to its index in the
+/// 'kFlagsMetadata' array.
 pub static kPrimaryToAllIndices: rt::Const<__Cr_array_b7f31<i32, 999>> = rt::Const::new(__Cr_array_b7f31::<i32, 999> {
     __elems_: [
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
@@ -11234,9 +11241,9 @@ impl Flag {
     }
 }
 
-// Optimized look-up of flags by name using binary search. Returns the canonical
-// flag for a given name, or nullptr if no flag matches. If 'allow_suffix' is
-// true, it allows for suffixes as used in implications, e.g. "max_opt < 3".
+/// Optimized look-up of flags by name using binary search. Returns the canonical
+/// flag for a given name, or nullptr if no flag matches. If 'allow_suffix' is
+/// true, it allows for suffixes as used in implications, e.g. "max_opt < 3".
 pub unsafe fn GetFlagByName(name: *const i8, allow_suffix: bool) -> *mut Flag {
     let mut it = upper_bound_4d15(
         __Cr_array_b7f31::<i32, 1000>::begin_const(kSortedFlagIndices.p()),
@@ -11277,21 +11284,21 @@ impl GetFlagByName_Lambda {
     }
 }
 
-// This should be used to look up flags that we know were defined.
-// It allows for suffixes used in implications, e.g. "max_opt < 3",
+/// This should be used to look up flags that we know were defined.
+/// It allows for suffixes used in implications, e.g. "max_opt < 3",
 pub unsafe fn FindImplicationFlagByName(name: *const i8) -> *mut Flag {
     let flag = GetFlagByName(name, true);
     rt::check!(!flag.is_null(), V8_Fatal, c"(flag) != nullptr");
     flag
 }
 
-// This can be used to look up flags that might not exist (e.g. invalid command
-// line flags).
+/// This can be used to look up flags that might not exist (e.g. invalid command
+/// line flags).
 pub unsafe fn FindFlagByName(name: *const i8) -> *mut Flag { GetFlagByName(name, false) }
 
-// Optimized look-up of flags by pointer using binary search. The mutable
-// entries in 'flags' are in the exact declaration order of 'FlagValues'
-// ('v8_flags'), so their 'valptr_' addresses are strictly increasing.
+/// Optimized look-up of flags by pointer using binary search. The mutable
+/// entries in 'flags' are in the exact declaration order of 'FlagValues'
+/// ('v8_flags'), so their 'valptr_' addresses are strictly increasing.
 pub unsafe fn FindFlagByPointer(ptr: *const rt::c_void) -> *mut Flag {
     let flag = lower_bound_Flag_ptr_const_void_ptr_Lambda(
         __Cr_begin_T_23_a9371::<Flag, 999>(flags_.p()),
@@ -11333,11 +11340,15 @@ impl FlagValue<bool> {
         Flag::set_bool_variable(flag, new_value, flag_set_by::kCommandLine);
     }
 
-    // Implicitly convert to a {T}. Not marked {constexpr} so we do not get
-    // compiler warnings about dead code (when checking readonly flags).
+    /// Implicitly convert to a {T}. Not marked {constexpr} so we do not get
+    /// compiler warnings about dead code (when checking readonly flags).
     #[inline]
     pub unsafe fn to_bool(self) -> bool { self.value_ }
 
+    /// Overwrite the flag value without updating Flag metadata or checking for
+    /// contradictions. Prefer {Set} unless you specifically need to bypass
+    /// metadata updates (e.g. changing a default before CLI parsing or
+    /// temporarily mutating/restoring a flag at runtime).
     #[inline]
     pub unsafe fn Overwrite_bool(this: *mut Self, new_value: bool) {
         if new_value != (*this).value_ {
@@ -11372,12 +11383,116 @@ impl FlagValue<*const i8> {
     }
 }
 
+impl FlagValue<f64> {
+    pub unsafe fn Set(this: *mut Self, new_value: f64) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_float_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+
+    #[inline]
+    pub unsafe fn to_f64(self) -> f64 { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite(this: *mut Self, new_value: f64) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
+}
+
+impl FlagValue<i32> {
+    pub unsafe fn Set_i32(this: *mut Self, new_value: i32) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_int_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+
+    #[inline]
+    pub unsafe fn to_i32(self) -> i32 { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_i32(this: *mut Self, new_value: i32) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
+}
+
+impl FlagValue<__Cr_optional_15d95<bool>> {
+    pub unsafe fn Set_optional_bool(this: *mut Self, new_value: __Cr_optional_15d95<bool>) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_maybe_bool_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+
+    #[inline]
+    pub unsafe fn to_optional_bool(self) -> __Cr_optional_15d95<bool> { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_optional_bool(this: *mut Self, new_value: __Cr_optional_15d95<bool>) {
+        if op_ne_bool_bool_0_optional_bool_ref(&raw const new_value, &raw const (*this).value_) {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
+}
+
+impl FlagValue<u32> {
+    pub unsafe fn Set_u32(this: *mut Self, new_value: u32) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        Flag::set_uint_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+
+    #[inline]
+    pub unsafe fn to_u32(self) -> u32 { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_u32(this: *mut Self, new_value: u32) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
+}
+
 impl FlagValue<u64> {
     pub unsafe fn Set_u64(this: *mut Self, new_value: u64) {
         FindFlagByPointer(this as *const rt::c_void);
         // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
         // so check the runtime {Flag::FlagType} first.
         rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+impl FlagValue<usize> {
+    pub unsafe fn Set_usize(this: *mut Self, new_value: usize) {
+        let flag = FindFlagByPointer(this as *const rt::c_void);
+        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
+        // so check the runtime {Flag::FlagType} first.
+        if Flag::type_(flag) == Flag::TYPE_SIZE_T {
+            Flag::set_size_t_variable(flag, new_value, flag_set_by::kCommandLine);
+            return;
+        }
+        Flag::set_uint64_variable(flag, new_value, flag_set_by::kCommandLine);
+    }
+
+    #[inline]
+    pub unsafe fn to_usize(self) -> usize { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_usize(this: *mut Self, new_value: usize) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
     }
 }
 
@@ -11396,7 +11511,7 @@ pub unsafe fn Type2String(type_: Flag_FlagType) -> *const i8 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Helper for printing flag values.
+/// Helper for printing flag values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrintFlagValue {
@@ -11543,10 +11658,10 @@ pub unsafe fn ComputeFlagListHash() -> u32 {
     hash
 }
 
-// Helper function to parse flags: Takes an argument arg and splits it into
-// a flag name and flag value (or nullptr if they are missing). negated is set
-// if the arg started with "-no" or "--no". The buffer may be used to NUL-
-// terminate the name, it must be large enough to hold any possible name.
+/// Helper function to parse flags: Takes an argument arg and splits it into
+/// a flag name and flag value (or nullptr if they are missing). negated is set
+/// if the arg started with "-no" or "--no". The buffer may be used to NUL-
+/// terminate the name, it must be large enough to hold any possible name.
 pub unsafe fn SplitArgument(
     mut arg: *const i8,
     buffer: *mut i8,
@@ -11563,14 +11678,14 @@ pub unsafe fn SplitArgument(
         return;
     }
     // Find the begin of the flag name.
-    arg = arg.add(1);
+    arg = arg.add(1); // remove 1st '-'
     if *arg as u8 == b'-' {
-        arg = arg.add(1);
+        arg = arg.add(1); // remove 2nd '-'
     }
     if *arg.add(0) as u8 == b'n' && *arg.add(1) as u8 == b'o' {
-        arg = arg.add(2);
+        arg = arg.add(2); // remove "no"
         if FlagHelpers::NormalizeChar(*arg.add(0)) as u8 == b'-' {
-            arg = arg.add(1);
+            arg = arg.add(1); // remove dash after "no".
         }
         *negated = true;
     }
@@ -11655,7 +11770,24 @@ pub unsafe fn TryParseUnsigned_usize(
 }
 
 impl FlagList {
-    // static
+    /// Set the flag values by parsing the command line. If remove_flags is
+    /// set, the recognized flags and associated values are removed from (argc,
+    /// argv) and only unknown arguments remain. Returns 0 if no error occurred.
+    /// Otherwise, returns the argv index > 0 for the argument where an error
+    /// occurred. In that case, (argc, argv) will remain unchanged independent of
+    /// the remove_flags value, and no assumptions about flag settings should be
+    /// made. If exit_behavior is set to Exit and --help has been specified on the
+    /// command line, then the usage string will be printed, if it was specified,
+    /// followed by the help flag and then the process will exit. Otherwise the
+    /// flag help will be displayed but execution will continue.
+    ///
+    /// The following syntax for flags is accepted (both '-' and '--' are ok):
+    ///
+    ///   --flag        (bool flags only)
+    ///   --no-flag     (bool flags only)
+    ///   --flag=value  (non-bool flags only, no spaces around '=')
+    ///   --flag value  (non-bool flags only)
+    ///   --            (capture all remaining args in JavaScript)
     pub unsafe fn SetFlagsFromCommandLine(
         argc: *mut i32,
         argv: *mut *mut i8,
@@ -11663,10 +11795,18 @@ impl FlagList {
         mut help_options: FlagList_HelpOptions,
     ) -> i32 {
         let mut return_code: i32 = 0;
+        // TODO(jgruber): Since ShouldCheckFlagContradictions looks at v8_flags
+        // values to determine whether to check for contradictions, these flag values
+        // must be available before the check returns a consistent value. That means
+        // we'd really have to add a preprocessing pass that only considers these
+        // flags (e.g. --fuzzing). Otherwise, they are position-sensitive and only
+        // disable contradiction checks for flags that come after. This is pretty
+        // surprising since no other v8 flags have such positional behavior.
+
         // Parse arguments.
         let mut i: i32 = 1;
         while i < *argc {
-            let mut j = i;
+            let mut j = i; // j > 0
             let arg = *argv.offset(i as isize) as *const i8;
             i = i.wrapping_add(1);
             if arg.is_null() {
@@ -11724,7 +11864,7 @@ impl FlagList {
                 }
             }
             // Set the flag.
-            let mut endp = rt::EMPTY.as_ptr() as *mut i8;
+            let mut endp = rt::EMPTY.as_ptr() as *mut i8; // *endp is only read
             match Flag::type_(flag) {
                 Flag::TYPE_BOOL => {
                     Flag::set_bool_variable(flag, !negated, flag_set_by::kCommandLine);
@@ -11870,7 +12010,9 @@ pub unsafe fn SkipBlackSpace(mut p: *mut i8) -> *mut i8 {
 }
 
 impl FlagList {
-    // static
+    /// Set the flag values by parsing the string str. Splits string into argc
+    /// substrings argv[], each of which consisting of non-white-space chars,
+    /// and then calls SetFlagsFromCommandLine() and returns its result.
     pub unsafe fn SetFlagsFromString(str_: *const i8, len: usize) -> i32 {
         // Make a 0-terminated copy of str.
         let mut copy0 = unique_ptr_i8_array::new_445(NewArray::<i8>(len.wrapping_add(1)));
@@ -11880,7 +12022,7 @@ impl FlagList {
         // Strip leading white space.
         let copy = SkipWhiteSpace(copy0.get());
         // Count the number of 'arguments'.
-        let mut argc: i32 = 1;
+        let mut argc: i32 = 1; // be compatible with SetFlagsFromCommandLine()
         let mut p = copy;
         while *p != 0 {
             p = SkipBlackSpace(p);
@@ -11892,7 +12034,7 @@ impl FlagList {
         UniqueArray::<*mut i8, *mut *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut argv, argc as usize);
         let _argv = rt::guard(&raw mut argv);
         // Split the flags string into arguments.
-        argc = 1;
+        argc = 1; // be compatible with SetFlagsFromCommandLine()
         let mut p = copy;
         while *p != 0 {
             *UniqueArray::<*mut i8, *mut *mut i8>::base_op_index_usize_const_9276d(&raw const argv, argc as usize) = p;
@@ -11900,7 +12042,7 @@ impl FlagList {
             if *p != 0 {
                 let v_1 = p;
                 p = v_1.add(1);
-                *v_1 = 0;
+                *v_1 = 0; // 0-terminate argument
             }
             p = SkipWhiteSpace(p);
             argc = argc.wrapping_add(1);
@@ -11913,7 +12055,7 @@ impl FlagList {
         )
     }
 
-    // static
+    /// Freeze the current flag values (disallow changes via the API).
     pub unsafe fn FreezeFlags() {
         // Disallow changes via the API by setting {flags_frozen}.
         __atomic_base_bool_0::store(flags_frozen.p() as *mut __atomic_base_bool_0, true, memory_order_relaxed);
@@ -11925,7 +12067,7 @@ impl FlagList {
         OS::SetDataReadOnly(v8_flags.p() as *mut rt::c_void, size_of::<FlagValues>());
     }
 
-    // static
+    /// Returns true if the flags are currently frozen.
     pub unsafe fn IsFrozen() -> bool {
         __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
             flags_frozen.p() as *const __atomic_base_bool_0,
@@ -11933,7 +12075,8 @@ impl FlagList {
         )
     }
 
-    // static
+    /// Free dynamically allocated memory of strings. This is called during
+    /// teardown; flag values cannot be used afterwards any more.
     pub unsafe fn ReleaseDynamicAllocations() {
         __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(flag_hash.p(), 0);
         for i in 0..kNumFlags {
@@ -11941,7 +12084,7 @@ impl FlagList {
         }
     }
 
-    // static
+    /// Print help to stdout with flags, types, and default values.
     pub unsafe fn PrintHelp() {
         CpuFeatures::PrintInformation();
         rt::local!(os, StdoutStream);
@@ -11999,7 +12142,6 @@ impl FlagList {
         ostream::flush(os as *mut ostream);
     }
 
-    // static
     pub unsafe fn PrintValues() {
         rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
@@ -12051,7 +12193,8 @@ pub unsafe fn PrintFeatureFlagsJSONObject(
 }
 
 impl FlagList {
-    // static
+    /// Prints JS and Wasm feature flags, categorized by in-progress, staging, and
+    /// shipping, as JSON. Used by scripts to clean up flags in test files.
     pub unsafe fn PrintFeatureFlagsJSON() {
         rt::local!(os, StdoutStream);
         StdoutStream::ctor(os);
@@ -12186,8 +12329,8 @@ pub unsafe fn NegValuePremiseName<T: Copy>(when_val: T, name: *const i8, neg_nam
 #[derive(Clone, Copy)]
 pub struct ImplicationProcessor {
     pub num_iterations_: usize,
-    // After {kMaxNumIterations} we use the following two fields for finding
-    // cycles in flags.
+    /// After {kMaxNumIterations} we use the following two fields for finding
+    /// cycles in flags.
     pub cycle_start_hash_: u32,
     pub cycle_: ostringstream,
     pub implied_by_map_: unordered_map_string_vector_Flag_ptr,
@@ -12212,14 +12355,41 @@ impl ImplicationProcessor {
         ostringstream::dtor(&raw mut (*this).cycle_);
     }
 
-    // Returns {true} if any flag value was changed.
+    /// Returns {true} if any flag value was changed.
     #[inline]
     pub unsafe fn EnforceImplications(this: *mut Self) -> bool {
         let mut changed = false;
+        //
+        // Flags in all modes.
+        //
+
+        // Experimental features: Features that are still considered experimental and
+        // which are not ready for fuzz testing should be defined using this macro. The
+        // feature will then imply --experimental, which will indicate to the user that
+        // they are running an experimental configuration of V8. Experimental features
+        // are always disabled by default. When these features mature, the flag should
+        // first turn into a regular feature flag (still disabled by default) and then
+        // ideally be staged behind (for example) --future before being enabled by
+        // default.
         let array_destructure_bytecode = &raw mut (*v8_flags.p()).array_destructure_bytecode;
+        // Test-only and unsafe flags: Flags that expose unsafe and/or unsupported
+        // configurations. Defining a flag with DEFINE_UNSAFE_FLAG or marking an
+        // existing flag with DISALLOW_UNSAFE_FLAG / DISALLOW_UNSAFE_FLAG_IF will:
+        // 1. Imply --test-only-unsafe when the flag is set to an unsafe value (which
+        //    causes d8 to print a warning).
+        // 2. Prohibit/reset the flag when --disallow-unsafe-flags is set.
         let disallow_unsafe_flags = &raw mut (*v8_flags.p()).disallow_unsafe_flags;
+        // Developer features: These flags expose features that are only meant to be
+        // used by developers for diagnosing purposes. These features should be robust
+        // but crashes will not be considered security problems as they do not affect
+        // users in production.
         let disallow_developer_only_features = &raw mut (*v8_flags.p()).disallow_developer_only_features;
+        // Flags for language modes and experimental language features.
         let trace_temporal = &raw mut (*v8_flags.p()).trace_temporal;
+        // If the following flag is set to `true`, the SharedArrayBuffer constructor is
+        // enabled per context depending on the callback set via
+        // `SetSharedArrayBufferConstructorEnabledCallback`. If no callback is set, the
+        // SharedArrayBuffer constructor is disabled.
         let for_of_optimization = &raw mut (*v8_flags.p()).for_of_optimization;
         let enable_queue_microtask = &raw mut (*v8_flags.p()).enable_queue_microtask;
         let stress_snapshot = &raw mut (*v8_flags.p()).stress_snapshot;
@@ -12236,12 +12406,18 @@ impl ImplicationProcessor {
         let precise_object_pinning = &raw mut (*v8_flags.p()).precise_object_pinning;
         let maglev = &raw mut (*v8_flags.p()).maglev;
         let maglev_future = &raw mut (*v8_flags.p()).maglev_future;
+        // We stress maglev by setting a very low interrupt budget for maglev. This
+        // way, we still gather *some* feedback before compiling optimized code.
         let stress_maglev = &raw mut (*v8_flags.p()).stress_maglev;
         let maglev_as_top_tier = &raw mut (*v8_flags.p()).maglev_as_top_tier;
         let maglev_build_code_on_background = &raw mut (*v8_flags.p()).maglev_build_code_on_background;
         let trace_maglev_truncation = &raw mut (*v8_flags.p()).trace_maglev_truncation;
+        // TODO(victorgomes): Consider renaming this to turbolev range analysis, since
+        // it doesn't not enable this pass in the maglev pipeline?
         let trace_maglev_range_analysis = &raw mut (*v8_flags.p()).trace_maglev_range_analysis;
         let trace_maglev_kna = &raw mut (*v8_flags.p()).trace_maglev_kna;
+        // This is just to avoid some corner cases, especially since we allow
+        // recursive inlining.
         let maglev_speculative_hoist_phi_untagging = &raw mut (*v8_flags.p()).maglev_speculative_hoist_phi_untagging;
         let turbolev_trace_loop_peeling = &raw mut (*v8_flags.p()).turbolev_trace_loop_peeling;
         let maglev_assert = &raw mut (*v8_flags.p()).maglev_assert;
@@ -12261,31 +12437,78 @@ impl ImplicationProcessor {
         let trace_maglev_regalloc = &raw mut (*v8_flags.p()).trace_maglev_regalloc;
         let maglev_stats = &raw mut (*v8_flags.p()).maglev_stats;
         let maglev_stats_nvp = &raw mut (*v8_flags.p()).maglev_stats_nvp;
+        // TODO(v8:7700): Remove once stable.
+        // JS3/UniPoker improves with size >= 2 and SP3/Charts-observable-plot
+        // regresses with size > 3. Be careful when changing this.
         let trace_json_parse_internalization = &raw mut (*v8_flags.p()).trace_json_parse_internalization;
+        // TODO(jgruber): Remove this flag.
         let trace_number_string_cache = &raw mut (*v8_flags.p()).trace_number_string_cache;
         let inline_date_accessors = &raw mut (*v8_flags.p()).inline_date_accessors;
         let max_opt = &raw mut (*v8_flags.p()).max_opt;
+        // Flags to override efficiency and battery saver mode settings for debugging
+        // and testing.
+        // Flag to select wasm trace mark type
         let jitless = &raw mut (*v8_flags.p()).jitless;
         let disable_optimizing_compilers = &raw mut (*v8_flags.p()).disable_optimizing_compilers;
         let force_memory_protection_keys = &raw mut (*v8_flags.p()).force_memory_protection_keys;
         let assert_types = &raw mut (*v8_flags.p()).assert_types;
         let turboshaft_assert_types = &raw mut (*v8_flags.p()).turboshaft_assert_types;
+        // Enable verification of SimplifiedLowering in debug builds.
         let trace_compilation_dependencies = &raw mut (*v8_flags.p()).trace_compilation_dependencies;
+        // Flags for experimental implementation features.
         let trace_page_promotions = &raw mut (*v8_flags.p()).trace_page_promotions;
         let trace_resize_large_object = &raw mut (*v8_flags.p()).trace_resize_large_object;
         let trace_block_coverage = &raw mut (*v8_flags.p()).trace_block_coverage;
         let trace_protector_invalidation = &raw mut (*v8_flags.p()).trace_protector_invalidation;
+        // TODO(jkummerow): This currently adds too much load on the stub cache.
+        // Flags for data representation optimizations
+        // Tiering: Sparkplug / feedback vector allocation.
         let always_osr_from_maglev = &raw mut (*v8_flags.p()).always_osr_from_maglev;
+        // Tiering: Turbofan.
+        // Tiering: JIT fuzzing.
+        //
+        // When --jit-fuzzing is enabled, various tiering related thresholds are
+        // lowered so that the different JIT tiers are reached roughly within a few
+        // dozen executions of the code instead of a few hundred or thousand. As a rule
+        // of thumb, aiming for things to happen 5x to 10x sooner in this mode than
+        // they otherwise would is probably not unreasonable.
+        //
+        // WARNING: Avoid adding implications to this flag unless they always make
+        // sense. Unnecessary implications reduce default configuration coverage and
+        // limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+        // instead.
         let jit_fuzzing = &raw mut (*v8_flags.p()).jit_fuzzing;
+        // Flags for inline caching and feedback vectors.
+        // Note: when fuzzing, it's typically desired to disable it as that allows
+        // reaching higher JIT tiers faster (although a hard implication isn't used, to
+        // avoid having production path untested).
+        // Flags for Ignition.
         let print_bytecode = &raw mut (*v8_flags.p()).print_bytecode;
+        // Note: when fuzzing, it's typically desired to enable it (except for sandbox
+        // fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+        // violations).
+        // Compile functions twice and ensure that the generated bytecode is the same.
+        // This can help find bugs such as crbug.com/1394403 as it avoids the need for
+        // bytecode aging to kick in to trigger the recomplication.
+        //
+        // Note: when fuzzing, it's typically desired to enable it (except for sandbox
+        // fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+        // violations).
         let trace_ignition_codegen = &raw mut (*v8_flags.p()).trace_ignition_codegen;
         let trace_track_allocation_sites = &raw mut (*v8_flags.p()).trace_track_allocation_sites;
         let trace_migration = &raw mut (*v8_flags.p()).trace_migration;
         let trace_generalization = &raw mut (*v8_flags.p()).trace_generalization;
+        // Flags for Sparkplug
+
         let always_sparkplug = &raw mut (*v8_flags.p()).always_sparkplug;
+        // Note: when fuzzing, it's typically desired to disable it as that allows
+        // reaching higher JIT tiers faster (although a hard implication isn't used, to
+        // avoid having production path untested).
         let trace_baseline = &raw mut (*v8_flags.p()).trace_baseline;
         let trace_baseline_batch_compilation = &raw mut (*v8_flags.p()).trace_baseline_batch_compilation;
+        // Internalize into a shared string table in the shared isolate
         let shared_strings = &raw mut (*v8_flags.p()).shared_strings;
+        // Flags for concurrent recompilation.
         let concurrent_recompilation = &raw mut (*v8_flags.p()).concurrent_recompilation;
         let trace_concurrent_recompilation = &raw mut (*v8_flags.p()).trace_concurrent_recompilation;
         let stress_concurrent_inlining = &raw mut (*v8_flags.p()).stress_concurrent_inlining;
@@ -12294,19 +12517,41 @@ impl ImplicationProcessor {
         let stress_concurrent_inlining_attach_code = &raw mut (*v8_flags.p()).stress_concurrent_inlining_attach_code;
         let trace_heap_broker_verbose = &raw mut (*v8_flags.p()).trace_heap_broker_verbose;
         let trace_heap_broker = &raw mut (*v8_flags.p()).trace_heap_broker;
+        // Flags for stress-testing the compiler.
+        // Flags for TurboFan.
+
         let turbofan = &raw mut (*v8_flags.p()).turbofan;
         let trace_turbo = &raw mut (*v8_flags.p()).trace_turbo;
         let trace_turbo_graph = &raw mut (*v8_flags.p()).trace_turbo_graph;
         let trace_turbo_scheduled = &raw mut (*v8_flags.p()).trace_turbo_scheduled;
         let trace_turbo_reduction = &raw mut (*v8_flags.p()).trace_turbo_reduction;
         let trace_turbo_stack_accesses = &raw mut (*v8_flags.p()).trace_turbo_stack_accesses;
+        // When fuzzing and concurrent compilation is enabled, disable Turbofan
+        // tracing flags since reading/printing heap state is not thread-safe and
+        // leads to false positives on TSAN bots.
+        // TODO(chromium:1205289): Teach relevant fuzzers to not pass TF tracing
+        // flags instead, and remove this section.
         let fuzzing_and_concurrent_recompilation = &raw mut (*v8_flags.p()).fuzzing_and_concurrent_recompilation;
+        // Define the flag as read-only-false so that code still compiles even in the
+        // non-ENABLE_VERIFY_CSA configuration.
         let trace_verify_csa = &raw mut (*v8_flags.p()).trace_verify_csa;
+        // {max_inlined_bytecode_size_cumulative} and
+        // {max_inlined_bytecode_size_absolute} are the inlining limits for the regular
+        // case. By being not too high, we ensure that Turbofan compilation doesn't take
+        // too long.
+        // Still, inlining very small functions is usually very beneficial (removes call
+        // overhead, enable better load elimination and escape analysis, removes heap
+        // number allocations...), so small functions usually ignore the limits above
+        // and use {max_inlined_bytecode_size_small_total} instead.
         let stress_inline = &raw mut (*v8_flags.p()).stress_inline;
         let trace_turbo_inlining = &raw mut (*v8_flags.p()).trace_turbo_inlining;
         let use_osr = &raw mut (*v8_flags.p()).use_osr;
         let maglev_osr = &raw mut (*v8_flags.p()).maglev_osr;
+        // Threshold to determine if a function is eager or non-eager inlined. Separate
+        // cumulative budgets (small vs. large) still apply regardless of the inlining
+        // type.
         let trace_maglev_escape_analysis = &raw mut (*v8_flags.p()).trace_maglev_escape_analysis;
+        // TODO(dmercadier): fix and re-enable string builder.
         let trace_osr = &raw mut (*v8_flags.p()).trace_osr;
         let trace_environment_liveness = &raw mut (*v8_flags.p()).trace_environment_liveness;
         let trace_turbo_load_elimination = &raw mut (*v8_flags.p()).trace_turbo_load_elimination;
@@ -12330,7 +12575,17 @@ impl ImplicationProcessor {
         let turbolev_future = &raw mut (*v8_flags.p()).turbolev_future;
         let turbolev_escape_analysis = &raw mut (*v8_flags.p()).turbolev_escape_analysis;
         let trace_turbolev_escape_analysis = &raw mut (*v8_flags.p()).trace_turbolev_escape_analysis;
+        // Favor memory over execution speed.
         let optimize_for_size = &raw mut (*v8_flags.p()).optimize_for_size;
+        // This verification doesn't work for debugger tests which set breakpoints
+        // into builtin functions and thus make certain core JS builtins look like
+        // they are not used.
+        // Declare command-line flags for V8 features.
+
+        // This flag implies experimental features for our fuzzers without needing to
+        // stage them yet. Once sufficiently stable, they should be moved to
+        // --future, --wasm-staging or a similar flag that indicates its readiness
+        // for staging.
         let experimental_fuzzing = &raw mut (*v8_flags.p()).experimental_fuzzing;
         let future = &raw mut (*v8_flags.p()).future;
         let harmony = &raw mut (*v8_flags.p()).harmony;
@@ -12356,19 +12611,38 @@ impl ImplicationProcessor {
         let wasm_compact_imports = &raw mut (*v8_flags.p()).wasm_compact_imports;
         let js_import_bytes = &raw mut (*v8_flags.p()).js_import_bytes;
         let sparkplug_plus = &raw mut (*v8_flags.p()).sparkplug_plus;
+        // Non-feature flags for WebAssembly.
+
         let trace_wasm_offheap_memory = &raw mut (*v8_flags.p()).trace_wasm_offheap_memory;
+        // The actual value used at runtime is clamped to kV8MaxWasmMemory{32,64}Pages.
         let wasm_wrapper_tiering_budget = &raw mut (*v8_flags.p()).wasm_wrapper_tiering_budget;
+        // Note: wasm_caching_hard_threshold should always be larger than
+        // wasm_caching_threshold. If wasm_caching_timeout_ms is 0, the hard threshold
+        // will be ignored.
         let trace_wasm_compilation_times = &raw mut (*v8_flags.p()).trace_wasm_compilation_times;
         let liftoff = &raw mut (*v8_flags.p()).liftoff;
         let liftoff_only = &raw mut (*v8_flags.p()).liftoff_only;
         let trace_wasm_memory = &raw mut (*v8_flags.p()).trace_wasm_memory;
         let trace_wasm_globals = &raw mut (*v8_flags.p()).trace_wasm_globals;
+        // Fuzzers use {wasm_tier_mask_for_testing} and {wasm_debug_mask_for_testing}
+        // together with {liftoff} and {no_wasm_tier_up} to force some functions to be
+        // compiled with TurboFan or for debug.
         let wasm_pgo_to_file = &raw mut (*v8_flags.p()).wasm_pgo_to_file;
         let wasm_fast_api = &raw mut (*v8_flags.p()).wasm_fast_api;
         let wasm_assert_types = &raw mut (*v8_flags.p()).wasm_assert_types;
+        // Note that this limit doesn't guarantee an upper bound, as e.g. with multiple
+        // frames of the same function on the stack, many more deopts can happen.
+        // Unsafe additions to the GC proposal for performance experiments.
+        // Experimental variants of the Custom Descriptors prototype implementation.
         let wasm_js_interop = &raw mut (*v8_flags.p()).wasm_js_interop;
         let wasm_merged_descriptors = &raw mut (*v8_flags.p()).wasm_merged_descriptors;
         let wasm_bounds_checks = &raw mut (*v8_flags.p()).wasm_bounds_checks;
+        // The Arm architecture does not specify the results in memory of
+        // partially-in-bound writes, which does not align with the wasm spec. This
+        // affects when trap handlers can be used for OOB detection; however, Mac
+        // systems with Apple silicon currently do provide trapping behaviour for
+        // partially-out-of-bound writes, so we assume we can rely on that on MacOS,
+        // since doing so provides better performance for writes.
         let wasm_inlining = &raw mut (*v8_flags.p()).wasm_inlining;
         let trace_wasm_inlining = &raw mut (*v8_flags.p()).trace_wasm_inlining;
         let trace_wasm_typer = &raw mut (*v8_flags.p()).trace_wasm_typer;
@@ -12380,12 +12654,20 @@ impl ImplicationProcessor {
         let print_wasm_stub_code = &raw mut (*v8_flags.p()).print_wasm_stub_code;
         let trace_wasm_code_gc = &raw mut (*v8_flags.p()).trace_wasm_code_gc;
         let trace_wasm = &raw mut (*v8_flags.p()).trace_wasm;
+        // wasm instance management
+        // Flags for WASM SIMD256 revectorize
+
         let trace_wasm_revectorize = &raw mut (*v8_flags.p()).trace_wasm_revectorize;
         let wasm_jitless_if_available_for_testing = &raw mut (*v8_flags.p()).wasm_jitless_if_available_for_testing;
         let wasm_code_coverage = &raw mut (*v8_flags.p()).wasm_code_coverage;
         let trace_wasm_compilation_hints = &raw mut (*v8_flags.p()).trace_wasm_compilation_hints;
         let wasm_generate_compilation_hints = &raw mut (*v8_flags.p()).wasm_generate_compilation_hints;
         let trace_wasm_generate_compilation_hints = &raw mut (*v8_flags.p()).trace_wasm_generate_compilation_hints;
+        // Garbage collections flags.
+        // TODO(12950): The next three flags only have an effect if
+        // V8_ENABLE_ALLOCATION_TIMEOUT is set, so we should only define them in that
+        // config. That currently breaks Node's parallel/test-domain-error-types test
+        // though.
         let retain_maps_for_n_gc = &raw mut (*v8_flags.p()).retain_maps_for_n_gc;
         let trace_gc = &raw mut (*v8_flags.p()).trace_gc;
         let trace_gc_nvp = &raw mut (*v8_flags.p()).trace_gc_nvp;
@@ -12410,6 +12692,8 @@ impl ImplicationProcessor {
         let parallel_marking = &raw mut (*v8_flags.p()).parallel_marking;
         let trace_concurrent_marking = &raw mut (*v8_flags.p()).trace_concurrent_marking;
         let concurrent_sweeping = &raw mut (*v8_flags.p()).concurrent_sweeping;
+        // Since the maximum v8_limit is 4Gb, this aligns with
+        // ArrayBuffer::kMaxByteLength.
         let trace_incremental_marking = &raw mut (*v8_flags.p()).trace_incremental_marking;
         let print_gc_clearing_dependency_graph = &raw mut (*v8_flags.p()).print_gc_clearing_dependency_graph;
         let trace_stress_marking = &raw mut (*v8_flags.p()).trace_stress_marking;
@@ -12426,12 +12710,25 @@ impl ImplicationProcessor {
         let memory_pool = &raw mut (*v8_flags.p()).memory_pool;
         let fuzzer_gc_analysis = &raw mut (*v8_flags.p()).fuzzer_gc_analysis;
         let trace_context_disposal = &raw mut (*v8_flags.p()).trace_context_disposal;
+        // v8::CppHeap flags that allow fine-grained control of how C++ memory is
+        // reclaimed in the garbage collector.
         let cppheap_incremental_marking = &raw mut (*v8_flags.p()).cppheap_incremental_marking;
         let memory_balancer = &raw mut (*v8_flags.p()).memory_balancer;
         let trace_memory_balancer = &raw mut (*v8_flags.p()).trace_memory_balancer;
+        // Controlling source positions for Torque/CSA code.
+        // Deprecated ARM flags (replaced by arm_arch).
+        // regexp-macro-assembler-*.cc
+        // api.cc
+        // bootstrapper.cc
         let expose_gc_as = &raw mut (*v8_flags.p()).expose_gc_as;
         let stack_trace_limit = &raw mut (*v8_flags.p()).stack_trace_limit;
+        // builtins.cc
         let inline_new = &raw mut (*v8_flags.p()).inline_new;
+        // bytecode-generator.cc
+        // Note that enabling this stress mode might result in a failure to compile
+        // even a top-level code.
+        // codegen-ia32.cc / codegen-arm.cc
+        // codegen.cc
         let max_lazy = &raw mut (*v8_flags.p()).max_lazy;
         let trace_opt = &raw mut (*v8_flags.p()).trace_opt;
         let trace_opt_status = &raw mut (*v8_flags.p()).trace_opt_status;
@@ -12442,36 +12739,79 @@ impl ImplicationProcessor {
         let trace_deopt_verbose = &raw mut (*v8_flags.p()).trace_deopt_verbose;
         let trace_file_names = &raw mut (*v8_flags.p()).trace_file_names;
         let trace_serializer = &raw mut (*v8_flags.p()).trace_serializer;
+        // Dumpling flags end.
+        // compilation-cache.cc
+        // lazy-compile-dispatcher.cc
         let lazy_compile_dispatcher = &raw mut (*v8_flags.p()).lazy_compile_dispatcher;
         let trace_compiler_dispatcher = &raw mut (*v8_flags.p()).trace_compiler_dispatcher;
         let parallel_compile_tasks_for_eager_toplevel =
             &raw mut (*v8_flags.p()).parallel_compile_tasks_for_eager_toplevel;
         let parallel_compile_tasks_for_lazy = &raw mut (*v8_flags.p()).parallel_compile_tasks_for_lazy;
+        // cpu-profiler.cc
+        // debugger
+        // disassembler
+        // inspector
+        // execution.cc
+        //
+        // Note: the value of this flag may not match what is actually available. In
+        // particular, on MacOS, so-called "secondary threads" only get 512kB by
+        // default - and this is smaller than V8_DEFAULT_STACK_SIZE_KB. See e.g.
+        // Blink's V8Initializer::InitializeWorker function for a place where custom
+        // thread stack sizes are configured.
+        //
+        // In other words, be careful about using this process-wide flag.
         let stack_size = &raw mut (*v8_flags.p()).stack_size;
+        // frames.cc
+        // execution.cc, messages.cc
+        // counters.cc
+        // heap-snapshot-generator.cc
+        // sampling-heap-profiler.cc
+        // ic.cc
         let log_ic = &raw mut (*v8_flags.p()).log_ic;
+        // map-inl.h
         let mega_dom_ic = &raw mut (*v8_flags.p()).mega_dom_ic;
         let homomorphic_ic_count = &raw mut (*v8_flags.p()).homomorphic_ic_count;
+        // objects.cc
         let trace_prototype_users = &raw mut (*v8_flags.p()).trace_prototype_users;
         let trace_for_in_enumerate = &raw mut (*v8_flags.p()).trace_for_in_enumerate;
         let log_maps = &raw mut (*v8_flags.p()).log_maps;
+        // parser.cc
         let allow_natives_for_differential_fuzzing = &raw mut (*v8_flags.p()).allow_natives_for_differential_fuzzing;
+        // isolate.cc
         let correctness_fuzzer_suppressions = &raw mut (*v8_flags.p()).correctness_fuzzer_suppressions;
         let correctness_fuzzer_cross_arch_suppressions =
             &raw mut (*v8_flags.p()).correctness_fuzzer_cross_arch_suppressions;
         let random_seed = &raw mut (*v8_flags.p()).random_seed;
         let trace_rail = &raw mut (*v8_flags.p()).trace_rail;
         let print_all_exceptions = &raw mut (*v8_flags.p()).print_all_exceptions;
+        // Flags for short builtin calls feature
+
         let trace_code_range_allocation = &raw mut (*v8_flags.p()).trace_code_range_allocation;
+        // runtime.cc
         let runtime_call_stats = &raw mut (*v8_flags.p()).runtime_call_stats;
         let rcs = &raw mut (*v8_flags.p()).rcs;
         let rcs_cpu_time = &raw mut (*v8_flags.p()).rcs_cpu_time;
+        // snapshot-common.cc
         let profile_deserialization = &raw mut (*v8_flags.p()).profile_deserialization;
         let trace_deserialization = &raw mut (*v8_flags.p()).trace_deserialization;
         let serialization_statistics = &raw mut (*v8_flags.p()).serialization_statistics;
+        // Regexp
         let regexp_interpret_all = &raw mut (*v8_flags.p()).regexp_interpret_all;
+        // The regexp engine runs in one of three modes. The default is single-tier:
+        // compile directly to native code on first use, expressed as tier-up with a
+        // zero-tick threshold so that regexp_tier_up_ticks stays a usable knob. A
+        // nonzero tick count selects the two-tier pipeline (interpret, then compile);
+        // regexp_interpret_all never compiles to native code (and is implied by
+        // jitless).
+        //
+        // regexp_jit_all is an explicit alias for the single-tier default. Its
+        // implications are strong on purpose: layering a second, conflicting mode on
+        // top of it (e.g. --regexp-jit-all --regexp-interpret-all) is then a flag
+        // contradiction rather than silently resolving to one of them.
         let regexp_tier_up = &raw mut (*v8_flags.p()).regexp_tier_up;
         let regexp_tier_up_ticks = &raw mut (*v8_flags.p()).regexp_tier_up_ticks;
         let regexp_jit_all = &raw mut (*v8_flags.p()).regexp_jit_all;
+        // clang-format on
         let enable_experimental_regexp_engine = &raw mut (*v8_flags.p()).enable_experimental_regexp_engine;
         let default_to_experimental_regexp_engine = &raw mut (*v8_flags.p()).default_to_experimental_regexp_engine;
         let experimental_regexp_engine_capture_group_opt =
@@ -12482,9 +12822,15 @@ impl ImplicationProcessor {
         let regexp_backtracks_before_fallback = &raw mut (*v8_flags.p()).regexp_backtracks_before_fallback;
         let trace_read_only_promotion = &raw mut (*v8_flags.p()).trace_read_only_promotion;
         let trace_read_only_promotion_verbose = &raw mut (*v8_flags.p()).trace_read_only_promotion_verbose;
+        // Testing flags for flag-definitions-unittest.cc
+        // Testing flags for testing implicaton order in flag-definitions-unittest.cc
         let testing_bool_flag_B = &raw mut (*v8_flags.p()).testing_bool_flag_B;
         let testing_bool_flag_C = &raw mut (*v8_flags.p()).testing_bool_flag_C;
         let strict_termination_checks = &raw mut (*v8_flags.p()).strict_termination_checks;
+        // WARNING: Avoid adding implications to this flag unless they always make
+        // sense. Unnecessary implications reduce default configuration coverage and
+        // limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+        // instead.
         let fuzzing = &raw mut (*v8_flags.p()).fuzzing;
         let hole_fuzzing = &raw mut (*v8_flags.p()).hole_fuzzing;
         let sandbox_testing = &raw mut (*v8_flags.p()).sandbox_testing;
@@ -12494,24 +12840,57 @@ impl ImplicationProcessor {
         let sandbox_trap_fuzzing = &raw mut (*v8_flags.p()).sandbox_trap_fuzzing;
         let verify_bytecode_light = &raw mut (*v8_flags.p()).verify_bytecode_light;
         let verify_bytecode_full = &raw mut (*v8_flags.p()).verify_bytecode_full;
+        // mksnapshot.cc
+        // On some platforms, the .text section only has execute permissions.
         let text_is_readable = &raw mut (*v8_flags.p()).text_is_readable;
+        //
+        // Minor mark sweep collector flags.
+        //
         let trace_minor_ms_parallel_marking = &raw mut (*v8_flags.p()).trace_minor_ms_parallel_marking;
         let minor_ms = &raw mut (*v8_flags.p()).minor_ms;
         let sticky_mark_bits: *const FlagValue<bool> = FlagValues_sticky_mark_bits_.p();
+        //
+        // Dev shell flags
+        //
+
+        // Slow histograms are also enabled via --dump-counters in d8.
+        //
+        // GDB JIT integration flags.
+        //
+
         let gdbjit: *const FlagValue<bool> = FlagValues_gdbjit_.p();
         let enable_slow_asserts: *const FlagValue<bool> = FlagValues_enable_slow_asserts_.p();
+        // codegen-ia32.cc / codegen-arm.cc / macro-assembler-*.cc
         let print_ast: *const FlagValue<bool> = FlagValues_print_ast_.p();
+        // compiler.cc
         let print_scopes: *const FlagValue<bool> = FlagValues_print_scopes_.p();
+        // contexts.cc
         let trace_contexts: *const FlagValue<bool> = FlagValues_trace_contexts_.p();
+        // heap.cc
         let code_stats: *const FlagValue<bool> = FlagValues_code_stats_.p();
         let print_handles: *const FlagValue<bool> = FlagValues_print_handles_.p();
         let print_global_handles: *const FlagValue<bool> = FlagValues_print_global_handles_.p();
+        // TurboFan debug-only flags.
         let trace_turbo_escape: *const FlagValue<bool> = FlagValues_trace_turbo_escape_.p();
+        // objects.cc
         let trace_module_status: *const FlagValue<bool> = FlagValues_trace_module_status_.p();
         let trace_normalization: *const FlagValue<bool> = FlagValues_trace_normalization_.p();
+        // runtime.cc
         let trace_lazy: *const FlagValue<bool> = FlagValues_trace_lazy_.p();
+        // spaces.cc
         let trace_isolates: *const FlagValue<bool> = FlagValues_trace_isolates_.p();
+        // Regexp
+        // Debugger
         let print_break_location: *const FlagValue<bool> = FlagValues_print_break_location_.p();
+        //
+        // Logging and profiling flags
+        //
+        // Logging flag dependencies are also set separately in
+        // V8::InitializeOncePerProcessImpl. Please add your flag to the log_all_flags
+        // list in v8.cc to properly set v8_flags.log and automatically enable it with
+        // --log-all.
+
+        // log.cc
         let log_all = &raw mut (*v8_flags.p()).log_all;
         let log_timer_events = &raw mut (*v8_flags.p()).log_timer_events;
         let log_source_code = &raw mut (*v8_flags.p()).log_source_code;
@@ -12520,8 +12899,15 @@ impl ImplicationProcessor {
         let log_feedback_vector = &raw mut (*v8_flags.p()).log_feedback_vector;
         let log_code_disassemble = &raw mut (*v8_flags.p()).log_code_disassemble;
         let log_function_events = &raw mut (*v8_flags.p()).log_function_events;
+        // Phones and tablets have processors that are much slower than desktop
+        // and laptop computers for which current heuristics are tuned.
+
         let prof_cpp = &raw mut (*v8_flags.p()).prof_cpp;
         let prof = &raw mut (*v8_flags.p()).prof;
+        // Enable low-level linux profiler.
+        // When active, V8 will log code events (like code creation and code moving)
+        // to v8.log and will signal code-moving GC events to synchronize system-level
+        // profilers (like Linux perf) with V8's heap relocations via fake mmaps.
         let ll_prof = &raw mut (*v8_flags.p()).ll_prof;
         let perf_basic_prof = &raw mut (*v8_flags.p()).perf_basic_prof;
         let perf_basic_prof_only_functions = &raw mut (*v8_flags.p()).perf_basic_prof_only_functions;
@@ -12529,8 +12915,17 @@ impl ImplicationProcessor {
         let perf_prof_annotate_wasm = &raw mut (*v8_flags.p()).perf_prof_annotate_wasm;
         let perf_prof_delete_file = &raw mut (*v8_flags.p()).perf_prof_delete_file;
         let perf_prof_unwinding_info = &raw mut (*v8_flags.p()).perf_prof_unwinding_info;
+        // Specify the name of the file for fake gc mmap used in ll_prof.
+        // V8 will perform a temporary mmap/munmap on this file during a code-moving GC
+        // event, which injects a marker into the system-level profiler (e.g. perf)
+        // stream to align/synchronize V8 code log timestamps with the system trace.
         let print_opt_source = &raw mut (*v8_flags.p()).print_opt_source;
         let vtune_prof_annotate_wasm = &raw mut (*v8_flags.p()).vtune_prof_annotate_wasm;
+        //
+        // Disassembler only flags
+        //
+
+        // elements.cc
         let trace_elements_transitions: *const FlagValue<bool> = FlagValues_trace_elements_transitions_.p();
         let trace_creation_allocation_sites: *const FlagValue<bool> = FlagValues_trace_creation_allocation_sites_.p();
         let print_code: *const FlagValue<bool> = FlagValues_print_code_.p();
@@ -12539,9 +12934,20 @@ impl ImplicationProcessor {
         let print_builtin_code: *const FlagValue<bool> = FlagValues_print_builtin_code_.p();
         let print_regexp_code: *const FlagValue<bool> = FlagValues_print_regexp_code_.p();
         let print_regexp_bytecode: *const FlagValue<bool> = FlagValues_print_regexp_bytecode_.p();
+        //
+        // Predictable mode related flags.
+        //
+
         let predictable = &raw mut (*v8_flags.p()).predictable;
         let predictable_gc_schedule = &raw mut (*v8_flags.p()).predictable_gc_schedule;
+        //
+        // Threading related flags.
+        //
+
         let single_threaded = &raw mut (*v8_flags.p()).single_threaded;
+        //
+        // Parallel and concurrent GC (Orinoco) related flags.
+        //
         let single_threaded_gc = &raw mut (*v8_flags.p()).single_threaded_gc;
         let shared_heap = &raw mut (*v8_flags.p()).shared_heap;
         let empty_shared_heap = &raw mut (*v8_flags.p()).empty_shared_heap;
@@ -12550,7 +12956,32 @@ impl ImplicationProcessor {
         let private_field_bytecodes = &raw mut (*v8_flags.p()).private_field_bytecodes;
         let superspreading = &raw mut (*v8_flags.p()).superspreading;
         let is_standalone_d8_shell = &raw mut (*v8_flags.p()).is_standalone_d8_shell;
+        // Runs a program as security POC. This mode is used to determine whether a bug
+        // in a program is a security problem. V8 supports many different configurations
+        // and modes that are sometimes incomplete or incompatible. The flag aims at
+        // providing guidance on what is actually considered a security issue. The flag
+        // must be passed as first argument.
+        //
+        // Note: The mode may be insufficient and/or incomplete. Passing this flag does
+        // not guarantee a bug will be classified as a valid vulnerability. The V8 team
+        // reserves the right to make the final determination on security impact during
+        // triage. See docs/security/triaging.md.
+        // Note: Unsafe-flag implications for `run_as_security_poc` and
+        // `run_as_sandbox_security_poc` are defined near `disallow_unsafe_flags` above
+        // so they take effect before `DISALLOW_UNSAFE_FLAG` implications.
         let run_as_security_poc = &raw mut (*v8_flags.p()).run_as_security_poc;
+        // Runs a program as sandbox security POC. This mode is used to determine
+        // whether a bug in a program can lead to a sandbox violation. The mode enables
+        // the memory corruption APIs and as such allows to directly modify untrusted V8
+        // heap contents. V8 supports many different configurations and modes that are
+        // sometimes incomplete or incompatible. The flag aims at providing guidance on
+        // what is actually considered a security issue. The flag must be passed as
+        // first argument.
+        //
+        // Note: The mode may be insufficient and/or incomplete. Passing this flag does
+        // not guarantee a bug will be classified as a valid vulnerability. The V8 team
+        // reserves the right to make the final determination on security impact during
+        // triage. See docs/security/triaging.md.
         let run_as_sandbox_security_poc = &raw mut (*v8_flags.p()).run_as_sandbox_security_poc;
         let verify_predictable: *const FlagValue<bool> = FlagValues_verify_predictable_.p();
         changed |= Self::TriggerImplication_bool(
@@ -12571,6 +13002,9 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Enable sandbox test mode which allows for using memory corruption APIs and
+        // also installs the crash filter that determines whether issues are crashing
+        // inside or outside of the sandbox.
         changed |= Self::TriggerImplication_bool(
             this,
             (*run_as_sandbox_security_poc).to_bool(),
@@ -12598,6 +13032,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // LINT.IfChange(FuzzingImplications)
         changed |= Self::TriggerImplication_bool_1335(
             this,
             (*sandbox_trap_fuzzing).to_bool(),
@@ -12679,6 +13114,13 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Incremental marking is incompatible with the stress_snapshot mode;
+        // specifically, serialization may clear bytecode arrays from shared function
+        // infos which the MarkCompactCollector (running concurrently) may still need.
+        // See also https://crbug.com/v8/10882.
+        //
+        // Note: This is not an issue in production because we don't clear SFI's
+        // there (that only happens in mksnapshot and in --stress-snapshot mode).
         changed |= Self::TriggerImplication_bool(
             this,
             (*stress_snapshot).to_bool(),
@@ -12688,6 +13130,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Lite mode implies other flags to trade-off performance for memory.
         changed |= Self::TriggerImplication_bool(
             this,
             (*lite_mode).to_bool(),
@@ -12715,6 +13158,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Disable incremental marking barriers
         changed |= Self::TriggerImplication_bool(
             this,
             (*disable_write_barriers).to_bool(),
@@ -12769,6 +13213,8 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Do not use direct handles without conservative stack scanning, as this would
+        // break the correctness of the GC.
         changed |= Self::TriggerImplication_bool_1335(
             this,
             !(*conservative_stack_scanning).to_bool(),
@@ -12841,6 +13287,8 @@ impl ImplicationProcessor {
             100,
             Self::kStrongImplication,
         );
+        // Enable Maglev on Future for platforms in which it's not enabled by default
+        // (eg, Android).
         changed |= Self::TriggerImplication_bool(
             this,
             (*future).to_bool(),
@@ -13453,6 +13901,7 @@ impl ImplicationProcessor {
             true,
             Self::kWeakImplication,
         );
+        // Additive safe ints are only used by TurboFan or Turbolev.
         changed |= Self::TriggerImplication_bool(
             this,
             (*jitless).to_bool(),
@@ -13561,6 +14010,8 @@ impl ImplicationProcessor {
             false,
             Self::kWeakImplication,
         );
+        // Jitless V8 has a few implications:
+        // Field type tracking is only used by TurboFan.
         changed |= Self::TriggerImplication_bool(
             this,
             (*jitless).to_bool(),
@@ -13588,6 +14039,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // No code generation at runtime.
         changed |= Self::TriggerImplication_bool(
             this,
             (*jitless).to_bool(),
@@ -13705,6 +14157,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Doesn't work without an executable code space.
         changed |= Self::TriggerImplication_bool(
             this,
             (*jitless).to_bool(),
@@ -13714,6 +14167,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Disable all optimizing JavaScript compilers.
+        // JavaScript code can execute either in Ignition or Sparkplug.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disable_optimizing_compilers).to_bool(),
@@ -13804,6 +14259,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Disable optimizing Wasm compilers. Wasm code must execute with Liftoff.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disable_optimizing_compilers).to_bool(),
@@ -13831,6 +14287,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Field type tracking is only used by TurboFan, so can be disabled.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disable_optimizing_compilers).to_bool(),
@@ -13867,6 +14324,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // TODO(tebbi): Support allocating types from background thread.
         changed |= Self::TriggerImplication_bool(
             this,
             (*assert_types).to_bool(),
@@ -13930,6 +14388,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Depend on --trace-deopt-verbose for reporting dependency invalidations.
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_compilation_dependencies).to_bool(),
@@ -14020,6 +14479,7 @@ impl ImplicationProcessor {
             4,
             Self::kStrongImplication,
         );
+        // Tier up to Maglev should happen soon afterwards.
         changed |= Self::TriggerImplication_i32(
             this,
             (*jit_fuzzing).to_bool(),
@@ -14029,6 +14489,7 @@ impl ImplicationProcessor {
             10,
             Self::kStrongImplication,
         );
+        // And tier up to Turbofan should happen after a couple dozen or so executions.
         changed |= Self::TriggerImplication_i32(
             this,
             (*jit_fuzzing).to_bool(),
@@ -14038,6 +14499,7 @@ impl ImplicationProcessor {
             20,
             Self::kStrongImplication,
         );
+        // Additionally, some other JIT-related thresholds should also be lowered.
         changed |= Self::TriggerImplication_i32(
             this,
             (*jit_fuzzing).to_bool(),
@@ -14065,6 +14527,7 @@ impl ImplicationProcessor {
             5,
             Self::kStrongImplication,
         );
+        // Wasm tiering thresholds.
         changed |= Self::TriggerImplication_i32(
             this,
             (*jit_fuzzing).to_bool(),
@@ -14721,6 +15184,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // When using maglev as OSR target allow us to tier up further
         changed |= Self::TriggerImplication_i32(
             this,
             (*maglev_osr).to_bool(),
@@ -14919,6 +15383,10 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Float parameters in fast API calls don't work in the simulator in general,
+        // only for some specially prepared test functions. With this flag implication
+        // we want to make sure that the fuzzer does not enable float parameters also
+        // for other tests, which would just lead to errors or crashes.
         changed |= Self::TriggerImplication_bool(
             this,
             (*fuzzing).to_bool(),
@@ -14946,6 +15414,7 @@ impl ImplicationProcessor {
             true,
             Self::kWeakImplication,
         );
+        // Can't use Turbofan without Turboshaft.
         changed |= Self::TriggerImplication_bool(
             this,
             !(*turboshaft).to_bool(),
@@ -14955,6 +15424,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // The Wasm-in-JS body inlining depends on the Turbolev-based JS-to-Wasm wrapper
+        // inlining. Thus both require Turbolev and don't do anything without that.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_in_js_inlining_body).to_bool(),
@@ -15000,6 +15471,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // ArrayDestructure bytecode is only supported in Turbolev, not Turbofan.
         changed |= Self::TriggerImplication_bool(
             this,
             (*array_destructure_bytecode).to_bool(),
@@ -15171,6 +15643,12 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Declare command-line flags for V8 features.
+
+        // This flag implies experimental features for our fuzzers without needing to
+        // stage them yet. Once sufficiently stable, they should be moved to
+        // --future, --wasm-staging or a similar flag that indicates its readiness
+        // for staging.
         changed |= Self::TriggerImplication_bool(
             this,
             (*experimental_fuzzing).to_bool(),
@@ -15757,6 +16235,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // 1 will be rounded up to the smallest possible initial stack size, which
+        // depends on the stack limit margin and the platform's page size.
         changed |= Self::TriggerImplication_i32(
             this,
             (*wasm_growable_stacks).to_bool(),
@@ -15802,6 +16282,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Do synchronous tier up (instead of in-background tierup) in single threaded
+        // and predictable mode.
         changed |= Self::TriggerImplication_bool(
             this,
             (*single_threaded).to_bool(),
@@ -15927,6 +16409,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Deopt only works in combination with feedback.
         changed |= Self::TriggerImplication_bool(
             this,
             !(*liftoff).to_bool(),
@@ -15936,6 +16419,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Unsafe additions to the GC proposal for performance experiments.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disallow_unsafe_flags).to_bool(),
@@ -16027,6 +16511,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Experimental variants of the Custom Descriptors prototype implementation.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_js_interop).to_bool(),
@@ -16098,6 +16583,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // "no bounds checks" implies "no enforced bounds checks".
         changed |= Self::TriggerImplication_bool(
             this,
             !(*wasm_bounds_checks).to_bool(),
@@ -16161,6 +16647,9 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // call_indirect inlining requires the basic inlining machinery, e.g., for
+        // allocating feedback vectors, so we should also disable it when inlining is
+        // disabled altogether.
         changed |= Self::TriggerImplication_bool(
             this,
             !(*wasm_inlining).to_bool(),
@@ -16278,6 +16767,9 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Inlining breaks --trace-wasm, hence disable that if --trace-wasm is enabled.
+        // TODO(40898108,mliedtke,manoskouk): We should fix this; now that inlining is
+        // enabled by default, one cannot trace the production configuration anymore.
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_wasm).to_bool(),
@@ -16287,6 +16779,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Flags for WASM SIMD256 revectorize
+
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_wasm_revectorize).to_bool(),
@@ -16314,6 +16808,9 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // %WasmGenerateRandomModule() can generate modules with a mix of old and new EH
+        // instructions, and crashes if the module does not compile.
+        // So always allow mixing old and new EH for fuzzing.
         changed |= Self::TriggerImplication_bool(
             this,
             (*fuzzing).to_bool(),
@@ -16341,6 +16838,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Wasm code coverage is not supported by the Wasm interpreter.
         changed |= Self::TriggerImplication_bool_1335(
             this,
             (*wasm_code_coverage).to_bool(),
@@ -16350,6 +16848,9 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // --wasm-code-coverage relies on the WasmOptimizePhase phase (which only runs
+        // when --wasm-opt is true) to lower the WasmIncCoverageCounter operations that
+        // it introduces.
         changed |= Self::TriggerImplication_bool_1335(
             this,
             (*wasm_code_coverage).to_bool(),
@@ -16427,6 +16928,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Feedback collection is guarded by the --wasm-inlining flag.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16445,6 +16947,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // --wasm-code-coverage implies --no-wasm-inlining.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16463,6 +16966,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // We need liftoff to generate feedback when generating compilation hints.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16481,6 +16985,9 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Despite functions not being tiered up in this mode, we need this to track
+        // which functions were marked for tierup to generate the compilation-priority
+        // section.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16499,6 +17006,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Compilation hints generation is incompatible with eager tier-up.
         changed |= Self::TriggerImplication_i32(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16517,6 +17025,8 @@ impl ImplicationProcessor {
             FLAGDEFAULT_wasm_eager_tier_up_function,
             Self::kStrongImplication,
         );
+        // Compilation hints generation is not compatible with
+        // --no-wasm-dynamic-tiering or --no-wasm-lazy-compilation.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16553,6 +17063,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // --single-threaded implies --no-wasm-tier-up.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16571,6 +17082,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Wasm compilation hints generation is incompatible with features that are not
+        // implemented in liftoff yet.
         changed |= Self::TriggerImplication_bool(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16589,6 +17102,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Wasm compilation hints generation is incompatible with the testing opcode
+        // that bails out liftoff.
         changed |= Self::TriggerImplication_bool_1335(
             this,
             (*wasm_generate_compilation_hints).to_bool(),
@@ -16607,6 +17122,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Set minimum semi space growth factor
         changed |= Self::TriggerImplication_i32(
             this,
             (*v8_flags.p()).semi_space_growth_factor.to_i32() < 2,
@@ -16979,6 +17495,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // CppGC young generation (enables unified young heap) is based on Minor MS.
         changed |= Self::TriggerImplication_bool(
             this,
             (*cppgc_young_generation).to_bool(),
@@ -16988,6 +17505,8 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Unified young generation disables the unmodified wrapper reclamation
+        // optimization.
         changed |= Self::TriggerImplication_bool(
             this,
             (*cppgc_young_generation).to_bool(),
@@ -17568,6 +18087,7 @@ impl ImplicationProcessor {
             1,
             Self::kStrongImplication,
         );
+        // Correctness fuzzing treats stack overflows as crashes.
         changed |= Self::TriggerImplication_u32(
             this,
             (*correctness_fuzzer_suppressions).to_bool(),
@@ -17766,6 +18286,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // lazy-compile-dispatcher.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*lazy_compile_dispatcher).to_bool(),
@@ -17892,6 +18413,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Fuzzing should not set a potentially invalid path.
         changed |= Self::TriggerImplication_const_i8_ptr(
             this,
             (*fuzzing).to_bool(),
@@ -17956,6 +18478,7 @@ impl ImplicationProcessor {
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
+        // objects.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_prototype_users).to_bool(),
@@ -18227,6 +18750,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // clang-format off
         changed |= Self::TriggerImplication_i32(
             this,
             (*regexp_jit_all).to_bool(),
@@ -18419,6 +18943,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Only one of these can be enabled.
         changed |= Self::TriggerImplication_bool(
             this,
             (*sandbox_fuzzing).to_bool(),
@@ -18437,6 +18962,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Only one of the two flags should be active (but full verification includes
+        // light verification).
         changed |= Self::TriggerImplication_bool(
             this,
             (*verify_bytecode_full).to_bool(),
@@ -18464,6 +18991,9 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        //
+        // Minor mark sweep collector flags.
+        //
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_minor_ms_parallel_marking).to_bool(),
@@ -18518,6 +19048,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // TODO(333906585): Copy mark bits and live bytes on compaction.
         changed |= Self::TriggerImplication_bool(
             this,
             (*sticky_mark_bits).to_bool(),
@@ -18613,6 +19144,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // codegen-ia32.cc / codegen-arm.cc / macro-assembler-*.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*print_ast).to_bool(),
@@ -18631,6 +19163,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // compiler.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*print_scopes).to_bool(),
@@ -18649,6 +19182,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // contexts.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_contexts).to_bool(),
@@ -18667,6 +19201,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // heap.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*code_stats).to_bool(),
@@ -18721,6 +19256,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // TurboFan debug-only flags.
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_turbo_escape).to_bool(),
@@ -18739,6 +19275,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // objects.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_module_status).to_bool(),
@@ -18775,6 +19312,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // runtime.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_lazy).to_bool(),
@@ -18793,6 +19331,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // spaces.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_isolates).to_bool(),
@@ -18811,6 +19350,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Debugger
         changed |= Self::TriggerImplication_bool(
             this,
             (*print_break_location).to_bool(),
@@ -18874,6 +19414,10 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Enable low-level linux profiler.
+        // When active, V8 will log code events (like code creation and code moving)
+        // to v8.log and will signal code-moving GC events to synchronize system-level
+        // profilers (like Linux perf) with V8's heap relocations via fake mmaps.
         changed |= Self::TriggerImplication_bool(
             this,
             (*ll_prof).to_bool(),
@@ -19072,6 +19616,11 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        //
+        // Disassembler only flags
+        //
+
+        // elements.cc
         changed |= Self::TriggerImplication_bool(
             this,
             (*trace_elements_transitions).to_bool(),
@@ -19225,6 +19774,8 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // TODO(v8:11848): These flags were recursively implied via --single-threaded
+        // before. Audit them, and remove any unneeded implications.
         changed |= Self::TriggerImplication_bool(
             this,
             (*predictable).to_bool(),
@@ -19324,6 +19875,7 @@ impl ImplicationProcessor {
             false,
             Self::kStrongImplication,
         );
+        // Avoid random seeds in predictable mode.
         changed |= Self::TriggerImplication_i32(
             this,
             (*predictable).to_bool() && (*random_seed).to_i32() == 0,
@@ -19657,6 +20209,10 @@ impl ImplicationProcessor {
             c"code.asm".as_ptr(),
             Self::kWeakImplication,
         );
+        // Flags that are disallowed when --disallow-unsafe-flags is set (in addition to
+        // flags defined via DEFINE_UNSAFE_FLAG). Each entry below also implies
+        // --test-only-unsafe when set to an unsafe value.
+        // Profiling flags.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disallow_unsafe_flags).to_bool(),
@@ -19766,6 +20322,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Known-broken features/configuration.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disallow_unsafe_flags).to_bool(),
@@ -19816,6 +20373,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Disabled-by-default misc. "unsafe" flags that should not be enabled.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disallow_unsafe_flags).to_bool(),
@@ -19957,6 +20515,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Flags that are unsafe if given unexpected invalid values.
         changed |= Self::TriggerImplication_i32(
             this,
             (*disallow_unsafe_flags).to_bool(),
@@ -19979,6 +20538,7 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Features we don't currently want to fuzz.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disallow_unsafe_flags).to_bool(),
@@ -20001,6 +20561,8 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // The memory corruption API is only allowed in sandbox testing/fuzzing mode.
+        // LINT.IfChange(MemoryCorruptionApiImplications)
         if !(*sandbox_testing).to_bool() && !(*sandbox_fuzzing).to_bool() {
             changed |= Self::TriggerImplication_bool_1335(
                 this,
@@ -20028,6 +20590,9 @@ impl ImplicationProcessor {
                 Self::kStrongImplication,
             );
         }
+        // LINT.ThenChange(/src/d8/d8.cc:MemoryCorruptionApiImplications)
+
+        // Flags which trigger a breakpoint on purpose.
         changed |= Self::TriggerImplication_bool(
             this,
             (*disallow_unsafe_flags).to_bool(),
@@ -20094,6 +20659,9 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Non-standard stack sizes can lead to stack overflows (signaled as segfaults)
+        // and produce spurious bug reports. V8 should handle stack overflows gracefully
+        // in default configurations.
         if (*stack_size).to_i32() < 54 || (*stack_size).to_i32() > 984 {
             changed |= Self::TriggerImplication_i32(
                 this,
@@ -20114,6 +20682,8 @@ impl ImplicationProcessor {
                 Self::kStrongImplication,
             );
         }
+        // Developer-only flags are not used in production. These flags should be robust
+        // but breakage is not generally a security issue.
         changed |= Self::TriggerImplication_bool(
             this,
             (*run_as_security_poc).to_bool(),
@@ -20123,6 +20693,8 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // TODO(495388612): Possibly split fuzzing flag to avoid auto-enabling some
+        // stress modes.
         changed |= Self::TriggerImplication_bool(
             this,
             (*run_as_security_poc).to_bool(),
@@ -20132,6 +20704,8 @@ impl ImplicationProcessor {
             true,
             Self::kStrongImplication,
         );
+        // Experimental features are not ready for broad usage yet. Bugs in these areas
+        // are not considered security issues.
         changed |= Self::TriggerImplication_bool(
             this,
             (*run_as_security_poc).to_bool(),
@@ -20446,7 +21020,7 @@ impl ImplicationProcessor {
     pub const kStrongImplication: ImplicationProcessor_ImplicationStrength = 0;
     pub const kWeakImplication: ImplicationProcessor_ImplicationStrength = 1;
 
-    // Called from {DEFINE_*_IMPLICATION} in flag-definitions.h.
+    /// Called from {DEFINE_*_IMPLICATION} in flag-definitions.h.
     #[inline]
     pub unsafe fn TriggerImplication_bool(
         this: *mut Self,
@@ -20811,9 +21385,9 @@ impl ImplicationProcessor {
         true
     }
 
-    // Called from {DEFINE_*_IMPLICATION} in flag-definitions.h, when the
-    // conclusion flag is read-only (note this is the const overload of the
-    // function just above).
+    /// Called from {DEFINE_*_IMPLICATION} in flag-definitions.h, when the
+    /// conclusion flag is read-only (note this is the const overload of the
+    /// function just above).
     #[inline]
     pub unsafe fn TriggerImplication_bool_1335(
         this: *mut Self,
@@ -20828,6 +21402,7 @@ impl ImplicationProcessor {
             return false;
         }
         let conclusion_flag = FindImplicationFlagByName(conclusion_name);
+        // Because this is the `const FlagValue*` overload:
         if !Flag::CheckFlagChange(
             conclusion_flag,
             if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
@@ -20836,6 +21411,8 @@ impl ImplicationProcessor {
         ) {
             return false;
         }
+        // Must equal the default value, otherwise CheckFlagChange should've
+        // returned false.
         true
     }
 
@@ -20848,6 +21425,7 @@ impl ImplicationProcessor {
             return;
         }
         if (*this).num_iterations_ == Self::kMaxNumIterations {
+            // Start cycle detection.
             (*this).cycle_start_hash_ = ComputeFlagListHash();
             return;
         }
@@ -20866,19 +21444,24 @@ impl ImplicationProcessor {
                 )
             }
         }
+        // We must have found a cycle within another {kMaxNumIterations}.
     }
 
     pub const kMaxNumIterations: usize = kNumFlags;
 }
 
 impl FlagList {
-    // static
+    /// Reset some contradictory flags provided on the command line during
+    /// fuzzing.
     pub unsafe fn ResolveContradictionsWhenFuzzing() {
         if !(*v8_flags.p()).fuzzing.to_bool() {
             return;
         }
         let mut contradictions = vector_tuple_Flag_ptr_Flag_ptr::new();
         let _contradictions = rt::guard(&raw mut contradictions);
+        // List of flags that lead to known contradictory cycles when both
+        // deviate from their defaults. One of them will be reset with precedence
+        // left to right.
         if (*v8_flags.p()).always_osr_from_maglev.to_bool() || (*v8_flags.p()).disable_optimizing_compilers.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
@@ -21311,6 +21894,9 @@ impl FlagList {
                 &raw mut (*flags_.p())[899],
             );
         }
+        // These stresses enable additional CHECKs that are classified as
+        // non-issues by the sandbox fuzzer crash filters, and hence may result in
+        // masking real issues from the fuzzer.
         if (*v8_flags.p()).stress_lazy_source_positions.to_bool() || FlagValues::sandbox_fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
@@ -21339,6 +21925,11 @@ impl FlagList {
                 &raw mut (*flags_.p())[868],
             );
         }
+        // List of flags that shouldn't be used when --fuzzing or
+        // --correctness-fuzzer-suppressions is passed. These flags will be reset
+        // to their defaults.
+
+        // https://crbug.com/419424082
         if (*v8_flags.p()).default_to_experimental_regexp_engine.to_bool()
             || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
         {
@@ -21366,6 +21957,7 @@ impl FlagList {
                 &raw mut (*flags_.p())[800],
             );
         }
+        // https://crbug.com/369652671
         if (*v8_flags.p()).stress_lazy_compilation.to_u32() != 0
             || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
         {
@@ -21375,6 +21967,7 @@ impl FlagList {
                 &raw mut (*flags_.p())[800],
             );
         }
+        // https://crbug.com/380327159
         if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
@@ -21396,6 +21989,9 @@ impl FlagList {
                 &raw mut (*flags_.p())[800],
             );
         }
+        // Don't use any asserting modes with differential fuzzing as it ignores
+        // crashes anyways and sometimes can't digest the output from these
+        // flags.
         if (*v8_flags.p()).assert_types.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
@@ -21441,6 +22037,7 @@ impl FlagList {
                 &raw mut (*flags_.p())[800],
             );
         }
+        // Not useful for differential fuzzing: https://crbug.com/496356383
         if (*v8_flags.p()).heap_snapshot_on_gc.to_i32() != 0
             || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
         {
@@ -21450,6 +22047,7 @@ impl FlagList {
                 &raw mut (*flags_.p())[800],
             );
         }
+        // https://crbug.com/369974230
         if (*v8_flags.p()).expose_async_hooks.to_bool() || (*v8_flags.p()).fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
@@ -21457,6 +22055,7 @@ impl FlagList {
                 &raw mut (*flags_.p())[866],
             );
         }
+        // https://crbug.com/371061101
         if (*v8_flags.p()).parallel_compile_tasks_for_lazy.to_bool() || (*v8_flags.p()).fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
@@ -21464,6 +22063,7 @@ impl FlagList {
                 &raw mut (*flags_.p())[866],
             );
         }
+        // https://crbug.com/366671002
         if (*v8_flags.p()).stress_snapshot.to_bool() || (*v8_flags.p()).fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
@@ -21471,6 +22071,7 @@ impl FlagList {
                 &raw mut (*flags_.p())[866],
             );
         }
+        // https://crbug.com/393401455
         if (*v8_flags.p()).turboshaft.to_bool() || (*v8_flags.p()).fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
@@ -21491,6 +22092,7 @@ impl FlagList {
                 if Flag::IsDefault(*flag1) || Flag::IsDefault(*flag2) {
                     break 'next;
                 }
+                // Ensure we never reset the fuzzing or POC verification flags.
                 rt::check!(
                     !Flag::PointsTo(*flag1, &raw mut (*v8_flags.p()).fuzzing as *const rt::c_void),
                     V8_Fatal,
@@ -21560,17 +22162,21 @@ impl FlagList {
         }
     }
 
-    // static
+    /// Set flags as consequence of being implied by another flag.
     pub unsafe fn EnforceFlagImplications() {
         {
             rt::local!(proc, ImplicationProcessor);
             ImplicationProcessor::ctor(proc);
             let _proc = rt::guard(proc);
-            while ImplicationProcessor::EnforceImplications(proc) {}
+            while ImplicationProcessor::EnforceImplications(proc) {
+                // Continue processing (recursive) implications. The processor has an
+                // internal limit to avoid endless recursion.
+            }
         }
     }
 
-    // static
+    /// Hash of flags (to quickly determine mismatching flag expectations).
+    /// This hash is calculated during V8::Initialize and cached.
     pub unsafe fn Hash() -> u32 {
         let hash = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*flag_hash.p()).base.base,
@@ -21584,107 +22190,77 @@ impl FlagList {
         hash
     }
 
-    // static
+    /// Reset the flag hash on flag changes. This is a private method called from
+    /// {FlagValue<T>::Overwrite}; there should be no need to call it from any
+    /// other place.
     pub unsafe fn ResetFlagHash() {
+        // If flags are frozen, we should not need to reset the hash since we cannot
+        // change flag values anyway.
         rt::check!(!Self::IsFrozen(), V8_Fatal, c"!IsFrozen()");
         __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(flag_hash.p(), 0);
     }
 }
 
-// The value of a single flag (this is the type of all v8_flags.* fields).
+// Include the wasm-limits.h header for some default values of Wasm flags.
+// This can be reverted once we can use designated initializations (C++20) for
+// {v8_flags} (defined in flags.cc) instead of specifying the default values in
+// the header and using the default constructor.
+
+/// The value of a single flag (this is the type of all v8_flags.* fields).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagValue<T> {
     pub value_: T,
 }
 
-impl FlagValue<f64> {
-    #[inline]
-    pub unsafe fn to_f64(self) -> f64 { self.value_ }
-
-    #[inline]
-    pub unsafe fn Overwrite(this: *mut Self, new_value: f64) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue<i32> {
-    #[inline]
-    pub unsafe fn to_i32(self) -> i32 { self.value_ }
-
-    #[inline]
-    pub unsafe fn Overwrite_i32(this: *mut Self, new_value: i32) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue<__Cr_optional_15d95<bool>> {
-    #[inline]
-    pub unsafe fn to_optional_bool(self) -> __Cr_optional_15d95<bool> { self.value_ }
-
-    #[inline]
-    pub unsafe fn Overwrite_optional_bool(this: *mut Self, new_value: __Cr_optional_15d95<bool>) {
-        if op_ne_bool_bool_0_optional_bool_ref(&raw const new_value, &raw const (*this).value_) {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue<u32> {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value_ }
-
-    #[inline]
-    pub unsafe fn Overwrite_u32(this: *mut Self, new_value: u32) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue<usize> {
-    #[inline]
-    pub unsafe fn to_usize(self) -> usize { self.value_ }
-
-    #[inline]
-    pub unsafe fn Overwrite_usize(this: *mut Self, new_value: usize) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
 impl<T: Copy> FlagValue<T> {
-    // Explicitly convert to a {T} via {value()}. This is {constexpr} so we can
-    // use it for computing other constants.
+    /// Explicitly convert to a {T} via {value()}. This is {constexpr} so we can
+    /// use it for computing other constants.
     #[inline]
     pub unsafe fn value(self) -> T { self.value_ }
 }
 
-// Declare a struct to hold all of our flags.
+/// Declare a struct to hold all of our flags.
 #[repr(C, align(4096))]
 #[derive(Clone, Copy)]
 pub struct FlagValues {
+    //
+    // Flags in all modes.
+    //
+    /// Experimental features: Features that are still considered experimental and
+    /// which are not ready for fuzz testing should be defined using this macro. The
+    /// feature will then imply --experimental, which will indicate to the user that
+    /// they are running an experimental configuration of V8. Experimental features
+    /// are always disabled by default. When these features mature, the flag should
+    /// first turn into a regular feature flag (still disabled by default) and then
+    /// ideally be staged behind (for example) --future before being enabled by
+    /// default.
     pub experimental: FlagValue<bool>,
     pub array_destructure_bytecode: FlagValue<bool>,
+    /// Test-only and unsafe flags: Flags that expose unsafe and/or unsupported
+    /// configurations. Defining a flag with DEFINE_UNSAFE_FLAG or marking an
+    /// existing flag with DISALLOW_UNSAFE_FLAG / DISALLOW_UNSAFE_FLAG_IF will:
+    /// 1. Imply --test-only-unsafe when the flag is set to an unsafe value (which
+    ///    causes d8 to print a warning).
+    /// 2. Prohibit/reset the flag when --disallow-unsafe-flags is set.
     pub test_only_unsafe: FlagValue<bool>,
     pub disallow_unsafe_flags: FlagValue<bool>,
+    /// Developer features: These flags expose features that are only meant to be
+    /// used by developers for diagnosing purposes. These features should be robust
+    /// but crashes will not be considered security problems as they do not affect
+    /// users in production.
     pub developer_only_features: FlagValue<bool>,
     pub disallow_developer_only_features: FlagValue<bool>,
     pub flag_processing_mode: FlagValue<*const i8>,
+    /// Flags for language modes and experimental language features.
     pub use_strict: FlagValue<bool>,
     pub trace_temporal: FlagValue<bool>,
     pub js_postmessage_share_immutable_arraybuffer: FlagValue<bool>,
     pub builtin_subclassing: FlagValue<bool>,
+    /// If the following flag is set to `true`, the SharedArrayBuffer constructor is
+    /// enabled per context depending on the callback set via
+    /// `SetSharedArrayBufferConstructorEnabledCallback`. If no callback is set, the
+    /// SharedArrayBuffer constructor is disabled.
     pub enable_sharedarraybuffer_per_context: FlagValue<bool>,
     pub js_nonextensible_applies_to_private: FlagValue<bool>,
     pub for_of_optimization: FlagValue<bool>,
@@ -21713,6 +22289,8 @@ pub struct FlagValues {
     pub maglev: FlagValue<bool>,
     pub maglev_future: FlagValue<bool>,
     pub optimize_on_next_call_optimizes_to_maglev: FlagValue<bool>,
+    /// We stress maglev by setting a very low interrupt budget for maglev. This
+    /// way, we still gather *some* feedback before compiling optimized code.
     pub stress_maglev: FlagValue<bool>,
     pub maglev_max_small_graph_size: FlagValue<i32>,
     pub maglev_as_top_tier: FlagValue<bool>,
@@ -21731,6 +22309,8 @@ pub struct FlagValues {
     pub maglev_truncation: FlagValue<bool>,
     pub trace_maglev_truncation: FlagValue<bool>,
     pub turbolev_truncated_int32_phis: FlagValue<bool>,
+    /// TODO(victorgomes): Consider renaming this to turbolev range analysis, since
+    /// it doesn't not enable this pass in the maglev pipeline?
     pub maglev_range_analysis: FlagValue<bool>,
     pub trace_maglev_range_analysis: FlagValue<bool>,
     pub trace_maglev_kna: FlagValue<bool>,
@@ -21747,6 +22327,8 @@ pub struct FlagValues {
     pub max_maglev_inlined_bytecode_size_small: FlagValue<i32>,
     pub max_maglev_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue<i32>,
     pub min_maglev_inlining_frequency: FlagValue<f64>,
+    /// This is just to avoid some corner cases, especially since we allow
+    /// recursive inlining.
     pub max_turbolev_inline_depth: FlagValue<i32>,
     pub maglev_reuse_stack_slots: FlagValue<bool>,
     pub maglev_untagged_phis: FlagValue<bool>,
@@ -21786,17 +22368,21 @@ pub struct FlagValues {
     pub trace_maglev_regalloc: FlagValue<bool>,
     pub maglev_stats: FlagValue<bool>,
     pub maglev_stats_nvp: FlagValue<bool>,
+    /// TODO(v8:7700): Remove once stable.
     pub maglev_function_context_specialization: FlagValue<bool>,
     pub additive_safe_int_feedback: FlagValue<bool>,
     pub turbolev_additive_safe_int_feedback: FlagValue<bool>,
     pub enable_enumerated_keyed_access_bytecode: FlagValue<bool>,
     pub script_context_cells: FlagValue<bool>,
     pub function_context_cells: FlagValue<bool>,
+    /// JS3/UniPoker improves with size >= 2 and SP3/Charts-observable-plot
+    /// regresses with size > 3. Be careful when changing this.
     pub function_context_cells_max_size: FlagValue<i32>,
     pub empty_context_extension_dep: FlagValue<bool>,
     pub json_stringify_fast_path: FlagValue<bool>,
     pub json_parse_max_heuristically_internalized_strings: FlagValue<u32>,
     pub trace_json_parse_internalization: FlagValue<bool>,
+    /// TODO(jgruber): Remove this flag.
     pub cache_property_key_string_adds: FlagValue<bool>,
     pub smi_string_cache_size: FlagValue<u32>,
     pub double_string_cache_size: FlagValue<u32>,
@@ -21806,11 +22392,14 @@ pub struct FlagValues {
     pub inline_date_accessors: FlagValue<bool>,
     pub extensible_ro_snapshot: FlagValue<bool>,
     pub max_opt: FlagValue<u32>,
+    /// Flags to override efficiency and battery saver mode settings for debugging
+    /// and testing.
     pub efficiency_mode: FlagValue<__Cr_optional_15d95<bool>>,
     pub battery_saver_mode: FlagValue<__Cr_optional_15d95<bool>>,
     pub memory_saver_mode: FlagValue<__Cr_optional_15d95<bool>>,
     pub efficiency_mode_disable_turbofan: FlagValue<bool>,
     pub efficiency_mode_delay_turbofan_multiply: FlagValue<i32>,
+    /// Flag to select wasm trace mark type
     pub wasm_trace_native: FlagValue<*const i8>,
     pub jitless: FlagValue<bool>,
     pub disable_optimizing_compilers: FlagValue<bool>,
@@ -21818,9 +22407,11 @@ pub struct FlagValues {
     pub force_memory_protection_keys: FlagValue<bool>,
     pub assert_types: FlagValue<bool>,
     pub turboshaft_assert_types: FlagValue<bool>,
+    /// Enable verification of SimplifiedLowering in debug builds.
     pub verify_simplified_lowering: FlagValue<bool>,
     pub trace_compilation_dependencies: FlagValue<bool>,
     pub unmap_holes: FlagValue<bool>,
+    /// Flags for experimental implementation features.
     pub page_promotion: FlagValue<bool>,
     pub page_promotion_on_evacuation_failure: FlagValue<bool>,
     pub page_promotion_threshold: FlagValue<i32>,
@@ -21835,24 +22426,44 @@ pub struct FlagValues {
     pub zero_unused_memory: FlagValue<bool>,
     pub high_end_android: FlagValue<bool>,
     pub high_end_android_physical_memory_threshold: FlagValue<u32>,
+    /// Flags for data representation optimizations
     pub unbox_double_arrays: FlagValue<bool>,
+    /// Tiering: Sparkplug / feedback vector allocation.
     pub invocation_count_for_feedback_allocation: FlagValue<i32>,
     pub invocation_count_for_maglev: FlagValue<i32>,
     pub invocation_count_for_maglev_osr: FlagValue<i32>,
     pub osr_from_maglev: FlagValue<i32>,
     pub osr_from_maglev_interrupt_scale_factor: FlagValue<f64>,
     pub always_osr_from_maglev: FlagValue<bool>,
+    /// Tiering: Turbofan.
     pub invocation_count_for_turbofan: FlagValue<i32>,
     pub invocation_count_for_osr: FlagValue<i32>,
     pub invocation_count_for_osr_factor_while_tiering_in_progress: FlagValue<f64>,
     pub osr_to_tierup: FlagValue<u32>,
     pub minimum_invocations_after_ic_update: FlagValue<i32>,
     pub minimum_invocations_before_optimization: FlagValue<i32>,
+    /// Tiering: JIT fuzzing.
+    ///
+    /// When --jit-fuzzing is enabled, various tiering related thresholds are
+    /// lowered so that the different JIT tiers are reached roughly within a few
+    /// dozen executions of the code instead of a few hundred or thousand. As a rule
+    /// of thumb, aiming for things to happen 5x to 10x sooner in this mode than
+    /// they otherwise would is probably not unreasonable.
+    ///
+    /// WARNING: Avoid adding implications to this flag unless they always make
+    /// sense. Unnecessary implications reduce default configuration coverage and
+    /// limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+    /// instead.
     pub jit_fuzzing: FlagValue<bool>,
     pub use_std_math_pow: FlagValue<bool>,
+    /// Flags for inline caching and feedback vectors.
     pub use_ic: FlagValue<bool>,
+    /// Note: when fuzzing, it's typically desired to disable it as that allows
+    /// reaching higher JIT tiers faster (although a hard implication isn't used, to
+    /// avoid having production path untested).
     pub lazy_feedback_allocation: FlagValue<bool>,
     pub stress_ic: FlagValue<bool>,
+    /// Flags for Ignition.
     pub ignition_elide_noneffectful_bytecodes: FlagValue<bool>,
     pub ignition_reo: FlagValue<bool>,
     pub ignition_filter_expression_positions: FlagValue<bool>,
@@ -21860,7 +22471,17 @@ pub struct FlagValues {
     pub ignition_elide_redundant_tdz_checks: FlagValue<bool>,
     pub print_bytecode: FlagValue<bool>,
     pub enable_lazy_source_positions: FlagValue<bool>,
+    /// Note: when fuzzing, it's typically desired to enable it (except for sandbox
+    /// fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+    /// violations).
     pub stress_lazy_source_positions: FlagValue<bool>,
+    /// Compile functions twice and ensure that the generated bytecode is the same.
+    /// This can help find bugs such as crbug.com/1394403 as it avoids the need for
+    /// bytecode aging to kick in to trigger the recomplication.
+    ///
+    /// Note: when fuzzing, it's typically desired to enable it (except for sandbox
+    /// fuzzers since it might trigger benign CHECKs that could mask actual sandbox
+    /// violations).
     pub stress_lazy: FlagValue<bool>,
     pub print_bytecode_filter: FlagValue<*const i8>,
     pub omit_default_ctors: FlagValue<bool>,
@@ -21868,8 +22489,12 @@ pub struct FlagValues {
     pub trace_track_allocation_sites: FlagValue<bool>,
     pub trace_migration: FlagValue<bool>,
     pub trace_generalization: FlagValue<bool>,
+    // Flags for Sparkplug
     pub sparkplug: FlagValue<bool>,
     pub always_sparkplug: FlagValue<bool>,
+    /// Note: when fuzzing, it's typically desired to disable it as that allows
+    /// reaching higher JIT tiers faster (although a hard implication isn't used, to
+    /// avoid having production path untested).
     pub baseline_batch_compilation: FlagValue<bool>,
     pub concurrent_sparkplug: FlagValue<bool>,
     pub concurrent_sparkplug_max_threads: FlagValue<u32>,
@@ -21879,10 +22504,12 @@ pub struct FlagValues {
     pub baseline_batch_compilation_threshold: FlagValue<i32>,
     pub trace_baseline: FlagValue<bool>,
     pub trace_baseline_batch_compilation: FlagValue<bool>,
+    /// Internalize into a shared string table in the shared isolate
     pub shared_strings: FlagValue<bool>,
     pub initial_shared_heap_size: FlagValue<usize>,
     pub max_shared_heap_size: FlagValue<usize>,
     pub concurrent_builtin_generation: FlagValue<bool>,
+    /// Flags for concurrent recompilation.
     pub concurrent_recompilation: FlagValue<bool>,
     pub trace_concurrent_recompilation: FlagValue<bool>,
     pub concurrent_recompilation_queue_length: FlagValue<i32>,
@@ -21896,10 +22523,12 @@ pub struct FlagValues {
     pub max_serializer_nesting: FlagValue<i32>,
     pub trace_heap_broker_verbose: FlagValue<bool>,
     pub trace_heap_broker: FlagValue<bool>,
+    /// Flags for stress-testing the compiler.
     pub stress_runs: FlagValue<i32>,
     pub deopt_every_n_times: FlagValue<i32>,
     pub print_deopt_stress: FlagValue<bool>,
     pub disable_loop_stack_checks: FlagValue<bool>,
+    // Flags for TurboFan.
     pub turbofan: FlagValue<bool>,
     pub turbo_wasm_address_reassociation: FlagValue<bool>,
     pub concurrent_turbo_tracing: FlagValue<bool>,
@@ -21917,6 +22546,11 @@ pub struct FlagValues {
     pub trace_turbo_reduction: FlagValue<bool>,
     pub trace_turbo_bailouts: FlagValue<bool>,
     pub trace_turbo_stack_accesses: FlagValue<bool>,
+    /// When fuzzing and concurrent compilation is enabled, disable Turbofan
+    /// tracing flags since reading/printing heap state is not thread-safe and
+    /// leads to false positives on TSAN bots.
+    /// TODO(chromium:1205289): Teach relevant fuzzers to not pass TF tracing
+    /// flags instead, and remove this section.
     pub fuzzing_and_concurrent_recompilation: FlagValue<bool>,
     pub turbo_verify: FlagValue<bool>,
     pub turbo_verify_machine_graph: FlagValue<*const i8>,
@@ -21930,6 +22564,14 @@ pub struct FlagValues {
     pub forin_enumerator_holder: FlagValue<bool>,
     pub turbo_elide_frames: FlagValue<bool>,
     pub max_inlined_bytecode_size: FlagValue<i32>,
+    /// {max_inlined_bytecode_size_cumulative} and
+    /// {max_inlined_bytecode_size_absolute} are the inlining limits for the regular
+    /// case. By being not too high, we ensure that Turbofan compilation doesn't take
+    /// too long.
+    /// Still, inlining very small functions is usually very beneficial (removes call
+    /// overhead, enable better load elimination and escape analysis, removes heap
+    /// number allocations...), so small functions usually ignore the limits above
+    /// and use {max_inlined_bytecode_size_small_total} instead.
     pub max_inlined_bytecode_size_cumulative: FlagValue<i32>,
     pub max_inlined_bytecode_size_absolute: FlagValue<i32>,
     pub max_inlined_bytecode_size_small_total: FlagValue<i32>,
@@ -21944,6 +22586,9 @@ pub struct FlagValues {
     pub turbo_inline_array_builtins: FlagValue<bool>,
     pub use_osr: FlagValue<bool>,
     pub maglev_osr: FlagValue<bool>,
+    /// Threshold to determine if a function is eager or non-eager inlined. Separate
+    /// cumulative budgets (small vs. large) still apply regardless of the inlining
+    /// type.
     pub max_maglev_eager_inlined_bytecode_size: FlagValue<i32>,
     pub max_turbolev_eager_inlined_bytecode_size: FlagValue<i32>,
     pub concurrent_osr: FlagValue<bool>,
@@ -22013,9 +22658,18 @@ pub struct FlagValues {
     pub profile_guided_optimization_for_empty_feedback_vector: FlagValue<bool>,
     pub invocation_count_for_early_optimization: FlagValue<i32>,
     pub invocation_count_for_maglev_with_delay: FlagValue<i32>,
+    /// Favor memory over execution speed.
     pub optimize_for_size: FlagValue<bool>,
     pub reopt_after_lazy_deopts: FlagValue<bool>,
+    /// This verification doesn't work for debugger tests which set breakpoints
+    /// into builtin functions and thus make certain core JS builtins look like
+    /// they are not used.
     pub verify_get_js_builtin_state: FlagValue<bool>,
+    // Declare command-line flags for V8 features.
+    /// This flag implies experimental features for our fuzzers without needing to
+    /// stage them yet. Once sufficiently stable, they should be moved to
+    /// --future, --wasm-staging or a similar flag that indicates its readiness
+    /// for staging.
     pub experimental_fuzzing: FlagValue<bool>,
     pub future: FlagValue<bool>,
     pub harmony: FlagValue<bool>,
@@ -22060,6 +22714,7 @@ pub struct FlagValues {
     pub sparkplug_plus: FlagValue<bool>,
     pub homomorphic_ic: FlagValue<bool>,
     pub code_cache_source_hash_sha256: FlagValue<bool>,
+    // Non-feature flags for WebAssembly.
     pub wasm_generic_wrapper: FlagValue<bool>,
     pub wasm_unsafe_fast_api_wrapper: FlagValue<bool>,
     pub wasm_num_compilation_tasks: FlagValue<i32>,
@@ -22067,6 +22722,7 @@ pub struct FlagValues {
     pub print_wasm_offheap_memory_size: FlagValue<bool>,
     pub wasm_test_streaming: FlagValue<bool>,
     pub wasm_native_module_cache: FlagValue<bool>,
+    /// The actual value used at runtime is clamped to kV8MaxWasmMemory{32,64}Pages.
     pub wasm_max_mem_pages: FlagValue<u32>,
     pub wasm_max_table_size: FlagValue<u32>,
     pub wasm_max_committed_code_mb: FlagValue<u32>,
@@ -22078,6 +22734,9 @@ pub struct FlagValues {
     pub wasm_wrapper_tiering_budget: FlagValue<i32>,
     pub max_wasm_functions: FlagValue<i32>,
     pub wasm_caching_threshold: FlagValue<i32>,
+    /// Note: wasm_caching_hard_threshold should always be larger than
+    /// wasm_caching_threshold. If wasm_caching_timeout_ms is 0, the hard threshold
+    /// will be ignored.
     pub wasm_caching_hard_threshold: FlagValue<i32>,
     pub wasm_caching_timeout_ms: FlagValue<i32>,
     pub trace_wasm_compilation_times: FlagValue<bool>,
@@ -22090,6 +22749,9 @@ pub struct FlagValues {
     pub liftoff_only: FlagValue<bool>,
     pub trace_wasm_memory: FlagValue<bool>,
     pub trace_wasm_globals: FlagValue<bool>,
+    /// Fuzzers use {wasm_tier_mask_for_testing} and {wasm_debug_mask_for_testing}
+    /// together with {liftoff} and {no_wasm_tier_up} to force some functions to be
+    /// compiled with TurboFan or for debug.
     pub wasm_tier_mask_for_testing: FlagValue<i32>,
     pub wasm_debug_mask_for_testing: FlagValue<i32>,
     pub wasm_pgo_to_file: FlagValue<bool>,
@@ -22098,17 +22760,27 @@ pub struct FlagValues {
     pub wasm_fast_api: FlagValue<bool>,
     pub wasm_assert_types: FlagValue<bool>,
     pub wasm_deopt: FlagValue<bool>,
+    /// Note that this limit doesn't guarantee an upper bound, as e.g. with multiple
+    /// frames of the same function on the stack, many more deopts can happen.
     pub wasm_deopts_per_function_limit: FlagValue<usize>,
+    /// Unsafe additions to the GC proposal for performance experiments.
     pub wasm_assume_ref_cast_succeeds: FlagValue<bool>,
     pub wasm_ref_cast_nop: FlagValue<bool>,
     pub wasm_skip_null_checks: FlagValue<bool>,
     pub wasm_skip_bounds_checks: FlagValue<bool>,
+    /// Experimental variants of the Custom Descriptors prototype implementation.
     pub wasm_js_interop: FlagValue<bool>,
     pub wasm_custom_descriptors_permitted: FlagValue<bool>,
     pub wasm_merged_descriptors: FlagValue<bool>,
     pub wasm_bounds_checks: FlagValue<bool>,
     pub wasm_stack_checks: FlagValue<bool>,
     pub wasm_enforce_bounds_checks: FlagValue<bool>,
+    /// The Arm architecture does not specify the results in memory of
+    /// partially-in-bound writes, which does not align with the wasm spec. This
+    /// affects when trap handlers can be used for OOB detection; however, Mac
+    /// systems with Apple silicon currently do provide trapping behaviour for
+    /// partially-out-of-bound writes, so we assume we can rely on that on MacOS,
+    /// since doing so provides better performance for writes.
     pub wasm_partial_oob_writes_are_noops: FlagValue<bool>,
     pub wasm_math_intrinsics: FlagValue<bool>,
     pub wasm_inlining: FlagValue<bool>,
@@ -22143,6 +22815,7 @@ pub struct FlagValues {
     pub wasm_disassembly_max_mb: FlagValue<usize>,
     pub wasm_capi_thread_pool_size: FlagValue<i32>,
     pub trace_wasm: FlagValue<bool>,
+    // Flags for WASM SIMD256 revectorize
     pub trace_wasm_revectorize: FlagValue<bool>,
     pub wasm_memory64_trap_handling: FlagValue<bool>,
     pub wasm_jitless_if_available_for_testing: FlagValue<bool>,
@@ -22152,6 +22825,7 @@ pub struct FlagValues {
     pub wasm_generate_compilation_hints: FlagValue<bool>,
     pub trace_wasm_generate_compilation_hints: FlagValue<bool>,
     pub stress_sampling_allocation_profiler: FlagValue<i32>,
+    /// Garbage collections flags.
     pub lazy_new_space_shrinking: FlagValue<bool>,
     pub min_semi_space_size: FlagValue<usize>,
     pub max_semi_space_size: FlagValue<usize>,
@@ -22162,6 +22836,10 @@ pub struct FlagValues {
     pub initial_old_space_size: FlagValue<usize>,
     pub preconfigured_old_space_size: FlagValue<usize>,
     pub gc_global: FlagValue<bool>,
+    /// TODO(12950): The next three flags only have an effect if
+    /// V8_ENABLE_ALLOCATION_TIMEOUT is set, so we should only define them in that
+    /// config. That currently breaks Node's parallel/test-domain-error-types test
+    /// though.
     pub random_gc_interval: FlagValue<i32>,
     pub gc_interval: FlagValue<i32>,
     pub cppgc_random_gc_interval: FlagValue<i32>,
@@ -22211,6 +22889,8 @@ pub struct FlagValues {
     pub parallel_gc_clearing: FlagValue<bool>,
     pub detect_ineffective_gcs_near_heap_limit: FlagValue<bool>,
     pub enforce_global_heap_limit: FlagValue<bool>,
+    /// Since the maximum v8_limit is 4Gb, this aligns with
+    /// ArrayBuffer::kMaxByteLength.
     pub maximum_global_heap_limit_factor: FlagValue<i32>,
     pub ineffective_gc_size_threshold: FlagValue<f64>,
     pub ineffective_gc_mutator_utilization_threshold: FlagValue<f64>,
@@ -22293,6 +22973,8 @@ pub struct FlagValues {
     pub clear_free_memory: FlagValue<bool>,
     pub idle_gc_on_context_disposal: FlagValue<bool>,
     pub trace_context_disposal: FlagValue<bool>,
+    /// v8::CppHeap flags that allow fine-grained control of how C++ memory is
+    /// reclaimed in the garbage collector.
     pub cppheap_incremental_marking: FlagValue<bool>,
     pub cppheap_concurrent_marking: FlagValue<bool>,
     pub memory_balancer: FlagValue<bool>,
@@ -22320,19 +23002,24 @@ pub struct FlagValues {
     pub sim_arm64_optional_features: FlagValue<*const i8>,
     pub sim_arm64_tbi: FlagValue<bool>,
     pub intel_jcc_erratum_mitigation: FlagValue<bool>,
+    /// Controlling source positions for Torque/CSA code.
     pub enable_source_at_csa_bind: FlagValue<bool>,
+    /// Deprecated ARM flags (replaced by arm_arch).
     pub enable_armv7: FlagValue<__Cr_optional_15d95<bool>>,
     pub enable_vfp3: FlagValue<__Cr_optional_15d95<bool>>,
     pub enable_32dregs: FlagValue<__Cr_optional_15d95<bool>>,
     pub enable_neon: FlagValue<__Cr_optional_15d95<bool>>,
     pub enable_sudiv: FlagValue<__Cr_optional_15d95<bool>>,
     pub enable_armv8: FlagValue<__Cr_optional_15d95<bool>>,
+    /// regexp-macro-assembler-*.cc
     pub enable_regexp_unaligned_accesses: FlagValue<bool>,
+    /// api.cc
     pub script_streaming: FlagValue<bool>,
     pub stress_background_compile: FlagValue<bool>,
     pub concurrent_cache_deserialization: FlagValue<bool>,
     pub merge_background_deserialized_script_with_compilation_cache: FlagValue<bool>,
     pub verify_code_merge: FlagValue<bool>,
+    /// bootstrapper.cc
     pub expose_gc: FlagValue<bool>,
     pub expose_gc_as: FlagValue<*const i8>,
     pub expose_externalize_string: FlagValue<bool>,
@@ -22345,16 +23032,22 @@ pub struct FlagValues {
     pub expose_async_hooks: FlagValue<bool>,
     pub expose_cputracemark_as: FlagValue<*const i8>,
     pub experimental_report_exceptions_from_callbacks: FlagValue<bool>,
+    /// builtins.cc
     pub allow_unsafe_function_constructor: FlagValue<bool>,
     pub force_slow_path: FlagValue<bool>,
     pub test_small_max_function_context_stub_size: FlagValue<bool>,
     pub fast_api_indexof: FlagValue<bool>,
     pub fast_api_iterable_to_list: FlagValue<bool>,
     pub inline_new: FlagValue<bool>,
+    /// bytecode-generator.cc
     pub switch_table_spread_threshold: FlagValue<i32>,
     pub switch_table_min_cases: FlagValue<u32>,
+    /// Note that enabling this stress mode might result in a failure to compile
+    /// even a top-level code.
     pub stress_lazy_compilation: FlagValue<u32>,
+    /// codegen-ia32.cc / codegen-arm.cc
     pub trace: FlagValue<bool>,
+    /// codegen.cc
     pub lazy: FlagValue<bool>,
     pub lazy_eval: FlagValue<bool>,
     pub lazy_streaming: FlagValue<bool>,
@@ -22370,24 +23063,44 @@ pub struct FlagValues {
     pub trace_file_names: FlagValue<bool>,
     pub always_osr: FlagValue<bool>,
     pub trace_serializer: FlagValue<bool>,
+    // Dumpling flags end.
+    /// compilation-cache.cc
     pub compilation_cache: FlagValue<bool>,
     pub cache_prototype_transitions: FlagValue<bool>,
+    /// lazy-compile-dispatcher.cc
     pub lazy_compile_dispatcher: FlagValue<bool>,
     pub lazy_compile_dispatcher_max_threads: FlagValue<u32>,
     pub trace_compiler_dispatcher: FlagValue<bool>,
     pub parallel_compile_tasks_for_eager_toplevel: FlagValue<bool>,
     pub parallel_compile_tasks_for_lazy: FlagValue<bool>,
+    /// cpu-profiler.cc
     pub cpu_profiler_sampling_interval: FlagValue<u32>,
+    /// debugger
     pub simulator_debugger: FlagValue<bool>,
     pub trace_side_effect_free_debug_evaluate: FlagValue<bool>,
     pub hard_abort: FlagValue<bool>,
+    /// disassembler
     pub log_colour: FlagValue<bool>,
+    /// inspector
     pub expose_inspector_scripts: FlagValue<bool>,
+    /// execution.cc
+    ///
+    /// Note: the value of this flag may not match what is actually available. In
+    /// particular, on MacOS, so-called "secondary threads" only get 512kB by
+    /// default - and this is smaller than V8_DEFAULT_STACK_SIZE_KB. See e.g.
+    /// Blink's V8Initializer::InitializeWorker function for a place where custom
+    /// thread stack sizes are configured.
+    ///
+    /// In other words, be careful about using this process-wide flag.
     pub stack_size: FlagValue<i32>,
+    /// frames.cc
     pub max_stack_trace_source_length: FlagValue<i32>,
+    /// execution.cc, messages.cc
     pub clear_exceptions_on_js_entry: FlagValue<bool>,
     pub use_original_message_for_stack_trace: FlagValue<bool>,
+    /// counters.cc
     pub histogram_interval: FlagValue<i32>,
+    /// heap-snapshot-generator.cc
     pub heap_profiler_trace_objects: FlagValue<bool>,
     pub heap_profiler_use_embedder_graph: FlagValue<bool>,
     pub heap_snapshot_on_oom: FlagValue<bool>,
@@ -22395,22 +23108,28 @@ pub struct FlagValues {
     pub heap_snapshot_on_gc: FlagValue<i32>,
     pub heap_snapshot_string_limit: FlagValue<u32>,
     pub profile_heap_snapshot: FlagValue<bool>,
+    /// sampling-heap-profiler.cc
     pub sampling_heap_profiler_suppress_randomness: FlagValue<bool>,
+    /// ic.cc
     pub log_ic: FlagValue<bool>,
     pub max_valid_polymorphic_map_count: FlagValue<i32>,
     pub clone_object_sidestep_transitions: FlagValue<bool>,
+    /// map-inl.h
     pub fast_properties_soft_limit: FlagValue<i32>,
     pub native_code_counters: FlagValue<bool>,
     pub super_ic: FlagValue<bool>,
     pub mega_dom_ic: FlagValue<bool>,
     pub homomorphic_ic_count: FlagValue<u32>,
+    /// objects.cc
     pub trace_prototype_users: FlagValue<bool>,
     pub trace_for_in_enumerate: FlagValue<bool>,
     pub log_maps: FlagValue<bool>,
     pub log_maps_details: FlagValue<bool>,
+    /// parser.cc
     pub allow_natives_syntax: FlagValue<bool>,
     pub allow_natives_for_differential_fuzzing: FlagValue<bool>,
     pub parse_only: FlagValue<bool>,
+    /// isolate.cc
     pub async_stack_traces: FlagValue<bool>,
     pub stack_trace_on_illegal: FlagValue<bool>,
     pub abort_on_uncaught_exception: FlagValue<bool>,
@@ -22425,26 +23144,42 @@ pub struct FlagValues {
     pub print_all_exceptions: FlagValue<bool>,
     pub adjust_os_scheduling_parameters: FlagValue<bool>,
     pub experimental_flush_embedded_blob_icache: FlagValue<bool>,
+    // Flags for short builtin calls feature
     pub short_builtin_calls: FlagValue<bool>,
     pub trace_code_range_allocation: FlagValue<bool>,
     pub better_code_range_allocation: FlagValue<bool>,
     pub abort_on_far_code_range: FlagValue<bool>,
+    /// runtime.cc
     pub runtime_call_stats: FlagValue<bool>,
     pub rcs: FlagValue<bool>,
     pub rcs_cpu_time: FlagValue<bool>,
+    /// snapshot-common.cc
     pub verify_snapshot_checksum: FlagValue<bool>,
     pub profile_deserialization: FlagValue<bool>,
     pub trace_deserialization: FlagValue<bool>,
     pub serialization_statistics: FlagValue<bool>,
+    /// Regexp
     pub regexp_optimization: FlagValue<bool>,
     pub regexp_atomic_loop: FlagValue<bool>,
     pub regexp_unroll: FlagValue<bool>,
     pub regexp_masked_dispatch: FlagValue<bool>,
     pub regexp_quick_check: FlagValue<bool>,
     pub regexp_interpret_all: FlagValue<bool>,
+    /// The regexp engine runs in one of three modes. The default is single-tier:
+    /// compile directly to native code on first use, expressed as tier-up with a
+    /// zero-tick threshold so that regexp_tier_up_ticks stays a usable knob. A
+    /// nonzero tick count selects the two-tier pipeline (interpret, then compile);
+    /// regexp_interpret_all never compiles to native code (and is implied by
+    /// jitless).
+    ///
+    /// regexp_jit_all is an explicit alias for the single-tier default. Its
+    /// implications are strong on purpose: layering a second, conflicting mode on
+    /// top of it (e.g. --regexp-jit-all --regexp-interpret-all) is then a flag
+    /// contradiction rather than silently resolving to one of them.
     pub regexp_tier_up: FlagValue<bool>,
     pub regexp_tier_up_ticks: FlagValue<i32>,
     pub regexp_jit_all: FlagValue<bool>,
+    /// clang-format on
     pub regexp_peephole_optimization: FlagValue<bool>,
     pub regexp_results_cache: FlagValue<bool>,
     pub regexp_assemble_from_bytecode: FlagValue<bool>,
@@ -22459,16 +23194,22 @@ pub struct FlagValues {
     pub regexp_simd: FlagValue<bool>,
     pub trace_read_only_promotion: FlagValue<bool>,
     pub trace_read_only_promotion_verbose: FlagValue<bool>,
+    /// Testing flags for flag-definitions-unittest.cc
     pub testing_bool_flag: FlagValue<bool>,
     pub testing_maybe_bool_flag: FlagValue<__Cr_optional_15d95<bool>>,
     pub testing_int_flag: FlagValue<i32>,
     pub testing_float_flag: FlagValue<f64>,
     pub testing_string_flag: FlagValue<*const i8>,
     pub testing_prng_seed: FlagValue<i32>,
+    /// Testing flags for testing implicaton order in flag-definitions-unittest.cc
     pub testing_bool_flag_A: FlagValue<bool>,
     pub testing_bool_flag_B: FlagValue<bool>,
     pub testing_bool_flag_C: FlagValue<bool>,
     pub strict_termination_checks: FlagValue<bool>,
+    /// WARNING: Avoid adding implications to this flag unless they always make
+    /// sense. Unnecessary implications reduce default configuration coverage and
+    /// limit fuzzer exploration. Prefer flag randomization in fuzzer configs
+    /// instead.
     pub fuzzing: FlagValue<bool>,
     pub hole_fuzzing: FlagValue<bool>,
     pub sandbox_testing: FlagValue<bool>,
@@ -22479,6 +23220,7 @@ pub struct FlagValues {
     pub verify_bytecode_full: FlagValue<bool>,
     pub sandbox_prohibit_insecure_mode: FlagValue<bool>,
     pub freeze_flags_after_init: FlagValue<bool>,
+    /// mksnapshot.cc
     pub embedded_src: FlagValue<*const i8>,
     pub embedded_variant: FlagValue<*const i8>,
     pub startup_src: FlagValue<*const i8>,
@@ -22488,7 +23230,11 @@ pub struct FlagValues {
     pub target_is_simulator: FlagValue<bool>,
     pub turbo_profiling_input: FlagValue<*const i8>,
     pub turbo_log_builtins_count_input: FlagValue<*const i8>,
+    /// On some platforms, the .text section only has execute permissions.
     pub text_is_readable: FlagValue<bool>,
+    ///
+    /// Minor mark sweep collector flags.
+    ///
     pub trace_minor_ms_parallel_marking: FlagValue<bool>,
     pub minor_ms: FlagValue<bool>,
     pub concurrent_minor_ms_marking: FlagValue<bool>,
@@ -22496,15 +23242,27 @@ pub struct FlagValues {
     pub minor_ms_concurrent_marking_trigger: FlagValue<u32>,
     pub minor_ms_min_lab_size_kb: FlagValue<usize>,
     pub handle_weak_ref_weakly_in_minor_gc: FlagValue<bool>,
+    //
+    // Dev shell flags
+    //
     pub help: FlagValue<bool>,
     pub print_flag_values: FlagValue<bool>,
     pub print_feature_flags_json: FlagValue<bool>,
+    /// Slow histograms are also enabled via --dump-counters in d8.
     pub slow_histograms: FlagValue<bool>,
     pub use_external_strings: FlagValue<bool>,
     pub map_counters: FlagValue<*const i8>,
     pub mock_arraybuffer_allocator: FlagValue<bool>,
     pub mock_arraybuffer_allocator_limit: FlagValue<usize>,
     pub multi_mapped_mock_allocator: FlagValue<bool>,
+    //
+    // Logging and profiling flags
+    //
+    // Logging flag dependencies are also set separately in
+    // V8::InitializeOncePerProcessImpl. Please add your flag to the log_all_flags
+    // list in v8.cc to properly set v8_flags.log and automatically enable it with
+    // --log-all.
+    /// log.cc
     pub logfile: FlagValue<*const i8>,
     pub logfile_per_isolate: FlagValue<bool>,
     pub log: FlagValue<bool>,
@@ -22519,10 +23277,16 @@ pub struct FlagValues {
     pub log_function_events: FlagValue<bool>,
     pub detailed_line_info: FlagValue<bool>,
     pub prof_include_idle: FlagValue<bool>,
+    // Phones and tablets have processors that are much slower than desktop
+    // and laptop computers for which current heuristics are tuned.
     pub prof_sampling_interval: FlagValue<i32>,
     pub prof_cpp: FlagValue<bool>,
     pub prof_browser_mode: FlagValue<bool>,
     pub prof: FlagValue<bool>,
+    /// Enable low-level linux profiler.
+    /// When active, V8 will log code events (like code creation and code moving)
+    /// to v8.log and will signal code-moving GC events to synchronize system-level
+    /// profilers (like Linux perf) with V8's heap relocations via fake mmaps.
     pub ll_prof: FlagValue<bool>,
     pub perf_basic_prof: FlagValue<bool>,
     pub perf_basic_prof_path: FlagValue<*const i8>,
@@ -22532,6 +23296,10 @@ pub struct FlagValues {
     pub perf_prof_annotate_wasm: FlagValue<bool>,
     pub perf_prof_delete_file: FlagValue<bool>,
     pub perf_prof_unwinding_info: FlagValue<bool>,
+    /// Specify the name of the file for fake gc mmap used in ll_prof.
+    /// V8 will perform a temporary mmap/munmap on this file during a code-moving GC
+    /// event, which injects a marker into the system-level profiler (e.g. perf)
+    /// stream to align/synchronize V8 code log timestamps with the system trace.
     pub gc_fake_mmap: FlagValue<*const i8>,
     pub redirect_code_traces: FlagValue<bool>,
     pub redirect_code_traces_to: FlagValue<*const i8>,
@@ -22540,9 +23308,18 @@ pub struct FlagValues {
     pub win64_unwinding_info: FlagValue<bool>,
     pub interpreted_frames_native_stack: FlagValue<bool>,
     pub print_builtin_size: FlagValue<bool>,
+    //
+    // Predictable mode related flags.
+    //
     pub predictable: FlagValue<bool>,
     pub predictable_gc_schedule: FlagValue<bool>,
+    //
+    // Threading related flags.
+    //
     pub single_threaded: FlagValue<bool>,
+    ///
+    /// Parallel and concurrent GC (Orinoco) related flags.
+    ///
     pub single_threaded_gc: FlagValue<bool>,
     pub single_threaded_gc_in_background: FlagValue<bool>,
     pub parallel_pause_for_gc_in_background: FlagValue<bool>,
@@ -22557,20 +23334,54 @@ pub struct FlagValues {
     pub superspreading: FlagValue<bool>,
     pub fast_proxy_ic: FlagValue<bool>,
     pub is_standalone_d8_shell: FlagValue<bool>,
+    /// Runs a program as security POC. This mode is used to determine whether a bug
+    /// in a program is a security problem. V8 supports many different configurations
+    /// and modes that are sometimes incomplete or incompatible. The flag aims at
+    /// providing guidance on what is actually considered a security issue. The flag
+    /// must be passed as first argument.
+    ///
+    /// Note: The mode may be insufficient and/or incomplete. Passing this flag does
+    /// not guarantee a bug will be classified as a valid vulnerability. The V8 team
+    /// reserves the right to make the final determination on security impact during
+    /// triage. See docs/security/triaging.md.
+    /// Note: Unsafe-flag implications for `run_as_security_poc` and
+    /// `run_as_sandbox_security_poc` are defined near `disallow_unsafe_flags` above
+    /// so they take effect before `DISALLOW_UNSAFE_FLAG` implications.
     pub run_as_security_poc: FlagValue<bool>,
+    /// Runs a program as sandbox security POC. This mode is used to determine
+    /// whether a bug in a program can lead to a sandbox violation. The mode enables
+    /// the memory corruption APIs and as such allows to directly modify untrusted V8
+    /// heap contents. V8 supports many different configurations and modes that are
+    /// sometimes incomplete or incompatible. The flag aims at providing guidance on
+    /// what is actually considered a security issue. The flag must be passed as
+    /// first argument.
+    ///
+    /// Note: The mode may be insufficient and/or incomplete. Passing this flag does
+    /// not guarantee a bug will be classified as a valid vulnerability. The V8 team
+    /// reserves the right to make the final determination on security impact during
+    /// triage. See docs/security/triaging.md.
     pub run_as_sandbox_security_poc: FlagValue<bool>,
 }
 
-// Controls the behavior of the flag processing logic, such as how
-// contradictory flags or implication cycles are handled.
+/// Controls the behavior of the flag processing logic, such as how
+/// contradictory flags or implication cycles are handled.
 pub type FlagProcessingMode = i32;
 pub mod flag_processing_mode {
+    /// Flag errors lead to abnormal termination (via Abort). This is typically
+    /// the default behavior as it clearly indicates flag misconfigurations.
     pub const kAbortOnError: i32 = 0;
+    /// Flag errors lead to termination via Exit(-1). This is useful for automated
+    /// bug detection systems that may set custom flags. This way, flag
+    /// misconfigurations are not treated as crashes but only as failed executions.
     pub const kExitOnError: i32 = 1;
+    /// Flag contradictions are explicitly ignored. This can be useful when
+    /// fuzzing with random flags that are likely to contradict each other. In
+    /// these cases, the testcase will still be executed and the last
+    /// specification of each flag will be used.
     pub const kIgnoreContradictions: i32 = 2;
 }
 
-// The global list of all flags.
+/// The global list of all flags.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagList {

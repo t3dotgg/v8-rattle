@@ -108,12 +108,12 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEq_Hash;
 
-// Like a void* that can handle function pointers as well. The standard does not
-// allow function pointers to round-trip through void*, but void(*)() is fine.
-//
-// Note: It's important that this class remains trivial and is the same size as
-// a pointer, since this allows the compiler to perform tail-call optimizations
-// when the underlying function is a callable object with a matching signature.
+/// Like a void* that can handle function pointers as well. The standard does not
+/// allow function pointers to round-trip through void*, but void(*)() is fine.
+///
+/// Note: It's important that this class remains trivial and is the same size as
+/// a pointer, since this allows the compiler to perform tail-call optimizations
+/// when the underlying function is a callable object with a matching signature.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VoidPtr {
@@ -135,11 +135,11 @@ pub unsafe fn InvokeObject_Lambda_ref_void_854c_plain(
     InvokeObject_Lambda_ref_void_854c(rt::same_bytes(p0), p1, p2)
 }
 
-//
-// InvokeObject and InvokeFunction provide static "Invoke" functions that can be
-// used as Invokers for objects or functions respectively.
-//
-// static_cast<R> handles the case the return type is void.
+///
+/// InvokeObject and InvokeFunction provide static "Invoke" functions that can be
+/// used as Invokers for objects or functions respectively.
+///
+/// static_cast<R> handles the case the return type is void.
 pub unsafe fn InvokeObject_Lambda_ref_void_854c(
     ptr: VoidPtr,
     args: basic_string_view<i8, char_traits_i8>,

@@ -54,37 +54,37 @@ use crate::src::objects::shared_function_info::{SharedFunctionInfo_Flags, Shared
 use crate::src::objects::source_text_module::{ModuleRequest_Flags, SourceTextModule_Flags};
 use crate::src::objects::templates::{FunctionTemplateInfo_Flags, ObjectTemplateInfo_Flags, TemplateInfo_Flags};
 
-// Base class for a struct that holds a base::BitField chain and is used as the
-// type of the object member storing those bits:
-//
-//   class Map {
-//     struct Bits1 : BitFieldGroup<Bits1, uint8_t> {
-//       using BitFieldGroup::BitFieldGroup;
-//       using IsCallableBit = First<bool, 1>;
-//       using IsUndetectableBit = IsCallableBit::Next<bool, 1>;
-//       BIT_FIELD_GROUP_ACCESSORS(is_callable, IsCallableBit)
-//       BIT_FIELD_GROUP_ACCESSORS(is_undetectable, IsUndetectableBit)
-//     };
-//     std::atomic<Bits1> bit_field_;
-//   };
-//
-// Metagen recognizes members of such types and records the chain in the
-// layout JSON, from which Torque derives (or verifies) the corresponding
-// bitfield struct. Naming and layout requirements:
-//  - Every type alias in the struct must be a base::BitField; they are read in
-//    declaration order. Fields may overlap, but must fit the storage.
-//  - The Torque field name is the alias name without its Bit/Bits suffix, in
-//    snake_case (IsCallableBit -> is_callable). The getter names follow the
-//    same convention.
-//  - The Torque struct name is the C++ name with the enclosing class names
-//    prepended (Map::Bits1 -> MapBits1).
-//
-// Implicit conversions to and from U support Bit::decode(bit_field()) and
-// set_bit_field(Bit::update(bit_field(), v)). get<Bit>() reads a field;
-// with<Bit>(v) returns a copy with that field updated. The caller must store
-// the updated copy back to the member. value() returns the underlying integer.
-//
-// Use SmiBitFieldMember<Group> for groups stored as Smis.
+/// Base class for a struct that holds a base::BitField chain and is used as the
+/// type of the object member storing those bits:
+///
+///   class Map {
+///     struct Bits1 : BitFieldGroup<Bits1, uint8_t> {
+///       using BitFieldGroup::BitFieldGroup;
+///       using IsCallableBit = First<bool, 1>;
+///       using IsUndetectableBit = IsCallableBit::Next<bool, 1>;
+///       BIT_FIELD_GROUP_ACCESSORS(is_callable, IsCallableBit)
+///       BIT_FIELD_GROUP_ACCESSORS(is_undetectable, IsUndetectableBit)
+///     };
+///     std::atomic<Bits1> bit_field_;
+///   };
+///
+/// Metagen recognizes members of such types and records the chain in the
+/// layout JSON, from which Torque derives (or verifies) the corresponding
+/// bitfield struct. Naming and layout requirements:
+///  - Every type alias in the struct must be a base::BitField; they are read in
+///    declaration order. Fields may overlap, but must fit the storage.
+///  - The Torque field name is the alias name without its Bit/Bits suffix, in
+///    snake_case (IsCallableBit -> is_callable). The getter names follow the
+///    same convention.
+///  - The Torque struct name is the C++ name with the enclosing class names
+///    prepended (Map::Bits1 -> MapBits1).
+///
+/// Implicit conversions to and from U support Bit::decode(bit_field()) and
+/// set_bit_field(Bit::update(bit_field(), v)). get<Bit>() reads a field;
+/// with<Bit>(v) returns a copy with that field updated. The caller must store
+/// the updated copy back to the member. value() returns the underlying integer.
+///
+/// Use SmiBitFieldMember<Group> for groups stored as Smis.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitFieldGroup<Derived, U> {
@@ -147,7 +147,7 @@ impl BitFieldGroup<FeedbackVector_Flags, u16> {
 }
 
 impl<Derived: Copy, U: Copy> BitFieldGroup<Derived, U> {
-    // NOLINTNEXTLINE(runtime/explicit)
+    /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
     pub unsafe fn new_T(value: U) -> Self { Self { value_: value, _of: std::marker::PhantomData } }
 }

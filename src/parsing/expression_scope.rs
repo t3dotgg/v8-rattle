@@ -34,18 +34,18 @@ use crate::src::utils::scoped_list::ScopedList_pair_VariableProxy_ptr_i32;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_list::ZoneList;
 
-// ExpressionScope is used in a stack fashion, and is used to specialize
-// expression parsing for the task at hand. It allows the parser to reuse the
-// same code to parse destructuring declarations, assignment patterns,
-// expressions, and (async) arrow function heads.
-//
-// One of the specific subclasses needs to be instantiated to tell the parser
-// the meaning of the expression it will parse next. The parser then calls
-// Record* on the expression_scope() to indicate errors. The expression_scope
-// will either discard those errors, immediately report those errors, or
-// classify the errors for later validation.
-// TODO(verwaest): Record is a slightly odd name since it will directly throw
-// for unambiguous scopes.
+/// ExpressionScope is used in a stack fashion, and is used to specialize
+/// expression parsing for the task at hand. It allows the parser to reuse the
+/// same code to parse destructuring declarations, assignment patterns,
+/// expressions, and (async) arrow function heads.
+///
+/// One of the specific subclasses needs to be instantiated to tell the parser
+/// the meaning of the expression it will parse next. The parser then calls
+/// Record* on the expression_scope() to indicate errors. The expression_scope
+/// will either discard those errors, immediately report those errors, or
+/// classify the errors for later validation.
+/// TODO(verwaest): Record is a slightly odd name since it will directly throw
+/// for unambiguous scopes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionScope<Types, T> {
@@ -176,8 +176,8 @@ impl ExpressionScope<ParserTypes_Parser, Parser> {
         ExpressionParsingScope::<ParserTypes_Parser, Parser>::ClearPatternError(Self::AsExpressionParsingScope(this));
     }
 
-    // Record initializer errors in all scopes that can turn into parameter scopes
-    // (ArrowHeadParsingScopes) up to the first known unambiguous parameter scope.
+    /// Record initializer errors in all scopes that can turn into parameter scopes
+    /// (ArrowHeadParsingScopes) up to the first known unambiguous parameter scope.
     #[inline]
     pub unsafe fn internal_RecordParameterInitializerError_Location_ref_MessageTemplate_95fd9(
         this: *mut Self,
@@ -620,8 +620,8 @@ impl<Types: Copy, T: Copy> ExpressionScope<Types, T> {
         );
     }
 
-    // Record async arrow parameters errors in all ambiguous async arrow scopes in
-    // the chain up to the first unambiguous scope.
+    /// Record async arrow parameters errors in all ambiguous async arrow scopes in
+    /// the chain up to the first unambiguous scope.
     #[inline]
     pub unsafe fn RecordAsyncArrowParametersError(
         this: *mut Self,
@@ -775,14 +775,17 @@ impl<Types: Copy, T: Copy> ExpressionScope<Types, T> {
 }
 
 pub type ExpressionScope_ScopeType = u8;
+/// Expression or assignment target.
 pub const kExpression: ExpressionScope_ScopeType = 0;
+/// Declaration or expression or assignment target.
 pub const kMaybeArrowParameterDeclaration: ExpressionScope_ScopeType = 1;
 pub const kMaybeAsyncArrowParameterDeclaration: ExpressionScope_ScopeType = 2;
+/// Declarations.
 pub const kParameterDeclaration: ExpressionScope_ScopeType = 3;
 pub const kVarDeclaration: ExpressionScope_ScopeType = 4;
 pub const kLexicalDeclaration: ExpressionScope_ScopeType = 5;
 
-// Used to unambiguously parse var, let, const declarations.
+/// Used to unambiguously parse var, let, const declarations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableDeclarationParsingScope<Types, T> {
@@ -889,6 +892,23 @@ impl VariableDeclarationParsingScope<ParserTypes_Parser, Parser> {
         ) as *const ParserBase_Parser)
             > 0
         {
+            // Due to hoisting, the value of a 'var'-declared variable may actually
+            // change even if the code contains only the "initial" assignment,
+            // namely when that assignment occurs inside a loop.  For example:
+            //
+            //   let i = 10;
+            //   do { var x = i } while (i--):
+            //
+            // Note that non-lexical variables include temporaries, which may also
+            // get assigned inside a loop due to the various rewritings that the
+            // parser performs.
+            //
+            // Pessimistically mark all vars in loops as assigned. This
+            // overapproximates the actual assigned vars due to unassigned var
+            // without initializer, but that's unlikely anyway.
+            //
+            // This also handles marking of loop variables in for-in and for-of
+            // loops, as determined by loop-nesting-depth.
             Variable::SetMaybeAssigned(var);
         }
         var
@@ -986,15 +1006,32 @@ impl VariableDeclarationParsingScope<ParserTypes_PreParser, PreParser> {
         ) as *const ParserBase_PreParser)
             > 0
         {
+            // Due to hoisting, the value of a 'var'-declared variable may actually
+            // change even if the code contains only the "initial" assignment,
+            // namely when that assignment occurs inside a loop.  For example:
+            //
+            //   let i = 10;
+            //   do { var x = i } while (i--):
+            //
+            // Note that non-lexical variables include temporaries, which may also
+            // get assigned inside a loop due to the various rewritings that the
+            // parser performs.
+            //
+            // Pessimistically mark all vars in loops as assigned. This
+            // overapproximates the actual assigned vars due to unassigned var
+            // without initializer, but that's unlikely anyway.
+            //
+            // This also handles marking of loop variables in for-in and for-of
+            // loops, as determined by loop-nesting-depth.
             Variable::SetMaybeAssigned(var);
         }
         var
     }
 }
 
-// Limit the allowed number of local variables in a function. The hard limit
-// in Ignition is 2^31-1 due to the size of register operands. We limit it to
-// a more reasonable lower up-limit.
+/// Limit the allowed number of local variables in a function. The hard limit
+/// in Ignition is 2^31-1 due to the size of register operands. We limit it to
+/// a more reasonable lower up-limit.
 pub const kMaxNumFunctionLocals: i32 = (1 << 23) - 1;
 
 #[repr(C)]
@@ -1128,14 +1165,14 @@ impl<Types: Copy, T: Copy> ParameterDeclarationParsingScope<Types, T> {
     pub unsafe fn has_duplicate(this: *const Self) -> bool { (*this).duplicate_loc_.IsValid() }
 }
 
-// Parsing expressions is always ambiguous between at least left-hand-side and
-// right-hand-side of assignments. This class is used to keep track of errors
-// relevant for either side until it is clear what was being parsed.
-// The class also keeps track of all variable proxies that are created while the
-// scope was active. If the scope is an expression, the variable proxies will be
-// added to the unresolved list. Otherwise they are declarations and aren't
-// added. The list is also used to mark the variables as assigned in case we are
-// parsing an assignment expression.
+/// Parsing expressions is always ambiguous between at least left-hand-side and
+/// right-hand-side of assignments. This class is used to keep track of errors
+/// relevant for either side until it is clear what was being parsed.
+/// The class also keeps track of all variable proxies that are created while the
+/// scope was active. If the scope is an expression, the variable proxies will be
+/// added to the unresolved list. Otherwise they are declarations and aren't
+/// added. The list is also used to mark the variables as assigned in case we are
+/// parsing an assignment expression.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionParsingScope<Types, T> {
@@ -1172,9 +1209,11 @@ impl ExpressionParsingScope<ParserTypes_Parser, Parser> {
         (*this).variable_list_ = ScopedList_pair_VariableProxy_ptr_i32::new(ParserBase_Parser::variable_buffer(
             parser as *mut ParserBase_Parser,
         ));
-        rt::construct_array(&raw mut (*this).locations_ as *mut Scanner_Location, 2usize, |e_1| {
-            *e_1 = Scanner_Location::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).locations_ as *mut Scanner_Location,
+            rt::len(&raw const (*this).locations_),
+            |e_1| *e_1 = Scanner_Location::new(),
+        );
         (*this).has_async_arrow_in_scope_chain_ = type_ == kMaybeAsyncArrowParameterDeclaration
             || (!ExpressionScope::<ParserTypes_Parser, Parser>::parent(
                 this as *const ExpressionScope<ParserTypes_Parser, Parser>,
@@ -1302,9 +1341,11 @@ impl ExpressionParsingScope<ParserTypes_PreParser, PreParser> {
         (*this).variable_list_ = ScopedList_pair_VariableProxy_ptr_i32::new(ParserBase_PreParser::variable_buffer(
             parser as *mut ParserBase_PreParser,
         ));
-        rt::construct_array(&raw mut (*this).locations_ as *mut Scanner_Location, 2usize, |e_1| {
-            *e_1 = Scanner_Location::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).locations_ as *mut Scanner_Location,
+            rt::len(&raw const (*this).locations_),
+            |e_1| *e_1 = Scanner_Location::new(),
+        );
         (*this).has_async_arrow_in_scope_chain_ = type_ == kMaybeAsyncArrowParameterDeclaration
             || (!ExpressionScope::<ParserTypes_PreParser, PreParser>::parent(
                 this as *const ExpressionScope<ParserTypes_PreParser, PreParser>,
@@ -1580,15 +1621,15 @@ pub const kExpressionIndex: ExpressionParsingScope_ErrorNumber = 0;
 pub const kPatternIndex: ExpressionParsingScope_ErrorNumber = 1;
 pub const ExpressionParsingScope_ErrorNumber_kNumberOfErrors: ExpressionParsingScope_ErrorNumber = 2;
 
-// This class is used to parse multiple ambiguous expressions and declarations
-// in the same scope. E.g., in async(X,Y,Z) or [X,Y,Z], X and Y and Z will all
-// be parsed in the respective outer ArrowHeadParsingScope and
-// ExpressionParsingScope. It provides a clean error state in the underlying
-// scope to parse the individual expressions, while keeping track of the
-// expression and pattern errors since the start. The AccumulationScope is only
-// used to keep track of the errors so far, and the underlying ExpressionScope
-// keeps being used as the expression_scope(). If the expression_scope() isn't
-// ambiguous, this class does not do anything.
+/// This class is used to parse multiple ambiguous expressions and declarations
+/// in the same scope. E.g., in async(X,Y,Z) or [X,Y,Z], X and Y and Z will all
+/// be parsed in the respective outer ArrowHeadParsingScope and
+/// ExpressionParsingScope. It provides a clean error state in the underlying
+/// scope to parse the individual expressions, while keeping track of the
+/// expression and pattern errors since the start. The AccumulationScope is only
+/// used to keep track of the errors so far, and the underlying ExpressionScope
+/// keeps being used as the expression_scope(). If the expression_scope() isn't
+/// ambiguous, this class does not do anything.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccumulationScope<Types, T> {
@@ -1613,7 +1654,7 @@ impl<Types: Copy, T: Copy> AccumulationScope<Types, T> {
             messages_: rt::room!([MessageTemplate; 2]),
             locations_: {
                 let mut v_1 = rt::room!([Scanner_Location; 2]);
-                rt::construct_array(&raw mut v_1 as *mut Scanner_Location, 2usize, |e_2| {
+                rt::construct_array(&raw mut v_1 as *mut Scanner_Location, rt::len(&raw const v_1), |e_2| {
                     *e_2 = Scanner_Location::new()
                 });
                 v_1
@@ -1631,9 +1672,9 @@ impl<Types: Copy, T: Copy> AccumulationScope<Types, T> {
         this
     }
 
-    // Merge errors from the underlying ExpressionParsingScope into this scope.
-    // Only keeps the first error across all accumulate calls, and removes the
-    // error from the underlying scope.
+    /// Merge errors from the underlying ExpressionParsingScope into this scope.
+    /// Only keeps the first error across all accumulate calls, and removes the
+    /// error from the underlying scope.
     #[inline]
     pub unsafe fn Accumulate(this: *mut Self) {
         if (*this).scope_.is_null() {
@@ -1685,13 +1726,13 @@ impl<Types: Copy, T: Copy> AccumulationScope<Types, T> {
 }
 
 impl AccumulationScope<ParserTypes_Parser, Parser> {
-    // This is called instead of Accumulate in case the parsed member is already
-    // known to be an expression. In that case we don't need to accumulate the
-    // expression but rather validate it immediately. We also ignore the pattern
-    // error since the parsed member is known to not be a pattern. This is
-    // necessary for "{x:1}.y" parsed as part of an assignment pattern. {x:1} will
-    // record a pattern error, but "{x:1}.y" is actually a valid as part of an
-    // assignment pattern since it's a property access.
+    /// This is called instead of Accumulate in case the parsed member is already
+    /// known to be an expression. In that case we don't need to accumulate the
+    /// expression but rather validate it immediately. We also ignore the pattern
+    /// error since the parsed member is known to not be a pattern. This is
+    /// necessary for "{x:1}.y" parsed as part of an assignment pattern. {x:1} will
+    /// record a pattern error, but "{x:1}.y" is actually a valid as part of an
+    /// assignment pattern since it's a property access.
     #[inline]
     pub unsafe fn internal_ValidateExpression_b8563(this: *mut Self) {
         if (*this).scope_.is_null() {
@@ -1759,10 +1800,10 @@ impl AccumulationScope<ParserTypes_PreParser, PreParser> {
     }
 }
 
-// The head of an arrow function is ambiguous between expression, assignment
-// pattern and declaration. This keeps track of the additional declaration
-// error and allows the scope to be validated as a declaration rather than an
-// expression or a pattern.
+/// The head of an arrow function is ambiguous between expression, assignment
+/// pattern and declaration. This keeps track of the additional declaration
+/// error and allows the scope to be validated as a declaration rather than an
+/// expression or a pattern.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrowHeadParsingScope<Types, T> {

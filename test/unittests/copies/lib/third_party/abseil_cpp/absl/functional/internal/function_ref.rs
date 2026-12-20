@@ -138,11 +138,11 @@ pub unsafe fn InvokeObject_Lambda_ref_void_8712_plain(
     InvokeObject_Lambda_ref_void_8712(rt::same_bytes(p0), rt::same_bytes(p1), p2)
 }
 
-//
-// InvokeObject and InvokeFunction provide static "Invoke" functions that can be
-// used as Invokers for objects or functions respectively.
-//
-// static_cast<R> handles the case the return type is void.
+///
+/// InvokeObject and InvokeFunction provide static "Invoke" functions that can be
+/// used as Invokers for objects or functions respectively.
+///
+/// static_cast<R> handles the case the return type is void.
 pub unsafe fn InvokeObject_Lambda_ref_void_8712(
     ptr: VoidPtr,
     args: FastTypeIdType,

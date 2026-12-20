@@ -74,6 +74,10 @@ impl RecomputeKnownNodeAspectsProcessor {
                 deoptimize_reason::kWrongValue,
             )
         } else {
+            // We should never produce an empty type here but still execute the
+            // code we generate after. This can be reached from AssumeType and from
+            // re-establishing recorded facts on loads and inlined-call-result
+            // wrappers.
             rt::check!(NodeBase::opcode(Self::current_node(this)) == opcode::kAssumeType || NodeBase::opcode(Self::current_node(this)) == opcode::kAssumeMap || NodeBase::opcode(Self::current_node(this)) == opcode::kLoadTaggedField || NodeBase::opcode(Self::current_node(this)) == opcode::kStoreMap || NodeBase::opcode(Self::current_node(this)) == opcode::kReturnedValue || NodeBase::opcode(Self::current_node(this)) == opcode::kIdentity, V8_Fatal, c"current_node()->opcode() == Opcode::kAssumeType || current_node()->opcode() == Opcode::kAssumeMap || current_node()->opcode() == Opcode::kLoadTaggedField || current_node()->opcode() == Opcode::kStoreMap || current_node()->opcode() == Opcode::kReturnedValue || current_node()->opcode() == Opcode::kIdentity");
             MaglevReducer_a3e4::maglev_BuildAbort_AbortReason_344f1(
                 &raw mut (*this).reducer_,
@@ -504,16 +508,16 @@ impl RecomputeKnownNodeAspectsProcessor {
     }
 }
 
-// Recomputes the Known Node Aspects (KNA) for the entire graph. KNA tracks
-// information about nodes that can be used for optimizations, such as
-// eliminating redundant checks or loads.
-//
-// It performs a forward data-flow analysis over the graph. Starting with
-// empty KNA, it iterates through nodes in each basic block. When it
-// encounters a node with potential side effects (e.g., writing to an array or
-// field), it updates the KNA to reflect that some previously known information
-// may no longer be valid. This updated information is then merged into
-// successor basic blocks.
+/// Recomputes the Known Node Aspects (KNA) for the entire graph. KNA tracks
+/// information about nodes that can be used for optimizations, such as
+/// eliminating redundant checks or loads.
+///
+/// It performs a forward data-flow analysis over the graph. Starting with
+/// empty KNA, it iterates through nodes in each basic block. When it
+/// encounters a node with potential side effects (e.g., writing to an array or
+/// field), it updates the KNA to reflect that some previously known information
+/// may no longer be valid. This updated information is then merged into
+/// successor basic blocks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecomputeKnownNodeAspectsProcessor {
@@ -611,6 +615,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             let backedge_known_node_aspects = LoopMergePointInterpreterFrameState::backedge_known_node_aspects(
                 MergePointInterpreterFrameState::AsLoopHeader(BasicBlock::state(block)),
             );
+            // Merge saved backedge KNA to the forward one.
             if Self::is_tracing(this) {
                 {
                     rt::temp!(t_1, TraceLogger);
@@ -1684,9 +1689,9 @@ impl RecomputeKnownNodeAspectsProcessor {
         (*this).known_node_aspects_.op_deref()
     }
 
-    // Move or replace the active KNA pointer. Used by
-    // Subgraph<MaglevGraphOptimizer> to maintain a per-branch KNA snapshot during
-    // off-graph subgraph construction.
+    /// Move or replace the active KNA pointer. Used by
+    /// Subgraph<MaglevGraphOptimizer> to maintain a per-branch KNA snapshot during
+    /// off-graph subgraph construction.
     #[inline]
     pub unsafe fn TakeKnownNodeAspects(
         this: *mut Self,
@@ -1734,7 +1739,7 @@ impl RecomputeKnownNodeAspectsProcessor {
         );
     }
 
-    // Like Merge, but consume known_node_aspects_ instead of copying it.
+    /// Like Merge, but consume known_node_aspects_ instead of copying it.
     #[inline]
     pub unsafe fn MergeFromDeadSource(this: *mut Self, mut block: *mut BasicBlock) {
         block = Self::SkipEdgeSplits(block);
@@ -2052,6 +2057,12 @@ impl RecomputeKnownNodeAspectsProcessor {
         }
         process_result::kContinue
     }
+
+    // Note: NumberOrOddball->Float64 conversions (such as
+    // UnsafeNumberOrOddballToFloat64 and UnsafeHoleyFloat64ToFloat64) lose
+    // oddball identity and are promoted to float64 alternative by explicit
+    // handlers if and only if KNA has statically proven the input is strictly
+    // NodeType::kNumber without oddballs.
 
     #[inline]
     pub unsafe fn ProcessNode_CheckMaps_ptr(this: *mut Self, node: *mut CheckMaps) -> ProcessResult {

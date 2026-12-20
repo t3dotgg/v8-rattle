@@ -107,6 +107,7 @@ impl TempDir {
     pub unsafe fn dtor(this: *mut Self) {
         let mut error = error_code::new();
         remove_all(&raw const (*this).path_, &raw mut error);
+        // TODO(b/432413085): Convert to FUZZTEST_CHECK once the bug is fixed.
         {
             rt::temp!(t_1, LogMessage);
             rt::temp!(t_2, string);
@@ -134,8 +135,8 @@ impl TempDir {
     }
 }
 
-// A helper class for creating a temporary directory. Removes the directory
-// when it goes out of scope.
+/// A helper class for creating a temporary directory. Removes the directory
+/// when it goes out of scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TempDir {

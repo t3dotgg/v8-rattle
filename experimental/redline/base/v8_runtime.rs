@@ -42,7 +42,7 @@ use crate::src::libplatform::default_platform::NewDefaultPlatform;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"v8".as_ptr());
 
-// V8 uses the platform until the process exits, so it is never deleted.
+/// V8 uses the platform until the process exits, so it is never deleted.
 pub static g_platform: rt::Global<*mut Platform> = rt::Global::new(std::ptr::null_mut::<Platform>());
 
 pub static g_initialized: rt::Global<bool> = rt::Global::new(false);
@@ -80,6 +80,10 @@ pub unsafe fn ToStdString(ret: *mut string, isolate: *mut Isolate, value: Local<
     }
 }
 
+/// Initializes the V8 engine linked into this binary (platform, ICU, startup
+/// snapshot). Idempotent; `flags` (e.g. "--allow-natives-syntax") are only
+/// applied by the first call because V8 freezes its flags afterwards.
+/// Returns false with a message if initialization fails.
 pub unsafe fn InitializeV8(flags: *const string, error: *mut string) -> bool {
     rt::local!(lock, scoped_lock_mutex);
     scoped_lock_mutex::ctor(lock, g_init_mutex.p());
@@ -109,7 +113,7 @@ pub unsafe fn InitializeV8(flags: *const string, error: *mut string) -> bool {
     V8::SetFlagsFromString(c"--no-compilation-cache".as_ptr());
     *g_platform.p() = __Cr_unique_ptr_Platform_41566::release(
         &mut rt::scoped(NewDefaultPlatform(
-            2,
+            /* thread_pool_size= */ 2,
             idle_task_support::kDisabled,
             in_process_stack_dumping::kDisabled,
             __Cr_unique_ptr_TracingController_f7ec3::new_157(),
@@ -201,6 +205,9 @@ impl SyntaxChecker {
         __Cr_unique_ptr_Impl_e19e3::__Cr_dtor_d53d4(&raw mut (*this).impl_);
     }
 
+    /// Compiles `source` as a classic script (no execution). Returns true if V8
+    /// accepts it; otherwise `message` receives V8's SyntaxError message with
+    /// line and column.
     pub unsafe fn Accepts(
         this: *mut Self,
         source: basic_string_view<i8, char_traits_i8>,
@@ -312,8 +319,8 @@ impl SyntaxChecker {
     }
 }
 
-// An isolate that only compiles scripts, to ask the real V8 parser whether
-// it accepts a piece of source text. One instance per thread.
+/// An isolate that only compiles scripts, to ask the real V8 parser whether
+/// it accepts a piece of source text. One instance per thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SyntaxChecker {

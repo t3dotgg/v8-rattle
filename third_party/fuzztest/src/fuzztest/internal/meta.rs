@@ -14218,16 +14218,16 @@ pub unsafe fn ApplyIndexImpl_0_1_2_3_4_5_6_7_27c2(
     );
 }
 
-// Invoke `f(std::integral_constant<size_t, 0>{}, ...,
-//           std::integral_constant<size_t, N - 1>{});
-//
-// Useful with a generic lambda like:
-//   ApplyIndex<N>([&](auto... I) {
-//     (std::get<I>(....), ...);
-//   }
-// This allows users to expand an N without needing their own helper
-// function/specialization generally required when working with
-// std::index_sequence.
+/// Invoke `f(std::integral_constant<size_t, 0>{}, ...,
+///           std::integral_constant<size_t, N - 1>{});
+///
+/// Useful with a generic lambda like:
+///   ApplyIndex<N>([&](auto... I) {
+///     (std::get<I>(....), ...);
+///   }
+/// This allows users to expand an N without needing their own helper
+/// function/specialization generally required when working with
+/// std::index_sequence.
 #[inline]
 pub unsafe fn internal_ApplyIndex_Lambda_54_fb35d<F: Copy>(f: F) {}
 
@@ -24936,10 +24936,10 @@ pub unsafe fn internal_ApplyIndex_9_Lambda_Lambda_54_1188b(
     );
 }
 
-// Calls f(std::integral_constant<size_t, i>{}).
-// Requires `0 <= i && i < Max`
-// This function raises a runtime int into a static int. Useful for dealing with
-// tuples, variants, etc.
+/// Calls f(std::integral_constant<size_t, i>{}).
+/// Requires `0 <= i && i < Max`
+/// This function raises a runtime int into a static int. Useful for dealing with
+/// tuples, variants, etc.
 pub unsafe fn Switch_12_Lambda(i: usize, mut f: AggregateOfImpl_aa58_Mutate_Lambda) {
     rt::known(
         *internal_ApplyIndex_12_Lambda_Lambda_54_6f6e0(Switch_Lambda::<12, AggregateOfImpl_aa58_Mutate_Lambda> {
@@ -38661,11 +38661,11 @@ pub const is_vector_v_set_i32: bool = false;
 
 pub const is_vector_v: bool = true;
 
-// `BindAggregate` uses structured bindings to create a tuple of references to
-// the fields on the input object.
-// It has to be provided with the number of fields contained in the structure.
-// We special case `0` because we can't do structured bindings there, and it is
-// unnecessary anyway.
+/// `BindAggregate` uses structured bindings to create a tuple of references to
+/// the fields on the input object.
+/// It has to be provided with the number of fields contained in the structure.
+/// We special case `0` because we can't do structured bindings there, and it is
+/// unnecessary anyway.
 pub unsafe fn BindAggregate_const_ValueType(p1: *const ValueType, p2: integral_constant<i32>) -> __Cr_tuple_ae173 {
     tie()
 }
@@ -39607,7 +39607,7 @@ pub unsafe fn BindAggregate_array_u8_16(
     )
 }
 
-// Detect the number and types of the fields.
+/// Detect the number and types of the fields.
 pub unsafe fn DetectBindAggregate_const_array_i32_4_4(
     v: *const __Cr_array_b7f31<i32, 4>,
 ) -> __Cr_tuple_i32_ref_i32_ref_i32_ref_i32_ref_6d381 {

@@ -147,7 +147,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 };
 
 impl absl_FunctionRef_fn_e1379 {
-    // Internal constructor to supersede the copying constructor
+    /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_935fc(
         p1: in_place_t,
@@ -158,13 +158,13 @@ impl absl_FunctionRef_fn_e1379 {
         this
     }
 
-    // Constructs a FunctionRef from any invocable type.
+    /// Constructs a FunctionRef from any invocable type.
     #[inline]
     pub unsafe fn absl_new_Lambda_void_Lambda_ref_111_8aabb(f: *mut FuzzTestFuzzerImpl_ForEachInput_Lambda) -> Self {
         Self::absl_new_Lambda_in_place_t_Lambda_ref_99_935fc(in_place, f)
     }
 
-    // Call the underlying object.
+    /// Call the underlying object.
     #[inline]
     pub unsafe fn call_string_view_optional_i32_string_const(
         ret: *mut Status,
@@ -1244,12 +1244,12 @@ impl absl_FunctionRef_fn_deeb6 {
 }
 
 impl absl_FunctionRef_fn_efbbf {
-    // Overload for function pointers. This eliminates a level of indirection that
-    // would happen if the above overload was used (it lets us store the pointer
-    // instead of a pointer to a pointer).
-    //
-    // This overload is also used for references to functions, since references to
-    // functions can decay to function pointers implicitly.
+    /// Overload for function pointers. This eliminates a level of indirection that
+    /// would happen if the above overload was used (it lets us store the pointer
+    /// instead of a pointer to a pointer).
+    ///
+    /// This overload is also used for references to functions, since references to
+    /// functions can decay to function pointers implicitly.
     #[inline]
     pub unsafe fn new_fn_void_0(f: Option<unsafe fn(u32, u32) -> Float32>) -> Self {
         let mut this =
@@ -1264,8 +1264,8 @@ impl absl_FunctionRef_fn_efbbf {
     }
 }
 
-// Allow const qualified function signatures. Since FunctionRef requires
-// constness anyway we can just make this a no-op.
+/// Allow const qualified function signatures. Since FunctionRef requires
+/// constness anyway we can just make this a no-op.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionRef_fn {

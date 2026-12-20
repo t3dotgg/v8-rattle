@@ -31,6 +31,9 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 use crate::third_party::inspector_protocol::crdtp::find_by_first::{FindByFirst, FindByFirst_T};
 use crate::third_party::inspector_protocol::crdtp::span::SpanFrom;
 
+/// =============================================================================
+/// FindByFirst - Efficient retrieval from a sorted vector.
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FindByFirst_SpanBySpan_Test {
@@ -70,6 +73,9 @@ impl FindByFirst_SpanBySpan_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const FindByFirst_SpanBySpan_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // FindByFirst - Efficient retrieval from a sorted vector.
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

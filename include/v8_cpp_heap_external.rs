@@ -9,11 +9,11 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_sandbox::CppHeapPointerTag;
 
-// *
-// A JavaScript value that wraps a `cppgc::GarbageCollected<T>` object allocated
-// on the managed C++ heap (CppHeap). This type of value is mainly used to
-// associate C++ data structures which aren't exposed to JavaScript with
-// JavaScript objects.
+/// *
+/// A JavaScript value that wraps a `cppgc::GarbageCollected<T>` object allocated
+/// on the managed C++ heap (CppHeap). This type of value is mainly used to
+/// associate C++ data structures which aren't exposed to JavaScript with
+/// JavaScript objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapExternal {

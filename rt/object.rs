@@ -73,10 +73,11 @@ macro_rules! local {
         unsafe { $crate::zap::blank_at(rt_room.as_mut_ptr()) };
         let $name = $crate::made(rt_room.as_mut_ptr());
     };
-    // The type is what stands before the last name of the path.
-    ($name:ident = $($call:tt)*) => { $crate::local!(@type $name [] $($call)*); };
-    (@type $name:ident [$($type:tt)*] :: $f:ident ($($arg:tt)*)) => { $crate::local!(@call $name [$($type)*] [$($type)* :: $f] ($($arg)*)); };
-    (@type $name:ident [$($type:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@type $name [$($type)* $next] $($rest)*); };
+    // The type is what stands before the last name of the path. `@type` in place of `@path` would look to Rattle like a macro that may write an item: each
+    // block that calls it would be expanded early and get its number after all others, so that profiles lose its functions (tools/profile/names.py).
+    ($name:ident = $($call:tt)*) => { $crate::local!(@path $name [] $($call)*); };
+    (@path $name:ident [$($type:tt)*] :: $f:ident ($($arg:tt)*)) => { $crate::local!(@call $name [$($type)*] [$($type)* :: $f] ($($arg)*)); };
+    (@path $name:ident [$($type:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@path $name [$($type)* $next] $($rest)*); };
     (@call $name:ident [$($type:tt)*] [$($f:tt)*] ($($arg:tt)*)) => {
         $crate::local!($name, $($type)*);
         $($f)*($name, $($arg)*);

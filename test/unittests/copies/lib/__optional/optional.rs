@@ -12375,7 +12375,7 @@ impl __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0> {
         Self { base: __Cr___optional_move_assign_base_a32dd::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_new_in_place_t_CopyableAny_ref_1ccbc(in_place, __v), _of: std::marker::PhantomData }
     }
 
-    // LWG2756
+    /// LWG2756
     #[inline]
     pub unsafe fn op_assign_CopyableAny_0(this: *mut Self, __v: *mut CopyableAny) -> *mut Self {
         if __optional_storage_base_CopyableAny::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base)

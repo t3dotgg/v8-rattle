@@ -16,7 +16,7 @@ use crate::src::copies::lib::__string::char_traits::__str_rfind_i8_usize_bf41;
 use crate::test_::unittests::copies::lib::__string::char_traits::__str_find_last_of_i8_usize_ac27;
 
 impl basic_string_view<i8, char_traits_i8> {
-    // rfind
+    /// rfind
     #[inline]
     pub unsafe fn rfind_string_view(self, __s: Self, __pos: usize) -> usize {
         __str_rfind_i8_usize_bf41(self.data(), self.size(), __s.data(), __pos, __s.size())

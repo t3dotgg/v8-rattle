@@ -1122,6 +1122,7 @@ impl CSignature {
             __Cr_array_8103f::<MachineType, 2>::begin(&raw mut param_arr).__i_,
             __Cr_array_8103f::<MachineType, 2>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1176,6 +1177,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 20>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 20>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1220,6 +1222,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 11>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 11>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1262,6 +1265,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 10>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 10>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1301,6 +1305,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 9>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 9>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1339,6 +1344,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 8>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 8>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1373,6 +1379,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 5>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 5>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1405,6 +1412,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 4>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 4>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1436,6 +1444,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 3>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 3>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1466,6 +1475,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 2>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 2>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1491,6 +1501,7 @@ impl CSignature {
             __Cr_array_b7f31::<MachineType, 1>::begin(&raw mut param_arr).__i_,
             __Cr_array_b7f31::<MachineType, 1>::end(&raw mut param_arr).__i_,
         ) {
+            // Check that there are no MachineType::None()'s in the parameters.
             let _cmp = CmpNEImpl_MachineType_ref_MachineType_ref(MachineType::None_(), p);
             rt::check!(_cmp, V8_Fatal, c"MachineType::None() != p");
             *buffer.add(pos) = p;
@@ -1500,7 +1511,7 @@ impl CSignature {
     }
 }
 
-// Helper classes for instantiating Signature objects to be callable from C.
+/// Helper classes for instantiating Signature objects to be callable from C.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CSignatureOf_i32 {
@@ -1513,7 +1524,11 @@ impl CSignatureOf_i32 {
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut CSignature) =
             CSignature::new(Self::kReturnCount, Self::kParamCount, &raw mut (*this).storage_ as *mut MachineType);
-        rt::construct_array(&raw mut (*this).storage_ as *mut MachineType, 1usize, |e_1| *e_1 = MachineType::new());
+        rt::construct_array(
+            &raw mut (*this).storage_ as *mut MachineType,
+            rt::len(&raw const (*this).storage_),
+            |e_1| *e_1 = MachineType::new(),
+        );
         if Self::kReturnCount == 1 {
             (*this).storage_[0] = MachineTypeForC_i32();
         }

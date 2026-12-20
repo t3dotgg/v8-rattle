@@ -83,9 +83,9 @@ pub unsafe fn LoadStoreOpcodeOf(type_: MachineType, store: bool) -> WasmOpcode {
     }
 }
 
-// See comment on {WasmOpcode} for the encoding.
-// This method handles opcodes with decoded length up to 3 bytes. Update if we
-// exceed that opcode length.
+/// See comment on {WasmOpcode} for the encoding.
+/// This method handles opcodes with decoded length up to 3 bytes. Update if we
+/// exceed that opcode length.
 #[inline]
 pub unsafe fn ExtractPrefixedOpcodeBytes(opcode: WasmOpcode) -> u16 {
     (if opcode as i32 > 0xffff { (opcode & 0x0fff) as i32 } else { (opcode & 0xff) as i32 }) as u16

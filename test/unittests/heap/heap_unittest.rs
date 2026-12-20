@@ -597,7 +597,7 @@ pub struct Heap_GenerationSizesFromHeapSize_Test_TestBody_GenerationLimit {
     pub expected_old_size: usize,
 }
 
-// Here we just need to pick a large enough value.
+/// Here we just need to pick a large enough value.
 pub const Heap_GenerationSizesFromHeapSize_Test_TestBody_kPhysicalMemory: usize = 16 * GB as usize;
 
 #[repr(C)]
@@ -1935,6 +1935,7 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
         let mut last: usize = 0;
         let mut i: usize = 0;
         while i < vector_YoungLimit::size(young_limits) {
+            // Make sure that list is sorted by physical memory size.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLT_usize_usize(
@@ -1963,6 +1964,7 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
                 }
             }
             last = (*vector_YoungLimit::op_index(young_limits, i)).physical_memory;
+            // Make sure that same physical memory is tested for both old & young.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -1992,6 +1994,8 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
             }
             i = i.wrapping_add(1);
         }
+        // There are no devices with < 1GB of RAM. We only test 512MB so we can show
+        // that limits remain the same.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -2160,10 +2164,10 @@ impl HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test {
 #[derive(Clone, Copy)]
 pub struct HeapTest_ExpectedGenerationLimitsForPhysicalMemory_Test_TestBody_OldLimit {
     pub physical_memory: usize,
-    // Max old generation allocation limit for 32-bit.
+    /// Max old generation allocation limit for 32-bit.
     pub arch_32bit: usize,
     pub arch_64bit_android: usize,
-    // Max old generation allocation limit for 64-bit.
+    /// Max old generation allocation limit for 64-bit.
     pub arch_64bit: usize,
 }
 
@@ -2489,9 +2493,9 @@ pub const kLiveArrayBufferSize: usize = (16 * MB) as usize;
 
 pub const kDeadArrayBufferSize: usize = (64 * MB) as usize;
 
-// Allocates a live and a dead array buffer, then performs a full GC that leaves
-// array buffer sweeping in progress. Returns false if array buffer sweeping
-// already finished in the GC pause.
+/// Allocates a live and a dead array buffer, then performs a full GC that leaves
+/// array buffer sweeping in progress. Returns false if array buffer sweeping
+/// already finished in the GC pause.
 pub unsafe fn AllocateArrayBuffersAndCollectGarbage(
     isolate: *mut crate::include::v8_isolate::Isolate,
     heap: *mut Heap,
@@ -2525,6 +2529,9 @@ pub unsafe fn AllocateArrayBuffersAndCollectGarbage(
     ArrayBufferSweeper::sweeping_in_progress(Heap::array_buffer_sweeper(heap))
 }
 
+/// External memory of dead array buffers is decremented in the GC pause based on
+/// marking, so that allocation limits computed in the pause don't account for
+/// it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapTest_DeadArrayBufferBytesDecrementedInAtomicPause_Test {
@@ -2568,6 +2575,9 @@ impl HeapTest_DeadArrayBufferBytesDecrementedInAtomicPause_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const HeapTest_DeadArrayBufferBytesDecrementedInAtomicPause_Test_VTABLE.0.0.slots as *const rt::Table;
+        // External memory of dead array buffers is decremented in the GC pause based on
+        // marking, so that allocation limits computed in the pause don't account for
+        // it.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3387,6 +3397,8 @@ pub unsafe fn ShrinkNewSpace(new_space: *mut NewSpace) {
                 page as *mut MutablePage,
             );
         } else {
+            // The number of live bytes should be zero, because at this point we're
+            // after a GC.
             // We set it to the number of allocated bytes, because FinishShrinking
             // below expects that all pages have been swept and those that remain
             // contain live bytes.
@@ -3475,7 +3487,7 @@ impl HeapTest_GrowAndShrinkNewSpace_Test {
             // Avoid shrinking new space in GC epilogue. This can happen if allocation
             // throughput samples have been taken while executing the benchmark.
             FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).predictable, true);
-            FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+            FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         }
         let new_space = Heap::new_space(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         if Heap::MaxSemiSpaceSize(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
@@ -3524,6 +3536,8 @@ impl HeapTest_GrowAndShrinkNewSpace_Test {
         ShrinkNewSpace(new_space);
         new_capacity = ((**(new_space as *const *const NewSpace_vtable)).TotalCapacity)(new_space);
         if (*v8_flags.p()).minor_ms.to_bool() {
+            // Shrinking may not be able to remove any pages if all contain live
+            // objects.
             let _cmp = CmpGEImpl_usize_usize(old_capacity, new_capacity);
             rt::check!(_cmp, V8_Fatal, c"old_capacity >= new_capacity");
         } else {
@@ -3622,7 +3636,7 @@ impl HeapTest_CollectingAllAvailableGarbageShrinksNewSpace_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         if Heap::MaxSemiSpaceSize(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
             == Heap::InitialSemiSpaceSize(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
         {
@@ -3681,6 +3695,7 @@ impl HeapTest_CollectingAllAvailableGarbageShrinksNewSpace_Test {
     }
 }
 
+/// Test that HAllocateObject will always return an object in new-space.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapTest_OptimizedAllocationAlwaysInNewSpace_Test {
@@ -3723,6 +3738,7 @@ impl HeapTest_OptimizedAllocationAlwaysInNewSpace_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const HeapTest_OptimizedAllocationAlwaysInNewSpace_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that HAllocateObject will always return an object in new-space.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3730,7 +3746,7 @@ impl HeapTest_OptimizedAllocationAlwaysInNewSpace_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         if !Isolate::use_optimizer(WithInternalIsolateMixin::<
             WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         >::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(
@@ -3837,15 +3853,15 @@ impl HeapTest_OptimizedAllocationAlwaysInNewSpace_Test {
     }
 }
 
-pub unsafe fn GetRememberedSetSize<const direction: u32, const N: usize>(
+pub unsafe fn GetRememberedSetSize<const DIRECTION: u32, const N: usize>(
     isolate: *mut Isolate,
     obj: Tagged_HeapObject,
 ) -> usize {
     let mut count: usize = 0;
     let chunk = MutablePage::FromHeapObject(isolate, obj);
-    RememberedSet::<direction>::internal_Iterate_MutablePage_ptr_Lambda_EmptyBucketMode_194_da879::<N>(
+    RememberedSet::<DIRECTION>::internal_Iterate_MutablePage_ptr_Lambda_EmptyBucketMode_194_da879::<N>(
         chunk,
-        GetRememberedSetSize_Lambda::<direction> { count: &raw mut count },
+        GetRememberedSetSize_Lambda::<DIRECTION> { count: &raw mut count },
         KEEP_EMPTY_BUCKETS,
     );
     count
@@ -3853,11 +3869,11 @@ pub unsafe fn GetRememberedSetSize<const direction: u32, const N: usize>(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GetRememberedSetSize_Lambda<const direction: u32> {
+pub struct GetRememberedSetSize_Lambda<const DIRECTION: u32> {
     pub count: *mut usize,
 }
 
-impl<const direction: u32> GetRememberedSetSize_Lambda<direction> {
+impl<const DIRECTION: u32> GetRememberedSetSize_Lambda<DIRECTION> {
     #[inline]
     pub unsafe fn call(this: *const Self, slot: CompressedMaybeObjectSlot) -> SlotCallbackResult {
         *(*this).count = (*(*this).count).wrapping_add(1);
@@ -3917,7 +3933,7 @@ impl HeapTest_RememberedSet_InsertOnPromotingObjectToOld_Test {
         {
             return;
         }
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SealCurrentObjects.
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).scavenger_precise_object_pinning, false);
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
@@ -4697,6 +4713,7 @@ impl HeapTest_SemiSpaceNewSpaceGrowsDuringFullGCIncrementalMarking_Test {
                 }
             }
         }
+        // 5. Allocation should succeed without triggering a GC.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_1e6eb::<GCEpochTag>(
@@ -5284,6 +5301,7 @@ impl HeapTest_BlackAllocatedPages_Test {
                 }
             }
         }
+        // The free-space object must be accounted as wasted.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -5311,6 +5329,7 @@ impl HeapTest_BlackAllocatedPages_Test {
                 }
             }
         }
+        // Check that the free-space object is not in freelist.
         {
             let mut gtest_are_ =
                 AssertionResultExpectation {
@@ -5351,6 +5370,7 @@ impl HeapTest_BlackAllocatedPages_Test {
                 }
             }
         }
+        // The page allocated before incremental marking is not black.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BasePage::is_black_allocated(page as *const BasePage)),
@@ -5442,6 +5462,7 @@ impl HeapTest_BlackAllocatedPages_Test {
         }
         // Invoke GC.
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
+        // The page is not black now.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BasePage::is_black_allocated(page as *const BasePage)),
@@ -5479,6 +5500,7 @@ impl HeapTest_BlackAllocatedPages_Test {
                 }
             }
         }
+        // After the GC the next free-space object must be in freelist.
         {
             let mut gtest_are_ =
                 AssertionResultExpectation {
@@ -5995,6 +6017,7 @@ impl HeapTest_ReadOnlySpaceContainsSlowRejectsAddressPastAreaEnd_Test {
             let area_start = BasePage::area_start(page as *const BasePage);
             let area_end = BasePage::area_end(page as *const BasePage);
             let chunk_end = BasePage::ChunkAddress(page as *const BasePage).wrapping_add(kRegularPageSize as usize);
+            // Addresses within the committed area must be reported as contained.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ReadOnlySpace::ContainsSlow(ro_space, area_start)),
@@ -7936,6 +7959,7 @@ impl HeapTest_ConservativePinningScopeScavengeDoesntMoveObjectReachableFromStack
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // NOLINT(whitespace/line_length)
         if FlagValues::single_generation.to_bool() {
             return;
         }
@@ -9009,6 +9033,7 @@ pub unsafe fn local_ConservativePinningScopeScavengeRetainsObjectReachableFromSt
             }
         }
     }
+    // Make sure `object` isn't optimized away.
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<
@@ -9260,6 +9285,7 @@ pub unsafe fn local_ConservativePinningScopeScavengeRetainsObjectReachableFromSt
             }
         }
     }
+    // Make sure `object` isn't optimized away.
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<
@@ -10557,6 +10583,7 @@ pub static g_crash_key_store_for_oom: rt::Global<*mut CrashKeyStore> =
 
 pub unsafe fn FatalMemoryErrorCallbackForTest(location: *const i8, details: *const OOMDetails) {
     rt::check!(!(*g_crash_key_store_for_oom.p()).is_null(), V8_Fatal, c"(g_crash_key_store_for_oom) != nullptr");
+    // Update this number when adding/removing crash keys.
     let _cmp = CmpEQImpl_usize_u32(CrashKeyStore::size(*g_crash_key_store_for_oom.p()), 42);
     rt::check!(_cmp, V8_Fatal, c"g_crash_key_store_for_oom->size() == 42u");
     rt::check!(
@@ -10793,7 +10820,7 @@ impl HeapTest_FindCodeForInnerPointer_Test {
             unique_ptr_AssemblerBuffer::new_157(),
         );
         let _assm = rt::guard(assm);
-        Assembler::nop(assm);
+        Assembler::nop(assm); // supported on all architectures
         let mut desc = CodeDesc::new();
         Assembler::GetCode(
             assm,
@@ -11157,6 +11184,9 @@ impl HeapTest_BytecodeArray_Test {
                 }
             }
         }
+        // BytecodeArrays are not exposed to the sandbox ("published") immediately
+        // after allocation. Instead, this only happens once the bytecode has been
+        // verified. This way, we ensure that we only execute safe bytecode.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ExposedTrustedObject::IsPublished(
@@ -11519,6 +11549,7 @@ impl HeapTest_BytecodeArray_Test {
             let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
+        // BytecodeArray should survive.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -11632,6 +11663,7 @@ impl HeapTest_BytecodeArray_Test {
                 }
             }
         }
+        // Constant pool should have been migrated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -11922,6 +11954,7 @@ impl HeapTest_BytecodeFlushing_Test {
             let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
+        // foo should no longer be compiled
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -12260,6 +12293,7 @@ pub unsafe fn RunMultiReferencedBytecodeFlushingTest(
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         TestWithHeapInternals::InvokeMajorGC(test as *mut TestWithHeapInternals);
     }
+    // shared SFI is marked old but BytecodeArray is kept alive by copy.
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -12382,6 +12416,8 @@ pub unsafe fn RunMultiReferencedBytecodeFlushingTest(
             }
         }
     }
+    // The feedback metadata for both SharedFunctionInfo instances should have
+    // been reset.
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::HasFeedbackMetadata(
@@ -12506,7 +12542,10 @@ impl HeapTest_MultiReferencedBytecodeFlushing_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        RunMultiReferencedBytecodeFlushingTest(this as *mut WithContextMixin<TestWithHeapInternals>, false);
+        RunMultiReferencedBytecodeFlushingTest(
+            this as *mut WithContextMixin<TestWithHeapInternals>,
+            /* sparkplug_compile= */ false,
+        );
     }
 }
 
@@ -12585,7 +12624,10 @@ impl HeapTest_MultiReferencedBytecodeFlushingWithSparkplug_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        RunMultiReferencedBytecodeFlushingTest(this as *mut WithContextMixin<TestWithHeapInternals>, true);
+        RunMultiReferencedBytecodeFlushingTest(
+            this as *mut WithContextMixin<TestWithHeapInternals>,
+            /* sparkplug_compile= */ true,
+        );
     }
 }
 
@@ -14038,6 +14080,7 @@ impl HeapTest_MultiReferencedBytecodeFlushingBothOld_Test {
             ) as *mut FactoryBase<Factory>,
             shared,
         );
+        // Verify that both SFIs share the same BytecodeArray.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<BytecodeArray, BytecodeArray>(
@@ -14088,6 +14131,7 @@ impl HeapTest_MultiReferencedBytecodeFlushingBothOld_Test {
             let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
+        // Both should be decompiled (flushed) because both were old.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -14477,6 +14521,8 @@ impl HeapTest_Regress10560_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).flush_bytecode, true);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        // Disable flags that allocate a feedback vector eagerly.
+
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).turbofan, false);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).always_sparkplug, false);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy_feedback_allocation, true);
@@ -14585,6 +14631,7 @@ impl HeapTest_Regress10560_Test {
                 }
             }
         }
+        // Pre-age bytecode so it will be flushed on next run.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::HasBytecodeArray(
@@ -14630,6 +14677,7 @@ impl HeapTest_Regress10560_Test {
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(TestWithHeapInternals::heap(
             this as *const TestWithHeapInternals,
         )) as *mut PagedSpace);
+        // Just check bytecode isn't flushed still
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -19223,6 +19271,7 @@ impl HeapTest_TestSizeOfRegExpCode_Test {
             }
         }
         // Compile a regexp that is much larger if we are using regexp optimizations.
+        // Flatten string.
         WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::RunJS::<Object, WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>, c"var reg_exp_source = '(?:a|bc|def|ghij|klmno|pqrstu)';var half_size_reg_exp;while (reg_exp_source.length < 20 * 1024) {  half_size_reg_exp = reg_exp_source;  reg_exp_source = reg_exp_source + reg_exp_source;}reg_exp_source.match(/f/);".as_ptr());
         {
             // In this test, we need to invoke GC without stack, otherwise some objects
@@ -19316,6 +19365,8 @@ impl HeapTest_TestSizeOfRegExpCode_Test {
                 }
             }
         }
+        // Small regexp is half the size, but compiles to more than twice the code
+        // due to the optimization steps.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGE_i32_i32(
@@ -19509,6 +19560,7 @@ impl HeapTest_TestSizeOfObjects_Test {
             let _no_stack_scanning_2 = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
+        // Normally sweeping would not be complete here, but no guarantees.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -20080,6 +20132,7 @@ impl HeapTest_TestAlignedAllocation_Test {
                     }
                 }
             }
+            // There is no filler.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -20551,6 +20604,8 @@ impl HeapTest_TestAlignedAllocation_Test {
     }
 }
 
+/// Test the case where allocation must be done from the free list, so filler
+/// may precede or follow the object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapTest_TestAlignedOverAllocation_Test {
@@ -20592,6 +20647,8 @@ impl HeapTest_TestAlignedOverAllocation_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const HeapTest_TestAlignedOverAllocation_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test the case where allocation must be done from the free list, so filler
+        // may precede or follow the object.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -20682,6 +20739,7 @@ impl HeapTest_TestAlignedOverAllocation_Test {
                 kTaggedSize,
                 kDoubleAligned,
             );
+            // The object is aligned.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(IsAligned_usize_isize(
@@ -20879,6 +20937,7 @@ impl HeapTest_TestAlignedOverAllocation_Test {
                 kTaggedSize,
                 kDoubleUnaligned,
             );
+            // The object is aligned.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(IsAligned_usize_isize(
@@ -21146,6 +21205,8 @@ impl HeapTest_ReleaseOverReservedPages_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).trace_gc, true);
+        // The optimizer can allocate stuff, messing up the test.
+
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).turbofan, false);
         // - Parallel compaction increases fragmentation, depending on how existing
         //   memory is distributed. Since this is non-deterministic because of
@@ -21197,9 +21258,11 @@ impl HeapTest_ReleaseOverReservedPages_Test {
             [Global<crate::include::v8_data::FixedArray>;
                 HeapTest_ReleaseOverReservedPages_Test_TestBody_number_of_test_pages as usize]
         );
-        rt::construct_array(fixed_arrays as *mut Global<crate::include::v8_data::FixedArray>, 20usize, |e_1| {
-            *e_1 = Global::<crate::include::v8_data::FixedArray>::new()
-        });
+        rt::construct_array(
+            fixed_arrays as *mut Global<crate::include::v8_data::FixedArray>,
+            rt::len(fixed_arrays),
+            |e_1| *e_1 = Global::<crate::include::v8_data::FixedArray>::new(),
+        );
         let _fixed_arrays = rt::guard(fixed_arrays);
         {
             let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
@@ -21354,6 +21417,9 @@ impl HeapTest_ReleaseOverReservedPages_Test {
         // OS so that other processes can seize the memory.
         let page_count_before_memory_reducing_gcs = PagedSpaceBase::CountTotalPages(old_space as *const PagedSpaceBase);
         TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
+        // With precise object pinning, some pages may be pinned and thus not
+        // evacuated. It is therefore not guaranteed that the page count can return
+        // to the initial count.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGE_i32_i32(
@@ -21471,7 +21537,7 @@ impl HeapTest_RememberedSet_InsertOnWriteBarrier_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SealCurrentObjects.
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
@@ -21537,6 +21603,8 @@ impl HeapTest_RememberedSet_InsertOnWriteBarrier_Test {
                 kDefaultMode,
             );
         }
+        // Remembered sets track *slots* pages with cross-generational pointers, so
+        // must have recorded three of them each exactly once.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(&raw mut gtest_ar, c"size_t{3}".as_ptr(), c"GetRememberedSetSize<OLD_TO_NEW>(isolate(), *arr)".as_ptr(), &3, &GetRememberedSetSize::<0, 0>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), arr.internal_op_deref_const_6bcd5().base));
@@ -21637,7 +21705,7 @@ impl HeapTest_RememberedSet_InsertInLargePage_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SealCurrentObjects.
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
@@ -21877,7 +21945,7 @@ impl HeapTest_RememberedSet_RemoveStaleOnScavenge_Test {
         if FlagValues::single_generation.to_bool() || (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SealCurrentObjects.
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
@@ -21944,19 +22012,19 @@ impl HeapTest_RememberedSet_RemoveStaleOnScavenge_Test {
                 0,
                 number.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
-            );
+            ); // will be trimmed away
             TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 arr.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 1,
                 number.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
-            );
+            ); // will be replaced with #undefined
             TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 arr.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 2,
                 number.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
-            );
+            ); // will be promoted into old
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -22002,6 +22070,8 @@ impl HeapTest_RememberedSet_RemoveStaleOnScavenge_Test {
                 >,
             ),
         );
+        // The first slot should be removed from the remembered set since the length
+        // is now in that place and represented as a uint32_t.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(&raw mut gtest_ar, c"size_t{2}".as_ptr(), c"GetRememberedSetSize<OLD_TO_NEW>(isolate(), *tail)".as_ptr(), &2, &GetRememberedSetSize::<0, 0>(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), tail.internal_op_deref_const_6bcd5().base));
@@ -22079,6 +22149,9 @@ impl HeapTest_RememberedSet_RemoveStaleOnScavenge_Test {
     }
 }
 
+/// The OLD_TO_OLD remembered set is created temporary by GC and is cleared at
+/// the end of the pass. There is no way to observe it so the test only checks
+/// that compaction has happened and otherwise relies on code's self-validation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapTest_RememberedSet_OldToOld_Test {
@@ -22120,13 +22193,16 @@ impl HeapTest_RememberedSet_OldToOld_Test {
         WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const HeapTest_RememberedSet_OldToOld_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The OLD_TO_OLD remembered set is created temporary by GC and is cleared at
+        // the end of the pass. There is no way to observe it so the test only checks
+        // that compaction has happened and otherwise relies on code's self-validation.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         if (*v8_flags.p()).stress_incremental_marking.to_bool() {
             return;
         }
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SealCurrentObjects.
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
@@ -23686,6 +23762,7 @@ impl HeapTest_LargeObjectSlotRecording_Test {
             let lit = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, 4, allocation_type::kOld, AllocationHint::new());
             BasePage::set_forced_evacuation_candidate_for_testing(MutablePage::FromHeapObject(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), lit.internal_op_deref_const_a21ff().base) as *mut BasePage, true);
             old_location = lit.internal_op_deref_const_a21ff();
+            // Allocate a large object.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLT_i32_i32(
@@ -24015,6 +24092,8 @@ impl HeapTest_PersistentHandles_Test {
                 isolate,
             );
         }
+        // An entire block of handles has been filled.
+        // Next handle would require a new block.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<usize>(
@@ -24545,6 +24624,7 @@ impl HeapTest_DoNotEvacuateFillersFromPersistentHandles_Test {
         if FlagValues::single_generation.to_bool() || (*v8_flags.p()).move_object_start.to_bool() {
             return;
         }
+        // promote
         TestFillersFromPersistentHandles(this as *mut WithContextMixin<TestWithHeapInternals>, false);
     }
 }
@@ -24628,6 +24708,7 @@ impl HeapTest_DoNotPromoteFillersFromPersistentHandles_Test {
         if FlagValues::single_generation.to_bool() || (*v8_flags.p()).move_object_start.to_bool() {
             return;
         }
+        // promote
         TestFillersFromPersistentHandles(this as *mut WithContextMixin<TestWithHeapInternals>, true);
     }
 }
@@ -25295,13 +25376,10 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
         // Direct slot collision overwrite: by the pigeonhole principle, at most
         // AllocationSiteCache::kSize + 1 allocations produce two JSArrays mapping to
         // the same cache index.
-        let mut seen_by_index: [DirectHandle<JSArray>; AllocationSiteCache::kSize as usize] = {
-            rt::local!(v_19, [DirectHandle<JSArray>; 256]);
-            rt::construct_array(v_19 as *mut DirectHandle<JSArray>, 256usize, |e_20| {
-                *e_20 = DirectHandle::<JSArray>::new()
-            });
-            *v_19
-        };
+        rt::local!(seen_by_index, [DirectHandle<JSArray>; AllocationSiteCache::kSize as usize]);
+        rt::construct_array(seen_by_index as *mut DirectHandle<JSArray>, rt::len(seen_by_index), |e_19| {
+            *e_19 = DirectHandle::<JSArray>::new()
+        });
         let mut first_colliding = DirectHandle::<JSArray>::new();
         let mut second_colliding = DirectHandle::<JSArray>::new();
         let mut i: i32 = 0;
@@ -25322,16 +25400,16 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
                 ));
             JSArray::set_length(candidate.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Smi::zero());
             let idx = AllocationSiteCache::ComputeIndex(candidate.internal_op_deref_const_6bcd5());
-            if !(*(&raw mut seen_by_index as *mut DirectHandle<JSArray>).add(idx)).is_null()
+            if !(*(seen_by_index as *mut DirectHandle<JSArray>).add(idx)).is_null()
                 && AllocationSiteCache::ComputeIndex(
-                    (*(&raw mut seen_by_index as *mut DirectHandle<JSArray>).add(idx)).internal_op_deref_const_6bcd5(),
+                    (*(seen_by_index as *mut DirectHandle<JSArray>).add(idx)).internal_op_deref_const_6bcd5(),
                 ) == idx
             {
-                first_colliding = *(&raw mut seen_by_index as *mut DirectHandle<JSArray>).add(idx);
+                first_colliding = *(seen_by_index as *mut DirectHandle<JSArray>).add(idx);
                 second_colliding = candidate;
                 break;
             }
-            *(&raw mut seen_by_index as *mut DirectHandle<JSArray>).add(idx) = candidate;
+            *(seen_by_index as *mut DirectHandle<JSArray>).add(idx) = candidate;
             i = i.wrapping_add(1);
         }
         {
@@ -25342,13 +25420,13 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
-                    rt::temp!(t_23, AssertHelper);
-                    Message::ctor(t_21.p());
-                    let a_22 = t_21.live() as *const Message;
+                    rt::temp!(t_20, Message);
+                    rt::temp!(t_23, string);
+                    rt::temp!(t_22, AssertHelper);
+                    Message::ctor(t_20.p());
+                    let a_21 = t_20.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_23.p(),
+                        t_22.p(),
                         TestPartResult::kFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
@@ -25358,16 +25436,16 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
                         4158,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_24.p(),
+                                t_23.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"first_colliding.is_null()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_24.live()
+                            t_23.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_23.live(), a_22);
+                    AssertHelper::op_assign(t_22.live(), a_21);
                 }
                 return;
             }
@@ -25380,13 +25458,13 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
-                    rt::temp!(t_27, AssertHelper);
-                    Message::ctor(t_25.p());
-                    let a_26 = t_25.live() as *const Message;
+                    rt::temp!(t_24, Message);
+                    rt::temp!(t_27, string);
+                    rt::temp!(t_26, AssertHelper);
+                    Message::ctor(t_24.p());
+                    let a_25 = t_24.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_27.p(),
+                        t_26.p(),
                         TestPartResult::kFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
@@ -25396,16 +25474,16 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
                         4159,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_28.p(),
+                                t_27.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"second_colliding.is_null()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_28.live()
+                            t_27.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_27.live(), a_26);
+                    AssertHelper::op_assign(t_26.live(), a_25);
                 }
                 return;
             }
@@ -25422,18 +25500,18 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_29, Message);
-                    rt::temp!(t_31, AssertHelper);
-                    Message::ctor(t_29.p());
-                    let a_30 = t_29.live() as *const Message;
+                    rt::temp!(t_28, Message);
+                    rt::temp!(t_30, AssertHelper);
+                    Message::ctor(t_28.p());
+                    let a_29 = t_28.live() as *const Message;
                     AssertHelper::ctor(
-                        t_31.p(),
+                        t_30.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
                         4161,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_31.live(), a_30);
+                    AssertHelper::op_assign(t_30.live(), a_29);
                 }
             }
         }
@@ -25454,13 +25532,13 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_32, Message);
-                    rt::temp!(t_35, string);
-                    rt::temp!(t_34, AssertHelper);
-                    Message::ctor(t_32.p());
-                    let a_33 = t_32.live() as *const Message;
+                    rt::temp!(t_31, Message);
+                    rt::temp!(t_34, string);
+                    rt::temp!(t_33, AssertHelper);
+                    Message::ctor(t_31.p());
+                    let a_32 = t_31.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_34.p(),
+                        t_33.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
@@ -25470,16 +25548,16 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
                         4165,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_35.p(),
+                                t_34.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"isolate->allocation_site_cache()->Lookup(*first_colliding, &cached_site)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_35.live()
+                            t_34.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_34.live(), a_33);
+                    AssertHelper::op_assign(t_33.live(), a_32);
                 }
             }
         }
@@ -25495,18 +25573,18 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_36, Message);
-                    rt::temp!(t_38, AssertHelper);
-                    Message::ctor(t_36.p());
-                    let a_37 = t_36.live() as *const Message;
+                    rt::temp!(t_35, Message);
+                    rt::temp!(t_37, AssertHelper);
+                    Message::ctor(t_35.p());
+                    let a_36 = t_35.live() as *const Message;
                     AssertHelper::ctor(
-                        t_38.p(),
+                        t_37.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
                         4166,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_38.live(), a_37);
+                    AssertHelper::op_assign(t_37.live(), a_36);
                 }
             }
         }
@@ -25527,13 +25605,13 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_39, Message);
-                    rt::temp!(t_42, string);
-                    rt::temp!(t_41, AssertHelper);
-                    Message::ctor(t_39.p());
-                    let a_40 = t_39.live() as *const Message;
+                    rt::temp!(t_38, Message);
+                    rt::temp!(t_41, string);
+                    rt::temp!(t_40, AssertHelper);
+                    Message::ctor(t_38.p());
+                    let a_39 = t_38.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_41.p(),
+                        t_40.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
@@ -25543,16 +25621,16 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
                         4170,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_42.p(),
+                                t_41.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"isolate->allocation_site_cache()->Lookup(*first_colliding, &cached_site)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_42.live()
+                            t_41.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_41.live(), a_40);
+                    AssertHelper::op_assign(t_40.live(), a_39);
                 }
             }
         }
@@ -25568,13 +25646,13 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_are__8 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
-                    rt::temp!(t_45, AssertHelper);
-                    Message::ctor(t_43.p());
-                    let a_44 = t_43.live() as *const Message;
+                    rt::temp!(t_42, Message);
+                    rt::temp!(t_45, string);
+                    rt::temp!(t_44, AssertHelper);
+                    Message::ctor(t_42.p());
+                    let a_43 = t_42.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_45.p(),
+                        t_44.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
@@ -25584,16 +25662,16 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
                         4172,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_46.p(),
+                                t_45.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"isolate->allocation_site_cache()->Lookup(*second_colliding, &cached_site)".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_46.live()
+                            t_45.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_45.live(), a_44);
+                    AssertHelper::op_assign(t_44.live(), a_43);
                 }
             }
         }
@@ -25609,18 +25687,18 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_47, Message);
-                    rt::temp!(t_49, AssertHelper);
-                    Message::ctor(t_47.p());
-                    let a_48 = t_47.live() as *const Message;
+                    rt::temp!(t_46, Message);
+                    rt::temp!(t_48, AssertHelper);
+                    Message::ctor(t_46.p());
+                    let a_47 = t_46.live() as *const Message;
                     AssertHelper::ctor(
-                        t_49.p(),
+                        t_48.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
                         4173,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_49.live(), a_48);
+                    AssertHelper::op_assign(t_48.live(), a_47);
                 }
             }
         }
@@ -25638,13 +25716,13 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
-                    rt::temp!(t_52, AssertHelper);
-                    Message::ctor(t_50.p());
-                    let a_51 = t_50.live() as *const Message;
+                    rt::temp!(t_49, Message);
+                    rt::temp!(t_52, string);
+                    rt::temp!(t_51, AssertHelper);
+                    Message::ctor(t_49.p());
+                    let a_50 = t_49.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_52.p(),
+                        t_51.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/heap-unittest.cc".as_ptr(),
@@ -25654,16 +25732,16 @@ impl HeapTest_AllocationSiteCacheForTrackedArray_Test {
                         4178,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_53.p(),
+                                t_52.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"isolate->allocation_site_cache()->Lookup(*second_colliding, &cached_site)".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_53.live()
+                            t_52.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_52.live(), a_51);
+                    AssertHelper::op_assign(t_51.live(), a_50);
                 }
             }
         }
@@ -26451,7 +26529,8 @@ impl HeapTest_EnsureAllocationSiteDependentCodesProcessed_Test {
                     ),
                     &CodeWrapper::code(
                         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CodeWrapper>(
-                            code.base.GetHeapObjectAssumeWeak(),
+                            code.base
+                                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                             SourceLocation::CurrentIfDebug(),
                         )
                         .op_arrow(),
@@ -26520,6 +26599,8 @@ impl HeapTest_EnsureAllocationSiteDependentCodesProcessed_Test {
             let _no_stack_scanning = rt::guard(no_stack_scanning);
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
+        // The site still exists because of our global handle, but the code is no
+        // longer referred to by dependent_code().
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -26616,7 +26697,7 @@ pub unsafe fn OptimizeEmptyFunction(test: *mut TestWithHeapInternals, name: *con
     );
 }
 
-// Count the number of native contexts in the weak list of native contexts.
+/// Count the number of native contexts in the weak list of native contexts.
 pub unsafe fn CountNativeContexts(heap: *mut Heap) -> i32 {
     let mut count: i32 = 0;
     let mut object = Heap::native_contexts_list(heap);
@@ -26700,7 +26781,7 @@ impl TestWithHeapInternals_TestInternalWeakLists_Test {
             ctx,
             [Global<Context>; TestWithHeapInternals_TestInternalWeakLists_Test_TestBody_kNumTestContexts as usize]
         );
-        rt::construct_array(ctx as *mut Global<Context>, 10usize, |e_1| *e_1 = Global::<Context>::new());
+        rt::construct_array(ctx as *mut Global<Context>, rt::len(ctx), |e_1| *e_1 = Global::<Context>::new());
         let _ctx = rt::guard(ctx);
         if !Isolate::use_optimizer(WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
@@ -27379,6 +27460,7 @@ impl HeapTest_IncrementalMarkingPreservesMonomorphicCallIC_Test {
                     c"fun".as_ptr(),
                 )),
             ));
+        // Prepare function f that contains type feedback for the two closures.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
@@ -28137,6 +28219,8 @@ impl HeapTest_IncrementalMarkingPreservesPolymorphicIC_Test {
                 ),
             )
         };
+        // Prepare function f that contains a polymorphic IC for objects
+        // originating from two different native contexts.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
@@ -28498,6 +28582,8 @@ impl HeapTest_ContextDisposeDoesntClearPolymorphicIC_Test {
                 ),
             )
         };
+        // Prepare function f that contains a polymorphic IC for objects
+        // originating from two different native contexts.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
@@ -28930,6 +29016,7 @@ pub unsafe fn ReleaseStackTraceDataTest(
             complete_sweeping_reason::kTesting,
         );
     }
+    // External source has been released.
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(SourceResource::IsDisposed(resource)),
@@ -30865,13 +30952,10 @@ impl TestWithPlatformAndHeapInternals_Regress538257_Test {
             let old_space = Heap::old_space(heap) as *mut PagedSpace;
             let kMaxObjects: i32 = 10000;
             let kFixedArrayLen: i32 = 512;
-            let mut objects: [Handle<FixedArray>; 10000] = {
-                rt::local!(v_1, [Handle<FixedArray>; 10000]);
-                rt::construct_array(v_1 as *mut Handle<FixedArray>, 10000usize, |e_2| {
-                    *e_2 = Handle::<FixedArray>::new()
-                });
-                *v_1
-            };
+            rt::local!(objects, [Handle<FixedArray>; 10000]);
+            rt::construct_array(objects as *mut Handle<FixedArray>, rt::len(objects), |e_1| {
+                *e_1 = Handle::<FixedArray>::new()
+            });
             let mut i: i32 = 0;
             while i < kMaxObjects
                 && Heap::CanExpandOldGeneration(
@@ -30879,7 +30963,7 @@ impl TestWithPlatformAndHeapInternals_Regress538257_Test {
                     PagedSpaceBase::AreaSize(old_space as *const PagedSpaceBase) as usize,
                 )
             {
-                *(&raw mut objects as *mut Handle<FixedArray>).offset(i as isize) =
+                *(objects as *mut Handle<FixedArray>).offset(i as isize) =
                     FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
                         Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
                         kFixedArrayLen as u32,
@@ -30887,14 +30971,14 @@ impl TestWithPlatformAndHeapInternals_Regress538257_Test {
                         AllocationHint::new(),
                     );
                 ForceEvacuationCandidate(NormalPage::FromHeapObject(
-                    (*(&raw mut objects as *mut Handle<FixedArray>).offset(i as isize))
-                        .internal_op_deref_const_a21ff()
-                        .base,
+                    (*(objects as *mut Handle<FixedArray>).offset(i as isize)).internal_op_deref_const_a21ff().base,
                 ));
                 i = i.wrapping_add(1);
             }
             HeapInternalsBase::SimulateFullSpace(old_space);
             InvokeMajorGC(i_isolate);
+            // If we get this far, we've successfully aborted compaction. Any further
+            // allocations might trigger OOM.
         }
         crate::include::v8_isolate::Isolate::Exit(isolate);
         crate::include::v8_isolate::Isolate::Dispose(isolate);
@@ -31079,6 +31163,7 @@ impl HeapTest_Regress357137_Test {
         rt::local!(cscope, Context_Scope);
         Context_Scope::ctor(cscope, context);
         let _cscope = rt::guard(cscope);
+        // This triggers a fake stack overflow in f.
         let result = Utils::ToLocal_Handle_Object(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::RunJS::<Object, WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>, c"var locals = '';for (var i = 0; i < 512; i++) locals += 'var v' + i + '= 42;';eval('function f() {' + locals + 'return function() { return v0; }; }');interrupt();f()()".as_ptr()));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -31362,6 +31447,7 @@ impl HeapTest_Regress507979_Test {
         );
         let mut obj = HeapObjectIterator::Next(it);
         while !obj.is_null() {
+            // Let's not optimize the loop away.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
@@ -31610,6 +31696,8 @@ impl HeapTest_Regress388880_Test {
                 }
             }
         }
+        // Now we have an object right at the end of the page.
+
         // Enable incremental marking to trigger actions in Heap::AdjustLiveBytes()
         // that would cause crash.
         let marking = Heap::incremental_marking(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
@@ -32260,6 +32348,7 @@ impl HeapTest_Regress3877_Test {
         for _ in 0..4i32 {
             TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         }
+        // The map of a.x keeps prototype alive
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -33440,6 +33529,8 @@ impl HeapTest_TrimDescriptorArrayClearsSlackDescriptors_Test {
                 }
             }
         }
+        // `getter` was still marked during the first GC before `TrimDescriptorArray`
+        // cleared the slack descriptor slot during weak clearing.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -33775,7 +33866,7 @@ impl HeapTest_NewSpaceAllocationCounter_Test {
         let heap = TestWithHeapInternals::heap(this as *const TestWithHeapInternals);
         Heap::FreeMainThreadLinearAllocationAreas(heap);
         let counter1 = Heap::NewSpaceAllocationCounter(heap);
-        TestWithHeapInternals::EmptyNewSpaceUsingGC(this as *mut TestWithHeapInternals);
+        TestWithHeapInternals::EmptyNewSpaceUsingGC(this as *mut TestWithHeapInternals); // Ensure new space is empty.
         let kSize: usize = 1024;
         AllocateInSpace(isolate, kSize, NEW_SPACE);
         Heap::FreeMainThreadLinearAllocationAreas(heap);
@@ -33980,6 +34071,7 @@ impl HeapTest_OldSpaceAllocationCounter_Test {
         let kSize: usize = 1024;
         AllocateInSpace(isolate, kSize, OLD_SPACE);
         let counter2 = Heap::OldGenerationAllocationCounter(heap);
+        // TODO(ulan): replace all CHECK_LE with CHECK_EQ after v8:4148 is fixed.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_usize_usize(
@@ -35103,7 +35195,7 @@ impl HeapTestWithStressCompaction_Regress589413_Test {
             &raw mut (*v8_flags.p()).parallel_compaction,
             false,
         );
-        let ___scope_parallel_compaction0 = rt::guard(scope_parallel_compaction0);
+        let _scope_parallel_compaction0 = rt::guard(scope_parallel_compaction0);
         let _scope =
             rt::scoped(HandleScope::new(WithIsolateMixin_d51d::v8_isolate(this as *const WithIsolateMixin_d51d)));
         // Get the heap in clean state.
@@ -35664,6 +35756,7 @@ impl HeapTest_Regress598319_Test {
             }
             i = i.wrapping_add(1);
         }
+        // Start incremental marking.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -36021,8 +36114,8 @@ impl HeapTest_Regress598319_Test {
 #[derive(Clone, Copy)]
 pub struct HeapTest_Regress598319_Test_TestBody_Arr {
     pub root: Handle<FixedArray>,
-    // Store array in global as well to make it part of the root set when
-    // starting incremental marking.
+    /// Store array in global as well to make it part of the root set when
+    /// starting incremental marking.
     pub global_root: Global<Value>,
 }
 
@@ -36111,13 +36204,13 @@ impl HeapTest_Regress598319_Test_TestBody_Arr {
     }
 }
 
-// Now we search for a state where we are in incremental marking and have
-// only partially marked the large object.
+/// Now we search for a state where we are in incremental marking and have
+/// only partially marked the large object.
 pub const HeapTest_Regress598319_Test_TestBody_kSmallStepSize: TimeDelta = TimeDelta { delta_: 100 };
 
 pub const HeapTest_Regress598319_Test_TestBody_kSmallMaxBytesToMark: usize = 100;
 
-// Finish marking with bigger steps to speed up test.
+/// Finish marking with bigger steps to speed up test.
 pub const HeapTest_Regress598319_Test_TestBody_kLargeStepSize: TimeDelta = TimeDelta { delta_: 1000000 };
 
 pub unsafe fn ShrinkArrayAndCheckSize(
@@ -36183,6 +36276,7 @@ pub unsafe fn ShrinkArrayAndCheckSize(
     }
     FixedArray::RightTrim(array.internal_op_arrow_const_e867b().op_arrow(), Heap::isolate(heap), 1);
     let size_after_shrinking = Heap::SizeOfObjects(heap);
+    // Shrinking does not change the space size immediately.
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::Compare_usize_usize(
@@ -36754,6 +36848,7 @@ impl HeapTest_Regress615489_Test {
         let size_before = Heap::SizeOfObjects(heap);
         TestWithHeapInternals::InvokeMajorGC(this as *mut TestWithHeapInternals);
         let size_after = Heap::SizeOfObjects(heap);
+        // Live size does not increase after garbage collection.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_usize_usize(
@@ -36956,7 +37051,7 @@ impl HeapTest_Regress631969_Test {
     }
 }
 
-// Finish incremental marking.
+/// Finish incremental marking.
 pub const HeapTest_Regress631969_Test_TestBody_kStepSize: TimeDelta = TimeDelta { delta_: 100000 };
 
 #[repr(C)]
@@ -38149,6 +38244,8 @@ impl HeapTest_Regress618958_Test {
         Heap::MemoryPressureNotification(heap, memory_pressure_level::kCritical, isolate_is_locked);
         let mark_sweep_count_after = Heap::ms_count(heap);
         let mark_sweeps_performed = mark_sweep_count_after.wrapping_sub(mark_sweep_count_before);
+        // The memory pressuer handler either performed two GCs or performed one and
+        // started incremental marking.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -39420,6 +39517,12 @@ impl OOMCallbackTracker {
 
 pub static OOMCallbackTracker_oom_isolate: rt::Global<*mut Isolate> = rt::Global::new(std::ptr::null_mut::<Isolate>());
 
+// The bodies of the OutOfMemory* death tests below are kept in separate
+// functions instead of being passed to ASSERT_DEATH_IF_SUPPORTED directly:
+// macros expanded inside the death test statement (e.g. CHECK_*) can introduce
+// top-level commas, which the nested ASSERT_DEATH expansion would treat as
+// argument separators.
+
 pub unsafe fn RunOutOfMemory() {
     FlagValue::<usize>::Set_usize(
         &raw mut (*v8_flags.p()).max_old_space_size,
@@ -39510,6 +39613,9 @@ pub unsafe fn RunOutOfMemoryIneffectiveGC() {
         }
         let consecutive_ineffective_ms = Heap::ms_count(heap).wrapping_sub(ineffective_ms_start);
         if GCTracer::AverageMarkCompactMutatorUtilization(Heap::tracer(heap)) < 0.3 {
+            // The threshold for consecutive MC is 4, but
+            // CollectAllAvailableGarbage can run 2 cycles which counts as 1
+            // "ineffective MC".
             let _cmp = CmpLEImpl_i32_i32(consecutive_ineffective_ms, 8);
             rt::check!(_cmp, V8_Fatal, c"consecutive_ineffective_ms <= 8");
         }
@@ -39544,6 +39650,9 @@ pub unsafe fn RunOutOfMemoryIneffectiveGCRunningJS() {
         DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
     );
     Context::Enter(Local::<Context>::op_arrow(&raw const context));
+    // Test that source positions are not collected as part of a failing
+    // GC, which will fail as allocation is disallowed. If the test works,
+    // this should call OOMCallback and terminate without crashing.
     {
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<MaybeLocal<Value>>(&mut Script::Run(Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(context, String_::NewFromUtf8Literal_i8_array_ref::<115, 115>(isolate, c"\n      var array = [];\n      for(var i = 20000; i < 40000; ++i) {\n        array.push(new Array(i));\n      }\n      ".as_ptr() as *const [i8; 115], new_string_type::kNormal), std::ptr::null_mut::<ScriptOrigin>()))), context))];
     }
@@ -39764,6 +39873,9 @@ impl TestWithPlatform_OutOfMemoryIneffectiveGC_Test {
         {
             return;
         }
+        // The test either terminates in the OOM callback once ineffective GCs are
+        // detected near the heap limit, or runs to completion if GCs remain
+        // effective enough. Both outcomes are valid.
         loop {
             if jump == 0 && AlwaysTrue() {
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -40479,7 +40591,7 @@ impl TestWithPlatform_OutOfMemorySmallObjects_Test {
             &raw mut (*v8_flags.p()).max_old_space_size,
             kOldGenerationLimit / MB as usize,
         );
-        let ___scope_max_old_space_size1 = rt::guard(scope_max_old_space_size1);
+        let _scope_max_old_space_size1 = rt::guard(scope_max_old_space_size1);
         let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
         let _allocator = rt::guard(&raw mut allocator);
         rt::local!(create_params, Isolate_CreateParams);
@@ -40698,7 +40810,7 @@ impl TestWithPlatform_OutOfMemoryLargeObjects_Test {
             &raw mut (*v8_flags.p()).max_old_space_size,
             kOldGenerationLimit / MB as usize,
         );
-        let ___scope_max_old_space_size2 = rt::guard(scope_max_old_space_size2);
+        let _scope_max_old_space_size2 = rt::guard(scope_max_old_space_size2);
         let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
         let _allocator = rt::guard(&raw mut allocator);
         rt::local!(create_params, Isolate_CreateParams);
@@ -40911,7 +41023,7 @@ impl TestWithPlatform_RestoreHeapLimit_Test {
             &raw mut (*v8_flags.p()).max_old_space_size,
             kOldGenerationLimit / MB as usize,
         );
-        let ___scope_max_old_space_size3 = rt::guard(scope_max_old_space_size3);
+        let _scope_max_old_space_size3 = rt::guard(scope_max_old_space_size3);
         let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
         let _allocator = rt::guard(&raw mut allocator);
         rt::local!(create_params, Isolate_CreateParams);
@@ -41058,6 +41170,9 @@ impl TestWithPlatform_RestoreHeapLimit_Test {
     }
 }
 
+// The test only runs on 64-bit, because it simulates allocating ~9Gb
+// external memory.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeleteNative {
@@ -41127,6 +41242,8 @@ impl HeapTest_Regress8014_Test {
         }
         let ms_count = Heap::ms_count(heap);
         Heap::MemoryPressureNotification(heap, memory_pressure_level::kCritical, true);
+        // Several GCs can be triggred by the above call.
+        // The bad case triggers 10000 GCs.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_i32_i32(
@@ -41661,6 +41778,7 @@ impl TestWithHeapInternals_AllocateExternalBackingStore_Test {
                 }
             }
         }
+        // At least two GCs should happen.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_i32_i32(
@@ -41892,6 +42010,7 @@ impl HeapTest_CodeObjectRegistry_Test {
             this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
         );
         let _outer_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
+        // Ensure that both code objects end up on the same page.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(MainAllocator::EnsureAllocationForTesting(
@@ -42246,6 +42365,7 @@ impl TestWithHeapInternals_Regress9701_Test {
             );
         }
         let mark_sweep_count_after = Heap::ms_count(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        // We expect only scavenges, no full GCs.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -42555,7 +42675,7 @@ impl TestWithPlatform_HeapLimit_Test {
             &raw mut (*v8_flags.p()).high_end_android_physical_memory_threshold,
             kMemoryGB as u32,
         );
-        let ___scope_high_end_android_physical_memory_threshold4 =
+        let _scope_high_end_android_physical_memory_threshold4 =
             rt::guard(scope_high_end_android_physical_memory_threshold4);
         rt::local!(create_params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(create_params);
@@ -43363,9 +43483,10 @@ pub static TestWithPlatform_CodeLargeObjectSpace64k_Test_VTABLE: rt::Const<(
 
 impl TestWithPlatform_CodeLargeObjectSpace64k_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Simulate having a system with 64k OS pages.
         rt::local!(scope_v8_os_page_size5, FlagScope<i32>);
         FlagScope::<i32>::ctor(scope_v8_os_page_size5, &raw mut (*v8_flags.p()).v8_os_page_size, 64);
-        let ___scope_v8_os_page_size5 = rt::guard(scope_v8_os_page_size5);
+        let _scope_v8_os_page_size5 = rt::guard(scope_v8_os_page_size5);
         // Initialize the isolate manually to make sure --v8-os-page-size is taken
         // into account.
         rt::local!(create_params, Isolate_CreateParams);
@@ -45766,7 +45887,7 @@ impl HeapTest_ScavengerShortcutFlatConsToThinString_Test {
             &raw mut (*v8_flags.p()).shortcut_strings_with_stack,
             true,
         );
-        let ___scope_shortcut_strings_with_stack6 = rt::guard(scope_shortcut_strings_with_stack6);
+        let _scope_shortcut_strings_with_stack6 = rt::guard(scope_shortcut_strings_with_stack6);
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
@@ -46049,6 +46170,9 @@ impl HeapTest_ScavengerShortcutFlatConsToThinString_Test {
                     return;
                 }
             }
+            // Internalizing `child` hits `canonical` in the StringTable and converts
+            // `child` in-place into a young ThinString while `parent->first()` still
+            // points to it.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<
@@ -46181,6 +46305,7 @@ impl HeapTest_ScavengerShortcutFlatConsToThinString_Test {
             let _no_css = rt::guard(no_css);
             TestWithHeapInternals::InvokeAtomicMinorGC(this as *mut TestWithHeapInternals);
         }
+        // Identical pre-GC references must always relocate to the same HeapObject.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_Tagged_Object_Tagged_Object(

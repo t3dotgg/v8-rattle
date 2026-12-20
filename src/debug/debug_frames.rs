@@ -76,8 +76,8 @@ impl FrameInspector {
         }
     }
 
-    // Destructor needs to be defined in the .cc file, because it instantiates
-    // std::unique_ptr destructors but the types are not known in the header.
+    /// Destructor needs to be defined in the .cc file, because it instantiates
+    /// std::unique_ptr destructors but the types are not known in the header.
     pub unsafe fn dtor(this: *mut Self) {
         unique_ptr_DeoptimizedFrameInfo::__Cr_dtor_bed9e(&raw mut (*this).deoptimized_frame_);
     }

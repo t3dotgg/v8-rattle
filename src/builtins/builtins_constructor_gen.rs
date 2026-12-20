@@ -132,12 +132,10 @@ impl Generate {
         );
     }
 
-    // static
     pub unsafe fn InterpreterForwardAllArgsThenConstruct(masm: *mut MacroAssembler) {
         Self::ConstructForwardAllArgsImpl(masm, builtins_forward_which_frame::kParentFrame);
     }
 
-    // static
     pub unsafe fn ConstructForwardAllArgs(masm: *mut MacroAssembler) {
         Self::ConstructForwardAllArgsImpl(masm, builtins_forward_which_frame::kCurrentFrame);
     }
@@ -1015,7 +1013,7 @@ impl CallOrConstructBuiltinsAssembler {
             allocation_site,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_construct_array);
-        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, if_construct_generic);
+        CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, if_construct_generic); // Not implemented.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_construct_generic);
         Self::CallOrConstructWithSpread(
             this,
@@ -1813,6 +1811,8 @@ impl ConstructorBuiltinsAssembler {
                     rt::EMPTY.as_ptr(),
                 ),
             );
+        // Fast path.
+
         // Load the initial map if it was already created.
         let initial_map = CodeStubAssembler::LoadJSFunctionInitialMap(
             this as *mut CodeStubAssembler,
@@ -2031,6 +2031,7 @@ impl ConstructorBuiltinsAssembler {
                 TypedCodeAssemblerVariable::<IntPtrT>::value(offset),
                 undefined,
             );
+            // Check that this is indeed the last slot.
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
             function_context
@@ -2414,7 +2415,9 @@ impl ConstructorBuiltinsAssembler {
             )),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, create_empty_array);
+        // TODO(cbruni): create the AllocationSite in CSA.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, initialize_allocation_site);
+        // TODO(v8:10047): pass slot as TaggedIndex here
         TypedCodeAssemblerVariable::<AllocationSite>::op_assign(
             allocation_site,
             CodeStubAssembler::CreateAllocationSiteInFeedbackVector(
@@ -2868,6 +2871,10 @@ impl ConstructorBuiltinsAssembler {
                     branch_hint::kNone,
                 );
             }
+            // Continue initializing the literal after seeing the first sub-object
+            // potentially causing allocation. In this case we prepare the new literal
+            // by copying all pending fields over from the boilerplate and emit full
+            // write barriers from here on.
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, continue_with_write_barrier);
             CodeAssembler::Comment(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -2938,7 +2945,7 @@ impl ConstructorBuiltinsAssembler_CreateShallowObjectLiteral_Lambda {
 }
 
 impl ConstructorBuiltinsAssembler {
-    // Used by the CreateEmptyObjectLiteral bytecode and the Object constructor.
+    /// Used by the CreateEmptyObjectLiteral bytecode and the Object constructor.
     pub unsafe fn CreateEmptyObjectLiteral(this: *mut Self, context: TNode<Context>) -> TNode<JSObject> {
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
         let map = CodeStubAssembler::LoadObjectFunctionInitialMap(this as *mut CodeStubAssembler, native_context);

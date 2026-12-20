@@ -147,6 +147,8 @@ use crate::src::zone::zone::Zone;
 use rt::offset_of;
 
 impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn AbortIfNot(this: *mut Self, condition: V<WordWithBits<32>>, abort_reason: AbortReason) {
         if !FlagValues::debug_code.to_bool() {
             return;
@@ -563,6 +565,10 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) {
         let needs_frame_state = frame_state.base.base.valid();
+        // If we have a current_catch_block() there is a catch handler, the reduction
+        // was triggered from AssembleOutputGraphCheckException, and we don't need to
+        // lazy-deoptimize. Otherwise we use the LazyDeoptOnThrow value from the call
+        // descriptor of the Call we are inlining.
         let descriptor = TSCallDescriptor::Create(
             GetWasmCallDescriptor_CanonicalValueType(
                 Assembler_3cdf::graph_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
@@ -626,6 +632,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 js_context,
             )
         } else {
+            // We currently cannot inline Wasm functions with multi-return.
             let return_count =
                 Signature::<CanonicalValueType>::return_count((*this).sig_ as *const Signature<CanonicalValueType>)
                     as i32;
@@ -666,6 +673,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         }
     }
 
+    /// Overload for the inlined JS-to-Wasm wrapper.
+    /// Returns the result of the Wasm function converted to a JS value.
     pub unsafe fn turboshaft_BuildJSToWasmWrapper_Handle_WasmInternalFunction_V_Context_Vector_co_5cc5b(
         this: *mut Self,
         inlined_internal_function: Handle<WasmInternalFunction>,
@@ -675,6 +684,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_frame_state: OptionalV<EagerFrameState>,
     ) -> V<Any> {
+        // JS-to-Wasm wrappers are compiled per isolate, so they can emit
+        // isolate-dependent code.
+        // All parameters are set if and only if we are inlining the wrapper.
         // We only need a `caller_frame_state` if there actually are arguments to
         // convert.
         let wasm_param_count =
@@ -700,8 +712,13 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             rt::zeroed!(allocator<OpIndex>),
         );
         let _params = rt::guard(params);
-        let param_offset: i32 = 1;
+        let param_offset: i32 = 1; // Skip the JS receiver.
         if (*this).is_inlining_into_js_ {
+            // We only marked this call for inlining in Turbolev if the argument counts
+            // matched already there.
+            // Note that the JS `CallOp` in Turboshaft contains extra arguments at the
+            // end (e.g. argument count, context), see `turbolev-graph-builder.cc`,
+            // hence we `CHECK_GE` here.
             let _cmp = CmpGEImpl_usize_i32(arguments.size(), wasm_param_count.wrapping_add(param_offset));
             rt::check!(_cmp, V8_Fatal, c"arguments.size() >= wasm_param_count + param_offset");
             // Prepare Param() nodes. Param() nodes can only be created once, so we
@@ -720,6 +737,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             }
         }
         if !IsJSCompatibleSignature((*this).sig_) {
+            // Throw a TypeError. Use the js_context of the calling JavaScript
+            // function (passed as a parameter), such that the generated code is
+            // js_context independent.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48381(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, Assembler_3cdf::phase_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)), Runtime::kWasmThrowJSTypeError, initializer_list::<OpIndex>::new(), js_context, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Unreachable_1a77a(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
@@ -756,6 +776,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             internal = OptionalV::<WasmInternalFunction>::new_T::<WasmInternalFunction>(V::<WasmInternalFunction>::Cast_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_LoadProtectedPointerField_V_Object_Kind_i32_c4fc3(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<Object>::new_T::<WasmFunctionData>(function_data), LoadOp_Kind::TaggedBase().Immutable(), offset_of!(WasmFunctionData, protected_internal_) as i32)));
         }
         // Convert JS parameters to Wasm values.
+        // instance_data
         let args_count = wasm_param_count.wrapping_add(1);
         rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
@@ -825,6 +846,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         ))
     }
 
+    /// Overload for the "regular" non-inlined compiled JS-to-Wasm wrapper.
     pub unsafe fn BuildJSToWasmWrapper(this: *mut Self) {
         let result = Self::turboshaft_BuildJSToWasmWrapper_Handle_WasmInternalFunction_V_Context_Vector_co_5cc5b(
             this,
@@ -836,6 +858,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             OptionalV::<EagerFrameState>::new_OpIndex(OpIndex::Invalid()),
         );
         if result.base.valid() {
+            // Invalid signature.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Return_OpIndex_518fb(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                     this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
@@ -854,6 +877,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     }
 
     pub unsafe fn BuildWasmToJSWrapper(this: *mut Self, kind: ImportCallKind, expected_arity: i32, suspend: Suspend) {
+        // Wasm-to-JS wrappers need to be isolate-independent (as of now).
         let wasm_count =
             Signature::<CanonicalValueType>::parameter_count((*this).sig_ as *const Signature<CanonicalValueType>)
                 as i32;
@@ -885,6 +909,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         }
         let native_context = V::<Context>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_ddcd4(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ref_, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmImportData, native_context_) as i32));
         if kind == import_call_kind::kRuntimeTypeError {
+            // =======================================================================
+            // === Runtime TypeError =================================================
+            // =======================================================================
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48381(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, (*this).base.zone_, Runtime::kWasmThrowJSTypeError, initializer_list::<OpIndex>::new(), native_context, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Unreachable_1a77a(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
@@ -1169,7 +1196,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 *SmallVector_OpIndex_16::op_index(args, 0) =
                     Self::BuildReceiverNode(this, callable_node, callee_context, undefined_node).base;
                 *SmallVector_OpIndex_16::op_index(args, pos as usize) = undefined_node.base;
-                pos = pos.wrapping_add(1);
+                pos = pos.wrapping_add(1); // new target
                 *SmallVector_OpIndex_16::op_index(args, pos as usize) =
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_i32_13a2b(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
@@ -1186,7 +1213,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         JSParameterCount(wasm_count),
                     )
                     .base;
-                pos = pos.wrapping_add(1);
+                pos = pos.wrapping_add(1); // argument count
                 *SmallVector_OpIndex_16::op_index(args, pos as usize) =
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Word32Constant_u32_3ab0d(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
@@ -1781,7 +1808,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             wasm_arg_count.wrapping_add(1),
             rt::zeroed!(allocator<OpIndex>),
         );
-        let _args = rt::guard(args);
+        let _args = rt::guard(args); // +1 for instance.
         let mut pos: usize = 0;
         let instance_data = V::<WasmTrustedInstanceData>::Cast_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_LoadTrustedPointer_V_HeapObject_Kind_TrustedPointerTagRange_i32_3af3d(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<HeapObject>::Cast_T::<Object>(object_ref), LoadOp_Kind::TaggedBase().Immutable(), TagRange::new(kWasmTrustedInstanceDataTrustedPointerTag), offset_of!(WasmInstanceObject, trusted_data_) as i32));
         *SmallVector_OpIndex_16::op_index(args, pos) = instance_data.base;
@@ -2017,6 +2044,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         }
         let shared = JSFunction::shared(target.op_arrow());
         let api_func_data = SharedFunctionInfo::api_func_data(shared.op_arrow());
+        // !!! Warning !!! This relies on the preceding logic to validate that this
+        // overload matches the expected signature, which is generally unsafe in the
+        // sandbox attacker model.
         {
             rt::check!(
                 (*v8_flags.p()).wasm_unsafe_fast_api_wrapper.to_bool(),
@@ -2532,7 +2562,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_initializer_list_OpIndex_TSCallDes_b33b7::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<WordWithBits<64>>(call_target), initializer_list::<OpIndex> { __begin_: &[args.base, args_4.base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, ts_call_descriptor, OpEffects::new().CanCallAnything()).base
     }
 
-    // Generate a call to the AllocateJSArray builtin.
+    /// Generate a call to the AllocateJSArray builtin.
     #[inline]
     pub unsafe fn turboshaft_BuildCallAllocateJSArray_V_Number_V_Object_9127a(
         this: *mut Self,
@@ -2572,8 +2602,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         )
     }
 
-    // Jumps to `done` with the Smi value equal to `input` if `input` is in i31
-    // range, otherwise falls through.
+    /// Jumps to `done` with the Smi value equal to `input` if `input` is in i31
+    /// range, otherwise falls through.
     #[inline]
     pub unsafe fn turboshaft_CanonicalizeHeapNumber_V_HeapNumber_Label_Object_ref_77a5f(
         this: *mut Self,
@@ -2609,6 +2639,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         let int_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_1cfb7(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(float_value));
         let is_integral = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_e4a43(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(float_value), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_0aa51(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(int_value))));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_048bf(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConditionWithHint::new(is_integral, branch_hint::kNone), not_i31, rt::zeroed!(__Cr_tuple_ae173));
+        // Check if value is -0.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_79b1>>);
             let mut iteration: i32 = 0;
@@ -2633,6 +2664,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 iteration = iteration.wrapping_add(1);
             }
         }
+        // Check i31 range.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_048bf(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_8cd3e(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(kInt31MinValue as u32), ConstOrV_Word32_u32::new_Word32(int_value)), branch_hint::kNone), not_i31, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_048bf(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_8cd3e(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(int_value), ConstOrV_Word32_u32::new(kInt31MaxValue as u32)), branch_hint::kNone), not_i31, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<
@@ -2668,8 +2700,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_252b1(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, not_i31, SourceLocation::CurrentIfDebug());
     }
 
-    // If the object is shared, jumps to `done` with `input`, otherwise falls back
-    // to `fallback`.
+    /// If the object is shared, jumps to `done` with `input`, otherwise falls back
+    /// to `fallback`.
     #[inline]
     pub unsafe fn turboshaft_EnsureObjectSharedness_V_HeapObject_Label_Object_ref_Label_ref_1f7d4(
         this: *mut Self,
@@ -2694,6 +2726,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             input,
         );
         let page_flags = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WordPtrBitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_c5320(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(flags), ConstOrV_Word64_usize::new(MemoryChunk::kInSharedHeap.to_usize()));
+        // If it isn't shared yet, use the runtime function.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_4f269(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_WordPtrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f807b(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(page_flags), ConstOrV_Word64_usize::new(0)), branch_hint::kFalse), fallback, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<
             Object,
@@ -2712,8 +2745,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         );
     }
 
-    // Checks that the object is shared or not according to `type`. If not, jumps
-    // to `type_error`. Assumes the object cannot be allocated in read-only space.
+    /// Checks that the object is shared or not according to `type`. If not, jumps
+    /// to `type_error`. Assumes the object cannot be allocated in read-only space.
     #[inline]
     pub unsafe fn turboshaft_CheckWasmObjectSharedness_V_HeapObject_CanonicalValueType_Label_ref_c257c(
         this: *mut Self,
@@ -2761,7 +2794,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         custom_map
     }
 
-    // {input} must already be non-i31.
+    /// {input} must already be non-i31.
     #[inline]
     pub unsafe fn turboshaft_BuildCheckIndexedStructOrArray_V_Object_CanonicalValueType_Label_Object_ref_La_83fb9(
         this: *mut Self,
@@ -2901,6 +2934,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     // TODO(thibaudm): Handle map packing.
                     let is_heap_number = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_IsHeapNumberMap_V_Object_4f0a9(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(map));
                     if caller_frame_state.base.base.valid() {
+                        // When inlining JS-to-Wasm wrappers, eagerly deopt for values that
+                        // are not Smi or HeapNumber to avoid calling conversion builtins
+                        // that may throw (crbug.com/498709150).
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_8f2f7(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, is_heap_number, caller_frame_state.value(), deoptimize_reason::kNotANumber, &FeedbackSource::new());
                         Var_Float32_c488::turboshaft_op_assign_ConstOrV_Float32_f32_ff52f(result as *mut Var_Float32_c488, ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_TruncateFloat64ToFloat32_ConstOrV_Float64_f64_408a9(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(Self::turboshaft_HeapNumberToFloat64_V_HeapNumber_ce901(this, V::<HeapNumber>::Cast_T::<Object>(value))))));
                     } else {
@@ -2990,6 +3026,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     // TODO(thibaudm): Handle map packing.
                     let is_heap_number = AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_IsHeapNumberMap_V_Object_4f0a9(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(map));
                     if caller_frame_state.base.base.valid() {
+                        // When inlining JS-to-Wasm wrappers, eagerly deopt for values that
+                        // are not Smi or HeapNumber to avoid calling conversion builtins
+                        // that may throw (crbug.com/498709150).
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_8f2f7(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, is_heap_number, caller_frame_state.value(), deoptimize_reason::kNotANumber, &FeedbackSource::new());
                         Var_Float64_d2c3::turboshaft_op_assign_ConstOrV_Float64_f64_b8ac7(
                             result as *mut Var_Float64_d2c3,
@@ -3178,7 +3217,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         // guarantees the input is a BigInt, so the builtin cannot throw.
         // No frame state or lazy deopt needed for the call.
         // When not inlining, no frame state is available either.
-        let call_descriptor = Self::GetBigIntToI64CallDescriptor(this, false);
+        let call_descriptor = Self::GetBigIntToI64CallDescriptor(this, /* needs_frame_state= */ false);
         let ts_call_descriptor = TSCallDescriptor::Create(
             call_descriptor,
             if caller_frame_state.base.base.valid() {
@@ -3196,16 +3235,16 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Call_V_CallTarget_OptionalV_LazyFrameState_Vector_co_a8e79::<UntaggedUnion<Any, None_>>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(target), OptionalV::<LazyFrameState>::new(), base_VectorOf_T_256_260ef::<OpIndex, 2>(&raw mut call_args).to_Vector_const_OpIndex_OpIndex(), ts_call_descriptor, OpEffects::new().CanCallAnything()).base
     }
 
-    // Converts a JS value to the appropriate Wasm value.
-    // If {caller_frame_state} is valid (i.e., when inlining JS-to-Wasm wrappers):
-    // - For i32/f32/f64: Eager deopt guard ensures the value is Smi or
-    //   HeapNumber, making the conversion trivially inlineable without calling
-    //   any builtin. (crbug.com/493307329)
-    // - For BigInt->i64: Eager deopt guard ensures the value is a BigInt,
-    //   preventing ToBigInt from running user JS (valueOf). Once the guard
-    //   passes, the BigIntToI64 builtin cannot throw (ToBigInt short-circuits
-    //   for BigInt inputs, and the conversion is modular truncation).
-    //   (crbug.com/498709150)
+    /// Converts a JS value to the appropriate Wasm value.
+    /// If {caller_frame_state} is valid (i.e., when inlining JS-to-Wasm wrappers):
+    /// - For i32/f32/f64: Eager deopt guard ensures the value is Smi or
+    ///   HeapNumber, making the conversion trivially inlineable without calling
+    ///   any builtin. (crbug.com/493307329)
+    /// - For BigInt->i64: Eager deopt guard ensures the value is a BigInt,
+    ///   preventing ToBigInt from running user JS (valueOf). Once the guard
+    ///   passes, the BigIntToI64 builtin cannot throw (ToBigInt short-circuits
+    ///   for BigInt inputs, and the conversion is modular truncation).
+    ///   (crbug.com/498709150)
     #[inline]
     pub unsafe fn turboshaft_FromJS_V_Object_V_Context_CanonicalValueType_OptionalV_8a9fd(
         this: *mut Self,
@@ -3266,6 +3305,12 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 _ => {}
             }
         }
+        // When inlining JS-to-Wasm wrappers, CanInlineJSToWasmCall() only
+        // allows nullable, non-shared externref, so none of the paths below
+        // that call runtime functions (which can throw) are reachable.
+        // If CanInlineJSToWasmCall() is ever extended to allow more reference
+        // types, the throwing paths would need a frame state to support
+        // lazy deopt on throw.
         if kWasmExternRef.base.op_eq_CanonicalValueType(type_) {
             return OptionalOpIndex::new_OpIndex(input.base);
         }
@@ -3320,6 +3365,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 | generic_kind::kStringViewWtf8
                 | generic_kind::kStringViewWtf16
                 | generic_kind::kStringViewIter => {
+                    // If this is reached, then IsJSCompatibleSignature() is too
+                    // permissive.
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 _ => {}
@@ -3411,6 +3458,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             SourceLocation::CurrentIfDebug(),
         );
         let _check_sharedness = rt::guard(check_sharedness);
+        // We could skip the Smi check when {want_none}, but that case is not
+        // relevant for real-world performance.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_79b1>>);
             let mut iteration: i32 = 0;
@@ -3447,6 +3496,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_4f269(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_f91f2(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(input), V::<MaybeObject>::new_T::<Null>(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_LoadRoot_5128_aa99b::<Null, 2>(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base))), branch_hint::kFalse), type_error, rt::zeroed!(__Cr_tuple_ae173));
         }
         if want_none {
+            // Null values have already been handled, anything else fails.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_eb6c0(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, type_error, rt::zeroed!(__Cr_tuple_ae173));
         } else if want_extern {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_328b1::<
@@ -4375,6 +4425,10 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) {
         let needs_frame_state = frame_state.base.base.valid();
+        // If we have a current_catch_block() there is a catch handler, the reduction
+        // was triggered from AssembleOutputGraphCheckException, and we don't need to
+        // lazy-deoptimize. Otherwise we use the LazyDeoptOnThrow value from the call
+        // descriptor of the Call we are inlining.
         let descriptor = TSCallDescriptor::Create(
             GetWasmCallDescriptor_CanonicalValueType(
                 Assembler_GraphVisitor_242c::graph_zone(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(
@@ -4440,6 +4494,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 js_context,
             )
         } else {
+            // We currently cannot inline Wasm functions with multi-return.
             let return_count =
                 Signature::<CanonicalValueType>::return_count((*this).sig_ as *const Signature<CanonicalValueType>)
                     as i32;
@@ -4491,6 +4546,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
         caller_frame_state: OptionalV<EagerFrameState>,
     ) -> V<Any> {
+        // JS-to-Wasm wrappers are compiled per isolate, so they can emit
+        // isolate-dependent code.
+        // All parameters are set if and only if we are inlining the wrapper.
         // We only need a `caller_frame_state` if there actually are arguments to
         // convert.
         let wasm_param_count =
@@ -4518,8 +4576,13 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             rt::zeroed!(allocator<OpIndex>),
         );
         let _params = rt::guard(params);
-        let param_offset: i32 = 1;
+        let param_offset: i32 = 1; // Skip the JS receiver.
         if (*this).is_inlining_into_js_ {
+            // We only marked this call for inlining in Turbolev if the argument counts
+            // matched already there.
+            // Note that the JS `CallOp` in Turboshaft contains extra arguments at the
+            // end (e.g. argument count, context), see `turbolev-graph-builder.cc`,
+            // hence we `CHECK_GE` here.
             let _cmp = CmpGEImpl_usize_i32(arguments.size(), wasm_param_count.wrapping_add(param_offset));
             rt::check!(_cmp, V8_Fatal, c"arguments.size() >= wasm_param_count + param_offset");
             // Prepare Param() nodes. Param() nodes can only be created once, so we
@@ -4538,6 +4601,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             }
         }
         if !IsJSCompatibleSignature((*this).sig_) {
+            // Throw a TypeError. Use the js_context of the calling JavaScript
+            // function (passed as a parameter), such that the generated code is
+            // js_context independent.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_4a96c(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, Assembler_GraphVisitor_242c::phase_zone(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)), Runtime::kWasmThrowJSTypeError, initializer_list::<OpIndex>::new(), js_context, StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Unreachable_ab69e(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(
@@ -4576,6 +4642,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             internal = OptionalV::<WasmInternalFunction>::new_T::<WasmInternalFunction>(V::<WasmInternalFunction>::Cast_T::<Object>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_LoadProtectedPointerField_V_Object_Kind_i32_13767(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<WasmFunctionData>(function_data), LoadOp_Kind::TaggedBase().Immutable(), offset_of!(WasmFunctionData, protected_internal_) as i32)));
         }
         // Convert JS parameters to Wasm values.
+        // instance_data
         let args_count = wasm_param_count.wrapping_add(1);
         rt::local!(args, SmallVector_OpIndex_16);
         SmallVector_OpIndex_16::ctor_usize_allocator_OpIndex_ref::<{ base_kInlineSize_d7631 }>(
@@ -5054,6 +5121,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         let int_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_3f09b(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(float_value));
         let is_integral = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_7af3d(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(float_value), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_18fe8(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(int_value))));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_42d87(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(is_integral, branch_hint::kNone), not_i31, rt::zeroed!(__Cr_tuple_ae173));
+        // Check if value is -0.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_2384>>);
             let mut iteration: i32 = 0;
@@ -5078,6 +5146,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 iteration = iteration.wrapping_add(1);
             }
         }
+        // Check i31 range.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_42d87(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_45f64(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(kInt31MinValue as u32), ConstOrV_Word32_u32::new_Word32(int_value)), branch_hint::kNone), not_i31, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_42d87(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_Int32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_45f64(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(int_value), ConstOrV_Word32_u32::new(kInt31MaxValue as u32)), branch_hint::kNone), not_i31, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<
@@ -5147,6 +5216,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             input,
         );
         let page_flags = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WordPtrBitwiseAnd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_e1372(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(flags), ConstOrV_Word64_usize::new(MemoryChunk::kInSharedHeap.to_usize()));
+        // If it isn't shared yet, use the runtime function.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_e5514(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_WordPtrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_4379f(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(page_flags), ConstOrV_Word64_usize::new(0)), branch_hint::kFalse), fallback, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<
             Object,
@@ -5369,6 +5439,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     // TODO(thibaudm): Handle map packing.
                     let is_heap_number = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_IsHeapNumberMap_V_Object_f1945(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(map));
                     if caller_frame_state.base.base.valid() {
+                        // When inlining JS-to-Wasm wrappers, eagerly deopt for values that
+                        // are not Smi or HeapNumber to avoid calling conversion builtins
+                        // that may throw (crbug.com/498709150).
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_6a6f5(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, is_heap_number, caller_frame_state.value(), deoptimize_reason::kNotANumber, &FeedbackSource::new());
                         Var_Float32_76c0::turboshaft_op_assign_ConstOrV_Float32_f32_4030c(result as *mut Var_Float32_76c0, ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TruncateFloat64ToFloat32_ConstOrV_Float64_f64_36629(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(Self::turboshaft_HeapNumberToFloat64_V_HeapNumber_0a088(this, V::<HeapNumber>::Cast_T::<Object>(value))))));
                     } else {
@@ -5458,6 +5531,9 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                     // TODO(thibaudm): Handle map packing.
                     let is_heap_number = AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_IsHeapNumberMap_V_Object_f1945(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(map));
                     if caller_frame_state.base.base.valid() {
+                        // When inlining JS-to-Wasm wrappers, eagerly deopt for values that
+                        // are not Smi or HeapNumber to avoid calling conversion builtins
+                        // that may throw (crbug.com/498709150).
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_6a6f5(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, is_heap_number, caller_frame_state.value(), deoptimize_reason::kNotANumber, &FeedbackSource::new());
                         Var_Float64_2448::turboshaft_op_assign_ConstOrV_Float64_f64_618fb(
                             result as *mut Var_Float64_2448,
@@ -5648,7 +5724,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         // guarantees the input is a BigInt, so the builtin cannot throw.
         // No frame state or lazy deopt needed for the call.
         // When not inlining, no frame state is available either.
-        let call_descriptor = Self::GetBigIntToI64CallDescriptor(this, false);
+        let call_descriptor = Self::GetBigIntToI64CallDescriptor(this, /* needs_frame_state= */ false);
         let ts_call_descriptor = TSCallDescriptor::Create(
             call_descriptor,
             if caller_frame_state.base.base.valid() {
@@ -5726,6 +5802,12 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 _ => {}
             }
         }
+        // When inlining JS-to-Wasm wrappers, CanInlineJSToWasmCall() only
+        // allows nullable, non-shared externref, so none of the paths below
+        // that call runtime functions (which can throw) are reachable.
+        // If CanInlineJSToWasmCall() is ever extended to allow more reference
+        // types, the throwing paths would need a frame state to support
+        // lazy deopt on throw.
         if kWasmExternRef.base.op_eq_CanonicalValueType(type_) {
             return OptionalOpIndex::new_OpIndex(input.base);
         }
@@ -5780,6 +5862,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                 | generic_kind::kStringViewWtf8
                 | generic_kind::kStringViewWtf16
                 | generic_kind::kStringViewIter => {
+                    // If this is reached, then IsJSCompatibleSignature() is too
+                    // permissive.
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 _ => {}
@@ -5887,6 +5971,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             SourceLocation::CurrentIfDebug(),
         );
         let _check_sharedness = rt::guard(check_sharedness);
+        // We could skip the Smi check when {want_none}, but that case is not
+        // relevant for real-world performance.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_2384>>);
             let mut iteration: i32 = 0;
@@ -5923,6 +6009,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_e5514(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_7d2cc(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(input), V::<MaybeObject>::new_T::<Null>(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_LoadRoot_5128_8a55d::<Null, 2>(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base))), branch_hint::kFalse), type_error, rt::zeroed!(__Cr_tuple_ae173));
         }
         if want_none {
+            // Null values have already been handled, anything else fails.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_3a02c(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, type_error, rt::zeroed!(__Cr_tuple_ae173));
         } else if want_extern {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_75e1b::<
@@ -6204,13 +6291,13 @@ impl WasmWrapperTSGraphBuilder_f352_BuildWasmStackEntryWrapper_Lambda_695 {
 pub unsafe fn GetBuiltinCallDescriptor(name: Builtin, zone: *mut Zone) -> *const TSCallDescriptor {
     let interface_descriptor = Builtins::CallInterfaceDescriptorFor(name);
     let call_desc = Linkage::GetStubCallDescriptor(
-        zone,
-        &raw const interface_descriptor,
-        interface_descriptor.GetStackParameterCount(),
-        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        /* zone */ zone,
+        /* descriptor */ &raw const interface_descriptor,
+        /* stack parameter count */ interface_descriptor.GetStackParameterCount(),
+        Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         stub_call_mode::kCallBuiltinPointer,
-    );
+    ); // stub call mode
     TSCallDescriptor::Create(
         call_desc,
         StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
@@ -6239,7 +6326,7 @@ pub unsafe fn BuildWasmWrapper(
         zone,
         assembler,
         sig,
-        false,
+        /* is_inlining_into_js */ false,
         __Cr_optional_15d95::<WasmInlinedFunctionData>::__Cr_new_0c043(),
     );
     match wrapper_info.code_kind {

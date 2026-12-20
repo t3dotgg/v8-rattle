@@ -3923,7 +3923,7 @@ impl<T: Copy, U: Copy> __hash_node_destructor<ZoneAllocator<__hash_node<__hash_v
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___hash_table_761e3<_Tp, _Hash, _Equal, T> {
-    // --- Member data begin ---
+    /// --- Member data begin ---
     pub __bucket_list_: __Cr_unique_ptr_5c72d<
         __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base<*mut __hash_node<_Tp, T>>>>,
         *mut __hash_node_base<*mut __hash_node<_Tp, T>>,
@@ -3969,7 +3969,7 @@ pub type __hash_table_const_Zone_ptr_c1a8 =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___hash_table_51e7d<_Tp, _Hash, _Equal, T> {
-    // --- Member data begin ---
+    /// --- Member data begin ---
     pub __bucket_list_: __Cr_unique_ptr_5c72d<
         __Cr___bucket_list_deallocator_7690f<ZoneAllocator<*mut __hash_node_base<*mut __hash_node<_Tp, T>>>>,
         *mut __hash_node_base<*mut __hash_node<_Tp, T>>,
@@ -5629,6 +5629,8 @@ pub type __hash_table_void_ptr_8737 = __Cr___hash_table_761e3<
 >;
 
 impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp, _Hash, _Equal, T> {
+    // --- Member data end ---
+
     #[inline]
     pub unsafe fn size(this: *mut Self) -> *mut usize { &raw mut (*this).__size_ }
 
@@ -5656,7 +5658,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp,
                         __other_iter,
                     )),
                 );
-                let ___new_node = rt::guard(&raw mut new_node);
+                let _new_node = rt::guard(&raw mut new_node);
                 let new_chash = __Cr___constrain_hash_usize_usize_de357(
                     __hash_node_base::<*mut __hash_node<_Tp, T>>::__hash(__Cr_unique_ptr_b539b::<
                         __hash_node<_Tp, T>,
@@ -5748,7 +5750,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp,
                     __other_iter,
                 )),
             );
-            let ___new_node = rt::guard(&raw mut new_node);
+            let _new_node = rt::guard(&raw mut new_node);
             (*own_iter).__next_ = __Cr_unique_ptr_b539b::<
                 __hash_node<_Tp, T>,
                 __hash_node_destructor<allocator<__hash_node<_Tp, T>>>,
@@ -5956,10 +5958,10 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp,
         }
     }
 
-    // Insert the node __nd into the container by pushing it into the right bucket,
-    // and updating size(). Assumes that __nd->__hash is up-to-date, and that
-    // rehashing has already occurred and that no element with the same key exists
-    // in the map.
+    /// Insert the node __nd into the container by pushing it into the right bucket,
+    /// and updating size(). Assumes that __nd->__hash is up-to-date, and that
+    /// rehashing has already occurred and that no element with the same key exists
+    /// in the map.
     pub unsafe fn __node_insert_unique_perform(this: *mut Self, __nd: *mut __hash_node<_Tp, T>) {
         let bc = Self::bucket_count(this);
         let chash = __Cr___constrain_hash_usize_usize_de357(
@@ -6263,7 +6265,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp,
             allocator_traits::<allocator<__hash_node<_Tp, T>>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __hash_node_destructor::<allocator<__hash_node<_Tp, T>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_50eeb::<
             _Tp,
             T,
@@ -6275,7 +6277,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp,
                 __hash_node_destructor<allocator<__hash_node<_Tp, T>>>,
                 __hash_node<_Tp, T>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
         );
@@ -6285,7 +6287,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, T: Copy> __Cr___hash_table_761e3<_Tp,
             __hash_node<_Tp, T>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -7563,7 +7565,7 @@ impl<T: Copy>
                     ZoneAllocator<__hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>>,
                 >::new(na, false),
             );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_7f641::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>,
@@ -7572,7 +7574,7 @@ impl<T: Copy>
                 >,
                 __hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             na,
             *__args,
             *__args_3,
@@ -7586,7 +7588,7 @@ impl<T: Copy>
             __hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -7759,7 +7761,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_bf8a3::<
             T,
             BasicBlock,
@@ -7775,7 +7777,7 @@ impl<T: Copy>
                 >,
                 __hash_node<__hash_value_type<*const T, *const BasicBlock>, pair<*const T, *const BasicBlock>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -7791,7 +7793,7 @@ impl<T: Copy>
             __hash_node<__hash_value_type<*const T, *const BasicBlock>, pair<*const T, *const BasicBlock>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -8649,7 +8651,7 @@ impl<T: Copy>
                 allocator<__hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_i_6f7ad::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
@@ -8660,7 +8662,7 @@ impl<T: Copy>
                 >,
                 __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -8674,7 +8676,7 @@ impl<T: Copy>
             __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -9022,7 +9024,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_T_usize_ref_T_i32_ref_T_43::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -9042,7 +9044,7 @@ impl<T: Copy>
                     pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             __args_3,
@@ -9066,7 +9068,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -9155,14 +9157,14 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>>>, __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_i_eda17::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>>>,
                 __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -9174,7 +9176,7 @@ impl<T: Copy>
             __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -9301,17 +9303,17 @@ impl __hash_table_1c7b {
             allocator_traits::<allocator<__hash_node_7495>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __hash_node_destructor::<allocator<__hash_node_7495>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_s_7d813(
             unique_ptr_6316::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
             *__args_4,
         );
         (*unique_ptr_6316::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -9553,7 +9555,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_s_dd055::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -9573,7 +9575,7 @@ impl<T: Copy>
                     pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -9598,7 +9600,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -10762,7 +10764,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_T_usize_ref_T_Builtin_ref_T_43::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -10794,7 +10796,7 @@ impl<T: Copy>
                     pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             __args_3,
@@ -10827,7 +10829,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -11659,7 +11661,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_T_43_a84f3::<OpIndex, T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
@@ -11670,7 +11672,7 @@ impl<T: Copy>
                 >,
                 __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             na,
             *__args,
             __args_3,
@@ -11685,7 +11687,7 @@ impl<T: Copy>
             __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -11905,7 +11907,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_S_fce6d::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -11925,7 +11927,7 @@ impl<T: Copy>
                     pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -11950,7 +11952,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -12297,7 +12299,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_tuple_S_5988b::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -12317,7 +12319,7 @@ impl<T: Copy>
                     pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -12342,7 +12344,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -12581,14 +12583,14 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>, __hash_node_destructor<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>, __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_a871b::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
                 __hash_node_destructor<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>,
                 __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
         );
@@ -12598,7 +12600,7 @@ impl<T: Copy>
             __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -15898,7 +15900,7 @@ impl<T: Copy>
                         __Cr_equal_to_7c429<*const T>,
                         *const T,
                     >::__Cr___construct_node_hash_usize_T_1855_6b505((*this).this_, hash, *__args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     *const T,
                     __Cr_hash_1c9ed<*const T>,
@@ -16151,7 +16153,7 @@ impl<T: Copy>
                         __Cr_equal_to_7c429<*const T>,
                         *const T,
                     >::__Cr___construct_node_hash_usize_T_1855_6b505((*this).this_, hash, *__args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     *const T,
                     __Cr_hash_1c9ed<*const T>,
@@ -16394,7 +16396,7 @@ impl<T: Copy>
                 >::__Cr___construct_node_hash_usize_T_1855_6b505(
                     (*this).this_, hash, *__args2
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::size((*this).this_)).wrapping_add(1) as f32 > bc as f32 * *__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::max_load_factor((*this).this_) {
                     __Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__Cr___rehash_unique_usize_d1383((*this).this_, 2usize.wrapping_mul(bc).wrapping_add(!__Cr___is_hash_power2_usize_fbbcd(bc) as usize).max(rt::f32_to_usize(__math_ceil_f32_c1fa4((*__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::size((*this).this_)).wrapping_add(1) as f32 / *__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::max_load_factor((*this).this_)))));
                     bc = __Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::bucket_count((*this).this_);
@@ -16568,7 +16570,7 @@ impl<_Args0: Copy>
                     hash,
                     *__args2,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_i32_hash_i32_f592::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_i32_hash_i32_f592::max_load_factor((*this).this_)
                 {
@@ -16852,7 +16854,7 @@ impl<T: Copy>
                         >,
                         pair<*const crate::src::compiler::turboshaft::graph::Block, T>,
                     >::__Cr___construct_node_hash_usize_T_1855_78eb9((*this).this_, hash, __args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_51e7d::<
                     __hash_value_type<*const crate::src::compiler::turboshaft::graph::Block, T>,
                     __unordered_map_hasher<
@@ -17390,7 +17392,7 @@ impl<T: Copy>
                     __args2_3,
                     __args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_51e7d::<
                     __hash_value_type<*const T, OpIndex>,
                     __unordered_map_hasher<
@@ -17885,7 +17887,7 @@ impl<T: Copy>
                     *__args2_3,
                     *__args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*const T, *const BasicBlock>,
                     __unordered_map_hasher<
@@ -18492,7 +18494,7 @@ impl<T: Copy>
                     __args2_3,
                     __args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
                     __unordered_map_hasher<
@@ -19057,7 +19059,7 @@ impl<T: Copy>
                     *__args2_3,
                     *__args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*const T, i32>,
                     __unordered_map_hasher<
@@ -19430,7 +19432,7 @@ impl<T: Copy>
                     >,
                     pair<*const T, usize>,
                 >::__Cr___construct_node_hash_usize_T_1855_25f09((*this).this_, hash, *__args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*const T, usize>,
                     __unordered_map_hasher<
@@ -19932,7 +19934,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 >::__Cr___construct_node_hash_usize_T_T_1855_64e79(
                     (*this).this_, hash, __args2, __args2_3
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
                     __unordered_map_hasher<
@@ -20581,7 +20583,7 @@ impl<T: Copy>
                     __args2_3,
                     __args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<i32, shared_ptr<T, *mut T>>,
                     __unordered_map_hasher<
@@ -21180,7 +21182,7 @@ impl<T: Copy>
                         >,
                         pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     >::__Cr___construct_node_hash_usize_T_1855_4cf85((*this).this_, hash, __args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     __unordered_map_hasher<
@@ -21833,7 +21835,7 @@ impl<T: Copy>
                     >,
                     pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
                 >::__construct_node_hash_i32_ref((*this).this_, hash, __args2, __args2_3);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<i32, __Cr_vector_a38e9<T, allocator<T>>>,
                     __unordered_map_hasher<
@@ -22355,7 +22357,7 @@ impl<T: Copy>
                     *__args2_3,
                     *__args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<i32, Handle<T>>,
                     __unordered_map_hasher<i32, pair<i32, Handle<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
@@ -22733,7 +22735,7 @@ impl<T: Copy, U: Copy, V: Copy>
                         >,
                         pair<i32, SnapshotTableKey<T, U, V>>,
                     >::__Cr___construct_node_hash_usize_T_1855_331d7((*this).this_, hash, __args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_51e7d::<
                     __hash_value_type<i32, SnapshotTableKey<T, U, V>>,
                     __unordered_map_hasher<
@@ -23207,7 +23209,7 @@ impl __hash_table_c338___emplace_unique_0c33_Lambda_792 {
                         __args2_3,
                         __args2_4,
                     );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_1c7b::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_1c7b::max_load_factor((*this).this_)
                 {
@@ -23513,7 +23515,7 @@ impl<T: Copy>
                     __args2_3,
                     __args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
                     __unordered_map_hasher<
@@ -24161,7 +24163,7 @@ impl<T: Copy>
                     __args2_3,
                     __args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<u32, __Cr_vector_a38e9<T, allocator<T>>>,
                     __unordered_map_hasher<
@@ -24670,7 +24672,7 @@ impl<T: Copy>
                 >::__Cr___construct_node_hash_usize_T_T_1855_03f7d(
                     (*this).this_, hash, *__args2, *__args2_3
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<u32, T>,
                     __unordered_map_hasher<u32, pair<u32, T>, __Cr_hash_27b25<u32>, __Cr_equal_to_7c429<u32>>,
@@ -24932,7 +24934,7 @@ impl<T: Copy>
                 >::__Cr___construct_node_hash_usize_T_1855_6b505(
                     (*this).this_, hash, *__args2
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<usize, T>,
                     __unordered_map_hasher<usize, pair<usize, T>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
@@ -25198,7 +25200,7 @@ impl<T: Copy, _Args0: Copy>
                 >::__Cr___construct_node_hash_usize_T_T_1855_03f7d(
                     (*this).this_, hash, *__args2, *__args2_3
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<usize, T>,
                     __unordered_map_hasher<usize, pair<usize, T>, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
@@ -25738,7 +25740,7 @@ impl<T: Copy>
                 >::__construct_node_hash_Builtin_ref(
                     (*this).this_, hash, __args2, __args2_3
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<
                         Builtin,
@@ -26871,7 +26873,7 @@ impl<T: Copy, U: Copy>
                     __args2_3,
                     __args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
                     __unordered_map_hasher<
@@ -27431,7 +27433,7 @@ impl<T: Copy, U: Copy>
                     *__args2_3,
                     *__args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*mut T, *mut U>,
                     __unordered_map_hasher<
@@ -27750,7 +27752,7 @@ impl<T: Copy, U: Copy>
                 >::__Cr___construct_node_hash_usize_T_T_1855_03f7d(
                     (*this).this_, hash, *__args2, *__args2_3
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*mut T, U>,
                     __unordered_map_hasher<
@@ -28076,7 +28078,7 @@ impl<T: Copy, _Args0: Copy>
                 >::__Cr___construct_node_hash_usize_T_T_1855_03f7d(
                     (*this).this_, hash, *__args2, *__args2_3
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<Tagged_HeapObject, T>,
                     __unordered_map_hasher<
@@ -28437,7 +28439,7 @@ impl<_Args0: Copy>
                     *__args2,
                     *__args2_3,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_485b::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_485b::max_load_factor((*this).this_)
                 {
@@ -28695,7 +28697,7 @@ impl<T: Copy>
                         >,
                         pair<OpIndex, ZoneVector<*mut T>>,
                     >::__construct_node_hash_OpIndex_ref((*this).this_, hash, __args2, __args2_3);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_51e7d::<
                     __hash_value_type<OpIndex, ZoneVector<*mut T>>,
                     __unordered_map_hasher<
@@ -29272,7 +29274,7 @@ impl<T: Copy>
                 >::__Cr___construct_node_hash_usize_T_T_1855_b5421(
                     (*this).this_, hash, __args2, __args2_3
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_51e7d::<
                     __hash_value_type<OpIndex, ZoneVector<*mut T>>,
                     __unordered_map_hasher<
@@ -29740,7 +29742,7 @@ impl<T: Copy, U: Copy>
                         >,
                         pair<*mut T, U>,
                     >::__Cr___construct_node_hash_usize_T_1855_6b505((*this).this_, hash, *__args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*mut T, U>,
                     __unordered_map_hasher<
@@ -30184,7 +30186,7 @@ impl<T: Copy>
                     __args2_3,
                     __args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     __unordered_map_hasher<
@@ -30860,7 +30862,7 @@ impl<T: Copy>
                     __args2_3,
                     __args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
                     __unordered_map_hasher<
@@ -31378,7 +31380,7 @@ impl<T: Copy>
                     *__args2_3,
                     *__args2_4,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     __hash_value_type<*mut T, i32>,
                     __unordered_map_hasher<
@@ -31676,7 +31678,7 @@ impl<T: Copy>
                         __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
                         shared_ptr<T, *mut T>,
                     >::__Cr___construct_node_hash_usize_T_1855_d194d((*this).this_, hash, __args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<
                     shared_ptr<T, *mut T>,
                     crate::lib::__memory::shared_ptr::hash<shared_ptr<T, *mut T>>,
@@ -31868,7 +31870,7 @@ impl __Cr___hash_table_usize_hash_usize_091a___emplace_unique_usize_ref_Lambda_7
                     hash,
                     *__args2,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_usize_hash_usize_091a::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_usize_hash_usize_091a::max_load_factor((*this).this_)
                 {
@@ -31994,7 +31996,7 @@ impl<_Args0: Copy>
                     hash,
                     *__args2,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_usize_hash_usize_091a::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_usize_hash_usize_091a::max_load_factor((*this).this_)
                 {
@@ -32112,7 +32114,7 @@ impl __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_81f3
                     hash,
                     *__args2,
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_i32_hash_i32_f592::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_i32_hash_i32_f592::max_load_factor((*this).this_)
                 {
@@ -32258,7 +32260,7 @@ impl<T: Copy>
                 >::__Cr___construct_node_hash_usize_T_1855_6b505(
                     (*this).this_, hash, *__args2
                 );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::size((*this).this_)).wrapping_add(1) as f32 > bc as f32 * *__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::max_load_factor((*this).this_) {
                     __Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__Cr___rehash_unique_usize_d1383((*this).this_, 2usize.wrapping_mul(bc).wrapping_add(!__Cr___is_hash_power2_usize_fbbcd(bc) as usize).max(rt::f32_to_usize(__math_ceil_f32_c1fa4((*__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::size((*this).this_)).wrapping_add(1) as f32 / *__Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::max_load_factor((*this).this_)))));
                     bc = __Cr___hash_table_761e3::<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::bucket_count((*this).this_);
@@ -32436,7 +32438,7 @@ impl<T: Copy>
             }
             {
                 let mut h = __Cr___hash_table_51e7d::<*mut T, hash<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__Cr___construct_node_hash_usize_T_1855_3eb1b((*this).this_, hash, __args2);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__Cr___hash_table_51e7d::<*mut T, hash<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::size((*this).this_)).wrapping_add(1) as f32 > bc as f32 * *__Cr___hash_table_51e7d::<*mut T, hash<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::max_load_factor((*this).this_) {
                     __Cr___hash_table_51e7d::<*mut T, hash<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::__rehash_unique((*this).this_, 2usize.wrapping_mul(bc).wrapping_add(!__Cr___is_hash_power2_usize_fbbcd(bc) as usize).max(rt::f32_to_usize(__math_ceil_f32_c1fa4((*__Cr___hash_table_51e7d::<*mut T, hash<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::size((*this).this_)).wrapping_add(1) as f32 / *__Cr___hash_table_51e7d::<*mut T, hash<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::max_load_factor((*this).this_)))));
                     bc = __Cr___hash_table_51e7d::<*mut T, hash<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>::bucket_count((*this).this_);
@@ -35837,7 +35839,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_97031::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -35857,7 +35859,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     pair<T, __Cr_vector_a38e9<U, allocator<U>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -35882,7 +35884,7 @@ impl<T: Copy, U: Copy, V: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -35967,7 +35969,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_ae80d::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -35987,7 +35989,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     pair<T, __Cr_vector_a38e9<U, allocator<U>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -36012,7 +36014,7 @@ impl<T: Copy, U: Copy, V: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -36085,14 +36087,14 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>, __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_T_43_7f4fd::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>,
                 __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -36103,7 +36105,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
             __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -36237,13 +36239,13 @@ impl<T: Copy>
         >::__Cr_dtor_22ddf(&raw mut (*this).__bucket_list_);
     }
 
-    // Prepare the container for an insertion of the value __value with the hash
-    // __hash. This does a lookup into the container to see if __value is already
-    // present, and performs a rehash if necessary. Returns a pointer to the
-    // existing element if it exists, otherwise nullptr.
-    //
-    // Note that this function does forward exceptions if key_eq() throws, and never
-    // mutates __value or actually inserts into the map.
+    /// Prepare the container for an insertion of the value __value with the hash
+    /// __hash. This does a lookup into the container to see if __value is already
+    /// present, and performs a rehash if necessary. Returns a pointer to the
+    /// existing element if it exists, otherwise nullptr.
+    ///
+    /// Note that this function does forward exceptions if key_eq() throws, and never
+    /// mutates __value or actually inserts into the map.
     pub unsafe fn __node_insert_unique_prepare(
         this: *mut Self,
         __hash: usize,
@@ -36651,7 +36653,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, U>, pair<T, U>>, __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>, __hash_node<__hash_value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __hash_node_destructor::<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_7f36b::<
             __hash_value_type<T, U>,
             pair<T, U>,
@@ -36663,7 +36665,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
                 __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
                 __hash_node<__hash_value_type<T, U>, pair<T, U>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             na,
             __args,
         );
@@ -36673,7 +36675,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
             __hash_node<__hash_value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -36781,7 +36783,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, U>, pair<T, U>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>, __hash_node<__hash_value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_T_43_d4b23::<
             T,
             U,
@@ -36793,7 +36795,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
                 __hash_node<__hash_value_type<T, U>, pair<T, U>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -36804,7 +36806,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
             __hash_node<__hash_value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -36861,7 +36863,7 @@ impl<_Tp: Copy> __Cr___hash_table_761e3<_Tp, hash<_Tp>, __Cr_equal_to_7c429<_Tp>
             allocator_traits::<allocator<__hash_node<_Tp, _Tp>>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __hash_node_destructor::<allocator<__hash_node<_Tp, _Tp>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_7f36b::<
             _Tp,
             _Tp,
@@ -36873,7 +36875,7 @@ impl<_Tp: Copy> __Cr___hash_table_761e3<_Tp, hash<_Tp>, __Cr_equal_to_7c429<_Tp>
                 __hash_node_destructor<allocator<__hash_node<_Tp, _Tp>>>,
                 __hash_node<_Tp, _Tp>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
         );
@@ -36883,7 +36885,7 @@ impl<_Tp: Copy> __Cr___hash_table_761e3<_Tp, hash<_Tp>, __Cr_equal_to_7c429<_Tp>
             __hash_node<_Tp, _Tp>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -37636,7 +37638,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy> __Cr___hash_table_51e7d<_Tp, _Hash, _
             allocator_traits::<ZoneAllocator<__hash_node<_Tp, _Tp>>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __hash_node_destructor::<ZoneAllocator<__hash_node<_Tp, _Tp>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_50eeb::<
             _Tp,
             _Tp,
@@ -37648,7 +37650,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy> __Cr___hash_table_51e7d<_Tp, _Hash, _
                 __hash_node_destructor<ZoneAllocator<__hash_node<_Tp, _Tp>>>,
                 __hash_node<_Tp, _Tp>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             na,
             *__args,
         );
@@ -37658,7 +37660,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy> __Cr___hash_table_51e7d<_Tp, _Hash, _
             __hash_node<_Tp, _Tp>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -37690,7 +37692,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, _Args0: Copy> __Cr___hash_table_51e7d
             allocator_traits::<ZoneAllocator<__hash_node<_Tp, _Args0>>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __hash_node_destructor::<ZoneAllocator<__hash_node<_Tp, _Args0>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_50eeb::<
             _Tp,
             _Args0,
@@ -37702,7 +37704,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, _Args0: Copy> __Cr___hash_table_51e7d
                 __hash_node_destructor<ZoneAllocator<__hash_node<_Tp, _Args0>>>,
                 __hash_node<_Tp, _Args0>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             na,
             *__args,
         );
@@ -37712,7 +37714,7 @@ impl<_Tp: Copy, _Hash: Copy, _Equal: Copy, _Args0: Copy> __Cr___hash_table_51e7d
             __hash_node<_Tp, _Args0>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -37748,14 +37750,14 @@ impl<_Tp: Copy> __Cr___hash_table_761e3<_Tp, __Cr_hash_1c9ed<_Tp>, __Cr_equal_to
             allocator_traits::<allocator<__hash_node<_Tp, _Tp>>>::__Cr_allocate_T_usize_3aed9(na, 1),
             __hash_node_destructor::<allocator<__hash_node<_Tp, _Tp>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_e7fa3::<_Tp>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<_Tp, _Tp>,
                 __hash_node_destructor<allocator<__hash_node<_Tp, _Tp>>>,
                 __hash_node<_Tp, _Tp>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
         );
@@ -37765,7 +37767,7 @@ impl<_Tp: Copy> __Cr___hash_table_761e3<_Tp, __Cr_hash_1c9ed<_Tp>, __Cr_equal_to
             __hash_node<_Tp, _Tp>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -37894,7 +37896,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>, __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>>, __hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __hash_node_destructor::<ZoneAllocator<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_05735::<
             T,
             U,
@@ -37906,7 +37908,7 @@ impl<T: Copy, U: Copy>
                 __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>>,
                 __hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             na,
             *__args,
             *__args_3,
@@ -37918,7 +37920,7 @@ impl<T: Copy, U: Copy>
             __hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -37951,7 +37953,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, U>, pair<T, U>>, __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>, __hash_node<__hash_value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __hash_node_destructor::<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_T_43_d4b23::<
             T,
             U,
@@ -37963,7 +37965,7 @@ impl<T: Copy, U: Copy>
                 __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
                 __hash_node<__hash_value_type<T, U>, pair<T, U>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             na,
             *__args,
             *__args_3,
@@ -37974,7 +37976,7 @@ impl<T: Copy, U: Copy>
             __hash_node<__hash_value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38008,14 +38010,14 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>>, __hash_node<__hash_value_type<T, i32>, pair<T, i32>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_f08a1::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, i32>, pair<T, i32>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>>,
                 __hash_node<__hash_value_type<T, i32>, pair<T, i32>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -38027,7 +38029,7 @@ impl<T: Copy, U: Copy>
             __hash_node<__hash_value_type<T, i32>, pair<T, i32>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -38052,7 +38054,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>>, __hash_node<__hash_value_type<T, i32>, pair<T, i32>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_89b3b::<
             T,
             allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>,
@@ -38063,7 +38065,7 @@ impl<T: Copy, U: Copy>
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, i32>, pair<T, i32>>>>,
                 __hash_node<__hash_value_type<T, i32>, pair<T, i32>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -38075,7 +38077,7 @@ impl<T: Copy, U: Copy>
             __hash_node<__hash_value_type<T, i32>, pair<T, i32>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38107,14 +38109,14 @@ impl<T: Copy, U: Copy>
     {
         let na: *mut allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>> = Self::__node_alloc(this);
         let mut h: __Cr_unique_ptr_b539b<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>, __hash_node<__hash_value_type<T, usize>, pair<T, usize>>> = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>, __hash_node<__hash_value_type<T, usize>, pair<T, usize>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>::__Cr_allocate_T_usize_3aed9(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_623b1::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, usize>, pair<T, usize>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>,
                 __hash_node<__hash_value_type<T, usize>, pair<T, usize>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
         );
@@ -38124,7 +38126,7 @@ impl<T: Copy, U: Copy>
             __hash_node<__hash_value_type<T, usize>, pair<T, usize>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38228,7 +38230,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_7498b::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -38248,7 +38250,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     pair<T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -38273,7 +38275,7 @@ impl<T: Copy, U: Copy, V: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -38356,7 +38358,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_4e6bb::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -38376,7 +38378,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     pair<T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
         );
@@ -38399,7 +38401,7 @@ impl<T: Copy, U: Copy, V: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38431,14 +38433,14 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>, __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_edbd1::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>,
                 __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
         );
@@ -38448,7 +38450,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -38473,14 +38475,14 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>, __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_b14bf::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>,
                 __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             *__args_3,
@@ -38492,7 +38494,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38595,7 +38597,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_T_43_b48c5::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<
@@ -38615,7 +38617,7 @@ impl<T: Copy, U: Copy, V: Copy>
                     pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
                 >,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             *__args,
             __args_3,
@@ -38639,7 +38641,7 @@ impl<T: Copy, U: Copy, V: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38671,7 +38673,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, U>, pair<T, U>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>, __hash_node<__hash_value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_43_21bb9::<
             T,
             U,
@@ -38683,7 +38685,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
                 __hash_node<__hash_value_type<T, U>, pair<T, U>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
         );
@@ -38693,7 +38695,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __hash_node<__hash_value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38727,14 +38729,14 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>>>, __hash_node<__hash_value_type<T, u32>, pair<T, u32>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_7f673::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, u32>, pair<T, u32>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>>>,
                 __hash_node<__hash_value_type<T, u32>, pair<T, u32>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -38746,7 +38748,7 @@ impl<T: Copy, U: Copy>
             __hash_node<__hash_value_type<T, u32>, pair<T, u32>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38780,14 +38782,14 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>>>, __hash_node<__hash_value_type<T, u32>, pair<T, u32>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_068f3::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, u32>, pair<T, u32>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, u32>, pair<T, u32>>>>,
                 __hash_node<__hash_value_type<T, u32>, pair<T, u32>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -38799,7 +38801,7 @@ impl<T: Copy>
             __hash_node<__hash_value_type<T, u32>, pair<T, u32>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38832,14 +38834,14 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>, __hash_node<__hash_value_type<T, usize>, pair<T, usize>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_4d377::<T>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, usize>, pair<T, usize>>,
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, usize>, pair<T, usize>>>>,
                 __hash_node<__hash_value_type<T, usize>, pair<T, usize>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -38851,7 +38853,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __hash_node<__hash_value_type<T, usize>, pair<T, usize>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38885,7 +38887,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>, __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>>, __hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>::new_T_T_176(allocator_traits::<allocator<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __hash_node_destructor::<allocator<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_piecewise_construct_t_ref_T_tuple_05735::<
             T,
             U,
@@ -38897,7 +38899,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>>>,
                 __hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             *na,
             __args,
             __args_3,
@@ -38909,7 +38911,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __hash_node<__hash_value_type<T, *mut U>, pair<T, *mut U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38959,7 +38961,7 @@ impl<T: Copy, U: Copy>
                 ZoneAllocator<__hash_node<__hash_value_type<T, ZoneVector<*mut U>>, pair<T, ZoneVector<*mut U>>>>,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_usize_ref_T_T_T_43_a84f3::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __hash_node<__hash_value_type<T, ZoneVector<*mut U>>, pair<T, ZoneVector<*mut U>>>,
@@ -38968,7 +38970,7 @@ impl<T: Copy, U: Copy>
                 >,
                 __hash_node<__hash_value_type<T, ZoneVector<*mut U>>, pair<T, ZoneVector<*mut U>>>,
             >::op_deref(&raw const h),
-            __hash,
+            /* hash = */ __hash,
             na,
             *__args,
             __args_3,
@@ -38981,7 +38983,7 @@ impl<T: Copy, U: Copy>
             __hash_node<__hash_value_type<T, ZoneVector<*mut U>>, pair<T, ZoneVector<*mut U>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }

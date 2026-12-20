@@ -488,7 +488,7 @@ impl ValueSerializerTest {
         )
     }
 
-    // Overridden in more specific fixtures.
+    /// Overridden in more specific fixtures.
     #[inline]
     pub unsafe fn GetSerializerDelegate(this: *mut Self) -> *mut ValueSerializer_Delegate {
         std::ptr::null_mut::<ValueSerializer_Delegate>()
@@ -513,14 +513,14 @@ impl ValueSerializerTest {
         Self::DecodeTest(this, &raw const encoded)
     }
 
-    // Variant for the common case where a script is used to build the original
-    // value.
+    /// Variant for the common case where a script is used to build the original
+    /// value.
     #[inline]
     pub unsafe fn RoundTripTest(this: *mut Self, source: *const i8) -> Local<Value> {
         Self::RoundTripTest_Local_Value(this, Self::EvaluateScriptForInput(this, source))
     }
 
-    // Variant which uses JSON.parse/stringify to check the result.
+    /// Variant which uses JSON.parse/stringify to check the result.
     #[inline]
     pub unsafe fn RoundTripJSON(this: *mut Self, source: *const i8) {
         let input_value = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
@@ -668,6 +668,12 @@ impl ValueSerializerTest {
         let _try_catch = rt::guard(try_catch);
         *ret = vector_JsType::new();
         let _buffer = rt::guard(ret);
+        // Ideally we would use GTest's ASSERT_* macros here and below. However,
+        // those only work in functions returning {void}, and they only terminate
+        // the current function, but not the entire current test (so we would need
+        // additional manual checks whether it is okay to proceed). Given that our
+        // test driver starts a new process for each test anyway, it is acceptable
+        // to just use a CHECK (which would kill the process on failure) instead.
         rt::check!(
             !{
                 rt::temp!(t_1, Maybe<vector_JsType>);
@@ -1904,6 +1910,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1099,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -1922,6 +1929,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1109,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -1940,6 +1948,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1119,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -1958,6 +1967,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1129,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -1976,6 +1986,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1138,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -1994,6 +2005,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1147,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2012,6 +2024,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1157,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2030,6 +2043,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1169,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2048,6 +2062,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1181,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2066,6 +2081,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDenseArrayContainingUndefinedBackwardCompatibility_Test_TestBody_Lambda,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2087,6 +2103,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDenseArrayContainingUndefined_Test_TestBody_Lambda_1377,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2108,6 +2125,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDenseArrayContainingUndefined_Test_TestBody_Lambda_1384,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2129,6 +2147,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1411,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2147,6 +2166,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1420,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2165,6 +2185,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1428,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2183,6 +2204,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1462,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2201,6 +2223,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1516,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2219,6 +2242,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1521,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2237,6 +2261,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1529,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2255,6 +2280,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1538,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2273,6 +2299,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1545,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2291,6 +2318,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1570,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2309,6 +2337,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1579,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2327,6 +2356,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1587,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2345,6 +2375,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1597,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2363,6 +2394,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeValueObjects_Test_TestBody_Lambda_1604,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2381,6 +2413,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1633,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2399,6 +2432,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1642,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2417,6 +2451,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1649,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2435,6 +2470,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1658,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2453,6 +2489,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1665,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2471,6 +2508,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeRegExpDotAll_Test_TestBody_Lambda_1675,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2489,6 +2527,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeRegExpDotAll_Test_TestBody_Lambda_1683,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2507,6 +2546,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeLinearRegExp_Test_TestBody_Lambda,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2525,6 +2565,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeHasIndicesRegExp_Test_TestBody_Lambda,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2543,6 +2584,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeRegExpUnicodeSets_Test_TestBody_Lambda,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2561,6 +2603,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1790,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2579,6 +2622,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1799,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2597,6 +2641,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1811,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2615,6 +2660,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1882,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2633,6 +2679,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1892,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2651,6 +2698,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1902,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2669,6 +2717,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArrayBuffer_Test_TestBody_Lambda_1975,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2687,6 +2736,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArrayBuffer_Test_TestBody_Lambda_1984,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2705,6 +2755,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeArrayBuffer_Test_TestBody_Lambda_1994,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2723,6 +2774,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2351,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2741,6 +2793,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2362,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2759,6 +2812,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2374,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2777,6 +2831,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2385,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2795,6 +2850,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2396,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2813,6 +2869,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2407,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2831,6 +2888,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2418,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2849,6 +2907,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2430,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2867,6 +2926,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2444,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2885,6 +2945,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2451,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2903,6 +2964,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2459,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2921,6 +2983,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2476,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2939,6 +3002,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2492,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2960,6 +3024,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2504,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -2981,6 +3046,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2516,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3002,6 +3068,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2528,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3023,6 +3090,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2539,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3044,6 +3112,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2550,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3065,6 +3134,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2561,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3086,6 +3156,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2573,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3107,6 +3178,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2587,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3128,6 +3200,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2596,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3149,6 +3222,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2604,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3170,6 +3244,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lambda_2621,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3191,6 +3266,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDataView_Test_TestBody_Lambda,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3209,6 +3285,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDataViewBackwardsCompatibility_Test_TestBody_Lambda,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3227,6 +3304,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3316,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3248,6 +3326,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_332,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3266,6 +3345,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_335,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3284,6 +3364,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_338,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3302,6 +3383,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_341,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3320,6 +3402,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_475,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3338,6 +3421,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_481,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3356,6 +3440,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_488,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3374,6 +3459,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_495,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3392,6 +3478,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_504,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3410,6 +3497,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_512,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3428,6 +3516,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_520,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3446,6 +3535,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_559,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3464,6 +3554,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_571,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3482,6 +3573,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_583,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3500,6 +3592,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_593,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3518,6 +3611,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_603,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3536,6 +3630,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_619,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3554,6 +3649,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_655,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3572,6 +3668,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_661,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3590,6 +3687,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_669,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3608,6 +3706,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_676,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3626,6 +3725,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_683,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3644,6 +3744,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_689,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3662,6 +3763,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_697,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3680,6 +3782,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_705,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3698,6 +3801,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_712,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3716,6 +3820,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_720,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3734,6 +3839,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeString_Test_TestBody_Lambda_727,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3752,6 +3858,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_822,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3770,6 +3877,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_832,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3788,6 +3896,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_843,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3806,6 +3915,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_855,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3824,6 +3934,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_867,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -3842,6 +3953,7 @@ impl ValueSerializerTest {
         data: *mut vector_JsType,
         test: ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_883,
     ) {
+        // Check that there is at least one version to test.
         let _cmp = CmpLEImpl_u8_i32(*vector_JsType::op_index(data, 1), last_version);
         rt::check!(_cmp, V8_Fatal, c"data[1] <= last_version");
         let mut version = *vector_JsType::op_index(data, 1) as i32;
@@ -6827,6 +6939,7 @@ impl ValueSerializerTest_DecodeNumber_Test {
                 ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_520 { _empty: 0 },
             );
         }
+        // TODO(jbroman): Equivalent test for big-endian machines.
     }
 
     #[inline]
@@ -7782,7 +7895,10 @@ impl ValueSerializerTest_DecodeBigInt_Test {
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
-                        t_2 = [0xFF, 0x0D, 0x5A, 8, 0x2A, 0, 0, 0];
+                        t_2 = [
+                            0xFF, /* Version 13 */ 0x0D, /* BigInt */ 0x5A,
+                            /* Bitfield: sign = false, bytelength = 4 */ 8, 0x2A, 0, 0, /* Digit: 42 */ 0,
+                        ];
                         &raw const t_2
                     } as *const u8,
                     __size_: 8,
@@ -7801,7 +7917,11 @@ impl ValueSerializerTest_DecodeBigInt_Test {
                 t_3.p(),
                 initializer_list::<u8> {
                     __begin_: {
-                        t_4 = [0xFF, 0x0D, 0x7A, 0x11, 0x2A, 0, 0, 0, 0, 0, 0, 0];
+                        t_4 = [
+                            0xFF, /* Version 13 */ 0x0D, /* BigIntObject */ 0x7A,
+                            /* Bitfield: sign = true, bytelength = 8 */ 0x11, 0x2A, 0, 0, 0, 0, 0, 0,
+                            /* Digit: 42 */ 0,
+                        ];
                         &raw const t_4
                     } as *const u8,
                     __size_: 12,
@@ -7820,7 +7940,11 @@ impl ValueSerializerTest_DecodeBigInt_Test {
                 t_5.p(),
                 initializer_list::<u8> {
                     __begin_: {
-                        t_6 = [0xFF, 0x0D, 0x5A, 0x10, 0xEF, 0xCD, 0xAB, 0x90, 0x78, 0x56, 0x34, 0x12];
+                        t_6 = [
+                            0xFF, /* Version 13 */ 0x0D, /* BigInt */ 0x5A,
+                            /* Bitfield: sign = false, bytelength = 8 */ 0x10, 0xEF, 0xCD, 0xAB, 0x90, 0x78, 0x56,
+                            0x34, /* Digit(s). */ 0x12,
+                        ];
                         &raw const t_6
                     } as *const u8,
                     __size_: 12,
@@ -7839,8 +7963,11 @@ impl ValueSerializerTest_DecodeBigInt_Test {
                 t_7.p(),
                 initializer_list::<u8> {
                     __begin_: {
-                        t_8 =
-                            [0xFF, 0x0D, 0x5A, 0x17, 0xEF, 0xCD, 0xAB, 0x90, 0x78, 0x56, 0x34, 0x12, 0x33, 0x44, 0x55];
+                        t_8 = [
+                            0xFF, /* Version 13 */ 0x0D, /* BigInt */ 0x5A,
+                            /* Bitfield: sign = true, bytelength = 11 */ 0x17, 0xEF, 0xCD, 0xAB,
+                            /* Digits. */ 0x90, 0x78, 0x56, 0x34, 0x12, 0x33, 0x44, 0x55,
+                        ];
                         &raw const t_8
                     } as *const u8,
                     __size_: 15,
@@ -7859,7 +7986,10 @@ impl ValueSerializerTest_DecodeBigInt_Test {
                 t_9.p(),
                 initializer_list::<u8> {
                     __begin_: {
-                        t_10 = [0xFF, 0x0D, 0x5A, 2, 0x2A];
+                        t_10 = [
+                            0xFF, /* Version 13 */ 0x0D, /* BigInt */ 0x5A,
+                            /* Bitfield: sign = false, bytelength = 1 */ 2, /* Digit: 42 */ 0x2A,
+                        ];
                         &raw const t_10
                     } as *const u8,
                     __size_: 5,
@@ -7878,7 +8008,10 @@ impl ValueSerializerTest_DecodeBigInt_Test {
                 t_11.p(),
                 initializer_list::<u8> {
                     __begin_: {
-                        t_12 = [0xFF, 0x0F, 0x5A, 1];
+                        t_12 = [
+                            0xFF, /* Version 15 */ 0x0F, /* BigInt */ 0x5A,
+                            /* Bitfield: sign = true, bytelength = 0 */ 1,
+                        ];
                         &raw const t_12
                     } as *const u8,
                     __size_: 4,
@@ -7896,7 +8029,10 @@ impl ValueSerializerTest_DecodeBigInt_Test {
                 t_13.p(),
                 initializer_list::<u8> {
                     __begin_: {
-                        t_14 = [0xFF, 0x0F, 0x5A, 9, 0, 0, 0, 0];
+                        t_14 = [
+                            0xFF, /* Version 15 */ 0x0F, /* BigInt */ 0x5A,
+                            /* Bitfield: sign = true, bytelength = 4 */ 9, 0, 0, 0, /* Digits. */ 0,
+                        ];
                         &raw const t_14
                     } as *const u8,
                     __size_: 8,
@@ -8140,7 +8276,7 @@ impl ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_619 {
     }
 }
 
-// String constants (in UTF-8) used for string encoding tests.
+/// String constants (in UTF-8) used for string encoding tests.
 pub static kHelloString: rt::Const<[i8; 6]> = rt::Const::new(rt::chars(b"Hello"));
 
 pub static kQuebecString: rt::Const<[i8; 8]> = rt::Const::new([81, 117, -61, -87, 98, 101, 99, 0]);
@@ -8846,6 +8982,8 @@ impl ValueSerializerTest_DecodeString_Test {
                 ValueSerializerTest_DecodeString_Test_TestBody_Lambda_697 { this_: this },
             );
         }
+        // And from two-byte strings (endianness dependent).
+
         {
             let mut t_16 = rt::room!([u8; 4]);
             rt::temp!(t_15, vector_JsType);
@@ -8922,6 +9060,7 @@ impl ValueSerializerTest_DecodeString_Test {
                 ValueSerializerTest_DecodeString_Test_TestBody_Lambda_727 { this_: this },
             );
         }
+        // TODO(jbroman): The same for big-endian systems.
     }
 
     #[inline]
@@ -10235,6 +10374,7 @@ impl ValueSerializerTest_DecodeInvalidString_Test {
             );
             ValueSerializerTest::InvalidDecodeTest(this as *mut ValueSerializerTest, t_7.live());
         }
+        // TODO(jbroman): The same for big-endian systems.
     }
 
     #[inline]
@@ -10594,9 +10734,9 @@ impl ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test {
     pub unsafe fn dtor(this: *mut Self) { ValueSerializerTest::dtor(this as *mut ValueSerializerTest); }
 }
 
-// This is a sufficient but not necessary condition. This test assumes
-// that the wire format version is one byte long, but is flexible to
-// what that value may be.
+/// This is a sufficient but not necessary condition. This test assumes
+/// that the wire format version is one byte long, but is flexible to
+/// what that value may be.
 pub static ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test_TestBody_expected_prefix: rt::Const<[u8; 4]> =
     rt::Const::new([0, 0x63, 0x94, 3]);
 
@@ -19000,6 +19140,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1665 {
     }
 }
 
+/// Tests that invalid flags are not accepted by the deserializer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializerTest_DecodeRegExpDotAll_Test {
@@ -19113,6 +19254,7 @@ impl ValueSerializerTest_DecodeRegExpDotAll_Test {
         ValueSerializerTest::ctor(this as *mut ValueSerializerTest);
         *(this as *mut *const rt::Table) =
             &raw const ValueSerializerTest_DecodeRegExpDotAll_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that invalid flags are not accepted by the deserializer.
     }
 }
 
@@ -19734,7 +19876,11 @@ impl ValueSerializerTest_DecodeRegExpUnicodeSets_Test {
         vector_JsType::__Cr_ctor_T_494ed(
             regexp_encoding,
             initializer_list::<u8> {
-                __begin_: &[0xFFu8, 0x0C, 0x52, 0x22, 3, 0x66, 0x6F, 0x6F, 0x83, 2] as *const [u8; 10] as *const u8,
+                __begin_: &[
+                    0xFFu8, /* Version 12 */ 0x0C, /* RegExp */ 0x52, 0x22,
+                    /* 3 char OneByteString */ 3, 0x66, 0x6F, /* String content "foo" */ 0x6F, 0x83,
+                    /* Flags giv */ 2,
+                ] as *const [u8; 10] as *const u8,
                 __size_: 10,
             },
         );
@@ -19753,7 +19899,11 @@ impl ValueSerializerTest_DecodeRegExpUnicodeSets_Test {
                 t_1.p(),
                 initializer_list::<u8> {
                     __begin_: {
-                        t_2 = [0xFF, 0x0C, 0x52, 0x22, 3, 0x66, 0x6F, 0x6F, 0x93, 2];
+                        t_2 = [
+                            0xFF, /* Version 12 */ 0x0C, /* RegExp */ 0x52, 0x22,
+                            /* 3 char OneByteString */ 3, 0x66, 0x6F, /* String content "foo" */ 0x6F, 0x93,
+                            /* Flags giuv */ 2,
+                        ];
                         &raw const t_2
                     } as *const u8,
                     __size_: 10,
@@ -22878,7 +23028,7 @@ impl ValueSerializerTest_DecodeInvalidResizableArrayBuffer_Test {
     pub unsafe fn dtor(this: *mut Self) { ValueSerializerTest::dtor(this as *mut ValueSerializerTest); }
 }
 
-// An array buffer allocator that never has available memory.
+/// An array buffer allocator that never has available memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OOMArrayBufferAllocator {
@@ -23256,8 +23406,8 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
     pub unsafe fn dtor(this: *mut Self) { ValueSerializerTest::dtor(this as *mut ValueSerializerTest); }
 }
 
-// Includes an ArrayBuffer wrapper marked for transfer from the serialization
-// context to the deserialization context.
+/// Includes an ArrayBuffer wrapper marked for transfer from the serialization
+/// context to the deserialization context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializerTestWithArrayBufferTransfer {
@@ -25145,7 +25295,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
             &raw mut (*v8_flags.p()).js_postmessage_share_immutable_arraybuffer,
             false,
         );
-        let ___scope_js_postmessage_share_immutable_arraybuffer0 =
+        let _scope_js_postmessage_share_immutable_arraybuffer0 =
             rt::guard(scope_js_postmessage_share_immutable_arraybuffer0);
         let _isolate_scope =
             rt::scoped(Isolate_Scope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
@@ -34621,6 +34771,14 @@ pub static ValueSerializerTest_DecodeTypedArrayBrokenData_Test_VTABLE: rt::Const
 
 impl ValueSerializerTest_DecodeTypedArrayBrokenData_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test decoding the broken data where the version is 13 but the
+        // JSArrayBufferView flags are present.
+
+        // The data below is produced by the following code + changing the version
+        // to 13:
+        // std::vector<uint8_t> encoded =
+        //     EncodeTest("({ a: new Uint8Array(), b: 13 })");
+
         let value: Local<Value> = {
             let mut t_2 = rt::room!([u8; 21]);
             rt::temp!(t_1, vector_JsType);
@@ -35140,9 +35298,9 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
     pub unsafe fn dtor(this: *mut Self) { ValueSerializerTest::dtor(this as *mut ValueSerializerTest); }
 }
 
-// Multi-value stream: Value 1 is a JSObject (assigned ID 0), Value 2 has a
-// TypedArray with broken v13 flags (triggering the ReadObjectWrapper retry)
-// and an ObjectReference back to Value 1 (ID 0).
+/// Multi-value stream: Value 1 is a JSObject (assigned ID 0), Value 2 has a
+/// TypedArray with broken v13 flags (triggering the ReadObjectWrapper retry)
+/// and an ObjectReference back to Value 1 (ID 0).
 pub static ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test_TestBody_data: rt::Const<[u8; 26]> =
     rt::Const::new([
         0xFF, 0x0D, 0x6F, 0x7B, 0, 0x6F, 0x22, 1, b'a', 0x42, 0, 0x56, 0x42, 0, 0, 0xE8, 0x47, 0x22, 3, b'r', b'e',
@@ -37418,6 +37576,9 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
         is_wasm_memory: bool,
     ) -> Local<SharedArrayBuffer> {
         if is_wasm_memory {
+            // TODO(titzer): there is no way to create Wasm memory backing stores
+            // through the API, or to create a shared array buffer whose backing
+            // store is wasm memory, so use the internal API.
             let pages = byte_length / kWasmPageSize;
             let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -37466,6 +37627,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
         sab
     }
 }
+
+// GMock doesn't use the "override" keyword.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -39154,6 +39317,8 @@ impl ValueSerializerTestWithHostObject {
     }
 }
 
+// GMock doesn't use the "override" keyword.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializerTestWithHostObject_SerializerDelegate {
@@ -39556,8 +39721,8 @@ impl ValueSerializerTestWithHostObject {
         (*this).deserializer_ = deserializer;
     }
 
-    // This is a tag that is used in V8. Using this ensures that we have separate
-    // tag namespaces.
+    /// This is a tag that is used in V8. Using this ensures that we have separate
+    /// tag namespaces.
     pub const kExampleHostObjectTag: u8 = b'T';
 }
 
@@ -39618,6 +39783,7 @@ pub static ValueSerializerTestWithHostObject_RoundTripUint32_Test_VTABLE: rt::Co
 
 impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // The host can serialize data as uint32_t.
         {
             rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
             rt::temp!(t_3, Matcher_Local_Object);
@@ -40019,7 +40185,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151
         ValueSerializerTest::NewHostObject(
             (*this).this_ as *mut ValueSerializerTest,
             ValueSerializerTest::deserialization_context((*this).this_ as *mut ValueSerializerTest),
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const argv) as i32,
             &raw mut argv as *mut Local<Value>,
         )
     }
@@ -40082,6 +40248,7 @@ pub static ValueSerializerTestWithHostObject_RoundTripUint64_Test_VTABLE: rt::Co
 
 impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // The host can serialize data as uint64_t.
         {
             rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
             rt::temp!(t_3, Matcher_Local_Object);
@@ -40539,7 +40706,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189
         ValueSerializerTest::NewHostObject(
             (*this).this_ as *mut ValueSerializerTest,
             ValueSerializerTest::deserialization_context((*this).this_ as *mut ValueSerializerTest),
-            size_of::<[i8; 2]>() as i32,
+            rt::len(&raw const argv) as i32,
             &raw mut argv as *mut Local<Value>,
         )
     }
@@ -40602,6 +40769,7 @@ pub static ValueSerializerTestWithHostObject_RoundTripDouble_Test_VTABLE: rt::Co
 
 impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // The host can serialize data as double.
         {
             rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
             rt::temp!(t_3, Matcher_Local_Object);
@@ -41013,7 +41181,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229
         ValueSerializerTest::NewHostObject(
             (*this).this_ as *mut ValueSerializerTest,
             ValueSerializerTest::deserialization_context((*this).this_ as *mut ValueSerializerTest),
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const argv) as i32,
             &raw mut argv as *mut Local<Value>,
         )
     }
@@ -41321,7 +41489,7 @@ pub struct ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Str
     pub str_: [i8; 12],
 }
 
-// The host can serialize arbitrary raw bytes.
+/// The host can serialize arbitrary raw bytes.
 pub static ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_sample_data: rt::Const<
     ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Struct,
 > = rt::Const::new(ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Struct {
@@ -41549,6 +41717,9 @@ pub static ValueSerializerTestWithHostObject_RoundTripSameObject_Test_VTABLE: rt
 
 impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // If the same object exists in two places, the delegate should be invoked
+        // only once, and the objects should be the same (by reference equality) on
+        // the other side.
         {
             rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
             rt::temp!(t_3, Matcher_Local_Object);
@@ -42879,6 +43050,7 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
                 },
             );
         }
+        // Read/Write HostObject methods are not invoked for non-host JSErrors.
         {
             rt::temp!(
                 t_13,
@@ -44012,8 +44184,12 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_Te
     }
 }
 
-// A simple module which exports an "increment" function.
-// Copied from test/mjsunit/wasm/incrementer.wasm.
+// It's expected that WebAssembly has more exhaustive tests elsewhere; this
+// mostly checks that the logic to embed it in structured clone serialization
+// works correctly.
+
+/// A simple module which exports an "increment" function.
+/// Copied from test/mjsunit/wasm/incrementer.wasm.
 pub static kIncrementerWasm: rt::Const<[u8; 46]> = rt::Const::new([
     0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 127, 1, 127, 3, 2, 1, 0, 7, 13, 1, 9, 105, 110, 99, 114, 101, 109,
     101, 110, 116, 0, 0, 10, 9, 1, 7, 0, 32, 0, 65, 1, 106, 11,
@@ -44734,6 +44910,9 @@ impl ValueSerializerTestWithWasm {
 pub static ValueSerializerTestWithWasm_kUnsupportedSerialization: rt::Global<*const i8> =
     rt::Global::new(c"Wasm Serialization Not Supported".as_ptr());
 
+/// The default implementation of the serialization
+/// delegate throws when trying to serialize wasm. The
+/// embedder must decide serialization policy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test {
@@ -44802,8 +44981,10 @@ impl ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test {
         >::op_arrow(
             &raw const message,
         )))) as u32;
-        let n_1 = msg_len.wrapping_add(1) as usize;
-        let mut buff = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8);
+        let mut buff = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
+            msg_len.wrapping_add(1) as usize,
+            0,
+        )) as *mut i8);
         let _buff = rt::guard(&raw mut buff);
         String_::WriteOneByte(
             Local::<String_>::op_arrow(&crate::include::v8_message::Message::Get(Local::<
@@ -44886,6 +45067,9 @@ impl ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test {
         *(this as *mut *const rt::Table) =
             &raw const ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // The default implementation of the serialization
+        // delegate throws when trying to serialize wasm. The
+        // embedder must decide serialization policy.
     }
 }
 
@@ -44945,6 +45129,7 @@ impl ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test {
     pub unsafe fn dtor(this: *mut Self) { ValueSerializerTestWithWasm::dtor(this as *mut ValueSerializerTestWithWasm); }
 }
 
+/// The default deserializer throws if wasm transfer is attempted
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializerTestWithWasm_DefaultDeserializationDelegate_Test {
@@ -45013,6 +45198,7 @@ impl ValueSerializerTestWithWasm_DefaultDeserializationDelegate_Test {
         *(this as *mut *const rt::Table) =
             &raw const ValueSerializerTestWithWasm_DefaultDeserializationDelegate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // The default deserializer throws if wasm transfer is attempted
     }
 }
 
@@ -45071,6 +45257,14 @@ impl ValueSerializerTestWithWasm_DefaultDeserializationDelegate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ValueSerializerTestWithWasm::dtor(this as *mut ValueSerializerTestWithWasm); }
 }
+
+// We only want to allow deserialization through
+// transferred modules - which requres both serializer
+// and deserializer to understand that - or through
+// explicitly allowing inlined data, which requires
+// deserializer opt-in (we default the serializer to
+// inlined data because we don't trust that data on the
+// receiving end anyway).
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45135,6 +45329,13 @@ impl ValueSerializerTestWithWasm_RoundtripWasmTransfer_Test {
         ValueSerializerTestWithWasm::ctor(this as *mut ValueSerializerTestWithWasm);
         *(this as *mut *const rt::Table) =
             &raw const ValueSerializerTestWithWasm_RoundtripWasmTransfer_Test_VTABLE.0.0.slots as *const rt::Table;
+        // We only want to allow deserialization through
+        // transferred modules - which requres both serializer
+        // and deserializer to understand that - or through
+        // explicitly allowing inlined data, which requires
+        // deserializer opt-in (we default the serializer to
+        // inlined data because we don't trust that data on the
+        // receiving end anyway).
     }
 }
 
@@ -45650,6 +45851,8 @@ impl ValueSerializerTestWithLimitedMemory {
         ValueSerializerTest::dtor(this as *mut ValueSerializerTest);
     }
 }
+
+// GMock doesn't use the "override" keyword.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -46209,6 +46412,8 @@ impl ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_T
 pub static ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda_call_kDummyData:
     rt::Const<[i8; 1024]> = rt::Const::new(rt::zeroed());
 
+/// We only have basic tests and tests for .stack here, because we have more
+/// comprehensive tests as web platform tests.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializerTest_RoundTripError_Test {
@@ -46587,6 +46792,8 @@ impl ValueSerializerTest_RoundTripError_Test {
         ValueSerializerTest::ctor(this as *mut ValueSerializerTest);
         *(this as *mut *const rt::Table) =
             &raw const ValueSerializerTest_RoundTripError_Test_VTABLE.0.0.slots as *const rt::Table;
+        // We only have basic tests and tests for .stack here, because we have more
+        // comprehensive tests as web platform tests.
     }
 }
 

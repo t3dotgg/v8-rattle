@@ -25,7 +25,7 @@ use crate::src::torque::copies::lib::__algorithm::find_if::{
 use crate::src::torque::copies::lib::string_view::op_eq_i8_char_traits_i8_1;
 use crate::src::torque::types::Type;
 
-// generic implementation
+/// generic implementation
 #[inline]
 pub unsafe fn __find_generic_const_i8_ptr_ptr_09ec(
     __first: *const *const i8,
@@ -108,7 +108,7 @@ pub unsafe fn __find_const_i8_ptr_ptr_7599(
     __find_generic_const_i8_ptr_ptr_62c5(__first, __last, __value, __proj)
 }
 
-// trivially equality comparable implementations
+/// trivially equality comparable implementations
 #[inline]
 pub unsafe fn __find_const_Type_ptr_af47(
     __first: *mut *const Type,
@@ -116,11 +116,13 @@ pub unsafe fn __find_const_Type_ptr_af47(
     __value: *const *const Type,
     p4: __identity,
 ) -> *mut *const Type {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __find_generic_Type_ptr_ptr_740c(__first, __last, __value, proj)
 }
 
-// public API
+/// public API
 #[inline]
 pub unsafe fn find_const_i8_ptr_ptr_string(
     __first: *const *const i8,

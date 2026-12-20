@@ -126,6 +126,9 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
             PipelineData::is_wasm(Assembler_GraphVisitor_edd0::data(Self::Asm::<Assembler_GraphVisitor_edd0>(this)));
     }
 
+    // TODO(mslekova): Implement ReduceSelect and ReducePhi,
+    // by reducing `(f > 0) ? f : -f` to `fabs(f)`.
+
     #[inline]
     pub unsafe fn turboshaft_ReduceChange_V_Untagged_Kind_Assumption_RegisterRepresentati_8bee5(
         this: *mut Self,
@@ -1920,7 +1923,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
                             &raw mut y,
                             rep,
                         ) {
-                            let mut L: usize = 0;
+                            let mut L: usize = 0; // L == (M << K) iff (L & mask) == L.
                             //    (x              + (M << K)) & (-1 << K)
                             // => (x & (-1 << K)) + (M << K)
                             if (*(*this).matcher_).MatchIntegralWordConstant_usize_ptr(
@@ -2003,7 +2006,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
                             rep,
                         ) {
                             // (x * (M << K)) & (-1 << K) => x * (M << K)
-                            let mut L: usize = 0;
+                            let mut L: usize = 0; // L == (M << K) iff (L & mask) == L.
                             if (*(*this).matcher_).MatchIntegralWordConstant_usize_ptr(
                                 V::<Any>::new_T::<Word>(y),
                                 rep,
@@ -2128,8 +2131,14 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
         if left.base.op_eq(right.base) {
             let mut x = left;
             match kind {
+                // x & x  =>  x
+                // x | x  =>  x
                 word_binop_op_kind::kBitwiseAnd | word_binop_op_kind::kBitwiseOr => return x,
+                // x ^ x  =>  0
+                // x - x  =>  0
+                // x % x  =>  0
                 word_binop_op_kind::kBitwiseXor | word_binop_op_kind::kSub | word_binop_op_kind::kSignedMod | word_binop_op_kind::kUnsignedMod => return AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_WordConstant_usize_WordRepresentation_44c24(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, 0, rep),
+                // x / x  =>  x != 0
                 word_binop_op_kind::kSignedDiv | word_binop_op_kind::kUnsignedDiv => {
                     let mut zero = AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_WordConstant_usize_WordRepresentation_44c24(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, 0, rep);
                     let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0a6c6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_Equal_V_Any_V_Any_RegisterRepresentation_4d609(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, V::<Any>::new_T::<Word>(left), V::<Any>::new_T::<Word>(zero), rep.base)), ConstOrV_Word32_u32::new(0));
@@ -2161,6 +2170,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
         kind: WordBinopOp_Kind,
         rep: WordRepresentation,
     ) -> __Cr_optional_15d95<V<Word>> {
+        // Traces tree of XOR or OR operations to find pairs of shifts that form
+        // a rotation, and reduces them.
+        //
+        // Examples for 32-bit with another operand 'z':
+        //   ((x << y) ^ z) ^ (x >>> (32 - y))  =>  (x ror (32 - y)) ^ z
+        //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
+
         let kMaxOperands: usize = 8;
         rt::local!(operands, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
@@ -2285,6 +2301,16 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
         kind: WordBinopOp_Kind,
         rep: WordRepresentation,
     ) -> __Cr_optional_15d95<V<Word>> {
+        // Recognize rotation, we are matcher_.Matching and transforming as follows
+        // (assuming kWord32, kWord64 is handled correspondingly):
+        //   x << y         |  x >>> (32 - y)    =>  x ror (32 - y)
+        //   x << (32 - y)  |  x >>> y           =>  x ror y
+        //   x << y         ^  x >>> (32 - y)    =>  x ror (32 - y)   if 1 <= y < 32
+        //   x << (32 - y)  ^  x >>> y           =>  x ror y          if 1 <= y < 32
+        // (As well as the commuted forms.)
+        // Note the side condition for XOR: the optimization doesn't hold for
+        // an effective rotation amount of 0.
+
         if !op_eq(
             kind,
             turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
@@ -2735,8 +2761,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_Word64Add3_V_Word64_V_Word64_V_Word64_096b9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, al, Word64AddSub128BinopOp::left_low(nested), Word64AddSub128BinopOp::right_low(nested));
             }
         }
-        // defined(V8_TARGET_ARCH_LOONG64) || defined(V8_TARGET_ARCH_MIPS64) ||
-        // defined(V8_TARGET_ARCH_RISCV64)
+        // TODO(ryandiaz): sub128(sub128(x, 0, y, 0), z, 0) -> sub2(x, y, z)
+        // TODO(ryandiaz): sub128(x, 0, add128(y, 0, z, 0)) -> sub2(x, y, z)
         V::<Word64Pair>::new_OpIndex(UniformReducerAdapter_cbd2::ReduceWord64AddSub128Binop_V_Word64_dd86(
             this as *mut UniformReducerAdapter_cbd2,
             al,
@@ -3240,6 +3266,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
                                         _ => break 'case,
                                     }
                                     if CountTrailingZeros_isize_64(c_signed) < amount {
+                                        // This assumes that we never hoist operations to before their
+                                        // original place in the control flow.
                                         AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_Unreachable_3e84b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base);
                                         return V::<Word>::Invalid();
                                     }
@@ -3500,6 +3528,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
                     if inner_kind == shift_op_kind::kShiftRightLogical && kind == shift_op_kind::kShiftRightLogical {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_37d3f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, x, ConstOrV_Word32_u32::new(inner_amount.wrapping_add(amount) as u32), shift_op_kind::kShiftRightLogical, rep);
                     }
+                    // Mixed logical/arithmetic: skip for safety.
                 }
             }
         }
@@ -3858,6 +3887,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
                 let base = (*(*this).matcher_).Cast::<WordBinopOp>(V_AnyOrNone::new_OpIndex(base_idx));
                 base_idx = WordBinopOp::left_Word(base).base;
                 index = OptionalOpIndex::new_OpIndex(WordBinopOp::right_Word(base).base);
+                // We go through the Store stack again, which might merge {index} into
+                // {offset}, or just do other optimizations on this Store.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_2364>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_17195(&raw mut (*Self::Asm::<Assembler_GraphVisitor_edd0>(this)).base_GraphVisitor_e067.base.base.base.base.base.base.base.base, base_idx, index, value, kind, stored_rep, write_barrier, memory_order, offset, element_scale, maybe_initializing_or_transitioning, maybe_trusted_pointer_tag);
                 return V::<None_>::Invalid();
             }
@@ -3950,6 +3981,10 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
                     )
                 {
                     if offset as usize == offset_of!(HeapObject, map_) && op_eq_ab0f(loaded_rep, turboshaft_any_of_2aecf::<MemoryRepresentation, __tuple_impl_b8aa>::new_MemoryRepresentation_ref(&MemoryRepresentation::TaggedPointer(), &MemoryRepresentation::AnyTagged())) {
+                        // Only few loads should be loading the map from a ConstantOp
+                        // HeapObject, so unparking the JSHeapBroker here rather than before
+                        // the optimization pass itself it probably more efficient.
+
                         if !(*this).broker.is_null() {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
@@ -3984,6 +4019,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
                             }
                         }
                     }
+                    // TODO(dmercadier): consider constant-folding other accesses, in
+                    // particular for constant objects (ie, if
+                    // base->handle()->InReadOnlySpace() is true). We have to be a bit
+                    // careful though, because loading could be invalid (since we could
+                    // be in unreachable code). (all objects have a map, so loading the map
+                    // should always be safe, regardless of whether we are generating
+                    // unreachable code or not)
                 }
             }
             // If index is invalid and base is `left+right`, we use `left` as base and
@@ -4310,10 +4352,10 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
         false
     }
 
-    // Fold away operations in the computation of `index` while preserving the
-    // value of `(index << element_scale) + offset)` by updating `offset`,
-    // `element_scale` and returning the updated `index`.
-    // Return `OpIndex::Invalid()` if the resulting index is zero.
+    /// Fold away operations in the computation of `index` while preserving the
+    /// value of `(index << element_scale) + offset)` by updating `offset`,
+    /// `element_scale` and returning the updated `index`.
+    /// Return `OpIndex::Invalid()` if the resulting index is zero.
     #[inline]
     pub unsafe fn turboshaft_ReduceMemoryIndex_OpIndex_i32_ptr_u8_ptr_2067a(
         this: *mut Self,
@@ -4443,8 +4485,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
         )
     }
 
-    // Reduce the given value under the assumption that only the bits set in
-    // `truncation_mask` will be observed.
+    /// Reduce the given value under the assumption that only the bits set in
+    /// `truncation_mask` will be observed.
     #[inline]
     pub unsafe fn turboshaft_ReduceWithTruncation_V_Word_usize_WordRepresentation_76693(
         this: *mut Self,
@@ -4452,6 +4494,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_2ea3> {
         truncation_mask: usize,
         rep: WordRepresentation,
     ) -> V<Word> {
+        // Remove bitwise-and with a mask whose zero-bits are not observed.
         let mut input = V::<Word>::new();
         let mut mask = V::<Word>::new();
         let mut mask_value: usize = 0;
@@ -6538,7 +6581,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
                             &raw mut y,
                             rep,
                         ) {
-                            let mut L: usize = 0;
+                            let mut L: usize = 0; // L == (M << K) iff (L & mask) == L.
                             //    (x              + (M << K)) & (-1 << K)
                             // => (x & (-1 << K)) + (M << K)
                             if (*(*this).matcher_).MatchIntegralWordConstant_usize_ptr(
@@ -6621,7 +6664,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
                             rep,
                         ) {
                             // (x * (M << K)) & (-1 << K) => x * (M << K)
-                            let mut L: usize = 0;
+                            let mut L: usize = 0; // L == (M << K) iff (L & mask) == L.
                             if (*(*this).matcher_).MatchIntegralWordConstant_usize_ptr(
                                 V::<Any>::new_T::<Word>(y),
                                 rep,
@@ -6746,8 +6789,14 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
         if left.base.op_eq(right.base) {
             let mut x = left;
             match kind {
+                // x & x  =>  x
+                // x | x  =>  x
                 word_binop_op_kind::kBitwiseAnd | word_binop_op_kind::kBitwiseOr => return x,
+                // x ^ x  =>  0
+                // x - x  =>  0
+                // x % x  =>  0
                 word_binop_op_kind::kBitwiseXor | word_binop_op_kind::kSub | word_binop_op_kind::kSignedMod | word_binop_op_kind::kUnsignedMod => return AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_WordConstant_usize_WordRepresentation_23e07(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, 0, rep),
+                // x / x  =>  x != 0
                 word_binop_op_kind::kSignedDiv | word_binop_op_kind::kUnsignedDiv => {
                     let mut zero = AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_WordConstant_usize_WordRepresentation_23e07(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, 0, rep);
                     let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e8bb6(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_Equal_V_Any_V_Any_RegisterRepresentation_d0e1f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, V::<Any>::new_T::<Word>(left), V::<Any>::new_T::<Word>(zero), rep.base)), ConstOrV_Word32_u32::new(0));
@@ -6779,6 +6828,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
         kind: WordBinopOp_Kind,
         rep: WordRepresentation,
     ) -> __Cr_optional_15d95<V<Word>> {
+        // Traces tree of XOR or OR operations to find pairs of shifts that form
+        // a rotation, and reduces them.
+        //
+        // Examples for 32-bit with another operand 'z':
+        //   ((x << y) ^ z) ^ (x >>> (32 - y))  =>  (x ror (32 - y)) ^ z
+        //   ((x << y) | z) | (x >>> (32 - y))  =>  (x ror (32 - y)) | z
+
         let kMaxOperands: usize = 8;
         rt::local!(operands, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(operands);
@@ -6903,6 +6959,16 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
         kind: WordBinopOp_Kind,
         rep: WordRepresentation,
     ) -> __Cr_optional_15d95<V<Word>> {
+        // Recognize rotation, we are matcher_.Matching and transforming as follows
+        // (assuming kWord32, kWord64 is handled correspondingly):
+        //   x << y         |  x >>> (32 - y)    =>  x ror (32 - y)
+        //   x << (32 - y)  |  x >>> y           =>  x ror y
+        //   x << y         ^  x >>> (32 - y)    =>  x ror (32 - y)   if 1 <= y < 32
+        //   x << (32 - y)  ^  x >>> y           =>  x ror y          if 1 <= y < 32
+        // (As well as the commuted forms.)
+        // Note the side condition for XOR: the optimization doesn't hold for
+        // an effective rotation amount of 0.
+
         if !op_eq(
             kind,
             turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
@@ -7343,8 +7409,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_Word64Add3_V_Word64_V_Word64_V_Word64_e102a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, al, Word64AddSub128BinopOp::left_low(nested), Word64AddSub128BinopOp::right_low(nested));
             }
         }
-        // defined(V8_TARGET_ARCH_LOONG64) || defined(V8_TARGET_ARCH_MIPS64) ||
-        // defined(V8_TARGET_ARCH_RISCV64)
+        // TODO(ryandiaz): sub128(sub128(x, 0, y, 0), z, 0) -> sub2(x, y, z)
+        // TODO(ryandiaz): sub128(x, 0, add128(y, 0, z, 0)) -> sub2(x, y, z)
         V::<Word64Pair>::new_OpIndex(UniformReducerAdapter_8c77::ReduceWord64AddSub128Binop_V_Word64_eaa6(
             this as *mut UniformReducerAdapter_8c77,
             al,
@@ -7838,6 +7904,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
                                         _ => break 'case,
                                     }
                                     if CountTrailingZeros_isize_64(c_signed) < amount {
+                                        // This assumes that we never hoist operations to before their
+                                        // original place in the control flow.
                                         AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_Unreachable_96e6f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base);
                                         return V::<Word>::Invalid();
                                     }
@@ -8092,6 +8160,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
                     if inner_kind == shift_op_kind::kShiftRightLogical && kind == shift_op_kind::kShiftRightLogical {
                         return AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_Shift_V_Word_ConstOrV_Word32_u32_Kind_WordRepresentat_6a03b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, x, ConstOrV_Word32_u32::new(inner_amount.wrapping_add(amount) as u32), shift_op_kind::kShiftRightLogical, rep);
                     }
+                    // Mixed logical/arithmetic: skip for safety.
                 }
             }
         }
@@ -8475,6 +8544,8 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
                 let base = (*(*this).matcher_).Cast::<WordBinopOp>(V_AnyOrNone::new_OpIndex(base_idx));
                 base_idx = WordBinopOp::left_Word(base).base;
                 index = OptionalOpIndex::new_OpIndex(WordBinopOp::right_Word(base).base);
+                // We go through the Store stack again, which might merge {index} into
+                // {offset}, or just do other optimizations on this Store.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b0cf>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_13189(&raw mut (*Self::Asm::<Assembler_GraphVisitor_01e4>(this)).base_GraphVisitor_161e.base.base.base.base.base.base.base, base_idx, index, value, kind, stored_rep, write_barrier, memory_order, offset, element_scale, maybe_initializing_or_transitioning, maybe_trusted_pointer_tag);
                 return V::<None_>::Invalid();
             }
@@ -8567,6 +8638,10 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
                     )
                 {
                     if offset as usize == offset_of!(HeapObject, map_) && op_eq_ab0f(loaded_rep, turboshaft_any_of_2aecf::<MemoryRepresentation, __tuple_impl_b8aa>::new_MemoryRepresentation_ref(&MemoryRepresentation::TaggedPointer(), &MemoryRepresentation::AnyTagged())) {
+                        // Only few loads should be loading the map from a ConstantOp
+                        // HeapObject, so unparking the JSHeapBroker here rather than before
+                        // the optimization pass itself it probably more efficient.
+
                         if !(*this).broker.is_null() {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
@@ -8601,6 +8676,13 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
                             }
                         }
                     }
+                    // TODO(dmercadier): consider constant-folding other accesses, in
+                    // particular for constant objects (ie, if
+                    // base->handle()->InReadOnlySpace() is true). We have to be a bit
+                    // careful though, because loading could be invalid (since we could
+                    // be in unreachable code). (all objects have a map, so loading the map
+                    // should always be safe, regardless of whether we are generating
+                    // unreachable code or not)
                 }
             }
             // If index is invalid and base is `left+right`, we use `left` as base and
@@ -9059,6 +9141,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_c39a> {
         truncation_mask: usize,
         rep: WordRepresentation,
     ) -> V<Word> {
+        // Remove bitwise-and with a mask whose zero-bits are not observed.
         let mut input = V::<Word>::new();
         let mut mask = V::<Word>::new();
         let mut mask_value: usize = 0;

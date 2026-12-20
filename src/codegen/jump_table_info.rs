@@ -64,6 +64,15 @@ impl JumpTableInfoIterator {
     }
 }
 
+// The jump table info is a part of code metadata, used by the disassembler. The
+// layout is:
+//
+// byte count       content
+// ----------------------------------------------------------------
+// [Inline array of JumpTableInfoEntry in increasing pc_offset order]
+// ┌ 4              pc_offset of entry as uint32_t
+// └ 4              target of entry as int32_t
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpTableInfoEntry {
@@ -82,7 +91,7 @@ impl JumpTableInfoEntry {
     pub const kSize: i32 = Self::kPCOffsetSize + Self::kTargetSize;
 }
 
-// Used during codegen.
+/// Used during codegen.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpTableInfoWriter {
@@ -97,7 +106,7 @@ impl JumpTableInfoWriter {
     pub unsafe fn dtor(this: *mut Self) { vector_JumpTableInfoEntry::__Cr_dtor_6810b(&raw mut (*this).entries_); }
 }
 
-// Used during disassembly.
+/// Used during disassembly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpTableInfoIterator {

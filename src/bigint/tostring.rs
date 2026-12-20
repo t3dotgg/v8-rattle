@@ -16,10 +16,10 @@ use crate::src::bigint::div_helpers::{DivideBarrettScratchSpace, InvertScratchSp
 use crate::src::bigint::util::{CountTrailingZeros, IsPowerOfTwo};
 use crate::src::bigint::vector_arithmetic::BitLength;
 
-// Lookup table for the maximum number of bits required per character of a
-// base-N string representation of a number. To increase accuracy, the array
-// value is the actual value multiplied by 32. To generate this table:
-// for (var i = 0; i <= 36; i++) { print(Math.ceil(Math.log2(i) * 32) + ","); }
+/// Lookup table for the maximum number of bits required per character of a
+/// base-N string representation of a number. To increase accuracy, the array
+/// value is the actual value multiplied by 32. To generate this table:
+/// for (var i = 0; i <= 36; i++) { print(Math.ceil(Math.log2(i) * 32) + ","); }
 pub static kMaxBitsPerChar: rt::Const<[u8; 37]> = rt::Const::new([
     0, 0, 32, 51, 64, 75, 83, 90, 96, 102, 107, 111, 115, 119, 122, 126, 128, 131, 134, 136, 139, 141, 143, 145, 147,
     149, 151, 153, 154, 156, 158, 159, 160, 162, 163, 165, 166,
@@ -31,7 +31,7 @@ pub const kBitsPerCharTableMultiplier: usize = (1u32 << kBitsPerCharTableShift) 
 
 pub static kConversionChars: rt::Const<[i8; 37]> = rt::Const::new(rt::chars(b"0123456789abcdefghijklmnopqrstuvwxyz"));
 
-// Raises {base} to the power of {exponent}. Does not check for overflow.
+/// Raises {base} to the power of {exponent}. Does not check for overflow.
 pub unsafe fn digit_pow(mut base: usize, mut exponent: usize) -> usize {
     let mut result: usize = 1;
     while exponent > 0 {
@@ -44,8 +44,8 @@ pub unsafe fn digit_pow(mut base: usize, mut exponent: usize) -> usize {
     result
 }
 
-// A variant of ToStringFormatter::BasecaseLast, specialized for a radix
-// known at compile-time.
+/// A variant of ToStringFormatter::BasecaseLast, specialized for a radix
+/// known at compile-time.
 pub unsafe fn BasecaseFixedLast_10(mut chunk: usize, mut out: *mut i8) -> *mut i8 {
     while chunk != 0 {
         out = out.sub(1);
@@ -55,14 +55,14 @@ pub unsafe fn BasecaseFixedLast_10(mut chunk: usize, mut out: *mut i8) -> *mut i
     out
 }
 
-// By making {radix} a compile-time constant and computing {chunk_divisor}
-// as another compile-time constant from it, we allow the compiler to emit
-// an optimized instruction sequence based on multiplications with "magic"
-// numbers (modular multiplicative inverses) instead of actual divisions.
-// The price we pay is having to work on half digits; the technique doesn't
-// work with twodigit_t-by-digit_t divisions.
-// Includes an equivalent of ToStringFormatter::BasecaseMiddle, accordingly
-// specialized for a radix known at compile time.
+/// By making {radix} a compile-time constant and computing {chunk_divisor}
+/// as another compile-time constant from it, we allow the compiler to emit
+/// an optimized instruction sequence based on multiplications with "magic"
+/// numbers (modular multiplicative inverses) instead of actual divisions.
+/// The price we pay is having to work on half digits; the technique doesn't
+/// work with twodigit_t-by-digit_t divisions.
+/// Includes an equivalent of ToStringFormatter::BasecaseMiddle, accordingly
+/// specialized for a radix known at compile time.
 pub unsafe fn DivideByMagic_10(mut rest: RWDigits, mut input: Digits, mut output: *mut i8) -> *mut i8 {
     let chunk_chars: i32 = 9;
     let chunk_divisor: usize = 1000000000;
@@ -94,6 +94,9 @@ pub unsafe fn DivideByMagic_10(mut rest: RWDigits, mut input: Digits, mut output
     }
     output
 }
+
+// The classic algorithm must check for interrupt requests if no faster
+// algorithm is available.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -160,6 +163,8 @@ impl ToStringFormatter {
                 let mut chunk: usize = 0;
                 DivideSingle(rest.base, &raw mut chunk, dividend, (*this).chunk_divisor_);
                 (*this).out_ = Self::BasecaseMiddle(this, chunk, (*this).out_);
+                // Assume that a division is about ten times as expensive as a
+                // multiplication.
             }
             Digits::Normalize(&raw mut rest.base.base);
             dividend = rest.base.base;
@@ -174,8 +179,8 @@ impl ToStringFormatter {
         );
     }
 
-    // When processing the last (most significant) digit, don't write leading
-    // zeros.
+    /// When processing the last (most significant) digit, don't write leading
+    /// zeros.
     #[inline]
     pub unsafe fn BasecaseLast(this: *mut Self, mut digit: usize, mut out: *mut i8) -> *mut i8 {
         if (*this).radix_ == 10 {
@@ -192,8 +197,8 @@ impl ToStringFormatter {
         out
     }
 
-    // When processing a middle (non-most significant) digit, always write the
-    // same number of characters (as many '0' as necessary).
+    /// When processing a middle (non-most significant) digit, always write the
+    /// same number of characters (as many '0' as necessary).
     #[inline]
     pub unsafe fn BasecaseMiddle(this: *mut Self, mut digit: usize, mut out: *mut i8) -> *mut i8 {
         let mut i: u32 = 0;
@@ -206,12 +211,13 @@ impl ToStringFormatter {
         out
     }
 
-    // Prepares data for {Classic}. Not needed for {BasePowerOfTwo}.
+    /// Prepares data for {Classic}. Not needed for {BasePowerOfTwo}.
     pub unsafe fn Start(this: *mut Self) {
         let max_bits_per_char = *(kMaxBitsPerChar.p() as *const u8).offset((*this).radix_ as isize) as u32;
         (*this).chunk_chars_ =
             rt::div(kDigitBits as usize * kBitsPerCharTableMultiplier, max_bits_per_char as usize) as u32;
         (*this).chunk_divisor_ = digit_pow((*this).radix_ as usize, (*this).chunk_chars_ as usize);
+        // By construction of chunk_chars_, there can't have been overflow.
     }
 
     pub unsafe fn Finish(this: *mut Self) -> u32 {
@@ -277,11 +283,56 @@ impl ToStringFormatter {
     }
 }
 
+// "Fast" divide-and-conquer conversion to string. The basic idea is to
+// recursively cut the BigInt in half (using a division with remainder,
+// the divisor being ~half as large (in bits) as the current dividend).
+//
+// As preparation, we build up a linked list of metadata for each recursion
+// level. We do this bottom-up, i.e. start with the level that will produce
+// two halves that are register-sized and bail out to the base case.
+// Each higher level (executed earlier, prepared later) uses a divisor that is
+// the square of the previously-created "next" level's divisor. Preparation
+// terminates when the current divisor is at least half as large as the bigint.
+// We also precompute each level's divisor's inverse, so we can use
+// Barrett division later.
+//
+// Example: say we want to format 1234567890123, and we can fit two decimal
+// digits into a register for the base case.
+//
+//              1234567890123
+//                    ↓
+//               %100000000 (a)              // RecursionLevel 2,
+//             /            \                // is_toplevel_ == true.
+//         12345            67890123
+//           ↓                  ↓
+//    (e) %10000             %10000 (b)      // RecursionLevel 1
+//        /    \            /      \
+//       1     2345      6789      0123
+//       ↓   (f) ↓         ↓ (d)     ↓
+// (g) %100    %100      %100      %100 (c)  // RecursionLevel 0
+//     / \     /   \     /   \     /   \
+//    00 01   23   45   67   89   01   23
+//        ↓    ↓    ↓    ↓    ↓    ↓    ↓    // Base case.
+//       "1" "23" "45" "67" "89" "01" "23"
+//
+// We start building RecursionLevels in order 0 -> 1 -> 2, performing the
+// squarings 100² = 10000 and 10000² = 100000000 each only once. Execution
+// then happens in order (a) through (g); lower-level divisors are used
+// repeatedly. We build the string from right to left.
+// Note that we can skip the division at (g) and fall through directly.
+// Also, note that there are two chunks with value 1: one of them must produce
+// a leading "0" in its string representation, the other must not.
+//
+// In this example, {base_divisor} is 100 and {base_char_count} is 2.
+
+// TODO(jkummerow): Investigate whether it is beneficial to build one or two
+// fewer RecursionLevels, and use the topmost level for more than one division.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecursionLevel {
     pub leading_zero_shift_: i32,
-    // The number of characters generated by *each half* of this level.
+    /// The number of characters generated by *each half* of this level.
     pub char_count_: u32,
     pub is_toplevel_: bool,
     pub next_: *mut RecursionLevel,
@@ -352,7 +403,6 @@ impl RecursionLevel {
         LeftShift((*this).divisor_.base, (*this).divisor_.base.base, (*this).leading_zero_shift_);
     }
 
-    // static
     pub unsafe fn CreateLevels(
         base_divisor: usize,
         base_char_count: u32,
@@ -403,8 +453,8 @@ impl RecursionLevel {
         level_
     }
 
-    // The top level might get by with a smaller inverse than we could maximally
-    // compute, so the caller should provide the dividend length.
+    /// The top level might get by with a smaller inverse than we could maximally
+    /// compute, so the caller should provide the dividend length.
     pub unsafe fn ComputeInverse(this: *mut Self, processor: *mut ProcessorImpl, dividend_length: u32) {
         let mut inverse_len = Digits::len(&raw mut (*this).divisor_.base.base);
         if dividend_length != 0 {
@@ -451,9 +501,9 @@ impl ToStringFormatter {
         (*this).out_ = Self::ProcessLevel(this, recursion_levels.get(), (*this).digits_, (*this).out_, true);
     }
 
-    // Writes '0' characters right-to-left, starting at {out}-1, until the distance
-    // from {right_boundary} to {out} equals the number of characters that {level}
-    // is supposed to produce.
+    /// Writes '0' characters right-to-left, starting at {out}-1, until the distance
+    /// from {right_boundary} to {out} equals the number of characters that {level}
+    /// is supposed to produce.
     pub unsafe fn FillWithZeros(
         this: *mut Self,
         level_: *mut RecursionLevel,
@@ -606,6 +656,8 @@ impl ToStringFormatter {
         if ProcessorImpl::should_terminate((*this).processor_) {
             return out;
         }
+        // The recursive calls are required and hence designed to write exactly as
+        // many characters as their level is responsible for.
         // We intentionally don't use {end_of_right_part} here to be prepared for
         // potential future multi-threaded execution.
         Self::ProcessLevel(
@@ -619,6 +671,8 @@ impl ToStringFormatter {
 }
 
 impl ProcessorImpl {
+    /// {out_length} initially contains the allocated capacity of {out}, and
+    /// upon return will be set to the actual length of the result string.
     pub unsafe fn ToString(
         this: *mut Self,
         out: *mut i8,
@@ -631,7 +685,7 @@ impl ProcessorImpl {
         Self::ToStringImpl(this, out, out_length, X, radix, sign, use_fast_algorithm);
     }
 
-    // Factored out so that tests can call it.
+    /// Factored out so that tests can call it.
     pub unsafe fn ToStringImpl(
         this: *mut Self,
         out: *mut i8,
@@ -662,6 +716,8 @@ impl ProcessorImpl {
 }
 
 impl Processor {
+    /// {out_length} initially contains the allocated capacity of {out}, and
+    /// upon return will be set to the actual length of the result string.
     pub unsafe fn ToString(
         this: *mut Self,
         out: *mut i8,

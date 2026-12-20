@@ -7912,8 +7912,8 @@ impl DecompressedUseMarkingProcessor {
 pub struct MaxCallDepthProcessor {
     pub max_call_stack_args_: i32,
     pub max_deopted_stack_size_: i32,
-    // Optimize UpdateMaxDeoptedStackSize to not re-calculate if it sees the same
-    // compilation unit multiple times in a row.
+    /// Optimize UpdateMaxDeoptedStackSize to not re-calculate if it sees the same
+    /// compilation unit multiple times in a row.
     pub last_seen_unit_: *const MaglevCompilationUnit,
 }
 
@@ -18407,6 +18407,9 @@ impl LiveRangeAndNextUseProcessor_MarkInputUses_Lambda<VirtualObject> {
 }
 
 impl LiveRangeAndNextUseProcessor {
+    // Specialize the two unconditional jumps to extend their Phis' inputs' live
+    // ranges.
+
     #[inline]
     pub unsafe fn MarkInputUses_JumpLoop_ptr(this: *mut Self, node: *mut JumpLoop, state: *const ProcessingState) {
         let predecessor_id = BasicBlock::predecessor_id(ProcessingState::block(state));
@@ -18567,7 +18570,7 @@ impl LiveRangeAndNextUseProcessor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveRangeAndNextUseProcessor_NodeUse {
-    // First and last register use inside a loop.
+    /// First and last register use inside a loop.
     pub first_register_use: u32,
     pub last_register_use: u32,
 }

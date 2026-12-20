@@ -82,7 +82,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_485c8(
@@ -116,7 +116,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_30609(
@@ -150,7 +150,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_Lambda_ref_153_bf544(
@@ -183,7 +183,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_415df(
@@ -217,7 +217,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_b002e(
@@ -251,7 +251,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_ea520(
@@ -285,7 +285,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_Lambda_ref_153_93f8c(
@@ -318,9 +318,33 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
+/// call_once()
+///
+/// For all invocations using a given `once_flag`, invokes a given `fn` exactly
+/// once across all threads. The first call to `call_once()` with a particular
+/// `once_flag` argument (that does not throw an exception) will run the
+/// specified function with the provided `args`; other calls with the same
+/// `once_flag` argument will not run the function, but will wait
+/// for the provided function to finish running (if it is still running).
+///
+/// This mechanism provides a safe, simple, and fast mechanism for one-time
+/// initialization in a multi-threaded process.
+///
+/// Example:
+///
+/// class MyInitClass {
+///  public:
+///  ...
+///  mutable absl::once_flag once_;
+///
+///  MyInitClass* init() const {
+///    absl::call_once(once_, &MyInitClass::Init, this);
+///    return ptr_;
+///  }
+///
 pub unsafe fn absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_3cb50(
     flag: *mut once_flag,
     fn_: *mut Prog_GetDFA_Lambda_1810,

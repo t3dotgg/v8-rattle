@@ -174,6 +174,7 @@ impl ActiveSystemPagesTest_Add_Test {
                 }
             }
         }
+        // Try to add page a second time.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(

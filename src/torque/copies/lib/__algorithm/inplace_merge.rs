@@ -54,6 +54,7 @@ pub unsafe fn __half_inplace_merge_b54f(
         }
         __wrap_iter::<*mut *const ExternMacro>::__Cr_op_inc_0be8d(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __half_inplace_merge_7157(
@@ -84,6 +85,7 @@ pub unsafe fn __half_inplace_merge_7157(
         }
         reverse_iterator::<__wrap_iter<*mut *const ExternMacro>>::__Cr_op_inc_993af(&raw mut __result);
     }
+    // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __buffered_inplace_merge_3ce6(
@@ -170,11 +172,12 @@ pub unsafe fn __inplace_merge_ff36(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: __wrap_iter<*mut *const ExternMacro>;
-        let mut m2: __wrap_iter<*mut *const ExternMacro>;
-        let len11: isize;
-        let len21: isize;
+        let mut m1: __wrap_iter<*mut *const ExternMacro>; // "median" of [__first, __middle)
+        let mut m2: __wrap_iter<*mut *const ExternMacro>; // "median" of [__middle, __last)
+        let len11: isize; // distance(__first, __m1)
+        let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
+            // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
             _IterOps__ClassicAlgPolicy::__Cr_advance_T_isize_85_0a279::<*const ExternMacro>(&raw mut m2, len21);
@@ -182,6 +185,7 @@ pub unsafe fn __inplace_merge_ff36(
             len11 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<*const ExternMacro>(__first, m1);
         } else {
             if __len1 == 1 {
+                // __len1 >= __len2 && __len2 > 0, therefore __len2 == 1
                 // It is known *__first > *__middle
                 _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_0f5dd::<*const ExternMacro>(__first, __middle);
                 return;
@@ -193,8 +197,8 @@ pub unsafe fn __inplace_merge_ff36(
             m2 = lower_bound_e4fb(__middle, __last, m1.op_deref(), *__comp);
             len21 = _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<*const ExternMacro>(__middle, m2);
         }
-        let len12 = __len1.wrapping_sub(len11);
-        let len22 = __len2.wrapping_sub(len21);
+        let len12 = __len1.wrapping_sub(len11); // distance(__m1, __middle)
+        let len22 = __len2.wrapping_sub(len21); // distance(__m2, __last)
         // [__first, __m1) [__m1, __middle) [__middle, __m2) [__m2, __last)
         // swap middle two partitions
         __middle = __rotate_315f(m1, __middle, m2).first;

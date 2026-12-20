@@ -15,8 +15,8 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__string::char_traits::{char_traits_i32, char_traits_i8};
 use crate::lib::stdexcept::{__Cr___throw_out_of_range_i8_ptr_10fbe, __Cr___throw_out_of_range_i8_ptr_e8486};
 
-// TODO: This is a workaround for some vendors to carry a downstream diff to accept `nullptr` in
-//       string_view constructors. This can be refactored when this exact form isn't needed anymore.
+/// TODO: This is a workaround for some vendors to carry a downstream diff to accept `nullptr` in
+///       string_view constructors. This can be refactored when this exact form isn't needed anymore.
 #[inline]
 pub unsafe fn __Cr___char_traits_length_checked_char_traits_i8_i8_ptr_275_3c551(__s: *const i8) -> usize {
     // This needs to be a single statement for C++11 constexpr
@@ -40,6 +40,7 @@ pub struct basic_string_view<_CharT, _Traits> {
 }
 
 impl basic_string_view<i8, char_traits_i8> {
+    /// [string.view.cons], construct/copy
     #[inline]
     pub unsafe fn new() -> Self { Self { __data_: std::ptr::null::<i8>(), __size_: 0, _of: std::marker::PhantomData } }
 
@@ -51,7 +52,7 @@ impl basic_string_view<i8, char_traits_i8> {
         this
     }
 
-    // [string.view.iterators], iterators
+    /// [string.view.iterators], iterators
     #[inline]
     pub unsafe fn begin(self) -> __wrap_iter<*const i8> { self.cbegin() }
 
@@ -69,13 +70,14 @@ impl basic_string_view<i8, char_traits_i8> {
     #[inline]
     pub unsafe fn empty(self) -> bool { self.__size_ == 0 }
 
-    // [string.view.access], element access
+    /// [string.view.access], element access
     #[inline]
     pub unsafe fn op_index(self, __pos: usize) -> *const i8 {
         rt::check!(__pos < self.size(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:417: libc++ Hardening assertion __pos < size() failed: string_view[] index out of bounds\n".as_ptr()));
         self.__data_.add(__pos)
     }
 
+    /// [string.view.modifiers], modifiers:
     #[inline]
     pub unsafe fn remove_prefix(this: *mut Self, __n: usize) {
         rt::check!(__n <= (*this).size(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:436: libc++ Hardening assertion __n <= size() failed: remove_prefix() can't remove more than size()\n".as_ptr()));
@@ -88,12 +90,15 @@ impl<_CharT: Copy, _Traits: Copy> basic_string_view<_CharT, _Traits> {
     #[inline]
     pub unsafe fn new_T(__s: *const _CharT, __len: usize) -> Self {
         let this = Self { __data_: __s, __size_: __len, _of: std::marker::PhantomData };
+        // Allocations must fit in `ptrdiff_t` for pointer arithmetic to work. If `__len` exceeds it, the input
+        // range could not have been valid. Most likely the caller underflowed some arithmetic and inadvertently
+        // passed in a negative length.
         rt::check!(__len <= isize::MAX as usize, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:331: libc++ Hardening assertion __len <= static_cast<size_type>(numeric_limits<difference_type>::max()) failed: string_view::string_view(_CharT *, size_t): length does not fit in difference_type\n".as_ptr()));
         rt::check!(__len == 0 || !__s.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string_view:333: libc++ Hardening assertion __len == 0 || __s != nullptr failed: string_view::string_view(_CharT *, size_t): received nullptr\n".as_ptr()));
         this
     }
 
-    // [string.view.capacity], capacity
+    /// [string.view.capacity], capacity
     #[inline]
     pub unsafe fn size(self) -> usize { self.__size_ }
 
@@ -122,6 +127,9 @@ impl<_CharT: Copy, _Traits: Copy> basic_string_view<_CharT, _Traits> {
         }
     }
 
+    /// This is the same as the pointer and length constructor, but without the additional hardening checks. It is intended
+    /// for use within the class, when the class invariants already guarantee the resulting object is valid. The compiler
+    /// usually cannot eliminate the redundant checks because it does not know class invariants.
     #[inline]
     pub unsafe fn new___assume_valid(
         p1: basic_string_view___assume_valid<_CharT, _Traits>,
@@ -171,6 +179,7 @@ impl basic_string_view<i8, char_traits_i8> {
     pub unsafe fn __Cr_compare_string_view_const_7c27c(self, __sv: Self) -> i32 {
         let rlen = self.size().min(__sv.size());
         let mut retval = char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_8b086(self.data(), __sv.data(), rlen);
+        // first __rlen chars matched
         if retval == 0 {
             retval = if self.size() == __sv.size() {
                 0
@@ -187,6 +196,7 @@ impl basic_string_view<i8, char_traits_i8> {
     pub unsafe fn __Cr_compare_string_view_const_96d59(self, __sv: Self) -> i32 {
         let rlen: usize = self.size().min(__sv.size());
         let mut retval: i32 = char_traits_i8::__Cr_compare_i8_ptr_i8_ptr_usize_13fc9(self.data(), __sv.data(), rlen);
+        // first __rlen chars matched
         if retval == 0 {
             retval = if self.size() == __sv.size() {
                 0
@@ -245,6 +255,7 @@ impl basic_string_view<i32, char_traits_i32> {
     pub unsafe fn compare_wstring_view(this: *const Self, __sv: Self) -> i32 {
         let rlen: usize = (*this).size().min(__sv.size());
         let mut retval: i32 = char_traits_i32::compare((*this).data(), __sv.data(), rlen);
+        // first __rlen chars matched
         if retval == 0 {
             retval = if (*this).size() == __sv.size() {
                 0
@@ -265,8 +276,10 @@ pub struct basic_string_view___assume_valid<_CharT, _Traits> {
     pub _of: std::marker::PhantomData<(_CharT, _Traits)>,
 }
 
-// The dummy default template parameters are used to work around a MSVC issue with mangling, see VSO-409326 for details.
-// This applies to the other sufficient overloads below for the other comparison operators.
+// [string.view.comparison]
+
+/// The dummy default template parameters are used to work around a MSVC issue with mangling, see VSO-409326 for details.
+/// This applies to the other sufficient overloads below for the other comparison operators.
 #[inline]
 pub unsafe fn op_eq_i8_char_traits_i8_1(
     __lhs: basic_string_view<i8, char_traits_i8>,

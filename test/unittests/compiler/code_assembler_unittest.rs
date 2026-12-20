@@ -2202,13 +2202,11 @@ impl CodeAssemblerTest_VariableMergeSwitch_Test {
             2,
         );
         CodeAssembler::Bind(&raw mut m, l1);
-        let a_2 = TypedCodeAssemblerVariable::<Smi>::value(var1);
-        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Smi>(temp1, a_2);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Smi>(temp1, TypedCodeAssemblerVariable::<Smi>::value(var1));
         rt::check!(_cmp, V8_Fatal, c"temp1 == var1.value()");
         CodeAssembler::Return_TNode_Object(&raw mut m, TNode::<Object>::new_T::<Smi>(temp1));
         CodeAssembler::Bind(&raw mut m, l2);
-        let a_4 = TypedCodeAssemblerVariable::<Smi>::value(var1);
-        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Smi>(temp1, a_4);
+        let _cmp = base_CmpEQImpl_T_T_424_4928f::<Smi>(temp1, TypedCodeAssemblerVariable::<Smi>::value(var1));
         rt::check!(_cmp, V8_Fatal, c"temp1 == var1.value()");
         let temp2 = CodeAssembler::SmiConstant(&raw mut m, 7);
         TypedCodeAssemblerVariable::<Smi>::op_assign(var1, temp2);
@@ -2224,11 +2222,15 @@ impl CodeAssemblerTest_VariableMergeSwitch_Test {
             Operator::ValueInputCount(Node::op(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr())),
         );
         rt::check!(_cmp, V8_Fatal, c"2 == (*var1.value()).op()->ValueInputCount()");
-        let a_6 = NodeProperties::GetValueInput(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr(), 0);
-        let _cmp = CmpEQImpl_Node_ptr::<Smi>(temp1, a_6);
+        let _cmp = CmpEQImpl_Node_ptr::<Smi>(
+            temp1,
+            NodeProperties::GetValueInput(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr(), 0),
+        );
         rt::check!(_cmp, V8_Fatal, c"temp1 == NodeProperties::GetValueInput(var1.value(), 0)");
-        let a_8 = NodeProperties::GetValueInput(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr(), 1);
-        let _cmp = CmpEQImpl_Node_ptr::<Smi>(temp2, a_8);
+        let _cmp = CmpEQImpl_Node_ptr::<Smi>(
+            temp2,
+            NodeProperties::GetValueInput(TypedCodeAssemblerVariable::<Smi>::value(var1).to_Node_ptr(), 1),
+        );
         rt::check!(_cmp, V8_Fatal, c"temp2 == NodeProperties::GetValueInput(var1.value(), 1)");
         CodeAssembler::Return_TNode_Object(&raw mut m, TNode::<Object>::new_T::<Smi>(temp1));
     }
@@ -3533,6 +3535,11 @@ impl CodeAssemblerTest_ClearStaleDispatchHandleEntry_Test {
                 UPDATE_WRITE_BARRIER,
             );
             old_code = HandleScope::internal_CloseAndEscape_T_254_693d5::<Code>(&raw mut inner, old_code);
+            // The function has been updated with new code. The entry in the dispatch
+            // handle table now points to the new code. However, both the function and
+            // the new code object are not reachable after this scope closes and will
+            // be reclaimed by the GC. On the other hand, the old code escapes and
+            // will not be reclaimed.
         }
         // The GC should correctly clear the stale dispatch table entry.
         Heap::CollectGarbage(

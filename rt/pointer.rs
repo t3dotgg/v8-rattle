@@ -207,6 +207,7 @@ impl<T> crate::Walk for Ptr<T> {
 
 impl<T, const N: usize> crate::WalkArray for Ptr<[T; N]> {
     type At = Ptr<T>;
+    const LEN: usize = N;
     #[inline(always)]
     fn ends(self) -> (Ptr<T>, Ptr<T>) { (self.cast::<T>(), self.cast::<T>().wrapping_add(N)) }
 }

@@ -128,28 +128,28 @@ use crate::src::zone::zone_containers::{ZoneAbslFlatHashSet_u32_Hash_u32_equal_t
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_1128;
 
 impl Block {
-    // PrintDominatorTree prints the dominator tree in a format that looks like:
-    //
-    //    0
-    //    ╠ 1
-    //    ╠ 2
-    //    ╠ 3
-    //    ║ ╠ 4
-    //    ║ ║ ╠ 5
-    //    ║ ║ ╚ 6
-    //    ║ ╚ 7
-    //    ║   ╠ 8
-    //    ║   ╚ 16
-    //    ╚ 17
-    //
-    // Where the numbers are the IDs of the Blocks.
-    // Doing so is mostly straight forward, with the subtelty that we need to know
-    // where to put "║" symbols (eg, in from of "╠ 5" above). The logic to do this
-    // is basically: "if the current node is not the last of its siblings, then,
-    // when going down to print its content, we add a "║" in front of each of its
-    // children; otherwise (current node is the last of its siblings), we add a
-    // blank space " " in front of its children". We maintain this information
-    // using a stack (implemented with a std::vector).
+    /// PrintDominatorTree prints the dominator tree in a format that looks like:
+    ///
+    ///    0
+    ///    ╠ 1
+    ///    ╠ 2
+    ///    ╠ 3
+    ///    ║ ╠ 4
+    ///    ║ ║ ╠ 5
+    ///    ║ ║ ╚ 6
+    ///    ║ ╚ 7
+    ///    ║   ╠ 8
+    ///    ║   ╚ 16
+    ///    ╚ 17
+    ///
+    /// Where the numbers are the IDs of the Blocks.
+    /// Doing so is mostly straight forward, with the subtelty that we need to know
+    /// where to put "║" symbols (eg, in from of "╠ 5" above). The logic to do this
+    /// is basically: "if the current node is not the last of its siblings, then,
+    /// when going down to print its content, we add a "║" in front of each of its
+    /// children; otherwise (current node is the last of its siblings), we add a
+    /// blank space " " in front of its children". We maintain this information
+    /// using a stack (implemented with a std::vector).
     pub unsafe fn PrintDominatorTree(this: *const Self, tree_symbols: *mut vector_const_i8_ptr, has_next: bool) {
         // Printing the current node.
         if vector_const_i8_ptr::empty(tree_symbols) {
@@ -211,7 +211,7 @@ pub unsafe fn op_shl_PrintAsBlockHeader(os: *mut ostream, block_header: PrintAsB
         {
             rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, block);
-            let ___range4 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for at_1 in rt::each(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1)) {
                 let pred = *at_1 as *const Block;
                 if !first {
@@ -271,13 +271,13 @@ pub unsafe fn op_shl(os: *mut ostream, kind: *const Block_Kind) -> *mut ostream 
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// `OperationBuffer` is a growable, Zone-allocated buffer to store Turboshaft
-// operations. It is part of a `Graph`.
-// The buffer can be seen as an array of 8-byte `OperationStorageSlot` values.
-// The structure is append-only, that is, we only add operations at the end.
-// There are rare cases (i.e., loop phis) where we overwrite an existing
-// operation, but only if we can guarantee that the new operation is not bigger
-// than the operation we overwrite.
+/// `OperationBuffer` is a growable, Zone-allocated buffer to store Turboshaft
+/// operations. It is part of a `Graph`.
+/// The buffer can be seen as an array of 8-byte `OperationStorageSlot` values.
+/// The structure is append-only, that is, we only add operations at the end.
+/// There are rare cases (i.e., loop phis) where we overwrite an existing
+/// operation, but only if we can guarantee that the new operation is not bigger
+/// than the operation we overwrite.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OperationBuffer {
@@ -288,9 +288,9 @@ pub struct OperationBuffer {
     pub operation_sizes_: *mut u16,
 }
 
-// A `ReplaceScope` is to overwrite an existing operation.
-// It moves the end-pointer temporarily so that the next emitted operation
-// overwrites an old one.
+/// A `ReplaceScope` is to overwrite an existing operation.
+/// It moves the end-pointer temporarily so that the next emitted operation
+/// overwrites an old one.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OperationBuffer_ReplaceScope {
@@ -423,11 +423,11 @@ impl OperationBuffer {
         result
     }
 
-    // Offset of the first operation.
+    /// Offset of the first operation.
     #[inline]
     pub unsafe fn BeginIndex(this: *const Self) -> OpIndex { OpIndex::new_u32(0) }
 
-    // One-past-the-end offset.
+    /// One-past-the-end offset.
     #[inline]
     pub unsafe fn EndIndex(this: *const Self) -> OpIndex { Self::Index(this, (*this).end_) }
 
@@ -486,6 +486,10 @@ impl DominatorForwardTreeNode_Block {
         Self { neighboring_child_: std::ptr::null_mut::<Block>(), last_child_: std::ptr::null_mut::<Block>() }
     }
 
+    // A class storing a forward representation of the dominator tree, since the
+    // regular dominator tree is represented as pointers from the children to
+    // parents rather than parents to children.
+
     #[inline]
     pub unsafe fn AddChild(this: *mut Self, next: *mut Block) {
         (*next).base.base.neighboring_child_ = (*this).last_child_;
@@ -516,9 +520,9 @@ impl DominatorForwardTreeNode_Block {
 #[derive(Clone, Copy)]
 pub struct RandomAccessStackDominatorNode_Block {
     pub base: DominatorForwardTreeNode_Block,
-    // Myers' original datastructure requires to often check jmp_->len_, which is
-    // not so great on modern computers (memory access, caches & co). To speed up
-    // things a bit, we store here jmp_len_.
+    /// Myers' original datastructure requires to often check jmp_->len_, which is
+    /// not so great on modern computers (memory access, caches & co). To speed up
+    /// things a bit, we store here jmp_len_.
     pub jmp_len_: i32,
     pub len_: i32,
     pub nxt_: *mut Block,
@@ -551,6 +555,12 @@ impl RandomAccessStackDominatorNode_Block {
         (*this).jmp_len_ = 0;
     }
 
+    // This class represents a node of a dominator tree implemented using Myers'
+    // Random-Access Stack (see
+    // https://publications.mpi-cbg.de/Myers_1983_6328.pdf). This datastructure
+    // enables searching for a predecessor of a node in log(h) time, where h is
+    // the height of the dominator tree.
+
     #[inline]
     pub unsafe fn SetDominator(this: *mut Self, dominator: *mut Block) {
         // Determining the jmp pointer
@@ -568,6 +578,7 @@ impl RandomAccessStackDominatorNode_Block {
         DominatorForwardTreeNode_Block::AddChild(dominator as *mut DominatorForwardTreeNode_Block, this as *mut Block);
     }
 
+    /// Returns the lowest common dominator of {this} and {other}.
     #[inline]
     pub unsafe fn GetCommonDominator(this: *const Self, other: *mut Self) -> *mut Block {
         let mut a = this;
@@ -600,8 +611,8 @@ impl RandomAccessStackDominatorNode_Block {
     }
 }
 
-// A simple iterator to walk over the predecessors of a block. Note that the
-// iteration order is reversed.
+/// A simple iterator to walk over the predecessors of a block. Note that the
+/// iteration order is reversed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PredecessorIterator {
@@ -622,7 +633,7 @@ impl PredecessorIterator {
     pub unsafe fn op_deref(self) -> *const Block { self.current_ }
 }
 
-// An iterable wrapper for the predecessors of a block.
+/// An iterable wrapper for the predecessors of a block.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NeighboringPredecessorIterable {
@@ -640,7 +651,7 @@ impl NeighboringPredecessorIterable {
     pub unsafe fn end(self) -> PredecessorIterator { PredecessorIterator::new(std::ptr::null::<Block>()) }
 }
 
-// A basic block
+/// A basic block
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Block {
@@ -654,10 +665,10 @@ pub struct Block {
     pub single_loop_predecessor_: *mut Block,
     pub predecessor_count_: u32,
     pub origin_: *const Block,
-    // The {custom_data_} field can be used by algorithms to temporarily store
-    // block-specific data. This field is not preserved when constructing a new
-    // output graph and algorithms cannot rely on this field being properly reset
-    // after previous uses.
+    /// The {custom_data_} field can be used by algorithms to temporarily store
+    /// block-specific data. This field is not preserved when constructing a new
+    /// output graph and algorithms cannot rely on this field being properly reset
+    /// after previous uses.
     pub custom_data_: u32,
     pub pgo_execution_count_: usize,
 }
@@ -727,8 +738,8 @@ impl Block {
         core::mem::forget(_result);
     }
 
-    // Returns an iterable object (defining begin() and end()) to iterate over the
-    // block's predecessors.
+    /// Returns an iterable object (defining begin() and end()) to iterate over the
+    /// block's predecessors.
     #[inline]
     pub unsafe fn PredecessorsIterable(this: *const Self) -> NeighboringPredecessorIterable {
         NeighboringPredecessorIterable::new((*this).last_predecessor_)
@@ -743,8 +754,8 @@ impl Block {
 pub static Block_kInvalidPredecessorIndex_: rt::Const<i32> = rt::Const::new(Block::kInvalidPredecessorIndex);
 
 impl Block {
-    // Returns the index of {target} in the predecessors of the current Block.
-    // If {target} is not a direct predecessor, returns -1.
+    /// Returns the index of {target} in the predecessors of the current Block.
+    /// If {target} is not a direct predecessor, returns -1.
     #[inline]
     pub unsafe fn GetPredecessorIndex(this: *const Self, target: *const Self) -> i32 {
         let mut pred_count: i32 = 0;
@@ -798,15 +809,15 @@ impl Block {
         (*this).single_loop_predecessor_ = single_loop_predecessor;
     }
 
-    // The block from the previous graph which produced the current block. This
-    // has to be updated to be the last block that contributed operations to the
-    // current block to ensure that phi nodes are created correctly.
+    /// The block from the previous graph which produced the current block. This
+    /// has to be updated to be the last block that contributed operations to the
+    /// current block to ensure that phi nodes are created correctly.
     #[inline]
     pub unsafe fn SetOrigin(this: *mut Self, origin: *const Self) { (*this).origin_ = origin; }
 
-    // The block from the input graph that is equivalent as a predecessor. It is
-    // only available for bound blocks and it does *not* refer to an equivalent
-    // block as a branch destination.
+    /// The block from the input graph that is equivalent as a predecessor. It is
+    /// only available for bound blocks and it does *not* refer to an equivalent
+    /// block as a branch destination.
     #[inline]
     pub unsafe fn OriginForBlockEnd(this: *const Self) -> *const Self { (*this).origin_ }
 
@@ -822,10 +833,10 @@ impl Block {
     #[inline]
     pub unsafe fn end(this: *const Self) -> OpIndex { (*this).end_ }
 
-    // Returns an approximation of the number of operations contained in this
-    // block, by counting how many slots it contains. Depending on the size of the
-    // operations it contains, this could be exactly how many operations it
-    // contains, or it could be less.
+    /// Returns an approximation of the number of operations contained in this
+    /// block, by counting how many slots it contains. Depending on the size of the
+    /// operations it contains, this could be exactly how many operations it
+    /// contains, or it could be less.
     #[inline]
     pub unsafe fn OpCountUpperBound(this: *const Self) -> i32 {
         Self::end(this).id().wrapping_sub(Self::begin(this).id()) as i32
@@ -834,6 +845,7 @@ impl Block {
 
 pub type Block_CustomDataKind = i32;
 pub mod block_custom_data_kind {
+    /// No custom data has been set for this block.
     pub const kUnset: i32 = 0;
     pub const kPhiInputIndex: i32 = 1;
     pub const kDeferredInSchedule: i32 = 2;
@@ -856,9 +868,9 @@ impl Block {
     #[inline]
     pub unsafe fn pgo_execution_count(this: *const Self) -> usize { (*this).pgo_execution_count_ }
 
-    // AddPredecessor should never be called directly except from Assembler's
-    // AddPredecessor and SplitEdge methods, which takes care of maintaining
-    // split-edge form.
+    /// AddPredecessor should never be called directly except from Assembler's
+    /// AddPredecessor and SplitEdge methods, which takes care of maintaining
+    /// split-edge form.
     #[inline]
     pub unsafe fn AddPredecessor(this: *mut Self, predecessor: *mut Self) {
         (*predecessor).neighboring_predecessor_ = (*this).last_predecessor_;
@@ -881,38 +893,41 @@ pub struct Graph {
     pub origin_: Graph_Origin,
     pub operations_: OperationBuffer,
     pub bound_blocks_: ZoneVector<*mut Block>,
-    // The next two fields essentially form a `ZoneVector` but with pointer
-    // stability for the `Block` elements. That is, `all_blocks_` contains
-    // pointers to (potentially non-contiguous) Zone-allocated `Block`s.
-    // Each pointer in `all_blocks_` points to already allocated space, but they
-    // are only properly value-initialized up to index `next_block_`.
+    /// The next two fields essentially form a `ZoneVector` but with pointer
+    /// stability for the `Block` elements. That is, `all_blocks_` contains
+    /// pointers to (potentially non-contiguous) Zone-allocated `Block`s.
+    /// Each pointer in `all_blocks_` points to already allocated space, but they
+    /// are only properly value-initialized up to index `next_block_`.
     pub all_blocks_: base_Vector_02473<*mut Block>,
     pub next_block_: usize,
     pub op_to_block_: GrowingOpIndexSidetable<BlockIndex>,
-    // When `ReorderBlocks` is called, `block_permutation_` contains the original
-    // order of blocks in order to provide a proper OpIndex->Block mapping for
-    // `BlockOf`. In non-reordered graphs, this vector is empty.
+    /// When `ReorderBlocks` is called, `block_permutation_` contains the original
+    /// order of blocks in order to provide a proper OpIndex->Block mapping for
+    /// `BlockOf`. In non-reordered graphs, this vector is empty.
     pub block_permutation_: ZoneVector<*mut Block>,
     pub graph_zone_: *mut Zone,
     pub source_positions_: GrowingOpIndexSidetable<SourcePosition>,
     pub operation_origins_: GrowingOpIndexSidetable<OpIndex>,
     pub dominator_tree_depth_: u32,
-    // {max_merge_pred_count_} stores the maximum number of predecessors that any
-    // Merge in the graph has.
+    /// {max_merge_pred_count_} stores the maximum number of predecessors that any
+    /// Merge in the graph has.
     pub max_merge_pred_count_: u32,
     pub operation_types_: GrowingOpIndexSidetable<Type>,
     pub companion_: *mut Graph,
     pub has_profile_: bool,
+    // Phase specific data.
+    // For some reducers/phases, we use the graph to pass data around. These data
+    // should always be invalidated at the end of the graph copy.
     pub loop_unrolling_analyzer_: *mut LoopUnrollingAnalyzer,
-    // {stack_checks_to_remove_} contains the BlockIndex of loop headers whose
-    // stack checks should be removed.
-    // TODO(dmercadier): using the Zone for a resizable structure is not great
-    // (because it tends to waste memory), but using a newed/malloced structure in
-    // the Graph means that we have to remember to delete/free it, which isn't
-    // convenient, because Zone memory typically isn't manually deleted (and the
-    // Graph thus isn't). Still, it's probably not a big deal, because
-    // {stack_checks_to_remove_} should never contain more than a handful of
-    // items, and thus shouldn't waste too much memory.
+    /// {stack_checks_to_remove_} contains the BlockIndex of loop headers whose
+    /// stack checks should be removed.
+    /// TODO(dmercadier): using the Zone for a resizable structure is not great
+    /// (because it tends to waste memory), but using a newed/malloced structure in
+    /// the Graph means that we have to remember to delete/free it, which isn't
+    /// convenient, because Zone memory typically isn't manually deleted (and the
+    /// Graph thus isn't). Still, it's probably not a big deal, because
+    /// {stack_checks_to_remove_} should never contain more than a handful of
+    /// items, and thus shouldn't waste too much memory.
     pub stack_checks_to_remove_: ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32,
 }
 
@@ -925,8 +940,8 @@ pub mod graph_origin {
 }
 
 impl Graph {
-    // A big initial capacity prevents many growing steps. It also makes sense
-    // because the graph and its memory is recycled for following phases.
+    /// A big initial capacity prevents many growing steps. It also makes sense
+    /// because the graph and its memory is recycled for following phases.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, graph_zone: *mut Zone, origin: Graph_Origin, initial_capacity: usize) {
         (*this).origin_ = origin;
@@ -952,7 +967,7 @@ impl Graph {
         );
     }
 
-    // Reset the graph to recycle its memory.
+    /// Reset the graph to recycle its memory.
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
         OperationBuffer::Reset(&raw mut (*this).operations_);
@@ -967,6 +982,8 @@ impl Graph {
         GrowingSidetable::<Type, OpIndex>::detail_Reset_51d97(&raw mut (*this).operation_types_.base);
         (*this).dominator_tree_depth_ = 0;
         (*this).max_merge_pred_count_ = 0;
+        // Do not reset of graph_kind_ as it is propagated along
+        // the phases.
     }
 
     #[inline(always)]
@@ -976,6 +993,7 @@ impl Graph {
         let ptr = launder::<*const Operation>(
             OperationBuffer::Get_const(&raw const (*this).operations_, i) as *const Operation
         );
+        // Detect invalid memory by checking if opcode is valid.
         ptr
     }
 
@@ -984,6 +1002,7 @@ impl Graph {
         // `Operation` contains const fields and can be overwritten with placement
         // new. Therefore, std::launder is necessary to avoid undefined behavior.
         let ptr = launder::<*mut Operation>(OperationBuffer::Get(&raw mut (*this).operations_, i) as *mut Operation);
+        // Detect invalid memory by checking if opcode is valid.
         ptr
     }
 
@@ -4520,8 +4539,8 @@ impl Graph {
         (*this).companion_
     }
 
-    // Swap the graph with its companion graph to turn the output of one phase
-    // into the input of the next phase.
+    /// Swap the graph with its companion graph to turn the output of one phase
+    /// into the input of the next phase.
     #[inline]
     pub unsafe fn SwapWithCompanion(this: *mut Self) {
         let companion = Self::GetOrCreateCompanion(this);
@@ -4597,6 +4616,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<Op>::turboshaft_inputs_const_578b3(op as *const OperationT<Op>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4608,6 +4629,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<Op>::turboshaft_inputs_const_f504b(op as *const OperationT<Op>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4619,6 +4642,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<Op>::turboshaft_inputs_const_1d50b(op as *const OperationT<Op>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4630,6 +4655,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<Op>::turboshaft_inputs_const_0fef5(op as *const OperationT<Op>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4641,6 +4668,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<Op>::turboshaft_inputs_const_1ff9d(op as *const OperationT<Op>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4652,6 +4681,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<Op>::turboshaft_inputs_const_e64b7(op as *const OperationT<Op>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4664,6 +4695,8 @@ impl Graph {
         let range_1 =
             OperationT::<ArrayAtomicRMWOp>::turboshaft_inputs_const_f94bb(op as *const OperationT<ArrayAtomicRMWOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4676,6 +4709,8 @@ impl Graph {
         let range_1 =
             OperationT::<ArrayLengthOp>::turboshaft_inputs_const_330f4(op as *const OperationT<ArrayLengthOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4688,6 +4723,8 @@ impl Graph {
         let range_1 =
             OperationT::<AssertNotNullOp>::turboshaft_inputs_const_7d9f7(op as *const OperationT<AssertNotNullOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4699,6 +4736,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<AtomicRMWOp>::turboshaft_inputs_const_b0f6e(op as *const OperationT<AtomicRMWOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4712,6 +4751,8 @@ impl Graph {
             op as *const OperationT<AtomicWord32PairOp>,
         );
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4723,6 +4764,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<CallOp>::turboshaft_inputs_const_20d43(op as *const OperationT<CallOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4734,6 +4777,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<CheckMapsOp>::turboshaft_inputs_const_f9b8e(op as *const OperationT<CheckMapsOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4746,6 +4791,8 @@ impl Graph {
         let range_1 =
             OperationT::<CompareMapsOp>::turboshaft_inputs_const_5730a(op as *const OperationT<CompareMapsOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4757,6 +4804,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<DebugPrintOp>::turboshaft_inputs_const_d4790(op as *const OperationT<DebugPrintOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4769,6 +4818,8 @@ impl Graph {
         let range_1 =
             OperationT::<FastApiCallOp>::turboshaft_inputs_const_3ca87(op as *const OperationT<FastApiCallOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4780,6 +4831,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<FrameStateOp>::turboshaft_inputs_const_2a652(op as *const OperationT<FrameStateOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4792,6 +4845,8 @@ impl Graph {
         let range_1 =
             OperationT::<JSStackCheckOp>::turboshaft_inputs_const_fe7da(op as *const OperationT<JSStackCheckOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4803,6 +4858,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<LoadOp>::turboshaft_inputs_const_82286(op as *const OperationT<LoadOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4821,6 +4878,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(op as *const OperationT<PhiOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4832,6 +4891,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<ReturnOp>::turboshaft_inputs_const_9e201(op as *const OperationT<ReturnOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4843,6 +4904,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<StoreOp>::turboshaft_inputs_const_def19(op as *const OperationT<StoreOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4856,6 +4919,8 @@ impl Graph {
             op as *const OperationT<StringLocaleCompareIntlOp>,
         );
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4868,6 +4933,8 @@ impl Graph {
         let range_1 =
             OperationT::<StructAtomicRMWOp>::turboshaft_inputs_const_a6828(op as *const OperationT<StructAtomicRMWOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4879,6 +4946,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<StructGetOp>::turboshaft_inputs_const_f1ba9(op as *const OperationT<StructGetOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4890,6 +4959,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<StructSetOp>::turboshaft_inputs_const_c08e5(op as *const OperationT<StructSetOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4901,6 +4972,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<TailCallOp>::turboshaft_inputs_const_7e700(op as *const OperationT<TailCallOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4912,6 +4985,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<TrapIfOp>::turboshaft_inputs_const_1cbd9(op as *const OperationT<TrapIfOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4923,6 +4998,8 @@ impl Graph {
         // real dataflow use.
         let range_1 = OperationT::<WasmTrapOp>::turboshaft_inputs_const_f0a71(op as *const OperationT<WasmTrapOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4935,6 +5012,8 @@ impl Graph {
         let range_1 =
             OperationT::<WasmTypeCastOp>::turboshaft_inputs_const_a50b1(op as *const OperationT<WasmTypeCastOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4947,6 +5026,8 @@ impl Graph {
         let range_1 =
             OperationT::<WasmTypeCheckOp>::turboshaft_inputs_const_c66f5(op as *const OperationT<WasmTypeCheckOp>);
         for input in rt::values(range_1.begin(), range_1.end()) {
+            // Tuples should never be used as input (except inside other tuples, which
+            // returned early above).
             SaturatedUint8::Incr(&raw mut (*Self::Get(this, input)).saturated_use_count);
         }
     }
@@ -4963,6 +5044,9 @@ impl Graph {
         }
     }
 
+    /// Allocates pointer-stable storage for new blocks, and pushes the pointers
+    /// to that storage to `bound_blocks_`. Initialization of the blocks is defered
+    /// to when they are actually constructed in `NewBlocks`.
     #[inline(never)]
     pub unsafe fn AllocateNewBlocks(this: *mut Self) {
         let kMinCapacity: usize = 32;
@@ -4988,6 +5072,7 @@ impl Graph {
                 old_all_blocks.length() as usize,
             );
         }
+        // Eventually most new blocks will be bound anyway, so pre-allocate as well.
         ZoneVector::<*mut Block>::internal_reserve_usize_5e1d3(
             &raw mut (*this).bound_blocks_,
             (*this).all_blocks_.size(),
@@ -5030,6 +5115,10 @@ impl Block {
 
     #[inline(always)]
     pub unsafe fn HasPhis(this: *const Self, graph: *const Graph) -> bool {
+        // TODO(dmercadier): consider re-introducing the invariant that Phis are
+        // always at the begining of a block to speed up such functions. Currently,
+        // in practice, Phis do not appear after the first non-FrameState non-Constant
+        // operation, but this is not enforced.
         let range_1 = Graph::operations_const(graph, this);
         let mut begin_1 =
             iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
@@ -5061,6 +5150,9 @@ impl PrintAsBlockHeader {
 }
 
 impl Block {
+    /// Computes the dominators of the this block, assuming that the dominators of
+    /// its predecessors are already computed. Returns the depth of the current
+    /// block in the dominator tree.
     #[inline]
     pub unsafe fn ComputeDominator(this: *mut Self) -> u32 {
         if Self::LastPredecessor(this).is_null() {
@@ -5069,6 +5161,15 @@ impl Block {
             // special case for when the start block is reached.
             RandomAccessStackDominatorNode_Block::SetAsDominatorRoot(this as *mut RandomAccessStackDominatorNode_Block);
         } else {
+            // If the block has one or more predecessors, the dominator is the lowest
+            // common ancestor (LCA) of all of the predecessors.
+
+            // Note that for BranchTarget, there is a single predecessor. This doesn't
+            // change the logic: the loop won't be entered, and the first (and only)
+            // predecessor is set as the dominator.
+            // Similarly, since we compute dominators on the fly, when we reach a
+            // kLoopHeader, we haven't visited its body yet, and it should only have one
+            // predecessor (the backedge is not here yet), which is its dominator.
             let mut dominator = Self::LastPredecessor(this);
             let mut pred = Self::NeighboringPredecessor(dominator);
             while !pred.is_null() {

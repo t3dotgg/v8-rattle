@@ -53,6 +53,14 @@ use crate::lib::string::{
 };
 use crate::lib::string_view::basic_string_view;
 
+// "redline mutate": applies mutators or generators to a program and measures
+// how often the result is accepted by V8's parser and, optionally, how it
+// behaves when executed. This is the black-box test bench for every
+// mutator/generator and the way to look at what they produce.
+//
+// "redline audit" is the same bench in one fixed mode: every generator from
+// an empty program, run in the target, crashes counted per signature.
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"mutate".as_ptr());
 
 pub static kUsage: rt::Const<[i8; 1864]> = rt::Const::new(rt::chars(b"usage: redline mutate [flags] FILE...\n       redline mutate [flags] --source=CODE\n       redline mutate [flags] --generate\n\nApplies mutators (or generators) to the input program(s) and reports\nhow many results V8 accepts syntactically and, with --run, how they\nbehave in d8. Use it to test and look at every mutator/generator.\n\nflags:\n  --mutator=NAME,...|all   mutators to apply (default: all)\n  --generator=NAME,...|all test generators instead: each sample inserts\n                           generated code at a random place of the input\n  --generate               start from an empty program\n  --n=K                    samples per mutator/generator and input (20)\n  --rounds=R               sub-mutations per sample (1)\n  --seed=S                 base seed (1); sample i uses seed S+i\n  --partner=FILE           donor program for Splice/Combine (default:\n                           the next input file, or the input itself)\n  --print                  print every produced program\n  --print-invalid          print programs V8 rejects, with the error\n  --print-failed           print programs that fail at runtime (--run)\n  --out-dir=DIR            also write samples to DIR/<name>-<i>.js\n  --run                    execute results in d8 (--d8=PATH or $REDLINE_D8)\n  --d8-args=ARGS --timeout-ms=N   target options for --run\n  --prelude=FILE|none      JS prepended at execution time (default: the\n                           built-in mjsunit assertion stubs)\n  --v8-flags=FLAGS         flags for the in-process V8 syntax oracle\n  --tunable=NAME=V,...     set numbers inside generators/mutators (the same\n                           names as redline fuzz --help-tunables)\n  --list                   list mutators and generators and exit\n  --no-introspect          with --run: do not ask the target about its globals\n  --quiet                  only print the summary\n"));
@@ -82,7 +90,7 @@ pub struct Options {
     pub introspect: bool,
     pub v8_flags: string,
     pub prelude: string,
-    // redline audit: crash signatures per generator, judged by `threshold`.
+    /// redline audit: crash signatures per generator, judged by `threshold`.
     pub audit: bool,
     pub threshold: f64,
 }
@@ -508,8 +516,8 @@ pub unsafe fn FirstLine(ret: *mut string, s: *const string) {
     core::mem::forget(_line);
 }
 
-// Shared evaluation of one produced program: syntax oracle, optional
-// execution, printing and statistics.
+/// Shared evaluation of one produced program: syntax oracle, optional
+/// execution, printing and statistics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Evaluator {
@@ -522,7 +530,7 @@ pub struct Evaluator {
     pub executed_: usize,
     pub succeeded_: usize,
     pub crashed_: usize,
-    // Programs per component, and crash signature -> count per component.
+    /// Programs per component, and crash signature -> count per component.
     pub samples_: map_string_usize,
     pub crashes_: map_string_map_string_usize,
 }
@@ -752,13 +760,13 @@ impl Evaluator {
     #[inline]
     pub unsafe fn crashed(this: *const Self) -> usize { (*this).crashed_ }
 
-    // The index of the input program being processed (part of --out-dir names).
+    /// The index of the input program being processed (part of --out-dir names).
     #[inline]
     pub unsafe fn set_input_index(this: *mut Self, index: usize) { (*this).input_index_ = index; }
 
-    // redline audit: one line per generator that crashed, the generator's
-    // largest share of one signature, and the verdict. Returns the number of
-    // generators above the threshold.
+    /// redline audit: one line per generator that crashed, the generator's
+    /// largest share of one signature, and the verdict. Returns the number of
+    /// generators above the threshold.
     #[inline]
     pub unsafe fn PrintAudit(this: *const Self) -> i32 {
         rt::printf(
@@ -906,10 +914,10 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
         return kExitOk;
     }
     // Inputs.
-    let mut inputs = vector_pair_string_string::new();
+    let mut inputs = vector_pair_string_string::new(); // name, source
     let _inputs = rt::guard(&raw mut inputs);
     if (*options).generate {
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<6, 1>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<6, 1>(
             &raw mut inputs,
             c"empty".as_ptr() as *const [i8; 6],
             rt::EMPTY.as_ptr() as *const [i8; 1],
@@ -922,7 +930,7 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
             _of: std::marker::PhantomData,
         },
     ) {
-        vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1088_e1ee8(
+        vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1091_e1ee8(
             &raw mut inputs,
             c"<source>".as_ptr() as *const [i8; 9],
             &raw mut (*options).source,
@@ -1252,7 +1260,7 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
                                 {
                                     rt::local!(range_10, vector_MemberSlot);
                                     Builder::MemberSlots(range_10, builder);
-                                    let ___range7 = rt::guard(range_10);
+                                    let _range_10 = rt::guard(range_10);
                                     for s in rt::each(
                                         vector_MemberSlot::begin(range_10).__i_,
                                         vector_MemberSlot::end(range_10).__i_,
@@ -1563,9 +1571,13 @@ pub unsafe fn RunBench(flags: *const Flags, audit: bool) -> i32 {
     kExitOk
 }
 
-pub unsafe fn Run(flags: *const Flags) -> i32 { RunBench(flags, false) }
+pub unsafe fn Run(flags: *const Flags) -> i32 {
+    RunBench(flags, /* audit= */ false)
+}
 
-pub unsafe fn RunAudit(flags: *const Flags) -> i32 { RunBench(flags, true) }
+pub unsafe fn RunAudit(flags: *const Flags) -> i32 {
+    RunBench(flags, /* audit= */ true)
+}
 
 pub static kMutateCommand: rt::Const<Command> = rt::Const::new(Command {
     name: c"mutate".as_ptr(),

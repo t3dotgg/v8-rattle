@@ -1538,6 +1538,7 @@ impl SmoothedBytesAndDuration_Update_Test {
                 }
             }
         }
+        // The throughput decays with a half-life of 1ms.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(

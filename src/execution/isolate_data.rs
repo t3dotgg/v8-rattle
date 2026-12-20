@@ -207,64 +207,73 @@ impl JSBuiltinDispatchHandleRoot {
     }
 }
 
-// This class contains a collection of data accessible from both C++ runtime
-// and compiled code (including builtins, interpreter bytecode handlers and
-// optimized code). The compiled code accesses the isolate data fields
-// indirectly via the root register.
+/// This class contains a collection of data accessible from both C++ runtime
+/// and compiled code (including builtins, interpreter bytecode handlers and
+/// optimized code). The compiled code accesses the isolate data fields
+/// indirectly via the root register.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateData {
     pub cage_base_: usize,
-    // Fields related to the system and JS stack. In particular, this contains
-    // the stack limit used by stack checks in generated code.
+    /// Fields related to the system and JS stack. In particular, this contains
+    /// the stack limit used by stack checks in generated code.
     pub stack_guard_: StackGuard,
-    // These flags are regularly checked by write barriers.
+    //
+    // Hot flags that are regularly checked.
+    //
+    /// These flags are regularly checked by write barriers.
     pub is_marking_flag_: Flags<u8, u8>,
     pub is_marking_flag_padding_: u8,
     pub is_shared_space_isolate_flag_: u8,
     pub uses_shared_heap_flag_: u8,
-    // Storage for is_profiling and should_check_side_effects booleans.
-    // This value is checked on every API callback/getter call.
+    /// Storage for is_profiling and should_check_side_effects booleans.
+    /// This value is checked on every API callback/getter call.
     pub execution_mode_: Flags_63e2,
-    // Whether the StackFrameIteratorForProfiler can successfully iterate the
-    // current stack. The only valid values are 0 or 1.
+    //
+    // Not super hot flags, which are put here because we have to align the
+    // builtin entry table to kSystemPointerSize anyway.
+    //
+    /// Whether the StackFrameIteratorForProfiler can successfully iterate the
+    /// current stack. The only valid values are 0 or 1.
     pub stack_is_iterable_: u8,
-    // Field to pass value for error throwing builtins. Currently, it is used to
-    // pass the type of the `Dataview` operation to print out operation's name in
-    // case of an error.
+    /// Field to pass value for error throwing builtins. Currently, it is used to
+    /// pass the type of the `Dataview` operation to print out operation's name in
+    /// case of an error.
     pub error_message_param_: u8,
-    // Whether we are using SetPrototypeProperties together with LazyClosures.
+    /// Whether we are using SetPrototypeProperties together with LazyClosures.
     pub has_lazy_closures_: u8,
+    /// Ensure the following tables are kSystemPointerSize-byte aligned.
     pub tables_alignment_padding_: [u8; IsolateData::kTablesAlignmentPaddingSize as usize],
-    // A pointer to the static offsets vector (used to pass results from the
-    // irregexp engine to the rest of V8), or nullptr if the static offsets
-    // vector is currently in use.
+    /// A pointer to the static offsets vector (used to pass results from the
+    /// irregexp engine to the rest of V8), or nullptr if the static offsets
+    /// vector is currently in use.
     pub regexp_static_result_offsets_vector_: *mut i32,
-    // Tier 0 tables. See also builtin_entry_table_ and builtin_table_.
+    /// Tier 0 tables. See also builtin_entry_table_ and builtin_table_.
     pub builtin_tier0_entry_table_: [usize; crate::builtin_definitions::TIER0_COUNT as usize],
     pub builtin_tier0_table_: [usize; crate::builtin_definitions::TIER0_COUNT as usize],
     pub new_allocation_info_: LinearAllocationArea,
     pub old_allocation_info_: LinearAllocationArea,
     pub last_young_allocation_: usize,
-    // Aligns fast_c_call_XXX fields so that they stay in the same CPU cache line.
+    /// Aligns fast_c_call_XXX fields so that they stay in the same CPU cache line.
     pub fast_c_call_alignment_padding_: [usize; kFastCCallAlignmentPaddingCount as usize],
-    // The FP and PC that are saved right before MacroAssembler::CallCFunction.
+    /// The FP and PC that are saved right before MacroAssembler::CallCFunction.
     pub fast_c_call_caller_pc_: usize,
     pub fast_c_call_caller_fp_: usize,
-    // The address of the fast API callback right before it's executed from
-    // generated code.
+    /// The address of the fast API callback right before it's executed from
+    /// generated code.
     pub fast_api_call_target_: usize,
-    // Used for implementation of LongTaskStats. Counts the number of potential
-    // long tasks.
+    /// Used for implementation of LongTaskStats. Counts the number of potential
+    /// long tasks.
     pub long_task_stats_counter_: usize,
     pub thread_local_top_: ThreadLocalTop,
     pub handle_scope_data_: HandleScopeData,
     pub handle_scope_implementer_: HandleScopeImplementer,
-    // These fields are accessed through the API, offsets must be kept in sync
-    // with v8::internal::Internals (in include/v8-internal.h) constants. The
-    // layout consistency is verified in Isolate::CheckIsolateLayout() using
-    // runtime checks.
+    /// These fields are accessed through the API, offsets must be kept in sync
+    /// with v8::internal::Internals (in include/v8-internal.h) constants. The
+    /// layout consistency is verified in Isolate::CheckIsolateLayout() using
+    /// runtime checks.
     pub embedder_data_: [*mut rt::c_void; Internals::kNumIsolateDataSlots as usize],
+    // Tables containing pointers to objects outside of the V8 sandbox.
     pub external_pointer_table_: ExternalPointerTable,
     pub shared_external_pointer_table_: *mut ExternalPointerTable,
     pub cpp_heap_pointer_table_: CppHeapPointerTable,
@@ -273,46 +282,54 @@ pub struct IsolateData {
     pub shared_trusted_pointer_table_: *mut TrustedPointerTable,
     pub trusted_pointer_publishing_scope_: *mut TrustedPointerPublishingScope,
     pub js_dispatch_table_: JSDispatchTable,
-    // This is a storage for an additional argument for the Api callback thunk
-    // functions, see InvokeAccessorGetterCallback and InvokeFunctionCallback.
+    /// This is a storage for an additional argument for the Api callback thunk
+    /// functions, see InvokeAccessorGetterCallback and InvokeFunctionCallback.
     pub api_callback_thunk_argument_: usize,
-    // Storage for an additional (untagged) argument for
-    // Runtime::kRegExpExecInternal2, required since runtime functions only
-    // accept tagged arguments.
+    /// Storage for an additional (untagged) argument for
+    /// Runtime::kRegExpExecInternal2, required since runtime functions only
+    /// accept tagged arguments.
     pub regexp_exec_vector_argument_: usize,
-    // This is data that should be preserved on newly created continuations.
+    /// This is data that should be preserved on newly created continuations.
     pub continuation_preserved_embedder_data_: Tagged_Object,
+    /// Cache for EnqueueMicrotask: avoids the NativeContext → EPT →
+    /// MicrotaskQueue chain when the same NativeContext is seen repeatedly.
+    /// Set lazily by EnqueueMicrotask, cleared at the end of RunMicrotasks.
     pub current_microtask_queue_: *mut MicrotaskQueue,
     pub current_microtask_native_context_: Tagged_Object,
-    // Pointer to the direct-mapped AllocationSiteCache owned by Isolate (cleared
-    // on every GC prologue) for JSArray elements transition tracking.
+    /// Pointer to the direct-mapped AllocationSiteCache owned by Isolate (cleared
+    /// on every GC prologue) for JSArray elements transition tracking.
     pub allocation_site_cache_: *mut AllocationSiteCache,
     pub roots_table_: RootsTable,
     pub external_reference_table_: ExternalReferenceTable,
-    // The entry points for builtins. This corresponds to
-    // InstructionStream::InstructionStart() for each InstructionStream object in
-    // the builtins table below. The entry table is in IsolateData for easy access
-    // through kRootRegister.
+    /// The entry points for builtins. This corresponds to
+    /// InstructionStream::InstructionStart() for each InstructionStream object in
+    /// the builtins table below. The entry table is in IsolateData for easy access
+    /// through kRootRegister.
     pub builtin_entry_table_: [usize; crate::builtin_definitions::COUNT as usize],
-    // The entries in this array are tagged pointers to Code objects.
+    /// The entries in this array are tagged pointers to Code objects.
     pub builtin_table_: [usize; crate::builtin_definitions::COUNT as usize],
     pub active_stack_: *mut StackMemory,
     pub active_suspender_: internal_Tagged_c3d49<WasmSuspenderObject, Tagged_HeapObject>,
-    // Stamp value which is increased on every
-    // v8::Isolate::DateTimeConfigurationChangeNotification(..).
+    /// Stamp value which is increased on every
+    /// v8::Isolate::DateTimeConfigurationChangeNotification(..).
     pub date_cache_stamp_: i32,
-    // Boolean value indicating that DateCache is used (i.e. JSDate instances
-    // were created in this Isolate).
+    /// Boolean value indicating that DateCache is used (i.e. JSDate instances
+    /// were created in this Isolate).
     pub is_date_cache_used_: u8,
     pub default_locale_may_require_special_case_mapping_: u8,
+    /// Padding for aligning raw_arguments_.
     pub raw_arguments_padding_: [u8; IsolateData::kRawArgumentsPaddingSize as usize],
-    // Storage for raw values passed from CSA/Torque to runtime functions.
+    /// Storage for raw values passed from CSA/Torque to runtime functions.
     pub raw_arguments_: [IsolateData_RawArgument; 2],
-    // Counts deopt points if deopt_every_n_times is enabled.
+    /// Counts deopt points if deopt_every_n_times is enabled.
     pub stress_deopt_count_: usize,
-    // Cache of CpuFeatures::SupportedFeatures() for easy access from generated
-    // code.
+    /// Cache of CpuFeatures::SupportedFeatures() for easy access from generated
+    /// code.
     pub cpu_features_: EnumSet<u32, u32>,
+    /// Ensure the size is 8-byte aligned in order to make alignment of the field
+    /// following the IsolateData field predictable. This solves the issue with
+    /// C++ compilers for 32-bit platforms which are not consistent at aligning
+    /// int64_t fields.
     pub trailing_padding_: [u8; IsolateData::kTrailingPaddingSize as usize],
 }
 
@@ -381,13 +398,13 @@ impl IsolateData {
 
     pub const kIsolateRootBias: isize = kRootRegisterBias as isize;
 
-    // The value of the kRootRegister.
+    /// The value of the kRootRegister.
     #[inline]
     pub unsafe fn isolate_root(this: *const Self) -> usize {
         (this as usize).wrapping_add(Self::kIsolateRootBias as usize)
     }
 
-    // Root-register-relative offsets.
+    /// Root-register-relative offsets.
     #[inline]
     pub unsafe fn isolate_data_offset() -> i32 { -Self::kIsolateRootBias as i32 }
 
@@ -1273,7 +1290,7 @@ impl IsolateData {
     #[inline]
     pub unsafe fn fast_api_call_target(this: *const Self) -> usize { (*this).fast_api_call_target_ }
 
-    // The value of kPointerCageBaseRegister.
+    /// The value of kPointerCageBaseRegister.
     #[inline]
     pub unsafe fn cage_base(this: *const Self) -> usize { (*this).cage_base_ }
 
@@ -1366,7 +1383,7 @@ impl IsolateData {
         (*this).active_suspender_ = v;
     }
 
-    // Accessors for storage of raw arguments for runtime functions.
+    /// Accessors for storage of raw arguments for runtime functions.
     #[inline]
     pub unsafe fn GetRawArgument<T: Copy>(this: *const Self, index: u32) -> T {
         *(&raw const (*(&raw const (*this).raw_arguments_ as *const IsolateData_RawArgument).offset(index as isize))
@@ -1828,7 +1845,7 @@ impl IsolateData {
     pub const kSizeOffsetEnd: IsolateData_Enum = (IsolateData::kSizeOffset as usize + 0 - 1) as i32;
 }
 
-// Storage for raw values passed from CSA/Torque to runtime functions.
+/// Storage for raw values passed from CSA/Torque to runtime functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateData_RawArgument {

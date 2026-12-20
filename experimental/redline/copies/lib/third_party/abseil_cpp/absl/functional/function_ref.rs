@@ -58,7 +58,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 
 impl absl_FunctionRef_fn_280ac {
-    // Internal constructor to supersede the copying constructor
+    /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn absl_new_HashKey_Hash_Binding_ptr_1_0_in_place_t_HashKey_Hash_Binding_ptr_1_0_ref_99_df92d(
         p1: in_place_t,
@@ -93,7 +93,7 @@ impl absl_FunctionRef_fn_280ac {
         this
     }
 
-    // Constructs a FunctionRef from any invocable type.
+    /// Constructs a FunctionRef from any invocable type.
     #[inline]
     pub unsafe fn new_dc6d(f: *mut container_internal_HashKey_Hash_Binding_ptr_1_0_28521) -> Self {
         Self::absl_new_HashKey_Hash_Binding_ptr_1_0_in_place_t_HashKey_Hash_Binding_ptr_1_0_ref_99_df92d(in_place, f)

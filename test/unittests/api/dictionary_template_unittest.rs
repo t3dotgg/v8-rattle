@@ -112,13 +112,10 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
                 DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test_TestBody_property_names.p(),
             ),
         );
-        let mut values: [MaybeLocal<Value>; 2] = {
-            let mut v_1 = rt::room!([MaybeLocal<Value>; 2]);
-            rt::construct_array(&raw mut v_1 as *mut MaybeLocal<Value>, 2usize, |e_2| {
-                *e_2 = MaybeLocal::<Value>::new()
-            });
-            v_1
-        };
+        let mut values = rt::room!([MaybeLocal<Value>; 2]);
+        rt::construct_array(&raw mut values as *mut MaybeLocal<Value>, rt::len(&raw const values), |e_1| {
+            *e_1 = MaybeLocal::<Value>::new()
+        });
         let instance = DictionaryTemplate::NewInstance(
             Local::<DictionaryTemplate>::op_arrow(&raw const tpl),
             WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
@@ -134,13 +131,13 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, AssertHelper);
-                    Message::ctor(t_3.p());
-                    let a_4 = t_3.live() as *const Message;
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_5, string);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::ctor(t_2.p());
+                    let a_3 = t_2.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_5.p(),
+                        t_4.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
@@ -150,16 +147,16 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
                         35,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_6.p(),
+                                t_5.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"instance.IsEmpty()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_6.live()
+                            t_5.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_5.live(), a_4);
+                    AssertHelper::op_assign(t_4.live(), a_3);
                 }
             }
         }
@@ -186,13 +183,13 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, AssertHelper);
-                    Message::ctor(t_7.p());
-                    let a_8 = t_7.live() as *const Message;
+                    rt::temp!(t_6, Message);
+                    rt::temp!(t_9, string);
+                    rt::temp!(t_8, AssertHelper);
+                    Message::ctor(t_6.p());
+                    let a_7 = t_6.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_9.p(),
+                        t_8.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
@@ -202,16 +199,16 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
                         37,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_10.p(),
+                                t_9.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"instance->HasOwnProperty(context(), v8_str(isolate(), \"a\")).ToChecked()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_10.live()
+                            t_9.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_9.live(), a_8);
+                    AssertHelper::op_assign(t_8.live(), a_7);
                 }
             }
         }
@@ -238,13 +235,13 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, AssertHelper);
-                    Message::ctor(t_11.p());
-                    let a_12 = t_11.live() as *const Message;
+                    rt::temp!(t_10, Message);
+                    rt::temp!(t_13, string);
+                    rt::temp!(t_12, AssertHelper);
+                    Message::ctor(t_10.p());
+                    let a_11 = t_10.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_13.p(),
+                        t_12.p(),
                         TestPartResult::kNonFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/dictionary-template-unittest.cc".as_ptr(),
@@ -254,16 +251,16 @@ impl DictionaryTemplateTest_SetPropertiesAndInstantiateWithoutValues_Test {
                         39,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_14.p(),
+                                t_13.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"instance->HasOwnProperty(context(), v8_str(isolate(), \"b\")).ToChecked()".as_ptr(),
                                 c"true".as_ptr(),
                                 c"false".as_ptr(),
                             );
-                            t_14.live()
+                            t_13.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_13.live(), a_12);
+                    AssertHelper::op_assign(t_12.live(), a_11);
                 }
             }
         }
@@ -1813,6 +1810,7 @@ impl DictionaryTemplateTest_HoleNanCanonicalization_Test {
                 }
             }
         }
+        // The property must be mutable and not in Read-Only space.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_ToChecked_const_dd023(

@@ -59,42 +59,74 @@ use crate::third_party::re2::src::re2::re2::{
 use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 use crate::third_party::re2::src::util::strutil::PrefixSuccessor;
 
-// Controls whether the DFA should bail out early if the NFA would be faster.
+// A DFA (deterministic finite automaton)-based regular expression search.
+//
+// The DFA search has two main parts: the construction of the automaton,
+// which is represented by a graph of State structures, and the execution
+// of the automaton over a given input string.
+//
+// The basic idea is that the State graph is constructed so that the
+// execution can simply start with a state s, and then for each byte c in
+// the input string, execute "s = s->next[c]", checking at each point whether
+// the current s represents a matching state.
+//
+// The simple explanation just given does convey the essence of this code,
+// but it omits the details of how the State graph gets constructed as well
+// as some performance-driven optimizations to the execution of the automaton.
+// All these details are explained in the comments for the code following
+// the definition of class DFA.
+//
+// See http://swtch.com/~rsc/regexp/ for a very bare-bones equivalent.
+
+// Silence "zero-sized array in struct/union" warning for DFA::State::next_.
+
+/// Controls whether the DFA should bail out early if the NFA would be faster.
 pub static dfa_should_bail_when_slow: rt::Global<bool> = rt::Global::new(true);
 
 impl Prog {
+    /// Controls whether the DFA should bail out early if the NFA would be faster.
+    /// FOR TESTING ONLY.
     pub unsafe fn TESTING_ONLY_set_dfa_should_bail_when_slow(b: bool) { *dfa_should_bail_when_slow.p() = b; }
 }
 
-// Changing this to true compiles in prints that trace execution of the DFA.
-// Generates a lot of output -- only useful for debugging.
+/// Changing this to true compiles in prints that trace execution of the DFA.
+/// Generates a lot of output -- only useful for debugging.
 pub const ExtraDebug: bool = false;
 
-// A DFA implementation of a regular expression program.
-// Since this is entirely a forward declaration mandated by C++,
-// some of the comments here are better understood after reading
-// the comments in the sections that follow the DFA definition.
+/// A DFA implementation of a regular expression program.
+/// Since this is entirely a forward declaration mandated by C++,
+/// some of the comments here are better understood after reading
+/// the comments in the sections that follow the DFA definition.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA {
-    // Constant after initialization.
+    /// Constant after initialization.
+    /// The regular expression program to run.
     pub prog_: *mut Prog,
+    /// The kind of DFA.
     pub kind_: Prog_MatchKind,
+    /// initialization failed (out of memory)
     pub init_failed_: bool,
+    /// mutex_ >= cache_mutex_.r
     pub mutex_: Mutex,
-    // Scratch areas, protected by mutex_.
+    /// Scratch areas, protected by mutex_.
+    /// Two pre-allocated work queues.
     pub q0_: *mut DFA_Workq,
     pub q1_: *mut DFA_Workq,
+    /// Pre-allocated stack for AddToQueue
     pub stack_: PODArray<i32>,
-    // State* cache.  Many threads use and add to the cache simultaneously,
-    // holding cache_mutex_ for reading and mutex_ (above) when adding.
-    // If the cache fills and needs to be discarded, the discarding is done
-    // while holding cache_mutex_ for writing, to avoid interrupting other
-    // readers.  Any State* pointers are only valid while cache_mutex_
-    // is held.
+    /// State* cache.  Many threads use and add to the cache simultaneously,
+    /// holding cache_mutex_ for reading and mutex_ (above) when adding.
+    /// If the cache fills and needs to be discarded, the discarding is done
+    /// while holding cache_mutex_ for writing, to avoid interrupting other
+    /// readers.  Any State* pointers are only valid while cache_mutex_
+    /// is held.
     pub cache_mutex_: Mutex,
+    /// Total memory budget for all States.
     pub mem_budget_: isize,
+    /// Amount of memory remaining for new States.
     pub state_budget_: isize,
+    /// All States computed so far.
     pub state_cache_: flat_hash_set_State_ptr_5084,
     pub start_: [DFA_StartInfo; DFA::kMaxStart as usize],
 }
@@ -104,15 +136,22 @@ impl DFA {
     pub unsafe fn ok(this: *const Self) -> bool { !(*this).init_failed_ }
 }
 
-// A single DFA state.  The DFA is represented as a graph of these
-// States, linked by the next_ pointers.  If in state s and reading
-// byte c, the next state should be s->next_[c].
+/// A single DFA state.  The DFA is represented as a graph of these
+/// States, linked by the next_ pointers.  If in state s and reading
+/// byte c, the next state should be s->next_[c].
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA_State {
+    /// Instruction pointers in the state.
     pub inst_: *mut i32,
+    /// # of inst_ pointers.
     pub ninst_: i32,
+    /// Empty string bitfield flags in effect on the way
+    /// into this state, along with kFlagMatch if this
+    /// is a matching state.
     pub flag_: u32,
+    /// Outgoing arrows from State,
+    /// one per input byte class
     pub next_: [__Cr_atomic_d8969<*mut DFA_State>; 0],
 }
 
@@ -146,10 +185,15 @@ pub unsafe fn op_eq(a: *const DFA_State, b: *const DFA_State) -> bool {
 
 pub type DFA_Enum_144 = u32;
 impl DFA {
+    /// imaginary byte at end of text
     pub const kByteEndText: DFA_Enum_144 = 256;
+    /// State.flag_: bits holding kEmptyXXX flags
     pub const kFlagEmptyMask: DFA_Enum_144 = 0xFF;
+    /// State.flag_: this is a matching state
     pub const kFlagMatch: DFA_Enum_144 = 0x0100;
+    /// State.flag_: last byte was a word char
     pub const kFlagLastWord: DFA_Enum_144 = 0x0200;
+    /// needed kEmpty bits are or'ed in shifted left
     pub const kFlagNeedShift: DFA_Enum_144 = 16;
 }
 
@@ -179,15 +223,21 @@ impl DFA_StateEqual {
 
 pub type DFA_Enum_174 = u32;
 impl DFA {
+    /// Indices into start_ for unanchored searches.
+    /// Add kStartAnchored for anchored searches.
+    /// text at beginning of context
     pub const kStartBeginText: DFA_Enum_174 = 0;
+    /// text at beginning of line
     pub const kStartBeginLine: DFA_Enum_174 = 2;
+    /// text follows a word character
     pub const kStartAfterWordChar: DFA_Enum_174 = 4;
+    /// text follows non-word character
     pub const kStartAfterNonWordChar: DFA_Enum_174 = 6;
     pub const kMaxStart: DFA_Enum_174 = 8;
     pub const kStartAnchored: DFA_Enum_174 = 1;
 }
 
-// Search parameters
+/// Search parameters
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA_SearchParams {
@@ -199,7 +249,9 @@ pub struct DFA_SearchParams {
     pub run_forward: bool,
     pub start: *mut DFA_State,
     pub cache_lock: *mut DFA_RWLocker,
+    /// "out" parameter: whether search gave up
     pub failed: bool,
+    /// "out" parameter: end pointer for match
     pub ep: *const i8,
     pub matches: *mut SparseSet,
 }
@@ -227,8 +279,8 @@ impl DFA_SearchParams {
     }
 }
 
-// Before each search, the parameters to Search are analyzed by
-// AnalyzeSearch to determine the state in which to start.
+/// Before each search, the parameters to Search are analyzed by
+/// AnalyzeSearch to determine the state in which to start.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA_StartInfo {
@@ -243,7 +295,7 @@ impl DFA_StartInfo {
 }
 
 impl DFA {
-    // Looks up bytes in bytemap_ but handles case c == kByteEndText too.
+    /// Looks up bytes in bytemap_ but handles case c == kByteEndText too.
     #[inline]
     pub unsafe fn ByteMap(this: *mut Self, c: i32) -> i32 {
         if c == Self::kByteEndText as i32 {
@@ -253,22 +305,34 @@ impl DFA {
     }
 }
 
-// Shorthand for casting to uint8_t*.
+/// Shorthand for casting to uint8_t*.
 #[inline]
 pub unsafe fn BytePtr(v: *const rt::c_void) -> *const u8 { v as *const u8 }
 
-// Internally, the DFA uses a sparse array of
-// program instruction pointers as a work queue.
-// In leftmost longest mode, marks separate sections
-// of workq that started executing at different
-// locations in the string (earlier locations first).
+// Work queues
+
+// Marks separate thread groups of different priority
+// in the work queue when in leftmost-longest matching mode.
+
+// Separates the match IDs from the instructions in inst_.
+// Used only for "many match" DFA states.
+
+/// Internally, the DFA uses a sparse array of
+/// program instruction pointers as a work queue.
+/// In leftmost longest mode, marks separate sections
+/// of workq that started executing at different
+/// locations in the string (earlier locations first).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA_Workq {
     pub base: SparseSet,
+    /// size excluding marks
     pub n_: i32,
+    /// maximum number of marks
     pub maxmark_: i32,
+    /// id of next mark
     pub nextmark_: i32,
+    /// last inserted was mark
     pub last_was_mark_: bool,
 }
 
@@ -276,7 +340,7 @@ impl DFA_Workq {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { SparseSet::dtor(this as *mut SparseSet); }
 
-    // Constructor: n is number of normal slots, maxmark number of mark slots.
+    /// Constructor: n is number of normal slots, maxmark number of mark slots.
     #[inline]
     pub unsafe fn new(n: i32, maxmark: i32) -> Self {
         Self {
@@ -333,7 +397,9 @@ impl DFA {
         (*this).cache_mutex_ = Mutex::new();
         (*this).mem_budget_ = max_mem;
         (*this).state_cache_ = flat_hash_set_State_ptr_5084::absl_new_510c9();
-        rt::construct_array(&raw mut (*this).start_ as *mut DFA_StartInfo, 8usize, |e_1| *e_1 = DFA_StartInfo::new());
+        rt::construct_array(&raw mut (*this).start_ as *mut DFA_StartInfo, rt::len(&raw const (*this).start_), |e_1| {
+            *e_1 = DFA_StartInfo::new()
+        });
         if ExtraDebug {
             {
                 rt::temp!(t_5, string);
@@ -355,16 +421,16 @@ impl DFA {
             .wrapping_add(Prog::inst_count((*this).prog_, kInstEmptyWidth))
             .wrapping_add(Prog::inst_count((*this).prog_, kInstNop))
             .wrapping_add(nmark)
-            .wrapping_add(1);
+            .wrapping_add(1); // + 1 for start inst
         // Account for space needed for DFA, q0, q1, stack.
         (*this).mem_budget_ = (*this).mem_budget_.wrapping_sub(size_of::<Self>() as isize);
         (*this).mem_budget_ = (*this).mem_budget_.wrapping_sub(
             (Prog::size((*this).prog_).wrapping_add(nmark) as isize)
                 .wrapping_mul((size_of::<i32>() + size_of::<i32>()) as isize)
                 .wrapping_mul(2),
-        );
+        ); // q0, q1
         (*this).mem_budget_ =
-            (*this).mem_budget_.wrapping_sub((nstack as isize).wrapping_mul(size_of::<i32>() as isize));
+            (*this).mem_budget_.wrapping_sub((nstack as isize).wrapping_mul(size_of::<i32>() as isize)); // stack
         if (*this).mem_budget_ < 0 {
             (*this).init_failed_ = true;
             return;
@@ -376,7 +442,7 @@ impl DFA {
         // if there is room for a larger number of states, say 20.
         // Note that a state stores list heads only, so we use the program
         // list count for the upper bound, not the program size.
-        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1);
+        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1); // + 1 for kByteEndText slot
         let one_state = size_of::<DFA_State>()
             .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
             .wrapping_add((Prog::list_count((*this).prog_).wrapping_add(nmark) as usize).wrapping_mul(size_of::<i32>()))
@@ -410,7 +476,18 @@ impl DFA {
         PODArray::<i32>::dtor(&raw mut (*this).stack_);
     }
 
-    // For debugging, returns a string representation of the work queue.
+    // In the DFA state graph, s->next[c] == NULL means that the
+    // state has not yet been computed and needs to be.  We need
+    // a different special value to signal that s->next[c] is a
+    // state that can never lead to a match (and thus the search
+    // can be called off).  Hence DeadState.
+
+    // Signals that the rest of the string matches no matter what it is.
+
+    // Debugging printouts
+
+    /// For debugging, returns a text representation of a Workq.
+    /// For debugging, returns a string representation of the work queue.
     pub unsafe fn DumpWorkq(ret: *mut string, q: *mut DFA_Workq) {
         string::ctor(ret);
         let _s = rt::guard(ret);
@@ -442,7 +519,8 @@ impl DFA {
         core::mem::forget(_s);
     }
 
-    // For debugging, returns a string representation of the state.
+    /// For debugging, returns a text representation of State.
+    /// For debugging, returns a string representation of the state.
     pub unsafe fn DumpState(ret: *mut string, state: *mut DFA_State) {
         if state.is_null() {
             string::ctor_0(ret, c"_".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -515,17 +593,76 @@ impl DFA {
         core::mem::forget(_s);
     }
 
-    // Looks in the State cache for a State matching q, flag.
-    // If one is found, returns it.  If one is not found, allocates one,
-    // inserts it in the cache, and returns it.
-    // If mq is not null, MatchSep and the match IDs in mq will be appended
-    // to the State.
+    //
+    //
+    // DFA state graph construction.
+    //
+    // The DFA state graph is a heavily-linked collection of State* structures.
+    // The state_cache_ is a set of all the State structures ever allocated,
+    // so that if the same state is reached by two different paths,
+    // the same State structure can be used.  This reduces allocation
+    // requirements and also avoids duplication of effort across the two
+    // identical states.
+    //
+    // A State is defined by an ordered list of instruction ids and a flag word.
+    //
+    // The choice of an ordered list of instructions differs from a typical
+    // textbook DFA implementation, which would use an unordered set.
+    // Textbook descriptions, however, only care about whether
+    // the DFA matches, not where it matches in the text.  To decide where the
+    // DFA matches, we need to mimic the behavior of the dominant backtracking
+    // implementations like PCRE, which try one possible regular expression
+    // execution, then another, then another, stopping when one of them succeeds.
+    // The DFA execution tries these many executions in parallel, representing
+    // each by an instruction id.  These pointers are ordered in the State.inst_
+    // list in the same order that the executions would happen in a backtracking
+    // search: if a match is found during execution of inst_[2], inst_[i] for i>=3
+    // can be discarded.
+    //
+    // Textbooks also typically do not consider context-aware empty string operators
+    // like ^ or $.  These are handled by the flag word, which specifies the set
+    // of empty-string operators that should be matched when executing at the
+    // current text position.  These flag bits are defined in prog.h.
+    // The flag word also contains two DFA-specific bits: kFlagMatch if the state
+    // is a matching state (one that reached a kInstMatch in the program)
+    // and kFlagLastWord if the last processed byte was a word character, for the
+    // implementation of \B and \b.
+    //
+    // The flag word also contains, shifted up 16 bits, the bits looked for by
+    // any kInstEmptyWidth instructions in the state.  These provide a useful
+    // summary indicating when new flags might be useful.
+    //
+    // The permanent representation of a State's instruction ids is just an array,
+    // but while a state is being analyzed, these instruction ids are represented
+    // as a Workq, which is an array that allows iteration in insertion order.
+
+    // NOTE(rsc): The choice of State construction determines whether the DFA
+    // mimics backtracking implementations (so-called leftmost first matching) or
+    // traditional DFA implementations (so-called leftmost longest matching as
+    // prescribed by POSIX).  This implementation chooses to mimic the
+    // backtracking implementations, because we want to replace PCRE.  To get
+    // POSIX behavior, the states would need to be considered not as a simple
+    // ordered list of instruction ids, but as a list of unordered sets of instruction
+    // ids.  A match by a state in one set would inhibit the running of sets
+    // farther down the list but not other instruction ids in the same set.  Each
+    // set would correspond to matches beginning at a given point in the string.
+    // This is implemented by separating different sets with Mark pointers.
+
+    /// Looks up and returns the State corresponding to a Workq.
+    /// L >= mutex_
+    /// Looks in the State cache for a State matching q, flag.
+    /// If one is found, returns it.  If one is not found, allocates one,
+    /// inserts it in the cache, and returns it.
+    /// If mq is not null, MatchSep and the match IDs in mq will be appended
+    /// to the State.
     pub unsafe fn WorkqToCachedState(
         this: *mut Self,
         q: *mut DFA_Workq,
         mq: *mut DFA_Workq,
         mut flag: u32,
     ) -> *mut DFA_State {
+        // mutex_.AssertHeld();
+
         // Construct array of instruction ids for the new state.
         // In some cases, kInstAltMatch may trigger an upgrade to FullMatchState.
         // Otherwise, "compress" q down to list heads for storage; StateToWorkq()
@@ -552,9 +689,9 @@ impl DFA {
         let mut inst = PODArray::<i32>::new_i32(DFA_Workq::size(q));
         let _inst = rt::guard(&raw mut inst);
         let mut n: i32 = 0;
-        let mut needflags: u32 = 0;
-        let mut sawmatch = false;
-        let mut sawmark = false;
+        let mut needflags: u32 = 0; // flags needed by kInstEmptyWidth instructions
+        let mut sawmatch = false; // whether queue contains guaranteed kInstMatch
+        let mut sawmark = false; // whether queue contains a Mark
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
@@ -590,8 +727,7 @@ impl DFA {
                     break 'next;
                 }
                 let mut ip = Prog::inst((*this).prog_, id);
-                let on_4 = Prog_Inst::opcode(ip);
-                if on_4 == kInstAltMatch {
+                if Prog_Inst::opcode(ip) == kInstAltMatch {
                     // This state will continue to a match no matter what
                     // the rest of the input is.  If it is the highest priority match
                     // being considered, return the special FullMatchState
@@ -636,6 +772,19 @@ impl DFA {
         if needflags == 0 {
             flag &= Self::kFlagMatch;
         }
+        // NOTE(rsc): The code above cannot do flag &= needflags,
+        // because if the right flags were present to pass the current
+        // kInstEmptyWidth instructions, new kInstEmptyWidth instructions
+        // might be reached that in turn need different flags.
+        // The only sure thing is that if there are no kInstEmptyWidth
+        // instructions at all, no flags will be needed.
+        // We could do the extra work to figure out the full set of
+        // possibly needed flags by exploring past the kInstEmptyWidth
+        // instructions, but the check above -- are any flags needed
+        // at all? -- handles the most common case.  More fine-grained
+        // analysis can only be justified by measurements showing that
+        // too many redundant states are being allocated.
+
         // If there are no Insts in the list, it's a dead state,
         // which is useful to signal with a special pointer so that
         // the execution loop can stop early.  This is only okay
@@ -699,10 +848,14 @@ impl DFA {
         state
     }
 
-    // Looks in the State cache for a State matching inst, ninst, flag.
-    // If one is found, returns it.  If one is not found, allocates one,
-    // inserts it in the cache, and returns it.
+    /// Looks up and returns a State matching the inst, ninst, and flag.
+    /// L >= mutex_
+    /// Looks in the State cache for a State matching inst, ninst, flag.
+    /// If one is found, returns it.  If one is not found, allocates one,
+    /// inserts it in the cache, and returns it.
     pub unsafe fn CachedState(this: *mut Self, inst: *mut i32, ninst: i32, flag: u32) -> *mut DFA_State {
+        // mutex_.AssertHeld();
+
         // Look in the cache for a pre-existing state.
         // We have to initialise the struct like this because otherwise
         // MSVC will complain about the flexible array member. :(
@@ -742,7 +895,7 @@ impl DFA {
         // State*. Worst case for non-small sets is it being half full, where each
         // value present takes up 1 byte hash sample plus the pointer itself.
         let kStateCacheOverhead: i32 = 18;
-        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1);
+        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1); // + 1 for kByteEndText slot
         let mem = size_of::<DFA_State>()
             .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
             as i32;
@@ -759,8 +912,9 @@ impl DFA {
         // class, so the allocator can hopefully pack them better.
         let space = allocator::<i8>::__Cr_allocate_usize_4c8a3(&mut rt::zeroed!(allocator<i8>), mem as usize);
         let s = rt::new_at(space as *mut DFA_State, DFA_State::new());
-        let p_3 = &raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>;
-        rt::construct_array(p_3, nnext as usize, |e_4| *e_4 = __Cr_atomic_d8969::<*mut DFA_State>::__Cr_new_4d469());
+        rt::construct_array(&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>, nnext as usize, |e_4| {
+            *e_4 = __Cr_atomic_d8969::<*mut DFA_State>::__Cr_new_4d469()
+        });
         // Work around a unfortunate bug in older versions of libstdc++.
         // (https://gcc.gnu.org/bugzilla/show_bug.cgi?id=64658)
         for i in 0..nnext {
@@ -792,7 +946,9 @@ impl DFA {
         s
     }
 
-    // Clear the cache.  Must hold cache_mutex_.w or be in destructor.
+    /// Clear the cache entirely.
+    /// Must hold cache_mutex_.w or be in destructor.
+    /// Clear the cache.  Must hold cache_mutex_.w or be in destructor.
     pub unsafe fn ClearCache(this: *mut Self) {
         let mut begin = raw_hash_set_3b56::begin(&raw mut (*this).state_cache_.base);
         let end = raw_hash_set_3b56::end::<*mut DFA_State>(&raw mut (*this).state_cache_.base);
@@ -813,7 +969,7 @@ impl DFA {
             );
             // Deallocate the blob of memory that we allocated in DFA::CachedState().
             // We recompute mem in order to benefit from sized delete where possible.
-            let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1);
+            let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1); // + 1 for kByteEndText slot
             let mem = size_of::<DFA_State>()
                 .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
                 as i32;
@@ -826,7 +982,9 @@ impl DFA {
         raw_hash_set_3b56::container_internal_clear_32d85(&raw mut (*this).state_cache_.base);
     }
 
-    // Copies insts in state s to the work queue q.
+    /// Converts a State into a Workq: the opposite of WorkqToCachedState.
+    /// L >= mutex_
+    /// Copies insts in state s to the work queue q.
     pub unsafe fn StateToWorkq(this: *mut Self, s: *mut DFA_State, q: *mut DFA_Workq) {
         DFA_Workq::clear(q);
         let mut i: i32 = 0;
@@ -844,7 +1002,10 @@ impl DFA {
         }
     }
 
-    // Adds ip to the work queue, following empty arrows according to flag.
+    /// Adds the instruction id to the Workq, following empty arrows
+    /// according to flag.
+    /// L >= mutex_
+    /// Adds ip to the work queue, following empty arrows according to flag.
     pub unsafe fn AddToQueue(this: *mut Self, q: *mut DFA_Workq, mut id: i32, flag: u32) {
         // Use stack_ to hold our stack of instructions yet to process.
         // It was preallocated as follows:
@@ -883,6 +1044,7 @@ impl DFA {
                 // Process instruction.
                 let ip = Prog::inst((*this).prog_, id);
                 match Prog_Inst::opcode(ip) {
+                    // just save these on the queue
                     kInstByteRange | kInstMatch => 'switch: {
                         if Prog_Inst::last(ip) != 0 {
                             break 'switch;
@@ -890,6 +1052,7 @@ impl DFA {
                         id = id.wrapping_add(1);
                         continue 'Loop;
                     }
+                    // DFA treats captures as no-ops.
                     kInstCapture | kInstNop => {
                         if Prog_Inst::last(ip) == 0 {
                             let v_3 = nstk;
@@ -951,13 +1114,24 @@ impl DFA {
         }
     }
 
-    // Runs the work queue, processing the empty strings indicated by flag.
-    // For example, flag == kEmptyBeginLine|kEmptyEndLine means to match
-    // both ^ and $.  It is important that callers pass all flags at once:
-    // processing both ^ and $ is not the same as first processing only ^
-    // and then processing only $.  Doing the two-step sequence won't match
-    // ^$^$^$ but processing ^ and $ simultaneously will (and is the behavior
-    // exhibited by existing implementations).
+    // Running of work queues.  In the work queue, order matters:
+    // the queue is sorted in priority order.  If instruction i comes before j,
+    // then the instructions that i produces during the run must come before
+    // the ones that j produces.  In order to keep this invariant, all the
+    // work queue runners have to take an old queue to process and then
+    // also a new queue to fill in.  It's not acceptable to add to the end of
+    // an existing queue, because new instructions will not end up in the
+    // correct position.
+
+    /// Runs a Workq on a set of empty-string flags, producing a new Workq in nq.
+    /// L >= mutex_
+    /// Runs the work queue, processing the empty strings indicated by flag.
+    /// For example, flag == kEmptyBeginLine|kEmptyEndLine means to match
+    /// both ^ and $.  It is important that callers pass all flags at once:
+    /// processing both ^ and $ is not the same as first processing only ^
+    /// and then processing only $.  Doing the two-step sequence won't match
+    /// ^$^$^$ but processing ^ and $ simultaneously will (and is the behavior
+    /// exhibited by existing implementations).
     pub unsafe fn RunWorkqOnEmptyString(this: *mut Self, oldq: *mut DFA_Workq, newq: *mut DFA_Workq, flag: u32) {
         DFA_Workq::clear(newq);
         let mut i = SparseSet::begin(oldq as *mut SparseSet);
@@ -971,10 +1145,14 @@ impl DFA {
         }
     }
 
-    // Runs the work queue, processing the single byte c followed by any empty
-    // strings indicated by flag.  For example, c == 'a' and flag == kEmptyEndLine,
-    // means to match c$.  Sets the bool *ismatch to true if the end of the
-    // regular expression program has been reached (the regexp has matched).
+    /// Runs a Workq on a given byte followed by a set of empty-string flags,
+    /// producing a new Workq in nq.  If a match instruction is encountered,
+    /// sets *ismatch to true.
+    /// L >= mutex_
+    /// Runs the work queue, processing the single byte c followed by any empty
+    /// strings indicated by flag.  For example, c == 'a' and flag == kEmptyEndLine,
+    /// means to match c$.  Sets the bool *ismatch to true if the end of the
+    /// regular expression program has been reached (the regexp has matched).
     pub unsafe fn RunWorkqOnByte(
         this: *mut Self,
         oldq: *mut DFA_Workq,
@@ -983,6 +1161,8 @@ impl DFA {
         flag: u32,
         ismatch: *mut bool,
     ) {
+        // mutex_.AssertHeld();
+
         DFA_Workq::clear(newq);
         let mut i = SparseSet::begin(oldq as *mut SparseSet);
         while i != SparseSet::end(oldq as *mut SparseSet) {
@@ -997,7 +1177,13 @@ impl DFA {
                 let id = *i;
                 let mut ip = Prog::inst((*this).prog_, id);
                 match Prog_Inst::opcode(ip) {
+                    // never succeeds
+                    // already followed
+                    // already followed
+                    // already followed
+                    // already followed
                     kInstFail | kInstCapture | kInstNop | kInstAltMatch | kInstEmptyWidth => {}
+                    // can follow if c is in range
                     kInstByteRange => 'switch: {
                         if !Prog_Inst::Matches(ip, c) {
                             break 'switch;
@@ -1073,8 +1259,10 @@ impl DFA {
         }
     }
 
-    // Processes input byte c in state, returning new state.
-    // Caller does not hold mutex.
+    /// Runs a State on a given byte, returning the next state.
+    /// cache_mutex_.r <= L < mutex_
+    /// Processes input byte c in state, returning new state.
+    /// Caller does not hold mutex.
     pub unsafe fn RunStateOnByteUnlocked(this: *mut Self, state: *mut DFA_State, c: i32) -> *mut DFA_State {
         // Keep only one RunStateOnByte going
         // even if the DFA is being run by multiple threads.
@@ -1084,8 +1272,11 @@ impl DFA {
         Self::RunStateOnByte(this, state, c)
     }
 
-    // Processes input byte c in state, returning new state.
+    /// L >= mutex_
+    /// Processes input byte c in state, returning new state.
     pub unsafe fn RunStateOnByte(this: *mut Self, state: *mut DFA_State, c: i32) -> *mut DFA_State {
+        // mutex_.AssertHeld();
+
         if state <= 2usize as *mut DFA_State {
             if state == 2usize as *mut DFA_State {
                 // It is convenient for routines like PossibleMatchRange
@@ -1215,6 +1406,24 @@ impl DFA {
     }
 }
 
+//
+// DFA cache reset.
+
+// Reader-writer lock helper.
+//
+// The DFA uses a reader-writer mutex to protect the state graph itself.
+// Traversing the state graph requires holding the mutex for reading,
+// and discarding the state graph and starting over requires holding the
+// lock for writing.  If a search needs to expand the graph but is out
+// of memory, it will need to drop its read lock and then acquire the
+// write lock.  Since it cannot then atomically downgrade from write lock
+// to read lock, it runs the rest of the search holding the write lock.
+// (This probably helps avoid repeated contention, but really the decision
+// is forced by the Mutex interface.)  It's a bit complicated to keep
+// track of whether the lock is held for reading or writing and thread
+// that through the search, so instead we encapsulate it in the RWLocker
+// and pass that around.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA_RWLocker {
@@ -1234,8 +1443,12 @@ impl DFA_RWLocker {
         lock_shared((*this).mu_);
     }
 
-    // This function is marked as ABSL_NO_THREAD_SAFETY_ANALYSIS because
-    // the annotations don't support lock upgrade.
+    /// If the lock is only held for reading right now,
+    /// drop the read lock and re-acquire for writing.
+    /// Subsequent calls to LockForWriting are no-ops.
+    /// Notice that the lock is *released* temporarily.
+    /// This function is marked as ABSL_NO_THREAD_SAFETY_ANALYSIS because
+    /// the annotations don't support lock upgrade.
     pub unsafe fn LockForWriting(this: *mut Self) {
         if !(*this).writing_ {
             unlock_shared((*this).mu_);
@@ -1254,6 +1467,23 @@ impl DFA_RWLocker {
 }
 
 impl DFA {
+    // When the DFA's State cache fills, we discard all the states in the
+    // cache and start over.  Many threads can be using and adding to the
+    // cache at the same time, so we synchronize using the cache_mutex_
+    // to keep from stepping on other threads.  Specifically, all the
+    // threads using the current cache hold cache_mutex_ for reading.
+    // When a thread decides to flush the cache, it drops cache_mutex_
+    // and then re-acquires it for writing.  That ensures there are no
+    // other threads accessing the cache anymore.  The rest of the search
+    // runs holding cache_mutex_ for writing, avoiding any contention
+    // with or cache pollution caused by other threads.
+
+    /// Resets the DFA State cache, flushing all saved State* information.
+    /// Releases and reacquires cache_mutex_ via cache_lock, so any
+    /// State* existing before the call are not valid after the call.
+    /// Use a StateSaver to preserve important states across the call.
+    /// cache_mutex_.r <= L < mutex_
+    /// After: cache_mutex_.w <= L < mutex_
     pub unsafe fn ResetCache(this: *mut Self, cache_lock: *mut DFA_RWLocker) {
         // Re-acquire the cache_mutex_ for writing (exclusive use).
         DFA_RWLocker::LockForWriting(cache_lock);
@@ -1274,14 +1504,34 @@ impl DFA {
     }
 }
 
+// Typically, a couple States do need to be preserved across a cache
+// reset, like the State at the current point in the search.
+// The StateSaver class helps keep States across cache resets.
+// It makes a copy of the state's guts outside the cache (before the reset)
+// and then can be asked, after the reset, to recreate the State
+// in the new cache.  For example, in a DFA method ("this" is a DFA):
+//
+//   StateSaver saver(this, s);
+//   ResetCache(cache_lock);
+//   s = saver.Restore();
+//
+// The saver should always have room in the cache to re-create the state,
+// because resetting the cache locks out all other threads, and the cache
+// is known to have room for at least a couple states (otherwise the DFA
+// constructor fails).
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA_StateSaver {
+    /// the DFA to use
     pub dfa_: *mut DFA,
+    /// saved info from State
     pub inst_: *mut i32,
     pub ninst_: i32,
     pub flag_: u32,
+    /// whether original state was special
     pub is_special_: bool,
+    /// if is_special_, the original state
     pub special_: *mut DFA_State,
 }
 
@@ -1321,6 +1571,12 @@ impl DFA_StateSaver {
         }
     }
 
+    /// Recreates and returns a state equivalent to the
+    /// original state passed to the constructor.
+    /// Returns NULL if the cache has filled, but
+    /// since the DFA guarantees to have room in the cache
+    /// for a couple states, should never return NULL
+    /// if used right after ResetCache.
     pub unsafe fn Restore(this: *mut Self) -> *mut DFA_State {
         if (*this).is_special_ {
             return (*this).special_;
@@ -1349,21 +1605,86 @@ impl DFA_StateSaver {
 }
 
 impl DFA {
-    // The generic search loop.  Searches text for a match, returning
-    // the pointer to the end of the chosen match, or NULL if no match.
-    // The bools are equal to the same-named variables in params, but
-    // making them function arguments lets the inliner specialize
-    // this function to each combination (see two paragraphs above).
+    //
+    //
+    // DFA execution.
+    //
+    // The basic search loop is easy: start in a state s and then for each
+    // byte c in the input, s = s->next[c].
+    //
+    // This simple description omits a few efficiency-driven complications.
+    //
+    // First, the State graph is constructed incrementally: it is possible
+    // that s->next[c] is null, indicating that that state has not been
+    // fully explored.  In this case, RunStateOnByte must be invoked to
+    // determine the next state, which is cached in s->next[c] to save
+    // future effort.  An alternative reason for s->next[c] to be null is
+    // that the DFA has reached a so-called "dead state", in which any match
+    // is no longer possible.  In this case RunStateOnByte will return NULL
+    // and the processing of the string can stop early.
+    //
+    // Second, a 256-element pointer array for s->next_ makes each State
+    // quite large (2kB on 64-bit machines).  Instead, dfa->bytemap_[]
+    // maps from bytes to "byte classes" and then next_ only needs to have
+    // as many pointers as there are byte classes.  A byte class is simply a
+    // range of bytes that the regexp never distinguishes between.
+    // A regexp looking for a[abc] would have four byte ranges -- 0 to 'a'-1,
+    // 'a', 'b' to 'c', and 'c' to 0xFF.  The bytemap slows us a little bit
+    // but in exchange we typically cut the size of a State (and thus our
+    // memory footprint) by about 5-10x.  The comments still refer to
+    // s->next[c] for simplicity, but code should refer to s->next_[bytemap_[c]].
+    //
+    // Third, it is common for a DFA for an unanchored match to begin in a
+    // state in which only one particular byte value can take the DFA to a
+    // different state.  That is, s->next[c] != s for only one c.  In this
+    // situation, the DFA can do better than executing the simple loop.
+    // Instead, it can call memchr to search very quickly for the byte c.
+    // Whether the start state has this property is determined during a
+    // pre-compilation pass and the "can_prefix_accel" argument is set.
+    //
+    // Fourth, the desired behavior is to search for the leftmost-best match
+    // (approximately, the same one that Perl would find), which is not
+    // necessarily the match ending earliest in the string.  Each time a
+    // match is found, it must be noted, but the DFA must continue on in
+    // hope of finding a higher-priority match.  In some cases, the caller only
+    // cares whether there is any match at all, not which one is found.
+    // The "want_earliest_match" flag causes the search to stop at the first
+    // match found.
+    //
+    // Fifth, one algorithm that uses the DFA needs it to run over the
+    // input string backward, beginning at the end and ending at the beginning.
+    // Passing false for the "run_forward" flag causes the DFA to run backward.
+    //
+    // The checks for these last three cases, which in a naive implementation
+    // would be performed once per input byte, slow the general loop enough
+    // to merit specialized versions of the search loop for each of the
+    // eight possible settings of the three booleans.  Rather than write
+    // eight different functions, we write one general implementation and then
+    // inline it to create the specialized ones.
+    //
+    // Note that matches are delayed by one byte, to make it easier to
+    // accomodate match conditions depending on the next input byte (like $ and \b).
+    // When s->next[c]->IsMatch(), it means that there is a match ending just
+    // *before* byte c.
+
+    /// The generic search loop, inlined to create specialized versions.
+    /// cache_mutex_.r <= L < mutex_
+    /// Might unlock and relock cache_mutex_ via params->cache_lock.
+    /// The generic search loop.  Searches text for a match, returning
+    /// the pointer to the end of the chosen match, or NULL if no match.
+    /// The bools are equal to the same-named variables in params, but
+    /// making them function arguments lets the inliner specialize
+    /// this function to each combination (see two paragraphs above).
     #[inline]
     pub unsafe fn InlinedSearchLoop_0_0_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void);
-        let mut p = bp;
-        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
-        let mut resetp: *const u8 = std::ptr::null::<u8>();
+        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let mut p = bp; // text scanning point
+        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
         __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog_);
-        let mut lastmatch: *const u8 = std::ptr::null::<u8>();
+        let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if ExtraDebug {
@@ -1424,6 +1745,24 @@ impl DFA {
             }
             p = p.sub(1);
             let c = *p as i32;
+            // Note that multiple threads might be consulting
+            // s->next_[bytemap[c]] simultaneously.
+            // RunStateOnByte takes care of the appropriate locking,
+            // including a memory barrier so that the unlocked access
+            // (sometimes known as "double-checked locking") is safe.
+            // The alternative would be either one DFA per thread
+            // or one mutex operation per input byte.
+            //
+            // ns == DeadState means the state is known to be dead
+            // (no more matches are possible).
+            // ns == NULL means the state has not yet been computed
+            // (need to call RunStateOnByteUnlocked).
+            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // ns == FullMatchState means the rest of the string matches.
+            //
+            // Okay to use bytemap[] not ByteMap() here, because
+            // c is known to be an actual byte and not kByteEndText.
+
             let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
                 (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
                     .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
@@ -1639,12 +1978,12 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_0_0_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void);
-        let mut p = bp;
-        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
-        let mut resetp: *const u8 = std::ptr::null::<u8>();
+        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let mut p = bp; // text scanning point
+        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
         let bytemap = Prog::bytemap((*this).prog_);
-        let mut lastmatch: *const u8 = std::ptr::null::<u8>();
+        let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if ExtraDebug {
@@ -1706,6 +2045,24 @@ impl DFA {
             let v_4 = p;
             p = v_4.add(1);
             let c = *v_4 as i32;
+            // Note that multiple threads might be consulting
+            // s->next_[bytemap[c]] simultaneously.
+            // RunStateOnByte takes care of the appropriate locking,
+            // including a memory barrier so that the unlocked access
+            // (sometimes known as "double-checked locking") is safe.
+            // The alternative would be either one DFA per thread
+            // or one mutex operation per input byte.
+            //
+            // ns == DeadState means the state is known to be dead
+            // (no more matches are possible).
+            // ns == NULL means the state has not yet been computed
+            // (need to call RunStateOnByteUnlocked).
+            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // ns == FullMatchState means the rest of the string matches.
+            //
+            // Okay to use bytemap[] not ByteMap() here, because
+            // c is known to be an actual byte and not kByteEndText.
+
             let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
                 (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
                     .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
@@ -1921,13 +2278,13 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_0_1_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void);
-        let mut p = bp;
-        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
-        let mut resetp: *const u8 = std::ptr::null::<u8>();
+        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let mut p = bp; // text scanning point
+        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
         __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog_);
-        let mut lastmatch: *const u8 = std::ptr::null::<u8>();
+        let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if ExtraDebug {
@@ -1990,6 +2347,24 @@ impl DFA {
             }
             p = p.sub(1);
             let c = *p as i32;
+            // Note that multiple threads might be consulting
+            // s->next_[bytemap[c]] simultaneously.
+            // RunStateOnByte takes care of the appropriate locking,
+            // including a memory barrier so that the unlocked access
+            // (sometimes known as "double-checked locking") is safe.
+            // The alternative would be either one DFA per thread
+            // or one mutex operation per input byte.
+            //
+            // ns == DeadState means the state is known to be dead
+            // (no more matches are possible).
+            // ns == NULL means the state has not yet been computed
+            // (need to call RunStateOnByteUnlocked).
+            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // ns == FullMatchState means the rest of the string matches.
+            //
+            // Okay to use bytemap[] not ByteMap() here, because
+            // c is known to be an actual byte and not kByteEndText.
+
             let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
                 (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
                     .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
@@ -2207,12 +2582,12 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_0_1_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void);
-        let mut p = bp;
-        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
-        let mut resetp: *const u8 = std::ptr::null::<u8>();
+        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let mut p = bp; // text scanning point
+        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
         let bytemap = Prog::bytemap((*this).prog_);
-        let mut lastmatch: *const u8 = std::ptr::null::<u8>();
+        let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if ExtraDebug {
@@ -2276,6 +2651,24 @@ impl DFA {
             let v_4 = p;
             p = v_4.add(1);
             let c = *v_4 as i32;
+            // Note that multiple threads might be consulting
+            // s->next_[bytemap[c]] simultaneously.
+            // RunStateOnByte takes care of the appropriate locking,
+            // including a memory barrier so that the unlocked access
+            // (sometimes known as "double-checked locking") is safe.
+            // The alternative would be either one DFA per thread
+            // or one mutex operation per input byte.
+            //
+            // ns == DeadState means the state is known to be dead
+            // (no more matches are possible).
+            // ns == NULL means the state has not yet been computed
+            // (need to call RunStateOnByteUnlocked).
+            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // ns == FullMatchState means the rest of the string matches.
+            //
+            // Okay to use bytemap[] not ByteMap() here, because
+            // c is known to be an actual byte and not kByteEndText.
+
             let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
                 (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
                     .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
@@ -2493,13 +2886,13 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_1_0_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void);
-        let mut p = bp;
-        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
-        let mut resetp: *const u8 = std::ptr::null::<u8>();
+        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let mut p = bp; // text scanning point
+        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
         __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog_);
-        let mut lastmatch: *const u8 = std::ptr::null::<u8>();
+        let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if ExtraDebug {
@@ -2570,6 +2963,24 @@ impl DFA {
             }
             p = p.sub(1);
             let c = *p as i32;
+            // Note that multiple threads might be consulting
+            // s->next_[bytemap[c]] simultaneously.
+            // RunStateOnByte takes care of the appropriate locking,
+            // including a memory barrier so that the unlocked access
+            // (sometimes known as "double-checked locking") is safe.
+            // The alternative would be either one DFA per thread
+            // or one mutex operation per input byte.
+            //
+            // ns == DeadState means the state is known to be dead
+            // (no more matches are possible).
+            // ns == NULL means the state has not yet been computed
+            // (need to call RunStateOnByteUnlocked).
+            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // ns == FullMatchState means the rest of the string matches.
+            //
+            // Okay to use bytemap[] not ByteMap() here, because
+            // c is known to be an actual byte and not kByteEndText.
+
             let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
                 (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
                     .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
@@ -2785,12 +3196,12 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_1_0_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void);
-        let mut p = bp;
-        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
-        let mut resetp: *const u8 = std::ptr::null::<u8>();
+        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let mut p = bp; // text scanning point
+        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
         let bytemap = Prog::bytemap((*this).prog_);
-        let mut lastmatch: *const u8 = std::ptr::null::<u8>();
+        let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if ExtraDebug {
@@ -2862,6 +3273,24 @@ impl DFA {
             let v_4 = p;
             p = v_4.add(1);
             let c = *v_4 as i32;
+            // Note that multiple threads might be consulting
+            // s->next_[bytemap[c]] simultaneously.
+            // RunStateOnByte takes care of the appropriate locking,
+            // including a memory barrier so that the unlocked access
+            // (sometimes known as "double-checked locking") is safe.
+            // The alternative would be either one DFA per thread
+            // or one mutex operation per input byte.
+            //
+            // ns == DeadState means the state is known to be dead
+            // (no more matches are possible).
+            // ns == NULL means the state has not yet been computed
+            // (need to call RunStateOnByteUnlocked).
+            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // ns == FullMatchState means the rest of the string matches.
+            //
+            // Okay to use bytemap[] not ByteMap() here, because
+            // c is known to be an actual byte and not kByteEndText.
+
             let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
                 (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
                     .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
@@ -3077,13 +3506,13 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_1_1_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void);
-        let mut p = bp;
-        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
-        let mut resetp: *const u8 = std::ptr::null::<u8>();
+        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let mut p = bp; // text scanning point
+        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
         __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog_);
-        let mut lastmatch: *const u8 = std::ptr::null::<u8>();
+        let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if ExtraDebug {
@@ -3156,6 +3585,24 @@ impl DFA {
             }
             p = p.sub(1);
             let c = *p as i32;
+            // Note that multiple threads might be consulting
+            // s->next_[bytemap[c]] simultaneously.
+            // RunStateOnByte takes care of the appropriate locking,
+            // including a memory barrier so that the unlocked access
+            // (sometimes known as "double-checked locking") is safe.
+            // The alternative would be either one DFA per thread
+            // or one mutex operation per input byte.
+            //
+            // ns == DeadState means the state is known to be dead
+            // (no more matches are possible).
+            // ns == NULL means the state has not yet been computed
+            // (need to call RunStateOnByteUnlocked).
+            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // ns == FullMatchState means the rest of the string matches.
+            //
+            // Okay to use bytemap[] not ByteMap() here, because
+            // c is known to be an actual byte and not kByteEndText.
+
             let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
                 (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
                     .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
@@ -3373,12 +3820,12 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_1_1_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.data() as *const rt::c_void);
-        let mut p = bp;
-        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
-        let mut resetp: *const u8 = std::ptr::null::<u8>();
+        let bp = BytePtr((*params).text.data() as *const rt::c_void); // start of text
+        let mut p = bp; // text scanning point
+        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void); // end of text
+        let mut resetp: *const u8 = std::ptr::null::<u8>(); // p at last cache reset
         let bytemap = Prog::bytemap((*this).prog_);
-        let mut lastmatch: *const u8 = std::ptr::null::<u8>();
+        let mut lastmatch: *const u8 = std::ptr::null::<u8>(); // most recent matching position in text
         let mut matched = false;
         let mut s = start;
         if ExtraDebug {
@@ -3452,6 +3899,24 @@ impl DFA {
             let v_4 = p;
             p = v_4.add(1);
             let c = *v_4 as i32;
+            // Note that multiple threads might be consulting
+            // s->next_[bytemap[c]] simultaneously.
+            // RunStateOnByte takes care of the appropriate locking,
+            // including a memory barrier so that the unlocked access
+            // (sometimes known as "double-checked locking") is safe.
+            // The alternative would be either one DFA per thread
+            // or one mutex operation per input byte.
+            //
+            // ns == DeadState means the state is known to be dead
+            // (no more matches are possible).
+            // ns == NULL means the state has not yet been computed
+            // (need to call RunStateOnByteUnlocked).
+            // RunStateOnByte returns ns == NULL if it is out of memory.
+            // ns == FullMatchState means the rest of the string matches.
+            //
+            // Okay to use bytemap[] not ByteMap() here, because
+            // c is known to be an actual byte and not kByteEndText.
+
             let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
                 (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
                     .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
@@ -3666,7 +4131,12 @@ impl DFA {
         matched
     }
 
-    // Inline specializations of the general loop.
+    /// The specialized versions of InlinedSearchLoop.  The three letters
+    /// at the ends of the name denote the true/false values used as the
+    /// last three parameters of InlinedSearchLoop.
+    /// cache_mutex_.r <= L < mutex_
+    /// Might unlock and relock cache_mutex_ via params->cache_lock.
+    /// Inline specializations of the general loop.
     pub unsafe fn SearchFFF(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         Self::InlinedSearchLoop_0_0_0(this, params)
     }
@@ -3699,8 +4169,12 @@ impl DFA {
         Self::InlinedSearchLoop_1_1_1(this, params)
     }
 
-    // For performance, calls the appropriate specialized version
-    // of InlinedSearchLoop.
+    /// The main search loop: calls an appropriate specialized version of
+    /// InlinedSearchLoop.
+    /// cache_mutex_.r <= L < mutex_
+    /// Might unlock and relock cache_mutex_ via params->cache_lock.
+    /// For performance, calls the appropriate specialized version
+    /// of InlinedSearchLoop.
     pub unsafe fn FastSearchLoop(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         // Because the methods are private, the Searches array
         // cannot be declared at top level.
@@ -3715,8 +4189,8 @@ impl DFA {
     }
 }
 
-// Because the methods are private, the Searches array
-// cannot be declared at top level.
+/// Because the methods are private, the Searches array
+/// cannot be declared at top level.
 pub static DFA_FastSearchLoop_Searches: rt::Global<[rt::MemberFn; 8]> = rt::Global::new([
     rt::MemberFn::new(DFA::SearchFFF as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
     rt::MemberFn::new(DFA::SearchFFT as unsafe fn(*mut DFA, *mut DFA_SearchParams) -> bool),
@@ -3729,9 +4203,36 @@ pub static DFA_FastSearchLoop_Searches: rt::Global<[rt::MemberFn; 8]> = rt::Glob
 ]);
 
 impl DFA {
-    // Examines text, context, and anchored to determine the right start
-    // state for the DFA search loop.  Fills in params and returns true on success.
-    // Returns false on failure.
+    // The discussion of DFA execution above ignored the question of how
+    // to determine the initial state for the search loop.  There are two
+    // factors that influence the choice of start state.
+    //
+    // The first factor is whether the search is anchored or not.
+    // The regexp program (Prog*) itself has
+    // two different entry points: one for anchored searches and one for
+    // unanchored searches.  (The unanchored version starts with a leading ".*?"
+    // and then jumps to the anchored one.)
+    //
+    // The second factor is where text appears in the larger context, which
+    // determines which empty-string operators can be matched at the beginning
+    // of execution.  If text is at the very beginning of context, \A and ^ match.
+    // Otherwise if text is at the beginning of a line, then ^ matches.
+    // Otherwise it matters whether the character before text is a word character
+    // or a non-word character.
+    //
+    // The two cases (unanchored vs not) and four cases (empty-string flags)
+    // combine to make the eight cases recorded in the DFA's begin_text_[2],
+    // begin_line_[2], after_wordchar_[2], and after_nonwordchar_[2] cached
+    // StartInfos.  The start state for each is filled in the first time it
+    // is used for an actual search.
+
+    /// Fills in params->start and params->can_prefix_accel using
+    /// the other search parameters.  Returns true on success,
+    /// false on failure.
+    /// cache_mutex_.r <= L < mutex_
+    /// Examines text, context, and anchored to determine the right start
+    /// state for the DFA search loop.  Fills in params and returns true on success.
+    /// Returns false on failure.
     pub unsafe fn AnalyzeSearch(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let text = (*params).text;
         let context = (*params).context;
@@ -3847,7 +4348,7 @@ impl DFA {
         true
     }
 
-    // Fills in info if needed.  Returns true on success, false on failure.
+    /// Fills in info if needed.  Returns true on success, false on failure.
     pub unsafe fn AnalyzeSearchHelper(
         this: *mut Self,
         params: *mut DFA_SearchParams,
@@ -3888,7 +4389,20 @@ impl DFA {
         true
     }
 
-    // The actual DFA search: calls AnalyzeSearch and then FastSearchLoop.
+    /// Searches for the regular expression in text, which is considered
+    /// as a subsection of context for the purposes of interpreting flags
+    /// like ^ and $ and \A and \z.
+    /// Returns whether a match was found.
+    /// If a match is found, sets *ep to the end point of the best match in text.
+    /// If "anchored", the match must begin at the start of text.
+    /// If "want_earliest_match", the match that ends first is used, not
+    ///   necessarily the best one.
+    /// If "run_forward" is true, the DFA runs from text.begin() to text.end().
+    ///   If it is false, the DFA runs from text.end() to text.begin(),
+    ///   returning the leftmost end of the match instead of the rightmost one.
+    /// If the DFA cannot complete the search (for example, if it is out of
+    ///   memory), it sets *failed and returns false.
+    /// The actual DFA search: calls AnalyzeSearch and then FastSearchLoop.
     pub unsafe fn Search(
         this: *mut Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -3937,6 +4451,7 @@ impl DFA {
         params.anchored = anchored;
         params.want_earliest_match = want_earliest_match;
         params.run_forward = run_forward;
+        // matches should be null except when using RE2::Set.
         params.matches = matches;
         if !Self::AnalyzeSearch(this, &raw mut params) {
             *failed = true;
@@ -4069,16 +4584,22 @@ impl Prog {
         }
     }
 
-    // Executes the regexp program to search in text,
-    // which itself is inside the larger context.  (As a convenience,
-    // passing a NULL context is equivalent to passing text.)
-    // Returns true if a match is found, false if not.
-    // If a match is found, fills in match0->end() to point at the end of the match
-    // and sets match0->begin() to text.begin(), since the DFA can't track
-    // where the match actually began.
-    //
-    // This is the only external interface (class DFA only exists in this file).
-    //
+    /// Search using DFA: much faster than NFA but only finds
+    /// end of match and can use a lot more memory.
+    /// Returns whether a match was found.
+    /// If the DFA runs out of memory, sets *failed to true and returns false.
+    /// If matches != NULL and kind == kManyMatch and there is a match,
+    /// SearchDFA fills matches with the match IDs of the final matching state.
+    /// Executes the regexp program to search in text,
+    /// which itself is inside the larger context.  (As a convenience,
+    /// passing a NULL context is equivalent to passing text.)
+    /// Returns true if a match is found, false if not.
+    /// If a match is found, fills in match0->end() to point at the end of the match
+    /// and sets match0->begin() to text.begin(), since the DFA can't track
+    /// where the match actually began.
+    ///
+    /// This is the only external interface (class DFA only exists in this file).
+    ///
     pub unsafe fn SearchDFA(
         this: *mut Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -4108,11 +4629,11 @@ impl Prog {
         // and then checking if it covers all of text.
         let anchored = anchor == Self::kAnchored || Self::anchor_start(this) || kind == Self::kFullMatch;
         let mut endmatch = false;
-        if kind != Self::kManyMatch {
-            if kind == Self::kFullMatch || Self::anchor_end(this) {
-                endmatch = true;
-                kind = Self::kLongestMatch;
-            }
+        if kind == Self::kManyMatch {
+            // This is split out in order to avoid clobbering kind.
+        } else if kind == Self::kFullMatch || Self::anchor_end(this) {
+            endmatch = true;
+            kind = Self::kLongestMatch;
         }
         // If the caller doesn't care where the match is (just whether one exists),
         // then we can stop at the very first match we find, the so-called
@@ -4141,6 +4662,7 @@ impl Prog {
             matches,
         );
         if *failed {
+            // Nothing yet...
             rt::known(GetDFASearchFailureHook())(&DFASearchFailure { _empty: 0 });
             return false;
         }
@@ -4169,7 +4691,11 @@ impl Prog {
 }
 
 impl DFA {
-    // Build out all states in DFA.  Returns number of states.
+    /// Builds out all states for the entire DFA.
+    /// If cb is not empty, it receives one callback per state built.
+    /// Returns the number of states built.
+    /// FOR TESTING OR EXPERIMENTAL PURPOSES ONLY.
+    /// Build out all states in DFA.  Returns number of states.
     pub unsafe fn BuildAllStates(this: *mut Self, cb: *const __Cr_function_fn_6c94f) -> i32 {
         if !Self::ok(this) {
             return 0;
@@ -4205,7 +4731,7 @@ impl DFA {
         );
         __Cr_deque_04573::<*mut DFA_State>::__Cr_push_back_T_8d4f9::<64>(&raw mut q, &raw const params.start);
         // Compute the input bytes needed to cover all of the next pointers.
-        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1);
+        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1); // + 1 for kByteEndText slot
         rt::local!(input, vector_i32);
         vector_i32::__Cr_ctor_usize_b679f(input, nnext as usize);
         let _input = rt::guard(input);
@@ -4279,15 +4805,23 @@ impl DFA {
 }
 
 impl Prog {
-    // Build out all states in DFA for kind.  Returns number of states.
+    /// Build the entire DFA for the given match kind.
+    /// Usually the DFA is built out incrementally, as needed, which
+    /// avoids lots of unnecessary work.
+    /// If cb is not empty, it receives one callback per state built.
+    /// Returns the number of states built.
+    /// FOR TESTING OR EXPERIMENTAL PURPOSES ONLY.
+    /// Build out all states in DFA for kind.  Returns number of states.
     pub unsafe fn BuildEntireDFA(this: *mut Self, kind: Prog_MatchKind, cb: *const __Cr_function_fn_6c94f) -> i32 {
         DFA::BuildAllStates(Self::GetDFA(this, kind), cb)
     }
 }
 
 impl DFA {
-    // Computes min and max for matching string.
-    // Won't return strings bigger than maxlen.
+    /// Computes min and max for matching strings.  Won't return strings
+    /// bigger than maxlen.
+    /// Computes min and max for matching string.
+    /// Won't return strings bigger than maxlen.
     pub unsafe fn PossibleMatchRange(this: *mut Self, min: *mut string, max: *mut string, maxlen: i32) -> bool {
         if !Self::ok(this) {
             return false;
@@ -4319,13 +4853,40 @@ impl DFA {
             return false;
         }
         if params.start == 1usize as *mut DFA_State {
+            // No matching strings
             string::op_assign_i8_ptr(min, rt::EMPTY.as_ptr());
             string::op_assign_i8_ptr(max, rt::EMPTY.as_ptr());
             return true;
         }
+        // Every string matches: no max
         if params.start == 2usize as *mut DFA_State {
             return false;
         }
+        // The DFA is essentially a big graph rooted at params.start,
+        // and paths in the graph correspond to accepted strings.
+        // Each node in the graph has potentially 256+1 arrows
+        // coming out, one for each byte plus the magic end of
+        // text character kByteEndText.
+
+        // To find the smallest possible prefix of an accepted
+        // string, we just walk the graph preferring to follow
+        // arrows with the lowest bytes possible.  To find the
+        // largest possible prefix, we follow the largest bytes
+        // possible.
+
+        // The test for whether there is an arrow from s on byte j is
+        //    ns = RunStateOnByteUnlocked(s, j);
+        //    if (ns == NULL)
+        //      return false;
+        //    if (ns != DeadState && ns->ninst > 0)
+        // The RunStateOnByteUnlocked call asks the DFA to build out the graph.
+        // It returns NULL only if the DFA has run out of memory,
+        // in which case we can't be sure of anything.
+        // The second check sees whether there was graph built
+        // and whether it is interesting graph.  Nodes might have
+        // ns->ninst == 0 if they exist only to represent the fact
+        // that a match was found on the previous byte.
+
         // Build minimum prefix.
         let mut s = params.start;
         string::clear(min);
@@ -4347,6 +4908,7 @@ impl DFA {
             *p_1 = (*p_1).wrapping_add(1);
             // Stop if min is a match.
             let mut ns = Self::RunStateOnByte(this, s, Self::kByteEndText as i32);
+            // DFA out of memory
             if ns.is_null() {
                 return false;
             }
@@ -4357,6 +4919,7 @@ impl DFA {
             let mut extended = false;
             for j in 0..256i32 {
                 ns = Self::RunStateOnByte(this, s, j);
+                // DFA out of memory
                 if ns.is_null() {
                     return false;
                 }
@@ -4426,13 +4989,27 @@ impl DFA {
     }
 }
 
-// NOTE: if future users of PossibleMatchRange want more precision when
-// presented with infinitely repeated elements, consider making this a
-// parameter to PossibleMatchRange.
+/// NOTE: if future users of PossibleMatchRange want more precision when
+/// presented with infinitely repeated elements, consider making this a
+/// parameter to PossibleMatchRange.
 pub static DFA_PossibleMatchRange_kMaxEltRepetitions: rt::Global<i32> = rt::Global::new(0);
 
 impl Prog {
-    // PossibleMatchRange for a Prog.
+    /// Computes range for any strings matching regexp. The min and max can in
+    /// some cases be arbitrarily precise, so the caller gets to specify the
+    /// maximum desired length of string returned.
+    ///
+    /// Assuming PossibleMatchRange(&min, &max, N) returns successfully, any
+    /// string s that is an anchored match for this regexp satisfies
+    ///   min <= s && s <= max.
+    ///
+    /// Note that PossibleMatchRange() will only consider the first copy of an
+    /// infinitely repeated element (i.e., any regexp element followed by a '*' or
+    /// '+' operator). Regexps with "{N}" constructions are not affected, as those
+    /// do not compile down to infinite repetitions.
+    ///
+    /// Returns true on success, false on error.
+    /// PossibleMatchRange for a Prog.
     pub unsafe fn PossibleMatchRange(this: *mut Self, min: *mut string, max: *mut string, maxlen: i32) -> bool {
         // Have to use dfa_longest_ to get all strings for full matches.
         // For example, (a|aa) never matches aa in first-match mode.

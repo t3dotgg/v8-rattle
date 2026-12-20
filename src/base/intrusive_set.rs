@@ -81,20 +81,20 @@ impl IntrusiveSetIndex {
     pub const kNotInSet: usize = usize::MAX;
 }
 
-// A set of pointer-like values (`T`) that point to memory containing the
-// position inside of the set (`IntrusiveSetIndex`), to allow for O(1) insertion
-// and removal without using a hash table. This set is intrusive in the sense
-// that elements need to know their position inside of the set by storing an
-// `IntrusiveSetIndex` somewhere. In particular, all copies of a `T` value
-// should point to the same `IntrusiveSetIndex` instance. `GetIntrusiveSetIndex`
-// has to be a functor that produces `IntrusiveSetIndex&` given a `T`. The
-// reference has to remain valid and refer to the same memory location while the
-// element is in the set and until we finish iterating over the data structure
-// if the element is removed during iteration.
-//
-// Add(T):     amortized O(1)
-// Contain(T): O(1)
-// Remove(T):  O(1)
+/// A set of pointer-like values (`T`) that point to memory containing the
+/// position inside of the set (`IntrusiveSetIndex`), to allow for O(1) insertion
+/// and removal without using a hash table. This set is intrusive in the sense
+/// that elements need to know their position inside of the set by storing an
+/// `IntrusiveSetIndex` somewhere. In particular, all copies of a `T` value
+/// should point to the same `IntrusiveSetIndex` instance. `GetIntrusiveSetIndex`
+/// has to be a functor that produces `IntrusiveSetIndex&` given a `T`. The
+/// reference has to remain valid and refer to the same memory location while the
+/// element is in the set and until we finish iterating over the data structure
+/// if the element is removed during iteration.
+///
+/// Add(T):     amortized O(1)
+/// Contain(T): O(1)
+/// Remove(T):  O(1)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntrusiveSet<T, GetIntrusiveSetIndex> {
@@ -365,7 +365,7 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
         );
     }
 
-    // These iterators are only intended for range-based for loops.
+    /// These iterators are only intended for range-based for loops.
     #[inline]
     pub unsafe fn begin(
         this: *const Self,
@@ -397,7 +397,7 @@ impl<T: Copy>
         VariableReducer_GetActiveLoopVariablesIndex<T>,
     >
 {
-    // Adding elements while iterating is allowed.
+    /// Adding elements while iterating is allowed.
     #[inline]
     pub unsafe fn Add(
         this: *mut Self,
@@ -407,8 +407,8 @@ impl<T: Copy>
         ZoneVector_Variable::internal_push_back_T_8c5cf(&raw mut (*this).elements_, &raw const x);
     }
 
-    // Removing while iterating is allowed under very specific circumstances. See
-    // comment on `IntrusiveSet::iterator`.
+    /// Removing while iterating is allowed under very specific circumstances. See
+    /// comment on `IntrusiveSet::iterator`.
     #[inline]
     pub unsafe fn Remove(
         this: *mut Self,
@@ -458,8 +458,8 @@ impl IntrusiveSet<SnapshotTableKey_0019, MaybeRedundantStoresTable_GetActiveKeys
     }
 }
 
-// Since C++17, it is possible to have a sentinel end-iterator that is not an
-// iterator itself.
+/// Since C++17, it is possible to have a sentinel end-iterator that is not an
+/// iterator itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntrusiveSet_end_iterator<T, GetIntrusiveSetIndex> {
@@ -715,19 +715,19 @@ pub type IntrusiveSet_Variable_e876_end_iterator = IntrusiveSet_end_iterator<
     VariableReducer_GetActiveLoopVariablesIndex<WasmShuffleReducer_c6d1>,
 >;
 
-// This iterator supports insertion (newly inserted elements will be visited
-// as part of the iteration) and removal of the current element while
-// iterating. Removing previously visited elements is undefined behavior.
-// ATTENTION! The memory the removed element points to needs to remain alive
-// until the end of the iteration.
+/// This iterator supports insertion (newly inserted elements will be visited
+/// as part of the iteration) and removal of the current element while
+/// iterating. Removing previously visited elements is undefined behavior.
+/// ATTENTION! The memory the removed element points to needs to remain alive
+/// until the end of the iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntrusiveSet_iterator<T, GetIntrusiveSetIndex> {
     pub set_: *const IntrusiveSet<T, GetIntrusiveSetIndex>,
     pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
+    /// If the current element is removed, another element is swapped in to the
+    /// same position. We notice this by remembering the index memory location of
+    /// the last retrieved element.
     pub last_index_location_: *const usize,
 }
 
@@ -1027,6 +1027,7 @@ impl<T: Copy>
 
     #[inline]
     pub unsafe fn base_op_inc_f5863(this: *mut Self) -> *mut Self {
+        // This iterator requires `operator*` being used before `operator++`.
         if (*this).index_ < ZoneVector_Variable::size(&raw const (*(*this).set_).elements_)
             && (*this).last_index_location_
                 == IntrusiveSet::<
@@ -1057,6 +1058,7 @@ impl IntrusiveSet_iterator<SnapshotTableKey_0019, MaybeRedundantStoresTable_GetA
 
     #[inline]
     pub unsafe fn base_op_inc_68063(this: *mut Self) -> *mut Self {
+        // This iterator requires `operator*` being used before `operator++`.
         if (*this).index_ < ZoneVector::<SnapshotTableKey_0019>::size(&raw const (*(*this).set_).elements_) && (*this).last_index_location_ == IntrusiveSet::<SnapshotTableKey_0019, MaybeRedundantStoresTable_GetActiveKeysIndex>::Index_SnapshotTableKey_0019((*this).set_, *ZoneVector::<SnapshotTableKey_0019>::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_)) as *const usize {
             (*this).index_ = (*this).index_.wrapping_add(1);
         }

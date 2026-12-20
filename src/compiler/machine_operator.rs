@@ -66436,9 +66436,9 @@ impl MachineOperatorGlobalCache_StorePairkWord64kWord64Operator {
     }
 }
 
-// Indirect pointer stores have an additional value input (the
-// TrustedPointerTag associated with the field being stored to), but
-// otherwise are identical to regular stores.
+/// Indirect pointer stores have an additional value input (the
+/// TrustedPointerTag associated with the field being stored to), but
+/// otherwise are identical to regular stores.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorGlobalCache_StoreTrustedPointerOperator {
@@ -83695,24 +83695,24 @@ impl MachineOperatorGlobalCache_Word32AtomicPairCompareExchangeOperator {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineOperatorGlobalCache_MemoryBarrierOperator<const order: u8> {
+pub struct MachineOperatorGlobalCache_MemoryBarrierOperator<const ORDER: u8> {
     pub base: Operator1_AtomicMemoryOrder,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineOperatorGlobalCache_MemoryBarrierOperator_vtable<const order: u8> {
-    pub destroy: unsafe fn(*mut MachineOperatorGlobalCache_MemoryBarrierOperator<order>),
-    pub delete: unsafe fn(*mut MachineOperatorGlobalCache_MemoryBarrierOperator<order>),
-    pub Equals: unsafe fn(*const MachineOperatorGlobalCache_MemoryBarrierOperator<order>, *const Operator) -> bool,
-    pub HashCode: unsafe fn(*const MachineOperatorGlobalCache_MemoryBarrierOperator<order>) -> usize,
+pub struct MachineOperatorGlobalCache_MemoryBarrierOperator_vtable<const ORDER: u8> {
+    pub destroy: unsafe fn(*mut MachineOperatorGlobalCache_MemoryBarrierOperator<ORDER>),
+    pub delete: unsafe fn(*mut MachineOperatorGlobalCache_MemoryBarrierOperator<ORDER>),
+    pub Equals: unsafe fn(*const MachineOperatorGlobalCache_MemoryBarrierOperator<ORDER>, *const Operator) -> bool,
+    pub HashCode: unsafe fn(*const MachineOperatorGlobalCache_MemoryBarrierOperator<ORDER>) -> usize,
     pub PrintToImpl: unsafe fn(
-        *const MachineOperatorGlobalCache_MemoryBarrierOperator<order>,
+        *const MachineOperatorGlobalCache_MemoryBarrierOperator<ORDER>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
     pub PrintParameter: unsafe fn(
-        *const MachineOperatorGlobalCache_MemoryBarrierOperator<order>,
+        *const MachineOperatorGlobalCache_MemoryBarrierOperator<ORDER>,
         *mut ostream,
         Operator_PrintVerbosity,
     ),
@@ -83850,11 +83850,11 @@ impl MachineOperatorGlobalCache_MemoryBarrierOperator<0> {
     }
 }
 
-// The {BitcastWordToTagged} operator must not be marked as pure (especially
-// not idempotent), because otherwise the splitting logic in the Scheduler
-// might decide to split these operators, thus potentially creating live
-// ranges of allocation top across calls or other things that might allocate.
-// See https://bugs.chromium.org/p/v8/issues/detail?id=6059 for more details.
+/// The {BitcastWordToTagged} operator must not be marked as pure (especially
+/// not idempotent), because otherwise the splitting logic in the Scheduler
+/// might decide to split these operators, thus potentially creating live
+/// ranges of allocation top across calls or other things that might allocate.
+/// See https://bugs.chromium.org/p/v8/issues/detail?id=6059 for more details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorGlobalCache_BitcastWordToTaggedOperator {
@@ -84764,6 +84764,7 @@ impl MachineOperatorBuilder {
         (*this).alignment_requirements_ = alignmentRequirements;
     }
 
+    /// unaligned load [base + index]
     pub unsafe fn UnalignedLoad(this: *mut Self, rep: MachineType) -> *const Operator {
         if rep.op_eq(MachineType::Float16()) {
             return &raw const (*(*this).cache_).kUnalignedLoadFloat16.base.base;
@@ -84834,6 +84835,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// unaligned store [base + index], value
     pub unsafe fn UnalignedStore(this: *mut Self, rep: MachineRepresentation) -> *const Operator {
         match rep {
             machine_representation::kFloat16 => return &raw const (*(*this).cache_).kUnalignedStorekFloat16.base.base,
@@ -84874,6 +84876,8 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// These operators reinterpret the bits of a floating point number as an
+    /// integer and vice versa.
     pub unsafe fn BitcastFloat32ToInt32(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kBitcastFloat32ToInt32 as *const Operator
     }
@@ -86429,6 +86433,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Floating point rounding.
     pub unsafe fn Float32RoundDown(this: *mut Self) -> OptionalOperator {
         OptionalOperator::new(
             (*this).flags_.base_contains_Flag_const_a795c(Self::kFloat32RoundDown),
@@ -86604,9 +86609,9 @@ impl MachineOperatorBuilder {
         )
     }
 
-    // Following operators can't be in PURE_OPTIONAL_OP_LIST
-    // because they're both controlled by the same kFloat16RawBitsConversion flag,
-    // so the getters generated from PURE_OPTIONAL_OP_LIST would fail.
+    /// Following operators can't be in PURE_OPTIONAL_OP_LIST
+    /// because they're both controlled by the same kFloat16RawBitsConversion flag,
+    /// so the getters generated from PURE_OPTIONAL_OP_LIST would fail.
     pub unsafe fn TruncateFloat64ToFloat16RawBits(this: *mut Self) -> OptionalOperator {
         OptionalOperator::new(
             (*this).flags_.base_contains_Flag_const_a795c(Self::kFloat16RawBitsConversion),
@@ -86661,6 +86666,7 @@ impl MachineOperatorBuilder {
         ) as *const Operator
     }
 
+    /// load [base + index]
     pub unsafe fn Load(this: *mut Self, rep: MachineType) -> *const Operator {
         if rep.op_eq(MachineType::Float16()) {
             return &raw const (*(*this).cache_).kLoadFloat16.base.base;
@@ -86731,12 +86737,12 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Represents a load from a position in memory that is known to be immutable,
-    // e.g. an immutable IsolateRoot or an immutable field of a WasmInstanceObject.
-    // Because the returned value cannot change through the execution of a function,
-    // LoadImmutable is a pure operator and does not have effect or control edges.
-    // Requires that the memory in question has been initialized at function start
-    // even through inlining.
+    /// Represents a load from a position in memory that is known to be immutable,
+    /// e.g. an immutable IsolateRoot or an immutable field of a WasmInstanceObject.
+    /// Because the returned value cannot change through the execution of a function,
+    /// LoadImmutable is a pure operator and does not have effect or control edges.
+    /// Requires that the memory in question has been initialized at function start
+    /// even through inlining.
     pub unsafe fn LoadImmutable(this: *mut Self, rep: MachineType) -> *const Operator {
         if rep.op_eq(MachineType::Float16()) {
             return &raw const (*(*this).cache_).kLoadImmutableFloat16.base.base;
@@ -87063,6 +87069,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// SIMD load: replace a specified lane with [base + index].
     pub unsafe fn LoadLane(this: *mut Self, kind: MemoryAccessKind, rep: MachineType, laneidx: u8) -> *const Operator {
         if kind == memory_access_kind::kNormal && rep.op_eq(MachineType::Int8()) && laneidx == 0 {
             return Zone::New_Operator1_LoadLaneParameters(
@@ -88777,6 +88784,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// SIMD store: store a specified lane of value into [base + index].
     pub unsafe fn StoreLane(
         this: *mut Self,
         kind: MemoryAccessKind,
@@ -90792,6 +90800,7 @@ impl MachineOperatorBuilder {
         Self::StackSlot_i32(this, 1i32.wrapping_shl(ElementSizeLog2Of(rep) as u32), alignment, false)
     }
 
+    /// store [base + index], value
     pub unsafe fn Store(this: *mut Self, store_rep: StoreRepresentation) -> *const Operator {
         match store_rep.representation() {
             machine_representation::kFloat16 => match store_rep.write_barrier_kind() {
@@ -91743,6 +91752,8 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Compares: stack_pointer [- offset] > value. The offset is optionally
+    /// applied for kFunctionEntry stack checks.
     pub unsafe fn StackPointerGreaterThan(this: *mut Self, kind: StackCheckKind) -> *const Operator {
         match kind {
             stack_check_kind::kJSFunctionEntry => {
@@ -91760,14 +91771,18 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// This operator reinterprets the bits of a word as tagged pointer.
     pub unsafe fn BitcastWordToTagged(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kBitcastWordToTagged as *const Operator
     }
 
+    /// This operator reinterprets the bits of a tagged pointer as a word.
     pub unsafe fn BitcastTaggedToWord(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kBitcastTaggedToWord as *const Operator
     }
 
+    /// This operator reinterprets the bits of a tagged Tagged<MaybeObject> pointer
+    /// as word.
     pub unsafe fn BitcastMaybeObjectToWord(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kBitcastMaybeObjectToWord as *const Operator
     }
@@ -91792,6 +91807,7 @@ impl MachineOperatorBuilder {
         }
     }
 
+    /// atomic-load [base + index]
     pub unsafe fn Word32AtomicLoad(this: *mut Self, params: AtomicLoadParameters) -> *const Operator {
         if params.representation().op_eq(MachineType::Uint8())
             && params.order() == atomic_memory_order::kSeqCst
@@ -92033,6 +92049,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-store [base + index], value
     pub unsafe fn Word32AtomicStore(this: *mut Self, params: AtomicStoreParameters) -> *const Operator {
         if params.representation() == machine_representation::kWord8
             && params.order() == atomic_memory_order::kSeqCst
@@ -92217,6 +92234,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-exchange [base + index], value
     pub unsafe fn Word32AtomicExchange(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord32AtomicExchangeUint8Normal.base.base;
@@ -92257,6 +92275,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-compare-exchange [base + index], old_value, new_value
     pub unsafe fn Word32AtomicCompareExchange(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord32AtomicCompareExchangeUint8Normal.base.base;
@@ -92297,6 +92316,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-add [base + index], value
     pub unsafe fn Word32AtomicAdd(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord32AtomicAddUint8Normal.base.base;
@@ -92337,6 +92357,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-sub [base + index], value
     pub unsafe fn Word32AtomicSub(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord32AtomicSubUint8Normal.base.base;
@@ -92377,6 +92398,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-and [base + index], value
     pub unsafe fn Word32AtomicAnd(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord32AtomicAndUint8Normal.base.base;
@@ -92417,6 +92439,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-or [base + index], value
     pub unsafe fn Word32AtomicOr(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord32AtomicOrUint8Normal.base.base;
@@ -92457,6 +92480,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-xor [base + index], value
     pub unsafe fn Word32AtomicXor(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord32AtomicXorUint8Normal.base.base;
@@ -92497,6 +92521,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-load [base + index]
     pub unsafe fn Word64AtomicLoad(this: *mut Self, params: AtomicLoadParameters) -> *const Operator {
         if params.representation().op_eq(MachineType::Uint8())
             && params.order() == atomic_memory_order::kSeqCst
@@ -92609,6 +92634,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-store [base + index], value
     pub unsafe fn Word64AtomicStore(this: *mut Self, params: AtomicStoreParameters) -> *const Operator {
         if params.representation() == machine_representation::kWord8
             && params.order() == atomic_memory_order::kSeqCst
@@ -92733,6 +92759,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-add [base + index], value
     pub unsafe fn Word64AtomicAdd(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord64AtomicAddUint8Normal.base.base;
@@ -92761,6 +92788,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-sub [base + index], value
     pub unsafe fn Word64AtomicSub(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord64AtomicSubUint8Normal.base.base;
@@ -92789,6 +92817,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-and [base + index], value
     pub unsafe fn Word64AtomicAnd(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord64AtomicAndUint8Normal.base.base;
@@ -92817,6 +92846,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-or [base + index], value
     pub unsafe fn Word64AtomicOr(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord64AtomicOrUint8Normal.base.base;
@@ -92845,6 +92875,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-xor [base + index], value
     pub unsafe fn Word64AtomicXor(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord64AtomicXorUint8Normal.base.base;
@@ -92873,6 +92904,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-exchange [base + index], value
     pub unsafe fn Word64AtomicExchange(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord64AtomicExchangeUint8Normal.base.base;
@@ -92901,6 +92933,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-compare-exchange [base + index], old_value, new_value
     pub unsafe fn Word64AtomicCompareExchange(this: *mut Self, params: AtomicOpParameters) -> *const Operator {
         if params.type_().op_eq(MachineType::Uint8()) && params.kind() == memory_access_kind::kNormal {
             return &raw const (*(*this).cache_).kWord64AtomicCompareExchangeUint8Normal.base.base;
@@ -92929,6 +92962,7 @@ impl MachineOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// atomic-pair-load [base + index]
     pub unsafe fn Word32AtomicPairLoad(this: *mut Self, order: AtomicMemoryOrder) -> *const Operator {
         if order == atomic_memory_order::kSeqCst {
             return &raw const (*(*this).cache_).kWord32SeqCstPairLoad.base.base;
@@ -92948,6 +92982,7 @@ impl MachineOperatorBuilder {
         ) as *const Operator
     }
 
+    /// atomic-pair-sub [base + index], value_high, value-low
     pub unsafe fn Word32AtomicPairStore(this: *mut Self, order: AtomicMemoryOrder) -> *const Operator {
         if order == atomic_memory_order::kSeqCst {
             return &raw const (*(*this).cache_).kWord32SeqCstPairStore.base.base;
@@ -92967,30 +93002,38 @@ impl MachineOperatorBuilder {
         ) as *const Operator
     }
 
+    /// atomic-pair-add [base + index], value_high, value_low
     pub unsafe fn Word32AtomicPairAdd(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kWord32AtomicPairAdd as *const Operator
     }
 
+    /// atomic-pair-sub [base + index], value_high, value-low
     pub unsafe fn Word32AtomicPairSub(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kWord32AtomicPairSub as *const Operator
     }
 
+    /// atomic-pair-and [base + index], value_high, value_low
     pub unsafe fn Word32AtomicPairAnd(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kWord32AtomicPairAnd as *const Operator
     }
 
+    /// atomic-pair-or [base + index], value_high, value_low
     pub unsafe fn Word32AtomicPairOr(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kWord32AtomicPairOr as *const Operator
     }
 
+    /// atomic-pair-xor [base + index], value_high, value_low
     pub unsafe fn Word32AtomicPairXor(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kWord32AtomicPairXor as *const Operator
     }
 
+    /// atomic-pair-exchange [base + index], value_high, value_low
     pub unsafe fn Word32AtomicPairExchange(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kWord32AtomicPairExchange as *const Operator
     }
 
+    /// atomic-pair-compare-exchange [base + index], old_value_high, old_value_low,
+    /// new_value_high, new_value_low
     pub unsafe fn Word32AtomicPairCompareExchange(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kWord32AtomicPairCompareExchange as *const Operator
     }
@@ -93472,7 +93515,7 @@ impl MachineOperatorBuilder_SetStackPointer_SetStackPointerOperator {
     }
 }
 
-// For operators that are not supported on all platforms.
+/// For operators that are not supported on all platforms.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionalOperator {
@@ -93487,18 +93530,18 @@ impl OptionalOperator {
     #[inline]
     pub unsafe fn IsSupported(self) -> bool { self.supported_ }
 
-    // Gets the operator only if it is supported.
+    /// Gets the operator only if it is supported.
     #[inline]
     pub unsafe fn op(self) -> *const Operator { self.op_ }
 
-    // Always gets the operator, even for unsupported operators. This is useful to
-    // use the operator as a placeholder in a graph, for instance.
+    /// Always gets the operator, even for unsupported operators. This is useful to
+    /// use the operator as a placeholder in a graph, for instance.
     #[inline]
     pub unsafe fn placeholder(self) -> *const Operator { self.op_ }
 }
 
-// A Word(32|64)AtomicLoad needs both a LoadRepresentation and a memory
-// order.
+/// A Word(32|64)AtomicLoad needs both a LoadRepresentation and a memory
+/// order.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicLoadParameters {
@@ -93543,12 +93586,14 @@ impl AtomicOpParameters {
 
 pub type LoadTransformation = i32;
 pub mod load_transformation {
+    /// 128-bit LoadSplats must be first.
     pub const kS128Load8Splat: i32 = 0;
     pub const kS128Load16Splat: i32 = 1;
     pub const kS128Load32Splat: i32 = 2;
     pub const kS128Load64Splat: i32 = 3;
     pub const kFirst128Splat: i32 = kS128Load8Splat;
     pub const kLast128Splat: i32 = kS128Load64Splat;
+    /// 128-bit LoadExtend.
     pub const kS128Load8x8S: i32 = 4;
     pub const kS128Load8x8U: i32 = 5;
     pub const kS128Load16x4S: i32 = 6;
@@ -93576,9 +93621,9 @@ pub struct LoadLaneParameters {
     pub laneidx: u8,
 }
 
-// A Store needs a MachineType and a WriteBarrierKind in order to emit the
-// correct write barrier, and needs to state whether it is storing into the
-// header word, so that the value can be packed, if necessary.
+/// A Store needs a MachineType and a WriteBarrierKind in order to emit the
+/// correct write barrier, and needs to state whether it is storing into the
+/// header word, so that the value can be packed, if necessary.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StoreRepresentation {
@@ -93612,7 +93657,7 @@ impl StorePairRepresentation {
     }
 }
 
-// A Word(32|64)AtomicStore needs both a StoreRepresentation and a memory order.
+/// A Word(32|64)AtomicStore needs both a StoreRepresentation and a memory order.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicStoreParameters {
@@ -93730,29 +93775,29 @@ pub unsafe fn op_shl_16(os: *mut ostream, p: *const S128ImmediateParameter) -> *
     os
 }
 
-// ShiftKind::kShiftOutZeros means that it is guaranteed that the bits shifted
-// out of the left operand are all zeros. If this is not the case, undefined
-// behavior (i.e., incorrect optimizations) will happen.
-// This is mostly useful for Smi untagging.
+/// ShiftKind::kShiftOutZeros means that it is guaranteed that the bits shifted
+/// out of the left operand are all zeros. If this is not the case, undefined
+/// behavior (i.e., incorrect optimizations) will happen.
+/// This is mostly useful for Smi untagging.
 pub type ShiftKind = i32;
 pub mod shift_kind {
     pub const kNormal: i32 = 0;
     pub const kShiftOutZeros: i32 = 1;
 }
 
-// TruncateKind::kSetOverflowToMin sets the result of a saturating float-to-int
-// conversion to INT_MIN if the conversion returns INT_MAX due to overflow. This
-// makes it easier to detect an overflow. This parameter is ignored on platforms
-// like x64 and ia32 where a range overflow does not result in INT_MAX.
+/// TruncateKind::kSetOverflowToMin sets the result of a saturating float-to-int
+/// conversion to INT_MIN if the conversion returns INT_MAX due to overflow. This
+/// makes it easier to detect an overflow. This parameter is ignored on platforms
+/// like x64 and ia32 where a range overflow does not result in INT_MAX.
 pub type TruncateKind = i32;
 pub mod truncate_kind {
     pub const kArchitectureDefault: i32 = 0;
     pub const kSetOverflowToMin: i32 = 1;
 }
 
-// Interface for building machine-level operators. These operators are
-// machine-level but machine-independent and thus define a language suitable
-// for generating code to run on architectures such as ia32, x64, arm, etc.
+/// Interface for building machine-level operators. These operators are
+/// machine-level but machine-independent and thus define a language suitable
+/// for generating code to run on architectures such as ia32, x64, arm, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOperatorBuilder {
@@ -93763,8 +93808,8 @@ pub struct MachineOperatorBuilder {
     pub alignment_requirements_: MachineOperatorBuilder_AlignmentRequirements,
 }
 
-// Flags that specify which operations are available. This is useful
-// for operations that are unsupported by some back-ends.
+/// Flags that specify which operations are available. This is useful
+/// for operations that are unsupported by some back-ends.
 pub type MachineOperatorBuilder_Flag = u8;
 impl MachineOperatorBuilder {
     pub const kFloat32RoundDown: MachineOperatorBuilder_Flag = 0;
@@ -93854,6 +93899,7 @@ impl MachineOperatorBuilder_AlignmentRequirements {
 
     #[inline]
     pub unsafe fn IsUnalignedSupported(self, unsupported: EnumSet<u8, i32>, rep: MachineRepresentation) -> bool {
+        // All accesses of bytes in memory are aligned.
         match self.unalignedSupport_ {
             Self::kFullSupport => return true,
             Self::kNoSupport => return false,
@@ -93873,9 +93919,9 @@ impl MachineOperatorBuilder {
         Self::Word32Sar_ShiftKind(this, shift_kind::kShiftOutZeros)
     }
 
-    // Return true if the target's Word32 shift implementation is directly
-    // compatible with JavaScript's specification. Otherwise, we have to manually
-    // generate a mask with 0x1f on the amount ahead of generating the shift.
+    /// Return true if the target's Word32 shift implementation is directly
+    /// compatible with JavaScript's specification. Otherwise, we have to manually
+    /// generate a mask with 0x1f on the amount ahead of generating the shift.
     #[inline]
     pub unsafe fn Word32ShiftIsSafe(this: *const Self) -> bool {
         (*this).flags_.base_contains_Flag_const_a795c(Self::kWord32ShiftIsSafe)
@@ -93899,7 +93945,7 @@ impl MachineOperatorBuilder {
         (*this).flags_.base_contains_Flag_const_a795c(Self::kUint32DivIsSafe)
     }
 
-    // Target machine word-size assumed by this builder.
+    /// Target machine word-size assumed by this builder.
     #[inline]
     pub unsafe fn Is32(this: *const Self) -> bool { Self::word(this) == machine_representation::kWord32 }
 

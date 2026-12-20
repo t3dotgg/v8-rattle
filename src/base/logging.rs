@@ -115,6 +115,13 @@ pub unsafe fn SetFatalFunction(fatal_function: Option<unsafe fn(*const i8, i32, 
 }
 
 pub unsafe fn FatalOOM(type_: OOMType, msg: *const i8) -> ! {
+    // Instead of directly aborting here with a message, it could make sense to
+    // call a global callback function that would then in turn call (the
+    // equivalent of) V8::FatalProcessOutOfMemory. This way, calling this
+    // function directly would not bypass any OOM handler installed by the
+    // embedder. We might still want to keep a function like this though that
+    // contains the fallback implementation if no callback has been installed.
+
     let type_str: *const i8 = if type_ == oom_type::kProcess { c"process".as_ptr() } else { c"JavaScript".as_ptr() };
     OS::PrintError(c"\n\n#\n# Fatal %s out of memory: %s\n#".as_ptr(), rt::va!(type_str, msg));
     PrintStackTraceIfAvailable();
@@ -163,10 +170,10 @@ pub unsafe fn PrintCheckOperand_u8_ptr(ret: *mut string, cstr: *mut u8) {
 
 pub unsafe fn PrintCheckOperand_u8(ret: *mut string, ch: u8) { PrettyPrintChar(ret, ch as i32); }
 
-// FailureMessage is a stack allocated object which has a special marker field
-// at the start and at the end. This makes it possible to retrieve the embedded
-// message from the stack.
-//
+/// FailureMessage is a stack allocated object which has a special marker field
+/// at the start and at the end. This makes it possible to retrieve the embedded
+/// message from the stack.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FailureMessage {
@@ -180,8 +187,8 @@ impl FailureMessage {
     pub unsafe fn ctor(this: *mut Self, format: *const i8, arguments: *mut __va_list_tag) {
         (*this).start_marker_ = Self::kStartMarker;
         (*this).end_marker_ = Self::kEndMarker;
-        rt::memset_inline(&raw mut (*this).message_ as *mut rt::c_void, 0i32, size_of::<[i8; 512]>());
-        OS::VSNPrintF(&raw mut (*this).message_[0], size_of::<[i8; 512]>(), format, arguments);
+        rt::memset_inline(&raw mut (*this).message_ as *mut rt::c_void, 0i32, rt::len(&raw const (*this).message_));
+        OS::VSNPrintF(&raw mut (*this).message_[0], rt::len(&raw const (*this).message_), format, arguments);
     }
 
     pub const kStartMarker: usize = 0xdecade10;
@@ -216,6 +223,7 @@ pub unsafe fn V8_Fatal(format: *const i8, va_: rt::Varargs) -> ! {
     } else {
         OS::PrintError(c"\n\n#\n# Fatal error\n# ".as_ptr(), rt::va!());
     }
+    // Print the error message.
     rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
     OS::VPrintError(format, &raw mut arguments as *mut __va_list_tag);
     // Print the message object's address to force stack allocation.
@@ -236,10 +244,17 @@ pub unsafe fn V8_Dcheck(message: *const i8) {
     rt::known(*g_dcheck_function.p())(file, line, message);
 }
 
-// These string constants are pattern-matched by fuzzers.
+/// These string constants are pattern-matched by fuzzers.
 pub static kUnimplementedCodeMessage: rt::Const<*const i8> = rt::Const::new(c"unimplemented code".as_ptr());
 
 pub static kUnreachableCodeMessage: rt::Const<*const i8> = rt::Const::new(c"unreachable code".as_ptr());
+
+// UNREACHABLE is used both to mark areas of the code that should never be
+// reached, and to guard against UB issues with the sandbox given an in-sandbox
+// corruption.
+
+// g++ versions <= 8 cannot use UNREACHABLE() in a constexpr function.
+// TODO(miladfarca): Remove once all compilers handle this properly.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -381,7 +396,9 @@ impl CheckMessageStream {
 
 pub type OOMType = i32;
 pub mod oom_type {
+    /// We ran out of memory in the JavaScript heap.
     pub const kJavaScript: i32 = 0;
+    /// The process ran out of memory.
     pub const kProcess: i32 = 1;
 }
 
@@ -449,8 +466,8 @@ pub unsafe fn PrintToString_void_ptr(ret: *mut string, ts: *mut *mut rt::c_void)
     ostringstream::str__const(ret, oss as *const ostringstream);
 }
 
-// Define PrintCheckOperand<T> for each T which defines operator<< for ostream,
-// except types explicitly specialized below.
+/// Define PrintCheckOperand<T> for each T which defines operator<< for ostream,
+/// except types explicitly specialized below.
 pub unsafe fn PrintCheckOperand_const_void_ptr(ret: *mut string, mut val: *const rt::c_void) {
     PrintToString_const_void_ptr(ret, &raw mut val);
 }
@@ -471,10 +488,10 @@ pub unsafe fn PrintCheckOperand_void_ptr(ret: *mut string, mut val: *mut rt::c_v
     PrintToString_void_ptr(ret, &raw mut val);
 }
 
-// Build the error message string.  This is separate from the "Impl"
-// function template because it is not performance critical and so can
-// be out of line, while the "Impl" code should be inline. Caller
-// takes ownership of the returned string.
+/// Build the error message string.  This is separate from the "Impl"
+/// function template because it is not performance critical and so can
+/// be out of line, while the "Impl" code should be inline. Caller
+/// takes ownership of the returned string.
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_const_void_ptr_const_void_ptr(
     lhs: *const rt::c_void,
@@ -1461,6 +1478,15 @@ pub unsafe fn CmpNEImpl_usize_i32(lhs: usize, rhs: i32) -> bool { CmpNEImpl_i32_
 
 #[inline(always)]
 pub unsafe fn CmpGEImpl_usize_i32(lhs: usize, rhs: i32) -> bool { CmpLEImpl_i32_usize(rhs, lhs) }
+
+macro_rules! check {
+    ($condition:expr, $text:literal) => {
+        if !$condition {
+            crate::src::base::logging::V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!($text.as_ptr()));
+        }
+    };
+}
+pub(crate) use check;
 
 macro_rules! dcheck {
     ($condition:expr, $text:literal) => {};

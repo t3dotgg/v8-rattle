@@ -88,8 +88,8 @@ impl WasmDisassemblerTest {
     }
 }
 
-// Code that is shared for all tests, the only difference is the input module
-// and expected disassembler output.
+/// Code that is shared for all tests, the only difference is the input module
+/// and expected disassembler output.
 pub unsafe fn CheckDisassemblerOutput(module_bytes: base_Vector_d161b<u8>, expected_output: *mut string) {
     rt::local!(allocator, AccountingAllocator);
     AccountingAllocator::ctor(allocator);
@@ -170,7 +170,7 @@ pub unsafe fn CheckDisassemblerOutput(module_bytes: base_Vector_d161b<u8>, expec
         std::ptr::null_mut::<vector_i32>(),
     );
     let _md = rt::guard(md);
-    let max_mb: usize = 100;
+    let max_mb: usize = 100; // Even 1 would be enough.
     ModuleDisassembler::PrintModule(md, Indentation::new(0, 2), max_mb);
     rt::local!(output, ostringstream);
     ostringstream::ctor(output);
@@ -361,15 +361,15 @@ impl WasmDisassemblerTest_Mvp_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmDisassemblerTest::dtor(this as *mut WasmDisassemblerTest); }
 }
 
-// If you want to extend this test (and the other tests below):
-// 1. Modify the included .wat.inc file(s), e.g., add more instructions.
-// 2. Convert the Wasm text file to a Wasm binary with `wat2wasm`.
-// 3. Convert the Wasm binary to an array init expression with
-// `wami --full-hexdump` and paste it into the included file below.
-// One liner example (Linux):
-// wat2wasm wasm-disassembler-unittest-mvp.wat.inc --output=-
-// | wami --full-hexdump
-// | head -n-1 | tail -n+2 > wasm-disassembler-unittest-mvp.wasm.inc
+/// If you want to extend this test (and the other tests below):
+/// 1. Modify the included .wat.inc file(s), e.g., add more instructions.
+/// 2. Convert the Wasm text file to a Wasm binary with `wat2wasm`.
+/// 3. Convert the Wasm binary to an array init expression with
+/// `wami --full-hexdump` and paste it into the included file below.
+/// One liner example (Linux):
+/// wat2wasm wasm-disassembler-unittest-mvp.wat.inc --output=-
+/// | wami --full-hexdump
+/// | head -n-1 | tail -n+2 > wasm-disassembler-unittest-mvp.wasm.inc
 pub static WasmDisassemblerTest_Mvp_Test_TestBody_module_bytes: rt::Const<[u8; 1187]> = rt::Const::new([
     0, 97, 115, 109, 1, 0, 0, 0, 1, 29, 7, 96, 0, 0, 96, 1, 127, 0, 96, 0, 1, 127, 96, 0, 1, 126, 96, 0, 1, 125, 96, 0,
     1, 124, 96, 1, 126, 1, 124, 2, 48, 2, 3, 101, 110, 118, 15, 105, 109, 112, 111, 114, 116, 101, 100, 95, 103, 108,
@@ -529,8 +529,8 @@ impl WasmDisassemblerTest_Names_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmDisassemblerTest::dtor(this as *mut WasmDisassemblerTest); }
 }
 
-// You can create a binary with a custom name section from the text format via
-// `wat2wasm --debug-names`.
+/// You can create a binary with a custom name section from the text format via
+/// `wat2wasm --debug-names`.
 pub static WasmDisassemblerTest_Names_Test_TestBody_module_bytes: rt::Const<[u8; 538]> = rt::Const::new([
     0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 0x0a, 2, 0x60, 0, 0, 0x60, 3, 0x7f, 0x7f, 0x7e, 0, 2, 0x30, 2, 3, 0x65, 0x6e,
     0x76, 0x0f, 0x69, 0x6d, 0x70, 0x6f, 0x72, 0x74, 0x65, 0x64, 0x5f, 0x67, 0x6c, 0x6f, 0x62, 0x61, 0x6c, 3, 0x7f, 0,
@@ -958,8 +958,8 @@ impl WasmDisassemblerTest_Gc_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmDisassemblerTest::dtor(this as *mut WasmDisassemblerTest); }
 }
 
-// Since WABT's `wat2wasm` didn't support some GC features yet, I used
-// Binaryen's `wasm-as --enable-gc --hybrid` here to produce the binary.
+/// Since WABT's `wat2wasm` didn't support some GC features yet, I used
+/// Binaryen's `wasm-as --enable-gc --hybrid` here to produce the binary.
 pub static WasmDisassemblerTest_Gc_Test_TestBody_module_bytes: rt::Const<[u8; 312]> = rt::Const::new([
     0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 0x4b, 0x10, 0x4e, 0, 0x4e, 0, 0x50, 0, 0x5f, 0, 0x5f, 1, 0x7f, 0, 0x5f, 2,
     0x7f, 1, 0x7e, 1, 0x5f, 2, 0x78, 0, 0x77, 1, 0x5e, 0x7e, 0, 0x5e, 0x7e, 1, 0x5e, 0x78, 0, 0x5f, 1, 0x64, 0, 0,
@@ -1457,7 +1457,7 @@ impl WasmDisassemblerTest_SharedEverything_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmDisassemblerTest::dtor(this as *mut WasmDisassemblerTest); }
 }
 
-// TODO(42204563): Add tests for other shared-everything instructions.
+/// TODO(42204563): Add tests for other shared-everything instructions.
 pub static WasmDisassemblerTest_SharedEverything_Test_TestBody_module_bytes: rt::Const<[u8; 45]> = rt::Const::new([
     0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 0x0a, 2, 0x50, 0, 0x5e, 0x7f, 1, 0x60, 0, 1, 0x7f, 3, 2, 1, 1, 0x0a, 0x13, 1,
     0x11, 0, 0x41, 1, 0x41, 2, 0xfb, 6, 0, 0x41, 0, 0x41, 0x2a, 0xfe, 0x6f, 1, 0, 0x0b,
@@ -1662,6 +1662,7 @@ impl WasmDisassemblerTest_Atomics_Test {
         // ])
         // .exportFunc();
         // builder.instantiate();
+        // /
         // clang-format on
         rt::local!(expected, string);
         string::ctor(expected);
@@ -1741,50 +1742,51 @@ impl WasmDisassemblerTest_Atomics_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmDisassemblerTest::dtor(this as *mut WasmDisassemblerTest); }
 }
 
-// This test case was created using:
-// clang-format off
-// d8.file.execute('test/mjsunit/wasm/wasm-module-builder.js');
-// var builder = new WasmModuleBuilder();
-// let mem0 = builder.addMemory(1, 1, true);
-// let mem1 = builder.addMemory(1, 1, true);
-//
-// builder.exportMemoryAs("$myMemory0", mem0);
-// builder.exportMemoryAs("$myMemory1", mem1);
-//
-// builder.addFunction('test', kSig_v_v)
-// .addBody([
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// kExprI32Const, 0,
-// Both memory indices and acquire release memory order immediate.
-// kAtomicPrefix, kExprI32AtomicLoad, 0x62, mem0, kAtomicAcqRel, 1,
-// kAtomicPrefix, kExprI32AtomicOr, 0x62, mem1, kAtomicAcqRel + (kAtomicAcqRel << 4), 2,
-// kAtomicPrefix, kExprI32AtomicStore, 0x62, mem1, kAtomicAcqRel, 3,
-// Both immediates present but using the default explicitly.
-// kAtomicPrefix, kExprI32AtomicLoad, 0x62, mem0, kAtomicSeqCst, 1,
-// kAtomicPrefix, kExprI32AtomicOr, 0x62, mem1, kAtomicSeqCst + (kAtomicSeqCst << 4), 2,
-// kAtomicPrefix, kExprI32AtomicStore, 0x62, mem1, kAtomicSeqCst, 3,
-// Only the memory index immediate present.
-// kAtomicPrefix, kExprI32AtomicLoad, 0x42, mem0, 1,
-// kAtomicPrefix, kExprI32AtomicOr, 0x42, mem1, 2,
-// kAtomicPrefix, kExprI32AtomicStore, 0x42, mem1, 3,
-// Only the memory order immediate present.
-// kAtomicPrefix, kExprI32AtomicLoad, 0x22, kAtomicAcqRel, 1,
-// kAtomicPrefix, kExprI32AtomicOr, 0x22, kAtomicAcqRel + (kAtomicAcqRel << 4), 2,
-// kAtomicPrefix, kExprI32AtomicStore, 0x22, kAtomicAcqRel, 3,
-// ])
-// .exportFunc();
-// builder.instantiate();
-// clang-format on
+/// This test case was created using:
+/// clang-format off
+/// d8.file.execute('test/mjsunit/wasm/wasm-module-builder.js');
+/// var builder = new WasmModuleBuilder();
+/// let mem0 = builder.addMemory(1, 1, true);
+/// let mem1 = builder.addMemory(1, 1, true);
+///
+/// builder.exportMemoryAs("$myMemory0", mem0);
+/// builder.exportMemoryAs("$myMemory1", mem1);
+///
+/// builder.addFunction('test', kSig_v_v)
+/// .addBody([
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// kExprI32Const, 0,
+/// Both memory indices and acquire release memory order immediate.
+/// kAtomicPrefix, kExprI32AtomicLoad, 0x62, mem0, kAtomicAcqRel, 1,
+/// kAtomicPrefix, kExprI32AtomicOr, 0x62, mem1, kAtomicAcqRel + (kAtomicAcqRel << 4), 2,
+/// kAtomicPrefix, kExprI32AtomicStore, 0x62, mem1, kAtomicAcqRel, 3,
+/// Both immediates present but using the default explicitly.
+/// kAtomicPrefix, kExprI32AtomicLoad, 0x62, mem0, kAtomicSeqCst, 1,
+/// kAtomicPrefix, kExprI32AtomicOr, 0x62, mem1, kAtomicSeqCst + (kAtomicSeqCst << 4), 2,
+/// kAtomicPrefix, kExprI32AtomicStore, 0x62, mem1, kAtomicSeqCst, 3,
+/// Only the memory index immediate present.
+/// kAtomicPrefix, kExprI32AtomicLoad, 0x42, mem0, 1,
+/// kAtomicPrefix, kExprI32AtomicOr, 0x42, mem1, 2,
+/// kAtomicPrefix, kExprI32AtomicStore, 0x42, mem1, 3,
+/// Only the memory order immediate present.
+/// kAtomicPrefix, kExprI32AtomicLoad, 0x22, kAtomicAcqRel, 1,
+/// kAtomicPrefix, kExprI32AtomicOr, 0x22, kAtomicAcqRel + (kAtomicAcqRel << 4), 2,
+/// kAtomicPrefix, kExprI32AtomicStore, 0x22, kAtomicAcqRel, 3,
+/// ])
+/// .exportFunc();
+/// builder.instantiate();
+/// /
+/// clang-format on
 pub static WasmDisassemblerTest_Atomics_Test_TestBody_module_bytes: rt::Const<[u8; 159]> = rt::Const::new([
     0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 5, 7, 2, 3, 1, 1, 3, 1, 1, 7, 0x22, 3, 0x0a,
     0x24, 0x6d, 0x79, 0x4d, 0x65, 0x6d, 0x6f, 0x72, 0x79, 0x30, 2, 0, 0x0a, 0x24, 0x6d, 0x79, 0x4d, 0x65, 0x6d, 0x6f,
@@ -1859,6 +1861,7 @@ impl WasmDisassemblerTest_Fp16_Test {
         // kExprLocalGet, 0,
         // kNumericPrefix, ...kExprF32StoreF16, 0, 0,
         // ]);
+        // /
         // clang-format on
         rt::local!(expected, string);
         string::ctor(expected);
@@ -1938,35 +1941,36 @@ impl WasmDisassemblerTest_Fp16_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmDisassemblerTest::dtor(this as *mut WasmDisassemblerTest); }
 }
 
-// This test case was created using:
-// clang-format off
-// d8.file.execute('test/mjsunit/wasm/wasm-module-builder.js');
-// let builder = new WasmModuleBuilder();
-// builder.addMemory(1, 1);
-// builder.addFunction(undefined, kSig_f_v)
-// .addBody([
-// kExprI32Const, 0,
-// kNumericPrefix, ...kExprF32LoadF16, 1, 0,
-// kExprI32Const, 0,
-// kNumericPrefix, ...kExprF32LoadF16, 1, 4,
-// kExprF32Add,
-// kExprI32Const, 0,
-// kNumericPrefix, ...kExprF32LoadF16, 0, 0,
-// kExprF32Add,
-// ]);
-// builder.addFunction(undefined, kSig_v_f)
-// .addBody([
-// kExprI32Const, 0,
-// kExprLocalGet, 0,
-// kNumericPrefix, ...kExprF32StoreF16, 1, 0,
-// kExprI32Const, 0,
-// kExprLocalGet, 0,
-// kNumericPrefix, ...kExprF32StoreF16, 1, 4,
-// kExprI32Const, 0,
-// kExprLocalGet, 0,
-// kNumericPrefix, ...kExprF32StoreF16, 0, 0,
-// ]);
-// clang-format on
+/// This test case was created using:
+/// clang-format off
+/// d8.file.execute('test/mjsunit/wasm/wasm-module-builder.js');
+/// let builder = new WasmModuleBuilder();
+/// builder.addMemory(1, 1);
+/// builder.addFunction(undefined, kSig_f_v)
+/// .addBody([
+/// kExprI32Const, 0,
+/// kNumericPrefix, ...kExprF32LoadF16, 1, 0,
+/// kExprI32Const, 0,
+/// kNumericPrefix, ...kExprF32LoadF16, 1, 4,
+/// kExprF32Add,
+/// kExprI32Const, 0,
+/// kNumericPrefix, ...kExprF32LoadF16, 0, 0,
+/// kExprF32Add,
+/// ]);
+/// builder.addFunction(undefined, kSig_v_f)
+/// .addBody([
+/// kExprI32Const, 0,
+/// kExprLocalGet, 0,
+/// kNumericPrefix, ...kExprF32StoreF16, 1, 0,
+/// kExprI32Const, 0,
+/// kExprLocalGet, 0,
+/// kNumericPrefix, ...kExprF32StoreF16, 1, 4,
+/// kExprI32Const, 0,
+/// kExprLocalGet, 0,
+/// kNumericPrefix, ...kExprF32StoreF16, 0, 0,
+/// ]);
+/// /
+/// clang-format on
 pub static WasmDisassemblerTest_Fp16_Test_TestBody_module_bytes: rt::Const<[u8; 83]> = rt::Const::new([
     0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 9, 2, 0x60, 0, 1, 0x7d, 0x60, 1, 0x7d, 0, 3, 3, 2, 0, 1, 5, 4, 1, 1, 1, 1,
     0x0a, 0x33, 2, 0x16, 0, 0x41, 0, 0xfc, 0x30, 1, 0, 0x41, 0, 0xfc, 0x30, 1, 4, 0x92, 0x41, 0, 0xfc, 0x30, 0, 0,

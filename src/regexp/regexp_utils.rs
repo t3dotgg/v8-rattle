@@ -43,7 +43,7 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 
 impl Utils {
-    // static
+    /// Last match info accessors.
     pub unsafe fn GenericCaptureGetter(
         isolate: *mut Isolate,
         match_info: DirectHandle<RegExpMatchInfo>,
@@ -99,7 +99,8 @@ impl Utils {
         )
     }
 
-    // static
+    /// Checks if the capture group referred to by index |capture| is part of the
+    /// match.
     pub unsafe fn IsMatchedCapture(
         match_info: internal_Tagged_c3d49<RegExpMatchInfo, Tagged_HeapObject>,
         capture: i32,
@@ -130,6 +131,7 @@ pub unsafe fn HasInitialRegExpMap(
 }
 
 impl Utils {
+    /// Last index (RegExp.lastIndex) accessors.
     pub unsafe fn SetLastIndex(
         isolate: *mut Isolate,
         recv: DirectHandle<JSReceiver>,
@@ -193,9 +195,10 @@ impl Utils {
         }
     }
 
-    // https://tc39.es/ecma262/#sec-regexpexec
-    // Also takes an optional exec method in case our caller has already fetched
-    // exec.
+    /// https://tc39.es/ecma262/#sec-regexpexec
+    /// https://tc39.es/ecma262/#sec-regexpexec
+    /// Also takes an optional exec method in case our caller has already fetched
+    /// exec.
     pub unsafe fn RegExpExec(
         isolate: *mut Isolate,
         regexp: DirectHandle<JSReceiver>,
@@ -238,11 +241,11 @@ impl Utils {
             if !IsJSReceiver(result.internal_op_deref_const_8c205().base)
                 && !IsNull(result.internal_op_deref_const_8c205().base)
             {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kInvalidRegExpExecResult)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kInvalidRegExpExecResult)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -255,12 +258,12 @@ impl Utils {
             return MaybeDirectHandle::<JSAny>::new_T_259::<JSAny>(result);
         }
         if !IsJSRegExp_Tagged_HeapObject(regexp.internal_op_deref_const_6bcd5().base) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_T_1094_12479::<String_, JSReceiver>(
-                        Isolate::factory(isolate___2),
+                        Isolate::factory(isolate_3),
                         message_template::kIncompatibleMethodReceiver,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -291,6 +294,12 @@ impl Utils {
         ))
     }
 
+    /// Checks whether the given object is an unmodified JSRegExp instance.
+    /// Neither the object's map, nor its prototype's map, nor any relevant
+    /// method on the prototype may be modified.
+    ///
+    /// Note: This check is limited may only be used in situations where the only
+    /// relevant property is 'exec'.
     pub unsafe fn IsUnmodifiedRegExp(isolate: *mut Isolate, obj: DirectHandle<Object>) -> bool {
         if Isolate::force_slow_path(isolate) {
             return false;
@@ -331,6 +340,12 @@ impl Utils {
         {
             return false;
         }
+        // Note: Unlike the more involved check in CSA (see BranchIfFastRegExp), this
+        // does not go on to check the actual value of the exec property. This would
+        // not be valid since this method is called from places that access the flags
+        // property. Similar spots in CSA would use BranchIfFastRegExp_Strict in this
+        // case.
+
         if !Protectors::IsRegExpSpeciesLookupChainIntact(isolate) {
             return false;
         }
@@ -343,6 +358,8 @@ impl Utils {
         IsSmi_Tagged_Object(last_index) && Smi::ToInt(last_index) >= 0
     }
 
+    /// https://tc39.es/ecma262/#sec-advancestringindex
+    /// AdvanceStringIndex ( S, index, unicode )
     pub unsafe fn AdvanceStringIndex(
         string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         index: usize,
@@ -390,7 +407,7 @@ impl Utils {
     }
 }
 
-// Helper methods for C++ regexp builtins.
+/// Helper methods for C++ regexp builtins.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utils {

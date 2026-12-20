@@ -14,8 +14,8 @@ use crate::test_::cctest::cctest::StreamerThread_StartThreadForTaskAndJoin_Lambd
 use crate::test_::cctest::test_api::ApiTestFuzzer_ContextSwitch_Lambda;
 
 impl Stack {
-    // Push callee-saved registers to the stack, set the stack marker to the
-    // current stack top and invoke the callback.
+    /// Push callee-saved registers to the stack, set the stack marker to the
+    /// current stack top and invoke the callback.
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_390b9(
         this: *mut Self,

@@ -25,6 +25,8 @@ use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::utils::PrintF;
 
 impl MarkingBitmap {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn SetBitsInCell_1(this: *mut Self, cell_index: u32, mask: usize) {
         *Self::cells(this).offset(cell_index as isize) |= mask;
@@ -45,6 +47,8 @@ impl MarkingBitmap {
         AsAtomicImpl::<isize>::Relaxed_SetBits_usize_usize(Self::cells(this).offset(cell_index as isize), 0, mask);
     }
 
+    /// Clear all bits in the cell range [start_cell_index, end_cell_index). If the
+    /// access is atomic then *still* use a relaxed memory ordering.
     #[inline]
     pub unsafe fn ClearCellRangeRelaxed_0(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
         let cell_base = Self::cells(this) as *mut isize;
@@ -53,6 +57,8 @@ impl MarkingBitmap {
         }
     }
 
+    /// Clear all bits in the cell range [start_cell_index, end_cell_index). If the
+    /// access is atomic then *still* use a relaxed memory ordering.
     #[inline]
     pub unsafe fn ClearCellRangeRelaxed_1(this: *mut Self, start_cell_index: u32, end_cell_index: u32) {
         for i in start_cell_index..end_cell_index {
@@ -78,6 +84,9 @@ impl MarkingBitmap {
     #[inline]
     pub unsafe fn Clear_1(this: *mut Self) { Self::ClearCellRangeRelaxed_1(this, 0, Self::kCellsCount as u32); }
 
+    /// Sets all bits in the range [start_index, end_index). If the access is
+    /// atomic, the cells at the boundary of the range are updated with atomic
+    /// compare and swap operation. The inner cells are updated with relaxed write.
     #[inline]
     pub unsafe fn SetRange_0(this: *mut Self, start_index: u32, mut end_index: u32) {
         if start_index >= end_index {
@@ -110,6 +119,9 @@ impl MarkingBitmap {
         }
     }
 
+    /// Clears all bits in the range [start_index, end_index). If the access is
+    /// atomic, the cells at the boundary of the range are updated with atomic
+    /// compare and swap operation. The inner cells are updated with relaxed write.
     #[inline]
     pub unsafe fn ClearRange_0(this: *mut Self, start_index: u32, mut end_index: u32) {
         if start_index >= end_index {
@@ -174,14 +186,14 @@ impl MarkingBitmap {
         }
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn FromAddress(isolate: *const Isolate, address: usize) -> *mut Self {
         let metadata_address = BasePage::MetadataAddress(MutablePage::FromAddress(isolate, address) as *const BasePage);
         Self::Cast(metadata_address.wrapping_add(MutablePage::MarkingBitmapOffset() as usize))
     }
 
-    // static
+    /// Gets the MarkBit for an `address` which may be unaligned (include the tag
+    /// bit).
     #[inline(always)]
     pub unsafe fn MarkBitFromAddress_MarkingBitmap_ptr_usize(bitmap: *mut Self, address: usize) -> MarkBit {
         let index = Self::AddressToIndex(address);
@@ -190,7 +202,6 @@ impl MarkingBitmap {
         MarkBit::new(cell, mask)
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn MarkBitFromAddress(isolate: *const Isolate, address: usize) -> MarkBit {
         Self::MarkBitFromAddress_Isolate_ptr_MarkingBitmap_ptr_usize(
@@ -200,7 +211,6 @@ impl MarkingBitmap {
         )
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn MarkBitFromAddress_Isolate_ptr_MarkingBitmap_ptr_usize(
         isolate: *const Isolate,
@@ -213,13 +223,11 @@ impl MarkingBitmap {
         MarkBit::new(cell, mask)
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn AddressToIndex(address: usize) -> u32 {
         MemoryChunk::AddressToOffset(address).wrapping_shr(kTaggedSizeLog2 as u32)
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn LimitAddressToIndex(address: usize) -> u32 {
         if MemoryChunk::IsAligned(address) {
@@ -228,7 +236,13 @@ impl MarkingBitmap {
         Self::AddressToIndex(address)
     }
 
-    // static
+    /// This method provides a basis for inner-pointer resolution. It expects a
+    /// page and a maybe_inner_ptr that is contained in that page. It returns the
+    /// highest address in the page that is not larger than maybe_inner_ptr, has
+    /// its markbit set, and whose previous address (if it exists) does not have
+    /// its markbit set. If no such address exists, it returns the page area start.
+    /// If the page is iterable, the returned address is guaranteed to be the start
+    /// of a valid object in the page.
     #[inline]
     pub unsafe fn FindPreviousValidObject(page: *const NormalPage, maybe_inner_ptr: usize) -> usize {
         let bitmap = MutablePage::marking_bitmap_const(page as *const MutablePage);
@@ -238,6 +252,11 @@ impl MarkingBitmap {
         // start_cell_index.
         let start_index = Self::AddressToIndex(BasePage::area_start(page as *const BasePage));
         let start_cell_index = Self::IndexToCell(start_index);
+        // We assume that all markbits before start_index are clear:
+        // SLOW_DCHECK(bitmap->AllBitsClearInRange(0, start_index));
+        // This has already been checked for the entire bitmap before starting marking
+        // by MarkCompactCollector::VerifyMarkbitsAreClean.
+
         let index = Self::AddressToIndex(maybe_inner_ptr);
         let mut cell_index = Self::IndexToCell(index);
         let index_in_cell = Self::IndexInCell(index);
@@ -295,7 +314,6 @@ impl MarkingBitmap {
 }
 
 impl MarkBit {
-    // static
     #[inline]
     pub unsafe fn From(isolate: *const Isolate, heap_object: Tagged_HeapObject) -> Self {
         MarkingBitmap::MarkBitFromAddress(isolate, heap_object.base.ptr())
@@ -303,7 +321,10 @@ impl MarkBit {
 }
 
 impl MarkingHelper {
-    // static
+    /// Returns whether an object should be marked and if so also returns the
+    /// worklist that must be used to do so.
+    ///
+    ///  Can be used with full GC and young GC using sticky markbits.
     #[inline(always)]
     pub unsafe fn ShouldMarkObject(heap: *mut Heap, object: Tagged_HeapObject) -> __Cr_optional_15d95<u8> {
         match Self::GetLivenessMode(heap, object) {
@@ -319,7 +340,8 @@ impl MarkingHelper {
         rt::unreachable()
     }
 
-    // static
+    /// Returns whether the markbit of an object should be considered or whether
+    /// the object is always considered as live.
     #[inline(always)]
     pub unsafe fn GetLivenessMode(heap: *const Heap, object: Tagged_HeapObject) -> MarkingHelper_LivenessMode {
         if HeapLayout::InReadOnlySpace(object) {
@@ -339,7 +361,7 @@ impl MarkingHelper {
         marking_helper_liveness_mode::kMarkbit
     }
 
-    // static
+    /// Returns true if the object is marked or resides on an always live page.
     #[inline(always)]
     pub unsafe fn IsMarkedOrAlwaysLive_MarkingState(
         heap: *const Heap,
@@ -360,7 +382,8 @@ impl MarkingHelper {
             || (*marking_state).base.internal_IsMarked_Tagged_HeapObject_const_7a5c7(object)
     }
 
-    // static
+    /// Returns true if the object is unmarked and doesn't reside on an always live
+    /// page.
     #[inline(always)]
     pub unsafe fn IsUnmarkedAndNotAlwaysLive_MarkingState(
         heap: *const Heap,
@@ -381,7 +404,9 @@ impl MarkingHelper {
             && (*marking_state).base.internal_IsUnmarked_Tagged_HeapObject_const_bd07a(object)
     }
 
-    // static
+    /// Convenience helper around marking and pushing an object.
+    ///
+    ///  Can be used with full GC and young GC using sticky markbits.
     #[inline(always)]
     pub unsafe fn TryMarkAndPush_MarkingState(
         heap: *mut Heap,
@@ -404,6 +429,7 @@ impl MarkingHelper {
 pub const kAllBitsSetInCellValue: usize = usize::MAX;
 
 impl MarkingBitmap {
+    /// Returns true if all bits in the range [start_index, end_index) are set.
     pub unsafe fn AllBitsSetInRange(this: *const Self, start_index: u32, mut end_index: u32) -> bool {
         if start_index >= end_index {
             return false;
@@ -432,6 +458,7 @@ impl MarkingBitmap {
         }
     }
 
+    /// Returns true if all bits in the range [start_index, end_index) are cleared.
     pub unsafe fn AllBitsClearInRange(this: *const Self, start_index: u32, mut end_index: u32) -> bool {
         if start_index >= end_index {
             return true;
@@ -529,6 +556,7 @@ impl CellPrinter {
 }
 
 impl MarkingBitmap {
+    /// Not safe in a concurrent context.
     pub unsafe fn Print(this: *const Self) {
         let mut printer = CellPrinter::new();
         for i in 0..Self::kCellsCount {
@@ -538,6 +566,7 @@ impl MarkingBitmap {
         PrintF(c"\n".as_ptr(), rt::va!());
     }
 
+    /// Returns true if all bits are cleared.
     pub unsafe fn IsClean(this: *const Self) -> bool {
         for i in 0..Self::kCellsCount {
             if *Self::cells_const(this).add(i) != 0 {
@@ -549,12 +578,12 @@ impl MarkingBitmap {
 }
 
 impl MarkBit {
-    // static
+    /// These methods are meant to be used from the debugger and therefore
+    /// intentionally not inlined such that they are always available.
     pub unsafe fn FromForTesting(address: usize) -> Self {
         MarkingBitmap::MarkBitFromAddress(Isolate::Current(), address)
     }
 
-    // static
     pub unsafe fn FromForTesting_Tagged_HeapObject(heap_object: Tagged_HeapObject) -> Self {
         MarkingBitmap::MarkBitFromAddress(Isolate::Current(), heap_object.base.ptr())
     }
@@ -609,6 +638,8 @@ impl MarkBit {
         (AsAtomicImpl::<isize>::Relaxed_Load_usize((*this).cell_) & (*this).mask_) != 0
     }
 
+    /// The function returns true if it succeeded to
+    /// transition the bit from 1 to 0. Only works in non-atomic contexts.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) -> bool {
         let old_value = *(*this).cell_;
@@ -617,7 +648,7 @@ impl MarkBit {
     }
 }
 
-// Bitmap is a sequence of cells each containing fixed number of bits.
+/// Bitmap is a sequence of cells each containing fixed number of bits.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingBitmap {
@@ -635,12 +666,12 @@ impl MarkingBitmap {
 
     pub const kBytesPerCellLog2: u32 = Self::kBitsPerCellLog2 - kBitsPerByteLog2 as u32;
 
-    // The length is the number of bits in this bitmap.
+    /// The length is the number of bits in this bitmap.
     pub const kLength: usize = ((1i32 << kPageSizeBits) >> kTaggedSizeLog2) as usize;
 
     pub const kCellsCount: usize = (Self::kLength + Self::kBitsPerCell as usize - 1) >> Self::kBitsPerCellLog2;
 
-    // The size of the bitmap in bytes is CellsCount() * kBytesPerCell.
+    /// The size of the bitmap in bytes is CellsCount() * kBytesPerCell.
     pub const kSize: usize = Self::kCellsCount * Self::kBytesPerCell as usize;
 
     #[inline(always)]
@@ -690,8 +721,8 @@ pub struct MarkingHelper {
     pub _empty: u8,
 }
 
-// TODO(340989496): Add on hold as target in ShouldMarkObject() and
-// TryMarkAndPush().
+/// TODO(340989496): Add on hold as target in ShouldMarkObject() and
+/// TryMarkAndPush().
 pub type MarkingHelper_WorklistTarget = u8;
 pub mod marking_helper_worklist_target {
     pub const kRegular: u8 = 0;

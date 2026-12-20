@@ -411,8 +411,8 @@ pub unsafe fn ContHeapType(index: ModuleTypeIndex) -> HeapType {
     )
 }
 
-// A helper for tests that require a module environment for functions,
-// globals, or memories.
+/// A helper for tests that require a module environment for functions,
+/// globals, or memories.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestModuleBuilder {
@@ -542,7 +542,7 @@ impl TestModuleBuilder {
         address_type: AddressType,
     ) -> u8 {
         rt::check!(type_.base.is_ref(), V8_Fatal, c"type.is_ref()");
-        vector_WasmTable::__Cr_emplace_back_1088_f2b5d(&raw mut (*this).mod_.tables);
+        vector_WasmTable::__Cr_emplace_back_1091_f2b5d(&raw mut (*this).mod_.tables);
         let table = vector_WasmTable::back(&raw mut (*this).mod_.tables);
         (*table).type_ = type_;
         (*table).initial_size = initial_size;
@@ -700,7 +700,7 @@ impl TestModuleBuilder {
         vector_WasmElemSegment::size(&raw const (*this).mod_.elem_segments).wrapping_sub(1) as u8
     }
 
-    // Set the number of data segments as declared by the DataCount section.
+    /// Set the number of data segments as declared by the DataCount section.
     #[inline]
     pub unsafe fn SetDataSegmentCount(this: *mut Self, data_segment_count: u32) {
         // The Data section occurs after the Code section, so we don't need to
@@ -718,6 +718,12 @@ impl TestModuleBuilder {
         sig_index: ModuleTypeIndex,
         declared: bool,
     ) -> u8 {
+        // sig
+        // func_index
+        // sig_index
+        // code
+        // import
+        // export
         vector_WasmFunction::__Cr_push_back_T_6da8b(
             &raw mut (*this).mod_.functions,
             &mut WasmFunction {
@@ -730,7 +736,7 @@ impl TestModuleBuilder {
                 declared,
                 exact: false,
             },
-        );
+        ); // declared
         let _cmp =
             CmpLEImpl_usize_usize(vector_WasmFunction::size(&raw const (*this).mod_.functions), kMaxByteSizedLeb128);
         rt::check!(_cmp, V8_Fatal, c"mod.functions.size() <= kMaxByteSizedLeb128");
@@ -742,8 +748,8 @@ impl TestModuleBuilder {
 #[derive(Clone, Copy)]
 pub struct FunctionBodyDecoderTestBase<BaseTest> {
     pub base: WithZoneMixin<BaseTest>,
-    // All features are disabled by default and must be activated with
-    // a WASM_FEATURE_SCOPE in individual tests.
+    /// All features are disabled by default and must be activated with
+    /// a WASM_FEATURE_SCOPE in individual tests.
     pub enabled_features_: WasmEnabledFeatures,
     pub sigs: TestSignatures,
     pub builder: TestModuleBuilder,
@@ -845,8 +851,8 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
     #[inline]
     pub unsafe fn CodeToVector(this: *mut Self, vec: base_Vector_d161b<u8>) -> base_Vector_d161b<u8> { vec }
 
-    // Prepends local variable declarations and renders nice error messages for
-    // verification failures.
+    /// Prepends local variable declarations and renders nice error messages for
+    /// verification failures.
     #[inline]
     pub unsafe fn wasm_Validate_initializer_list_const_u8_bool_FunctionSig_ptr_initializer_list_const_u8__52785(
         this: *mut Self,
@@ -1249,11 +1255,11 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
         );
         // Try all combinations of return and parameter types.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 let mut k: usize = 0;
-                while k < size_of::<[i8; 5]>() {
+                while k < rt::len(kValueTypes.p()) {
                     {
                         let mut types: [ValueType; 3] = [
                             *(kValueTypes.p() as *const ValueType).add(i),
@@ -1310,9 +1316,9 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
         }
         // Try all combinations of return and parameter types.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let mut types: [ValueType; 2] =
                         [*(kValueTypes.p() as *const ValueType).add(i), *(kValueTypes.p() as *const ValueType).add(j)];
@@ -5239,23 +5245,23 @@ impl FunctionBodyDecoderTest_Binops_off_end_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut code1: [u8; 1] = [0];
+        let mut code1: [u8; 1] = [0]; // [opcode]
         let mut i: usize = 0;
-        while i < size_of::<[i8; 18]>() {
+        while i < rt::len(kInt32BinopOpcodes.p()) {
             code1[0] = *(kInt32BinopOpcodes.p() as *const WasmOpcode).add(i) as u8;
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_0cc6d::<1>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code1, kAppendEnd, std::ptr::null::<i8>());
             i = i.wrapping_add(1);
         }
-        let mut code3: [u8; 3] = [kExprLocalGet as u8, 0, 0];
+        let mut code3: [u8; 3] = [kExprLocalGet as u8, 0, 0]; // [expr] [opcode]
         let mut i: usize = 0;
-        while i < size_of::<[i8; 18]>() {
+        while i < rt::len(kInt32BinopOpcodes.p()) {
             code3[2] = *(kInt32BinopOpcodes.p() as *const WasmOpcode).add(i) as u8;
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_0cc6d::<3>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code3, kAppendEnd, std::ptr::null::<i8>());
             i = i.wrapping_add(1);
         }
-        let mut code4: [u8; 4] = [kExprLocalGet as u8, 0, 0, 0];
+        let mut code4: [u8; 4] = [kExprLocalGet as u8, 0, 0, 0]; // [expr] [opcode] [opcode]
         let mut i: usize = 0;
-        while i < size_of::<[i8; 18]>() {
+        while i < rt::len(kInt32BinopOpcodes.p()) {
             code4[2] = *(kInt32BinopOpcodes.p() as *const WasmOpcode).add(i) as u8;
             code4[3] = *(kInt32BinopOpcodes.p() as *const WasmOpcode).add(i) as u8;
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_0cc6d::<4>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_i(), &raw mut code4, kAppendEnd, std::ptr::null::<i8>());
@@ -8834,7 +8840,7 @@ impl FunctionBodyDecoderTest_BlockN_off_end_Test {
         ];
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectValidates_FunctionSig_ptr_u8_array_ref_AppendEnd_i8_ptr_3_afc0f::<7>(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::v_v(), &raw mut code, kAppendEnd, std::ptr::null::<i8>());
         let mut i: usize = 1;
-        while i < size_of::<[i8; 7]>() {
+        while i < rt::len(&raw const code) {
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectFailure_Vector_u8(
                 this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
                 TestSignatures::v_v(),
@@ -11189,7 +11195,7 @@ impl FunctionBodyDecoderTest_IfElseUnreachable2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             {
                 let mut types: [ValueType; 2] =
                     [kWasmI32.to_ValueType(), *(kValueTypes.p() as *const ValueType).add(i)];
@@ -16282,16 +16288,16 @@ impl FunctionBodyDecoderTest_UnreachableRefTypes_Test {
                     kExprBlock as u8,
                     if struct_type_null.base.kind() == kRef { kRefCode } else { kRefNullCode },
                     (HeapType::code(&struct_type_null.heap_type()) & 0x7f) as u8,
-                    kExprUnreachable as u8,
+                    /* -- */ kExprUnreachable as u8,
                     kExprLocalGet as u8,
                     0u8,
-                    kExprRefAsNonNull as u8,
+                    /* -- */ kExprRefAsNonNull as u8,
                     kExprLocalGet as u8,
                     0u8,
                     kExprBrOnNull as u8,
-                    0u8,
+                    /* -- */ 0u8,
                     kExprCallFunction as u8,
-                    struct_consumer2,
+                    /* -- */ struct_consumer2,
                     kExprBr as u8,
                     1u8,
                     kExprEnd as u8,
@@ -16584,7 +16590,7 @@ impl FunctionBodyDecoderTest_If_off_end_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut len: usize = 3;
-        while len < size_of::<[i8; 10]>() {
+        while len < rt::len(FunctionBodyDecoderTest_If_off_end_Test_TestBody_kCode.p()) {
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectFailure_Vector_const_u8(
                 this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
                 TestSignatures::i_i(),
@@ -16808,7 +16814,7 @@ impl FunctionBodyDecoderTest_If_type1_Test {
     }
 }
 
-// float|double ? 1 : 2
+/// float|double ? 1 : 2
 pub static FunctionBodyDecoderTest_If_type1_Test_TestBody_kCode: rt::Late<[u8; 10]> = rt::Late::zeroed();
 
 pub static FunctionBodyDecoderTest_If_type1_Test_TestBody_kCode_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -16940,7 +16946,7 @@ impl FunctionBodyDecoderTest_If_type2_Test {
     }
 }
 
-// 1 ? float|double : 2
+/// 1 ? float|double : 2
 pub static FunctionBodyDecoderTest_If_type2_Test_TestBody_kCode: rt::Late<[u8; 10]> = rt::Late::zeroed();
 
 pub static FunctionBodyDecoderTest_If_type2_Test_TestBody_kCode_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -17071,7 +17077,7 @@ impl FunctionBodyDecoderTest_If_type3_Test {
     }
 }
 
-// stmt ? 0 : 1
+/// stmt ? 0 : 1
 pub static FunctionBodyDecoderTest_If_type3_Test_TestBody_kCode: rt::Late<[u8; 9]> = rt::Late::zeroed();
 
 pub static FunctionBodyDecoderTest_If_type3_Test_TestBody_kCode_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -17202,7 +17208,7 @@ impl FunctionBodyDecoderTest_If_type4_Test {
     }
 }
 
-// 0 ? stmt : 1
+/// 0 ? stmt : 1
 pub static FunctionBodyDecoderTest_If_type4_Test_TestBody_kCode: rt::Late<[u8; 9]> = rt::Late::zeroed();
 
 pub static FunctionBodyDecoderTest_If_type4_Test_TestBody_kCode_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -17333,7 +17339,7 @@ impl FunctionBodyDecoderTest_If_type5_Test {
     }
 }
 
-// 0 ? 1 : stmt
+/// 0 ? 1 : stmt
 pub static FunctionBodyDecoderTest_If_type5_Test_TestBody_kCode: rt::Late<[u8; 9]> = rt::Late::zeroed();
 
 pub static FunctionBodyDecoderTest_If_type5_Test_TestBody_kCode_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -18761,8 +18767,8 @@ impl FunctionBodyDecoderTest_MacrosNestedBlocks_Test {
                 __begin_: &[
                     kExprBlock as u8,
                     kVoidCode,
-                    kExprNop as u8,
-                    kExprBlock as u8,
+                    /* -- */ kExprNop as u8,
+                    /* -- */ kExprBlock as u8,
                     kVoidCode,
                     kExprNop as u8,
                     kExprNop as u8,
@@ -18778,7 +18784,7 @@ impl FunctionBodyDecoderTest_MacrosNestedBlocks_Test {
             },
             kAppendEnd,
             std::ptr::null::<i8>(),
-        );
+        ); // --
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::v_v(),
@@ -22300,65 +22306,79 @@ impl FunctionBodyDecoderTest_LoadMemAlignment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         TestModuleBuilder::AddMemory(&raw mut (*this).base.builder, address_type::kI32);
         let mut values: [FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct; 14] = [
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI32LoadMem8U,
                 maximum_aligment: 0,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI32LoadMem8S,
                 maximum_aligment: 0,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI32LoadMem16U,
                 maximum_aligment: 1,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI32LoadMem16S,
                 maximum_aligment: 1,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI64LoadMem8U,
                 maximum_aligment: 0,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI64LoadMem8S,
                 maximum_aligment: 0,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI64LoadMem16U,
                 maximum_aligment: 1,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI64LoadMem16S,
                 maximum_aligment: 1,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI64LoadMem32U,
                 maximum_aligment: 2,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI64LoadMem32S,
                 maximum_aligment: 2,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI32LoadMem,
                 maximum_aligment: 2,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprI64LoadMem,
                 maximum_aligment: 3,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprF32LoadMem,
                 maximum_aligment: 2,
             },
+            /* -- */
             FunctionBodyDecoderTest_LoadMemAlignment_Test_TestBody_Struct {
                 instruction: kExprF64LoadMem,
                 maximum_aligment: 3,
             },
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 14]>() {
+        while i < rt::len(&raw const values) {
             let mut alignment: u8 = 0;
             while alignment <= 4 {
                 {
@@ -23090,10 +23110,10 @@ impl FunctionBodyDecoderTest_AllLoadMemCombinations_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         TestModuleBuilder::AddMemory(&raw mut (*this).base.builder, address_type::kI32);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let local_type = *(kValueTypes.p() as *const ValueType).add(i);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 10]>() {
+            while j < rt::len(machineTypes.p()) {
                 {
                     let mem_type = *(machineTypes.p() as *const MachineType).add(j);
                     let mut code: [u8; 5] = [
@@ -23219,10 +23239,10 @@ impl FunctionBodyDecoderTest_AllStoreMemCombinations_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         TestModuleBuilder::AddMemory(&raw mut (*this).base.builder, address_type::kI32);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let local_type = *(kValueTypes.p() as *const ValueType).add(i);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 10]>() {
+            while j < rt::len(machineTypes.p()) {
                 {
                     let mem_type = *(machineTypes.p() as *const MachineType).add(j);
                     let mut code: [u8; 7] = [
@@ -25205,13 +25225,13 @@ impl FunctionBodyDecoderTest_MultiReturnType_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut a: usize = 0;
-        while a < size_of::<[i8; 5]>() {
+        while a < rt::len(kValueTypes.p()) {
             let mut b: usize = 0;
-            while b < size_of::<[i8; 5]>() {
+            while b < rt::len(kValueTypes.p()) {
                 let mut c: usize = 0;
-                while c < size_of::<[i8; 5]>() {
+                while c < rt::len(kValueTypes.p()) {
                     let mut d: usize = 0;
-                    while d < size_of::<[i8; 5]>() {
+                    while d < rt::len(kValueTypes.p()) {
                         {
                             let mut storage_ab: [ValueType; 2] = [
                                 *(kValueTypes.p() as *const ValueType).add(a),
@@ -28353,10 +28373,10 @@ impl FunctionBodyDecoderTest_AllGetGlobalCombinations_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let local_type = *(kValueTypes.p() as *const ValueType).add(i);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let global_type = *(kValueTypes.p() as *const ValueType).add(j);
                     let sig = Signature::<ValueType>::new(1, 0, &raw const local_type);
@@ -28481,10 +28501,10 @@ impl FunctionBodyDecoderTest_AllSetGlobalCombinations_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let local_type = *(kValueTypes.p() as *const ValueType).add(i);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let global_type = *(kValueTypes.p() as *const ValueType).add(j);
                     let sig = Signature::<ValueType>::new(0, 1, &raw const local_type);
@@ -30927,9 +30947,9 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let mut storage: [ValueType; 3] = [
                         *(kValueTypes.p() as *const ValueType).add(i),
@@ -31069,9 +31089,9 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let mut storage: [ValueType; 3] = [
                         *(kValueTypes.p() as *const ValueType).add(i),
@@ -31211,9 +31231,9 @@ impl FunctionBodyDecoderTest_Break_TypeCheckAll3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let mut storage: [ValueType; 3] = [
                         *(kValueTypes.p() as *const ValueType).add(i),
@@ -31353,7 +31373,7 @@ impl FunctionBodyDecoderTest_Break_Unify_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for which in 0..2i32 {
             let mut i: usize = 0;
-            while i < size_of::<[i8; 5]>() {
+            while i < rt::len(kValueTypes.p()) {
                 {
                     let type_ = *(kValueTypes.p() as *const ValueType).add(i);
                     let mut storage: [ValueType; 3] = [kWasmI32.to_ValueType(), kWasmI32.to_ValueType(), type_];
@@ -31488,9 +31508,9 @@ impl FunctionBodyDecoderTest_BreakIf_cond_type_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let mut types: [ValueType; 3] = [
                         *(kValueTypes.p() as *const ValueType).add(i),
@@ -31622,9 +31642,9 @@ impl FunctionBodyDecoderTest_BreakIf_val_type_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(kValueTypes.p()) {
                 {
                     let mut types: [ValueType; 4] = [
                         *(kValueTypes.p() as *const ValueType).add(i),
@@ -31761,7 +31781,7 @@ impl FunctionBodyDecoderTest_BreakIf_Unify_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         for which in 0..2i32 {
             let mut i: usize = 0;
-            while i < size_of::<[i8; 5]>() {
+            while i < rt::len(kValueTypes.p()) {
                 {
                     let type_ = *(kValueTypes.p() as *const ValueType).add(i);
                     let mut storage: [ValueType; 3] = [kWasmI32.to_ValueType(), kWasmI32.to_ValueType(), type_];
@@ -35831,7 +35851,7 @@ impl FunctionBodyDecoderTest_Select_fail2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             'next: {
                 let type_ = *(kValueTypes.p() as *const ValueType).add(i);
                 if kWasmI32.op_eq(type_) {
@@ -39352,7 +39372,7 @@ impl FunctionBodyDecoderTest_Regression709741_Test {
         );
         let mut code: [u8; 2] = [kExprNop as u8, kExprEnd as u8];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const code) {
             {
                 let body = FunctionBody::new(
                     TestSignatures::v_v(),
@@ -39636,10 +39656,10 @@ impl FunctionBodyDecoderTest_MemoryInitInvalid_Test {
             kExprEnd as u8,
         ];
         let mut i: usize = 0;
-        while i <= size_of::<[i8; 11]>() {
+        while i <= rt::len(&raw const code) {
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::Validate_Vector_u8(
                 this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
-                i == size_of::<[i8; 11]>(),
+                i == rt::len(&raw const code),
                 TestSignatures::v_v(),
                 base_VectorOf_T_usize_249_a1b3f::<u8>(&raw mut code as *mut u8, i),
                 kOmitEnd,
@@ -40661,10 +40681,10 @@ impl FunctionBodyDecoderTest_TableInitInvalid_Test {
             kExprEnd as u8,
         ];
         let mut i: usize = 0;
-        while i <= size_of::<[i8; 11]>() {
+        while i <= rt::len(&raw const code) {
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::Validate_Vector_u8(
                 this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
-                i == size_of::<[i8; 11]>(),
+                i == rt::len(&raw const code),
                 TestSignatures::v_v(),
                 base_VectorOf_T_usize_249_a1b3f::<u8>(&raw mut code as *mut u8, i),
                 kOmitEnd,
@@ -40926,10 +40946,10 @@ impl FunctionBodyDecoderTest_TableInitDeclarativeElem_Test {
             kExprEnd as u8,
         ];
         let mut i: usize = 0;
-        while i <= size_of::<[i8; 11]>() {
+        while i <= rt::len(&raw const code) {
             FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::Validate_Vector_u8(
                 this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
-                i == size_of::<[i8; 11]>(),
+                i == rt::len(&raw const code),
                 TestSignatures::v_v(),
                 base_VectorOf_T_usize_249_a1b3f::<u8>(&raw mut code as *mut u8, i),
                 kOmitEnd,
@@ -43548,7 +43568,7 @@ impl FunctionBodyDecoderTest_NonDefaultableLocals_Test {
             std::ptr::null::<i8>(),
         );
         // Initialization is forgotten at the end of a block.
-        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[
+        FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, /* Error */ initializer_list::<u8> { __begin_: &[
             kExprLocalGet as u8,
             0u8,
             kExprLocalSet as u8,
@@ -43562,7 +43582,7 @@ impl FunctionBodyDecoderTest_NonDefaultableLocals_Test {
             kExprEnd as u8,
             kExprLocalGet as u8,
             1u8,
-            kExprDrop as u8,
+            /* OK */ kExprDrop as u8,
             kExprLocalGet as u8,
             2u8,
             kExprDrop as u8,
@@ -45465,7 +45485,7 @@ impl FunctionBodyDecoderTest_GCArray_Test {
             kExprArraySet as u8,
             ToByte_ModuleTypeIndex(array_type_index),
         ] as *const [u8; 22] as *const u8, __size_: 22 }, kAppendEnd, c"array.set[2] expected type funcref, found i64.const of type i64".as_ptr());
-        // * array.len *
+        // * array.len **/
         // Works both with conrete array types and arrayref.
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
@@ -47501,6 +47521,8 @@ impl FunctionBodyDecoderTest_MergeNullableTypes_Test {
     }
 }
 
+/// This tests that num_locals_ in decoder remains consistent, even if we fail
+/// mid-DecodeLocals().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBodyDecoderTest_Regress_1154439_Test {
@@ -47544,6 +47566,8 @@ impl FunctionBodyDecoderTest_Regress_1154439_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const FunctionBodyDecoderTest_Regress_1154439_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This tests that num_locals_ in decoder remains consistent, even if we fail
+        // mid-DecodeLocals().
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -49371,9 +49395,9 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderInvalidOnNonAtomic_Test_TestBody_L
         } else {
             vector_JsType::__Cr_push_back_T_780bf(&raw mut code, opcode as u8);
         }
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0x10);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
-        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0x10); // Alignment + memory order bit
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0); // sequential consistency
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0); // offset
         if has_lane {
             vector_JsType::__Cr_push_back_T_780bf(&raw mut code, 0);
         }
@@ -51816,7 +51840,7 @@ impl WasmOpcodeLengthTest {
         }
     }
 
-    // Helper to check for prefixed opcodes, which can have multiple bytes.
+    /// Helper to check for prefixed opcodes, which can have multiple bytes.
     #[inline]
     pub unsafe fn ExpectLengthPrefixed(this: *mut Self, operands: u32, opcode: WasmOpcode) {
         let prefix = WasmOpcodes::ExtractPrefix(opcode);
@@ -54990,7 +55014,7 @@ impl WasmOpcodeLengthTest_Atomics_Test {
 #[derive(Clone, Copy)]
 pub struct TypeReaderTest {
     pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-    // This variable is modified by WASM_FEATURE_SCOPE.
+    /// This variable is modified by WASM_FEATURE_SCOPE.
     pub enabled_features_: WasmEnabledFeatures,
     pub detected_features_: WasmDetectedFeatures,
 }
@@ -55515,13 +55539,13 @@ pub static TypeReaderTest_HeapTypeDecodingTest_Test_TestBody_data_5575: rt::Cons
 pub static TypeReaderTest_HeapTypeDecodingTest_Test_TestBody_data_5580: rt::Const<[u8; 5]> =
     rt::Const::new([0x80, 0x80, 0x80, 0x80, 0]);
 
-// Some negative number.
+/// Some negative number.
 pub static TypeReaderTest_HeapTypeDecodingTest_Test_TestBody_data_5587: rt::Const<[u8; 2]> =
     rt::Const::new([0xB4, 0x7F]);
 
-// This differs from kFuncRefCode by one bit outside the 1-byte LEB128
-// range. This should therefore NOT be decoded as HeapType::kFunc and
-// instead fail.
+/// This differs from kFuncRefCode by one bit outside the 1-byte LEB128
+/// range. This should therefore NOT be decoded as HeapType::kFunc and
+/// instead fail.
 pub static TypeReaderTest_HeapTypeDecodingTest_Test_TestBody_data_5596: rt::Const<[u8; 2]> =
     rt::Const::new([kFuncRefCode | 0x80, 0x6F]);
 
@@ -56308,7 +56332,7 @@ impl LocalDeclDecoderTest_OneLocal_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             {
                 let type_ = *(kValueTypes.p() as *const ValueType).add(i);
                 let data: [u8; 3] = [1, 1, ValueTypeBase::value_type_code(&raw const type_.base)];
@@ -56515,7 +56539,7 @@ impl LocalDeclDecoderTest_FiveLocals_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(kValueTypes.p()) {
             {
                 let type_ = *(kValueTypes.p() as *const ValueType).add(i);
                 let data: [u8; 3] = [1, 5, ValueTypeBase::value_type_code(&raw const type_.base)];
@@ -57602,7 +57626,7 @@ impl BytecodeIteratorTest_SimpleForeach_Test {
         let end_1 = iterator_range::<BytecodeIterator_opcode_iterator>::base_end_const_5cd47(&raw const range_1);
         while !begin_1.base.op_eq(end_1.base) {
             let opcode = BytecodeIterator_opcode_iterator::op_deref(&raw mut begin_1);
-            if pos >= size_of::<[i8; 6]>() {
+            if pos >= rt::len(&raw const expected) {
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(false),
@@ -57681,7 +57705,7 @@ impl BytecodeIteratorTest_SimpleForeach_Test {
                 &raw mut gtest_ar,
                 c"(sizeof(ArraySizeHelper(expected)))".as_ptr(),
                 c"pos".as_ptr(),
-                &size_of::<[i8; 6]>(),
+                &rt::len(&raw const expected),
                 &raw const pos,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -58453,6 +58477,10 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { BytecodeIteratorTest::dtor(this as *mut BytecodeIteratorTest); }
 }
+
+// ******************************************************************************
+// Memory64 tests.
+// ****************************************************************************
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -59386,6 +59414,10 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test {
     }
 }
 
+// ******************************************************************************
+// Multi-memory tests.
+// ****************************************************************************
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
@@ -59431,12 +59463,18 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test_VTABLE.0.0.slots as *const rt::Table;
+        // ******************************************************************************
+        // Multi-memory tests.
+        // ****************************************************************************
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         TestModuleBuilder::AddMemory(&raw mut (*this).base.builder, address_type::kI32);
         // The memory index can be encoded in a separate field, after a 0x40
         // alignment. For now, only memory index 0 is allowed.
+        // alignment
+        // memory index
+        // offset
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_v(),
@@ -59449,6 +59487,9 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
             std::ptr::null::<i8>(),
         );
         // The memory index is LEB-encoded, so index 0 can also be store in 5 bytes.
+        // alignment
+        // memory index
+        // offset
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_v(),
@@ -59471,9 +59512,15 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
             std::ptr::null::<i8>(),
         );
         // Memory index 1 is invalid.
+        // alignment
+        // memory index
+        // offset
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32LoadMem as u8, 0x40, 1, 0] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
         // Add another memory; memory index 1 should be valid then.
         TestModuleBuilder::AddMemory(&raw mut (*this).base.builder, address_type::kI32);
+        // alignment
+        // memory index
+        // offset
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(
             this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>,
             TestSignatures::i_v(),
@@ -59486,6 +59533,9 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
             std::ptr::null::<i8>(),
         );
         // Memory index 2 is still invalid.
+        // alignment
+        // memory index
+        // offset
         FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, TestSignatures::i_v(), initializer_list::<u8> { __begin_: &[kExprI32Const as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI32LoadMem as u8, 0x40, 2, 0] as *const [u8; 6] as *const u8, __size_: 6 }, kAppendEnd, std::ptr::null::<i8>());
     }
 }
@@ -59549,6 +59599,10 @@ impl FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test {
         );
     }
 }
+
+// ******************************************************************************
+// Table64.
+// ****************************************************************************
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -61014,6 +61068,10 @@ impl FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test {
     }
 }
 
+// ******************************************************************************
+// WasmFx
+// ****************************************************************************
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBodyDecoderTest_WasmContNew_Test {
@@ -61057,6 +61115,9 @@ impl FunctionBodyDecoderTest_WasmContNew_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const FunctionBodyDecoderTest_WasmContNew_Test_VTABLE.0.0.slots as *const rt::Table;
+        // ******************************************************************************
+        // WasmFx
+        // ****************************************************************************
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -65768,6 +65829,8 @@ impl FunctionBodyDecoderTest_Publish_Test {
             TestSignatures::v_v(),
             kNoSuperType,
         ));
+        // Publish is only emitted for shared references that can possibly be structs
+        // or arrays.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -65978,6 +66041,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // Nullable types accepted.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -66020,6 +66084,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // any
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -66114,6 +66179,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // eq
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -66208,6 +66274,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // struct
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -66288,6 +66355,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // array
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -66368,6 +66436,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // i31 (publish is a no-op)
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -66462,6 +66531,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // none (publish is a no-op)
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -66549,6 +66619,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // extern (publish is a no-op)
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -66629,6 +66700,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                 }
             }
         }
+        // Bottom type from unreachable does not require a publish.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(

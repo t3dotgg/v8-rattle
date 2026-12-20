@@ -18,17 +18,29 @@ use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
 use crate::include::v8_source_location::SourceLocation;
 
-// Valid priorities supported by the task scheduling infrastructure.
+/// Valid priorities supported by the task scheduling infrastructure.
 pub type TaskPriority = u8;
 pub mod task_priority {
+    /// *
+    /// Best effort tasks are not critical for performance of the application. The
+    /// platform implementation should preempt such tasks if higher priority tasks
+    /// arrive.
     pub const kBestEffort: u8 = 0;
+    /// *
+    /// User visible tasks are long running background tasks that will
+    /// improve performance and memory usage of the application upon completion.
+    /// Example: background compilation and garbage collection.
     pub const kUserVisible: u8 = 1;
+    /// *
+    /// User blocking tasks are highest priority tasks that block the execution
+    /// thread (e.g. major garbage collection). They must be finished as soon as
+    /// possible.
     pub const kUserBlocking: u8 = 2;
     pub const kMaxPriority: u8 = kUserBlocking;
 }
 
-// *
-// A Task represents a unit of work.
+/// *
+/// A Task represents a unit of work.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Task_vtable {
@@ -64,11 +76,11 @@ impl Task {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// An IdleTask represents a unit of work to be performed in idle time.
-// The Run method is invoked with an argument that specifies the deadline in
-// seconds returned by MonotonicallyIncreasingTime().
-// The idle task is expected to complete by this deadline.
+/// *
+/// An IdleTask represents a unit of work to be performed in idle time.
+/// The Run method is invoked with an argument that specifies the deadline in
+/// seconds returned by MonotonicallyIncreasingTime().
+/// The idle task is expected to complete by this deadline.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdleTask_vtable {
@@ -104,11 +116,11 @@ impl IdleTask {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// A TaskRunner allows scheduling of tasks. The TaskRunner may still be used to
-// post tasks after the isolate gets destructed, but these tasks may not get
-// executed anymore. All tasks posted to a given TaskRunner will be invoked in
-// sequence. Tasks can be posted from any thread.
+/// *
+/// A TaskRunner allows scheduling of tasks. The TaskRunner may still be used to
+/// post tasks after the isolate gets destructed, but these tasks may not get
+/// executed anymore. All tasks posted to a given TaskRunner will be invoked in
+/// sequence. Tasks can be posted from any thread.
 #[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -157,11 +169,11 @@ pub static TaskRunner_VTABLE: rt::Const<(rt::VTable<TaskRunner_vtable>,)> = rt::
 },));
 
 impl TaskRunner {
-    // *
-    // Schedules a task to be invoked by this TaskRunner. The TaskRunner
-    // implementation takes ownership of |task|.
-    //
-    // Embedders should override PostTaskImpl instead of this.
+    /// *
+    /// Schedules a task to be invoked by this TaskRunner. The TaskRunner
+    /// implementation takes ownership of |task|.
+    ///
+    /// Embedders should override PostTaskImpl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn PostTask(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: SourceLocation) {
@@ -173,22 +185,22 @@ impl TaskRunner {
         );
     }
 
-    // *
-    // Schedules a task to be invoked by this TaskRunner. The TaskRunner
-    // implementation takes ownership of |task|. The |task| cannot be nested
-    // within other task executions.
-    //
-    // Tasks which shouldn't be interleaved with JS execution must be posted with
-    // |PostNonNestableTask| or |PostNonNestableDelayedTask|. This is because the
-    // embedder may process tasks in a callback which is called during JS
-    // execution.
-    //
-    // In particular, tasks which execute JS must be non-nestable, since JS
-    // execution is not allowed to nest.
-    //
-    // Requires that |TaskRunner::NonNestableTasksEnabled()| is true.
-    //
-    // Embedders should override PostNonNestableTaskImpl instead of this.
+    /// *
+    /// Schedules a task to be invoked by this TaskRunner. The TaskRunner
+    /// implementation takes ownership of |task|. The |task| cannot be nested
+    /// within other task executions.
+    ///
+    /// Tasks which shouldn't be interleaved with JS execution must be posted with
+    /// |PostNonNestableTask| or |PostNonNestableDelayedTask|. This is because the
+    /// embedder may process tasks in a callback which is called during JS
+    /// execution.
+    ///
+    /// In particular, tasks which execute JS must be non-nestable, since JS
+    /// execution is not allowed to nest.
+    ///
+    /// Requires that |TaskRunner::NonNestableTasksEnabled()| is true.
+    ///
+    /// Embedders should override PostNonNestableTaskImpl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn PostNonNestableTask(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: SourceLocation) {
@@ -200,12 +212,12 @@ impl TaskRunner {
         );
     }
 
-    // *
-    // Schedules a task to be invoked by this TaskRunner. The task is scheduled
-    // after the given number of seconds |delay_in_seconds|. The TaskRunner
-    // implementation takes ownership of |task|.
-    //
-    // Embedders should override PostDelayedTaskImpl instead of this.
+    /// *
+    /// Schedules a task to be invoked by this TaskRunner. The task is scheduled
+    /// after the given number of seconds |delay_in_seconds|. The TaskRunner
+    /// implementation takes ownership of |task|.
+    ///
+    /// Embedders should override PostDelayedTaskImpl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn PostDelayedTask(
@@ -223,23 +235,23 @@ impl TaskRunner {
         );
     }
 
-    // *
-    // Schedules a task to be invoked by this TaskRunner. The task is scheduled
-    // after the given number of seconds |delay_in_seconds|. The TaskRunner
-    // implementation takes ownership of |task|. The |task| cannot be nested
-    // within other task executions.
-    //
-    // Tasks which shouldn't be interleaved with JS execution must be posted with
-    // |PostNonNestableTask| or |PostNonNestableDelayedTask|. This is because the
-    // embedder may process tasks in a callback which is called during JS
-    // execution.
-    //
-    // In particular, tasks which execute JS must be non-nestable, since JS
-    // execution is not allowed to nest.
-    //
-    // Requires that |TaskRunner::NonNestableDelayedTasksEnabled()| is true.
-    //
-    // Embedders should override PostNonNestableDelayedTaskImpl instead of this.
+    /// *
+    /// Schedules a task to be invoked by this TaskRunner. The task is scheduled
+    /// after the given number of seconds |delay_in_seconds|. The TaskRunner
+    /// implementation takes ownership of |task|. The |task| cannot be nested
+    /// within other task executions.
+    ///
+    /// Tasks which shouldn't be interleaved with JS execution must be posted with
+    /// |PostNonNestableTask| or |PostNonNestableDelayedTask|. This is because the
+    /// embedder may process tasks in a callback which is called during JS
+    /// execution.
+    ///
+    /// In particular, tasks which execute JS must be non-nestable, since JS
+    /// execution is not allowed to nest.
+    ///
+    /// Requires that |TaskRunner::NonNestableDelayedTasksEnabled()| is true.
+    ///
+    /// Embedders should override PostNonNestableDelayedTaskImpl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn PostNonNestableDelayedTask(
@@ -257,15 +269,15 @@ impl TaskRunner {
         );
     }
 
-    // *
-    // Schedules an idle task to be invoked by this TaskRunner. The task is
-    // scheduled when the embedder is idle. Requires that
-    // |TaskRunner::IdleTasksEnabled()| is true. Idle tasks may be reordered
-    // relative to other task types and may be starved for an arbitrarily long
-    // time if no idle time is available. The TaskRunner implementation takes
-    // ownership of |task|.
-    //
-    // Embedders should override PostIdleTaskImpl instead of this.
+    /// *
+    /// Schedules an idle task to be invoked by this TaskRunner. The task is
+    /// scheduled when the embedder is idle. Requires that
+    /// |TaskRunner::IdleTasksEnabled()| is true. Idle tasks may be reordered
+    /// relative to other task types and may be starved for an arbitrarily long
+    /// time if no idle time is available. The TaskRunner implementation takes
+    /// ownership of |task|.
+    ///
+    /// Embedders should override PostIdleTaskImpl instead of this.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn PostIdleTask(this: *mut Self, mut task: unique_ptr_IdleTask, location: SourceLocation) {
@@ -277,13 +289,13 @@ impl TaskRunner {
         );
     }
 
-    // *
-    // Returns true if non-nestable tasks are enabled for this TaskRunner.
+    /// *
+    /// Returns true if non-nestable tasks are enabled for this TaskRunner.
     #[inline]
     pub unsafe fn NonNestableTasksEnabled(this: *const Self) -> bool { false }
 
-    // *
-    // Returns true if non-nestable delayed tasks are enabled for this TaskRunner.
+    /// *
+    /// Returns true if non-nestable delayed tasks are enabled for this TaskRunner.
     #[inline]
     pub unsafe fn NonNestableDelayedTasksEnabled(this: *const Self) -> bool { false }
 
@@ -328,9 +340,9 @@ impl TaskRunner {
     }
 }
 
-// *
-// Delegate that's passed to Job's worker task, providing an entry point to
-// communicate with the scheduler.
+/// *
+/// Delegate that's passed to Job's worker task, providing an entry point to
+/// communicate with the scheduler.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JobDelegate_vtable {
@@ -362,9 +374,9 @@ impl JobDelegate {
     pub unsafe fn new() -> Self { Self { vptr: &raw const JobDelegate_VTABLE.0.0.slots as *const rt::Table } }
 }
 
-// *
-// Handle returned when posting a Job. Provides methods to control execution of
-// the posted Job.
+/// *
+/// Handle returned when posting a Job. Provides methods to control execution of
+/// the posted Job.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JobHandle_vtable {
@@ -413,19 +425,19 @@ impl JobHandle {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // Returns true if job priority can be changed.
+    /// *
+    /// Returns true if job priority can be changed.
     #[inline]
     pub unsafe fn UpdatePriorityEnabled(this: *const Self) -> bool { false }
 
-    // *
-    // Update this Job's priority.
+    /// *
+    /// Update this Job's priority.
     #[inline]
     pub unsafe fn UpdatePriority(this: *mut Self, new_priority: TaskPriority) {}
 }
 
-// *
-// A JobTask represents work to run in parallel from Platform::PostJob().
+/// *
+/// A JobTask represents work to run in parallel from Platform::PostJob().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JobTask_vtable {
@@ -463,9 +475,9 @@ impl JobTask {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Allows a thread to temporarily boost another thread's priority to match its
-// own priority. The priority is reset when the object is destroyed, which must
-// happens on the boosted thread.
+/// Allows a thread to temporarily boost another thread's priority to match its
+/// own priority. The priority is reset when the object is destroyed, which must
+/// happens on the boosted thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedBoostablePriority_vtable {
@@ -482,20 +494,30 @@ pub struct ScopedBoostablePriority {
 }
 
 // *
-// BlockingType indicates the likelihood that a blocking call will actually
-// block.
+// A "blocking call" refers to any call that causes the calling thread to wait
+// off-CPU. It includes but is not limited to calls that wait on synchronous
+// file I/O operations: read or write a file from disk, interact with a pipe or
+// a socket, rename or delete a file, enumerate files in a directory, etc.
+// Acquiring a low contention lock is not considered a blocking call.
+
+/// *
+/// BlockingType indicates the likelihood that a blocking call will actually
+/// block.
 pub type BlockingType = i32;
 pub mod blocking_type {
+    /// The call might block (e.g. file I/O that might hit in memory cache).
     pub const kMayBlock: i32 = 0;
+    /// The call will definitely block (e.g. cache already checked and now pinging
+    /// server synchronously).
     pub const kWillBlock: i32 = 1;
 }
 
-// *
-// This class is instantiated with CreateBlockingScope() in every scope where a
-// blocking call is made and serves as a precise annotation of the scope that
-// may/will block. May be implemented by an embedder to adjust the thread count.
-// CPU usage should be minimal within that scope. ScopedBlockingCalls can be
-// nested.
+/// *
+/// This class is instantiated with CreateBlockingScope() in every scope where a
+/// blocking call is made and serves as a precise annotation of the scope that
+/// may/will block. May be implemented by an embedder to adjust the thread count.
+/// CPU usage should be minimal within that scope. ScopedBlockingCalls can be
+/// nested.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedBlockingCall_vtable {
@@ -509,8 +531,8 @@ pub struct ScopedBlockingCall {
     pub vptr: *const rt::Table,
 }
 
-// *
-// The interface represents complex arguments to trace events.
+/// *
+/// The interface represents complex arguments to trace events.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConvertableToTraceFormat_vtable {
@@ -549,12 +571,12 @@ impl ConvertableToTraceFormat {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// V8 Tracing controller.
-//
-// Can be implemented by an embedder to record trace events from V8.
-//
-// Will become obsolete in Perfetto build (v8_use_perfetto = true).
+/// *
+/// V8 Tracing controller.
+///
+/// Can be implemented by an embedder to record trace events from V8.
+///
+/// Will become obsolete in Perfetto build (v8_use_perfetto = true).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracingController_vtable {
@@ -629,12 +651,16 @@ impl TracingController {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // Called by TRACE_EVENT* macros, don't call this directly.
-    // The name parameter is a category group for example:
-    // TRACE_EVENT0("v8,parse", "V8.Parse")
-    // The pointer returned points to a value with zero or more of the bits
-    // defined in CategoryGroupEnabledFlags.
+    // In Perfetto mode, trace events are written using Perfetto's Track Event
+    // API directly without going through the embedder. However, it is still
+    // possible to observe tracing being enabled and disabled.
+
+    /// *
+    /// Called by TRACE_EVENT* macros, don't call this directly.
+    /// The name parameter is a category group for example:
+    /// TRACE_EVENT0("v8,parse", "V8.Parse")
+    /// The pointer returned points to a value with zero or more of the bits
+    /// defined in CategoryGroupEnabledFlags.
     #[inline]
     pub unsafe fn GetCategoryGroupEnabled(this: *mut Self, name: *const i8) -> *const u8 {
         TracingController_GetCategoryGroupEnabled_no.p()
@@ -644,13 +670,13 @@ impl TracingController {
 pub static TracingController_GetCategoryGroupEnabled_no: rt::Global<u8> = rt::Global::new(0);
 
 impl TracingController {
-    // *
-    // Adds a trace event to the platform tracing system. These function calls are
-    // usually the result of a TRACE_* macro from trace-event-no-perfetto.h when
-    // tracing and the category of the particular trace are enabled. It is not
-    // advisable to call these functions on their own; they are really only meant
-    // to be used by the trace macros. The returned handle can be used by
-    // UpdateTraceEventDuration to update the duration of COMPLETE events.
+    /// *
+    /// Adds a trace event to the platform tracing system. These function calls are
+    /// usually the result of a TRACE_* macro from trace-event-no-perfetto.h when
+    /// tracing and the category of the particular trace are enabled. It is not
+    /// advisable to call these functions on their own; they are really only meant
+    /// to be used by the trace macros. The returned handle can be used by
+    /// UpdateTraceEventDuration to update the duration of COMPLETE events.
     #[inline]
     pub unsafe fn AddTraceEvent(
         this: *mut Self,
@@ -690,9 +716,9 @@ impl TracingController {
         0
     }
 
-    // *
-    // Sets the duration field of a COMPLETE trace event. It must be called with
-    // the handle returned from AddTraceEvent().
+    /// *
+    /// Sets the duration field of a COMPLETE trace event. It must be called with
+    /// the handle returned from AddTraceEvent().
     #[inline]
     pub unsafe fn UpdateTraceEventDuration(
         this: *mut Self,
@@ -745,20 +771,20 @@ impl TracingController_TraceStateObserver {
 }
 
 impl TracingController {
-    // *
-    // Adds tracing state change observer.
-    // Does nothing in Perfetto SDK build (v8_use_perfetto = true).
+    /// *
+    /// Adds tracing state change observer.
+    /// Does nothing in Perfetto SDK build (v8_use_perfetto = true).
     #[inline]
     pub unsafe fn AddTraceStateObserver(this: *mut Self, p1: *mut TracingController_TraceStateObserver) {}
 
-    // *
-    // Removes tracing state change observer.
-    // Does nothing in Perfetto SDK build (v8_use_perfetto = true).
+    /// *
+    /// Removes tracing state change observer.
+    /// Does nothing in Perfetto SDK build (v8_use_perfetto = true).
     #[inline]
     pub unsafe fn RemoveTraceStateObserver(this: *mut Self, p1: *mut TracingController_TraceStateObserver) {}
 }
 
-// Opaque type representing a handle to a shared memory region.
+/// Opaque type representing a handle to a shared memory region.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMemoryHandle {
@@ -776,10 +802,10 @@ impl SharedMemoryHandle {
     pub unsafe fn new(handle: i32) -> Self { Self { handle_: handle } }
 }
 
-// *
-// A V8 memory page allocator.
-//
-// Can be implemented by an embedder to manage large host OS allocations.
+/// *
+/// A V8 memory page allocator.
+///
+/// Can be implemented by an embedder to manage large host OS allocations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageAllocator_vtable {
@@ -856,8 +882,8 @@ impl PageAllocator {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// Memory permissions.
+/// *
+/// Memory permissions.
 pub type PageAllocator_Permission = u32;
 impl PageAllocator {
     pub const kNoAccess: PageAllocator_Permission = 0;
@@ -865,11 +891,18 @@ impl PageAllocator {
     pub const kReadWrite: PageAllocator_Permission = 2;
     pub const kReadWriteExecute: PageAllocator_Permission = 3;
     pub const kReadExecute: PageAllocator_Permission = 4;
+    /// Set this when reserving memory that will later require kReadWriteExecute
+    /// permissions. The resulting behavior is platform-specific, currently
+    /// this is used to set the MAP_JIT flag on Apple Silicon.
+    /// TODO(jkummerow): Remove this when Wasm has a platform-independent
+    /// w^x implementation.
+    /// TODO(saelo): Remove this once all JIT pages are allocated through the
+    /// VirtualAddressSpace API.
     pub const kNoAccessWillJitLater: PageAllocator_Permission = 5;
 }
 
-// *
-// Optional hints for AllocatePages().
+/// *
+/// Optional hints for AllocatePages().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageAllocator_AllocationHint {
@@ -900,10 +933,10 @@ impl PageAllocator_AllocationHint {
 }
 
 impl PageAllocator {
-    // *
-    // Allocates memory in range with the given alignment and permission. In
-    // addition to AllocatePages it allows to pass in allocation hints. The
-    // underlying implementation may not make use of hints.
+    /// *
+    /// Allocates memory in range with the given alignment and permission. In
+    /// addition to AllocatePages it allows to pass in allocation hints. The
+    /// underlying implementation may not make use of hints.
     #[inline]
     pub unsafe fn AllocatePages(
         this: *mut Self,
@@ -921,10 +954,10 @@ impl PageAllocator {
         )
     }
 
-    // *
-    // Resizes the previously allocated memory at the given address. Returns true
-    // if the allocation could be resized. Returns false if this operation is
-    // either not supported or the object could not be resized in-place.
+    /// *
+    /// Resizes the previously allocated memory at the given address. Returns true
+    /// if the allocation could be resized. Returns false if this operation is
+    /// either not supported or the object could not be resized in-place.
     #[inline]
     pub unsafe fn ResizeAllocationAt(
         this: *mut Self,
@@ -936,10 +969,10 @@ impl PageAllocator {
         false
     }
 
-    // *
-    // Recommits discarded pages in the given range with given permissions.
-    // Discarded pages must be recommitted with their original permissions
-    // before they are used again.
+    /// *
+    /// Recommits discarded pages in the given range with given permissions.
+    /// Discarded pages must be recommitted with their original permissions
+    /// before they are used again.
     #[inline]
     pub unsafe fn RecommitPages(
         this: *mut Self,
@@ -951,22 +984,22 @@ impl PageAllocator {
         false
     }
 
-    // *
-    // Frees memory in the given [address, address + size) range. address and size
-    // should be operating system page-aligned. The next write to this
-    // memory area brings the memory transparently back. This should be treated as
-    // a hint to the OS that the pages are no longer needed. It does not guarantee
-    // that the pages will be discarded immediately or at all.
+    /// *
+    /// Frees memory in the given [address, address + size) range. address and size
+    /// should be operating system page-aligned. The next write to this
+    /// memory area brings the memory transparently back. This should be treated as
+    /// a hint to the OS that the pages are no longer needed. It does not guarantee
+    /// that the pages will be discarded immediately or at all.
     #[inline]
     pub unsafe fn DiscardSystemPages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool { true }
 
-    // *
-    // Block any modifications to the given mapping such as changing permissions
-    // or unmapping the pages on supported platforms.
-    // The address space reservation will exist until the process ends, but it's
-    // possible to release the memory using DiscardSystemPages. Note that this
-    // might require write permissions to the page as e.g. on Linux, mseal will
-    // block discarding sealed anonymous memory.
+    /// *
+    /// Block any modifications to the given mapping such as changing permissions
+    /// or unmapping the pages on supported platforms.
+    /// The address space reservation will exist until the process ends, but it's
+    /// possible to release the memory using DiscardSystemPages. Note that this
+    /// might require write permissions to the page as e.g. on Linux, mseal will
+    /// block discarding sealed anonymous memory.
     #[inline]
     pub unsafe fn SealPages(this: *mut Self, address: *mut rt::c_void, length: usize) -> bool {
         // TODO(360048056): make it pure once it's implemented on Chromium side.
@@ -974,9 +1007,9 @@ impl PageAllocator {
     }
 }
 
-// *
-// INTERNAL ONLY: This interface has not been stabilised and may change
-// without notice from one release to another without being deprecated first.
+/// *
+/// INTERNAL ONLY: This interface has not been stabilised and may change
+/// without notice from one release to another without being deprecated first.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageAllocator_SharedMemoryMapping_vtable {
@@ -1012,15 +1045,15 @@ impl PageAllocator_SharedMemoryMapping {
         Self { vptr: &raw const PageAllocator_SharedMemoryMapping_VTABLE.0.0.slots as *const rt::Table }
     }
 
-    // Implementations are expected to free the shared memory mapping in the
-    // destructor.
+    /// Implementations are expected to free the shared memory mapping in the
+    /// destructor.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// INTERNAL ONLY: This interface has not been stabilised and may change
-// without notice from one release to another without being deprecated first.
+/// *
+/// INTERNAL ONLY: This interface has not been stabilised and may change
+/// without notice from one release to another without being deprecated first.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageAllocator_SharedMemory_vtable {
@@ -1060,33 +1093,33 @@ impl PageAllocator_SharedMemory {
         Self { vptr: &raw const PageAllocator_SharedMemory_VTABLE.0.0.slots as *const rt::Table }
     }
 
-    // Implementations are expected to free the shared memory in the destructor.
+    /// Implementations are expected to free the shared memory in the destructor.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
 impl PageAllocator {
-    // *
-    // INTERNAL ONLY: This interface has not been stabilised and may change
-    // without notice from one release to another without being deprecated first.
-    //
-    // Reserve pages at a fixed address returning whether the reservation is
-    // possible. The reserved memory is detached from the PageAllocator and so
-    // should not be freed by it. It's intended for use with
-    // SharedMemory::RemapTo, where ~SharedMemoryMapping would free the memory.
+    /// *
+    /// INTERNAL ONLY: This interface has not been stabilised and may change
+    /// without notice from one release to another without being deprecated first.
+    ///
+    /// Reserve pages at a fixed address returning whether the reservation is
+    /// possible. The reserved memory is detached from the PageAllocator and so
+    /// should not be freed by it. It's intended for use with
+    /// SharedMemory::RemapTo, where ~SharedMemoryMapping would free the memory.
     #[inline]
     pub unsafe fn ReserveForSharedMemoryMapping(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
         false
     }
 
-    // *
-    // INTERNAL ONLY: This interface has not been stabilised and may change
-    // without notice from one release to another without being deprecated first.
-    //
-    // Allocates shared memory pages. Not all PageAllocators need support this and
-    // so this method need not be overridden.
-    // Allocates a new read-only shared memory region of size |length| and copies
-    // the memory at |original_address| into it.
+    /// *
+    /// INTERNAL ONLY: This interface has not been stabilised and may change
+    /// without notice from one release to another without being deprecated first.
+    ///
+    /// Allocates shared memory pages. Not all PageAllocators need support this and
+    /// so this method need not be overridden.
+    /// Allocates a new read-only shared memory region of size |length| and copies
+    /// the memory at |original_address| into it.
     #[inline]
     pub unsafe fn AllocateSharedPages(
         this: *mut Self,
@@ -1096,22 +1129,22 @@ impl PageAllocator {
         __Cr_unique_ptr_SharedMemory_2ba76::new_157()
     }
 
-    // *
-    // INTERNAL ONLY: This interface has not been stabilised and may change
-    // without notice from one release to another without being deprecated first.
-    //
-    // If not overridden and changed to return true, V8 will not attempt to call
-    // AllocateSharedPages or RemapSharedPages. If overridden, AllocateSharedPages
-    // and RemapSharedPages must also be overridden.
+    /// *
+    /// INTERNAL ONLY: This interface has not been stabilised and may change
+    /// without notice from one release to another without being deprecated first.
+    ///
+    /// If not overridden and changed to return true, V8 will not attempt to call
+    /// AllocateSharedPages or RemapSharedPages. If overridden, AllocateSharedPages
+    /// and RemapSharedPages must also be overridden.
     #[inline]
     pub unsafe fn CanAllocateSharedPages(this: *mut Self) -> bool { false }
 }
 
-// *
-// An allocator interface for managing memory explicitly.
-//
-// Implementations of this interface must be thread-safe as V8 will
-// invoke these methods concurrently from multiple threads.
+/// *
+/// An allocator interface for managing memory explicitly.
+///
+/// Implementations of this interface must be thread-safe as V8 will
+/// invoke these methods concurrently from multiple threads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Allocator_vtable {
@@ -1153,13 +1186,13 @@ impl Allocator {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// An allocator that uses per-thread permissions to protect the memory.
-//
-// The implementation is platform/hardware specific, e.g. using pkeys on x64.
-//
-// INTERNAL ONLY: This interface has not been stabilised and may change
-// without notice from one release to another without being deprecated first.
+/// *
+/// An allocator that uses per-thread permissions to protect the memory.
+///
+/// The implementation is platform/hardware specific, e.g. using pkeys on x64.
+///
+/// INTERNAL ONLY: This interface has not been stabilised and may change
+/// without notice from one release to another without being deprecated first.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIsolatedAllocator_vtable {
@@ -1210,14 +1243,14 @@ pub mod thread_isolated_allocator_type {
 }
 
 impl ThreadIsolatedAllocator {
-    // *
-    // Return the pkey used to implement the thread isolation if Type == kPkey.
+    /// *
+    /// Return the pkey used to implement the thread isolation if Type == kPkey.
     #[inline]
     pub unsafe fn Pkey(this: *const Self) -> i32 { -1 }
 }
 
-// *
-// Possible permissions for memory pages.
+/// *
+/// Possible permissions for memory pages.
 pub type PagePermissions = i32;
 pub mod page_permissions {
     pub const kNoAccess: i32 = 0;
@@ -1242,21 +1275,21 @@ pub unsafe fn op_or_assign(lhs: *mut PagePermissions, rhs: PagePermissions) -> *
     lhs
 }
 
-// *
-// Helper routine to determine whether one set of page permissions (the lhs) is
-// a subset of another one (the rhs).
+/// *
+/// Helper routine to determine whether one set of page permissions (the lhs) is
+/// a subset of another one (the rhs).
 #[inline]
 pub unsafe fn IsSubset(lhs: PagePermissions, rhs: PagePermissions) -> bool { op_and(lhs, rhs) == lhs }
 
-// *
-// Class to manage a virtual memory address space.
-//
-// This class represents a contiguous region of virtual address space in which
-// sub-spaces and (private or shared) memory pages can be allocated, freed, and
-// modified. This interface is meant to eventually replace the PageAllocator
-// interface, and can be used as an alternative in the meantime.
-//
-// This API is not yet stable and may change without notice!
+/// *
+/// Class to manage a virtual memory address space.
+///
+/// This class represents a contiguous region of virtual address space in which
+/// sub-spaces and (private or shared) memory pages can be allocated, freed, and
+/// modified. This interface is meant to eventually replace the PageAllocator
+/// interface, and can be used as an alternative in the meantime.
+///
+/// This API is not yet stable and may change without notice!
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSpace_vtable {
@@ -1350,100 +1383,100 @@ impl VirtualAddressSpace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // The page size used inside this space. Guaranteed to be a power of two.
-    // Used as granularity for all page-related operations except for allocation,
-    // which use the allocation_granularity(), see below.
-    //
-    // \returns the page size in bytes.
+    /// *
+    /// The page size used inside this space. Guaranteed to be a power of two.
+    /// Used as granularity for all page-related operations except for allocation,
+    /// which use the allocation_granularity(), see below.
+    ///
+    /// \returns the page size in bytes.
     #[inline]
     pub unsafe fn page_size(this: *const Self) -> usize { (*this).page_size_ }
 
-    // *
-    // The granularity of page allocations and, by extension, of subspace
-    // allocations. This is guaranteed to be a power of two and a multiple of the
-    // page_size(). In practice, this is equal to the page size on most OSes, but
-    // on Windows it is usually 64KB, while the page size is 4KB.
-    //
-    // \returns the allocation granularity in bytes.
+    /// *
+    /// The granularity of page allocations and, by extension, of subspace
+    /// allocations. This is guaranteed to be a power of two and a multiple of the
+    /// page_size(). In practice, this is equal to the page size on most OSes, but
+    /// on Windows it is usually 64KB, while the page size is 4KB.
+    ///
+    /// \returns the allocation granularity in bytes.
     #[inline]
     pub unsafe fn allocation_granularity(this: *const Self) -> usize { (*this).allocation_granularity_ }
 
-    // *
-    // The base address of the address space managed by this instance.
-    //
-    // \returns the base address of this address space.
+    /// *
+    /// The base address of the address space managed by this instance.
+    ///
+    /// \returns the base address of this address space.
     #[inline]
     pub unsafe fn base(this: *const Self) -> usize { (*this).base_ }
 
-    // *
-    // The size of the address space managed by this instance.
-    //
-    // \returns the size of this address space in bytes.
+    /// *
+    /// The size of the address space managed by this instance.
+    ///
+    /// \returns the size of this address space in bytes.
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
 
-    // *
-    // The maximum page permissions that pages allocated inside this space can
-    // obtain.
-    //
-    // \returns the maximum page permissions.
+    /// *
+    /// The maximum page permissions that pages allocated inside this space can
+    /// obtain.
+    ///
+    /// \returns the maximum page permissions.
     #[inline]
     pub unsafe fn max_page_permissions(this: *const Self) -> PagePermissions { (*this).max_page_permissions_ }
 
-    // *
-    // Allocates private memory pages with the given alignment and permissions.
-    //
-    // \param hint If nonzero, the allocation is attempted to be placed at the
-    // given address first. If that fails, the allocation is attempted to be
-    // placed elsewhere, possibly nearby, but that is not guaranteed. Specifying
-    // zero for the hint always causes this function to choose a random address.
-    // The hint, if specified, must be aligned to the specified alignment.
-    //
-    // \param size The size of the allocation in bytes. Must be a multiple of the
-    // allocation_granularity().
-    //
-    // \param alignment The alignment of the allocation in bytes. Must be a
-    // multiple of the allocation_granularity() and should be a power of two.
-    //
-    // \param permissions The page permissions of the newly allocated pages.
-    //
-    // \returns the start address of the allocated pages on success, zero on
-    // failure.
+    /// *
+    /// Allocates private memory pages with the given alignment and permissions.
+    ///
+    /// \param hint If nonzero, the allocation is attempted to be placed at the
+    /// given address first. If that fails, the allocation is attempted to be
+    /// placed elsewhere, possibly nearby, but that is not guaranteed. Specifying
+    /// zero for the hint always causes this function to choose a random address.
+    /// The hint, if specified, must be aligned to the specified alignment.
+    ///
+    /// \param size The size of the allocation in bytes. Must be a multiple of the
+    /// allocation_granularity().
+    ///
+    /// \param alignment The alignment of the allocation in bytes. Must be a
+    /// multiple of the allocation_granularity() and should be a power of two.
+    ///
+    /// \param permissions The page permissions of the newly allocated pages.
+    ///
+    /// \returns the start address of the allocated pages on success, zero on
+    /// failure.
     pub const kNoHint: usize = 0;
 
-    // *
-    // Frees memory in the given [address, address + size) range. address and
-    // size should be aligned to the page_size(). The next write to this memory
-    // area brings the memory transparently back. This should be treated as a
-    // hint to the OS that the pages are no longer needed. It does not guarantee
-    // that the pages will be discarded immediately or at all.
-    //
-    // \returns true on success, false otherwise. Since this method is only a
-    // hint, a successful invocation does not imply that pages have been removed.
+    /// *
+    /// Frees memory in the given [address, address + size) range. address and
+    /// size should be aligned to the page_size(). The next write to this memory
+    /// area brings the memory transparently back. This should be treated as a
+    /// hint to the OS that the pages are no longer needed. It does not guarantee
+    /// that the pages will be discarded immediately or at all.
+    ///
+    /// \returns true on success, false otherwise. Since this method is only a
+    /// hint, a successful invocation does not imply that pages have been removed.
     #[inline]
     pub unsafe fn DiscardSystemPages(this: *mut Self, address: usize, size: usize) -> bool { true }
 
-    // *
-    // Sets a name for the address space.
-    //
-    // This is mostly useful for debugging tools. If supported by the system, the
-    // name will for example show up in /proc/$pid/maps next to the virtual
-    // address reservation:
-    //
-    //    2ae700000000-2ae700010000 r--p 00000000 00:00 0  [anon:foo-bar]
-    //
-    // \param name The name of the address space. The name must only contain
-    // alphanumeric characters or dashes.
-    //
-    // \returns true on success, false otherwise.
+    /// *
+    /// Sets a name for the address space.
+    ///
+    /// This is mostly useful for debugging tools. If supported by the system, the
+    /// name will for example show up in /proc/$pid/maps next to the virtual
+    /// address reservation:
+    ///
+    ///    2ae700000000-2ae700010000 r--p 00000000 00:00 0  [anon:foo-bar]
+    ///
+    /// \param name The name of the address space. The name must only contain
+    /// alphanumeric characters or dashes.
+    ///
+    /// \returns true on success, false otherwise.
     #[inline]
     pub unsafe fn SetName(this: *mut Self, name: *const string) -> bool { false }
 }
 
-// *
-// Observer used by V8 to notify the embedder about entering/leaving sections
-// with high throughput of malloc/free operations.
+/// *
+/// Observer used by V8 to notify the embedder about entering/leaving sections
+/// with high throughput of malloc/free operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HighAllocationThroughputObserver_vtable {
@@ -1475,11 +1508,11 @@ impl HighAllocationThroughputObserver {
     pub unsafe fn LeaveSection(this: *mut Self) {}
 }
 
-// *
-// V8 Platform abstraction layer.
-//
-// The embedder has to provide an implementation of this interface before
-// initializing the rest of V8.
+/// *
+/// V8 Platform abstraction layer.
+///
+/// The embedder has to provide an implementation of this interface before
+/// initializing the rest of V8.
 #[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1556,45 +1589,45 @@ impl Platform {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // Allows the embedder to manage memory page allocations.
-    // Returning nullptr will cause V8 to use the default page allocator.
+    /// *
+    /// Allows the embedder to manage memory page allocations.
+    /// Returning nullptr will cause V8 to use the default page allocator.
     #[inline]
     pub unsafe fn GetPageAllocator(this: *mut Self) -> *mut PageAllocator { std::ptr::null_mut::<PageAllocator>() }
 
-    // *
-    // Allows the embedder to provide an allocator that uses per-thread memory
-    // permissions to protect allocations.
-    // Returning nullptr will cause V8 to disable protections that rely on this
-    // feature.
+    /// *
+    /// Allows the embedder to provide an allocator that uses per-thread memory
+    /// permissions to protect allocations.
+    /// Returning nullptr will cause V8 to disable protections that rely on this
+    /// feature.
     #[inline]
     pub unsafe fn GetThreadIsolatedAllocator(this: *mut Self) -> *mut ThreadIsolatedAllocator {
         std::ptr::null_mut::<ThreadIsolatedAllocator>()
     }
 
-    // *
-    // Returns the size of the zero segment of the process. The segment starts at
-    // address 0x0 and extends up to the returned size. Permissions of the segment
-    // may only be read-only, or no access. The permissions must never change and
-    // the segment must never be reused.
-    //
-    // This API is experimental and may change significantly.
+    /// *
+    /// Returns the size of the zero segment of the process. The segment starts at
+    /// address 0x0 and extends up to the returned size. Permissions of the segment
+    /// may only be read-only, or no access. The permissions must never change and
+    /// the segment must never be reused.
+    ///
+    /// This API is experimental and may change significantly.
     #[inline]
     pub unsafe fn GetZeroSegmentSize(this: *mut Self) -> usize { 0 }
 
-    // *
-    // Enables the embedder to respond in cases where V8 can't allocate large
-    // blocks of memory. V8 retries the failed allocation once after calling this
-    // method. On success, execution continues; otherwise V8 exits with a fatal
-    // error.
-    // Embedder overrides of this function must NOT call back into V8.
+    /// *
+    /// Enables the embedder to respond in cases where V8 can't allocate large
+    /// blocks of memory. V8 retries the failed allocation once after calling this
+    /// method. On success, execution continues; otherwise V8 exits with a fatal
+    /// error.
+    /// Embedder overrides of this function must NOT call back into V8.
     #[inline]
     pub unsafe fn OnCriticalMemoryPressure(this: *mut Self) {}
 
-    // *
-    // Returns a TaskRunner which can be used to post a task on the foreground.
-    // The TaskRunner's NonNestableTasksEnabled() must be true. This function
-    // should only be called from a foreground thread.
+    /// *
+    /// Returns a TaskRunner which can be used to post a task on the foreground.
+    /// The TaskRunner's NonNestableTasksEnabled() must be true. This function
+    /// should only be called from a foreground thread.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn GetForegroundTaskRunner(
@@ -1608,10 +1641,10 @@ impl Platform {
         )
     }
 
-    // *
-    // Schedules a task to be invoked on a worker thread.
-    // Embedders should override PostTaskOnWorkerThreadImpl() instead of
-    // PostTaskOnWorkerThread().
+    /// *
+    /// Schedules a task to be invoked on a worker thread.
+    /// Embedders should override PostTaskOnWorkerThreadImpl() instead of
+    /// PostTaskOnWorkerThread().
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn PostTaskOnWorkerThread(
@@ -1629,11 +1662,11 @@ impl Platform {
         );
     }
 
-    // *
-    // Schedules a task to be invoked on a worker thread after |delay_in_seconds|
-    // expires.
-    // Embedders should override PostDelayedTaskOnWorkerThreadImpl() instead of
-    // PostDelayedTaskOnWorkerThread().
+    /// *
+    /// Schedules a task to be invoked on a worker thread after |delay_in_seconds|
+    /// expires.
+    /// Embedders should override PostDelayedTaskOnWorkerThreadImpl() instead of
+    /// PostDelayedTaskOnWorkerThread().
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn PostDelayedTaskOnWorkerThread(
@@ -1653,56 +1686,56 @@ impl Platform {
         );
     }
 
-    // *
-    // Returns true if idle tasks are enabled for the given |isolate|.
+    /// *
+    /// Returns true if idle tasks are enabled for the given |isolate|.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn IdleTasksEnabled(this: *mut Self, isolate: *mut Isolate) -> bool { false }
 
-    // *
-    // Posts |job_task| to run in parallel. Returns a JobHandle associated with
-    // the Job, which can be joined or canceled.
-    // This avoids degenerate cases:
-    // - Calling CallOnWorkerThread() for each work item, causing significant
-    //  overhead.
-    // - Fixed number of CallOnWorkerThread() calls that split the work and might
-    //  run for a long time. This is problematic when many components post
-    //  "num cores" tasks and all expect to use all the cores. In these cases,
-    //  the scheduler lacks context to be fair to multiple same-priority requests
-    //  and/or ability to request lower priority work to yield when high priority
-    //  work comes in.
-    // A canonical implementation of |job_task| looks like:
-    // class MyJobTask : public JobTask {
-    // public:
-    //  MyJobTask(...) : worker_queue_(...) {}
-    //  // JobTask:
-    //  void Run(JobDelegate* delegate) override {
-    //    while (!delegate->ShouldYield()) {
-    //      // Smallest unit of work.
-    //      auto work_item = worker_queue_.TakeWorkItem(); // Thread safe.
-    //      if (!work_item) return;
-    //      ProcessWork(work_item);
-    //    }
-    //  }
-    //
-    //  size_t GetMaxConcurrency() const override {
-    //    return worker_queue_.GetSize(); // Thread safe.
-    //  }
-    // };
-    // auto handle = PostJob(TaskPriority::kUserVisible,
-    //                      std::make_unique<MyJobTask>(...));
-    // handle->Join();
-    //
-    // PostJob() and methods of the returned JobHandle/JobDelegate, must never be
-    // called while holding a lock that could be acquired by JobTask::Run or
-    // JobTask::GetMaxConcurrency -- that could result in a deadlock. This is
-    // because [1] JobTask::GetMaxConcurrency may be invoked while holding
-    // internal lock (A), hence JobTask::GetMaxConcurrency can only use a lock (B)
-    // if that lock is *never* held while calling back into JobHandle from any
-    // thread (A=>B/B=>A deadlock) and [2] JobTask::Run or
-    // JobTask::GetMaxConcurrency may be invoked synchronously from JobHandle
-    // (B=>JobHandle::foo=>B deadlock).
-    // Embedders should override CreateJobImpl() instead of PostJob().
+    /// *
+    /// Posts |job_task| to run in parallel. Returns a JobHandle associated with
+    /// the Job, which can be joined or canceled.
+    /// This avoids degenerate cases:
+    /// - Calling CallOnWorkerThread() for each work item, causing significant
+    ///  overhead.
+    /// - Fixed number of CallOnWorkerThread() calls that split the work and might
+    ///  run for a long time. This is problematic when many components post
+    ///  "num cores" tasks and all expect to use all the cores. In these cases,
+    ///  the scheduler lacks context to be fair to multiple same-priority requests
+    ///  and/or ability to request lower priority work to yield when high priority
+    ///  work comes in.
+    /// A canonical implementation of |job_task| looks like:
+    /// class MyJobTask : public JobTask {
+    /// public:
+    ///  MyJobTask(...) : worker_queue_(...) {}
+    ///  // JobTask:
+    ///  void Run(JobDelegate* delegate) override {
+    ///    while (!delegate->ShouldYield()) {
+    ///      // Smallest unit of work.
+    ///      auto work_item = worker_queue_.TakeWorkItem(); // Thread safe.
+    ///      if (!work_item) return;
+    ///      ProcessWork(work_item);
+    ///    }
+    ///  }
+    ///
+    ///  size_t GetMaxConcurrency() const override {
+    ///    return worker_queue_.GetSize(); // Thread safe.
+    ///  }
+    /// };
+    /// auto handle = PostJob(TaskPriority::kUserVisible,
+    ///                      std::make_unique<MyJobTask>(...));
+    /// handle->Join();
+    ///
+    /// PostJob() and methods of the returned JobHandle/JobDelegate, must never be
+    /// called while holding a lock that could be acquired by JobTask::Run or
+    /// JobTask::GetMaxConcurrency -- that could result in a deadlock. This is
+    /// because [1] JobTask::GetMaxConcurrency may be invoked while holding
+    /// internal lock (A), hence JobTask::GetMaxConcurrency can only use a lock (B)
+    /// if that lock is *never* held while calling back into JobHandle from any
+    /// thread (A=>B/B=>A deadlock) and [2] JobTask::Run or
+    /// JobTask::GetMaxConcurrency may be invoked synchronously from JobHandle
+    /// (B=>JobHandle::foo=>B deadlock).
+    /// Embedders should override CreateJobImpl() instead of PostJob().
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn PostJob(
@@ -1721,20 +1754,20 @@ impl Platform {
         handle
     }
 
-    // *
-    // Creates and returns a JobHandle associated with a Job. Unlike PostJob(),
-    // this doesn't immediately schedules |worker_task| to run; the Job is then
-    // scheduled by calling either NotifyConcurrencyIncrease() or Join().
-    //
-    // A sufficient CreateJob() implementation that uses the default Job provided
-    // in libplatform looks like:
-    // std::unique_ptr<JobHandle> CreateJob(
-    //     TaskPriority priority, std::unique_ptr<JobTask> job_task) override {
-    //   return v8::platform::NewDefaultJobHandle(
-    //       this, priority, std::move(job_task), NumberOfWorkerThreads());
-    // }
-    //
-    // Embedders should override CreateJobImpl() instead of CreateJob().
+    /// *
+    /// Creates and returns a JobHandle associated with a Job. Unlike PostJob(),
+    /// this doesn't immediately schedules |worker_task| to run; the Job is then
+    /// scheduled by calling either NotifyConcurrencyIncrease() or Join().
+    ///
+    /// A sufficient CreateJob() implementation that uses the default Job provided
+    /// in libplatform looks like:
+    /// std::unique_ptr<JobHandle> CreateJob(
+    ///     TaskPriority priority, std::unique_ptr<JobTask> job_task) override {
+    ///   return v8::platform::NewDefaultJobHandle(
+    ///       this, priority, std::move(job_task), NumberOfWorkerThreads());
+    /// }
+    ///
+    /// Embedders should override CreateJobImpl() instead of CreateJob().
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn CreateJob(
@@ -1752,55 +1785,55 @@ impl Platform {
         )
     }
 
-    // *
-    // Instantiates a ScopedBoostablePriority to boost a thread's priority.
+    /// *
+    /// Instantiates a ScopedBoostablePriority to boost a thread's priority.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn CreateBoostablePriorityScope(this: *mut Self) -> unique_ptr_ScopedBoostablePriority {
         unique_ptr_ScopedBoostablePriority::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
-    // *
-    // Instantiates a ScopedBlockingCall to annotate a scope that may/will block.
+    /// *
+    /// Instantiates a ScopedBlockingCall to annotate a scope that may/will block.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn CreateBlockingScope(this: *mut Self, blocking_type: BlockingType) -> unique_ptr_ScopedBlockingCall {
         unique_ptr_ScopedBlockingCall::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     }
 
-    // *
-    // Current wall-clock time in milliseconds since epoch. Use
-    // CurrentClockTimeMillisHighResolution() when higher precision is
-    // required.
+    /// *
+    /// Current wall-clock time in milliseconds since epoch. Use
+    /// CurrentClockTimeMillisHighResolution() when higher precision is
+    /// required.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn CurrentClockTimeMilliseconds(this: *mut Self) -> isize {
         rt::f64_to_isize(rt::math::floor(((**(this as *const *const Platform_vtable)).CurrentClockTimeMillis)(this)))
     }
 
-    // *
-    // Same as CurrentClockTimeMilliseconds(), but with more precision.
+    /// *
+    /// Same as CurrentClockTimeMilliseconds(), but with more precision.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn CurrentClockTimeMillisecondsHighResolution(this: *mut Self) -> f64 {
         ((**(this as *const *const Platform_vtable)).CurrentClockTimeMillis)(this)
     }
 
-    // *
-    // Returns a function pointer that print a stack trace of the current stack
-    // on invocation. Disables printing of the stack trace if nullptr.
+    /// *
+    /// Returns a function pointer that print a stack trace of the current stack
+    /// on invocation. Disables printing of the stack trace if nullptr.
     #[inline]
     pub unsafe fn GetStackTracePrinter(this: *mut Self) -> Option<unsafe fn()> { None }
 
-    // *
-    // Tells the embedder to generate and upload a crashdump during an unexpected
-    // but non-critical scenario.
+    /// *
+    /// Tells the embedder to generate and upload a crashdump during an unexpected
+    /// but non-critical scenario.
     #[inline]
     pub unsafe fn DumpWithoutCrashing(this: *mut Self) {}
 
-    // *
-    // Allows the embedder to observe sections with high throughput allocation
-    // operations.
+    /// *
+    /// Allows the embedder to observe sections with high throughput allocation
+    /// operations.
     #[inline]
     pub unsafe fn GetHighAllocationThroughputObserver(this: *mut Self) -> *mut HighAllocationThroughputObserver {
         Platform_GetHighAllocationThroughputObserver_default_observer.p()

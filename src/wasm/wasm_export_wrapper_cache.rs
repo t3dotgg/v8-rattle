@@ -23,8 +23,9 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::wasm::value_type::CanonicalTypeIndex;
 
 impl WasmExportWrapperCache {
-    // static
     pub unsafe fn New(isolate: *mut Isolate, mut capacity: u32) -> DirectHandle<ProtectedWeakFixedArray> {
+        // Probing depends on bit-masking the hashes, so the capacity needs to be
+        // a power of two.
         capacity = capacity.wrapping_mul(Self::kSlotsPerEntry as u32).wrapping_add(Self::kReservedSlots as u32);
         let cache = DirectHandle::<ProtectedWeakFixedArray>::internal_new_T_674_f08ef(
             ProtectedWeakFixedArray::New_Isolate(isolate, capacity),
@@ -45,7 +46,7 @@ impl WasmExportWrapperCache {
         cache
     }
 
-    // static
+    /// DCHECK-fails if a caller attempts to overwrite an existing wrapper.
     pub unsafe fn Put(isolate: *mut Isolate, sig_index: CanonicalTypeIndex, code: DirectHandle<Code>) {
         let hash = Self::Hash(sig_index);
         let cache = Self::EnsureCapacity(isolate);
@@ -56,7 +57,7 @@ impl WasmExportWrapperCache {
         );
     }
 
-    // static
+    /// Returns an empty Tagged if no cache entry was found.
     pub unsafe fn Get(
         isolate: *mut Isolate,
         sig_index: CanonicalTypeIndex,
@@ -65,6 +66,7 @@ impl WasmExportWrapperCache {
         let hash = Self::Hash(sig_index);
         let capacity = Self::Capacity(cache);
         if capacity == 0 {
+            // Not found (cache is uninitialized).
             return internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
         }
         let mut count: u32 = 1;
@@ -78,6 +80,7 @@ impl WasmExportWrapperCache {
                 );
                 let key = raw_key.base.ToSmi().value();
                 if key == Self::kUnused {
+                    // Not found.
                     return internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
                 }
                 if key as u32 != hash {
@@ -88,10 +91,11 @@ impl WasmExportWrapperCache {
                     index.wrapping_add(1) as u32,
                 );
                 if value.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
+                    // Not found.
                     return internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
                 }
                 return TrustedCast_Tagged_HeapObject::<Code>(
-                    value.base.GetHeapObjectAssumeWeak(),
+                    value.base.GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                     SourceLocation::CurrentIfDebug(),
                 );
             }
@@ -100,7 +104,6 @@ impl WasmExportWrapperCache {
         }
     }
 
-    // static
     pub unsafe fn Capacity(cache: internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject>) -> u32 {
         // If we ever add more reserved slots, we'll have to subtract them properly
         // rather than just shifting them out implicitly.
@@ -109,7 +112,6 @@ impl WasmExportWrapperCache {
         )) >> 1
     }
 
-    // static
     pub unsafe fn EnsureCapacity(
         isolate: *mut Isolate,
     ) -> internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject> {
@@ -175,11 +177,10 @@ impl WasmExportWrapperCache {
     }
 }
 
-// Lazy initialization.
+/// Lazy initialization.
 pub const WasmExportWrapperCache_EnsureCapacity_kInitialCapacity: u32 = 16;
 
 impl WasmExportWrapperCache {
-    // static
     pub unsafe fn PutInternal_0(
         cache: internal_Tagged_c3d49<ProtectedWeakFixedArray, Tagged_HeapObject>,
         hash: u32,
@@ -265,8 +266,12 @@ impl WasmExportWrapperCache {
                         Self::kNumUsedElementsIndex as u32,
                         Smi::FromInt(used_elements.wrapping_add(1)),
                     );
-                } else if current_key as u32 != hash {
-                    break 'next;
+                } else {
+                    if current_key as u32 != hash {
+                        break 'next;
+                    }
+                    // Key exists; value must be cleared, otherwise we shouldn't be
+                    // trying to put a new value.
                 }
                 // We get here when we've found the right entry (unused or cleared).
                 TaggedArrayBase_0a70::set_Tagged_8d14(
@@ -283,14 +288,14 @@ impl WasmExportWrapperCache {
     }
 }
 
-// Provides functionality for caching JS-to-Wasm wrappers in an {Isolate}.
-// Since these wrappers are JS-compatible {Code} objects living in managed
-// code space, the cache is also Isolate-specific. It uses a
-// {ProtectedWeakFixedArray} in trusted space as backing store in order to not
-// leak unused wrappers and to protect cached entries from in-sandbox
-// corruption, and a HashTable-inspired indexing scheme rather than a dense
-// array layout because we expect only a minority of canonical type indices to
-// have a corresponding wrapper.
+/// Provides functionality for caching JS-to-Wasm wrappers in an {Isolate}.
+/// Since these wrappers are JS-compatible {Code} objects living in managed
+/// code space, the cache is also Isolate-specific. It uses a
+/// {ProtectedWeakFixedArray} in trusted space as backing store in order to not
+/// leak unused wrappers and to protect cached entries from in-sandbox
+/// corruption, and a HashTable-inspired indexing scheme rather than a dense
+/// array layout because we expect only a minority of canonical type indices to
+/// have a corresponding wrapper.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmExportWrapperCache {
@@ -304,7 +309,7 @@ impl WasmExportWrapperCache {
 
     pub const kReservedSlots: i32 = 1;
 
-    // Key (Smi), value (Weak<Code>).
+    /// Key (Smi), value (Weak<Code>).
     pub const kSlotsPerEntry: i32 = 2;
 
     #[inline]
@@ -315,7 +320,7 @@ impl WasmExportWrapperCache {
         sig_index.base.index
     }
 
-    // Maps the n-th entry to an index in the underlying ProtectedWeakFixedArray.
+    /// Maps the n-th entry to an index in the underlying ProtectedWeakFixedArray.
     #[inline]
     pub unsafe fn ToArraySlot(entry: InternalIndex) -> i32 {
         Self::kReservedSlots.wrapping_add(entry.as_int().wrapping_mul(Self::kSlotsPerEntry))

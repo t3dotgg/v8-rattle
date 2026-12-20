@@ -10,7 +10,7 @@
 
 use crate::lib::__string::char_traits::char_traits_i8;
 
-// __str_find_first_not_of
+/// __str_find_first_not_of
 #[inline]
 pub unsafe fn __str_find_first_not_of_i8_usize_e1df(
     __p: *const i8,

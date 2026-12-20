@@ -41,18 +41,22 @@ use crate::src::objects::tagged::Tagged_Object;
 impl __Cr_array_b7f31<PersistentNode, 256> {
     #[inline]
     pub unsafe fn __Cr_ctor_2ce0b(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).__elems_ as *mut PersistentNode, 256usize, |e_1| {
-            *e_1 = PersistentNode::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).__elems_ as *mut PersistentNode,
+            rt::len(&raw const (*this).__elems_),
+            |e_1| *e_1 = PersistentNode::new(),
+        );
     }
 }
 
 impl array_pair_MutablePage_ptr_usize_128 {
     #[inline]
     pub unsafe fn __Cr_ctor_18989(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).__elems_ as *mut pair<*mut MutablePage, usize>, 128usize, |e_1| {
-            *e_1 = pair::<*mut MutablePage, usize>::__Cr_new_134_ef227()
-        });
+        rt::construct_array(
+            &raw mut (*this).__elems_ as *mut pair<*mut MutablePage, usize>,
+            rt::len(&raw const (*this).__elems_),
+            |e_1| *e_1 = pair::<*mut MutablePage, usize>::__Cr_new_134_ef227(),
+        );
     }
 }
 
@@ -62,7 +66,7 @@ impl array_DirectHandle_Object_2 {
         Self {
             __elems_: {
                 let mut v_1 = rt::room!([DirectHandle<Object>; 2]);
-                rt::construct_array(&raw mut v_1 as *mut DirectHandle<Object>, 2usize, |e_2| {
+                rt::construct_array(&raw mut v_1 as *mut DirectHandle<Object>, rt::len(&raw const v_1), |e_2| {
                     *e_2 = DirectHandle::<Object>::new()
                 });
                 v_1
@@ -77,7 +81,9 @@ impl __Cr_array_b7f31<Tagged_Object, 2> {
         Self {
             __elems_: {
                 let mut v_1 = rt::room!([Tagged_Object; 2]);
-                rt::construct_array(&raw mut v_1 as *mut Tagged_Object, 2usize, |e_2| *e_2 = Tagged_Object::new());
+                rt::construct_array(&raw mut v_1 as *mut Tagged_Object, rt::len(&raw const v_1), |e_2| {
+                    *e_2 = Tagged_Object::new()
+                });
                 v_1
             },
         }
@@ -90,9 +96,11 @@ impl __Cr_array_b7f31<FlagsContinuation_ConditionalCompare, 4> {
         Self {
             __elems_: {
                 let mut v_1 = rt::room!([FlagsContinuation_ConditionalCompare; 4]);
-                rt::construct_array(&raw mut v_1 as *mut FlagsContinuation_ConditionalCompare, 4usize, |e_2| {
-                    *e_2 = FlagsContinuation_ConditionalCompare::new()
-                });
+                rt::construct_array(
+                    &raw mut v_1 as *mut FlagsContinuation_ConditionalCompare,
+                    rt::len(&raw const v_1),
+                    |e_2| *e_2 = FlagsContinuation_ConditionalCompare::new(),
+                );
                 v_1
             },
         }
@@ -105,7 +113,7 @@ impl __Cr_array_b7f31<LifetimePosition, 32> {
         Self {
             __elems_: {
                 rt::local!(v_1, [LifetimePosition; 32]);
-                rt::construct_array(v_1 as *mut LifetimePosition, 32usize, |e_2| *e_2 = LifetimePosition::new());
+                rt::construct_array(v_1 as *mut LifetimePosition, rt::len(v_1), |e_2| *e_2 = LifetimePosition::new());
                 *v_1
             },
         }
@@ -118,7 +126,7 @@ impl __Cr_array_b7f31<OpIndex, 2> {
         Self {
             __elems_: {
                 let mut v_1 = rt::room!([OpIndex; 2]);
-                rt::construct_array(&raw mut v_1 as *mut OpIndex, 2usize, |e_2| *e_2 = OpIndex::new());
+                rt::construct_array(&raw mut v_1 as *mut OpIndex, rt::len(&raw const v_1), |e_2| *e_2 = OpIndex::new());
                 v_1
             },
         }
@@ -151,7 +159,7 @@ impl array_ExternalPointerTag_0 {
 }
 
 impl __Cr_array_92459<*mut ValueNode> {
-    // iterators:
+    /// iterators:
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> {
         __wrap_iter::<*mut *mut ValueNode>::new_T(Self::data(this))
@@ -164,7 +172,7 @@ impl __Cr_array_92459<*mut ValueNode> {
 }
 
 impl __Cr_array_92459<*mut Node> {
-    // element access:
+    /// element access:
     #[inline]
     pub unsafe fn op_index(this: *mut Self, p1: usize) -> *mut *mut Node {
         __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"array:428: libc++ Hardening assertion false failed: cannot call array<T, 0>::operator[] on a zero-sized array\n".as_ptr())

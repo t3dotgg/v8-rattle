@@ -6946,7 +6946,7 @@ impl unique_ptr_TqObject {
 
     #[inline]
     pub unsafe fn op_assign_unique_ptr_TqObject_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_TqObject_ptr(this, Self::release(__u));
+        Self::reset_TqObject_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -6966,7 +6966,7 @@ impl unique_ptr_TqObject {
 impl unique_ptr_ObjectProperty {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ObjectProperty_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ObjectProperty_ptr(this, Self::release(__u));
+        Self::reset_ObjectProperty_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 

@@ -24,7 +24,12 @@ impl SameThreadEnabledCheckingPolicyBase {
         points_to_payload: bool,
         check_off_heap_assignments: bool,
     ) {
+        // `ptr` must not reside on stack.
+        // `ptr` must reside in the cage.
+        // Check for the most commonly used wrong sentinel value (-1).
         let base_page = BasePage::internal_FromPayload_void_ptr_aee38(ptr);
+        // Large objects do not support mixins. This also means that `base_page` is
+        // valid for large objects.
         // References cannot change their heap association which means that state is
         // immutable once it is set.
         let mut is_on_heap = true;
@@ -42,6 +47,7 @@ impl SameThreadEnabledCheckingPolicyBase {
                 );
             }
         }
+        // Member references should never mix heaps.
         // Header checks.
         let header: *const HeapObjectHeader = if points_to_payload {
             // Unmask the alignment bits for the tagged pointer.

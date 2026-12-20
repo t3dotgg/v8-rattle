@@ -16,13 +16,13 @@ pub struct StartupData {
     pub raw_size: i32,
 }
 
-// *
-// Callback and supporting data used in SnapshotCreator to implement embedder
-// logic to serialize internal fields of v8::Objects.
-// Internal fields that directly reference V8 objects are serialized without
-// calling this callback. Internal fields that contain aligned pointers are
-// serialized by this callback if it returns non-zero result. Otherwise it is
-// serialized verbatim.
+/// *
+/// Callback and supporting data used in SnapshotCreator to implement embedder
+/// logic to serialize internal fields of v8::Objects.
+/// Internal fields that directly reference V8 objects are serialized without
+/// calling this callback. Internal fields that contain aligned pointers are
+/// serialized by this callback if it returns non-zero result. Otherwise it is
+/// serialized verbatim.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeInternalFieldsCallback {
@@ -40,9 +40,9 @@ impl SerializeInternalFieldsCallback {
     }
 }
 
-// *
-// Similar to SerializeInternalFieldsCallback, but works with the embedder data
-// in a v8::Context.
+/// *
+/// Similar to SerializeInternalFieldsCallback, but works with the embedder data
+/// in a v8::Context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeContextDataCallback {
@@ -60,10 +60,10 @@ impl SerializeContextDataCallback {
     }
 }
 
-// *
-// Similar to `SerializeInternalFieldsCallback`, but is used exclusively to
-// serialize API wrappers. The pointers for API wrappers always point into the
-// CppHeap.
+/// *
+/// Similar to `SerializeInternalFieldsCallback`, but is used exclusively to
+/// serialize API wrappers. The pointers for API wrappers always point into the
+/// CppHeap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeAPIWrapperCallback {
@@ -81,9 +81,9 @@ impl SerializeAPIWrapperCallback {
     }
 }
 
-// *
-// Callback and supporting data used to implement embedder logic to deserialize
-// internal fields of v8::Objects.
+/// *
+/// Callback and supporting data used to implement embedder logic to deserialize
+/// internal fields of v8::Objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeInternalFieldsCallback {
@@ -101,9 +101,9 @@ impl DeserializeInternalFieldsCallback {
     }
 }
 
-// *
-// Similar to DeserializeInternalFieldsCallback, but works with the embedder
-// data in a v8::Context.
+/// *
+/// Similar to DeserializeInternalFieldsCallback, but works with the embedder
+/// data in a v8::Context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeContextDataCallback {
@@ -135,13 +135,13 @@ impl DeserializeAPIWrapperCallback {
     }
 }
 
-// *
-// Helper class to create a snapshot data blob.
-//
-// The Isolate used by a SnapshotCreator is owned by it, and will be entered
-// and exited by the constructor and destructor, respectively; The destructor
-// will also destroy the Isolate. Experimental language features, including
-// those available by default, are not available while creating a snapshot.
+/// *
+/// Helper class to create a snapshot data blob.
+///
+/// The Isolate used by a SnapshotCreator is owned by it, and will be entered
+/// and exited by the constructor and destructor, respectively; The destructor
+/// will also destroy the Isolate. Experimental language features, including
+/// those available by default, are not available while creating a snapshot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotCreator {
@@ -160,6 +160,11 @@ pub mod snapshot_creator_function_code_handling {
 }
 
 impl SnapshotCreator {
+    /// *
+    /// Attach arbitrary V8::Data to the context snapshot, which can be retrieved
+    /// via Context::GetDataFromSnapshotOnce after deserialization. This data does
+    /// not survive when a new snapshot is created from an existing snapshot.
+    /// \returns the index for retrieval.
     #[inline(always)]
     pub unsafe fn AddData_Local_Context_T_291<T: Copy>(
         this: *mut Self,
@@ -173,6 +178,11 @@ impl SnapshotCreator {
         )
     }
 
+    /// *
+    /// Attach arbitrary V8::Data to the isolate snapshot, which can be retrieved
+    /// via Isolate::GetDataFromSnapshotOnce after deserialization. This data does
+    /// not survive when a new snapshot is created from an existing snapshot.
+    /// \returns the index for retrieval.
     #[inline(always)]
     pub unsafe fn AddData_T<T: Copy>(this: *mut Self, object: Local<T>) -> usize {
         Self::AddData(this, ValueHelper::ValueAsAddress::<T>(Local::<T>::op_deref(&raw const object)))

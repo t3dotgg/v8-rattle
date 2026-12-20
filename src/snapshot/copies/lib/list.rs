@@ -41,7 +41,7 @@ impl __list_imp_RootIndex_allocator_RootIndex {
             allocator::<__list_node<RootIndex>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -75,8 +75,8 @@ impl list_RootIndex {
     pub unsafe fn push_back_RootIndex_ref(this: *mut Self, __x: *const RootIndex) {
         let node = __list_imp_RootIndex_allocator_RootIndex::__create_node_RootIndex_ref(
             this as *mut __list_imp_RootIndex_allocator_RootIndex,
-            std::ptr::null_mut::<__list_node_base<RootIndex>>(),
-            std::ptr::null_mut::<__list_node_base<RootIndex>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<RootIndex>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<RootIndex>>(),
             __x,
         );
         let nl = __list_node::<RootIndex>::__as_link(node);

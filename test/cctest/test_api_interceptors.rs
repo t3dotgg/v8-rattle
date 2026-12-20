@@ -884,6 +884,7 @@ pub unsafe fn DummyIndexedPropertyEnumerator(info: *const PropertyCallbackInfo<A
         info,
         rt::fn_address(DummyIndexedPropertyEnumerator as unsafe fn(*const PropertyCallbackInfo<Array>)),
     );
+    // The request is not intercepted so don't call ApiTestFuzzer::Fuzz() here.
 }
 
 pub unsafe fn DummyNamedPropertyEnumerator(info: *const PropertyCallbackInfo<Array>) {
@@ -891,6 +892,7 @@ pub unsafe fn DummyNamedPropertyEnumerator(info: *const PropertyCallbackInfo<Arr
         info,
         rt::fn_address(DummyNamedPropertyEnumerator as unsafe fn(*const PropertyCallbackInfo<Array>)),
     );
+    // The request is not intercepted so don't call ApiTestFuzzer::Fuzz() here.
 }
 
 pub static echo_named_call_count: rt::Global<i32> = rt::Global::zeroed();
@@ -998,7 +1000,7 @@ pub unsafe fn QueryCallback(property: Local<Name>, info: *const PropertyCallback
     intercepted::kNo
 }
 
-// Examples that show when the query callback is triggered.
+/// Examples that show when the query callback is triggered.
 pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: bool) {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1064,6 +1066,10 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
     } else {
         v8_run_bool(c"var obj = interceptor;".as_ptr());
     }
+    //
+    // Perform operations on properties not intercepted by the interceptor.
+    //
+
     query_counter = 0;
     rt::check!(
         v8_run_bool(c"Object.getOwnPropertyDescriptor(obj, 'x') === undefined;".as_ptr()),
@@ -1204,6 +1210,10 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
     rt::check!(!v8_run_bool(c"'x' in obj;".as_ptr()), V8_Fatal, c"!v8_run_bool(\"'x' in obj;\")");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, query_counter);
     rt::check!(_cmp, V8_Fatal, c"1 == query_counter");
+    //
+    // Perform operations on properties intercepted by the interceptor.
+    //
+
     // Attempt to store to interceptor's RW property should trigger query
     // and since there are no setter, the property should be added to the
     // object itself.
@@ -1232,6 +1242,8 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
         rt::check!(_cmp, V8_Fatal, c"1 == query_counter");
     }
     query_counter = 0;
+    // Either the property already existed on the object or it was added
+    // by the last store.
     rt::check!(
         v8_run_bool(c"obj.hasOwnProperty('prop_rw');".as_ptr()),
         V8_Fatal,
@@ -1244,6 +1256,9 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, query_counter);
         rt::check!(_cmp, V8_Fatal, c"0 == query_counter");
     }
+    // Attempt to store to interceptor's RO property should trigger query
+    // and since it's RO the store shouldn't happen.
+
     query_counter = 0;
     v8_run_bool(c"obj.prop_ro = 44;".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, query_counter);
@@ -1259,6 +1274,10 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, query_counter);
         rt::check!(_cmp, V8_Fatal, c"0 == query_counter");
     }
+    //
+    // Perform operations on properties existing in the interceptor's prototype.
+    //
+
     query_counter = 0;
     rt::check!(
         !v8_run_bool(c"obj.hasOwnProperty('proto_prop_rw');".as_ptr()),
@@ -1373,7 +1392,9 @@ pub unsafe fn TestQueryInterceptor_bool(interceptor_is_proto: bool, masking: boo
     }
 }
 
-pub unsafe fn TestQueryInterceptor() { TestQueryInterceptor_bool(false, true); }
+pub unsafe fn TestQueryInterceptor() {
+    TestQueryInterceptor_bool(/* interceptor_is_prototype */ false, /* masking */ true);
+}
 
 pub static register_QueryInterceptor: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
@@ -1397,7 +1418,9 @@ pub unsafe fn start_register_test_QueryInterceptor() {
     rt::at_exit!(register_test_QueryInterceptor.p());
 }
 
-pub unsafe fn TestQueryInterceptorNonMasking() { TestQueryInterceptor_bool(false, false); }
+pub unsafe fn TestQueryInterceptorNonMasking() {
+    TestQueryInterceptor_bool(/* interceptor_is_prototype */ false, /* masking */ false);
+}
 
 pub static register_QueryInterceptorNonMasking: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
@@ -1425,7 +1448,9 @@ pub unsafe fn start_register_test_QueryInterceptorNonMasking() {
     rt::at_exit!(register_test_QueryInterceptorNonMasking.p());
 }
 
-pub unsafe fn TestQueryInterceptorPrototype() { TestQueryInterceptor_bool(true, true); }
+pub unsafe fn TestQueryInterceptorPrototype() {
+    TestQueryInterceptor_bool(/* interceptor_is_prototype */ true, /* masking */ true);
+}
 
 pub static register_QueryInterceptorPrototype: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
@@ -1453,7 +1478,9 @@ pub unsafe fn start_register_test_QueryInterceptorPrototype() {
     rt::at_exit!(register_test_QueryInterceptorPrototype.p());
 }
 
-pub unsafe fn TestQueryInterceptorPrototypeNonMasking() { TestQueryInterceptor_bool(true, false); }
+pub unsafe fn TestQueryInterceptorPrototypeNonMasking() {
+    TestQueryInterceptor_bool(/* interceptor_is_prototype */ true, /* masking */ false);
+}
 
 pub static register_QueryInterceptorPrototypeNonMasking: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
 
@@ -1526,6 +1553,7 @@ pub unsafe fn InterceptingSetterCallback(
     intercepted::kYes
 }
 
+/// Check that get callback is called in defineProperty with accessor descriptor.
 pub unsafe fn TestDefinerCallbackAccessorInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     let templ = FunctionTemplate::New(
@@ -1613,6 +1641,7 @@ pub unsafe fn start_register_test_DefinerCallbackAccessorInterceptor() {
     rt::at_exit!(register_test_DefinerCallbackAccessorInterceptor.p());
 }
 
+/// Check that set callback is called for function declarations.
 pub unsafe fn TestSetterCallbackFunctionDeclarationInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env, LocalContext);
@@ -1771,6 +1800,7 @@ pub unsafe fn PropertyDescriptorCallback_plain(p0: usize, p1: *const PropertyCal
     PropertyDescriptorCallback(rt::same_bytes(p0), p1)
 }
 
+/// Check that the descriptor callback is called on the global object.
 pub unsafe fn TestDescriptorCallbackOnGlobalObject() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env, LocalContext);
@@ -1883,6 +1913,7 @@ pub unsafe fn QueryCallbackSetDontDelete(
     intercepted::kYes
 }
 
+/// Regression for a Node.js test that fails in debug mode.
 pub unsafe fn TestInterceptorFunctionRedeclareWithQueryCallback() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env, LocalContext);
@@ -1968,6 +1999,9 @@ pub unsafe fn start_register_test_InterceptorFunctionRedeclareWithQueryCallback(
     rt::at_exit!(register_test_InterceptorFunctionRedeclareWithQueryCallback.p());
 }
 
+/// A lexical declaration must throw when the interceptor reports the property
+/// as non-configurable (DontDelete), per HasRestrictedGlobalProperty checks in
+/// https://tc39.es/ecma262/#sec-globaldeclarationinstantiation.
 pub unsafe fn TestLexicalDeclThrowsForRestrictedGlobalViaInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env, LocalContext);
@@ -2061,6 +2095,8 @@ pub unsafe fn start_register_test_LexicalDeclThrowsForRestrictedGlobalViaInterce
     rt::at_exit!(register_test_LexicalDeclThrowsForRestrictedGlobalViaInterceptor.p());
 }
 
+/// Without kHasDontDeleteProperty, the interceptor is not consulted for
+/// HasRestrictedGlobalProperty and lexical declarations succeed.
 pub unsafe fn TestLexicalDeclSucceedsWithoutRestrictedGlobalFlag() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env, LocalContext);
@@ -2154,6 +2190,8 @@ pub unsafe fn start_register_test_LexicalDeclSucceedsWithoutRestrictedGlobalFlag
     rt::at_exit!(register_test_LexicalDeclSucceedsWithoutRestrictedGlobalFlag.p());
 }
 
+/// Regression test for chromium bug 656648.
+/// Do not crash on non-masking, intercepting setter callbacks.
 pub unsafe fn TestNonMaskingInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env, LocalContext);
@@ -2237,6 +2275,7 @@ pub unsafe fn start_register_test_NonMaskingInterceptor() {
     rt::at_exit!(register_test_NonMaskingInterceptor.p());
 }
 
+/// Check that function re-declarations throw if they are read-only.
 pub unsafe fn TestSetterCallbackFunctionDeclarationInterceptorThrow() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env, LocalContext);
@@ -2387,11 +2426,13 @@ pub unsafe fn DefinerCallbackOrder(
     desc: *const PropertyDescriptor,
     info: *const PropertyCallbackInfo<Boolean>,
 ) -> Intercepted {
+    // Get called before DefineProperty because we query the descriptor first.
     rt::check!(*get_was_called_in_order.p(), V8_Fatal, c"get_was_called_in_order");
     *define_was_called_in_order.p() = true;
     intercepted::kNo
 }
 
+/// Check that getter callback is called before definer callback.
 pub unsafe fn TestDefinerCallbackGetAndDefine() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     let templ = FunctionTemplate::New(
@@ -2480,9 +2521,9 @@ pub unsafe fn start_register_test_DefinerCallbackGetAndDefine() {
     rt::at_exit!(register_test_DefinerCallbackGetAndDefine.p());
 }
 
-// Workaround for no-snapshot builds: only intercept once Context::New() is
-// done, otherwise we'll intercept
-// bootstrapping like defining array on the global object.
+/// Workaround for no-snapshot builds: only intercept once Context::New() is
+/// done, otherwise we'll intercept
+/// bootstrapping like defining array on the global object.
 pub static context_is_done: rt::Global<bool> = rt::Global::new(false);
 
 pub static getter_callback_was_called: rt::Global<bool> = rt::Global::new(false);
@@ -2505,6 +2546,8 @@ pub unsafe fn ReturnUndefinedGetterCallback(
     intercepted::kNo
 }
 
+/// Check that an interceptor is not invoked during ES6 style definitions inside
+/// an object literal.
 pub unsafe fn TestInObjectLiteralDefinitionWithInterceptor() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(env, LocalContext);
@@ -2817,6 +2860,9 @@ pub unsafe fn CheckInterceptorIC_fn(
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
+    // deleter
+    // enumerator
+    // descriptor
     ObjectTemplate::SetHandler(
         Local::<ObjectTemplate>::op_arrow(&raw const templ),
         &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
@@ -2934,6 +2980,7 @@ pub unsafe fn InterceptorLoadICGetter_plain(p0: usize, p1: *const PropertyCallba
     InterceptorLoadICGetter(rt::same_bytes(p0), p1)
 }
 
+/// This test should hit the load IC for the interceptor case.
 pub unsafe fn TestInterceptorLoadIC() {
     CheckInterceptorLoadIC(
         Some(InterceptorLoadICGetter_plain),
@@ -2967,6 +3014,10 @@ pub unsafe fn start_register_test_InterceptorLoadIC() {
     );
     rt::at_exit!(register_test_InterceptorLoadIC.p());
 }
+
+// Below go several tests which verify that JITing for various
+// configurations of interceptor and explicit fields works fine
+// (those cases are special cased to get better performance).
 
 pub unsafe fn InterceptorLoadXICGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
     let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
@@ -3195,7 +3246,10 @@ pub unsafe fn start_register_test_InterceptorLoadICWithOverride() {
     rt::at_exit!(register_test_InterceptorLoadICWithOverride.p());
 }
 
+/// Test the case when we stored field into
+/// a stub, but interceptor produced value on its own.
 pub unsafe fn TestInterceptorLoadICFieldNotNeeded() {
+    // Now it should be ICed and keep a reference to x defined on proto
     CheckInterceptorLoadIC(Some(InterceptorLoadXICGetter_plain), c"proto = new Object();o.__proto__ = proto;proto.x = 239;for (var i = 0; i < 1000; i++) {  o.x;}var result = 0;for (var i = 0; i < 1000; i++) {  result += o.x;}result;".as_ptr(), 42 * 1000);
 }
 
@@ -3225,7 +3279,10 @@ pub unsafe fn start_register_test_InterceptorLoadICFieldNotNeeded() {
     rt::at_exit!(register_test_InterceptorLoadICFieldNotNeeded.p());
 }
 
+/// Test the case when we stored field into
+/// a stub, but it got invalidated later on.
 pub unsafe fn TestInterceptorLoadICInvalidatedField() {
+    // Now it should be ICed and keep a reference to y defined on proto2
     CheckInterceptorLoadIC(Some(InterceptorLoadXICGetter_plain), c"proto1 = new Object();proto2 = new Object();o.__proto__ = proto1;proto1.__proto__ = proto2;proto2.y = 239;for (var i = 0; i < 1000; i++) {  o.y;}proto1.y = 42;var result = 0;for (var i = 0; i < 1000; i++) {  result += o.y;}result;".as_ptr(), 42 * 1000);
 }
 
@@ -3266,6 +3323,8 @@ pub unsafe fn InterceptorLoadNotHandled_plain(p0: usize, p1: *const PropertyCall
     InterceptorLoadNotHandled(rt::same_bytes(p0), p1)
 }
 
+/// Test how post-interceptor lookups are done in the non-cacheable
+/// case: the interceptor should not be invoked during this lookup.
 pub unsafe fn TestInterceptorLoadICPostInterceptor() {
     *interceptor_load_not_handled_calls.p() = 0;
     CheckInterceptorLoadIC(Some(InterceptorLoadNotHandled_plain), c"receiver = new Object();receiver.__proto__ = o;proto = new Object();/* Make proto a slow-case object. */for (var i = 0; i < 1000; i++) {  proto[\"xxxxxxxx\" + i] = [];}proto.x = 17;o.__proto__ = proto;var result = 0;for (var i = 0; i < 1000; i++) {  result += receiver.x;}result;".as_ptr(), 17 * 1000);
@@ -3299,7 +3358,14 @@ pub unsafe fn start_register_test_InterceptorLoadICPostInterceptor() {
     rt::at_exit!(register_test_InterceptorLoadICPostInterceptor.p());
 }
 
+/// Test the case when we stored field into
+/// a stub, but it got invalidated later on due to override on
+/// global object which is between interceptor and fields' holders.
 pub unsafe fn TestInterceptorLoadICInvalidatedFieldViaGlobal() {
+    // set a global to be a proto of o.
+    // Now it should be ICed and keep a reference to y defined on
+    // field_holder.
+    // Assign on a global.
     CheckInterceptorLoadIC(Some(InterceptorLoadXICGetter_plain), c"o.__proto__ = this;this.__proto__.y = 239;for (var i = 0; i < 10; i++) {  if (o.y != 239) throw 'oops: ' + o.y;}this.y = 42;var result = 0;for (var i = 0; i < 10; i++) {  result += o.y;}result;".as_ptr(), 42 * 10);
 }
 
@@ -3624,6 +3690,8 @@ pub unsafe fn start_register_test_InterceptorLoadICForCallbackWithOverride() {
     rt::at_exit!(register_test_InterceptorLoadICForCallbackWithOverride.p());
 }
 
+/// Test the case when we stored callback into
+/// a stub, but interceptor produced value on its own.
 pub unsafe fn TestInterceptorLoadICCallbackNotNeeded() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -3677,6 +3745,7 @@ pub unsafe fn TestInterceptorLoadICCallbackNotNeeded() {
             LocalContext::local(context),
         ))),
     ));
+    // Now it should be ICed and keep a reference to x defined on p
     let value = CompileRun(c"o.__proto__ = p;for (var i = 0; i < 7; i++) {  o.x;}var result = 0;for (var i = 0; i < 7; i++) {  result += o.x;}result".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         42 * 7,
@@ -3714,6 +3783,8 @@ pub unsafe fn start_register_test_InterceptorLoadICCallbackNotNeeded() {
     rt::at_exit!(register_test_InterceptorLoadICCallbackNotNeeded.p());
 }
 
+/// Test the case when we stored callback into
+/// a stub, but it got invalidated later on.
 pub unsafe fn TestInterceptorLoadICInvalidatedCallback() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -3767,6 +3838,7 @@ pub unsafe fn TestInterceptorLoadICInvalidatedCallback() {
             LocalContext::local(context),
         ))),
     ));
+    // Now it should be ICed and keep a reference to y defined on p
     let value = CompileRun(c"inbetween = new Object();o.__proto__ = inbetween;inbetween.__proto__ = p;for (var i = 0; i < 10; i++) {  o.y;}inbetween.y = 42;var result = 0;for (var i = 0; i < 10; i++) {  result += o.y;}result".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         42 * 10,
@@ -3804,6 +3876,9 @@ pub unsafe fn start_register_test_InterceptorLoadICInvalidatedCallback() {
     rt::at_exit!(register_test_InterceptorLoadICInvalidatedCallback.p());
 }
 
+/// Test the case when we stored callback into
+/// a stub, but it got invalidated later on due to override on
+/// global object which is between interceptor and callbacks' holders.
 pub unsafe fn TestInterceptorLoadICInvalidatedCallbackViaGlobal() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -3857,6 +3932,7 @@ pub unsafe fn TestInterceptorLoadICInvalidatedCallbackViaGlobal() {
             LocalContext::local(context),
         ))),
     ));
+    // Now it should be ICed and keep a reference to y defined on p
     let value = CompileRun(c"o.__proto__ = this;this.__proto__ = p;for (var i = 0; i < 10; i++) {  if (o.y != 239) throw 'oops: ' + o.y;}this.y = 42;var result = 0;for (var i = 0; i < 10; i++) {  result += o.y;}result".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         42 * 10,
@@ -3895,7 +3971,7 @@ pub unsafe fn start_register_test_InterceptorLoadICInvalidatedCallbackViaGlobal(
     rt::at_exit!(register_test_InterceptorLoadICInvalidatedCallbackViaGlobal.p());
 }
 
-// Test load of a non-existing global when a global object has an interceptor.
+/// Test load of a non-existing global when a global object has an interceptor.
 pub unsafe fn InterceptorLoadGlobalICGlobalWithInterceptor(masking: bool) {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -4028,8 +4104,8 @@ pub unsafe fn start_register_test_InterceptorLoadGlobalICGlobalWithMaskingInterc
     rt::at_exit!(register_test_InterceptorLoadGlobalICGlobalWithMaskingInterceptor.p());
 }
 
-// Test load of a non-existing global through prototype chain when a global
-// object has an interceptor.
+/// Test load of a non-existing global through prototype chain when a global
+/// object has an interceptor.
 pub unsafe fn InterceptorLoadICGlobalWithInterceptor(masking: bool) {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let isolate = CcTest::isolate();
@@ -4247,7 +4323,7 @@ pub unsafe fn HasICQuery_u32_0(name: u32, info: *const PropertyCallbackInfo<Inte
     intercepted::kNo
 }
 
-pub unsafe fn HasICQuery<const attribute: u32, const N: i32>(
+pub unsafe fn HasICQuery<const ATTRIBUTE: u32, const N: i32>(
     name: Local<Name>,
     info: *const PropertyCallbackInfo<Integer>,
 ) -> Intercepted {
@@ -4259,7 +4335,7 @@ pub unsafe fn HasICQuery<const attribute: u32, const N: i32>(
         >(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
-    if attribute != ABSENT {
+    if ATTRIBUTE != ABSENT {
         // Side effects are allowed only when the property is present or throws.
         ApiTestFuzzer::Fuzz();
         ReturnValue::<Integer>::Set_i32(
@@ -4340,11 +4416,11 @@ pub static HasICQueryToggle_u32_is_absent: rt::Global<bool> = rt::Global::new(fa
 
 pub static HasICQueryToggle_Local_Name_is_absent: rt::Global<bool> = rt::Global::new(false);
 
-pub unsafe fn HasICQuerySideEffect<const attribute: u32, const N: i32>(
+pub unsafe fn HasICQuerySideEffect<const ATTRIBUTE: u32, const N: i32>(
     name: Local<Name>,
     info: *const PropertyCallbackInfo<Integer>,
 ) -> Intercepted {
-    if attribute != ABSENT {
+    if ATTRIBUTE != ABSENT {
         // Side effects are allowed only when the property is present or throws.
         ApiTestFuzzer::Fuzz();
     }
@@ -4357,7 +4433,7 @@ pub unsafe fn HasICQuerySideEffect<const attribute: u32, const N: i32>(
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
     CompileRun(c"interceptor_query_side_effect()".as_ptr());
-    if attribute != ABSENT {
+    if ATTRIBUTE != ABSENT {
         ReturnValue::<Integer>::Set_i32(
             &mut PropertyCallbackInfo::<Integer>::GetReturnValue::<
                 { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex },
@@ -4655,7 +4731,7 @@ pub unsafe fn start_register_test_Crash_InterceptorStoreICWithSideEffectfulCallb
 }
 
 pub unsafe fn TestCrash_InterceptorStoreICWithSideEffectfulCallbacks2() {
-    CheckInterceptorIC(Some(InterceptorLoadXICGetterWithSideEffects_plain), None, c"let r;let inside_side_effect = false;let interceptor_getter_side_effect = function() {  if (!inside_side_effect) {    inside_side_effect = true;    r.y = 153;    inside_side_effect = false;  }};for (var i = 0; i < 20; i++) {  r = { __proto__: o };  r.y = i;}".as_ptr(), __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(19));
+    CheckInterceptorIC(Some(InterceptorLoadXICGetterWithSideEffects_plain), /* query callback is not provided */ None, c"let r;let inside_side_effect = false;let interceptor_getter_side_effect = function() {  if (!inside_side_effect) {    inside_side_effect = true;    r.y = 153;    inside_side_effect = false;  }};for (var i = 0; i < 20; i++) {  r = { __proto__: o };  r.y = i;}".as_ptr(), __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(19));
 }
 
 pub static register_test_Crash_InterceptorStoreICWithSideEffectfulCallbacks2: rt::Global<CcTest> = rt::Global::zeroed();
@@ -4675,6 +4751,7 @@ pub unsafe fn start_register_test_Crash_InterceptorStoreICWithSideEffectfulCallb
 }
 
 pub unsafe fn TestInterceptorDefineICWithSideEffectfulCallbacks() {
+    // Accept the request.
     CheckInterceptorIC_fn(Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain), Some(EmptyInterceptorQuery_plain), Some(EmptyInterceptorDefinerWithSideEffect_plain), property_handler_flags::kNonMasking, c"let inside_side_effect = false;let interceptor_definer_side_effect = function() {  if (!inside_side_effect) {    inside_side_effect = true;    o.y = 153;    inside_side_effect = false;  }  return true;};class Base {  constructor(arg) {    return arg;  }}class ClassWithField extends Base {  y = (() => {    return 42;  })();  constructor(arg) {    super(arg);  }}new ClassWithField(o);o.y".as_ptr(), __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(153));
 }
 
@@ -4706,6 +4783,7 @@ pub unsafe fn start_register_test_InterceptorDefineICWithSideEffectfulCallbacks(
 }
 
 pub unsafe fn TestCrash_InterceptorDefineICWithSideEffectfulCallbacks() {
+    // Decline the request.
     CheckInterceptorIC_fn(Some(EmptyInterceptorGetter_plain), Some(EmptyInterceptorSetter_plain), Some(EmptyInterceptorQuery_plain), Some(EmptyInterceptorDefinerWithSideEffect_plain), property_handler_flags::kNonMasking, c"let inside_side_effect = false;let interceptor_definer_side_effect = function() {  if (!inside_side_effect) {    inside_side_effect = true;    o.y = 153;    inside_side_effect = false;  }  return null;};class Base {  constructor(arg) {    return arg;  }}class ClassWithField extends Base {  y = (() => {    return 42;  })();  constructor(arg) {    super(arg);  }}new ClassWithField(o);o.y".as_ptr(), __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(42));
 }
 
@@ -4758,6 +4836,7 @@ pub unsafe fn InterceptorStoreICSetter_plain(
     InterceptorStoreICSetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
 }
 
+/// This test should hit the store IC for the interceptor case.
 pub unsafe fn TestInterceptorStoreIC() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -4926,7 +5005,7 @@ pub unsafe fn start_register_test_EmptyInterceptorDoesNotShadowReadOnlyProperty(
 pub unsafe fn TestInterceptorShadowsReadOnlyProperty() {
     // Interceptor claims that it has a writable property 'x', so the existence
     // of the readonly property 'x' on the prototype should not cause exceptions.
-    CheckInterceptorIC(Some(InterceptorLoadXICGetter_plain), None, c"'use strict';let p = {};Object.defineProperty(p, 'x',                       {value: 153, writable: false});o.__proto__ = p;let result = 0;let r;for (var i = 0; i < 20; i++) {  r = { __proto__: o };  try {    r.x = i;    result++;  } catch (e) {}}result".as_ptr(), __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(20));
+    CheckInterceptorIC(Some(InterceptorLoadXICGetter_plain), /* query callback */ None, c"'use strict';let p = {};Object.defineProperty(p, 'x',                       {value: 153, writable: false});o.__proto__ = p;let result = 0;let r;for (var i = 0; i < 20; i++) {  r = { __proto__: o };  try {    r.x = i;    result++;  } catch (e) {}}result".as_ptr(), __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(20));
 }
 
 pub static register_InterceptorShadowsReadOnlyProperty: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -5088,6 +5167,10 @@ pub unsafe fn CheckGlobalInterceptorIC(
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let templ_global = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
+    // deleter
+    // enumerator
+    // definer
+    // descriptor
     let config = NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
         getter,
         setter,
@@ -5151,11 +5234,21 @@ pub unsafe fn StoreGlobalICWithGlobalInterceptor(masking: bool) {
         flags = property_handler_flags::kNonMasking;
     }
     // In sloppy mode storing to global must succeed.
+    //
+    //
+    //
+    //
+    //
     CheckGlobalInterceptorIC(Some(GenericInterceptorGetter_plain), Some(GenericInterceptorSetter_plain), Some(GenericInterceptorQuery_plain), flags, c"\n        // Make interceptor behave like it has a read-only property \"$y\".\n        Object.defineProperty(globalThis, '_str_$y',\n                              {value: 153, writable: false});\n\n        let result = 0;\n\n        result += (typeof($x) === 'undefined' ? 0 : 10000);\n        result += ($y === 153                 ? 0 : 10000);\n\n        for (var i = 0; i < 20; i++) {\n          try {\n            $x = i;  // not intercepted, absent variable\n            result++;\n          } catch (e) {\n          }\n        }\n        for (var i = 0; i < 20; i++) {\n          try {\n            $y = i;  // intercepted, read only property\n            result++;\n          } catch (e) {\n          }\n        }\n\n        // Check contextual stores succeeded.\n        result += ($x === 19  ? 0 : 100);\n        result += ($y === 153 ? 0 : 1000);\n\n        result\n      ".as_ptr(), __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(40));
     // In strict mode storing to global must throw.
+    //
+    //
+    //
+    //
     CheckGlobalInterceptorIC(Some(GenericInterceptorGetter_plain), Some(GenericInterceptorSetter_plain), Some(GenericInterceptorQuery_plain), flags, c"\n        'use strict';\n\n        // Make interceptor behave like it has a read-only property \"$y\".\n        Object.defineProperty(globalThis, '_str_$y',\n                              {value: 153, writable: false});\n\n        let result = 0;\n\n        result += (typeof($x) === 'undefined' ? 0 : 10000);\n        result += ($y === 153                 ? 0 : 10000);\n\n        for (var i = 0; i < 20; i++) {\n          try {\n            $x = i;  // not intercepted, absent variable\n          } catch (e) {\n            result++;\n          }\n        }\n        for (var i = 0; i < 20; i++) {\n          try {\n            $y = i;  // intercepted, read only property\n          } catch (e) {\n            result++;\n          }\n        }\n\n        // Check contextual stores did not happen.\n        result += (typeof($x) === 'undefined' ? 0 : 100);\n        result += ($y === 153                 ? 0 : 1000);\n\n        result\n      ".as_ptr(), __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(40));
 }
 
+/// Checks correctness of global objects with interceptor vs contextual stores.
 pub unsafe fn TestStoreGlobalICWithGlobalNonMaskingInterceptor() {
     let masking = false;
     StoreGlobalICWithGlobalInterceptor(masking);
@@ -5490,6 +5583,7 @@ pub unsafe fn TestNamedPropertyHandlerGetter() {
     let _value = rt::guard(value);
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(String__Utf8Value::op_deref(value), c"oddlepoddle".as_ptr()));
     rt::check!(_cmp, V8_Fatal, c"0 == strcmp(*value, \"oddlepoddle\")");
+    // Check default behavior
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         10,
         Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
@@ -5626,6 +5720,7 @@ pub unsafe fn TestPropertyDefinerCallback() {
         Local::<Value>::new(),
     );
     let _env = rt::guard(env);
+    // Intercept defineProperty()
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -5682,6 +5777,7 @@ pub unsafe fn TestPropertyDefinerCallback() {
         V8_Fatal,
         c"42 == v8_compile(code) ->Run(env.local()) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
     );
+    // Intercept defineProperty() for correct accessor descriptor
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -5738,6 +5834,7 @@ pub unsafe fn TestPropertyDefinerCallback() {
         V8_Fatal,
         c"17 == v8_compile(code) ->Run(env.local()) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
     );
+    // Do not intercept defineProperty()
     let templ2 = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -5873,6 +5970,7 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         Local::<Value>::new(),
     );
     let _env = rt::guard(env);
+    // Intercept defineProperty()
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -5929,6 +6027,7 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         V8_Fatal,
         c"42 == v8_compile(code) ->Run(env.local()) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
     );
+    // Intercept defineProperty() for correct accessor descriptor
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -5985,6 +6084,7 @@ pub unsafe fn TestPropertyDefinerCallbackIndexed() {
         V8_Fatal,
         c"17 == v8_compile(code) ->Run(env.local()) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
     );
+    // Do not intercept defineProperty()
     let templ2 = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -6069,6 +6169,7 @@ pub unsafe fn start_register_test_PropertyDefinerCallbackIndexed() {
     rt::at_exit!(register_test_PropertyDefinerCallbackIndexed.p());
 }
 
+/// Test that freeze() is intercepted.
 pub unsafe fn TestPropertyDefinerCallbackForFreeze() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -6159,6 +6260,8 @@ pub unsafe fn start_register_test_PropertyDefinerCallbackForFreeze() {
     );
     rt::at_exit!(register_test_PropertyDefinerCallbackForFreeze.p());
 }
+
+// Check that the descriptor passed to the callback is enumerable.
 
 pub unsafe fn CheckEnumerablePropertyDefineCallback(
     name: Local<Name>,
@@ -6284,6 +6387,8 @@ pub unsafe fn start_register_test_PropertyDefinerCallbackEnumerable() {
     rt::at_exit!(register_test_PropertyDefinerCallbackEnumerable.p());
 }
 
+// Check that the descriptor passed to the callback is configurable.
+
 pub unsafe fn CheckConfigurablePropertyDefineCallback(
     name: Local<Name>,
     desc: *const PropertyDescriptor,
@@ -6408,6 +6513,8 @@ pub unsafe fn start_register_test_PropertyDefinerCallbackConfigurable() {
     rt::at_exit!(register_test_PropertyDefinerCallbackConfigurable.p());
 }
 
+// Check that the descriptor passed to the callback is writable.
+
 pub unsafe fn CheckWritablePropertyDefineCallback(
     name: Local<Name>,
     desc: *const PropertyDescriptor,
@@ -6520,6 +6627,8 @@ pub unsafe fn start_register_test_PropertyDefinerCallbackWritable() {
     rt::at_exit!(register_test_PropertyDefinerCallbackWritable.p());
 }
 
+// Check that the descriptor passed to the callback has a getter.
+
 pub unsafe fn CheckGetterPropertyDefineCallback(
     name: Local<Name>,
     desc: *const PropertyDescriptor,
@@ -6631,6 +6740,8 @@ pub unsafe fn start_register_test_PropertyDefinerCallbackWithGetter() {
     );
     rt::at_exit!(register_test_PropertyDefinerCallbackWithGetter.p());
 }
+
+// Check that the descriptor passed to the callback has a setter.
 
 pub unsafe fn CheckSetterPropertyDefineCallback(
     name: Local<Name>,
@@ -6856,6 +6967,7 @@ pub unsafe fn start_configs() {
         string::ctor_0(a_4.add(2), c"normalField".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*a_2).intercepted_defines,
+            /* intercepted defines */
             initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 3 },
         );
         let v_5 = a_2.add(1);
@@ -6866,6 +6978,7 @@ pub unsafe fn start_configs() {
         string::ctor_0(a_7.add(2), c"setterField".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*v_5).intercepted_defines,
+            /* intercepted defines */
             initializer_list::<string> { __begin_: t_6.live() as *const string, __size_: 3 },
         );
         let v_8 = a_2.add(2);
@@ -6876,6 +6989,7 @@ pub unsafe fn start_configs() {
         string::ctor_0(a_10.add(2), c"readOnlyField".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*v_8).intercepted_defines,
+            /* intercepted defines */
             initializer_list::<string> { __begin_: t_9.live() as *const string, __size_: 3 },
         );
         let v_11 = a_2.add(3);
@@ -7251,6 +7365,7 @@ pub unsafe fn TestPropertyDescriptorCallback() {
         Local::<Value>::new(),
     );
     let _env = rt::guard(env);
+    // Normal behavior of getOwnPropertyDescriptor() with empty callback.
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -7307,6 +7422,7 @@ pub unsafe fn TestPropertyDescriptorCallback() {
         V8_Fatal,
         c"17 == v8_compile(code) ->Run(env.local()) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
     );
+    // Intercept getOwnPropertyDescriptor().
     let templ = FunctionTemplate::New(
         CcTest::isolate(),
         None,
@@ -7957,6 +8073,7 @@ pub unsafe fn TestEmptyInterceptorBreakTransitions() {
             ),
         )),
     ));
+    // Ensure a and x share the descriptor array.
     CompileRun(c"var o1 = new Constructor;o1.a = 1;Object.defineProperty(o1, 'x', {value: 10});".as_ptr());
     CompileRun(c"var o2 = new Constructor;o2.a = 1;Object.defineProperty(o2, 'x', {value: 10});".as_ptr());
 }
@@ -8973,6 +9090,7 @@ pub unsafe fn TestNoSideEffectPropertyHandler() {
     rt::check!(EvaluateGlobal(isolate, v8_str(c"obj.x = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate, v8_str(\"obj.x = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
     rt::check!(EvaluateGlobal(isolate, v8_str(c"'x' in obj".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate, v8_str(\"'x' in obj\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
     rt::check!(EvaluateGlobal(isolate, v8_str(c"delete obj.x".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate, v8_str(\"delete obj.x\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+    // Wrap the variable declaration since declaring globals is a side effect.
     rt::check!(EvaluateGlobal(isolate, v8_str(c"(function() { for (var p in obj) ; })()".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate, v8_str(\"(function() { for (var p in obj) ; })()\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
     // Side-effect-free version.
     let templ2 = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
@@ -9404,6 +9522,7 @@ pub unsafe fn TestNamedInterceptorDictionaryICMultipleContext() {
             Local::<Value>::new_T_373::<Object>(object),
         ));
         let result = CompileRun(c"function get_x(o) { return o.x; }interceptor_obj.x = 42;for (var i=0; i != 10; i++) {  get_x(interceptor_obj);}get_x(interceptor_obj)".as_ptr());
+        // Check that the interceptor was actually invoked.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
                 Local::<Value>::op_arrow(&raw const result),
@@ -9473,6 +9592,8 @@ pub unsafe fn SetXOnPrototypeGetter(property: Local<Name>, info: *const Property
     intercepted::kNo
 }
 
+/// This is a regression test for http://crbug.com/20104. Map
+/// transitions should not interfere with post interceptor lookup.
 pub unsafe fn TestNamedInterceptorMapTransitionRead() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -9631,7 +9752,7 @@ pub unsafe fn TestIndexedInterceptorWithIndexedAccessor() {
     let setter_script =
         v8_compile(c"obj.__defineSetter__(\"17\", function(val){this.foo = val;});obj[17] = 23;obj.foo;".as_ptr());
     let interceptor_setter_script =
-        v8_compile(c"obj.__defineSetter__(\"39\", function(val){this.foo = \"hit\";});obj[39] = 47;obj.foo;".as_ptr());
+        v8_compile(c"obj.__defineSetter__(\"39\", function(val){this.foo = \"hit\";});obj[39] = 47;obj.foo;".as_ptr()); // This setter should not run, due to the interceptor.
     let interceptor_getter_script = v8_compile(c"obj[37];".as_ptr());
     let mut result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
         Local::<Script>::op_arrow(&raw const getter_script),
@@ -9769,6 +9890,8 @@ pub unsafe fn UnboxedDoubleIndexedPropertyEnumerator(info: *const PropertyCallba
     );
 }
 
+/// Make sure that the interceptor code in the runtime properly handles
+/// merging property name lists for double-array-backed arrays.
 pub unsafe fn TestIndexedInterceptorUnboxedDoubleWithIndexedAccessor() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -10575,6 +10698,7 @@ pub unsafe fn start_register_test_IndexedInterceptorHasIC() {
 }
 
 pub unsafe fn TestIndexedInterceptorHasICQueryAbsent() {
+    // HasICQuery<uint32_t, v8::internal::ABSENT>,
     CheckIndexedInterceptorHasIC(
         None,
         Some(IndexHasICQueryAbsent),
@@ -11119,14 +11243,23 @@ pub unsafe fn TestEnumerators() {
         ))),
     ));
     let result = CompileRun(c"k[10] = 0;k.a = 0;k[5] = 0;k.b = 0;k[4294967294] = 0;k.c = 0;k[4294967295] = 0;k.d = 0;k[140000] = 0;k.e = 0;k[30000000000] = 0;k.f = 0;var result = [];for (var prop in k) {  result.push(prop);}result".as_ptr()).v8_As_const_432_fa655::<Array>();
+    // Check that we get all the property names returned including the
+    // ones from the enumerators in the right order: indexed properties
+    // in numerical order, indexed interceptor properties, named
+    // properties in insertion order, named interceptor properties.
+    // This order is not mandated by the spec, so this test is just
+    // documenting our behavior.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(17, Array::Length(Local::<Array>::op_arrow(&raw const result)));
     rt::check!(_cmp, V8_Fatal, c"17u == result->Length()");
+    // Indexed properties.
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"5".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 0)))))), V8_Fatal, c"v8_str(\"5\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 0)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"10".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 1)))))), V8_Fatal, c"v8_str(\"10\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 1)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"140000".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 2)))))), V8_Fatal, c"v8_str(\"140000\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 2)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"4294967294".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 3)))))), V8_Fatal, c"v8_str(\"4294967294\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 3)) .ToLocalChecked()) .FromJust()");
+    // Indexed Interceptor properties
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"0".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 4)))))), V8_Fatal, c"v8_str(\"0\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 4)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"1".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 5)))))), V8_Fatal, c"v8_str(\"1\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 5)) .ToLocalChecked()) .FromJust()");
+    // Named properties in insertion order.
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"a".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 6)))))), V8_Fatal, c"v8_str(\"a\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 6)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"b".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 7)))))), V8_Fatal, c"v8_str(\"b\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 7)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"c".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 8)))))), V8_Fatal, c"v8_str(\"c\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 8)) .ToLocalChecked()) .FromJust()");
@@ -11135,6 +11268,7 @@ pub unsafe fn TestEnumerators() {
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"e".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 11)))))), V8_Fatal, c"v8_str(\"e\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 11)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"30000000000".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 12)))))), V8_Fatal, c"v8_str(\"30000000000\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 12)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"f".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 13)))))), V8_Fatal, c"v8_str(\"f\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 13)) .ToLocalChecked()) .FromJust()");
+    // Named interceptor properties.
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"foo".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 14)))))), V8_Fatal, c"v8_str(\"foo\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 14)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"bar".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 15)))))), V8_Fatal, c"v8_str(\"bar\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 15)) .ToLocalChecked()) .FromJust()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<String_>::op_arrow(&v8_str(c"baz".as_ptr())) as *const Value, LocalContext::local(context), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const result) as *mut Object, LocalContext::local(context), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 16)))))), V8_Fatal, c"v8_str(\"baz\") ->Equals(context.local(), result->Get(context.local(), v8::Integer::New(isolate, 16)) .ToLocalChecked()) .FromJust()");
@@ -11206,6 +11340,7 @@ pub unsafe fn InterceptorCallICGetter_plain(p0: usize, p1: *const PropertyCallba
     InterceptorCallICGetter(rt::same_bytes(p0), p1)
 }
 
+/// This test should hit the call IC for the interceptor case.
 pub unsafe fn TestInterceptorCallIC() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11286,6 +11421,8 @@ pub unsafe fn start_register_test_InterceptorCallIC() {
     rt::at_exit!(register_test_InterceptorCallIC.p());
 }
 
+/// This test checks that if interceptor doesn't provide
+/// a value, we can fetch regular value.
 pub unsafe fn TestInterceptorCallICSeesOthers() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11391,6 +11528,9 @@ pub unsafe fn InterceptorCallICGetter4_plain(p0: usize, p1: *const PropertyCallb
     InterceptorCallICGetter4(rt::same_bytes(p0), p1)
 }
 
+/// This test checks that if interceptor provides a function,
+/// even if we cached shadowed variant, interceptor's function
+/// is invoked
 pub unsafe fn TestInterceptorCallICCacheableNotNeeded() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11471,6 +11611,8 @@ pub unsafe fn start_register_test_InterceptorCallICCacheableNotNeeded() {
     rt::at_exit!(register_test_InterceptorCallICCacheableNotNeeded.p());
 }
 
+/// Test the case when we stored cacheable lookup into
+/// a stub, but it got invalidated later on
 pub unsafe fn TestInterceptorCallICInvalidatedCacheable() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11504,6 +11646,7 @@ pub unsafe fn TestInterceptorCallICInvalidatedCacheable() {
             LocalContext::local(context),
         ))),
     ));
+    // Invoke it many times to compile a stub
     let value = CompileRun(c"proto1 = new Object();proto2 = new Object();o.__proto__ = proto1;proto1.__proto__ = proto2;proto2.y = function(x) { return x + 1; };for (var i = 0; i < 7; i++) {  o.y(42);}proto1.y = function(x) { return x - 1; };var result = 0;for (var i = 0; i < 7; i++) {  result += o.y(42);}".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         41 * 7,
@@ -11541,6 +11684,8 @@ pub unsafe fn start_register_test_InterceptorCallICInvalidatedCacheable() {
     rt::at_exit!(register_test_InterceptorCallICInvalidatedCacheable.p());
 }
 
+/// This test checks that if interceptor doesn't provide a function,
+/// cached constant function is used
 pub unsafe fn TestInterceptorCallICConstantFunctionUsed() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11642,6 +11787,9 @@ pub unsafe fn InterceptorCallICGetter5_plain(p0: usize, p1: *const PropertyCallb
     InterceptorCallICGetter5(rt::same_bytes(p0), p1)
 }
 
+/// This test checks that if interceptor provides a function,
+/// even if we cached constant function, interceptor's function
+/// is invoked
 pub unsafe fn TestInterceptorCallICConstantFunctionNotNeeded() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11753,6 +11901,8 @@ pub unsafe fn InterceptorCallICGetter6_plain(p0: usize, p1: *const PropertyCallb
     InterceptorCallICGetter6(rt::same_bytes(p0), p1)
 }
 
+/// Same test as above, except the code is wrapped in a function
+/// to test the optimized compiler.
 pub unsafe fn TestInterceptorCallICConstantFunctionNotNeededWrapped() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let isolate = CcTest::isolate();
@@ -11835,6 +11985,8 @@ pub unsafe fn start_register_test_InterceptorCallICConstantFunctionNotNeededWrap
     rt::at_exit!(register_test_InterceptorCallICConstantFunctionNotNeededWrapped.p());
 }
 
+/// Test the case when we stored constant function into
+/// a stub, but it got invalidated later on
 pub unsafe fn TestInterceptorCallICInvalidatedConstantFunction() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11868,6 +12020,7 @@ pub unsafe fn TestInterceptorCallICInvalidatedConstantFunction() {
             LocalContext::local(context),
         ))),
     ));
+    // Invoke it many times to compile a stub
     let value = CompileRun(c"function inc(x) { return x + 1; };inc(1);proto1 = new Object();proto2 = new Object();o.__proto__ = proto1;proto1.__proto__ = proto2;proto2.y = inc;for (var i = 0; i < 7; i++) {  o.y(42);}proto1.y = function(x) { return x - 1; };var result = 0;for (var i = 0; i < 7; i++) {  result += o.y(42);}".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         41 * 7,
@@ -11906,6 +12059,9 @@ pub unsafe fn start_register_test_InterceptorCallICInvalidatedConstantFunction()
     rt::at_exit!(register_test_InterceptorCallICInvalidatedConstantFunction.p());
 }
 
+/// Test the case when we stored constant function into
+/// a stub, but it got invalidated later on due to override on
+/// global object which is between interceptor and constant function' holders.
 pub unsafe fn TestInterceptorCallICInvalidatedConstantFunctionViaGlobal() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -11939,6 +12095,7 @@ pub unsafe fn TestInterceptorCallICInvalidatedConstantFunctionViaGlobal() {
             LocalContext::local(context),
         ))),
     ));
+    // Invoke it many times to compile a stub
     let value = CompileRun(c"function inc(x) { return x + 1; };inc(1);o.__proto__ = this;this.__proto__.y = inc;for (var i = 0; i < 7; i++) {  if (o.y(42) != 43) throw 'oops: ' + o.y(42);}this.y = function(x) { return x - 1; };var result = 0;for (var i = 0; i < 7; i++) {  result += o.y(42);}".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         41 * 7,
@@ -11978,6 +12135,7 @@ pub unsafe fn start_register_test_InterceptorCallICInvalidatedConstantFunctionVi
     rt::at_exit!(register_test_InterceptorCallICInvalidatedConstantFunctionViaGlobal.p());
 }
 
+/// Test the case when actual function to call sits on global object.
 pub unsafe fn TestInterceptorCallICCachedFromGlobal() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12011,6 +12169,7 @@ pub unsafe fn TestInterceptorCallICCachedFromGlobal() {
             LocalContext::local(context),
         ))),
     ));
+    // Now it should be ICed and keep a reference to parseFloat.
     let value = CompileRun(c"try {  o.__proto__ = this;  for (var i = 0; i < 10; i++) {    var v = o.parseFloat('239');    if (v != 239) throw v;  }  var result = 0;  for (var i = 0; i < 10; i++) {    result += o.parseFloat('239');  }  result} catch(e) {  e};".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         239 * 10,
@@ -12078,6 +12237,8 @@ pub unsafe fn InterceptorKeyedCallICGetter_plain(p0: usize, p1: *const PropertyC
     InterceptorKeyedCallICGetter(rt::same_bytes(p0), p1)
 }
 
+/// Test the case when we stored cacheable lookup into
+/// a stub, but the function name changed (to another cacheable function).
 pub unsafe fn TestInterceptorKeyedCallICKeyChange1() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12152,6 +12313,9 @@ pub unsafe fn start_register_test_InterceptorKeyedCallICKeyChange1() {
     rt::at_exit!(register_test_InterceptorKeyedCallICKeyChange1.p());
 }
 
+/// Test the case when we stored cacheable lookup into
+/// a stub, but the function name changed (and the new function is present
+/// both before and after the interceptor in the prototype chain).
 pub unsafe fn TestInterceptorKeyedCallICKeyChange2() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12236,6 +12400,8 @@ pub unsafe fn start_register_test_InterceptorKeyedCallICKeyChange2() {
     rt::at_exit!(register_test_InterceptorKeyedCallICKeyChange2.p());
 }
 
+/// Same as InterceptorKeyedCallICKeyChange1 only the cacheable function sit
+/// on the global object.
 pub unsafe fn TestInterceptorKeyedCallICKeyChangeOnGlobal() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12310,6 +12476,7 @@ pub unsafe fn start_register_test_InterceptorKeyedCallICKeyChangeOnGlobal() {
     rt::at_exit!(register_test_InterceptorKeyedCallICKeyChangeOnGlobal.p());
 }
 
+/// Test the case when actual function to call sits on global object.
 pub unsafe fn TestInterceptorKeyedCallICFromGlobal() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12396,6 +12563,7 @@ pub unsafe fn start_register_test_InterceptorKeyedCallICFromGlobal() {
     rt::at_exit!(register_test_InterceptorKeyedCallICFromGlobal.p());
 }
 
+/// Test the map transition before the interceptor.
 pub unsafe fn TestInterceptorKeyedCallICMapChangeBefore() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12470,6 +12638,7 @@ pub unsafe fn start_register_test_InterceptorKeyedCallICMapChangeBefore() {
     rt::at_exit!(register_test_InterceptorKeyedCallICMapChangeBefore.p());
 }
 
+/// Test the map transition after the interceptor.
 pub unsafe fn TestInterceptorKeyedCallICMapChangeAfter() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12578,6 +12747,9 @@ pub unsafe fn InterceptorICRefErrorGetter_plain(p0: usize, p1: *const PropertyCa
     InterceptorICRefErrorGetter(rt::same_bytes(p0), p1)
 }
 
+/// This test should hit load and call ICs for the interceptor case.
+/// Once in a while, the interceptor will reply that a property was not
+/// found in which case we should get a reference error.
 pub unsafe fn TestInterceptorICReferenceErrors() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12694,6 +12866,8 @@ pub unsafe fn InterceptorICExceptionGetter_plain(p0: usize, p1: *const PropertyC
     InterceptorICExceptionGetter(rt::same_bytes(p0), p1)
 }
 
+/// Test interceptor load/call IC where the interceptor throws an
+/// exception once in a while.
 pub unsafe fn TestInterceptorICGetterExceptions() {
     *interceptor_ic_exception_get_count.p() = 0;
     let isolate = CcTest::isolate();
@@ -12797,6 +12971,8 @@ pub unsafe fn InterceptorICExceptionSetter_plain(
     InterceptorICExceptionSetter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
 }
 
+/// Test interceptor store IC where the interceptor throws an exception
+/// once in a while.
 pub unsafe fn TestInterceptorICSetterExceptions() {
     *interceptor_ic_exception_set_count.p() = 0;
     let isolate = CcTest::isolate();
@@ -12851,6 +13027,7 @@ pub unsafe fn start_register_test_InterceptorICSetterExceptions() {
     rt::at_exit!(register_test_InterceptorICSetterExceptions.p());
 }
 
+/// Test that we ignore null interceptors.
 pub unsafe fn TestNullNamedInterceptor() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -12930,6 +13107,7 @@ pub unsafe fn start_register_test_NullNamedInterceptor() {
     rt::at_exit!(register_test_NullNamedInterceptor.p());
 }
 
+/// Test that we ignore null interceptors.
 pub unsafe fn TestNullIndexedInterceptor() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -13193,6 +13371,7 @@ pub unsafe fn TestOptimizedInterceptorSetter() {
             ),
         )),
     ));
+    // Initialize fields to avoid transitions later.
     CompileRun(c"var obj = new Obj;obj.age = 0;obj.accessor_age = 42;function setter(i) { this.accessor_age = i; };function getter() { return this.accessor_age; };function setAge(i) { obj.age = i; };Object.defineProperty(obj, 'age', { get:getter, set:setter });%PrepareFunctionForOptimization(setAge);setAge(1);setAge(2);setAge(3);%OptimizeFunctionOnNextCall(setAge);setAge(4);".as_ptr());
     // All stores went through the interceptor.
     ExpectInt32(c"obj.interceptor_age".as_ptr(), 4);
@@ -13261,6 +13440,7 @@ pub unsafe fn TestOptimizedInterceptorGetter() {
             ),
         )),
     ));
+    // Initialize fields to avoid transitions later.
     CompileRun(c"var obj = new Obj;obj.age = 1;obj.accessor_age = 42;function getter() { return this.accessor_age; };function getAge() { return obj.interceptor_age; };Object.defineProperty(obj, 'interceptor_age', { get:getter });%PrepareFunctionForOptimization(getAge);getAge();getAge();getAge();%OptimizeFunctionOnNextCall(getAge);".as_ptr());
     // Access through interceptor.
     ExpectInt32(c"getAge()".as_ptr(), 1);
@@ -14234,6 +14414,7 @@ pub unsafe fn CheckMessage(try_catch: *mut TryCatch, expected_message: *const i8
         Local::<Value>::new_T_373::<String_>(result.v8_As_const_432_fa655::<String_>()),
     );
     let _message = rt::guard(message);
+    // Compare as std::string in order to see a readable message on failure.
     let _cmp: bool = {
         rt::temp!(t_1, string);
         rt::temp!(t_2, string);
@@ -14247,13 +14428,16 @@ pub unsafe fn CheckMessage(try_catch: *mut TryCatch, expected_message: *const i8
     TryCatch::Reset(try_catch);
 }
 
+// Named interceptor callbacks.
+
 pub unsafe fn PETNamedQuery(name: Local<Name>, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-    let o_1 = GetPETConfig::<
+    if (*GetPETConfig::<
         Integer,
         { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kCallbackInfoIndex },
         { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-    >(info);
-    if (*o_1).query_should_throw() {
+    >(info))
+    .query_should_throw()
+    {
         Isolate::ThrowError_i8_array_ref::<20, 20>(
             PropertyCallbackInfo::<Integer>::GetIsolate::<
                 { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
@@ -14276,12 +14460,13 @@ pub unsafe fn PETNamedQuery_plain(p0: usize, p1: *const PropertyCallbackInfo<Int
 }
 
 pub unsafe fn PETNamedGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let o_1 = GetPETConfig::<
+    if (*GetPETConfig::<
         Value,
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    if (*o_1).getter_should_throw() {
+    >(info))
+    .getter_should_throw()
+    {
         Isolate::ThrowError_i8_array_ref::<21, 21>(
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
@@ -14362,12 +14547,13 @@ pub unsafe fn PETNamedDescriptor_plain(p0: usize, p1: *const PropertyCallbackInf
 }
 
 pub unsafe fn PETNamedDescriptor(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let o_1 = GetPETConfig::<
+    if (*GetPETConfig::<
         Value,
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    if (*o_1).descriptor_should_throw() {
+    >(info))
+    .descriptor_should_throw()
+    {
         Isolate::ThrowError_i8_array_ref::<25, 25>(
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
@@ -14427,13 +14613,16 @@ pub unsafe fn PETNamedDescriptor(property: Local<Name>, info: *const PropertyCal
     intercepted::kYes
 }
 
+// Indexed interceptor callbacks.
+
 pub unsafe fn PETIndexedQuery(index: u32, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
-    let o_1 = GetPETConfig::<
+    if (*GetPETConfig::<
         Integer,
         { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kCallbackInfoIndex },
         { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
-    >(info);
-    if (*o_1).query_should_throw() {
+    >(info))
+    .query_should_throw()
+    {
         Isolate::ThrowError_i8_array_ref::<22, 22>(
             PropertyCallbackInfo::<Integer>::GetIsolate::<
                 { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
@@ -14452,12 +14641,13 @@ pub unsafe fn PETIndexedQuery(index: u32, info: *const PropertyCallbackInfo<Inte
 }
 
 pub unsafe fn PETIndexedGetter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let o_1 = GetPETConfig::<
+    if (*GetPETConfig::<
         Value,
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    if (*o_1).getter_should_throw() {
+    >(info))
+    .getter_should_throw()
+    {
         Isolate::ThrowError_i8_array_ref::<23, 23>(
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
@@ -14518,12 +14708,13 @@ pub unsafe fn PETIndexedDefiner(
 }
 
 pub unsafe fn PETIndexedDescriptor(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
-    let o_1 = GetPETConfig::<
+    if (*GetPETConfig::<
         Value,
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
-    >(info);
-    if (*o_1).descriptor_should_throw() {
+    >(info))
+    .descriptor_should_throw()
+    {
         Isolate::ThrowError_i8_array_ref::<27, 27>(
             PropertyCallbackInfo::<Value>::GetIsolate::<
                 { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
@@ -15050,6 +15241,8 @@ pub unsafe fn TestPreprocessExceptionFromInterceptors(
     }
 }
 
+/// Can't use THREADED_TEST because this test requires setting an exception
+/// preprocessing callback which might be observable in other tests.
 pub unsafe fn TestPreprocessExceptionFromInterceptorsWithoutDescriptorCallback() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).experimental_report_exceptions_from_callbacks, true);
     let isolate = CcTest::isolate();
@@ -15078,9 +15271,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptorsWithoutDescriptorCallback()
             Some(PETNamedSetter_plain),
             Some(PETNamedQuery_plain),
             Some(PETNamedDeleter_plain),
-            None,
+            /* enumerator */ None,
             Some(PETNamedDefiner_plain),
-            None,
+            /* descriptor */ None,
             Local::<Data>::new_T_373::<External>(MakeData(isolate, &raw mut config as *mut rt::c_void)),
             property_handler_flags::kNone,
         ),
@@ -15092,9 +15285,9 @@ pub unsafe fn TestPreprocessExceptionFromInterceptorsWithoutDescriptorCallback()
             Some(PETIndexedSetter_plain),
             Some(PETIndexedQuery),
             Some(PETIndexedDeleter),
-            None,
+            /* enumerator */ None,
             Some(PETIndexedDefiner),
-            None,
+            /* descriptor */ None,
             Local::<Data>::new_T_373::<External>(MakeData(isolate, &raw mut config as *mut rt::c_void)),
             property_handler_flags::kNone,
         ),
@@ -15140,6 +15333,8 @@ pub unsafe fn start_register_test_PreprocessExceptionFromInterceptorsWithoutDesc
     rt::at_exit!(register_test_PreprocessExceptionFromInterceptorsWithoutDescriptorCallback.p());
 }
 
+/// Can't use THREADED_TEST because this test requires setting an exception
+/// preprocessing callback which might be observable in other tests.
 pub unsafe fn TestPreprocessExceptionFromInterceptorsWithDescriptorCallback() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).experimental_report_exceptions_from_callbacks, true);
     let isolate = CcTest::isolate();
@@ -15168,7 +15363,7 @@ pub unsafe fn TestPreprocessExceptionFromInterceptorsWithDescriptorCallback() {
             Some(PETNamedSetter_plain),
             Some(PETNamedQuery_plain),
             Some(PETNamedDeleter_plain),
-            None,
+            /* enumerator */ None,
             Some(PETNamedDefiner_plain),
             Some(PETNamedDescriptor_plain),
             Local::<Data>::new_T_373::<External>(MakeData(isolate, &raw mut config as *mut rt::c_void)),
@@ -15182,7 +15377,7 @@ pub unsafe fn TestPreprocessExceptionFromInterceptorsWithDescriptorCallback() {
             Some(PETIndexedSetter_plain),
             Some(PETIndexedQuery),
             Some(PETIndexedDeleter),
-            None,
+            /* enumerator */ None,
             Some(PETIndexedDefiner),
             Some(PETIndexedDescriptor),
             Local::<Data>::new_T_373::<External>(MakeData(isolate, &raw mut config as *mut rt::c_void)),
@@ -15504,6 +15699,14 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
             &mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const fast_api_tpl), ctx),
         )),
     ));
+    // 0: (externref) -> ()
+    // 1: (externref, i32) -> i32
+    // 2: (i32) -> ()
+    // 3: (externref, externref) -> i32
+    // 4: (i32) -> externref
+    // probe(exn, s): charCodeAt(s, 0) + (try_table { throw exn },
+    // charCodeAt(s, 0))
+    // call_fast(mode): try_table (catch tag 0) { fast_api(mode) }
     MaybeLocal::<Value>::ToLocalChecked(&mut CompileRun_Local_Context_i8_ptr(ctx, c"const vec = (...b) => [b.length, ...b];const str = s => vec(...Array.from(s, c => c.charCodeAt(0)));const bytes = new Uint8Array([  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,  1, ...vec(5,    0x60, 1, 0x6f, 0,    0x60, 2, 0x6f, 0x7f, 1, 0x7f,    0x60, 1, 0x7f, 0,    0x60, 2, 0x6f, 0x6f, 1, 0x7f,    0x60, 1, 0x7f, 1, 0x6f),  2, ...vec(3,    ...str('m'), ...str('tag'), 4, 0, 0,    ...str('wasm:js-string'), ...str('charCodeAt'), 0, 1,    ...str('m'), ...str('fast_api'), 0, 2),  3, ...vec(2, 3, 4),  7, ...vec(2,    ...str('probe'), 0, 2,    ...str('call_fast'), 0, 3),  10, ...vec(2,    ...vec(0,      0x20, 1, 0x41, 0, 0x10, 0,      0x02, 0x40, 0x1f, 0x40, 1, 0x02, 0,        0x20, 0, 0x08, 0,      0x0b, 0x0b,      0x20, 1, 0x41, 0, 0x10, 0,      0x6a, 0x0b),    ...vec(0,      0x02, 0x6f, 0x1f, 0x40, 1, 0x00, 0, 0,        0x20, 0, 0x10, 1,      0x0b, 0xd0, 0x6f, 0x0b, 0x0b))]);const mod = new WebAssembly.Module(bytes, {builtins: ['js-string']});const inst = new WebAssembly.Instance(mod, {  m: {tag: WebAssembly.JSTag, fast_api: globalThis.fast_api}});globalThis.probe_raw = inst.exports.probe;globalThis.promising_probe = WebAssembly.promising(inst.exports.probe);globalThis.promising_call_fast =    WebAssembly.promising(inst.exports.call_fast);".as_ptr()));
     if !(*v8_flags.p()).liftoff_only.to_bool() && !(*v8_flags.p()).disable_optimizing_compilers.to_bool() {
         MaybeLocal::<Value>::ToLocalChecked(&mut CompileRun_Local_Context_i8_ptr(
@@ -15975,6 +16178,7 @@ pub unsafe fn TestNonMaskingInterceptorOwnProperty(with_setter: bool) {
         rt::check!(_cmp, V8_Fatal, c"intercept_data.value == 44");
         ExpectInt32(c"obj.whatever".as_ptr(), 44);
     } else {
+        // No interceptor setter -> store adds property to the receiver.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::NumberOfOwnDescriptors(
                 HeapObject::map(i_interceptor.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
@@ -16139,6 +16343,8 @@ pub unsafe fn TestNonMaskingInterceptorPrototypeProperty(with_setter: bool) {
     CompileRun(c"delete obj.__proto__.whatever;".as_ptr());
     CompileRun(c"obj.whatever = 7;".as_ptr());
     ExpectInt32(c"obj.whatever".as_ptr(), 7);
+    // Regardless of the setter existence, the property was already added to
+    // the receiver.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(intercept_data.value, 239);
     rt::check!(_cmp, V8_Fatal, c"intercept_data.value == 239");
     if with_setter {
@@ -16457,6 +16663,10 @@ pub unsafe fn TestNonMaskingIndexedInterceptorOwnProperty() {
         Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
         Local::<Value>::new_T_373::<Object>(obj),
     ));
+    // A second indexed interceptor on the prototype chain is *not* invisible (in
+    // contrast to named interceptors). An own-property lookup that skips the
+    // receiver's non-masking interceptor must not report the index as an own
+    // property of the receiver.
     rt::check!(!v8_run_bool(c"obj.hasOwnProperty(0);".as_ptr()), V8_Fatal, c"!v8_run_bool(\"obj.hasOwnProperty(0);\")");
     // The non-masking interceptor still serves the value via a regular lookup.
     ExpectInt32(c"obj[0]".as_ptr(), 239);
@@ -16489,6 +16699,7 @@ pub unsafe fn start_register_test_NonMaskingIndexedInterceptorOwnProperty() {
 }
 
 pub unsafe fn ConcatNamedPropertyGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    // Return the property name concatenated with itself.
     ReturnValue::<Value>::Set_T::<String_>(
         &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
             { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
@@ -16509,6 +16720,7 @@ pub unsafe fn ConcatNamedPropertyGetter_plain(p0: usize, p1: *const PropertyCall
 }
 
 pub unsafe fn ConcatIndexedPropertyGetter(index: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    // Return the double value of the index.
     ReturnValue::<Value>::Set_T::<Number>(
         &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
             { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
@@ -16589,6 +16801,7 @@ pub unsafe fn EnumCallbackWithNames(info: *const PropertyCallbackInfo<Array>) {
         V8_Fatal,
         c"result->Set(context, v8::Integer::New(info.GetIsolate(), 3), v8_str(\"10\")) .FromJust()"
     );
+    //  Create a holey array.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Delete_Local_Value(
             Local::<Array>::op_arrow(&raw const result) as *mut Object,
@@ -16682,6 +16895,7 @@ pub unsafe fn EnumCallbackWithIndices(info: *const PropertyCallbackInfo<Array>) 
         V8_Fatal,
         c"result->Set(context, v8::Integer::New(info.GetIsolate(), 3), v8_num(14)) .FromJust()"
     );
+    //  Create a holey array.
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Delete_Local_Value(
             Local::<Array>::op_arrow(&raw const result) as *mut Object,
@@ -16754,6 +16968,8 @@ pub unsafe fn RestrictiveIndexedQuery(index: u32, info: *const PropertyCallbackI
     intercepted::kYes
 }
 
+/// Regression test for V8 bug 6627.
+/// Object.keys() must return enumerable keys only.
 pub unsafe fn TestEnumeratorsAndUnenumerableNamedProperties() {
     // The enumerator interceptor returns a list
     // of items which are filtered according to the
@@ -16856,6 +17072,8 @@ pub unsafe fn QueryInterceptorForFoo(property: Local<Name>, info: *const Propert
     intercepted::kYes
 }
 
+/// Test that calls to the query interceptor are independent of each
+/// other.
 pub unsafe fn TestEnumeratorsAndUnenumerableNamedPropertiesWithoutSet() {
     // The enumerator interceptor returns a list
     // of items which are filtered according to the
@@ -17518,6 +17736,7 @@ pub unsafe fn Regress42204611_Definer_plain(
     Regress42204611_Definer(rt::same_bytes(p0), p1, p2)
 }
 
+/// Regression test for crbug.com/42204611
 pub unsafe fn TestRegress42204611() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -17562,6 +17781,10 @@ pub unsafe fn TestRegress42204611() {
         let _scope = rt::guard(scope);
         CompileRun(c"Object.defineProperty(globalThis, 'key', {  value: 9, enumerable: true, configurable: true, writable: true})".as_ptr());
     }
+    // We should intercept:
+    //   1. The getter when getting the current property attributes,
+    //   2. The definer when trying to intercept the define itself,
+    //   3. The setter when applying the property descriptor.
     let _cmp: bool = {
         rt::temp!(t_2, [string; 3]);
         rt::temp!(t_1, vector_string);
@@ -17775,9 +17998,9 @@ pub unsafe fn ReenterOnLexicalQuery_plain(p0: usize, p1: *const PropertyCallback
     ReenterOnLexicalQuery(rt::same_bytes(p0), p1)
 }
 
-// Query interceptor that, on the outer script's first lexical name, re-enters
-// V8 to compile an inner script declaring c_0..c_9. That inner script grows the
-// (full) ScriptContextTable into a fresh, larger table.
+/// Query interceptor that, on the outer script's first lexical name, re-enters
+/// V8 to compile an inner script declaring c_0..c_9. That inner script grows the
+/// (full) ScriptContextTable into a fresh, larger table.
 pub unsafe fn ReenterOnLexicalQuery(property: Local<Name>, info: *const PropertyCallbackInfo<Integer>) -> Intercepted {
     let isolate = PropertyCallbackInfo::<Integer>::GetIsolate::<
         { PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kIsolateIndex },
@@ -17816,8 +18039,8 @@ pub unsafe fn ReenterOnLexicalQuery(property: Local<Name>, info: *const Property
     intercepted::kNo
 }
 
-// Adds script contexts until the native context's ScriptContextTable is full,
-// so that the next NewScriptContext grows (and reallocates) it.
+/// Adds script contexts until the native context's ScriptContextTable is full,
+/// so that the next NewScriptContext grows (and reallocates) it.
 pub unsafe fn FillScriptContextTableToCapacity(context: Local<Context>) {
     let mut i: i32 = 0;
     loop {
@@ -17861,6 +18084,12 @@ pub unsafe fn FillScriptContextTableToCapacity(context: Local<Context>) {
     }
 }
 
+/// Regression test for a re-entrancy bug in NewScriptContext: a global-object
+/// property interceptor invoked from the name-clash check can grow and replace
+/// the ScriptContextTable. Extending the stale table captured before the loop
+/// resurrected the pre-interceptor table, dropping the re-entrant additions, so
+/// two contexts ended up at the same index and cached global ICs read/wrote out
+/// of bounds.
 pub unsafe fn TestScriptContextTableReentrancy() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -17895,6 +18124,9 @@ pub unsafe fn TestScriptContextTableReentrancy() {
     // the clash check for `v_0`, re-enters V8 through the interceptor, which
     // declares an inner script (c_0..c_9) that grows and replaces the table.
     CompileRun(c"let v_0 = 0;".as_ptr());
+    // Both the inner script's lexicals and the outer script's must survive: with
+    // the stale-handle bug the outer Add dropped the inner script's context, so
+    // c_9 was lost entirely.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1234, v8_run_int32(c"c_9".as_ptr()));
     rt::check!(_cmp, V8_Fatal, c"1234 == v8_run_int32(\"c_9\")");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, v8_run_int32(c"v_0".as_ptr()));
@@ -17921,9 +18153,9 @@ pub unsafe fn ReenterAndDeclareEarlierName_plain(p0: usize, p1: *const PropertyC
     ReenterAndDeclareEarlierName(rt::same_bytes(p0), p1)
 }
 
-// Query interceptor that, the first time it sees the outer script's second
-// lexical name `b`, re-enters V8 to declare `a` -- a name the outer clash
-// check has already passed by then.
+/// Query interceptor that, the first time it sees the outer script's second
+/// lexical name `b`, re-enters V8 to declare `a` -- a name the outer clash
+/// check has already passed by then.
 pub unsafe fn ReenterAndDeclareEarlierName(
     property: Local<Name>,
     info: *const PropertyCallbackInfo<Integer>,
@@ -17950,6 +18182,12 @@ pub unsafe fn ReenterAndDeclareEarlierName(
     intercepted::kNo
 }
 
+/// Regression test: the name-clash check in NewScriptContext runs before each
+/// name's interceptor, so a re-entrant declaration colliding with an
+/// already-checked name used to slip past clash detection and end up as a
+/// silent duplicate binding added by ScriptContextTable::Add. Compiling
+/// `let a; let b;` re-enters on `b` to declare `a`, which must turn the outer
+/// `a` into a redeclaration SyntaxError rather than a second binding.
 pub unsafe fn TestScriptContextTableReentrantClash() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -18003,6 +18241,7 @@ pub unsafe fn TestScriptContextTableReentrantClash() {
         V8_Fatal,
         c"(strstr(*message, \"has already been declared\")) != nullptr"
     );
+    // The re-entrant declaration committed before the outer script was rejected.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, v8_run_int32(c"a".as_ptr()));
     rt::check!(_cmp, V8_Fatal, c"1 == v8_run_int32(\"a\")");
 }
@@ -18104,6 +18343,10 @@ pub unsafe fn TestRegressKeyedStoreICMonomorphicBypassInterceptor() {
         Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
         Local::<Value>::new_T_373::<Object>(obj),
     ));
+    // Index 2 is outside [0, length), so it is not intercepted and goes to
+    // the fast elements backing store (allocating capacity > 2) while making
+    // the IC monomorphic with StoreFastElementIC_InBounds.
+    // Indices 0 and 1 are in [0, length) and must call the interceptor.
     CompileRun(c"function f(o, i, v) { o[i] = v; }\n%PrepareFunctionForOptimization(f);\nf(obj, 2, 1);\nf(obj, 0, 2);\nf(obj, 1, 3);\n".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(2, setter_count);
     rt::check!(_cmp, V8_Fatal, c"2 == setter_count");

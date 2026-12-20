@@ -26,8 +26,12 @@ use crate::include::v8_value::Value;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::debug::debug_interface::{DebugDelegate, DebugDelegate_VTABLE, SetDebugDelegate};
 
-// A LocalContext holds a reference to a v8::Context and enters it for its
-// lifetime.
+// -----------------------------------------------------------------------------
+// Context and script helpers that work on the isolate entered on the current
+// thread.
+
+/// A LocalContext holds a reference to a v8::Context and enters it for its
+/// lifetime.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalContext_vtable {
@@ -219,7 +223,7 @@ pub unsafe fn CompileWithOrigin(
     ))
 }
 
-// Helper functions that compile and run the source.
+/// Helper functions that compile and run the source.
 #[inline]
 pub unsafe fn CompileRun_Local_Context(context: Local<Context>, source: *const i8) -> MaybeLocal<Value> {
     Script::Run(
@@ -245,8 +249,8 @@ pub unsafe fn CompileRunChecked(isolate: *mut Isolate, source: *const i8) -> Loc
     MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script), context))
 }
 
-// Unlike RunJS() in test-utils.h, CompileRun() returns an empty handle instead
-// of crashing if the script throws.
+/// Unlike RunJS() in test-utils.h, CompileRun() returns an empty handle instead
+/// of crashing if the script throws.
 #[inline]
 pub unsafe fn CompileRun_Local_String_(source: Local<String_>) -> Local<Value> {
     let mut result = Local::<Value>::new();
@@ -302,8 +306,8 @@ pub unsafe fn DisableDebugger(isolate: *mut Isolate) {
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
 }
 
-// Process-wide ArrayBuffer allocator shared by all isolates that tests create
-// themselves (e.g. in TestWithPlatform-based fixtures).
+/// Process-wide ArrayBuffer allocator shared by all isolates that tests create
+/// themselves (e.g. in TestWithPlatform-based fixtures).
 #[inline]
 pub unsafe fn DefaultArrayBufferAllocator() -> *mut ArrayBuffer_Allocator {
     if DefaultArrayBufferAllocator_allocator_guard.begin() {

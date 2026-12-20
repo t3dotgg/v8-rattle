@@ -178,7 +178,7 @@ impl __Cr_optional_15d95<TNode<AllocationSite>> {
 }
 
 impl __Cr_optional_15d95<TNode<Object>> {
-    // LWG2756
+    /// LWG2756
     #[inline]
     pub unsafe fn op_assign_TNode_String__0(this: *mut Self, __v: TNode<String_>) -> *mut Self {
         if (*this).base.base.base.base.base.__Cr_has_value_const_bef97() {

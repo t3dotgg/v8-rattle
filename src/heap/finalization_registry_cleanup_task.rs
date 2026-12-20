@@ -128,9 +128,9 @@ pub struct FinalizationRegistryCleanupTask_RunInternal_Lambda {
     pub _empty: u8,
 }
 
-// The GC schedules a cleanup task when the dirty FinalizationRegistry list is
-// non-empty. The task processes a single FinalizationRegistry and posts another
-// cleanup task if there are remaining dirty FinalizationRegistries on the list.
+/// The GC schedules a cleanup task when the dirty FinalizationRegistry list is
+/// non-empty. The task processes a single FinalizationRegistry and posts another
+/// cleanup task if there are remaining dirty FinalizationRegistries on the list.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FinalizationRegistryCleanupTask {

@@ -435,7 +435,7 @@ impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
             before_stats = before_stats.wrapping_add(ZoneStatsTest::Allocate(
                 this as *mut ZoneStatsTest,
                 ZoneStats_Scope::zone(*(scopes as *mut *mut ZoneStats_Scope).add(i)),
-            ));
+            )); // Add some stuff.
         }
         ZoneStatsTest::ExpectForPool(this as *mut ZoneStatsTest, before_stats, before_stats, before_stats);
         rt::local!(stats, ZoneStats_StatsScope);
@@ -446,7 +446,7 @@ impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
             before_deletion = before_deletion.wrapping_add(ZoneStatsTest::Allocate(
                 this as *mut ZoneStatsTest,
                 ZoneStats_Scope::zone(*(scopes as *mut *mut ZoneStats_Scope).add(i)),
-            ));
+            )); // Add some stuff.
         }
         ZoneStatsTest::Expect(this as *mut ZoneStatsTest, stats, before_deletion, before_deletion, before_deletion);
         ZoneStatsTest::ExpectForPool(
@@ -483,7 +483,7 @@ impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
             after_deletion = after_deletion.wrapping_add(ZoneStatsTest::Allocate(
                 this as *mut ZoneStatsTest,
                 ZoneStats_Scope::zone(*(scopes as *mut *mut ZoneStats_Scope).add(i)),
-            ));
+            )); // Add some stuff.
         }
         ZoneStatsTest::Expect(
             this as *mut ZoneStatsTest,

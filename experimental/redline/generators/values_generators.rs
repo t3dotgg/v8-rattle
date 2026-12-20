@@ -42,13 +42,13 @@ pub unsafe fn Push(out: *mut __Cr_vector_Statement_ptr_35b77, s: *mut Statement)
     __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(out, s);
 }
 
-// The name of the variable that the last Declare() registered.
+/// The name of the variable that the last Declare() registered.
 pub unsafe fn LastDeclared(ctx: *mut GenContext) -> basic_string_view<i8, char_traits_i8> {
     (*vector_Variable::front(&raw mut (*ctx).visible)).name
 }
 
-// Sets GenContext::cannot_throw while it lives. The value declarations of
-// this file use it, so that their operands cannot throw in any context.
+/// Sets GenContext::cannot_throw while it lives. The value declarations of
+/// this file use it, so that their operands cannot throw in any context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CannotThrowScope {
@@ -72,6 +72,8 @@ impl CannotThrowScope {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { (*(*this).ctx_).cannot_throw = (*this).saved_; }
 }
+
+// --- shared helpers --------------------------------------------------------
 
 pub static kSizeSmallMax: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -157,9 +159,9 @@ pub unsafe fn start_kSizeInterestingChance() {
     );
 }
 
-// A size in [0, maximum], after Fuzzilli's randomSize(upTo:)
-// (ProgramBuilder.swift:346): an interesting integer, or a uniform value in
-// one of four ranges.
+/// A size in [0, maximum], after Fuzzilli's randomSize(upTo:)
+/// (ProgramBuilder.swift:346): an interesting integer, or a uniform value in
+/// one of four ranges.
 pub unsafe fn RandomSize(r: *mut Random, env: *const Environment, maximum: isize) -> isize {
     if maximum <= Tunable::AsInt(kSizeLargeMax.p()) as isize {
         return Random::Range(r, 0, maximum);
@@ -185,7 +187,7 @@ pub unsafe fn RandomSize(r: *mut Random, env: *const Environment, maximum: isize
     }
 }
 
-// A typed array constructor and the size of its elements.
+/// A typed array constructor and the size of its elements.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedArrayKind {
@@ -239,8 +241,8 @@ pub unsafe fn RandomTypedArrayKind(ctx: *mut GenContext) -> *const TypedArrayKin
     }
 }
 
-// A visible variable whose type is one of `types`, or nullptr. Unlike
-// CodeGen::Variable(), it never falls back to variables of unknown type.
+/// A visible variable whose type is one of `types`, or nullptr. Unlike
+/// CodeGen::Variable(), it never falls back to variables of unknown type.
 pub unsafe fn VariableOfTypes(ctx: *mut GenContext, types: initializer_list<u8>) -> *mut Identifier {
     let mut names = vector_string_view::new();
     let _names = rt::guard(&raw mut names);
@@ -271,9 +273,9 @@ pub unsafe fn VariableOfTypes(ctx: *mut GenContext, types: initializer_list<u8>)
     Id(T(ctx), *Random::Pick_83::<basic_string_view<i8, char_traits_i8>>(GenContext::rng(ctx), &raw mut names))
 }
 
-// A primitive value: a visible variable of a primitive type, or a literal.
-// It is never a symbol or an object, so a conversion to a string or a
-// number cannot run user code.
+/// A primitive value: a visible variable of a primitive type, or a literal.
+/// It is never a symbol or an object, so a conversion to a string or a
+/// number cannot run user code.
 pub unsafe fn PrimitiveValue(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let type_ = Random::Pick_87::<JsType>(
         GenContext::rng(ctx),
@@ -301,7 +303,7 @@ pub unsafe fn PrimitiveValue(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Exp
     CodeGen::Literal(cg, type_)
 }
 
-// `Symbol.<name>`.
+/// `Symbol.<name>`.
 pub unsafe fn WellKnownSymbol(t: *mut Tree, name: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
     Member(
         t,
@@ -317,7 +319,7 @@ pub unsafe fn WellKnownSymbol(t: *mut Tree, name: basic_string_view<i8, char_tra
     ) as *mut Expression
 }
 
-// True if `key` is `Symbol.<name>`.
+/// True if `key` is `Symbol.<name>`.
 pub unsafe fn IsWellKnownSymbol(key: *const Expression, name: basic_string_view<i8, char_traits_i8>) -> bool {
     let member: *const MemberExpression = if key.is_null() {
         std::ptr::null::<MemberExpression>()
@@ -342,14 +344,14 @@ pub unsafe fn IsWellKnownSymbol(key: *const Expression, name: basic_string_view<
         && op_eq_i8_char_traits_i8_1((*property).name, name)
 }
 
-// The member `[key](...) {...}` of an object literal.
+/// The member `[key](...) {...}` of an object literal.
 pub unsafe fn ComputedMethod(t: *mut Tree, key: *mut Expression, fn_: *mut FunctionExpression) -> *mut Property {
-    let p = Prop_Expression_ptr(t, key, fn_ as *mut Expression, true);
+    let p = Prop_Expression_ptr(t, key, fn_ as *mut Expression, /* computed= */ true);
     (*p).method = true;
     p
 }
 
-// True if the object literal has a computed method keyed `Symbol.<name>`.
+/// True if the object literal has a computed method keyed `Symbol.<name>`.
 pub unsafe fn HasSymbolMethod_ObjectExpression_ptr(
     object: *const ObjectExpression,
     name: basic_string_view<i8, char_traits_i8>,
@@ -367,7 +369,7 @@ pub unsafe fn HasSymbolMethod_ObjectExpression_ptr(
     false
 }
 
-// True if the class has an instance method keyed `Symbol.<name>`.
+/// True if the class has an instance method keyed `Symbol.<name>`.
 pub unsafe fn HasSymbolMethod(cls: *const ClassData, name: basic_string_view<i8, char_traits_i8>) -> bool {
     if (*cls).body.is_null() {
         return false;
@@ -385,10 +387,10 @@ pub unsafe fn HasSymbolMethod(cls: *const ClassData, name: basic_string_view<i8,
     false
 }
 
-// The initializer of a visible variable: the `init` of `let/const/var name =
-// init`, if no code assigns to the variable. The variables of the current
-// generation session have no binding yet: their declarations are in
-// ctx.out. Returns nullptr if the initializer is not known.
+/// The initializer of a visible variable: the `init` of `let/const/var name =
+/// init`, if no code assigns to the variable. The variables of the current
+/// generation session have no binding yet: their declarations are in
+/// ctx.out. Returns nullptr if the initializer is not known.
 pub unsafe fn InitializerOf(ctx: *mut GenContext, v: *const Variable) -> *const Expression {
     if !(*v).binding.is_null() {
         if (*(*v).binding).assigned || (*(*v).binding).declaration.is_null() {
@@ -433,7 +435,7 @@ pub unsafe fn InitializerOf(ctx: *mut GenContext, v: *const Variable) -> *const 
     std::ptr::null::<Expression>()
 }
 
-// The class that a visible variable names, or nullptr.
+/// The class that a visible variable names, or nullptr.
 pub unsafe fn ClassOf(ctx: *mut GenContext, name: basic_string_view<i8, char_traits_i8>) -> *const ClassData {
     for v in rt::each(
         vector_Variable::begin(&raw mut (*ctx).visible).__i_,
@@ -480,7 +482,7 @@ pub unsafe fn ClassOf(ctx: *mut GenContext, name: basic_string_view<i8, char_tra
     std::ptr::null::<ClassData>()
 }
 
-// The disposal that a value supports, judged from its initializer.
+/// The disposal that a value supports, judged from its initializer.
 pub type Disposal = i32;
 pub mod disposal {
     pub const kNone: i32 = 0;
@@ -583,8 +585,8 @@ pub unsafe fn DisposalOf(ctx: *mut GenContext, init: *const Expression) -> Dispo
     }
 }
 
-// The visible variables that hold disposable values. With `async_ok`, the
-// values that have only [Symbol.asyncDispose] count too (`await using`).
+/// The visible variables that hold disposable values. With `async_ok`, the
+/// values that have only [Symbol.asyncDispose] count too (`await using`).
 pub unsafe fn VisibleDisposables(ret: *mut vector_string_view, ctx: *mut GenContext, async_ok: bool) {
     *ret = vector_string_view::new();
     let _names = rt::guard(ret);
@@ -600,8 +602,8 @@ pub unsafe fn VisibleDisposables(ret: *mut vector_string_view, ctx: *mut GenCont
     core::mem::forget(_names);
 }
 
-// True for `new ArrayBuffer(n, {maxByteLength: m})` and for the same with a
-// SharedArrayBuffer. Sets *shared for the latter.
+/// True for `new ArrayBuffer(n, {maxByteLength: m})` and for the same with a
+/// SharedArrayBuffer. Sets *shared for the latter.
 pub unsafe fn IsResizableBufferInit(init: *const Expression, shared: *mut bool) -> bool {
     let n: *const NewExpression = if init.is_null() {
         std::ptr::null::<NewExpression>()
@@ -674,8 +676,8 @@ pub unsafe fn IsResizableBufferInit(init: *const Expression, shared: *mut bool) 
     false
 }
 
-// A visible resizable ArrayBuffer or growable SharedArrayBuffer, or an empty
-// name. Sets *shared for a SharedArrayBuffer.
+/// A visible resizable ArrayBuffer or growable SharedArrayBuffer, or an empty
+/// name. Sets *shared for a SharedArrayBuffer.
 pub unsafe fn VisibleResizableBuffer(ctx: *mut GenContext, shared: *mut bool) -> basic_string_view<i8, char_traits_i8> {
     let mut buffers = vector_pair_string_view_bool::new();
     let _buffers = rt::guard(&raw mut buffers);
@@ -685,7 +687,7 @@ pub unsafe fn VisibleResizableBuffer(ctx: *mut GenContext, shared: *mut bool) ->
     ) {
         let mut is_shared = false;
         if IsResizableBufferInit(InitializerOf(ctx, v), &raw mut is_shared) {
-            vector_pair_string_view_bool::__Cr_emplace_back_T_T_1088_e37cb(&raw mut buffers, (*v).name, is_shared);
+            vector_pair_string_view_bool::__Cr_emplace_back_T_T_1091_e37cb(&raw mut buffers, (*v).name, is_shared);
         }
     }
     if vector_pair_string_view_bool::empty(&raw const buffers) {
@@ -696,6 +698,8 @@ pub unsafe fn VisibleResizableBuffer(ctx: *mut GenContext, shared: *mut bool) ->
     *shared = (*picked).second;
     (*picked).first
 }
+
+// --- BuiltinInstanceDecl ----------------------------------------------------
 
 pub static kBuiltinInstanceDeclContentsChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -781,7 +785,7 @@ pub unsafe fn start_kBuiltinInstanceDeclCauseChance() {
     );
 }
 
-// A key that WeakMap and WeakSet accept: an object.
+/// A key that WeakMap and WeakSet accept: an object.
 pub unsafe fn WeakKey(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     if Random::Coin(GenContext::rng(ctx)) {
         let id = VariableOfTypes(
@@ -799,8 +803,8 @@ pub unsafe fn WeakKey(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression
     if Random::Coin(GenContext::rng(ctx)) { CodeGen::ObjectLiteral(cg, 1) } else { CodeGen::ArrayLiteral(cg, 1) }
 }
 
-// The entries of `new Map(...)`, `new WeakMap(...)`, `new Set(...)` or
-// `new WeakSet(...)`.
+/// The entries of `new Map(...)`, `new WeakMap(...)`, `new Set(...)` or
+/// `new WeakSet(...)`.
 pub unsafe fn CollectionEntries(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -843,8 +847,8 @@ pub unsafe fn CollectionEntries(
     Array(t, &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut entries)).0) as *mut Expression
 }
 
-// A new error object. The constructors of all error types accept any
-// message, and AggregateError gets an array of errors.
+/// A new error object. The constructors of all error types accept any
+/// message, and AggregateError gets an array of errors.
 pub unsafe fn NewError(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -929,10 +933,10 @@ pub unsafe fn NewError(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expressio
     ) as *mut Expression
 }
 
-// A builtin instance made by a constructor that cannot throw, after
-// Fuzzilli's BuiltinObjectInstanceGenerator (CodeGenerators.swift:394). It
-// also makes resolved promises and errors, and sometimes gives a
-// collection initial contents.
+/// A builtin instance made by a constructor that cannot throw, after
+/// Fuzzilli's BuiltinObjectInstanceGenerator (CodeGenerators.swift:394). It
+/// also makes resolved promises and errors, and sometimes gives a
+/// collection initial contents.
 pub unsafe fn GenBuiltinInstanceDecl(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1081,6 +1085,8 @@ pub unsafe fn GenBuiltinInstanceDecl(
     );
     true
 }
+
+// --- ConstructorFunctionDecl ------------------------------------------------
 
 pub static kConstructorFunctionDeclMaxParams: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -1231,9 +1237,9 @@ pub unsafe fn start_kConstructorFunctionDeclVariableChance() {
     );
 }
 
-// `function C(a, b) { this.x = a; this.y = v; }` and 1-4 instances, after
-// Fuzzilli's ObjectConstructorGenerator (CodeGenerators.swift:666). The
-// body only stores values, so the constructor calls cannot throw.
+/// `function C(a, b) { this.x = a; this.y = v; }` and 1-4 instances, after
+/// Fuzzilli's ObjectConstructorGenerator (CodeGenerators.swift:666). The
+/// body only stores values, so the constructor calls cannot throw.
 pub unsafe fn GenConstructorFunctionDecl(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1363,6 +1369,8 @@ pub unsafe fn GenConstructorFunctionDecl(
     true
 }
 
+// --- IterableDecl -----------------------------------------------------------
+
 pub static kIterableDeclMaxCount: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kIterableDeclMaxCount() {
@@ -1472,8 +1480,8 @@ pub unsafe fn start_kIterableDeclCounterValueChance() {
     );
 }
 
-// A value that is safe to compute each time an iterator or a disposer
-// runs: a visible variable or a literal.
+/// A value that is safe to compute each time an iterator or a disposer
+/// runs: a visible variable or a literal.
 pub unsafe fn PlainValue(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     if Random::Coin(GenContext::rng(ctx)) {
         let id = CodeGen::Variable(cg, js_type::kUnknown);
@@ -1494,9 +1502,9 @@ pub unsafe fn PlainValue(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Express
     )
 }
 
-// An object with [Symbol.iterator], after Fuzzilli's IteratorGenerator
-// (CodeGenerators.swift:3550): a hand-written iterator with a counter, or
-// a generator method.
+/// An object with [Symbol.iterator], after Fuzzilli's IteratorGenerator
+/// (CodeGenerators.swift:3550): a hand-written iterator with a counter, or
+/// a generator method.
 pub unsafe fn GenIterableDecl(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1525,8 +1533,8 @@ pub unsafe fn GenIterableDecl(
             },
             &mut rt::scoped(vector_string_view::new()).0,
             &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut body)).0,
-            false,
-            true,
+            /* is_async= */ false,
+            /* is_generator= */ true,
         )
     } else {
         // A counter n starts at K, and next() decrements it. The test `n < 0`
@@ -1777,6 +1785,8 @@ pub unsafe fn GenIterableDecl(
     true
 }
 
+// --- DisposableDecl and AsyncDisposableDecl ---------------------------------
+
 pub static kDisposableDeclClassChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kDisposableDeclClassChance() {
@@ -1882,9 +1892,9 @@ pub unsafe fn start_kDisposableDeclAsyncMethodChance() {
     );
 }
 
-// The dispose method of a new value: empty, a store into `this`, or
-// generated statements. It runs only at the end of a `using` scope or in a
-// dispose() call, so its statements are not limited.
+/// The dispose method of a new value: empty, a store into `this`, or
+/// generated statements. It runs only at the end of a `using` scope or in a
+/// dispose() call, so its statements are not limited.
 pub unsafe fn DisposeMethod(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1961,10 +1971,10 @@ pub unsafe fn DisposeMethod(
     )
 }
 
-// A value with [Symbol.dispose] (or [Symbol.asyncDispose]). It is an object
-// literal, after Fuzzilli's DisposableGenerator and AsyncDisposableGenerator
-// (CodeGenerators.swift:3574, :3583). Or it is an instance of a class with
-// that method, after DisposableClassVariableGenerator (:843).
+/// A value with [Symbol.dispose] (or [Symbol.asyncDispose]). It is an object
+/// literal, after Fuzzilli's DisposableGenerator and AsyncDisposableGenerator
+/// (CodeGenerators.swift:3574, :3583). Or it is an instance of a class with
+/// that method, after DisposableClassVariableGenerator (:843).
 pub unsafe fn GenDisposableValue(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2096,6 +2106,8 @@ pub unsafe fn GenAsyncDisposableDecl(
     GenDisposableValue(ctx, cg, out, true)
 }
 
+// --- ResizableBufferDecl ----------------------------------------------------
+
 pub static kResizableBufferMaxLength: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kResizableBufferMaxLength() {
@@ -2202,12 +2214,14 @@ pub unsafe fn start_kResizableBufferFixedLengthChance() {
     );
 }
 
-// The parts of a new resizable buffer.
+/// The parts of a new resizable buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BufferPlan {
     pub shared: bool,
+    /// the initial byteLength
     pub length: isize,
+    /// maxByteLength
     pub max_length: isize,
 }
 
@@ -2227,7 +2241,7 @@ pub unsafe fn RandomBufferPlan(ctx: *mut GenContext) -> BufferPlan {
     plan
 }
 
-// `new ArrayBuffer(n, {maxByteLength: m})`, or a SharedArrayBuffer.
+/// `new ArrayBuffer(n, {maxByteLength: m})`, or a SharedArrayBuffer.
 pub unsafe fn NewResizableBuffer(t: *mut Tree, plan: *const BufferPlan) -> *mut Expression {
     let mut t_3 = rt::room!([*mut Node; 1]);
     rt::temp!(t_2, __Cr_vector_Node_ptr_bfb49);
@@ -2290,11 +2304,11 @@ pub unsafe fn NewResizableBuffer(t: *mut Tree, plan: *const BufferPlan) -> *mut 
     ) as *mut Expression
 }
 
-// A view of a buffer of `byte_length` bytes: a typed array of `kind`, or a
-// DataView if `kind` is nullptr. It tracks the buffer length, or it has an
-// offset and maybe a fixed length. The offset and the length fit the
-// current byte length, so the constructor cannot throw. Sets *offset and
-// *length (-1 for a view that tracks the length) if they are not null.
+/// A view of a buffer of `byte_length` bytes: a typed array of `kind`, or a
+/// DataView if `kind` is nullptr. It tracks the buffer length, or it has an
+/// offset and maybe a fixed length. The offset and the length fit the
+/// current byte length, so the constructor cannot throw. Sets *offset and
+/// *length (-1 for a view that tracks the length) if they are not null.
 pub unsafe fn NewView(
     ctx: *mut GenContext,
     buffer: basic_string_view<i8, char_traits_i8>,
@@ -2345,9 +2359,9 @@ pub unsafe fn NewView(
     ) as *mut Expression
 }
 
-// A resizable ArrayBuffer or a growable SharedArrayBuffer with a typed
-// array view, after Fuzzilli's ResizableArrayBufferGenerator and
-// GrowableSharedArrayBufferGenerator (CodeGenerators.swift:3459, :3481).
+/// A resizable ArrayBuffer or a growable SharedArrayBuffer with a typed
+/// array view, after Fuzzilli's ResizableArrayBufferGenerator and
+/// GrowableSharedArrayBufferGenerator (CodeGenerators.swift:3459, :3481).
 pub unsafe fn GenResizableBufferDecl(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2402,6 +2416,8 @@ pub unsafe fn GenResizableBufferDecl(
     true
 }
 
+// --- special values (SpecialValueDecl, CodeGen::Value) ----------------------
+
 pub static kSpecialValueChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kSpecialValueChance() {
@@ -2429,8 +2445,8 @@ pub unsafe fn start_kSpecialValueSliceMaxOffset() {
     );
 }
 
-// A string long enough for the string shape natives: they return
-// undefined for short strings. One-byte and two-byte, as in Fuzzilli.
+/// A string long enough for the string shape natives: they return
+/// undefined for short strings. One-byte and two-byte, as in Fuzzilli.
 pub unsafe fn LongString(ctx: *mut GenContext) -> *mut Expression {
     Str(
         T(ctx),
@@ -2450,7 +2466,7 @@ pub unsafe fn LongString(ctx: *mut GenContext) -> *mut Expression {
     ) as *mut Expression
 }
 
-// A string operand for %ConstructConsString and its relatives.
+/// A string operand for %ConstructConsString and its relatives.
 pub unsafe fn StringOperand(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     if Random::Coin(GenContext::rng(ctx)) {
         let id = VariableOfTypes(
@@ -2464,8 +2480,8 @@ pub unsafe fn StringOperand(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expr
     if Random::Coin(GenContext::rng(ctx)) { LongString(ctx) } else { CodeGen::String_(cg) }
 }
 
-// A number made by a native: the hole NaN, the undefined NaN, or a heap
-// number that could be a Smi (V8CommonProfile.swift:308-321).
+/// A number made by a native: the hole NaN, the undefined NaN, or a heap
+/// number that could be a Smi (V8CommonProfile.swift:308-321).
 pub unsafe fn SpecialNumber(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let t = T(ctx);
     match Random::Index(GenContext::rng(ctx), 3) {
@@ -2527,8 +2543,8 @@ pub unsafe fn SpecialNumber(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expr
     }
 }
 
-// A string of a special shape: cons, sliced, internalized or thin, after
-// Fuzzilli's StringShapeGenerator (V8CommonProfile.swift:323).
+/// A string of a special shape: cons, sliced, internalized or thin, after
+/// Fuzzilli's StringShapeGenerator (V8CommonProfile.swift:323).
 pub unsafe fn SpecialString(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let t = T(ctx);
     match Random::Index(GenContext::rng(ctx), 4) {
@@ -2645,8 +2661,8 @@ pub unsafe fn SpecialString(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expr
     }
 }
 
-// A Wasm GC object (V8CommonProfile.swift:290-296). It is opaque: loads
-// give undefined, and stores and conversions throw.
+/// A Wasm GC object (V8CommonProfile.swift:290-296). It is opaque: loads
+/// give undefined, and stores and conversions throw.
 pub unsafe fn SpecialObject(ctx: *mut GenContext) -> *mut Expression {
     Native(
         T(ctx),
@@ -2710,8 +2726,8 @@ pub unsafe fn start_kSpecialValueDeclStringChance() {
     );
 }
 
-// `let v = %Native(...)` of a special value. These natives cannot throw
-// with --fuzzing.
+/// `let v = %Native(...)` of a special value. These natives cannot throw
+/// with --fuzzing.
 pub unsafe fn GenSpecialValueDecl(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2766,6 +2782,9 @@ pub unsafe fn GenSpecialValueDecl(
     true
 }
 
+/// For CodeGen::Value(). With a small probability, it returns a call of a
+/// native that makes a special value of `type`. Examples are a hole NaN, a
+/// thin string and a Wasm struct. In all other cases, it returns nullptr.
 pub unsafe fn MaybeSpecialValue(cg: *mut CodeGen, type_: JsType) -> *mut Expression {
     let ctx = CodeGen::ctx(cg);
     if type_ != js_type::kNumber && type_ != js_type::kString && type_ != js_type::kUnknown {
@@ -2788,6 +2807,8 @@ pub unsafe fn MaybeSpecialValue(cg: *mut CodeGen, type_: JsType) -> *mut Express
         },
     }
 }
+
+// --- ResizableBuffer --------------------------------------------------------
 
 pub static kResizableBufferReuseChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -3003,13 +3024,15 @@ pub unsafe fn start_kResizableBufferLittleEndianChance() {
     );
 }
 
-// A view that the generator made, and what it knows about it.
+/// A view that the generator made, and what it knows about it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ViewInfo {
     pub name: basic_string_view<i8, char_traits_i8>,
+    /// nullptr for a DataView
     pub kind: *const TypedArrayKind,
     pub offset: isize,
+    /// elements (bytes of a DataView), -1 if it tracks
     pub length: isize,
 }
 
@@ -3029,8 +3052,8 @@ pub unsafe fn ElementSize(view: *const ViewInfo) -> isize {
     (if !(*view).kind.is_null() { (*(*view).kind).element_size } else { 1i32 }) as isize
 }
 
-// True if the view is inside a buffer of `byte_length` bytes. Methods of a
-// view that is out of bounds throw a TypeError.
+/// True if the view is inside a buffer of `byte_length` bytes. Methods of a
+/// view that is out of bounds throw a TypeError.
 pub unsafe fn InBounds(view: *const ViewInfo, byte_length: isize) -> bool {
     if (*view).offset > byte_length {
         return false;
@@ -3038,7 +3061,7 @@ pub unsafe fn InBounds(view: *const ViewInfo, byte_length: isize) -> bool {
     (*view).length < 0 || (*view).offset.wrapping_add((*view).length.wrapping_mul(ElementSize(view))) <= byte_length
 }
 
-// The current number of elements (or bytes of a DataView) of the view.
+/// The current number of elements (or bytes of a DataView) of the view.
 pub unsafe fn CurrentLength(view: *const ViewInfo, byte_length: isize) -> isize {
     if !InBounds(view, byte_length) {
         return 0;
@@ -3049,8 +3072,8 @@ pub unsafe fn CurrentLength(view: *const ViewInfo, byte_length: isize) -> isize 
     rt::div(byte_length.wrapping_sub((*view).offset), ElementSize(view))
 }
 
-// A value for an element of `view`: a BigInt for the BigInt arrays. Never
-// a symbol or an object, so the conversion of the value cannot throw.
+/// A value for an element of `view`: a BigInt for the BigInt arrays. Never
+/// a symbol or an object, so the conversion of the value cannot throw.
 pub unsafe fn ElementValue(ctx: *mut GenContext, cg: *mut CodeGen, view: *const ViewInfo) -> *mut Expression {
     let bigint = !(*view).kind.is_null() && (*(*view).kind).bigint;
     if Random::Coin(GenContext::rng(ctx)) {
@@ -3069,7 +3092,7 @@ pub unsafe fn ElementValue(ctx: *mut GenContext, cg: *mut CodeGen, view: *const 
     if bigint { CodeGen::BigInt(cg) } else { CodeGen::Number(cg) }
 }
 
-// An index of `view`: inside the view, `length - 1` or `length`.
+/// An index of `view`: inside the view, `length - 1` or `length`.
 pub unsafe fn ElementIndex(ctx: *mut GenContext, view: *const ViewInfo, current: isize) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -3092,7 +3115,7 @@ pub unsafe fn ElementIndex(ctx: *mut GenContext, view: *const ViewInfo, current:
     Num(t, Random::Range(r, 0, current.wrapping_sub(1).max(0)) as f64) as *mut Expression
 }
 
-// The element types of the DataView get and set methods.
+/// The element types of the DataView get and set methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DataViewType {
@@ -3115,12 +3138,13 @@ pub static kDataViewTypes: rt::Const<[DataViewType; 11]> = rt::Const::new([
     DataViewType { name: c"BigUint64".as_ptr(), size: 8, bigint: true },
 ]);
 
-// The state of the buffer that ResizableBuffer acts on.
+/// The state of the buffer that ResizableBuffer acts on.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BufferState {
     pub name: basic_string_view<i8, char_traits_i8>,
     pub shared: bool,
+    /// the current byteLength, -1 if not known
     pub length: isize,
     pub max_length: isize,
 }
@@ -3132,7 +3156,7 @@ impl BufferState {
     }
 }
 
-// Appends `statements`, in `try { ... } catch (e) {}` if `guard`.
+/// Appends `statements`, in `try { ... } catch (e) {}` if `guard`.
 pub unsafe fn PushMaybeGuarded(
     ctx: *mut GenContext,
     out: *mut __Cr_vector_Statement_ptr_35b77,
@@ -3167,11 +3191,11 @@ pub unsafe fn PushMaybeGuarded(
     );
 }
 
-// `buffer.resize(n)`, or `buffer.grow(n)` for a SharedArrayBuffer. If the
-// state is known, n is a length that the buffer accepts: shrink or grow
-// within maxByteLength, and only grow a SharedArrayBuffer. Fuzzilli:
-// ResizableBufferResizeGenerator and GrowableSharedBufferGrowGenerator
-// (CodeGenerators.swift:3637, :3653).
+/// `buffer.resize(n)`, or `buffer.grow(n)` for a SharedArrayBuffer. If the
+/// state is known, n is a length that the buffer accepts: shrink or grow
+/// within maxByteLength, and only grow a SharedArrayBuffer. Fuzzilli:
+/// ResizableBufferResizeGenerator and GrowableSharedBufferGrowGenerator
+/// (CodeGenerators.swift:3637, :3653).
 pub unsafe fn ResizeOp(ctx: *mut GenContext, buffer: *mut BufferState, out: *mut __Cr_vector_Statement_ptr_35b77) {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -3241,8 +3265,8 @@ pub unsafe fn ResizeOp(ctx: *mut GenContext, buffer: *mut BufferState, out: *mut
     (*buffer).length = if known { length } else { -1 };
 }
 
-// `x = ta[i]` or `ta[i] = v`. Element accesses do not throw, also out of
-// bounds.
+/// `x = ta[i]` or `ta[i] = v`. Element accesses do not throw, also out of
+/// bounds.
 pub unsafe fn ElementOp(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3275,8 +3299,8 @@ pub unsafe fn ElementOp(
     }
 }
 
-// `dv.getInt16(offset, le)` or `dv.setFloat64(offset, v, le)` with an
-// offset of the right type. Unguarded if the access is in bounds.
+/// `dv.getInt16(offset, le)` or `dv.setFloat64(offset, v, le)` with an
+/// offset of the right type. Unguarded if the access is in bounds.
 pub unsafe fn DataViewOp(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3389,7 +3413,7 @@ pub unsafe fn DataViewOp(
                     _of: std::marker::PhantomData,
                 },
             );
-            let ___range4 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for s in rt::values(
                 __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
                 __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
@@ -3414,9 +3438,9 @@ pub unsafe fn DataViewOp(
     }
 }
 
-// A TypedArray builtin on `view`. It throws for a view that is out of
-// bounds, and set() and with() also throw for some indices and lengths:
-// these calls are guarded.
+/// A TypedArray builtin on `view`. It throws for a view that is out of
+/// bounds, and set() and with() also throw for some indices and lengths:
+/// these calls are guarded.
 pub unsafe fn BuiltinOp(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3576,7 +3600,7 @@ pub unsafe fn BuiltinOp(
                 },
             );
             call = Array(t, t_3.live()) as *mut Expression;
-        }
+        } // run the iterator
     }
     if guard {
         {
@@ -3592,7 +3616,7 @@ pub unsafe fn BuiltinOp(
                     _of: std::marker::PhantomData,
                 },
             );
-            let ___range3 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for s in rt::values(
                 __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
                 __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
@@ -3644,9 +3668,9 @@ pub unsafe fn start_kResizableBufferTurbofanChance() {
     Tunable::ctor(kResizableBufferTurbofanChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.ResizableBuffer.turbofan_chance".as_ptr(), __size_: 42, _of: std::marker::PhantomData }, 0.6, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability of %OptimizeFunctionOnNextCall rather than %OptimizeMaglevOnNextCall for the access function".as_ptr(), __size_: 104, _of: std::marker::PhantomData });
 }
 
-// A function that loads and stores elements of its view argument. It is
-// warmed up on `view`, optimized and called. Then the buffer gets a new
-// length, and the optimized code runs again.
+/// A function that loads and stores elements of its view argument. It is
+/// warmed up on `view`, optimized and called. Then the buffer gets a new
+/// length, and the optimized code runs again.
 pub unsafe fn JitAccess(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3908,12 +3932,12 @@ impl JitAccess_Lambda {
     }
 }
 
-// A resizable buffer (new, or visible) with 1-3 views of all typed array
-// kinds and DataView. Then element and DataView accesses, resizes, accesses
-// at the edges and TypedArray builtins (gap report, item 4). Fuzzilli acts
-// on such buffers with TypedArrayFromBufferGenerator,
-// DataViewFromBufferGenerator, TypedArrayLastIndexGenerator (:460-485) and
-// the resize generators (:3637, :3653).
+/// A resizable buffer (new, or visible) with 1-3 views of all typed array
+/// kinds and DataView. Then element and DataView accesses, resizes, accesses
+/// at the edges and TypedArray builtins (gap report, item 4). Fuzzilli acts
+/// on such buffers with TypedArrayFromBufferGenerator,
+/// DataViewFromBufferGenerator, TypedArrayLastIndexGenerator (:460-485) and
+/// the resize generators (:3637, :3653).
 pub unsafe fn GenResizableBuffer(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -4059,6 +4083,8 @@ pub unsafe fn GenResizableBuffer(
     true
 }
 
+// --- using, for-of with using, DisposableStack ------------------------------
+
 pub static kUsingReuseChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kUsingReuseChance() {
@@ -4149,8 +4175,8 @@ pub unsafe fn start_kUsingGuardChance() {
     Tunable::ctor(kUsingGuardChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.UsingDecl.guard_chance".as_ptr(), __size_: 33, _of: std::marker::PhantomData }, 0.3, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that the block is in a try statement, so that an error of the dispose method does not end the program".as_ptr(), __size_: 113, _of: std::marker::PhantomData });
 }
 
-// A value for `using` (or `await using`): a visible disposable, a new one,
-// a new DisposableStack, null or undefined.
+/// A value for `using` (or `await using`): a visible disposable, a new one,
+/// a new DisposableStack, null or undefined.
 pub unsafe fn UsingOperand(ctx: *mut GenContext, cg: *mut CodeGen, is_await: bool) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -4188,7 +4214,7 @@ pub unsafe fn UsingOperand(ctx: *mut GenContext, cg: *mut CodeGen, is_await: boo
         ) as *mut Expression;
     }
     let async_symbol = is_await && Random::Coin(r);
-    let method = DisposeMethod(ctx, cg, async_symbol && Random::Coin(r), false);
+    let method = DisposeMethod(ctx, cg, async_symbol && Random::Coin(r), /* in_class= */ false);
     {
         let mut t_2 = rt::room!([*mut Node; 1]);
         rt::temp!(t_1, __Cr_vector_Node_ptr_bfb49);
@@ -4225,10 +4251,10 @@ pub unsafe fn UsingOperand(ctx: *mut GenContext, cg: *mut CodeGen, is_await: boo
     }
 }
 
-// `{ using x = <disposable>; ... }`: code with x visible, then the disposal
-// at the end of the block. After Fuzzilli's DisposableObjVariableGenerator
-// and its relatives (CodeGenerators.swift:825-852), which use real
-// disposables.
+/// `{ using x = <disposable>; ... }`: code with x visible, then the disposal
+/// at the end of the block. After Fuzzilli's DisposableObjVariableGenerator
+/// and its relatives (CodeGenerators.swift:825-852), which use real
+/// disposables.
 pub unsafe fn UsingBlock(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -4257,7 +4283,7 @@ pub unsafe fn UsingBlock(
     rt::local!(inner, GenContext);
     GenContext::Inner(inner, ctx, false, false);
     let _inner = rt::guard(inner);
-    GenContext::Declare(inner, name, js_type::kObject, true);
+    GenContext::Declare(inner, name, js_type::kObject, /* is_constant= */ true);
     let mut icg = CodeGen::new(inner);
     rt::local!(body, __Cr_vector_Statement_ptr_35b77);
     __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
@@ -4281,7 +4307,7 @@ pub unsafe fn UsingBlock(
             inner,
             1i32.wrapping_add(Random::SmallCount(r, Tunable::AsInt(kUsingMaxStatements.p()).wrapping_sub(1), 0.5)),
         );
-        let ___range2 = rt::guard(range_1);
+        let _range_1 = rt::guard(range_1);
         for s in rt::values(
             __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
             __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
@@ -4364,11 +4390,11 @@ pub unsafe fn start_kForOfUsingAwaitUsingChance() {
     );
 }
 
-// `for (using x of [d1, d2])`, `for (await using x of ...)` and
-// `for await (using x of g())` over an async generator that yields
-// disposables. Fuzzilli: ForOfWithUsingLoopGenerator and its three
-// relatives (CodeGenerators.swift:2912-2948), DisposableArrayGenerator and
-// AsyncIterableDisposableGenerator (:3794-3821).
+/// `for (using x of [d1, d2])`, `for (await using x of ...)` and
+/// `for await (using x of g())` over an async generator that yields
+/// disposables. Fuzzilli: ForOfWithUsingLoopGenerator and its three
+/// relatives (CodeGenerators.swift:2912-2948), DisposableArrayGenerator and
+/// AsyncIterableDisposableGenerator (:3794-3821).
 pub unsafe fn GenForOfUsing(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -4412,8 +4438,8 @@ pub unsafe fn GenForOfUsing(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
                 gen_,
                 &mut rt::scoped(vector_string_view::new()).0,
                 &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(&raw mut body)).0,
-                true,
-                true,
+                /* is_async= */ true,
+                /* is_generator= */ true,
             ) as *mut Statement,
         );
         GenContext::Declare(ctx, gen_, js_type::kFunction, false);
@@ -4430,7 +4456,7 @@ pub unsafe fn GenForOfUsing(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
     rt::local!(inner, GenContext);
     GenContext::Inner(inner, ctx, true, false);
     let _inner = rt::guard(inner);
-    GenContext::Declare(inner, name, js_type::kObject, true);
+    GenContext::Declare(inner, name, js_type::kObject, /* is_constant= */ true);
     let mut icg = CodeGen::new(inner);
     rt::local!(body, __Cr_vector_Statement_ptr_35b77);
     CodeGen::Body(
@@ -4616,8 +4642,8 @@ pub unsafe fn start_kDisposableStackDisposeChance() {
     );
 }
 
-// A callback for adopt() or defer(): it throws, runs generated code, or
-// stores a value. Sets *may_throw if it can throw.
+/// A callback for adopt() or defer(): it throws, runs generated code, or
+/// stores a value. Sets *may_throw if it can throw.
 pub unsafe fn StackCallback(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -4691,10 +4717,10 @@ pub unsafe fn StackCallback(
     ) as *mut Expression
 }
 
-// A DisposableStack (or an AsyncDisposableStack in async code) with use(),
-// adopt() and defer() calls, maybe move(), then dispose() or
-// disposeAsync(). Throwing callbacks make SuppressedError chains (gap
-// report, item 5).
+/// A DisposableStack (or an AsyncDisposableStack in async code) with use(),
+/// adopt() and defer() calls, maybe move(), then dispose() or
+/// disposeAsync(). Throwing callbacks make SuppressedError chains (gap
+/// report, item 5).
 pub unsafe fn GenDisposableStackOps(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -4773,7 +4799,7 @@ pub unsafe fn GenDisposableStackOps(
                         },
                     ) as *mut Expression;
                 }
-                may_throw = true;
+                may_throw = true; // the dispose method may throw
             }
             1 => {
                 let mut t_4 = rt::room!([*mut Expression; 2]);
@@ -4897,7 +4923,7 @@ pub unsafe fn GenDisposableStackOps(
                     _of: std::marker::PhantomData,
                 },
             );
-            (*suppressed).optional = true;
+            (*suppressed).optional = true; // the thrown value can be null
             {
                 let mut t_9 = rt::room!([*mut Statement; 1]);
                 rt::temp!(t_7, __Cr_vector_Statement_ptr_35b77);
@@ -4967,6 +4993,11 @@ pub unsafe fn GenDisposableStackOps(
     true
 }
 
+// --- GC and allocation natives ----------------------------------------------
+
+/// The GC interval of %SetAllocationTimeout is a process-wide setting. It
+/// stays for all later programs of the d8 process (REPRL). A GC after every
+/// few hundred allocations makes these programs very slow. Fuzzilli uses 0.1.
 pub static kAllocationTimeoutIntervalChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kAllocationTimeoutIntervalChance() {
@@ -5072,6 +5103,10 @@ pub unsafe fn start_kAllocationTimeoutMax() {
     );
 }
 
+/// %SetDispatchTableGCInterval(n) makes a full GC after every n new dispatch
+/// handles. It is also a process-wide setting that stays for all later
+/// programs of the d8 process. Fuzzilli uses 1-10, which makes these
+/// programs very slow.
 pub static kDispatchTableGcMinInterval: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kDispatchTableGcMinInterval() {
@@ -5136,8 +5171,8 @@ pub unsafe fn start_kGcNativeInFunctionChance() {
     );
 }
 
-// `%SetAllocationTimeout(interval, timeout)` with Fuzzilli's shapes
-// (V8CommonProfile.swift:117): interval -1 most of the time, small timeouts.
+/// `%SetAllocationTimeout(interval, timeout)` with Fuzzilli's shapes
+/// (V8CommonProfile.swift:117): interval -1 most of the time, small timeouts.
 pub unsafe fn AllocationTimeoutArguments(ret: *mut __Cr_vector_Expression_ptr_1a37f, ctx: *mut GenContext) {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -5170,10 +5205,10 @@ pub unsafe fn AllocationTimeoutArguments(ret: *mut __Cr_vector_Expression_ptr_1a
     );
 }
 
-// One GC or allocation call (V8CommonProfile.swift:103-130):
-// %MajorGCForCompilerTesting(), %SetAllocationTimeout(i, t),
-// %SetDispatchTableGCInterval(n) or gc({type, execution}). This V8 has no
-// %PretenureAllocationSite (V8CommonProfile.swift:302).
+/// One GC or allocation call (V8CommonProfile.swift:103-130):
+/// %MajorGCForCompilerTesting(), %SetAllocationTimeout(i, t),
+/// %SetDispatchTableGCInterval(n) or gc({type, execution}). This V8 has no
+/// %PretenureAllocationSite (V8CommonProfile.swift:302).
 pub unsafe fn GcNativeCall(ctx: *mut GenContext) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -5336,9 +5371,9 @@ pub unsafe fn GenGcNative(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr
     true
 }
 
-// `%VerifyType(v)` on a visible value, after Fuzzilli's
-// TurbofanVerifyTypeGenerator (V8CommonProfile.swift:232 at the comparison
-// commit). It checks the type that Turbofan inferred for v.
+/// `%VerifyType(v)` on a visible value, after Fuzzilli's
+/// TurbofanVerifyTypeGenerator (V8CommonProfile.swift:232 at the comparison
+/// commit). It checks the type that Turbofan inferred for v.
 pub unsafe fn GenVerifyType(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let value = CodeGen::Variable(cg, js_type::kUnknown);
     if value.is_null() {
@@ -5378,6 +5413,9 @@ pub unsafe fn GenVerifyType(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
     true
 }
 
+/// For the NativeCall generator: the arguments of the natives that need a
+/// fixed argument shape (a long string and an integer offset for
+/// %ConstructSlicedString). Returns false for the other natives.
 pub unsafe fn NativeArgumentsFor(
     cg: *mut CodeGen,
     name: basic_string_view<i8, char_traits_i8>,
@@ -5531,6 +5569,8 @@ pub unsafe fn NativeArgumentsFor(
     true
 }
 
+/// For JitOptimize and LazyDeopt: sometimes inserts a GC or allocation
+/// native at a random position of the body of the function to optimize.
 pub unsafe fn MaybeInsertGcNative(ctx: *mut GenContext, cg: *mut CodeGen, body: *mut __Cr_vector_Statement_ptr_35b77) {
     if !Random::Chance(GenContext::rng(ctx), Tunable::call(kGcNativeInFunctionChance.p())) {
         return;
@@ -5550,6 +5590,9 @@ pub unsafe fn MaybeInsertGcNative(ctx: *mut GenContext, cg: *mut CodeGen, body: 
     );
 }
 
+/// The body of the UsingDecl and AwaitUsingDecl generators. It is a block
+/// with a `using` (or `await using`) declaration and generated code. The
+/// value is a disposable value, null or undefined.
 pub unsafe fn GenUsingBlock(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -5559,6 +5602,8 @@ pub unsafe fn GenUsingBlock(
     UsingBlock(ctx, cg, out, is_await)
 }
 
+/// The value declarations of values_generators.cc that cannot throw. The
+/// Prefix mutator uses them in addition to its own list.
 pub unsafe fn CannotThrowValueGenerators() -> *const vector_string {
     if CannotThrowValueGenerators_names_guard.begin() {
         *CannotThrowValueGenerators_names.p() = {
@@ -5587,6 +5632,7 @@ pub static CannotThrowValueGenerators_names: rt::Global<*const vector_string> = 
 
 pub static CannotThrowValueGenerators_names_guard: rt::StaticGuard = rt::StaticGuard::new();
 
+/// Registers the generators of values_generators.cc.
 pub unsafe fn AddValueGenerators(add: *const function_fn) {
     // Value declarations that cannot throw (Fuzzilli's useInPrefix
     // generators). The Prefix mutator uses them too.

@@ -44,7 +44,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-pub unsafe fn IsInteger(x: f64) -> bool { rt::math::nearbyint(x) == x && !IsMinusZero(x) }
+// Testing auxiliaries (breaking the Type abstraction).
+
+pub unsafe fn IsInteger(x: f64) -> bool {
+    // Allows for infinities.
+    rt::math::nearbyint(x) == x && !IsMinusZero(x)
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -205,6 +210,7 @@ impl TypesTest {
 
     #[inline]
     pub unsafe fn Bitset(this: *mut Self) {
+        // None and Any are bitsets.
         rt::check!(Self::IsBitset(this, (*this).T.None_), V8_Fatal, c"this->IsBitset(T.None)");
         rt::check!(Self::IsBitset(this, (*this).T.Any), V8_Fatal, c"this->IsBitset(T.Any)");
         rt::check!(0 == Self::AsBitset(this, (*this).T.None_), V8_Fatal, c"bitset(0) == this->AsBitset(T.None)");
@@ -667,6 +673,7 @@ impl TypesTest {
             V8_Fatal,
             c"T.Constant(s2).Is(T.InternalizedString)"
         );
+        // Typing of special constants
         rt::check!(
             Type::Equals(
                 &Types::Constant_Handle_Object(
@@ -890,6 +897,18 @@ impl TypesTest {
 
     #[inline]
     pub unsafe fn MinMax(this: *mut Self) {
+        // If b is regular numeric bitset, then Range(b.Min(), b.Max()).Is(b).
+        // TODO(neis): Need to ignore representation for this to be true.
+        // for (Type type : T.types) {
+        // if (this->IsBitset(type) && type.Is(T.Number) &&
+        // type.Is(T.None) && !type.Is(T.NaN)) {
+        // Type range = T.Range(
+        // isolate->factory()->NewNumber(type.Min()),
+        // isolate->factory()->NewNumber(type.Max()));
+        // CHECK(range.Is(type));
+        // }
+        // }
+
         // If b is regular numeric bitset, then b.Min() and b.Max() are integers.
         for type_ in rt::values(
             vector_Type::begin(&raw mut (*this).T.types).__i_,
@@ -1245,6 +1264,8 @@ impl TypesTest {
                 }
             }
         }
+        // Range-specific subtyping
+
         // Lub(Range(x,y)).Is(T.Union(T.Integral32, T.OtherNumber))
         for mut type_ in rt::values(
             vector_Type::begin(&raw mut (*this).T.types).__i_,
@@ -1255,6 +1276,8 @@ impl TypesTest {
                 rt::check!(Type::Is(&raw const lub, (*this).T.PlainNumber), V8_Fatal, c"lub.Is(T.PlainNumber)");
             }
         }
+        // Subtyping between concrete basic types
+
         Self::CheckUnordered(this, (*this).T.Boolean, (*this).T.Null);
         Self::CheckUnordered(this, (*this).T.Undefined, (*this).T.Null);
         Self::CheckUnordered(this, (*this).T.Boolean, (*this).T.Undefined);
@@ -1281,6 +1304,8 @@ impl TypesTest {
         Self::CheckUnordered(this, (*this).T.Object, (*this).T.Proxy);
         Self::CheckUnordered(this, (*this).T.Array, (*this).T.Undetectable);
         Self::CheckUnordered(this, (*this).T.OtherObject, (*this).T.Undetectable);
+        // Subtyping between concrete structural types
+
         Self::CheckSub(this, (*this).T.SmiConstant, (*this).T.SignedSmall);
         Self::CheckSub(this, (*this).T.SmiConstant, (*this).T.Signed32);
         Self::CheckSub(this, (*this).T.SmiConstant, (*this).T.Number);
@@ -1494,6 +1519,22 @@ impl TypesTest {
                 Self::CheckEqual(this, union12, union21);
             }
         }
+        // Associativity: Union(T1, Union(T2, T3)) = Union(Union(T1, T2), T3)
+        // This does NOT hold!  For example:
+        // (Unsigned32 \/ Range(0,5)) \/ Range(-5,0) = Unsigned32 \/ Range(-5,0)
+        // Unsigned32 \/ (Range(0,5) \/ Range(-5,0)) = Unsigned32 \/ Range(-5,5)
+        // for (Type type1 : T.types) {
+        // for (Type type2 : T.types) {
+        // for (Type type3 : T.types) {
+        // Type union12 = T.Union(type1, type2);
+        // Type union23 = T.Union(type2, type3);
+        // Type union1_23 = T.Union(type1, union23);
+        // Type union12_3 = T.Union(union12, type3);
+        // CheckEqual(union1_23, union12_3);
+        // }
+        // }
+        // }
+
         // Meet: T1.Is(Union(T1, T2)) and T2.Is(Union(T1, T2))
         for type1 in rt::values(
             vector_Type::begin(&raw mut (*this).T.types).__i_,
@@ -1523,6 +1564,19 @@ impl TypesTest {
                 }
             }
         }
+        // Monotonicity: T1.Is(T2) implies Union(T1, T3).Is(Union(T2, T3))
+        // This does NOT hold.  For example:
+        // Range(-5,-1) <= Signed32
+        // Range(-5,-1) \/ Range(1,5) = Range(-5,5) </= Signed32 \/ Range(1,5)
+        // for (Type type1 : T.types) {
+        // for (Type type2 : T.types) {
+        // for (Type type3 : T.types) {
+        // Type union13 = T.Union(type1, type3);
+        // Type union23 = T.Union(type2, type3);
+        // CHECK(!type1.Is(type2) || union13.Is(union23));
+        // }
+        // }
+        // }
     }
 
     #[inline]

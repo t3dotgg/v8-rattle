@@ -191,7 +191,6 @@ impl V8InitializationScope {
 pub unsafe fn BooleanToString(value: bool) -> *const i8 { if value { c"yes".as_ptr() } else { c"no".as_ptr() } }
 
 impl ProgramOptions {
-    // static
     pub unsafe fn FromCommandLine(ret: *mut Self, argc: i32, argv: *mut *mut i8) {
         Self::ctor(ret);
         let _options = rt::guard(ret);
@@ -223,6 +222,7 @@ impl ProgramOptions {
                         (*argv.offset(i as isize)).add(21),
                     );
                 } else if strncmp(*argv.offset(i as isize), c"--".as_ptr(), 2) != 0 {
+                    // It doesn't start with --
                     {
                         rt::temp!(t_1, path);
                         path::ctor_i8_ptr_void(t_1.p(), *argv.offset(i as isize), path::auto_format);
@@ -674,6 +674,8 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     let mut snippet_list = vector_string::new();
     let _snippet_list = rt::guard(&raw mut snippet_list);
     if ProgramOptions::read_from_stdin(options) {
+        // Rebaseline will never get here, so we will always take the
+        // GenerateExpectationsFile at the end of this function.
         if ProgramOptions::read_raw_js_snippet(options) {
             {
                 rt::temp!(t_1, string);
@@ -689,7 +691,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         {
             let mut range_1 = rt::room!(vector_path);
             ProgramOptions::input_filenames(&raw mut range_1, options);
-            let ___range2 = rt::guard(&raw mut range_1);
+            let _range_1 = rt::guard(&raw mut range_1);
             for input_filename in
                 rt::each(vector_path::begin(&raw mut range_1).__i_, vector_path::end(&raw mut range_1).__i_)
             {

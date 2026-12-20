@@ -13,8 +13,8 @@ use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
     DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase, kQuad,
 };
 
-// https://www.ibm.com/docs/en/zos/2.1.0?topic=conventions-continuation-lines
-// for length of HLASM statements and continuation.
+/// https://www.ibm.com/docs/en/zos/2.1.0?topic=conventions-continuation-lines
+/// for length of HLASM statements and continuation.
 pub const kAsmMaxLineLen: i32 = 71;
 
 pub const kAsmContIndentLen: i32 = 15;
@@ -98,9 +98,13 @@ impl PlatformEmbeddedFileWriterZOS {
         hlasmPrintLine((*this).base.fp_, c"* Global Symbol %s\n".as_ptr(), rt::va!(name));
     }
 
-    pub unsafe fn AlignToCodeAlignment(this: *mut Self) {}
+    pub unsafe fn AlignToCodeAlignment(this: *mut Self) {
+        // No code alignment required.
+    }
 
-    pub unsafe fn AlignToDataAlignment(this: *mut Self) {}
+    pub unsafe fn AlignToDataAlignment(this: *mut Self) {
+        // No data alignment required.
+    }
 
     pub unsafe fn Comment(this: *mut Self, string: *const i8) {
         hlasmPrintLine((*this).base.fp_, c"* %s\n".as_ptr(), rt::va!(string));
@@ -124,7 +128,9 @@ impl PlatformEmbeddedFileWriterZOS {
         hlasmPrintLine((*this).base.fp_, c"%s DS 0H\n".as_ptr(), rt::va!(name));
     }
 
-    pub unsafe fn DeclareFunctionEnd(this: *mut Self, name: *const i8) {}
+    pub unsafe fn DeclareFunctionEnd(this: *mut Self, name: *const i8) {
+        // Not used.
+    }
 
     pub unsafe fn HexLiteral(this: *mut Self, value: usize) -> i32 {
         // The cast is because some platforms define uint64_t as unsigned long long,
@@ -140,7 +146,9 @@ impl PlatformEmbeddedFileWriterZOS {
         );
     }
 
-    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {}
+    pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {
+        // Not used.
+    }
 
     pub unsafe fn FileEpilogue(this: *mut Self) { rt::fprintf((*this).base.fp_, c" end\n".as_ptr(), rt::va!()); }
 
@@ -156,9 +164,13 @@ impl PlatformEmbeddedFileWriterZOS {
         Self::HexLiteral(this, *quad_ptr)
     }
 
-    pub unsafe fn SectionText(this: *mut Self) {}
+    pub unsafe fn SectionText(this: *mut Self) {
+        // Not used.
+    }
 
-    pub unsafe fn SectionRoData(this: *mut Self) {}
+    pub unsafe fn SectionRoData(this: *mut Self) {
+        // Not used.
+    }
 }
 
 #[repr(C)]

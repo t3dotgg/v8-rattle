@@ -20,7 +20,6 @@ use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
 impl Program {
-    // static
     pub unsafe fn HashSource(source: basic_string_view<i8, char_traits_i8>) -> usize {
         // FNV-1a 64.
         let mut h: usize = 0xcbf29ce484222325;
@@ -32,7 +31,7 @@ impl Program {
         h
     }
 
-    // static
+    /// Takes ownership of `tree`; prints it once to obtain the canonical source.
     pub unsafe fn FromTree(mut tree: unique_ptr_Tree, lineage: *mut Lineage) -> shared_ptr<Self, *mut Self> {
         let _tree = rt::guard(&raw mut tree);
         rt::local!(source, string);
@@ -55,7 +54,8 @@ impl Program {
         }
     }
 
-    // static
+    /// Same, for a caller that already holds Print(tree->root()) (the default
+    /// pretty form): saves printing the tree a second time.
     pub unsafe fn FromTree_string(
         mut tree: unique_ptr_Tree,
         lineage: *mut Lineage,
@@ -77,7 +77,7 @@ impl Program {
         program
     }
 
-    // static
+    /// Parses `source` (nullptr with `error` set on failure).
     pub unsafe fn Parse(
         source: basic_string_view<i8, char_traits_i8>,
         lineage: *mut Lineage,
@@ -103,6 +103,7 @@ impl Program {
         }
     }
 
+    /// Lazily computed scope analysis of the (immutable) tree.
     pub unsafe fn scopes(this: *const Self) -> *const ScopeAnalysis {
         __Cr_call_once_Lambda_once_flag_ref_Lambda_ref_132_8709e(
             &raw mut (*(this as *mut Self)).scopes_once_,
@@ -128,22 +129,22 @@ impl Program_scopes_Lambda {
     }
 }
 
-// Where a program came from.
+/// Where a program came from.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Lineage {
-    // "import", "generate", or the name of the mutator that produced it.
+    /// "import", "generate", or the name of the mutator that produced it.
     pub origin: string,
-    // For imports: the file path. For mutations: the mutator parameters.
+    /// For imports: the file path. For mutations: the mutator parameters.
     pub detail: string,
-    // The immediate parent (which may be an intermediate program of a chain
-    // of consecutive mutations that never entered the corpus) ...
+    /// The immediate parent (which may be an intermediate program of a chain
+    /// of consecutive mutations that never entered the corpus) ...
     pub parent_hash: usize,
-    // ... and the corpus program the chain started from (0: none).
+    /// ... and the corpus program the chain started from (0: none).
     pub parent_id: u32,
-    // Mutations applied since that corpus program (1: a direct child).
+    /// Mutations applied since that corpus program (1: a direct child).
     pub chain: i32,
-    // For splice/combine: the second parent.
+    /// For splice/combine: the second parent.
     pub partner_hash: usize,
     pub generation: i32,
     pub worker: i32,
@@ -211,33 +212,33 @@ impl Lineage {
     }
 }
 
-// A JavaScript program held by the fuzzer. Immutable once created: mutators
-// copy the tree. Corpus bookkeeping fields (id, edges) are assigned by the
-// coordinator before the program is published.
+/// A JavaScript program held by the fuzzer. Immutable once created: mutators
+/// copy the tree. Corpus bookkeeping fields (id, edges) are assigned by the
+/// coordinator before the program is published.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Program {
-    // --- corpus bookkeeping (written once by the coordinator) ---
+    /// --- corpus bookkeeping (written once by the coordinator) ---
     pub id: u32,
-    // Deterministic edges this program contributed when it was added.
+    /// Deterministic edges this program contributed when it was added.
     pub edges: vector_BigO,
-    // Edges set by a successful execution (all of them, not only new ones).
+    /// Edges set by a successful execution (all of them, not only new ones).
     pub edges_hit: u32,
     pub exec_time_us: usize,
     pub added_at_ms: usize,
-    // All edges the program reaches deterministically (set only when the
-    // seed strategy asks for it, see Selector::WantsHitEdges). The strategy
-    // consumes and clears it when the program is added.
+    /// All edges the program reaches deterministically (set only when the
+    /// seed strategy asks for it, see Selector::WantsHitEdges). The strategy
+    /// consumes and clears it when the program is added.
     pub hit_edges: vector_BigO,
-    // --- scheduler state (owned by the seed strategy, under the corpus lock) ---
-    // Edges of this program that were still rare when it was added.
+    /// --- scheduler state (owned by the seed strategy, under the corpus lock) ---
+    /// Edges of this program that were still rare when it was added.
     pub rare_edges: vector_BigO,
-    // Uses as a parent (1 each) and as a splice partner (a fraction each).
+    /// Uses as a parent (1 each) and as a splice partner (a fraction each).
     pub age: f64,
-    // --- scheduler feedback (updated concurrently by workers) ---
-    // Times this program was picked as a parent for mutation.
+    /// --- scheduler feedback (updated concurrently by workers) ---
+    /// Times this program was picked as a parent for mutation.
     pub picks: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
-    // Mutations of this program that produced a new corpus program.
+    /// Mutations of this program that produced a new corpus program.
     pub children: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     pub tree_: unique_ptr_Tree,
     pub source_: string,
@@ -275,7 +276,7 @@ impl Program {
     #[inline]
     pub unsafe fn lineage(this: *const Self) -> *const Lineage { &raw const (*this).lineage_ }
 
-    // A fresh mutable copy of the tree, for mutation.
+    /// A fresh mutable copy of the tree, for mutation.
     #[inline]
     pub unsafe fn CopyTree(this: *const Self) -> unique_ptr_Tree { Tree::Copy_((*this).tree_.op_arrow()) }
 

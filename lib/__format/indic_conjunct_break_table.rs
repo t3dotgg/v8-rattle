@@ -61,12 +61,34 @@ use crate::test_::shared::copies::lib::__algorithm::upper_bound::upper_bound_con
 
 pub type __property = u8;
 pub mod __property_ {
+    /// Values generated from the data files.
     pub const __Consonant: u8 = 0;
     pub const __Extend: u8 = 1;
     pub const __Linker: u8 = 2;
+    /// The code unit has none of above properties.
     pub const __none: u8 = 3;
 }
 
+/// The entries of the indic conjunct break property table.
+///
+/// The data is generated from
+/// -  https://www.unicode.org/Public/UCD/latest/ucd/DerivedCoreProperties.txt
+///
+/// The data has 3 values
+/// - bits [0, 1] The property. One of the values generated from the datafiles
+///   of \ref __property
+/// - bits [2, 10] The size of the range.
+/// - bits [11, 31] The lower bound code point of the range. The upper bound of
+///   the range is lower bound + size.
+///
+/// The 9 bits for the size allow a maximum range of 512 elements. Some ranges
+/// in the Unicode tables are larger. They are stored in multiple consecutive
+/// ranges in the data table. An alternative would be to store the sizes in a
+/// separate 16-bit value. The original MSVC STL code had such an approach, but
+/// this approach uses less space for the data and is about 4% faster in the
+/// following benchmark.
+/// libcxx/benchmarks/std_format_spec_string_unicode.bench.cpp
+/// clang-format off
 pub static __entries: rt::Const<[u32; 403]> = rt::Const::new([
     0x001801bd, 0x00241819, 0x002c88b1, 0x002df801, 0x002e0805, 0x002e2005, 0x002e3801, 0x00308029, 0x00325851,
     0x00338001, 0x0036b019, 0x0036f815, 0x00373805, 0x0037500d, 0x00388801, 0x00398069, 0x003d3029, 0x003f5821,

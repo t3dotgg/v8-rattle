@@ -21,6 +21,11 @@ pub unsafe fn __construct_at_TypedObject_38f9(
     __Cr_construct_at_T_T_35_d9053::<TypedObject>(__location, TypedObject::new(__args))
 }
 
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
+
 #[inline]
 pub unsafe fn __destroy_at_unique_ptr_ObjectProperty(__loc: *mut unique_ptr_ObjectProperty) {
     unique_ptr_ObjectProperty::__Cr_dtor_6b4ec(__loc);

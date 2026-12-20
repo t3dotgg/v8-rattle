@@ -66,9 +66,9 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_M
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 
 impl Span<u8, *mut u8> {
-    // Span::operator[]
-    //
-    // Returns a reference to the i'th element of this span.
+    /// Span::operator[]
+    ///
+    /// Returns a reference to the i'th element of this span.
     #[inline]
     pub unsafe fn absl_op_index_usize_const_7bb61(self, i: usize) -> *mut u8 {
         HardeningAssertLT_usize_usize(i, self.size());
@@ -77,10 +77,10 @@ impl Span<u8, *mut u8> {
 }
 
 impl Span<IRObject, *const IRObject> {
-    // Span::front()
-    //
-    // Returns a reference to the first element of this span. The span must not
-    // be empty.
+    /// Span::front()
+    ///
+    /// Returns a reference to the first element of this span. The span must not
+    /// be empty.
     #[inline]
     pub unsafe fn front(self) -> *const IRObject {
         HardeningAssertGT_usize_usize(self.size(), 0);
@@ -89,9 +89,11 @@ impl Span<IRObject, *const IRObject> {
 }
 
 impl Span<u8, *const u8> {
-    // Span::remove_prefix()
-    //
-    // Removes the first `n` elements from the span.
+    // Span mutations
+
+    /// Span::remove_prefix()
+    ///
+    /// Removes the first `n` elements from the span.
     #[inline]
     pub unsafe fn remove_prefix(this: *mut Self, n: usize) {
         HardeningAssertGE_usize_usize((*this).size(), n);
@@ -100,13 +102,27 @@ impl Span<u8, *const u8> {
     }
 }
 
-// Support for absl::Hash.
+/// Support for absl::Hash.
 #[inline]
 pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, v: Span<i32, *const i32>) -> MixingHashState {
     HashStateBase_MixingHashState::combine_contiguous::<i32>(h, v.data(), v.size())
 }
 
-// operator==
+// Span relationals
+
+// Equality is compared element-by-element, while ordering is lexicographical.
+// We provide three overloads for each operator to cover any combination on the
+// left or right hand side of mutable Span<T>, read-only Span<const T>, and
+// convertible-to-read-only Span<T>.
+// TODO(zhangxy): Due to MSVC overload resolution bug with partial ordering
+// template functions, 5 overloads per operator is needed as a workaround. We
+// should update them to 3 overloads per operator using non-deduced context like
+// string_view, i.e.
+// - (Span<T>, Span<T>)
+// - (Span<T>, non_deduced<Span<const T>>)
+// - (non_deduced<Span<const T>>, Span<T>)
+
+/// operator==
 #[inline]
 pub unsafe fn op_eq_const_i32(a: Span<i32, *const i32>, b: Span<i32, *const i32>) -> bool {
     EqualImpl_Span_const_i32(a, b)

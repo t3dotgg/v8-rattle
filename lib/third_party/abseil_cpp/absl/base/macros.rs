@@ -28,4 +28,7 @@
 // From third_party/abseil-cpp/absl/base/macros.h
 
 #[inline]
-pub unsafe fn HardeningAbort() -> ! { rt::trap() }
+pub unsafe fn HardeningAbort() -> ! {
+    // Needed when this function is inlined
+    rt::trap()
+}

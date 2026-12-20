@@ -56,6 +56,11 @@ use crate::src::sandbox::trusted_pointer_tag::kBytecodeArrayTrustedPointerTag;
 use crate::src::utils::memcopy::CopyBytes;
 
 impl BytecodeArray {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// The length of this bytecode array, in bytes.
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 { (*this).length_.internal_load_const_f32e3().value() }
 
@@ -69,11 +74,13 @@ impl BytecodeArray {
         TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(&raw mut (*this).length_, Smi::FromInt(value));
     }
 
+    /// The handler table contains offsets of exception handlers.
     #[inline]
     pub unsafe fn handler_table(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
         (*this).handler_table_.internal_load_const_c9841()
     }
 
+    /// The handler table contains offsets of exception handlers.
     #[inline]
     pub unsafe fn set_handler_table(
         this: *mut Self,
@@ -107,6 +114,12 @@ impl BytecodeArray {
         );
     }
 
+    /// The BytecodeWrapper for this BytecodeArray. When the sandbox is enabled,
+    /// the BytecodeArray lives in trusted space outside of the sandbox, but the
+    /// wrapper object lives inside the main heap and therefore inside the
+    /// sandbox. As such, the wrapper object can be used in cases where a
+    /// BytecodeArray needs to be referenced alongside other tagged pointer
+    /// references (so for example inside a FixedArray).
     #[inline]
     pub unsafe fn wrapper(this: *const Self) -> internal_Tagged_c3d49<BytecodeWrapper, Tagged_HeapObject> {
         (*this).wrapper_.internal_load_const_2c95f()
@@ -126,6 +139,13 @@ impl BytecodeArray {
         );
     }
 
+    /// Source position table. Can contain:
+    /// * A Smi encoding the UnoptimizedCompileFlags coverage state (initial value
+    /// before source positions are collected, or if an error occurred while
+    /// explicitly collecting source positions for pre-existing bytecode).
+    /// * empty_trusted_byte_array (for bytecode generated for functions that will
+    /// never have source positions, e.g. native functions).
+    /// * TrustedByteArray (if source positions were collected for the bytecode)
     #[inline]
     pub unsafe fn source_position_table(
         this: *const Self,
@@ -137,6 +157,13 @@ impl BytecodeArray {
         )
     }
 
+    /// Source position table. Can contain:
+    /// * A Smi encoding the UnoptimizedCompileFlags coverage state (initial value
+    /// before source positions are collected, or if an error occurred while
+    /// explicitly collecting source positions for pre-existing bytecode).
+    /// * empty_trusted_byte_array (for bytecode generated for functions that will
+    /// never have source positions, e.g. native functions).
+    /// * TrustedByteArray (if source positions were collected for the bytecode)
     #[inline]
     pub unsafe fn set_source_position_table(
         this: *mut Self,
@@ -152,11 +179,25 @@ impl BytecodeArray {
         );
     }
 
+    /// Source position table. Can contain:
+    /// * A Smi encoding the UnoptimizedCompileFlags coverage state (initial value
+    /// before source positions are collected, or if an error occurred while
+    /// explicitly collecting source positions for pre-existing bytecode).
+    /// * empty_trusted_byte_array (for bytecode generated for functions that will
+    /// never have source positions, e.g. native functions).
+    /// * TrustedByteArray (if source positions were collected for the bytecode)
     #[inline]
     pub unsafe fn has_source_position_table(this: *const Self, p1: AcquireLoadTag) -> bool {
         IsTrustedByteArray(Self::raw_source_position_table(this, kAcquireLoad).base)
     }
 
+    /// Source position table. Can contain:
+    /// * A Smi encoding the UnoptimizedCompileFlags coverage state (initial value
+    /// before source positions are collected, or if an error occurred while
+    /// explicitly collecting source positions for pre-existing bytecode).
+    /// * empty_trusted_byte_array (for bytecode generated for functions that will
+    /// never have source positions, e.g. native functions).
+    /// * TrustedByteArray (if source positions were collected for the bytecode)
     #[inline]
     pub unsafe fn clear_source_position_table(this: *mut Self, p1: ReleaseStoreTag) {
         TaggedMember_3362::internal_Release_Store_no_write_barrier_T_e8799(
@@ -214,9 +255,11 @@ impl BytecodeArray {
     #[inline]
     pub unsafe fn frame_size(this: *const Self) -> i32 { (*this).frame_size_ }
 
+    /// Note: The register count is derived from frame_size.
     #[inline]
     pub unsafe fn register_count(this: *const Self) -> i32 { Self::frame_size(this) / kSystemPointerSize }
 
+    /// Note: the parameter count includes the implicit 'this' receiver.
     #[inline]
     pub unsafe fn parameter_count(this: *const Self) -> u16 { (*this).parameter_size_ }
 
@@ -260,6 +303,8 @@ impl BytecodeArray {
         }
     }
 
+    /// Clear uninitialized padding space. This ensures that the snapshot content
+    /// is deterministic.
     #[inline]
     pub unsafe fn clear_padding(this: *mut Self) {
         let data_size = Self::kHeaderSize.wrapping_add(Self::length(this));
@@ -278,6 +323,8 @@ impl BytecodeArray {
         Self::has_source_position_table(this, kAcquireLoad)
     }
 
+    /// If source positions have not been collected or an exception has been thrown
+    /// this will return the empty_trusted_byte_array.
     #[inline]
     pub unsafe fn SourcePositionTable(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
         // WARNING: This function may be called from a background thread, hence
@@ -290,9 +337,11 @@ impl BytecodeArray {
         Heap::empty_trusted_byte_array(Isolate::heap(Isolate::Current()))
     }
 
+    /// Raw accessors to access these fields during code cache deserialization.
     #[inline]
     pub unsafe fn raw_constant_pool(this: *const Self) -> Tagged_Union_Smi_TrustedFixedArray {
         let value = Tagged_Object::new_TaggedImpl_1_usize((*this).constant_pool_.internal_load_const_c9841().base.base);
+        // This field might be 0 during deserialization.
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e337f::<TrustedFixedArray>(
             value,
             SourceLocation::CurrentIfDebug(),
@@ -302,24 +351,32 @@ impl BytecodeArray {
     #[inline]
     pub unsafe fn raw_handler_table(this: *const Self) -> Tagged_Union_Smi_TrustedByteArray {
         let value = Tagged_Object::new_TaggedImpl_1_usize((*this).handler_table_.internal_load_const_c9841().base.base);
+        // This field might be 0 during deserialization.
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e337f::<TrustedByteArray>(
             value,
             SourceLocation::CurrentIfDebug(),
         )
     }
 
+    /// This accessor can also be used when it's not guaranteed that a source
+    /// position table exists, for example because it hasn't been collected. In
+    /// that case, a Smi encoding the coverage flags will be returned.
     #[inline]
     pub unsafe fn raw_source_position_table(
         this: *const Self,
         p1: AcquireLoadTag,
     ) -> Tagged_Union_Smi_TrustedByteArray {
         let value = TaggedMember_3362::internal_Acquire_Load_const_25723(&raw const (*this).source_position_table_);
+        // This field holds a Smi (0 during deserialization, or encoded coverage flags
+        // if source positions have not been collected) or a TrustedByteArray.
         value
     }
 
     #[inline]
     pub unsafe fn BytecodeArraySize(this: *const Self) -> i32 { Self::SizeFor(Self::length(this)) }
 
+    /// Returns the size of bytecode and its metadata. This includes the size of
+    /// bytecode, constant pool, source position table, and handler table.
     #[inline]
     pub unsafe fn SizeIncludingMetadata(this: *const Self) -> i32 {
         let mut size = Self::BytecodeArraySize(this);
@@ -348,6 +405,11 @@ impl BytecodeArray {
         size
     }
 
+    /// Mark this BytecodeArray as successfully verified. Must only be called by
+    /// the BytecodeVerifier after successful verification.
+    /// Under the hood, this will "publish" the BytecodeArray, making it
+    /// accessible to the sandbox. As such, (only) after this step the
+    /// BytecodeArray can be executed in the interpreter.
     #[inline]
     pub unsafe fn MarkVerified(this: *mut Self, isolate: IsolateForSandbox) {
         // Only once bytecode has been verified do we "publish" it, thereby making it
@@ -547,7 +609,6 @@ impl BytecodeArray {
         Self::Disassemble_Handle_BytecodeArray(handle, os);
     }
 
-    // static
     pub unsafe fn Disassemble_Handle_BytecodeArray(handle: Handle<Self>, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_u16(
@@ -779,7 +840,7 @@ impl BytecodeArray {
             as i32
     }
 
-    // Maximal memory consumption for a single BytecodeArray.
+    /// Maximal memory consumption for a single BytecodeArray.
     pub const kMaxSize: i32 = 512 * MB;
 
     #[inline]

@@ -30,7 +30,7 @@ pub unsafe fn sincos_eval(u: NumberPair_f64, sin_u: *mut NumberPair_f64, cos_u: 
     //   y - y^3/3! + y^5/5! - y^7/7! = ...
     // ~ u_hi + u_hi^3 * (-1/6 + u_hi^2 * (1/120 - u_hi^2 * 1/5040)) +
     //        + u_lo (1 + u_hi^2 * (-1/2 + u_hi^2 / 24))
-    let u_hi_sq = u.hi * u.hi;
+    let u_hi_sq = u.hi * u.hi; // Error < ulp(u_hi^2) < 2^(-6 - 52) = 2^-58.
     // p1 ~ 1/120 + u_hi^2 / 5040.
     let p1 = multiply_add(u_hi_sq, -0.0001984126984126984, 0.008333333333333333);
     // q1 ~ -1/2 + u_hi^2 / 24.
@@ -41,6 +41,8 @@ pub unsafe fn sincos_eval(u: NumberPair_f64, sin_u: *mut NumberPair_f64, cos_u: 
     // q2 ~ 1 + u_hi^2 (-1/2 + u_hi^2 / 24)
     let q2 = multiply_add(u_hi_sq, q1, 1.0);
     let sin_lo = multiply_add(u_hi_3, p2, u.lo * q2);
+    // Overall, |sin(y) - (u_hi + sin_lo)| < 2*ulp(u_hi^3) < 2^-69.
+
     // Evaluate cos(y) = cos(x - k * (pi/128))
     // We use the degree-8 Taylor approximation:
     //   cos(y) ~ 1 - y^2/2 + y^4/4! - y^6/6! + y^8/8!
@@ -57,7 +59,7 @@ pub unsafe fn sincos_eval(u: NumberPair_f64, sin_u: *mut NumberPair_f64, cos_u: 
     let u_hi_neg_half: f64 = -0.5 * u.hi;
     let mut v = NumberPair_f64::new();
     v.hi = multiply_add(u.hi, u_hi_neg_half, 1.0);
-    v.lo = 1.0 - v.hi;
+    v.lo = 1.0 - v.hi; // Exact
     v.lo = multiply_add(u.hi, u_hi_neg_half, v.lo);
     // r1 ~ -1/720 + u_hi^2 / 40320
     let r1 = multiply_add(u_hi_sq, 2.48015873015873e-05, -0.001388888888888889);
@@ -70,6 +72,8 @@ pub unsafe fn sincos_eval(u: NumberPair_f64, sin_u: *mut NumberPair_f64, cos_u: 
     // s2 ~ v_lo + u_hi * u_lo * (-1 + u_hi^2 / 6)
     let s2 = multiply_add(u_hi_u_lo, s1, v.lo);
     let cos_lo = multiply_add(u_hi_4, r2, s2);
+    // Overall, |cos(y) - (v_hi + cos_lo)| < 2*ulp(u_hi^4) < 2^-75.
+
     *sin_u = exact_add_1_f64(u.hi, sin_lo);
     *cos_u = exact_add_1_f64(v.hi, cos_lo);
     multiply_add(
@@ -113,7 +117,7 @@ pub unsafe fn sincos_eval_DyadicFloat_128_ref(
     );
 }
 
-// sin(u) ~ x - x^3/3! + x^5/5! - x^7/7! + x^9/9! - x^11/11! + x^13/13!
+/// sin(u) ~ x - x^3/3! + x^5/5! - x^7/7! + x^9/9! - x^11/11! + x^13/13!
 pub static sincos_eval_SIN_COEFFS: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
@@ -152,7 +156,7 @@ pub static sincos_eval_SIN_COEFFS: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Con
     },
 ]);
 
-// cos(u) ~ 1 - x^2/2 + x^4/4! - x^6/6! + x^8/8! - x^10/10! + x^12/12!
+/// cos(u) ~ 1 - x^2/2 + x^4/4! - x^6/6! + x^8/8! - x^10/10! + x^12/12!
 pub static sincos_eval_COS_COEFFS: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },

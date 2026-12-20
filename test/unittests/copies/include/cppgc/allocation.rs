@@ -161,10 +161,10 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
 use crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappable;
 use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
 
-// Dispatch based on compile-time information.
-//
-// Default implementation is for a custom space with >`kDefaultAlignment` byte
-// alignment.
+/// Dispatch based on compile-time information.
+///
+/// Default implementation is for a custom space with >`kDefaultAlignment` byte
+/// alignment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MakeGarbageCollectedTraitInternal_AllocationDispatcher_d292 {
@@ -2770,6 +2770,13 @@ impl
         CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_TestBody_LargeNormalObject,
     >
 {
+    /// *
+    /// Allocates memory for an object of type T.
+    ///
+    /// \param handle AllocationHandle identifying the heap to allocate the object
+    ///  on.
+    /// \param size The size that should be reserved for the object.
+    /// \returns the memory to construct an object of type T on.
     #[inline(always)]
     pub unsafe fn cppgc_Allocate_AllocationHandle_ref_usize_05829(
         handle: *mut AllocationHandle,
@@ -8143,13 +8150,13 @@ impl MakeGarbageCollectedTrait<DynamicallySizedObject> {
     }
 }
 
-// *
-// Constructs a managed object of type T where T transitively inherits from
-// GarbageCollected.
-//
-// \param args List of arguments with which an instance of T will be
-//  constructed.
-// \returns an instance of type T.
+/// *
+/// Constructs a managed object of type T where T transitively inherits from
+/// GarbageCollected.
+///
+/// \param args List of arguments with which an instance of T will be
+///  constructed.
+/// \returns an instance of type T.
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_LargeNormalObject(
     handle: *mut AllocationHandle,
@@ -9848,15 +9855,15 @@ pub unsafe fn MakeGarbageCollected_DummyWrappable(handle: *mut AllocationHandle)
     object
 }
 
-// *
-// Constructs a managed object of type T where T transitively inherits from
-// GarbageCollected. Created objects will have additional bytes appended to
-// it. Allocated memory would suffice for `sizeof(T) + additional_bytes`.
-//
-// \param additional_bytes Denotes how many bytes to append to T.
-// \param args List of arguments with which an instance of T will be
-//  constructed.
-// \returns an instance of type T.
+/// *
+/// Constructs a managed object of type T where T transitively inherits from
+/// GarbageCollected. Created objects will have additional bytes appended to
+/// it. Allocated memory would suffice for `sizeof(T) + additional_bytes`.
+///
+/// \param additional_bytes Denotes how many bytes to append to T.
+/// \param args List of arguments with which an instance of T will be
+///  constructed.
+/// \returns an instance of type T.
 #[inline(always)]
 pub unsafe fn MakeGarbageCollected_DynamicallySized_AdditionalBytes(
     handle: *mut AllocationHandle,

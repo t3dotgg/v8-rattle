@@ -561,8 +561,11 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
 ) {
     // Filter out duplicate sources. (A single wasm function might be inlined more
     // than once.)
+    // function id
     let mut sources = vector_i32::new();
     let _sources = rt::guard(&raw mut sources);
+    // function id
+    // source index
     let mut source_map = unordered_map_i32_usize::new();
     let _source_map = rt::guard(&raw mut source_map);
     for mut pos in rt::values(positions.begin(), positions.end()) {
@@ -578,6 +581,7 @@ pub unsafe fn JsonPrintAllSourceWithPositionsWasm(
             // The hashmap stores the index to the entry in the source map.
             vector_i32::__Cr_push_back_T_7444b(&raw mut sources, pos.inlinee_func_index);
         }
+        // Don't do anything if it was already inserted.
     }
     // Print inlining sources.
     op_shl_char_traits_i8_i8_ptr(os, c"\"sources\": {".as_ptr());
@@ -853,7 +857,7 @@ pub unsafe fn GetVisualizerLogFileName(
     unique_ptr_i8_array::new_445(buffer)
 }
 
-// Don't clobber one wrapper's output with another's.
+/// Don't clobber one wrapper's output with another's.
 pub static GetVisualizerLogFileName_fast_call_wrappers_count: rt::Global<i32> = rt::Global::new(0);
 
 pub unsafe fn SafeId(node: *mut Node) -> i32 { (if node.is_null() { u32::MAX } else { Node::id(node) }) as i32 }
@@ -1709,7 +1713,7 @@ impl GraphC1Visualizer {
                 let top = LiveRange::TopLevel_const(range);
                 let mut index: i32 = -1;
                 if TopLevelLiveRange::HasSpillRange(top) {
-                    index = kMaxInt;
+                    index = kMaxInt; // This hasn't been set yet.
                 } else if (*TopLevelLiveRange::GetSpillOperand(top)).IsConstant() {
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_i32(
@@ -1864,6 +1868,19 @@ pub unsafe fn op_shl_AsRPO_ref(os: *mut ostream, ar: *const AsRPO) -> *mut ostre
     rt::local!(local_zone, Zone);
     Zone::ctor(local_zone, allocator, c"operator<<".as_ptr());
     let _local_zone = rt::guard(local_zone);
+    // Do a post-order depth-first search on the RPO graph. For every node,
+    // print:
+    //
+    //   - the node id
+    //   - the operator mnemonic
+    //   - in square brackets its parameter (if present)
+    //   - in parentheses the list of argument ids and their mnemonics
+    //   - the node type (if it is typed)
+
+    // Post-order guarantees that all inputs of a node will be printed before
+    // the node itself, if there are no cycles. Any cycles are broken
+    // arbitrarily.
+
     let mut state =
         ZoneVector::<u8>::new_usize_T_Zone_ptr(TFGraph::NodeCount((*ar).graph), kUnvisited as u8, local_zone);
     let mut stack = ZoneStack::<*mut Node>::new(local_zone);
@@ -2363,7 +2380,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
             {
                 let mut range_1 = rt::room!(string);
                 stringstream::str__const(&raw mut range_1, tooltip);
-                let ___range4 = rt::guard(&raw mut range_1);
+                let _range_1 = rt::guard(&raw mut range_1);
                 for c in rt::each(string::__Cr_begin_97e26(&raw mut range_1).__i_, string::end(&raw mut range_1).__i_) {
                     op_shl_AsEscapedUC16ForJSON_ref(os, &AsEscapedUC16ForJSON::new(*c as u16));
                 }
@@ -2409,7 +2426,7 @@ pub unsafe fn op_shl_InstructionOperandAsJSON_ref(
                     {
                         let mut range_2 = rt::room!(string);
                         stringstream::str__const(&raw mut range_2, tooltip);
-                        let ___range5 = rt::guard(&raw mut range_2);
+                        let _range_2 = rt::guard(&raw mut range_2);
                         for c in rt::each(
                             string::__Cr_begin_97e26(&raw mut range_2).__i_,
                             string::end(&raw mut range_2).__i_,
@@ -3003,7 +3020,7 @@ impl NodeOriginAsJSON {
 #[inline(always)]
 pub unsafe fn AsJSON(no: *const NodeOrigin) -> NodeOriginAsJSON { NodeOriginAsJSON::new(no) }
 
-// Small helper that deduplicates SharedFunctionInfos.
+/// Small helper that deduplicates SharedFunctionInfos.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceIdAssigner {

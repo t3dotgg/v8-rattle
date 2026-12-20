@@ -12,7 +12,7 @@ use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedC
 use crate::src::base::strings::HexCharOfValue;
 
 impl Bignum {
-    // Guaranteed to lie in one Bigit.
+    /// Guaranteed to lie in one Bigit.
     pub unsafe fn AssignUInt16(this: *mut Self, value: u16) {
         Self::Zero(this);
         if value == 0 {
@@ -90,7 +90,7 @@ impl Bignum {
             *__Cr_array_b7f31::<u32, 128>::op_index(&raw mut (*this).bigits_, i as usize) = current_bigit;
         }
         (*this).used_digits_ = needed_bigits.wrapping_sub(1);
-        let mut most_significant_bigit: u32 = 0;
+        let mut most_significant_bigit: u32 = 0; // Could be = 0;
         let mut j: i32 = 0;
         while j <= string_index {
             most_significant_bigit <<= 4;
@@ -110,6 +110,18 @@ impl Bignum {
         // If this has a greater exponent than other append zero-bigits to this.
         // After this call exponent_ <= other.exponent_.
         Self::Align(this, other);
+        // There are two possibilities:
+        //   aaaaaaaaaaa 0000  (where the 0s represent a's exponent)
+        //     bbbbb 00000000
+        //   ----------------
+        //   ccccccccccc 0000
+        // or
+        //    aaaaaaaaaa 0000
+        //  bbbbbbbbb 0000000
+        //  -----------------
+        //  cccccccccccc 0000
+        // In both cases we might need a carry bigit.
+
         Self::EnsureCapacity(
             this,
             1i32.wrapping_add(Self::BigitLength(this).max(Self::BigitLength(other))).wrapping_sub((*this).exponent_),
@@ -138,7 +150,9 @@ impl Bignum {
         (*this).used_digits_ = bigit_pos.max((*this).used_digits_);
     }
 
+    /// Precondition: this >= other.
     pub unsafe fn SubtractBignum(this: *mut Self, other: *const Self) {
+        // We require this to be bigger than other.
         Self::Align(this, other);
         let offset = (*other).exponent_.wrapping_sub((*this).exponent_);
         let mut borrow: u32 = 0;
@@ -189,6 +203,8 @@ impl Bignum {
         if (*this).used_digits_ == 0 {
             return;
         }
+        // The product of a bigit with the factor is of size kBigitSize + 32.
+        // Assert that this number + 1 (for the carry) fits into double chunk.
         let mut carry: usize = 0;
         let mut i: i32 = 0;
         while i < (*this).used_digits_ {
@@ -322,6 +338,8 @@ impl Bignum {
                 accumulator as u32 & Self::kBigitMask;
             accumulator = accumulator.wrapping_shr(Self::kBigitSize as u32);
         }
+        // Since the result was guaranteed to lie inside the number the
+        // accumulator must be 0 now.
         // Don't forget to update the used_digits and the exponent.
         (*this).used_digits_ = product_length;
         (*this).exponent_ = (*this).exponent_.wrapping_mul(2);
@@ -394,7 +412,11 @@ impl Bignum {
         Self::ShiftLeft(this, shifts.wrapping_mul(power_exponent));
     }
 
-    // Precondition: this/other < 16bit.
+    /// Pseudocode:
+    ///  int result = this / other;
+    ///  this = this % other;
+    /// In the worst case this function is in O(this/other).
+    /// Precondition: this/other < 16bit.
     pub unsafe fn DivideModuloIntBignum(this: *mut Self, other: *const Self) -> u16 {
         // Easy case: if we have less digits than the divisor than the result is 0.
         // Note: this handles the case where this == 0, too.
@@ -406,6 +428,9 @@ impl Bignum {
         // Start by removing multiples of 'other' until both numbers have the same
         // number of digits.
         while Self::BigitLength(this) > Self::BigitLength(other) {
+            // This naive approach is extremely inefficient if the this divided other
+            // might be big. This function is implemented for doubleToString where
+            // the result should be small (less than 10).
             // Remove the multiples of the first digit.
             // Example this = 23 and other equals 9. -> Remove 2 multiples.
             result = result.wrapping_add(*__Cr_array_b7f31::<u32, 128>::op_index(
@@ -470,6 +495,7 @@ pub unsafe fn SizeInHexChars_u32(mut number: u32) -> i32 {
 
 impl Bignum {
     pub unsafe fn ToHexString(this: *const Self, buffer: *mut i8, buffer_size: i32) -> bool {
+        // Each bigit must be printable as separate hex-character.
         let kHexCharsPerBigit = Self::kBigitSize / 4;
         if (*this).used_digits_ == 0 {
             if buffer_size < 2 {
@@ -562,11 +588,13 @@ impl Bignum {
             if bigit_a > bigit_b {
                 return 1;
             }
+            // Otherwise they are equal up to this digit. Try the next digit.
             i = i.wrapping_sub(1);
         }
         0
     }
 
+    /// Returns Compare(a + b, c);
     pub unsafe fn PlusCompare(a: *const Self, b: *const Self, c: *const Self) -> i32 {
         if Self::BigitLength(a) < Self::BigitLength(b) {
             return Self::PlusCompare(b, a, c);
@@ -668,6 +696,9 @@ impl Bignum {
         }
     }
 
+    /// Requires this to have enough capacity (no tests done).
+    /// Updates used_digits_ if necessary.
+    /// by must be < kBigitSize.
     pub unsafe fn BigitsShiftLeft(this: *mut Self, shift_amount: i32) {
         let mut carry: u32 = 0;
         let mut i: i32 = 0;
@@ -735,17 +766,17 @@ impl Bignum {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Bignum {
-    // Zero-initialize the bigits storage.
+    /// Zero-initialize the bigits storage.
     pub bigits_: __Cr_array_b7f31<u32, 128>,
     pub used_digits_: i32,
-    // The Bignum's value equals value(bigits_) * 2^(exponent_ * kBigitSize).
+    /// The Bignum's value equals value(bigits_) * 2^(exponent_ * kBigitSize).
     pub exponent_: i32,
 }
 
 impl Bignum {
-    // 3584 = 128 * 28. We can represent 2^3584 > 10^1000 accurately.
-    // This bignum can encode much bigger numbers, since it contains an
-    // exponent.
+    /// 3584 = 128 * 28. We can represent 2^3584 > 10^1000 accurately.
+    /// This bignum can encode much bigger numbers, since it contains an
+    /// exponent.
     pub const kMaxSignificantBits: i32 = 3584;
 
     #[inline]
@@ -767,30 +798,30 @@ impl Bignum {
     #[inline]
     pub unsafe fn Less(a: *const Self, b: *const Self) -> bool { Self::Compare(a, b) < 0 }
 
-    // Returns a + b == c
+    /// Returns a + b == c
     #[inline]
     pub unsafe fn PlusEqual(a: *const Self, b: *const Self, c: *const Self) -> bool { Self::PlusCompare(a, b, c) == 0 }
 
-    // Returns a + b <= c
+    /// Returns a + b <= c
     #[inline]
     pub unsafe fn PlusLessEqual(a: *const Self, b: *const Self, c: *const Self) -> bool {
         Self::PlusCompare(a, b, c) <= 0
     }
 
-    // Returns a + b < c
+    /// Returns a + b < c
     #[inline]
     pub unsafe fn PlusLess(a: *const Self, b: *const Self, c: *const Self) -> bool { Self::PlusCompare(a, b, c) < 0 }
 
     pub const kChunkSize: i32 = (size_of::<u32>() * 8) as i32;
 
-    // With bigit size of 28 we loose some bits, but a double still fits easily
-    // into two chunks, and more importantly we can use the Comba multiplication.
+    /// With bigit size of 28 we loose some bits, but a double still fits easily
+    /// into two chunks, and more importantly we can use the Comba multiplication.
     pub const kBigitSize: i32 = 28;
 
     pub const kBigitMask: u32 = ((1i32 << Self::kBigitSize) - 1) as u32;
 
-    // Every instance allocates kBigitLength chunks on the stack. Bignums cannot
-    // grow. There are no checks if the stack-allocated space is sufficient.
+    /// Every instance allocates kBigitLength chunks on the stack. Bignums cannot
+    /// grow. There are no checks if the stack-allocated space is sufficient.
     pub const kBigitCapacity: i32 = Self::kMaxSignificantBits / Self::kBigitSize;
 
     #[inline]
@@ -800,7 +831,7 @@ impl Bignum {
         }
     }
 
-    // BigitLength includes the "hidden" digits encoded in the exponent.
+    /// BigitLength includes the "hidden" digits encoded in the exponent.
     #[inline]
     pub unsafe fn BigitLength(this: *const Self) -> i32 { (*this).used_digits_.wrapping_add((*this).exponent_) }
 }

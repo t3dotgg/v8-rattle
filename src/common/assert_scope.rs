@@ -11,16 +11,16 @@ use crate::src::base::enum_set::EnumSet;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::execution::isolate::Isolate;
 
-// All asserts are allowed by default except for one, and the cleared bit is not
-// set.
+/// All asserts are allowed by default except for one, and the cleared bit is not
+/// set.
 pub const kInitialValue: EnumSet<u32, u32> = EnumSet::<u32, u32> { bits_: 0xffffffdf, _of: std::marker::PhantomData };
 
-// The cleared value is the only one where ASSERT_TYPE_IS_VALID_MARKER is not
-// set.
+/// The cleared value is the only one where ASSERT_TYPE_IS_VALID_MARKER is not
+/// set.
 pub const kClearedValue: EnumSet<u32, u32> = EnumSet::<u32, u32> { bits_: 0, _of: std::marker::PhantomData };
 
-// Thread-local storage for assert data. It has only what differs from
-// kInitialValue, since a thread local of Rattle begins as zeros.
+/// Thread-local storage for assert data. It has only what differs from
+/// kInitialValue, since a thread local of Rattle begins as zeros.
 rt::thread_local! { pub static current_per_thread_assert_difference: u32; }
 
 pub unsafe fn CurrentPerThreadAsserts() -> EnumSet<u32, u32> {
@@ -104,7 +104,6 @@ impl<const kAllow: bool, const kTypes0: u32> internal_PerThreadAssertScope_989cf
         (*this).old_data_ = kClearedValue;
     }
 
-    // static
     pub unsafe fn IsAllowed<const N: u32, const M: u32>() -> bool {
         // For what is allowed at first this asks whether the difference has none.
         let kBits: u32 = N;
@@ -536,6 +535,10 @@ impl ThrowOnJavascriptExecution {
 }
 
 pub type PerThreadAssertType = u32;
+/// Dummy type for indicating a valid PerThreadAsserts data. This is
+/// represented by an always-on bit, and is cleared when a scope's saved data
+/// is zeroed -- it should never be set or cleared on the actual per-thread
+/// data by a scope.
 pub const ASSERT_TYPE_IS_VALID_MARKER: PerThreadAssertType = 0;
 pub const SAFEPOINTS_ASSERT: PerThreadAssertType = 1;
 pub const HEAP_ALLOCATION_ASSERT: PerThreadAssertType = 2;
@@ -544,15 +547,16 @@ pub const HANDLE_DEREFERENCE_ASSERT: PerThreadAssertType = 4;
 pub const HANDLE_USAGE_ON_ALL_THREADS_ASSERT: PerThreadAssertType = 5;
 pub const CODE_DEPENDENCY_CHANGE_ASSERT: PerThreadAssertType = 6;
 pub const CODE_ALLOCATION_ASSERT: PerThreadAssertType = 7;
+/// Dummy type for disabling GC mole.
 pub const GC_MOLE: PerThreadAssertType = 8;
 pub const POSITION_INFO_SLOW_ASSERT: PerThreadAssertType = 9;
 
-// Empty assert scope, used for debug-only scopes in release mode so that
-// the release-enabled PerThreadAssertScope is always an alias for, or a
-// subclass of PerThreadAssertScopeDebugOnly, and can be used in place of it.
-// This class is also templated so that it still has distinct instances for each
-// debug scope -- this is necessary for GCMole to be able to recognise
-// DisableGCMole scopes as distinct from other assert scopes.
+/// Empty assert scope, used for debug-only scopes in release mode so that
+/// the release-enabled PerThreadAssertScope is always an alias for, or a
+/// subclass of PerThreadAssertScopeDebugOnly, and can be used in place of it.
+/// This class is also templated so that it still has distinct instances for each
+/// debug scope -- this is necessary for GCMole to be able to recognise
+/// DisableGCMole scopes as distinct from other assert scopes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_PerThreadAssertScopeEmpty_b2a27<const kAllow: bool, const kTypes0: u32> {
@@ -572,8 +576,8 @@ pub struct internal_PerThreadAssertScopeEmpty_a2f5d<const kAllow: bool> {
 }
 
 impl<const kAllow: bool, const kTypes0: u32> internal_PerThreadAssertScopeEmpty_b2a27<kAllow, kTypes0> {
-    // Define a constructor to avoid unused variable warnings.
-    // NOLINTNEXTLINE
+    /// Define a constructor to avoid unused variable warnings.
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new() -> Self { Self { _empty: 0 } }
 }
@@ -794,8 +798,8 @@ impl DisallowHeapAccessIf {
     }
 }
 
-// Like MutexGuard but also asserts that no garbage collection happens while
-// we're holding the mutex.
+/// Like MutexGuard but also asserts that no garbage collection happens while
+/// we're holding the mutex.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoGarbageCollectionMutexGuard {

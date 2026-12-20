@@ -98,6 +98,9 @@ impl InRegexpImpl {
         );
     }
 
+    /// Strategy: Parse the input string into a path in the DFA. Pick a node in the
+    /// path and random walk from the node until we reach an end state or go back
+    /// to the original path.
     pub unsafe fn Mutate(
         this: *mut Self,
         path: *mut __Cr_vector_Edge_d92ad,
@@ -404,6 +407,9 @@ impl InRegexpImpl {
         }
     }
 
+    /// Remove a random loop in the DFA path and return the string from the
+    /// modified path. A loop is a subpath that starts and ends with the same
+    /// state.
     pub unsafe fn ShrinkByRemoveLoop(this: *mut Self, mut prng: BitGenRef, path: *mut __Cr_vector_Edge_d92ad) -> bool {
         rt::local!(state_appearances, vector_vector_i32);
         vector_vector_i32::__Cr_ctor_usize_7f8b1(state_appearances, RegexpDFA::state_count(&raw const (*this).dfa_));
@@ -456,6 +462,9 @@ impl InRegexpImpl {
         false
     }
 
+    /// Randomly pick a subpath and try to replace it with a shorter one. As this
+    /// might fail we keep trying until success or the maximum number of trials is
+    /// reached.
     pub unsafe fn ShrinkByFindShorterSubPath(
         this: *mut Self,
         mut prng: BitGenRef,
@@ -521,7 +530,7 @@ impl InRegexpImpl {
                 __Cr_vector_Edge_d92ad::begin(path).__Cr_op_add_isize_const_972f5(from_index as isize),
             );
             let _new_path = rt::guard(new_path);
-            __Cr_vector_Edge_d92ad::__Cr_insert_T_T_T_539_c4e87(
+            __Cr_vector_Edge_d92ad::__Cr_insert_T_T_T_542_c4e87(
                 new_path,
                 __wrap_iter::<*const RegexpDFA_Edge>::new_T_56(__Cr_vector_Edge_d92ad::end(new_path)),
                 __Cr_vector_Edge_d92ad::begin(new_subpath),

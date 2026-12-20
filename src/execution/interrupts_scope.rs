@@ -8,6 +8,10 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::{StackGuard, StackGuard_InterruptFlag};
 
 impl InterruptsScope {
+    /// Find the scope that intercepts this interrupt.
+    /// It may be outermost PostponeInterruptsScope or innermost
+    /// SafeForInterruptsScope if any.
+    /// Return whether the interrupt has been intercepted.
     pub unsafe fn Intercept(this: *mut Self, flag: StackGuard_InterruptFlag) -> bool {
         let mut last_postpone_scope: *mut Self = std::ptr::null_mut::<Self>();
         let mut current = this;
@@ -36,8 +40,8 @@ impl InterruptsScope {
     }
 }
 
-// Scope intercepts only interrupt which is part of its interrupt_mask and does
-// not affect other interrupts.
+/// Scope intercepts only interrupt which is part of its interrupt_mask and does
+/// not affect other interrupts.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterruptsScope {
@@ -74,10 +78,10 @@ impl InterruptsScope {
     }
 }
 
-// Support for temporarily postponing interrupts. When the outermost
-// postpone scope is left the interrupts will be re-enabled and any
-// interrupts that occurred while in the scope will be taken into
-// account.
+/// Support for temporarily postponing interrupts. When the outermost
+/// postpone scope is left the interrupts will be re-enabled and any
+/// interrupts that occurred while in the scope will be taken into
+/// account.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PostponeInterruptsScope {
@@ -104,9 +108,9 @@ impl PostponeInterruptsScope {
     }
 }
 
-// Support for overriding PostponeInterruptsScope. Interrupt is not ignored if
-// innermost scope is SafeForInterruptsScope ignoring any outer
-// PostponeInterruptsScopes.
+/// Support for overriding PostponeInterruptsScope. Interrupt is not ignored if
+/// innermost scope is SafeForInterruptsScope ignoring any outer
+/// PostponeInterruptsScopes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SafeForInterruptsScope {

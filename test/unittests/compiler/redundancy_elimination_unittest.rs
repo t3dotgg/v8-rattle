@@ -212,6 +212,9 @@ pub static kNumberOperationHints: rt::Const<[NumberOperationHint; 4]> = rt::Cons
     number_operation_hint::kNumberOrOddball,
 ]);
 
+// -----------------------------------------------------------------------------
+// CheckBounds
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckBounds_Test {
@@ -253,6 +256,8 @@ impl RedundancyEliminationTest_CheckBounds_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckBounds_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckBounds
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -515,6 +520,9 @@ impl RedundancyEliminationTest_CheckBounds_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckNumber
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
@@ -559,6 +567,8 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckNumber
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -819,6 +829,9 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckReceiver
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckReceiver_Test {
@@ -860,6 +873,8 @@ impl RedundancyEliminationTest_CheckReceiver_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckReceiver_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckReceiver
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1074,6 +1089,9 @@ impl RedundancyEliminationTest_CheckReceiver_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckReceiverOrNullOrUndefined
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test {
@@ -1118,6 +1136,8 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test {
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckReceiverOrNullOrUndefined
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1601,6 +1621,9 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckRece
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckString
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test {
@@ -1645,6 +1668,8 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckString
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1904,6 +1929,9 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckSymbol
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckSymbol_Test {
@@ -1945,6 +1973,8 @@ impl RedundancyEliminationTest_CheckSymbol_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckSymbol_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckSymbol
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2159,6 +2189,9 @@ impl RedundancyEliminationTest_CheckSymbol_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedFloat64ToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
@@ -2201,6 +2234,8 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedFloat64ToInt32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedFloat64ToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2494,6 +2529,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedFloat64ToInt64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
@@ -2536,6 +2574,8 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedFloat64ToInt64_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedFloat64ToInt64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2829,6 +2869,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedInt32ToTaggedSigned
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
@@ -2872,6 +2915,8 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedInt32ToTaggedSigned
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3132,6 +3177,9 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedInt64ToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedInt64ToInt32_Test {
@@ -3174,6 +3222,8 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedInt64ToInt32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedInt64ToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3431,6 +3481,9 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedInt64ToTaggedSigned
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
@@ -3474,6 +3527,8 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedInt64ToTaggedSigned
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3734,6 +3789,9 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedTaggedSignedToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
@@ -3777,6 +3835,8 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedTaggedSignedToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4037,6 +4097,9 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedTaggedToFloat64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
@@ -4080,6 +4143,8 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedTaggedToFloat64_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedTaggedToFloat64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4689,6 +4754,9 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedTaggedToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedTaggedToInt32_Test {
@@ -4731,6 +4799,8 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedTaggedToInt32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedTaggedToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5369,6 +5439,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedTaggedToInt64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedTaggedToInt64_Test {
@@ -5411,6 +5484,8 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedTaggedToInt64_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedTaggedToInt64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5703,6 +5778,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedTaggedToTaggedPointer
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
@@ -5746,6 +5824,8 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedTaggedToTaggedPointer
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6006,6 +6086,9 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedTaggedToTaggedSigned
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
@@ -6049,6 +6132,8 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedTaggedToTaggedSigned
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6309,6 +6394,9 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedTruncateTaggedToWord32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
@@ -6353,6 +6441,8 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedTruncateTaggedToWord32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6950,6 +7040,9 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedUint32Bounds
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedUint32Bounds_Test {
@@ -6992,6 +7085,8 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedUint32Bounds_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedUint32Bounds
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7254,6 +7349,9 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedUint32ToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedUint32ToInt32_Test {
@@ -7296,6 +7394,8 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedUint32ToInt32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedUint32ToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7553,6 +7653,9 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedUint32ToTaggedSigned
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
@@ -7596,6 +7699,8 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedUint32ToTaggedSigned
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7856,6 +7961,9 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedUint64Bounds
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedUint64Bounds_Test {
@@ -7898,6 +8006,8 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedUint64Bounds_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedUint64Bounds
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8160,6 +8270,9 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedUint64ToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedUint64ToInt32_Test {
@@ -8202,6 +8315,8 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedUint64ToInt32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedUint64ToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8459,6 +8574,9 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedUint64ToTaggedSigned
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
@@ -8502,6 +8620,8 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
         RedundancyEliminationTest::ctor(this as *mut RedundancyEliminationTest, 4);
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedUint64ToTaggedSigned
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8762,6 +8882,9 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// SpeculativeNumberEqual
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_Test {
@@ -8806,6 +8929,8 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SpeculativeNumberEqual
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9604,6 +9729,9 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// SpeculativeNumberLessThan
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterType_Test {
@@ -9650,6 +9778,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                 .0
                 .0
                 .slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SpeculativeNumberLessThan
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -10448,6 +10578,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// SpeculativeNumberLessThanOrEqual
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBetterType_Test {
@@ -10498,6 +10631,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                 .0
                 .0
                 .slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SpeculativeNumberLessThanOrEqual
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -11305,6 +11440,9 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// SpeculativeNumberAdd
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Test {
@@ -11349,6 +11487,8 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SpeculativeNumberAdd
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -12015,6 +12155,9 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// SpeculativeNumberSubtract
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterType_Test {
@@ -12061,6 +12204,8 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                 .0
                 .0
                 .slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SpeculativeNumberSubtract
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -12727,6 +12872,9 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// SpeculativeSmallIntegerAdd
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterType_Test {
@@ -12773,6 +12921,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                 .0
                 .0
                 .slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SpeculativeSmallIntegerAdd
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -13439,6 +13589,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// SpeculativeSmallIntegerSubtract
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBetterType_Test {
@@ -13488,6 +13641,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                 .0
                 .0
                 .slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SpeculativeSmallIntegerSubtract
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -14160,6 +14315,9 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
     pub unsafe fn dtor(this: *mut Self) { RedundancyEliminationTest::dtor(this as *mut RedundancyEliminationTest); }
 }
 
+// -----------------------------------------------------------------------------
+// SpeculativeToNumber
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test {
@@ -14204,6 +14362,8 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
         *(this as *mut *const rt::Table) =
             &raw const RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SpeculativeToNumber
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

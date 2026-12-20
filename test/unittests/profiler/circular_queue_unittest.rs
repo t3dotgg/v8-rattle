@@ -70,6 +70,8 @@ impl CircularQueueTest_SamplingCircularQueue_Test {
         let kMaxRecordsInQueue: i32 = 4;
         rt::local!(scq, SamplingCircularQueue_isize_4);
         SamplingCircularQueue_isize_4::ctor(scq);
+        // Check that we are using non-reserved values.
+        // Fill up the first chunk.
         rt::check!(SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
         for i in 1..1i32.wrapping_add(kMaxRecordsInQueue) as isize {
             let rec = SamplingCircularQueue_isize_4::StartEnqueue(scq);
@@ -77,7 +79,9 @@ impl CircularQueueTest_SamplingCircularQueue_Test {
             *rec = i;
             SamplingCircularQueue_isize_4::FinishEnqueue(scq);
         }
+        // The queue is full, enqueue is not allowed.
         rt::check!(SamplingCircularQueue_isize_4::StartEnqueue(scq).is_null(), V8_Fatal, c"!scq.StartEnqueue()");
+        // Try to enqueue when the queue is full. Consumption must be available.
         rt::check!(!SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"scq.Peek()");
         for _ in 0..10i32 {
             let rec = SamplingCircularQueue_isize_4::StartEnqueue(scq);
@@ -96,6 +100,7 @@ impl CircularQueueTest_SamplingCircularQueue_Test {
             let _cmp = base_CmpNEImpl_T_T_425_71631::<isize>(rec, SamplingCircularQueue_isize_4::Peek(scq));
             rt::check!(_cmp, V8_Fatal, c"rec != reinterpret_cast<Record*>(scq.Peek())");
         }
+        // The queue is empty.
         rt::check!(SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
         rt::check!(SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
         for i in 0..(kMaxRecordsInQueue / 2) as isize {
@@ -104,6 +109,7 @@ impl CircularQueueTest_SamplingCircularQueue_Test {
             *rec = i;
             SamplingCircularQueue_isize_4::FinishEnqueue(scq);
         }
+        // Consume all available kMaxRecordsInQueue / 2 records.
         rt::check!(!SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"scq.Peek()");
         for i in 0..(kMaxRecordsInQueue / 2) as isize {
             let rec = SamplingCircularQueue_isize_4::Peek(scq);
@@ -116,6 +122,7 @@ impl CircularQueueTest_SamplingCircularQueue_Test {
             let _cmp = base_CmpNEImpl_T_T_425_71631::<isize>(rec, SamplingCircularQueue_isize_4::Peek(scq));
             rt::check!(_cmp, V8_Fatal, c"rec != reinterpret_cast<Record*>(scq.Peek())");
         }
+        // The queue is empty.
         rt::check!(SamplingCircularQueue_isize_4::Peek(scq).is_null(), V8_Fatal, c"!scq.Peek()");
     }
 }
@@ -293,6 +300,11 @@ impl CircularQueueTest_SamplingCircularQueueMultithreading_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Emulate multiple VM threads working 'one thread at a time.'
+        // This test enqueues data from different threads. This corresponds
+        // to the case of profiling under Linux, where signal handler that
+        // does sampling is called in the context of different VM threads.
+
         let kRecordsPerChunk: i32 = 4;
         rt::local!(scq, SamplingCircularQueue_isize_12);
         SamplingCircularQueue_isize_12::ctor(scq);

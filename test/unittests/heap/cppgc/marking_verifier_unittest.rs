@@ -208,6 +208,8 @@ pub unsafe fn MarkHeader(header: *mut HeapObjectHeader) -> bool {
     false
 }
 
+// Following tests should not crash.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test {
@@ -251,6 +253,7 @@ impl MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test {
         MarkingVerifierTest::ctor(this as *mut MarkingVerifierTest);
         *(this as *mut *const rt::Table) =
             &raw const MarkingVerifierTest_DoesNotDieOnMarkedOnStackReference_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Following tests should not crash.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1124,6 +1127,8 @@ impl MarkingVerifierTest_DoesntDieOnInConstructionObjectWithWriteBarrier_Test_Te
         );
     }
 }
+
+// Death tests.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

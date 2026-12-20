@@ -75,6 +75,13 @@ impl VirtualAddressSpacePageAllocator {
     }
 
     pub unsafe fn ReleasePages(this: *mut Self, ptr: *mut rt::c_void, size: usize, new_size: usize) -> bool {
+        // The VirtualAddressSpace class doesn't support this method because it can't
+        // be properly implemented on top of Windows placeholder mappings (they cannot
+        // be partially freed or resized while being allocated). Instead, we emulate
+        // this behaviour by decommitting the released pages, which in effect achieves
+        // exactly what ReleasePages would normally do as well. However, we still need
+        // to pass the original size to FreePages eventually, so we'll need to keep
+        // track of that.
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         // Will fail if the allocation was resized previously, which is desired.
         let address = ptr as usize;
@@ -141,20 +148,20 @@ impl VirtualAddressSpacePageAllocator {
     pub unsafe fn SealPages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool { false }
 }
 
-// This class bridges a VirtualAddressSpace, the future memory management API,
-// to a PageAllocator, the current API.
+/// This class bridges a VirtualAddressSpace, the future memory management API,
+/// to a PageAllocator, the current API.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSpacePageAllocator {
     pub base: PageAllocator,
-    // Client of this class must keep the VirtualAddressSpace alive during the
-    // lifetime of this instance.
+    /// Client of this class must keep the VirtualAddressSpace alive during the
+    /// lifetime of this instance.
     pub vas_: *mut VirtualAddressSpace,
-    // As the VirtualAddressSpace class doesn't support ReleasePages, this map is
-    // required to keep track of the original size of resized page allocations.
-    // See the ReleasePages implementation.
+    /// As the VirtualAddressSpace class doesn't support ReleasePages, this map is
+    /// required to keep track of the original size of resized page allocations.
+    /// See the ReleasePages implementation.
     pub resized_allocations_: unordered_map_usize_usize,
-    // Mutex guarding the above map.
+    /// Mutex guarding the above map.
     pub mutex_: Mutex,
 }
 

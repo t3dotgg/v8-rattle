@@ -58,6 +58,7 @@ impl TracingCpuProfilerImpl {
         TracingController_TraceStateObserver::dtor(this as *mut TracingController_TraceStateObserver);
     }
 
+    /// v8::TracingController::TraceStateObserver
     pub unsafe fn OnTraceEnabled(this: *mut Self) {
         let mut trace_event_unique_category_group_enabled44 =
             Acquire_Load_isize(TracingCpuProfilerImpl_OnTraceEnabled_trace_event_unique_atomic44.p()) as usize
@@ -245,7 +246,7 @@ impl TracingCpuProfilerImpl {
             options,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
-            0,
+            /* sampling_interval_us */ 0,
             MaybeLocal::<Context>::new(),
             cpu_profile_source::kInternal,
         );

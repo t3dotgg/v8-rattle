@@ -44,6 +44,8 @@ use crate::src::utils::utils::GetCurrentStackPosition;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 
 impl LocalIsolate {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn cage_base(this: *const Self) -> usize { Isolate::cage_base((*this).isolate_) }
 
@@ -120,6 +122,8 @@ impl LocalIsolate {
         }
     }
 
+    /// The parameter `stack_start` is only used for stack-allocated instances,
+    /// where `kind == ThreadKind::kBackground`.
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, kind: ThreadKind, stack_start: Stack_StackSlot) {
         HiddenLocalFactory::ctor(this as *mut HiddenLocalFactory, isolate);
         LocalHeap::ctor(
@@ -166,6 +170,8 @@ impl LocalIsolate {
 
     pub unsafe fn GetNextScriptId(this: *mut Self) -> i32 { Isolate::GetNextScriptId((*this).isolate_) }
 
+    /// AsIsolate is only allowed on the main-thread. Kept out-of-line to avoid
+    /// inlining the SBXCHECK into cold deserializer paths.
     #[inline(never)]
     pub unsafe fn AsIsolate(this: *mut Self) -> *mut Isolate {
         rt::check!(Self::is_main_thread(this), V8_Fatal, c"is_main_thread()");
@@ -236,8 +242,8 @@ impl LocalBigIntPlatform {
 }
 
 impl LocalIsolate {
-    // Used for lazy initialization, based on an assumption that most
-    // LocalIsolates won't be used to parse any BigInt literals.
+    /// Used for lazy initialization, based on an assumption that most
+    /// LocalIsolates won't be used to parse any BigInt literals.
     pub unsafe fn InitializeBigIntProcessor(this: *mut Self) {
         (*this).bigint_processor_ = Processor::New(rt::new_at(
             rt::operator_new(size_of::<LocalBigIntPlatform>()) as *mut LocalBigIntPlatform,
@@ -247,14 +253,13 @@ impl LocalIsolate {
 }
 
 impl StackLimitCheck {
-    // static
     pub unsafe fn HasOverflowed_LocalIsolate_ptr(local_isolate: *mut LocalIsolate) -> bool {
         GetCurrentStackPosition() < LocalIsolate::stack_limit(local_isolate)
     }
 }
 
 impl LocalIsolate {
-    // WARNING: This might be out-of-sync with the main-thread.
+    /// WARNING: This might be out-of-sync with the main-thread.
     pub unsafe fn DefaultLocale(this: *mut Self) -> *const string {
         let res: *const string = if Self::is_main_thread(this) {
             Isolate::DefaultLocale((*this).isolate_)
@@ -265,7 +270,7 @@ impl LocalIsolate {
     }
 }
 
-// HiddenLocalFactory parallels Isolate's HiddenFactory
+/// HiddenLocalFactory parallels Isolate's HiddenFactory
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HiddenLocalFactory {
@@ -277,19 +282,19 @@ impl HiddenLocalFactory {
     pub unsafe fn ctor(this: *mut Self, p1: *mut Isolate) { LocalFactory::ctor(this as *mut LocalFactory, p1); }
 }
 
-// And Isolate-like class that can be passed in to templated methods that need
-// an isolate syntactically, but are usable off-thread.
-//
-// This class holds an LocalFactory, but is otherwise effectively a stub
-// implementation of an Isolate. In particular, it doesn't allow throwing
-// exceptions, and hard crashes if you try.
+/// And Isolate-like class that can be passed in to templated methods that need
+/// an isolate syntactically, but are usable off-thread.
+///
+/// This class holds an LocalFactory, but is otherwise effectively a stub
+/// implementation of an Isolate. In particular, it doesn't allow throwing
+/// exceptions, and hard crashes if you try.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalIsolate {
     pub base: HiddenLocalFactory,
     pub heap_: LocalHeap,
-    // TODO(leszeks): Extract out the fields of the Isolate we want and store
-    // those instead of the whole thing.
+    /// TODO(leszeks): Extract out the fields of the Isolate we want and store
+    /// those instead of the whole thing.
     pub isolate_: *mut Isolate,
     pub logger_: unique_ptr_LocalLogger,
     pub thread_id_: ThreadId,
@@ -379,8 +384,8 @@ impl LocalIsolate {
         Isolate::GetAndIncNextUniqueSfiId((*this).isolate_)
     }
 
-    // TODO(cbruni): rename this back to logger() once the V8FileLogger
-    // refactoring is completed.
+    /// TODO(cbruni): rename this back to logger() once the V8FileLogger
+    /// refactoring is completed.
     #[inline]
     pub unsafe fn v8_file_logger(this: *const Self) -> *mut LocalLogger { (*this).logger_.get() }
 
@@ -411,8 +416,8 @@ impl LocalIsolate {
     #[inline]
     pub unsafe fn AsLocalIsolate(this: *mut Self) -> *mut Self { this }
 
-    // TODO(victorgomes): Remove this when/if MacroAssembler supports LocalIsolate
-    // only constructor.
+    /// TODO(victorgomes): Remove this when/if MacroAssembler supports LocalIsolate
+    /// only constructor.
     #[inline]
     pub unsafe fn GetMainThreadIsolateUnsafe(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 
@@ -427,7 +432,7 @@ impl LocalIsolate {
     #[inline]
     pub unsafe fn NextOptimizationId(this: *mut Self) -> i32 { Isolate::NextOptimizationId((*this).isolate_) }
 
-    // See IsolateForSandbox.
+    /// See IsolateForSandbox.
     #[inline]
     pub unsafe fn ForSandbox(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
 }

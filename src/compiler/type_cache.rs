@@ -38,7 +38,7 @@ impl TypeCache {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeCache {
-    // This has to be first for the initialization magic to work.
+    /// This has to be first for the initialization magic to work.
     pub allocator: AccountingAllocator,
     pub zone_: Zone,
     pub kInt8: Type,
@@ -87,74 +87,74 @@ pub struct TypeCache {
     pub kAdditiveSafeIntegerOrMinusZero: Type,
     pub kSafeIntegerOrMinusZero: Type,
     pub kPositiveSafeInteger: Type,
-    // The FixedArray::length property always contains a uint32 in the range
-    // [0, FixedArray::kMaxLength].
+    /// The FixedArray::length property always contains a uint32 in the range
+    /// [0, FixedArray::kMaxLength].
     pub kFixedArrayLengthType: Type,
-    // The Context::length property always contains a smi in the range
-    // [0, FixedArray::kMaxLength].
+    /// The Context::length property always contains a smi in the range
+    /// [0, FixedArray::kMaxLength].
     pub kContextLengthType: Type,
-    // The WeakFixedArray::length property always contains a uint32
+    /// The WeakFixedArray::length property always contains a uint32
     pub kWeakFixedArrayLengthType: Type,
-    // The FixedDoubleArray::length property always contains a uint32 in the
-    // range [0, FixedDoubleArray::kMaxLength].
+    /// The FixedDoubleArray::length property always contains a uint32 in the
+    /// range [0, FixedDoubleArray::kMaxLength].
     pub kFixedDoubleArrayLengthType: Type,
-    // The JSArray::length property always contains a tagged number in the range
-    // [0, kMaxUInt32].
+    /// The JSArray::length property always contains a tagged number in the range
+    /// [0, kMaxUInt32].
     pub kJSArrayLengthType: Type,
-    // The JSArrayBuffer::byte_length property is limited to safe integer range
-    // per specification, but on 32-bit architectures is implemented as uint32_t
-    // field, so it's in the [0, kMaxUInt32] range in that case.
+    /// The JSArrayBuffer::byte_length property is limited to safe integer range
+    /// per specification, but on 32-bit architectures is implemented as uint32_t
+    /// field, so it's in the [0, kMaxUInt32] range in that case.
     pub kJSArrayBufferByteLengthType: Type,
-    // The type for the JSArrayBufferView::byte_length property is the same as
-    // JSArrayBuffer::byte_length above.
+    /// The type for the JSArrayBufferView::byte_length property is the same as
+    /// JSArrayBuffer::byte_length above.
     pub kJSArrayBufferViewByteLengthType: Type,
-    // The type for the JSArrayBufferView::byte_offset property is the same as
-    // JSArrayBuffer::byte_length above.
+    /// The type for the JSArrayBufferView::byte_offset property is the same as
+    /// JSArrayBuffer::byte_length above.
     pub kJSArrayBufferViewByteOffsetType: Type,
-    // The JSTypedArray::length property always contains an untagged number in
-    // the range [0, JSTypedArray::kMaxByteLength].
+    /// The JSTypedArray::length property always contains an untagged number in
+    /// the range [0, JSTypedArray::kMaxByteLength].
     pub kJSTypedArrayLengthType: Type,
-    // The String::length property always contains a smi in the range
-    // [0, String::kMaxLength].
+    /// The String::length property always contains a smi in the range
+    /// [0, String::kMaxLength].
     pub kStringLengthType: Type,
-    // A time value always contains a tagged number in the range
-    // [-kMaxTimeInMs, kMaxTimeInMs].
+    /// A time value always contains a tagged number in the range
+    /// [-kMaxTimeInMs, kMaxTimeInMs].
     pub kTimeValueType: Type,
-    // The JSDate::day property always contains a tagged number in the range
-    // [1, 31] or NaN.
+    /// The JSDate::day property always contains a tagged number in the range
+    /// [1, 31] or NaN.
     pub kJSDateDayType: Type,
-    // The JSDate::hour property always contains a tagged number in the range
-    // [0, 23] or NaN.
+    /// The JSDate::hour property always contains a tagged number in the range
+    /// [0, 23] or NaN.
     pub kJSDateHourType: Type,
-    // The JSDate::minute property always contains a tagged number in the range
-    // [0, 59] or NaN.
+    /// The JSDate::minute property always contains a tagged number in the range
+    /// [0, 59] or NaN.
     pub kJSDateMinuteType: Type,
-    // The JSDate::month property always contains a tagged number in the range
-    // [0, 11] or NaN.
+    /// The JSDate::month property always contains a tagged number in the range
+    /// [0, 11] or NaN.
     pub kJSDateMonthType: Type,
-    // The JSDate::second property always contains a tagged number in the range
-    // [0, 59] or NaN.
+    /// The JSDate::second property always contains a tagged number in the range
+    /// [0, 59] or NaN.
     pub kJSDateSecondType: Type,
-    // The JSDate::value property always contains a tagged number in the range
-    // [-kMaxTimeInMs, kMaxTimeInMs] or NaN.
+    /// The JSDate::value property always contains a tagged number in the range
+    /// [-kMaxTimeInMs, kMaxTimeInMs] or NaN.
     pub kJSDateValueType: Type,
-    // The JSDate::weekday property always contains a tagged number in the range
-    // [0, 6] or NaN.
+    /// The JSDate::weekday property always contains a tagged number in the range
+    /// [0, 6] or NaN.
     pub kJSDateWeekdayType: Type,
-    // The JSDate::year property always contains a tagged number in the range
-    // [-271821, 275760] or NaN.
+    /// The JSDate::year property always contains a tagged number in the range
+    /// [-271821, 275760] or NaN.
     pub kJSDateYearType: Type,
     pub kJSDateFields: [Type; JSDate::kFirstUncachedField as usize],
-    // The valid number of arguments for JavaScript functions. We can never
-    // materialize more than the max size of a fixed array, because we require a
-    // fixed array in spread/apply calls.
+    /// The valid number of arguments for JavaScript functions. We can never
+    /// materialize more than the max size of a fixed array, because we require a
+    /// fixed array in spread/apply calls.
     pub kArgumentsLengthType: Type,
-    // The valid number of arguments for rest parameters. We can never
-    // materialize more than the max size of a fixed array, because we require a
-    // fixed array in spread/apply calls.
+    /// The valid number of arguments for rest parameters. We can never
+    /// materialize more than the max size of a fixed array, because we require a
+    /// fixed array in spread/apply calls.
     pub kRestLengthType: Type,
-    // The JSArrayIterator::kind property always contains an integer in the
-    // range [0, 2], representing the possible IterationKinds.
+    /// The JSArrayIterator::kind property always contains an integer in the
+    /// range [0, 2], representing the possible IterationKinds.
     pub kJSArrayIteratorKindType: Type,
 }
 

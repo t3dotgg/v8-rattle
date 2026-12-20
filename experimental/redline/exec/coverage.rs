@@ -35,7 +35,7 @@ pub unsafe fn ClearBit(bits: *mut u8, index: u32) {
     *bits.offset((index / 8) as isize) &= !1u32.wrapping_shl(index % 8) as u8;
 }
 
-// Bit b of the result is set if byte b of `word` (little-endian) is not zero.
+/// Bit b of the result is set if byte b of `word` (little-endian) is not zero.
 #[inline]
 pub unsafe fn NonZeroBytes(word: usize) -> u8 {
     let kLow7: usize = 0x7f7f7f7f7f7f7f7f;
@@ -46,7 +46,8 @@ pub unsafe fn NonZeroBytes(word: usize) -> u8 {
 }
 
 impl CoverageMap {
-    // static
+    /// Creates the shared memory object; `id` must be unique within this
+    /// process (one per target child).
     pub unsafe fn Create(id: i32, error: *mut string) -> unique_ptr_CoverageMap {
         rt::local!(name, string);
         StringPrintf(name, c"/shm_id_%d_%d".as_ptr(), rt::va!(getpid(), id));
@@ -153,7 +154,8 @@ impl CoverageMap {
         string::__Cr_dtor_8796b(&raw mut (*this).shm_name_);
     }
 
-    // static
+    /// AFL's bucket of a non-zero hit count: 1, 2, 3, 4-7, 8-15, 16-31, 32-127,
+    /// 128 or more.
     pub unsafe fn Bucket(count: u8) -> u32 {
         if count <= 3 {
             return if count == 0 { 0 } else { (count as u32).wrapping_sub(1) };
@@ -171,8 +173,8 @@ impl CoverageMap {
     }
 }
 
-// Checks the header that the target wrote. Returns an empty string if it is
-// valid, else the reason.
+/// Checks the header that the target wrote. Returns an empty string if it is
+/// valid, else the reason.
 pub unsafe fn CheckHeader(ret: *mut string, header: *const Header) {
     if (*header).magic != kMagic {
         string::ctor_0(ret, c"The target did not write the coverage header of Redline; is it built with v8_redline=true and coverage instrumentation (sanitizer_coverage_flags)?".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -231,6 +233,10 @@ pub unsafe fn CheckHeader(ret: *mut string, header: *const Header) {
 }
 
 impl CoverageMap {
+    /// Reads the header written by the target. Must be called after the target
+    /// has started (i.e. after the REPRL handshake) and before any evaluation.
+    /// Returns false if the header is missing or invalid, for example because
+    /// the target is not instrumented.
     pub unsafe fn FinishInitialization(this: *mut Self, error: *mut string) -> bool {
         rt::local!(header, Header);
         memcpy(header as *mut rt::c_void, (*this).shmem_ as *const rt::c_void, size_of::<Header>());
@@ -398,6 +404,8 @@ impl CoverageMap_FinishInitialization_Lambda {
 }
 
 impl CoverageMap {
+    /// The mode of the coverage instrumentation of the target, for example
+    /// "inline-bool-flag".
     pub unsafe fn mode_name(this: *const Self) -> *const i8 {
         match (*this).header_.mode {
             mode::kTracePcGuard => return c"trace-pc-guard".as_ptr(),
@@ -409,6 +417,7 @@ impl CoverageMap {
         c"none".as_ptr()
     }
 
+    /// The GNU build ID of the target in hex, or an empty string.
     pub unsafe fn build_id(ret: *mut string, this: *const Self) {
         string::ctor(ret);
         let _hex = rt::guard(ret);
@@ -428,6 +437,7 @@ impl CoverageMap {
         core::mem::forget(_hex);
     }
 
+    /// found_edges() / (counted_edges() + 1): the same ratio Fuzzilli reports.
     pub unsafe fn coverage_fraction(this: *const Self) -> f64 {
         if (*this).counted_edges_ == 0 {
             return 0.0;
@@ -458,6 +468,7 @@ impl CoverageMap {
         coverage_map_feature_kind::kCode
     }
 
+    /// The edge of a bucket feature, or the feature itself for an edge.
     pub unsafe fn EdgeOf(this: *const Self, feature: u32) -> u32 {
         if feature <= (*this).real_edges_ {
             return feature;
@@ -470,6 +481,7 @@ impl CoverageMap {
         }
     }
 
+    /// Zeroes the shared memory. Call before every execution.
     pub unsafe fn ClearBitmap(this: *mut Self) {
         if (*this).bitmap_size_ == 0 {
             return;
@@ -486,6 +498,8 @@ impl CoverageMap {
         }
     }
 
+    /// Builds the derived bitmap from the counters (counters layout only). Call
+    /// after every execution, before any evaluation.
     pub unsafe fn Refresh(this: *mut Self) {
         if !(*this).counters_mode_ {
             return;
@@ -540,6 +554,8 @@ impl CoverageMap {
         }
     }
 
+    /// The hit count of an edge in the last execution. In the bitmap layout, it
+    /// is 1 or 0.
     pub unsafe fn HitCount(this: *const Self, edge: u32) -> u32 {
         if edge == 0 || edge > (*this).real_edges_ {
             return 0;
@@ -580,6 +596,8 @@ impl CoverageMap {
         count
     }
 
+    /// Returns the features set in the bitmap that have never been seen before
+    /// and marks them as seen. Indices are strictly increasing.
     pub unsafe fn EvaluateNewEdges(ret: *mut vector_BigO, this: *mut Self) {
         *ret = vector_BigO::new();
         let _new_edges = rt::guard(ret);
@@ -593,6 +611,10 @@ impl CoverageMap {
         core::mem::forget(_new_edges);
     }
 
+    /// Like EvaluateNewEdges but against a separate set of bits used for
+    /// crashing executions, so that crash triage does not pollute the regular
+    /// coverage state. Only edges count, not bucket features. Returns true if the
+    /// crash reached unseen crash edges.
     pub unsafe fn EvaluateCrash(this: *mut Self) -> bool {
         if (*this).bitmap_size_ == 0 {
             return false;
@@ -608,6 +630,7 @@ impl CoverageMap {
         !vector_BigO::empty(&raw const fresh)
     }
 
+    /// Whether every feature in `edges` is set in the current bitmap.
     pub unsafe fn AllEdgesSet(this: *const Self, edges: *const vector_BigO) -> bool {
         for index in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
             if index == 0 || index > (*this).num_edges_ || !GetBit(Self::bits(this), index) {
@@ -617,6 +640,7 @@ impl CoverageMap {
         true
     }
 
+    /// The subset of `edges` that is not set in the current bitmap.
     pub unsafe fn MissingEdges(ret: *mut vector_BigO, this: *const Self, edges: *const vector_BigO) {
         *ret = vector_BigO::new();
         let _missing = rt::guard(ret);
@@ -628,6 +652,7 @@ impl CoverageMap {
         core::mem::forget(_missing);
     }
 
+    /// All features currently set in the bitmap (index 0 excluded).
     pub unsafe fn CurrentEdges(ret: *mut vector_BigO, this: *const Self) {
         *ret = vector_BigO::new();
         let _result = rt::guard(ret);
@@ -648,6 +673,7 @@ impl CoverageMap {
         core::mem::forget(_result);
     }
 
+    /// Number of counted edges currently set in the bitmap.
     pub unsafe fn CountCurrentEdges(this: *const Self) -> u32 {
         let mut count: u32 = 0;
         let edges = Self::bits(this);
@@ -671,6 +697,8 @@ impl CoverageMap {
         count
     }
 
+    /// Marks `edges` as unseen again (used when edges found by a program turn
+    /// out to be non-deterministic and the program is discarded).
     pub unsafe fn ForgetEdges(this: *mut Self, edges: *const vector_BigO) {
         for index in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
             if index == 0 || index > (*this).num_edges_ {
@@ -685,6 +713,7 @@ impl CoverageMap {
         }
     }
 
+    /// Imports a set of edges as already seen (e.g. when loading a state).
     pub unsafe fn MarkSeen(this: *mut Self, edges: *const vector_BigO) {
         for index in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
             if index == 0 || index > (*this).num_edges_ {
@@ -699,6 +728,7 @@ impl CoverageMap {
         }
     }
 
+    /// Resets all bookkeeping to the initial state.
     pub unsafe fn ResetState(this: *mut Self) {
         if (*this).bitmap_size_ == 0 {
             return;
@@ -732,28 +762,28 @@ impl CoverageMap {
     }
 }
 
-// The edge coverage shared with one target process, plus the bookkeeping of
-// which features have been seen so far ("virgin bits").
-//
-// The layout is that of experimental/redline/d8/cov.h: a POSIX shared memory
-// object named "shm_id_<pid>_<id>". The target writes a header at startup:
-// the mode, the number of edges, the regions and the build ID. The regions
-// are the code edges, the builtins blocks and the optimized code features.
-// One bit per edge follows (trace-pc-guard and inline-bool-flag), or one
-// byte per edge (inline-8bit-counters, the counters layout). A byte holds the
-// number of times the edge ran.
-//
-// Edge indices start at 1. Index 0 is never reported. The parent must clear
-// the shared memory before each execution and read it afterwards.
-//
-// In the counters layout, this class builds a derived bitmap after each
-// execution (Refresh()). It has one bit per edge (the edge ran) plus eight
-// bucket bits for each watched edge (AFL's hit count buckets, see Bucket()).
-// A bucket bit is a "feature" like an edge: it can be new, and the corpus
-// can weigh it. All evaluation methods work on features, so the rest of
-// Redline sees one bitmap in both layouts.
-//
-// Not thread-safe. One instance per ReprlChild.
+/// The edge coverage shared with one target process, plus the bookkeeping of
+/// which features have been seen so far ("virgin bits").
+///
+/// The layout is that of experimental/redline/d8/cov.h: a POSIX shared memory
+/// object named "shm_id_<pid>_<id>". The target writes a header at startup:
+/// the mode, the number of edges, the regions and the build ID. The regions
+/// are the code edges, the builtins blocks and the optimized code features.
+/// One bit per edge follows (trace-pc-guard and inline-bool-flag), or one
+/// byte per edge (inline-8bit-counters, the counters layout). A byte holds the
+/// number of times the edge ran.
+///
+/// Edge indices start at 1. Index 0 is never reported. The parent must clear
+/// the shared memory before each execution and read it afterwards.
+///
+/// In the counters layout, this class builds a derived bitmap after each
+/// execution (Refresh()). It has one bit per edge (the edge ran) plus eight
+/// bucket bits for each watched edge (AFL's hit count buckets, see Bucket()).
+/// A bucket bit is a "feature" like an edge: it can be new, and the corpus
+/// can weigh it. All evaluation methods work on features, so the rest of
+/// Redline sees one bitmap in both layouts.
+///
+/// Not thread-safe. One instance per ReprlChild.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoverageMap {
@@ -766,7 +796,9 @@ pub struct CoverageMap {
     pub real_edges_: u32,
     pub counted_edges_: u32,
     pub num_edges_: u32,
+    /// bytes, multiple of 8
     pub bitmap_size_: u32,
+    /// bytes, multiple of 8
     pub edge_bitmap_size_: u32,
     pub found_edges_: u32,
     pub regions_: vector_Region,
@@ -778,10 +810,10 @@ pub struct CoverageMap {
 }
 
 impl CoverageMap {
-    // The size of the shared memory. The target maps the size that it gets.
+    /// The size of the shared memory. The target maps the size that it gets.
     pub const kShmSize: usize = kShmSize as usize;
 
-    // Buckets per watched edge.
+    /// Buckets per watched edge.
     pub const kBuckets: u32 = 8;
 }
 
@@ -789,11 +821,12 @@ impl CoverageMap {
 #[derive(Clone, Copy)]
 pub struct CoverageMap_Region {
     pub kind: RegionKind,
+    /// index of the first edge
     pub first: u32,
     pub count: u32,
 }
 
-// What a feature index stands for.
+/// What a feature index stands for.
 pub type CoverageMap_FeatureKind = i32;
 pub mod coverage_map_feature_kind {
     pub const kNone: i32 = 0;
@@ -803,11 +836,13 @@ pub mod coverage_map_feature_kind {
     pub const kBucket: i32 = 4;
 }
 
-// The edges to watch with hit count buckets (counters layout only).
+/// The edges to watch with hit count buckets (counters layout only).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoverageMap_Watch {
+    /// edge indices, any order
     pub edges: vector_BigO,
+    /// all edges of the optimized code region
     pub optimized: bool,
 }
 
@@ -843,36 +878,36 @@ impl CoverageMap_Watch {
 }
 
 impl CoverageMap {
-    // Value for the SHM_ID environment variable of the target.
+    /// Value for the SHM_ID environment variable of the target.
     #[inline]
     pub unsafe fn shm_name(this: *const Self) -> *const string { &raw const (*this).shm_name_ }
 
-    // Sets the edges to watch. Call before FinishInitialization().
+    /// Sets the edges to watch. Call before FinishInitialization().
     #[inline]
     pub unsafe fn SetWatch(this: *mut Self, watch: *mut CoverageMap_Watch) {
         CoverageMap_Watch::op_assign(&raw mut (*this).watch_, watch);
     }
 
-    // Size of the feature index space: the edges, plus the bucket features in
-    // the counters layout. Valid feature indices are 1..num_edges().
+    /// Size of the feature index space: the edges, plus the bucket features in
+    /// the counters layout. Valid feature indices are 1..num_edges().
     #[inline]
     pub unsafe fn num_edges(this: *const Self) -> u32 { (*this).num_edges_ }
 
-    // Number of instrumented edges reported by the target.
+    /// Number of instrumented edges reported by the target.
     #[inline]
     pub unsafe fn real_edges(this: *const Self) -> u32 { (*this).real_edges_ }
 
-    // The header that the target wrote (valid after FinishInitialization()).
+    /// The header that the target wrote (valid after FinishInitialization()).
     #[inline]
     pub unsafe fn header(this: *const Self) -> *const Header { &raw const (*this).header_ }
 
-    // The edges that count for coverage_fraction(): all edges except the
-    // optimized code region (indices 1..counted_edges()).
+    /// The edges that count for coverage_fraction(): all edges except the
+    /// optimized code region (indices 1..counted_edges()).
     #[inline]
     pub unsafe fn counted_edges(this: *const Self) -> u32 { (*this).counted_edges_ }
 
-    // Number of distinct counted edges discovered so far (through
-    // EvaluateNewEdges).
+    /// Number of distinct counted edges discovered so far (through
+    /// EvaluateNewEdges).
     #[inline]
     pub unsafe fn found_edges(this: *const Self) -> u32 { (*this).found_edges_ }
 
@@ -882,24 +917,24 @@ impl CoverageMap {
     #[inline]
     pub unsafe fn regions(this: *const Self) -> *const vector_Region { &raw const (*this).regions_ }
 
-    // The watched edges, sorted. Watched edge j has the bucket features
-    // bucket_base() + kBuckets * j + b, for b in [0, kBuckets).
+    /// The watched edges, sorted. Watched edge j has the bucket features
+    /// bucket_base() + kBuckets * j + b, for b in [0, kBuckets).
     #[inline]
     pub unsafe fn watched(this: *const Self) -> *const vector_BigO { &raw const (*this).watched_ }
 
     #[inline]
     pub unsafe fn bucket_base(this: *const Self) -> u32 { (*this).real_edges_.wrapping_add(1) }
 
-    // Raw access to the feature bitmap (bitmap_size() bytes, a multiple of 8),
-    // for coverage bookkeeping shared between several targets (see
-    // engine/shared_coverage.h).
+    /// Raw access to the feature bitmap (bitmap_size() bytes, a multiple of 8),
+    /// for coverage bookkeeping shared between several targets (see
+    /// engine/shared_coverage.h).
     #[inline]
     pub unsafe fn bitmap(this: *const Self) -> *const u8 { Self::bits(this) }
 
     #[inline]
     pub unsafe fn bitmap_size(this: *const Self) -> u32 { (*this).bitmap_size_ }
 
-    // The data (bits or counters) starts after the header.
+    /// The data (bits or counters) starts after the header.
     #[inline]
     pub unsafe fn shm_edges(this: *mut Self) -> *mut u8 { (*this).shmem_.offset(kHeaderSize as isize) }
 
@@ -912,7 +947,7 @@ impl CoverageMap {
     #[inline]
     pub unsafe fn shm_counters(this: *mut Self) -> *mut u8 { (*this).shmem_.offset(kHeaderSize as isize) }
 
-    // The bitmap that the evaluation methods read.
+    /// The bitmap that the evaluation methods read.
     #[inline]
     pub unsafe fn bits(this: *const Self) -> *const u8 {
         if (*this).counters_mode_ {
@@ -923,8 +958,8 @@ impl CoverageMap {
     }
 }
 
-// Runs of consecutive watched edges: the first edge, the index of this edge
-// in watched_, and the length.
+/// Runs of consecutive watched edges: the first edge, the index of this edge
+/// in watched_, and the length.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoverageMap_WatchRun {

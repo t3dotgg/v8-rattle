@@ -54,17 +54,14 @@ use crate::src::torque::types::{
 use crate::src::torque::utils::{Deduplicator, ReportError_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i};
 
 impl TypeOracle {
-    // static
     pub unsafe fn GetAggregateTypes() -> *const vector_unique_ptr_AggregateType {
         &raw const (*ContextualVariable::<Self, Self>::base_Get_236ad()).aggregate_types_
     }
 
-    // static
     pub unsafe fn GetBitFieldStructTypes() -> *const vector_unique_ptr_BitFieldStructType {
         &raw const (*ContextualVariable::<Self, Self>::base_Get_236ad()).bit_field_struct_types_
     }
 
-    // static
     pub unsafe fn FinalizeAggregateTypes() {
         let mut current: usize = 0;
         while current
@@ -82,7 +79,6 @@ impl TypeOracle {
         }
     }
 
-    // static
     pub unsafe fn GetGenericTypeInstance(
         generic_type: *mut GenericType,
         arg_types: *mut vector_const_Type_ptr,
@@ -147,7 +143,6 @@ impl TypeOracle {
         }
     }
 
-    // static
     pub unsafe fn CreateGenericTypeInstantiationNamespace() -> *mut Namespace {
         vector_unique_ptr_Namespace::__Cr_push_back_T_356e9(
             &raw mut (*ContextualVariable::<Self, Self>::base_Get_236ad()).generic_type_instantiation_namespaces_,
@@ -159,7 +154,8 @@ impl TypeOracle {
         .get()
     }
 
-    // static
+    /// By construction, this list of all classes is topologically sorted w.r.t.
+    /// inheritance.
     pub unsafe fn GetClasses(ret: *mut vector_const_ClassType_ptr) {
         *ret = vector_const_ClassType_ptr::new();
         let _result = rt::guard(ret);
@@ -1083,7 +1079,7 @@ impl TypeOracle {
                         t_1.live()
                     }));
                 }
-                let ___range4 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for from_constexpr in rt::values(
                     vector_GenericCallable_ptr::begin(range_1).__i_,
                     vector_GenericCallable_ptr::end(range_1).__i_,

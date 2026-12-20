@@ -37,6 +37,9 @@ use crate::test_::unittests::libplatform::default_platform_unittest::{MockIdleTa
 use crate::test_::unittests::libplatform::worker_thread_unittest::MockTask;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::Mock;
 
+// We need to mark these classes with this declspec to ensure that
+// the empty base class optimization is performed.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NiceMockImpl_MockAdvancedReducerEditor {

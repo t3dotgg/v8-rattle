@@ -100,10 +100,11 @@ pub unsafe fn Join(ret: *mut string, items: *const vector_string) {
     stringstream::str__const(ret, s);
 }
 
-// The kinds of constexpr values in Rust.
+/// The kinds of constexpr values in Rust.
 pub type ConstexprKind = i32;
 pub mod constexpr_kind {
     pub const kInteger: i32 = 0;
+    /// without a size: IntegerLiteral
     pub const kLiteral: i32 = 1;
     pub const kBool: i32 = 2;
     pub const kFloat: i32 = 3;
@@ -135,7 +136,7 @@ pub unsafe fn MatchLazy(type_: *const Type) -> __Cr_optional_15d95<*const Type> 
     Type::MatchUnaryGeneric(type_, rt::ok!(TypeOracle::GetLazyGeneric()))
 }
 
-// The parts of `A, B<C, D>`.
+/// The parts of `A, B<C, D>`.
 pub unsafe fn SplitTypes(ret: *mut vector_string, list: *const string) {
     vector_string::__Cr_ctor_usize_18c1d(ret, 1);
     let _parts = rt::guard(ret);
@@ -148,7 +149,7 @@ pub unsafe fn SplitTypes(ret: *mut vector_string, list: *const string) {
             depth = depth.wrapping_sub(1);
         }
         if c as u8 == b',' && depth == 0 {
-            vector_string::__Cr_emplace_back_1088_c1e1a(ret);
+            vector_string::__Cr_emplace_back_1091_c1e1a(ret);
         } else if c as u8 != b' ' || !string::__Cr_empty_const_672c8(vector_string::back(ret)) {
             string::op_add_assign(vector_string::back(ret), c);
         }
@@ -156,7 +157,7 @@ pub unsafe fn SplitTypes(ret: *mut vector_string, list: *const string) {
     core::mem::forget(_parts);
 }
 
-// C++'s PhiMachineRepresentationOf<T>, without the `k`.
+/// C++'s PhiMachineRepresentationOf<T>, without the `k`.
 pub unsafe fn RepresentationOf_string_ref(ret: *mut string, type_: *const string) {
     if string::starts_with(type_, c"Weak<".as_ptr()) {
         string::ctor_0(ret, c"Tagged".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -177,7 +178,7 @@ pub unsafe fn RepresentationOf_string_ref(ret: *mut string, type_: *const string
                     t_1.live()
                 });
             }
-            let ___range4 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for part in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                 if {
                     rt::temp!(t_2, string);
@@ -503,7 +504,7 @@ pub unsafe fn Phi(ret: *mut string, representation: *const string, node: *const 
     }
 }
 
-// A name from the text of a C++ expression or type.
+/// A name from the text of a C++ expression or type.
 pub unsafe fn NameFor(ret: *mut string, cpp: *const string) {
     string::ctor(ret);
     let _name = rt::guard(ret);
@@ -522,8 +523,8 @@ pub unsafe fn NameFor(ret: *mut string, cpp: *const string) {
     core::mem::forget(_name);
 }
 
-// The nodes of a parameter `name`, which has a name for each field if it is a
-// struct.
+/// The nodes of a parameter `name`, which has a name for each field if it is a
+/// struct.
 pub unsafe fn FieldNames(ret: *mut vector_string, type_: *const Type, name: *const string) {
     let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
     if !struct_type.__Cr_to_bool_const_b2e93() {
@@ -566,7 +567,7 @@ pub unsafe fn FieldNames(ret: *mut vector_string, type_: *const Type, name: *con
                     t_3.live()
                 }));
             }
-            let ___range4 = rt::guard(range_2);
+            let _range_2 = rt::guard(range_2);
             for it in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
                 vector_string::__Cr_push_back_string_ref_dcb97(ret, it);
             }
@@ -622,7 +623,7 @@ pub unsafe fn ParametersOf(
             {
                 rt::local!(range_1, vector_string);
                 rt::ok!(FieldNames(range_1, type_, &raw const name));
-                let ___range4 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for it in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                     {
                         rt::temp!(t_5, string);
@@ -697,7 +698,7 @@ pub unsafe fn ParametersOf(
     core::mem::forget(_parameters);
 }
 
-// `pub unsafe fn name(..) -> .. {`
+/// `pub unsafe fn name(..) -> .. {`
 pub unsafe fn WriteFunctionHead(
     out: *mut ostream,
     name: *const string,
@@ -761,7 +762,7 @@ impl WriteFunctionHead_Lambda {
     }
 }
 
-// The value that a function returns.
+/// The value that a function returns.
 pub unsafe fn WriteResult(out: *mut ostream, result: *const VisitResult, values: *const Stack<string>) {
     if !VisitResult::IsOnStack(result) {
         op_shl_char_traits_i8_i8_ptr(
@@ -805,8 +806,8 @@ pub unsafe fn WriteResult(out: *mut ostream, result: *const VisitResult, values:
     }
 }
 
-// A name for a constant that C++ knows by the expression `cpp`. It must not be
-// a name that this expression, or another one, uses itself.
+/// A name for a constant that C++ knows by the expression `cpp`. It must not be
+/// a name that this expression, or another one, uses itself.
 pub unsafe fn NameOfConstant(ret: *mut string, cpp: *const string) {
     rt::local!(kCast, string);
     string::ctor_0(kCast, c"static_cast<".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -843,7 +844,10 @@ pub unsafe fn NameOfConstant(ret: *mut string, cpp: *const string) {
 }
 
 impl RustGenerator {
-    // static
+    // ---------------------------------------------------------------------------
+    // Functions.
+
+    /// One function each.
     pub unsafe fn EmitConstant(
         out: *mut ostream,
         constant: *const NamespaceConstant,
@@ -910,7 +914,8 @@ impl RustGenerator {
         op_shl_char_traits_i8_i8_ptr(out, c"}\n\n".as_ptr());
     }
 
-    // static
+    /// `cpp_parameters`: where C++ has a struct `p_x` with a field `y`, Rust has a
+    /// node `p_x_y`.
     pub unsafe fn EmitMacro(
         out: *mut ostream,
         macro_: *const Macro,
@@ -1037,7 +1042,6 @@ impl RustGenerator {
         }
     }
 
-    // static
     pub unsafe fn EmitBuiltin(out: *mut ostream, builtin: *const Builtin, cfg: *const ControlFlowGraph) {
         let name: *const string = Callable::ExternalName(builtin as *const Callable);
         let signature: *const Signature = Callable::signature(builtin as *const Callable);
@@ -1397,7 +1401,6 @@ impl RustGenerator {
         op_shl_char_traits_i8_i8_ptr(out, c"} }\n\n".as_ptr());
     }
 
-    // static
     pub unsafe fn MacroName(ret: *mut string, macro_: *const Macro) {
         let extern_macro: *const ExternMacro =
             ExternMacro::torque_DynamicCast_Declarable_ptr_450fa(macro_ as *const Declarable);
@@ -1413,6 +1416,9 @@ impl RustGenerator {
         }
         string::__Cr_ctor_string_ref_366d5(ret, Callable::ExternalName(macro_ as *const Callable));
     }
+
+    // ---------------------------------------------------------------------------
+    // The graph of a function.
 
     pub unsafe fn EmitGraph(ret: *mut optional_Stack_string, this: *mut Self, parameters: *mut Stack<string>) {
         let mut i = BottomOffset { offset: 0 };
@@ -1538,9 +1544,9 @@ impl RustGenerator {
         *ret = optional_Stack_string::__Cr_new_nullopt_t_77985(nullopt);
     }
 
-    // The declarations of a block come before it, since later blocks use its nodes.
-    // `values`: this is the last block, which is always used, and these are its
-    // values.
+    /// The declarations of a block come before it, since later blocks use its nodes.
+    /// `values`: this is the last block, which is always used, and these are its
+    /// values.
     pub unsafe fn EmitBlockWithDeclarations(this: *mut Self, block: *const Block, values: *mut optional_Stack_string) {
         op_shl_char_traits_i8_i8_ptr(TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator), c"\n".as_ptr());
         rt::local!(code, stringstream);
@@ -1552,14 +1558,14 @@ impl RustGenerator {
             {
                 rt::temp!(t_1, Stack<string>);
                 optional_Stack_string::op_assign_Stack_string_0(values, {
-                    rt::ok!(Self::EmitBlock(t_1.p(), this, block, true));
+                    rt::ok!(Self::EmitBlock(t_1.p(), this, block, /* is_last= */ true));
                     t_1.live()
                 });
             }
         } else {
             {
                 rt::temp!(t_2, Stack<string>);
-                rt::ok!(Self::EmitBlock(t_2.p(), this, block, false));
+                rt::ok!(Self::EmitBlock(t_2.p(), this, block, /* is_last= */ false));
                 t_2.live();
             }
             string::op_assign_i8_ptr(&raw mut (*this).indent_, *kIndent.p());
@@ -1917,7 +1923,6 @@ impl RustGenerator {
         core::mem::forget(_names);
     }
 
-    // static
     pub unsafe fn Assignment(ret: *mut string, results: *const vector_string) {
         if vector_string::empty(results) {
             string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
@@ -1982,7 +1987,6 @@ impl RustGenerator {
         core::mem::forget(_args);
     }
 
-    // static
     pub unsafe fn MacroCall(ret: *mut string, macro_: *const Macro, arguments: *const vector_string) {
         let mut call = rt::room!(string);
         {
@@ -2009,6 +2013,7 @@ impl RustGenerator {
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(ret, &raw const call, c")".as_ptr());
     }
 
+    /// A call of a macro, as a statement.
     pub unsafe fn EmitMacroCall(
         this: *mut Self,
         macro_: *const Macro,
@@ -2064,7 +2069,7 @@ impl RustGenerator {
         }
     }
 
-    // static
+    /// The values that a jump gives to the phis of a block.
     pub unsafe fn PhiInputs(
         ret: *mut vector_string,
         destination: *const Block,
@@ -2254,6 +2259,9 @@ impl RustGenerator {
         );
         op_shl_char_traits_i8_i8_ptr(Self::Line(this), c"}\n".as_ptr());
     }
+
+    // ---------------------------------------------------------------------------
+    // One function for each instruction.
 
     pub unsafe fn EmitInstruction_PushUninitializedInstruction_ref(
         this: *mut Self,
@@ -3552,6 +3560,8 @@ impl RustGenerator {
         instruction: *const LoadReferenceInstruction,
         stack: *mut Stack<string>,
     ) {
+        // We should never load or store builtin pointers because the heap may be
+        // corrupted.
         rt::check!(
             !TypeBase::IsBuiltinPointerType((*instruction).type_ as *const TypeBase),
             V8_Fatal,
@@ -3624,6 +3634,8 @@ impl RustGenerator {
         instruction: *const StoreReferenceInstruction,
         stack: *mut Stack<string>,
     ) {
+        // We should never load or store builtin pointers because the heap may be
+        // corrupted.
         rt::check!(
             !TypeBase::IsBuiltinPointerType((*instruction).type_ as *const TypeBase),
             V8_Fatal,
@@ -3688,14 +3700,14 @@ impl RustGenerator {
     }
 }
 
-// How a bit field lies in the word of its struct.
+/// How a bit field lies in the word of its struct.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitFieldPlace {
     pub is_smi: bool,
     pub is_word: bool,
     pub is_field_word: bool,
-    // Its offset and its size.
+    /// Its offset and its size.
     pub text: string,
 }
 
@@ -3979,6 +3991,9 @@ impl RustGenerator {
     }
 }
 
+// ---------------------------------------------------------------------------
+// C++ for the border.
+
 pub static kNode: rt::Const<*const i8> = rt::Const::new(c"compiler::Node*".as_ptr());
 
 pub unsafe fn CType_ConstexprKind(kind: ConstexprKind) -> *const i8 {
@@ -3995,7 +4010,7 @@ pub unsafe fn CType_ConstexprKind(kind: ConstexprKind) -> *const i8 {
 
 pub unsafe fn CType(type_: *const Type) -> *const i8 { CType_ConstexprKind(rt::ok!(KindOf(type_))) }
 
-// Functions of the border have parameters that C has too.
+/// Functions of the border have parameters that C has too.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BorderSignature {
@@ -4015,7 +4030,7 @@ impl BorderSignature {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { vector_string::__Cr_dtor_81355(&raw mut (*this).parameters_); }
 
-    // Adds the parameters for one of C++'s, and returns the value of that.
+    /// Adds the parameters for one of C++'s, and returns the value of that.
     #[inline]
     pub unsafe fn AddParameter(ret: *mut string, this: *mut Self, type_: *const Type) {
         if ((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
@@ -4508,7 +4523,7 @@ impl BorderSignature {
     }
 }
 
-// The nodes of a struct `value`.
+/// The nodes of a struct `value`.
 pub unsafe fn NodesOf(ret: *mut vector_string, type_: *const Type, value: *const string) {
     let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
     if !struct_type.__Cr_to_bool_const_b2e93() {
@@ -4551,7 +4566,7 @@ pub unsafe fn NodesOf(ret: *mut vector_string, type_: *const Type, value: *const
                     t_3.live()
                 }));
             }
-            let ___range4 = rt::guard(range_2);
+            let _range_2 = rt::guard(range_2);
             for node in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
                 vector_string::__Cr_push_back_string_ref_dcb97(ret, node);
             }
@@ -4560,7 +4575,7 @@ pub unsafe fn NodesOf(ret: *mut vector_string, type_: *const Type, value: *const
     core::mem::forget(_nodes);
 }
 
-// A struct of the next nodes in an array `nodes`.
+/// A struct of the next nodes in an array `nodes`.
 pub unsafe fn StructOf(ret: *mut string, type_: *const Type, next: *mut usize) {
     let mut struct_type: __Cr_optional_15d95<*const StructType> = Type::StructSupertype(type_);
     if !struct_type.__Cr_to_bool_const_b2e93() {
@@ -4640,7 +4655,7 @@ pub unsafe fn StructOf(ret: *mut string, type_: *const Type, next: *mut usize) {
     }
 }
 
-// The function that calls an extern macro.
+/// The function that calls an extern macro.
 pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_: *const ExternMacro) {
     let signature: *const Signature = Callable::signature(macro_ as *const Callable);
     let mut border: BorderSignature = BorderSignature::new();
@@ -4922,7 +4937,7 @@ pub unsafe fn ExternMacroFunction(ret: *mut string, name: *const string, macro_:
     stringstream::str__const(ret, cc);
 }
 
-// A member template of CodeStubAssembler for one type.
+/// A member template of CodeStubAssembler for one type.
 pub unsafe fn TypedFunctionDefinition(
     ret: *mut string,
     full_name: *const string,
@@ -5222,7 +5237,7 @@ pub unsafe fn ConstantDefinition(ret: *mut string, kind: ConstexprKind, name: *c
     }
 }
 
-// Some constants are functions of the assembler.
+/// Some constants are functions of the assembler.
 pub unsafe fn ConstantFunction(ret: *mut string, kind: ConstexprKind, name: *const string, cpp: *const string) {
     {
         rt::temp!(t_5, string);
@@ -5261,8 +5276,8 @@ pub unsafe fn ConstantFunction(ret: *mut string, kind: ConstexprKind, name: *con
     }
 }
 
-// The method of TorqueGeneratedExportedMacrosAssembler that V8's own code
-// calls.
+/// The method of TorqueGeneratedExportedMacrosAssembler that V8's own code
+/// calls.
 pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
     let signature: *const Signature = Callable::signature(macro_ as *const Callable);
     // `declared`: the Rust function, as C++ sees it.
@@ -5457,7 +5472,7 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
                     {
                         rt::local!(range_1, vector_string);
                         rt::ok!(NodesOf(range_1, type_, &raw const name));
-                        let ___range6 = rt::guard(range_1);
+                        let _range_1 = rt::guard(range_1);
                         for node in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                             {
                                 rt::temp!(t_22, string);
@@ -5983,7 +5998,9 @@ pub unsafe fn WriteExportedMacro(cc: *mut ostream, macro_: *const TorqueMacro) {
 }
 
 impl RustBorder {
-    // static
+    // ---------------------------------------------------------------------------
+    // Constexpr values.
+
     pub unsafe fn TypeName(ret: *mut string, type_: *const Type) {
         if !((**(type_ as *const *const Type_vtable)).IsConstexpr)(type_) {
             string::ctor_0(
@@ -6017,7 +6034,7 @@ impl RustBorder {
         }
     }
 
-    // static
+    /// Rust text for a constexpr value that is given as C++.
     pub unsafe fn Constant(ret: *mut string, type_: *const Type, cpp: *const string) {
         if op_eq_i8_char_traits_i8_allocator_i8(cpp, c"true".as_ptr())
             || op_eq_i8_char_traits_i8_allocator_i8(cpp, c"false".as_ptr())
@@ -6120,17 +6137,14 @@ impl RustBorder {
         }
     }
 
-    // static
     pub unsafe fn Enumerator(ret: *mut string, cpp: *const string) {
         rt::ok!(Self::Constant(ret, rt::ok!(TypeOracle::GetConstInt31Type()), cpp));
     }
 
-    // static
     pub unsafe fn BuiltinId(ret: *mut string, name: *const string) {
         op_add_i8_char_traits_i8_allocator_i8(ret, c"builtin::".as_ptr(), name);
     }
 
-    // static
     pub unsafe fn Literal_IntegerLiteral_ref(ret: *mut string, value: *const IntegerLiteral) {
         {
             rt::temp!(t_1, string);
@@ -6145,7 +6159,6 @@ impl RustBorder {
         }
     }
 
-    // static
     pub unsafe fn Literal(ret: *mut string, value: f64) {
         rt::local!(s, stringstream);
         stringstream::ctor(s);
@@ -6162,7 +6175,6 @@ impl RustBorder {
         core::mem::forget(_text);
     }
 
-    // static
     pub unsafe fn StringLiteral(ret: *mut string, quoted: *const string) {
         {
             rt::temp!(t_1, string);
@@ -6177,7 +6189,7 @@ impl RustBorder {
         }
     }
 
-    // static
+    /// The C++ literal in the Rust one.
     pub unsafe fn QuotedString(ret: *mut string, rust: *const string) {
         let begin: usize = string::find(rust, b'"' as i8, 0);
         let end: usize = string::rfind(rust, b'"' as i8, usize::MAX);
@@ -6185,7 +6197,6 @@ impl RustBorder {
         string::__Cr_substr_usize_usize_const_bd081(ret, rust, begin, end.wrapping_sub(begin).wrapping_add(1));
     }
 
-    // static
     pub unsafe fn Convert(ret: *mut string, to: *const Type, from: *const Type, rust: *const string) {
         let kind: ConstexprKind = rt::ok!(KindOf(to));
         if kind == rt::ok!(KindOf(from)) {
@@ -6251,7 +6262,6 @@ impl RustBorder {
         }
     }
 
-    // static
     pub unsafe fn StaticCast(ret: *mut string, to: *const Type, from: *const Type, rust: *const string) {
         rt::local!(converted, string);
         rt::ok!(Self::Convert(converted, to, from, rust));
@@ -6373,11 +6383,14 @@ pub static RustBorder_StaticCast_kNarrow: rt::Const<[pair_string_view_const_i8_p
     },
 ]);
 
-// Of several macros with one name, the one with the fewest parameters keeps it.
-// Others say how many they have, or if that isn't enough, of which types those
-// are that differ: `Allocate_2`, `IntPtrConstant_constexpr_int32`. So a new one
-// hardly ever changes another's name. Two declarations of the same macro are
-// one function.
+// ---------------------------------------------------------------------------
+// The border and the files.
+
+/// Of several macros with one name, the one with the fewest parameters keeps it.
+/// Others say how many they have, or if that isn't enough, of which types those
+/// are that differ: `Allocate_2`, `IntPtrConstant_constexpr_int32`. So a new one
+/// hardly ever changes another's name. Two declarations of the same macro are
+/// one function.
 pub unsafe fn NameOverloads(
     name: *const string,
     macros: *mut vector_const_ExternMacro_ptr,
@@ -6630,7 +6643,7 @@ impl NameOverloads_Lambda_1489 {
 }
 
 impl RustBorder {
-    // static
+    /// Functions of the border.
     pub unsafe fn ExternMacroName(ret: *mut string, macro_: *const ExternMacro) {
         let border: *mut Self = ContextualVariable::<Self, Self>::base_Get_e5828();
         if map_const_ExternMacro_ptr_string::empty(&raw const (*border).extern_macro_names_) {
@@ -6684,7 +6697,6 @@ impl RustBorder {
         string::__Cr_ctor_string_ref_366d5(ret, name);
     }
 
-    // static
     pub unsafe fn TypedFunction(ret: *mut string, name: *const string, type_: *const string) {
         let mut full_name = rt::room!(string);
         {
@@ -6719,8 +6731,8 @@ impl RustBorder {
     }
 }
 
-// `src/builtins/array-at.tq` is `builtins/array_at.rs`, the module
-// `builtins::array_at`.
+/// `src/builtins/array-at.tq` is `builtins/array_at.rs`, the module
+/// `builtins::array_at`.
 pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
     rt::local!(path, string);
     rt::ok!(SourceFileMap::PathFromV8RootWithoutExtension(path, source));
@@ -6829,7 +6841,7 @@ pub unsafe fn ModulePath(ret: *mut vector_string, source: SourceId) {
     core::mem::forget(_parts);
 }
 
-// The keywords of Rust that are no keywords of Torque.
+/// The keywords of Rust that are no keywords of Torque.
 pub static ModulePath_kKeywords: rt::Late<unordered_set_string> = rt::Late::zeroed();
 
 pub static ModulePath_kKeywords_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -6862,7 +6874,7 @@ pub unsafe fn Joined(ret: *mut string, parts: *const vector_string, count: usize
 }
 
 impl RustBorder {
-    // static
+    /// The code for a .tq file.
     pub unsafe fn AddFile(source: SourceId, code: *const string) {
         let border: *mut Self = ContextualVariable::<Self, Self>::base_Get_e5828();
         rt::local!(path, vector_string);
@@ -7015,8 +7027,8 @@ impl RustBorder {
     }
 }
 
-// A list for a macro in port/modules/: it puts its lines behind those that it
-// is given, and calls the next macro with all of them.
+/// A list for a macro in port/modules/: it puts its lines behind those that it
+/// is given, and calls the next macro with all of them.
 pub unsafe fn WriteRustList(out: *mut ostream, name: *const string, lines: *const string) {
     op_shl_char_traits_i8_i8_ptr(
         op_shl_i8_char_traits_i8_allocator_i8(
@@ -7039,8 +7051,8 @@ pub unsafe fn WriteRustList(out: *mut ostream, name: *const string, lines: *cons
     );
 }
 
-// The function of MachineType that gives it, as MachineTypeString() in
-// implementation-visitor.cc and MachineTypeOf<> in tnode.h have it.
+/// The function of MachineType that gives it, as MachineTypeString() in
+/// implementation-visitor.cc and MachineTypeOf<> in tnode.h have it.
 pub unsafe fn MachineTypeName(ret: *mut string, type_: *const Type) {
     if ((**(type_ as *const *const Type_vtable)).IsSubtypeOf)(type_, rt::ok!(TypeOracle::GetSmiType())) {
         string::ctor_0(ret, c"TaggedSigned".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -7198,8 +7210,8 @@ pub static MachineTypeName_kUntagged: rt::Late<unordered_map_string_string> = rt
 
 pub static MachineTypeName_kUntagged_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-// What Torque adds to the lists of all builtins and all descriptors, like
-// builtin-definitions.h.
+/// What Torque adds to the lists of all builtins and all descriptors, like
+/// builtin-definitions.h.
 pub unsafe fn BuiltinLists(ret: *mut string) {
     rt::local!(builtins, stringstream);
     stringstream::ctor(builtins);
@@ -7377,7 +7389,7 @@ pub unsafe fn BuiltinLists(ret: *mut string) {
 }
 
 impl RustBorder {
-    // static
+    /// All files to write, by name.
     pub unsafe fn Files(ret: *mut map_string_string) {
         let border: *mut Self = ContextualVariable::<Self, Self>::base_Get_e5828();
         rt::local!(h, stringstream);
@@ -7595,15 +7607,15 @@ impl RustBorder {
 pub static RustGenerator_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque13RustGeneratorE", TorqueCodeGenerator_TYPE_INFO.p()));
 
-// `torque -output-rust` writes the macros and builtins as Rust, where
-// CSAGenerator writes C++. Both build the same graphs, with the same
-// CodeAssembler.
-//
-// The Rust has no types of nodes: Torque has checked them already. Each node is
-// a `Node`, and each struct is the row of its nodes. Values that Torque's
-// program computes itself (constexpr) are an isize for all integers and enums,
-// a bool, an f64, or a `Str`, C's string. What needs C++'s types is a function
-// or a constant of the border.
+/// `torque -output-rust` writes the macros and builtins as Rust, where
+/// CSAGenerator writes C++. Both build the same graphs, with the same
+/// CodeAssembler.
+///
+/// The Rust has no types of nodes: Torque has checked them already. Each node is
+/// a `Node`, and each struct is the row of its nodes. Values that Torque's
+/// program computes itself (constexpr) are an isize for all integers and enums,
+/// a bool, an f64, or a `Str`, C's string. What needs C++'s types is a function
+/// or a constant of the border.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RustGenerator_vtable {
@@ -7638,7 +7650,7 @@ pub struct RustGenerator {
     pub base: TorqueCodeGenerator,
     pub linkage_: __Cr_optional_15d95<u32>,
     pub indent_: string,
-    // What a block declares: its nodes, and variables and lazy nodes.
+    /// What a block declares: its nodes, and variables and lazy nodes.
     pub nodes_: vector_string,
     pub declarations_: stringstream,
 }
@@ -7715,17 +7727,17 @@ impl RustGenerator {
     }
 }
 
-// The border between the Rust that Torque writes and V8's C++, torque-border.h
-// and torque-border.cc. It has the functions that the Rust code calls and the
-// constants that it names: Clang resolves overloads, default arguments and
-// conversions there. In the other direction, it has V8's builtins and exported
-// macros, which call Rust.
+/// The border between the Rust that Torque writes and V8's C++, torque-border.h
+/// and torque-border.cc. It has the functions that the Rust code calls and the
+/// constants that it names: Clang resolves overloads, default arguments and
+/// conversions there. In the other direction, it has V8's builtins and exported
+/// macros, which call Rust.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RustBorder {
-    // C++ text of all constants and functions that somebody has asked for. The
-    // code of a macro that is only inlined is never written, so not all of them
-    // are used.
+    /// C++ text of all constants and functions that somebody has asked for. The
+    /// code of a macro that is only inlined is never written, so not all of them
+    /// are used.
     pub constants_: map_string_string,
     pub functions_: map_string_string,
     pub extern_macro_names_: map_const_ExternMacro_ptr_string,

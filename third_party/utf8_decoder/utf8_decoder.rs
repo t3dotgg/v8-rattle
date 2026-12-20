@@ -1,5 +1,9 @@
 // From third_party/utf8-decoder/utf8-decoder.h
 
+// See http://bjoern.hoehrmann.de/utf-8/decoder/dfa/ for details.
+// The remapped transition table is justified at
+// https://docs.google.com/spreadsheets/d/1AZcQwuEL93HmNCljJWUwFMGqf7JAQ0puawZaUgP0E14
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf8DfaDecoder {
@@ -41,7 +45,7 @@ impl Utf8DfaDecoder {
     }
 }
 
-// This first table maps bytes to character to a transition.
+/// This first table maps bytes to character to a transition.
 pub static Utf8DfaDecoder_Decode_transitions: rt::Const<[u8; 256]> = rt::Const::new([
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -52,19 +56,19 @@ pub static Utf8DfaDecoder_Decode_transitions: rt::Const<[u8; 256]> = rt::Const::
     5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 5, 5, 11, 7, 7, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
 ]);
 
-// This second table maps a state to a new state when adding a transition.
-//  00-7F
-//  |   80-8F
-//  |   |   90-9F
-//  |   |   |   A0-BF
-//  |   |   |   |   C2-DF
-//  |   |   |   |   |   E1-EC, EE, EF
-//  |   |   |   |   |   |   ED
-//  |   |   |   |   |   |   |   F1-F3
-//  |   |   |   |   |   |   |   |   F4
-//  |   |   |   |   |   |   |   |   |   C0, C1, F5-FF
-//  |   |   |   |   |   |   |   |   |   |  E0
-//  |   |   |   |   |   |   |   |   |   |  |   F0
+/// This second table maps a state to a new state when adding a transition.
+///  00-7F
+///  |   80-8F
+///  |   |   90-9F
+///  |   |   |   A0-BF
+///  |   |   |   |   C2-DF
+///  |   |   |   |   |   E1-EC, EE, EF
+///  |   |   |   |   |   |   ED
+///  |   |   |   |   |   |   |   F1-F3
+///  |   |   |   |   |   |   |   |   F4
+///  |   |   |   |   |   |   |   |   |   C0, C1, F5-FF
+///  |   |   |   |   |   |   |   |   |   |  E0
+///  |   |   |   |   |   |   |   |   |   |  |   F0
 pub static Utf8DfaDecoder_Decode_states: rt::Const<[u8; 108]> = rt::Const::new([
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 24, 36, 48, 60, 72, 0, 84, 96, 0, 12, 12, 12, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 24, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 36, 36, 0, 0, 0, 0, 0, 0, 0,

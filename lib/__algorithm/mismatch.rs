@@ -142,7 +142,7 @@ pub unsafe fn __mismatch_vectorized_const_i8_ptr(
             __load_vector_i8x32_const_i8_ptr(__first2),
         ));
         return pair::<*const i8, *const i8>::__Cr_new_T_T_155_a811d(__first1.add(offset_3), __first2.add(offset_3));
-    }
+    } // else loop over the elements individually
     let pred = rt::room!(__equal_to);
     let proj = rt::room!(__identity);
     __mismatch_loop_const_i8_ptr_c170(__first1, __last1, __first2, pred, proj, proj)
@@ -216,7 +216,7 @@ pub unsafe fn __mismatch_vectorized_const_u16_ptr(
         __first2 = last2.offset((vec_size as isize).wrapping_neg());
         let offset_3 = __find_first_not_set_i16_16(rt::vector::eq(__load_vector(__first1), __load_vector(__first2)));
         return pair::<*const u16, *const u16>::__Cr_new_T_T_155_a811d(__first1.add(offset_3), __first2.add(offset_3));
-    }
+    } // else loop over the elements individually
     let pred = rt::room!(__equal_to);
     let proj = rt::room!(__identity);
     __mismatch_loop_const_u16_ptr_c37e(__first1, __last1, __first2, pred, proj, proj)

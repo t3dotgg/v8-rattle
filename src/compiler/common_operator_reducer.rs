@@ -72,6 +72,7 @@ impl CommonOperatorReducer {
         Reducer::NoChange()
     }
 
+    /// Helper to determine if conditions are true or false.
     pub unsafe fn DecideCondition(this: *mut Self, cond: *mut Node, branch_semantics: BranchSemantics) -> Decision {
         let unwrapped = SkipValueIdentities(cond);
         match Node::opcode(unwrapped) {
@@ -295,6 +296,7 @@ impl CommonOperatorReducer {
         for i in 1..effect_input_count {
             let input = inputs.op_index(i);
             if input == node {
+                // Ignore redundant inputs.
                 continue;
             }
             if input != effect {
@@ -470,6 +472,7 @@ impl CommonOperatorReducer {
         for i in 1..value_input_count {
             let input = inputs.op_index(i);
             if input == node {
+                // Ignore redundant inputs.
                 continue;
             }
             if input != value {
@@ -502,6 +505,30 @@ impl CommonOperatorReducer {
             && NodeProperties::GetControlInput(value, 0) == control
             && Node::opcode(control) == IrOpcode::kMerge
         {
+            // This optimization pushes {Return} nodes through merges. It checks that
+            // the return value is actually a {Phi} and the return control dependency
+            // is the {Merge} to which the {Phi} belongs.
+
+            // Value1 ... ValueN Control1 ... ControlN
+            //   ^          ^       ^            ^
+            //   |          |       |            |
+            //   +----+-----+       +------+-----+
+            //        |                    |
+            //       Phi --------------> Merge
+            //        ^                    ^
+            //        |                    |
+            //        |  +-----------------+
+            //        |  |
+            //       Return -----> Effect
+            //         ^
+            //         |
+            //        End
+
+            // Now the effect input to the {Return} node can be either an {EffectPhi}
+            // hanging off the same {Merge}, or the effect chain doesn't depend on the
+            // {Phi} or the {Merge}, in which case we know that the effect input must
+            // somehow dominate all merged branches.
+
             let control_inputs = Node::inputs(control);
             let value_inputs = Node::inputs(value);
             if Node::OwnedBy_Node_ptr(control, node, value) && Node::OwnedBy(value, node) {
@@ -737,7 +764,7 @@ impl CommonOperatorReducer {
     }
 }
 
-// Performs strength reduction on nodes that have common operators.
+/// Performs strength reduction on nodes that have common operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorReducer {

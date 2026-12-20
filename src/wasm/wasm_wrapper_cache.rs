@@ -103,6 +103,8 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache_ModificationScope<CacheKey, T> {
                     *RelocInfo_kApplyMask.p(),
                 );
                 while !RelocIteratorBase::<WritableRelocInfo>::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
+                    // Wrappers should contain no direct calls to Wasm functions.
+                    // Wrappers should not call builtins via a Wasm jump table.
                     WritableRelocInfo::apply(
                         RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
                         delta,
@@ -122,6 +124,7 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache_ModificationScope<CacheKey, T> {
         let frame_slot_count = (*result).frame_slot_count as i32;
         let ool_spill_count = (*result).ool_spill_count as i32;
         let frame_has_feedback_slot = false;
+        // no NativeModule
         let p_1 = rt::operator_new(size_of::<WasmCode>()) as *mut WasmCode;
         WasmCode::ctor(
             p_1,
@@ -154,7 +157,7 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache_ModificationScope<CacheKey, T> {
             execution_tier::kNone,
             kNotForDebugging,
             signature_hash,
-            base_Vector_d161b::<u8>::new(),
+            /* effect handlers */ base_Vector_d161b::<u8>::new(),
             frame_has_feedback_slot,
         );
         let mut code = p_1;
@@ -191,7 +194,7 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache<CacheKey, T> {
         while __Cr_op_ne_T_T_c0603::<usize, *mut WasmCode, __tree_node_77c2>(begin_1, end_1) {
             let entry = __map_iterator::<__tree_iterator_d237>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
                 as *const pair<usize, *mut WasmCode>;
-            WasmCode::LogCode((*entry).second, isolate, rt::EMPTY.as_ptr(), -1);
+            WasmCode::LogCode((*entry).second, isolate, rt::EMPTY.as_ptr(), -1); // No source URL, no ScriptId.
             __map_iterator::<__tree_iterator_d237>::op_inc(&raw mut begin_1);
         }
     }
@@ -306,8 +309,8 @@ impl<CacheKey: Copy, T: Copy> WasmWrapperCache<CacheKey, T> {
             )
     }
 
-    // Call this from time to time (after creating / tiering up import wrappers)
-    // to publish delayed counter updates in the given isolate.
+    /// Call this from time to time (after creating / tiering up import wrappers)
+    /// to publish delayed counter updates in the given isolate.
     #[inline]
     pub unsafe fn PublishCounterUpdates(this: *mut Self, isolate: *mut Isolate) {
         DelayedCounterUpdates::Publish(&raw mut (*this).counter_updates_, isolate);
@@ -364,7 +367,7 @@ impl WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash> {
             isolate,
             &raw const cache_key,
         );
-        let unused_ = rt::guard(parts);
+        let _parts = rt::guard(parts);
         let result = __Cr_get_T_610_8d36b::<WasmCompilationResult, WasmCode_Kind>(parts);
         let code_kind = __Cr_get_T_610_04e97::<WasmCompilationResult, WasmCode_Kind>(parts);
         {
@@ -517,7 +520,7 @@ impl WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>
             isolate,
             &raw const cache_key,
         );
-        let unused_ = rt::guard(parts);
+        let _parts = rt::guard(parts);
         let result = __Cr_get_T_610_8d36b::<WasmCompilationResult, WasmCode_Kind>(parts);
         let code_kind = __Cr_get_T_610_04e97::<WasmCompilationResult, WasmCode_Kind>(parts);
         {
@@ -638,7 +641,7 @@ impl WasmWrapperHandle {
     }
 }
 
-// Implements a cache for import wrappers.
+/// Implements a cache for import wrappers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmWrapperCache_vtable<CacheKey, T> {
@@ -658,10 +661,10 @@ pub struct WasmWrapperCache<CacheKey, T> {
     pub code_allocator_: WasmCodeAllocator,
     pub mutex_: Mutex,
     pub entry_map_: __Cr_unordered_map_1adad<CacheKey, weak_ptr<WasmWrapperHandle>, T, __Cr_equal_to_7c429<CacheKey>>,
-    // Lookup support. The map key is the instruction start address.
+    /// Lookup support. The map key is the instruction start address.
     pub codes_: map_usize_WasmCode_ptr,
-    // Since the cache is not owned by a single isolate, we store histogram
-    // samples and publish them in the next best isolate.
+    /// Since the cache is not owned by a single isolate, we store histogram
+    /// samples and publish them in the next best isolate.
     pub counter_updates_: DelayedCounterUpdates,
     pub _of: std::marker::PhantomData<(CacheKey, T)>,
 }
@@ -688,7 +691,7 @@ pub static WasmWrapperCache_StackEntryWrapperCacheKey_VTABLE: rt::Const<(
     },
 },));
 
-// Helper class to modify the cache under a lock.
+/// Helper class to modify the cache under a lock.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmWrapperCache_ModificationScope<CacheKey, T> {

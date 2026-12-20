@@ -13,18 +13,18 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::union::Union_Map_PropertyCell_1f90;
 
-// Marker type for hashmaps without a value (i.e. hashsets). These won't
-// allocate space for the value in the entry.
+/// Marker type for hashmaps without a value (i.e. hashsets). These won't
+/// allocate space for the value in the entry.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoHashMapValue {
     pub _empty: u8,
 }
 
-// HashMap entries are (key, value, hash) triplets, with a boolean indicating if
-// they are an empty entry. Some clients may not need to use the value slot
-// (e.g. implementers of sets, where the key is the value), in which case they
-// should use NoHashMapValue.
+/// HashMap entries are (key, value, hash) triplets, with a boolean indicating if
+/// they are an empty entry. Some clients may not need to use the value slot
+/// (e.g. implementers of sets, where the key is the value), in which case they
+/// should use NoHashMapValue.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateHashMapEntry<Key, Value> {
@@ -99,7 +99,7 @@ impl<Key: Copy, Value: Copy> TemplateHashMapEntry<Key, Value> {
 
 pub const kHashValueMask: u32 = BitField_u32_0_31::base_kMax_03cf6;
 
-// Specialization for no value.
+/// Specialization for no value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateHashMapEntry_5d08 {
@@ -108,6 +108,7 @@ pub struct TemplateHashMapEntry_5d08 {
 }
 
 impl TemplateHashMapEntry_5d08 {
+    /// Value in union with key to not take up space.
     #[inline(always)]
     pub unsafe fn value(&self) -> *mut NoHashMapValue { &raw const *self as *mut NoHashMapValue }
 }

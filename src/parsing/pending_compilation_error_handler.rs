@@ -116,6 +116,8 @@ impl PendingCompilationErrorHandler_MessageDetails {
     }
 
     pub unsafe fn ArgString(this: *const Self, isolate: *mut Isolate, index: i32) -> DirectHandle<String_> {
+        // `index` may be >= argc; in that case we return a default value to pass on
+        // elsewhere.
         match (*(&raw const (*this).args_ as *const PendingCompilationErrorHandler_MessageDetails_MessageArgument)
             .offset(index as isize))
         .type_
@@ -276,6 +278,7 @@ impl PendingCompilationErrorHandler {
         );
     }
 
+    /// Handle warnings detected during compilation.
     pub unsafe fn PrepareWarnings_Isolate(this: *mut Self, isolate: *mut Isolate) {
         let mut begin_1 = forward_list_MessageDetails::__Cr_begin_88b69(&raw mut (*this).warning_messages_);
         let end_1 = forward_list_MessageDetails::end(&raw mut (*this).warning_messages_);
@@ -327,6 +330,7 @@ impl PendingCompilationErrorHandler {
         }
     }
 
+    /// Handle errors detected during parsing.
     pub unsafe fn PrepareErrors_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -368,14 +372,12 @@ impl PendingCompilationErrorHandler {
         let mut location =
             PendingCompilationErrorHandler_MessageDetails::GetLocation(&raw const (*this).error_details_, script);
         let mut num_args: i32 = 0;
-        let mut args: [DirectHandle<Object>;
-            PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount as usize] = {
-            let mut v_1 = rt::room!([DirectHandle<Object>; 3]);
-            rt::construct_array(&raw mut v_1 as *mut DirectHandle<Object>, 3usize, |e_2| {
-                *e_2 = DirectHandle::<Object>::new()
-            });
-            v_1
-        };
+        let mut args = rt::room!(
+            [DirectHandle<Object>; PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount as usize]
+        );
+        rt::construct_array(&raw mut args as *mut DirectHandle<Object>, rt::len(&raw const args), |e_1| {
+            *e_1 = DirectHandle::<Object>::new()
+        });
         while num_args < PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount {
             *(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize) =
                 DirectHandle::<Object>::new_T_669::<String_>(PendingCompilationErrorHandler_MessageDetails::ArgString(
@@ -407,14 +409,12 @@ impl PendingCompilationErrorHandler {
     pub unsafe fn FormatErrorMessageForTest(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<String_> {
         PendingCompilationErrorHandler_MessageDetails::Prepare_Isolate(&raw mut (*this).error_details_, isolate);
         let mut num_args: i32 = 0;
-        let mut args: [DirectHandle<Object>;
-            PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount as usize] = {
-            let mut v_1 = rt::room!([DirectHandle<Object>; 3]);
-            rt::construct_array(&raw mut v_1 as *mut DirectHandle<Object>, 3usize, |e_2| {
-                *e_2 = DirectHandle::<Object>::new()
-            });
-            v_1
-        };
+        let mut args = rt::room!(
+            [DirectHandle<Object>; PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount as usize]
+        );
+        rt::construct_array(&raw mut args as *mut DirectHandle<Object>, rt::len(&raw const args), |e_1| {
+            *e_1 = DirectHandle::<Object>::new()
+        });
         while num_args < PendingCompilationErrorHandler_MessageDetails::kMaxArgumentCount {
             *(&raw mut args as *mut DirectHandle<Object>).offset(num_args as isize) =
                 DirectHandle::<Object>::new_T_669::<String_>(PendingCompilationErrorHandler_MessageDetails::ArgString(
@@ -439,8 +439,8 @@ impl PendingCompilationErrorHandler {
     }
 }
 
-// Helper class for handling pending compilation errors consistently in various
-// compilation phases.
+/// Helper class for handling pending compilation errors consistently in various
+/// compilation phases.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PendingCompilationErrorHandler {
@@ -529,7 +529,7 @@ impl PendingCompilationErrorHandler_MessageDetails {
                 let mut v_1 = rt::room!([PendingCompilationErrorHandler_MessageDetails_MessageArgument; 3]);
                 rt::construct_array(
                     &raw mut v_1 as *mut PendingCompilationErrorHandler_MessageDetails_MessageArgument,
-                    3usize,
+                    rt::len(&raw const v_1),
                     |e_2| *e_2 = PendingCompilationErrorHandler_MessageDetails_MessageArgument::new(),
                 );
                 v_1

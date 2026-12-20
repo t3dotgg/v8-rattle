@@ -13,7 +13,18 @@ use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
 use crate::src::bigint::util::{CountTrailingZeros, RoundUp};
 use crate::src::bigint::vector_arithmetic::AddAndReturnOverflow;
 
-// Helper function for {ModFn} below.
+// FFT-based multiplication, due to Schönhage and Strassen.
+// This implementation mostly follows the description given in:
+// Christoph Lüders: Fast Multiplication of Large Integers,
+// http://arxiv.org/abs/1503.04955
+
+//
+// Part 1: Functions for "mod F_n" arithmetic.
+// F_n is of the shape 2^K + 1, and for convenience we use K to count the
+// number of digits rather than the number of bits, so F_n (or K) are implicit
+// and deduced from the length {len} of the digits array.
+
+/// Helper function for {ModFn} below.
 pub unsafe fn ModFn_Helper(x: *mut usize, len: u32, high: isize) {
     if high > 0 {
         let mut borrow = high as usize;
@@ -36,8 +47,8 @@ pub unsafe fn ModFn_Helper(x: *mut usize, len: u32, high: isize) {
     }
 }
 
-// {x} := {x} mod F_n, assuming that {x} is "slightly" larger than F_n (e.g.
-// after addition of two numbers that were mod-F_n-normalized before).
+/// {x} := {x} mod F_n, assuming that {x} is "slightly" larger than F_n (e.g.
+/// after addition of two numbers that were mod-F_n-normalized before).
 pub unsafe fn ModFn(x: *mut usize, len: u32) {
     let K = len.wrapping_sub(1);
     let mut high = *x.offset(K as isize) as isize;
@@ -56,10 +67,10 @@ pub unsafe fn ModFn(x: *mut usize, len: u32) {
     }
 }
 
-// {dest} := {src} mod F_n, assuming that {src} is about twice as long as F_n
-// (e.g. after multiplication of two numbers that were mod-F_n-normalized
-// before).
-// {len} is length of {dest}; {src} is twice as long.
+/// {dest} := {src} mod F_n, assuming that {src} is about twice as long as F_n
+/// (e.g. after multiplication of two numbers that were mod-F_n-normalized
+/// before).
+/// {len} is length of {dest}; {src} is twice as long.
 pub unsafe fn ModFnDoubleWidth(dest: *mut usize, src: *const usize, len: u32) {
     let K = len.wrapping_sub(1);
     let mut borrow: usize = 0;
@@ -72,9 +83,9 @@ pub unsafe fn ModFnDoubleWidth(dest: *mut usize, src: *const usize, len: u32) {
     ModFn(dest, len);
 }
 
-// Sets {sum} := {a} + {b} and {diff} := {a} - {b}, which is more efficient
-// than computing sum and difference separately. Applies "mod F_n" normalization
-// to both results.
+/// Sets {sum} := {a} + {b} and {diff} := {a} - {b}, which is more efficient
+/// than computing sum and difference separately. Applies "mod F_n" normalization
+/// to both results.
 pub unsafe fn SumDiff(sum: *mut usize, diff: *mut usize, a: *const usize, b: *const usize, len: u32) {
     let mut carry: usize = 0;
     let mut borrow: usize = 0;
@@ -89,8 +100,22 @@ pub unsafe fn SumDiff(sum: *mut usize, diff: *mut usize, a: *const usize, b: *co
     ModFn(diff, len);
 }
 
-// {result} := ({input} << shift) mod F_n, where shift >= K.
+/// {result} := ({input} << shift) mod F_n, where shift >= K.
 pub unsafe fn ShiftModFn_Large(result: *mut usize, input: *const usize, mut digit_shift: u32, bits_shift: i32, K: u32) {
+    // If {digit_shift} is greater than K, we use the following transformation
+    // (where, since everything is mod 2^K + 1, we are allowed to add or
+    // subtract any multiple of 2^K + 1 at any time):
+    //      x * 2^{K+m}   mod 2^K + 1
+    //   == x * 2^K * 2^m - (2^K + 1)*(x * 2^m)   mod 2^K + 1
+    //   == x * 2^K * 2^m - x * 2^K * 2^m - x * 2^m   mod 2^K + 1
+    //   == -x * 2^m   mod 2^K + 1
+    // So the flow is the same as for m < K, but we invert the subtraction's
+    // operands. In order to avoid underflow, we virtually initialize the
+    // result to 2^K + 1:
+    //   input  =  [ iK ][iK-1] ....  .... [ i1 ][ i0 ]
+    //   result =  [   1][0000] ....  .... [0000][0001]
+    //            +                  [ iK ] .... [ iX ]
+    //            -      [iX-1] .... [ i0 ]
     digit_shift = digit_shift.wrapping_sub(K);
     let mut borrow: usize = 0;
     if bits_shift == 0 {
@@ -163,8 +188,8 @@ pub unsafe fn ShiftModFn_Large(result: *mut usize, input: *const usize, mut digi
     }
 }
 
-// Sets {result} := {input} * 2^{power_of_two} mod 2^{K} + 1.
-// This function is highly relevant for overall performance.
+/// Sets {result} := {input} * 2^{power_of_two} mod 2^{K} + 1.
+/// This function is highly relevant for overall performance.
 pub unsafe fn ShiftModFn(result: *mut usize, input: *const usize, power_of_two: i32, K: u32, zero_above: u32) {
     // The modulo-reduction amounts to a subtraction, which we combine
     // with the shift as follows:
@@ -178,7 +203,7 @@ pub unsafe fn ShiftModFn(result: *mut usize, input: *const usize, power_of_two: 
     // it turns out that:
     //    x * 2^{2K+m} == x * 2^m   mod 2^K + 1.
     while digit_shift >= 2u32.wrapping_mul(K) {
-        digit_shift = digit_shift.wrapping_sub(2u32.wrapping_mul(K));
+        digit_shift = digit_shift.wrapping_sub(2u32.wrapping_mul(K)); // Faster than '%'!
     }
     if digit_shift >= K {
         ShiftModFn_Large(result, input, digit_shift, bits_shift, K);
@@ -266,6 +291,7 @@ pub unsafe fn ShiftModFn(result: *mut usize, input: *const usize, power_of_two: 
             borrow,
             &raw mut borrow,
         );
+        // No carry left.
     }
     *result.offset(K as isize) = 0;
     let mut i = digit_shift.wrapping_add(1);
@@ -288,11 +314,17 @@ pub unsafe fn ShiftModFn(result: *mut usize, input: *const usize, power_of_two: 
     }
 }
 
+//
+// Part 2: FFT-based multiplication is very sensitive to appropriate choice
+// of parameters. The following functions choose the parameters that the
+// subsequent actual computation will use. This is partially based on formal
+// constraints and partially on experimentally-determined heuristics.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Parameters {
-    // We never use the default values, but skipping zero-initialization
-    // of these fields saddens and confuses MSan.
+    /// We never use the default values, but skipping zero-initialization
+    /// of these fields saddens and confuses MSan.
     pub m: i32,
     pub K: u32,
     pub n: u32,
@@ -305,17 +337,17 @@ impl Parameters {
     pub unsafe fn new() -> Self { Self { m: 0, K: 0, n: 0, s: 0, r: 0 } }
 }
 
-// Computes parameters for the main calculation, given a bit length {N} and
-// an {m}. See the paper for details.
+/// Computes parameters for the main calculation, given a bit length {N} and
+/// an {m}. See the paper for details.
 pub unsafe fn ComputeParameters(mut N: u32, m: i32, params: *mut Parameters) {
     N = N.wrapping_mul(kDigitBits as u32);
-    let n = 1i32.wrapping_shl(m as u32) as u32;
+    let n = 1i32.wrapping_shl(m as u32) as u32; // 2^m
     let nhalf = n >> 1;
-    let mut s = N.wrapping_add(n).wrapping_sub(1).wrapping_shr(m as u32);
+    let mut s = N.wrapping_add(n).wrapping_sub(1).wrapping_shr(m as u32); // ceil(N/n)
     s = RoundUp(s as i32, kDigitBits) as u32;
-    let mut K = (m as u32).wrapping_add(2u32.wrapping_mul(s)).wrapping_add(1);
-    K = RoundUp(K as i32, nhalf as i32) as u32;
-    let mut r = K.wrapping_shr(m.wrapping_sub(1) as u32);
+    let mut K = (m as u32).wrapping_add(2u32.wrapping_mul(s)).wrapping_add(1); // K must be at least this big...
+    K = RoundUp(K as i32, nhalf as i32) as u32; // ...and a multiple of n/2.
+    let mut r = K.wrapping_shr(m.wrapping_sub(1) as u32); // Which multiple?
     // We want recursive calls to make progress, so force K to be a multiple
     // of 8 if it's above the recursion threshold. Otherwise, K must be a
     // multiple of kDigitBits.
@@ -333,20 +365,20 @@ pub unsafe fn ComputeParameters(mut N: u32, m: i32, params: *mut Parameters) {
     (*params).r = r as i32;
 }
 
-// Computes parameters for recursive invocations ("inner layer").
+/// Computes parameters for recursive invocations ("inner layer").
 pub unsafe fn ComputeParameters_Inner(mut N: u32, params: *mut Parameters) {
     let max_m = CountTrailingZeros(N);
     let N_bits = BitLength(N as i32);
-    let mut m = N_bits.wrapping_sub(4);
+    let mut m = N_bits.wrapping_sub(4); // Don't let s get too small.
     m = max_m.min(m);
     N = N.wrapping_mul(kDigitBits as u32);
-    let n = 1i32.wrapping_shl(m as u32) as u32;
+    let n = 1i32.wrapping_shl(m as u32) as u32; // 2^m
     // We can't round up s in the inner layer, because N = n*s is fixed.
     let s = N.wrapping_shr(m as u32);
-    let mut K = (m as u32).wrapping_add(2u32.wrapping_mul(s)).wrapping_add(1);
-    K = RoundUp(K as i32, n as i32) as u32;
+    let mut K = (m as u32).wrapping_add(2u32.wrapping_mul(s)).wrapping_add(1); // K must be at least this big...
+    K = RoundUp(K as i32, n as i32) as u32; // ...and a multiple of n and kDigitBits.
     K = RoundUp(K as i32, kDigitBits) as u32;
-    (*params).r = K.wrapping_shr(m as u32) as i32;
+    (*params).r = K.wrapping_shr(m as u32) as i32; // Which multiple?
     (*params).K = K / kDigitBits as u32;
     (*params).s = s / kDigitBits as u32;
     (*params).n = n;
@@ -359,8 +391,8 @@ pub unsafe fn PredictInnerK(N: u32) -> u32 {
     params.K
 }
 
-// Applies heuristics to decide whether {m} should be decremented, by looking
-// at what would happen to {K} and {s} if {m} was decremented.
+/// Applies heuristics to decide whether {m} should be decremented, by looking
+/// at what would happen to {K} and {s} if {m} was decremented.
 pub unsafe fn ShouldDecrementM(
     current: *const Parameters,
     next: *const Parameters,
@@ -383,6 +415,10 @@ pub unsafe fn ShouldDecrementM(
     // benchmarks on inputs of many sizes, and manually selecting thresholds
     // that seemed to produce good results.
     let factor = (*after_next).K as f64 / (*current).K as f64;
+    // --
+    // --
+    // --
+    // --
     if ((*current).s == 6 && factor < 3.85)
         || ((*current).s == 7 && factor < 3.73)
         || ((*current).s == 8 && factor < 3.55)
@@ -402,12 +438,12 @@ pub unsafe fn ShouldDecrementM(
     false
 }
 
-// Decides what parameters to use for a given input bit length {N}.
-// Returns the chosen m.
+/// Decides what parameters to use for a given input bit length {N}.
+/// Returns the chosen m.
 pub unsafe fn GetParameters(N: u32, params: *mut Parameters) -> i32 {
     let N_bits = BitLength(N as i32);
-    let mut max_m = N_bits.wrapping_sub(3);
-    max_m = kLog2DigitBits.max(max_m);
+    let mut max_m = N_bits.wrapping_sub(3); // Larger m make s too small.
+    max_m = kLog2DigitBits.max(max_m); // Smaller m break the logic below.
     let mut m = max_m;
     let mut current = Parameters::new();
     ComputeParameters(N, m, &raw mut current);
@@ -428,15 +464,24 @@ pub unsafe fn GetParameters(N: u32, params: *mut Parameters) -> i32 {
     m
 }
 
+//
+// Part 3: Fast Fourier Transformation.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FFTContainer {
+    /// Number of parts.
     pub n_: u32,
+    /// Always length_ - 1.
     pub K_: u32,
+    /// Length of each part, in digits.
     pub length_: u32,
     pub processor_: *mut ProcessorImpl,
+    /// Combined storage of all parts.
     pub storage_: __Cr_unique_ptr_5c72d<Platform_Deleter, usize>,
+    /// Pointers to each part.
     pub part_: unique_ptr_usize_ptr_array,
+    /// Temporary storage with size 2 * length_.
     pub temp_: __Cr_unique_ptr_5c72d<Platform_Deleter, usize>,
 }
 
@@ -453,8 +498,8 @@ impl FFTContainer {
         __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::__Cr_dtor_b0c75(&raw mut (*this).storage_);
     }
 
-    // {n} is the number of chunks, whose length is {K}+1.
-    // {K} determines F_n = 2^(K * kDigitBits) + 1.
+    /// {n} is the number of chunks, whose length is {K}+1.
+    /// {K} determines F_n = 2^(K * kDigitBits) + 1.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, n: u32, K: u32, processor: *mut ProcessorImpl) {
         (*this).n_ = n;
@@ -496,8 +541,8 @@ pub unsafe fn CopyAndZeroExtend(dst: *mut usize, src: *const usize, digits_to_co
 }
 
 impl FFTContainer {
-    // Reads {X} into the FFTContainer's internal storage, dividing it into chunks
-    // while doing so; then performs the forward FFT.
+    /// Reads {X} into the FFTContainer's internal storage, dividing it into chunks
+    /// while doing so; then performs the forward FFT.
     pub unsafe fn Start_Default(this: *mut Self, mut X: Digits, mut chunk_size: u32, theta: i32, omega: i32) {
         let mut len = Digits::len(&raw mut X);
         let mut pointer = X.digits();
@@ -549,8 +594,8 @@ impl FFTContainer {
         Self::FFT_ReturnShuffledThreadsafe(this, 0, (*this).n_, omega, Self::temp(this));
     }
 
-    // This version of Start is optimized for the case where ~half of the
-    // container will be filled with padding zeros.
+    /// This version of Start is optimized for the case where ~half of the
+    /// container will be filled with padding zeros.
     pub unsafe fn Start(this: *mut Self, mut X: Digits, mut chunk_size: u32, theta: i32, omega: i32) {
         let mut len = Digits::len(&raw mut X);
         if len > (*this).n_.wrapping_mul(chunk_size) / 2 {
@@ -613,10 +658,10 @@ impl FFTContainer {
         Self::FFT_Recurse(this, 0, nhalf, omega, Self::temp(this));
     }
 
-    // Forward transformation.
-    // We use the "DIF" aka "decimation in frequency" transform, because it
-    // leaves the result in "bit reversed" order, which is precisely what we
-    // need as input for the "DIT" aka "decimation in time" backwards transform.
+    /// Forward transformation.
+    /// We use the "DIF" aka "decimation in frequency" transform, because it
+    /// leaves the result in "bit reversed" order, which is precisely what we
+    /// need as input for the "DIT" aka "decimation in time" backwards transform.
     pub unsafe fn FFT_ReturnShuffledThreadsafe(this: *mut Self, start: u32, len: u32, omega: i32, temp: *mut usize) {
         let half = len / 2;
         SumDiff(
@@ -646,7 +691,7 @@ impl FFTContainer {
         Self::FFT_Recurse(this, start, half, omega, temp);
     }
 
-    // Recursive step of the above, factored out for additional callers.
+    /// Recursive step of the above, factored out for additional callers.
     pub unsafe fn FFT_Recurse(this: *mut Self, start: u32, half: u32, omega: i32, temp: *mut usize) {
         if half > 1 {
             Self::FFT_ReturnShuffledThreadsafe(this, start, half, 2i32.wrapping_mul(omega), temp);
@@ -654,9 +699,9 @@ impl FFTContainer {
         }
     }
 
-    // Backward transformation.
-    // We use the "DIT" aka "decimation in time" transform here, because it
-    // turns bit-reversed input into normally sorted output.
+    /// Backward transformation.
+    /// We use the "DIT" aka "decimation in time" transform here, because it
+    /// turns bit-reversed input into normally sorted output.
     pub unsafe fn BackwardFFT(this: *mut Self, start: u32, len: u32, omega: i32) {
         Self::BackwardFFT_Threadsafe(this, start, len, omega, Self::temp(this));
     }
@@ -695,7 +740,7 @@ impl FFTContainer {
         }
     }
 
-    // Recombines the result's parts into {Z}, after backwards FFT.
+    /// Recombines the result's parts into {Z}, after backwards FFT.
     pub unsafe fn NormalizeAndRecombine(this: *mut Self, omega: i32, m: i32, mut Z: RWDigits, chunk_size: u32) {
         RWDigits::Clear(&raw mut Z);
         let mut z_index: u32 = 0;
@@ -730,7 +775,7 @@ impl FFTContainer {
     }
 }
 
-// Helper function for {CounterWeightAndRecombine} below.
+/// Helper function for {CounterWeightAndRecombine} below.
 pub unsafe fn ShouldBeNegative(x: *const usize, xlen: u32, threshold: usize, s: i32) -> bool {
     if *x.offset(2i32.wrapping_mul(s) as isize) >= threshold {
         return true;
@@ -744,9 +789,9 @@ pub unsafe fn ShouldBeNegative(x: *const usize, xlen: u32, threshold: usize, s: 
 }
 
 impl FFTContainer {
-    // Same as {NormalizeAndRecombine} above, but for the needs of the recursive
-    // invocation ("inner layer") of FFT multiplication, where an additional
-    // counter-weighting step is required.
+    /// Same as {NormalizeAndRecombine} above, but for the needs of the recursive
+    /// invocation ("inner layer") of FFT multiplication, where an additional
+    /// counter-weighting step is required.
     pub unsafe fn CounterWeightAndRecombine(this: *mut Self, theta: i32, m: i32, mut Z: RWDigits, s: u32) {
         RWDigits::Clear(&raw mut Z);
         let mut z_index: u32 = 0;
@@ -870,6 +915,7 @@ impl FFTContainer {
                     );
                     i = i.wrapping_add(1);
                 }
+                // {carry} might be != 0 here if Z was negative before. That's fine.
             }
             k = k.wrapping_add(1);
             z_index = z_index.wrapping_add(s);
@@ -877,7 +923,7 @@ impl FFTContainer {
     }
 }
 
-// Main FFT function for recursive invocations ("inner layer").
+/// Main FFT function for recursive invocations ("inner layer").
 pub unsafe fn MultiplyFFT_Inner(
     Z: RWDigits,
     X: Digits,
@@ -885,8 +931,8 @@ pub unsafe fn MultiplyFFT_Inner(
     params: *const Parameters,
     processor: *mut ProcessorImpl,
 ) {
-    let omega: i32 = 2i32.wrapping_mul((*params).r);
-    let theta = (*params).r;
+    let omega: i32 = 2i32.wrapping_mul((*params).r); // really: 2^(2r)
+    let theta = (*params).r; // really: 2^r
     rt::local!(a, FFTContainer);
     FFTContainer::ctor(a, (*params).n, (*params).K, processor);
     let _a = rt::guard(a);
@@ -905,7 +951,7 @@ pub unsafe fn MultiplyFFT_Inner(
 }
 
 impl FFTContainer {
-    // Actual implementation of pointwise multiplications.
+    /// Actual implementation of pointwise multiplications.
     pub unsafe fn DoPointwiseMultiplication(
         this: *mut Self,
         other: *const Self,
@@ -957,13 +1003,22 @@ impl FFTContainer {
         }
     }
 
-    // Convenient entry point for pointwise multiplications.
+    /// Convenient entry point for pointwise multiplications.
     pub unsafe fn PointwiseMultiply(this: *mut Self, other: *const Self) {
         Self::DoPointwiseMultiplication(this, other, 0, (*this).n_, Self::temp(this));
     }
 }
 
 impl ProcessorImpl {
+    //
+    // Part 4: Tying everything together into a multiplication algorithm.
+
+    // TODO(jkummerow): Consider doing a "Mersenne transform" and CRT reconstruction
+    // of the final result. Might yield a few percent of perf improvement.
+
+    // TODO(jkummerow): Consider implementing the "sqrt(2) trick".
+    // Gaudry/Kruppa/Zimmerman report that it saved them around 10%.
+
     pub unsafe fn MultiplyFFT(this: *mut Self, mut Z: RWDigits, mut X: Digits, mut Y: Digits) {
         // TODO(jkummerow): Determine a good threshold value. Earlier experiments
         // suggested that "a few hundred" might work well.
@@ -971,7 +1026,7 @@ impl ProcessorImpl {
         if X.op_eq(Y) {
             // Squaring.
             let m = GetParameters(Digits::len(&raw mut X).wrapping_mul(2), &raw mut params);
-            let omega = params.r;
+            let omega = params.r; // really: 2^r
             rt::local!(a, FFTContainer);
             FFTContainer::ctor(a, params.n, params.K, this);
             let _a = rt::guard(a);
@@ -988,7 +1043,7 @@ impl ProcessorImpl {
             // Asymmetric input sizes. Proceed in chunks. See {MultiplyToomCook()}.
             let k = Digits::len(&raw mut Y);
             let m = GetParameters(k.wrapping_mul(2), &raw mut params);
-            let omega = params.r;
+            let omega = params.r; // really: 2^r
             // The container {b} only needs to be initialized once, whereas {a} will
             // be reused for each chunk.
             rt::local!(b, FFTContainer);
@@ -1020,13 +1075,13 @@ impl ProcessorImpl {
                 }
                 FFTContainer::BackwardFFT(a, 0, params.n, omega);
                 FFTContainer::NormalizeAndRecombine(a, omega, m, T.base, params.s);
-                AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i), T.base.base);
+                AddAndReturnOverflow(RWDigits::op_add(&raw mut Z, i), T.base.base); // Can't overflow.
                 i = i.wrapping_add(k);
             }
         } else {
             // Similar-ish sized inputs. Handle them in one go.
             let m = GetParameters(Digits::len(&raw mut X).wrapping_add(Digits::len(&raw mut Y)), &raw mut params);
-            let omega = params.r;
+            let omega = params.r; // really: 2^r
             rt::local!(a, FFTContainer);
             FFTContainer::ctor(a, params.n, params.K, this);
             let _a_3 = rt::guard(a);
@@ -1045,6 +1100,6 @@ impl ProcessorImpl {
     }
 }
 
-// TODO(jkummerow): Determine a good threshold value. Earlier experiments
-// suggested that "a few hundred" might work well.
+/// TODO(jkummerow): Determine a good threshold value. Earlier experiments
+/// suggested that "a few hundred" might work well.
 pub const ProcessorImpl_MultiplyFFT_kAsymmetricChunkingThreshold: u32 = 100;

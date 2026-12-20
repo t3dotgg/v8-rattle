@@ -73,8 +73,12 @@ impl PooledPage {
         (*this).epoch_ = epoch;
     }
 
-    // static
+    /// Bottlenecks for converting metadata objects into the pooled page
+    /// counterpart.
     pub unsafe fn Create_NormalPage_ptr(ret: *mut Self, metadata: *mut NormalPage, epoch: usize) {
+        // This method is called only on the main thread and only during the
+        // atomic pause so a lock is not needed.
+        // Ensure that ReleaseAllAllocatedMemory() was called on the page.
         rt::local!(chunk_reservation, VirtualMemory);
         VirtualMemory::ctor_VirtualMemory_ref(chunk_reservation, BasePage::reserved_memory(metadata as *mut BasePage));
         let _chunk_reservation = rt::guard(chunk_reservation);
@@ -88,8 +92,8 @@ impl PooledPage {
         }
     }
 
-    // static
     pub unsafe fn Create(ret: *mut Self, metadata: *mut LargePage, epoch: usize) {
+        // Ensure that ReleaseAllAllocatedMemory() was called on the page.
         rt::local!(chunk_reservation, VirtualMemory);
         VirtualMemory::ctor_VirtualMemory_ref(chunk_reservation, BasePage::reserved_memory(metadata as *mut BasePage));
         let _chunk_reservation = rt::guard(chunk_reservation);
@@ -114,6 +118,8 @@ impl PooledPage {
         VirtualMemory::dtor(&raw mut (*this).reservation_);
     }
 
+    /// Transfers ownership to a `Result` that is then used by the callers to
+    /// initialize the chunk and metadata.
     pub unsafe fn ToResult(this: *mut Self) -> PooledPage_Result_ {
         let uninitialized_chunk = *VirtualMemory::region(&raw const (*this).reservation_);
         let uninitialized_metadata = (*this).uninitialized_metadata_;
@@ -742,6 +748,7 @@ impl MemoryPool_LargePagePoolImpl {
 }
 
 impl MemoryPool {
+    /// Creates a pooled page with current epoch.
     pub unsafe fn CreatePooledPage(ret: *mut PooledPage, this: *mut Self, metadata: *mut NormalPage) {
         PooledPage::Create_NormalPage_ptr(
             ret,
@@ -772,6 +779,10 @@ impl MemoryPool {
         MemoryPool_PoolImpl::<PooledPage>::internal_dtor_96c58(&raw mut (*this).page_pool_);
     }
 
+    /// Used to release the local page pool for this isolate on isolate teardown.
+    /// If a task can be scheduled on another isolate, freeing of pooled pages will
+    /// be delayed to give other isolates the chance to make use of its pooled
+    /// pages. If this is not possible pages will be freed immediately.
     pub unsafe fn ReleaseOnTearDown(this: *mut Self, isolate: *mut Isolate) {
         if !(*this).config_.share_memory_on_teardown {
             Self::ReleaseImmediately(this, isolate);
@@ -800,6 +811,7 @@ impl MemoryPool {
         MemoryPool_LargePagePoolImpl::ReleaseAll(&raw mut (*this).large_pool_);
     }
 
+    /// Releases all the pooled pages immediately.
     pub unsafe fn ReleaseAllImmediately(this: *mut Self) {
         MemoryPool_PoolImpl::<PooledPage>::internal_ReleaseLocal_701a7(&raw mut (*this).page_pool_);
         MemoryPool_PoolImpl::<PooledPage>::internal_ReleaseShared_debf5(&raw mut (*this).page_pool_);
@@ -810,6 +822,7 @@ impl MemoryPool {
         MemoryPool_LargePagePoolImpl::ReleaseAll(&raw mut (*this).large_pool_);
     }
 
+    /// Tear down this page pool. Frees all pooled pages immediately.
     pub unsafe fn TearDown(this: *mut Self) {
         // Cancel all the scheduled releasing tasks first.
         CancelableTaskManager::CancelAndWait((*this).cancellable_task_manager_.op_arrow());
@@ -818,6 +831,8 @@ impl MemoryPool {
         MemoryPool_LargePagePoolImpl::TearDown(&raw mut (*this).large_pool_);
     }
 
+    /// Released shared pool pages at least as old as `release_epoch`. Returns the
+    /// number of freed pages.
     pub unsafe fn ReleaseUpTo(this: *mut Self, release_epoch: usize) -> MemoryPool_ReleaseStats {
         let parts = MemoryPool_PoolImpl::<PooledPage>::internal_ReleaseUpTo_usize_c1127(
             &raw mut (*this).page_pool_,
@@ -836,18 +851,22 @@ impl MemoryPool {
         }
     }
 
+    /// Returns the number of pages in the local pool for the given isolate.
     pub unsafe fn GetCount(this: *const Self, isolate: *mut Isolate) -> usize {
         MemoryPool_PoolImpl::<PooledPage>::LocalSize(&raw const (*this).page_pool_, isolate)
     }
 
+    /// Returns the number of pages in the shared pool.
     pub unsafe fn GetSharedCount(this: *const Self) -> usize {
         MemoryPool_PoolImpl::<PooledPage>::SharedSize(&raw const (*this).page_pool_)
     }
 
+    /// Returns the number of pages cached in all local pools and the shared pool.
     pub unsafe fn GetTotalCount(this: *const Self) -> usize {
         MemoryPool_PoolImpl::<PooledPage>::Size(&raw const (*this).page_pool_)
     }
 
+    /// Adds page to the pool.
     pub unsafe fn Add(this: *mut Self, isolate: *mut Isolate, page: *mut MutablePage) {
         {
             rt::temp!(t_1, PooledPage);
@@ -864,6 +883,10 @@ impl MemoryPool {
         Self::PostDelayedReleaseTaskIfNeeded(this, isolate);
     }
 
+    /// Tries to get page from the pool. Order of priority for pools:
+    /// 1. Local pool for the isolate.
+    /// 2. Shared pool.
+    /// 3. Steal from another isolate.
     pub unsafe fn Remove(this: *mut Self, isolate: *mut Isolate) -> __Cr_optional_15d95<PooledPage_Result_> {
         let mut result = rt::room!(__Cr_optional_695cf<PooledPage, __optional_move_base_PooledPage_0>);
         MemoryPool_PoolImpl::<PooledPage>::internal_Get_Isolate_ptr_7eeab(
@@ -894,6 +917,8 @@ impl MemoryPool {
         Self::PostDelayedReleaseTaskIfNeeded(this, isolate);
     }
 
+    /// Tries to get a large page from the pool with at least `chunk_size` usable
+    /// bytes.
     pub unsafe fn RemoveLarge(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -902,6 +927,9 @@ impl MemoryPool {
         MemoryPool_LargePagePoolImpl::Remove(&raw mut (*this).large_pool_, isolate, chunk_size)
     }
 
+    /// Adds a zone reservation to the pool. A zone reservation doesn't need to
+    /// be necessarily associated with an `isolate` (i.e. `isolate` may be
+    /// nullptr).
     pub unsafe fn AddZoneReservation(this: *mut Self, isolate: *mut Isolate, zone_reservation: *mut VirtualMemory) {
         {
             rt::temp!(t_2, VirtualMemory);
@@ -926,6 +954,9 @@ impl MemoryPool {
         Self::PostDelayedReleaseTaskIfNeeded(this, isolate);
     }
 
+    /// Tries to get a zone reservation from the pool. See Remove() for details.
+    /// A zone reservation doesn't need to be necessarily associated with an
+    /// `isolate` (i.e. `isolate` may be nullptr).
     pub unsafe fn RemoveZoneReservation(
         ret: *mut __Cr_optional_695cf<VirtualMemory, __optional_move_base_VirtualMemory_0>,
         this: *mut Self,
@@ -1140,8 +1171,8 @@ impl MemoryPool {
     }
 }
 
-// Allow some seconds slack if the task was not executed. This could happen if
-// the worker thread on which the task was scheduled has died.
+/// Allow some seconds slack if the task was not executed. This could happen if
+/// the worker thread on which the task was scheduled has died.
 pub const MemoryPool_PostDelayedReleaseTaskIfNeeded_kTimeSlack: TimeDelta = TimeDelta { delta_: 4000000 };
 
 impl MemoryPool {
@@ -1155,17 +1186,17 @@ impl MemoryPool {
     }
 }
 
-// PooledPage converts a metadata object into a pooled entry. The metadata entry
-// should be considered invalid after invoking `Create()`. PooledPage takes over
-// memory reservations from the MemoryChunk and the metadata objects.
-//
-// The purpose of PooledPage is making explicit where destructors are called and
-// memory is freed.
+/// PooledPage converts a metadata object into a pooled entry. The metadata entry
+/// should be considered invalid after invoking `Create()`. PooledPage takes over
+/// memory reservations from the MemoryChunk and the metadata objects.
+///
+/// The purpose of PooledPage is making explicit where destructors are called and
+/// memory is freed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PooledPage {
     pub uninitialized_metadata_: *mut rt::c_void,
-    // The reservation that was previously used by MemoryChunk.
+    /// The reservation that was previously used by MemoryChunk.
     pub reservation_: VirtualMemory,
     pub epoch_: usize,
 }
@@ -1205,11 +1236,11 @@ impl PooledPage {
     pub unsafe fn epoch(this: *const Self) -> usize { (*this).epoch_ }
 }
 
-// Pool that keeps memory cached until explicitly flushed. The pool assumes that
-// memory can be freely reused and globally shared. E.g., pages entering the
-// pool can immediately be reused by some other Isolate.
-//
-// Currently used for pages and zone reservations.
+/// Pool that keeps memory cached until explicitly flushed. The pool assumes that
+/// memory can be freely reused and globally shared. E.g., pages entering the
+/// pool can immediately be reused by some other Isolate.
+///
+/// Currently used for pages and zone reservations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryPool {
@@ -1224,9 +1255,9 @@ pub struct MemoryPool {
     pub cancellable_task_manager_: unique_ptr_CancelableTaskManager,
 }
 
-// Config struct used to initialize MemoryPool. We save the flags in it and
-// don't use v8_flags directly to avoid races (especially for tests using
-// FlagScope).
+/// Config struct used to initialize MemoryPool. We save the flags in it and
+/// don't use v8_flags directly to avoid races (especially for tests using
+/// FlagScope).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryPool_Config {

@@ -1018,6 +1018,8 @@ impl Memory64DecodingTest_MemoryLimitLEB64_Test {
                 }
             }
         }
+        // TODO(clemensb): Test numbers outside the 32-bit range once that's
+        // supported.
     }
 }
 

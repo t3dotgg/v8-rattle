@@ -36,9 +36,9 @@
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
-// StrContains()
-//
-// Returns whether a given string `haystack` contains the substring `needle`.
+/// StrContains()
+///
+/// Returns whether a given string `haystack` contains the substring `needle`.
 #[inline]
 pub unsafe fn StrContains_string_view(
     haystack: basic_string_view<i8, char_traits_i8>,
@@ -52,9 +52,9 @@ pub unsafe fn StrContains(haystack: basic_string_view<i8, char_traits_i8>, needl
     haystack.find(needle, 0) != usize::MAX
 }
 
-// StartsWith()
-//
-// Returns whether a given string `text` begins with `prefix`.
+/// StartsWith()
+///
+/// Returns whether a given string `text` begins with `prefix`.
 #[inline]
 pub unsafe fn StartsWith(
     text: basic_string_view<i8, char_traits_i8>,
@@ -70,9 +70,9 @@ pub unsafe fn StartsWith(
     op_eq_i8_char_traits_i8_1(possible_match, prefix)
 }
 
-// EndsWith()
-//
-// Returns whether a given string `text` ends with `suffix`.
+/// EndsWith()
+///
+/// Returns whether a given string `text` ends with `suffix`.
 #[inline]
 pub unsafe fn EndsWith(
     text: basic_string_view<i8, char_traits_i8>,

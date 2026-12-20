@@ -20,7 +20,7 @@ impl array_Global_Object_10 {
     #[inline]
     pub unsafe fn __Cr_new_b099d() -> Self {
         let mut this = Self { __elems_: [rt::zeroed!(Global<Object>); 10] };
-        rt::construct_array(&raw mut this.__elems_ as *mut Global<Object>, 10usize, |e_1| {
+        rt::construct_array(&raw mut this.__elems_ as *mut Global<Object>, rt::len(&raw const this.__elems_), |e_1| {
             *e_1 = Global::<Object>::new()
         });
         this

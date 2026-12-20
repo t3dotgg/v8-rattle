@@ -264,7 +264,7 @@ use crate::src::utils::utils::FeedbackSlot;
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
 
-// Helper for copies by value.
+/// Helper for copies by value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CopyForDeferredByValue<T> {
@@ -3489,14 +3489,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_d2518>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_d2518::new_ZoneLabelRef_ref_a824(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_EnsureWritableFastElements_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3519,14 +3516,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_b95f9>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_b95f9::new_Register_ref_e392(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_ToBoolean_Lambda_178::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3548,14 +3542,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_baf0c>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_baf0c::new_Register_ref_5176(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_ToBoolean_Lambda_256::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3578,14 +3569,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_6cb66>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_6cb66::new_Register_ref_9336(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_ToBoolean_Lambda_270::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3611,14 +3599,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_a9bde>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_a9bde::new_ZoneLabelRef_ref_d25a(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda::<0>::maglev_to_fn_const_5a245(
                     deferred_code_gen,
                 ),
@@ -3648,14 +3633,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_3ef32>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_3ef32::new_ZoneLabelRef_ref_5eed(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda::<1>::maglev_to_fn_const_c06c1(
                     deferred_code_gen,
                 ),
@@ -3685,14 +3667,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_21f23>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_21f23::new_ZoneLabelRef_ref_6029(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_CheckAndEmitDeferredTrustedPointerWriteBarrier_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3718,14 +3697,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_82fe9>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_82fe9::new_ZoneLabelRef_ref_89e7(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 FunctionEntryStackCheck_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3749,14 +3725,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_351d2>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_351d2::new_Register_ref_8833(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 CheckedObjectToIndex_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3779,14 +3752,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_3496c>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_3496c::new_3752(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 CheckMapsWithMigrationAndDeopt_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 args_3,
@@ -3809,14 +3779,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_19b27>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_19b27::new_6ad0(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 CheckMapsWithMigration_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3841,14 +3808,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_69740>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_69740::new_215d(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MigrateMapIfNeeded_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3873,14 +3837,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_f50a8>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_f50a8::new_Register_ref_f7c2(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 LoadContextSlot_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3905,14 +3866,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_1e757>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_1e757::new_Register_ref_4971(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 LoadTaggedFieldByFieldIndex_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3936,14 +3894,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_8eb36>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_8eb36::new_d097(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 CheckValueEqualsString_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -3969,14 +3924,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_feee7>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_feee7::new_Register_ref_ce1a(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 StoreContextSlotWithWriteBarrier_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4000,14 +3952,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_d3db8>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_d3db8::new_CheckDerivedConstructResult_ptr(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 CheckDerivedConstructResult_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
             ),
@@ -4033,14 +3982,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_896d3>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_896d3::new_bfb2(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 HasInPrototypeChain_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4070,14 +4016,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_14c67>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_14c67::new_ZoneLabelRef_ref_3ff3(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaybeGrowFastElements_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4103,14 +4046,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_a5e8c>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_a5e8c::new_Register_ref_ebb3(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 Int32ToNumber_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4135,14 +4075,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_04300>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_04300::new_Register_ref_e3bf(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 Uint32ToNumber_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4166,14 +4103,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_7fbc9>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_7fbc9::new_Register_ref_ae06(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 IntPtrToNumber_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4195,14 +4129,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_e36f5>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_e36f5::new_Register_ref_ZoneLabelRef_ref(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 HoleyFloat64ToTagged_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4225,14 +4156,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_b916e>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_b916e::new_Conversion_ff55(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 ToNumberOrNumeric_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4254,14 +4182,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_2eff9>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_2eff9::new_ThrowReferenceErrorIfTdzHole_ptr(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 ThrowReferenceErrorIfTdzHole_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
             ),
@@ -4279,14 +4204,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_0b099>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_0b099::new_ThrowSuperNotCalledIfTdzHole_ptr(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 ThrowSuperNotCalledIfTdzHole_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
             ),
@@ -4304,14 +4226,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_a3ffe>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_a3ffe::new_9e7a(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 ThrowSuperAlreadyCalledIfNotTdzHole_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
             ),
@@ -4329,14 +4248,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_97260>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_97260::new_ThrowIfNotCallable_ptr(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 ThrowIfNotCallable_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
             ),
@@ -4354,14 +4270,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_fcd64>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_fcd64::new_ThrowIfNotSuperConstructor_ptr(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 ThrowIfNotSuperConstructor_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
             ),
@@ -4382,14 +4295,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_a0a88>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_a0a88::new_ZoneLabelRef_ref_12e5(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 CheckedInternalizedString_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4416,14 +4326,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_3535b>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_3535b::new_Register_ref_6fe0(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 GenerateTransitionElementsKind_Lambda::<TransitionElementsKindOrCheckMap>::local_to_fn_const_1b49f(
                     deferred_code_gen,
                 ),
@@ -4455,14 +4362,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_b787d>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_b787d::new_Register_ref_b37f(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 GenerateTransitionElementsKind_Lambda::<TransitionElementsKind>::local_to_fn_const_0d5df(
                     deferred_code_gen,
                 ),
@@ -4489,14 +4393,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_4f35e>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_4f35e::new_ZoneLabelRef_ref_901e(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 HandleNoHeapWritesInterrupt_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4518,14 +4419,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_0bf56>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_0bf56::new_XMMRegister_ref_a483(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_JumpIfUndefinedNan_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4549,14 +4447,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_e9484>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_e9484::new_XMMRegister_ref_0469(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_JumpIfHoleNan_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4581,14 +4476,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_ab1a9>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_ab1a9::new_cfb3(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_StringFromCharCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4615,14 +4507,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_dabb1>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_dabb1::new_Mode_ref_ca83(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_StringCharCodeOrCodePointAt_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4647,14 +4536,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_63de3>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_63de3::new_XMMRegister_ref_7960(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 MaglevAssembler_TruncateDoubleToInt32_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4678,14 +4564,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_cb3aa>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_cb3aa::new_ZoneLabelRef_ref_2b96(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 LoadDictionaryField_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4709,14 +4592,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_d6650>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_d6650::new_ZoneLabelRef_ref_d7c4(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 Int32Divide_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4738,14 +4618,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_d8f4b>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_d8f4b::new_ZoneLabelRef_ref_0825(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 Int32ModulusWithOverflow_GenerateCode_Lambda_495::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4768,14 +4645,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_38333>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_38333::new_ZoneLabelRef_ref_7c63(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 Int32ModulusWithOverflow_GenerateCode_Lambda_507::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4798,14 +4672,11 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
-        let a_2 = Self::compilation_info(this);
-        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
         let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_89e1b>(
-            this_1,
+            MaglevCompilationInfo::zone(Self::compilation_info(this)),
             detail_DeferredCodeInfoImpl_Lambda_89e1b::new_ZoneLabelRef_ref_827d(
-                a_2,
-                a_3,
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
                 Int32DivideWithOverflow_GenerateCode_Lambda::to_fn(deferred_code_gen),
                 *args,
                 *args_3,
@@ -4932,9 +4803,9 @@ impl MaglevAssembler {
         &raw mut (*deferred_code).base.deferred_code_label
     }
 
-    // Note this doesn't take capturing lambdas by design, since state may
-    // change until `deferred_code_gen` is actually executed. Use either a
-    // non-capturing lambda, or a plain function pointer.
+    /// Note this doesn't take capturing lambdas by design, since state may
+    /// change until `deferred_code_gen` is actually executed. Use either a
+    /// non-capturing lambda, or a plain function pointer.
     #[inline]
     pub unsafe fn JumpToDeferredIf_Lambda_bc95(
         this: *mut Self,
@@ -5570,7 +5441,8 @@ impl MaglevAssembler {
         Self::LoadTaggedField_Register(this, value, cell, offset_of!(ContextCell, tagged_value_) as i32);
     }
 
-    // static
+    /// Whether {value} is a constant that {StoreTaggedFieldNoWriteBarrier} can
+    /// store as an immediate, without materializing it in a register.
     #[inline]
     pub unsafe fn CanStoreTaggedConstant(value: *mut ValueNode) -> bool {
         if !Self::kSupportsStoreTaggedConstant {
@@ -5771,6 +5643,7 @@ impl MaglevAssembler {
     ) {
         if fallthrough_when_false {
             if fallthrough_when_true {
+                // If both paths are a fallthrough, do nothing.
                 return;
             }
             // Jump over the false block if true, otherwise fall through into it.
@@ -8251,8 +8124,10 @@ impl<const kBuiltin: i32>
         arg: i32,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::internal_GetRegisterParameter_i32_cc6c9(index.to_usize::<1>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8261,8 +8136,10 @@ impl<const kBuiltin: i32>
         arg: ExternalReference,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::internal_GetRegisterParameter_i32_cc6c9(index.to_usize::<0>() as i32);
         MaglevAssembler::Move_Register_ExternalReference(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8271,12 +8148,14 @@ impl<const kBuiltin: i32>
         arg: Handle<FunctionTemplateInfo>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::internal_GetRegisterParameter_i32_cc6c9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move_Handle_HeapObject(
             *(*this).masm,
             target,
             Handle::<HeapObject>::new_T_172::<FunctionTemplateInfo>(arg),
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8289,9 +8168,11 @@ impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, Ar
         arg: Handle<T>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<U>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8300,7 +8181,9 @@ impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, Ar
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8320,9 +8203,11 @@ impl<const kBuiltin: i32>
         arg: Handle<HeapObject>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8338,9 +8223,11 @@ impl<const kBuiltin: i32, T: Copy>
 {
     #[inline]
     pub unsafe fn call_Tagged_Smi_ref<U: Copy>(this: *const Self, arg: Tagged_Smi, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<U>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<3>() as i32);
         MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8353,9 +8240,11 @@ impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args3: Copy, Args4: Copy>
         arg: Tagged_TaggedIndex,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8368,29 +8257,35 @@ impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args4: Copy>
         arg: i32,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_140_dd20_Lambda {
     #[inline]
     pub unsafe fn call_Register_ref_1a85(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<TypeConversionDescriptor>::internal_GetRegisterParameter_i32_f2485(
             index.to_usize::<0>() as i32,
         );
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_1080_e5da_Lambda {
     #[inline]
     pub unsafe fn call_Register_ref_384a(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<ToNumericDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
             index.to_usize::<0>() as i32,
         );
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8399,7 +8294,9 @@ impl<const kBuiltin: i32, Args0: Copy, Args1: Copy>
 {
     #[inline]
     pub unsafe fn call_Input_ref<T: Copy>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<0>() as i32);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8412,8 +8309,10 @@ impl<const kBuiltin: i32>
         arg: i32,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<UnaryOp_WithEmbeddedFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<1>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8426,9 +8325,11 @@ impl<const kBuiltin: i32, Args0: Copy, Args2: Copy, T: Copy>
         arg: Handle<T>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<U>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8441,7 +8342,9 @@ impl<const kBuiltin: i32, Args0: Copy, Args2: Copy, Args3: Copy>
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8454,14 +8357,18 @@ impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args2: Copy>
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
     pub unsafe fn call_i32_ref<T: Copy, const N: usize>(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8470,55 +8377,67 @@ impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args2: Copy>
         arg: Register,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl detail_MoveArgumentsForBuiltin_Lambda_739_df6e5<135, *mut Register> {
     #[inline]
     pub unsafe fn call_Register_ref_546b(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<CopyFastSmiOrObjectElementsDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<0>() as i32);
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<kBuiltin, *mut Register, *mut Register> {
     #[inline]
     pub unsafe fn call<const N: usize>(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<GrowArrayElementsDescriptor>::internal_GetRegisterParameter_i32_b1760(
                 index.to_usize::<N>() as i32,
             );
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl detail_MoveArgumentsForBuiltin_Lambda_739_df6e5<134, *mut XMMRegister> {
     #[inline]
     pub unsafe fn call_XMMRegister_ref_7ce5(this: *const Self, arg: XMMRegister, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<NewHeapNumberDescriptor>::GetDoubleRegisterParameter(
             index.to_usize::<0>() as i32,
         );
         MaglevAssembler::Move_XMMRegister_XMMRegister(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_df6e5<kBuiltin, Input> {
     #[inline]
     pub unsafe fn call<T: Copy>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<0>() as i32);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_1129_Input_i32_ed54_Lambda {
     #[inline]
     pub unsafe fn call_i32_ref_023f(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<ForInNextDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
             index.to_usize::<0>() as i32,
         );
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8527,9 +8446,11 @@ impl MoveArgumentsForBuiltin_1129_Input_i32_ed54_Lambda {
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<ForInNextDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8542,9 +8463,11 @@ impl<const kBuiltin: i32, T: Copy, Args2: Copy>
         arg: Handle<U>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<V>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<U>(arg));
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8559,11 +8482,13 @@ impl<const kBuiltin: i32>
 {
     #[inline]
     pub unsafe fn call<T: Copy, const N: usize>(this: *const Self, arg: Handle<T>, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<LoadGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_d425b(
                 index.to_usize::<N>() as i32,
             );
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8572,11 +8497,13 @@ impl<const kBuiltin: i32>
         arg: Tagged_TaggedIndex,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<LoadGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_d425b(
                 index.to_usize::<1>() as i32,
             );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8587,27 +8514,33 @@ impl MoveArgumentsForBuiltin_470_Input_80a2_Lambda {
         arg: Handle<T>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_da146(
                 index.to_usize::<N>() as i32,
             );
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
     pub unsafe fn call_9cfc(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_da146(
                 index.to_usize::<2>() as i32,
             );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
     pub unsafe fn call_Input_ref_96fe(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_da146(
             index.to_usize::<1>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8618,9 +8551,11 @@ impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_fe403<kBuilt
         arg: u32,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<1>() as i32);
         MaglevAssembler::Move_u32(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8640,10 +8575,12 @@ impl<Args1: Copy>
         arg: Handle<T>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_9a3b1(
             index.to_usize::<N>() as i32,
         );
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8652,20 +8589,24 @@ impl<Args1: Copy>
         arg: Tagged_TaggedIndex,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_9a3b1(
             index.to_usize::<2>() as i32,
         );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_437_Input_800b_Lambda {
     #[inline]
     pub unsafe fn call_Register_ref_36bc(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_9a3b1(
             index.to_usize::<0>() as i32,
         );
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8676,8 +8617,10 @@ impl<Args1: Copy> detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<461, Args1, Ar
         arg: Handle<T>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::internal_GetRegisterParameter_i32_1116e(index.to_usize::<N>() as i32);
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8686,27 +8629,33 @@ impl<Args1: Copy> detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<461, Args1, Ar
         arg: Tagged_TaggedIndex,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::internal_GetRegisterParameter_i32_1116e(index.to_usize::<3>() as i32);
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_461_Input_b4fe_Lambda {
     #[inline]
     pub unsafe fn call_Register_ref<const N: usize>(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::internal_GetRegisterParameter_i32_1116e(index.to_usize::<N>() as i32);
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_917_Input_Tagged_Smi_Lambda {
     #[inline]
     pub unsafe fn call_Tagged_Smi_ref_54b7(this: *const Self, arg: Tagged_Smi, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<CheckMaglevTypeDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
                 index.to_usize::<1>() as i32,
             );
         MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8717,11 +8666,13 @@ impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_73185<kBuilt
         arg: i32,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::internal_GetRegisterParameter_i32_f35ee(
                 index.to_usize::<N>() as i32,
             );
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8730,19 +8681,23 @@ impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_73185<kBuilt
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::internal_GetRegisterParameter_i32_f35ee(
             index.to_usize::<0>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_34_Input_Input_530a_Lambda {
     #[inline]
     pub unsafe fn call_i32_ref_ebbf(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::internal_GetRegisterParameter_i32_8c167(
             index.to_usize::<1>() as i32,
         );
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8751,9 +8706,11 @@ impl MoveArgumentsForBuiltin_34_Input_Input_530a_Lambda {
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::internal_GetRegisterParameter_i32_8c167(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8764,10 +8721,12 @@ impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_fe403<kBuilt
         arg: u32,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::internal_GetRegisterParameter_i32_7db55(
             index.to_usize::<1>() as i32,
         );
         MaglevAssembler::Move_u32(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8776,18 +8735,22 @@ impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_fe403<kBuilt
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::internal_GetRegisterParameter_i32_7db55(
             index.to_usize::<0>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_437_Input_Input_f979_Lambda {
     #[inline]
     pub unsafe fn call_Input_ref_6fe1(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_9a3b1(
             index.to_usize::<0>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8798,11 +8761,13 @@ impl<const kBuiltin: i32, Args2: Copy> detail_MoveArgumentsForBuiltin_Lambda_739
         arg: Handle<T>,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::internal_GetRegisterParameter_i32_5dcdc(
                 index.to_usize::<N>() as i32,
             );
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8811,11 +8776,13 @@ impl<const kBuiltin: i32, Args2: Copy> detail_MoveArgumentsForBuiltin_Lambda_739
         arg: Tagged_TaggedIndex,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::internal_GetRegisterParameter_i32_5dcdc(
                 index.to_usize::<3>() as i32,
             );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8824,19 +8791,23 @@ impl<const kBuiltin: i32, Args2: Copy> detail_MoveArgumentsForBuiltin_Lambda_739
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::internal_GetRegisterParameter_i32_5dcdc(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_734_Input_Input_5af2_Lambda {
     #[inline]
     pub unsafe fn call_5dda(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<ForInPrepareDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
             index.to_usize::<1>() as i32,
         );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8847,9 +8818,11 @@ impl MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda {
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<CallWithArrayLikeDescriptor>::internal_GetRegisterParameter_i32_7df06(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8860,11 +8833,13 @@ impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_abe35<kBuilt
         arg: i32,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<ConstructForwardVarargsDescriptor>::internal_GetRegisterParameter_i32_0ec40(
                 index.to_usize::<N>() as i32,
             );
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8873,20 +8848,24 @@ impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_abe35<kBuilt
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<ConstructForwardVarargsDescriptor>::internal_GetRegisterParameter_i32_0ec40(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_60_Input_Input_db34_Lambda {
     #[inline]
     pub unsafe fn call<const N: usize>(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<Construct_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_59269(
                 index.to_usize::<N>() as i32,
             );
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8895,28 +8874,36 @@ impl MoveArgumentsForBuiltin_60_Input_Input_db34_Lambda {
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<Construct_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_59269(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_52_Input_Input_2ef2_Lambda {
     #[inline]
     pub unsafe fn call_i32_ref_4084(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<ConstructWithSpread_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
     pub unsafe fn call_aee5(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<ConstructWithSpread_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<4>() as i32);
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
     pub unsafe fn call<const N: usize>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<ConstructWithSpread_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
@@ -8927,25 +8914,30 @@ impl MoveArgumentsForBuiltin_461_Input_Input_d9ce_Lambda {
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::internal_GetRegisterParameter_i32_1116e(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi_Lambda {
     #[inline]
     pub unsafe fn call_Tagged_Smi_ref_fe5b(this: *const Self, arg: Tagged_Smi, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<DeletePropertyDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
             index.to_usize::<2>() as i32,
         );
         MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda {
     #[inline]
     pub unsafe fn call_2b39(this: *const Self, arg: Handle<FeedbackVector>, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_d2288(
                 index.to_usize::<3>() as i32,
@@ -8955,15 +8947,18 @@ impl MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda {
             target,
             Handle::<HeapObject>::new_T_172::<FeedbackVector>(arg),
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
     pub unsafe fn call_32c9(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target =
             StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_d2288(
                 index.to_usize::<2>() as i32,
             );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8972,17 +8967,21 @@ impl MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda {
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_d2288(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MoveArgumentsForBuiltin_488_Input_Input_9682_Lambda {
     #[inline]
     pub unsafe fn call_329d(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        // Make sure the argument wasn't clobbered by any previous write.
         let target = StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::internal_GetRegisterParameter_i32_99c8d(index.to_usize::<4>() as i32);
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
+        // TODO(leszeks): Support iterator range for register args.
     }
 
     #[inline]
@@ -8991,15 +8990,20 @@ impl MoveArgumentsForBuiltin_488_Input_Input_9682_Lambda {
         arg: *const Input,
         index: integral_constant<usize>,
     ) {
+        // Make sure the argument wasn't clobbered by any previous write.
         StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::internal_GetRegisterParameter_i32_99c8d(
             index.to_usize::<N>() as i32,
         );
+        // TODO(leszeks): Support iterator range for register args.
     }
 }
 
 impl MaglevAssembler {
     #[inline]
     pub unsafe fn CallJSBuiltin(this: *mut Self, builtin: Builtin, parameter_count: u16) {
+        // Non-JS builtins must be called via CallBuiltin().
+        // This SBXCHECK is a defense-in-depth measure to ensure that we always
+        // generate valid calls here (with matching signatures).
         rt::check!(
             Builtins::IsCompatibleJSBuiltin(builtin, parameter_count),
             V8_Fatal,
@@ -9009,10 +9013,20 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin(this: *mut Self, builtin: Builtin) { Self::CallBuiltinImpl(this, builtin); }
+    pub unsafe fn CallBuiltin(this: *mut Self, builtin: Builtin) {
+        // JS builtins must be called via CallJSBuiltin().
+        Self::CallBuiltinImpl(this, builtin);
+    }
 
     #[inline]
     pub unsafe fn CallBuiltinImpl(this: *mut Self, builtin: Builtin) {
+        // Special case allowing calls to DoubleToI, which takes care to preserve all
+        // registers and therefore doesn't require special spill handling.
+        // Checking that the allow_allocate effect is correct.
+        // TODO(dmercadier): also check this on Bazel (currently disabled by the
+        // "ifndef GOOGLE3" check), which requires linking the dynamically generated
+        // builtins-effects.cc in the final v8 binary.
+
         // Temporaries have to be reset before calling CallBuiltin, in case it uses
         // temporaries that alias register parameters.
         rt::local!(reset_temps, MaglevAssembler_TemporaryRegisterScope);
@@ -10340,6 +10354,7 @@ impl MaglevAssembler_ToBoolean_Lambda_178 {
         mut is_true: ZoneLabelRef,
         mut is_false: ZoneLabelRef,
     ) {
+        // Check if {value} is not zero.
         MaglevAssembler::CompareSmiAndJumpIf(
             masm,
             value,
@@ -10443,6 +10458,8 @@ impl MaglevAssembler_ToBoolean_Lambda_270 {
 }
 
 impl MaglevAssembler {
+    /// Loads {obj} with LoadRoot if it is an immortal immovable root, and returns
+    /// whether it did.
     pub unsafe fn TryLoadRoot(this: *mut Self, dst: Register, obj: Handle<HeapObject>) -> bool {
         let mut root_index: RootIndex = 0;
         if !RootsTable::IsRootHandle_HeapObject(
@@ -10699,6 +10716,7 @@ impl MaglevAssembler {
                 MaglevAssembler_TemporaryRegisterScope::ctor(temps, this);
                 let _temps_2 = rt::guard(temps);
                 let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
+                // Make sure `object` isn't a valid temp here, since we reuse it.
                 Self::JumpIfSmi(this, object, is_false, false_distance);
                 // Check it has the undetectable bit set and it is not null.
                 MacroAssembler::LoadMap(this as *mut MacroAssembler, map, object);
@@ -10880,7 +10898,7 @@ impl MaglevAssembler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<const store_mode: u32> {
+pub struct MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<const STORE_MODE: u32> {
     pub _empty: u8,
 }
 
@@ -10955,6 +10973,9 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<0> {
         let stub_object_reg = WriteBarrierDescriptor::ObjectRegister();
         let slot_reg = WriteBarrierDescriptor::SlotAddressRegister();
         let mut saved = RegListBase::<Register>::new();
+        // The RecordWrite stub promises to restore all allocatable registers,
+        // but not necessarily non-allocatable registers like temporaries. Make
+        // sure we're not trying to keep any non-allocatable registers alive.
         rt::check!(
             register_snapshot.live_registers.op_sub(kAllocatableGeneralRegisters).is_empty(),
             V8_Fatal,
@@ -10972,6 +10993,9 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<0> {
             MaglevAssembler_TemporaryRegisterScope::ctor(temp, masm);
             let _temp_2 = rt::guard(temp);
             if object.base.op_ne(stub_object_reg.base) {
+                // Move the object into the right register before setting the slot
+                // address, in case object == slot_reg and overridden by
+                // SetSlotAddress.
                 MaglevAssembler::Move_Register(masm, stub_object_reg, object);
                 object = stub_object_reg;
             }
@@ -11073,6 +11097,9 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<1> {
         let stub_object_reg = WriteBarrierDescriptor::ObjectRegister();
         let slot_reg = WriteBarrierDescriptor::SlotAddressRegister();
         let mut saved = RegListBase::<Register>::new();
+        // The RecordWrite stub promises to restore all allocatable registers,
+        // but not necessarily non-allocatable registers like temporaries. Make
+        // sure we're not trying to keep any non-allocatable registers alive.
         rt::check!(
             register_snapshot.live_registers.op_sub(kAllocatableGeneralRegisters).is_empty(),
             V8_Fatal,
@@ -11101,6 +11128,9 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<1> {
                 offset = scratch;
             }
             if object.base.op_ne(stub_object_reg.base) {
+                // Move the object into the right register before setting the slot
+                // address, in case object == slot_reg and overridden by
+                // SetSlotAddress.
                 MaglevAssembler::Move_Register(masm, stub_object_reg, object);
                 object = stub_object_reg;
             }
@@ -11235,6 +11265,15 @@ impl MaglevAssembler_CheckAndEmitDeferredTrustedPointerWriteBarrier_Lambda {
 }
 
 impl MaglevAssembler {
+    /// Preserves all registers that are in the register snapshot, but is otherwise
+    /// allowed to clobber both input registers if they are not in the snapshot.
+    ///
+    /// For maximum efficiency, prefer:
+    ///   * Having `object` == WriteBarrierDescriptor::ObjectRegister(),
+    ///   * Not having WriteBarrierDescriptor::SlotAddressRegister() in the
+    ///     register snapshot,
+    ///   * Not having `value` in the register snapshot, allowing it to be
+    ///     clobbered.
     pub unsafe fn StoreTaggedFieldWithWriteBarrier(
         this: *mut Self,
         object: Register,
@@ -11268,6 +11307,8 @@ impl MaglevAssembler {
         Self::CheckAndEmitDeferredTrustedPointerWriteBarrier(this, object, offset, value, register_snapshot, tag);
     }
 
+    /// The registers WriteBarrierDescriptor::ObjectRegister and
+    /// WriteBarrierDescriptor::SlotAddressRegister can be clobbered.
     pub unsafe fn StoreFixedArrayElementWithWriteBarrier(
         this: *mut Self,
         array: Register,
@@ -11373,6 +11414,14 @@ pub unsafe fn AttemptOnStackReplacement(
     scratch1: Register,
     feedback_slot: FeedbackSlot,
 ) {
+    // 1) Presence of cached OSR Turbofan code.
+    // 2) The OSR urgency exceeds the current loop depth - in that case, call
+    //    into runtime to trigger a Turbofan OSR compilation. A non-zero return
+    //    value means we should deopt into Ignition which will handle all further
+    //    necessary steps (rewriting the stack frame, jumping to OSR'd code).
+    //
+    // See also: InterpreterAssembler::OnStackReplacement.
+
     // Case 1).
     let mut deopt = Label::new();
     MacroAssembler::TryLoadOptimizedOsrCode(
@@ -11424,6 +11473,9 @@ pub unsafe fn AttemptOnStackReplacement(
         SaveRegisterStateForCall::DefineSafepoint(&raw mut save_register_state);
         MaglevAssembler::Move_Register(masm, scratch1, kReturnRegister0);
     }
+    // A `0` return value means there is no OSR code available yet. Continue
+    // execution in Maglev, OSR code will be picked up once it exists and is
+    // cached on the feedback vector.
     MaglevAssembler::CompareTaggedAndJumpIf_Tagged_Smi(
         masm,
         scratch1,
@@ -11434,12 +11486,18 @@ pub unsafe fn AttemptOnStackReplacement(
     );
     Assembler::bind(masm as *mut Assembler, &raw mut deopt);
     if (*v8_flags.p()).turbofan.to_bool() {
+        // None of the mutated input registers should be a register input into the
+        // eager deopt info.
         MaglevAssembler::EmitEagerDeopt_ReduceInterruptBudgetForLoop(
             masm,
             node,
             deoptimize_reason::kPrepareForOnStackReplacement,
         );
     } else {
+        // Continue execution in Maglev. With TF disabled we cannot OSR and thus it
+        // doesn't make sense to start the process. We do still perform all
+        // remaining bookkeeping above though, to keep Maglev code behavior roughly
+        // the same in both configurations.
         MaglevAssembler::Jump(masm, ZoneLabelRef::op_deref(&raw mut no_code_for_osr), Label::kFar);
     }
 }
@@ -11537,7 +11595,7 @@ pub unsafe fn AllocateBuiltin(alloc_type: AllocationType) -> Builtin {
     builtin::AllocateInOldGeneration
 }
 
-// Label allowed to be passed to deferred code.
+/// Label allowed to be passed to deferred code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneLabelRef {
@@ -11559,20 +11617,20 @@ impl ZoneLabelRef {
     #[inline]
     pub unsafe fn op_deref(this: *mut Self) -> *mut Label { (*this).label_ }
 
-    // Unsafe constructor. {label} must be zone allocated.
+    /// Unsafe constructor. {label} must be zone allocated.
     #[inline]
     pub unsafe fn new_Label_ptr(label: *mut Label) -> Self { Self { label_: label } }
 }
 
-// The slot index is the offset from the frame pointer.
+/// The slot index is the offset from the frame pointer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackSlot {
     pub index: i32,
 }
 
-// Helper for generating the platform-specific parts of map comparison
-// operations.
+/// Helper for generating the platform-specific parts of map comparison
+/// operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapCompare {
@@ -11695,6 +11753,10 @@ impl MaglevAssembler {
     pub const kValueCannotBeSmi: MaglevAssembler_ValueCanBeSmi = 0;
     pub const kValueCanBeSmi: MaglevAssembler_ValueCanBeSmi = 1;
 
+    // Whether tagged constants (Smis, read-only roots and compressed heap
+    // objects) can be stored as immediates, i.e. whether the overloads below are
+    // implemented.
+
     pub const kSupportsStoreTaggedConstant: bool = true;
 }
 
@@ -11734,7 +11796,7 @@ impl MaglevAssembler {
     }
 }
 
-// Shared logic for per-architecture TemporaryRegisterScope.
+/// Shared logic for per-architecture TemporaryRegisterScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope {
@@ -11783,7 +11845,10 @@ impl MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { (*(*this).masm_).scratch_register_scope_ = (*this).prev_scope_; }
+    pub unsafe fn dtor(this: *mut Self) {
+        (*(*this).masm_).scratch_register_scope_ = (*this).prev_scope_;
+        // TODO(leszeks): Clear used registers.
+    }
 
     #[inline]
     pub unsafe fn ResetToDefault(this: *mut Self) {
@@ -11905,6 +11970,10 @@ impl ZoneLabelRef {
 }
 
 impl MaglevAssembler {
+    // ---
+    // Deopt
+    // ---
+
     #[inline]
     pub unsafe fn IsDeoptLabel(this: *mut Self, label: *mut Label) -> bool {
         let range_1 = MaglevCodeGenState::eager_deopts((*this).code_gen_state_);
@@ -12652,7 +12721,7 @@ impl MaglevAssembler {
     }
 }
 
-// Helpers for pushing arguments.
+/// Helpers for pushing arguments.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RepeatIterator_Register {
@@ -12683,6 +12752,8 @@ pub unsafe fn RepeatValue_Register(val: Register, count: i32) -> iterator_range<
         RepeatIterator_Register::new(val, count),
     )
 }
+
+// General helpers.
 
 #[inline]
 pub unsafe fn ToCondition(cond: AssertCondition) -> Condition {

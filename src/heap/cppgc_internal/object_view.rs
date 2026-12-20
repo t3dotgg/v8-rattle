@@ -7,8 +7,8 @@
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
 
-// ObjectView allows accessing a header within the bounds of the actual object.
-// It is not exposed externally and does not keep the underlying object alive.
+/// ObjectView allows accessing a header within the bounds of the actual object.
+/// It is not exposed externally and does not keep the underlying object alive.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectView<const A0: u8> {

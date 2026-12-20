@@ -37,7 +37,7 @@ pub unsafe fn __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_
     if ns > 0 {
         rt::local!(sp, string);
         rt::ok!(string::ctor_0_usize_i8_allocator_i8_ref_1051(sp, ns as usize, __fl, rt::zeroed!(allocator<i8>)));
-        let ___sp = rt::guard(sp);
+        let _sp = rt::guard(sp);
         if streambuf::sputn(__s.__sbuf_, string::__Cr_data_2ff9e(sp), ns) != ns {
             __s.__sbuf_ = std::ptr::null_mut::<streambuf>();
             return __s;
@@ -70,7 +70,7 @@ pub unsafe fn __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_
     if ns > 0 {
         rt::local!(sp, string);
         string::ctor_0_usize_i8_allocator_i8_ref_1051(sp, ns as usize, __fl, rt::zeroed!(allocator<i8>));
-        let ___sp = rt::guard(sp);
+        let _sp = rt::guard(sp);
         if streambuf::sputn(__s.__sbuf_, string::__Cr_data_2ff9e(sp), ns) != ns {
             __s.__sbuf_ = std::ptr::null_mut::<streambuf>();
             return __s;

@@ -29,7 +29,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 
-// Tests ::Serialize (which invokes ::AppendSerialized).
+// =============================================================================
+// Serializable - An object to be emitted as a sequence of bytes.
+// =============================================================================
+
+/// Tests ::Serialize (which invokes ::AppendSerialized).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimpleExample_vtable {
@@ -80,7 +84,7 @@ impl SimpleExample {
 
     #[inline]
     pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
-        vector_JsType::__Cr_insert_T_T_T_539_3e311(
+        vector_JsType::__Cr_insert_T_T_T_542_3e311(
             out,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
             vector_JsType::begin_const(&raw const (*this).contents_),
@@ -141,7 +145,7 @@ impl SerializableTest_YieldsContents_Test {
         rt::local!(foo, SimpleExample);
         SimpleExample::ctor(foo, contents);
         let _foo = rt::guard(foo);
-        SimpleExample::AppendSerialized(foo, contents);
+        SimpleExample::AppendSerialized(foo, contents); // Yields contents by appending.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32>>::internal_call_vector_u8_i8_ptr_vector_u8_ref_const_1693_c086b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32>>(ElementsAre_i32_i32_i32_i32_i32_i32(1, 2, 3, 1, 2, 3)), c"contents".as_ptr(), contents);
@@ -163,6 +167,7 @@ impl SerializableTest_YieldsContents_Test {
                 }
             }
         }
+        // Yields contents by returning.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {

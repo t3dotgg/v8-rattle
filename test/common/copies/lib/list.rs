@@ -47,7 +47,7 @@ impl __list_imp_vector_u16_allocator_vector_u16 {
             allocator::<__list_node<vector_u16>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -116,8 +116,8 @@ impl list_vector_u16 {
     pub unsafe fn push_back_vector_u16_ref(this: *mut Self, __x: *mut vector_u16) {
         let node = __list_imp_vector_u16_allocator_vector_u16::__create_node_vector_u16(
             this as *mut __list_imp_vector_u16_allocator_vector_u16,
-            std::ptr::null_mut::<__list_node_base<vector_u16>>(),
-            std::ptr::null_mut::<__list_node_base<vector_u16>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<vector_u16>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<vector_u16>>(),
             __x,
         );
         let nl = __list_node::<vector_u16>::__as_link(node);

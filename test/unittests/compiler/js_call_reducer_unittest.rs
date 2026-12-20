@@ -1014,6 +1014,8 @@ impl JSCallReducerTest_PromiseConstructorBasic_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+/// Exactly the same as PromiseConstructorBasic which expects a reduction,
+/// except that we invalidate the protector cell.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_PromiseConstructorWithHook_Test {
@@ -1056,6 +1058,8 @@ impl JSCallReducerTest_PromiseConstructorWithHook_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_PromiseConstructorWithHook_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Exactly the same as PromiseConstructorBasic which expects a reduction,
+        // except that we invalidate the protector cell.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1193,6 +1197,9 @@ impl JSCallReducerTest_PromiseConstructorWithHook_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
+
+// -----------------------------------------------------------------------------
+// Math unaries
 
 pub static kMathUnaries: rt::Global<[*const i8; 26]> = rt::Global::new([
     c"abs".as_ptr(),
@@ -1452,6 +1459,9 @@ impl JSCallReducerTest_MathUnaryWithNumber_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Math binaries
+
 pub static kMathBinaries: rt::Global<[*const i8; 2]> = rt::Global::new([c"atan2".as_ptr(), c"pow".as_ptr()]);
 
 #[repr(C)]
@@ -1685,6 +1695,9 @@ impl JSCallReducerTest_MathBinaryWithNumber_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Math.clz32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_MathClz32WithUnsigned32_Test {
@@ -1727,6 +1740,8 @@ impl JSCallReducerTest_MathClz32WithUnsigned32_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_MathClz32WithUnsigned32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Math.clz32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2083,6 +2098,9 @@ impl JSCallReducerTest_MathClz32WithUnsigned32NoArg_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Math.imul
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_MathImulWithUnsigned32_Test {
@@ -2124,6 +2142,8 @@ impl JSCallReducerTest_MathImulWithUnsigned32_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_MathImulWithUnsigned32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Math.imul
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2289,6 +2309,9 @@ impl JSCallReducerTest_MathImulWithUnsigned32_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Math.min
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_MathMinWithNoArguments_Test {
@@ -2330,6 +2353,8 @@ impl JSCallReducerTest_MathMinWithNoArguments_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_MathMinWithNoArguments_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Math.min
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2892,6 +2917,9 @@ impl JSCallReducerTest_MathMinWithTwoArguments_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Math.max
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_MathMaxWithNoArguments_Test {
@@ -2933,6 +2961,8 @@ impl JSCallReducerTest_MathMaxWithNoArguments_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_MathMaxWithNoArguments_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Math.max
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3495,6 +3525,9 @@ impl JSCallReducerTest_MathMaxWithTwoArguments_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// String.fromCharCode
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test {
@@ -3538,6 +3571,8 @@ impl JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_StringFromSingleCharCodeWithNumber_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // String.fromCharCode
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3896,6 +3931,9 @@ impl JSCallReducerTest_StringFromSingleCharCodeWithPlainPrimitive_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Number.isFinite
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_NumberIsFinite_Test {
@@ -3937,6 +3975,8 @@ impl JSCallReducerTest_NumberIsFinite_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_NumberIsFinite_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Number.isFinite
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4089,6 +4129,9 @@ impl JSCallReducerTest_NumberIsFinite_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Number.isInteger
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_NumberIsIntegerWithNumber_Test {
@@ -4131,6 +4174,8 @@ impl JSCallReducerTest_NumberIsIntegerWithNumber_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_NumberIsIntegerWithNumber_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Number.isInteger
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4281,6 +4326,9 @@ impl JSCallReducerTest_NumberIsIntegerWithNumber_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Number.isNaN
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_NumberIsNaNWithNumber_Test {
@@ -4322,6 +4370,8 @@ impl JSCallReducerTest_NumberIsNaNWithNumber_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_NumberIsNaNWithNumber_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Number.isNaN
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4472,6 +4522,9 @@ impl JSCallReducerTest_NumberIsNaNWithNumber_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Number.isSafeInteger
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test {
@@ -4515,6 +4568,8 @@ impl JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Number.isSafeInteger
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4666,6 +4721,9 @@ impl JSCallReducerTest_NumberIsSafeIntegerWithIntegral32_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// isFinite
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_GlobalIsFiniteWithNumber_Test {
@@ -4708,6 +4766,8 @@ impl JSCallReducerTest_GlobalIsFiniteWithNumber_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_GlobalIsFiniteWithNumber_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // isFinite
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4862,6 +4922,9 @@ impl JSCallReducerTest_GlobalIsFiniteWithNumber_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// isNaN
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_GlobalIsNaN_Test {
@@ -4903,6 +4966,8 @@ impl JSCallReducerTest_GlobalIsNaN_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_GlobalIsNaN_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // isNaN
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5058,6 +5123,9 @@ impl JSCallReducerTest_GlobalIsNaN_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Number.parseInt
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_NumberParseInt_Test {
@@ -5099,6 +5167,8 @@ impl JSCallReducerTest_NumberParseInt_Test {
         JSCallReducerTest::ctor(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_NumberParseInt_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Number.parseInt
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5261,6 +5331,9 @@ impl JSCallReducerTest_NumberParseInt_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCallReducerTest::dtor(this as *mut JSCallReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSConstructForwardAllArgs
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_Test {
@@ -5305,6 +5378,8 @@ impl JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_Test {
         *(this as *mut *const rt::Table) =
             &raw const JSCallReducerTest_ConstructForwardAllArgsWithDeadParameters_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSConstructForwardAllArgs
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

@@ -16,18 +16,18 @@ use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_3
 use crate::tools::debug_helper::copies::lib::__memory::destroy::__allocator_destroy_6f92;
 use crate::tools::debug_helper::get_object_properties::TypedObject;
 
-// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
-// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
-// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
-//
-// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
-// Postconditions: __result contains the objects from [__first, __last) and
-//                 [__first, __last) doesn't contain any objects
-//
-// The strong exception guarantee is provided if any of the following are true:
-// - is_nothrow_move_constructible<_ValueType>
-// - is_copy_constructible<_ValueType>
-// - __is_trivially_relocatable_v<_ValueType>
+/// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
+/// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
+/// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
+///
+/// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
+/// Postconditions: __result contains the objects from [__first, __last) and
+///                 [__first, __last) doesn't contain any objects
+///
+/// The strong exception guarantee is provided if any of the following are true:
+/// - is_nothrow_move_constructible<_ValueType>
+/// - is_copy_constructible<_ValueType>
+/// - __is_trivially_relocatable_v<_ValueType>
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_7d4e(
     __alloc: *mut allocator<TypedObject>,

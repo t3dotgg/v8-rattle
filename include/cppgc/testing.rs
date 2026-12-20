@@ -7,13 +7,16 @@
 use crate::include::cppgc::heap_handle::HeapHandle;
 
 // *
-// Overrides the state of the stack with the provided value. Parameters passed
-// to explicit garbage collection calls still take precedence. Must not be
-// nested.
-//
-// This scope is useful to make the garbage collector consider the stack when
-// tasks that invoke garbage collection (through the provided platform) contain
-// interesting pointers on its stack.
+// Namespace contains testing helpers.
+
+/// *
+/// Overrides the state of the stack with the provided value. Parameters passed
+/// to explicit garbage collection calls still take precedence. Must not be
+/// nested.
+///
+/// This scope is useful to make the garbage collector consider the stack when
+/// tasks that invoke garbage collection (through the provided platform) contain
+/// interesting pointers on its stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OverrideEmbedderStackStateScope {
@@ -25,10 +28,10 @@ impl rt::Destroy for OverrideEmbedderStackStateScope {
     unsafe fn destroy(this: *mut OverrideEmbedderStackStateScope) { OverrideEmbedderStackStateScope::dtor(this) }
 }
 
-// *
-// Testing interface for managed heaps that allows for controlling garbage
-// collection timings. Embedders should use this class when testing the
-// interaction of their code with incremental/concurrent garbage collection.
+/// *
+/// Testing interface for managed heaps that allows for controlling garbage
+/// collection timings. Embedders should use this class when testing the
+/// interaction of their code with incremental/concurrent garbage collection.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StandaloneTestingHeap {

@@ -77,8 +77,7 @@ pub unsafe fn __rotate_forward<T: Copy, U: Copy>(
     loop {
         _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_6094b::<T, U>(__first, i);
         __wrap_iter::<*mut pair<T, U>>::__Cr_op_inc_0be8d(&raw mut __first);
-        let p_1 = __wrap_iter::<*mut pair<T, U>>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut pair<T, U>>;
-        if __Cr_op_eq_T_T_bc68b::<pair<T, U>>(*p_1, __last) {
+        if __Cr_op_eq_T_T_bc68b::<pair<T, U>>(*__wrap_iter::<*mut pair<T, U>>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             break;
         }
         if __Cr_op_eq_T_T_bc68b::<pair<T, U>>(__first, __middle) {
@@ -91,9 +90,10 @@ pub unsafe fn __rotate_forward<T: Copy, U: Copy>(
         loop {
             _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_6094b::<T, U>(__first, i);
             __wrap_iter::<*mut pair<T, U>>::__Cr_op_inc_0be8d(&raw mut __first);
-            let p_3 =
-                __wrap_iter::<*mut pair<T, U>>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut pair<T, U>>;
-            if __Cr_op_eq_T_T_bc68b::<pair<T, U>>(*p_3, __last) {
+            if __Cr_op_eq_T_T_bc68b::<pair<T, U>>(
+                *__wrap_iter::<*mut pair<T, U>>::__Cr_op_inc_0be8d(&raw mut i),
+                __last,
+            ) {
                 if __Cr_op_eq_T_T_bc68b::<pair<T, U>>(__first, __middle) {
                     break;
                 }
@@ -116,9 +116,10 @@ pub unsafe fn __rotate_forward_323a(
     loop {
         _IterOps__ClassicAlgPolicy::iter_swap_c381(__first, i);
         __wrap_iter::<*mut pair_span_const_u8_f2cd>::__Cr_op_inc_0be8d(&raw mut __first);
-        let p_1 = __wrap_iter::<*mut pair_span_const_u8_f2cd>::__Cr_op_inc_0be8d(&raw mut i)
-            as *const __wrap_iter<*mut pair_span_const_u8_f2cd>;
-        if __Cr_op_eq_T_T_bc68b::<pair_span_const_u8_f2cd>(*p_1, __last) {
+        if __Cr_op_eq_T_T_bc68b::<pair_span_const_u8_f2cd>(
+            *__wrap_iter::<*mut pair_span_const_u8_f2cd>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             break;
         }
         if __Cr_op_eq_T_T_bc68b::<pair_span_const_u8_f2cd>(__first, __middle) {
@@ -131,9 +132,10 @@ pub unsafe fn __rotate_forward_323a(
         loop {
             _IterOps__ClassicAlgPolicy::iter_swap_c381(__first, i);
             __wrap_iter::<*mut pair_span_const_u8_f2cd>::__Cr_op_inc_0be8d(&raw mut __first);
-            let p_3 = __wrap_iter::<*mut pair_span_const_u8_f2cd>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut pair_span_const_u8_f2cd>;
-            if __Cr_op_eq_T_T_bc68b::<pair_span_const_u8_f2cd>(*p_3, __last) {
+            if __Cr_op_eq_T_T_bc68b::<pair_span_const_u8_f2cd>(
+                *__wrap_iter::<*mut pair_span_const_u8_f2cd>::__Cr_op_inc_0be8d(&raw mut i),
+                __last,
+            ) {
                 if __Cr_op_eq_T_T_bc68b::<pair_span_const_u8_f2cd>(__first, __middle) {
                     break;
                 }

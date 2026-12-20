@@ -65,7 +65,7 @@ pub unsafe fn __sift_up_88bf(
             let mut t = vector_ElementOfImplCorpusType::__Cr_new_T_8c437(
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<vector_ElementOfImplCorpusType>(__last),
             );
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             loop {
                 vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
                     __last,

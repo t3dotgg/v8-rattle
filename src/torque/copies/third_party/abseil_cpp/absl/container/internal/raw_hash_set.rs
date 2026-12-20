@@ -233,37 +233,37 @@ pub static DtorPolicy_R_27e5_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
     ),
 });
 
-// A SwissTable.
-//
-// Policy: a policy defines how to perform different operations on
-// the slots of the hashtable (see hash_policy_traits.h for the full interface
-// of policy).
-//
-// Params...: a variadic list of parameters that allows us to omit default
-//            types. This reduces the mangled name of the class and the size of
-//            debug strings like __PRETTY_FUNCTION__. Default types do not give
-//            any new information.
-//
-// Hash: a (possibly polymorphic) functor that hashes keys of the hashtable. The
-// functor should accept a key and return size_t as hash. For best performance
-// it is important that the hash function provides high entropy across all bits
-// of the hash.
-// This is the first element in `Params...` if it exists, or Policy::DefaultHash
-// otherwise.
-//
-// Eq: a (possibly polymorphic) functor that compares two keys for equality. It
-// should accept two (of possibly different type) keys and return a bool: true
-// if they are equal, false if they are not. If two keys compare equal, then
-// their hash values as defined by Hash MUST be equal.
-// This is the second element in `Params...` if it exists, or Policy::DefaultEq
-// otherwise.
-//
-// Allocator: an Allocator
-// [https://en.cppreference.com/w/cpp/named_req/Allocator] with which
-// the storage of the hashtable will be allocated and the elements will be
-// constructed and destroyed.
-// This is the third element in `Params...` if it exists, or
-// Policy::DefaultAlloc otherwise.
+/// A SwissTable.
+///
+/// Policy: a policy defines how to perform different operations on
+/// the slots of the hashtable (see hash_policy_traits.h for the full interface
+/// of policy).
+///
+/// Params...: a variadic list of parameters that allows us to omit default
+///            types. This reduces the mangled name of the class and the size of
+///            debug strings like __PRETTY_FUNCTION__. Default types do not give
+///            any new information.
+///
+/// Hash: a (possibly polymorphic) functor that hashes keys of the hashtable. The
+/// functor should accept a key and return size_t as hash. For best performance
+/// it is important that the hash function provides high entropy across all bits
+/// of the hash.
+/// This is the first element in `Params...` if it exists, or Policy::DefaultHash
+/// otherwise.
+///
+/// Eq: a (possibly polymorphic) functor that compares two keys for equality. It
+/// should accept two (of possibly different type) keys and return a bool: true
+/// if they are equal, false if they are not. If two keys compare equal, then
+/// their hash values as defined by Hash MUST be equal.
+/// This is the second element in `Params...` if it exists, or Policy::DefaultEq
+/// otherwise.
+///
+/// Allocator: an Allocator
+/// [https://en.cppreference.com/w/cpp/named_req/Allocator] with which
+/// the storage of the hashtable will be allocated and the elements will be
+/// constructed and destroyed.
+/// This is the third element in `Params...` if it exists, or
+/// Policy::DefaultAlloc otherwise.
 impl rt::Destroy for container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr> {
     #[inline(always)]
     unsafe fn destroy(
@@ -281,22 +281,22 @@ impl rt::Destroy for raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
 }
 
 impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator {
-    // PRECONDITION: not an end() iterator.
+    /// PRECONDITION: not an end() iterator.
     #[inline]
     pub unsafe fn container_internal_op_deref_const_5a38d(this: *const Self) -> *const Item {
         Self::assert_is_full(this, c"operator*()".as_ptr());
         (*this).container_internal_unchecked_deref_const_505c2()
     }
 
-    // PRECONDITION: not an end() iterator.
+    /// PRECONDITION: not an end() iterator.
     #[inline]
     pub unsafe fn container_internal_op_arrow_const_52b6d(this: *const Self) -> *const Item {
         Self::assert_is_full(this, c"operator->".as_ptr());
         Self::container_internal_op_deref_const_5a38d(this)
     }
 
-    // Dereferences the iterator without ABSL Hardening iterator invalidation
-    // checks.
+    /// Dereferences the iterator without ABSL Hardening iterator invalidation
+    /// checks.
     #[inline]
     pub unsafe fn container_internal_unchecked_deref_const_505c2(self) -> *const Item {
         common_policy_traits::<NodeHashSetPolicy_Item>::container_internal_element_T_85_63bd5::<Item>(self.slot_)
@@ -496,9 +496,9 @@ impl container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usi
         }
     }
 
-    // Attempts to find `key` in the table; if it isn't found, returns an iterator
-    // where the value can be inserted into, with the control byte already set to
-    // `key`'s H2. Returns a bool indicating whether an insertion can take place.
+    /// Attempts to find `key` in the table; if it isn't found, returns an iterator
+    /// where the value can be inserted into, with the control byte already set to
+    /// `key`'s H2. Returns a bool indicating whether an insertion can take place.
     #[inline]
     pub unsafe fn find_or_prepare_insert_pair_usize_Symbol_ptr(
         this: *mut Self,
@@ -511,14 +511,14 @@ impl container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usi
         }
     }
 
-    // Constructs the value in the space pointed by the iterator. This only works
-    // after an unsuccessful find_or_prepare_insert() and before any other
-    // modifications happen in the raw_hash_set.
-    //
-    // PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
-    // the key decomposed from `forward<Args>(args)...`, and the bool returned by
-    // find_or_prepare_insert(k) was true.
-    // POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
+    /// Constructs the value in the space pointed by the iterator. This only works
+    /// after an unsuccessful find_or_prepare_insert() and before any other
+    /// modifications happen in the raw_hash_set.
+    ///
+    /// PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
+    /// the key decomposed from `forward<Args>(args)...`, and the bool returned by
+    /// find_or_prepare_insert(k) was true.
+    /// POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
     #[inline]
     pub unsafe fn emplace_at_a228(
         this: *mut Self,
@@ -528,9 +528,11 @@ impl container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usi
         args_4: __Cr_tuple_ae173,
     ) {
         Self::construct_16b5(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
-    // For use in raw_hash_map and friend functions.
+    /// For use in raw_hash_map and friend functions.
     #[inline]
     pub unsafe fn unchecked_deref(it: raw_hash_set_e039_iterator) -> *mut pair_61bd {
         it.container_internal_unchecked_deref_const_d441a()
@@ -545,9 +547,9 @@ impl container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usi
         Self::destroy_pair_61bd_ptr_ptr(h, Self::to_slot::<*mut pair_61bd>(slot));
     }
 
-    // TODO(b/382423690): Try to type erase entire function or at least type erase
-    // by GetKey + Hash for memcpyable types.
-    // TODO(b/382423690): Try to type erase for big slots: sizeof(slot_type) > 16.
+    /// TODO(b/382423690): Try to type erase entire function or at least type erase
+    /// by GetKey + Hash for memcpyable types.
+    /// TODO(b/382423690): Try to type erase for big slots: sizeof(slot_type) > 16.
     #[inline]
     pub unsafe fn container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_735d4(
         common: *mut CommonFields,
@@ -622,11 +624,11 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
         Self::container_internal_destructor_impl_abb2d(this);
     }
 
-    // This overload kicks in when the argument is an rvalue of init_type. Its
-    // purpose is to handle brace-init-list arguments.
-    //
-    //   flat_hash_map<std::string, int> s;
-    //   s.insert({"abc", 42});
+    /// This overload kicks in when the argument is an rvalue of init_type. Its
+    /// purpose is to handle brace-init-list arguments.
+    ///
+    ///   flat_hash_map<std::string, int> s;
+    ///   s.insert({"abc", 42});
     #[inline]
     pub unsafe fn insert(
         this: *mut Self,
@@ -635,15 +637,15 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
         Self::emplace_const_Item_0(this, value)
     }
 
-    // This overload kicks in if we can deduce the key from args. This enables us
-    // to avoid constructing value_type if an entry with the same key already
-    // exists.
-    //
-    // For example:
-    //
-    //   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
-    //   // Creates no std::string copies and makes no heap allocations.
-    //   m.emplace("abc", "xyz");
+    /// This overload kicks in if we can deduce the key from args. This enables us
+    /// to avoid constructing value_type if an entry with the same key already
+    /// exists.
+    ///
+    /// For example:
+    ///
+    ///   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
+    ///   // Creates no std::string copies and makes no heap allocations.
+    ///   m.emplace("abc", "xyz");
     #[inline]
     pub unsafe fn emplace_const_Item_0(
         this: *mut Self,
@@ -658,8 +660,8 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
         )
     }
 
-    // The API of find() has one extension: the type of the key argument doesn't
-    // have to be key_type. This is so called heterogeneous key support.
+    /// The API of find() has one extension: the type of the key argument doesn't
+    /// have to be key_type. This is so called heterogeneous key support.
     #[inline]
     pub unsafe fn find_Item(
         this: *mut Self,
@@ -687,8 +689,8 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
         common_policy_traits::<NodeHashSetPolicy_Item>::destroy_allocator_Item(&raw mut alloc_, slot);
     }
 
-    // TODO(b/289225379): consider having a helper class that has the impls for
-    // SOO functionality.
+    /// TODO(b/289225379): consider having a helper class that has the impls for
+    /// SOO functionality.
     #[inline(always)]
     pub unsafe fn find_small_Item(
         this: *mut Self,
@@ -906,6 +908,8 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
     #[inline]
     pub unsafe fn emplace_at_const_Item(this: *mut Self, slot: *mut *mut Item, args: *const Item) {
         Self::construct_const_Item(this, slot, args);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]

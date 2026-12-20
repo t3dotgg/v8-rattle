@@ -221,12 +221,12 @@ impl TypeParser {
     }
 }
 
-// TypeParser is used to construct a Type from a string literal.
-// It's primary use is the %CheckTurboshaftTypeOf intrinsic, which allows
-// mjsunit tests to check the static type of expressions. Typically the string
-// has to have the format that Type::ToString() would produce.
-//
-// Examples: "Word32", "Word64[30, 100]", "Float32{-1.02}", "Float64{3.2, 17.8}"
+/// TypeParser is used to construct a Type from a string literal.
+/// It's primary use is the %CheckTurboshaftTypeOf intrinsic, which allows
+/// mjsunit tests to check the static type of expressions. Typically the string
+/// has to have the format that Type::ToString() would produce.
+///
+/// Examples: "Word32", "Word64[30, 100]", "Float32{-1.02}", "Float64{3.2, 17.8}"
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeParser {

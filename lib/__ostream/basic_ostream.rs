@@ -58,7 +58,7 @@ impl ostream {
     #[inline]
     pub unsafe fn __put_num_integer_promote_i16(this: *mut Self, __value: i16) -> *mut Self {
         let mut s = ostream_sentry::new(this);
-        let ___s = rt::guard(&raw mut s);
+        let _s = rt::guard(&raw mut s);
         if ostream_sentry::to_bool(&raw const s) {
             let flags = ios_base::flags_const(rt::virtual_base::<Self, ios_base>(this, -3)) & ios_base::basefield;
             let facet: *const num_put_i8 = {
@@ -88,7 +88,7 @@ impl ostream {
     #[inline]
     pub unsafe fn __put_num_integer_promote_u16(this: *mut Self, __value: u16) -> *mut Self {
         let mut s = ostream_sentry::new(this);
-        let ___s = rt::guard(&raw mut s);
+        let _s = rt::guard(&raw mut s);
         if ostream_sentry::to_bool(&raw const s) {
             let flags = ios_base::flags_const(rt::virtual_base::<Self, ios_base>(this, -3)) & ios_base::basefield;
             let facet: *const num_put_i8 = {
@@ -117,9 +117,10 @@ impl ostream {
 
     pub unsafe fn op_shl_f32(this: *mut Self, __n: f32) -> *mut Self { Self::op_shl_f64(this, __n as f64) }
 
+    /// 27.7.2.7 Unformatted output:
     pub unsafe fn put(this: *mut Self, __c: i8) -> *mut Self {
         let mut s = ostream_sentry::new(this);
-        let ___s = rt::guard(&raw mut s);
+        let _s = rt::guard(&raw mut s);
         if ostream_sentry::to_bool(&raw const s) {
             let mut o = ostreambuf_iterator_i8::new(this);
             ostreambuf_iterator_i8::op_assign(ostreambuf_iterator_i8::op_deref(&raw mut o), __c);
@@ -132,7 +133,7 @@ impl ostream {
 
     pub unsafe fn write(this: *mut Self, __s: *const i8, __n: isize) -> *mut Self {
         let mut sen = ostream_sentry::new(this);
-        let ___sen = rt::guard(&raw mut sen);
+        let _sen = rt::guard(&raw mut sen);
         if ostream_sentry::to_bool(&raw const sen) && __n != 0 {
             if streambuf::sputn(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)), __s, __n) != __n {
                 ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::badbit);

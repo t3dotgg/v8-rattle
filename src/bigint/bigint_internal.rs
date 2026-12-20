@@ -23,6 +23,7 @@ impl ProcessorImpl {
 }
 
 impl Processor {
+    /// When not using std::unique_ptr, call this to delete the instance.
     pub unsafe fn Destroy(this: *mut Self) {
         if !this.is_null() {
             Self::dtor(this);
@@ -83,12 +84,14 @@ impl ProcessorImpl {
 }
 
 impl Processor {
+    /// Z := X * Y
     pub unsafe fn MultiplyLarge(this: *mut Self, Z: *mut RWDigits, X: *mut Digits, Y: *mut Digits) -> Status {
         let impl_ = this as *mut ProcessorImpl;
         ProcessorImpl::MultiplyLarge(impl_, Z, X, Y);
         ProcessorImpl::get_and_clear_status(impl_)
     }
 
+    /// Q := A / B
     pub unsafe fn DivideLarge(this: *mut Self, Q: *mut RWDigits, A: *mut Digits, B: *mut Digits) -> Status {
         let impl_ = this as *mut ProcessorImpl;
         let mut R0 = RWDigits::new(std::ptr::null_mut::<usize>(), 0);
@@ -120,6 +123,7 @@ impl Processor {
         ProcessorImpl::get_and_clear_status(impl_)
     }
 
+    /// R := A % B
     pub unsafe fn ModuloLarge(this: *mut Self, R: *mut RWDigits, A: *mut Digits, B: *mut Digits) -> Status {
         let impl_ = this as *mut ProcessorImpl;
         if Digits::len(B) < kBurnikelThreshold {
@@ -187,6 +191,7 @@ impl ProcessorImpl {
         // from concurrent mutation.
         let cached_B = Processor::GetCachedDivisor(this as *mut Processor);
         if Digits::msd(cached_B) == 0 {
+            // {B} must have been canonicalized.
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_i32(
                     op_shl_char_traits_i8_i8_ptr(
@@ -293,11 +298,11 @@ impl ProcessorImpl {
     #[inline]
     pub unsafe fn should_terminate(this: *mut Self) -> bool { (*this).base.status_ == status::kInterrupted }
 
-    // Each unit is supposed to represent approximately one CPU {mul} instruction.
-    // Doesn't need to be accurate; we just want to make sure to check for
-    // interrupt requests every now and then (roughly every 10-100 ms; often
-    // enough not to appear stuck, rarely enough not to cause noticeable
-    // overhead).
+    /// Each unit is supposed to represent approximately one CPU {mul} instruction.
+    /// Doesn't need to be accurate; we just want to make sure to check for
+    /// interrupt requests every now and then (roughly every 10-100 ms; often
+    /// enough not to appear stuck, rarely enough not to cause noticeable
+    /// overhead).
     pub const kWorkEstimateThreshold: usize = 5000000;
 
     #[inline]
@@ -313,10 +318,10 @@ impl ProcessorImpl {
     }
 }
 
-// Prevent computations of scratch space and number of bits from overflowing.
+/// Prevent computations of scratch space and number of bits from overflowing.
 pub const kMaxNumDigits: u32 = u32::MAX / kDigitBits as u32;
 
-// RAII memory for a Digits array.
+/// RAII memory for a Digits array.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Storage {
@@ -348,7 +353,7 @@ impl Storage {
     pub unsafe fn get(this: *mut Self) -> *mut usize { (*this).ptr_.__Cr_get_const_d80cf() }
 }
 
-// A writable Digits array with attached storage.
+/// A writable Digits array with attached storage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScratchDigits {

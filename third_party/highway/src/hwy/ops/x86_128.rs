@@ -31,15 +31,20 @@ pub struct Vec128<T, const N: usize> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Mask128<T, const N: usize> {
+    // Lanes are either FF..FF or 0.
     pub raw: rt::x86::__m128i,
     pub _of: std::marker::PhantomData<T>,
 }
 
-// Use HWY_MAX_LANES_D here because VFromD is defined in terms of Zero.
+// ------------------------------ Zero
+
+/// Use HWY_MAX_LANES_D here because VFromD is defined in terms of Zero.
 #[inline(always)]
 pub unsafe fn Zero<T: Copy, const N: usize>(p1: Simd<T, N>) -> Vec128<T, N> {
     Vec128::<T, N> { raw: rt::x86::_mm_setzero_si128(), _of: std::marker::PhantomData }
 }
+
+// ------------------------------ BitCast
 
 #[inline(always)]
 pub unsafe fn BitCastToInteger(v: rt::x86::__m128i) -> rt::x86::__m128i { v }
@@ -49,7 +54,7 @@ pub unsafe fn BitCastToByte<T: Copy, const N: usize>(v: Vec128<T, N>) -> Vec128<
     Vec128::<u8, 16> { raw: BitCastToInteger(v.raw), _of: std::marker::PhantomData }
 }
 
-// Cannot rely on function overloading because return types differ.
+/// Cannot rely on function overloading because return types differ.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitCastFromInteger128<T> {
@@ -78,23 +83,29 @@ pub unsafe fn BitCast<T: Copy, const N: usize, FromT: Copy, const M: usize>(
     BitCastFromByte::<T, N>(d, BitCastToByte::<FromT, M>(v))
 }
 
+// ------------------------------ Set
+
 #[inline(always)]
 pub unsafe fn Set_Simd_i8_16_0(p1: Simd<i8, 16>, t: i8) -> Vec128<i8, 16> {
+    // NOLINT
     Vec128::<i8, 16> { raw: rt::x86::_mm_set1_epi8(t), _of: std::marker::PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn Set_Simd_u8_16_0(p1: Simd<u8, 16>, t: u8) -> Vec128<u8, 16> {
+    // NOLINT
     Vec128::<u8, 16> { raw: rt::x86::_mm_set1_epi8(t as i8), _of: std::marker::PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn Set_Simd_i16_8_0(p1: Simd<i16, 8>, t: i16) -> Vec128<i16, 8> {
+    // NOLINT
     Vec128::<i16, 8> { raw: rt::x86::_mm_set1_epi16(t), _of: std::marker::PhantomData }
 }
 
 #[inline(always)]
 pub unsafe fn Set_Simd_u16_8_0(p1: Simd<u16, 8>, t: u16) -> Vec128<u16, 8> {
+    // NOLINT
     Vec128::<u16, 8> { raw: rt::x86::_mm_set1_epi16(t as i16), _of: std::marker::PhantomData }
 }
 
@@ -128,9 +139,13 @@ pub unsafe fn Dup128VecFromValues_Simd_i16_8_0(
     Vec128::<i16, 8> { raw: rt::x86::_mm_setr_epi16(t0, t1, t2, t3, t4, t5, t6, t7), _of: std::marker::PhantomData }
 }
 
+// ================================================== LOGICAL
+
+// ------------------------------ And
+
 #[inline(always)]
 pub unsafe fn And<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) -> Vec128<T, N> {
-    let d = rt::room::<Simd<T, N>>();
+    let d = rt::room::<Simd<T, N>>(); // for float16_t
     let du = rt::room::<Simd<T, N>>();
     BitCast::<T, N, T, N>(
         d,
@@ -141,9 +156,11 @@ pub unsafe fn And<T: Copy, const N: usize>(a: Vec128<T, N>, b: Vec128<T, N>) -> 
     )
 }
 
+// ------------------------------ Or
+
 #[inline(always)]
 pub unsafe fn Or<T: Copy, const N: usize, U: Copy>(a: Vec128<T, N>, b: Vec128<T, N>) -> Vec128<T, N> {
-    let d = rt::room::<Simd<T, N>>();
+    let d = rt::room::<Simd<T, N>>(); // for float16_t
     let du = rt::room::<Simd<U, N>>();
     BitCast::<T, N, U, N>(
         d,
@@ -154,9 +171,11 @@ pub unsafe fn Or<T: Copy, const N: usize, U: Copy>(a: Vec128<T, N>, b: Vec128<T,
     )
 }
 
+// ------------------------------ Xor
+
 #[inline(always)]
 pub unsafe fn Xor<T: Copy, const N: usize, U: Copy>(a: Vec128<T, N>, b: Vec128<T, N>) -> Vec128<T, N> {
-    let d = rt::room::<Simd<T, N>>();
+    let d = rt::room::<Simd<T, N>>(); // for float16_t
     let du = rt::room::<Simd<U, N>>();
     BitCast::<T, N, U, N>(
         d,
@@ -167,7 +186,7 @@ pub unsafe fn Xor<T: Copy, const N: usize, U: Copy>(a: Vec128<T, N>, b: Vec128<T
     )
 }
 
-// ------------------------------ Not
+/// ------------------------------ Not
 #[inline(always)]
 pub unsafe fn Not_Vec128_i8_16(v: Vec128<i8, 16>) -> Vec128<i8, 16> {
     let d = rt::room!(Simd<i8, 16>);
@@ -175,7 +194,9 @@ pub unsafe fn Not_Vec128_i8_16(v: Vec128<i8, 16>) -> Vec128<i8, 16> {
     Xor::<i8, 16, u8>(v, BitCast::<i8, 16, i8, 16>(d, Set_Simd_i8_16_0(di, -1)))
 }
 
-// Mask and Vec are the same (true = FF..FF).
+// ------------------------------ Mask
+
+/// Mask and Vec are the same (true = FF..FF).
 #[inline(always)]
 pub unsafe fn MaskFromVec<T: Copy, const N: usize>(v: Vec128<T, N>) -> Mask128<T, N> {
     Mask128::<T, N> { raw: v.raw, _of: std::marker::PhantomData }
@@ -186,11 +207,13 @@ pub unsafe fn VecFromMask<T: Copy, const N: usize>(v: Mask128<T, N>) -> Vec128<T
     Vec128::<T, N> { raw: v.raw, _of: std::marker::PhantomData }
 }
 
-// Generic for all vector lengths.
+/// Generic for all vector lengths.
 #[inline(always)]
 pub unsafe fn VecFromMask_T<T: Copy, const N: usize>(p1: Simd<T, N>, v: Mask128<T, N>) -> Vec128<T, N> {
     VecFromMask::<T, N>(v)
 }
+
+// ------------------------------ Mask logical
 
 #[inline(always)]
 pub unsafe fn Not_i8_16(m: Mask128<i8, 16>) -> Mask128<i8, 16> {
@@ -203,6 +226,8 @@ pub unsafe fn Or_1978<T: Copy, const N: usize>(a: Mask128<T, N>, b: Mask128<T, N
     let d = rt::room::<Simd<T, N>>();
     MaskFromVec::<T, N>(Or::<T, N, T>(VecFromMask_T::<T, N>(d, a), VecFromMask_T::<T, N>(d, b)))
 }
+
+// ------------------------------ ShiftRight
 
 #[inline(always)]
 pub unsafe fn ShiftRight_8_8(v: Vec128<u16, 8>) -> Vec128<u16, 8> {
@@ -224,7 +249,9 @@ pub unsafe fn StoreU_Simd_i8_16_0(v: Vec128<i8, 16>, p2: Simd<i8, 16>, p: *mut i
     rt::x86::_mm_storeu_si128(p as *mut rt::x86::__m128i, v.raw);
 }
 
-// ------------------------------ TableLookupBytes
+// ================================================== SWIZZLE (1)
+
+/// ------------------------------ TableLookupBytes
 #[inline(always)]
 pub unsafe fn TableLookupBytes_u16_8_i16_8(bytes: Vec128<u16, 8>, from: Vec128<i16, 8>) -> Vec128<i16, 8> {
     let d = rt::room!(Simd<i16, 8>);
@@ -242,16 +269,26 @@ pub unsafe fn TableLookupBytes_u16_8_i16_8(bytes: Vec128<u16, 8>, from: Vec128<i
     )
 }
 
-// Swap 32-bit halves in 64-bit halves.
+// ------------------------------ Shuffles (ShiftRight, TableLookupBytes)
+
+// Notation: let Vec128<int32_t> have lanes 3,2,1,0 (0 is least-significant).
+// Shuffle0321 rotates one lane to the right (the previous least-significant
+// lane is now most-significant). These could also be implemented via
+// CombineShiftRightBytes but the shuffle_abcd notation is more convenient.
+
+/// Swap 32-bit halves in 64-bit halves.
 #[inline(always)]
 pub unsafe fn Shuffle2301_u32_4(v: Vec128<u32, 4>) -> Vec128<u32, 4> {
     Vec128::<u32, 4> { raw: rt::x86::_mm_shuffle_epi32::<0xb1>(v.raw), _of: std::marker::PhantomData }
 }
 
+/// Reverse
 #[inline(always)]
 pub unsafe fn Shuffle0123(v: Vec128<u32, 4>) -> Vec128<u32, 4> {
     Vec128::<u32, 4> { raw: rt::x86::_mm_shuffle_epi32::<0x1b>(v.raw), _of: std::marker::PhantomData }
 }
+
+// Comparisons fill a lane with 1-bits if the condition is true, else 0.
 
 #[inline(always)]
 pub unsafe fn RebindMask<T: Copy, const NFrom: usize, TFrom: Copy>(
@@ -262,7 +299,9 @@ pub unsafe fn RebindMask<T: Copy, const NFrom: usize, TFrom: Copy>(
     MaskFromVec::<T, NFrom>(BitCast::<T, NFrom, TFrom, NFrom>(dto, VecFromMask_T::<TFrom, NFrom>(d, m)))
 }
 
-// Unsigned
+// ------------------------------ Equality
+
+/// Unsigned
 #[inline(always)]
 pub unsafe fn op_eq_16(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Mask128<u8, 16> {
     Mask128::<u8, 16> { raw: rt::x86::_mm_cmpeq_epi8(a.raw, b.raw), _of: std::marker::PhantomData }
@@ -272,6 +311,8 @@ pub unsafe fn op_eq_16(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Mask128<u8, 16> 
 pub unsafe fn op_eq_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> {
     Mask128::<u16, 8> { raw: rt::x86::_mm_cmpeq_epi16(a.raw, b.raw), _of: std::marker::PhantomData }
 }
+
+// ------------------------------ Strict inequality
 
 #[inline(always)]
 pub unsafe fn Gt_16(p1: SizeTag<256>, a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> {
@@ -315,6 +356,8 @@ pub unsafe fn op_gt_u8_16(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Mask128<u8, 1
 #[inline(always)]
 pub unsafe fn op_gt_u16_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> { Gt_u16_8(TypeTag::<0>(), a, b) }
 
+// ------------------------------ Weak inequality
+
 #[inline(always)]
 pub unsafe fn Ge_i8_16(tag: SizeTag<256>, a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> {
     Not_i8_16(Gt_16(tag, b, a))
@@ -322,6 +365,8 @@ pub unsafe fn Ge_i8_16(tag: SizeTag<256>, a: Vec128<i8, 16>, b: Vec128<i8, 16>) 
 
 #[inline(always)]
 pub unsafe fn op_ge_i8_16(a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> { Ge_i8_16(TypeTag::<256>(), a, b) }
+
+// ------------------------------ Reversed comparisons
 
 #[inline(always)]
 pub unsafe fn op_lt_i16_8(a: Vec128<i16, 8>, b: Vec128<i16, 8>) -> Mask128<i16, 8> { op_gt_i16_8(b, a) }
@@ -334,6 +379,8 @@ pub unsafe fn op_lt_u8_16(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Mask128<u8, 1
 
 #[inline(always)]
 pub unsafe fn op_lt_u16_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> { op_gt_u16_8(b, a) }
+
+// ------------------------------ Iota (Load)
 
 #[inline(always)]
 pub unsafe fn Iota0_Simd_i8_16_0(p1: Simd<i8, 16>) -> Vec128<i8, 16> {
@@ -353,13 +400,15 @@ pub unsafe fn Iota0_Simd_i16_8_0(p1: Simd<i16, 8>) -> Vec128<i16, 8> {
     }
 }
 
+// ------------------------------ FirstN (Iota, Lt)
+
 #[inline(always)]
 pub unsafe fn FirstN_Simd_u8_16_0_Mask128_u8_16(d: Simd<u8, 16>, mut num: usize) -> Mask128<u8, 16> {
     let kN: usize = 16;
     // For AVX3, this ensures `num` <= 255 as required by bzhi, which only looks
     // at the lower 8 bits; for AVX2 and below, this ensures `num` fits in TI.
     num = if num < kN { num } else { kN };
-    let di = rt::room!(Simd<i8, 16>);
+    let di = rt::room!(Simd<i8, 16>); // Signed comparisons are cheaper.
     RebindMask::<u8, 16, i8>(d, op_lt_i8_16(Iota0_Simd_i8_16_0(di), Set_Simd_i8_16_0(di, num as i8)))
 }
 
@@ -369,7 +418,7 @@ pub unsafe fn FirstN_Simd_u16_8_0_Mask128_u16_8(d: Simd<u16, 8>, mut num: usize)
     // For AVX3, this ensures `num` <= 255 as required by bzhi, which only looks
     // at the lower 8 bits; for AVX2 and below, this ensures `num` fits in TI.
     num = if num < kN { num } else { kN };
-    let di = rt::room!(Simd<i16, 8>);
+    let di = rt::room!(Simd<i16, 8>); // Signed comparisons are cheaper.
     RebindMask::<u16, 8, i16>(d, op_lt_i16_8(Iota0_Simd_i16_8_0(di), Set_Simd_i16_8_0(di, num as i16)))
 }
 
@@ -383,7 +432,9 @@ pub unsafe fn op_add_4(a: Vec128<u32, 4>, b: Vec128<u32, 4>) -> Vec128<u32, 4> {
     Vec128::<u32, 4> { raw: rt::x86::_mm_add_epi32(a.raw, b.raw), _of: std::marker::PhantomData }
 }
 
-// Unsigned
+// ------------------------------ Subtraction
+
+/// Unsigned
 #[inline(always)]
 pub unsafe fn op_sub_16(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Vec128<u8, 16> {
     Vec128::<u8, 16> { raw: rt::x86::_mm_sub_epi8(a.raw, b.raw), _of: std::marker::PhantomData }
@@ -394,7 +445,7 @@ pub unsafe fn op_sub_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Vec128<u16, 8> {
     Vec128::<u16, 8> { raw: rt::x86::_mm_sub_epi16(a.raw, b.raw), _of: std::marker::PhantomData }
 }
 
-// Generic for all vector lengths (128-bit sufficient if SSE2).
+/// Generic for all vector lengths (128-bit sufficient if SSE2).
 #[inline(always)]
 pub unsafe fn Reverse2_Simd_u16_8_0(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> Vec128<u16, 8> {
     let di = rt::room!(Simd<i16, 8>);
@@ -402,14 +453,16 @@ pub unsafe fn Reverse2_Simd_u16_8_0(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> Vec12
     BitCast::<u16, 8, i16, 8>(d, TableLookupBytes_u16_8_i16_8(v, shuffle))
 }
 
-// Generic for all vector lengths.
+/// Generic for all vector lengths.
 #[inline(always)]
 pub unsafe fn Reverse2_Simd_u32_4_0(p1: Simd<u32, 4>, v: Vec128<u32, 4>) -> Vec128<u32, 4> { Shuffle2301_u32_4(v) }
+
+// ------------------------------ Reverse4
 
 #[inline(always)]
 pub unsafe fn Reverse4_Simd_u16_8_0(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> Vec128<u16, 8> {
     let du = rt::room!(Simd<u16, 8>);
-    let vu = BitCast::<u16, 8, u16, 8>(du, v);
+    let vu = BitCast::<u16, 8, u16, 8>(du, v); // for float16_t
     // 4x 16-bit: a single shufflelo suffices.
     let kN: usize = 8;
     if kN <= 4 {
@@ -423,9 +476,11 @@ pub unsafe fn Reverse4_Simd_u16_8_0(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> Vec12
     BitCast::<u16, 8, i16, 8>(d, TableLookupBytes_u16_8_i16_8(v, shuffle))
 }
 
-// Generic for all vector lengths.
+/// Generic for all vector lengths.
 #[inline(always)]
 pub unsafe fn Reverse4_Simd_u32_4_0(p1: Simd<u32, 4>, v: Vec128<u32, 4>) -> Vec128<u32, 4> { Shuffle0123(v) }
+
+// ------------------------------ Reverse8
 
 #[inline(always)]
 pub unsafe fn Reverse8_Simd_u16_8_0(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> Vec128<u16, 8> {
@@ -477,6 +532,8 @@ pub unsafe fn BitsFromMask_Simd_u16_8_0(d: Simd<u16, 8>, mask: Mask128<u16, 8>) 
     let lanes = Simd::<u16, 8>::MaxLanes::<{ Simd::<u16, 8>::kPrivateLanes }>(d);
     if lanes * size >= 16 { bits } else { bits & ((1 << lanes) - 1) }
 }
+
+// ------------------------------ Mask testing
 
 #[inline(always)]
 pub unsafe fn AllFalse_Simd_u8_16_0(d: Simd<u8, 16>, mask: Mask128<u8, 16>) -> bool {

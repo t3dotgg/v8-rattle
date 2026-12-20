@@ -4,10 +4,10 @@
 //
 // From src/tracing/trace-event.h
 
-// Define SetTraceValue for each allowed type. It stores the type and
-// value in the return arguments. This allows this API to avoid declaring any
-// structures so that it is portable to third_party libraries.
-// This is the base implementation for integer types (including bool) and enums.
+/// Define SetTraceValue for each allowed type. It stores the type and
+/// value in the return arguments. This allows this API to avoid declaring any
+/// structures so that it is portable to third_party libraries.
+/// This is the base implementation for integer types (including bool) and enums.
 #[inline(always)]
 pub unsafe fn SetTraceValue_i32(arg: i32, type_: *mut u8, value: *mut usize) {
     *type_ = 3;

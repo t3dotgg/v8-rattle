@@ -37,7 +37,7 @@ use crate::third_party::re2::src::util::utf::{Runeself, UTFmax};
 pub const ExtraDebug: bool = false;
 
 impl Prefilter {
-    // Initializes a Prefilter, allocating subs_ as necessary.
+    /// Initializes a Prefilter, allocating subs_ as necessary.
     pub unsafe fn ctor(this: *mut Self, op: Prefilter_Op) {
         string::ctor(&raw mut (*this).atom_);
         (*this).op_ = op;
@@ -50,7 +50,7 @@ impl Prefilter {
         }
     }
 
-    // Destroys a Prefilter.
+    /// Destroys a Prefilter.
     pub unsafe fn dtor(this: *mut Self) {
         if !(*this).subs_.is_null() {
             let mut i: usize = 0;
@@ -71,7 +71,7 @@ impl Prefilter {
         string::__Cr_dtor_8796b(&raw mut (*this).atom_);
     }
 
-    // Simplify if the node is an empty Or or And.
+    /// Simplify if the node is an empty Or or And.
     pub unsafe fn Simplify(this: *mut Self) -> *mut Self {
         if (*this).op_ != Self::AND && (*this).op_ != Self::OR {
             return this;
@@ -79,9 +79,9 @@ impl Prefilter {
         // Nothing left in the AND/OR.
         if vector_Prefilter_ptr::empty((*this).subs_) {
             if (*this).op_ == Self::AND {
-                (*this).op_ = Self::ALL;
+                (*this).op_ = Self::ALL; // AND of nothing is true
             } else {
-                (*this).op_ = Self::NONE;
+                (*this).op_ = Self::NONE; // OR of nothing is false
             }
             return this;
         }
@@ -98,9 +98,10 @@ impl Prefilter {
         this
     }
 
-    // Combines two Prefilters together to create an "op" (AND or OR).
-    // The passed Prefilters will be part of the returned Prefilter or deleted.
-    // Does lots of work to avoid creating unnecessarily complicated structures.
+    /// Generalized And/Or
+    /// Combines two Prefilters together to create an "op" (AND or OR).
+    /// The passed Prefilters will be part of the returned Prefilter or deleted.
+    /// Does lots of work to avoid creating unnecessarily complicated structures.
     pub unsafe fn AndOr(op: Prefilter_Op, mut a: *mut Self, mut b: *mut Self) -> *mut Self {
         // If a, b can be rewritten as op, do so.
         a = Self::Simplify(a);
@@ -167,10 +168,17 @@ impl Prefilter {
         c
     }
 
+    /// Combines two prefilters together to create an AND. The passed
+    /// Prefilters will be part of the returned Prefilter or deleted.
     pub unsafe fn And(a: *mut Self, b: *mut Self) -> *mut Self { Self::AndOr(Self::AND, a, b) }
 
+    /// Combines two prefilters together to create an OR. The passed
+    /// Prefilters will be part of the returned Prefilter or deleted.
     pub unsafe fn Or(a: *mut Self, b: *mut Self) -> *mut Self { Self::AndOr(Self::OR, a, b) }
 
+    /// Removes redundant strings from the set. A string is redundant if
+    /// any of the other strings appear as a substring. The empty string
+    /// is a special case, which is ignored.
     pub unsafe fn SimplifyStringSet(ss: *mut set_string_LengthThenLex) {
         // Now make sure that the strings aren't redundant.  For example, if
         // we know "ab" is a required string, then it doesn't help at all to
@@ -272,21 +280,21 @@ impl Prefilter {
     }
 }
 
-// Information about a regexp used during computation of Prefilter.
-// Can be thought of as information about the set of strings matching
-// the given regular expression.
+/// Information about a regexp used during computation of Prefilter.
+/// Can be thought of as information about the set of strings matching
+/// the given regular expression.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Prefilter_Info {
     pub exact_: set_string_LengthThenLex,
-    // When is_exact_ is true, the strings that match
-    // are placed in exact_. When it is no longer an exact
-    // set of strings that match this RE, then is_exact_
-    // is false and the match_ contains the required match
-    // criteria.
+    /// When is_exact_ is true, the strings that match
+    /// are placed in exact_. When it is no longer an exact
+    /// set of strings that match this RE, then is_exact_
+    /// is false and the match_ contains the required match
+    /// criteria.
     pub is_exact_: bool,
-    // Accumulated Prefilter query that any
-    // match for this regexp is guaranteed to match.
+    /// Accumulated Prefilter query that any
+    /// match for this regexp is guaranteed to match.
     pub match_: *mut Prefilter,
 }
 
@@ -311,6 +319,7 @@ impl Prefilter_Info {
         set_string_LengthThenLex::__Cr_dtor_f64a5(&raw mut (*this).exact_);
     }
 
+    /// Caller takes ownership of the Prefilter.
     pub unsafe fn TakeMatch(this: *mut Self) -> *mut Prefilter {
         if (*this).is_exact_ {
             (*this).match_ = Prefilter::OrStrings(&raw mut (*this).exact_);
@@ -321,7 +330,8 @@ impl Prefilter_Info {
         m
     }
 
-    // Format a Info in string form.
+    /// Format Info as a string.
+    /// Format a Info in string form.
     pub unsafe fn ToString(ret: *mut string, this: *mut Self) {
         if (*this).is_exact_ {
             let mut n: i32 = 0;
@@ -359,6 +369,8 @@ impl Prefilter_Info {
 }
 
 impl Prefilter {
+    /// Adds the cross-product of a and b to dst.
+    /// (For each string i in a and j in b, add i+j.)
     pub unsafe fn CrossProduct(
         a: *const set_string_LengthThenLex,
         b: *const set_string_LengthThenLex,
@@ -391,8 +403,8 @@ impl Prefilter {
 }
 
 impl Prefilter_Info {
-    // Concats a and b. Requires that both are exact sets.
-    // Forms an exact set that is a crossproduct of a and b.
+    /// Concats a and b. Requires that both are exact sets.
+    /// Forms an exact set that is a crossproduct of a and b.
     pub unsafe fn Concat(a: *mut Self, b: *mut Self) -> *mut Self {
         if a.is_null() {
             return b;
@@ -412,9 +424,9 @@ impl Prefilter_Info {
         ab
     }
 
-    // Constructs an inexact Info for ab given a and b.
-    // Used only when a or b is not exact or when the
-    // exact cross product is likely to be too big.
+    /// Constructs an inexact Info for ab given a and b.
+    /// Used only when a or b is not exact or when the
+    /// exact cross product is likely to be too big.
     pub unsafe fn And(a: *mut Self, b: *mut Self) -> *mut Self {
         if a.is_null() {
             return b;
@@ -437,7 +449,8 @@ impl Prefilter_Info {
         ab
     }
 
-    // Constructs Info for a|b given a and b.
+    /// More constructors.  They delete their Info* arguments.
+    /// Constructs Info for a|b given a and b.
     pub unsafe fn Alt(mut a: *mut Self, mut b: *mut Self) -> *mut Self {
         let ab = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(ab);
@@ -479,7 +492,7 @@ impl Prefilter_Info {
         ab
     }
 
-    // Constructs Info for a? given a.
+    /// Constructs Info for a? given a.
     pub unsafe fn Quest(a: *mut Self) -> *mut Self {
         let ab = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(ab);
@@ -494,12 +507,12 @@ impl Prefilter_Info {
         ab
     }
 
-    // Constructs Info for a* given a.
-    // Same as a? -- not much to do.
+    /// Constructs Info for a* given a.
+    /// Same as a? -- not much to do.
     pub unsafe fn Star(a: *mut Self) -> *mut Self { Self::Quest(a) }
 
-    // Constructs Info for a+ given a. If a was exact set, it isn't
-    // anymore.
+    /// Constructs Info for a+ given a. If a was exact set, it isn't
+    /// anymore.
     pub unsafe fn Plus(a: *mut Self) -> *mut Self {
         let ab = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(ab);
@@ -525,7 +538,7 @@ pub unsafe fn RuneToStringLatin1(ret: *mut string, r: i32) {
 }
 
 impl Prefilter_Info {
-    // Constructs Info for literal rune.
+    /// Constructs Info for literal rune.
     pub unsafe fn Literal(r: i32) -> *mut Self {
         let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
@@ -538,7 +551,7 @@ impl Prefilter_Info {
         info
     }
 
-    // Constructs Info for literal rune for Latin1 encoded string.
+    /// Constructs Info for literal rune for Latin1 encoded string.
     pub unsafe fn LiteralLatin1(r: i32) -> *mut Self {
         let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
@@ -551,7 +564,7 @@ impl Prefilter_Info {
         info
     }
 
-    // Constructs Info for dot (any character) or \C (any byte).
+    /// Constructs Info for dot (any character) or \C (any byte).
     pub unsafe fn AnyCharOrAnyByte() -> *mut Self {
         let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
@@ -561,7 +574,7 @@ impl Prefilter_Info {
         info
     }
 
-    // Constructs Prefilter::Info for no possible match.
+    /// Constructs Prefilter::Info for no possible match.
     pub unsafe fn NoMatch() -> *mut Self {
         let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
@@ -571,10 +584,10 @@ impl Prefilter_Info {
         info
     }
 
-    // Constructs Prefilter::Info for any possible match.
-    // This Prefilter::Info is valid for any regular expression,
-    // since it makes no assertions whatsoever about the
-    // strings being matched.
+    /// Constructs Prefilter::Info for any possible match.
+    /// This Prefilter::Info is valid for any regular expression,
+    /// since it makes no assertions whatsoever about the
+    /// strings being matched.
     pub unsafe fn AnyMatch() -> *mut Self {
         let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
@@ -584,7 +597,7 @@ impl Prefilter_Info {
         info
     }
 
-    // Constructs Prefilter::Info for just the empty string.
+    /// Constructs Prefilter::Info for just the empty string.
     pub unsafe fn EmptyString() -> *mut Self {
         let info = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(info);
@@ -798,8 +811,8 @@ impl Prefilter_Info_Walker {
         Prefilter_Info::AnyMatch()
     }
 
-    // Constructs the Prefilter::Info for the given regular expression.
-    // Assumes re is simplified.
+    /// Constructs the Prefilter::Info for the given regular expression.
+    /// Assumes re is simplified.
     pub unsafe fn PostVisit(
         this: *mut Self,
         re: *mut Regexp,
@@ -813,6 +826,14 @@ impl Prefilter_Info_Walker {
             kRegexpNoMatch => {
                 info = Prefilter_Info::NoMatch();
             }
+            // These ops match the empty string:
+            // anywhere
+            // at beginning of line
+            // at end of line
+            // at beginning of text
+            // at end of text
+            // at word boundary
+            // not at word boundary
             kRegexpEmptyMatch
             | kRegexpBeginLine
             | kRegexpEndLine
@@ -862,7 +883,7 @@ impl Prefilter_Info_Walker {
                 info = std::ptr::null_mut::<Prefilter_Info>();
                 let mut exact: *mut Prefilter_Info = std::ptr::null_mut::<Prefilter_Info>();
                 for i in 0..nchild_args {
-                    let ci = *child_args.offset(i as isize);
+                    let ci = *child_args.offset(i as isize); // child info
                     if !Prefilter_Info::is_exact(ci)
                         || (!exact.is_null()
                             && set_string_LengthThenLex::__Cr_size_const_35003(Prefilter_Info::exact(ci)).wrapping_mul(
@@ -984,6 +1005,7 @@ impl Prefilter {
         m
     }
 
+    /// Returns a readable debug string of the prefilter.
     pub unsafe fn DebugString(ret: *mut string, this: *const Self) {
         match (*this).op_ {
             Self::NONE => {
@@ -1066,6 +1088,9 @@ impl Prefilter {
         }
     }
 
+    /// Given a RE2, return a Prefilter. The caller takes ownership of
+    /// the Prefilter and should deallocate it. Returns NULL if Prefilter
+    /// cannot be formed.
     pub unsafe fn FromRE2(re2: *const RE2) -> *mut Self {
         if re2.is_null() {
             return std::ptr::null_mut::<Self>();
@@ -1081,26 +1106,33 @@ impl Prefilter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Prefilter {
-    // Kind of Prefilter.
+    /// Kind of Prefilter.
     pub op_: Prefilter_Op,
-    // Sub-matches for AND or OR Prefilter.
+    /// Sub-matches for AND or OR Prefilter.
     pub subs_: *mut vector_Prefilter_ptr,
-    // Actual string to match in leaf node.
+    /// Actual string to match in leaf node.
     pub atom_: string,
-    // If different prefilters have the same string atom, or if they are
-    // structurally the same (e.g., OR of same atom strings) they are
-    // considered the same unique nodes. This is the id for each unique
-    // node. This field is populated with a unique id for every node,
-    // and -1 for duplicate nodes.
+    /// If different prefilters have the same string atom, or if they are
+    /// structurally the same (e.g., OR of same atom strings) they are
+    /// considered the same unique nodes. This is the id for each unique
+    /// node. This field is populated with a unique id for every node,
+    /// and -1 for duplicate nodes.
     pub unique_id_: i32,
 }
 
+// Instead of using Prefilter directly, use FilteredRE2; see filtered_re2.h
+
 pub type Prefilter_Op = u32;
 impl Prefilter {
+    /// Everything matches
     pub const ALL: Prefilter_Op = 0;
+    /// Nothing matches
     pub const NONE: Prefilter_Op = 1;
+    /// The string atom() must match
     pub const ATOM: Prefilter_Op = 2;
+    /// All in subs() must match
     pub const AND: Prefilter_Op = 3;
+    /// One of subs() must match
     pub const OR: Prefilter_Op = 4;
 
     #[inline]
@@ -1115,7 +1147,7 @@ impl Prefilter {
     #[inline]
     pub unsafe fn unique_id(this: *const Self) -> i32 { (*this).unique_id_ }
 
-    // The children of the Prefilter node.
+    /// The children of the Prefilter node.
     #[inline]
     pub unsafe fn subs(this: *mut Self) -> *mut vector_Prefilter_ptr { (*this).subs_ }
 }
@@ -1169,9 +1201,9 @@ pub unsafe fn op_eq(a: *const Prefilter, b: *const Prefilter) -> bool {
     true
 }
 
-// A comparator used to store exact strings. We compare by length,
-// then lexicographically. This ordering makes it easier to reduce the
-// set of strings in SimplifyStringSet.
+/// A comparator used to store exact strings. We compare by length,
+/// then lexicographically. This ordering makes it easier to reduce the
+/// set of strings in SimplifyStringSet.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Prefilter_LengthThenLex {

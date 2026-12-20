@@ -1261,6 +1261,7 @@ impl ThreadIsolation_InvalidFreeRange_Test {
                     }
                 }
             }
+            // We should die when trying to partially free an allocation.
             loop {
                 if jump == 0 && AlwaysTrue() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -1459,6 +1460,7 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
             wasm_alloc_size,
             thread_isolation_jit_allocation_type::kWasmCode,
         );
+        // Outside any JIT page.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_optional_usize_nullopt_t(&raw mut gtest_ar, c"ThreadIsolation::TryLookupStartOfJitAllocationAt( address1 - 1, JitAllocationType::kInstructionStream)".as_ptr(), c"std::nullopt".as_ptr(), &ThreadIsolation::TryLookupStartOfJitAllocationAt(address1.wrapping_sub(1), thread_isolation_jit_allocation_type::kInstructionStream), nullopt_.p());
@@ -1501,6 +1503,7 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
                 }
             }
         }
+        // Inside JIT page 1, outside alloc1.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_optional_usize_nullopt_t(
@@ -1584,6 +1587,7 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
                 }
             }
         }
+        // Inside alloc1.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_optional_usize_usize(
@@ -1697,6 +1701,7 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
                 }
             }
         }
+        // Looking for kInstructionStream skips Wasm allocations.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_optional_usize_nullopt_t(
@@ -1758,6 +1763,7 @@ impl ThreadIsolation_TryLookupStartOfJitAllocationAt_Test {
                 }
             }
         }
+        // Explicit type lookup succeeds for matching type.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_optional_usize_usize(

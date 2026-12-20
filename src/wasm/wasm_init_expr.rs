@@ -15,9 +15,9 @@ use crate::src::wasm::value_type::{
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// Representation of an constant expression. Unlike {ConstantExpression}, this
-// does not use {WireBytesRef}, i.e., it does not depend on a wasm module's
-// bytecode representation.
+/// Representation of an constant expression. Unlike {ConstantExpression}, this
+/// does not use {WireBytesRef}, i.e., it does not depend on a wasm module's
+/// bytecode representation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmInitExpr {
@@ -77,6 +77,7 @@ impl WasmInitExpr_Immediate {
     #[inline(always)]
     pub unsafe fn index(&self) -> *mut u32 { &raw const *self as *mut u32 }
 
+    /// Read with {heap_type()}.
     #[inline(always)]
     pub unsafe fn heap_type_(&self) -> *mut u32 { &raw const *self as *mut u32 }
 }

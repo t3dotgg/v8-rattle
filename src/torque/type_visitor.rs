@@ -390,7 +390,7 @@ impl TypeVisitor {
         let size: usize = 8usize.wrapping_mul(*get_0_usize_string(__Cr_optional_695cf::<
             tuple_usize_string,
             __optional_move_base_tuple_usize_string_0,
-        >::__Cr_op_deref_6c06b(opt_size)));
+        >::__Cr_op_deref_6c06b(opt_size))); // Convert bytes to bits.
         let type_: *mut BitFieldStructType = TypeOracle::GetBitFieldStructType(parent, decl);
         // Iterate through all of the declared fields, checking their validity and
         // registering them on the newly-constructed BitFieldStructType instance.
@@ -1154,6 +1154,8 @@ impl TypeVisitor {
         rt::ok!(DeclareMethods(struct_type as *mut AggregateType, &raw const (*struct_declaration).methods));
     }
 
+    /// Can return either StructType or BitFieldStructType, since they can both be
+    /// used in struct expressions like `MyStruct{ a: 0, b: foo }`
     pub unsafe fn ComputeTypeForStructExpression(
         type_expression: *mut TypeExpression,
         term_argument_types: *const vector_const_Type_ptr,

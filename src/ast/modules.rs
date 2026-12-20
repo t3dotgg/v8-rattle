@@ -132,6 +132,12 @@ impl SourceTextModuleDescriptor_ModuleRequestComparer {
 }
 
 impl SourceTextModuleDescriptor {
+    // The following Add* methods are high-level convenience functions for use by
+    // the parser.
+
+    /// import x from "foo.js";
+    /// import {x} from "foo.js";
+    /// import {x as y} from "foo.js";
     pub unsafe fn AddImport(
         this: *mut Self,
         import_name: *const AstRawString,
@@ -154,6 +160,7 @@ impl SourceTextModuleDescriptor {
         Self::AddRegularImport(this, entry)
     }
 
+    /// import * as x from "foo.js";
     pub unsafe fn AddStarImport(
         this: *mut Self,
         local_name: *const AstRawString,
@@ -174,6 +181,9 @@ impl SourceTextModuleDescriptor {
         Self::AddNamespaceImport(this, entry, zone)
     }
 
+    /// import "foo.js";
+    /// import {} from "foo.js";
+    /// export {} from "foo.js";  (sic!)
     pub unsafe fn AddEmptyImport(
         this: *mut Self,
         specifier: *const AstRawString,
@@ -191,6 +201,11 @@ impl SourceTextModuleDescriptor {
         );
     }
 
+    /// export {x};
+    /// export {x as y};
+    /// export VariableStatement
+    /// export Declaration
+    /// export default ...
     pub unsafe fn AddExport(
         this: *mut Self,
         local_name: *const AstRawString,
@@ -207,6 +222,8 @@ impl SourceTextModuleDescriptor {
         Self::AddRegularExport(this, entry);
     }
 
+    /// export {x} from "foo.js";
+    /// export {x as y} from "foo.js";
     pub unsafe fn AddExport_AstRawString_ptr(
         this: *mut Self,
         import_name: *const AstRawString,
@@ -234,6 +251,7 @@ impl SourceTextModuleDescriptor {
         Self::AddSpecialExport(this, entry, zone);
     }
 
+    /// export * from "foo.js";
     pub unsafe fn AddStarExport(
         this: *mut Self,
         specifier: *const AstRawString,
@@ -449,6 +467,7 @@ impl SourceTextModuleDescriptor_Entry {
         this: *const Self,
         isolate: *mut Isolate,
     ) -> DirectHandle<SourceTextModuleInfoEntry> {
+        // TODO(neis): Check earlier?
         rt::check!(Smi::IsValid_i32((*this).module_request), V8_Fatal, c"Smi::IsValid(module_request)");
         DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_674_f08ef(SourceTextModuleInfoEntry::New_Isolate(
             isolate,
@@ -475,6 +494,7 @@ impl SourceTextModuleDescriptor_Entry {
         this: *const Self,
         isolate: *mut LocalIsolate,
     ) -> DirectHandle<SourceTextModuleInfoEntry> {
+        // TODO(neis): Check earlier?
         rt::check!(Smi::IsValid_i32((*this).module_request), V8_Fatal, c"Smi::IsValid(module_request)");
         DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_674_f08ef(
             SourceTextModuleInfoEntry::New_LocalIsolate(
@@ -506,6 +526,10 @@ impl SourceTextModuleDescriptor {
         isolate: *mut Isolate,
         zone: *mut Zone,
     ) -> DirectHandle<FixedArray> {
+        // We serialize regular exports in a way that lets us later iterate over their
+        // local names and for each local name immediately access all its export
+        // names.  (Regular exports have neither import name nor module request.)
+
         let mut data = ZoneVector::<Handle<Object>>::internal_new_usize_Zone_ptr_70770(
             (SourceTextModuleInfo::kRegularExportLength as usize)
                 .wrapping_mul(multimap_c7b2::__Cr_size_const_9618a(&raw const (*this).regular_exports_.base)),
@@ -591,6 +615,7 @@ impl SourceTextModuleDescriptor {
                 i = i.wrapping_add(1);
                 __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut it);
             }
+            // Continue with the next distinct key.
         }
         ZoneVector::<Handle<Object>>::internal_resize_usize_f005b(&raw mut data, index as usize);
         // We cannot create the FixedArray earlier because we only now know the
@@ -619,6 +644,10 @@ impl SourceTextModuleDescriptor {
         isolate: *mut LocalIsolate,
         zone: *mut Zone,
     ) -> DirectHandle<FixedArray> {
+        // We serialize regular exports in a way that lets us later iterate over their
+        // local names and for each local name immediately access all its export
+        // names.  (Regular exports have neither import name nor module request.)
+
         let mut data = ZoneVector::<Handle<Object>>::internal_new_usize_Zone_ptr_70770(
             (SourceTextModuleInfo::kRegularExportLength as usize)
                 .wrapping_mul(multimap_c7b2::__Cr_size_const_9618a(&raw const (*this).regular_exports_.base)),
@@ -705,6 +734,7 @@ impl SourceTextModuleDescriptor {
                 i = i.wrapping_add(1);
                 __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut it);
             }
+            // Continue with the next distinct key.
         }
         ZoneVector::<Handle<Object>>::internal_resize_usize_f005b(&raw mut data, index as usize);
         // We cannot create the FixedArray earlier because we only now know the
@@ -728,6 +758,22 @@ impl SourceTextModuleDescriptor {
         result
     }
 
+    /// Find any implicitly indirect exports and make them explicit.
+    ///
+    /// An explicitly indirect export is an export entry arising from an export
+    /// statement of the following form:
+    ///   export {a as c} from "X";
+    /// An implicitly indirect export corresponds to
+    ///   export {b as c};
+    /// in the presence of an import statement of the form
+    ///   import {a as b} from "X";
+    /// This function finds such implicitly indirect export entries and rewrites
+    /// them by filling in the import name and module request, as well as nulling
+    /// out the local name.  Effectively, it turns
+    ///   import {a as b} from "X"; export {b as c};
+    /// into:
+    ///   import {a as b} from "X"; export {a as c} from "X";
+    /// (The import entry is never deleted.)
     pub unsafe fn MakeIndirectExportsExplicit(this: *mut Self, mut zone: *mut Zone) {
         let mut it = multimap_c7b2::__Cr_begin_3e4ee(&raw mut (*this).regular_exports_.base);
         while __Cr_op_ne_T_T_c0603::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
@@ -791,6 +837,8 @@ pub struct SourceTextModuleDescriptor_MakeIndirectExportsExplicit_Lambda {
 impl SourceTextModuleDescriptor_MakeIndirectExportsExplicit_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, import_entry: *const SourceTextModuleDescriptor_Entry) {
+        // Found an indirect export.  Patch export entry and move it from regular
+        // to special.
         (**(*this).entry).import_name = (*import_entry).import_name;
         (**(*this).entry).module_request = (*import_entry).module_request;
         // Hack: When the indirect export cannot be resolved, we want the error
@@ -818,6 +866,9 @@ impl SourceTextModuleDescriptor {
         Self::kInvalid
     }
 
+    /// Assign a cell_index of -1,-2,... to regular imports.
+    /// Assign a cell_index of +1,+2,... to regular (local) exports.
+    /// Assign a cell_index of 0 to anything else.
     pub unsafe fn AssignCellIndices(this: *mut Self) {
         let mut export_index: i32 = 1;
         let mut it = multimap_c7b2::__Cr_begin_3e4ee(&raw mut (*this).regular_exports_.base);
@@ -882,6 +933,8 @@ pub unsafe fn BetterDuplicate(
 }
 
 impl SourceTextModuleDescriptor {
+    /// If there are multiple export entries with the same export name, return the
+    /// last of them (in source order).  Otherwise return nullptr.
     pub unsafe fn FindDuplicateExport(this: *const Self, zone: *mut Zone) -> *const SourceTextModuleDescriptor_Entry {
         let mut duplicate: *const SourceTextModuleDescriptor_Entry =
             std::ptr::null::<SourceTextModuleDescriptor_Entry>();
@@ -903,6 +956,7 @@ impl SourceTextModuleDescriptor {
             ZoneVector::<*const SourceTextModuleDescriptor_Entry>::end_const(&raw const (*this).special_exports_),
         ) {
             if (*entry).export_name.is_null() {
+                // Star export.
                 continue;
             }
             duplicate = BetterDuplicate(entry, export_names, duplicate);
@@ -910,6 +964,8 @@ impl SourceTextModuleDescriptor {
         duplicate
     }
 
+    /// Check if module is well-formed and report error if not.
+    /// Also canonicalize indirect exports.
     pub unsafe fn Validate(
         this: *mut Self,
         module_scope: *mut ModuleScope,
@@ -985,23 +1041,23 @@ pub struct SourceTextModuleDescriptor_Entry {
     pub export_name: *const AstRawString,
     pub local_name: *const AstRawString,
     pub import_name: *const AstRawString,
-    // The module_request value records the order in which modules are
-    // requested. It also functions as an index into the SourceTextModuleInfo's
-    // array of module specifiers and into the Module's array of requested
-    // modules.  A negative value means no module request.
+    /// The module_request value records the order in which modules are
+    /// requested. It also functions as an index into the SourceTextModuleInfo's
+    /// array of module specifiers and into the Module's array of requested
+    /// modules.  A negative value means no module request.
     pub module_request: i32,
-    // Import/export entries that are associated with a MODULE-allocated
-    // variable (i.e. regular_imports and regular_exports after Validate) use
-    // the cell_index value to encode the location of their cell.  During
-    // variable allocation, this will be be copied into the variable's index
-    // field.
-    // Entries that are not associated with a MODULE-allocated variable have
-    // GetCellIndexKind(cell_index) == kInvalid.
+    /// Import/export entries that are associated with a MODULE-allocated
+    /// variable (i.e. regular_imports and regular_exports after Validate) use
+    /// the cell_index value to encode the location of their cell.  During
+    /// variable allocation, this will be be copied into the variable's index
+    /// field.
+    /// Entries that are not associated with a MODULE-allocated variable have
+    /// GetCellIndexKind(cell_index) == kInvalid.
     pub cell_index: i32,
 }
 
 impl SourceTextModuleDescriptor_Entry {
-    // TODO(neis): Remove local_name component?
+    /// TODO(neis): Remove local_name component?
     #[inline]
     pub unsafe fn new(loc: Scanner_Location) -> Self {
         Self {
@@ -1028,10 +1084,10 @@ pub struct SourceTextModuleDescriptor_AstModuleRequest {
     pub specifier_: *const AstRawString,
     pub phase_: ModuleImportPhase,
     pub import_attributes_: *const ImportAttributes,
-    // The JS source code position of the request, used for reporting errors.
+    /// The JS source code position of the request, used for reporting errors.
     pub position_: i32,
-    // The index at which we will place the request in SourceTextModuleInfo's
-    // module_requests FixedArray.
+    /// The index at which we will place the request in SourceTextModuleInfo's
+    /// module_requests FixedArray.
     pub index_: i32,
 }
 
@@ -1069,8 +1125,8 @@ impl SourceTextModuleDescriptor_AstModuleRequest {
     pub unsafe fn index(this: *const Self) -> i32 { (*this).index_ }
 }
 
-// Custom content-based comparer for the below maps, to keep them stable
-// across parses.
+/// Custom content-based comparer for the below maps, to keep them stable
+/// across parses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceTextModuleDescriptor_AstRawStringComparer {
@@ -1084,26 +1140,26 @@ pub struct SourceTextModuleDescriptor_ModuleRequestComparer {
 }
 
 impl SourceTextModuleDescriptor {
-    // Module requests.
+    /// Module requests.
     #[inline]
     pub unsafe fn module_requests(this: *const Self) -> *const ZoneSet_83d4 { &raw const (*this).module_requests_ }
 
-    // Namespace imports.
+    /// Namespace imports.
     #[inline]
     pub unsafe fn namespace_imports(this: *const Self) -> *const ZoneMap_2290 { &raw const (*this).namespace_imports_ }
 
-    // All the remaining imports, indexed by local name.
+    /// All the remaining imports, indexed by local name.
     #[inline]
     pub unsafe fn regular_imports(this: *const Self) -> *const ZoneMap_ccce { &raw const (*this).regular_imports_ }
 
-    // Star exports and explicitly indirect exports.
+    /// Star exports and explicitly indirect exports.
     #[inline]
     pub unsafe fn special_exports(this: *const Self) -> *const ZoneVector<*const SourceTextModuleDescriptor_Entry> {
         &raw const (*this).special_exports_
     }
 
-    // All the remaining exports, indexed by local name.
-    // After canonicalization (see Validate), these are exactly the local exports.
+    /// All the remaining exports, indexed by local name.
+    /// After canonicalization (see Validate), these are exactly the local exports.
     #[inline]
     pub unsafe fn regular_exports(this: *const Self) -> *const ZoneMultimap_eec4 { &raw const (*this).regular_exports_ }
 

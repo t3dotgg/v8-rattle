@@ -90,6 +90,9 @@ impl SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0
         );
     }
 
+    // TODO(dmercadier): support more optimization of Untagged->Tagged->Untagged
+    // and Tagged->Untagged->Tagged.
+
     #[inline]
     pub unsafe fn turboshaft_ReduceTruncateJSPrimitiveToUntagged_V_JSPrimitive_UntaggedKind_InputAssumptions_2a8fa(
         this: *mut Self,

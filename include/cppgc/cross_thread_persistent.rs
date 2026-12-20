@@ -20,10 +20,10 @@ use crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCe
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed;
 
-// Wrapper around PersistentBase that allows accessing poisoned memory when
-// using ASAN. This is needed as the GC of the heap that owns the value
-// of a CTP, may clear it (heap termination, weakness) while the object
-// holding the CTP may be poisoned as itself may be deemed dead.
+/// Wrapper around PersistentBase that allows accessing poisoned memory when
+/// using ASAN. This is needed as the GC of the heap that owns the value
+/// of a CTP, may clear it (heap termination, weakness) while the object
+/// holding the CTP may be poisoned as itself may be deemed dead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CrossThreadPersistentBase {
@@ -53,8 +53,8 @@ impl CrossThreadPersistentBase {
         Self::SetNodeSafe(this, std::ptr::null_mut::<PersistentNode>());
     }
 
-    // GetNodeSafe() can be used for a thread-safe IsValid() check in a
-    // double-checked locking pattern. See ~BasicCrossThreadPersistent.
+    /// GetNodeSafe() can be used for a thread-safe IsValid() check in a
+    /// double-checked locking pattern. See ~BasicCrossThreadPersistent.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn GetNodeSafe(this: *const Self) -> *mut PersistentNode {
@@ -65,6 +65,7 @@ impl CrossThreadPersistentBase {
         )
     }
 
+    /// The GC writes using SetNodeSafe() while holding the lock.
     #[inline]
     pub unsafe fn SetNodeSafe(this: *const Self, value: *mut PersistentNode) {
         // Non-ASAN builds can use atomics. This also covers MSVC which does not
@@ -122,6 +123,9 @@ impl<T: Copy> BasicCrossThreadPersistent<T, StrongCrossThreadPersistentPolicy> {
                 );
             }
         }
+        // No need to call SetValue() as the handle is not used anymore. This can
+        // leave behind stale sentinel values but will always destroy the underlying
+        // node.
     }
 }
 
@@ -154,6 +158,9 @@ impl<T: Copy> BasicCrossThreadPersistent<T, WeakCrossThreadPersistentPolicy> {
                 );
             }
         }
+        // No need to call SetValue() as the handle is not used anymore. This can
+        // leave behind stale sentinel values but will always destroy the underlying
+        // node.
     }
 
     #[inline]
@@ -180,17 +187,27 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy
         }
     }
 
+    /// *
+    /// Returns a pointer to the stored object.
+    ///
+    /// Note: **Not thread-safe.**
+    ///
+    /// \returns a pointer to the stored object.
+    /// /
+    /// CFI cast exemption to allow passing SentinelPointer through T* and support
+    /// heterogeneous assignments between different Member and Persistent handles
+    /// based on their actual types.
     #[inline]
     pub unsafe fn internal_Get_const_0c7f7(this: *const Self) -> *mut T {
         PersistentBase::GetValue(&raw const (*this).base_CrossThreadPersistentBase.base) as *mut T
     }
 
-    // *
-    // Conversio to boolean.
-    //
-    // Note: **Not thread-safe.**
-    //
-    // \returns true if an actual object has been stored and false otherwise.
+    /// *
+    /// Conversio to boolean.
+    ///
+    /// Note: **Not thread-safe.**
+    ///
+    /// \returns true if an actual object has been stored and false otherwise.
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool { !Self::internal_Get_const_0c7f7(this).is_null() }
 
@@ -204,6 +221,7 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicCrossThreadPersistent<T, WeaknessPolicy
         (*this).base_KeepLocationPolicy.LocationFromGC()
     }
 
+    /// See Get() for details.
     #[inline]
     pub unsafe fn internal_GetFromGC_const_48e9f(this: *const Self) -> *mut T {
         CrossThreadPersistentBase::GetValueFromGC(this as *const CrossThreadPersistentBase) as *mut T
@@ -240,12 +258,12 @@ impl<WeaknessPolicy: Copy>
             as *const crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed
     }
 
-    // *
-    // Conversion to object of type T.
-    //
-    // Note: **Not thread-safe.**
-    //
-    // \returns the object.
+    /// *
+    /// Conversion to object of type T.
+    ///
+    /// Note: **Not thread-safe.**
+    ///
+    /// \returns the object.
     #[inline]
     pub unsafe fn to_GCed_ptr(
         this: *const Self,
@@ -304,7 +322,7 @@ impl
         );
     }
 
-    // Assignment from member.
+    /// Assignment from member.
     #[inline]
     pub unsafe fn internal_op_assign_T_232_19e6b<MemberBarrierPolicy: Copy, MemberWeaknessTag: Copy>(
         this: *mut Self,

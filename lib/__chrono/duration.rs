@@ -128,6 +128,8 @@ impl duration_values_i64 {
     pub unsafe fn max() -> i64 { i64::MAX }
 }
 
+// duration
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct duration<_Rep, _Period> {
@@ -157,6 +159,8 @@ impl<_Rep: Copy, const N: isize> duration<_Rep, ratio<1, N>> {
     #[inline]
     pub unsafe fn new(__r: _Rep) -> Self { Self { __rep_: __r, _of: std::marker::PhantomData } }
 
+    // observer
+
     #[inline]
     pub unsafe fn count(self) -> _Rep { self.__rep_ }
 }
@@ -165,7 +169,7 @@ impl<const N: isize> duration<rt::f80, ratio<1, N>> {
     #[inline]
     pub unsafe fn new_rtf80_ref(__r: *const rt::f80) -> Self { Self { __rep_: *__r, _of: std::marker::PhantomData } }
 
-    // conversions
+    /// conversions
     #[inline]
     pub unsafe fn new_duration_rtf80_ref<const M: i64>(__d: duration_rtf80) -> Self {
         Self { __rep_: duration_cast_duration_rtf80_ref::<N, M>(__d).count(), _of: std::marker::PhantomData }
@@ -180,6 +184,8 @@ impl<const N: isize> duration<rt::f80, ratio<1, N>> {
 impl<const N: isize> duration<i64, ratio<1, N>> {
     #[inline]
     pub unsafe fn new_i32_ref(__r: i32) -> Self { Self { __rep_: __r as i64, _of: std::marker::PhantomData } }
+
+    // special values
 
     #[inline]
     pub unsafe fn zero() -> Self { Self::new(duration_values_i64::zero()) }
@@ -252,6 +258,8 @@ pub unsafe fn op_cmp_duration_rtf80_ref<const N: isize, const M: i64>(
         partial_ordering::unordered
     }
 }
+
+// Duration -
 
 #[inline]
 pub unsafe fn op_sub<const N: isize>(

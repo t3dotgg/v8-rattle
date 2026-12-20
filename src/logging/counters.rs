@@ -37,6 +37,8 @@ impl StatsTable {
         (*this).add_histogram_sample_function_ = None;
     }
 
+    /// Register an application-defined function for recording
+    /// subsequent counter statistics.
     pub unsafe fn SetCounterFunction(this: *mut Self, f: Option<unsafe fn(*const i8) -> *mut i32>) {
         (*this).lookup_function_ = f;
     }
@@ -49,6 +51,7 @@ impl StatsCounter {
 
     #[inline(never)]
     pub unsafe fn SetupPtrFromStatsTable(this: *mut Self) -> *mut atomic_i32 {
+        // {Init} must have been called.
         let location = Counters::FindLocation((*this).counters_, (*this).name_);
         let ptr: *mut atomic_i32 =
             if !location.is_null() { AsAtomicPtr_i32(location) } else { unused_counter_dump.p() };
@@ -96,6 +99,8 @@ impl TimedHistogram {
         }
     }
 
+    /// Records a TimeDelta::Max() result. Useful to record percentage of tasks
+    /// that never got to run in a given scenario. Log if isolate non-null.
     pub unsafe fn RecordAbandon(this: *mut Self, timer: *mut ElapsedTimer, isolate: *mut Isolate) {
         if Histogram::Enabled(this as *mut Histogram) {
             ElapsedTimer::Stop(timer);
@@ -431,6 +436,9 @@ impl StatsCounterResetter {
 }
 
 impl Counters {
+    /// Register an application-defined function for recording
+    /// subsequent counter statistics. Note: Must be called on the main
+    /// thread.
     pub unsafe fn ResetCounterFunction(this: *mut Self, f: Option<unsafe fn(*const i8) -> *mut i32>) {
         StatsTable::SetCounterFunction(&raw mut (*this).stats_table_, f);
         let mut resetter = StatsCounterResetter::new(this);
@@ -445,6 +453,9 @@ impl HistogramResetter {
 }
 
 impl Counters {
+    /// Register an application-defined function to create histograms for
+    /// recording subsequent histogram samples. Note: Must be called on
+    /// the main thread.
     pub unsafe fn ResetCreateHistogramFunction(
         this: *mut Self,
         f: Option<unsafe fn(*const i8, i32, i32, usize) -> *mut rt::c_void>,
@@ -1858,8 +1869,8 @@ pub struct StatsTable {
 }
 
 impl StatsTable {
-    // Register an application-defined function to create histograms for
-    // recording subsequent histogram samples.
+    /// Register an application-defined function to create histograms for
+    /// recording subsequent histogram samples.
     #[inline]
     pub unsafe fn SetCreateHistogramFunction(
         this: *mut Self,
@@ -1868,19 +1879,19 @@ impl StatsTable {
         (*this).create_histogram_function_ = f;
     }
 
-    // Register an application-defined function to add a sample
-    // to a histogram created with CreateHistogram function.
+    /// Register an application-defined function to add a sample
+    /// to a histogram created with CreateHistogram function.
     #[inline]
     pub unsafe fn SetAddHistogramSampleFunction(this: *mut Self, f: Option<unsafe fn(*mut rt::c_void, i32)>) {
         (*this).add_histogram_sample_function_ = f;
     }
 
-    // Lookup the location of a counter by name.  If the lookup
-    // is successful, returns a non-nullptr pointer for writing the
-    // value of the counter.  Each thread calling this function
-    // may receive a different location to store it's counter.
-    // The return value must not be cached and reused across
-    // threads, although a single thread is free to cache it.
+    /// Lookup the location of a counter by name.  If the lookup
+    /// is successful, returns a non-nullptr pointer for writing the
+    /// value of the counter.  Each thread calling this function
+    /// may receive a different location to store it's counter.
+    /// The return value must not be cached and reused across
+    /// threads, although a single thread is free to cache it.
     #[inline]
     pub unsafe fn FindLocation(this: *mut Self, name: *const i8) -> *mut i32 {
         if !(*this).lookup_function_.is_some() {
@@ -1889,11 +1900,11 @@ impl StatsTable {
         rt::known((*this).lookup_function_)(name)
     }
 
-    // Create a histogram by name. If the create is successful,
-    // returns a non-nullptr pointer for use with AddHistogramSample
-    // function. min and max define the expected minimum and maximum
-    // sample values. buckets is the maximum number of buckets
-    // that the samples will be grouped into.
+    /// Create a histogram by name. If the create is successful,
+    /// returns a non-nullptr pointer for use with AddHistogramSample
+    /// function. min and max define the expected minimum and maximum
+    /// sample values. buckets is the maximum number of buckets
+    /// that the samples will be grouped into.
     #[inline]
     pub unsafe fn CreateHistogram(
         this: *mut Self,
@@ -1908,8 +1919,8 @@ impl StatsTable {
         rt::known((*this).create_histogram_function_)(name, min, max, buckets)
     }
 
-    // Add a sample to a histogram created with the CreateHistogram
-    // function.
+    /// Add a sample to a histogram created with the CreateHistogram
+    /// function.
     #[inline]
     pub unsafe fn AddHistogramSample(this: *mut Self, histogram: *mut rt::c_void, sample: i32) {
         if !(*this).add_histogram_sample_function_.is_some() {
@@ -1919,20 +1930,20 @@ impl StatsTable {
     }
 }
 
-// StatsCounters are dynamically created values which can be tracked in the
-// StatsTable. They are designed to be lightweight to create and easy to use.
-//
-// Internally, a counter represents a value in a row of a StatsTable.
-// The row has a 32bit value for each process/thread in the table and also
-// a name (stored in the table metadata). Since the storage location can be
-// thread-specific, this class cannot be shared across threads.
-// This class is thread-safe.
+/// StatsCounters are dynamically created values which can be tracked in the
+/// StatsTable. They are designed to be lightweight to create and easy to use.
+///
+/// Internally, a counter represents a value in a row of a StatsTable.
+/// The row has a 32bit value for each process/thread in the table and also
+/// a name (stored in the table metadata). Since the storage location can be
+/// thread-specific, this class cannot be shared across threads.
+/// This class is thread-safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatsCounter {
     pub counters_: *mut Counters,
     pub name_: *const i8,
-    // A pointer to an atomic, set atomically in {GetPtr}.
+    /// A pointer to an atomic, set atomically in {GetPtr}.
     pub ptr_: __Cr_atomic_d8969<*mut atomic_i32>,
 }
 
@@ -1977,19 +1988,20 @@ impl StatsCounter {
         );
     }
 
-    // Get the internal pointer to the counter. This is used
-    // by the code generator to emit code that manipulates a
-    // given counter without calling the runtime system.
+    /// Get the internal pointer to the counter. This is used
+    /// by the code generator to emit code that manipulates a
+    /// given counter without calling the runtime system.
     #[inline]
     pub unsafe fn GetInternalPointer(this: *mut Self) -> *mut atomic_i32 { Self::GetPtr(this) }
 
     #[inline]
     pub unsafe fn Initialize(this: *mut Self, name: *const i8, counters: *mut Counters) {
+        // Counter names always start with "c:V8.".
         (*this).counters_ = counters;
         (*this).name_ = name;
     }
 
-    // Reset the cached internal pointer.
+    /// Reset the cached internal pointer.
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
         __atomic_base_atomic_i32_ptr_0::store(
@@ -1999,7 +2011,7 @@ impl StatsCounter {
         );
     }
 
-    // Returns the cached address of this counter location.
+    /// Returns the cached address of this counter location.
     #[inline]
     pub unsafe fn GetPtr(this: *mut Self) -> *mut atomic_i32 {
         let ptr = __atomic_base_atomic_i32_ptr_0::__Cr_load_memory_order_const_a0a8f(
@@ -2013,8 +2025,8 @@ impl StatsCounter {
     }
 }
 
-// A Histogram represents a dynamically created histogram in the
-// StatsTable.  Note: This class is thread safe.
+/// A Histogram represents a dynamically created histogram in the
+/// StatsTable.  Note: This class is thread safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Histogram {
@@ -2031,7 +2043,7 @@ impl Histogram {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Mutex::dtor(&raw mut (*this).mutex_); }
 
-    // Returns true if this histogram is enabled.
+    /// Returns true if this histogram is enabled.
     #[inline]
     pub unsafe fn Enabled(this: *mut Self) -> bool {
         !__atomic_base_void_ptr_0::to_void_ptr(&raw const (*this).histogram_.base).is_null()
@@ -2069,8 +2081,8 @@ impl Histogram {
     #[inline]
     pub unsafe fn counters(this: *const Self) -> *mut Counters { (*this).counters_ }
 
-    // Reset the cached internal pointer to nullptr; the histogram will be
-    // created lazily, the first time it is needed.
+    /// Reset the cached internal pointer to nullptr; the histogram will be
+    /// created lazily, the first time it is needed.
     #[inline]
     pub unsafe fn Reset(this: *mut Self) {
         __Cr_atomic_d8969::<*mut rt::c_void>::op_assign(
@@ -2079,7 +2091,7 @@ impl Histogram {
         );
     }
 
-    // Lazily create the histogram, if it has not been created yet.
+    /// Lazily create the histogram, if it has not been created yet.
     #[inline]
     pub unsafe fn EnsureCreated(this: *mut Self, create_new: bool) {
         if create_new
@@ -2105,6 +2117,8 @@ impl Histogram {
         }
     }
 }
+
+// Dummy classes for better visiting.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2140,7 +2154,7 @@ pub mod timed_histogram_resolution {
     pub const MICROSECOND: i32 = 1;
 }
 
-// A thread safe histogram timer.
+/// A thread safe histogram timer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TimedHistogram {
@@ -2170,14 +2184,14 @@ impl TimedHistogram {
     }
 }
 
-// For use with the NestedTimedHistogramScope. 'Nested' here means that scopes
-// may have nested lifetimes while still correctly accounting for time, e.g.:
-//
-// void f() {
-//   NestedTimedHistogramScope timer(...);
-//   ...
-//   f();  // Recursive call.
-// }
+/// For use with the NestedTimedHistogramScope. 'Nested' here means that scopes
+/// may have nested lifetimes while still correctly accounting for time, e.g.:
+///
+/// void f() {
+///   NestedTimedHistogramScope timer(...);
+///   ...
+///   f();  // Recursive call.
+/// }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NestedTimedHistogram {
@@ -2194,7 +2208,7 @@ impl NestedTimedHistogram {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { TimedHistogram::dtor(this as *mut TimedHistogram); }
 
-    // Note: public for testing purposes only.
+    /// Note: public for testing purposes only.
     #[inline]
     pub unsafe fn ctor_i8_ptr(
         this: *mut Self,
@@ -2227,19 +2241,19 @@ impl NestedTimedHistogram {
     }
 }
 
-// A histogram timer that can aggregate events within a larger scope.
-//
-// Intended use of this timer is to have an outer (aggregating) and an inner
-// (to be aggregated) scope, where the inner scope measure the time of events,
-// and all those inner scope measurements will be summed up by the outer scope.
-// An example use might be to aggregate the time spent in lazy compilation
-// while running a script.
-//
-// Helpers:
-// - AggregatingHistogramTimerScope, the "outer" scope within which
-//     times will be summed up.
-// - AggregatedHistogramTimerScope, the "inner" scope which defines the
-//     events to be timed.
+/// A histogram timer that can aggregate events within a larger scope.
+///
+/// Intended use of this timer is to have an outer (aggregating) and an inner
+/// (to be aggregated) scope, where the inner scope measure the time of events,
+/// and all those inner scope measurements will be summed up by the outer scope.
+/// An example use might be to aggregate the time spent in lazy compilation
+/// while running a script.
+///
+/// Helpers:
+/// - AggregatingHistogramTimerScope, the "outer" scope within which
+///     times will be summed up.
+/// - AggregatedHistogramTimerScope, the "inner" scope which defines the
+///     events to be timed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregatableHistogramTimer {
@@ -2251,7 +2265,7 @@ impl AggregatableHistogramTimer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Histogram::dtor(this as *mut Histogram); }
 
-    // Start/stop the "outer" scope.
+    /// Start/stop the "outer" scope.
     #[inline]
     pub unsafe fn Start(this: *mut Self) { (*this).time_ = TimeDelta::new(); }
 
@@ -2264,7 +2278,7 @@ impl AggregatableHistogramTimer {
         }
     }
 
-    // Add a time value ("inner" scope).
+    /// Add a time value ("inner" scope).
     #[inline]
     pub unsafe fn Add(this: *mut Self, other: TimeDelta) { TimeDelta::op_add_assign(&raw mut (*this).time_, other); }
 
@@ -2275,9 +2289,9 @@ impl AggregatableHistogramTimer {
     }
 }
 
-// A helper class for use with AggregatableHistogramTimer. This is the
-// // outer-most timer scope used with an AggregatableHistogramTimer. It will
-// // aggregate the information from the inner AggregatedHistogramTimerScope.
+/// A helper class for use with AggregatableHistogramTimer. This is the
+/// // outer-most timer scope used with an AggregatableHistogramTimer. It will
+/// // aggregate the information from the inner AggregatedHistogramTimerScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregatingHistogramTimerScope {
@@ -2301,8 +2315,8 @@ impl AggregatingHistogramTimerScope {
     pub unsafe fn dtor(this: *mut Self) { AggregatableHistogramTimer::Stop((*this).histogram_); }
 }
 
-// A helper class for use with AggregatableHistogramTimer, the "inner" scope
-// // which defines the events to be timed.
+/// A helper class for use with AggregatableHistogramTimer, the "inner" scope
+/// // which defines the events to be timed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregatedHistogramTimerScope {
@@ -2329,7 +2343,7 @@ impl AggregatedHistogramTimerScope {
     }
 }
 
-// This file contains all the v8 counters that are in use.
+/// This file contains all the v8 counters that are in use.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Counters {
@@ -2676,9 +2690,9 @@ impl Counters {
         enable_shared_from_this::<Self>::dtor(this as *mut enable_shared_from_this<Self>);
     }
 
-    // Register an application-defined function to add a sample
-    // to a histogram. Will be used in all subsequent sample additions.
-    // Note: Must be called on the main thread.
+    /// Register an application-defined function to add a sample
+    /// to a histogram. Will be used in all subsequent sample additions.
+    /// Note: Must be called on the main thread.
     #[inline]
     pub unsafe fn SetAddHistogramSampleFunction(this: *mut Self, f: Option<unsafe fn(*mut rt::c_void, i32)>) {
         StatsTable::SetAddHistogramSampleFunction(&raw mut (*this).stats_table_, f);
@@ -3978,16 +3992,16 @@ impl HistogramResetter {
     pub unsafe fn VisitStatsCounters(this: *mut Self) {}
 }
 
-// Stores histogram samples and other counter updates and allows to publish them
-// later in a given Isolate.
-// This is useful for data which is collected in background work and/or when no
-// isolate is available (yet). To easily support adding data from background
-// threads, this class is synchronized automatically via an internal mutex.
+/// Stores histogram samples and other counter updates and allows to publish them
+/// later in a given Isolate.
+/// This is useful for data which is collected in background work and/or when no
+/// isolate is available (yet). To easily support adding data from background
+/// threads, this class is synchronized automatically via an internal mutex.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DelayedCounterUpdates {
-    // `has_updates_` enables the fast path in `Publish` for the common case that
-    // no counter updates are outstanding.
+    /// `has_updates_` enables the fast path in `Publish` for the common case that
+    /// no counter updates are outstanding.
     pub has_updates_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub mutex_: Mutex,
     pub outstanding_updates_: vector_aa30,
@@ -4012,7 +4026,7 @@ impl DelayedCounterUpdates {
         Mutex::dtor(&raw mut (*this).mutex_);
     }
 
-    // `Publish` will add any outstanding samples to the given isolate.
+    /// `Publish` will add any outstanding samples to the given isolate.
     #[inline]
     pub unsafe fn Publish(this: *mut Self, isolate: *mut Isolate) {
         if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(

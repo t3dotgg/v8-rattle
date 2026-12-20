@@ -45,6 +45,8 @@ use crate::third_party::googletest::src::googletest::src::gtest_internal::TraceI
 use crate::third_party::wasm_api::wasm::{FuncType, Store};
 use crate::tools::wasm::module_inspector::InstructionStatistics_Entry;
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_6e41(
     __location: *mut __hash_node_b3e6,
@@ -612,6 +614,11 @@ pub unsafe fn __construct_at_ManagedData_3668(
 ) -> *mut ManagedData {
     __Cr_construct_at_T_T_35_d9053::<ManagedData>(__location, ManagedData::new(__args, __args_3))
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_path(__loc: *mut path) { path::dtor(__loc); }

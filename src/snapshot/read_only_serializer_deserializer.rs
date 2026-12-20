@@ -8,15 +8,37 @@ use crate::src::base::build_config::kPageSizeBits;
 use crate::src::common::globals::{kBitsPerByte, kUInt32Size};
 use crate::src::copies::base::macros::RoundUp_8_usize;
 
+// Common functionality for RO serialization and deserialization.
+
 pub type Bytecode = u32;
+/// kAllocatePage parameters:
+///   Uint30 page_index
+///   Uint30 area_size_in_bytes
 pub const kAllocatePage: Bytecode = 0;
+/// kAllocatePageAt parameters:
+///   Uint30 page_index
+///   Uint30 area_size_in_bytes
+///   Uint32 compressed_page_address
 pub const kAllocatePageAt: Bytecode = 1;
+///
+/// kSegment parameters:
+///   Uint30 page_index
+///   Uint30 offset
+///   Uint30 size_in_bytes
+///   ... segment byte stream
 pub const kSegment: Bytecode = 2;
+///
+/// kRelocateSegment parameters:
+///   ... relocation byte stream
 pub const kRelocateSegment: Bytecode = 3;
+///
+/// kReadOnlyRootsTable parameters:
+///   IF_STATIC_ROOTS(... ro roots table slots)
 pub const kReadOnlyRootsTable: Bytecode = 4;
+///
 pub const kFinalizeReadOnlySpace: Bytecode = 5;
 
-// Like std::vector<bool> but with a known underlying encoding.
+/// Like std::vector<bool> but with a known underlying encoding.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitSet {
@@ -52,11 +74,11 @@ impl BitSet {
     }
 }
 
-// Tagged slots need relocation after deserialization when V8_STATIC_ROOTS is
-// disabled.
-//
-// Note this encoding works for all remaining build configs, in particular for
-// all supported kTaggedSize values.
+/// Tagged slots need relocation after deserialization when V8_STATIC_ROOTS is
+/// disabled.
+///
+/// Note this encoding works for all remaining build configs, in particular for
+/// all supported kTaggedSize values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodedTagged {
@@ -70,6 +92,7 @@ impl EncodedTagged {
     #[inline(always)]
     pub unsafe fn set_page_index(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 14, value as u32) }
 
+    /// Shifted by kTaggedSizeLog2.
     #[inline(always)]
     pub unsafe fn offset(&self) -> u32 { rt::bits_get(&raw const self.bits, 14, 18) as u32 }
 
@@ -82,6 +105,7 @@ impl EncodedTagged {
 
     pub const kSize: i32 = kUInt32Size;
 
+    /// Determines max number of RO pages.
     pub const kPageIndexBits: i32 = Self::kSize * 8 - Self::kOffsetBits;
 }
 
@@ -118,9 +142,9 @@ impl EncodedExternalReference {
     #[inline]
     pub unsafe fn FromUint32(mut v: u32) -> Self { *(&raw mut v as *mut Self) }
 
-    // This ctor is needed to convert parameter types. We can't use bool/uint32_t
-    // as underlying member types since that messes with field packing on
-    // windows.
+    /// This ctor is needed to convert parameter types. We can't use bool/uint32_t
+    /// as underlying member types since that messes with field packing on
+    /// windows.
     #[inline]
     pub unsafe fn new(tag: u16, is_api_reference: bool, index: u32) -> Self {
         let mut this = Self { bits: 0 };

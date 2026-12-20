@@ -227,7 +227,7 @@ impl LoadElimination_AbstractElements {
                             element2;
                     }
                 }
-                (*that).next_index_ = (*that).next_index_ % size_of::<[i8; 8]>();
+                (*that).next_index_ = (*that).next_index_ % rt::len(&raw const (*this).elements_);
                 return that;
             }
         }
@@ -238,7 +238,7 @@ impl LoadElimination_AbstractElements {
         if this == that {
             return true;
         }
-        for i in 0..size_of::<[i8; 8]>() {
+        for i in 0..rt::len(&raw const (*this).elements_) {
             let this_element =
                 *(&raw const (*this).elements_ as *const LoadElimination_AbstractElements_Element).add(i);
             if this_element.object.is_null() {
@@ -246,7 +246,7 @@ impl LoadElimination_AbstractElements {
             }
             let mut j: usize = 0;
             loop {
-                if j == size_of::<[i8; 8]>() {
+                if j == rt::len(&raw const (*this).elements_) {
                     return false;
                 }
                 let that_element =
@@ -260,7 +260,7 @@ impl LoadElimination_AbstractElements {
                 j = j.wrapping_add(1);
             }
         }
-        for i in 0..size_of::<[i8; 8]>() {
+        for i in 0..rt::len(&raw const (*this).elements_) {
             let that_element =
                 *(&raw const (*that).elements_ as *const LoadElimination_AbstractElements_Element).add(i);
             if that_element.object.is_null() {
@@ -268,7 +268,7 @@ impl LoadElimination_AbstractElements {
             }
             let mut j: usize = 0;
             loop {
-                if j == size_of::<[i8; 8]>() {
+                if j == rt::len(&raw const (*this).elements_) {
                     return false;
                 }
                 let this_element =
@@ -307,7 +307,7 @@ impl LoadElimination_AbstractElements {
                 }
             }
         }
-        (*copy).next_index_ = (*copy).next_index_ % size_of::<[i8; 8]>();
+        (*copy).next_index_ = (*copy).next_index_ % rt::len(&raw const (*this).elements_);
         copy
     }
 
@@ -1278,6 +1278,7 @@ impl LoadElimination {
             if (*maps).contains::<ObjectData>(object_maps) {
                 return AdvancedReducer::Replace(effect);
             }
+            // TODO(turbofan): Compute the intersection.
         }
         state = LoadElimination_AbstractState::SetMaps(state, object, *maps, Self::zone(this));
         Self::UpdateState(this, node, state)
@@ -1297,6 +1298,7 @@ impl LoadElimination {
             if (*maps).contains::<ObjectData>(object_maps) {
                 return AdvancedReducer::Replace(effect);
             }
+            // TODO(turbofan): Compute the intersection.
         }
         if base_op_and_T_T_19eff(
             CheckMapsParameters::flags(p),
@@ -1339,6 +1341,7 @@ impl LoadElimination {
                 );
                 return AdvancedReducer::Replace(value);
             }
+            // TODO(turbofan): Compute the intersection.
         }
         Self::UpdateState(this, node, state)
     }
@@ -1943,6 +1946,9 @@ impl LoadElimination {
         phi: *mut Node,
     ) -> *const LoadElimination_AbstractState {
         let predecessor_count = Node::InputCount(phi).wrapping_sub(1);
+        // TODO(jarin) Consider doing a union here. At the moment, we just keep this
+        // consistent with AbstractState::Merge.
+
         // Check if all the inputs have the same maps.
         let mut input_state = LoadElimination_AbstractStateForEffectNodes::Get(
             &raw const (*this).node_states_,
@@ -2255,6 +2261,30 @@ impl LoadElimination {
                 }
             }
         }
+        // Finally, we apply the element transitions. For each transition, we will try
+        // to only invalidate information about nodes that can have the transition's
+        // source map. The trouble is that an object can be transitioned by some other
+        // transition to the source map. In that case, the other transition will
+        // invalidate the information, so we are mostly fine.
+        //
+        // The only bad case is
+        //
+        //    mapA   ---fast--->   mapB   ---slow--->   mapC
+        //
+        // If we process the slow transition first on an object that has mapA, we will
+        // ignore the transition because the object does not have its source map
+        // (mapB). When we later process the fast transition, we invalidate the
+        // object's map, but we keep the information about the object's elements. This
+        // is wrong because the elements will be overwritten by the slow transition.
+        //
+        // Note that the slow-slow case is fine because either of the slow transition
+        // will invalidate the elements field, so the processing order does not
+        // matter.
+        //
+        // To handle the bad case properly, we first kill the maps using all
+        // transitions. We kill the fields later when all the transitions are
+        // already reflected in the map information.
+
         {
             for t in rt::each(
                 ZoneVector::<LoadElimination_ComputeLoopState_TransitionElementsKindInfo>::begin(
@@ -2315,13 +2345,11 @@ pub struct LoadElimination_ComputeLoopState_TransitionElementsKindInfo {
 }
 
 impl LoadElimination {
-    // static
     pub unsafe fn FieldIndexOf_i32(offset: i32, representation_size: i32) -> LoadElimination_IndexRange {
         let field_index = (offset / kTaggedSize).wrapping_sub(1);
         LoadElimination_IndexRange::new_i32(field_index, representation_size / kTaggedSize)
     }
 
-    // static
     pub unsafe fn FieldIndexOf(access: *const FieldAccess) -> LoadElimination_IndexRange {
         let rep = (*access).machine_type.representation();
         match rep {
@@ -2354,6 +2382,10 @@ impl LoadElimination {
             _ => {}
         }
         let representation_size = ElementSizeInBytes(rep);
+        // We currently only track fields that are at least tagged pointer sized.
+        // We assume that indirect pointers are tagged pointer sized if we see them
+        // here since they should only ever be used in pointer compression
+        // configurations.
         if representation_size < kTaggedSize {
             return LoadElimination_IndexRange::Invalid();
         }
@@ -2443,8 +2475,8 @@ impl LoadElimination {
     pub const kMaxTrackedElements: usize = 8;
 }
 
-// Abstract state to approximate the current state of an element along the
-// effect paths through the graph.
+/// Abstract state to approximate the current state of an element along the
+/// effect paths through the graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadElimination_AbstractElements {
@@ -2457,12 +2489,12 @@ impl LoadElimination_AbstractElements {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         rt::construct_array(
             &raw mut (*this).elements_ as *mut LoadElimination_AbstractElements_Element,
-            8usize,
+            rt::len(&raw const (*this).elements_),
             |e_1| *e_1 = LoadElimination_AbstractElements_Element::new(),
         );
         (*this).next_index_ = 0;
         let mut i: usize = 0;
-        while i < size_of::<[i8; 8]>() {
+        while i < rt::len(&raw const (*this).elements_) {
             *(&raw mut (*this).elements_ as *mut LoadElimination_AbstractElements_Element).add(i) =
                 LoadElimination_AbstractElements_Element::new();
             i = i.wrapping_add(1);
@@ -2498,7 +2530,7 @@ impl LoadElimination_AbstractElements {
         let that = Zone::internal_New_T_102_d0c89::<Self>(zone, this);
         *(&raw mut (*that).elements_ as *mut LoadElimination_AbstractElements_Element).add((*that).next_index_) =
             LoadElimination_AbstractElements_Element::new_Node_ptr(object, index, value, representation);
-        (*that).next_index_ = (*that).next_index_.wrapping_add(1) % size_of::<[i8; 8]>();
+        (*that).next_index_ = (*that).next_index_.wrapping_add(1) % rt::len(&raw const (*this).elements_);
         that
     }
 }
@@ -2576,8 +2608,8 @@ impl LoadElimination_FieldInfo {
     pub unsafe fn op_ne(this: *const Self, other: *const Self) -> bool { !Self::op_eq(this, other) }
 }
 
-// Abstract state to approximate the current state of a certain field along
-// the effect paths through the graph.
+/// Abstract state to approximate the current state of a certain field along
+/// the effect paths through the graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadElimination_AbstractField {
@@ -2703,8 +2735,8 @@ impl LoadElimination {
     pub const kMaxTrackedFields: i32 = 300;
 }
 
-// Abstract state to approximate the current map of an object along the
-// effect paths through the graph.
+/// Abstract state to approximate the current map of an object along the
+/// effect paths through the graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadElimination_AbstractMaps {
@@ -2800,9 +2832,9 @@ pub struct LoadElimination_AbstractState {
     pub const_fields_: __Cr_array_b7f31<*const LoadElimination_AbstractField, 32>,
     pub maps_: *const LoadElimination_AbstractMaps,
     pub const_fields_count_: i32,
-    // Note that fields_count_ includes both const_fields and non-const fields.
-    // To get the number of non-const fields, use `fields_count_ -
-    // const_fields_count_`.
+    /// Note that fields_count_ includes both const_fields and non-const fields.
+    /// To get the number of non-const fields, use `fields_count_ -
+    /// const_fields_count_`.
     pub fields_count_: i32,
 }
 

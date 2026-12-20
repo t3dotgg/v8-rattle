@@ -42,6 +42,8 @@ use crate::lib::tuple::{
 };
 use crate::opaque::{__hash_value_type_string_view_BindingInfo, __value_type_string_view_i32};
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_FileResult_FileResult_ptr(__location: *mut FileResult) -> *mut FileResult {
     FileResult::ctor(__location);
@@ -879,6 +881,11 @@ pub unsafe fn __construct_at_69cd(
 ) -> *mut __Cr_vector_Statement_ptr_35b77 {
     __Cr_construct_at_T_T_35_c5733::<*mut Statement>(__location, __args)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_FileResult(__loc: *mut FileResult) { FileResult::dtor(__loc); }

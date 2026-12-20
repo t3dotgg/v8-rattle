@@ -73,10 +73,10 @@ impl __tree_2d39 {
             allocator_traits::<allocator<__tree_node_1f21>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_1f21>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_b044(__Cr_unique_ptr_473f_6473f::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*__Cr_unique_ptr_473f_6473f::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -102,7 +102,7 @@ impl __tree_2d39___emplace_unique_6010_Lambda {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_2d39::__construct_node_2a82((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_2d39::__insert_node_at(
                 (*this).this_,
                 *parent,

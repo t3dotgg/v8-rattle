@@ -84,10 +84,10 @@ pub const initialized_node: RegisterStateFlags = RegisterStateFlags { is_initial
 
 pub const initialized_merge: RegisterStateFlags = RegisterStateFlags { is_initialized: true, is_merge: true };
 
-// A target is a fallthrough of a control node if its ID is the next ID
-// after the control node.
-//
-// TODO(leszeks): Consider using the block iterator instead.
+/// A target is a fallthrough of a control node if its ID is the next ID
+/// after the control node.
+///
+/// TODO(leszeks): Consider using the block iterator instead.
 pub unsafe fn IsTargetOfNodeFallthrough(node: *mut ControlNode, target: *mut BasicBlock) -> bool {
     NodeBase::id(node as *const NodeBase).wrapping_add(1) == BasicBlock::first_id(target)
 }
@@ -129,6 +129,10 @@ pub unsafe fn NearestPostDominatingHole(node: *mut ControlNode) -> *mut ControlN
 }
 
 pub unsafe fn HighestPostDominatingHole(mut first: *mut ControlNode, mut second: *mut ControlNode) -> *mut ControlNode {
+    // Either find the merge-point of both branches, or the highest reachable
+    // control-node of the longest branch after the last node of the shortest
+    // branch.
+
     // As long as there's no merge-point.
     while first != second {
         // Walk the highest branch to find where it goes.
@@ -316,65 +320,65 @@ impl StraightForwardRegisterAllocator {
         StraightForwardRegisterAllocator_SpillSlots::dtor(&raw mut (*this).untagged_);
     }
 
-    // Compute, for all forward control nodes (i.e. excluding Return and JumpLoop) a
-    // tree of post-dominating control flow holes.
-    //
-    // Control flow which interrupts linear control flow fallthrough for basic
-    // blocks is considered to introduce a control flow "hole".
-    //
-    //                   A──────┐                │
-    //                   │ Jump │                │
-    //                   └──┬───┘                │
-    //                  {   │  B──────┐          │
-    //     Control flow {   │  │ Jump │          │ Linear control flow
-    //     hole after A {   │  └─┬────┘          │
-    //                  {   ▼    ▼ Fallthrough   │
-    //                     C──────┐              │
-    //                     │Return│              │
-    //                     └──────┘              ▼
-    //
-    // It is interesting, for each such hole, to know what the next hole will be
-    // that we will unconditionally reach on our way to an exit node. Such
-    // subsequent holes are in "post-dominators" of the current block.
-    //
-    // As an example, consider the following CFG, with the annotated holes. The
-    // post-dominating hole tree is the transitive closure of the post-dominator
-    // tree, up to nodes which are holes (in this example, A, D, F and H).
-    //
-    //                       CFG               Immediate       Post-dominating
-    //                                      post-dominators          holes
-    //                   A──────┐
-    //                   │ Jump │               A                 A
-    //                   └──┬───┘               │                 │
-    //                  {   │  B──────┐         │                 │
-    //     Control flow {   │  │ Jump │         │   B             │       B
-    //     hole after A {   │  └─┬────┘         │   │             │       │
-    //                  {   ▼    ▼              │   │             │       │
-    //                     C──────┐             │   │             │       │
-    //                     │Branch│             └►C◄┘             │   C   │
-    //                     └┬────┬┘               │               │   │   │
-    //                      ▼    │                │               │   │   │
-    //                   D──────┐│                │               │   │   │
-    //                   │ Jump ││              D │               │ D │   │
-    //                   └──┬───┘▼              │ │               │ │ │   │
-    //                  {   │  E──────┐         │ │               │ │ │   │
-    //     Control flow {   │  │ Jump │         │ │ E             │ │ │ E │
-    //     hole after D {   │  └─┬────┘         │ │ │             │ │ │ │ │
-    //                  {   ▼    ▼              │ │ │             │ │ │ │ │
-    //                     F──────┐             │ ▼ │             │ │ ▼ │ │
-    //                     │ Jump │             └►F◄┘             └─┴►F◄┴─┘
-    //                     └─────┬┘               │                   │
-    //                  {        │  G──────┐      │                   │
-    //     Control flow {        │  │ Jump │      │ G                 │ G
-    //     hole after F {        │  └─┬────┘      │ │                 │ │
-    //                  {        ▼    ▼           │ │                 │ │
-    //                          H──────┐          ▼ │                 ▼ │
-    //                          │Return│          H◄┘                 H◄┘
-    //                          └──────┘
-    //
-    // Since we only care about forward control, loop jumps are treated the same as
-    // returns -- they terminate the post-dominating hole chain.
-    //
+    /// Compute, for all forward control nodes (i.e. excluding Return and JumpLoop) a
+    /// tree of post-dominating control flow holes.
+    ///
+    /// Control flow which interrupts linear control flow fallthrough for basic
+    /// blocks is considered to introduce a control flow "hole".
+    ///
+    ///                   A──────┐                │
+    ///                   │ Jump │                │
+    ///                   └──┬───┘                │
+    ///                  {   │  B──────┐          │
+    ///     Control flow {   │  │ Jump │          │ Linear control flow
+    ///     hole after A {   │  └─┬────┘          │
+    ///                  {   ▼    ▼ Fallthrough   │
+    ///                     C──────┐              │
+    ///                     │Return│              │
+    ///                     └──────┘              ▼
+    ///
+    /// It is interesting, for each such hole, to know what the next hole will be
+    /// that we will unconditionally reach on our way to an exit node. Such
+    /// subsequent holes are in "post-dominators" of the current block.
+    ///
+    /// As an example, consider the following CFG, with the annotated holes. The
+    /// post-dominating hole tree is the transitive closure of the post-dominator
+    /// tree, up to nodes which are holes (in this example, A, D, F and H).
+    ///
+    ///                       CFG               Immediate       Post-dominating
+    ///                                      post-dominators          holes
+    ///                   A──────┐
+    ///                   │ Jump │               A                 A
+    ///                   └──┬───┘               │                 │
+    ///                  {   │  B──────┐         │                 │
+    ///     Control flow {   │  │ Jump │         │   B             │       B
+    ///     hole after A {   │  └─┬────┘         │   │             │       │
+    ///                  {   ▼    ▼              │   │             │       │
+    ///                     C──────┐             │   │             │       │
+    ///                     │Branch│             └►C◄┘             │   C   │
+    ///                     └┬────┬┘               │               │   │   │
+    ///                      ▼    │                │               │   │   │
+    ///                   D──────┐│                │               │   │   │
+    ///                   │ Jump ││              D │               │ D │   │
+    ///                   └──┬───┘▼              │ │               │ │ │   │
+    ///                  {   │  E──────┐         │ │               │ │ │   │
+    ///     Control flow {   │  │ Jump │         │ │ E             │ │ │ E │
+    ///     hole after D {   │  └─┬────┘         │ │ │             │ │ │ │ │
+    ///                  {   ▼    ▼              │ │ │             │ │ │ │ │
+    ///                     F──────┐             │ ▼ │             │ │ ▼ │ │
+    ///                     │ Jump │             └►F◄┘             └─┴►F◄┴─┘
+    ///                     └─────┬┘               │                   │
+    ///                  {        │  G──────┐      │                   │
+    ///     Control flow {        │  │ Jump │      │ G                 │ G
+    ///     hole after F {        │  └─┬────┘      │ │                 │ │
+    ///                  {        ▼    ▼           │ │                 │ │
+    ///                          H──────┐          ▼ │                 ▼ │
+    ///                          │Return│          H◄┘                 H◄┘
+    ///                          └──────┘
+    ///
+    /// Since we only care about forward control, loop jumps are treated the same as
+    /// returns -- they terminate the post-dominating hole chain.
+    ///
     pub unsafe fn ComputePostDominatingHoles(this: *mut Self) {
         // For all blocks, find the list of jumps that jump over code unreachable from
         // the block. Such a list of jumps terminates in return or jumploop.
@@ -410,6 +414,8 @@ impl StraightForwardRegisterAllocator {
                             let num_targets = Switch::size(switch_node)
                                 .wrapping_add(if Switch::has_fallthrough(switch_node) { 1 } else { 0 });
                             if num_targets == 1 {
+                                // If we have a single target, the next post dominating hole
+                                // is the same one as the target.
                                 ControlNode::set_next_post_dominating_hole(
                                     control,
                                     NearestPostDominatingHole(BasicBlock::control_node(BasicBlockRef::block_ptr(
@@ -651,6 +657,8 @@ impl StraightForwardRegisterAllocator {
             ));
             __map_iterator::<__tree_iterator_58a7>::op_inc(&raw mut begin_11);
         }
+        // LINT.ThenChange()
+
         (*this).current_block_id_ = 0;
         while (*this).current_block_id_ < Graph::num_blocks((*this).graph_) {
             let block = *ZoneVector::<*mut BasicBlock>::op_index(
@@ -987,6 +995,10 @@ impl StraightForwardRegisterAllocator {
                             );
                         }
                         if !NodeBase::Is::<{ NodeBase::opcode_of_Identity }>(node as *const NodeBase) {
+                            // Updating the uses of the inputs in order to free dead input
+                            // registers. We don't do this for Identity nodes, because they were
+                            // skipped during use marking, and their inputs are thus not aware
+                            // that they were used by this node.
                             NodeBase::maglev_ForAllInputsInRegallocAssignmentOrder_Lambda_Lambda_ref_12115_2f95e(
                                 node as *mut NodeBase,
                                 &mut StraightForwardRegisterAllocator_AllocateRegisters_Lambda { this_: this },
@@ -1081,7 +1093,7 @@ impl StraightForwardRegisterAllocator {
                     };
                 let double_slot =
                     IsDoubleRepresentation(NodeBase::properties(&raw const (*node).base.base).value_representation());
-                vector_SpillSlotInfo::emplace_back_i32_ref_u32_ref_bool_ref_1088(
+                vector_SpillSlotInfo::emplace_back_i32_ref_u32_ref_bool_ref_1091(
                     &raw mut (*slots).free_slots,
                     slot.base.index(),
                     ValueNode::live_range(node).end,
@@ -1141,8 +1153,8 @@ impl StraightForwardRegisterAllocator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda {
-    // Lazy deopts always need spilling, and should
-    // always be loaded from their loadable slot.
+    /// Lazy deopts always need spilling, and should
+    /// always be loaded from their loadable slot.
     pub this_: *mut StraightForwardRegisterAllocator,
     pub input: *mut *mut InputLocation,
 }
@@ -1164,6 +1176,8 @@ impl StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda {
 
 impl StraightForwardRegisterAllocator {
     pub unsafe fn AllocateNode(this: *mut Self, node: *mut NodeBase) {
+        // We shouldn't be visiting any gap moves during allocation, we should only
+        // have inserted gap moves in past visits.
         (*this).current_node_ = node;
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
@@ -1256,6 +1270,7 @@ impl StraightForwardRegisterAllocator {
                 c"\n".as_ptr(),
             );
         }
+        // All the temporaries should be free by the end.
         RegisterFrameState::<Register>::maglev_clear_blocked_d3251(&raw mut (*this).general_registers_);
         RegisterFrameState::<XMMRegister>::maglev_clear_blocked_bae1a(&raw mut (*this).double_registers_);
         Self::VerifyRegisterState(this);
@@ -1332,6 +1347,8 @@ impl StraightForwardRegisterAllocator {
             RegallocValueNodeInfo::Spill(ValueNode::regalloc_info(node), location);
             let idx = operand.fixed_slot_index();
             if idx > 0 {
+                // Reserve this slot by increasing the top and also marking slots below as
+                // free. Assumes slots are processed in increasing order.
                 rt::check!(ValueNode::is_tagged(node), V8_Fatal, c"node->is_tagged()");
                 let _cmp = CmpGEImpl_i32_i32(idx, (*this).tagged_.top);
                 rt::check!(_cmp, V8_Fatal, c"idx >= tagged_.top");
@@ -1340,7 +1357,7 @@ impl StraightForwardRegisterAllocator {
                     let double_slot = IsDoubleRepresentation(
                         NodeBase::properties(&raw const (*node).base.base).value_representation(),
                     );
-                    vector_SpillSlotInfo::emplace_back_i32_ref_u32_ref_bool_ref_1088(
+                    vector_SpillSlotInfo::emplace_back_i32_ref_u32_ref_bool_ref_1091(
                         &raw mut (*this).tagged_.free_slots,
                         i,
                         ValueNode::live_range(node).start,
@@ -1404,6 +1421,7 @@ impl StraightForwardRegisterAllocator {
         reg: Register,
         force_spill: bool,
     ) {
+        // The register should not already be free.
         let node = RegisterFrameState::<Register>::GetValue(registers, reg);
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
@@ -1459,6 +1477,7 @@ impl StraightForwardRegisterAllocator {
         reg: XMMRegister,
         force_spill: bool,
     ) {
+        // The register should not already be free.
         let node = RegisterFrameState::<XMMRegister>::GetValue_XMMRegister(registers, reg);
         if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
             op_shl_char_traits_i8_i8_ptr(
@@ -1572,7 +1591,11 @@ impl StraightForwardRegisterAllocator {
 
     pub unsafe fn AllocateControlNode(this: *mut Self, node: *mut ControlNode, block: *mut BasicBlock) {
         (*this).current_node_ = node as *mut NodeBase;
+        // Only Throw can lazy deopt and throw so far.
         if NodeBase::Is::<{ NodeBase::opcode_of_Abort }>(node as *const NodeBase) {
+            // Do nothing.
+            // Either there are no special properties, or there's a call but it doesn't
+            // matter because we'll abort anyway.
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 {
                     rt::local!(t_1, ProcessingState);
@@ -1583,6 +1606,7 @@ impl StraightForwardRegisterAllocator {
                 }
             }
         } else if NodeBase::Is::<{ NodeBase::opcode_of_Deopt }>(node as *const NodeBase) {
+            // No temporaries.
             Self::AllocateEagerDeopt(this, NodeBase::eager_deopt_info(node as *mut NodeBase));
             if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                 {
@@ -1598,6 +1622,7 @@ impl StraightForwardRegisterAllocator {
         } else {
             let unconditional = NodeBase::TryCast_UnconditionalControlNode(node as *mut NodeBase);
             if !unconditional.is_null() {
+                // No temporaries.
                 let predecessor_id = BasicBlock::predecessor_id(block);
                 let target = UnconditionalControlNode::target(unconditional);
                 if BasicBlock::has_state(target) {
@@ -1621,6 +1646,8 @@ impl StraightForwardRegisterAllocator {
                     // TODO(victorgomes): consider eliminating those empty blocks before
                     // regalloc.
                     Self::InitializeEmptyBlockRegisterValues(this, node, target);
+                } else {
+                    // Fallthrough.
                 }
                 // For JumpLoops, now update the uses of any node used in, but not defined
                 // in the loop. This makes sure that such nodes' lifetimes are extended to
@@ -2056,6 +2083,9 @@ impl StraightForwardRegisterAllocator {
         if is_clobbered && !RegallocValueNodeInfo::has_no_more_uses(ValueNode::regalloc_info(node)) {
             Self::MarkAsClobbered(this, node, &raw const location);
         }
+        // Clobbered inputs should no longer be in the allocated location, as far as
+        // the register allocator is concerned. This will happen either via
+        // clobbering, or via this being the last use.
     }
 }
 
@@ -3044,6 +3074,7 @@ impl RegisterFrameState<Register> {
 
     #[inline]
     pub unsafe fn maglev_used_const_fe53e(this: *const Self) -> RegListBase<Register> {
+        // Only allocatable registers should be free.
         Self::maglev_kAllocatableRegisters_ec2b8.op_xor((*this).free_)
     }
 
@@ -3229,6 +3260,7 @@ impl RegisterFrameState<XMMRegister> {
 
     #[inline]
     pub unsafe fn maglev_used_const_6c1be(this: *const Self) -> RegListBase<XMMRegister> {
+        // Only allocatable registers should be free.
         Self::maglev_kAllocatableRegisters_3f376.op_xor((*this).free_)
     }
 
@@ -3865,6 +3897,7 @@ impl StraightForwardRegisterAllocator {
             &raw const ClearRegisterState,
             &raw mut (*this).double_registers_,
         );
+        // All registers should be free by now.
     }
 }
 
@@ -3956,9 +3989,9 @@ impl StraightForwardRegisterAllocator_InitializeRegisterValues_Lambda {
 }
 
 impl StraightForwardRegisterAllocator {
-    // If a node needs a register before the first call and after the last call of
-    // the loop, initialize the merge state with a register for this node to avoid
-    // an unnecessary spill + reload on every iteration.
+    /// If a node needs a register before the first call and after the last call of
+    /// the loop, initialize the merge state with a register for this node to avoid
+    /// an unnecessary spill + reload on every iteration.
     pub unsafe fn HoistLoopReloads_Register(
         this: *mut Self,
         target: *mut BasicBlock,
@@ -4061,9 +4094,9 @@ impl StraightForwardRegisterAllocator {
         }
     }
 
-    // Same as above with spills: if the node does not need a register before the
-    // first call and after the last call of the loop, keep it spilled in the merge
-    // state to avoid an unnecessary reload + spill on every iteration.
+    /// Same as above with spills: if the node does not need a register before the
+    /// first call and after the last call of the loop, keep it spilled in the merge
+    /// state to avoid an unnecessary reload + spill on every iteration.
     pub unsafe fn HoistLoopSpills(this: *mut Self, target: *mut BasicBlock) {
         let info = raw_hash_set_1ad9::find_u32_ref(
             &raw mut (*(*this).regalloc_info_).loop_info_.base.base,
@@ -4390,6 +4423,8 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
                     c", dropping the merge\n".as_ptr(),
                 );
             }
+            // We always need to be able to restore values on JumpLoop since the value
+            // is definitely live at the loop header.
             rt::check!(
                 !NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(*(*this).control as *const NodeBase),
                 V8_Fatal,
@@ -4428,7 +4463,12 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
                     c" \n".as_ptr(),
                 );
             }
-            if !incoming.is_null() {}
+            if !incoming.is_null() {
+                // If {incoming} isn't loadable or available in a register, then we are
+                // in a liveness hole, and none of its uses should be reachable from
+                // {target} (for simplicity/speed, we only check the first and last use
+                // though).
+            }
             return;
         }
         if node.is_null() && !RegallocValueNodeInfo::is_loadable(ValueNode::regalloc_info(incoming)) {
@@ -4642,6 +4682,8 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
                     c", dropping the merge\n".as_ptr(),
                 );
             }
+            // We always need to be able to restore values on JumpLoop since the value
+            // is definitely live at the loop header.
             rt::check!(
                 !NodeBase::Is::<{ NodeBase::opcode_of_JumpLoop }>(*(*this).control as *const NodeBase),
                 V8_Fatal,
@@ -4680,7 +4722,12 @@ impl StraightForwardRegisterAllocator_MergeRegisterValues_Lambda {
                     c" \n".as_ptr(),
                 );
             }
-            if !incoming.is_null() {}
+            if !incoming.is_null() {
+                // If {incoming} isn't loadable or available in a register, then we are
+                // in a liveness hole, and none of its uses should be reachable from
+                // {target} (for simplicity/speed, we only check the first and last use
+                // though).
+            }
             return;
         }
         if node.is_null() && !RegallocValueNodeInfo::is_loadable(ValueNode::regalloc_info(incoming)) {
@@ -4817,8 +4864,8 @@ impl RegallocBlockInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegallocBlockInfo_RegallocLoopInfo {
-    // Hints about which nodes should be in registers or spilled when entering
-    // a loop.
+    /// Hints about which nodes should be in registers or spilled when entering
+    /// a loop.
     pub reload_hints_: ZoneList<*mut ValueNode>,
     pub spill_hints_: ZoneList<*mut ValueNode>,
 }
@@ -4839,26 +4886,26 @@ impl RegallocBlockInfo_RegallocLoopInfo {
     }
 }
 
-// Represents the state of the register frame during register allocation,
-// including current register values, and the state of each register.
-//
-// Register state encodes two orthogonal concepts:
-//
-//   1. Used/free registers: Which registers currently hold a valid value,
-//   2. Blocked/unblocked registers: Which registers can be modified during the
-//      current allocation.
-//
-// The combination of these encodes values in different states:
-//
-//  Free + unblocked: Completely unused registers which can be used for
-//                    anything.
-//  Used + unblocked: Live values that can be spilled if there is register
-//                    pressure.
-//  Used + blocked:   Values that are in a register and are used as an input in
-//                    the current allocation.
-//  Free + blocked:   Unused registers that are reserved as temporaries, or
-//                    inputs that will get clobbered during the execution of the
-//                    node being allocated.
+/// Represents the state of the register frame during register allocation,
+/// including current register values, and the state of each register.
+///
+/// Register state encodes two orthogonal concepts:
+///
+///   1. Used/free registers: Which registers currently hold a valid value,
+///   2. Blocked/unblocked registers: Which registers can be modified during the
+///      current allocation.
+///
+/// The combination of these encodes values in different states:
+///
+///  Free + unblocked: Completely unused registers which can be used for
+///                    anything.
+///  Used + unblocked: Live values that can be spilled if there is register
+///                    pressure.
+///  Used + blocked:   Values that are in a register and are used as an input in
+///                    the current allocation.
+///  Free + blocked:   Unused registers that are reserved as temporaries, or
+///                    inputs that will get clobbered during the execution of the
+///                    node being allocated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterFrameState<RegisterT> {
@@ -4895,7 +4942,7 @@ pub struct StraightForwardRegisterAllocator {
     pub patches_: ZoneVector<StraightForwardRegisterAllocator_BlockPatch>,
     pub current_block_id_: i32,
     pub node_it_: *mut *mut Node,
-    // The current node, whether a Node in the body or the ControlNode.
+    /// The current node, whether a Node in the body or the ControlNode.
     pub current_node_: *mut NodeBase,
     pub regalloc_info_: *mut RegallocBlockInfo,
 }
@@ -4924,7 +4971,7 @@ impl StraightForwardRegisterAllocator_SpillSlotInfo {
 #[derive(Clone, Copy)]
 pub struct StraightForwardRegisterAllocator_SpillSlots {
     pub top: i32,
-    // Sorted from earliest freed_at_position to latest freed_at_position.
+    /// Sorted from earliest freed_at_position to latest freed_at_position.
     pub free_slots: vector_SpillSlotInfo,
 }
 

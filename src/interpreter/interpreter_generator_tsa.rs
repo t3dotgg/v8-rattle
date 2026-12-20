@@ -54,7 +54,7 @@ pub struct BytecodeHandlerReducer_57de {
     pub isolate_: *mut Isolate,
     pub graph_zone_: *mut ZoneWithName,
     pub data_: *mut BytecodeHandlerData,
-    // TODO(nicohartmann): Replace with Var<T>s.
+    /// TODO(nicohartmann): Replace with Var<T>s.
     pub bytecode_offset_parameter_: OpIndex,
     pub dispatch_table_parameter_: OpIndex,
     pub accumulator_: Var<Object, Assembler_e670>,
@@ -86,7 +86,12 @@ impl BytecodeHandlerReducer_57de {
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { BuiltinsReducer_3ab1::dtor(this as *mut BuiltinsReducer_3ab1); }
+    pub unsafe fn dtor(this: *mut Self) {
+        // If the following check fails the handler does not use the
+        // accumulator in the way described in the bytecode definitions in
+        // bytecodes.h.
+        BuiltinsReducer_3ab1::dtor(this as *mut BuiltinsReducer_3ab1);
+    }
 
     #[inline]
     pub unsafe fn InitializeParameters(
@@ -318,7 +323,7 @@ impl BytecodeHandlerReducer_57de {
         }
     }
 
-    // TODO(nicohartmann): Consider providing a V<ExternalReference>.
+    /// TODO(nicohartmann): Consider providing a V<ExternalReference>.
     #[inline]
     pub unsafe fn DispatchTablePointer(this: *mut Self) -> V<WordWithBits<64>> {
         if Bytecodes::MakesCallAlongCriticalPath((*(*this).data_).bytecode)
@@ -388,6 +393,7 @@ impl NumberBuiltinsBytecodeHandlerAssembler {
 
     #[inline]
     pub unsafe fn EmitBytecodeHandlerProlog(this: *mut Self) {
+        // Bind an entry block.
         Assembler_e670::Bind(
             NumberBuiltinsReducer_5626::Asm(&raw mut (*this).base.base_NumberBuiltinsReducer_5626),
             Assembler_e670::NewBlock(NumberBuiltinsReducer_5626::Asm(

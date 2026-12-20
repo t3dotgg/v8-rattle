@@ -7717,49 +7717,47 @@ impl __assignment_a117 {
 
     #[inline]
     pub unsafe fn __generic_assign_5ec1(this: *mut Self, __that: *const __copy_assignment_aea7) {
-        if !(__base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
+        if __base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
             &raw const (*this).base.base.base.base.base,
         ) && __base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
             &raw const (*__that).base.base.base.base.base.base.base,
-        )) {
-            if __base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
-                &raw const (*__that).base.base.base.base.base.base.base,
-            ) {
-                __variant_detail___dtor_ec50d::<__traits_monostate_25bd, __base_1_monostate_dce1>::__variant_detail___destroy_63b58(&raw mut (*this).base.base.base.base);
-            } else {
-                __visitation___base::__visit_alt_at_Lambda_3b73(
-                    __base_1_monostate_dce1::__variant_detail_index_const_c46d1(
-                        &raw const (*__that).base.base.base.base.base.base.base,
-                    ),
-                    &mut __assignment_a117___generic_assign_5ec1_Lambda { this_: this, _of: std::marker::PhantomData },
-                    this,
-                    __that,
-                );
-            }
+        ) {
+            // do nothing.
+        } else if __base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
+            &raw const (*__that).base.base.base.base.base.base.base,
+        ) {
+            __variant_detail___dtor_ec50d::<__traits_monostate_25bd, __base_1_monostate_dce1>::__variant_detail___destroy_63b58(&raw mut (*this).base.base.base.base);
+        } else {
+            __visitation___base::__visit_alt_at_Lambda_3b73(
+                __base_1_monostate_dce1::__variant_detail_index_const_c46d1(
+                    &raw const (*__that).base.base.base.base.base.base.base,
+                ),
+                &mut __assignment_a117___generic_assign_5ec1_Lambda { this_: this, _of: std::marker::PhantomData },
+                this,
+                __that,
+            );
         }
     }
 
     #[inline]
     pub unsafe fn __generic_assign_d70a(this: *mut Self, __that: *mut __move_assignment_134b) {
-        if !(__base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
+        if __base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
             &raw const (*this).base.base.base.base.base,
         ) && __base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
             __that as *const __base_1_monostate_dce1,
-        )) {
-            if __base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
-                __that as *const __base_1_monostate_dce1,
-            ) {
-                __variant_detail___dtor_ec50d::<__traits_monostate_25bd, __base_1_monostate_dce1>::__variant_detail___destroy_63b58(&raw mut (*this).base.base.base.base);
-            } else {
-                __visitation___base::__visit_alt_at_Lambda_f8dd(
-                    __base_1_monostate_dce1::__variant_detail_index_const_c46d1(
-                        __that as *const __base_1_monostate_dce1,
-                    ),
-                    &mut __assignment_a117___generic_assign_d70a_Lambda { this_: this, _of: std::marker::PhantomData },
-                    this,
-                    __that,
-                );
-            }
+        ) {
+            // do nothing.
+        } else if __base_1_monostate_dce1::__variant_detail_valueless_by_exception_const_c258d(
+            __that as *const __base_1_monostate_dce1,
+        ) {
+            __variant_detail___dtor_ec50d::<__traits_monostate_25bd, __base_1_monostate_dce1>::__variant_detail___destroy_63b58(&raw mut (*this).base.base.base.base);
+        } else {
+            __visitation___base::__visit_alt_at_Lambda_f8dd(
+                __base_1_monostate_dce1::__variant_detail_index_const_c46d1(__that as *const __base_1_monostate_dce1),
+                &mut __assignment_a117___generic_assign_d70a_Lambda { this_: this, _of: std::marker::PhantomData },
+                this,
+                __that,
+            );
         }
     }
 }
@@ -8050,25 +8048,25 @@ impl __assignment_5254 {
 
     #[inline]
     pub unsafe fn __generic_assign_dbd6(this: *mut Self, __that: *mut __move_assignment_59b4) {
-        if !(__base_1_FunctionType_a40a::__variant_detail_valueless_by_exception_const_c258d(
+        if __base_1_FunctionType_a40a::__variant_detail_valueless_by_exception_const_c258d(
             &raw const (*this).base.base.base.base.base,
         ) && __base_1_FunctionType_a40a::__variant_detail_valueless_by_exception_const_c258d(
             __that as *const __base_1_FunctionType_a40a,
-        )) {
-            if __base_1_FunctionType_a40a::__variant_detail_valueless_by_exception_const_c258d(
-                __that as *const __base_1_FunctionType_a40a,
-            ) {
-                __variant_detail___dtor_ec50d::<__traits_FunctionType_17e1, __base_1_FunctionType_a40a>::__variant_detail___destroy_9a957(&raw mut (*this).base.base.base.base);
-            } else {
-                __visitation___base::__visit_alt_at_Lambda_2ac7(
-                    __base_1_FunctionType_a40a::__variant_detail_index_const_c46d1(
-                        __that as *const __base_1_FunctionType_a40a,
-                    ),
-                    &mut __assignment_5254___generic_assign_dbd6_Lambda { this_: this, _of: std::marker::PhantomData },
-                    this,
-                    __that,
-                );
-            }
+        ) {
+            // do nothing.
+        } else if __base_1_FunctionType_a40a::__variant_detail_valueless_by_exception_const_c258d(
+            __that as *const __base_1_FunctionType_a40a,
+        ) {
+            __variant_detail___dtor_ec50d::<__traits_FunctionType_17e1, __base_1_FunctionType_a40a>::__variant_detail___destroy_9a957(&raw mut (*this).base.base.base.base);
+        } else {
+            __visitation___base::__visit_alt_at_Lambda_2ac7(
+                __base_1_FunctionType_a40a::__variant_detail_index_const_c46d1(
+                    __that as *const __base_1_FunctionType_a40a,
+                ),
+                &mut __assignment_5254___generic_assign_dbd6_Lambda { this_: this, _of: std::marker::PhantomData },
+                this,
+                __that,
+            );
         }
     }
 }
@@ -9322,6 +9320,7 @@ impl __impl_CopyableAny_3f19 {
             p1,
             p2,
         );
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -9335,6 +9334,7 @@ impl __impl_CopyableAny_3f19 {
             p1,
             p2,
         );
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -9479,6 +9479,7 @@ impl __impl_monostate_2404 {
         p2: *mut vector_ASTNode,
     ) {
         __copy_assignment_aea7::ctor_in_place_index_t_2_vector_ASTNode_ref(this as *mut __copy_assignment_aea7, p1, p2);
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -9560,6 +9561,7 @@ impl __impl_monostate_usize_382a {
             p1,
             p2,
         );
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -9573,6 +9575,7 @@ impl __impl_monostate_usize_382a {
             p1,
             p2,
         );
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -9630,6 +9633,7 @@ impl __impl_e2d6 {
     #[inline]
     pub unsafe fn ctor_in_place_index_t_0(this: *mut Self, p1: in_place_index_t<0>, p2: *mut tuple_4b37) {
         __copy_assignment_f28d::ctor_in_place_index_t_0_tuple_4b37_ref(this as *mut __copy_assignment_f28d, p1, p2);
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -9639,6 +9643,7 @@ impl __impl_e2d6 {
         p2: *mut __Cr_tuple_39ed7<list_c801>,
     ) {
         __copy_assignment_f28d::ctor_in_place_index_t_1_tuple_a178_ref(this as *mut __copy_assignment_f28d, p1, p2);
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -9673,11 +9678,13 @@ impl __impl_5f4a {
     #[inline]
     pub unsafe fn ctor_in_place_index_t_0(this: *mut Self, p1: in_place_index_t<0>, p2: *mut tuple_7018) {
         __copy_assignment_1449::ctor_in_place_index_t_0_tuple_7018_ref(this as *mut __copy_assignment_1449, p1, p2);
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
     pub unsafe fn ctor_in_place_index_t_1(this: *mut Self, p1: in_place_index_t<1>, p2: *mut tuple_7018) {
         __copy_assignment_1449::ctor_in_place_index_t_1_tuple_7018_ref(this as *mut __copy_assignment_1449, p1, p2);
+        // get in_place_index_t constructor & friends
     }
 
     #[inline]
@@ -11726,14 +11733,20 @@ pub unsafe fn __Cr_visit_Lambda_ValType_ref_void_Lambda_ref_ValType_ref_1599_937
     // Use __LINE__ to avoid hardcoding numbers that might become stale
     let on_1 = variant_NumType_RefType::index(&raw const (*__vs).base);
     match on_1 {
-        0 => __Cr___invoke_Lambda_NumType_ref_Lambda_ref_NumType_ref_88_3b3ff(
-            __visitor,
-            (*__access___variant::__get_alt_0_ValType_ref(__vs)).__value,
-        ),
-        1 => __Cr___invoke_Lambda_RefType_ref_Lambda_ref_RefType_ref_88_ea2cd(
-            __visitor,
-            &raw const (*__access___variant::__get_alt_1_ValType_ref(__vs)).__value,
-        ),
+        0 => {
+            // New line required
+            __Cr___invoke_Lambda_NumType_ref_Lambda_ref_NumType_ref_88_3b3ff(
+                __visitor,
+                (*__access___variant::__get_alt_0_ValType_ref(__vs)).__value,
+            )
+        }
+        1 => {
+            // New line required
+            __Cr___invoke_Lambda_RefType_ref_Lambda_ref_RefType_ref_88_ea2cd(
+                __visitor,
+                &raw const (*__access___variant::__get_alt_1_ValType_ref(__vs)).__value,
+            )
+        }
         _ => {
             match on_1 {
                 2 => {}
@@ -11763,12 +11776,14 @@ pub unsafe fn __Cr_visit_Lambda_ValType_ref_void_Lambda_ref_ValType_ref_1599_374
     let on_1 = variant_NumType_RefType::index(&raw const (*__vs).base);
     match on_1 {
         0 => {
+            // New line required
             __Cr___invoke_Lambda_NumType_ref_Lambda_ref_NumType_ref_88_ef753(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_0_ValType_ref(__vs)).__value,
             );
         }
         1 => {
+            // New line required
             __Cr___invoke_Lambda_RefType_ref_Lambda_ref_RefType_ref_88_f4c86(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_1_ValType_ref(__vs)).__value,
@@ -11803,12 +11818,14 @@ pub unsafe fn __Cr_visit_Lambda_ValType_ref_void_Lambda_ref_ValType_ref_1599_17a
     let on_1 = variant_NumType_RefType::index(&raw const (*__vs).base);
     match on_1 {
         0 => {
+            // New line required
             __Cr___invoke_Lambda_NumType_ref_Lambda_ref_NumType_ref_88_1764f(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_0_ValType_ref(__vs)).__value,
             );
         }
         1 => {
+            // New line required
             __Cr___invoke_Lambda_RefType_ref_Lambda_ref_RefType_ref_88_8763d(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_1_ValType_ref(__vs)).__value,
@@ -11840,18 +11857,21 @@ pub unsafe fn visit_Lambda_19bc(__visitor: *mut op_shl_Lambda, __vs: *const vari
     let on_1 = variant_FunctionType_a37b::index(__vs);
     match on_1 {
         0 => {
+            // New line required
             __Cr___invoke_Lambda_FunctionType_ref_Lambda_ref_FunctionType_ref_88_d37a2(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_0_adcc(__vs)).__value,
             );
         }
         1 => {
+            // New line required
             __Cr___invoke_Lambda_StructType_ref_Lambda_ref_StructType_ref_88_2f34c(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_1_6c4d(__vs)).__value,
             );
         }
         2 => {
+            // New line required
             __Cr___invoke_Lambda_ArrayType_ref_Lambda_ref_ArrayType_ref_88_08118(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_2_81bc(__vs)).__value,
@@ -11884,18 +11904,27 @@ pub unsafe fn visit_Lambda_7b50(
     // Use __LINE__ to avoid hardcoding numbers that might become stale
     let on_1 = variant_FunctionType_a37b::index(__vs);
     match on_1 {
-        0 => __Cr___invoke_Lambda_FunctionType_ref_Lambda_ref_FunctionType_ref_88_4da3d(
-            __visitor,
-            &raw const (*__access___variant::__get_alt_0_adcc(__vs)).__value,
-        ),
-        1 => __Cr___invoke_Lambda_StructType_ref_Lambda_ref_StructType_ref_88_37692(
-            __visitor,
-            &raw const (*__access___variant::__get_alt_1_6c4d(__vs)).__value,
-        ),
-        2 => __Cr___invoke_Lambda_ArrayType_ref_Lambda_ref_ArrayType_ref_88_0ff03(
-            __visitor,
-            &raw const (*__access___variant::__get_alt_2_81bc(__vs)).__value,
-        ),
+        0 => {
+            // New line required
+            __Cr___invoke_Lambda_FunctionType_ref_Lambda_ref_FunctionType_ref_88_4da3d(
+                __visitor,
+                &raw const (*__access___variant::__get_alt_0_adcc(__vs)).__value,
+            )
+        }
+        1 => {
+            // New line required
+            __Cr___invoke_Lambda_StructType_ref_Lambda_ref_StructType_ref_88_37692(
+                __visitor,
+                &raw const (*__access___variant::__get_alt_1_6c4d(__vs)).__value,
+            )
+        }
+        2 => {
+            // New line required
+            __Cr___invoke_Lambda_ArrayType_ref_Lambda_ref_ArrayType_ref_88_0ff03(
+                __visitor,
+                &raw const (*__access___variant::__get_alt_2_81bc(__vs)).__value,
+            )
+        }
         _ => {
             match on_1 {
                 3 => {}
@@ -11921,18 +11950,21 @@ pub unsafe fn visit_Lambda_cd1f(__visitor: *mut SubType_Fixup_Lambda_447, __vs: 
     let on_1 = variant_FunctionType_a37b::index(__vs);
     match on_1 {
         0 => {
+            // New line required
             __Cr___invoke_Lambda_FunctionType_ref_Lambda_ref_FunctionType_ref_88_79bf2(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_0_1783(__vs)).__value,
             );
         }
         1 => {
+            // New line required
             __Cr___invoke_Lambda_StructType_ref_Lambda_ref_StructType_ref_88_a0a41(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_1_b084(__vs)).__value,
             );
         }
         2 => {
+            // New line required
             __Cr___invoke_Lambda_ArrayType_ref_Lambda_ref_ArrayType_ref_88_38ec8(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_2_1a86(__vs)).__value,
@@ -11963,18 +11995,21 @@ pub unsafe fn visit_Lambda_8fd1(__visitor: *mut SubType_Fixup_Lambda_456, __vs: 
     let on_1 = variant_FunctionType_a37b::index(__vs);
     match on_1 {
         0 => {
+            // New line required
             __Cr___invoke_Lambda_FunctionType_ref_Lambda_ref_FunctionType_ref_88_cbc63(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_0_1783(__vs)).__value,
             );
         }
         1 => {
+            // New line required
             __Cr___invoke_Lambda_StructType_ref_Lambda_ref_StructType_ref_88_47def(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_1_b084(__vs)).__value,
             );
         }
         2 => {
+            // New line required
             __Cr___invoke_Lambda_ArrayType_ref_Lambda_ref_ArrayType_ref_88_48e27(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_2_1a86(__vs)).__value,
@@ -12008,18 +12043,21 @@ pub unsafe fn visit_Lambda_44d1(
     let on_1 = variant_FunctionType_a37b::index(__vs);
     match on_1 {
         0 => {
+            // New line required
             __Cr___invoke_Lambda_FunctionType_ref_Lambda_ref_FunctionType_ref_88_83f8b(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_0_1783(__vs)).__value,
             );
         }
         1 => {
+            // New line required
             __Cr___invoke_Lambda_StructType_ref_Lambda_ref_StructType_ref_88_8b86b(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_1_b084(__vs)).__value,
             );
         }
         2 => {
+            // New line required
             __Cr___invoke_Lambda_ArrayType_ref_Lambda_ref_ArrayType_ref_88_744ff(
                 __visitor,
                 &raw mut (*__access___variant::__get_alt_2_1a86(__vs)).__value,
@@ -12050,18 +12088,21 @@ pub unsafe fn visit_Lambda_5b4b(__visitor: *mut SubType_BuildType_Lambda, __vs: 
     let on_1 = variant_FunctionType_a37b::index(__vs);
     match on_1 {
         0 => {
+            // New line required
             __Cr___invoke_Lambda_FunctionType_ref_Lambda_ref_FunctionType_ref_88_b0ccb(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_0_adcc(__vs)).__value,
             );
         }
         1 => {
+            // New line required
             __Cr___invoke_Lambda_StructType_ref_Lambda_ref_StructType_ref_88_0aa1e(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_1_6c4d(__vs)).__value,
             );
         }
         2 => {
+            // New line required
             __Cr___invoke_Lambda_ArrayType_ref_Lambda_ref_ArrayType_ref_88_cfa33(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_2_81bc(__vs)).__value,
@@ -12091,9 +12132,14 @@ pub unsafe fn visit_Lambda_b645(__visitor: *mut GroupElementByASTType_Lambda, __
     // Use __LINE__ to avoid hardcoding numbers that might become stale
     let on_1 = variant_monostate_0335::__Cr_index_const_c68d5(__vs);
     match on_1 {
-        0 => {}
-        1 => {}
+        0 => {
+            // New line required
+        }
+        1 => {
+            // New line required
+        }
         2 => {
+            // New line required
             __Cr___invoke_Lambda_vector_ASTNode_ref_Lambda_ref_vector_ASTNode_ref_88_1d0d4(
                 __visitor,
                 &raw mut (*__access___variant::__access___get_alt_T_495_9e35b::<
@@ -12131,31 +12177,42 @@ pub unsafe fn visit_Lambda_57a9(
     // Use __LINE__ to avoid hardcoding numbers that might become stale
     let on_1 = variant_monostate_0335::__Cr_index_const_c68d5(__vs);
     match on_1 {
-        0 => __Cr___invoke_Lambda_ref_T_88_19dff::<monostate>(
-            __visitor,
-            (*__access___variant::__access___get_alt_T_495_48295::<monostate, __Cr_vector_Edge_d92ad, vector_ASTNode>(
-                __vs,
-            ))
-            .__value,
-        ),
-        1 => __Cr___invoke_Lambda_ref_T_88_19dff::<*const __Cr_vector_Edge_d92ad>(
-            __visitor,
-            &raw const (*__access___variant::__access___get_alt_T_495_944c9::<
-                monostate,
-                __Cr_vector_Edge_d92ad,
-                vector_ASTNode,
-            >(__vs))
-            .__value,
-        ),
-        2 => __Cr___invoke_Lambda_vector_ASTNode_ref_Lambda_ref_vector_ASTNode_ref_88_7e0f3(
-            __visitor,
-            &raw const (*__access___variant::__access___get_alt_T_495_2a18f::<
-                monostate,
-                __Cr_vector_Edge_d92ad,
-                vector_ASTNode,
-            >(__vs))
-            .__value,
-        ),
+        0 => {
+            // New line required
+            __Cr___invoke_Lambda_ref_T_88_19dff::<monostate>(
+                __visitor,
+                (*__access___variant::__access___get_alt_T_495_48295::<
+                    monostate,
+                    __Cr_vector_Edge_d92ad,
+                    vector_ASTNode,
+                >(__vs))
+                .__value,
+            )
+        }
+        1 => {
+            // New line required
+            __Cr___invoke_Lambda_ref_T_88_19dff::<*const __Cr_vector_Edge_d92ad>(
+                __visitor,
+                &raw const (*__access___variant::__access___get_alt_T_495_944c9::<
+                    monostate,
+                    __Cr_vector_Edge_d92ad,
+                    vector_ASTNode,
+                >(__vs))
+                .__value,
+            )
+        }
+        2 => {
+            // New line required
+            __Cr___invoke_Lambda_vector_ASTNode_ref_Lambda_ref_vector_ASTNode_ref_88_7e0f3(
+                __visitor,
+                &raw const (*__access___variant::__access___get_alt_T_495_2a18f::<
+                    monostate,
+                    __Cr_vector_Edge_d92ad,
+                    vector_ASTNode,
+                >(__vs))
+                .__value,
+            )
+        }
         _ => {
             match on_1 {
                 3 => {}
@@ -12181,21 +12238,26 @@ pub unsafe fn visit_9895(__visitor: *mut BinaryOutputVisitor, __vs: *const varia
     let on_1 = variant_monostate_usize_0d8c::index(__vs);
     match on_1 {
         0 => {
+            // New line required
             __invoke_d655(__visitor, (*__access___variant::__get_alt_0_42ca(__vs)).__value);
         }
         1 => {
+            // New line required
             __invoke_BinaryOutputVisitor_usize_ref(__visitor, (*__access___variant::__get_alt_1_3c1d(__vs)).__value);
         }
         2 => {
+            // New line required
             __invoke_BinaryOutputVisitor_f64_ref(__visitor, (*__access___variant::__get_alt_2_6e90(__vs)).__value);
         }
         3 => {
+            // New line required
             __invoke_BinaryOutputVisitor_string_ref(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_3_34e9(__vs)).__value,
             );
         }
         4 => {
+            // New line required
             __invoke_fddd(__visitor, &raw const (*__access___variant::__get_alt_4_1140(__vs)).__value);
         }
         _ => {
@@ -12220,20 +12282,26 @@ pub unsafe fn visit_OutputVisitor_a8e4(__visitor: *mut OutputVisitor, __vs: *con
     // Use __LINE__ to avoid hardcoding numbers that might become stale
     let on_1 = variant_monostate_usize_0d8c::index(__vs);
     match on_1 {
-        0 => {}
+        0 => {
+            // New line required
+        }
         1 => {
+            // New line required
             __invoke_OutputVisitor_usize_ref(__visitor, (*__access___variant::__get_alt_1_3c1d(__vs)).__value);
         }
         2 => {
+            // New line required
             __invoke_OutputVisitor_f64_ref(__visitor, (*__access___variant::__get_alt_2_6e90(__vs)).__value);
         }
         3 => {
+            // New line required
             __invoke_OutputVisitor_string_ref(
                 __visitor,
                 &raw const (*__access___variant::__get_alt_3_34e9(__vs)).__value,
             );
         }
         4 => {
+            // New line required
             __invoke_OutputVisitor_3d38(__visitor, &raw const (*__access___variant::__get_alt_4_1140(__vs)).__value);
         }
         _ => {

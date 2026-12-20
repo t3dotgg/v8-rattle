@@ -123,7 +123,7 @@ pub unsafe fn DrainWorklistWithYielding_7_750_Local_Lambda(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DrainWorklistWithYielding_Lambda_34<const scope_id: u32, WorklistLocal, Callback> {
+pub struct DrainWorklistWithYielding_Lambda_34<const SCOPE_ID: u32, WorklistLocal, Callback> {
     pub concurrent_marker: *mut ConcurrentMarkerBase,
     pub marking_state: *mut ConcurrentMarkingState,
     pub job_delegate: *mut JobDelegate,
@@ -154,8 +154,8 @@ pub type DrainWorklistWithYielding_6_750_Local_Lambda_Lambda_34 = DrainWorklistW
     ConcurrentMarkingTask_ProcessWorklists_Lambda_117,
 >;
 
-impl<const scope_id: u32, T: Copy, const N: u16, Callback: Copy>
-    DrainWorklistWithYielding_Lambda_34<scope_id, Worklist_Local<T, N>, Callback>
+impl<const SCOPE_ID: u32, T: Copy, const N: u16, Callback: Copy>
+    DrainWorklistWithYielding_Lambda_34<SCOPE_ID, Worklist_Local<T, N>, Callback>
 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
@@ -169,7 +169,7 @@ impl<const scope_id: u32, T: Copy, const N: u16, Callback: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DrainWorklistWithYielding_Lambda_39<const scope_id: u32, WorklistLocal, Callback> {
+pub struct DrainWorklistWithYielding_Lambda_39<const SCOPE_ID: u32, WorklistLocal, Callback> {
     pub stats_collector: *mut StatsCollector,
     pub _of: std::marker::PhantomData<(WorklistLocal, Callback)>,
 }
@@ -198,12 +198,12 @@ pub type DrainWorklistWithYielding_6_750_Local_Lambda_Lambda_39 = DrainWorklistW
     ConcurrentMarkingTask_ProcessWorklists_Lambda_117,
 >;
 
-impl<const scope_id: u32, T: Copy, const N: u16, Callback: Copy>
-    DrainWorklistWithYielding_Lambda_39<scope_id, Worklist_Local<T, N>, Callback>
+impl<const SCOPE_ID: u32, T: Copy, const N: u16, Callback: Copy>
+    DrainWorklistWithYielding_Lambda_39<SCOPE_ID, Worklist_Local<T, N>, Callback>
 {
     #[inline]
     pub unsafe fn call(ret: *mut StatsCollector_InternalScope<1, 1>, this: *const Self) {
-        *ret = StatsCollector_InternalScope::<1, 1>::new((*this).stats_collector, scope_id);
+        *ret = StatsCollector_InternalScope::<1, 1>::new((*this).stats_collector, SCOPE_ID);
     }
 }
 
@@ -217,9 +217,9 @@ pub unsafe fn WorkSizeForConcurrentMarking(marking_worklists: *mut MarkingWorkli
         ))
 }
 
-// Checks whether worklists' global pools hold any segment a concurrent marker
-// can steal. This is called before the concurrent marker holds any Locals, so
-// no need to check local segments.
+/// Checks whether worklists' global pools hold any segment a concurrent marker
+/// can steal. This is called before the concurrent marker holds any Locals, so
+/// no need to check local segments.
 pub unsafe fn HasWorkForConcurrentMarking(marking_worklists: *mut MarkingWorklists) -> bool {
     !Worklist::<TraceDescriptor, 512>::IsEmpty(MarkingWorklists::marking_worklist(marking_worklists))
         || !Worklist::<*mut HeapObjectHeader, 64>::IsEmpty(MarkingWorklists::write_barrier_worklist(marking_worklists))
@@ -477,6 +477,7 @@ impl ConcurrentMarkerBase {
         IncrementalMarkingSchedule::NotifyConcurrentMarkingStart((*this).incremental_marking_schedule_);
     }
 
+    /// Returns whether the job has been joined.
     pub unsafe fn Join(this: *mut Self) -> bool {
         if !(*this).concurrent_marking_handle_.to_bool()
             || !{
@@ -491,6 +492,7 @@ impl ConcurrentMarkerBase {
         true
     }
 
+    /// Returns whether the job has been cancelled.
     pub unsafe fn Cancel(this: *mut Self) -> bool {
         if !(*this).concurrent_marking_handle_.to_bool()
             || !{
@@ -617,7 +619,7 @@ pub struct ConcurrentMarkerBase {
     pub marking_worklists_: *mut MarkingWorklists,
     pub incremental_marking_schedule_: *mut IncrementalMarkingSchedule,
     pub platform_: *mut Platform,
-    // The job handle doubles as flag to denote concurrent marking was started.
+    /// The job handle doubles as flag to denote concurrent marking was started.
     pub concurrent_marking_handle_: unique_ptr_JobHandle,
     pub concurrently_marked_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub concurrent_marking_priority_increased_: bool,

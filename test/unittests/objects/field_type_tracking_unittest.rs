@@ -109,17 +109,25 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// TODO(ishell): fix this once TransitionToAccessorProperty is able to always
-// keep map in fast mode.
+// TODO(ishell): fix this once TransitionToPrototype stops generalizing
+// all field representations (similar to crbug/448711 where elements kind
+// and observed transitions caused generalization of all fields).
+
+/// TODO(ishell): fix this once TransitionToAccessorProperty is able to always
+/// keep map in fast mode.
 pub const IS_ACCESSOR_FIELD_SUPPORTED: bool = false;
 
-// Number of properties used in the tests.
+/// Number of properties used in the tests.
 pub const kPropCount: i32 = 7;
 
 pub type ChangeAlertMechanism = u32;
 pub const kDeprecation: ChangeAlertMechanism = 0;
 pub const kFieldOwnerDependency: ChangeAlertMechanism = 1;
 pub const kNoAlert: ChangeAlertMechanism = 2;
+
+//
+// Helper functions.
+//
 
 pub unsafe fn CreateAccessorPair(isolate: *mut Isolate, with_getter: bool, with_setter: bool) -> Handle<AccessorPair> {
     let factory = Isolate::factory(isolate);
@@ -148,7 +156,7 @@ pub unsafe fn CreateAccessorPair(isolate: *mut Isolate, with_getter: bool, with_
     pair
 }
 
-// Check cached migration target map after Map::Update() and Map::TryUpdate()
+/// Check cached migration target map after Map::Update() and Map::TryUpdate()
 pub unsafe fn CheckMigrationTarget(
     isolate: *mut Isolate,
     old_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -181,10 +189,10 @@ pub struct Expectations {
     pub constnesses_: [PropertyConstness; Expectations::MAX_PROPERTIES as usize],
     pub attributes_: [PropertyAttributes; Expectations::MAX_PROPERTIES as usize],
     pub representations_: [Representation; Expectations::MAX_PROPERTIES as usize],
-    // FieldType for kField, value for DATA_CONSTANT and getter for
-    // ACCESSOR_CONSTANT.
+    /// FieldType for kField, value for DATA_CONSTANT and getter for
+    /// ACCESSOR_CONSTANT.
     pub values_: [DirectHandle<Object>; Expectations::MAX_PROPERTIES as usize],
-    // Setter for ACCESSOR_CONSTANT.
+    /// Setter for ACCESSOR_CONSTANT.
     pub setter_values_: [DirectHandle<Object>; Expectations::MAX_PROPERTIES as usize],
     pub number_of_properties_: i32,
 }
@@ -196,15 +204,21 @@ impl Expectations {
     pub unsafe fn ctor_ElementsKind(this: *mut Self, isolate: *mut Isolate, elements_kind: ElementsKind) {
         (*this).isolate_ = isolate;
         (*this).elements_kind_ = elements_kind;
-        rt::construct_array(&raw mut (*this).representations_ as *mut Representation, 10usize, |e_1| {
-            *e_1 = Representation::new()
-        });
-        rt::construct_array(&raw mut (*this).values_ as *mut DirectHandle<Object>, 10usize, |e_2| {
-            *e_2 = DirectHandle::<Object>::new()
-        });
-        rt::construct_array(&raw mut (*this).setter_values_ as *mut DirectHandle<Object>, 10usize, |e_3| {
-            *e_3 = DirectHandle::<Object>::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).representations_ as *mut Representation,
+            rt::len(&raw const (*this).representations_),
+            |e_1| *e_1 = Representation::new(),
+        );
+        rt::construct_array(
+            &raw mut (*this).values_ as *mut DirectHandle<Object>,
+            rt::len(&raw const (*this).values_),
+            |e_2| *e_2 = DirectHandle::<Object>::new(),
+        );
+        rt::construct_array(
+            &raw mut (*this).setter_values_ as *mut DirectHandle<Object>,
+            rt::len(&raw const (*this).setter_values_),
+            |e_3| *e_3 = DirectHandle::<Object>::new(),
+        );
         (*this).number_of_properties_ = 0;
     }
 
@@ -541,6 +555,7 @@ impl Expectations {
                     .base
                     .op_eq::<1>(type_.base.base)
             } else {
+                // kAccessor
                 rt::fatal!(V8_Fatal, c"unreachable code")
             }
         } else {
@@ -613,6 +628,11 @@ impl Expectations {
         // them against the expected fields.
         true
     }
+
+    //
+    // Helper methods for initializing expectations and adding properties to
+    // given |map|.
+    //
 
     #[inline]
     pub unsafe fn AsElementsKind(this: *mut Self, mut map: Handle<Map>, elements_kind: ElementsKind) -> Handle<Map> {
@@ -1192,6 +1212,11 @@ impl FieldTypeTrackingTest {
     }
 }
 
+//
+// A set of tests for property reconfiguration that makes new transition tree
+// branch.
+//
+
 pub unsafe fn ReconfigureProperty(
     isolate: *mut Isolate,
     map: DirectHandle<Map>,
@@ -1302,6 +1327,7 @@ impl FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataField_Test {
             Representation::None_(),
             none_type,
         ));
+        // |map| did not change except marked unstable.
         rt::check!(
             !Map::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -1360,6 +1386,7 @@ impl FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataField_Test {
             isolate,
         );
         let prepared_map = Map::PrepareForDataProperty(isolate, new_map, first, property_constness::kConst, value);
+        // None to Smi generalization is trivial, map does not change.
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             new_map.internal_op_deref_const_6bcd5(),
             prepared_map.internal_op_deref_const_6bcd5(),
@@ -1461,6 +1488,9 @@ impl FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataField_Test {
     pub unsafe fn dtor(this: *mut Self) { FieldTypeTrackingTest::dtor(this as *mut FieldTypeTrackingTest); }
 }
 
+/// This test checks that the LookupIterator machinery involved in
+/// JSObject::SetOwnPropertyIgnoreAttributes() does not try to migrate object
+/// to a map with a property with None representation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataFieldHeavy_Test {
@@ -1505,6 +1535,9 @@ impl FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataFieldHeavy_Test {
         *(this as *mut *const rt::Table) =
             &raw const FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataFieldHeavy_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // This test checks that the LookupIterator machinery involved in
+        // JSObject::SetOwnPropertyIgnoreAttributes() does not try to migrate object
+        // to a map with a property with None representation.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1567,6 +1600,7 @@ impl FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataFieldHeavy_Test {
         );
         JSObject::SetOwnPropertyIgnoreAttributes(obj, DirectHandle::<Name>::new_T_669::<String_>(foo_str), value, NONE)
             .Check();
+        // Check that the property contains |value|.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
             Map::NumberOfOwnDescriptors(
@@ -1644,7 +1678,11 @@ impl FieldTypeTrackingTest_ReconfigureAccessorToNonExistingDataFieldHeavy_Test {
     pub unsafe fn dtor(this: *mut Self) { FieldTypeTrackingTest::dtor(this as *mut FieldTypeTrackingTest); }
 }
 
-// <Constness, Representation, FieldType> data.
+//
+// A set of tests for field generalization case.
+//
+
+/// <Constness, Representation, FieldType> data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CRFTData {
@@ -1657,8 +1695,8 @@ pub unsafe fn CreateDummyOptimizedCode(isolate: *mut Isolate) -> Handle<Code> {
     let mut buffer = rt::room!([u8; 1]);
     let mut desc = CodeDesc::new();
     desc.buffer = &raw mut buffer as *mut u8;
-    desc.buffer_size = size_of::<[i8; 1]>() as i32;
-    desc.instr_size = size_of::<[i8; 1]>() as i32;
+    desc.buffer_size = rt::len(&raw const buffer) as i32;
+    desc.instr_size = rt::len(&raw const buffer) as i32;
     {
         rt::local!(t_1, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::TURBOFAN_JS);
@@ -1725,18 +1763,18 @@ pub unsafe fn CheckCodeObjectForDeopt(
     }
 }
 
-// This test ensures that field generalization at |property_index| is done
-// correctly independently of the fact that the |map| is detached from
-// transition tree or not.
-//
-//  {} - p0 - p1 - p2: |detach_point_map|
-//                  |
-//                  X - detached at |detach_property_at_index|
-//                  |
-//                  + - p3 - p4: |map|
-//
-// Detaching does not happen if |detach_property_at_index| is -1.
-//
+/// This test ensures that field generalization at |property_index| is done
+/// correctly independently of the fact that the |map| is detached from
+/// transition tree or not.
+///
+///  {} - p0 - p1 - p2: |detach_point_map|
+///                  |
+///                  X - detached at |detach_property_at_index|
+///                  |
+///                  + - p3 - p4: |map|
+///
+/// Detaching does not happen if |detach_property_at_index| is -1.
+///
 pub unsafe fn TestGeneralizeField_i32(
     isolate: *mut Isolate,
     detach_property_at_index: i32,
@@ -1947,6 +1985,7 @@ pub unsafe fn TestGeneralizeField_i32(
             V8_Fatal,
             c"!field_owner->is_deprecated()"
         );
+        // Map did not change, must be left stable.
         rt::check!(
             Map::is_stable(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -1998,7 +2037,7 @@ pub unsafe fn TestGeneralizeField(
     // transition tree.
     let mut indices: [i32; 3] = [0, 2, kPropCount - 1];
     let mut i: i32 = 0;
-    while i < size_of::<[i8; 3]>() as i32 {
+    while i < rt::len(&raw const indices) as i32 {
         TestGeneralizeField_i32(
             isolate,
             -1,
@@ -2016,7 +2055,7 @@ pub unsafe fn TestGeneralizeField(
         // only for "attached" maps.
         let mut indices2: [i32; 2] = [0, kPropCount - 1];
         let mut i: i32 = 0;
-        while i < size_of::<[i8; 2]>() as i32 {
+        while i < rt::len(&raw const indices2) as i32 {
             TestGeneralizeField_i32(
                 isolate,
                 *(&raw mut indices2 as *mut i32).offset(i as isize),
@@ -3230,6 +3269,10 @@ impl FieldTypeTrackingTest_GeneralizeNoneFieldToTagged_Test {
     pub unsafe fn dtor(this: *mut Self) { FieldTypeTrackingTest::dtor(this as *mut FieldTypeTrackingTest); }
 }
 
+//
+// A set of tests for field generalization case with kAccessor properties.
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldTypeTrackingTest_GeneralizeFieldWithAccessorProperties_Test {
@@ -3274,6 +3317,9 @@ impl FieldTypeTrackingTest_GeneralizeFieldWithAccessorProperties_Test {
         *(this as *mut *const rt::Table) =
             &raw const FieldTypeTrackingTest_GeneralizeFieldWithAccessorProperties_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        //
+        // A set of tests for field generalization case with kAccessor properties.
+        //
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3471,15 +3517,19 @@ impl FieldTypeTrackingTest_GeneralizeFieldWithAccessorProperties_Test {
     pub unsafe fn dtor(this: *mut Self) { FieldTypeTrackingTest::dtor(this as *mut FieldTypeTrackingTest); }
 }
 
-// This test ensures that field generalization is correctly propagated from one
-// branch of transition tree (|map2|) to another (|map|).
 //
-//             + - p2B - p3 - p4: |map2|
-//             |
-//  {} - p0 - p1 - p2A - p3 - p4: |map|
+// A set of tests for attribute reconfiguration case.
 //
-// where "p2A" and "p2B" differ only in the attributes.
-//
+
+/// This test ensures that field generalization is correctly propagated from one
+/// branch of transition tree (|map2|) to another (|map|).
+///
+///             + - p2B - p3 - p4: |map2|
+///             |
+///  {} - p0 - p1 - p2A - p3 - p4: |map|
+///
+/// where "p2A" and "p2B" differ only in the attributes.
+///
 pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
     isolate: *mut Isolate,
     from: *const CRFTData,
@@ -3640,6 +3690,8 @@ pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
         NONE,
         property_constness::kConst,
     ));
+    // |map2| should be mosly left unchanged but marked unstable and if the
+    // source property was constant it should also be transitioned to kMutable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -3675,6 +3727,7 @@ pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
         );
     }
     if expected_alert == kDeprecation {
+        // |map| should be deprecated and |new_map| should match new expectations.
         rt::check!(
             Map::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -3724,6 +3777,10 @@ pub unsafe fn TestReconfigureDataFieldAttribute_GeneralizeField(
             V8_Fatal,
             c"expected_alert == kFieldOwnerDependency || expected_alert == kNoAlert"
         );
+        // In case of in-place generalization |map| should be returned as a result
+        // of the property reconfiguration, respective field types should be
+        // generalized and respective code dependencies should be invalidated.
+        // |map| should be NOT deprecated and it should match new expectations.
         rt::check!(
             !Map::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -4765,8 +4822,8 @@ impl FieldTypeTrackingTest_ReconfigureDataFieldAttribute_GeneralizeHeapObjectFie
     pub unsafe fn dtor(this: *mut Self) { FieldTypeTrackingTest::dtor(this as *mut FieldTypeTrackingTest); }
 }
 
-// Checks that given |map| is NOT deprecated, equals to given |new_map| and
-// matches expectations.
+/// Checks that given |map| is NOT deprecated, equals to given |new_map| and
+/// matches expectations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckSameMap {
@@ -4782,6 +4839,7 @@ impl CheckSameMap {
         new_map: DirectHandle<Map>,
         expectations: *const Expectations,
     ) {
+        // |map| was not reconfigured, therefore it should stay stable.
         rt::check!(
             Map::is_stable(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -4817,8 +4875,8 @@ impl CheckSameMap {
     }
 }
 
-// Checks that given |map| is NOT deprecated and matches expectations.
-// |new_map| is unrelated to |map|.
+/// Checks that given |map| is NOT deprecated and matches expectations.
+/// |new_map| is unrelated to |map|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckUnrelated {
@@ -4862,8 +4920,8 @@ impl CheckUnrelated {
     }
 }
 
-// Checks that given |map| is NOT deprecated, and |new_map| is a result of going
-// dictionary mode.
+/// Checks that given |map| is NOT deprecated, and |new_map| is a result of going
+/// dictionary mode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckNormalize {
@@ -4909,19 +4967,19 @@ impl CheckNormalize {
     }
 }
 
-// This test ensures that field generalization is correctly propagated from one
-// branch of transition tree (|map2|) to another (|map1|).
-//
-//             + - p2B - p3 - p4: |map2|
-//             |
-//  {} - p0 - p1: |map|
-//             |
-//             + - p2A - p3 - p4: |map1|
-//                        |
-//                        + - the property customized by the TestConfig provided
-//
-// where "p2A" and "p2B" differ only in the attributes.
-//
+/// This test ensures that field generalization is correctly propagated from one
+/// branch of transition tree (|map2|) to another (|map1|).
+///
+///             + - p2B - p3 - p4: |map2|
+///             |
+///  {} - p0 - p1: |map|
+///             |
+///             + - p2A - p3 - p4: |map1|
+///                        |
+///                        + - the property customized by the TestConfig provided
+///
+/// where "p2A" and "p2B" differ only in the attributes.
+///
 pub unsafe fn TestReconfigureProperty_CustomPropertyAfterTargetMap_TestConfig_CheckNormalize(
     isolate: *mut Isolate,
     config: *mut FieldTypeTrackingTest_ReconfigureDataFieldAttribute_AccConstantToAccFieldAfterTargetMap_Test_TestBody_TestConfig,
@@ -5061,6 +5119,7 @@ pub unsafe fn TestReconfigureProperty_CustomPropertyAfterTargetMap_TestConfig_Ch
         NONE,
         property_constness::kConst,
     ));
+    // |map2| should be left unchanged but marked unstable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -5224,6 +5283,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         NONE,
         property_constness::kConst,
     ));
+    // |map2| should be left unchanged but marked unstable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -5386,6 +5446,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         NONE,
         property_constness::kConst,
     ));
+    // |map2| should be left unchanged but marked unstable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -5548,6 +5609,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         NONE,
         property_constness::kConst,
     ));
+    // |map2| should be left unchanged but marked unstable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -5711,6 +5773,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         NONE,
         property_constness::kConst,
     ));
+    // |map2| should be left unchanged but marked unstable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -5874,6 +5937,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         NONE,
         property_constness::kConst,
     ));
+    // |map2| should be left unchanged but marked unstable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -6036,6 +6100,7 @@ pub unsafe fn field_type_tracking_unittest_TestReconfigureProperty_CustomPropert
         NONE,
         property_constness::kConst,
     ));
+    // |map2| should be left unchanged but marked unstable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -7107,17 +7172,21 @@ impl FieldTypeTrackingTest_ReconfigureDataFieldAttribute_AccConstantToDataFieldA
     }
 }
 
-// This test ensures that in-place field generalization is correctly propagated
-// from one branch of transition tree (|map2|) to another (|map|).
 //
-//   + - p0 - p1 - p2A - p3 - p4: |map|
-//   |
-//  ek
-//   |
-//  {} - p0 - p1 - p2B - p3 - p4: |map2|
+// A set of tests for elements kind reconfiguration case.
 //
-// where "p2A" and "p2B" differ only in the representation/field type.
-//
+
+/// This test ensures that in-place field generalization is correctly propagated
+/// from one branch of transition tree (|map2|) to another (|map|).
+///
+///   + - p0 - p1 - p2A - p3 - p4: |map|
+///   |
+///  ek
+///   |
+///  {} - p0 - p1 - p2B - p3 - p4: |map2|
+///
+/// where "p2A" and "p2B" differ only in the representation/field type.
+///
 pub unsafe fn TestReconfigureElementsKind_GeneralizeFieldInPlace(
     isolate: *mut Isolate,
     from: *const CRFTData,
@@ -7252,6 +7321,7 @@ pub unsafe fn TestReconfigureElementsKind_GeneralizeFieldInPlace(
         MapUpdater::ctor(t_1, isolate, map2);
         MapUpdater::ReconfigureElementsKind(t_1, PACKED_ELEMENTS)
     };
+    // |map2| should be left unchanged but marked unstable.
     rt::check!(
         !Map::is_stable(map2.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -8336,6 +8406,10 @@ impl FieldTypeTrackingTest_ReconfigureElementsKind_GeneralizeHeapObjectFieldToTa
     pub unsafe fn dtor(this: *mut Self) { FieldTypeTrackingTest::dtor(this as *mut FieldTypeTrackingTest); }
 }
 
+//
+// A set of tests checking split map deprecation.
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldTypeTrackingTest_ReconfigurePropertySplitMapTransitionsOverflow_Test {
@@ -8380,6 +8454,9 @@ impl FieldTypeTrackingTest_ReconfigurePropertySplitMapTransitionsOverflow_Test {
         *(this as *mut *const rt::Table) =
             &raw const FieldTypeTrackingTest_ReconfigurePropertySplitMapTransitionsOverflow_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        //
+        // A set of tests checking split map deprecation.
+        //
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8464,6 +8541,8 @@ impl FieldTypeTrackingTest_ReconfigurePropertySplitMapTransitionsOverflow_Test {
             V8_Fatal,
             c"expectations.Check(*map2, kSplitProp + 1)"
         );
+        // At this point |map| should be deprecated and disconnected from the
+        // transition tree.
         rt::check!(
             Map::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -8578,26 +8657,26 @@ impl FieldTypeTrackingTest_ReconfigurePropertySplitMapTransitionsOverflow_Test {
     pub unsafe fn dtor(this: *mut Self) { FieldTypeTrackingTest::dtor(this as *mut FieldTypeTrackingTest); }
 }
 
-//
-// A set of tests involving special transitions (such as elements kind
-// transition, observed transition or prototype transition).
-//
-// This test ensures that field generalization is correctly propagated from one
-// branch of transition tree (|map2|) to another (|map|).
-//
-//                            p4B: |map_b|
-//                             ^
-//                             |
-//                             * - special transition
-//                             |
-//  {} - p0 - p1 - p2A - p3 - p4A: |map_a|
-//
-// where "p4A" and "p4B" are exactly the same properties.
-//
-// UpdateDirectionCheck::kFwd checks if updates to map_a propagate to map_b,
-// whereas UpdateDirectionCheck::kBwd checks if updates to map_b propagate back
-// to map_a.
-//
+///
+/// A set of tests involving special transitions (such as elements kind
+/// transition, observed transition or prototype transition).
+///
+/// This test ensures that field generalization is correctly propagated from one
+/// branch of transition tree (|map2|) to another (|map|).
+///
+///                            p4B: |map_b|
+///                             ^
+///                             |
+///                             * - special transition
+///                             |
+///  {} - p0 - p1 - p2A - p3 - p4A: |map_a|
+///
+/// where "p4A" and "p4B" are exactly the same properties.
+///
+/// UpdateDirectionCheck::kFwd checks if updates to map_a propagate to map_b,
+/// whereas UpdateDirectionCheck::kBwd checks if updates to map_b propagate back
+/// to map_a.
+///
 pub type UpdateDirectionCheck = i32;
 pub mod update_direction_check {
     pub const kFwd: i32 = 0;
@@ -8639,6 +8718,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         c"expectations_a.Check(*map_a)"
     );
     let mut expectations_b = *expectations_a;
+    // Apply some special transition to |map|.
     rt::check!(
         Map::owns_descriptors(map_a.internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -8650,6 +8730,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
             DirectHandle::<Map>::internal_new_T_674_f08ef(map_a),
             &raw mut expectations_b,
         );
+    // |map| should still match expectations.
     rt::check!(
         !Map::is_deprecated(map_a.internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -8719,11 +8800,10 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         c"!code_field_const->marked_for_deoptimization()"
     );
     // Create new maps by generalizing representation of propX field.
-    let mut updated_maps: [DirectHandle<Map>; kPropCount as usize] = {
-        rt::local!(v_1, [DirectHandle<Map>; 7]);
-        rt::construct_array(v_1 as *mut DirectHandle<Map>, 7usize, |e_2| *e_2 = DirectHandle::<Map>::new());
-        *v_1
-    };
+    rt::local!(updated_maps, [DirectHandle<Map>; kPropCount as usize]);
+    rt::construct_array(updated_maps as *mut DirectHandle<Map>, rt::len(updated_maps), |e_1| {
+        *e_1 = DirectHandle::<Map>::new()
+    });
     for i in 0..kPropCount {
         let mut new_map_a = DirectHandle::<Map>::internal_new_T_674_f08ef(map_a);
         let mut new_map_b = DirectHandle::<Map>::internal_new_T_674_f08ef(map_b);
@@ -8742,7 +8822,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
             (*to).representation,
             (*to).type_,
         ));
-        *(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize) = changed_map;
+        *(updated_maps as *mut DirectHandle<Map>).offset(i as isize) = changed_map;
         Expectations::SetDataField(
             expectations_a,
             i,
@@ -8788,6 +8868,8 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 new_map_a,
                 &raw mut tmp,
             );
+            // TODO(olivf) Prototype transitions do not propagate any changes back to
+            // their "true" root map.
         }
         match expected_alert {
             kDeprecation => {
@@ -8804,7 +8886,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 rt::check!(
                     i == 0
                         || Map::is_deprecated(
-                            (*(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
+                            (*(updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow()
@@ -8937,7 +9019,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         DirectHandle::<Code>::internal_new_T_674_f08ef(code_field_const),
         expected_alert == kFieldOwnerDependency,
     );
-    let active_map = updated_maps[6];
+    let active_map = (*updated_maps)[6];
     let old_map = DirectHandle::<Map>::internal_new_T_674_f08ef(*if direction == update_direction_check::kFwd {
         &raw mut map_a
     } else {
@@ -8957,7 +9039,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     rt::check!(_cmp, V8_Fatal, c"*active_map == *updated_map");
     CheckMigrationTarget(isolate, map_a.internal_op_deref_const_a21ff(), updated_map.internal_op_deref_const_6bcd5());
     for i in 0..kPropCount {
-        updated_map = Map::Update(isolate, *(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize));
+        updated_map = Map::Update(isolate, *(updated_maps as *mut DirectHandle<Map>).offset(i as isize));
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             active_map.internal_op_deref_const_6bcd5(),
             updated_map.internal_op_deref_const_6bcd5(),
@@ -8965,7 +9047,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         rt::check!(_cmp, V8_Fatal, c"*active_map == *updated_map");
         CheckMigrationTarget(
             isolate,
-            (*(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize)).internal_op_deref_const_6bcd5(),
+            (*(updated_maps as *mut DirectHandle<Map>).offset(i as isize)).internal_op_deref_const_6bcd5(),
             updated_map.internal_op_deref_const_6bcd5(),
         );
     }
@@ -9006,6 +9088,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         c"expectations_a.Check(*map_a)"
     );
     let mut expectations_b = *expectations_a;
+    // Apply some special transition to |map|.
     rt::check!(
         Map::owns_descriptors(map_a.internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -9017,6 +9100,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
             DirectHandle::<Map>::internal_new_T_674_f08ef(map_a),
             &raw mut expectations_b,
         );
+    // |map| should still match expectations.
     rt::check!(
         !Map::is_deprecated(map_a.internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -9086,11 +9170,10 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         c"!code_field_const->marked_for_deoptimization()"
     );
     // Create new maps by generalizing representation of propX field.
-    let mut updated_maps: [DirectHandle<Map>; kPropCount as usize] = {
-        rt::local!(v_1, [DirectHandle<Map>; 7]);
-        rt::construct_array(v_1 as *mut DirectHandle<Map>, 7usize, |e_2| *e_2 = DirectHandle::<Map>::new());
-        *v_1
-    };
+    rt::local!(updated_maps, [DirectHandle<Map>; kPropCount as usize]);
+    rt::construct_array(updated_maps as *mut DirectHandle<Map>, rt::len(updated_maps), |e_1| {
+        *e_1 = DirectHandle::<Map>::new()
+    });
     for i in 0..kPropCount {
         let mut new_map_a = DirectHandle::<Map>::internal_new_T_674_f08ef(map_a);
         let mut new_map_b = DirectHandle::<Map>::internal_new_T_674_f08ef(map_b);
@@ -9109,7 +9192,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
             (*to).representation,
             (*to).type_,
         ));
-        *(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize) = changed_map;
+        *(updated_maps as *mut DirectHandle<Map>).offset(i as isize) = changed_map;
         Expectations::SetDataField(
             expectations_a,
             i,
@@ -9155,6 +9238,8 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 new_map_a,
                 &raw mut tmp,
             );
+            // TODO(olivf) Prototype transitions do not propagate any changes back to
+            // their "true" root map.
         }
         match expected_alert {
             kDeprecation => {
@@ -9171,7 +9256,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 rt::check!(
                     i == 0
                         || Map::is_deprecated(
-                            (*(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
+                            (*(updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow()
@@ -9304,7 +9389,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         DirectHandle::<Code>::internal_new_T_674_f08ef(code_field_const),
         expected_alert == kFieldOwnerDependency,
     );
-    let active_map = updated_maps[6];
+    let active_map = (*updated_maps)[6];
     let old_map = DirectHandle::<Map>::internal_new_T_674_f08ef(*if direction == update_direction_check::kFwd {
         &raw mut map_a
     } else {
@@ -9324,7 +9409,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     rt::check!(_cmp, V8_Fatal, c"*active_map == *updated_map");
     CheckMigrationTarget(isolate, map_a.internal_op_deref_const_a21ff(), updated_map.internal_op_deref_const_6bcd5());
     for i in 0..kPropCount {
-        updated_map = Map::Update(isolate, *(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize));
+        updated_map = Map::Update(isolate, *(updated_maps as *mut DirectHandle<Map>).offset(i as isize));
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             active_map.internal_op_deref_const_6bcd5(),
             updated_map.internal_op_deref_const_6bcd5(),
@@ -9332,7 +9417,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         rt::check!(_cmp, V8_Fatal, c"*active_map == *updated_map");
         CheckMigrationTarget(
             isolate,
-            (*(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize)).internal_op_deref_const_6bcd5(),
+            (*(updated_maps as *mut DirectHandle<Map>).offset(i as isize)).internal_op_deref_const_6bcd5(),
             updated_map.internal_op_deref_const_6bcd5(),
         );
     }
@@ -9373,6 +9458,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         c"expectations_a.Check(*map_a)"
     );
     let mut expectations_b = *expectations_a;
+    // Apply some special transition to |map|.
     rt::check!(
         Map::owns_descriptors(map_a.internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -9384,6 +9470,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
             DirectHandle::<Map>::internal_new_T_674_f08ef(map_a),
             &raw mut expectations_b,
         );
+    // |map| should still match expectations.
     rt::check!(
         !Map::is_deprecated(map_a.internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -9453,11 +9540,10 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         c"!code_field_const->marked_for_deoptimization()"
     );
     // Create new maps by generalizing representation of propX field.
-    let mut updated_maps: [DirectHandle<Map>; kPropCount as usize] = {
-        rt::local!(v_1, [DirectHandle<Map>; 7]);
-        rt::construct_array(v_1 as *mut DirectHandle<Map>, 7usize, |e_2| *e_2 = DirectHandle::<Map>::new());
-        *v_1
-    };
+    rt::local!(updated_maps, [DirectHandle<Map>; kPropCount as usize]);
+    rt::construct_array(updated_maps as *mut DirectHandle<Map>, rt::len(updated_maps), |e_1| {
+        *e_1 = DirectHandle::<Map>::new()
+    });
     for i in 0..kPropCount {
         let mut new_map_a = DirectHandle::<Map>::internal_new_T_674_f08ef(map_a);
         let mut new_map_b = DirectHandle::<Map>::internal_new_T_674_f08ef(map_b);
@@ -9476,7 +9562,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
             (*to).representation,
             (*to).type_,
         ));
-        *(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize) = changed_map;
+        *(updated_maps as *mut DirectHandle<Map>).offset(i as isize) = changed_map;
         Expectations::SetDataField(
             expectations_a,
             i,
@@ -9522,6 +9608,8 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 new_map_a,
                 &raw mut tmp,
             );
+            // TODO(olivf) Prototype transitions do not propagate any changes back to
+            // their "true" root map.
         }
         match expected_alert {
             kDeprecation => {
@@ -9538,7 +9626,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 rt::check!(
                     i == 0
                         || Map::is_deprecated(
-                            (*(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
+                            (*(updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow()
@@ -9671,7 +9759,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         DirectHandle::<Code>::internal_new_T_674_f08ef(code_field_const),
         expected_alert == kFieldOwnerDependency,
     );
-    let active_map = updated_maps[6];
+    let active_map = (*updated_maps)[6];
     let old_map = DirectHandle::<Map>::internal_new_T_674_f08ef(*if direction == update_direction_check::kFwd {
         &raw mut map_a
     } else {
@@ -9691,7 +9779,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     rt::check!(_cmp, V8_Fatal, c"*active_map == *updated_map");
     CheckMigrationTarget(isolate, map_a.internal_op_deref_const_a21ff(), updated_map.internal_op_deref_const_6bcd5());
     for i in 0..kPropCount {
-        updated_map = Map::Update(isolate, *(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize));
+        updated_map = Map::Update(isolate, *(updated_maps as *mut DirectHandle<Map>).offset(i as isize));
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             active_map.internal_op_deref_const_6bcd5(),
             updated_map.internal_op_deref_const_6bcd5(),
@@ -9699,7 +9787,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         rt::check!(_cmp, V8_Fatal, c"*active_map == *updated_map");
         CheckMigrationTarget(
             isolate,
-            (*(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize)).internal_op_deref_const_6bcd5(),
+            (*(updated_maps as *mut DirectHandle<Map>).offset(i as isize)).internal_op_deref_const_6bcd5(),
             updated_map.internal_op_deref_const_6bcd5(),
         );
     }
@@ -9740,6 +9828,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         c"expectations_a.Check(*map_a)"
     );
     let mut expectations_b = *expectations_a;
+    // Apply some special transition to |map|.
     rt::check!(
         Map::owns_descriptors(map_a.internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -9751,6 +9840,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
             DirectHandle::<Map>::internal_new_T_674_f08ef(map_a),
             &raw mut expectations_b,
         );
+    // |map| should still match expectations.
     rt::check!(
         !Map::is_deprecated(map_a.internal_op_arrow_const_e867b().op_arrow()),
         V8_Fatal,
@@ -9820,11 +9910,10 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         c"!code_field_const->marked_for_deoptimization()"
     );
     // Create new maps by generalizing representation of propX field.
-    let mut updated_maps: [DirectHandle<Map>; kPropCount as usize] = {
-        rt::local!(v_1, [DirectHandle<Map>; 7]);
-        rt::construct_array(v_1 as *mut DirectHandle<Map>, 7usize, |e_2| *e_2 = DirectHandle::<Map>::new());
-        *v_1
-    };
+    rt::local!(updated_maps, [DirectHandle<Map>; kPropCount as usize]);
+    rt::construct_array(updated_maps as *mut DirectHandle<Map>, rt::len(updated_maps), |e_1| {
+        *e_1 = DirectHandle::<Map>::new()
+    });
     for i in 0..kPropCount {
         let mut new_map_a = DirectHandle::<Map>::internal_new_T_674_f08ef(map_a);
         let mut new_map_b = DirectHandle::<Map>::internal_new_T_674_f08ef(map_b);
@@ -9843,7 +9932,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
             (*to).representation,
             (*to).type_,
         ));
-        *(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize) = changed_map;
+        *(updated_maps as *mut DirectHandle<Map>).offset(i as isize) = changed_map;
         Expectations::SetDataField(
             expectations_a,
             i,
@@ -9889,6 +9978,8 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 new_map_a,
                 &raw mut tmp,
             );
+            // TODO(olivf) Prototype transitions do not propagate any changes back to
+            // their "true" root map.
         }
         match expected_alert {
             kDeprecation => {
@@ -9905,7 +9996,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
                 rt::check!(
                     i == 0
                         || Map::is_deprecated(
-                            (*(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
+                            (*(updated_maps as *mut DirectHandle<Map>).offset(i.wrapping_sub(1) as isize))
                                 .op_arrow()
                                 .internal_op_arrow_const_e867b()
                                 .op_arrow()
@@ -10038,7 +10129,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         DirectHandle::<Code>::internal_new_T_674_f08ef(code_field_const),
         expected_alert == kFieldOwnerDependency,
     );
-    let active_map = updated_maps[6];
+    let active_map = (*updated_maps)[6];
     let old_map = DirectHandle::<Map>::internal_new_T_674_f08ef(*if direction == update_direction_check::kFwd {
         &raw mut map_a
     } else {
@@ -10058,7 +10149,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
     rt::check!(_cmp, V8_Fatal, c"*active_map == *updated_map");
     CheckMigrationTarget(isolate, map_a.internal_op_deref_const_a21ff(), updated_map.internal_op_deref_const_6bcd5());
     for i in 0..kPropCount {
-        updated_map = Map::Update(isolate, *(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize));
+        updated_map = Map::Update(isolate, *(updated_maps as *mut DirectHandle<Map>).offset(i as isize));
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             active_map.internal_op_deref_const_6bcd5(),
             updated_map.internal_op_deref_const_6bcd5(),
@@ -10066,7 +10157,7 @@ pub unsafe fn field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransit
         rt::check!(_cmp, V8_Fatal, c"*active_map == *updated_map");
         CheckMigrationTarget(
             isolate,
-            (*(&raw mut updated_maps as *mut DirectHandle<Map>).offset(i as isize)).internal_op_deref_const_6bcd5(),
+            (*(updated_maps as *mut DirectHandle<Map>).offset(i as isize)).internal_op_deref_const_6bcd5(),
             updated_map.internal_op_deref_const_6bcd5(),
         );
     }
@@ -10181,7 +10272,7 @@ impl FieldTypeTrackingTest_ElementsKindTransitionFromMapOwningDescriptor_Test {
             let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const UpdateDirectionCheck, __size_: 2 };
             for direction in rt::each(range_1.begin(), range_1.end()) {
                 let mut i: usize = 0;
-                while i < size_of::<[i8; 3]>() {
+                while i < rt::len(&raw const configs) {
                     field_type_tracking_unittest_TestMultipleElementsKindTransitions_TestConfig_Isolate_ptr_TestConfig_ptr_UpdateDirectionCheck_f8aac(isolate, (&raw mut configs as *mut FieldTypeTrackingTest_ElementsKindTransitionFromMapOwningDescriptor_Test_TestBody_TestConfig).add(i), *direction);
                     i = i.wrapping_add(1);
                 }
@@ -10341,7 +10432,7 @@ impl FieldTypeTrackingTest_ElementsKindTransitionFromMapNotOwningDescriptor_Test
             let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const UpdateDirectionCheck, __size_: 2 };
             for direction in rt::each(range_1.begin(), range_1.end()) {
                 let mut i: usize = 0;
-                while i < size_of::<[i8; 3]>() {
+                while i < rt::len(&raw const configs) {
                     field_type_tracking_unittest_TestMultipleElementsKindTransitions_TestConfig_Isolate_ptr_TestConfig_ptr_UpdateDirectionCheck_68cc4(isolate, (&raw mut configs as *mut FieldTypeTrackingTest_ElementsKindTransitionFromMapNotOwningDescriptor_Test_TestBody_TestConfig).add(i), *direction);
                     i = i.wrapping_add(1);
                 }
@@ -10430,6 +10521,8 @@ impl FieldTypeTrackingTest_ElementsKindTransitionFromMapNotOwningDescriptor_Test
     #[inline]
     pub unsafe fn Transition(this: *mut Self, map: DirectHandle<Map>, expectations: *mut Expectations) -> Handle<Map> {
         let any_type = FieldType::Any_Isolate_ptr((*this).isolate);
+        // Add one more transition to |map| in order to prevent descriptors
+        // ownership.
         rt::check!(
             Map::owns_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -10468,6 +10561,29 @@ impl FieldTypeTrackingTest_ElementsKindTransitionFromMapNotOwningDescriptor_Test
     }
 }
 
+//
+// A set of tests for the prototype transition case.
+//
+// This test ensures that field generalization is correctly propagated across an
+// UpdatePrototype transition.
+//
+// In the case of prototype transitions the transition tree is actually
+// reshaped as:
+//
+//  {} - p0B - p1B - p2B - p3B - p4B: |map_b|
+//  ^
+//  |
+//  * - prototype transition
+//  |
+//  {} - p0A - p1A - p2A - p3A - p4A: |map_a|
+//
+//  And the updates go via the MapUpdater. Thus generalizations from map_a to
+//  map_b happen during UpdatePrototype, (i.e., on the transition of the next
+//  object).
+//
+// By design updates currently only happen in forward direction, i.e., changes
+// to map_a are propagated to map_b, but not the inverse.
+
 pub unsafe fn field_type_tracking_unittest_TestMultiplePrototypeTransitions_TestConfig_Isolate_ptr_TestConfig_ptr_2545_f6623(
     isolate: *mut Isolate,
     config: *mut FieldTypeTrackingTest_PrototypeTransitionFromMapNotOwningDescriptor_Test_TestBody_TestConfig,
@@ -10477,20 +10593,28 @@ pub unsafe fn field_type_tracking_unittest_TestMultiplePrototypeTransitions_Test
         isolate,
     );
     let any_type = FieldType::Any_Isolate_ptr(isolate);
+    // Smi + HeapObject -> Tagged
+
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
+    // HeapObject + HeapObject -> Tagged
+
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
+    // Double + HeapObject -> Tagged
+
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
+    // Smi + Double -> Double
+
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, kDeprecation, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, kDeprecation, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_bea43(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, kDeprecation, update_direction_check::kFwd);
@@ -10505,20 +10629,28 @@ pub unsafe fn field_type_tracking_unittest_TestMultiplePrototypeTransitions_Test
         isolate,
     );
     let any_type = FieldType::Any_Isolate_ptr(isolate);
+    // Smi + HeapObject -> Tagged
+
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
+    // HeapObject + HeapObject -> Tagged
+
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
+    // Double + HeapObject -> Tagged
+
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::HeapObject(), type_: value_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Tagged(), type_: any_type }, kFieldOwnerDependency, update_direction_check::kFwd);
+    // Smi + Double -> Double
+
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kConst, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, kDeprecation, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kConst, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, kDeprecation, update_direction_check::kFwd);
     field_type_tracking_unittest_TestGeneralizeFieldWithSpecialTransition_TestConfig_Isolate_ptr_TestConfig_ptr_CRFTData_ref_CRFTDat_16452(isolate, config, &CRFTData { constness: property_constness::kMutable, representation: Representation::Smi(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, &CRFTData { constness: property_constness::kMutable, representation: Representation::Double(), type_: any_type }, kDeprecation, update_direction_check::kFwd);
@@ -10846,6 +10978,10 @@ impl FieldTypeTrackingTest_PrototypeTransitionFromMapNotOwningDescriptor_Test_Te
     }
 }
 
+//
+// A set of tests for higher level transitioning mechanics.
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionToDataFieldOperator {
@@ -10948,7 +11084,7 @@ impl TransitionToAccessorConstantOperator {
     }
 }
 
-// Checks that field generalization happened.
+/// Checks that field generalization happened.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldGeneralizationChecker {
@@ -11027,7 +11163,7 @@ impl FieldGeneralizationChecker {
     }
 }
 
-// Checks that existing transition was taken as is.
+/// Checks that existing transition was taken as is.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SameMapChecker {
@@ -11061,21 +11197,21 @@ impl SameMapChecker {
     }
 }
 
-// This test transitions to various property types under different
-// circumstances.
-// Plan:
-// 1) create a |map| with p0..p3 properties.
-// 2) create |map1| by adding "p4" to |map0|.
-// 3) create |map2| by transition to "p4" from |map0|.
-//
-//                       + - p4B: |map2|
-//                       |
-//  {} - p0 - p1 - pA - p3: |map|
-//                       |
-//                       + - p4A: |map1|
-//
-// where "p4A" and "p4B" differ only in the attributes.
-//
+/// This test transitions to various property types under different
+/// circumstances.
+/// Plan:
+/// 1) create a |map| with p0..p3 properties.
+/// 2) create |map1| by adding "p4" to |map0|.
+/// 3) create |map2| by transition to "p4" from |map0|.
+///
+///                       + - p4B: |map2|
+///                       |
+///  {} - p0 - p1 - pA - p3: |map|
+///                       |
+///                       + - p4A: |map1|
+///
+/// where "p4A" and "p4B" differ only in the attributes.
+///
 pub unsafe fn TestTransitionTo_ddb2(
     isolate: *mut Isolate,
     transition_op1: *mut TransitionToAccessorConstantOperator,
@@ -11892,6 +12028,9 @@ impl FieldTypeTrackingTest_TransitionAccessorConstantToSameAccessorConstant_Test
     pub unsafe fn dtor(this: *mut Self) { FieldTypeTrackingTest::dtor(this as *mut FieldTypeTrackingTest); }
 }
 
+// TODO(ishell): add this test once IS_ACCESSOR_FIELD_SUPPORTED is supported.
+// TEST(TransitionAccessorConstantToAnotherAccessorConstant)
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldTypeTrackingTest_HoleyHeapNumber_Test {
@@ -11933,6 +12072,8 @@ impl FieldTypeTrackingTest_HoleyHeapNumber_Test {
         FieldTypeTrackingTest::ctor(this as *mut FieldTypeTrackingTest);
         *(this as *mut *const rt::Table) =
             &raw const FieldTypeTrackingTest_HoleyHeapNumber_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(ishell): add this test once IS_ACCESSOR_FIELD_SUPPORTED is supported.
+        // TEST(TransitionAccessorConstantToAnotherAccessorConstant)
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -12570,6 +12711,8 @@ impl FieldTypeTrackingTest_NormalizeToMigrationTarget_Test {
             existing_normalized_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             true,
         );
+        // Normalizing a second map should hit the normalized map cache, including it
+        // being OK for the new map to be a migration target.
         rt::check!(
             !Map::is_migration_target(base_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -12844,6 +12987,10 @@ impl FieldTypeTrackingTest_CheckFitsRepresentationPredicate_Test {
         let rep_double = Representation::Double();
         let rep_heapobject = Representation::HeapObject();
         let rep_tagged = Representation::Tagged();
+        // Verify the behavior of Object::FitsRepresentation() with and
+        // without coercion. A Smi can be "coerced" into a Double
+        // representation by converting it to a HeapNumber. If coercion is
+        // disallowed, that query should fail.
         let _cmp = CmpEQImpl_bool_bool(
             Object::FitsRepresentation(
                 Tagged_Object::new_TaggedImpl_1_usize(smi_value.internal_op_deref_const_d0b72().base),

@@ -77,12 +77,12 @@ use crate::src::wasm::wasm_objects::{WasmImportData, WasmInternalFunction, WasmT
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// This is just to avoid some corner cases, especially since we allow recursive
-// inlining.
+/// This is just to avoid some corner cases, especially since we allow recursive
+/// inlining.
 pub const kMaxDepthForInlining: i32 = 50;
 
-// Provides convenience accessors for the common layout of nodes having either
-// the {JSCall} or the {JSConstruct} operator.
+/// Provides convenience accessors for the common layout of nodes having either
+/// the {JSCall} or the {JSConstruct} operator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallAccessor {
@@ -215,6 +215,7 @@ impl JSInliner {
                         // The projection is requesting the inlinee function context.
                         AdvancedReducer::Replace_Node_ptr_Node_ptr(this as *mut AdvancedReducer, use_, context);
                     } else {
+                        // Using the dispatch handle here isn't currently supported.
                         // Call has fewer arguments than required, fill with undefined.
                         AdvancedReducer::Replace_Node_ptr_Node_ptr(
                             this as *mut AdvancedReducer,
@@ -416,6 +417,9 @@ impl JSInliner {
         }
     }
 
+    /// TODO(victorgomes): This function is used to create 3 *quite* different
+    /// artificial frame states, we should perhaps split it into three different
+    /// functions.
     pub unsafe fn CreateArtificialFrameState(
         this: *mut Self,
         node: *mut Node,
@@ -520,9 +524,9 @@ pub unsafe fn NeedsImplicitReceiver(shared_info: SharedFunctionInfoRef) -> bool 
 }
 
 impl JSInliner {
-    // Determines whether the call target of the given call {node} is statically
-    // known and can be used as an inlining candidate. The {SharedFunctionInfo} of
-    // the call target is provided (the exact closure might be unknown).
+    /// Determines whether the call target of the given call {node} is statically
+    /// known and can be used as an inlining candidate. The {SharedFunctionInfo} of
+    /// the call target is provided (the exact closure might be unknown).
     pub unsafe fn DetermineCallTarget(this: *mut Self, node: *mut Node) -> OptionalRef<SharedFunctionInfoRef> {
         let target = Node::InputAt(node, JSCallOrConstructNode::TargetIndex());
         let match_ = HeapObjectMatcher::new(target);
@@ -573,11 +577,11 @@ impl JSInliner {
         OptionalRef::<SharedFunctionInfoRef>::new_nullopt_t(nullopt)
     }
 
-    // Determines statically known information about the call target (assuming that
-    // the call target is known according to {DetermineCallTarget} above). The
-    // following static information is provided:
-    //  - context         : The context (as SSA value) bound by the call target.
-    //  - feedback_vector : The target is guaranteed to use this feedback vector.
+    /// Determines statically known information about the call target (assuming that
+    /// the call target is known according to {DetermineCallTarget} above). The
+    /// following static information is provided:
+    ///  - context         : The context (as SSA value) bound by the call target.
+    ///  - feedback_vector : The target is guaranteed to use this feedback vector.
     pub unsafe fn DetermineCallContext(
         this: *mut Self,
         node: *mut Node,
@@ -589,6 +593,7 @@ impl JSInliner {
             && ObjectRef::IsJSFunction(&HeapObjectMatcher::Ref(&raw const match_, Self::broker(this)).base)
         {
             let function = ObjectRef::AsJSFunction(&HeapObjectMatcher::Ref(&raw const match_, Self::broker(this)).base);
+            // This was already ensured by DetermineCallTarget
             rt::check!(
                 JSFunctionRef::feedback_vector(&raw const function, Self::broker(this)).has_value(),
                 V8_Fatal,
@@ -631,6 +636,7 @@ impl JSInliner {
             NodeProperties::ReplaceEffectInput(node, effect, 0);
             return cell;
         }
+        // Must succeed.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -674,6 +680,8 @@ impl JSInliner {
             }
         }
         if native_module as *const NativeModule != (*this).wasm_native_module_ {
+            // Inlining of multiple wasm modules into the same JS function is not
+            // supported.
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
                     rt::temp!(t_3, StdoutStream);
@@ -698,6 +706,10 @@ impl JSInliner {
             (*call_node).base.base.base.to_Node_ptr(),
             std::ptr::null_mut::<*mut Node>(),
         ) {
+            // TODO(14034): It would be useful to also support inlining of wasm
+            // functions if they are surrounded by a try block which requires further
+            // work, so that the wasm trap gets forwarded to the corresponding catch
+            // block.
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
                     rt::temp!(t_4, StdoutStream);
@@ -989,8 +1001,13 @@ impl JSInliner {
             }
             Node_UseEdges_iterator::op_inc(&raw mut begin_1);
         }
+        // 2) Handle all graph terminators for the callee.
+        // Special case here: There is only one call terminator.
         let terminator = Node::inputs(inlinee_end).begin().op_deref();
         Node::Kill(inlinee_end);
+        // 3) Rewire unhandled calls to the handler.
+        // This is not supported yet resulting in exceptional calls being treated
+        // as non-inlineable.
         // 4) Handle return values.
         let return_values = Node::InputCount(terminator);
         // Subtract effect, control and drop count.
@@ -1030,6 +1047,8 @@ impl JSInliner {
         );
     }
 
+    /// Can be used by inlining heuristics or by testing code directly, without
+    /// using the above generic reducer interface of the inlining machinery.
     pub unsafe fn ReduceJSCall(this: *mut Self, node: *mut Node) -> Reduction {
         let call = JSCallAccessor::new(node);
         if Node::InputCount(node) > Code::kMaxArguments - 10 {
@@ -1057,6 +1076,9 @@ impl JSInliner {
             Self::broker(this),
         );
         if inlineability != SharedFunctionInfo::kIsInlineable {
+            // The function is no longer inlineable. The only way this can happen is if
+            // the function had its optimization disabled in the meantime, e.g. because
+            // another optimization job failed too often.
             let _cmp = CmpEQImpl_Inlineability_d30f(
                 inlineability,
                 turboshaft_any_of_2aecf::<SharedFunctionInfo_Inlineability, __tuple_impl_960a>::new_Inlineability_ref(
@@ -1093,6 +1115,9 @@ impl JSInliner {
             }
             return Reducer::NoChange();
         }
+        // NOTE: Even though we bailout in the kHasOptimizationDisabled case above, we
+        // won't notice if the function's optimization is disabled after this point.
+
         // Constructor must be constructable.
         if Node::opcode(node) == IrOpcode::kJSConstruct
             && !IsConstructable(SharedFunctionInfoRef::kind(
@@ -1203,6 +1228,11 @@ impl JSInliner {
         }
         let mut exception_target: *mut Node = std::ptr::null_mut::<Node>();
         NodeProperties::IsExceptionalCall(node, &raw mut exception_target);
+        // JSInliningHeuristic has already filtered candidates without a BytecodeArray
+        // based on SharedFunctionInfoRef::GetInlineability. For the inlineable ones
+        // (kIsInlineable), the broker holds a reference to the bytecode array, which
+        // prevents it from getting flushed.  Therefore, the following check should
+        // always hold true.
         rt::check!(
             SharedFunctionInfoRef::is_compiled(OptionalRef_ArrowOperatorHelper::<SharedFunctionInfoRef>::op_arrow(
                 &mut shared_info.compiler_op_arrow_const_f554e()
@@ -1220,6 +1250,12 @@ impl JSInliner {
                 JSHeapBroker::local_isolate_or_isolate(Self::broker(this)),
             )
         {
+            // This case is expected to be very rare, since we generate source
+            // positions for all functions when debugging or profiling are turned
+            // on (see Isolate::NeedsDetailedOptimizedCodeLineInfo). Source
+            // positions should only be missing here if there is a race between 1)
+            // enabling/disabling the debugger/profiler, and 2) this compile job.
+            // In that case, we simply don't inline.
             if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
                 {
                     rt::temp!(t_5, StdoutStream);
@@ -1275,6 +1311,10 @@ impl JSInliner {
                 );
             }
         }
+        // ----------------------------------------------------------------
+        // After this point, we've made a decision to inline this function.
+        // We shall not bailout from inlining if we got here.
+
         let bytecode_array = SharedFunctionInfoRef::GetBytecodeArray(
             OptionalRef_ArrowOperatorHelper::<SharedFunctionInfoRef>::op_arrow(
                 &mut shared_info.compiler_op_arrow_const_f554e(),
@@ -1384,7 +1424,7 @@ impl JSInliner {
             // call, we create an observable deoptimization point after the receiver
             // instantiation but before the invocation (i.e. inside {JSConstructStub}
             // where execution continues at {construct_stub_create_deopt_pc_offset}).
-            let mut receiver = JSGraph::TdzHoleConstant(Self::jsgraph(this)).to_Node_ptr();
+            let mut receiver = JSGraph::TdzHoleConstant(Self::jsgraph(this)).to_Node_ptr(); // Implicit receiver.
             let caller_context = NodeProperties::GetContextInput(node);
             if NeedsImplicitReceiver(shared_info.compiler_op_deref_const_3823a()) {
                 let mut effect = n.base.base.effect();
@@ -1423,7 +1463,7 @@ impl JSInliner {
                     effect,
                     control,
                 );
-                ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut uncaught_subcalls, &raw const create);
+                ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut uncaught_subcalls, &raw const create); // Adds {IfSuccess} & {IfException}.
                 NodeProperties::ReplaceControlInput(node, create, 0);
                 NodeProperties::ReplaceEffectInput(node, create, 0);
                 // Placeholder to hold {node}'s value dependencies while {node} is
@@ -1450,7 +1490,7 @@ impl JSInliner {
                     node,
                     create,
                 );
-                receiver = create;
+                receiver = create; // The implicit receiver.
                 AdvancedReducer::ReplaceWithValue(
                     this as *mut AdvancedReducer,
                     dummy,
@@ -1633,9 +1673,9 @@ impl JSInliner {
     }
 }
 
-// The JSInliner provides the core graph inlining machinery. Note that this
-// class only deals with the mechanics of how to inline one graph into another,
-// heuristics that decide what and how much to inline are beyond its scope.
+/// The JSInliner provides the core graph inlining machinery. Note that this
+/// class only deals with the mechanics of how to inline one graph into another,
+/// heuristics that decide what and how much to inline are beyond its scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSInliner {
@@ -1647,8 +1687,8 @@ pub struct JSInliner {
     pub source_positions_: *mut SourcePositionTable,
     pub node_origins_: *mut NodeOriginTable,
     pub wasm_native_module_: *const NativeModule,
-    // Inline not only the wasm wrapper but also the wasm function itself if
-    // inlining into JavaScript is supported and the function is small enough.
+    /// Inline not only the wasm wrapper but also the wasm function itself if
+    /// inlining into JavaScript is supported and the function is small enough.
     pub inline_wasm_fct_if_supported_: bool,
 }
 
@@ -1704,6 +1744,7 @@ impl JSInliner {
         (*this).node_origins_ = node_origins;
         (*this).wasm_native_module_ = wasm_native_module;
         (*this).inline_wasm_fct_if_supported_ = inline_wasm_fct_if_supported;
+        // In case WebAssembly is disabled.
     }
 
     #[inline]
@@ -1742,7 +1783,7 @@ impl JSInliner {
     #[inline]
     pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph_ }
 
-    // TODO(neis): Make heap broker a component of JSGraph?
+    /// TODO(neis): Make heap broker a component of JSGraph?
     #[inline]
     pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker_ }
 

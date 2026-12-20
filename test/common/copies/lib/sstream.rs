@@ -11,6 +11,8 @@
 
 use crate::lib::sstream::stringstream;
 
+// Class template basic_stringstream [stringstream]
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct stringstream_vtable {

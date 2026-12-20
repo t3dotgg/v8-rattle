@@ -249,7 +249,7 @@ impl InRangeImpl<i8> {
             if *val != prev {
                 break;
             }
-        }
+        } // Make sure Mutate really mutates.
     }
 
     #[inline]
@@ -502,7 +502,7 @@ impl InRangeImpl<i32> {
             if *val != prev {
                 break;
             }
-        }
+        } // Make sure Mutate really mutates.
     }
 
     #[inline]
@@ -748,7 +748,7 @@ impl InRangeImpl<u8> {
             if *val != prev {
                 break;
             }
-        }
+        } // Make sure Mutate really mutates.
     }
 
     #[inline]
@@ -994,7 +994,7 @@ impl InRangeImpl<u32> {
             if *val != prev {
                 break;
             }
-        }
+        } // Make sure Mutate really mutates.
     }
 
     #[inline]

@@ -200,6 +200,9 @@ pub unsafe fn start_kOp0() {
     );
 }
 
+// -----------------------------------------------------------------------------
+// Branch
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test {
@@ -243,6 +246,8 @@ impl CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test {
         CommonOperatorReducerTest::ctor(this as *mut CommonOperatorReducerTest, 1);
         *(this as *mut *const rt::Table) =
             &raw const CommonOperatorReducerTest_BranchWithInt32ZeroConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Branch
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2047,6 +2052,9 @@ impl CommonOperatorReducerTest_BranchWithSelect_Test {
     pub unsafe fn dtor(this: *mut Self) { CommonOperatorReducerTest::dtor(this as *mut CommonOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Merge
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorReducerTest_MergeOfUnusedDiamond0_Test {
@@ -2089,6 +2097,8 @@ impl CommonOperatorReducerTest_MergeOfUnusedDiamond0_Test {
         CommonOperatorReducerTest::ctor(this as *mut CommonOperatorReducerTest, 1);
         *(this as *mut *const rt::Table) =
             &raw const CommonOperatorReducerTest_MergeOfUnusedDiamond0_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Merge
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2505,6 +2515,9 @@ impl CommonOperatorReducerTest_MergeOfUnusedDiamond1_Test {
     pub unsafe fn dtor(this: *mut Self) { CommonOperatorReducerTest::dtor(this as *mut CommonOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// EffectPhi
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorReducerTest_EffectPhiWithMerge_Test {
@@ -2547,6 +2560,8 @@ impl CommonOperatorReducerTest_EffectPhiWithMerge_Test {
         CommonOperatorReducerTest::ctor(this as *mut CommonOperatorReducerTest, 1);
         *(this as *mut *const rt::Table) =
             &raw const CommonOperatorReducerTest_EffectPhiWithMerge_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // EffectPhi
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2961,6 +2976,9 @@ impl CommonOperatorReducerTest_EffectPhiWithLoop_Test {
     pub unsafe fn dtor(this: *mut Self) { CommonOperatorReducerTest::dtor(this as *mut CommonOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Phi
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorReducerTest_PhiWithMerge_Test {
@@ -3002,6 +3020,8 @@ impl CommonOperatorReducerTest_PhiWithMerge_Test {
         CommonOperatorReducerTest::ctor(this as *mut CommonOperatorReducerTest, 1);
         *(this as *mut *const rt::Table) =
             &raw const CommonOperatorReducerTest_PhiWithMerge_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Phi
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3952,6 +3972,9 @@ impl CommonOperatorReducerTest_PhiToFloat64Abs_Test {
     pub unsafe fn dtor(this: *mut Self) { CommonOperatorReducerTest::dtor(this as *mut CommonOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Return
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorReducerTest_ReturnWithPhiAndEffectPhiAndMerge_Test {
@@ -3996,6 +4019,8 @@ impl CommonOperatorReducerTest_ReturnWithPhiAndEffectPhiAndMerge_Test {
         *(this as *mut *const rt::Table) =
             &raw const CommonOperatorReducerTest_ReturnWithPhiAndEffectPhiAndMerge_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Return
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4465,6 +4490,7 @@ impl CommonOperatorReducerTest_MultiReturnWithPhiAndEffectPhiAndMerge_Test {
             branch_semantics::kJS,
             MachineOperatorBuilder::kNoFlags,
         );
+        // For now a return with multiple return values should not be reduced.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!r.Changed()),
@@ -4562,6 +4588,9 @@ impl CommonOperatorReducerTest_MultiReturnWithPhiAndEffectPhiAndMerge_Test {
     pub unsafe fn dtor(this: *mut Self) { CommonOperatorReducerTest::dtor(this as *mut CommonOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Select
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorReducerTest_SelectWithSameThenAndElse_Test {
@@ -4605,6 +4634,8 @@ impl CommonOperatorReducerTest_SelectWithSameThenAndElse_Test {
         CommonOperatorReducerTest::ctor(this as *mut CommonOperatorReducerTest, 1);
         *(this as *mut *const rt::Table) =
             &raw const CommonOperatorReducerTest_SelectWithSameThenAndElse_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Select
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5963,6 +5994,9 @@ impl CommonOperatorReducerTest_SelectToFloat64Abs_Test {
     pub unsafe fn dtor(this: *mut Self) { CommonOperatorReducerTest::dtor(this as *mut CommonOperatorReducerTest); }
 }
 
+// -----------------------------------------------------------------------------
+// Switch
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorReducerTest_SwitchInputMatchesCaseWithDefault_Test {
@@ -6007,6 +6041,8 @@ impl CommonOperatorReducerTest_SwitchInputMatchesCaseWithDefault_Test {
         *(this as *mut *const rt::Table) =
             &raw const CommonOperatorReducerTest_SwitchInputMatchesCaseWithDefault_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Switch
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

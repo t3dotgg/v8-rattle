@@ -19,6 +19,12 @@
 
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 
+// Versions of the `struct stat' data structure.
+
+// i386 versions of the `xmknod' interface.
+
+// x86-64 versions of the `xmknod' interface.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct stat {
@@ -33,12 +39,12 @@ pub struct stat {
     pub st_size: isize,
     pub st_blksize: isize,
     pub st_blocks: isize,
-    // Nanosecond resolution timestamps are stored in a format
-    // equivalent to 'struct timespec'.  This is the type used
-    // whenever possible but the Unix namespace rules do not allow the
-    // identifier 'timespec' to appear in the <sys/stat.h> header.
-    // Therefore we have to handle the use of this header in strictly
-    // standard-compliant sources special.
+    /// Nanosecond resolution timestamps are stored in a format
+    /// equivalent to 'struct timespec'.  This is the type used
+    /// whenever possible but the Unix namespace rules do not allow the
+    /// identifier 'timespec' to appear in the <sys/stat.h> header.
+    /// Therefore we have to handle the use of this header in strictly
+    /// standard-compliant sources special.
     pub st_atim: timespec,
     pub st_mtim: timespec,
     pub st_ctim: timespec,

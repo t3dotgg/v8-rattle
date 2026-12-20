@@ -487,6 +487,11 @@ use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
 impl CodeStubAssembler {
+    // Include the non-inl header before the rest of the headers.
+
+    /// The following Call wrappers call an object according to the semantics that
+    /// one finds in the ECMAScript spec, operating on a Callable (e.g. a
+    /// JSFunction or proxy) rather than an InstructionStream object.
     #[inline]
     pub unsafe fn internal_Call_TNode_Context_T_ConvertReceiverMode_TNode_JSAny_07df7<TCallable: Copy, T: Copy>(
         this: *mut Self,
@@ -854,6 +859,8 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Array is any array-like type that has a fixed header followed by
+    /// tagged elements.
     pub unsafe fn internal_LoadArrayElement_T_i32_T_i32_3096_a976f<Array: Copy, TIndex: Copy, TValue: Copy>(
         this: *mut Self,
         array: TNode<Array>,
@@ -898,6 +905,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load a feedback slot from a FeedbackVector.
     pub unsafe fn LoadFeedbackVectorSlot<TIndex: Copy>(
         this: *mut Self,
         feedback_vector: TNode<FeedbackVector>,
@@ -914,6 +922,9 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load an element from an array and untag it and return it as Word32.
+    /// Array is any array-like type that has a fixed header followed by
+    /// tagged elements.
     pub unsafe fn LoadAndUntagToWord32ArrayElement<Array: Copy>(
         this: *mut Self,
         object: TNode<Array>,
@@ -960,6 +971,8 @@ impl CodeStubAssembler {
         let header_size =
             FixedArray::OffsetOfDataStart_FixedArray().wrapping_add(additional_offset).wrapping_sub(kHeapObjectTag);
         let offset = Self::ElementOffsetFromIndex::<TIndex>(this, index_node, HOLEY_ELEMENTS, header_size);
+        // Check that index_node + additional_offset <= object.length.
+        // TODO(cbruni): Use proper LoadXXLength helpers
         if barrier_mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
@@ -993,6 +1006,8 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Calculates array index for given dictionary entry and entry field.
+    /// See Dictionary::EntryToIndex().
     pub unsafe fn EntryToIndex_i32<const N: i32, const M: i32>(
         this: *mut Self,
         entry: TNode<IntPtrT>,
@@ -1010,8 +1025,8 @@ impl CodeStubAssembler {
         )
     }
 
-    // Loads the value for the entry with the given key_index.
-    // Returns a tagged value.
+    /// Loads the value for the entry with the given key_index.
+    /// Returns a tagged value.
     pub unsafe fn LoadValueByKeyIndex_T<ContainerType: Copy, const N: i32>(
         this: *mut Self,
         container: TNode<ContainerType>,
@@ -1027,6 +1042,8 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Loads the details for the entry with the given key_index.
+    /// Returns an untagged int32.
     pub unsafe fn LoadDetailsByKeyIndex_T<ContainerType: Copy, const N: i32>(
         this: *mut Self,
         container: TNode<ContainerType>,
@@ -1057,6 +1074,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Converts [Descriptor/Transition]Array entry number to a fixed array index.
     pub unsafe fn EntryIndexToIndex<const N: i32>(this: *mut Self, entry_index: TNode<Uint32T>) -> TNode<IntPtrT> {
         let entry_size = CodeAssembler::Int32Constant(this as *mut CodeAssembler, N);
         let index = CodeAssembler::Int32Mul_TNode_Word32T(
@@ -1118,9 +1136,9 @@ impl CodeStubAssembler {
         )
     }
 
-    // TODO(solanes): Since we can't use `if constexpr` until we enable C++17 we
-    // have to specialize the BigInt and Word32T cases. Since we can't partly
-    // specialize, we have to specialize all used combinations.
+    /// TODO(solanes): Since we can't use `if constexpr` until we enable C++17 we
+    /// have to specialize the BigInt and Word32T cases. Since we can't partly
+    /// specialize, we have to specialize all used combinations.
     pub unsafe fn StoreElementTypedArrayBigInt<TIndex: Copy>(
         this: *mut Self,
         elements: TNode<RawPtrT>,
@@ -1139,6 +1157,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_low = rt::guard(var_low);
+        // Only used on 32-bit platforms.
         rt::local!(var_high, TypedCodeAssemblerVariable<UintPtrT>);
         TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
             var_high,
@@ -1193,6 +1212,12 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Store value to an elements array with given elements kind.
+    /// TODO(turbofan): For BIGINT64_ELEMENTS and BIGUINT64_ELEMENTS
+    /// we pass {value} as BigInt object instead of int64_t. We should
+    /// teach TurboFan to handle int64_t on 32-bit platforms eventually.
+    /// TODO(solanes): This method can go away and simplify into only one version
+    /// of StoreElement once we have "if constexpr" available to use.
     pub unsafe fn StoreElementTypedArray<TArray: Copy, TIndex: Copy, TValue: Copy>(
         this: *mut Self,
         elements: TNode<TArray>,
@@ -1217,6 +1242,10 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Store value to an elements array with given elements kind.
+    /// TODO(turbofan): For BIGINT64_ELEMENTS and BIGUINT64_ELEMENTS
+    /// we pass {value} as BigInt object instead of int64_t. We should
+    /// teach TurboFan to handle int64_t on 32-bit platforms eventually.
     pub unsafe fn StoreElement<TIndex: Copy, TValue: Copy>(
         this: *mut Self,
         elements: TNode<RawPtrT>,
@@ -1444,22 +1473,22 @@ impl CodeStubAssembler {
     #[inline]
     pub unsafe fn GetClassMapConstant(this: *mut Self) -> TNode<Map> { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // Returns a node that contains a decoded (unsigned!) value of a bit
-    // field |BitField| in |word32|. Returns result as an uint32 node.
+    /// Returns a node that contains a decoded (unsigned!) value of a bit
+    /// field |BitField| in |word32|. Returns result as an uint32 node.
     #[inline]
     pub unsafe fn DecodeWord32<const N: i32, const M: u32>(this: *mut Self, word32: TNode<Word32T>) -> TNode<Uint32T> {
         Self::DecodeWord32_u32(this, word32, N as u32, M)
     }
 
-    // Returns a node that contains a decoded (unsigned!) value of a bit
-    // field |BitField| in |word|. Returns result as a word-size node.
+    /// Returns a node that contains a decoded (unsigned!) value of a bit
+    /// field |BitField| in |word|. Returns result as a word-size node.
     #[inline]
     pub unsafe fn DecodeWord<const N: i32, const M: u32>(this: *mut Self, word: TNode<WordT>) -> TNode<UintPtrT> {
         Self::DecodeWord_u32(this, word, N as u32, M as usize)
     }
 
-    // Returns a node that contains a decoded (unsigned!) value of a bit
-    // field |BitField| in |word32|. Returns result as a word-size node.
+    /// Returns a node that contains a decoded (unsigned!) value of a bit
+    /// field |BitField| in |word32|. Returns result as a word-size node.
     #[inline]
     pub unsafe fn DecodeWordFromWord32<const N: i32, const M: u32>(
         this: *mut Self,
@@ -1471,7 +1500,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if any of the |T|'s bits in given |word32| are set.
+    /// Returns true if any of the |T|'s bits in given |word32| are set.
     #[inline]
     pub unsafe fn internal_IsSetWord32_TNode_Word32T_3401_592cf<const N: u8>(
         this: *mut Self,
@@ -1488,8 +1517,8 @@ impl CodeStubAssembler {
         Self::IsSetWord32(this, word32, N)
     }
 
-    // Returns true if the bit field |BitField| in |word32| is equal to a given
-    // constant |value|. Avoids a shift compared to using DecodeWord32.
+    /// Returns true if the bit field |BitField| in |word32| is equal to a given
+    /// constant |value|. Avoids a shift compared to using DecodeWord32.
     #[inline]
     pub unsafe fn IsEqualInWord32<const N: u32, const M: i32, const K: i32, const L: u32, const N2: i32>(
         this: *mut Self,
@@ -1511,7 +1540,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if all of the |T|'s bits in given |word32| are clear.
+    /// Returns true if all of the |T|'s bits in given |word32| are clear.
     #[inline]
     pub unsafe fn IsClearWord32_3492<const N: u32>(this: *mut Self, word32: TNode<Word32T>) -> TNode<BoolT> {
         Self::IsClearWord32(this, word32, N)
@@ -1838,6 +1867,8 @@ impl CodeStubAssembler {
         rt::local!(done_copy_elements, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(done_copy_elements, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _done_copy_elements = rt::guard(done_copy_elements);
+        // This macro only suport JSObjects.
+        // We do not want to deal with slack-tracking here.
         rt::local!(var_properties, TypedCodeAssemblerVariable_Union_FixedArray_PropertyArray);
         TypedCodeAssemblerVariable_Union_FixedArray_PropertyArray::ctor_T::<
             { PhiMachineRepresentationOf_Union_FixedArray_PropertyArray },
@@ -2082,6 +2113,8 @@ impl CodeStubAssembler {
         rt::local!(done_copy_elements, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(done_copy_elements, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _done_copy_elements = rt::guard(done_copy_elements);
+        // This macro only suport JSObjects.
+        // We do not want to deal with slack-tracking here.
         rt::local!(var_properties, TypedCodeAssemblerVariable_Union_FixedArray_PropertyArray);
         TypedCodeAssemblerVariable_Union_FixedArray_PropertyArray::ctor_T::<
             { PhiMachineRepresentationOf_Union_FixedArray_PropertyArray },
@@ -2467,6 +2500,9 @@ impl<Function: Copy> CodeStubAssembler_FastCloneJSObject_Lambda_call_Lambda<Func
 }
 
 impl CodeStubAssembler {
+    /// Load a trusted pointer field.
+    /// When the sandbox is enabled, these are indirect pointers using the trusted
+    /// pointer table. Otherwise they are regular tagged fields.
     #[inline]
     pub unsafe fn LoadTrustedPointerFromObject_13_13(
         this: *mut Self,
@@ -2808,6 +2844,8 @@ impl CodeStubAssembler_Check_Lambda_193 {
 }
 
 impl CodeStubAssembler {
+    /// Increment the call count for a CALL_IC or construct call.
+    /// The call count is located at feedback_vector[slot_id + 1].
     pub unsafe fn IncrementCallCount(
         this: *mut Self,
         feedback_vector: TNode<FeedbackVector>,
@@ -9022,6 +9060,7 @@ impl CodeStubAssembler {
         false
     }
 
+    /// Round the 32bits payload of the provided word up to the next power of two.
     pub unsafe fn IntPtrRoundUpToPowerOfTwo32(this: *mut Self, mut value: TNode<IntPtrT>) -> TNode<IntPtrT> {
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
@@ -9147,6 +9186,7 @@ impl CodeStubAssembler_WordIsPowerOfTwo_Lambda_397 {
 }
 
 impl CodeStubAssembler {
+    /// Float64 operations.
     pub unsafe fn Float64AlmostEqual(
         this: *mut Self,
         x: TNode<Float64T>,
@@ -9205,6 +9245,7 @@ impl CodeStubAssembler {
         rt::local!(return_x, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(return_x, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _return_x = rt::guard(return_x);
+        // Round up {x} towards Infinity.
         rt::local!(var_x, TypedCodeAssemblerVariable<Float64T>);
         TypedCodeAssemblerVariable::<Float64T>::ctor_T::<{ PhiMachineRepresentationOf_Float64T }>(
             var_x,
@@ -10059,10 +10100,10 @@ impl CodeStubAssembler {
     }
 }
 
-// Taken from slow path of base::bits::CountPopulation, the comments here show
-// C++ code and comments from there for reference.
-// Fall back to divide-and-conquer popcount (see "Hacker's Delight" by Henry
-// S. Warren,  Jr.), chapter 5-1.
+/// Taken from slow path of base::bits::CountPopulation, the comments here show
+/// C++ code and comments from there for reference.
+/// Fall back to divide-and-conquer popcount (see "Hacker's Delight" by Henry
+/// S. Warren,  Jr.), chapter 5-1.
 pub static CodeStubAssembler_PopulationCountFallback_mask: rt::Const<[usize; 3]> =
     rt::Const::new([0x5555555555555555, 0x3333333333333333, 0x0f0f0f0f0f0f0f0f]);
 
@@ -10072,6 +10113,7 @@ impl CodeStubAssembler {
             return CodeAssembler::Word64Popcnt(this as *mut CodeAssembler, value);
         }
         if CodeAssembler::Is32(this as *const CodeAssembler) {
+            // Unsupported.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         CodeAssembler::ReinterpretCast::<Int64T>(
@@ -10114,6 +10156,7 @@ impl CodeStubAssembler {
             return CodeAssembler::Word64Ctz(this as *mut CodeAssembler, value);
         }
         if CodeAssembler::Is32(this as *const CodeAssembler) {
+            // Unsupported.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         // Same fallback as in base::bits::CountTrailingZeros.
@@ -10216,6 +10259,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// TODO(v8:10047): Get rid of these conversions eventually.
     pub unsafe fn TaggedIndexToSmi(this: *mut Self, value: TNode<TaggedIndex>) -> TNode<Smi> {
         if SmiValuesAre32Bits() {
             return CodeAssembler::BitcastWordToTaggedSigned(
@@ -10281,6 +10325,9 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Pointer compression specific. Ensures that the upper 32 bits of a Smi
+    /// contain the sign of a lower 32 bits so that the Smi can be directly used
+    /// as an index in element offset computation.
     pub unsafe fn NormalizeSmiIndex(this: *mut Self, mut smi_index: TNode<Smi>) -> TNode<Smi> {
         let raw = Self::TruncateWordToInt32(
             this,
@@ -10316,6 +10363,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Returns true iff the given value fits into smi range and is >= 0.
     pub unsafe fn IsValidPositiveSmi(this: *mut Self, value: TNode<IntPtrT>) -> TNode<BoolT> {
         let mut constant_value: isize = 0;
         if CodeAssembler::TryToIntPtrConstant_TNode_IntegralT(
@@ -10339,6 +10387,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Tag an IntPtr as a Smi value.
     pub unsafe fn SmiTag(this: *mut Self, value: TNode<IntPtrT>) -> TNode<Smi> {
         let mut constant_value: i32 = 0;
         if CodeAssembler::TryToInt32Constant(
@@ -10352,6 +10401,7 @@ impl CodeStubAssembler {
         Self::SmiFromInt32(this, Self::TruncateIntPtrToInt32(this, value))
     }
 
+    /// Untag a Smi value as an IntPtr.
     pub unsafe fn SmiUntag(this: *mut Self, value: TNode<Smi>) -> TNode<IntPtrT> {
         let mut constant_value: isize = 0;
         if CodeAssembler::TryToIntPtrConstant(this as *mut CodeAssembler, value, &raw mut constant_value) {
@@ -10398,10 +10448,13 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Untag a positive Smi value as an IntPtr, it's slightly better than
+    /// SmiUntag() because it doesn't have to do sign extension.
     pub unsafe fn PositiveSmiUntag(this: *mut Self, value: TNode<Smi>) -> TNode<IntPtrT> {
         Self::ChangePositiveInt32ToIntPtr(this, Self::SmiToInt32(this, value))
     }
 
+    /// Smi conversions.
     pub unsafe fn SmiToFloat64(this: *mut Self, value: TNode<Smi>) -> TNode<Float64T> {
         CodeAssembler::ChangeInt32ToFloat64(this as *mut CodeAssembler, Self::SmiToInt32(this, value))
     }
@@ -10862,7 +10915,9 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Select the minimum of the two provided Number values.
     pub unsafe fn NumberMax(this: *mut Self, a: TNode_Number, b: TNode_Number) -> TNode_Number {
+        // TODO(danno): This could be optimized by specifically handling smi cases.
         rt::local!(result, TypedCodeAssemblerVariable_Number);
         TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
             result,
@@ -10895,7 +10950,9 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable_Number::value(result)
     }
 
+    /// Select the minimum of the two provided Number values.
     pub unsafe fn NumberMin(this: *mut Self, a: TNode_Number, b: TNode_Number) -> TNode_Number {
+        // TODO(danno): This could be optimized by specifically handling smi cases.
         rt::local!(result, TypedCodeAssemblerVariable_Number);
         TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
             result,
@@ -10928,6 +10985,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable_Number::value(result)
     }
 
+    /// Computes a % b for Smi inputs a and b; result is not necessarily a Smi.
     pub unsafe fn SmiMod(this: *mut Self, a: TNode<Smi>, b: TNode<Smi>) -> TNode_Number {
         rt::local!(var_result, TypedCodeAssemblerVariable_Number);
         TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
@@ -11056,6 +11114,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable_Number::value(var_result)
     }
 
+    /// Computes a * b for Smi inputs a and b; result is not necessarily a Smi.
     pub unsafe fn SmiMul(this: *mut Self, a: TNode<Smi>, b: TNode<Smi>) -> TNode_Number {
         rt::local!(var_result, TypedCodeAssemblerVariable_Number);
         TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
@@ -11187,6 +11246,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable_Number::value(var_result)
     }
 
+    /// Tries to compute dividend / divisor for Smi inputs; branching to bailout
+    /// if the division needs to be performed as a floating point operation.
     pub unsafe fn TrySmiDiv(
         this: *mut Self,
         dividend: TNode<Smi>,
@@ -11296,6 +11357,11 @@ impl CodeStubAssembler {
         Self::SmiFromInt32(this, untagged_result)
     }
 
+    /// Compares two Smis a and b as if they were converted to strings and then
+    /// compared lexicographically. Returns:
+    /// -1 iff x < y.
+    ///  0 iff x == y.
+    ///  1 iff x > y.
     pub unsafe fn SmiLexicographicCompare(this: *mut Self, x: TNode<Smi>, y: TNode<Smi>) -> TNode<Smi> {
         let smi_lexicographic_compare = CodeAssembler::ExternalConstant(
             this as *mut CodeAssembler,
@@ -11320,6 +11386,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Returns Smi::zero() if no CoverageInfo exists.
     pub unsafe fn GetCoverageInfo(this: *mut Self, sfi: TNode<SharedFunctionInfo>) -> TNode<Object> {
         let f = CodeAssembler::ExternalConstant(
             this as *mut CodeAssembler,
@@ -11384,6 +11451,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Check a value for smi-ness
     pub unsafe fn TaggedIsSmi(this: *mut Self, a: TNode<MaybeObject>) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
@@ -11409,6 +11477,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Check a value for HeapObject-ness (for a heap object tag bit).
     pub unsafe fn TaggedIsStrongHeapObject(this: *mut Self, a: TNode<MaybeObject>) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
@@ -11434,6 +11503,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Check that the value is a non-negative smi.
     pub unsafe fn TaggedIsPositiveSmi(this: *mut Self, a: TNode<Object>) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
@@ -11541,6 +11611,11 @@ impl CodeStubAssembler {
             ),
         );
         let kExecutableAndTrustedMask = BitField_bool_12_1::base_kMask_30aef | BitField_bool_4_1::base_kMask_3af7d;
+        // This check might fail when we try to compare objects in different pointer
+        // compression cages (e.g. the one used by code space or trusted space) with
+        // each other. The main legitimate case when such "mixed" comparison could
+        // happen is comparing two AbstractCode objects. If that's the case one must
+        // use SafeEqual().
         Self::FastCheck(
             this,
             CodeAssembler::Word32Equal_TNode_Word32T(
@@ -11559,8 +11634,10 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
         Self::Bind(this, done);
+        // LINT.ThenChange(/src/objects/tagged-impl.cc:CheckObjectComparisonAllowed)
     }
 
+    /// Check that a word has a word-aligned address.
     pub unsafe fn WordIsAligned(this: *mut Self, word: TNode<WordT>, alignment: usize) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
@@ -11618,6 +11695,11 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Branches to {if_true} when --force-slow-path flag has been passed.
+    /// It's used for testing to ensure that slow path implementation behave
+    /// equivalent to corresponding fast paths (where applicable).
+    ///
+    /// Works only with V8_ENABLE_FORCE_SLOW_PATH compile time flag. Nop otherwise.
     pub unsafe fn GotoIfForceSlowPath(this: *mut Self, if_true: *mut CodeAssemblerLabel) {
         let enable_force_slow_path = true;
         rt::local!(done, CodeAssemblerLabel);
@@ -11661,6 +11743,10 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Checks if given iterable is an indexed interceptor that supports fast
+    /// iterable-to-list conversion. In case one of the required checks fail
+    /// it also resets the supports-fast-iterable-to-list bit in the
+    /// interceptor's map.
     pub unsafe fn BranchIfFastIterableToListInterceptor(
         this: *mut Self,
         iterable: TNode<JSAnyNotSmi>,
@@ -11797,6 +11883,12 @@ impl CodeStubAssembler {
         rt::local!(if_out_of_memory, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_out_of_memory, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_out_of_memory = rt::guard(if_out_of_memory);
+        // TODO(jgruber,jkummerow): Extract the slow paths (= probably everything
+        // but bump pointer allocation) into a builtin to save code space. The
+        // size_in_bytes check may be moved there as well since a non-smi
+        // size_in_bytes probably doesn't fit into the bump pointer region
+        // (double-check that).
+
         let mut size_in_bytes_constant: isize = 0;
         let mut size_in_bytes_is_constant = false;
         if CodeAssembler::TryToIntPtrConstant_TNode_IntegralT(
@@ -11822,6 +11914,7 @@ impl CodeStubAssembler {
         }
         let top = CodeAssembler::Load_RawPtrT(this as *mut CodeAssembler, top_address.to_Node_ptr());
         let limit = CodeAssembler::Load_RawPtrT(this as *mut CodeAssembler, limit_address.to_Node_ptr());
+        // If there's not enough space, call the runtime.
         rt::local!(result, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             result,
@@ -11952,6 +12045,7 @@ impl CodeStubAssembler {
             );
         }
         CodeAssembler::Goto(this as *mut CodeAssembler, out);
+        // When there is enough space, return `top' and bump it up.
         Self::Bind(this, no_runtime_call);
         {
             CodeAssembler::StoreNoWriteBarrier(
@@ -12076,6 +12170,10 @@ impl CodeStubAssembler {
         top_address: TNode<RawPtrT>,
         limit_address: TNode<RawPtrT>,
     ) -> TNode<HeapObject> {
+        // TODO(ishell, v8:8875): Consider using aligned allocations once the
+        // allocation alignment inconsistency is fixed. For now we keep using
+        // unaligned access since both x64 and arm64 architectures (where pointer
+        // compression is supported) allow unaligned access to doubles and full words.
         // Allocation on 64 bit machine is naturally double aligned
         Self::AllocateRaw(
             this,
@@ -12086,6 +12184,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Allocate an object of the given size.
     pub unsafe fn AllocateInNewSpace_TNode_IntPtrT(
         this: *mut Self,
         size_in_bytes: TNode<IntPtrT>,
@@ -12188,6 +12287,9 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Branches to {if_true} if ToBoolean applied to {value} yields true,
+    /// otherwise goes to {if_false}. Optionally skips the check for Smi values
+    /// and static root values, in case those are inlined.
     pub unsafe fn BranchIfToBooleanIsTrue_bool(
         this: *mut Self,
         value: TNode<Object>,
@@ -12433,6 +12535,10 @@ impl CodeStubAssembler {
         );
     }
 
+    //
+    // ExternalPointerT-related functionality.
+    //
+
     pub unsafe fn ExternalPointerTableAddress(this: *mut Self, tag_range: TagRange) -> TNode<RawPtrT> {
         if IsSharedExternalPointerType(tag_range) {
             let table_address_address =
@@ -12487,6 +12593,9 @@ impl CodeStubAssembler {
             SYSTEM_POINTER_ELEMENTS,
             0,
         );
+        // We don't expect to see empty fields here. If this is ever needed, consider
+        // using an dedicated empty value entry for those tags instead (i.e. an entry
+        // with the right tag and nullptr payload).
         let entry = CodeAssembler::Load_IntPtrT_TNode_WordT(
             this as *mut CodeAssembler,
             table.to_Node_ptr(),
@@ -12530,6 +12639,7 @@ impl CodeStubAssembler {
                 ),
             );
         } else {
+            // Not currently supported. Implement once needed.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         TNode::<RawPtrT>::new_T::<IntPtrT>(CodeAssembler::UncheckedCast::<WordT, IntPtrT>(
@@ -12716,7 +12826,7 @@ impl CodeStubAssembler {
             this,
             handle,
             value_out,
-            std::ptr::null_mut::<TypedCodeAssemblerVariable<Uint16T>>(),
+            /* type_out */ std::ptr::null_mut::<TypedCodeAssemblerVariable<Uint16T>>(),
             if_default,
             cases,
             tag_range,
@@ -12749,6 +12859,9 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Load a code pointer field.
+    /// These are special versions of trusted pointers that, when the sandbox is
+    /// enabled, reference code objects through the code pointer table.
     pub unsafe fn LoadCodePointerFromObject(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -12779,6 +12892,7 @@ impl CodeStubAssembler {
         offset
     }
 
+    /// Load the Code object of a JSDispatchTable entry.
     pub unsafe fn LoadCodeObjectFromJSDispatchTable(this: *mut Self, handle: TNode<JSDispatchHandleT>) -> TNode<Code> {
         let table = TNode::<RawPtrT>::new_T::<ExternalReference>(CodeAssembler::ExternalConstant(
             this as *mut CodeAssembler,
@@ -12795,6 +12909,9 @@ impl CodeStubAssembler {
             table.to_Node_ptr(),
             TNode::<WordT>::new_T::<UintPtrT>(offset),
         );
+        // The LSB is used as marking bit by the js dispatch table, so here we have
+        // to set it using a bitwise OR as it may or may not be set.
+
         let shifted_value: TNode<UintPtrT> = if JSDispatchEntry::kObjectPointerOffset == 0 {
             CodeAssembler::WordShr_TNode_UintPtrT(
                 this as *mut CodeAssembler,
@@ -12837,6 +12954,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the parameter count of a JSDispatchTable entry.
     pub unsafe fn LoadParameterCountFromJSDispatchTable(
         this: *mut Self,
         handle: TNode<JSDispatchHandleT>,
@@ -12858,11 +12976,25 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the parameter count of the incoming JS call's dispatch handle.
     pub unsafe fn GetParameterCountFromDispatchHandle(this: *mut Self) -> TNode<Uint16T> {
+        // TODO(crbug.com/465487205): Until incoming JSDispatchHandles are kept alive
+        // via the stack, the parameter count must be loaded at the very start of the
+        // builtin before any runtime call or stack check can trigger a GC and sweep
+        // an unrooted dispatch table entry.
         let dispatch_handle = CodeAssembler::GetJSDispatchHandleParameter(this as *mut CodeAssembler);
         Self::LoadParameterCountFromJSDispatchTable(this, dispatch_handle)
     }
 
+    /// Tailcalls to the given code object with JSCall linkage. The JS arguments
+    /// (including receiver) are supposed to be already on the stack.
+    /// This is a building block for implementing trampoline stubs that are
+    /// installed instead of code objects with JSCall linkage.
+    /// Note that no arguments adaption is going on here - all the JavaScript
+    /// arguments are left on the stack unmodified. Therefore, this tail call can
+    /// only be used after arguments adaptation has been performed already.
+    /// When Sandbox is enabled it also checks that the code's parameter count
+    /// and dispatch handle's parameter counts match.
     pub unsafe fn TailCallJSCode_TNode_Code(
         this: *mut Self,
         code: TNode<Code>,
@@ -12903,6 +13035,13 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Same as above, but the code object is loaded from the dispatch table
+    /// entry. Still checks that the dispatch table entry's parameter count has
+    /// not changed. In regular execution, the dispatch entry is kept alive via
+    /// the target JSFunction on the stack, so it cannot be reclaimed during a
+    /// runtime call. However, with in-sandbox memory corruption, a dispatch
+    /// handle may not be kept alive and its entry could be swept and reallocated
+    /// with a different parameter count during a GC.
     pub unsafe fn TailCallJSCode(
         this: *mut Self,
         context: TNode<Context>,
@@ -12936,6 +13075,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Load an indirect pointer field.
     pub unsafe fn LoadTrustedPointerFromObject(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -12946,6 +13086,7 @@ impl CodeStubAssembler {
         Self::ResolveTrustedPointerHandle(this, handle, tag_range)
     }
 
+    /// Retrieve the heap object referenced by the given indirect pointer handle.
     pub unsafe fn ResolveTrustedPointerHandle(
         this: *mut Self,
         handle: TNode<TrustedPointerHandleT>,
@@ -13051,6 +13192,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load value from current parent frame by given offset in bytes.
     pub unsafe fn LoadFromParentFrame(this: *mut Self, offset: i32) -> TNode<Object> {
         let frame_pointer = CodeAssembler::LoadParentFramePointer(this as *mut CodeAssembler);
         CodeAssembler::LoadFullTagged_TNode_IntPtrT(
@@ -13088,6 +13230,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load a positive SMI field and untag it.
     pub unsafe fn LoadAndUntagPositiveSmiObjectField(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -13103,11 +13246,13 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load a SMI field, untag it, and convert to Word32.
     pub unsafe fn LoadAndUntagToWord32ObjectField(
         this: *mut Self,
         object: TNode<HeapObject>,
         mut offset: i32,
     ) -> TNode<Int32T> {
+        // Please use LoadMap(object) instead.
         if SmiValuesAre32Bits() {
             offset = offset.wrapping_add(4);
             Self::LoadObjectField_Int32T(this, object, offset)
@@ -13116,6 +13261,7 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Load the floating point value of a HeapNumber.
     pub unsafe fn LoadHeapNumberValue(this: *mut Self, object: TNode<HeapObject>) -> TNode<Float64T> {
         Self::LoadObjectField_Float64T(this, object, offset_of!(HeapNumber, value_) as i32)
     }
@@ -13151,15 +13297,18 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the Map of an HeapObject.
     pub unsafe fn LoadMap(this: *mut Self, object: TNode<HeapObject>) -> TNode<Map> {
         let map = Self::LoadObjectField_Map(this, object, offset_of!(HeapObject, map_) as i32);
         map
     }
 
+    /// Load the instance type of an HeapObject.
     pub unsafe fn LoadInstanceType(this: *mut Self, object: TNode<HeapObject>) -> TNode<Uint16T> {
         Self::LoadMapInstanceType(this, Self::LoadMap(this, object))
     }
 
+    /// Compare the instance the type of the object against the provided one.
     pub unsafe fn HasInstanceType(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -13276,6 +13425,7 @@ impl CodeStubAssembler {
             this,
             TNode::<Int32T>::new_T::<Uint16T>(Self::LoadMapInstanceType(this, map)),
         );
+        // Interceptors or access checks imply special receiver.
         is_special
     }
 
@@ -13342,29 +13492,27 @@ impl CodeStubAssembler {
             ))
         } else {
             // TODO(ishell): use empty_property_array instead of empty_fixed_array here.
-            {
-                rt::temp!(t_1, __Cr_function_7c2b3<TNode<HeapObject>>);
-                rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
-                Self::Select::<HeapObject, { PhiMachineRepresentationOf_HeapObject }>(
-                    this,
-                    Self::TaggedIsSmi(this, TNode::<MaybeObject>::new_T::<Object>(properties)),
-                    {
-                        __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_25375(
-                            t_1.p(),
-                            CodeStubAssembler_LoadFastProperties_Lambda_2517 { this_: this },
-                        );
-                        t_1.live()
-                    },
-                    {
-                        __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_419fb(
-                            t_2.p(),
-                            CodeStubAssembler_LoadFastProperties_Lambda_2518 { this_: this, properties },
-                        );
-                        t_2.live()
-                    },
-                    branch_hint::kNone,
-                )
-            }
+            rt::temp!(t_1, __Cr_function_7c2b3<TNode<HeapObject>>);
+            rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
+            Self::Select::<HeapObject, { PhiMachineRepresentationOf_HeapObject }>(
+                this,
+                Self::TaggedIsSmi(this, TNode::<MaybeObject>::new_T::<Object>(properties)),
+                {
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_25375(
+                        t_1.p(),
+                        CodeStubAssembler_LoadFastProperties_Lambda_2517 { this_: this },
+                    );
+                    t_1.live()
+                },
+                {
+                    __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_419fb(
+                        t_2.p(),
+                        CodeStubAssembler_LoadFastProperties_Lambda_2518 { this_: this, properties },
+                    );
+                    t_2.live()
+                },
+                branch_hint::kNone,
+            )
         }
     }
 }
@@ -13397,6 +13545,7 @@ impl CodeStubAssembler_LoadFastProperties_Lambda_2518 {
 }
 
 impl CodeStubAssembler {
+    /// Load the properties backing store of a JSReceiver.
     pub unsafe fn LoadSlowProperties(this: *mut Self, object: TNode<JSReceiver>) -> TNode<HeapObject> {
         let properties = TNode::<Object>::new_T::<Union_FixedArrayBase_1c39>(
             TorqueGeneratedExportedMacrosAssembler::LoadJSReceiverPropertiesOrHash(
@@ -13461,6 +13610,7 @@ impl CodeStubAssembler_LoadSlowProperties_Lambda_2533 {
 }
 
 impl CodeStubAssembler {
+    /// Load the length of a JSArray instance.
     pub unsafe fn LoadJSArgumentsObjectLength(
         this: *mut Self,
         context: TNode<Context>,
@@ -13470,11 +13620,13 @@ impl CodeStubAssembler {
         Self::LoadObjectField(this, TNode::<HeapObject>::new_T::<JSArgumentsObject>(array), offset)
     }
 
+    /// Load the length of a fast JSArray instance. Returns a positive Smi.
     pub unsafe fn LoadFastJSArrayLength(this: *mut Self, array: TNode<JSArray>) -> TNode<Smi> {
         let length = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
             &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
             array,
         );
+        // JSArray length is always a positive Smi for fast arrays.
         CodeAssembler_CheckedNode_Number_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<
             internal_Union_e13b5<Smi, HeapNumber>,
         >(
@@ -13482,6 +13634,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Load the length of a fixed array base instance.
     pub unsafe fn LoadFixedArrayBaseLengthAsUint32(this: *mut Self, array: TNode<FixedArrayBase>) -> TNode<Uint32T> {
         Self::LoadObjectField_Uint32T(
             this,
@@ -13490,6 +13643,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the length of a fixed array base instance.
     pub unsafe fn LoadFixedArrayBaseLength(this: *mut Self, array: TNode<FixedArrayBase>) -> TNode<IntPtrT> {
         CodeAssembler::Signed(
             this as *mut CodeAssembler,
@@ -13509,6 +13663,7 @@ impl CodeStubAssembler {
         Self::ChangePositiveInt32ToIntPtr(this, length)
     }
 
+    /// Load the length of a WeakFixedArray.
     pub unsafe fn LoadWeakFixedArrayLength(this: *mut Self, array: TNode<WeakFixedArray>) -> TNode<IntPtrT> {
         CodeAssembler::Signed(
             this as *mut CodeAssembler,
@@ -13527,6 +13682,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the length of a BytecodeArray.
     pub unsafe fn LoadAndUntagBytecodeArrayLength(this: *mut Self, array: TNode<BytecodeArray>) -> TNode<Uint32T> {
         let value = Self::LoadAndUntagToWord32ObjectField(
             this,
@@ -13536,6 +13692,7 @@ impl CodeStubAssembler {
         CodeAssembler::Unsigned_TNode_Word32T(this as *mut CodeAssembler, TNode::<Word32T>::new_T::<Int32T>(value))
     }
 
+    /// Load the number of descriptors in DescriptorArray.
     pub unsafe fn LoadNumberOfDescriptors(this: *mut Self, array: TNode<DescriptorArray>) -> TNode<Int32T> {
         CodeAssembler::UncheckedCast::<Int16T, Int32T>(
             this as *mut CodeAssembler,
@@ -13547,6 +13704,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the number of own descriptors of a map.
     pub unsafe fn LoadNumberOfOwnDescriptors(this: *mut Self, map: TNode<Map>) -> TNode<Int32T> {
         let bit_field3 = Self::LoadMapBitField3(this, map);
         CodeAssembler::UncheckedCast::<Uint32T, Int32T>(
@@ -13558,6 +13716,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the bit field of a Map.
     pub unsafe fn LoadMapBitField(this: *mut Self, map: TNode<Map>) -> TNode<Int32T> {
         CodeAssembler::UncheckedCast::<Uint8T, Int32T>(
             this as *mut CodeAssembler,
@@ -13569,6 +13728,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load bit field 2 of a map.
     pub unsafe fn LoadMapBitField2(this: *mut Self, map: TNode<Map>) -> TNode<Int32T> {
         CodeAssembler::UncheckedCast::<Uint8T, Int32T>(
             this as *mut CodeAssembler,
@@ -13580,10 +13740,12 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load bit field 3 of a map.
     pub unsafe fn LoadMapBitField3(this: *mut Self, map: TNode<Map>) -> TNode<Uint32T> {
         Self::LoadObjectField_Uint32T(this, TNode::<HeapObject>::new_T::<Map>(map), offset_of!(Map, bit_field3_) as i32)
     }
 
+    /// Load the instance type of a map.
     pub unsafe fn LoadMapInstanceType(this: *mut Self, map: TNode<Map>) -> TNode<Uint16T> {
         Self::LoadObjectField_Uint16T(
             this,
@@ -13592,6 +13754,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the ElementsKind of a map.
     pub unsafe fn LoadMapElementsKind(this: *mut Self, map: TNode<Map>) -> TNode<Int32T> {
         let bit_field2 = Self::LoadMapBitField2(this, map);
         CodeAssembler::Signed_TNode_Word32T(
@@ -13607,6 +13770,7 @@ impl CodeStubAssembler {
         Self::LoadMapElementsKind(this, Self::LoadMap(this, object))
     }
 
+    /// Load the instance descriptors of a map.
     pub unsafe fn LoadMapDescriptors(this: *mut Self, map: TNode<Map>) -> TNode<DescriptorArray> {
         Self::LoadObjectField_DescriptorArray(
             this,
@@ -13615,6 +13779,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the prototype of a map.
     pub unsafe fn LoadMapPrototype(this: *mut Self, map: TNode<Map>) -> TNode_JSPrototype {
         Self::LoadObjectField_JSPrototype(
             this,
@@ -13623,6 +13788,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the instance size of a Map.
     pub unsafe fn LoadMapInstanceSizeInWords(this: *mut Self, map: TNode<Map>) -> TNode<IntPtrT> {
         CodeAssembler::ChangeInt32ToIntPtr(
             this as *mut CodeAssembler,
@@ -13634,7 +13800,9 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the inobject properties start of a Map (valid only for JSObjects).
     pub unsafe fn LoadMapInobjectPropertiesStartInWords(this: *mut Self, map: TNode<Map>) -> TNode<IntPtrT> {
+        // See Map::GetInObjectPropertiesStartInWords() for details.
         CodeAssembler::ChangeInt32ToIntPtr(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Uint8T>(Self::LoadObjectField_Uint8T(
@@ -13645,6 +13813,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Compute the used instance size in words of a map.
     pub unsafe fn MapUsedInstanceSizeInWords(this: *mut Self, map: TNode<Map>) -> TNode<IntPtrT> {
         let used_or_unused = CodeAssembler::ChangeInt32ToIntPtr(
             this as *mut CodeAssembler,
@@ -13714,6 +13883,7 @@ impl CodeStubAssembler_MapUsedInstanceSizeInWords_Lambda_2669 {
 }
 
 impl CodeStubAssembler {
+    /// Compute the number of used inobject properties on a map.
     pub unsafe fn MapUsedInObjectProperties(this: *mut Self, map: TNode<Map>) -> TNode<IntPtrT> {
         CodeAssembler::IntPtrSub_TNode_IntPtrT(
             this as *mut CodeAssembler,
@@ -13722,7 +13892,9 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the constructor function index of a Map (only for primitive maps).
     pub unsafe fn LoadMapConstructorFunctionIndex(this: *mut Self, map: TNode<Map>) -> TNode<IntPtrT> {
+        // See Map::GetConstructorFunctionIndex() for details.
         CodeAssembler::ChangeInt32ToIntPtr(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Uint8T>(Self::LoadObjectField_Uint8T(
@@ -13733,6 +13905,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the constructor of a Map (equivalent to Map::GetConstructor()).
     pub unsafe fn LoadMapConstructor(this: *mut Self, map: TNode<Map>) -> TNode<Object> {
         rt::local!(result, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
@@ -13798,6 +13971,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Object>::value(result)
     }
 
+    /// Load the EnumLength of a Map.
     pub unsafe fn LoadMapEnumLength(this: *mut Self, map: TNode<Map>) -> TNode<Uint32T> {
         let bit_field3 = Self::LoadMapBitField3(this, map);
         Self::DecodeWord32::<{ base_kShift_185f4 }, { BitField_i32_0_10::base_kMask_8d526 }>(
@@ -13806,6 +13980,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the back-pointer of a Map.
     pub unsafe fn LoadMapBackPointer(this: *mut Self, map: TNode<Map>) -> TNode<Object> {
         let object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
@@ -13867,6 +14042,7 @@ impl CodeStubAssembler_LoadMapBackPointer_Lambda_2718 {
 }
 
 impl CodeStubAssembler {
+    /// Checks that |map| has only simple properties, returns bitfield3.
     pub unsafe fn EnsureOnlyHasSimpleProperties(
         this: *mut Self,
         map: TNode<Map>,
@@ -13895,6 +14071,7 @@ impl CodeStubAssembler {
         bit_field3
     }
 
+    /// Load the identity hash of a JSRececiver.
     pub unsafe fn LoadJSReceiverIdentityHash(
         this: *mut Self,
         receiver: TNode<JSReceiver>,
@@ -14042,6 +14219,9 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Uint32T>::value(var_hash)
     }
 
+    /// Load the Name::hash() value of a name as uint32 value. Use only if the hash
+    /// is guaranteed to be computed, otherwise use LoadNameHash and handle the
+    /// non-computed case manually.
     pub unsafe fn LoadNameHashAssumeComputed(this: *mut Self, name: TNode<Name>) -> TNode<Uint32T> {
         let hash_field = TorqueGeneratedExportedMacrosAssembler::LoadNameRawHashField(
             &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
@@ -14053,6 +14233,10 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the Name::hash() value of a name as an uint32 value.
+    /// The caller is responsible to deal with hashes that are not computed via
+    /// |if_hash_not_computed|. If the hash is guaranteed to be computed, use
+    /// LoadNameHashAssumeComputed instead.
     pub unsafe fn LoadNameHash(
         this: *mut Self,
         name: TNode<Name>,
@@ -14078,10 +14262,12 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load length field of a String object as Smi value.
     pub unsafe fn LoadStringLengthAsSmi(this: *mut Self, string: TNode<String_>) -> TNode<Smi> {
         Self::SmiFromIntPtr(this, Self::LoadStringLengthAsWord(this, string))
     }
 
+    /// Load length field of a String object as intptr_t value.
     pub unsafe fn LoadStringLengthAsWord(this: *mut Self, string: TNode<String_>) -> TNode<IntPtrT> {
         CodeAssembler::Signed(
             this as *mut CodeAssembler,
@@ -14092,6 +14278,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load length field of a String object as uint32_t value.
     pub unsafe fn LoadStringLengthAsWord32(this: *mut Self, string: TNode<String_>) -> TNode<Uint32T> {
         Self::LoadObjectField_Uint32T(
             this,
@@ -14100,6 +14287,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load value field of a JSPrimitiveWrapper object.
     pub unsafe fn LoadJSPrimitiveWrapperValue(this: *mut Self, object: TNode<JSPrimitiveWrapper>) -> TNode<Object> {
         Self::LoadObjectField(
             this,
@@ -14108,6 +14296,14 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Figures out whether the value of maybe_object is:
+    /// - a SMI (jump to "if_smi", "extracted" will be the SMI value)
+    /// - a cleared weak reference (jump to "if_cleared", "extracted" will be
+    /// untouched)
+    /// - a weak reference (jump to "if_weak", "extracted" will be the object
+    /// pointed to)
+    /// - a strong reference (jump to "if_strong", "extracted" will be the object
+    /// pointed to)
     pub unsafe fn DispatchMaybeObject(
         this: *mut Self,
         maybe_object: TNode<MaybeObject>,
@@ -14173,6 +14369,7 @@ impl CodeStubAssembler {
 
     pub unsafe fn DcheckHasValidMap(this: *mut Self, object: TNode<HeapObject>) {}
 
+    /// See Tagged<MaybeObject> for semantics of these functions.
     pub unsafe fn IsStrong(this: *mut Self, value: TNode<MaybeObject>) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
@@ -14292,6 +14489,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Removes the weak bit + asserts it was set.
     pub unsafe fn GetHeapObjectAssumeWeak(this: *mut Self, value: TNode<MaybeObject>) -> TNode<HeapObject> {
         CodeAssembler::UncheckedCast::<Object, HeapObject>(
             this as *mut CodeAssembler,
@@ -14320,10 +14518,13 @@ impl CodeStubAssembler {
         Self::GetHeapObjectAssumeWeak(this, value)
     }
 
-    // This version generates
-    //   (maybe_object & ~mask) == value
-    // It works for non-Smi |maybe_object| and for both Smi and HeapObject values
-    // but requires a big constant for ~mask.
+    /// Returns true if the |object| is a HeapObject and |maybe_object| is a weak
+    /// reference to |object|.
+    /// The |maybe_object| must not be a Smi.
+    /// This version generates
+    ///   (maybe_object & ~mask) == value
+    /// It works for non-Smi |maybe_object| and for both Smi and HeapObject values
+    /// but requires a big constant for ~mask.
     pub unsafe fn IsWeakReferenceToObject(
         this: *mut Self,
         maybe_object: TNode<MaybeObject>,
@@ -14352,10 +14553,12 @@ impl CodeStubAssembler {
         )
     }
 
-    // This version generates
-    //   maybe_object == (heap_object | mask)
-    // It works for any |maybe_object| values and generates a better code because it
-    // uses a small constant for mask.
+    /// Checks if |maybe_object| is a weak reference to given |heap_object|.
+    /// Works for both any tagged |maybe_object| values.
+    /// This version generates
+    ///   maybe_object == (heap_object | mask)
+    /// It works for any |maybe_object| values and generates a better code because it
+    /// uses a small constant for mask.
     pub unsafe fn IsWeakReferenceTo(
         this: *mut Self,
         maybe_object: TNode<MaybeObject>,
@@ -14832,6 +15035,7 @@ impl CodeStubAssembler {
         CodeAssembler::RawPtrAdd(this as *mut CodeAssembler, external_pointer, base_pointer)
     }
 
+    /// Parts of the above, factored out for readability:
     pub unsafe fn LoadFixedBigInt64ArrayElementAsTagged(
         this: *mut Self,
         data_pointer: TNode<RawPtrT>,
@@ -14863,6 +15067,7 @@ impl CodeStubAssembler {
         }
     }
 
+    /// 32-bit platforms only:
     pub unsafe fn BigIntFromInt32Pair(this: *mut Self, low: TNode<IntPtrT>, high: TNode<IntPtrT>) -> TNode<BigInt> {
         rt::local!(var_result, TypedCodeAssemblerVariable<BigInt>);
         TypedCodeAssemblerVariable::<BigInt>::ctor::<{ PhiMachineRepresentationOf_BigInt }>(
@@ -15094,6 +15299,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<BigInt>::value(var_result)
     }
 
+    /// 64-bit platforms only:
     pub unsafe fn BigIntFromInt64(this: *mut Self, value: TNode<IntPtrT>) -> TNode<BigInt> {
         rt::local!(var_result, TypedCodeAssemblerVariable<BigInt>);
         TypedCodeAssemblerVariable::<BigInt>::ctor::<{ PhiMachineRepresentationOf_BigInt }>(
@@ -15348,6 +15554,7 @@ impl CodeStubAssembler {
             elements_kind,
         );
         match elements_kind {
+            // fall through
             UINT8_ELEMENTS | UINT8_CLAMPED_ELEMENTS => TNode::<Numeric>::new_T::<Smi>(Self::SmiFromInt32(
                 this,
                 TNode::<Int32T>::new_T::<Uint8T>(CodeAssembler::Load_Uint8T_TNode_WordT(
@@ -15524,6 +15731,8 @@ impl CodeStubAssembler {
         rt::local!(if_float16array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_float16array, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_float16array = rt::guard(if_float16array);
+        // The same labels again for RAB / GSAB. We dispatch RAB / GSAB elements
+        // kinds to the corresponding non-RAB / GSAB elements kinds.
         let mut elements_kind_labels: [*mut CodeAssemblerLabel; 24] = [
             if_uint8array,
             if_int8array,
@@ -15556,7 +15765,7 @@ impl CodeStubAssembler {
             if_unknown_type,
             &raw mut elements_kinds as *const i32,
             &raw mut elements_kind_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 24]>(),
+            rt::len(&raw const elements_kinds),
         );
         Self::Bind(this, if_unknown_type);
         CodeAssembler::Unreachable(this as *mut CodeAssembler);
@@ -15652,6 +15861,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load an array element from a FixedArray, untag it and return it as Word32.
     pub unsafe fn LoadAndUntagToWord32FixedArrayElement(
         this: *mut Self,
         object: TNode<FixedArray>,
@@ -15667,6 +15877,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load an array element from a WeakFixedArray.
     pub unsafe fn LoadWeakFixedArrayElement(
         this: *mut Self,
         object: TNode<WeakFixedArray>,
@@ -15702,6 +15913,12 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load an array element from a FixedArray, FixedDoubleArray or a
+    /// NumberDictionary (depending on the |elements_kind|) and return
+    /// it as a tagged value. Assumes that the |index| passed a length
+    /// check before. Bails out to |if_accessor| if the element that
+    /// was found is an accessor, or to |if_hole| if the element at
+    /// the given |index| is not found in |elements|.
     pub unsafe fn LoadFixedArrayBaseElementAsTagged(
         this: *mut Self,
         elements: TNode<FixedArrayBase>,
@@ -15734,6 +15951,10 @@ impl CodeStubAssembler {
         rt::local!(if_dictionary, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_dictionary, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_dictionary = rt::guard(if_dictionary);
+        // Handled by if_packed.
+        // Handled by if_holey.
+        // Handled by if_packed_double.
+        // Handled by if_holey_double.
         let mut kinds: [i32; 12] = [
             PACKED_SMI_ELEMENTS as i32,
             PACKED_ELEMENTS as i32,
@@ -15748,6 +15969,10 @@ impl CodeStubAssembler {
             PACKED_DOUBLE_ELEMENTS as i32,
             HOLEY_DOUBLE_ELEMENTS as i32,
         ];
+        // PACKED_{SMI,}_ELEMENTS
+        // HOLEY_{SMI,}_ELEMENTS
+        // PACKED_DOUBLE_ELEMENTS
+        // HOLEY_DOUBLE_ELEMENTS
         let mut labels: [*mut CodeAssemblerLabel; 12] = [
             if_packed,
             if_packed,
@@ -15768,7 +15993,7 @@ impl CodeStubAssembler {
             if_dictionary,
             &raw mut kinds as *const i32,
             &raw mut labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 12]>(),
+            rt::len(&raw const kinds),
         );
         Self::Bind(this, if_packed);
         TypedCodeAssemblerVariable::<Object>::op_assign(
@@ -16039,6 +16264,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// ScopeInfo:
     pub unsafe fn LoadScopeInfo(this: *mut Self, context: TNode<Context>) -> TNode<ScopeInfo> {
         CodeAssembler_CheckedNode_Object_1::to_TNode_ScopeInfo(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
@@ -16090,10 +16316,12 @@ impl CodeStubAssembler {
     }
 }
 
-// Offset of the context_local_names section (or, when the locals are not
-// inlined, of the single context_local_names_hashtable slot). Mirrors
-// ScopeInfo::ContextLocalNamesOffset: the tail starts with a
-// module_variable_count slot for module scopes only.
+// LINT.IfChange(ScopeInfoContextLocalOffsets)
+
+/// Offset of the context_local_names section (or, when the locals are not
+/// inlined, of the single context_local_names_hashtable slot). Mirrors
+/// ScopeInfo::ContextLocalNamesOffset: the tail starts with a
+/// module_variable_count slot for module scopes only.
 pub unsafe fn ScopeInfoContextLocalNamesOffset(
     csa: *mut CodeStubAssembler,
     scope_info: TNode<ScopeInfo>,
@@ -16170,6 +16398,10 @@ impl ScopeInfoContextLocalNamesOffset_Lambda_3791 {
 }
 
 impl CodeStubAssembler {
+    /// Returns the index of the named context local, i.e. its context slot
+    /// index minus Context::MIN_CONTEXT_SLOTS. Assumes that |name| is
+    /// internalized and uses pointer comparisons. Mirrors
+    /// ScopeInfo::ContextSlotIndex.
     pub unsafe fn IndexOfLocalName(
         this: *mut Self,
         scope_info: TNode<ScopeInfo>,
@@ -16219,6 +16451,7 @@ impl CodeStubAssembler {
         );
         Self::Bind(this, inlined);
         {
+            // Mirrors ScopeInfo::InlinedLocalNamesLookup.
             rt::local!(var_index, TypedCodeAssemblerVariable<IntPtrT>);
             TypedCodeAssemblerVariable::<IntPtrT>::ctor_T::<{ PhiMachineRepresentationOf_IntPtrT }>(
                 var_index,
@@ -16307,6 +16540,9 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<IntPtrT>::value(var_result)
     }
 
+    /// Returns the value a freshly allocated function context slot should be
+    /// initialized with for the |index|-th context local: the undefined context
+    /// cell for locals that may be reassigned, undefined otherwise.
     pub unsafe fn GetFunctionContextSlotInitialValue(
         this: *mut Self,
         scope_info: TNode<ScopeInfo>,
@@ -16452,6 +16688,9 @@ impl CodeStubAssembler_GetFunctionContextSlotInitialValue_Lambda_3867 {
 }
 
 impl CodeStubAssembler {
+    // LINT.ThenChange(/src/objects/scope-info-inl.h:ContextLocalOffsets)
+
+    /// Context manipulation:
     pub unsafe fn StoreContextElementNoWriteBarrier(
         this: *mut Self,
         context: TNode<Context>,
@@ -16481,6 +16720,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Calling this is only valid if there's a module context in the chain.
     pub unsafe fn LoadModuleContext(this: *mut Self, context: TNode<Context>) -> TNode<Context> {
         let native_context = Self::LoadNativeContext(this, context);
         let module_map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
@@ -16596,6 +16836,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Object>::value(return_value)
     }
 
+    /// Loads the initial map of the Object constructor.
     pub unsafe fn LoadObjectFunctionInitialMap(this: *mut Self, native_context: TNode<NativeContext>) -> TNode<Map> {
         let object_function =
             CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
@@ -16731,6 +16972,10 @@ impl CodeStubAssembler {
             runtime,
             goto_hint::kNone,
         );
+        // JSFunctions with prototype are guaranteed to have non-configurable
+        // "prototype" property, so loading and unwrapping of
+        // JSFunctionWithPrototype::prototype_or_initial_map_ field can be
+        // inlined.
     }
 
     pub unsafe fn LoadJSFunctionPrototypeOrInitialMap(
@@ -16761,6 +17006,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Load the initial map of a JSFunctionWithPrototype.
     pub unsafe fn LoadJSFunctionInitialMap(
         this: *mut Self,
         function: TNode<JSFunction>,
@@ -16806,6 +17052,7 @@ impl CodeStubAssembler {
             is_tuple2,
             goto_hint::kNone,
         );
+        // Initial map is not created yet.
         CodeAssembler::Goto(this as *mut CodeAssembler, if_bailout);
         Self::Bind(this, is_map);
         TypedCodeAssemblerVariable::<Map>::op_assign(
@@ -16851,6 +17098,9 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Map>::value(var_result)
     }
 
+    /// Load the "prototype" property of a JSFunctionWithPrototype.
+    /// If |if_non_instance_prototype| label is provided then the non-instance
+    /// prototype value will be read to |var_non_instance_prototype|.
     pub unsafe fn LoadJSFunctionPrototype(
         this: *mut Self,
         function: TNode<JSFunction>,
@@ -17231,6 +17481,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Store the floating point value of a HeapNumber.
     pub unsafe fn StoreHeapNumberValue(this: *mut Self, object: TNode_7ba5, value: TNode<Float64T>) {
         Self::StoreObjectFieldNoWriteBarrier::<
             Float64T,
@@ -17243,6 +17494,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Store a field to an object on the heap.
     pub unsafe fn StoreObjectField(this: *mut Self, object: TNode<HeapObject>, offset: i32, value: TNode<Smi>) {
         Self::StoreObjectFieldNoWriteBarrier::<Smi, { internal_MachineRepresentationOf_01265::<Smi>::value }>(
             this, object, offset, value,
@@ -17304,6 +17556,9 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Store a trusted pointer field.
+    /// When the sandbox is enabled, these are indirect pointers using the trusted
+    /// pointer table. Otherwise they are regular tagged fields.
     pub unsafe fn StoreTrustedPointerField(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -17360,6 +17615,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Store the Map of an HeapObject.
     pub unsafe fn StoreMap(this: *mut Self, object: TNode<HeapObject>, map: TNode<Map>) {
         CodeAssembler::OptimizedStoreMap(this as *mut CodeAssembler, object, map);
         Self::DcheckHasValidMap(this, object);
@@ -17413,6 +17669,8 @@ impl CodeStubAssembler {
         let header_size =
             FixedArray::OffsetOfDataStart_FixedArray().wrapping_add(additional_offset).wrapping_sub(kHeapObjectTag);
         let offset = Self::ElementOffsetFromIndex_Smi(this, index_node, HOLEY_ELEMENTS, header_size);
+        // Check that index_node + additional_offset <= object.length.
+        // TODO(cbruni): Use proper LoadXXLength helpers
         if barrier_mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
@@ -17530,6 +17788,7 @@ impl CodeStubAssembler {
             HOLEY_ELEMENTS,
             header_size,
         );
+        // Check that slot <= feedback_vector.length.
         if barrier_mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
@@ -17565,6 +17824,7 @@ impl CodeStubAssembler {
     ) {
         let header_size = WeakFixedArray::OffsetOfDataStart_WeakFixedArray().wrapping_sub(kHeapObjectTag);
         let offset = Self::ElementOffsetFromIndex::<IntPtrT>(this, index, HOLEY_ELEMENTS, header_size);
+        // Check that slot <= array.length.
         if mode == SKIP_WRITE_BARRIER {
             CodeAssembler::StoreNoWriteBarrier_Node_ptr(
                 this as *mut CodeAssembler,
@@ -17583,6 +17843,11 @@ impl CodeStubAssembler {
         }
     }
 
+    /// EnsureArrayPushable verifies that receiver with this map is:
+    ///   1. Is not a prototype.
+    ///   2. Is not a dictionary.
+    ///   3. Has a writeable length property.
+    /// It returns ElementsKind as a node for further division into cases.
     pub unsafe fn EnsureArrayPushable(
         this: *mut Self,
         context: TNode<Context>,
@@ -17617,6 +17882,9 @@ impl CodeStubAssembler {
         CodeAssembler::Signed_TNode_Word32T(this as *mut CodeAssembler, TNode::<Word32T>::new_T::<Uint32T>(kind))
     }
 
+    /// Given a need to grow by |growth|, allocate an appropriate new capacity
+    /// if necessary, and return a new elements FixedArray object. Label |bailout|
+    /// is followed for allocation failure.
     pub unsafe fn PossiblyGrowElementsCapacity(
         this: *mut Self,
         kind: ElementsKind,
@@ -17663,6 +17931,7 @@ impl CodeStubAssembler {
         Self::Bind(this, fits);
     }
 
+    /// Consumes args into the array, and returns tagged new length.
     pub unsafe fn BuildAppendJSArray_CodeStubArguments_ptr(
         this: *mut Self,
         mut kind: ElementsKind,
@@ -17914,6 +18183,7 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Pushes value onto the end of array.
     pub unsafe fn BuildAppendJSArray(
         this: *mut Self,
         kind: ElementsKind,
@@ -18021,6 +18291,7 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Allocate a HeapNumber without initializing its value.
     pub unsafe fn AllocateHeapNumber(this: *mut Self) -> TNode<HeapNumber> {
         // TODO(ishell, v8:8875): This requires double unaligned allocation when
         // enabling USE_ALLOCATION_ALIGNMENT_HEAP_NUMBER_BOOL.
@@ -18055,12 +18326,14 @@ impl CodeStubAssembler {
         CodeAssembler::UncheckedCast::<HeapObject, UninitializedHeapNumber>(this as *mut CodeAssembler, result)
     }
 
+    /// Allocate a HeapNumber with a specific value.
     pub unsafe fn AllocateHeapNumberWithValue(this: *mut Self, value: TNode<Float64T>) -> TNode<HeapNumber> {
         let result = Self::AllocateHeapNumber(this);
         Self::StoreHeapNumberValue(this, TNode_7ba5::new_T::<HeapNumber>(result), value);
         result
     }
 
+    /// Allocate a shared HeapNumber with a specific value.
     pub unsafe fn AllocateSharedHeapNumberWithValue(this: *mut Self, value: TNode<Float64T>) -> TNode<HeapNumber> {
         let allocation = CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<Smi, Smi, HeapObject>(
             this as *mut CodeAssembler,
@@ -18112,6 +18385,8 @@ impl CodeStubAssembler {
         CodeAssembler::UncheckedCast::<HeapObject, ContextCell>(this as *mut CodeAssembler, result)
     }
 
+    /// Allocate a clone of a mutable primitive, if {object} is a mutable
+    /// HeapNumber.
     pub unsafe fn CloneIfMutablePrimitive(this: *mut Self, object: TNode<Object>) -> TNode<Object> {
         rt::local!(result, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
@@ -18157,6 +18432,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Object>::value(result)
     }
 
+    /// Allocate a BigInt with {length} digits. Sets the sign bit to {false}.
+    /// Does not initialize the digits.
     pub unsafe fn AllocateBigInt(this: *mut Self, length: TNode<IntPtrT>) -> TNode<BigInt> {
         let result = Self::AllocateRawBigInt(this, length);
         Self::StoreBigIntBitfield(
@@ -18171,6 +18448,7 @@ impl CodeStubAssembler {
         result
     }
 
+    /// Like above, but allowing custom bitfield initialization.
     pub unsafe fn AllocateRawBigInt(this: *mut Self, length: TNode<IntPtrT>) -> TNode<BigInt> {
         let size = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
             this as *mut CodeAssembler,
@@ -18278,6 +18556,7 @@ impl CodeStubAssembler {
         Self::LoadObjectField_UintPtrT_TNode_IntPtrT(this, TNode::<HeapObject>::new_T::<BigInt>(bigint), offset)
     }
 
+    /// Allocate a ByteArray with the given non-zero length.
     pub unsafe fn AllocateNonEmptyByteArray(
         this: *mut Self,
         length: TNode<UintPtrT>,
@@ -18328,11 +18607,14 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Allocate a ByteArray with the given length.
     pub unsafe fn AllocateByteArray(
         this: *mut Self,
         length: TNode<UintPtrT>,
         flags: Flags<u8, u8>,
     ) -> TNode<ByteArray> {
+        // TODO(ishell): unify with AllocateNonEmptyByteArray().
+
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -18441,7 +18723,8 @@ impl CodeStubAssembler {
         ))
     }
 
-    // LINT.IfChange
+    /// Allocate a SeqOneByteString with the given length.
+    /// LINT.IfChange
     pub unsafe fn AllocateSeqOneByteString(this: *mut Self, length: u32, flags: Flags<u8, u8>) -> TNode<String_> {
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
@@ -18486,6 +18769,8 @@ impl CodeStubAssembler {
             rt::EMPTY.as_ptr(),
         ))
     }
+
+    // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
 
     pub unsafe fn IsZeroOrContext(this: *mut Self, object: TNode<Object>) -> TNode<BoolT> {
         rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
@@ -18561,7 +18846,8 @@ impl CodeStubAssembler {
         )
     }
 
-    // LINT.IfChange
+    /// Allocate a SeqTwoByteString with the given length.
+    /// LINT.IfChange
     pub unsafe fn AllocateSeqTwoByteString(this: *mut Self, length: u32, flags: Flags<u8, u8>) -> TNode<String_> {
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
@@ -18607,6 +18893,8 @@ impl CodeStubAssembler {
         ))
     }
 
+    // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
+
     pub unsafe fn AllocateSlicedString(
         this: *mut Self,
         map_root_index: RootIndex,
@@ -18651,6 +18939,9 @@ impl CodeStubAssembler {
         ))
     }
 
+    // Allocate a SlicedOneByteString with the given length, parent and offset.
+    // |length| and |offset| are expected to be tagged.
+
     pub unsafe fn AllocateSlicedOneByteString(
         this: *mut Self,
         length: TNode<Uint32T>,
@@ -18660,6 +18951,8 @@ impl CodeStubAssembler {
         Self::AllocateSlicedString(this, root_index::kSlicedOneByteStringMap, length, parent, offset)
     }
 
+    /// Allocate a SlicedTwoByteString with the given length, parent and offset.
+    /// |length| and |offset| are expected to be tagged.
     pub unsafe fn AllocateSlicedTwoByteString(
         this: *mut Self,
         length: TNode<Uint32T>,
@@ -18996,6 +19289,7 @@ impl CodeStubAssembler {
         properties
     }
 
+    /// Increases the provided capacity to the next valid value, if necessary.
     pub unsafe fn AllocateOrderedHashTable_OrderedNameDictionary(
         this: *mut Self,
         mut capacity: TNode<IntPtrT>,
@@ -19009,6 +19303,7 @@ impl CodeStubAssembler {
         Self::AllocateOrderedHashTableWithCapacity_OrderedNameDictionary(this, capacity)
     }
 
+    /// Uses the provided capacity (which must be valid) in verbatim.
     pub unsafe fn AllocateOrderedHashTableWithCapacity_OrderedHashMap(
         this: *mut Self,
         capacity: TNode<IntPtrT>,
@@ -19605,6 +19900,8 @@ impl CodeStubAssembler {
         table
     }
 
+    /// Allocates an OrderedNameDictionary of the given capacity. This guarantees
+    /// that |capacity| entries can be added without reallocating.
     pub unsafe fn AllocateOrderedNameDictionary_TNode_IntPtrT(
         this: *mut Self,
         capacity: TNode<IntPtrT>,
@@ -19790,6 +20087,7 @@ impl CodeStubAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_604ca.p() }),
             ),
         );
+        // Slack tracking is only done on initial maps.
         let new_bit_field3 = CodeAssembler::Int32Sub_TNode_Word32T(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Uint32T>(bit_field3),
@@ -19851,6 +20149,7 @@ impl CodeStubAssembler {
             { internal_MachineRepresentationOf_4e7d9::<Word32T>::internal_value_9ee1e },
         >(this, TNode::<HeapObject>::new_T::<Map>(map), offset_of!(Map, bit_field3_) as i32, new_bit_field3);
         CodeAssembler::Goto(this as *mut CodeAssembler, end);
+        // Finalize the instance size.
         Self::Bind(this, complete);
         // CompleteInobjectSlackTracking doesn't allocate and thus doesn't need a
         // context.
@@ -19916,6 +20215,7 @@ impl CodeStubAssembler_StoreFieldsNoWriteBarrier_Lambda {
 }
 
 impl CodeStubAssembler {
+    /// Marks the FixedArray copy-on-write without moving it.
     pub unsafe fn MakeFixedArrayCOW(this: *mut Self, array: TNode<FixedArray>) {
         rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -19953,6 +20253,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Allocate a JSArray and initialize the header fields.
     pub unsafe fn AllocateJSArray_TNode_Map(
         this: *mut Self,
         array_map: TNode<Map>,
@@ -19980,8 +20281,8 @@ impl CodeStubAssembler {
     }
 }
 
-// To prevent GC between the array and elements allocation, the elements
-// object allocation is folded together with the js-array allocation.
+/// To prevent GC between the array and elements allocation, the elements
+/// object allocation is folded together with the js-array allocation.
 pub unsafe fn InnerAllocateElements(
     csa: *mut CodeStubAssembler,
     js_array: TNode<JSArray>,
@@ -20004,8 +20305,13 @@ pub unsafe fn InnerAllocateElements(
 }
 
 impl CodeStubAssembler {
+    /// Align the value to kObjectAlignment8GbHeap if V8_COMPRESS_POINTERS_8GB is
+    /// defined.
     pub unsafe fn AlignToAllocationAlignment(this: *mut Self, value: TNode<IntPtrT>) -> TNode<IntPtrT> { value }
 
+    ///
+    /// Allocate and return a JSArray with initialized header fields and its
+    /// uninitialized elements.
     pub unsafe fn AllocateUninitializedJSArrayWithElements(
         this: *mut Self,
         kind: ElementsKind,
@@ -20382,6 +20688,8 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Allocate and return a JSArray of given total size in bytes with header
+    /// fields initialized.
     pub unsafe fn AllocateUninitializedJSArray(
         this: *mut Self,
         array_map: TNode<Map>,
@@ -20421,6 +20729,7 @@ impl CodeStubAssembler {
         js_array
     }
 
+    /// Allocate a JSArray and fill elements with the hole.
     pub unsafe fn internal_AllocateJSArray_ElementsKind_TNode_Map_TNode_IntPtrT_TNode_Smi__909cd(
         this: *mut Self,
         kind: ElementsKind,
@@ -20566,6 +20875,16 @@ impl CodeStubAssembler {
         result
     }
 
+    /// Clone a fast JSArray |array| into a new fast JSArray.
+    /// |convert_holes| tells the function to convert holes into undefined or not.
+    /// If |convert_holes| is set to kConvertToUndefined, but the function did not
+    /// find any hole in |array|, the resulting array will have the same elements
+    /// kind as |array|. If the function did find a hole, it will convert holes in
+    /// |array| to undefined in the resulting array, who will now have
+    /// PACKED_ELEMENTS kind.
+    /// If |convert_holes| is set kDontConvert, holes are also copied to the
+    /// resulting array, who will have the same elements kind as |array|. The
+    /// function generates significantly less code in this case.
     pub unsafe fn CloneFastJSArray(
         this: *mut Self,
         context: TNode<Context>,
@@ -20573,6 +20892,10 @@ impl CodeStubAssembler {
         mut allocation_site: __Cr_optional_15d95<TNode<AllocationSite>>,
         convert_holes: CodeStubAssembler_HoleConversionMode,
     ) -> TNode<JSArray> {
+        // TODO(dhai): we should be able to assert IsFastJSArray(array) here, but this
+        // function is also used to copy boilerplates even when the no-elements
+        // protector is invalid. This function should be renamed to reflect its uses.
+
         let length = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
             &raw mut (*this).base_TorqueGeneratedExportedMacrosAssembler,
             array,
@@ -20640,6 +20963,7 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, allocate_jsarray);
         if need_conversion {
             Self::Bind(this, holey_extract);
+            // Convert holes to undefined.
             rt::local!(var_holes_converted, TypedCodeAssemblerVariable<BoolT>);
             TypedCodeAssemblerVariable::<BoolT>::ctor_T::<{ PhiMachineRepresentationOf }>(
                 var_holes_converted,
@@ -20688,6 +21012,7 @@ impl CodeStubAssembler {
             CodeAssembler::Goto(this as *mut CodeAssembler, allocate_jsarray);
         }
         Self::Bind(this, allocate_jsarray);
+        // Handle any nonextensible elements kinds
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(Self::IsElementsKindLessThanOrEqual(
@@ -20935,6 +21260,31 @@ impl CodeStubAssembler {
         CodeAssembler::UncheckedCast::<HeapObject, FixedArrayBase>(this as *mut CodeAssembler, array)
     }
 
+    /// Copy a portion of an existing FixedArray or FixedDoubleArray into a new
+    /// FixedArray, including special appropriate handling for COW arrays.
+    /// * |source| is either a FixedArray or FixedDoubleArray from which to copy
+    /// elements. |source| is assumed to be non-empty.
+    /// * |first| is the starting element index to copy from.
+    /// * |count| is the number of elements to copy out of the source array
+    /// starting from and including the element indexed by |start|.
+    /// * |capacity| determines the size of the allocated result array, with
+    /// |capacity| >= |count|.
+    /// * |source_map| is the map of the |source|.
+    /// * |from_kind| is the elements kind that is consistent with |source| being
+    /// a FixedArray or FixedDoubleArray. This function only cares about double vs.
+    /// non-double, so as to distinguish FixedDoubleArray vs. FixedArray. It does
+    /// not care about holeyness. For example, when |source| is a FixedArray,
+    /// PACKED/HOLEY_ELEMENTS can be used, but not PACKED_DOUBLE_ELEMENTS.
+    /// * |allocation_flags| and |extract_flags| influence how the target
+    /// FixedArray is allocated.
+    /// * |convert_holes| is used to signify that the target array should use
+    /// undefined in places of holes.
+    /// * If |convert_holes| is true and |var_holes_converted| not nullptr, then
+    /// |var_holes_converted| is used to signal whether any holes were found and
+    /// converted. The caller should use this information to decide which map is
+    /// compatible with the result array. For example, if the input was of
+    /// HOLEY_SMI_ELEMENTS kind, and a conversion took place, the result will be
+    /// compatible only with HOLEY_ELEMENTS and PACKED_ELEMENTS.
     pub unsafe fn ExtractToFixedArray_IntPtrT(
         this: *mut Self,
         mut source: TNode<FixedArrayBase>,
@@ -21318,6 +21668,22 @@ impl<TIndex: Copy> CodeStubAssembler_ExtractToFixedArray_Lambda<TIndex> {
 }
 
 impl CodeStubAssembler {
+    /// Attempt to copy a FixedDoubleArray to another FixedDoubleArray. In the case
+    /// where the source array has a hole, produce a FixedArray instead where holes
+    /// are replaced with undefined.
+    /// * |source| is a FixedDoubleArray from which to copy elements.
+    /// * |first| is the starting element index to copy from.
+    /// * |count| is the number of elements to copy out of the source array
+    /// starting from and including the element indexed by |start|.
+    /// * |capacity| determines the size of the allocated result array, with
+    /// |capacity| >= |count|.
+    /// * |source_map| is the map of |source|. It will be used as the map of the
+    /// target array if the target can stay a FixedDoubleArray. Otherwise if the
+    /// target array needs to be a FixedArray, the FixedArrayMap will be used.
+    /// * |var_holes_converted| is used to signal whether a FixedArray
+    /// is produced or not.
+    /// * |allocation_flags| and |extract_flags| influence how the target array is
+    /// allocated.
     pub unsafe fn ExtractFixedDoubleArrayFillingHoles_IntPtrT(
         this: *mut Self,
         from_array: TNode<FixedArrayBase>,
@@ -21350,6 +21716,8 @@ impl CodeStubAssembler {
             var_holes_converted,
             CodeAssembler::Int32FalseConstant(this as *mut CodeAssembler),
         );
+        // The construction of the loop and the offsets for double elements is
+        // extracted from CopyFixedArrayElements.
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -21527,6 +21895,8 @@ impl CodeStubAssembler {
             var_holes_converted,
             CodeAssembler::Int32FalseConstant(this as *mut CodeAssembler),
         );
+        // The construction of the loop and the offsets for double elements is
+        // extracted from CopyFixedArrayElements.
         CodeAssembler::Comment(
             this as *mut CodeAssembler,
             CodeAssembler_MessageWithSourceLocation::new(
@@ -21672,6 +22042,34 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<FixedArrayBase>::value(var_result)
     }
 
+    /// Copy a portion of an existing FixedArray or FixedDoubleArray into a new
+    /// array, including special appropriate handling for empty arrays and COW
+    /// arrays. The result array will be of the same type as the original array.
+    ///
+    /// * |source| is either a FixedArray or FixedDoubleArray from which to copy
+    /// elements.
+    /// * |first| is the starting element index to copy from, if nullptr is passed
+    /// then index zero is used by default.
+    /// * |count| is the number of elements to copy out of the source array
+    /// starting from and including the element indexed by |start|. If |count| is
+    /// nullptr, then all of the elements from |start| to the end of |source| are
+    /// copied.
+    /// * |capacity| determines the size of the allocated result array, with
+    /// |capacity| >= |count|. If |capacity| is nullptr, then |count| is used as
+    /// the destination array's capacity.
+    /// * |extract_flags| determines whether FixedArrays, FixedDoubleArrays or both
+    /// are detected and copied. Although it's always correct to pass
+    /// kAllFixedArrays, the generated code is more compact and efficient if the
+    /// caller can specify whether only FixedArrays or FixedDoubleArrays will be
+    /// passed as the |source| parameter.
+    /// * |parameter_mode| determines the parameter mode of |first|, |count| and
+    /// |capacity|.
+    /// * If |var_holes_converted| is given, any holes will be converted to
+    /// undefined and the variable will be set according to whether or not there
+    /// were any hole.
+    /// * If |source_elements_kind| is given, the function will try to use the
+    /// runtime elements kind of source to make copy faster. More specifically, it
+    /// can skip write barriers.
     pub unsafe fn ExtractFixedArray_IntPtrT(
         this: *mut Self,
         source: TNode<FixedArrayBase>,
@@ -21682,6 +22080,8 @@ impl CodeStubAssembler {
         var_holes_converted: *mut TypedCodeAssemblerVariable<BoolT>,
         source_elements_kind: __Cr_optional_15d95<TNode<Int32T>>,
     ) -> TNode<FixedArrayBase> {
+        // If we want to replace holes, ExtractFixedArrayFlag::kDontCopyCOW should
+        // not be used, because that disables the iteration which detects holes.
         let convert_holes: CodeStubAssembler_HoleConversionMode = if !var_holes_converted.is_null() {
             code_stub_assembler_hole_conversion_mode::kConvertToUndefined
         } else {
@@ -21882,6 +22282,8 @@ impl CodeStubAssembler {
         var_holes_converted: *mut TypedCodeAssemblerVariable<BoolT>,
         source_elements_kind: __Cr_optional_15d95<TNode<Int32T>>,
     ) -> TNode<FixedArrayBase> {
+        // If we want to replace holes, ExtractFixedArrayFlag::kDontCopyCOW should
+        // not be used, because that disables the iteration which detects holes.
         let convert_holes: CodeStubAssembler_HoleConversionMode = if !var_holes_converted.is_null() {
             code_stub_assembler_hole_conversion_mode::kConvertToUndefined
         } else {
@@ -22069,6 +22471,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<FixedArrayBase>::value(var_result)
     }
 
+    /// This is only used on a newly allocated PropertyArray which
+    /// doesn't have an existing hash.
     pub unsafe fn InitializePropertyArrayLength(
         this: *mut Self,
         property_array: TNode<PropertyArray>,
@@ -22479,6 +22883,7 @@ impl CodeStubAssembler {
         Self::StoreDoubleUndefined(this, TNode::<HeapObject>::new_T::<FixedDoubleArray>(array), offset);
     }
 
+    /// Uses memset to effectively initialize the given FixedArray with zeroes.
     pub unsafe fn FillFixedArrayWithSmiZero(
         this: *mut Self,
         kind: ElementsKind,
@@ -22579,6 +22984,9 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Efficiently copy elements within a single array. The regions
+    /// [src_index, src_index + length) and [dst_index, dst_index + length)
+    /// can be overlapping.
     pub unsafe fn MoveElements(
         this: *mut Self,
         kind: ElementsKind,
@@ -22754,6 +23162,14 @@ impl CodeStubAssembler_MoveElements_Lambda {
 }
 
 impl CodeStubAssembler {
+    /// Efficiently copy elements from one array to another. The ElementsKind
+    /// needs to be the same. Copy from src_elements at
+    /// [src_index, src_index + length) to dst_elements at
+    /// [dst_index, dst_index + length).
+    /// The function decides whether it can use memcpy. In case it cannot,
+    /// |write_barrier| can help it to skip write barrier. SKIP_WRITE_BARRIER is
+    /// only safe when copying to new space, or when copying to old space and the
+    /// array does not contain object pointers.
     pub unsafe fn CopyElements(
         this: *mut Self,
         kind: ElementsKind,
@@ -22895,6 +23311,12 @@ impl CodeStubAssembler_CopyElements_Lambda {
 }
 
 impl CodeStubAssembler {
+    /// Copies |length_in_tagged| tagged values from |src_object| + |src_offset| to
+    /// |dst_object| + |dst_offset|. Offsets are measured from the start of the
+    /// object (use offsetof).
+    ///
+    /// The elements type |T| may be Object or Smi (the latter ignores mode and
+    /// always skips the barrier).
     pub unsafe fn CopyRange_Object(
         this: *mut Self,
         dst_object: TNode<HeapObject>,
@@ -23057,6 +23479,14 @@ impl CodeStubAssembler_CopyRange_Smi_Lambda {
 }
 
 impl CodeStubAssembler {
+    /// Copies |element_count| elements from |from_array| starting from element
+    /// |first_element| to |to_array| of |capacity| size respecting both array's
+    /// elements kinds.
+    /// |convert_holes| tells the function whether to convert holes to undefined.
+    /// |var_holes_converted| can be used to signify that the conversion happened
+    /// (i.e. that there were holes). If |convert_holes_to_undefined| is
+    /// HoleConversionMode::kConvertToUndefined, then it must not be the case that
+    /// IsDoubleElementsKind(to_kind).
     pub unsafe fn internal_CopyFixedArrayElements_IntPtrT_ElementsKind_TNode_FixedArrayBase_ElementsKind__f38ac(
         this: *mut Self,
         mut from_kind: ElementsKind,
@@ -23081,6 +23511,7 @@ impl CodeStubAssembler {
             c" -> ".as_ptr() as *const [i8; 5],
             &raw mut to_kind,
         );
+        // Typed array elements are not supported.
         rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _done = rt::guard(done);
@@ -23168,6 +23599,8 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_from_offset = rt::guard(var_from_offset);
+        // This second variable is used only when the element sizes of source and
+        // destination arrays do not match.
         rt::local!(var_to_offset, TypedCodeAssemblerVariable<IntPtrT>);
         TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
             var_to_offset,
@@ -23369,6 +23802,7 @@ impl CodeStubAssembler {
                 }
                 CodeAssembler::Goto(this as *mut CodeAssembler, next_iter);
             } else if if_hole == signal_hole {
+                // This case happens only when IsObjectElementsKind(to_kind).
                 Self::Bind(this, signal_hole);
                 if !var_holes_converted.is_null() {
                     TypedCodeAssemblerVariable::<BoolT>::op_assign(
@@ -23426,6 +23860,7 @@ impl CodeStubAssembler {
             c" -> ".as_ptr() as *const [i8; 5],
             &raw mut to_kind,
         );
+        // Typed array elements are not supported.
         rt::local!(done, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(done, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _done = rt::guard(done);
@@ -23513,6 +23948,8 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_from_offset = rt::guard(var_from_offset);
+        // This second variable is used only when the element sizes of source and
+        // destination arrays do not match.
         rt::local!(var_to_offset, TypedCodeAssemblerVariable<IntPtrT>);
         TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
             var_to_offset,
@@ -23714,6 +24151,7 @@ impl CodeStubAssembler {
                 }
                 CodeAssembler::Goto(this as *mut CodeAssembler, next_iter);
             } else if if_hole == signal_hole {
+                // This case happens only when IsObjectElementsKind(to_kind).
                 Self::Bind(this, signal_hole);
                 if !var_holes_converted.is_null() {
                     TypedCodeAssemblerVariable::<BoolT>::op_assign(
@@ -23783,6 +24221,13 @@ impl CodeStubAssembler {
         CodeAssembler::UncheckedCast::<HeapObject, FixedArray>(this as *mut CodeAssembler, base)
     }
 
+    /// Specify DestroySource{true} if {from_array} is being supplanted by
+    /// {to_array}. This offers a slight performance benefit by simply copying the
+    /// array word by word. The source may be destroyed at the end of this macro.
+    ///
+    /// Otherwise, specify DestroySource{false} for operations where an Object is
+    /// being cloned, to ensure that mutable HeapNumbers are unique between the
+    /// source and cloned object.
     pub unsafe fn CopyPropertyArrayValues(
         this: *mut Self,
         from_array: TNode<HeapObject>,
@@ -23879,6 +24324,17 @@ impl CodeStubAssembler_CopyPropertyArrayValues_Lambda {
 }
 
 impl CodeStubAssembler {
+    /// Copy the entire contents of a FixedArray or FixedDoubleArray to a new
+    /// array, including special appropriate handling for empty arrays and COW
+    /// arrays.
+    ///
+    /// * |source| is either a FixedArray or FixedDoubleArray from which to copy
+    /// elements.
+    /// * |extract_flags| determines whether FixedArrays, FixedDoubleArrays or both
+    /// are detected and copied. Although it's always correct to pass
+    /// kAllFixedArrays, the generated code is more compact and efficient if the
+    /// caller can specify whether only FixedArrays or FixedDoubleArrays will be
+    /// passed as the |source| parameter.
     pub unsafe fn CloneFixedArray(
         this: *mut Self,
         source: TNode<FixedArrayBase>,
@@ -24053,6 +24509,8 @@ impl CodeStubAssembler {
         Self::IntPtrOrSmiAdd(this, new_capacity, padding)
     }
 
+    /// Tries to grow the |elements| array of given |object| to store the |key|
+    /// or bails out if the growing gap is too big. Returns new elements.
     pub unsafe fn TryGrowElementsCapacity(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -24065,6 +24523,9 @@ impl CodeStubAssembler {
         Self::TryGrowElementsCapacity_TNode_IntPtrT(this, object, elements, kind, key, capacity, bailout)
     }
 
+    /// Tries to grow the |capacity|-length |elements| array of given |object|
+    /// to store the |key| or bails out if the growing gap is too big. Returns
+    /// new elements.
     pub unsafe fn TryGrowElementsCapacity_TNode_IntPtrT(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -24106,6 +24567,7 @@ impl CodeStubAssembler {
         Self::GrowElementsCapacity_IntPtrT(this, object, elements, kind, kind, capacity, new_capacity, bailout)
     }
 
+    /// Grows elements capacity of given object. Returns new elements.
     pub unsafe fn GrowElementsCapacity_IntPtrT(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -24357,6 +24819,7 @@ impl CodeStubAssembler {
         context: TNode<Context>,
         mut value: TNode<Object>,
     ) -> TNode<Float64T> {
+        // We might need to loop once due to ToNumber conversion.
         rt::local!(var_value, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             var_value,
@@ -24396,6 +24859,7 @@ impl CodeStubAssembler {
             value = TypedCodeAssemblerVariable::<Object>::value(var_value);
             // Convert {value} to Float64 if it is a number and convert it to a number
             // otherwise.
+            // V8_ENABLE_UNDEFINED_DOUBLE
             TypedCodeAssemblerVariable::<Float64T>::op_assign(
                 var_result,
                 Self::TryTaggedToFloat64(this, value, std::ptr::null_mut::<CodeAssemblerLabel>(), if_valueisnotnumber),
@@ -24454,8 +24918,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Word32T>::value(var_result)
     }
 
-    // Truncate {value} to word32 and jump to {if_number} if it is a Number,
-    // or find that it is a BigInt and jump to {if_bigint}.
+    /// Truncate {value} to word32 and jump to {if_number} if it is a Number,
+    /// or find that it is a BigInt and jump to {if_bigint}.
     pub unsafe fn TaggedToWord32OrBigInt(
         this: *mut Self,
         context: TNode<Context>,
@@ -24486,9 +24950,9 @@ impl CodeStubAssembler {
         );
     }
 
-    // Truncate {value} to word32 and jump to {if_number} if it is a Number,
-    // or find that it is a BigInt and jump to {if_bigint}. In either case,
-    // store the type feedback in {var_feedback}.
+    /// Truncate {value} to word32 and jump to {if_number} if it is a Number,
+    /// or find that it is a BigInt and jump to {if_bigint}. In either case,
+    /// store the type feedback in {var_feedback}.
     pub unsafe fn TaggedToWord32OrBigIntWithFeedback(
         this: *mut Self,
         context: TNode<Context>,
@@ -24514,9 +24978,9 @@ impl CodeStubAssembler {
         );
     }
 
-    // Truncate {pointer} to word32 and jump to {if_number} if it is a Number,
-    // or find that it is a BigInt and jump to {if_bigint}. In either case,
-    // store the type feedback in {var_feedback}.
+    /// Truncate {pointer} to word32 and jump to {if_number} if it is a Number,
+    /// or find that it is a BigInt and jump to {if_bigint}. In either case,
+    /// store the type feedback in {var_feedback}.
     pub unsafe fn TaggedPointerToWord32OrBigIntWithFeedback(
         this: *mut Self,
         context: TNode<Context>,
@@ -24554,6 +25018,7 @@ impl CodeStubAssembler {
         if_bigint64: *mut CodeAssemblerLabel,
         var_maybe_bigint: *mut TypedCodeAssemblerVariable<BigInt>,
     ) {
+        // We might need to loop after conversion.
         rt::local!(var_value, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             var_value,
@@ -24680,7 +25145,11 @@ impl CodeStubAssembler {
                 }
             }
             // Not HeapNumber (or BigInt if conversion == kToNumeric).
-            if !(*feedback).var_feedback.is_null() {}
+            if !(*feedback).var_feedback.is_null() {
+                // We do not require an Or with earlier feedback here because once we
+                // convert the value to a Numeric, we cannot reach this path. We can
+                // only reach this path on the first pass when the feedback is kNone.
+            }
             CodeAssembler::GotoIf(
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(Self::InstanceTypeEqual(
@@ -24858,6 +25327,7 @@ impl CodeStubAssembler {
         if_bigint64: *mut CodeAssemblerLabel,
         var_maybe_bigint: *mut TypedCodeAssemblerVariable<BigInt>,
     ) {
+        // We might need to loop after conversion.
         rt::local!(var_value, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             var_value,
@@ -24984,7 +25454,11 @@ impl CodeStubAssembler {
                 }
             }
             // Not HeapNumber (or BigInt if conversion == kToNumeric).
-            if !(*feedback).var_feedback.is_null() {}
+            if !(*feedback).var_feedback.is_null() {
+                // We do not require an Or with earlier feedback here because once we
+                // convert the value to a Numeric, we cannot reach this path. We can
+                // only reach this path on the first pass when the feedback is kNone.
+            }
             CodeAssembler::GotoIf(
                 this as *mut CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(Self::InstanceTypeEqual(
@@ -25212,6 +25686,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Int32T>::value(var_result)
     }
 
+    /// Truncate the floating point value of a HeapNumber to an Int32.
     pub unsafe fn TruncateHeapNumberValueToWord32(this: *mut Self, object: TNode<HeapNumber>) -> TNode<Int32T> {
         let value = Self::LoadHeapNumberValue(this, TNode::<HeapObject>::new_T::<HeapNumber>(object));
         CodeAssembler::Signed_TNode_Word32T(
@@ -25223,6 +25698,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Conversions.
     pub unsafe fn TryHeapNumberToSmi(
         this: *mut Self,
         number: TNode<HeapNumber>,
@@ -25554,6 +26030,11 @@ impl CodeStubAssembler {
             CodeAssembler::TruncateFloat64ToFloat16RawBits(this as *mut CodeAssembler, value),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, return_out);
+        // This is a verbatim CSA implementation of DoubleToFloat16.
+        //
+        // The 64-bit and 32-bit paths are implemented separately, but the algorithm
+        // is the same in both cases. The 32-bit version requires manual pairwise
+        // operations.
         Self::Bind(this, truncate_op_fallback);
         if CodeAssembler::Is64(this as *const CodeAssembler) {
             rt::local!(out, TypedCodeAssemblerVariable<Uint16T>);
@@ -25620,6 +26101,7 @@ impl CodeStubAssembler {
                         {
                             __Cr_function_7c2b3::<TNode<Uint16T>>::__Cr_ctor_Lambda_void_Lambda_647_fb32b(
                                 t_1.p(),
+                                /* NaN->qNaN */
                                 CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7610 { this_: this },
                             );
                             t_1.live()
@@ -25634,10 +26116,12 @@ impl CodeStubAssembler {
                         branch_hint::kNone,
                     ),
                 );
-            }
+            } // Inf->Inf
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
             Self::Bind(this, if_finite);
             {
+                // Result is a (de)normalized number or zero.
+
                 rt::local!(if_denormal, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(if_denormal, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
                 let _if_denormal = rt::guard(if_denormal);
@@ -25694,6 +26178,8 @@ impl CodeStubAssembler {
                 );
                 CodeAssembler::Goto(this as *mut CodeAssembler, done);
                 Self::Bind(this, not_denormal);
+                // Result is not a denormal.
+
                 // Remember if the result mantissa will be odd before rounding.
                 let mant_odd = CodeAssembler::ReinterpretCast::<Uint64T>(
                     this as *mut CodeAssembler,
@@ -25838,6 +26324,7 @@ impl CodeStubAssembler {
                         {
                             __Cr_function_7c2b3::<TNode<Uint16T>>::__Cr_ctor_Lambda_void_Lambda_647_d8cde(
                                 t_3.p(),
+                                /* NaN->qNaN */
                                 CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7691 { this_: this },
                             );
                             t_3.live()
@@ -25852,10 +26339,12 @@ impl CodeStubAssembler {
                         branch_hint::kNone,
                     ),
                 );
-            }
+            } // Inf->Inf
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
             Self::Bind(this, if_finite);
             {
+                // Result is a (de)normalized number or zero.
+
                 rt::local!(if_denormal, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(if_denormal, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
                 let _if_denormal_2 = rt::guard(if_denormal);
@@ -25928,6 +26417,8 @@ impl CodeStubAssembler {
                 );
                 CodeAssembler::Goto(this as *mut CodeAssembler, done);
                 Self::Bind(this, not_denormal);
+                // Result is not a denormal.
+
                 // Remember if the result mantissa will be odd before rounding.
                 let mant_odd = CodeAssembler::ReinterpretCast::<Uint32T>(
                     this as *mut CodeAssembler,
@@ -26029,6 +26520,7 @@ pub struct CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7610 {
 }
 
 impl CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7610 {
+    /// NaN->qNaN
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Uint16T> {
         CodeStubAssembler::Uint16Constant((*this).this_, kFP16qNaN)
@@ -26042,6 +26534,7 @@ pub struct CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7611 {
 }
 
 impl CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7611 {
+    /// Inf->Inf
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Uint16T> {
         CodeStubAssembler::Uint16Constant((*this).this_, kFP16Infinity)
@@ -26055,6 +26548,7 @@ pub struct CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7691 {
 }
 
 impl CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7691 {
+    /// NaN->qNaN
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Uint16T> {
         CodeStubAssembler::Uint16Constant((*this).this_, kFP16qNaN)
@@ -26068,6 +26562,7 @@ pub struct CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7692 {
 }
 
 impl CodeStubAssembler_TruncateFloat64ToFloat16_Lambda_7692 {
+    /// Inf->Inf
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Uint16T> {
         CodeStubAssembler::Uint16Constant((*this).this_, kFP16Infinity)
@@ -26387,6 +26882,9 @@ impl CodeStubAssembler {
         CodeAssembler::UncheckedCast::<BoolT, Int32T>(this as *mut CodeAssembler, b)
     }
 
+    /// Type conversions.
+    /// Throws a TypeError for {method_name} if {value} is not coercible to Object,
+    /// or returns the {value} converted to a String otherwise.
     pub unsafe fn ToThisString_TNode_String_(
         this: *mut Self,
         context: TNode<Context>,
@@ -26501,7 +26999,7 @@ impl CodeStubAssembler {
         ))
     }
 
-    // This has platform-specific and ill-defined behavior for negative inputs.
+    /// This has platform-specific and ill-defined behavior for negative inputs.
     pub unsafe fn ChangeNonNegativeNumberToUint32(this: *mut Self, value: TNode_Number) -> TNode<Uint32T> {
         rt::local!(var_result, TypedCodeAssemblerVariable<Uint32T>);
         TypedCodeAssemblerVariable::<Uint32T>::ctor::<{ PhiMachineRepresentationOf }>(
@@ -26844,6 +27342,9 @@ impl CodeStubAssembler {
         CodeAssembler::WordShl(this as *mut CodeAssembler, value, kDoubleSizeLog2)
     }
 
+    /// Throws a TypeError for {method_name} if {value} is neither of the given
+    /// {primitive_type} nor a JSPrimitiveWrapper wrapping a value of
+    /// {primitive_type}, or returns the {value} (or wrapped value) otherwise.
     pub unsafe fn ToThisValue(
         this: *mut Self,
         context: TNode<Context>,
@@ -26851,6 +27352,7 @@ impl CodeStubAssembler {
         primitive_type: PrimitiveType,
         method_name: *const i8,
     ) -> TNode<JSAny> {
+        // We might need to loop once due to JSPrimitiveWrapper unboxing.
         rt::local!(var_value, TypedCodeAssemblerVariable<JSAny>);
         TypedCodeAssemblerVariable::<JSAny>::ctor_T::<{ PhiMachineRepresentationOf_JSAny }>(
             var_value,
@@ -27013,6 +27515,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<JSAny>::value(var_value)
     }
 
+    /// Throws a TypeError for {method_name} if {value} is not of the given
+    /// instance type.
     pub unsafe fn ThrowIfNotInstanceType(
         this: *mut Self,
         context: TNode<Context>,
@@ -27056,6 +27560,7 @@ impl CodeStubAssembler {
             throw_exception,
             branch_hint::kNone,
         );
+        // The {value} is not a compatible receiver for this method.
         Self::Bind(this, throw_exception);
         Self::ThrowTypeError_optional_TNode_Object(
             this,
@@ -27071,6 +27576,7 @@ impl CodeStubAssembler {
         Self::Bind(this, out);
     }
 
+    /// Throws a TypeError for {method_name} if {value} is not a JSReceiver.
     pub unsafe fn ThrowIfNotJSReceiver(
         this: *mut Self,
         context: TNode<Context>,
@@ -27104,6 +27610,7 @@ impl CodeStubAssembler {
             throw_exception,
             branch_hint::kNone,
         );
+        // The {value} is not a compatible receiver for this method.
         Self::Bind(this, throw_exception);
         if method_name.is_null() || rt::strlen(method_name) == 0 {
             Self::ThrowTypeError(this, context, msg_template, std::ptr::null::<i8>(), std::ptr::null::<i8>());
@@ -27155,6 +27662,7 @@ impl CodeStubAssembler {
             throw_exception,
             branch_hint::kNone,
         );
+        // The {value} is not a compatible receiver for this method.
         Self::Bind(this, throw_exception);
         Self::ThrowTypeError(this, context, message_template::kCalledNonCallable, method_name, std::ptr::null::<i8>());
         Self::Bind(this, out);
@@ -27217,6 +27725,7 @@ impl CodeStubAssembler {
             throw_exception,
             branch_hint::kNone,
         );
+        // The {value} is not a compatible receiver for this method.
         Self::Bind(this, throw_exception);
         Self::ThrowTypeError_optional_TNode_Object(
             this,
@@ -27416,6 +27925,9 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Type checks.
+    /// Check whether the map is for an object with special properties, such as a
+    /// JSProxy or an object with interceptors.
     pub unsafe fn InstanceTypeEqual(this: *mut Self, instance_type: TNode<Int32T>, type_: i32) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
             this as *mut CodeAssembler,
@@ -27424,6 +27936,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Check if the map is set for slow properties.
     pub unsafe fn IsDictionaryMap(this: *mut Self, map: TNode<Map>) -> TNode<BoolT> {
         Self::internal_IsSetWord32_TNode_Word32T_3401_342b1::<{ BitField_bool_21_1::base_kMask_2f521 }>(
             this,
@@ -27633,7 +28146,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // TODO(petamoriken): delete this unused function
+    /// TODO(petamoriken): delete this unused function
     pub unsafe fn IsNumberStringNotRegexpLikeProtectorCellInvalid(this: *mut Self) -> TNode<BoolT> {
         let invalid = CodeAssembler::SmiConstant(this as *mut CodeAssembler, Protectors::kProtectorInvalid);
         let cell = Self::NumberStringNotRegexpLikeProtectorConstant(this);
@@ -28215,7 +28728,10 @@ impl CodeStubAssembler {
         Self::IsJSReceiverInstanceType(this, TNode::<Int32T>::new_T::<Uint16T>(Self::LoadMapInstanceType(this, map)))
     }
 
+    /// The following four methods assume that we deal either with a primitive
+    /// object or a JS receiver.
     pub unsafe fn JSAnyIsNotPrimitiveMap(this: *mut Self, map: TNode<Map>) -> TNode<BoolT> {
+        // Assuming this is only called with primitive objects or js receivers.
         // All primitive object's maps are allocated at the start of the read only
         // heap. Thus JS_RECEIVER's must have maps with larger (compressed) addresses.
         CodeAssembler::Uint32GreaterThanOrEqual(
@@ -28511,15 +29027,15 @@ impl CodeStubAssembler {
         )
     }
 
-    // This complicated check is due to elements oddities. If a smi array is empty
-    // after Array.p.shift, it is replaced by the empty array constant. If it is
-    // later filled with a double element, we try to grow it but pass in a double
-    // elements kind. Usually this would cause a size mismatch (since the source
-    // fixed array has HOLEY_ELEMENTS and destination has
-    // HOLEY_DOUBLE_ELEMENTS), but we don't have to worry about it when the
-    // source array is empty.
-    // TODO(jgruber): It might we worth creating an empty_double_array constant to
-    // simplify this case.
+    /// This complicated check is due to elements oddities. If a smi array is empty
+    /// after Array.p.shift, it is replaced by the empty array constant. If it is
+    /// later filled with a double element, we try to grow it but pass in a double
+    /// elements kind. Usually this would cause a size mismatch (since the source
+    /// fixed array has HOLEY_ELEMENTS and destination has
+    /// HOLEY_DOUBLE_ELEMENTS), but we don't have to worry about it when the
+    /// source array is empty.
+    /// TODO(jgruber): It might we worth creating an empty_double_array constant to
+    /// simplify this case.
     pub unsafe fn IsFixedArrayWithKindOrEmpty(
         this: *mut Self,
         object: TNode<FixedArrayBase>,
@@ -28596,6 +29112,8 @@ impl CodeStubAssembler {
         Self::InstanceTypeEqual(this, instance_type, instance_types::HEAP_NUMBER_TYPE as i32)
     }
 
+    /// We only want to check for any hole in a negated way. For regular hole
+    /// checks, we should check for a specific hole kind instead.
     pub unsafe fn IsNotAnyHole(this: *mut Self, object: TNode<Object>) -> TNode<BoolT> {
         rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
         rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
@@ -28850,10 +29368,10 @@ impl CodeStubAssembler_IsUniqueName_Lambda_9133 {
 }
 
 impl CodeStubAssembler {
-    // Semantics: guaranteed not to be an integer index (i.e. contains non-digit
-    // characters, or is outside MAX_SAFE_INTEGER/size_t range). Note that for
-    // non-TypedArray receivers, there are additional strings that must be treated
-    // as named property keys, namely the range [0xFFFFFFFF, MAX_SAFE_INTEGER].
+    /// Semantics: guaranteed not to be an integer index (i.e. contains non-digit
+    /// characters, or is outside MAX_SAFE_INTEGER/size_t range). Note that for
+    /// non-TypedArray receivers, there are additional strings that must be treated
+    /// as named property keys, namely the range [0xFFFFFFFF, MAX_SAFE_INTEGER].
     pub unsafe fn IsUniqueNameNoIndex(this: *mut Self, object: TNode<HeapObject>) -> TNode<BoolT> {
         let instance_type = Self::LoadInstanceType(this, object);
         {
@@ -28922,12 +29440,12 @@ impl CodeStubAssembler_IsUniqueNameNoIndex_Lambda_9149 {
 }
 
 impl CodeStubAssembler {
-    // Semantics: {object} is a Symbol, or a String that doesn't have a cached
-    // index. This returns {true} for strings containing representations of
-    // integers in the range above 9999999 (per kMaxCachedArrayIndexLength)
-    // and below MAX_SAFE_INTEGER. For CSA_DCHECKs ensuring correct usage, this is
-    // better than no checking; and we don't have a good/fast way to accurately
-    // check such strings for being within "array index" (uint32_t) range.
+    /// Semantics: {object} is a Symbol, or a String that doesn't have a cached
+    /// index. This returns {true} for strings containing representations of
+    /// integers in the range above 9999999 (per kMaxCachedArrayIndexLength)
+    /// and below MAX_SAFE_INTEGER. For CSA_DCHECKs ensuring correct usage, this is
+    /// better than no checking; and we don't have a good/fast way to accurately
+    /// check such strings for being within "array index" (uint32_t) range.
     pub unsafe fn IsUniqueNameNoCachedIndex(this: *mut Self, object: TNode<HeapObject>) -> TNode<BoolT> {
         let instance_type = Self::LoadInstanceType(this, object);
         {
@@ -29004,7 +29522,12 @@ impl CodeStubAssembler {
         Self::IsBigIntInstanceType(this, TNode::<Int32T>::new_T::<Uint16T>(Self::LoadInstanceType(this, object)))
     }
 
+    /// BigInt operations.
     pub unsafe fn GotoIfLargeBigInt(this: *mut Self, bigint: TNode<BigInt>, true_label: *mut CodeAssemblerLabel) {
+        // Small BigInts are BigInts in the range [-2^63 + 1, 2^63 - 1] so that they
+        // can fit in 64-bit registers. Excluding -2^63 from the range makes the check
+        // simpler and faster. The other BigInts are seen as "large".
+        // TODO(panq): We might need to reevaluate of the range of small BigInts.
         rt::local!(false_label, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(false_label, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _false_label = rt::guard(false_label);
@@ -29258,6 +29781,9 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Check if the instance type is a typed array. A detached typed array can
+    /// also have the JS_DETACHED_TYPED_ARRAY_TYPE type and will thus be ignored by
+    /// this test. Note, if the check passes the typed array can still be detached!
     pub unsafe fn IsJSTypedArrayInstanceTypeMaybeFalseIfDetached(
         this: *mut Self,
         instance_type: TNode<Int32T>,
@@ -29298,6 +29824,7 @@ impl CodeStubAssembler {
         Self::HasInstanceType(this, object, instance_types::JS_REG_EXP_TYPE)
     }
 
+    /// True iff |object| is a Smi or a HeapNumber or a BigInt.
     pub unsafe fn IsNumeric(this: *mut Self, object: TNode<Object>) -> TNode<BoolT> {
         rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
         rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
@@ -29372,6 +29899,8 @@ impl CodeStubAssembler_IsNumeric_Lambda_9362 {
 }
 
 impl CodeStubAssembler {
+    /// True iff |number| is either a Smi, or a HeapNumber whose value is not
+    /// within Smi range.
     pub unsafe fn IsNumberNormalized(this: *mut Self, number: TNode_Number) -> TNode<BoolT> {
         rt::local!(var_result, TypedCodeAssemblerVariable<BoolT>);
         TypedCodeAssemblerVariable::<BoolT>::ctor_T::<{ PhiMachineRepresentationOf }>(
@@ -29429,7 +29958,7 @@ impl CodeStubAssembler {
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Float64Equal(this as *mut CodeAssembler, value, value)),
             out,
             goto_hint::kNone,
-        );
+        ); // NaN.
         TypedCodeAssemblerVariable::<BoolT>::op_assign(
             var_result,
             CodeAssembler::Int32FalseConstant(this as *mut CodeAssembler),
@@ -29505,14 +30034,16 @@ impl CodeStubAssembler_IsNumberPositive_Lambda_9394 {
 }
 
 impl CodeStubAssembler {
-    // TODO(cbruni): Use TNode<HeapNumber> instead of custom name.
+    /// TODO(cbruni): Use TNode<HeapNumber> instead of custom name.
     pub unsafe fn IsHeapNumberPositive(this: *mut Self, number: TNode<HeapNumber>) -> TNode<BoolT> {
         let value = Self::LoadHeapNumberValue(this, TNode::<HeapObject>::new_T::<HeapNumber>(number));
         let float_zero = CodeAssembler::Float64Constant(this as *mut CodeAssembler, 0.0);
         CodeAssembler::Float64GreaterThanOrEqual(this as *mut CodeAssembler, value, float_zero)
     }
 
+    /// True iff {number} is non-negative and less or equal than 2**53-1.
     pub unsafe fn IsNumberNonNegativeSafeInteger(this: *mut Self, number: TNode_Number) -> TNode<BoolT> {
+        // TODO(cbruni): Introduce TaggedIsNonNegateSmi to avoid confusion.
         rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
         rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
         Self::Select::<BoolT, { PhiMachineRepresentationOf }>(
@@ -29630,6 +30161,7 @@ impl CodeStubAssembler_IsNumberNonNegativeSafeInteger_Lambda_call_Lambda_9414 {
 }
 
 impl CodeStubAssembler {
+    /// True iff abs({number}) <= 2**53 -1
     pub unsafe fn IsSafeInteger(this: *mut Self, number: TNode<Object>) -> TNode<BoolT> {
         rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
         rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
@@ -29748,6 +30280,8 @@ impl CodeStubAssembler {
         let number_value = Self::LoadHeapNumberValue(this, TNode::<HeapObject>::new_T::<HeapNumber>(number));
         // Truncate the value of {number} to an integer (or an infinity).
         let integer = Self::Float64Trunc(this, number_value);
+        // Check if {number}s value matches the integer (ruling out the
+        // infinities).
         {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
             rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
@@ -29811,6 +30345,7 @@ impl CodeStubAssembler_IsSafeInteger_Lambda_9446 {
 }
 
 impl CodeStubAssembler {
+    /// True iff {number} represents an integer value.
     pub unsafe fn IsInteger(this: *mut Self, number: TNode<Object>) -> TNode<BoolT> {
         rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
         rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
@@ -29936,31 +30471,30 @@ impl CodeStubAssembler {
         )
     }
 
+    /// True iff {number} represents a valid uint32t value.
     pub unsafe fn IsHeapNumberUint32(this: *mut Self, number: TNode<HeapNumber>) -> TNode<BoolT> {
         // Check that the HeapNumber is a valid uint32
-        {
-            rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
-            rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
-            Self::Select::<BoolT, { PhiMachineRepresentationOf }>(
-                this,
-                Self::IsHeapNumberPositive(this, number),
-                {
-                    __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_77a2c(
-                        t_1.p(),
-                        CodeStubAssembler_IsHeapNumberUint32_Lambda_9472 { this_: this, number },
-                    );
-                    t_1.live()
-                },
-                {
-                    __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_61be5(
-                        t_2.p(),
-                        CodeStubAssembler_IsHeapNumberUint32_Lambda_9477 { this_: this },
-                    );
-                    t_2.live()
-                },
-                branch_hint::kNone,
-            )
-        }
+        rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
+        rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
+        Self::Select::<BoolT, { PhiMachineRepresentationOf }>(
+            this,
+            Self::IsHeapNumberPositive(this, number),
+            {
+                __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_77a2c(
+                    t_1.p(),
+                    CodeStubAssembler_IsHeapNumberUint32_Lambda_9472 { this_: this, number },
+                );
+                t_1.live()
+            },
+            {
+                __Cr_function_7c2b3::<TNode<BoolT>>::__Cr_ctor_Lambda_void_Lambda_647_61be5(
+                    t_2.p(),
+                    CodeStubAssembler_IsHeapNumberUint32_Lambda_9477 { this_: this },
+                );
+                t_2.live()
+            },
+            branch_hint::kNone,
+        )
     }
 }
 
@@ -30004,6 +30538,8 @@ impl CodeStubAssembler_IsHeapNumberUint32_Lambda_9477 {
 }
 
 impl CodeStubAssembler {
+    /// True iff {number} is a positive number and a valid array index in the range
+    /// [0, 2^32-1).
     pub unsafe fn IsNumberArrayIndex(this: *mut Self, number: TNode_Number) -> TNode<BoolT> {
         rt::temp!(t_1, __Cr_function_7c2b3<TNode<BoolT>>);
         rt::temp!(t_2, __Cr_function_7c2b3<TNode<BoolT>>);
@@ -30087,6 +30623,8 @@ impl CodeStubAssembler {
         )
     }
 
+    /// String helpers.
+    /// Load a character from a String (might flatten a ConsString).
     pub unsafe fn StringCharCodeAt(this: *mut Self, string: TNode<String_>, index: TNode<UintPtrT>) -> TNode<Uint16T> {
         rt::local!(var_result, TypedCodeAssemblerVariable<Uint16T>);
         TypedCodeAssemblerVariable::<Uint16T>::ctor::<{ PhiMachineRepresentationOf }>(
@@ -30188,6 +30726,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Uint16T>::value(var_result)
     }
 
+    /// Return the one byte single character string with only {code}.
     pub unsafe fn StringFromSingleOneByteCharCode(this: *mut Self, code: TNode<Uint8T>) -> TNode<String_> {
         let single_char_string_table_size = root_index::kSingleCharacterStringRootsCount as i32;
         // Load the string for the {code} directly from the roots table.
@@ -30212,6 +30751,7 @@ impl CodeStubAssembler {
         Self::StringFromSingleOneByteCharCode(this, code)
     }
 
+    /// Return the single character string with only {code}.
     pub unsafe fn StringFromSingleCharCode_TNode_Uint16T(this: *mut Self, code: TNode<Uint16T>) -> TNode<String_> {
         rt::local!(var_result, TypedCodeAssemblerVariable<String_>);
         TypedCodeAssemblerVariable::<String_>::ctor::<{ PhiMachineRepresentationOf_String_ }>(
@@ -30307,6 +30847,10 @@ impl ToDirectStringAssembler {
         (*this).flags_ = flags;
     }
 
+    /// Converts flat cons, thin, and sliced strings and returns the direct
+    /// string. The result can be either a sequential or external string.
+    /// Jumps to if_bailout if the string if the string is indirect and cannot
+    /// be unpacked.
     pub unsafe fn TryToDirect(this: *mut Self, if_bailout: *mut CodeAssemblerLabel) -> TNode<String_> {
         rt::local!(dispatch, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor_initializer_list_CodeAssemblerVariable_ptr(
@@ -30341,6 +30885,7 @@ impl ToDirectStringAssembler {
         let _out = rt::guard(out);
         // The seq string check is in the dispatch.
         CodeAssembler::Goto(this as *mut CodeAssembler, dispatch);
+        // Dispatch based on string representation.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, dispatch);
         let map_bits = CodeStubAssembler::TruncateIntPtrToInt32(
             this as *mut CodeStubAssembler,
@@ -30406,6 +30951,8 @@ impl ToDirectStringAssembler {
         );
         // No need to check for thin strings, they're the last string map.
         CodeAssembler::Goto(this as *mut CodeAssembler, if_isthin);
+        // Cons string.  Check whether it is flat, then fetch first part.
+        // Flat cons strings have an empty second part.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_iscons);
         let string = TypedCodeAssemblerVariable::<String_>::value(&raw const (*this).var_string_);
         CodeAssembler::GotoIfNot(
@@ -30433,6 +30980,7 @@ impl ToDirectStringAssembler {
             CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, TNode::<HeapObject>::new_T::<String_>(lhs)),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, dispatch);
+        // Sliced string. Fetch parent and correct start index by offset.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_issliced);
         if !FlagValues::string_slices.to_bool()
             || base_op_and_T_T_26ac5((*this).flags_, Self::kDontUnpackSlicedStrings).to_u32() != 0
@@ -30483,6 +31031,7 @@ impl ToDirectStringAssembler {
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, dispatch);
         }
+        // Thin string. Fetch the actual string.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_isthin);
         let string = TypedCodeAssemblerVariable::<String_>::value(&raw const (*this).var_string_);
         let actual_string = CodeStubAssembler::LoadObjectField_String_(
@@ -30499,6 +31048,7 @@ impl ToDirectStringAssembler {
             ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, dispatch);
+        // External string.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_isexternal);
         TypedCodeAssemblerVariable::<Word32T>::op_assign(
             &raw mut (*this).var_is_external_,
@@ -30509,6 +31059,8 @@ impl ToDirectStringAssembler {
         TypedCodeAssemblerVariable::<String_>::value(&raw const (*this).var_string_)
     }
 
+    /// As above, but flattens in runtime if the string cannot be unpacked
+    /// otherwise.
     pub unsafe fn ToDirect(this: *mut Self) -> TNode<String_> {
         rt::local!(flatten_in_runtime, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(flatten_in_runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
@@ -30552,6 +31104,10 @@ impl ToDirectStringAssembler {
         TypedCodeAssemblerVariable::<String_>::value(&raw const (*this).var_string_)
     }
 
+    /// Jumps to {if_bailout} if the direct string's map changed since the last
+    /// TryToDirect, i.e. if a GC thinned it or swapped in an external resource.
+    /// Callers must re-check across an allocation before using string(),
+    /// PointerToData() or PointerToString().
     pub unsafe fn BailIfTransitioned(this: *mut Self, if_bailout: *mut CodeAssemblerLabel) {
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
@@ -30671,6 +31227,7 @@ impl ToDirectStringAssembler {
 }
 
 impl CodeStubAssembler {
+    /// Convert a String to a Number.
     pub unsafe fn StringToNumber(this: *mut Self, input: TNode<String_>) -> TNode_Number {
         rt::local!(runtime, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
@@ -30729,6 +31286,10 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable_Number::value(var_result)
     }
 
+    /// Checks if the value falls into [range_start, range_start+table_size) range
+    /// and returns respective root entry [table_start, table_start+table_size).
+    /// Otherwise jumps to out_of_range label.
+    /// If the label is not provided, CSA_DCHECK is generated to ensure the range.
     pub unsafe fn TryMatchRootRange(
         this: *mut Self,
         mut value: TNode<Int32T>,
@@ -30738,6 +31299,8 @@ impl CodeStubAssembler {
         out_of_range: *mut CodeAssemblerLabel,
     ) -> TNode<Object> {
         if range_start != 0 {
+            // In case |range_start| is zero the below checks will properly handle
+            // negative values.
             value = CodeAssembler::Int32Sub(
                 this as *mut CodeAssembler,
                 value,
@@ -30779,7 +31342,7 @@ impl CodeStubAssembler {
         entry
     }
 
-    // LINT.IfChange(CheckPreallocatedNumberStrings)
+    /// LINT.IfChange(CheckPreallocatedNumberStrings)
     pub unsafe fn TryMatchPreallocatedNumberString(
         this: *mut Self,
         value: TNode<Int32T>,
@@ -30816,6 +31379,9 @@ impl CodeStubAssembler {
         ))
     }
 
+    // LINT.ThenChange(/src/heap/factory-base.cc:CheckPreallocatedNumberStrings)
+
+    /// Helpers for DoubleStringCache access.
     pub unsafe fn DoubleStringCacheEntryToOffset(this: *mut Self, mut entry: TNode<Word32T>) -> TNode<IntPtrT> {
         entry = CodeAssembler::Int32Add_TNode_Word32T(
             this as *mut CodeAssembler,
@@ -30922,7 +31488,7 @@ impl CodeStubAssembler {
         ))
     }
 
-    // LINT.IfChange
+    /// LINT.IfChange
     pub unsafe fn NumberToString_CodeAssemblerLabel_ptr(
         this: *mut Self,
         input: TNode_Number,
@@ -31013,6 +31579,9 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<String_>::value(result)
     }
 
+    // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
+
+    /// If bailout label is not provided, then it doesn't try to grow the cache.
     pub unsafe fn SmiToString(
         this: *mut Self,
         smi_input: TNode<Smi>,
@@ -31178,6 +31747,7 @@ impl CodeStubAssembler {
                     int32_value,
                 ),
             );
+            // Store string into cache.
             Self::UnsafeStoreFixedArrayElement_TNode_FixedArray_TNode_IntPtrT_TNode_Object_Wri(
                 this,
                 TNode::<FixedArray>::new_T::<SmiStringCache>(cache),
@@ -31292,6 +31862,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<String_>::value(result)
     }
 
+    /// Convert a Number to a String.
     pub unsafe fn NumberToString(this: *mut Self, input: TNode_Number) -> TNode<String_> {
         rt::local!(result, TypedCodeAssemblerVariable<String_>);
         TypedCodeAssemblerVariable::<String_>::ctor::<{ PhiMachineRepresentationOf_String_ }>(
@@ -31386,6 +31957,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<String_>::value(result)
     }
 
+    /// {convert_bigint} is only meaningful when {mode} == kToNumber.
     pub unsafe fn NonNumberToNumberOrNumeric(
         this: *mut Self,
         context: TNode<Context>,
@@ -31490,6 +32062,7 @@ impl CodeStubAssembler {
                     rt::EMPTY.as_ptr(),
                 )),
             );
+            // We have a new input. Redo the check and reload instance_type.
             TypedCodeAssemblerVariable::<Uint16T>::op_assign(
                 instance_type,
                 Self::LoadInstanceType(this, TypedCodeAssemblerVariable::<HeapObject>::value(var_input)),
@@ -31507,6 +32080,7 @@ impl CodeStubAssembler {
             rt::local!(if_inputisother, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(if_inputisother, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
             let _if_inputisother = rt::guard(if_inputisother);
+            // String and Oddball cases.
             rt::local!(var_result_number, TypedCodeAssemblerVariable_Number);
             TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
                 var_result_number,
@@ -31593,6 +32167,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Numeric>::value(var_result)
     }
 
+    /// Convert a Non-Number object to a Number.
     pub unsafe fn NonNumberToNumber(
         this: *mut Self,
         context: TNode<Context>,
@@ -31606,6 +32181,9 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Converts {input} to a number if {input} is a plain primitive (i.e. String
+    /// or Oddball) and stores the result in {var_result}. Otherwise, it bails out
+    /// to {if_bailout}.
     pub unsafe fn TryPlainPrimitiveNonNumberToNumber(
         this: *mut Self,
         input: TNode<HeapObject>,
@@ -31662,6 +32240,7 @@ impl CodeStubAssembler {
         Self::Bind(this, done);
     }
 
+    /// Convert a Non-Number object to a Numeric.
     pub unsafe fn NonNumberToNumeric(
         this: *mut Self,
         context: TNode<Context>,
@@ -31676,6 +32255,10 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Convert any object to a Number.
+    /// Conforms to https://tc39.es/ecma262/#sec-tonumber if {bigint_handling} ==
+    /// kThrow. With {bigint_handling} == kConvertToNumber, matches behavior of
+    /// tc39.github.io/proposal-bigint/#sec-number-constructor-number-value.
     pub unsafe fn ToNumber(
         this: *mut Self,
         context: TNode<Context>,
@@ -31955,6 +32538,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Numeric>::value(var_result)
     }
 
+    /// Convert any plain primitive to a Number. No need to handle BigInts since
+    /// they are not plain primitives.
     pub unsafe fn PlainPrimitiveToNumber(this: *mut Self, input: TNode<Object>) -> TNode_Number {
         rt::local!(var_result, TypedCodeAssemblerVariable_Number);
         TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
@@ -32019,6 +32604,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable_Number::value(var_result)
     }
 
+    /// Try to convert an object to a BigInt. Throws on failure (e.g. for Numbers).
+    /// https://tc39.es/proposal-bigint/#sec-to-bigint
     pub unsafe fn ToBigInt(this: *mut Self, context: TNode<Context>, input: TNode<Object>) -> TNode<BigInt> {
         rt::local!(var_result, TypedCodeAssemblerVariable<BigInt>);
         TypedCodeAssemblerVariable::<BigInt>::ctor::<{ PhiMachineRepresentationOf_BigInt }>(
@@ -32091,6 +32678,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<BigInt>::value(var_result)
     }
 
+    /// Try to convert any object to a BigInt, including Numbers.
     pub unsafe fn ToBigIntConvertNumber(
         this: *mut Self,
         context: TNode<Context>,
@@ -32333,7 +32921,9 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, if_not_bigint);
     }
 
-    // https://tc39.es/ecma262/#sec-touint32
+    /// Converts |input| to one of 2^32 integer values in the range 0 through
+    /// 2^32-1, inclusive.
+    /// https://tc39.es/ecma262/#sec-touint32
     pub unsafe fn ToUint32(this: *mut Self, context: TNode<Context>, input: TNode<Object>) -> TNode_Number {
         let float_zero = CodeAssembler::Float64Constant(this as *mut CodeAssembler, 0.0);
         let float_two_32 = CodeAssembler::Float64Constant(this as *mut CodeAssembler, (1u64 << 32) as f64);
@@ -32540,6 +33130,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Convert any object to a String.
     pub unsafe fn ToString_Inline(this: *mut Self, context: TNode<Context>, input: TNode<Object>) -> TNode<String_> {
         rt::local!(var_result, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
@@ -32606,6 +33197,8 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Same as ToObject but avoids the Builtin call if |input| is already a
+    /// JSReceiver.
     pub unsafe fn ToObject_Inline(this: *mut Self, context: TNode<Context>, input: TNode<Object>) -> TNode<JSReceiver> {
         rt::local!(result, TypedCodeAssemblerVariable<JSReceiver>);
         TypedCodeAssemblerVariable::<JSReceiver>::ctor::<{ PhiMachineRepresentationOf_JSReceiver }>(
@@ -32640,6 +33233,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<JSReceiver>::value(result)
     }
 
+    /// ES6 section 9.2.1.2, OrdinaryCallBindThis for sloppy callee.
     pub unsafe fn ConvertReceiver(this: *mut Self, context: TNode<Context>, input: TNode<Object>) -> TNode<JSReceiver> {
         rt::local!(result, TypedCodeAssemblerVariable<JSReceiver>);
         TypedCodeAssemblerVariable::<JSReceiver>::ctor::<{ PhiMachineRepresentationOf_JSReceiver }>(
@@ -32714,6 +33308,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<JSReceiver>::value(result)
     }
 
+    /// ES6 7.1.15 ToLength, but with inlined fast path.
     pub unsafe fn ToLength_Inline(this: *mut Self, context: TNode<Context>, input: TNode<Object>) -> TNode_Number {
         let smi_zero = CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0);
         {
@@ -32804,6 +33399,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Decodes an unsigned (!) value from |word32| to an uint32 node.
     pub unsafe fn DecodeWord32_u32(this: *mut Self, word32: TNode<Word32T>, shift: u32, mask: u32) -> TNode<Uint32T> {
         if u32::MAX.wrapping_shr(shift) == (u32::MAX & mask).wrapping_shr(shift) {
             CodeAssembler::Unsigned_TNode_Word32T(
@@ -32825,6 +33421,7 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Decodes an unsigned (!) value from |word| to a word-size node.
     pub unsafe fn DecodeWord_u32(this: *mut Self, word: TNode<WordT>, shift: u32, mask: usize) -> TNode<UintPtrT> {
         if usize::MAX.wrapping_shr(shift) == (usize::MAX & mask).wrapping_shr(shift) {
             CodeAssembler::Unsigned(
@@ -32846,6 +33443,8 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Returns a node that contains the updated {value} inside {word} starting
+    /// at {shift} and fitting in {mask}.
     pub unsafe fn UpdateWord32(
         this: *mut Self,
         word: TNode<Word32T>,
@@ -32854,6 +33453,7 @@ impl CodeStubAssembler {
         mask: u32,
         starts_as_zero: bool,
     ) -> TNode<Word32T> {
+        // Ensure the {value} fits fully in the mask.
         let encoded_value = CodeAssembler::Word32Shl_TNode_Word32T(
             this as *mut CodeAssembler,
             TNode::<Word32T>::new_T::<Uint32T>(value),
@@ -32874,6 +33474,8 @@ impl CodeStubAssembler {
         CodeAssembler::Word32Or_TNode_Word32T(this as *mut CodeAssembler, masked_word, encoded_value)
     }
 
+    /// Returns a node that contains the updated {value} inside {word} starting
+    /// at {shift} and fitting in {mask}.
     pub unsafe fn UpdateWord(
         this: *mut Self,
         word: TNode<WordT>,
@@ -32882,6 +33484,7 @@ impl CodeStubAssembler {
         mask: usize,
         starts_as_zero: bool,
     ) -> TNode<WordT> {
+        // Ensure the {value} fits fully in the mask.
         let encoded_value =
             CodeAssembler::WordShl(this as *mut CodeAssembler, TNode::<WordT>::new_T::<UintPtrT>(value), shift as i32);
         let masked_word: TNode<WordT> = if starts_as_zero {
@@ -32992,6 +33595,9 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Generates "if (false) goto label" code. Useful for marking a label as
+    /// "live" to avoid assertion failures during graph building. In the resulting
+    /// code this check will be eliminated.
     pub unsafe fn Use(this: *mut Self, label: *mut CodeAssemblerLabel) {
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
@@ -33005,6 +33611,12 @@ impl CodeStubAssembler {
         );
     }
 
+    // Various building blocks for stubs doing property lookups.
+
+    /// |if_notinternalized| is optional; |if_bailout| will be used by default.
+    /// Note: If |key| does not yet have a hash, |if_notinternalized| will be taken
+    /// even if |key| is an array index. |if_keyisunique| will never
+    /// be taken for array indices.
     pub unsafe fn TryToName(
         this: *mut Self,
         key: TNode<Object>,
@@ -33068,6 +33680,7 @@ impl CodeStubAssembler {
                 if_keyisother,
                 branch_hint::kNone,
             );
+            // Symbols are unique.
             Self::Bind(this, if_symbol);
             TypedCodeAssemblerVariable::<Name>::op_assign(
                 var_unique,
@@ -33212,6 +33825,7 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Call non-allocating runtime String::WriteToFlat using fast C-calls.
     pub unsafe fn StringWriteToFlatOneByte(
         this: *mut Self,
         source: TNode<String_>,
@@ -33256,6 +33870,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Calls External{One,Two}ByteString::GetChars with a fast C-call.
     pub unsafe fn ExternalOneByteStringGetChars(
         this: *mut Self,
         string: TNode<ExternalOneByteString>,
@@ -33316,6 +33931,15 @@ impl CodeStubAssembler {
         CodeAssembler::ReinterpretCast::<RawPtr<Uint8T>>(this as *mut CodeAssembler, ptr.to_Node_ptr())
     }
 
+    /// Performs a hash computation and string table lookup for the given string,
+    /// and jumps to:
+    /// - |if_index| if the string is an array index like "123"; |var_index|
+    ///              will contain the intptr representation of that index.
+    /// - |if_internalized| if the string exists in the string table; the
+    ///                     internalized version will be in |var_internalized|.
+    /// - |if_not_internalized| if the string is not in the string table (but
+    ///                         does not add it).
+    /// - |if_bailout| for unsupported cases (e.g. uncachable array index).
     pub unsafe fn TryInternalizeString(
         this: *mut Self,
         string: TNode<String_>,
@@ -33406,6 +34030,7 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, if_internalized);
     }
 
+    /// Low-level accessors for Descriptor arrays.
     pub unsafe fn LoadDescriptorArrayElement_HeapObject(
         this: *mut Self,
         object: TNode<DescriptorArray>,
@@ -33451,6 +34076,8 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Descriptor array accessors based on key_index, which is equal to
+    /// DescriptorArray::ToKeyIndex(descriptor).
     pub unsafe fn LoadKeyByKeyIndex(
         this: *mut Self,
         container: TNode<DescriptorArray>,
@@ -33507,6 +34134,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Descriptor array accessors based on descriptor.
     pub unsafe fn LoadKeyByDescriptorEntry_TNode_IntPtrT(
         this: *mut Self,
         container: TNode<DescriptorArray>,
@@ -33651,8 +34279,8 @@ impl CodeStubAssembler {
         ))
     }
 
-    // Stores the details for the entry with the given key_index.
-    // |details| must be a Smi.
+    /// Stores the details for the entry with the given key_index.
+    /// |details| must be a Smi.
     pub unsafe fn StoreDetailsByKeyIndex_NameDictionary(
         this: *mut Self,
         container: TNode<NameDictionary>,
@@ -33689,7 +34317,7 @@ impl CodeStubAssembler {
         Self::StoreSwissNameDictionaryPropertyDetails(this, container, capacity, key_index, details_byte);
     }
 
-    // Stores the value for the entry with the given key_index.
+    /// Stores the value for the entry with the given key_index.
     pub unsafe fn StoreValueByKeyIndex_NameDictionary(
         this: *mut Self,
         container: TNode<NameDictionary>,
@@ -33725,7 +34353,10 @@ impl CodeStubAssembler {
         let mode: StoreToObjectWriteBarrier = match write_barrier {
             UNSAFE_SKIP_WRITE_BARRIER | SKIP_WRITE_BARRIER => store_to_object_write_barrier::kNone,
             UPDATE_WRITE_BARRIER => store_to_object_write_barrier::kFull,
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            _ => {
+                // We shouldn't see anything else.
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
         };
         CodeAssembler::StoreToObject(
             this as *mut CodeAssembler,
@@ -33737,7 +34368,8 @@ impl CodeStubAssembler {
         );
     }
 
-    // This must be kept in sync with HashTableBase::ComputeCapacity().
+    /// Calculate a valid size for the a hash table.
+    /// This must be kept in sync with HashTableBase::ComputeCapacity().
     pub unsafe fn HashTableComputeCapacity(this: *mut Self, at_least_space_for: TNode<IntPtrT>) -> TNode<IntPtrT> {
         let capacity = Self::IntPtrRoundUpToPowerOfTwo32(
             this,
@@ -33754,6 +34386,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Select the maximum of the two provided IntPtr values.
     pub unsafe fn IntPtrMax(this: *mut Self, left: TNode<IntPtrT>, right: TNode<IntPtrT>) -> TNode<IntPtrT> {
         let mut left_constant: isize = 0;
         let mut right_constant: isize = 0;
@@ -33780,6 +34413,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Select the minimum of the two provided IntPtr values.
     pub unsafe fn IntPtrMin(this: *mut Self, left: TNode<IntPtrT>, right: TNode<IntPtrT>) -> TNode<IntPtrT> {
         let mut left_constant: isize = 0;
         let mut right_constant: isize = 0;
@@ -33856,7 +34490,7 @@ impl CodeStubAssembler {
 
     pub unsafe fn LoadName_SimpleNameDictionary(this: *mut Self, key: TNode<HeapObject>) -> TNode<HeapObject> { key }
 
-    // The implementation should be in sync with NameToIndexHashTable::Lookup.
+    /// The implementation should be in sync with NameToIndexHashTable::Lookup.
     pub unsafe fn NameToIndexHashTableLookup(
         this: *mut Self,
         table: TNode<NameToIndexHashTable>,
@@ -33903,6 +34537,13 @@ impl CodeStubAssembler {
         Self::SmiToIntPtr(this, value)
     }
 
+    /// Looks up an entry in a NameDictionaryBase successor.
+    /// If the entry is found control goes to {if_found} and {var_name_index}
+    /// contains an index of the key field of the entry found.
+    /// If the key is not found control goes to {if_not_found}. If mode is
+    /// {kFindExisting}, {var_name_index} might contain garbage, otherwise
+    /// {var_name_index} contains the index of the key field to insert the given
+    /// name at.
     pub unsafe fn NameDictionaryLookup_GlobalDictionary(
         this: *mut Self,
         dictionary: TNode<GlobalDictionary>,
@@ -34688,6 +35329,10 @@ impl CodeStubAssembler {
         Self::SwissNameDictionaryFindEntry(this, dictionary, unique_name, if_found, var_name_index, if_not_found);
     }
 
+    /// Looks up an entry in a NameDictionaryBase successor. If the entry is found
+    /// control goes to {if_found} and {var_name_index} contains an index of the
+    /// key field of the entry found. If the key is not found control goes to
+    /// {if_not_found}.
     pub unsafe fn NumberDictionaryLookup(
         this: *mut Self,
         dictionary: TNode<NumberDictionary>,
@@ -34953,6 +35598,7 @@ impl CodeStubAssembler {
         index: TNode<IntPtrT>,
         mut enum_index: TNode<Smi>,
     ) {
+        // This should only be used for adding, not updating existing mappings.
         // Store name and value.
         Self::StoreFixedArrayElement_IntPtrT_TNode_Object(
             this,
@@ -34974,6 +35620,7 @@ impl CodeStubAssembler {
         // We ignore overflow of |enum_index| here and accept potentially
         // broken enumeration order (https://crbug.com/41432983).
         enum_index = Self::UnsignedSmiShl(this, enum_index, base_kShift_20d63);
+        // We OR over the actual index below, so we expect the initial value to be 0.
         rt::local!(var_details, TypedCodeAssemblerVariable<Smi>);
         TypedCodeAssemblerVariable::<Smi>::ctor_T::<{ PhiMachineRepresentationOf_Smi }>(
             var_details,
@@ -35070,6 +35717,9 @@ impl CodeStubAssembler {
             bailout,
             goto_hint::kNone,
         );
+        // No more bailouts after this point.
+        // Operations from here on can have side effects.
+
         Self::SetNextEnumerationIndex_NameDictionary(this, dictionary, new_enum_index);
         Self::SetNumberOfElements_NameDictionary(this, dictionary, new_nof);
         if insertion_index.base.base.base.base.base.__Cr_has_value_const_bef97() {
@@ -35229,6 +35879,7 @@ impl CodeStubAssembler {
         CodeAssembler::Unreachable(this as *mut CodeAssembler);
     }
 
+    /// Implements generic linear search procedure like i::LinearSearch<Array>().
     pub unsafe fn LookupLinear_DescriptorArray(
         this: *mut Self,
         unique_name: TNode<Name>,
@@ -35520,6 +36171,7 @@ impl CodeStubAssembler_NumberOfEntries_TransitionArray_Lambda_11812 {
 }
 
 impl CodeStubAssembler {
+    /// Implements [Descriptor/Transition]Array::ToKeyIndex.
     pub unsafe fn ToKeyIndex_DescriptorArray(this: *mut Self, entry_index: TNode<Uint32T>) -> TNode<IntPtrT> {
         CodeAssembler::IntPtrAdd_TNode_IntPtrT(
             this as *mut CodeAssembler,
@@ -35556,6 +36208,7 @@ impl CodeStubAssembler {
         transition_number
     }
 
+    /// Implements [Descriptor/Transition]Array::GetKey.
     pub unsafe fn GetKey_DescriptorArray(
         this: *mut Self,
         array: TNode<DescriptorArray>,
@@ -35596,6 +36249,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Implements DescriptorArray::GetDetails.
     pub unsafe fn DescriptorArrayGetDetails(
         this: *mut Self,
         descriptors: TNode<DescriptorArray>,
@@ -35614,6 +36268,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Implements generic binary search procedure like i::BinarySearch<Array>().
     pub unsafe fn LookupBinary_DescriptorArray(
         this: *mut Self,
         unique_name: TNode<Name>,
@@ -35656,6 +36311,7 @@ impl CodeStubAssembler {
         );
         let _var_high = rt::guard(var_high);
         let hash = Self::LoadNameHashAssumeComputed(this, unique_name);
+        // Assume non-empty array.
         let mut max_entries = Self::MaxNumberOfEntries_DescriptorArray(this);
         let calculate_mid = CodeStubAssembler_LookupBinary_Lambda::<DescriptorArray> {
             max_entries: &raw mut max_entries,
@@ -35860,6 +36516,7 @@ impl CodeStubAssembler {
         );
         let _var_high = rt::guard(var_high);
         let hash = Self::LoadNameHashAssumeComputed(this, unique_name);
+        // Assume non-empty array.
         let mut max_entries = Self::MaxNumberOfEntries_TransitionArray(this);
         let calculate_mid = CodeStubAssembler_LookupBinary_Lambda::<TransitionArray> {
             max_entries: &raw mut max_entries,
@@ -36071,6 +36728,10 @@ impl<Array: Copy> CodeStubAssembler_LookupBinary_Lambda<Array> {
 }
 
 impl CodeStubAssembler {
+    /// For each JSObject property (in DescriptorArray order), check if the key is
+    /// enumerable, and if so, load the value from the receiver and evaluate the
+    /// closure. The value is provided as a LazyNode, which lazily evaluates
+    /// accessors if present.
     pub unsafe fn ForEachEnumerableOwnProperty(
         this: *mut Self,
         mut context: TNode<Context>,
@@ -36108,6 +36769,8 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_has_symbol = rt::guard(var_has_symbol);
+        // false - iterate only string properties, true - iterate only symbol
+        // properties
         rt::local!(var_is_symbol_processing_loop, TypedCodeAssemblerVariable<BoolT>);
         TypedCodeAssemblerVariable::<BoolT>::ctor_T::<{ PhiMachineRepresentationOf }>(
             var_is_symbol_processing_loop,
@@ -36128,6 +36791,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_start_key_index = rt::guard(var_start_key_index);
+        // Note: var_end_key_index is exclusive for the loop
         rt::local!(var_end_key_index, TypedCodeAssemblerVariable<IntPtrT>);
         TypedCodeAssemblerVariable::<IntPtrT>::ctor_T::<{ PhiMachineRepresentationOf_IntPtrT }>(
             var_end_key_index,
@@ -36232,7 +36896,7 @@ pub struct CodeStubAssembler_ForEachEnumerableOwnProperty_Lambda {
     pub var_descriptors: *mut TypedCodeAssemblerVariable<DescriptorArray>,
     pub mode: *mut PropertiesEnumerationMode,
     pub var_is_symbol_processing_loop: *mut TypedCodeAssemblerVariable<BoolT>,
-    // var_end_key_index is still inclusive at this point.
+    /// var_end_key_index is still inclusive at this point.
     pub var_end_key_index: *mut TypedCodeAssemblerVariable<IntPtrT>,
     pub var_has_symbol: *mut TypedCodeAssemblerVariable<BoolT>,
     pub var_start_key_index: *mut TypedCodeAssemblerVariable<IntPtrT>,
@@ -36505,6 +37169,7 @@ impl CodeStubAssembler_ForEachEnumerableOwnProperty_Lambda {
                 ),
             );
             CodeAssembler::Goto((*this).this_ as *mut CodeAssembler, if_found);
+            // Here we have details and value which could be an accessor.
             CodeStubAssembler::Bind((*this).this_, if_found);
             let mut value_or_accessor = TypedCodeAssemblerVariable::<Object>::value(var_value_or_accessor);
             {
@@ -36685,6 +37350,7 @@ impl CodeStubAssembler {
             this,
             TNode::<HeapObject>::new_T::<Map>(Self::LoadMap(this, TNode::<HeapObject>::new_T::<Context>(context))),
         );
+        // Make sure context_meta_map is both contextful and meta map.
         let this_meta_map = Self::LoadMap(this, TNode::<HeapObject>::new_T::<Map>(map));
         Self::TaggedEqual(
             this,
@@ -36733,6 +37399,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Like GetCreationContext but DCHECKs instead of branching.
     pub unsafe fn GetCreationContextUnchecked(this: *mut Self, receiver: TNode<JSReceiver>) -> TNode<NativeContext> {
         let meta_map = Self::LoadMap(
             this,
@@ -36926,6 +37593,7 @@ impl CodeStubAssembler {
         Self::GetCreationContextFromMap(this, TypedCodeAssemblerVariable::<Map>::value(current_map), if_bailout)
     }
 
+    /// Implements DescriptorArray::Search().
     pub unsafe fn DescriptorLookup(
         this: *mut Self,
         unique_name: TNode<Name>,
@@ -36949,6 +37617,9 @@ impl CodeStubAssembler {
         Self::Lookup_DescriptorArray(this, unique_name, descriptors, nof, if_found, var_name_index, if_not_found);
     }
 
+    /// Implements TransitionArray::SearchName() - searches for first transition
+    /// entry with given name (note that there could be multiple entries with
+    /// the same name).
     pub unsafe fn TransitionLookup(
         this: *mut Self,
         unique_name: TNode<Name>,
@@ -36976,6 +37647,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Implements generic search procedure like i::Search<Array>().
     pub unsafe fn Lookup_DescriptorArray(
         this: *mut Self,
         unique_name: TNode<Name>,
@@ -37118,6 +37790,10 @@ impl CodeStubAssembler {
         );
     }
 
+    /// This is a building block for TryLookupProperty() above. Supports only
+    /// non-special fast and dictionary objects.
+    /// TODO(v8:11167, v8:11177) |bailout| only needed for SetDataProperties
+    /// workaround.
     pub unsafe fn TryLookupPropertyInSimpleObject(
         this: *mut Self,
         object: TNode<JSObject>,
@@ -37175,6 +37851,18 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Generic property lookup generator. If the {object} is fast and
+    /// {unique_name} property is found then the control goes to {if_found_fast}
+    /// label and {var_meta_storage} and {var_name_index} will contain
+    /// DescriptorArray and an index of the descriptor's name respectively.
+    /// If the {object} is slow or global then the control goes to {if_found_dict}
+    /// or {if_found_global} and the {var_meta_storage} and {var_name_index} will
+    /// contain a dictionary and an index of the key field of the found entry.
+    /// If property is not found or given lookup is not supported then
+    /// the control goes to {if_not_found} or {if_bailout} respectively.
+    ///
+    /// Note: this code does not check if the global dictionary points to deleted
+    /// entry! This has to be done by the caller.
     pub unsafe fn TryLookupProperty(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -37270,6 +37958,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Tries to check if {object} has own {unique_name} property.
     pub unsafe fn TryHasOwnProperty(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -37582,6 +38271,7 @@ impl CodeStubAssembler {
                 this,
                 TNode::<Word32T>::new_T::<Uint32T>(details),
             );
+            // TODO(ishell): support WasmValues.
             let is_in_object = Self::internal_IsSetWord32_TNode_Word32T_3401_342b1::<
                 { BitField_bool_30_1::base_kMask_4f662 },
             >(this, TNode::<Word32T>::new_T::<Uint32T>(details));
@@ -37820,6 +38510,10 @@ impl CodeStubAssembler {
         );
     }
 
+    /// |value| is the property backing store's contents, which is either a value
+    /// or an accessor pair, as specified by |details|. |holder| is a JSReceiver
+    /// or empty std::nullopt if holder is not available.
+    /// Returns either the original value, or the result of the getter call.
     pub unsafe fn CallGetterIfAccessorAndBailoutOnLazyClosures(
         this: *mut Self,
         value: TNode<Object>,
@@ -38038,6 +38732,7 @@ impl CodeStubAssembler {
         } else {
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
         }
+        // AccessorInfo case.
         Self::Bind(this, if_accessor_info);
         if holder.base.base.base.base.base.__Cr_has_value_const_bef97() {
             rt::local!(if_array, CodeAssemblerLabel);
@@ -38085,6 +38780,7 @@ impl CodeStubAssembler {
                 if_bailout,
                 branch_hint::kNone,
             );
+            // JSArray AccessorInfo case.
             Self::Bind(this, if_array);
             // We only deal with the "length" accessor on JSArray.
             CodeAssembler::GotoIfNot(
@@ -38113,6 +38809,7 @@ impl CodeStubAssembler {
                 ),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
+            // JSFunction AccessorInfo case.
             Self::Bind(this, if_function);
             // We only deal with the "prototype" accessor on JSFunction here.
             CodeAssembler::GotoIfNot(
@@ -38148,6 +38845,7 @@ impl CodeStubAssembler {
                 )),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
+            // JSPrimitiveWrapper AccessorInfo case.
             Self::Bind(this, if_wrapper);
             // We only deal with the "length" accessor on JSPrimitiveWrapper string
             // wrappers.
@@ -38214,6 +38912,10 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Object>::value(var_value)
     }
 
+    /// Tries to get {object}'s own {unique_name} property value. If the property
+    /// is an accessor then it also calls a getter. If the property is a double
+    /// field it re-wraps value in an immutable heap number. {unique_name} must be
+    /// a unique name (Symbol or InternalizedString) that is not an array index.
     pub unsafe fn TryGetOwnProperty(
         this: *mut Self,
         context: TNode<Context>,
@@ -38366,6 +39068,7 @@ impl CodeStubAssembler {
         let entry = TypedCodeAssemblerVariable::<IntPtrT>::value(var_entry);
         Self::LoadPropertyFromGlobalDictionary(this, dictionary, entry, var_details, var_value, if_not_found);
         CodeAssembler::Goto(this as *mut CodeAssembler, if_found);
+        // Here we have details and value which could be an accessor.
         Self::Bind(this, if_found);
         // TODO(ishell): Execute C++ accessor in case of accessor info
         if !var_raw_value.is_null() {
@@ -38422,6 +39125,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _flags = rt::guard(flags);
+        // test enumerable
         let dont_enum =
             CodeAssembler::Uint32Constant(this as *mut CodeAssembler, ((DONT_ENUM as i32) << base_kShift_e82a8) as u32);
         CodeAssembler::GotoIf(
@@ -38731,7 +39435,7 @@ impl CodeStubAssembler {
         ))
     }
 
-    // LINT.IfChange
+    /// LINT.IfChange
     pub unsafe fn IsInterestingProperty(this: *mut Self, name: TNode<Name>) -> TNode<BoolT> {
         rt::local!(var_result, TypedCodeAssemblerVariable<BoolT>);
         TypedCodeAssemblerVariable::<BoolT>::ctor::<{ PhiMachineRepresentationOf }>(
@@ -38866,6 +39570,8 @@ impl CodeStubAssembler {
         name: TNode<Name>,
         if_not_found: *mut CodeAssemblerLabel,
     ) -> TNode<JSAny> {
+        // The lookup starts at the var_holder and var_holder_map must contain
+        // var_holder's map.
         // Check if all relevant maps (including the prototype maps) don't
         // have any interesting properties (i.e. that none of them have the
         // @@toStringTag or @@toPrimitive property).
@@ -39014,6 +39720,11 @@ impl CodeStubAssembler {
         )
     }
 
+    // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
+
+    /// This method jumps to if_found if the element is known to exist. To
+    /// if_absent if it's known to not exist. To if_not_found if the prototype
+    /// chain needs to be checked. And if_bailout if the lookup is unsupported.
     pub unsafe fn TryLookupElement(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -39059,6 +39770,13 @@ impl CodeStubAssembler {
         CodeAssemblerLabel::ctor(if_rab_gsab_typedarray, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_rab_gsab_typedarray = rt::guard(if_rab_gsab_typedarray);
         // clang-format off
+        // Handled by {if_isobjectorsmi}.
+        // Handled by {if_isdouble}.
+        // Handled by {if_isdictionary}.
+        // Handled by {if_isfaststringwrapper}.
+        // Handled by {if_isslowstringwrapper}.
+        // Handled by {if_not_found}.
+        // Handled by {if_typed_array}.
         let mut values: [i32; 38] = [
             PACKED_SMI_ELEMENTS as i32,
             HOLEY_SMI_ELEMENTS as i32,
@@ -39146,7 +39864,7 @@ impl CodeStubAssembler {
             if_bailout,
             &raw mut values as *const i32,
             &raw mut labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 38]>(),
+            rt::len(&raw const values),
         );
         Self::Bind(this, if_isobjectorsmi);
         let elements = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
@@ -39428,12 +40146,19 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, if_not_found);
     }
 
+    /// For integer indexed exotic cases, check if the given string cannot be a
+    /// special index. If we are not sure that the given string is not a special
+    /// index with a simple check, return False. Note that "False" return value
+    /// does not mean that the name_string is a special index in the current
+    /// implementation.
     pub unsafe fn BranchIfMaybeSpecialIndex(
         this: *mut Self,
         name_string: TNode<String_>,
         if_maybe_special_index: *mut CodeAssemblerLabel,
         if_not_special_index: *mut CodeAssemblerLabel,
     ) {
+        // TODO(cwhan.tunz): Implement fast cases more.
+
         // If a name is empty or too long, it's not a special index
         // Max length of canonical double: -X.XXXXXXXXXXXXXXXXX-eXXX
         let kBufferSize: i32 = 24;
@@ -39538,6 +40263,13 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, if_maybe_special_index);
     }
 
+    /// Generic property prototype chain lookup generator.
+    /// For properties it generates lookup using given {lookup_property_in_holder}
+    /// and for elements it uses {lookup_element_in_holder}.
+    /// Upon reaching the end of prototype chain the control goes to {if_end}.
+    /// If it can't handle the case {receiver}/{key} case then the control goes
+    /// to {if_bailout}.
+    /// If {if_proxy} is nullptr, proxies go to if_bailout.
     pub unsafe fn TryPrototypeChainLookup(
         this: *mut Self,
         receiver: TNode<JSAny>,
@@ -39850,6 +40582,10 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Instanceof helpers.
+    /// Returns true if {object} has {prototype} somewhere in it's prototype
+    /// chain, otherwise false is returned. Might cause arbitrary side effects
+    /// due to [[GetPrototypeOf]] invocations.
     pub unsafe fn HasInPrototypeChain(
         this: *mut Self,
         context: TNode<Context>,
@@ -39874,6 +40610,7 @@ impl CodeStubAssembler {
         rt::local!(return_result, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(return_result, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _return_result = rt::guard(return_result);
+        // Loop through the prototype chain looking for the {prototype}.
         rt::local!(var_object_map, TypedCodeAssemblerVariable<Map>);
         TypedCodeAssemblerVariable::<Map>::ctor_T::<{ PhiMachineRepresentationOf_Map }>(
             var_object_map,
@@ -39963,6 +40700,7 @@ impl CodeStubAssembler {
                 return_true,
                 goto_hint::kNone,
             );
+            // Continue with the prototype.
             TypedCodeAssemblerVariable::<Map>::op_assign(var_object_map, Self::LoadMap(this, object_prototype));
             CodeAssembler::Goto(this as *mut CodeAssembler, loop_);
         }
@@ -39999,7 +40737,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Boolean>::value(var_result)
     }
 
-    // https://tc39.es/ecma262/#sec-ordinaryhasinstance
+    /// ES6 section 7.3.19 OrdinaryHasInstance (C, O)
+    /// https://tc39.es/ecma262/#sec-ordinaryhasinstance
     pub unsafe fn OrdinaryHasInstance(
         this: *mut Self,
         context: TNode<Context>,
@@ -40292,6 +41031,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Check that a field offset is within the bounds of the an object.
     pub unsafe fn IsOffsetInBounds(
         this: *mut Self,
         offset: TNode<IntPtrT>,
@@ -40310,6 +41050,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the value from closure's feedback cell.
     pub unsafe fn LoadFeedbackCellValue(this: *mut Self, closure: TNode<JSFunction>) -> TNode<HeapObject> {
         let feedback_cell = Self::LoadObjectField_FeedbackCell(
             this,
@@ -40323,6 +41064,9 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load the object from feedback vector cell for the given closure.
+    /// The returned object could be undefined if the closure does not have
+    /// a feedback vector associated with it.
     pub unsafe fn LoadFeedbackVector(this: *mut Self, closure: TNode<JSFunction>) -> TNode<HeapObject> {
         rt::local!(maybe_vector, TypedCodeAssemblerVariable<HeapObject>);
         TypedCodeAssemblerVariable::<HeapObject>::ctor::<{ PhiMachineRepresentationOf_HeapObject }>(
@@ -40380,6 +41124,10 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Load the ClosureFeedbackCellArray that contains the feedback cells
+    /// used when creating closures from this function. This array could be
+    /// directly hanging off the FeedbackCell when there is no feedback vector
+    /// or available from the feedback vector's header.
     pub unsafe fn LoadClosureFeedbackArray(
         this: *mut Self,
         closure: TNode<JSFunction>,
@@ -40436,6 +41184,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Load type feedback vector from the stub caller's frame.
     pub unsafe fn LoadFeedbackVectorForStub(this: *mut Self) -> TNode<FeedbackVector> {
         let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
@@ -40474,6 +41223,8 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Load type feedback vector from the stub caller's frame, skipping an
+    /// intermediate trampoline frame.
     pub unsafe fn LoadFeedbackVectorForStubWithTrampoline(this: *mut Self) -> TNode<FeedbackVector> {
         let frame_pointer = CodeAssembler::LoadParentFramePointer(this as *mut CodeAssembler);
         let parent_frame_pointer = CodeAssembler::Load_RawPtrT(this as *mut CodeAssembler, frame_pointer.to_Node_ptr());
@@ -40600,6 +41351,8 @@ impl CodeStubAssembler {
         Self::Bind(this, end);
     }
 
+    /// Report that there was a feedback update, performing any tasks that should
+    /// be done after a feedback update.
     pub unsafe fn ReportFeedbackUpdate(
         this: *mut Self,
         feedback_vector: TNode<FeedbackVector>,
@@ -40724,6 +41477,8 @@ impl CodeStubAssembler {
         Self::Bind(this, end);
     }
 
+    /// Overwrite the existing feedback with new_feedback. Do nothing if
+    /// existing_feedback is nullptr.
     pub unsafe fn OverwriteFeedback(
         this: *mut Self,
         existing_feedback: *mut TypedCodeAssemblerVariable<Smi>,
@@ -40738,6 +41493,8 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Combine the new feedback with the existing_feedback. Do nothing if
+    /// existing_feedback is nullptr.
     pub unsafe fn CombineFeedback(
         this: *mut Self,
         existing_feedback: *mut TypedCodeAssemblerVariable<Smi>,
@@ -40770,6 +41527,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// Convert feedback value to corresponding feedback index.
     pub unsafe fn EncodeEmbeddedFeedback_BinaryOperationFeedback(
         this: *mut Self,
         feedback_value: TNode<Smi>,
@@ -40832,6 +41590,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Int32T>::value(result)
     }
 
+    /// Combine feedback index using transition map.
     pub unsafe fn CombineEmbeddedFeedback_BinaryOperationFeedback(
         this: *mut Self,
         old_feedback_index: TNode<Int32T>,
@@ -40916,6 +41675,8 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Uint8T>::value(new_feedback)
     }
 
+    /// Check if a property name might require protector invalidation when it is
+    /// used for a property store or deletion.
     pub unsafe fn CheckForAssociatedProtector(
         this: *mut Self,
         name: TNode<Name>,
@@ -40960,6 +41721,8 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Sanitizes Smi receiver (ensures that the upper part is set to cage base,
+    /// only for V8_SANDBOX) and loads receiver map.
     pub unsafe fn SanitizeReceiverAndLoadReceiverMap(
         this: *mut Self,
         unsanitized_receiver: TNode<Object>,
@@ -41132,6 +41895,8 @@ impl CodeStubAssembler {
             if_not_intptr,
             goto_hint::kNone,
         );
+        // We can't rely on Is64() alone because 32-bit compilers rightly complain
+        // about kMaxSafeIntegerUint64 not fitting into an intptr_t.
         // TODO(jkummerow): Investigate whether we can drop support for
         // negative indices.
         CodeAssembler::GotoIfNot(
@@ -41151,6 +41916,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<IntPtrT>::value(var_intptr_key)
     }
 
+    /// Loads script context from the script context table.
     pub unsafe fn LoadScriptContext(
         this: *mut Self,
         context: TNode<Context>,
@@ -41172,7 +41938,7 @@ impl CodeStubAssembler {
     }
 }
 
-// Converts typed array elements kind to a machine representations.
+/// Converts typed array elements kind to a machine representations.
 pub unsafe fn ElementsKindToMachineRepresentation(kind: ElementsKind) -> MachineRepresentation {
     match kind {
         UINT8_CLAMPED_ELEMENTS | UINT8_ELEMENTS | INT8_ELEMENTS => machine_representation::kWord8,
@@ -42018,6 +42784,7 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_low = rt::guard(var_low);
+        // Only used on 32-bit platforms.
         rt::local!(var_high, TypedCodeAssemblerVariable<UintPtrT>);
         TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
             var_high,
@@ -42031,6 +42798,7 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Dynamically allocates a buffer of size `size` in C++ on the cppgc heap.
     pub unsafe fn AllocateBuffer(this: *mut Self, size: TNode<IntPtrT>) -> TNode<RawPtrT> {
         let function =
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::allocate_buffer());
@@ -42056,6 +42824,10 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Implements the BigInt part of
+    /// https://tc39.es/proposal-bigint/#sec-numbertorawbytes,
+    /// including truncation to 64 bits (i.e. modulo 2^64).
+    /// {var_high} is only used on 32-bit platforms.
     pub unsafe fn BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
         this: *mut Self,
         bigint: TNode<BigInt>,
@@ -42401,6 +43173,11 @@ impl CodeStubAssembler {
             elements_kind = GetCorrespondingNonRabGsabElementsKind(elements_kind);
         }
         let converted_value = Self::PrepareValueForWriteToTypedArray_BigInt(this, value, elements_kind, context);
+        // There must be no allocations between the buffer load and
+        // and the actual store to backing store, because GC may decide that
+        // the buffer is not alive or move the elements.
+        // TODO(ishell): introduce DisallowGarbageCollectionCode scope here.
+
         // Check if buffer has been detached. (For RAB / GSAB this is part of loading
         // the length, so no additional check is needed.)
         let buffer =
@@ -42509,6 +43286,11 @@ impl CodeStubAssembler {
         }
         let converted_value =
             Self::PrepareValueForWriteToTypedArray_Float16RawBitsT(this, value, elements_kind, context);
+        // There must be no allocations between the buffer load and
+        // and the actual store to backing store, because GC may decide that
+        // the buffer is not alive or move the elements.
+        // TODO(ishell): introduce DisallowGarbageCollectionCode scope here.
+
         // Check if buffer has been detached. (For RAB / GSAB this is part of loading
         // the length, so no additional check is needed.)
         let buffer =
@@ -42616,6 +43398,11 @@ impl CodeStubAssembler {
             elements_kind = GetCorrespondingNonRabGsabElementsKind(elements_kind);
         }
         let converted_value = Self::PrepareValueForWriteToTypedArray_Float32T(this, value, elements_kind, context);
+        // There must be no allocations between the buffer load and
+        // and the actual store to backing store, because GC may decide that
+        // the buffer is not alive or move the elements.
+        // TODO(ishell): introduce DisallowGarbageCollectionCode scope here.
+
         // Check if buffer has been detached. (For RAB / GSAB this is part of loading
         // the length, so no additional check is needed.)
         let buffer =
@@ -42723,6 +43510,11 @@ impl CodeStubAssembler {
             elements_kind = GetCorrespondingNonRabGsabElementsKind(elements_kind);
         }
         let converted_value = Self::PrepareValueForWriteToTypedArray_Float64T(this, value, elements_kind, context);
+        // There must be no allocations between the buffer load and
+        // and the actual store to backing store, because GC may decide that
+        // the buffer is not alive or move the elements.
+        // TODO(ishell): introduce DisallowGarbageCollectionCode scope here.
+
         // Check if buffer has been detached. (For RAB / GSAB this is part of loading
         // the length, so no additional check is needed.)
         let buffer =
@@ -42830,6 +43622,11 @@ impl CodeStubAssembler {
             elements_kind = GetCorrespondingNonRabGsabElementsKind(elements_kind);
         }
         let converted_value = Self::PrepareValueForWriteToTypedArray_Word32T(this, value, elements_kind, context);
+        // There must be no allocations between the buffer load and
+        // and the actual store to backing store, because GC may decide that
+        // the buffer is not alive or move the elements.
+        // TODO(ishell): introduce DisallowGarbageCollectionCode scope here.
+
         // Check if buffer has been detached. (For RAB / GSAB this is part of loading
         // the length, so no additional check is needed.)
         let buffer =
@@ -43249,6 +44046,7 @@ pub struct CodeStubAssembler_EmitElementStore_Lambda_14908 {
 impl CodeStubAssembler_EmitElementStore_Lambda_14908 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<UintPtrT> {
+        // This is casting Number -> Smi which may not actually be safe.
         CodeAssembler::Unsigned(
             (*this).this_ as *mut CodeAssembler,
             TNode::<WordT>::new_T::<IntPtrT>(CodeStubAssembler::PositiveSmiUntag(
@@ -43591,7 +44389,8 @@ impl CodeStubAssembler_TransitionElementsKind_Lambda_15076 {
 }
 
 impl CodeStubAssembler {
-    // LINT.IfChange(AllocationSiteCache)
+    /// AllocationSiteCache manipulation.
+    /// LINT.IfChange(AllocationSiteCache)
     pub unsafe fn GetAllocationSiteCacheEntry(this: *mut Self, object: TNode<HeapObject>) -> TNode<RawPtrT> {
         let object_word = CodeAssembler::BitcastTaggedToWord(
             this as *mut CodeAssembler,
@@ -43727,6 +44526,10 @@ impl CodeStubAssembler {
         );
     }
 
+    // LINT.ThenChange(/src/objects/allocation-site-inl.h:AllocationSiteCache)
+
+    /// Helpers to look up Page metadata for a given address.
+    /// Equivalent to MemoryChunk::FromAddress().
     pub unsafe fn MemoryChunkFromAddress(this: *mut Self, address: TNode<IntPtrT>) -> TNode<IntPtrT> {
         CodeAssembler::WordAnd_TNode_IntPtrT(
             this as *mut CodeAssembler,
@@ -43735,7 +44538,8 @@ impl CodeStubAssembler {
         )
     }
 
-    // LINT.IfChange(BasePageFromMemoryChunk)
+    /// Equivalent to MemoryChunk::Metadata().
+    /// LINT.IfChange(BasePageFromMemoryChunk)
     pub unsafe fn BasePageFromMemoryChunk(this: *mut Self, address: TNode<IntPtrT>) -> TNode<IntPtrT> {
         // The metadata entry consists of two system pointers.
         let table = TNode::<RawPtrT>::new_T::<ExternalReference>(CodeAssembler::ExternalConstant(
@@ -43835,14 +44639,18 @@ impl CodeStubAssembler {
     }
 }
 
-// The metadata entry consists of two system pointers.
+/// The metadata entry consists of two system pointers.
 pub const CodeStubAssembler_BasePageFromMemoryChunk_kBasePageTableEntrySizeLog2: usize = 4;
 
 impl CodeStubAssembler {
+    // LINT.ThenChange(/src/heap/memory-chunk-inl.h:BasePageFromMemoryChunk)
+
+    /// Equivalent to BasePage::FromAddress().
     pub unsafe fn BasePageFromAddress(this: *mut Self, address: TNode<IntPtrT>) -> TNode<IntPtrT> {
         Self::BasePageFromMemoryChunk(this, Self::MemoryChunkFromAddress(this, address))
     }
 
+    /// Create a new AllocationSite and install it into a feedback vector.
     pub unsafe fn CreateAllocationSiteInFeedbackVector(
         this: *mut Self,
         feedback_vector: TNode<FeedbackVector>,
@@ -43898,6 +44706,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// Store a weak in-place reference into the FeedbackVector.
     pub unsafe fn StoreWeakReferenceInFeedbackVector(
         this: *mut Self,
         feedback_vector: TNode<FeedbackVector>,
@@ -44064,6 +44873,8 @@ impl CodeStubAssembler {
             );
             Self::Bind(this, done);
         } else {
+            // Check if there are at least two elements between start_index and
+            // end_index.
             match advance_direction {
                 code_stub_assembler_index_advance_direction::kUp => {
                     CodeAssembler::GotoIfNot(
@@ -44251,6 +45062,8 @@ impl CodeStubAssembler {
             );
             Self::Bind(this, done);
         } else {
+            // Check if there are at least two elements between start_index and
+            // end_index.
             match advance_direction {
                 code_stub_assembler_index_advance_direction::kUp => {
                     CodeAssembler::GotoIfNot(
@@ -44446,6 +45259,8 @@ impl CodeStubAssembler {
             );
             Self::Bind(this, done);
         } else {
+            // Check if there are at least two elements between start_index and
+            // end_index.
             match advance_direction {
                 code_stub_assembler_index_advance_direction::kUp => {
                     CodeAssembler::GotoIfNot(
@@ -45019,7 +45834,7 @@ impl CodeStubAssembler_InitializeFieldsWithRoot_Lambda {
 }
 
 impl CodeStubAssembler {
-    // LINT.IfChange
+    /// LINT.IfChange
     pub unsafe fn BranchIfNumberRelationalComparison(
         this: *mut Self,
         mut op: Operation,
@@ -45457,6 +46272,8 @@ impl CodeStubAssembler_BranchIfNumberRelationalComparison_Lambda_call_Lambda_155
 }
 
 impl CodeStubAssembler {
+    // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
+
     pub unsafe fn GotoIfNumberGreaterThanOrEqual(
         this: *mut Self,
         left: TNode_Number,
@@ -45483,6 +46300,10 @@ pub unsafe fn Reverse(op: Operation) -> Operation {
 }
 
 impl CodeStubAssembler {
+    /// Goto the given |target| if the context chain starting at |context| has any
+    /// extensions up to the given |depth|. Returns the Context with the
+    /// extensions if there was one, otherwise returns the Context at the given
+    /// |depth|.
     pub unsafe fn GotoIfHasContextExtensionUpToDepth(
         this: *mut Self,
         context: TNode<Context>,
@@ -45522,6 +46343,7 @@ impl CodeStubAssembler {
         rt::local!(no_extension, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(no_extension, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _no_extension = rt::guard(no_extension);
+        // Loop until the depth is 0.
         CodeAssembler::Goto(this as *mut CodeAssembler, context_search);
         Self::Bind(this, context_search);
         // Check if context has an extension slot.
@@ -45703,6 +46525,8 @@ impl CodeStubAssembler {
             this as *mut CodeAssembler,
         );
         let _var_right_float = rt::guard(var_right_float);
+        // We might need to loop several times due to ToPrimitive and/or ToNumeric
+        // conversions.
         rt::local!(var_left, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             var_left,
@@ -46452,6 +47276,7 @@ impl CodeStubAssembler {
                             )),
                         );
                         CodeAssembler::Goto(this as *mut CodeAssembler, end);
+                        // {right} is not a Number, BigInt, or String.
                         Self::Bind(this, if_right_other);
                         Self::OverwriteFeedback(this, var_type_feedback, CompareOperationFeedback::kAny as i32);
                         // Convert {right} to a Numeric; we don't need to perform
@@ -46921,6 +47746,7 @@ impl CodeStubAssembler {
         current_type_feedback: TNode<Int32T>,
         feedback_offset: TNode<UintPtrT>,
     ) {
+        // Get compare result and try patch to typed stubs
         rt::local!(var_type_feedback, TypedCodeAssemblerVariable<Smi>);
         TypedCodeAssemblerVariable::<Smi>::ctor::<{ PhiMachineRepresentationOf_Smi }>(
             var_type_feedback,
@@ -50110,6 +50936,10 @@ impl CodeStubAssembler {
         if_notequal: *mut CodeAssemblerLabel,
         var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
     ) {
+        // In case of abstract or strict equality checks, we need additional checks
+        // for NaN values because they are not considered equal, even if both the
+        // left and the right hand side reference exactly the same value.
+
         rt::local!(if_smi, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_smi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_smi = rt::guard(if_smi);
@@ -50267,7 +51097,7 @@ impl CodeStubAssembler {
         CodeAssembler::Goto(this as *mut CodeAssembler, if_equal);
     }
 
-    // ES6 section 7.2.12 Abstract Equality Comparison
+    /// ES6 section 7.2.12 Abstract Equality Comparison
     pub unsafe fn Equal_function_fn_ref(
         this: *mut Self,
         mut left: TNode<Object>,
@@ -50275,6 +51105,10 @@ impl CodeStubAssembler {
         context: *const __Cr_function_7c2b3<TNode<Context>>,
         var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode<Boolean> {
+        // This is a slightly optimized version of Object::Equals. Whenever you
+        // change something functionality wise in here, remember to update the
+        // Object::Equals method as well.
+
         rt::local!(if_equal, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_equal, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_equal = rt::guard(if_equal);
@@ -50313,6 +51147,8 @@ impl CodeStubAssembler {
         rt::local!(use_symmetry, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(use_symmetry, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _use_symmetry = rt::guard(use_symmetry);
+        // We might need to loop several times due to ToPrimitive and/or ToNumber
+        // conversions.
         rt::local!(var_left, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             var_left,
@@ -51371,6 +52207,7 @@ impl CodeStubAssembler {
                             branch_hint::kNone,
                         );
                         Self::Bind(this, if_right_undetectable);
+                        // When we get here, {right} must be either Null or Undefined.
                         Self::OverwriteFeedback(
                             this,
                             var_type_feedback,
@@ -51466,6 +52303,55 @@ impl CodeStubAssembler {
         mut rhs: TNode<Object>,
         var_type_feedback: *mut TypedCodeAssemblerVariable<Smi>,
     ) -> TNode<Boolean> {
+        // Pseudo-code for the algorithm below:
+        //
+        // if (lhs == rhs) {
+        //   if (lhs->IsHeapNumber()) return Cast<HeapNumber>(lhs)->value() != NaN;
+        //   return true;
+        // }
+        // if (!IsSmi(lhs)) {
+        //   if (lhs->IsHeapNumber()) {
+        //     if (IsSmi(rhs)) {
+        //       return Smi::ToInt(rhs) == Cast<HeapNumber>(lhs)->value();
+        //     } else if (rhs->IsHeapNumber()) {
+        //       return Cast<HeapNumber>(rhs)->value() ==
+        //       Cast<HeapNumber>(lhs)->value();
+        //     } else {
+        //       return false;
+        //     }
+        //   } else {
+        //     if (IsSmi(rhs)) {
+        //       return false;
+        //     } else {
+        //       if (lhs->IsString()) {
+        //         if (rhs->IsString()) {
+        //           return %StringEqual(lhs, rhs);
+        //         } else {
+        //           return false;
+        //         }
+        //       } else if (lhs->IsBigInt()) {
+        //         if (rhs->IsBigInt()) {
+        //           return %BigIntEqualToBigInt(lhs, rhs);
+        //         } else {
+        //           return false;
+        //         }
+        //       } else {
+        //         return false;
+        //       }
+        //     }
+        //   }
+        // } else {
+        //   if (IsSmi(rhs)) {
+        //     return false;
+        //   } else {
+        //     if (rhs->IsHeapNumber()) {
+        //       return Smi::ToInt(lhs) == Cast<HeapNumber>(rhs)->value();
+        //     } else {
+        //       return false;
+        //     }
+        //   }
+        // }
+
         rt::local!(if_equal, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_equal, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_equal = rt::guard(if_equal);
@@ -51510,6 +52396,9 @@ impl CodeStubAssembler {
         Self::GenerateEqual_Same(this, lhs, if_equal, if_notequal, var_type_feedback);
         Self::Bind(this, if_notsame);
         {
+            // The {lhs} and {rhs} reference different objects, yet for Smi, HeapNumber,
+            // BigInt and String they can still be considered equal.
+
             // Check if {lhs} is a Smi or a HeapObject.
             rt::local!(if_lhsissmi, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(if_lhsissmi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -52172,6 +53061,10 @@ impl CodeStubAssembler {
             }
             Self::Bind(this, if_lhsissmi);
             {
+                // We already know that {lhs} and {rhs} are not reference equal, and {lhs}
+                // is a Smi; so {lhs} and {rhs} can only be strictly equal if {rhs} is a
+                // HeapNumber with an equal floating point value.
+
                 // Check if {rhs} is a Smi or a HeapObject.
                 rt::local!(if_rhsissmi, CodeAssemblerLabel);
                 CodeAssemblerLabel::ctor(if_rhsissmi, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
@@ -52276,6 +53169,8 @@ impl CodeStubAssembler {
         if_false: *mut CodeAssemblerLabel,
         result: *mut TypedCodeAssemblerVariable<Boolean>,
     ) {
+        // Callers must handle the case where {lhs} and {rhs} refer to the same
+        // String object.
         rt::local!(length_equal, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(length_equal, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _length_equal = rt::guard(length_equal);
@@ -52335,9 +53230,9 @@ impl CodeStubAssembler {
         }
     }
 
-    // ECMA#sec-samevalue
-    // This algorithm differs from the Strict Equality Comparison Algorithm in its
-    // treatment of signed zeroes and NaNs.
+    /// ECMA#sec-samevalue
+    /// This algorithm differs from the Strict Equality Comparison Algorithm in its
+    /// treatment of signed zeroes and NaNs.
     pub unsafe fn BranchIfSameValue(
         this: *mut Self,
         mut lhs: TNode<Object>,
@@ -52526,8 +53421,8 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18144 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeStubAssembler_BranchIfSameValue_Lambda_18157 {
-    // Since {rhs} is a Smi, the comparison can only yield true
-    // iff the {lhs} is a HeapNumber with the same float64 value.
+    /// Since {rhs} is a Smi, the comparison can only yield true
+    /// iff the {lhs} is a HeapNumber with the same float64 value.
     pub this_: *mut CodeStubAssembler,
     pub lhs: *mut TNode<Object>,
     pub if_false: *mut *mut CodeAssemblerLabel,
@@ -52763,6 +53658,8 @@ impl CodeStubAssembler_BranchIfSameValue_Lambda_18165 {
 }
 
 impl CodeStubAssembler {
+    /// A part of BranchIfSameValue() that handles two double values.
+    /// Treats NaN == NaN and +0 != -0.
     pub unsafe fn BranchIfSameNumberValue(
         this: *mut Self,
         lhs_value: TNode<Float64T>,
@@ -53046,6 +53943,7 @@ impl CodeStubAssembler {
         cache_length_out: *mut TNode<Smi>,
         update_feedback_mode: UpdateFeedbackMode,
     ) {
+        // Check if we're using an enum cache.
         rt::local!(cache_array, TypedCodeAssemblerVariable_67d7);
         TypedCodeAssemblerVariable_67d7::ctor::<{ PhiMachineRepresentationOf_34a7 }>(
             cache_array,
@@ -53194,9 +54092,9 @@ impl CodeStubAssembler {
         *cache_length_out = TypedCodeAssemblerVariable::<Smi>::value(cache_length);
     }
 
-    // Checks that the receiver's map and elements length (either JSArray::length or
-    // elements->length() for non-JSArrays) haven't changed compared to what was
-    // recorded in the ForInEnumeratorHolder when enumeration started.
+    /// Checks that the receiver's map and elements length (either JSArray::length or
+    /// elements->length() for non-JSArrays) haven't changed compared to what was
+    /// recorded in the ForInEnumeratorHolder when enumeration started.
     pub unsafe fn CheckHolderValidity(
         this: *mut Self,
         receiver: TNode<HeapObject>,
@@ -53716,6 +54614,10 @@ impl CodeStubAssembler {
             )),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, loop_);
+        // We don't need to re-check the proctector, since the loop cannot call into
+        // user code. Even if GetSuperConstructor returns a Proxy, we will throw since
+        // it's not a constructor, and not invoke [[GetPrototypeOf]] on it.
+        // TODO(v8:13091): make sure this is still valid after we handle class fields.
     }
 
     pub unsafe fn SpeciesConstructor(
@@ -53814,6 +54716,7 @@ impl CodeStubAssembler {
             )),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, out);
+        // 8. Throw a TypeError exception.
         Self::Bind(this, throw_error);
         Self::ThrowTypeError(
             this,
@@ -53928,7 +54831,7 @@ impl CodeStubAssembler {
                     context,
                     inst_of_handler,
                     __Cr_optional_15d95::<TNode<Object>>::__Cr_new_T_389_224b1::<ReadOnly<Undefined>>(
-                        Self::UndefinedConstant(this),
+                        /* new_target */ Self::UndefinedConstant(this),
                     ),
                     TNode::<Object>::new_T::<JSAny>(callable),
                     object,
@@ -54035,6 +54938,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Boolean>::value(var_result)
     }
 
+    /// Smi | HeapNumber operations.
     pub unsafe fn NumberInc(this: *mut Self, value: TNode_Number) -> TNode_Number {
         rt::local!(var_result, TypedCodeAssemblerVariable_Number);
         TypedCodeAssemblerVariable_Number::ctor::<{ PhiMachineRepresentationOf_Number }>(
@@ -54586,6 +55490,8 @@ impl CodeStubAssembler {
             operation::kBitwiseAnd => return TNode_Number::new_T::<Smi>(Self::SmiAnd(this, left, right)),
             operation::kBitwiseOr => return TNode_Number::new_T::<Smi>(Self::SmiOr(this, left, right)),
             operation::kBitwiseXor => return TNode_Number::new_T::<Smi>(Self::SmiXor(this, left, right)),
+            // Smi shift left and logical shift rihgt can have (Heap)Number output, so
+            // perform int32 operation.
             operation::kShiftLeft | operation::kShiftRightLogical => {
                 return Self::BitwiseOp(
                     this,
@@ -54594,6 +55500,8 @@ impl CodeStubAssembler {
                     bitwise_op,
                 );
             }
+            // Arithmetic shift right of a Smi can't overflow to the heap number, so
+            // perform int32 operation but don't check for overflow.
             operation::kShiftRight => {
                 let left32 = Self::SmiToInt32(this, left);
                 let right32 = CodeAssembler::Signed_TNode_Word32T(
@@ -54613,6 +55521,7 @@ impl CodeStubAssembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// TODO(v8:9722): Return type should be JSIteratorResult
     pub unsafe fn AllocateJSIteratorResult(
         this: *mut Self,
         context: TNode<Context>,
@@ -54740,6 +55649,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// TODO(v8:9722): Return type should be JSIteratorResult
     pub unsafe fn AllocateJSIteratorResultForEntry(
         this: *mut Self,
         context: TNode<Context>,
@@ -54838,6 +55748,8 @@ impl CodeStubAssembler_GetResultValueForHole_Lambda_19066 {
 }
 
 impl CodeStubAssembler {
+    /// Calls the next method of an iterator and returns the value property
+    /// of the result, or TheHole if done.
     pub unsafe fn CallIteratorNext(
         this: *mut Self,
         context: TNode<Context>,
@@ -55660,6 +56572,7 @@ impl CodeStubAssembler {
         Self::Construct_T::<internal_Union_e13b5<Smi, HeapNumber>>(this, context, constructor, len)
     }
 
+    /// JSArrayBuffer helpers
     pub unsafe fn LoadJSArrayBufferByteLength(this: *mut Self, array_buffer: TNode<JSArrayBuffer>) -> TNode<UintPtrT> {
         Self::LoadBoundedSizeFromObject(
             this,
@@ -55690,6 +56603,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// JSArrayBufferView helpers
     pub unsafe fn LoadJSArrayBufferViewBuffer(
         this: *mut Self,
         array_buffer_view: TNode<JSArrayBufferView>,
@@ -55876,7 +56790,10 @@ impl CodeStubAssembler {
         }
     }
 
-    // https://tc39.es/ecma262/#sec-integerindexedobjectlength
+    // Helper for length tracking JSTypedArrays and JSTypedArrays backed by
+    // ResizableArrayBuffer.
+
+    /// https://tc39.es/ecma262/#sec-integerindexedobjectlength
     pub unsafe fn LoadVariableLengthJSTypedArrayLength(
         this: *mut Self,
         array: TNode<JSTypedArray>,
@@ -55906,6 +56823,8 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Helper for length tracking JSArrayBufferViews and JSArrayBufferViews backed
+    /// by ResizableArrayBuffer.
     pub unsafe fn LoadVariableLengthJSArrayBufferViewByteLength(
         this: *mut Self,
         array: TNode<JSArrayBufferView>,
@@ -55940,6 +56859,7 @@ impl CodeStubAssembler {
             branch_hint::kNone,
         );
         Self::Bind(this, is_gsab);
+        // Non-length-tracking GSAB-backed ArrayBufferViews shouldn't end up here.
         // Read the byte length from the BackingStore.
         let byte_length_function =
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::gsab_byte_length());
@@ -55958,6 +56878,9 @@ impl CodeStubAssembler {
                 __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<JSArrayBuffer>>(MachineType::AnyTagged(), buffer),
             ),
         );
+        // Since the SharedArrayBuffer can't shrink, and we've managed to create
+        // this JSArrayBufferDataView without throwing an exception, we know that
+        // buffer_byte_length >= array_byte_offset.
         Self::FastCheck(
             this,
             CodeAssembler::UintPtrGreaterThanOrEqual(
@@ -56227,7 +57150,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<BoolT>::value(result)
     }
 
-    // https://tc39.es/ecma262/#sec-isvalidintegerindex
+    /// https://tc39.es/ecma262/#sec-isvalidintegerindex
     pub unsafe fn CheckIsValidIntegerIndex(
         this: *mut Self,
         typed_array: TNode<JSTypedArray>,
@@ -56253,7 +57176,7 @@ impl CodeStubAssembler {
         );
     }
 
-    // https://tc39.es/ecma262/#sec-integerindexedobjectbytelength
+    /// https://tc39.es/ecma262/#sec-integerindexedobjectbytelength
     pub unsafe fn LoadVariableLengthJSTypedArrayByteLength(
         this: *mut Self,
         context: TNode<Context>,
@@ -56421,6 +57344,7 @@ impl CodeStubArguments {
         (*this).base_ = CodeAssembler::RawPtrAdd((*this).assembler_ as *mut CodeAssembler, (*this).fp_, offset);
     }
 
+    /// Return true if there may be additional padding arguments, false otherwise.
     pub unsafe fn MayHavePaddingArguments(this: *const Self) -> bool {
         // If we're using a dynamic parameter count, then there may be additional
         // padding arguments on the stack pushed by the caller.
@@ -56440,6 +57364,9 @@ impl CodeStubArguments {
         ))
     }
 
+    /// Replaces receiver argument on the expression stack. Should be used only
+    /// for manipulating arguments in trampoline builtins before tail calling
+    /// further with passing all the JS arguments as is.
     pub unsafe fn SetReceiver(this: *const Self, object: TNode<JSAny>) {
         let offset = -kSystemPointerSize as isize;
         CodeAssembler::StoreFullTaggedNoWriteBarrier_TNode_IntPtrT(
@@ -56450,13 +57377,16 @@ impl CodeStubArguments {
         );
     }
 
+    /// Computes address of the index'th argument.
     pub unsafe fn AtIndexPtr(this: *const Self, index: TNode<IntPtrT>) -> TNode<RawPtrT> {
         let offset =
             CodeStubAssembler::ElementOffsetFromIndex::<IntPtrT>((*this).assembler_, index, SYSTEM_POINTER_ELEMENTS, 0);
         CodeAssembler::RawPtrAdd((*this).assembler_ as *mut CodeAssembler, (*this).base_, offset)
     }
 
+    /// |index| is zero-based and does not include the receiver
     pub unsafe fn AtIndex_TNode_IntPtrT(this: *const Self, index: TNode<IntPtrT>) -> TNode<JSAny> {
+        // Defense-in-depth check to prevent out-of-bounds stack access.
         CodeStubAssembler::FastCheck(
             (*this).assembler_,
             CodeStubAssembler::UintPtrOrSmiLessThan((*this).assembler_, index, Self::GetLengthWithoutReceiver(this)),
@@ -56478,6 +57408,7 @@ impl CodeStubArguments {
         )
     }
 
+    /// Return the number of arguments (excluding the receiver).
     pub unsafe fn GetLengthWithoutReceiver(this: *const Self) -> TNode<IntPtrT> {
         CodeAssembler::IntPtrSub_TNode_IntPtrT(
             (*this).assembler_ as *mut CodeAssembler,
@@ -56486,6 +57417,7 @@ impl CodeStubArguments {
         )
     }
 
+    /// Return the number of arguments (including the receiver).
     pub unsafe fn GetLengthWithReceiver(this: *const Self) -> TNode<IntPtrT> { (*this).argc_ }
 
     pub unsafe fn GetOptionalArgumentValue_TNode_IntPtrT_TNode_JSAny(
@@ -56832,6 +57764,7 @@ impl CodeStubAssembler {
         TypedCodeAssemblerVariable::<Int32T>::value(result)
     }
 
+    /// Debug helpers
     pub unsafe fn IsDebugActive(this: *mut Self) -> TNode<BoolT> {
         let is_debug_active = CodeAssembler::Load_Uint8T(
             this as *mut CodeAssembler,
@@ -56864,6 +57797,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Promise helpers
     pub unsafe fn PromiseHookFlags(this: *mut Self) -> TNode<Uint32T> {
         CodeAssembler::Load_Uint32T(
             this as *mut CodeAssembler,
@@ -56895,7 +57829,7 @@ impl CodeStubAssembler {
         Self::IsSetWord32(this, TNode::<Word32T>::new_T::<Uint32T>(flags), mask)
     }
 
-    // LINT.IfChange(PromiseHookFlags)
+    /// LINT.IfChange(PromiseHookFlags)
     pub unsafe fn IsIsolatePromiseHookEnabledOrDebugIsActiveOrHasAsyncEventDelegate_TNode_Uint32T(
         this: *mut Self,
         flags: TNode<Uint32T>,
@@ -56906,6 +57840,8 @@ impl CodeStubAssembler {
         Self::IsSetWord32(this, TNode::<Word32T>::new_T::<Uint32T>(flags), mask)
     }
 
+    // LINT.ThenChange(../compiler/turboshaft/wasm-wrappers.h:PromiseHookFlags)
+
     pub unsafe fn NeedsAnyPromiseHooks_TNode_Uint32T(this: *mut Self, flags: TNode<Uint32T>) -> TNode<BoolT> {
         CodeAssembler::Word32NotEqual(
             this as *mut CodeAssembler,
@@ -56914,6 +57850,7 @@ impl CodeStubAssembler {
         )
     }
 
+    /// Load a builtin's code from the builtin array in the isolate.
     pub unsafe fn LoadBuiltin(this: *mut Self, builtin_id: TNode<Smi>) -> TNode<Code> {
         Self::FastCheck(
             this,
@@ -56948,6 +57885,8 @@ impl CodeStubAssembler {
     pub unsafe fn LoadBuiltinDispatchHandle_RootIndex(this: *mut Self, idx: RootIndex) -> TNode<JSDispatchHandleT> {
         Self::LoadBuiltinDispatchHandle(this, JSBuiltinDispatchHandleRoot::to_idx_RootIndex(idx))
     }
+
+    // Load a builtin's handle into the JSDispatchTable.
 
     pub unsafe fn LoadBuiltinDispatchHandle(
         this: *mut Self,
@@ -57025,7 +57964,13 @@ impl CodeStubAssembler {
         );
     }
 
-    // LINT.IfChange(GetSharedFunctionInfoCode)
+    /// Figure out the SFI's code object using its data field.
+    /// If |data_type_out| is provided, the instance type of the function data will
+    /// be stored in it. In case the code object is a builtin (data is a Smi),
+    /// data_type_out will be set to 0.
+    /// If |if_compile_lazy| is provided then the execution will go to the given
+    /// label in case of an CompileLazy code object.
+    /// LINT.IfChange(GetSharedFunctionInfoCode)
     pub unsafe fn GetSharedFunctionInfoCode(
         this: *mut Self,
         shared_info: TNode<SharedFunctionInfo>,
@@ -57076,6 +58021,10 @@ impl CodeStubAssembler {
         rt::local!(unexpected_wasm_data, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(unexpected_wasm_data, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _unexpected_wasm_data = rt::guard(unexpected_wasm_data);
+        // GetSharedFunctionInfoCode is only called by CompileLazy, which Wasm
+        // functions never enter because their wrapper code is installed
+        // directly into the JSDispatchTable at creation time.
+        // V8_ENABLE_WEBASSEMBLY
         Self::LoadSharedFunctionInfoTrustedDataAndDispatch(
             this,
             shared_info,
@@ -57126,6 +58075,7 @@ impl CodeStubAssembler {
                 __size_: 9,
             },
         );
+        // IsBytecodeArray: Interpret bytecode
         Self::Bind(this, check_is_bytecode_array);
         TypedCodeAssemblerVariable::<Code>::op_assign(
             sfi_code,
@@ -57138,6 +58088,7 @@ impl CodeStubAssembler {
             ),
         );
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
+        // IsBaselineData: Execute baseline code
         Self::Bind(this, check_is_baseline_data);
         let baseline_code = CodeAssembler::compiler_TrustedCast_T_i8_ptr_i8_ptr_600_d39c9::<Object>(
             this as *mut CodeAssembler,
@@ -57148,6 +58099,7 @@ impl CodeStubAssembler {
         Self::FastCheck(this, Self::IsBaselineCode(this, baseline_code));
         TypedCodeAssemblerVariable::<Code>::op_assign(sfi_code, baseline_code);
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
+        // IsInterpreterData: Interpret bytecode
         Self::Bind(this, check_is_interpreter_data);
         let trampoline = Self::LoadInterpreterDataInterpreterTrampoline(
             this,
@@ -57160,6 +58112,8 @@ impl CodeStubAssembler {
         );
         TypedCodeAssemblerVariable::<Code>::op_assign(sfi_code, trampoline);
         CodeAssembler::Goto(this as *mut CodeAssembler, done);
+        // IsUncompiledDataWithPreparseData | IsUncompiledDataWithoutPreparseData:
+        // Compile lazy
         Self::Bind(this, check_is_uncompiled_data);
         TypedCodeAssemblerVariable::<Code>::op_assign(
             sfi_code,
@@ -57225,6 +58179,7 @@ impl CodeStubAssembler {
                 ),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
+            // Switch on data's instance type.
             Self::Bind(this, check_instance_type);
             let data_type = Self::LoadInstanceType(
                 this,
@@ -57237,6 +58192,7 @@ impl CodeStubAssembler {
             if !data_type_out.is_null() {
                 TypedCodeAssemblerVariable::<Uint16T>::op_assign(data_type_out, data_type);
             }
+            // V8_ENABLE_WEBASSEMBLY
             let mut case_values: [i32; 2] =
                 [instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32, instance_types::WASM_RESUME_DATA_TYPE as i32];
             rt::local!(check_is_function_template_info, CodeAssemblerLabel);
@@ -57253,6 +58209,7 @@ impl CodeStubAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _check_is_wasm_resume = rt::guard(check_is_wasm_resume);
+            // V8_ENABLE_WEBASSEMBLY
             let mut case_labels: [*mut CodeAssemblerLabel; 2] = [check_is_function_template_info, check_is_wasm_resume];
             CodeAssembler::Switch(
                 this as *mut CodeAssembler,
@@ -57260,8 +58217,9 @@ impl CodeStubAssembler {
                 unknown_data,
                 &raw mut case_values as *const i32,
                 &raw mut case_labels as *mut *mut CodeAssemblerLabel,
-                size_of::<[i8; 2]>(),
+                rt::len(&raw const case_labels),
             );
+            // IsFunctionTemplateInfo: API call
             Self::Bind(this, check_is_function_template_info);
             TypedCodeAssemblerVariable::<Code>::op_assign(
                 sfi_code,
@@ -57274,6 +58232,7 @@ impl CodeStubAssembler {
                 ),
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
+            // IsWasmResumeData: Resume the suspended wasm continuation.
             Self::Bind(this, check_is_wasm_resume);
             TypedCodeAssemblerVariable::<Code>::op_assign(
                 sfi_code,
@@ -57294,6 +58253,8 @@ impl CodeStubAssembler {
         Self::Bind(this, done);
         TypedCodeAssemblerVariable::<Code>::value(sfi_code)
     }
+
+    // LINT.ThenChange(/src/objects/shared-function-info.cc:GetSharedFunctionInfoCode)
 
     pub unsafe fn LoadCodeInstructionStart(
         this: *mut Self,
@@ -57390,6 +58351,9 @@ impl CodeStubAssembler {
             offset_of!(JSFunction, context_) as i32,
             context,
         );
+        // For the native closures that are initialized here we statically know their
+        // builtin id, so there's no need to use
+        // CodeStubAssembler::GetSharedFunctionInfoCode().
         let dispatch_handle = Self::LoadBuiltinDispatchHandle_RootIndex(this, function);
         Self::StoreObjectFieldNoWriteBarrier::<JSDispatchHandleT, { internal_value_7e54b }>(
             this,
@@ -57404,6 +58368,7 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// for..in helpers
     pub unsafe fn CheckPrototypeEnumCache(
         this: *mut Self,
         receiver: TNode<JSReceiver>,
@@ -57509,6 +58474,7 @@ impl CodeStubAssembler {
                 if_slow,
                 branch_hint::kNone,
             );
+            // Continue with {var_object}'s prototype.
             Self::Bind(this, if_no_elements);
             let object = TNode::<HeapObject>::new_T::<internal_Union_e13b5<JSReceiver, Null>>(Self::LoadMapPrototype(
                 this,
@@ -57592,6 +58558,10 @@ impl CodeStubAssembler {
             goto_hint::kNone,
         );
         let properties = Self::LoadSlowProperties(this, receiver);
+        // g++ version 8 has a bug when using `if constexpr(false)` with a lambda:
+        // https://gcc.gnu.org/bugzilla/show_bug.cgi?id=85149
+        // TODO(miladfarca): Use `if constexpr` once all compilers handle this
+        // properly.
         let length = Self::GetNumberOfElements::<HashTableBase>(
             this,
             CodeAssembler::UncheckedCast::<HeapObject, HashTableBase>(this as *mut CodeAssembler, properties),
@@ -57612,6 +58582,8 @@ impl CodeStubAssembler {
         // directly jump to {if_empty} if there are no elements and no properties
         // on the {receiver}.
         Self::CheckPrototypeEnumCache(this, receiver, receiver_map, if_empty, if_runtime);
+        // Check that there are no elements on the fast {receiver} and its
+        // prototype chain.
         Self::Bind(this, if_cache);
         Self::CheckPrototypeEnumCache(this, receiver, receiver_map, if_fast, if_runtime);
         Self::Bind(this, if_fast);
@@ -57646,6 +58618,7 @@ impl CodeStubAssembler {
         }
     }
 
+    /// Support for printf-style debugging
     pub unsafe fn Print(this: *mut Self, s: *const i8) { Self::PrintToStream(this, s, fileno(*stdout.p())); }
 
     pub unsafe fn PrintErr(this: *mut Self, s: *const i8) { Self::PrintToStream(this, s, fileno(*stderr.p())); }
@@ -57842,11 +58815,10 @@ impl CodeStubAssembler {
             );
         }
         // We use 16 bit per chunk.
-        let mut chunks: [TNode<Smi>; 4] = {
-            let mut v_1 = rt::room!([TNode<Smi>; 4]);
-            rt::construct_array(&raw mut v_1 as *mut TNode<Smi>, 4usize, |e_2| *e_2 = TNode::<Smi>::new());
-            v_1
-        };
+        let mut chunks = rt::room!([TNode<Smi>; 4]);
+        rt::construct_array(&raw mut chunks as *mut TNode<Smi>, rt::len(&raw const chunks), |e_1| {
+            *e_1 = TNode::<Smi>::new()
+        });
         chunks[3] = CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0);
         chunks[2] = CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0);
         chunks[1] = Self::SmiFromUint32(
@@ -57908,11 +58880,10 @@ impl CodeStubAssembler {
             );
         }
         // We use 16 bit per chunk.
-        let mut chunks: [TNode<Smi>; 4] = {
-            let mut v_1 = rt::room!([TNode<Smi>; 4]);
-            rt::construct_array(&raw mut v_1 as *mut TNode<Smi>, 4usize, |e_2| *e_2 = TNode::<Smi>::new());
-            v_1
-        };
+        let mut chunks = rt::room!([TNode<Smi>; 4]);
+        rt::construct_array(&raw mut chunks as *mut TNode<Smi>, rt::len(&raw const chunks), |e_1| {
+            *e_1 = TNode::<Smi>::new()
+        });
         for i in 0..4i32 {
             *(&raw mut chunks as *mut TNode<Smi>).offset(i as isize) = Self::SmiFromUint32(
                 this,
@@ -58571,6 +59542,10 @@ impl PrototypeCheckAssembler {
                 property_identity_check
             };
         if base_op_and_T_T_26ac5((*this).flags_, Self::kCheckPrototypePropertyConstness).to_u32() != 0 {
+            // A simple prototype map identity check. Note that map identity does not
+            // guarantee unmodified properties. It does guarantee that no new properties
+            // have been added, or old properties deleted.
+
             CodeAssembler::GotoIfNot(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
@@ -58582,11 +59557,18 @@ impl PrototypeCheckAssembler {
                 if_fast_check_failed,
                 goto_hint::kNone,
             );
+            // We need to make sure that relevant properties in the prototype have
+            // not been tampered with. We do this by checking that their slots
+            // in the prototype's descriptor array are still marked as const.
+
             let mut combined_details = TNode::<Uint32T>::new();
             let mut i: i32 = 0;
             while i < (*this).properties_.length() {
                 // Assert the descriptor index is in-bounds.
                 let descriptor = (*(*this).properties_.op_index(i as usize)).descriptor_index;
+                // Assert that the name is correct. This essentially checks that
+                // the descriptor index corresponds to the insertion order in
+                // the bootstrapper.
                 let details = CodeStubAssembler::DescriptorArrayGetDetails(
                     this as *mut CodeStubAssembler,
                     descriptors,
@@ -58624,6 +59606,12 @@ impl PrototypeCheckAssembler {
             );
         }
         if base_op_and_T_T_26ac5((*this).flags_, Self::kCheckPrototypePropertyIdentity).to_u32() != 0 {
+            // The above checks have failed, for whatever reason (maybe the prototype
+            // map has changed, or a property is no longer const). This block implements
+            // a more thorough check that can also accept maps which 1. do not have the
+            // initial map, 2. have mutable relevant properties, but 3. still match the
+            // expected value for all relevant properties.
+
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, property_identity_check);
             let mut max_descriptor_index: i32 = -1;
             let mut i: i32 = 0;
@@ -58737,10 +59725,14 @@ impl PrototypeCheckAssembler {
     }
 }
 
-// Provides load and store functions that abstract over the details of accessing
-// the meta table in memory. Instead they allow using logical indices that are
-// independent from the underlying entry size in the meta table of a
-// SwissNameDictionary.
+//
+// Begin of SwissNameDictionary macros
+//
+
+/// Provides load and store functions that abstract over the details of accessing
+/// the meta table in memory. Instead they allow using logical indices that are
+/// independent from the underlying entry size in the meta table of a
+/// SwissNameDictionary.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MetaTableAccessor {
@@ -58813,6 +59805,8 @@ impl MetaTableAccessor {
         meta_table: TNode<ByteArray>,
         index: TNode<IntPtrT>,
     ) -> TNode<IntPtrT> {
+        // TODO(v8:11330): consider using ElementOffsetFromIndex().
+
         let offset_to_data_minus_tag = ByteArray::OffsetOfDataStart_ByteArray().wrapping_sub(kHeapObjectTag);
         let size = (*this).mt.MemSize() as i32;
         let mut constant: isize = 0;
@@ -58842,10 +59836,10 @@ impl MetaTableAccessor {
     }
 }
 
-// Helper function for macros operating on the meta table of a
-// SwissNameDictionary. Given a MetaTableAccessFunction, generates branching
-// code and uses the builder to generate code for each of the three possible
-// sizes per entry a meta table can have.
+/// Helper function for macros operating on the meta table of a
+/// SwissNameDictionary. Given a MetaTableAccessFunction, generates branching
+/// code and uses the builder to generate code for each of the three possible
+/// sizes per entry a meta table can have.
 pub unsafe fn GenerateMetaTableAccess(
     csa: *mut CodeStubAssembler,
     capacity: TNode<IntPtrT>,
@@ -59103,6 +60097,10 @@ impl CodeStubAssembler_StoreSwissNameDictionaryEnumToEntryMapping_Lambda {
 }
 
 impl CodeStubAssembler {
+    /// Specialized operation to be used when adding entries:
+    /// If used capacity (= number of present + deleted elements) is less than
+    /// |max_usable|, increment the number of present entries and return the used
+    /// capacity value (prior to the incrementation). Otherwise, goto |bailout|.
     pub unsafe fn SwissNameDictionaryIncreaseElementCountOrBailout(
         this: *mut Self,
         mut meta_table: TNode<ByteArray>,
@@ -59193,6 +60191,9 @@ impl CodeStubAssembler_SwissNameDictionaryIncreaseElementCountOrBailout_Lambda {
 }
 
 impl CodeStubAssembler {
+    /// Specialized operation to be used when deleting entries: Decreases the
+    /// number of present entries and increases the number of deleted ones. Returns
+    /// new (= decremented) number of present entries.
     pub unsafe fn SwissNameDictionaryUpdateCountsForDeletion(
         this: *mut Self,
         mut meta_table: TNode<ByteArray>,
@@ -59281,6 +60282,9 @@ impl CodeStubAssembler {
         this: *mut Self,
         at_least_space_for: TNode<IntPtrT>,
     ) -> TNode<SwissNameDictionary> {
+        // Note that as AllocateNameDictionary, we return a table with initial
+        // (non-zero) capacity even if |at_least_space_for| is 0.
+
         let capacity = Self::IntPtrMax(
             this,
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, SwissNameDictionary::kInitialCapacity as isize),
@@ -59351,6 +60355,9 @@ impl CodeStubAssembler {
             CodeAssembler::Unreachable(this as *mut CodeAssembler);
             Self::Bind(this, next);
         }
+        // TODO(v8:11330) Consider adding dedicated handling for constant capacties,
+        // similar to AllocateOrderedHashTableWithCapacity.
+
         // We must allocate the ByteArray first. Otherwise, allocating the ByteArray
         // may trigger GC, which may try to verify the un-initialized
         // SwissNameDictionary.
@@ -59468,6 +60475,12 @@ impl CodeStubAssembler {
             ctrl_table_size_bytes,
         );
         // |ctrl_table_size_bytes| (= capacity + kGroupWidth) is divisible by four:
+        // TODO(v8:11330) For all capacities except 4, we know that
+        // |ctrl_table_size_bytes| is divisible by 8. Consider initializing the ctrl
+        // table with WordTs in those cases. Alternatively, always initialize as many
+        // bytes as possbible with WordT and then, if necessary, the remaining 4 bytes
+        // with Word32T.
+
         let kEmpty32 = ((crate::src::objects::swiss_hash_table_helpers::kEmpty as u8 as u32) << 24)
             | ((crate::src::objects::swiss_hash_table_helpers::kEmpty as u8 as u32) << 16)
             | ((crate::src::objects::swiss_hash_table_helpers::kEmpty as u8 as u32) << 8)
@@ -59665,6 +60678,9 @@ impl CodeStubAssembler {
             table,
             meta_table,
         );
+        // Not setting up number of (deleted elements), copying whole meta table
+        // instead.
+
         let memcpy =
             CodeAssembler::ExternalConstant(this as *mut CodeAssembler, ExternalReference::libc_memcpy_function());
         let old_table_address_with_tag = CodeAssembler::BitcastTaggedToWord(
@@ -59815,6 +60831,7 @@ impl CodeStubAssembler {
                 capacity,
                 CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, 0),
             );
+            // Offset to property details entry
             rt::local!(details_table_offset_minus_tag, TypedCodeAssemblerVariable<IntPtrT>);
             TypedCodeAssemblerVariable::<IntPtrT>::ctor_T::<{ PhiMachineRepresentationOf_IntPtrT }>(
                 details_table_offset_minus_tag,
@@ -59962,6 +60979,7 @@ impl CodeStubAssembler_CopySwissNameDictionary_Lambda_21418 {
 }
 
 impl CodeStubAssembler {
+    /// MT stands for "minus tag".
     pub unsafe fn SwissNameDictionaryOffsetIntoDataTableMT(
         this: *mut Self,
         dict: TNode<SwissNameDictionary>,
@@ -59992,6 +61010,7 @@ impl CodeStubAssembler {
         CodeAssembler::IntPtrAdd_TNode_IntPtrT(this as *mut CodeAssembler, data_table_start, offset_within_data_table)
     }
 
+    /// MT stands for "minus tag".
     pub unsafe fn SwissNameDictionaryOffsetIntoPropertyDetailsTableMT(
         this: *mut Self,
         dict: TNode<SwissNameDictionary>,
@@ -60147,6 +61166,8 @@ impl CodeStubAssembler {
         data
     }
 
+    /// Equivalent to SwissNameDictionary::SetCtrl, therefore preserves the copy of
+    /// the first group at the end of the control table.
     pub unsafe fn SwissNameDictionarySetCtrl(
         this: *mut Self,
         table: TNode<SwissNameDictionary>,
@@ -60171,6 +61192,8 @@ impl CodeStubAssembler {
         let mask = CodeAssembler::IntPtrSub_TNode_IntPtrT(this as *mut CodeAssembler, capacity, one);
         let group_width =
             CodeAssembler::IntPtrConstant(this as *mut CodeAssembler, SwissNameDictionary::kGroupWidth as isize);
+        // See SwissNameDictionary::SetCtrl for description of what's going on here.
+
         // ((entry - Group::kWidth) & mask) + 1
         let copy_entry_lhs = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
             this as *mut CodeAssembler,
@@ -60190,6 +61213,8 @@ impl CodeStubAssembler {
         let copy_entry =
             CodeAssembler::IntPtrAdd_TNode_IntPtrT(this as *mut CodeAssembler, copy_entry_lhs, copy_entry_rhs);
         let offset_copy_entry = CodeAssembler::IntPtrAdd_TNode_IntPtrT(this as *mut CodeAssembler, offset, copy_entry);
+        // |entry| < |kGroupWidth| implies |copy_entry| == |capacity| + |entry|
+        // |entry| >= |kGroupWidth| implies |copy_entry| == |entry|
         // TODO(v8:11330): consider using StoreObjectFieldNoWriteBarrier here.
         CodeAssembler::StoreToObject(
             this as *mut CodeAssembler,
@@ -60571,6 +61596,7 @@ impl CodeStubAssembler {
         );
     }
 
+    /// TODO(jgruber): Rename to ArrayListToFixedArray.
     pub unsafe fn ArrayListElements(this: *mut Self, array: TNode<ArrayList>) -> TNode<FixedArray> {
         let length = CodeAssembler::Signed(
             this as *mut CodeAssembler,
@@ -60727,7 +61753,7 @@ impl CodeStubAssembler {
         );
     }
 
-    // Word-to-Word32:
+    /// Word-to-Word32:
     pub unsafe fn Convert_Int32T_IntPtrT(this: *mut Self, from: TNode<IntPtrT>) -> TNode<Int32T> {
         Self::TruncateIntPtrToInt32(this, from)
     }
@@ -60757,7 +61783,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Word32-to-Word.
+    /// Word32-to-Word.
     pub unsafe fn Convert_UintPtrT_Uint32T(this: *mut Self, from: TNode<Uint32T>) -> TNode<UintPtrT> {
         // Zero-extend.
         CodeAssembler::ChangeUint32ToWord(this as *mut CodeAssembler, TNode::<Word32T>::new_T::<Uint32T>(from))
@@ -60784,7 +61810,7 @@ impl CodeStubAssembler {
         CodeAssembler::ChangeInt32ToIntPtr(this as *mut CodeAssembler, TNode::<Word32T>::new_T::<Int32T>(from))
     }
 
-    // To-tagged.
+    /// To-tagged.
     pub unsafe fn Convert_Smi_IntPtrT(this: *mut Self, from: TNode<IntPtrT>) -> TNode<Smi> {
         Self::SmiFromIntPtr(this, from)
     }
@@ -60797,7 +61823,7 @@ impl CodeStubAssembler {
         Self::SmiFromUint32(this, from)
     }
 
-    // From-tagged.
+    /// From-tagged.
     pub unsafe fn Convert_IntPtrT_Smi(this: *mut Self, from: TNode<Smi>) -> TNode<IntPtrT> {
         Self::SmiToIntPtr(this, from)
     }
@@ -60811,11 +61837,11 @@ impl CodeStubAssembler {
     }
 }
 
-// Provides JavaScript-specific "macro-assembler" functionality on top of the
-// CodeAssembler. By factoring the JavaScript-isms out of the CodeAssembler,
-// it's possible to add JavaScript-specific useful CodeAssembler "macros"
-// without modifying files in the compiler directory (and requiring a review
-// from a compiler directory OWNER).
+/// Provides JavaScript-specific "macro-assembler" functionality on top of the
+/// CodeAssembler. By factoring the JavaScript-isms out of the CodeAssembler,
+/// it's possible to add JavaScript-specific useful CodeAssembler "macros"
+/// without modifying files in the compiler directory (and requiring a review
+/// from a compiler directory OWNER).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeStubAssembler {
@@ -60981,12 +62007,14 @@ impl CodeStubAssembler {
         ))
     }
 
+    /// TODO(v8:9708): Define BInt operations once all uses are ported.
     #[inline]
     pub unsafe fn IntPtrOrSmiAdd_TNode_RawPtrT(
         this: *mut Self,
         a: TNode<RawPtrT>,
         b: TNode<RawPtrT>,
     ) -> TNode<RawPtrT> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         CodeAssembler::ReinterpretCast::<RawPtrT>(
             this as *mut CodeAssembler,
             CodeAssembler::IntPtrAdd_TNode_IntPtrT(
@@ -61000,6 +62028,7 @@ impl CodeStubAssembler {
 
     #[inline]
     pub unsafe fn IntPtrOrSmiAdd(this: *mut Self, a: TNode<Smi>, b: TNode<Smi>) -> TNode<Smi> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         Self::SmiAdd(this, a, b)
     }
 
@@ -61009,6 +62038,7 @@ impl CodeStubAssembler {
         a: TNode<UintPtrT>,
         b: TNode<UintPtrT>,
     ) -> TNode<UintPtrT> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         CodeAssembler::Unsigned(
             this as *mut CodeAssembler,
             TNode::<WordT>::new_T::<IntPtrT>(CodeAssembler::IntPtrAdd_TNode_IntPtrT(
@@ -61025,6 +62055,7 @@ impl CodeStubAssembler {
         a: TNode<IntPtrT>,
         b: TNode<IntPtrT>,
     ) -> TNode<IntPtrT> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         CodeAssembler::IntPtrAdd_TNode_IntPtrT(this as *mut CodeAssembler, a, b)
     }
 
@@ -61075,8 +62106,10 @@ impl CodeStubAssembler {
         CodeAssembler::IntPtrSub_TNode_IntPtrT(this as *mut CodeAssembler, a, b)
     }
 
+    /// TODO(v8:9708): Define BInt operations once all uses are ported.
     #[inline]
     pub unsafe fn IntPtrOrSmiEqual(this: *mut Self, a: TNode<Smi>, b: TNode<Smi>) -> TNode<BoolT> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         Self::SmiEqual(this, a, b)
     }
 
@@ -61086,6 +62119,7 @@ impl CodeStubAssembler {
         a: TNode<IntPtrT>,
         b: TNode<IntPtrT>,
     ) -> TNode<BoolT> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         CodeAssembler::WordEqual(
             this as *mut CodeAssembler,
             TNode::<WordT>::new_T::<IntPtrT>(a),
@@ -61129,12 +62163,14 @@ impl CodeStubAssembler {
         )
     }
 
+    /// TODO(v8:9708): Define BInt operations once all uses are ported.
     #[inline]
     pub unsafe fn UintPtrOrSmiEqual_TNode_RawPtrT(
         this: *mut Self,
         a: TNode<RawPtrT>,
         b: TNode<RawPtrT>,
     ) -> TNode<BoolT> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         CodeAssembler::WordEqual(
             this as *mut CodeAssembler,
             TNode::<WordT>::new_T::<RawPtrT>(a),
@@ -61148,6 +62184,7 @@ impl CodeStubAssembler {
         a: TNode<UintPtrT>,
         b: TNode<UintPtrT>,
     ) -> TNode<BoolT> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         CodeAssembler::WordEqual(
             this as *mut CodeAssembler,
             TNode::<WordT>::new_T::<UintPtrT>(a),
@@ -61157,6 +62194,7 @@ impl CodeStubAssembler {
 
     #[inline]
     pub unsafe fn UintPtrOrSmiEqual(this: *mut Self, a: TNode<IntPtrT>, b: TNode<IntPtrT>) -> TNode<BoolT> {
+        // TODO(v8:9708): Define BInt operations once all uses are ported.
         CodeAssembler::WordEqual(
             this as *mut CodeAssembler,
             TNode::<WordT>::new_T::<UintPtrT>(CodeAssembler::Unsigned(
@@ -61394,19 +62432,19 @@ impl CodeStubAssembler {
         CodeAssembler::UniqueIntPtrConstant(this as *mut CodeAssembler, kSystemPointerSize as isize)
     }
 
-    // Number of fixed slots that Builtins::Generate_WasmToJsWrapperAsm pushes
-    // between the caller's return address and the spilled GP parameter
-    // registers. The first fixed slot is the signature slot
-    // (WasmToJSWrapperConstants::kSignatureOffset).
-    //  - arm64 pushes one extra padding slot to keep sp 16-byte aligned (all
-    //    pushes there come in pairs).
-    //  - x64 never needs a padding slot, not even with
-    //    V8_X64_16BYTE_STACK_ALIGNMENT: the area it pushes (1 signature slot +
-    //    5 GP param registers + 6 FP param registers = 12 slots) is already an
-    //    even number of slots, so the return address stays at the same
-    //    alignment as on entry and the callee's rbp stays 16-byte aligned.
-    // This must stay in sync with the asm builtins and with {size_of_sig} in
-    // TypedFrame::IterateParamsOfGenericWasmToJSWrapper (frames.cc).
+    /// Number of fixed slots that Builtins::Generate_WasmToJsWrapperAsm pushes
+    /// between the caller's return address and the spilled GP parameter
+    /// registers. The first fixed slot is the signature slot
+    /// (WasmToJSWrapperConstants::kSignatureOffset).
+    ///  - arm64 pushes one extra padding slot to keep sp 16-byte aligned (all
+    ///    pushes there come in pairs).
+    ///  - x64 never needs a padding slot, not even with
+    ///    V8_X64_16BYTE_STACK_ALIGNMENT: the area it pushes (1 signature slot +
+    ///    5 GP param registers + 6 FP param registers = 12 slots) is already an
+    ///    even number of slots, so the return address stays at the same
+    ///    alignment as on entry and the callee's rbp stays 16-byte aligned.
+    /// This must stay in sync with the asm builtins and with {size_of_sig} in
+    /// TypedFrame::IterateParamsOfGenericWasmToJSWrapper (frames.cc).
     #[inline]
     pub unsafe fn WasmToJSWrapperFixedSlotCount(this: *mut Self) -> TNode<IntPtrT> {
         CodeAssembler::UniqueIntPtrConstant(this as *mut CodeAssembler, 1)
@@ -61676,6 +62714,8 @@ impl CodeStubAssembler {
     #[inline]
     pub unsafe fn SmiShl(this: *mut Self, a: TNode<Smi>, shift: i32) -> TNode<Smi> {
         let result = Self::UnsignedSmiShl(this, a, shift);
+        // Smi shift have different result to int32 shift when the inputs are not
+        // strictly limited. The CSA_DCHECK is to ensure valid inputs.
         result
     }
 
@@ -61735,11 +62775,15 @@ impl CodeStubAssembler {
                 )),
             )
         };
+        // Smi shift have different result to int32 shift when the inputs are not
+        // strictly limited. The CSA_DCHECK is to ensure valid inputs.
         result
     }
 
     #[inline]
     pub unsafe fn SmiSar(this: *mut Self, a: TNode<Smi>, shift: i32) -> TNode<Smi> {
+        // The number of shift bits is |shift % 64| for 64-bits value and |shift %
+        // 32| for 32-bits value. The DCHECK is to ensure valid inputs.
         if kTaggedSize == kInt64Size {
             CodeAssembler::BitcastWordToTaggedSigned(
                 this as *mut CodeAssembler,
@@ -62573,7 +63617,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Check if lower_limit <= value <= higher_limit.
+    /// Check if lower_limit <= value <= higher_limit.
     #[inline]
     pub unsafe fn IsInRange_u32(
         this: *mut Self,
@@ -62804,8 +63848,8 @@ impl CodeStubAssembler {
         );
     }
 
-    // Branches to {if_true} if ToBoolean applied to {value} yields true,
-    // otherwise goes to {if_false}.
+    /// Branches to {if_true} if ToBoolean applied to {value} yields true,
+    /// otherwise goes to {if_false}.
     #[inline]
     pub unsafe fn BranchIfToBooleanIsTrue(
         this: *mut Self,
@@ -62816,7 +63860,11 @@ impl CodeStubAssembler {
         Self::BranchIfToBooleanIsTrue_bool(this, value, false, if_true, if_false);
     }
 
-    // Load a sandboxed pointer value from an object.
+    //
+    // Sandboxed pointer related functionality.
+    //
+
+    /// Load a sandboxed pointer value from an object.
     #[inline]
     pub unsafe fn LoadSandboxedPointerFromObject(
         this: *mut Self,
@@ -62830,7 +63878,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Stored a sandboxed pointer value to an object.
+    /// Stored a sandboxed pointer value to an object.
     #[inline]
     pub unsafe fn StoreSandboxedPointerToObject(
         this: *mut Self,
@@ -62846,7 +63894,11 @@ impl CodeStubAssembler {
         );
     }
 
-    // Load a bounded size value from an object.
+    //
+    // Bounded size related functionality.
+    //
+
+    /// Load a bounded size value from an object.
     #[inline]
     pub unsafe fn LoadBoundedSizeFromObject(
         this: *mut Self,
@@ -62860,7 +63912,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Stored a bounded size value to an object.
+    /// Stored a bounded size value to an object.
     #[inline]
     pub unsafe fn StoreBoundedSizeToObject(
         this: *mut Self,
@@ -62876,7 +63928,7 @@ impl CodeStubAssembler {
         );
     }
 
-    // Load an external pointer value from an object.
+    /// Load an external pointer value from an object.
     #[inline]
     pub unsafe fn LoadExternalPointerFromObject(
         this: *mut Self,
@@ -62892,7 +63944,11 @@ impl CodeStubAssembler {
         )
     }
 
-    // Load a CppHeap pointer value from an object.
+    //
+    // CppHeapPointerT-related functionality.
+    //
+
+    /// Load a CppHeap pointer value from an object.
     #[inline]
     pub unsafe fn LoadCppHeapPointerFromObject(
         this: *mut Self,
@@ -63048,6 +64104,8 @@ impl CodeStubAssembler {
 
     #[inline]
     pub unsafe fn LoadExternalStringResourceDataPtr(this: *mut Self, object: TNode<ExternalString>) -> TNode<RawPtrT> {
+        // This is only valid for ExternalStrings where the resource data
+        // pointer is cached (i.e. no uncached external strings).
         Self::LoadExternalPointerFromObject(
             this,
             TNode::<HeapObject>::new_T::<ExternalString>(object),
@@ -63068,7 +64126,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns WasmImportData or WasmTrustedInstanceData.
+    /// Returns WasmImportData or WasmTrustedInstanceData.
     #[inline]
     pub unsafe fn LoadImplicitArgFromWasmInternalFunction(
         this: *mut Self,
@@ -63130,7 +64188,7 @@ impl CodeStubAssembler {
         );
     }
 
-    // Load an object pointer from a buffer that isn't in the heap.
+    /// Load an object pointer from a buffer that isn't in the heap.
     #[inline]
     pub unsafe fn LoadBufferObject(this: *mut Self, buffer: TNode<RawPtrT>, offset: i32) -> TNode<Object> {
         CodeAssembler::LoadFullTagged_TNode_IntPtrT(
@@ -63176,7 +64234,7 @@ impl CodeStubAssembler {
         Self::LoadBufferData_IntPtrT(this, buffer, offset)
     }
 
-    // Load a field from an object on the heap.
+    /// Load a field from an object on the heap.
     #[inline]
     pub unsafe fn LoadObjectField_AsyncGeneratorRequest(
         this: *mut Self,
@@ -64122,15 +65180,15 @@ impl CodeStubAssembler {
     }
 }
 
-// Reference is the CSA-equivalent of a Torque reference value, representing
-// an inner pointer into a HeapObject.
-//
-// The object can be a HeapObject or an all-zero bitpattern. The latter is
-// used for off-heap data, in which case the offset holds the actual address
-// and the data must be untagged (i.e. accessed via the Load-/StoreReference
-// overloads for TNode<UntaggedT>-convertible types below).
-//
-// TODO(gsps): Remove in favor of flattened {Load,Store}Reference interface.
+/// Reference is the CSA-equivalent of a Torque reference value, representing
+/// an inner pointer into a HeapObject.
+///
+/// The object can be a HeapObject or an all-zero bitpattern. The latter is
+/// used for off-heap data, in which case the offset holds the actual address
+/// and the data must be untagged (i.e. accessed via the Load-/StoreReference
+/// overloads for TNode<UntaggedT>-convertible types below).
+///
+/// TODO(gsps): Remove in favor of flattened {Load,Store}Reference interface.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeStubAssembler_Reference {
@@ -68261,7 +69319,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Load the elements backing store of a JSObject.
+    /// Load the elements backing store of a JSObject.
     #[inline]
     pub unsafe fn LoadElements(this: *mut Self, object: TNode<JSObject>) -> TNode<FixedArrayBase> {
         TorqueGeneratedExportedMacrosAssembler::LoadJSObjectElements(
@@ -68458,8 +69516,8 @@ impl CodeStubAssembler {
         )
     }
 
-    // This doesn't emit a bounds-check. As part of the security-performance
-    // tradeoff, only use it if it is performance critical.
+    /// This doesn't emit a bounds-check. As part of the security-performance
+    /// tradeoff, only use it if it is performance critical.
     #[inline]
     pub unsafe fn UnsafeLoadFixedArrayElement_TNode_IntPtrT(
         this: *mut Self,
@@ -68486,8 +69544,8 @@ impl CodeStubAssembler {
         )
     }
 
-    // This doesn't emit a bounds-check. As part of the security-performance
-    // tradeoff, only use it if it is performance critical.
+    /// This doesn't emit a bounds-check. As part of the security-performance
+    /// tradeoff, only use it if it is performance critical.
     #[inline]
     pub unsafe fn UnsafeLoadFixedArrayElement(
         this: *mut Self,
@@ -68504,7 +69562,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Store an array element to a FixedArray.
+    /// Store an array element to a FixedArray.
     #[inline]
     pub unsafe fn StoreFixedArrayElement_TNode_Object(
         this: *mut Self,
@@ -68630,8 +69688,8 @@ impl CodeStubAssembler {
         );
     }
 
-    // These don't emit a bounds-check. As part of the security-performance
-    // tradeoff, only use it if it is performance critical.
+    /// These don't emit a bounds-check. As part of the security-performance
+    /// tradeoff, only use it if it is performance critical.
     #[inline]
     pub unsafe fn UnsafeStoreFixedArrayElement_TNode_Object(
         this: *mut Self,
@@ -69019,8 +70077,8 @@ impl CodeStubAssembler {
         );
     }
 
-    // Copies all elements from |from_array| of |length| size to
-    // |to_array| of the same size respecting the elements kind.
+    /// Copies all elements from |from_array| of |length| size to
+    /// |to_array| of the same size respecting the elements kind.
     #[inline]
     pub unsafe fn CopyFixedArrayElements_IntPtrT(
         this: *mut Self,
@@ -69045,9 +70103,9 @@ impl CodeStubAssembler {
         );
     }
 
-    // Copies |element_count| elements from |from_array| starting from element
-    // zero to |to_array| of |capacity| size respecting both array's elements
-    // kinds.
+    /// Copies |element_count| elements from |from_array| starting from element
+    /// zero to |to_array| of |capacity| size respecting both array's elements
+    /// kinds.
     #[inline]
     pub unsafe fn internal_CopyFixedArrayElements_IntPtrT_ElementsKind_TNode_FixedArrayBase_ElementsKind__66291(
         this: *mut Self,
@@ -69208,7 +70266,7 @@ impl CodeStubAssembler {
         }
     }
 
-    // ElementsKind helpers:
+    /// ElementsKind helpers:
     #[inline]
     pub unsafe fn ElementsKindEqual_TNode_Int32T(this: *mut Self, a: TNode<Int32T>, b: TNode<Int32T>) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
@@ -69238,7 +70296,7 @@ impl CodeStubAssembler {
     #[inline]
     pub unsafe fn IsHoleyElementsKind(this: *mut Self, kind: ElementsKind) -> bool { IsHoleyElementsKind(kind) }
 
-    // Check if lower_reference_kind <= target_kind <= higher_reference_kind.
+    /// Check if lower_reference_kind <= target_kind <= higher_reference_kind.
     #[inline]
     pub unsafe fn IsElementsKindInRange(
         this: *mut Self,
@@ -69255,7 +70313,7 @@ impl CodeStubAssembler {
     }
 }
 
-// Type conversion helpers.
+/// Type conversion helpers.
 pub type CodeStubAssembler_BigIntHandling = i32;
 pub mod code_stub_assembler_big_int_handling {
     pub const kConvertToNumber: i32 = 0;
@@ -69263,7 +70321,7 @@ pub mod code_stub_assembler_big_int_handling {
 }
 
 impl CodeStubAssembler {
-    // No-op on 32-bit, otherwise zero extend.
+    /// No-op on 32-bit, otherwise zero extend.
     #[inline]
     pub unsafe fn ChangePositiveInt32ToIntPtr(this: *mut Self, input: TNode<Int32T>) -> TNode<IntPtrT> {
         CodeAssembler::Signed(
@@ -69298,7 +70356,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns a node that contains the updated values of a |BitField|.
+    /// Returns a node that contains the updated values of a |BitField|.
     #[inline]
     pub unsafe fn UpdateWord32_BitField_bool_0_1_u8(
         this: *mut Self,
@@ -69316,7 +70374,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns a node that contains the updated values of a |BitField|.
+    /// Returns a node that contains the updated values of a |BitField|.
     #[inline]
     pub unsafe fn UpdateWord_BitField_ElementsKind_0_6(
         this: *mut Self,
@@ -69334,7 +70392,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if any of the mask's bits in given |word32| are set.
+    /// Returns true if any of the mask's bits in given |word32| are set.
     #[inline]
     pub unsafe fn IsSetWord32(this: *mut Self, word32: TNode<Word32T>, mask: u32) -> TNode<BoolT> {
         CodeAssembler::Word32NotEqual(
@@ -69351,7 +70409,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if none of the mask's bits in given |word32| are set.
+    /// Returns true if none of the mask's bits in given |word32| are set.
     #[inline]
     pub unsafe fn IsNotSetWord32(this: *mut Self, word32: TNode<Word32T>, mask: u32) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
@@ -69392,7 +70450,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Checks if multiple values of non-overlapping bitfields are both set.
+    /// Checks if multiple values of non-overlapping bitfields are both set.
     #[inline]
     pub unsafe fn AreEqualInWord32_77e7(
         this: *mut Self,
@@ -69421,8 +70479,8 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if the bit field |BitField| in |word32| is not equal to a
-    // given constant |value|. Avoids a shift compared to using DecodeWord32.
+    /// Returns true if the bit field |BitField| in |word32| is not equal to a
+    /// given constant |value|. Avoids a shift compared to using DecodeWord32.
     #[inline]
     pub unsafe fn IsNotEqualInWord32_BitField_HashFieldType_0_2(
         this: *mut Self,
@@ -69435,13 +70493,13 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if any of the |T|'s bits in given |word| are set.
+    /// Returns true if any of the |T|'s bits in given |word| are set.
     #[inline]
     pub unsafe fn IsSetWord_BitField_bool_4_1(this: *mut Self, word: TNode<WordT>) -> TNode<BoolT> {
         Self::IsSetWord(this, word, BitField_bool_4_1::base_kMask_3af7d)
     }
 
-    // Returns true if any of the mask's bits in given |word| are set.
+    /// Returns true if any of the mask's bits in given |word| are set.
     #[inline]
     pub unsafe fn IsSetWord(this: *mut Self, word: TNode<WordT>, mask: u32) -> TNode<BoolT> {
         CodeAssembler::WordNotEqual(
@@ -69458,8 +70516,8 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if any of the mask's bit are set in the given Smi.
-    // Smi-encoding of the mask is performed implicitly!
+    /// Returns true if any of the mask's bit are set in the given Smi.
+    /// Smi-encoding of the mask is performed implicitly!
     #[inline]
     pub unsafe fn IsSetSmi(this: *mut Self, smi: TNode<Smi>, untagged_mask: i32) -> TNode<BoolT> {
         let mask_word = base_bit_cast_T_144_2b5b3::<Tagged_Smi, isize>(&Smi::FromInt(untagged_mask));
@@ -69477,7 +70535,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if all of the mask's bits in given |word32| are clear.
+    /// Returns true if all of the mask's bits in given |word32| are clear.
     #[inline]
     pub unsafe fn IsClearWord32(this: *mut Self, word32: TNode<Word32T>, mask: u32) -> TNode<BoolT> {
         CodeAssembler::Word32Equal_TNode_Word32T(
@@ -69494,7 +70552,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Returns true if all of the mask's bits in given |word| are clear.
+    /// Returns true if all of the mask's bits in given |word| are clear.
     #[inline]
     pub unsafe fn IsClearWord(this: *mut Self, word: TNode<WordT>, mask: u32) -> TNode<BoolT> {
         CodeAssembler::IntPtrEqual(
@@ -69617,20 +70675,34 @@ impl CodeStubAssembler {
     pub const kFindExistingOrInsertionIndex: CodeStubAssembler_LookupMode = 2;
 }
 
-// Operating mode for TryGetOwnProperty and
-// CallGetterIfAccessorAndBailoutOnLazyClosures
+/// Operating mode for TryGetOwnProperty and
+/// CallGetterIfAccessorAndBailoutOnLazyClosures
 pub type CodeStubAssembler_GetOwnPropertyMode = u32;
 impl CodeStubAssembler {
+    /// kCallJSGetterDontUseCachedName is used when we want to get the result of
+    /// the getter call, and don't use cached_name_property when the getter is
+    /// the function template and it has cached_property_name, which would just
+    /// bailout for the IC system to create a named property handler
     pub const kCallJSGetterDontUseCachedName: CodeStubAssembler_GetOwnPropertyMode = 0;
+    /// kCallJSGetterUseCachedName is used when we want to get the result of
+    /// the getter call, and use cached_name_property when the getter is
+    /// the function template and it has cached_property_name, which would call
+    /// GetProperty rather than bailout for Generic/NoFeedback load
     pub const kCallJSGetterUseCachedName: CodeStubAssembler_GetOwnPropertyMode = 1;
+    /// kReturnAccessorPair is used when we're only getting the property
+    /// descriptor
     pub const kReturnAccessorPair: CodeStubAssembler_GetOwnPropertyMode = 2;
 }
 
-// Receiver handling mode for TryGetOwnProperty and
-// CallGetterIfAccessorAndBailoutOnLazyClosures.
+/// Receiver handling mode for TryGetOwnProperty and
+/// CallGetterIfAccessorAndBailoutOnLazyClosures.
 pub type CodeStubAssembler_ExpectedReceiverMode = u32;
 impl CodeStubAssembler {
+    /// The receiver is guaranteed to be JSReceiver, no conversion is necessary
+    /// in case a function callback template has to be called.
     pub const kExpectingJSReceiver: CodeStubAssembler_ExpectedReceiverMode = 0;
+    /// The receiver can be anything, it has to be converted to JSReceiver
+    /// in case a function callback template has to be called.
     pub const kExpectingAnyReceiver: CodeStubAssembler_ExpectedReceiverMode = 1;
 
     #[inline]
@@ -69700,7 +70772,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Update the type feedback vector.
+    /// Update the type feedback vector.
     #[inline]
     pub unsafe fn UpdateFeedbackModeEqual(this: *mut Self, a: UpdateFeedbackMode, b: UpdateFeedbackMode) -> bool {
         a == b
@@ -70064,6 +71136,8 @@ impl CodeStubAssembler {
         rt::local!(if_false, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(if_false, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _if_false = rt::guard(if_false);
+        // Callers must handle the case where {lhs} and {rhs} refer to the same
+        // String object.
         let rhs_length = Self::LoadStringLengthAsWord(this, rhs);
         Self::BranchIfStringEqual_TNode_IntPtrT(
             this,
@@ -70100,9 +71174,9 @@ impl CodeStubAssembler {
     }
 }
 
-// ECMA#sec-samevalue
-// Similar to StrictEqual except that NaNs are treated as equal and minus zero
-// differs from positive zero.
+/// ECMA#sec-samevalue
+/// Similar to StrictEqual except that NaNs are treated as equal and minus zero
+/// differs from positive zero.
 pub type CodeStubAssembler_SameValueMode = i32;
 pub mod code_stub_assembler_same_value_mode {
     pub const kNumbersOnly: i32 = 0;
@@ -70114,7 +71188,7 @@ impl CodeStubAssembler {
     pub const kHasProperty: CodeStubAssembler_HasPropertyLookupMode = 0;
     pub const kForInHasProperty: CodeStubAssembler_HasPropertyLookupMode = 1;
 
-    // Due to naming conflict with the builtin function namespace.
+    /// Due to naming conflict with the builtin function namespace.
     #[inline]
     pub unsafe fn HasProperty_Inline(
         this: *mut Self,
@@ -70135,7 +71209,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Used from Torque because Torque
+    /// Used from Torque because Torque
     #[inline]
     pub unsafe fn AllocateRootFunctionWithContext(
         this: *mut Self,
@@ -70413,7 +71487,7 @@ impl CodeStubAssembler {
         )
     }
 
-    // Loads one CopyRange element.
+    /// Loads one CopyRange element.
     #[inline]
     pub unsafe fn LoadCopyRangeElement_Object(
         this: *mut Self,
@@ -70447,10 +71521,10 @@ impl CodeStubAssembler {
 
     pub const kElementLoopUnrollThreshold: i32 = 8;
 
-    // Hide LoadRoot for subclasses of CodeStubAssembler. If you get an error
-    // complaining about this method, don't make it public, add your root to
-    // HEAP_(IM)MUTABLE_IMMOVABLE_OBJECT_LIST instead. If you *really* need
-    // LoadRoot, use CodeAssembler::LoadRoot.
+    /// Hide LoadRoot for subclasses of CodeStubAssembler. If you get an error
+    /// complaining about this method, don't make it public, add your root to
+    /// HEAP_(IM)MUTABLE_IMMOVABLE_OBJECT_LIST instead. If you *really* need
+    /// LoadRoot, use CodeAssembler::LoadRoot.
     #[inline]
     pub unsafe fn LoadRoot(this: *mut Self, root_index: RootIndex) -> TNode<Object> {
         CodeAssembler::LoadRoot(this as *mut CodeAssembler, root_index)
@@ -70472,7 +71546,7 @@ pub struct CodeStubArguments {
 }
 
 impl CodeStubArguments {
-    // |argc| specifies the number of arguments passed to the builtin.
+    /// |argc| specifies the number of arguments passed to the builtin.
     #[inline]
     pub unsafe fn ctor_CodeStubAssembler_ptr_TNode_IntPtrT(
         this: *mut Self,
@@ -70494,8 +71568,8 @@ impl CodeStubArguments {
         );
     }
 
-    // Used by Torque to construct arguments based on a Torque-defined
-    // struct of values.
+    /// Used by Torque to construct arguments based on a Torque-defined
+    /// struct of values.
     #[inline]
     pub unsafe fn new(assembler: *mut CodeStubAssembler, torque_arguments: TorqueStructArguments) -> Self {
         Self {
@@ -70585,15 +71659,15 @@ pub type ToDirectStringAssembler_Flag = u32;
 impl ToDirectStringAssembler {
     pub const kDontUnpackSlicedStrings: ToDirectStringAssembler_Flag = 1 << 0;
 
-    // Returns a pointer to the beginning of the string data.
-    // Jumps to if_bailout if the external string cannot be unpacked.
+    /// Returns a pointer to the beginning of the string data.
+    /// Jumps to if_bailout if the external string cannot be unpacked.
     #[inline]
     pub unsafe fn PointerToData(this: *mut Self, if_bailout: *mut CodeAssemblerLabel) -> TNode<RawPtrT> {
         Self::TryToSequential(this, Self::PTR_TO_DATA, if_bailout)
     }
 
-    // Returns a pointer that, offset-wise, looks like a String.
-    // Jumps to if_bailout if the external string cannot be unpacked.
+    /// Returns a pointer that, offset-wise, looks like a String.
+    /// Jumps to if_bailout if the external string cannot be unpacked.
     #[inline]
     pub unsafe fn PointerToString(this: *mut Self, if_bailout: *mut CodeAssemblerLabel) -> TNode<RawPtrT> {
         Self::TryToSequential(this, Self::PTR_TO_STRING, if_bailout)
@@ -70615,8 +71689,8 @@ impl ToDirectStringAssembler {
     }
 }
 
-// Performs checks on a given prototype (e.g. map identity, property
-// verification), intended for use in fast path checks.
+/// Performs checks on a given prototype (e.g. map identity, property
+/// verification), intended for use in fast path checks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrototypeCheckAssembler {
@@ -70645,10 +71719,10 @@ impl PrototypeCheckAssembler {
         | PrototypeCheckAssembler::kCheckPrototypePropertyIdentity;
 }
 
-// A tuple describing a relevant property. It contains the descriptor index of
-// the property (within the descriptor array), the property's expected name
-// (stored as a root), and the property's expected value (stored on the native
-// context).
+/// A tuple describing a relevant property. It contains the descriptor index of
+/// the property (within the descriptor array), the property's expected name
+/// (stored as a root), and the property's expected value (stored on the native
+/// context).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrototypeCheckAssembler_DescriptorIndexNameValue {

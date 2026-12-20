@@ -15,7 +15,7 @@ use crate::src::copies::lib::__utility::integer_sequence::{
     integer_sequence_usize_0_1_2_3_4_4fe6, integer_sequence_usize_0_1_2_3_4_5e86,
 };
 
-// This isn't inlined without always_inline when loading chars.
+/// This isn't inlined without always_inline when loading chars.
 #[inline(always)]
 pub unsafe fn __load_vector_i8x32_const_i8_ptr(__iter: *const i8) -> rt::Vector<i8, 32> {
     __load_vector_Lambda::<rt::Vector<i8, 32>, *const i8>::call_0_1_2_3_4_5_6_7_4734(

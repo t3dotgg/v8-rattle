@@ -19,10 +19,7 @@ pub unsafe fn __max_element___less_ref___wrap_iter_f64_ptr(
 ) -> __wrap_iter<*mut f64> {
     if !__Cr_op_eq_T_T_bc68b::<f64>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
-            __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if __comp.call_f64_f64(*__first.op_deref(), *i.op_deref()) {
                 __first = i;
             }

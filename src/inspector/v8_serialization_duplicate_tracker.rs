@@ -177,10 +177,10 @@ impl V8SerializationDuplicateTracker {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProtocolValueBudget {
-    // The remaining number of array elements and object properties.
+    /// The remaining number of array elements and object properties.
     pub values: u32,
-    // The remaining number of characters in strings and property names. The
-    // serialized result has to fit into a single string anyway.
+    /// The remaining number of characters in strings and property names. The
+    /// serialized result has to fit into a single string anyway.
     pub characters: u32,
 }
 
@@ -214,15 +214,15 @@ pub struct V8SerializationDuplicateTracker {
     pub m_budget: ProtocolValueBudget,
     pub m_context: Local<Context>,
     pub m_counter: i32,
-    // Maps v8 value to the index of the corresponding serialized value in
-    // `m_serializedValues`. The map lives in sandbox-corruptible memory, so it
-    // must never hold raw (out-of-sandbox) pointers. Instead it holds indices
-    // that are range-checked on lookup, so that a corrupted or replayed map
-    // value can at worst alias another serialized value of the same
-    // serialization, but never produce a dangling pointer.
+    /// Maps v8 value to the index of the corresponding serialized value in
+    /// `m_serializedValues`. The map lives in sandbox-corruptible memory, so it
+    /// must never hold raw (out-of-sandbox) pointers. Instead it holds indices
+    /// that are range-checked on lookup, so that a corrupted or replayed map
+    /// value can at worst alias another serialized value of the same
+    /// serialization, but never produce a dangling pointer.
     pub m_v8ObjectToSerializedDictionary: Local<Map>,
-    // Serialized values registered during this serialization. The values are
-    // owned by the resulting protocol tree, which outlives this tracker.
+    /// Serialized values registered during this serialization. The values are
+    /// owned by the resulting protocol tree, which outlives this tracker.
     pub m_serializedValues: vector_DictionaryValue_ptr,
 }
 

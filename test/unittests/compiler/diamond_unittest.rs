@@ -1783,7 +1783,7 @@ impl DiamondTest_DiamondPhis_Test {
         );
         let mut types: [MachineRepresentation; 2] = [machine_representation::kTagged, machine_representation::kWord32];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const types) {
             let phi = Diamond::Phi(&raw mut d, *(&raw mut types as *mut MachineRepresentation).add(i), p1, p2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);

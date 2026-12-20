@@ -147,7 +147,6 @@ impl CompactableGCed {
     }
 }
 
-// static
 pub static CompactableGCed_g_destructor_callcount: rt::Global<usize> = rt::Global::new(0);
 
 #[repr(C)]
@@ -934,6 +933,7 @@ impl CompactorTest_NonEmptySpaceHalfLive_Test {
             i = i.wrapping_add(2);
         }
         CompactorTest::EndGC(this as *mut CompactorTest);
+        // Half of object were destroyed.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1120,6 +1120,7 @@ impl CompactorTest_CompactAcrossPages_Test {
                 a_1,
             );
         }
+        // Last allocated object should be on a new page.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_9ec6(
@@ -1184,6 +1185,7 @@ impl CompactorTest_CompactAcrossPages_Test {
         }
         CompactorTest::StartGC(this as *mut CompactorTest);
         CompactorTest::EndGC(this as *mut CompactorTest);
+        // Half of object were destroyed.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(

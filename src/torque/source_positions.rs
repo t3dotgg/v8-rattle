@@ -29,19 +29,24 @@ use crate::src::torque::utils::{
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
 impl ContextualVariable<CurrentSourceFile, SourceId> {
+    /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
+    /// If there is a linking error for `ExportedTop()`, then the contextual
+    /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
     pub unsafe fn base_ExportedTop_a1528() -> *mut *mut ContextualVariable_Scope<CurrentSourceFile, SourceId> {
         ContextualVariable_CurrentSourceFile_SourceId_top_.p()
     }
 }
 
 impl ContextualVariable<SourceFileMap, SourceFileMap> {
+    /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
+    /// If there is a linking error for `ExportedTop()`, then the contextual
+    /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
     pub unsafe fn base_ExportedTop_33ffa() -> *mut *mut ContextualVariable_Scope<SourceFileMap, SourceFileMap> {
         ContextualVariable_SourceFileMap_SourceFileMap_top_.p()
     }
 }
 
 impl SourceFileMap {
-    // static
     pub unsafe fn PathFromV8Root(file: SourceId) -> *const string {
         rt::check!(file.IsValid(), V8_Fatal, c"file.IsValid()");
         vector_string::op_index(
@@ -50,7 +55,6 @@ impl SourceFileMap {
         )
     }
 
-    // static
     pub unsafe fn AbsolutePath(ret: *mut string, file: SourceId) {
         let root_path: *const string = Self::PathFromV8Root(file);
         if {
@@ -80,7 +84,6 @@ impl SourceFileMap {
         }
     }
 
-    // static
     pub unsafe fn PathFromV8RootWithoutExtension(ret: *mut string, file: SourceId) {
         string::__Cr_ctor_string_ref_366d5(ret, Self::PathFromV8Root(file));
         let _path_from_root = rt::guard(ret);
@@ -110,7 +113,6 @@ impl SourceFileMap {
         core::mem::forget(_path_from_root);
     }
 
-    // static
     pub unsafe fn AddSource(path: *mut string) -> SourceId {
         vector_string::__Cr_push_back_string_ref_dcb97(
             &raw mut (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_,
@@ -122,7 +124,6 @@ impl SourceFileMap {
         )
     }
 
-    // static
     pub unsafe fn GetSourceId(path: *const string) -> SourceId {
         for i in 0..vector_string::size(&raw const (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_) {
             if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
@@ -135,7 +136,6 @@ impl SourceFileMap {
         SourceId::Invalid()
     }
 
-    // static
     pub unsafe fn AllSources(ret: *mut vector_SourceId) {
         // The layout loader registers C++ headers to locate Torque snippets in
         // V8_TQ_* annotation arguments, such as type overrides, array extents, and
@@ -164,7 +164,6 @@ impl SourceFileMap {
         core::mem::forget(_result);
     }
 
-    // static
     pub unsafe fn FileRelativeToV8RootExists(path: *const string) -> bool {
         let mut file = rt::room!(string);
         {

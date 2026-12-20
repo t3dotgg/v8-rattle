@@ -61,6 +61,7 @@ use crate::test_::shared::copies::lib::__algorithm::upper_bound::upper_bound_con
 
 pub type __property = u8;
 pub mod __property_ {
+    /// Values generated from the data files.
     pub const __CR: u8 = 0;
     pub const __Control: u8 = 1;
     pub const __Extend: u8 = 2;
@@ -75,11 +76,36 @@ pub mod __property_ {
     pub const __T: u8 = 11;
     pub const __V: u8 = 12;
     pub const __ZWJ: u8 = 13;
+    // The properies below aren't stored in the "database".
+
+    /// Text position properties.
     pub const __sot: u8 = 14;
     pub const __eot: u8 = 15;
+    /// The code unit has none of above properties.
     pub const __none: u8 = 16;
 }
 
+/// The entries of the extended grapheme cluster bondary property table.
+///
+/// The data is generated from
+/// - https://www.unicode.org/Public/UCD/latest/ucd/auxiliary/GraphemeBreakProperty.txt
+/// - https://www.unicode.org/Public/UCD/latest/ucd/emoji/emoji-data.txt
+///
+/// The data has 3 values
+/// - bits [0, 3] The property. One of the values generated from the datafiles
+///   of \ref __property
+/// - bits [4, 10] The size of the range.
+/// - bits [11, 31] The lower bound code point of the range. The upper bound of
+///   the range is lower bound + size.
+///
+/// The 7 bits for the size allow a maximum range of 128 elements. Some ranges
+/// in the Unicode tables are larger. They are stored in multiple consecutive
+/// ranges in the data table. An alternative would be to store the sizes in a
+/// separate 16-bit value. The original MSVC STL code had such an approach, but
+/// this approach uses less space for the data and is about 4% faster in the
+/// following benchmark.
+/// libcxx/benchmarks/std_format_spec_string_unicode.bench.cpp
+/// clang-format off
 pub static __entries: rt::Const<[u32; 1501]> = rt::Const::new([
     145, 20485, 22545, 26624, 28945, 260609, 346115, 354305, 356355, 1574642, 2365538, 2919106, 3012610, 3016722,
     3022866, 3028994, 3145816, 3178658, 3203073, 3299650, 3375106, 3584098, 3598344, 3602514, 3618834, 3625010,

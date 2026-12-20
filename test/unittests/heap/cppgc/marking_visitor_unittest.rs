@@ -114,8 +114,11 @@ impl MarkingVisitorTest {
             rt::temp!(t_3, shared_ptr<TestPlatform, *mut TestPlatform>);
             let p_1 = Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap));
             *t_3.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base);
-            let a_2 = (*t_3.live()).get();
-            make_unique_Marker_0(p_1 as *mut HeapBase, &raw mut (*a_2).base.base, MarkingConfig::Default_())
+            make_unique_Marker_0(
+                p_1 as *mut HeapBase,
+                &raw mut (*(*t_3.live()).get()).base.base,
+                MarkingConfig::Default_(),
+            )
         };
         MarkerBase::StartMarking((*this).marker_.op_arrow() as *mut MarkerBase);
     }
@@ -517,6 +520,8 @@ impl MarkingVisitorTest_MarkedBytesAreInitiallyZero_Test {
     pub unsafe fn dtor(this: *mut Self) { MarkingVisitorTest::dtor(this as *mut MarkingVisitorTest); }
 }
 
+// Strong references are marked.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingVisitorTest_MarkMember_Test {
@@ -558,6 +563,7 @@ impl MarkingVisitorTest_MarkMember_Test {
         MarkingVisitorTest::ctor(this as *mut MarkingVisitorTest);
         *(this as *mut *const rt::Table) =
             &raw const MarkingVisitorTest_MarkMember_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Strong references are marked.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1271,6 +1277,8 @@ impl MarkingVisitorTest_MarkPersistentMixin_Test {
     pub unsafe fn dtor(this: *mut Self) { MarkingVisitorTest::dtor(this as *mut MarkingVisitorTest); }
 }
 
+// Weak references are not marked.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingVisitorTest_DontMarkWeakMember_Test {
@@ -1312,6 +1320,7 @@ impl MarkingVisitorTest_DontMarkWeakMember_Test {
         MarkingVisitorTest::ctor(this as *mut MarkingVisitorTest);
         *(this as *mut *const rt::Table) =
             &raw const MarkingVisitorTest_DontMarkWeakMember_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Weak references are not marked.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2024,6 +2033,8 @@ impl MarkingVisitorTest_DontMarkWeakPersistentMixin_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { MarkingVisitorTest::dtor(this as *mut MarkingVisitorTest); }
 }
+
+// In construction objects are not marked.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3792,6 +3803,8 @@ impl ConservativeTracerTest_TraceConservativelyInConstructionObject_Test {
                 }
             }
         }
+        // Call into HoH::GetGCInfoIndex to prevent the compiler to optimize away the
+        // stack variable.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u16_u16(

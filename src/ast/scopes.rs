@@ -138,6 +138,7 @@ impl VariableMap {
         );
         *was_added = (*p).value.is_null();
         if *was_added {
+            // The variable has not been declared yet -> insert it.
             let variable = Zone::internal_New_T_102_41a51::<Variable>(
                 zone,
                 Variable::new(scope, name, mode, kind, initialization_flag, maybe_assigned_flag, is_static_flag),
@@ -199,6 +200,9 @@ impl VariableMap {
 }
 
 impl Scope {
+    // ----------------------------------------------------------------------------
+    // Implementation of Scope
+
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, scope_type: ScopeType) {
         (*this).outer_scope_ = std::ptr::null_mut::<Self>();
         VariableMap::ctor(&raw mut (*this).variables_, zone);
@@ -209,6 +213,9 @@ impl Scope {
         (*this).scope_type_ = scope_type;
         Self::SetDefaults(this);
     }
+
+    // ---------------------------------------------------------------------------
+    // Construction
 
     pub unsafe fn ctor_Scope_ptr(this: *mut Self, zone: *mut Zone, outer_scope: *mut Self, scope_type: ScopeType) {
         (*this).outer_scope_ = outer_scope;
@@ -266,6 +273,7 @@ impl Scope {
 }
 
 impl DeclarationScope {
+    /// Creates a script scope.
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, ast_value_factory: *mut AstValueFactory, repl_mode: REPLMode) {
         Scope::ctor(
             this as *mut Scope,
@@ -338,6 +346,7 @@ impl ModuleScope {
         DeclarationScope::DeclareThis(this as *mut DeclarationScope, avfactory);
     }
 
+    /// Deserialization. Does not restore the module descriptor.
     pub unsafe fn ctor(this: *mut Self, scope_info: Handle<ScopeInfo>, avfactory: *mut AstValueFactory) {
         DeclarationScope::ctor_ScopeType(
             this as *mut DeclarationScope,
@@ -361,6 +370,7 @@ impl ClassScope {
         Self::set_is_anonymous_class(this, is_anonymous);
     }
 
+    /// Deserialization.
     pub unsafe fn ctor_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -471,6 +481,7 @@ impl ClassScope {
 }
 
 impl Scope {
+    /// Construct a scope based on the scope info.
     pub unsafe fn ctor_AstValueFactory_ptr(
         this: *mut Self,
         zone: *mut Zone,
@@ -495,6 +506,8 @@ impl Scope {
         // shorten the recursion in SetMustUsePreparseData.
         Self::set_must_use_preparsed_scope_data(this, true);
         if scope_type == BLOCK_SCOPE {
+            // Set is_block_scope_for_object_literal_ based on the existence of the home
+            // object variable (we don't store it explicitly).
             let home_object_index = ScopeInfo::ContextSlotIndex(
                 scope_info.internal_op_arrow_const_e867b().op_arrow(),
                 internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
@@ -552,6 +565,7 @@ impl DeclarationScope {
 }
 
 impl Scope {
+    /// Construct a catch scope with a binding for the name.
     pub unsafe fn ctor_AstRawString_ptr(
         this: *mut Self,
         zone: *mut Zone,
@@ -641,6 +655,7 @@ impl Scope {
         Self::set_language_mode(this, language_mode::kSloppy);
     }
 
+    /// Retrieve `IsSimpleParameterList` of current or outer function.
     pub unsafe fn HasSimpleParameters(this: *mut Self) -> bool {
         let scope = Self::GetClosureScope(this);
         !Self::is_function_scope(scope as *const Self) || DeclarationScope::has_simple_parameters(scope)
@@ -750,21 +765,38 @@ impl Scope {
                 continue;
             }
             if ScopeInfo::scope_type(scope_info.op_arrow()) == FUNCTION_SCOPE {
-                let a_1 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
-                outer_scope = Zone::New_DeclarationScope_ScopeType(zone, zone, FUNCTION_SCOPE, ast_value_factory, a_1)
-                    as *mut Self;
+                outer_scope = Zone::New_DeclarationScope_ScopeType(
+                    zone,
+                    zone,
+                    FUNCTION_SCOPE,
+                    ast_value_factory,
+                    internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                ) as *mut Self;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == CLASS_SCOPE {
-                let a_2 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
-                outer_scope =
-                    Zone::New_ClassScope_Isolate_ptr(zone, isolate, zone, ast_value_factory, a_2) as *mut Self;
+                outer_scope = Zone::New_ClassScope_Isolate_ptr(
+                    zone,
+                    isolate,
+                    zone,
+                    ast_value_factory,
+                    internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                ) as *mut Self;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == BLOCK_SCOPE {
                 if ScopeInfo::is_declaration_scope(scope_info.op_arrow()) {
-                    let a_3 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
-                    outer_scope = Zone::New_DeclarationScope_ScopeType(zone, zone, BLOCK_SCOPE, ast_value_factory, a_3)
-                        as *mut Self;
+                    outer_scope = Zone::New_DeclarationScope_ScopeType(
+                        zone,
+                        zone,
+                        BLOCK_SCOPE,
+                        ast_value_factory,
+                        internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                    ) as *mut Self;
                 } else {
-                    let a_4 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
-                    outer_scope = Zone::New_Scope_ScopeType(zone, zone, BLOCK_SCOPE, ast_value_factory, a_4);
+                    outer_scope = Zone::New_Scope_ScopeType(
+                        zone,
+                        zone,
+                        BLOCK_SCOPE,
+                        ast_value_factory,
+                        internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                    );
                 }
             } else if ScopeInfo::is_script_scope(scope_info.op_arrow()) {
                 // If we reach a script scope, it's the outermost scope. Install the
@@ -792,9 +824,13 @@ impl Scope {
                 Self::set_end_position(script_scope as *mut Self, ScopeInfo::EndPosition(scope_info.op_arrow()));
                 break;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == EVAL_SCOPE {
-                let a_5 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
-                outer_scope =
-                    Zone::New_DeclarationScope_ScopeType(zone, zone, EVAL_SCOPE, ast_value_factory, a_5) as *mut Self;
+                outer_scope = Zone::New_DeclarationScope_ScopeType(
+                    zone,
+                    zone,
+                    EVAL_SCOPE,
+                    ast_value_factory,
+                    internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                ) as *mut Self;
                 if !script.base.is_null() && Script::has_eval_from_shared(script.op_arrow()) {
                     DeclarationScope::set_eval_position(
                         Self::AsDeclarationScope(outer_scope),
@@ -818,16 +854,24 @@ impl Scope {
                 }
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == WITH_SCOPE {
                 if ScopeInfo::IsDebugEvaluateScope(scope_info.op_arrow()) {
-                    let a_6 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
-                    outer_scope =
-                        Zone::New_DeclarationScope_ScopeType(zone, zone, FUNCTION_SCOPE, ast_value_factory, a_6)
-                            as *mut Self;
+                    outer_scope = Zone::New_DeclarationScope_ScopeType(
+                        zone,
+                        zone,
+                        FUNCTION_SCOPE,
+                        ast_value_factory,
+                        internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                    ) as *mut Self;
                     Self::set_is_dynamic_scope(outer_scope, true);
                     has_debug_evaluate_scope = true;
                 } else {
                     // For scope analysis, debug-evaluate is equivalent to a with scope.
-                    let a_7 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
-                    outer_scope = Zone::New_Scope_ScopeType(zone, zone, WITH_SCOPE, ast_value_factory, a_7);
+                    outer_scope = Zone::New_Scope_ScopeType(
+                        zone,
+                        zone,
+                        WITH_SCOPE,
+                        ast_value_factory,
+                        internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                    );
                 }
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == MODULE_SCOPE {
                 outer_scope = Zone::New_ModuleScope(
@@ -841,13 +885,17 @@ impl Scope {
             } else {
                 let name = ScopeInfo::ContextInlinedLocalName(scope_info.op_arrow(), 0);
                 let maybe_assigned = ScopeInfo::ContextLocalMaybeAssignedFlag(scope_info.op_arrow(), 0);
-                {
-                    rt::temp!(t_10, SharedStringAccessGuardIfNeeded);
-                    *t_10.p() = SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate);
-                    let a_8 = AstValueFactory::GetString(ast_value_factory, name, t_10.live());
-                    let a_9 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
-                    outer_scope = Zone::New_Scope_AstRawString_ptr(zone, zone, a_8, maybe_assigned, a_9);
-                }
+                outer_scope = Zone::New_Scope_AstRawString_ptr(
+                    zone,
+                    zone,
+                    AstValueFactory::GetString(
+                        ast_value_factory,
+                        name,
+                        &rt::scoped(SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate)).0,
+                    ),
+                    maybe_assigned,
+                    internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                );
             }
             if deserialization_mode == scope_deserialization_mode::kScopesOnly {
                 (*outer_scope).scope_info_ = Handle::<ScopeInfo>::null();
@@ -969,21 +1017,38 @@ impl Scope {
                 continue;
             }
             if ScopeInfo::scope_type(scope_info.op_arrow()) == FUNCTION_SCOPE {
-                let a_1 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
-                outer_scope = Zone::New_DeclarationScope_ScopeType(zone, zone, FUNCTION_SCOPE, ast_value_factory, a_1)
-                    as *mut Self;
+                outer_scope = Zone::New_DeclarationScope_ScopeType(
+                    zone,
+                    zone,
+                    FUNCTION_SCOPE,
+                    ast_value_factory,
+                    handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                ) as *mut Self;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == CLASS_SCOPE {
-                let a_2 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
-                outer_scope =
-                    Zone::New_ClassScope_LocalIsolate_ptr(zone, isolate, zone, ast_value_factory, a_2) as *mut Self;
+                outer_scope = Zone::New_ClassScope_LocalIsolate_ptr(
+                    zone,
+                    isolate,
+                    zone,
+                    ast_value_factory,
+                    handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                ) as *mut Self;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == BLOCK_SCOPE {
                 if ScopeInfo::is_declaration_scope(scope_info.op_arrow()) {
-                    let a_3 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
-                    outer_scope = Zone::New_DeclarationScope_ScopeType(zone, zone, BLOCK_SCOPE, ast_value_factory, a_3)
-                        as *mut Self;
+                    outer_scope = Zone::New_DeclarationScope_ScopeType(
+                        zone,
+                        zone,
+                        BLOCK_SCOPE,
+                        ast_value_factory,
+                        handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                    ) as *mut Self;
                 } else {
-                    let a_4 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
-                    outer_scope = Zone::New_Scope_ScopeType(zone, zone, BLOCK_SCOPE, ast_value_factory, a_4);
+                    outer_scope = Zone::New_Scope_ScopeType(
+                        zone,
+                        zone,
+                        BLOCK_SCOPE,
+                        ast_value_factory,
+                        handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                    );
                 }
             } else if ScopeInfo::is_script_scope(scope_info.op_arrow()) {
                 // If we reach a script scope, it's the outermost scope. Install the
@@ -1011,9 +1076,13 @@ impl Scope {
                 Self::set_end_position(script_scope as *mut Self, ScopeInfo::EndPosition(scope_info.op_arrow()));
                 break;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == EVAL_SCOPE {
-                let a_5 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
-                outer_scope =
-                    Zone::New_DeclarationScope_ScopeType(zone, zone, EVAL_SCOPE, ast_value_factory, a_5) as *mut Self;
+                outer_scope = Zone::New_DeclarationScope_ScopeType(
+                    zone,
+                    zone,
+                    EVAL_SCOPE,
+                    ast_value_factory,
+                    handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                ) as *mut Self;
                 if !script.base.is_null() && Script::has_eval_from_shared(script.op_arrow()) {
                     DeclarationScope::set_eval_position(
                         Self::AsDeclarationScope(outer_scope),
@@ -1037,16 +1106,24 @@ impl Scope {
                 }
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == WITH_SCOPE {
                 if ScopeInfo::IsDebugEvaluateScope(scope_info.op_arrow()) {
-                    let a_6 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
-                    outer_scope =
-                        Zone::New_DeclarationScope_ScopeType(zone, zone, FUNCTION_SCOPE, ast_value_factory, a_6)
-                            as *mut Self;
+                    outer_scope = Zone::New_DeclarationScope_ScopeType(
+                        zone,
+                        zone,
+                        FUNCTION_SCOPE,
+                        ast_value_factory,
+                        handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                    ) as *mut Self;
                     Self::set_is_dynamic_scope(outer_scope, true);
                     has_debug_evaluate_scope = true;
                 } else {
                     // For scope analysis, debug-evaluate is equivalent to a with scope.
-                    let a_7 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
-                    outer_scope = Zone::New_Scope_ScopeType(zone, zone, WITH_SCOPE, ast_value_factory, a_7);
+                    outer_scope = Zone::New_Scope_ScopeType(
+                        zone,
+                        zone,
+                        WITH_SCOPE,
+                        ast_value_factory,
+                        handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                    );
                 }
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == MODULE_SCOPE {
                 outer_scope = Zone::New_ModuleScope(
@@ -1061,11 +1138,15 @@ impl Scope {
                 let name = ScopeInfo::ContextInlinedLocalName(scope_info.op_arrow(), 0);
                 let maybe_assigned = ScopeInfo::ContextLocalMaybeAssignedFlag(scope_info.op_arrow(), 0);
                 {
-                    rt::temp!(t_8, SharedStringAccessGuardIfNeeded);
-                    SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_8.p(), isolate);
-                    let a_9 = AstValueFactory::GetString(ast_value_factory, name, t_8.live());
-                    let a_10 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
-                    outer_scope = Zone::New_Scope_AstRawString_ptr(zone, zone, a_9, maybe_assigned, a_10);
+                    rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
+                    SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_1.p(), isolate);
+                    outer_scope = Zone::New_Scope_AstRawString_ptr(
+                        zone,
+                        zone,
+                        AstValueFactory::GetString(ast_value_factory, name, t_1.live()),
+                        maybe_assigned,
+                        handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                    );
                 }
             }
             if deserialization_mode == scope_deserialization_mode::kScopesOnly {
@@ -1121,6 +1202,9 @@ impl Scope {
     }
 
     pub unsafe fn AsDeclarationScope(this: *mut Self) -> *mut DeclarationScope {
+        // Here and below: if an attacker corrupts the in-sandox SFI::unique_id or
+        // fields of a Script object, we can get confused about which type of scope
+        // we're operating on. These CHECKs defend against that.
         rt::check!(Self::is_declaration_scope(this), V8_Fatal, c"is_declaration_scope()");
         this as *mut DeclarationScope
     }
@@ -1163,11 +1247,11 @@ impl DeclarationScope {
     }
 }
 
-// Whether {var}, a binding in {scope}, conflicts with a var declaration of the
-// same name in {scope} or an inner scope. Besides lexical bindings, this is the
-// case for the implicit 'arguments' binding in the parameter scope of a
-// function with non-simple parameters: it has kVar mode, but var declarations
-// in direct eval inside parameter initializers conflict with it.
+/// Whether {var}, a binding in {scope}, conflicts with a var declaration of the
+/// same name in {scope} or an inner scope. Besides lexical bindings, this is the
+/// case for the implicit 'arguments' binding in the parameter scope of a
+/// function with non-simple parameters: it has kVar mode, but var declarations
+/// in direct eval inside parameter initializers conflict with it.
 pub unsafe fn ConflictsWithVarDeclaration(scope: *mut Scope, var: *mut Variable) -> bool {
     if IsLexicalVariableMode(Variable::mode(var)) {
         return true;
@@ -1176,12 +1260,16 @@ pub unsafe fn ConflictsWithVarDeclaration(scope: *mut Scope, var: *mut Variable)
         && Scope::is_function_scope(scope)
         && !DeclarationScope::has_simple_parameters(Scope::AsDeclarationScope(scope))
     {
+        // Formal parameters were made lexical by MakeParametersNonSimple and
+        // body-level vars live in the inner var block scope.
         return true;
     }
     false
 }
 
 impl DeclarationScope {
+    /// Go through sloppy_block_functions_ and hoist those (into this scope)
+    /// which should be hoisted.
     pub unsafe fn HoistSloppyBlockFunctions(this: *mut Self, factory: *mut AstNodeFactory) {
         if ThreadedListBase_7bb2::is_empty(&raw const (*this).sloppy_block_functions_) {
             return;
@@ -1200,6 +1288,9 @@ impl DeclarationScope {
             'next: {
                 let sloppy_block_function = *ThreadedListBase_7bb2_Iterator_::op_deref(&raw mut begin_1);
                 let name = SloppyBlockFunctionStatement::name(sloppy_block_function);
+                // If the variable wouldn't conflict with a lexical declaration
+                // or parameter,
+
                 // Check if there's a conflict with a parameter.
                 let maybe_parameter = Scope::LookupLocal(parameter_scope, name);
                 if !maybe_parameter.is_null() && Variable::is_parameter(maybe_parameter) {
@@ -1299,6 +1390,13 @@ impl DeclarationScope {
         }
     }
 
+    /// Compute top scope and allocate variables. For lazy compilation the top
+    /// scope only contains the single lazily compiled function, so this
+    /// doesn't re-allocate variables repeatedly.
+    ///
+    /// Returns false if private names can not be resolved and
+    /// ParseInfo's pending_error_handler will be populated with an
+    /// error. Otherwise, returns true.
     pub unsafe fn Analyze(info: *mut ParseInfo) -> bool {
         let scope = FunctionLiteral::scope(ParseInfo::literal(info));
         let mut allow_deref = optional_AllowHandleDereference::__Cr_new_0c043();
@@ -1307,6 +1405,11 @@ impl DeclarationScope {
             Self::HoistSloppyBlockFunctions(scope, &raw mut factory);
             Scope::RemoveDynamic(scope as *mut Scope);
         }
+        // We are compiling one of four cases:
+        // 1) top-level code,
+        // 2) a function/eval/module on the top-level
+        // 4) a class member initializer function scope
+        // 3) 4 function/eval in a scope that was already resolved.
         // The outer scope is never lazy.
         Self::set_should_eager_compile(scope);
         if Scope::must_use_preparsed_scope_data(scope as *const Scope) {
@@ -1417,6 +1520,14 @@ impl DeclarationScope {
         }
     }
 
+    /// Declare the function variable for a function literal. This variable
+    /// is in an intermediate scope between this function scope and the
+    /// outer scope. Only possible for function scopes; at most one variable.
+    ///
+    /// This function needs to be called after all other variables have been
+    /// declared in the scope. It will add a variable for {name} to {variables_};
+    /// either the function variable itself, or a non-local in case the function
+    /// calls sloppy eval.
     pub unsafe fn DeclareFunctionVar(
         this: *mut Self,
         name: *const AstRawString,
@@ -1452,6 +1563,8 @@ impl DeclarationScope {
         (*this).function_
     }
 
+    /// Declare some special internal variables which must be accessible to
+    /// Ignition without ScopeInfo.
     pub unsafe fn DeclareGeneratorObjectVar(this: *mut Self, name: *const AstRawString) -> *mut Variable {
         let v_1 = Scope::NewTemporary_MaybeAssignedFlag(this as *mut Scope, name, kNotAssigned);
         let p_2 = &raw mut (*Self::EnsureRareData(this)).generator_object;
@@ -1463,6 +1576,9 @@ impl DeclarationScope {
 }
 
 impl Scope {
+    /// Checks if the block scope is redundant, i.e. it does not contain any
+    /// block scoped declarations. In that case it is removed from the scope
+    /// tree and its children are reparented.
     pub unsafe fn FinalizeBlockScope(this: *mut Self) -> *mut Self {
         if TemplateHashMapImpl_void_ptr_3292::base_occupancy_const_bf17b(&raw const (*this).variables_.base.base) > 0
             || (Self::is_declaration_scope(this)
@@ -1506,12 +1622,19 @@ impl Scope {
         if Self::inner_scope_calls_eval(this) {
             Self::set_inner_scope_calls_eval(Self::outer_scope(this), true);
         }
+        // No need to propagate sloppy_eval_can_extend_vars_, since if it was relevant
+        // to this scope we would have had to bail out at the top.
+        // This block does not need a context.
         std::ptr::null_mut::<Self>()
     }
 }
 
 impl DeclarationScope {
+    /// Adds a local variable in this scope's locals list. This is for adjusting
+    /// the scope of temporaries and do-expression vars when desugaring parameter
+    /// initializers.
     pub unsafe fn AddLocal(this: *mut Self, var: *mut Variable) {
+        // Temporaries are only placed in ClosureScopes.
         ThreadedListBase_Variable_EmptyBase::Add_Variable_ptr(&raw mut (*this).base.locals_, var);
     }
 }
@@ -1605,6 +1728,7 @@ impl Scope {
         if !found {
             index = ScopeInfo::FunctionContextSlotIndex_Tagged_String_(scope_info.op_arrow(), tagged_name);
             if index < 0 {
+                // Nowhere found.
                 return std::ptr::null_mut::<Variable>();
             }
             let var = DeclarationScope::DeclareFunctionVar(Self::AsDeclarationScope(this), name, cache);
@@ -1645,6 +1769,9 @@ impl Scope {
 }
 
 impl DeclarationScope {
+    /// Declare a parameter in this scope.  When there are duplicated
+    /// parameters the rightmost one 'wins'.  However, the implementation
+    /// expects all parameters to be declared and from left to right.
     pub unsafe fn DeclareParameter(
         this: *mut Self,
         name: *const AstRawString,
@@ -1675,6 +1802,7 @@ impl DeclarationScope {
         var
     }
 
+    /// Makes sure that num_parameters_ and has_rest is correct for the preparser.
     pub unsafe fn RecordParameter(this: *mut Self, is_rest: bool) {
         Self::set_has_rest(this, is_rest);
         if !is_rest {
@@ -1684,6 +1812,8 @@ impl DeclarationScope {
 }
 
 impl Scope {
+    /// Declare a local variable in this scope. If the variable has been
+    /// declared before, the previously declared variable is returned.
     pub unsafe fn DeclareLocal(
         this: *mut Self,
         name: *const AstRawString,
@@ -1692,6 +1822,12 @@ impl Scope {
         was_added: *mut bool,
         init_flag: InitializationFlag,
     ) -> *mut Variable {
+        // Private methods should be declared with ClassScope::DeclarePrivateName()
+        // This function handles VariableMode::kVar, VariableMode::kLet,
+        // VariableMode::kConst, VariableMode::kUsing, and VariableMode::kAwaitUsing
+        // modes. VariableMode::kDynamic variables are introduced during variable
+        // allocation, and VariableMode::kTemporary variables are allocated via
+        // NewTemporary().
         let var = Self::Declare(this, Self::zone(this), name, mode, kind, init_flag, kNotAssigned, was_added);
         var
     }
@@ -1708,6 +1844,7 @@ impl Scope {
         sloppy_mode_block_scope_function_redefinition: *mut bool,
         ok: *mut bool,
     ) -> *mut Variable {
+        // Private methods should be declared with ClassScope::DeclarePrivateName()
         if mode == variable_mode::kVar && !Self::is_declaration_scope(this) {
             return Self::DeclareVariable(
                 Self::GetDeclarationScope(this) as *mut Self,
@@ -1727,6 +1864,10 @@ impl Scope {
         *was_added = var.is_null();
         if *was_added {
             if Self::is_eval_scope(this) && is_sloppy(Self::language_mode(this)) && mode == variable_mode::kVar {
+                // In a var binding in a sloppy direct eval, pollute the enclosing scope
+                // with this new binding by doing the following:
+                // The proxy is bound to a lookup variable to force a dynamic declaration
+                // using the DeclareEvalVar or DeclareEvalFunction runtime functions.
                 var = Self::NonLocal(this, name, variable_mode::kDynamic);
                 // Mark the var as used in case anyone outside the eval wants to use it.
                 Variable::set_is_used(var);
@@ -1773,6 +1914,7 @@ impl Scope {
         var
     }
 
+    /// Returns nullptr if there was a declaration conflict.
     pub unsafe fn DeclareVariableName(
         this: *mut Self,
         name: *const AstRawString,
@@ -1780,6 +1922,7 @@ impl Scope {
         was_added: *mut bool,
         kind: VariableKind,
     ) -> *mut Variable {
+        // Private methods should be declared with ClassScope::DeclarePrivateName()
         if mode == variable_mode::kVar && !Self::is_declaration_scope(this) {
             return Self::DeclareVariableName(
                 Self::GetDeclarationScope(this) as *mut Self,
@@ -1799,6 +1942,7 @@ impl Scope {
                     // hasn't previously detected.
                     return std::ptr::null_mut::<Variable>();
                 }
+                // Sloppy block function redefinition.
             }
             Variable::SetMaybeAssigned(var);
         }
@@ -1823,6 +1967,9 @@ impl Scope {
     }
 
     pub unsafe fn AddUnresolved(this: *mut Self, proxy: *mut VariableProxy) {
+        // The scope is only allowed to already be resolved if we're reparsing a class
+        // initializer. Class initializers will manually resolve these references
+        // separate from regular variable resolution.
         ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Add_VariableProxy_ptr(
             &raw mut (*this).unresolved_list_,
             proxy,
@@ -1831,6 +1978,10 @@ impl Scope {
 }
 
 impl DeclarationScope {
+    /// Declare an implicit global variable in this scope which must be a
+    /// script scope.  The variable was introduced (possibly from an inner
+    /// scope) by a reference to an unresolved variable with no intervening
+    /// with statements or eval calls.
     pub unsafe fn DeclareDynamicGlobal(
         this: *mut Self,
         name: *const AstRawString,
@@ -1854,10 +2005,23 @@ impl DeclarationScope {
 }
 
 impl Scope {
+    /// Deletes an unresolved variable. The variable proxy cannot be reused for
+    /// another list later. During parsing, an unresolved variable may have been
+    /// added optimistically, but then only the variable name was used (typically
+    /// for labels and arrow function parameters). If the variable was not
+    /// declared, the addition introduced a new unresolved variable which may end
+    /// up being allocated globally as a "ghost" variable. DeleteUnresolved removes
+    /// such a variable again if it was added; otherwise this is a no-op.
     pub unsafe fn DeleteUnresolved(this: *mut Self, var: *mut VariableProxy) {
         VariableProxy::mark_removed_from_unresolved(var);
     }
 
+    /// Creates a new temporary variable in this scope's TemporaryScope.  The
+    /// name is only used for printing and cannot be used to find the variable.
+    /// In particular, the only way to get hold of the temporary is by keeping the
+    /// Variable* around.  The name should not clash with a legitimate variable
+    /// names.
+    /// TODO(verwaest): Move to DeclarationScope?
     pub unsafe fn NewTemporary(this: *mut Self, name: *const AstRawString) -> *mut Variable {
         Self::NewTemporary_MaybeAssignedFlag(this, name, kMaybeAssigned)
     }
@@ -1889,6 +2053,12 @@ impl Scope {
 }
 
 impl DeclarationScope {
+    // ---------------------------------------------------------------------------
+    // Illegal redeclaration support.
+
+    /// Check if the scope has conflicting var
+    /// declarations, i.e. a var declaration that has been hoisted from a nested
+    /// scope over a let binding of the same name.
     pub unsafe fn CheckConflictingVarDeclarations(
         this: *mut Self,
         allowed_catch_binding_var_redeclaration: *mut bool,
@@ -1992,6 +2162,11 @@ impl DeclarationScope {
 }
 
 impl Scope {
+    /// Find variable with (variable->mode() <= |mode_limit|) that was declared in
+    /// |scope|. This is used to catch patterns like `try{}catch(e){let e;}` and
+    /// function([e]) { let e }, which are errors even though the two 'e's are each
+    /// time declared in different scopes. Returns the first duplicate variable
+    /// name if there is one, nullptr otherwise.
     pub unsafe fn FindVariableDeclaredIn(
         this: *mut Self,
         scope: *mut Self,
@@ -2033,6 +2208,16 @@ impl DeclarationScope {
         }
     }
 
+    /// Resolve and fill in the allocation information for all variables
+    /// in this scopes. Must be called *after* all scopes have been
+    /// processed (parsed) to ensure that unresolved variables can be
+    /// resolved properly.
+    ///
+    /// In the case of code compiled and run using 'eval', the context
+    /// parameter is the context in which eval was called.  In all other
+    /// cases the context parameter is an empty handle.
+    ///
+    /// Returns false if private names can not be resolved.
     pub unsafe fn AllocateVariables(this: *mut Self, info: *mut ParseInfo) -> bool {
         // Module variables must be allocated before variable resolution
         // to ensure that UpdateNeedsHoleCheck() can detect import variables.
@@ -2086,6 +2271,8 @@ impl Scope {
         false
     }
 
+    /// Determine if we can parse a function literal in this scope lazily without
+    /// caring about the unresolved variables within.
     pub unsafe fn AllowsLazyParsingWithoutUnresolvedVariables(this: *const Self, outer: *const Self) -> bool {
         // If none of the outer scopes need to decide whether to context allocate
         // specific variables, we can preparse inner functions without unresolved
@@ -2119,6 +2306,7 @@ impl Scope {
 }
 
 impl DeclarationScope {
+    /// Determine if we can use lazy compilation for this scope.
     pub unsafe fn AllowsLazyCompilation(this: *const Self) -> bool {
         // Functions which force eager compilation and class member initializer
         // functions are not lazily compilable.
@@ -2127,6 +2315,7 @@ impl DeclarationScope {
 }
 
 impl Scope {
+    /// The number of contexts between this and scope; zero if this == scope.
     pub unsafe fn ContextChainLength(this: *const Self, scope: *mut Self) -> i32 {
         let mut n: i32 = 0;
         let mut s = this;
@@ -2139,6 +2328,8 @@ impl Scope {
         n
     }
 
+    /// The number of contexts between this and the outermost context that has a
+    /// sloppy eval call. One if this->sloppy_eval_can_extend_vars().
     pub unsafe fn ContextChainLengthUntilOutermostSloppyEval(this: *const Self) -> i32 {
         let mut result: i32 = 0;
         let mut length: i32 = 0;
@@ -2160,6 +2351,8 @@ impl Scope {
         result
     }
 
+    /// Find the first function, script, eval or (declaration) block scope. This is
+    /// the scope where var declarations will be hoisted to in the implementation.
     pub unsafe fn GetDeclarationScope(this: *mut Self) -> *mut DeclarationScope {
         let mut scope = this;
         while !Self::is_declaration_scope(scope) {
@@ -2168,6 +2361,12 @@ impl Scope {
         Self::AsDeclarationScope(scope)
     }
 
+    /// Find the first function, script, or (declaration) block scope.
+    /// This is the scope where var declarations will be hoisted to in the
+    /// implementation, including vars in direct sloppy eval calls.
+    ///
+    /// TODO(leszeks): Check how often we skip eval scopes in GetDeclarationScope,
+    /// and possibly merge this with GetDeclarationScope.
     pub unsafe fn GetNonEvalDeclarationScope(this: *mut Self) -> *mut DeclarationScope {
         let mut scope = this;
         while !Self::is_declaration_scope(scope) || Self::is_eval_scope(scope) {
@@ -2184,6 +2383,11 @@ impl Scope {
         Self::AsDeclarationScope_const(scope)
     }
 
+    /// Find the first non-block declaration scope. This should be either a script,
+    /// function, or eval scope. Same as DeclarationScope(), but skips declaration
+    /// "block" scopes. Used for differentiating associated function objects (i.e.,
+    /// the scope for which a function prologue allocates a context) or declaring
+    /// temporaries.
     pub unsafe fn GetClosureScope(this: *mut Self) -> *mut DeclarationScope {
         let mut scope = this;
         while !Self::is_closure_scope(scope) {
@@ -2192,6 +2396,10 @@ impl Scope {
         Self::AsDeclarationScope(scope)
     }
 
+    /// This method should only be invoked on scopes created during parsing (i.e.,
+    /// not deserialized from a context). Also, since NeedsContext() is only
+    /// returning a valid result after variables are resolved, NeedsScopeInfo()
+    /// should also be invoked after resolution.
     pub unsafe fn NeedsScopeInfo(this: *const Self) -> bool {
         // The debugger expects all functions to have scope infos.
         // TODO(yangguo): Remove this requirement.
@@ -2206,6 +2414,8 @@ impl Scope {
             && !Self::from_scope_info(Self::GetClosureScope(this) as *const Self)
     }
 
+    /// Find the first (non-arrow) function or script scope.  This is where
+    /// 'this' is bound, and what determines the function kind.
     pub unsafe fn GetReceiverScope(this: *mut Self) -> *mut DeclarationScope {
         let mut scope = this;
         while !Self::is_declaration_scope(scope)
@@ -2217,6 +2427,9 @@ impl Scope {
         Self::AsDeclarationScope(scope)
     }
 
+    /// Find the first constructor scope. Its outer scope is where the instance
+    /// members that should be initialized right after super() is called
+    /// are declared.
     pub unsafe fn GetConstructorScope(this: *mut Self) -> *mut DeclarationScope {
         let mut scope = this;
         while !scope.is_null() && !Self::IsConstructorScope(scope) {
@@ -2228,9 +2441,14 @@ impl Scope {
         Self::AsDeclarationScope(scope)
     }
 
+    /// Find the first class scope or object literal block scope. This is where
+    /// 'super' is bound.
     pub unsafe fn GetHomeObjectScope(this: *mut Self) -> *mut Self {
         let scope = Self::GetReceiverScope(this) as *mut Self;
         let kind = DeclarationScope::function_kind(Self::AsDeclarationScope(scope));
+        // "super" in arrow functions binds outside the arrow function. Arrow
+        // functions are also never receiver scopes since they close over the
+        // receiver.
         // If we find a function which doesn't bind "super" (is not a method etc.), we
         // know "super" here doesn't bind anywhere and we can return nullptr.
         if !BindsSuper(kind) {
@@ -2252,6 +2470,7 @@ impl Scope {
         Self::AsDeclarationScope(scope)
     }
 
+    /// Find the innermost outer scope that needs a context.
     pub unsafe fn GetOuterScopeWithContext(this: *mut Self) -> *mut Self {
         let mut scope = (*this).outer_scope_;
         while !scope.is_null() && !Self::NeedsContext(scope) {
@@ -2266,6 +2485,23 @@ pub unsafe fn WasLazilyParsed(scope: *mut Scope) -> bool {
 }
 
 impl Scope {
+    /// Use Scope::ForEach for depth first traversal of scopes.
+    /// Before:
+    /// void Scope::VisitRecursively() {
+    ///   DoSomething();
+    ///   for (Scope* s = inner_scope_; s != nullptr; s = s->sibling_) {
+    ///     if (s->ShouldContinue()) continue;
+    ///     s->VisitRecursively();
+    ///   }
+    /// }
+    ///
+    /// After:
+    /// void Scope::VisitIteratively() {
+    ///   this->ForEach([](Scope* s) {
+    ///      s->DoSomething();
+    ///      return s->ShouldContinue() ? kContinue : kDescend;
+    ///   });
+    /// }
     #[inline(always)]
     pub unsafe fn internal_ForEach_Lambda_Lambda_1689_e6b27(this: *mut Self, callback: Scope_AnalyzePartially_Lambda) {
         let mut scope = this;
@@ -2373,6 +2609,7 @@ impl Scope {
             && IsClassConstructor(DeclarationScope::function_kind(Self::AsDeclarationScope_const(this)))
     }
 
+    /// Check is this scope is an outer scope of the given scope.
     pub unsafe fn IsOuterScopeOf(this: *const Self, other: *mut Self) -> bool {
         let mut scope = other;
         while !scope.is_null() {
@@ -2384,6 +2621,8 @@ impl Scope {
         false
     }
 
+    /// Returns true if this scope is an outer scope of the given scope, up to
+    /// and including the closure scope of the given scope.
     pub unsafe fn IsOuterScopeUpToClosureScopeOf(this: *const Self, scope: *mut Self) -> bool {
         let mut s = scope;
         loop {
@@ -2397,6 +2636,8 @@ impl Scope {
         }
     }
 
+    /// Finds free variables of this scope. This mutates the unresolved variables
+    /// list along the way, so full resolution cannot be done afterwards.
     pub unsafe fn AnalyzePartially(
         this: *mut Self,
         max_outer_scope: *mut DeclarationScope,
@@ -2529,6 +2770,8 @@ impl Scope {
             && !DeclarationScope::preparse_data_builder(declaration_scope).is_null()
     }
 
+    /// Walk the scope chain to find DeclarationScopes; call
+    /// SavePreparseDataForDeclarationScope for each.
     pub unsafe fn SavePreparseData(this: *mut Self, parser: *mut Parser) {
         Self::internal_ForEach_Lambda_Lambda_1689_104a0(this, Scope_SavePreparseData_Lambda { parser });
     }
@@ -2555,6 +2798,9 @@ impl Scope_SavePreparseData_Lambda {
 }
 
 impl DeclarationScope {
+    /// Save data describing the context allocation of the variables in this scope
+    /// and its subscopes (except scopes at the laziness boundary). The data is
+    /// saved in produced_preparse_data_.
     pub unsafe fn SavePreparseDataForDeclarationScope(this: *mut Self, parser: *mut Parser) {
         if (*this).preparse_data_builder_.is_null() {
             return;
@@ -2562,6 +2808,11 @@ impl DeclarationScope {
         PreparseDataBuilder::SaveScopeAllocationData((*this).preparse_data_builder_, this, parser);
     }
 
+    /// To be called during parsing. Do just enough scope analysis that we can
+    /// discard the Scope contents for lazily compiled functions. In particular,
+    /// this records variables which cannot be resolved inside the Scope (we don't
+    /// yet know what they will resolve to since the outer Scopes are incomplete)
+    /// and recreates them with the correct Zone with ast_node_factory.
     pub unsafe fn AnalyzePartially(
         this: *mut Self,
         parser: *mut Parser,
@@ -2616,6 +2867,8 @@ impl DeclarationScope {
 }
 
 impl Scope {
+    /// Re-writes the {VariableLocation} of top-level 'let' bindings from CONTEXT
+    /// to REPL_GLOBAL. Should only be called on REPL scripts.
     pub unsafe fn RewriteReplGlobalVariables(this: *mut Self) {
         if !Self::is_repl_mode_scope(Self::GetScriptScope(this) as *const Self) {
             return;
@@ -2638,7 +2891,10 @@ impl Scope {
         }
     }
 
+    /// Create a non-local variable with a given name.
+    /// These variables are looked up dynamically at runtime.
     pub unsafe fn NonLocal(this: *mut Self, name: *const AstRawString, mode: VariableMode) -> *mut Variable {
+        // Declare a new non-local.
         let mut was_added = false;
         let var = VariableMap::Declare(
             &raw mut (*this).variables_,
@@ -2658,10 +2914,17 @@ impl Scope {
     }
 
     pub unsafe fn ForceDynamicLookup(this: *mut Self, proxy: *mut VariableProxy) {
+        // At the moment this is only used for looking up private names dynamically
+        // in debug-evaluate from top-level scope.
         let dynamic = Self::NonLocal(this, VariableProxy::raw_name(proxy), variable_mode::kDynamic);
         VariableProxy::BindTo(proxy, dynamic, variable_proxy_binding_mode::kMarkUse);
     }
 
+    /// Variable resolution.
+    /// Lookup a variable reference given by name starting with this scope, and
+    /// stopping when reaching the outer_scope_end scope. If the code is executed
+    /// because of a call to 'eval', the context parameter should be set to the
+    /// calling context of 'eval'.
     pub unsafe fn Lookup_1(
         proxy: *mut VariableProxy,
         mut scope: *mut Self,
@@ -3013,6 +3276,10 @@ pub unsafe fn UpdateNeedsHoleCheck(
         _ => {}
     }
     if Variable::mode(var) == variable_mode::kDynamicLocal {
+        // Dynamically introduced variables never need a hole check (since they're
+        // VariableMode::kVar bindings, either from var or function declarations),
+        // but the variable they shadow might need a hole check, which we want to do
+        // if we decide that no shadowing variable was dynamically introduced.
         let mut target = Variable::local_if_not_shadowed(var);
         if Scope::IsOuterScopeUpToClosureScopeOf(Variable::scope(target), Variable::scope(var)) {
             // When the shadowed variable is in the same closure scope as the
@@ -3054,6 +3321,7 @@ pub unsafe fn UpdateNeedsHoleCheck(
         SetNeedsHoleCheck(var, proxy, Variable::kHasHoleCheckUseInUnknownScope);
         return true;
     }
+    // We should always have valid source positions.
     let same_closure_scope = Scope::IsOuterScopeUpToClosureScopeOf(Variable::scope(var), scope);
     if Variable::initializer_position(var) >= access_position {
         SetNeedsHoleCheck(
@@ -3156,6 +3424,8 @@ impl Scope {
         true
     }
 
+    /// Mark a variable as used and maybe-assigned if it might be dynamically
+    /// accessed by name (e.g. via eval(), in a catch scope, or script scope).
     pub unsafe fn MarkMaybeAssignedIfEval(this: *mut Self, var: *mut Variable) {
         // Give var a read/write use if there is a chance it might be accessed
         // via an eval() call.  This is only possible if the variable has a
@@ -3168,6 +3438,7 @@ impl Scope {
         }
     }
 
+    /// Predicates.
     pub unsafe fn MustAllocate(this: *mut Self, var: *mut Variable) -> bool {
         rt::check!(
             !Variable::has_forced_context_allocation(var) || Variable::is_used(var),
@@ -3201,6 +3472,7 @@ impl Scope {
         Variable::has_forced_context_allocation(var) || Self::inner_scope_calls_eval(this)
     }
 
+    /// Variable allocation.
     pub unsafe fn AllocateStackSlot(this: *mut Self, var: *mut Variable) {
         if Self::is_block_scope(this) {
             Self::AllocateStackSlot(Self::GetDeclarationScope(Self::outer_scope(this)) as *mut Self, var);
@@ -3388,6 +3660,8 @@ impl DeclarationScope_AllocateLocals_Lambda {
 }
 
 impl ModuleScope {
+    /// Set MODULE as VariableLocation for all variables that will live in a
+    /// module's export table.
     pub unsafe fn AllocateModuleVariables(this: *mut Self) {
         let range_1 = SourceTextModuleDescriptor::regular_imports(Self::module(this));
         let mut begin_1 = map_7e33::begin_const(range_1 as *const map_7e33);
@@ -3415,8 +3689,11 @@ impl ModuleScope {
 }
 
 impl Scope {
-    // Needs to be kept in sync with ScopeInfo::UniqueIdInScript and
-    // SharedFunctionInfo::UniqueIdInScript.
+    /// An ID that uniquely identifies this scope within the script. Inner scopes
+    /// have a higher ID than their outer scopes. ScopeInfo created from a scope
+    /// has the same ID as the scope.
+    /// Needs to be kept in sync with ScopeInfo::UniqueIdInScript and
+    /// SharedFunctionInfo::UniqueIdInScript.
     pub unsafe fn UniqueIdInScript(this: *const Self) -> i32 {
         // Script scopes start "before" the script to avoid clashing with a scope that
         // starts on character 0.
@@ -3664,7 +3941,23 @@ impl Scope {
 }
 
 impl DeclarationScope {
+    /// Recalculate the private name context chain from the existing skip bit in
+    /// preparation for AllocateScopeInfos. Because the private name scope is
+    /// implemented with a skip bit for scopes in heritage position, that bit may
+    /// need to be recomputed due scopes that do not need contexts.
     pub unsafe fn RecalcPrivateNameContextChain(this: *mut Self) {
+        // The outermost scope in a class heritage expression is marked to skip the
+        // class scope during private name resolution. It is possible, however, that
+        // either the class scope won't require a Context and ScopeInfo, or the
+        // outermost scope in the heritage position won't. Simply copying the bit from
+        // full parse into the ScopeInfo will break lazy compilation. In the former
+        // case the scope that is marked to skip its outer scope will incorrectly skip
+        // a different class scope than the one we intended to skip. In the latter
+        // case variables resolved through an inner scope will incorrectly check the
+        // class scope since we lost the skip bit from the outermost heritage scope.
+        //
+        // This method fixes both cases by, in outermost to innermost order, copying
+        // the value of the skip bit from outer scopes that don't require a Context.
         Scope::internal_ForEach_Lambda_Lambda_1689_e285a(
             this as *mut Scope,
             DeclarationScope_RecalcPrivateNameContextChain_Lambda { _empty: 0 },
@@ -3714,13 +4007,15 @@ impl DeclarationScope {
         }
     }
 
-    // static
+    /// Allocate ScopeInfos for top scope and any inner scopes that need them.
+    /// Does nothing if ScopeInfo is already allocated.
     pub unsafe fn AllocateScopeInfos_Isolate(
         parse_info: *mut ParseInfo,
         script: DirectHandle<Script>,
         isolate: *mut Isolate,
     ) {
         let scope = FunctionLiteral::scope(ParseInfo::literal(parse_info));
+        // No one else should have allocated a scope info for this scope yet.
         let mut outer_scope = MaybeHandle::<ScopeInfo>::new();
         if !(*scope).base.outer_scope_.is_null() {
             let outer = Scope::GetOuterScopeWithContext(scope as *mut Scope);
@@ -3761,8 +4056,12 @@ impl DeclarationScope {
                             kAcquireLoad,
                         );
                     if maybe_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-                        let info =
-                            Tagged_Object::new_TaggedImpl_1_usize(maybe_info.base.GetHeapObjectAssumeWeak().base);
+                        let info = Tagged_Object::new_TaggedImpl_1_usize(
+                            maybe_info
+                                .base
+                                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
+                                .base,
+                        );
                         let mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> =
                             if Is_SharedFunctionInfo_Object(info) {
                                 let sfi = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
@@ -4040,6 +4339,7 @@ impl DeclarationScope {
         isolate: *mut LocalIsolate,
     ) {
         let scope = FunctionLiteral::scope(ParseInfo::literal(parse_info));
+        // No one else should have allocated a scope info for this scope yet.
         let mut outer_scope = MaybeHandle::<ScopeInfo>::new();
         if !(*scope).base.outer_scope_.is_null() {
             let outer = Scope::GetOuterScopeWithContext(scope as *mut Scope);
@@ -4080,8 +4380,12 @@ impl DeclarationScope {
                             kAcquireLoad,
                         );
                     if maybe_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-                        let info =
-                            Tagged_Object::new_TaggedImpl_1_usize(maybe_info.base.GetHeapObjectAssumeWeak().base);
+                        let info = Tagged_Object::new_TaggedImpl_1_usize(
+                            maybe_info
+                                .base
+                                .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
+                                .base,
+                        );
                         let mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> =
                             if Is_SharedFunctionInfo_Object(info) {
                                 let sfi = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
@@ -4380,6 +4684,8 @@ pub unsafe fn IsComplementaryAccessorPair(a: VariableMode, b: VariableMode) -> b
 }
 
 impl ClassScope {
+    /// Declare a private name in the private name map and add it to the
+    /// local variables of this scope.
     pub unsafe fn DeclarePrivateName(
         this: *mut Self,
         name: *const AstRawString,
@@ -4414,6 +4720,8 @@ impl ClassScope {
         result
     }
 
+    /// Lookup a private name from the local private name map of the current
+    /// scope.
     pub unsafe fn LookupLocalPrivateName(this: *mut Self, name: *const AstRawString) -> *mut Variable {
         let rare_data = Self::GetRareData(this);
         if rare_data.is_null() {
@@ -4422,6 +4730,8 @@ impl ClassScope {
         VariableMap::Lookup(&raw mut (*rare_data).private_name_map, name)
     }
 
+    /// Get the current tail of unresolved private names to be used to
+    /// reset the tail.
     pub unsafe fn GetUnresolvedPrivateNameTail(
         this: *mut Self,
     ) -> ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext> {
@@ -4434,6 +4744,8 @@ impl ClassScope {
         )
     }
 
+    /// Reset the tail of unresolved private names, discard everything
+    /// between the tail passed into this method and the current tail.
     pub unsafe fn ResetUnresolvedPrivateNameTail(
         this: *mut Self,
         tail: ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext>,
@@ -4462,6 +4774,8 @@ impl ClassScope {
         }
     }
 
+    /// Migrate private names added between the tail passed into this method
+    /// and the current tail.
     pub unsafe fn MigrateUnresolvedPrivateNameTail(
         this: *mut Self,
         ast_node_factory: *mut AstNodeFactory,
@@ -4521,6 +4835,7 @@ impl ClassScope {
         );
     }
 
+    /// Lookup a private name from the scope info of the current scope.
     pub unsafe fn LookupPrivateNameInScopeInfo(this: *mut Self, name: *const AstRawString) -> *mut Variable {
         let mut lookup_result = rt::room!(VariableLookupResult);
         let index = ScopeInfo::ContextSlotIndex_VariableLookupResult_ptr(
@@ -4542,6 +4857,9 @@ impl ClassScope {
         var
     }
 
+    /// Find the private name declared in the private name map first,
+    /// if it cannot be found there, try scope info if there is any.
+    /// Returns nullptr if it cannot be found.
     pub unsafe fn LookupPrivateName(this: *mut Self, proxy: *mut VariableProxy) -> *mut Variable {
         {
             rt::local!(scope_iter, PrivateNameScopeIterator);
@@ -4563,6 +4881,10 @@ impl ClassScope {
         std::ptr::null_mut::<Variable>()
     }
 
+    /// Try resolving all unresolved private names found in the current scope.
+    /// Called from DeclarationScope::AllocateVariables() when reparsing a
+    /// method to generate code or when eval() is called to access private names.
+    /// If there are any private names that cannot be resolved, returns false.
     pub unsafe fn ResolvePrivateNames(this: *mut Self, info: *mut ParseInfo) -> bool {
         let rare_data = Self::GetRareData(this);
         if rare_data.is_null()
@@ -4580,6 +4902,8 @@ impl ClassScope {
                 *ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::op_deref(&raw mut begin_1);
             let var = Self::LookupPrivateName(this, proxy);
             if var.is_null() {
+                // It's only possible to fail to resolve private names here if
+                // this is at the top level or the private name is accessed through eval.
                 let loc = VariableProxy::location(proxy);
                 PendingCompilationErrorHandler::ReportMessageAt_i32_i32_MessageTemplate_AstRawString_ptr(
                     ParseInfo::pending_error_handler(info),
@@ -4602,6 +4926,14 @@ impl ClassScope {
         true
     }
 
+    /// Called after the entire class literal is parsed.
+    /// - If we are certain a private name cannot be resolve, return that
+    ///   variable proxy.
+    /// - If we find the private name in the scope chain, return nullptr.
+    ///   If the name is found in the current class scope, resolve it
+    ///   immediately.
+    /// - If we are not sure if the private name can be resolved or not yet,
+    ///   return nullptr.
     pub unsafe fn ResolvePrivateNamesPartially(this: *mut Self) -> *mut VariableProxy {
         let rare_data = Self::GetRareData(this);
         if rare_data.is_null()
@@ -4738,7 +5070,11 @@ impl PrivateNameScopeIterator {
         (*this).current_scope_ = std::ptr::null_mut::<Scope>();
     }
 
+    /// Add an unresolved private name to the current scope.
     pub unsafe fn AddUnresolvedPrivateName(this: *mut Self, proxy: *mut VariableProxy) {
+        // During a reparse, current_scope_->already_resolved_ may be true here,
+        // because the class scope is deserialized while the function scope inside may
+        // be new.
         // Use dynamic lookup for top-level scopes in debug-evaluate.
         if Self::Done(this) {
             Scope::ForceDynamicLookup((*this).start_scope_, proxy);
@@ -4758,7 +5094,7 @@ impl PrivateNameScopeIterator {
     }
 }
 
-// A hash map to support fast variable declaration and lookup.
+/// A hash map to support fast variable declaration and lookup.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableMap {
@@ -4781,40 +5117,52 @@ impl VariableMap {
     }
 }
 
-// JS environments are represented in the parser using Scope, DeclarationScope
-// and ModuleScope. DeclarationScope is used for any scope that hosts 'var'
-// declarations. This includes script, module, eval, varblock, and function
-// scope. ModuleScope further specializes DeclarationScope.
+// Global invariants after AST construction: Each reference (i.e. identifier)
+// to a JavaScript variable (including global properties) is represented by a
+// VariableProxy node. Immediately after AST construction and before variable
+// allocation, most VariableProxy nodes are "unresolved", i.e. not bound to a
+// corresponding variable (though some are bound during parse time). Variable
+// allocation binds each unresolved VariableProxy to one Variable and assigns
+// a location. Note that many VariableProxy nodes may refer to the same Java-
+// Script variable.
+
+/// JS environments are represented in the parser using Scope, DeclarationScope
+/// and ModuleScope. DeclarationScope is used for any scope that hosts 'var'
+/// declarations. This includes script, module, eval, varblock, and function
+/// scope. ModuleScope further specializes DeclarationScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scope {
-    // Scope tree.
+    /// Scope tree.
+    /// the immediately enclosing outer scope, or nullptr
     pub outer_scope_: *mut Scope,
+    /// an inner scope of this scope
     pub inner_scope_: *mut Scope,
+    /// a sibling inner scope of the outer scope of this scope.
     pub sibling_: *mut Scope,
-    // The variables declared in this scope:
-    //
-    // All user-declared variables (incl. parameters).  For script scopes
-    // variables may be implicitly 'declared' by being used (possibly in
-    // an inner scope) with no intervening with statements or eval calls.
+    /// The variables declared in this scope:
+    ///
+    /// All user-declared variables (incl. parameters).  For script scopes
+    /// variables may be implicitly 'declared' by being used (possibly in
+    /// an inner scope) with no intervening with statements or eval calls.
     pub variables_: VariableMap,
-    // In case of non-scopeinfo-backed scopes, this contains the variables of the
-    // map above in order of addition.
+    /// In case of non-scopeinfo-backed scopes, this contains the variables of the
+    /// map above in order of addition.
     pub locals_: ThreadedListBase_Variable_EmptyBase,
-    // Unresolved variables referred to from this scope. The proxies themselves
-    // form a linked list of all unresolved proxies.
+    /// Unresolved variables referred to from this scope. The proxies themselves
+    /// form a linked list of all unresolved proxies.
     pub unresolved_list_: ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext>,
-    // Declarations.
+    /// Declarations.
     pub decls_: ThreadedListBase_Declaration_EmptyBase,
-    // Serialized scope info support.
+    /// Serialized scope info support.
     pub scope_info_: Handle<ScopeInfo>,
-    // Source positions.
+    /// Source positions.
     pub start_position_: i32,
     pub end_position_: i32,
-    // Computed via AllocateVariables.
+    /// Computed via AllocateVariables.
     pub num_stack_slots_: i32,
     pub num_heap_slots_: i32,
-    // The scope type.
+    /// The scope type.
     pub scope_type_: ScopeType,
     pub flags_: u32,
 }
@@ -4832,12 +5180,12 @@ pub struct Scope_Snapshot {
     pub top_inner_scope_: *mut Scope,
     pub top_unresolved_: ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext>,
     pub top_local_: ThreadedListBase_Variable_EmptyBase_Iterator_,
-    // While the scope is active, the scope caches the flag values for
-    // outer_scope_ / declaration_scope_ they can be used to know what happened
-    // while parsing the arrow head. If this turns out to be an arrow head, new
-    // values on the respective scopes will be cleared and moved to the inner
-    // scope. Otherwise the cached flags will be merged with the flags from the
-    // arrow head.
+    /// While the scope is active, the scope caches the flag values for
+    /// outer_scope_ / declaration_scope_ they can be used to know what happened
+    /// while parsing the arrow head. If this turns out to be an arrow head, new
+    /// values on the respective scopes will be cleared and moved to the inner
+    /// scope. Otherwise the cached flags will be merged with the flags from the
+    /// arrow head.
     pub calls_eval_: bool,
     pub declaration_scope_calls_eval_: bool,
     pub sloppy_eval_can_extend_vars_: bool,
@@ -4891,14 +5239,17 @@ impl Scope {
         BitField_bool_10_1::base_decode_u32_37bc9::<{ BitField_bool_10_1::base_kMask_687a2 }>((*this).flags_)
     }
 
-    // Lookup a variable in this scope. Returns the variable or nullptr if not
-    // found.
+    // ---------------------------------------------------------------------------
+    // Declarations
+
+    /// Lookup a variable in this scope. Returns the variable or nullptr if not
+    /// found.
     #[inline]
     pub unsafe fn LookupLocal(this: *mut Self, name: *const AstRawString) -> *mut Variable {
         VariableMap::Lookup(&raw mut (*this).variables_, name)
     }
 
-    // Declarations list.
+    /// Declarations list.
     #[inline]
     pub unsafe fn declarations(this: *mut Self) -> *mut ThreadedListBase_Declaration_EmptyBase {
         &raw mut (*this).decls_
@@ -4907,7 +5258,7 @@ impl Scope {
     #[inline]
     pub unsafe fn locals(this: *mut Self) -> *mut ThreadedListBase_Variable_EmptyBase { &raw mut (*this).locals_ }
 
-    // Create a new unresolved variable.
+    /// Create a new unresolved variable.
     #[inline]
     pub unsafe fn NewUnresolved(
         this: *mut Self,
@@ -4934,58 +5285,58 @@ impl Scope {
         }
     }
 
-    // Set the language mode flag (unless disabled by a global flag).
+    /// Set the language mode flag (unless disabled by a global flag).
     #[inline]
     pub unsafe fn SetLanguageMode(this: *mut Self, language_mode: LanguageMode) {
         Self::set_language_mode(this, language_mode);
     }
 
-    // Inform the scope that the scope may execute declarations nonlinearly.
-    // Currently, the only nonlinear scope is a switch statement. The name is
-    // more general in case something else comes up with similar control flow,
-    // for example the ability to break out of something which does not have
-    // its own lexical scope.
-    // The bit does not need to be stored on the ScopeInfo because none of
-    // the three compilers will perform hole check elimination on a variable
-    // located in VariableLocation::CONTEXT. So, direct eval and closures
-    // will not expose holes.
+    /// Inform the scope that the scope may execute declarations nonlinearly.
+    /// Currently, the only nonlinear scope is a switch statement. The name is
+    /// more general in case something else comes up with similar control flow,
+    /// for example the ability to break out of something which does not have
+    /// its own lexical scope.
+    /// The bit does not need to be stored on the ScopeInfo because none of
+    /// the three compilers will perform hole check elimination on a variable
+    /// located in VariableLocation::CONTEXT. So, direct eval and closures
+    /// will not expose holes.
     #[inline]
     pub unsafe fn SetNonlinear(this: *mut Self) { Self::set_scope_nonlinear(this, true); }
 
-    // Position in the source where this scope begins and ends.
-    //
-    // * For the scope of a with statement
-    //     with (obj) stmt
-    //   start position: start position of first token of 'stmt'
-    //   end position: end position of last token of 'stmt'
-    // * For the scope of a block
-    //     { stmts }
-    //   start position: start position of '{'
-    //   end position: end position of '}'
-    // * For the scope of a function literal or decalaration
-    //     function fun(a,b) { stmts }
-    //   start position: start position of '('
-    //   end position: end position of '}'
-    // * For the scope of a catch block
-    //     try { stms } catch(e) { stmts }
-    //   start position: start position of '('
-    //   end position: end position of ')'
-    // * For the scope of a for-statement
-    //     for (let x ...) stmt
-    //   start position: start position of '('
-    //   end position: end position of last token of 'stmt'
-    // * For the scope of a switch statement
-    //     switch (tag) { cases }
-    //   start position: start position of '{'
-    //   end position: end position of '}'
-    // * For the scope of a class literal or declaration
-    //     class A extends B { body }
-    //   start position: start position of 'class'
-    //   end position: end position of '}'
-    // * For the scope of a class member initializer functions:
-    //     class A extends B { body }
-    //   start position: start position of '{'
-    //   end position: end position of '}'
+    /// Position in the source where this scope begins and ends.
+    ///
+    /// * For the scope of a with statement
+    ///     with (obj) stmt
+    ///   start position: start position of first token of 'stmt'
+    ///   end position: end position of last token of 'stmt'
+    /// * For the scope of a block
+    ///     { stmts }
+    ///   start position: start position of '{'
+    ///   end position: end position of '}'
+    /// * For the scope of a function literal or decalaration
+    ///     function fun(a,b) { stmts }
+    ///   start position: start position of '('
+    ///   end position: end position of '}'
+    /// * For the scope of a catch block
+    ///     try { stms } catch(e) { stmts }
+    ///   start position: start position of '('
+    ///   end position: end position of ')'
+    /// * For the scope of a for-statement
+    ///     for (let x ...) stmt
+    ///   start position: start position of '('
+    ///   end position: end position of last token of 'stmt'
+    /// * For the scope of a switch statement
+    ///     switch (tag) { cases }
+    ///   start position: start position of '{'
+    ///   end position: end position of '}'
+    /// * For the scope of a class literal or declaration
+    ///     class A extends B { body }
+    ///   start position: start position of 'class'
+    ///   end position: end position of '}'
+    /// * For the scope of a class member initializer functions:
+    ///     class A extends B { body }
+    ///   start position: start position of '{'
+    ///   end position: end position of '}'
     #[inline]
     pub unsafe fn start_position(this: *const Self) -> i32 { (*this).start_position_ }
 
@@ -4998,7 +5349,7 @@ impl Scope {
     #[inline]
     pub unsafe fn set_end_position(this: *mut Self, statement_pos: i32) { (*this).end_position_ = statement_pos; }
 
-    // Scopes created for desugaring are hidden. I.e. not visible to the debugger.
+    /// Scopes created for desugaring are hidden. I.e. not visible to the debugger.
     #[inline]
     pub unsafe fn is_hidden(this: *const Self) -> bool {
         BitField_bool_4_1::base_decode_u32_37bc9::<{ BitField_bool_4_1::base_kMask_3af7d }>((*this).flags_)
@@ -5017,7 +5368,10 @@ impl Scope {
         BitField_bool_7_1::base_decode_u32_37bc9::<{ BitField_bool_7_1::base_kMask_b92b5 }>((*this).flags_)
     }
 
-    // Specific scope types.
+    // ---------------------------------------------------------------------------
+    // Predicates.
+
+    /// Specific scope types.
     #[inline]
     pub unsafe fn is_eval_scope(this: *const Self) -> bool { (*this).scope_type_ == EVAL_SCOPE }
 
@@ -5127,16 +5481,16 @@ impl Scope {
         >((*this).flags_, value);
     }
 
-    // Does this scope have the potential to execute declarations non-linearly?
+    /// Does this scope have the potential to execute declarations non-linearly?
     #[inline]
     pub unsafe fn is_nonlinear(this: *const Self) -> bool {
         BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>((*this).flags_)
     }
 
-    // Returns if we need to force a context because the current scope is stricter
-    // than the outerscope. We need this to properly track the language mode using
-    // the context. This is required in ICs where we lookup the language mode
-    // from the context.
+    /// Returns if we need to force a context because the current scope is stricter
+    /// than the outerscope. We need this to properly track the language mode using
+    /// the context. This is required in ICs where we lookup the language mode
+    /// from the context.
     #[inline]
     pub unsafe fn ForceContextForLanguageMode(this: *const Self) -> bool {
         // For function scopes we need not force a context since the language mode
@@ -5147,21 +5501,30 @@ impl Scope {
         Self::language_mode(this) > Self::language_mode((*this).outer_scope_)
     }
 
-    // Whether this needs to be represented by a runtime context.
+    /// Whether this needs to be represented by a runtime context.
     #[inline]
-    pub unsafe fn NeedsContext(this: *const Self) -> bool { Self::num_heap_slots(this) > 0 }
+    pub unsafe fn NeedsContext(this: *const Self) -> bool {
+        // Catch scopes always have heap slots.
+        Self::num_heap_slots(this) > 0
+    }
 }
 
 pub type Scope_Iteration = u32;
 impl Scope {
+    /// Continue the iteration on the same level, do not recurse/descent into
+    /// inner scopes.
     pub const kContinue: Scope_Iteration = 0;
+    /// Recurse/descend into inner scopes.
     pub const kDescend: Scope_Iteration = 1;
 
-    // The type of this scope.
+    // ---------------------------------------------------------------------------
+    // Accessors.
+
+    /// The type of this scope.
     #[inline]
     pub unsafe fn scope_type(this: *const Self) -> ScopeType { (*this).scope_type_ }
 
-    // The language mode of this scope.
+    /// The language mode of this scope.
     #[inline]
     pub unsafe fn language_mode(this: *const Self) -> LanguageMode {
         if BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>((*this).flags_) {
@@ -5171,20 +5534,23 @@ impl Scope {
         }
     }
 
-    // inner_scope() and sibling() together implement the inner scope list of a
-    // scope. Inner scope points to the an inner scope of the function, and
-    // "sibling" points to a next inner scope of the outer scope of this scope.
+    /// inner_scope() and sibling() together implement the inner scope list of a
+    /// scope. Inner scope points to the an inner scope of the function, and
+    /// "sibling" points to a next inner scope of the outer scope of this scope.
     #[inline]
     pub unsafe fn inner_scope(this: *const Self) -> *mut Self { (*this).inner_scope_ }
 
     #[inline]
     pub unsafe fn sibling(this: *const Self) -> *mut Self { (*this).sibling_ }
 
-    // The scope immediately surrounding this scope, or nullptr.
+    /// The scope immediately surrounding this scope, or nullptr.
     #[inline]
     pub unsafe fn outer_scope(this: *const Self) -> *mut Self { (*this).outer_scope_ }
 
-    // Result of variable allocation.
+    // ---------------------------------------------------------------------------
+    // Variable allocation.
+
+    /// Result of variable allocation.
     #[inline]
     pub unsafe fn num_stack_slots(this: *const Self) -> i32 { (*this).num_stack_slots_ }
 
@@ -5194,6 +5560,7 @@ impl Scope {
     #[inline]
     pub unsafe fn HasContextExtensionSlot(this: *const Self) -> bool {
         match (*this).scope_type_ {
+            // DebugEvaluateContext as well
             MODULE_SCOPE | WITH_SCOPE => true,
             _ => Self::sloppy_eval_can_extend_vars(this),
         }
@@ -5208,7 +5575,7 @@ impl Scope {
         }) as i32
     }
 
-    // Analyze() must have been called once to create the ScopeInfo.
+    /// Analyze() must have been called once to create the ScopeInfo.
     #[inline]
     pub unsafe fn scope_info(this: *const Self) -> Handle<ScopeInfo> { (*this).scope_info_ }
 
@@ -5305,7 +5672,11 @@ impl Scope {
     pub unsafe fn RemoveDynamic(this: *mut Self) { VariableMap::RemoveDynamic(&raw mut (*this).variables_); }
 
     #[inline]
-    pub unsafe fn set_scope_type(this: *mut Self, type_: ScopeType) { (*this).scope_type_ = type_; }
+    pub unsafe fn set_scope_type(this: *mut Self, type_: ScopeType) {
+        // The only case when a scope type is allowed to change is
+        // SCRIPT_SCOPE->REPL_MODE_SCOPE update.
+        (*this).scope_type_ = type_;
+    }
 
     #[inline]
     pub unsafe fn set_language_mode(this: *mut Self, language_mode: LanguageMode) {
@@ -5462,23 +5833,23 @@ impl Scope {
 #[derive(Clone, Copy)]
 pub struct DeclarationScope {
     pub base: Scope,
-    // If the scope is a function scope, this is the function kind.
+    /// If the scope is a function scope, this is the function kind.
     pub function_kind_: FunctionKind,
     pub num_parameters_: i32,
     pub eval_position_: i32,
-    // Parameter list in source order.
+    /// Parameter list in source order.
     pub params_: ZoneList<*mut Variable>,
-    // Map of function names to lists of functions defined in sloppy blocks
+    /// Map of function names to lists of functions defined in sloppy blocks
     pub sloppy_block_functions_: ThreadedListBase_7bb2,
-    // Convenience variable.
+    /// Convenience variable.
     pub receiver_: *mut Variable,
-    // Function variable, if any; function scopes only.
+    /// Function variable, if any; function scopes only.
     pub function_: *mut Variable,
-    // new.target variable, function scopes only.
+    /// new.target variable, function scopes only.
     pub new_target_: *mut Variable,
-    // Convenience variable; function scopes only.
+    /// Convenience variable; function scopes only.
     pub arguments_: *mut Variable,
-    // For producing the scope allocation data during preparsing.
+    /// For producing the scope allocation data during preparsing.
     pub preparse_data_builder_: *mut PreparseDataBuilder,
     pub rare_data_: *mut DeclarationScope_RareData,
 }
@@ -5487,7 +5858,7 @@ impl DeclarationScope {
     #[inline]
     pub unsafe fn function_kind(this: *const Self) -> FunctionKind { (*this).function_kind_ }
 
-    // Inform the scope that the corresponding code uses "super".
+    /// Inform the scope that the corresponding code uses "super".
     #[inline]
     pub unsafe fn RecordSuperPropertyUsage(this: *mut Self) {
         Self::set_uses_super_property(this, true);
@@ -5512,11 +5883,12 @@ impl DeclarationScope {
         Scope::is_function_scope(this as *const Scope) && IsArrowFunction((*this).function_kind_)
     }
 
-    // Inform the scope and outer scopes that the corresponding code contains an
-    // eval call.
+    /// Inform the scope and outer scopes that the corresponding code contains an
+    /// eval call.
     #[inline]
     pub unsafe fn RecordDeclarationScopeEvalCall(this: *mut Self) {
         Scope::set_calls_eval(this as *mut Scope, true);
+        // The caller already checked whether we're in sloppy mode.
         rt::check!(is_sloppy(Scope::language_mode(this as *const Scope)), V8_Fatal, c"is_sloppy(language_mode())");
         // Sloppy eval in script scopes can only introduce global variables anyway,
         // so we don't care that it calls sloppy eval.
@@ -5651,7 +6023,7 @@ impl DeclarationScope {
         (*this).function_kind_ = function_kind::kModuleWithTopLevelAwait;
     }
 
-    // The variable corresponding to the 'this' value.
+    /// The variable corresponding to the 'this' value.
     #[inline]
     pub unsafe fn receiver(this: *mut Self) -> *mut Variable { (*this).receiver_ }
 
@@ -5668,35 +6040,35 @@ impl DeclarationScope {
         >((*this).base.flags_, value);
     }
 
-    // The variable corresponding to the 'new.target' value.
+    /// The variable corresponding to the 'new.target' value.
     #[inline]
     pub unsafe fn new_target_var(this: *mut Self) -> *mut Variable { (*this).new_target_ }
 
-    // The variable holding the function literal for named function
-    // literals, or nullptr.  Only valid for function scopes.
+    /// The variable holding the function literal for named function
+    /// literals, or nullptr.  Only valid for function scopes.
     #[inline]
     pub unsafe fn function_var(this: *const Self) -> *mut Variable { (*this).function_ }
 
-    // The variable holding the JSGeneratorObject for generator, async
-    // and async generator functions, and modules. Only valid for
-    // function, module and REPL mode script scopes.
+    /// The variable holding the JSGeneratorObject for generator, async
+    /// and async generator functions, and modules. Only valid for
+    /// function, module and REPL mode script scopes.
     #[inline]
     pub unsafe fn generator_object_var(this: *const Self) -> *mut Variable {
         Self::GetRareVariable(this, declaration_scope_rare_variable::kGeneratorObject)
     }
 
-    // Parameters. The left-most parameter has index 0.
-    // Only valid for function and module scopes.
+    /// Parameters. The left-most parameter has index 0.
+    /// Only valid for function and module scopes.
     #[inline]
     pub unsafe fn parameter(this: *const Self, index: i32) -> *mut Variable {
         *ZoneList::<*mut Variable>::op_index(&raw const (*this).params_, index)
     }
 
-    // Returns the number of formal parameters, excluding a possible rest
-    // parameter.  Examples:
-    //   function foo(a, b) {}         ==> 2
-    //   function foo(a, b, ...c) {}   ==> 2
-    //   function foo(a, b, c = 1) {}  ==> 3
+    /// Returns the number of formal parameters, excluding a possible rest
+    /// parameter.  Examples:
+    ///   function foo(a, b) {}         ==> 2
+    ///   function foo(a, b, ...c) {}   ==> 2
+    ///   function foo(a, b, c = 1) {}  ==> 3
     #[inline]
     pub unsafe fn num_parameters(this: *const Self) -> i32 { (*this).num_parameters_ }
 
@@ -5706,7 +6078,7 @@ impl DeclarationScope {
     #[inline]
     pub unsafe fn set_eval_position(this: *mut Self, eval_position: i32) { (*this).eval_position_ = eval_position; }
 
-    // The function's rest parameter (nullptr if there is none).
+    /// The function's rest parameter (nullptr if there is none).
     #[inline]
     pub unsafe fn rest_parameter(this: *const Self) -> *mut Variable {
         if Self::has_rest(this) {
@@ -5732,11 +6104,11 @@ impl DeclarationScope {
         >((*this).base.flags_, value);
     }
 
-    // TODO(caitp): manage this state in a better way. PreParser must be able to
-    // communicate that the scope is non-simple, without allocating any parameters
-    // as the Parser does. This is necessary to ensure that TC39's proposed early
-    // error can be reported consistently regardless of whether lazily parsed or
-    // not.
+    /// TODO(caitp): manage this state in a better way. PreParser must be able to
+    /// communicate that the scope is non-simple, without allocating any parameters
+    /// as the Parser does. This is necessary to ensure that TC39's proposed early
+    /// error can be reported consistently regardless of whether lazily parsed or
+    /// not.
     #[inline]
     pub unsafe fn SetHasNonSimpleParameters(this: *mut Self) { Self::set_has_simple_parameters(this, false); }
 
@@ -5757,7 +6129,7 @@ impl DeclarationScope {
         }
     }
 
-    // Returns whether the arguments object aliases formal parameters.
+    /// Returns whether the arguments object aliases formal parameters.
     #[inline]
     pub unsafe fn GetArgumentsType(this: *const Self) -> CreateArgumentsType {
         if is_sloppy(Scope::language_mode(this as *const Scope)) && Self::has_simple_parameters(this) {
@@ -5767,18 +6139,19 @@ impl DeclarationScope {
         }
     }
 
-    // The local variable 'arguments' if we need to allocate it; nullptr
-    // otherwise.
+    /// The local variable 'arguments' if we need to allocate it; nullptr
+    /// otherwise.
     #[inline]
     pub unsafe fn arguments(this: *const Self) -> *mut Variable { (*this).arguments_ }
 
     #[inline]
     pub unsafe fn this_function_var(this: *const Self) -> *mut Variable {
         let this_function = Self::GetRareVariable(this, declaration_scope_rare_variable::kThisFunction);
+        // This is only used in derived constructors atm.
         this_function
     }
 
-    // Make sure this closure and all outer closures are eagerly compiled.
+    /// Make sure this closure and all outer closures are eagerly compiled.
     #[inline]
     pub unsafe fn ForceEagerCompilation(this: *mut Self) {
         let mut s = this;
@@ -5882,10 +6255,10 @@ impl DeclarationScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclarationScope_RareData {
-    // Convenience variable; Subclass constructor only
+    /// Convenience variable; Subclass constructor only
     pub this_function: *mut Variable,
-    // Generator object, if any; generator function scopes and module scopes
-    // only.
+    /// Generator object, if any; generator function scopes and module scopes
+    /// only.
     pub generator_object: *mut Variable,
 }
 
@@ -5922,8 +6295,8 @@ impl DeclarationScope {
         *(((*this).rare_data_ as *mut u8).offset(id as isize) as *mut *mut Variable)
     }
 
-    // Set `var` to null if it's non-null and Predicate (Variable*) -> bool
-    // returns true.
+    /// Set `var` to null if it's non-null and Predicate (Variable*) -> bool
+    /// returns true.
     #[inline(always)]
     pub unsafe fn NullifyRareVariableIf_Lambda(
         this: *mut Self,
@@ -5941,6 +6314,11 @@ impl DeclarationScope {
 }
 
 impl Scope {
+    // ---------------------------------------------------------------------------
+    // Scope-specific info.
+
+    /// Inform the scope and outer scopes that the corresponding code contains an
+    /// eval call.
     #[inline]
     pub unsafe fn RecordEvalCall(this: *mut Self) {
         Self::set_calls_eval(this, true);
@@ -5997,7 +6375,7 @@ pub struct ModuleScope {
 }
 
 impl ModuleScope {
-    // Returns nullptr in a deserialized scope.
+    /// Returns nullptr in a deserialized scope.
     #[inline]
     pub unsafe fn module(this: *const Self) -> *mut SourceTextModuleDescriptor { (*this).module_descriptor_ }
 }
@@ -6051,8 +6429,8 @@ impl ClassScope {
         (*this).rare_data_and_is_parsing_heritage_.base_GetPayload_const_90605()
     }
 
-    // Only maintained when the scope is parsed, not when the scope is
-    // deserialized.
+    /// Only maintained when the scope is parsed, not when the scope is
+    /// deserialized.
     #[inline]
     pub unsafe fn has_static_private_methods(this: *const Self) -> bool {
         BitField_bool_17_1::base_decode_u32_37bc9::<{ BitField_bool_17_1::base_kMask_11d7b }>((*this).base.flags_)
@@ -6066,13 +6444,13 @@ impl ClassScope {
         >((*this).base.flags_, value);
     }
 
-    // Returns whether the index of class variable of this class scope should be
-    // recorded in the ScopeInfo.
-    // If any inner scope accesses static private names directly, the class
-    // variable will be forced to be context-allocated.
-    // The inner scope may also calls eval which may results in access to
-    // static private names.
-    // Only maintained when the scope is parsed.
+    /// Returns whether the index of class variable of this class scope should be
+    /// recorded in the ScopeInfo.
+    /// If any inner scope accesses static private names directly, the class
+    /// variable will be forced to be context-allocated.
+    /// The inner scope may also calls eval which may results in access to
+    /// static private names.
+    /// Only maintained when the scope is parsed.
     #[inline]
     pub unsafe fn should_save_class_variable(this: *const Self) -> bool {
         BitField_bool_20_1::base_decode_u32_37bc9::<{ BitField_bool_20_1::base_kMask_411ae }>((*this).base.flags_)
@@ -6082,7 +6460,7 @@ impl ClassScope {
             || (Self::has_static_private_methods(this) && Scope::inner_scope_calls_eval(this as *const Scope))
     }
 
-    // Overriden during reparsing
+    /// Overriden during reparsing
     #[inline]
     pub unsafe fn set_should_save_class_variable(this: *mut Self) {
         (*this).base.flags_ = BitField_bool_20_1::update_u32_bool::<
@@ -6150,8 +6528,8 @@ impl ClassScope {
     }
 }
 
-// Iterate over the private name scope chain. The iteration proceeds from the
-// innermost private name scope outwards.
+/// Iterate over the private name scope chain. The iteration proceeds from the
+/// innermost private name scope outwards.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrivateNameScopeIterator {

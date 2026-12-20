@@ -19,6 +19,8 @@ use crate::lib::__functional::identity::__identity;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__utility::pair::{pair, pair_1ffb, pair_5d0b, pair_90db, pair_95e3, pair_f3c4};
 
+// unique
+
 #[inline]
 pub unsafe fn __unique_8cf7(
     mut __first: *mut f64,
@@ -94,10 +96,7 @@ pub unsafe fn __unique_299e(
         //      f     i
         let mut i = __first;
         __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i);
-        while !{
-            let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
-            __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !(*__pred).call_f64_f64(*__first.op_deref(), *i.op_deref()) {
                 *(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut __first)).op_deref() =
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<f64>(i);
@@ -122,10 +121,7 @@ pub unsafe fn __unique_fec4(
         //      f     i
         let mut i = __first;
         __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i);
-        while !{
-            let p_1 = __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f32>;
-            __Cr_op_eq_T_T_bc68b::<f32>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<f32>(*__wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !(*__pred).call_f32_f32(*__first.op_deref(), *i.op_deref()) {
                 *(*__wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut __first)).op_deref() =
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<f32>(i);
@@ -150,10 +146,7 @@ pub unsafe fn __unique_cb78(
         //      f     i
         let mut i = __first;
         __wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut i);
-        while !{
-            let p_1 = __wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut i32>;
-            __Cr_op_eq_T_T_bc68b::<i32>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<i32>(*__wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !(*__pred).call_i32_i32(*__first.op_deref(), *i.op_deref()) {
                 *(*__wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut __first)).op_deref() =
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<i32>(i);
@@ -178,10 +171,7 @@ pub unsafe fn __unique_7eba(
         //      f     i
         let mut i = __first;
         __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut i);
-        while !{
-            let p_1 = __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut u32>;
-            __Cr_op_eq_T_T_bc68b::<u32>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<u32>(*__wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !(*__pred).call_u32_u32(*__first.op_deref(), *i.op_deref()) {
                 *(*__wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut __first)).op_deref() =
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<u32>(i);
@@ -206,10 +196,7 @@ pub unsafe fn __unique_2993(
         //      f     i
         let mut i = __first;
         __wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut i);
-        while !{
-            let p_1 = __wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut usize>;
-            __Cr_op_eq_T_T_bc68b::<usize>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<usize>(*__wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !(*__pred).call_usize_usize(*__first.op_deref(), *i.op_deref()) {
                 *(*__wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut __first)).op_deref() =
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<usize>(i);

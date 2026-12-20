@@ -13,7 +13,9 @@ use crate::tools::debug_helper::debug_macro_shims::{
     ChangeInt32ToIntPtr, ChangeUint32ToWord, ConstexprIntegerLiteralToIntptr, IntPtrMul, Signed, SmiUntag,
 };
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=7&c=3
+// The following includes are here to provide some constants definitions.
+
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=7&c=3
 pub unsafe fn TqDebugFieldSliceFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -73,7 +75,7 @@ pub unsafe fn TqDebugFieldSliceFixedArrayObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/contexts.tq?l=12&c=3
+/// https://crsrc.org/c/v8/src/objects/contexts.tq?l=12&c=3
 pub unsafe fn TqDebugFieldSliceContextElements(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -133,7 +135,7 @@ pub unsafe fn TqDebugFieldSliceContextElements(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=24&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=24&c=3
 pub unsafe fn TqDebugFieldSliceWeakFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -193,7 +195,7 @@ pub unsafe fn TqDebugFieldSliceWeakFixedArrayObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/arguments.tq?l=32&c=3
+/// https://crsrc.org/c/v8/src/objects/arguments.tq?l=32&c=3
 pub unsafe fn TqDebugFieldSliceSloppyArgumentsElementsObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -256,7 +258,7 @@ pub unsafe fn TqDebugFieldSliceSloppyArgumentsElementsObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=53&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=53&c=3
 pub unsafe fn TqDebugFieldSliceWeakArrayListObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -316,7 +318,7 @@ pub unsafe fn TqDebugFieldSliceWeakArrayListObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=19&c=3
+/// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=19&c=3
 pub unsafe fn TqDebugFieldSliceBytecodeArrayBytes(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -379,7 +381,7 @@ pub unsafe fn TqDebugFieldSliceBytecodeArrayBytes(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/contexts.tq?l=20&c=3
+/// https://crsrc.org/c/v8/src/objects/contexts.tq?l=20&c=3
 pub unsafe fn TqDebugFieldSliceScriptContextTableObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -442,7 +444,7 @@ pub unsafe fn TqDebugFieldSliceScriptContextTableObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=7&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=7&c=3
 pub unsafe fn TqDebugFieldSliceFixedDoubleArrayValues(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -504,7 +506,7 @@ pub unsafe fn TqDebugFieldSliceFixedDoubleArrayValues(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=12&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=12&c=3
 pub unsafe fn TqDebugFieldSliceByteArrayValues(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -564,7 +566,7 @@ pub unsafe fn TqDebugFieldSliceByteArrayValues(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=18&c=3
+/// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=18&c=3
 pub unsafe fn TqDebugFieldSliceRegExpMatchInfoObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -627,7 +629,7 @@ pub unsafe fn TqDebugFieldSliceRegExpMatchInfoObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=71&c=3
+/// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=71&c=3
 pub unsafe fn TqDebugFieldSliceCoverageInfoSlots(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -687,7 +689,7 @@ pub unsafe fn TqDebugFieldSliceCoverageInfoSlots(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=38&c=3
+/// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=38&c=3
 pub unsafe fn TqDebugFieldSliceDescriptorArrayEntries(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -750,7 +752,7 @@ pub unsafe fn TqDebugFieldSliceDescriptorArrayEntries(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=31&c=3
+/// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=31&c=3
 pub unsafe fn TqDebugFieldSliceClosureFeedbackCellArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -810,7 +812,7 @@ pub unsafe fn TqDebugFieldSliceClosureFeedbackCellArrayObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=45&c=36
+/// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=45&c=36
 pub unsafe fn TqDebugFieldSliceFeedbackVectorRawFeedbackSlots(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -873,7 +875,7 @@ pub unsafe fn TqDebugFieldSliceFeedbackVectorRawFeedbackSlots(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=14&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=14&c=3
 pub unsafe fn TqDebugFieldSliceTrustedFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -933,7 +935,7 @@ pub unsafe fn TqDebugFieldSliceTrustedFixedArrayObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=19&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=19&c=3
 pub unsafe fn TqDebugFieldSliceProtectedFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -996,7 +998,7 @@ pub unsafe fn TqDebugFieldSliceProtectedFixedArrayObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=29&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=29&c=3
 pub unsafe fn TqDebugFieldSliceWeakHomomorphicFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1056,7 +1058,7 @@ pub unsafe fn TqDebugFieldSliceWeakHomomorphicFixedArrayObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=34&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=34&c=3
 pub unsafe fn TqDebugFieldSliceTrustedWeakFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1116,7 +1118,7 @@ pub unsafe fn TqDebugFieldSliceTrustedWeakFixedArrayObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
 pub unsafe fn TqDebugFieldSliceProtectedWeakFixedArrayObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1183,7 +1185,7 @@ pub unsafe fn TqDebugFieldSliceProtectedWeakFixedArrayObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=46&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=46&c=3
 pub unsafe fn TqDebugFieldSliceArrayListObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1243,7 +1245,7 @@ pub unsafe fn TqDebugFieldSliceArrayListObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=17&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=17&c=3
 pub unsafe fn TqDebugFieldSliceTrustedByteArrayValues(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1303,7 +1305,7 @@ pub unsafe fn TqDebugFieldSliceTrustedByteArrayValues(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=12&c=31
+/// https://crsrc.org/c/v8/src/objects/js-interceptor-map.tq?l=12&c=31
 pub unsafe fn TqDebugFieldSliceJSInterceptorMapExtendedPadding(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1352,7 +1354,7 @@ pub unsafe fn TqDebugFieldSliceJSInterceptorMapExtendedPadding(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
+/// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
 pub unsafe fn TqDebugFieldSliceRegExpDataQuickCheckRejectBitset(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1401,7 +1403,7 @@ pub unsafe fn TqDebugFieldSliceRegExpDataQuickCheckRejectBitset(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=9&c=3
+/// https://crsrc.org/c/v8/src/objects/literal-objects.tq?l=9&c=3
 pub unsafe fn TqDebugFieldSliceObjectBoilerplateDescriptionObjects(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1464,7 +1466,7 @@ pub unsafe fn TqDebugFieldSliceObjectBoilerplateDescriptionObjects(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=22&c=31
+/// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=22&c=31
 pub unsafe fn TqDebugFieldSliceSmallOrderedHashSetPadding(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1510,7 +1512,7 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedHashSetPadding(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=31&c=31
+/// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=31&c=31
 pub unsafe fn TqDebugFieldSliceSmallOrderedHashMapPadding(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1556,7 +1558,7 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedHashMapPadding(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=43&c=31
+/// https://crsrc.org/c/v8/src/objects/ordered-hash-table.tq?l=43&c=31
 pub unsafe fn TqDebugFieldSliceSmallOrderedNameDictionaryPadding1(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1602,7 +1604,7 @@ pub unsafe fn TqDebugFieldSliceSmallOrderedNameDictionaryPadding1(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=44&c=3
+/// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=44&c=3
 pub unsafe fn TqDebugFieldSlicePrototypeInfoCachedHandler(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1657,7 +1659,7 @@ pub unsafe fn TqDebugFieldSlicePrototypeInfoCachedHandler(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/string.tq?l=141&c=9
+/// https://crsrc.org/c/v8/src/objects/string.tq?l=141&c=9
 pub unsafe fn TqDebugFieldSliceSeqOneByteStringChars(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1717,7 +1719,7 @@ pub unsafe fn TqDebugFieldSliceSeqOneByteStringChars(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/string.tq?l=147&c=9
+/// https://crsrc.org/c/v8/src/objects/string.tq?l=147&c=9
 pub unsafe fn TqDebugFieldSliceSeqTwoByteStringChars(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1777,7 +1779,7 @@ pub unsafe fn TqDebugFieldSliceSeqTwoByteStringChars(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=35&c=3
+/// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=35&c=3
 pub unsafe fn TqDebugFieldSliceTurboshaftWord32SetTypeElements(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1837,7 +1839,7 @@ pub unsafe fn TqDebugFieldSliceTurboshaftWord32SetTypeElements(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=54&c=3
+/// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=54&c=3
 pub unsafe fn TqDebugFieldSliceTurboshaftWord64SetTypeElements(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1921,7 +1923,7 @@ pub unsafe fn TqDebugFieldSliceTurboshaftWord64SetTypeElements(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=73&c=3
+/// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=73&c=3
 pub unsafe fn TqDebugFieldSliceTurboshaftFloat64SetTypeElements(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -1981,7 +1983,7 @@ pub unsafe fn TqDebugFieldSliceTurboshaftFloat64SetTypeElements(
     }
 }
 
-// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=296&c=3
+/// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=296&c=3
 pub unsafe fn TqDebugFieldSliceWasmTypeInfoSupertypes(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_o: usize,
@@ -2044,7 +2046,7 @@ pub unsafe fn TqDebugFieldSliceWasmTypeInfoSupertypes(
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/convert.tq?l=73&c=1
+/// https://crsrc.org/c/v8/src/builtins/convert.tq?l=73&c=1
 pub unsafe fn TqDebugFromConstexpr_intptr_constexpr_int31_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_i: int31_t,
@@ -2053,7 +2055,7 @@ pub unsafe fn TqDebugFromConstexpr_intptr_constexpr_int31_0(
     Value::<isize> { validity: memory_access_result::kOk, value: tmp0 }
 }
 
-// https://crsrc.org/c/v8/src/builtins/convert.tq?l=218&c=1
+/// https://crsrc.org/c/v8/src/builtins/convert.tq?l=218&c=1
 pub unsafe fn TqDebugConvert_intptr_uint32_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_i: u32,
@@ -2069,7 +2071,7 @@ pub unsafe fn TqDebugConvert_intptr_uint32_0(
     Value::<isize> { validity: memory_access_result::kOk, value: tmp1 }
 }
 
-// https://crsrc.org/c/v8/src/builtins/convert.tq?l=8&c=1
+/// https://crsrc.org/c/v8/src/builtins/convert.tq?l=8&c=1
 pub unsafe fn TqDebugFromConstexpr_intptr_constexpr_IntegerLiteral_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_i: IntegerLiteral,
@@ -2091,7 +2093,7 @@ pub unsafe fn TqDebugFromConstexpr_intptr_constexpr_IntegerLiteral_0(
     Value::<isize> { validity: memory_access_result::kOk, value: tmp0 }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=7&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=7&c=3
 pub unsafe fn TqDebugNewMutableSlice_Object_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2111,7 +2113,7 @@ pub unsafe fn TqDebugNewMutableSlice_Object_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/convert.tq?l=298&c=1
+/// https://crsrc.org/c/v8/src/builtins/convert.tq?l=298&c=1
 pub unsafe fn TqDebugConvert_intptr_Smi_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_s: usize,
@@ -2123,7 +2125,7 @@ pub unsafe fn TqDebugConvert_intptr_Smi_0(
     Value::<isize> { validity: memory_access_result::kOk, value: tmp0 }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=24&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=24&c=3
 pub unsafe fn TqDebugNewMutableSlice_MaybeObject_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2143,7 +2145,7 @@ pub unsafe fn TqDebugNewMutableSlice_MaybeObject_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/arguments.tq?l=32&c=3
+/// https://crsrc.org/c/v8/src/objects/arguments.tq?l=32&c=3
 pub unsafe fn TqDebugNewMutableSlice_Smi_OR_TheHole_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2163,7 +2165,7 @@ pub unsafe fn TqDebugNewMutableSlice_Smi_OR_TheHole_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=19&c=3
+/// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=19&c=3
 pub unsafe fn TqDebugNewMutableSlice_uint8_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2183,7 +2185,7 @@ pub unsafe fn TqDebugNewMutableSlice_uint8_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/contexts.tq?l=20&c=3
+/// https://crsrc.org/c/v8/src/objects/contexts.tq?l=20&c=3
 pub unsafe fn TqDebugNewMutableSlice_Context_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2203,7 +2205,7 @@ pub unsafe fn TqDebugNewMutableSlice_Context_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=7&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-primitive-array.tq?l=7&c=3
 pub unsafe fn TqDebugNewMutableSlice_float64_or_undefined_or_hole_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2223,7 +2225,7 @@ pub unsafe fn TqDebugNewMutableSlice_float64_or_undefined_or_hole_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=18&c=3
+/// https://crsrc.org/c/v8/src/objects/regexp-match-info.tq?l=18&c=3
 pub unsafe fn TqDebugNewMutableSlice_Smi_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2243,7 +2245,7 @@ pub unsafe fn TqDebugNewMutableSlice_Smi_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/convert.tq?l=212&c=1
+/// https://crsrc.org/c/v8/src/builtins/convert.tq?l=212&c=1
 pub unsafe fn TqDebugConvert_intptr_int32_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_i: i32,
@@ -2255,7 +2257,7 @@ pub unsafe fn TqDebugConvert_intptr_int32_0(
     Value::<isize> { validity: memory_access_result::kOk, value: tmp0 }
 }
 
-// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=71&c=3
+/// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=71&c=3
 pub unsafe fn TqDebugNewMutableSlice_CoverageInfoSlot_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2275,7 +2277,7 @@ pub unsafe fn TqDebugNewMutableSlice_CoverageInfoSlot_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/convert.tq?l=239&c=1
+/// https://crsrc.org/c/v8/src/builtins/convert.tq?l=239&c=1
 pub unsafe fn TqDebugConvert_intptr_uint16_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_ui: u16,
@@ -2291,7 +2293,7 @@ pub unsafe fn TqDebugConvert_intptr_uint16_0(
     Value::<isize> { validity: memory_access_result::kOk, value: tmp1 }
 }
 
-// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=38&c=3
+/// https://crsrc.org/c/v8/src/objects/descriptor-array.tq?l=38&c=3
 pub unsafe fn TqDebugNewMutableSlice_DescriptorEntry_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2311,7 +2313,7 @@ pub unsafe fn TqDebugNewMutableSlice_DescriptorEntry_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=31&c=3
+/// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=31&c=3
 pub unsafe fn TqDebugNewMutableSlice_FeedbackCell_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2331,7 +2333,7 @@ pub unsafe fn TqDebugNewMutableSlice_FeedbackCell_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=19&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=19&c=3
 pub unsafe fn TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2351,7 +2353,7 @@ pub unsafe fn TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
+/// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
 pub unsafe fn TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_OR_Weak_TrustedObject_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2371,7 +2373,7 @@ pub unsafe fn TqDebugNewMutableSlice_ProtectedPointer_Smi_OR_TrustedObject_OR_We
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/base.tq?l=672&c=47
+/// https://crsrc.org/c/v8/src/builtins/base.tq?l=672&c=47
 pub unsafe fn TqDebugConvert_intptr_constexpr_IntegerLiteral_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_i: IntegerLiteral,
@@ -2386,7 +2388,7 @@ pub unsafe fn TqDebugConvert_intptr_constexpr_IntegerLiteral_0(
     Value::<isize> { validity: memory_access_result::kOk, value: tmp0 }
 }
 
-// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
+/// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
 pub unsafe fn TqDebugNewMutableSlice_uint32_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2406,7 +2408,7 @@ pub unsafe fn TqDebugNewMutableSlice_uint32_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/torque-internal.tq?l=125&c=23
+/// https://crsrc.org/c/v8/src/builtins/torque-internal.tq?l=125&c=23
 pub unsafe fn TqDebugConvert_intptr_constexpr_int31_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_i: int31_t,
@@ -2421,7 +2423,7 @@ pub unsafe fn TqDebugConvert_intptr_constexpr_int31_0(
     Value::<isize> { validity: memory_access_result::kOk, value: tmp0 }
 }
 
-// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=44&c=3
+/// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=44&c=3
 pub unsafe fn TqDebugNewMutableSlice_Zero_OR_LoadHandler_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2441,7 +2443,7 @@ pub unsafe fn TqDebugNewMutableSlice_Zero_OR_LoadHandler_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/objects/string.tq?l=141&c=9
+/// https://crsrc.org/c/v8/src/objects/string.tq?l=141&c=9
 pub unsafe fn TqDebugNewConstSlice_char8_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2461,7 +2463,7 @@ pub unsafe fn TqDebugNewConstSlice_char8_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/wasm.tq?l=1121&c=26
+/// https://crsrc.org/c/v8/src/builtins/wasm.tq?l=1121&c=26
 pub unsafe fn TqDebugNewConstSlice_char16_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2481,7 +2483,7 @@ pub unsafe fn TqDebugNewConstSlice_char16_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/builtins-string.tq?l=217&c=26
+/// https://crsrc.org/c/v8/src/builtins/builtins-string.tq?l=217&c=26
 pub unsafe fn TqDebugConvert_intptr_intptr_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_i: isize,
@@ -2489,7 +2491,7 @@ pub unsafe fn TqDebugConvert_intptr_intptr_0(
     Value::<isize> { validity: memory_access_result::kOk, value: p_i }
 }
 
-// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=73&c=3
+/// https://crsrc.org/c/v8/src/objects/turboshaft-types.tq?l=73&c=3
 pub unsafe fn TqDebugNewMutableSlice_float64_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_object: usize,
@@ -2509,7 +2511,7 @@ pub unsafe fn TqDebugNewMutableSlice_float64_0(
     }
 }
 
-// https://crsrc.org/c/v8/src/builtins/convert.tq?l=79&c=1
+/// https://crsrc.org/c/v8/src/builtins/convert.tq?l=79&c=1
 pub unsafe fn TqDebugFromConstexpr_intptr_constexpr_intptr_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     p_i: isize,

@@ -10,7 +10,7 @@
 
 #[inline]
 pub unsafe fn nearest_integer(x: f64) -> f64 {
-    let xmm: rt::x86::__m128d = rt::x86::_mm_set_sd(x);
-    let ymm: rt::x86::__m128d = rt::x86::_mm_round_sd::<8>(xmm, xmm);
+    let xmm: rt::x86::__m128d = rt::x86::_mm_set_sd(x); // NOLINT
+    let ymm: rt::x86::__m128d = rt::x86::_mm_round_sd::<8>(xmm, xmm); // NOLINT
     rt::x86::_mm_cvtsd_f64(ymm)
 }

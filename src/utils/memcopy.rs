@@ -14,8 +14,8 @@ pub unsafe fn MemCopy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize
     crate::src::base::memcopy::MemCopy(dest, src, size);
 }
 
-// Copies words from |src| to |dst|. The data spans must not overlap.
-// |src| and |dst| must be TWord-size aligned.
+/// Copies words from |src| to |dst|. The data spans must not overlap.
+/// |src| and |dst| must be TWord-size aligned.
 #[inline]
 pub unsafe fn CopyImpl<T: Copy>(dst_ptr: *mut T, src_ptr: *const T, count: usize) {
     let kTWordSize: usize = size_of::<T>();
@@ -34,16 +34,18 @@ pub unsafe fn CopyImpl_u32_u32(dst_ptr: *mut u32, src_ptr: *const u32, count: u3
     MemCopy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size as usize);
 }
 
-// Copies `count` tagged words from `src` to `dst`.  The data spans must not
-// overlap. `src` and `dst` must be kTaggedSize-aligned. The size is passed as
-// `uint32_t` as tagged copies are only used for on-heap objects which never
-// exceed the 32-bit range.
+/// Copies tagged words from |src| to |dst|. The data spans must not overlap.
+/// |src| and |dst| must be kTaggedSize-aligned.
+/// Copies `count` tagged words from `src` to `dst`.  The data spans must not
+/// overlap. `src` and `dst` must be kTaggedSize-aligned. The size is passed as
+/// `uint32_t` as tagged copies are only used for on-heap objects which never
+/// exceed the 32-bit range.
 #[inline]
 pub unsafe fn CopyTagged(dst: usize, src: usize, count: u32) {
     CopyImpl_u32_u32(dst as *mut u32, src as *const u32, count);
 }
 
-// Copies `count` bytes from `src` to `dst`.  The data spans must not overlap.
+/// Copies `count` bytes from `src` to `dst`.  The data spans must not overlap.
 #[inline]
 pub unsafe fn CopyBytes<T: Copy>(dst: *mut T, src: *const T, count: usize) { CopyImpl::<T>(dst, src, count); }
 
@@ -193,7 +195,7 @@ pub unsafe fn CopyChars_u16_u16(dst: *mut u16, src: *const u16, count: usize) {
     }
 }
 
-// Fills `destination` with `count` `value`s.
+/// Fills `destination` with `count` `value`s.
 #[inline]
 pub unsafe fn Relaxed_Memset_u32(destination: *mut u32, value: u32, count: usize) {
     crate::src::base::memcopy::Relaxed_Memset_u32(destination, value, count);

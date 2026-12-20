@@ -206,7 +206,12 @@ pub unsafe fn CreateMapForType(
         TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             type_index.base.index,
-            Tagged_Object::new_TaggedImpl_1_usize(maybe_canonical_map.base.GetHeapObjectAssumeWeak().base),
+            Tagged_Object::new_TaggedImpl_1_usize(
+                maybe_canonical_map
+                    .base
+                    .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
+                    .base,
+            ),
             kDefaultMode,
         );
         return;
@@ -241,7 +246,12 @@ pub unsafe fn CreateMapForType(
             TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
                 type_index.base.index,
-                Tagged_Object::new_TaggedImpl_1_usize(maybe_shared_canonical_map.base.GetHeapObjectAssumeWeak().base),
+                Tagged_Object::new_TaggedImpl_1_usize(
+                    maybe_shared_canonical_map
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
+                        .base,
+                ),
                 kDefaultMode,
             );
             return;
@@ -251,6 +261,8 @@ pub unsafe fn CreateMapForType(
     let mut rtt_parent = DirectHandle::<Map>::new();
     let supertype = WasmModule::supertype(module, type_index);
     if supertype.base.valid() {
+        // Validation guarantees that supertypes have lower indices, and we
+        // create maps in order, so the supertype map must exist already.
         rtt_parent = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
                 TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -613,7 +625,7 @@ pub unsafe fn ResolveBoundJSFastApiFunction(
                 shared,
                 SharedFunctionInfo::api_func_data(shared.op_arrow()),
                 receiver_kind::kAnyReceiver,
-                true,
+                /* only_first_allowed= */ true,
             ),
             nullopt,
         )
@@ -701,17 +713,17 @@ pub unsafe fn GetFunctionSigForFastApiImport(
     SignatureBuilder_MachineSignature_MachineType::Get(&raw const sig_builder)
 }
 
-// This detects imports of the forms:
-// - `Function.prototype.call.bind(foo)`, where `foo` is something that has a
-//   Builtin id.
-// - JSFunction with Builtin id (e.g. `parseFloat`, `Math.sin`).
+/// This detects imports of the forms:
+/// - `Function.prototype.call.bind(foo)`, where `foo` is something that has a
+///   Builtin id.
+/// - JSFunction with Builtin id (e.g. `parseFloat`, `Math.sin`).
 pub unsafe fn CheckForWellKnownImport(
     trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
     func_index: i32,
     callable: DirectHandle<JSReceiver>,
     sig: *const CanonicalSig,
 ) -> WellKnownImport {
-    let kGeneric = well_known_import::kGeneric;
+    let kGeneric = well_known_import::kGeneric; // "using" is C++20.
     if trusted_instance_data.is_null() {
         return kGeneric;
     }
@@ -732,6 +744,9 @@ pub unsafe fn CheckForWellKnownImport(
         // recognize receiver-requiring methods even when they're (erroneously)
         // being imported such that they don't get a receiver.
         match SharedFunctionInfo::builtin_id(sfi.op_arrow()) {
+            // =================================================================
+            // String-related imports that aren't part of the JS String Builtins
+            // proposal.
             builtin::NumberParseFloat => {
                 if Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) == 1
                     && Signature::<CanonicalValueType>::return_count(sig as *const Signature<CanonicalValueType>) == 1
@@ -907,7 +922,7 @@ pub unsafe fn CheckForWellKnownImport(
             sfi,
             api_func_data,
             receiver_kind::kFirstParamIsReceiver,
-            false,
+            /* only_first_allowed= */ false,
         );
         if __Cr_optional_695cf::<CFunctionWithSignature, __optional_move_base_CFunctionWithSignature_1>::__Cr_to_bool_const_f2ef7(&raw const c_function) {
             let native_module = WasmTrustedInstanceData::native_module(trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow());
@@ -1261,6 +1276,15 @@ impl ResolvedWasmImport {
         Self::SetCallable_DirectHandle_JSReceiver(this, Isolate::Current(), callable);
         (*this).kind_ =
             Self::ComputeKind(this, trusted_instance_data, func_index, expected_type, expected_sig, preknown_import);
+        // When the import is a WasmSuspendingObject, the inner callable should be a
+        // JS callable, which is checked by the constructor. But it can be corrupted
+        // later and replaced with a wasm function. This leads to an invalid state
+        // where we 1) have an import of kind kWasmToWasm but 2) we did not cache the
+        // original WasmFuncRef in the instance. This breaks the logic of
+        // {GetOrCreateFuncRef} and we end up with a function signature confusion if
+        // we try to re-export that function.
+        // This should also be caught by an SBXCHECK in {GetOrCreateFuncRef} which
+        // protects against a more general version of this issue.
         rt::check!(!((*this).suspend_ == kSuspend && ((*this).kind_ == import_call_kind::kWasmToWasm || (*this).kind_ == import_call_kind::kReexportedJSFunction)), V8_Fatal, c"!(suspend_ == kSuspend && (kind_ == ImportCallKind::kWasmToWasm || kind_ == ImportCallKind::kReexportedJSFunction))");
     }
 
@@ -1398,6 +1422,9 @@ impl ResolvedWasmImport {
                     if !FlagValues::wasm_jitless.to_bool() {
                         return import_call_kind::kReexportedJSFunction;
                     }
+                    // In jitless mode, fall through without unwrapping so direct
+                    // JS-compatible calls invoke the exported function's JS-to-Wasm
+                    // interpreter wrapper, preserving its signature checks.
                 } else {
                     // Resolve the shortcut to the underlying callable and continue.
                     (*this).suspend_ = WasmImportData::suspend(import_data.op_arrow());
@@ -1437,6 +1464,11 @@ impl ResolvedWasmImport {
         if (*this).well_known_status_ == well_known_import::kLinkError {
             return import_call_kind::kLinkError;
         }
+        // TODO(jkummerow): It would be nice to return {kJSFunction} here
+        // whenever {well_known_status_ != kGeneric}, so that the generic wrapper
+        // can be used instead of a compiled wrapper; but that requires adding
+        // support for calling bound functions to the generic wrapper first.
+
         if IsJSFunction_Tagged_HeapObject((*this).callable_.internal_op_deref_const_6bcd5().base) {
             let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
                 (*this).callable_,
@@ -1459,8 +1491,8 @@ impl ResolvedWasmImport {
     }
 }
 
-// A helper class to simplify instantiating a module from a module object.
-// It closes over the {Isolate}, the {ErrorThrower}, etc.
+/// A helper class to simplify instantiating a module from a module object.
+/// It closes over the {Isolate}, the {ErrorThrower}, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstanceBuilder {
@@ -1481,10 +1513,10 @@ pub struct InstanceBuilder {
     pub start_function_: DirectHandle<JSFunction>,
     pub sanitized_imports_: DirectHandleVector<Object>,
     pub well_known_imports_: vector_JsType,
-    // We pass this {Zone} to the temporary {WasmFullDecoder} we allocate during
-    // each call to {EvaluateConstantExpression}, and reset it after each such
-    // call. This has been found to improve performance a bit over allocating a
-    // new {Zone} each time.
+    /// We pass this {Zone} to the temporary {WasmFullDecoder} we allocate during
+    /// each call to {EvaluateConstantExpression}, and reset it after each such
+    /// call. This has been found to improve performance a bit over allocating a
+    /// new {Zone} each time.
     pub init_expr_zone_: Zone,
 }
 
@@ -1721,7 +1753,7 @@ impl InstanceBuilder {
         );
     }
 
-    // Build an instance, in all of its glory.
+    /// Build an instance, in all of its glory.
     pub unsafe fn Build(this: *mut Self) -> MaybeDirectHandle<WasmInstanceObject> {
         // Will check whether {ffi_} is available.
         Self::SanitizeImports(this);
@@ -1790,6 +1822,13 @@ impl InstanceBuilder {
         )
     }
 
+    /// Creation of a Wasm instance with {Build()} is split into several phases:
+    ///
+    /// First phase: initializes (trusted) objects, so if it fails halfway
+    /// through (when validation errors are encountered), it must not leave
+    /// pointers to half-initialized objects elsewhere in memory (e.g. it
+    /// must not register the instance in "uses" lists, nor write active
+    /// element segments into imported tables).
     pub unsafe fn Build_Phase1(this: *mut Self, no_js: *const DisallowJavascriptExecution) -> Maybe<bool> {
         // Any trusted pointers created here will be zapped unless instantiation
         // successfully runs to completion, to prevent trusted objects that violate
@@ -1800,6 +1839,9 @@ impl InstanceBuilder {
         TrustedPointerPublishingScope::ctor(publish_trusted_objects, (*this).isolate_, no_js);
         let _publish_trusted_objects = rt::guard(publish_trusted_objects);
         TrustedPointerPublishingScope::MarkFailure(publish_trusted_objects);
+        // --------------------------------------------------------------------------
+        // Create the WebAssembly.Instance object.
+        // --------------------------------------------------------------------------
         if FlagValues::trace_wasm_instances.to_bool() {
             PrintF(c"New module instantiation for %p\n".as_ptr(), rt::va!((*this).native_module_.get()));
         }
@@ -2028,6 +2070,7 @@ impl InstanceBuilder {
         // Must happen before {InitGlobals} because globals can refer to these maps.
         // --------------------------------------------------------------------------
         if !vector_CanonicalTypeIndex::empty(&raw const (*(*this).module_).isorecursive_canonical_type_ids) {
+            // Make sure all canonical indices have been set.
             TypeCanonicalizer::PrepareForCanonicalTypeId(
                 (*this).isolate_,
                 WasmModule::MaxCanonicalTypeIndex((*this).module_),
@@ -2194,11 +2237,25 @@ impl InstanceBuilder {
         if FlagValues::trace_wasm_instances.to_bool() {
             PrintF(c"Successfully built instance for module %p\n".as_ptr(), rt::va!((*this).native_module_.get()));
         }
+        // Skip this event because not (yet) supported by Chromium.
+
+        // v8::metrics::WasmInterpreterJitStatus jit_status;
+        // jit_status.jitless = v8_flags.wasm_jitless;
+        // isolate_->metrics_recorder()->DelayMainThreadEvent(jit_status,
+        // context_id_);
         TrustedPointerPublishingScope::MarkSuccess(publish_trusted_objects);
         Self::Build_Phase1_Infallible(this);
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// The last part of the first phase finalizes initialization of trusted
+    /// objects and creates pointers from elsewhere to them. This sub-phase
+    /// can never fail, but should still happen under the lifetime of the
+    /// TrustedPointerPublishingScope.
+    /// When reaching the end of this phase, all created objects (for the
+    /// instance, tables, globals, etc) must be in fully initialized and
+    /// self-consistent state, ready to execute user code (such as the "start"
+    /// function, or fallible user-provided initializers).
     pub unsafe fn Build_Phase1_Infallible(this: *mut Self) {
         // --------------------------------------------------------------------------
         // Register with memories.
@@ -2241,6 +2298,7 @@ impl InstanceBuilder {
                     ),
                     &raw mut dispatch_table,
                 ) {
+                    // Not a function table.
                     break 'next;
                 }
                 let dispatch_table_handle = DirectHandle::<WasmDispatchTable>::internal_new_T_Isolate_ptr_439a9(
@@ -2251,6 +2309,11 @@ impl InstanceBuilder {
             }
             i = i.wrapping_add(1);
         }
+        // --------------------------------------------------------------------------
+        // Insert the new instance into the script's weak list of instances. This
+        // list is used for breakpoints affecting all instances belonging to the
+        // script.
+        // --------------------------------------------------------------------------
         let mut weak_instance_list = DirectHandle::<WeakArrayList>::internal_new_T_Isolate_ptr_439a9(
             Script::wasm_weak_instance_list(
                 WasmModuleObject::script(
@@ -2282,6 +2345,11 @@ impl InstanceBuilder {
         );
     }
 
+    /// Second phase: runs module-provided initializers and as such can fail,
+    /// but may assume that just-created objects have been initialized to a
+    /// consistent state, and *must* assume that these objects are already
+    /// reachable from elsewhere (so must no longer be made inaccessible on
+    /// failure).
     pub unsafe fn Build_Phase2(this: *mut Self) -> Maybe<bool> {
         // --------------------------------------------------------------------------
         // Set up the exports object for the new instance.
@@ -2311,8 +2379,10 @@ impl InstanceBuilder {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// Run the start function, if any.
     pub unsafe fn ExecuteStartFunction(this: *mut Self) -> bool {
         if (*this).start_function_.is_null() {
+            // No start function.
             return true;
         }
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
@@ -2346,13 +2416,15 @@ impl InstanceBuilder {
         true
     }
 
-    // Look up an import value in the {ffi_} object.
+    /// Look up an import value in the {ffi_} object.
     pub unsafe fn LookupImport(
         this: *mut Self,
         index: u32,
         module_name: DirectHandle<String_>,
         import_name: DirectHandle<String_>,
     ) -> MaybeDirectHandle<Object> {
+        // The caller checked that the ffi object is present; and we checked in
+        // the JS-API layer that the ffi object, if present, is a JSObject.
         // Look up the module first.
         let mut module = DirectHandle::<Object>::new();
         let mut module_recv = DirectHandle::<JSReceiver>::new();
@@ -2418,7 +2490,7 @@ pub unsafe fn MaybeMarkError(value: variant_WasmValue_PrintSymbol, thrower: *mut
 }
 
 impl InstanceBuilder {
-    // Load data segments into the memory.
+    /// Load data segments into the memory.
     pub unsafe fn LoadDataSegments(this: *mut Self) {
         for segment in rt::each(
             vector_WasmDataSegment::begin_const(&raw const (*(*this).module_).data_segments).__i_,
@@ -2446,6 +2518,8 @@ impl InstanceBuilder {
             }
             let dest_offset: usize = if WasmMemory::is_memory64(dst_memory) {
                 let dest_offset_64 = WasmValue::to_u64(&to_value(result));
+                // Clamp to {std::numeric_limits<size_t>::max()}, which is always an
+                // invalid offset, so we always fail the bounds check below.
                 dest_offset_64.min(usize::MAX)
             } else {
                 WasmValue::to_u32(&to_value(result)) as usize
@@ -2524,8 +2598,8 @@ impl InstanceBuilder {
     }
 }
 
-// Returns the name, Builtin ID, and "length" (in the JSFunction sense, i.e.
-// number of parameters) for the function representing the given import.
+/// Returns the name, Builtin ID, and "length" (in the JSFunction sense, i.e.
+/// number of parameters) for the function representing the given import.
 pub unsafe fn NameBuiltinLength(wki: WellKnownImport) -> tuple_const_i8_ptr_Builtin_i32 {
     match wki {
         well_known_import::kConfigureAllPrototypes => make_tuple_i8_array_ref_Builtin_ref_i32_ref_1148::<13>(
@@ -2703,7 +2777,10 @@ pub unsafe fn NameBuiltinLength(wki: WellKnownImport) -> tuple_const_i8_ptr_Buil
             builtin::WebAssemblyStringToWtf16ArrayShared,
             3,
         ),
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        _ => {
+            // Only call this for compile-time imports.
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        }
     }
 }
 
@@ -2844,6 +2921,7 @@ impl InstanceBuilder {
         }
     }
 
+    /// Processes a single imported function.
     pub unsafe fn ProcessImportedFunction(
         this: *mut Self,
         import_index: i32,
@@ -2973,6 +3051,7 @@ impl InstanceBuilder {
                         function_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     ) as u32,
                 );
+                // V8_ENABLE_DRUMBRAKE
                 ImportedFunctionEntry::SetWasmToWasm(&raw mut imported_entry, instance_data, imported_target);
                 return true;
             }
@@ -3089,6 +3168,7 @@ impl InstanceBuilder {
         true
     }
 
+    /// Process a single imported table.
     pub unsafe fn ProcessImportedTable(
         this: *mut Self,
         import_index: i32,
@@ -3236,6 +3316,10 @@ impl InstanceBuilder {
             let _cmp = CmpGEImpl_i32_u32(WasmDispatchTable::length(dispatch_table.op_arrow()), (*table).initial_size);
             rt::check!(_cmp, V8_Fatal, c"dispatch_table->length() >= table.initial_size");
         } else {
+            // Hardening: for non-funcref tables, the dispatch table must be empty.
+            // This is not strictly necessary for sandbox safety as these tables are
+            // not sensitive to CFI, but it prevents an attacker from placing a wrongly
+            // typed trusted_dispatch_table in trusted memory.
             let _cmp = base_CmpEQImpl_T_T_424_f7a63::<WasmDispatchTable, WasmDispatchTable>(
                 dispatch_table,
                 Factory::empty_wasm_dispatch_table(Isolate::factory((*this).isolate_)).internal_op_deref_const_a21ff(),
@@ -3261,6 +3345,7 @@ impl InstanceBuilder {
         true
     }
 
+    /// Process a single imported WasmGlobalObject.
     pub unsafe fn ProcessImportedWasmGlobalObject(
         this: *mut Self,
         import_index: i32,
@@ -3301,6 +3386,11 @@ impl InstanceBuilder {
                 c"!actual_type.has_index() || source_module->has_type(actual_type.ref_index())"
             );
         } else {
+            // We don't have a module, so we wouldn't know what to do with a
+            // module-relative type index.
+            // Note: since we just read a type from the untrusted heap, this can't
+            // be a real security boundary; we just use SBXCHECK to make it obvious
+            // to fuzzers that crashing here due to corruption is safe.
             rt::check!(!actual_type.base.has_index(), V8_Fatal, c"!actual_type.has_index()");
         }
         let valid_type: bool = if (*global).mutability {
@@ -3411,6 +3501,7 @@ impl InstanceBuilder {
         true
     }
 
+    /// Process a single imported global.
     pub unsafe fn ProcessImportedGlobal(
         this: *mut Self,
         import_index: i32,
@@ -3551,8 +3642,8 @@ impl InstanceBuilder {
         false
     }
 
-    // Process the imports, including functions, tables, and globals, in
-    // order, loading them from the {ffi_} object. Returns true on success.
+    /// Process the imports, including functions, tables, and globals, in
+    /// order, loading them from the {ffi_} object. Returns true on success.
     pub unsafe fn ProcessImports(this: *mut Self) -> bool {
         let preknown_imports = &raw const (*((*this).module_ as *mut WasmModule)).type_feedback.well_known_imports;
         let num_imports = vector_WasmImport::size(&raw const (*(*this).module_).import_table) as i32;
@@ -3656,6 +3747,8 @@ impl InstanceBuilder {
         true
     }
 
+    /// Process all imported memories, placing the WasmMemoryObjects in the
+    /// supplied {FixedArray}.
     pub unsafe fn ProcessImportedMemories(this: *mut Self, imported_memory_objects: DirectHandle<FixedArray>) -> bool {
         let num_imports = vector_WasmImport::size(&raw const (*(*this).module_).import_table) as i32;
         for import_index in 0..num_imports {
@@ -3809,7 +3902,7 @@ impl InstanceBuilder {
         ) as usize) as *mut u8
     }
 
-    // Process initialization of globals.
+    /// Process initialization of globals.
     pub unsafe fn InitGlobals(this: *mut Self) {
         for global in rt::each(
             vector_WasmGlobal::begin_const(&raw const (*(*this).module_).globals).__i_,
@@ -3843,7 +3936,8 @@ impl InstanceBuilder {
         }
     }
 
-    // Allocate memory for a module instance as a new JSArrayBuffer.
+    /// Allocate the memory.
+    /// Allocate memory for a module instance as a new JSArrayBuffer.
     pub unsafe fn AllocateMemory(this: *mut Self, memory_index: u32) -> MaybeDirectHandle<WasmMemoryObject> {
         let memory = vector_WasmMemory::op_index_const(&raw const (*(*this).module_).memories, memory_index as usize);
         let initial_pages = (*memory).initial_pages as i32;
@@ -3868,8 +3962,10 @@ impl InstanceBuilder {
         maybe_memory_object
     }
 
-    // Process the exports, creating wrappers for functions, tables, memories,
-    // globals, and exceptions.
+    /// Process the exports, creating wrappers for functions, tables, memories,
+    /// and globals.
+    /// Process the exports, creating wrappers for functions, tables, memories,
+    /// globals, and exceptions.
     pub unsafe fn ProcessExports(this: *mut Self) {
         let mut imported_globals = unordered_map_i32_Handle_Object::new();
         let _imported_globals = rt::guard(&raw mut imported_globals);
@@ -3907,6 +4003,8 @@ impl InstanceBuilder {
             exports_object.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
+        // Switch the exports object to dictionary mode and allocate enough storage
+        // for the expected number of exports.
         JSObject::NormalizeProperties(
             (*this).isolate_,
             exports_object,
@@ -4136,6 +4234,9 @@ impl InstanceBuilder {
         }
         // Switch back to fast properties if possible.
         JSObject::MigrateSlowToFast(exports_object, 0, c"WasmExportsObjectFinished".as_ptr());
+        // A well-timed concurrent mutation attack might manage to achieve
+        // execution of user code here; that's why ProcessExports() runs as
+        // part of Build_Phase2().
         rt::check!(
             JSReceiver::SetIntegrityLevel(
                 (*this).isolate_,
@@ -4190,6 +4291,7 @@ pub unsafe fn SetFunctionTablePlaceholder(
         trusted_instance_data,
         func_index as i32,
     );
+    // V8_ENABLE_DRUMBRAKE
     WasmTableObject::UpdateDispatchTable_WasmFunction_ptr(
         isolate,
         dispatch_table,
@@ -4227,6 +4329,9 @@ impl InstanceBuilder {
             'next: {
                 let table =
                     vector_WasmTable::op_index_const(&raw const (*(*this).module_).tables, table_index as usize);
+                // We must not modify imported tables yet when this is run, because
+                // we can't know yet whether the new instance can be successfully
+                // initialized.
                 if !(*table).initial_value.is_set() {
                     break 'next;
                 }
@@ -4308,10 +4413,10 @@ pub type FunctionComputationMode = u32;
 pub const kLazyFunctionsAndNull: FunctionComputationMode = 0;
 pub const kStrictFunctionsAndNull: FunctionComputationMode = 1;
 
-// If {function_mode == kLazyFunctionsAndNull}, may return a function index
-// instead of computing a function object, and {WasmValue(-1)} instead of null.
-// Assumes the underlying module is verified.
-// Resets {zone}, so make sure it contains no useful data.
+/// If {function_mode == kLazyFunctionsAndNull}, may return a function index
+/// instead of computing a function object, and {WasmValue(-1)} instead of null.
+/// Assumes the underlying module is verified.
+/// Resets {zone}, so make sure it contains no useful data.
 pub unsafe fn ConsumeElementSegmentEntry(
     zone: *mut Zone,
     mut isolate: *mut Isolate,
@@ -4439,22 +4544,27 @@ pub unsafe fn ConsumeElementSegmentEntry(
             rt::ptr_diff(Decoder::pc(full_decoder as *const Decoder), Decoder::pc(decoder)) as u32,
             c"skip".as_ptr(),
         );
-        {
-            let mut t_4 = rt::room!(WasmValue);
-            if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(full_decoder)) {
-                variant_WasmValue_PrintSymbol::__Cr_new_T_1199_7e8d7(ConstantExpressionInterface::error(
-                    WasmFullDecoder_a2bc::interface(full_decoder),
-                ))
-            } else {
-                t_4 = ConstantExpressionInterface::computed_value(WasmFullDecoder_a2bc::interface(full_decoder));
-                variant_WasmValue_PrintSymbol::new_WasmValue_ref(&raw mut t_4)
-            }
+        if ConstantExpressionInterface::has_error(WasmFullDecoder_a2bc::interface(full_decoder)) {
+            variant_WasmValue_PrintSymbol::__Cr_new_T_1199_7e8d7(ConstantExpressionInterface::error(
+                WasmFullDecoder_a2bc::interface(full_decoder),
+            ))
+        } else {
+            variant_WasmValue_PrintSymbol::new_WasmValue_ref(&mut ConstantExpressionInterface::computed_value(
+                WasmFullDecoder_a2bc::interface(full_decoder),
+            ))
         }
     };
     Zone::Reset(zone);
     result
 }
 
+/// Initializes a segment at index {segment_index} of the segment array of
+/// {instance}. If successful, returns the empty {Optional}, otherwise an
+/// {Optional} that contains the error message. Exits early if the segment is
+/// already initialized.
+/// {precreate_external_functions} is a non-binding hint that it would be
+/// beneficial for performance to create the corresponding WasmExportedFunctions
+/// along with any internal funcrefs.
 pub unsafe fn InitializeElementSegment(
     isolate: *mut Isolate,
     trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
@@ -4608,6 +4718,8 @@ impl InstanceBuilder {
                 }
                 let dest_offset: usize = if WasmTable::is_table64(table) {
                     let dest_offset_64 = WasmValue::to_u64(&to_value(result));
+                    // Clamp to {std::numeric_limits<size_t>::max()}, which is always an
+                    // invalid offset, so we always fail the bounds check below.
                     dest_offset_64.min(usize::MAX)
                 } else {
                     WasmValue::to_u32(&to_value(result)) as usize
@@ -4749,6 +4861,8 @@ impl InstanceBuilder {
         }
     }
 
+    /// Creates new tags. Note that some tags might already exist if they were
+    /// imported, those tags will be reused.
     pub unsafe fn InitializeTags(this: *mut Self) {
         let tags_table = DirectHandle::<TrustedFixedArray>::internal_new_T_Isolate_ptr_439a9(
             WasmTrustedInstanceData::tags_table(
@@ -4785,25 +4899,33 @@ pub type Suspend = i32;
 pub const kSuspend: Suspend = 0;
 pub const kNoSuspend: Suspend = 1;
 
-// kStressSwitch: switch to a secondary stack, but without the JSPI semantics:
-// do not handle async imports and do not return a Promise. For testing only.
+/// kStressSwitch: switch to a secondary stack, but without the JSPI semantics:
+/// do not handle async imports and do not return a Promise. For testing only.
 pub type Promise = i32;
 pub const kPromise: Promise = 0;
 pub const kNoPromise: Promise = 1;
 pub const kStressSwitch: Promise = 2;
 
-// Calls to Wasm imports are handled in several different ways, depending on the
-// type of the target function/callable and whether the signature matches the
-// argument arity.
+/// Calls to Wasm imports are handled in several different ways, depending on the
+/// type of the target function/callable and whether the signature matches the
+/// argument arity.
 pub type ImportCallKind = u8;
 pub mod import_call_kind {
+    /// static Wasm->Wasm type error
     pub const kLinkError: u8 = 0;
+    /// runtime Wasm->JS type error
     pub const kRuntimeTypeError: u8 = 1;
+    /// fast Wasm->C-API call
     pub const kWasmToCapi: u8 = 2;
+    /// fast Wasm->JS Fast API C call
     pub const kWasmToJSFastApi: u8 = 3;
+    /// fast Wasm->Wasm call
     pub const kWasmToWasm: u8 = 4;
+    /// Wasm->JS call reusing an existing wrapper
     pub const kReexportedJSFunction: u8 = 5;
+    /// fast Wasm->JS call
     pub const kJSFunction: u8 = 6;
+    /// For everything else, there's the call builtin.
     pub const kUseCallBuiltin: u8 = 7;
 }
 
@@ -4813,11 +4935,11 @@ pub const kPrecreateExternal: PrecreateExternal = true;
 
 pub const kDefaultImportCallKind: ImportCallKind = import_call_kind::kJSFunction;
 
-// Resolves which import call wrapper is required for the given JS callable.
-// Provides the kind of wrapper needed, the ultimate target callable, and the
-// suspender object if applicable. Note that some callables (e.g. a
-// {WasmExportedFunction}) just wrap another target, which is why the ultimate
-// target is provided as well.
+/// Resolves which import call wrapper is required for the given JS callable.
+/// Provides the kind of wrapper needed, the ultimate target callable, and the
+/// suspender object if applicable. Note that some callables (e.g. a
+/// {WasmExportedFunction}) just wrap another target, which is why the ultimate
+/// target is provided as well.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResolvedWasmImport {
@@ -4841,21 +4963,21 @@ impl ResolvedWasmImport {
     #[inline]
     pub unsafe fn callable(this: *const Self) -> DirectHandle<JSReceiver> { (*this).callable_ }
 
-    // Avoid reading function data from the result of `callable()`, because it
-    // might have been corrupted in the meantime (in a compromised sandbox).
-    // Instead, use this cached copy.
+    /// Avoid reading function data from the result of `callable()`, because it
+    /// might have been corrupted in the meantime (in a compromised sandbox).
+    /// Instead, use this cached copy.
     #[inline]
     pub unsafe fn trusted_function_data(this: *const Self) -> DirectHandle<WasmFunctionData> {
         (*this).trusted_function_data_
     }
 }
 
-// Wrapper information required for graph building.
+/// Wrapper information required for graph building.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WrapperCompilationInfo {
     pub code_kind: CodeKind,
-    // For wasm-js wrappers only:
+    /// For wasm-js wrappers only:
     pub import_kind: ImportCallKind,
     pub expected_arity: i32,
     pub suspend: Suspend,

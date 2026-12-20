@@ -20,6 +20,7 @@ impl LogType {
     pub unsafe fn new(out: *mut ostream) -> Self { Self { out_: out } }
 }
 
+/// FIXME: Add locking to output.
 pub unsafe fn op_shl_i8_ptr(log: *mut LogType, value: *const *mut i8) -> *mut LogType {
     if !(*log).out_.is_null() {
         op_shl_char_traits_i8_i8_ptr((*log).out_, *value);

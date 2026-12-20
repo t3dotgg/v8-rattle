@@ -16,5 +16,6 @@ use crate::lib::map::{__map_const_iterator, map_string_SymbolInfo};
 pub unsafe fn end_map_string_SymbolInfo(
     __c: *const map_string_SymbolInfo,
 ) -> __map_const_iterator<__tree_const_iterator_b076> {
+    // --------
     map_string_SymbolInfo::end_const::<__tree_node_98ed>(__c)
 }

@@ -8,34 +8,56 @@ use crate::src::base::bounds::base_IsInRange_T_T_T_20_971a3;
 
 pub type FunctionKind = u8;
 pub mod function_kind {
+    /// BEGIN constructable functions
     pub const kNormalFunction: u8 = 0;
     pub const kModule: u8 = 1;
     pub const kModuleWithTopLevelAwait: u8 = 2;
+    /// BEGIN class constructors
+    /// BEGIN base constructors
     pub const kBaseConstructor: u8 = 3;
+    /// BEGIN default constructors
     pub const kDefaultBaseConstructor: u8 = 4;
+    /// END base constructors
+    /// BEGIN derived constructors
     pub const kDefaultDerivedConstructor: u8 = 5;
+    /// END default constructors
     pub const kDerivedConstructor: u8 = 6;
+    /// END derived constructors
+    /// END class constructors
+    /// END constructable functions.
+    /// BEGIN accessors
     pub const kGetterFunction: u8 = 7;
     pub const kStaticGetterFunction: u8 = 8;
     pub const kSetterFunction: u8 = 9;
     pub const kStaticSetterFunction: u8 = 10;
+    /// END accessors
+    /// BEGIN arrow functions
     pub const kArrowFunction: u8 = 11;
+    /// BEGIN async functions
     pub const kAsyncArrowFunction: u8 = 12;
+    /// END arrow functions
     pub const kAsyncFunction: u8 = 13;
+    /// BEGIN concise methods 1
     pub const kAsyncConciseMethod: u8 = 14;
     pub const kStaticAsyncConciseMethod: u8 = 15;
+    /// BEGIN generators
     pub const kAsyncConciseGeneratorMethod: u8 = 16;
     pub const kStaticAsyncConciseGeneratorMethod: u8 = 17;
+    /// END concise methods 1
     pub const kAsyncGeneratorFunction: u8 = 18;
+    /// END async functions
     pub const kGeneratorFunction: u8 = 19;
+    /// BEGIN concise methods 2
     pub const kConciseGeneratorMethod: u8 = 20;
     pub const kStaticConciseGeneratorMethod: u8 = 21;
+    /// END generators
     pub const kConciseMethod: u8 = 22;
     pub const kStaticConciseMethod: u8 = 23;
     pub const kClassMembersInitializerFunction: u8 = 24;
     pub const kClassMembersInitializerFunctionPrecededByStatic: u8 = 25;
     pub const kClassStaticInitializerFunction: u8 = 26;
     pub const kClassStaticInitializerFunctionPrecededByMember: u8 = 27;
+    /// END concise methods 2
     pub const kInvalid: u8 = 28;
     pub const kLastFunctionKind: u8 = kClassStaticInitializerFunctionPrecededByMember;
 }

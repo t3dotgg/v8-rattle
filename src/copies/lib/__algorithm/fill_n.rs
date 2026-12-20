@@ -15,6 +15,8 @@ use crate::src::flags::flags::FlagValue;
 use crate::src::heap::cppgc_internal::free_list::FreeList_Entry;
 use crate::src::wasm::value_type::ValueType;
 
+// fill_n isn't specialized for std::memset, because the compiler already optimizes the loop to a call to std::memset.
+
 #[inline]
 pub unsafe fn __fill_n_5f3d(
     mut __first: __wrap_iter<*mut *mut FreeList_Entry>,

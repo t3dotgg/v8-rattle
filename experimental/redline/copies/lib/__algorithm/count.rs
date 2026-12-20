@@ -14,7 +14,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc6
 use crate::lib::__type_traits::invoke::__invoke___identity_ref;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
 
-// generic implementation
+/// generic implementation
 #[inline]
 pub unsafe fn __count_e337(
     mut __first: __wrap_iter<*const i8>,

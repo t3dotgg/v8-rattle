@@ -103,6 +103,8 @@ pub unsafe fn __make_heap_7a33(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_cb2b(__first, comp_ref, sift_down_n, start);
@@ -124,6 +126,8 @@ pub unsafe fn __make_heap_dfe8(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_2315(__first, comp_ref, sift_down_n, start);
@@ -145,6 +149,8 @@ pub unsafe fn __make_heap_1952(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d88d(__first, comp_ref, sift_down_n, start);
@@ -166,6 +172,8 @@ pub unsafe fn __make_heap_0329(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_b235(__first, comp_ref, sift_down_n, start);
@@ -183,6 +191,8 @@ pub unsafe fn __make_heap_2058(__first: *mut i32, __last: *mut i32, __comp: *mut
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_56a5(__first, comp_ref, sift_down_n, start);
@@ -205,6 +215,8 @@ pub unsafe fn __make_heap_6844(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d132(__first, comp_ref, sift_down_n, start);
@@ -226,6 +238,8 @@ pub unsafe fn __make_heap_dbe7(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_6130(__first, comp_ref, sift_down_n, start);
@@ -247,6 +261,8 @@ pub unsafe fn __make_heap_7c34(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_f75a(__first, comp_ref, sift_down_n, start);
@@ -268,6 +284,8 @@ pub unsafe fn __make_heap_f7d7(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_1a4c(__first, comp_ref, sift_down_n, start);
@@ -289,6 +307,8 @@ pub unsafe fn __make_heap_bf05(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_58f0(__first, comp_ref, sift_down_n, start);
@@ -310,6 +330,8 @@ pub unsafe fn __make_heap_86ba(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_8bfe(__first, comp_ref, sift_down_n, start);
@@ -327,6 +349,8 @@ pub unsafe fn __make_heap_719a(__first: AtomicSlot, __last: AtomicSlot, __comp: 
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_95c9(__first, comp_ref, sift_down_n, start);
@@ -349,6 +373,8 @@ pub unsafe fn __make_heap_d307(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_216b(__first, comp_ref, sift_down_n, start);
@@ -370,6 +396,8 @@ pub unsafe fn __make_heap_fc5c(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_8bfc(__first, comp_ref, sift_down_n, start);
@@ -391,6 +419,8 @@ pub unsafe fn __make_heap_5d5e(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_f6d3(__first, comp_ref, sift_down_n, start);
@@ -413,6 +443,8 @@ pub unsafe fn __make_heap_ab80(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_5cb0(__first, comp_ref, sift_down_n, start);
@@ -434,6 +466,8 @@ pub unsafe fn __make_heap_2df6(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_7ba9(__first, comp_ref, sift_down_n, start);
@@ -455,6 +489,8 @@ pub unsafe fn __make_heap_6819(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ddd2(__first, comp_ref, sift_down_n, start);
@@ -476,6 +512,8 @@ pub unsafe fn __make_heap_ed26(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_0398(__first, comp_ref, sift_down_n, start);
@@ -493,6 +531,8 @@ pub unsafe fn __make_heap_06e3(__first: *mut u32, __last: *mut u32, __comp: *mut
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_dafd(__first, comp_ref, sift_down_n, start);
@@ -515,6 +555,8 @@ pub unsafe fn __make_heap_WasmCode_ptr_ptr<T: Copy>(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_WasmCode_ptr_ptr::<T>(__first, comp_ref, sift_down_n, start);
@@ -536,6 +578,8 @@ pub unsafe fn __Cr___make_heap_T_T_fn_ref_33_a6ffd<T: Copy>(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __Cr___sift_down_T_fn_ref_isize_isize_29_11d4b::<T>(__first, comp_ref, sift_down_n, start);
@@ -557,6 +601,8 @@ pub unsafe fn __make_heap_4709(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_2584(__first, comp_ref, sift_down_n, start);
@@ -578,6 +624,8 @@ pub unsafe fn __Cr___make_heap_T_T_fn_ref_33_dd7bd<T: Copy>(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __Cr___sift_down_T_fn_ref_isize_isize_29_c9ee7::<T>(__first, comp_ref, sift_down_n, start);
@@ -599,6 +647,8 @@ pub unsafe fn __Cr___make_heap_T_T_fn_ref_33_0bff5<T: Copy>(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __Cr___sift_down_T_fn_ref_isize_isize_29_6a5ab::<T>(__first, comp_ref, sift_down_n, start);
@@ -621,6 +671,8 @@ pub unsafe fn __make_heap_c1fd(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_751c(__first, comp_ref, sift_down_n, start);
@@ -643,6 +695,8 @@ pub unsafe fn __make_heap_a23f(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_5512(__first, comp_ref, sift_down_n, start);
@@ -665,6 +719,8 @@ pub unsafe fn __make_heap_c0a1(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_561d(__first, comp_ref, sift_down_n, start);
@@ -687,6 +743,8 @@ pub unsafe fn __make_heap_5f7d(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_80f3(__first, comp_ref, sift_down_n, start);
@@ -709,6 +767,8 @@ pub unsafe fn __make_heap_49ce(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_62d5(__first, comp_ref, sift_down_n, start);
@@ -731,6 +791,8 @@ pub unsafe fn __make_heap_624e(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ca33(__first, comp_ref, sift_down_n, start);
@@ -753,6 +815,8 @@ pub unsafe fn __make_heap_cc2a(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_c293(__first, comp_ref, sift_down_n, start);
@@ -775,6 +839,8 @@ pub unsafe fn __make_heap_93c3(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_36bd(__first, comp_ref, sift_down_n, start);
@@ -797,6 +863,8 @@ pub unsafe fn __make_heap_8b34(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_b673(__first, comp_ref, sift_down_n, start);
@@ -819,6 +887,8 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_f64_ptr(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_6057(__first, comp_ref, sift_down_n, start);
@@ -841,6 +911,8 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_f32_ptr(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_1c40(__first, comp_ref, sift_down_n, start);
@@ -863,6 +935,8 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_i32_ptr(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_8d11(__first, comp_ref, sift_down_n, start);
@@ -885,6 +959,8 @@ pub unsafe fn __make_heap_239c(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d319(__first, comp_ref, sift_down_n, start);
@@ -907,6 +983,8 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_i16_ptr(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_55f8(__first, comp_ref, sift_down_n, start);
@@ -929,6 +1007,8 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_i8_ptr(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_9196(__first, comp_ref, sift_down_n, start);
@@ -951,6 +1031,8 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_u8_ptr(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_d51a(__first, comp_ref, sift_down_n, start);
@@ -973,6 +1055,8 @@ pub unsafe fn __make_heap__ClassicAlgPolicy_fn_ref_u32_ptr(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_4ac2(__first, comp_ref, sift_down_n, start);
@@ -995,6 +1079,8 @@ pub unsafe fn __make_heap_b1be(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_812c(__first, comp_ref, sift_down_n, start);
@@ -1017,6 +1103,8 @@ pub unsafe fn __make_heap_b0ea(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_31fe(__first, comp_ref, sift_down_n, start);
@@ -1039,6 +1127,8 @@ pub unsafe fn __make_heap_3fc0(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_7720(__first, comp_ref, sift_down_n, start);
@@ -1060,6 +1150,8 @@ pub unsafe fn __make_heap_3be2(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_0f57(__first, comp_ref, sift_down_n, start);
@@ -1077,6 +1169,8 @@ pub unsafe fn __make_heap_173d(__first: *mut string, __last: *mut string, __comp
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_f8fa(__first, comp_ref, sift_down_n, start);
@@ -1098,6 +1192,8 @@ pub unsafe fn __make_heap_d64c(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_a69f(__first, comp_ref, sift_down_n, start);
@@ -1119,6 +1215,8 @@ pub unsafe fn __make_heap_e590(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_635d(__first, comp_ref, sift_down_n, start);
@@ -1141,6 +1239,8 @@ pub unsafe fn __make_heap_5117(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_4e10(__first, comp_ref, sift_down_n, start);
@@ -1163,6 +1263,8 @@ pub unsafe fn __make_heap_53f8(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_adf1(__first, comp_ref, sift_down_n, start);
@@ -1185,6 +1287,8 @@ pub unsafe fn __make_heap_8f47(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_253c(__first, comp_ref, sift_down_n, start);
@@ -1207,6 +1311,8 @@ pub unsafe fn __make_heap_6205(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ea4f(__first, comp_ref, sift_down_n, start);
@@ -1225,6 +1331,8 @@ pub unsafe fn __make_heap_156e(__first: UnalignedSlot<i8>, __last: UnalignedSlot
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_0d45(__first, comp_ref, sift_down_n, start);
@@ -1243,6 +1351,8 @@ pub unsafe fn __make_heap_2a0a(__first: UnalignedSlot<u8>, __last: UnalignedSlot
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_0093(__first, comp_ref, sift_down_n, start);
@@ -1265,6 +1375,8 @@ pub unsafe fn __make_heap_449e(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_c1d0(__first, comp_ref, sift_down_n, start);
@@ -1287,6 +1399,8 @@ pub unsafe fn __make_heap_f112(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_5eef(__first, comp_ref, sift_down_n, start);
@@ -1309,6 +1423,8 @@ pub unsafe fn __make_heap_d563(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ecb5(__first, comp_ref, sift_down_n, start);
@@ -1331,6 +1447,8 @@ pub unsafe fn __make_heap_8c24(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_ba2f(__first, comp_ref, sift_down_n, start);
@@ -1348,6 +1466,8 @@ pub unsafe fn __make_heap_5d36(__first: *mut *mut Capture, __last: *mut *mut Cap
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_48c6(__first, comp_ref, sift_down_n, start);
@@ -1369,6 +1489,8 @@ pub unsafe fn __make_heap_9445(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_6037(__first, comp_ref, sift_down_n, start);
@@ -1391,6 +1513,8 @@ pub unsafe fn __make_heap_1d04(
     // improvement only for arithmetic types.
     let sift_down_n: i32 = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_f0fa(__first, comp_ref, sift_down_n, start);
@@ -1413,6 +1537,8 @@ pub unsafe fn __make_heap_a832(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_4beb(__first, comp_ref, sift_down_n, start);
@@ -1434,6 +1560,8 @@ pub unsafe fn __make_heap_d88e(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_5a8b(__first, comp_ref, sift_down_n, start);
@@ -1455,6 +1583,8 @@ pub unsafe fn __make_heap_5d23(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down_50fb(__first, comp_ref, sift_down_n, start);
@@ -1476,6 +1606,8 @@ pub unsafe fn __make_heap__RangeAlgPolicy_c248(
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down__RangeAlgPolicy_3019(__first, comp_ref, sift_down_n, start);
@@ -1493,6 +1625,8 @@ pub unsafe fn __make_heap__RangeAlgPolicy_dde7(__first: *mut i32, __last: *mut i
     // improvement only for arithmetic types.
     let sift_down_n: isize = if assume_both_children { if (n & 1) != 0 { n } else { n.wrapping_sub(1) } } else { n };
     if n > 1 {
+        // start from the first parent, there is no need to consider children
+
         let mut start = sift_down_n.wrapping_sub(2) / 2;
         while start >= 0 {
             __sift_down__RangeAlgPolicy_b8c1(__first, comp_ref, sift_down_n, start);

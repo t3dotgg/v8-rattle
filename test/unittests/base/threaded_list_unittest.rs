@@ -121,9 +121,11 @@ impl ThreadedListTest {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const ThreadedListTest_VTABLE.0.0.slots as *const rt::Table;
-        rt::construct_array(&raw mut (*this).nodes as *mut ThreadedListTestNode, 5usize, |e_1| {
-            *e_1 = ThreadedListTestNode::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).nodes as *mut ThreadedListTestNode,
+            rt::len(&raw const (*this).nodes),
+            |e_1| *e_1 = ThreadedListTestNode::new(),
+        );
         ThreadedListBase::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::ctor(&raw mut (*this).list);
         ThreadedListBase_ThreadedListTestNode_EmptyBase::ctor(&raw mut (*this).normal_next_list);
         ThreadedListBase::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::ctor(
@@ -147,6 +149,7 @@ impl ThreadedListTest {
                 (&raw mut (*this).nodes as *mut ThreadedListTestNode).add(i),
             );
         }
+        // Verify if setup worked
         rt::check!(
             ThreadedListBase::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::base_Verify_const_83019(
                 &raw const (*this).list
@@ -225,6 +228,7 @@ impl ThreadedListTest {
 
     #[inline]
     pub unsafe fn TearDown(this: *mut Self) {
+        // Check if the normal list threaded through next is still untouched.
         rt::check!(
             ThreadedListBase_ThreadedListTestNode_EmptyBase::base_Verify_const_3fe4a(
                 &raw const (*this).normal_next_list
@@ -1662,6 +1666,7 @@ impl ThreadedListTest_Remove_Test {
             5,
         );
         rt::check!(_cmp, V8_Fatal, c"list.LengthForTest() == 5");
+        // Remove first
         let _cmp = base_CmpEQImpl_T_T_424_a67a9::<ThreadedListTestNode>(
             ThreadedListBase::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::first(
                 &raw const (*this).base.list,

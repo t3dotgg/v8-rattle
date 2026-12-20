@@ -19,11 +19,11 @@ use crate::src::base::logging::{CmpGTImpl_usize_usize, CmpLTImpl_usize_usize, Cm
 use crate::src::base::macros::{IsAligned_usize_usize, RoundUp_usize};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 
-// If |free_size| < |region_size| * |kMaxLoadFactorForRandomization| stop trying
-// to randomize region allocation.
+/// If |free_size| < |region_size| * |kMaxLoadFactorForRandomization| stop trying
+/// to randomize region allocation.
 pub const kMaxLoadFactorForRandomization: f64 = 0.40;
 
-// Max number of attempts to allocate page at random address.
+/// Max number of attempts to allocate page at random address.
 pub const kMaxRandomizationAttempts: i32 = 3;
 
 impl RegionAllocator {
@@ -90,6 +90,7 @@ impl RegionAllocator {
         set_Region_ptr_AddressEndOrder::__Cr_dtor_573f9(&raw mut (*this).all_regions_);
     }
 
+    /// Returns region containing given address or nullptr.
     pub unsafe fn FindRegion(this: *mut Self, address: usize) -> __tree_const_iterator_Region_ptr_f53d {
         if !(*this).whole_region_.base.contains(address) {
             return set_Region_ptr_AddressEndOrder::__Cr_end_f4c17::<
@@ -98,9 +99,13 @@ impl RegionAllocator {
         }
         let mut key = RegionAllocator_Region::new(address, 0, region_allocator_region_state::kFree);
         let iter = set_Region_ptr_AddressEndOrder::upper_bound(&raw mut (*this).all_regions_, &&raw mut key);
+        // Regions in |all_regions_| are compared by end() values and key's end()
+        // points exactly to the address we are querying, so the upper_bound will
+        // find the region whose |end()| is greater than the requested address.
         iter
     }
 
+    /// Adds given region to the set of free regions.
     pub unsafe fn FreeListAddRegion(this: *mut Self, region: *mut RegionAllocator_Region) {
         (*this).free_size_ = (*this).free_size_.wrapping_add((*region).base.size());
         set_Region_ptr_SizeAddressOrder::__Cr_insert_Region_ptr_ref_e100e(
@@ -109,6 +114,7 @@ impl RegionAllocator {
         );
     }
 
+    /// Finds best-fit free region for given size.
     pub unsafe fn FreeListFindRegion(this: *mut Self, size: usize) -> *mut RegionAllocator_Region {
         let mut key = RegionAllocator_Region::new(0, size, region_allocator_region_state::kFree);
         let iter =
@@ -128,6 +134,7 @@ impl RegionAllocator {
         }
     }
 
+    /// Finds largest free region for given size.
     pub unsafe fn FreeListFindLargestRegion(this: *const Self, size: usize) -> *mut RegionAllocator_Region {
         let mut region: *mut RegionAllocator_Region = std::ptr::null_mut::<RegionAllocator_Region>();
         let mut begin_1 = set_Region_ptr_SizeAddressOrder::__Cr_begin_const_c3da7::<
@@ -160,6 +167,7 @@ impl RegionAllocator {
         if !region.is_null() { (*region).base.size() } else { 0 }
     }
 
+    /// Removes given region from the set of free regions.
     pub unsafe fn FreeListRemoveRegion(this: *mut Self, region: *mut RegionAllocator_Region) {
         let iter =
             set_Region_ptr_SizeAddressOrder::find_Region_ptr_ref(&raw mut (*this).free_regions_, &raw const region);
@@ -169,6 +177,8 @@ impl RegionAllocator {
         >(&raw mut (*this).free_regions_, iter);
     }
 
+    /// Splits given |region| into two: one of |new_size| size and a new one
+    /// having the rest. The new region is returned.
     pub unsafe fn Split(
         this: *mut Self,
         region: *mut RegionAllocator_Region,
@@ -185,6 +195,7 @@ impl RegionAllocator {
                 new_size,
             );
         }
+        // Create new region and put it to the lists after the |region|.
         let state = RegionAllocator_Region::state(region);
         let new_region = rt::new_at(
             rt::operator_new(size_of::<RegionAllocator_Region>()) as *mut RegionAllocator_Region,
@@ -210,6 +221,7 @@ impl RegionAllocator {
         new_region
     }
 
+    /// For two coalescing regions merges |next| to |prev| and deletes |next|.
     pub unsafe fn Merge(
         this: *mut Self,
         prev_iter: __tree_const_iterator_Region_ptr_f53d,
@@ -227,12 +239,15 @@ impl RegionAllocator {
         AddressRegion::set_size(prev as *mut AddressRegion, (*prev).base.size().wrapping_add((*next).base.size()));
         set_Region_ptr_AddressEndOrder::__Cr_erase_T_56d1d::<
             __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
-        >(&raw mut (*this).all_regions_, next_iter);
+        >(&raw mut (*this).all_regions_, next_iter); // prev_iter stays valid.
+        // The |next| region must already not be in the free list.
         if !next.is_null() {
             rt::operator_delete(next as *mut rt::c_void);
         }
     }
 
+    /// Allocates region of |size| (must be |page_size|-aligned). Returns
+    /// the address of the region on success or kAllocationFailure.
     pub unsafe fn AllocateRegion(
         this: *mut Self,
         size: usize,
@@ -259,6 +274,7 @@ impl RegionAllocator {
         (*region).base.begin()
     }
 
+    /// Same as above but tries to randomize the region displacement.
     pub unsafe fn AllocateRegion_RandomNumberGenerator_ptr(
         this: *mut Self,
         rng: *mut RandomNumberGenerator,
@@ -278,10 +294,20 @@ impl RegionAllocator {
                     return address;
                 }
             }
+            // Fall back to free list allocation.
         }
         Self::AllocateRegion(this, size, region_allocator_allocation_strategy::kFirstFit)
     }
 
+    /// Allocates region of |size| at |requested_address| if it's free. Both the
+    /// address and the size must be |page_size|-aligned. On success returns
+    /// true.
+    /// This kind of allocation is supposed to be used during setup phase to mark
+    /// certain regions as used or for randomizing regions displacement.
+    /// By default regions are marked as used, but can also be allocated as
+    /// RegionState::kExcluded to prevent the RegionAllocator from using that
+    /// memory range, which is useful when reserving any area to remap shared
+    /// memory into.
     pub unsafe fn AllocateRegionAt(
         this: *mut Self,
         requested_address: usize,
@@ -329,6 +355,9 @@ impl RegionAllocator {
         true
     }
 
+    /// Allocates a region of |size| aligned to |alignment|. The size and alignment
+    /// must be a multiple of |page_size|. Returns the address of the region on
+    /// success or kAllocationFailure.
     pub unsafe fn AllocateAlignedRegion(this: *mut Self, size: usize, alignment: usize) -> usize {
         if size == 0 || size > (*this).whole_region_.base.size() {
             return Self::kAllocationFailure;
@@ -359,6 +388,9 @@ impl RegionAllocator {
         (*region).base.begin()
     }
 
+    /// Attempts to allocate a region of the given size and alignment at the
+    /// specified address but fall back to allocating the region elsewhere if
+    /// necessary.
     pub unsafe fn AllocateRegion_usize(this: *mut Self, hint: usize, size: usize, alignment: usize) -> usize {
         if size == 0 || size > (*this).whole_region_.base.size() {
             return Self::kAllocationFailure;
@@ -377,6 +409,10 @@ impl RegionAllocator {
         address
     }
 
+    /// Decreases size of the previously allocated region at |address|, returns
+    /// freed size. |new_size| must be |page_size|-aligned and
+    /// less than or equal to current region's size. Setting new size to zero
+    /// frees the region. |free_region| is as for FreeRegion().
     pub unsafe fn TrimRegion(
         this: *mut Self,
         address: usize,
@@ -402,6 +438,7 @@ impl RegionAllocator {
         if (*region).base.begin() != address || !RegionAllocator_Region::is_allocated(region) {
             return 0;
         }
+        // The region must not be in the free list.
         if new_size >= (*region).base.size() {
             return 0;
         }
@@ -455,6 +492,8 @@ impl RegionAllocator {
         size
     }
 
+    /// Tries to grow the region at |address| to the size |new_size|. Returns true
+    /// on success.
     pub unsafe fn TryGrowRegion(this: *mut Self, address: usize, new_size: usize) -> bool {
         if new_size == 0 || new_size > (*this).whole_region_.base.size() {
             return false;
@@ -475,6 +514,7 @@ impl RegionAllocator {
         if (*region).base.begin() != address || !RegionAllocator_Region::is_allocated(region) {
             return false;
         }
+        // The region must not be in the free list.
         if new_size <= (*region).base.size() {
             return false;
         }
@@ -494,6 +534,8 @@ impl RegionAllocator {
         true
     }
 
+    /// If there is a used region starting at given address returns its size
+    /// otherwise 0.
     pub unsafe fn CheckRegion(this: *mut Self, address: usize) -> usize {
         let region_iter = Self::FindRegion(this, address);
         if __Cr_op_eq_T_T_750d1::<
@@ -514,6 +556,7 @@ impl RegionAllocator {
         (*region).base.size()
     }
 
+    /// Returns true if there are no pages allocated in given region.
     pub unsafe fn IsFree(this: *mut Self, address: usize, size: usize) -> bool {
         rt::check!(Self::contains(this, address, size), V8_Fatal, c"contains(address, size)");
         let region_iter = Self::FindRegion(this, address);
@@ -626,33 +669,33 @@ impl RegionAllocator {
     }
 }
 
-// Helper class for managing used/free regions within [address, address+size)
-// region. Minimum allocation unit is |page_size|. Requested allocation size
-// is rounded up to |page_size|.
-// The region allocation algorithm implements best-fit with coalescing strategy:
-// it tries to find a smallest suitable free region upon allocation and tries
-// to merge region with its neighbors upon freeing.
-//
-// This class does not perform any actual region reservation.
-// Not thread-safe.
+/// Helper class for managing used/free regions within [address, address+size)
+/// region. Minimum allocation unit is |page_size|. Requested allocation size
+/// is rounded up to |page_size|.
+/// The region allocation algorithm implements best-fit with coalescing strategy:
+/// it tries to find a smallest suitable free region upon allocation and tries
+/// to merge region with its neighbors upon freeing.
+///
+/// This class does not perform any actual region reservation.
+/// Not thread-safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegionAllocator {
-    // The whole region.
+    /// The whole region.
     pub whole_region_: RegionAllocator_Region,
-    // Number of |page_size_| in the whole region.
+    /// Number of |page_size_| in the whole region.
     pub region_size_in_pages_: usize,
-    // If the free size is less than this value - stop trying to randomize the
-    // allocation addresses.
+    /// If the free size is less than this value - stop trying to randomize the
+    /// allocation addresses.
     pub max_load_for_randomization_: usize,
-    // Size of all free regions.
+    /// Size of all free regions.
     pub free_size_: usize,
-    // Minimum region size. Must be a pow of 2.
+    /// Minimum region size. Must be a pow of 2.
     pub page_size_: usize,
     pub all_regions_: set_Region_ptr_AddressEndOrder,
-    // Free regions ordered by sizes and addresses.
+    /// Free regions ordered by sizes and addresses.
     pub free_regions_: set_Region_ptr_SizeAddressOrder,
-    // Callbacks called when regions are split or merged.
+    /// Callbacks called when regions are split or merged.
     pub on_split_: __Cr_function_fn_bc47d,
     pub on_merge_: __Cr_function_fn_bc47d,
 }
@@ -668,23 +711,28 @@ impl RegionAllocator {
 
 pub type RegionAllocator_RegionState = i32;
 pub mod region_allocator_region_state {
+    /// The region can be allocated from.
     pub const kFree: i32 = 0;
+    /// The region has been carved out of the wider area and is not allocatable.
     pub const kExcluded: i32 = 1;
+    /// The region has been allocated and is managed by a RegionAllocator.
     pub const kAllocated: i32 = 2;
 }
 
 pub type RegionAllocator_AllocationStrategy = i32;
 pub mod region_allocator_allocation_strategy {
+    /// Allocates in the first large enough free region.
     pub const kFirstFit: i32 = 0;
+    /// Allocates in the largest free region.
     pub const kLargestFit: i32 = 1;
 }
 
 impl RegionAllocator {
-    // Frees region at given |address|, returns the size of the region.
-    // There must be a used region starting at given address otherwise nothing
-    // will be freed and 0 will be returned.
-    // If |free_region| is given, it receives the free region that the freed
-    // region became part of, after merging with any free neighbours.
+    /// Frees region at given |address|, returns the size of the region.
+    /// There must be a used region starting at given address otherwise nothing
+    /// will be freed and 0 will be returned.
+    /// If |free_region| is given, it receives the free region that the freed
+    /// region became part of, after merging with any free neighbours.
     #[inline]
     pub unsafe fn FreeRegion(this: *mut Self, address: usize, free_region: *mut AddressRegion) -> usize {
         Self::TrimRegion(this, address, 0, free_region)
@@ -704,12 +752,12 @@ impl RegionAllocator {
         (*this).whole_region_.base.contains_usize(address, size)
     }
 
-    // Total size of not yet acquired regions.
+    /// Total size of not yet acquired regions.
     #[inline]
     pub unsafe fn free_size(this: *const Self) -> usize { (*this).free_size_ }
 
-    // The alignment of the allocated region's addresses and granularity of
-    // the allocated region's sizes.
+    /// The alignment of the allocated region's addresses and granularity of
+    /// the allocated region's sizes.
     #[inline]
     pub unsafe fn page_size(this: *const Self) -> usize { (*this).page_size_ }
 }

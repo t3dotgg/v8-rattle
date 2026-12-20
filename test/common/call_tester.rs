@@ -1529,7 +1529,7 @@ impl CallHelper<()> {
     }
 }
 
-// A call helper that calls the given code object assuming C calling convention.
+/// A call helper that calls the given code object assuming C calling convention.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeRunner_i32 {

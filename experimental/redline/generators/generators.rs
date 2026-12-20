@@ -199,7 +199,7 @@ impl FnGenerator {
     }
 }
 
-// Shorthands.
+/// Shorthands.
 pub unsafe fn T(ctx: *mut GenContext) -> *mut Tree { GenContext::tree(ctx) }
 
 pub unsafe fn Push(out: *mut __Cr_vector_Statement_ptr_35b77, s: *mut Statement) -> *mut Statement {
@@ -207,13 +207,13 @@ pub unsafe fn Push(out: *mut __Cr_vector_Statement_ptr_35b77, s: *mut Statement)
     s
 }
 
-// The name declared by the last cg.Declare() (it registers the variable at
-// the front of the visible list).
+/// The name declared by the last cg.Declare() (it registers the variable at
+/// the front of the visible list).
 pub unsafe fn LastDeclared(ctx: *mut GenContext) -> basic_string_view<i8, char_traits_i8> {
     (*vector_Variable::front(&raw mut (*ctx).visible)).name
 }
 
-// A loop counter bound that is small most of the time.
+/// A loop counter bound that is small most of the time.
 pub unsafe fn LoopCount(r: *mut Random) -> f64 {
     // Mostly small: a handful of iterations is enough to warm up feedback,
     // and %OptimizeOsr()/%OptimizeFunctionOnNextCall() replace long warm-up
@@ -221,9 +221,9 @@ pub unsafe fn LoopCount(r: *mut Random) -> f64 {
     *(LoopCount_kCounts.p() as *const f64).add(Random::Index(r, size_of::<[f64; 15]>() / size_of::<f64>()))
 }
 
-// Mostly small: a handful of iterations is enough to warm up feedback,
-// and %OptimizeOsr()/%OptimizeFunctionOnNextCall() replace long warm-up
-// loops (which only cost time and timeouts).
+/// Mostly small: a handful of iterations is enough to warm up feedback,
+/// and %OptimizeOsr()/%OptimizeFunctionOnNextCall() replace long warm-up
+/// loops (which only cost time and timeouts).
 pub static LoopCount_kCounts: rt::Const<[f64; 15]> =
     rt::Const::new([1.0, 2.0, 3.0, 3.0, 4.0, 5.0, 5.0, 8.0, 1e01, 1e01, 16.0, 2e01, 32.0, 1e02, 1e03]);
 
@@ -248,7 +248,7 @@ pub unsafe fn start_kInnerBodyMaxStatements() {
     );
 }
 
-// A nested body for a loop/if/try at this position.
+/// A nested body for a loop/if/try at this position.
 pub unsafe fn InnerBody(
     ret: *mut __Cr_vector_Statement_ptr_35b77,
     ctx: *mut GenContext,
@@ -268,8 +268,8 @@ pub unsafe fn InnerBody(
     );
 }
 
-// The context of a class field initializer at this position: strict code
-// with `this`, but without `arguments`.
+/// The context of a class field initializer at this position: strict code
+/// with `this`, but without `arguments`.
 pub unsafe fn ClassFieldContext(ret: *mut GenContext, ctx: *const GenContext) {
     GenContext::Nested(ret, ctx, true, true, false, false);
     let _nested = rt::guard(ret);
@@ -280,7 +280,7 @@ pub unsafe fn ClassFieldContext(ret: *mut GenContext, ctx: *const GenContext) {
     core::mem::forget(_nested);
 }
 
-// The context of the body of a plain class method at this position.
+/// The context of the body of a plain class method at this position.
 pub unsafe fn ClassMethodContext(ret: *mut GenContext, ctx: *const GenContext) {
     GenContext::Nested(ret, ctx, true, false, false, false);
     let _nested = rt::guard(ret);
@@ -288,6 +288,9 @@ pub unsafe fn ClassMethodContext(ret: *mut GenContext, ctx: *const GenContext) {
     (*ret).syntax.in_method = true;
     core::mem::forget(_nested);
 }
+
+// --- value declarations
+// ---------------------------------------------------------
 
 pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     rt::local!(m, WasmModule);
@@ -997,6 +1000,9 @@ pub unsafe fn start_kUninitializedDeclBranchChance() {
     );
 }
 
+/// `let v;`: the variable is undefined until code assigns to it. Its type
+/// guess is a number, so later generators assign numbers to it and compute
+/// with it. Thus it is undefined on some paths and a number on others.
 pub unsafe fn GenUninitializedDecl(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1383,7 +1389,7 @@ pub unsafe fn GenTemplateDecl(
         Tunable::AsInt(kTemplateDeclMaxSubstitutions.p()) as isize,
     ) as i32;
     for _ in 0..n {
-        vector_string_view::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1088_ae7ba(
+        vector_string_view::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1091_ae7ba(
             &raw mut strings,
             *(GenTemplateDecl_kParts.p() as *const *const i8)
                 .add(Random::Index(r, size_of::<[*const i8; 8]>() / size_of::<*const i8>())),
@@ -1415,7 +1421,7 @@ pub unsafe fn GenTemplateDecl(
                         t_1.live()
                     })
             } {
-                value = std::ptr::null_mut::<Expression>();
+                value = std::ptr::null_mut::<Expression>(); // a fallback to a variable of unknown type
             }
             __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
                 &raw mut expressions,
@@ -1428,7 +1434,7 @@ pub unsafe fn GenTemplateDecl(
             CodeGen::Value(cg, js_type::kUnknown, 1),
         );
     }
-    vector_string_view::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1088_ae7ba(
+    vector_string_view::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1091_ae7ba(
         &raw mut strings,
         *(GenTemplateDecl_kParts.p() as *const *const i8)
             .add(Random::Index(r, size_of::<[*const i8; 8]>() / size_of::<*const i8>())),
@@ -1819,6 +1825,9 @@ pub unsafe fn GenDestructuring(
     }
     true
 }
+
+// --- functions and classes
+// ------------------------------------------------------
 
 pub static kFunctionDeclMaxParams: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -2671,7 +2680,7 @@ pub unsafe fn GenClassDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
             Random::SmallCount(r, Tunable::AsInt(kClassDeclConstructorMaxStatements.p()), 0.5),
         );
         let _more = rt::guard(more);
-        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
             &raw mut body,
             __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(&raw mut body)),
             __Cr_vector_Statement_ptr_35b77::begin(more),
@@ -2905,6 +2914,9 @@ pub unsafe fn GenIife(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vec
     true
 }
 
+// --- operations
+// -----------------------------------------------------------------
+
 pub unsafe fn GenBinaryOp(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let v = CodeGen::BinaryOperation(cg, 0);
     Push(
@@ -3066,7 +3078,7 @@ pub unsafe fn GenAssignment(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
     true
 }
 
-// `object?.name` or `object?.[key]` from a property load.
+/// `object?.name` or `object?.[key]` from a property load.
 pub unsafe fn OptionalChain(t: *mut Tree, load: *mut Expression) -> *mut Expression {
     if !(*load).base.Is::<{ MemberExpression::kKind }>() {
         return load;
@@ -3418,7 +3430,7 @@ pub unsafe fn start_kMethodCallTypedReceiverChance() {
     Tunable::ctor(kMethodCallTypedReceiverChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.MethodCall.typed_receiver_chance".as_ptr(), __size_: 43, _of: std::marker::PhantomData }, 0.6, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that the receiver is a visible variable of a builtin type with its own methods, if there is one (Fuzzilli's MethodCallGenerator calls the methods of the receiver's type)".as_ptr(), __size_: 181, _of: std::marker::PhantomData });
 }
 
-// The result type of `object.name(...)` in the model, or kUnknown.
+/// The result type of `object.name(...)` in the model, or kUnknown.
 pub unsafe fn MethodResultType(
     ctx: *mut GenContext,
     object: *mut Expression,
@@ -3451,6 +3463,7 @@ pub unsafe fn MethodResultType(
     js_type::kUnknown
 }
 
+/// CodeGenerators.swift:2262 (MethodCallGenerator).
 pub unsafe fn GenMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -3632,7 +3645,7 @@ pub unsafe fn GenFunctionCall(
                     CodeGen::Value(cg, js_type::kUnknown, 1),
                 );
             }
-            __Cr_vector_Expression_ptr_1a37f::__Cr_insert_T_T_T_539_c4e87(
+            __Cr_vector_Expression_ptr_1a37f::__Cr_insert_T_T_T_542_c4e87(
                 args,
                 __wrap_iter::<*const *mut Expression>::new_T_56(__Cr_vector_Expression_ptr_1a37f::end(args)),
                 __Cr_vector_Expression_ptr_1a37f::begin(&raw mut typed),
@@ -3972,6 +3985,9 @@ pub unsafe fn start_kSpreadCallSpreadChance() {
     );
 }
 
+/// Spreads take any iterable kind: strings, Maps, Sets, typed arrays,
+/// iterators and generator objects (AnyIterable), several times in one call,
+/// as in Fuzzilli's *CallWithSpreadGenerator (CodeGenerators.swift:2283-2373).
 pub unsafe fn GenSpreadCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     if Random::Chance(r, Tunable::call(kSpreadCallMethodChance.p())) {
@@ -4064,6 +4080,9 @@ pub unsafe fn GenSpreadCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
     true
 }
 
+// --- control flow
+// ---------------------------------------------------------------
+
 pub static kCountedLoopMaxStatements: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kCountedLoopMaxStatements() {
@@ -4134,9 +4153,9 @@ pub unsafe fn start_kCountedLoopZeroChance() {
     );
 }
 
-// `v.length` for a visible variable that is not null or undefined, or
-// nullptr. An untyped variable gets `v?.length`, because it can be
-// undefined, for example a parameter without an argument.
+/// `v.length` for a visible variable that is not null or undefined, or
+/// nullptr. An untyped variable gets `v?.length`, because it can be
+/// undefined, for example a parameter without an argument.
 pub unsafe fn LengthOfVariable(ctx: *mut GenContext) -> *mut Expression {
     let mut candidates = vector_const_Variable_ptr::new();
     let _candidates = rt::guard(&raw mut candidates);
@@ -5333,6 +5352,8 @@ pub unsafe fn start_kBreakContinueLabelChance() {
     );
 }
 
+/// Fuzzilli's LoopBreakGenerator and ContinueGenerator
+/// (CodeGenerators.swift:3026, :3031) also name a label.
 pub unsafe fn GenBreakContinue(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -5406,8 +5427,11 @@ pub unsafe fn GenBreakContinue(
     true
 }
 
-// Picks a function to compile: a visible function variable, or a fresh one.
-// `*is_generator` tells if the function is a fresh generator function.
+// --- JIT
+// ------------------------------------------------------------------------
+
+/// Picks a function to compile: a visible function variable, or a fresh one.
+/// `*is_generator` tells if the function is a fresh generator function.
 pub unsafe fn FunctionForJit(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -5426,7 +5450,7 @@ pub unsafe fn FunctionForJit(
     if !GenFunctionDecl(ctx, cg, &raw mut decl) {
         return std::ptr::null_mut::<Identifier>();
     }
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
         out,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(out)),
         __Cr_vector_Statement_ptr_35b77::begin(&raw mut decl),
@@ -6997,6 +7021,11 @@ pub unsafe fn start_kJitTrickyGuardChance() {
     Tunable::ctor(kJitTrickyGuardChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.JitTricky.guard_chance".as_ptr(), __size_: 33, _of: std::marker::PhantomData }, 0.8, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that the call in a calling loop is in a try block whose handler ends the loop, so that an exception does not end the program".as_ptr(), __size_: 136, _of: std::marker::PhantomData });
 }
 
+/// Fuzzilli's JITTrickyFunction template. A function gets the iteration count
+/// of a calling loop as its first parameter, and it runs some code only in
+/// some iterations. The function gets feedback without that code, and the
+/// loop requests its optimization. Then the gated code runs in optimized code.
+/// A repeated loop can optimize the function again after a deopt.
 pub unsafe fn GenJitTricky(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let mut t = T(ctx);
@@ -7056,7 +7085,7 @@ pub unsafe fn GenJitTricky(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
     rt::local!(rest, __Cr_vector_Statement_ptr_35b77);
     CodeGen::Body(rest, &raw mut inner, nested, GenJitTricky_Lambda_2232::call(&raw const statements));
     let _rest = rt::guard(rest);
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
         body,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(body)),
         __Cr_vector_Statement_ptr_35b77::begin(rest),
@@ -7083,7 +7112,7 @@ pub unsafe fn GenJitTricky(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
         signature,
         initializer_list::<u8> { __begin_: &[js_type::kNumber] as *const [JsType; 1] as *const JsType, __size_: 1 },
     );
-    vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+    vector_JsType::__Cr_insert_T_T_T_542_c4e87(
         signature,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(signature)),
         vector_JsType::begin(&raw mut param_types),
@@ -7755,6 +7784,10 @@ pub unsafe fn start_kLazyDeoptOptimizedReuseChance() {
     );
 }
 
+/// Fuzzilli's IndirectLazyDeoptFuzzer and RecursiveLazyDeoptFuzzer templates.
+/// An optimized function is on the call stack when a callback, a coercion
+/// hook or a bounded recursive call requests a deoptimization. The function
+/// then continues in the interpreter after the call or coercion.
 pub unsafe fn GenLazyDeopt(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -8344,7 +8377,7 @@ pub unsafe fn GenLazyDeopt(
     rt::local!(after, __Cr_vector_Statement_ptr_35b77);
     CodeGen::Body(after, &raw mut f_cg, f_ctx, GenLazyDeopt_Lambda_2406::call(&raw const statements));
     let _after = rt::guard(after);
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
         body,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(body)),
         __Cr_vector_Statement_ptr_35b77::begin(after),
@@ -8377,7 +8410,7 @@ pub unsafe fn GenLazyDeopt(
             __size_: 1,
         },
     );
-    vector_JsType::__Cr_insert_T_T_T_539_c4e87(
+    vector_JsType::__Cr_insert_T_T_T_542_c4e87(
         signature,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(signature)),
         vector_JsType::begin(&raw mut param_types),
@@ -8986,6 +9019,9 @@ pub unsafe fn GenGc(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vecto
     }
     true
 }
+
+// --- object model games
+// ---------------------------------------------------------
 
 pub static kPrototypeSetNullChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -10483,8 +10519,8 @@ pub unsafe fn start_kShapeChangeSharedPrefixConsumerChance() {
     );
 }
 
-// A value for a field in the representation `rep`: 0 is a small integer, 1
-// a double, 2 a heap object and 3 a string.
+/// A value for a field in the representation `rep`: 0 is a small integer, 1
+/// a double, 2 a heap object and 3 a string.
 pub unsafe fn FieldValue(ctx: *mut GenContext, cg: *mut CodeGen, rep: i32) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -10502,11 +10538,11 @@ pub unsafe fn FieldValue(ctx: *mut GenContext, cg: *mut CodeGen, rep: i32) -> *m
     }
 }
 
-// Fuzzilli's ObjectHierarchyGenerator (CodeGenerators.swift:3519). Four
-// objects get the property sequences (a), (a, b), (a, b, c) and (a, b, c')
-// or (a, b, d). Thus the last sibling changes the representation of the last
-// field (smi, double, object, string), or adds another name. Their maps
-// make a transition tree with a shared prefix.
+/// Fuzzilli's ObjectHierarchyGenerator (CodeGenerators.swift:3519). Four
+/// objects get the property sequences (a), (a, b), (a, b, c) and (a, b, c')
+/// or (a, b, d). Thus the last sibling changes the representation of the last
+/// field (smi, double, object, string), or adds another name. Their maps
+/// make a transition tree with a shared prefix.
 pub unsafe fn SharedPrefixFamily(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -10612,7 +10648,7 @@ pub unsafe fn SharedPrefixFamily(ctx: *mut GenContext, cg: *mut CodeGen, out: *m
             } else {
                 FieldValue(ctx, cg, other_rep)
             };
-            vector_pair_string_view_Expression_ptr::__Cr_emplace_back_T_T_1088_e37cb(&raw mut props, name, value);
+            vector_pair_string_view_Expression_ptr::__Cr_emplace_back_T_T_1091_e37cb(&raw mut props, name, value);
         }
         let obj = Builder::FreshName(
             (*ctx).builder,
@@ -11031,7 +11067,7 @@ pub unsafe fn GenShapeChange(
             Random::SmallCount(r, Tunable::AsInt(kShapeChangeConsumerMaxStatements.p()), 0.5),
         );
         let _extra = rt::guard(extra);
-        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
             &raw mut body,
             __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(&raw mut body)),
             __Cr_vector_Statement_ptr_35b77::begin(extra),
@@ -11634,7 +11670,10 @@ pub unsafe fn GenIteration(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
     true
 }
 
-// "Intl.NumberFormat" -> Intl.NumberFormat (a member chain on identifiers).
+// --- discovered APIs and builtin plumbing
+// -----------------------------------------
+
+/// "Intl.NumberFormat" -> Intl.NumberFormat (a member chain on identifiers).
 pub unsafe fn PathExpression(t: *mut Tree, path: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
     let mut dot = path.find(b'.' as i8, 0);
     let mut e = Id(t, path.__Cr_substr_usize_usize_const_620df(0, dot)) as *mut Expression;
@@ -11671,8 +11710,8 @@ pub unsafe fn start_kDiscoveredApiStaticNewChance() {
     Tunable::ctor(kDiscoveredApiStaticNewChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.DiscoveredApi.static_new_chance".as_ptr(), __size_: 42, _of: std::marker::PhantomData }, 0.9, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a static which the target also reported as a constructor (Intl.Locale, Temporal.PlainDate) is called with new".as_ptr(), __size_: 126, _of: std::marker::PhantomData });
 }
 
-// Arguments for a discovered callable: typed if the model knows its
-// signature (Environment::DiscoveredSignature), else 0 to `arity` values.
+/// Arguments for a discovered callable: typed if the model knows its
+/// signature (Environment::DiscoveredSignature), else 0 to `arity` values.
 pub unsafe fn DiscoveredArguments(
     ret: *mut __Cr_vector_Expression_ptr_1a37f,
     ctx: *mut GenContext,
@@ -11690,7 +11729,7 @@ pub unsafe fn DiscoveredArguments(
     CodeGen::Arguments_i32(ret, cg, 0, arity);
 }
 
-// The type of `new Path(...)` in the model, or `fallback`.
+/// The type of `new Path(...)` in the model, or `fallback`.
 pub unsafe fn DiscoveredInstanceType(
     ctx: *mut GenContext,
     path: basic_string_view<i8, char_traits_i8>,
@@ -11700,8 +11739,8 @@ pub unsafe fn DiscoveredInstanceType(
     if !g.is_null() && (*g).constructible { (*g).instance_type } else { fallback }
 }
 
-// A call of the static `m` of `api`. A static that is a constructor of its
-// own gets `new`. `*type` receives the result type that the model knows.
+/// A call of the static `m` of `api`. A static that is a constructor of its
+/// own gets `new`. `*type` receives the result type that the model knows.
 pub unsafe fn DiscoveredStaticCall(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -11763,12 +11802,12 @@ pub unsafe fn DiscoveredStaticCall(
     }
 }
 
-// A value produced by something the target reported about itself: an
-// instance of a discovered class, or the result of a discovered function or
-// namespace static. nullptr if nothing was discovered. Such values are the
-// embedder's own object kinds (API objects, interceptors, access-checked
-// objects, ...), which plain generation never produces. `*source` receives
-// the API the value came from.
+/// A value produced by something the target reported about itself: an
+/// instance of a discovered class, or the result of a discovered function or
+/// namespace static. nullptr if nothing was discovered. Such values are the
+/// embedder's own object kinds (API objects, interceptors, access-checked
+/// objects, ...), which plain generation never produces. `*source` receives
+/// the API the value came from.
 pub unsafe fn DiscoveredValue(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -11809,6 +11848,7 @@ pub unsafe fn DiscoveredValue(
         pick = pick.wrapping_sub(weight);
     }
     if found.is_null() {
+        // not reachable: the weights sum to `total`
         return std::ptr::null_mut::<Expression>();
     }
     let api = found;
@@ -11862,12 +11902,12 @@ pub unsafe fn DiscoveredValue(
     std::ptr::null_mut::<Expression>()
 }
 
-// A discovered function or namespace static called with `value` as its
-// first argument (the rest random): hands an object the program built back
-// to the embedder's API. With `preferred` (the API the value came from) the
-// function is taken from that API first: the functions of one namespace
-// usually operate on each other's objects. nullptr if there is no such
-// function.
+/// A discovered function or namespace static called with `value` as its
+/// first argument (the rest random): hands an object the program built back
+/// to the embedder's API. With `preferred` (the API the value came from) the
+/// function is taken from that API first: the functions of one namespace
+/// usually operate on each other's objects. nullptr if there is no such
+/// function.
 pub unsafe fn DiscoveredCallOn(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -11915,6 +11955,8 @@ pub unsafe fn DiscoveredCallOn(
     std::ptr::null_mut::<Expression>()
 }
 
+/// Signatures are unknown, so most calls are guarded; the unguarded
+/// minority keeps exceptions (and their handlers) in the picture.
 pub static kDiscoveredApiGuardChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kDiscoveredApiGuardChance() {
@@ -12026,6 +12068,15 @@ pub unsafe fn start_kDiscoveredApiNamespaceStaticChance() {
     );
 }
 
+/// Uses something the target itself reported to exist (see
+/// Environment::IntrospectionScript): constructs a discovered class and calls
+/// one of its prototype methods or loads a getter, calls a static method of a
+/// namespace/class, or calls a discovered function. Where the typed model
+/// knows the signature of the callable, the arguments follow it, and the
+/// result gets the model's type (Fuzzilli: ApiConstructorCallGenerator,
+/// ApiMethodCallGenerator and ApiFunctionCallGenerator,
+/// CodeGenerators.swift:3599-3634). Otherwise the arguments follow the arity,
+/// and the Explore mutator takes it from there.
 pub unsafe fn GenDiscoveredApi(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -12298,6 +12349,8 @@ pub unsafe fn start_kPrototypeMethodCallGuardChance() {
     );
 }
 
+/// A builtin prototype method applied to an unrelated receiver:
+/// `Array.prototype.map.call(obj, f)`, `String.prototype.at.call(123, 0)`.
 pub unsafe fn GenPrototypeMethodCall(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -12519,6 +12572,8 @@ pub unsafe fn start_kUnboundMethodCallCallGuardChance() {
     );
 }
 
+/// A method taken off its object and invoked with another `this`, or bound:
+/// `const m = obj.method; m.call(other, ...)`, `obj.method.bind(other)(...)`.
 pub unsafe fn GenUnboundMethodCall(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -12755,6 +12810,11 @@ pub unsafe fn start_kBuiltinOverwriteMaxIndex() {
     );
 }
 
+/// Replaces a builtin (prototype) method or a well-known symbol hook by a
+/// function of our own: `Array.prototype.join = function(...) {...}`,
+/// `Object.prototype[Symbol.toPrimitive] = ...`, `Math.max = ...`.
+/// Sometimes it stores an element on a prototype instead:
+/// `Array.prototype[1] = v`.
 pub unsafe fn GenBuiltinOverwrite(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -13036,6 +13096,8 @@ pub unsafe fn start_kConstructorFunctionPrototypeMethodChance() {
     );
 }
 
+/// A constructor function in the old style, with `new.target`, `this.x =`
+/// initialization, default and rest parameters, then instantiated.
 pub unsafe fn GenConstructorFunction(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -13278,6 +13340,9 @@ pub unsafe fn GenConstructorFunction(
     true
 }
 
+// --- async / generators
+// ---------------------------------------------------------
+
 pub unsafe fn GenAwait(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -13395,7 +13460,7 @@ pub unsafe fn GenYield(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_ve
     let y: *mut Expression = if Random::Chance(r, Tunable::call(kYieldDelegateChance.p())) {
         // Any iterable kind, as in Fuzzilli's YieldEachGenerator
         // (CodeGenerators.swift:2443).
-        Yield(t, AnyIterable(cg), true) as *mut Expression
+        Yield(t, AnyIterable(cg), /* delegate= */ true) as *mut Expression
     } else {
         Yield(
             t,
@@ -13467,7 +13532,7 @@ pub unsafe fn GenAsyncIife(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
     let mut await_stmt = __Cr_vector_Statement_ptr_35b77::new();
     let _await_stmt = rt::guard(&raw mut await_stmt);
     GenAwait(nested, &raw mut inner, &raw mut await_stmt);
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
         body,
         __wrap_iter::<*const *mut Statement>::new_T_56(
             __Cr_vector_Statement_ptr_35b77::begin(body).__Cr_op_add_isize_const_972f5(Random::Index(
@@ -13482,7 +13547,7 @@ pub unsafe fn GenAsyncIife(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
         t,
         &mut rt::scoped(vector_string_view::new()).0,
         &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body)).0,
-        true,
+        /* is_async= */ true,
     ) as *mut Expression;
     let call = Call(t, fn_, &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::new()).0) as *mut Expression;
     if Random::Coin(r) {
@@ -13784,7 +13849,7 @@ pub unsafe fn GenGeneratorIterate(
         let mut y = __Cr_vector_Statement_ptr_35b77::new();
         let _y = rt::guard(&raw mut y);
         GenYield(nested, &raw mut inner, &raw mut y);
-        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
             body,
             __wrap_iter::<*const *mut Statement>::new_T_56(
                 __Cr_vector_Statement_ptr_35b77::begin(body).__Cr_op_add_isize_const_972f5(Random::Index(
@@ -14555,6 +14620,9 @@ pub unsafe fn start_kIntlOpsGuardChance() {
     );
 }
 
+/// One Intl service: a constructor, consistent options and its methods. The
+/// locales and options are valid, so that ICU's locale and formatting code
+/// runs instead of the argument checks.
 pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let mut t = T(ctx);
@@ -14566,7 +14634,7 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
     let date = GenIntlOps_Lambda_4271 { t: &raw mut t, r, number: &raw mut number };
     let mut props = __Cr_vector_Node_ptr_bfb49::new();
     let _props = rt::guard(&raw mut props);
-    let mut methods = vector_pair_string_view_i32::new();
+    let mut methods = vector_pair_string_view_i32::new(); // name, kind of argument
     let _methods = rt::guard(&raw mut methods);
     let ctor: basic_string_view<i8, char_traits_i8>;
     match Random::Index(r, 10) {
@@ -15764,7 +15832,7 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
                     );
                     t_17.live()
                 }) as *mut Expression;
-            }
+            } // iterate the segments
         }
         CodeGen::DeclareMaybeGuarded(
             cg,
@@ -16403,6 +16471,7 @@ pub unsafe fn GenTypedArrayOps(
                     );
                 }
             } else {
+                // subarray, slice
                 {
                     let mut t_13 = rt::room!([*mut Expression; 2]);
                     rt::temp!(t_12, __Cr_vector_Expression_ptr_1a37f);
@@ -18021,7 +18090,7 @@ pub unsafe fn GenEval(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vec
                 },
             );
             callee = Seq(t, t_1.live()) as *mut Expression;
-        }
+        } // indirect
     }
     let mut arg = Str(t, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(snippet)) as *mut Expression;
     let mut use_strict = Random::Chance(r, Tunable::call(kEvalExplicitStrictChance.p()));
@@ -18219,6 +18288,13 @@ pub unsafe fn GenClosure(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
     true
 }
 
+// --- stress patterns
+// ------------------------------------------------------------------
+//
+// Each generator below builds a situation that V8 regressions keep coming
+// back to; all are parameterized over the visible values and random counts,
+// none reproduces a particular test.
+
 pub static kRecursionUnboundedChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kRecursionUnboundedChance() {
@@ -18305,6 +18381,11 @@ pub unsafe fn start_kRecursionMaxStatements() {
     );
 }
 
+/// A function that calls itself under try/catch, until a depth guard or until
+/// the stack overflows (the RangeError is then caught at every level on the
+/// way out). Whatever the body does at each level is interrupted at some
+/// depth and resumed while unwinding: literals, property definitions and map
+/// transitions left half-done there are a classic source of stale state.
 pub unsafe fn GenRecursion(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -18379,7 +18460,7 @@ pub unsafe fn GenRecursion(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
         Random::SmallCount(r, Tunable::AsInt(kRecursionMaxStatements.p()), 0.5),
     );
     let _level = rt::guard(level_);
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
         &raw mut body,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(&raw mut body)),
         __Cr_vector_Statement_ptr_35b77::begin(level_),
@@ -18487,7 +18568,7 @@ pub unsafe fn GenRecursion(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __C
         rt::local!(after, __Cr_vector_Statement_ptr_35b77);
         CodeGen::Body(after, &raw mut inner, nested, 1);
         let _after = rt::guard(after);
-        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
             &raw mut body,
             __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(&raw mut body)),
             __Cr_vector_Statement_ptr_35b77::begin(after),
@@ -18641,6 +18722,12 @@ pub unsafe fn start_kWrapperChainOptimizeChance() {
     );
 }
 
+/// A value wrapped around itself N times in a loop (a bound function bound
+/// again, an object whose prototype is the previous one, an array or object
+/// nested in a new one, a proxy around a proxy, a string appended to), then
+/// consumed by an operation that walks the whole chain. Anything that recurses
+/// over such a chain (instanceof, call reduction in the optimizing compilers,
+/// prototype walks, JSON, string flattening) meets its depth limits here.
 pub unsafe fn GenWrapperChain(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -18764,7 +18851,7 @@ pub unsafe fn GenWrapperChain(
                                     t,
                                     Str(t, key) as *mut Expression,
                                     Id(t, w) as *mut Expression,
-                                    true,
+                                    /* computed= */ true,
                                 )
                             } as *mut Node];
                             &raw const t_8
@@ -19203,6 +19290,11 @@ pub unsafe fn start_kManyPropertiesMaxCount() {
     Tunable::ctor(kManyPropertiesMaxCount.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.ManyProperties.max_count".as_ptr(), __size_: 35, _of: std::marker::PhantomData }, 2e03, 1.0, 1e05, basic_string_view::<i8, char_traits_i8> { __data_: c"most properties added (counts are drawn around V8's limits: 1020 descriptors, 1024 fast properties, the dictionary-mode and large-object thresholds)".as_ptr(), __size_: 148, _of: std::marker::PhantomData });
 }
 
+/// A loop that gives an object N distinct property names, with N drawn around
+/// the points where V8 changes representation (1020 descriptors, 1024 fast
+/// properties, dictionary mode beyond, literal boilerplates with ever new
+/// names). The name is built from the loop counter, so every iteration brings
+/// a name the object has not seen.
 pub unsafe fn GenManyProperties(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -19613,6 +19705,10 @@ pub unsafe fn start_kReturnOverrideDiscoveredChance() {
     Tunable::ctor(kReturnOverrideDiscoveredChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.ReturnOverride.discovered_chance".as_ptr(), __size_: 43, _of: std::marker::PhantomData }, 0.35, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a receiver is an object produced by the target's own API (DiscoveredValue) rather than one of the generic kinds".as_ptr(), __size_: 128, _of: std::marker::PhantomData });
 }
 
+/// A derived class whose base constructor returns its argument, so that the
+/// derived class's fields and private members are installed on that argument
+/// (a function, an array, a proxy, an API object, ...). Static methods give
+/// the program access to the private members afterwards.
 pub unsafe fn GenReturnOverride(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -20410,6 +20506,7 @@ pub struct GenReturnOverride_Accessor {
 #[derive(Clone, Copy)]
 pub struct GenReturnOverride_Receiver {
     pub value: *mut Expression,
+    /// the API it came from, if any
     pub source: *const DiscoveredApi,
 }
 
@@ -20508,6 +20605,9 @@ impl GenReturnOverride_Lambda_5428 {
         }
     }
 }
+
+// --- General Code Patterns
+// ------------------------------------------------------
 
 pub static kArrowStoreGCChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -21945,8 +22045,10 @@ pub unsafe fn GenCrossContextPrivateStore(
     true
 }
 
+/// `{ using x = <disposable, null or undefined>; ... }`: see
+/// generators/values_generators.cc.
 pub unsafe fn GenUsingDecl(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
-    GenUsingBlock(ctx, cg, out, false)
+    GenUsingBlock(ctx, cg, out, /* is_await= */ false)
 }
 
 pub unsafe fn GenAwaitUsingDecl(
@@ -21954,7 +22056,7 @@ pub unsafe fn GenAwaitUsingDecl(
     cg: *mut CodeGen,
     out: *mut __Cr_vector_Statement_ptr_35b77,
 ) -> bool {
-    GenUsingBlock(ctx, cg, out, true)
+    GenUsingBlock(ctx, cg, out, /* is_await= */ true)
 }
 
 pub static kRawThrowConditionChance: rt::Global<Tunable> = rt::Global::zeroed();
@@ -22001,6 +22103,8 @@ pub unsafe fn start_kRawThrowRuntimeConditionChance() {
     );
 }
 
+/// The condition of a wrapped throw is a runtime boolean or its negation, as
+/// in Fuzzilli's ConditionalThrowGenerator (CodeGenerators.swift:3123).
 pub unsafe fn GenRawThrow(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let t = T(ctx);
     let r = GenContext::rng(ctx);
@@ -22205,6 +22309,17 @@ pub unsafe fn GenWorkerSpawn(
             ),
         );
     } else {
+        // If we don't terminate, we can call getMessage to block and wait for the
+        // message! But getMessage might hang if serialization fails! The
+        // instructions say: "Keep runs deterministic and bounded: no long-lived
+        // threads, and always terminate or await so programs finish within the 400
+        // ms timeout." Let's just always terminate it! But wait! The tunable says
+        // "chance to terminate immediately". If I don't terminate immediately, I
+        // can do some operations and THEN terminate it. Actually, d8 cleans up
+        // workers on exit, so if we just run, it terminates at the end. BUT to be
+        // safe, I will just call terminate() at the end unconditionally, and maybe
+        // getMessage() optionally.
+
         if Random::Coin(r) {
             Push(
                 out,
@@ -22244,7 +22359,10 @@ pub unsafe fn GenWorkerSpawn(
 }
 
 impl GeneratorSet {
-    // static
+    // --- GeneratorSet
+    // -----------------------------------------------------------------
+
+    /// All built-in generators with default weights.
     pub unsafe fn CreateDefault() -> unique_ptr_GeneratorSet {
         let mut set = make_unique_T_712::<Self>(Self::new());
         let _set = rt::guard(&raw mut set);
@@ -23016,7 +23134,7 @@ impl GeneratorSet {
         {
             rt::local!(range_1, vector_ApiGenerator);
             ApiGenerators(range_1);
-            let ___range1 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for g in rt::each(vector_ApiGenerator::begin(range_1).__i_, vector_ApiGenerator::end(range_1).__i_) {
                 GeneratorSet_CreateDefault_Lambda::call(
                     &raw const add,
@@ -23103,7 +23221,7 @@ impl GeneratorSet {
         {
             rt::local!(range_2, vector_ShapesGenerator);
             ShapesGenerators(range_2);
-            let ___range1_2 = rt::guard(range_2);
+            let _range_2 = rt::guard(range_2);
             for g in rt::each(vector_ShapesGenerator::begin(range_2).__i_, vector_ShapesGenerator::end(range_2).__i_) {
                 GeneratorSet_CreateDefault_Lambda::call(
                     &raw const add,
@@ -23118,7 +23236,7 @@ impl GeneratorSet {
         {
             rt::local!(range_3, vector_ShapesGenerator);
             TemplateGenerators(range_3);
-            let ___range1_3 = rt::guard(range_3);
+            let _range_3 = rt::guard(range_3);
             for g in rt::each(vector_ShapesGenerator::begin(range_3).__i_, vector_ShapesGenerator::end(range_3).__i_) {
                 GeneratorSet_CreateDefault_Lambda::call(
                     &raw const add,
@@ -23194,6 +23312,8 @@ impl GeneratorSet_CreateDefault_Lambda {
 }
 
 impl GeneratorSet {
+    /// Installs a selection strategy and initializes it with the generators
+    /// (weight names are validated here). Returns false with *error set.
     pub unsafe fn SetSelector(
         this: *mut Self,
         mut selector: unique_ptr_Selector_Generator,
@@ -23243,6 +23363,7 @@ impl GeneratorSet {
         core::mem::forget(_names);
     }
 
+    /// Picks an applicable generator with the strategy, or nullptr.
     pub unsafe fn Pick(this: *const Self, ctx: *const GenContext) -> *mut Generator {
         let index: usize = {
             rt::temp!(t_2, __Cr_function_8eaa9<*const Generator, bool>);
@@ -23278,6 +23399,12 @@ impl GeneratorSet_Pick_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, g: *const Generator) -> bool { Generator::Applicable(g, (*this).ctx) }
 }
+
+// --- selection strategies for generators -----------------------------------
+//
+// To add one: derive from Selector<Generator>, then add a Register() line
+// below. Parameters are declared in the Entry so that the configuration is
+// validated before the fuzzer starts.
 
 pub unsafe fn RegisterBuiltinSelectors_Generator(registry: *mut SelectorRegistry<Generator>) {
     {
@@ -23391,6 +23518,8 @@ impl RegisterBuiltinSelectors_Generator_Lambda_6184 {
 }
 
 impl GeneratorSet {
+    /// Generates roughly `count` statements at ctx.slot, appending them to
+    /// `out`. Returns the number of generator invocations that produced code.
     pub unsafe fn Generate(
         this: *const Self,
         ctx: *mut GenContext,
@@ -23443,6 +23572,8 @@ impl GeneratorSet {
     }
 }
 
+/// A generation context for inserting statements at `slot`: syntactic
+/// context and visible variables are computed from the builder.
 pub unsafe fn MakeGenContext(
     ret: *mut GenContext,
     builder: *mut Builder,
@@ -23466,8 +23597,8 @@ pub unsafe fn MakeGenContext(
     core::mem::forget(_ctx);
 }
 
-// One list for each thread. The list is never deleted, so that the thread has
-// no destructor to run when it exits.
+/// One list for each thread. The list is never deleted, so that the thread has
+/// no destructor to run when it exits.
 pub unsafe fn UsedGenerators() -> *mut vector_Generator_ptr {
     if !*UsedGenerators_used_guard.p() {
         *UsedGenerators_used.p() = rt::new_at(
@@ -23483,6 +23614,10 @@ rt::thread_local! { pub static UsedGenerators_used: *mut vector_Generator_ptr; }
 
 rt::thread_local! { pub static UsedGenerators_used_guard: bool; }
 
+/// The generators that produced output on this thread since the last
+/// BeginGeneratorUsage() (deduplicated). The engine credits them with the
+/// execution of the mutation result and with its coverage, which feeds the
+/// "adaptive" generator strategy.
 pub unsafe fn BeginGeneratorUsage() { vector_Generator_ptr::__Cr_clear_b473f(UsedGenerators()); }
 
 pub unsafe fn NoteGeneratorUsed(g: *mut Generator) {

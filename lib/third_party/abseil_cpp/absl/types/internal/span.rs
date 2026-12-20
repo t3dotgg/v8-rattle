@@ -20,7 +20,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 
-// Wrappers for access to container data pointers.
+/// Wrappers for access to container data pointers.
 #[inline]
 pub unsafe fn GetDataImpl<T: Copy>(c: *const __Cr_vector_a38e9<T, allocator<T>>, p2: i8) -> *const T {
     __Cr_vector_a38e9::<T, allocator<T>>::data_const(c)

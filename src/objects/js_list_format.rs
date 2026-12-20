@@ -69,6 +69,11 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Managed_ListFormatte
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_Foreign, TaggedMember_String_};
 
 impl JSListFormat {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// ListFormat accessors.
     #[inline]
     pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).locale_.internal_load_const_2c95f()
@@ -154,6 +159,8 @@ pub unsafe fn GetIcuType(type_: JSListFormat_Type) -> UListFormatterType {
 }
 
 impl JSListFormat {
+    /// Creates relative time format object with properties derived from input
+    /// locales and options.
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -172,9 +179,13 @@ impl JSListFormat {
         Maybe::<vector_string>::v8_FromJust_const_754ca(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle::<JSReceiver>::new();
+        // 4. Let options be GetOptionsObject(_options_).
         if !GetOptionsObject(isolate, input_options, service).internal_To_T_const_289_0bbc7(&raw mut options) {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
+        // Note: No need to create a record. It's not observable.
+        // 6. Let opt be a new Record.
+
         // 7. Let matcher be ? GetOption(options, "localeMatcher", "string", «
         // "lookup", "best fit" », "best fit").
         let maybe_locale_matcher = Intl::GetLocaleMatcher(isolate, options, service);
@@ -204,11 +215,11 @@ impl JSListFormat {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -318,11 +329,11 @@ impl JSListFormat {
         if U_FAILURE(status) != 0
             || __Cr_op_eq_T_mutrtcvoid_1005_5d793::<ListFormatter>(formatter, std::ptr::null_mut::<rt::c_void>())
         {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -363,7 +374,7 @@ impl JSListFormat {
         MaybeDirectHandle::<Self>::new_T_259::<Self>(list_format)
     }
 
-    // https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.resolvedoptions
+    /// https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.resolvedoptions
     pub unsafe fn ResolvedOptions(isolate: *mut Isolate, format: DirectHandle<Self>) -> DirectHandle<JSObject> {
         let factory = Isolate::factory(isolate);
         // 4. Let options be ! ObjectCreate(%ObjectPrototype%).
@@ -477,7 +488,7 @@ impl JSListFormat {
     }
 }
 
-// Extract String from FixedArray into array of UnicodeString
+/// Extract String from FixedArray into array of UnicodeString
 pub unsafe fn ToUnicodeStringArray(
     ret: *mut Maybe<vector_UnicodeString>,
     isolate: *mut Isolate,
@@ -540,11 +551,11 @@ pub unsafe fn FormatListCommon<T: Copy>(
     );
     let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -577,8 +588,8 @@ pub unsafe fn IcuFieldIdToType(isolate: *mut Isolate, field_id: i32) -> DirectHa
     }
 }
 
-// A helper function to convert the FormattedList to a
-// MaybeHandle<JSArray> for the implementation of formatToParts.
+/// A helper function to convert the FormattedList to a
+/// MaybeHandle<JSArray> for the implementation of formatToParts.
 pub unsafe fn FormattedListToJSArray(
     isolate: *mut Isolate,
     formatted: *const FormattedValue,
@@ -622,11 +633,11 @@ pub unsafe fn FormattedListToJSArray(
         index = index.wrapping_add(1);
     }
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -646,7 +657,7 @@ pub unsafe fn FormattedListToJSArray(
 }
 
 impl JSListFormat {
-    // https://tc39.es/ecma402/#sec-formatlist
+    /// https://tc39.es/ecma402/#sec-formatlist
     pub unsafe fn FormatList(
         isolate: *mut Isolate,
         format: DirectHandle<Self>,
@@ -657,7 +668,7 @@ impl JSListFormat {
         FormatListCommon::<String_>(isolate, format, list, t_1.live())
     }
 
-    // ecma42 https://tc39.es/ecma262/#sec-formatlisttoparts
+    /// ecma42 https://tc39.es/ecma262/#sec-formatlisttoparts
     pub unsafe fn FormatListToParts(
         isolate: *mut Isolate,
         format: DirectHandle<Self>,
@@ -702,23 +713,29 @@ pub struct JSListFormat {
     pub flags_: SmiBitFieldMember<JSListFormat_Flags>,
 }
 
-// Style: identifying the relative time format style used.
-//
-// https://tc39.es/ecma402/#sec-properties-of-intl-listformat-instances
+/// Style: identifying the relative time format style used.
+///
+/// https://tc39.es/ecma402/#sec-properties-of-intl-listformat-instances
 pub type JSListFormat_Style = i32;
 pub mod js_list_format_style {
+    /// Everything spelled out.
     pub const LONG: i32 = 0;
+    /// Abbreviations used when possible.
     pub const SHORT: i32 = 1;
+    /// Use the shortest possible form.
     pub const NARROW: i32 = 2;
 }
 
-// Type: identifying the list of types used.
-//
-// https://tc39.es/ecma402/#sec-properties-of-intl-listformat-instances
+/// Type: identifying the list of types used.
+///
+/// https://tc39.es/ecma402/#sec-properties-of-intl-listformat-instances
 pub type JSListFormat_Type = i32;
 pub mod js_list_format_type {
+    /// for "and"-based lists (e.g., "A, B and C")
     pub const CONJUNCTION: i32 = 0;
+    /// for "or"-based lists (e.g., "A, B or C"),
     pub const DISJUNCTION: i32 = 1;
+    /// for lists of values with units (e.g., "5 pounds, 12 ounces").
     pub const UNIT: i32 = 2;
 }
 

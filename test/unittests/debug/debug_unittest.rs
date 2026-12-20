@@ -210,7 +210,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
-// Compile and run the supplied source and return the requested function.
+// --- H e l p e r   F u n c t i o n s
+
+/// Compile and run the supplied source and return the requested function.
 pub unsafe fn CompileFunction(isolate: *mut Isolate, source: *const i8, function_name: *const i8) -> Local<Function> {
     CompileRunChecked(isolate, source);
     let name = v8_str_Isolate_ptr(isolate, function_name);
@@ -223,7 +225,7 @@ pub unsafe fn CompileFunction(isolate: *mut Isolate, source: *const i8, function
     Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(&raw mut maybe_function))
 }
 
-// Compile and run the supplied source and return the requested function.
+/// Compile and run the supplied source and return the requested function.
 pub unsafe fn CompileFunction_LocalContext_ptr(
     env: *mut LocalContext,
     source: *const i8,
@@ -232,7 +234,7 @@ pub unsafe fn CompileFunction_LocalContext_ptr(
     CompileFunction(LocalContext::isolate(env), source, function_name)
 }
 
-// Is there any debug info for the function?
+/// Is there any debug info for the function?
 pub unsafe fn HasBreakInfo(fun: Local<Function>) -> bool {
     let f = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
         Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const fun), false),
@@ -244,8 +246,8 @@ pub unsafe fn HasBreakInfo(fun: Local<Function>) -> bool {
     )
 }
 
-// Set a break point in a function with a position relative to function start,
-// and return the associated break point number.
+/// Set a break point in a function with a position relative to function start,
+/// and return the associated break point number.
 pub unsafe fn SetBreakPoint(fun: Local<Function>, mut position: i32, condition: *const i8) -> Handle<BreakPoint> {
     let function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
         Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const fun), false),
@@ -299,7 +301,7 @@ pub unsafe fn ClearBreakPoint(break_point: DirectHandle<BreakPoint>) {
     Debug::ClearBreakPoint(debug, break_point);
 }
 
-// Change break on exception.
+/// Change break on exception.
 pub unsafe fn ChangeBreakOnException(isolate: *mut Isolate, caught: bool, uncaught: bool) {
     let debug =
         crate::src::execution::isolate::Isolate::debug(isolate as *const crate::src::execution::isolate::Isolate);
@@ -307,12 +309,16 @@ pub unsafe fn ChangeBreakOnException(isolate: *mut Isolate, caught: bool, uncaug
     Debug::ChangeBreakOnException(debug, BreakUncaughtException, uncaught);
 }
 
-// Prepare to step to next break location.
+/// Prepare to step to next break location.
 pub unsafe fn PrepareStep(step_action: StepAction) {
     let debug = crate::src::execution::isolate::Isolate::debug(crate::src::execution::isolate::Isolate::Current());
     Debug::PrepareStep(debug, step_action);
 }
 
+// This function is in namespace v8::internal to be friend with class
+// v8::internal::Debug.
+
+/// In debug-unittest.cc
 pub unsafe fn GetDebuggedFunctions() -> DirectHandle<ProtectedFixedArray> {
     let isolate = crate::src::execution::isolate::Isolate::Current();
     let infos = &raw mut (*crate::src::execution::isolate::Isolate::debug(isolate)).debug_infos_;
@@ -342,8 +348,11 @@ pub unsafe fn GetDebuggedFunctions() -> DirectHandle<ProtectedFixedArray> {
     debugged_functions
 }
 
-// Check that the debugger has been fully unloaded.
+/// In debug-unittest.cc
+/// Check that the debugger has been fully unloaded.
 pub unsafe fn internal_CheckDebuggerUnloaded() {
+    // Check that the debugger context is cleared and that there is no debug
+    // information stored for the debugger.
     let _cmp = CmpEQImpl_usize_i32(
         DebugInfoCollection::Size(
             &raw const (*crate::src::execution::isolate::Isolate::debug(
@@ -391,10 +400,15 @@ pub unsafe fn internal_CheckDebuggerUnloaded() {
     }
 }
 
-// Check that the debugger has been fully unloaded.
+/// Check that the debugger has been fully unloaded.
 pub unsafe fn debug_unittest_CheckDebuggerUnloaded() { internal_CheckDebuggerUnloaded(); }
 
-// Debug event handler which counts a number of events.
+// --- D e b u g   E v e n t   H a n d l e r s
+// ---
+// --- The different tests uses a number of debug event handlers.
+// ---
+
+/// Debug event handler which counts a number of events.
 pub static break_point_hit_count: rt::Global<i32> = rt::Global::new(0);
 
 pub static break_point_hit_count_deoptimize: rt::Global<i32> = rt::Global::new(0);
@@ -505,7 +519,7 @@ impl DebugEventCounter {
     pub unsafe fn set_step_action(this: *mut Self, step_action: StepAction) { (*this).step_action_ = step_action; }
 }
 
-// Debug event handler which performs a garbage collection.
+/// Debug event handler which performs a garbage collection.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugEventBreakPointCollectGarbage {
@@ -613,8 +627,8 @@ impl DebugEventBreakPointCollectGarbage {
     }
 }
 
-// Debug event handler which re-issues a debug break and calls the garbage
-// collector to have the heap verified.
+/// Debug event handler which re-issues a debug break and calls the garbage
+/// collector to have the heap verified.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugEventBreak {
@@ -719,8 +733,8 @@ pub unsafe fn BreakRightNow(isolate: *mut Isolate, p2: *mut rt::c_void) {
     crate::src::debug::debug_interface::BreakRightNow(isolate, *break_right_now_reasons.p());
 }
 
-// Debug event handler which re-issues a debug break until a limit has been
-// reached.
+/// Debug event handler which re-issues a debug break until a limit has been
+/// reached.
 pub static max_break_point_hit_count: rt::Global<i32> = rt::Global::new(0);
 
 pub static terminate_after_max_break_point_hit: rt::Global<bool> = rt::Global::new(false);
@@ -834,6 +848,10 @@ impl DebugEventBreakMax {
     }
 }
 
+// --- T h e   A c t u a l   T e s t s
+
+/// Test that the debug info in the VM is in sync with the functions being
+/// debugged.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugInfo_Test {
@@ -875,6 +893,10 @@ impl DebugTest_DebugInfo_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
         *(this as *mut *const rt::Table) = &raw const DebugTest_DebugInfo_Test_VTABLE.0.0.slots as *const rt::Table;
+        // --- T h e   A c t u a l   T e s t s
+
+        // Test that the debug info in the VM is in sync with the functions being
+        // debugged.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -890,6 +912,7 @@ impl DebugTest_DebugInfo_Test {
         // Create a couple of functions for the test.
         let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){}".as_ptr(), c"foo".as_ptr());
         let bar = CompileFunction_LocalContext_ptr(env, c"function bar(){}".as_ptr(), c"bar".as_ptr());
+        // Initially no functions are debugged.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             0,
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::length(
@@ -984,6 +1007,7 @@ impl DebugTest_DebugInfo_Test {
     }
 }
 
+/// Test that a break point can be set at an IC store location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointICStore_Test {
@@ -1026,6 +1050,7 @@ impl DebugTest_BreakPointICStore_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointICStore_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a break point can be set at an IC store location.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1119,6 +1144,7 @@ impl DebugTest_BreakPointICStore_Test {
     }
 }
 
+/// Test that a break point can be set at an IC store location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointCondition_Test {
@@ -1162,6 +1188,7 @@ impl DebugTest_BreakPointCondition_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointCondition_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a break point can be set at an IC store location.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1233,6 +1260,7 @@ impl DebugTest_BreakPointCondition_Test {
     }
 }
 
+/// Test that a break point can be set at an IC load location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointICLoad_Test {
@@ -1275,6 +1303,7 @@ impl DebugTest_BreakPointICLoad_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointICLoad_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a break point can be set at an IC load location.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1369,6 +1398,7 @@ impl DebugTest_BreakPointICLoad_Test {
     }
 }
 
+/// Test that a break point can be set at an IC call location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointICCall_Test {
@@ -1411,6 +1441,7 @@ impl DebugTest_BreakPointICCall_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointICCall_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a break point can be set at an IC call location.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1505,6 +1536,7 @@ impl DebugTest_BreakPointICCall_Test {
     }
 }
 
+/// Test that a break point can be set at an IC call location and survive a GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointICCallWithGC_Test {
@@ -1548,6 +1580,7 @@ impl DebugTest_BreakPointICCallWithGC_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointICCallWithGC_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a break point can be set at an IC call location and survive a GC.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1566,6 +1599,7 @@ impl DebugTest_BreakPointICCallWithGC_Test {
         CompileRunChecked(LocalContext::isolate(env), c"function bar(){return 1;}".as_ptr());
         let foo = CompileFunction_LocalContext_ptr(env, c"function foo(){return bar();}".as_ptr(), c"foo".as_ptr());
         let context = LocalContext::local(env);
+        // Run without breakpoints.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
@@ -1675,6 +1709,7 @@ impl DebugTest_BreakPointICCallWithGC_Test {
     }
 }
 
+/// Test that a break point can be set at an IC call location and survive a GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointConstructCallWithGC_Test {
@@ -1718,6 +1753,7 @@ impl DebugTest_BreakPointConstructCallWithGC_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointConstructCallWithGC_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a break point can be set at an IC call location and survive a GC.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1737,6 +1773,7 @@ impl DebugTest_BreakPointConstructCallWithGC_Test {
         let foo =
             CompileFunction_LocalContext_ptr(env, c"function foo(){return new bar(1).x;}".as_ptr(), c"foo".as_ptr());
         let context = LocalContext::local(env);
+        // Run without breakpoints.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
@@ -4124,7 +4161,7 @@ impl DebugTest_BreakPointApiAccessor_Test {
         *break_point_hit_count.p() = 0;
         CompileRun(c"function get_loop() { for (var i = 0; i < 10; i++) o.f }".as_ptr());
         CompileRun(c"function set_loop() { for (var i = 0; i < 10; i++) o.f = 2 }".as_ptr());
-        CompileRun(c"get_loop(); set_loop();".as_ptr());
+        CompileRun(c"get_loop(); set_loop();".as_ptr()); // Initialize ICs.
         // Run with breakpoint.
         let bp =
             DirectHandle::<BreakPoint>::internal_new_T_674_f08ef(SetBreakPoint(function, 0, std::ptr::null::<i8>()));
@@ -4729,6 +4766,7 @@ impl DebugTest_BreakPointInlineApiFunction_Test {
     }
 }
 
+/// Test that a break point can be set at a return store location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointConditionBuiltin_Test {
@@ -4772,6 +4810,7 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointConditionBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a break point can be set at a return store location.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5139,6 +5178,7 @@ pub unsafe fn CallWithBreakPoints(
     }
 }
 
+/// Test GC during break point processing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GCDuringBreakPointProcessing_Test {
@@ -5182,6 +5222,7 @@ impl DebugTest_GCDuringBreakPointProcessing_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GCDuringBreakPointProcessing_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test GC during break point processing.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5255,8 +5296,8 @@ impl DebugTest_GCDuringBreakPointProcessing_Test {
     }
 }
 
-// Call the function three times with different garbage collections in between
-// and make sure that the break point survives.
+/// Call the function three times with different garbage collections in between
+/// and make sure that the break point survives.
 pub unsafe fn CallAndGC(context: Local<Context>, recv: Local<Object>, f: Local<Function>) {
     *break_point_hit_count.p() = 0;
     for i in 0..3i32 {
@@ -5295,6 +5336,7 @@ pub unsafe fn CallAndGC(context: Local<Context>, recv: Local<Object>, f: Local<F
     }
 }
 
+/// Test that a break point can be set at a return store location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointSurviveGC_Test {
@@ -5338,6 +5380,7 @@ impl DebugTest_BreakPointSurviveGC_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointSurviveGC_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that a break point can be set at a return store location.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5416,6 +5459,7 @@ impl DebugTest_BreakPointSurviveGC_Test {
     }
 }
 
+/// Test that the debugger statement causes a break.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebuggerStatement_Test {
@@ -5458,6 +5502,7 @@ impl DebugTest_DebuggerStatement_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebuggerStatement_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that the debugger statement causes a break.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5560,6 +5605,7 @@ impl DebugTest_DebuggerStatement_Test {
     }
 }
 
+/// Test setting a breakpoint on the debugger statement.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebuggerStatementBreakpoint_Test {
@@ -5603,6 +5649,7 @@ impl DebugTest_DebuggerStatementBreakpoint_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebuggerStatementBreakpoint_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test setting a breakpoint on the debugger statement.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5692,6 +5739,8 @@ impl DebugTest_DebuggerStatementBreakpoint_Test {
     }
 }
 
+/// Test that the conditional breakpoints work event if code generation from
+/// strings is prohibited in the debuggee context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test {
@@ -5738,6 +5787,8 @@ impl DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test {
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that the conditional breakpoints work event if code generation from
+        // strings is prohibited in the debuggee context.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5808,6 +5859,7 @@ impl DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test {
     }
 }
 
+/// Simple test of the stepping mechanism using only store ICs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepLinear_Test {
@@ -5850,6 +5902,7 @@ impl DebugTest_DebugStepLinear_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepLinear_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Simple test of the stepping mechanism using only store ICs.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5880,6 +5933,7 @@ impl DebugTest_DebugStepLinear_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // With stepping all break locations are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(4, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"4 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -5989,6 +6043,7 @@ impl DebugTest_DebugCountLinear_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // Without stepping only active break points are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -6027,6 +6082,7 @@ impl DebugTest_DebugCountLinear_Test {
     }
 }
 
+/// Test of the stepping mechanism for keyed load in a loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepKeyedLoadLoop_Test {
@@ -6070,6 +6126,7 @@ impl DebugTest_DebugStepKeyedLoadLoop_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepKeyedLoadLoop_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test of the stepping mechanism for keyed load in a loop.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6124,6 +6181,7 @@ impl DebugTest_DebugStepKeyedLoadLoop_Test {
             kArgc,
             &raw mut args as *mut Local<Value>,
         ));
+        // With stepping all break locations are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(44, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"44 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -6162,6 +6220,7 @@ impl DebugTest_DebugStepKeyedLoadLoop_Test {
     }
 }
 
+/// Test of the stepping mechanism for keyed store in a loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepKeyedStoreLoop_Test {
@@ -6205,6 +6264,7 @@ impl DebugTest_DebugStepKeyedStoreLoop_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepKeyedStoreLoop_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test of the stepping mechanism for keyed store in a loop.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6259,6 +6319,7 @@ impl DebugTest_DebugStepKeyedStoreLoop_Test {
             kArgc,
             &raw mut args as *mut Local<Value>,
         ));
+        // With stepping all break locations are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(44, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"44 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -6297,6 +6358,7 @@ impl DebugTest_DebugStepKeyedStoreLoop_Test {
     }
 }
 
+/// Test of the stepping mechanism for named load in a loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepNamedLoadLoop_Test {
@@ -6340,6 +6402,7 @@ impl DebugTest_DebugStepNamedLoadLoop_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepNamedLoadLoop_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test of the stepping mechanism for named load in a loop.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6357,6 +6420,8 @@ impl DebugTest_DebugStepNamedLoadLoop_Test {
         SetDebugDelegate(LocalContext::isolate(env), &raw mut run_step as *mut DebugDelegate);
         let context = LocalContext::local(env);
         // Create a function for testing stepping of named load.
+        // Special case: array length.
+        // Special case: string length.
         let foo = CompileFunction_LocalContext_ptr(env, c"function foo() {\n  var a = [];\n  var s = \"\";\n  for (var i = 0; i < 10; i++) {\n    var v = new V(i, i + 1);\n    v.y;\n    a.length;\n    s.length;\n  }\n}\nfunction V(x, y) {\n  this.x = x;\n  this.y = y;\n}\n".as_ptr(), c"foo".as_ptr());
         // Call function without any break points to ensure inlining is in place.
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
@@ -6377,6 +6442,7 @@ impl DebugTest_DebugStepNamedLoadLoop_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // With stepping all break locations are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(65, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"65 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -6454,12 +6520,14 @@ pub unsafe fn DoDebugStepNamedStoreLoop(expected: i32) {
         0,
         std::ptr::null_mut::<Local<Value>>(),
     ));
+    // With stepping all expected break locations are hit.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(expected, *break_point_hit_count.p());
     rt::check!(_cmp, V8_Fatal, c"expected == break_point_hit_count");
     SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
 }
 
+/// Test of the stepping mechanism for named load in a loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepNamedStoreLoop_Test {
@@ -6503,6 +6571,7 @@ impl DebugTest_DebugStepNamedStoreLoop_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepNamedStoreLoop_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test of the stepping mechanism for named load in a loop.
     }
 
     pub unsafe fn TestBody(this: *mut Self) { DoDebugStepNamedStoreLoop(34); }
@@ -6539,6 +6608,7 @@ impl DebugTest_DebugStepNamedStoreLoop_Test {
     }
 }
 
+/// Test the stepping mechanism with different ICs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepLinearMixedICs_Test {
@@ -6582,6 +6652,7 @@ impl DebugTest_DebugStepLinearMixedICs_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepLinearMixedICs_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test the stepping mechanism with different ICs.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6612,6 +6683,7 @@ impl DebugTest_DebugStepLinearMixedICs_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // With stepping all break locations are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(10, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"10 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -6722,6 +6794,7 @@ impl DebugTest_DebugCountLinearMixedICs_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // Without stepping only active break points are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -7320,7 +7393,7 @@ impl DebugTest_DebugStepWhile_Test {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  while (a < x) {    a++;  }}foo()".as_ptr();
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        SetBreakPoint(foo, 8, std::ptr::null::<i8>());
+        SetBreakPoint(foo, 8, std::ptr::null::<i8>()); // "var a = 0;"
         // Looping 0 times.  We still should break at the while-condition once.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
@@ -7461,7 +7534,7 @@ impl DebugTest_DebugStepDoWhile_Test {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  do {    a++;  } while (a < x)}foo()".as_ptr();
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        SetBreakPoint(foo, 8, std::ptr::null::<i8>());
+        SetBreakPoint(foo, 8, std::ptr::null::<i8>()); // "var a = 0;"
         // Looping 0 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
@@ -7602,7 +7675,7 @@ impl DebugTest_DebugStepFor_Test {
         let src: *const i8 =
             c"function foo(x) {   a = 1;  for (i = 0; i < x; i++) {    b = 1;  }}a=0; b=0; i=0; foo()".as_ptr();
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        SetBreakPoint(foo, 8, std::ptr::null::<i8>());
+        SetBreakPoint(foo, 8, std::ptr::null::<i8>()); // "a = 1;"
         // Looping 0 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
@@ -7744,7 +7817,9 @@ impl DebugTest_DebugStepForContinue_Test {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  var b = 0;  var c = 0;  for (var i = 0; i < x; i++) {    a++;    if (a % 2 == 0) continue;    b++;    c++;  }  return b;}foo()".as_ptr();
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        SetBreakPoint(foo, 8, std::ptr::null::<i8>());
+        SetBreakPoint(foo, 8, std::ptr::null::<i8>()); // "var a = 0;"
+        // Each loop generates 4 or 5 steps depending on whether a is equal.
+
         // Looping 10 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
@@ -7888,7 +7963,10 @@ impl DebugTest_DebugStepForBreak_Test {
         let argc: i32 = 1;
         let src: *const i8 = c"function foo(x) {   var a = 0;  var b = 0;  var c = 0;  for (var i = 0; i < 1000; i++) {    a++;    if (a == x) break;    b++;    c++;  }  return b;}foo()".as_ptr();
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        SetBreakPoint(foo, 8, std::ptr::null::<i8>());
+        SetBreakPoint(foo, 8, std::ptr::null::<i8>()); // "var a = 0;"
+        // Each loop generates 5 steps except for the last (when break is executed)
+        // which only generates 4.
+
         // Looping 10 times.
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
@@ -8028,9 +8106,12 @@ impl DebugTest_DebugStepForIn_Test {
         let context = LocalContext::local(env);
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
-        let src_1: *const i8 = c"function foo() {   var a = [1, 2];  for (x in a) {    b = 0;  }}foo()".as_ptr();
-        let mut foo = CompileFunction_LocalContext_ptr(env, src_1, c"foo".as_ptr());
-        SetBreakPoint(foo, 0, std::ptr::null::<i8>());
+        let mut foo = CompileFunction_LocalContext_ptr(
+            env,
+            c"function foo() {   var a = [1, 2];  for (x in a) {    b = 0;  }}foo()".as_ptr(),
+            c"foo".as_ptr(),
+        );
+        SetBreakPoint(foo, 0, std::ptr::null::<i8>()); // "var a = ..."
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
@@ -8044,10 +8125,12 @@ impl DebugTest_DebugStepForIn_Test {
         rt::check!(_cmp, V8_Fatal, c"7 == break_point_hit_count");
         // Create a function for testing stepping. Run it to allow it to get
         // optimized.
-        let src_2: *const i8 =
-            c"function foo() {   var a = {a:[1, 2, 3]};  for (x in a.a) {    b = 0;  }}foo()".as_ptr();
-        foo = CompileFunction_LocalContext_ptr(env, src_2, c"foo".as_ptr());
-        SetBreakPoint(foo, 0, std::ptr::null::<i8>());
+        foo = CompileFunction_LocalContext_ptr(
+            env,
+            c"function foo() {   var a = {a:[1, 2, 3]};  for (x in a.a) {    b = 0;  }}foo()".as_ptr(),
+            c"foo".as_ptr(),
+        );
+        SetBreakPoint(foo, 0, std::ptr::null::<i8>()); // "var a = ..."
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
@@ -8167,7 +8250,7 @@ impl DebugTest_DebugStepWith_Test {
             c"env->Global() ->Set(context, v8_str(env.isolate(), \"b\"), v8::Object::New(env.isolate())) .FromJust()"
         );
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        SetBreakPoint(foo, 8, std::ptr::null::<i8>());
+        SetBreakPoint(foo, 8, std::ptr::null::<i8>()); // "var a = {};"
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
@@ -8279,7 +8362,7 @@ impl DebugTest_DebugConditional_Test {
         // optimized.
         let src: *const i8 = c"function foo(x) {   return x ? 1 : 2;}foo()".as_ptr();
         let foo = CompileFunction_LocalContext_ptr(env, src, c"foo".as_ptr());
-        SetBreakPoint(foo, 0, std::ptr::null::<i8>());
+        SetBreakPoint(foo, 0, std::ptr::null::<i8>()); // "var a;"
         DebugEventCounter::set_step_action(&raw mut run_step, StepInto);
         *break_point_hit_count.p() = 0;
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
@@ -8341,6 +8424,7 @@ impl DebugTest_DebugConditional_Test {
     }
 }
 
+/// Test that step in does not step into native functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepNatives_Test {
@@ -8383,6 +8467,7 @@ impl DebugTest_DebugStepNatives_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepNatives_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that step in does not step into native functions.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8411,6 +8496,7 @@ impl DebugTest_DebugStepNatives_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // With stepping all break locations are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(3, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"3 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -8518,6 +8604,7 @@ impl DebugTest_DebugCountNatives_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // Without stepping only active break points are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -8556,6 +8643,7 @@ impl DebugTest_DebugCountNatives_Test {
     }
 }
 
+/// Test that step in works with function.apply.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepFunctionApply_Test {
@@ -8599,6 +8687,7 @@ impl DebugTest_DebugStepFunctionApply_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepFunctionApply_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that step in works with function.apply.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8626,6 +8715,7 @@ impl DebugTest_DebugStepFunctionApply_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // With stepping all break locations are hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(7, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"7 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -8664,6 +8754,7 @@ impl DebugTest_DebugStepFunctionApply_Test {
     }
 }
 
+/// Test that step in works with function.apply.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCountFunctionApply_Test {
@@ -8707,6 +8798,7 @@ impl DebugTest_DebugCountFunctionApply_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCountFunctionApply_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that step in works with function.apply.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8733,6 +8825,7 @@ impl DebugTest_DebugCountFunctionApply_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // Without stepping only the debugger statement is hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -8771,6 +8864,7 @@ impl DebugTest_DebugCountFunctionApply_Test {
     }
 }
 
+/// Test that step in works with function.call.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepFunctionCall_Test {
@@ -8814,6 +8908,7 @@ impl DebugTest_DebugStepFunctionCall_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepFunctionCall_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that step in works with function.call.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -8964,6 +9059,7 @@ impl DebugTest_DebugCountFunctionCall_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // Without stepping only the debugger statement is hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
@@ -9002,6 +9098,7 @@ impl DebugTest_DebugCountFunctionCall_Test {
     }
 }
 
+/// Test that step in works with Function.call.apply.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepFunctionCallApply_Test {
@@ -9045,6 +9142,7 @@ impl DebugTest_DebugStepFunctionCallApply_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepFunctionCallApply_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that step in works with Function.call.apply.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9181,6 +9279,7 @@ impl DebugTest_DebugCountFunctionCallApply_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // Without stepping only the debugger statement is hit.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
@@ -9219,6 +9318,7 @@ impl DebugTest_DebugCountFunctionCallApply_Test {
     }
 }
 
+/// Tests that breakpoint will be hit if it's set in script.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_PauseInScript_Test {
@@ -9260,6 +9360,7 @@ impl DebugTest_PauseInScript_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
         *(this as *mut *const rt::Table) = &raw const DebugTest_PauseInScript_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that breakpoint will be hit if it's set in script.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9486,7 +9587,7 @@ impl DebugTest_DebugBreak_Test {
         // Call all functions with different argument count.
         *break_point_hit_count.p() = 0;
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 4]>() {
+        while (i as usize) < rt::len(&raw const argv) {
             MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
                 Local::<Function>::op_arrow(&raw const f0),
                 context,
@@ -9517,7 +9618,8 @@ impl DebugTest_DebugBreak_Test {
             ));
             i = i.wrapping_add(1);
         }
-        let _cmp = CmpEQImpl_usize_i32(4 * size_of::<[i8; 4]>(), *break_point_hit_count.p());
+        // One break for each function called.
+        let _cmp = CmpEQImpl_usize_i32(4 * rt::len(&raw const argv), *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"4 * (sizeof(ArraySizeHelper(argv))) == break_point_hit_count");
         // Get rid of the debug event listener.
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -10384,6 +10486,8 @@ impl DebugTest_DebugBreakWithoutJS_Test {
     }
 }
 
+/// Test to ensure that JavaScript code keeps running while the debug break
+/// through the stack limit flag is set but breaks are disabled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DisableBreak_Test {
@@ -10425,6 +10529,8 @@ impl DebugTest_DisableBreak_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
         *(this as *mut *const rt::Table) = &raw const DebugTest_DisableBreak_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test to ensure that JavaScript code keeps running while the debug break
+        // through the stack limit flag is set but breaks are disabled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -10626,6 +10732,8 @@ impl DebugTest_DisableDebuggerStatement_Test {
 pub static kSimpleExtensionSource: rt::Global<*const i8> =
     rt::Global::new(c"(function Foo() {  return 4;})() ".as_ptr());
 
+/// http://crbug.com/28933
+/// Test that debug break is disabled when bootstrapper is active.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_NoBreakWhenBootstrapping_Test {
@@ -10669,6 +10777,8 @@ impl DebugTest_NoBreakWhenBootstrapping_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_NoBreakWhenBootstrapping_Test_VTABLE.0.0.slots as *const rt::Table;
+        // http://crbug.com/28933
+        // Test that debug break is disabled when bootstrapper is active.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -10704,6 +10814,7 @@ impl DebugTest_NoBreakWhenBootstrapping_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
         }
+        // Check that no DebugBreak events occurred during the context creation.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Get rid of the debug event listener.
@@ -10830,6 +10941,8 @@ impl DebugTest_SetDebugEventListenerOnUninitializedVM_Test {
     }
 }
 
+/// Test that clearing the debug event listener actually clears all break points
+/// and related information.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebuggerUnload_Test {
@@ -10872,6 +10985,8 @@ impl DebugTest_DebuggerUnload_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebuggerUnload_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that clearing the debug event listener actually clears all break points
+        // and related information.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -11281,6 +11396,9 @@ impl ContextCheckEventListener {
     }
 }
 
+/// Test which creates two contexts and sets different embedder data on each.
+/// Checks that this data is set correctly and that when the debug event
+/// listener is called the expected context is the one active.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_ContextData_Test {
@@ -11322,6 +11440,9 @@ impl DebugTest_ContextData_Test {
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
         *(this as *mut *const rt::Table) = &raw const DebugTest_ContextData_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test which creates two contexts and sets different embedder data on each.
+        // Checks that this data is set correctly and that when the debug event
+        // listener is called the expected context is the one active.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -11352,6 +11473,7 @@ impl DebugTest_ContextData_Test {
         );
         let mut delegate = ContextCheckEventListener::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
+        // Default data value is undefined.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             5,
             Context::GetNumberOfEmbedderDataFields(Local::<Context>::op_arrow(&raw const context_1)),
@@ -11448,6 +11570,7 @@ impl DebugTest_ContextData_Test {
                 std::ptr::null_mut::<Local<Value>>(),
             ));
         }
+        // Two times compile event and two times break event.
         let _cmp = CmpGTImpl_i32_i32(*event_listener_hit_count.p(), 3);
         rt::check!(_cmp, V8_Fatal, c"event_listener_hit_count > 3");
         SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
@@ -11488,6 +11611,10 @@ impl DebugTest_ContextData_Test {
     }
 }
 
+/// Test which creates a context and sets embedder data on it. Checks that this
+/// data is set correctly and that when the debug event listener is called for
+/// break event in an eval statement the expected context is the one returned by
+/// Message.GetEventContext.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_EvalContextData_Test {
@@ -11530,6 +11657,10 @@ impl DebugTest_EvalContextData_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_EvalContextData_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test which creates a context and sets embedder data on it. Checks that this
+        // data is set correctly and that when the debug event listener is called for
+        // break event in an eval statement the expected context is the one returned by
+        // Message.GetEventContext.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -11548,6 +11679,7 @@ impl DebugTest_EvalContextData_Test {
         );
         let mut delegate = ContextCheckEventListener::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
+        // Contexts initially do not have embedder data fields.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             5,
             Context::GetNumberOfEmbedderDataFields(Local::<Context>::op_arrow(&raw const context_1)),
@@ -11598,6 +11730,7 @@ impl DebugTest_EvalContextData_Test {
             ));
         }
         SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
+        // One time compile event and one time break event.
         let _cmp = CmpGTImpl_i32_i32(*event_listener_hit_count.p(), 2);
         rt::check!(_cmp, V8_Fatal, c"event_listener_hit_count > 2");
         debug_unittest_CheckDebuggerUnloaded();
@@ -11637,7 +11770,7 @@ impl DebugTest_EvalContextData_Test {
     }
 }
 
-// Debug event listener which counts script compiled events.
+/// Debug event listener which counts script compiled events.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiledDelegate {
@@ -11740,6 +11873,8 @@ impl ScriptCompiledDelegate {
     }
 }
 
+/// Tests that after compile event is sent as many times as there are scripts
+/// compiled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
@@ -11785,6 +11920,8 @@ impl DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_AfterCompileEventWhenEventListenerIsReset_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that after compile event is sent as many times as there are scripts
+        // compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -11823,6 +11960,7 @@ impl DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
         // Setting listener to nullptr should cause debugger unload.
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
+        // Compilation cache should be disabled when debugger is active.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, delegate.after_compile_event_count);
         rt::check!(_cmp, V8_Fatal, c"2 == delegate.after_compile_event_count");
     }
@@ -11860,6 +11998,8 @@ impl DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
     }
 }
 
+/// Tests that syntax error event is sent as many times as there are scripts
+/// with syntax error compiled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_SyntaxErrorEventOnSyntaxException_Test {
@@ -11904,6 +12044,8 @@ impl DebugTest_SyntaxErrorEventOnSyntaxException_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_SyntaxErrorEventOnSyntaxException_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that syntax error event is sent as many times as there are scripts
+        // with syntax error compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -11921,8 +12063,10 @@ impl DebugTest_SyntaxErrorEventOnSyntaxException_Test {
         let mut delegate = ScriptCompiledDelegate::new();
         SetDebugDelegate(LocalContext::isolate(env), &raw mut delegate as *mut DebugDelegate);
         let context = LocalContext::local(env);
+        // Check initial state.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, delegate.compile_error_event_count);
         rt::check!(_cmp, V8_Fatal, c"0 == delegate.compile_error_event_count");
+        // Throws SyntaxError: Unexpected end of input
         rt::check!(
             Script::Compile(
                 context,
@@ -12519,6 +12663,7 @@ impl DebugUninitializedTest_NoBreakOnStackOverflowTurbofan_Test {
     }
 }
 
+/// Tests that break event is sent when event listener is reset.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakEventWhenEventListenerIsReset_Test {
@@ -12563,6 +12708,7 @@ impl DebugTest_BreakEventWhenEventListenerIsReset_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakEventWhenEventListenerIsReset_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that break event is sent when event listener is reset.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -12607,6 +12753,7 @@ impl DebugTest_BreakEventWhenEventListenerIsReset_Test {
         // Setting event listener to nullptr should cause debugger unload.
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
         debug_unittest_CheckDebuggerUnloaded();
+        // Compilation cache should be disabled when debugger is active.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, delegate.after_compile_event_count);
         rt::check!(_cmp, V8_Fatal, c"1 == delegate.after_compile_event_count");
     }
@@ -12643,6 +12790,7 @@ impl DebugTest_BreakEventWhenEventListenerIsReset_Test {
     }
 }
 
+/// Tests that script is reported as compiled when bound to context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_AfterCompileEventOnBindToContext_Test {
@@ -12687,6 +12835,7 @@ impl DebugTest_AfterCompileEventOnBindToContext_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_AfterCompileEventOnBindToContext_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that script is reported as compiled when bound to context.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -12758,6 +12907,8 @@ impl DebugTest_AfterCompileEventOnBindToContext_Test {
     }
 }
 
+/// Test that if DebugBreak is forced it is ignored when code from
+/// debug-delay.js is executed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
@@ -12803,6 +12954,8 @@ impl DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_NoDebugBreakInAfterCompileEventListener_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that if DebugBreak is forced it is ignored when code from
+        // debug-delay.js is executed.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -12824,6 +12977,7 @@ impl DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
         // Create a function for testing stepping.
         let src: *const i8 = c"function f() { eval('var x = 10;'); } ".as_ptr();
         let f = CompileFunction_LocalContext_ptr(env, src, c"f".as_ptr());
+        // There should be only one break event.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Set the debug break flag again.
@@ -12835,6 +12989,7 @@ impl DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // There should be one more break event when the script is evaluated in 'f'.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         // Get rid of the debug event listener.
@@ -12875,6 +13030,7 @@ impl DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
     }
 }
 
+/// Test that the debug break flag works with function.apply.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_RepeatDebugBreak_Test {
@@ -12917,6 +13073,7 @@ impl DebugTest_RepeatDebugBreak_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_RepeatDebugBreak_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that the debug break flag works with function.apply.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -12948,6 +13105,7 @@ impl DebugTest_RepeatDebugBreak_Test {
             0,
             std::ptr::null_mut::<Local<Value>>(),
         ));
+        // When keeping the debug break several break will happen.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(*break_point_hit_count.p(), *max_break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"break_point_hit_count == max_break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -12986,12 +13144,15 @@ impl DebugTest_RepeatDebugBreak_Test {
     }
 }
 
-// Test that setting the terminate execution flag during debug break processing.
+/// Test that setting the terminate execution flag during debug break processing.
 pub unsafe fn TestDebugBreakInLoop(loop_head: *const i8, loop_bodies: *mut *const i8, loop_tail: *const i8) {
     // Receive 10 breaks for each test and then terminate JavaScript execution.
     let mut i: i32 = 0;
     while !(*loop_bodies.offset(i as isize)).is_null() {
         {
+            // Perform a lazy deoptimization after various numbers of breaks
+            // have been hit.
+
             rt::local!(buffer, __Cr_array_b7f31<i8, 1024>);
             SNPrintF(
                 __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(buffer),
@@ -13027,7 +13188,7 @@ pub unsafe fn TestDebugBreakInLoop(loop_head: *const i8, loop_bodies: *mut *cons
     }
 }
 
-// Receive 10 breaks for each test and then terminate JavaScript execution.
+/// Receive 10 breaks for each test and then terminate JavaScript execution.
 pub const TestDebugBreakInLoop_kBreaksPerTest: i32 = 10;
 
 pub static loop_bodies_1: rt::Global<[*const i8; 7]> = rt::Global::new([
@@ -14710,6 +14871,7 @@ impl DebugBreakTriggerTerminate {
             return;
         }
         Semaphore::Signal(terminate_requested_semaphore.p());
+        // Wait for at most 2 seconds for the terminate request.
         rt::check!(
             Semaphore::WaitFor(terminate_fired_semaphore.p(), &TimeDelta::FromSeconds(2)),
             V8_Fatal,
@@ -14881,8 +15043,8 @@ impl DebugTest_DebugBreakOffThreadTerminate_Test {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kArchiveRestoreThreadTag: u16 = 20;
 
 #[repr(C)]
@@ -15052,6 +15214,7 @@ impl ArchiveRestoreThread {
                 ))),
                 context,
             ));
+            // Verify that test(spawn_count_) returned spawn_count_ + 1.
             let _cmp = base_CmpEQImpl_T_T_424_52daf((*this).spawn_count_.wrapping_add(1), result);
             rt::check!(_cmp, V8_Fatal, c"spawn_count_ + 1 == result");
         }
@@ -15115,6 +15278,9 @@ impl ArchiveRestoreThread {
             );
             rt::check!(_cmp, V8_Fatal, c"expectedLineNumber[break_count_] == location.GetLineNumber()");
             match (*this).break_count_ {
+                // debugger;
+                // nest();
+                // middle();
                 0 | 1 | 2 => {
                     // Attempt to stop on the next line after the first debugger
                     // statement. If debug->{Archive,Restore}Debug() improperly reset
@@ -15133,6 +15299,7 @@ impl ArchiveRestoreThread {
                     // over a certain range of instructions.
                     Self::MaybeSpawnChildThread(this);
                 }
+                // debugger; in middle();
                 3 => {
                     // Attempt to stop on the next line after the first debugger
                     // statement. If debug->{Archive,Restore}Debug() improperly reset
@@ -15140,6 +15307,7 @@ impl ArchiveRestoreThread {
                     // before the test function returns.
                     Debug::PrepareStep((*this).debug_, StepOut);
                 }
+                // return n + 1;
                 4 => {}
                 _ => {
                     V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()));
@@ -15176,6 +15344,9 @@ impl ArchiveRestoreThread {
             // usurp it after the child finishes, or else future breakpoints
             // will be delegated to a destroyed ArchiveRestoreThread object.
             Debug::SetDebugDelegate((*this).debug_, &raw mut (*this).base_DebugDelegate);
+            // This is the most important check in this test, since
+            // child.GetBreakCount() will return 1 if the debugger fails to stop
+            // on the `next()` line after the grandchild thread returns.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::GetBreakCount(child), 5);
             rt::check!(_cmp, V8_Fatal, c"child.GetBreakCount() == 5");
             // This test on purpose unlocks the isolate without exiting and
@@ -15191,6 +15362,10 @@ impl ArchiveRestoreThread {
     #[inline]
     pub unsafe fn GetBreakCount(this: *mut Self) -> i32 { (*this).break_count_ }
 }
+
+// TODO(416640819): This test switches threads using the same isolate while
+// there are still direct handle on the stack of the previous thread. This
+// results in CSS missing references. Re-enable the test once fixed.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -15235,6 +15410,9 @@ impl DebugTest_DebugArchiveRestore_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugArchiveRestore_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(416640819): This test switches threads using the same isolate while
+        // there are still direct handle on the stack of the previous thread. This
+        // results in CSS missing references. Re-enable the test once fixed.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -15343,6 +15521,7 @@ impl ThreadJustUsingV8Locker {
         let _locker = rt::guard(locker);
         let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
+        // This thread does nothing useful.
     }
 }
 
@@ -15841,6 +16020,7 @@ impl NoInterruptsOnDebugEvent {
         has_compile_error: bool,
     ) {
         (*this).after_compile_handler_depth_ = (*this).after_compile_handler_depth_.wrapping_add(1);
+        // Do not allow nested AfterCompile events.
         let _cmp = CmpLEImpl_i32_i32((*this).after_compile_handler_depth_, 1);
         rt::check!(_cmp, V8_Fatal, c"after_compile_handler_depth_ <= 1");
         let isolate = Isolate::GetCurrent();
@@ -16214,6 +16394,8 @@ impl DebugTest_EnsureBreakInfoFailedSourcePositions_Test {
         let exhausted_limit: usize = usize::MAX - 1024;
         StackGuard::SetStackLimit(crate::src::execution::isolate::Isolate::stack_guard(i_isolate), exhausted_limit);
         EnableDebugger(isolate);
+        // EnsureBreakInfo fails because source position collection fails due to
+        // exhausted stack.
         rt::check!(
             !Debug::EnsureBreakInfo(crate::src::execution::isolate::Isolate::debug(i_isolate), shared),
             V8_Fatal,
@@ -16247,6 +16429,7 @@ impl DebugTest_EnsureBreakInfoFailedSourcePositions_Test {
         );
         // Restore the original stack limit so stack is no longer exhausted.
         StackGuard::SetStackLimit(crate::src::execution::isolate::Isolate::stack_guard(i_isolate), original_limit);
+        // When conditions are right, EnsureBreakInfo can be retried successfully.
         rt::check!(
             Debug::EnsureBreakInfo(crate::src::execution::isolate::Isolate::debug(i_isolate), shared),
             V8_Fatal,
@@ -16268,6 +16451,7 @@ impl DebugTest_EnsureBreakInfoFailedSourcePositions_Test {
             V8_Fatal,
             c"shared->GetBytecodeArray(i_isolate)->HasSourcePositionTable()"
         );
+        // Verify SetBreakpoint now succeeds.
         rt::check!(
             Debug::SetBreakpoint(
                 crate::src::execution::isolate::Isolate::debug(i_isolate),
@@ -17239,6 +17423,8 @@ impl DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test {
                 returns_count = returns_count.wrapping_add(1);
             }
         }
+        // With Ignition we generate one return location per return statement,
+        // each has line = 5, column = 0 as statement position.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(returns_count, 4);
         rt::check!(_cmp, V8_Fatal, c"returns_count == 4");
     }
@@ -17355,7 +17541,7 @@ impl DebugTest_DebugEvaluateNoSideEffect_Test {
                         obj,
                         SourceLocation::CurrentIfDebug(),
                     );
-                    vector_Handle_JSFunction::emplace_back_T_Isolate_ptr_ref_1088(&raw mut all_functions, fun, isolate);
+                    vector_Handle_JSFunction::emplace_back_T_Isolate_ptr_ref_1091(&raw mut all_functions, fun, isolate);
                 }
                 obj = HeapObjectIterator::Next(iterator);
             }
@@ -18038,6 +18224,9 @@ impl DebugTest_DebugEvaluateImportMetaInScript_Test_TestBody_BreakProgramDelegat
             false,
             0,
         ));
+        // Within the context of a devtools evaluation, import.meta is
+        // always permitted, and will return `undefined` when outside of a
+        // module.
         rt::check!(Value::IsUndefined(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsUndefined()");
         rt::check!(!TryCatch::HasCaught(tryCatch), V8_Fatal, c"!tryCatch.HasCaught()");
     }
@@ -18465,7 +18654,7 @@ impl DebugUninitializedTest_LoadedAtStartupScripts_Test {
                         let mut t_2 = crate::src::objects::script::Script::type_(script.op_arrow());
                         let p_1 = unordered_map_i32_i32::op_index_Type_ref(&raw mut count_by_type, &raw mut t_2);
                         *p_1 = (*p_1).wrapping_add(1);
-                        vector_Handle_Script::emplace_back_T_Isolate_ptr_ref_1088(&raw mut scripts, script, i_isolate);
+                        vector_Handle_Script::emplace_back_T_Isolate_ptr_ref_1091(&raw mut scripts, script, i_isolate);
                     }
                     script = Script_Iterator_::Next(iterator);
                 }
@@ -18715,6 +18904,7 @@ impl DebugTest_SourceInfo_Test {
                 p = p.wrapping_add(1);
             }
         }
+        // Test first position.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Location::GetLineNumber(&crate::src::debug::debug_interface::Script::GetSourceLocation(
                 Local::<crate::src::debug::debug_interface::Script>::op_arrow(&raw const script),
@@ -18731,6 +18921,7 @@ impl DebugTest_SourceInfo_Test {
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceLocation(0).GetColumnNumber() == 0");
+        // Test second position.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Location::GetLineNumber(&crate::src::debug::debug_interface::Script::GetSourceLocation(
                 Local::<crate::src::debug::debug_interface::Script>::op_arrow(&raw const script),
@@ -18823,6 +19014,7 @@ impl DebugTest_SourceInfo_Test {
             10,
         );
         rt::check!(_cmp, V8_Fatal, c"script->GetSourceLocation(start_d).GetColumnNumber() == 10");
+        // Test offsets.
         let _cmp: bool = {
             rt::local!(t_1, Location);
             CmpEQImpl_Maybe_i32_ref_Maybe_i32_ref(
@@ -19093,6 +19285,7 @@ impl DebugTest_SourceInfo_Test {
             V8_Fatal,
             c"script->GetSourceLocation(last_position + 2).GetLineNumber() == i::kNoSourcePosition"
         );
+        // Test last position.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Location::GetLineNumber(&crate::src::debug::debug_interface::Script::GetSourceLocation(
                 Local::<crate::src::debug::debug_interface::Script>::op_arrow(&raw const script),
@@ -20861,7 +21054,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
         );
         let _cmp = CmpEQImpl_usize_i32(LocalVector::<Value>::size(&raw const names), 2);
         rt::check!(_cmp, V8_Fatal, c"names.size() == 2");
-        let mut expected: [i32; 2] = [3, 1];
+        let mut expected: [i32; 2] = [/* #base_field= */ 3, /* #field= */ 1];
         for i in 0..2i32 {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
@@ -20995,9 +21188,9 @@ pub unsafe fn DeferredModuleResolveCallback_plain(p0: usize, p1: usize, p2: usiz
     DeferredModuleResolveCallback(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
 }
 
-// Sets up `globalThis.ns`, the namespace of a deferred module whose body would
-// set `globalThis.evaluated`, and returns it. |dependency_source| must define
-// `globalThis.evaluated = true;` at the top level.
+/// Sets up `globalThis.ns`, the namespace of a deferred module whose body would
+/// set `globalThis.evaluated`, and returns it. |dependency_source| must define
+/// `globalThis.evaluated = true;` at the top level.
 pub unsafe fn SetUpDeferredModuleNamespace(context: Local<Context>, dependency_source: *const i8) -> Local<Object> {
     let v8_isolate = Isolate::GetCurrent();
     rt::local!(dependency_origin, ScriptOrigin);
@@ -21069,6 +21262,7 @@ pub unsafe fn SetUpDeferredModuleNamespace(context: Local<Context>, dependency_s
         c"module->InstantiateModule(context, DeferredModuleResolveCallback) .ToChecked()"
     );
     MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(Local::<Module>::op_arrow(&raw const module), context));
+    // Importing the module namespace does not evaluate the deferred module.
     rt::check!(
         Value::IsUndefined(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
@@ -21088,6 +21282,9 @@ pub unsafe fn SetUpDeferredModuleNamespace(context: Local<Context>, dependency_s
     .v8_As_const_432_fa655::<Object>()
 }
 
+/// The inspector collects the private members of an object while JavaScript
+/// execution is disallowed, so collecting them from a deferred module namespace
+/// must not evaluate the module. See crbug.com/451791624.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
@@ -21134,6 +21331,9 @@ impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // The inspector collects the private members of an object while JavaScript
+        // execution is disallowed, so collecting them from a deferred module namespace
+        // must not evaluate the module. See crbug.com/451791624.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -21223,6 +21423,11 @@ impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
     }
 }
 
+/// The inspector enumerates the properties of an object while JavaScript
+/// execution is disallowed. A deferred module namespace whose module has not run
+/// yet therefore reports no properties at all: every export is uninitialized, so
+/// listing one would either evaluate the module or throw for an export still in
+/// TDZ. The [[ModuleStatus]] internal property describes such an object instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
@@ -21269,6 +21474,11 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // The inspector enumerates the properties of an object while JavaScript
+        // execution is disallowed. A deferred module namespace whose module has not run
+        // yet therefore reports no properties at all: every export is uninitialized, so
+        // listing one would either evaluate the module or throw for an export still in
+        // TDZ. The [[ModuleStatus]] internal property describes such an object instead.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -21319,6 +21529,8 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
             V8_Fatal,
             c"env->Global() ->Get(context, v8_str(\"evaluated\")) .ToLocalChecked() ->IsUndefined()"
         );
+        // Reading an export still evaluates the module, and the namespace then
+        // enumerates like any other one.
         rt::check!(
             !Object::Get_Local_Context_Local_Value(
                 Local::<Object>::op_arrow(&raw const object),
@@ -22509,8 +22721,8 @@ impl DebugTest_TerminateOnResumeAtUnhandledRejection_Test {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kDataTag: u16 = 21;
 
 pub unsafe fn RejectPromiseThroughCppInternal(info: *const FunctionCallbackInfo<Value>, silent: bool) {
@@ -23694,6 +23906,8 @@ impl DebugTest_CreateMessageDoesNotInspectStack_Test {
         );
         let _context = rt::guard(context);
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
+        // Do not enable Isolate::SetCaptureStackTraceForUncaughtExceptions.
+
         let error: Local<Value> = {
             rt::local!(try_catch, TryCatch);
             TryCatch::ctor(try_catch, LocalContext::isolate(context));
@@ -23702,6 +23916,7 @@ impl DebugTest_CreateMessageDoesNotInspectStack_Test {
             rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
             TryCatch::Exception(try_catch)
         };
+        // The caught error should not have a stack trace attached.
         rt::check!(Value::IsObject(Local::<Value>::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
         rt::check!(
             Exception::GetStackTrace(error).base.base.IsEmpty(),
@@ -24317,7 +24532,7 @@ impl DebugEvaluateListener {
         let result = MaybeLocal::<Value>::ToLocalChecked(&mut DebugStackTraceIterator::Evaluate(
             this_1 as *mut DebugStackTraceIterator,
             v8_str_Isolate_ptr(isolate, c"x".as_ptr()),
-            false,
+            /* throw_on_side_effect */ false,
             0,
         ));
         let _cmp = CmpEQImpl_i32_isize(
@@ -24331,6 +24546,10 @@ impl DebugEvaluateListener {
     }
 }
 
+/// This test checks that the debug-evaluate blocklist logic correctly handles
+/// scopes created by `ScriptCompiler::CompileFunction`. It creates a function
+/// scope nested inside an eval scope with the exact same source positions.
+/// This can confuse the blocklist mechanism if not handled correctly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugEvaluateInWrappedScript_Test {
@@ -24374,6 +24593,10 @@ impl DebugTest_DebugEvaluateInWrappedScript_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugEvaluateInWrappedScript_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test checks that the debug-evaluate blocklist logic correctly handles
+        // scopes created by `ScriptCompiler::CompileFunction`. It creates a function
+        // scope nested inside an eval scope with the exact same source positions.
+        // This can confuse the blocklist mechanism if not handled correctly.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -24678,6 +24901,8 @@ impl DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test {
     }
 }
 
+/// Checks that SyntaxErrors in breakpoint conditions are reported to the
+/// DebugDelegate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_FailedBreakpointConditoinEvaluationEvent_Test {
@@ -24723,6 +24948,8 @@ impl DebugTest_FailedBreakpointConditoinEvaluationEvent_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_FailedBreakpointConditoinEvaluationEvent_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Checks that SyntaxErrors in breakpoint conditions are reported to the
+        // DebugDelegate.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -24897,6 +25124,8 @@ impl ExceptionCatchPredictionChecker {
     ) {
         (*this).exception_event_count = (*this).exception_event_count.wrapping_add(1);
         (*this).was_uncaught = is_uncaught;
+        // Check that exception is the string 'f' so we know that we are
+        // only throwing the intended exception.
         rt::check!(
             Maybe::<bool>::v8_ToChecked_const_dd023(&Value::Equals(
                 Local::<String_>::op_arrow(&v8_str_Isolate_ptr(Isolate::GetCurrent(), c"f".as_ptr())) as *const Value,
@@ -25050,6 +25279,7 @@ impl FunctionBlackboxedCheckCounter {
         is_uncaught: bool,
         p5: ExceptionType,
     ) {
+        // Should never happen due to consistent blackboxing
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -25112,6 +25342,10 @@ pub unsafe fn RunExceptionBlackboxCheckTest(functions_checked: i32, code: *const
     delegate.functions_checked = 0;
     CompileRun(c"%OptimizeFunctionOnNextCall(test);\n".as_ptr());
     RunAndIgnore(test_script, context);
+    // Will fail if we iterate over more stack frames than expected. Would be
+    // nice to figure out how to use something like
+    // v8::debug::ResetBlackboxedStateCache so we can ensure the same functions
+    // are being checked.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, delegate.functions_checked);
     rt::check!(_cmp, V8_Fatal, c"0 == delegate.functions_checked");
 }
@@ -26379,6 +26613,8 @@ impl PromiseAllExceptionDelegate {
 
 pub unsafe fn EmptyPromiseCatchHandler(p1: *const FunctionCallbackInfo<Value>) {}
 
+/// This is the C++ equivalent of test/debugger/debug/es6/debug-promises/
+/// promise-all-uncaught.js.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_PerformPromiseAllUncaughtDebug_Test {
@@ -26422,6 +26658,8 @@ impl DebugTest_PerformPromiseAllUncaughtDebug_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_PerformPromiseAllUncaughtDebug_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This is the C++ equivalent of test/debugger/debug/es6/debug-promises/
+        // promise-all-uncaught.js.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -26513,6 +26751,8 @@ impl DebugTest_PerformPromiseAllUncaughtDebug_Test {
     }
 }
 
+/// This is the C++ equivalent of test/debugger/debug/es6/debug-promises/
+/// promise-all-caught.js.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_PerformPromiseAllCaughtDebug_Test {
@@ -26556,6 +26796,8 @@ impl DebugTest_PerformPromiseAllCaughtDebug_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_PerformPromiseAllCaughtDebug_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This is the C++ equivalent of test/debugger/debug/es6/debug-promises/
+        // promise-all-caught.js.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -26663,9 +26905,9 @@ impl DebugTest_PerformPromiseAllCaughtDebug_Test {
     }
 }
 
-// Steps over through F (see below) and records every pause as
-// "function:line:column". Only functions starting on line {kEnterLine} are
-// entered.
+/// Steps over through F (see below) and records every pause as
+/// "function:line:column". Only functions starting on line {kEnterLine} are
+/// entered.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StepOverEnterFunctionsDelegate {
@@ -26857,6 +27099,7 @@ impl StepOverEnterFunctionsDelegate {
         start: *const Location,
         end: *const Location,
     ) -> bool {
+        // Must only be called for steps with {enter_functions}.
         rt::check!((*this).enter_functions_, V8_Fatal, c"enter_functions_");
         Location::GetLineNumber(start) == Self::kEnterLine
     }
@@ -26882,7 +27125,19 @@ pub unsafe fn RunStepOverEnterFunctions(ret: *mut string, enter_functions: bool)
     StepOverEnterFunctionsDelegate::ctor(delegate, isolate, enter_functions);
     let _delegate = rt::guard(delegate);
     SetDebugDelegate(isolate, delegate as *mut DebugDelegate);
-    CompileRun(c"function T() {\n  return G();\n}\nfunction G() {\n  return 2;\n}\nfunction F() {\n  debugger;\n  T();\n  G();\n  [1, 2].forEach(T);\n  return 0;\n}\n".as_ptr());
+    // 0: Entered.
+    // 1
+    // 2
+    // 3: Not entered.
+    // 4
+    // 5
+    // 6
+    // 7
+    // 8
+    // 9
+    // 10
+    // 11
+    CompileRun(c"function T() {\n  return G();\n}\nfunction G() {\n  return 2;\n}\nfunction F() {\n  debugger;\n  T();\n  G();\n  [1, 2].forEach(T);\n  return 0;\n}\n".as_ptr()); // 12
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
@@ -27027,6 +27282,7 @@ impl DebugTest_StepOverEnterFunctions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // T is entered from F and from the forEach builtin, G is never entered.
         let _cmp: bool = {
             rt::temp!(t_1, string);
             CmpEQImpl_const_i8_ptr_string_ref(
@@ -27087,7 +27343,18 @@ pub unsafe fn RunStepOverEnterFunctionsImplicitCall(ret: *mut string) {
     StepOverEnterFunctionsDelegate::ctor(delegate, isolate, true);
     let _delegate = rt::guard(delegate);
     SetDebugDelegate(isolate, delegate as *mut DebugDelegate);
-    CompileRun(c"var o = { get t() {\n    return 1;\n  }, get g() {\n    return 2;\n  }\n};\n\nfunction F() {\n  debugger;\n  var r = o.t + o.g;\n  return r;\n}\n".as_ptr());
+    // 0: Entered.
+    // 1
+    // 2: Not entered.
+    // 3
+    // 4
+    // 5
+    // 6
+    // 7
+    // 8
+    // 9
+    // 10
+    CompileRun(c"var o = { get t() {\n    return 1;\n  }, get g() {\n    return 2;\n  }\n};\n\nfunction F() {\n  debugger;\n  var r = o.t + o.g;\n  return r;\n}\n".as_ptr()); // 11
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
@@ -27202,7 +27469,20 @@ pub unsafe fn RunStepOverEnterFunctionsGenerator(ret: *mut string) {
     StepOverEnterFunctionsDelegate::ctor(delegate, isolate, true);
     let _delegate = rt::guard(delegate);
     SetDebugDelegate(isolate, delegate as *mut DebugDelegate);
-    CompileRun(c"function T() {\n  return 1;\n}\nfunction* G() {\n  debugger;\n  yield 1;\n  return 2;\n}\nfunction F() {\n  var g = G();\n  g.next();\n  g.next();\n  return 0;\n}\n".as_ptr());
+    // 0: Entered.
+    // 1
+    // 2
+    // 3: Not entered.
+    // 4
+    // 5
+    // 6
+    // 7
+    // 8
+    // 9
+    // 10
+    // 11
+    // 12
+    CompileRun(c"function T() {\n  return 1;\n}\nfunction* G() {\n  debugger;\n  yield 1;\n  return 2;\n}\nfunction F() {\n  var g = G();\n  g.next();\n  g.next();\n  return 0;\n}\n".as_ptr()); // 13
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();

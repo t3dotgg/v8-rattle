@@ -25,6 +25,7 @@ pub const kFirstValidNodeId: u32 = 1;
 #[derive(Clone, Copy)]
 pub struct LiveRange {
     pub start: u32,
+    /// Inclusive.
     pub end: u32,
 }
 
@@ -93,11 +94,11 @@ impl ValueLocation {
         (*this).operand_ = UnallocatedOperand::new_ExtendedPolicy_Lifetime_i32(args, args_2, args_3).base;
     }
 
-    // Only to be used on inputs that inherit allocation.
+    /// Only to be used on inputs that inherit allocation.
     #[inline]
     pub unsafe fn InjectLocation(this: *mut Self, location: InstructionOperand) { (*this).operand_ = location; }
 
-    // We use USED_AT_START to indicate that the input will be clobbered.
+    /// We use USED_AT_START to indicate that the input will be clobbered.
     #[inline]
     pub unsafe fn Cloberred(this: *mut Self) -> bool {
         UnallocatedOperand::cast_InstructionOperand_ref(&raw const (*this).operand_).IsUsedAtStart()
@@ -149,7 +150,7 @@ impl InputLocation {
     #[inline]
     pub unsafe fn next_use_id(self) -> u32 { self.next_use_id_ }
 
-    // Used in ValueNode::mark_use
+    /// Used in ValueNode::mark_use
     #[inline]
     pub unsafe fn get_next_use_id_address(this: *mut Self) -> *mut u32 { &raw mut (*this).next_use_id_ }
 }
@@ -178,9 +179,9 @@ pub unsafe fn GetRegisterHint_XMMRegister(hint: *const InstructionOperand) -> XM
     RegisterBase::<XMMRegister>::internal_no_reg_b50a2()
 }
 
-// RegallocNodeInfo holds information about a node during register allocation.
-// It stores an (ordered) id for live analysis and the temporary registers
-// needed for the node's codegen.
+/// RegallocNodeInfo holds information about a node during register allocation.
+/// It stores an (ordered) id for live analysis and the temporary registers
+/// needed for the node's codegen.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegallocNodeInfo {
@@ -235,10 +236,10 @@ impl RegallocNodeInfo {
     }
 }
 
-// RegallocValueNodeInfo extends RegallocNodeInfo with information specific to
-// ValueNodes. This includes the live range of the value, its location
-// (registers, stack, or constant). It also stores temporary data and hints for
-// the register allocator.
+/// RegallocValueNodeInfo extends RegallocNodeInfo with information specific to
+/// ValueNodes. This includes the live range of the value, its location
+/// (registers, stack, or constant). It also stores temporary data and hints for
+/// the register allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegallocValueNodeInfo {
@@ -246,17 +247,19 @@ pub struct RegallocValueNodeInfo {
     pub end_id_: u32,
     pub next_use_: u32,
     pub representation_: MachineRepresentation,
-    // Pointer to the current last use's next_use_id field. Most of the time
-    // this will be a pointer to an Input's next_use_id_ field, but it's
-    // initialized to this node's next_use_ to track the first use.
+    /// Pointer to the current last use's next_use_id field. Most of the time
+    /// this will be a pointer to an Input's next_use_id_ field, but it's
+    /// initialized to this node's next_use_ to track the first use.
+    /// Only used by LiveRangeAndNextUseProcessor.
     pub last_uses_next_use_id_: *mut u32,
-    // TODO(victorgomes): These have the location of the node?
+    /// TODO(victorgomes): These have the location of the node?
     pub result_: ValueLocation,
     pub registers_with_result_: RegListBase<Register>,
     pub hint_: InstructionOperand,
 }
 
 impl RegallocValueNodeInfo {
+    /// Only used by RegAlloc.
     #[inline(always)]
     pub unsafe fn spill_(&self) -> *mut InstructionOperand {
         (&raw const *self as *mut u8).add(32) as *mut InstructionOperand
@@ -285,7 +288,7 @@ impl RegallocValueNodeInfo {
         }
     }
 
-    // Called by the LiveRangeAndNextUseProcessor to update the node live range.
+    /// Called by the LiveRangeAndNextUseProcessor to update the node live range.
     #[inline]
     pub unsafe fn record_next_use(this: *mut Self, id: u32, input_location: *mut InputLocation) {
         (*this).end_id_ = id;
@@ -301,8 +304,8 @@ impl RegallocValueNodeInfo {
         LiveRange { start: (*this).base.id_, end: (*this).end_id_ }
     }
 
-    // The following methods should only be used during register allocation, to
-    // mark the _current_ state according to the register allocator.
+    /// The following methods should only be used during register allocation, to
+    /// mark the _current_ state according to the register allocator.
     #[inline]
     pub unsafe fn advance_next_use(this: *mut Self, use_: u32) { (*this).next_use_ = use_; }
 

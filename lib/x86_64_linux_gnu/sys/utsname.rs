@@ -17,19 +17,20 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/sys/utsname.h
 
-// Structure describing the system and machine.
+/// Structure describing the system and machine.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct utsname {
-    // Name of the implementation of the operating system.
+    /// Name of the implementation of the operating system.
     pub sysname: [i8; 65],
-    // Name of this node on the network.
+    /// Name of this node on the network.
     pub nodename: [i8; 65],
-    // Current release level of this implementation.
+    /// Current release level of this implementation.
     pub release: [i8; 65],
-    // Current version level of this release.
+    /// Current version level of this release.
     pub version: [i8; 65],
-    // Name of the hardware type the system is running on.
+    /// Name of the hardware type the system is running on.
     pub machine: [i8; 65],
+    // Name of the domain of this node on the network.
     pub domainname: [i8; 65],
 }

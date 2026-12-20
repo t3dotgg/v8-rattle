@@ -109,8 +109,8 @@ impl IntlBuiltinsAssembler {
         )
     }
 
-    // Jumps to {target} if the first two characters of {seq_string} equal
-    // {pattern} ignoring case.
+    /// Jumps to {target} if the first two characters of {seq_string} equal
+    /// {pattern} ignoring case.
     #[inline]
     pub unsafe fn JumpIfStartsWithIgnoreCase(
         this: *mut Self,
@@ -214,6 +214,7 @@ impl StringToLowerCaseIntlAssembler {
             StringToLowerCaseIntlDescriptor::kString,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_00c5f.p() }),
         );
+        // maybe_locales
         {
             rt::temp!(t_1, __Cr_function_fn_12ddf);
             IntlBuiltinsAssembler::ToLowerCaseImpl(
@@ -312,6 +313,7 @@ impl WasmStringToLowerCaseIntlAssembler {
             WasmStringToLowerCaseIntlDescriptor::kString,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_faabd.p() }),
         );
+        // maybe_locales
         {
             rt::temp!(t_1, __Cr_function_fn_12ddf);
             IntlBuiltinsAssembler::ToLowerCaseImpl(
@@ -372,7 +374,9 @@ impl WasmStringToLowerCaseIntlAssembler_GenerateWasmStringToLowerCaseIntlImpl_La
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-string.prototype.tolowercase
     pub unsafe fn StringPrototypeToLowerCaseIntl(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-string.prototype.tolowercase
         rt::local!(assembler, StringPrototypeToLowerCaseIntlAssembler);
         StringPrototypeToLowerCaseIntlAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -435,6 +439,7 @@ impl StringPrototypeToLowerCaseIntlAssembler {
         index: Builtin_StringPrototypeToLowerCaseIntl_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-string.prototype.tolowercase
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -444,12 +449,14 @@ impl StringPrototypeToLowerCaseIntlAssembler {
         index: Builtin_StringPrototypeToLowerCaseIntl_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-string.prototype.tolowercase
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IntlBuiltinsAssembler::ctor(this as *mut IntlBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-string.prototype.tolowercase
     }
 
     #[inline]
@@ -457,7 +464,9 @@ impl StringPrototypeToLowerCaseIntlAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
     pub unsafe fn StringPrototypeToLocaleLowerCase(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
         rt::local!(assembler, StringPrototypeToLocaleLowerCaseAssembler);
         StringPrototypeToLocaleLowerCaseAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -532,12 +541,14 @@ impl StringPrototypeToLocaleLowerCaseAssembler {
         index: Builtin_StringPrototypeToLocaleLowerCase_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IntlBuiltinsAssembler::ctor(this as *mut IntlBuiltinsAssembler, state);
+        // https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
     }
 
     #[inline]
@@ -545,6 +556,7 @@ impl StringPrototypeToLocaleLowerCaseAssembler {
         this: *mut Self,
         index: Builtin_StringPrototypeToLocaleLowerCase_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma402/#sup-string.prototype.tolocalelowercase
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -564,8 +576,8 @@ impl StringPrototypeToLocaleLowerCaseAssembler_GenerateStringPrototypeToLocaleLo
 }
 
 impl IntlBuiltinsAssembler {
-    // This needs a Context because it can throw, because there is one case where
-    // it can grow the string's length: "\u0130".toLowerCase().length == 2.
+    /// This needs a Context because it can throw, because there is one case where
+    /// it can grow the string's length: "\u0130".toLowerCase().length == 2.
     pub unsafe fn ToLowerCaseImpl(
         this: *mut Self,
         string: TNode<String_>,
@@ -803,13 +815,15 @@ impl IntlBuiltinsAssembler {
             runtime,
             goto_hint::kNone,
         );
+        // For short strings, do the conversion in CSA through the lookup table.
+
         let dst = TNode::<String_>::new_T::<internal_Union_e13b5<SeqOneByteString, String_>>(
             TorqueGeneratedExportedMacrosAssembler::AllocateSeqOneByteString(
                 &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                 length,
             ),
         );
-        let kMaxShortStringLength: i32 = 24;
+        let kMaxShortStringLength: i32 = 24; // Determined empirically.
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Uint32GreaterThan(
@@ -909,6 +923,8 @@ impl IntlBuiltinsAssembler {
             );
             __Cr_function_fn_12ddf::__Cr_call_T_const_031c3(ReturnFct, TNode::<JSAny>::new_T::<String_>(dst));
         }
+        // Call into C for case conversion. The signature is:
+        // String ConvertOneByteToLower(String src, String dst);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_c);
         let src = ToDirectStringAssembler::string(to_direct);
         let function_addr = CodeAssembler::ExternalConstant(
@@ -1054,7 +1070,9 @@ impl IntlBuiltinsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma402/#sec-intl-list-format.prototype.format
     pub unsafe fn ListFormatPrototypeFormat(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma402/#sec-intl-list-format.prototype.format
         rt::local!(assembler, ListFormatPrototypeFormatAssembler);
         ListFormatPrototypeFormatAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1101,6 +1119,7 @@ impl ListFormatPrototypeFormatAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IntlBuiltinsAssembler::ctor(this as *mut IntlBuiltinsAssembler, state);
+        // https://tc39.es/ecma402/#sec-intl-list-format.prototype.format
     }
 
     #[inline]
@@ -1109,6 +1128,7 @@ impl ListFormatPrototypeFormatAssembler {
         index: Builtin_ListFormatPrototypeFormat_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma402/#sec-intl-list-format.prototype.format
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1117,6 +1137,7 @@ impl ListFormatPrototypeFormatAssembler {
         this: *mut Self,
         index: Builtin_ListFormatPrototypeFormat_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma402/#sec-intl-list-format.prototype.format
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -1125,7 +1146,9 @@ impl ListFormatPrototypeFormatAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma402/#sec-intl-list-format.prototype.formattoparts
     pub unsafe fn ListFormatPrototypeFormatToParts(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma402/#sec-intl-list-format.prototype.formattoparts
         rt::local!(assembler, ListFormatPrototypeFormatToPartsAssembler);
         ListFormatPrototypeFormatToPartsAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1177,6 +1200,7 @@ impl ListFormatPrototypeFormatToPartsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IntlBuiltinsAssembler::ctor(this as *mut IntlBuiltinsAssembler, state);
+        // https://tc39.es/ecma402/#sec-intl-list-format.prototype.formattoparts
     }
 
     #[inline]
@@ -1185,6 +1209,7 @@ impl ListFormatPrototypeFormatToPartsAssembler {
         index: Builtin_ListFormatPrototypeFormatToParts_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma402/#sec-intl-list-format.prototype.formattoparts
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1193,6 +1218,7 @@ impl ListFormatPrototypeFormatToPartsAssembler {
         this: *mut Self,
         index: Builtin_ListFormatPrototypeFormatToParts_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma402/#sec-intl-list-format.prototype.formattoparts
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 

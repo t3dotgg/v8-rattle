@@ -87,14 +87,20 @@ impl shared_ptr<Platform, *mut Platform> {
     }
 }
 
+//
+// std::allocate_shared and std::make_shared
+//
+
 pub unsafe fn __allocate_shared_impl_ebb8(
     __alloc: allocator<TestPlatform>,
 ) -> shared_ptr<TestPlatform, *mut TestPlatform> {
     rt::local!(guard, __allocation_guard_f11e);
     __allocation_guard_f11e::__Cr_ctor_T_usize_52_dbd29::<TestPlatform>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_f11e::__get(guard);
-    __shared_ptr_emplace::<TestPlatform, 24>::ctor_allocator_TestPlatform(p_1, __alloc);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<TestPlatform, 24>::ctor_allocator_TestPlatform(
+        __allocation_guard_f11e::__get(guard),
+        __alloc,
+    );
     let control_block = __allocation_guard_f11e::__release_ptr(guard);
     shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<TestPlatform, 24>,

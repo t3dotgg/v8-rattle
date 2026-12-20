@@ -28,27 +28,30 @@ use crate::src::utils::allocation::VirtualMemory;
 use rt::offset_of;
 
 impl BasePage {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
+    /// Only correct if the pointer is in the first kPageSize of the MemoryChunk.
+    /// This is not necessarily the case for large objects.
     #[inline(always)]
     pub unsafe fn FromAddress(a: usize) -> *mut Self { MemoryChunk::Metadata(MemoryChunk::FromAddress(a)) }
 
-    // static
     #[inline(always)]
     pub unsafe fn FromAddress_Isolate_ptr(i: *const Isolate, a: usize) -> *mut Self {
         MemoryChunk::Metadata_Isolate_ptr(MemoryChunk::FromAddress(a), i)
     }
 
-    // static
+    /// Objects pointers always point within the first kPageSize, so these calls
+    /// are always correct.
     #[inline(always)]
     pub unsafe fn FromHeapObject(o: Tagged_HeapObject) -> *mut Self { Self::FromAddress(o.base.ptr()) }
 
-    // static
     #[inline(always)]
     pub unsafe fn FromHeapObject_Isolate_ptr(i: *const Isolate, o: Tagged_HeapObject) -> *mut Self {
         Self::FromAddress_Isolate_ptr(i, o.base.ptr())
     }
 
-    // static
+    /// Updates the high-water mark of the page that corresponds to `mark`. Can be
+    /// passed a limit which points one byte past the current page.
     #[inline(always)]
     pub unsafe fn UpdateHighWaterMark(mark: usize) {
         if mark == kNullAddress {
@@ -81,6 +84,8 @@ impl BasePage {
         !is_sealed_ro
     }
 
+    /// Gets the chunk's allocation space, potentially dealing with a null
+    /// `owner()` (like read-only chunks have).
     #[inline]
     pub unsafe fn owner_identity(this: *const Self) -> AllocationSpace {
         if Self::owner(this).is_null() {
@@ -130,6 +135,8 @@ impl BasePage {
                 (*this).flags_,
                 IsAnyTrustedSpace(BaseSpace::identity(Self::owner(this))) || executability == EXECUTABLE,
             );
+        // "Trusted" chunks should never be located inside the sandbox as they
+        // couldn't be trusted in that case.
         (*this).flags_ = BitField_bool_13_1::update_u32_bool::<
             { BitField_bool_13_1::base_kMask_b12a8 },
             { base_kShift_6949d },
@@ -142,31 +149,33 @@ impl BasePage {
     }
 }
 
-// Base class for all pages of any size or type on the heap.
-//
-// For the purpose of the V8 sandbox the a page always resides in trusted
-// memory.
+/// Base class for all pages of any size or type on the heap.
+///
+/// For the purpose of the V8 sandbox the a page always resides in trusted
+/// memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasePage {
-    // If the chunk needs to remember its memory reservation, it is stored here.
+    /// If the chunk needs to remember its memory reservation, it is stored here.
     pub reservation_: VirtualMemory,
-    // Byte allocated on the page, which includes all objects on the page and the
-    // linear allocation area.
+    /// Byte allocated on the page, which includes all objects on the page and the
+    /// linear allocation area.
     pub allocated_bytes_: usize,
-    // Freed memory that was not added to the free list.
+    /// Freed memory that was not added to the free list.
     pub wasted_memory_: usize,
-    // Assuming the initial allocation on a page is sequential, count highest
-    // number of bytes ever allocated on the page.
+    /// Assuming the initial allocation on a page is sequential, count highest
+    /// number of bytes ever allocated on the page.
     pub high_water_mark_: atomic_isize,
-    // Overall size of the chunk, including the header and guards.
+    /// Overall size of the chunk, including the header and guards.
     pub size_: usize,
     pub area_end_: usize,
-    // The heap this chunk belongs to. May be null for read-only chunks.
+    // The most accessed fields start at heap_ and end at
+    // MutablePage::slot_set_. See MutablePage::MutablePage() for details.
+    /// The heap this chunk belongs to. May be null for read-only chunks.
     pub heap_: *mut Heap,
-    // Start and end of allocatable memory on this chunk.
+    /// Start and end of allocatable memory on this chunk.
     pub area_start_: usize,
-    // The space owning this memory chunk.
+    /// The space owning this memory chunk.
     pub owner_: __Cr_atomic_d8969<*mut BaseSpace>,
     pub flags_: u32,
 }
@@ -195,7 +204,7 @@ impl BasePage {
     #[inline]
     pub unsafe fn MetadataAddress(this: *const Self) -> usize { this as usize }
 
-    // Returns the offset of a given address to this page.
+    /// Returns the offset of a given address to this page.
     #[inline]
     pub unsafe fn Offset(this: *const Self, a: usize) -> usize { MemoryChunk::Offset(Self::Chunk_const(this), a) }
 
@@ -220,8 +229,8 @@ impl BasePage {
     #[inline]
     pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap_ }
 
-    // Gets the page's owner or null if the page has been detached from relevant
-    // spaces.
+    /// Gets the page's owner or null if the page has been detached from relevant
+    /// spaces.
     #[inline]
     pub unsafe fn owner(this: *const Self) -> *mut BaseSpace {
         __atomic_base_BaseSpace_ptr_0::to_BaseSpace_ptr(&raw const (*this).owner_.base)
@@ -237,8 +246,8 @@ impl BasePage {
         addr >= Self::area_start(this) && addr < Self::area_end(this)
     }
 
-    // Checks whether |addr| can be a limit of addresses in this page. It's a
-    // limit if it's in the page, or if it's just after the last byte of the page.
+    /// Checks whether |addr| can be a limit of addresses in this page. It's a
+    /// limit if it's in the page, or if it's just after the last byte of the page.
     #[inline]
     pub unsafe fn ContainsLimit(this: *const Self, addr: usize) -> bool {
         addr >= Self::area_start(this) && addr <= Self::area_end(this)
@@ -305,6 +314,7 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_is_unregistered(this: *mut Self) {
+        // Metadata will be re-initialized before being reused.
         (*this).flags_ = BitField_bool_1_1::update_u32_bool::<
             { BitField_bool_1_1::base_kMask_abb4b },
             { base_kShift_41d33 },
@@ -313,6 +323,7 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_is_pre_freed(this: *mut Self) {
+        // Metadata will be re-initialized before being reused.
         (*this).flags_ = BitField_bool_2_1::update_u32_bool::<
             { BitField_bool_2_1::base_kMask_79836 },
             { base_kShift_e82a8 },
@@ -326,6 +337,7 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_is_large(this: *mut Self) {
+        // Metadata will be re-initialized before being reused.
         (*this).flags_ = BitField_bool_3_1::update_u32_bool::<
             { BitField_bool_3_1::base_kMask_5ca20 },
             { base_kShift_26d4c },
@@ -344,6 +356,8 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_will_be_promoted(this: *mut Self, value: bool) {
+        // Only support toggling the value as we should always know which state we
+        // are in.
         (*this).flags_ = BitField_bool_5_1::update_u32_bool::<
             { BitField_bool_5_1::base_kMask_1b288 },
             { base_kShift_aba77 },
@@ -357,6 +371,8 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_is_quarantined(this: *mut Self, value: bool) {
+        // Only support toggling the value as we should always know which state we
+        // are in.
         (*this).flags_ = BitField_bool_6_1::update_u32_bool::<
             { BitField_bool_6_1::base_kMask_f0941 },
             { base_kShift_1b599 },
@@ -371,11 +387,14 @@ impl BasePage {
     #[inline]
     pub unsafe fn evacuation_was_aborted(this: *const Self) -> bool {
         let value = BitField_bool_8_1::base_decode_u32_37bc9::<{ BitField_bool_8_1::base_kMask_60a10 }>((*this).flags_);
+        // Aborted pages are either evacuation candidates or new space pages.
         value
     }
 
     #[inline]
     pub unsafe fn set_evacuation_was_aborted(this: *mut Self, value: bool) {
+        // Only support toggling the value as we should always know which state we
+        // are in.
         (*this).flags_ = BitField_bool_8_1::update_u32_bool::<
             { BitField_bool_8_1::base_kMask_60a10 },
             { base_kShift_20d63 },
@@ -437,6 +456,8 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_is_evacuation_candidate(this: *mut Self, value: bool) {
+        // Only support toggling the value as we should always know which state we
+        // are in.
         (*this).flags_ = BitField_bool_7_1::update_u32_bool::<
             { BitField_bool_7_1::base_kMask_b92b5 },
             { base_kShift_0b8df },
@@ -469,6 +490,8 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn set_is_black_allocated(this: *mut Self, value: bool) {
+        // Only support toggling the value as we should always know which state we
+        // are in.
         (*this).flags_ = BitField_bool_16_1::update_u32_bool::<
             { BitField_bool_16_1::base_kMask_9e95b },
             { base_kShift_21828 },
@@ -485,12 +508,12 @@ impl BasePage {
     pub unsafe fn FlagsOffset() -> isize { offset_of!(Self, flags_) as isize }
 }
 
-// Define special hash function for chunk pointers, to be used with std data
-// structures, e.g.
-// std::unordered_set<BasePage*, base::hash<BasePage*>
-// This hash function discards the trailing zero bits (chunk alignment).
-// Notice that, when pointer compression is enabled, it also discards the
-// cage base.
+/// Define special hash function for chunk pointers, to be used with std data
+/// structures, e.g.
+/// std::unordered_set<BasePage*, base::hash<BasePage*>
+/// This hash function discards the trailing zero bits (chunk alignment).
+/// Notice that, when pointer compression is enabled, it also discards the
+/// cage base.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct hash_const_BasePage_ptr {

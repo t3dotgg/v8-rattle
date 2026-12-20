@@ -18,15 +18,15 @@ use crate::test_::unittests::copies::lib::__memory::construct_at::destroy_at_uni
 use crate::test_::unittests::copies::lib::__memory::destroy::destroy_unique_ptr_i32_ptr;
 use crate::test_::unittests::copies::lib::__memory::uninitialized_algorithms::uninitialized_move_b6d6;
 
-// A dynamically growing FIFO circular queue backed by an `Allocator`-allocated
-// buffer and two pointers (`head_` and `tail_`).
-//
-// Invariants:
-// - When empty: `head_ == nullptr` (`tail_` is `nullptr` if unallocated, or in
-//   `[buffer_, buffer_end_)` if allocated).
-// - When non-empty: `head_` points to the next element to be dequeued, and
-//   `tail_` points to the next slot to be written on enqueue.
-// - When full (or unallocated): `head_ == tail_`.
+/// A dynamically growing FIFO circular queue backed by an `Allocator`-allocated
+/// buffer and two pointers (`head_` and `tail_`).
+///
+/// Invariants:
+/// - When empty: `head_ == nullptr` (`tail_` is `nullptr` if unallocated, or in
+///   `[buffer_, buffer_end_)` if allocated).
+/// - When non-empty: `head_` points to the next element to be dequeued, and
+///   `tail_` points to the next slot to be written on enqueue.
+/// - When full (or unallocated): `head_ == tail_`.
 impl rt::Destroy for base_GrowingCircularQueue_213cd<i32> {
     #[inline(always)]
     unsafe fn destroy(this: *mut base_GrowingCircularQueue_213cd<i32>) {

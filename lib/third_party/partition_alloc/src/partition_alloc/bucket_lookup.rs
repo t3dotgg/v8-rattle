@@ -4,6 +4,26 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/bucket_lookup.h
 
+// `BucketIndexLookup` class provides 2-way mapping between "allocation size"
+// and "bucket index".
+// https://chromium.googlesource.com/chromium/src/+/HEAD/base/allocator/partition_allocator/buckets.md
+//
+// We have two different mappings; Neutral Bucket
+// Distribution and Denser Bucket Distribution. As the name implies, Denser one
+// has about twice as many buckets. Neutral Bucket Distribution leaves some
+// buckets unused. This structure allows us to switch from Neutral to Denser at
+// runtime easily. To simplify implementation, Neutral is implemented by
+// rounding up indices from Denser (see `GetIndexForNeutralBuckets()`).
+//
+// Denser distribution is mixture of linear and exponential curve.
+// For small size, we have a bucket for every `kAlignment` bytes linearly.
+// For larger size, we have `kNumBucketsPerOrder` buckets for every power
+// of two ("order"), exponentially.
+//
+// Constants in this file must be kept in sync with
+// //tools/memory/partition_allocator/objects_per_size.py.
+// LINT.IfChange
+
 pub type BucketDistribution = u8;
 pub mod bucket_distribution {
     pub const kNeutral: u8 = 0;
@@ -17,13 +37,13 @@ pub struct BucketIndexLookup {
 }
 
 impl BucketIndexLookup {
-    // 8 buckets per order (for the higher orders).
-    // Note: this is not what is used by neutral distribution, but the maximum
-    // amount of buckets per order. For neutral distribution, only 4 are used.
+    /// 8 buckets per order (for the higher orders).
+    /// Note: this is not what is used by neutral distribution, but the maximum
+    /// amount of buckets per order. For neutral distribution, only 4 are used.
     pub const kNumBucketsPerOrderBits: usize = 3;
 
-    // The largest bucketed order is 20, storing nearly 1 MiB (983040 bytes
-    // precisely).
+    /// The largest bucketed order is 20, storing nearly 1 MiB (983040 bytes
+    /// precisely).
     pub const kMaxBucketedOrder: usize = 20;
 
     pub const kMaxBucketSize: usize =

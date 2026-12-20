@@ -16,13 +16,13 @@ use crate::lib::__iterator::iterator_traits::random_access_iterator_tag;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 
 impl _IterOps__ClassicAlgPolicy {
-    // iter_swap
+    /// iter_swap
     #[inline]
     pub unsafe fn iter_swap_290b(__a: __wrap_iter<*mut Variable>, __b: __wrap_iter<*mut Variable>) {
         iter_swap_8699(__a, __b);
     }
 
-    // advance with sentinel, a la std::ranges::advance
+    /// advance with sentinel, a la std::ranges::advance
     #[inline]
     pub unsafe fn __advance_to___wrap_iter_u32_ptr(
         __iter: *mut __wrap_iter<*mut u32>,
@@ -37,7 +37,7 @@ impl _IterOps__ClassicAlgPolicy {
         )
     }
 
-    // advance with sentinel, a la std::ranges::advance -- RandomIterator specialization
+    /// advance with sentinel, a la std::ranges::advance -- RandomIterator specialization
     #[inline]
     pub unsafe fn __advance_to___wrap_iter_u32_ptr_random_access_iterator_tag(
         __iter: *mut __wrap_iter<*mut u32>,

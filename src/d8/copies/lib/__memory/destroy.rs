@@ -14,7 +14,7 @@ use crate::lib::__utility::pair::pair_Global_String__Global_Module;
 use crate::lib::tuple::tuple_Global_Promise_67ea;
 use crate::src::d8::d8::{BundlePart, Realm, TryExecuteBundle_ExecutionItem};
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_b942(
     __alloc: *mut allocator<TryExecuteBundle_ExecutionItem>,

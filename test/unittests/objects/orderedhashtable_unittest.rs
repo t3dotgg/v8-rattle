@@ -110,8 +110,8 @@ pub unsafe fn Add_OrderedNameDictionary(
     .ToHandleChecked()
 }
 
-// version for
-// OrderedHashMap, OrderedHashSet
+/// version for
+/// OrderedHashMap, OrderedHashSet
 pub unsafe fn HasKey<T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
     isolate: *mut Isolate,
     table: Handle<T>,
@@ -125,8 +125,8 @@ pub unsafe fn HasKey_Handle(isolate: *mut Isolate, table: Handle<OrderedNameDict
         .is_found()
 }
 
-// version for
-// OrderedHashTable, OrderedHashSet
+/// version for
+/// OrderedHashTable, OrderedHashSet
 pub unsafe fn Delete<T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
     isolate: *mut Isolate,
     table: Handle<T>,
@@ -3365,6 +3365,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
             V8_Fatal,
             c"OrderedHashMap::HasKey(isolate, *map, *key1)"
         );
+        // Delete single existing key
         rt::check!(
             OrderedHashTable::<OrderedHashMap, 2>::Delete::<
                 { OrderedHashMap::kPrefixSize },
@@ -3599,6 +3600,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
             V8_Fatal,
             c"OrderedHashMap::HasKey(isolate, *map, *key3)"
         );
+        // Delete multiple existing keys
         rt::check!(
             OrderedHashTable::<OrderedHashMap, 2>::Delete::<
                 { OrderedHashMap::kPrefixSize },
@@ -3821,6 +3823,7 @@ impl OrderedHashTableTest_OrderedHashMapDeletion_Test {
             V8_Fatal,
             c"!OrderedHashMap::HasKey(isolate, *map, *key3)"
         );
+        // Delete non existent key from non new hash table
         rt::check!(
             !OrderedHashTable::<OrderedHashMap, 2>::Delete::<
                 { OrderedHashMap::kPrefixSize },
@@ -4260,6 +4263,7 @@ impl OrderedHashTableTest_SmallOrderedHashMapDeletion_Test {
             V8_Fatal,
             c"map->HasKey(isolate, key1)"
         );
+        // Delete single existing key
         rt::check!(
             SmallOrderedHashMap::Delete(
                 isolate,
@@ -4458,6 +4462,7 @@ impl OrderedHashTableTest_SmallOrderedHashMapDeletion_Test {
             V8_Fatal,
             c"map->HasKey(isolate, key3)"
         );
+        // Delete multiple existing keys
         rt::check!(
             SmallOrderedHashMap::Delete(
                 isolate,
@@ -4632,6 +4637,7 @@ impl OrderedHashTableTest_SmallOrderedHashMapDeletion_Test {
             V8_Fatal,
             c"!map->HasKey(isolate, key3)"
         );
+        // Delete non existent key from non new hash table
         rt::check!(
             !SmallOrderedHashMap::Delete(
                 isolate,
@@ -4966,6 +4972,7 @@ impl OrderedHashTableTest_OrderedHashMapDuplicateHashCodeDeletion_Test {
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(key1),
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(key2),
         );
+        // We shouldn't be able to delete the key!
         rt::check!(
             !OrderedHashTable::<OrderedHashMap, 2>::Delete::<
                 { OrderedHashMap::kPrefixSize },
@@ -5187,6 +5194,7 @@ impl OrderedHashTableTest_SmallOrderedHashMapDuplicateHashCodeDeletion_Test {
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(key1),
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(key2),
         );
+        // We shouldn't be able to delete the key!
         rt::check!(
             !SmallOrderedHashMap::Delete(
                 isolate,
@@ -5457,6 +5465,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
             V8_Fatal,
             c"OrderedHashSet::HasKey(isolate, *set, *key1)"
         );
+        // Delete single existing key
         rt::check!(
             OrderedHashTable::<OrderedHashSet, 1>::Delete::<
                 { OrderedHashSet::kPrefixSize },
@@ -5676,6 +5685,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
             V8_Fatal,
             c"OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
+        // Delete multiple existing keys
         rt::check!(
             OrderedHashTable::<OrderedHashSet, 1>::Delete::<
                 { OrderedHashSet::kPrefixSize },
@@ -5898,6 +5908,7 @@ impl OrderedHashTableTest_OrderedHashSetDeletion_Test {
             V8_Fatal,
             c"!OrderedHashSet::HasKey(isolate, *set, *key3)"
         );
+        // Delete non existent key from non new hash table
         rt::check!(
             !OrderedHashTable::<OrderedHashSet, 1>::Delete::<
                 { OrderedHashSet::kPrefixSize },
@@ -6318,6 +6329,7 @@ impl OrderedHashTableTest_SmallOrderedHashSetDeletion_Test {
             V8_Fatal,
             c"set->HasKey(isolate, key1)"
         );
+        // Delete single existing key
         rt::check!(
             SmallOrderedHashSet::Delete(
                 isolate,
@@ -6500,6 +6512,7 @@ impl OrderedHashTableTest_SmallOrderedHashSetDeletion_Test {
             V8_Fatal,
             c"set->HasKey(isolate, key3)"
         );
+        // Delete multiple existing keys
         rt::check!(
             SmallOrderedHashSet::Delete(
                 isolate,
@@ -6674,6 +6687,7 @@ impl OrderedHashTableTest_SmallOrderedHashSetDeletion_Test {
             V8_Fatal,
             c"!set->HasKey(isolate, key3)"
         );
+        // Delete non existent key from non new hash table
         rt::check!(
             !SmallOrderedHashSet::Delete(
                 isolate,
@@ -6996,6 +7010,7 @@ impl OrderedHashTableTest_OrderedHashSetDuplicateHashCodeDeletion_Test {
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(key1),
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(key2),
         );
+        // We shouldn't be able to delete the key!
         rt::check!(
             !OrderedHashTable::<OrderedHashSet, 1>::Delete::<
                 { OrderedHashSet::kPrefixSize },
@@ -7211,6 +7226,7 @@ impl OrderedHashTableTest_SmallOrderedHashSetDuplicateHashCodeDeletion_Test {
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(key1),
             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(key2),
         );
+        // We shouldn't be able to delete the key!
         rt::check!(
             !SmallOrderedHashSet::Delete(
                 isolate,
@@ -9357,6 +9373,7 @@ impl OrderedHashTableTest_SmallOrderedNameDictionaryInsertionMax_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"SmallOrderedNameDictionary::kMaxCapacity == dict->NumberOfElements()");
+        // This should overflow and fail.
         rt::check!(
             SmallOrderedNameDictionary::Add(
                 isolate,
@@ -11746,6 +11763,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"0 == dict->NumberOfElements()");
         rt::local!(buf, [i8; 10]);
+        // Make sure we grow at least once.
         let _cmp =
             CmpLTImpl_i32_i32(OrderedNameDictionaryHandler::Capacity(dict.internal_op_deref_const_a21ff().base), 100);
         rt::check!(_cmp, V8_Fatal, c"OrderedNameDictionaryHandler::Capacity(*dict) < 100");
@@ -11776,6 +11794,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"100 == dict->NumberOfElements()");
+        // Initial dictionary has grown.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             OrderedHashTable::<OrderedNameDictionary, 3>::NumberOfDeletedElements::<
@@ -11816,6 +11835,7 @@ impl OrderedHashTableTest_OrderedNameDictionaryDeleteEntry_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == dict->NumberOfElements()");
+        // Dictionary shrunk again.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             OrderedHashTable::<OrderedNameDictionary, 3>::NumberOfDeletedElements::<
@@ -12027,6 +12047,7 @@ impl OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test {
             );
         rt::check!(entry.is_not_found(), V8_Fatal, c"entry.is_not_found()");
         rt::local!(buf, [i8; 10]);
+        // Make sure we grow at least once.
         let _cmp = CmpLTImpl_i32_i32(
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_Capacity_const_55fd3(
                 dict.internal_op_arrow_const_e867b().op_arrow()
@@ -12063,6 +12084,7 @@ impl OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"SmallOrderedNameDictionary::kMaxCapacity == dict->NumberOfElements()");
+        // Dictionary has grown.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_NumberOfDeletedElements_const_ef9a9(
@@ -12095,6 +12117,7 @@ impl OrderedHashTableTest_SmallOrderedNameDictionaryDeleteEntry_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == dict->NumberOfElements()");
+        // Dictionary shrunk.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             SmallOrderedHashTableImpl::<SmallOrderedNameDictionary>::internal_NumberOfDeletedElements_const_ef9a9(

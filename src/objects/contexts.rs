@@ -107,6 +107,10 @@ use crate::src::utils::utils::PrintF;
 use rt::offset_of;
 
 impl ScriptContextTable {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn length(this: *const Self, p1: AcquireLoadTag) -> StrongAlias<HeapObjectSizeTag, u32> {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(AsAtomicImpl::<i32>::Acquire_Load_const_u32(
@@ -224,6 +228,7 @@ impl Context {
         Self::SetNoCell_RelaxedStoreTag(this, index, value, kRelaxedStore, mode);
     }
 
+    /// Setter and getter for elements (relaxed / acquire-release variants).
     #[inline(always)]
     pub unsafe fn get_RelaxedLoadTag(this: *const Self, index: i32, p2: RelaxedLoadTag) -> Tagged_Object {
         TaggedMember_Object::internal_Relaxed_Load_const_40312(
@@ -284,6 +289,7 @@ impl NativeContext {
 }
 
 impl Context {
+    /// Direct slot access.
     #[inline]
     pub unsafe fn scope_info(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
@@ -293,6 +299,7 @@ impl Context {
         )
     }
 
+    /// Direct slot access.
     #[inline]
     pub unsafe fn set_scope_info(
         this: *mut Self,
@@ -351,6 +358,7 @@ impl Context {
         )
     }
 
+    /// Compute the native context.
     #[inline]
     pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
         Map::native_context(HeapObject::map(this as *const HeapObject).op_arrow())
@@ -366,6 +374,8 @@ impl Context {
         NativeContext::global_proxy(Self::native_context(this).op_arrow())
     }
 
+    /// Predicates for context types.  IsNativeContext is already defined on
+    /// Object.
     #[inline]
     pub unsafe fn IsFunctionContext(this: *const Self) -> bool {
         Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow())
@@ -4991,6 +5001,8 @@ impl NativeContext {
         }
     }
 
+    // TODO(neis): Move some stuff from Context here.
+
     #[inline]
     pub unsafe fn HasSameSecurityTokenAs(
         this: *const Self,
@@ -5007,6 +5019,7 @@ impl NativeContext {
         Context::global_proxy_object(this as *const Context)
     }
 
+    /// Returns whether the context is detached or not.
     #[inline]
     pub unsafe fn IsDetached(this: *const Self) -> bool {
         JSGlobalObject::IsDetached(Self::global_object(this).op_arrow())
@@ -5020,12 +5033,12 @@ impl NativeContext {
         )
     }
 
-    // Caution, hack: this getter ignores the AcquireLoadTag. The global_object
-    // slot is safe to read concurrently since it is immutable after
-    // initialization.  This function should *not* be used from anywhere other
-    // than heap-refs.cc.
-    // TODO(jgruber): Remove this function after NativeContextRef is actually
-    // never serialized and BROKER_NATIVE_CONTEXT_FIELDS is removed.
+    /// Caution, hack: this getter ignores the AcquireLoadTag. The global_object
+    /// slot is safe to read concurrently since it is immutable after
+    /// initialization.  This function should *not* be used from anywhere other
+    /// than heap-refs.cc.
+    /// TODO(jgruber): Remove this function after NativeContextRef is actually
+    /// never serialized and BROKER_NATIVE_CONTEXT_FIELDS is removed.
     #[inline]
     pub unsafe fn global_object_AcquireLoadTag(
         this: *const Self,
@@ -5206,7 +5219,6 @@ impl ContextCell {
 }
 
 impl ScriptContextTable {
-    // static
     pub unsafe fn New(isolate: *mut Isolate, capacity: u32, allocation: AllocationType) -> Handle<Self> {
         let names = HashTable::<NameToIndexHashTable, NameToIndexShape>::internal_New_Isolate_Isolate_ptr_u32_AllocationType_MinimumCapacity__e70a0(isolate, 16, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
@@ -5237,7 +5249,7 @@ impl ScriptContextTable {
     }
 }
 
-// Adds local names from `script_context` to the hash table.
+/// Adds local names from `script_context` to the hash table.
 pub unsafe fn AddLocalNamesFromContext(
     isolate: *mut Isolate,
     mut names_table: Handle<NameToIndexHashTable>,
@@ -5378,6 +5390,8 @@ impl Context {
         base.wrapping_add(offset)
     }
 
+    /// Initializes the variable slots of the context. Lexical variables that need
+    /// initialization are filled with the hole.
     pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate) {
         let scope_info = Self::scope_info(this);
         let header = ScopeInfo::ContextHeaderLength(scope_info.op_arrow());
@@ -5399,6 +5413,10 @@ impl Context {
 }
 
 impl ScriptContextTable {
+    /// Lookup a variable `name` in a ScriptContextTable.
+    /// If it returns true, the variable is found and `result` contains
+    /// valid information about its location.
+    /// If it returns false, `result` is untouched.
     pub unsafe fn Lookup(this: *mut Self, name: DirectHandle<String_>, result: *mut VariableLookupResult) -> bool {
         let int_index = NameToIndexHashTable::Lookup(
             Self::names_to_context_index(this).op_arrow(),
@@ -5443,6 +5461,8 @@ impl Context {
         ScopeInfo::is_declaration_scope(Self::scope_info(this).op_arrow())
     }
 
+    /// Get the context where var declarations will be hoisted to, which
+    /// may be the context itself.
     pub unsafe fn declaration_context(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         let mut current = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
         while !Self::is_declaration_context(current.op_arrow()) {
@@ -5451,6 +5471,7 @@ impl Context {
         current
     }
 
+    /// Get the next closure's context on the context chain.
     pub unsafe fn closure_context(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         let mut current = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
         while !Self::IsFunctionContext(current.op_arrow())
@@ -5485,6 +5506,8 @@ impl Context {
         }
     }
 
+    /// Find the module context (assuming there is one) and return the associated
+    /// module object.
     pub unsafe fn module(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject> {
         let mut current = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
         while !Self::IsModuleContext(current.op_arrow()) {
@@ -5496,6 +5519,7 @@ impl Context {
         )
     }
 
+    /// Get the script context by traversing the context chain.
     pub unsafe fn script_context(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         let mut current = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
         while !Self::IsScriptContext(current.op_arrow()) {
@@ -5505,9 +5529,9 @@ impl Context {
     }
 }
 
-// *
-// Lookups a property in an object environment, taking the unscopables into
-// account. This is used For HasBinding spec algorithms for ObjectEnvironment.
+/// *
+/// Lookups a property in an object environment, taking the unscopables into
+/// account. This is used For HasBinding spec algorithms for ObjectEnvironment.
 pub unsafe fn UnscopableLookup(it: *mut LookupIterator, is_with_context: bool) -> Maybe<bool> {
     let isolate = LookupIterator::isolate(it);
     let found = JSReceiver::HasProperty(it);
@@ -5553,7 +5577,27 @@ pub unsafe fn GetAttributesForMode(mode: VariableMode) -> PropertyAttributes {
 }
 
 impl Context {
-    // static
+    /// Lookup the slot called name, starting with the current context.
+    /// There are three possibilities:
+    ///
+    /// 1) result->IsContext():
+    ///    The binding was found in a context.  *index is always the
+    ///    non-negative slot index.  *attributes is NONE for var and let
+    ///    declarations, READ_ONLY for const declarations (never ABSENT).
+    ///
+    /// 2) result->IsJSObject():
+    ///    The binding was found as a named property in a context extension
+    ///    object (i.e., was introduced via eval), as a property on the subject
+    ///    of with, or as a property of the global object.  *index is -1 and
+    ///    *attributes is not ABSENT.
+    ///
+    /// 3) result->IsModule():
+    ///    The binding was found in module imports or exports.
+    ///     *attributes is never ABSENT. imports are READ_ONLY.
+    ///
+    /// 4) result.is_null():
+    ///    There was no binding found, *index is always -1 and *attributes is
+    ///    always ABSENT.
     pub unsafe fn Lookup(
         mut context: Handle<Self>,
         name: Handle<String_>,
@@ -5600,6 +5644,7 @@ impl Context {
                     }
                     PrintF(c"\n".as_ptr(), rt::va!());
                 }
+                // 1. Check global objects, subjects of with, and extension objects.
                 if (IsNativeContext_Tagged_HeapObject(context.internal_op_deref_const_a21ff().base)
                     || Self::IsWithContext(context.internal_op_arrow_const_e867b().op_arrow())
                     || Self::IsFunctionContext(context.internal_op_arrow_const_e867b().op_arrow())
@@ -6026,7 +6071,6 @@ pub unsafe fn TransitionContextCellToUntagged(
 }
 
 impl Context {
-    // static
     pub unsafe fn Get(context: DirectHandle<Self>, index: i32, isolate: *mut Isolate) -> DirectHandle<Object> {
         let value = DirectHandle::<Object>::internal_new_T_674_f08ef(handle_Object(
             Self::get_RelaxedLoadTag(
@@ -6084,7 +6128,6 @@ impl Context {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn Set(context: DirectHandle<Self>, index: i32, new_value: DirectHandle<Object>, isolate: *mut Isolate) {
         let old_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Self::get_RelaxedLoadTag(
@@ -6454,324 +6497,932 @@ pub struct Context {
     pub flexible_array_member_data_: [TaggedMember_Object; 0],
 }
 
-// TODO(ishell): eventually migrate to the offset based access instead of
-// index-based.
-// The default context slot layout; indices are FixedArray slot indices.
+/// TODO(ishell): eventually migrate to the offset based access instead of
+/// index-based.
+/// The default context slot layout; indices are FixedArray slot indices.
 pub type Context_Field = u32;
 impl Context {
+    /// TODO(shell): use offset-based approach for accessing common values.
+    /// These slots are in all contexts.
     pub const SCOPE_INFO_INDEX: Context_Field = 0;
     pub const PREVIOUS_INDEX: Context_Field = 1;
+    /// This slot only exists if ScopeInfo::HasContextExtensionSlot returns true.
     pub const EXTENSION_INDEX: Context_Field = 2;
+    // These slots are only in native contexts.
+
     pub const GLOBAL_PROXY_INDEX: Context_Field = 3;
+    // These slots are only in native contexts.
+
     pub const EMBEDDER_DATA_INDEX: Context_Field = 4;
+    // These slots are only in native contexts.
+
     pub const CONTINUATION_PRESERVED_EMBEDDER_DATA_INDEX: Context_Field = 5;
+    // These slots are only in native contexts.
+
     pub const GENERATOR_NEXT_INTERNAL: Context_Field = 6;
+    // These slots are only in native contexts.
+
     pub const ASYNC_MODULE_EVALUATE_INTERNAL: Context_Field = 7;
+    // These slots are only in native contexts.
+
     pub const REFLECT_APPLY_INDEX: Context_Field = 8;
+    // These slots are only in native contexts.
+
     pub const REFLECT_CONSTRUCT_INDEX: Context_Field = 9;
+    // These slots are only in native contexts.
+
     pub const PERFORM_PROMISE_THEN_INDEX: Context_Field = 10;
+    // These slots are only in native contexts.
+
     pub const PROMISE_THEN_INDEX: Context_Field = 11;
+    // These slots are only in native contexts.
+
     pub const PROMISE_RESOLVE_INDEX: Context_Field = 12;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_PROTOTYPE_APPLY_INDEX: Context_Field = 13;
+    // These slots are only in native contexts.
+
     pub const UINT8_ARRAY_FUN_INDEX: Context_Field = 14;
+    // These slots are only in native contexts.
+
     pub const INT8_ARRAY_FUN_INDEX: Context_Field = 15;
+    // These slots are only in native contexts.
+
     pub const UINT16_ARRAY_FUN_INDEX: Context_Field = 16;
+    // These slots are only in native contexts.
+
     pub const INT16_ARRAY_FUN_INDEX: Context_Field = 17;
+    // These slots are only in native contexts.
+
     pub const UINT32_ARRAY_FUN_INDEX: Context_Field = 18;
+    // These slots are only in native contexts.
+
     pub const INT32_ARRAY_FUN_INDEX: Context_Field = 19;
+    // These slots are only in native contexts.
+
     pub const BIGUINT64_ARRAY_FUN_INDEX: Context_Field = 20;
+    // These slots are only in native contexts.
+
     pub const BIGINT64_ARRAY_FUN_INDEX: Context_Field = 21;
+    // These slots are only in native contexts.
+
     pub const UINT8_CLAMPED_ARRAY_FUN_INDEX: Context_Field = 22;
+    // These slots are only in native contexts.
+
     pub const FLOAT32_ARRAY_FUN_INDEX: Context_Field = 23;
+    // These slots are only in native contexts.
+
     pub const FLOAT64_ARRAY_FUN_INDEX: Context_Field = 24;
+    // These slots are only in native contexts.
+
     pub const FLOAT16_ARRAY_FUN_INDEX: Context_Field = 25;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_UINT8_ARRAY_MAP_INDEX: Context_Field = 26;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_INT8_ARRAY_MAP_INDEX: Context_Field = 27;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_UINT16_ARRAY_MAP_INDEX: Context_Field = 28;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_INT16_ARRAY_MAP_INDEX: Context_Field = 29;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_UINT32_ARRAY_MAP_INDEX: Context_Field = 30;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_INT32_ARRAY_MAP_INDEX: Context_Field = 31;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_BIGUINT64_ARRAY_MAP_INDEX: Context_Field = 32;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_BIGINT64_ARRAY_MAP_INDEX: Context_Field = 33;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_UINT8_CLAMPED_ARRAY_MAP_INDEX: Context_Field = 34;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_FLOAT32_ARRAY_MAP_INDEX: Context_Field = 35;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_FLOAT64_ARRAY_MAP_INDEX: Context_Field = 36;
+    // These slots are only in native contexts.
+
     pub const RAB_GSAB_FLOAT16_ARRAY_MAP_INDEX: Context_Field = 37;
+    // These slots are only in native contexts.
+
     pub const ABSTRACT_MODULE_SOURCE_FUNCTION_INDEX: Context_Field = 38;
+    // These slots are only in native contexts.
+
     pub const ABSTRACT_MODULE_SOURCE_PROTOTYPE_INDEX: Context_Field = 39;
+    // These slots are only in native contexts.
+
     pub const ACCESSOR_PROPERTY_DESCRIPTOR_MAP_INDEX: Context_Field = 40;
+    // These slots are only in native contexts.
+
     pub const ALLOW_CODE_GEN_FROM_STRINGS_INDEX: Context_Field = 41;
+    // These slots are only in native contexts.
+
     pub const ARRAY_BUFFER_FUN_INDEX: Context_Field = 42;
+    // These slots are only in native contexts.
+
     pub const ARRAY_BUFFER_MAP_INDEX: Context_Field = 43;
+    // These slots are only in native contexts.
+
     pub const ARRAY_BUFFER_NOINIT_FUN_INDEX: Context_Field = 44;
+    // These slots are only in native contexts.
+
     pub const ARRAY_FUNCTION_INDEX: Context_Field = 45;
+    // These slots are only in native contexts.
+
     pub const ARRAY_JOIN_STACK_INDEX: Context_Field = 46;
+    // These slots are only in native contexts.
+
     pub const ARRAY_FROM_ASYNC_INDEX: Context_Field = 47;
+    // These slots are only in native contexts.
+
     pub const ASYNC_FROM_SYNC_ITERATOR_MAP_INDEX: Context_Field = 48;
+    // These slots are only in native contexts.
+
     pub const ASYNC_FUNCTION_FUNCTION_INDEX: Context_Field = 49;
+    // These slots are only in native contexts.
+
     pub const ASYNC_FUNCTION_OBJECT_MAP_INDEX: Context_Field = 50;
+    // These slots are only in native contexts.
+
     pub const ASYNC_GENERATOR_FUNCTION_FUNCTION_INDEX: Context_Field = 51;
+    // These slots are only in native contexts.
+
     pub const BIGINT_FUNCTION_INDEX: Context_Field = 52;
+    // These slots are only in native contexts.
+
     pub const BOOLEAN_FUNCTION_INDEX: Context_Field = 53;
+    // These slots are only in native contexts.
+
     pub const BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX: Context_Field = 54;
+    // These slots are only in native contexts.
+
     pub const BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX: Context_Field = 55;
+    // These slots are only in native contexts.
+
     pub const CALL_AS_CONSTRUCTOR_DELEGATE_INDEX: Context_Field = 56;
+    // These slots are only in native contexts.
+
     pub const CALL_AS_FUNCTION_DELEGATE_INDEX: Context_Field = 57;
+    // These slots are only in native contexts.
+
     pub const CALLSITE_FUNCTION_INDEX: Context_Field = 58;
+    // These slots are only in native contexts.
+
     pub const CONTEXT_EXTENSION_FUNCTION_INDEX: Context_Field = 59;
+    // These slots are only in native contexts.
+
     pub const DATA_PROPERTY_DESCRIPTOR_MAP_INDEX: Context_Field = 60;
+    // These slots are only in native contexts.
+
     pub const DATA_VIEW_FUN_INDEX: Context_Field = 61;
+    // These slots are only in native contexts.
+
     pub const DATE_FUNCTION_INDEX: Context_Field = 62;
+    // These slots are only in native contexts.
+
     pub const DEBUG_CONTEXT_ID_INDEX: Context_Field = 63;
+    // These slots are only in native contexts.
+
     pub const EMPTY_FUNCTION_INDEX: Context_Field = 64;
+    // These slots are only in native contexts.
+
     pub const ERROR_MESSAGE_FOR_CODE_GEN_FROM_STRINGS_INDEX: Context_Field = 65;
+    // These slots are only in native contexts.
+
     pub const ERROR_MESSAGE_FOR_WASM_CODE_GEN_INDEX: Context_Field = 66;
+    // These slots are only in native contexts.
+
     pub const ERRORS_THROWN_INDEX: Context_Field = 67;
+    // These slots are only in native contexts.
+
     pub const EXTRAS_BINDING_OBJECT_INDEX: Context_Field = 68;
+    // These slots are only in native contexts.
+
     pub const FAST_ALIASED_ARGUMENTS_MAP_INDEX: Context_Field = 69;
+    // These slots are only in native contexts.
+
     pub const FAST_TEMPLATE_INSTANTIATIONS_CACHE_INDEX: Context_Field = 70;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_FUNCTION_INDEX: Context_Field = 71;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_PROTOTYPE_INDEX: Context_Field = 72;
+    // These slots are only in native contexts.
+
     pub const GENERATOR_FUNCTION_FUNCTION_INDEX: Context_Field = 73;
+    // These slots are only in native contexts.
+
     pub const GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX: Context_Field = 74;
+    // These slots are only in native contexts.
+
     pub const ASYNC_GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX: Context_Field = 75;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ARRAY_ITERATOR_MAP_INDEX: Context_Field = 76;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ARRAY_ITERATOR_PROTOTYPE_INDEX: Context_Field = 77;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ARRAY_PROTOTYPE_INDEX: Context_Field = 78;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ERROR_PROTOTYPE_INDEX: Context_Field = 79;
+    // These slots are only in native contexts.
+
     pub const INITIAL_GENERATOR_PROTOTYPE_INDEX: Context_Field = 80;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ASYNC_ITERATOR_PROTOTYPE_INDEX: Context_Field = 81;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ASYNC_GENERATOR_PROTOTYPE_INDEX: Context_Field = 82;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ITERATOR_FUNCTION_INDEX: Context_Field = 83;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ITERATOR_HELPER_PROTOTYPE_INDEX: Context_Field = 84;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ITERATOR_PROTOTYPE_INDEX: Context_Field = 85;
+    // These slots are only in native contexts.
+
     pub const INITIAL_DISPOSABLE_STACK_PROTOTYPE_INDEX: Context_Field = 86;
+    // These slots are only in native contexts.
+
     pub const INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX: Context_Field = 87;
+    // These slots are only in native contexts.
+
     pub const INITIAL_MAP_PROTOTYPE_MAP_INDEX: Context_Field = 88;
+    // These slots are only in native contexts.
+
     pub const INITIAL_OBJECT_PROTOTYPE_INDEX: Context_Field = 89;
+    // These slots are only in native contexts.
+
     pub const INITIAL_SET_ITERATOR_PROTOTYPE_INDEX: Context_Field = 90;
+    // These slots are only in native contexts.
+
     pub const INITIAL_SET_PROTOTYPE_INDEX: Context_Field = 91;
+    // These slots are only in native contexts.
+
     pub const INITIAL_SET_PROTOTYPE_MAP_INDEX: Context_Field = 92;
+    // These slots are only in native contexts.
+
     pub const INITIAL_STRING_ITERATOR_MAP_INDEX: Context_Field = 93;
+    // These slots are only in native contexts.
+
     pub const INITIAL_STRING_ITERATOR_PROTOTYPE_INDEX: Context_Field = 94;
+    // These slots are only in native contexts.
+
     pub const INITIAL_STRING_PROTOTYPE_INDEX: Context_Field = 95;
+    // These slots are only in native contexts.
+
     pub const INITIAL_WEAKMAP_PROTOTYPE_MAP_INDEX: Context_Field = 96;
+    // These slots are only in native contexts.
+
     pub const INITIAL_WEAKSET_PROTOTYPE_MAP_INDEX: Context_Field = 97;
+    // These slots are only in native contexts.
+
     pub const INTL_COLLATOR_FUNCTION_INDEX: Context_Field = 98;
+    // These slots are only in native contexts.
+
     pub const INTL_DATE_TIME_FORMAT_FUNCTION_INDEX: Context_Field = 99;
+    // These slots are only in native contexts.
+
     pub const INTL_DISPLAY_NAMES_FUNCTION_INDEX: Context_Field = 100;
+    // These slots are only in native contexts.
+
     pub const INTL_DURATION_FORMAT_FUNCTION_INDEX: Context_Field = 101;
+    // These slots are only in native contexts.
+
     pub const INTL_NUMBER_FORMAT_FUNCTION_INDEX: Context_Field = 102;
+    // These slots are only in native contexts.
+
     pub const INTL_LOCALE_FUNCTION_INDEX: Context_Field = 103;
+    // These slots are only in native contexts.
+
     pub const INTL_LIST_FORMAT_FUNCTION_INDEX: Context_Field = 104;
+    // These slots are only in native contexts.
+
     pub const INTL_PLURAL_RULES_FUNCTION_INDEX: Context_Field = 105;
+    // These slots are only in native contexts.
+
     pub const INTL_RELATIVE_TIME_FORMAT_FUNCTION_INDEX: Context_Field = 106;
+    // These slots are only in native contexts.
+
     pub const INTL_SEGMENTER_FUNCTION_INDEX: Context_Field = 107;
+    // These slots are only in native contexts.
+
     pub const INTL_SEGMENTS_MAP_INDEX: Context_Field = 108;
+    // These slots are only in native contexts.
+
     pub const INTL_SEGMENT_DATA_OBJECT_MAP_INDEX: Context_Field = 109;
+    // These slots are only in native contexts.
+
     pub const INTL_SEGMENT_DATA_OBJECT_WORDLIKE_MAP_INDEX: Context_Field = 110;
+    // These slots are only in native contexts.
+
     pub const INTL_SEGMENT_ITERATOR_MAP_INDEX: Context_Field = 111;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_FILTER_HELPER_MAP_INDEX: Context_Field = 112;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_MAP_HELPER_MAP_INDEX: Context_Field = 113;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_TAKE_HELPER_MAP_INDEX: Context_Field = 114;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_DROP_HELPER_MAP_INDEX: Context_Field = 115;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_FLAT_MAP_HELPER_MAP_INDEX: Context_Field = 116;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_CONCAT_HELPER_MAP_INDEX: Context_Field = 117;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_ZIP_HELPER_MAP_INDEX: Context_Field = 118;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_ZIP_KEYED_HELPER_MAP_INDEX: Context_Field = 119;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_FUNCTION_INDEX: Context_Field = 120;
+    // These slots are only in native contexts.
+
     pub const VALID_ITERATOR_WRAPPER_MAP_INDEX: Context_Field = 121;
+    // These slots are only in native contexts.
+
     pub const ITERATOR_RESULT_MAP_INDEX: Context_Field = 122;
+    // These slots are only in native contexts.
+
     pub const JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX: Context_Field = 123;
+    // These slots are only in native contexts.
+
     pub const JS_ARRAY_HOLEY_SMI_ELEMENTS_MAP_INDEX: Context_Field = 124;
+    // These slots are only in native contexts.
+
     pub const JS_ARRAY_PACKED_ELEMENTS_MAP_INDEX: Context_Field = 125;
+    // These slots are only in native contexts.
+
     pub const JS_ARRAY_HOLEY_ELEMENTS_MAP_INDEX: Context_Field = 126;
+    // These slots are only in native contexts.
+
     pub const JS_ARRAY_PACKED_DOUBLE_ELEMENTS_MAP_INDEX: Context_Field = 127;
+    // These slots are only in native contexts.
+
     pub const JS_ARRAY_HOLEY_DOUBLE_ELEMENTS_MAP_INDEX: Context_Field = 128;
+    // These slots are only in native contexts.
+
     pub const JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP: Context_Field = 129;
+    // These slots are only in native contexts.
+
     pub const JS_DISPOSABLE_STACK_FUNCTION_INDEX: Context_Field = 130;
+    // These slots are only in native contexts.
+
     pub const JS_ASYNC_DISPOSABLE_STACK_FUNCTION_INDEX: Context_Field = 131;
+    // These slots are only in native contexts.
+
     pub const JS_DISPOSABLE_STACK_MAP_INDEX: Context_Field = 132;
+    // These slots are only in native contexts.
+
     pub const JS_MAP_FUN_INDEX: Context_Field = 133;
+    // These slots are only in native contexts.
+
     pub const JS_MAP_MAP_INDEX: Context_Field = 134;
+    // These slots are only in native contexts.
+
     pub const JS_MODULE_NAMESPACE_MAP: Context_Field = 135;
+    // These slots are only in native contexts.
+
     pub const JS_DEFERRED_MODULE_NAMESPACE_MAP: Context_Field = 136;
+    // These slots are only in native contexts.
+
     pub const JS_RAW_JSON_MAP: Context_Field = 137;
+    // These slots are only in native contexts.
+
     pub const JS_SET_FUN_INDEX: Context_Field = 138;
+    // These slots are only in native contexts.
+
     pub const JS_SET_MAP_INDEX: Context_Field = 139;
+    // These slots are only in native contexts.
+
     pub const JS_WEAK_MAP_FUN_INDEX: Context_Field = 140;
+    // These slots are only in native contexts.
+
     pub const JS_WEAK_SET_FUN_INDEX: Context_Field = 141;
+    // These slots are only in native contexts.
+
     pub const JS_WEAK_REF_FUNCTION_INDEX: Context_Field = 142;
+    // These slots are only in native contexts.
+
     pub const JS_FINALIZATION_REGISTRY_FUNCTION_INDEX: Context_Field = 143;
+    // These slots are only in native contexts.
+
     pub const JSON_OBJECT: Context_Field = 144;
+    // These slots are only in native contexts.
+
     pub const PROMISE_WITHRESOLVERS_RESULT_MAP_INDEX: Context_Field = 145;
+    // These slots are only in native contexts.
+
     pub const META_MAP_INDEX: Context_Field = 146;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_CONTEXT_MAP_INDEX: Context_Field = 147;
+    // These slots are only in native contexts.
+
     pub const MODULE_CONTEXT_MAP_INDEX: Context_Field = 148;
+    // These slots are only in native contexts.
+
     pub const EVAL_CONTEXT_MAP_INDEX: Context_Field = 149;
+    // These slots are only in native contexts.
+
     pub const SCRIPT_CONTEXT_MAP_INDEX: Context_Field = 150;
+    // These slots are only in native contexts.
+
     pub const AWAIT_CONTEXT_MAP_INDEX: Context_Field = 151;
+    // These slots are only in native contexts.
+
     pub const BLOCK_CONTEXT_MAP_INDEX: Context_Field = 152;
+    // These slots are only in native contexts.
+
     pub const CATCH_CONTEXT_MAP_INDEX: Context_Field = 153;
+    // These slots are only in native contexts.
+
     pub const WITH_CONTEXT_MAP_INDEX: Context_Field = 154;
+    // These slots are only in native contexts.
+
     pub const DEBUG_EVALUATE_CONTEXT_MAP_INDEX: Context_Field = 155;
+    // These slots are only in native contexts.
+
     pub const JS_RAB_GSAB_DATA_VIEW_MAP_INDEX: Context_Field = 156;
+    // These slots are only in native contexts.
+
     pub const MAP_CACHE_INDEX: Context_Field = 157;
+    // These slots are only in native contexts.
+
     pub const MAP_KEY_ITERATOR_MAP_INDEX: Context_Field = 158;
+    // These slots are only in native contexts.
+
     pub const MAP_KEY_VALUE_ITERATOR_MAP_INDEX: Context_Field = 159;
+    // These slots are only in native contexts.
+
     pub const MAP_VALUE_ITERATOR_MAP_INDEX: Context_Field = 160;
+    // These slots are only in native contexts.
+
     pub const MATH_RANDOM_INDEX_INDEX: Context_Field = 161;
+    // These slots are only in native contexts.
+
     pub const MATH_RANDOM_STATE_INDEX: Context_Field = 162;
+    // These slots are only in native contexts.
+
     pub const MATH_RANDOM_CACHE_INDEX: Context_Field = 163;
+    // These slots are only in native contexts.
+
     pub const NORMALIZED_MAP_CACHE_INDEX: Context_Field = 164;
+    // These slots are only in native contexts.
+
     pub const NUMBER_FUNCTION_INDEX: Context_Field = 165;
+    // These slots are only in native contexts.
+
     pub const OBJECT_FUNCTION_INDEX: Context_Field = 166;
+    // These slots are only in native contexts.
+
     pub const OBJECT_FUNCTION_PROTOTYPE_INDEX: Context_Field = 167;
+    // These slots are only in native contexts.
+
     pub const OBJECT_FUNCTION_PROTOTYPE_MAP_INDEX: Context_Field = 168;
+    // These slots are only in native contexts.
+
     pub const PROMISE_HOOK_INIT_FUNCTION_INDEX: Context_Field = 169;
+    // These slots are only in native contexts.
+
     pub const PROMISE_HOOK_BEFORE_FUNCTION_INDEX: Context_Field = 170;
+    // These slots are only in native contexts.
+
     pub const PROMISE_HOOK_AFTER_FUNCTION_INDEX: Context_Field = 171;
+    // These slots are only in native contexts.
+
     pub const PROMISE_HOOK_RESOLVE_FUNCTION_INDEX: Context_Field = 172;
+    // These slots are only in native contexts.
+
     pub const PROXY_CALLABLE_MAP_INDEX: Context_Field = 173;
+    // These slots are only in native contexts.
+
     pub const PROXY_CONSTRUCTOR_MAP_INDEX: Context_Field = 174;
+    // These slots are only in native contexts.
+
     pub const PROXY_FUNCTION_INDEX: Context_Field = 175;
+    // These slots are only in native contexts.
+
     pub const PROXY_MAP_INDEX: Context_Field = 176;
+    // These slots are only in native contexts.
+
     pub const PROXY_REVOCABLE_RESULT_MAP_INDEX: Context_Field = 177;
+    // These slots are only in native contexts.
+
     pub const PROMISE_PROTOTYPE_INDEX: Context_Field = 178;
+    // These slots are only in native contexts.
+
     pub const RECORDER_CONTEXT_ID: Context_Field = 179;
+    // These slots are only in native contexts.
+
     pub const REGEXP_EXEC_FUNCTION_INDEX: Context_Field = 180;
+    // These slots are only in native contexts.
+
     pub const REGEXP_FUNCTION_INDEX: Context_Field = 181;
+    // These slots are only in native contexts.
+
     pub const REGEXP_LAST_MATCH_INFO_INDEX: Context_Field = 182;
+    // These slots are only in native contexts.
+
     pub const REGEXP_MATCH_ALL_FUNCTION_INDEX: Context_Field = 183;
+    // These slots are only in native contexts.
+
     pub const REGEXP_MATCH_FUNCTION_INDEX: Context_Field = 184;
+    // These slots are only in native contexts.
+
     pub const REGEXP_PROTOTYPE_INDEX: Context_Field = 185;
+    // These slots are only in native contexts.
+
     pub const REGEXP_PROTOTYPE_MAP_INDEX: Context_Field = 186;
+    // These slots are only in native contexts.
+
     pub const REGEXP_REPLACE_FUNCTION_INDEX: Context_Field = 187;
+    // These slots are only in native contexts.
+
     pub const REGEXP_RESULT_MAP_INDEX: Context_Field = 188;
+    // These slots are only in native contexts.
+
     pub const REGEXP_RESULT_WITH_INDICES_MAP_INDEX: Context_Field = 189;
+    // These slots are only in native contexts.
+
     pub const REGEXP_RESULT_INDICES_MAP_INDEX: Context_Field = 190;
+    // These slots are only in native contexts.
+
     pub const REGEXP_SEARCH_FUNCTION_INDEX: Context_Field = 191;
+    // These slots are only in native contexts.
+
     pub const REGEXP_SPLIT_FUNCTION_INDEX: Context_Field = 192;
+    // These slots are only in native contexts.
+
     pub const INITIAL_REGEXP_STRING_ITERATOR_PROTOTYPE_MAP_INDEX: Context_Field = 193;
+    // These slots are only in native contexts.
+
     pub const SCRIPT_CONTEXT_TABLE_INDEX: Context_Field = 194;
+    // These slots are only in native contexts.
+
     pub const SCRIPT_EXECUTION_CALLBACK_INDEX: Context_Field = 195;
+    // These slots are only in native contexts.
+
     pub const TEMPORAL_GET_EPOCH_NANOSECONDS_CALLBACK_INDEX: Context_Field = 196;
+    // These slots are only in native contexts.
+
     pub const SECURITY_TOKEN_INDEX: Context_Field = 197;
+    // These slots are only in native contexts.
+
     pub const SERIALIZED_OBJECTS: Context_Field = 198;
+    // These slots are only in native contexts.
+
     pub const SET_VALUE_ITERATOR_MAP_INDEX: Context_Field = 199;
+    // These slots are only in native contexts.
+
     pub const SET_KEY_VALUE_ITERATOR_MAP_INDEX: Context_Field = 200;
+    // These slots are only in native contexts.
+
     pub const SHARED_ARRAY_BUFFER_FUN_INDEX: Context_Field = 201;
+    // These slots are only in native contexts.
+
     pub const SLOPPY_ARGUMENTS_MAP_INDEX: Context_Field = 202;
+    // These slots are only in native contexts.
+
     pub const SLOW_ALIASED_ARGUMENTS_MAP_INDEX: Context_Field = 203;
+    // These slots are only in native contexts.
+
     pub const STRICT_ARGUMENTS_MAP_INDEX: Context_Field = 204;
+    // These slots are only in native contexts.
+
     pub const SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP: Context_Field = 205;
+    // These slots are only in native contexts.
+
     pub const SLOW_OBJECT_WITH_OBJECT_PROTOTYPE_MAP: Context_Field = 206;
+    // These slots are only in native contexts.
+
     pub const SLOW_TEMPLATE_INSTANTIATIONS_CACHE_INDEX: Context_Field = 207;
+    // These slots are only in native contexts.
+
     pub const ATOMICS_WAITASYNC_PROMISES: Context_Field = 208;
+    // These slots are only in native contexts.
+
     pub const SET_UINT8_ARRAY_RESULT_MAP: Context_Field = 209;
+    // These slots are only in native contexts.
+
     pub const WASM_DEBUG_MAPS: Context_Field = 210;
+    // These slots are only in native contexts.
+
     pub const INITIAL_ARRAY_PROTOTYPE_VALIDITY_CELL_INDEX: Context_Field = 211;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_MAP_INDEX: Context_Field = 212;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_WITH_NAME_MAP_INDEX: Context_Field = 213;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX: Context_Field = 214;
+    // These slots are only in native contexts.
+
     pub const METHOD_WITH_NAME_MAP_INDEX: Context_Field = 215;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_WITH_READONLY_PROTOTYPE_MAP_INDEX: Context_Field = 216;
+    // These slots are only in native contexts.
+
     pub const ASYNC_FUNCTION_MAP_INDEX: Context_Field = 217;
+    // These slots are only in native contexts.
+
     pub const ASYNC_FUNCTION_WITH_NAME_MAP_INDEX: Context_Field = 218;
+    // These slots are only in native contexts.
+
     pub const GENERATOR_FUNCTION_MAP_INDEX: Context_Field = 219;
+    // These slots are only in native contexts.
+
     pub const GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX: Context_Field = 220;
+    // These slots are only in native contexts.
+
     pub const ASYNC_GENERATOR_FUNCTION_MAP_INDEX: Context_Field = 221;
+    // These slots are only in native contexts.
+
     pub const ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX: Context_Field = 222;
+    // These slots are only in native contexts.
+
     pub const CLASS_FUNCTION_MAP_INDEX: Context_Field = 223;
+    // These slots are only in native contexts.
+
     pub const STRING_FUNCTION_INDEX: Context_Field = 224;
+    // These slots are only in native contexts.
+
     pub const STRING_FUNCTION_PROTOTYPE_MAP_INDEX: Context_Field = 225;
+    // These slots are only in native contexts.
+
     pub const SYMBOL_FUNCTION_INDEX: Context_Field = 226;
+    // These slots are only in native contexts.
+
     pub const IS_WASM_JS_INSTALLED_INDEX: Context_Field = 227;
+    // These slots are only in native contexts.
+
     pub const IS_WASM_JSPI_INSTALLED_INDEX: Context_Field = 228;
+    // These slots are only in native contexts.
+
     pub const WASM_WEBASSEMBLY_OBJECT_INDEX: Context_Field = 229;
+    // These slots are only in native contexts.
+
     pub const WASM_EXPORTED_FUNCTION_MAP_INDEX: Context_Field = 230;
+    // These slots are only in native contexts.
+
     pub const WASM_TAG_CONSTRUCTOR_INDEX: Context_Field = 231;
+    // These slots are only in native contexts.
+
     pub const WASM_EXCEPTION_CONSTRUCTOR_INDEX: Context_Field = 232;
+    // These slots are only in native contexts.
+
     pub const WASM_GLOBAL_CONSTRUCTOR_INDEX: Context_Field = 233;
+    // These slots are only in native contexts.
+
     pub const WASM_INSTANCE_CONSTRUCTOR_INDEX: Context_Field = 234;
+    // These slots are only in native contexts.
+
     pub const WASM_JS_TAG_INDEX: Context_Field = 235;
+    // These slots are only in native contexts.
+
     pub const WASM_MEMORY_CONSTRUCTOR_INDEX: Context_Field = 236;
+    // These slots are only in native contexts.
+
     pub const WASM_MODULE_CONSTRUCTOR_INDEX: Context_Field = 237;
+    // These slots are only in native contexts.
+
     pub const WASM_TABLE_CONSTRUCTOR_INDEX: Context_Field = 238;
+    // These slots are only in native contexts.
+
     pub const WASM_SUSPENDING_CONSTRUCTOR_INDEX: Context_Field = 239;
+    // These slots are only in native contexts.
+
     pub const WASM_SUSPENDER_CONSTRUCTOR_INDEX: Context_Field = 240;
+    // These slots are only in native contexts.
+
     pub const WASM_SUSPENDING_MAP: Context_Field = 241;
+    // These slots are only in native contexts.
+
     pub const WASM_SUSPENDING_PROTOTYPE: Context_Field = 242;
+    // These slots are only in native contexts.
+
     pub const WASM_MEMORY_MAP_DESCRIPTOR_TEMPLATE_INDEX: Context_Field = 243;
+    // These slots are only in native contexts.
+
     pub const WASM_MEMORY_MAP_DESCRIPTOR_CONSTRUCTOR_INDEX: Context_Field = 244;
+    // These slots are only in native contexts.
+
     pub const TEMPLATE_WEAKMAP_INDEX: Context_Field = 245;
+    // These slots are only in native contexts.
+
     pub const TYPED_ARRAY_FUN_INDEX: Context_Field = 246;
+    // These slots are only in native contexts.
+
     pub const TYPED_ARRAY_PROTOTYPE_INDEX: Context_Field = 247;
+    // These slots are only in native contexts.
+
     pub const ARRAY_ENTRIES_ITERATOR_INDEX: Context_Field = 248;
+    // These slots are only in native contexts.
+
     pub const ARRAY_FOR_EACH_ITERATOR_INDEX: Context_Field = 249;
+    // These slots are only in native contexts.
+
     pub const ARRAY_KEYS_ITERATOR_INDEX: Context_Field = 250;
+    // These slots are only in native contexts.
+
     pub const ARRAY_VALUES_ITERATOR_INDEX: Context_Field = 251;
+    // These slots are only in native contexts.
+
     pub const ERROR_FUNCTION_INDEX: Context_Field = 252;
+    // These slots are only in native contexts.
+
     pub const ERROR_TO_STRING: Context_Field = 253;
+    // These slots are only in native contexts.
+
     pub const EVAL_ERROR_FUNCTION_INDEX: Context_Field = 254;
+    // These slots are only in native contexts.
+
     pub const AGGREGATE_ERROR_FUNCTION_INDEX: Context_Field = 255;
+    // These slots are only in native contexts.
+
     pub const GLOBAL_EVAL_FUN_INDEX: Context_Field = 256;
+    // These slots are only in native contexts.
+
     pub const GLOBAL_PARSE_FLOAT_FUN_INDEX: Context_Field = 257;
+    // These slots are only in native contexts.
+
     pub const GLOBAL_PARSE_INT_FUN_INDEX: Context_Field = 258;
+    // These slots are only in native contexts.
+
     pub const GLOBAL_PROXY_FUNCTION_INDEX: Context_Field = 259;
+    // These slots are only in native contexts.
+
     pub const MAP_DELETE_INDEX: Context_Field = 260;
+    // These slots are only in native contexts.
+
     pub const MAP_GET_INDEX: Context_Field = 261;
+    // These slots are only in native contexts.
+
     pub const MAP_HAS_INDEX: Context_Field = 262;
+    // These slots are only in native contexts.
+
     pub const MAP_SET_INDEX: Context_Field = 263;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_HAS_INSTANCE_INDEX: Context_Field = 264;
+    // These slots are only in native contexts.
+
     pub const FUNCTION_TO_STRING_INDEX: Context_Field = 265;
+    // These slots are only in native contexts.
+
     pub const OBJECT_TO_STRING: Context_Field = 266;
+    // These slots are only in native contexts.
+
     pub const OBJECT_VALUE_OF_FUNCTION_INDEX: Context_Field = 267;
+    // These slots are only in native contexts.
+
     pub const PROMISE_ALL_INDEX: Context_Field = 268;
+    // These slots are only in native contexts.
+
     pub const PROMISE_ALL_SETTLED_INDEX: Context_Field = 269;
+    // These slots are only in native contexts.
+
     pub const PROMISE_ANY_INDEX: Context_Field = 270;
+    // These slots are only in native contexts.
+
     pub const PROMISE_FUNCTION_INDEX: Context_Field = 271;
+    // These slots are only in native contexts.
+
     pub const RANGE_ERROR_FUNCTION_INDEX: Context_Field = 272;
+    // These slots are only in native contexts.
+
     pub const REFERENCE_ERROR_FUNCTION_INDEX: Context_Field = 273;
+    // These slots are only in native contexts.
+
     pub const SET_ADD_INDEX: Context_Field = 274;
+    // These slots are only in native contexts.
+
     pub const SET_DELETE_INDEX: Context_Field = 275;
+    // These slots are only in native contexts.
+
     pub const SET_HAS_INDEX: Context_Field = 276;
+    // These slots are only in native contexts.
+
     pub const SHADOW_REALM_IMPORT_VALUE_REJECTED_INDEX: Context_Field = 277;
+    // These slots are only in native contexts.
+
     pub const SUPPRESSED_ERROR_FUNCTION_INDEX: Context_Field = 278;
+    // These slots are only in native contexts.
+
     pub const SYNTAX_ERROR_FUNCTION_INDEX: Context_Field = 279;
+    // These slots are only in native contexts.
+
     pub const TYPE_ERROR_FUNCTION_INDEX: Context_Field = 280;
+    // These slots are only in native contexts.
+
     pub const URI_ERROR_FUNCTION_INDEX: Context_Field = 281;
+    // These slots are only in native contexts.
+
     pub const WASM_COMPILE_ERROR_FUNCTION_INDEX: Context_Field = 282;
+    // These slots are only in native contexts.
+
     pub const WASM_LINK_ERROR_FUNCTION_INDEX: Context_Field = 283;
+    // These slots are only in native contexts.
+
     pub const WASM_SUSPEND_ERROR_FUNCTION_INDEX: Context_Field = 284;
+    // These slots are only in native contexts.
+
     pub const WASM_RUNTIME_ERROR_FUNCTION_INDEX: Context_Field = 285;
+    // These slots are only in native contexts.
+
     pub const WEAKMAP_SET_INDEX: Context_Field = 286;
+    // These slots are only in native contexts.
+
     pub const WEAKMAP_GET_INDEX: Context_Field = 287;
+    // These slots are only in native contexts.
+
     pub const WEAKMAP_DELETE_INDEX: Context_Field = 288;
+    // These slots are only in native contexts.
+
     pub const WEAKSET_ADD_INDEX: Context_Field = 289;
+    // These slots are only in native contexts.
+
     pub const WRAPPED_FUNCTION_MAP_INDEX: Context_Field = 290;
+    // These slots are only in native contexts.
+
     pub const RETAINED_MAPS: Context_Field = 291;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_DURATION_FUNCTION_INDEX: Context_Field = 292;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_INSTANT_FUNCTION_INDEX: Context_Field = 293;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_PLAIN_DATE_FUNCTION_INDEX: Context_Field = 294;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_PLAIN_DATE_TIME_FUNCTION_INDEX: Context_Field = 295;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_PLAIN_MONTH_DAY_FUNCTION_INDEX: Context_Field = 296;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_PLAIN_TIME_FUNCTION_INDEX: Context_Field = 297;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_PLAIN_YEAR_MONTH_FUNCTION_INDEX: Context_Field = 298;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_TIME_ZONE_FUNCTION_INDEX: Context_Field = 299;
+    // These slots are only in native contexts.
+
     pub const JS_TEMPORAL_ZONED_DATE_TIME_FUNCTION_INDEX: Context_Field = 300;
+    // These slots are only in native contexts.
+
     pub const TEMPORAL_OBJECT_INDEX: Context_Field = 301;
+    /// Properties from here are treated as weak references by the full GC.
+    /// Scavenge treats them as strong references.
+    /// Weak.
     pub const NEXT_CONTEXT_LINK: Context_Field = 302;
+    /// Total number of slots.
     pub const NATIVE_CONTEXT_SLOTS: Context_Field = 303;
     pub const FIRST_WEAK_SLOT: Context_Field = Context::NEXT_CONTEXT_LINK;
     pub const FIRST_JS_ARRAY_MAP_SLOT: Context_Field = Context::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX;
+    /// TODO(shell): Remove, once it becomes zero
     pub const MIN_CONTEXT_SLOTS: Context_Field = Context::EXTENSION_INDEX;
     pub const MIN_CONTEXT_EXTENDED_SLOTS: Context_Field = (Context::EXTENSION_INDEX as i32 + 1) as u32;
+    /// This slot holds the thrown value in catch contexts.
     pub const THROWN_OBJECT_INDEX: Context_Field = Context::MIN_CONTEXT_SLOTS;
+    /// These slots hold values in debug evaluate contexts.
     pub const WRAPPED_CONTEXT_INDEX: Context_Field = Context::MIN_CONTEXT_EXTENDED_SLOTS;
 
-    // A region of native context entries containing maps for functions created
-    // by Builtin::kFastNewClosure.
+    /// A region of native context entries containing maps for functions created
+    /// by Builtin::kFastNewClosure.
     pub const FIRST_FUNCTION_MAP_INDEX: i32 = Self::FUNCTION_MAP_INDEX as i32;
 
     pub const FIRST_FIXED_TYPED_ARRAY_FUN_INDEX: i32 = Self::UINT8_ARRAY_FUN_INDEX as i32;
@@ -6815,12 +7466,16 @@ impl Context {
 
     pub const kExtendedHeaderSize: i32 = Self::kTodoHeaderSize + Self::kExtensionSize;
 
+    /// Garbage collection support.
     #[inline]
     pub unsafe fn SizeFor(length: i32) -> i32 { Self::kElementsOffset.wrapping_add(length.wrapping_mul(kTaggedSize)) }
 
+    /// Code Generation support.
+    /// Offset of the element from the beginning of object.
     #[inline]
     pub unsafe fn OffsetOfElementAt(index: i32) -> i32 { Self::SizeFor(index) }
 
+    /// Offset of the element from the heap object pointer.
     #[inline]
     pub unsafe fn SlotOffset(index: i32) -> i32 { Self::OffsetOfElementAt(index).wrapping_sub(kHeapObjectTag) }
 }
@@ -6886,7 +7541,7 @@ pub struct NativeContext {
 }
 
 impl NativeContext {
-    // [microtask_queue]: pointer to the MicrotaskQueue object.
+    /// [microtask_queue]: pointer to the MicrotaskQueue object.
     pub const kMicrotaskQueueSlotSize: i32 = kCppHeapPointerSlotSize;
 }
 
@@ -6964,5 +7619,6 @@ impl ContextCell {
     pub const kSmi: ContextCell_State = 1;
     pub const kInt32: ContextCell_State = 2;
     pub const kFloat64: ContextCell_State = 3;
+    /// The context cell is not attached to a context anymore.
     pub const kDetached: ContextCell_State = 4;
 }

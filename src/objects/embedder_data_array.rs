@@ -19,6 +19,10 @@ use crate::src::objects::tagged_field::TaggedMember_Smi;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 
 impl EmbedderDataArray {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 { (*this).length_.internal_load_const_f32e3().value() }
 
@@ -39,12 +43,14 @@ pub unsafe fn LoadCppHeapPointerHandle(slot: EmbedderDataSlot) -> u32 {
 }
 
 impl EmbedderDataArray {
-    // static
+    /// Returns a grown copy if the index is bigger than the array's length.
     pub unsafe fn EnsureCapacity(isolate: *mut Isolate, array: DirectHandle<Self>, index: i32) -> DirectHandle<Self> {
         if index < Self::length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return array;
         }
         let new_array = Factory::NewEmbedderDataArray(Isolate::factory(isolate), index.wrapping_add(1));
+        // Last new space allocation does not require any write barriers.
+
         let mut i: i32 = 0;
         while i < Self::length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             let src = EmbedderDataSlot::new_Tagged_EmbedderDataArray(array.internal_op_deref_const_6bcd5(), i);
@@ -88,11 +94,15 @@ impl EmbedderDataArray {
     #[inline]
     pub unsafe fn OffsetOfDataStart_EmbedderDataArray() -> i32 { 8 }
 
+    /// Garbage collection support. Defined out-of-line below so they can use
+    /// OFFSET_OF_DATA_START, which references the FLEXIBLE_ARRAY_MEMBER
+    /// declared below the class body.
     #[inline]
     pub unsafe fn SizeFor(length: i32) -> i32 {
         Self::OffsetOfDataStart_EmbedderDataArray().wrapping_add(length.wrapping_mul(kEmbedderDataSlotSize))
     }
 
+    /// Code Generation support.
     #[inline]
     pub unsafe fn OffsetOfElementAt(index: i32) -> i32 { Self::SizeFor(index) }
 }

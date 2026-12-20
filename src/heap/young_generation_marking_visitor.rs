@@ -45,6 +45,8 @@ use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
 
 impl YoungGenerationMarkingVisitor<1> {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn internal_ctor_Heap_ptr_13caa(this: *mut Self, heap: *mut Heap) {
         *(this as *mut NewSpaceVisitor<YoungGenerationMarkingVisitor<1>>) =
             NewSpaceVisitor::<YoungGenerationMarkingVisitor<1>>::internal_new_Isolate_ptr_e2115(Heap::isolate(heap));
@@ -298,12 +300,15 @@ impl YoungGenerationMarkingVisitor<0> {
     pub const internal_kEntriesMask_92283: usize = kNumEntries - 1;
 }
 
-impl<const marking_mode: i32> YoungGenerationMarkingVisitor<marking_mode> {
+impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
     #[inline(always)]
     pub unsafe fn VisitCppHeapPointer(this: *mut Self, host: Tagged_HeapObject, slot: CppHeapPointerSlot) {
         if MarkingWorklists_Local::cpp_marking_state(&raw const (*this).marking_worklists_local_).is_null() {
             return;
         }
+        // The table is not reclaimed in the young generation, so we only need to mark
+        // through to the C++ pointer.
+
         let handle = slot.Relaxed_LoadHandle();
         if handle == kNullExternalPointerHandle {
             return;
@@ -346,6 +351,7 @@ impl<const marking_mode: i32> YoungGenerationMarkingVisitor<marking_mode> {
 
     #[inline(always)]
     pub unsafe fn VisitExternalPointer(this: *mut Self, host: Tagged_HeapObject, slot: ExternalPointerSlot) {
+        // With sticky mark-bits the host object was already marked (old).
         let mut maybe_extension = kNullAddress;
         let handle = slot.Relaxed_LoadHandle();
         if handle != kNullExternalPointerHandle {
@@ -408,7 +414,7 @@ impl<const marking_mode: i32> YoungGenerationMarkingVisitor<marking_mode> {
         this: *mut Self,
         slot: CompressedMaybeObjectSlot,
     ) -> bool {
-        let optional_object = HeapVisitor::<YoungGenerationMarkingVisitor<marking_mode>>::GetObjectFilterReadOnlyAndSmiFast_CompressedMaybeObjectSlot(this as *const HeapVisitor<Self>, slot);
+        let optional_object = HeapVisitor::<YoungGenerationMarkingVisitor<MARKING_MODE>>::GetObjectFilterReadOnlyAndSmiFast_CompressedMaybeObjectSlot(this as *const HeapVisitor<Self>, slot);
         if !optional_object.__Cr_to_bool_const_b2e93() {
             return false;
         }
@@ -441,7 +447,7 @@ impl<const marking_mode: i32> YoungGenerationMarkingVisitor<marking_mode> {
 
     #[inline(always)]
     pub unsafe fn VisitObjectViaSlot_CompressedObjectSlot(this: *mut Self, slot: CompressedObjectSlot) -> bool {
-        let optional_object = HeapVisitor::<YoungGenerationMarkingVisitor<marking_mode>>::GetObjectFilterReadOnlyAndSmiFast_CompressedObjectSlot(this as *const HeapVisitor<Self>, slot);
+        let optional_object = HeapVisitor::<YoungGenerationMarkingVisitor<MARKING_MODE>>::GetObjectFilterReadOnlyAndSmiFast_CompressedObjectSlot(this as *const HeapVisitor<Self>, slot);
         if !optional_object.__Cr_to_bool_const_b2e93() {
             return false;
         }
@@ -572,10 +578,10 @@ impl YoungGenerationMarkingVisitor<0> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct YoungGenerationMarkingVisitor<const marking_mode: i32> {
-    pub base: NewSpaceVisitor<YoungGenerationMarkingVisitor<marking_mode>>,
-    // Fixed-size hashmap that caches live bytes. Hashmap entries are evicted to
-    // the global counters on collision.
+pub struct YoungGenerationMarkingVisitor<const MARKING_MODE: i32> {
+    pub base: NewSpaceVisitor<YoungGenerationMarkingVisitor<MARKING_MODE>>,
+    /// Fixed-size hashmap that caches live bytes. Hashmap entries are evicted to
+    /// the global counters on collision.
     pub live_bytes_data_: array_pair_MutablePage_ptr_usize_128,
     pub isolate_: *mut Isolate,
     pub marking_worklists_local_: MarkingWorklists_Local,
@@ -585,33 +591,33 @@ pub struct YoungGenerationMarkingVisitor<const marking_mode: i32> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct YoungGenerationMarkingVisitor_vtable<const marking_mode: i32> {
-    pub destroy: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>),
-    pub delete: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>),
-    pub VisitPointers: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize, usize),
-    pub VisitPointers_2: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize, usize),
-    pub VisitInstructionStreamPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize),
-    pub VisitCustomWeakPointers: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize, usize),
-    pub VisitPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize),
-    pub VisitPointer_2: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize),
-    pub VisitCustomWeakPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize),
-    pub VisitEphemeron: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, i32, usize, usize),
-    pub VisitCodeTarget: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, *mut RelocInfo),
-    pub VisitEmbeddedPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, *mut RelocInfo),
-    pub VisitExternalReference: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, *mut RelocInfo),
-    pub VisitInternalReference: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, *mut RelocInfo),
-    pub VisitOffHeapTarget: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, *mut RelocInfo),
-    pub VisitExternalPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, ExternalPointerSlot),
-    pub VisitCppHeapPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize),
+pub struct YoungGenerationMarkingVisitor_vtable<const MARKING_MODE: i32> {
+    pub destroy: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>),
+    pub delete: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>),
+    pub VisitPointers: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize, usize),
+    pub VisitPointers_2: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize, usize),
+    pub VisitInstructionStreamPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize),
+    pub VisitCustomWeakPointers: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize, usize),
+    pub VisitPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize),
+    pub VisitPointer_2: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize),
+    pub VisitCustomWeakPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize),
+    pub VisitEphemeron: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, i32, usize, usize),
+    pub VisitCodeTarget: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, *mut RelocInfo),
+    pub VisitEmbeddedPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, *mut RelocInfo),
+    pub VisitExternalReference: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, *mut RelocInfo),
+    pub VisitInternalReference: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, *mut RelocInfo),
+    pub VisitOffHeapTarget: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, *mut RelocInfo),
+    pub VisitExternalPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, ExternalPointerSlot),
+    pub VisitCppHeapPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize),
     pub VisitTrustedPointer:
-        unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, TrustedPointerSlot, TrustedPointerMode),
-    pub VisitProtectedPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize),
-    pub VisitProtectedPointer_2: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, usize),
+        unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, TrustedPointerSlot, TrustedPointerMode),
+    pub VisitProtectedPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize),
+    pub VisitProtectedPointer_2: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, usize),
     pub VisitTrustedPointerTableEntry:
-        unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, TrustedPointerSlot),
-    pub VisitJSDispatchTableEntry: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, u32),
-    pub VisitJSDispatchTableEntry_2: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize, u32),
-    pub VisitMapPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<marking_mode>, usize),
+        unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, TrustedPointerSlot),
+    pub VisitJSDispatchTableEntry: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, u32),
+    pub VisitJSDispatchTableEntry_2: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize, u32),
+    pub VisitMapPointer: unsafe fn(*mut YoungGenerationMarkingVisitor<MARKING_MODE>, usize),
 }
 
 impl rt::Destroy for YoungGenerationMarkingVisitor<1> {

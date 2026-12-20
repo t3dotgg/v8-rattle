@@ -492,6 +492,7 @@ impl GCTracerTest_PerGenerationAllocationThroughput_Test {
         // so we use decrease_decay = 1000ms.
         // decay_exponent = -1000/1000 = -1.0
         let rate4 = counter4.wrapping_sub(counter3) as f64 / time4.wrapping_sub(time3) as f64;
+        // Decrease allocation throughput now to 1 byte/ms.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(&raw mut gtest_ar, c"rate4".as_ptr(), c"1.0".as_ptr(), &raw const rate4, &1.0);
@@ -2386,6 +2387,8 @@ impl GCTracerTest_MutatorUtilization_Test {
             TimeTicks::FromMsTicksForTesting(200),
             TimeDelta::FromMilliseconds(100),
         );
+        // Average mark-compact time = 100ms.
+        // Average mutator time = 100ms.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperFloatingPointEQ_f64(
@@ -2446,6 +2449,8 @@ impl GCTracerTest_MutatorUtilization_Test {
             TimeTicks::FromMsTicksForTesting(400),
             TimeDelta::FromMilliseconds(100),
         );
+        // Average mark-compact time = 100ms * 0.5 + 100ms * 0.5.
+        // Average mutator time = 100ms * 0.5 + 100ms * 0.5.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperFloatingPointEQ_f64(
@@ -2506,6 +2511,8 @@ impl GCTracerTest_MutatorUtilization_Test {
             TimeTicks::FromMsTicksForTesting(600),
             TimeDelta::FromMilliseconds(200),
         );
+        // Average mark-compact time = 100ms * 0.5 + 200ms * 0.5.
+        // Average mutator time = 100ms * 0.5 + 0ms * 0.5.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperFloatingPointEQ_f64(
@@ -2562,6 +2569,8 @@ impl GCTracerTest_MutatorUtilization_Test {
         }
         // Mark-compact #4 ended at 800ms and took 0ms.
         GCTracer::RecordMutatorUtilization(tracer, TimeTicks::FromMsTicksForTesting(800), TimeDelta::new());
+        // Average mark-compact time = 150ms * 0.5 + 0ms * 0.5.
+        // Average mutator time = 50ms * 0.5 + 200ms * 0.5.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperFloatingPointEQ_f64(
@@ -4309,6 +4318,7 @@ impl GCTracerTest_CyclePriorities_Test {
             }
         }
         GCTracer::ResetForTesting(tracer);
+        // Initial cycle priority is the same as the isolate priority.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(

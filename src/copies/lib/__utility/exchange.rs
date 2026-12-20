@@ -20,9 +20,9 @@ pub unsafe fn __exchange_13b9(
     __new_value: *mut __Cr_optional_PendingSplice_15152,
 ) {
     __Cr_optional_PendingSplice_15152::ctor_optional_PendingSplice_ref(ret, __obj);
-    let ___old_value = rt::guard(ret);
+    let _old_value = rt::guard(ret);
     __Cr_optional_PendingSplice_15152::op_assign_optional_PendingSplice_ref(__obj, __new_value);
-    core::mem::forget(___old_value);
+    core::mem::forget(_old_value);
 }
 
 #[inline(always)]
@@ -45,9 +45,9 @@ pub unsafe fn __exchange_GapMoveTargets_GapMoveTargets(
     __new_value: *mut ParallelMoveResolver_Register_1_GapMoveTargets,
 ) {
     ParallelMoveResolver_Register_1_GapMoveTargets::ctor_GapMoveTargets_ref(ret, __obj);
-    let ___old_value = rt::guard(ret);
+    let _old_value = rt::guard(ret);
     ParallelMoveResolver_Register_1_GapMoveTargets::op_assign(__obj, __new_value);
-    core::mem::forget(___old_value);
+    core::mem::forget(_old_value);
 }
 
 #[inline]

@@ -43,24 +43,24 @@ use crate::src::sandbox::code_entrypoint_tag::kCodeEntrypointTagMask;
 use crate::src::sandbox::sandbox_zero_segment::kMinZeroSegmentSize;
 use crate::src::trap_handler::handler_outside::{RegisterV8Sandbox, UnregisterV8Sandbox};
 
-// Exclude a large virtual reservation from core dumps. Without this, the
-// kernel walks the multi-TB sandbox reservation when writing a coredump,
-// which can take minutes even though almost none of it is resident. See
-// core(5) on MADV_DONTDUMP. No-op on non-Linux platforms; other OSes either
-// already skip PROT_NONE mappings or don't expose an equivalent knob.
+/// Exclude a large virtual reservation from core dumps. Without this, the
+/// kernel walks the multi-TB sandbox reservation when writing a coredump,
+/// which can take minutes even though almost none of it is resident. See
+/// core(5) on MADV_DONTDUMP. No-op on non-Linux platforms; other OSes either
+/// already skip PROT_NONE mappings or don't expose an equivalent knob.
 pub unsafe fn ExcludeReservationFromCoreDump(base: usize, size: usize) {
     // Best-effort: ignore failures (e.g. old kernels without MADV_DONTDUMP).
     madvise(base as *mut rt::c_void, size, 16);
 }
 
-// Default in-sandbox allocator that is shared by all ArraybufferAllocator
-// default implementations and the per-IsolateGroup in-sandbox allocator.
-//
-// This allocator is not optimized for performance! See
-// `v8::V8::SetInSandboxAllocator()` to set a different allocator.
-//
-// The allocator only lazily initializes itself on first operation as it is
-// assumed that it is replaced with a different allocator for production use.
+/// Default in-sandbox allocator that is shared by all ArraybufferAllocator
+/// default implementations and the per-IsolateGroup in-sandbox allocator.
+///
+/// This allocator is not optimized for performance! See
+/// `v8::V8::SetInSandboxAllocator()` to set a different allocator.
+///
+/// The allocator only lazily initializes itself on first operation as it is
+/// assumed that it is replaced with a different allocator for production use.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultInSandboxAllocator {
@@ -100,12 +100,12 @@ pub static DefaultInSandboxAllocator_VTABLE: rt::Const<(rt::VTable<DefaultInSand
     },));
 
 impl DefaultInSandboxAllocator {
-    // Use a region allocator with a "page size" of 128 bytes as a reasonable
-    // compromise between the number of regions it has to manage and the amount
-    // of memory wasted due to rounding allocation sizes up to the page size.
+    /// Use a region allocator with a "page size" of 128 bytes as a reasonable
+    /// compromise between the number of regions it has to manage and the amount
+    /// of memory wasted due to rounding allocation sizes up to the page size.
     pub const kAllocationGranularity: usize = 128;
 
-    // The backing memory's accessible region is grown in chunks of this size.
+    /// The backing memory's accessible region is grown in chunks of this size.
     pub const kChunkSize: usize = (1 * MB) as usize;
 
     #[inline]
@@ -339,10 +339,10 @@ impl DefaultInSandboxAllocator {
 
 pub static Sandbox_default_sandbox_: rt::Global<*mut Sandbox> = rt::Global::new(std::ptr::null_mut::<Sandbox>());
 
-// Best-effort function to determine the approximate size of the virtual
-// address space that can be addressed by this process. Used to determine
-// appropriate sandbox size and placement.
-// The value returned by this function will always be a power of two.
+/// Best-effort function to determine the approximate size of the virtual
+/// address space that can be addressed by this process. Used to determine
+/// appropriate sandbox size and placement.
+/// The value returned by this function will always be a power of two.
 pub unsafe fn DetermineAddressSpaceLimit() -> usize {
     // Assume 48 bits by default, which seems to be the most common configuration.
     let kDefaultVirtualAddressBits: u32 = 48;
@@ -374,6 +374,17 @@ pub unsafe fn DetermineAddressSpaceLimit() -> usize {
 }
 
 impl Sandbox {
+    /// *
+    /// Initializes this sandbox.
+    ///
+    /// This will allocate the virtual address subspace for the sandbox inside the
+    /// provided virtual address space. If a subspace of the required size cannot
+    /// be allocated, this method will instead initialize this sandbox as a
+    /// partially-reserved sandbox. In that case, a smaller virtual address space
+    /// reservation will be used and an EmulatedVirtualAddressSubspace instance
+    /// will be created on top of it to back the sandbox. If not enough virtual
+    /// address space can be allocated for even a partially-reserved sandbox, then
+    /// this method will fail with an OOM crash.
     pub unsafe fn Initialize(this: *mut Self, platform: *mut Platform, vas: *mut VirtualAddressSpace) {
         // Take the size of the virtual address space into account when determining
         // the size of the address space reservation backing the sandbox. For
@@ -384,6 +395,8 @@ impl Sandbox {
         // Note: this is technically the maximum reservation size excluding the guard
         // regions (which are not created for partially-reserved sandboxes).
         let mut max_reservation_size = address_space_limit / 4;
+        // In any case, the sandbox should be smaller than our address space since we
+        // otherwise wouldn't always be able to allocate objects inside of it.
         let _cmp = CmpLTImpl_usize_usize(kSandboxSize, address_space_limit);
         rt::check!(_cmp, V8_Fatal, c"kSandboxSize < address_space_limit");
         if !((**(vas as *const *const VirtualAddressSpace_vtable)).CanAllocateSubspaces)(vas) {
@@ -441,6 +454,12 @@ impl Sandbox {
         }
     }
 
+    /// We allow tests to disable the guard regions around the sandbox. This is
+    /// useful for example for tests like the SequentialUnmapperTest which track
+    /// page allocations and so would incur a large overhead from the guard
+    /// regions. The provided virtual address space must be able to allocate
+    /// subspaces. The size must be a multiple of the allocation granularity of the
+    /// virtual memory space.
     pub unsafe fn Initialize_usize(
         this: *mut Self,
         platform: *mut Platform,
@@ -521,6 +540,7 @@ impl Sandbox {
         if use_guard_regions {
             let front = (*this).reservation_base_;
             let back = (*this).end_;
+            // These must succeed since nothing was allocated in the subspace yet.
             let this_3 = (*this).address_space_.op_arrow();
             rt::check!(
                 ((**(this_3 as *const *const VirtualAddressSpace_vtable)).AllocateGuardRegion)(
@@ -539,6 +559,11 @@ impl Sandbox {
         true
     }
 
+    /// Used when reserving virtual memory is too expensive. A partially reserved
+    /// sandbox does not reserve all of its virtual memory and so doesn't have the
+    /// desired security properties as unrelated mappings could end up inside of
+    /// it and be corrupted. The size and size_to_reserve parameters must be
+    /// multiples of the allocation granularity of the virtual address space.
     pub unsafe fn InitializeAsPartiallyReservedSandbox(
         this: *mut Self,
         platform: *mut Platform,
@@ -624,6 +649,8 @@ impl Sandbox {
         true
     }
 
+    /// Performs final initialization steps after the sandbox address space has
+    /// been initialized. Called from the two Initialize variants above.
     pub unsafe fn FinishInitialization(this: *mut Self, platform: *mut Platform) {
         // Check whether the first 4GB of the process' address space (plus padding for
         // JS/Wasm object field accesses) are reserved. This mitigates Smi/i31ref
@@ -645,10 +672,13 @@ impl Sandbox {
             (*this).end_.wrapping_sub(allocation_granularity),
             allocation_granularity,
         );
+        // If the sandbox is partially-reserved, this operation may fail, for example
+        // if the last page is outside of the mappable address space of the process.
         rt::check!(success || Self::is_partially_reserved(this), V8_Fatal, c"success || is_partially_reserved()");
         Self::InitializeConstants(this);
     }
 
+    /// Initialize the constant objects for this sandbox.
     pub unsafe fn InitializeConstants(this: *mut Self) {
         // Place the empty backing store buffer at the end of the sandbox, so that any
         // accidental access to it will most likely hit a guard page.
@@ -658,6 +688,10 @@ impl Sandbox {
         );
     }
 
+    /// *
+    /// Tear down this sandbox.
+    ///
+    /// This will free the virtual address subspace backing this sandbox.
     pub unsafe fn TearDown(this: *mut Self) {
         if (*this).initialized_ {
             if (*this).trap_handler_initialized_ {
@@ -684,7 +718,6 @@ impl Sandbox {
         }
     }
 
-    // static
     pub unsafe fn InitializeDefaultOncePerProcess(platform: *mut Platform, vas: *mut VirtualAddressSpace) {
         if Sandbox_InitializeDefaultOncePerProcess_default_sandbox_guard.begin() {
             LeakyObject::<Self, 104>::base_ctor_233_6b80d(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
@@ -702,10 +735,11 @@ pub static Sandbox_InitializeDefaultOncePerProcess_default_sandbox: rt::Global<L
 pub static Sandbox_InitializeDefaultOncePerProcess_default_sandbox_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Sandbox {
-    // static
     pub unsafe fn TearDownDefault() { Self::TearDown(Self::GetDefault()); }
 
-    // static
+    /// Create a new sandbox allocating a fresh pointer cage.
+    /// If new sandboxes cannot be created in this build configuration, abort.
+    ///
     pub unsafe fn New(platform: *mut Platform, vas: *mut VirtualAddressSpace) -> *mut Self {
         rt::fatal!(
             V8_Fatal,
@@ -713,6 +747,8 @@ impl Sandbox {
         )
     }
 
+    /// Sets a custom in-sandbox allocator that can be retrieved with
+    /// `in_sandbox_allocator()`.
     pub unsafe fn set_in_sandbox_allocator(this: *mut Self, mut allocator: shared_ptr<Allocator, *mut Allocator>) {
         let _allocator = rt::guard(&raw mut allocator);
         shared_ptr::<Allocator, *mut Allocator>::__Cr_op_assign_T_9eac1(
@@ -722,54 +758,54 @@ impl Sandbox {
     }
 }
 
-// *
-// The V8 Sandbox.
-//
-// When enabled, V8 reserves a large region of virtual address space - the
-// sandbox - and places most of its objects inside of it. It is then assumed
-// that an attacker can, by exploiting a vulnerability in V8, corrupt memory
-// inside the sandbox arbitrarily and from different threads. The sandbox
-// attempts to stop an attacker from corrupting other memory in the process.
-//
-// The sandbox relies on a number of different mechanisms to achieve its goal.
-// For example, objects inside the sandbox can reference each other through
-// offsets from the start of the sandbox ("sandboxed pointers") instead of raw
-// pointers, and external objects can be referenced through indices into a
-// per-Isolate table of external pointers ("sandboxed external pointers").
-//
-// The pointer compression region, which contains most V8 objects, and inside
-// of which compressed (32-bit) pointers are used, is located at the start of
-// the sandbox. The remainder of the sandbox is mostly used for memory
-// buffers, in particular ArrayBuffer backing stores and WASM memory cages.
-//
-// As the embedder is responsible for providing ArrayBuffer allocators, V8
-// exposes the virtual address space backing the sandbox to the embedder.
+/// *
+/// The V8 Sandbox.
+///
+/// When enabled, V8 reserves a large region of virtual address space - the
+/// sandbox - and places most of its objects inside of it. It is then assumed
+/// that an attacker can, by exploiting a vulnerability in V8, corrupt memory
+/// inside the sandbox arbitrarily and from different threads. The sandbox
+/// attempts to stop an attacker from corrupting other memory in the process.
+///
+/// The sandbox relies on a number of different mechanisms to achieve its goal.
+/// For example, objects inside the sandbox can reference each other through
+/// offsets from the start of the sandbox ("sandboxed pointers") instead of raw
+/// pointers, and external objects can be referenced through indices into a
+/// per-Isolate table of external pointers ("sandboxed external pointers").
+///
+/// The pointer compression region, which contains most V8 objects, and inside
+/// of which compressed (32-bit) pointers are used, is located at the start of
+/// the sandbox. The remainder of the sandbox is mostly used for memory
+/// buffers, in particular ArrayBuffer backing stores and WASM memory cages.
+///
+/// As the embedder is responsible for providing ArrayBuffer allocators, V8
+/// exposes the virtual address space backing the sandbox to the embedder.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Sandbox {
     pub base_: usize,
     pub end_: usize,
     pub size_: usize,
-    // Base and size of the virtual memory reservation backing this sandbox.
-    // These can be different from the sandbox base and size due to guard regions
-    // or when a partially-reserved sandbox is used.
+    /// Base and size of the virtual memory reservation backing this sandbox.
+    /// These can be different from the sandbox base and size due to guard regions
+    /// or when a partially-reserved sandbox is used.
     pub reservation_base_: usize,
     pub reservation_size_: usize,
     pub initialized_: bool,
     pub trap_handler_initialized_: bool,
-    // The virtual address subspace backing the sandbox.
+    /// The virtual address subspace backing the sandbox.
     pub address_space_: unique_ptr_VirtualAddressSpace,
-    // The page allocator instance for this sandbox.
+    /// The page allocator instance for this sandbox.
     pub sandbox_page_allocator_: shared_ptr<PageAllocator, *mut PageAllocator>,
-    // An allocator that can be used to allocate in-sandbox memory.
+    /// An allocator that can be used to allocate in-sandbox memory.
     pub in_sandbox_allocator_: shared_ptr<Allocator, *mut Allocator>,
-    // Constant objects inside this sandbox.
+    /// Constant objects inside this sandbox.
     pub constants_: Sandbox_SandboxedPointerConstants,
-    // Besides the address space reservation for the sandbox, the first four
-    // gigabytes of the virtual address space may be reserved by the
-    // platform/allocator as an inaccessible zero segment. This for example
-    // mitigates Smi<->HeapObject confusion bugs in which we treat a Smi value as
-    // a pointer and access it.
+    /// Besides the address space reservation for the sandbox, the first four
+    /// gigabytes of the virtual address space may be reserved by the
+    /// platform/allocator as an inaccessible zero segment. This for example
+    /// mitigates Smi<->HeapObject confusion bugs in which we treat a Smi value as
+    /// a pointer and access it.
     pub has_zero_segment_: bool,
 }
 
@@ -785,6 +821,18 @@ impl Sandbox {
         shared_ptr::<PageAllocator, *mut PageAllocator>::dtor(&raw mut (*this).sandbox_page_allocator_);
         unique_ptr_VirtualAddressSpace::__Cr_dtor_1d2df(&raw mut (*this).address_space_);
     }
+
+    // +-  ~~~  -+----------------------------------------  ~~~  -+-  ~~~  -+
+    // |  32 GB  |                 (Ideally) 1 TB                 |  32 GB  |
+    // |         |                                                |         |
+    // | Guard   |      4 GB      :  ArrayBuffer backing stores,  | Guard   |
+    // | Region  |    V8 Heap     :  WASM memory buffers, and     | Region  |
+    // | (front) |     Region     :  any other sandboxed objects. | (back)  |
+    // +-  ~~~  -+----------------+-----------------------  ~~~  -+-  ~~~  -+
+    //           ^                                                ^
+    //           base                                             end
+    //           < - - - - - - - - - - - size - - - - - - - - - - >
+    // < - - - - - - - - - - - - - reservation_size - - - - - - - - - - - - >
 
     #[inline]
     pub unsafe fn new() -> Self {
@@ -805,115 +853,120 @@ impl Sandbox {
     }
 }
 
-// The name for the virtual address space reservation backing the sandbox.
+/// The name for the virtual address space reservation backing the sandbox.
 pub static Sandbox_kSandboxAddressSpaceName: rt::Const<*const i8> = rt::Const::new(c"v8-sandbox".as_ptr());
 
 impl Sandbox {
+    // A heuristic used by the sandbox crash filter to identify crashes on
+    // unaddressable accesses (e.g. on ARM64). Note that this is only a testing
+    // heuristic and does not reflect the actual virtual address space size,
+    // which is determined dynamically during sandbox initialization.
+
     pub const kMaxVirtualAddressBitsForCrashFilter: i32 = 57;
 
-    // *
-    // Returns true if this sandbox has been initialized successfully.
+    /// *
+    /// Returns true if this sandbox has been initialized successfully.
     #[inline]
     pub unsafe fn is_initialized(this: *const Self) -> bool { (*this).initialized_ }
 
-    // *
-    // Returns true if this sandbox is a partially-reserved sandbox.
-    //
-    // A partially-reserved sandbox is backed by a virtual address space
-    // reservation that is smaller than its size. It also does not have guard
-    // regions surrounding it. A partially-reserved sandbox is usually created if
-    // not enough virtual address space could be reserved for the sandbox during
-    // initialization. In such a configuration, unrelated memory mappings may end
-    // up inside the sandbox, which affects its security properties.
+    /// *
+    /// Returns true if this sandbox is a partially-reserved sandbox.
+    ///
+    /// A partially-reserved sandbox is backed by a virtual address space
+    /// reservation that is smaller than its size. It also does not have guard
+    /// regions surrounding it. A partially-reserved sandbox is usually created if
+    /// not enough virtual address space could be reserved for the sandbox during
+    /// initialization. In such a configuration, unrelated memory mappings may end
+    /// up inside the sandbox, which affects its security properties.
     #[inline]
     pub unsafe fn is_partially_reserved(this: *const Self) -> bool { (*this).reservation_size_ < (*this).size_ }
 
-    // *
-    // Returns true if the first four GB of the address space are inaccessible.
-    //
-    // During initialization, the sandbox checks whether the platform/allocator
-    // has reserved an inaccessible zero segment covering the first four GB of the
-    // address space. This is useful to mitigate Smi<->HeapObject confusion
-    // issues, in which a (32-bit) Smi is treated as a pointer and dereferenced.
+    /// *
+    /// Returns true if the first four GB of the address space are inaccessible.
+    ///
+    /// During initialization, the sandbox checks whether the platform/allocator
+    /// has reserved an inaccessible zero segment covering the first four GB of the
+    /// address space. This is useful to mitigate Smi<->HeapObject confusion
+    /// issues, in which a (32-bit) Smi is treated as a pointer and dereferenced.
     #[inline]
     pub unsafe fn has_zero_segment(this: *const Self) -> bool { (*this).has_zero_segment_ }
 
-    // *
-    // The base address of the sandbox.
-    //
-    // This is the start of the address space region that is directly addressable
-    // by V8. In practice, this means the start of the part of the sandbox
-    // address space between the surrounding guard regions.
+    /// *
+    /// The base address of the sandbox.
+    ///
+    /// This is the start of the address space region that is directly addressable
+    /// by V8. In practice, this means the start of the part of the sandbox
+    /// address space between the surrounding guard regions.
     #[inline]
     pub unsafe fn base(this: *const Self) -> usize { (*this).base_ }
 
-    // *
-    // The address right after the end of the sandbox.
-    //
-    // This is equal to |base| + |size|.
+    /// *
+    /// The address right after the end of the sandbox.
+    ///
+    /// This is equal to |base| + |size|.
     #[inline]
     pub unsafe fn end(this: *const Self) -> usize { (*this).end_ }
 
-    // *
-    // The size of the sandbox in bytes.
+    /// *
+    /// The size of the sandbox in bytes.
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
 
-    // *
-    // The size of the virtual address space reservation backing the sandbox.
-    //
-    // This can be larger than |size| as it contains the surrounding guard
-    // regions as well, or can be smaller than |size| in the case of a
-    // partially-reserved sandbox.
+    /// *
+    /// The size of the virtual address space reservation backing the sandbox.
+    ///
+    /// This can be larger than |size| as it contains the surrounding guard
+    /// regions as well, or can be smaller than |size| in the case of a
+    /// partially-reserved sandbox.
     #[inline]
     pub unsafe fn reservation_size(this: *const Self) -> usize { (*this).reservation_size_ }
 
-    // *
-    // The virtual address subspace backing this sandbox.
-    //
-    // This can be used to allocate and manage memory pages inside the sandbox.
+    /// *
+    /// The virtual address subspace backing this sandbox.
+    ///
+    /// This can be used to allocate and manage memory pages inside the sandbox.
     #[inline]
     pub unsafe fn address_space(this: *const Self) -> *mut VirtualAddressSpace { (*this).address_space_.get() }
 
-    // *
-    // Returns a PageAllocator instance that allocates pages inside the sandbox.
+    /// *
+    /// Returns a PageAllocator instance that allocates pages inside the sandbox.
     #[inline]
     pub unsafe fn page_allocator(this: *const Self) -> *mut PageAllocator { (*this).sandbox_page_allocator_.get() }
 
-    // *
-    // Returns a PageAllocator weak pointer instance that allocates pages inside
-    // the sandbox. This version is for BackingStores that can outlive sandbox.
+    /// *
+    /// Returns a PageAllocator weak pointer instance that allocates pages inside
+    /// the sandbox. This version is for BackingStores that can outlive sandbox.
     #[inline]
     pub unsafe fn page_allocator_weak(this: *const Self) -> weak_ptr<PageAllocator> {
         weak_ptr::<PageAllocator>::new_T_1172((*this).sandbox_page_allocator_)
     }
 
-    // *
-    // Returns true if the given address lies within the sandbox address space.
+    /// *
+    /// Returns true if the given address lies within the sandbox address space.
     #[inline]
     pub unsafe fn Contains(this: *const Self, addr: usize) -> bool {
         IsInHalfOpenRange_usize_usize(addr, (*this).base_, (*this).base_.wrapping_add((*this).size_))
     }
 
-    // *
-    // Returns true if the given pointer points into the sandbox address space.
+    /// *
+    /// Returns true if the given pointer points into the sandbox address space.
     #[inline]
     pub unsafe fn Contains_void_ptr(this: *const Self, ptr: *mut rt::c_void) -> bool {
         Self::Contains(this, ptr as usize)
     }
 
-    // *
-    // Returns true if the given address lies within the sandbox reservation.
-    //
-    // This is a variant of Contains that checks whether the address lies within
-    // the virtual address space reserved for the sandbox. In the case of a
-    // fully-reserved sandbox (the default) this is essentially the same as
-    // Contains but also includes the guard region. In the case of a
-    // partially-reserved sandbox, this will only test against the address region
-    // that was actually reserved.
-    // This can be useful when checking that objects are *not* located within the
-    // sandbox, as in the case of a partially-reserved sandbox, they may still
-    // end up in the unreserved part.
+    /// *
+    /// Returns true if the given address lies within the sandbox reservation.
+    ///
+    /// This is a variant of Contains that checks whether the address lies within
+    /// the virtual address space reserved for the sandbox. In the case of a
+    /// fully-reserved sandbox (the default) this is essentially the same as
+    /// Contains but also includes the guard region. In the case of a
+    /// partially-reserved sandbox, this will only test against the address region
+    /// that was actually reserved.
+    /// This can be useful when checking that objects are *not* located within the
+    /// sandbox, as in the case of a partially-reserved sandbox, they may still
+    /// end up in the unreserved part.
     #[inline]
     pub unsafe fn ReservationContains(this: *const Self, addr: usize) -> bool {
         IsInHalfOpenRange_usize_usize(
@@ -969,13 +1022,17 @@ impl Sandbox {
     #[inline(always)]
     pub unsafe fn GetDefault() -> *mut Self { *Sandbox_default_sandbox_.p() }
 
-    // Allocator that can be used for in-sandbox allocations. The sandbox will
-    // provide a default allocator which can be overridden with
-    // `set_in_sandbox_allocator()`.
+    /// Allocator that can be used for in-sandbox allocations. The sandbox will
+    /// provide a default allocator which can be overridden with
+    /// `set_in_sandbox_allocator()`.
     #[inline]
     pub unsafe fn in_sandbox_allocator(this: *mut Self) -> *mut Allocator { (*this).in_sandbox_allocator_.get() }
 }
 
+/// Helper function that can be used to ensure that certain objects are not
+/// located inside the sandbox. Typically used for trusted objects.
+/// Returns true when the sandbox is disabled, or when the sandbox is partially
+/// reserved and the address is outside the reservation.
 #[inline(always)]
 pub unsafe fn OutsideSandbox(address: usize) -> bool {
     let sandbox = Sandbox::current();
@@ -989,5 +1046,8 @@ pub unsafe fn EmptyBackingStoreBuffer() -> *mut rt::c_void {
     (*Sandbox::constants(Sandbox::current())).empty_backing_store_buffer() as *mut rt::c_void
 }
 
+/// Hardware address tagging features on x64 (such as Intel LAM or AMD UAI)
+/// mask out upper pointer bits during memory accesses. Returns true if the OS
+/// untag mask does not clash with the given tagging mask.
 #[inline(always)]
 pub unsafe fn IsTaggingMaskCompatible(mask: usize) -> bool { (OS::GetAddressUntagMask() & mask) == mask }

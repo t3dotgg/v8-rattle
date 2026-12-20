@@ -82,6 +82,7 @@ impl DisasmX64RegressTest_Regress536954139_Test {
             base_Vector_02473::<i8>::new_T_64::<128>(buffer),
             &raw mut code as *mut u8,
         );
+        // The disassembled string should contain "vpminsd".
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_mutrtcvoid_i8_ptr(

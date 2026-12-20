@@ -13,15 +13,15 @@ use crate::src::base::macros::IsAligned_usize_usize;
 #[inline]
 pub unsafe fn SeqCst_MemoryFence() { atomic_thread_fence(memory_order_seq_cst); }
 
-// Atomically execute:
-//   result = *ptr;
-//   if (result == old_value)
-//     *ptr = new_value;
-//   return result;
-//
-// I.e. replace |*ptr| with |new_value| if |*ptr| used to be |old_value|.
-// Always return the value of |*ptr| before the operation.
-// Acquire, Relaxed, Release correspond to standard C++ memory orders.
+/// Atomically execute:
+///   result = *ptr;
+///   if (result == old_value)
+///     *ptr = new_value;
+///   return result;
+///
+/// I.e. replace |*ptr| with |new_value| if |*ptr| used to be |old_value|.
+/// Always return the value of |*ptr| before the operation.
+/// Acquire, Relaxed, Release correspond to standard C++ memory orders.
 #[inline(always)]
 pub unsafe fn Relaxed_CompareAndSwap_i32(ptr: *mut i32, old_value: i32, new_value: i32) -> i32 {
     rt::atomic_compare_and_swap(ptr, old_value, new_value, rt::RELAXED, rt::RELAXED)

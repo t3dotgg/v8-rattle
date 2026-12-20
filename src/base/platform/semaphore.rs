@@ -14,6 +14,7 @@ impl Semaphore {
 
     pub unsafe fn dtor(this: *mut Self) { sem_destroy(&raw mut (*this).native_handle_); }
 
+    /// Increments the semaphore counter.
     pub unsafe fn Signal(this: *mut Self) {
         let result = sem_post(&raw mut (*this).native_handle_);
         // This check may fail with <libc-2.21, which we use on the try bots, if the
@@ -24,15 +25,22 @@ impl Semaphore {
         }
     }
 
+    /// Decrements the semaphore counter if it is positive, or blocks until it
+    /// becomes positive and then decrements the counter.
     pub unsafe fn Wait(this: *mut Self) {
         loop {
             let result = sem_wait(&raw mut (*this).native_handle_);
             if result == 0 {
+                // Semaphore was signalled.
                 return;
             }
+            // Signal caused spurious wakeup.
         }
     }
 
+    /// Like Wait() but returns after rel_time time has passed. If the timeout
+    /// happens the return value is false and the counter is unchanged. Otherwise
+    /// the semaphore counter is decremented and true is returned.
     pub unsafe fn WaitFor(this: *mut Self, rel_time: *const TimeDelta) -> bool {
         // Compute the time for end of timeout.
         let time = Time::NowFromSystemTime().base.time_internal_op_add_TimeDelta_const_a10ed(*rel_time);
@@ -41,15 +49,26 @@ impl Semaphore {
         loop {
             let result = sem_timedwait(&raw mut (*this).native_handle_, &raw const ts);
             if result == 0 {
+                // Semaphore was signalled.
                 return true;
             }
             if result == -1 && *__errno_location() == 110 {
                 // Timed out while waiting for semaphore.
                 return false;
             }
+            // Signal caused spurious wakeup.
         }
     }
 }
+
+// ----------------------------------------------------------------------------
+// Semaphore
+//
+// A semaphore object is a synchronization object that maintains a count. The
+// count is decremented each time a thread completes a wait for the semaphore
+// object and incremented each time a thread signals the semaphore. When the
+// count reaches zero,  threads waiting for the semaphore blocks until the
+// count becomes non-zero.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

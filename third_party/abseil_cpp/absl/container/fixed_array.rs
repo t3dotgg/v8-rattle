@@ -43,23 +43,23 @@ use crate::third_party::re2::src::re2::onepass::InstCond;
 
 pub const kFixedArrayUseDefault: usize = usize::MAX;
 
-// -----------------------------------------------------------------------------
-// FixedArray
-// -----------------------------------------------------------------------------
-//
-// A `FixedArray` provides a run-time fixed-size array, allocating a small array
-// inline for efficiency.
-//
-// Most users should not specify the `N` template parameter and let `FixedArray`
-// automatically determine the number of elements to store inline based on
-// `sizeof(T)`. If `N` is specified, the `FixedArray` implementation will use
-// inline storage for arrays with a length <= `N`.
-//
-// Note that a `FixedArray` constructed with a `size_type` argument will
-// default-initialize its values by leaving trivially constructible types
-// uninitialized (e.g. int, int[4], double), and others default-constructed.
-// This matches the behavior of c-style arrays and `std::array`, but not
-// `std::vector`.
+/// -----------------------------------------------------------------------------
+/// FixedArray
+/// -----------------------------------------------------------------------------
+///
+/// A `FixedArray` provides a run-time fixed-size array, allocating a small array
+/// inline for efficiency.
+///
+/// Most users should not specify the `N` template parameter and let `FixedArray`
+/// automatically determine the number of elements to store inline based on
+/// `sizeof(T)`. If `N` is specified, the `FixedArray` implementation will use
+/// inline storage for arrays with a length <= `N`.
+///
+/// Note that a `FixedArray` constructed with a `size_type` argument will
+/// default-initialize its values by leaving trivially constructible types
+/// uninitialized (e.g. int, int[4], double), and others default-constructed.
+/// This matches the behavior of c-style arrays and `std::array`, but not
+/// `std::vector`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedArray<T, const N: usize, U> {
@@ -94,10 +94,10 @@ impl rt::Destroy for FixedArray_string_view_17 {
     }
 }
 
-// 48 bytes of inline elements plus the size and data pointer keep a default
-// FixedArray with a stateless allocator within one 64-byte cache line.
-// Larger default buffers waste memory in heap-resident objects that hold few
-// elements or allocate out of line.
+/// 48 bytes of inline elements plus the size and data pointer keep a default
+/// FixedArray with a stateless allocator within one 64-byte cache line.
+/// Larger default buffers waste memory in heap-resident objects that hold few
+/// elements or allocate out of line.
 pub const kInlineBytesDefault: usize = 48;
 
 impl<T: Copy, const N: usize, U: Copy> FixedArray<T, N, U> {
@@ -109,9 +109,9 @@ impl<T: Copy, const N: usize, U: Copy> FixedArray<T, N, U> {
         FixedArray_Storage::<T, N, U>::dtor::<M>(&raw mut (*this).storage_);
     }
 
-    // Overload of FixedArray::data() to return a T* pointer to elements of the
-    // fixed array. This pointer can be used to access and modify the contained
-    // elements.
+    /// Overload of FixedArray::data() to return a T* pointer to elements of the
+    /// fixed array. This pointer can be used to access and modify the contained
+    /// elements.
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut T { FixedArray_Storage::<T, N, U>::begin(&raw const (*this).storage_) }
 }
@@ -120,7 +120,7 @@ impl FixedArray_i32_128 {
     pub const absl_inline_elements_251f3: usize =
         if 128 == kFixedArrayUseDefault { kInlineBytesDefault / size_of::<i32>() } else { 128 };
 
-    // Creates an array initialized with `n` copies of `val`.
+    /// Creates an array initialized with `n` copies of `val`.
     #[inline]
     pub unsafe fn ctor_i32_ref(this: *mut Self, n: usize, val: *const i32, a: allocator<i32>) {
         FixedArray_i32_128_Storage::ctor::<{ Self::absl_inline_elements_251f3 }>(&raw mut (*this).storage_, n, a);
@@ -137,8 +137,8 @@ impl FixedArray_InstCond_64 {
     pub const absl_inline_elements_059b1: usize =
         if 64 == kFixedArrayUseDefault { kInlineBytesDefault / size_of::<InstCond>() } else { 64 };
 
-    // Creates an array object that can store `n` elements.
-    // Note that trivially constructible elements will be uninitialized.
+    /// Creates an array object that can store `n` elements.
+    /// Note that trivially constructible elements will be uninitialized.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, n: usize, a: allocator<InstCond>) {
         FixedArray_InstCond_64_Storage::ctor::<{ Self::absl_inline_elements_059b1 }>(&raw mut (*this).storage_, n, a);
@@ -197,19 +197,19 @@ impl FixedArray_string_view_17_NonEmptyInlinedStorage {
     }
 }
 
-// Storage
-//
-// An instance of Storage manages the inline and out-of-line memory for
-// instances of FixedArray. This guarantees that even when construction of
-// individual elements fails in the FixedArray constructor body, the
-// destructor for Storage will still be called and out-of-line memory will be
-// properly deallocated.
-//
+/// Storage
+///
+/// An instance of Storage manages the inline and out-of-line memory for
+/// instances of FixedArray. This guarantees that even when construction of
+/// individual elements fails in the FixedArray constructor body, the
+/// destructor for Storage will still be called and out-of-line memory will be
+/// properly deallocated.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedArray_Storage<T, const N: usize, U> {
     pub base: U,
-    // `CompressedTuple` takes advantage of EBCO for stateless `allocator_type`s
+    /// `CompressedTuple` takes advantage of EBCO for stateless `allocator_type`s
     pub size_alloc_: CompressedTuple<usize, allocator<T>, usize, 0>,
     pub data_: *mut T,
 }

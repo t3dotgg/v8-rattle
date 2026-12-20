@@ -280,6 +280,7 @@ impl TestCode {
         let end = ZoneVector::<*mut Instruction>::size(InstructionSequence::instructions(&raw const (*this).sequence_))
             as i32;
         if InstructionBlock::code_start((*this).current_) == end {
+            // Empty block.  Insert a nop.
             InstructionSequence::AddInstruction(
                 &raw mut (*this).sequence_,
                 Instruction::New(Self::main_zone(this), kArchNop),
@@ -5829,6 +5830,8 @@ impl JumpThreadingTest_PropagateSwitchTarget_Test {
         let j4 = TestCode::Jump(code, 5);
         // B5
         let b5 = TestCode::End(code);
+        // All cases should forward to the end B5 block and be turned into nops.
+
         let mut forward: [i32; 6] = [0, 5, 5, 5, 5, 5];
         VerifyForwarding(code, kBlockCount as i32, &raw mut forward as *mut i32);
         ApplyForwarding(code, kBlockCount as i32, &raw mut forward as *mut i32);

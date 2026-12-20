@@ -59,7 +59,7 @@ impl RawHeap {
     pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_BaseSpace::__Cr_dtor_72fa9(&raw mut (*this).spaces_); }
 }
 
-// RawHeap is responsible for space management.
+/// RawHeap is responsible for space management.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RawHeap {
@@ -67,16 +67,16 @@ pub struct RawHeap {
     pub spaces_: vector_unique_ptr_BaseSpace,
 }
 
-// Normal spaces are used to store objects of different size classes:
-// - kNormal1:  < 32 bytes
-// - kNormal2:  < 64 bytes
-// - kNormal3:  < 128 bytes
-// - kNormal4: >= 128 bytes
-//
-// Objects of size greater than 2^16 get stored in the large space.
-//
-// Users can override where objects are allocated via cppgc::CustomSpace to
-// force allocation in a custom space.
+/// Normal spaces are used to store objects of different size classes:
+/// - kNormal1:  < 32 bytes
+/// - kNormal2:  < 64 bytes
+/// - kNormal3:  < 128 bytes
+/// - kNormal4: >= 128 bytes
+///
+/// Objects of size greater than 2^16 get stored in the large space.
+///
+/// Users can override where objects are allocated via cppgc::CustomSpace to
+/// force allocation in a custom space.
 pub type RawHeap_RegularSpaceType = u8;
 pub mod raw_heap_regular_space_type {
     pub const kNormal1: u8 = 0;
@@ -93,7 +93,7 @@ impl RawHeap {
 pub static RawHeap_kNumberOfRegularSpaces_: rt::Const<usize> = rt::Const::new(RawHeap::kNumberOfRegularSpaces);
 
 impl RawHeap {
-    // Space iteration support.
+    /// Space iteration support.
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut unique_ptr_BaseSpace> {
         vector_unique_ptr_BaseSpace::begin(&raw mut (*this).spaces_)

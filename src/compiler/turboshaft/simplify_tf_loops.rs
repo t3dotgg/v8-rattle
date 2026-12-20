@@ -94,8 +94,8 @@ impl SimplifyTFLoops {
     }
 }
 
-// Constrain loop nodes to have at most two inputs, by introducing additional
-// merges as needed.
+/// Constrain loop nodes to have at most two inputs, by introducing additional
+/// merges as needed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifyTFLoops {

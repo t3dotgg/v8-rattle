@@ -27,7 +27,7 @@ pub unsafe fn __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr
             rt::tried!();
             {
                 let mut s: ostream_sentry = ostream_sentry::new(__os);
-                let ___s = rt::guard(&raw mut s);
+                let _s = rt::guard(&raw mut s);
                 if ostream_sentry::to_bool(&raw const s) {
                     if rt::ok!(
                         __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_ptr_i8_ptr_i8_ptr_ios_0941b(
@@ -68,7 +68,7 @@ pub unsafe fn __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr
     __len: usize,
 ) -> *mut ostream {
     let mut s = ostream_sentry::new(__os);
-    let ___s = rt::guard(&raw mut s);
+    let _s = rt::guard(&raw mut s);
     if ostream_sentry::to_bool(&raw const s) {
         if __Cr___pad_and_output_i8_char_traits_i8_ostreambuf_iterator_i8_i8_ptr_i8_ptr_i8_ptr_ios_1ca77(
             ostreambuf_iterator_i8::new(__os),

@@ -160,6 +160,10 @@ use crate::src::wasm::wasm_code_manager::WasmCode;
 use rt::offset_of;
 
 impl Serializer {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Compares obj with not_mapped_symbol root. When V8_EXTERNAL_CODE_SPACE is
+    /// enabled it compares full pointers.
     #[inline(always)]
     pub unsafe fn IsNotMappedSymbol(this: *const Self, obj: Tagged_HeapObject) -> bool {
         let not_mapped_symbol = Tagged_Object::new_TaggedImpl_1_usize(
@@ -357,6 +361,9 @@ impl Serializer {
             );
             // The only expected Code objects here are baseline code and builtins.
             if Code::kind(code.op_arrow()) == code_kind::BASELINE {
+                // For now just serialize the BytecodeArray instead of baseline code.
+                // TODO(v8:11429,pthier): Handle Baseline code in cases we want to
+                // serialize it.
                 rt::check!(OutsideSandbox(code.base.address()), V8_Fatal, c"OutsideSandbox(code.address())");
                 obj = Handle::<HeapObject>::new_T_172::<internal_Union_e13b5<BytecodeArray, InterpreterData>>(
                     internal_handle_T_Isolate_ptr_72_f71df::<BytecodeArray, InterpreterData>(
@@ -400,6 +407,7 @@ impl Serializer {
         }
     }
 
+    /// Returns true if the object was successfully serialized as a root.
     pub unsafe fn SerializeRoot(this: *mut Self, obj: Tagged_HeapObject) -> bool {
         let mut root_index: RootIndex = 0;
         // Derived serializers are responsible for determining if the root has
@@ -411,6 +419,7 @@ impl Serializer {
         false
     }
 
+    /// Returns true if the object was successfully serialized as back reference.
     pub unsafe fn SerializeBackReference(this: *mut Self, obj: Tagged_HeapObject) -> bool {
         let reference = SerializerReferenceMap::LookupReference(&raw const (*this).reference_map_, obj);
         if reference.is_null() {
@@ -436,6 +445,7 @@ impl Serializer {
         true
     }
 
+    /// Returns true if the object was successfully serialized as pending object.
     pub unsafe fn SerializePendingObject(this: *mut Self, obj: Tagged_HeapObject) -> bool {
         let refs_to_object = internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::Find(
             &raw const (*this).forward_refs_per_pending_object_,
@@ -448,6 +458,7 @@ impl Serializer {
         true
     }
 
+    /// Returns true if the given heap object is a bytecode handler code object.
     pub unsafe fn ObjectIsBytecodeHandler(this: *const Self, obj: Tagged_HeapObject) -> bool {
         if !Is_Code_HeapObject(obj) {
             return false;
@@ -568,6 +579,8 @@ impl Serializer {
         SnapshotByteSink::Put(&raw mut (*this).sink_, root_index as u8, c"root index".as_ptr());
     }
 
+    /// Emit a marker noting that this slot is a forward reference to the an
+    /// object which has not yet been serialized.
     pub unsafe fn PutPendingForwardReference(this: *mut Self, refs: *mut *mut vector_i32) {
         SnapshotByteSink::Put(
             &raw mut (*this).sink_,
@@ -588,6 +601,8 @@ impl Serializer {
         vector_i32::__Cr_push_back_T_7444b(*refs, forward_ref_id);
     }
 
+    /// Resolve the given previously registered forward reference to the current
+    /// object.
     pub unsafe fn ResolvePendingForwardReference(this: *mut Self, forward_reference_id: i32) {
         SnapshotByteSink::Put(
             &raw mut (*this).sink_,
@@ -614,8 +629,10 @@ impl Serializer {
         Maybe::<ExternalReferenceEncoder_Value>::v8_FromJust_const_fc48b(&raw const result)
     }
 
-    // The untrusted section must not contain external pointers or their tags, so
-    // it refers to them by index into a table in the trusted section.
+    /// Returns true if the sandboxed external reference was serialized as a
+    /// reference into the trusted section.
+    /// The untrusted section must not contain external pointers or their tags, so
+    /// it refers to them by index into a table in the trusted section.
     pub unsafe fn SerializeTrustedExternalReference(
         this: *mut Self,
         reference: ExternalReferenceEncoder_Value,
@@ -639,6 +656,8 @@ impl Serializer {
         true
     }
 
+    /// Returns true if the resource of an external string was serialized as a
+    /// reference into the trusted section, see kExternalStringResource.
     pub unsafe fn SerializeTrustedExternalStringResource(
         this: *mut Self,
         reference: ExternalReferenceEncoder_Value,
@@ -661,9 +680,11 @@ impl Serializer {
         true
     }
 
-    // The untrusted section can only reach exposed trusted objects, and exports
-    // all of them. Which trusted objects a code cache may contain is decided by
-    // SERIALIZABLE_TRUSTED_OBJECT_MAP_ROOT_LIST (see Serializer::PutRoot).
+    /// Returns true if |obj| was serialized as a reference to an export of the
+    /// trusted section.
+    /// The untrusted section can only reach exposed trusted objects, and exports
+    /// all of them. Which trusted objects a code cache may contain is decided by
+    /// SERIALIZABLE_TRUSTED_OBJECT_MAP_ROOT_LIST (see Serializer::PutRoot).
     pub unsafe fn SerializeTrustedExport(this: *mut Self, obj: Tagged_HeapObject) -> bool {
         let trusted: *mut TrustedSectionSerializer =
             ((**(this as *const *const Serializer_vtable)).trusted_serializer)(this);
@@ -688,6 +709,9 @@ impl Serializer {
         true
     }
 
+    /// Register that the given object shouldn't be immediately serialized, but
+    /// will be serialized later and any references to it should be pending forward
+    /// references.
     pub unsafe fn RegisterObjectIsPending(this: *mut Self, obj: Tagged_HeapObject) {
         if Self::IsNotMappedSymbol(this, obj) {
             return;
@@ -697,8 +721,13 @@ impl Serializer {
             &raw mut (*this).forward_refs_per_pending_object_,
             Tagged_Object::new_TaggedImpl_1_usize(obj.base),
         );
+        // If the above emplace didn't actually add the object, then the object must
+        // already have been registered pending by deferring. It might not be in the
+        // deferred objects queue though, since it may be the very object we just
+        // popped off that queue, so just check that it can be deferred.
     }
 
+    /// Resolve the given pending object reference with the current object.
     pub unsafe fn ResolvePendingObject(this: *mut Self, obj: Tagged_HeapObject) {
         if Self::IsNotMappedSymbol(this, obj) {
             return;
@@ -825,6 +854,8 @@ impl Serializer_OptimizeBackReferences_Lambda {
 }
 
 impl Serializer {
+    /// GetInt reads 4 bytes at once, requiring padding at the end.
+    /// Use padding_offset to specify the space you want to use after padding.
     pub unsafe fn Pad(this: *mut Self, padding_offset: i32) {
         // The non-branching GetInt will read up to 3 bytes too far, so we need
         // to pad the snapshot to make sure we don't read over the end.
@@ -850,6 +881,8 @@ impl Serializer {
         Self::Pad(this, 0);
     }
 
+    /// We may not need the code address map for logging for every instance
+    /// of the serializer.  Initialize it on demand.
     pub unsafe fn InitializeCodeAddressMap(this: *mut Self) {
         Isolate::InitializeLoggingAndCounters((*this).isolate_);
         unique_ptr_CodeAddressMap::op_assign_unique_ptr_CodeAddressMap_ref(
@@ -862,7 +895,7 @@ impl Serializer {
         this: *mut Self,
         istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
     ) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
-        vector_JsType::__Cr_clear_b473f(&raw mut (*this).code_buffer_);
+        vector_JsType::__Cr_clear_b473f(&raw mut (*this).code_buffer_); // Clear buffer without deleting backing store.
         // Add InstructionStream padding which is usually added by the allocator.
         // While this doesn't guarantee the exact same alignment, it's enough to
         // fulfill the alignment requirements of writes during relocation.
@@ -871,7 +904,7 @@ impl Serializer {
             InstructionStream::kCodeAlignmentMinusCodeHeader as usize,
         );
         let size = InstructionStream::Size(istream.op_arrow());
-        vector_JsType::__Cr_insert_T_T_T_539_8b3f7(
+        vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
             &raw mut (*this).code_buffer_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).code_buffer_)),
             istream.base.address() as *mut u8,
@@ -941,6 +974,10 @@ impl Serializer_ObjectSerializer {
                 // Otherwise it'll be a "forward ref to a map" problem: deserializer
                 // will not be able to create {obj} because {MAP} is not deserialized yet.
                 let native_context = Map::native_context(map.op_arrow());
+                // Sanity check - the native context must not be serialized yet since
+                // it has a contextful map and thus the respective meta map must be
+                // serialized first. So we don't have to search the native context
+                // among the back refs before adding it to the deferred queue.
                 if internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::Find(
                     &raw const (*(*this).serializer_).forward_refs_per_pending_object_,
                     Tagged_Object::new_TaggedImpl_1_usize(native_context.base.base),
@@ -959,6 +996,10 @@ impl Serializer_ObjectSerializer {
             );
             // Until the space for the object is allocated, it is considered "pending".
             Serializer::RegisterObjectIsPending((*this).serializer_, (*this).object_.internal_op_deref_const_34859());
+            // Serialize map (first word of the object) before anything else, so that
+            // the deserializer can access it when allocating. Make sure that the map
+            // is known to be being serialized for the map slot, so that it is not
+            // deferred.
             Serializer::SerializeObject(
                 (*this).serializer_,
                 Handle::<HeapObject>::new_T_172::<Map>(internal_handle_T_Isolate_ptr_72_3c72b::<Map>(
@@ -999,6 +1040,8 @@ impl Serializer_ObjectSerializer {
                     c"ExtendedMap::bit_field_ex".as_ptr(),
                 );
             }
+            // Make sure the map serialization didn't accidentally recursively serialize
+            // this object.
             // To support deserializing pending objects referenced through indirect
             // pointers, we need to make sure that the 'self' indirect pointer is
             // initialized before the pending reference is resolved. Otherwise, the
@@ -1024,6 +1067,14 @@ impl Serializer_ObjectSerializer {
                 space,
             );
         }
+        // The snapshot should only contain internalized strings (since these end up
+        // in RO space). If this DCHECK fails, allocate the object_ String through
+        // Factory::InternalizeString instead.
+        // TODO(jgruber,v8:13789): Try to enable this DCHECK once custom snapshots
+        // can extend RO space. We may have to do a pass over the heap prior to
+        // serialization that in-place converts all strings to internalized strings.
+        // DCHECK_IMPLIES(object_->IsString(), object_->IsInternalizedString());
+
         // Mark this object as already serialized, and add it to the reference map so
         // that it can be accessed by backreference by future objects.
         (*(*this).serializer_).num_back_refs_ = (*(*this).serializer_).num_back_refs_.wrapping_add(1);
@@ -1205,6 +1256,8 @@ impl Serializer_ObjectSerializer {
     }
 
     pub unsafe fn SerializeExternalStringAsSequentialString(this: *mut Self) {
+        // Instead of serializing this as an external string, we serialize
+        // an imaginary sequential string with the same content.
         let string =
             DirectHandle::<ExternalString>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
                 HeapObject,
@@ -1253,6 +1306,9 @@ impl Serializer_ObjectSerializer {
     }
 
     pub unsafe fn SerializeSlicedStringAsSequentialString(this: *mut Self) {
+        // Instead of serializing this as a sliced string, we serialize an imaginary
+        // sequential string with the same content, so that it does not depend on its
+        // parent.
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut flat = rt::room!(String__FlatContent);
         String_::GetFlatContent(
@@ -1449,12 +1505,24 @@ pub unsafe fn GetSnapshotSpace(isolate: *mut Isolate, object: Tagged_HeapObject)
         snapshot_space::kReadOnlyHeap
     } else {
         let heap_space = BasePage::owner_identity(MutablePage::FromHeapObject(isolate, object) as *const BasePage);
+        // Large code objects are not supported and cannot be expressed by
+        // SnapshotSpace.
         match heap_space {
+            // Young generation objects are tenured, as objects that have survived
+            // until snapshot building probably deserve to be considered 'old'.
+            // Large objects (young and old) are encoded as simply 'old' snapshot
+            // objects, as "normal" objects vs large objects is a heap implementation
+            // detail and isn't relevant to the snapshot.
+            // Shared objects are currently encoded as 'old' snapshot objects. This
+            // basically duplicates shared heap objects for each isolate again.
             OLD_SPACE | NEW_SPACE | NEW_LO_SPACE | LO_SPACE | SHARED_SPACE | SHARED_LO_SPACE => {
                 return snapshot_space::kOld;
             }
             CODE_SPACE => return snapshot_space::kCode,
             TRUSTED_SPACE | TRUSTED_LO_SPACE => return snapshot_space::kTrusted,
+            // Shared objects are currently encoded as 'trusteds' snapshot objects.
+            // This basically duplicates shared trusted heap objects for each isolate
+            // again.
             SHARED_TRUSTED_SPACE | SHARED_TRUSTED_LO_SPACE => return snapshot_space::kTrusted,
             CODE_LO_SPACE | RO_SPACE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -1471,12 +1539,15 @@ impl Serializer_ObjectSerializer {
         let size = HeapObject::SizeFromMap((*this).object_.internal_op_arrow_const_3ce6b().op_arrow(), map);
         let space = GetSnapshotSpace(Self::isolate(this), (*this).object_.internal_op_deref_const_34859());
         Self::SerializePrologue(this, space, size, map);
+        // Serialize the rest of the object.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*this).bytes_processed_so_far_);
         rt::check!(_cmp, V8_Fatal, c"0 == bytes_processed_so_far_");
         (*this).bytes_processed_so_far_ = kTaggedSize;
         Self::SerializeContent(this, map, size);
     }
 
+    /// This function outputs or skips the raw data between the last pointer and
+    /// up to the current position.
     pub unsafe fn SerializeContent(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, size: i32) {
         let raw = (*this).object_.internal_op_deref_const_34859();
         // Iterate references first.
@@ -1540,10 +1611,10 @@ impl Serializer_ObjectSerializer {
             let mut current_contents = Tagged_HeapObject::new();
             let mut reference_type: HeapObjectReferenceType = 0;
             while current.base.op_lt(end.base)
-                && TaggedImpl::<0, usize>::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p(
-                    &current.load_PtrComprCageBase(cage_base).base,
-                    &raw mut current_contents,
-                    &raw mut reference_type,
+                && TaggedImpl::<0, usize>::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p::<
+                    { TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 },
+                >(
+                    &current.load_PtrComprCageBase(cage_base).base, &raw mut current_contents, &raw mut reference_type
                 )
             {
                 // Write a weak prefix if we need it. This has to be done before the
@@ -1618,8 +1689,8 @@ impl Serializer_ObjectSerializer {
     ) {
     }
 
-    // All of these visitor functions are unreachable since we don't serialize
-    // InstructionStream objects anymore.
+    /// All of these visitor functions are unreachable since we don't serialize
+    /// InstructionStream objects anymore.
     pub unsafe fn VisitEmbeddedPointer(
         this: *mut Self,
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -1679,6 +1750,10 @@ impl Serializer_ObjectSerializer {
                 true
             };
         if !encoded_successfully {
+            // In this case the serialized snapshot will not be used in a different
+            // Isolate and thus the target address will not change between
+            // serialization and deserialization. We can serialize seen external
+            // references verbatim.
             rt::check!(
                 Serializer::allow_unknown_external_references_for_testing((*this).serializer_),
                 V8_Fatal,
@@ -1792,6 +1867,12 @@ impl Serializer_ObjectSerializer {
             (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kCppHeapPointerSlotSize);
             return;
         }
+        // Currently there's only very limited support for CppHeapPointerSlot
+        // serialization.
+        //
+        // We serialize the slot as initialized-but-unused slot.  The actual API
+        // wrapper serialization is implemented in
+        // `ContextSerializer::SerializeApiWrapperFields()`.
         SnapshotByteSink::Put(
             (*this).sink_,
             SerializerDeserializer_BytecodeValueEncoder_96_1_32::internal_Encode_i32_c2fe7::<96>(
@@ -1857,6 +1938,10 @@ impl Serializer_ObjectSerializer {
                 Self::OutputExternalReference(this, value, kSystemPointerSize, sandboxify, tag);
             }
             (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kExternalPointerSlotSize);
+        } else {
+            // Serialization of external references in other objects is handled
+            // elsewhere or not supported.
+            // See ContextSerializer::SerializeObjectWithEmbedderFields().
         }
     }
 
@@ -1889,6 +1974,8 @@ impl Serializer_ObjectSerializer {
             c"IsHeapObject(*slot_value)"
         );
         (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTrustedPointerSize);
+        // Currently we cannot see pending objects here, but we may need to support
+        // them in the future. They should already be supported by the deserializer.
         rt::check!(
             !Serializer::SerializePendingObject((*this).serializer_, slot_value.internal_op_deref_const_34859()),
             V8_Fatal,
@@ -1899,6 +1986,8 @@ impl Serializer_ObjectSerializer {
     }
 
     pub unsafe fn VisitTrustedPointerTableEntry(this: *mut Self, host: Tagged_HeapObject, slot: TrustedPointerSlot) {
+        // These fields only exist on the ExposedTrustedObject class, and they are
+        // located directly after the Map word.
         // Nothing to do here. We already emitted the kInitializeSelfTrustedPointer
         // after processing the Map word in SerializePrologue.
         (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTrustedPointerSize);
@@ -1924,6 +2013,8 @@ impl Serializer_ObjectSerializer {
             Self::isolate(this),
         );
         (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTaggedSize);
+        // Currently we cannot see pending objects here, but we may need to support
+        // them in the future. They should already be supported by the deserializer.
         rt::check!(
             !Serializer::SerializePendingObject((*this).serializer_, object.internal_op_deref_const_34859()),
             V8_Fatal,
@@ -1961,15 +2052,16 @@ impl Serializer_ObjectSerializer {
         }
         let mut content = Tagged_HeapObject::new();
         let mut reference_type: HeapObjectReferenceType = 0;
-        if TaggedImpl::<0, usize>::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p(
-            &raw const maybe_content.base,
-            &raw mut content,
-            &raw mut reference_type,
-        ) {
+        if TaggedImpl::<0, usize>::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p::<
+            { TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 },
+        >(&raw const maybe_content.base, &raw mut content, &raw mut reference_type)
+        {
             if reference_type == heap_object_reference_type::WEAK {
                 SnapshotByteSink::Put((*this).sink_, SerializerDeserializer::kWeakPrefix, c"WeakReference".as_ptr());
             }
             let object = handle_HeapObject(content, Self::isolate(this));
+            // Currently we cannot see pending objects here, but we may need to support
+            // them in the future. They should already be supported by the deserializer.
             rt::check!(
                 !Serializer::SerializePendingObject((*this).serializer_, object.internal_op_deref_const_34859()),
                 V8_Fatal,
@@ -2049,8 +2141,8 @@ impl Serializer_ObjectSerializer {
     }
 }
 
-// Similar to OutputRawData, but substitutes the given field with the given
-// value instead of reading it from the object.
+/// Similar to OutputRawData, but substitutes the given field with the given
+/// value instead of reading it from the object.
 pub unsafe fn OutputRawWithCustomField(
     sink: *mut SnapshotByteSink,
     object_start: usize,
@@ -2272,26 +2364,26 @@ impl Serializer_ObjectSerializer {
     }
 }
 
-// The instruction_start field contains a raw value that will be
-// recomputed after deserialization, so write zeros to keep the snapshot
-// deterministic.
+/// The instruction_start field contains a raw value that will be
+/// recomputed after deserialization, so write zeros to keep the snapshot
+/// deterministic.
 pub static Serializer_ObjectSerializer_OutputRawData_field_value_1547: rt::Global<[u8; kSystemPointerSize as usize]> =
     rt::Global::zeroed();
 
-// The external_pointer field contains a raw value that will be
-// recomputed after deserialization, so write zeros to keep the snapshot
-// deterministic.
+/// The external_pointer field contains a raw value that will be
+/// recomputed after deserialization, so write zeros to keep the snapshot
+/// deterministic.
 pub static Serializer_ObjectSerializer_OutputRawData_field_value_1555: rt::Global<[u8; kSystemPointerSize as usize]> =
     rt::Global::zeroed();
 
-// The backing_store field contains a raw value that will be
-// recomputed after deserialization, so write zeros to keep the snapshot
-// deterministic.
+/// The backing_store field contains a raw value that will be
+/// recomputed after deserialization, so write zeros to keep the snapshot
+/// deterministic.
 pub static Serializer_ObjectSerializer_OutputRawData_field_value_1563: rt::Global<[u8; kSystemPointerSize as usize]> =
     rt::Global::zeroed();
 
-// The job field contains a raw pointer that is not valid after
-// deserialization, so write zeros instead.
+/// The job field contains a raw pointer that is not valid after
+/// deserialization, so write zeros instead.
 pub static Serializer_ObjectSerializer_OutputRawData_field_value_1570: rt::Global<[u8; kSystemPointerSize as usize]> =
     rt::Global::zeroed();
 
@@ -2704,9 +2796,9 @@ impl ObjectCacheIndexMap {
         Self { map_: internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_new_Heap_ptr_DefaultAllocationPolicy_7fdc8(heap, rt::zeroed!(DefaultAllocationPolicy)), next_index_: 0 }
     }
 
-    // If |obj| is in the map, immediately return true.  Otherwise add it to the
-    // map and return false. In either case set |*index_out| to the index
-    // associated with the map.
+    /// If |obj| is in the map, immediately return true.  Otherwise add it to the
+    /// map and return false. In either case set |*index_out| to the index
+    /// associated with the map.
     #[inline]
     pub unsafe fn LookupOrInsert(this: *mut Self, obj: Tagged_HeapObject, index_out: *mut i32) -> bool {
         let find_result = internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::FindOrInsert(
@@ -2730,6 +2822,7 @@ impl ObjectCacheIndexMap {
 #[derive(Clone, Copy)]
 pub struct Serializer {
     pub base: SerializerDeserializer,
+    /// Used directly by subclasses.
     pub sink_: SnapshotByteSink,
     pub isolate_: *mut Isolate,
     pub reference_map_: SerializerReferenceMap,
@@ -2737,31 +2830,32 @@ pub struct Serializer {
     pub root_index_map_: RootIndexMap,
     pub code_address_map_: unique_ptr_CodeAddressMap,
     pub code_buffer_: vector_JsType,
+    /// To handle stack overflow.
     pub deferred_objects_: GlobalHandleVector<HeapObject>,
     pub num_back_refs_: i32,
     pub backref_locations_: vector_BackrefLocation,
     pub backref_counts_: vector_BigO,
-    // Used to provide deterministic IDs to the serialized dispatch handles.
+    /// Used to provide deterministic IDs to the serialized dispatch handles.
     pub dispatch_handle_map_: unordered_map_JSDispatchHandle_u32,
-    // Objects which have started being serialized, but haven't yet been allocated
-    // with the allocator, are considered "pending". References to them don't have
-    // an allocation to backref to, so instead they are registered as pending
-    // forward references, which are resolved once the object is allocated.
-    //
-    // Forward references are registered in a deterministic order, and can
-    // therefore be identified by an incrementing integer index, which is
-    // effectively an index into a vector of the currently registered forward
-    // refs. The references in this vector might not be resolved in order, so we
-    // can only clear it (and reset the indices) when there are no unresolved
-    // forward refs remaining.
+    /// Objects which have started being serialized, but haven't yet been allocated
+    /// with the allocator, are considered "pending". References to them don't have
+    /// an allocation to backref to, so instead they are registered as pending
+    /// forward references, which are resolved once the object is allocated.
+    ///
+    /// Forward references are registered in a deterministic order, and can
+    /// therefore be identified by an incrementing integer index, which is
+    /// effectively an index into a vector of the currently registered forward
+    /// refs. The references in this vector might not be resolved in order, so we
+    /// can only clear it (and reset the indices) when there are no unresolved
+    /// forward refs remaining.
     pub next_forward_ref_id_: i32,
     pub unresolved_forward_refs_: i32,
     pub forward_refs_per_pending_object_: internal_IdentityMap_03147<*mut vector_i32, DefaultAllocationPolicy>,
-    // Used to keep track of the off-heap backing stores used by TypedArrays/
-    // ArrayBuffers. Note that the index begins at 1 and not 0, because when a
-    // TypedArray has an on-heap backing store, the backing_store pointer in the
-    // corresponding ArrayBuffer will be null, which makes it indistinguishable
-    // from index 0.
+    /// Used to keep track of the off-heap backing stores used by TypedArrays/
+    /// ArrayBuffers. Note that the index begins at 1 and not 0, because when a
+    /// TypedArray has an on-heap backing store, the backing_store pointer in the
+    /// corresponding ArrayBuffer will be null, which makes it indistinguishable
+    /// from index 0.
     pub seen_backing_stores_index_: u32,
     pub recursion_depth_: i32,
     pub flags_: Flags<u32, u32>,
@@ -2898,8 +2992,8 @@ impl Serializer_RecursionScope {
 }
 
 impl Serializer {
-    // Whether sliced strings are serialized as sequential strings, so that the
-    // deserialized strings do not depend on their parents.
+    /// Whether sliced strings are serialized as sequential strings, so that the
+    /// deserialized strings do not depend on their parents.
     #[inline]
     pub unsafe fn SerializeSlicedStringsAsSequentialStrings(this: *const Self) -> bool { false }
 

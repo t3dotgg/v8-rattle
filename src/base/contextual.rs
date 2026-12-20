@@ -19,16 +19,16 @@ use crate::src::torque::source_positions::{CurrentSourceFile, CurrentSourcePosit
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::VisitResult;
 
-// {ContextualVariable} provides a clean alternative to a global variable.
-// The contextual variable is mutable, and supports managing the value of
-// a variable in a well-nested fashion via the {Scope} class.
-// {ContextualVariable} only stores a pointer to the current value, which
-// is stored in a {Scope} object. The most recent value can be retrieved
-// via Get(). Because only {Scope} has actual storage, there must be at
-// least one active {Scope} (i.e. in a surrounding C++ scope), whenever Get()
-// is called.
-// Note that contextual variables must only be used from the same thread,
-// i.e. {Scope} and Get() have to be in the same thread.
+/// {ContextualVariable} provides a clean alternative to a global variable.
+/// The contextual variable is mutable, and supports managing the value of
+/// a variable in a well-nested fashion via the {Scope} class.
+/// {ContextualVariable} only stores a pointer to the current value, which
+/// is stored in a {Scope} object. The most recent value can be retrieved
+/// via Get(). Because only {Scope} has actual storage, there must be at
+/// least one active {Scope} (i.e. in a surrounding C++ scope), whenever Get()
+/// is called.
+/// Note that contextual variables must only be used from the same thread,
+/// i.e. {Scope} and Get() have to be in the same thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextualVariable<Derived, VarType> {
@@ -50,11 +50,11 @@ pub type ContextualVariable_b6f4 =
 pub type ContextualVariable_6d75 =
     ContextualVariable<ImplementationVisitor_ValueBindingsManager, BindingsManager<LocalValue>>;
 
-// A {Scope} contains a new object of type {VarType} and gives
-// ContextualVariable::Get() access to it. Upon destruction, the contextual
-// variable is restored to the state before the {Scope} was created. Scopes
-// have to follow a stack discipline:  A {Scope} has to be destructed before
-// any older scope is destructed.
+/// A {Scope} contains a new object of type {VarType} and gives
+/// ContextualVariable::Get() access to it. Upon destruction, the contextual
+/// variable is restored to the state before the {Scope} was created. Scopes
+/// have to follow a stack discipline:  A {Scope} has to be destructed before
+/// any older scope is destructed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextualVariable_Scope<Derived, VarType> {

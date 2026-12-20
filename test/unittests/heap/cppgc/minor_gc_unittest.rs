@@ -999,6 +999,7 @@ impl ExpectRememberedSlotsAdded {
             &raw mut (*this).initial_slots_,
             TestWithHeap::GetHeap(test as *const TestWithHeap),
         );
+        // Check that the remembered set doesn't contain specified slots.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(includes_e7be(
@@ -1163,6 +1164,7 @@ impl ExpectRememberedSlotsRemoved {
             &raw mut (*this).initial_slots_,
             TestWithHeap::GetHeap(test as *const TestWithHeap),
         );
+        // Check that the remembered set does contain specified slots to be removed.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(includes_e7be(
@@ -2693,6 +2695,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Large(test: *mut MinorGCTest, h
                 }
             }
             let offset = CagedHeap::OffsetFromAddress_usize(young as *const rt::c_void);
+            // Age may be young or unknown.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperNE_Age_Age(
@@ -3055,6 +3058,7 @@ pub unsafe fn InterGenerationalPointerTest_Large_Small(test: *mut MinorGCTest, h
                 }
             }
             let offset = CagedHeap::OffsetFromAddress_usize(young as *const rt::c_void);
+            // Age may be young or unknown.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperNE_Age_Age(
@@ -3417,6 +3421,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Large(test: *mut MinorGCTest, h
                 }
             }
             let offset = CagedHeap::OffsetFromAddress_usize(young as *const rt::c_void);
+            // Age may be young or unknown.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperNE_Age_Age(
@@ -3779,6 +3784,7 @@ pub unsafe fn InterGenerationalPointerTest_Small_Small(test: *mut MinorGCTest, h
                 }
             }
             let offset = CagedHeap::OffsetFromAddress_usize(young as *const rt::c_void);
+            // Age may be young or unknown.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperNE_Age_Age(
@@ -5125,6 +5131,8 @@ impl MinorGCTest_RememberedSetInvalidationOnShrink_Test {
             RememberedSetExtractor::Extract(t_3.p(), TestWithHeap::GetHeap(&raw const (*this).base.base));
             set_void_ptr::__Cr_size_const_35003(t_3.live())
         };
+        // Check that barriers hit (kLastMemberToInvalidate -
+        // kFirstMemberToInvalidate) times.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -5162,6 +5170,7 @@ impl MinorGCTest_RememberedSetInvalidationOnShrink_Test {
             RememberedSetExtractor::Extract(t_7.p(), TestWithHeap::GetHeap(&raw const (*this).base.base));
             set_void_ptr::__Cr_size_const_35003(t_7.live())
         };
+        // Check that the reference was invalidated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -5396,9 +5405,11 @@ pub const kNumObjects: usize = 16;
 impl<const N: usize> GCedWithInlinedArray<SimpleGCed<N>> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, heap_handle: *mut HeapHandle, alloc_handle: *mut AllocationHandle) {
-        rt::construct_array(&raw mut (*this).objects as *mut InlinedObject<SimpleGCed<N>>, 16usize, |e_1| {
-            *e_1 = InlinedObject::<SimpleGCed<N>>::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).objects as *mut InlinedObject<SimpleGCed<N>>,
+            rt::len(&raw const (*this).objects),
+            |e_1| *e_1 = InlinedObject::<SimpleGCed<N>>::new(),
+        );
         (*this).heap_handle_ = heap_handle;
         (*this).alloc_handle_ = alloc_handle;
     }
@@ -5449,8 +5460,10 @@ impl GCedWithInlinedArray<SimpleGCed<131072>> {
     #[inline]
     pub unsafe fn local_SetInPlaceRange_usize_usize_e8db9(this: *mut Self, mut from: usize, to: usize) {
         while from != to {
-            let p_1 = (&raw mut (*this).objects as *mut InlinedObject<SimpleGCed<131072>>).add(from);
-            InlinedObject::<SimpleGCed<131072>>::local_ctor_AllocationHandle_ref_eb065(p_1, (*this).alloc_handle_);
+            InlinedObject::<SimpleGCed<131072>>::local_ctor_AllocationHandle_ref_eb065(
+                (&raw mut (*this).objects as *mut InlinedObject<SimpleGCed<131072>>).add(from),
+                (*this).alloc_handle_,
+            );
             from = from.wrapping_add(1);
         }
         Self::GenerationalBarrierForSourceObject(
@@ -5471,8 +5484,10 @@ impl GCedWithInlinedArray<SimpleGCed<64>> {
     #[inline]
     pub unsafe fn local_SetInPlaceRange_usize_usize_42cf1(this: *mut Self, mut from: usize, to: usize) {
         while from != to {
-            let p_1 = (&raw mut (*this).objects as *mut InlinedObject<SimpleGCed<64>>).add(from);
-            InlinedObject::<SimpleGCed<64>>::local_ctor_AllocationHandle_ref_5a06b(p_1, (*this).alloc_handle_);
+            InlinedObject::<SimpleGCed<64>>::local_ctor_AllocationHandle_ref_5a06b(
+                (&raw mut (*this).objects as *mut InlinedObject<SimpleGCed<64>>).add(from),
+                (*this).alloc_handle_,
+            );
             from = from.wrapping_add(1);
         }
         Self::GenerationalBarrierForSourceObject(
@@ -6118,6 +6133,7 @@ impl MinorGCTest_ReexecuteCustomCallback_Test {
             }
         }
         MinorGCTest::CollectMajor(this as *mut MinorGCTest);
+        // The callback must be called only once.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -6566,7 +6582,7 @@ impl MinorGCTest_AgeTableIsReset_Test {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GCOnConstruction<const type_: i32> {
+pub struct GCOnConstruction<const TYPE_: i32> {
     pub _empty: u8,
 }
 
@@ -6644,8 +6660,8 @@ impl GCOnConstruction<0> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InConstructionWithYoungRef<const type_: i32> {
-    pub call_gc: GCOnConstruction<type_>,
+pub struct InConstructionWithYoungRef<const TYPE_: i32> {
+    pub call_gc: GCOnConstruction<TYPE_>,
     pub m: BasicMember_Small_7548,
 }
 
@@ -6671,7 +6687,7 @@ impl InConstructionWithYoungRef<0> {
     }
 }
 
-impl<const type_: i32> InConstructionWithYoungRef<type_> {
+impl<const TYPE_: i32> InConstructionWithYoungRef<TYPE_> {
     #[inline]
     pub unsafe fn Trace(this: *const Self, v: *mut Visitor) { Visitor::Trace_Small(v, &raw const (*this).m); }
 }

@@ -124,18 +124,25 @@ pub fn values_in<A: WalkArray>(array: A) -> Values<A::At> {
     Values { at, end }
 }
 
+/// How many elements an array has: `rt::len(&raw const a)`. The array itself isn't read.
+#[inline(always)]
+pub const fn len<A: WalkArray + Copy>(_array: A) -> usize { A::LEN }
+
 /// A pointer to an array.
 pub trait WalkArray {
     type At;
+    const LEN: usize;
     fn ends(self) -> (Self::At, Self::At);
 }
 impl<T, const N: usize> WalkArray for *const [T; N] {
     type At = *const T;
+    const LEN: usize = N;
     #[inline(always)]
     fn ends(self) -> (*const T, *const T) { (self.cast::<T>(), self.cast::<T>().wrapping_add(N)) }
 }
 impl<T, const N: usize> WalkArray for *mut [T; N] {
     type At = *mut T;
+    const LEN: usize = N;
     #[inline(always)]
     fn ends(self) -> (*mut T, *mut T) { (self.cast::<T>(), self.cast::<T>().wrapping_add(N)) }
 }

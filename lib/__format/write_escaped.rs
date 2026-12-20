@@ -16,9 +16,9 @@ use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 
-// Writes a string using format's width estimation algorithm.
-//
-// \note When \c _LIBCPP_HAS_UNICODE is false the function assumes the input is ASCII.
+/// Writes a string using format's width estimation algorithm.
+///
+/// \note When \c _LIBCPP_HAS_UNICODE is false the function assumes the input is ASCII.
 pub unsafe fn __write_string_i8_ec1e(
     mut __str: basic_string_view<i8, char_traits_i8>,
     __out_it: back_insert_iterator<__output_buffer_i8>,

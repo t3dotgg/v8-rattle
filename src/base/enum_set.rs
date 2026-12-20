@@ -20,8 +20,8 @@ use crate::src::objects::backing_store::BackingStore_Flag;
 use crate::src::wasm::compilation_environment::CompilationEvent;
 use crate::src::wasm::wasm_features::WasmDetectedFeature;
 
-// A poor man's version of STL's bitset: A bit set of enums E (without explicit
-// values), fitting into an integral type T.
+/// A poor man's version of STL's bitset: A bit set of enums E (without explicit
+/// values), fitting into an integral type T.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnumSet<E, T> {

@@ -9,28 +9,28 @@ use crate::src::common::globals::kTaggedSize;
 use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot};
 use crate::src::objects::slots::SlotBase_AtomicSlot_u32_4;
 
-// This class is intended to be used as a wrapper for elements of an array
-// that is passed in to STL functions such as std::sort. It ensures that
-// elements accesses are atomic.
-// Usage example:
-//   FixedArray array;
-//   AtomicSlot start(array->GetFirstElementAddress());
-//   std::sort(start, start + given_length,
-//             [](Tagged_t a, Tagged_t b) {
-//               // Decompress a and b if necessary.
-//               return my_comparison(a, b);
-//             });
-// Note how the comparator operates on Tagged_t values, representing the raw
-// data found at the given heap location, so you probably want to construct
-// an Object from it.
+/// This class is intended to be used as a wrapper for elements of an array
+/// that is passed in to STL functions such as std::sort. It ensures that
+/// elements accesses are atomic.
+/// Usage example:
+///   FixedArray array;
+///   AtomicSlot start(array->GetFirstElementAddress());
+///   std::sort(start, start + given_length,
+///             [](Tagged_t a, Tagged_t b) {
+///               // Decompress a and b if necessary.
+///               return my_comparison(a, b);
+///             });
+/// Note how the comparator operates on Tagged_t values, representing the raw
+/// data found at the given heap location, so you probably want to construct
+/// an Object from it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicSlot {
     pub base: SlotBase_AtomicSlot_u32_4,
 }
 
-// This class is a stand-in for "Address&" that uses custom atomic
-// read/write operations for the actual memory accesses.
+/// This class is a stand-in for "Address&" that uses custom atomic
+/// read/write operations for the actual memory accesses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicSlot_Reference {
@@ -53,8 +53,8 @@ impl AtomicSlot_Reference {
         this
     }
 
-    // Values of type AtomicSlot::reference must be implicitly convertible
-    // to AtomicSlot::value_type.
+    /// Values of type AtomicSlot::reference must be implicitly convertible
+    /// to AtomicSlot::value_type.
     #[inline]
     pub unsafe fn to_u32(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.address_) }
 

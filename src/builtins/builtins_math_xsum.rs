@@ -36,6 +36,32 @@ use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::numbers::conversions::IsMinusZero;
 
 impl Xsum {
+    // Adapted from xsum.c and xsum.h by Radford M. Neal.
+    // https://gitlab.com/radfordneal/xsum
+    //
+    // Original license header:
+    //
+    // Copyright 2015, 2018, 2021 Radford M. Neal
+    //
+    // Permission is hereby granted, free of charge, to any person obtaining
+    // a copy of this software and associated documentation files (the
+    // "Software"), to deal in the Software without restriction, including
+    // without limitation the rights to use, copy, modify, merge, publish,
+    // distribute, sublicense, and/or sell copies of the Software, and to
+    // permit persons to whom the Software is furnished to do so, subject to
+    // the following conditions:
+    //
+    // The above copyright notice and this permission notice shall be
+    // included in all copies or substantial portions of the Software.
+    //
+    // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    // EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    // MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+    // NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+    // LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+    // OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+    // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
     pub unsafe fn ctor(this: *mut Self) {
         (*this).inf_ = 0;
         (*this).nan_ = 0;
@@ -48,17 +74,19 @@ impl Xsum {
     pub unsafe fn AddInfNan(this: *mut Self, ivalue: isize) {
         let mantissa = ivalue & Self::kMantissaMask;
         if mantissa == 0 {
+            // Inf
             if (*this).inf_ == 0 {
                 // no previous Inf
                 (*this).inf_ = ivalue;
             } else if (*this).inf_ != ivalue {
                 // previous Inf was opposite sign
                 let mut fltv = base_bit_cast_T_144_2b5b3::<isize, f64>(&raw const ivalue);
-                fltv = fltv - fltv;
+                fltv = fltv - fltv; // result will be a NaN
                 (*this).inf_ = base_bit_cast_T_144_2b5b3::<f64, isize>(&raw const fltv);
                 (*this).inf_sign_change_ = true;
             }
         } else {
+            // NaN
             // Choose the NaN with the bigger payload and clear its sign.  Using <=
             // ensures that we will choose the first NaN over the previous zero.
             if ((*this).nan_ & Self::kMantissaMask) <= mantissa {
@@ -85,6 +113,8 @@ impl Xsum {
                 break 'once;
             }
             u = u.wrapping_sub(1);
+            // Now u is 63.
+
             // Search downwards in groups of 4.
             while u >= 0 {
                 // Here, u should be a multiple of 4 minus one, and at least 3.
@@ -132,7 +162,7 @@ impl Xsum {
             }
             i = i.wrapping_add(4);
         }
-        let mut uix: i32 = -1;
+        let mut uix: i32 = -1; // Index of uppermost non-zero chunk found so far.
         'outer: loop {
             'next: {
                 let mut c = *__Cr_array_b7f31::<isize, 67>::op_index(&raw mut (*this).chunk_, i as usize);
@@ -157,6 +187,7 @@ impl Xsum {
                 if u == i {
                     if chigh == -1 {
                         uix = i;
+                        // Don't propagate -1 into the region of all zeros above.
                         break 'outer;
                     }
                     u = i.wrapping_add(1);
@@ -335,7 +366,7 @@ pub struct Xsum {
 }
 
 impl Xsum {
-    // Default xsum algo.
+    /// Default xsum algo.
     #[inline]
     pub unsafe fn Add_f64(this: *mut Self, value: f64) {
         if (*this).adds_until_propagate_ == 0 {
@@ -345,7 +376,7 @@ impl Xsum {
         (*this).adds_until_propagate_ = (*this).adds_until_propagate_.wrapping_sub(1);
     }
 
-    // Variant used in Math.sumPrecise.
+    /// Variant used in Math.sumPrecise.
     #[inline]
     pub unsafe fn AddForSumPrecise(this: *mut Self, value: f64) {
         // Math.sumPrecise treats all NaN the same.
@@ -413,14 +444,18 @@ impl Xsum {
 
     pub const kHighExpBits: i32 = Self::kExpBits - Self::kLowExpBits;
 
+    /// 67
     pub const kSchunks: i32 = (1 << Self::kHighExpBits) + 3;
 
+    /// 32
     pub const kLowMantissaBits: i32 = 1 << Self::kLowExpBits;
 
     pub const kLowMantissaMask: isize = (1 << Self::kLowMantissaBits) - 1;
 
+    /// 11
     pub const kSmallCarryBits: i32 = Self::kSchunkBits - 1 - Self::kMantissaBits;
 
+    /// 2047
     pub const kSmallCarryTerms: i32 = (1 << Self::kSmallCarryBits) - 1;
 
     #[inline]

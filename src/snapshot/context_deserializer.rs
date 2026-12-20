@@ -38,7 +38,6 @@ use crate::src::tracing::trace_event::{
 use crate::src::utils::utils::PrintF;
 
 impl ContextDeserializer {
-    // static
     pub unsafe fn DeserializeContext(
         isolate: *mut Isolate,
         data: *const SnapshotData,
@@ -123,6 +122,7 @@ impl ContextDeserializer {
 pub static ContextDeserializer_DeserializeContext_trace_event_unique_atomic22: rt::Global<isize> = rt::Global::new(0);
 
 impl ContextDeserializer {
+    /// Deserialize a single object and the objects reachable from it.
     pub unsafe fn Deserialize(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -346,8 +346,8 @@ impl ContextDeserializer {
     }
 }
 
-// Deserializes the context-dependent object graph rooted at a given object.
-// The ContextDeserializer is not expected to deserialize any code objects.
+/// Deserializes the context-dependent object graph rooted at a given object.
+/// The ContextDeserializer is not expected to deserialize any code objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextDeserializer {
@@ -427,7 +427,7 @@ impl ContextDeserializer {
             SnapshotData::UntrustedPayload(data),
             SnapshotData::TrustedPayload(data),
             SerializedData::GetMagicNumber(data as *const SerializedData),
-            false,
+            /* deserializing_user_code */ false,
             can_rehash,
             deserializer_snapshot_trust_level::kTrusted,
         );

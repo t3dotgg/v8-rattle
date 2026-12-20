@@ -33,6 +33,8 @@ impl SynchronizationPointSupport {
         }
     }
 
+    /// Requests a block at the given synchronization point. When a thread reaches
+    /// it, it will block for the specified timeout (or less, if it is resumed).
     pub unsafe fn RequestBlockAt(this: *mut Self, synchronization_point: *mut string, timeout: TimeDelta) {
         __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).any_requested_, true);
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
@@ -48,6 +50,8 @@ impl SynchronizationPointSupport {
         (*(*state).op_arrow()).block_timeout = timeout;
     }
 
+    /// Resumes a thread currently blocked at the given synchronization point.
+    /// Returns false if a block wasn't requested.
     pub unsafe fn Resume(this: *mut Self, synchronization_point: basic_string_view<i8, char_traits_i8>) -> bool {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let it = map_string_222b::find_string_view_ref_1398(&raw mut (*this).states_, &raw const synchronization_point);
@@ -67,6 +71,9 @@ impl SynchronizationPointSupport {
         false
     }
 
+    /// Waits until the given synchronization point is reached by some thread.
+    /// Returns false if a block wasn't requested or on timeout. Note: this does
+    /// not request a block; it must be requested first.
     pub unsafe fn WaitUntilBlocked(
         this: *mut Self,
         synchronization_point: basic_string_view<i8, char_traits_i8>,
@@ -167,13 +174,13 @@ impl SynchronizationPointSupport {
     }
 }
 
-// Singleton that backs up the synchronization point functionality, which allows
-// blocking the V8 execution at potentially interesting places in tests/fuzzers
-// to simulate specific timings.
-//
-// The C++ code should use the `SYNCHRONIZATION_POINT` macro in order to let the
-// execution there be controlled via the %BlockAt/%Resume/%WaitUntilBlocked
-// native APIs.
+/// Singleton that backs up the synchronization point functionality, which allows
+/// blocking the V8 execution at potentially interesting places in tests/fuzzers
+/// to simulate specific timings.
+///
+/// The C++ code should use the `SYNCHRONIZATION_POINT` macro in order to let the
+/// execution there be controlled via the %BlockAt/%Resume/%WaitUntilBlocked
+/// native APIs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SynchronizationPointSupport {
@@ -193,6 +200,7 @@ impl SynchronizationPointSupport {
     #[inline(always)]
     pub unsafe fn Get() -> *mut Self { *SynchronizationPointSupport_instance_.p() }
 
+    /// Called when the synchronization point is reached; blocks if requested.
     #[inline(always)]
     pub unsafe fn BlockIfRequested(this: *mut Self, synchronization_point: basic_string_view<i8, char_traits_i8>) {
         if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
@@ -209,14 +217,14 @@ impl SynchronizationPointSupport {
 #[derive(Clone, Copy)]
 pub struct SynchronizationPointSupport_SyncPointState {
     pub cv: ConditionVariable,
-    // Set to true to signal that any thread that reaches this point should
-    // block.
+    /// Set to true to signal that any thread that reaches this point should
+    /// block.
     pub block_requested: bool,
-    // Number of threads that have reached the point and are currently blocked.
+    /// Number of threads that have reached the point and are currently blocked.
     pub blocked_threads: i32,
-    // The identity of the thread that set the `block_requested` flag.
+    /// The identity of the thread that set the `block_requested` flag.
     pub block_requester_thread: ThreadId,
-    // How long a thread should remain blocked, unless resumed.
+    /// How long a thread should remain blocked, unless resumed.
     pub block_timeout: TimeDelta,
 }
 

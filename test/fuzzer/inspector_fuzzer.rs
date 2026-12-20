@@ -374,7 +374,7 @@ impl UtilsExtension {
         }
         {
             rt::temp!(t_3, vector_u16);
-            rt::temp!(t_9, unique_ptr_ExecuteStringTask);
+            rt::temp!(t_5, unique_ptr_ExecuteStringTask);
             TaskRunner::Append(
                 *UtilsExtension_backend_runner_.p(),
                 __Cr_unique_ptr_Task_e37ca::__Cr_new_T_192_5224d::<ExecuteStringTask>({
@@ -399,38 +399,41 @@ impl UtilsExtension {
                         >(info, 1)
                         .v8_As_const_432_fa655::<String_>(),
                     );
-                    let p_4 = t_3.live();
-                    let a_5 = FunctionCallbackInfo::<Value>::op_index::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info, 2)
-                    .v8_As_const_432_fa655::<String_>();
-                    let a_6 = FunctionCallbackInfo::<Value>::op_index::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info, 3)
-                    .v8_As_const_432_fa655::<Int32>();
-                    let a_7 = FunctionCallbackInfo::<Value>::op_index::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info, 4)
-                    .v8_As_const_432_fa655::<Int32>();
-                    let a_8 = FunctionCallbackInfo::<Value>::op_index::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info, 5)
-                    .v8_As_const_432_fa655::<Boolean>();
-                    *t_9.p() = make_unique_ExecuteStringTask_0_Isolate_ptr(
+                    *t_5.p() = make_unique_ExecuteStringTask_0_Isolate_ptr(
                         a_1,
                         a_2,
-                        p_4,
-                        a_5,
-                        Local::<Integer>::new_T_373::<Int32>(a_6),
-                        Local::<Integer>::new_T_373::<Int32>(a_7),
-                        a_8,
+                        t_3.live(),
+                        FunctionCallbackInfo::<Value>::op_index::<
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                        >(info, 2)
+                        .v8_As_const_432_fa655::<String_>(),
+                        Local::<Integer>::new_T_373::<Int32>(
+                            FunctionCallbackInfo::<Value>::op_index::<
+                                {
+                                    FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex
+                                },
+                                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                            >(info, 3)
+                            .v8_As_const_432_fa655::<Int32>(),
+                        ),
+                        Local::<Integer>::new_T_373::<Int32>(
+                            FunctionCallbackInfo::<Value>::op_index::<
+                                {
+                                    FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex
+                                },
+                                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                            >(info, 4)
+                            .v8_As_const_432_fa655::<Int32>(),
+                        ),
+                        FunctionCallbackInfo::<Value>::op_index::<
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                        >(info, 5)
+                        .v8_As_const_432_fa655::<Boolean>(),
                         true,
                     );
-                    t_9.live()
+                    t_5.live()
                 }),
             );
         }
@@ -1904,7 +1907,7 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     let _ready_semaphore = rt::guard(ready_semaphore);
     let mut frontend_extensions = vector_unique_ptr_SetupGlobalTask::new();
     let _frontend_extensions = rt::guard(&raw mut frontend_extensions);
-    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<UtilsExtension>(
+    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<UtilsExtension>(
         &raw mut frontend_extensions,
         &mut rt::new_at(rt::operator_new(size_of::<UtilsExtension>()) as *mut UtilsExtension, UtilsExtension::new()),
     );
@@ -1927,14 +1930,14 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     }
     let mut backend_extensions = vector_unique_ptr_SetupGlobalTask::new();
     let _backend_extensions = rt::guard(&raw mut backend_extensions);
-    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<SetTimeoutExtension>(
+    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<SetTimeoutExtension>(
         &raw mut backend_extensions,
         &mut rt::new_at(
             rt::operator_new(size_of::<SetTimeoutExtension>()) as *mut SetTimeoutExtension,
             SetTimeoutExtension::new(),
         ),
     );
-    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<InspectorExtension>(
+    vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<InspectorExtension>(
         &raw mut backend_extensions,
         &mut rt::new_at(
             rt::operator_new(size_of::<InspectorExtension>()) as *mut InspectorExtension,
@@ -1989,6 +1992,8 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     Thread::Join(backend_runner as *mut Thread);
     Semaphore::Signal(ready_semaphore);
     Thread::Join(watchdog as *mut Thread);
+    // TaskRunners go out of scope here, which causes Isolate teardown and all
+    // running background tasks to be properly joined.
 }
 
 #[repr(C)]

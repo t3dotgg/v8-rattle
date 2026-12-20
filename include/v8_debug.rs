@@ -9,8 +9,8 @@ use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_script::Location;
 
-// *
-// A single JavaScript stack frame.
+/// *
+/// A single JavaScript stack frame.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackFrame {
@@ -18,43 +18,43 @@ pub struct StackFrame {
 }
 
 impl StackFrame {
-    // *
-    // Returns the number, 1-based, of the line for the associate function call.
-    // This method will return Message::kNoLineNumberInfo if it is unable to
-    // retrieve the line number, or if kLineNumber was not passed as an option
-    // when capturing the StackTrace.
+    /// *
+    /// Returns the number, 1-based, of the line for the associate function call.
+    /// This method will return Message::kNoLineNumberInfo if it is unable to
+    /// retrieve the line number, or if kLineNumber was not passed as an option
+    /// when capturing the StackTrace.
     #[inline]
     pub unsafe fn GetLineNumber(this: *const Self) -> i32 {
         Location::GetLineNumber(&mut Self::GetLocation(this)).wrapping_add(1)
     }
 
-    // *
-    // Returns the 1-based column offset on the line for the associated function
-    // call.
-    // This method will return Message::kNoColumnInfo if it is unable to retrieve
-    // the column number, or if kColumnOffset was not passed as an option when
-    // capturing the StackTrace.
+    /// *
+    /// Returns the 1-based column offset on the line for the associated function
+    /// call.
+    /// This method will return Message::kNoColumnInfo if it is unable to retrieve
+    /// the column number, or if kColumnOffset was not passed as an option when
+    /// capturing the StackTrace.
     #[inline]
     pub unsafe fn GetColumn(this: *const Self) -> i32 {
         Location::GetColumnNumber(&mut Self::GetLocation(this)).wrapping_add(1)
     }
 }
 
-// *
-// Representation of a JavaScript stack trace. The information collected is a
-// snapshot of the execution stack and the information remains valid after
-// execution continues.
+/// *
+/// Representation of a JavaScript stack trace. The information collected is a
+/// snapshot of the execution stack and the information remains valid after
+/// execution continues.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTrace {
     pub _empty: u8,
 }
 
-// *
-// Flags that determine what information is placed captured for each
-// StackFrame when grabbing the current stack trace.
-// Note: these options are deprecated and we always collect all available
-// information (kDetailed).
+/// *
+/// Flags that determine what information is placed captured for each
+/// StackFrame when grabbing the current stack trace.
+/// Note: these options are deprecated and we always collect all available
+/// information (kDetailed).
 pub type StackTrace_StackTraceOptions = u32;
 impl StackTrace {
     pub const kLineNumber: StackTrace_StackTraceOptions = 1;

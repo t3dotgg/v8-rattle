@@ -45,23 +45,50 @@ use crate::lib::string::{
 };
 use crate::lib::string_view::basic_string_view;
 
+// "redline roundtrip": measures how faithfully the FAST frontend handles real
+// JavaScript. For every input file it answers, in this order:
+//
+//   1. Does V8 accept the file?  (in-process v8::ScriptCompiler, no execution)
+//   2. Do we accept the file?    (fast::Parser)
+//   3. Does printing round-trip? (print -> reparse -> print is a fixpoint)
+//   4. Does V8 accept the printed program?
+//   5. Does the printed program behave like the original? (both run on d8,
+//      exit status + stdout + error lines compared; flaky inputs detected by
+//      re-running the original)
+//
+// The verdict per file is one of the categories below; the summary reports
+// counts and the key metrics: the false-reject rate (V8 accepts, we don't)
+// and the semantic round-trip rate.
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"roundtrip".as_ptr());
 
 pub static kUsage: rt::Const<[i8; 1969]> = rt::Const::new(rt::chars(b"usage: redline roundtrip [flags] [--dir=DIR,...] [FILE...]\n\nParses every .js file, prints it back and checks (a) that V8 and the\nFAST parser agree on what is valid, (b) that printing is a fixpoint,\n(c) that V8 accepts the printed program and (d) that original and\nprinted program behave identically on d8.\n\ninput selection:\n  --dir=DIR,...         directories to scan recursively\n  --suffix=.js          file suffix to pick (default .js)\n  --max-files=N         only the first N files (after sorting)\n  --sample=N --seed=S   a random sample of N files instead\n\nchecks:\n  --rename[=all]        alpha-rename all variables (or also functions\n                        and classes) before printing: tests the scope\n                        analysis, since behaviour must not change\n  --no-v8-check         skip the in-process V8 syntax oracle\n  --no-run              skip the behavioural comparison on d8\n  --v8-flags=\"...\"      flags for the in-process V8 (default\n                        --allow-natives-syntax --js-staging --js-decorators)\n\nbehavioural comparison:\n  --d8=PATH             d8 to run (default out/x64.release/d8, $REDLINE_D8)\n  --d8-args=\"...\"       d8 flags (default --allow-natives-syntax); the\n                        '// Flags:' lines of each test are added\n  --preload=FILE,...    scripts loaded before each test (default:\n                        test/mjsunit/mjsunit.js when under test/mjsunit)\n  --files-base=DIR      base directory for '// Files:' lines\n  --timeout-ms=N        per d8 run (default 10000)\n  --work-dir=DIR        scratch directory (default /tmp/redline-roundtrip.PID)\n\noutput:\n  --jobs=N              worker threads (default 8)\n  --events=FILE.jsonl   one JSON record per file\n  --out-dir=DIR         keep original, printed program and outputs of\n                        every failing file\n  --list=N              failing files listed per category (default 20)\n  --max-failures=N      exit non-zero if more real failures (default 0)\n"));
 
 pub type Verdict = i32;
 pub mod verdict {
+    /// everything agrees
     pub const kOk: i32 = 0;
+    /// V8 and we reject (fine)
     pub const kBothReject: i32 = 1;
+    /// V8 accepts, we reject (the key metric)
     pub const kFalseReject: i32 = 2;
+    /// we accept, V8 rejects
     pub const kFalseAccept: i32 = 3;
+    /// our printed program does not reparse
     pub const kReparseError: i32 = 4;
+    /// V8 rejects our printed program
     pub const kPrintedRejectedByV8: i32 = 5;
+    /// print(reparse(print(t))) != print(t)
     pub const kFixpointMismatch: i32 = 6;
+    /// d8 output differs
     pub const kBehaviourMismatch: i32 = 7;
+    /// original is not deterministic itself
     pub const kFlaky: i32 = 8;
+    /// original times out; nothing to compare
     pub const kTimeout: i32 = 9;
+    /// d8 could not run the original (bad flags, ...)
     pub const kEnvError: i32 = 10;
+    /// module / unreadable
     pub const kSkipped: i32 = 11;
     pub const kCount: i32 = 12;
 }
@@ -241,13 +268,19 @@ impl FileResult {
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).detail); }
 }
 
+// --- test metadata ---------------------------------------------------------
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestMeta {
+    /// from "// Flags:" lines
     pub flags: vector_string,
+    /// from "// Files:" lines
     pub files: vector_string,
     pub is_module: bool,
+    /// test262 "onlyStrict"
     pub only_strict: bool,
+    /// test262 "raw"
     pub raw: bool,
 }
 
@@ -288,7 +321,7 @@ pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: basic_string_view<i
             i = i.wrapping_add(1);
         }
         if i > start {
-            vector_string::emplace_back_string_view_ref_1088(
+            vector_string::emplace_back_string_view_ref_1091(
                 ret,
                 &mut text.__Cr_substr_usize_usize_const_620df(start, i.wrapping_sub(start)),
             );
@@ -323,7 +356,7 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
             {
                 rt::local!(range_1, vector_string);
                 SplitWhitespace(range_1, line.__Cr_substr_usize_usize_const_620df(9, usize::MAX));
-                let ___range4 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for flag in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                     vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*ret).flags, flag);
                 }
@@ -332,7 +365,7 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
             {
                 rt::local!(range_2, vector_string);
                 SplitWhitespace(range_2, line.__Cr_substr_usize_usize_const_620df(9, usize::MAX));
-                let ___range5 = rt::guard(range_2);
+                let _range_2 = rt::guard(range_2);
                 for file in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
                     vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*ret).files, file);
                 }
@@ -372,6 +405,8 @@ pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *cons
     core::mem::forget(_meta);
 }
 
+// --- output normalization ----------------------------------------------------
+
 pub unsafe fn ReplaceAll(text: *mut string, from: *const string, to: *const string) {
     if string::__Cr_empty_const_672c8(from) {
         return;
@@ -387,9 +422,9 @@ pub unsafe fn ReplaceAll(text: *mut string, from: *const string, to: *const stri
     }
 }
 
-// Replaces "<script>:12:3", "<script>:12" and "<script> 12:3" (the format
-// of mjsunit's stack frames) by "<script>:L" / "<script> L" so that line
-// numbers, which legitimately differ after printing, do not count.
+/// Replaces "<script>:12:3", "<script>:12" and "<script> 12:3" (the format
+/// of mjsunit's stack frames) by "<script>:L" / "<script> L" so that line
+/// numbers, which legitimately differ after printing, do not count.
 pub unsafe fn NormalizePositions(text: *mut string) {
     rt::local!(marker, string);
     string::ctor_0(marker, c"<script>".as_ptr(), rt::zeroed!(allocator<i8>));
@@ -436,11 +471,11 @@ pub unsafe fn NormalizePositions(text: *mut string) {
     }
 }
 
-// d8 reports uncaught exceptions on stdout as
-//   <script>:12: TypeError: boom
-//   <the source line>
-//   <spaces and ^^^ carets>
-// The last two lines legitimately differ after printing; drop them.
+/// d8 reports uncaught exceptions on stdout as
+///   <script>:12: TypeError: boom
+///   <the source line>
+///   <spaces and ^^^ carets>
+/// The last two lines legitimately differ after printing; drop them.
 pub unsafe fn DropSourceEchoLines(ret: *mut string, text: *const string) {
     string::ctor(ret);
     let _out = rt::guard(ret);
@@ -493,8 +528,8 @@ pub unsafe fn NormalizeStdout(ret: *mut string, text: *mut string, path_a: *cons
     DropSourceEchoLines(ret, text);
 }
 
-// Keeps only the error lines of stderr: uncaught exception reports contain
-// a source echo and a caret line that differ after printing.
+/// Keeps only the error lines of stderr: uncaught exception reports contain
+/// a source echo and a caret line that differ after printing.
 pub unsafe fn NormalizeStderr(ret: *mut string, text: *mut string, path_a: *const string, path_b: *const string) {
     {
         rt::temp!(t_1, string);
@@ -672,6 +707,9 @@ impl FirstDifference_Lambda {
     }
 }
 
+// --- the harness
+// ---------------------------------------------------------------
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Harness {
@@ -718,7 +756,11 @@ impl Harness {
 
     pub unsafe fn Run(this: *mut Self) -> bool {
         if !string::__Cr_empty_const_672c8(&raw const (*this).options_.events_path)
-            && !JsonlWriter::Open(&raw mut (*this).events_, &raw const (*this).options_.events_path, true)
+            && !JsonlWriter::Open(
+                &raw mut (*this).events_,
+                &raw const (*this).options_.events_path,
+                /* truncate= */ true,
+            )
         {
             return false;
         }
@@ -2144,8 +2186,11 @@ pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
         } {
             {
                 rt::temp!(t_24, [string; 1]);
-                let a_25 = t_24.p() as *mut string;
-                string::ctor_0(a_25, c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator<i8>));
+                string::ctor_0(
+                    t_24.p() as *mut string,
+                    c"test/mjsunit/mjsunit.js".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 vector_string::op_assign_initializer_list_string(
                     &raw mut (*options).preload,
                     initializer_list::<string> { __begin_: t_24.live() as *const string, __size_: 1 },

@@ -702,7 +702,7 @@ pub unsafe fn __sift_up_61ae(
             let mut t = unique_ptr_WasmCode::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
                 unique_ptr_WasmCode,
             >(__last));
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             loop {
                 unique_ptr_WasmCode::op_assign_unique_ptr_WasmCode_ref(
                     __last,
@@ -1708,7 +1708,7 @@ pub unsafe fn __sift_up_12f4(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__last),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             loop {
                 string::__Cr_op_assign_string_ref_7549b(
                     __last,
@@ -2537,7 +2537,7 @@ pub unsafe fn __sift_up_d18e(
                     __last,
                 ),
             );
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             loop {
                 DefaultForegroundTaskRunner_DelayedEntry::op_assign(
                     __last.op_deref(),

@@ -111,7 +111,7 @@ impl Function {
         CodeStubAssembler::dtor(this as *mut CodeStubAssembler);
     }
 
-    // CodeAssembler and its parts let only this class do these.
+    /// CodeAssembler and its parts let only this class do these.
     #[inline]
     pub unsafe fn raw_assembler(this: *mut Self) -> *mut RawMachineAssembler {
         CodeAssembler::raw_assembler(this as *const CodeAssembler)
@@ -173,7 +173,7 @@ pub unsafe fn FromRust(representation: u8) -> MachineRepresentation {
     *(FromRust_kRepresentations.p() as *const MachineRepresentation).offset(representation as isize)
 }
 
-// The order of Rust's `Rep`.
+/// The order of Rust's `Rep`.
 pub static FromRust_kRepresentations: rt::Const<[MachineRepresentation; 8]> = rt::Const::new([
     machine_representation::kWord32,
     machine_representation::kWord64,
@@ -189,8 +189,8 @@ pub unsafe fn ToVector(ret: *mut __Cr_vector_Node_ptr_6063a, nodes: *const *mut 
     __Cr_vector_Node_ptr_6063a::__Cr_ctor_T_T_211_ffbdf(ret, nodes, nodes.add(count));
 }
 
-// Calls `f` with the context and the other arguments, each on its own, as
-// CodeAssembler's templates have them.
+/// Calls `f` with the context and the other arguments, each on its own, as
+/// CodeAssembler's templates have them.
 pub unsafe fn local_WithArguments_Lambda_Node_ptr_ptr_usize_Lambda_113_c2c8c(
     nodes: *const *mut Node,
     count: usize,
@@ -1024,6 +1024,7 @@ pub unsafe fn Mask_usize(shift: isize, size: isize) -> usize {
     1usize.wrapping_shl(size as u32).wrapping_sub(1).wrapping_shl(shift as u32)
 }
 
+/// `is_macro`: source positions in it don't count for the caller.
 pub unsafe fn Begin(state: *mut CodeAssemblerState, is_macro: bool) -> *mut Function {
     let p_1 = rt::operator_new(size_of::<Function>()) as *mut Function;
     Function::ctor(p_1, state, is_macro);
@@ -1037,6 +1038,7 @@ pub unsafe fn End(function: *mut Function) {
     }
 }
 
+/// What comes before the code of a builtin.
 pub unsafe fn BeginBuiltin(
     state: *mut CodeAssemblerState,
     builtin: Builtin,
@@ -1052,6 +1054,9 @@ pub unsafe fn BeginBuiltin(
     }
 }
 
+// Labels.
+
+/// Labels. `Bind..` does nothing if nobody jumps there, and says so.
 pub unsafe fn NewBlock(function: *mut Function, phi_count: usize, is_deferred: bool) -> *mut Block {
     vector_unique_ptr_Block::__Cr_push_back_T_73067(
         &raw mut (*function).blocks,
@@ -1077,6 +1082,7 @@ pub unsafe fn Goto(function: *mut Function, block: *mut Block, values: *const *m
     );
 }
 
+/// Sets the phis that have values on all ways.
 pub unsafe fn Bind(
     function: *mut Function,
     block: *mut Block,
@@ -1164,6 +1170,9 @@ pub unsafe fn BindLabel(function: *mut Function, label: *mut CodeAssemblerLabel)
     true
 }
 
+// Variables.
+
+/// The representation of a variable or a phi is the index in Rust's `Rep`.
 pub unsafe fn NewVariable(function: *mut Function, representation: u8) -> *mut CodeAssemblerVariable {
     Function::NewVariable(function, FromRust(representation))
 }
@@ -1174,6 +1183,9 @@ pub unsafe fn GetValue(variable: *mut CodeAssemblerVariable) -> *mut Node { Code
 
 pub unsafe fn SetValue(variable: *mut CodeAssemblerVariable, value: *mut Node) { Function::SetValue(variable, value); }
 
+// Exceptions.
+
+/// Exceptions of the calls between Push and Pop go to the handler.
 pub unsafe fn NewHandler(function: *mut Function) -> *mut Handler {
     vector_unique_ptr_Handler::__Cr_push_back_T_73067(
         &raw mut (*function).handlers,
@@ -1200,6 +1212,9 @@ pub unsafe fn BindHandler(function: *mut Function, handler: *mut Handler) -> *mu
     exception.to_Node_ptr()
 }
 
+// Parameters.
+
+/// Parameters.
 pub unsafe fn Parameter(function: *mut Function, index: isize) -> *mut Node {
     Function::UntypedParameter(function, index as i32)
 }
@@ -1218,6 +1233,8 @@ pub unsafe fn JSTarget(function: *mut Function) -> *mut Node {
 
 pub unsafe fn JSReceiver(function: *mut Function) -> *mut Node { Function::UntypedParameter(function, 0) }
 
+/// For a builtin with any number of arguments: the nodes of Torque's struct
+/// Arguments. The other two are for such a builtin only.
 pub unsafe fn GetArguments(mut function: *mut Function, arguments: *mut *mut Node) {
     let argc = CodeAssembler::UncheckedParameter::<Word32T>(
         function as *mut CodeAssembler,
@@ -1265,6 +1282,9 @@ pub unsafe fn PopAndReturn(function: *mut Function, value: *mut Node) {
     );
 }
 
+// Calls.
+
+/// Calls. The first argument is the context, or no node.
 pub unsafe fn CallBuiltin(
     function: *mut Function,
     builtin: Builtin,
@@ -2033,6 +2053,7 @@ pub unsafe fn TailCallJSBuiltin(function: *mut Function, builtin: Builtin, argum
     );
 }
 
+/// `type`: the number that Torque gives the type of the pointer.
 pub unsafe fn CallBuiltinPointer(
     function: *mut Function,
     type_: isize,
@@ -2862,6 +2883,9 @@ pub unsafe fn Return(function: *mut Function, values: *const *mut Node, count: u
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
+// Constants.
+
+/// Constants.
 pub unsafe fn SmiConstant(function: *mut Function, value: isize) -> *mut Node {
     CodeAssembler::SmiConstant(function as *mut CodeAssembler, value as i32).to_Node_ptr()
 }
@@ -2902,6 +2926,11 @@ pub unsafe fn BoolConstant(function: *mut Function, value: bool) -> *mut Node {
     CodeAssembler::BoolConstant(function as *mut CodeAssembler, value).to_Node_ptr()
 }
 
+// Bit fields. These are the functions of CodeStubAssembler that take a
+// base::BitField, for one that the program doesn't know.
+
+/// Bit fields of `size` bits at `shift`, in a word of 32 bits or of a pointer's
+/// size. The field has the size that its value has as a node of its own.
 pub unsafe fn DecodeWord32(function: *mut Function, shift: isize, size: isize, word: *mut Node) -> *mut Node {
     CodeStubAssembler::DecodeWord32_u32(
         function as *mut CodeStubAssembler,
@@ -3030,6 +3059,9 @@ pub unsafe fn BitcastWordToSmi(function: *mut Function, word: *mut Node) -> *mut
     CodeAssembler::BitcastWordToTaggedSigned(function as *mut CodeAssembler, As::<WordT>(word)).to_Node_ptr()
 }
 
+// Stops.
+
+/// Stops.
 pub unsafe fn Unreachable(function: *mut Function) { CodeAssembler::Unreachable(function as *mut CodeAssembler); }
 
 pub unsafe fn DebugBreak(function: *mut Function) { CodeAssembler::DebugBreak(function as *mut CodeAssembler); }
@@ -3061,14 +3093,14 @@ pub unsafe fn SetSourcePosition(function: *mut Function, file: *const i8, line: 
     CodeAssembler::SetSourcePosition(function as *mut CodeAssembler, file, line as i32);
 }
 
-// A node that is made only if somebody needs it.
+/// A node that is made only if somebody needs it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LazyNode {
     pub run: Option<unsafe fn(*const LazyNode) -> *mut Node>,
 }
 
-// One that calls a function of C++.
+/// One that calls a function of C++.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LazyFunction<T> {
@@ -3134,8 +3166,8 @@ impl<T: Copy> LazyFunction<T> {
     pub unsafe fn get(this: *const Self) -> *const LazyNode { this as *const LazyNode }
 }
 
-// Torque's integer literals have no size, so they are an i128 in Rust. All
-// other constexpr integers are an isize.
+/// Torque's integer literals have no size, so they are an i128 in Rust. All
+/// other constexpr integers are an isize.
 #[inline]
 pub unsafe fn ToInt128(value: IntegerLiteral) -> i128 {
     let absolute_value = value.absolute_value() as i128;

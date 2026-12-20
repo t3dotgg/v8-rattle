@@ -16,6 +16,8 @@ use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::profiler::cpu_profiler::{CodeEventsContainer, TickSampleEventRecord, code_event_record_type};
 use crate::src::utils::allocation::Malloced;
 
+// Include the non-inl header before the rest of the headers.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LockedQueue_Node<Record> {
@@ -374,11 +376,11 @@ impl LockedQueue<unique_ptr_MaglevCompilationJob> {
     }
 }
 
-// Simple lock-based unbounded size queue (multi producer; multi consumer) based
-// on "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue
-// Algorithms" by M. Scott and M. Michael.
-// See:
-// https://www.cs.rochester.edu/research/synchronization/pseudocode/queues.html
+/// Simple lock-based unbounded size queue (multi producer; multi consumer) based
+/// on "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue
+/// Algorithms" by M. Scott and M. Michael.
+/// See:
+/// https://www.cs.rochester.edu/research/synchronization/pseudocode/queues.html
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LockedQueue<Record> {

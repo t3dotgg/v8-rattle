@@ -40,17 +40,14 @@ pub unsafe fn __insertion_sort_move_b281(
     if !__Cr_op_eq_T_T_bc68b::<u32>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_u32___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<u32>(
             last2,
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<u32>(__first1),
         );
         last2 = last2.add(1);
-        while !{
-            let p_1 = __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut __first1) as *const __wrap_iter<*mut u32>;
-            __Cr_op_eq_T_T_bc68b::<u32>(*p_1, __last1)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<u32>(*__wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut __first1), __last1) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
@@ -88,18 +85,17 @@ pub unsafe fn __insertion_sort_move_3282(
     if !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_1363::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_03aab::<pair<Builder_Slot, *mut Statement>>(
             last2,
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<pair<Builder_Slot, *mut Statement>>(__first1),
         );
         last2 = last2.add(1);
-        while !{
-            let p_1 = __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut __first1)
-                as *const __wrap_iter_pair_Slot_Statement_ptr_ptr;
-            __Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(*p_1, __last1)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(
+            *__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut __first1),
+            __last1,
+        ) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
@@ -144,18 +140,17 @@ pub unsafe fn __insertion_sort_move_12d9(
     if !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_1363::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_03aab::<pair<Builder_Slot, *mut Statement>>(
             last2,
             _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<pair<Builder_Slot, *mut Statement>>(__first1),
         );
         last2 = last2.add(1);
-        while !{
-            let p_1 = __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut __first1)
-                as *const __wrap_iter_pair_Slot_Statement_ptr_ptr;
-            __Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(*p_1, __last1)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(
+            *__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut __first1),
+            __last1,
+        ) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
@@ -201,7 +196,7 @@ pub unsafe fn __merge_move_construct_a924(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_u32___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<u32>(__first1, __last1) {
             while !__Cr_op_eq_T_T_bc68b::<u32>(__first2, __last2) {
@@ -254,7 +249,7 @@ pub unsafe fn __merge_move_construct_2e88(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_1363::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(__first1, __last1) {
             while !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(__first2, __last2) {
@@ -315,7 +310,7 @@ pub unsafe fn __merge_move_construct_ab50(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_1363::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(__first1, __last1) {
             while !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(__first2, __last2) {
@@ -520,7 +515,7 @@ pub unsafe fn __stable_sort_move_713b(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_u32___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             if RarityState_OnAdded_Lambda::call(
                 __comp,
                 *(*__wrap_iter::<*mut u32>::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref(),
@@ -583,7 +578,7 @@ pub unsafe fn __stable_sort_move_aea4(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_1363::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             if ExploreMutator_Mutate_Lambda::call_ed11(
                 __comp,
                 (*__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref(),
@@ -654,7 +649,7 @@ pub unsafe fn __stable_sort_move_5de3(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_1363::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             if ProbingMutator_Mutate_Lambda_250::call_d3ce(
                 __comp,
                 (*__wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref(),
@@ -853,7 +848,7 @@ pub unsafe fn __stable_sort_impl_318b(
 ) {
     let len = __Cr_op_sub_T_T_218_cf9af::<pair<Builder_Slot, *mut Statement>>(__last, __first);
     let mut unique_buf = unique_ptr_84a4::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair_52ad::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<pair<Builder_Slot, *mut Statement>>(), 0);
     if len > 0 {
         unique_ptr_84a4::op_assign(
@@ -873,7 +868,7 @@ pub unsafe fn __stable_sort_impl_be33(
 ) {
     let len = __Cr_op_sub_T_T_218_cf9af::<pair<Builder_Slot, *mut Statement>>(__last, __first);
     let mut unique_buf = unique_ptr_84a4::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair_52ad::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<pair<Builder_Slot, *mut Statement>>(), 0);
     if len > 0 {
         unique_ptr_84a4::op_assign(
@@ -893,7 +888,7 @@ pub unsafe fn __stable_sort_impl_0f63(
 ) {
     let len = __Cr_op_sub_T_T_218_cf9af::<u32>(__last, __first);
     let mut unique_buf = unique_ptr_u32_181a::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair::<*mut u32, isize>::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<u32>(), 0);
     if len > 128 {
         unique_ptr_u32_181a::op_assign(

@@ -21,7 +21,7 @@ impl TimeBase<TimeTicks> {
 }
 
 impl TimeBase<ThreadTicks> {
-    // Compute the difference between two times.
+    /// Compute the difference between two times.
     #[inline]
     pub unsafe fn op_sub_ThreadTicks(self, other: ThreadTicks) -> TimeDelta {
         TimeDelta::FromMicroseconds(self.us_.wrapping_sub(other.base.us_))

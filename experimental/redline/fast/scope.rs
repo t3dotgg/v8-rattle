@@ -94,6 +94,10 @@ pub unsafe fn BindingKindName(kind: BindingKind) -> *const i8 {
 }
 
 impl Binding {
+    /// True if renaming the binding and all its references cannot change the
+    /// program's meaning: no dynamic scoping involved, not `arguments`, not a
+    /// script-level binding (those are reachable by name from other scripts,
+    /// `new Function` bodies and indirect eval), no Annex B interaction.
     pub unsafe fn safe_to_rename(this: *const Self) -> bool {
         if (*this).kind == binding_kind::kImplicit {
             return false;
@@ -130,6 +134,8 @@ impl Binding {
 }
 
 impl Scope {
+    /// True if names in this scope or an enclosing one may be resolved
+    /// dynamically (`with`, direct eval).
     pub unsafe fn is_dynamic(this: *const Self) -> bool {
         let mut s = this;
         while !s.is_null() {
@@ -141,6 +147,7 @@ impl Scope {
         false
     }
 
+    /// The nearest enclosing function-like scope (or the script scope).
     pub unsafe fn var_scope(this: *mut Self) -> *mut Self {
         let mut s = this;
         while !Self::is_var_scope(s) && !(*s).parent.is_null() {
@@ -151,6 +158,8 @@ impl Scope {
 
     pub unsafe fn var_scope_const(this: *const Self) -> *const Self { Self::var_scope(this as *mut Self) }
 
+    /// The nearest enclosing non-arrow function scope, or nullptr at the
+    /// script level: where `this`/`arguments`/`new.target` come from.
     pub unsafe fn this_scope(this: *const Self) -> *const Self {
         let mut s = this;
         while !s.is_null() {
@@ -200,6 +209,9 @@ impl Scope {
     }
 }
 
+/// Collects the binding identifiers of a pattern (Identifier, ObjectPattern,
+/// ArrayPattern, AssignmentPattern, RestElement) in source order. Default
+/// value expressions and computed keys are not descended into.
 pub unsafe fn CollectBoundIdentifiers(pattern: *mut Node, out: *mut __Cr_vector_Identifier_ptr_0287e) {
     if pattern.is_null() {
         return;
@@ -241,6 +253,8 @@ pub unsafe fn CollectBoundIdentifiers(pattern: *mut Node, out: *mut __Cr_vector_
     }
 }
 
+// ---------------------------------------------------------------------------
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeBuilder {
@@ -249,7 +263,7 @@ pub struct ScopeBuilder {
     pub pending_: vector_PendingReference,
     pub annex_b_functions_: vector_AnnexBFunction,
     pub names_function_ids_: __Cr_vector_Identifier_ptr_0287e,
-    // Names of the function declarations directly in a kFunctionBody scope.
+    /// Names of the function declarations directly in a kFunctionBody scope.
     pub body_function_names_: flat_hash_map_Scope_ptr_48fa,
 }
 
@@ -317,6 +331,8 @@ pub struct ScopeBuilder_PendingReference {
 }
 
 impl ScopeBuilder {
+    // --- scopes and bindings ---
+
     #[inline]
     pub unsafe fn NewScope(this: *mut Self, kind: ScopeKind, node: *mut Node) -> *mut Scope {
         let scope = ScopeAnalysis::NewScope((*this).analysis_);
@@ -426,6 +442,8 @@ impl ScopeBuilder {
                 ScopeAnalysis::SetBindingOf((*this).analysis_, identifier, existing);
                 result = existing;
             }
+            // Parameters and body declarations shadow a function expression's
+            // own name; keep the inner-name binding around but hide it.
         }
         if result.is_null() {
             let binding = ScopeAnalysis::NewBinding((*this).analysis_);
@@ -446,13 +464,13 @@ impl ScopeBuilder {
         result
     }
 
-    // A `var` does not always create a binding of its own:
-    // - in the separate body scope of a function with non-simple parameters,
-    //   `var x` where `x` is a parameter creates a body binding that is
-    //   initialized from the parameter; treating both as one binding keeps
-    //   renaming sound (closures in parameter defaults do not observe body
-    //   writes, which a later dataflow analysis may want to model);
-    // - `var arguments` in a function keeps the implicit arguments object.
+    /// A `var` does not always create a binding of its own:
+    /// - in the separate body scope of a function with non-simple parameters,
+    ///   `var x` where `x` is a parameter creates a body binding that is
+    ///   initialized from the parameter; treating both as one binding keeps
+    ///   renaming sound (closures in parameter defaults do not observe body
+    ///   writes, which a later dataflow analysis may want to model);
+    /// - `var arguments` in a function keeps the implicit arguments object.
     #[inline]
     pub unsafe fn VarMergeTarget(
         this: *mut Self,
@@ -546,9 +564,9 @@ impl ScopeBuilder {
         std::ptr::null_mut::<Binding>()
     }
 
-    // Annex B.3.4: `var e` inside `catch (e)` is allowed in sloppy and strict
-    // code alike; the declaration hoists as usual but its initializer assigns
-    // the catch parameter. Neither binding can be renamed on its own.
+    /// Annex B.3.4: `var e` inside `catch (e)` is allowed in sloppy and strict
+    /// code alike; the declaration hoists as usual but its initializer assigns
+    /// the catch parameter. Neither binding can be renamed on its own.
     #[inline]
     pub unsafe fn PinCatchParameterRedeclaration(this: *mut Self, var_binding: *mut Binding) {
         let mut s = (*this).current_;
@@ -597,6 +615,8 @@ impl ScopeBuilder {
             &mut ScopeBuilder_PendingReference { identifier, scope: (*this).current_, is_write },
         );
     }
+
+    // --- statements ---
 
     #[inline]
     pub unsafe fn VisitStatements(this: *mut Self, statements: *const __Cr_vector_Statement_ptr_35b77) {
@@ -784,8 +804,8 @@ impl ScopeBuilder {
                         &raw mut (*fn_).base_FunctionData
                     },
                     fn_ as *mut Node,
-                    false,
-                    false,
+                    /* is_arrow= */ false,
+                    /* is_expression= */ false,
                 );
             }
             node_kind::kVariableDeclaration => {
@@ -807,7 +827,7 @@ impl ScopeBuilder {
                     this,
                     if cls.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*cls).base_ClassData },
                     &raw mut (*cls).base_Statement.base,
-                    false,
+                    /* is_expression= */ false,
                 );
             }
             _ => {
@@ -888,8 +908,8 @@ impl ScopeBuilder {
         }
     }
 
-    // `x = function() {}`, `let x = class {}`, `[x = () => {}] = a`: the
-    // function's `name` property is taken from the binding.
+    /// `x = function() {}`, `let x = class {}`, `[x = () => {}] = a`: the
+    /// function's `name` property is taken from the binding.
     #[inline]
     pub unsafe fn IsAnonymousFunctionDefinition(e: *mut Expression) -> bool {
         if e.is_null() {
@@ -921,8 +941,8 @@ impl ScopeBuilder {
         );
     }
 
-    // Declares the identifiers of a binding pattern; default values and
-    // computed keys are expressions evaluated in the current scope.
+    /// Declares the identifiers of a binding pattern; default values and
+    /// computed keys are expressions evaluated in the current scope.
     #[inline]
     pub unsafe fn VisitBindingPattern(this: *mut Self, pattern: *mut Node, kind: BindingKind, declaration: *mut Node) {
         if pattern.is_null() {
@@ -982,6 +1002,8 @@ impl ScopeBuilder {
         }
     }
 
+    // --- expressions ---
+
     #[inline]
     pub unsafe fn VisitPropertyKey(this: *mut Self, key: *mut Expression, computed: bool) {
         if key.is_null() {
@@ -1012,8 +1034,8 @@ impl ScopeBuilder {
         }
     }
 
-    // An expression in assignment-target position: identifiers are writes,
-    // patterns bind nothing (they assign to existing targets).
+    /// An expression in assignment-target position: identifiers are writes,
+    /// patterns bind nothing (they assign to existing targets).
     #[inline]
     pub unsafe fn VisitAssignmentTarget(this: *mut Self, target: *mut Expression) {
         if target.is_null() {
@@ -1022,7 +1044,7 @@ impl ScopeBuilder {
         Self::Enter(this, target as *mut Node);
         match (*target).base.kind {
             node_kind::kIdentifier => {
-                Self::Reference(this, Node::Cast::<Identifier>(target as *mut Node), true);
+                Self::Reference(this, Node::Cast::<Identifier>(target as *mut Node), /* is_write= */ true);
             }
             node_kind::kObjectPattern => {
                 let range_1 = &raw mut (*Node::Cast::<ObjectPattern>(target as *mut Node)).properties;
@@ -1072,7 +1094,7 @@ impl ScopeBuilder {
         Self::Enter(this, e as *mut Node);
         match (*e).base.kind {
             node_kind::kIdentifier => {
-                Self::Reference(this, Node::Cast::<Identifier>(e as *mut Node), false);
+                Self::Reference(this, Node::Cast::<Identifier>(e as *mut Node), /* is_write= */ false);
             }
             node_kind::kPrivateIdentifier => {
                 Self::NoteName(this, (*Node::Cast::<PrivateIdentifier>(e as *mut Node)).name);
@@ -1111,8 +1133,8 @@ impl ScopeBuilder {
                     this,
                     if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { &raw mut (*p_).base_FunctionData },
                     e as *mut Node,
-                    false,
-                    true,
+                    /* is_arrow= */ false,
+                    /* is_expression= */ true,
                 );
             }
             node_kind::kArrowFunctionExpression => {
@@ -1121,8 +1143,8 @@ impl ScopeBuilder {
                     this,
                     if p_.is_null() { std::ptr::null_mut::<FunctionData>() } else { &raw mut (*p_).base_FunctionData },
                     e as *mut Node,
-                    true,
-                    true,
+                    /* is_arrow= */ true,
+                    /* is_expression= */ true,
                 );
             }
             node_kind::kClassExpression => {
@@ -1131,7 +1153,7 @@ impl ScopeBuilder {
                     this,
                     if p_.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*p_).base_ClassData },
                     e as *mut Node,
-                    true,
+                    /* is_expression= */ true,
                 );
             }
             node_kind::kUnaryExpression => {
@@ -1258,6 +1280,8 @@ impl ScopeBuilder {
         }
     }
 
+    // --- functions and classes ---
+
     #[inline]
     pub unsafe fn HasSimpleParameters(fn_: *const FunctionData) -> bool {
         let mut begin_1 = __Cr_vector_Expression_ptr_1a37f::begin_const(&raw const (*fn_).params);
@@ -1361,8 +1385,8 @@ impl ScopeBuilder {
                                 &raw mut (*(*m).value).base_FunctionData
                             },
                             (*m).value as *mut Node,
-                            false,
-                            false,
+                            /* is_arrow= */ false,
+                            /* is_expression= */ false,
                         );
                     }
                 }
@@ -1385,6 +1409,8 @@ impl ScopeBuilder {
             }
         }
     }
+
+    // --- resolution ---
 
     #[inline]
     pub unsafe fn Resolve(this: *mut Self) {
@@ -1466,10 +1492,10 @@ impl ScopeBuilder {
         binding
     }
 
-    // Annex B.3.3, second half: whether a block-level function is hoisted
-    // depends on the lexical bindings of the same name between the block and
-    // the function scope, and the hoisted `var` merges with any var-scoped
-    // binding of that name. Pin all of them.
+    /// Annex B.3.3, second half: whether a block-level function is hoisted
+    /// depends on the lexical bindings of the same name between the block and
+    /// the function scope, and the hoisted `var` merges with any var-scoped
+    /// binding of that name. Pin all of them.
     #[inline]
     pub unsafe fn PinAnnexBFunctions(this: *mut Self) {
         for fn_ in rt::each(
@@ -1495,8 +1521,8 @@ impl ScopeBuilder {
         }
     }
 
-    // Nodes the explicit visitor did not touch (holes, template elements,
-    // ...) inherit the scope of their parent.
+    /// Nodes the explicit visitor did not touch (holes, template elements,
+    /// ...) inherit the scope of their parent.
     #[inline]
     pub unsafe fn FillMissingScopes(this: *mut Self, root: *mut Node) {
         fast_Walk_Node_ptr_Lambda_ref_752_2c8ff::<ScopeBuilder_FillMissingScopes_Lambda>(
@@ -1566,6 +1592,8 @@ pub struct ScopeBuilder_AnnexBFunction {
 }
 
 impl ScopeAnalysis {
+    // ---------------------------------------------------------------------------
+
     pub unsafe fn ctor(this: *mut Self) {
         (*this).root_ = std::ptr::null_mut::<Scope>();
         (*this).scope_storage_ = __Cr_deque_04573::<Scope>::new();
@@ -1591,6 +1619,7 @@ impl ScopeAnalysis {
         __Cr_deque_04573::<Scope>::__Cr_dtor_4ee7d(&raw mut (*this).scope_storage_);
     }
 
+    /// Analyzes the whole tree.
     pub unsafe fn Analyze(tree: *mut Tree) -> unique_ptr_ScopeAnalysis {
         let mut analysis = make_unique_ScopeAnalysis_0();
         let _analysis = rt::guard(&raw mut analysis);
@@ -1613,8 +1642,9 @@ impl ScopeAnalysis {
         analysis
     }
 
-    // The tables are sized for the tree at Analyze() time; a node with a larger
-    // id was created afterwards (not a legal input, but keep the lookups total).
+    /// overwrites
+    /// The tables are sized for the tree at Analyze() time; a node with a larger
+    /// id was created afterwards (not a legal input, but keep the lookups total).
     pub unsafe fn SetScopeOf(this: *mut Self, node: *const Node, scope: *mut Scope) {
         if (*node).id as usize >= __Cr_vector_Scope_ptr_89828::size(&raw const (*this).scope_of_) {
             __Cr_vector_Scope_ptr_89828::resize_T(
@@ -1678,6 +1708,8 @@ impl ScopeAnalysis {
         *vector_Binding_ptr::back(&raw mut (*this).bindings_)
     }
 
+    /// The innermost scope that contains `node` (for scope-introducing nodes:
+    /// the scope they introduce). nullptr for nodes not in the analyzed tree.
     pub unsafe fn ScopeOf(this: *const Self, node: *const Node) -> *mut Scope {
         if ((*node).id as usize) < __Cr_vector_Scope_ptr_89828::size(&raw const (*this).scope_of_) {
             *__Cr_vector_Scope_ptr_89828::op_index_const(&raw const (*this).scope_of_, (*node).id as usize)
@@ -1686,6 +1718,8 @@ impl ScopeAnalysis {
         }
     }
 
+    /// The binding a reference resolves to, or nullptr for globals and for
+    /// identifiers that are not references (property names, labels, ...).
     pub unsafe fn BindingOf(this: *const Self, identifier: *const Identifier) -> *mut Binding {
         if ((*identifier).base.base.id as usize) < vector_Binding_ptr::size(&raw const (*this).binding_of_) {
             *vector_Binding_ptr::op_index_const(&raw const (*this).binding_of_, (*identifier).base.base.id as usize)
@@ -1694,10 +1728,13 @@ impl ScopeAnalysis {
         }
     }
 
+    /// True if `identifier` is a variable reference (as opposed to a property
+    /// name, label or binding identifier).
     pub unsafe fn IsReference(this: *const Self, identifier: *const Identifier) -> bool {
         Self::HasFlag(this, identifier, scope_analysis_id_flag::kIsReference)
     }
 
+    /// True if `identifier` declares a binding.
     pub unsafe fn IsDeclaration(this: *const Self, identifier: *const Identifier) -> bool {
         Self::HasFlag(this, identifier, scope_analysis_id_flag::kIsDeclaration)
     }
@@ -1754,7 +1791,7 @@ impl ScopeAnalysis {
                     container_internal_raw_hash_set_60269::<FlatHashSetPolicy_string_view>::insert_string_view(
                         &raw mut seen.base,
                         (*binding).name,
-                    );
+                    ); // shadows outer ones all the same (TDZ)
                     continue;
                 }
                 container_internal_raw_hash_set_60269::<FlatHashSetPolicy_string_view>::insert_string_view(
@@ -1769,9 +1806,9 @@ impl ScopeAnalysis {
     }
 }
 
-// True if evaluation of code in `inner` is deferred relative to `outer`
-// (a function boundary lies between them), so that a `let` whose
-// initializer contains the code may already be initialized when it runs.
+/// True if evaluation of code in `inner` is deferred relative to `outer`
+/// (a function boundary lies between them), so that a `let` whose
+/// initializer contains the code may already be initialized when it runs.
 pub unsafe fn CrossesFunction(inner: *const Scope, outer: *const Scope) -> bool {
     let mut s = inner;
     while !s.is_null() && s != outer {
@@ -1787,6 +1824,13 @@ pub unsafe fn CrossesFunction(inner: *const Scope, outer: *const Scope) -> bool 
 }
 
 impl ScopeAnalysis {
+    /// All bindings visible to an expression at `node` (i.e. to code replacing
+    /// it), innermost first; shadowed bindings are omitted. For
+    /// scope-introducing nodes (functions, classes, blocks, loops with lexical
+    /// declarations, ...) this is the enclosing scope: code replacing a function
+    /// expression does not see its parameters. With `initialized_only`, lexical
+    /// bindings declared textually after `node` are omitted, as are `let`/`const`
+    /// bindings whose own initializer contains `node` (TDZ approximation).
     pub unsafe fn VisibleAt(
         ret: *mut vector_Binding_ptr,
         this: *const Self,
@@ -1847,6 +1891,12 @@ impl ScopeAnalysis_VisibleAt_Lambda {
 }
 
 impl ScopeAnalysis {
+    /// All bindings visible to a statement inserted into the statement list of
+    /// `owner` (Program, BlockStatement, SwitchCase, StaticBlock) at text
+    /// position `position` (the end of the preceding statement, or the owner's
+    /// start for the first slot): the scope `owner` holds its statements in plus
+    /// the enclosing scopes. With `initialized_only`, lexical bindings declared
+    /// after `position` are omitted (TDZ approximation).
     pub unsafe fn VisibleIn(
         ret: *mut vector_Binding_ptr,
         this: *const Self,
@@ -1857,6 +1907,10 @@ impl ScopeAnalysis {
         Self::CollectVisible(ret, this, Self::ScopeOf(this, owner), position, initialized_only);
     }
 
+    /// True if no binding named `name` is visible at `node` and no reference
+    /// to `name` resolves through `node`'s scope chain, i.e. introducing a
+    /// declaration of `name` at `node` cannot change the meaning of existing
+    /// code.
     pub unsafe fn IsNameFreeAt(
         this: *const Self,
         node: *const Node,
@@ -1917,6 +1971,7 @@ impl ScopeAnalysis {
         true
     }
 
+    /// A name of the form `<prefix><n>` that occurs nowhere in the program.
     pub unsafe fn FreshName(ret: *mut string, this: *const Self, prefix: basic_string_view<i8, char_traits_i8>) {
         let mut i: i32 = 0;
         loop {
@@ -1945,6 +2000,9 @@ impl ScopeAnalysis {
     }
 }
 
+/// Renames a binding: all its declaration sites and references. `new_name`
+/// is interned in `tree`. The analysis stays consistent (names are updated
+/// in place) except for all_names()/FreshName(), which keep the old name.
 pub unsafe fn RenameBinding(tree: *mut Tree, binding: *mut Binding, new_name: basic_string_view<i8, char_traits_i8>) {
     let interned = Tree::Intern(tree, new_name);
     container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_view_Binding_ptr>::erase_string_view(
@@ -1970,6 +2028,9 @@ pub unsafe fn RenameBinding(tree: *mut Tree, binding: *mut Binding, new_name: ba
     }
 }
 
+/// Renames every binding that is safe to rename to `<prefix><n>`. Returns
+/// the number of renamed bindings. Used as a behavioural self-test of the
+/// scope analysis: the renamed program must behave like the original.
 pub unsafe fn RenameAllBindings(
     tree: *mut Tree,
     analysis: *mut ScopeAnalysis,
@@ -2031,6 +2092,7 @@ pub unsafe fn RenameAllBindings(
 }
 
 impl ScopeAnalysis {
+    /// Human-readable dump (used by `redline parse --scopes`).
     pub unsafe fn Dump(ret: *mut string, this: *const Self) {
         string::ctor(ret);
         let _out = rt::guard(ret);
@@ -2192,17 +2254,53 @@ impl ScopeAnalysis_Dump_Lambda {
     }
 }
 
+// Scope analysis: which identifiers are declarations, which are references,
+// and which declaration every reference resolves to. This is the substrate
+// for every mutation that moves, deletes or introduces code: "what is
+// visible here?", "is this name free?", "who uses this variable?".
+//
+// The analysis is deliberately a static approximation of the spec:
+// - `var` and function declarations hoist to the nearest function/script
+//   scope, lexical declarations (`let`, `const`, `class`, `using`) bind in
+//   the nearest block scope.
+// - A function with non-simple parameters gets a separate var scope for
+//   its body (as in the spec and in V8's parser); a body `var` that
+//   redeclares a parameter is treated as the same binding.
+// - A class declaration has one binding (the outer, mutable one); the
+//   immutable inner name binding is only modelled for class expressions.
+// - Sloppy-mode Annex B function hoisting out of blocks and `var`
+//   redeclarations of catch parameters are not modelled; the bindings
+//   involved are flagged (Binding::pinned) instead.
+// - Direct `eval` and `with` make scopes dynamic; such scopes are flagged
+//   and references inside them resolve as usual but must be treated with
+//   suspicion by callers (see Scope::is_dynamic()).
+// - References that resolve to nothing are globals (builtins, properties
+//   of the global object or runtime errors).
+// Results are valid until the tree is modified.
+
 pub type ScopeKind = i32;
 pub mod scope_kind {
+    /// the whole program
     pub const kScript: i32 = 0;
+    /// function/method/getter/setter/constructor (params + body)
     pub const kFunction: i32 = 1;
+    /// arrow function (no own this/arguments)
     pub const kArrow: i32 = 2;
+    /// body of a function with non-simple parameters: its
+    /// `var`s live in a scope of their own that parameter
+    /// default expressions cannot see
     pub const kFunctionBody: i32 = 3;
+    /// { } block, switch body, for-head lexical scope
     pub const kBlock: i32 = 4;
+    /// catch (param) binding scope
     pub const kCatch: i32 = 5;
+    /// class name binding visible inside the class body
     pub const kClass: i32 = 6;
+    /// class static { } block (a var scope)
     pub const kStaticBlock: i32 = 7;
+    /// class field initializer (a function-like scope)
     pub const kFieldInit: i32 = 8;
+    /// with (o) { } body: dynamic
     pub const kWith: i32 = 9;
 }
 
@@ -2213,12 +2311,18 @@ pub mod binding_kind {
     pub const kConst: i32 = 2;
     pub const kUsing: i32 = 3;
     pub const kAwaitUsing: i32 = 4;
+    /// function declaration
     pub const kFunction: i32 = 5;
+    /// class declaration
     pub const kClass: i32 = 6;
+    /// formal parameter (including rest and pattern parts)
     pub const kParameter: i32 = 7;
     pub const kCatchParameter: i32 = 8;
+    /// the name of a named function expression (inner binding)
     pub const kFunctionName: i32 = 9;
+    /// the inner binding of a (named) class
     pub const kClassName: i32 = 10;
+    /// `arguments` in non-arrow functions
     pub const kImplicit: i32 = 11;
 }
 
@@ -2228,30 +2332,30 @@ pub struct Binding {
     pub name: basic_string_view<i8, char_traits_i8>,
     pub kind: BindingKind,
     pub scope: *mut Scope,
-    // The Identifier node that declares the binding (nullptr for kImplicit).
+    /// The Identifier node that declares the binding (nullptr for kImplicit).
     pub identifier: *mut Identifier,
-    // The declaring statement/parameter/function node (nullptr for kImplicit).
+    /// The declaring statement/parameter/function node (nullptr for kImplicit).
     pub declaration: *mut Node,
-    // Every declaring identifier (`var x; var x;` has two), first one is
-    // `identifier`.
+    /// Every declaring identifier (`var x; var x;` has two), first one is
+    /// `identifier`.
     pub declarations: __Cr_vector_Identifier_ptr_0287e,
-    // All reference sites, in source order (reads, writes, updates).
+    /// All reference sites, in source order (reads, writes, updates).
     pub references: __Cr_vector_Identifier_ptr_0287e,
-    // True if some reference assigns to the binding.
+    /// True if some reference assigns to the binding.
     pub assigned: bool,
-    // True if some reference sits in a dynamic scope (`with` body, scope
-    // with direct eval), where it may not actually refer to this binding.
+    /// True if some reference sits in a dynamic scope (`with` body, scope
+    /// with direct eval), where it may not actually refer to this binding.
     pub has_dynamic_reference: bool,
-    // True if the binding takes part in a sloppy-mode Annex B interaction the
-    // analysis does not model precisely: a `var` redeclaring a catch
-    // parameter inside its catch block (the initializer assigns the
-    // parameter), or a block-level function declaration that is hoisted to
-    // the function scope unless a lexical binding of the same name is in the
-    // way. Renaming such bindings may change the program.
+    /// True if the binding takes part in a sloppy-mode Annex B interaction the
+    /// analysis does not model precisely: a `var` redeclaring a catch
+    /// parameter inside its catch block (the initializer assigns the
+    /// parameter), or a block-level function declaration that is hoisted to
+    /// the function scope unless a lexical binding of the same name is in the
+    /// way. Renaming such bindings may change the program.
     pub pinned: bool,
-    // True if the binding's name is observable as the `name` of a function
-    // or class: `let f = function() {}`, `const C = class {}`,
-    // `x = () => {}`, `{f = function() {}} = o`.
+    /// True if the binding's name is observable as the `name` of a function
+    /// or class: `let f = function() {}`, `const C = class {}`,
+    /// `x = () => {}`, `{f = function() {}} = o`.
     pub names_function: bool,
 }
 
@@ -2303,24 +2407,24 @@ impl Binding {
 pub struct Scope {
     pub kind: ScopeKind,
     pub parent: *mut Scope,
-    // The node that introduced the scope (Program, function, block, ...).
+    /// The node that introduced the scope (Program, function, block, ...).
     pub node: *mut Node,
     pub children: __Cr_vector_Scope_ptr_89828,
-    // Bindings in declaration order.
+    /// Bindings in declaration order.
     pub bindings: vector_Binding_ptr,
-    // Name lookup; for duplicate `var`s the first declaration wins. A flat
-    // table: one allocation per scope with bindings instead of one per name.
+    /// Name lookup; for duplicate `var`s the first declaration wins. A flat
+    /// table: one allocation per scope with bindings instead of one per name.
     pub by_name: flat_hash_map_string_view_c067,
     pub strict: bool,
     pub is_async: bool,
     pub is_generator: bool,
-    // A direct `eval(...)` call occurs in this scope (not in nested
-    // functions): any name may be introduced or read dynamically.
+    /// A direct `eval(...)` call occurs in this scope (not in nested
+    /// functions): any name may be introduced or read dynamically.
     pub has_direct_eval: bool,
-    // This scope or a nested one has direct eval or is a `with` scope, so
-    // bindings declared here may be accessed by name from such code.
+    /// This scope or a nested one has direct eval or is a `with` scope, so
+    /// bindings declared here may be accessed by name from such code.
     pub dynamic_inside: bool,
-    // Source range of the scope's node.
+    /// Source range of the scope's node.
     pub start: i32,
     pub end: i32,
 }
@@ -2352,8 +2456,8 @@ impl Scope {
         __Cr_vector_Scope_ptr_89828::__Cr_dtor_6810b(&raw mut (*this).children);
     }
 
-    // True for scopes that can declare `var`s: script, function (or its
-    // separate body scope), static block, field initializer.
+    /// True for scopes that can declare `var`s: script, function (or its
+    /// separate body scope), static block, field initializer.
     #[inline]
     pub unsafe fn is_var_scope(this: *const Self) -> bool {
         (*this).kind == scope_kind::kScript
@@ -2369,15 +2473,18 @@ impl Scope {
 #[derive(Clone, Copy)]
 pub struct ScopeAnalysis {
     pub root_: *mut Scope,
-    // Object storage: a deque keeps addresses stable without one heap
-    // allocation per object. scopes_/bindings_ list the same objects in
-    // creation order.
+    /// Object storage: a deque keeps addresses stable without one heap
+    /// allocation per object. scopes_/bindings_ list the same objects in
+    /// creation order.
     pub scope_storage_: __Cr_deque_04573<Scope>,
     pub binding_storage_: __Cr_deque_04573<Binding>,
     pub scopes_: __Cr_vector_Scope_ptr_89828,
     pub bindings_: vector_Binding_ptr,
+    /// by Node::id
     pub scope_of_: __Cr_vector_Scope_ptr_89828,
+    /// by Node::id
     pub binding_of_: vector_Binding_ptr,
+    /// by Node::id, IdFlag bits
     pub id_flags_: vector_JsType,
     pub unresolved_: __Cr_vector_Identifier_ptr_0287e,
     pub all_names_: flat_hash_set_string_view_8258,
@@ -2387,31 +2494,31 @@ impl ScopeAnalysis {
     #[inline]
     pub unsafe fn root(this: *const Self) -> *mut Scope { (*this).root_ }
 
-    // All scopes / bindings in creation order (pre-order of the tree).
+    /// All scopes / bindings in creation order (pre-order of the tree).
     #[inline]
     pub unsafe fn scopes(this: *const Self) -> *const __Cr_vector_Scope_ptr_89828 { &raw const (*this).scopes_ }
 
     #[inline]
     pub unsafe fn bindings(this: *const Self) -> *const vector_Binding_ptr { &raw const (*this).bindings_ }
 
-    // Reference identifiers that resolve to no binding (globals/builtins).
+    /// Reference identifiers that resolve to no binding (globals/builtins).
     #[inline]
     pub unsafe fn unresolved(this: *const Self) -> *const __Cr_vector_Identifier_ptr_0287e {
         &raw const (*this).unresolved_
     }
 
-    // Every identifier name in the program (declarations, references,
-    // property names, labels).
+    /// Every identifier name in the program (declarations, references,
+    /// property names, labels).
     #[inline]
     pub unsafe fn all_names(this: *const Self) -> *const flat_hash_set_string_view_8258 {
         &raw const (*this).all_names_
     }
 }
 
-// Per-node facts are kept in vectors indexed by Node::id: ids are dense
-// (0 .. Tree::id_limit() at analysis time), so this replaces a hash lookup
-// and a heap node per entry by an array access. Nodes created after the
-// analysis have ids beyond the vectors and are simply unknown.
+/// Per-node facts are kept in vectors indexed by Node::id: ids are dense
+/// (0 .. Tree::id_limit() at analysis time), so this replaces a hash lookup
+/// and a heap node per entry by an array access. Nodes created after the
+/// analysis have ids beyond the vectors and are simply unknown.
 pub type ScopeAnalysis_IdFlag = u8;
 pub mod scope_analysis_id_flag {
     pub const kIsReference: u8 = 1;
@@ -2420,6 +2527,9 @@ pub mod scope_analysis_id_flag {
 
 pub type RenameScope = i32;
 pub mod rename_scope {
+    /// everything whose name is not observable through
+    /// Function.prototype.name: no function/class names, no
+    /// variables initialized with anonymous functions/classes
     pub const kVariables: i32 = 0;
     pub const kAll: i32 = 1;
 }

@@ -168,6 +168,10 @@ use crate::src::objects::tagged_field::{
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 
 impl JSDateTimeFormat {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).locale_.internal_load_const_2c95f()
@@ -276,6 +280,8 @@ impl JSDateTimeFormat {
         SmiBitFieldMember::<JSDateTimeFormat_Flags>::internal_store_Flags_4d946(&raw mut (*this).flags_, value);
     }
 
+    /// [has_to_locale_string_time_zone]: true if the timezone is set from
+    /// toLocaleStringTimeZone
     #[inline]
     pub unsafe fn has_to_locale_string_time_zone(this: *const Self) -> bool {
         Self::flags(this).base.internal_get_const_64_fa84f::<9, { BitField_bool_9_1::base_kMask_fa0a0 }>()
@@ -370,13 +376,13 @@ pub unsafe fn ToHourCycle_UDateFormatHourCycle(hc: UDateFormatHourCycle) -> JSDa
     }
 }
 
-// The following two functions are hack until we add necessary API to ICU
-// to get default hour cycle for 12 hours system (h11 or h12) or 24 hours system
-// (h23 or h24).
-// From timeData in third_party/icu/source/data/misc/supplementalData.txt
-// we know the preferred values are either h or H.
-// And all allowed values are also h or H except in JP K (h11) is listed before
-// h (h12).
+/// The following two functions are hack until we add necessary API to ICU
+/// to get default hour cycle for 12 hours system (h11 or h12) or 24 hours system
+/// (h23 or h24).
+/// From timeData in third_party/icu/source/data/misc/supplementalData.txt
+/// we know the preferred values are either h or H.
+/// And all allowed values are also h or H except in JP K (h11) is listed before
+/// h (h12).
 pub unsafe fn DefaultHourCycle12(
     locale: *const Locale,
     defaultHourCycle: JSDateTimeFormat_HourCycle,
@@ -537,8 +543,8 @@ pub struct PatternItem {
     pub vptr: *const rt::Table,
     pub bitShift: i32,
     pub property: DateTimeProperty,
-    // It is important for the pattern in the pairs from longer one to shorter one
-    // if the longer one contains substring of an shorter one.
+    /// It is important for the pattern in the pairs from longer one to shorter one
+    /// if the longer one contains substring of an shorter one.
     pub pairs: vector_PatternMap,
     pub allowed_values: span_const_string_view,
 }
@@ -1179,8 +1185,8 @@ pub struct PatternData {
     pub vptr: *const rt::Table,
     pub bitShift: i32,
     pub property: DateTimeProperty,
-    // std::less<> is a transparent comparator which allows us to compare
-    // against std::string_views
+    /// std::less<> is a transparent comparator which allows us to compare
+    /// against std::string_views
     pub map: map_const_string_const_string_less,
     pub allowed_values: span_const_string_view,
 }
@@ -1359,6 +1365,18 @@ pub unsafe fn CreateData_3_2(ret: *mut vector_PatternData, digit2: *const [i8; 3
     }
 }
 
+// According to "Date Field Symbol Table" in
+// http://userguide.icu-project.org/formatparse/datetime
+// Symbol | Meaning              | Example(s)
+//   h      hour in am/pm (1~12)    h    7
+//                                  hh   07
+//   H      hour in day (0~23)      H    0
+//                                  HH   00
+//   k      hour in day (1~24)      k    24
+//                                  kk   24
+//   K      hour in am/pm (0~11)    K    0
+//                                  KK   00
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Pattern_vtable {
@@ -1413,8 +1431,11 @@ pub struct H11Trait {
 impl H11Trait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Pattern;
-        Pattern::ctor_3_2(p_1, c"KK".as_ptr() as *const [i8; 3], c"K".as_ptr() as *const [i8; 2]);
+        Pattern::ctor_3_2(
+            allocated_ptr as *mut Pattern,
+            c"KK".as_ptr() as *const [i8; 3],
+            c"K".as_ptr() as *const [i8; 2],
+        );
     }
 }
 
@@ -1427,8 +1448,11 @@ pub struct H12Trait {
 impl H12Trait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Pattern;
-        Pattern::ctor_3_2(p_1, c"hh".as_ptr() as *const [i8; 3], c"h".as_ptr() as *const [i8; 2]);
+        Pattern::ctor_3_2(
+            allocated_ptr as *mut Pattern,
+            c"hh".as_ptr() as *const [i8; 3],
+            c"h".as_ptr() as *const [i8; 2],
+        );
     }
 }
 
@@ -1441,8 +1465,11 @@ pub struct H23Trait {
 impl H23Trait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Pattern;
-        Pattern::ctor_3_2(p_1, c"HH".as_ptr() as *const [i8; 3], c"H".as_ptr() as *const [i8; 2]);
+        Pattern::ctor_3_2(
+            allocated_ptr as *mut Pattern,
+            c"HH".as_ptr() as *const [i8; 3],
+            c"H".as_ptr() as *const [i8; 2],
+        );
     }
 }
 
@@ -1455,8 +1482,11 @@ pub struct H24Trait {
 impl H24Trait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Pattern;
-        Pattern::ctor_3_2(p_1, c"kk".as_ptr() as *const [i8; 3], c"k".as_ptr() as *const [i8; 2]);
+        Pattern::ctor_3_2(
+            allocated_ptr as *mut Pattern,
+            c"kk".as_ptr() as *const [i8; 3],
+            c"k".as_ptr() as *const [i8; 2],
+        );
     }
 }
 
@@ -1469,8 +1499,11 @@ pub struct HDefaultTrait {
 impl HDefaultTrait {
     #[inline]
     pub unsafe fn Construct(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Pattern;
-        Pattern::ctor_3_2(p_1, c"jj".as_ptr() as *const [i8; 3], c"j".as_ptr() as *const [i8; 2]);
+        Pattern::ctor_3_2(
+            allocated_ptr as *mut Pattern,
+            c"jj".as_ptr() as *const [i8; 3],
+            c"j".as_ptr() as *const [i8; 2],
+        );
     }
 }
 
@@ -1586,15 +1619,15 @@ pub unsafe fn GetGMTTzID(ret: *mut string, input: *const string) {
     string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
-// Locale independenty version of isalpha for ascii range. This will return
-// false if the ch is alpha but not in ascii range.
+/// Locale independenty version of isalpha for ascii range. This will return
+/// false if the ch is alpha but not in ascii range.
 pub unsafe fn IsAsciiAlpha(ch: i8) -> bool {
     base_IsInRange_T_T_T_20_32219(ch, b'A' as i8, b'Z' as i8)
         || base_IsInRange_T_T_T_20_32219(ch, b'a' as i8, b'z' as i8)
 }
 
-// Locale independent toupper for ascii range. This will not return İ (dotted I)
-// for i under Turkish locale while std::toupper may.
+/// Locale independent toupper for ascii range. This will not return İ (dotted I)
+/// for i under Turkish locale while std::toupper may.
 pub unsafe fn LocaleIndependentAsciiToUpper(ch: i8) -> i8 {
     (if base_IsInRange_T_T_T_20_32219(ch, b'a' as i8, b'z' as i8) {
         (ch as i32).wrapping_sub(b'a' as i32).wrapping_add(b'A' as i32)
@@ -1603,7 +1636,7 @@ pub unsafe fn LocaleIndependentAsciiToUpper(ch: i8) -> i8 {
     }) as i8
 }
 
-// Locale independent tolower for ascii range.
+/// Locale independent tolower for ascii range.
 pub unsafe fn LocaleIndependentAsciiToLower(ch: i8) -> i8 {
     (if base_IsInRange_T_T_T_20_32219(ch, b'A' as i8, b'Z' as i8) {
         (ch as i32).wrapping_sub(b'A' as i32).wrapping_add(b'a' as i32)
@@ -1612,11 +1645,11 @@ pub unsafe fn LocaleIndependentAsciiToLower(ch: i8) -> i8 {
     }) as i8
 }
 
-// Returns titlecased location, bueNos_airES -> Buenos_Aires
-// or ho_cHi_minH -> Ho_Chi_Minh. It is locale-agnostic and only
-// deals with ASCII only characters.
-// 'of', 'au' and 'es' are special-cased and lowercased.
-// ICU's timezone parsing is case sensitive, but ECMAScript is case insensitive
+/// Returns titlecased location, bueNos_airES -> Buenos_Aires
+/// or ho_cHi_minH -> Ho_Chi_Minh. It is locale-agnostic and only
+/// deals with ASCII only characters.
+/// 'of', 'au' and 'es' are special-cased and lowercased.
+/// ICU's timezone parsing is case sensitive, but ECMAScript is case insensitive
 pub unsafe fn ToTitleCaseTimezoneLocation(ret: *mut string, input: *const string) {
     rt::local!(title_cased, string);
     string::ctor(title_cased);
@@ -1736,8 +1769,8 @@ impl SpecialTimeZoneMap {
 }
 
 impl JSDateTimeFormat {
-    // Return the time zone id which match ICU's expectation of title casing
-    // return empty string when error.
+    /// Return the time zone id which match ICU's expectation of title casing
+    /// return empty string when error.
     pub unsafe fn CanonicalizeTimeZoneID(ret: *mut string, input: *const string) {
         rt::local!(upper, string);
         string::__Cr_ctor_string_ref_366d5(upper, input);
@@ -1814,6 +1847,8 @@ impl JSDateTimeFormat {
                 return;
             }
         }
+        // We expect only _, '-' and / beside ASCII letters.
+
         let mut special_case = rt::room!(string);
         SpecialTimeZoneMap::Find(
             &raw mut special_case,
@@ -1830,6 +1865,8 @@ impl JSDateTimeFormat {
         ToTitleCaseTimezoneLocation(ret, input);
     }
 }
+
+// We expect only _, '-' and / beside ASCII letters.
 
 pub static JSDateTimeFormat_CanonicalizeTimeZoneID_special_time_zone_map: rt::Global<LazyInstanceImpl_2e52> =
     rt::Global::zeroed();
@@ -1998,7 +2035,7 @@ impl JSDateTimeFormat {
         )
     }
 
-    // https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.resolvedoptions
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.resolvedoptions
     pub unsafe fn ResolvedOptions(
         isolate: *mut Isolate,
         date_time_format: DirectHandle<Self>,
@@ -2122,6 +2159,7 @@ impl JSDateTimeFormat {
                 v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow),
             );
             match hc {
+                //  ii. If hc is "h11" or "h12", let v be true.
                 js_date_time_format_hour_cycle::kH11 | js_date_time_format_hour_cycle::kH12 => {
                     JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                         isolate,
@@ -2135,6 +2173,7 @@ impl JSDateTimeFormat {
                         v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow),
                     );
                 }
+                // iii. Else if, hc is "h23" or "h24", let v be false.
                 js_date_time_format_hour_cycle::kH23 | js_date_time_format_hour_cycle::kH24 => {
                     JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                         isolate,
@@ -2148,6 +2187,7 @@ impl JSDateTimeFormat {
                         v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow),
                     );
                 }
+                // iv. Else, let v be undefined.
                 js_date_time_format_hour_cycle::kUndefined => {}
                 _ => {}
             }
@@ -2247,7 +2287,7 @@ impl JSDateTimeFormat {
     }
 }
 
-// https://tc39.es/ecma262/#sec-temporal-istemporalobject
+/// https://tc39.es/ecma262/#sec-temporal-istemporalobject
 pub unsafe fn IsTemporalObject(value: DirectHandle<Object>) -> bool {
     // 1. If Type(value) is not Object, then
     if !IsJSReceiver(value.internal_op_deref_const_1a7e3()) {
@@ -2274,7 +2314,7 @@ pub unsafe fn IsTemporalObject(value: DirectHandle<Object>) -> bool {
     true
 }
 
-// https://tc39.es/ecma262/#sec-temporal-sametemporaltype
+/// https://tc39.es/ecma262/#sec-temporal-sametemporaltype
 pub unsafe fn SameTemporalType(x: DirectHandle<Object>, y: DirectHandle<Object>) -> bool {
     // 1. If either of ! IsTemporalObject(x) or ! IsTemporalObject(y) is false,
     // return false.
@@ -2567,16 +2607,24 @@ pub unsafe fn CalendarEquals(kind: temporal_rs_AnyCalendarKind, date_time_format
         }
         _ => {}
     }
+    // Exhaustive match
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalinstant
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalinstant
 pub unsafe fn HandleDateTimeTemporalInstant(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
     instant: DirectHandle<JSTemporalInstant>,
     method_name: *const i8,
 ) -> Maybe<DateTimeValueRecord> {
+    // 1. Assert: instant has an [[InitializedTemporalInstant]] internal slot.
+    // 2. Let pattern be dateTimeFormat.[[TemporalInstantPattern]].
+    // 3. If pattern is null, throw a TypeError exception.
+
+    // 4. Return the Record { [[pattern]]: pattern.[[pattern]], [[rangePatterns]]:
+    // pattern.[[rangePatterns]], [[epochNanoseconds]]: instant.[[Nanoseconds]] }.
+
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     let milliseconds = Instant::epoch_milliseconds(CppGCManaged::<Instant>::raw::<{ TypeIdForManaged_Instant::value }>(
         JSTemporalInstant::instant(instant.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
@@ -2589,11 +2637,11 @@ pub unsafe fn HandleDateTimeTemporalInstant(
     })
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalyearmonth
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalmonthday
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaldatetime
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaldate
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaltime
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalyearmonth
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalmonthday
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaldatetime
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaldate
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaltime
 pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainDate(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -2618,11 +2666,11 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainDate(
         !CalendarEquals(calendar_kind, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut icu_date_format));
     throw_mismatch_calendar &= calendar_kind.to_Value() != temporal_rs_AnyCalendarKind::Iso;
     if throw_mismatch_calendar {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2676,11 +2724,11 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainDateTime(
         !CalendarEquals(calendar_kind, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut icu_date_format));
     throw_mismatch_calendar &= calendar_kind.to_Value() != temporal_rs_AnyCalendarKind::Iso;
     if throw_mismatch_calendar {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2733,11 +2781,11 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainMonthDay(
     let throw_mismatch_calendar =
         !CalendarEquals(calendar_kind, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut icu_date_format));
     if throw_mismatch_calendar {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2824,11 +2872,11 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainYearMonth(
     let throw_mismatch_calendar =
         !CalendarEquals(calendar_kind, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut icu_date_format));
     if throw_mismatch_calendar {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2858,7 +2906,7 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainYearMonth(
     })
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalyearmonth
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalyearmonth
 pub unsafe fn HandleDateTimeTemporalYearMonth(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -2886,12 +2934,12 @@ pub unsafe fn HandleDateTimeTemporalYearMonth(
         && JSDateTimeFormat::time_style(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             != js_date_time_format_date_time_style::kUndefined
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSTemporalPlainYearMonth>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kInvalidArgumentForTemporal,
                     temporal_year_month,
                 )
@@ -2907,7 +2955,7 @@ pub unsafe fn HandleDateTimeTemporalYearMonth(
     v8_Just_T_140_d378b::<DateTimeValueRecord>(res)
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalmonthday
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporalmonthday
 pub unsafe fn HandleDateTimeTemporalMonthDay(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -2935,12 +2983,12 @@ pub unsafe fn HandleDateTimeTemporalMonthDay(
         && JSDateTimeFormat::time_style(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             != js_date_time_format_date_time_style::kUndefined
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSTemporalPlainMonthDay>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kInvalidArgumentForTemporal,
                     temporal_month_day,
                 )
@@ -2956,7 +3004,7 @@ pub unsafe fn HandleDateTimeTemporalMonthDay(
     v8_Just_T_140_d378b::<DateTimeValueRecord>(res)
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaldatetime
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaldatetime
 pub unsafe fn HandleDateTimeTemporalDateTime(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -2971,7 +3019,7 @@ pub unsafe fn HandleDateTimeTemporalDateTime(
     )
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaldate
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaldate
 pub unsafe fn HandleDateTimeTemporalDate(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -2999,12 +3047,12 @@ pub unsafe fn HandleDateTimeTemporalDate(
         && JSDateTimeFormat::time_style(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             != js_date_time_format_date_time_style::kUndefined
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSTemporalPlainDate>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kInvalidArgumentForTemporal,
                     temporal_date,
                 )
@@ -3020,7 +3068,7 @@ pub unsafe fn HandleDateTimeTemporalDate(
     v8_Just_T_140_d378b::<DateTimeValueRecord>(res)
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaltime
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimetemporaltime
 pub unsafe fn HandleDateTimeTemporalTime(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -3048,12 +3096,12 @@ pub unsafe fn HandleDateTimeTemporalTime(
         && JSDateTimeFormat::time_style(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             == js_date_time_format_date_time_style::kUndefined
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSTemporalPlainTime>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kInvalidArgumentForTemporal,
                     temporal_time,
                 )
@@ -3069,32 +3117,40 @@ pub unsafe fn HandleDateTimeTemporalTime(
     v8_Just_T_140_d378b::<DateTimeValueRecord>(res)
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimeothers
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimeothers
 pub unsafe fn HandleDateTimeOthers(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
     mut x_obj: DirectHandle<Object>,
     method_name: *const i8,
 ) -> Maybe<DateTimeValueRecord> {
+    // 1. Assert: ! IsTemporalObject(x) is false.
+    // 2. Let pattern be dateTimeFormat.[[Pattern]].
+
+    // 3. Let rangePatterns be dateTimeFormat.[[RangePatterns]].
+
     // 4. If x is undefined, then
-    let mut x: f64 = if IsUndefined(x_obj.internal_op_deref_const_1a7e3()) {
+    let mut x: f64;
+    if IsUndefined(x_obj.internal_op_deref_const_1a7e3()) {
         // a. Set x to ! Call(%Date.now%, undefined).
-        JSDate::CurrentTimeValue(isolate) as f64
+        x = JSDate::CurrentTimeValue(isolate) as f64;
+        // 5. Else,
     } else {
+        // a. Set x to ? ToNumber(x).
         if !Object::ToNumber_Object_DirectHandle(isolate, x_obj).internal_To_T_const_289_76f8d::<Object>(&raw mut x_obj)
         {
             return Maybe::<DateTimeValueRecord>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
         }
-        Object::NumberValue_Tagged_Object(x_obj.internal_op_deref_const_1a7e3())
-    };
+        x = Object::NumberValue_Tagged_Object(x_obj.internal_op_deref_const_1a7e3());
+    }
     // 6. Set x to TimeClip(x).
     // 7. If x is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut x) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3104,6 +3160,8 @@ pub unsafe fn HandleDateTimeOthers(
         );
         return Maybe::<DateTimeValueRecord>::v8_new_NullMaybeType_7b0d5(kNullMaybe);
     }
+    // 8. Let epochNanoseconds be ℤ(x) × 10^6ℤ.
+
     // 9. Return the Record { [[pattern]]: pattern, [[rangePatterns]]:
     // rangePatterns, [[epochNanoseconds]]: epochNanoseconds }.
     v8_Just_T_148_b0ff5::<DateTimeValueRecord>(DateTimeValueRecord {
@@ -3113,8 +3171,8 @@ pub unsafe fn HandleDateTimeOthers(
     })
 }
 
-// https://tc39.es/ecma262/#sec-temporal-handledatetimevalue
-// We further transform the returned value in HandleDateTimeValue
+/// https://tc39.es/ecma262/#sec-temporal-handledatetimevalue
+/// We further transform the returned value in HandleDateTimeValue
 pub unsafe fn HandleDateTimeValue(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -3200,12 +3258,13 @@ pub unsafe fn HandleDateTimeValue(
                 method_name,
             );
         }
-        let isolate__ = isolate;
+        // h. Throw a TypeError exception.
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kInvalidArgumentForTemporal,
                     x,
                 )
@@ -3237,7 +3296,7 @@ pub unsafe fn EquivalentSkeletonChar(in_: u16) -> u16 {
     }
 }
 
-// https://tc39.es/proposal-temporal/#sec-adjustdatetimestyleformat
+/// https://tc39.es/proposal-temporal/#sec-adjustdatetimestyleformat
 pub unsafe fn AdjustDateTimeStyleFormat(
     ret: *mut UnicodeString,
     input: *const UnicodeString,
@@ -3269,16 +3328,16 @@ pub unsafe fn AdjustDateTimeStyleFormat(
     core::mem::forget(_result);
 }
 
-// This helper function handles Supported fields and Default fields in Table 16
-// ( #table-temporal-patterns ).  It remove all the fields not stated in keep
-// from input, and add the fields in add_default if a skeleton in the same
-// category is in the input, with considering the equivalent.
-// For example, if input is "yyyyMMhm", keep is {y,M,d} and add_default is
-// {y,M,d}, the output will be "yyyyMMd". For example, if input is
-// "yyyyMMhmOOOO", keep is {h,m,s,z,O,v} and add_default is {h,m,s}, then the
-// output will be "hmOOOOs". The meaning of the skeleton letters is stated in
-// UTS35
-// https://www.unicode.org/reports/tr35/tr35-dates.html#table-date-field-symbol-table
+/// This helper function handles Supported fields and Default fields in Table 16
+/// ( #table-temporal-patterns ).  It remove all the fields not stated in keep
+/// from input, and add the fields in add_default if a skeleton in the same
+/// category is in the input, with considering the equivalent.
+/// For example, if input is "yyyyMMhm", keep is {y,M,d} and add_default is
+/// {y,M,d}, the output will be "yyyyMMd". For example, if input is
+/// "yyyyMMhmOOOO", keep is {h,m,s,z,O,v} and add_default is {h,m,s}, then the
+/// output will be "hmOOOOs". The meaning of the skeleton letters is stated in
+/// UTS35
+/// https://www.unicode.org/reports/tr35/tr35-dates.html#table-date-field-symbol-table
 pub type Inherit = u32;
 pub const kAll: Inherit = 0;
 pub const kRelevant: Inherit = 1;
@@ -3513,13 +3572,13 @@ pub unsafe fn OrigionalOptions(
     core::mem::forget(_result);
 }
 
-// This function implement the logic in both
-// AdjustDateTimeStyleFormat
-// https://tc39.es/proposal-temporal/#sec-adjustdatetimestyleformat
-// and GetDateTimeFormat
-// https://tc39.es/proposal-temporal/#sec-getdatetimeformat
-// and step 45 and 46 of
-// https://tc39.es/proposal-temporal/#sec-createdatetimeformat
+/// This function implement the logic in both
+/// AdjustDateTimeStyleFormat
+/// https://tc39.es/proposal-temporal/#sec-adjustdatetimestyleformat
+/// and GetDateTimeFormat
+/// https://tc39.es/proposal-temporal/#sec-getdatetimeformat
+/// and step 45 and 46 of
+/// https://tc39.es/proposal-temporal/#sec-createdatetimeformat
 pub unsafe fn GetSkeletonForPatternKind(
     ret: *mut UnicodeString,
     best_format: *const UnicodeString,
@@ -3529,6 +3588,18 @@ pub unsafe fn GetSkeletonForPatternKind(
     time_style: JSDateTimeFormat_DateTimeStyle,
     has_to_locale_string_time_zone: bool,
 ) {
+    // [[weekday]] skeleton could be one or more 'E' or 'c'.
+    // [[era]] skeleton could be one or more 'G'.
+    // [[year]] skeleton could be one or more 'y'.
+    // [[month]] skeleton could be one or more 'M' or 'L'.
+    // [[day]] skeleton could be one or more 'd'.
+    // [[hour]] skeleton could be one or more 'h', 'H', 'k', 'K', or 'j'.
+    // [[minute]] skeleton could be one or more 'm'.
+    // [[second]] skeleton could be one or more 's'.
+    // [[dayPeriod]] skeleton could be one or more 'b', 'B' or 'a'.
+    // [[fractionalSecondDigits]] skeleton could be one or more 'S'.
+    // [[timeZoneName]] skeleton could be one or more 'z', 'O', or 'v'.
+
     // 47. Set dateTimeFormat.[[DateTimeFormat]] to bestFormat.
     if kind == pattern_kind::kDate {
         icu_78_ctor_UnicodeString_ref_9c910(ret, best_format);
@@ -3544,6 +3615,8 @@ pub unsafe fn GetSkeletonForPatternKind(
                 // i. Set dateTimeFormat.[[TemporalPlainDateFormat]] to
                 // AdjustDateTimeStyleFormat(formats, bestFormat, formatMatcher, «
                 // [[weekday]], [[era]], [[year]], [[month]], [[day]] »).
+                // Allowed options:  [[weekday]], [[era]], [[year]], [[month]],
+                // [[day]]
                 {
                     let mut t_2 = rt::room!([u16; 9]);
                     rt::temp!(t_1, set_u16);
@@ -3579,6 +3652,7 @@ pub unsafe fn GetSkeletonForPatternKind(
                 // ii. Set dateTimeFormat.[[TemporalPlainYearMonthFormat]] to
                 // AdjustDateTimeStyleFormat(formats, bestFormat, formatMatcher, «
                 // [[era]], [[year]], [[month]] »).
+                // Allowed options: [[year]], [[month]]
                 {
                     let mut t_4 = rt::room!([u16; 6]);
                     rt::temp!(t_3, set_u16);
@@ -3601,6 +3675,7 @@ pub unsafe fn GetSkeletonForPatternKind(
                 // iii. Set dateTimeFormat.[[TemporalPlainMonthDayFormat]] to
                 // AdjustDateTimeStyleFormat(formats, bestFormat, formatMatcher, «
                 // [[month]], [[day]] »).
+                // Allowed options: [[month]] [[day]]
                 {
                     let mut t_6 = rt::room!([u16; 3]);
                     rt::temp!(t_5, set_u16);
@@ -3627,6 +3702,9 @@ pub unsafe fn GetSkeletonForPatternKind(
                 // AdjustDateTimeStyleFormat(formats, bestFormat, formatMatcher, «
                 // [[dayPeriod]], [[hour]], [[minute]], [[second]],
                 // [[fractionalSecondDigits]] »).
+                // Allowed options:
+                // [[hour]], [[minute]], [[second]], [[dayPeriod]],
+                // [[fractionalSecondDigits]]
                 {
                     let mut t_8 = rt::room!([u16; 11]);
                     rt::temp!(t_7, set_u16);
@@ -3664,6 +3742,10 @@ pub unsafe fn GetSkeletonForPatternKind(
                 // AdjustDateTimeStyleFormat(formats, bestFormat, formatMatcher, «
                 // [[weekday]], [[era]], [[year]], [[month]], [[day]], [[dayPeriod]],
                 // [[hour]], [[minute]], [[second]], [[fractionalSecondDigits]] »).
+                // Allowed options:
+                // [[weekday]], [[era]], [[year]], [[month]],
+                // [[day]], [[hour]], [[minute]], [[second]], [[dayPeriod]],
+                // [[fractionalSecondDigits]]
                 {
                     let mut t_10 = rt::room!([u16; 20]);
                     rt::temp!(t_9, set_u16);
@@ -3975,10 +4057,10 @@ pub unsafe fn GetSkeletonForPatternKind(
     }
 }
 
-// 5. Else,
-//    a. Assert: required is any.
-//    b. Let requiredOptions be « "weekday", "year", "month", "day",
-//    "dayPeriod", "hour", "minute", "second", "fractionalSecondDigits" ».
+/// 5. Else,
+///    a. Assert: required is any.
+///    b. Let requiredOptions be « "weekday", "year", "month", "day",
+///    "dayPeriod", "hour", "minute", "second", "fractionalSecondDigits" ».
 pub static GetSkeletonForPatternKind_kRequiredAny: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kRequiredAny_value.p() as *const u16,
@@ -3988,10 +4070,10 @@ pub static GetSkeletonForPatternKind_kRequiredAny: rt::Const<initializer_list<u1
 pub static GetSkeletonForPatternKind_kRequiredAny_value: rt::Const<[u16; 20]> =
     rt::Const::new(rt::utf16("EcGyrUMLdhHkKjmsBbaS"));
 
-// 10. Else,
-//     a. Assert: defaults is zoned-date-time or all.
-//     b. Let defaultOptions be « "year", "month", "day", "hour", "minute",
-//     "second" ».
+/// 10. Else,
+///     a. Assert: defaults is zoned-date-time or all.
+///     b. Let defaultOptions be « "year", "month", "day", "hour", "minute",
+///     "second" ».
 pub static GetSkeletonForPatternKind_kDefaultsAll: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kDefaultsAll_value.p() as *const u16,
@@ -4000,10 +4082,10 @@ pub static GetSkeletonForPatternKind_kDefaultsAll: rt::Const<initializer_list<u1
 
 pub static GetSkeletonForPatternKind_kDefaultsAll_value: rt::Const<[u16; 6]> = rt::Const::new(rt::utf16("yMdjms"));
 
-// 1. If required is date, then
-// a. Let requiredOptions be « "weekday", "year", "month", "day" ».
-// const std::set<char16_t> kRequireddate({{'E', 'c', 'G', 'y', 'M',
-// 'L', 'd'}});
+/// 1. If required is date, then
+/// a. Let requiredOptions be « "weekday", "year", "month", "day" ».
+/// const std::set<char16_t> kRequireddate({{'E', 'c', 'G', 'y', 'M',
+/// 'L', 'd'}});
 pub static GetSkeletonForPatternKind_kRequiredDate: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kRequiredDate_value.p() as *const u16,
@@ -4012,8 +4094,8 @@ pub static GetSkeletonForPatternKind_kRequiredDate: rt::Const<initializer_list<u
 
 pub static GetSkeletonForPatternKind_kRequiredDate_value: rt::Const<[u16; 9]> = rt::Const::new(rt::utf16("EcGyrUMLd"));
 
-// 6. If defaults is date, then
-//   a. Let defaultOptions be « "year", "month", "day" ».
+/// 6. If defaults is date, then
+///   a. Let defaultOptions be « "year", "month", "day" ».
 pub static GetSkeletonForPatternKind_kDefaultsDate: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kDefaultsDate_value.p() as *const u16,
@@ -4022,8 +4104,8 @@ pub static GetSkeletonForPatternKind_kDefaultsDate: rt::Const<initializer_list<u
 
 pub static GetSkeletonForPatternKind_kDefaultsDate_value: rt::Const<[u16; 3]> = rt::Const::new(rt::utf16("yMd"));
 
-// 3. Else if required is year-month, then
-//    a. Let requiredOptions be « "year", "month" ».
+/// 3. Else if required is year-month, then
+///    a. Let requiredOptions be « "year", "month" ».
 pub static GetSkeletonForPatternKind_kRequiredYearMonth: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kRequiredYearMonth_value.p() as *const u16,
@@ -4033,8 +4115,8 @@ pub static GetSkeletonForPatternKind_kRequiredYearMonth: rt::Const<initializer_l
 pub static GetSkeletonForPatternKind_kRequiredYearMonth_value: rt::Const<[u16; 6]> =
     rt::Const::new(rt::utf16("GyrUML"));
 
-// 8. Else if defaults is year-month, then
-//    a. Let defaultOptions be « "year", "month" ».
+/// 8. Else if defaults is year-month, then
+///    a. Let defaultOptions be « "year", "month" ».
 pub static GetSkeletonForPatternKind_kDefaultsYearMonth: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kDefaultsYearMonth_value.p() as *const u16,
@@ -4043,8 +4125,8 @@ pub static GetSkeletonForPatternKind_kDefaultsYearMonth: rt::Const<initializer_l
 
 pub static GetSkeletonForPatternKind_kDefaultsYearMonth_value: rt::Const<[u16; 2]> = rt::Const::new(rt::utf16("yM"));
 
-// 4. Else if required is month-day, then
-//    a. Let requiredOptions be « "month", "day" ».
+/// 4. Else if required is month-day, then
+///    a. Let requiredOptions be « "month", "day" ».
 pub static GetSkeletonForPatternKind_kRequiredMonthDay: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kRequiredMonthDay_value.p() as *const u16,
@@ -4053,8 +4135,8 @@ pub static GetSkeletonForPatternKind_kRequiredMonthDay: rt::Const<initializer_li
 
 pub static GetSkeletonForPatternKind_kRequiredMonthDay_value: rt::Const<[u16; 3]> = rt::Const::new(rt::utf16("MLd"));
 
-// 9. Else if defaults is month-day, then
-//    a. Let defaultOptions be « "month", "day" ».
+/// 9. Else if defaults is month-day, then
+///    a. Let defaultOptions be « "month", "day" ».
 pub static GetSkeletonForPatternKind_kDefaultsMonthDay: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kDefaultsMonthDay_value.p() as *const u16,
@@ -4063,9 +4145,9 @@ pub static GetSkeletonForPatternKind_kDefaultsMonthDay: rt::Const<initializer_li
 
 pub static GetSkeletonForPatternKind_kDefaultsMonthDay_value: rt::Const<[u16; 2]> = rt::Const::new(rt::utf16("Md"));
 
-// 2. Else if required is time, then
-// a. Let requiredOptions be « "dayPeriod", "hour", "minute", "second",
-// "fractionalSecondDigits" ».
+/// 2. Else if required is time, then
+/// a. Let requiredOptions be « "dayPeriod", "hour", "minute", "second",
+/// "fractionalSecondDigits" ».
 pub static GetSkeletonForPatternKind_kRequiredTime: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kRequiredTime_value.p() as *const u16,
@@ -4075,8 +4157,8 @@ pub static GetSkeletonForPatternKind_kRequiredTime: rt::Const<initializer_list<u
 pub static GetSkeletonForPatternKind_kRequiredTime_value: rt::Const<[u16; 11]> =
     rt::Const::new(rt::utf16("hHkKjmsBbaS"));
 
-// 7. Else if defaults is time, then
-//    a. Let defaultOptions be « "hour", "minute", "second" ».
+/// 7. Else if defaults is time, then
+///    a. Let defaultOptions be « "hour", "minute", "second" ».
 pub static GetSkeletonForPatternKind_kDefaultsTime: rt::Const<initializer_list<u16>> =
     rt::Const::new(initializer_list::<u16> {
         __begin_: GetSkeletonForPatternKind_kDefaultsTime_value.p() as *const u16,
@@ -4250,6 +4332,9 @@ pub unsafe fn CallICUFormat(
         status,
     );
     if is_plain {
+        // 12. If isPlain is true, let timeZone be "+00:00"; else let timeZone be
+        // dateTimeFormat.[[TimeZone]].
+
         setTimeZone(datetime.op_arrow(), getGMT());
     }
     let this_3 = pattern.op_arrow() as *const SimpleDateFormat;
@@ -4274,19 +4359,19 @@ pub unsafe fn CallICUFormat(
     __Cr_optional_695cf::<UnicodeString, __optional_move_base_UnicodeString_0>::ctor_UnicodeString_0(ret, result);
 }
 
-// https://tc39.es/ecma402/#sec-formatdatetime
-// FormatDateTime( dateTimeFormat, x )
+/// https://tc39.es/ecma402/#sec-formatdatetime
+/// FormatDateTime( dateTimeFormat, x )
 pub unsafe fn FormatDateTime(
     isolate: *mut Isolate,
     date_format: *const SimpleDateFormat,
     mut x: f64,
 ) -> MaybeDirectHandle<String_> {
     if !DateCache::TryTimeClip(&raw mut x) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -4354,12 +4439,12 @@ pub unsafe fn FormatMillisecondsByKindToString(
             result as *const __optional_storage_base_UnicodeString,
         )
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kInvalidArgumentForTemporal,
                     value,
                 )
@@ -4405,8 +4490,8 @@ pub unsafe fn FormatDateTimeWithTemporalSupport(
 }
 
 impl JSDateTimeFormat {
-    // https://tc39.es/ecma402/#sec-datetime-format-functions
-    // DateTime Format Functions
+    /// https://tc39.es/ecma402/#sec-datetime-format-functions
+    /// DateTime Format Functions
     pub unsafe fn DateTimeFormat(
         isolate: *mut Isolate,
         date_time_format: DirectHandle<Self>,
@@ -4423,6 +4508,8 @@ impl JSDateTimeFormat {
             // 3.a Let x be Call(%Date_now%, undefined).
             JSDate::CurrentTimeValue(isolate) as f64
         } else {
+            // 4. Else,
+            //    a. Let x be ? ToNumber(date).
             if !Object::ToNumber_Object_DirectHandle(isolate, date)
                 .internal_To_T_const_289_76f8d::<Object>(&raw mut date)
             {
@@ -4468,12 +4555,12 @@ impl JSDateTimeFormat {
         let factory = Isolate::factory(isolate);
         // 1. Let x be ? thisTimeValue(this value);
         if !IsJSDate(date.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_Date_string_04ab6(factory as *mut FactoryBase<Factory>),
                     )
@@ -4571,6 +4658,7 @@ impl JSDateTimeFormat {
         FormatDateTime(isolate, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut format), x)
     }
 
+    /// Function to support Temporal
     pub unsafe fn TemporalToLocaleString(
         isolate: *mut Isolate,
         x: DirectHandle<JSReceiver>,
@@ -4580,6 +4668,14 @@ impl JSDateTimeFormat {
         defaults: JSDateTimeFormat_DefaultsOption,
         method_name: *const i8,
     ) -> MaybeDirectHandle<String_> {
+        // For Instant and PlainDateTime:
+        // 3. Let dateFormat be ? CreateDateTimeFormat(%Intl.DateTimeFormat%, locales,
+        // options, ANY, ALL).
+
+        // For PlainDate, PlainMonthDay, and PlainYearMonth:
+        // 3. Let dateFormat be ? CreateDateTimeFormat(%Intl.DateTimeFormat%, locales,
+        // options, DATE, DATE).
+
         // For PlainTime:
         // 3. Let dateFormat be ? CreateDateTimeFormat(%Intl.DateTimeFormat%, locales,
         // options, TIME, TIME).
@@ -4689,11 +4785,12 @@ impl JSDateTimeFormat {
                 ),
             );
             if !equals {
-                let isolate__ = isolate;
+                // a. Throw a RangeError exception.
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate__), message_template::kMismatchedCalendars)
+                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4719,6 +4816,7 @@ impl JSDateTimeFormat {
         )
     }
 
+    /// https://tc39.es/ecma402/#sec-unwrapdatetimeformat
     pub unsafe fn UnwrapDateTimeFormat(
         isolate: *mut Isolate,
         format_holder: Handle<JSReceiver>,
@@ -4752,12 +4850,13 @@ impl JSDateTimeFormat {
         // 2. If Type(dtf) is not Object or dtf does not have an
         //    [[InitializedDateTimeFormat]] internal slot, then
         if !IsJSDateTimeFormat(dtf.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // a. Throw a TypeError exception.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSReceiver>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kIncompatibleMethodReceiver,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4783,9 +4882,9 @@ impl JSDateTimeFormat {
     }
 }
 
-// Convert the input in the form of
-// [+-\u2212]hh:?mm  to the ID acceptable for SimpleTimeZone
-// GMT[+-]hh or GMT[+-]hh:mm or empty
+/// Convert the input in the form of
+/// [+-\u2212]hh:?mm  to the ID acceptable for SimpleTimeZone
+/// GMT[+-]hh or GMT[+-]hh:mm or empty
 pub unsafe fn GetOffsetTimeZone(
     ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
     isolate: *mut Isolate,
@@ -5210,13 +5309,13 @@ pub unsafe fn CreateICUDateFormatFromCache(
 
 pub static CreateICUDateFormatFromCache_cache: rt::Global<LazyInstanceImpl_DateFormatCache_9311> = rt::Global::zeroed();
 
-// We treat PatternKind::kDate different than other because most of the
-// pre-existing usage are using the formatter with Date() and Temporal is
-// new and not yet adopted by the web yet. We try to optimize the performance
-// and memory usage for the pre-existing code so we cache for it.
-// We may later consider caching Temporal one also if the usage increase.
-// Right now we want to avoid making the constructor more expensive and
-// increasing overhead in the object.
+/// We treat PatternKind::kDate different than other because most of the
+/// pre-existing usage are using the formatter with Date() and Temporal is
+/// new and not yet adopted by the web yet. We try to optimize the performance
+/// and memory usage for the pre-existing code so we cache for it.
+/// We may later consider caching Temporal one also if the usage increase.
+/// Right now we want to avoid making the constructor more expensive and
+/// increasing overhead in the object.
 pub unsafe fn LazyCreateDateIntervalFormat(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -5400,6 +5499,8 @@ pub unsafe fn ReplaceSkeleton(ret: *mut UnicodeString, input: *mut UnicodeString
     let mut i: i32 = 0;
     while i < UnicodeString::length(input) {
         match UnicodeString::op_index(input, i) {
+            // We need to skip 'a', 'b', 'B' here due to
+            // https://unicode-org.atlassian.net/browse/ICU-20437
             97 /* 'a' */ | 98 /* 'b' */ | 66 /* 'B' */ => {
                 // ignore
             }
@@ -5593,7 +5694,7 @@ impl DateTimePatternGeneratorCache {
         Mutex::ctor(&raw mut (*this).mutex_);
     }
 
-    // Return a clone copy that the caller have to free.
+    /// Return a clone copy that the caller have to free.
     #[inline]
     pub unsafe fn CreateGenerator(
         this: *mut Self,
@@ -5667,7 +5768,7 @@ pub const kBestFit: FormatMatcherOption = 0;
 pub const kBasic: FormatMatcherOption = 1;
 
 impl JSDateTimeFormat {
-    // https://tc39.es/ecma402/#sec-initializedatetimeformat
+    /// https://tc39.es/ecma402/#sec-initializedatetimeformat
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -5755,12 +5856,12 @@ impl JSDateTimeFormat {
             icu_78_ctor_d8abf(default_locale);
             let _default_locale = rt::guard(default_locale);
             if !Intl::IsWellFormedCalendar(string::to_string_view(calendar_stdstr)) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kInvalid,
                             FactoryBase::<Factory>::internal_calendar_string_5021e(
                                 factory as *mut FactoryBase<Factory>,
@@ -5811,6 +5912,12 @@ impl JSDateTimeFormat {
             // a. Let hourCycle be null.
             hour_cycle = js_date_time_format_hour_cycle::kUndefined;
         }
+        // 9. Set opt.[[hc]] to hourCycle.
+
+        // https://tc39.es/ecma402/#sec-intl.datetimeformat-internal-slots
+        // The value of the [[RelevantExtensionKeys]] internal slot is
+        // « "ca", "nu", "hc" ».
+
         // 10. Let localeData be %DateTimeFormat%.[[LocaleData]].
         // 11. Let r be ResolveLocale( %DateTimeFormat%.[[AvailableLocales]],
         //     requestedLocales, opt, %DateTimeFormat%.[[RelevantExtensionKeys]],
@@ -5849,11 +5956,11 @@ impl JSDateTimeFormat {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_2.live(), r)
         } {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -5985,6 +6092,7 @@ impl JSDateTimeFormat {
             if hour12 {
                 // a. Let hc be dataLocaleData.[[hourCycle12]].
                 hc = DefaultHourCycle12(icu_locale, hc_default);
+                // 26. Else if hour12 is false, then
             } else {
                 // a. Let hc be dataLocaleData.[[hourCycle24]].
                 hc = DefaultHourCycle24(icu_locale, hc_default);
@@ -6024,6 +6132,7 @@ impl JSDateTimeFormat {
                     &raw mut tz,
                     &mut rt::scoped(Self::CreateTimeZone(isolate, toLocaleStringTimeZone.ToHandleChecked())).0,
                 );
+                // b. Else
             } else {
                 //    i. Set timeZone to SystemTimeZoneIdentifier().
                 unique_ptr_TimeZone::reset_TimeZone_ptr(&raw mut tz, createDefault());
@@ -6031,12 +6140,12 @@ impl JSDateTimeFormat {
         } else {
             // a. If toLocaleStringTimeZone is present, throw a TypeError exception.
             if !toLocaleStringTimeZone.IsEmpty() {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                            Isolate::factory(isolate___3),
+                            Isolate::factory(isolate_4),
                             message_template::kInvalidTimeZone,
                             toLocaleStringTimeZone.ToHandleChecked(),
                         )
@@ -6062,12 +6171,12 @@ impl JSDateTimeFormat {
             );
         }
         if tz.get().is_null() {
-            let isolate___4 = isolate;
+            let isolate_5 = isolate;
             Isolate::Throw(
-                isolate___4,
+                isolate_5,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_DirectHandle_Object(
-                        Isolate::factory(isolate___4),
+                        Isolate::factory(isolate_5),
                         message_template::kInvalidTimeZone,
                         time_zone_obj,
                     )
@@ -6089,12 +6198,12 @@ impl JSDateTimeFormat {
         // 18.b If the result of IsValidTimeZoneName(timeZone) is false, then
         // i. Throw a RangeError exception.
         if calendar.get().is_null() {
-            let isolate___5 = isolate;
+            let isolate_6 = isolate;
             Isolate::Throw(
-                isolate___5,
+                isolate_6,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_DirectHandle_Object(
-                        Isolate::factory(isolate___5),
+                        Isolate::factory(isolate_6),
                         message_template::kInvalidTimeZone,
                         time_zone_obj,
                     )
@@ -6110,7 +6219,7 @@ impl JSDateTimeFormat {
         let mut icu_date_format = unique_ptr_SimpleDateFormat::new_157();
         let _icu_date_format = rt::guard(&raw mut icu_date_format);
         // 35. Let hasExplicitFormatComponents be false.
-        let mut explicit_format_components: i32 = 0;
+        let mut explicit_format_components: i32 = 0; // The fields which are not undefined.
         // 36. For each row of Table 1, except the header row, do
         let mut has_hour_option = false;
         rt::local!(skeleton, string);
@@ -6235,6 +6344,9 @@ impl JSDateTimeFormat {
         if maybe_format_matcher.v8_IsEmpty_const_ccf13() {
             return MaybeDirectHandle::<Self>::new();
         }
+        // TODO(ftang): uncomment the following line and handle format_matcher.
+        // FormatMatcherOption format_matcher = maybe_format_matcher.FromJust();
+
         // 32. Let dateStyle be ? GetOption(options, "dateStyle", "string", «
         // "full", "long", "medium", "short" », undefined).
         let maybe_date_style = GetStringOption_span_const_string_view(
@@ -6343,12 +6455,13 @@ impl JSDateTimeFormat {
         {
             // a. If hasExplicitFormatComponents is true, then
             if explicit_format_components != 0 {
-                let isolate___6 = isolate;
+                // i. Throw a TypeError exception.
+                let isolate_7 = isolate;
                 Isolate::Throw(
-                    isolate___6,
+                    isolate_7,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
-                            Isolate::factory(isolate___6),
+                            Isolate::factory(isolate_7),
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
@@ -6374,12 +6487,13 @@ impl JSDateTimeFormat {
             if required == js_date_time_format_required_option::kDate
                 && time_style != js_date_time_format_date_time_style::kUndefined
             {
-                let isolate___7 = isolate;
+                // i. Throw a *TypeError* exception.
+                let isolate_8 = isolate;
                 Isolate::Throw(
-                    isolate___7,
+                    isolate_8,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                            Isolate::factory(isolate___7),
+                            Isolate::factory(isolate_8),
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
@@ -6403,12 +6517,13 @@ impl JSDateTimeFormat {
             if required == js_date_time_format_required_option::kTime
                 && date_style != js_date_time_format_date_time_style::kUndefined
             {
-                let isolate___8 = isolate;
+                // i. Throw a *TypeError* exception.
+                let isolate_9 = isolate;
                 Isolate::Throw(
-                    isolate___8,
+                    isolate_9,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                            Isolate::factory(isolate___8),
+                            Isolate::factory(isolate_9),
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
@@ -6443,11 +6558,11 @@ impl JSDateTimeFormat {
                 .0,
             );
             if icu_date_format.get().is_null() {
-                let isolate___9 = isolate;
+                let isolate_10 = isolate;
                 Isolate::Throw(
-                    isolate___9,
+                    isolate_10,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___9), message_template::kIcuError)
+                        Factory::NewRangeError(Isolate::factory(isolate_10), message_template::kIcuError)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -6464,6 +6579,11 @@ impl JSDateTimeFormat {
             if required == js_date_time_format_required_option::kDate
                 || required == js_date_time_format_required_option::kAny
             {
+                // 1. For each property name prop of << *"weekday"*, *"year"*, *"month"*,
+                // *"day"* >>, do
+                //    1. Let value be formatOptions.[[<prop>]].
+                //    1. If value is not *undefined*, let needDefaults be *false*.
+
                 needDefaults &= !BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>(
                     explicit_format_components as u32,
                 );
@@ -6584,11 +6704,11 @@ impl JSDateTimeFormat {
                     .0,
                 );
                 if icu_date_format.get().is_null() {
-                    let isolate___10 = isolate;
+                    let isolate_11 = isolate;
                     Isolate::Throw(
-                        isolate___10,
+                        isolate_11,
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            Factory::NewRangeError(Isolate::factory(isolate___10), message_template::kIcuError)
+                            Factory::NewRangeError(Isolate::factory(isolate_11), message_template::kIcuError)
                                 .internal_op_deref_const_a21ff()
                                 .base
                                 .base,
@@ -6757,9 +6877,9 @@ impl JSDateTimeFormat {
 pub static JSDateTimeFormat_CreateDateTimeFormat_generator_cache: rt::Global<LazyInstanceImpl_3948> =
     rt::Global::zeroed();
 
-// The list comes from third_party/icu/source/i18n/unicode/udat.h.
-// They're mapped to DateTimeFormat components listed at
-// https://tc39.es/ecma402/#sec-datetimeformat-abstracts .
+/// The list comes from third_party/icu/source/i18n/unicode/udat.h.
+/// They're mapped to DateTimeFormat components listed at
+/// https://tc39.es/ecma402/#sec-datetimeformat-abstracts .
 pub unsafe fn IcuDateFieldIdToDateType(field_id: i32, isolate: *mut Isolate) -> DirectHandle<String_> {
     match field_id as UDateFormatField {
         4294967295 => DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -6838,7 +6958,11 @@ pub unsafe fn IcuDateFieldIdToDateType(field_id: i32, isolate: *mut Isolate) -> 
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ),
         ),
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        _ => {
+            // Other UDAT_*_FIELD's cannot show up because there is no way to specify
+            // them via options of Intl.DateTimeFormat.
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        }
     }
 }
 
@@ -6882,11 +7006,11 @@ pub unsafe fn FormatMillisecondsByKindToArray(
     );
     let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -6899,12 +7023,12 @@ pub unsafe fn FormatMillisecondsByKindToArray(
     if !__optional_storage_base_UnicodeString::__Cr_has_value_const_c7ad7(
         formatted as *const __optional_storage_base_UnicodeString,
     ) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kInvalidArgumentForTemporal,
                     value,
                 )
@@ -6983,11 +7107,11 @@ pub unsafe fn FormatMillisecondsToArray(
     let mut status = U_ZERO_ERROR;
     format_FieldPositionIterator_ptr(format as *const DateFormat, value, formatted, fp_iter, &raw mut status);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7013,6 +7137,7 @@ pub unsafe fn FormatMillisecondsToArrayOutputSource(
 }
 
 impl JSDateTimeFormat {
+    /// https://tc39.es/ecma402/#sec-Intl.DateTimeFormat.prototype.formatToParts
     pub unsafe fn FormatToParts(
         isolate: *mut Isolate,
         date_time_format: DirectHandle<Self>,
@@ -7037,11 +7162,11 @@ impl JSDateTimeFormat {
         }
         let mut date_value = Object::NumberValue_Tagged_Object(x.internal_op_deref_const_1a7e3());
         if !DateCache::TryTimeClip(&raw mut date_value) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidTimeValue)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -7256,9 +7381,9 @@ pub unsafe fn AddPartForFormatRange(
     v8_Just_T_148_b0ff5::<bool>(true)
 }
 
-// If this function return a value, it could be a throw of TypeError, or normal
-// formatted string. If it return a nullopt the caller should call the fallback
-// function.
+/// If this function return a value, it could be a throw of TypeError, or normal
+/// formatted string. If it return a nullopt the caller should call the fallback
+/// function.
 pub unsafe fn FormattedToString(
     isolate: *mut Isolate,
     formatted: *const FormattedValue,
@@ -7268,11 +7393,11 @@ pub unsafe fn FormattedToString(
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(result, formatted, &raw mut status);
     let _result = rt::guard(result);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7301,11 +7426,11 @@ pub unsafe fn FormattedToString(
     __Cr_optional_15d95::<MaybeDirectHandle<String_>>::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
 
-// A helper function to convert the FormattedDateInterval to a
-// MaybeHandle<JSArray> for the implementation of formatRangeToParts.
-// If this function return a value, it could be a throw of TypeError, or normal
-// formatted parts in JSArray. If it return a nullopt the caller should call
-// the fallback function.
+/// A helper function to convert the FormattedDateInterval to a
+/// MaybeHandle<JSArray> for the implementation of formatRangeToParts.
+/// If this function return a value, it could be a throw of TypeError, or normal
+/// formatted parts in JSArray. If it return a nullopt the caller should call
+/// the fallback function.
 pub unsafe fn FormattedDateIntervalToJSArray(
     isolate: *mut Isolate,
     formatted: *const FormattedValue,
@@ -7376,11 +7501,11 @@ pub unsafe fn FormattedDateIntervalToJSArray(
         }
     }
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7402,7 +7527,7 @@ pub unsafe fn FormattedDateIntervalToJSArray(
     __Cr_optional_15d95::<MaybeDirectHandle<JSArray>>::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
 
-// https://tc39.es/ecma262/#sec-partitiondatetimerangepattern
+/// https://tc39.es/ecma262/#sec-partitiondatetimerangepattern
 pub unsafe fn PartitionDateTimeRangePattern_JSArray_f8da(
     isolate: *mut Isolate,
     date_time_format: DirectHandle<JSDateTimeFormat>,
@@ -7413,11 +7538,11 @@ pub unsafe fn PartitionDateTimeRangePattern_JSArray_f8da(
     // 1. Let x be TimeClip(x).
     // 2. If x is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut x) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7430,11 +7555,11 @@ pub unsafe fn PartitionDateTimeRangePattern_JSArray_f8da(
     // 3. Let y be TimeClip(y).
     // 4. If y is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut y) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7456,11 +7581,11 @@ pub unsafe fn PartitionDateTimeRangePattern_JSArray_f8da(
     );
     let _format = rt::guard(&raw mut format);
     if format.get().is_null() {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7481,7 +7606,7 @@ pub unsafe fn PartitionDateTimeRangePattern_JSArray_f8da(
     let calendar: *const crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar =
         ((**(this_1 as *const *const DateFormat_vtable)).getCalendar)(this_1);
     // is_plain is false since this is a non-Temporal codepath
-    CallICUFormatRange_JSArray_5fbf(isolate, date_time_format, format.get(), calendar, false, x, y)
+    CallICUFormatRange_JSArray_5fbf(isolate, date_time_format, format.get(), calendar, /* is_plain */ false, x, y)
 }
 
 pub unsafe fn PartitionDateTimeRangePattern_String__FormattedToString(
@@ -7494,11 +7619,11 @@ pub unsafe fn PartitionDateTimeRangePattern_String__FormattedToString(
     // 1. Let x be TimeClip(x).
     // 2. If x is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut x) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate__), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7511,11 +7636,11 @@ pub unsafe fn PartitionDateTimeRangePattern_String__FormattedToString(
     // 3. Let y be TimeClip(y).
     // 4. If y is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut y) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7537,11 +7662,11 @@ pub unsafe fn PartitionDateTimeRangePattern_String__FormattedToString(
     );
     let _format = rt::guard(&raw mut format);
     if format.get().is_null() {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7562,9 +7687,18 @@ pub unsafe fn PartitionDateTimeRangePattern_String__FormattedToString(
     let calendar: *const crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar =
         ((**(this_1 as *const *const DateFormat_vtable)).getCalendar)(this_1);
     // is_plain is false since this is a non-Temporal codepath
-    CallICUFormatRange_String__FormattedToString(isolate, date_time_format, format.get(), calendar, false, x, y)
+    CallICUFormatRange_String__FormattedToString(
+        isolate,
+        date_time_format,
+        format.get(),
+        calendar,
+        /* is_plain */ false,
+        x,
+        y,
+    )
 }
 
+/// The shared code between formatRange and formatRangeToParts
 pub unsafe fn CallICUFormatRange_JSArray_5fbf(
     isolate: *mut Isolate,
     date_time_Format: DirectHandle<JSDateTimeFormat>,
@@ -7582,6 +7716,9 @@ pub unsafe fn CallICUFormatRange_JSArray_5fbf(
     crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar::setTime(c1.op_arrow(), x, &raw mut status);
     crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar::setTime(c2.op_arrow(), y, &raw mut status);
     if is_plain {
+        // 12. If isPlain is true, let timeZone be "+00:00"; else let timeZone be
+        // dateTimeFormat.[[TimeZone]].
+
         setTimeZone(c1.op_arrow(), getGMT());
         setTimeZone(c2.op_arrow(), getGMT());
     }
@@ -7592,11 +7729,11 @@ pub unsafe fn CallICUFormatRange_JSArray_5fbf(
     formatToValue(formatted, format, c1.op_deref(), c2.op_deref(), &raw mut status);
     let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7626,6 +7763,9 @@ pub unsafe fn CallICUFormatRange_String__FormattedToString(
     crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar::setTime(c1.op_arrow(), x, &raw mut status);
     crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar::setTime(c2.op_arrow(), y, &raw mut status);
     if is_plain {
+        // 12. If isPlain is true, let timeZone be "+00:00"; else let timeZone be
+        // dateTimeFormat.[[TimeZone]].
+
         setTimeZone(c1.op_arrow(), getGMT());
         setTimeZone(c2.op_arrow(), getGMT());
     }
@@ -7636,11 +7776,11 @@ pub unsafe fn CallICUFormatRange_String__FormattedToString(
     formatToValue(formatted, format, c1.op_deref(), c2.op_deref(), &raw mut status);
     let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7662,6 +7802,8 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_JSArray_be47(
 ) -> MaybeDirectHandle<JSArray> {
     let x_is_temporal = IsTemporalObject(x_obj);
     let y_is_temporal = IsTemporalObject(y_obj);
+    // These steps come from formatRange/formatRangeToParts
+
     // 4. Let x be ?ToDateTimeFormattable(startDate).
     if !x_is_temporal {
         if !Object::ToNumber_Object_DirectHandle(isolate, x_obj).internal_To_T_const_289_76f8d::<Object>(&raw mut x_obj)
@@ -7681,12 +7823,12 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_JSArray_be47(
     if x_is_temporal || y_is_temporal {
         // a. If ! SameTemporalType(x, y) is false, throw a TypeError exception.
         if !SameTemporalType(x_obj, y_obj) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kInvalidArgumentForTemporal,
                         y_obj,
                     )
@@ -7728,11 +7870,11 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_JSArray_be47(
     );
     let _format = rt::guard(&raw mut format);
     if format.get().is_null() {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7749,6 +7891,7 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_JSArray_be47(
         .op_arrow(),
     );
     let _icu_date_format = rt::guard(&raw mut icu_date_format);
+    // 17. Assert: xFormatRecord.[[IsPlain]] = yFormatRecord.[[IsPlain]].
     let mut result = CallICUFormatRange_JSArray_5fbf(
         isolate,
         date_time_format,
@@ -7783,6 +7926,8 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_String__0754(
 ) -> MaybeDirectHandle<String_> {
     let x_is_temporal = IsTemporalObject(x_obj);
     let y_is_temporal = IsTemporalObject(y_obj);
+    // These steps come from formatRange/formatRangeToParts
+
     // 4. Let x be ?ToDateTimeFormattable(startDate).
     if !x_is_temporal {
         if !Object::ToNumber_Object_DirectHandle(isolate, x_obj).internal_To_T_const_289_76f8d::<Object>(&raw mut x_obj)
@@ -7802,12 +7947,12 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_String__0754(
     if x_is_temporal || y_is_temporal {
         // a. If ! SameTemporalType(x, y) is false, throw a TypeError exception.
         if !SameTemporalType(x_obj, y_obj) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kInvalidArgumentForTemporal,
                         y_obj,
                     )
@@ -7849,11 +7994,11 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_String__0754(
     );
     let _format = rt::guard(&raw mut format);
     if format.get().is_null() {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7870,6 +8015,7 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_String__0754(
         .op_arrow(),
     );
     let _icu_date_format = rt::guard(&raw mut icu_date_format);
+    // 17. Assert: xFormatRecord.[[IsPlain]] = yFormatRecord.[[IsPlain]].
     let mut result = CallICUFormatRange_String__FormattedToString(
         isolate,
         date_time_format,
@@ -7902,10 +8048,12 @@ pub unsafe fn FormatRangeCommon_JSArray_16c8(
     mut y_obj: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<JSArray> {
+    // 4. Let x be ? ToNumber(startDate).
     if !Object::ToNumber_Object_DirectHandle(isolate, x_obj).internal_To_T_const_289_76f8d::<Object>(&raw mut x_obj) {
         return MaybeDirectHandle::<JSArray>::new_NullMaybeType(kNullMaybe);
     }
     let x = Object::NumberValue_Tagged_Object(x_obj.internal_op_deref_const_1a7e3());
+    // 5. Let y be ? ToNumber(endDate).
     if !Object::ToNumber_Object_DirectHandle(isolate, y_obj).internal_To_T_const_289_76f8d::<Object>(&raw mut y_obj) {
         return MaybeDirectHandle::<JSArray>::new_NullMaybeType(kNullMaybe);
     }
@@ -7936,10 +8084,12 @@ pub unsafe fn FormatRangeCommon_String__e8a5(
     mut y_obj: DirectHandle<Object>,
     method_name: *const i8,
 ) -> MaybeDirectHandle<String_> {
+    // 4. Let x be ? ToNumber(startDate).
     if !Object::ToNumber_Object_DirectHandle(isolate, x_obj).internal_To_T_const_289_76f8d::<Object>(&raw mut x_obj) {
         return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
     }
     let x = Object::NumberValue_Tagged_Object(x_obj.internal_op_deref_const_1a7e3());
+    // 5. Let y be ? ToNumber(endDate).
     if !Object::ToNumber_Object_DirectHandle(isolate, y_obj).internal_To_T_const_289_76f8d::<Object>(&raw mut y_obj) {
         return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
     }
@@ -7965,6 +8115,7 @@ pub unsafe fn FormatRangeCommon_String__e8a5(
 }
 
 impl JSDateTimeFormat {
+    /// https://tc39.es/ecma402/#sec-intl.datetimeformat.prototype.formatRange
     pub unsafe fn FormatRange(
         isolate: *mut Isolate,
         date_time_format: DirectHandle<Self>,
@@ -7982,6 +8133,7 @@ impl JSDateTimeFormat {
         FormatRangeCommon_String__e8a5(isolate, date_time_format, x, y, method_name)
     }
 
+    /// https://tc39.es/ecma402/sec-Intl.DateTimeFormat.prototype.formatRangeToParts
     pub unsafe fn FormatRangeToParts(
         isolate: *mut Isolate,
         date_time_format: DirectHandle<Self>,
@@ -8012,7 +8164,7 @@ pub struct JSDateTimeFormat {
     pub flags_: SmiBitFieldMember<JSDateTimeFormat_Flags>,
 }
 
-// ecma-402/#sec-todatetimeoptions
+/// ecma-402/#sec-todatetimeoptions
 pub type JSDateTimeFormat_RequiredOption = i32;
 pub mod js_date_time_format_required_option {
     pub const kDate: i32 = 0;
@@ -8027,7 +8179,7 @@ pub mod js_date_time_format_defaults_option {
     pub const kAll: i32 = 2;
 }
 
-// ecma-402/#sec-properties-of-intl-datetimeformat-instances
+/// ecma-402/#sec-properties-of-intl-datetimeformat-instances
 pub type JSDateTimeFormat_DateTimeStyle = i32;
 pub mod js_date_time_format_date_time_style {
     pub const kUndefined: i32 = 0;
@@ -8037,7 +8189,7 @@ pub mod js_date_time_format_date_time_style {
     pub const kShort: i32 = 4;
 }
 
-// enum for "hourCycle" option.
+/// enum for "hourCycle" option.
 pub type JSDateTimeFormat_HourCycle = i32;
 pub mod js_date_time_format_hour_cycle {
     pub const kUndefined: i32 = 0;

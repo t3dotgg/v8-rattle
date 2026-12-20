@@ -47,7 +47,7 @@ impl FormatRawSinkImpl {
     }
 }
 
-// An abstraction to which conversions write their string data.
+/// An abstraction to which conversions write their string data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatSinkImpl {
@@ -100,35 +100,42 @@ pub mod flags {
     pub const kSignCol: u8 = 1 << 2;
     pub const kAlt: u8 = 1 << 3;
     pub const kZero: u8 = 1 << 4;
+    /// This is not a real flag. It just exists to turn off kBasic when no other
+    /// flags are set. This is for when width/precision are specified, or a length
+    /// modifier affects the behavior ("%lc").
     pub const kNonBasic: u8 = 1 << 5;
 }
 
-// This type should not be referenced, it exists only to provide labels
-// internally that match the values declared in FormatConversionChar in
-// str_format.h. This is meant to allow internal libraries to use the same
-// declared interface type as the public interface
-// (absl::StrFormatConversionChar) while keeping the definition in a public
-// header.
-// Internal libraries should use the form
-// `FormatConversionCharInternal::c`, `FormatConversionCharInternal::kNone` for
-// comparisons.  Use in switch statements is not recommended due to a bug in how
-// gcc 4.9 -Wswitch handles declared but undefined enums.
+// clang-format on
+
+/// This type should not be referenced, it exists only to provide labels
+/// internally that match the values declared in FormatConversionChar in
+/// str_format.h. This is meant to allow internal libraries to use the same
+/// declared interface type as the public interface
+/// (absl::StrFormatConversionChar) while keeping the definition in a public
+/// header.
+/// Internal libraries should use the form
+/// `FormatConversionCharInternal::c`, `FormatConversionCharInternal::kNone` for
+/// comparisons.  Use in switch statements is not recommended due to a bug in how
+/// gcc 4.9 -Wswitch handles declared but undefined enums.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatConversionCharInternal {
     pub _empty: u8,
 }
 
-// clang-format off
+/// clang-format off
 pub type FormatConversionCharInternal_Enum = u8;
 pub mod format_conversion_char_internal_enum {
     pub const c: u8 = 0;
+    /// text
     pub const s: u8 = 1;
     pub const d: u8 = 2;
     pub const i: u8 = 3;
     pub const o: u8 = 4;
     pub const u: u8 = 5;
     pub const x: u8 = 6;
+    /// int
     pub const X: u8 = 7;
     pub const f: u8 = 8;
     pub const F: u8 = 9;
@@ -137,9 +144,11 @@ pub mod format_conversion_char_internal_enum {
     pub const g: u8 = 12;
     pub const G: u8 = 13;
     pub const a: u8 = 14;
+    /// float
     pub const A: u8 = 15;
     pub const n: u8 = 16;
     pub const p: u8 = 17;
+    /// misc
     pub const v: u8 = 18;
     pub const kNone: u8 = 19;
 }
@@ -174,7 +183,7 @@ pub unsafe fn FormatConversionCharToConvInt(c: FormatConversionChar) -> usize {
     1usize.wrapping_shl(1i32.wrapping_add(c as i32) as u32)
 }
 
-// Checks whether all the characters in `c` are contained in `set`
+/// Checks whether all the characters in `c` are contained in `set`
 #[inline]
 pub unsafe fn Contains(set: FormatConversionCharSet, c: FormatConversionChar) -> bool {
     (set & FormatConversionCharToConvInt(c)) != 0

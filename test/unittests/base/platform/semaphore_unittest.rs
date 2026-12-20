@@ -32,6 +32,7 @@ pub static kAlphabet: rt::Const<[i8; 6]> = rt::Const::new(rt::chars(b"XKOAD"));
 
 pub const kAlphabetSize: usize = size_of::<[i8; 6]>() - 1;
 
+/// GCD(buffer size, alphabet size) = 1
 pub const kBufferSize: usize = 987;
 
 pub const kDataSize: usize = kBufferSize * kAlphabetSize * 10;
@@ -602,6 +603,7 @@ impl Semaphore_WaitFor_Test {
         rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
+        // Semaphore not signalled - timeout.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Semaphore::WaitFor(

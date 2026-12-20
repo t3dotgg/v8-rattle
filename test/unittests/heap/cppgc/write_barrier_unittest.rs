@@ -564,7 +564,7 @@ impl ExpectNoWriteBarrierFires {
         for object in rt::values(objects.begin(), objects.end()) {
             let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object);
             let a_10 = HeapObjectHeader::IsMarked_0(header);
-            vector_pair_HeapObjectHeader_ptr_bool::__Cr_emplace_back_T_T_1088_e37cb(
+            vector_pair_HeapObjectHeader_ptr_bool::__Cr_emplace_back_T_T_1091_e37cb(
                 &raw mut (*this).headers_,
                 header,
                 a_10,
@@ -771,10 +771,9 @@ impl WriteBarrierTest {
             rt::temp!(t_5, unique_ptr_Marker);
             let p_1 = (*this).internal_heap_;
             *t_4.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base);
-            let a_2 = (*t_4.live()).get();
             *t_5.p() = make_unique_Marker_0(
                 p_1 as *mut HeapBase,
-                &raw mut (*a_2).base.base,
+                &raw mut (*(*t_4.live()).get()).base.base,
                 IncrementalMarkingScope::kIncrementalConfig,
             );
             let a_3 = t_5.live();
@@ -846,6 +845,10 @@ impl NoWriteBarrierTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { TestWithHeap::dtor(this as *mut TestWithHeap); }
 }
+
+// =============================================================================
+// Basic support. ==============================================================
+// =============================================================================
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -934,6 +937,9 @@ impl WriteBarrierTest_EnableDisableIncrementalMarking_Test {
         WriteBarrierTest::ctor(this as *mut WriteBarrierTest);
         *(this as *mut *const rt::Table) =
             &raw const WriteBarrierTest_EnableDisableIncrementalMarking_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // Basic support. ==============================================================
+        // =============================================================================
     }
 }
 
@@ -2046,6 +2052,10 @@ impl WriteBarrierTest_MemberCopySentinelValueNoBarrier_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { WriteBarrierTest::dtor(this as *mut WriteBarrierTest); }
 }
+
+// =============================================================================
+// Mixin support. ==============================================================
+// =============================================================================
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3206,9 +3216,12 @@ impl GCedWithInlinedArray {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, value2: *mut GCed) {
-        rt::construct_array(&raw mut (*this).objects as *mut InlinedObject, 4usize, |e_1| *e_1 = InlinedObject::new());
-        let p_2 = &raw mut (*this).objects[2].ref_;
-        BasicMember_GCed_ccab::internal_ctor_T_5f805(p_2, value2);
+        rt::construct_array(
+            &raw mut (*this).objects as *mut InlinedObject,
+            rt::len(&raw const (*this).objects),
+            |e_1| *e_1 = InlinedObject::new(),
+        );
+        BasicMember_GCed_ccab::internal_ctor_T_5f805(&raw mut (*this).objects[2].ref_, value2);
     }
 
     #[inline]

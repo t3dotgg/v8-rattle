@@ -18,6 +18,9 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Smi;
 
 impl PropertyDetails {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Conversion for storing details as Object.
     #[inline]
     pub unsafe fn new_Tagged_Smi(smi: Tagged_Smi) -> Self { Self { value_: smi.value() as u32 } }
 
@@ -33,7 +36,7 @@ impl PropertyDetails {
     pub unsafe fn field_width_in_words(self) -> i32 { 1 }
 }
 
-// ES6 6.1.7.1
+/// ES6 6.1.7.1
 pub type PropertyAttributes = u32;
 pub const NONE: PropertyAttributes = None_;
 pub const READ_ONLY: PropertyAttributes = ReadOnly;
@@ -42,6 +45,7 @@ pub const DONT_DELETE: PropertyAttributes = DontDelete;
 pub const ALL_ATTRIBUTES_MASK: PropertyAttributes = READ_ONLY | DONT_ENUM | DONT_DELETE;
 pub const SEALED: PropertyAttributes = DONT_DELETE;
 pub const FROZEN: PropertyAttributes = SEALED | READ_ONLY;
+/// Used in runtime to indicate a property is absent.
 pub const ABSENT: PropertyAttributes = 64;
 
 #[inline(always)]
@@ -57,24 +61,24 @@ pub const SKIP_SYMBOLS: PropertyFilter = 16;
 pub const PRIVATE_NAMES_ONLY: PropertyFilter = 32;
 pub const ENUMERABLE_STRINGS: PropertyFilter = ONLY_ENUMERABLE | SKIP_SYMBOLS;
 
-// Order of kinds is significant.
-// Must fit in the BitField PropertyDetails::KindField.
+/// Order of kinds is significant.
+/// Must fit in the BitField PropertyDetails::KindField.
 pub type PropertyKind = i32;
 pub mod property_kind {
     pub const kData: i32 = 0;
     pub const kAccessor: i32 = 1;
 }
 
-// Order of modes is significant.
-// Must fit in the BitField PropertyDetails::LocationField.
+/// Order of modes is significant.
+/// Must fit in the BitField PropertyDetails::LocationField.
 pub type PropertyLocation = i32;
 pub mod property_location {
     pub const kField: i32 = 0;
     pub const kDescriptor: i32 = 1;
 }
 
-// Order of modes is significant.
-// Must fit in the BitField PropertyDetails::ConstnessField.
+/// Order of modes is significant.
+/// Must fit in the BitField PropertyDetails::ConstnessField.
 pub type PropertyConstness = i32;
 pub mod property_constness {
     pub const kMutable: i32 = 0;
@@ -94,6 +98,9 @@ impl Representation {
     pub const kDouble: Representation_Kind = 2;
     pub const kHeapObject: Representation_Kind = 3;
     pub const kTagged: Representation_Kind = 4;
+    /// This representation is used for WasmObject fields and basically means
+    /// that the actual field type information must be taken from the Wasm RTT
+    /// associated with the map.
     pub const kWasmValue: Representation_Kind = 5;
     pub const kNumRepresentations: Representation_Kind = 6;
 
@@ -124,8 +131,8 @@ impl Representation {
     #[inline]
     pub unsafe fn Equals(self, other: Self) -> bool { self.kind_ == other.kind_ }
 
-    // Returns true if a change from this representation to a more general one
-    // might cause a map deprecation.
+    /// Returns true if a change from this representation to a more general one
+    /// might cause a map deprecation.
     #[inline]
     pub unsafe fn MightCauseMapDeprecation(self) -> bool {
         // HeapObject to tagged representation change can be done in-place.
@@ -136,6 +143,9 @@ impl Representation {
         if self.IsTagged() || self.IsHeapObject() || self.IsDouble() || self.IsWasmValue() {
             return false;
         }
+        // None to double and smi to double representation changes require
+        // deprecation, because doubles might require box allocation, see
+        // CanBeInPlaceChangedTo().
         true
     }
 
@@ -161,9 +171,9 @@ impl Representation {
         true
     }
 
-    // Return the most generic representation that this representation can be
-    // changed to in-place. If an in-place representation change is not allowed,
-    // then this will return the current representation.
+    /// Return the most generic representation that this representation can be
+    /// changed to in-place. If an in-place representation change is not allowed,
+    /// then this will return the current representation.
     #[inline]
     pub unsafe fn MostGenericInPlaceChange(self) -> Self {
         if self.IsWasmValue() {
@@ -240,41 +250,48 @@ impl Representation {
 
 pub const kDescriptorIndexBitCount: i32 = 10;
 
-// The maximum bits to describe the first offset of the first field in an
-// object. Limits the space available for the header and the embedder fields.
+/// The maximum bits to describe the first offset of the first field in an
+/// object. Limits the space available for the header and the embedder fields.
 pub const kFirstInobjectPropertyOffsetBitCount: i32 = 8;
 
-// The maximum number of descriptors we want in a descriptor array.  It should
-// fit in a page and also the following should hold:
-// kMaxNumberOfDescriptors + kFieldsAdded <= PropertyArray::kMaxLength.
+/// The maximum number of descriptors we want in a descriptor array.  It should
+/// fit in a page and also the following should hold:
+/// kMaxNumberOfDescriptors + kFieldsAdded <= PropertyArray::kMaxLength.
 pub const kMaxNumberOfDescriptors: i32 = (1 << kDescriptorIndexBitCount) - 4;
 
 pub const kInvalidEnumCacheSentinel: i32 = (1 << kDescriptorIndexBitCount) - 1;
 
-// A PropertyCell's property details contains a cell type that is meaningful if
-// the cell is still valid (does not hold the hole).
+/// A PropertyCell's property details contains a cell type that is meaningful if
+/// the cell is still valid (does not hold the hole).
 pub type PropertyCellType = i32;
 pub mod property_cell_type {
+    /// Cell will no longer be tracked as constant.
     pub const kMutable: i32 = 0;
+    /// The PREMONOMORPHIC of property cells.
     pub const kUndefined: i32 = 1;
+    /// Cell has been assigned only once.
     pub const kConstant: i32 = 2;
+    /// Cell has been assigned only one type.
     pub const kConstantType: i32 = 3;
+    /// Temporary value indicating an ongoing property cell state transition. Only
+    /// observable by a background thread.
     pub const kInTransition: i32 = 4;
+    /// Value for dictionaries not holding cells, must be 0:
     pub const kNoCell: i32 = kMutable;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldStorageLocation {
-    // Offset from the start of the field storage, whether it's the JSObject for
-    // in-object properties or the PropertyArray for out-of-object properties.
+    /// Offset from the start of the field storage, whether it's the JSObject for
+    /// in-object properties or the PropertyArray for out-of-object properties.
     pub offset_in_words: u16,
     pub is_in_object: bool,
 }
 
 impl FieldStorageLocation {
-    // We don't have OFFSET_OF_DATA_START(PropertyArray) here so hard-code
-    // the value 2 (map + length). This is asserted elsewhere.
+    /// We don't have OFFSET_OF_DATA_START(PropertyArray) here so hard-code
+    /// the value 2 (map + length). This is asserted elsewhere.
     pub const kFirstOutOfObjectOffsetInWords: u16 = 2;
 
     #[inline]
@@ -303,8 +320,8 @@ impl FieldStorageLocation {
     }
 }
 
-// PropertyDetails captures type and attributes for a property.
-// They are used both in property dictionaries and instance descriptors.
+/// PropertyDetails captures type and attributes for a property.
+/// They are used both in property dictionaries and instance descriptors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyDetails {
@@ -312,7 +329,7 @@ pub struct PropertyDetails {
 }
 
 impl PropertyDetails {
-    // Property details for global dictionary properties.
+    /// Property details for global dictionary properties.
     #[inline]
     pub unsafe fn new_PropertyKind_PropertyAttributes_PropertyCellTyp(
         kind: PropertyKind,
@@ -333,7 +350,7 @@ impl PropertyDetails {
         }
     }
 
-    // Property details for dictionary mode properties/elements.
+    /// Property details for dictionary mode properties/elements.
     #[inline]
     pub unsafe fn new_PropertyKind_PropertyAttributes_PropertyConstne(
         kind: PropertyKind,
@@ -356,7 +373,7 @@ impl PropertyDetails {
         }
     }
 
-    // Property details for fast mode properties.
+    /// Property details for fast mode properties.
     #[inline]
     pub unsafe fn internal_new_PropertyKind_PropertyAttributes_PropertyLocatio_a1a6b(
         kind: PropertyKind,
@@ -380,8 +397,8 @@ impl PropertyDetails {
         }
     }
 
-    // Property details describing a fast mode property without specifying its
-    // actual index.
+    /// Property details describing a fast mode property without specifying its
+    /// actual index.
     #[inline]
     pub unsafe fn internal_new_PropertyKind_PropertyAttributes_PropertyLocatio_79c96(
         kind: PropertyKind,
@@ -588,13 +605,21 @@ impl PropertyDetails {
     pub const kForTransitions: PropertyDetails_PrintMode = PropertyDetails::kPrintAttributes;
     pub const kPrintFull: PropertyDetails_PrintMode = -1;
 
-    // Encodes those property details for non-global dictionary properties
-    // with an enumeration index of 0 as a single byte.
+    /// Encodes those property details for non-global dictionary properties
+    /// with an enumeration index of 0 as a single byte.
     #[inline]
-    pub unsafe fn ToByte(this: *mut Self) -> u8 { (*this).value_ as u8 }
+    pub unsafe fn ToByte(this: *mut Self) -> u8 {
+        // We only care about the value of KindField, ConstnessField, and
+        // AttributesField. We've statically asserted earlier that these fields fit
+        // into a byte together.
 
-    // Only to be used for bytes obtained by ToByte. In particular, only used for
-    // non-global dictionary properties.
+        // Only to be used when the enum index isn't actually maintained
+        // by the PropertyDetails:
+        (*this).value_ as u8
+    }
+
+    /// Only to be used for bytes obtained by ToByte. In particular, only used for
+    /// non-global dictionary properties.
     #[inline]
     pub unsafe fn FromByte(encoded_details: u8) -> Self {
         // The 0-extension to 32bit sets PropertyLocation to kField,
@@ -651,15 +676,15 @@ impl PropertyDetails {
     pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
 }
 
-// kField location is more general than kDescriptor, kDescriptor generalizes
-// only to itself.
+/// kField location is more general than kDescriptor, kDescriptor generalizes
+/// only to itself.
 #[inline]
 pub unsafe fn IsGeneralizableTo(a: PropertyLocation, b: PropertyLocation) -> bool {
     b == property_location::kField || a == property_location::kDescriptor
 }
 
-// PropertyConstness::kMutable constness is more general than
-// VariableMode::kConst, VariableMode::kConst generalizes only to itself.
+/// PropertyConstness::kMutable constness is more general than
+/// VariableMode::kConst, VariableMode::kConst generalizes only to itself.
 #[inline]
 pub unsafe fn IsGeneralizableTo_PropertyConstness(a: PropertyConstness, b: PropertyConstness) -> bool {
     b == property_constness::kMutable || a == property_constness::kConst

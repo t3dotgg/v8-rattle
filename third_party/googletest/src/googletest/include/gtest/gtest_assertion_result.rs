@@ -46,12 +46,12 @@ use crate::test_::unittests::heap::cppgc::member_unittest::GCed;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssertionResult {
-    // Stores result of the assertion predicate.
+    /// Stores result of the assertion predicate.
     pub success_: bool,
-    // Stores the message describing the condition in case the expectation
-    // construct is not satisfied with the predicate's outcome.
-    // Referenced via a pointer to avoid taking too much stack frame space
-    // with test assertions.
+    /// Stores the message describing the condition in case the expectation
+    /// construct is not satisfied with the predicate's outcome.
+    /// Referenced via a pointer to avoid taking too much stack frame space
+    /// with test assertions.
     pub message_: unique_ptr_string,
 }
 
@@ -64,13 +64,13 @@ impl AssertionResult {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_string::__Cr_dtor_d8c1c(&raw mut (*this).message_); }
 
-    // Used in the EXPECT_TRUE/FALSE(bool_expression).
-    //
-    // T must be contextually convertible to bool.
-    //
-    // The second parameter prevents this overload from being considered if
-    // the argument is implicitly convertible to AssertionResult. In that case
-    // we want AssertionResult's copy constructor to be used.
+    /// Used in the EXPECT_TRUE/FALSE(bool_expression).
+    ///
+    /// T must be contextually convertible to bool.
+    ///
+    /// The second parameter prevents this overload from being considered if
+    /// the argument is implicitly convertible to AssertionResult. In that case
+    /// we want AssertionResult's copy constructor to be used.
     #[inline]
     pub unsafe fn testing_new_T_161_bfa59<T: Copy, U: Copy>(success: *mut BasicCrossThreadPersistent<T, U>) -> Self {
         Self { success_: BasicCrossThreadPersistent::<T, U>::to_bool(success), message_: unique_ptr_string::new_157() }
@@ -102,8 +102,8 @@ impl AssertionResult {
         Self { success_: success.to_bool(), message_: unique_ptr_string::new_157() }
     }
 
-    // Similar to the mutable overload, but for cases where mutability is
-    // unnecessary or problematic (e.g., bitfields).
+    /// Similar to the mutable overload, but for cases where mutability is
+    /// unnecessary or problematic (e.g., bitfields).
     #[inline]
     pub unsafe fn testing_new_T_168_6fdf1<T: Copy>(success: *mut T) -> Self {
         Self { success_: !success.is_null(), message_: unique_ptr_string::new_157() }
@@ -114,7 +114,7 @@ impl AssertionResult {
         Self { success_: !success.is_null(), message_: unique_ptr_string::new_157() }
     }
 
-    // Streams a custom failure message into this object.
+    /// Streams a custom failure message into this object.
     #[inline]
     pub unsafe fn op_shl<const N: usize>(this: *mut Self, value: *const [i8; N]) -> *mut Self {
         {
@@ -135,14 +135,15 @@ impl AssertionResult {
         Self { success_: success, message_: unique_ptr_string::new_157() }
     }
 
-    // Returns true if and only if the assertion succeeded.
+    /// Returns true if and only if the assertion succeeded.
+    /// NOLINT
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool { (*this).success_ }
 
-    // Returns the text streamed into this AssertionResult. Test assertions
-    // use it when they fail (i.e., the predicate's outcome doesn't match the
-    // assertion's expectation). When nothing has been streamed into the
-    // object, returns an empty string.
+    /// Returns the text streamed into this AssertionResult. Test assertions
+    /// use it when they fail (i.e., the predicate's outcome doesn't match the
+    /// assertion's expectation). When nothing has been streamed into the
+    /// object, returns an empty string.
     #[inline]
     pub unsafe fn message(this: *const Self) -> *const i8 {
         if !op_eq::<string, __Cr_default_delete_b7b17<string>>((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
@@ -152,7 +153,7 @@ impl AssertionResult {
         }
     }
 
-    // Deprecated; please use message() instead.
+    /// Deprecated; please use message() instead.
     #[inline]
     pub unsafe fn failure_message(this: *const Self) -> *const i8 { Self::message(this) }
 
@@ -226,7 +227,7 @@ impl AssertionResult {
         this
     }
 
-    // Appends the contents of message to message_.
+    /// Appends the contents of message to message_.
     #[inline]
     pub unsafe fn AppendMessage(this: *mut Self, a_message: *const Message) {
         if op_eq::<string, __Cr_default_delete_b7b17<string>>((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
@@ -248,10 +249,10 @@ impl AssertionResult {
     }
 }
 
-// A pair containing the result that an assertion is evaluating, and the
-// expected result (true, false).
-//
-// Contains a conversion operator that indicates whether the two match.
+/// A pair containing the result that an assertion is evaluating, and the
+/// expected result (true, false).
+///
+/// Contains a conversion operator that indicates whether the two match.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssertionResultExpectation {

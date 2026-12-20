@@ -106,15 +106,15 @@ pub unsafe fn __lower_bound_bisecting_92d9(
     __first
 }
 
-// One-sided binary search, aka meta binary search, has been in the public domain for decades, and has the general
-// advantage of being \Omega(1) rather than the classic algorithm's \Omega(log(n)), with the downside of executing at
-// most 2*log(n) comparisons vs the classic algorithm's exact log(n). There are two scenarios in which it really shines:
-// the first one is when operating over non-random-access iterators, because the classic algorithm requires knowing the
-// container's size upfront, which adds \Omega(n) iterator increments to the complexity. The second one is when you're
-// traversing the container in order, trying to fast-forward to the next value: in that case, the classic algorithm
-// would yield \Omega(n*log(n)) comparisons and, for non-random-access iterators, \Omega(n^2) iterator increments,
-// whereas the one-sided version will yield O(n) operations on both counts, with a \Omega(log(n)) bound on the number of
-// comparisons.
+/// One-sided binary search, aka meta binary search, has been in the public domain for decades, and has the general
+/// advantage of being \Omega(1) rather than the classic algorithm's \Omega(log(n)), with the downside of executing at
+/// most 2*log(n) comparisons vs the classic algorithm's exact log(n). There are two scenarios in which it really shines:
+/// the first one is when operating over non-random-access iterators, because the classic algorithm requires knowing the
+/// container's size upfront, which adds \Omega(n) iterator increments to the complexity. The second one is when you're
+/// traversing the container in order, trying to fast-forward to the next value: in that case, the classic algorithm
+/// would yield \Omega(n*log(n)) comparisons and, for non-random-access iterators, \Omega(n^2) iterator increments,
+/// whereas the one-sided version will yield O(n) operations on both counts, with a \Omega(log(n)) bound on the number of
+/// comparisons.
 #[inline]
 pub unsafe fn __lower_bound_onesided_16b3(
     mut __first: __tree_const_iterator_usize_1501,

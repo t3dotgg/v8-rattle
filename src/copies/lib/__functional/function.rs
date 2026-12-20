@@ -534,8 +534,8 @@ use crate::src::zone::zone::Zone;
 pub unsafe fn __is_null_fn(__ptr: Option<unsafe fn(*mut Heap, usize, usize, bool)>) -> bool { !__ptr.is_some() }
 
 impl __policy {
-    // Returns a pointer to a static policy object suitable for the functor
-    // type.
+    /// Returns a pointer to a static policy object suitable for the functor
+    /// type.
     #[inline]
     pub unsafe fn __function___create_Lambda_367_2aa15() -> *const Self {
         __function___policy___create_Lambda___policy_381_8ff86.p()
@@ -14674,6 +14674,7 @@ impl rt::Destroy for __Cr_function_8eaa9<usize, *mut rt::c_void> {
 }
 
 impl __Cr_function_8eaa9<i32, bool> {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn __Cr_new_31f15() -> Self { Self { __f_: __function___policy_func_fn_c8253::__function_new_92cd6() } }
 
@@ -16130,11 +16131,13 @@ impl __Cr_function_fn_d0930 {
         this
     }
 
+    /// function modifiers:
     #[inline]
     pub unsafe fn swap(this: *mut Self, __f: *mut Self) {
         __policy_func::<unsafe fn(*const __policy_storage)>::swap(&raw mut (*this).__f_, &raw mut (*__f).__f_);
     }
 
+    /// function capacity:
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool {
         __policy_func::<unsafe fn(*const __policy_storage)>::to_bool(&raw const (*this).__f_)
@@ -16222,6 +16225,7 @@ impl __Cr_function_fn_90cbb {
         __function___policy_func_fn_0a8ea::swap(&raw mut (*this).__f_, &raw mut (*__f).__f_);
     }
 
+    /// function invocation:
     #[inline]
     pub unsafe fn call_i32(
         this: *const Self,

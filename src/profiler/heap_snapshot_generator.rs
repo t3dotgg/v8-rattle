@@ -313,27 +313,35 @@ pub unsafe fn CollectScopeTree(
     info.depth = depth;
     let mut context_vars = __Cr_vector_Variable_ptr_71979::new();
     let _context_vars = rt::guard(&raw mut context_vars);
-    if !Scope::is_script_scope(scope) {
-        if !Scope::is_class_scope(scope) {
-            if !Scope::inner_scope_calls_eval(scope) {
-                // In all other cases record the context-allocated variables.
-                let range_1 = Scope::locals(scope);
-                let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
-                let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
-                while !begin_1.op_eq(end_1) {
-                    let mut var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
-                    if Variable::IsContextSlot(var) {
-                        __Cr_vector_Variable_ptr_71979::__Cr_push_back_T_7444b(&raw mut context_vars, var);
-                    }
-                    ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
-                }
-                sort_8bdc(
-                    __Cr_vector_Variable_ptr_71979::begin(&raw mut context_vars),
-                    __Cr_vector_Variable_ptr_71979::end(&raw mut context_vars),
-                    CollectScopeTree_Lambda { _empty: 0 },
-                );
+    if Scope::is_script_scope(scope) {
+        // Script scopes contain global lexical variables (let/const) that can be
+        // accessed across different scripts, for which uses are not tracked. Omit
+        // context variables to disable dead context analysis.
+    } else if Scope::is_class_scope(scope) {
+        // Class scopes contain private fields and methods for which uses across
+        // closures are currently not tracked. Omit context variables to disable
+        // dead context analysis.
+    } else if Scope::inner_scope_calls_eval(scope) {
+        // If this scope or any of its inner scopes contains a direct eval call,
+        // variables might be dynamically accessed at runtime. Omit context
+        // variables to disable dead context analysis.
+    } else {
+        // In all other cases record the context-allocated variables.
+        let range_1 = Scope::locals(scope);
+        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
+        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+        while !begin_1.op_eq(end_1) {
+            let mut var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            if Variable::IsContextSlot(var) {
+                __Cr_vector_Variable_ptr_71979::__Cr_push_back_T_7444b(&raw mut context_vars, var);
             }
+            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
         }
+        sort_8bdc(
+            __Cr_vector_Variable_ptr_71979::begin(&raw mut context_vars),
+            __Cr_vector_Variable_ptr_71979::end(&raw mut context_vars),
+            CollectScopeTree_Lambda { _empty: 0 },
+        );
     }
     info.scope_context_vars_count = __Cr_vector_Variable_ptr_71979::size(&raw const context_vars) as u32;
     for var in rt::values(
@@ -910,8 +918,8 @@ impl HeapSnapshot {
     }
 }
 
-// We split IDs on evens for embedder objects (see
-// HeapObjectsMap::GenerateId) and odds for native objects.
+/// We split IDs on evens for embedder objects (see
+/// HeapObjectsMap::GenerateId) and odds for native objects.
 pub static HeapObjectsMap_kInternalRootObjectId: rt::Const<u32> = rt::Const::new(1);
 
 pub static HeapObjectsMap_kGcRootsObjectId: rt::Const<u32> = rt::Const::new(3);
@@ -1222,7 +1230,7 @@ impl HeapObjectsMap {
 
     pub unsafe fn PushHeapObjectsStats(this: *mut Self, stream: *mut OutputStream, timestamp_us: *mut isize) -> u32 {
         Self::UpdateHeapObjectsMap(this);
-        vector_TimeInterval::emplace_back_u32_ref_u32_ref_1088(&raw mut (*this).time_intervals_, (*this).next_id_);
+        vector_TimeInterval::emplace_back_u32_ref_u32_ref_1091(&raw mut (*this).time_intervals_, (*this).next_id_);
         let prefered_chunk_size: i32 = ((**(stream as *const *const OutputStream_vtable)).GetChunkSize)(stream);
         let mut stats_buffer = vector_HeapStatsUpdate::new();
         let _stats_buffer = rt::guard(&raw mut stats_buffer);
@@ -2368,6 +2376,8 @@ impl V8HeapExplorer {
             instance_types::WASM_NULL_TYPE => return c"system / WasmNull".as_ptr(),
             _ => {}
         }
+        // Avoid undefined behavior for enum values not handled by the exhaustive
+        // switch, since they're read from inside the sandbox.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -2734,6 +2744,8 @@ impl IndexedReferencesExtractor {
         start: CompressedMaybeObjectSlot,
         end: CompressedMaybeObjectSlot,
     ) {
+        // [start,end) must be a sub-region of [parent_start_, parent_end), i.e.
+        // all the slots must point inside the object.
         let _cmp = CmpLEImpl_90f3((*this).parent_start_, start);
         rt::check!(_cmp, V8_Fatal, c"parent_start_ <= start");
         let _cmp = CmpLEImpl_90f3(end, (*this).parent_end_);
@@ -2818,10 +2830,10 @@ impl IndexedReferencesExtractor {
                 &mut vector_bool::op_index(&raw mut (*(*this).generator_).visited_fields_, field_index as usize),
                 false,
             );
-        } else if !(IsCode_Tagged_HeapObject(host)
-            || IsFeedbackCell_Tagged_HeapObject(host)
-            || IsInstructionStream(host))
+        } else if IsCode_Tagged_HeapObject(host) || IsFeedbackCell_Tagged_HeapObject(host) || IsInstructionStream(host)
         {
+            // Nothing to do: the Code object is tracked as part of the JSFunction.
+        } else {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
@@ -4156,9 +4168,9 @@ pub struct Struct {
     pub name: *const i8,
 }
 
-// These static arrays are used to prevent excessive code-size in
-// ExtractContextReferences below, which would happen if we called
-// SetInternalReference for every native context field in a macro.
+/// These static arrays are used to prevent excessive code-size in
+/// ExtractContextReferences below, which would happen if we called
+/// SetInternalReference for every native context field in a macro.
 pub static native_context_names: rt::Const<[Struct; 299]> = rt::Const::new([
     Struct { index: Context::GLOBAL_PROXY_INDEX as i32, name: c"global_proxy_object".as_ptr() },
     Struct { index: Context::EMBEDDER_DATA_INDEX as i32, name: c"embedder_data".as_ptr() },
@@ -4755,7 +4767,7 @@ impl V8HeapExplorer {
                 Context::OffsetOfElementAt(Context::EXTENSION_INDEX as i32),
             );
             let mut i: usize = 0;
-            while i < size_of::<[i8; 299]>() {
+            while i < rt::len(native_context_names.p()) {
                 let index = (*(native_context_names.p() as *const Struct).add(i)).index;
                 let name = (*(native_context_names.p() as *const Struct).add(i)).name;
                 Self::SetInternalReference_i8_ptr(
@@ -5094,6 +5106,7 @@ impl V8HeapExplorer {
         // Wasm functions store their wrapper Code on the JSFunction's
         // JSDispatchTable entry rather than on the SharedFunctionInfo, so
         // SharedFunctionInfo::GetCode is not applicable to WasmFunctionData.
+        // V8_ENABLE_WEBASSEMBLY
         if !SharedFunctionInfo::HasWasmFunctionData(
             shared.op_arrow(),
             IsolateForSandbox::new_Isolate(Self::isolate(this)),
@@ -5762,6 +5775,7 @@ impl V8HeapExplorer {
     ) {
         let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
         if !InstructionStream::TryGetCode(istream.op_arrow(), &raw mut code, kAcquireLoad) {
+            // Not yet initialized.
             return;
         }
         Self::TagObject(
@@ -5851,11 +5865,10 @@ impl V8HeapExplorer {
         let maybe_value = Cell::maybe_value(cell.op_arrow());
         let mut heap_object = Tagged_HeapObject::new();
         let mut reference_type: HeapObjectReferenceType = 0;
-        if TaggedImpl::<0, usize>::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p(
-            &raw const maybe_value.base,
-            &raw mut heap_object,
-            &raw mut reference_type,
-        ) {
+        if TaggedImpl::<0, usize>::GetHeapObject_Tagged_HeapObject_ptr_HeapObjectReferenceType_p::<
+            { TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 },
+        >(&raw const maybe_value.base, &raw mut heap_object, &raw mut reference_type)
+        {
             if reference_type == heap_object_reference_type::WEAK {
                 Self::SetWeakReference_i8_ptr(
                     this,
@@ -7229,8 +7242,8 @@ impl RootsReferencesExtractor {
         }
     }
 
-    // Keep this synced with
-    // MarkCompactCollector::RootMarkingVisitor::VisitRunningCode.
+    /// Keep this synced with
+    /// MarkCompactCollector::RootMarkingVisitor::VisitRunningCode.
     #[inline]
     pub unsafe fn VisitRunningCode(
         this: *mut Self,
@@ -7842,7 +7855,7 @@ impl V8HeapExplorer {
                 Tagged_Object::new_TaggedImpl_1_usize(arr.base.base),
                 tag,
                 __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(type_),
-                true,
+                /* overwrite_existing_name= */ true,
             );
             if recursion_limit <= 0 {
                 return;
@@ -8030,6 +8043,9 @@ impl NativeContextEnumerator {
 }
 
 impl V8HeapExplorer {
+    /// Modifies heap. Must not be run during heap traversal. Collects a temporary
+    /// list of NativeContext objects and their tags. The list may be invalidated
+    /// after running GC.
     pub unsafe fn CollectTemporaryNativeContextTags(
         ret: *mut vector_pair_Global_Context_const_i8_ptr,
         this: *mut Self,
@@ -8094,6 +8110,8 @@ impl V8HeapExplorer_CollectTemporaryNativeContextTags_Lambda {
 }
 
 impl V8HeapExplorer {
+    /// Converts the temporary list of NativeContext objects and their tags into
+    /// a map that can be used throughout snapshot generation.
     pub unsafe fn MakeNativeContextTagMap(
         this: *mut Self,
         native_context_tags: *mut vector_pair_Global_Context_const_i8_ptr,
@@ -8331,15 +8349,21 @@ impl EmbedderGraphImpl_V8NodeImpl {
     #[inline]
     pub unsafe fn GetObject(this: *mut Self) -> Tagged_Object { (*this).object_ }
 
-    // Node overrides.
+    /// Node overrides.
     #[inline]
     pub unsafe fn IsEmbedderNode(this: *mut Self) -> bool { false }
 
     #[inline]
-    pub unsafe fn Name(this: *mut Self) -> *const i8 { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn Name(this: *mut Self) -> *const i8 {
+        // The name should be retrieved via GetObject().
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     #[inline]
-    pub unsafe fn SizeInBytes(this: *mut Self) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn SizeInBytes(this: *mut Self) -> usize {
+        // The size should be retrieved via GetObject().
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 }
 
 impl EmbedderGraphImpl {
@@ -8486,11 +8510,11 @@ pub unsafe fn EmbedderGraphNodeType(node: *mut EmbedderGraph_Node) -> HeapEntry_
 }
 
 impl HeapSnapshotGenerator {
-    // static
-    // Merges the names of an embedder node and its wrapper node.
-    // If the wrapper node name contains a tag suffix (part after '/') then the
-    // result is the embedder node name concatenated with the tag suffix.
-    // Otherwise, the result is the embedder node name.
+    /// static
+    /// Merges the names of an embedder node and its wrapper node.
+    /// If the wrapper node name contains a tag suffix (part after '/') then the
+    /// result is the embedder node name concatenated with the tag suffix.
+    /// Otherwise, the result is the embedder node name.
     pub unsafe fn MergeNames(
         names: *mut StringsStorage,
         embedder_name: *const i8,
@@ -8645,6 +8669,8 @@ impl NativeObjectsExplorer {
         );
     }
 
+    /// Returns an entry for a given node, where node may be a V8 node or an
+    /// embedder node. Returns the coresponding wrapper node if present.
     pub unsafe fn EntryForEmbedderGraphNode(this: *mut Self, mut node: *mut EmbedderGraph_Node) -> *mut HeapEntry {
         // Return the entry for the wrapper node if present.
         if !((**(node as *const *const EmbedderGraph_Node_vtable)).WrapperNode)(node).is_null() {
@@ -9086,7 +9112,7 @@ impl HeapSnapshotJSONSerializer {
     }
 }
 
-// type, name, id, self_size, edge_count, trace_node_id, detachedness.
+/// type, name, id, self_size, edge_count, trace_node_id, detachedness.
 pub static HeapSnapshotJSONSerializer_kNodeFieldsCountWithTraceNodeId: rt::Const<i32> = rt::Const::new(7);
 
 pub static HeapSnapshotJSONSerializer_kNodeFieldsCountWithoutTraceNodeId: rt::Const<i32> = rt::Const::new(6);
@@ -9279,6 +9305,11 @@ impl HeapSnapshotJSONSerializer {
 
     pub unsafe fn SerializeSnapshot(this: *mut Self) {
         OutputStreamWriter::AddString((*this).writer_, c"\"meta\":".as_ptr());
+        // The object describing node serialization layout.
+        // We use a set of macros to improve readability.
+
+        // clang-format off
+
         OutputStreamWriter::AddString(
             (*this).writer_,
             c"{\"node_fields\":[\"type\",\"name\",\"id\",\"self_size\",\"edge_count\",".as_ptr(),
@@ -9291,6 +9322,8 @@ impl HeapSnapshotJSONSerializer {
             OutputStreamWriter::AddString((*this).writer_, c"\"number\",".as_ptr());
         }
         OutputStreamWriter::AddString((*this).writer_, c"\"number\",\"number\",\"number\",\"number\"],\"edge_fields\":[\"type\",\"name_or_index\",\"to_node\"],\"edge_types\":[[\"context\",\"element\",\"property\",\"internal\",\"hidden\",\"shortcut\",\"weak\"],\"string_or_number\",\"node\"],\"trace_function_info_fields\":[\"function_id\",\"name\",\"script_name\",\"script_id\",\"line\",\"column\"],\"trace_node_fields\":[\"id\",\"function_info_index\",\"count\",\"size\",\"children\"],\"sample_fields\":[\"timestamp_us\",\"last_assigned_id\"],\"location_fields\":[\"object_index\",\"script_id\",\"script_object_index\",\"line\",\"column\"],\"scope_fields\":[\"script_node_index\",\"scope_id\",\"depth\",\"scope_context_vars_count\",\"scope_uses_count\"],\"scope_context_var_fields\":[\"name\"],\"scope_use_fields\":[\"declaring_scope_id\",\"slot_index\"]}".as_ptr());
+        // clang-format on
+
         OutputStreamWriter::AddString((*this).writer_, c",\"node_count\":".as_ptr());
         OutputStreamWriter::AddNumber_usize(
             (*this).writer_,
@@ -9541,31 +9574,31 @@ impl EntrySourceLocation {
     }
 }
 
-// Describes one scope of the scope tree of a script. Scopes are stored in one
-// flat vector in the snapshot, in pre-order of the scope tree. The tree
-// hierarchy is encoded through the depth of each scope.
-//
-// The context variables declared by the scope and the uses of context
-// variables within the scope are stored in separate flat vectors in the
-// snapshot. Each scope owns the next scope_context_vars_count respectively
-// scope_uses_count entries of those vectors.
+/// Describes one scope of the scope tree of a script. Scopes are stored in one
+/// flat vector in the snapshot, in pre-order of the scope tree. The tree
+/// hierarchy is encoded through the depth of each scope.
+///
+/// The context variables declared by the scope and the uses of context
+/// variables within the scope are stored in separate flat vectors in the
+/// snapshot. Each scope owns the next scope_context_vars_count respectively
+/// scope_uses_count entries of those vectors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceScopeInfo {
-    // The snapshot entry of the script this scope belongs to.
+    /// The snapshot entry of the script this scope belongs to.
     pub script_entry: *mut HeapEntry,
-    // Scope id, unique within the script. Can be negative or zero.
+    /// Scope id, unique within the script. Can be negative or zero.
     pub scope_id: i32,
-    // Depth within the scope tree of the script, the root scope has depth 0.
+    /// Depth within the scope tree of the script, the root scope has depth 0.
     pub depth: i32,
     pub scope_context_vars_count: u32,
     pub scope_uses_count: u32,
 }
 
-// A use of a context-allocated variable: the variable is identified by the
-// scope that declares it together with its index in that scope's context.
-// Uses are collected per scope and stored in one flat vector in the snapshot,
-// see SourceScopeInfo::scope_uses_count.
+/// A use of a context-allocated variable: the variable is identified by the
+/// scope that declares it together with its index in that scope's context.
+/// Uses are collected per scope and stored in one flat vector in the snapshot,
+/// see SourceScopeInfo::scope_uses_count.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceScopeUse {
@@ -9619,20 +9652,20 @@ impl HeapGraphEdge {
     }
 }
 
-// HeapEntry instances represent an entity from the heap (or a special
-// virtual node, e.g. root).
+/// HeapEntry instances represent an entity from the heap (or a special
+/// virtual node, e.g. root).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapEntry {
     pub type_and_index_: u32,
-    // The count is used during the snapshot build phase,
-    // then it gets converted into the index by the |FillChildren| function.
+    /// The count is used during the snapshot build phase,
+    /// then it gets converted into the index by the |FillChildren| function.
     pub children_count_: u32,
     pub self_size_and_detachedness_: usize,
     pub snapshot_: *mut HeapSnapshot,
     pub name_: *const i8,
     pub id_: u32,
-    // id of allocation stack trace top node
+    /// id of allocation stack trace top node
     pub trace_node_id_: u32,
 }
 
@@ -9734,7 +9767,12 @@ impl HeapEntry {
 
 pub type HeapEntry_ReferenceVerification = u32;
 impl HeapEntry {
+    /// Verify that the reference can be found via marking, if verification is
+    /// enabled.
     pub const kVerify: HeapEntry_ReferenceVerification = 0;
+    // Skip verifying that the reference can be found via marking, for any of
+    // the following reasons:
+
     pub const kEphemeron: HeapEntry_ReferenceVerification = 1;
     pub const kOffHeapPointer: HeapEntry_ReferenceVerification = 2;
     pub const kCustomWeakPointer: HeapEntry_ReferenceVerification = 3;
@@ -9758,11 +9796,11 @@ impl HeapEntry {
     }
 }
 
-// HeapSnapshot represents a single heap snapshot. It is stored in
-// HeapProfiler, which is also a factory for
-// HeapSnapshots. All HeapSnapshots share strings copied from JS heap
-// to be able to return them even if they were collected.
-// HeapSnapshotGenerator fills in a HeapSnapshot.
+/// HeapSnapshot represents a single heap snapshot. It is stored in
+/// HeapProfiler, which is also a factory for
+/// HeapSnapshots. All HeapSnapshots share strings copied from JS heap
+/// to be able to return them even if they were collected.
+/// HeapSnapshotGenerator fills in a HeapSnapshot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSnapshot {
@@ -9770,13 +9808,13 @@ pub struct HeapSnapshot {
     pub root_entry_: *mut HeapEntry,
     pub gc_roots_entry_: *mut HeapEntry,
     pub gc_subroot_entries_: [*mut HeapEntry; root::kNumberOfRoots as usize],
-    // For |entries_| we rely on the deque property, that it never reallocates
-    // backing storage, thus all entry pointers remain valid for the duration
-    // of snapshotting.
+    /// For |entries_| we rely on the deque property, that it never reallocates
+    /// backing storage, thus all entry pointers remain valid for the duration
+    /// of snapshotting.
     pub entries_: __Cr_deque_04573<HeapEntry>,
     pub edges_: __Cr_deque_04573<HeapGraphEdge>,
     pub children_: vector_HeapGraphEdge_ptr,
-    // Lookup cache that is lazily initialized on first use.
+    /// Lookup cache that is lazily initialized on first use.
     pub entries_by_id_cache_: flat_hash_map_u32_6e5c,
     pub locations_: vector_EntrySourceLocation,
     pub max_snapshot_js_object_id_: u32,
@@ -9883,11 +9921,11 @@ impl HeapSnapshot {
 pub struct HeapObjectsMap {
     pub next_id_: u32,
     pub next_native_id_: u32,
-    // TODO(jkummerow): Use a map that uses {Address} as the key type.
+    /// TODO(jkummerow): Use a map that uses {Address} as the key type.
     pub entries_map_: PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
     pub entries_: vector_EntryInfo,
     pub time_intervals_: vector_TimeInterval,
-    // Map from NativeObject to EntryInfo index in entries_.
+    /// Map from NativeObject to EntryInfo index in entries_.
     pub merged_native_entries_map_: unordered_map_void_ptr_usize,
     pub heap_: *mut Heap,
 }
@@ -9985,7 +10023,7 @@ impl HeapObjectsMap_EntryInfo {
     pub unsafe fn new(id: u32, addr: usize, size: u32, accessed: bool) -> Self { Self { id, addr, size, accessed } }
 }
 
-// An interface that creates HeapEntries by HeapThings.
+/// An interface that creates HeapEntries by HeapThings.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapEntriesAllocator_vtable {
@@ -10065,7 +10103,7 @@ impl SnapshottingProgressReportingInterface {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// An implementation of V8 heap graph extractor.
+/// An implementation of V8 heap graph extractor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8HeapExplorer {
@@ -10127,12 +10165,12 @@ impl V8HeapExplorer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8HeapExplorer_NativeContextTagInfo {
-    // The tag is an addition provided by the embedder to identify the context.
-    // Typically it's the URL of the iframe or the main thread.
+    /// The tag is an addition provided by the embedder to identify the context.
+    /// Typically it's the URL of the iframe or the main thread.
     pub tag: *const i8,
-    // The postfix gives additional internal information about the object, e.g.
-    // that this object is a prototype ("prototype"), or this object is not yet
-    // used but already exists in an internal cache ("internal cache").
+    /// The postfix gives additional internal information about the object, e.g.
+    /// that this object is a prototype ("prototype"), or this object is not yet
+    /// used but already exists in an internal cache ("internal cache").
     pub postfix: *const i8,
 }
 
@@ -10143,7 +10181,7 @@ impl V8HeapExplorer {
     }
 }
 
-// An implementation of retained native objects extractor.
+/// An implementation of retained native objects extractor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeObjectsExplorer {
@@ -10152,7 +10190,7 @@ pub struct NativeObjectsExplorer {
     pub names_: *mut StringsStorage,
     pub heap_object_map_: *mut HeapObjectsMap,
     pub embedder_graph_entries_allocator_: unique_ptr_HeapEntriesAllocator,
-    // Used during references extraction.
+    /// Used during references extraction.
     pub generator_: *mut HeapSnapshotGenerator,
 }
 
@@ -10173,13 +10211,13 @@ pub struct HeapSnapshotGenerator {
     pub control_: *mut ActivityControl,
     pub v8_heap_explorer_: V8HeapExplorer,
     pub dom_explorer_: NativeObjectsExplorer,
-    // Mapping from HeapThing pointers to HeapEntry indices.
+    /// Mapping from HeapThing pointers to HeapEntry indices.
     pub entries_map_: PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>,
     pub smis_map_: flat_hash_map_i32_d8ae,
     pub int_entries_: flat_hash_map_i32_d8ae,
     pub bool_entries_: [*mut HeapEntry; 2],
     pub string_entries_: flat_hash_map_string_8493,
-    // Used during snapshot generation.
+    /// Used during snapshot generation.
     pub progress_counter_: u32,
     pub progress_total_: u32,
     pub heap_: *mut Heap,

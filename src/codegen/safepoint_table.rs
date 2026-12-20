@@ -37,11 +37,11 @@ use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneDeque;
 
-// Chosen for convenience.
-// PCs start at 1 to make deduplicated early entries count as initialized.
-// Deopt indices start at -1 because a delta of 0 has special meaning (namely
-// "this entry has no deopt index"), and a real index of 0 should be encodable
-// (with delta=1).
+/// Chosen for convenience.
+/// PCs start at 1 to make deduplicated early entries count as initialized.
+/// Deopt indices start at -1 because a delta of 0 has special meaning (namely
+/// "this entry has no deopt index"), and a real index of 0 should be encodable
+/// (with delta=1).
 pub const kImplicitStartPC: i32 = 1;
 
 pub const kImplicitStartDeoptIndex: i32 = -1;
@@ -104,6 +104,7 @@ impl SafepointTable {
     }
 }
 
+/// TODO(jkummerow): Consider a faster encoding scheme.
 #[inline(always)]
 pub unsafe fn emit_uleb(assembler: *mut Assembler, mut value: u32) {
     while value >= 0x80 {
@@ -136,9 +137,9 @@ pub unsafe fn read_uleb(ptr: *mut *const u8) -> u32 {
     result
 }
 
-// Fewer than 7 skipped bits are more efficient to store in the xor mask.
-// Consequence: we can slightly extend the range of a single skip byte by
-// subtracting this value from the encoded value.
+/// Fewer than 7 skipped bits are more efficient to store in the xor mask.
+/// Consequence: we can slightly extend the range of a single skip byte by
+/// subtracting this value from the encoded value.
 pub const kMinSkipBits: i32 = 7;
 
 pub unsafe fn EncodeSafepointEntry(
@@ -201,6 +202,7 @@ pub unsafe fn EncodeSafepointEntry(
         skipped_bits = 0;
     }
     let mut current: u8 = 1;
+    // tag size
     let mut start_of_current = skipped_bits.wrapping_sub(2) as i32;
     let mut end_of_current = start_of_current.wrapping_add(7);
     while !BitVector_IteratorBase::op_eq(&raw const it.base, &raw const end.base) {
@@ -233,7 +235,7 @@ impl EncodeSafepointEntry_Lambda {
     }
 }
 
-// Updates {ptr} as it consumes input.
+/// Updates {ptr} as it consumes input.
 pub unsafe fn DecodeSafepointEntry_0(ptr: *mut *const u8, tagged_slots: *mut UniqueArray<u8, *mut u8>) {
     let first_byte = **ptr;
     if first_byte == 0 {
@@ -247,7 +249,7 @@ pub unsafe fn DecodeSafepointEntry_0(ptr: *mut *const u8, tagged_slots: *mut Uni
         return;
     }
     if (first_byte & 3) == 3 {
-        read_uleb(ptr);
+        read_uleb(ptr); // skip_bits
     }
     let v_1 = *ptr;
     *ptr = v_1.add(1);
@@ -337,6 +339,7 @@ pub unsafe fn DecodeSafepointEntry_1(ptr: *mut *const u8, tagged_slots: *mut Uni
 }
 
 impl SafepointTable {
+    /// Iteration methods.
     pub unsafe fn ResetIteration(this: *mut Self) {
         (*this).ptr_ = (*this).safepoint_table_address_.offset(Self::kHeaderSize as isize);
         SafepointEntry::ResetTaggedSlots(&raw mut (*this).entry_, (*this).stack_slots_);
@@ -426,7 +429,36 @@ impl SafepointTable {
         if (*this).ptr_ == (*this).safepoint_table_address_.offset(Self::kHeaderSize as isize) {
             return;
         }
+        // We could support multiple searches, but currently we have no reason to.
         let pc_offset = pc.wrapping_sub((*this).instruction_start_) as i32;
+        // This iteration is a bit tricky because:
+        // (1) we can only step forward
+        // (2) each step is relatively costly
+        // (3) trampoline PCs are interleaved with regular PCs
+        // (4) we can only return the current entry, which might already be too far.
+        // For regular pc hits, we address this by decoding {next_pc_} as part of
+        // the previous step. For trampoline hits, we have to restart from the
+        // beginning to get back to the entry we need to return.
+        // Consider the following example:
+        //   pc = 10
+        //   pc = 12, trampoline = 20
+        //   pc = 14
+        //   pc = 16, trampoline = 22
+        //   pc = 18
+        // When we enter this function, {next_pc_ == 10}.
+        // If we're looking for:
+        //   - 8: we should return immediately.
+        //   - 10: we should return when entry_.pc_ == 10.
+        //   - 11: we should return when next_pc_ == 12. Can be folded with case "10"
+        //         into one condition: return when next_pc_ > entry_.pc_.
+        //   - 19: we should return when we reach the end, because we haven't found
+        //         any trampoline candidates.
+        //   - 20: we should return when trampoline == 20.
+        //   - 21: when we reach "trampoline == 22", we realize that we're too far,
+        //         so we must restart and iterate until "trampoline == 20".
+        //   - 25: when we reach the end, we realize that we're too far, so we must
+        //         restart and iterate until "trampoline == 22".
+
         let mut trampoline_candidate: i32 = 0;
         while (*this).next_pc_ <= pc_offset && Self::has_more(this) {
             Self::Advance_0(this);
@@ -470,7 +502,36 @@ impl SafepointTable {
         if (*this).ptr_ == (*this).safepoint_table_address_.offset(Self::kHeaderSize as isize) {
             return;
         }
+        // We could support multiple searches, but currently we have no reason to.
         let pc_offset = pc.wrapping_sub((*this).instruction_start_) as i32;
+        // This iteration is a bit tricky because:
+        // (1) we can only step forward
+        // (2) each step is relatively costly
+        // (3) trampoline PCs are interleaved with regular PCs
+        // (4) we can only return the current entry, which might already be too far.
+        // For regular pc hits, we address this by decoding {next_pc_} as part of
+        // the previous step. For trampoline hits, we have to restart from the
+        // beginning to get back to the entry we need to return.
+        // Consider the following example:
+        //   pc = 10
+        //   pc = 12, trampoline = 20
+        //   pc = 14
+        //   pc = 16, trampoline = 22
+        //   pc = 18
+        // When we enter this function, {next_pc_ == 10}.
+        // If we're looking for:
+        //   - 8: we should return immediately.
+        //   - 10: we should return when entry_.pc_ == 10.
+        //   - 11: we should return when next_pc_ == 12. Can be folded with case "10"
+        //         into one condition: return when next_pc_ > entry_.pc_.
+        //   - 19: we should return when we reach the end, because we haven't found
+        //         any trampoline candidates.
+        //   - 20: we should return when trampoline == 20.
+        //   - 21: when we reach "trampoline == 22", we realize that we're too far,
+        //         so we must restart and iterate until "trampoline == 20".
+        //   - 25: when we reach the end, we realize that we're too far, so we must
+        //         restart and iterate until "trampoline == 22".
+
         let mut trampoline_candidate: i32 = 0;
         while (*this).next_pc_ <= pc_offset && Self::has_more(this) {
             Self::Advance_1(this);
@@ -508,6 +569,7 @@ impl SafepointTable {
         &raw mut (*this).entry_
     }
 
+    /// Same, but doesn't populate the result's {tagged_slots()} to save time.
     pub unsafe fn FindEntry_NoStackSlots(this: *mut Self, pc: usize) -> *mut SafepointEntry {
         Self::FindEntryImpl_0(this, pc);
         rt::check!((*this).entry_.base.is_initialized(), V8_Fatal, c"entry_.is_initialized()");
@@ -614,6 +676,9 @@ impl SafepointTable {
 }
 
 impl SafepointTableBuilder {
+    /// Define a new safepoint for the current position in the body. The
+    /// `pc_offset` parameter allows to define a different offset than the current
+    /// pc_offset.
     pub unsafe fn DefineSafepoint(
         ret: *mut SafepointTableBuilder_Safepoint,
         this: *mut Self,
@@ -641,6 +706,7 @@ impl SafepointTableBuilder {
             &raw const (*(*this).previous_entry_).stack_indexes,
             &raw mut common_bits,
         );
+        // There's no differing suffix if all bits were identical.
         __Cr_deque_ed089::<SafepointTableBuilder_CompressedEntry>::emplace_back_i32_ref_u32_ref_2b67(
             &raw mut (*this).entries_.base,
             &raw mut (*(*this).current_entry_).pc,
@@ -650,6 +716,10 @@ impl SafepointTableBuilder {
         );
     }
 
+    /// Find the Deoptimization Info with pc offset {pc} and update its
+    /// trampoline field. Calling this function ensures that the safepoint
+    /// table contains the trampoline PC {trampoline} that replaced the
+    /// return PC {pc} on the stack.
     pub unsafe fn UpdateDeoptimizationInfo(
         this: *mut Self,
         pc: i32,
@@ -671,6 +741,7 @@ impl SafepointTableBuilder {
         index
     }
 
+    /// Emit the safepoint table after the body.
     pub unsafe fn Emit(this: *mut Self, assembler: *mut Assembler, stack_slot_count: i32) {
         // Make sure the safepoint table is properly aligned. Pad with nops.
         Assembler::Align(assembler, InstructionStream::kMetadataAlignment);
@@ -688,7 +759,7 @@ impl SafepointTableBuilder {
         // Emit the table header.
         Assembler::dd(assembler, stack_slot_count as u32);
         let config_offset = AssemblerBase::pc_offset(assembler as *const AssemblerBase);
-        Assembler::dd(assembler, 0);
+        Assembler::dd(assembler, 0); // For "config", will be patched later.
         // Emit entries, sorted by pc offsets.
         let mut implicit_start =
             SafepointTableBuilder_CompressedEntry::new(kImplicitStartPC, 0, 0, std::ptr::null_mut::<BitVector>());
@@ -704,6 +775,7 @@ impl SafepointTableBuilder {
         while !__Cr_op_eq_T_T_4611b::<SafepointTableBuilder_CompressedEntry>(begin_1, end_1) {
             'next: {
                 let entry = begin_1.op_deref() as *const SafepointTableBuilder_CompressedEntry;
+                // Entries are ordered by PC.
                 // Skip identical (except for PC) entries. Note: this could end up
                 // skipping all entries, if they're all identical to {implicit_start}!
                 // The {SafepointTable} decoder can handle that.
@@ -716,8 +788,11 @@ impl SafepointTableBuilder {
                 emit_uleb(assembler, (*entry).pc.wrapping_sub((*previous).pc) as u32);
                 if (*this).has_deopt_data_ {
                     if (*entry).trampoline == SafepointEntryBase::kNoTrampolinePC {
+                        // An entry either has trampoline and deopt index, or none of the two.
                         Assembler::db(assembler, 0);
                     } else {
+                        // Deopt indices and trampoline PCs are increasing.
+                        // Trampoline PCs are larger than regular PCs.
                         emit_uleb(assembler, (*entry).deopt_index.wrapping_sub(last_deopt_index) as u32);
                         last_deopt_index = (*entry).deopt_index;
                         emit_uleb(assembler, (*entry).trampoline.wrapping_sub(last_trampoline) as u32);
@@ -747,21 +822,21 @@ impl SafepointTableBuilder {
     }
 }
 
-// Contract: Xoring the result of this function onto {a}, starting at
-// {common_prefix_bits}, yields a vector with the same bits set as {b}.
-// We consider the vectors to be sets, i.e. they have no upper bound, instead
-// they are assumed to continue with 0-bits to infinity.
-// This implies that both {a} and {b} may be empty ({length() == 0}), which
-// is treated the same as an arbitrary-length vector full of 0-bits.
-// Example:
-//   other:  110010100 (UsedLength() == 7, length() doesn't matter)
-//   this:   110000000 (UsedLength() == 2, length() doesn't matter)
-//   result:     101   (length() == 3), common_prefix_bits=4
-// For identical sets we return {nullptr} and, as an approximation of
-// "infinity", {common_prefix_bits} = kMaxUInt32.
-// For non-nullptr results, {common_prefix_bits} is a meaningful value, and
-// the {length()} of the result indicates the range containing all differing
-// bits, starting at that position.
+/// Contract: Xoring the result of this function onto {a}, starting at
+/// {common_prefix_bits}, yields a vector with the same bits set as {b}.
+/// We consider the vectors to be sets, i.e. they have no upper bound, instead
+/// they are assumed to continue with 0-bits to infinity.
+/// This implies that both {a} and {b} may be empty ({length() == 0}), which
+/// is treated the same as an arbitrary-length vector full of 0-bits.
+/// Example:
+///   other:  110010100 (UsedLength() == 7, length() doesn't matter)
+///   this:   110000000 (UsedLength() == 2, length() doesn't matter)
+///   result:     101   (length() == 3), common_prefix_bits=4
+/// For identical sets we return {nullptr} and, as an approximation of
+/// "infinity", {common_prefix_bits} = kMaxUInt32.
+/// For non-nullptr results, {common_prefix_bits} is a meaningful value, and
+/// the {length()} of the result indicates the range containing all differing
+/// bits, starting at that position.
 pub unsafe fn CompareAndCreateXorPatch(
     zone: *mut Zone,
     v1: *const GrowableBitVector,
@@ -890,7 +965,7 @@ impl SafepointEntry {
         ))
     }
 
-    // For clearing cache entries.
+    /// For clearing cache entries.
     #[inline]
     pub unsafe fn ReleaseData(this: *mut Self) {
         &mut rt::scoped(UniqueArray::<u8, *mut u8>::base_ReleaseData_a075d(&raw mut (*this).tagged_slots_)).0
@@ -931,30 +1006,31 @@ impl SafepointEntry {
     }
 }
 
-// A wrapper class for accessing the safepoint table embedded into the
-// InstructionStream object.
-// This is a "one-shot" object: any of its UpperCamelCase methods consume it.
+/// A wrapper class for accessing the safepoint table embedded into the
+/// InstructionStream object.
+/// This is a "one-shot" object: any of its UpperCamelCase methods consume it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SafepointTable {
     pub instruction_start_: usize,
-    // Safepoint table layout.
+    /// Safepoint table layout.
     pub safepoint_table_address_: *const u8,
     pub stack_slots_: u32,
+    /// Includes header.
     pub byte_length_: u32,
     pub has_tagged_registers_: bool,
     pub has_deopt_data_: bool,
-    // Iteration support.
+    /// Iteration support.
     pub ptr_: *const u8,
     pub end_: *const u8,
     pub entry_: SafepointEntry,
-    // Potentially different from the corresponding fields in {entry_}, because
-    // they're optional. In these standalone fields we store the last existing
-    // value.
+    /// Potentially different from the corresponding fields in {entry_}, because
+    /// they're optional. In these standalone fields we store the last existing
+    /// value.
     pub last_deopt_index_: i32,
     pub last_trampoline_: i32,
-    // Iteration terminates when the next pc would be too large, so we pre-fetch
-    // that.
+    /// Iteration terminates when the next pc would be too large, so we pre-fetch
+    /// that.
     pub next_pc_: i32,
 }
 
@@ -991,6 +1067,98 @@ impl SafepointTable {
     #[inline]
     pub unsafe fn has_more(this: *const Self) -> bool { (*this).ptr_ < (*this).end_ }
 }
+
+// The SafepointTableBuilder is optimized for low memory consumption (both
+// in the Zone during compilation and in the final Code object), so it
+// streams entries into a compressed temporary format, and then compresses them
+// even further when emitting the final encoded representation.
+// The design builds on the assumption that stack slots close to the SP tend
+// to change, whereas stack slots close to the FP tend to maintain their
+// taggedness. This is particularly true for Liftoff, which due to its
+// non-optimizing approach also has a particular tendency to create large
+// stack frames.
+//
+// Callers start by calling {DefineSafepoint()}, and in the returned
+// {Safepoint} instance they build up a full bit vector, where set bits
+// indicate tagged stack slots. We store this vector in two rotating
+// {EntryBuilder} instances.
+// Example:
+//     index=0: 0001001 ← highest index
+//              ↑     ↑
+//              fp    sp
+// The {~Safepoint} destructor compares the bit vector to the previous
+// safepoint's vector (in the other {EntryBuilder} instance), determines
+// their identical prefix, makes a copy of the differing tail, and commits
+// that to the {SafepointTableBuilder}'s list of {entries_} as a
+// {CompressedEntry}.
+// Example: Assume the following complete vectors, where we start with an
+//          implicit all-zero vector:
+//     implicit start: 0000000
+//     first/previous: 0001001
+//     second/current: 0001010
+// We would then store the following two entries:
+//     {common prefix: 3 bits, stored tail: 1001}
+//     {common prefix: 5 bits, stored tail: 10}
+// We don't need to care whether the last trailing zero is stored or not; the
+// current implementation would store it because {GrowableBitVector} never
+// shrinks.
+//
+// Callers may then call {UpdateDeoptimizationInfo()} as needed to complete
+// the information stored in each {CompressedEntry}.
+//
+// Finally, the actual safepoint table is created by calling {Emit()}.
+// This needs to reverse the order of bits, so index=0 is the "sp" start
+// of the vector, and the highest index is the "fp" end of it. For decoding
+// convenience, we also round up the size of the stored prefix to the nearest
+// byte.
+//
+// The layout of a full safepoint table is as follows, where "uleb" denotes
+// an LEB-encoded uint32. We store most things as deltas to the previous value
+// to keep the encoded LEBs small.
+//  - uint32 stack_slot_count: described stack size of each entry
+//  - uint32 bit field: (byte_length: size in bytes, has_tagged_registers: bool,
+//                       has_deopt_data: bool)
+//  - sequence of entries:
+//     - uleb pc_delta: distance from last entry's pc
+//     - if the table has deopt data:
+//       - if this entry has a deopt index:
+//         - uleb deopt_index_delta: distance from last deopt index, >0.
+//         - uleb trampoline_delta: distance from last trampoline pc
+//       - else:
+//         - zero
+//     - if the table has tagged registers:
+//       - uleb register_indexes
+//     - encoded stack map delta (see below)
+// The entry sequence's deltas assume an implicit all-zero entry as a starting
+// point; similarly the sequence of stack maps assumes an all-zero vector to
+// which the first entry applies its changed prefix.
+//
+// The stack map delta can be encoded in one of two forms, which can be
+// distinguished by their first byte:
+// xyyyyyy0 -> "full encoding": the first byte is an LEB-encoded Smi storing
+//             the number of bytes that follow as a byte vector. (Corollary:
+//             if the first byte is all-zero, that means "no changes".)
+//             In the notation here, "x" is the LEB bit indicating whether
+//             another byte is coming, and "y" are payload bits.
+// xyyyyy11 -> optional first part of "compact encoding": an LEB-encoded
+//             number of bits to skip before the second part is applied.
+// xyyyyy01 -> non-optional second part of "compact encoding": an LEB-encoded
+//             arbitrary-length patch to apply.
+//             Due to the two tag bits, both parts of the compact encoding
+//             have 5 payload bits in the first byte, and 7 payload bits in
+//             every following byte.
+// Both the full and the compact encoding store a "patch" as an xor mask:
+// it indicates the bits that have changed, so applying it means xor'ing it
+// onto the previous stack map. The primary motivation for this is that it
+// supports compact storage and fast application of any partially-used last
+// byte: if it only sets two bits, then it only flips two bits, and we don't
+// need to worry about explicitly preserving any other bits.
+// The "compact encoding" is expected to support the vast majority of cases
+// that occur in real-world code with fewer bytes than the "full encoding".
+// It is the encoder's job to choose wisely.
+//
+// Since each table entry is encoded as a delta from the previous entry, we
+// offer no indexed/random access to entries, only forward iteration.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

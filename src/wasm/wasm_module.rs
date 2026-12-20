@@ -398,7 +398,9 @@ impl LazilyGeneratedNames {
     }
 }
 
-// static
+/// Return the byte offset of the function identified by the given index.
+/// The offset will be relative to the start of the module bytes.
+/// Returns -1 if the function index is invalid.
 pub unsafe fn GetWasmFunctionOffset(module: *const WasmModule, func_index: u32) -> i32 {
     let functions = &raw const (*module).functions;
     if func_index as usize >= vector_WasmFunction::size(functions) {
@@ -407,12 +409,14 @@ pub unsafe fn GetWasmFunctionOffset(module: *const WasmModule, func_index: u32) 
     (*vector_WasmFunction::op_index_const(functions, func_index as usize)).code.offset() as i32
 }
 
-// static
+/// Returns the function containing the given byte offset.
+/// Will return preceding function if the byte offset is not
+/// contained within a function.
 pub unsafe fn GetNearestWasmFunction(module: *const WasmModule, byte_offset: u32) -> i32 {
     let functions = &raw const (*module).functions;
     // Binary search for a function containing the given position.
-    let mut left: i32 = 0;
-    let mut right = vector_WasmFunction::size(functions) as i32;
+    let mut left: i32 = 0; // inclusive
+    let mut right = vector_WasmFunction::size(functions) as i32; // exclusive
     if right == 0 {
         return -1;
     }
@@ -427,7 +431,9 @@ pub unsafe fn GetNearestWasmFunction(module: *const WasmModule, byte_offset: u32
     left
 }
 
-// static
+/// Returns the function containing the given byte offset.
+/// Returns -1 if the byte offset is not contained in any
+/// function of this module.
 pub unsafe fn GetContainingWasmFunction(module: *const WasmModule, byte_offset: u32) -> i32 {
     let func_index = GetNearestWasmFunction(module, byte_offset);
     if func_index >= 0 {
@@ -457,9 +463,10 @@ impl LazilyGeneratedNames {
 }
 
 impl ModuleWireBytes {
-    // Get a string stored in the module bytes representing a name.
+    /// Get a string stored in the module bytes representing a name.
     pub unsafe fn GetNameOrNull(this: *const Self, ref_: WireBytesRef) -> base_Vector_d161b<i8> {
         if !ref_.is_set() {
+            // no name.
             return base_Vector_d161b::<i8>::new_T_usize(std::ptr::null::<i8>(), 0);
         }
         base_Vector_d161b::<i8>::base_cast_T_189_0723f::<u8>(
@@ -467,7 +474,7 @@ impl ModuleWireBytes {
         )
     }
 
-    // Get a string stored in the module bytes representing a function name.
+    /// Get a string stored in the module bytes representing a function name.
     pub unsafe fn GetNameOrNull_i32(
         this: *const Self,
         func_index: i32,
@@ -498,6 +505,7 @@ pub unsafe fn op_shl_WasmFunctionName_ref(os: *mut ostream, name: *const WasmFun
 }
 
 impl WasmModule {
+    /// ================ Constructors =============================================
     pub unsafe fn ctor(this: *mut Self) {
         (*this).signature_storage = WasmModuleSignatureStorage::new();
         Mutex::ctor(&raw mut (*this).signature_storage_mutex);
@@ -592,8 +600,8 @@ pub unsafe fn ErrorStringForCodegen(isolate: *mut Isolate, context: DirectHandle
     Object::NoSideEffectsToString(isolate, error)
 }
 
-// Converts the given {type} into a string representation that can be used in
-// reflective functions. Should be kept in sync with the {GetValueType} helper.
+/// Converts the given {type} into a string representation that can be used in
+/// reflective functions. Should be kept in sync with the {GetValueType} helper.
 pub unsafe fn ToValueTypeString(isolate: *mut Isolate, type_: ValueType) -> DirectHandle<String_> {
     rt::temp!(t_1, string);
     DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
@@ -1371,15 +1379,35 @@ pub unsafe fn GetCustomSections(
     array_object
 }
 
-// Get the source position from a given function index and wire bytes offset
-// (relative to the function entry).
+/// Get the source position from a given function index and byte offset.
+/// Get the source position from a given function index and wire bytes offset
+/// (relative to the function entry).
 pub unsafe fn GetSourcePosition(module: *const WasmModule, func_index: u32, byte_offset: u32) -> i32 {
     // Add the function's start offset to make a module-relative position.
     (byte_offset as i32).wrapping_add(GetWasmFunctionOffset(module, func_index))
 }
 
 impl WasmModule {
+    /// No tracing.
     pub unsafe fn EstimateStoredSize(this: *const Self) -> usize {
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
+        // --
         size_of::<Self>()
             .wrapping_add(ContentSize::<TypeDefinition>(&raw const (*this).types))
             .wrapping_add(ContentSize::<CanonicalTypeIndex>(&raw const (*this).isorecursive_canonical_type_ids))
@@ -1440,6 +1468,7 @@ impl TypeFeedbackStorage {
 }
 
 impl WasmModule {
+    /// With tracing.
     pub unsafe fn EstimateCurrentMemoryConsumption(this: *const Self) -> usize {
         let mut result = Self::EstimateStoredSize(this);
         {
@@ -1474,6 +1503,10 @@ impl WasmModule {
     }
 }
 
+/// Print the signature into the given {buffer}, using {delimiter} as separator
+/// between parameter types and return types. If {buffer} is non-empty, it will
+/// be null-terminated, even if the signature is cut off. Returns the number of
+/// characters written, excluding the terminating null-byte.
 pub unsafe fn PrintSignature(mut buffer: base_Vector_02473<i8>, sig: *const CanonicalSig, delimiter: i8) -> usize {
     if buffer.empty() {
         return 0;
@@ -1503,6 +1536,7 @@ impl PrintSignature_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, c: i8) {
         if (*(*this).buffer).size() == 1 {
+            // Keep last character for '\0'.
             return;
         }
         *(*(*this).buffer).op_index(0) = c;
@@ -1510,6 +1544,7 @@ impl PrintSignature_Lambda {
     }
 }
 
+/// Translate from function index to jump table offset.
 pub unsafe fn JumpTableOffset(module: *const WasmModule, func_index: i32) -> i32 {
     JumpTableAssembler::JumpSlotIndexToOffset(declared_function_index(module, func_index) as u32) as i32
 }
@@ -1523,6 +1558,7 @@ pub unsafe fn GetWireBytesHash(wire_bytes: base_Vector_d161b<u8>) -> usize {
     ) as usize
 }
 
+/// Get the required number of feedback slots for a function.
 pub unsafe fn NumFeedbackSlots(module: *const WasmModule, func_index: i32) -> i32 {
     let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex));
     let it = unordered_map_u32_FunctionTypeFeedback::__Cr_find_u32_ref_b6466(
@@ -1565,7 +1601,7 @@ pub unsafe fn op_shl(os: *mut ostream, address_type: AddressType) -> *mut ostrea
     op_shl_char_traits_i8_i8_ptr(os, AddressTypeToStr(address_type))
 }
 
-// Reference to a byte range in the wire bytes.
+/// Reference to a byte range in the wire bytes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WireBytesRef {
@@ -1596,20 +1632,25 @@ impl WireBytesRef {
     pub unsafe fn is_set(self) -> bool { self.offset_ != 0 }
 }
 
-// Static representation of a wasm function.
+/// Static representation of a wasm function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFunction {
+    /// signature of the function.
     pub sig: *const Signature<ValueType>,
+    /// index into the function table.
     pub func_index: u32,
+    /// index into the signature table.
     pub sig_index: ModuleTypeIndex,
-    // TODO(clemensb): Should we add canonical_sig_id and canonical_sig?
+    /// TODO(clemensb): Should we add canonical_sig_id and canonical_sig?
+    /// code of this function.
     pub code: WireBytesRef,
     pub imported: bool,
     pub exported: bool,
     pub declared: bool,
-    // TODO(jkummerow): Should we merge {sig_index} and {exact} into a
-    // {ValueType} field?
+    /// TODO(jkummerow): Should we merge {sig_index} and {exact} into a
+    /// {ValueType} field?
+    /// Only meaningful for imported functions.
     pub exact: bool,
 }
 
@@ -1629,16 +1670,19 @@ impl WasmFunction {
     }
 }
 
-// Static representation of a wasm global variable.
+/// Static representation of a wasm global variable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmGlobal {
+    /// type of the global.
     pub type_: ValueType,
+    /// {true} if mutable.
     pub mutability: bool,
+    /// the initialization expression of the global.
     pub init: ConstantExpression,
-    // Used for mutable imported globals. Stores the index into the instance's
-    // `imported_mutable_globals_buffers` and `imported_mutable_globals_offsets`
-    // arrays.
+    /// Used for mutable imported globals. Stores the index into the instance's
+    /// `imported_mutable_globals_buffers` and `imported_mutable_globals_offsets`
+    /// arrays.
     pub mutable_imported_global_index: u32,
     pub shared: StrongAlias<SharedFlagTag, bool>,
     pub imported: bool,
@@ -1647,16 +1691,17 @@ pub struct WasmGlobal {
 }
 
 impl WasmGlobal {
-    // Used for non-imported or non-mutable globals: Index into the instance's
-    // `tagged_globals_buffer` or `untagged_globals_buffer`.
+    /// Used for non-imported or non-mutable globals: Index into the instance's
+    /// `tagged_globals_buffer` or `untagged_globals_buffer`.
     #[inline(always)]
     pub unsafe fn index_in_buffer(&self) -> *mut u32 { (&raw const *self as *mut u8).add(16) as *mut u32 }
 }
 
-// Static representation of a wasm tag type.
+/// Static representation of a wasm tag type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTag {
+    /// type signature of the tag.
     pub sig: *const Signature<ValueType>,
     pub sig_index: ModuleTypeIndex,
 }
@@ -1670,32 +1715,35 @@ impl WasmTag {
 }
 
 pub type BoundsCheckStrategy = i8;
+/// Emit trapping instructions, use the trap handler for OOB detection.
 pub const kTrapHandler: BoundsCheckStrategy = 0;
+/// Emit explicit bounds checks.
 pub const kExplicitBoundsChecks: BoundsCheckStrategy = 1;
+/// Emit no bounds checks at all (for testing only).
 pub const kNoBoundsChecks: BoundsCheckStrategy = 2;
 
-// Static representation of a wasm memory.
+/// Static representation of a wasm memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmMemory {
-    // Index into the memory table.
+    /// Index into the memory table.
     pub index: u32,
-    // Initial size of the memory in 64k pages.
+    /// Initial size of the memory in 64k pages.
     pub initial_pages: u32,
-    // Maximum declared size of the memory in 64k pages. The actual memory size at
-    // runtime is capped at {kV8MaxWasmMemory32Pages} / {kV8MaxWasmMemory64Pages}.
+    /// Maximum declared size of the memory in 64k pages. The actual memory size at
+    /// runtime is capped at {kV8MaxWasmMemory32Pages} / {kV8MaxWasmMemory64Pages}.
     pub maximum_pages: usize,
     pub is_shared: StrongAlias<SharedFlagTag, bool>,
     pub has_maximum_pages: bool,
     pub address_type: AddressType,
     pub imported: bool,
     pub exported: bool,
-    // Computed information, cached here for faster compilation.
-    // Updated via {UpdateComputedInformation}.
-    // Smallest size this memory can have at runtime, in bytes.
+    /// Computed information, cached here for faster compilation.
+    /// Updated via {UpdateComputedInformation}.
+    /// Smallest size this memory can have at runtime, in bytes.
     pub min_memory_size: usize,
-    // Largest size this memory can have at runtime (via declared maximum and
-    // engine limits), in bytes.
+    /// Largest size this memory can have at runtime (via declared maximum and
+    /// engine limits), in bytes.
     pub max_memory_size: usize,
     pub bounds_checks: BoundsCheckStrategy,
 }
@@ -1735,10 +1783,11 @@ impl WasmMemory {
     }
 }
 
-// Static representation of a wasm literal stringref.
+/// Static representation of a wasm literal stringref.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmStringRefLiteral {
+    /// start offset in the module bytes.
     pub source: WireBytesRef,
 }
 
@@ -1747,14 +1796,18 @@ impl WasmStringRefLiteral {
     pub unsafe fn new(source: WireBytesRef) -> Self { Self { source } }
 }
 
-// Static representation of a wasm data segment.
+/// Static representation of a wasm data segment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmDataSegment {
+    /// true if copied automatically during instantiation.
     pub active: bool,
     pub shared: StrongAlias<SharedFlagTag, bool>,
+    /// memory index (if active).
     pub memory_index: u32,
+    /// destination memory address (if active).
     pub dest_addr: ConstantExpression,
+    /// start offset in the module bytes.
     pub source: WireBytesRef,
 }
 
@@ -1782,7 +1835,7 @@ impl WasmDataSegment {
     }
 }
 
-// Static representation of wasm element segment (table initializer).
+/// Static representation of wasm element segment (table initializer).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmElemSegment {
@@ -1798,8 +1851,11 @@ pub struct WasmElemSegment {
 
 pub type WasmElemSegment_Status = u32;
 impl WasmElemSegment {
+    /// copied automatically during instantiation.
     pub const kStatusActive: WasmElemSegment_Status = 0;
+    /// copied explicitly after instantiation.
     pub const kStatusPassive: WasmElemSegment_Status = 1;
+    /// purely declarative and never copied.
     pub const kStatusDeclarative: WasmElemSegment_Status = 2;
 }
 
@@ -1808,7 +1864,7 @@ impl WasmElemSegment {
     pub const kFunctionIndexElements: WasmElemSegment_ElementType = 0;
     pub const kExpressionElements: WasmElemSegment_ElementType = 1;
 
-    // Construct an active segment.
+    /// Construct an active segment.
     #[inline]
     pub unsafe fn new_SharedFlag(
         shared: StrongAlias<SharedFlagTag, bool>,
@@ -1831,8 +1887,8 @@ impl WasmElemSegment {
         }
     }
 
-    // Construct a passive or declarative segment, which has no table index or
-    // offset.
+    /// Construct a passive or declarative segment, which has no table index or
+    /// offset.
     #[inline]
     pub unsafe fn new_Status(
         status: WasmElemSegment_Status,
@@ -1854,7 +1910,7 @@ impl WasmElemSegment {
         }
     }
 
-    // Default constructor. Constucts an invalid segment.
+    /// Default constructor. Constucts an invalid segment.
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
@@ -1870,28 +1926,35 @@ impl WasmElemSegment {
     }
 }
 
-// Static representation of a wasm import.
+/// Static representation of a wasm import.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmImport {
+    /// module name.
     pub module_name: WireBytesRef,
+    /// import name.
     pub field_name: WireBytesRef,
+    /// kind of the import.
     pub kind: ImportExportKindCode,
+    /// index into the respective space.
     pub index: u32,
 }
 
-// Static representation of a wasm export.
+/// Static representation of a wasm export.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmExport {
+    /// exported name.
     pub name: WireBytesRef,
+    /// kind of the export.
     pub kind: ImportExportKindCode,
+    /// index into the respective space.
     pub index: u32,
 }
 
-// Uses a map as backing storage when sparsely, or a vector when densely
-// populated. Requires {Value} to implement `bool is_set()` to identify
-// uninitialized objects.
+/// Uses a map as backing storage when sparsely, or a vector when densely
+/// populated. Requires {Value} to implement `bool is_set()` to identify
+/// uninitialized objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AdaptiveMap<Value> {
@@ -1908,9 +1971,9 @@ impl rt::Destroy for AdaptiveMap<WireBytesRef> {
     unsafe fn destroy(this: *mut AdaptiveMap<WireBytesRef>) { AdaptiveMap::<WireBytesRef>::wasm_dtor_aa8c5(this) }
 }
 
-// The technical limitation here is that index+1 must not overflow. Since
-// we have significantly lower maximums on anything that can be named,
-// we can have a tighter limit here to reject useless entries early.
+/// The technical limitation here is that index+1 must not overflow. Since
+/// we have significantly lower maximums on anything that can be named,
+/// we can have a tighter limit here to reject useless entries early.
 pub const kMaxKey: u32 = 10_000_000;
 
 impl<Value: Copy> AdaptiveMap<Value> {
@@ -1949,8 +2012,8 @@ pub const kInitializing: AdaptiveMap_Mode = 2;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LazilyGeneratedNames {
-    // Lazy loading must guard against concurrent modifications from multiple
-    // {WasmModuleObject}s.
+    /// Lazy loading must guard against concurrent modifications from multiple
+    /// {WasmModuleObject}s.
     pub mutex_: Mutex,
     pub has_functions_: bool,
     pub function_names_: AdaptiveMap<WireBytesRef>,
@@ -2150,8 +2213,8 @@ impl CallSiteFeedback {
         core::mem::forget(_feedback);
     }
 
-    // Regular constructor: uninitialized/unknown, monomorphic, or
-    // polymorphic.
+    /// Regular constructor: uninitialized/unknown, monomorphic, or
+    /// polymorphic.
     #[inline]
     pub unsafe fn new() -> Self {
         Self { index_or_count_: -1, has_non_inlineable_targets_: false, is_megamorphic_: false, frequency_or_ool_: 0 }
@@ -2242,7 +2305,7 @@ impl CallSiteFeedback {
         (*Self::polymorphic_storage(this).offset(i as isize)).function_index
     }
 
-    // The call count of the function at this particular call site.
+    /// The call count of the function at this particular call site.
     #[inline]
     pub unsafe fn call_count(this: *const Self, i: i32) -> i32 {
         if Self::is_monomorphic(this) {
@@ -2280,24 +2343,24 @@ impl CallSiteFeedback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionTypeFeedback {
-    // {feedback_vector} is computed from {call_targets} and the instance-specific
-    // feedback vector by {TransitiveTypeFeedbackProcessor}.
+    /// {feedback_vector} is computed from {call_targets} and the instance-specific
+    /// feedback vector by {TransitiveTypeFeedbackProcessor}.
     pub feedback_vector: UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>,
-    // {call_targets} has one entry per "call", "call_indirect", and "call_ref" in
-    // the function.
-    // For "call", it holds the index of the called function, for "call_indirect"
-    // and "call_ref" the value will be a sentinel {kCallIndirect} / {kCallRef}.
+    /// {call_targets} has one entry per "call", "call_indirect", and "call_ref" in
+    /// the function.
+    /// For "call", it holds the index of the called function, for "call_indirect"
+    /// and "call_ref" the value will be a sentinel {kCallIndirect} / {kCallRef}.
     pub call_targets: UniqueArray<u32, *mut u32>,
-    // The number of times this function was invoked.
+    /// The number of times this function was invoked.
     pub num_invocations: i32,
-    // {tierup_priority} is updated and used when triggering tier-up.
-    // TODO(clemensb): This does not belong here; find a better place.
+    /// {tierup_priority} is updated and used when triggering tier-up.
+    /// TODO(clemensb): This does not belong here; find a better place.
     pub tierup_priority: i32,
     pub bits: u32,
 }
 
 impl FunctionTypeFeedback {
-    // The size of the stack frame in liftoff in bytes.
+    /// The size of the stack frame in liftoff in bytes.
     #[inline(always)]
     pub unsafe fn liftoff_frame_size(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 31) as u32 }
 
@@ -2306,13 +2369,13 @@ impl FunctionTypeFeedback {
         rt::bits_set(&raw mut self.bits, 0, 31, value as u32)
     }
 
-    // Flag whether the cached {feedback_vector} has to be reprocessed as the data
-    // is outdated (signaled by a deopt).
-    // This is set by the deoptimizer, so that the next tierup trigger performs
-    // the reprocessing. The deoptimizer can't update the cached data, as the new
-    // feedback (which caused the deopt) hasn't been processed yet and processing
-    // it can trigger allocations. After returning to liftoff, the feedback is
-    // updated (which is guaranteed to happen before the next tierup trigger).
+    /// Flag whether the cached {feedback_vector} has to be reprocessed as the data
+    /// is outdated (signaled by a deopt).
+    /// This is set by the deoptimizer, so that the next tierup trigger performs
+    /// the reprocessing. The deoptimizer can't update the cached data, as the new
+    /// feedback (which caused the deopt) hasn't been processed yet and processing
+    /// it can trigger allocations. After returning to liftoff, the feedback is
+    /// updated (which is guaranteed to happen before the next tierup trigger).
     #[inline(always)]
     pub unsafe fn needs_reprocessing_after_deopt(&self) -> bool { rt::bits_get(&raw const self.bits, 31, 1) != 0 }
 
@@ -2373,19 +2436,19 @@ impl FunctionTypeFeedback {
 pub struct TypeFeedbackStorage {
     pub feedback_for_function: unordered_map_u32_FunctionTypeFeedback,
     pub deopt_count_for_function: unordered_map_u32_u32,
-    // Accesses to {feedback_for_function} and {deopt_count_for_function} are
-    // guarded by this mutex. Multiple reads are allowed (shared lock), but only
-    // exclusive writes. Currently known users of the mutex are:
-    // - LiftoffCompiler: writes {call_targets}.
-    // - TransitiveTypeFeedbackProcessor: reads {call_targets},
-    //   writes {feedback_vector}, reads {feedback_vector.size()}.
-    // - TriggerTierUp: increments {tierup_priority}.
-    // - WasmGraphBuilder: reads {feedback_vector}.
-    // - Feedback vector allocation: reads {call_targets.size()}.
-    // - PGO ProfileGenerator: reads everything.
-    // - PGO deserializer: writes everything, currently not locked, relies on
-    //   being called before multi-threading enters the picture.
-    // - Deoptimizer: sets needs_reprocessing_after_deopt.
+    /// Accesses to {feedback_for_function} and {deopt_count_for_function} are
+    /// guarded by this mutex. Multiple reads are allowed (shared lock), but only
+    /// exclusive writes. Currently known users of the mutex are:
+    /// - LiftoffCompiler: writes {call_targets}.
+    /// - TransitiveTypeFeedbackProcessor: reads {call_targets},
+    ///   writes {feedback_vector}, reads {feedback_vector.size()}.
+    /// - TriggerTierUp: increments {tierup_priority}.
+    /// - WasmGraphBuilder: reads {feedback_vector}.
+    /// - Feedback vector allocation: reads {call_targets.size()}.
+    /// - PGO ProfileGenerator: reads everything.
+    /// - PGO deserializer: writes everything, currently not locked, relies on
+    ///   being called before multi-threading enters the picture.
+    /// - Deoptimizer: sets needs_reprocessing_after_deopt.
     pub mutex: Mutex,
     pub well_known_imports: WellKnownImportsList,
 }
@@ -2413,8 +2476,8 @@ impl TypeFeedbackStorage {
 pub struct WasmTable {
     pub type_: ValueType,
     pub initial_size: u32,
-    // The declared maximum size; at runtime the actual size is limited to a
-    // 32-bit value (kV8MaxWasmTableSize).
+    /// The declared maximum size; at runtime the actual size is limited to a
+    /// 32-bit value (kV8MaxWasmTableSize).
     pub maximum_size: usize,
     pub has_maximum_size: bool,
     pub address_type: AddressType,
@@ -2465,10 +2528,10 @@ impl CallTarget {
     }
 }
 
-// WasmModuleSignatureStorage provides a minimal allocator interface.
-// Allocations never move, i.e. pointers stay stable.
-// This is similar to a Zone, but tuned for long-time storage (less memory
-// overhead).
+/// WasmModuleSignatureStorage provides a minimal allocator interface.
+/// Allocations never move, i.e. pointers stay stable.
+/// This is similar to a Zone, but tuned for long-time storage (less memory
+/// overhead).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleSignatureStorage {
@@ -2482,9 +2545,9 @@ impl WasmModuleSignatureStorage {
     #[inline]
     pub unsafe fn new() -> Self { Self { storage_: vector_vector_u8::new() } }
 
-    // Move assignment / construction is needed for tests which internally
-    // construct a WasmModule and then pass out e.g. a signature pointer plus the
-    // storage.
+    /// Move assignment / construction is needed for tests which internally
+    /// construct a WasmModule and then pass out e.g. a signature pointer plus the
+    /// storage.
     #[inline]
     pub unsafe fn new_WasmModuleSignatureStorage_ref(p1: *mut Self) -> Self {
         Self { storage_: vector_vector_u8::__Cr_new_T_8c437(&raw mut (*p1).storage_) }
@@ -2585,21 +2648,22 @@ impl WasmModuleSignatureStorage {
     }
 }
 
-// Static representation of a module.
+/// Static representation of a module.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModule {
-    // ================ Fields ===================================================
-    // The signature storage is also used to store the signatures of C++ functions
-    // called with the V8 fast API. These signatures are added during
-    // instantiation, so the `signature_storage` may be changed even when the
-    // `WasmModule` is already `const`.
-    // Accesses *after decoding* are synchronized via `signature_storage_mutex`.
+    /// ================ Fields ===================================================
+    /// The signature storage is also used to store the signatures of C++ functions
+    /// called with the V8 fast API. These signatures are added during
+    /// instantiation, so the `signature_storage` may be changed even when the
+    /// `WasmModule` is already `const`.
+    /// Accesses *after decoding* are synchronized via `signature_storage_mutex`.
     pub signature_storage: WasmModuleSignatureStorage,
     pub signature_storage_mutex: Mutex,
+    /// start function, >= 0 if any
     pub start_function_index: i32,
-    // Size of the buffer required for all globals that are not imported and
-    // mutable.
+    /// Size of the buffer required for all globals that are not imported and
+    /// mutable.
     pub untagged_globals_buffer_size: u32,
     pub tagged_globals_buffer_size: u32,
     pub num_imported_globals: u32,
@@ -2607,32 +2671,35 @@ pub struct WasmModule {
     pub num_imported_functions: u32,
     pub num_imported_tables: u32,
     pub num_imported_tags: u32,
+    /// excluding imported
     pub num_declared_functions: u32,
-    // This field is updated when decoding the functions. At this point in time
-    // with streaming compilation there can already be background threads running
-    // turbofan compilations which will read this to decide on inlining budgets.
-    // This can only happen with eager compilation as code execution only starts
-    // after the module has been fully decoded and therefore it does not affect
-    // production configurations.
+    /// This field is updated when decoding the functions. At this point in time
+    /// with streaming compilation there can already be background threads running
+    /// turbofan compilations which will read this to decide on inlining budgets.
+    /// This can only happen with eager compilation as code execution only starts
+    /// after the module has been fully decoded and therefore it does not affect
+    /// production configurations.
     pub num_small_functions: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     pub num_exported_functions: u32,
+    /// From the DataCount section.
     pub num_declared_data_segments: u32,
-    // Position and size of the code section (payload only, i.e. without section
-    // ID and length).
+    /// Position and size of the code section (payload only, i.e. without section
+    /// ID and length).
     pub code: WireBytesRef,
     pub name: WireBytesRef,
-    // Position and size of the name section (payload only, i.e. without section
-    // ID and length).
+    /// Position and size of the name section (payload only, i.e. without section
+    /// ID and length).
     pub name_section: WireBytesRef,
-    // Set by the singleton TypeNamesProvider to avoid duplicate work.
+    /// Set by the singleton TypeNamesProvider to avoid duplicate work.
     pub canonical_typenames_decoded: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // Set to true if this module has wasm-gc types in its type section.
+    /// Set to true if this module has wasm-gc types in its type section.
     pub is_wasm_gc: bool,
-    // Set to true if this module has any shared elements other than memories.
+    /// Set to true if this module has any shared elements other than memories.
     pub has_shared_part: bool,
+    /// by type index
     pub types: vector_TypeDefinition,
-    // Maps each type index to its global (cross-module) canonical index as per
-    // isorecursive type canonicalization.
+    /// Maps each type index to its global (cross-module) canonical index as per
+    /// isorecursive type canonicalization.
     pub isorecursive_canonical_type_ids: vector_CanonicalTypeIndex,
     pub functions: vector_WasmFunction,
     pub globals: vector_WasmGlobal,
@@ -2648,21 +2715,21 @@ pub struct WasmModule {
     pub compilation_priorities: CompilationPriorities,
     pub instruction_frequencies: map_u32_vector_pair_u32_u8,
     pub call_targets: map_u32_8547,
-    // Protects the two fields below. Always lock this mutex before
-    // `type_feedback.mutex` to avoid deadlocks.
+    /// Protects the two fields below. Always lock this mutex before
+    /// `type_feedback.mutex` to avoid deadlocks.
     pub compilation_hints_mutex: Mutex,
-    // When --wasm-generate-compilation-hints, we do not trigger tierup, so we
-    // need to know which functions would have been tiered up to mark them for
-    // optimization in the generated compilation hints.
+    /// When --wasm-generate-compilation-hints, we do not trigger tierup, so we
+    /// need to know which functions would have been tiered up to mark them for
+    /// optimization in the generated compilation hints.
     pub marked_for_tierup: unordered_set_u32,
-    // When --wasm-generate-compilation-hints, we need to map feedback slots to
-    // offsets in the wire bytes to generate compilation hints. The key in the map
-    // is the function index. The index into the vector is the feedback slot
-    // index.
+    /// When --wasm-generate-compilation-hints, we need to map feedback slots to
+    /// offsets in the wire bytes to generate compilation hints. The key in the map
+    /// is the function index. The index into the vector is the feedback slot
+    /// index.
     pub feedback_slots_to_wire_byte_offsets: unordered_map_u32_vector_u32,
-    // Pairs of module offsets and mark id.
+    /// Pairs of module offsets and mark id.
     pub inst_traces: vector_pair_u32_u32,
-    // TODO(jkummerow): Rename.
+    /// TODO(jkummerow): Rename.
     pub type_feedback: TypeFeedbackStorage,
     pub lazily_generated_names: LazilyGeneratedNames,
     pub debug_symbols: __Cr_array_b7f31<WasmDebugSymbols, 3>,
@@ -2703,14 +2770,16 @@ impl WasmModule {
         WasmModuleSignatureStorage::dtor(&raw mut (*this).signature_storage);
     }
 
-    // ================ Interface for tests ======================================
-    // Tests sometimes add times iteratively instead of all at once via module
-    // decoding.
+    /// ================ Interface for tests ======================================
+    /// Tests sometimes add times iteratively instead of all at once via module
+    /// decoding.
     #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn AddTypeForTesting(this: *mut Self, type_: TypeDefinition) {
         vector_TypeDefinition::__Cr_push_back_T_e0fab(&raw mut (*this).types, &raw const type_);
         if type_.supertype.base.valid() {
+            // Set the subtyping depth. Outside of unit tests this is done by the
+            // module decoder.
             (*vector_TypeDefinition::back(&raw mut (*this).types)).subtyping_depth =
                 (*Self::type_(this, type_.supertype)).subtyping_depth.wrapping_add(1);
         }
@@ -2769,7 +2838,7 @@ impl WasmModule {
         Self::AddTypeForTesting(this, TypeDefinition::new_ContType_ptr(type_, supertype, is_final, is_shared));
     }
 
-    // ================ Accessors ================================================
+    /// ================ Accessors ================================================
     #[inline]
     pub unsafe fn has_type(this: *const Self, index: ModuleTypeIndex) -> bool {
         (index.base.index as usize) < vector_TypeDefinition::size(&raw const (*this).types)
@@ -2860,7 +2929,7 @@ impl WasmModule {
         (*vector_TypeDefinition::op_index_const(&raw const (*this).types, index.base.index as usize)).supertype
     }
 
-    // Linear search. Returns CanonicalTypeIndex::Invalid() if types are empty.
+    /// Linear search. Returns CanonicalTypeIndex::Invalid() if types are empty.
     #[inline]
     pub unsafe fn MaxCanonicalTypeIndex(this: *const Self) -> CanonicalTypeIndex {
         if vector_CanonicalTypeIndex::empty(&raw const (*this).isorecursive_canonical_type_ids) {
@@ -2895,12 +2964,12 @@ impl WasmModule {
     }
 }
 
-// Interface to the storage (wire bytes) of a wasm module.
-// It is illegal for anyone receiving a ModuleWireBytes to store pointers based
-// on module_bytes, as this storage is only guaranteed to be alive as long as
-// this struct is alive.
-// As {ModuleWireBytes} is just a wrapper around a {base::Vector<const
-// uint8_t>}, it should generally be passed by value.
+/// Interface to the storage (wire bytes) of a wasm module.
+/// It is illegal for anyone receiving a ModuleWireBytes to store pointers based
+/// on module_bytes, as this storage is only guaranteed to be alive as long as
+/// this struct is alive.
+/// As {ModuleWireBytes} is just a wrapper around a {base::Vector<const
+/// uint8_t>}, it should generally be passed by value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleWireBytes {
@@ -2931,7 +3000,7 @@ impl ModuleWireBytes {
     pub unsafe fn length(self) -> usize { self.module_bytes_.size() }
 }
 
-// A helper for printing out the names of functions.
+/// A helper for printing out the names of functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFunctionName {
@@ -2939,19 +3008,19 @@ pub struct WasmFunctionName {
     pub name_: base_Vector_d161b<i8>,
 }
 
-// Translate function index to the index relative to the first declared (i.e.
-// non-imported) function.
+/// Translate function index to the index relative to the first declared (i.e.
+/// non-imported) function.
 #[inline]
 pub unsafe fn declared_function_index(module: *const WasmModule, func_index: i32) -> i32 {
     let declared_idx = func_index.wrapping_sub((*module).num_imported_functions as i32);
     declared_idx
 }
 
-// TruncatedUserString makes it easy to output names up to a certain length, and
-// output a truncation followed by '...' if they exceed a limit.
-// Use like this:
-//   TruncatedUserString<> name (pc, len);
-//   printf("... %.*s ...", name.length(), name.start())
+/// TruncatedUserString makes it easy to output names up to a certain length, and
+/// output a truncation followed by '...' if they exceed a limit.
+/// Use like this:
+///   TruncatedUserString<> name (pc, len);
+///   printf("... %.*s ...", name.length(), name.start())
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TruncatedUserString {

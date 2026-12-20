@@ -111,7 +111,9 @@ pub unsafe fn PrintStackTrace(isolate: *mut Isolate, stack: Local<StackTrace>) {
 #[derive(Clone, Copy)]
 pub struct ExceptionInfo {
     pub func_name: *const i8,
+    /// 1-based
     pub line_nr: i32,
+    /// 1-based
     pub column: i32,
 }
 
@@ -120,6 +122,7 @@ pub unsafe fn CheckExceptionInfos<const N: usize, const N_2: i32>(
     exc: DirectHandle<Object>,
     excInfos: *const [ExceptionInfo; N],
 ) {
+    // Check that it's indeed an Error object.
     rt::check!(IsJSError(exc.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsJSError(*exc)");
     let v8_isolate = i_isolate as *mut Isolate;
     // Extract stack frame from the exception.
@@ -154,6 +157,7 @@ pub unsafe fn CheckExceptionInfos<const N: usize, const N_2: i32>(
                 ),
             );
         }
+        // Line and column are 1-based in v8::StackFrame, just as in ExceptionInfo.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*(excInfos as *const ExceptionInfo).offset(frameNr as isize)).line_nr,
             StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&raw const frame)),
@@ -223,6 +227,7 @@ pub unsafe fn CheckComputeLocation(
         JSMessageObject::GetEndPosition(message.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"loc.end_pos() == message->GetEndPosition()");
+    // In the message, the line is 1-based, but the column is 0-based.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         (*topLocation).line_nr,
         JSMessageObject::GetLineNumber(message.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -246,6 +251,7 @@ pub unsafe fn CheckComputeLocation(
     }
 }
 
+/// Call from JS to wasm to JS and throw an Error from JS.
 pub unsafe fn RunWasm_CollectDetailedWasmStack_ExplicitThrowFromJs(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::InitIsolateOnce()));
@@ -318,11 +324,11 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_ExplicitThrowFromJs(execution_tie
     );
     rt::check!(returnObjMaybe.is_null(), V8_Fatal, c"returnObjMaybe.is_null()");
     let expected_exceptions: [ExceptionInfo; 5] = [
-        ExceptionInfo { func_name: c"a".as_ptr(), line_nr: 3, column: 8 },
-        ExceptionInfo { func_name: c"js".as_ptr(), line_nr: 4, column: 2 },
-        ExceptionInfo { func_name: c"$main".as_ptr(), line_nr: 1, column: 8 },
-        ExceptionInfo { func_name: c"$call_main".as_ptr(), line_nr: 1, column: 21 },
-        ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
+        /* - */ ExceptionInfo { func_name: c"a".as_ptr(), line_nr: 3, column: 8 },
+        /* - */ ExceptionInfo { func_name: c"js".as_ptr(), line_nr: 4, column: 2 },
+        /* - */ ExceptionInfo { func_name: c"$main".as_ptr(), line_nr: 1, column: 8 },
+        /* - */ ExceptionInfo { func_name: c"$call_main".as_ptr(), line_nr: 1, column: 21 },
+        /* - */ ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
     ];
     CheckExceptionInfos::<5, 5>(isolate, maybe_exc.ToHandleChecked(), &raw const expected_exceptions);
 }
@@ -366,6 +372,7 @@ pub static WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFr
 
 impl WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFromJs_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Call from JS to wasm to JS and throw an Error from JS.
         RunWasm_CollectDetailedWasmStack_ExplicitThrowFromJs(test_execution_tier::kLiftoff);
     }
 
@@ -375,6 +382,7 @@ impl WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFromJs_T
         *(this as *mut *const rt::Table) =
             &raw const WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_ExplicitThrowFromJs_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Call from JS to wasm to JS and throw an Error from JS.
     }
 }
 
@@ -474,6 +482,7 @@ pub static WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowF
 
 impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Call from JS to wasm to JS and throw an Error from JS.
         RunWasm_CollectDetailedWasmStack_ExplicitThrowFromJs(test_execution_tier::kTurbofan);
     }
 
@@ -483,6 +492,7 @@ impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs_
         *(this as *mut *const rt::Table) =
             &raw const WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Call from JS to wasm to JS and throw an Error from JS.
     }
 }
 
@@ -543,6 +553,7 @@ impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_ExplicitThrowFromJs_
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// Trigger a trap in wasm, stack should contain a source url.
 pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmUrl(execution_tier: TestExecutionTier) {
     // Create a WasmRunner with stack checks and traps enabled.
     rt::local!(r, wasm_WasmRunner_2f23b<i32>);
@@ -650,6 +661,7 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmUrl(execution_tier: TestExecu
     let maybe_stack_trace_str = SerializeCallSiteInfo(isolate, stack_frame, kThrowOnError);
     rt::check!(!maybe_stack_trace_str.is_null(), V8_Fatal, c"!maybe_stack_trace_str.is_null()");
     let stack_trace_str = maybe_stack_trace_str.ToHandleChecked();
+    // Check if the source_url is part of the stack trace.
     let _cmp: bool = {
         rt::temp!(t_2, unique_ptr_i8_array);
         rt::temp!(t_1, string);
@@ -708,7 +720,10 @@ pub static WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl_Test_VT
 },));
 
 impl WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_CollectDetailedWasmStack_WasmUrl(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Trigger a trap in wasm, stack should contain a source url.
+        RunWasm_CollectDetailedWasmStack_WasmUrl(test_execution_tier::kLiftoff);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
@@ -716,6 +731,7 @@ impl WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmUrl_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Trigger a trap in wasm, stack should contain a source url.
     }
 }
 
@@ -814,6 +830,7 @@ pub static WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test_V
 
 impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Trigger a trap in wasm, stack should contain a source url.
         RunWasm_CollectDetailedWasmStack_WasmUrl(test_execution_tier::kTurbofan);
     }
 
@@ -823,6 +840,7 @@ impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Trigger a trap in wasm, stack should contain a source url.
     }
 }
 
@@ -882,6 +900,7 @@ impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmUrl_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// Trigger a trap in wasm, stack should be JS -> wasm -> wasm.
 pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmError(execution_tier: TestExecutionTier) {
     for pos_shift in 0..3i32 {
         // Test a position with 1, 2 or 3 bytes needed to represent it.
@@ -967,9 +986,10 @@ pub unsafe fn RunWasm_CollectDetailedWasmStack_WasmError(execution_tier: TestExe
         let expected_call_main_pos =
             call_main_offset.wrapping_add(RunWasm_CollectDetailedWasmStack_WasmError_kMainLocalsLength).wrapping_add(1);
         let expected_exceptions: [ExceptionInfo; 3] = [
-            ExceptionInfo { func_name: c"$main".as_ptr(), line_nr: 1, column: expected_main_pos },
+            /* - */ ExceptionInfo { func_name: c"$main".as_ptr(), line_nr: 1, column: expected_main_pos },
+            /* - */
             ExceptionInfo { func_name: c"$call_main".as_ptr(), line_nr: 1, column: expected_call_main_pos },
-            ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
+            /* - */ ExceptionInfo { func_name: c"callFn".as_ptr(), line_nr: 1, column: 24 },
         ];
         CheckExceptionInfos::<3, 3>(isolate, exception, &raw const expected_exceptions);
     }
@@ -1014,6 +1034,7 @@ pub static WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmError_Test_
 
 impl WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Trigger a trap in wasm, stack should be JS -> wasm -> wasm.
         RunWasm_CollectDetailedWasmStack_WasmError(test_execution_tier::kLiftoff);
     }
 
@@ -1023,6 +1044,7 @@ impl WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmError_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmStackTest_RunWasmLiftoff_CollectDetailedWasmStack_WasmError_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Trigger a trap in wasm, stack should be JS -> wasm -> wasm.
     }
 }
 
@@ -1121,6 +1143,7 @@ pub static WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmError_Test
 
 impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Trigger a trap in wasm, stack should be JS -> wasm -> wasm.
         RunWasm_CollectDetailedWasmStack_WasmError(test_execution_tier::kTurbofan);
     }
 
@@ -1130,6 +1153,7 @@ impl WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmError_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmStackTest_RunWasmTurbofan_CollectDetailedWasmStack_WasmError_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Trigger a trap in wasm, stack should be JS -> wasm -> wasm.
     }
 }
 

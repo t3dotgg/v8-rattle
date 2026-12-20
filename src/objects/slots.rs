@@ -41,6 +41,12 @@ use crate::src::utils::memcopy::Relaxed_Memset_u32;
 use rt::offset_of;
 
 impl FullObjectSlot {
+    // Include the non-inl header before the rest of the headers.
+
+    //
+    // FullObjectSlot implementation.
+    //
+
     #[inline]
     pub unsafe fn new_TaggedImpl_1_usize_ptr(object: *mut TaggedImpl<1, usize>) -> Self {
         Self { base: SlotBase_FullObjectSlot_usize_8::new(&raw mut (*object).ptr_ as usize) }
@@ -71,7 +77,6 @@ impl FullObjectSlot {
     #[inline]
     pub unsafe fn Relaxed_Load_Raw(self) -> usize { AsAtomicImpl::<isize>::Relaxed_Load_usize(self.base.location()) }
 
-    // static
     #[inline]
     pub unsafe fn RawToTagged(cage_base: PtrComprCageBase, raw: usize) -> Tagged_Object {
         Tagged_Object::new_usize(raw)
@@ -94,6 +99,10 @@ impl FullObjectSlot {
 }
 
 impl FullMaybeObjectSlot {
+    //
+    // FullMaybeObjectSlot implementation.
+    //
+
     #[inline]
     pub unsafe fn op_deref(self) -> Tagged_MaybeObject {
         Tagged_MaybeObject::internal_new_usize_ac83d(*self.base.location())
@@ -115,7 +124,6 @@ impl FullMaybeObjectSlot {
     #[inline]
     pub unsafe fn Relaxed_Load_Raw(self) -> usize { AsAtomicImpl::<isize>::Relaxed_Load_usize(self.base.location()) }
 
-    // static
     #[inline]
     pub unsafe fn RawToTagged(cage_base: PtrComprCageBase, raw: usize) -> Tagged_Object {
         Tagged_Object::new_usize(raw)
@@ -128,6 +136,10 @@ impl FullMaybeObjectSlot {
 }
 
 impl FullHeapObjectSlot {
+    //
+    // FullHeapObjectSlot implementation.
+    //
+
     #[inline]
     pub unsafe fn op_deref(self) -> Tagged_HeapObjectReference {
         internal_Cast_T_SourceLocation_520_e3679::<MaybeObject, HeapObjectReference>(
@@ -171,6 +183,11 @@ impl ExternalPointerSlot {
         (*this).Release_StoreHandle(handle);
     }
 
+    /// When pointer compression is enabled, the slot stores a handle to an entry
+    /// in an ExternalPointerTable. These methods allow access to the underlying
+    /// handle while the load/store methods below resolve the handle to the real
+    /// pointer. Handles should generally be accessed atomically as they may be
+    /// accessed from other threads, for example GC marking threads.
     #[inline]
     pub unsafe fn Relaxed_LoadHandle(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.handle_location()) }
 
@@ -192,6 +209,7 @@ impl ExternalPointerSlot {
         ExternalPointerTable::Get(table, handle, (*this).tag_range_)
     }
 
+    /// Loads tag value from the external pointer table.
     #[inline]
     pub unsafe fn load_tag(this: *mut Self, mut isolate: IsolateForSandbox) -> ExternalPointerTag {
         let table = IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, (*this).tag_range_)
@@ -200,6 +218,7 @@ impl ExternalPointerSlot {
         ExternalPointerTable::GetTag(table, handle)
     }
 
+    /// The ReadOnlySerializer replaces the RawContent in-place.
     #[inline]
     pub unsafe fn ReplaceContentWithIndexForSerialization(
         this: *mut Self,
@@ -219,6 +238,12 @@ impl ExternalPointerSlot {
 }
 
 impl CppHeapPointerSlot {
+    /// When V8 runs with pointer compression, the slots here store a handle to an
+    /// entry in a dedicated CppHeapPointerTable that is only used for CppHeap
+    /// references. These methods allow access to the underlying handle while the
+    /// load/store methods below resolve the handle to the real pointer. Handles
+    /// should generally be accessed atomically as they may be accessed from other
+    /// threads, for example GC marking threads.
     #[inline]
     pub unsafe fn Relaxed_LoadHandle(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.base.location()) }
 
@@ -239,6 +264,9 @@ impl CppHeapPointerSlot {
 }
 
 impl TrustedPointerSlot {
+    /// Even though only HeapObjects can be stored into an TrustedPointerSlot,
+    /// these slots can be empty (containing kNullTrustedPointerHandle), in which
+    /// case load() will return Smi::zero().
     #[inline]
     pub unsafe fn load(this: *const Self, isolate: IsolateForSandbox) -> Tagged_Object {
         Self::Relaxed_Load(this, isolate)
@@ -249,6 +277,9 @@ impl TrustedPointerSlot {
         self.Release_Store(value);
     }
 
+    /// Load the value of this slot.
+    /// The isolate parameter is required unless using the kCodeTag tag, as these
+    /// object use a different pointer table.
     #[inline]
     pub unsafe fn Relaxed_Load(this: *const Self, isolate: IsolateForSandbox) -> Tagged_Object {
         let handle = (*this).Relaxed_LoadHandle();
@@ -283,6 +314,7 @@ impl TrustedPointerSlot {
         AsAtomicImpl::<i32>::Release_Store_u32(self.base.location(), handle);
     }
 
+    /// Whether this slot is empty, i.e. contains a null handle.
     #[inline]
     pub unsafe fn IsEmpty(self) -> bool { self.Relaxed_LoadHandle() == kNullTrustedPointerHandle }
 
@@ -306,6 +338,8 @@ impl TrustedPointerSlot {
         self.ResolveTrustedPointerHandle_0(handle, isolate)
     }
 
+    /// Retrieve the object referenced through the given trusted pointer handle
+    /// from the trusted pointer table.
     #[inline]
     pub unsafe fn ResolveTrustedPointerHandle_1(
         this: *const Self,
@@ -384,6 +418,7 @@ impl WriteProtectedSlot_ProtectedPointerSlot {
     }
 }
 
+/// Fills `start` with `count` `value`s.
 #[inline]
 pub unsafe fn MemsetTagged(start: *mut u32, value: Tagged_MaybeObject, count: usize) {
     // CompressAny since many callers pass values which are not valid objects.
@@ -391,6 +426,7 @@ pub unsafe fn MemsetTagged(start: *mut u32, value: Tagged_MaybeObject, count: us
     fill_n_T_usize_T_67::<u32>(start, count, &raw const raw_value);
 }
 
+/// Fills `start` with `count` `value`s using relaxed atomic stores.
 #[inline]
 pub unsafe fn Relaxed_MemsetTagged(start: *mut u32, value: Tagged_MaybeObject, count: usize) {
     // CompressAny since many callers pass values which are not valid objects.
@@ -398,11 +434,13 @@ pub unsafe fn Relaxed_MemsetTagged(start: *mut u32, value: Tagged_MaybeObject, c
     Relaxed_Memset_u32(start, raw_value, count);
 }
 
+/// Fills `start` with `count` `value`s.
 #[inline]
 pub unsafe fn MemsetTagged_T<T: Copy>(start: SlotBase<T, u32, 4>, value: Tagged_MaybeObject, count: usize) {
     MemsetTagged(start.location(), value, count);
 }
 
+/// Fills `start` with `count` `value`s using relaxed atomic stores.
 #[inline]
 pub unsafe fn Relaxed_MemsetTagged_CompressedObjectSlot(
     start: SlotBase_CompressedObjectSlot_u32_4,
@@ -412,6 +450,7 @@ pub unsafe fn Relaxed_MemsetTagged_CompressedObjectSlot(
     Relaxed_MemsetTagged(start.location(), value, count);
 }
 
+/// Fills `start` with `count` `value`s.
 #[inline]
 pub unsafe fn MemsetPointer(start: FullObjectSlot, value: Tagged_Object, count: usize) {
     fill_n_T_usize_T_67::<usize>(start.base.location(), count, &value.base.ptr());
@@ -420,9 +459,9 @@ pub unsafe fn MemsetPointer(start: FullObjectSlot, value: Tagged_Object, count: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SlotBase<Subclass, Data, const SlotDataAlignment: usize> {
-    // This field usually describes an on-heap address (a slot within an object),
-    // so its type should not be a pointer to another C++ wrapper class.
-    // Type safety is provided by well-defined conversion operations.
+    /// This field usually describes an on-heap address (a slot within an object),
+    /// so its type should not be a pointer to another C++ wrapper class.
+    /// Type safety is provided by well-defined conversion operations.
     pub ptr_: usize,
     pub _of: std::marker::PhantomData<(Subclass, Data)>,
 }
@@ -519,12 +558,14 @@ impl SlotBase_UnalignedSlot_u16_u16_1 {
 impl<Subclass: Copy, Data: Copy, const SlotDataAlignment: usize> SlotBase<Subclass, Data, SlotDataAlignment> {
     #[inline]
     pub unsafe fn op_inc<const N: usize>(this: *mut Self) -> *mut Subclass {
+        // Prefix increment.
         (*this).ptr_ = (*this).ptr_.wrapping_add(N);
         this as *mut Subclass
     }
 
     #[inline]
     pub unsafe fn op_post_inc<const N: usize>(this: *mut Self, p1: i32) -> Subclass {
+        // Postfix increment.
         let result = *(this as *mut Subclass);
         (*this).ptr_ = (*this).ptr_.wrapping_add(N);
         result
@@ -532,6 +573,7 @@ impl<Subclass: Copy, Data: Copy, const SlotDataAlignment: usize> SlotBase<Subcla
 
     #[inline]
     pub unsafe fn op_dec<const N: usize>(this: *mut Self) -> *mut Subclass {
+        // Prefix decrement.
         (*this).ptr_ = (*this).ptr_.wrapping_sub(N);
         this as *mut Subclass
     }
@@ -560,7 +602,7 @@ impl<Subclass: Copy, Data: Copy, const SlotDataAlignment: usize> SlotBase<Subcla
     #[inline]
     pub unsafe fn address(self) -> usize { self.ptr_ }
 
-    // For symmetry with Handle.
+    /// For symmetry with Handle.
     #[inline]
     pub unsafe fn location(self) -> *mut Data { self.ptr_ as *mut Data }
 
@@ -669,10 +711,10 @@ impl<Subclass: Copy> SlotBase<Subclass, u32, 4> {
     pub unsafe fn ToVoidPtr(self) -> *mut rt::c_void { self.address() as *mut rt::c_void }
 }
 
-// An FullObjectSlot instance describes a kSystemPointerSize-sized field
-// ("slot") holding a tagged pointer (smi or strong heap object).
-// Its address() is the address of the slot.
-// The slot's contents can be read and written using operator* and store().
+/// An FullObjectSlot instance describes a kSystemPointerSize-sized field
+/// ("slot") holding a tagged pointer (smi or strong heap object).
+/// Its address() is the address of the slot.
+/// The slot's contents can be read and written using operator* and store().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FullObjectSlot {
@@ -692,10 +734,10 @@ impl FullObjectSlot {
     }
 }
 
-// A FullMaybeObjectSlot instance describes a kSystemPointerSize-sized field
-// ("slot") holding a possibly-weak tagged pointer (think: Tagged<MaybeObject>).
-// Its address() is the address of the slot.
-// The slot's contents can be read and written using operator* and store().
+/// A FullMaybeObjectSlot instance describes a kSystemPointerSize-sized field
+/// ("slot") holding a possibly-weak tagged pointer (think: Tagged<MaybeObject>).
+/// Its address() is the address of the slot.
+/// The slot's contents can be read and written using operator* and store().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FullMaybeObjectSlot {
@@ -717,13 +759,13 @@ impl FullMaybeObjectSlot {
     }
 }
 
-// A FullHeapObjectSlot instance describes a kSystemPointerSize-sized field
-// ("slot") holding a weak or strong pointer to a heap object (think:
-// Tagged<HeapObjectReference>).
-// Its address() is the address of the slot.
-// The slot's contents can be read and written using operator* and store().
-// In case it is known that that slot contains a strong heap object pointer,
-// ToHeapObject() can be used to retrieve that heap object.
+/// A FullHeapObjectSlot instance describes a kSystemPointerSize-sized field
+/// ("slot") holding a weak or strong pointer to a heap object (think:
+/// Tagged<HeapObjectReference>).
+/// Its address() is the address of the slot.
+/// The slot's contents can be read and written using operator* and store().
+/// In case it is known that that slot contains a strong heap object pointer,
+/// ToHeapObject() can be used to retrieve that heap object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FullHeapObjectSlot {
@@ -740,12 +782,12 @@ impl FullHeapObjectSlot {
     }
 }
 
-// TODO(ishell, v8:8875): When pointer compression is enabled the [u]intptr_t
-// and double fields are only kTaggedSize aligned so in order to avoid undefined
-// behavior in C++ code we use this iterator adaptor when using STL algorithms
-// with unaligned pointers.
-// It will be removed once all v8:8875 is fixed and all the full pointer and
-// double values in compressed V8 heap are properly aligned.
+/// TODO(ishell, v8:8875): When pointer compression is enabled the [u]intptr_t
+/// and double fields are only kTaggedSize aligned so in order to avoid undefined
+/// behavior in C++ code we use this iterator adaptor when using STL algorithms
+/// with unaligned pointers.
+/// It will be removed once all v8:8875 is fixed and all the full pointer and
+/// double values in compressed V8 heap are properly aligned.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnalignedSlot<T> {
@@ -753,8 +795,8 @@ pub struct UnalignedSlot<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-// This class is a stand-in for "T&" that uses custom read/write operations
-// for the actual memory accesses.
+/// This class is a stand-in for "T&" that uses custom read/write operations
+/// for the actual memory accesses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnalignedSlot_Reference<T> {
@@ -790,8 +832,8 @@ impl<T: Copy> UnalignedSlot_Reference<T> {
 }
 
 impl UnalignedSlot_Reference<f64> {
-    // Values of type UnalignedSlot::reference must be implicitly convertible
-    // to UnalignedSlot::value_type.
+    /// Values of type UnalignedSlot::reference must be implicitly convertible
+    /// to UnalignedSlot::value_type.
     #[inline]
     pub unsafe fn to_f64(self) -> f64 { self.value() }
 
@@ -908,16 +950,16 @@ pub unsafe fn internal_op_sub_T_T_030b3<T: Copy>(a: UnalignedSlot<T>, b: Unalign
     a.base.address().wrapping_sub(b.base.address()) as i32
 }
 
-// An ExternalPointerSlot instance describes a kExternalPointerSlotSize-sized
-// field ("slot") holding a pointer to objects located outside the V8 heap and
-// V8 sandbox (think: ExternalPointer_t).
-// It's basically an ExternalPointer_t* whose address() is the address of the
-// slot.
+/// An ExternalPointerSlot instance describes a kExternalPointerSlotSize-sized
+/// field ("slot") holding a pointer to objects located outside the V8 heap and
+/// V8 sandbox (think: ExternalPointer_t).
+/// It's basically an ExternalPointer_t* whose address() is the address of the
+/// slot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerSlot {
     pub base: SlotBase_ExternalPointerSlot_u32_4,
-    // The tag range associated with this slot.
+    /// The tag range associated with this slot.
     pub tag_range_: TagRange,
 }
 
@@ -972,9 +1014,9 @@ impl ExternalPointerSlot {
     pub unsafe fn handle_location(self) -> *mut u32 { self.base.address() as *mut u32 }
 }
 
-// Similar to ExternalPointerSlot with the difference that it refers to a
-// `CppHeapPointer_t` in the CppHeapPointerTable instead of an
-// `ExternalPointer_t` in the ExternalPointerTable.
+/// Similar to ExternalPointerSlot with the difference that it refers to a
+/// `CppHeapPointer_t` in the CppHeapPointerTable instead of an
+/// `ExternalPointer_t` in the ExternalPointerTable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapPointerSlot {
@@ -991,16 +1033,16 @@ impl CppHeapPointerSlot {
     }
 }
 
-// An TrustedPointerSlot instance describes a 32-bit field ("slot") containing
-// an TrustedPointerHandle, i.e. an index to an entry in a pointer table which
-// contains the "real" pointer to the referenced HeapObject. These slots are
-// used when the sandbox is enabled to securely reference HeapObjects outside
-// of the sandbox.
+/// An TrustedPointerSlot instance describes a 32-bit field ("slot") containing
+/// an TrustedPointerHandle, i.e. an index to an entry in a pointer table which
+/// contains the "real" pointer to the referenced HeapObject. These slots are
+/// used when the sandbox is enabled to securely reference HeapObjects outside
+/// of the sandbox.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerSlot {
     pub base: SlotBase_TrustedPointerSlot_u32_4,
-    // The tag associated with this slot.
+    /// The tag associated with this slot.
     pub tag_range_: TagRange,
 }
 

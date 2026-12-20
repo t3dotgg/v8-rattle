@@ -154,9 +154,9 @@ pub unsafe fn ConvertIdentifierNameToWords(ret: *mut string, id_name: *const i8)
     core::mem::forget(_result);
 }
 
-// This class reports Google Mock failures as Google Test failures.  A
-// user can define another class in a similar fashion if they intend to
-// use Google Mock with a testing framework other than Google Test.
+/// This class reports Google Mock failures as Google Test failures.  A
+/// user can define another class in a similar fashion if they intend to
+/// use Google Mock with a testing framework other than Google Test.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GoogleTestFailureReporter {
@@ -245,16 +245,16 @@ pub unsafe fn GetFailureReporter() -> *mut FailureReporterInterface {
     *GetFailureReporter_failure_reporter.p()
 }
 
-// Points to the global failure reporter used by Google Mock.  gcc
-// guarantees that the following use of failure_reporter is
-// thread-safe.  We may need to add additional synchronization to
-// protect failure_reporter if we port Google Mock to other
-// compilers.
+/// Points to the global failure reporter used by Google Mock.  gcc
+/// guarantees that the following use of failure_reporter is
+/// thread-safe.  We may need to add additional synchronization to
+/// protect failure_reporter if we port Google Mock to other
+/// compilers.
 pub static GetFailureReporter_failure_reporter: rt::Late<*mut FailureReporterInterface> = rt::Late::zeroed();
 
 pub static GetFailureReporter_failure_reporter_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-// Protects global resources (stdout in particular) used by Log().
+/// Protects global resources (stdout in particular) used by Log().
 pub static g_log_mutex: rt::Global<MutexBase> = rt::Global::zeroed();
 
 pub unsafe fn LogIsVisible(severity: LogSeverity) -> bool {

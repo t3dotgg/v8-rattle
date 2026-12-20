@@ -128,6 +128,7 @@ impl WasmSimdTest_UpperToLowerF32x4AddReduce_Test {
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         TestInstance::Run_DeadCodeEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // We can only match pairwise fp operations.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -306,6 +307,7 @@ impl WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test {
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         TestInstance::Run_DeadCodeEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // The first shuffle is not the one we're looking for.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -831,6 +833,7 @@ impl WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test {
         let _test = rt::guard(test);
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         TestInstance::Run_DeadCodeEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // There's an additional addition.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -1430,6 +1433,7 @@ impl WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test {
         TestInstance::Run_MachineOptimizationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
         // Running an empty phase to remove the unused operations.
         TestInstance::Run(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // The Simd256Constant and the Extract should have been eliminated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -1683,7 +1687,7 @@ pub static WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lamb
     31,
 ]);
 
-// Testing that `low` and `high` have the right value.
+/// Testing that `low` and `high` have the right value.
 pub static WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_expected_low: rt::Const<
     [u8; kSimd128Size as usize],
 > = rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
@@ -2602,6 +2606,9 @@ impl WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_TestBody_Lambda {
     }
 }
 
+// GVN has to see through the member arrays of {Simd128ConstantOp},
+// {Simd128ShuffleOp} and {Simd256ConstantOp}.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmSimdTest_Simd128ConstantValueNumbering_Test {
@@ -2712,6 +2719,8 @@ impl WasmSimdTest_Simd128ConstantValueNumbering_Test {
         WasmSimdTest::ctor(this as *mut WasmSimdTest);
         *(this as *mut *const rt::Table) =
             &raw const WasmSimdTest_Simd128ConstantValueNumbering_Test_VTABLE.0.0.slots as *const rt::Table;
+        // GVN has to see through the member arrays of {Simd128ConstantOp},
+        // {Simd128ShuffleOp} and {Simd256ConstantOp}.
     }
 }
 
@@ -2793,6 +2802,7 @@ pub static WasmSimdTest_Simd128ConstantValueNumbering_Test_TestBody_Lambda_call_
     [u8; 16],
 > = rt::Const::new([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
 
+/// Counterpart to the test above: distinct constants must not collapse.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test {
@@ -2877,6 +2887,7 @@ impl WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Counterpart to the test above: distinct constants must not collapse.
     }
 }
 
@@ -2963,7 +2974,7 @@ impl WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_TestBody_Lamb
 pub static WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_TestBody_Lambda_call_TestInstance_kValue:
     rt::Const<[u8; 16]> = rt::Const::new([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
 
-// Differs from {kValue} in the last byte only.
+/// Differs from {kValue} in the last byte only.
 pub static WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_TestBody_Lambda_call_TestInstance_kOther:
     rt::Const<[u8; 16]> = rt::Const::new([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17]);
 
@@ -3042,6 +3053,7 @@ impl WasmSimdTest_Simd128ShuffleValueNumbering_Test {
             }
         }
         TestInstance::Run_ValueNumberingReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // {a} and {b} collapse; {c} has a different shuffle and stays.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -3166,7 +3178,7 @@ pub static WasmSimdTest_Simd128ShuffleValueNumbering_Test_TestBody_Lambda_call_T
     [u8; 16],
 > = rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
 
-// Differs in the first byte, which selects from the second operand.
+/// Differs in the first byte, which selects from the second operand.
 pub static WasmSimdTest_Simd128ShuffleValueNumbering_Test_TestBody_Lambda_call_TestInstance_kOther: rt::Const<
     [u8; 16],
 > = rt::Const::new([16, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);

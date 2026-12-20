@@ -104,6 +104,16 @@ use crate::lib::third_party::abseil_cpp::absl::strings::string_view::NullSafeStr
 #[cfg(feature = "unittests")]
 use crate::imports::{FastIntToBuffer, FastIntToBuffer_isize, FastIntToBuffer_usize};
 
+// -----------------------------------------------------------------------------
+// AlphaNum
+// -----------------------------------------------------------------------------
+//
+// The `AlphaNum` class acts as the main parameter type for `StrCat()` and
+// `StrAppend()`, providing efficient conversion of numeric, boolean, decimal,
+// and hexadecimal values (through the `Dec` and `Hex` types) into strings.
+// `AlphaNum` should only be used as a function parameter. Do not instantiate
+//  `AlphaNum` directly as a stack variable.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlphaNum {
@@ -182,7 +192,7 @@ pub unsafe fn StrCat(ret: *mut string, a: *const AlphaNum) {
     string::ctor_i8_ptr(ret, AlphaNum::data(a), AlphaNum::size(a), rt::zeroed!(allocator<i8>));
 }
 
-// Support 5 or more arguments
+/// Support 5 or more arguments
 #[inline]
 pub unsafe fn StrAppend(
     dest: *mut string,

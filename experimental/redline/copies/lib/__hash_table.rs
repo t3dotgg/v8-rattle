@@ -172,10 +172,17 @@ impl __hash_table_458e {
             allocator_traits::<allocator<__hash_node_2135>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __hash_node_destructor::<allocator<__hash_node_2135>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
-        __construct_at_de88(unique_ptr_5867::op_deref(&raw const h), __hash, *na, *__args, *__args_3, *__args_4);
+        let _h = rt::guard(&raw mut h);
+        __construct_at_de88(
+            unique_ptr_5867::op_deref(&raw const h),
+            /* hash = */ __hash,
+            *na,
+            *__args,
+            *__args_3,
+            *__args_4,
+        );
         (*unique_ptr_5867::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -269,10 +276,17 @@ impl __hash_table_87be {
             allocator_traits::<allocator_5b20>::__Cr_allocate_T_usize_1ae15(na, 1),
             __hash_node_destructor::<allocator_5b20>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
-        __construct_at_1293(unique_ptr_9338::op_deref(&raw const h), __hash, *na, *__args, *__args_3, *__args_4);
+        let _h = rt::guard(&raw mut h);
+        __construct_at_1293(
+            unique_ptr_9338::op_deref(&raw const h),
+            /* hash = */ __hash,
+            *na,
+            *__args,
+            *__args_3,
+            *__args_4,
+        );
         (*unique_ptr_9338::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -358,7 +372,7 @@ impl __hash_table_458e___emplace_unique_58a3_Lambda_792 {
             {
                 let mut h =
                     __hash_table_458e::__construct_node_hash_cd46((*this).this_, hash, __args2, __args2_3, __args2_4);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_458e::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_458e::max_load_factor((*this).this_)
                 {
@@ -466,7 +480,7 @@ impl __hash_table_87be___emplace_unique_4ef4_Lambda_792 {
             {
                 let mut h =
                     __hash_table_87be::__construct_node_hash_660b((*this).this_, hash, __args2, __args2_3, __args2_4);
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_87be::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_87be::max_load_factor((*this).this_)
                 {
@@ -577,7 +591,7 @@ impl __hash_table_4fd5___emplace_unique_689c_Lambda_792 {
                         *__args2_3,
                         *__args2_4,
                     );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_4fd5::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_4fd5::max_load_factor((*this).this_)
                 {
@@ -691,7 +705,7 @@ impl __hash_table_6d31___emplace_unique_b220_Lambda_792 {
                         *__args2_3,
                         *__args2_4,
                     );
-                let ___h = rt::guard(&raw mut h);
+                let _h = rt::guard(&raw mut h);
                 if (*__hash_table_6d31::size((*this).this_)).wrapping_add(1) as f32
                     > bc as f32 * *__hash_table_6d31::max_load_factor((*this).this_)
                 {

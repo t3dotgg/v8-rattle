@@ -24,9 +24,9 @@ use crate::lib::__vector::vector::{__Cr_vector_Segment_1b17d, vector_Destructor,
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
 
-// Segments of kSegmentSize released by dead arenas, kept for reuse by the
-// thread that freed them. Bounded so that a thread which only frees (e.g. the
-// coordinator evicting corpus programs) cannot hoard memory.
+/// Segments of kSegmentSize released by dead arenas, kept for reuse by the
+/// thread that freed them. Bounded so that a thread which only frees (e.g. the
+/// coordinator evicting corpus programs) cannot hoard memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SegmentPool {
@@ -37,6 +37,7 @@ impl SegmentPool {
     #[inline]
     pub unsafe fn new() -> Self { Self { free_: vector_i8_ptr::new() } }
 
+    /// 4 MB per thread
     pub const kMaxSegments: usize = 64;
 
     #[inline]
@@ -73,9 +74,9 @@ pub unsafe fn ThreadPool() -> *mut SegmentPool {
     *ThreadPool_pool.p()
 }
 
-// Deliberately leaked: an arena with static storage duration may be
-// destroyed after the thread's thread_local objects, and must still find
-// a live pool. Threads are long-lived in redline, so nothing accumulates.
+/// Deliberately leaked: an arena with static storage duration may be
+/// destroyed after the thread's thread_local objects, and must still find
+/// a live pool. Threads are long-lived in redline, so nothing accumulates.
 rt::thread_local! { pub static ThreadPool_pool: *mut SegmentPool; }
 
 rt::thread_local! { pub static ThreadPool_pool_guard: bool; }
@@ -111,9 +112,8 @@ impl Arena {
             let segment: Arena_Segment = if size.wrapping_add(alignment) <= Self::kSegmentSize {
                 Arena_Segment { memory: SegmentPool::Take(ThreadPool()), size: Self::kSegmentSize }
             } else {
-                let n_1 = size.wrapping_add(alignment);
                 Arena_Segment {
-                    memory: rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8,
+                    memory: rt::operator_new(rt::array_size::<i8>(size.wrapping_add(alignment), 0)) as *mut i8,
                     size: size.wrapping_add(alignment),
                 }
             };
@@ -125,11 +125,13 @@ impl Arena {
         // Pointer arithmetic on an aligned bump allocator: the alignment is
         // computed on the integer value of the cursor, so the round-trip through
         // uintptr_t is intentional.
-        (*this).cursor_ = aligned.wrapping_add(size) as *mut i8;
+        (*this).cursor_ = aligned.wrapping_add(size) as *mut i8; // NOLINT(performance-no-int-to-ptr)
         (*this).bytes_allocated_ = (*this).bytes_allocated_.wrapping_add(size);
+        // NOLINT(performance-no-int-to-ptr)
         aligned as *mut rt::c_void
     }
 
+    /// Copies `text` into the arena; the returned view lives as long as it.
     pub unsafe fn CopyString(
         this: *mut Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -143,15 +145,15 @@ impl Arena {
     }
 }
 
-// A bump allocator owning every node of one program. Objects allocated here
-// live as long as the arena; objects with non-trivial destructors are
-// destroyed when the arena dies (in reverse allocation order). Mutators are
-// therefore free to detach subtrees and forget about them.
-//
-// Memory comes in fixed-size segments that are recycled through a per-thread
-// pool (see arena.cc): a fuzzing worker creates and drops thousands of trees
-// per second, and with the pool a tree costs bump allocation only, no trips
-// to malloc.
+/// A bump allocator owning every node of one program. Objects allocated here
+/// live as long as the arena; objects with non-trivial destructors are
+/// destroyed when the arena dies (in reverse allocation order). Mutators are
+/// therefore free to detach subtrees and forget about them.
+///
+/// Memory comes in fixed-size segments that are recycled through a per-thread
+/// pool (see arena.cc): a fuzzing worker creates and drops thousands of trees
+/// per second, and with the pool a tree costs bump allocation only, no trips
+/// to malloc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Arena {
@@ -1964,8 +1966,8 @@ impl fast_Arena_New_Lambda_45_ca5e1<VariableDeclaration> {
 }
 
 impl Arena {
-    // Size of a pooled segment; requests larger than this get a segment of
-    // their own that is not pooled.
+    /// Size of a pooled segment; requests larger than this get a segment of
+    /// their own that is not pooled.
     pub const kSegmentSize: usize = 64 * 1024;
 }
 

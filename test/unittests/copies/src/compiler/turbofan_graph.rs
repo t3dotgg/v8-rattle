@@ -10,9 +10,9 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
 
 impl TFGraph {
-    // Factory template for nodes with static input counts.
-    // Note: Template magic below is used to ensure this method is only considered
-    // for argument types convertible to Node* during overload resolution.
+    /// Factory template for nodes with static input counts.
+    /// Note: Template magic below is used to ensure this method is only considered
+    /// for argument types convertible to Node* during overload resolution.
     #[inline]
     pub unsafe fn NewNode_Node_ptr_f492(
         this: *mut Self,

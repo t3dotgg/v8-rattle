@@ -530,6 +530,7 @@ impl MultipleReturnTest {
                 caller_zone,
             );
             let _mt = rt::guard(mt);
+            // WasmContext dummy
             let mut inputs: [*mut Node; 2] = [
                 RawMachineAssembler::IntPtrConstant(
                     &raw mut (*mt).base_RawMachineAssembler,
@@ -677,6 +678,7 @@ impl MultipleReturnTest {
                     caller_zone,
                 );
                 let _mt = rt::guard(mt);
+                // WasmContext dummy
                 let mut call_inputs: [*mut Node; 2] = [
                     RawMachineAssembler::IntPtrConstant(
                         &raw mut (*mt).base_RawMachineAssembler,
@@ -730,6 +732,8 @@ impl MultipleReturnTest {
     }
 }
 
+/// Create a frame larger than UINT16_MAX to force TF to use an extra register
+/// when popping the frame.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test {
@@ -773,6 +777,8 @@ impl MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test {
         MultipleReturnTest::ctor(this as *mut MultipleReturnTest);
         *(this as *mut *const rt::Table) =
             &raw const MultipleReturnTest_TestReturnMultipleValuesLargeFrame_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Create a frame larger than UINT16_MAX to force TF to use an extra register
+        // when popping the frame.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

@@ -16,8 +16,8 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
 use crate::src::utils::identity_map::internal_IdentityMap_03147;
 
-// Values must be contiguous and start at 0 since they're directly used as
-// array indices.
+/// Values must be contiguous and start at 0 since they're directly used as
+/// array indices.
 pub type SnapshotSpace = u8;
 pub mod snapshot_space {
     pub const kReadOnlyHeap: u8 = 0;

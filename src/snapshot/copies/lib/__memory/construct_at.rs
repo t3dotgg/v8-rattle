@@ -21,6 +21,8 @@ use crate::src::codegen::code_comments::CodeCommentsIterator;
 use crate::src::roots::roots::RootIndex;
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_154b(
     __location: *mut __tree_node___value_type_string_i32_void_ptr,
@@ -152,6 +154,11 @@ pub unsafe fn __construct_at_b4f0(
 ) -> *mut CodeCommentsIterator {
     construct_at_b9fd(__location, __args, __args_3)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_pair_const_u32_list_RootIndex(__loc: *mut pair<u32, list_RootIndex>) {

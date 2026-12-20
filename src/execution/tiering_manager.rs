@@ -78,6 +78,7 @@ impl OptimizationDecision {
 
     #[inline]
     pub unsafe fn DoNotOptimize() -> Self {
+        // These values don't matter but we have to pass something.
         Self::new(optimization_reason::kDoNotOptimize, code_kind::TURBOFAN_JS, concurrency_mode::kConcurrent)
     }
 
@@ -171,12 +172,17 @@ impl TieringManager {
     }
 }
 
-// Returns true when |function| should be enqueued for sparkplug compilation for
-// the first time.
+/// Returns true when |function| should be enqueued for sparkplug compilation for
+/// the first time.
 pub unsafe fn FirstTimeTierUpToSparkplug(
     isolate: *mut Isolate,
     function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
 ) -> bool {
+    // We request sparkplug even in the presence of a fbv, if we are
+    // running ignition and haven't enqueued the function for sparkplug
+    // batch compilation yet. This ensures we tier-up to sparkplug when the
+    // feedback vector is allocated eagerly (e.g. for logging function
+    // events; see JSFunction::InitializeFeedbackCell()).
     !JSFunction::has_feedback_vector(function.op_arrow())
         || (JSFunction::ActiveTierIsIgnition(function.op_arrow(), IsolateForSandbox::new_Isolate(isolate))
             && CanCompileWithBaseline(isolate, JSFunction::shared(function.op_arrow()))
@@ -193,9 +199,9 @@ pub unsafe fn TiersUpToMaglev_optional_CodeKind(mut code_kind: __Cr_optional_15d
         && TiersUpToMaglev(*__Cr_optional_15d95::<u8>::__Cr_value_f7c19(&raw mut code_kind))
 }
 
-// Decrease times of interrupt budget underflow, the reason of not setting
-// to INT_MAX is the interrupt budget may overflow when doing add
-// operation for forward jump.
+/// Decrease times of interrupt budget underflow, the reason of not setting
+/// to INT_MAX is the interrupt budget may overflow when doing add
+/// operation for forward jump.
 pub const kMaxInterruptBudget: i32 = i32::MAX / 2;
 
 pub unsafe fn ScaleInterruptBudget_isize(invocations: isize, bytecode_length: i32) -> i32 {
@@ -279,6 +285,9 @@ pub unsafe fn InterruptBudgetFor(
                 }
                 _ => {}
             }
+            // The enum value is coming from inside the sandbox and while the switch
+            // is exhaustive, it's not guaranteed that value is one of the declared
+            // values.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         return ScaleInterruptBudget_isize(
@@ -290,7 +299,7 @@ pub unsafe fn InterruptBudgetFor(
 }
 
 impl TieringManager {
-    // static
+    /// For use when a JSFunction is available.
     pub unsafe fn InterruptBudgetFor(
         isolate: *mut Isolate,
         function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
@@ -345,6 +354,8 @@ pub unsafe fn TrySetOsrUrgency(
     ) {
         return;
     }
+    // We've passed all checks - bump the OSR urgency.
+
     let fv = JSFunction::feedback_vector(function.op_arrow());
     if (*v8_flags.p()).trace_osr.to_bool() {
         let mut scope = CodeTracer_Scope::new(Isolate::GetCodeTracer(isolate));
@@ -379,6 +390,7 @@ pub unsafe fn TryRequestOsrAtNextOpportunity(
 }
 
 impl TieringManager {
+    /// After this request, the next JumpLoop will perform OSR.
     pub unsafe fn RequestOsrAtNextOpportunity(
         this: *mut Self,
         function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
@@ -386,6 +398,9 @@ impl TieringManager {
         TryRequestOsrAtNextOpportunity((*this).isolate_, function);
     }
 
+    /// Make the decision whether to optimize the given function, and mark it for
+    /// optimization if the decision was 'yes'.
+    /// This function is also responsible for bumping the OSR urgency.
     pub unsafe fn MaybeOptimizeFrame(
         this: *mut Self,
         function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
@@ -435,6 +450,7 @@ impl TieringManager {
         }
         if (*v8_flags.p()).always_osr.to_bool() {
             TryRequestOsrAtNextOpportunity((*this).isolate_, function);
+            // Continue below and do a normal optimized compile as well.
         }
         let maglev_osr = IsMaglevOsrEnabled();
         let available_kinds =
@@ -491,6 +507,9 @@ impl TieringManager {
         }
     }
 
+    /// After next tick indicates whether we've precremented the ticks before
+    /// calling this function, or whether we're pretending that we already got the
+    /// tick.
     pub unsafe fn ShouldOptimize(
         this: *mut Self,
         feedback_vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
@@ -545,6 +564,8 @@ pub unsafe fn ShouldResetInterruptBudgetByICChange(cached_tiering_decision: Cach
         | cached_tiering_decision::kNormal => return true,
         _ => {}
     }
+    // The enum value is coming from inside the sandbox and while the switch is
+    // exhaustive, it's not guaranteed that value is one of the declared values.
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -773,10 +794,14 @@ impl TieringManager {
             );
             return;
         }
+        // --- We've decided to proceed for now. ---
+
         rt::local!(scope, TieringManager_OnInterruptTickScope);
         TieringManager_OnInterruptTickScope::ctor(scope);
         let function_obj = function.internal_op_deref_const_6bcd5();
         Self::MaybeOptimizeFrame(this, function_obj, code_kind);
+        // Make sure to set the interrupt budget after maybe starting an optimization,
+        // so that the interrupt budget size takes into account tiering state.
         JSFunction::SetInterruptBudget(
             function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             (*this).isolate_,

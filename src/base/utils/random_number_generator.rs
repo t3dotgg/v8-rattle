@@ -21,7 +21,6 @@ pub static entropy_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
 pub static entropy_source: rt::Global<Option<unsafe fn(*mut u8, usize) -> bool>> = rt::Global::new(None);
 
 impl RandomNumberGenerator {
-    // static
     pub unsafe fn SetEntropySource(source: Option<unsafe fn(*mut u8, usize) -> bool>) {
         let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(entropy_mutex.p())));
         *entropy_source.p() = source;
@@ -63,6 +62,12 @@ impl RandomNumberGenerator {
         Self::SetSeed(this, seed);
     }
 
+    /// Returns a pseudorandom, uniformly distributed int value between 0
+    /// (inclusive) and the specified max value (exclusive), drawn from this random
+    /// number generator's sequence. The general contract of |NextInt(int)| is that
+    /// one int value in the specified range is pseudorandomly generated and
+    /// returned. All max possible int values are produced with (approximately)
+    /// equal probability.
     pub unsafe fn NextInt_i32(this: *mut Self, max: i32) -> i32 {
         // Fast path if max is a power of 2.
         if IsPowerOfTwo_i32(max) {
@@ -77,10 +82,20 @@ impl RandomNumberGenerator {
         }
     }
 
+    /// Returns the next pseudorandom, uniformly distributed double value between
+    /// 0.0 and 1.0 from this random number generator's sequence.
+    /// The general contract of |NextDouble()| is that one double value, chosen
+    /// (approximately) uniformly from the range 0.0 (inclusive) to 1.0
+    /// (exclusive), is pseudorandomly generated and returned.
     pub unsafe fn NextDouble(this: *mut Self) -> f64 {
         Self::ToDouble(Self::XorShift128(&raw mut (*this).state0_, &raw mut (*this).state1_))
     }
 
+    /// Returns the next pseudorandom, uniformly distributed int64 value from this
+    /// random number generator's sequence. The general contract of |NextInt64()|
+    /// is that one 64-bit int value is pseudorandomly generated and returned.
+    /// All 2^64 possible integer values are produced with (approximately) equal
+    /// probability.
     pub unsafe fn NextInt64(this: *mut Self) -> isize {
         base_bit_cast_T_144_2b5b3::<usize, isize>(&Self::XorShift128(
             &raw mut (*this).state0_,
@@ -88,6 +103,7 @@ impl RandomNumberGenerator {
         ))
     }
 
+    /// Fills the elements of a specified array of bytes with random numbers.
     pub unsafe fn NextBytes(this: *mut Self, buffer: *mut rt::c_void, buflen: usize) {
         for n in 0..buflen {
             *(buffer as *mut u8).add(n) = Self::Next(this, 8) as u8;
@@ -113,6 +129,9 @@ pub unsafe fn ComplementSample(ret: *mut vector_ElementOfImplCorpusType, set: *c
 }
 
 impl RandomNumberGenerator {
+    /// Returns the next pseudorandom set of n unique uint64 values smaller than
+    /// max.
+    /// n must be less or equal to max.
     pub unsafe fn NextSample(ret: *mut vector_ElementOfImplCorpusType, this: *mut Self, max: usize, n: usize) {
         let _cmp = CmpLEImpl_usize_usize(n, max);
         rt::check!(_cmp, V8_Fatal, c"n <= max");
@@ -150,6 +169,13 @@ impl RandomNumberGenerator {
         Self::NextSampleSlow(ret, this, max, n, &raw const selected);
     }
 
+    /// Returns the next pseudorandom set of n unique uint64 values smaller than
+    /// max.
+    /// n must be less or equal to max.
+    /// max - |excluded| must be less or equal to n.
+    ///
+    /// Generates list of all possible values and removes random values from it
+    /// until size reaches n.
     pub unsafe fn NextSampleSlow(
         ret: *mut vector_ElementOfImplCorpusType,
         this: *mut Self,
@@ -211,12 +237,15 @@ impl RandomNumberGenerator {
         random.wrapping_shr(64i32.wrapping_sub(bits) as u32) as i32
     }
 
+    /// Override the current ssed.
     pub unsafe fn SetSeed(this: *mut Self, seed: isize) {
         (*this).initial_seed_ = seed;
         (*this).state0_ = Self::MurmurHash3(base_bit_cast_T_144_2b5b3::<isize, usize>(&raw const seed));
         (*this).state1_ = Self::MurmurHash3(!(*this).state0_);
         rt::check!((*this).state0_ != 0 || (*this).state1_ != 0, V8_Fatal, c"state0_ != 0 || state1_ != 0");
     }
+
+    // LINT.ThenChange(/src/builtins/math.tq:xorshift128)
 
     pub unsafe fn MurmurHash3(mut h: usize) -> usize {
         h ^= h >> 33;
@@ -227,6 +256,27 @@ impl RandomNumberGenerator {
         h
     }
 }
+
+// -----------------------------------------------------------------------------
+// RandomNumberGenerator
+
+// This class is used to generate a stream of pseudo-random numbers. The class
+// uses a 64-bit seed, which is passed through MurmurHash3 to create two 64-bit
+// state values. This pair of state values is then used in xorshift128+.
+// The resulting stream of pseudo-random numbers has a period length of 2^128-1.
+// See Marsaglia: http://www.jstatsoft.org/v08/i14/paper
+// And Vigna: http://vigna.di.unimi.it/ftp/papers/xorshiftplus.pdf
+// NOTE: Any changes to the algorithm must be tested against TestU01.
+//       Please find instructions for this in the internal repository.
+
+// If two instances of RandomNumberGenerator are created with the same seed, and
+// the same sequence of method calls is made for each, they will generate and
+// return identical sequences of numbers.
+// This class uses (probably) weak entropy by default, but it's sufficient,
+// because it is the responsibility of the embedder to install an entropy source
+// using v8::V8::SetEntropySource(), which provides reasonable entropy, see:
+// https://code.google.com/p/v8/issues/detail?id=2905
+// This class is neither reentrant nor threadsafe.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -240,17 +290,27 @@ impl RandomNumberGenerator {
     #[inline]
     pub unsafe fn ctor_isize(this: *mut Self, seed: isize) { Self::SetSeed(this, seed); }
 
+    /// Returns the next pseudorandom, uniformly distributed int value from this
+    /// random number generator's sequence. The general contract of |NextInt()| is
+    /// that one int value is pseudorandomly generated and returned.
+    /// All 2^32 possible integer values are produced with (approximately) equal
+    /// probability.
     #[inline(always)]
     pub unsafe fn NextInt(this: *mut Self) -> i32 { Self::Next(this, 32) }
 
+    /// Returns the next pseudorandom, uniformly distributed boolean value from
+    /// this random number generator's sequence. The general contract of
+    /// |NextBoolean()| is that one boolean value is pseudorandomly generated and
+    /// returned. The values true and false are produced with (approximately) equal
+    /// probability.
     #[inline(always)]
     pub unsafe fn NextBool(this: *mut Self) -> bool { Self::Next(this, 1) != 0 }
 
     #[inline]
     pub unsafe fn initial_seed(this: *const Self) -> isize { (*this).initial_seed_ }
 
-    // LINT.IfChange(xorshift128)
-    // Static and exposed for external use.
+    /// LINT.IfChange(xorshift128)
+    /// Static and exposed for external use.
     #[inline]
     pub unsafe fn ToDouble(random: usize) -> f64 {
         // Get a random [0,2**53) integer value (up to MAX_SAFE_INTEGER) by dropping
@@ -261,8 +321,8 @@ impl RandomNumberGenerator {
         random_0_to_2_53 / k2_53
     }
 
-    // Static and exposed for external use.
-    // Generate random numbers using xorshift128+.
+    /// Static and exposed for external use.
+    /// Generate random numbers using xorshift128+.
     #[inline]
     pub unsafe fn XorShift128(state0: *mut usize, state1: *mut usize) -> usize {
         let mut s1 = *state0;

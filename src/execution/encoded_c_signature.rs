@@ -40,14 +40,14 @@ impl EncodedCSignature {
     }
 }
 
-// This structure represents whether the parameters for a given function
-// should be read from general purpose or FP registers. parameter_count =
-// kInvalidParamCount represents "invalid" signature, a placeholder for
-// non-existing elements in the mapping.
+/// This structure represents whether the parameters for a given function
+/// should be read from general purpose or FP registers. parameter_count =
+/// kInvalidParamCount represents "invalid" signature, a placeholder for
+/// non-existing elements in the mapping.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EncodedCSignature {
-    // Bit i is set if floating point, unset if not.
+    /// Bit i is set if floating point, unset if not.
     pub bitfield_: u32,
     pub parameter_count_: i32,
 }

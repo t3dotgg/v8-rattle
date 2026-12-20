@@ -390,6 +390,7 @@ impl Heap {
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { Isolate::FromHeap(this) }
 
+    /// Check if we run on isolate's main thread.
     #[inline]
     pub unsafe fn IsMainThread(this: *const Self) -> bool {
         Isolate::thread_id(Self::isolate(this)).op_eq(ThreadId::Current())
@@ -403,6 +404,11 @@ impl Heap {
         )
     }
 
+    // ===========================================================================
+    // Root set access. ==========================================================
+    // ===========================================================================
+
+    /// Shortcut to the roots table stored in the Isolate.
     #[inline(always)]
     pub unsafe fn roots_table(this: *mut Self) -> *mut RootsTable { Isolate::roots_table(Self::isolate(this)) }
 
@@ -3542,6 +3548,8 @@ impl Heap {
         Self::space(this, allocation_space as i32)
     }
 
+    /// The potentially overreserved address space region reserved by the code
+    /// range if it exists or empty region otherwise.
     #[inline]
     pub unsafe fn code_region(this: *mut Self) -> *const AddressRegion {
         if !(*this).code_range_.is_null() {
@@ -3557,6 +3565,7 @@ pub const Heap_code_region_kEmptyRegion: AddressRegion = AddressRegion { address
 pub static Heap_code_region_kEmptyRegion_: rt::Const<AddressRegion> = rt::Const::new(Heap_code_region_kEmptyRegion);
 
 impl Heap {
+    /// The base of the code range if it exists or null address.
     #[inline]
     pub unsafe fn code_range_base(this: *mut Self) -> usize {
         if !(*this).code_range_.is_null() {
@@ -3566,11 +3575,17 @@ impl Heap {
         }
     }
 
+    /// Return the maximum size objects can be before having to allocate them as
+    /// large objects.
     #[inline]
     pub unsafe fn MaxRegularHeapObjectSize(this: *mut Self, allocation: AllocationType) -> i32 {
         HeapAllocator::MaxRegularHeapObjectSize((*this).heap_allocator_, allocation)
     }
 
+    /// Allocate an uninitialized object.  The memory is non-executable if the
+    /// hardware and OS allow.  This is the single choke-point for allocations
+    /// performed by the runtime and should not be bypassed (to extend this to
+    /// inlined allocations, use the Heap::DisableInlineAllocation() support).
     #[inline(always)]
     pub unsafe fn AllocateRaw(
         this: *mut Self,
@@ -3589,6 +3604,7 @@ impl Heap {
         )
     }
 
+    /// Call AllocateRawWith with kRetryOrFail. Matches the method in LocalHeap.
     #[inline]
     pub unsafe fn AllocateRawOrFail(
         this: *mut Self,
@@ -3608,10 +3624,19 @@ impl Heap {
         .address()
     }
 
+    // ===========================================================================
+    // External string table API. ================================================
+    // ===========================================================================
+
+    /// Registers an external string.
     #[inline]
     pub unsafe fn RegisterExternalString(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
         Heap_ExternalStringTable::AddString(&raw mut (*this).external_string_table_, string);
     }
+
+    // ===========================================================================
+    // Getters for spaces. =======================================================
+    // ===========================================================================
 
     #[inline(always)]
     pub unsafe fn NewSpaceTop(this: *mut Self) -> usize {
@@ -3631,7 +3656,11 @@ impl Heap {
         }
     }
 
-    // static
+    // ===========================================================================
+    // Methods checking/returning the space of a given object/address. ===========
+    // ===========================================================================
+
+    /// Returns whether the object resides in new space.
     #[inline]
     pub unsafe fn InFromPage(object: Tagged_Object) -> bool {
         IsHeapObject(object)
@@ -3641,7 +3670,6 @@ impl Heap {
             ))
     }
 
-    // static
     #[inline]
     pub unsafe fn InFromPage_Tagged_MaybeObject(object: Tagged_MaybeObject) -> bool {
         let mut heap_object = Tagged_HeapObject::new();
@@ -3650,13 +3678,11 @@ impl Heap {
         ) && Self::InFromPage_Tagged_HeapObject(heap_object)
     }
 
-    // static
     #[inline]
     pub unsafe fn InFromPage_Tagged_HeapObject(heap_object: Tagged_HeapObject) -> bool {
         MemoryChunk::IsFromPage(MemoryChunk::FromHeapObject_HeapObject(heap_object))
     }
 
-    // static
     #[inline]
     pub unsafe fn InToPage_Tagged_MaybeObject(object: Tagged_MaybeObject) -> bool {
         let mut heap_object = Tagged_HeapObject::new();
@@ -3665,29 +3691,33 @@ impl Heap {
         ) && Self::InToPage(heap_object)
     }
 
-    // static
     #[inline]
     pub unsafe fn InToPage(heap_object: Tagged_HeapObject) -> bool {
         MemoryChunk::IsToPage(MemoryChunk::FromHeapObject_HeapObject(heap_object))
     }
 
+    /// Returns whether the object resides in old space.
     #[inline]
     pub unsafe fn InOldSpace(this: *mut Self, object: Tagged_Object) -> bool {
         PagedSpaceBase::Contains((*this).old_space_ as *const PagedSpaceBase, object)
             && (!FlagValues::sticky_mark_bits.to_bool() || !HeapLayout::InYoungGeneration(object))
     }
 
-    // static
     #[inline]
     pub unsafe fn FromWritableHeapObject(obj: Tagged_HeapObject) -> *mut Self {
         // TODO(leszeks): It's probably not right to use the current Isolate to infer
         // the current heap from an object, rather than reading the heap from the
         // current isolate directly.
         let chunk = BasePage::FromHeapObject_Isolate_ptr(Isolate::Current(), obj);
+        // RO_SPACE can be shared between heaps, so we can't use RO_SPACE objects to
+        // find a heap. The exception is when the ReadOnlySpace is writeable, during
+        // bootstrapping, so explicitly allow this case.
         let heap = BasePage::heap(chunk);
         heap
     }
 
+    /// Copy block of memory from src to dst. Size of block should be aligned
+    /// by tagged size.
     #[inline]
     pub unsafe fn CopyBlock(dst: usize, src: usize, mut byte_size: StrongAlias<HeapObjectSizeTag, u32>) {
         CopyTagged(
@@ -3697,6 +3727,7 @@ impl Heap {
         );
     }
 
+    /// Helper for IsPendingAllocation.
     #[inline]
     pub unsafe fn IsPendingAllocationInternal(this: *mut Self, object: Tagged_HeapObject) -> bool {
         let chunk = MemoryChunk::FromHeapObject_HeapObject(object);
@@ -3706,6 +3737,9 @@ impl Heap {
         Self::IsPendingAllocationSlow(this, object, chunk)
     }
 
+    /// Check if the given object was recently allocated and its fields may appear
+    /// as uninitialized to background threads.
+    /// This predicate may be invoked from a background thread.
     #[inline]
     pub unsafe fn IsPendingAllocation_Tagged_HeapObject(this: *mut Self, object: Tagged_HeapObject) -> bool {
         let result = Self::IsPendingAllocationInternal(this, object);
@@ -3748,6 +3782,7 @@ impl Heap {
 }
 
 impl Heap_ExternalStringTable {
+    /// Registers an external string.
     #[inline]
     pub unsafe fn AddString(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
         let mut guard = optional_MutexGuard::__Cr_new_5e35f();
@@ -3763,6 +3798,7 @@ impl Heap_ExternalStringTable {
 }
 
 impl Heap {
+    /// Converts the given boolean condition to JavaScript boolean value.
     #[inline]
     pub unsafe fn ToBoolean(this: *mut Self, condition: bool) -> internal_Tagged_c3d49<Boolean, Tagged_HeapObject> {
         let roots = ReadOnlyRoots::new(this);
@@ -3841,6 +3877,8 @@ impl IgnoreLocalGCRequests {
     }
 }
 
+// Has to be the last include (doesn't have include guards):
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Heap_AllocationTrackerForDebugging_vtable {
@@ -3856,11 +3894,11 @@ pub struct Heap_AllocationTrackerForDebugging_vtable {
 pub struct Heap_AllocationTrackerForDebugging {
     pub base: HeapObjectAllocationTracker,
     pub heap_: *mut Heap,
-    // Count of all allocations performed through C++ bottlenecks. This needs to
-    // be atomic as objects are moved in parallel in the GC which counts as
-    // allocations.
+    /// Count of all allocations performed through C++ bottlenecks. This needs to
+    /// be atomic as objects are moved in parallel in the GC which counts as
+    /// allocations.
     pub allocations_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Running hash over allocations performed.
+    /// Running hash over allocations performed.
     pub raw_allocations_hash_: RunningStringHasher,
 }
 
@@ -4025,6 +4063,11 @@ impl Heap_AllocationTrackerForDebugging {
 }
 
 impl Heap {
+    // ===========================================================================
+    // Deoptimization support API. ===============================================
+    // ===========================================================================
+
+    /// Setters for code offsets of well-known deoptimization targets.
     pub unsafe fn SetConstructStubCreateDeoptPCOffset(this: *mut Self, pc_offset: i32) {
         Self::set_construct_stub_create_deopt_pc_offset(this, Smi::FromInt(pc_offset));
     }
@@ -4094,9 +4137,11 @@ impl Heap {
         (*this).shared_lo_allocation_space_ = std::ptr::null_mut::<OldLargeObjectSpace>();
         (*this).shared_trusted_allocation_space_ = std::ptr::null_mut::<SharedTrustedSpace>();
         (*this).shared_trusted_lo_allocation_space_ = std::ptr::null_mut::<SharedTrustedLargeObjectSpace>();
-        rt::construct_array(&raw mut (*this).space_ as *mut unique_ptr_Space, 13usize, |e_1| {
-            *e_1 = unique_ptr_Space::new_157()
-        });
+        rt::construct_array(
+            &raw mut (*this).space_ as *mut unique_ptr_Space,
+            rt::len(&raw const (*this).space_),
+            |e_1| *e_1 = unique_ptr_Space::new_157(),
+        );
         ExternalPointerTable_Space::ctor(&raw mut (*this).young_external_pointer_space_);
         ExternalPointerTable_Space::ctor(&raw mut (*this).old_external_pointer_space_);
         ExternalPointerTable_Space::ctor(&raw mut (*this).read_only_external_pointer_space_);
@@ -4295,7 +4340,7 @@ impl Heap {
         ExternalPointerTable_Space::dtor(&raw mut (*this).read_only_external_pointer_space_);
         ExternalPointerTable_Space::dtor(&raw mut (*this).old_external_pointer_space_);
         ExternalPointerTable_Space::dtor(&raw mut (*this).young_external_pointer_space_);
-        rt::destroy_array(&raw mut (*this).space_ as *mut unique_ptr_Space, 13usize);
+        rt::destroy_array(&raw mut (*this).space_ as *mut unique_ptr_Space, rt::len(&raw const (*this).space_));
         __Cr_vector_pair_fn_void_ptr_f3cfc::__Cr_dtor_6810b(&raw mut (*this).near_heap_limit_callbacks_);
     }
 
@@ -4307,7 +4352,6 @@ impl Heap {
             .wrapping_add(HeapLimits::max_old_generation_size(Self::limits(this)))
     }
 
-    // static
     pub unsafe fn YoungGenerationSizeFromPhysicalMemory(physical_memory: usize) -> usize {
         // `physical_memory / kPhysicalMemoryToOldGenerationRatio` is not the actual
         // heap size, but achieves desires scaling w.r.t. `physical_memory`.
@@ -4316,7 +4360,6 @@ impl Heap {
         Self::YoungGenerationSizeFromHeapSize(physical_memory, capped_heap_size)
     }
 
-    // static
     pub unsafe fn YoungGenerationSizeFromHeapSize(physical_memory: usize, heap_size: usize) -> usize {
         // Compute the semi space size and cap it.
         let mut semi_space: usize = rt::div(heap_size, Self::HeapSizeToSemiSpaceRatio(physical_memory));
@@ -4335,11 +4378,10 @@ impl Heap {
     }
 }
 
-// On 64-bit 8GB of physical memory is enough for the maximum of 4GB.
+/// On 64-bit 8GB of physical memory is enough for the maximum of 4GB.
 pub const Heap_OldGenerationSizeFromPhysicalMemory_kRatio: usize = 2;
 
 impl Heap {
-    // static
     pub unsafe fn GenerationSizesFromHeapSize(
         physical_memory: usize,
         heap_size: usize,
@@ -4386,6 +4428,8 @@ impl Heap {
         )
     }
 
+    /// Returns the capacity of the heap in bytes w/o growing. Heap grows when
+    /// more spaces are needed until it reaches the limit.
     pub unsafe fn Capacity(this: *mut Self) -> usize {
         if !Self::HasBeenSetUp(this) {
             return 0;
@@ -4414,6 +4458,7 @@ impl Heap {
             .wrapping_add(LargeObjectSpace::SizeOfObjects((*this).trusted_lo_space_ as *const LargeObjectSpace))
     }
 
+    /// Returns the amount of memory currently committed for the old space.
     pub unsafe fn CommittedOldGenerationMemory(this: *mut Self) -> usize {
         if !Self::HasBeenSetUp(this) {
             return 0;
@@ -4434,6 +4479,7 @@ impl Heap {
             .wrapping_add(LargeObjectSpace::Size((*this).trusted_lo_space_ as *const LargeObjectSpace))
     }
 
+    /// Returns the amount of memory currently committed for the heap.
     pub unsafe fn CommittedMemory(this: *mut Self) -> usize {
         if !Self::HasBeenSetUp(this) {
             return 0;
@@ -4453,6 +4499,7 @@ impl Heap {
         new_space_committed.wrapping_add(new_lo_space_committed).wrapping_add(Self::CommittedOldGenerationMemory(this))
     }
 
+    /// Returns the amount of physical memory currently committed for the heap.
     pub unsafe fn CommittedPhysicalMemory(this: *mut Self) -> usize {
         if !Self::HasBeenSetUp(this) {
             return 0;
@@ -4472,6 +4519,7 @@ impl Heap {
         total
     }
 
+    /// Returns the amount of executable memory currently committed for the heap.
     pub unsafe fn CommittedMemoryExecutable(this: *mut Self) -> usize {
         if !Self::HasBeenSetUp(this) {
             return 0;
@@ -4479,6 +4527,9 @@ impl Heap {
         MemoryAllocator::SizeExecutable(Self::memory_allocator(this))
     }
 
+    /// Returns the available bytes in space w/o growing.
+    /// Heap doesn't guarantee that it can allocate an object that requires
+    /// all available bytes. Check MaxHeapObjectSize() instead.
     pub unsafe fn Available(this: *mut Self) -> usize {
         if !Self::HasBeenSetUp(this) {
             return 0;
@@ -4554,6 +4605,7 @@ impl Heap {
         Self::CanExpandOldGeneration(this, size.wrapping_add(new_space_capacity))
     }
 
+    /// Returns whether SetUp has been called.
     pub unsafe fn HasBeenSetUp(this: *const Self) -> bool {
         // We will always have an old space when the heap is set up.
         !(*this).old_space_.is_null()
@@ -4578,6 +4630,7 @@ impl Heap {
         (*v8_flags.p()).optimize_gc_for_battery.to_bool() || Isolate::BatterySaverModeEnabled(Self::isolate(this))
     }
 
+    /// Checks whether a global GC is necessary
     pub unsafe fn SelectGarbageCollector(
         this: *const Self,
         space: AllocationSpace,
@@ -4647,6 +4700,7 @@ impl Heap {
                 // Minor MS uses static roots to check for strings to shortcut.
             }
             garbage_collector::SCAVENGER => {
+                // Scavenger cannot short cut strings during incremental marking.
                 if Isolate::has_shared_space(Self::isolate(this))
                     && !Isolate::is_shared_space_isolate(Self::isolate(this))
                     && IncrementalMarking::IsMarking(Self::incremental_marking(Isolate::heap(
@@ -4663,6 +4717,7 @@ impl Heap {
         true
     }
 
+    /// Print short heap statistics.
     pub unsafe fn PrintShortHeapStatistics(this: *mut Self) {
         if !(*v8_flags.p()).trace_gc_verbose.to_bool() {
             return;
@@ -4814,6 +4869,10 @@ impl Heap {
         }
     }
 
+    /// Print statistics of freelists of old_space:
+    ///  with v8_flags.trace_gc_freelists: summary of each FreeListCategory.
+    ///  with v8_flags.trace_gc_freelists_verbose: also prints the statistics of
+    ///  each FreeListCategory of each page.
     pub unsafe fn PrintFreeListsStats(this: *mut Self) {
         if (*v8_flags.p()).trace_gc_freelists_verbose.to_bool() {
             PrintIsolate(
@@ -4984,6 +5043,7 @@ impl Heap {
         }
     }
 
+    /// Dump heap statistics in JSON format.
     pub unsafe fn DumpJSONHeapStatistics(this: *mut Self, stream: *mut stringstream) {
         rt::local!(stats, HeapStatistics);
         HeapStatistics::ctor(stats);
@@ -4991,6 +5051,8 @@ impl Heap {
             Self::isolate(this) as *mut crate::include::v8_isolate::Isolate,
             stats,
         );
+        // clang-format off
+
         let SpaceStatistics = Heap_DumpJSONHeapStatistics_Lambda { this_: this };
         {
             rt::temp!(t_1, string);
@@ -5031,6 +5093,7 @@ impl Heap {
                 t_9.live()
             }), c"]".as_ptr()), c"}".as_ptr());
         }
+        // clang-format on
     }
 }
 
@@ -5059,6 +5122,7 @@ impl Heap_DumpJSONHeapStatistics_Lambda {
 }
 
 impl Heap {
+    /// Record statistics after garbage collection.
     pub unsafe fn ReportStatisticsAfterGC(this: *mut Self) {
         if SmallVector_u32_8::empty(&raw const (*this).deferred_counters_) {
             return;
@@ -5111,6 +5175,12 @@ impl Heap {
         );
     }
 
+    // ===========================================================================
+    // Actual GC. ================================================================
+    // ===========================================================================
+
+    /// Code that should be run before and after each GC.  Includes
+    /// some reporting/verification activities when compiled with DEBUG set.
     pub unsafe fn GarbageCollectionPrologue(
         this: *mut Self,
         gc_reason: GarbageCollectionReason,
@@ -5197,6 +5267,11 @@ impl Heap {
             .wrapping_add(TracedHandles::used_size_bytes(Isolate::traced_handles((*this).isolate_)))
     }
 
+    // ===========================================================================
+    // Allocation tracking. ======================================================
+    // ===========================================================================
+
+    /// Adds {new_space_observer} to new space and {observer} to any other space.
     pub unsafe fn AddAllocationObserversToAllSpaces(
         this: *mut Self,
         observer: *mut AllocationObserver,
@@ -5206,6 +5281,8 @@ impl Heap {
         HeapAllocator::AddAllocationObserver(Self::allocator(this), observer, new_space_observer);
     }
 
+    /// Removes {new_space_observer} from new space and {observer} from any other
+    /// space.
     pub unsafe fn RemoveAllocationObserversFromAllSpaces(
         this: *mut Self,
         observer: *mut AllocationObserver,
@@ -5314,6 +5391,8 @@ impl Heap {
             let this_9 = Self::lo_space(this) as *const LargeObjectSpace;
             LargeObjectSpace::SizeOfObjects(this_9)
         } as i32);
+        // Young generation GCs only run with  memory reducing flags during
+        // interleaved GCs.
         if collector == garbage_collector::MARK_COMPACTOR {
             __atomic_base_i32_0::store(
                 &raw mut (*this).memory_pressure_level_.base,
@@ -5444,6 +5523,7 @@ impl GCCallbacksScope {
 }
 
 impl Heap {
+    /// Invoked when GC was requested via the stack guard.
     pub unsafe fn HandleGCRequest(this: *mut Self) {
         if Self::IsStressingScavenge(this) && StressScavengeObserver::HasRequestedGC((*this).stress_scavenge_observer_)
         {
@@ -5557,12 +5637,14 @@ impl Heap {
     }
 }
 
-// Frees caches when under memory pressure. The method assumes that callsites
-// are close to crashing and will very aggressively free memory.
+/// Frees caches when under memory pressure. The method assumes that callsites
+/// are close to crashing and will very aggressively free memory.
 pub unsafe fn FreeCachesOnMemoryPressure(isolate: *mut Isolate, gc_reason: GarbageCollectionReason) {
     Isolate::AbortConcurrentOptimization(isolate, blocking_behavior::kDontBlock);
     Isolate::ClearSerializerData(isolate);
     CompilationCache::Clear(Isolate::compilation_cache(isolate));
+    // TODO(ishell): consider trimming number to string caches to initial size.
+
     // These GC types signal almost crashing state and should result in purging
     // all caches somehow possible.
     let emergency_or_memory_pressure_gc =
@@ -5661,8 +5743,8 @@ impl Heap {
     }
 }
 
-// Min and max number of attempts for GC. The method will continue with more
-// GCs until the root set is stable.
+/// Min and max number of attempts for GC. The method will continue with more
+/// GCs until the root set is stable.
 pub const Heap_CollectAllAvailableGarbage_kMaxNumberOfAttempts: i32 = 7;
 
 pub const Heap_CollectAllAvailableGarbage_kMinNumberOfAttempts: i32 = 2;
@@ -5784,9 +5866,24 @@ impl Heap {
         // terminates. We don't really want new handles to appear during GC,
         // but some APIs require it - they should at least be short lived.
         if !(*this).deserialization_complete_ {
+            // During isolate initialization heap always grows. GC is only requested
+            // if a new page allocation fails. In such a case we should crash with
+            // an out-of-memory instead of performing GC because the prologue/epilogue
+            // callbacks may see objects that are not yet deserialized.
             rt::check!(Self::always_allocate(this), V8_Fatal, c"always_allocate()");
             Self::FatalProcessOutOfMemory(this, c"GC during deserialization".as_ptr());
         }
+        // CollectGarbage consists of three parts:
+        // 1. The prologue part which may execute callbacks. These callbacks may
+        // allocate and trigger another garbage collection.
+        // 2. The main garbage collection phase.
+        // 3. The epilogue part which may execute callbacks. These callbacks may
+        // allocate and trigger another garbage collection
+
+        // Part 1: Invoke all callbacks which should happen before the actual garbage
+        // collection is triggered. Note that these callbacks may trigger another
+        // garbage collection since they may allocate.
+
         // JS execution and object modifications are not allowed during GC or in any
         // of the embedder callbacks triggered below: first-pass weak callbacks
         // (GlobalHandles::InvokeFirstPassWeakCallbacks), second-pass phantom
@@ -6292,12 +6389,12 @@ impl TaskOnContextDispose {
     }
 }
 
-// We bail out for a young gen below 1MB to avoid executing GC
-// when the mutator is not actually active.
+/// We bail out for a young gen below 1MB to avoid executing GC
+/// when the mutator is not actually active.
 pub const TaskOnContextDispose_TryRunMinorGC_kMinYounGenSize: usize = (1 * MB) as usize;
 
-// Use a small limit here to not postpone other work too much. We only
-// trigger the GC when the estimated GC time is below this limit.
+/// Use a small limit here to not postpone other work too much. We only
+/// trigger the GC when the estimated GC time is below this limit.
 pub const TaskOnContextDispose_TryRunMinorGC_kIdleLimit: TimeDelta = TimeDelta { delta_: 5000 };
 
 impl Heap {
@@ -6514,6 +6611,9 @@ pub unsafe fn CopyOrMoveRangeImpl_b21f(
         return;
     }
     let dst_end = dst_slot.base.internal_op_add_u32_const_28566(len as u32);
+    // Falling through here means either old generation object or marking being
+    // on.
+    // Ensure that checking IsMarking() flag on the page is enough.
     if (*v8_flags.p()).concurrent_marking.to_bool() && MemoryChunk::IsMarking(dst_chunk) {
         Heap_MoveRange_Lambda_2032::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const atomic_op,
@@ -6567,6 +6667,9 @@ pub unsafe fn CopyOrMoveRangeImpl_195f(
         return;
     }
     let dst_end = dst_slot.base.internal_op_add_u32_const_28566(len as u32);
+    // Falling through here means either old generation object or marking being
+    // on.
+    // Ensure that checking IsMarking() flag on the page is enough.
     if (*v8_flags.p()).concurrent_marking.to_bool() && MemoryChunk::IsMarking(dst_chunk) {
         Heap_CopyRange_Lambda_2080::<CompressedMaybeObjectSlot>::call_CompressedMaybeObjectSlot(
             &raw const atomic_op,
@@ -6620,6 +6723,9 @@ pub unsafe fn CopyOrMoveRangeImpl_4ff4(
         return;
     }
     let dst_end = dst_slot.base.internal_op_add_u32_const_c2153(len as u32);
+    // Falling through here means either old generation object or marking being
+    // on.
+    // Ensure that checking IsMarking() flag on the page is enough.
     if (*v8_flags.p()).concurrent_marking.to_bool() && MemoryChunk::IsMarking(dst_chunk) {
         Heap_MoveRange_Lambda_2032::<CompressedObjectSlot>::call(
             &raw const atomic_op,
@@ -6673,6 +6779,9 @@ pub unsafe fn CopyOrMoveRangeImpl_45f0(
         return;
     }
     let dst_end = dst_slot.base.internal_op_add_u32_const_c2153(len as u32);
+    // Falling through here means either old generation object or marking being
+    // on.
+    // Ensure that checking IsMarking() flag on the page is enough.
     if (*v8_flags.p()).concurrent_marking.to_bool() && MemoryChunk::IsMarking(dst_chunk) {
         Heap_CopyRange_Lambda_2080::<CompressedObjectSlot>::call(
             &raw const atomic_op,
@@ -6704,6 +6813,8 @@ pub unsafe fn CopyOrMoveRangeImpl_45f0(
 }
 
 impl Heap {
+    /// Move `len` tagged elements from `src_slot` to `dst_slot` of `dst_object`.
+    /// The source and destination memory ranges can overlap.
     pub unsafe fn MoveRange_CompressedMaybeObjectSlot(
         this: *mut Self,
         dst_object: Tagged_HeapObject,
@@ -6712,6 +6823,7 @@ impl Heap {
         len: u32,
         mode: WriteBarrierMode,
     ) {
+        // Ensure no range overflow.
         let atomic_callback =
             Heap_MoveRange_Lambda_2032::<CompressedMaybeObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
         let non_atomic_callback =
@@ -6736,6 +6848,7 @@ impl Heap {
         len: u32,
         mode: WriteBarrierMode,
     ) {
+        // Ensure no range overflow.
         let atomic_callback =
             Heap_MoveRange_Lambda_2032::<CompressedObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
         let non_atomic_callback =
@@ -6879,6 +6992,8 @@ impl Heap_MoveRange_Lambda_2058<CompressedObjectSlot> {
 }
 
 impl Heap {
+    /// Copy `len` tagged elements from `src_slot` to `dst_slot` of `dst_object`.
+    /// The source and destination memory ranges must not overlap.
     pub unsafe fn CopyRange_CompressedMaybeObjectSlot(
         this: *mut Self,
         dst_object: Tagged_HeapObject,
@@ -6887,6 +7002,7 @@ impl Heap {
         len: u32,
         mode: WriteBarrierMode,
     ) {
+        // Ensure ranges do not overlap.
         let atomic_callback =
             Heap_CopyRange_Lambda_2080::<CompressedMaybeObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
         let non_atomic_callback =
@@ -6911,6 +7027,7 @@ impl Heap {
         len: u32,
         mode: WriteBarrierMode,
     ) {
+        // Ensure ranges do not overlap.
         let atomic_callback =
             Heap_CopyRange_Lambda_2080::<CompressedObjectSlot> { _empty: 0, _of: std::marker::PhantomData };
         let non_atomic_callback =
@@ -7063,6 +7180,7 @@ impl Heap_CollectGarbageWithRetry_Lambda {
 }
 
 impl Heap {
+    /// Performs GC after background allocation failure.
     pub unsafe fn PerformRequestedGC(this: *mut Self, local_heap: *mut LocalHeap) {
         rt::check!(LocalHeap::is_main_thread(local_heap), V8_Fatal, c"local_heap->is_main_thread()");
         let mut requested_gc = CollectionBarrier::RequestedGC((*this).collection_barrier_.op_arrow());
@@ -7099,6 +7217,10 @@ impl Heap {
         GCTracer::AddSurvivalRatio(Self::tracer(this), survival_rate);
     }
 
+    /// Records whether the scavenge that just finished had a high survival rate
+    /// based on the bytes that survived in regular (non-large) young pages. Needs
+    /// to be invoked after the scavenge but before the young generation is
+    /// resized.
     pub unsafe fn UpdateHighYoungGenerationSurvivalRate(this: *mut Self, survived_bytes: usize) {
         // Survivors are compared against the young generation capacity instead of
         // the young generation size at the start of the GC. Thus, a high survival
@@ -7109,6 +7231,8 @@ impl Heap {
         (*this).high_young_generation_survival_rate_ = survived_bytes > 0 && survived_bytes >= threshold;
     }
 
+    /// Returns true if the young generation should grow earlier and faster than
+    /// usual because of a high survival rate (see --scavenger-fast-growth).
     pub unsafe fn ShouldGrowYoungGenerationFast(this: *mut Self) -> bool {
         // Only applies to resizing right after a scavenge, as the survival rate is
         // only computed for scavenges.
@@ -7159,6 +7283,7 @@ impl ClearStubCaches_Lambda {
 }
 
 impl Heap {
+    /// Performs garbage collection in a safepoint.
     pub unsafe fn PerformGarbageCollection(
         this: *mut Self,
         collector: GarbageCollector,
@@ -7270,6 +7395,11 @@ impl Heap {
         // nested GCs.
         GlobalHandles::InvokeFirstPassWeakCallbacks(Isolate::global_handles((*this).isolate_));
         if collector == garbage_collector::MARK_COMPACTOR || collector == garbage_collector::MINOR_MARK_SWEEPER {
+            // TraceEpilogue may trigger operations that invalidate global handles. It
+            // has to be called *after* all other operations that potentially touch
+            // and reset global handles. It is also still part of the main garbage
+            // collection pause and thus needs to be called *before* any operation
+            // that can potentially trigger recursive garbage collections.
             let _gc_tracer_scope6 = rt::scoped(GCTracer_Scope::new(
                 Self::tracer(this),
                 GCTracer_Scope::HEAP_EMBEDDER_TRACING_EPILOGUE,
@@ -7290,6 +7420,8 @@ impl Heap {
             this,
             &mut rt::scoped(__Cr_vector_Isolate_ptr_e5309::__Cr_new_T_8c437(paused_clients)).0,
         );
+        // After every full GC the old generation allocation limit should be
+        // configured.
     }
 }
 
@@ -7468,6 +7600,7 @@ impl Heap {
         }
     }
 
+    /// Ensures that sweeping is finished for that object's page.
     pub unsafe fn EnsureSweepingCompletedForObject(this: *mut Self, object: Tagged_HeapObject) {
         if !Self::sweeping_in_progress(this) {
             return;
@@ -7480,6 +7613,7 @@ impl Heap {
         if MutablePage::SweepingDone(mutable_page) {
             return;
         }
+        // SweepingDone() is always true for large pages.
         let page = SbxCast_NormalPage_MutablePage(mutable_page, SourceLocation::CurrentIfDebug());
         Sweeper::EnsurePageIsSwept(Self::sweeper(this), page);
     }
@@ -7557,6 +7691,7 @@ impl Heap {
         }
     }
 
+    /// Performs a major collection in the whole heap.
     pub unsafe fn MarkCompact(this: *mut Self) {
         Self::SetGCState(this, Self::MARK_COMPACT);
         Logger::CodeMovingGCEvent(Isolate::logger((*this).isolate_));
@@ -7581,6 +7716,7 @@ impl Heap {
         HeapLimits::UpdateConsumedAfterGC(Self::limits(this));
     }
 
+    /// Performs a minor collection of just the young generation.
     pub unsafe fn MinorMarkSweep(this: *mut Self) {
         let _cmp = base_CmpEQImpl_T_T_424_cba87(Self::NOT_IN_GC, Self::gc_state(this));
         rt::check!(_cmp, V8_Fatal, c"NOT_IN_GC == gc_state()");
@@ -7598,6 +7734,7 @@ impl Heap {
         StatsCounter::Set(Counters::objs_since_last_full(Isolate::counters((*this).isolate_)), 0);
     }
 
+    /// Code to be run before and after mark-compact.
     pub unsafe fn MarkCompactPrologue(this: *mut Self) {
         let _gc_tracer_scope11 =
             rt::scoped(GCTracer_Scope::new(Self::tracer(this), GCTracer_Scope::MC_PROLOGUE, thread_kind::kMain));
@@ -7611,6 +7748,7 @@ impl Heap {
         DoubleStringCache::Clear(Self::double_string_cache(this).op_arrow());
     }
 
+    /// Performs a minor collection in new generation.
     pub unsafe fn Scavenge(this: *mut Self) {
         let _gc_tracer_scope12 =
             rt::scoped(GCTracer_Scope::new(Self::tracer(this), GCTracer_Scope::SCAVENGER_SCAVENGE, thread_kind::kMain));
@@ -7734,6 +7872,8 @@ impl Heap {
         Self::set_native_contexts_list(this, Tagged_Object::new_TaggedImpl_1_usize(context.base.base));
     }
 
+    /// Returns the size of the initial area of a code-range, which is marked
+    /// writable and reserved to contain unwind information.
     pub unsafe fn GetCodeRangeReservedAreaSize() -> usize { CodeRange::GetWritableReservedAreaSize() }
 
     pub unsafe fn PrecedeWithFiller(this: *mut Self, object: Tagged_HeapObject, filler_size: i32) -> Tagged_HeapObject {
@@ -7760,6 +7900,9 @@ impl Heap {
         HeapObject::FromAddress(object.address().wrapping_add(filler_size as usize))
     }
 
+    /// Creates a filler object if needed for alignment and returns a heap object
+    /// immediately after it. If any space is left after the returned object,
+    /// another filler object is created so the over allocated memory is iterable.
     pub unsafe fn AlignWithFillerBackground(
         this: *mut Self,
         mut object: Tagged_HeapObject,
@@ -7864,6 +8007,8 @@ impl Heap {
         ArrayBufferSweeper::YoungBytes(Self::array_buffer_sweeper(this))
     }
 
+    /// Extends the allocation limits (only if necessary) such that they are at
+    /// least at or above the current consumed bytes.
     pub unsafe fn EnsureMinimumRemainingAllocationLimit(this: *mut Self, at_least_remaining: usize) {
         let _guard =
             rt::scoped(LockGuard::<Mutex>::new(PagedSpaceBase::mutex(Self::old_space(this) as *mut PagedSpaceBase)));
@@ -7921,6 +8066,7 @@ pub unsafe fn CreateFillerObjectAtImpl(
                 roots.unchecked_one_pointer_filler_map(),
             ),
         );
+        // Ensure the filler map is properly initialized.
     } else if size == 2 * kTaggedSize {
         HeapObject::SetFillerMap(
             free_space,
@@ -7931,6 +8077,7 @@ pub unsafe fn CreateFillerObjectAtImpl(
         if *StrongAlias::<ClearFreedMemoryModeTag, bool>::to_bool_ref(&raw const clear_memory_mode) {
             WritableFreeSpace::ClearTagged::<4>(free_space, (size / kTaggedSize).wrapping_sub(1) as usize);
         }
+        // Ensure the filler map is properly initialized.
     } else {
         HeapObject::SetFillerMap(
             free_space,
@@ -7942,10 +8089,16 @@ pub unsafe fn CreateFillerObjectAtImpl(
         if *StrongAlias::<ClearFreedMemoryModeTag, bool>::to_bool_ref(&raw const clear_memory_mode) {
             WritableFreeSpace::ClearTagged::<8>(free_space, (size / kTaggedSize).wrapping_sub(2) as usize);
         }
+        // During bootstrapping we need to create a free space object before its
+        // map is initialized. In this case we cannot access the map yet, as it
+        // might be null, or not set up properly yet.
     }
 }
 
 impl Heap {
+    /// Initialize a filler object at a specific address. Unlike
+    /// `CreateFillerObjectAt` this method will not perform slot verification since
+    /// this would race on background threads.
     pub unsafe fn CreateFillerObjectAtBackground(this: *mut Self, free_space: *const WritableFreeSpace) {
         // TODO(leszeks): Verify that no slots need to be recorded.
         // Do not verify whether slots are cleared here: the concurrent thread is not
@@ -8001,6 +8154,8 @@ impl Heap {
         );
     }
 
+    /// Creates a filler object in the specified memory area. This method is the
+    /// internal method used by all CreateFillerObjectAtXXX-methods.
     pub unsafe fn CreateFillerObjectAtRaw(
         this: *mut Self,
         free_space: *const WritableFreeSpace,
@@ -8078,6 +8233,7 @@ pub unsafe fn MayContainRecordedSlots(object: Tagged_HeapObject) -> bool {
 }
 
 impl Heap {
+    /// This event is triggered after object is moved to a new place.
     pub unsafe fn OnMoveEvent(
         this: *mut Self,
         source: Tagged_HeapObject,
@@ -8090,7 +8246,7 @@ impl Heap {
                 source.address(),
                 target.address(),
                 size_in_bytes,
-                false,
+                /* is_embedder_object= */ false,
             );
         }
         for tracker in rt::each(
@@ -8145,9 +8301,14 @@ impl Heap {
             return object;
         }
         rt::check!(!object.base.is_null(), V8_Fatal, c"!object.is_null()");
+        // Add custom visitor to concurrent marker if new left-trimmable type
+        // is added.
         let element_size: i32 = if IsFixedArray_Tagged_HeapObject(object.base) { kTaggedSize } else { kDoubleSize };
         let bytes_to_trim = elements_to_trim.wrapping_mul(element_size as u32);
         let map = HeapObject::map(object.op_arrow() as *const HeapObject);
+        // For now this trick is only applied to fixed arrays which may be in new
+        // space or old space. In a large object space the object's start must
+        // coincide with chunk and thus the trick is just not applicable.
         let len =
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(object.op_arrow()));
         // Calculate location of new array start.
@@ -8178,6 +8339,9 @@ impl Heap {
         if *StrongAlias::<ClearRecordedSlotsTag, bool>::to_bool_ref(&raw const clear_recorded_slots) {
             Self::ClearRecordedSlotRange(this, new_start, new_header_end, slot_clearing_mode::kUnconditional);
         }
+        // Initialize header of the trimmed array. Since left trimming is only
+        // performed on pages which are not concurrently swept creating a filler
+        // object does not require synchronization.
         TaggedField_Object::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
             object.base,
             bytes_to_trim as i32,
@@ -8206,6 +8370,7 @@ impl Heap {
         new_object
     }
 
+    /// Trim the given array from the right.
     pub unsafe fn RightTrimArray_ArrayList(
         this: *mut Self,
         object: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>,
@@ -8525,6 +8690,9 @@ impl Heap {
     ) {
         let new_capacity = new_capacity_raw as i32;
         let old_capacity = old_capacity_raw as i32;
+        // For MaybeObject elements, this function is safe to use only at the end
+        // of the mark compact collection: When marking, we record the weak slots,
+        // and shrinking invalidates them.
         let bytes_to_trim = old_capacity.wrapping_sub(new_capacity).wrapping_mul(kElementSize);
         // Calculate location of new array end.
         let old_size = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_SizeFor_i32_c74b6(old_capacity);
@@ -8599,6 +8767,7 @@ impl Heap {
         Self::MakeLinearAllocationAreasIterable(this);
     }
 
+    /// Make all LABs of all threads iterable.
     pub unsafe fn MakeLinearAllocationAreasIterable(this: *mut Self) {
         HeapAllocator::MakeLinearAllocationAreasIterable(Self::allocator(this));
         IsolateSafepoint::internal_IterateLocalHeaps_Lambda_Lambda_40_9a70c(
@@ -8687,6 +8856,8 @@ impl Heap {
         HeapAllocator::FreeLinearAllocationAreas(Self::allocator(this));
     }
 
+    /// Enables/Disables black allocation in shared LABs when not using black
+    /// allocated pages.
     pub unsafe fn MarkSharedLinearAllocationAreasBlack(this: *mut Self) {
         HeapAllocator::MarkSharedLinearAllocationAreasBlack(Self::allocator(this));
         LocalHeap::MarkSharedLinearAllocationAreasBlack(Self::main_thread_local_heap(this));
@@ -8711,6 +8882,7 @@ impl Heap_MarkSharedLinearAllocationAreasBlack_Lambda {
 }
 
 impl Heap {
+    /// Free shared LABs and reset freelists.
     pub unsafe fn FreeSharedLinearAllocationAreasAndResetFreeLists(this: *mut Self) {
         HeapAllocator::FreeSharedLinearAllocationAreasAndResetFreeLists(Self::allocator(this));
         LocalHeap::FreeSharedLinearAllocationAreasAndResetFreeLists(Self::main_thread_local_heap(this));
@@ -9114,7 +9286,7 @@ impl ActivateMemoryReducerTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
 
-    // v8::internal::CancelableTask overrides.
+    /// v8::internal::CancelableTask overrides.
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self) { Heap::ActivateMemoryReducerIfNeededOnMainThread((*this).heap_); }
 }
@@ -9345,11 +9517,11 @@ impl Heap {
 
 rt::thread_local! { pub static pending_layout_change_object_address: usize; }
 
-// Invalidates slots for external and CppHeap pointers. These are pointers in
-// tables that can get compacted/evacuated and thus have to maintain information
-// about whether a slot is valid. Note that it's fine to overwrite slots with
-// new valid handles. Invalidaton is only necessary when the object
-// representation changes.
+/// Invalidates slots for external and CppHeap pointers. These are pointers in
+/// tables that can get compacted/evacuated and thus have to maintain information
+/// about whether a slot is valid. Note that it's fine to overwrite slots with
+/// new valid handles. Invalidaton is only necessary when the object
+/// representation changes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalPointerSlotInvalidator {
@@ -9583,6 +9755,14 @@ impl ExternalPointerSlotInvalidator {
 }
 
 impl Heap {
+    /// The runtime uses this function to notify potentially unsafe object layout
+    /// changes that require special synchronization with the concurrent marker.
+    /// By default recorded slots in the object are invalidated. Pass
+    /// InvalidateRecordedSlots{false} if this is not necessary or to perform this
+    /// manually.
+    /// If the object contains external pointer slots, then these need to be
+    /// invalidated as well if a GC marker may have observed them previously. To
+    /// do this, pass HasExternalPointerSlots::kYes.
     pub unsafe fn NotifyObjectLayoutChange(
         this: *mut Self,
         object: Tagged_HeapObject,
@@ -9622,8 +9802,16 @@ impl Heap {
             invalidate_external_pointer_slots,
             StrongAlias::<InvalidateExternalPointerSlotsTag, bool>::base_new_T_68e01(true),
         ) {
+            // Currently, the only time this function receives
+            // InvalidateExternalPointerSlots{true} is when an external string
+            // transitions to a thin string.
             let mut slot_invalidator = ExternalPointerSlotInvalidator::new(Self::isolate(this));
             ExternalPointerSlotInvalidator::Visit(&raw mut slot_invalidator, object);
+            // During concurrent marking for a minor GC, the heap also builds up a
+            // RememberedSet of external pointer field locations, and uses that set to
+            // evacuate external pointer table entries when promoting objects.  Here we
+            // would need to invalidate that set too; until we do, assert that
+            // NotifyObjectLayoutChange is never called on young objects.
             rt::check!(
                 !HeapLayout::InYoungGeneration_Tagged_HeapObject(object),
                 V8_Fatal,
@@ -9632,7 +9820,6 @@ impl Heap {
         }
     }
 
-    // static
     pub unsafe fn NotifyObjectLayoutChangeDone(object: Tagged_HeapObject) {
         if *pending_layout_change_object_address.p() != kNullAddress {
             ObjectLock::Unlock(Isolate::Current(), object);
@@ -9640,6 +9827,9 @@ impl Heap {
         }
     }
 
+    /// The runtime uses this function to inform the GC of object size changes. The
+    /// GC will fill this area with a filler object and might clear recorded slots
+    /// in that area.
     pub unsafe fn NotifyObjectSizeChange(
         this: *mut Self,
         object: Tagged_HeapObject,
@@ -9743,7 +9933,7 @@ impl MemoryPressureInterruptTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { CancelableTask::dtor(this as *mut CancelableTask); }
 
-    // v8::internal::CancelableTask overrides.
+    /// v8::internal::CancelableTask overrides.
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self) { Heap::CheckMemoryPressure((*this).heap_); }
 }
@@ -10005,6 +10195,12 @@ impl Heap {
         )
     }
 
+    // ===========================================================================
+    // Code statistics.
+    // ==========================================================
+    // ===========================================================================
+
+    /// Collect code (Code and BytecodeArray objects) statistics.
     pub unsafe fn CollectCodeStatistics(this: *mut Self) {
         rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
@@ -10038,6 +10234,7 @@ impl Heap {
             return false;
         }
         rt::check!(Self::HasBeenSetUp(this), V8_Fatal, c"HasBeenSetUp()");
+        // Must be somewhere on the heap.
         rt::check!(
             !MemoryAllocator::IsOutsideAllocatedSpace(Self::memory_allocator_const(this), value.address()),
             V8_Fatal,
@@ -10304,6 +10501,7 @@ impl Heap {
         obj_heap == expected_heap
     }
 
+    /// Iterates over weak string tables.
     pub unsafe fn IterateWeakRoots(this: *mut Self, v: *mut RootVisitor, options: EnumSet<i32, i32>) {
         if !options.base_contains_T_const_d2321(skip_root::kUnserializable) {
             // Isolate::topmost_script_having_context_address is treated weakly.
@@ -10350,6 +10548,8 @@ impl Heap {
         ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kExternalStringsTable);
     }
 
+    /// Iterates over entries in the smi roots list.  Only interesting to the
+    /// serializer/deserializer, since GC does not care about smis.
     pub unsafe fn IterateSmiRoots(this: *mut Self, v: *mut RootVisitor) {
         // Acquire execution access since we are going to read stack limit values.
         let _access = rt::scoped(ExecutionAccess::new(Self::isolate(this)));
@@ -10447,6 +10647,8 @@ impl ClearStaleLeftTrimmedPointerVisitor {
         code_slot: FullObjectSlot,
         istream_or_smi_zero_slot: FullObjectSlot,
     ) {
+        // Directly forward to actual visitor here. Code objects and instruction
+        // stream will not be left-trimmed.
         ((**((*this).visitor_ as *const *const RootVisitor_vtable)).VisitRunningCode)(
             (*this).visitor_,
             rt::same_bytes(code_slot),
@@ -10456,6 +10658,12 @@ impl ClearStaleLeftTrimmedPointerVisitor {
 }
 
 impl Heap {
+    // None of these methods iterate over the read-only roots. To do this use
+    // ReadOnlyRoots::Iterate. Read-only root iteration is not necessary for
+    // garbage collection and is usually only performed as part of
+    // (de)serialization or heap verification.
+
+    /// Iterates over the strong roots and the weak roots.
     pub unsafe fn IterateRoots(
         this: *mut Self,
         v: *mut RootVisitor,
@@ -10479,6 +10687,7 @@ impl Heap {
         CompilationCache::Iterate(Isolate::compilation_cache((*this).isolate_), v);
         ((**(v as *const *const RootVisitor_vtable)).Synchronize)(v, VisitorSynchronization::kCompilationCache);
         let first_builtin = Tagged_Object::new_usize(*Isolate::builtin_table((*this).isolate_).add(0));
+        // Prior to ReadOnlyPromotion, builtins may be on the mutable heap.
         let skip_iterate_builtins = options.base_contains_T_const_d2321(skip_root::kOldGeneration)
             || (Builtins::kCodeObjectsAreInROSpace
                 && options.base_contains_T_const_d2321(skip_root::kReadOnlyBuiltins)
@@ -10511,9 +10720,11 @@ impl Heap {
         // state is visited only when not serializing.
         if !options.base_contains_T_const_d2321(skip_root::kUnserializable) {
             if !options.base_contains_T_const_d2321(skip_root::kTracedHandles) {
+                // Young GCs always skip traced handles and visit them manually.
                 TracedHandles::Iterate(Isolate::traced_handles((*this).isolate_), v);
             }
             if !options.base_contains_T_const_d2321(skip_root::kGlobalHandles) {
+                // Young GCs always skip global handles and visit them manually.
                 if options.base_contains_T_const_d2321(skip_root::kWeak) {
                     GlobalHandles::IterateStrongRoots(Isolate::global_handles((*this).isolate_), v);
                 } else {
@@ -10713,7 +10924,6 @@ impl Heap {
         HandleScopeImplementer::Iterate(Isolate::handle_scope_implementer(Self::isolate(this)), visitor);
     }
 
-    // static
     pub unsafe fn HeapLimitMultiplier(physical_memory: usize) -> usize {
         // The heap limit needs to be computed based on the system pointer size
         // because we want a pointer-compressed heap to have larger limit than
@@ -10721,15 +10931,12 @@ impl Heap {
         (kSystemPointerSize / 4) as usize
     }
 
-    // static
     pub unsafe fn DefaultInitialOldGenerationSize(physical_memory: usize) -> usize {
         ((256 * MB) as usize).wrapping_mul(Self::HeapLimitMultiplier(physical_memory))
     }
 
-    // static
     pub unsafe fn DefaultMinSemiSpaceSize() -> usize { RoundUp_i32(512 * KB, NormalPage::kPageSize as isize) as usize }
 
-    // static
     pub unsafe fn DefaultMaxSemiSpaceSize(physical_memory: usize) -> usize {
         if (*v8_flags.p()).minor_ms.to_bool() {
             return RoundUp_usize(Heap_DefaultMaxSemiSpaceSize_kMinorMsMaxCapacity, NormalPage::kPageSize as isize);
@@ -10742,20 +10949,25 @@ impl Heap {
 
 pub const Heap_DefaultMaxSemiSpaceSize_kMinorMsMaxCapacity: usize = (72 * MB) as usize;
 
-// Compute default max semi space size for Scavenger.
+/// Compute default max semi space size for Scavenger.
 pub const Heap_DefaultMaxSemiSpaceSize_kScavengerDefaultMaxCapacity: usize = (32 * MB) as usize;
 
 impl Heap {
-    // static
     pub unsafe fn HeapSizeToSemiSpaceRatio(physical_memory: usize) -> usize {
         // The ratio is determined so that we hit DefaultMaxSemiSpaceSize()
         // at about `heap_size = 256MB`, which corresponds to
         // `physical_memory = 1GB`.
         if (*v8_flags.p()).minor_ms.to_bool() {
+            // DefaultMaxSemiSpaceSize() = 72MB would give a ratio of 3.55
             return 4;
         }
+        // DefaultMaxSemiSpaceSize() = 32MB
         32
     }
+
+    // ===========================================================================
+    // Initialization. ===========================================================
+    // ===========================================================================
 
     pub unsafe fn ConfigureHeap(this: *mut Self, constraints: *const ResourceConstraints, cpp_heap: *mut CppHeap) {
         rt::check!(!(*this).configured_, V8_Fatal, c"!configured_");
@@ -10924,6 +11136,7 @@ impl Heap {
                 ResourceConstraints::physical_memory_size_in_bytes(constraints),
             );
         }
+        // We rely on being able to allocate new arrays in paged spaces.
         (*this).code_range_size_ = ResourceConstraints::code_range_size_in_bytes(constraints);
         unique_ptr_HeapProfiler::op_assign_unique_ptr_HeapProfiler_ref(
             &raw mut (*this).heap_profiler_,
@@ -12673,6 +12886,9 @@ impl Heap {
         total_bytes.wrapping_sub(low_since_mark_compact_bytes)
     }
 
+    /// We allow incremental marking to overshoot the V8 and global allocation
+    /// limit for performance reasons. If the overshoot is too large then we are
+    /// more eager to finalize incremental marking.
     pub unsafe fn AllocationLimitOvershotByLargeMargin(this: *const Self) -> bool {
         let mut old_generation_consumed = Self::OldGenerationConsumedBytes(this);
         if IncrementalMarking::IsMajorMarking(Self::incremental_marking(this)) {
@@ -12705,6 +12921,8 @@ pub unsafe fn GetFixedMarginForInputHandlingBytes() -> usize {
 }
 
 impl Heap {
+    /// While handling input, we allow allocations to overshoot the limits by a
+    /// fixed margin, to decrease the chances of running a GC during that window.
     pub unsafe fn AllocationLimitOvershotByFixedMargin(this: *const Self, overshoot_margin: usize) -> bool {
         let mut old_generation_size = Self::OldGenerationConsumedBytes(this);
         if IncrementalMarking::IsMajorMarking(Self::incremental_marking(this)) {
@@ -12776,11 +12994,11 @@ impl Heap {
         Heap_GCHintState::IsInitialized(&raw const (*this).input_handling_state_)
     }
 
-    // This predicate is called when an old generation space cannot allocated from
-    // the free list and is about to add a new page. Returning false will cause a
-    // major GC. It happens when the old generation allocation limit is reached and
-    // - either we need to optimize for memory usage,
-    // - or the incremental marking is not in progress and we cannot start it.
+    /// This predicate is called when an old generation space cannot allocated from
+    /// the free list and is about to add a new page. Returning false will cause a
+    /// major GC. It happens when the old generation allocation limit is reached and
+    /// - either we need to optimize for memory usage,
+    /// - or the incremental marking is not in progress and we cannot start it.
     pub unsafe fn ShouldExpandOldGenerationOnSlowAllocation(
         this: *mut Self,
         local_heap: *mut LocalHeap,
@@ -12792,6 +13010,8 @@ impl Heap {
         if Self::OldGenerationSpaceAvailable(this) > 0 && Self::GlobalSpaceAvailable(this) > 0 {
             return true;
         }
+        // We reached the old generation or global allocation limit.
+
         // Allocations in the GC should always succeed if possible.
         if origin == allocation_origin::kGC {
             return true;
@@ -12837,9 +13057,9 @@ impl Heap {
         true
     }
 
-    // This predicate is called when an young generation space cannot allocated
-    // from the free list and is about to add a new page. Returning false will
-    // cause a GC.
+    /// This predicate is called when an young generation space cannot allocated
+    /// from the free list and is about to add a new page. Returning false will
+    /// cause a GC.
     pub unsafe fn ShouldExpandYoungGenerationOnSlowAllocation(this: *mut Self, allocation_size: usize) -> bool {
         if Self::always_allocate(this) {
             return true;
@@ -12916,13 +13136,13 @@ impl Heap {
         )
     }
 
-    // - kNoLimit means that either incremental marking is disabled or it is too
-    // early to start incremental marking.
-    // - kSoftLimit means that incremental marking should be started soon.
-    // - kHardLimit means that incremental marking should be started immediately.
-    // - kFallbackForEmbedderLimit means that incremental marking should be
-    // started as soon as the embedder does not allocate with high throughput
-    // anymore.
+    /// - kNoLimit means that either incremental marking is disabled or it is too
+    /// early to start incremental marking.
+    /// - kSoftLimit means that incremental marking should be started soon.
+    /// - kHardLimit means that incremental marking should be started immediately.
+    /// - kFallbackForEmbedderLimit means that incremental marking should be
+    /// started as soon as the embedder does not allocate with high throughput
+    /// anymore.
     pub unsafe fn IncrementalMarkingLimitReached(this: *mut Self) -> pair<Heap_IncrementalMarkingLimit, *const i8> {
         // InstructionStream using an AlwaysAllocateScope assumes that the GC state
         // does not change; that implies that no marking steps must be performed.
@@ -13100,6 +13320,7 @@ impl Heap {
         Self::FreeMainThreadLinearAllocationAreas(this);
     }
 
+    /// Prepares the heap, setting up for deserialization.
     pub unsafe fn SetUp(this: *mut Self, main_thread_local_heap: *mut LocalHeap) {
         (*this).main_thread_local_heap_ = main_thread_local_heap;
         (*this).heap_allocator_ = &raw mut (*main_thread_local_heap).heap_allocator_;
@@ -13125,6 +13346,10 @@ impl Heap {
         {
             let requested_size: usize =
                 if (*this).code_range_size_ == 0 { kMaximalCodeRangeSize } else { (*this).code_range_size_ };
+            // When a target requires the code range feature, we put all code objects in
+            // a contiguous range of virtual address space, so that they can call each
+            // other with near calls.
+
             // When pointer compression is enabled, isolates in the same group share the
             // same CodeRange, owned by the IsolateGroup.
             (*this).code_range_ =
@@ -13242,6 +13467,7 @@ impl Heap {
         }
     }
 
+    /// Sets read-only heap and space.
     pub unsafe fn SetUpFromReadOnlyHeap(this: *mut Self, ro_heap: *mut ReadOnlyHeap) {
         (*this).read_only_space_ = ReadOnlyHeap::read_only_space(ro_heap);
         HeapAllocator::SetReadOnlySpace((*this).heap_allocator_, (*this).read_only_space_);
@@ -13417,7 +13643,7 @@ impl StressConcurrentAllocationTask {
         Self::Schedule((*this).isolate_);
     }
 
-    // Schedules task on background thread
+    /// Schedules task on background thread
     #[inline]
     pub unsafe fn Schedule(isolate: *mut Isolate) {
         let mut task = make_unique_StressConcurrentAllocationTask_0(isolate);
@@ -13495,7 +13721,9 @@ impl StressConcurrentAllocationObserver {
 pub unsafe fn ReturnNull() -> usize { 0 }
 
 impl Heap {
+    /// Sets up the heap memory without creating any objects.
     pub unsafe fn SetUpSpaces(this: *mut Self) {
+        // Ensure SetUpFromReadOnlySpace has been ran.
         if FlagValues::sticky_mark_bits.to_bool() {
             unique_ptr_Space::__Cr_op_assign_T_213_4acf5::<StickySpace>(
                 &raw mut (*this).space_[2],
@@ -13678,7 +13906,7 @@ impl Heap {
         )
     }
 
-    // static
+    /// Invoked once for the process from V8::Initialize.
     pub unsafe fn InitializeOncePerProcess() {
         HeapAllocator::InitializeOncePerProcess();
         MemoryAllocator::InitializeOncePerProcess();
@@ -13711,6 +13939,8 @@ impl Heap {
         )
     }
 
+    /// Notifies the heap that is ok to start marking or other activities that
+    /// should not happen during deserialization.
     pub unsafe fn NotifyDeserializationComplete(this: *mut Self) {
         // There are no concurrent/background threads yet.
         IsolateSafepoint::AssertMainThreadIsOnlyThread(Self::safepoint(this));
@@ -13731,6 +13961,7 @@ impl Heap {
             );
             (*this).need_to_remove_stress_concurrent_allocation_observer_ = true;
         }
+        // Deserialization will never create objects in new space.
         (*this).deserialization_complete_ = true;
     }
 
@@ -13782,6 +14013,7 @@ impl Heap {
     }
 
     pub unsafe fn AttachCppHeap(this: *mut Self, cpp_heap: *mut CppHeap) {
+        // Only a single CppHeap can be attached at a time.
         rt::check!(!(*this).owning_cpp_heap_.to_bool(), V8_Fatal, c"!owning_cpp_heap_");
         rt::check!(
             Self::incremental_marking(this).is_null()
@@ -13796,7 +14028,9 @@ impl Heap {
         (*this).cpp_heap_ = cpp_heap;
     }
 
-    // static
+    /// Returns the isolate that the CppHeap which allocated the cppgc object
+    /// `object` is attached to, or null once it's detached (e.g. in its final GC
+    /// during the isolate's teardown).
     pub unsafe fn IsolateForCppHeapFinalizers(object: *const rt::c_void) -> *mut Isolate {
         let cpp_heap = (BasePageHandle::heap_handle_const(BasePageHandle::internal_FromPayload_void_ptr_a359b(object))
             as *const u8)
@@ -13851,6 +14085,7 @@ impl Heap {
         true
     }
 
+    /// Sets the TearDown state, so no new GC tasks get posted.
     pub unsafe fn StartTearDown(this: *mut Self) {
         // This may invoke a GC in case marking is running to get us into a
         // well-defined state for tear down.
@@ -13887,6 +14122,7 @@ impl Heap {
         Self::FreeMainThreadLinearAllocationAreas(this);
     }
 
+    /// Destroys all data that might require the shared heap.
     pub unsafe fn TearDownWithSharedHeap(this: *mut Self) {
         // Assert that there are no background threads left and no executable memory
         // chunks are unprotected.
@@ -13900,10 +14136,14 @@ impl Heap {
         MarkingBarrier::PublishSharedIfNeeded(LocalHeap::marking_barrier(Self::main_thread_local_heap(this)));
     }
 
+    /// Destroys all memory allocated by the heap.
     pub unsafe fn TearDown(this: *mut Self) {
         // Assert that there are no background threads left and no executable memory
         // chunks are unprotected.
         IsolateSafepoint::AssertMainThreadIsOnlyThread(Self::safepoint(this));
+        // It's too late for Heap::Verify() here, as parts of the Isolate are
+        // already gone by the time this is called.
+
         if (*v8_flags.p()).fuzzer_gc_analysis.to_bool() {
             if (*v8_flags.p()).stress_marking.to_u32() > 0 {
                 Self::PrintMaxMarkingLimitReached(this);
@@ -14056,6 +14296,10 @@ impl Heap {
         true
     }
 
+    // ===========================================================================
+    // Prologue/epilogue callback methods.========================================
+    // ===========================================================================
+
     pub unsafe fn AddGCPrologueCallback(
         this: *mut Self,
         callback: Option<unsafe fn(*mut crate::include::v8_isolate::Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
@@ -14183,7 +14427,7 @@ impl Heap {
                         SourceLocation::CurrentIfDebug(),
                     );
                     if IsWeakArrayList(PrototypeInfo::prototype_users(prototype_info.op_arrow()).base) {
-                        vector_Handle_PrototypeInfo::__Cr_emplace_back_T_1088_2584d(
+                        vector_Handle_PrototypeInfo::__Cr_emplace_back_T_1091_2584d(
                             &raw mut prototype_infos,
                             internal_handle_T_Isolate_ptr_72_3c72b::<PrototypeInfo>(
                                 prototype_info,
@@ -14452,22 +14696,23 @@ impl Heap {
         );
     }
 
-    // static
     pub unsafe fn InsertIntoRememberedSetFromCode(chunk: *mut MutablePage, slot_offset: usize) -> i32 {
+        // This is called during runtime by a builtin, therefore it is run in the main
+        // thread.
         RememberedSet::<0>::internal_Insert_MutablePage_ptr_usize_95_beedb::<0>(chunk, slot_offset);
         0
     }
 
-    // static
     pub unsafe fn VerifySkippedWriteBarrier(object: usize, value: usize) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // static
     pub unsafe fn VerifySkippedTrustedWriteBarrier(object: usize) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     pub unsafe fn ClearRecordedSlotRange(this: *mut Self, start: usize, end: usize, mode: SlotClearingMode) {
         let chunk = MemoryChunk::FromAddress(start);
         if !(*chunk).InYoungGeneration() {
             let page = SbxCast_NormalPage_BasePage(MemoryChunk::Metadata(chunk), SourceLocation::CurrentIfDebug());
+            // This method will be invoked on objects in shared space for
+            // internalization and string forwarding during GC.
             if mode == slot_clearing_mode::kUnconditional || !MutablePage::SweepingDone(page as *const MutablePage) {
                 RememberedSet::<0>::RemoveRange::<0>(page as *mut MutablePage, start, end, KEEP_EMPTY_BUCKETS);
                 RememberedSet::<1>::RemoveRange::<1>(page as *mut MutablePage, start, end, KEEP_EMPTY_BUCKETS);
@@ -14578,6 +14823,7 @@ impl UnreachableObjectsFilter {
 
     #[inline]
     pub unsafe fn SkipObject(this: *mut Self, object: Tagged_HeapObject) -> bool {
+        // Space object iterators should skip free space or filler objects.
         // If the bucket corresponding to the object's chunk does not exist, or the
         // object is not found in the bucket, return true.
         let chunk = BasePage::FromHeapObject_Isolate_ptr(Heap::isolate((*this).heap_), object);
@@ -15144,6 +15390,7 @@ impl HeapObjectIterator {
         Self::ctor_SafepointScope_ptr(this, heap, p_1, filtering);
     }
 
+    /// .. when already in a SafepointScope:
     pub unsafe fn ctor_SafepointScope_ref(
         this: *mut Self,
         heap: *mut Heap,
@@ -15174,6 +15421,7 @@ impl HeapObjectIterator {
             }
             _ => {}
         }
+        // Start the iteration.
         rt::check!(SpaceIterator::HasNext(&raw mut (*this).space_iterator_), V8_Fatal, c"space_iterator_.HasNext()");
         let this_1 = SpaceIterator::Next(&raw mut (*this).space_iterator_);
         unique_ptr_ObjectIterator::op_assign_unique_ptr_ObjectIterator_ref(
@@ -15248,6 +15496,8 @@ impl Heap {
 }
 
 impl Heap_ExternalStringTable {
+    /// Restores internal invariant and gets rid of collected strings. Must be
+    /// called after each Iterate*() that modified the strings.
     pub unsafe fn CleanUp(this: *mut Self) {
         let mut last: usize = 0;
         let mut bytes: usize = 0;
@@ -15285,6 +15535,7 @@ impl Heap_ExternalStringTable {
         }
     }
 
+    /// Finalize all registered external strings and clear tables.
     pub unsafe fn TearDown(this: *mut Self) {
         // The resources must be unaccounted while the isolate is alive, which the
         // resource wrapper finalizers can't guarantee: the CppHeap may outlive it.
@@ -15319,12 +15570,13 @@ impl Heap_ExternalStringTable {
 }
 
 impl Heap {
+    /// For post mortem debugging.
     pub unsafe fn RememberUnmappedPage(this: *mut Self, mut page: usize, compacted: bool) {
         // Tag the page pointer to make it findable in the dump file.
         if compacted {
-            page ^= (0xC1EAD & (NormalPage::kPageSize - 1)) as usize;
+            page ^= (0xC1EAD & (NormalPage::kPageSize - 1)) as usize; // Cleared.
         } else {
-            page ^= (0x1D1ED & (NormalPage::kPageSize - 1)) as usize;
+            page ^= (0x1D1ED & (NormalPage::kPageSize - 1)) as usize; // I died.
         }
         *(&raw mut (*this).remembered_unmapped_pages_ as *mut usize)
             .offset((*this).remembered_unmapped_pages_index_ as isize) = page;
@@ -15353,6 +15605,8 @@ impl Heap {
         // because GC worker threads (which don't have a LocalHeap) can free external
         // memory.
         let local_heap = LocalHeap::Current();
+        // UpdateExternalMemory() can only be called from the same isolate except for
+        // the shared space isolate.
         let space: AllocationSpace = if this == LocalHeap::heap(local_heap) { OLD_SPACE } else { SHARED_SPACE };
         if Self::ReachedHeapLimit(this) {
             Self::CollectGarbageWithRetry(this, local_heap, space, garbage_collection_reason::kExternalMemoryPressure);
@@ -15391,6 +15645,8 @@ impl Heap {
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) -> *mut StrongRootsEntry {
+        // We're either on the main thread, or in a background thread with an active
+        // local heap.
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).strong_roots_mutex_));
         let entry = rt::new_at(
             rt::operator_new(size_of::<StrongRootsEntry>()) as *mut StrongRootsEntry,
@@ -15418,6 +15674,8 @@ impl Heap {
     }
 
     pub unsafe fn UnregisterStrongRoots(this: *mut Self, entry: *mut StrongRootsEntry) {
+        // We're either on the main thread, or in a background thread with an active
+        // local heap.
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).strong_roots_mutex_));
         let prev = (*entry).prev;
         let next = (*entry).next;
@@ -15474,12 +15732,15 @@ impl Heap {
         gc_notify_updated_slot: *mut __Cr_function_fn_667c0,
         write_barrier_mode: WriteBarrierMode,
     ) {
+        // Add a FinalizationRegistry to the tail of the dirty list.
         JSFinalizationRegistry::set_scheduled_for_cleanup(finalization_registry.op_arrow(), true);
         if IsUndefined(Self::dirty_js_finalization_registries_list_tail(this)) {
             Self::set_dirty_js_finalization_registries_list(
                 this,
                 Tagged_Object::new_TaggedImpl_1_usize(finalization_registry.base.base),
             );
+            // dirty_js_finalization_registries_list_ is rescanned by
+            // ProcessWeakListRoots.
         } else {
             let tail = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFinalizationRegistry>(
                 Self::dirty_js_finalization_registries_list_tail(this),
@@ -15504,6 +15765,8 @@ impl Heap {
             this,
             Tagged_Object::new_TaggedImpl_1_usize(finalization_registry.base.base),
         );
+        // dirty_js_finalization_registries_list_tail_ is rescanned by
+        // ProcessWeakListRoots.
     }
 
     pub unsafe fn DequeueDirtyJSFinalizationRegistry(this: *mut Self) -> MaybeDirectHandle<JSFinalizationRegistry> {
@@ -15545,6 +15808,10 @@ impl Heap {
         MaybeDirectHandle::<JSFinalizationRegistry>::new()
     }
 
+    /// Called from Heap::NotifyContextDisposed to remove all
+    /// FinalizationRegistries with {context} from the dirty list when the context
+    /// e.g. navigates away or is detached. If the dirty list is empty afterwards,
+    /// the cleanup task is aborted if needed.
     pub unsafe fn RemoveDirtyFinalizationRegistriesOnContext(
         this: *mut Self,
         context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
@@ -15636,8 +15903,18 @@ impl Heap {
         );
     }
 
+    // ===========================================================================
+    // Object statistics tracking. ===============================================
+    // ===========================================================================
+
+    /// Returns the number of buckets used by object statistics tracking during a
+    /// major GC. Note that the following methods fail gracefully when the bounds
+    /// are exceeded though.
     pub unsafe fn NumberOfTrackedHeapObjectTypes(this: *mut Self) -> usize { ObjectStats::OBJECT_STATS_COUNT as usize }
 
+    /// Returns object statistics about count and size at the last major GC.
+    /// Objects are being grouped into buckets that roughly resemble existing
+    /// instance types.
     pub unsafe fn ObjectCountAtLastGC(this: *mut Self, index: usize) -> usize {
         if op_eq::<ObjectStats, __Cr_default_delete_b7b17<ObjectStats>>(
             (*this).live_object_stats_,
@@ -15660,6 +15937,7 @@ impl Heap {
         ObjectStats::object_size_last_gc((*this).live_object_stats_.op_arrow(), index)
     }
 
+    /// Retrieves names of buckets used by object statistics tracking.
     pub unsafe fn GetObjectTypeName(
         this: *mut Self,
         index: usize,
@@ -17645,6 +17923,7 @@ impl Heap {
         false
     }
 
+    /// The total number of native contexts object on the heap.
     pub unsafe fn NumberOfNativeContexts(this: *mut Self) -> usize {
         let mut result: i32 = 0;
         let mut context = Self::native_contexts_list(this);
@@ -17698,6 +17977,8 @@ impl Heap {
         core::mem::forget(_result);
     }
 
+    /// The total number of native contexts that were detached but were not
+    /// garbage collected yet.
     pub unsafe fn NumberOfDetachedContexts(this: *mut Self) -> usize {
         // The detached_contexts() array has two entries per detached context.
         (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
@@ -17705,6 +17986,8 @@ impl Heap {
         )) / 2) as usize
     }
 
+    /// Checks whether the given object is allowed to be migrated from its
+    /// current space into the given destination space. Used for debugging.
     pub unsafe fn AllowedToBeMigrated(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -17760,6 +18043,7 @@ impl Heap {
             .wrapping_add(Self::AllocatedExternalMemorySinceMarkCompact(this))
     }
 
+    /// Create ObjectStats if live_object_stats_ or dead_object_stats_ are nullptr.
     pub unsafe fn CreateObjectStats(this: *mut Self) {
         if !TracingFlags::is_gc_stats_enabled() {
             return;
@@ -17776,6 +18060,8 @@ impl Heap {
         }
     }
 
+    /// Returns the map of a HeapObject. Can be used during garbage collection,
+    /// i.e. it supports a forwarded map.
     pub unsafe fn GcSafeMapOfHeapObject(
         this: *mut Self,
         object: Tagged_HeapObject,
@@ -17787,6 +18073,8 @@ impl Heap {
         map_word.ToMap()
     }
 
+    /// Casts a heap object to an InstructionStream, DCHECKs that the
+    /// inner_pointer is within the object, and returns the attached Code object.
     pub unsafe fn GcSafeGetCodeFromInstructionStream(
         this: *mut Self,
         instruction_stream: Tagged_HeapObject,
@@ -17799,6 +18087,8 @@ impl Heap {
         ))
     }
 
+    /// Returns true if {addr} is contained within {instruction_stream} and false
+    /// otherwise. Mostly useful for debugging.
     pub unsafe fn GcSafeInstructionStreamContains(
         this: *mut Self,
         instruction_stream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
@@ -17807,6 +18097,7 @@ impl Heap {
         let map = Self::GcSafeMapOfHeapObject(this, instruction_stream.base);
         let builtin_lookup_result = OffHeapInstructionStream::TryLookupCode(Self::isolate(this), addr);
         if Builtins::IsBuiltinId_Builtin(builtin_lookup_result) {
+            // Builtins don't have InstructionStream objects.
             return false;
         }
         let start = instruction_stream.base.address();
@@ -17868,11 +18159,13 @@ impl Heap {
         )
     }
 
+    /// Use the GcSafe family of functions if called while GC is in progress.
     pub unsafe fn GcSafeFindCodeForInnerPointer(
         this: *mut Self,
         inner_pointer: usize,
     ) -> internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject> {
         let mut maybe_code = Self::GcSafeTryFindCodeForInnerPointer(this, inner_pointer);
+        // Callers expect that the code object is found.
         rt::check!(
             maybe_code.base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
@@ -17883,6 +18176,7 @@ impl Heap {
         ))
     }
 
+    /// Only intended for use from the `jco` gdb macro.
     pub unsafe fn TryFindCodeForInnerPointerForPrinting(this: *mut Self, inner_pointer: usize) -> optional_Tagged_Code {
         if Self::InSpaceSlow(this, inner_pointer, CODE_SPACE)
             || Self::InSpaceSlow(this, inner_pointer, CODE_LO_SPACE)
@@ -17914,6 +18208,11 @@ impl Heap {
         Self::SetMarkingFlag(this, isolate_marking_flag::kLocalMajorMarking, value);
     }
 
+    // ===========================================================================
+    // Remembered set API. =======================================================
+    // ===========================================================================
+
+    /// Used for query incremental marking status in generated code.
     pub unsafe fn IsMarkingFlagAddress(this: *mut Self) -> *mut u8 {
         &raw mut (*Isolate::isolate_data(Self::isolate(this))).is_marking_flag_ as *mut u8
     }
@@ -17948,17 +18247,18 @@ impl StrongRootAllocatorBase {
         Self::ctor_LocalHeap_ptr(this, LocalIsolate::heap(isolate));
     }
 
-    // StrongRootBlocks are allocated as a block of addresses, prefixed with a
-    // StrongRootsEntry pointer:
-    //
-    //   | StrongRootsEntry*
-    //   | Address 1
-    //   | ...
-    //   | Address N
-    //
-    // The allocate method registers the range "Address 1" to "Address N" with the
-    // heap as a strong root array, saves that entry in StrongRootsEntry*, and
-    // returns a pointer to Address 1.
+    /// Allocate/deallocate a range of n elements of type internal::Address.
+    /// StrongRootBlocks are allocated as a block of addresses, prefixed with a
+    /// StrongRootsEntry pointer:
+    ///
+    ///   | StrongRootsEntry*
+    ///   | Address 1
+    ///   | ...
+    ///   | Address N
+    ///
+    /// The allocate method registers the range "Address 1" to "Address N" with the
+    /// heap as a strong root array, saves that entry in StrongRootsEntry*, and
+    /// returns a pointer to Address 1.
     pub unsafe fn allocate_impl(this: *mut Self, n: usize) -> *mut usize {
         let block = Malloc(size_of::<*mut StrongRootsEntry>().wrapping_add(n.wrapping_mul(size_of::<usize>())));
         let header = block as *mut *mut StrongRootsEntry;
@@ -17985,6 +18285,8 @@ impl StrongRootAllocatorBase {
 }
 
 impl Heap {
+    // =============================================================================
+
     pub unsafe fn set_allocation_timeout(this: *mut Self, allocation_timeout: i32) {
         HeapAllocator::SetAllocationTimeout((*this).heap_allocator_, allocation_timeout);
     }
@@ -17996,13 +18298,22 @@ impl Heap {
         (*this).dispatch_table_allocations_ = 0;
     }
 
+    /// Used on Minor GCs to finish sweeping for Major GCs if the sweeper tasks
+    /// have run out of work. Finishes sweeping using EnsureSweepingCompleted() -
+    /// but this should be a no-op as all sweeping is already done.
     pub unsafe fn FinishSweepingIfOutOfWork(this: *mut Self, reason: CompleteSweepingReason) {
         if Sweeper::major_sweeping_in_progress(Self::sweeper(this))
             && Sweeper::UsingMajorSweeperTasks(Self::sweeper(this))
             && !Sweeper::AreMajorSweeperTasksRunning(Self::sweeper(this))
         {
+            // At this point we know that all concurrent sweeping tasks have run
+            // out of work and quit: all pages are swept. The main thread still needs
+            // to complete sweeping though.
             Self::EnsureSweepingCompleted(this, heap_sweeping_forced_finalization_mode::kV8Only, reason);
             if !HeapLimits::using_initial_limit(Self::limits(this)) {
+                // Ensure that we don't update limits when starting incremental marking.
+                // Shrinking limits there could lead to finalizing incremental marking
+                // prematurely.
                 // Make sure we don't increase heap limits here.
                 let mut bounds = HeapLimits::AtMostCurrentLimits(Self::limits(this));
                 // But don't go below the soft limits for starting incremental marking.
@@ -18053,6 +18364,9 @@ impl Heap {
                 }
                 PagedSpaceBase::RefillFreeList(Self::trusted_space(this) as *mut PagedSpaceBase);
             } else if FlagValues::sticky_mark_bits.to_bool() {
+                // With sticky markbits there is no separate young gen. Minor sweeping
+                // will thus sweep pages in old space, so old space freelist should be
+                // refilled.
                 let this_2 = Self::old_space(this) as *mut PagedSpaceBase;
                 PagedSpaceBase::RefillFreeList(this_2);
             }
@@ -18116,6 +18430,8 @@ impl Heap {
                 // and advance marking if incremental marking is active.
                 IncrementalMarkingJob::ScheduleTask(job);
             }
+        } else {
+            // Nothing to do here because we only trigger this from a GC.
         }
     }
 
@@ -18143,6 +18459,8 @@ impl Heap {
                 // started) and advance marking if incremental marking is active.
                 IncrementalMarkingJob::ScheduleTask(job);
             }
+        } else {
+            // Nothing to do here because we only trigger this from a GC.
         }
     }
 }
@@ -18279,6 +18597,9 @@ impl CppClassNamesAsHeapObjectNameScope {
 }
 
 impl CodePageMemoryModificationScopeForDebugging {
+    /// When we zap newly allocated MemoryChunks, the chunk is not initialized yet
+    /// and we can't use the regular CodePageMemoryModificationScope since it will
+    /// access the page header. Hence, use the VirtualMemory for tracking instead.
     pub unsafe fn ctor_Heap_ptr(
         this: *mut Self,
         heap: *mut Heap,
@@ -18298,6 +18619,9 @@ impl CodePageMemoryModificationScopeForDebugging {
 }
 
 impl ConservativePinningScope {
+    /// `frame_address` is used an initial fast frame address. If it doesn't cover
+    /// this scope, it will be ignored and replaced with a frame address that does
+    /// include this scope.
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         (*this).heap_ = heap;
         // `frame_address` should be higher than `this`, but we observed that this
@@ -18310,6 +18634,7 @@ impl ConservativePinningScope {
         } else {
             c_entry_fp as *const rt::c_void
         };
+        // The stack segment covered by this scope should include the scope itself.
         (*(*this).heap_).selective_stack_scan_start_address_ =
             __Cr_optional_15d95::<*const rt::c_void>::__Cr_new_T_389_124fd(frame_address);
     }
@@ -18396,7 +18721,7 @@ pub mod embedder_stack_state_origin {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootsEntry {
-    // Label that identifies the roots in tooling.
+    /// Label that identifies the roots in tooling.
     pub label: *const i8,
     pub start: FullObjectSlot,
     pub end: FullObjectSlot,
@@ -18427,12 +18752,14 @@ pub type GCFlag = u8;
 pub mod gc_flag {
     pub const kNoFlags: u8 = 0;
     pub const kReduceMemoryFootprint: u8 = 1 << 0;
+    /// GCs that are forced, either through testing configurations (requiring
+    /// --expose-gc) or through DevTools (using LowMemoryNotification).
     pub const kForced: u8 = 1 << 1;
     pub const kLastResort: u8 = 1 << 2;
 }
 
-// Temporarily enables CSS to conservatively scan the stack starting from the
-// current frame. This scope should not yet be used in production!
+/// Temporarily enables CSS to conservatively scan the stack starting from the
+/// current frame. This scope should not yet be used in production!
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativePinningScope {
@@ -18465,41 +18792,41 @@ pub mod complete_sweeping_reason {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Heap {
-    // The amount of external memory registered through the API.
+    /// The amount of external memory registered through the API.
     pub external_memory_total_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // This can be calculated directly from a pointer to the heap; however, it is
-    // more expedient to get at the isolate directly from within Heap methods.
+    /// This can be calculated directly from a pointer to the heap; however, it is
+    /// more expedient to get at the isolate directly from within Heap methods.
     pub isolate_: *mut Isolate,
     pub heap_allocator_: *mut HeapAllocator,
-    // These limits are initialized in Heap::ConfigureHeap based on the resource
-    // constraints and flags.
+    /// These limits are initialized in Heap::ConfigureHeap based on the resource
+    /// constraints and flags.
     pub code_range_size_: usize,
     pub max_semi_space_size_: usize,
     pub min_semi_space_size_: usize,
     pub initial_semispace_size_: usize,
     pub initial_max_old_generation_size_threshold_: usize,
-    // True if initial heap size was provided by the embedder.
+    /// True if initial heap size was provided by the embedder.
     pub initial_size_overwritten_: bool,
-    // True if the old space size was preconfigured. This is different from
-    // initial_size_overwritten_ because it is not also minimum and because of
-    // different behavior in NotifyContextDisposed().
+    /// True if the old space size was preconfigured. This is different from
+    /// initial_size_overwritten_ because it is not also minimum and because of
+    /// different behavior in NotifyContextDisposed().
     pub preconfigured_old_generation_size_: bool,
-    // See HasHighYoungGenerationSurvivalRate().
+    /// See HasHighYoungGenerationSurvivalRate().
     pub high_young_generation_survival_rate_: bool,
     pub old_generation_capacity_after_bootstrap_: usize,
-    // For keeping track of how much data has survived
-    // scavenge since last new space expansion.
+    /// For keeping track of how much data has survived
+    /// scavenge since last new space expansion.
     pub survived_since_last_expansion_: usize,
-    // This is not the depth of nested AlwaysAllocateScope's but rather a single
-    // count, as scopes can be acquired from multiple tasks (read: threads).
+    /// This is not the depth of nested AlwaysAllocateScope's but rather a single
+    /// count, as scopes can be acquired from multiple tasks (read: threads).
     pub always_allocate_scope_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Stores the memory pressure level that set by MemoryPressureNotification
-    // and reset by a mark-compact garbage collection.
+    /// Stores the memory pressure level that set by MemoryPressureNotification
+    /// and reset by a mark-compact garbage collection.
     pub memory_pressure_level_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
     pub near_heap_limit_callbacks_: __Cr_vector_pair_fn_void_ptr_f3cfc,
-    // For keeping track of context disposals.
+    /// For keeping track of context disposals.
     pub contexts_disposed_: i32,
-    // Spaces owned by this heap through space_.
+    /// Spaces owned by this heap through space_.
     pub new_space_: *mut NewSpace,
     pub old_space_: *mut OldSpace,
     pub code_space_: *mut CodeSpace,
@@ -18513,63 +18840,63 @@ pub struct Heap {
     pub shared_trusted_space_: *mut SharedTrustedSpace,
     pub trusted_lo_space_: *mut TrustedLargeObjectSpace,
     pub shared_trusted_lo_space_: *mut SharedTrustedLargeObjectSpace,
-    // Either pointer to owned shared spaces or pointer to unowned shared spaces
-    // in another isolate.
+    /// Either pointer to owned shared spaces or pointer to unowned shared spaces
+    /// in another isolate.
     pub shared_allocation_space_: *mut PagedSpace,
     pub shared_lo_allocation_space_: *mut OldLargeObjectSpace,
     pub shared_trusted_allocation_space_: *mut SharedTrustedSpace,
     pub shared_trusted_lo_allocation_space_: *mut SharedTrustedLargeObjectSpace,
-    // Map from the space id to the space.
+    /// Map from the space id to the space.
     pub space_: [unique_ptr_Space; (LAST_SPACE as i32 + 1) as usize],
-    // The spaces in the ExternalPointerTable containing entries owned by objects
-    // in this heap.
+    /// The spaces in the ExternalPointerTable containing entries owned by objects
+    /// in this heap.
     pub young_external_pointer_space_: ExternalPointerTable_Space,
     pub old_external_pointer_space_: ExternalPointerTable_Space,
-    // Likewise but for slots in host objects in ReadOnlySpace.
+    /// Likewise but for slots in host objects in ReadOnlySpace.
     pub read_only_external_pointer_space_: ExternalPointerTable_Space,
-    // Space in the ExternalPointerTable containing entries owned by objects in
-    // this heap. The entries exclusively point to CppHeap objects.
+    /// Space in the ExternalPointerTable containing entries owned by objects in
+    /// this heap. The entries exclusively point to CppHeap objects.
     pub cpp_heap_pointer_space_: CppHeapPointerTable_Space,
-    // Likewise, but for the trusted pointer table.
+    /// Likewise, but for the trusted pointer table.
     pub trusted_pointer_space_: ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
     pub read_only_trusted_pointer_space_: ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
-    // The spaces in the JSDispatchTable containing entries owned by objects
-    // in this heap
+    /// The spaces in the JSDispatchTable containing entries owned by objects
+    /// in this heap
     pub js_dispatch_table_space_: ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
     pub read_only_js_dispatch_table_space_: ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
     pub main_thread_local_heap_: *mut LocalHeap,
     pub gc_state_: __Cr_atomic_d82f7<u32, __atomic_base_ForceState_0>,
-    // Starts marking when stress_marking_percentage_% of the marking start limit
-    // is reached.
+    /// Starts marking when stress_marking_percentage_% of the marking start limit
+    /// is reached.
     pub stress_marking_percentage_: i32,
-    // Observer that can cause early scavenge start.
+    /// Observer that can cause early scavenge start.
     pub stress_scavenge_observer_: *mut StressScavengeObserver,
-    // The maximum percent of the marking limit reached without causing marking.
-    // This is tracked when specifying --fuzzer-gc-analysis.
+    /// The maximum percent of the marking limit reached without causing marking.
+    /// This is tracked when specifying --fuzzer-gc-analysis.
     pub max_marking_limit_reached_: __Cr_atomic_93441<f64>,
-    // How many mark-sweep collections happened.
+    /// How many mark-sweep collections happened.
     pub ms_count_: u32,
-    // How many gc happened.
+    /// How many gc happened.
     pub gc_count_: StrongAlias<GCEpochTag, u32>,
-    // The number of Mark-Compact garbage collections that are considered as
-    // ineffective. See IsIneffectiveMarkCompact() predicate.
+    /// The number of Mark-Compact garbage collections that are considered as
+    /// ineffective. See IsIneffectiveMarkCompact() predicate.
     pub consecutive_ineffective_mark_compacts_: atomic_i32,
     pub mmap_region_base_: usize,
-    // For post mortem debugging.
+    /// For post mortem debugging.
     pub remembered_unmapped_pages_index_: i32,
     pub remembered_unmapped_pages_: [usize; Heap::kRememberedUnmappedPages as usize],
-    // Weak list heads, threaded through the objects.
-    // List heads are initialized lazily and contain the undefined_value at start.
-    // {native_contexts_list_} is an Address instead of an Object to allow the use
-    // of atomic accessors.
+    /// Weak list heads, threaded through the objects.
+    /// List heads are initialized lazily and contain the undefined_value at start.
+    /// {native_contexts_list_} is an Address instead of an Object to allow the use
+    /// of atomic accessors.
     pub native_contexts_list_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub dirty_js_finalization_registries_list_: Tagged_Object,
-    // Weak list tails.
+    /// Weak list tails.
     pub dirty_js_finalization_registries_list_tail_: Tagged_Object,
     pub gc_prologue_callbacks_: GCCallbacks,
     pub gc_epilogue_callbacks_: GCCallbacks,
-    // Global list of GCRootsProvider objects. This should only be used for
-    // objects, which aren't strictly tied to a single thread/LocalHeap.
+    /// Global list of GCRootsProvider objects. This should only be used for
+    /// objects, which aren't strictly tied to a single thread/LocalHeap.
     pub global_gc_roots_providers_mutex_: Mutex,
     pub global_gc_roots_providers_: SmallVector_GCRootsProvider_ptr_4,
     pub external_memory_callback_: Option<unsafe fn() -> usize>,
@@ -18583,9 +18910,9 @@ pub struct Heap {
     pub nodes_died_in_new_space_: i32,
     pub nodes_copied_in_new_space_: i32,
     pub nodes_promoted_: i32,
-    // Total time spent in GC.
+    /// Total time spent in GC.
     pub total_gc_time_ms_: TimeDelta,
-    // Last time a garbage collection happened.
+    /// Last time a garbage collection happened.
     pub last_gc_time_: f64,
     pub tracer_: unique_ptr_GCTracer,
     pub sweeper_: unique_ptr_Sweeper,
@@ -18608,15 +18935,21 @@ pub struct Heap {
     pub heap_profiler_: unique_ptr_HeapProfiler,
     pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
     pub young_pending_allocations_: unique_ptr_YoungPendingAllocations,
+    // This object controls virtual space reserved for code on the V8 heap. This
+    // is only valid for 64-bit architectures where kPlatformRequiresCodeRange.
+    //
+    // Owned by the isolate group when V8_COMPRESS_POINTERS, otherwise owned by
+    // the heap.
     pub code_range_: *mut CodeRange,
-    // V8 configuration where V8 owns the heap which is either created or passed
-    // in during Isolate initialization.
+    /// V8 configuration where V8 owns the heap which is either created or passed
+    /// in during Isolate initialization.
     pub owning_cpp_heap_: __Cr_unique_ptr_CppHeap_84e1f,
-    // Deprecated API where the heap is owned by the embedder. This field is
-    // always set, independent of which CppHeap configuration (owned, unowned) is
-    // used. As soon as Isolate::AttachCppHeap() is removed, this field should
-    // also be removed and we should exclusively rely on the owning version.
+    /// Deprecated API where the heap is owned by the embedder. This field is
+    /// always set, independent of which CppHeap configuration (owned, unowned) is
+    /// used. As soon as Isolate::AttachCppHeap() is removed, this field should
+    /// also be removed and we should exclusively rely on the owning version.
     pub cpp_heap_: *mut CppHeap,
+    /// Owned by the embedder.
     pub embedder_roots_handler_: *mut EmbedderRootsHandler,
     pub embedder_stack_state_: EmbedderStackState,
     pub embedder_stack_state_origin_: __Cr_optional_15d95<i32>,
@@ -18625,31 +18958,31 @@ pub struct Heap {
     pub strong_roots_mutex_: Mutex,
     pub heap_expansion_mutex_: Mutex,
     pub need_to_remove_stress_concurrent_allocation_observer_: bool,
-    // This counter is increased before each GC and never reset.
-    // To account for the bytes allocated since the last GC, use the
-    // NewSpaceAllocationCounter() function.
+    /// This counter is increased before each GC and never reset.
+    /// To account for the bytes allocated since the last GC, use the
+    /// NewSpaceAllocationCounter() function.
     pub new_space_allocation_counter_: usize,
-    // This counter is increased before each GC and never reset. To
-    // account for the bytes allocated since the last GC, use the
-    // OldGenerationAllocationCounter() function.
+    /// This counter is increased before each GC and never reset. To
+    /// account for the bytes allocated since the last GC, use the
+    /// OldGenerationAllocationCounter() function.
     pub old_generation_allocation_counter_at_last_gc_: usize,
-    // This counter is increased before each GC and never reset. To account for
-    // the bytes allocated since the last GC, use the ExternalAllocationCounter()
-    // function.
+    /// This counter is increased before each GC and never reset. To account for
+    /// the bytes allocated since the last GC, use the ExternalAllocationCounter()
+    /// function.
     pub external_allocation_counter_at_last_gc_: usize,
     pub trace_ring_buffer_: [i8; Heap::kTraceRingBufferSize as usize],
-    // If it's not full then the data is from 0 to ring_buffer_end_.  If it's
-    // full then the data is from ring_buffer_end_ to the end of the buffer and
-    // from 0 to ring_buffer_end_.
+    /// If it's not full then the data is from 0 to ring_buffer_end_.  If it's
+    /// full then the data is from ring_buffer_end_ to the end of the buffer and
+    /// from 0 to ring_buffer_end_.
     pub ring_buffer_full_: bool,
     pub ring_buffer_end_: usize,
-    // Flag is set when the heap has been configured.  The heap can be repeatedly
-    // configured through the API until it is set up.
+    /// Flag is set when the heap has been configured.  The heap can be repeatedly
+    /// configured through the API until it is set up.
     pub configured_: bool,
-    // Currently set GC flags that are respected by all GC components.
+    /// Currently set GC flags that are respected by all GC components.
     pub current_gc_flags_: Flags<u8, u8>,
-    // Currently set GC callback flags that are used to pass information between
-    // the embedder and V8's GC.
+    /// Currently set GC callback flags that are used to pass information between
+    /// the embedder and V8's GC.
     pub current_gc_callback_flags_: GCCallbackFlags,
     pub safepoint_: unique_ptr_IsolateSafepoint,
     pub is_current_gc_forced_: bool,
@@ -18663,7 +18996,7 @@ pub struct Heap {
     pub deserialization_complete_: bool,
     pub inline_allocation_enabled_: bool,
     pub pause_allocation_observers_depth_: i32,
-    // Used for testing purposes.
+    /// Used for testing purposes.
     pub force_oom_: bool,
     pub force_gc_on_next_allocation_: bool,
     pub delay_sweeper_tasks_for_testing_: bool,
@@ -18673,17 +19006,17 @@ pub struct Heap {
     pub is_finalization_registry_cleanup_task_posted_: bool,
     pub marking_state_: MarkingState,
     pub non_atomic_marking_state_: NonAtomicMarkingState,
-    // This field is used only when not running with MinorMS.
+    /// This field is used only when not running with MinorMS.
     pub resize_new_space_mode_: Heap_ResizeNewSpaceMode,
     pub mb_: unique_ptr_MemoryBalancer,
     pub tracing_track_: unique_ptr_NamedTrack,
     pub loading_state_: Heap_GCHintState,
     pub input_handling_state_: Heap_GCHintState,
-    // On-stack address used for selective consevative stack scanning. No value
-    // means that selective conservative stack scanning is not enabled.
+    /// On-stack address used for selective consevative stack scanning. No value
+    /// means that selective conservative stack scanning is not enabled.
     pub selective_stack_scan_start_address_: __Cr_optional_15d95<*const rt::c_void>,
-    // The amount of physical memory on the device passed in by the embedder. If
-    // no value was provided this will be 0.
+    /// The amount of physical memory on the device passed in by the embedder. If
+    /// no value was provided this will be 0.
     pub physical_memory_: usize,
     pub total_allocated_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub gc_tracing_category_enabled_: *const u8,
@@ -18714,7 +19047,7 @@ impl Heap {
     }
 }
 
-// Emits GC events for DevTools timeline.
+/// Emits GC events for DevTools timeline.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Heap_DevToolsTraceEventScope {
@@ -18728,7 +19061,7 @@ impl rt::Destroy for Heap_DevToolsTraceEventScope {
 }
 
 impl Heap {
-    // These constants control heap configuration based on the physical memory.
+    /// These constants control heap configuration based on the physical memory.
     pub const kPhysicalMemoryToOldGenerationRatio: usize = 4;
 
     pub const kNewLargeObjectSpaceToSemiSpaceRatio: usize = 1;
@@ -18736,6 +19069,8 @@ impl Heap {
     pub const kDefaultMinHeapSize: usize = (256 * MB as u32) as usize;
 
     pub const kDefaultMaxHeapSize: usize = 4 * GB as usize;
+
+    // Limit on the max old generation size imposed by the underlying allocator.
 
     pub const kAllocatorLimitOnMaxOldGenerationSize: usize = kPtrComprCageReservationSize;
 }
@@ -18746,7 +19081,7 @@ pub static Heap_kAllocatorLimitOnMaxOldGenerationSize_: rt::Const<usize> =
 impl Heap {
     pub const kTraceRingBufferSize: i32 = 512;
 
-    // The minimum size of a HeapObject on the heap.
+    /// The minimum size of a HeapObject on the heap.
     pub const kMinObjectSizeInTaggedWords: i32 = 2;
 
     #[inline]
@@ -18836,7 +19171,9 @@ impl Heap {
 
 pub type Heap_OldGenerationExpansionNotificationOrigin = i32;
 pub mod heap_old_generation_expansion_notification_origin {
+    /// Specifies that the notification is coming from the client heap.
     pub const kFromClientHeap: i32 = 0;
+    /// Specifies that the notification is done within the same heap.
     pub const kFromSameHeap: i32 = 1;
 }
 
@@ -18878,7 +19215,7 @@ impl Heap {
         (*this).dirty_js_finalization_registries_list_tail_
     }
 
-    // Number of mark-sweeps.
+    /// Number of mark-sweeps.
     #[inline]
     pub unsafe fn ms_count(this: *const Self) -> i32 { (*this).ms_count_ as i32 }
 
@@ -18918,6 +19255,9 @@ impl Heap {
     #[inline]
     pub unsafe fn deserialization_complete(this: *const Self) -> bool { (*this).deserialization_complete_ }
 
+    /// We can only invoke Safepoint() on the main thread local heap after
+    /// deserialization is complete. Before that, main_thread_local_heap_ might be
+    /// null.
     #[inline(always)]
     pub unsafe fn CanSafepoint(this: *const Self) -> bool { Self::deserialization_complete(this) }
 
@@ -19036,6 +19376,10 @@ impl Heap {
         &raw mut (*this).read_only_js_dispatch_table_space_
     }
 
+    // ===========================================================================
+    // Getters to other components. ==============================================
+    // ===========================================================================
+
     #[inline]
     pub unsafe fn tracer(this: *mut Self) -> *mut GCTracer { (*this).tracer_.get() }
 
@@ -19093,8 +19437,12 @@ impl Heap {
     }
 }
 
-// In the case of shared GC, kMainIsolate is used for the main isolate and
-// kClientIsolate for the (other) client isolates.
+// ===========================================================================
+// Iterators. ================================================================
+// ===========================================================================
+
+/// In the case of shared GC, kMainIsolate is used for the main isolate and
+/// kClientIsolate for the (other) client isolates.
 pub type Heap_IterateRootsMode = i32;
 pub mod heap_iterate_roots_mode {
     pub const kMainIsolate: i32 = 0;
@@ -19102,6 +19450,10 @@ pub mod heap_iterate_roots_mode {
 }
 
 impl Heap {
+    // ===========================================================================
+    // Incremental marking API. ==================================================
+    // ===========================================================================
+
     #[inline]
     pub unsafe fn GCFlagsForIncrementalMarking(this: *mut Self) -> Flags<u8, u8> {
         Flags::<u8, u8>::base_new_T_a7beb(if Self::ShouldOptimizeForMemoryUsage(this) {
@@ -19122,8 +19474,16 @@ impl Heap {
         (*this).incremental_marking_.get()
     }
 
+    // ===========================================================================
+    // Concurrent marking API. ===================================================
+    // ===========================================================================
+
     #[inline]
     pub unsafe fn concurrent_marking(this: *const Self) -> *mut ConcurrentMarking { (*this).concurrent_marking_.get() }
+
+    // ===========================================================================
+    // Unified heap (C++) support. ===============================================
+    // ===========================================================================
 
     #[inline]
     pub unsafe fn cpp_heap(this: *const Self) -> *mut CppHeap { (*this).cpp_heap_ }
@@ -19135,7 +19495,10 @@ impl Heap {
     pub unsafe fn InitialSemiSpaceSize(this: *mut Self) -> usize { (*this).initial_semispace_size_ }
 
     #[inline]
-    pub unsafe fn physical_memory(this: *const Self) -> usize { (*this).physical_memory_ }
+    pub unsafe fn physical_memory(this: *const Self) -> usize {
+        // Prevent access before its initialization in ConfigureHeap().
+        (*this).physical_memory_
+    }
 
     #[inline]
     pub unsafe fn heap_expansion_mutex(this: *mut Self) -> *mut Mutex { &raw mut (*this).heap_expansion_mutex_ }
@@ -19181,9 +19544,9 @@ impl Heap {
         (*this).survived_since_last_expansion_ = (*this).survived_since_last_expansion_.wrapping_add(survived);
     }
 
-    // Returns true if the last scavenge had a high survival rate, i.e., at least
-    // --scavenger-high-survival-threshold percent of the young generation
-    // capacity survived.
+    /// Returns true if the last scavenge had a high survival rate, i.e., at least
+    /// --scavenger-high-survival-threshold percent of the young generation
+    /// capacity survived.
     #[inline]
     pub unsafe fn HasHighYoungGenerationSurvivalRate(this: *const Self) -> bool {
         (*this).high_young_generation_survival_rate_
@@ -19204,7 +19567,7 @@ impl Heap {
         (*this).old_generation_allocation_counter_at_last_gc_.wrapping_add(Self::PromotedSinceLastGC(this))
     }
 
-    // This should be used only for testing.
+    /// This should be used only for testing.
     #[inline]
     pub unsafe fn set_old_generation_allocation_counter_at_last_gc(this: *mut Self, new_value: usize) {
         (*this).old_generation_allocation_counter_at_last_gc_ = new_value;
@@ -19221,8 +19584,8 @@ impl Heap {
         (*this).current_or_last_garbage_collector_
     }
 
-    // Returns whether the currently in-progress GC should avoid increasing the
-    // ages on any objects that live for a set number of collections.
+    /// Returns whether the currently in-progress GC should avoid increasing the
+    /// ages on any objects that live for a set number of collections.
     #[inline]
     pub unsafe fn ShouldCurrentGCKeepAgesUnchanged(this: *const Self) -> bool {
         (*this).is_current_gc_forced_ || (*this).is_current_gc_for_heap_profiler_
@@ -19232,6 +19595,10 @@ impl Heap {
     pub unsafe fn has_heap_object_allocation_tracker(this: *const Self) -> bool {
         !vector_HeapObjectAllocationTracker_ptr::empty(&raw const (*this).allocation_trackers_)
     }
+
+    // ===========================================================================
+    // Sweeping. =================================================================
+    // ===========================================================================
 
     #[inline]
     pub unsafe fn sweeping_in_progress(this: *const Self) -> bool {
@@ -19306,16 +19673,16 @@ impl Heap {
     }
 }
 
-// External strings table is a place where all external strings are
-// registered.  We need to keep track of such strings to properly
-// finalize them.
+/// External strings table is a place where all external strings are
+/// registered.  We need to keep track of such strings to properly
+/// finalize them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Heap_ExternalStringTable {
     pub heap_: *mut Heap,
     pub bytes_: usize,
     pub old_strings_: vector_TaggedImpl_1_usize,
-    // Used to protect access with --shared-string-table.
+    /// Used to protect access with --shared-string-table.
     pub mutex_: Mutex,
 }
 
@@ -19352,17 +19719,21 @@ pub mod heap_resize_new_space_mode {
 impl Heap {
     pub const kRetainMapEntrySize: i32 = 2;
 
-    // For some webpages NotifyLoadingEnded() is never called.
-    // This constant limits the effect of load time on GC.
-    // The value is arbitrary and chosen as the largest load time observed in
-    // v8 browsing benchmarks.
+    // ===========================================================================
+    // Growing strategy. =========================================================
+    // ===========================================================================
+
+    /// For some webpages NotifyLoadingEnded() is never called.
+    /// This constant limits the effect of load time on GC.
+    /// The value is arbitrary and chosen as the largest load time observed in
+    /// v8 browsing benchmarks.
     pub const kMaxLoadTimeMs: i32 = 7000;
 
-    // We use this timeout in case the embedder doesn't ever reset the input
-    // handling state. Note that input may actually be relatively long in a few
-    // cases, such as scrolling.
-    // The value is arbitrary; it was chosen to match a similar timeout in
-    // Chrome.
+    /// We use this timeout in case the embedder doesn't ever reset the input
+    /// handling state. Note that input may actually be relatively long in a few
+    /// cases, such as scrolling.
+    /// The value is arbitrary; it was chosen to match a similar timeout in
+    /// Chrome.
     pub const kMaxInputHandlingTimeMs: i32 = 3000;
 
     #[inline]
@@ -19412,27 +19783,27 @@ impl Heap {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Heap_GCHintState {
-    // The time that we entered high responsiveness mode, or |kInactive|.
+    /// The time that we entered high responsiveness mode, or |kInactive|.
     pub start_time_ms_: __Cr_atomic_93441<f64>,
-    // Maximum time spent in high responsiveness mode.
+    /// Maximum time spent in high responsiveness mode.
     pub max_time_ms_: f64,
-    // Track used to record whether or not high responsiveness mode is active.
+    /// Track used to record whether or not high responsiveness mode is active.
     pub track_: unique_ptr_NamedTrack,
-    // What to tag |track_| with when high responsiveness mode is active.
+    /// What to tag |track_| with when high responsiveness mode is active.
     pub tag_: *const i8,
 }
 
 impl Heap_GCHintState {
-    // Maximum time spent in high responsiveness mode, in ms.
+    /// Maximum time spent in high responsiveness mode, in ms.
     #[inline]
     pub unsafe fn max_time(this: *const Self) -> f64 { (*this).max_time_ms_ }
 
-    // Sentinel value meaning that we are not currently in high responsiveness
-    // mode.
+    /// Sentinel value meaning that we are not currently in high responsiveness
+    /// mode.
     pub const kInactive: f64 = -1.0;
 }
 
-// When changing any of these fields please also update cs/crash::ReadHeapStats.
+/// When changing any of these fields please also update cs/crash::ReadHeapStats.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CageStats {
@@ -19443,7 +19814,7 @@ pub struct CageStats {
     pub last_allocation_status: BoundedPageAllocator_AllocationStatus,
 }
 
-// When changing any of these fields please also update cs/crash::ReadHeapStats.
+/// When changing any of these fields please also update cs/crash::ReadHeapStats.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStats {
@@ -19539,9 +19910,9 @@ impl HeapStats {
     pub const kEndMarker: i32 = -557130239;
 }
 
-// Disables GC for all allocations. It should not be used
-// outside heap, deserializer, and isolate bootstrap.
-// Use AlwaysAllocateScopeForTesting in tests.
+/// Disables GC for all allocations. It should not be used
+/// outside heap, deserializer, and isolate bootstrap.
+/// Use AlwaysAllocateScopeForTesting in tests.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlwaysAllocateScope {
@@ -19604,9 +19975,9 @@ impl rt::Destroy for IgnoreLocalGCRequests {
     unsafe fn destroy(this: *mut IgnoreLocalGCRequests) { IgnoreLocalGCRequests::dtor(this) }
 }
 
-// Space iterator for iterating over all the paged spaces of the heap: Map
-// space, old space and code space. Returns each space in turn, and null when it
-// is done.
+/// Space iterator for iterating over all the paged spaces of the heap: Map
+/// space, old space and code space. Returns each space in turn, and null when it
+/// is done.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PagedSpaceIterator {
@@ -19619,31 +19990,32 @@ impl PagedSpaceIterator {
     pub unsafe fn new(heap: *const Heap) -> Self { Self { heap_: heap, counter_: FIRST_GROWABLE_PAGED_SPACE as i32 } }
 }
 
-// A HeapObjectIterator provides iteration over the entire non-read-only heap.
-// It aggregates the specific iterators for the different spaces as these can
-// only iterate over one space only.
-//
-// HeapObjectIterator ensures there is no allocation during its lifetime (using
-// an embedded DisallowGarbageCollection instance).
-//
-// HeapObjectIterator can skip free list nodes (that is, de-allocated heap
-// objects that still remain in the heap).
-//
-// See ReadOnlyHeapObjectIterator if you need to iterate over read-only space
-// objects, or CombinedHeapObjectIterator if you need to iterate over both
-// heaps.
+/// A HeapObjectIterator provides iteration over the entire non-read-only heap.
+/// It aggregates the specific iterators for the different spaces as these can
+/// only iterate over one space only.
+///
+/// HeapObjectIterator ensures there is no allocation during its lifetime (using
+/// an embedded DisallowGarbageCollection instance).
+///
+/// HeapObjectIterator can skip free list nodes (that is, de-allocated heap
+/// objects that still remain in the heap).
+///
+/// See ReadOnlyHeapObjectIterator if you need to iterate over read-only space
+/// objects, or CombinedHeapObjectIterator if you need to iterate over both
+/// heaps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectIterator {
     pub heap_: *mut Heap,
-    // The safepoint scope pointer is null if a scope already existed when the
-    // iterator was created (i.e. when using the constructor that passes a
-    // safepoint_scope reference).
+    /// The safepoint scope pointer is null if a scope already existed when the
+    /// iterator was created (i.e. when using the constructor that passes a
+    /// safepoint_scope reference).
+    /// nullable
     pub safepoint_scope_: unique_ptr_SafepointScope,
     pub filter_: unique_ptr_HeapObjectsFilter,
-    // Space iterator for iterating all the spaces.
+    /// Space iterator for iterating all the spaces.
     pub space_iterator_: SpaceIterator,
-    // Object iterator for the space currently being iterated.
+    /// Object iterator for the space currently being iterated.
     pub object_iterator_: unique_ptr_ObjectIterator,
 }
 
@@ -19658,7 +20030,7 @@ impl HeapObjectIterator {
     pub const kFilterUnreachable: HeapObjectIterator_HeapObjectsFiltering = 1;
 }
 
-// Abstract base class for checking whether a weak object should be retained.
+/// Abstract base class for checking whether a weak object should be retained.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakObjectRetainer_vtable {
@@ -19699,8 +20071,8 @@ impl WeakObjectRetainer {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// -----------------------------------------------------------------------------
-// Allows observation of heap object allocations.
+/// -----------------------------------------------------------------------------
+/// Allows observation of heap object allocations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectAllocationTracker_vtable {
@@ -19749,8 +20121,8 @@ impl HeapObjectAllocationTracker {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Specialized strong root allocator for blocks of Addresses, retained
-// as strong references.
+/// Specialized strong root allocator for blocks of Addresses, retained
+/// as strong references.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocator_usize {
@@ -19826,10 +20198,10 @@ impl rt::Destroy for CppClassNamesAsHeapObjectNameScope {
     unsafe fn destroy(this: *mut CppClassNamesAsHeapObjectNameScope) { CppClassNamesAsHeapObjectNameScope::dtor(this) }
 }
 
-// We cannot avoid stale handles to left-trimmed objects, but can only make
-// sure all handles still needed are updated. Filter out a stale pointer
-// and clear the slot to allow post processing of handles (needed because
-// the sweeper might actually free the underlying page).
+/// We cannot avoid stale handles to left-trimmed objects, but can only make
+/// sure all handles still needed are updated. Filter out a stale pointer
+/// and clear the slot to allow post processing of handles (needed because
+/// the sweeper might actually free the underlying page).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClearStaleLeftTrimmedPointerVisitor {

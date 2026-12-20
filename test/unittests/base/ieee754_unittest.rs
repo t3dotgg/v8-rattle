@@ -318,6 +318,7 @@ impl Ieee754_Acosh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Tests for acosh for exceptional values
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -449,6 +450,7 @@ impl Ieee754_Acosh_Test {
                 }
             }
         }
+        // Test basic acosh functionality
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(&raw mut gtest_ar, c"0.0".as_ptr(), c"acosh(1.0)".as_ptr(), &0.0, &acosh(1.0));
@@ -470,6 +472,7 @@ impl Ieee754_Acosh_Test {
                 }
             }
         }
+        // acosh(1.5) = log((sqrt(5)+3)/2), case 1 < x < 2
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -497,6 +500,7 @@ impl Ieee754_Acosh_Test {
                 }
             }
         }
+        // acosh(4) = log(sqrt(15)+4), case 2 < x < 2^28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -524,6 +528,7 @@ impl Ieee754_Acosh_Test {
                 }
             }
         }
+        // acosh(2^50), case 2^28 < x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -551,6 +556,7 @@ impl Ieee754_Acosh_Test {
                 }
             }
         }
+        // acosh(most-positive-float), no overflow
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -931,6 +937,7 @@ impl Ieee754_Asinh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Tests for asinh for exceptional values
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1037,6 +1044,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // Test basic asinh functionality
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<BitEqMatcherP<f64>>::internal_call_f64_i8_ptr_f64_ref_const_1693_2f672(
@@ -1089,6 +1097,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(2^-29) = 2^-29, case |x| < 2^-28, where acosh(x) = x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1116,6 +1125,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(-2^-29) = -2^-29, case |x| < 2^-28, where acosh(x) = x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1143,6 +1153,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(2^-28), case 2 > |x| >= 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1170,6 +1181,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(-2^-28), case 2 > |x| >= 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1197,6 +1209,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(1), case 2 > |x| > 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1224,6 +1237,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(-1), case 2 > |x| > 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1251,6 +1265,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(5), case 2^28 > |x| > 2
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1278,6 +1293,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(-5), case 2^28 > |x| > 2
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1305,6 +1321,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(2^28), case 2^28 > |x|
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1332,6 +1349,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(-2^28), case 2^28 > |x|
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1359,6 +1377,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(<most-positive-float>), no overflow
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -1386,6 +1405,7 @@ impl Ieee754_Asinh_Test {
                 }
             }
         }
+        // asinh(-<most-positive-float>), no overflow
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2336,6 +2356,7 @@ impl Ieee754_Cos_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
@@ -2440,6 +2461,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Tests for cos for |x| < pi/4
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2494,6 +2516,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // cos(x) = 1 for |x| < 2^-27
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_f64(
@@ -2548,6 +2571,8 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Test KERNELCOS for |x| < 0.3.
+        // cos(pi/20) = sqrt(sqrt(2)*sqrt(sqrt(5)+5)+4)/2^(3/2)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2575,6 +2600,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Test KERNELCOS for x ~= 0.78125
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2629,6 +2655,8 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Test KERNELCOS for |x| > 0.3.
+        // cos(pi/8) = sqrt(sqrt(2)+1)/2^(3/4)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2656,6 +2684,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Test KERNELTAN for |x| < 0.67434.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2683,6 +2712,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Tests for cos.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_f64(
@@ -2710,6 +2740,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Cover different code paths in KERNELCOS.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2791,6 +2822,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Test that cos(Math.PI/2) != 0 since Math.PI is not exact.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2818,6 +2850,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Test cos for various phases.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -2980,6 +3013,7 @@ impl Ieee754_Cos_Test {
                 }
             }
         }
+        // Test Hayne-Panek reduction.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -3131,6 +3165,7 @@ impl Ieee754_Sin_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
@@ -3235,6 +3270,7 @@ impl Ieee754_Sin_Test {
                 }
             }
         }
+        // Tests for sin for |x| < pi/4
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -3289,6 +3325,7 @@ impl Ieee754_Sin_Test {
                 }
             }
         }
+        // sin(x) = x for x < 2^-27
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -3343,6 +3380,7 @@ impl Ieee754_Sin_Test {
                 }
             }
         }
+        // sin(pi/8) = sqrt(sqrt(2)-1)/2^(3/4)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -3397,6 +3435,7 @@ impl Ieee754_Sin_Test {
                 }
             }
         }
+        // Tests for sin.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -3505,6 +3544,7 @@ impl Ieee754_Sin_Test {
                 }
             }
         }
+        // Test that sin(Math.PI) != 0 since Math.PI is not exact.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -3559,6 +3599,7 @@ impl Ieee754_Sin_Test {
                 }
             }
         }
+        // Test sin for various phases.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -3694,6 +3735,7 @@ impl Ieee754_Sin_Test {
                 }
             }
         }
+        // Test Hayne-Panek reduction.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -3846,6 +3888,7 @@ impl Ieee754_Cosh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
@@ -4393,6 +4436,7 @@ impl Ieee754_Exp_Test {
                 }
             }
         }
+        // Test that exp(x) is monotonic near 1.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGE_f64_f64(
@@ -4447,6 +4491,7 @@ impl Ieee754_Exp_Test {
                 }
             }
         }
+        // Test that we produce the correctly rounded result for 1.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(&raw mut gtest_ar, c"kE".as_ptr(), c"exp(1.0)".as_ptr(), kE_.p(), &exp(1.0));
@@ -5369,6 +5414,7 @@ impl Ieee754_Log_Test {
                 }
             }
         }
+        // Test that log(E) produces the correctly rounded result.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(&raw mut gtest_ar, c"1.0".as_ptr(), c"log(kE)".as_ptr(), &1.0, &log(kE));
@@ -7159,6 +7205,7 @@ impl Ieee754_Sinh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
@@ -7402,6 +7449,7 @@ impl Ieee754_Tan_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(
@@ -7506,6 +7554,7 @@ impl Ieee754_Tan_Test {
                 }
             }
         }
+        // Tests for tan for |x| < pi/4
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -7560,6 +7609,7 @@ impl Ieee754_Tan_Test {
                 }
             }
         }
+        // tan(x) = x for |x| < 2^-28
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -7614,6 +7664,7 @@ impl Ieee754_Tan_Test {
                 }
             }
         }
+        // Test KERNELTAN for |x| > 0.67434.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -7695,6 +7746,7 @@ impl Ieee754_Tan_Test {
                 }
             }
         }
+        // crbug/427468
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -7722,6 +7774,7 @@ impl Ieee754_Tan_Test {
                 }
             }
         }
+        // Tests for tan.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -7749,6 +7802,7 @@ impl Ieee754_Tan_Test {
                 }
             }
         }
+        // Test that tan(PI/2) != Infinity since PI is not exact.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -7776,6 +7830,7 @@ impl Ieee754_Tan_Test {
                 }
             }
         }
+        // Cover different code paths in KERNELTAN (tangent and cotangent)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -7938,6 +7993,7 @@ impl Ieee754_Tan_Test {
                 }
             }
         }
+        // Test Hayne-Panek reduction.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -8090,6 +8146,7 @@ impl Ieee754_Tanh_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test values mentioned in the ECMAScript spec.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsNaNMatcher>::internal_call_f64_i8_ptr_f64_ref_const_1693_7771b(

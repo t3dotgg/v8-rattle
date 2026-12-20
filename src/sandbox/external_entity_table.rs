@@ -71,30 +71,37 @@ use crate::src::sandbox::trusted_pointer_table::{
 };
 use crate::src::utils::allocation::OnCriticalMemoryPressure;
 
-impl<Entry: Copy, const size: usize> ExternalEntityTable_Space<Entry, size> {
+impl<Entry: Copy, const SIZE: usize> ExternalEntityTable_Space<Entry, SIZE> {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn dtor(this: *mut Self) {
+        // The segments belonging to this space must have already been deallocated
+        // (through TearDownSpace()), otherwise we may leak memory.
         Mutex::dtor(&raw mut (*this).mutex_);
         set::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
             __Cr___tree_16ad7<
-                SegmentedTable_Segment<Entry, size>,
-                __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-                allocator<SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+                allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
         >::__Cr_dtor_92975(&raw mut (*this).segments_);
     }
 
+    /// Returns the current number of segments currently associated with this
+    /// space.
+    /// The caller must lock the mutex.
     pub unsafe fn num_segments(this: *mut Self) -> u32 {
         set::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
             __Cr___tree_16ad7<
-                SegmentedTable_Segment<Entry, size>,
-                __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-                allocator<SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+                allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
         >::__Cr_size_const_35003(&raw const (*this).segments_) as u32
     }
@@ -102,20 +109,20 @@ impl<Entry: Copy, const size: usize> ExternalEntityTable_Space<Entry, size> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).freelist_head_ = __Cr_atomic_d82f7::<
-            SegmentedTable_FreelistHead<Entry, size>,
+            SegmentedTable_FreelistHead<Entry, SIZE>,
             __Cr___atomic_base_65f19<
-                SegmentedTable_FreelistHead<Entry, size>,
-                __Cr___cxx_atomic_base_impl_a07a1<SegmentedTable_FreelistHead<Entry, size>>,
+                SegmentedTable_FreelistHead<Entry, SIZE>,
+                __Cr___cxx_atomic_base_impl_a07a1<SegmentedTable_FreelistHead<Entry, SIZE>>,
             >,
-        >::new_FreelistHead(SegmentedTable_FreelistHead::<Entry, size>::new());
+        >::new_FreelistHead(SegmentedTable_FreelistHead::<Entry, SIZE>::new());
         set::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
             __Cr___tree_16ad7<
-                SegmentedTable_Segment<Entry, size>,
-                __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-                allocator<SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+                allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
         >::ctor(&raw mut (*this).segments_);
         (*this).is_internal_read_only_space_ = false;
@@ -123,13 +130,13 @@ impl<Entry: Copy, const size: usize> ExternalEntityTable_Space<Entry, size> {
         (*this).allocate_black_ = false;
     }
 
-    // Returns the current capacity of this space.
-    // The capacity of a space is the total number of entries it can contain.
-    // The caller must lock the mutex.
+    /// Returns the current capacity of this space.
+    /// The capacity of a space is the total number of entries it can contain.
+    /// The caller must lock the mutex.
     #[inline]
     pub unsafe fn capacity<const N: usize>(this: *mut Self) -> u32 { Self::num_segments(this).wrapping_mul(N as u32) }
 
-    // Whether this space is attached to a table's internal read-only segment.
+    /// Whether this space is attached to a table's internal read-only segment.
     #[inline]
     pub unsafe fn is_internal_read_only_space(this: *const Self) -> bool { (*this).is_internal_read_only_space_ }
 
@@ -143,6 +150,10 @@ impl<Entry: Copy, const size: usize> ExternalEntityTable_Space<Entry, size> {
 }
 
 impl<Entry: Copy> ExternalEntityTable_Space<Entry, 536870912> {
+    /// Determines the number of entries currently on the freelist.
+    /// As entries can be allocated from other threads, the freelist size may
+    /// have changed by the time this method returns. As such, the returned
+    /// value should only be treated as an approximation.
     pub unsafe fn freelist_length(this: *const Self) -> u32 {
         let freelist = __Cr___atomic_base_65f19::<
             SegmentedTable_FreelistHead<Entry, 536870912>,
@@ -153,7 +164,7 @@ impl<Entry: Copy> ExternalEntityTable_Space<Entry, 536870912> {
         freelist.length()
     }
 
-    // Similar to `num_segments()` but also locks the mutex.
+    /// Similar to `num_segments()` but also locks the mutex.
     #[inline]
     pub unsafe fn NumSegmentsForTesting(this: *mut Self) -> u32 {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
@@ -162,6 +173,7 @@ impl<Entry: Copy> ExternalEntityTable_Space<Entry, 536870912> {
 }
 
 impl ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912> {
+    /// Returns true if this space contains the entry with the given index.
     pub unsafe fn Contains(this: *mut Self, index: u32) -> bool {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let segment = SegmentedTable_Segment::<ExternalPointerTableEntry, 536870912>::Containing::<
@@ -179,117 +191,123 @@ impl ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912> {
     }
 }
 
-impl<Entry: Copy, const size: usize> ExternalEntityTable<Entry, size> {
+impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
+    /// Initializes the table by reserving the backing memory, allocating an
+    /// initial segment, and populating the freelist.
     pub unsafe fn Initialize<const N: usize, const M: usize, const K: bool>(this: *mut Self) {
         rt::check!(IsTaggingMaskCompatible(N), V8_Fatal, c"IsTaggingMaskCompatible(kTagAndMarkBitMask)");
-        SegmentedTableBase::Initialize(this as *mut SegmentedTableBase, size, kSegmentSize * M, K);
+        SegmentedTableBase::Initialize(this as *mut SegmentedTableBase, SIZE, kSegmentSize * M, K);
     }
 
+    /// Deallocates all memory associated with this table.
     pub unsafe fn TearDown(this: *mut Self) { SegmentedTableBase::TearDown(this as *mut SegmentedTableBase); }
 
-    pub unsafe fn TearDownSpace(this: *mut Self, space: *mut ExternalEntityTable_Space<Entry, size>) {
+    /// Deallocates all segments owned by the given space.
+    pub unsafe fn TearDownSpace(this: *mut Self, space: *mut ExternalEntityTable_Space<Entry, SIZE>) {
         let mut begin_1 = set::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
             __Cr___tree_16ad7<
-                SegmentedTable_Segment<Entry, size>,
-                __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-                allocator<SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+                allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
         >::__Cr_begin_23251::<
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, size>, SegmentedTable_Segment<Entry, size>>,
+            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
         >(&raw mut (*space).segments_);
         let end_1 = set::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
             __Cr___tree_16ad7<
-                SegmentedTable_Segment<Entry, size>,
-                __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-                allocator<SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+                allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
         >::__Cr_end_f4c17::<
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, size>, SegmentedTable_Segment<Entry, size>>,
+            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
         >(&raw mut (*space).segments_);
         while __Cr_op_ne_T_T_76893::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, size>, SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
         >(begin_1, end_1)
         {
             let segment = *__tree_const_iterator::<
-                SegmentedTable_Segment<Entry, size>,
-                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, size>, SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
             >::__Cr_op_deref_const_d92db(&raw const begin_1);
             SegmentedTableBase::FreeTableSegment(&raw mut (*this).base.base, segment.base);
             __tree_const_iterator::<
-                SegmentedTable_Segment<Entry, size>,
-                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, size>, SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
             >::op_inc(&raw mut begin_1);
         }
         set::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
             __Cr___tree_16ad7<
-                SegmentedTable_Segment<Entry, size>,
-                __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-                allocator<SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+                allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
         >::__Cr_clear_28c37(&raw mut (*space).segments_);
     }
 
     pub unsafe fn internal_ZeroInternalNullEntry_c2ebf(this: *mut Self) {
         rt::memset_inline(
-            SegmentedTable::<Entry, size>::at(this as *mut SegmentedTable<Entry, size>, kInternalNullEntryIndex)
+            SegmentedTable::<Entry, SIZE>::at(this as *mut SegmentedTable<Entry, SIZE>, kInternalNullEntryIndex)
                 as *mut rt::c_void,
             0i32,
             size_of::<Entry>(),
         );
     }
 
-    pub unsafe fn DetachSpaceFromReadOnlySegments(this: *mut Self, space: *mut ExternalEntityTable_Space<Entry, size>) {
+    pub unsafe fn DetachSpaceFromReadOnlySegments(this: *mut Self, space: *mut ExternalEntityTable_Space<Entry, SIZE>) {
         // Remove the RO segment from the space's segment list without freeing it.
         // The table itself manages the RO segment's lifecycle.
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*space).mutex_));
         SegmentedTableBase::ResetReadOnlySegments(&raw mut (*this).base.base);
         set::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
             __Cr___tree_16ad7<
-                SegmentedTable_Segment<Entry, size>,
-                __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-                allocator<SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+                allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
         >::__Cr_clear_28c37(&raw mut (*space).segments_);
     }
 
+    /// Extends the given space with the given segment.
     pub unsafe fn Extend(
         this: *mut Self,
-        space: *mut ExternalEntityTable_Space<Entry, size>,
-        segment: SegmentedTable_Segment<Entry, size>,
-        freelist: SegmentedTable_FreelistHead<Entry, size>,
+        space: *mut ExternalEntityTable_Space<Entry, SIZE>,
+        segment: SegmentedTable_Segment<Entry, SIZE>,
+        freelist: SegmentedTable_FreelistHead<Entry, SIZE>,
     ) where
         __Cr_unique_ptr_b539b<
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, size>, SegmentedTable_Segment<Entry, size>>,
+            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
             __tree_node_destructor<
                 allocator<
-                    __Cr___tree_node_51565<SegmentedTable_Segment<Entry, size>, SegmentedTable_Segment<Entry, size>>,
+                    __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
                 >,
             >,
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, size>, SegmentedTable_Segment<Entry, size>>,
+            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
         >: rt::Destroy,
     {
+        // Freelist should be empty when calling this method.
         // The caller must lock the space's mutex before extending it.
         set::<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
             __Cr___tree_16ad7<
-                SegmentedTable_Segment<Entry, size>,
-                __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-                allocator<SegmentedTable_Segment<Entry, size>>,
+                SegmentedTable_Segment<Entry, SIZE>,
+                __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+                allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
         >::insert_Segment_ref(&raw mut (*space).segments_, &raw const segment);
         rt::check!(
@@ -301,13 +319,13 @@ impl<Entry: Copy, const size: usize> ExternalEntityTable<Entry, size> {
         // the freelist (for example during initialization of the segment) from being
         // reordered past this store. See AllocateEntry() for more details.
         __Cr___atomic_base_65f19::<
-            SegmentedTable_FreelistHead<Entry, size>,
-            __Cr___cxx_atomic_base_impl_a07a1<SegmentedTable_FreelistHead<Entry, size>>,
+            SegmentedTable_FreelistHead<Entry, SIZE>,
+            __Cr___cxx_atomic_base_impl_a07a1<SegmentedTable_FreelistHead<Entry, SIZE>>,
         >::store_FreelistHead(&raw mut (*space).freelist_head_.base, freelist, memory_order_release);
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: SegmentedTable::<Entry, size>::new(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { base: SegmentedTable::<Entry, SIZE>::new(), _of: std::marker::PhantomData } }
 }
 
 impl ExternalEntityTable<JSDispatchEntry, 536870912> {
@@ -323,6 +341,8 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
         );
     }
 
+    /// Attaches/detaches the given space to the internal read-only segment. Note
+    /// the lifetime of the underlying segment itself is managed by the table.
     pub unsafe fn internal_AttachSpaceToReadOnlySegments_Space_ptr_69aa6(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
@@ -341,6 +361,11 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
         }
     }
 
+    /// Allocates a new entry in the given space and return its index.
+    ///
+    /// If there are no free entries, then this will extend the space by
+    /// allocating a new segment.
+    /// This method is atomic and can be called from background threads.
     pub unsafe fn internal_AllocateEntry_Space_ptr_ae5b2(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
@@ -396,6 +421,7 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
                     } else {
                         return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
                     }
+                    // Extend() adds one segment to the space and so to its freelist.
                 }
             }
             if Self::internal_TryAllocateEntryFromFreelist_Space_ptr_FreelistHead_c4b81(this, space, freelist) {
@@ -406,6 +432,11 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
         __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(allocated_entry)
     }
 
+    /// Try to allocate the first entry of the freelist.
+    ///
+    /// This method is mostly a wrapper around an atomic compare-and-swap which
+    /// replaces the current freelist head with the next entry in the freelist,
+    /// thereby allocating the entry at the start of the freelist.
     pub unsafe fn internal_TryAllocateEntryFromFreelist_Space_ptr_FreelistHead_c4b81(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
@@ -439,6 +470,10 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
             new_freelist,
             memory_order_acq_rel,
         );
+        // If the CAS succeeded, we must've had a valid freelist entry.
+        // Note: the other direction is not implied: we can see a valid freelist
+        // entry but still fail the CAS if another thread claimed the entry first but
+        // hasn't overwritten it with new content yet.
         rt::check!(
             !success || maybe_next_freelist_entry.base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
@@ -447,10 +482,16 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
         success
     }
 
+    /// Trey to allocate a new segment and add it to the given space.
+    ///
+    /// This should only be called when the freelist of the space is currently
+    /// empty. It will then refill the freelist with all entries in the newly
+    /// allocated segment. Fails if there is no space left.
     pub unsafe fn internal_TryExtend_Space_ptr_f5682(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
     ) -> __Cr_optional_FreelistHead_7a438 {
+        // Freelist should be empty when calling this method.
         // The caller must lock the space's mutex before extending it.
         if ExternalEntityTable_Space::<JSDispatchEntry, 536870912>::is_internal_read_only_space(space) {
             let next_segment_base = SegmentedTableBase::AllocateReadOnlySegment(&raw mut (*this).base.base);
@@ -492,6 +533,7 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
         __Cr_optional_FreelistHead_7a438::__Cr_new_T_389_124fd(*freelist_head)
     }
 
+    /// Variant of the above that invokes a callback for every live entry.
     pub unsafe fn internal_GenericSweep_Lambda_Space_ptr_Lambda_297_1f8ab(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
@@ -574,6 +616,7 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
             __Cr_vector_Segment_ad8aa::begin(&raw mut segments_to_deallocate).__i_,
             __Cr_vector_Segment_ad8aa::end(&raw mut segments_to_deallocate).__i_,
         ) {
+            // Segment zero is reserved.
             SegmentedTableBase::FreeTableSegment(&raw mut (*this).base.base, segment.base);
             __Cr_set_Segment_8024b::erase_Segment_ref(&raw mut (*space).segments_, &raw const segment);
         }
@@ -593,6 +636,10 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
         num_live_entries
     }
 
+    /// Iterate over all entries in the given space.
+    ///
+    /// The callback function will be invoked for every entry and be passed the
+    /// index of that entry as argument.
     pub unsafe fn internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_dd64b(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
@@ -695,11 +742,11 @@ impl ExternalEntityTable<JSDispatchEntry, 536870912> {
 
     pub const internal_kNumReadOnlySegments_31d83: usize = (64 * KB) as usize / kSegmentSize;
 
-    // Marker value for the freelist_head_ member to indicate that entry
-    // allocation is currently forbidden, for example because the table is being
-    // swept as part of a mark+sweep garbage collection. This value should never
-    // occur as freelist_head_ value during normal operations and should be easy
-    // to recognize.
+    /// Marker value for the freelist_head_ member to indicate that entry
+    /// allocation is currently forbidden, for example because the table is being
+    /// swept as part of a mark+sweep garbage collection. This value should never
+    /// occur as freelist_head_ value during normal operations and should be easy
+    /// to recognize.
     pub const internal_kEntryAllocationIsForbiddenMarker_8de5c: SegmentedTable_FreelistHead<
         JSDispatchEntry,
         536870912,
@@ -789,6 +836,7 @@ impl ExternalEntityTable<ExternalPointerTableEntry, 536870912> {
                     } else {
                         return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
                     }
+                    // Extend() adds one segment to the space and so to its freelist.
                 }
             }
             if Self::internal_TryAllocateEntryFromFreelist_Space_ptr_FreelistHead_c6059(this, space, freelist) {
@@ -799,6 +847,11 @@ impl ExternalEntityTable<ExternalPointerTableEntry, 536870912> {
         __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(allocated_entry)
     }
 
+    /// Attempts to allocate an entry in the given space below the specified index.
+    ///
+    /// If there are no free entries at a lower index, this method will fail and
+    /// return zero. This method will therefore never allocate a new segment.
+    /// This method is atomic and can be called from background threads.
     pub unsafe fn internal_AllocateEntryBelow_Space_ptr_u32_b77f4(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
@@ -854,6 +907,10 @@ impl ExternalEntityTable<ExternalPointerTableEntry, 536870912> {
             new_freelist,
             memory_order_acq_rel,
         );
+        // If the CAS succeeded, we must've had a valid freelist entry.
+        // Note: the other direction is not implied: we can see a valid freelist
+        // entry but still fail the CAS if another thread claimed the entry first but
+        // hasn't overwritten it with new content yet.
         rt::check!(
             !success || maybe_next_freelist_entry.base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
@@ -866,6 +923,7 @@ impl ExternalEntityTable<ExternalPointerTableEntry, 536870912> {
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<ExternalPointerTableEntry, 536870912>,
     ) -> __Cr_optional_FreelistHead_47de7 {
+        // Freelist should be empty when calling this method.
         // The caller must lock the space's mutex before extending it.
         if ExternalEntityTable_Space::<ExternalPointerTableEntry, 536870912>::is_internal_read_only_space(space) {
             let next_segment_base = SegmentedTableBase::AllocateReadOnlySegment(&raw mut (*this).base.base);
@@ -1028,6 +1086,7 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
                     } else {
                         return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
                     }
+                    // Extend() adds one segment to the space and so to its freelist.
                 }
             }
             if Self::internal_TryAllocateEntryFromFreelist_Space_ptr_FreelistHead_7c79b(this, space, freelist) {
@@ -1071,6 +1130,10 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
             new_freelist,
             memory_order_acq_rel,
         );
+        // If the CAS succeeded, we must've had a valid freelist entry.
+        // Note: the other direction is not implied: we can see a valid freelist
+        // entry but still fail the CAS if another thread claimed the entry first but
+        // hasn't overwritten it with new content yet.
         rt::check!(
             !success || maybe_next_freelist_entry.base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
@@ -1083,6 +1146,7 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
     ) -> __Cr_optional_FreelistHead_13bc8 {
+        // Freelist should be empty when calling this method.
         // The caller must lock the space's mutex before extending it.
         if ExternalEntityTable_Space::<TrustedPointerTableEntry, 67108864>::is_internal_read_only_space(space) {
             let next_segment_base = SegmentedTableBase::AllocateReadOnlySegment(&raw mut (*this).base.base);
@@ -1121,6 +1185,18 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
         __Cr_optional_FreelistHead_13bc8::__Cr_new_T_389_124fd(*freelist_head)
     }
 
+    /// Sweeps the given space.
+    ///
+    /// This will free all unmarked entries to the freelist and unmark all live
+    /// entries. The table is swept top-to-bottom so that the freelist ends up
+    /// sorted. During sweeping, new entries must not be allocated.
+    ///
+    /// This is a generic implementation of table sweeping and requires that the
+    /// Entry type implements the following additional methods:
+    /// - bool IsMarked()
+    /// - void Unmark()
+    ///
+    /// Returns the number of live entries after sweeping.
     pub unsafe fn GenericSweep(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
@@ -1212,6 +1288,7 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
             __Cr_vector_Segment_33801::begin(&raw mut segments_to_deallocate).__i_,
             __Cr_vector_Segment_33801::end(&raw mut segments_to_deallocate).__i_,
         ) {
+            // Segment zero is reserved.
             SegmentedTableBase::FreeTableSegment(&raw mut (*this).base.base, segment.base);
             __Cr_set_Segment_918ac::erase_Segment_ref(&raw mut (*space).segments_, &raw const segment);
         }
@@ -1361,6 +1438,7 @@ impl ExternalEntityTable<CppHeapPointerTableEntry, 536870912> {
                     } else {
                         return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
                     }
+                    // Extend() adds one segment to the space and so to its freelist.
                 }
             }
             if Self::internal_TryAllocateEntryFromFreelist_Space_ptr_FreelistHead_4d92a(this, space, freelist) {
@@ -1426,6 +1504,10 @@ impl ExternalEntityTable<CppHeapPointerTableEntry, 536870912> {
             new_freelist,
             memory_order_acq_rel,
         );
+        // If the CAS succeeded, we must've had a valid freelist entry.
+        // Note: the other direction is not implied: we can see a valid freelist
+        // entry but still fail the CAS if another thread claimed the entry first but
+        // hasn't overwritten it with new content yet.
         rt::check!(
             !success || maybe_next_freelist_entry.base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
@@ -1438,6 +1520,7 @@ impl ExternalEntityTable<CppHeapPointerTableEntry, 536870912> {
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<CppHeapPointerTableEntry, 536870912>,
     ) -> __Cr_optional_FreelistHead_95c3c {
+        // Freelist should be empty when calling this method.
         // The caller must lock the space's mutex before extending it.
         if ExternalEntityTable_Space::<CppHeapPointerTableEntry, 536870912>::is_internal_read_only_space(space) {
             let next_segment_base = SegmentedTableBase::AllocateReadOnlySegment(&raw mut (*this).base.base);
@@ -1534,83 +1617,83 @@ pub struct ExternalEntityTable_cae5_GenericSweep_Lambda {
     pub _empty: u8,
 }
 
-// *
-// A thread-safe table with a fixed maximum size for storing references to
-// objects located outside of the sandbox.
-//
-// An external entity table provides the basic mechanisms to ensure
-// safe access to objects located outside the sandbox, but referenced
-// from within it. When an external entity table is used, objects located
-// inside the sandbox reference outside objects through indices into the table.
-//
-// The ExternalEntityTable class should be seen an an incomplete class that
-// needs to be extended by a concrete implementation class, such as the
-// ExternalPointerTable class, as it is lacking some functionality. In
-// particular, while the ExternalEntityTable implements basic table memory
-// management as well as entry allocation routines, it does not implement any
-// logic for reclaiming entries such as garbage collection. This must be done
-// by the child classes.
-//
-// For the purpose of memory management, the table is partitioned into Segments
-// (for example 64kb memory chunks) that are grouped together in "Spaces". All
-// segments in a space share a freelist, and so entry allocation and garbage
-// collection happen on the level of spaces.
+/// *
+/// A thread-safe table with a fixed maximum size for storing references to
+/// objects located outside of the sandbox.
+///
+/// An external entity table provides the basic mechanisms to ensure
+/// safe access to objects located outside the sandbox, but referenced
+/// from within it. When an external entity table is used, objects located
+/// inside the sandbox reference outside objects through indices into the table.
+///
+/// The ExternalEntityTable class should be seen an an incomplete class that
+/// needs to be extended by a concrete implementation class, such as the
+/// ExternalPointerTable class, as it is lacking some functionality. In
+/// particular, while the ExternalEntityTable implements basic table memory
+/// management as well as entry allocation routines, it does not implement any
+/// logic for reclaiming entries such as garbage collection. This must be done
+/// by the child classes.
+///
+/// For the purpose of memory management, the table is partitioned into Segments
+/// (for example 64kb memory chunks) that are grouped together in "Spaces". All
+/// segments in a space share a freelist, and so entry allocation and garbage
+/// collection happen on the level of spaces.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExternalEntityTable<Entry, const size: usize> {
-    pub base: SegmentedTable<Entry, size>,
+pub struct ExternalEntityTable<Entry, const SIZE: usize> {
+    pub base: SegmentedTable<Entry, SIZE>,
     pub _of: std::marker::PhantomData<Entry>,
 }
 
 pub const kSegmentSize: usize = SegmentedTableBase::kSegmentSize;
 
-// A collection of segments in an external entity table.
-//
-// For the purpose of memory management, a table is partitioned into segments
-// of a fixed size (e.g. 64kb). A Space is a collection of segments that all
-// share the same freelist. As such, entry allocation and freeing (e.g.
-// through garbage collection) all happen on the level of spaces.
-//
-// Spaces allow implementing features such as:
-// * Young generation GC support (a separate space is used for all entries
-//   belonging to the young generation)
-// * Having double-width entries in a table (a dedicated space is used that
-//   contains only double-width entries)
-// * Sharing one table between multiple isolates that perform GC independently
-//   (each Isolate owns one space)
+/// A collection of segments in an external entity table.
+///
+/// For the purpose of memory management, a table is partitioned into segments
+/// of a fixed size (e.g. 64kb). A Space is a collection of segments that all
+/// share the same freelist. As such, entry allocation and freeing (e.g.
+/// through garbage collection) all happen on the level of spaces.
+///
+/// Spaces allow implementing features such as:
+/// * Young generation GC support (a separate space is used for all entries
+///   belonging to the young generation)
+/// * Having double-width entries in a table (a dedicated space is used that
+///   contains only double-width entries)
+/// * Sharing one table between multiple isolates that perform GC independently
+///   (each Isolate owns one space)
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExternalEntityTable_Space<Entry, const size: usize> {
-    // The freelist used by this space.
-    // This contains both the index of the first entry in the freelist and the
-    // total length of the freelist as both values need to be updated together
-    // in a single atomic operation to stay consistent in the case of concurrent
-    // entry allocations.
+pub struct ExternalEntityTable_Space<Entry, const SIZE: usize> {
+    /// The freelist used by this space.
+    /// This contains both the index of the first entry in the freelist and the
+    /// total length of the freelist as both values need to be updated together
+    /// in a single atomic operation to stay consistent in the case of concurrent
+    /// entry allocations.
     pub freelist_head_: __Cr_atomic_d82f7<
-        SegmentedTable_FreelistHead<Entry, size>,
+        SegmentedTable_FreelistHead<Entry, SIZE>,
         __Cr___atomic_base_65f19<
-            SegmentedTable_FreelistHead<Entry, size>,
-            __Cr___cxx_atomic_base_impl_a07a1<SegmentedTable_FreelistHead<Entry, size>>,
+            SegmentedTable_FreelistHead<Entry, SIZE>,
+            __Cr___cxx_atomic_base_impl_a07a1<SegmentedTable_FreelistHead<Entry, SIZE>>,
         >,
     >,
-    // The collection of segments belonging to this space.
+    /// The collection of segments belonging to this space.
     pub segments_: set<
-        SegmentedTable_Segment<Entry, size>,
-        __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-        allocator<SegmentedTable_Segment<Entry, size>>,
+        SegmentedTable_Segment<Entry, SIZE>,
+        __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+        allocator<SegmentedTable_Segment<Entry, SIZE>>,
         __Cr___tree_16ad7<
-            SegmentedTable_Segment<Entry, size>,
-            __Cr_less_755af<SegmentedTable_Segment<Entry, size>>,
-            allocator<SegmentedTable_Segment<Entry, size>>,
+            SegmentedTable_Segment<Entry, SIZE>,
+            __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
+            allocator<SegmentedTable_Segment<Entry, SIZE>>,
         >,
     >,
-    // Whether this is the internal RO space, which has special semantics:
-    // - read-only page permissions after initialization,
-    // - the space is not swept since slots are live by definition,
-    // - contains exactly one segment, located at offset 0, and
-    // - the segment's lifecycle is managed by `owning_table_`.
+    /// Whether this is the internal RO space, which has special semantics:
+    /// - read-only page permissions after initialization,
+    /// - the space is not swept since slots are live by definition,
+    /// - contains exactly one segment, located at offset 0, and
+    /// - the segment's lifecycle is managed by `owning_table_`.
     pub is_internal_read_only_space_: bool,
-    // Mutex guarding access to the segments_ set.
+    /// Mutex guarding access to the segments_ set.
     pub mutex_: Mutex,
     pub allocate_black_: bool,
     pub _of: std::marker::PhantomData<Entry>,

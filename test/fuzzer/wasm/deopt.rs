@@ -200,6 +200,9 @@ pub unsafe fn PerformReferenceRun(
     .internal_ToHandle_T_const_282_87837(&raw mut instance)
     {
         rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
+        // The only reason to fail the second instantiation should be OOM. This can
+        // happen e.g. for memories with a very big initial size especially on 32
+        // bit platforms.
         rt::check!(
             !strstr_i8_ptr_i8_ptr_28cc0(ErrorThrower::error_msg(thrower), c"Out of memory".as_ptr()).is_null(),
             V8_Fatal,
@@ -214,6 +217,8 @@ pub unsafe fn PerformReferenceRun(
     let mut i: u32 = 0;
     while (i as usize) < vector_string::size(callees) {
         {
+            // Before execution, there should be no dangling nondeterminism registered
+            // on the engine.
             let mut arguments: [DirectHandle<Object>; 1] =
                 [DirectHandle::<Object>::new_T_669::<Smi>(direct_handle_Smi(Smi::FromInt(i as i32), isolate))];
             let mut exception = unique_ptr_const_i8_array::__Cr_new_435_25e41();
@@ -252,7 +257,7 @@ pub unsafe fn PerformReferenceRun(
                 }
                 vector_variant_i32_string::emplace_back_const_i8_ptr(&raw mut results, &mut exception.get());
             } else {
-                vector_variant_i32_string::__Cr_emplace_back_i32_ref_i32_ref_1088_d6ec2(
+                vector_variant_i32_string::__Cr_emplace_back_i32_ref_i32_ref_1091_d6ec2(
                     &raw mut results,
                     &raw mut result,
                 );
@@ -504,6 +509,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) -> i32 {
         // happen e.g. for memories with a very big initial size especially on 32
         // bit platforms.
         if !strstr_i8_ptr_i8_ptr_28cc0(ErrorThrower::error_msg(thrower), c"Out of memory".as_ptr()).is_null() {
+            // Return -1 to not add this case to the corpus.
             return -1;
         }
         V8_Fatal(c"Second instantiation failed unexpectedly: %s".as_ptr(), rt::va!(ErrorThrower::error_msg(thrower)));

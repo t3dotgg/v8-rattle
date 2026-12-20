@@ -207,9 +207,9 @@ impl Connection {
 
 pub unsafe fn op_shl(os: *mut ostream, c: Connection) -> *mut ostream { op_shl_char_traits_i8_i8_ptr(os, c.ToString()) }
 
-// Print the vertical parts of connection arrows, optionally connecting arrows
-// that were only first created on this line (passed in "arrows_starting_here")
-// and should therefore connect rightwards instead of upwards.
+/// Print the vertical parts of connection arrows, optionally connecting arrows
+/// that were only first created on this line (passed in "arrows_starting_here")
+/// and should therefore connect rightwards instead of upwards.
 pub unsafe fn PrintVerticalArrows(
     os: *mut ostream,
     targets: *const __Cr_vector_BasicBlock_ptr_65289,
@@ -270,8 +270,8 @@ pub unsafe fn PrintVerticalArrows(
     }
 }
 
-// Add a target to the target list in the first non-null position from the end.
-// This might have to extend the target list if there is no free spot.
+/// Add a target to the target list in the first non-null position from the end.
+/// This might have to extend the target list if there is no free spot.
 pub unsafe fn AddTarget(targets: *mut __Cr_vector_BasicBlock_ptr_65289, target: *mut BasicBlock) -> usize {
     if __Cr_vector_BasicBlock_ptr_65289::size(targets) == 0
         || !(*__Cr_vector_BasicBlock_ptr_65289::back(targets)).is_null()
@@ -290,10 +290,10 @@ pub unsafe fn AddTarget(targets: *mut __Cr_vector_BasicBlock_ptr_65289, target: 
     i
 }
 
-// If the target is not a fallthrough, add i to the target list in the first
-// non-null position from the end. This might have to extend the target list if
-// there is no free spot. Returns true if it was added, false if it was a
-// fallthrough.
+/// If the target is not a fallthrough, add i to the target list in the first
+/// non-null position from the end. This might have to extend the target list if
+/// there is no free spot. Returns true if it was added, false if it was a
+/// fallthrough.
 pub unsafe fn AddTargetIfNotNext(
     targets: *mut __Cr_vector_BasicBlock_ptr_65289,
     target: *mut BasicBlock,
@@ -4548,7 +4548,7 @@ impl PrintNodeLabel {
 }
 
 impl BasicBlock {
-    // For GDB: Print any basic block with `print bb->Print()`.
+    /// For GDB: Print any basic block with `print bb->Print()`.
     pub unsafe fn Print(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(cout.p(), c"Block".as_ptr());
         if Self::is_loop(this) {

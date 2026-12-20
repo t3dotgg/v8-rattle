@@ -2430,6 +2430,7 @@ pub unsafe fn YieldInt32(
         }
         return rt::nothing();
     }
+    // Tokenizer shouldn't have included extra trailing characters.
     *ret = {
         __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
             &mut rt::scoped(ParseResult::new_i32(result)).0,
@@ -2467,6 +2468,7 @@ pub unsafe fn YieldDouble(
         }
         return rt::nothing();
     }
+    // Tokenizer shouldn't have included extra trailing characters.
     *ret = {
         __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
             &mut rt::scoped(ParseResult::new_f64(result)).0,
@@ -4905,6 +4907,32 @@ pub unsafe fn MakeTypeswitchStatement(
         &raw const (*ParseResultIterator::matched_input(child_results)).pos,
     );
     let _matched_input_current_source_position = rt::guard(matched_input_current_source_position);
+    // typeswitch (expression) case (x1 : T1) {
+    //   ...b1
+    // } case (x2 : T2) {
+    //   ...b2
+    // } case (x3 : T3) {
+    //   ...b3
+    // }
+    //
+    // desugars to
+    //
+    // {
+    //   const _value = expression;
+    //   try {
+    //     const x1 : T1 = cast<T1>(_value) otherwise _NextCase;
+    //     ...b1
+    //   } label _NextCase {
+    //     try {
+    //       const x2 : T2 = cast<T2>(%assume_impossible<T1>(_value));
+    //       ...b2
+    //     } label _NextCase {
+    //       const x3 : T3 = %assume_impossible<T1|T2>(_value);
+    //       ...b3
+    //     }
+    //   }
+    // }
+
     let mut current_block: *mut BlockStatement = MakeNode_BlockStatement();
     let result = current_block as *mut Statement;
     {
@@ -6422,152 +6450,152 @@ pub unsafe fn ExtractAssignmentOperator(
 #[derive(Clone, Copy)]
 pub struct TorqueGrammar {
     pub base: Grammar,
-    // Result: Expression*
+    /// Result: Expression*
     pub expression: *mut Symbol,
-    // Result: std::string
+    /// Result: std::string
     pub identifier: Symbol,
-    // Result: Identifier*
+    /// Result: Identifier*
     pub name: Symbol,
-    // Result: Identifier*
+    /// Result: Identifier*
     pub annotationName: Symbol,
-    // Result: std::string
+    /// Result: std::string
     pub intrinsicName: Symbol,
-    // Result: std::string
+    /// Result: std::string
     pub stringLiteral: Symbol,
-    // Result: std::string
+    /// Result: std::string
     pub externalString: Symbol,
-    // Result: IntegerLiteral
+    /// Result: IntegerLiteral
     pub integerLiteral: Symbol,
-    // Result: double
+    /// Result: double
     pub floatingPointLiteral: Symbol,
-    // Result: int32_t
+    /// Result: int32_t
     pub int32Literal: Symbol,
-    // Result: AnnotationParameter
+    /// Result: AnnotationParameter
     pub annotationParameter: Symbol,
-    // Result: AnnotationParameter
+    /// Result: AnnotationParameter
     pub annotationParameters: Symbol,
-    // Result: Annotation
+    /// Result: Annotation
     pub annotation: Symbol,
-    // Result: std::vector<Annotation>
+    /// Result: std::vector<Annotation>
     pub annotations: *mut Symbol,
-    // Result: std::vector<std::string>
+    /// Result: std::vector<std::string>
     pub namespaceQualification: Symbol,
-    // Result: TypeList
+    /// Result: TypeList
     pub typeList: *mut Symbol,
-    // Result: TypeExpression*
+    /// Result: TypeExpression*
     pub simpleType: Symbol,
-    // Result: TypeExpression*
+    /// Result: TypeExpression*
     pub type_: Symbol,
-    // Result: GenericParameter
+    /// Result: GenericParameter
     pub genericParameter: Symbol,
-    // Result: GenericParameters
+    /// Result: GenericParameters
     pub genericParameters: Symbol,
-    // Result: TypeList
+    /// Result: TypeList
     pub genericSpecializationTypeList: Symbol,
-    // Result: std::optional<GenericParameters>
+    /// Result: std::optional<GenericParameters>
     pub optionalGenericParameters: *mut Symbol,
     pub implicitParameterList: Symbol,
     pub optionalImplicitParameterList: *mut Symbol,
-    // Result: ParameterList
+    /// Result: ParameterList
     pub typeListMaybeVarArgs: Symbol,
-    // Result: LabelAndTypes
+    /// Result: LabelAndTypes
     pub labelParameter: Symbol,
-    // Result: TypeExpression*
+    /// Result: TypeExpression*
     pub returnType: Symbol,
-    // Result: LabelAndTypesVector
+    /// Result: LabelAndTypesVector
     pub optionalLabelList: *mut Symbol,
-    // Result: std::vector<Statement*>
+    /// Result: std::vector<Statement*>
     pub optionalOtherwise: *mut Symbol,
-    // Result: NameAndTypeExpression
+    /// Result: NameAndTypeExpression
     pub nameAndType: Symbol,
-    // Result: std::optional<Expression*>
+    /// Result: std::optional<Expression*>
     pub optionalArraySpecifier: *mut Symbol,
-    // Result: ClassFieldExpression
+    /// Result: ClassFieldExpression
     pub classField: Symbol,
-    // Result: StructFieldExpression
+    /// Result: StructFieldExpression
     pub structField: Symbol,
-    // Result: BitFieldDeclaration
+    /// Result: BitFieldDeclaration
     pub bitFieldDeclaration: Symbol,
-    // Result: ParameterList
+    /// Result: ParameterList
     pub parameterListNoVararg: Symbol,
-    // Result: ParameterList
+    /// Result: ParameterList
     pub parameterListAllowVararg: Symbol,
-    // Result: IncrementDecrementOperator
+    /// Result: IncrementDecrementOperator
     pub incrementDecrementOperator: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub identifierExpression: Symbol,
-    // Result: std::vector<Expression*>
+    /// Result: std::vector<Expression*>
     pub argumentList: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub callExpression: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub callMethodExpression: Symbol,
-    // Result: NameAndExpression
+    /// Result: NameAndExpression
     pub namedExpression: Symbol,
-    // Result: std::vector<NameAndExpression>
+    /// Result: std::vector<NameAndExpression>
     pub initializerList: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub intrinsicCallExpression: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub newExpression: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub primaryExpression: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub unaryExpression: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub multiplicativeExpression: *mut Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub additiveExpression: *mut Symbol,
-    // Result: Identifier*
+    /// Result: Identifier*
     pub shiftOperator: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub shiftExpression: *mut Symbol,
-    // Do not allow expressions like a < b > c because this is never
-    // useful and ambiguous with template parameters.
-    // Result: Expression*
+    /// Do not allow expressions like a < b > c because this is never
+    /// useful and ambiguous with template parameters.
+    /// Result: Expression*
     pub relationalExpression: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub equalityExpression: *mut Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub bitwiseExpression: *mut Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub logicalAndExpression: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub logicalOrExpression: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub conditionalExpression: Symbol,
-    // Result: std::optional<std::string>
+    /// Result: std::optional<std::string>
     pub assignmentOperator: Symbol,
-    // Result: Expression*
+    /// Result: Expression*
     pub assignmentExpression: Symbol,
-    // Result: Statement*
+    /// Result: Statement*
     pub block: Symbol,
-    // Result: TryHandler*
+    /// Result: TryHandler*
     pub tryHandler: Symbol,
-    // Result: ExpressionWithSource
+    /// Result: ExpressionWithSource
     pub expressionWithSource: Symbol,
     pub optionalTypeSpecifier: *mut Symbol,
-    // Result: EnumEntry
+    /// Result: EnumEntry
     pub enumEntry: Symbol,
-    // Result: Statement*
+    /// Result: Statement*
     pub varDeclaration: Symbol,
-    // Result: Statement*
+    /// Result: Statement*
     pub varDeclarationWithInitialization: Symbol,
-    // Result: Statement*
+    /// Result: Statement*
     pub atomarStatement: Symbol,
-    // Result: Statement*
+    /// Result: Statement*
     pub statement: Symbol,
-    // Result: TypeswitchCase
+    /// Result: TypeswitchCase
     pub typeswitchCase: Symbol,
-    // Result: std::optional<Statement*>
+    /// Result: std::optional<Statement*>
     pub optionalBody: Symbol,
-    // Result: Declaration*
+    /// Result: Declaration*
     pub method: Symbol,
-    // Result: std::optional<ClassBody*>
+    /// Result: std::optional<ClassBody*>
     pub optionalClassBody: Symbol,
-    // Result: std::vector<Declaration*>
+    /// Result: std::vector<Declaration*>
     pub declaration: Symbol,
-    // Result: std::vector<Declaration*>
+    /// Result: std::vector<Declaration*>
     pub declarationList: Symbol,
     pub file: Symbol,
 }
@@ -14626,7 +14654,7 @@ impl TorqueGrammar {
         Grammar::SetWhitespace(this as *mut Grammar, Some(Self::MatchWhitespace));
     }
 
-    // Result: Identifier*
+    /// Result: Identifier*
     #[inline]
     pub unsafe fn OneOf(this: *mut Self, alternatives: *const vector_string) -> *mut Symbol {
         let result: *mut Symbol = Grammar::NewSymbol(this as *mut Grammar, initializer_list::<Rule>::new());
@@ -14659,7 +14687,7 @@ impl TorqueGrammar {
         result
     }
 
-    // Result: Expression*
+    /// Result: Expression*
     #[inline]
     pub unsafe fn BinaryOperator(this: *mut Self, nextLevel: *mut Symbol, op: *mut Symbol) -> *mut Symbol {
         let result: *mut Symbol = Grammar::NewSymbol(this as *mut Grammar, initializer_list::<Rule>::new());
@@ -14719,6 +14747,7 @@ impl TorqueGrammar {
     }
 }
 
+/// Adds the parsed input to {CurrentAst}
 pub unsafe fn ParseTorque(input: *const string) {
     rt::local!(build_flags_scope, ContextualVariable_Scope<BuildFlags, BuildFlags>);
     ContextualVariable_Scope::<BuildFlags, BuildFlags>::base_ctor_39_fa9cd(build_flags_scope);
@@ -14738,8 +14767,8 @@ pub unsafe fn ParseTorque(input: *const string) {
     }
 }
 
-// The annotation argument parsers run once per V8_TQ_TYPE / V8_TQ_EXTENT_NAME
-// argument; the grammar is immutable after construction, so build it once.
+/// The annotation argument parsers run once per V8_TQ_TYPE / V8_TQ_EXTENT_NAME
+/// argument; the grammar is immutable after construction, so build it once.
 pub unsafe fn AnnotationGrammar() -> *mut TorqueGrammar {
     if AnnotationGrammar_grammar_guard.begin() {
         *AnnotationGrammar_grammar.p() = {
@@ -14756,6 +14785,8 @@ pub static AnnotationGrammar_grammar: rt::Global<*mut TorqueGrammar> = rt::Globa
 
 pub static AnnotationGrammar_grammar_guard: rt::StaticGuard = rt::StaticGuard::new();
 
+/// Parse a standalone Torque type or expression without adding a declaration
+/// to CurrentAst. Used for the Torque source in V8_TQ_* annotation arguments.
 pub unsafe fn ParseTorqueTypeExpression(input: *const string) -> *mut TypeExpression {
     rt::local!(build_flags_scope, ContextualVariable_Scope<BuildFlags, BuildFlags>);
     ContextualVariable_Scope::<BuildFlags, BuildFlags>::base_ctor_39_fa9cd(build_flags_scope);

@@ -8,29 +8,29 @@ use crate::include::cppgc::sentinel_pointer::kSentinelPointer;
 use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 
-// *
-// The broker is passed to weak callbacks to allow (temporarily) querying
-// the liveness state of an object. References to non-live objects must be
-// cleared when `IsHeapObjectAlive()` returns false.
-//
-// \code
-// class GCedWithCustomWeakCallback final
-//  : public GarbageCollected<GCedWithCustomWeakCallback> {
-// public:
-//  UntracedMember<Bar> bar;
-//
-//  void CustomWeakCallbackMethod(const LivenessBroker& broker) {
-//    if (!broker.IsHeapObjectAlive(bar))
-//      bar = nullptr;
-//  }
-//
-//  void Trace(cppgc::Visitor* visitor) const {
-//    visitor->RegisterWeakCallbackMethod<
-//        GCedWithCustomWeakCallback,
-//        &GCedWithCustomWeakCallback::CustomWeakCallbackMethod>(this);
-//  }
-// };
-// \endcode
+/// *
+/// The broker is passed to weak callbacks to allow (temporarily) querying
+/// the liveness state of an object. References to non-live objects must be
+/// cleared when `IsHeapObjectAlive()` returns false.
+///
+/// \code
+/// class GCedWithCustomWeakCallback final
+///  : public GarbageCollected<GCedWithCustomWeakCallback> {
+/// public:
+///  UntracedMember<Bar> bar;
+///
+///  void CustomWeakCallbackMethod(const LivenessBroker& broker) {
+///    if (!broker.IsHeapObjectAlive(bar))
+///      bar = nullptr;
+///  }
+///
+///  void Trace(cppgc::Visitor* visitor) const {
+///    visitor->RegisterWeakCallbackMethod<
+///        GCedWithCustomWeakCallback,
+///        &GCedWithCustomWeakCallback::CustomWeakCallbackMethod>(this);
+///  }
+/// };
+/// \endcode
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LivenessBroker {

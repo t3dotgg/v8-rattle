@@ -162,7 +162,7 @@ impl Ok_<string> {
     #[inline]
     pub unsafe fn diplomat_dtor_c9d48(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).inner); }
 
-    // Move constructor always allowed
+    /// Move constructor always allowed
     #[inline]
     pub unsafe fn ctor(this: *mut Self, i: *mut string) {
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).inner, i);
@@ -364,7 +364,7 @@ impl Ok_<temporal_rs_TimeZone> {
 }
 
 impl<T: Copy> Ok_<T> {
-    //  copy constructor allowed only for trivially copyable types
+    ///  copy constructor allowed only for trivially copyable types
     #[inline]
     pub unsafe fn new_154(i: T) -> Self { Self { inner: i } }
 }
@@ -376,7 +376,7 @@ pub struct Err_<T> {
 }
 
 impl Err_<temporal_rs_TemporalError> {
-    // Move constructor always allowed
+    /// Move constructor always allowed
     #[inline]
     pub unsafe fn new(i: *mut temporal_rs_TemporalError) -> Self { Self { inner: *i } }
 }

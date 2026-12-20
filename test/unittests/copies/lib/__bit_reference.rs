@@ -97,6 +97,7 @@ impl __specialized_algorithm___copy_14b5 {
                     __result.__seg_.offset(dn.wrapping_add(__result.__ctz_ as isize) / bits_per_word as isize);
                 __result.__ctz_ = (dn.wrapping_add(__result.__ctz_ as isize) % bits_per_word as isize) as u32;
                 __first.__seg_ = __first.__seg_.add(1);
+                // __first.__ctz_ = 0;
             }
             // __first.__ctz_ == 0;
             // do middle words
@@ -153,6 +154,7 @@ impl __specialized_algorithm___copy_14b5 {
                     __result.__ctz_ = dn as u32;
                 }
                 __first.__seg_ = __first.__seg_.add(1);
+                // __first.__ctz_ = 0;
             }
             // __first.__ctz_ == 0;
             // do middle words

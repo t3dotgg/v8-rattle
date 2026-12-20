@@ -31,6 +31,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{DeathTestImpl, ForkingDeathTest};
 
+/// Verify that the crash filter correctly identifies accesses to unaddressable
+/// or non-canonical pointers (e.g., 52-bit addresses on 48-bit systems) as
+/// harmless.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test {
@@ -77,12 +80,16 @@ impl SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test {
         *(this as *mut *const rt::Table) =
             &raw const SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Verify that the crash filter correctly identifies accesses to unaddressable
+        // or non-canonical pointers (e.g., 52-bit addresses on 48-bit systems) as
+        // harmless.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && AlwaysTrue() {
+                // Trigger fault
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t_1, Matcher_string_ref);
@@ -210,6 +217,8 @@ impl SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test {
     }
 }
 
+/// Verify that the crash filter correctly identifies accesses within the first
+/// 4GB of virtual address space (the zero segment base) as harmless.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test {
@@ -256,6 +265,8 @@ impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test {
         *(this as *mut *const rt::Table) =
             &raw const SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Verify that the crash filter correctly identifies accesses within the first
+        // 4GB of virtual address space (the zero segment base) as harmless.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -389,6 +400,9 @@ impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test {
     }
 }
 
+/// Verify that the crash filter correctly identifies accesses within the zero
+/// segment padding (past 4GB) as harmless. HeapObject confusion in JS and Wasm
+/// can lead to any access within kZeroSegmentPadding.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test {
@@ -435,6 +449,9 @@ impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test {
         *(this as *mut *const rt::Table) =
             &raw const SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Verify that the crash filter correctly identifies accesses within the zero
+        // segment padding (past 4GB) as harmless. HeapObject confusion in JS and Wasm
+        // can lead to any access within kZeroSegmentPadding.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

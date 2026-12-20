@@ -239,12 +239,12 @@ impl Uri {
         let mut two_byte_buffer = vector_u16::new();
         let _two_byte_buffer = rt::guard(&raw mut two_byte_buffer);
         if !IntoOneAndTwoByte(uri, is_uri, &raw mut one_byte_buffer, &raw mut two_byte_buffer) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewError_DirectHandle_JSFunction_MessageTemplate_1052(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::uri_error_function(isolate)),
                         message_template::kURIMalformed,
                     )
@@ -317,6 +317,8 @@ impl rt::Destroy for ResizableBuffer_u8 {
 impl ResizableBuffer_u8 {
     #[inline]
     pub unsafe fn new(initial_capacity: usize, max_capacity: usize) -> Self {
+        // Check that `max_capacity_` is not so large that `capacity_ * 2`
+        // could overflow.
         Self {
             data_: rt::operator_new(rt::array_size::<u8>(initial_capacity, 0)) as *mut u8,
             capacity_: initial_capacity,
@@ -559,12 +561,12 @@ impl Uri {
                 );
             }
             encode_status::kUriError => {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewError_DirectHandle_JSFunction_MessageTemplate_1052(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::uri_error_function(isolate)),
                             message_template::kURIMalformed,
                         )
@@ -578,10 +580,10 @@ impl Uri {
                 return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
             }
             encode_status::kAllocationFailure => {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
-                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate___2)).internal_op_deref_const_1a7e3(),
+                    isolate_3,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate_3)).internal_op_deref_const_1a7e3(),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
@@ -879,7 +881,9 @@ pub unsafe fn EscapePrivate_u8(isolate: *mut Isolate, string: Handle<String_>) -
         } else {
             escaped_length = escaped_length.wrapping_add(3);
         }
+        // We don't allow strings that are longer than a maximal length.
         if escaped_length > String_::kMaxLength {
+            // Provoke exception.
             break;
         }
     }
@@ -978,7 +982,9 @@ pub unsafe fn EscapePrivate_u16(isolate: *mut Isolate, string: Handle<String_>) 
         } else {
             escaped_length = escaped_length.wrapping_add(3);
         }
+        // We don't allow strings that are longer than a maximal length.
         if escaped_length > String_::kMaxLength {
+            // Provoke exception.
             break;
         }
     }
@@ -1064,6 +1070,7 @@ pub unsafe fn EscapePrivate_u16(isolate: *mut Isolate, string: Handle<String_>) 
 }
 
 impl Uri {
+    /// ES6 section B.2.1.1 escape (string)
     pub unsafe fn Escape(isolate: *mut Isolate, mut string: Handle<String_>) -> MaybeDirectHandle<String_> {
         string = String_::Flatten_String__Handle(isolate, string, allocation_type::kYoung);
         MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(
@@ -1075,6 +1082,7 @@ impl Uri {
         )
     }
 
+    /// ES6 section B.2.1.2 unescape (string)
     pub unsafe fn Unescape(isolate: *mut Isolate, mut string: Handle<String_>) -> MaybeDirectHandle<String_> {
         string = String_::Flatten_String__Handle(isolate, string, allocation_type::kYoung);
         MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(
@@ -1094,13 +1102,13 @@ pub struct Uri {
 }
 
 impl Uri {
-    // ES6 section 18.2.6.2 decodeURI (encodedURI)
+    /// ES6 section 18.2.6.2 decodeURI (encodedURI)
     #[inline]
     pub unsafe fn DecodeUri(isolate: *mut Isolate, uri: DirectHandle<String_>) -> MaybeDirectHandle<String_> {
         Self::Decode(isolate, uri, true)
     }
 
-    // ES6 section 18.2.6.3 decodeURIComponent (encodedURIComponent)
+    /// ES6 section 18.2.6.3 decodeURIComponent (encodedURIComponent)
     #[inline]
     pub unsafe fn DecodeUriComponent(
         isolate: *mut Isolate,
@@ -1109,13 +1117,13 @@ impl Uri {
         Self::Decode(isolate, component, false)
     }
 
-    // ES6 section 18.2.6.4 encodeURI (uri)
+    /// ES6 section 18.2.6.4 encodeURI (uri)
     #[inline]
     pub unsafe fn EncodeUri(isolate: *mut Isolate, uri: DirectHandle<String_>) -> MaybeDirectHandle<String_> {
         Self::Encode(isolate, uri, true)
     }
 
-    // ES6 section 18.2.6.5 encodeURIComponent (uriComponent)
+    /// ES6 section 18.2.6.5 encodeURIComponent (uriComponent)
     #[inline]
     pub unsafe fn EncodeUriComponent(
         isolate: *mut Isolate,

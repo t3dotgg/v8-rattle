@@ -87,6 +87,8 @@ pub unsafe fn UnrollLoop(
                 if Node::opcode(stack_check) != IrOpcode::kStackPointerGreaterThan {
                     break 'switch;
                 }
+                // Replace value uses of the stack check with {true}, and remove the
+                // stack check from the effect chain.
                 for i in 0..unrolling_count {
                     let range_3 = Node::use_edges(NodeCopier::map_u32(copier, stack_check, i));
                     let mut begin_3 = range_3.begin();
@@ -176,6 +178,8 @@ pub unsafe fn UnrollLoop(
                 }
             }
             IrOpcode::kTerminate => {
+                // We only need to keep the Terminate node for the loop header of the
+                // first iteration.
                 for i in 0..unrolling_count {
                     Node::Kill(NodeCopier::map_u32(copier, node, i));
                 }
@@ -184,6 +188,11 @@ pub unsafe fn UnrollLoop(
         }
         Node_Uses_const_iterator::op_inc(&raw mut begin_2);
     }
+    // ** Step 3: Rewire the iterations of the loop. Each iteration should flow
+    // into the next one, and the last should flow into the first. **
+
+    // 3a) Rewire control.
+
     // We start at index=1 assuming that index=0 is the (non-recursive) loop
     // entry.
     let mut input_index: i32 = 1;
@@ -207,6 +216,8 @@ pub unsafe fn UnrollLoop(
         Node::ReplaceInput(loop_node, input_index, last_iteration_input);
         input_index = input_index.wrapping_add(1);
     }
+    // The loop of each following iteration will become a merge. We need to remove
+    // its non-recursive input.
     for i in 0..unrolling_count {
         Node::RemoveInput(NodeCopier::map_u32(copier, loop_node, i), 0);
         NodeProperties::ChangeOp(
@@ -243,6 +254,8 @@ pub unsafe fn UnrollLoop(
                 Node::ReplaceInput(NodeCopier::map_u32(copier, use_, 0), input_index, Node::InputAt(use_, input_index));
                 Node::ReplaceInput(use_, input_index, last_iteration_input);
             }
+            // Phis in each following iteration should not depend on the
+            // (non-recursive) entry to the loop. Remove their first input.
             for i in 0..unrolling_count {
                 Node::RemoveInput(NodeCopier::map_u32(copier, use_, i), 0);
                 NodeProperties::ChangeOp(
@@ -261,10 +274,18 @@ pub unsafe fn UnrollLoop(
     }
 }
 
+// Loop unrolling is an optimization that copies the body of a loop and creates
+// a fresh loop, whose iteration corresponds to 2 or more iterations of the
+// initial loop. For a high-level description of the algorithm see
+// https://bit.ly/3G0VdWW.
+
 pub const kMaximumUnnestedSize: u32 = 50;
 
 pub const kMaximumUnrollingCount: u32 = 5;
 
+/// A simple heuristic to decide how many times to unroll a loop. Favors small
+/// and deeply nested loops.
+/// TODO(manoskouk): Investigate how this can be improved.
 #[inline(always)]
 pub unsafe fn unrolling_count_heuristic(size: u32, depth: u32) -> u32 {
     rt::div(depth.wrapping_add(1).wrapping_mul(kMaximumUnnestedSize), size).min(kMaximumUnrollingCount)

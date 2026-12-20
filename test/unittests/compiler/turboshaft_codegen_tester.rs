@@ -52,11 +52,14 @@ impl Int32BinopInputShapeTester {
         let inputs = ValueHelper::int32_vector();
         let mut num_int_inputs = inputs.size() as i32;
         if num_int_inputs > 16 {
-            num_int_inputs = 16;
+            num_int_inputs = 16; // limit to 16 inputs
         }
         for i in -2..num_int_inputs {
+            // for all left shapes
             for j in -2..num_int_inputs {
+                // for all right shapes
                 if i >= 0 && j >= 0 {
+                    // No constant/constant combos
                     break;
                 }
                 rt::local!(m, RawMachineAssemblerTester_i32);
@@ -195,8 +198,8 @@ pub struct DataHolder {
     pub isolate_: *mut Isolate,
     pub graph_zone_: *mut Zone,
     pub info_: *mut OptimizedCompilationInfo,
-    // zone_stats_ must be destroyed after pipeline_data_, so it's declared
-    // before.
+    /// zone_stats_ must be destroyed after pipeline_data_, so it's declared
+    /// before.
     pub zone_stats_: ZoneStats,
     pub ts_pipeline_data_: PipelineData,
     pub descriptor_: *mut CallDescriptor,
@@ -1047,7 +1050,11 @@ impl BufferedRawMachineAssemblerTester<f64> {
         (*this).base.base_CallHelper_i32.vptr =
             &raw const BufferedRawMachineAssemblerTester_f64_VTABLE.0.0.slots as *const rt::Table;
         (*this).test_graph_signature_ = CSignature::New_MachineType_0b6e(zone, MachineType::Int32(), p, p_4, p_5, p_6);
-        rt::construct_array(&raw mut (*this).parameter_nodes_ as *mut OpIndex, 4usize, |e_1| *e_1 = OpIndex::new());
+        rt::construct_array(
+            &raw mut (*this).parameter_nodes_ as *mut OpIndex,
+            rt::len(&raw const (*this).parameter_nodes_),
+            |e_1| *e_1 = OpIndex::new(),
+        );
         (*this).return_param_ = OpIndex::new();
         let mut p_arr = __Cr_array_b7f31::<MachineType, 4> { __elems_: [p, p_4, p_5, p_6] };
         let mut i: usize = 0;
@@ -1067,10 +1074,10 @@ impl BufferedRawMachineAssemblerTester<f64> {
         RawMachineAssemblerTester_i32::Generate(this as *mut RawMachineAssemblerTester_i32)
     }
 
-    // The BufferedRawMachineAssemblerTester adds a Store node to the IR graph
-    // to store the graph's return value in memory. The memory address for the
-    // Store node is provided as a parameter. By storing the return value in
-    // memory it is possible to return 64 bit values.
+    /// The BufferedRawMachineAssemblerTester adds a Store node to the IR graph
+    /// to store the graph's return value in memory. The memory address for the
+    /// Store node is provided as a parameter. By storing the return value in
+    /// memory it is possible to return 64 bit values.
     #[inline]
     pub unsafe fn turboshaft_Return_OpIndex_18d41(this: *mut Self, input: OpIndex) {
         if MachineTypeForC_f64().IsTagged() {
@@ -1201,7 +1208,11 @@ impl BufferedRawMachineAssemblerTester<f32> {
         (*this).base.base_CallHelper_i32.vptr =
             &raw const BufferedRawMachineAssemblerTester_f32_VTABLE.0.0.slots as *const rt::Table;
         (*this).test_graph_signature_ = CSignature::New_MachineType_0b6e(zone, MachineType::Int32(), p, p_4, p_5, p_6);
-        rt::construct_array(&raw mut (*this).parameter_nodes_ as *mut OpIndex, 4usize, |e_1| *e_1 = OpIndex::new());
+        rt::construct_array(
+            &raw mut (*this).parameter_nodes_ as *mut OpIndex,
+            rt::len(&raw const (*this).parameter_nodes_),
+            |e_1| *e_1 = OpIndex::new(),
+        );
         (*this).return_param_ = OpIndex::new();
         let mut p_arr = __Cr_array_b7f31::<MachineType, 4> { __elems_: [p, p_4, p_5, p_6] };
         let mut i: usize = 0;
@@ -1351,7 +1362,11 @@ impl BufferedRawMachineAssemblerTester<u32> {
         (*this).base.base_CallHelper_i32.vptr =
             &raw const BufferedRawMachineAssemblerTester_u32_VTABLE.0.0.slots as *const rt::Table;
         (*this).test_graph_signature_ = CSignature::New_MachineType_0b6e(zone, MachineType::Int32(), p, p_4, p_5, p_6);
-        rt::construct_array(&raw mut (*this).parameter_nodes_ as *mut OpIndex, 4usize, |e_1| *e_1 = OpIndex::new());
+        rt::construct_array(
+            &raw mut (*this).parameter_nodes_ as *mut OpIndex,
+            rt::len(&raw const (*this).parameter_nodes_),
+            |e_1| *e_1 = OpIndex::new(),
+        );
         (*this).return_param_ = OpIndex::new();
         let mut p_arr = __Cr_array_b7f31::<MachineType, 4> { __elems_: [p, p_4, p_5, p_6] };
         let mut i: usize = 0;
@@ -1501,7 +1516,11 @@ impl BufferedRawMachineAssemblerTester<usize> {
         (*this).base.base_CallHelper_i32.vptr =
             &raw const BufferedRawMachineAssemblerTester_usize_VTABLE.0.0.slots as *const rt::Table;
         (*this).test_graph_signature_ = CSignature::New_MachineType_0b6e(zone, MachineType::Int32(), p, p_4, p_5, p_6);
-        rt::construct_array(&raw mut (*this).parameter_nodes_ as *mut OpIndex, 4usize, |e_1| *e_1 = OpIndex::new());
+        rt::construct_array(
+            &raw mut (*this).parameter_nodes_ as *mut OpIndex,
+            rt::len(&raw const (*this).parameter_nodes_),
+            |e_1| *e_1 = OpIndex::new(),
+        );
         (*this).return_param_ = OpIndex::new();
         let mut p_arr = __Cr_array_b7f31::<MachineType, 4> { __elems_: [p, p_4, p_5, p_6] };
         let mut i: usize = 0;
@@ -1606,14 +1625,14 @@ impl BufferedRawMachineAssemblerTester<usize> {
 }
 
 impl<ReturnType: Copy> BufferedRawMachineAssemblerTester<ReturnType> {
-    // The BufferedRawMachineAssemblerTester does not pass parameters directly
-    // to the constructed IR graph. Instead it passes a pointer to the parameter
-    // to the IR graph, and adds Load nodes to the IR graph to load the
-    // parameters from memory. Thereby it is possible to pass 64 bit parameters
-    // to the IR graph.
+    /// The BufferedRawMachineAssemblerTester does not pass parameters directly
+    /// to the constructed IR graph. Instead it passes a pointer to the parameter
+    /// to the IR graph, and adds Load nodes to the IR graph to load the
+    /// parameters from memory. Thereby it is possible to pass 64 bit parameters
+    /// to the IR graph.
     #[inline]
     pub unsafe fn Parameter(this: *mut Self, index: usize) -> OpIndex {
-        let _cmp = CmpGTImpl_usize_usize(size_of::<[i8; 4]>(), index);
+        let _cmp = CmpGTImpl_usize_usize(rt::len(&raw const (*this).parameter_nodes_), index);
         rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(parameter_nodes_))) > index");
         *(&raw mut (*this).parameter_nodes_ as *mut OpIndex).add(index)
     }
@@ -1635,8 +1654,8 @@ pub mod turboshaft_binop {
     pub const kWord64BitwiseXor: i32 = 11;
 }
 
-// A helper class for integer binary operations. Wraps a machine opcode and
-// provides evaluation routines and the operators.
+/// A helper class for integer binary operations. Wraps a machine opcode and
+/// provides evaluation routines and the operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntBinopWrapper<T> {
@@ -1732,8 +1751,8 @@ pub mod turboshaft_comparison {
     pub const kFloat64LessThanOrEqual: i32 = 16;
 }
 
-// A helper class for testing compares. Wraps a machine opcode and provides
-// evaluation routines and the operators.
+/// A helper class for testing compares. Wraps a machine opcode and provides
+/// evaluation routines and the operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompareWrapper {
@@ -1829,10 +1848,10 @@ impl CompareWrapper {
     }
 }
 
-// A small closure class to generate code for a function of two inputs that
-// produces a single output so that it can be used in many different contexts.
-// The {expected()} method should compute the expected output for a given
-// pair of inputs.
+/// A small closure class to generate code for a function of two inputs that
+/// produces a single output so that it can be used in many different contexts.
+/// The {expected()} method should compute the expected output for a given
+/// pair of inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinopGen_i32_vtable {
@@ -1870,8 +1889,8 @@ impl BinopGen_i32 {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// A helper class to generate various combination of input shape combinations
-// and run the generated code to ensure it produces the correct results.
+/// A helper class to generate various combination of input shape combinations
+/// and run the generated code to ensure it produces the correct results.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Int32BinopInputShapeTester {

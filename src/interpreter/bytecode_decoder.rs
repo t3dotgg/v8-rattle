@@ -28,7 +28,7 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 
 impl BytecodeDecoder {
-    // static
+    /// Decodes a register operand in a byte array.
     pub unsafe fn DecodeRegisterOperand(
         operand_start: usize,
         operand_type: OperandType,
@@ -38,7 +38,7 @@ impl BytecodeDecoder {
         Register::FromOperand(operand)
     }
 
-    // static
+    /// Decodes a register list operand in a byte array.
     pub unsafe fn DecodeRegisterListOperand(
         operand_start: usize,
         count: u32,
@@ -49,7 +49,7 @@ impl BytecodeDecoder {
         RegisterList::new_i32(first_reg.index(), count as i32)
     }
 
-    // static
+    /// Decodes a signed operand in a byte array.
     pub unsafe fn DecodeSignedOperand(
         operand_start: usize,
         operand_type: OperandType,
@@ -67,7 +67,7 @@ impl BytecodeDecoder {
         0
     }
 
-    // static
+    /// Decodes an unsigned operand in a byte array.
     pub unsafe fn DecodeUnsignedOperand(
         operand_start: usize,
         operand_type: OperandType,
@@ -85,6 +85,9 @@ impl BytecodeDecoder {
         0
     }
 
+    /// Separate function for racy embedded feedback value read, so that we can
+    /// explicitly suppress TSAN check. Concurrent compilers promise that
+    /// this race is benign (as the worst-case outcome is a deoptimization).
     pub unsafe fn RacyDecodeEmbeddedFeedback(operand_start: usize) -> u8 { *(operand_start as *const u8) }
 }
 
@@ -398,7 +401,7 @@ pub unsafe fn NameForNativeContextIndex(idx: u32) -> *const i8 {
 }
 
 impl BytecodeDecoder {
-    // static
+    /// Decode a single bytecode and operands to |os|.
     pub unsafe fn Decode(
         os: *mut ostream,
         bytecode_start: *const u8,
@@ -507,6 +510,10 @@ impl BytecodeDecoder {
                     }
                     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
                 }
+                // TODO(leszeks): If we had the Context here we could print the context
+                // contents.
+                // TODO(leszeks): We should add a ContextDepth type and print that
+                // combined with the context slot similar to RegList.
                 operand_type::kContextSlot | operand_type::kCoverageSlot | operand_type::kUImm => {
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_u32(
@@ -665,8 +672,9 @@ impl BytecodeDecoder {
                             },
                         );
                     }
-                    i = i.wrapping_add(1);
+                    i = i.wrapping_add(1); // Skip kRegCount.
                 }
+                // Dealt with in kRegList.
                 operand_type::kNone | operand_type::kRegCount => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }

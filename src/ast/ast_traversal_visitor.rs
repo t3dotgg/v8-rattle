@@ -28,6 +28,20 @@ use crate::src::base::threaded_list::{
 use crate::src::utils::utils::GetCurrentStackPosition;
 use crate::src::zone::zone_list::ZoneList;
 
+// ----------------------------------------------------------------------------
+// Traversal visitor
+// - fully traverses the entire AST.
+//
+// Sub-class should parametrize AstTraversalVisitor with itself, e.g.:
+//   class SpecificVisitor : public AstTraversalVisitor<SpecificVisitor> { ... }
+//
+// It invokes VisitNode on each AST node, before proceeding with its subtrees.
+// It invokes VisitExpression (after VisitNode) on each AST node that is an
+// expression, before proceeding with its subtrees.
+// It proceeds with the subtrees only if these two methods return true.
+// Sub-classes may override VisitNode and VisitExpressions, whose implementation
+// is dummy here.  Or they may override the specific Visit* methods.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstTraversalVisitor<Subclass> {
@@ -41,6 +55,8 @@ pub struct AstTraversalVisitor<Subclass> {
 impl<Subclass: Copy> AstTraversalVisitor<Subclass> {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
+        // This is a guard against forgotten handling of stack overflows,
+        // the visitor must call ClearStackOverflow() if it was handled.
         rt::check!(!Self::HasStackOverflow(this), V8_Fatal, c"Unhandled stack overflow");
     }
 
@@ -496,6 +512,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
         }
     }
 
+    /// Iteration left-to-right.
     pub unsafe fn internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_8257e(
         this: *mut Self,
         decls: *mut ThreadedListBase_Declaration_EmptyBase,
@@ -1750,6 +1767,9 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
                 return;
             }
             if ClassLiteralProperty::is_auto_accessor(prop) {
+                // The generated getter and setter are created after the
+                // ClassLiteralProperty value is created, so we visit them in
+                // the same order.
                 Self::internal_Visit_AstNode_ptr_18ed1(
                     AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                         as *mut Self,
@@ -1807,6 +1827,9 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
                         return;
                     }
                     if ClassLiteralProperty::is_auto_accessor(prop) {
+                        // The generated getter and setter are created after the
+                        // ClassLiteralProperty value is created, so we visit them in
+                        // the same order.
                         Self::internal_Visit_AstNode_ptr_18ed1(
                             AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>)
                                 as *mut Self,
@@ -3635,6 +3658,9 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
                 return;
             }
             if ClassLiteralProperty::is_auto_accessor(prop) {
+                // The generated getter and setter are created after the
+                // ClassLiteralProperty value is created, so we visit them in
+                // the same order.
                 Self::internal_Visit_AstNode_ptr_3db46(
                     AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                         this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
@@ -3697,6 +3723,9 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
                         return;
                     }
                     if ClassLiteralProperty::is_auto_accessor(prop) {
+                        // The generated getter and setter are created after the
+                        // ClassLiteralProperty value is created, so we visit them in
+                        // the same order.
                         Self::internal_Visit_AstNode_ptr_3db46(
                             AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                                 this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,

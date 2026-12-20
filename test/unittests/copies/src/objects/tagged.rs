@@ -12,7 +12,7 @@ use crate::src::objects::tagged::{
 use crate::src::objects::tagged_impl::TaggedImpl;
 
 impl Tagged_Weak_HeapObject {
-    // Implicit conversion for subclasses.
+    /// Implicit conversion for subclasses.
     #[inline(always)]
     pub unsafe fn new_ClearedWeakValue(other: Tagged_ClearedWeakValue) -> Self {
         Self { base: TaggedImpl::<0, usize>::new_T(other.base.ptr()) }
@@ -26,6 +26,7 @@ impl Tagged_ReadOnly_HeapObject {
     }
 }
 
+/// Convert a (maybe) weak reference to T into a strong reference to T.
 #[inline]
 pub unsafe fn MakeStrong_b80c(value: Tagged_6c12) -> Tagged_Union_FixedArray_ByteArray {
     // Clearing the weak tag bit would clobber Smi payload bit 1 under 31-bit Smi

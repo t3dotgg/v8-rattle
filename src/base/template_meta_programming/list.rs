@@ -4,7 +4,7 @@
 //
 // From src/base/template-meta-programming/list.h
 
-// list1 is a version of list that holds 1-ary template types.
+/// list1 is a version of list that holds 1-ary template types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct tmp_list1_50f47 {

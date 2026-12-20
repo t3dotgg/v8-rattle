@@ -8999,6 +8999,8 @@ impl<T: Copy> pair<string, *mut T> {
     }
 }
 
+// [pairs.spec], specialized algorithms
+
 #[inline]
 pub unsafe fn __Cr_op_eq_T_T_441_422bd(__x: pair<i32, i32>, __y: pair<i32, i32>) -> bool {
     __x.first == __y.first && __x.second == __y.second

@@ -17,13 +17,13 @@ use crate::test_::unittests::copies::lib::__algorithm::iter_swap::iter_swap_4447
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FuzzTestFuzzerImpl_Input;
 
 impl _IterOps__ClassicAlgPolicy {
-    // advance
+    /// advance
     #[inline]
     pub unsafe fn advance_594e(__iter: *mut __tree_const_iterator_usize_1501, __count: isize) {
         __Cr_advance_T_isize_65_f86cd::<usize, __Cr___tree_node_c55ed<usize, usize>>(__iter, __count);
     }
 
-    // iter_swap
+    /// iter_swap
     #[inline]
     pub unsafe fn iter_swap_0190(
         __a: __wrap_iter<*mut FuzzTestFuzzerImpl_Input>,
@@ -32,7 +32,7 @@ impl _IterOps__ClassicAlgPolicy {
         iter_swap_4447(__a, __b);
     }
 
-    // advance with sentinel, a la std::ranges::advance
+    /// advance with sentinel, a la std::ranges::advance
     #[inline]
     pub unsafe fn __advance_to_c954(
         __iter: *mut __tree_const_iterator_usize_1501,
@@ -42,7 +42,7 @@ impl _IterOps__ClassicAlgPolicy {
         Self::__advance_to_96cb(__iter, __count, __sentinel, rt::zeroed!(bidirectional_iterator_tag))
     }
 
-    // advance with sentinel, a la std::ranges::advance -- BidirectionalIterator specialization
+    /// advance with sentinel, a la std::ranges::advance -- BidirectionalIterator specialization
     #[inline]
     pub unsafe fn __advance_to_96cb(
         __iter: *mut __tree_const_iterator_usize_1501,

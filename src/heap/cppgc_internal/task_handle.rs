@@ -7,7 +7,7 @@
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::src::copies::lib::__memory::shared_ptr::make_shared_bool_bool_0;
 
-// A handle that is used for cancelling individual tasks.
+/// A handle that is used for cancelling individual tasks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SingleThreadedHandle {
@@ -45,7 +45,7 @@ pub struct SingleThreadedHandle_NonEmptyTag {
 }
 
 impl SingleThreadedHandle {
-    // Default construction results in empty handle.
+    /// Default construction results in empty handle.
     #[inline]
     pub unsafe fn new() -> Self { Self { is_cancelled_: shared_ptr::<bool, *mut bool>::__Cr_new_2f63b() } }
 
@@ -67,7 +67,7 @@ impl SingleThreadedHandle {
     #[inline]
     pub unsafe fn IsCanceled(self) -> bool { *self.is_cancelled_.op_deref() }
 
-    // A handle is active if it is non-empty and not cancelled.
+    /// A handle is active if it is non-empty and not cancelled.
     #[inline]
     pub unsafe fn to_bool(self) -> bool { !self.is_cancelled_.get().is_null() && !*self.is_cancelled_.get() }
 }

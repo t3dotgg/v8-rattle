@@ -89,20 +89,20 @@ impl NeverKeepLhsOnly {
     pub unsafe fn call<Key: Copy, Value: Copy>(self, p1: *const Key, p2: *mut Value) -> bool { false }
 }
 
-// A Copy-on-Write (CoW) B+Tree map backed by a Zone-allocated freelist pool.
-//
-// Values live exclusively in LeafNodes (up to kMaxKeys sorted key-value pairs
-// per leaf); InternalNodes hold only separator keys and child pointers. Cloning
-// a map is O(1) (increments root_->ref_count). Mutations unshare only the
-// root-to-leaf path on demand, and nodes whose ref_count drops to 0 are
-// recycled via Pool's intrusive freelists.
-//
-// Pointer / reference invalidation contract:
-// - Raw pointers and references to entries (`Value&` from `operator[]`, or
-//   `iterator` from `find()`/`try_emplace()`/`emplace()`/`insert()`) are
-//   invalidated by any subsequent insertion, erasure, merge, or copy
-//   construction/assignment (`Clone`) of the map, which may shift entries
-//   within a leaf, split/coalesce leaves, or unshare a leaf into a new node.
+/// A Copy-on-Write (CoW) B+Tree map backed by a Zone-allocated freelist pool.
+///
+/// Values live exclusively in LeafNodes (up to kMaxKeys sorted key-value pairs
+/// per leaf); InternalNodes hold only separator keys and child pointers. Cloning
+/// a map is O(1) (increments root_->ref_count). Mutations unshare only the
+/// root-to-leaf path on demand, and nodes whose ref_count drops to 0 are
+/// recycled via Pool's intrusive freelists.
+///
+/// Pointer / reference invalidation contract:
+/// - Raw pointers and references to entries (`Value&` from `operator[]`, or
+///   `iterator` from `find()`/`try_emplace()`/`emplace()`/`insert()`) are
+///   invalidated by any subsequent insertion, erasure, merge, or copy
+///   construction/assignment (`Clone`) of the map, which may shift entries
+///   within a leaf, split/coalesce leaves, or unshare a leaf into a new node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct maglev_KnaMap_a6f8b<Key, Value, const N: usize> {
@@ -177,9 +177,9 @@ pub const kMinKeys: usize = 8 / 2;
 
 pub const kMaxChildren: usize = 8 + 1;
 
-// With kMinKeys >= 2 (minimum internal branching factor >= 3, or 5 for
-// kMaxKeys = 8), depth 12 supports > 4 * 5^12 (> 9e8) entries, far exceeding
-// any Maglev compilation unit.
+/// With kMinKeys >= 2 (minimum internal branching factor >= 3, or 5 for
+/// kMaxKeys = 8), depth 12 supports > 4 * 5^12 (> 9e8) entries, far exceeding
+/// any Maglev compilation unit.
 pub const kMaxDepth: usize = 12;
 
 #[repr(C)]
@@ -1754,9 +1754,9 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
         *v_1
     }
 
-    // Visits all entries in ascending key order, allowing `fn(const Key&,
-    // Value&)` to mutate `Value&` in place without changing keys or erasing
-    // entries. Unshares only leaves where `fn` actually modifies `val`.
+    /// Visits all entries in ascending key order, allowing `fn(const Key&,
+    /// Value&)` to mutate `Value&` in place without changing keys or erasing
+    /// entries. Unshares only leaves where `fn` actually modifies `val`.
     #[inline]
     pub unsafe fn MutateValues(
         this: *mut Self,
@@ -1771,7 +1771,7 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
             (*this).root_,
             path as *mut KnaMap_PathEntry<Key, *mut ValueNode, 8, maglev_KnaMap_InternalNode_b717b<Key>>,
             0,
-            true,
+            /* path_unshared= */ true,
             fn_,
         );
     }
@@ -1779,14 +1779,16 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
     #[inline]
     pub unsafe fn IsSharedWith(this: *const Self, other: *const Self) -> bool { (*this).root_ == (*other).root_ }
 
-    // LINT.IfChange(KnaMergeSkipShared)
+    /// LINT.IfChange(KnaMergeSkipShared)
     #[inline]
     pub unsafe fn CanSkipSharedRange<Iter: Copy, T: Copy>(first: Iter, last: Iter, merge: T) -> bool { true }
 
-    // Tests whether a tentatively mutated copy `a` (initialized from `b`) is
-    // identical to `b`, allowing `EraseIf`, `MutateValues`, and
-    // `DestructivelyMergeWith` to avoid unsharing a leaf when a callback leaves
-    // the value unchanged.
+    // LINT.ThenChange(maglev-known-node-aspects.cc:KnaMergeSkipShared)
+
+    /// Tests whether a tentatively mutated copy `a` (initialized from `b`) is
+    /// identical to `b`, allowing `EraseIf`, `MutateValues`, and
+    /// `DestructivelyMergeWith` to avoid unsharing a leaf when a callback leaves
+    /// the value unchanged.
     #[inline]
     pub unsafe fn ValueEquals(a: *mut ValueNode, b: *mut ValueNode) -> bool { a == b }
 
@@ -2481,10 +2483,10 @@ impl KnaMap_u32_AvailableExpression {
         )
     }
 
-    // Visits entries in ascending key order, erasing those for which
-    // `pred(const Key&, Value&)` returns true. `pred` may mutate `Value&` in
-    // place for surviving entries. Preserves shared leaves when no entry in a
-    // leaf is erased or modified.
+    /// Visits entries in ascending key order, erasing those for which
+    /// `pred(const Key&, Value&)` returns true. `pred` may mutate `Value&` in
+    /// place for surviving entries. Preserves shared leaves when no entry in a
+    /// leaf is erased or modified.
     #[inline]
     pub unsafe fn maglev_EraseIf_Lambda_Lambda_ref_382_ec9c9(
         this: *mut Self,
@@ -2649,18 +2651,18 @@ impl KnaMap_u32_AvailableExpression {
         old_total_size.wrapping_sub(new_total_size)
     }
 
-    // Destructively merges `rhs` into `*this` in ascending key order (`rhs` must
-    // be a distinct `KnaMap` instance):
-    // - Keys in both maps: `merge(const Key&, Value& lhs, const Value& rhs)` may
-    //   mutate `lhs` and returns true to keep the entry, or false to erase it.
-    //   For `Value == ValueNode*`, if `merge` returns false and either value is
-    //   an Identity wrapper, `lhs` is updated to `lhs->UnwrapIdentities()` and
-    //   `merge` is retried with the unwrapped values. When `KeepLhsOnlyFunc` is
-    //   `NeverKeepLhsOnly`, `CanSkipSharedRange` skips shared roots and leaves
-    //   once value-type-specific survival and side-effect invariants are met.
-    // - Keys only in `*this`: `keep_lhs_only(const Key&, Value& lhs)` may mutate
-    //   `lhs` and returns true to keep the entry, or false to erase it.
-    // - Keys only in `rhs`: dropped.
+    /// Destructively merges `rhs` into `*this` in ascending key order (`rhs` must
+    /// be a distinct `KnaMap` instance):
+    /// - Keys in both maps: `merge(const Key&, Value& lhs, const Value& rhs)` may
+    ///   mutate `lhs` and returns true to keep the entry, or false to erase it.
+    ///   For `Value == ValueNode*`, if `merge` returns false and either value is
+    ///   an Identity wrapper, `lhs` is updated to `lhs->UnwrapIdentities()` and
+    ///   `merge` is retried with the unwrapped values. When `KeepLhsOnlyFunc` is
+    ///   `NeverKeepLhsOnly`, `CanSkipSharedRange` skips shared roots and leaves
+    ///   once value-type-specific survival and side-effect invariants are met.
+    /// - Keys only in `*this`: `keep_lhs_only(const Key&, Value& lhs)` may mutate
+    ///   `lhs` and returns true to keep the entry, or false to erase it.
+    /// - Keys only in `rhs`: dropped.
     #[inline]
     pub unsafe fn DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_AvailableExpression_ref(
         this: *mut Self,
@@ -3242,7 +3244,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             (*this).root_,
             path as *mut KnaMap_ValueNode_ptr_NodeInfo_PathEntry,
             0,
-            true,
+            /* path_unshared= */ true,
             fn_,
         );
     }
@@ -3261,7 +3263,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             (*this).root_,
             path as *mut KnaMap_ValueNode_ptr_NodeInfo_PathEntry,
             0,
-            true,
+            /* path_unshared= */ true,
             fn_,
         );
     }
@@ -3282,7 +3284,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             (*this).root_,
             path as *mut KnaMap_ValueNode_ptr_NodeInfo_PathEntry,
             0,
-            true,
+            /* path_unshared= */ true,
             fn_,
         );
     }
@@ -3301,15 +3303,15 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             (*this).root_,
             path as *mut KnaMap_ValueNode_ptr_NodeInfo_PathEntry,
             0,
-            true,
+            /* path_unshared= */ true,
             fn_,
         );
     }
 
-    // Rebuilds the map by applying `remap_key(const Key&)` to each key. If
-    // multiple keys map to the same normalized key, `combine(Value& dst, const
-    // Value& src)` merges subsequent colliding values into the first inserted
-    // value (visited in ascending original-key order).
+    /// Rebuilds the map by applying `remap_key(const Key&)` to each key. If
+    /// multiple keys map to the same normalized key, `combine(Value& dst, const
+    /// Value& src)` merges subsequent colliding values into the first inserted
+    /// value (visited in ascending original-key order).
     #[inline]
     pub unsafe fn maglev_RemapKeys_Lambda_ref_Lambda_Lambda_ref_Lambda_ref_351_13298(
         this: *mut Self,
@@ -3484,10 +3486,10 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
         Self::BuildTreeFromLeaves(this, out_leaves, new_total_size);
     }
 
-    // Returns true iff every entry `(k, a_val)` in `*this` (excluding entries
-    // where `is_empty(a_val)` is true) has a matching key `k` in `bs` with
-    // `compare(a_val, b_val)` returning true. Requires `compare(v, v) == true`
-    // (reflexivity) so shared subtrees and leaves can be skipped in O(1).
+    /// Returns true iff every entry `(k, a_val)` in `*this` (excluding entries
+    /// where `is_empty(a_val)` is true) has a matching key `k` in `bs` with
+    /// `compare(a_val, b_val)` returning true. Requires `compare(v, v) == true`
+    /// (reflexivity) so shared subtrees and leaves can be skipped in O(1).
     #[inline]
     pub unsafe fn Includes_fn_fn(
         this: *const Self,
@@ -4195,7 +4197,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             (*this).root_,
             path as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_PathEntry,
             0,
-            true,
+            /* path_unshared= */ true,
             fn_,
         );
     }
@@ -5741,7 +5743,7 @@ impl KnaMap_PropertyKey_959f {
             (*this).root_,
             path as *mut KnaMap_PropertyKey_959f_PathEntry,
             0,
-            true,
+            /* path_unshared= */ true,
             fn_,
         );
     }
@@ -5760,7 +5762,7 @@ impl KnaMap_PropertyKey_959f {
             (*this).root_,
             path as *mut KnaMap_PropertyKey_959f_PathEntry,
             0,
-            true,
+            /* path_unshared= */ true,
             fn_,
         );
     }
@@ -7873,7 +7875,14 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             return;
         }
         rt::local!(path, [KnaMap_0f6e_PathEntry; kMaxDepth]);
-        Self::MutateValuesRec_Lambda(this, (*this).root_, path as *mut KnaMap_0f6e_PathEntry, 0, true, fn_);
+        Self::MutateValuesRec_Lambda(
+            this,
+            (*this).root_,
+            path as *mut KnaMap_0f6e_PathEntry,
+            0,
+            /* path_unshared= */ true,
+            fn_,
+        );
     }
 
     #[inline]

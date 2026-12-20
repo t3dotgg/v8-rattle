@@ -990,6 +990,9 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Return.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_ReturnFloat32Constant_Test {
@@ -1229,6 +1232,8 @@ impl TurboshaftInstructionSelectorTest_ReturnFloat32Constant_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_ReturnFloat32Constant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Return.
     }
 }
 
@@ -1866,6 +1871,9 @@ impl TurboshaftInstructionSelectorTest_ReturnZero_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Conversions.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_TruncateFloat64ToWord32WithParameter_Test {
@@ -2089,6 +2097,8 @@ impl TurboshaftInstructionSelectorTest_TruncateFloat64ToWord32WithParameter_Test
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_TruncateFloat64ToWord32WithParameter_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Conversions.
     }
 }
 
@@ -2151,6 +2161,9 @@ impl TurboshaftInstructionSelectorTest_TruncateFloat64ToWord32WithParameter_Test
         TurboshaftInstructionSelectorTest::dtor(this as *mut TurboshaftInstructionSelectorTest);
     }
 }
+
+// -----------------------------------------------------------------------------
+// Parameters.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2256,6 +2269,8 @@ impl TurboshaftInstructionSelectorTest_DoubleParameter_Test {
         TurboshaftInstructionSelectorTest::ctor(this as *mut TurboshaftInstructionSelectorTest);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_DoubleParameter_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Parameters.
     }
 }
 
@@ -3869,7 +3884,7 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
         );
     }
 
-    // Create a simple call descriptor for testing.
+    /// Create a simple call descriptor for testing.
     #[inline]
     pub unsafe fn MakeSimpleCallDescriptor(zone: *mut Zone, msig: *mut Signature<MachineType>) -> *mut CallDescriptor {
         let mut locations = SignatureBuilder_8166::new(
@@ -3911,6 +3926,15 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
         let kCalleeSaveFPRegisters = RegListBase::<XMMRegister>::new();
         let target_type = MachineType::Pointer();
         let target_loc = LinkageLocation::ForAnyRegister(MachineType::None_());
+        // --
+        // kind
+        // tag
+        // target MachineType
+        // target location
+        // location_sig
+        // stack_parameter_count
+        // callee-saved registers
+        // callee-saved fp regs
         Zone::New_CallDescriptor(
             zone,
             CallDescriptor::kCallAddress,
@@ -3919,10 +3943,10 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
             target_loc,
             SignatureBuilder_8166::Get(&raw const locations),
             0,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             kCalleeSaveRegisters,
             kCalleeSaveFPRegisters,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
             c"iselect-test-call".as_ptr(),
             RegListBase::<Register>::new(),
             0,
@@ -4149,8 +4173,8 @@ impl TurboshaftInstructionSelectorTest_StreamBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Some helpers to have the same interface as the Turbofan instruction
-    // selector test had.
+    /// Some helpers to have the same interface as the Turbofan instruction
+    /// selector test had.
     #[inline]
     pub unsafe fn Int32Constant(this: *mut Self, c: i32) -> V<WordWithBits<32>> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_aafa>>::turboshaft_Word32Constant_i32_6daa8(

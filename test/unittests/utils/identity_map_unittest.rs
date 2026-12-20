@@ -70,8 +70,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Helper for testing. A "friend" of the IdentityMapBase class, it is able to
-// "move" objects to simulate GC for testing the internals of the map.
+/// Helper for testing. A "friend" of the IdentityMapBase class, it is able to
+/// "move" objects to simulate GC for testing the internals of the map.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdentityMapTester {
@@ -126,6 +126,7 @@ impl IdentityMapTester {
         rt::check!(!find_result.already_exists, V8_Fatal, c"!find_result.already_exists");
         *find_result.entry = val1;
         for _ in 0..3i32 {
+            // Get and find {key1} K times.
             let new_find_result = internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(
                 &raw mut (*this).map,
                 key1,
@@ -161,6 +162,7 @@ impl IdentityMapTester {
         rt::check!(!find_result2.already_exists, V8_Fatal, c"!find_result2.already_exists");
         *find_result2.entry = val2;
         for _ in 0..3i32 {
+            // Get and find {key1} and {key2} K times.
             let new_find_result = internal_IdentityMap_77165::<*mut rt::c_void>::FindOrInsert_DirectHandle_Object(
                 &raw mut (*this).map,
                 key2,
@@ -214,6 +216,7 @@ impl IdentityMapTester {
         rt::check!(!find_result2.entry.is_null(), V8_Fatal, c"(find_result2.entry) != nullptr");
         *find_result2.entry = val2;
         for _ in 0..3i32 {
+            // Find {key1} and {key2} 3 times.
             let nentry =
                 internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key2);
             let _cmp = CmpEQImpl_void_ptr_void_ptr(val2, *nentry);
@@ -237,6 +240,7 @@ impl IdentityMapTester {
         rt::check!(!deleted_entry_1.is_null(), V8_Fatal, c"(deleted_entry_1) != nullptr");
         deleted_entry_1 = val1;
         for _ in 0..3i32 {
+            // Find {key1} and not {key2} 3 times.
             let nentry =
                 internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1);
             rt::check!(nentry.is_null(), V8_Fatal, c"(nentry) == nullptr");
@@ -259,6 +263,7 @@ impl IdentityMapTester {
         rt::check!(!deleted_entry_2.is_null(), V8_Fatal, c"(deleted_entry_2) != nullptr");
         deleted_entry_2 = val2;
         for _ in 0..3i32 {
+            // Don't find {key1} and {key2} 3 times.
             let nentry =
                 internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(&raw const (*this).map, key1);
             rt::check!(nentry.is_null(), V8_Fatal, c"(nentry) == nullptr");
@@ -418,6 +423,7 @@ impl IdentityMapTest {
                     );
                 let _t = rt::guard(&raw mut t);
                 {
+                    // Add entries to the map.
                     let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
                         WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
@@ -524,6 +530,7 @@ impl IdentityMapTest {
                     );
                 let _t = rt::guard(&raw mut t);
                 {
+                    // Add entries to the map.
                     let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
                         WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
@@ -547,12 +554,13 @@ impl IdentityMapTest {
                     }
                 }
                 if resize {
-                    IdentityMapTester::Resize(&raw mut t);
+                    IdentityMapTester::Resize(&raw mut t); // Explicit resize (internal method).
                 }
                 if rehash {
-                    IdentityMapTester::Rehash(&raw mut t);
+                    IdentityMapTester::Rehash(&raw mut t); // Explicit rehash (internal method).
                 }
                 {
+                    // Check find and get.
                     let _scope_2 = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
                         WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
@@ -3021,7 +3029,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
         let mut keys: [i32; 12] = [1, 2, 7, 8, 15, 23, 1 + 32, 2 + 32, 7 + 32, 8 + 32, 15 + 32, 23 + 32];
         // Initialize the map first.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const keys) {
             IdentityMapTester::TestInsertFind(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3039,7 +3047,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
         }
         // Check the above initialization.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const keys) {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3054,7 +3062,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         // Check that searching for the incremented smis finds the same values.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const keys) {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3067,7 +3075,7 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
         }
         // Check that searching for the incremented smis gets the same values.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const keys) {
             IdentityMapTester::CheckFindOrInsert(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3196,7 +3204,7 @@ impl IdentityMapTest_Delete_smi_gc_n_Test {
         let mut keys: [i32; 12] = [1, 2, 7, 8, 15, 23, 1 + 32, 2 + 32, 7 + 32, 8 + 32, 15 + 32, 23 + 32];
         // Initialize the map first.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3211,7 +3219,7 @@ impl IdentityMapTest_Delete_smi_gc_n_Test {
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         // Check that deleting for the incremented smis finds the same values.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(&raw const keys) {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3352,7 +3360,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         ];
         // Initialize the map first.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const smi_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3364,7 +3372,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -3374,7 +3382,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         }
         // Check the above initialization.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const smi_keys) {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3386,7 +3394,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -3399,7 +3407,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         // Check that searching for the incremented smis finds the same values.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const smi_keys) {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3420,7 +3428,7 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
         }
         // Check that searching for the numbers finds the same values.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -3562,7 +3570,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
         ];
         // Initialize the map first.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const smi_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3574,7 +3582,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -3587,7 +3595,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
         IdentityMapTester::SimulateGCByIncrementingSmisBy(&raw mut t, kShift);
         // Check that deleting for the incremented smis finds the same values.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const smi_keys) {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3600,7 +3608,7 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
         }
         // Check that deleting the numbers finds the same values.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             IdentityMapTester::CheckDelete(
                 &raw mut t,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -3740,6 +3748,7 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
                 i.wrapping_add(kValueOffset) as usize as *mut rt::c_void,
             );
         }
+        // Check capacity increased.
         let _cmp = CmpGTImpl_i32_i32(IdentityMapBase::capacity(&raw const t.map.base), initial_capacity);
         rt::check!(_cmp, V8_Fatal, c"t.map.capacity() > initial_capacity");
         let _cmp = CmpGEImpl_i32_i32(IdentityMapBase::capacity(&raw const t.map.base), kKeyCount);
@@ -3752,6 +3761,7 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
                 i.wrapping_add(kValueOffset) as usize as *mut rt::c_void,
             );
         }
+        // Should resize back to initial capacity.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(IdentityMapBase::capacity(&raw const t.map.base), initial_capacity);
         rt::check!(_cmp, V8_Fatal, c"t.map.capacity() == initial_capacity");
     }
@@ -3882,7 +3892,7 @@ impl IdentityMapTest_Iterator_smi_num_Test {
         ];
         // Initialize the map.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const smi_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -3894,7 +3904,7 @@ impl IdentityMapTest_Iterator_smi_num_Test {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -4073,7 +4083,7 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
         ];
         // Initialize the map.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const smi_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(
@@ -4085,7 +4095,7 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -5472,7 +5482,7 @@ impl IdentityMapTest_ExplicitGC_Test {
         ];
         // Insert some objects that should be in new space.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
                 &raw mut t.map,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -5487,7 +5497,7 @@ impl IdentityMapTest_ExplicitGC_Test {
         );
         // Check that searching for the numbers finds the same values.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const num_keys) {
             IdentityMapTester::CheckFind(
                 &raw mut t,
                 DirectHandle::<Object>::internal_new_T_674_f08ef(*(&raw mut num_keys as *mut Handle<Object>).add(i)),
@@ -5786,6 +5796,9 @@ impl IdentityMapTest_GCShortCutting_Test {
     pub unsafe fn dtor(this: *mut Self) { IdentityMapTest::dtor(this as *mut IdentityMapTest); }
 }
 
+// In multi-cage mode we create one cage per isolate
+// and we don't share objects between cages.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateWrapper {
@@ -5903,11 +5916,17 @@ impl IdentityMapOnClientThread {
             rt::check!(_cmp, V8_Fatal, c"42 == *entry");
             // Signal the main thread that we're ready.
             Semaphore::Signal((*this).sema_ready_ as *mut Semaphore);
+            // Verify the map is not invalidated yet.
+            // CHECK(!map.IsInvalidatedForTesting());
+
             // Wait for main thread to perform GC.
             ParkingSemaphore::ParkedWait_LocalIsolate_ptr(
                 (*this).sema_gc_done_,
                 Isolate::main_thread_local_isolate(i_client),
             );
+            // Verify the map was invalidated by GC.
+            // CHECK(map.IsInvalidatedForTesting());
+
             // Verify the string is still in the IdentityMap after GC.
             // Note: Find() triggers rehash and clears the invalidated flag.
             entry = internal_IdentityMap_77165::<i32>::Find(
@@ -6088,6 +6107,6 @@ impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
     }
 }
 
-// Create a shared string.
+/// Create a shared string.
 pub static IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_TestBody_raw_one_byte: rt::Const<[i8; 19]> =
     rt::Const::new(rt::chars(b"test_shared_string"));

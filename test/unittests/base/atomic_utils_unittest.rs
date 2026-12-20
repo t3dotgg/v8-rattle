@@ -769,7 +769,9 @@ impl AsAtomic8_CompareAndSwap_Concurrent_Test {
         let kThreadsPerByte: i32 = 4;
         let kThreadCount = kByteCount.wrapping_mul(kThreadsPerByte);
         rt::local!(threads, [ByteIncrementingThread; 32]);
-        rt::construct_array(threads as *mut ByteIncrementingThread, 32usize, |e_1| ByteIncrementingThread::ctor(e_1));
+        rt::construct_array(threads as *mut ByteIncrementingThread, rt::len(threads), |e_1| {
+            ByteIncrementingThread::ctor(e_1)
+        });
         let _threads = rt::guard(threads);
         for i in 0..kByteCount {
             AsAtomicImpl::<i8>::Relaxed_Store_u8((bytes as *mut u8).offset(i as isize), i as u8);
@@ -1505,7 +1507,7 @@ impl AsAtomicWord_SetBits_Concurrent_Test {
         let kBitCount = (size_of::<usize>() * 8) as i32;
         let kThreadCount = kBitCount / 2;
         rt::local!(threads, [BitSettingThread; 32]);
-        rt::construct_array(threads as *mut BitSettingThread, 32usize, |e_1| BitSettingThread::ctor(e_1));
+        rt::construct_array(threads as *mut BitSettingThread, rt::len(threads), |e_1| BitSettingThread::ctor(e_1));
         let _threads = rt::guard(threads);
         let mut word: usize = 0;
         AsAtomicImpl::<isize>::Relaxed_Store_usize(&raw mut word, 0);

@@ -275,6 +275,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let i32_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_822db(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(f64_input));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_4498c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(i32_))), ConstOrV_Float64_f64::new_Float64(f64_input)), frame_state, deoptimize_reason::kLostPrecisionOrNaN, feedback);
                 if minus_zero_mode == check_for_minus_zero_mode::kCheckForMinusZero {
+                    // Check if {value} is -0.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -309,6 +310,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let ui32 = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateFloat64ToUint32OverflowUndefined_ConstOrV_Float64_f64_370e7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(f64_input));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeUint32ToFloat64_ConstOrV_Word32_u32_bdbdf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(ui32))), ConstOrV_Float64_f64::new_Float64(f64_input)), frame_state, deoptimize_reason::kLostPrecisionOrNaN, feedback);
                 if minus_zero_mode == check_for_minus_zero_mode::kCheckForMinusZero {
+                    // Check if {value} is -0.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -343,6 +345,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let i64_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateFloat64ToInt64OverflowToMin_ConstOrV_Float64_f64_4888e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(f64_input));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt64ToFloat64_ConstOrV_Word64_usize_59965(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(i64_))), ConstOrV_Float64_f64::new_Float64(f64_input)), frame_state, deoptimize_reason::kLostPrecisionOrNaN, feedback);
                 if minus_zero_mode == check_for_minus_zero_mode::kCheckForMinusZero {
+                    // Check if {value} is -0.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -381,6 +384,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let i64_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateFloat64ToInt64OverflowToMin_ConstOrV_Float64_f64_4888e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(f64_input));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt64ToFloat64_ConstOrV_Word64_usize_59965(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(i64_))), ConstOrV_Float64_f64::new_Float64(f64_input)), frame_state, deoptimize_reason::kLostPrecisionOrNaN, feedback);
                 if minus_zero_mode == check_for_minus_zero_mode::kCheckForMinusZero {
+                    // Check if {value} is -0.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -415,6 +419,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let ui64 = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateFloat64ToUint64OverflowToMin_ConstOrV_Float64_f64_873b9(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(f64_input));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeUint64ToFloat64_ConstOrV_Word64_usize_ebe2c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(ui64))), ConstOrV_Float64_f64::new_Float64(f64_input)), frame_state, deoptimize_reason::kLostPrecisionOrNaN, feedback);
                 if minus_zero_mode == check_for_minus_zero_mode::kCheckForMinusZero {
+                    // Check if {value} is -0.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -456,6 +461,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             }
             change_or_deopt_op_kind::kFloat64NotHole => {
                 let f64_input = V::<FloatWithBits<64>>::Cast_T::<UntaggedUnion<Word, Float>>(input);
+                // First check whether {value} is a NaN at all...
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -470,6 +476,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 bound
                             } != 0
                         {
+                            // ...and only if {value} is a NaN, perform the expensive bit
+                            // check. See http://crbug.com/v8/8264 for details.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_af771(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(f64_input))), ConstOrV_Word32_u32::new(kHoleNanUpper32)), frame_state, deoptimize_reason::kHole, feedback);
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_af771(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(f64_input))), ConstOrV_Word32_u32::new(kUndefinedNanUpper32)), frame_state, deoptimize_reason::kHole, feedback);
                         }
@@ -587,6 +595,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let _done = rt::guard(done);
                 if input_assumptions != object_is_op_input_assumptions::kBigInt {
                     if Self::NeedsHeapObjectCheck(this, input_assumptions) {
+                        // Check for Smi.
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_IsSmi_V_Object_36702(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, input), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                     }
                     // Check for BigInt.
@@ -948,7 +957,10 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done = rt::guard(done);
+                // First check whether {value} is a NaN at all...
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                // ...and only if {value} is a NaN, perform the expensive bit
+                // check. See http://crbug.com/v8/8264 for details.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_af771(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(kHoleNanUpper32))));
                 let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_15c50(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
                 let result = get_1_bool_V_Word32(&raw mut parts);
@@ -963,7 +975,10 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done_2 = rt::guard(done);
+                // First check whether {value} is a NaN at all...
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                // ...and only if {value} is a NaN, perform the expensive bit
+                // check. See http://crbug.com/v8/8264 for details.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_af771(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(kUndefinedNanUpper32))));
                 let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_15c50(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
                 let result = get_1_bool_V_Word32(&raw mut parts_2);
@@ -978,6 +993,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done_3 = rt::guard(done);
+                // First check whether {value} is a NaN at all...
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                 // ...and only if {value} is a NaN, perform the expensive bit
                 // check. See http://crbug.com/v8/8264 for details.
@@ -1040,6 +1056,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 bound
                             } != 0
                         {
+                            // Checking -0.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c0bb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_af771(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                         }
                         if bound != 0 {
@@ -1079,6 +1096,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 bound
                             } != 0
                         {
+                            // Checking -0.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c0bb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_af771(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                         }
                         if bound != 0 {
@@ -1279,6 +1297,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done = rt::guard(done);
+                // BigInts with value 0 must be of size 0 (canonical form).
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_1e727::<BigInt>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a9529(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64), ConstOrV_Word64_usize::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(Self::turboshaft_AllocateBigInt_V_Word32_V_Word64_87e02(this, V::<WordWithBits<32>>::Invalid(), V::<WordWithBits<64>>::Invalid())));
                 // The GOTO_IF above could have been changed to an unconditional GOTO,
                 // in which case we are now in unreachable code, so we can skip the
@@ -1446,6 +1465,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     let v32 = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_822db(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64));
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_117d8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_4498c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32)))), branch_hint::kNone), outside_smi_range, rt::zeroed!(__Cr_tuple_ae173));
                     if minus_zero_mode == check_for_minus_zero_mode::kCheckForMinusZero {
+                        // In case of 0, we need to check the high bits for the IEEE -0
+                        // pattern.
                         {
                             let mut state = rt::room!(
                                 AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>
@@ -1518,6 +1539,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _allocate_heap_number = rt::guard(allocate_heap_number);
+                // First check whether {input} is a NaN at all...
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -2220,6 +2242,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done_5 = rt::guard(done);
+                // In the Smi case, just convert to int32 and then float64.
+                // Otherwise, check heap numberness and load the number.
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -2254,6 +2278,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let result = get_1_bool_V_Float64(&raw mut parts_5);
                 return V_Untagged::new_T::<FloatWithBits<64>>(*result);
             }
+            // TODO(nicohartmann): Consider merging this into
+            // ConvertHeapObjectToFloat64OrDeopt.
             convert_js_primitive_to_untagged_or_deopt_op_untagged_kind::kHoleyFloat64 => {
                 rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                 turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_636c_ptr(
@@ -2353,6 +2379,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 bound
                             } != 0
                         {
+                            // In the Smi case, just convert to intptr_t.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word64_Label_Word64_ref_tuple_ConstOrV_Word64_usize_re_1d341(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word64_usize>::new_V_Word64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_16484(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_UntagSmi_V_Smi_39191(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Smi>::Cast_T::<Object>(object))))));
                         } else if iteration == 1
                             && {
@@ -2379,6 +2406,11 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                         let heap_number_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadHeapNumberValue_V_HeapNumber_84389(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<HeapNumber>::Cast_T::<Object>(object));
                                         // Perform Turbofan's "CheckedFloat64ToIndex"
                                         let i64_ = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateFloat64ToInt64OverflowUndefined_ConstOrV_Float64_f64_2891d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(heap_number_value));
+                                        // The TruncateKind above means there will be a precision loss
+                                        // in case INT64_MAX input is passed, but that precision loss
+                                        // would not be detected and would not lead to a deoptimization
+                                        // from the first check. But in this case, we'll deopt anyway
+                                        // because of the following checks.
                                         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt64ToFloat64_ConstOrV_Word64_usize_59965(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(i64_))), ConstOrV_Float64_f64::new_Float64(heap_number_value)), frame_state, deoptimize_reason::kLostPrecisionOrNaN, feedback);
                                         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_IntPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f15d2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(i64_), ConstOrV_Word64_usize::new(kMaxSafeIntegerUint64)), frame_state, deoptimize_reason::kNotAnArrayIndex, feedback);
                                         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_IntPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f15d2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new(kMaxSafeIntegerUint64.wrapping_neg()), ConstOrV_Word64_usize::new_Word64(i64_)), frame_state, deoptimize_reason::kNotAnArrayIndex, feedback);
@@ -2562,6 +2594,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                                 bound
                                             } != 0
                                         {
+                                            // Hole -> undefined -> NaN -> truncates to zero.
                                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                                         }
                                         if bound != 0 {
@@ -2666,6 +2699,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 );
                 let _done_3 = rt::guard(done);
                 if input_assumptions == truncate_js_primitive_to_untagged_op_input_assumptions::kObject {
+                    // Perform Smi check.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -2689,6 +2723,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                             iteration = iteration.wrapping_add(1);
                         }
                     }
+                    // Otherwise fall through into HeapObject case.
                 }
                 // Check if {object} is a falsey root or the true value.
                 // Undefined is the first root, so it's the smallest possible pointer
@@ -2716,6 +2751,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     let bitfield = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_7d429::<WordWithBits<32>>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(map), &AccessBuilder::ForMapBitField());
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_da487(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(bitfield), ConstOrV_Word32_u32::new(BitField_bool_1_1_u8::base_kMask_66d35 as u32)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                 }
+                // Check if {object} is a HeapNumber.
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -2742,6 +2778,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         iteration = iteration.wrapping_add(1);
                     }
                 }
+                // Check if {object} is a BigInt.
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -2766,6 +2803,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         iteration = iteration.wrapping_add(1);
                     }
                 }
+                // All other values that reach here are true.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1));
                 let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_15c50(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
                 let result = get_1_bool_V_Word32(&raw mut parts_3);
@@ -2792,6 +2830,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
+        // In the Smi case, just convert to int32.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ObjectIsSmi_V_Object_c8839(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Object>::new_T::<JSPrimitive>(input)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_UntagSmi_V_Smi_39191(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Smi>::Cast_T::<JSPrimitive>(input))));
         // Otherwise, check that it's a heap number or oddball and truncate the
         // value to int32.
@@ -2857,6 +2896,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let is_bound_1918 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts);
                 if *is_bound_1918 {
                     if mode != convert_receiver_mode::kNotNullOrUndefined {
+                        // Replace the {value} with the {global_proxy}.
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_1e727::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<JSPrimitive>(value), V::<MaybeObject>::new_T::<Undefined>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Undefined>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_undefined_value_cd139((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kFalse), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<JSGlobalProxy>(global_proxy));
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_1e727::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<JSPrimitive>(value), V::<MaybeObject>::new_T::<Null>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Null>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_null_value_df4cf((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kFalse), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_128eb::<JSGlobalProxy>(global_proxy));
                     }
@@ -3174,7 +3214,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     t_1.live()
                 });
             }
-            let unused_ = rt::guard(parts);
+            let _parts = rt::guard(parts);
             let run_loop_2071 = get_0_bool_LoopLabel_Label(parts);
             let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
             let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
@@ -3280,7 +3320,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     t_1.live()
                 });
             }
-            let unused_ = rt::guard(parts);
+            let _parts = rt::guard(parts);
             let run_loop_2101 = get_0_bool_LoopLabel_Label(parts);
             let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
             let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
@@ -3327,7 +3367,12 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
+        // Check if field is a mutable double field.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_da487(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateWordPtrToWord32_ConstOrV_Word64_usize_ad33c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(index))), ConstOrV_Word32_u32::new(1))), ConstOrV_Word32_u32::new(1)), branch_hint::kFalse), double_field, rt::zeroed!(__Cr_tuple_ae173));
+        // The field is a proper Tagged field on {object}. The {index} is
+        // shifted to the left by one in the code below.
+
+        // Check if field is in-object or out-of-object.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
             let mut iteration: i32 = 0;
@@ -3378,6 +3423,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 SourceLocation::CurrentIfDebug(),
             );
             let _loaded_field = rt::guard(loaded_field);
+            // Check if field is in-object or out-of-object.
             {
                 let mut state =
                     rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -3417,6 +3463,9 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             let is_bound_2190 = get_0_bool_V_Object(&raw mut parts_2);
             let field = get_1_bool_V_Object(&raw mut parts_2);
             if *is_bound_2190 {
+                // We may have transitioned in-place away from double, so check that
+                // this is a HeapNumber -- otherwise the load is fine and we don't need
+                // to copy anything anyway.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_1e727::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ObjectIsSmi_V_Object_c8839(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, *field), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(*field));
                 let map = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadMapField_V_Object_SharedFlag_354ba(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, *field, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Object_ConditionWithHint_Label_Object_ref_tuple_V_Obje_19938(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Map>(map), V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_heap_number_map_285fb((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(*field));
@@ -3741,6 +3790,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done = rt::guard(done);
+                        // Check if {rhs} is positive (and not zero).
                         {
                             let mut state = rt::room!(
                                 AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>
@@ -3763,8 +3813,12 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                         bound
                                     } != 0
                                 {
+                                    // Check if {rhs} is zero.
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(right_w32), ConstOrV_Word32_u32::new(0)), frame_state, deoptimize_reason::kDivisionByZero, &raw const feedback);
+                                    // Check if {lhs} is zero, as that would produce minus zero.
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(left_w32), ConstOrV_Word32_u32::new(0)), frame_state, deoptimize_reason::kMinusZero, &raw const feedback);
+                                    // Check if {lhs} is kMinInt and {rhs} is -1, in which case we'd
+                                    // have to return -kMinInt, which is not representable as Word32.
                                     {
                                         let mut state = rt::room!(
                                             AssemblerOpInterface_ControlFlowHelper_IfState<
@@ -3810,6 +3864,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     let left_w64 = V::<WordWithBits<64>>::Cast_T::<Word>(left);
                     let right_w64 = V::<WordWithBits<64>>::Cast_T::<Word>(right);
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a9529(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(right_w64), ConstOrV_Word64_usize::new(0)), frame_state, deoptimize_reason::kDivisionByZero, &raw const feedback);
+                    // Check if {lhs} is kMinInt64 and {rhs} is -1, in which case we'd
+                    // have to return -kMinInt64, which is not representable as Word64.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -3874,6 +3930,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         SourceLocation::CurrentIfDebug(),
                     );
                     let _done_2 = rt::guard(done);
+                    // Check if {rhs} is not strictly positive.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -3891,6 +3948,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 // Negate {rhs}, might still produce a negative result in case of
                                 // -2^31, but that is handled safely below.
                                 let temp = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8a97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(0), ConstOrV_Word32_u32::new_Word32(right_w32));
+                                // Ensure that {rhs} is not zero, otherwise we'd have to return NaN.
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, temp, frame_state, deoptimize_reason::kDivisionByZero, &raw const feedback);
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, rhs_checked, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(temp));
                             } else if iteration == 1
@@ -3929,6 +3987,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 // would try to figure out whether {rhs} is a power of two,
                                 // since this is intended to be a slow-path.
                                 let temp = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Uint32Mod_ConstOrV_Word32_u32_ConstOrV_Word32_u32_42965(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8a97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(0), ConstOrV_Word32_u32::new_Word32(left_w32))), ConstOrV_Word32_u32::new_Word32(*rhs_value));
+                                // Check if we would have to return -0.
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(temp), ConstOrV_Word32_u32::new(0)), frame_state, deoptimize_reason::kMinusZero, &raw const feedback);
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8a97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(0), ConstOrV_Word32_u32::new_Word32(temp))));
                             } else if iteration == 1
@@ -3937,6 +3996,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                     bound
                                 } != 0
                             {
+                                // The {lhs} is a non-negative integer.
                                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(Self::turboshaft_BuildUint32Mod_V_Word32_V_Word32_d4df9(this, left_w32, *rhs_value)));
                             }
                             if bound != 0 {
@@ -3953,6 +4013,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     let left_w64 = V::<WordWithBits<64>>::Cast_T::<Word>(left);
                     let right_w64 = V::<WordWithBits<64>>::Cast_T::<Word>(right);
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_a9529(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(right_w64), ConstOrV_Word64_usize::new(0)), frame_state, deoptimize_reason::kDivisionByZero, &raw const feedback);
+                    // While the mod-result cannot overflow, the underlying instruction is
+                    // `idiv` and will trap when the accompanying div-result overflows.
                     {
                         let mut state =
                             rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -4006,6 +4068,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, check, frame_state, deoptimize_reason::kLostPrecision, &raw const feedback);
                     return V::<Word>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_643f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(left_w32), ConstOrV_Word32_u32::new(WhichPowerOfTwo_i32(divisor) as u32)));
                 } else {
+                    // Ensure that {rhs} is not zero, otherwise we'd have to return NaN.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(right_w32), ConstOrV_Word32_u32::new(0)), frame_state, deoptimize_reason::kDivisionByZero, &raw const feedback);
                     // Perform the actual unsigned integer division.
                     let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Uint32Div_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0fe95(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(left_w32), ConstOrV_Word32_u32::new_Word32(right_w32));
@@ -4018,6 +4081,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             word_binop_deopt_on_overflow_op_kind::kUnsignedMod => {
                 let left_w32 = V::<WordWithBits<32>>::Cast_T::<Word>(left);
                 let right_w32 = V::<WordWithBits<32>>::Cast_T::<Word>(right);
+                // Ensure that {rhs} is not zero, otherwise we'd have to return NaN.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(right_w32), ConstOrV_Word32_u32::new(0)), frame_state, deoptimize_reason::kDivisionByZero, &raw const feedback);
                 return V::<Word>::new_T::<WordWithBits<32>>(Self::turboshaft_BuildUint32Mod_V_Word32_V_Word32_d4df9(
                     this, left_w32, right_w32,
@@ -4054,6 +4118,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         },
                     ),
                 );
+                // Check for exception sentinel: Smi 0 is returned to signal
+                // BigIntTooBig.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ObjectIsSmi_V_Object_c8839(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Object>::new_T::<Numeric>(result)), frame_state, deoptimize_reason::kBigIntTooBig, &FeedbackSource::new());
                 V::<BigInt>::Cast_T::<Numeric>(result)
             }
@@ -4068,6 +4134,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         },
                     ),
                 );
+                // Check for exception sentinel: Smi 1 is returned to signal
+                // TerminationRequested.
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -4102,6 +4170,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         iteration = iteration.wrapping_add(1);
                     }
                 }
+                // Check for exception sentinel: Smi 0 is returned to signal
+                // BigIntTooBig or DivisionByZero.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ObjectIsSmi_V_Object_c8839(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Object>::new_T::<Numeric>(result)), frame_state, if kind == big_int_binop_op_kind::kMul { deoptimize_reason::kBigIntTooBig } else { deoptimize_reason::kDivisionByZero }, &FeedbackSource::new());
                 V::<BigInt>::Cast_T::<Numeric>(result)
             }
@@ -4332,6 +4402,9 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_61eea(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, external_string, SourceLocation::CurrentIfDebug());
                 let is_bound_2712 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_3);
                 if *is_bound_2712 {
+                    // We need to bailout to the runtime for uncached external
+                    // strings.
+
                     let is_uncached_external_string = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_3bf29(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8a97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(map_bits), ConstOrV_Word32_u32::new(kUniqueMapRangeOfStringType::kUncachedExternalString.first))), ConstOrV_Word32_u32::new(kUniqueMapRangeOfStringType::kUncachedExternalString.second.wrapping_sub(kUniqueMapRangeOfStringType::kUncachedExternalString.first)));
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(is_uncached_external_string, branch_hint::kFalse), runtime, rt::zeroed!(__Cr_tuple_ae173));
                     let data = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_7d429::<Any>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, Var::<String_, Assembler_GraphVisitor_04bb>::turboshaft_to_V_Object_const_1055_6e6a1(receiver as *const Var<String_, Assembler_GraphVisitor_04bb>), &AccessBuilder::ForExternalStringResourceData()).base;
@@ -4549,6 +4622,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     .base,
                 map,
             );
+        // Fast path for INTERNALIZED_ONE_BYTE_STRING_TYPE /
+        // SEQ_ONE_BYTE_STRING_TYPE and length < Substring::kMinLength.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE as u32)), branch_hint::kNone), right_type, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(instance_types::SEQ_ONE_BYTE_STRING_TYPE as u32)), branch_hint::kNone), right_type, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_7cf7e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, slow, rt::zeroed!(__Cr_tuple_ae173));
@@ -4576,6 +4651,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 ConstOrV_Word64_usize::new(0),
             );
             let _index = rt::guard(index);
+            // TODO(marja): Loop 4 bytes at once.
             {
                 rt::local!(parts_2, tuple_bool_LoopLabel_Label);
                 {
@@ -4585,7 +4661,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         t_5.live()
                     });
                 }
-                let unused_ = rt::guard(parts_2);
+                let _parts = rt::guard(parts_2);
                 let run_loop_2904 = get_0_bool_LoopLabel_Label(parts_2);
                 let loop_header_xx = get_1_bool_LoopLabel_Label(parts_2);
                 let loop_exit_xx = get_2_bool_LoopLabel_Label(parts_2);
@@ -4608,7 +4684,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         t_6.live()
                     });
                 }
-                let __2 = rt::guard(parts_3);
+                let _parts_2 = rt::guard(parts_3);
                 let run_loop_2915 = get_0_bool_LoopLabel_Label(parts_3);
                 let loop_header_xx = get_1_bool_LoopLabel_Label(parts_3);
                 let loop_exit_xx = get_2_bool_LoopLabel_Label(parts_3);
@@ -4710,6 +4786,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 .base,
             string,
         );
+        // Avoid negating `start` and `end`, so that INT32_MIN is handled correctly.
+
         let mut relative_start = ScopedVar_Word32_8461::turboshaft_new_MachineLoweringReducer_636c_ptr_36ee7(this);
         let _relative_start = rt::guard(&raw mut relative_start);
         {
@@ -4878,6 +4956,10 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         );
         let _done = rt::guard(done);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_1e727::<Boolean>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<HeapObject>(left), V::<MaybeObject>::new_T::<HeapObject>(right)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_128eb::<True>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<True>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_true_value_175bd((*this).factory_ as *mut FactoryBase<Factory>))));
+        // This code is only used for strict equality. If either left or right
+        // is not a string, then they must be non-equal (they cannot be the
+        // same oddball, since that was checked above).
+
         let left_map =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadMapField_V_Object_SharedFlag_354ba(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this))
@@ -4992,6 +5074,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         if length == 0 || length > max_inline_length {
             return;
         }
+        // If {other} is not a SeqOneByteString, fall through to the StringEqual
+        // builtin call in the caller.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
             let mut iteration: i32 = 0;
@@ -5156,15 +5240,15 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         }
     }
 
-    // Inlines the ASCII fast path of String.prototype.localeCompare:
-    //   1. Bail unless both inputs are SeqOneByteString.
-    //   2. Pointer-eq receiver/arg -> 0 (after the type guards, so
-    //      localeCompare.call(null, null) still throws TypeError).
-    //   3. Byte-equality prefix loop, restricted to ASCII (<128); min length
-    //      capped at Intl::kInlineLocaleCompareMaxMinLength.
-    //   4. At first differing byte: lookup L1 collation weight; bail if
-    //      either weight is 0 or weights tie; else return sign(left - right).
-    //   5. Equal prefix with equal lengths -> 0; with unequal lengths -> bail.
+    /// Inlines the ASCII fast path of String.prototype.localeCompare:
+    ///   1. Bail unless both inputs are SeqOneByteString.
+    ///   2. Pointer-eq receiver/arg -> 0 (after the type guards, so
+    ///      localeCompare.call(null, null) still throws TypeError).
+    ///   3. Byte-equality prefix loop, restricted to ASCII (<128); min length
+    ///      capped at Intl::kInlineLocaleCompareMaxMinLength.
+    ///   4. At first differing byte: lookup L1 collation weight; bail if
+    ///      either weight is 0 or weights tie; else return sign(left - right).
+    ///   5. Equal prefix with equal lengths -> 0; with unequal lengths -> bail.
     #[inline]
     pub unsafe fn turboshaft_ReduceStringLocaleCompareIntl_V_JSFunction_V_Object_V_Object_V_Union_String___d261e(
         this: *mut Self,
@@ -5223,6 +5307,10 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             };
         MachineLoweringReducer_ReduceStringLocaleCompareIntl_Lambda_3223::<EmitProjectionReducer_4497>::turboshaft_call_V_Object_const_b6cef(&raw const check_seq_1byte, receiver);
         MachineLoweringReducer_ReduceStringLocaleCompareIntl_Lambda_3223::<EmitProjectionReducer_4497>::turboshaft_call_V_Object_const_b6cef(&raw const check_seq_1byte, compare_str);
+        // Pointer-eq receiver/arg -> 0. Done after the type guards so a
+        // non-string receiver passed via .call falls through to the bailout
+        // (which lets the builtin invoke the original localeCompare and surface
+        // the right TypeError).
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Smi_ConditionWithHint_Label_Smi_ref_tuple_ConstOrV__e3d17(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(receiver), V::<MaybeObject>::new_T::<Object>(compare_str)), branch_hint::kNone), done, &tuple_ConstOrV_Smi_Tagged_Smi::new_V_Smi_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_SmiConstant_Tagged_Smi_98f91(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, Smi::FromInt(0))));
         let left = V::<String_>::Cast_T::<Object>(receiver);
         let right = V::<String_>::Cast_T::<Object>(compare_str);
@@ -5232,6 +5320,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         // value for unequal-length strings: when a byte in the common prefix
         // differs we return via L1 weights without a stub call.
         let min_length = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Select_ConstOrV_Word32_u32_ConstOrV_Word32_u32_ConstOr_9c194(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c0bb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(right_length), ConstOrV_Word32_u32::new_Word32(left_length))), ConstOrV_Word32_u32::new_Word32(right_length), ConstOrV_Word32_u32::new_Word32(left_length));
+        // Cap the inlined prefix to bound the cost of fast-path-then-bail (the
+        // builtin restarts from index 0).
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c0bb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(Intl::kInlineLocaleCompareMaxMinLength as u32), ConstOrV_Word32_u32::new_Word32(min_length)), branch_hint::kNone), bailout, rt::zeroed!(__Cr_tuple_ae173));
         let mut min_length_ptr = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_16484(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(min_length));
         {
@@ -5251,7 +5341,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         t_2.live()
                     });
                 }
-                let unused_ = rt::guard(parts);
+                let _parts = rt::guard(parts);
                 let run_loop_3259 = get_0_bool_LoopLabel_Label(parts);
                 let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
                 let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
@@ -5266,7 +5356,11 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         V::<Object>::new_T::<String_>(right),
                         Var_Word64_acbe::turboshaft_to_V_Word64_Word64_const_1055_65315(i as *const Var_Word64_acbe),
                     );
+                    // If bytes differ, lookup L1 weights.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Word32_Word32_ConditionWithHint_Label_Word32_Word32_ref_tuple_0d17f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(lc), ConstOrV_Word32_u32::new_Word32(rc)), branch_hint::kNone), weight_compare, &tuple_c903::new_V_Word32_ref_V_Word32_ref_0(lc, rc));
+                    // Bytes equal but >=128: contraction with the next char is possible,
+                    // so bail. Sound because kCollationWeightsL1[i] == 0 for i >= 128
+                    // (see static_assert in src/objects/intl-objects.cc).
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_937c0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(127), ConstOrV_Word32_u32::new_Word32(lc)), branch_hint::kNone), bailout, rt::zeroed!(__Cr_tuple_ae173));
                     Var_Word64_acbe::turboshaft_op_assign_ConstOrV_Word64_usize_8ae5b(i as *mut Var_Word64_acbe, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_WordPtrAdd_ConstOrV_Word64_usize_ConstOrV_Word64_usize_76bea(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, Var_Word64_acbe::turboshaft_to_ConstOrV_Word64_usize_Word64_const_1067_e410f(i as *const Var_Word64_acbe), ConstOrV_Word64_usize::new(1))));
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_EndWhileLoop_LoopLabel_Label_LoopLabel_ref_Label_ref_5775_771cb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, loop_header_xx, loop_exit_xx);
@@ -5274,6 +5368,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 }
             }
         }
+        // Equal prefix. Equal lengths -> 0; else bail so the builtin can check
+        // ignorable trailing chars (combining marks etc).
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Smi_ConditionWithHint_Label_Smi_ref_tuple_ConstOrV__e3d17(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(left_length), ConstOrV_Word32_u32::new_Word32(right_length)), branch_hint::kNone), done, &tuple_ConstOrV_Smi_Tagged_Smi::new_V_Smi_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_SmiConstant_Tagged_Smi_98f91(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, Smi::FromInt(0))));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_7cf7e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, bailout, rt::zeroed!(__Cr_tuple_ae173));
         let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Word32_Label_Word32_Word32_ref_SourceLocation_5684_7d14f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, weight_compare, SourceLocation::CurrentIfDebug());
@@ -5297,6 +5393,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(lw), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), bailout, rt::zeroed!(__Cr_tuple_ae173));
         let rw = V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_39050(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, l1_base.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_16484(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(*rc)).base), LoadOp_Kind::RawAligned(), MemoryRepresentation::Uint8(), 0, 0));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(rw), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), bailout, rt::zeroed!(__Cr_tuple_ae173));
+        // In case of L1 tie (e.g. 'a' vs 'A'): bail so the builtin breaks
+        // the tie via L3.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(lw), ConstOrV_Word32_u32::new_Word32(rw)), branch_hint::kNone), bailout, rt::zeroed!(__Cr_tuple_ae173));
         let sign = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Select_ConstOrV_Word32_u32_ConstOrV_Word32_u32_ConstOr_9c194(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_937c0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(lw), ConstOrV_Word32_u32::new_Word32(rw))), ConstOrV_Word32_u32::new(u32::MAX), ConstOrV_Word32_u32::new(1));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Smi_Label_Smi_ref_tuple_ConstOrV_Smi_Tagged_Smi_ref_37765(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &tuple_ConstOrV_Smi_Tagged_Smi::new_V_Smi_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TagSmi_ConstOrV_Word32_u32_3835e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(sign))));
@@ -5474,6 +5572,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         let data_ptr = Self::turboshaft_BuildTypedArrayDataPointer_V_Object_V_Word64_85afc(this, base, external);
         // Perform the actual typed element access.
         let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadArrayBufferElement_Any_Word64_V_Word64_ElementAccess_ref_V_Word64_3377_9785e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, data_ptr, &AccessBuilder::ForTypedArrayElement(array_type, true), index);
+        // We need to keep the {buffer} alive so that the GC will not release the
+        // ArrayBuffer (if there's any) as long as we are still operating on it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Retain_V_Object_fd170(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this))
                 .base_GraphVisitor_24f2
@@ -5510,7 +5610,10 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         array_type: ExternalArrayType,
     ) -> V<None_> {
         let data_ptr = Self::turboshaft_BuildTypedArrayDataPointer_V_Object_V_Word64_85afc(this, base, external);
+        // Perform the actual typed element access.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_StoreArrayBufferElement_Word64_V_Word64_ElementAccess_ref_V_Word64_V_Any_3396_2626d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, data_ptr, &AccessBuilder::ForTypedArrayElement(array_type, true), index, value);
+        // We need to keep the {buffer} alive so that the GC will not release the
+        // ArrayBuffer (if there's any) as long as we are still operating on it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Retain_V_Object_fd170(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this))
                 .base_GraphVisitor_24f2
@@ -5598,7 +5701,9 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _do_store = rt::guard(do_store);
+                // We can store a smi anywhere.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ObjectIsSmi_V_Object_c8839(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(value)), branch_hint::kNone), do_store, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(elements_kind));
+                // {value} is a HeapObject.
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -5710,6 +5815,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 bound
                             } != 0
                         {
+                            // Our ElementsKind is HOLEY_DOUBLE_ELEMENTS.
                             {
                                 let mut state = rt::room!(
                                     AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>
@@ -5749,6 +5855,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 bound
                             } != 0
                         {
+                            // Our ElementsKind is HOLEY_SMI_ELEMENTS or HOLEY_ELEMENTS.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_StoreNonArrayBufferElement_T_ElementAccess_ref_V_Word64_V_Any_bool_3401_ffa61::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, elements, &AccessBuilder::ForFixedArrayElement_ElementsKind(HOLEY_ELEMENTS), index, V::<Any>::new_OpIndex(value), false);
                         }
                         if bound != 0 {
@@ -5763,6 +5870,24 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 rt::local!(done, turboshaft_Label_12b82);
                 turboshaft_Label_12b82::ctor_172b(done, this, kUnknown, SourceLocation::CurrentIfDebug());
                 let _done = rt::guard(done);
+                // Possibly transition array based on input and store.
+                //
+                //   -- TRANSITION PHASE -----------------
+                //   kind = ElementsKind(array)
+                //   if kind == HOLEY_SMI_ELEMENTS {
+                //     Transition array to HOLEY_DOUBLE_ELEMENTS
+                //   } else if kind != HOLEY_DOUBLE_ELEMENTS {
+                //     if kind == HOLEY_ELEMENTS {
+                //       Store value as a HeapNumber in array[index].
+                //     } else {
+                //       This is UNREACHABLE, execute a debug break.
+                //     }
+                //   }
+                //
+                //   -- STORE PHASE ----------------------
+                //   Store array[index] = value (it's a float)
+                //
+                // {value} is a float64.
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -5792,6 +5917,11 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                 bound
                             } != 0
                         {
+                            // We expect that our input array started at HOLEY_SMI_ELEMENTS, and
+                            // climbs the lattice up to HOLEY_DOUBLE_ELEMENTS. However, loop
+                            // peeling can break this assumption, because in the peeled iteration,
+                            // the array might have transitioned to HOLEY_ELEMENTS kind, so we
+                            // handle this as well.
                             {
                                 let mut state = rt::room!(
                                     AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>
@@ -5825,6 +5955,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                                     } != 0
                                                 {
                                                     let elements = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_7d429::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Object>::new_T::<JSArray>(array), &AccessBuilder::ForJSObjectElements());
+                                                    // Our ElementsKind is HOLEY_ELEMENTS.
                                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_StoreNonArrayBufferElement_T_ElementAccess_ref_V_Word64_V_Any_bool_3401_ffa61::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, elements, &AccessBuilder::ForFixedArrayElement_ElementsKind(HOLEY_ELEMENTS), index, V::<Any>::new_T::<HeapNumber>(Self::turboshaft_AllocateHeapNumber_V_Float64_3568a(this, V::<FloatWithBits<64>>::new_OpIndex(value))), false);
                                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_7cf7e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, rt::zeroed!(__Cr_tuple_ae173));
                                                 }
@@ -5859,6 +5990,20 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             }
             transition_and_store_array_element_op_kind::kOddballElement
             | transition_and_store_array_element_op_kind::kNonNumberElement => {
+                // Possibly transition array based on input and store.
+                //
+                //   -- TRANSITION PHASE -----------------
+                //   kind = ElementsKind(array)
+                //   if kind == HOLEY_SMI_ELEMENTS {
+                //     Transition array to HOLEY_ELEMENTS
+                //   } else if kind == HOLEY_DOUBLE_ELEMENTS {
+                //     Transition array to HOLEY_ELEMENTS
+                //   }
+                //
+                //   -- STORE PHASE ----------------------
+                //   // kind is HOLEY_ELEMENTS
+                //   Store array[index] = value
+                //
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
@@ -6096,6 +6241,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         } else {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_CompareMaps_V_HeapObject_OptionalV_Map_ZoneCompactSet_MapRe_752b4(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, heap_object, OptionalV::<Map>::new_T::<Map>(heap_object_map), *maps), frame_state, deoptimize_reason::kWrongMap, feedback);
         }
+        // Inserting a AssumeMap so that subsequent optimizations know the map of
+        // this object.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_AssumeMap_V_HeapObject_ZoneCompactSet_MapRef_ref_b2203(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, heap_object, *maps);
         V::<None_>::new()
     }
@@ -6151,6 +6298,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 }
             }
         } else {
+            // TODO(leszeks): Assert that the object is not a Smi.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_8a75f::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Map>>::__Cr_new_T_617_7c417(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadMapField_V_Object_SharedFlag_354ba(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, heap_object, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))));
         }
         let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Bind_Label_Map_Label_Map_ref_SourceLocation_5684_6be24(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
@@ -6351,6 +6499,28 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                             -4503599627370496.0E0,
                         );
                     if kind == float_unary_op_kind::kRoundUp {
+                        // General case for ceil.
+                        //
+                        //   if 0.0 < input then
+                        //     if 2^52 <= input then
+                        //       input
+                        //     else
+                        //       let temp1 = (2^52 + input) - 2^52 in
+                        //       if temp1 < input then
+                        //         temp1 + 1
+                        //       else
+                        //         temp1
+                        //   else
+                        //     if input == 0 then
+                        //       input
+                        //     else
+                        //       if input <= -2^52 then
+                        //         input
+                        //       else
+                        //         let temp1 = -0 - input in
+                        //         let temp2 = (2^52 + temp1) - 2^52 in
+                        //         if temp1 < temp2 then -0 - (temp2 - 1) else -0 - temp2
+
                         rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                         turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_636c_ptr(
                             done,
@@ -6464,6 +6634,31 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         let result = get_1_bool_V_Float64(&raw mut parts);
                         return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundDown {
+                        // General case for floor.
+                        //
+                        //   if 0.0 < input then
+                        //     if 2^52 <= input then
+                        //       input
+                        //     else
+                        //       let temp1 = (2^52 + input) - 2^52 in
+                        //       if input < temp1 then
+                        //         temp1 - 1
+                        //       else
+                        //         temp1
+                        //   else
+                        //     if input == 0 then
+                        //       input
+                        //     else
+                        //       if input <= -2^52 then
+                        //         input
+                        //       else
+                        //         let temp1 = -0 - input in
+                        //         let temp2 = (2^52 + temp1) - 2^52 in
+                        //         if temp2 < temp1 then
+                        //           -1 - temp2
+                        //         else
+                        //           -0 - temp2
+
                         rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                         turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_636c_ptr(
                             done,
@@ -6577,6 +6772,21 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         let result = get_1_bool_V_Float64(&raw mut parts_2);
                         return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundTiesEven {
+                        // Generate case for round ties to even:
+                        //
+                        //   let value = floor(input) in
+                        //   let temp1 = input - value in
+                        //   if temp1 < 0.5 then
+                        //     value
+                        //   else if 0.5 < temp1 then
+                        //     value + 1.0
+                        //   else
+                        //     let temp2 = value % 2.0 in
+                        //     if temp2 == 0.0 then
+                        //       value
+                        //     else
+                        //       value + 1.0
+
                         rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                         turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_636c_ptr(
                             done,
@@ -6596,6 +6806,30 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         let result = get_1_bool_V_Float64(&raw mut parts_3);
                         return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundToZero {
+                        // General case for trunc.
+                        //
+                        //   if 0.0 < input then
+                        //     if 2^52 <= input then
+                        //       input
+                        //     else
+                        //       let temp1 = (2^52 + input) - 2^52 in
+                        //       if input < temp1 then
+                        //         temp1 - 1
+                        //       else
+                        //         temp1
+                        //   else
+                        //     if input == 0 then
+                        //        input
+                        //     if input <= -2^52 then
+                        //       input
+                        //     else
+                        //       let temp1 = -0 - input in
+                        //       let temp2 = (2^52 + temp1) - 2^52 in
+                        //       if temp1 < temp2 then
+                        //          -0 - (temp2 - 1)
+                        //       else
+                        //          -0 - temp2
+
                         rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                         turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_636c_ptr(
                             done,
@@ -6740,7 +6974,10 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         rt::local!(done, turboshaft_Label_12b82);
         turboshaft_Label_12b82::ctor_172b(done, this, kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
+        // Check if {expected} and {value} are the same, which is the likely case.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_37711(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(expected), V::<MaybeObject>::new_T::<Object>(value)), branch_hint::kTrue), done, rt::zeroed!(__Cr_tuple_ae173));
+        // Now {value} could still be a non-internalized String that matches
+        // {expected}.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ObjectIsSmi_V_Object_c8839(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, value), frame_state, deoptimize_reason::kWrongName, &FeedbackSource::new());
         let value_map =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadMapField_V_Object_SharedFlag_354ba(
@@ -6770,6 +7007,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 value_map,
             );
         let value_representation = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_da487(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(value_instance_type), ConstOrV_Word32_u32::new(kStringRepresentationMask));
+        // ThinString
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
             let mut iteration: i32 = 0;
@@ -6792,6 +7030,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         bound
                     } != 0
                 {
+                    // Check that the {value} is a non-internalized String, if it's anything
+                    // else it cannot match the recorded feedback {expected} anyways.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_c0110(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_da487(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(value_instance_type), ConstOrV_Word32_u32::new(kIsNotStringMask | kIsNotInternalizedMask))), ConstOrV_Word32_u32::new(kStringTag | kNotInternalizedTag)), frame_state, deoptimize_reason::kWrongName, &FeedbackSource::new());
                     // Try to find the {value} in the string table.
                     let mut builder = SignatureBuilder_MachineSignature_MachineType::new(
@@ -6808,6 +7048,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     let try_string_to_index_or_lookup_existing = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ExternalConstant_ExternalReference_caa71(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ExternalReference::try_string_to_index_or_lookup_existing());
                     let isolate_ptr = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ExternalConstant_ExternalReference_caa71(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ExternalReference::isolate_address());
                     let value_internalized = V::<String_>::Cast_T::<UntaggedUnion<Any, None_>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Call_AnyOrNone_V_CallTarget_initializer_list_OpIndex_TSCallDes_a3fdd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<CallTarget>::new_OpIndex(try_string_to_index_or_lookup_existing), initializer_list::<OpIndex> { __begin_: &[isolate_ptr, value.base] as *const [OpIndex; 2] as *const OpIndex, __size_: 2 }, TSCallDescriptor::Create(Linkage::GetSimplifiedCDescriptor(Assembler_GraphVisitor_04bb::graph_zone(Self::Asm::<Assembler_GraphVisitor_04bb>(this)), SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder), Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags), Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false), StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false), Assembler_GraphVisitor_04bb::graph_zone(Self::Asm::<Assembler_GraphVisitor_04bb>(this)), std::ptr::null::<JSWasmCallParameters>()), OpEffects::new().CanCallAnything()));
+                    // Now see if the results match.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(expected), V::<MaybeObject>::new_T::<String_>(value_internalized)), frame_state, deoptimize_reason::kWrongName, &FeedbackSource::new());
                 }
                 if bound != 0 {
@@ -6866,6 +7107,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
+        // TODO(dmercadier): Optimize if one of the sides is a constant.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
             let mut iteration: i32 = 0;
@@ -6890,6 +7132,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         bound
                     } != 0
                 {
+                    // Return true iff both {lhs} and {rhs} are NaN.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(left), ConstOrV_Float64_f64::new_Float64(left)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_d3551(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(right), ConstOrV_Float64_f64::new_Float64(right)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1));
@@ -6911,6 +7154,9 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         if !FlagValues::trap_on_abort.to_bool() {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_CallRuntime_Abort_V_Context_Arguments_ref_4065_3fe66(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_NoContextConstant_b4963(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base), &runtime_Abort_Arguments { messageOrMessageId: AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_SmiConstant_Tagged_Smi_98f91(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, Smi::internal_FromEnum_T_92_1a48d(reason)) });
         }
+        // RuntimeAbort exits the function and should thus be a block terminator,
+        // but we currently don't allow Simplified operations to be block
+        // terminators. We thus manually add an Unreachable after it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Unreachable_96796(
             &raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this))
                 .base_GraphVisitor_24f2
@@ -6954,6 +7200,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 elements,
                 StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             );
+        // Check if {elements} is not a copy-on-write FixedArray.
+        // Nothing to do if the {elements} are not copy-on-write.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_1e727::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Map>(map), V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_fixed_array_map_3c2a8((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(elements));
         // We need to take a copy of the {elements} and set them up for {object}.
         let copy = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_CallBuiltin_CopyFastSmiOrObjectElements_Arguments_ref_3881_5e498(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &builtin_CopyFastSmiOrObjectElements_Arguments { object });
@@ -6996,6 +7244,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
+        // Check if we need to grow the {elements} backing store.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_1e727::<Object>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_937c0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index), ConstOrV_Word32_u32::new_Word32(elements_length)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(elements));
         // We need to grow the {elements} for {object}.
         let mut new_elements = V::<Object>::new();
@@ -7008,6 +7257,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             }
             _ => {}
         }
+        // Ensure that we were able to grow the {elements}.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ObjectIsSmi_V_Object_c8839(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, new_elements), frame_state, deoptimize_reason::kCouldNotGrowElements, feedback);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_8a75f::<
             Object,
@@ -7076,6 +7326,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 V::<Object>::new_T::<HeapObject>(object),
                 StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             );
+        // Check if {map} is the same as {source_map}.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
             let mut iteration: i32 = 0;
@@ -7091,9 +7342,11 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 {
                     match ElementsTransition::mode(transition) {
                         ElementsTransition::kFastTransition => {
+                            // In-place migration of {object}, just store the {target_map}.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_StoreField_T_FieldAccess_ref_V_Any_3282_278d5::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, object, &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)), V::<Any>::new_T::<Map>(target_map));
                         }
                         ElementsTransition::kSlowTransition => {
+                            // Instance migration, call out to the runtime for {object}.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_CallRuntime_TransitionElementsKind_V_Context_Arguments_ref_4065_b7210(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_NoContextConstant_b4963(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base), &runtime_TransitionElementsKind_Arguments { object, target_map });
                         }
                         _ => {}
@@ -7180,8 +7433,10 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         } != 0
                     {
                         if is_simple {
+                            // In-place migration of {object}, just store the {target_map}.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_StoreField_T_FieldAccess_ref_V_Any_3282_278d5::<HeapObject>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, object, &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)), V::<Any>::new_T::<Map>(target_map));
                         } else {
+                            // Instance migration, call out to the runtime for {object}.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_CallRuntime_TransitionElementsKind_V_Context_Arguments_ref_4065_b7210(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_NoContextConstant_b4963(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base), &runtime_TransitionElementsKind_Arguments { object, target_map });
                         }
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_7cf7e(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, rt::zeroed!(__Cr_tuple_ae173));
@@ -7195,6 +7450,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
         }
+        // Successful transitions jumped to `done`. If we didn't jump, we know the
+        // map is not the target map.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeReason_FeedbackSour_fdf26(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, frame_state, deoptimize_reason::kWrongMap, ElementsTransitionWithMultipleSources::feedback(transition));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_61eea(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
         // Inserting a AssumeMap so that subsequent optimizations know the map of
@@ -7259,33 +7516,33 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                                     while iteration < 3 {
                                         if iteration == 2 {
                                             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_36346(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
-                                        } else if !(iteration == 0 && {
+                                        } else if iteration == 0 && {
                                             bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_f27da(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Object>(candidate_key), V::<MaybeObject>::new_T::<HashTableHole>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<HashTableHole>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_hash_table_hole_value_ee685((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kNone), &raw mut state) as i32;
                                             bound
-                                        } != 0) {
-                                            if iteration == 1 && {
-                                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_89576(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state) as i32;
-                                                bound
-                                            } != 0 {
-                                                {
-                                                    let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
-                                                    let mut iteration: i32 = 0;
-                                                    let mut bound = false as i32;
-                                                    while iteration < 3 {
-                                                        if iteration == 2 {
-                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_36346(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
-                                                        } else if iteration == 0 && {
-                                                            bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_f27da(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadMapField_V_Object_SharedFlag_354ba(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, candidate_key, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))), V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_heap_number_map_285fb((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kNone), &raw mut state) as i32;
-                                                            bound
-                                                        } != 0 {
-                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word64_ConditionWithHint_Label_Word64_ref_tuple_ConstO_3c8d1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadHeapNumberValue_V_HeapNumber_84389(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<HeapNumber>::Cast_T::<Object>(candidate_key))), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_4498c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(key)))), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word64_usize>::new_V_Word64_ref(candidate));
-                                                        }
-                                                        if bound != 0 {
-                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_3b4f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
-                                                        }
-                                                        bound = false as i32;
-                                                        iteration = iteration.wrapping_add(1);
+                                        } != 0 {
+                                            // Deleted entry, continue to the next one.
+                                        } else if iteration == 1 && {
+                                            bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_89576(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                            bound
+                                        } != 0 {
+                                            {
+                                                let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
+                                                let mut iteration: i32 = 0;
+                                                let mut bound = false as i32;
+                                                while iteration < 3 {
+                                                    if iteration == 2 {
+                                                        AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_36346(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
+                                                    } else if iteration == 0 && {
+                                                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_f27da(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadMapField_V_Object_SharedFlag_354ba(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, candidate_key, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false))), V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_heap_number_map_285fb((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kNone), &raw mut state) as i32;
+                                                        bound
+                                                    } != 0 {
+                                                        AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word64_ConditionWithHint_Label_Word64_ref_tuple_ConstO_3c8d1(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_083e8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadHeapNumberValue_V_HeapNumber_84389(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<HeapNumber>::Cast_T::<Object>(candidate_key))), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_4498c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(key)))), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word64_usize>::new_V_Word64_ref(candidate));
                                                     }
+                                                    if bound != 0 {
+                                                        AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_3b4f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
+                                                    }
+                                                    bound = false as i32;
+                                                    iteration = iteration.wrapping_add(1);
                                                 }
                                             }
                                         }
@@ -7376,10 +7633,10 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         )
     }
 
-    // Loads a surrogate pair from {string} starting at {index} and returns the
-    // result encode in {encoding}. Note that UTF32 encoding is identical to the
-    // code point. If the string's {length} is already available, it can be
-    // passed, otherwise it will be loaded when required.
+    /// Loads a surrogate pair from {string} starting at {index} and returns the
+    /// result encode in {encoding}. Note that UTF32 encoding is identical to the
+    /// code point. If the string's {length} is already available, it can be
+    /// passed, otherwise it will be loaded when required.
     #[inline]
     pub unsafe fn turboshaft_LoadSurrogatePairAt_V_String__OptionalV_Word64_V_Word64_UnicodeEnco_d09a0(
         this: *mut Self,
@@ -7435,6 +7692,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
+        // Check if the {code} is a one byte character.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
             let mut iteration: i32 = 0;
@@ -7451,6 +7709,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                     // Load the string for the {code} directly from the roots table.
                     let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeUint32ToUintPtr_V_Word32_73b37(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, code);
                     let entry = V::<String_>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_024a8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_LoadRootRegister_5876c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base), OptionalOpIndex::new_OpIndex(index.base), IsolateData::root_slot_offset(root_index::kFirstSingleCharacterString), MemoryRepresentation::UncompressedTaggedPointer()));
+                    // Use the {entry} from the {table}.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_8a75f::<String_>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(entry));
                 } else if iteration == 1
                     && {
@@ -7492,6 +7751,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
+        // Check if the input is a single code unit.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_1e727::<String_>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_937c0(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(codepoint), ConstOrV_Word32_u32::new(0x10000)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(Self::turboshaft_StringFromSingleCharCode_V_Word32_414e6(this, codepoint)));
         let mut code = V::<WordWithBits<32>>::new();
         match encoding {
@@ -7572,7 +7832,9 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_CodeComment_MessageWithSourceLocation_4759_30415(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, CodeAssembler_MessageWithSourceLocation::new(c"AllocateSeqTwoByteString".as_ptr(), SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_96eac.p() })));
         // Allocate a new string object.
         let mut string = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Allocate_ConstOrV_Word64_usize_AllocationType_Allocation_78a7d::<SeqTwoByteString>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new(SeqTwoByteString::SizeFor(length as i32) as usize), type_, kTaggedAligned);
+        // Set padding to 0.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Initialize_SeqTwoByteString_Uninitialized_SeqTwoByteString_ref_OpIndex_Memo_e3f87(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut string, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Constant_i32_26d4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, 0).base, MemoryRepresentation::Uint32(), kNoWriteBarrier, SeqTwoByteString::SizeFor(length as i32).wrapping_sub(kObjectAlignment as i32));
+        // Initialize remaining fields.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_InitializeField_T_FieldAccessTS_Object_Map_ref_V_Map_3288_133f5::<SeqTwoByteString>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut string, &AccessBuilderTS::ForMap(kMapWriteBarrier), AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_SeqTwoByteStringMapConstant_a0080(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_InitializeField_T_T_ConstOrV_Word32_u32_3288_ce3f3::<SeqTwoByteString, String_>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut string, &AccessBuilderTS::ForStringLength(), ConstOrV_Word32_u32::new(length));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_InitializeField_T_T_ConstOrV_Word32_u32_3288_ce3f3::<SeqTwoByteString, Name>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut string, &AccessBuilderTS::ForNameRawHashField(), ConstOrV_Word32_u32::new(Name::kEmptyHashField as u32));
@@ -7622,6 +7884,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         let _done = rt::guard(done);
         // Compute the mask for the {rhs}.
         let msk = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32Sub_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b8a97(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(right), ConstOrV_Word32_u32::new(1));
+        // Check if the {rhs} is a power of two.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
             let mut iteration: i32 = 0;
@@ -7635,6 +7898,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         bound
                     } != 0
                 {
+                    // The {rhs} is a power of two, just do a fast bit masking.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_da487(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(left), ConstOrV_Word32_u32::new_Word32(msk))));
                 } else if iteration == 1
                     && {
@@ -7642,6 +7906,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                         bound
                     } != 0
                 {
+                    // The {rhs} is not a power of two, do a generic Uint32Mod.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__c4044(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Uint32Mod_ConstOrV_Word32_u32_ConstOrV_Word32_u32_42965(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(left), ConstOrV_Word32_u32::new_Word32(right))));
                 }
                 if bound != 0 {
@@ -7656,8 +7921,8 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         *result
     }
 
-    // Pass {bitfield} = {digit} = OpIndex::Invalid() to construct the canonical
-    // 0n BigInt.
+    /// Pass {bitfield} = {digit} = OpIndex::Invalid() to construct the canonical
+    /// 0n BigInt.
     #[inline]
     pub unsafe fn turboshaft_AllocateBigInt_V_Word32_V_Word64_87e02(
         this: *mut Self,
@@ -7774,7 +8039,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         );
     }
 
-    // `IsNonZero` converts any non-0 value into 1.
+    /// `IsNonZero` converts any non-0 value into 1.
     #[inline]
     pub unsafe fn turboshaft_IsNonZero_V_Word32_af6ca(
         this: *mut Self,
@@ -7819,26 +8084,29 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, is_number, frame_state, deoptimize_reason::kNotAHeapNumber, feedback);
             }
             convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind::kNumberOrUndefined => {
-                let mut state =
-                    rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
-                let mut iteration: i32 = 0;
-                let mut bound = false as i32;
-                while iteration < 3 {
-                    if iteration == 2 {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_36346(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
-                    } else if iteration == 0
-                        && {
-                            bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_0915a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Map>(map), V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_heap_number_map_285fb((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kNone), &raw mut state) as i32;
-                            bound
-                        } != 0
-                    {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Map>(map), V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_undefined_map_84ac3((*this).factory_ as *mut FactoryBase<Factory>)))), frame_state, deoptimize_reason::kNotANumberOrOddball, feedback);
+                {
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_5b2e>>);
+                    let mut iteration: i32 = 0;
+                    let mut bound = false as i32;
+                    while iteration < 3 {
+                        if iteration == 2 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_36346(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_0915a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Map>(map), V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_heap_number_map_285fb((*this).factory_ as *mut FactoryBase<Factory>)))), branch_hint::kNone), &raw mut state) as i32;
+                                bound
+                            } != 0
+                        {
+                            // TODO(nicohartmann@): Consider a separate DeoptimizeReason.
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_87b4b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<MaybeObject>::new_T::<Map>(map), V::<MaybeObject>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_undefined_map_84ac3((*this).factory_ as *mut FactoryBase<Factory>)))), frame_state, deoptimize_reason::kNotANumberOrOddball, feedback);
+                        }
+                        if bound != 0 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_3b4f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
+                        }
+                        bound = false as i32;
+                        iteration = iteration.wrapping_add(1);
                     }
-                    if bound != 0 {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_3b4f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &raw mut state);
-                    }
-                    bound = false as i32;
-                    iteration = iteration.wrapping_add(1);
                 }
             }
             convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind::kNumberOrBoolean => {
@@ -7873,11 +8141,11 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         )
     }
 
-    // Accepts the sequential, internalized and shared one-byte string maps
-    // alike, matching InstanceTypeChecker::IsSeqOneByteString(Tagged<Map>).
-    // Guards on a string constant's map need the whole set: the string can be
-    // internalized or shared in place afterwards, which stores one of the other
-    // maps without changing the layout the guarded code reads.
+    /// Accepts the sequential, internalized and shared one-byte string maps
+    /// alike, matching InstanceTypeChecker::IsSeqOneByteString(Tagged<Map>).
+    /// Guards on a string constant's map need the whole set: the string can be
+    /// internalized or shared in place afterwards, which stores one of the other
+    /// maps without changing the layout the guarded code reads.
     #[inline]
     pub unsafe fn turboshaft_IsSeqOneByteStringMap_V_Map_f4177(this: *mut Self, map: V<Map>) -> V<WordWithBits<32>> {
         let map_bits = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_TruncateWordPtrToWord32_ConstOrV_Word64_usize_ad33c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_BitcastTaggedToWordPtr_V_Object_a4659(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, V::<Object>::new_T::<Map>(map))));
@@ -7956,6 +8224,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         let deprecated = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_da487(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(bitfield3), ConstOrV_Word32_u32::new(BitField_bool_24_1::base_kMask_19afd));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_7405c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, deprecated, frame_state, deoptimize_reason::kWrongMap, feedback);
         let result = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_CallRuntime_TryMigrateInstance_V_Context_Arguments_ref_4065_01273(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_NoContextConstant_b4963(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base), &runtime_TryMigrateInstance_Arguments { heap_object });
+        // TryMigrateInstance returns a Smi value to signal failure.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_ed945(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ObjectIsSmi_V_Object_c8839(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, result), frame_state, deoptimize_reason::kInstanceMigrationFailed, feedback);
     }
 
@@ -7997,7 +8266,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         );
     }
 
-    // TODO(nicohartmann@): Might use the CallBuiltinDescriptors here.
+    /// TODO(nicohartmann@): Might use the CallBuiltinDescriptors here.
     #[inline]
     pub unsafe fn turboshaft_CallBuiltinForBigIntOp_Builtin_initializer_list_OpIndex_13335(
         this: *mut Self,
@@ -8093,6 +8362,11 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         this: *mut Self,
         value: V<WordWithBits<32>>,
     ) -> V<WordWithBits<32>> {
+        // Must match v8::base::hash32 followed by the kSmiHashMask mask (i.e. the
+        // body of SmiHash32 in utils.h). We use rapidhash "mum" on 64-bit
+        // targets; on 32-bit targets the Turboshaft ia32 backend has no 64-bit
+        // integer instruction selection, so we keep Wang's 32-bit mixer.
+
         let key = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_ChangeUint32ToUint64_ConstOrV_Word32_u32_29b7a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(value));
         let a = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word64BitwiseXor_ConstOrV_Word64_usize_ConstOrV_Word64_usize_ba49f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(key), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word64Constant_usize_e928f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, kRapidhashSecret1)));
         let b = AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word64BitwiseXor_ConstOrV_Word64_usize_ConstOrV_Word64_usize_ba49f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(key), ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_Word64Constant_usize_e928f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, kRapidhashSecret2)));
@@ -8113,6 +8387,7 @@ impl MachineLoweringReducer<EmitProjectionReducer_4497> {
         if IsSimpleMapChangeTransition(from, to) {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_StoreField_T_FieldAccess_ref_V_Any_3282_278d5::<JSArray>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, array, &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)), V::<Any>::new_T::<Map>(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, target_map)));
         } else {
+            // Instance migration, call out to the runtime for {array}.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_CallRuntime_TransitionElementsKind_V_Context_Arguments_ref_4065_b7210(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_NoContextConstant_b4963(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base), &runtime_TransitionElementsKind_Arguments { object: V::<HeapObject>::new_T::<JSArray>(array), target_map: AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_HeapConstant_T_2471_df115::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_04bb>(this)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, target_map) });
         }
     }
@@ -8178,8 +8453,10 @@ impl MachineLoweringReducer_ReduceDoubleArrayMinMax_Lambda<EmitProjectionReducer
 }
 
 impl MachineLoweringReducer_CreateSubstring_Lambda_2904<EmitProjectionReducer_4497, Assembler_GraphVisitor_04bb> {
+    /// TODO(marja): Loop 4 bytes at once.
     #[inline]
     pub unsafe fn turboshaft_call_const_d47e0(this: *const Self) -> V<WordWithBits<32>> {
+        // TODO(marja): Loop 4 bytes at once.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_resolve_ConstOrV_Word32_u32_ref_60924(&raw mut (*MachineLoweringReducer::<EmitProjectionReducer_4497>::Asm::<Assembler_GraphVisitor_04bb>((*this).this_)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, &ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_5b2e>>::turboshaft_UintPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_345d6(&raw mut (*MachineLoweringReducer::<EmitProjectionReducer_4497>::Asm::<Assembler_GraphVisitor_04bb>((*this).this_)).base_GraphVisitor_24f2.base.base.base.base.base.base.base, Var_Word64_acbe::turboshaft_to_ConstOrV_Word64_usize_Word64_const_1067_e410f((*this).index as *const Var_Word64_acbe), ConstOrV_Word64_usize::new_Word64(*(*this).length_ptr))))
     }
 }

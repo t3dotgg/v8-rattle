@@ -22,8 +22,8 @@ use crate::test_::unittests::copies::lib::tuple::{
     tuple_cat_ab79, tuple_cat_d6ff, tuple_cat_fe19,
 };
 
-// Store in an array with static linkage, so we can reference it from the
-// {std::string_view} below.
+/// Store in an array with static linkage, so we can reference it from the
+/// {std::string_view} below.
 pub static JoinedStringViews_array: rt::Const<__Cr_array_b7f31<i8, 1>> = rt::Const::new(rt::zeroed());
 
 pub static JoinedStringViews_kFormatPart_73e0_array: rt::Const<__Cr_array_b7f31<i8, 12>> =
@@ -223,6 +223,8 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_21_4459(
 impl base_FormattedString_04b8e {
     pub const kMaxLen: i32 = 1;
 
+    /// Print this FormattedString into an array. Does not allocate any dynamic
+    /// memory. The result lives on the stack of the caller.
     #[inline(always)]
     pub unsafe fn PrintToArray(this: *const Self) -> __Cr_array_b7f31<i8, 1> {
         apply_fn_ref_tuple_ref(Some(PrintFormattedStringToArray_kFormat_1), (*this).parts_)
@@ -328,9 +330,9 @@ pub static FormattedString_usize_kFormat: rt::Const<basic_string_view<i8, char_t
     });
 
 impl FormattedString_i8_array_i32_i8_array_usize {
-    // Add one more part to the FormattedString. Only allowed on r-value ref (i.e.
-    // temporary object) to avoid misuse like `FormattedString<> str; str << 3;`
-    // instead of `auto str = FormattedString{} << 3;`.
+    /// Add one more part to the FormattedString. Only allowed on r-value ref (i.e.
+    /// temporary object) to avoid misuse like `FormattedString<> str; str << 3;`
+    /// instead of `auto str = FormattedString{} << 3;`.
     #[inline]
     pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_0bf37(
         this: *const Self,

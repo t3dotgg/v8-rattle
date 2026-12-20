@@ -136,7 +136,6 @@ impl InvokeParams {
         options
     }
 
-    // static
     pub unsafe fn SetUpForNew(
         isolate: *mut Isolate,
         constructor: DirectHandle<Object>,
@@ -162,7 +161,6 @@ impl InvokeParams {
         params
     }
 
-    // static
     pub unsafe fn SetUpForCall(
         isolate: *mut Isolate,
         callable: DirectHandle<Object>,
@@ -172,6 +170,7 @@ impl InvokeParams {
         let mut params = Self::new();
         params.target = callable;
         params.receiver = NormalizeReceiver(isolate, receiver);
+        // Check for host-defined options argument for scripts.
         params.args = args;
         params.new_target = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
             FactoryBase::<Factory>::internal_undefined_value_cd139(
@@ -186,7 +185,6 @@ impl InvokeParams {
         params
     }
 
-    // static
     pub unsafe fn SetUpForTryCall(
         isolate: *mut Isolate,
         callable: DirectHandle<Object>,
@@ -198,6 +196,7 @@ impl InvokeParams {
         let mut params = Self::new();
         params.target = callable;
         params.receiver = NormalizeReceiver(isolate, receiver);
+        // Check for host-defined options argument for scripts.
         params.args = args;
         params.new_target = DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
             FactoryBase::<Factory>::internal_undefined_value_cd139(
@@ -212,7 +211,6 @@ impl InvokeParams {
         params
     }
 
-    // static
     pub unsafe fn SetUpForRunMicrotasks(isolate: *mut Isolate, microtask_queue: *mut MicrotaskQueue) -> Self {
         let undefined = FactoryBase::<Factory>::internal_undefined_value_cd139(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -296,6 +294,7 @@ pub unsafe fn NewScriptContext(
         SharedFunctionInfo::scope_info(sfi.op_arrow()),
         isolate,
     );
+    // Make sure this is the first time we're running this function.
     rt::check!(
         IsNativeContext_Tagged_HeapObject(
             JSFunction::context(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base
@@ -514,6 +513,10 @@ impl NewScriptContext_Lambda {
 }
 
 pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> MaybeHandle<Object> {
+    // Runtime code must be able to get the "current" isolate from TLS, and this
+    // must equal the isolate we execute in.
+    // If we have PKU support for Wasm, ensure that code is currently write
+    // protected for this thread.
     // api callbacks can be called directly, unless we want to take the detour
     // through JS to set up a frame for break-at-entry.
     if IsJSFunction((*params).target.internal_op_deref_const_1a7e3()) {
@@ -766,17 +769,16 @@ pub unsafe fn InvokeWithTryCatch(isolate: *mut Isolate, params: *const InvokePar
 }
 
 impl Execution {
-    // static
     pub unsafe fn Call(
         isolate: *mut Isolate,
         callable: DirectHandle<Object>,
         receiver: DirectHandle<Object>,
         args: base_Vector_d161b<DirectHandle<Object>>,
     ) -> MaybeHandle<Object> {
+        // Use Execution::CallScript instead for scripts:
         Invoke(isolate, &InvokeParams::SetUpForCall(isolate, callable, receiver, args))
     }
 
-    // static
     pub unsafe fn CallScript(
         isolate: *mut Isolate,
         script_function: DirectHandle<JSFunction>,
@@ -812,7 +814,8 @@ impl Execution {
         )
     }
 
-    // static
+    /// Construct object from function, the caller supplies an array of
+    /// arguments.
     pub unsafe fn New(
         isolate: *mut Isolate,
         constructor: DirectHandle<Object>,
@@ -821,7 +824,6 @@ impl Execution {
         Self::New_DirectHandle_Object(isolate, constructor, constructor, args, side_effect_type::kHasSideEffect)
     }
 
-    // static
     pub unsafe fn New_DirectHandle_Object(
         isolate: *mut Isolate,
         constructor: DirectHandle<Object>,
@@ -841,7 +843,6 @@ impl Execution {
         ))
     }
 
-    // static
     pub unsafe fn TryCallScript(
         isolate: *mut Isolate,
         script_function: DirectHandle<JSFunction>,
@@ -862,7 +863,6 @@ impl Execution {
         )
     }
 
-    // static
     pub unsafe fn TryCall(
         isolate: *mut Isolate,
         callable: DirectHandle<Object>,
@@ -871,13 +871,14 @@ impl Execution {
         message_handling: Execution_MessageHandling,
         exception_out: *mut MaybeDirectHandle<Object>,
     ) -> MaybeDirectHandle<Object> {
+        // Use Execution::TryCallScript instead for scripts:
         InvokeWithTryCatch(
             isolate,
             &InvokeParams::SetUpForTryCall(isolate, callable, receiver, args, message_handling, exception_out),
         )
     }
 
-    // static
+    /// Convenience method for performing RunMicrotasks
     pub unsafe fn TryRunMicrotasks(
         isolate: *mut Isolate,
         microtask_queue: *mut MicrotaskQueue,
@@ -901,6 +902,8 @@ impl Execution {
         object_ref: DirectHandle<Object>,
         packed_args: usize,
     ) {
+        // Runtime code must be able to get the "current" isolate from TLS, and this
+        // must equal the isolate we execute in.
         let mut stub_entry = internal_GeneratedCode_1d149::<GeneratedCode_usize_u32_usize_usize_usize>::new_GeneratedCode_usize_u32_usize_usize_usize(GeneratedCode_usize_u32_usize_usize_usize::internal_FromAddress_Isolate_ptr_usize_37f2c(isolate, Code::instruction_start(wrapper_code.op_arrow().internal_op_arrow_const_e867b().op_arrow())));
         // Save and restore context around invocation and block the
         // allocation of handles without explicit handle scopes.
@@ -940,7 +943,7 @@ pub struct Execution {
     pub _empty: u8,
 }
 
-// Whether to report pending messages, or keep them pending on the isolate.
+/// Whether to report pending messages, or keep them pending on the isolate.
 pub type Execution_MessageHandling = i32;
 pub mod execution_message_handling {
     pub const kReport: i32 = 0;

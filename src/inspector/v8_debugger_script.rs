@@ -239,6 +239,7 @@ impl V8DebuggerScript {
                     current = *__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i);
                 }
             } else {
+                // we assume that returned break locations are sorted.
                 __Cr_vector_BreakLocation_10815::__Cr_push_back_T_7444b(locations, current);
                 current = *__Cr_vector_BreakLocation_10815::op_index(&raw mut allLocations, i);
             }
@@ -379,7 +380,6 @@ impl V8DebuggerScript {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_buildId, buildId);
     }
 
-    // static
     pub unsafe fn GetScriptURL(
         ret: *mut String16,
         isolate: *mut Isolate,
@@ -398,7 +398,6 @@ impl V8DebuggerScript {
         Self::GetScriptName(ret, isolate, script, client);
     }
 
-    // static
     pub unsafe fn GetScriptName(
         ret: *mut String16,
         isolate: *mut Isolate,

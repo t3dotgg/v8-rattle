@@ -176,7 +176,7 @@ use crate::src::zone::zone::Zone;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundCompileScope {
-    // Keep the native module alive while in this scope.
+    /// Keep the native module alive while in this scope.
     pub native_module_: shared_ptr<NativeModule, *mut NativeModule>,
 }
 
@@ -206,13 +206,13 @@ pub const kBlockingLiftoff: CompilationPhase = 0;
 pub const kNonblocking: CompilationPhase = 1;
 pub const kNumPhases: CompilationPhase = (kNonblocking as i32 + 1) as u32;
 
-// A set of work-stealing queues (vectors of units). Each background compile
-// task owns one of the queues and steals from all others once its own queue
-// runs empty.
+/// A set of work-stealing queues (vectors of units). Each background compile
+/// task owns one of the queues and steals from all others once its own queue
+/// runs empty.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationUnitQueues {
-    // {queues_mutex_} protectes {queues_};
+    /// {queues_mutex_} protectes {queues_};
     pub queues_mutex_: Mutex,
     pub queues_: vector_unique_ptr_QueueImpl,
     pub num_imported_functions_: i32,
@@ -234,7 +234,7 @@ impl CompilationUnitQueues {
     }
 }
 
-// Public API for QueueImpl.
+/// Public API for QueueImpl.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationUnitQueues_Queue {
@@ -251,14 +251,14 @@ impl CompilationUnitQueues {
         CompilationUnitQueues_BigUnitsQueue::ctor(&raw mut (*this).big_units_queue_);
         rt::construct_array(
             &raw mut (*this).num_units_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-            2usize,
+            rt::len(&raw const (*this).num_units_),
             |e_1| *e_1 = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1(),
         );
         (*this).num_priority_units_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).top_tier_compiled_ = unique_ptr_atomic_bool_array::__Cr_new_435_2f58f();
         (*this).next_queue_to_add = atomic_i32::__Cr_new_T_c444d(0);
         // Add one first queue, to add units to.
-        vector_unique_ptr_QueueImpl::__Cr_emplace_back_T_1088_e9251(
+        vector_unique_ptr_QueueImpl::__Cr_emplace_back_T_1091_e9251(
             &raw mut (*this).queues_,
             &mut rt::scoped(make_unique_QueueImpl_0(0)).0,
         );
@@ -283,12 +283,14 @@ impl CompilationUnitQueues {
         let mut num_queues = vector_unique_ptr_QueueImpl::size(&raw const (*this).queues_) as i32;
         while num_queues < required_queues {
             let steal_from = num_queues.wrapping_add(1);
-            vector_unique_ptr_QueueImpl::__Cr_emplace_back_T_1088_e9251(
+            vector_unique_ptr_QueueImpl::__Cr_emplace_back_T_1091_e9251(
                 &raw mut (*this).queues_,
                 &mut rt::scoped(make_unique_QueueImpl_0(steal_from)).0,
             );
             num_queues = num_queues.wrapping_add(1);
         }
+        // Update the {publish_limit}s of all queues.
+
         // We want background threads to publish regularly (to avoid contention when
         // they are all publishing at the end). On the other side, each publishing
         // has some overhead (part of it for synchronizing between threads), so it
@@ -354,7 +356,9 @@ impl CompilationUnitQueues {
                 &raw mut queue_to_add,
                 Self::next_task_id(this, queue_to_add, vector_unique_ptr_QueueImpl::size(&raw const (*this).queues_)),
                 memory_order_relaxed,
-            ) {}
+            ) {
+                // Retry with updated {queue_to_add}.
+            }
             (*vector_unique_ptr_QueueImpl::op_index(&raw mut (*this).queues_, queue_to_add as usize)).get()
         };
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*queue).mutex));
@@ -445,7 +449,9 @@ impl CompilationUnitQueues {
             &raw mut queue_to_add,
             Self::next_task_id(this, queue_to_add, vector_unique_ptr_QueueImpl::size(&raw const (*this).queues_)),
             memory_order_relaxed,
-        ) {}
+        ) {
+            // Retry with updated {queue_to_add}.
+        }
         {
             let queue = (*vector_unique_ptr_QueueImpl::op_index(&raw mut (*this).queues_, queue_to_add as usize)).get();
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*queue).mutex));
@@ -463,9 +469,9 @@ impl CompilationUnitQueues {
         }
     }
 
-    // Get the current number of units in the queue for |phase|. This is only a
-    // momentary snapshot, it's not guaranteed that {GetNextUnit} returns a unit
-    // if this method returns non-zero.
+    /// Get the current number of units in the queue for |phase|. This is only a
+    /// momentary snapshot, it's not guaranteed that {GetNextUnit} returns a unit
+    /// if this method returns non-zero.
     #[inline]
     pub unsafe fn GetSizeForPhase(this: *const Self, phase: CompilationPhase) -> usize {
         __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -490,8 +496,8 @@ impl CompilationUnitQueues {
         );
     }
 
-    // Functions bigger than {kBigUnitsLimit} will be compiled first, in ascending
-    // order of their function body size.
+    /// Functions bigger than {kBigUnitsLimit} will be compiled first, in ascending
+    /// order of their function body size.
     pub const kBigUnitsLimit: usize = 4096;
 }
 
@@ -529,16 +535,19 @@ impl CompilationUnitQueues_NonblockingPriorityUnit {
 #[derive(Clone, Copy)]
 pub struct CompilationUnitQueues_BigUnitsQueue {
     pub mutex: Mutex,
-    // Can be read concurrently to check whether any elements are in the queue.
+    /// Can be read concurrently to check whether any elements are in the queue.
     pub has_units: [__Cr_atomic_d82f7<bool, __atomic_base_bool_0>; kNumPhases as usize],
-    // Protected by {mutex}:
+    /// Protected by {mutex}:
     pub units: [priority_queue_BigUnit_77dd; kNumPhases as usize],
 }
 
 impl CompilationUnitQueues_BigUnitsQueue {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        rt::destroy_array(&raw mut (*this).units as *mut priority_queue_BigUnit_77dd, 2usize);
+        rt::destroy_array(
+            &raw mut (*this).units as *mut priority_queue_BigUnit_77dd,
+            rt::len(&raw const (*this).units),
+        );
         Mutex::dtor(&raw mut (*this).mutex);
     }
 
@@ -547,25 +556,27 @@ impl CompilationUnitQueues_BigUnitsQueue {
         Mutex::ctor(&raw mut (*this).mutex);
         rt::construct_array(
             &raw mut (*this).has_units as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-            2usize,
+            rt::len(&raw const (*this).has_units),
             |e_1| *e_1 = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
         );
-        rt::construct_array(&raw mut (*this).units as *mut priority_queue_BigUnit_77dd, 2usize, |e_2| {
-            *e_2 = priority_queue_BigUnit_77dd::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).units as *mut priority_queue_BigUnit_77dd,
+            rt::len(&raw const (*this).units),
+            |e_2| *e_2 = priority_queue_BigUnit_77dd::new(),
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationUnitQueues_QueueImpl {
-    // Number of units after which the task processing this queue should publish
-    // compilation results. Updated (reduced, using relaxed ordering) when new
-    // queues are allocated. If there is only one thread running, we can delay
-    // publishing arbitrarily.
+    /// Number of units after which the task processing this queue should publish
+    /// compilation results. Updated (reduced, using relaxed ordering) when new
+    /// queues are allocated. If there is only one thread running, we can delay
+    /// publishing arbitrarily.
     pub publish_limit: atomic_i32,
     pub mutex: Mutex,
-    // All fields below are protected by {mutex}.
+    /// All fields below are protected by {mutex}.
     pub units: [vector_WasmCompilationUnit; kNumPhases as usize],
     pub nonblocking_priority_units: priority_queue_20e0,
     pub next_steal_task_id: i32,
@@ -575,7 +586,7 @@ impl CompilationUnitQueues_QueueImpl {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         priority_queue_20e0::__Cr_dtor_ec3f5(&raw mut (*this).nonblocking_priority_units);
-        rt::destroy_array(&raw mut (*this).units as *mut vector_WasmCompilationUnit, 2usize);
+        rt::destroy_array(&raw mut (*this).units as *mut vector_WasmCompilationUnit, rt::len(&raw const (*this).units));
         Mutex::dtor(&raw mut (*this).mutex);
     }
 
@@ -583,9 +594,11 @@ impl CompilationUnitQueues_QueueImpl {
     pub unsafe fn ctor(this: *mut Self, next_steal_task_id: i32) {
         (*this).publish_limit = atomic_i32::__Cr_new_T_c444d(kMaxInt);
         Mutex::ctor(&raw mut (*this).mutex);
-        rt::construct_array(&raw mut (*this).units as *mut vector_WasmCompilationUnit, 2usize, |e_1| {
-            *e_1 = vector_WasmCompilationUnit::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).units as *mut vector_WasmCompilationUnit,
+            rt::len(&raw const (*this).units),
+            |e_1| *e_1 = vector_WasmCompilationUnit::new(),
+        );
         (*this).nonblocking_priority_units = priority_queue_20e0::new();
         (*this).next_steal_task_id = next_steal_task_id;
     }
@@ -746,10 +759,10 @@ impl CompilationUnitQueues {
         __Cr_optional_15d95::<WasmCompilationUnit>::__Cr_new_0c043()
     }
 
-    // Steal units of {wanted_phase} from {steal_from_task_id} to {queue}. Return
-    // first stolen unit (rest put in queue of {task_id}), or {nullopt} if
-    // {steal_from_task_id} had no units of {wanted_phase}.
-    // Hold a shared lock on {queues_mutex_} when calling this method.
+    /// Steal units of {wanted_phase} from {steal_from_task_id} to {queue}. Return
+    /// first stolen unit (rest put in queue of {task_id}), or {nullopt} if
+    /// {steal_from_task_id} had no units of {wanted_phase}.
+    /// Hold a shared lock on {queues_mutex_} when calling this method.
     #[inline]
     pub unsafe fn StealUnitsAndGetFirst(
         this: *mut Self,
@@ -803,9 +816,9 @@ impl CompilationUnitQueues {
         returned_unit
     }
 
-    // Steal one priority unit from {steal_from_task_id} to {task_id}. Return
-    // stolen unit, or {nullopt} if {steal_from_task_id} had no priority units.
-    // Hold a shared lock on {queues_mutex_} when calling this method.
+    /// Steal one priority unit from {steal_from_task_id} to {task_id}. Return
+    /// stolen unit, or {nullopt} if {steal_from_task_id} had no priority units.
+    /// Hold a shared lock on {queues_mutex_} when calling this method.
     #[inline]
     pub unsafe fn StealNonblockingPriorityUnit(
         this: *mut Self,
@@ -914,60 +927,66 @@ impl CompilationUnitQueues_Queue {
     }
 }
 
-// The {CompilationStateImpl} keeps track of the compilation state of the
-// owning NativeModule, i.e. which functions are left to be compiled.
-// It contains a task manager to allow parallel and asynchronous background
-// compilation of functions.
-// Its public interface {CompilationState} lives in compilation-environment.h.
+/// The {CompilationStateImpl} keeps track of the compilation state of the
+/// owning NativeModule, i.e. which functions are left to be compiled.
+/// It contains a task manager to allow parallel and asynchronous background
+/// compilation of functions.
+/// Its public interface {CompilationState} lives in compilation-environment.h.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationStateImpl {
     pub native_module_: *mut NativeModule,
     pub native_module_weak_: weak_ptr<NativeModule>,
-    // Compilation error, atomically updated. This flag can be updated and read
-    // using relaxed semantics.
+    /// Compilation error, atomically updated. This flag can be updated and read
+    /// using relaxed semantics.
     pub compile_failed_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // True if compilation was cancelled and worker threads should return. This
-    // flag can be updated and read using relaxed semantics.
+    /// True if compilation was cancelled and worker threads should return. This
+    /// flag can be updated and read using relaxed semantics.
     pub compile_cancelled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub compilation_unit_queues_: CompilationUnitQueues,
-    // This mutex protects all information of this {CompilationStateImpl} which is
-    // being accessed concurrently.
+    /// This mutex protects all information of this {CompilationStateImpl} which is
+    /// being accessed concurrently.
     pub mutex_: Mutex,
-    // The compile job handles, initialized right after construction of
-    // {CompilationStateImpl}.
+    /// The compile job handles, initialized right after construction of
+    /// {CompilationStateImpl}.
     pub blocking_liftoff_compile_job_: unique_ptr_JobHandle,
     pub nonblocking_compile_job_: unique_ptr_JobHandle,
     pub compilation_id_: i32,
-    // Features detected to be used in this module. Features can be detected
-    // as a module is being compiled.
+    /// Features detected to be used in this module. Features can be detected
+    /// as a module is being compiled.
     pub detected_features_: __Cr_atomic_d82f7<WasmDetectedFeatures, __atomic_base_WasmDetectedFeatures_0>,
-    // Abstraction over the storage of the wire bytes. Held in a shared_ptr so
-    // that background compilation jobs can keep the storage alive while
-    // compiling.
+    //
+    // Protected by {mutex_}:
+    /// Abstraction over the storage of the wire bytes. Held in a shared_ptr so
+    /// that background compilation jobs can keep the storage alive while
+    /// compiling.
     pub wire_bytes_storage_: shared_ptr<WireBytesStorage, *mut WireBytesStorage>,
-    // This mutex protects the callbacks vector, and the counters used to
-    // determine which callbacks to call. The counters plus the callbacks
-    // themselves need to be synchronized to ensure correct order of events.
+    // End of fields protected by {mutex_}.
+    //
+    /// This mutex protects the callbacks vector, and the counters used to
+    /// determine which callbacks to call. The counters plus the callbacks
+    /// themselves need to be synchronized to ensure correct order of events.
     pub callbacks_mutex_: Mutex,
-    // Callbacks to be called on compilation events.
+    //
+    // Protected by {callbacks_mutex_}:
+    /// Callbacks to be called on compilation events.
     pub callbacks_: vector_f59a,
-    // Events that already happened.
+    /// Events that already happened.
     pub finished_events_: EnumSet<u8, i32>,
     pub outstanding_blocking_units_: i32,
-    // The amount of generated top tier code since the last
-    // {kFinishedCompilationChunk} event.
+    /// The amount of generated top tier code since the last
+    /// {kFinishedCompilationChunk} event.
     pub bytes_since_last_chunk_: usize,
-    // One byte per declared function, see bitfields defined below.
-    // This vector is initialized once to the right size, updates are *usually*
-    // protected by the {callbacks_mutes_}, with exceptions during
-    // initialization (see comment in
-    // {CompilationStateImpl::InitializeCompilationUnitForSingleFunction}).
+    /// One byte per declared function, see bitfields defined below.
+    /// This vector is initialized once to the right size, updates are *usually*
+    /// protected by the {callbacks_mutes_}, with exceptions during
+    /// initialization (see comment in
+    /// {CompilationStateImpl::InitializeCompilationUnitForSingleFunction}).
     pub compilation_progress_: UniqueArray<u8, *mut u8>,
-    // The timestamp of the last nonblocking compilation.
-    // This field is updated on every publishing of nonblocking code, and is reset
-    // once caching is triggered. Hence it also informs whether a caching task is
-    // currently being scheduled (whenever this is set).
+    /// The timestamp of the last nonblocking compilation.
+    /// This field is updated on every publishing of nonblocking code, and is reset
+    /// once caching is triggered. Hence it also informs whether a caching task is
+    /// currently being scheduled (whenever this is set).
     pub last_nonblocking_compilation_timestamp_: TimeTicks,
     pub publish_state_: [CompilationStateImpl_PublishState; kNumPhases as usize],
 }
@@ -985,7 +1004,10 @@ impl CompilationStateImpl {
             let this_4 = (*this).nonblocking_compile_job_.op_arrow();
             ((**(this_4 as *const *const JobHandle_vtable)).CancelAndDetach)(this_4);
         }
-        rt::destroy_array(&raw mut (*this).publish_state_ as *mut CompilationStateImpl_PublishState, 2usize);
+        rt::destroy_array(
+            &raw mut (*this).publish_state_ as *mut CompilationStateImpl_PublishState,
+            rt::len(&raw const (*this).publish_state_),
+        );
         UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).compilation_progress_);
         vector_f59a::__Cr_dtor_f61cd(&raw mut (*this).callbacks_);
         Mutex::dtor(&raw mut (*this).callbacks_mutex_);
@@ -998,9 +1020,9 @@ impl CompilationStateImpl {
     }
 }
 
-// {kCancelUnconditionally}: Cancel all compilation.
-// {kCancelInitialCompilation}: Cancel all compilation if initial (blocking)
-// compilation is not finished yet.
+/// {kCancelUnconditionally}: Cancel all compilation.
+/// {kCancelInitialCompilation}: Cancel all compilation if initial (blocking)
+/// compilation is not finished yet.
 pub type CompilationStateImpl_CancellationPolicy = u32;
 impl CompilationStateImpl {
     pub const kCancelUnconditionally: CompilationStateImpl_CancellationPolicy = 0;
@@ -1082,14 +1104,17 @@ impl CompilationStateImpl {
     #[inline]
     pub unsafe fn set_compilation_id(this: *mut Self, compilation_id: i32) { (*this).compilation_id_ = compilation_id; }
 
-    // The compilation id to identify trace events linked to this compilation.
+    /// The compilation id to identify trace events linked to this compilation.
     pub const kInvalidCompilationID: i32 = -1;
 }
+
+// End of fields protected by {callbacks_mutex_}.
+//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationStateImpl_PublishState {
-    // {mutex_} protects {publish_queue_} and {publisher_running_}.
+    /// {mutex_} protects {publish_queue_} and {publisher_running_}.
     pub mutex_: Mutex,
     pub publish_queue_: vector_UnpublishedWasmCode,
     pub publisher_running_: bool,
@@ -1176,6 +1201,9 @@ impl BackgroundCompileScope {
 }
 
 impl CompilationState {
+    //
+    // PIMPL implementation of {CompilationState}.
+
     pub unsafe fn dtor(this: *mut Self) { CompilationStateImpl::dtor(local_Impl_CompilationState_ptr_24dd7(this)); }
 
     pub unsafe fn InitCompileJob(this: *mut Self) {
@@ -1227,6 +1255,9 @@ impl CompilationState {
         CompilationStateImpl::TierUpAllFunctions(local_Impl_CompilationState_ptr_24dd7(this));
     }
 
+    /// By default, only one top-tier compilation task will be executed for each
+    /// function. These functions allow resetting that counter, to be used when
+    /// optimized code is intentionally thrown away and should be re-created.
     pub unsafe fn AllowAnotherTopTierJob(this: *mut Self, func_index: u32) {
         CompilationStateImpl::AllowAnotherTopTierJob(local_Impl_CompilationState_ptr_24dd7(this), func_index);
     }
@@ -1267,7 +1298,9 @@ impl CompilationState {
         CompilationStateImpl::PublishCode(ret, local_Impl_CompilationState_ptr_24dd7(this), unpublished_code);
     }
 
-    // static
+    /// The CompilationState keeps a {std::weak_ptr} back to the {NativeModule}
+    /// such that it can keep it alive (by regaining a {std::shared_ptr}) in
+    /// certain scopes.
     pub unsafe fn New(
         native_module: *const shared_ptr<NativeModule, *mut NativeModule>,
         detected_features: WasmDetectedFeatures,
@@ -1281,6 +1314,8 @@ impl CompilationState {
         CompilationStateImpl::detected_features(local_Impl_CompilationState_ptr_0be39(this))
     }
 
+    /// Update the set of detected features. Returns any features that were not
+    /// detected previously.
     pub unsafe fn UpdateDetectedFeatures(
         this: *mut Self,
         detected_features: WasmDetectedFeatures,
@@ -1289,6 +1324,9 @@ impl CompilationState {
     }
 }
 
+// End of PIMPL implementation of {CompilationState}.
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExecutionTierPair {
@@ -1296,10 +1334,10 @@ pub struct ExecutionTierPair {
     pub nonblocking_tier: ExecutionTier,
 }
 
-// Pass the debug state as a separate parameter to avoid data races: the debug
-// state may change between its use here and its use at the call site. To have
-// a consistent view on the debug state, the caller reads the debug state once
-// and then passes it to this function.
+/// Pass the debug state as a separate parameter to avoid data races: the debug
+/// state may change between its use here and its use at the call site. To have
+/// a consistent view on the debug state, the caller reads the debug state once
+/// and then passes it to this function.
 pub unsafe fn GetDefaultTiersPerModule(
     native_module: *mut NativeModule,
     is_in_debug_state: DebugState,
@@ -1360,9 +1398,9 @@ pub unsafe fn GetLazyCompilationTiers(
     tiers
 }
 
-// The {CompilationUnitBuilder} builds compilation units and stores them in an
-// internal buffer. The buffer is moved into the working queue of the
-// {CompilationStateImpl} when {Commit} is called.
+/// The {CompilationUnitBuilder} builds compilation units and stores them in an
+/// internal buffer. The buffer is moved into the working queue of the
+/// {CompilationStateImpl} when {Commit} is called.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationUnitBuilder {
@@ -1487,6 +1525,7 @@ impl CompileLazyTimingScope {
     }
 }
 
+/// Triggered by the WasmCompileLazy builtin.
 pub unsafe fn CompileLazy(isolate: *mut Isolate, native_module: *mut NativeModule, func_index: i32) {
     let mut counters = Isolate::counters(isolate);
     // Put the timer scope around everything, including the {CodeSpaceWriteScope}
@@ -1524,12 +1563,18 @@ pub unsafe fn CompileLazy(isolate: *mut Isolate, native_module: *mut NativeModul
     );
     let _result = rt::guard(result);
     CompilationStateImpl::OnDetectedFeatures(compilation_state, detected_features);
+    // The module was fully validated before starting its execution, so lazy
+    // compilation cannot fail.
     rt::check!(WasmCompilationResult::succeeded(result), V8_Fatal, c"result.succeeded()");
     rt::local!(code_ref_scope, WasmCodeRefScope);
     WasmCodeRefScope::ctor(code_ref_scope);
     let _code_ref_scope = rt::guard(code_ref_scope);
     let mut code = NativeModule::PublishCode(native_module, NativeModule::AddCompiledCode(native_module, result));
     if code.is_null() {
+        // Publishing only fails when well-known import assumptions in TurboFan code
+        // were invalidated concurrently. Simply return; jumping to the jump table
+        // slot will retry lazy compilation (unless another thread compiled the
+        // function in the meantime).
         return;
     }
     if NativeModule::log_code(native_module) {
@@ -1562,8 +1607,8 @@ pub struct FeedbackMaker {
     pub targets_cache_: __Cr_array_b7f31<i32, 4>,
     pub counts_cache_: __Cr_array_b7f31<i32, 4>,
     pub has_non_inlineable_targets_: bool,
-    // If we add more call targets than kMaxPolymorphism while processing the
-    // feedback, treat it as megamorphic.
+    /// If we add more call targets than kMaxPolymorphism while processing the
+    /// feedback, treat it as megamorphic.
     pub is_megamorphic_: bool,
 }
 
@@ -1645,6 +1690,14 @@ impl FeedbackMaker {
             return;
         }
         let target_truncated_smi = Cast_Smi_Object_Tagged(target_truncated_obj, SourceLocation::CurrentIfDebug());
+        // We need to map a truncated call target back to a function index.
+        // Generally there may be multiple jump tables if code spaces are far apart
+        // (to ensure that direct calls can always use a near call to the closest
+        // jump table).
+        // However, here we are always handling call targets that are originally
+        // from the `WasmDispatchTable`, whose entries are always targets pointing
+        // into the main jump table, so we only need to check against that.
+
         // Feedback data is untrusted. An invalid handle could lead to an OOB read
         // from the `WasmCodePointerTable`, which either crashes or returns some
         // garbage. Only look up the target address in the current NativeModule: a
@@ -1804,8 +1857,8 @@ impl FeedbackMaker {
     #[inline]
     pub unsafe fn set_megamorphic(this: *mut Self) { (*this).is_megamorphic_ = true; }
 
-    // {GetResult} can only be called on a r-value reference to make it more
-    // obvious at call sites that {this} should not be used after this operation.
+    /// {GetResult} can only be called on a r-value reference to make it more
+    /// obvious at call sites that {this} should not be used after this operation.
     #[inline]
     pub unsafe fn GetResult(ret: *mut UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>, this: *mut Self) {
         UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::ctor_CallSiteFeedback(ret, &raw mut (*this).result_);
@@ -1893,6 +1946,7 @@ impl TransitiveTypeFeedbackProcessor {
         let checked_feedback_length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
             &mut FixedArrayBase::ulength(feedback.op_arrow() as *const FixedArrayBase),
         );
+        // The first slot is reserved for total invocation count.
         let _cmp = CmpEQImpl_usize(
             checked_feedback_length,
             call_targets
@@ -1933,6 +1987,7 @@ impl TransitiveTypeFeedbackProcessor {
                 // avoid this (similar to how we do for call_ref/call_indirect today).
                 FeedbackMaker::AddCall(&raw mut fm, sentinel_or_target as i32, count);
             } else if IsSmi_Tagged_Object(second_slot) && Smi::ToInt(second_slot) == 0 {
+                // Uninitialized call_ref or call_indirect.
                 if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
                     PrintF(
                         c"[function %d: call #%d: uninitialized]\n".as_ptr(),
@@ -1944,6 +1999,7 @@ impl TransitiveTypeFeedbackProcessor {
                     );
                 }
             } else if IsWasmFuncRef(first_slot) {
+                // Monomorphic call_ref.
                 let count = Smi::ToInt(second_slot);
                 FeedbackMaker::AddCallRefCandidate(
                     &raw mut fm,
@@ -1954,6 +2010,7 @@ impl TransitiveTypeFeedbackProcessor {
                     count,
                 );
             } else if IsSmi_Tagged_Object(first_slot) || IsCrossInstanceCall(first_slot, (*this).isolate_) {
+                // Monomorphic call_indirect.
                 let count = Smi::ToInt(second_slot);
                 FeedbackMaker::AddCallIndirectCandidate(&raw mut fm, first_slot, count);
             } else if IsFixedArray(first_slot) {
@@ -2053,6 +2110,10 @@ impl TransitiveTypeFeedbackProcessor {
                                 old_target_function_index,
                                 CallSiteFeedback::call_count(old_feedback, j),
                             );
+                            // There shouldn't be any imported functions in there as they can't
+                            // be inlined. If this DCHECK is invalidated,
+                            // has_non_inlineable_targets_ would need to be updated here to
+                            // reflect that.
                         }
                         j = j.wrapping_add(1);
                     }
@@ -2185,6 +2246,9 @@ pub unsafe fn InitializeCompilationForTesting(native_module: *mut NativeModule) 
     );
 }
 
+/// Publish a set of detected features in a given isolate. If this is the initial
+/// compilation, also the "kWasmModuleCompilation" use counter is incremented to
+/// serve as a baseline for the other detected features.
 pub unsafe fn PublishDetectedFeatures(
     detected_features: WasmDetectedFeatures,
     isolate: *mut Isolate,
@@ -2329,21 +2393,21 @@ pub static PublishDetectedFeatures_kUseCounters: rt::Const<[pair<i32, u32>; 25]>
     },
 ]);
 
-// Returns the start offset of a given import, for use in error messages.
-// The module_name payload is preceded by an i32v giving its length. That i32v
-// is preceded by another i32v, which is either a type index (specifying the
-// type of the previous import) or the imports count (in case of the first
-// import). So we scan backwards as long as we find non-last LEB bytes there.
+/// Returns the start offset of a given import, for use in error messages.
+/// The module_name payload is preceded by an i32v giving its length. That i32v
+/// is preceded by another i32v, which is either a type index (specifying the
+/// type of the previous import) or the imports count (in case of the first
+/// import). So we scan backwards as long as we find non-last LEB bytes there.
 pub unsafe fn ImportStartOffset(wire_bytes: base_Vector_d161b<u8>, module_name_start: u32) -> u32 {
-    let mut offset = module_name_start.wrapping_sub(1);
+    let mut offset = module_name_start.wrapping_sub(1); // Last byte of the string length.
     while offset > 0 && (*wire_bytes.op_index(offset.wrapping_sub(1) as usize) & 0x80) != 0 {
         offset = offset.wrapping_sub(1);
     }
     offset
 }
 
-// Validates the signatures of recognized compile-time imports, and stores
-// them on the {module}'s {well_known_imports} list.
+/// Validates the signatures of recognized compile-time imports, and stores
+/// them on the {module}'s {well_known_imports} list.
 pub unsafe fn ValidateAndSetBuiltinImports(
     ret: *mut WasmError,
     module: *const WasmModule,
@@ -3257,6 +3321,8 @@ pub unsafe fn ValidateAndSetBuiltinImports(
         }
         i = i.wrapping_add(1);
     }
+    // We're operating on a fresh WasmModule instance here, so we don't need to
+    // check for incompatibilities with previously seen imports.
     // The "Initialize" call is currently only safe when the decoder has allocated
     // storage, which it allocates when there is an imports section.
     if (*module).num_imported_functions != 0 {
@@ -3289,13 +3355,14 @@ pub unsafe fn GetCompilationEventName(unit: WasmCompilationUnit, env: *const Com
 
 pub const kMainTaskId: u8 = 0;
 
-// Run by the {BackgroundCompileJob} (on any thread).
+/// Run by the {BackgroundCompileJob} (on any thread).
 pub unsafe fn ExecuteCompilationUnits(
     mut native_module: weak_ptr<NativeModule>,
     delegate: *mut JobDelegate,
     phase: CompilationPhase,
 ) -> CompilationExecutionResult {
     let _native_module = rt::guard(&raw mut native_module);
+    // Compilation must be disabled in jitless mode.
     rt::check!(!FlagValues::wasm_jitless.to_bool(), V8_Fatal, c"!v8_flags.wasm_jitless");
     // These fields are initialized in a {BackgroundCompileScope} before
     // starting compilation.
@@ -3383,6 +3450,7 @@ pub unsafe fn ExecuteCompilationUnits(
             );
             let compilation_succeeded = WasmCompilationResult::succeeded(result);
             let result_tier = (*result).result_tier;
+            // We don't eagerly compile import wrappers any more.
             vector_WasmCompilationResult::emplace_back_WasmCompilationResult(&raw mut results_to_publish, result);
             let yield_ =
                 !delegate.is_null() && ((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate);
@@ -3493,6 +3561,9 @@ pub unsafe fn ValidateFunctions(ret: *mut WasmError, native_module: *const Nativ
     );
     let _result = rt::guard(ret);
     if !WasmError::has_error(ret) {
+        // This function is called before the NativeModule is finished; all detected
+        // features will be published afterwards anyway, so ignore the return value
+        // here.
         let unused_tmp_array_for_use_macro: [Use; 1] =
             [Use::new::<WasmDetectedFeatures>(&mut CompilationState::UpdateDetectedFeatures(
                 NativeModule::compilation_state(native_module),
@@ -3774,8 +3845,8 @@ pub unsafe fn CompileToNativeModule(
     shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(&raw mut native_module)
 }
 
-// A closure to run a compilation step (either as foreground or background
-// task) and schedule the next step(s), if any.
+/// A closure to run a compilation step (either as foreground or background
+/// task) and schedule the next step(s), if any.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_CompileStep_vtable {
@@ -3849,7 +3920,7 @@ impl AsyncCompileJob_CompileStep {
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_CompileTask {
     pub base: CancelableTask,
-    // {job_} will be cleared to cancel a pending task.
+    /// {job_} will be cleared to cancel a pending task.
     pub job_: *mut AsyncCompileJob,
     pub on_foreground_: bool,
 }
@@ -4022,6 +4093,8 @@ impl AsyncCompileJob {
         );
     }
 
+    /// Start asynchronous decoding; this triggers the full asynchronous
+    /// (non-streaming) compilation.
     pub unsafe fn StartAsyncDecoding(this: *mut Self) { Self::DoAsync_DecodeModule(this); }
 
     pub unsafe fn Abort(this: *mut Self) {
@@ -4054,9 +4127,9 @@ impl AsyncCompileJob {
     }
 }
 
-// {ValidateFunctionsStreamingJobData} holds information that is shared between
-// the {AsyncStreamingProcessor} and the {ValidateFunctionsStreamingJob}. It
-// lives in the {AsyncStreamingProcessor} and is updated from both classes.
+/// {ValidateFunctionsStreamingJobData} holds information that is shared between
+/// the {AsyncStreamingProcessor} and the {ValidateFunctionsStreamingJob}. It
+/// lives in the {AsyncStreamingProcessor} and is updated from both classes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValidateFunctionsStreamingJobData {
@@ -4082,7 +4155,7 @@ impl ValidateFunctionsStreamingJobData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValidateFunctionsStreamingJobData_Unit {
-    // {func_index == -1} represents an "invalid" unit.
+    /// {func_index == -1} represents an "invalid" unit.
     pub func_index: i32,
     pub code: base_Vector_d161b<u8>,
 }
@@ -4091,7 +4164,7 @@ impl ValidateFunctionsStreamingJobData_Unit {
     #[inline]
     pub unsafe fn new() -> Self { Self { func_index: -1, code: base_Vector_d161b::<u8>::new() } }
 
-    // Check whether the unit is valid.
+    /// Check whether the unit is valid.
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool { (*this).func_index >= 0 }
 }
@@ -4134,6 +4207,7 @@ impl ValidateFunctionsStreamingJobData {
             &raw const (*this).end_of_available_units.base,
             memory_order_relaxed,
         );
+        // Check invariant: {next <= end}.
         *ptr = ValidateFunctionsStreamingJobData_Unit { func_index: declared_func_index, code };
         ptr = ptr.add(1);
         // Use release semantics, so whoever loads this pointer (using acquire
@@ -4171,8 +4245,8 @@ impl ValidateFunctionsStreamingJobData {
         rt::ptr_diff(end, next) as usize
     }
 
-    // Retrieve one unit to validate; returns an "invalid" unit if nothing is in
-    // the queue.
+    /// Retrieve one unit to validate; returns an "invalid" unit if nothing is in
+    /// the queue.
     #[inline]
     pub unsafe fn GetUnit(this: *mut Self) -> ValidateFunctionsStreamingJobData_Unit {
         // Use an acquire load to synchronize with the store in {AddUnit}. All units
@@ -4194,6 +4268,7 @@ impl ValidateFunctionsStreamingJobData {
             ) {
                 return *next;
             }
+            // Otherwise retry with updated {next} pointer.
         }
         ValidateFunctionsStreamingJobData_Unit { func_index: -1, code: base_Vector_d161b::<u8>::new() }
     }
@@ -4211,7 +4286,9 @@ impl ValidateFunctionsStreamingJobData {
                 old_features.base.base_op_or_T_const_10227(new_detected_features.base),
             ),
             memory_order_relaxed,
-        ) {}
+        ) {
+            // Retry with updated {old_features}.
+        }
     }
 }
 
@@ -4308,9 +4385,9 @@ impl ValidateFunctionsStreamingJob {
     }
 }
 
-// This class bridges the {StreamingDecoder} and the {AsyncCompileJob}.
-// It receives byte chunks from the decoder and drives the compilation steps
-// of the job.
+/// This class bridges the {StreamingDecoder} and the {AsyncCompileJob}.
+/// It receives byte chunks from the decoder and drives the compilation steps
+/// of the job.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncStreamingProcessor {
@@ -4323,9 +4400,9 @@ pub struct AsyncStreamingProcessor {
     pub before_code_section_: bool,
     pub validate_functions_job_data_: ValidateFunctionsStreamingJobData,
     pub validate_functions_job_handle_: unique_ptr_JobHandle,
-    // {prefix_hasher_} computes a running hash of the wire bytes up to code
-    // section size, but excludes the code section itself. Used by the
-    // {NativeModuleCache} to detect potential duplicate modules.
+    /// {prefix_hasher_} computes a running hash of the wire bytes up to code
+    /// section size, but excludes the code section itself. Used by the
+    /// {NativeModuleCache} to detect potential duplicate modules.
     pub prefix_hasher_: Hasher,
     pub owns_cache_entry_: bool,
 }
@@ -4398,6 +4475,7 @@ impl AsyncCompileJob {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
+        // Note: This destructor always runs on the foreground thread of the isolate.
         rt::check!((*this).prepared_for_removal_, V8_Fatal, c"prepared_for_removal_");
         if !(*this).isolate_specific_info_.isolate_.is_null() {
             GlobalHandles::Destroy((*this).isolate_specific_info_.native_context_.base.location());
@@ -4455,6 +4533,8 @@ impl AsyncCompileJob {
         );
     }
 
+    /// Return the module (cached or freshly allocated) and true for cache hit,
+    /// false for cache miss.
     pub unsafe fn GetOrCreateNativeModule(
         this: *mut Self,
         mut module: shared_ptr<WasmModule, *const WasmModule>,
@@ -4479,8 +4559,10 @@ impl AsyncCompileJob {
         tuple_shared_ptr_NativeModule_bool::new_df03((*this).new_native_module_, &mut false)
     }
 
-    // This function assumes that it is executed in a HandleScope, and that a
-    // context is set on the isolate.
+    /// {FinishCompile} and {Failed} invalidate the {AsyncCompileJob}, so we only
+    /// allow to call them on r-value references to make this clear at call sites.
+    /// This function assumes that it is executed in a HandleScope, and that a
+    /// context is set on the isolate.
     pub unsafe fn FinishCompile(
         this: *mut Self,
         mut native_module: shared_ptr<NativeModule, *mut NativeModule>,
@@ -4498,6 +4580,9 @@ impl AsyncCompileJob {
         let module = NativeModule::module(native_module.op_arrow());
         let compilation_state =
             local_Impl_CompilationState_ptr_24dd7(NativeModule::compilation_state(native_module.op_arrow()));
+        // Update the compilation state with feature detected during module decoding
+        // and (potentially) validation. We will publish all features below, in the
+        // current isolate, so ignore the return value here.
         {
             let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<WasmDetectedFeatures>(
                 &mut CompilationStateImpl::UpdateDetectedFeatures(compilation_state, (*this).detected_features_),
@@ -4524,6 +4609,7 @@ impl AsyncCompileJob {
             let script = WasmEngine::GetOrCreateScript(GetWasmEngine(), isolate, &raw const native_module, source_url);
             module_object = WasmModuleObject::New(isolate, script, MaybeDirectHandle::<Map>::new());
         }
+        // We should only get here if compilation succeeded.
         let mut compile_event = WasmModuleCompiled {
             async_: true,
             streamed: !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<StreamingDecoder>(
@@ -4696,6 +4782,8 @@ impl AsyncCompileJob {
         if Result__shared_ptr_WasmModule::failed(result) {
             ErrorThrower::CompileFailed(thrower, Result__shared_ptr_WasmModule::error(result));
         } else {
+            // The only possible reason why {result} might be okay is if the failure
+            // was due to compile-time imports checking.
             rt::check!(
                 !CompileTimeImports::empty(&raw const (*job.op_arrow()).compile_imports_),
                 V8_Fatal,
@@ -4766,9 +4854,9 @@ impl AsyncCompileJob {
     }
 }
 
-// Crash keys allocated via the embedder callback are process-wide and never
-// freed, while mutating a single CrashKey across threads requires external
-// synchronization (e.g. Crashpad's StringAnnotation::Set).
+/// Crash keys allocated via the embedder callback are process-wide and never
+/// freed, while mutating a single CrashKey across threads requires external
+/// synchronization (e.g. Crashpad's StringAnnotation::Set).
 pub static AsyncCompileJob_Failed_crash_key_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
 
 pub static AsyncCompileJob_Failed_crash_key: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
@@ -4908,11 +4996,15 @@ impl AsyncCompileJob {
         }
     }
 
+    /// Switches to the compilation step {Step} and starts a foreground task to
+    /// execute it.
     pub unsafe fn DoSync<const N: usize>(this: *mut Self, args: *const [i8; N]) {
         Self::NextStep::<N>(this, args);
         Self::StartForegroundTask(this);
     }
 
+    /// Switches to the compilation step {Step} but does not start a task to
+    /// execute it.
     pub unsafe fn NextStep<const N: usize>(this: *mut Self, args: *const [i8; N]) {
         {
             rt::temp!(t_2, string);
@@ -4945,6 +5037,8 @@ impl AsyncCompileJob {
         Self::StartForegroundTask(this);
     }
 
+    /// Switches to the compilation step {Step} and starts a background task to
+    /// execute it.
     pub unsafe fn DoAsync_DecodeModule(this: *mut Self) {
         Self::NextStep_DecodeModule(this);
         Self::StartBackgroundTask(this);
@@ -5039,9 +5133,9 @@ impl AsyncCompileJob {
     }
 }
 
-// ==========================================================================
-// Step 1: (async) Decode the module.
-// ==========================================================================
+/// ==========================================================================
+/// Step 1: (async) Decode the module.
+/// ==========================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_DecodeModule {
@@ -5087,6 +5181,7 @@ impl AsyncCompileJob_DecodeModule {
 
     #[inline]
     pub unsafe fn RunInBackground(this: *mut Self, job: *mut AsyncCompileJob) {
+        // Decode the module bytes.
         if FlagValues::trace_wasm_compiler.to_bool() {
             PrintF(c"(1) Decoding module...\n".as_ptr(), rt::va!());
         }
@@ -5148,15 +5243,17 @@ impl AsyncCompileJob_DecodeModule {
             );
             let _module = rt::guard(&raw mut module);
             let mut code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize(module.get());
+            // start_compilation
+            // functions_are_validated
             AsyncCompileJob::DoAsync_2400(job, &raw mut module, &mut true, &mut true, &raw mut code_size_estimate);
         }
     }
 }
 
-// ==========================================================================
-// Step 2 (async): Allocates NativeModule and potentially starts background
-// compilation.
-// ==========================================================================
+/// ==========================================================================
+/// Step 2 (async): Allocates NativeModule and potentially starts background
+/// compilation.
+/// ==========================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_PrepareNativeModule {
@@ -5271,6 +5368,12 @@ impl AsyncCompileJob_PrepareNativeModule {
             return;
         }
         if !streaming && !(*this).functions_are_validated_ {
+            // If we are not streaming and did not get a cache hit, we might have hit
+            // the path where the streaming decoder got a prefix cache hit, but the
+            // module then turned out to be invalid, and we are running it through
+            // non-streaming decoding again. In this case, function bodies have not
+            // been validated yet (would have happened in the {DecodeModule} phase
+            // if we would not come via the non-streaming path). Thus do this now.
             {
                 rt::local!(error, WasmError);
                 ValidateFunctions(error, final_native_module.op_deref());
@@ -5321,9 +5424,9 @@ impl AsyncCompileJob_PrepareNativeModule {
     }
 }
 
-// ==========================================================================
-// Step 3 (sync): Compilation finished.
-// ==========================================================================
+/// ==========================================================================
+/// Step 3 (sync): Compilation finished.
+/// ==========================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_FinishCompilation {
@@ -5413,9 +5516,9 @@ impl AsyncCompileJob_FinishCompilation {
     }
 }
 
-// ==========================================================================
-// Step 4 (sync): Decoding or compilation failed.
-// ==========================================================================
+/// ==========================================================================
+/// Step 4 (sync): Decoding or compilation failed.
+/// ==========================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_Fail {
@@ -5514,7 +5617,7 @@ impl AsyncStreamingProcessor {
         StreamingProcessor::dtor(this as *mut StreamingProcessor);
     }
 
-    // Process the module header.
+    /// Process the module header.
     pub unsafe fn ProcessModuleHeader(this: *mut Self, bytes: base_Vector_d161b<u8>) -> bool {
         if FlagValues::trace_wasm_streaming.to_bool() {
             PrintF(c"Process module header...\n".as_ptr(), rt::va!());
@@ -5528,7 +5631,7 @@ impl AsyncStreamingProcessor {
         true
     }
 
-    // Process all sections except for the code section.
+    /// Process all sections except for the code section.
     pub unsafe fn ProcessSection(
         this: *mut Self,
         mut section_code: SectionCode,
@@ -5569,7 +5672,7 @@ impl AsyncStreamingProcessor {
         ModuleDecoder::ok(&raw const (*this).decoder_)
     }
 
-    // Start the code section.
+    /// Start the code section.
     pub unsafe fn ProcessCodeSectionHeader(
         this: *mut Self,
         num_functions: i32,
@@ -5609,6 +5712,8 @@ impl AsyncStreamingProcessor {
         // Execute the PrepareAndStartCompile step immediately and not in a separate
         // task.
         let code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize_i32(num_functions, code_section_length);
+        // start_compilation: false; triggered when we receive the bodies.
+        // functions_are_validated: false (bodies not received yet).
         AsyncCompileJob_PrepareNativeModule::RunInBackground(
             &mut rt::scoped(AsyncCompileJob_PrepareNativeModule::new(
                 shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_407_63fd7(*ModuleDecoder::shared_module(
@@ -5640,7 +5745,7 @@ impl AsyncStreamingProcessor {
         true
     }
 
-    // Process a function body.
+    /// Process a function body.
     pub unsafe fn ProcessFunctionBody(this: *mut Self, bytes: base_Vector_d161b<u8>, offset: u32) -> bool {
         if FlagValues::trace_wasm_streaming.to_bool() {
             PrintF(c"Process function body %d ...\n".as_ptr(), rt::va!((*this).num_functions_));
@@ -5661,6 +5766,10 @@ impl AsyncStreamingProcessor {
         }
         let module = ModuleDecoder::module(&raw const (*this).decoder_) as *const WasmModule;
         let enabled_features = (*(*this).job_).enabled_features_;
+        // For async streaming compilation, we instruct the compile task (if any)
+        // to take care of validation. For lazily compiled functions, we create a
+        // validation task. See {DecodeWasmModule} for an overview of the function
+        // body validation strategy.
         let compilation_state = local_Impl_CompilationState_ptr_24dd7(NativeModule::compilation_state(
             (*(*this).job_).new_native_module_.op_arrow(),
         ));
@@ -5724,7 +5833,7 @@ impl AsyncStreamingProcessor {
         }
     }
 
-    // Finish the processing of the stream.
+    /// Finish the processing of the stream.
     pub unsafe fn OnFinishedStream(this: *mut Self, bytes: *mut UniqueArray<u8, *const u8>, after_error: bool) {
         if FlagValues::trace_wasm_streaming.to_bool() {
             PrintF(c"Finish stream...\n".as_ptr(), rt::va!());
@@ -5850,6 +5959,8 @@ impl AsyncStreamingProcessor {
             // Restart as an asynchronous, non-streaming compilation. Most likely
             // {PrepareNativeModule} will get the native module from the cache.
             let mut code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize(module.get());
+            // start_compilation
+            // functions_are_validated_
             AsyncCompileJob::DoAsync_2400(
                 (*this).job_,
                 &raw mut module,
@@ -6035,7 +6146,7 @@ impl AsyncStreamingProcessor {
                 (*this).job_,
                 CppGCManaged_Ptr::<NativeModule>::internal_as_shared_ptr_8cdcb(&raw mut deserialized_native_module),
                 module_object,
-                false,
+                /* cache_hit= */ false,
             );
         } else {
             let mut global_module_object = GlobalHandles::internal_Create_T_19_50ebd::<WasmModuleObject>(
@@ -6086,11 +6197,15 @@ impl CompilationStateImpl {
         (*this).bytes_since_last_chunk_ = 0;
         (*this).compilation_progress_ = UniqueArray::<u8, *mut u8>::base_new_491a7();
         (*this).last_nonblocking_compilation_timestamp_ = TimeTicks::new();
-        rt::construct_array(&raw mut (*this).publish_state_ as *mut CompilationStateImpl_PublishState, 2usize, |e_1| {
-            CompilationStateImpl_PublishState::ctor(e_1)
-        });
+        rt::construct_array(
+            &raw mut (*this).publish_state_ as *mut CompilationStateImpl_PublishState,
+            rt::len(&raw const (*this).publish_state_),
+            |e_1| CompilationStateImpl_PublishState::ctor(e_1),
+        );
     }
 
+    /// Call right after the constructor, after the {compilation_state_} field in
+    /// the {NativeModule} has been initialized.
     pub unsafe fn InitCompileJob(this: *mut Self) {
         // Create the job, but don't spawn workers yet. This will happen on
         // {NotifyConcurrencyIncrease}.
@@ -6152,6 +6267,8 @@ impl CompilationStateImpl {
         )
     }
 
+    /// Apply eager tier-up to the initial compilation progress, updating all
+    /// internal fields accordingly.
     pub unsafe fn ApplyEagerTierUpToInitialProgress(this: *mut Self, hint_idx: usize) {
         // Get old information.
         let progress = UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
@@ -6180,6 +6297,8 @@ impl CompilationStateImpl {
             .wrapping_add(1i32.wrapping_sub((old_blocking_tier != execution_tier::kNone) as i32));
     }
 
+    /// Apply a compilation priority hint to initial compilation progress,
+    /// updating all internal fields accordingly.
     pub unsafe fn ApplyCompilationPriorityToInitialProgress(
         this: *mut Self,
         hint_idx: usize,
@@ -6225,6 +6344,8 @@ impl CompilationStateImpl {
             .wrapping_add(1i32.wrapping_sub((old_blocking_tier != execution_tier::kNone) as i32));
     }
 
+    /// Use PGO information to choose a better initial compilation progress
+    /// (tiering decisions).
     pub unsafe fn ApplyPgoInfoToInitialProgress(this: *mut Self, pgo_info: *mut ProfileInformation) {
         // Functions that were executed in the profiling run are eagerly compiled to
         // Liftoff.
@@ -6287,6 +6408,8 @@ impl CompilationStateImpl {
         }
     }
 
+    /// Apply PGO information to a fully initialized compilation state. Also
+    /// trigger compilation as needed.
     pub unsafe fn ApplyPgoInfoLate(this: *mut Self, pgo_info: *mut ProfileInformation) {
         let module = NativeModule::module((*this).native_module_);
         let mut builder = CompilationUnitBuilder::new((*this).native_module_);
@@ -6381,6 +6504,9 @@ impl CompilationStateImpl {
         CompilationUnitBuilder::Commit(&raw mut builder);
     }
 
+    /// Initialize compilation progress. Set compilation tiers to expect for
+    /// blocking and nonblocking compilation. Must be set before
+    /// {CommitCompilationUnits} is invoked which triggers background compilation.
     pub unsafe fn InitializeCompilationProgress(this: *mut Self, pgo_info: *mut ProfileInformation) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).callbacks_mutex_));
         if !FlagValues::wasm_jitless.to_bool() {
@@ -6461,6 +6587,10 @@ impl CompilationStateImpl {
         Self::TriggerOutstandingCallbacks(this);
     }
 
+    /// Adds compilation units for another function to the
+    /// {CompilationUnitBuilder}. This function is the streaming compilation
+    /// equivalent to {InitializeCompilationUnits}.
+    /// Returns true if it created at least one compilation unit.
     pub unsafe fn InitializeCompilationUnitForSingleFunction(
         this: *mut Self,
         builder: *mut CompilationUnitBuilder,
@@ -6510,6 +6640,8 @@ impl CompilationStateImpl {
         created_units
     }
 
+    /// Initializes compilation units based on the information encoded in the
+    /// {compilation_progress_}.
     pub unsafe fn InitializeCompilationUnits(this: *mut Self, mut builder: unique_ptr_CompilationUnitBuilder) {
         let _builder = rt::guard(&raw mut builder);
         if FlagValues::wasm_jitless.to_bool() {
@@ -6572,6 +6704,7 @@ impl CompilationStateImpl {
                     default_tiers.nonblocking_tier,
                 ) | BitField_ExecutionTier_4_2_u8::base_encode_T_7926f::<{ base_kShift_148a0 }>(execution_tier::kNone);
             for func_index in rt::values(eager_functions.begin(), eager_functions.end()) {
+                // Check that {func_index} is not contained in {lazy_functions}.
                 *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(
                     &raw const (*this).compilation_progress_,
                     declared_function_index(module, func_index) as usize,
@@ -6597,6 +6730,9 @@ impl CompilationStateImpl {
         }
     }
 
+    /// Add the callback to be called on compilation events. Needs to be
+    /// set before {CommitCompilationUnits} is run to ensure that it receives all
+    /// events. The callback object must support being deleted from any thread.
     pub unsafe fn AddCallback(this: *mut Self, mut callback: unique_ptr_CompilationEventCallback) {
         let _callback = rt::guard(&raw mut callback);
         let _callbacks_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).callbacks_mutex_));
@@ -6615,10 +6751,11 @@ impl CompilationStateImpl {
         }
         let kFinalEvents = EnumSet::<u8, i32> { bits_: 4, _of: std::marker::PhantomData };
         if !(*this).finished_events_.base_contains_any_T_const_f032b(kFinalEvents) {
-            vector_f59a::__Cr_emplace_back_T_1088_e9251(&raw mut (*this).callbacks_, &raw mut callback);
+            vector_f59a::__Cr_emplace_back_T_1091_e9251(&raw mut (*this).callbacks_, &raw mut callback);
         }
     }
 
+    /// Inserts new functions to compile and kicks off compilation.
     pub unsafe fn CommitCompilationUnits(
         this: *mut Self,
         blocking_liftoff_units: base_Vector_02473<WasmCompilationUnit>,
@@ -6682,8 +6819,10 @@ impl CompilationStateImpl {
             let code = *code_vector.op_index(i);
             has_nonblocking_code |= WasmCode::tier(code) == execution_tier::kTurbofan;
             if WasmCode::index(code) < NativeModule::num_imported_functions((*this).native_module_) as i32 {
+                // Import wrapper.
                 (*this).outstanding_blocking_units_ = (*this).outstanding_blocking_units_.wrapping_sub(1);
             } else {
+                // Function.
                 // Read function's compilation progress.
                 // This view on the compilation progress may differ from the actually
                 // compiled code. Any lazily compiled function does not contribute to the
@@ -6733,6 +6872,9 @@ impl CompilationStateImpl {
                         WasmCode::index(code),
                     )
                 {
+                    // Setting the reached tier below the blocking tier would create an
+                    // inconsistent state and has actually led to crashes before (see
+                    // https://crbug.com/379086474).
                     *function_progress = BitField_ExecutionTier_4_2_u8::update_ExecutionTier::<
                         { BitField_ExecutionTier_4_2_u8::base_kMask_b131c },
                         { base_kShift_148a0 },
@@ -6834,6 +6976,9 @@ impl TriggerCodeCachingAfterTimeoutTask {
 }
 
 impl CompilationStateImpl {
+    /// Trigger callbacks according to the internal counters below
+    /// (outstanding_...).
+    /// Hold the {callbacks_mutex_} when calling this method.
     pub unsafe fn TriggerOutstandingCallbacks(this: *mut Self) {
         let mut triggered_events = EnumSet::<u8, i32>::base_new_a428f();
         if (*this).outstanding_blocking_units_ == 0 {
@@ -6893,6 +7038,8 @@ impl CompilationStateImpl {
         Self::TriggerCallbacks(this, triggered_events);
     }
 
+    /// Trigger an exact set of callbacks. Hold the {callbacks_mutex_} when calling
+    /// this method.
     pub unsafe fn TriggerCallbacks(this: *mut Self, mut events: EnumSet<u8, i32>) {
         if events.base_empty_const_4c3c9() {
             return;
@@ -6973,6 +7120,10 @@ impl CompilationStateImpl_TriggerCallbacks_Lambda {
 }
 
 impl CompilationStateImpl {
+    /// Called from the delayed task to trigger caching if the timeout
+    /// (--wasm-caching-timeout-ms) has passed since the last top-tier compilation.
+    /// This either triggers caching or re-schedules the task if more code has
+    /// been compiled to the top tier in the meantime.
     pub unsafe fn TriggerCachingAfterTimeout(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).callbacks_mutex_));
         // It can happen that we reached the hard threshold while waiting for the
@@ -7015,9 +7166,21 @@ impl CompilationStateImpl {
 
     pub unsafe fn OnDetectedFeatures(this: *mut Self, detected_features: WasmDetectedFeatures) {
         let new_detected_features = Self::UpdateDetectedFeatures(this, detected_features);
-        if new_detected_features.base.base_empty_const_daccd() {}
+        if new_detected_features.base.base_empty_const_daccd() {
+            return;
+        }
+        // New detected features can only happen during eager compilation (in
+        // particular, streaming compilation delegates validation of eagerly compiled
+        // functions to the compile job). Both --wasm-eager-tier-up-function and
+        // compilation-priority hints trigger eager compilation of selected functions
+        // even when --wasm-lazy-compilation is enabled. Check
+        // --wasm-eager-tier-up-function before `compilation_priorities` so we do not
+        // read `compilation_priorities` if a custom priority section is decoded after
+        // the code section during streaming.
     }
 
+    /// Update the set of detected features; returns all features that were not
+    /// detected before.
     pub unsafe fn UpdateDetectedFeatures(
         this: *mut Self,
         detected_features: WasmDetectedFeatures,
@@ -7033,7 +7196,9 @@ impl CompilationStateImpl {
                 old_features.base.base_op_or_T_const_10227(detected_features.base),
             ),
             memory_order_relaxed,
-        ) {}
+        ) {
+            // Retry with updated {old_features}.
+        }
         WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(
             detected_features.base.op_sub_EnumSet_WasmDetectedFeature_usize(old_features.base),
         )
@@ -7116,6 +7281,7 @@ impl CompilationStateImpl {
     pub unsafe fn SetError(this: *mut Self) {
         __atomic_base_bool_0::store(&raw mut (*this).compile_cancelled_.base, true, memory_order_relaxed);
         if __atomic_base_bool_0::exchange(&raw mut (*this).compile_failed_.base, true, memory_order_relaxed) {
+            // Already failed before.
             return;
         }
         let _callbacks_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).callbacks_mutex_));
@@ -7176,7 +7342,7 @@ impl CompilationStateImpl {
     }
 }
 
-// Join the compilation, until no compilation units are left anymore.
+/// Join the compilation, until no compilation units are left anymore.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationStateImpl_TierUpAllFunctions_DummyDelegate_vtable {
@@ -7248,31 +7414,31 @@ pub unsafe fn CompileImportWrapperForTest(
     )
 }
 
-// Encapsulates all the state and steps of an asynchronous compilation.
-// An asynchronous compile job consists of a number of tasks that are executed
-// as foreground and background tasks. Any phase that touches the V8 heap or
-// allocates on the V8 heap (e.g. creating the module object) must be a
-// foreground task. All other tasks (e.g. decoding and validating, the majority
-// of the work of compilation) can be background tasks.
-//
-// An AsyncCompileJob can be used in two ways:
-// 1. Non-streaming: The entire wire bytes are available upfront.
-//    {StartAsyncDecoding} is called to start the process.
-// 2. Streaming: Bytes arrive in chunks. {CreateStreamingDecoder} is called to
-//    get a {StreamingDecoder} which is then used by the embedder to push bytes.
-//    In this case, the {AsyncCompileJob} is driven by the {StreamingDecoder},
-//    and the job's lifetime is tied to the completion or abortion of the
-//    stream.
-//
-// TODO(wasm): factor out common parts of this with the synchronous pipeline.
+/// Encapsulates all the state and steps of an asynchronous compilation.
+/// An asynchronous compile job consists of a number of tasks that are executed
+/// as foreground and background tasks. Any phase that touches the V8 heap or
+/// allocates on the V8 heap (e.g. creating the module object) must be a
+/// foreground task. All other tasks (e.g. decoding and validating, the majority
+/// of the work of compilation) can be background tasks.
+///
+/// An AsyncCompileJob can be used in two ways:
+/// 1. Non-streaming: The entire wire bytes are available upfront.
+///    {StartAsyncDecoding} is called to start the process.
+/// 2. Streaming: Bytes arrive in chunks. {CreateStreamingDecoder} is called to
+///    get a {StreamingDecoder} which is then used by the embedder to push bytes.
+///    In this case, the {AsyncCompileJob} is driven by the {StreamingDecoder},
+///    and the job's lifetime is tied to the completion or abortion of the
+///    stream.
+///
+/// TODO(wasm): factor out common parts of this with the synchronous pipeline.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob {
-    // `isolate_specific_info_` is initialized lazily, potentially after
-    // registering the `AsyncCompileJob` with the `WasmEngine`. In order to avoid
-    // data races, any thread which has not read or written the field before
-    // should read the `has_isolate_specific_info_` field first (with acquire
-    // semantics).
+    /// `isolate_specific_info_` is initialized lazily, potentially after
+    /// registering the `AsyncCompileJob` with the `WasmEngine`. In order to avoid
+    /// data races, any thread which has not read or written the field before
+    /// should read the `has_isolate_specific_info_` field first (with acquire
+    /// semantics).
     pub has_isolate_specific_info_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub isolate_specific_info_: AsyncCompileJob_IsolateSpecificInfo,
     pub api_method_name_: *const i8,
@@ -7281,43 +7447,43 @@ pub struct AsyncCompileJob {
     pub compile_imports_: CompileTimeImports,
     pub start_time_: TimeTicks,
     pub compilation_finished_time_: TimeTicks,
-    // Copy of the module wire bytes, moved into the {new_native_module_} on its
-    // creation.
+    /// Copy of the module wire bytes, moved into the {new_native_module_} on its
+    /// creation.
     pub bytes_copy_: UniqueArray<u8, *const u8>,
-    // Reference to the wire bytes (held in {bytes_copy_} or as part of
-    // {new_native_module_}).
+    /// Reference to the wire bytes (held in {bytes_copy_} or as part of
+    /// {new_native_module_}).
     pub wire_bytes_: ModuleWireBytes,
     pub resolver_: shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
-    // The {NativeModule} which was created for this async compilation.
-    // This is only set once, and stays alive as long as this job stays alive.
-    // Note that the finally used module can be different, if we find a module in
-    // the cache.
+    /// The {NativeModule} which was created for this async compilation.
+    /// This is only set once, and stays alive as long as this job stays alive.
+    /// Note that the finally used module can be different, if we find a module in
+    /// the cache.
     pub new_native_module_: shared_ptr<NativeModule, *mut NativeModule>,
-    // Outstanding counter updates / metrics events, to be published when
-    // finishing (in a foreground task).
+    /// Outstanding counter updates / metrics events, to be published when
+    /// finishing (in a foreground task).
     pub delayed_counters_: DelayedCounterUpdates,
     pub decoding_metrics_event_: __Cr_optional_695cf<WasmModuleDecoded, __optional_move_base_WasmModuleDecoded_1>,
     pub step_: unique_ptr_CompileStep,
     pub background_task_manager_: CancelableTaskManager,
-    // For async compilation the AsyncCompileJob is the only finisher. For
-    // streaming compilation also the AsyncStreamingProcessor has to finish before
-    // compilation can be finished.
+    /// For async compilation the AsyncCompileJob is the only finisher. For
+    /// streaming compilation also the AsyncStreamingProcessor has to finish before
+    /// compilation can be finished.
     pub outstanding_finishers_: atomic_i32,
-    // A reference to a pending foreground task, or {nullptr} if none is pending.
+    /// A reference to a pending foreground task, or {nullptr} if none is pending.
     pub pending_foreground_task_: *mut AsyncCompileJob_CompileTask,
-    // The AsyncCompileJob owns the StreamingDecoder because the StreamingDecoder
-    // contains data which is needed by the AsyncCompileJob for streaming
-    // compilation. The AsyncCompileJob does not actively use the
-    // StreamingDecoder.
+    /// The AsyncCompileJob owns the StreamingDecoder because the StreamingDecoder
+    /// contains data which is needed by the AsyncCompileJob for streaming
+    /// compilation. The AsyncCompileJob does not actively use the
+    /// StreamingDecoder.
     pub stream_: shared_ptr<StreamingDecoder, *mut StreamingDecoder>,
-    // The compilation id to identify trace events linked to this compilation.
+    /// The compilation id to identify trace events linked to this compilation.
     pub compilation_id_: i32,
     pub prepared_for_removal_: bool,
 }
 
 impl AsyncCompileJob {
-    // Return the isolate that this AsyncCompileJob belongs to, or `nullptr` if
-    // this is not associated to any isolate (yet).
+    /// Return the isolate that this AsyncCompileJob belongs to, or `nullptr` if
+    /// this is not associated to any isolate (yet).
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate {
         if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
@@ -7329,8 +7495,8 @@ impl AsyncCompileJob {
         (*this).isolate_specific_info_.isolate_
     }
 
-    // Return the context that this AsyncCompileJob belongs to, or an empty handle
-    // if this is not associated to any isolate and context (yet).
+    /// Return the context that this AsyncCompileJob belongs to, or an empty handle
+    /// if this is not associated to any isolate and context (yet).
     #[inline]
     pub unsafe fn context(this: *const Self) -> MaybeDirectHandle<NativeContext> {
         if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
@@ -7342,6 +7508,9 @@ impl AsyncCompileJob {
         MaybeDirectHandle::<NativeContext>::new_T_263::<NativeContext>((*this).isolate_specific_info_.native_context_)
     }
 
+    /// Decrements the number of outstanding finishers. The last caller of this
+    /// function should finish the asynchronous compilation, see the comment on
+    /// {outstanding_finishers_}.
     #[inline]
     pub unsafe fn DecrementAndCheckFinisherCount(this: *mut Self) -> bool {
         __Cr___atomic_base_b8bb1::<i32>::fetch_sub(
@@ -7352,15 +7521,15 @@ impl AsyncCompileJob {
     }
 }
 
-// Some information is only provided late (after assigning an isolate). Store
-// that in a separate late-initialized field to avoid accidentally using a
-// field too early.
+/// Some information is only provided late (after assigning an isolate). Store
+/// that in a separate late-initialized field to avoid accidentally using a
+/// field too early.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncCompileJob_IsolateSpecificInfo {
     pub isolate_: *mut Isolate,
     pub native_context_: Handle<NativeContext>,
-    // TODO(clemensb): Move this out into the resolver.
+    /// TODO(clemensb): Move this out into the resolver.
     pub incumbent_context_: Handle<NativeContext>,
     pub context_id_: Recorder_ContextId,
     pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
@@ -7404,12 +7573,12 @@ impl AsyncCompileJob_IsolateSpecificInfo {
     }
 }
 
-// The main purpose of this class is to copy the feedback vectors that live in
-// `FixedArray`s on the JavaScript heap to a C++ datastructure on the `module`
-// that is accessible to the background compilation threads.
-// While we are at it, we also do some light processing here, e.g., mapping the
-// feedback to functions, identified by their function index, and filtering out
-// feedback for calls to imported functions (which we currently don't inline).
+/// The main purpose of this class is to copy the feedback vectors that live in
+/// `FixedArray`s on the JavaScript heap to a C++ datastructure on the `module`
+/// that is accessible to the background compilation threads.
+/// While we are at it, we also do some light processing here, e.g., mapping the
+/// feedback to functions, identified by their function index, and filtering out
+/// feedback for calls to imported functions (which we currently don't inline).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitiveTypeFeedbackProcessor {
@@ -7417,8 +7586,8 @@ pub struct TransitiveTypeFeedbackProcessor {
     pub isolate_: *mut Isolate,
     pub instance_data_: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
     pub module_: *const WasmModule,
-    // TODO(jkummerow): Check if it makes a difference to apply any updates
-    // as a single batch at the end.
+    /// TODO(jkummerow): Check if it makes a difference to apply any updates
+    /// as a single batch at the end.
     pub mutex_guard: LockGuard<Mutex>,
     pub feedback_for_function_: *mut unordered_map_u32_FunctionTypeFeedback,
     pub queue_: set_i32,
@@ -7480,12 +7649,10 @@ impl TransitiveTypeFeedbackProcessor {
                     ) && !UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::empty(
                         &raw const (*existing.op_arrow()).second.feedback_vector,
                     ) {
-                        let o_1 = &raw mut (*existing.op_arrow()).second;
-                        if !(*o_1).needs_reprocessing_after_deopt() {
+                        if !(*existing.op_arrow()).second.needs_reprocessing_after_deopt() {
                             break 'next;
                         }
-                        let o_2 = &raw mut (*existing.op_arrow()).second;
-                        (*o_2).set_needs_reprocessing_after_deopt(false);
+                        (*existing.op_arrow()).second.set_needs_reprocessing_after_deopt(false);
                     }
                     set_i32::__Cr_insert_i32_ref_4ba5f(&raw mut (*this).queue_, &raw const func);
                 }

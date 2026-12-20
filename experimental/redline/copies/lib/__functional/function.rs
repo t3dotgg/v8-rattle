@@ -90,8 +90,8 @@ use crate::lib::string::string;
 use crate::lib::typeinfo::type_info;
 
 impl __policy {
-    // Returns a pointer to a static policy object suitable for the functor
-    // type.
+    /// Returns a pointer to a static policy object suitable for the functor
+    /// type.
     #[inline]
     pub unsafe fn __function___create_Lambda_367_b6072() -> *const Self {
         __function___policy___create_Lambda___policy_381_345c9.p()
@@ -679,8 +679,7 @@ impl __function___policy_func_fn_371f9 {
         (*this).__func_ = Some(Self::__function___call_func_Lambda___policy_storage_ptr_string_ref_450_75f93);
         (*this).__policy_ = __policy::__function___create_Lambda_367_f7b7d();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            let p_1 = &raw mut (*this).__buf_.__small as *mut Run_Lambda_282;
-            Run_Lambda_282::local_ctor_Lambda_ref_0a12d(p_1, __f);
+            Run_Lambda_282::local_ctor_Lambda_ref_0a12d(&raw mut (*this).__buf_.__small as *mut Run_Lambda_282, __f);
         } else {
             let p_2 = rt::operator_new(size_of::<Run_Lambda_282>()) as *mut Run_Lambda_282;
             Run_Lambda_282::local_ctor_Lambda_ref_0a12d(p_2, __f);
@@ -732,8 +731,10 @@ impl __function___policy_func_fn_371f9 {
         (*this).__func_ = Some(Self::__function___call_func_Lambda___policy_storage_ptr_string_ref_450_b7c50);
         (*this).__policy_ = __policy::__function___create_Lambda_367_0f077();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            let p_1 = &raw mut (*this).__buf_.__small as *mut Shell_Reduce_Lambda_1002;
-            Shell_Reduce_Lambda_1002::local_ctor_Lambda_ref_abe1b(p_1, __f);
+            Shell_Reduce_Lambda_1002::local_ctor_Lambda_ref_abe1b(
+                &raw mut (*this).__buf_.__small as *mut Shell_Reduce_Lambda_1002,
+                __f,
+            );
         } else {
             let p_2 = rt::operator_new(size_of::<Shell_Reduce_Lambda_1002>()) as *mut Shell_Reduce_Lambda_1002;
             Shell_Reduce_Lambda_1002::local_ctor_Lambda_ref_abe1b(p_2, __f);
@@ -750,8 +751,10 @@ impl __function___policy_func_fn_371f9 {
         (*this).__func_ = Some(Self::__function___call_func_Lambda___policy_storage_ptr_string_ref_450_0d9a8);
         (*this).__policy_ = __policy::__function___create_Lambda_367_16ed6();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            let p_1 = &raw mut (*this).__buf_.__small as *mut Shell_Reduce_Lambda_1016;
-            Shell_Reduce_Lambda_1016::local_ctor_Lambda_ref_dafdb(p_1, __f);
+            Shell_Reduce_Lambda_1016::local_ctor_Lambda_ref_dafdb(
+                &raw mut (*this).__buf_.__small as *mut Shell_Reduce_Lambda_1016,
+                __f,
+            );
         } else {
             let p_2 = rt::operator_new(size_of::<Shell_Reduce_Lambda_1016>()) as *mut Shell_Reduce_Lambda_1016;
             Shell_Reduce_Lambda_1016::local_ctor_Lambda_ref_dafdb(p_2, __f);
@@ -1819,6 +1822,7 @@ impl rt::Destroy for __Cr_function_fn_acf67 {
 }
 
 impl __Cr_function_7c2b3<bool> {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn __Cr_new_57e94() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*const __policy_storage) -> bool>::__function_new_2b988() }
@@ -2374,6 +2378,7 @@ impl function_fn {
         __function___policy_func_fn_8b079::__function_dtor_3383d(&raw mut (*this).__f_);
     }
 
+    /// function invocation:
     #[inline]
     pub unsafe fn call(
         this: *const Self,

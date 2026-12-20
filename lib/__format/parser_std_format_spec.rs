@@ -161,6 +161,7 @@ impl __substitute_arg_id_format_context_Lambda {
         // When an integral is used in a format function, it is stored as one of
         // the types checked below. Other integral types are promoted. For example,
         // a signed char is stored as an int.
+        //
         __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
     }
 
@@ -176,6 +177,7 @@ impl __substitute_arg_id_format_context_Lambda {
         // When an integral is used in a format function, it is stored as one of
         // the types checked below. Other integral types are promoted. For example,
         // a signed char is stored as an int.
+        //
         if __arg < 0 {
             __throw_format_error(c"An argument index may not have a negative value".as_ptr());
         }
@@ -197,6 +199,7 @@ impl __substitute_arg_id_format_context_Lambda {
         // When an integral is used in a format function, it is stored as one of
         // the types checked below. Other integral types are promoted. For example,
         // a signed char is stored as an int.
+        //
         if __arg < 0 {
             __throw_format_error(c"An argument index may not have a negative value".as_ptr());
         }
@@ -223,6 +226,7 @@ impl __substitute_arg_id_format_context_Lambda {
         // When an integral is used in a format function, it is stored as one of
         // the types checked below. Other integral types are promoted. For example,
         // a signed char is stored as an int.
+        //
         if __arg > __number_max {
             __throw_format_error(c"The value of the argument index exceeds its maximum value".as_ptr());
         }
@@ -241,6 +245,7 @@ impl __substitute_arg_id_format_context_Lambda {
         // When an integral is used in a format function, it is stored as one of
         // the types checked below. Other integral types are promoted. For example,
         // a signed char is stored as an int.
+        //
         if __arg > __number_max as u64 {
             __throw_format_error(c"The value of the argument index exceeds its maximum value".as_ptr());
         }
@@ -248,10 +253,10 @@ impl __substitute_arg_id_format_context_Lambda {
     }
 }
 
-// These fields are a filter for which elements to parse.
-//
-// They default to false so when a new field is added it needs to be opted in
-// explicitly.
+/// These fields are a filter for which elements to parse.
+///
+/// They default to false so when a new field is added it needs to be opted in
+/// explicitly.
 #[repr(C, align(2))]
 #[derive(Clone, Copy)]
 pub struct __fields {
@@ -298,12 +303,12 @@ impl __fields {
     #[inline(always)]
     pub unsafe fn set___type_(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_0, 5, 1, value as u8) }
 
-    // Determines the valid values for fill.
-    //
-    // Originally the fill could be any character except { and }. Range-based
-    // formatters use the colon to mark the beginning of the
-    // underlying-format-spec. To avoid parsing ambiguities these formatter
-    // specializations prohibit the use of the colon as a fill character.
+    /// Determines the valid values for fill.
+    ///
+    /// Originally the fill could be any character except { and }. Range-based
+    /// formatters use the colon to mark the beginning of the
+    /// underlying-format-spec. To avoid parsing ambiguities these formatter
+    /// specializations prohibit the use of the colon as a fill character.
     #[inline(always)]
     pub unsafe fn __use_range_fill_(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 6, 1) as u16 }
 
@@ -323,8 +328,8 @@ impl __fields {
     pub unsafe fn set___consume_all_(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_1, 0, 1, value as u8) }
 }
 
-// By not placing this constant in the formatter class it's not duplicated for
-// char and wchar_t.
+/// By not placing this constant in the formatter class it's not duplicated for
+/// char and wchar_t.
 pub const __fields_bool: __fields = __fields { bits_0: 48, bits_1: 1 };
 
 pub const __fields_integral: __fields = __fields { bits_0: 55, bits_1: 1 };
@@ -445,39 +450,39 @@ impl __chrono {
     pub unsafe fn set___month_name_(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_1, 1, 1, value as u8) }
 }
 
-// Contains the parsed formatting specifications.
-//
-// This contains information for both the std-format-spec and the
-// chrono-format-spec. This results in some unused members for both
-// specifications. However these unused members don't increase the size
-// of the structure.
-//
-// This struct doesn't cross ABI boundaries so its layout doesn't need to be
-// kept stable.
+/// Contains the parsed formatting specifications.
+///
+/// This contains information for both the std-format-spec and the
+/// chrono-format-spec. This results in some unused members for both
+/// specifications. However these unused members don't increase the size
+/// of the structure.
+///
+/// This struct doesn't cross ABI boundaries so its layout doesn't need to be
+/// kept stable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __parsed_specifications_i8 {
     pub __std_: __std,
-    // The requested width.
-    //
-    // When the format-spec used an arg-id for this field it has already been
-    // replaced with the value of that arg-id.
+    /// The requested width.
+    ///
+    /// When the format-spec used an arg-id for this field it has already been
+    /// replaced with the value of that arg-id.
     pub __width_: i32,
-    // The requested precision.
-    //
-    // When the format-spec used an arg-id for this field it has already been
-    // replaced with the value of that arg-id.
+    /// The requested precision.
+    ///
+    /// When the format-spec used an arg-id for this field it has already been
+    /// replaced with the value of that arg-id.
     pub __precision_: i32,
     pub __fill_: __code_point_i8,
 }
 
 impl __parsed_specifications_i8 {
-    // The field __alignment_ is the first element in __std_ and __chrono_.
-    // This allows the code to always inspect this value regards which member
-    // of the union is the active member [class.union.general]/2.
-    //
-    // This is needed since the generic output routines handle the alignment of
-    // the output.
+    /// The field __alignment_ is the first element in __std_ and __chrono_.
+    /// This allows the code to always inspect this value regards which member
+    /// of the union is the active member [class.union.general]/2.
+    ///
+    /// This is needed since the generic output routines handle the alignment of
+    /// the output.
     #[inline(always)]
     pub unsafe fn __alignment_(&self) -> __alignment {
         rt::bits_get_wide((&raw const *self).cast(), 0, 3) as __alignment
@@ -500,14 +505,14 @@ impl __parsed_specifications_i8 {
     pub unsafe fn __has_precision(self) -> bool { self.__precision_ >= 0 }
 }
 
-// The parser for the std-format-spec.
-//
-// Note this class is a member of std::formatter specializations. It's
-// expected developers will create their own formatter specializations that
-// inherit from the std::formatter specializations. This means this class
-// must be ABI stable. To aid the stability the unused bits in the class are
-// set to zero. That way they can be repurposed if a future revision of the
-// Standards adds new fields to std-format-spec.
+/// The parser for the std-format-spec.
+///
+/// Note this class is a member of std::formatter specializations. It's
+/// expected developers will create their own formatter specializations that
+/// inherit from the std::formatter specializations. This means this class
+/// must be ABI stable. To aid the stability the unused bits in the class are
+/// set to zero. That way they can be repurposed if a future revision of the
+/// Standards adds new fields to std-format-spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __parser_i8 {
@@ -521,19 +526,19 @@ impl __parser_i8 {
     #[inline]
     pub unsafe fn new___parser_data_i8(__data: __parser_data_i8) -> Self { Self { base: __data } }
 
-    // Parses the format specification.
-    //
-    // Depending on whether the parsing is done compile-time or run-time
-    // the method slightly differs.
-    // - Only parses a field when it is in the __fields. Accepting all
-    //   fields and then validating the valid ones has a performance impact.
-    //   This is faster but gives slighly worse error messages.
-    // - At compile-time when a field is not accepted the parser will still
-    //   parse it and give an error when it's present. This gives a more
-    //   accurate error.
-    // The idea is that most times the format instead of the vformat
-    // functions are used. In that case the error will be detected during
-    // compilation and there is no need to pay for the run-time overhead.
+    /// Parses the format specification.
+    ///
+    /// Depending on whether the parsing is done compile-time or run-time
+    /// the method slightly differs.
+    /// - Only parses a field when it is in the __fields. Accepting all
+    ///   fields and then validating the valid ones has a performance impact.
+    ///   This is faster but gives slighly worse error messages.
+    /// - At compile-time when a field is not accepted the parser will still
+    ///   parse it and give an error when it's present. This gives a more
+    ///   accurate error.
+    /// The idea is that most times the format instead of the vformat
+    /// functions are used. In that case the error will be detected during
+    /// compilation and there is no need to pay for the run-time overhead.
     #[inline]
     pub unsafe fn __parse_format_parse_context(
         this: *mut Self,
@@ -609,6 +614,36 @@ impl __parser_i8 {
         begin
     }
 
+    /// Validates the selected the parsed data.
+    ///
+    /// The valid fields in the parser may depend on the display type
+    /// selected. But the type is the last optional field, so by the time
+    /// it's known an option can't be used, it already has been parsed.
+    /// This does the validation again.
+    ///
+    /// For example an integral may have a sign, zero-padding, or alternate
+    /// form when the type option is not 'c'. So the generic approach is:
+    ///
+    /// typename _ParseContext::iterator __result = __parser_.__parse(__ctx, __format_spec::__fields_integral);
+    /// if (__parser.__type_ == __format_spec::__type::__char) {
+    ///   __parser.__validate((__format_spec::__fields_bool, "an integer");
+    ///   ... // more char adjustments
+    /// } else {
+    ///   ... // validate an integral type.
+    /// }
+    ///
+    /// For some types all valid options need a second validation run, like
+    /// boolean types.
+    ///
+    /// Depending on whether the validation is done at compile-time or
+    /// run-time the error differs
+    /// - run-time the exception is thrown and contains the type of field
+    ///   being validated.
+    /// - at compile-time the line with `std::__throw_format_error` is shown
+    ///   in the output. In that case it's important for the error to be on one
+    ///   line.
+    /// Note future versions of C++ may allow better compile-time error
+    /// reporting.
     #[inline]
     pub unsafe fn __validate(self, __fields: __fields, __id: *const i8, __type_mask: u32) {
         if __fields.__sign_() == 0 && self.base.__sign_() != __sign_::__default {
@@ -621,6 +656,7 @@ impl __parser_i8 {
             __throw_invalid_option_format_error(__id, c"zero-padding".as_ptr());
         }
         if __fields.__precision_() == 0 && self.base.__precision_ != -1 {
+            // Works both when the precision has a value or an arg-id.
             __throw_invalid_option_format_error(__id, c"precision".as_ptr());
         }
         if __fields.__locale_specific_form_() == 0 && self.base.__locale_specific_form_() {
@@ -631,6 +667,7 @@ impl __parser_i8 {
         }
     }
 
+    /// \returns the `__parsed_specifications` with the resolved dynamic sizes..
     #[inline]
     pub unsafe fn __get_parsed_std_specifications_format_context(
         self,
@@ -682,7 +719,7 @@ impl __parser_i8 {
         }
     }
 
-    // range-fill and tuple-fill are identical
+    /// range-fill and tuple-fill are identical
     #[inline]
     pub unsafe fn __parse_fill_align___wrap_iter_const_i8_ptr(
         this: *mut Self,
@@ -1047,23 +1084,23 @@ pub unsafe fn __process_display_type_pointer(__type: __type, __id: *const i8) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __column_width_result___wrap_iter_const_i8_ptr {
-    // The number of output columns.
+    /// The number of output columns.
     pub __width_: usize,
-    // One beyond the last code unit used in the estimation.
-    //
-    // This limits the original output to fit in the wanted number of columns.
+    /// One beyond the last code unit used in the estimation.
+    ///
+    /// This limits the original output to fit in the wanted number of columns.
     pub __last_: __wrap_iter<*const i8>,
 }
 
-// Since a column width can be two it's possible that the requested column
-// width can't be achieved. Depending on the intended usage the policy can be
-// selected.
-// - When used as precision the maximum width may not be exceeded and the
-//   result should be "rounded down" to the previous boundary.
-// - When used as a width we're done once the minimum is reached, but
-//   exceeding is not an issue. Rounding down is an issue since that will
-//   result in writing fill characters. Therefore the result needs to be
-//   "rounded up".
+/// Since a column width can be two it's possible that the requested column
+/// width can't be achieved. Depending on the intended usage the policy can be
+/// selected.
+/// - When used as precision the maximum width may not be exceeded and the
+///   result should be "rounded down" to the previous boundary.
+/// - When used as a width we're done once the minimum is reached, but
+///   exceeding is not an issue. Rounding down is an issue since that will
+///   result in writing fill characters. Therefore the result needs to be
+///   "rounded up".
 pub type __column_width_rounding = i32;
 pub mod __column_width_rounding_ {
     pub const __down: i32 = 0;
@@ -1097,29 +1134,65 @@ pub unsafe fn __estimate_column_width_grapheme_clustering___wrap_iter_const_i8_p
     result
 }
 
+// Unicode can be stored in several formats: UTF-8, UTF-16, and UTF-32.
+// Depending on format the relation between the number of code units stored and
+// the number of output columns differs. The first relation is the number of
+// code units forming a code point. (The text assumes the code units are
+// unsigned.)
+// - UTF-8 The number of code units is between one and four. The first 127
+//   Unicode code points match the ASCII character set. When the highest bit is
+//   set it means the code point has more than one code unit.
+// - UTF-16: The number of code units is between 1 and 2. When the first
+//   code unit is in the range [0xd800,0xdfff) it means the code point uses two
+//   code units.
+// - UTF-32: The number of code units is always one.
+//
+// The code point to the number of columns is specified in
+// [format.string.std]/11. This list might change in the future.
+//
+// Another thing to be taken into account is Grapheme clustering. This means
+// that in some cases multiple code points are combined one element in the
+// output. For example:
+// - an ASCII character with a combined diacritical mark
+// - an emoji with a skin tone modifier
+// - a group of combined people emoji to create a family
+// - a combination of flag emoji
+//
+// See also:
+// - [format.string.general]/11
+// - https://en.wikipedia.org/wiki/UTF-8#Encoding
+// - https://en.wikipedia.org/wiki/UTF-16#U+D800_to_U+DFFF
+
 #[inline]
 pub unsafe fn __is_ascii(__c: u32) -> bool { __c < 0x80 }
 
-// Determines the number of output columns needed to render the input.
-//
-// \note When the scanner encounters malformed Unicode it acts as-if every
-// code unit is a one column code point. Typically a terminal uses the same
-// strategy and replaces every malformed code unit with a one column
-// replacement character.
-//
-// \param __first    Points to the first element of the input range.
-// \param __last     Points beyond the last element of the input range.
-// \param __maximum  The maximum number of output columns. The returned number
-//                   of estimated output columns will not exceed this value.
-// \param __rounding Selects the rounding method.
-//                   \c __down result.__width_ <= __maximum
-//                   \c __up result.__width_ <= __maximum + 1
+/// Determines the number of output columns needed to render the input.
+///
+/// \note When the scanner encounters malformed Unicode it acts as-if every
+/// code unit is a one column code point. Typically a terminal uses the same
+/// strategy and replaces every malformed code unit with a one column
+/// replacement character.
+///
+/// \param __first    Points to the first element of the input range.
+/// \param __last     Points beyond the last element of the input range.
+/// \param __maximum  The maximum number of output columns. The returned number
+///                   of estimated output columns will not exceed this value.
+/// \param __rounding Selects the rounding method.
+///                   \c __down result.__width_ <= __maximum
+///                   \c __up result.__width_ <= __maximum + 1
 #[inline]
 pub unsafe fn __estimate_column_width_i8___wrap_iter_const_i8_ptr(
     __str: basic_string_view<i8, char_traits_i8>,
     mut __maximum: usize,
     __rounding: __column_width_rounding,
 ) -> __column_width_result___wrap_iter_const_i8_ptr {
+    // The width estimation is done in two steps:
+    // - Quickly process for the ASCII part. ASCII has the following properties
+    //   - One code unit is one code point
+    //   - Every code point has an estimated width of one
+    // - When needed it will a Unicode Grapheme clustering algorithm to find
+    //   the proper place for truncation.
+
     if __str.empty() || __maximum == 0 {
         return __column_width_result___wrap_iter_const_i8_ptr { __width_: 0, __last_: __str.begin() };
     }

@@ -30,6 +30,7 @@ impl CommonNodeCache {
         )
     }
 
+    /// Return all nodes from the cache.
     pub unsafe fn GetCachedNodes(this: *mut Self, nodes: *mut ZoneVector<*mut Node>) {
         NodeCache::<i32>::GetCachedNodes(&raw mut (*this).int32_constants_, nodes);
         NodeCache::<isize>::GetCachedNodes(&raw mut (*this).int64_constants_, nodes);
@@ -45,7 +46,7 @@ impl CommonNodeCache {
     }
 }
 
-// Bundles various caches for common nodes.
+/// Bundles various caches for common nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonNodeCache {

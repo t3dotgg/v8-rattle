@@ -60,21 +60,21 @@ use crate::src::base::small_vector::SmallVector_u8_8;
 use crate::third_party::abseil_cpp::absl::container::internal::btree_container::btree_map_container_2152;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
 
-// absl::btree_map<>
-//
-// An `absl::btree_map<K, V>` is an ordered associative container of
-// unique keys and associated values designed to be a more efficient replacement
-// for `std::map` (in most cases).
-//
-// Keys are sorted using an (optional) comparison function, which defaults to
-// `std::less<K>`.
-//
-// An `absl::btree_map<K, V>` uses a default allocator of
-// `std::allocator<std::pair<const K, V>>` to allocate (and deallocate)
-// nodes, and construct and destruct values within those nodes. You may
-// instead specify a custom allocator `A` (which in turn requires specifying a
-// custom comparator `C`) as in `absl::btree_map<K, V, C, A>`.
-//
+/// absl::btree_map<>
+///
+/// An `absl::btree_map<K, V>` is an ordered associative container of
+/// unique keys and associated values designed to be a more efficient replacement
+/// for `std::map` (in most cases).
+///
+/// Keys are sorted using an (optional) comparison function, which defaults to
+/// `std::less<K>`.
+///
+/// An `absl::btree_map<K, V>` uses a default allocator of
+/// `std::allocator<std::pair<const K, V>>` to allocate (and deallocate)
+/// nodes, and construct and destruct values within those nodes. You may
+/// instead specify a custom allocator `A` (which in turn requires specifying a
+/// custom comparator `C`) as in `absl::btree_map<K, V, C, A>`.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct btree_map_u32_SmallVector_u8_8 {
@@ -85,50 +85,50 @@ impl btree_map_u32_SmallVector_u8_8 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { btree_map_container_2152::dtor(this as *mut btree_map_container_2152); }
 
-    // Constructors and Assignment Operators
-    //
-    // A `btree_map` supports the same overload set as `std::map`
-    // for construction and assignment:
-    //
-    // * Default constructor
-    //
-    //   absl::btree_map<int, std::string> map1;
-    //
-    // * Initializer List constructor
-    //
-    //   absl::btree_map<int, std::string> map2 =
-    //       {{1, "huey"}, {2, "dewey"}, {3, "louie"},};
-    //
-    // * Copy constructor
-    //
-    //   absl::btree_map<int, std::string> map3(map2);
-    //
-    // * Copy assignment operator
-    //
-    //   absl::btree_map<int, std::string> map4;
-    //   map4 = map3;
-    //
-    // * Move constructor
-    //
-    //   // Move is guaranteed efficient
-    //   absl::btree_map<int, std::string> map5(std::move(map4));
-    //
-    // * Move assignment operator
-    //
-    //   // May be efficient if allocators are compatible
-    //   absl::btree_map<int, std::string> map6;
-    //   map6 = std::move(map5);
-    //
-    // * Range constructor
-    //
-    //   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
-    //   absl::btree_map<int, std::string> map7(v.begin(), v.end());
+    /// Constructors and Assignment Operators
+    ///
+    /// A `btree_map` supports the same overload set as `std::map`
+    /// for construction and assignment:
+    ///
+    /// * Default constructor
+    ///
+    ///   absl::btree_map<int, std::string> map1;
+    ///
+    /// * Initializer List constructor
+    ///
+    ///   absl::btree_map<int, std::string> map2 =
+    ///       {{1, "huey"}, {2, "dewey"}, {3, "louie"},};
+    ///
+    /// * Copy constructor
+    ///
+    ///   absl::btree_map<int, std::string> map3(map2);
+    ///
+    /// * Copy assignment operator
+    ///
+    ///   absl::btree_map<int, std::string> map4;
+    ///   map4 = map3;
+    ///
+    /// * Move constructor
+    ///
+    ///   // Move is guaranteed efficient
+    ///   absl::btree_map<int, std::string> map5(std::move(map4));
+    ///
+    /// * Move assignment operator
+    ///
+    ///   // May be efficient if allocators are compatible
+    ///   absl::btree_map<int, std::string> map6;
+    ///   map6 = std::move(map5);
+    ///
+    /// * Range constructor
+    ///
+    ///   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
+    ///   absl::btree_map<int, std::string> map7(v.begin(), v.end());
     #[inline]
     pub unsafe fn new() -> Self { Self { base: btree_map_container_2152::new() } }
 }
 
-// A parameters structure for holding the type parameters for a btree_map.
-// Compare and Alloc should be nothrow copy-constructible.
+/// A parameters structure for holding the type parameters for a btree_map.
+/// Compare and Alloc should be nothrow copy-constructible.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct map_params_impl_u32_SmallVector_u8_8 {

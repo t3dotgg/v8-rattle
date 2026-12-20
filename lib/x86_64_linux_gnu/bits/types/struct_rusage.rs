@@ -20,16 +20,20 @@
 
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
 
-// The purpose of all the unions is to have the kernel-compatible layout
-// while keeping the API type as 'long int', and among machines where
-// __syscall_slong_t is not 'long int', this only does the right thing
-// for little-endian ones, like x32.
+// Structure which says how much of each resource has been used.  If
+// the system does not keep track of a particular value, the struct
+// field is always zero.
+
+/// The purpose of all the unions is to have the kernel-compatible layout
+/// while keeping the API type as 'long int', and among machines where
+/// __syscall_slong_t is not 'long int', this only does the right thing
+/// for little-endian ones, like x32.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct rusage {
-    // Total amount of user time used.
+    /// Total amount of user time used.
     pub ru_utime: timeval,
-    // Total amount of system time used.
+    /// Total amount of system time used.
     pub ru_stime: timeval,
     pub ru_maxrss: isize,
     pub ru_ixrss: isize,

@@ -4,17 +4,23 @@
 //
 // From src/wasm/baseline/liftoff-bailout-reasons.h
 
-// Note: If this list changes, also the histogram "V8.LiftoffBailoutReasons"
-// on the chromium side needs to be updated.
-// Deprecating entries is always fine. Repurposing works if you don't care about
-// temporary mix-ups. Increasing the number of reasons {kNumBailoutReasons} is
-// more tricky, and might require introducing a new (updated) histogram.
+/// Note: If this list changes, also the histogram "V8.LiftoffBailoutReasons"
+/// on the chromium side needs to be updated.
+/// Deprecating entries is always fine. Repurposing works if you don't care about
+/// temporary mix-ups. Increasing the number of reasons {kNumBailoutReasons} is
+/// more tricky, and might require introducing a new (updated) histogram.
 pub type LiftoffBailoutReason = i8;
+/// Nothing actually failed.
 pub const kNoReason: LiftoffBailoutReason = 0;
+/// Compilation failed, but not because of Liftoff.
 pub const kDecodeError: LiftoffBailoutReason = 1;
+/// Liftoff is not implemented on that architecture.
 pub const kUnsupportedArchitecture: LiftoffBailoutReason = 2;
+/// More complex code would be needed because a CPU feature is not present.
 pub const kMissingCPUFeature: LiftoffBailoutReason = 3;
+/// Liftoff does not implement a complex (and rare) instruction.
 pub const kComplexOperation: LiftoffBailoutReason = 4;
+/// Unimplemented proposals:
 pub const kSimd: LiftoffBailoutReason = 5;
 pub const kRefTypes: LiftoffBailoutReason = 6;
 pub const kExceptionHandling: LiftoffBailoutReason = 7;
@@ -26,7 +32,10 @@ pub const kNonTrappingFloatToInt: LiftoffBailoutReason = 12;
 pub const kGC: LiftoffBailoutReason = 13;
 pub const kRelaxedSimd: LiftoffBailoutReason = 14;
 pub const kWasmfx: LiftoffBailoutReason = 15;
+/// A little gap, for forward compatibility.
+/// Any other reason (use rarely; introduce new reasons if this spikes).
 pub const kOtherReason: LiftoffBailoutReason = 20;
+/// Marker:
 pub const kNumBailoutReasons: LiftoffBailoutReason = 21;
 
 #[inline]

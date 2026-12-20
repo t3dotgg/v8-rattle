@@ -56,14 +56,14 @@ impl IndexGenerator {
     }
 }
 
-// A thread-safe data structure that generates heuristic starting points in a
-// range to process items in parallel.
+/// A thread-safe data structure that generates heuristic starting points in a
+/// range to process items in parallel.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IndexGenerator {
     pub lock_: Mutex,
     pub first_use_: bool,
-    // Pending [start, end) ranges to split and hand out indices from.
+    /// Pending [start, end) ranges to split and hand out indices from.
     pub ranges_to_split_: queue_pair_usize_usize,
 }
 

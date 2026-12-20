@@ -133,12 +133,15 @@ impl TruncationProcessor {
 
     pub unsafe fn PostProcessNode_Node_ptr(this: *mut Self, p1: *mut Node) {}
 
+    /// Phis are treated differently since they are not stored directly in the
+    /// basic block.
     pub unsafe fn PreProcessNode(this: *mut Self, node: *mut Phi, state: *const ProcessingState) {
         Self::UnwrapInputs(this, &raw mut (*node).base.base);
     }
 
     pub unsafe fn PostProcessNode(this: *mut Self, p1: *mut Phi) {}
 
+    /// Control nodes are singletons in the basic block.
     pub unsafe fn PreProcessNode_ControlNode_ptr(
         this: *mut Self,
         node: *mut ControlNode,
@@ -382,10 +385,10 @@ impl TruncationProcessor {
     }
 }
 
-// Truncating an operation to Int32 replaces a rounded Number result by an
-// exact wrapping one, so it is only value equivalent while every intermediate
-// it is computed from stays exactly representable as a double. One past
-// Number.MAX_SAFE_INTEGER: 2^53 is still exactly representable.
+/// Truncating an operation to Int32 replaces a rounded Number result by an
+/// exact wrapping one, so it is only value equivalent while every intermediate
+/// it is computed from stays exactly representable as a double. One past
+/// Number.MAX_SAFE_INTEGER: 2^53 is still exactly representable.
 pub const kMaxExactlyRepresentableValue: isize = kMaxSafeIntegerUint64 as isize + 1;
 
 pub const kMaxSaturatedValue: isize = kMaxExactlyRepresentableValue + 1;
@@ -465,15 +468,15 @@ pub unsafe fn IsAdditiveOperation(opcode: Opcode) -> bool {
     }
 }
 
-// This pass propagates updates for the `CanTruncateToInt32` flag.
-// At the end of the pass, if a node has `CanTruncateToInt32` then all its uses
-// can handle the node's output being truncated to an int32. IMPORTANT: This is
-// a necessary, but not sufficient, condition. The actual truncation will only
-// occur if all of the node's inputs can be truncated.
+/// This pass propagates updates for the `CanTruncateToInt32` flag.
+/// At the end of the pass, if a node has `CanTruncateToInt32` then all its uses
+/// can handle the node's output being truncated to an int32. IMPORTANT: This is
+/// a necessary, but not sufficient, condition. The actual truncation will only
+/// occur if all of the node's inputs can be truncated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropagateTruncationProcessor {
-    // Memoised GetMaxExactValue of every node it has been asked about.
+    /// Memoised GetMaxExactValue of every node it has been asked about.
     pub max_exact_value_: ZoneAbslFlatHashMap_ValueNode_ptr_isize_Hash_Eq,
 }
 
@@ -524,6 +527,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::maglev_UnsetCanTruncateToInt32Inputs_T_351_c92df::<NodeT>(this, node);
         process_result::kContinue
     }
@@ -541,6 +548,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         process_result::kContinue
     }
 
@@ -578,6 +589,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         process_result::kContinue
     }
 
@@ -596,6 +611,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::maglev_UnsetCanTruncateToInt32Inputs_T_351_c92df::<NodeT>(this, node);
         process_result::kContinue
     }
@@ -615,6 +634,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::maglev_UnsetCanTruncateToInt32Inputs_T_351_959a3::<NodeT>(this, node);
         process_result::kContinue
     }
@@ -641,6 +664,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         process_result::kContinue
     }
 
@@ -671,6 +698,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         process_result::kContinue
     }
 
@@ -717,6 +748,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::maglev_UnsetCanTruncateToInt32Inputs_T_351_c6c27::<NodeT>(this, node);
         process_result::kContinue
     }
@@ -783,6 +818,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::maglev_UnsetCanTruncateToInt32Inputs_T_351_c92df::<NodeT>(this, node);
         process_result::kContinue
     }
@@ -814,6 +853,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::maglev_UnsetCanTruncateToInt32Inputs_T_351_c6c27::<NodeT>(this, node);
         process_result::kContinue
     }
@@ -833,11 +876,15 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::maglev_UnsetCanTruncateToInt32Inputs_T_351_b9441::<NodeT>(this, node);
         process_result::kContinue
     }
 
-    // Non-value nodes.
+    /// Non-value nodes.
     #[inline]
     pub unsafe fn maglev_Process_T_179_6330d<NodeT: Copy>(this: *mut Self, node: *mut NodeT) -> ProcessResult {
         // Non value nodes does not need to be truncated, but we should
@@ -1050,6 +1097,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::UnsetCanTruncateToInt32Inputs_MaybeGrowFastElements(this, node);
         process_result::kContinue
     }
@@ -1066,6 +1117,10 @@ impl PropagateTruncationProcessor {
         // exactly representable. This covers the Int32 forms as well, including the
         // WithOverflow variants, since TruncationProcessor overwrites truncatable
         // ones with the plain operation.
+        // TODO(marja): We can add a limited version of that, to support cases where
+        // one of the operands is a constant and thus we can be sure the result
+        // stays in the safe range.
+
         Self::UnsetCanTruncateToInt32Inputs_UpdateJSArrayLength(this, node);
         process_result::kContinue
     }
@@ -1193,6 +1248,9 @@ impl PropagateTruncationProcessor {
     #[inline]
     pub unsafe fn Process(this: *mut Self, node: *mut Dead) -> ProcessResult { process_result::kContinue }
 
+    // TODO(victorgomes): We can only truncate CheckedHoleyFloat64ToInt32
+    // inputs if we statically know they are in Int32 range.
+
     #[inline]
     pub unsafe fn Process_TruncateFloat64ToInt32_ptr(
         this: *mut Self,
@@ -1240,7 +1298,7 @@ impl PropagateTruncationProcessor {
         ValueNode::can_truncate_to_int32(node) && IsAdditiveOperation(NodeBase::opcode(&raw const (*node).base.base))
     }
 
-    // Largest absolute value an input can hold, as an operand of `user_opcode`.
+    /// Largest absolute value an input can hold, as an operand of `user_opcode`.
     #[inline]
     pub unsafe fn GetMaxExactInputValue(user_opcode: Opcode, mut node: *mut ValueNode) -> isize {
         node = Self::UnwrapForTruncation(node);
@@ -1276,11 +1334,11 @@ impl PropagateTruncationProcessor {
         max_abs_value
     }
 
-    // Largest absolute value this node can reach before truncation wraps it.
-    // Addition composes linearly, so looking through every truncatable
-    // addition down to the operands they are built from, and summing those,
-    // bounds the whole subgraph and with it every intermediate the pass never
-    // checks.
+    /// Largest absolute value this node can reach before truncation wraps it.
+    /// Addition composes linearly, so looking through every truncatable
+    /// addition down to the operands they are built from, and summing those,
+    /// bounds the whole subgraph and with it every intermediate the pass never
+    /// checks.
     #[inline]
     pub unsafe fn GetMaxExactValue(this: *mut Self, root: *mut ValueNode) -> isize {
         // Anything above the largest exactly representable value is
@@ -1424,12 +1482,12 @@ impl PropagateTruncationProcessor {
     }
 }
 
-// This pass performs the truncation optimization by replacing floating-point
-// operations with their more efficient integer-based equivalents.
-//
-// A node is truncated if, and only if, both of these conditions are met:
-//  1. It is marked with the `CanTruncateToInt32` flag.
-//  2. All of its inputs have already been converted/truncated to int32.
+/// This pass performs the truncation optimization by replacing floating-point
+/// operations with their more efficient integer-based equivalents.
+///
+/// A node is truncated if, and only if, both of these conditions are met:
+///  1. It is marked with the `CanTruncateToInt32` flag.
+///  2. All of its inputs have already been converted/truncated to int32.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TruncationProcessor {
@@ -1609,6 +1667,8 @@ impl TruncationProcessor {
                 ),
             );
         }
+        // TODO(marja): To support Int32DivideWithOverflow, we need to be able to
+        // reason about ranges.
     }
 
     #[inline]
@@ -1992,10 +2052,10 @@ impl TruncationProcessor {
         );
     }
 
-    // The product provably fits the safe-integer range, so the wrapping Int32
-    // multiply matches Number multiplication followed by ToInt32 (which is how a
-    // truncatable result is consumed, also erasing the minus-zero distinction).
-    // Above 2^53 the two diverge, since the Number product would round.
+    /// The product provably fits the safe-integer range, so the wrapping Int32
+    /// multiply matches Number multiplication followed by ToInt32 (which is how a
+    /// truncatable result is consumed, also erasing the minus-zero distinction).
+    /// Above 2^53 the two diverge, since the Number product would round.
     #[inline]
     pub unsafe fn ProcessInt32MultiplyWithOverflow(this: *mut Self, node: *mut Int32MultiplyWithOverflow) {
         if !ValueNode::can_truncate_to_int32(&raw const (*node).base.base.base.base.base) {

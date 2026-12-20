@@ -42,6 +42,8 @@ use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_interna
 use crate::third_party::google_benchmark_chrome::src::src::complexity::GetBigOString;
 use crate::third_party::google_benchmark_chrome::src::src::log::{GetNullLogInstance, op_shl, op_shl_string};
 
+// File format reference: http://edoceo.com/utilitas/csv-file-format.
+
 pub static elements: rt::Late<vector_const_i8_ptr> = rt::Late::zeroed();
 
 pub unsafe fn start_elements() {
@@ -303,7 +305,7 @@ impl CSVReporter {
                 op_shl_i8_char_traits_i8_allocator_i8(Out, t_6.live());
             }
         }
-        op_shl_char_traits_i8_i8_ptr(Out, c",,".as_ptr());
+        op_shl_char_traits_i8_i8_ptr(Out, c",,".as_ptr()); // for error_occurred and error_message
         // Print user counters
         let mut begin_1 = set_string::__Cr_begin_23251::<__Cr___tree_node_c55ed<string, string>>(
             &raw mut (*this).user_counter_names_,

@@ -48,7 +48,9 @@ use crate::src::objects::tagged::ReadOnly;
 use crate::src::objects::union::{Numeric, internal_Union_e13b5};
 
 impl Generate {
+    /// ES6 section 7.1.3 ToNumber ( argument )
     pub unsafe fn ToNumber(state: *mut CodeAssemblerState) {
+        // ES6 section 7.1.3 ToNumber ( argument )
         rt::local!(assembler, ToNumberAssembler);
         ToNumberAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -103,6 +105,7 @@ impl ToNumberAssembler {
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // ES6 section 7.1.3 ToNumber ( argument )
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -112,12 +115,14 @@ impl ToNumberAssembler {
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // ES6 section 7.1.3 ToNumber ( argument )
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // ES6 section 7.1.3 ToNumber ( argument )
     }
 
     #[inline]
@@ -478,7 +483,9 @@ impl PlainPrimitiveToNumberAssembler {
 }
 
 impl Generate {
+    /// Like ToNumber, but also converts BigInts.
     pub unsafe fn ToNumberConvertBigInt(state: *mut CodeAssemblerState) {
+        // Like ToNumber, but also converts BigInts.
         rt::local!(assembler, ToNumberConvertBigIntAssembler);
         ToNumberConvertBigIntAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -533,6 +540,7 @@ impl ToNumberConvertBigIntAssembler {
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // Like ToNumber, but also converts BigInts.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -542,12 +550,14 @@ impl ToNumberConvertBigIntAssembler {
         index: TypeConversionDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // Like ToNumber, but also converts BigInts.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // Like ToNumber, but also converts BigInts.
     }
 
     #[inline]
@@ -631,7 +641,13 @@ impl ToBigIntConvertNumberAssembler {
 }
 
 impl Generate {
+    /// ES6 section 7.1.2 ToBoolean ( argument )
+    /// Requires parameter on stack so that it can be used as a continuation from a
+    /// LAZY deopt.
     pub unsafe fn ToBooleanLazyDeoptContinuation(state: *mut CodeAssemblerState) {
+        // ES6 section 7.1.2 ToBoolean ( argument )
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
         rt::local!(assembler, ToBooleanLazyDeoptContinuationAssembler);
         ToBooleanLazyDeoptContinuationAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -702,12 +718,18 @@ impl ToBooleanLazyDeoptContinuationAssembler {
         index: SingleParameterOnStackDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // ES6 section 7.1.2 ToBoolean ( argument )
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // ES6 section 7.1.2 ToBoolean ( argument )
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
     }
 
     #[inline]
@@ -778,7 +800,11 @@ impl MathClz32ContinuationAssembler {
 }
 
 impl Generate {
+    /// Requires parameter on stack so that it can be used as a continuation from a
+    /// LAZY deopt.
     pub unsafe fn MathRoundContinuation(state: *mut CodeAssemblerState) {
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
         rt::local!(assembler, MathRoundContinuationAssembler);
         MathRoundContinuationAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -826,6 +852,8 @@ impl MathRoundContinuationAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
     }
 
     #[inline]
@@ -834,6 +862,8 @@ impl MathRoundContinuationAssembler {
         index: SingleParameterOnStackDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode_Number {
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
         CodeAssembler::Parameter_Number(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -842,7 +872,11 @@ impl MathRoundContinuationAssembler {
 }
 
 impl Generate {
+    /// Requires parameter on stack so that it can be used as a continuation from a
+    /// LAZY deopt.
     pub unsafe fn MathFloorContinuation(state: *mut CodeAssemblerState) {
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
         rt::local!(assembler, MathFloorContinuationAssembler);
         MathFloorContinuationAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -890,6 +924,8 @@ impl MathFloorContinuationAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
     }
 
     #[inline]
@@ -898,6 +934,8 @@ impl MathFloorContinuationAssembler {
         index: SingleParameterOnStackDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode_Number {
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
         CodeAssembler::Parameter_Number(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -906,7 +944,11 @@ impl MathFloorContinuationAssembler {
 }
 
 impl Generate {
+    /// Requires parameter on stack so that it can be used as a continuation from a
+    /// LAZY deopt.
     pub unsafe fn MathCeilContinuation(state: *mut CodeAssemblerState) {
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
         rt::local!(assembler, MathCeilContinuationAssembler);
         MathCeilContinuationAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -954,6 +996,8 @@ impl MathCeilContinuationAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
     }
 
     #[inline]
@@ -962,6 +1006,8 @@ impl MathCeilContinuationAssembler {
         index: SingleParameterOnStackDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode_Number {
+        // Requires parameter on stack so that it can be used as a continuation from a
+        // LAZY deopt.
         CodeAssembler::Parameter_Number(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -970,7 +1016,9 @@ impl MathCeilContinuationAssembler {
 }
 
 impl Generate {
+    /// ES6 section 12.5.5 typeof operator
     pub unsafe fn Typeof(state: *mut CodeAssemblerState) {
+        // ES6 section 12.5.5 typeof operator
         rt::local!(assembler, TypeofAssembler);
         TypeofAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1020,12 +1068,14 @@ impl TypeofAssembler {
         index: TypeofDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // ES6 section 12.5.5 typeof operator
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // ES6 section 12.5.5 typeof operator
     }
 
     #[inline]

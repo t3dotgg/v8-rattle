@@ -275,7 +275,7 @@ use crate::src::interpreter::bytecode_traits::{
     interpreter_kSingleScaleSize_db0cb, interpreter_kSingleScaleSize_e49db,
 };
 
-// clang-format off
+/// clang-format off
 pub static Bytecodes_kOperandTypes: rt::Const<[*const OperandType; 217]> = rt::Const::new([
     std::ptr::null::<OperandType>(),
     std::ptr::null::<OperandType>(),
@@ -3218,7 +3218,7 @@ pub static Bytecodes_kOperandKindSizes: rt::Const<[[OperandSize; BytecodeOperand
     ]);
 
 impl Bytecodes {
-    // static
+    /// Returns string representation of |bytecode|.
     pub unsafe fn ToString(bytecode: Bytecode) -> *const i8 {
         match bytecode {
             bytecode::kWide => return c"Wide".as_ptr(),
@@ -3445,7 +3445,8 @@ impl Bytecodes {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
+    /// Returns string representation of |bytecode| combined with |operand_scale|
+    /// using the optionally provided |separator|.
     pub unsafe fn ToString_OperandScale(
         ret: *mut string,
         bytecode: Bytecode,
@@ -3469,7 +3470,7 @@ impl Bytecodes {
         }
     }
 
-    // static
+    /// Returns a debug break bytecode to replace |bytecode|.
     pub unsafe fn GetDebugBreak(bytecode: Bytecode) -> Bytecode {
         if bytecode == bytecode::kWide {
             return bytecode::kDebugBreakWide;
@@ -3502,7 +3503,7 @@ impl Bytecodes {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
+    /// Returns true if the bytecode is a debug break.
     pub unsafe fn IsDebugBreak(bytecode: Bytecode) -> bool {
         match bytecode {
             bytecode::kDebugBreak0
@@ -3519,7 +3520,7 @@ impl Bytecodes {
         false
     }
 
-    // static
+    /// Returns true if |operand_type| is any type of register operand.
     pub unsafe fn IsRegisterOperandType(operand_type: OperandType) -> bool {
         match operand_type {
             operand_type::kReg => return true,
@@ -3550,7 +3551,7 @@ impl Bytecodes {
         false
     }
 
-    // static
+    /// Returns true if |operand_type| represents a register list operand.
     pub unsafe fn IsRegisterListOperandType(operand_type: OperandType) -> bool {
         match operand_type {
             operand_type::kRegList | operand_type::kRegOutList => true,
@@ -3558,6 +3559,8 @@ impl Bytecodes {
         }
     }
 
+    /// Returns true if there is a call in the most-frequently executed path
+    /// through the bytecode's handler.
     pub unsafe fn MakesCallAlongCriticalPath(bytecode: Bytecode) -> bool {
         if Self::IsCallOrConstruct(bytecode) || Self::IsCallRuntime(bytecode) {
             return true;
@@ -3573,7 +3576,7 @@ impl Bytecodes {
         }
     }
 
-    // static
+    /// Returns true if |operand_type| represents a register used as an input.
     pub unsafe fn IsRegisterInputOperandType(operand_type: OperandType) -> bool {
         match operand_type {
             operand_type::kReg => return true,
@@ -3604,7 +3607,7 @@ impl Bytecodes {
         false
     }
 
-    // static
+    /// Returns true if |operand_type| represents a register used as an output.
     pub unsafe fn IsRegisterOutputOperandType(operand_type: OperandType) -> bool {
         match operand_type {
             operand_type::kRegOut => return true,
@@ -3635,10 +3638,14 @@ impl Bytecodes {
         false
     }
 
-    // static
+    /// Returns true if the handler for |bytecode| should look ahead and inline a
+    /// dispatch to a Star bytecode.
     pub unsafe fn IsStarLookahead(bytecode: Bytecode, operand_scale: OperandScale) -> bool {
         if operand_scale == operand_scale::kSingle {
             match bytecode {
+                // Short-star lookahead is required for correctness on kDebugBreak0. The
+                // handler for all short-star codes re-reads the opcode from the bytecode
+                // array and would not work correctly if it instead read kDebugBreak0.
                 bytecode::kDebugBreak0
                 | bytecode::kLdaZero
                 | bytecode::kLdaSmi
@@ -3683,7 +3690,7 @@ impl Bytecodes {
         false
     }
 
-    // static
+    /// Returns true if the bytecode has wider operand forms.
     pub unsafe fn IsBytecodeWithScalableOperands(bytecode: Bytecode) -> bool {
         for i in 0..Self::NumberOfOperands(bytecode) {
             if Self::OperandIsScalable(bytecode, i) {
@@ -3693,7 +3700,7 @@ impl Bytecodes {
         false
     }
 
-    // static
+    /// Returns true if |operand_type| is unsigned, false if signed.
     pub unsafe fn IsUnsignedOperandType(operand_type: OperandType) -> bool {
         match operand_type {
             operand_type::kNone => return OperandTypeInfoTraits_0::kIsUnsigned,
@@ -3724,7 +3731,10 @@ impl Bytecodes {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
+    /// Returns true if a handler is generated for a bytecode at a given
+    /// operand scale. All bytecodes have handlers at OperandScale::kSingle,
+    /// but only bytecodes with scalable operands have handlers with larger
+    /// OperandScale values.
     pub unsafe fn BytecodeHasHandler(bytecode: Bytecode, operand_scale: OperandScale) -> bool {
         (operand_scale == operand_scale::kSingle && (!Self::IsShortStar(bytecode) || bytecode == bytecode::kStar0))
             || Self::IsBytecodeWithScalableOperands(bytecode)
@@ -3735,7 +3745,7 @@ pub unsafe fn op_shl(os: *mut ostream, bytecode: *const Bytecode) -> *mut ostrea
     op_shl_char_traits_i8_i8_ptr(os, Bytecodes::ToString(*bytecode))
 }
 
-// Enumeration of interpreter bytecodes.
+/// Enumeration of interpreter bytecodes.
 pub type Bytecode = u8;
 pub mod bytecode {
     pub const kWide: u8 = 0;
@@ -3955,6 +3965,8 @@ pub mod bytecode {
     pub const kStar1: u8 = 214;
     pub const kStar0: u8 = 215;
     pub const kIllegal: u8 = 216;
+    /// The COUNT_BYTECODE macro will turn this into kLast = -1 +1 +1... which will
+    /// evaluate to the same value as the last real bytecode.
     pub const kLast: u8 = 216;
     pub const kFirstShortStar: u8 = kStar15;
     pub const kLastShortStar: u8 = kStar0;
@@ -3967,27 +3979,27 @@ pub struct Bytecodes {
 }
 
 impl Bytecodes {
-    // The maximum number of operands a bytecode may have.
+    /// The maximum number of operands a bytecode may have.
     pub const kMaxOperands: i32 = 5;
 
-    // The total number of bytecodes used.
+    /// The total number of bytecodes used.
     pub const kBytecodeCount: i32 = bytecode::kLast as i32 + 1;
 
     pub const kShortStarCount: i32 = bytecode::kLastShortStar as i32 - bytecode::kFirstShortStar as i32 + 1;
 
-    // Returns byte value of bytecode.
+    /// Returns byte value of bytecode.
     #[inline]
     pub unsafe fn ToByte(bytecode: Bytecode) -> u8 { bytecode }
 
-    // Returns bytecode for |value|.
+    /// Returns bytecode for |value|.
     #[inline]
     pub unsafe fn FromByte(value: u8) -> Bytecode {
         let bytecode = value;
         bytecode
     }
 
-    // Returns the prefix bytecode representing an operand scale to be
-    // applied to a a bytecode.
+    /// Returns the prefix bytecode representing an operand scale to be
+    /// applied to a a bytecode.
     #[inline]
     pub unsafe fn OperandScaleToPrefixBytecode(operand_scale: OperandScale) -> Bytecode {
         match operand_scale {
@@ -3997,14 +4009,14 @@ impl Bytecodes {
         }
     }
 
-    // Returns true if the operand scale requires a prefix bytecode.
+    /// Returns true if the operand scale requires a prefix bytecode.
     #[inline]
     pub unsafe fn OperandScaleRequiresPrefixBytecode(operand_scale: OperandScale) -> bool {
         operand_scale != operand_scale::kSingle
     }
 
-    // Returns the scaling applied to scalable operands if bytecode is
-    // is a scaling prefix.
+    /// Returns the scaling applied to scalable operands if bytecode is
+    /// is a scaling prefix.
     #[inline]
     pub unsafe fn PrefixBytecodeToOperandScale(bytecode: Bytecode) -> OperandScale {
         match bytecode {
@@ -4014,46 +4026,46 @@ impl Bytecodes {
         }
     }
 
-    // Returns how accumulator is used by |bytecode|.
+    /// Returns how accumulator is used by |bytecode|.
     #[inline]
     pub unsafe fn GetImplicitRegisterUse(bytecode: Bytecode) -> ImplicitRegisterUse {
         *(Bytecodes_kImplicitRegisterUse.p() as *const ImplicitRegisterUse).add(bytecode as usize)
     }
 
-    // Returns true if |bytecode| reads the accumulator.
+    /// Returns true if |bytecode| reads the accumulator.
     #[inline]
     pub unsafe fn ReadsAccumulator(bytecode: Bytecode) -> bool {
         BytecodeOperands::ReadsAccumulator(Self::GetImplicitRegisterUse(bytecode))
     }
 
-    // Returns true if |bytecode| writes the accumulator.
+    /// Returns true if |bytecode| writes the accumulator.
     #[inline]
     pub unsafe fn WritesAccumulator(bytecode: Bytecode) -> bool {
         BytecodeOperands::WritesAccumulator(Self::GetImplicitRegisterUse(bytecode))
     }
 
-    // Returns true if |bytecode| writes the accumulator.
+    /// Returns true if |bytecode| writes the accumulator.
     #[inline]
     pub unsafe fn ClobbersAccumulator(bytecode: Bytecode) -> bool {
         BytecodeOperands::ClobbersAccumulator(Self::GetImplicitRegisterUse(bytecode))
     }
 
-    // Returns true if |bytecode| writes to a register not specified by an
-    // operand.
+    /// Returns true if |bytecode| writes to a register not specified by an
+    /// operand.
     #[inline]
     pub unsafe fn WritesImplicitRegister(bytecode: Bytecode) -> bool {
         BytecodeOperands::WritesImplicitRegister(Self::GetImplicitRegisterUse(bytecode))
     }
 
-    // Return true if |bytecode| is an accumulator load without effects,
-    // e.g. LdaConstant, LdaTrue, Ldar.
+    /// Return true if |bytecode| is an accumulator load without effects,
+    /// e.g. LdaConstant, LdaTrue, Ldar.
     #[inline]
     pub unsafe fn IsAccumulatorLoadWithoutEffects(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kLdar && bytecode <= bytecode::kLdaImmutableCurrentContextSlot
     }
 
-    // Returns true if |bytecode| is a compare operation without external effects
-    // (e.g., Type cooersion).
+    /// Returns true if |bytecode| is a compare operation without external effects
+    /// (e.g., Type cooersion).
     #[inline]
     pub unsafe fn IsCompareWithoutEffects(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kTestReferenceEqual && bytecode <= bytecode::kTestTypeOf
@@ -4067,91 +4079,91 @@ impl Bytecodes {
     #[inline]
     pub unsafe fn IsAnyStar(bytecode: Bytecode) -> bool { bytecode == bytecode::kStar || Self::IsShortStar(bytecode) }
 
-    // Return true if |bytecode| is a register load without effects,
-    // e.g. Mov, Star.
+    /// Return true if |bytecode| is a register load without effects,
+    /// e.g. Mov, Star.
     #[inline]
     pub unsafe fn IsRegisterLoadWithoutEffects(bytecode: Bytecode) -> bool {
         Self::IsShortStar(bytecode) || (bytecode >= bytecode::kStar && bytecode <= bytecode::kPopContext)
     }
 
-    // Returns true if the bytecode is a conditional jump taking
-    // an immediate byte operand (OperandType::kImm).
+    /// Returns true if the bytecode is a conditional jump taking
+    /// an immediate byte operand (OperandType::kImm).
     #[inline]
     pub unsafe fn IsConditionalJumpImmediate(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kJumpIfToBooleanTrue && bytecode <= bytecode::kJumpIfForInDone
     }
 
-    // Returns true if the bytecode is a conditional jump taking
-    // a constant pool entry (OperandType::kConstantPoolIndex).
+    /// Returns true if the bytecode is a conditional jump taking
+    /// a constant pool entry (OperandType::kConstantPoolIndex).
     #[inline]
     pub unsafe fn IsConditionalJumpConstant(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kJumpIfNullConstant && bytecode <= bytecode::kJumpIfToBooleanFalseConstant
     }
 
-    // Returns true if the bytecode is a conditional jump taking
-    // any kind of operand.
+    /// Returns true if the bytecode is a conditional jump taking
+    /// any kind of operand.
     #[inline]
     pub unsafe fn IsConditionalJump(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kJumpIfNullConstant && bytecode <= bytecode::kJumpIfForInDone
     }
 
-    // Returns true if the bytecode is an unconditional jump.
+    /// Returns true if the bytecode is an unconditional jump.
     #[inline]
     pub unsafe fn IsUnconditionalJump(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kJumpLoop && bytecode <= bytecode::kJumpConstant
     }
 
-    // Returns true if the bytecode is a jump or a conditional jump taking
-    // an immediate byte operand (OperandType::kImm).
+    /// Returns true if the bytecode is a jump or a conditional jump taking
+    /// an immediate byte operand (OperandType::kImm).
     #[inline]
     pub unsafe fn IsJumpImmediate(bytecode: Bytecode) -> bool {
         bytecode == bytecode::kJump || bytecode == bytecode::kJumpLoop || Self::IsConditionalJumpImmediate(bytecode)
     }
 
-    // Returns true if the bytecode is a jump or conditional jump taking a
-    // constant pool entry (OperandType::kConstantPoolIndex).
+    /// Returns true if the bytecode is a jump or conditional jump taking a
+    /// constant pool entry (OperandType::kConstantPoolIndex).
     #[inline]
     pub unsafe fn IsJumpConstant(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kJumpConstant && bytecode <= bytecode::kJumpIfToBooleanFalseConstant
     }
 
-    // Returns true if the bytecode is a jump that internally coerces the
-    // accumulator to a boolean.
+    /// Returns true if the bytecode is a jump that internally coerces the
+    /// accumulator to a boolean.
     #[inline]
     pub unsafe fn IsJumpIfToBoolean(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kJumpIfToBooleanTrueConstant && bytecode <= bytecode::kJumpIfToBooleanFalse
     }
 
-    // Returns true if the bytecode is a jump or conditional jump taking
-    // any kind of operand.
+    /// Returns true if the bytecode is a jump or conditional jump taking
+    /// any kind of operand.
     #[inline]
     pub unsafe fn IsJump(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kJumpLoop && bytecode <= bytecode::kJumpIfForInDone
     }
 
-    // Returns true if the bytecode is a forward jump or conditional jump taking
-    // any kind of operand.
+    /// Returns true if the bytecode is a forward jump or conditional jump taking
+    /// any kind of operand.
     #[inline]
     pub unsafe fn IsForwardJump(bytecode: Bytecode) -> bool {
         bytecode >= bytecode::kJump && bytecode <= bytecode::kJumpIfForInDone
     }
 
-    // Return true if |bytecode| is a jump without effects,
-    // e.g. any jump excluding JumpLoop due to having an implicit
-    // StackCheck.
+    /// Return true if |bytecode| is a jump without effects,
+    /// e.g. any jump excluding JumpLoop due to having an implicit
+    /// StackCheck.
     #[inline]
     pub unsafe fn IsJumpWithoutEffects(bytecode: Bytecode) -> bool {
         Self::IsJump(bytecode) && bytecode != bytecode::kJumpLoop
     }
 
-    // Returns true if the bytecode is a switch.
+    /// Returns true if the bytecode is a switch.
     #[inline]
     pub unsafe fn IsSwitch(bytecode: Bytecode) -> bool {
         bytecode == bytecode::kSwitchOnSmiNoFeedback || bytecode == bytecode::kSwitchOnGeneratorState
     }
 
-    // Returns true if |bytecode| has no effects. These bytecodes only manipulate
-    // interpreter frame state and will never throw.
+    /// Returns true if |bytecode| has no effects. These bytecodes only manipulate
+    /// interpreter frame state and will never throw.
     #[inline]
     pub unsafe fn IsWithoutExternalSideEffects(bytecode: Bytecode) -> bool {
         Self::IsAccumulatorLoadWithoutEffects(bytecode)
@@ -4162,7 +4174,7 @@ impl Bytecodes {
             || bytecode == bytecode::kReturn
     }
 
-    // Returns true if the bytecode is a call or a constructor call.
+    /// Returns true if the bytecode is a call or a constructor call.
     #[inline]
     pub unsafe fn IsCallOrConstruct(bytecode: Bytecode) -> bool {
         bytecode == bytecode::kCallAnyReceiver
@@ -4181,7 +4193,7 @@ impl Bytecodes {
             || bytecode == bytecode::kCallJSRuntime
     }
 
-    // Returns true if the bytecode is a call to the runtime.
+    /// Returns true if the bytecode is a call to the runtime.
     #[inline]
     pub unsafe fn IsCallRuntime(bytecode: Bytecode) -> bool {
         bytecode == bytecode::kCallRuntime
@@ -4189,7 +4201,7 @@ impl Bytecodes {
             || bytecode == bytecode::kInvokeIntrinsic
     }
 
-    // Returns true if the bytecode is a scaling prefix bytecode.
+    /// Returns true if the bytecode is a scaling prefix bytecode.
     #[inline]
     pub unsafe fn IsPrefixScalingBytecode(bytecode: Bytecode) -> bool {
         bytecode == bytecode::kExtraWide
@@ -4247,7 +4259,7 @@ impl Bytecodes {
         }
     }
 
-    // Returns true if the bytecode has a embedded feedback slot
+    /// Returns true if the bytecode has a embedded feedback slot
     #[inline]
     pub unsafe fn IsEmbeddedFeedbackBytecode(bytecode: Bytecode) -> bool {
         Self::IsCompareWithEmbeddedFeedback(bytecode)
@@ -4255,32 +4267,34 @@ impl Bytecodes {
             || Self::IsUnaryOpWithEmbeddedFeedback(bytecode)
     }
 
-    // Returns true if the bytecode returns.
+    /// Returns true if the bytecode returns.
     #[inline]
     pub unsafe fn Returns(bytecode: Bytecode) -> bool {
         bytecode == bytecode::kReturn || bytecode == bytecode::kSuspendGenerator
     }
 
-    // Returns true if the bytecode unconditionally throws.
+    /// Returns true if the bytecode unconditionally throws.
     #[inline]
     pub unsafe fn UnconditionallyThrows(bytecode: Bytecode) -> bool {
         bytecode == bytecode::kThrow || bytecode == bytecode::kReThrow
     }
 
-    // Returns the number of operands expected by |bytecode|.
+    /// Returns the number of operands expected by |bytecode|.
     #[inline]
     pub unsafe fn NumberOfOperands(bytecode: Bytecode) -> i32 {
+        // Using V8_ASSUME instead of DCHECK here works around a spurious GCC
+        // warning -- somehow GCC thinks that bytecode == kLast+1 can happen here.
         *(Bytecodes_kOperandCount.p() as *const i32).offset(bytecode as isize)
     }
 
-    // Returns the i-th operand of |bytecode|.
+    /// Returns the i-th operand of |bytecode|.
     #[inline]
     pub unsafe fn GetOperandType(bytecode: Bytecode, i: i32) -> OperandType {
         *Self::GetOperandTypes(bytecode).offset(i as isize)
     }
 
-    // Returns a pointer to an array of operand types terminated in
-    // OperandType::kNone.
+    /// Returns a pointer to an array of operand types terminated in
+    /// OperandType::kNone.
     #[inline]
     pub unsafe fn GetOperandTypes(bytecode: Bytecode) -> *const OperandType {
         *(Bytecodes_kOperandTypes.p() as *const *const OperandType).add(bytecode as usize)
@@ -4306,7 +4320,7 @@ impl Bytecodes {
             || Self::OperandIsScalableUnsignedByte(bytecode, operand_index)
     }
 
-    // Returns the size of the i-th operand of |bytecode|.
+    /// Returns the size of the i-th operand of |bytecode|.
     #[inline]
     pub unsafe fn GetOperandSize(bytecode: Bytecode, i: i32, operand_scale: OperandScale) -> OperandSize {
         let _cmp = CmpLTImpl_i32_i32(i, Self::NumberOfOperands(bytecode));
@@ -4314,7 +4328,7 @@ impl Bytecodes {
         *Self::GetOperandSizes(bytecode, operand_scale).offset(i as isize)
     }
 
-    // Returns the operand sizes of |bytecode| with scale |operand_scale|.
+    /// Returns the operand sizes of |bytecode| with scale |operand_scale|.
     #[inline]
     pub unsafe fn GetOperandSizes(bytecode: Bytecode, operand_scale: OperandScale) -> *const OperandSize {
         let scale_index = operand_scale as i32 >> 1;
@@ -4323,8 +4337,8 @@ impl Bytecodes {
             .add(bytecode as usize)
     }
 
-    // Returns the offset of the i-th operand of |bytecode| relative to the start
-    // of the bytecode.
+    /// Returns the offset of the i-th operand of |bytecode| relative to the start
+    /// of the bytecode.
     #[inline]
     pub unsafe fn GetOperandOffset(bytecode: Bytecode, i: i32, operand_scale: OperandScale) -> i32 {
         let scale_index = operand_scale as i32 >> 1;
@@ -4334,8 +4348,8 @@ impl Bytecodes {
         .offset(i as isize)
     }
 
-    // Returns the size of the bytecode including its operands for the
-    // given |operand_scale|.
+    /// Returns the size of the bytecode including its operands for the
+    /// given |operand_scale|.
     #[inline]
     pub unsafe fn Size(bytecode: Bytecode, operand_scale: OperandScale) -> i32 {
         let scale_index = operand_scale as i32 >> 1;
@@ -4343,10 +4357,10 @@ impl Bytecodes {
             .add(bytecode as usize) as i32
     }
 
-    // Returns the number of registers represented by a register operand. For
-    // instance, a RegPair represents two registers. Should not be called for
-    // kRegList which has a variable number of registers based on the following
-    // kRegCount operand.
+    /// Returns the number of registers represented by a register operand. For
+    /// instance, a RegPair represents two registers. Should not be called for
+    /// kRegList which has a variable number of registers based on the following
+    /// kRegCount operand.
     #[inline]
     pub unsafe fn GetNumberOfRegistersRepresentedBy(operand_type: OperandType) -> u32 {
         match operand_type {
@@ -4358,7 +4372,7 @@ impl Bytecodes {
         }
     }
 
-    // Returns the size of |operand_type| for |operand_scale|.
+    /// Returns the size of |operand_type| for |operand_scale|.
     #[inline]
     pub unsafe fn SizeOfOperand(operand_type: OperandType, operand_scale: OperandScale) -> OperandSize {
         let scale_index = operand_scale as i32 >> 1;
@@ -4367,7 +4381,7 @@ impl Bytecodes {
             .add(operand_type as usize)
     }
 
-    // Return the operand scale required to hold a signed operand with |value|.
+    /// Return the operand scale required to hold a signed operand with |value|.
     #[inline]
     pub unsafe fn ScaleForSignedOperand(value: i32) -> OperandScale {
         if value >= kMinInt8 && value <= kMaxInt8 {
@@ -4379,7 +4393,7 @@ impl Bytecodes {
         }
     }
 
-    // Return the operand scale required to hold an unsigned operand with |value|.
+    /// Return the operand scale required to hold an unsigned operand with |value|.
     #[inline]
     pub unsafe fn ScaleForUnsignedOperand(value: u32) -> OperandScale {
         if value <= kMaxUInt8 as u32 {
@@ -4391,7 +4405,7 @@ impl Bytecodes {
         }
     }
 
-    // Return the operand size required to hold an unsigned operand with |value|.
+    /// Return the operand size required to hold an unsigned operand with |value|.
     #[inline]
     pub unsafe fn SizeForUnsignedOperand(value: u32) -> OperandSize {
         if value <= kMaxUInt8 as u32 {

@@ -11,9 +11,9 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchm
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
-// This is a dump from a benchmark (MotionMark suits).
-// It contains a large number of nontrivial doubles,
-// including the ones that fail the fast-dtoa algorithm.
+/// This is a dump from a benchmark (MotionMark suits).
+/// It contains a large number of nontrivial doubles,
+/// including the ones that fail the fast-dtoa algorithm.
 pub static kTestDoubles: rt::Const<[f64; 4096]> = rt::Const::new([
     468.1588596224,
     480.315242371,

@@ -61,6 +61,10 @@ pub unsafe fn HasType(value: *const JsonValue, type_: ParamSpec_Type) -> bool {
     false
 }
 
+// --- shared helpers for strategies and registries (selection.cc) --------
+
+/// Checks that `params` is an object whose keys are all declared in `specs`
+/// with the declared types. Returns false with a message naming the offender.
 pub unsafe fn ValidateParams(
     strategy: basic_string_view<i8, char_traits_i8>,
     params: *const JsonValue,
@@ -112,7 +116,7 @@ pub unsafe fn ValidateParams(
             let _known = rt::guard(&raw mut known);
             vector_string::__Cr_reserve_usize_4df19(&raw mut known, vector_ParamSpec::size(specs));
             for s in rt::each(vector_ParamSpec::begin_const(specs).__i_, vector_ParamSpec::end_const(specs).__i_) {
-                vector_string::emplace_back_string_view_ref_string_view_ref_1088(&raw mut known, &raw const (*s).name);
+                vector_string::emplace_back_string_view_ref_string_view_ref_1091(&raw mut known, &raw const (*s).name);
             }
             string::__Cr_op_assign_string_ref_d0e05(error, &raw const prefix);
             string::op_add_assign_i8_ptr(error, c"unknown parameter '".as_ptr());
@@ -144,6 +148,9 @@ pub unsafe fn ValidateParams(
     true
 }
 
+/// Reads params.weights ({"Name": number, ...}) into `out`. Returns false with
+/// a message for a non-object or a non-numeric weight. Names are checked
+/// later against the candidates (Initialize).
 pub unsafe fn ReadWeightOverrides(
     params: *const JsonValue,
     out: *mut vector_pair_string_f64,
@@ -215,11 +222,12 @@ pub unsafe fn JoinNames(ret: *mut string, names: *const vector_string) {
     core::mem::forget(_out);
 }
 
-// What happened with the last pick, reported back to the strategy.
+/// What happened with the last pick, reported back to the strategy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectionOutcome {
     pub kind: SelectionOutcome_Kind,
+    /// new deterministic edges
     pub interesting: bool,
     pub time_us: usize,
 }
@@ -231,7 +239,9 @@ impl SelectionOutcome {
 
 pub type SelectionOutcome_Kind = i32;
 pub mod selection_outcome_kind {
+    /// the candidate had nothing to do
     pub const kNoop: i32 = 0;
+    /// its result was rejected before execution
     pub const kInvalid: i32 = 1;
     pub const kSucceeded: i32 = 2;
     pub const kFailed: i32 = 3;
@@ -239,11 +249,13 @@ pub mod selection_outcome_kind {
     pub const kCrashed: i32 = 5;
 }
 
-// The configured strategy of one selection point.
+/// The configured strategy of one selection point.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectionConfig {
+    /// empty: the registry's default
     pub strategy: string,
+    /// object; null when not given
     pub params: JsonValue,
 }
 
@@ -285,13 +297,14 @@ impl SelectionConfig {
     }
 }
 
-// A parameter a strategy accepts. Used to validate the configuration and to
-// print the documentation (`redline fuzz --help-config`).
+/// A parameter a strategy accepts. Used to validate the configuration and to
+/// print the documentation (`redline fuzz --help-config`).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamSpec {
     pub name: basic_string_view<i8, char_traits_i8>,
     pub type_: ParamSpec_Type,
+    /// as JSON text, for the documentation
     pub default_value: basic_string_view<i8, char_traits_i8>,
     pub doc: basic_string_view<i8, char_traits_i8>,
 }
@@ -301,17 +314,18 @@ pub mod param_spec_type {
     pub const kNumber: i32 = 0;
     pub const kBool: i32 = 1;
     pub const kString: i32 = 2;
+    /// free-form object, validated by the strategy itself
     pub const kObject: i32 = 3;
 }
 
-// One strategy instance per selection point. T is Mutator, Generator or
-// Program. Candidates are passed as a vector of pointers whose order is
-// stable (registration order for mutators and generators, insertion order
-// for the corpus); picks are indices into that vector.
-//
-// Threading: mutator and generator selectors are shared by all workers and
-// must be stateless between calls or synchronize their own state. Corpus
-// selectors are called with the corpus lock held.
+/// One strategy instance per selection point. T is Mutator, Generator or
+/// Program. Candidates are passed as a vector of pointers whose order is
+/// stable (registration order for mutators and generators, insertion order
+/// for the corpus); picks are indices into that vector.
+///
+/// Threading: mutator and generator selectors are shared by all workers and
+/// must be stateless between calls or synchronize their own state. Corpus
+/// selectors are called with the corpus lock held.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Selector_vtable<T, U> {
@@ -386,9 +400,9 @@ impl Selector<Program> {
     #[inline]
     pub unsafe fn redline_dtor_11644(this: *mut Self) {}
 
-    // Called once before the first pick with the candidates known at that
-    // time (the corpus may still be empty); strategies validate the
-    // parameters that refer to candidates here (e.g. weight names).
+    /// Called once before the first pick with the candidates known at that
+    /// time (the corpus may still be empty); strategies validate the
+    /// parameters that refer to candidates here (e.g. weight names).
     #[inline]
     pub unsafe fn Initialize_vector_const_Program_ptr_ref(
         this: *mut Self,
@@ -398,7 +412,7 @@ impl Selector<Program> {
         true
     }
 
-    // A candidate was appended (corpus growth).
+    /// A candidate was appended (corpus growth).
     #[inline]
     pub unsafe fn OnAdded_vector_const_Program_ptr_ref(
         this: *mut Self,
@@ -407,9 +421,9 @@ impl Selector<Program> {
     ) {
     }
 
-    // Picks a candidate to go with `anchor` (the splice partner); an anchor
-    // past the end means "exclude nothing". The default picks like Pick()
-    // but never `anchor`.
+    /// Picks a candidate to go with `anchor` (the splice partner); an anchor
+    /// past the end means "exclude nothing". The default picks like Pick()
+    /// but never `anchor`.
     #[inline]
     pub unsafe fn PickRelated_vector_const_Program_ptr_ref(
         this: *mut Self,
@@ -432,28 +446,28 @@ impl Selector<Program> {
         })
     }
 
-    // Feedback for the strategy; the default strategies ignore it.
+    /// Feedback for the strategy; the default strategies ignore it.
     #[inline]
     pub unsafe fn OnOutcome_Program_ref(this: *mut Self, picked: *const Program, outcome: *const SelectionOutcome) {}
 
-    // Corpus strategies only: true if the strategy needs every edge a new
-    // program reaches deterministically (Program::hit_edges), which costs one
-    // extra execution per corpus addition.
+    /// Corpus strategies only: true if the strategy needs every edge a new
+    /// program reaches deterministically (Program::hit_edges), which costs one
+    /// extra execution per corpus addition.
     #[inline]
     pub unsafe fn redline_WantsHitEdges_const_d26d6(this: *const Self) -> bool { false }
 
-    // Corpus strategies only: called on the partner strategy with the seed
-    // strategy, so that the two can share state (e.g. seed ages).
+    /// Corpus strategies only: called on the partner strategy with the seed
+    /// strategy, so that the two can share state (e.g. seed ages).
     #[inline]
     pub unsafe fn AttachSeedStrategy_Selector_const_Program_ptr(this: *mut Self, seeds: *mut Self) {}
 
-    // Corpus strategies only: the edges of a crash that reproduces. Treating
-    // them as already covered steers seeds away from the same crash.
+    /// Corpus strategies only: the edges of a crash that reproduces. Treating
+    /// them as already covered steers seeds away from the same crash.
     #[inline]
     pub unsafe fn redline_OnCrashEdges_vector_u32_ref_e358b(this: *mut Self, edges: *const vector_BigO) {}
 
-    // Static weights, for strategies that have them (the stats tables and
-    // the --mutator-weights/--generator-weights shorthands use these).
+    /// Static weights, for strategies that have them (the stats tables and
+    /// the --mutator-weights/--generator-weights shorthands use these).
     #[inline]
     pub unsafe fn WeightOf_Program_ref(this: *const Self, candidate: *const Program) -> f64 { 1.0 }
 
@@ -790,9 +804,9 @@ impl<T: Copy> Selector_PickRelated_Lambda<T, *mut T> {
     }
 }
 
-// Name -> factory. One registry per candidate type; the built-in strategies
-// are registered by RegisterBuiltinSelectors<T>() (defined next to the
-// strategies: corpus.cc, mutators.cc, generators.cc).
+/// Name -> factory. One registry per candidate type; the built-in strategies
+/// are registered by RegisterBuiltinSelectors<T>() (defined next to the
+/// strategies: corpus.cc, mutators.cc, generators.cc).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectorRegistry<T> {
@@ -848,7 +862,7 @@ impl<T: Copy> SelectorRegistry<T> {
         >::emplace_string_ref_Entry_ref_1185(&raw mut (*this).entries_, &raw mut (*entry).name, entry);
     }
 
-    // The strategy used when the configuration names none.
+    /// The strategy used when the configuration names none.
     #[inline]
     pub unsafe fn SetDefault(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) {
         {
@@ -861,6 +875,8 @@ impl<T: Copy> SelectorRegistry<T> {
     #[inline]
     pub unsafe fn default_name(this: *const Self) -> *const string { &raw const (*this).default_ }
 
+    /// Validates `config` (strategy name, parameter names and types) and
+    /// builds the selector. On error returns nullptr and sets *error.
     pub unsafe fn Create(
         this: *const Self,
         config: *const SelectionConfig,
@@ -1077,6 +1093,7 @@ impl<T: Copy> SelectorRegistry<T> {
         core::mem::forget(_names);
     }
 
+    /// Documentation of all strategies and their parameters.
     pub unsafe fn Help(ret: *mut string, this: *const Self, point_name: basic_string_view<i8, char_traits_i8>) {
         {
             rt::temp!(t_4, string);
@@ -1301,6 +1318,8 @@ impl<T: Copy> SelectorRegistry_Entry<T> {
 }
 
 impl SelectorRegistry<Program> {
+    // --- template definitions ---------------------------------------------------
+
     pub unsafe fn redline_Instance_c61e6() -> *mut Self {
         if SelectorRegistry_const_Program_Instance_registry_guard.begin() {
             *SelectorRegistry_const_Program_Instance_registry.p() =

@@ -94,6 +94,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// In multi-cage mode we create one cage per isolate
+// and we don't share objects between cages.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedStringsTest {
@@ -145,10 +148,10 @@ impl SharedStringsTest {
     }
 }
 
-// Some tests in this file allocate two Isolates in the same thread to directly
-// test shared string behavior. Because both are considered running, when
-// disposing these Isolates, one must be parked to not cause a deadlock in the
-// shared heap verification that happens on client Isolate disposal.
+/// Some tests in this file allocate two Isolates in the same thread to directly
+/// test shared string behavior. Because both are considered running, when
+/// disposing these Isolates, one must be parked to not cause a deadlock in the
+/// shared heap verification that happens on client Isolate disposal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateParkOnDisposeWrapper {
@@ -258,8 +261,9 @@ pub unsafe fn CreateSharedOneByteString(
     length: i32,
     internalize: bool,
 ) -> pair_158c {
-    let n_1 = length.wrapping_add(1) as usize;
-    let ascii = rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8;
+    let ascii = rt::operator_new(rt::array_size::<i8>(length.wrapping_add(1) as usize, 0)) as *mut i8;
+    // Don't make single character strings, which will end up deduplicating to
+    // an RO string and mess up the string table hit test.
     let _cmp = CmpGTImpl_i32_i32(length, 1);
     rt::check!(_cmp, V8_Fatal, c"length > 1");
     for j in 0..length {
@@ -676,6 +680,9 @@ impl SharedStringsTest_StringShare_Test {
         // ConsString::kMinLength.
         let mut raw_two_byte: [u16; 3] = [2001, 2002, 2003];
         let two_byte = base_Vector_02473::<u16>::new_T_usize(&raw mut raw_two_byte as *mut u16, 3);
+        // Strings are flattened then copied if the flatten didn't already create a
+        // new copy.
+
         // Old strings.
         let one_byte_seq = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
             factory as *mut FactoryBase<Factory>,
@@ -1002,8 +1009,8 @@ impl SharedStringsTest_StringShare_Test {
     pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
 }
 
-// A longer string so that concatenated to itself, the result is >
-// ConsString::kMinLength.
+/// A longer string so that concatenated to itself, the result is >
+/// ConsString::kMinLength.
 pub static SharedStringsTest_StringShare_Test_TestBody_raw_one_byte: rt::Const<[i8; 56]> =
     rt::Const::new(rt::chars(b"Lorem ipsum dolor sit amet, consectetur adipiscing elit"));
 
@@ -1198,7 +1205,7 @@ impl WakeupTask {
         (*this).wakeup_counter_ = wakeup_counter;
     }
 
-    // v8::internal::CancelableTask overrides.
+    /// v8::internal::CancelableTask overrides.
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self) {
         *(*this).wakeup_counter_ = (*(*this).wakeup_counter_).wrapping_add(1);
@@ -1492,7 +1499,7 @@ impl ClientIsolateThreadForPagePromotions {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
 
-    // Expects a ManualGCScope to be in scope while `Run()` is executed.
+    /// Expects a ManualGCScope to be in scope while `Run()` is executed.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -1560,6 +1567,8 @@ impl ClientIsolateThreadForPagePromotions {
             );
             InvokeMajorGC(i_client);
             Heap::CompleteSweepingFull(heap, complete_sweeping_reason::kTesting);
+            // Object should get promoted using page promotion, so address should
+            // remain the same.
             rt::check!(
                 !HeapLayout::InYoungGeneration_Tagged_HeapObject(young_object.internal_op_deref_const_6bcd5().base),
                 V8_Fatal,
@@ -1664,7 +1673,7 @@ impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test {
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation);
+        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation); // For SealCurrentObjects.
         rt::local!(shared_strings, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
         let _shared_strings = rt::guard(shared_strings);
@@ -1834,7 +1843,7 @@ impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncreme
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation);
+        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation); // For SealCurrentObjects.
         rt::local!(shared_strings, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
         let _shared_strings = rt::guard(shared_strings);
@@ -1844,6 +1853,8 @@ impl SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncreme
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _manual_evacuation_candidate_selection_scope =
             rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
+        // Prevent the incremental GC from finishing and finalizing in a
+        // task.
         rt::local!(no_incremental_marking_task, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(
             no_incremental_marking_task,
@@ -2020,7 +2031,7 @@ impl ClientIsolateThreadForRetainingByRememberedSet {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
 
-    // Expects a ManualGCScope to be in scope while `Run()` is executed.
+    /// Expects a ManualGCScope to be in scope while `Run()` is executed.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -2066,6 +2077,7 @@ impl ClientIsolateThreadForRetainingByRememberedSet {
             // processed in the sweeper (relying on marking information) instead of
             // processing during newspace evacuation.
             HeapInternalsBase::FillCurrentPage(this as *mut HeapInternalsBase, Heap::new_space(heap), &raw mut handles);
+            // Create a new to shared reference.
             rt::check!(!(*(*this).weak_ref_).base.base.IsEmpty(), V8_Fatal, c"!weak_ref_->IsEmpty()");
             let shared_string =
                 Utils::OpenHandle_String__String_(PersistentBase::<crate::include::v8_primitive::String_>::Get(
@@ -2089,6 +2101,8 @@ impl ClientIsolateThreadForRetainingByRememberedSet {
                 kDefaultMode,
             );
             InvokeMajorGC(i_client);
+            // Object should get promoted using page promotion, so address should
+            // remain the same.
             rt::check!(
                 !HeapLayout::InYoungGeneration_Tagged_HeapObject(young_object.internal_op_deref_const_a21ff().base),
                 V8_Fatal,
@@ -2104,6 +2118,7 @@ impl ClientIsolateThreadForRetainingByRememberedSet {
                 HeapObject::address(young_object.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             );
             rt::check!(_cmp, V8_Fatal, c"young_object_address == young_object->address()");
+            // GC should still be in progress (unless heap verification is enabled).
             rt::check!(
                 FlagValues::verify_heap.to_bool() || Heap::sweeping_in_progress(heap),
                 V8_Fatal,
@@ -2228,7 +2243,7 @@ impl SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test {
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation);
+        let _no_stress_concurrent_allocation = rt::guard(no_stress_concurrent_allocation); // For SealCurrentObjects.
         rt::local!(shared_strings, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(shared_strings, &raw mut (*v8_flags.p()).shared_strings, true);
         let _shared_strings = rt::guard(shared_strings);
@@ -2313,6 +2328,8 @@ impl SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test {
                 message_loop_behavior::kWaitForWork,
             );
         }
+        // Do shared GC. The live weak ref should be kept alive via an OLD_TO_SHARED
+        // slot in the client isolate.
         rt::check!(!live_weak_ref.base.base.IsEmpty(), V8_Fatal, c"!live_weak_ref.IsEmpty()");
         rt::check!(!dead_weak_ref.base.base.IsEmpty(), V8_Fatal, c"!dead_weak_ref.IsEmpty()");
         CollectSharedGarbage(crate::src::execution::isolate::Isolate::heap(i_isolate));
@@ -2537,6 +2554,8 @@ impl Regress1424955ClientIsolateThread {
     pub unsafe fn wakeup_counter(this: *mut Self) -> *mut i32 { &raw mut (*this).wakeup_counter_ }
 }
 
+/// TOOD(pthier): This test doesn't belong here. It should be moved to
+/// shared-heap testing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedStringsTest_Regress1424955_Test {
@@ -2578,6 +2597,8 @@ impl SharedStringsTest_Regress1424955_Test {
         SharedStringsTest::ctor(this as *mut SharedStringsTest);
         *(this as *mut *const rt::Table) =
             &raw const SharedStringsTest_Regress1424955_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TOOD(pthier): This test doesn't belong here. It should be moved to
+        // shared-heap testing.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2699,9 +2720,9 @@ impl SharedStringsTest_Regress1424955_Test {
     pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
 }
 
-// This client isolate thread and the following test are equivalent to
-// `HeapTest.ConservativePinningScopeMarkCompactRetainsObjectReachableFromStack`
-// in heap-unittest.cc but for client isolates and shared heap GCs.
+/// This client isolate thread and the following test are equivalent to
+/// `HeapTest.ConservativePinningScopeMarkCompactRetainsObjectReachableFromStack`
+/// in heap-unittest.cc but for client isolates and shared heap GCs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClientIsolateThreadForConservativePinningScope {
@@ -2747,7 +2768,7 @@ impl ClientIsolateThreadForConservativePinningScope {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
 
-    // Expects a ManualGCScope to be in scope while `Run()` is executed.
+    /// Expects a ManualGCScope to be in scope while `Run()` is executed.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -2822,6 +2843,7 @@ impl ClientIsolateThreadForConservativePinningScope {
                 c"global.IsWeak()"
             );
             rt::check!(!global.base.base.IsEmpty(), V8_Fatal, c"!global.IsEmpty()");
+            // Make sure `object_address` isn't optimized away.
             let _cmp = CmpEQImpl_usize_usize(
                 HeapObject::address(
                     Utils::OpenDirectHandle_String__ptr(
@@ -3306,6 +3328,7 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate_wrapper.isolate));
             let client_internalized =
                 Factory::InternalizeString_String__DirectHandle_String_(client_factory, shared_string);
+            // Internalized string is not shared.
             rt::check!(
                 !String_::IsShared(client_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 V8_Fatal,
@@ -3316,6 +3339,7 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
                 V8_Fatal,
                 c"!HeapLayout::InAnySharedSpace(*client_internalized)"
             );
+            // Shared string is still shared.
             rt::check!(
                 String_::IsShared(shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 V8_Fatal,
@@ -3326,6 +3350,7 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
                 V8_Fatal,
                 c"HeapLayout::InAnySharedSpace(*shared_string)"
             );
+            // Both have the same, valid hash.
             rt::check!(
                 Name::IsHashFieldComputed(Name::raw_hash_field(
                     shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
@@ -3345,6 +3370,7 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
                 Name::hash(client_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
             );
             rt::check!(_cmp, V8_Fatal, c"shared_string->hash() == client_internalized->hash()");
+            // Internalized strings on client and main isolate are not the same object.
             rt::check!(
                 !client_internalized.equals(main_internalized),
                 V8_Fatal,
@@ -3355,6 +3381,7 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test {
                 main_internalized.internal_op_deref_const_6bcd5(),
             );
             rt::check!(_cmp, V8_Fatal, c"*client_internalized != *main_internalized");
+            // Internalized strings on client and main isolate are not comparable.
             rt::check!(
                 !String_::Equals(
                     client_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -3429,7 +3456,7 @@ pub struct SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_Test
     pub shared_string: *mut DirectHandle<String_>,
     pub main_isolate: *mut *mut crate::src::execution::isolate::Isolate,
     pub main_factory: *mut *mut Factory,
-    // Internalize shared string on the main isolate.
+    /// Internalize shared string on the main isolate.
     pub main_internalized: *mut DirectHandle<String_>,
 }
 
@@ -3454,6 +3481,7 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_L
         // Internalize shared string on the main isolate.
         *(*this).main_internalized =
             Factory::InternalizeString_String__DirectHandle_String_(*(*this).main_factory, *(*this).shared_string);
+        // Internalized string is not shared.
         rt::check!(
             !String_::IsShared((*(*this).main_internalized).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -3464,6 +3492,7 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_L
             V8_Fatal,
             c"!HeapLayout::InAnySharedSpace(*main_internalized)"
         );
+        // Shared string is still shared.
         rt::check!(
             String_::IsShared((*(*this).shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -3475,6 +3504,7 @@ impl SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_TestBody_L
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
         CheckSharedStringIsEqualCopy(*(*this).shared_string, *(*this).main_internalized);
+        // Both have the same, valid hash.
         rt::check!(
             Name::IsHashFieldComputed(Name::raw_hash_field(
                 (*(*this).shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
@@ -3587,6 +3617,7 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
         );
         // Internalize shared string on the main isolate.
         let main_internalized = Factory::InternalizeString_String__DirectHandle_String_(main_factory, *shared_string);
+        // Internalized string is not shared and equal to |main_pre_internalized|
         rt::check!(
             !String_::IsShared(main_internalized.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -3602,6 +3633,7 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
             main_pre_internalized.internal_op_deref_const_6bcd5(),
         );
         rt::check!(_cmp, V8_Fatal, c"*main_internalized == *main_pre_internalized");
+        // Shared string is still a sequential one-byte string.
         let _cmp = base_CmpEQImpl_T_T_424_eb435(
             Map::instance_type(
                 HeapObject::map(
@@ -3616,6 +3648,7 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
             V8_Fatal,
             c"shared_string->map()->instance_type() == InstanceType::SHARED_SEQ_ONE_BYTE_STRING_TYPE"
         );
+        // Shared string is still shared.
         rt::check!(
             String_::IsShared((*shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -3627,6 +3660,7 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
         CheckSharedStringIsEqualCopy(*shared_string, main_internalized);
+        // All strings have the same, valid hash.
         rt::check!(
             Name::IsHashFieldComputed(Name::raw_hash_field(
                 (*shared_string).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name
@@ -3805,6 +3839,7 @@ impl SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test {
             V8_Fatal,
             c"HeapLayout::InAnySharedSpace(*shared_string)"
         );
+        // Original string can be externalized.
         rt::check!(
             String_::SupportsExternalization(
                 string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -3813,6 +3848,7 @@ impl SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test {
             V8_Fatal,
             c"string->SupportsExternalization(v8::String::Encoding::ONE_BYTE_ENCODING)"
         );
+        // Shared string can't be externalized.
         rt::check!(
             !String_::SupportsExternalization(
                 shared_string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -3880,6 +3916,6 @@ impl SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test {
     pub unsafe fn dtor(this: *mut Self) { SharedStringsTest::dtor(this as *mut SharedStringsTest); }
 }
 
-// Create a new shared string on the main isolate.
+/// Create a new shared string on the main isolate.
 pub static SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_TestBody_raw_one_byte: rt::Const<[i8; 17]> =
     rt::Const::new(rt::chars(b"foobarstringtest"));

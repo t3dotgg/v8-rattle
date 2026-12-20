@@ -16,16 +16,16 @@ use crate::src::base::vector::base_Vector_02473;
 use crate::src::compiler::heap_refs::{MapRef, ObjectData, ZoneCompactSetTraits_MapRef, op_shl};
 use crate::src::zone::zone::Zone;
 
-// A Zone-allocated set which has a compact encoding of zero and one values.
-// Two or more values will be stored as a sorted list, which is copied on write
-// to keep the ZoneCompactSet copy constructor trivial. Note that this means
-// that insertions past the first value will trigger an allocation and copy of
-// the existing elements -- ZoneCompactSet should be preferred for cases where
-// we mostly have only zero or one values.
-//
-// T must be a Handle-like type with a specialization of ZoneCompactSetTraits.
-// In particular, it must be a trivial wrapper of a pointer to actual data --
-// ZoneCompactSet will store this pointer rather than the T type.
+/// A Zone-allocated set which has a compact encoding of zero and one values.
+/// Two or more values will be stored as a sorted list, which is copied on write
+/// to keep the ZoneCompactSet copy constructor trivial. Note that this means
+/// that insertions past the first value will trigger an allocation and copy of
+/// the existing elements -- ZoneCompactSet should be preferred for cases where
+/// we mostly have only zero or one values.
+///
+/// T must be a Handle-like type with a specialization of ZoneCompactSetTraits.
+/// In particular, it must be a trivial wrapper of a pointer to actual data --
+/// ZoneCompactSet will store this pointer rather than the T type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneCompactSet<T> {
@@ -239,6 +239,8 @@ impl ZoneCompactSet<MapRef> {
                 // Already in the list.
                 return;
             }
+            // Otherwise, lower_bound returned the insertion position to keep the list
+            // sorted.
             // We need to copy the list to mutate it, so that trivial copies of the
             // data_ pointer don't observe changes to the list.
             // TODO(leszeks): Avoid copying on every insertion by introducing some
@@ -298,6 +300,11 @@ impl ZoneCompactSet<MapRef> {
             // Not in the list.
             return;
         }
+        // Otherwise, lower_bound returned the location of the value.
+
+        // Drop back down to singleton mode if the size will drops to 1 -- this is
+        // needed to ensure that comparisons are correct. We never have to drop down
+        // from list to zero size.
         if (*current_list).size() == 2 {
             let other_value: *mut ObjectData =
                 if found_it == (*current_list).begin() { *(*current_list).at(1) } else { *(*current_list).at(0) };

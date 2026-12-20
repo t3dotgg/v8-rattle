@@ -4405,8 +4405,8 @@ impl HashWithSeed {
     }
 }
 
-// Convenience function that combines `hash_state` with the byte representation
-// of `value`.
+/// Convenience function that combines `hash_state` with the byte representation
+/// of `value`.
 pub unsafe fn hash_bytes_MixingHashState_u8_0(hash_state: MixingHashState, value: *const u8) -> MixingHashState {
     let start = value;
     let v = *start as usize;
@@ -4422,7 +4422,7 @@ pub unsafe fn hash_bytes_MixingHashState_Enum_0(
     rt::zeroed!(CombineRaw).call_MixingHashState(hash_state, v)
 }
 
-// AbslHashValue() for hashing pointers
+/// AbslHashValue() for hashing pointers
 pub unsafe fn AbslHashValue_MixingHashState_b5e7(
     hash_state: MixingHashState,
     ptr: *mut InlinedAllocation,
@@ -4435,7 +4435,11 @@ pub unsafe fn AbslHashValue_MixingHashState_b5e7(
     HashStateBase_MixingHashState::combine_usize(hash_state, &raw const v)
 }
 
-// AbslHashValue() for hashing pairs
+// -----------------------------------------------------------------------------
+// AbslHashValue for Composite Types
+// -----------------------------------------------------------------------------
+
+/// AbslHashValue() for hashing pairs
 pub unsafe fn AbslHashValue_MixingHashState_OpIndex_i32(
     hash_state: MixingHashState,
     p: *const pair<OpIndex, i32>,
@@ -4443,23 +4447,27 @@ pub unsafe fn AbslHashValue_MixingHashState_OpIndex_i32(
     HashStateBase_MixingHashState::combine_OpIndex_i32(hash_state, (*p).first, &raw const (*p).second)
 }
 
-// AbslHashValue for hashing strings
-//
-// All the string-like types supported here provide the same hash expansion for
-// the same character sequence. These types are:
-//
-//  - `absl::Cord`
-//  - `std::string` (and std::basic_string<T, std::char_traits<T>, A> for
-//      any allocator A and any T in {char, wchar_t, char8_t, char16_t,
-//      char32_t})
-//  - `absl::string_view`, `std::string_view`, `std::wstring_view`,
-//    `std::u8string_view`, `std::u16string_view`, and `std::u32_string_view`.
-//
-// For simplicity, we currently support only strings built on `char`, `wchar_t`,
-// `char8_t`, `char16_t`, or `char32_t`. This support may be broadened, if
-// necessary, but with some caution - this overload would misbehave in cases
-// where the traits' `eq()` member isn't equivalent to `==` on the underlying
-// character type.
+// -----------------------------------------------------------------------------
+// AbslHashValue for String-Like Types
+// -----------------------------------------------------------------------------
+
+/// AbslHashValue for hashing strings
+///
+/// All the string-like types supported here provide the same hash expansion for
+/// the same character sequence. These types are:
+///
+///  - `absl::Cord`
+///  - `std::string` (and std::basic_string<T, std::char_traits<T>, A> for
+///      any allocator A and any T in {char, wchar_t, char8_t, char16_t,
+///      char32_t})
+///  - `absl::string_view`, `std::string_view`, `std::wstring_view`,
+///    `std::u8string_view`, `std::u16string_view`, and `std::u32_string_view`.
+///
+/// For simplicity, we currently support only strings built on `char`, `wchar_t`,
+/// `char8_t`, `char16_t`, or `char32_t`. This support may be broadened, if
+/// necessary, but with some caution - this overload would misbehave in cases
+/// where the traits' `eq()` member isn't equivalent to `==` on the underlying
+/// character type.
 pub unsafe fn AbslHashValue_MixingHashState(
     hash_state: MixingHashState,
     str_: basic_string_view<i8, char_traits_i8>,
@@ -4483,8 +4491,8 @@ impl HashSelect_UniquelyRepresentedProbe {
 }
 
 impl HashSelect_HashValueProbe_pair_OpIndex_i32 {
-    // The std::conditional_t<false, H, T> test is to enable SFINAE by making T
-    // be a dependent type.
+    /// The std::conditional_t<false, H, T> test is to enable SFINAE by making T
+    /// be a dependent type.
     #[inline]
     pub unsafe fn Invoke_MixingHashState_pair_OpIndex_i32(
         state: MixingHashState,
@@ -4566,16 +4574,22 @@ impl HashSelect_HashValueProbe<ObjectField> {
 }
 
 impl MixingHashState {
-    // For performance reasons in non-opt mode, we specialize this for
-    // integral types.
-    // Otherwise we would be instantiating and calling dozens of functions for
-    // something that is just one multiplication and a couple xor's.
-    // The result should be the same as running the whole algorithm, but faster.
+    /// For performance reasons in non-opt mode, we specialize this for
+    /// integral types.
+    /// Otherwise we would be instantiating and calling dozens of functions for
+    /// something that is just one multiplication and a couple xor's.
+    /// The result should be the same as running the whole algorithm, but faster.
     #[inline]
-    pub unsafe fn hash_with_seed_u32_0(value: u32, seed: usize) -> usize { CombineRawImpl(seed, value as usize) }
+    pub unsafe fn hash_with_seed_u32_0(value: u32, seed: usize) -> usize {
+        // Special case for `bool`, which `make_unsigned` does not support.
+        CombineRawImpl(seed, value as usize)
+    }
 
     #[inline]
-    pub unsafe fn hash_with_seed_usize_0(value: usize, seed: usize) -> usize { CombineRawImpl(seed, value) }
+    pub unsafe fn hash_with_seed_usize_0(value: usize, seed: usize) -> usize {
+        // Special case for `bool`, which `make_unsigned` does not support.
+        CombineRawImpl(seed, value)
+    }
 
     #[inline]
     pub unsafe fn hash_with_seed_pair_OpIndex_i32_0(value: pair<OpIndex, i32>, seed: usize) -> usize {
@@ -4693,6 +4707,21 @@ impl Hash<OpIndex> {
 }
 
 impl HashStateBase_MixingHashState {
+    /// Combines an arbitrary number of values into a hash state, returning the
+    /// updated state.
+    ///
+    /// Each of the value types `T` must be separately hashable by the Abseil
+    /// hashing framework.
+    ///
+    /// NOTE:
+    ///
+    ///   state = H::combine(std::move(state), value1, value2, value3);
+    ///
+    /// is guaranteed to produce the same hash expansion as:
+    ///
+    ///   state = H::combine(std::move(state), value1);
+    ///   state = H::combine(std::move(state), value2);
+    ///   state = H::combine(std::move(state), value3);
     pub unsafe fn combine_i32_u8_Enum(
         state: MixingHashState,
         value: *const i32,

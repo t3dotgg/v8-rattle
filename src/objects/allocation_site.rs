@@ -40,11 +40,18 @@ use crate::src::roots::roots::GetReadOnlyRoots;
 use crate::src::utils::utils::PrintF;
 
 impl AllocationSite {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn transition_info_or_boilerplate(this: *const Self) -> Tagged_Union_Smi_JSObject {
         (*this).transition_info_or_boilerplate_.internal_load_const_8b84d()
     }
 
+    /// nested_site threads a list of sites that represent nested literals
+    /// walked in a particular order. So [[1, 2], 1, 2] will have one
+    /// nested_site, but [[1, 2], 3, [4]] will have a list of two.
     #[inline]
     pub unsafe fn nested_site(this: *const Self) -> Tagged_Union_Smi_AllocationSite {
         (*this).nested_site_.internal_load_const_8b84d()
@@ -153,6 +160,8 @@ impl AllocationSite {
         Self::set_dependent_code(this, DependentCode::empty_dependent_code(&GetReadOnlyRoots()), SKIP_WRITE_BARRIER);
     }
 
+    // Unused bits 7-30.
+
     #[inline]
     pub unsafe fn GetElementsKind(this: *const Self) -> ElementsKind {
         BitField_NodeType_0_6::base_decode_u32_b9b77::<{ BitField_NodeType_0_6::base_kMask_11a0e }, { base_kShift_185f4 }>(
@@ -171,6 +180,8 @@ impl AllocationSite {
         );
     }
 
+    /// The IsSpeculationDisabled flag is only used for the Array constructor, and
+    /// protects against deopt loops due to speculative optimizations.
     #[inline]
     pub unsafe fn IsSpeculationDisabled(this: *const Self) -> bool {
         BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>(
@@ -199,8 +210,8 @@ impl AllocationSite {
         !HeapObject::IsSmi_Object(raw_value)
     }
 
-    // We only need to create allocation site info if the boilerplate elements kind
-    // can transition to a more general fast elements kind.
+    /// We only need to create allocation site info if the boilerplate elements kind
+    /// can transition to a more general fast elements kind.
     #[inline]
     pub unsafe fn ShouldTrack(boilerplate_elements_kind: ElementsKind) -> bool {
         Self::ShouldTrack_ElementsKind(boilerplate_elements_kind, TERMINAL_FAST_ELEMENTS_KIND)
@@ -209,7 +220,7 @@ impl AllocationSite {
     #[inline]
     pub unsafe fn CanTrack(type_: InstanceType) -> bool { type_ == instance_types::JS_ARRAY_TYPE }
 
-    pub unsafe fn DigestTransitionFeedback<const update_or_check: i32>(
+    pub unsafe fn DigestTransitionFeedback<const UPDATE_OR_CHECK: i32>(
         isolate: *mut Isolate,
         site: DirectHandle<Self>,
         mut to_kind: ElementsKind,
@@ -247,7 +258,7 @@ impl AllocationSite {
                     c"Object::ToArrayLength(boilerplate->length(), &length)"
                 );
                 if length <= Self::kMaximumArrayBytesToPretransition {
-                    if update_or_check == allocation_site_update_mode::kCheckOnly {
+                    if UPDATE_OR_CHECK == allocation_site_update_mode::kCheckOnly {
                         return true;
                     }
                     if (*v8_flags.p()).trace_track_allocation_sites.to_bool() {
@@ -285,7 +296,7 @@ impl AllocationSite {
                 to_kind = GetHoleyElementsKind(to_kind);
             }
             if IsMoreGeneralElementsKindTransition(kind, to_kind) {
-                if update_or_check == allocation_site_update_mode::kCheckOnly {
+                if UPDATE_OR_CHECK == allocation_site_update_mode::kCheckOnly {
                     return true;
                 }
                 if (*v8_flags.p()).trace_track_allocation_sites.to_bool() {
@@ -314,6 +325,15 @@ impl AllocationSite {
 }
 
 impl AllocationSiteCache {
+    /// Maps a tagged JSArray address to a slot in [0, 255]:
+    /// - `>> 3` drops bits [2:0] (tag bit 0 and sub-8B offset bits [2:1];
+    ///   JSArray::kHeaderSize >= 16 even when kObjectAlignmentBits == 2), using
+    ///   bits [10:3] to index 8-byte words across a 2 KB window.
+    /// - `^ (addr >> 11)` XOR-folds bits [18:11] into [10:3] so 16-byte-strided
+    ///   allocations (e.g. 16B empty JSArrays under pointer compression) flip bit
+    ///   0 at 2 KB boundaries and populate odd as well as even slots, while
+    ///   breaking power-of-two stride aliasing across a 512 KB range.
+    /// - `& 0xff` masks to the 256-entry direct-mapped table.
     #[inline]
     pub unsafe fn ComputeIndex(object: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>) -> usize {
         let addr = object.base.base.ptr();
@@ -360,8 +380,8 @@ impl AllocationSiteCache {
 #[derive(Clone, Copy)]
 pub struct AllocationSite {
     pub base: HeapObject,
-    // Contains either a Smi-encoded bitfield or a boilerplate. If it's a Smi the
-    // AllocationSite is for a constructed Array.
+    /// Contains either a Smi-encoded bitfield or a boilerplate. If it's a Smi the
+    /// AllocationSite is for a constructed Array.
     pub transition_info_or_boilerplate_: TaggedMember_Union_Smi_JSObject,
     pub nested_site_: TaggedMember_Union_Smi_AllocationSite,
     pub dependent_code_: TaggedMember_DependentCode,
@@ -371,20 +391,20 @@ impl AllocationSite {
     pub const kMaximumArrayBytesToPretransition: u32 = 8 * 1024;
 }
 
-// Direct-mapped cache of (JSArray address -> AllocationSite address) for
-// elements transition tracking. Cleared on every GC prologue.
-//
-// 256 entries (4 KB on 64-bit, 2 KB on 32-bit):
-// - Size rationale: keeps per-Isolate footprint small and GC-prologue clearing
-//   (`memset`) fast.
-// - Low eviction rate: only CSA/runtime young JSArray allocations with an
-//   active AllocationSite write to the cache, and ElementsKind transitions
-//   typically follow allocation immediately. For batch allocations, only a
-//   single surviving entry needs to hit to permanently generalize the site.
-// - On collision/eviction: direct-mapped slots overwrite unconditionally. A tag
-//   mismatch (`entry.object != object`) on lookup misses the cache, skipping
-//   the speculative AllocationSite update for that instance while the JSArray
-//   transitions its own map normally.
+/// Direct-mapped cache of (JSArray address -> AllocationSite address) for
+/// elements transition tracking. Cleared on every GC prologue.
+///
+/// 256 entries (4 KB on 64-bit, 2 KB on 32-bit):
+/// - Size rationale: keeps per-Isolate footprint small and GC-prologue clearing
+///   (`memset`) fast.
+/// - Low eviction rate: only CSA/runtime young JSArray allocations with an
+///   active AllocationSite write to the cache, and ElementsKind transitions
+///   typically follow allocation immediately. For batch allocations, only a
+///   single surviving entry needs to hit to permanently generalize the site.
+/// - On collision/eviction: direct-mapped slots overwrite unconditionally. A tag
+///   mismatch (`entry.object != object`) on lookup misses the cache, skipping
+///   the speculative AllocationSite update for that instance while the JSArray
+///   transitions its own map normally.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSiteCache {

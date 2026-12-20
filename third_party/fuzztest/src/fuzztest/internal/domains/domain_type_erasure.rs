@@ -402,10 +402,10 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AggregatePrinter_fe15, internal_AggregatePrinter_93c9b,
 };
 
-// `UntypedDomainConcept` erases value_type/corpus_type type information for all
-// inputs and outputs. All the `Untyped[Name]` functions implement the same API
-// as the `[Name]` functions, but marshall the inputs and output through the
-// generic types.
+/// `UntypedDomainConcept` erases value_type/corpus_type type information for all
+/// inputs and outputs. All the `Untyped[Name]` functions implement the same API
+/// as the `[Name]` functions, but marshall the inputs and output through the
+/// generic types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UntypedDomainConcept_vtable {
@@ -498,8 +498,8 @@ impl UntypedDomainConcept {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// `TypedDomainConcept<ValueType>` extends `UntypedDomainConcept` with methods
-// that handle `ValueType` inputs/outputs.
+/// `TypedDomainConcept<ValueType>` extends `UntypedDomainConcept` with methods
+/// that handle `ValueType` inputs/outputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedDomainConcept<ValueType> {
@@ -7917,10 +7917,10 @@ impl TypedDomainConcept<ValType> {
     }
 }
 
-// `DomainModel<D>` is a wrapper around a concrete domain `D`. It implements the
-// concept classes `UntypedDomainConcept` and `TypedDomainConcept<ValueType>` by
-// delegating the calls to `Untyped[Name]` and `Typed[Name]` functions to the
-// corresponding `[Name]` functions on the wrapped domain.
+/// `DomainModel<D>` is a wrapper around a concrete domain `D`. It implements the
+/// concept classes `UntypedDomainConcept` and `TypedDomainConcept<ValueType>` by
+/// delegating the calls to `Untyped[Name]` and `Typed[Name]` functions to the
+/// corresponding `[Name]` functions on the wrapped domain.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainModel<D, T> {
@@ -21678,9 +21678,12 @@ impl DomainModel<ArbitraryImpl_bool, bool> {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_bool_const(val as *const AnyBase);
-        PrintValue_ArbitraryImpl_bool(a_1, *p_2, out, mode);
+        PrintValue_ArbitraryImpl_bool(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_bool_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -21976,9 +21979,12 @@ impl DomainModel_ArbitraryImpl_i8 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_i8_const(val as *const AnyBase);
-        PrintValue_ArbitraryImpl_i8(a_1, *p_2, out, mode);
+        PrintValue_ArbitraryImpl_i8(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_i8_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -22275,9 +22281,12 @@ impl DomainModel<ArbitraryImpl_f64, f64> {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_f64_const(val as *const AnyBase);
-        PrintValue_ArbitraryImpl_f64(a_1, *p_2, out, mode);
+        PrintValue_ArbitraryImpl_f64(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_f64_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -22576,9 +22585,12 @@ impl DomainModel_ArbitraryImpl_i32 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_i32_const(val as *const AnyBase);
-        PrintValue_ArbitraryImpl_i32(a_1, *p_2, out, mode);
+        PrintValue_ArbitraryImpl_i32(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_i32_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -22874,9 +22886,12 @@ impl DomainModel_ArbitraryImpl_u8 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_u8_const(val as *const AnyBase);
-        PrintValue_ArbitraryImpl_u8(a_1, *p_2, out, mode);
+        PrintValue_ArbitraryImpl_u8(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_u8_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -23175,9 +23190,12 @@ impl DomainModel_ArbitraryImpl_u32 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_u32_const(val as *const AnyBase);
-        PrintValue_ArbitraryImpl_u32(a_1, *p_2, out, mode);
+        PrintValue_ArbitraryImpl_u32(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_u32_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -23476,9 +23494,12 @@ impl DomainModel_ArbitraryImpl_u16 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_u16_const(val as *const AnyBase);
-        PrintValue_ArbitraryImpl_u16(a_1, *p_2, out, mode);
+        PrintValue_ArbitraryImpl_u16(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_u16_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -24454,9 +24475,12 @@ impl DomainModel<BitFlagCombinationOfImpl_Flag, Flag> {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_Flag_const(val as *const AnyBase);
-        PrintValue_BitFlagCombinationOfImpl_Flag(a_1, *p_2, out, mode);
+        PrintValue_BitFlagCombinationOfImpl_Flag(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_Flag_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -24770,9 +24794,12 @@ impl DomainModel_ElementOfImpl_Value {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_Value(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_Value(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -25072,9 +25099,12 @@ impl DomainModel_ElementOfImpl_bool {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_bool(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_bool(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -25371,9 +25401,12 @@ impl DomainModel_ElementOfImpl_i8 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_i8(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_i8(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -25673,9 +25706,12 @@ impl DomainModel_ElementOfImpl_i32 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_i32(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_i32(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -25988,9 +26024,12 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_vector_u8(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_vector_u8(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -26300,9 +26339,12 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_vector_u16(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_vector_u16(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -26602,9 +26644,12 @@ impl DomainModel_ElementOfImpl_u32 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_u32(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_u32(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -26910,9 +26955,12 @@ impl DomainModel_ElementOfImpl_DefaultExportKind {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_DefaultExportKind(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_DefaultExportKind(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -27237,9 +27285,12 @@ impl DomainModel_ElementOfImpl_DriverActionKind {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_DriverActionKind(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_DriverActionKind(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -27556,9 +27607,12 @@ impl DomainModel_ElementOfImpl_EdgeKind {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_EdgeKind(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_EdgeKind(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -27874,9 +27928,12 @@ impl DomainModel_ElementOfImpl_OpKind {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_OpKind(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_OpKind(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -28199,9 +28256,12 @@ impl DomainModel_40b4 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_c3ec(a_1, *p_2, out, mode);
+        PrintValue_c3ec(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -28526,9 +28586,12 @@ impl DomainModel_ElementOfImpl_ThenSettleKind {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_ThenSettleKind(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_ThenSettleKind(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -28850,9 +28913,12 @@ impl DomainModel_ElementOfImpl_WrapperKind {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_WrapperKind(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_WrapperKind(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -29157,9 +29223,12 @@ impl DomainModel_ElementOfImpl_SharedFlag {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_SharedFlag(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_SharedFlag(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -29466,9 +29535,12 @@ impl DomainModel_7451 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_b9b8(a_1, *p_2, out, mode);
+        PrintValue_b9b8(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -29790,9 +29862,12 @@ impl DomainModel_ElementOfImpl_GenericKind {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_GenericKind(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_GenericKind(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -30096,9 +30171,12 @@ impl DomainModel_ElementOfImpl_Nullability {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_Nullability(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_Nullability(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -30400,9 +30478,12 @@ impl DomainModel_ElementOfImpl_ValueType {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_ValueType(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_ValueType(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -30721,9 +30802,12 @@ impl DomainModel_ElementOfImpl_WasmOpcode {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase);
-        PrintValue_ElementOfImpl_WasmOpcode(a_1, *p_2, out, mode);
+        PrintValue_ElementOfImpl_WasmOpcode(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -31690,9 +31774,12 @@ impl DomainModel_InRangeImpl_i8 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_i8_const(val as *const AnyBase);
-        PrintValue_InRangeImpl_i8(a_1, *p_2, out, mode);
+        PrintValue_InRangeImpl_i8(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_i8_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -31989,9 +32076,12 @@ impl DomainModel_InRangeImpl_i32 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_i32_const(val as *const AnyBase);
-        PrintValue_InRangeImpl_i32(a_1, *p_2, out, mode);
+        PrintValue_InRangeImpl_i32(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_i32_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -32285,9 +32375,12 @@ impl DomainModel_InRangeImpl_u8 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_u8_const(val as *const AnyBase);
-        PrintValue_InRangeImpl_u8(a_1, *p_2, out, mode);
+        PrintValue_InRangeImpl_u8(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_u8_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]
@@ -32584,9 +32677,12 @@ impl DomainModel_InRangeImpl_u32 {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        let a_1 = &raw const (*this).domain_;
-        let p_2 = AnyBase::GetAs_u32_const(val as *const AnyBase);
-        PrintValue_InRangeImpl_u32(a_1, *p_2, out, mode);
+        PrintValue_InRangeImpl_u32(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_u32_const(val as *const AnyBase),
+            out,
+            mode,
+        );
     }
 
     #[inline]

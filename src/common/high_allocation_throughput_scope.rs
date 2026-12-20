@@ -6,9 +6,9 @@
 
 use crate::include::v8_platform::{HighAllocationThroughputObserver, Platform};
 
-// *
-// Scope that notifies embedder's observer about entering sections with high
-// throughput of malloc/free operations.
+/// *
+/// Scope that notifies embedder's observer about entering sections with high
+/// throughput of malloc/free operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HighAllocationThroughputScope {

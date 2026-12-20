@@ -1422,6 +1422,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// This test assumes a 64-bit architecture due to the 64-bit addresses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OS_SignalSafeMapsParserForCustomMapsFile_Test {
@@ -1463,6 +1464,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const OS_SignalSafeMapsParserForCustomMapsFile_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test assumes a 64-bit architecture due to the 64-bit addresses.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3160,8 +3162,8 @@ impl OS_SignalSafeMapsParserCustomName_Test {
 pub struct ThreadLocalStorageTest {
     pub base_Thread: Thread,
     pub base_Test: Test,
-    // Older versions of Android have fewer TLS slots (nominally 64, but the
-    // system uses "about 5 of them" itself).
+    /// Older versions of Android have fewer TLS slots (nominally 64, but the
+    /// system uses "about 5 of them" itself).
     pub keys_: [i32; 32],
 }
 
@@ -3220,7 +3222,7 @@ impl ThreadLocalStorageTest {
         (*this).base_Thread.vptr = &raw const ThreadLocalStorageTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_Test.vptr = &raw const ThreadLocalStorageTest_VTABLE.0.1.slots as *const rt::Table;
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             *(&raw mut (*this).keys_ as *mut i32).add(i) = Thread::CreateThreadLocalKey();
             i = i.wrapping_add(1);
         }
@@ -3231,7 +3233,7 @@ impl ThreadLocalStorageTest {
         (*this).base_Thread.vptr = &raw const ThreadLocalStorageTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_Test.vptr = &raw const ThreadLocalStorageTest_VTABLE.0.1.slots as *const rt::Table;
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             Thread::DeleteThreadLocalKey(*(&raw mut (*this).keys_ as *mut i32).add(i));
             i = i.wrapping_add(1);
         }
@@ -3242,7 +3244,7 @@ impl ThreadLocalStorageTest {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             rt::check!(
                 !Thread::HasThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
                 V8_Fatal,
@@ -3251,12 +3253,12 @@ impl ThreadLocalStorageTest {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             Thread::SetThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i), Self::GetValue(i));
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             rt::check!(
                 Thread::HasThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
                 V8_Fatal,
@@ -3265,7 +3267,7 @@ impl ThreadLocalStorageTest {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             let _cmp = CmpEQImpl_void_ptr_void_ptr(
                 Self::GetValue(i),
                 Thread::GetThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
@@ -3279,15 +3281,15 @@ impl ThreadLocalStorageTest {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             Thread::SetThreadLocal(
                 *(&raw mut (*this).keys_ as *mut i32).add(i),
-                Self::GetValue(size_of::<[i8; 32]>().wrapping_sub(i).wrapping_sub(1)),
+                Self::GetValue(rt::len(&raw const (*this).keys_).wrapping_sub(i).wrapping_sub(1)),
             );
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             rt::check!(
                 Thread::HasThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
                 V8_Fatal,
@@ -3296,9 +3298,9 @@ impl ThreadLocalStorageTest {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 32]>() {
+        while i < rt::len(&raw const (*this).keys_) {
             let _cmp = CmpEQImpl_void_ptr_void_ptr(
-                Self::GetValue(size_of::<[i8; 32]>().wrapping_sub(i).wrapping_sub(1)),
+                Self::GetValue(rt::len(&raw const (*this).keys_).wrapping_sub(i).wrapping_sub(1)),
                 Thread::GetThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
             );
             rt::check!(
@@ -3307,7 +3309,7 @@ impl ThreadLocalStorageTest {
                 c"GetValue((sizeof(ArraySizeHelper(keys_))) - i - 1) == Thread::GetThreadLocal(keys_[i])"
             );
             let _cmp = CmpEQImpl_void_ptr_void_ptr(
-                Self::GetValue(size_of::<[i8; 32]>().wrapping_sub(i).wrapping_sub(1)),
+                Self::GetValue(rt::len(&raw const (*this).keys_).wrapping_sub(i).wrapping_sub(1)),
                 Thread::GetExistingThreadLocal(*(&raw mut (*this).keys_ as *mut i32).add(i)),
             );
             rt::check!(

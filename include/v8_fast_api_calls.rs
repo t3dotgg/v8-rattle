@@ -34,23 +34,38 @@ pub mod c_type_info_type {
     pub const kPointer: u8 = 9;
     pub const kV8Value: u8 = 10;
     pub const kSeqOneByteString: u8 = 11;
+    /// This will be deprecated once all users have
+    /// migrated from v8::ApiObject to v8::Local<v8::Value>.
     pub const kApiObject: u8 = 12;
+    /// This is added to enable untyped representation of fast
+    /// call arguments for test purposes. It can represent any of
+    /// the other types stored in the same memory as a union
+    /// (see AnyCType declared below). This allows for
+    /// uniform passing of arguments w.r.t. their location
+    /// (in a register or on the stack), independent of their
+    /// actual type. It's currently used by the arm64 simulator
+    /// and can be added to the other simulators as well when fast
+    /// calls having both GP and FP params need to be supported.
     pub const kAny: u8 = 13;
 }
 
 impl CTypeInfo {
-    // kCallbackOptionsType is not part of the Type enum
-    // because it is only used internally. Use value 255 that is larger
-    // than any valid Type enum.
+    /// kCallbackOptionsType is not part of the Type enum
+    /// because it is only used internally. Use value 255 that is larger
+    /// than any valid Type enum.
     pub const kCallbackOptionsType: CTypeInfo_Type = 255;
 }
 
 pub type CTypeInfo_Flags = u8;
 pub mod c_type_info_flags {
     pub const kNone: u8 = 0;
+    /// Must be an ArrayBuffer or TypedArray
     pub const kAllowSharedBit: u8 = 1 << 0;
+    /// T must be integral
     pub const kEnforceRangeBit: u8 = 1 << 1;
+    /// T must be integral
     pub const kClampBit: u8 = 1 << 2;
+    /// T must be float or double
     pub const kIsRestrictedBit: u8 = 1 << 3;
 }
 
@@ -88,7 +103,9 @@ pub struct CFunctionInfo {
 
 pub type CFunctionInfo_Int64Representation = u8;
 pub mod c_function_info_int64_representation {
+    /// Use numbers to represent 64 bit integers.
     pub const kNumber: u8 = 0;
+    /// Use BigInts to represent 64 bit integers.
     pub const kBigInt: u8 = 1;
 }
 
@@ -96,8 +113,8 @@ impl CFunctionInfo {
     #[inline]
     pub unsafe fn ReturnInfo(this: *const Self) -> *const CTypeInfo { &raw const (*this).return_info_ }
 
-    // The argument count, not including the v8::FastApiCallbackOptions
-    // if present.
+    /// The argument count, not including the v8::FastApiCallbackOptions
+    /// if present.
     #[inline]
     pub unsafe fn ArgumentCount(self) -> u32 {
         if self.HasOptions() { self.arg_count_.wrapping_sub(1) } else { self.arg_count_ }
@@ -280,17 +297,17 @@ pub type v8_CFunction_ArgUnwrap_fn_acf3a =
 pub type v8_CFunction_ArgUnwrap_fn_e7f30 =
     CFunction_ArgUnwrap<Option<unsafe fn(usize, *mut rt::c_void, *mut FastApiCallbackOptions) -> *mut rt::c_void>>;
 
-// *
-// A struct which may be passed to a fast call callback, like so:
-// \code
-//   void FastMethodWithOptions(int param, FastApiCallbackOptions& options);
-// \endcode
+/// *
+/// A struct which may be passed to a fast call callback, like so:
+/// \code
+///   void FastMethodWithOptions(int param, FastApiCallbackOptions& options);
+/// \endcode
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastApiCallbackOptions {
     pub isolate: *mut Isolate,
-    // *
-    // The `data` passed to the FunctionTemplate constructor, or `undefined`.
+    /// *
+    /// The `data` passed to the FunctionTemplate constructor, or `undefined`.
     pub data_: Local<Data>,
 }
 
@@ -298,12 +315,14 @@ impl FastApiCallbackOptions {
     #[inline]
     pub unsafe fn new() -> Self { Self { isolate: std::ptr::null_mut::<Isolate>(), data_: Local::<Data>::new() } }
 
-    // *
-    // Creates a new instance of FastApiCallbackOptions for testing purpose.  The
-    // returned instance may be filled with mock data.
+    /// *
+    /// Creates a new instance of FastApiCallbackOptions for testing purpose.  The
+    /// returned instance may be filled with mock data.
     #[inline]
     pub unsafe fn CreateForTesting(isolate: *mut Isolate) -> Self { Self::new() }
 
+    /// *
+    /// The `data` passed to the FunctionTemplate constructor as `v8::Data`.
     #[inline(always)]
     pub unsafe fn DataV2(self) -> Local<Data> { self.data_ }
 }
@@ -3624,9 +3643,9 @@ impl<T: Copy>
         Self::ArgImpl(this, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>))
     }
 
-    // Return a copy of the CFunctionBuilder, but merges the Flags on
-    // ArgBuilder index N with the new Flags passed in the template parameter
-    // pack.
+    /// Return a copy of the CFunctionBuilder, but merges the Flags on
+    /// ArgBuilder index N with the new Flags passed in the template parameter
+    /// pack.
     #[inline]
     pub unsafe fn ArgImpl(
         this: *mut Self,
@@ -3945,7 +3964,6 @@ impl CFunctionBuilder {
 }
 
 impl v8_CFunction_ArgUnwrap_fn_4765e {
-    // static
     pub unsafe fn v8_Make_fn_Int64Representation_7bb0d(
         func: Option<unsafe fn(usize, i32, *mut FastApiCallbackOptions)>,
         int64_rep: CFunctionInfo_Int64Representation,

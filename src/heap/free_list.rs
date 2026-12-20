@@ -29,6 +29,8 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::PrintF;
 
 impl FreeListCategory {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn is_linked(this: *const Self, owner: *mut FreeList) -> bool {
         !(*this).prev_.is_null()
@@ -36,6 +38,8 @@ impl FreeListCategory {
             || *(&raw mut (*owner).categories_ as *mut *mut Self).offset((*this).type_ as isize) as *const Self == this
     }
 
+    /// Updates |available_|, |length_| and free_list_->Available() after an
+    /// allocation of size |allocation_size|.
     #[inline]
     pub unsafe fn UpdateCountersAfterAllocation(this: *mut Self, allocation_size: usize) {
         (*this).available_ = (*this).available_.wrapping_sub(allocation_size as u32);
@@ -55,6 +59,10 @@ impl FreeList {
 }
 
 impl FreeListCategory {
+    // -----------------------------------------------------------------------------
+    // Free lists for old object spaces implementation
+
+    /// Unlinks the category from the freelist.
     pub unsafe fn Unlink(this: *mut Self, owner: *mut FreeList) {
         if Self::is_linked(this, owner) && !Self::top(this).base.is_null() {
             FreeList::DecreaseAvailableBytes(owner, (*this).available_ as usize);
@@ -63,6 +71,7 @@ impl FreeListCategory {
         Self::set_next(this, std::ptr::null_mut::<Self>());
     }
 
+    /// Resets all the fields of the category.
     pub unsafe fn Reset(this: *mut Self, owner: *mut FreeList) {
         Self::Unlink(this, owner);
         Self::set_top(this, internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new());
@@ -97,6 +106,8 @@ impl FreeListCategory {
         node
     }
 
+    /// Picks a node of at least |minimum_size| from the category. Stores the
+    /// actual size in |node_size|. Returns nullptr if no node is found.
     pub unsafe fn SearchForNodeInList(
         this: *mut Self,
         heap: *const Heap,
@@ -214,6 +225,8 @@ impl FreeListCategory {
         }
     }
 
+    /// Relinks the category into the currently owning free list. Requires that the
+    /// category is currently unlinked.
     pub unsafe fn Relink(this: *mut Self, owner: *mut FreeList) {
         rt::check!(!Self::is_linked(this, owner), V8_Fatal, c"!is_linked(owner)");
         FreeList::AddCategory(owner, this);
@@ -238,14 +251,19 @@ impl FreeList {
         Self::Reset(this);
     }
 
+    /// Creates a Freelist of the default class.
     pub unsafe fn CreateFreeList() -> unique_ptr_FreeList {
         make_unique_FreeList_0(free_list_small_blocks_mode::kAllow)
     }
 
+    /// Creates a Freelist for new space.
     pub unsafe fn CreateFreeListForNewSpace() -> unique_ptr_FreeList {
         make_unique_FreeList_0(free_list_small_blocks_mode::kProhibit)
     }
 
+    /// Tries to retrieve a node from the first category in a given |type|.
+    /// Returns nullptr if the category is empty or the top entry is smaller
+    /// than minimum_size.
     pub unsafe fn TryFindNodeIn(
         this: *mut Self,
         type_: i32,
@@ -266,6 +284,7 @@ impl FreeList {
         node
     }
 
+    /// Searches a given |type| for a node of at least |minimum_size|.
     pub unsafe fn SearchForNodeInList(
         this: *mut Self,
         heap: *const Heap,
@@ -289,6 +308,12 @@ impl FreeList {
         node
     }
 
+    /// Adds a node on the free list. The block of size {size_in_bytes} starting
+    /// at {start} is placed on the free list. The return value is the number of
+    /// bytes that were not added to the free list, because the freed memory block
+    /// was too small. Bookkeeping information will be written to the block, i.e.,
+    /// its contents will be destroyed. The start address should be word aligned,
+    /// and the size should be a non-zero multiple of the word size.
     pub unsafe fn Free(
         this: *mut Self,
         isolate: *const Isolate,
@@ -321,6 +346,7 @@ impl FreeList {
         0
     }
 
+    /// Returns a page containing an entry for a given type, or nullptr otherwise.
     pub unsafe fn GetPageForSize(this: *mut Self, size_in_bytes: usize) -> *mut NormalPage {
         let minimum_category = Self::SelectFreeListCategoryType(this, size_in_bytes);
         let mut page: *mut NormalPage = std::ptr::null_mut::<NormalPage>();
@@ -336,6 +362,10 @@ impl FreeList {
         page
     }
 
+    /// Allocates a free space node from the free list of at least size_in_bytes
+    /// bytes. Returns the actual node size in node_size which can be bigger than
+    /// size_in_bytes. This method returns null if the allocation request cannot be
+    /// handled by the free list.
     pub unsafe fn Allocate(
         this: *mut Self,
         heap: *const Heap,
@@ -417,6 +447,9 @@ impl FreeList {
         }
         node
     }
+
+    // ------------------------------------------------
+    // Generic FreeList methods (non alloc/free related)
 
     pub unsafe fn Reset(this: *mut Self) {
         Self::ResetCache(this);
@@ -507,6 +540,7 @@ impl FreeList_EvictFreeListItems_Lambda {
 }
 
 impl FreeList {
+    /// Used after booting the VM.
     pub unsafe fn RepairLists(this: *mut Self, heap: *mut Heap) {
         Self::internal_ForAllFreeListCategories_Lambda_Lambda_233_403db(this, FreeList_RepairLists_Lambda { heap });
     }
@@ -592,6 +626,8 @@ impl FreeListCategory {
         let mut sum: usize = 0;
         let mut cur = Self::top(this);
         while !cur.base.is_null() {
+            // We can't use "cur->map()" here because both cur's map and the
+            // root can be null during bootstrapping.
             sum = sum.wrapping_add(FreeSpace::size(cur.op_arrow(), kRelaxedLoad) as usize);
             cur = FreeSpace::next(cur.op_arrow());
         }
@@ -617,16 +653,16 @@ pub type FreeMode = u32;
 pub const kLinkCategory: FreeMode = 0;
 pub const kDoNotLinkCategory: FreeMode = 1;
 
-// A free list category maintains a linked list of free memory blocks.
+/// A free list category maintains a linked list of free memory blocks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FreeListCategory {
-    // |type_|: The type of this free list category.
+    /// |type_|: The type of this free list category.
     pub type_: i32,
-    // |available_|: Total available bytes in all blocks of this free list
-    // category.
+    /// |available_|: Total available bytes in all blocks of this free list
+    /// category.
     pub available_: u32,
-    // |top_|: Points to the top FreeSpace in the free list category.
+    /// |top_|: Points to the top FreeSpace in the free list category.
     pub top_: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>,
     pub prev_: *mut FreeListCategory,
     pub next_: *mut FreeListCategory,
@@ -679,47 +715,47 @@ impl FreeListCategory {
     pub unsafe fn set_next(this: *mut Self, next: *mut Self) { (*this).next_ = next; }
 }
 
-// A free list maintains free blocks of memory. The free list is organized in
-// a way to encourage objects allocated around the same time to be near each
-// other. The normal way to allocate is intended to be by bumping a 'top'
-// pointer until it hits a 'limit' pointer.  When the limit is hit we need to
-// find a new space to allocate from. This is done with the free list, which is
-// divided up into rough categories to cut down on waste. Having finer
-// categories would scatter allocation more.
-//
-// Uses 24 Freelists: one per 16 bytes between 24 and 256, and then a few ones
-// for larger sizes. See the variable |categories_min| for the size of each
-// Freelist.
-//
-// Uses a cache (|next_nonempty_category|) to know which categories are empty.
-// It is maintained in a way such that for each category c,
-// next_nonempty_category[c] contains the first non-empty category greater or
-// equal to c, that may hold an object of size c.
-//
-// Allocation is done using different strategies depending on AllocationOrigin:
-// - In the GC (AllocationOrigin::kGC): Uses a best-fit strategy (considering
-//   only the first element of each category though) to reduce fragmentation.
-// - Otherwise: Uses a fast path that overallocates by at least 1.85k bytes. The
-//   idea of this 1.85k (= 2048 - 128) is that for tiny objects (size <= 128
-//   bytes), the first category considered is the 18th (which holds objects of
-//   2k to 4k), while for larger objects, the first category considered will be
-//   one that guarantees a 1.85k+ bytes overallocation. A secondary fast path is
-//   used for tiny objects (size <= 128) when SmallBlocksMode::kAllow is used,
-//   in order to consider categories from 256 to 2048 bytes for them.
+/// A free list maintains free blocks of memory. The free list is organized in
+/// a way to encourage objects allocated around the same time to be near each
+/// other. The normal way to allocate is intended to be by bumping a 'top'
+/// pointer until it hits a 'limit' pointer.  When the limit is hit we need to
+/// find a new space to allocate from. This is done with the free list, which is
+/// divided up into rough categories to cut down on waste. Having finer
+/// categories would scatter allocation more.
+///
+/// Uses 24 Freelists: one per 16 bytes between 24 and 256, and then a few ones
+/// for larger sizes. See the variable |categories_min| for the size of each
+/// Freelist.
+///
+/// Uses a cache (|next_nonempty_category|) to know which categories are empty.
+/// It is maintained in a way such that for each category c,
+/// next_nonempty_category[c] contains the first non-empty category greater or
+/// equal to c, that may hold an object of size c.
+///
+/// Allocation is done using different strategies depending on AllocationOrigin:
+/// - In the GC (AllocationOrigin::kGC): Uses a best-fit strategy (considering
+///   only the first element of each category though) to reduce fragmentation.
+/// - Otherwise: Uses a fast path that overallocates by at least 1.85k bytes. The
+///   idea of this 1.85k (= 2048 - 128) is that for tiny objects (size <= 128
+///   bytes), the first category considered is the 18th (which holds objects of
+///   2k to 4k), while for larger objects, the first category considered will be
+///   one that guarantees a 1.85k+ bytes overallocation. A secondary fast path is
+///   used for tiny objects (size <= 128) when SmallBlocksMode::kAllow is used,
+///   in order to consider categories from 256 to 2048 bytes for them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FreeList {
     pub min_block_size_: usize,
     pub small_blocks_mode_: FreeList_SmallBlocksMode,
-    // The cache is overallocated by one so that the last element is always
-    // defined, and when updating the cache, we can always use cache[i+1] as long
-    // as i is < kNumberOfCategories.
+    /// The cache is overallocated by one so that the last element is always
+    /// defined, and when updating the cache, we can always use cache[i+1] as long
+    /// as i is < kNumberOfCategories.
     pub next_nonempty_category: [i32; (FreeList::kNumberOfCategories + 1) as usize],
     pub categories_: [*mut FreeListCategory; FreeList::kNumberOfCategories as usize],
-    // The number of bytes in this freelist that are available for allocation.
+    /// The number of bytes in this freelist that are available for allocation.
     pub available_: usize,
-    // Number of wasted bytes in this free list that are not available for
-    // allocation.
+    /// Number of wasted bytes in this free list that are not available for
+    /// allocation.
     pub wasted_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
@@ -730,11 +766,11 @@ pub mod free_list_small_blocks_mode {
 }
 
 impl FreeList {
-    // Return the number of bytes available on the free list.
+    /// Return the number of bytes available on the free list.
     #[inline]
     pub unsafe fn Available(this: *mut Self) -> usize { (*this).available_ }
 
-    // Update number of available  bytes on the Freelists.
+    /// Update number of available  bytes on the Freelists.
     #[inline]
     pub unsafe fn IncreaseAvailableBytes(this: *mut Self, bytes: usize) {
         (*this).available_ = (*this).available_.wrapping_add(bytes);
@@ -878,26 +914,26 @@ impl FreeList_FreeListCategoryIterator {
 impl FreeList {
     pub const kMinBlockSize: usize = (3 * kTaggedSize) as usize;
 
-    // Largest size for which categories are still precise, and for which we can
-    // therefore compute the category in constant time.
+    /// Largest size for which categories are still precise, and for which we can
+    /// therefore compute the category in constant time.
     pub const kPreciseCategoryMaxSize: usize = 256;
 }
 
-// Categories boundaries generated with:
-// perl -E '
-//      @cat = (24, map {$_*16} 2..16, 48, 64);
-//      while ($cat[-1] <= 32768) {
-//        push @cat, $cat[-1]*2
-//      }
-//      say join ", ", @cat;
-//      say "\n", scalar @cat'
+/// Categories boundaries generated with:
+/// perl -E '
+///      @cat = (24, map {$_*16} 2..16, 48, 64);
+///      while ($cat[-1] <= 32768) {
+///        push @cat, $cat[-1]*2
+///      }
+///      say join ", ", @cat;
+///      say "\n", scalar @cat'
 pub static FreeList_categories_min: rt::Const<[u32; 24]> = rt::Const::new([
     24, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176, 192, 208, 224, 240, 256, 512, 1024, 2048, 4096, 8192, 16384,
     32768, 65536,
 ]);
 
 impl FreeList {
-    // Objects in the 18th category are at least 2048 bytes
+    /// Objects in the 18th category are at least 2048 bytes
     pub const kFastPathFirstCategory: i32 = 18;
 
     pub const kFastPathStart: usize = 2048;
@@ -906,11 +942,11 @@ impl FreeList {
 
     pub const kFastPathOffset: usize = Self::kFastPathStart - Self::kTinyObjectMaxSize;
 
-    // Objects in the 15th category are at least 256 bytes
+    /// Objects in the 15th category are at least 256 bytes
     pub const kFastPathFallBackTiny: i32 = 15;
 
-    // Returns the smallest category in which an object of |size_in_bytes| could
-    // fit.
+    /// Returns the smallest category in which an object of |size_in_bytes| could
+    /// fit.
     #[inline]
     pub unsafe fn SelectFreeListCategoryType(this: *mut Self, size_in_bytes: usize) -> i32 {
         if size_in_bytes <= Self::kPreciseCategoryMaxSize {
@@ -943,7 +979,7 @@ impl FreeList {
         Self::kLastCategory
     }
 
-    // Updates the cache after adding something in the category |cat|.
+    /// Updates the cache after adding something in the category |cat|.
     #[inline]
     pub unsafe fn UpdateCacheAfterAddition(this: *mut Self, cat: i32) {
         let mut i = cat;
@@ -953,7 +989,7 @@ impl FreeList {
         }
     }
 
-    // Updates the cache after emptying category |cat|.
+    /// Updates the cache after emptying category |cat|.
     #[inline]
     pub unsafe fn UpdateCacheAfterRemoval(this: *mut Self, cat: i32) {
         let mut i = cat;

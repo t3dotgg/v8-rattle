@@ -26,6 +26,10 @@ use crate::src::objects::tagged_field::{TaggedField_MapWord, TaggedMember_Map};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl HeapObject {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn set_map(
         this: *mut Self,
@@ -74,17 +78,19 @@ impl HeapObject {
     }
 
     #[inline(always)]
-    pub unsafe fn set_map_RelaxedStoreTag<const emit_write_barrier: i32>(
+    pub unsafe fn set_map_RelaxedStoreTag<const EMIT_WRITE_BARRIER: i32>(
         this: *mut Self,
         isolate: *mut Isolate,
         value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         order: RelaxedStoreTag,
         mode: HeapObject_VerificationMode,
     ) {
+        // In {WasmGraphBuilder::SetMap} and {WasmGraphBuilder::LoadMap}, we treat
+        // maps as immutable. Therefore we are not allowed to mutate them here.
         FlagValues::verify_heap.to_bool();
         Self::set_map_word(this, value, order);
         Heap::NotifyObjectLayoutChangeDone(Tagged_HeapObject::new_HeapObject_ptr(this));
-        if emit_write_barrier == heap_object_emit_write_barrier::kYes {
+        if EMIT_WRITE_BARRIER == heap_object_emit_write_barrier::kYes {
             WriteBarrier::ForValue_CompressedMaybeObjectSlot::<Map>(
                 this,
                 CompressedMaybeObjectSlot::new_T::<CompressedObjectSlot>(Self::map_slot(this).base),
@@ -102,6 +108,8 @@ impl HeapObject {
         order: ReleaseStoreTag,
         mode: HeapObject_VerificationMode,
     ) {
+        // In {WasmGraphBuilder::SetMap} and {WasmGraphBuilder::LoadMap}, we treat
+        // maps as immutable. Therefore we are not allowed to mutate them here.
         FlagValues::verify_heap.to_bool();
         Self::set_map_word_ReleaseStoreTag(this, value, order);
         Heap::NotifyObjectLayoutChangeDone(Tagged_HeapObject::new_HeapObject_ptr(this));
@@ -115,6 +123,8 @@ impl HeapObject {
         }
     }
 
+    /// Initialize the map immediately after the object is allocated.
+    /// Do not use this outside Heap.
     #[inline]
     pub unsafe fn set_map_after_allocation<IsolateT: Copy>(
         this: *mut Self,
@@ -149,7 +159,10 @@ impl HeapObject {
         );
     }
 
-    // Unsafe accessor omitting write barrier.
+    /// The no-write-barrier version.  This is OK if the object is white and in
+    /// new space, or if the value is an immortal immutable object, like the maps
+    /// of primitive (non-JS) objects like strings, heap numbers etc.
+    /// Unsafe accessor omitting write barrier.
     #[inline]
     pub unsafe fn set_map_no_write_barrier(
         this: *mut Self,
@@ -168,7 +181,6 @@ impl HeapObject {
 }
 
 impl AllocationWitness {
-    // static
     #[inline]
     pub unsafe fn WriteBarrierModeForAllocation(
         object: Tagged_HeapObject,
@@ -235,7 +247,6 @@ impl PrimitiveHeapObject {
 }
 
 impl HeapObject {
-    // static
     #[inline]
     pub unsafe fn SetFillerMap(
         writable_space: *const WritableFreeSpace,
@@ -278,6 +289,8 @@ impl HeapObject {
         TaggedField_MapWord::Release_Store_Map_Word(Tagged_HeapObject::new_HeapObject_ptr(this), MapWord::FromMap(map));
     }
 
+    /// Compare-and-swaps map word using relaxed store, returns true if the map
+    /// word was actually swapped.
     #[inline]
     pub unsafe fn relaxed_compare_and_swap_map_word_forwarded(
         this: *mut Self,

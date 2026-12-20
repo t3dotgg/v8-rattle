@@ -29,15 +29,17 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-death-test.h
 
-// Tests that an exit code describes a normal exit with a given exit code.
+// Two predicate classes that can be used in {ASSERT,EXPECT}_EXIT*:
+
+/// Tests that an exit code describes a normal exit with a given exit code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExitedWithCode {
     pub exit_code_: i32,
 }
 
-// Tests that an exit code describes an exit due to termination by a
-// given signal.
+/// Tests that an exit code describes an exit due to termination by a
+/// given signal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KilledBySignal {

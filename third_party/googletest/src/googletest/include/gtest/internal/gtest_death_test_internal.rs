@@ -60,20 +60,26 @@ pub unsafe fn MakeDeathTestMatcher_string_ref(ret: *mut Matcher_string_ref, rege
     );
 }
 
-// If a Matcher<const ::std::string&> is passed to EXPECT_DEATH (etc.), it's
-// used directly.
+/// If a Matcher<const ::std::string&> is passed to EXPECT_DEATH (etc.), it's
+/// used directly.
 #[inline]
 pub unsafe fn MakeDeathTestMatcher_Matcher_string_ref(ret: *mut Matcher_string_ref, matcher: *mut Matcher_string_ref) {
     *ret = Matcher_string_ref::testing_new_Matcher_string_ref_ref_f8801(matcher);
 }
 
-// In describing the results of death tests, these terms are used with
-// the corresponding definitions:
-//
-// exit status:  The integer exit information in the format specified
-//               by wait(2)
-// exit code:    The integer code passed to exit(3), _Exit(2), or
-//               returned from main()
+// DeathTest is a class that hides much of the complexity of the
+// GTEST_DEATH_TEST_ macro.  It is abstract; its static Create method
+// returns a concrete class that depends on the prevailing death test
+// style, as defined by the --gtest_death_test_style and/or
+// --gtest_internal_run_death_test flags.
+
+/// In describing the results of death tests, these terms are used with
+/// the corresponding definitions:
+///
+/// exit status:  The integer exit information in the format specified
+///               by wait(2)
+/// exit code:    The integer code passed to exit(3), _Exit(2), or
+///               returned from main()
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeathTest_vtable {
@@ -112,7 +118,7 @@ impl DeathTest {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// A helper class that aborts a death test when it's deleted.
+/// A helper class that aborts a death test when it's deleted.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeathTest_ReturnSentinel {
@@ -134,18 +140,18 @@ impl DeathTest_ReturnSentinel {
     }
 }
 
-// An enumeration of possible roles that may be taken when a death
-// test is encountered.  EXECUTE means that the death test logic should
-// be executed immediately.  OVERSEE means that the program should prepare
-// the appropriate environment for a child process to execute the death
-// test, then wait for it to complete.
+/// An enumeration of possible roles that may be taken when a death
+/// test is encountered.  EXECUTE means that the death test logic should
+/// be executed immediately.  OVERSEE means that the program should prepare
+/// the appropriate environment for a child process to execute the death
+/// test, then wait for it to complete.
 pub type DeathTest_TestRole = u32;
 impl DeathTest {
     pub const OVERSEE_TEST: DeathTest_TestRole = 0;
     pub const EXECUTE_TEST: DeathTest_TestRole = 1;
 }
 
-// An enumeration of the three reasons that a test might be aborted.
+/// An enumeration of the three reasons that a test might be aborted.
 pub type DeathTest_AbortReason = u32;
 impl DeathTest {
     pub const TEST_ENCOUNTERED_RETURN_STATEMENT: DeathTest_AbortReason = 0;
@@ -153,7 +159,7 @@ impl DeathTest {
     pub const TEST_DID_NOT_DIE: DeathTest_AbortReason = 2;
 }
 
-// Factory interface for death tests.  May be mocked out for testing.
+/// Factory interface for death tests.  May be mocked out for testing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeathTestFactory_vtable {
@@ -196,7 +202,7 @@ impl DeathTestFactory {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// A concrete DeathTestFactory implementation for normal use.
+/// A concrete DeathTestFactory implementation for normal use.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultDeathTestFactory {
@@ -244,9 +250,9 @@ impl DefaultDeathTestFactory {
     pub unsafe fn dtor(this: *mut Self) { DeathTestFactory::dtor(this as *mut DeathTestFactory); }
 }
 
-// A class representing the parsed contents of the
-// --gtest_internal_run_death_test flag, as it existed when
-// RUN_ALL_TESTS was called.
+/// A class representing the parsed contents of the
+/// --gtest_internal_run_death_test flag, as it existed when
+/// RUN_ALL_TESTS was called.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InternalRunDeathTestFlag {

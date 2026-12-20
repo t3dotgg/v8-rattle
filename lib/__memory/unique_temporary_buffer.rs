@@ -23,6 +23,7 @@ use crate::src::maglev::maglev_ir::Node;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __temporary_buffer_deleter<_Tp> {
+    /// ignored in non-constant evaluation
     pub __count_: isize,
     pub _of: std::marker::PhantomData<_Tp>,
 }

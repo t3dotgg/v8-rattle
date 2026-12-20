@@ -12,6 +12,8 @@ use crate::lib::__bit_reference::{__Cr___specialized_algorithm_ab251, __bit_iter
 use crate::opaque::__single_iterator;
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
 
+// fill_n isn't specialized for std::memset, because the compiler already optimizes the loop to a call to std::memset.
+
 #[inline]
 pub unsafe fn __fill_n_u32_ptr_isize_i32_0(mut __first: *mut u32, mut __n: isize, __value: *const i32) -> *mut u32 {
     while __n > 0 {

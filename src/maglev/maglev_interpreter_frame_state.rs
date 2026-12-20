@@ -182,7 +182,6 @@ impl InterpreterFrameState_CopyFrom_Lambda {
 }
 
 impl MergePointInterpreterFrameState {
-    // static
     pub unsafe fn New(
         info: *const MaglevCompilationUnit,
         state: *const InterpreterFrameState,
@@ -192,15 +191,13 @@ impl MergePointInterpreterFrameState {
         liveness: *const BytecodeLivenessState,
         context_scope_info: ContextScopeInfo,
     ) -> *mut Self {
-        let this_1 = MaglevCompilationUnit::zone(info);
-        let a_2 = Zone::AllocateArray::<*mut BasicBlock>(MaglevCompilationUnit::zone(info), predecessor_count as usize);
         let mut merge_state = Zone::New_MergePointInterpreterFrameState(
-            this_1,
+            MaglevCompilationUnit::zone(info),
             info,
             merge_offset,
             predecessor_count,
             1,
-            a_2,
+            Zone::AllocateArray::<*mut BasicBlock>(MaglevCompilationUnit::zone(info), predecessor_count as usize),
             merge_point_interpreter_frame_state_basic_block_type::kDefault,
             liveness,
             context_scope_info,
@@ -218,10 +215,10 @@ impl MergePointInterpreterFrameState {
         );
         *(*merge_state).predecessors_.add(0) = predecessor;
         {
-            rt::temp!(t_4, __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter>);
-            *t_4.p() = KnownNodeAspects::Clone_((*state).known_node_aspects_const());
-            let a_3 = t_4.live();
-            __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::op_assign_unique_ptr_KnownNodeAspects_Deleter_ref(&raw mut (*merge_state).known_node_aspects_, a_3);
+            rt::temp!(t_2, __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter>);
+            *t_2.p() = KnownNodeAspects::Clone_((*state).known_node_aspects_const());
+            let a_1 = t_2.live();
+            __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::op_assign_unique_ptr_KnownNodeAspects_Deleter_ref(&raw mut (*merge_state).known_node_aspects_, a_1);
         }
         (*merge_state).context_scope_info_ = context_scope_info;
         merge_state
@@ -304,7 +301,6 @@ impl MergePointInterpreterFrameState {
         >((*this).bitfield_, true);
     }
 
-    // static
     pub unsafe fn NewForLoop(
         info: *const MaglevCompilationUnit,
         is_inline: bool,
@@ -315,9 +311,15 @@ impl MergePointInterpreterFrameState {
         loop_info: *const LoopInfo,
         has_been_peeled: bool,
     ) -> *mut LoopMergePointInterpreterFrameState {
-        let this_1 = MaglevCompilationUnit::zone(info);
-        let a_2 = Zone::AllocateArray::<*mut BasicBlock>(MaglevCompilationUnit::zone(info), predecessor_count as usize);
-        let mut state = Zone::New_c8a8(this_1, info, merge_offset, predecessor_count, 0, a_2, liveness);
+        let mut state = Zone::New_c8a8(
+            MaglevCompilationUnit::zone(info),
+            info,
+            merge_offset,
+            predecessor_count,
+            0,
+            Zone::AllocateArray::<*mut BasicBlock>(MaglevCompilationUnit::zone(info), predecessor_count as usize),
+            liveness,
+        );
         (*state).base.bitfield_ = BitField_bool_3_1::update_u32_bool::<
             { BitField_bool_3_1::base_kMask_5ca20 },
             { base_kShift_26d4c },
@@ -340,10 +342,10 @@ impl MergePointInterpreterFrameState {
             //  resume blocks are dead and not built, and we don't need to treat loops
             //  as resumable (which would unnecessarily clear registers).
             {
-                rt::temp!(t_4, __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter>);
-                *t_4.p() = KnownNodeAspects::New(Graph::kna_pool(graph));
-                let a_3 = t_4.live();
-                __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::op_assign_unique_ptr_KnownNodeAspects_Deleter_ref(&raw mut (*state).base.known_node_aspects_, a_3);
+                rt::temp!(t_2, __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter>);
+                *t_2.p() = KnownNodeAspects::New(Graph::kna_pool(graph));
+                let a_1 = t_2.live();
+                __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::op_assign_unique_ptr_KnownNodeAspects_Deleter_ref(&raw mut (*state).base.known_node_aspects_, a_1);
             }
             Self::set_is_resumable_loop(state as *mut Self, graph);
         }
@@ -402,13 +404,16 @@ impl MergePointInterpreterFrameState_NewForLoop_Lambda_158 {
         } else if MergePointInterpreterFrameState::is_resumable_loop(
             *(*this).state as *const MergePointInterpreterFrameState,
         ) {
+            // Copy initial values out of the graph parameters. Resumable loops
+            // are never inlined, so those are the function's own parameters.
             *entry = *ZoneVector::<*mut ValueNode>::op_index(
                 Graph::parameters(*(*this).graph),
                 reg.ToParameterIndex() as usize,
             );
             // Initialise the alternatives list for this value.
-            let p_1 = (**(*this).state).base.per_predecessor_alternatives_.offset(*(*this).i as isize);
-            ThreadedListBase_Alternatives_EmptyBase::ctor(p_1);
+            ThreadedListBase_Alternatives_EmptyBase::ctor(
+                (**(*this).state).base.per_predecessor_alternatives_.offset(*(*this).i as isize),
+            );
         }
         *(*this).i = (*(*this).i).wrapping_add(1);
     }
@@ -437,7 +442,6 @@ impl MergePointInterpreterFrameState_NewForLoop_Lambda_183 {
 }
 
 impl MergePointInterpreterFrameState {
-    // static
     pub unsafe fn NewForPeel(
         info: *const MaglevCompilationUnit,
         template_state: *const Self,
@@ -489,7 +493,6 @@ impl MergePointInterpreterFrameState_NewForPeel_Lambda {
 }
 
 impl MergePointInterpreterFrameState {
-    // static
     pub unsafe fn NewForCatchBlock(
         unit: *const MaglevCompilationUnit,
         liveness: *const BytecodeLivenessState,
@@ -782,6 +785,7 @@ impl MergePointInterpreterFrameState {
     ) {
         (*this).context_scope_info_ = context_scope_info;
         *(*this).predecessors_.offset((*this).predecessors_so_far_ as isize) = predecessor;
+        // DCHECK_NULL(known_node_aspects_);
         __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::op_assign_unique_ptr_KnownNodeAspects_Deleter_ref(&raw mut (*this).known_node_aspects_, &mut rt::scoped(KnownNodeAspects::CloneForLoopHeader(InterpreterFrameState::known_node_aspects(unmerged), optimistic_initial_state, loop_effects)).0);
         LoopMergePointInterpreterFrameState::InitializeLoopEffectEpoch(
             Self::AsLoopHeader(this),
@@ -822,6 +826,8 @@ impl MergePointInterpreterFrameState {
         }
     }
 
+    /// Merges an unmerged framestate with a possibly merged framestate into |this|
+    /// framestate.
     pub unsafe fn Merge(
         this: *mut Self,
         graph: *mut Graph,
@@ -874,12 +880,22 @@ impl MergePointInterpreterFrameState {
             }
             Self::PrintVirtualObjects(this, Graph::compilation_info(graph), *(*unmerged).virtual_objects());
         }
-        Self::MergePhis(this, graph, is_tracing, compilation_unit, unmerged, predecessor, false);
+        Self::MergePhis(
+            this,
+            graph,
+            is_tracing,
+            compilation_unit,
+            unmerged,
+            predecessor,
+            /* optimistic_loop_phis= */ false,
+        );
         (*this).predecessors_so_far_ = (*this).predecessors_so_far_.wrapping_add(1);
     }
 }
 
 impl LoopMergePointInterpreterFrameState {
+    /// Merges an unmerged framestate with a possibly merged framestate into |this|
+    /// framestate.
     pub unsafe fn MergeLoop(
         this: *mut Self,
         mut graph: *mut Graph,
@@ -889,6 +905,7 @@ impl LoopMergePointInterpreterFrameState {
         loop_end_block: *mut BasicBlock,
         backedge_deopt_frame: *mut DeoptFrame,
     ) {
+        // This should be the last predecessor we try to merge.
         *(*this).base.predecessors_.offset((*this).base.predecessor_count_.wrapping_sub(1) as isize) = loop_end_block;
         if !MergePointInterpreterFrameState::is_resumable_loop(this as *const MergePointInterpreterFrameState)
             && (MaglevCompilationInfo::is_turbolev(Graph::compilation_info(graph))
@@ -923,6 +940,8 @@ impl LoopMergePointInterpreterFrameState {
             },
         );
         (*this).base.predecessors_so_far_ = (*this).base.predecessors_so_far_.wrapping_add(1);
+        // Non-optimistic loops already transferred known_node_aspects_ to the loop
+        // header block via TakeKnownNodeAspects() in ProcessMergePoint.
     }
 }
 
@@ -960,6 +979,8 @@ impl LoopMergePointInterpreterFrameState_MergeLoop_Lambda {
 }
 
 impl LoopMergePointInterpreterFrameState {
+    /// Merges a frame-state that might not be mergable, in which case we need to
+    /// re-compile the loop again. Calls FinishBlock only if the merge succeeded.
     pub unsafe fn TryMergeLoop(
         this: *mut Self,
         mut broker: *mut JSHeapBroker,
@@ -970,6 +991,7 @@ impl LoopMergePointInterpreterFrameState {
         FinishBlock: *const __Cr_function_7c2b3<*mut BasicBlock>,
         backedge_deopt_frame: *mut DeoptFrame,
     ) -> bool {
+        // This should be the last predecessor we try to merge.
         // TODO(olivf): This could be done faster by consulting loop_effects_
         if !KnownNodeAspects::IsCompatibleWithLoopHeader(
             InterpreterFrameState::known_node_aspects(loop_end_state),
@@ -1158,6 +1180,8 @@ impl LoopMergePointInterpreterFrameState_TryMergeLoop_Lambda_494 {
 }
 
 impl MergePointInterpreterFrameState {
+    /// Merges an unmerged framestate into a possibly merged framestate at the
+    /// start of the target catchblock.
     pub unsafe fn MergeThrow(
         this: *mut Self,
         mut graph: *mut Graph,
@@ -1166,6 +1190,8 @@ impl MergePointInterpreterFrameState {
         known_node_aspects: *const KnownNodeAspects,
         handler_unit: *const MaglevCompilationUnit,
     ) {
+        // We don't count total predecessors on exception handlers, but we do want to
+        // special case the first predecessor so we do count predecessors_so_far
         let info = MaglevCompilationUnit::info(handler_unit) as *const MaglevCompilationInfo;
         if (*v8_flags.p()).trace_maglev_graph_building.to_bool() && MaglevCompilationInfo::is_tracing_enabled(info) {
             {
@@ -1554,6 +1580,9 @@ impl MergePointInterpreterFrameState {
         };
         let mut result = NodeBase::TryCast::<Phi, { NodeBase::opcode_of_Phi }>(&raw mut (*merged).base.base);
         if !result.is_null() && Phi::merge_state(result) == this {
+            // It's possible that merged == unmerged at this point since loop-phis are
+            // not dropped if they are only assigned to themselves in the loop.
+            // Don't set inputs on exception phis.
             if Self::is_exception_handler(this) {
                 // If an inlined allocation flows to an exception phi, we should consider
                 // as an use.
@@ -1597,6 +1626,19 @@ impl MergePointInterpreterFrameState {
             }
             return merged;
         }
+        // We should always statically know what the context is, so we should never
+        // create Phis for it. The exception is resumable functions and OSR, where the
+        // context should be statically known but we lose that static information
+        // across the resume / OSR entry.
+        // Up to this point all predecessors had the same value for this interpreter
+        // frame slot. Now that we find a distinct value, insert a copy of the first
+        // value for each predecessor seen so far, in addition to the new value.
+        // TODO(verwaest): Unclear whether we want this for Maglev: Instead of
+        // letting the register allocator remove phis, we could always merge through
+        // the frame slot. In that case we only need the inputs for representation
+        // selection, and hence could remove duplicate inputs. We'd likely need to
+        // attach the interpreter register to the phi in that case?
+
         // For exception phis, just allocate exception handlers.
         if Self::is_exception_handler(this) {
             // ... and add an use if inputs are inlined allocation.
@@ -1737,6 +1779,9 @@ impl MergePointInterpreterFrameState {
         );
         NodeBase::set_input(&raw mut (*result).base.base, (*this).predecessor_count_.wrapping_sub(1) as i32, unmerged);
         Phi::merge_post_loop_type(result, unmerged_type);
+        // We've just merged the backedge, which means that future uses of this Phi
+        // will be after the loop, so we can now promote `post_loop_type` to the
+        // regular `type`.
         Phi::promote_post_loop_type(result);
         let unmerged_phi = NodeBase::TryCast::<Phi, { NodeBase::opcode_of_Phi }>(&raw mut (*unmerged).base.base);
         if !unmerged_phi.is_null() {
@@ -1789,7 +1834,11 @@ impl MergePointInterpreterFrameState {
 
     pub unsafe fn IsUnreachableByForwardEdge(this: *const Self) -> bool {
         match (*this).predecessor_count_ {
-            0 => true,
+            0 => {
+                // This happens after the back-edge of a resumable loop died at which
+                // point we mark it non-looping.
+                true
+            }
             1 => Self::is_loop(this),
             _ => false,
         }
@@ -1806,6 +1855,7 @@ impl MergePointInterpreterFrameState {
     }
 
     pub unsafe fn RemovePredecessorAt(this: *mut Self, predecessor_id: i32) {
+        // Only call this function if we have already process all merge points.
         // Shift predecessors_ by 1.
         let mut i = predecessor_id as u32;
         while i < (*this).predecessor_count_.wrapping_sub(1) {
@@ -3454,15 +3504,18 @@ impl CompactInterpreterFrameState {
         while BytecodeLivenessState_Iterator_::op_ne(&raw const begin_1, &raw const end_1) {
             let register_index = BytecodeLivenessState_Iterator_::op_deref(&raw const begin_1);
             let reg = Register::new(register_index);
-            let p_1 = (*this).live_registers_and_accumulator_.offset(
-                (MaglevCompilationUnit::parameter_count(info) as i32)
-                    .wrapping_add(Self::context_register_count_)
-                    .wrapping_add(live_reg) as isize,
-            );
             DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
                 LazyDeoptInfo,
                 *mut StraightForwardRegisterAllocator_AllocateLazyDeopt_Lambda,
-            >::maglev_call_ValueNode_ptr_ref_Register_const_94bf1(f, *p_1, reg);
+            >::maglev_call_ValueNode_ptr_ref_Register_const_94bf1(
+                f,
+                *(*this).live_registers_and_accumulator_.offset(
+                    (MaglevCompilationUnit::parameter_count(info) as i32)
+                        .wrapping_add(Self::context_register_count_)
+                        .wrapping_add(live_reg) as isize,
+                ),
+                reg,
+            );
             live_reg = live_reg.wrapping_add(1);
             BytecodeLivenessState_Iterator_::op_inc(&raw mut begin_1);
         }
@@ -3483,15 +3536,18 @@ impl CompactInterpreterFrameState {
         while BytecodeLivenessState_Iterator_::op_ne(&raw const begin_1, &raw const end_1) {
             let register_index = BytecodeLivenessState_Iterator_::op_deref(&raw const begin_1);
             let reg = Register::new(register_index);
-            let p_1 = (*this).live_registers_and_accumulator_.offset(
-                (MaglevCompilationUnit::parameter_count(info) as i32)
-                    .wrapping_add(Self::context_register_count_)
-                    .wrapping_add(live_reg) as isize,
-            );
             DeoptInfoVisitor_VisitSingleFrame_Lambda_80::<
                 EagerDeoptInfo,
                 *mut StraightForwardRegisterAllocator_AllocateEagerDeopt_Lambda,
-            >::maglev_call_ValueNode_ptr_ref_Register_const_0ca03(f, *p_1, reg);
+            >::maglev_call_ValueNode_ptr_ref_Register_const_0ca03(
+                f,
+                *(*this).live_registers_and_accumulator_.offset(
+                    (MaglevCompilationUnit::parameter_count(info) as i32)
+                        .wrapping_add(Self::context_register_count_)
+                        .wrapping_add(live_reg) as isize,
+                ),
+                reg,
+            );
             live_reg = live_reg.wrapping_add(1);
             BytecodeLivenessState_Iterator_::op_inc(&raw mut begin_1);
         }
@@ -4922,8 +4978,8 @@ impl CompactInterpreterFrameState {
             .wrapping_add(BytecodeLivenessState::live_value_count(liveness)) as usize
     }
 
-    // TODO(leszeks): Only include the context register if there are any
-    // Push/PopContext calls.
+    /// TODO(leszeks): Only include the context register if there are any
+    /// Push/PopContext calls.
     pub const context_register_count_: i32 = 1;
 }
 
@@ -5289,18 +5345,18 @@ pub struct MergePointInterpreterFrameState {
     pub frame_state_: CompactInterpreterFrameState,
     pub known_node_aspects_: __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter>,
     pub context_scope_info_: ContextScopeInfo,
-    // {pre_predecessor_alternatives_} is used to keep track of the alternatives
-    // of Phi inputs. Once the block has been merged, it's not used anymore.
+    /// {pre_predecessor_alternatives_} is used to keep track of the alternatives
+    /// of Phi inputs. Once the block has been merged, it's not used anymore.
     pub per_predecessor_alternatives_: *mut ThreadedListBase_Alternatives_EmptyBase,
-    // Set by the register allocator, which only publishes it here once it is
-    // fully initialized. Never set when the Maglev graph is only used as
-    // Turbolev's frontend.
+    /// Set by the register allocator, which only publishes it here once it is
+    /// fully initialized. Never set when the Maglev graph is only used as
+    /// Turbolev's frontend.
     pub register_state_: *mut MergePointRegisterState,
 }
 
 impl MergePointInterpreterFrameState {
-    // For catch blocks, store the interpreter register holding the context.
-    // This will be the same value for all incoming merges.
+    /// For catch blocks, store the interpreter register holding the context.
+    /// This will be the same value for all incoming merges.
     #[inline(always)]
     pub unsafe fn catch_block_context_register_(&self) -> *mut Register {
         (&raw const *self as *mut u8).add(88) as *mut Register
@@ -5322,24 +5378,25 @@ impl MergePointInterpreterFrameState {
     #[inline]
     pub unsafe fn has_context_scope_info(this: *const Self) -> bool { (*this).context_scope_info_.has_value() }
 
-    // Merges a dead framestate (e.g. one which has been early terminated with a
-    // deopt).
+    /// Merges a dead framestate (e.g. one which has been early terminated with a
+    /// deopt).
     #[inline]
     pub unsafe fn MergeDead(this: *mut Self, compilation_unit: *const MaglevCompilationUnit, num: u32) {
         Self::ReducePhiPredecessorCount(this, num);
         (*this).predecessor_count_ = (*this).predecessor_count_.wrapping_sub(num);
     }
 
-    // Merges a dead loop framestate (e.g. one where the block containing the
-    // JumpLoop has been early terminated with a deopt).
+    /// Merges a dead loop framestate (e.g. one where the block containing the
+    /// JumpLoop has been early terminated with a deopt).
     #[inline]
     pub unsafe fn MergeDeadLoop(this: *mut Self, compilation_unit: *const MaglevCompilationUnit) {
+        // This should be the last predecessor we try to merge.
         Self::MergeDead(this, compilation_unit, 1);
         // This means that this is no longer a loop.
         Self::clear_is_loop(this);
     }
 
-    // Clears dead loop state, after all merges have already be done.
+    /// Clears dead loop state, after all merges have already be done.
     #[inline]
     pub unsafe fn TurnLoopIntoRegularBlock(this: *mut Self) {
         (*this).predecessor_count_ = (*this).predecessor_count_.wrapping_sub(1);
@@ -5348,8 +5405,8 @@ impl MergePointInterpreterFrameState {
         Self::clear_is_loop(this);
     }
 
-    // Returns and clears the known node aspects on this state. Expects to only
-    // ever be called once, when starting a basic block with this state.
+    /// Returns and clears the known node aspects on this state. Expects to only
+    /// ever be called once, when starting a basic block with this state.
     #[inline]
     pub unsafe fn TakeKnownNodeAspects(
         this: *mut Self,
@@ -5419,9 +5476,9 @@ impl MergePointInterpreterFrameState {
     #[inline]
     pub unsafe fn phis(this: *mut Self) -> *mut ThreadedListBase_Phi_EmptyBase { &raw mut (*this).phis_ }
 
-    // Takes ownership of the phis of {from}, reparenting them to this merge
-    // state so that Phi::merge_state() stays consistent with the block they now
-    // belong to. {from}'s phi list is left empty.
+    /// Takes ownership of the phis of {from}, reparenting them to this merge
+    /// state so that Phi::merge_state() stays consistent with the block they now
+    /// belong to. {from}'s phi list is left empty.
     #[inline]
     pub unsafe fn TakePhisFrom(this: *mut Self, from: *mut Self) {
         let range_1 = Self::phis(from);
@@ -5470,6 +5527,8 @@ impl MergePointInterpreterFrameState {
 
     #[inline]
     pub unsafe fn is_unmerged_loop(this: *const Self) -> bool {
+        // If this is a loop and not all predecessors are set, then the loop isn't
+        // merged yet.
         Self::is_loop(this) && (*this).predecessors_so_far_ < (*this).predecessor_count_
     }
 
@@ -5512,12 +5571,12 @@ impl MergePointInterpreterFrameState {
     }
 }
 
-// For each non-Phi value in the frame state, store its alternative
-// representations to avoid re-converting on Phi creation.
+/// For each non-Phi value in the frame state, store its alternative
+/// representations to avoid re-converting on Phi creation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MergePointInterpreterFrameState_Alternatives {
-    // For now, Phis are tagged, so only store the tagged alternative.
+    /// For now, Phis are tagged, so only store the tagged alternative.
     pub node_type_: NodeType,
     pub tagged_alternative_: *mut ValueNode,
     pub next_: *mut MergePointInterpreterFrameState_Alternatives,
@@ -5561,19 +5620,19 @@ impl MergePointInterpreterFrameState {
     }
 }
 
-// Merge states of loop headers carry additional fields. They are only created
-// by NewForLoop; is_loop() implies that the state is a
-// LoopMergePointInterpreterFrameState.
+/// Merge states of loop headers carry additional fields. They are only created
+/// by NewForLoop; is_loop() implies that the state is a
+/// LoopMergePointInterpreterFrameState.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopMergePointInterpreterFrameState {
     pub base: MergePointInterpreterFrameState,
     pub loop_effects_: *const LoopEffects,
-    // The KNA from the backedge (end of the loop).
+    /// The KNA from the backedge (end of the loop).
     pub backedge_known_node_aspects_: __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter>,
     pub loop_header_effect_epoch_: u32,
-    // The deopt frame for the backedge, in case we want to insert a deopting
-    // conversion during phi untagging. It is set when visiting the JumpLoop.
+    /// The deopt frame for the backedge, in case we want to insert a deopting
+    /// conversion during phi untagging. It is set when visiting the JumpLoop.
     pub backedge_deopt_frame_: *mut DeoptFrame,
 }
 

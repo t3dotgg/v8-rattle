@@ -4,9 +4,9 @@
 //
 // From third_party/inspector_protocol/crdtp/frontend_channel.h
 
-// =============================================================================
-// FrontendChannel - For sending notifications and responses to protocol clients
-// =============================================================================
+/// =============================================================================
+/// FrontendChannel - For sending notifications and responses to protocol clients
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrontendChannel_vtable {

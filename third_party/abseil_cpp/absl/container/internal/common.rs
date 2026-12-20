@@ -35,9 +35,9 @@ use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_trait
     hash_policy_traits, hash_policy_traits_815f,
 };
 
-// The node_handle concept from C++17.
-// We specialize node_handle for sets and maps. node_handle_base holds the
-// common API of both.
+/// The node_handle concept from C++17.
+/// We specialize node_handle for sets and maps. node_handle_base holds the
+/// common API of both.
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub struct node_handle_base<PolicyTraits, Alloc> {
@@ -165,7 +165,7 @@ pub type node_handle_base_847a_transfer_tag_t = node_handle_base_transfer_tag_t<
     allocator<__Cr_pair_const_i32_GapMoveTargets_11e30>,
 >;
 
-// For maps.
+/// For maps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct node_handle<Policy, Alloc> {
@@ -288,7 +288,7 @@ impl<T: Copy> node_handle<FlatHashMapPolicy<i32, T>, allocator<pair<i32, T>>> {
     }
 }
 
-// Provide access to non-public node-handle functions.
+/// Provide access to non-public node-handle functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonAccess {

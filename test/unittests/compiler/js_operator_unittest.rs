@@ -28,6 +28,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestParamInfo, internal_DefaultParamName_T_384_2e593,
 };
 
+// -----------------------------------------------------------------------------
+// Shared operators.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedOperator {

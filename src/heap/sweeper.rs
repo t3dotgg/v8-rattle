@@ -96,6 +96,7 @@ use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitorWithCageBases};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_i32_Hash_i32_e113};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::container_internal_raw_hash_set_60269;
 
+/// Atomically zap the specified area.
 #[inline(always)]
 pub unsafe fn AtomicZapBlock(addr: usize, size_in_bytes: usize) {
     let size_in_tagged = size_in_bytes / kTaggedSize as usize;
@@ -227,7 +228,7 @@ pub static Sweeper_MajorSweeperJob_VTABLE: rt::Const<(rt::VTable<Sweeper_MajorSw
     },));
 
 impl Sweeper_MajorSweeperJob {
-    // Major sweeping jobs don't sweep new space.
+    /// Major sweeping jobs don't sweep new space.
     pub const kNumberOfMajorSweepingSpaces: i32 = Sweeper::kNumberOfSweepingSpaces - 1;
 
     pub const kMaxTasks: i32 = Self::kNumberOfMajorSweepingSpaces;
@@ -446,7 +447,7 @@ impl Sweeper_MinorSweeperJob {
     }
 }
 
-impl<const scope: i32, T: Copy> Sweeper_SweepingState<scope, T> {
+impl<const SCOPE: i32, T: Copy> Sweeper_SweepingState<SCOPE, T> {
     pub unsafe fn ctor(this: *mut Self, sweeper: *mut Sweeper) {
         (*this).sweeper_ = sweeper;
         (*this).in_progress_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
@@ -485,7 +486,7 @@ impl<const scope: i32, T: Copy> Sweeper_SweepingState<scope, T> {
 
     pub unsafe fn InitializeSweeping(this: *mut Self) {
         (*this).should_reduce_memory_ =
-            scope != sweeper_sweeping_scope::kMinor && Heap::ShouldReduceMemory((*(*this).sweeper_).heap_);
+            SCOPE != sweeper_sweeping_scope::kMinor && Heap::ShouldReduceMemory((*(*this).sweeper_).heap_);
         (*this).trace_id_ =
             ((*this).sweeper_ as usize ^ GCTracer::CurrentEpoch(Heap::tracer((*(*this).sweeper_).heap_)) as usize) << 1;
         (*this).background_trace_id_ = (*this).trace_id_.wrapping_add(1);
@@ -503,6 +504,7 @@ impl<const scope: i32, T: Copy> Sweeper_SweepingState<scope, T> {
     }
 
     pub unsafe fn FinishSweeping(this: *mut Self) {
+        // Sweeping jobs were already joined.
         __Cr_vector_a38e9::<T, allocator<T>>::__Cr_clear_b473f(&raw mut (*this).concurrent_sweepers_);
         __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).in_progress_, false);
     }
@@ -546,7 +548,7 @@ impl Sweeper_SweepingState<1, Sweeper_ConcurrentMajorSweeper> {
                 .min(((**(this_1 as *const *const Platform_vtable)).NumberOfWorkerThreads)(this_1).wrapping_add(1));
             if vector_ConcurrentMajorSweeper::empty(&raw const (*this).concurrent_sweepers_) {
                 for _ in 0..max_concurrent_sweeper_count {
-                    vector_ConcurrentMajorSweeper::__Cr_emplace_back_Sweeper_ptr_ref_Sweeper_ptr_ref_1088_f80ba(
+                    vector_ConcurrentMajorSweeper::__Cr_emplace_back_Sweeper_ptr_ref_Sweeper_ptr_ref_1091_f80ba(
                         &raw mut (*this).concurrent_sweepers_,
                         (*this).sweeper_,
                     );
@@ -624,7 +626,7 @@ impl Sweeper_SweepingState<0, Sweeper_ConcurrentMinorSweeper> {
                 .min(((**(this_1 as *const *const Platform_vtable)).NumberOfWorkerThreads)(this_1).wrapping_add(1));
             if vector_ConcurrentMinorSweeper::empty(&raw const (*this).concurrent_sweepers_) {
                 for _ in 0..max_concurrent_sweeper_count {
-                    vector_ConcurrentMinorSweeper::__Cr_emplace_back_Sweeper_ptr_ref_Sweeper_ptr_ref_1088_5976a(
+                    vector_ConcurrentMinorSweeper::__Cr_emplace_back_Sweeper_ptr_ref_Sweeper_ptr_ref_1091_5976a(
                         &raw mut (*this).concurrent_sweepers_,
                         (*this).sweeper_,
                     );
@@ -645,6 +647,7 @@ impl Sweeper_SweepingState<0, Sweeper_ConcurrentMinorSweeper> {
 }
 
 impl Sweeper_LocalSweeper {
+    /// Returns true if any swept pages can be allocated on.
     pub unsafe fn ParallelSweepSpace(
         this: *mut Self,
         identity: AllocationSpace,
@@ -819,6 +822,8 @@ impl Sweeper_LocalSweeper {
         false
     }
 
+    /// Intended to be called either with a JobDelegate from a job. Returns true
+    /// if iteration is finished.
     pub unsafe fn ContributeAndWaitForPromotedPagesIteration_JobDelegate_ptr(
         this: *mut Self,
         delegate: *mut JobDelegate,
@@ -1225,7 +1230,7 @@ impl PromotedPageRecordMigratedSlotVisitor {
         EphemeronHashTable_BodyDescriptor::SizeOf(map, table.base) as usize
     }
 
-    // Entries that are skipped for recording.
+    /// Entries that are skipped for recording.
     #[inline]
     pub unsafe fn VisitExternalReference(
         this: *mut Self,
@@ -1473,12 +1478,16 @@ impl Sweeper {
         (*this).marking_state_ = Heap::non_atomic_marking_state((*this).heap_);
         Mutex::ctor(&raw mut (*this).mutex_);
         ConditionVariable::ctor(&raw mut (*this).cv_page_swept_);
-        rt::construct_array(&raw mut (*this).swept_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a, 6usize, |e_1| {
-            *e_1 = __Cr_vector_NormalPage_ptr_f8e8a::new()
-        });
-        rt::construct_array(&raw mut (*this).sweeping_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a, 6usize, |e_2| {
-            *e_2 = __Cr_vector_NormalPage_ptr_f8e8a::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).swept_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a,
+            rt::len(&raw const (*this).swept_list_),
+            |e_1| *e_1 = __Cr_vector_NormalPage_ptr_f8e8a::new(),
+        );
+        rt::construct_array(
+            &raw mut (*this).sweeping_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a,
+            rt::len(&raw const (*this).sweeping_list_),
+            |e_2| *e_2 = __Cr_vector_NormalPage_ptr_f8e8a::new(),
+        );
         (*this).has_sweeping_work_ = [
             __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false),
             __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
@@ -1514,8 +1523,14 @@ impl Sweeper {
         Sweeper_SweepingState::<0, Sweeper_ConcurrentMinorSweeper>::dtor(&raw mut (*this).minor_sweeping_state_);
         Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::dtor(&raw mut (*this).major_sweeping_state_);
         vector_MutablePage_ptr::__Cr_dtor_6810b(&raw mut (*this).sweeping_list_for_promoted_page_iteration_);
-        rt::destroy_array(&raw mut (*this).sweeping_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a, 6usize);
-        rt::destroy_array(&raw mut (*this).swept_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a, 6usize);
+        rt::destroy_array(
+            &raw mut (*this).sweeping_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a,
+            rt::len(&raw const (*this).sweeping_list_),
+        );
+        rt::destroy_array(
+            &raw mut (*this).swept_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a,
+            rt::len(&raw const (*this).swept_list_),
+        );
         ConditionVariable::dtor(&raw mut (*this).cv_page_swept_);
         Mutex::dtor(&raw mut (*this).mutex_);
     }
@@ -1558,6 +1573,9 @@ pub unsafe fn ComparePagesForSweepingOrder(a: *const NormalPage, b: *const Norma
 }
 
 impl Sweeper {
+    /// After calling this function sweeping is considered to be in progress
+    /// and the main thread can sweep lazily, but the background sweeper tasks
+    /// are not running yet.
     pub unsafe fn StartMajorSweeping(this: *mut Self) {
         Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::StartSweeping(
             &raw mut (*this).major_sweeping_state_,
@@ -1753,6 +1771,7 @@ impl Sweeper {
         core::mem::forget(_list);
     }
 
+    /// Finishes all major sweeping tasks/work without changing the sweeping state.
     pub unsafe fn FinishMajorJobs(this: *mut Self) {
         if !Self::major_sweeping_in_progress(this) {
             return;
@@ -1773,6 +1792,7 @@ impl Sweeper {
         Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::JoinSweeping(
             &raw mut (*this).major_sweeping_state_,
         );
+        // All jobs are done but we still remain in sweeping state here.
         Self::internal_ForAllSweepingSpaces_Lambda_Lambda_const_210_230c9(
             this,
             Sweeper_FinishMajorJobs_Lambda_940 { this_: this },
@@ -1827,7 +1847,12 @@ impl Sweeper_FinishMajorJobs_Lambda_940 {
 }
 
 impl Sweeper {
+    /// Finishes all major sweeping tasks/work and resets sweeping state to NOT in
+    /// progress.
     pub unsafe fn EnsureMajorCompleted(this: *mut Self) {
+        // If sweeping is not completed or not running at all, we try to complete it
+        // here.
+
         if Self::minor_sweeping_in_progress(this) {
             let _gc_tracer_scope4 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
@@ -1855,9 +1880,11 @@ impl Sweeper {
             Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::FinishSweeping(
                 &raw mut (*this).major_sweeping_state_,
             );
+            // Sweeping should not add pages to the pool.
         }
     }
 
+    /// Finishes all minor sweeping tasks/work without changing the sweeping state.
     pub unsafe fn FinishMinorJobs(this: *mut Self) {
         if !Self::minor_sweeping_in_progress(this) {
             return;
@@ -1890,6 +1917,7 @@ impl Sweeper {
         Sweeper_SweepingState::<0, Sweeper_ConcurrentMinorSweeper>::JoinSweeping(
             &raw mut (*this).minor_sweeping_state_,
         );
+        // All jobs are done but we still remain in sweeping state here.
         rt::check!(
             __Cr_vector_NormalPage_ptr_f8e8a::empty(
                 (&raw mut (*this).sweeping_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a)
@@ -1905,6 +1933,8 @@ impl Sweeper {
         );
     }
 
+    /// Finishes all minor sweeping tasks/work and resets sweeping state to NOT in
+    /// progress.
     pub unsafe fn EnsureMinorCompleted(this: *mut Self) {
         if !Self::minor_sweeping_in_progress(this) {
             return;
@@ -1938,6 +1968,10 @@ impl Sweeper {
         )
     }
 
+    /// Helper function for RawSweep. Depending on the FreeListRebuildingMode and
+    /// FreeSpaceTreatmentMode this function may add the free memory to a free
+    /// list, make the memory iterable, clear it, and return the free memory to
+    /// the operating system.
     #[inline(always)]
     pub unsafe fn FreeAndProcessFreedMemory(
         this: *mut Self,
@@ -1973,7 +2007,6 @@ impl Sweeper {
         freed_bytes
     }
 
-    // static
     pub unsafe fn ComputeDiscardMemoryArea(start: usize, end: usize) -> __Cr_optional_15d95<AddressRegion> {
         let page_size = MemoryAllocator::GetCommitPageSize() as usize;
         let discard_start = RoundUp_usize(start, page_size as isize);
@@ -2036,6 +2069,8 @@ impl Sweeper {
         }
     }
 
+    /// Helper function for RawSweep. Handle remembered set entries in the freed
+    /// memory which require clearing.
     #[inline(always)]
     pub unsafe fn CleanupRememberedSetEntriesForFreedMemory(
         this: *mut Self,
@@ -2075,12 +2110,15 @@ impl Sweeper {
         }
     }
 
+    /// Helper function for RawSweep. Clears invalid typed slots in the given free
+    /// ranges.
     pub unsafe fn CleanupTypedSlotsInFreeMemory(
         this: *mut Self,
         page: *mut NormalPage,
         free_ranges_map: *const map_u32_u32,
         sweeping_mode: Sweeper_SweepingMode,
     ) {
+        // No support for typed trusted-to-shared-trusted pointers.
         if sweeping_mode == sweeper_sweeping_mode::kEagerDuringGC {
             NormalPage::ClearTypedSlotsInFreeMemory::<0>(page, free_ranges_map);
             // Typed old-to-old slot sets are only ever recorded in live code objects.
@@ -2094,10 +2132,15 @@ impl Sweeper {
         NormalPage::ClearTypedSlotsInFreeMemory::<3>(page, free_ranges_map);
     }
 
+    /// Helper function for RawSweep. Clears the mark bits and ensures consistency
+    /// of live bytes.
     pub unsafe fn ClearMarkBitsAndHandleLivenessStatistics(this: *mut Self, page: *mut NormalPage, live_bytes: usize) {
         if !FlagValues::sticky_mark_bits.to_bool() {
             MarkingBitmap::Clear_1(MutablePage::marking_bitmap(page as *mut MutablePage));
         }
+        // Keep the old live bytes counter of the page until RefillFreeList, where
+        // the space size is refined.
+        // The allocated_bytes() counter is precisely the total size of objects.
     }
 
     pub unsafe fn RawSweep(
@@ -2109,6 +2152,8 @@ impl Sweeper {
         mut is_main_thread: bool,
     ) {
         let mut space = MutablePage::owner(p as *const MutablePage);
+        // Phase 1: Prepare the page for sweeping.
+
         let mut active_system_pages_after_sweeping = __Cr_optional_15d95::<ActiveSystemPages>::__Cr_new_0c043();
         if should_reduce_memory {
             // Only decrement counter when we discard unused system pages.
@@ -2125,6 +2170,9 @@ impl Sweeper {
                 NormalPage::kPageSize as usize,
             );
         }
+        // Phase 2: Free the non-live memory and clean-up the regular remembered set
+        // entires.
+
         // Liveness and freeing statistics.
         let mut live_bytes: usize = 0;
         // Promoted pages have no interesting remebered sets yet.
@@ -2410,6 +2458,7 @@ impl Sweeper {
         count
     }
 
+    /// Returns true if any swept pages can be allocated on.
     pub unsafe fn ParallelSweepSpace(
         this: *mut Self,
         identity: AllocationSpace,
@@ -2444,7 +2493,7 @@ impl Sweeper {
                 page,
                 space,
                 sweeper_sweeping_mode::kLazyOrConcurrent,
-                true,
+                /* is_main_thread= */ true,
             );
         } else if concurrent_sweeping_state == mutable_page_concurrent_sweeping_state::kPendingIteration
             && Self::TryRemovePromotedPageSafe(this, page as *mut MutablePage)
@@ -2773,8 +2822,8 @@ pub struct Sweeper {
     pub main_thread_local_sweeper_: Sweeper_LocalSweeper,
     pub major_sweeping_state_: Sweeper_SweepingState<1, Sweeper_ConcurrentMajorSweeper>,
     pub minor_sweeping_state_: Sweeper_SweepingState<0, Sweeper_ConcurrentMinorSweeper>,
-    // The following fields are used for maintaining an order between iterating
-    // promoted pages and sweeping array buffer extensions.
+    /// The following fields are used for maintaining an order between iterating
+    /// promoted pages and sweeping array buffer extensions.
     pub promoted_pages_for_iteration_count_: usize,
     pub iterated_promoted_pages_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub promoted_pages_iteration_notification_mutex_: Mutex,
@@ -2782,9 +2831,9 @@ pub struct Sweeper {
     pub promoted_page_iteration_in_progress_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
 }
 
-// When the scope is entered, the concurrent sweeping tasks
-// are preempted and are not looking at the heap objects, concurrent sweeping
-// is resumed when the scope is exited.
+/// When the scope is entered, the concurrent sweeping tasks
+/// are preempted and are not looking at the heap objects, concurrent sweeping
+/// is resumed when the scope is exited.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Sweeper_PauseMajorSweepingScope {
@@ -2803,18 +2852,18 @@ pub mod sweeper_sweeping_mode {
     pub const kLazyOrConcurrent: i32 = 1;
 }
 
-// LocalSweeper holds local data structures required for sweeping and is used
-// to initiate sweeping and promoted page iteration on multiple threads. Each
-// thread should holds its own LocalSweeper. Once sweeping is done, all
-// LocalSweepers should be finalized on the main thread.
-//
-// LocalSweeper is not thread-safe and should not be concurrently by several
-// threads. The exceptions to this rule are allocations during parallel
-// evacuation and from concurrent allocators. In practice the data structures
-// in LocalSweeper are only actively used for new space sweeping. Since
-// parallel evacuators and concurrent allocators never try to allocate in new
-// space, they will never contribute to new space sweeping and thus can use
-// the main thread's local sweeper without risk of data races.
+/// LocalSweeper holds local data structures required for sweeping and is used
+/// to initiate sweeping and promoted page iteration on multiple threads. Each
+/// thread should holds its own LocalSweeper. Once sweeping is done, all
+/// LocalSweepers should be finalized on the main thread.
+///
+/// LocalSweeper is not thread-safe and should not be concurrently by several
+/// threads. The exceptions to this rule are allocations during parallel
+/// evacuation and from concurrent allocators. In practice the data structures
+/// in LocalSweeper are only actively used for new space sweeping. Since
+/// parallel evacuators and concurrent allocators never try to allocate in new
+/// space, they will never contribute to new space sweeping and thus can use
+/// the main thread's local sweeper without risk of data races.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Sweeper_LocalSweeper {
@@ -2915,11 +2964,11 @@ pub mod sweeper_sweeping_scope {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Sweeper_SweepingState<const scope: i32, T> {
+pub struct Sweeper_SweepingState<const SCOPE: i32, T> {
     pub sweeper_: *mut Sweeper,
-    // Main thread can finalize sweeping, while background threads allocation
-    // slow path checks this flag to see whether it could support concurrent
-    // sweeping.
+    /// Main thread can finalize sweeping, while background threads allocation
+    /// slow path checks this flag to see whether it could support concurrent
+    /// sweeping.
     pub in_progress_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub job_handle_: unique_ptr_JobHandle,
     pub concurrent_sweepers_: __Cr_vector_a38e9<T, allocator<T>>,

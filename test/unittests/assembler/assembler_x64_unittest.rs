@@ -186,6 +186,7 @@ impl AssemblerX64Test_AssemblerX64ReturnOperation_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _masm = rt::guard(masm);
+        // Assemble a simple function that copies argument 2 and returns it.
         Assembler::movq_Register_Register(masm, rax, arg2);
         Assembler::nop(masm);
         Assembler::ret_(masm, 0);
@@ -343,11 +344,14 @@ impl AssemblerX64Test_AssemblerX64StackOperations_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _masm = rt::guard(masm);
+        // Assemble a simple function that copies argument 2 and returns it.
+        // We compile without stack frame pointers, so the gdb debugger shows
+        // incorrect stack frames when debugging this function (which has them).
         Assembler::pushq_Register(masm, rbp);
         Assembler::movq_Register_Register(masm, rbp, rsp);
-        Assembler::pushq_Register(masm, arg2);
-        Assembler::pushq_Register(masm, arg2);
-        Assembler::pushq_Register(masm, arg1);
+        Assembler::pushq_Register(masm, arg2); // Value at (rbp - 8)
+        Assembler::pushq_Register(masm, arg2); // Value at (rbp - 16)
+        Assembler::pushq_Register(masm, arg1); // Value at (rbp - 24)
         Assembler::popq_Register(masm, rax);
         Assembler::popq_Register(masm, rax);
         Assembler::popq_Register(masm, rax);
@@ -509,6 +513,7 @@ impl AssemblerX64Test_AssemblerX64ArithmeticOperations_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _masm = rt::guard(masm);
+        // Assemble a simple function that adds arguments returning the sum.
         Assembler::movq_Register_Register(masm, rax, arg2);
         Assembler::addq_Register_Register(masm, rax, arg1);
         Assembler::ret_(masm, 0);
@@ -667,6 +672,10 @@ impl AssemblerX64Test_AssemblerX64CmpbOperation_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _masm = rt::guard(masm);
+        // Assemble a function that compare argument byte returing 1 if equal else 0.
+        // On Windows, it compares rcx with rdx which does not require REX prefix;
+        // on Linux, it compares rdi with rsi which requires REX prefix.
+
         let mut done = Label::new();
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(1));
         Assembler::cmpb_Register_Register(masm, arg1, arg2);
@@ -831,6 +840,8 @@ impl AssemblerX64Test_AssemblerX64ImulOperation_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _masm = rt::guard(masm);
+        // Assemble a simple function that multiplies arguments returning the high
+        // word.
         Assembler::movq_Register_Register(masm, rax, arg2);
         Assembler::imulq_Register(masm, arg1);
         Assembler::movq_Register_Register(masm, rax, rdx);
@@ -1009,6 +1020,7 @@ impl AssemblerX64Test_AssemblerX64testbwqOperation_Test {
         // Assemble a simple function that tests testb and testw
         let mut bad = Label::new();
         let mut done = Label::new();
+        // Test immediate testb and testw
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(2));
         Assembler::movq_Register_Immediate(masm, rbx, Immediate::new(4));
         Assembler::movq_Register_Immediate(masm, rcx, Immediate::new(8));
@@ -1047,6 +1059,7 @@ impl AssemblerX64Test_AssemblerX64testbwqOperation_Test {
         Assembler::j_Label_ptr(masm, zero, &raw mut bad, Label::kFar);
         Assembler::testw_Register_Immediate(masm, r10, Immediate::new(128));
         Assembler::j_Label_ptr(masm, zero, &raw mut bad, Label::kFar);
+        // Test reg, reg testb and testw
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(2));
         Assembler::movq_Register_Immediate(masm, rbx, Immediate::new(2));
         Assembler::testb_Register_Register(masm, rax, rbx);
@@ -1093,6 +1106,7 @@ impl AssemblerX64Test_AssemblerX64testbwqOperation_Test {
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(128));
         Assembler::testw_Register_Register(masm, r10, rax);
         Assembler::j_Label_ptr(masm, zero, &raw mut bad, Label::kFar);
+        // Test diffrrent extended register coding combinations.
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(5));
         Assembler::movq_Register_Immediate(masm, r11, Immediate::new(5));
         Assembler::testb_Register_Register(masm, r11, rax);
@@ -1118,10 +1132,12 @@ impl AssemblerX64Test_AssemblerX64testbwqOperation_Test {
         Assembler::j_Label_ptr(masm, zero, &raw mut bad, Label::kFar);
         Assembler::testw_Register_Register(masm, r11, r12);
         Assembler::j_Label_ptr(masm, zero, &raw mut bad, Label::kFar);
+        // Test sign-extended imediate tests
         Assembler::movq_Register_Immediate(masm, r11, Immediate::new(2));
         Assembler::shlq_Register(masm, r11, Immediate::new(32));
         Assembler::testq_Register_Immediate(masm, r11, Immediate::new(-1));
         Assembler::j_Label_ptr(masm, zero, &raw mut bad, Label::kFar);
+        // All tests passed
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(1));
         Assembler::jmp_Label_ptr(masm, &raw mut done, Label::kFar);
         Assembler::bind(masm, &raw mut bad);
@@ -2496,11 +2512,12 @@ impl AssemblerX64Test_AssemblerX64MemoryOperands_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _masm = rt::guard(masm);
+        // Assemble a simple function that copies argument 2 and returns it.
         Assembler::pushq_Register(masm, rbp);
         Assembler::movq_Register_Register(masm, rbp, rsp);
-        Assembler::pushq_Register(masm, arg2);
-        Assembler::pushq_Register(masm, arg2);
-        Assembler::pushq_Register(masm, arg1);
+        Assembler::pushq_Register(masm, arg2); // Value at (rbp - 8)
+        Assembler::pushq_Register(masm, arg2); // Value at (rbp - 16)
+        Assembler::pushq_Register(masm, arg1); // Value at (rbp - 24)
         let kStackElementSize: i32 = 8;
         Assembler::movq_Register_Operand(masm, rax, {
             rt::local!(v_1, Operand);
@@ -2666,6 +2683,7 @@ impl AssemblerX64Test_AssemblerX64ControlFlow_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _masm = rt::guard(masm);
+        // Assemble a simple function that copies argument 1 and returns it.
         Assembler::pushq_Register(masm, rbp);
         Assembler::movq_Register_Register(masm, rbp, rsp);
         Assembler::movq_Register_Register(masm, rax, arg1);
@@ -2840,6 +2858,7 @@ impl AssemblerX64Test_AssemblerX64LoopImmediates_Test {
         Assembler::bind(masm, &raw mut Loop1_test);
         Assembler::cmpq_Register_Immediate(masm, rax, Immediate::new(20));
         Assembler::j_Label_ptr(masm, less_equal, &raw mut Loop1_body, Label::kFar);
+        // Did the loop terminate with the expected value?
         Assembler::cmpq_Register_Immediate(masm, rax, Immediate::new(25));
         Assembler::j_Label_ptr(masm, not_equal, &raw mut Fail, Label::kFar);
         let mut Loop2_test = Label::new();
@@ -2851,6 +2870,7 @@ impl AssemblerX64Test_AssemblerX64LoopImmediates_Test {
         Assembler::bind(masm, &raw mut Loop2_test);
         Assembler::cmpq_Register_Immediate(masm, rax, Immediate::new(0x11FE8000));
         Assembler::j_Label_ptr(masm, greater, &raw mut Loop2_body, Label::kFar);
+        // Did the loop terminate with the expected value?
         Assembler::cmpq_Register_Immediate(masm, rax, Immediate::new(0x11FE7600));
         Assembler::j_Label_ptr(masm, not_equal, &raw mut Fail, Label::kFar);
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(1));
@@ -3360,6 +3380,8 @@ impl AssemblerX64Test_AssemblerX64LabelChaining_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test chaining of label usages within instructions (issue 1644).
+
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -3678,6 +3700,7 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo<Value>) {
         ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 1024]>() as i32),
     );
     let _masm = rt::guard(masm);
+    // Remove return address from the stack for fix stack frame alignment.
     Assembler::popq_Register(masm, rcx);
     // Store input vector on the stack.
     let mut i: u32 = 0;
@@ -3711,14 +3734,18 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo<Value>) {
         Assembler::pushq_Register(masm, rax);
         i = i.wrapping_add(1);
     }
+    // Read vector into a xmm register.
     Assembler::xorps_XMMRegister(masm, xmm0, xmm0);
     Assembler::movdqa_XMMRegister_Operand(masm, xmm0, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, rsp, 0);
         *v_1
     });
+    // Create mask and store it in the return register.
     Assembler::movmskps(masm, rax, xmm0);
+    // Remove unused data from the stack.
     Assembler::addq_Register_Immediate(masm, rsp, Immediate::new((4 * size_of::<i32>()) as i32));
+    // Restore return address.
     Assembler::pushq_Register(masm, rcx);
     Assembler::ret_(masm, 0);
     let mut desc = CodeDesc::new();
@@ -3863,6 +3890,7 @@ impl AssemblerX64Test_StackAlignmentForSSE2_Test {
             1,
             &raw mut args as *mut Local<Value>,
         ));
+        // The mask should be 0b1000.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             8,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
@@ -4147,8 +4175,8 @@ impl AssemblerX64Test_AssemblerX64SSE_Test {
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 256]>() as i32),
         );
         let _masm = rt::guard(masm);
-        Assembler::shufps(masm as *mut Assembler, xmm0, xmm0, 0);
-        Assembler::shufps(masm as *mut Assembler, xmm1, xmm1, 0);
+        Assembler::shufps(masm as *mut Assembler, xmm0, xmm0, 0); // brocast first argument
+        Assembler::shufps(masm as *mut Assembler, xmm1, xmm1, 0); // brocast second argument
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm2, xmm1);
         Assembler::addps_XMMRegister(masm as *mut Assembler, xmm2, xmm0);
         Assembler::mulps_XMMRegister(masm as *mut Assembler, xmm2, xmm1);
@@ -4296,8 +4324,8 @@ impl AssemblerX64Test_AssemblerX64SSE3_Test {
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 256]>() as i32),
         );
         let _masm = rt::guard(masm);
-        Assembler::shufps(masm as *mut Assembler, xmm0, xmm0, 0);
-        Assembler::shufps(masm as *mut Assembler, xmm1, xmm1, 0);
+        Assembler::shufps(masm as *mut Assembler, xmm0, xmm0, 0); // brocast first argument
+        Assembler::shufps(masm as *mut Assembler, xmm1, xmm1, 0); // brocast second argument
         Assembler::haddps_XMMRegister(masm as *mut Assembler, xmm1, xmm0);
         Assembler::cvttss2si_XMMRegister(masm as *mut Assembler, rax, xmm1);
         Assembler::ret_(masm as *mut Assembler, 0);
@@ -4441,25 +4469,31 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
+        // argument in xmm0, xmm1 and xmm2
+        // xmm0 * xmm1 + xmm2
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm3, xmm0);
         Assembler::mulsd_XMMRegister(masm as *mut Assembler, xmm3, xmm1);
-        Assembler::addsd_XMMRegister(masm as *mut Assembler, xmm3, xmm2);
-        MacroAssembler::AllocateStackSpace(masm, kDoubleSize);
-        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
+        Assembler::addsd_XMMRegister(masm as *mut Assembler, xmm3, xmm2); // Expected result in xmm3
+        MacroAssembler::AllocateStackSpace(masm, kDoubleSize); // For memory operand
+        // vfmadd132sd
+        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1)); // Test number
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::vfmadd132sd_XMMRegister(masm as *mut Assembler, xmm8, xmm2, xmm1);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd213sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::vfmadd213sd_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm2);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd231sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::vfmadd231sd_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm1);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd132sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::movsd(
@@ -4478,6 +4512,7 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd213sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::movsd(
@@ -4496,6 +4531,7 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd231sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::movsd(
@@ -4514,24 +4550,29 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // xmm0 * xmm1 - xmm2
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm3, xmm0);
         Assembler::mulsd_XMMRegister(masm as *mut Assembler, xmm3, xmm1);
-        Assembler::subsd_XMMRegister(masm as *mut Assembler, xmm3, xmm2);
+        Assembler::subsd_XMMRegister(masm as *mut Assembler, xmm3, xmm2); // Expected result in xmm3
+        // vfmsub132sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::vfmsub132sd_XMMRegister(masm as *mut Assembler, xmm8, xmm2, xmm1);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd213sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::vfmsub213sd_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm2);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub231sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::vfmsub231sd_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm1);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub132sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::movsd(
@@ -4550,6 +4591,7 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub213sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::movsd(
@@ -4568,6 +4610,7 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub231sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::movsd(
@@ -4586,26 +4629,31 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // - xmm0 * xmm1 + xmm2
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm3, xmm0);
         Assembler::mulsd_XMMRegister(masm as *mut Assembler, xmm3, xmm1);
         MacroAssembler::Move_XMMRegister_usize(masm, xmm4, 1 << 63);
         Assembler::xorpd_XMMRegister(masm as *mut Assembler, xmm3, xmm4);
-        Assembler::addsd_XMMRegister(masm as *mut Assembler, xmm3, xmm2);
+        Assembler::addsd_XMMRegister(masm as *mut Assembler, xmm3, xmm2); // Expected result in xmm3
+        // vfnmadd132sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::vfnmadd132sd_XMMRegister(masm as *mut Assembler, xmm8, xmm2, xmm1);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd213sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::vfnmadd213sd_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm2);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmadd231sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::vfnmadd231sd_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm1);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmadd132sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::movsd(
@@ -4624,6 +4672,7 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmadd213sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::movsd(
@@ -4642,6 +4691,7 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmadd231sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::movsd(
@@ -4660,26 +4710,31 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // - xmm0 * xmm1 - xmm2
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm3, xmm0);
         Assembler::mulsd_XMMRegister(masm as *mut Assembler, xmm3, xmm1);
         MacroAssembler::Move_XMMRegister_usize(masm, xmm4, 1 << 63);
         Assembler::xorpd_XMMRegister(masm as *mut Assembler, xmm3, xmm4);
-        Assembler::subsd_XMMRegister(masm as *mut Assembler, xmm3, xmm2);
+        Assembler::subsd_XMMRegister(masm as *mut Assembler, xmm3, xmm2); // Expected result in xmm3
+        // vfnmsub132sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::vfnmsub132sd_XMMRegister(masm as *mut Assembler, xmm8, xmm2, xmm1);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub213sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::vfnmsub213sd_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm2);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmsub231sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::vfnmsub231sd_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm1);
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmsub132sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::movsd(
@@ -4698,6 +4753,7 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmsub213sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::movsd(
@@ -4716,6 +4772,7 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         });
         Assembler::ucomisd_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmsub231sd
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::movsd(
@@ -4883,25 +4940,31 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
+        // arguments in xmm0, xmm1 and xmm2
+        // xmm0 * xmm1 + xmm2
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm3, xmm0);
         Assembler::mulss_XMMRegister(masm as *mut Assembler, xmm3, xmm1);
-        Assembler::addss_XMMRegister(masm as *mut Assembler, xmm3, xmm2);
-        MacroAssembler::AllocateStackSpace(masm, kDoubleSize);
-        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
+        Assembler::addss_XMMRegister(masm as *mut Assembler, xmm3, xmm2); // Expected result in xmm3
+        MacroAssembler::AllocateStackSpace(masm, kDoubleSize); // For memory operand
+        // vfmadd132ss
+        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1)); // Test number
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::vfmadd132ss_XMMRegister(masm as *mut Assembler, xmm8, xmm2, xmm1);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd213ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::vfmadd213ss_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm2);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd231ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::vfmadd231ss_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm1);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd132ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::movss(
@@ -4920,6 +4983,7 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd213ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::movss(
@@ -4938,6 +5002,7 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd231ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::movss(
@@ -4956,24 +5021,29 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // xmm0 * xmm1 - xmm2
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm3, xmm0);
         Assembler::mulss_XMMRegister(masm as *mut Assembler, xmm3, xmm1);
-        Assembler::subss_XMMRegister(masm as *mut Assembler, xmm3, xmm2);
+        Assembler::subss_XMMRegister(masm as *mut Assembler, xmm3, xmm2); // Expected result in xmm3
+        // vfmsub132ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::vfmsub132ss_XMMRegister(masm as *mut Assembler, xmm8, xmm2, xmm1);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd213ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::vfmsub213ss_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm2);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub231ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::vfmsub231ss_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm1);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub132ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::movss(
@@ -4992,6 +5062,7 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub213ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::movss(
@@ -5010,6 +5081,7 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub231ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::movss(
@@ -5028,26 +5100,31 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // - xmm0 * xmm1 + xmm2
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm3, xmm0);
         Assembler::mulss_XMMRegister(masm as *mut Assembler, xmm3, xmm1);
         MacroAssembler::Move_XMMRegister_u32(masm, xmm4, 1 << 31);
         Assembler::xorps_XMMRegister(masm as *mut Assembler, xmm3, xmm4);
-        Assembler::addss_XMMRegister(masm as *mut Assembler, xmm3, xmm2);
+        Assembler::addss_XMMRegister(masm as *mut Assembler, xmm3, xmm2); // Expected result in xmm3
+        // vfnmadd132ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::vfnmadd132ss_XMMRegister(masm as *mut Assembler, xmm8, xmm2, xmm1);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmadd213ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::vfnmadd213ss_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm2);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmadd231ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::vfnmadd231ss_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm1);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmadd132ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::movss(
@@ -5066,6 +5143,7 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmadd213ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::movss(
@@ -5084,6 +5162,7 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmadd231ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::movss(
@@ -5102,26 +5181,31 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // - xmm0 * xmm1 - xmm2
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm3, xmm0);
         Assembler::mulss_XMMRegister(masm as *mut Assembler, xmm3, xmm1);
         MacroAssembler::Move_XMMRegister_u32(masm, xmm4, 1 << 31);
         Assembler::xorps_XMMRegister(masm as *mut Assembler, xmm3, xmm4);
-        Assembler::subss_XMMRegister(masm as *mut Assembler, xmm3, xmm2);
+        Assembler::subss_XMMRegister(masm as *mut Assembler, xmm3, xmm2); // Expected result in xmm3
+        // vfnmsub132ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::vfnmsub132ss_XMMRegister(masm as *mut Assembler, xmm8, xmm2, xmm1);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfmsub213ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::vfnmsub213ss_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm2);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmsub231ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::vfnmsub231ss_XMMRegister(masm as *mut Assembler, xmm8, xmm0, xmm1);
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmsub132ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm0);
         Assembler::movss(
@@ -5140,6 +5224,7 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmsub213ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm1);
         Assembler::movss(
@@ -5158,6 +5243,7 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         });
         Assembler::ucomiss_XMMRegister(masm as *mut Assembler, xmm8, xmm3);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // vfnmsub231ss
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::movaps_XMMRegister(masm as *mut Assembler, xmm8, xmm2);
         Assembler::movss(
@@ -5328,6 +5414,7 @@ impl AssemblerX64Test_AssemblerX64SSE_ss_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
+        // arguments in xmm0, xmm1 and xmm2
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(0));
         Assembler::movaps_XMMRegister(masm, xmm3, xmm0);
         Assembler::maxss_XMMRegister(masm, xmm3, xmm1);
@@ -5367,6 +5454,7 @@ impl AssemblerX64Test_AssemblerX64SSE_ss_Test {
         Assembler::j_Label_ptr(masm, parity_even, &raw mut exit, Label::kFar);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(6));
+        // result in eax
         Assembler::bind(masm, &raw mut exit);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
@@ -5519,8 +5607,9 @@ impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
-        Assembler::subq_Register_Immediate(masm, rsp, Immediate::new(kDoubleSize * 2));
-        Assembler::movl_Register_Immediate(masm, rdx, Immediate::new(-1024049152));
+        // arguments in xmm0, xmm1 and xmm2
+        Assembler::subq_Register_Immediate(masm, rsp, Immediate::new(kDoubleSize * 2)); // For memory operand
+        Assembler::movl_Register_Immediate(masm, rdx, Immediate::new(-1024049152)); // -123.125
         Assembler::vmovd_XMMRegister_Register(masm, xmm4, rdx);
         Assembler::vmovss(
             masm,
@@ -5574,6 +5663,7 @@ impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
         Assembler::j_Label_ptr(masm, parity_even, &raw mut exit, Label::kFar);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(6));
+        // result in eax
         Assembler::bind(masm, &raw mut exit);
         Assembler::addq_Register_Immediate(masm, rsp, Immediate::new(kDoubleSize * 2));
         Assembler::ret_(masm, 0);
@@ -5727,7 +5817,8 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
-        Assembler::subq_Register_Immediate(masm, rsp, Immediate::new(kDoubleSize * 2));
+        // arguments in xmm0, xmm1 and xmm2
+        Assembler::subq_Register_Immediate(masm, rsp, Immediate::new(kDoubleSize * 2)); // For memory operand
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(0));
         Assembler::vmaxsd_XMMRegister(masm, xmm4, xmm0, xmm1);
         Assembler::vmovsd(
@@ -5746,6 +5837,7 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         });
         Assembler::vmovsd_XMMRegister_XMMRegister_XMMRegister(masm, xmm6, xmm6, xmm5);
         Assembler::vmovapd(masm, xmm3, xmm6);
+        // Test vcvtss2sd & vcvtsd2ss
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(9));
         Assembler::movq_usize(masm, rdx, 0x426D1A0000000000);
         Assembler::movq_Operand_Register(
@@ -5781,6 +5873,7 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::vmovq_Register_XMMRegister(masm, rcx, xmm9);
         Assembler::cmpq_Register_Register(masm, rcx, rdx);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vcvttsd2si
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(10));
         Assembler::movl_Register_Immediate(masm, rdx, Immediate::new(123));
         Assembler::vcvtlsi2sd_Register(masm, xmm6, xmm6, rdx);
@@ -5804,8 +5897,9 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         });
         Assembler::cmpl_Register_Register(masm, rcx, rdx);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vcvttsd2siq
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(11));
-        Assembler::movq_usize(masm, rdx, 0x426D1A94A2000000);
+        Assembler::movq_usize(masm, rdx, 0x426D1A94A2000000); // 1.0e12
         Assembler::vmovq_XMMRegister_Register(masm, xmm6, rdx);
         Assembler::vcvttsd2siq_XMMRegister(masm, rcx, xmm6);
         Assembler::movq_usize(masm, rdx, 1000000000000);
@@ -5828,15 +5922,17 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         });
         Assembler::cmpq_Register_Register(masm, rcx, rdx);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vmovmskpd
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(12));
-        Assembler::movq_usize(masm, rdx, 0x426D1A94A2000000);
+        Assembler::movq_usize(masm, rdx, 0x426D1A94A2000000); // 1.0e12
         Assembler::vmovq_XMMRegister_Register(masm, xmm6, rdx);
-        Assembler::movq_usize(masm, rdx, 0xC26D1A94A2000000);
+        Assembler::movq_usize(masm, rdx, 0xC26D1A94A2000000); // -1.0e12
         Assembler::vmovq_XMMRegister_Register(masm, xmm7, rdx);
         Assembler::shufps(masm, xmm6, xmm7, 0x44);
         Assembler::vmovmskpd(masm, rdx, xmm6);
         Assembler::cmpl_Register_Immediate(masm, rdx, Immediate::new(2));
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vpcmpeqd
         Assembler::movq_usize(masm, rdx, 0x0123456789ABCDEF);
         Assembler::movq_usize(masm, rcx, 0x0123456788888888);
         Assembler::vmovq_XMMRegister_Register(masm, xmm6, rdx);
@@ -5847,6 +5943,7 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::cmpq_Register_Register(masm, rcx, rdx);
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(13));
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vpsllq, vpsrlq
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(13));
         Assembler::movq_usize(masm, rdx, 0x0123456789ABCDEF);
         Assembler::vmovq_XMMRegister_Register(masm, xmm6, rdx);
@@ -5860,6 +5957,7 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::movq_usize(masm, rcx, 0x3456789ABCDEF000);
         Assembler::cmpq_Register_Register(masm, rdx, rcx);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vandpd, vorpd, vxorpd
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(14));
         Assembler::movl_Register_Immediate(masm, rdx, Immediate::new(0x00FF00FF));
         Assembler::movl_Register_Immediate(masm, rcx, Immediate::new(0x0F0F0F0F));
@@ -5877,8 +5975,9 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::vmovd_Register_XMMRegister(masm, rdx, xmm6);
         Assembler::cmpl_Register_Immediate(masm, rdx, Immediate::new(0x0FF00FF0));
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vsqrtsd
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(15));
-        Assembler::movq_usize(masm, rdx, 0x4004000000000000);
+        Assembler::movq_usize(masm, rdx, 0x4004000000000000); // 2.5
         Assembler::vmovq_XMMRegister_Register(masm, xmm4, rdx);
         Assembler::vmulsd_XMMRegister(masm, xmm5, xmm4, xmm4);
         Assembler::vmovsd(
@@ -5902,17 +6001,19 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::vmovq_Register_XMMRegister(masm, rcx, xmm7);
         Assembler::cmpq_Register_Register(masm, rcx, rdx);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vroundsd
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(16));
-        Assembler::movq_usize(masm, rdx, 0x4002000000000000);
+        Assembler::movq_usize(masm, rdx, 0x4002000000000000); // 2.25
         Assembler::vmovq_XMMRegister_Register(masm, xmm4, rdx);
         Assembler::vroundsd_XMMRegister(masm, xmm5, xmm4, xmm4, kRoundUp);
-        Assembler::movq_usize(masm, rcx, 0x4008000000000000);
+        Assembler::movq_usize(masm, rcx, 0x4008000000000000); // 3.0
         Assembler::vmovq_XMMRegister_Register(masm, xmm6, rcx);
         Assembler::vucomisd_XMMRegister(masm, xmm5, xmm6);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vcvtlsi2sd
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(17));
         Assembler::movl_Register_Immediate(masm, rdx, Immediate::new(6));
-        Assembler::movq_usize(masm, rcx, 0x4018000000000000);
+        Assembler::movq_usize(masm, rcx, 0x4018000000000000); // 6.0
         Assembler::vmovq_XMMRegister_Register(masm, xmm5, rcx);
         Assembler::vcvtlsi2sd_Register(masm, xmm6, xmm6, rdx);
         Assembler::vucomisd_XMMRegister(masm, xmm5, xmm6);
@@ -5933,20 +6034,22 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         });
         Assembler::vucomisd_XMMRegister(masm, xmm5, xmm6);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vcvtqsi2sd
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(18));
-        Assembler::movq_usize(masm, rdx, 0x2000000000000000);
+        Assembler::movq_usize(masm, rdx, 0x2000000000000000); // 2 << 0x3C
         Assembler::movq_usize(masm, rcx, 0x43C0000000000000);
         Assembler::vmovq_XMMRegister_Register(masm, xmm5, rcx);
         Assembler::vcvtqsi2sd_Register(masm, xmm6, xmm6, rdx);
         Assembler::vucomisd_XMMRegister(masm, xmm5, xmm6);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
+        // Test vcvtsd2si
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(19));
-        Assembler::movq_usize(masm, rdx, 0x4018000000000000);
+        Assembler::movq_usize(masm, rdx, 0x4018000000000000); // 6.0
         Assembler::vmovq_XMMRegister_Register(masm, xmm5, rdx);
         Assembler::vcvtsd2si(masm, rcx, xmm5);
         Assembler::cmpl_Register_Immediate(masm, rcx, Immediate::new(6));
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_usize(masm, rdx, 0x3FF0000000000000);
+        Assembler::movq_usize(masm, rdx, 0x3FF0000000000000); // 1.0
         Assembler::vmovq_XMMRegister_Register(masm, xmm7, rdx);
         Assembler::vmulsd_XMMRegister(masm, xmm1, xmm1, xmm7);
         Assembler::movq_Operand_Register(
@@ -5995,6 +6098,7 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::j_Label_ptr(masm, parity_even, &raw mut exit, Label::kFar);
         Assembler::j_Label_ptr(masm, not_equal, &raw mut exit, Label::kFar);
         Assembler::movl_Register_Immediate(masm, rax, Immediate::new(6));
+        // result in eax
         Assembler::bind(masm, &raw mut exit);
         Assembler::addq_Register_Immediate(masm, rsp, Immediate::new(kDoubleSize * 2));
         Assembler::ret_(masm, 0);
@@ -6137,12 +6241,13 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
-        Assembler::movq_usize(masm as *mut Assembler, rcx, 0x1122334455667788);
-        Assembler::pushq_Register(masm as *mut Assembler, rcx);
+        Assembler::movq_usize(masm as *mut Assembler, rcx, 0x1122334455667788); // source operand
+        Assembler::pushq_Register(masm as *mut Assembler, rcx); // For memory operand
+        // andn
         Assembler::movq_usize(masm as *mut Assembler, rdx, 0x1000000020000000);
-        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
+        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1)); // Test number
         Assembler::andnq_Register(masm as *mut Assembler, r8, rdx, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0122334455667788);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0122334455667788); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6151,12 +6256,12 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_1, rsp, 0);
             *v_1
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0122334455667788);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0122334455667788); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::andnl_Register(masm as *mut Assembler, r8, rdx, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667788);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667788); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6165,13 +6270,14 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667788);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667788); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // bextr
         Assembler::movq_usize(masm as *mut Assembler, rdx, 0x0000000000002808);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::bextrq_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000003344556677);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000003344556677); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6185,12 +6291,12 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000003344556677);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000003344556677); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::bextrl_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000556677);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000556677); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6204,12 +6310,13 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000556677);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000556677); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // blsi
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsiq_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 8);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 8); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6218,12 +6325,12 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_5, rsp, 0);
             *v_5
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 8);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 8); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsil_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 8);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 8); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6232,12 +6339,13 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 8);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 8); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // blsmsk
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsmskq_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000F);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000F); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6246,12 +6354,12 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_7, rsp, 0);
             *v_7
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000F);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000F); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsmskl_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000F);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000F); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6260,12 +6368,13 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_8, rsp, 0);
             *v_8
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000F);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000F); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // blsr
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsrq_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1122334455667780);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1122334455667780); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6274,12 +6383,12 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_9, rsp, 0);
             *v_9
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1122334455667780);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1122334455667780); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::blsrl_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667780);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667780); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6288,12 +6397,13 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_10, rsp, 0);
             *v_10
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667780);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667780); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // tzcnt
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::tzcntq_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 3);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 3); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6302,12 +6412,12 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_11, rsp, 0);
             *v_11
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 3);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 3); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::tzcntl_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 3);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 3); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6316,7 +6426,7 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
             Operand::ctor_Register_i32(v_12, rsp, 0);
             *v_12
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 3);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 3); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::xorl_Register_Register(masm as *mut Assembler, rax, rax);
@@ -6464,11 +6574,11 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
-        Assembler::movq_usize(masm as *mut Assembler, rcx, 0x1122334455667788);
-        Assembler::pushq_Register(masm as *mut Assembler, rcx);
-        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
+        Assembler::movq_usize(masm as *mut Assembler, rcx, 0x1122334455667788); // source operand
+        Assembler::pushq_Register(masm as *mut Assembler, rcx); // For memory operand
+        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1)); // Test number
         Assembler::lzcntq_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 3);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 3); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6477,12 +6587,12 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
             Operand::ctor_Register_i32(v_1, rsp, 0);
             *v_1
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 3);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 3); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::lzcntl_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 1);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 1); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6491,7 +6601,7 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 1);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 1); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::xorl_Register_Register(masm as *mut Assembler, rax, rax);
@@ -6639,11 +6749,11 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
-        Assembler::movq_usize(masm as *mut Assembler, rcx, 0x1111111111111100);
-        Assembler::pushq_Register(masm as *mut Assembler, rcx);
-        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
+        Assembler::movq_usize(masm as *mut Assembler, rcx, 0x1111111111111100); // source operand
+        Assembler::pushq_Register(masm as *mut Assembler, rcx); // For memory operand
+        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1)); // Test number
         Assembler::popcntq_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000E);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000E); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6652,12 +6762,12 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
             Operand::ctor_Register_i32(v_1, rsp, 0);
             *v_1
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000E);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000000E); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::popcntl_Register(masm as *mut Assembler, r8, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 6);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 6); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6666,7 +6776,7 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
             Operand::ctor_Register_i32(v_2, rsp, 0);
             *v_2
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 6);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 6); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::xorl_Register_Register(masm as *mut Assembler, rax, rax);
@@ -6814,13 +6924,14 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         );
         let _masm = rt::guard(masm);
         let mut exit = Label::new();
-        Assembler::pushq_Register(masm as *mut Assembler, rbx);
-        Assembler::movq_usize(masm as *mut Assembler, rcx, 0x1122334455667788);
-        Assembler::pushq_Register(masm as *mut Assembler, rcx);
+        Assembler::pushq_Register(masm as *mut Assembler, rbx); // save rbx
+        Assembler::movq_usize(masm as *mut Assembler, rcx, 0x1122334455667788); // source operand
+        Assembler::pushq_Register(masm as *mut Assembler, rcx); // For memory operand
+        // bzhi
         Assembler::movq_usize(masm as *mut Assembler, rdx, 9);
-        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
+        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1)); // Test number
         Assembler::bzhiq_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000000188);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000000188); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6834,12 +6945,12 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000000188);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000000188); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::bzhil_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000000188);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000000188); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6853,16 +6964,17 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000000188);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000000000188); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // mulx
         Assembler::movq_usize(masm as *mut Assembler, rdx, 0x0000000000001000);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::mulxq_Register(masm as *mut Assembler, r8, r9, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000000000112);
+        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000000000112); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, rbx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x2334455667788000);
+        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x2334455667788000); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r9, rbx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6871,18 +6983,18 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             Operand::ctor_Register_i32(v_3, rsp, 0);
             *v_3
         });
-        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000000000112);
+        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000000000112); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, rbx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x2334455667788000);
+        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x2334455667788000); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r9, rbx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::mulxl_Register(masm as *mut Assembler, r8, r9, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000000000556);
+        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000000000556); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, rbx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000067788000);
+        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000067788000); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r9, rbx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6891,16 +7003,17 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             Operand::ctor_Register_i32(v_4, rsp, 0);
             *v_4
         });
-        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000000000556);
+        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000000000556); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, rbx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000067788000);
+        Assembler::movq_usize(masm as *mut Assembler, rbx, 0x0000000067788000); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r9, rbx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // pdep
         Assembler::movq_usize(masm as *mut Assembler, rdx, 0xFFFFFFFFFFFFFFF0);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::pdepq_Register(masm as *mut Assembler, r8, rdx, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1122334455667400);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1122334455667400); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6909,12 +7022,12 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             Operand::ctor_Register_i32(v_5, rsp, 0);
             *v_5
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1122334455667400);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1122334455667400); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::pdepl_Register(masm as *mut Assembler, r8, rdx, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667400);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667400); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6923,13 +7036,14 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             Operand::ctor_Register_i32(v_6, rsp, 0);
             *v_6
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667400);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000055667400); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // pext
         Assembler::movq_usize(masm as *mut Assembler, rdx, 0xFFFFFFFFFFFFFFF0);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::pextq_Register(masm as *mut Assembler, r8, rdx, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000003FFFFFE);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000003FFFFFE); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6938,12 +7052,12 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             Operand::ctor_Register_i32(v_7, rsp, 0);
             *v_7
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000003FFFFFE);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000003FFFFFE); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::pextl_Register(masm as *mut Assembler, r8, rdx, rcx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000FFFE);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000FFFE); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6952,13 +7066,14 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             Operand::ctor_Register_i32(v_8, rsp, 0);
             *v_8
         });
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000FFFE);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x000000000000FFFE); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // sarx
         Assembler::movq_usize(masm as *mut Assembler, rdx, 4);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::sarxq_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0112233445566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0112233445566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6972,12 +7087,12 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0112233445566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0112233445566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::sarxl_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000005566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000005566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -6991,13 +7106,14 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000005566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000005566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // shlx
         Assembler::movq_usize(masm as *mut Assembler, rdx, 4);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::shlxq_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1223344556677880);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1223344556677880); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -7011,12 +7127,12 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1223344556677880);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x1223344556677880); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::shlxl_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000056677880);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000056677880); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -7030,13 +7146,14 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000056677880);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000056677880); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // shrx
         Assembler::movq_usize(masm as *mut Assembler, rdx, 4);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::shrxq_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0112233445566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0112233445566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -7050,12 +7167,12 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0112233445566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0112233445566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::shrxl_Register(masm as *mut Assembler, r8, rcx, rdx);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000005566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000005566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -7069,12 +7186,13 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             rdx,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000005566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000005566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
+        // rorx
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::rorxq_Register(masm as *mut Assembler, r8, rcx, 4);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x8112233445566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x8112233445566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -7088,12 +7206,12 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             4,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x8112233445566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x8112233445566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
         Assembler::rorxl_Register(masm as *mut Assembler, r8, rcx, 4);
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000085566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000085566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -7107,7 +7225,7 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
             },
             4,
         );
-        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000085566778);
+        Assembler::movq_usize(masm as *mut Assembler, r9, 0x0000000085566778); // expected result
         Assembler::cmpq_Register_Register(masm as *mut Assembler, r8, r9);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::xorl_Register_Register(masm as *mut Assembler, rax, rax);
@@ -7239,6 +7357,8 @@ impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test jump tables with forward jumps.
+
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
@@ -7258,30 +7378,27 @@ impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
             values as *mut rt::c_void,
             size_of::<[i32; 512]>(),
         );
-        let mut labels: [Label; 512] = {
-            rt::local!(v_1, [Label; 512]);
-            rt::construct_array(v_1 as *mut Label, 512usize, |e_2| *e_2 = Label::new());
-            *v_1
-        };
+        rt::local!(labels, [Label; 512]);
+        rt::construct_array(labels as *mut Label, rt::len(labels), |e_1| *e_1 = Label::new());
         let mut done = Label::new();
         let mut table = Label::new();
         Assembler::leaq_Register_Operand(masm as *mut Assembler, arg2, Operand::new(&raw mut table, 0));
         Assembler::jmp(
             masm as *mut Assembler,
             {
-                rt::local!(v_3, Operand);
-                Operand::ctor_Register_Register_ScaleFactor_i32(v_3, arg2, arg1, times_8, 0);
-                *v_3
+                rt::local!(v_2, Operand);
+                Operand::ctor_Register_Register_ScaleFactor_i32(v_2, arg2, arg1, times_8, 0);
+                *v_2
             },
             false,
         );
         Assembler::ud2(masm as *mut Assembler);
         Assembler::bind(masm as *mut Assembler, &raw mut table);
         for i in 0..kNumCases {
-            Assembler::dq_Label_ptr(masm as *mut Assembler, (&raw mut labels as *mut Label).offset(i as isize));
+            Assembler::dq_Label_ptr(masm as *mut Assembler, (labels as *mut Label).offset(i as isize));
         }
         for i in 0..kNumCases {
-            Assembler::bind(masm as *mut Assembler, (&raw mut labels as *mut Label).offset(i as isize));
+            Assembler::bind(masm as *mut Assembler, (labels as *mut Label).offset(i as isize));
             Assembler::movq_Register_Immediate(
                 masm as *mut Assembler,
                 rax,
@@ -7294,9 +7411,9 @@ impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
-            rt::local!(t_4, Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(t_4, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_4))
+            rt::local!(t_3, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_3))
         };
         let mut f = GeneratedCode_i32_isize::internal_FromCode_Isolate_ptr_Tagged_Code_d62c1(
             isolate,
@@ -7414,6 +7531,8 @@ impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test jump tables with backwards jumps.
+
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
@@ -7433,26 +7552,23 @@ impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
             values as *mut rt::c_void,
             size_of::<[i32; 512]>(),
         );
-        let mut labels: [Label; 512] = {
-            rt::local!(v_1, [Label; 512]);
-            rt::construct_array(v_1 as *mut Label, 512usize, |e_2| *e_2 = Label::new());
-            *v_1
-        };
+        rt::local!(labels, [Label; 512]);
+        rt::construct_array(labels as *mut Label, rt::len(labels), |e_1| *e_1 = Label::new());
         let mut done = Label::new();
         let mut table = Label::new();
         Assembler::leaq_Register_Operand(masm as *mut Assembler, arg2, Operand::new(&raw mut table, 0));
         Assembler::jmp(
             masm as *mut Assembler,
             {
-                rt::local!(v_3, Operand);
-                Operand::ctor_Register_Register_ScaleFactor_i32(v_3, arg2, arg1, times_8, 0);
-                *v_3
+                rt::local!(v_2, Operand);
+                Operand::ctor_Register_Register_ScaleFactor_i32(v_2, arg2, arg1, times_8, 0);
+                *v_2
             },
             false,
         );
         Assembler::ud2(masm as *mut Assembler);
         for i in 0..kNumCases {
-            Assembler::bind(masm as *mut Assembler, (&raw mut labels as *mut Label).offset(i as isize));
+            Assembler::bind(masm as *mut Assembler, (labels as *mut Label).offset(i as isize));
             Assembler::movq_Register_Immediate(
                 masm as *mut Assembler,
                 rax,
@@ -7464,14 +7580,14 @@ impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         Assembler::bind(masm as *mut Assembler, &raw mut table);
         for i in 0..kNumCases {
-            Assembler::dq_Label_ptr(masm as *mut Assembler, (&raw mut labels as *mut Label).offset(i as isize));
+            Assembler::dq_Label_ptr(masm as *mut Assembler, (labels as *mut Label).offset(i as isize));
         }
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
         let code: DirectHandle<Code> = {
-            rt::local!(t_4, Factory_CodeBuilder);
-            Factory_CodeBuilder::ctor(t_4, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_4))
+            rt::local!(t_3, Factory_CodeBuilder);
+            Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_3))
         };
         let mut f = GeneratedCode_i32_isize::internal_FromCode_Isolate_ptr_Tagged_Code_d62c1(
             isolate,
@@ -7762,8 +7878,9 @@ impl AssemblerX64Test_AssemblerX64vmovups_Test {
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 256]>() as i32),
         );
         let _masm = rt::guard(masm);
-        Assembler::shufps(masm as *mut Assembler, xmm0, xmm0, 0);
-        Assembler::shufps(masm as *mut Assembler, xmm1, xmm1, 0);
+        Assembler::shufps(masm as *mut Assembler, xmm0, xmm0, 0); // brocast first argument
+        Assembler::shufps(masm as *mut Assembler, xmm1, xmm1, 0); // brocast second argument
+        // copy xmm1 to xmm0 through the stack to test the "vmovups reg, mem".
         MacroAssembler::AllocateStackSpace(masm, kSimd128Size);
         Assembler::vmovups(
             masm as *mut Assembler,
@@ -7992,6 +8109,22 @@ impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
         Assembler::vmovshdup_YMMRegister(masm, ymm1, ymm2);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // VMOVDQA
+        // vmovdqa ymm0,ymm1
+        // vmovdqa ymm4,YMMWORD PTR [rbx+rcx*4+0x2710]
+        // VMOVDQU
+        // vmovdqu ymm10,ymm11
+        // vmovdqu ymm9,YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vmovdqu YMMWORD PTR [rbx+rcx*4+0x2710],ymm0
+        // vmovaps ymm3, ymm1
+        // vmovups YMMWORD PTR [rcx+rdx*4+0x2710], ymm2
+        // vmovapd ymm0, ymm5
+        // vmovupd ymm6, YMMWORD PTR [r8+r9*4+0x2710]
+        // vbroadcastss ymm7, DWORD PTR [rbx+rcx*4+0x2710]
+        // vbroadcastsd ymm6, QWORD PTR [rbx+rcx*4+0x2710]
+        // vmovddup ymm3, ymm2
+        // vmovddup ymm4, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vmovshdup ymm1, ymm2
         let mut expected: [u8; 100] = [
             0xC5, 0xFD, 0x6F, 0xC1, 0xC5, 0xFD, 0x6F, 0xA4, 0x8B, 0x10, 0x27, 0, 0, 0xC4, 0x41, 0x7E, 0x7F, 0xDA, 0xC5,
             0x7E, 0x6F, 0x8C, 0x8B, 0x10, 0x27, 0, 0, 0xC5, 0xFE, 0x7F, 0x84, 0x8B, 0x10, 0x27, 0, 0, 0xC5, 0xFC, 0x28,
@@ -8240,6 +8373,30 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
         Assembler::vpmovzxdq_YMMRegister_XMMRegister(masm, ymm8, xmm6);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vpshufd ymm1, ymm2, 85
+        // vpshufd ymm1,YMMWORD PTR [rbx+rcx*4+0x2710], 85
+        // vpshuflw ymm9, ymm10, 85,
+        // vpshuflw ymm9,YMMWORD PTR [rbx+rcx*4+0x2710], 85
+        // vpshufhw ymm1, ymm2, 85
+        // vpshufhw ymm1,YMMWORD PTR [rbx+rcx*4+0x2710], 85
+        // vpblendw ymm2, ymm3, ymm4, 23
+        // vpblendw ymm2, ymm3, YMMWORD PTR [rbx+rcx*4+0x2710], 23
+        // vpblendvb ymm1, ymm2, ymm3, ymm4
+        // vpalignr ymm10, ymm11, ymm12, 4
+        // vpalignr ymm10, ymm11, YMMWORD PTR [rbx+rcx*4+0x2710], 4
+        // vbroadcastss ymm7, xmm0
+        // vbroadcastsd ymm7, xmm0
+        // vpbroadcastb ymm2, xmm1
+        // vpbroadcastb ymm3, BYTE PTR [rbx+rcx*4+0x2710]
+        // vpbroadcastw ymm15, xmm4
+        // vpbroadcastw ymm5, WORD PTR [rbx+rcx*4+0x2710]
+        // vpmovsxbw ymm6, xmm5
+        // vpmovsxwd ymm1, XMMWORD PTR [rbx+rcx*4+0x2710]
+        // vpmovsxdq ymm14, xmm6
+        // vpmovzxbw ymm0, XMMWORD PTR [rbx+rcx*4+0x2710]
+        // vpmovzxbd ymm14 xmm6
+        // vpmovzxwd ymm7, XMMWORD PTR [rbx+rcx*4+0x2710]
+        // vpmovzxdq ymm8, xmm6
         let mut expected: [u8; 176] = [
             0xC5, 0xFD, 0x70, 0xCA, 0x55, 0xC5, 0xFD, 0x70, 0x8C, 0x8B, 0x10, 0x27, 0, 0, 0x55, 0xC4, 0x41, 0x7F, 0x70,
             0xCA, 0x55, 0xC5, 0x7F, 0x70, 0x8C, 0x8B, 0x10, 0x27, 0, 0, 0x55, 0xC5, 0xFE, 0x70, 0xCA, 0x55, 0xC5, 0xFE,
@@ -8459,6 +8616,31 @@ impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
         Assembler::vperm2f128(masm, ymm1, ymm2, ymm3, 2);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vandpd ymm1, ymm3, ymm5
+        // vminpd ymm2, ymm3, YMMWORD PTR [r8+r9*4+0x2710]
+        // VSQRTPS
+        // VUNPCKLPS
+        // VSUBPS
+        // vroundps ymm9, ymm2, 0xA
+        // vroundpd ymm9, ymm2, 0x8
+        // VHADDPS ymm1, ymm2, ymm3
+        // VHADDPS ymm0, ymm1, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vblendvps ymm0, ymm3, ymm5, ymm9
+        // vblendvpd ymm7, ymm4, ymm3, ymm1
+        // vshufps ymm3, ymm1, ymm2, 0x75
+        // vsqrtpd ymm1, ymm2
+        // vsqrtpd ymm1, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vcvtpd2ps xmm1, ymm2
+        // vcvtpd2ps xmm2, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vcvtps2dq ymm3, ymm4
+        // vcvtps2dq ymm5, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vcvttpd2dq xmm6, ymm8
+        // vcvttpd2dq xmm10, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vcvtdq2pd ymm1, xmm2
+        // vcvtdq2pd ymm1, XMMWORD PTR [rbx+rcx*4+0x2710]
+        // vcvttps2dq ymm3, ymm2
+        // vcvttps2dq ymm3, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vperm2f128 ymm1, ymm2, ymm3, 2
         let mut expected: [u8; 155] = [
             0xC5, 0xE5, 0x54, 0xCD, 0xC4, 0x81, 0x65, 0x5D, 0x94, 0x88, 0x10, 0x27, 0, 0, 0xC5, 0xFC, 0x51, 0xC1, 0xC4,
             0xC1, 0x64, 0x14, 0xD6, 0xC4, 0x41, 0x24, 0x5C, 0xD4, 0xC4, 0x63, 0x7D, 8, 0xCA, 0x0A, 0xC4, 0x63, 0x7D, 9,
@@ -8616,6 +8798,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _masm = rt::guard(masm);
+        // SSE2_AVX_INSTRUCTION
         Assembler::vpunpcklbw_YMMRegister(masm, ymm9, ymm2, ymm0);
         Assembler::vpacksswb_YMMRegister(masm, ymm8, ymm3, ymm1);
         Assembler::vpcmpgtw_YMMRegister(masm, ymm2, ymm7, ymm9);
@@ -8628,6 +8811,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         Assembler::vpaddb_YMMRegister(masm, ymm1, ymm2, ymm3);
         Assembler::vpsraw_YMMRegister_YMMRegister_XMMRegister(masm, ymm7, ymm1, xmm4);
         Assembler::vpsllq_YMMRegister_YMMRegister_XMMRegister(masm, ymm3, ymm2, xmm1);
+        // SSSE3_AVX_INSTRUCTION
         Assembler::vpshufb_YMMRegister(masm, ymm1, ymm2, ymm3);
         Assembler::vphaddw_YMMRegister(masm, ymm8, ymm9, {
             rt::local!(v_2, Operand);
@@ -8645,6 +8829,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         });
         Assembler::vpabsw_YMMRegister(masm, ymm6, ymm5);
         Assembler::vpabsd_YMMRegister(masm, ymm7, ymm10);
+        // SSE4_AVX_INSTRUCTION
         Assembler::vpmuldq_YMMRegister(masm, ymm1, ymm5, ymm6);
         Assembler::vpcmpeqq_YMMRegister(masm, ymm0, ymm2, ymm3);
         Assembler::vpackusdw_YMMRegister(masm, ymm4, ymm2, ymm0);
@@ -8655,6 +8840,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         });
         Assembler::vpmaxsb_YMMRegister(masm, ymm3, ymm4, ymm7);
         Assembler::vpmulld_YMMRegister(masm, ymm6, ymm5, ymm3);
+        // SSE4_2_AVX_INSTRUCTION
         Assembler::vpcmpgtq_YMMRegister(masm, ymm3, ymm2, ymm0);
         Assembler::vpermq(
             masm,
@@ -8669,6 +8855,36 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
         Assembler::vpermq_YMMRegister(masm, ymm5, ymm3, 0xD8);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // SSE2_AVX_INSTRUCTION
+        // vpunpcklbw ymm9, ymm2, ymm0
+        // vpacksswb ymm8, ymm3, ymm1
+        // vpcmpgtw ymm2, ymm7, ymm9
+        // vpand ymm2, ymm3, ymm4
+        // vpmaxsw ymm10, ymm11, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vpaddb ymm1, ymm2, ymm3
+        // vpsraw ymm7, ymm1, xmm4
+        // vpsllq ymm3, ymm2, xmm1
+        // SSSE3_AVX_INSTRUCTION
+        // vpshufb ymm1, ymm2, ymm3
+        // vphaddw ymm8, ymm9, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vpmaddubsw ymm5, ymm7, ymm9
+        // vpsignd ymm7, ymm0, ymm1
+        // vpmulhrsw ymm4, ymm3, ymm1
+        // vpabsb ymm1, ymm2
+        // vpabsb ymm3, YMMWORD PTR [rbx+rcx+0x2710]
+        // vpabsw ymm6, ymm5
+        // vpabsd ymm7, ymm10
+        // SSE4_AVX_INSTRUCTION
+        // vpmuldq ymm1, ymm5, ymm6
+        // vpcmpeqq ymm0, ymm2, ymm3
+        // vpackusdw ymm4, ymm2, ymm0
+        // vpminud ymm8, ymm9, YMMWORD PTR [rbx+rcx*4+0x2710]
+        // vpmaxsb ymm3, ymm4, ymm7
+        // vpmulld ymm6, ymm5, ymm3
+        // SSE4_2_AVX_INSTRUCTION
+        // vpcmpgtq ymm3, ymm2, ymm0
+        // vpermq ymm8, YMMWORD PTR [rbx+rcx*4+0x2710], 0x1e
+        // vpermq ymm5, ymm3, 0xD8
         let mut expected: [u8; 150] = [
             0xC5, 0x6D, 0x60, 0xC8, 0xC5, 0x65, 0x63, 0xC1, 0xC4, 0xC1, 0x45, 0x65, 0xD1, 0xC5, 0xE5, 0xDB, 0xD4, 0xC5,
             0x25, 0xEE, 0x94, 0x8B, 0x10, 0x27, 0, 0, 0xC5, 0xED, 0xFC, 0xCB, 0xC5, 0xF5, 0xE1, 0xFC, 0xC5, 0xED, 0xF3,
@@ -8859,6 +9075,16 @@ impl AssemblerX64Test_AssemblerX64CmpOperations256bit_Test {
         });
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vcmpeqps ymm1, ymm2, ymm4
+        // vcmpltpd ymm4, ymm7, YMMWORD PTR [rcx+rdx*4+0x2710]
+        // vcmpleps ymm9, ymm8, YMMWORD PTR [r8+r11*8+0x2710]
+        // vcmpunordpd ymm3, ymm7, ymm8
+        // vcmpneqps ymm3, ymm5, ymm9
+        // vcmpnltpd ymm10, ymm12, YMMWORD PTR [r12+r11*4+0x2710]
+        // vcmpnleps ymm9, ymm11, YMMWORD PTR [r10+r9*8+0x2710]
+        // vcmpgepd ymm13, ymm3, ymm12
+        // vptest ymm7, ymm1
+        // vptest ymm10, YMMWORD PTR [rbx+rcx*4+0x2710]
         let mut expected: [u8; 81] = [
             0xC5, 0xEC, 0xC2, 0xCC, 0, 0xC5, 0xC5, 0xC2, 0xA4, 0x91, 0x10, 0x27, 0, 0, 1, 0xC4, 1, 0x3C, 0xC2, 0x8C,
             0xD8, 0x10, 0x27, 0, 0, 2, 0xC4, 0xC1, 0x45, 0xC2, 0xD8, 3, 0xC4, 0xC1, 0x54, 0xC2, 0xD9, 4, 0xC4, 1, 0x1D,
@@ -9082,6 +9308,30 @@ impl AssemblerX64Test_AssemblerX64FMA256bit_Test {
         });
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vfmadd132ps ymm1, ymm2, ymm4
+        // vfmadd213ps ymm3, ymm5, ymm9
+        // vfmadd231ps ymm1, ymm3, ymm5
+        // vfnmadd132ps ymm1, ymm2, ymm4
+        // vfnmadd213ps ymm3, ymm5, ymm9
+        // vfnmadd231ps ymm1, ymm3, ymm5
+        // vfmadd132ps ymm1, ymm2, YMMWORD PTR [rcx+rdx*4+0x2710]
+        // vfmadd213ps ymm3, ymm5, YMMWORD PTR [r8+r11*8+0x2710]
+        // vfmadd231ps ymm1, ymm3, YMMWORD PTR [r12+r11*4+0x2710]
+        // vfnmadd132ps ymm1, ymm2, YMMWORD PTR [rcx+rdx*4+0x2710]
+        // vfnmadd213ps ymm3, ymm5, YMMWORD PTR [r8+r11*8+0x2710]
+        // vfnmadd231ps ymm1, ymm3, YMMWORD PTR [r12+r11*4+0x2710]
+        // vfmadd132pd ymm1, ymm2, ymm4
+        // vfmadd213pd ymm3, ymm5, ymm9
+        // vfmadd231pd ymm1, ymm3, ymm5
+        // vfnmadd132pd ymm1, ymm2, ymm4
+        // vfnmadd213pd ymm3, ymm5, ymm9
+        // vfnmadd231pd ymm1, ymm3, ymm5
+        // vfmadd132pd ymm1, ymm2, YMMWORD PTR [rcx+rdx*4+0x2710]
+        // vfmadd213pd ymm3, ymm5, YMMWORD PTR [r8+r11*8+0x2710]
+        // vfmadd231pd ymm1, ymm3, YMMWORD PTR [r12+r11*4+0x2710]
+        // vfnmadd132pd ymm1, ymm2, YMMWORD PTR [rcx+rdx*4+0x2710]
+        // vfnmadd213pd ymm3, ymm5, YMMWORD PTR [r8+r11*8+0x2710]
+        // vfnmadd231pd ymm1, ymm3, YMMWORD PTR [r12+r11*4+0x2710]
         let mut expected: [u8; 180] = [
             0xC4, 0xE2, 0x6D, 0x98, 0xCC, 0xC4, 0xC2, 0x55, 0xA8, 0xD9, 0xC4, 0xE2, 0x65, 0xB8, 0xCD, 0xC4, 0xE2, 0x6D,
             0x9C, 0xCC, 0xC4, 0xC2, 0x55, 0xAC, 0xD9, 0xC4, 0xE2, 0x65, 0xBC, 0xCD, 0xC4, 0xE2, 0x6D, 0x98, 0x8C, 0x91,
@@ -9251,6 +9501,14 @@ impl AssemblerX64Test_AssemblerX64ShiftImm128bit_Test {
         Assembler::vpsllq(masm, xmm6, xmm9, 4);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vpsrlw xmm8,xmm2,0x4
+        // vpsrld xmm11,xmm2,0x4
+        // vpsrlq xmm1,xmm2,0x4
+        // vpsraw xmm10,xmm8,0x4
+        // vpsrad xmm6,xmm7,0x4
+        // vpsllw xmm1,xmm4,0x4
+        // vpslld xmm3,xmm2,0x4
+        // vpsllq xmm6,xmm9,0x4
         let mut expected: [u8; 42] = [
             0xC5, 0xB9, 0x71, 0xD2, 4, 0xC5, 0xA1, 0x72, 0xD2, 4, 0xC5, 0xF1, 0x73, 0xD2, 4, 0xC4, 0xC1, 0x29, 0x71,
             0xE0, 4, 0xC5, 0xC9, 0x72, 0xE7, 4, 0xC5, 0xF1, 0x71, 0xF4, 4, 0xC5, 0xE1, 0x72, 0xF2, 4, 0xC4, 0xC1, 0x49,
@@ -9409,6 +9667,14 @@ impl AssemblerX64Test_AssemblerX64ShiftImm256bit_Test {
         Assembler::vpsllq_YMMRegister_YMMRegister_u8(masm, ymm6, ymm9, 4);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vpsrlw ymm0,ymm2,0x4
+        // vpsrld ymm11,ymm2,0x4
+        // vpsrlq ymm1,ymm2,0x4
+        // vpsraw ymm10,ymm8,0x4
+        // vpsrad ymm6,ymm7,0x4
+        // vpsllw ymm1,ymm4,0x4
+        // vpslld ymm3,ymm2,0x4
+        // vpsllq ymm6,ymm9,0x4
         let mut expected: [u8; 42] = [
             0xC5, 0xFD, 0x71, 0xD2, 4, 0xC5, 0xA5, 0x72, 0xD2, 4, 0xC5, 0xF5, 0x73, 0xD2, 4, 0xC4, 0xC1, 0x2D, 0x71,
             0xE0, 4, 0xC5, 0xCD, 0x72, 0xE7, 4, 0xC5, 0xF5, 0x71, 0xF4, 4, 0xC5, 0xE5, 0x72, 0xF2, 4, 0xC4, 0xC1, 0x4D,
@@ -9557,16 +9823,28 @@ impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
                 TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
             );
             let _masm = rt::guard(masm);
+            //  add
             Assembler::vaddps_YMMRegister_YMMRegister_YMMRegister(masm, ymm0, ymm1, ymm2);
             Assembler::vaddpd_YMMRegister(masm, ymm3, ymm4, ymm5);
+            // sub
             Assembler::vsubps_YMMRegister_YMMRegister_YMMRegister(masm, ymm0, ymm1, ymm2);
             Assembler::vsubpd_YMMRegister(masm, ymm3, ymm4, ymm5);
+            // mul
             Assembler::vmulps_YMMRegister_YMMRegister_YMMRegister(masm, ymm0, ymm1, ymm2);
             Assembler::vmulpd_YMMRegister(masm, ymm3, ymm4, ymm5);
+            // div
             Assembler::vdivps_YMMRegister_YMMRegister_YMMRegister(masm, ymm0, ymm1, ymm2);
             Assembler::vdivpd_YMMRegister(masm, ymm3, ymm4, ymm5);
             let mut desc = CodeDesc::new();
             Assembler::GetCode(masm, isolate, &raw mut desc);
+            // vaddps ymm0,ymm1,ymm2
+            // vaddpd ymm3,ymm4,ymm5
+            // vsubps ymm0,ymm1,ymm2
+            // vsubpd ymm3,ymm4,ymm5
+            // vmulps ymm0,ymm1,ymm2
+            // vmulpd ymm3,ymm4,ymm5
+            // vdivps ymm0,ymm1,ymm2
+            // vdivpd ymm3,ymm4,ymm5
             let mut expected: [u8; 32] = [
                 0xc5, 0xf4, 0x58, 0xc2, 0xc5, 0xdd, 0x58, 0xdd, 0xc5, 0xf4, 0x5c, 0xc2, 0xc5, 0xdd, 0x5c, 0xdd, 0xc5,
                 0xf4, 0x59, 0xc2, 0xc5, 0xdd, 0x59, 0xdd, 0xc5, 0xf4, 0x5e, 0xc2, 0xc5, 0xdd, 0x5e, 0xdd,
@@ -9613,18 +9891,33 @@ impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
                 TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
             );
             let _masm_2 = rt::guard(masm);
+            //  add
             Assembler::vpaddb_YMMRegister(masm, ymm6, ymm7, ymm8);
             Assembler::vpaddw_YMMRegister(masm, ymm9, ymm10, ymm11);
             Assembler::vpaddd_YMMRegister(masm, ymm12, ymm13, ymm14);
             Assembler::vpaddq_YMMRegister(masm, ymm15, ymm1, ymm2);
+            // sub
+
             Assembler::vpsubb_YMMRegister(masm, ymm6, ymm7, ymm8);
             Assembler::vpsubw_YMMRegister(masm, ymm9, ymm10, ymm11);
             Assembler::vpsubd_YMMRegister(masm, ymm12, ymm13, ymm14);
             Assembler::vpsubq_YMMRegister(masm, ymm15, ymm1, ymm2);
+            // mul, exclude I64x4
+
             Assembler::vpmullw_YMMRegister(masm, ymm6, ymm7, ymm8);
             Assembler::vpmulld_YMMRegister(masm, ymm15, ymm1, ymm2);
             let mut desc = CodeDesc::new();
             Assembler::GetCode(masm, isolate, &raw mut desc);
+            // vpaddb ymm6,ymm7,ymm8
+            // vpaddw ymm9,ymm10,ymm11
+            // vpaddd ymm12,ymm13,ymm14
+            // vpaddq ymm15,ymm1,ymm2
+            // vpsubb ymm6,ymm7,ymm8
+            // vpsubw ymm9,ymm10,ymm11
+            // vpsubd ymm12,ymm13,ymm14
+            // vpsubq ymm15,ymm1,ymm2
+            // vpmullw ymm6,ymm7,ymm8
+            // vpmulld ymm15,ymm1,ymm2
             let mut expected: [u8; 48] = [
                 0xc4, 0xc1, 0x45, 0xfc, 0xf0, 0xc4, 0x41, 0x2d, 0xfd, 0xcb, 0xc4, 0x41, 0x15, 0xfe, 0xe6, 0xc5, 0x75,
                 0xd4, 0xfa, 0xc4, 0xc1, 0x45, 0xf8, 0xf0, 0xc4, 0x41, 0x2d, 0xf9, 0xcb, 0xc4, 0x41, 0x15, 0xfa, 0xe6,
@@ -9781,6 +10074,10 @@ impl AssemblerX64Test_F16C_Test {
         Assembler::vcvtps2ph(masm, xmm6, xmm7, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vcvtph2ps ymm0,xmm1,
+        // vcvtph2ps xymm2,xmm3,
+        // vcvtps2ph xmm4,ymm5,0x0
+        // vcvtps2ph xmm6,xmm7,0x0
         let mut expected: [u8; 22] = [
             0xc4, 0xe2, 0x7d, 0x13, 0xc1, 0xc4, 0xe2, 0x79, 0x13, 0xd3, 0xc4, 0xe3, 0x7d, 0x1d, 0xec, 0, 0xc4, 0xe3,
             0x79, 0x1d, 0xfe, 0,
@@ -9932,6 +10229,8 @@ impl AssemblerX64Test_AssemblerX64AVXVNNI_Test {
         Assembler::vpdpbusd_YMMRegister(masm, ymm8, ymm11, ymm9);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vpdpbusd xmm1, xmm2, xmm3
+        // vpdpbusd ymm8, ymm11, ymm9
         let mut expected: [u8; 10] = [0xc4, 0xe2, 0x69, 0x50, 0xcb, 0xc4, 0x42, 0x25, 0x50, 0xc1];
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
@@ -10080,6 +10379,8 @@ impl AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test {
         Assembler::vpdpbssd_YMMRegister(masm, ymm12, ymm13, ymm14);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
+        // vpdpbssd xmm12, xmm13, xmm14
+        // vpdpbssd ymm12, ymm13, ymm14
         let mut expected: [u8; 10] = [0xc4, 0x42, 0x13, 0x50, 0xe6, 0xc4, 0x42, 0x17, 0x50, 0xe6];
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
@@ -10192,6 +10493,7 @@ impl AssemblerX64Test_CpuFeatures_ProbeImpl_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Support for a newer extension implies support for the older extensions.
         rt::check!(
             !CpuFeatures::IsSupported(FMA3) || CpuFeatures::IsSupported(AVX),
             V8_Fatal,
@@ -10232,6 +10534,8 @@ impl AssemblerX64Test_CpuFeatures_ProbeImpl_Test {
             V8_Fatal,
             c"CpuFeatures::IsSupported(SSSE3) implies CpuFeatures::IsSupported(SSE3)"
         );
+        // Check the reverse, if an older extension is not supported, a newer
+        // extension cannot be supported.
         rt::check!(
             CpuFeatures::IsSupported(SSE3) || !CpuFeatures::IsSupported(SSSE3),
             V8_Fatal,

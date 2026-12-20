@@ -1143,7 +1143,7 @@ impl rt::Destroy for __Cr_unique_ptr_3dab3<wasm_valtype_t, destroyer> {
 impl unique_ptr_string {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_string_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_string_ptr(this, Self::release(__u));
+        Self::reset_string_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1164,7 +1164,7 @@ impl unique_ptr_string {
 impl __Cr_unique_ptr_Task_e37ca {
     #[inline]
     pub unsafe fn __Cr_op_assign_unique_ptr_Task_ref_78913(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Task_ptr_4bd76(this, Self::release(__u));
+        Self::__Cr_reset_Task_ptr_4bd76(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1187,7 +1187,7 @@ impl __Cr_unique_ptr_Task_e37ca {
 impl unique_ptr_FuzzerSupport {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_FuzzerSupport_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_FuzzerSupport_ptr(this, Self::release(__u));
+        Self::reset_FuzzerSupport_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1210,7 +1210,7 @@ impl unique_ptr_FuzzerSupport {
 impl __Cr_unique_ptr_3dab3<ExportType, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ExportType_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ExportType_ptr(this, Self::release(__u));
+        Self::reset_ExportType_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1232,7 +1232,7 @@ impl __Cr_unique_ptr_3dab3<ExportType, destroyer> {
 impl __Cr_unique_ptr_3dab3<Extern, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Extern_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Extern_ptr(this, Self::release(__u));
+        Self::reset_Extern_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1252,7 +1252,7 @@ impl __Cr_unique_ptr_3dab3<Extern, destroyer> {
 impl __Cr_unique_ptr_3dab3<ExternType, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ExternType_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ExternType_ptr(this, Self::release(__u));
+        Self::reset_ExternType_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1274,7 +1274,7 @@ impl __Cr_unique_ptr_3dab3<ExternType, destroyer> {
 impl __Cr_unique_ptr_3dab3<Frame, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Frame_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Frame_ptr(this, Self::release(__u));
+        Self::reset_Frame_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1294,7 +1294,7 @@ impl __Cr_unique_ptr_3dab3<Frame, destroyer> {
 impl __Cr_unique_ptr_3dab3<Func, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Func_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Func_ptr(this, Self::release(__u));
+        Self::reset_Func_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1314,7 +1314,7 @@ impl __Cr_unique_ptr_3dab3<Func, destroyer> {
 impl __Cr_unique_ptr_3dab3<FuncType, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_FuncType_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_FuncType_ptr(this, Self::release(__u));
+        Self::reset_FuncType_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1334,7 +1334,7 @@ impl __Cr_unique_ptr_3dab3<FuncType, destroyer> {
 impl __Cr_unique_ptr_3dab3<GlobalType, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_GlobalType_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_GlobalType_ptr(this, Self::release(__u));
+        Self::reset_GlobalType_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1356,7 +1356,7 @@ impl __Cr_unique_ptr_3dab3<GlobalType, destroyer> {
 impl __Cr_unique_ptr_3dab3<ImportType, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ImportType_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ImportType_ptr(this, Self::release(__u));
+        Self::reset_ImportType_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1378,7 +1378,7 @@ impl __Cr_unique_ptr_3dab3<ImportType, destroyer> {
 impl __Cr_unique_ptr_3dab3<Instance, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Instance_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Instance_ptr(this, Self::release(__u));
+        Self::reset_Instance_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1398,7 +1398,7 @@ impl __Cr_unique_ptr_3dab3<Instance, destroyer> {
 impl __Cr_unique_ptr_3dab3<MemoryType, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_MemoryType_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_MemoryType_ptr(this, Self::release(__u));
+        Self::reset_MemoryType_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1420,7 +1420,7 @@ impl __Cr_unique_ptr_3dab3<MemoryType, destroyer> {
 impl __Cr_unique_ptr_3dab3<Module, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Module_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Module_ptr(this, Self::release(__u));
+        Self::reset_Module_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1440,7 +1440,7 @@ impl __Cr_unique_ptr_3dab3<Module, destroyer> {
 impl __Cr_unique_ptr_3dab3<Store, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Store_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Store_ptr(this, Self::release(__u));
+        Self::reset_Store_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1460,7 +1460,7 @@ impl __Cr_unique_ptr_3dab3<Store, destroyer> {
 impl __Cr_unique_ptr_3dab3<TableType, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_TableType_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_TableType_ptr(this, Self::release(__u));
+        Self::reset_TableType_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1482,7 +1482,7 @@ impl __Cr_unique_ptr_3dab3<TableType, destroyer> {
 impl __Cr_unique_ptr_3dab3<Trap, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Trap_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Trap_ptr(this, Self::release(__u));
+        Self::reset_Trap_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -1508,7 +1508,7 @@ impl __Cr_unique_ptr_3dab3<Trap, destroyer> {
 impl __Cr_unique_ptr_3dab3<ValType, destroyer> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_ValType_destroyer_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_ValType_ptr(this, Self::release(__u));
+        Self::reset_ValType_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 

@@ -22,29 +22,29 @@ impl ElapsedTimer {
     #[inline]
     pub unsafe fn new() -> Self { Self { start_ticks_: TimeTicks::new() } }
 
-    // Starts this timer. Once started a timer can be checked with
-    // |Elapsed()| or |HasExpired()|, and may be restarted using |Restart()|.
-    // This method must not be called on an already started timer.
+    /// Starts this timer. Once started a timer can be checked with
+    /// |Elapsed()| or |HasExpired()|, and may be restarted using |Restart()|.
+    /// This method must not be called on an already started timer.
     #[inline]
     pub unsafe fn Start(this: *mut Self) { Self::Start_TimeTicks(this, Self::Now()); }
 
     #[inline]
     pub unsafe fn Start_TimeTicks(this: *mut Self, now: TimeTicks) { Self::set_start_ticks(this, now); }
 
-    // Stops this timer. Must not be called on a timer that was not
-    // started before.
+    /// Stops this timer. Must not be called on a timer that was not
+    /// started before.
     #[inline]
     pub unsafe fn Stop(this: *mut Self) { Self::set_start_ticks(this, TimeTicks::new()); }
 
-    // Returns |true| if this timer was started previously.
+    /// Returns |true| if this timer was started previously.
     #[inline]
     pub unsafe fn IsStarted(self) -> bool { !self.start_ticks_.base.IsNull() }
 
-    // Restarts the timer and returns the time elapsed since the previous start.
-    // This method is equivalent to obtaining the elapsed time with |Elapsed()|
-    // and then starting the timer again, but does so in one single operation,
-    // avoiding the need to obtain the clock value twice. It may only be called
-    // on a previously started timer.
+    /// Restarts the timer and returns the time elapsed since the previous start.
+    /// This method is equivalent to obtaining the elapsed time with |Elapsed()|
+    /// and then starting the timer again, but does so in one single operation,
+    /// avoiding the need to obtain the clock value twice. It may only be called
+    /// on a previously started timer.
     #[inline]
     pub unsafe fn Restart(this: *mut Self) -> TimeDelta { Self::Restart_TimeTicks(this, Self::Now()) }
 
@@ -73,8 +73,8 @@ impl ElapsedTimer {
         Self::set_start_ticks(this, now.base.time_internal_op_sub_TimeDelta_const_5745c(elapsed));
     }
 
-    // Returns the time elapsed since the previous start. This method may only
-    // be called on a previously started timer.
+    /// Returns the time elapsed since the previous start. This method may only
+    /// be called on a previously started timer.
     #[inline]
     pub unsafe fn Elapsed(this: *const Self) -> TimeDelta {
         let a_1 = Self::Now();
@@ -87,9 +87,9 @@ impl ElapsedTimer {
         elapsed
     }
 
-    // Returns |true| if the specified |time_delta| has elapsed since the
-    // previous start, or |false| if not. This method may only be called on
-    // a previously started timer.
+    /// Returns |true| if the specified |time_delta| has elapsed since the
+    /// previous start, or |false| if not. This method may only be called on
+    /// a previously started timer.
     #[inline]
     pub unsafe fn HasExpired(this: *const Self, time_delta: TimeDelta) -> bool {
         op_ge_strong_ordering(Self::Elapsed(this).op_cmp(time_delta), _CmpUnspecifiedParam { _empty: 0 })
@@ -102,7 +102,10 @@ impl ElapsedTimer {
     }
 
     #[inline]
-    pub unsafe fn paused_elapsed(this: *mut Self) -> TimeDelta { *(*this).paused_elapsed_() }
+    pub unsafe fn paused_elapsed(this: *mut Self) -> TimeDelta {
+        // Only used started_ since paused_elapsed_ can be 0.
+        *(*this).paused_elapsed_()
+    }
 
     #[inline]
     pub unsafe fn set_paused_elapsed(this: *mut Self, delta: TimeDelta) { *(*this).paused_elapsed_() = delta; }
@@ -114,7 +117,7 @@ impl ElapsedTimer {
     pub unsafe fn set_start_ticks(this: *mut Self, start_ticks: TimeTicks) { (*this).start_ticks_ = start_ticks; }
 }
 
-// Helper that times a scoped region and records the elapsed time.
+/// Helper that times a scoped region and records the elapsed time.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedTimer {

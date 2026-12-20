@@ -377,6 +377,8 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
         let mut s3 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
         let s4 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), s_op, p1, d4);
         let rep = StoreRepresentation::new(machine_representation::kWord32, kNoWriteBarrier);
+        // 1 INPUT
+
         // Only relevant test dases is Checking for non-match.
         let match0 = BaseWithIndexAndDisplacementMatcher::<Int32AddMatcher>::compiler_new_Node_ptr_d5c67(d15);
         {
@@ -418,6 +420,8 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
                 }
             }
         }
+        // 2 INPUT
+
         // (B0 + B1) -> [B0, 0, B1, NULL]
         let mut match1 = BaseWithIndexAndDisplacementMatcher::<Int32AddMatcher>::compiler_new_Node_ptr_d5c67(
             TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), a_op, b0, b1),
@@ -862,6 +866,8 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
             d15,
             kPositiveDisplacement,
         );
+        // 2 INPUT - NEGATIVE CASES
+
         // (M3 + B1) -> [B0, 0, M3, NULL]
         let mut match36 = BaseWithIndexAndDisplacementMatcher::<Int32AddMatcher>::compiler_new_Node_ptr_d5c67(
             TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), a_op, b1, m3),
@@ -886,6 +892,8 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
             std::ptr::null_mut::<Node>(),
             kPositiveDisplacement,
         );
+        // 3 INPUT
+
         // (D15 + S3) + B0 -> [p1, 2, b0, d15]
         s3 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
         let mut match38 = BaseWithIndexAndDisplacementMatcher::<Int32AddMatcher>::compiler_new_Node_ptr_d5c67(
@@ -1047,6 +1055,8 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
             d15,
             kNegativeDisplacement,
         );
+        // 4 INPUT - with addressing operand uses
+
         // (B0 + M1) -> [p1, 0, B0, NULL]
         m1 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
         TFGraph::NewNode_Node_ptr_7d0a(
@@ -2865,6 +2875,8 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
             d15,
             kPositiveDisplacement,
         );
+        // 5 INPUT - with none-addressing operand uses
+
         // (B0 + M1) -> [b0, 0, m1, NULL]
         m1 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
         TFGraph::NewNode_Node_ptr_6ece(
@@ -3988,6 +4000,8 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
         let mut s3 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
         let s4 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), s_op, p1, d4);
         let rep = StoreRepresentation::new(machine_representation::kWord32, kNoWriteBarrier);
+        // 1 INPUT
+
         // Only relevant test dases is Checking for non-match.
         let match0 = BaseWithIndexAndDisplacementMatcher::<Int64AddMatcher>::compiler_new_Node_ptr_ff843(d15);
         {
@@ -4029,6 +4043,8 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
                 }
             }
         }
+        // 2 INPUT
+
         // (B0 + B1) -> [B0, 0, B1, NULL]
         let mut match1 = BaseWithIndexAndDisplacementMatcher::<Int64AddMatcher>::compiler_new_Node_ptr_ff843(
             TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), a_op, b0, b1),
@@ -4484,6 +4500,8 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
             d15,
             kPositiveDisplacement,
         );
+        // 2 INPUT - NEGATIVE CASES
+
         // (M3 + B1) -> [B0, 0, M3, NULL]
         let mut match36 = BaseWithIndexAndDisplacementMatcher::<Int64AddMatcher>::compiler_new_Node_ptr_ff843(
             TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), a_op, b1, m3),
@@ -4508,6 +4526,8 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
             std::ptr::null_mut::<Node>(),
             kPositiveDisplacement,
         );
+        // 3 INPUT
+
         // (D15 + S3) + B0 -> [p1, 2, b0, d15]
         s3 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), s_op, p1, d3);
         let mut match38 = BaseWithIndexAndDisplacementMatcher::<Int64AddMatcher>::compiler_new_Node_ptr_ff843(
@@ -4616,6 +4636,8 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
             d15,
             kPositiveDisplacement,
         );
+        // 2 INPUT with non-power of 2 scale
+
         // (M3 + D15) -> [p1, 1, p1, D15]
         m3 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
         let mut match44 = BaseWithIndexAndDisplacementMatcher::<Int64AddMatcher>::compiler_new_Node_ptr_ff843(
@@ -4655,6 +4677,8 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
             d15,
             kPositiveDisplacement,
         );
+        // 3 INPUT negative cases: non-power of 2 scale but with a base
+
         // ((M3 + B0) + D15) -> [m3, 0, b0, D15]
         m3 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d3);
         let mut temp = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), a_op, m3, b0);
@@ -4764,6 +4788,8 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
             d15,
             kNegativeDisplacement,
         );
+        // 4 INPUT - with addressing operand uses
+
         // (B0 + M1) -> [p1, 0, B0, NULL]
         m1 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
         TFGraph::NewNode_Node_ptr_7d0a(
@@ -6582,6 +6608,8 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
             d15,
             kPositiveDisplacement,
         );
+        // 5 INPUT - with none-addressing operand uses
+
         // (B0 + M1) -> [b0, 0, m1, NULL]
         m1 = TFGraph::NewNode_Node_ptr_Node_ptr(GraphTest::graph(this as *mut GraphTest), m_op, p1, d1);
         TFGraph::NewNode_Node_ptr_6ece(

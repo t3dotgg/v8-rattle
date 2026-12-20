@@ -12,6 +12,8 @@ use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object};
 
 pub unsafe fn ZapCodeBlock(start: usize, size_in_bytes: i32) {}
 
+/// Zaps a contiguous block of regular memory [start..(start+size_in_bytes)[ with
+/// a given zap value.
 pub unsafe fn ZapBlock(start: usize, size: usize, zap_value: usize) {
     MemsetTagged_T::<CompressedObjectSlot>(
         CompressedObjectSlot::new(start).base,
@@ -20,7 +22,7 @@ pub unsafe fn ZapBlock(start: usize, size: usize, zap_value: usize) {
     );
 }
 
-// Zapping is needed for verify heap, and always done in debug builds.
+/// Zapping is needed for verify heap, and always done in debug builds.
 #[inline]
 pub unsafe fn ShouldZapGarbage() -> bool { false }
 

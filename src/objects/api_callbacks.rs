@@ -130,7 +130,7 @@ impl AccessCheckInfo {
 }
 
 impl AccessorInfo {
-    // AccessorInfo.
+    /// AccessorInfo.
     #[inline]
     pub unsafe fn data(this: *const Self) -> Tagged_Object { (*this).data_.internal_load_const_8fdac() }
 
@@ -179,6 +179,7 @@ impl InterceptorInfo {
 }
 
 impl AccessorInfo {
+    /// C function pointer that can be called from native code.
     #[inline]
     pub unsafe fn getter(this: *const Self, isolate: IsolateForSandbox) -> usize {
         let value = Self::getter_raw(this, isolate);
@@ -255,6 +256,7 @@ pub struct AccessorInfo_setter_C2440 {
 }
 
 impl AccessorInfo {
+    /// The field contains the address of the C function.
     #[inline]
     pub unsafe fn init_setter(this: *mut Self, isolate: IsolateForSandbox, initial_value: usize) {
         let the_value = initial_value as *const AccessorInfo_init_setter_C2440 as usize;
@@ -354,11 +356,18 @@ impl AccessorInfo {
 
     #[inline]
     pub unsafe fn set_setter_side_effect_type(this: *mut Self, value: SideEffectType) {
+        // We do not support describing setters as having no side effect, since
+        // calling set accessors must go through a store bytecode. Store bytecodes
+        // support checking receivers for temporary objects, but still expect
+        // the receiver to be written to.
         let _cmp = base_CmpNEImpl_T_T_425_301d5(value, side_effect_type::kHasNoSideEffect);
         rt::check!(_cmp, V8_Fatal, c"value != SideEffectType::kHasNoSideEffect");
         Self::set_flags(this, Self::flags(this).with_setter_side_effect_type(value));
     }
 
+    /// The property attributes used when an API object template is instantiated
+    /// for the first time. Changing of this value afterwards does not affect
+    /// the actual attributes of a property.
     #[inline]
     pub unsafe fn initial_property_attributes(this: *const Self) -> PropertyAttributes {
         Self::flags(this)
@@ -396,6 +405,7 @@ impl AccessorInfo {
 }
 
 impl InterceptorInfo {
+    /// Convenient predicates without named/indexed prefix.
     #[inline]
     pub unsafe fn has_getter(this: *const Self) -> bool { Self::has_named_getter(this) }
 
@@ -420,6 +430,7 @@ impl InterceptorInfo {
     #[inline]
     pub unsafe fn has_index_of(this: *const Self) -> bool { Self::has_indexed_index_of(this) }
 
+    /// Accessor callbacks for named interceptors.
     #[inline]
     pub unsafe fn has_named_getter(this: *const Self) -> bool {
         HeapObject::IsLazilyInitializedExternalPointerFieldInitialized(
@@ -806,6 +817,7 @@ pub struct InterceptorInfo_set_indexed_getter_C2440 {
 }
 
 impl InterceptorInfo {
+    /// Accessor callbacks for indexed interceptors.
     #[inline]
     pub unsafe fn indexed_getter(this: *const Self, isolate: IsolateForSandbox) -> usize {
         let result = HeapObject::internal_ReadExternalPointerField_usize_IsolateForSandbox_const_75_ca5bd::<
@@ -1037,6 +1049,7 @@ pub struct InterceptorInfo_set_indexed_index_of_C2440 {
 }
 
 impl InterceptorInfo {
+    /// Indexed interceptor-only callbacks.
     #[inline]
     pub unsafe fn has_indexed_index_of(this: *const Self) -> bool {
         HeapObject::IsLazilyInitializedExternalPointerFieldInitialized(
@@ -1221,8 +1234,8 @@ impl InterceptorInfo {
     }
 }
 
-// Returns holder object suitable for Api callbacks - in case the holder is
-// JSGlobalObject returns respective JSGlobalProxy.
+/// Returns holder object suitable for Api callbacks - in case the holder is
+/// JSGlobalObject returns respective JSGlobalProxy.
 #[inline]
 pub unsafe fn GetHolderForApi(
     holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,

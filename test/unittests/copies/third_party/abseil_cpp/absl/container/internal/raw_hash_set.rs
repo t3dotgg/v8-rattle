@@ -262,7 +262,7 @@ pub unsafe fn SelectReservationSizeForIterRange___wrap_iter_string_ptr(
     0
 }
 
-// Allocates `n` bytes for a backing array.
+/// Allocates `n` bytes for a backing array.
 pub unsafe fn AllocateBackingArray_1_allocator_i8(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
     Allocate_1_allocator_i8(alloc_ as *mut allocator<i8>, n)
 }
@@ -409,9 +409,9 @@ impl DtorPolicy {
     #[inline]
     pub unsafe fn GetRef_7b04() -> *const Self { Self::R_a5a2() }
 
-    // Code below is aimed to optimize linker input size. Destructors are being
-    // instantiated way more often than other functions, so we make a small effort
-    // to minimize the name length of static variables.
+    /// Code below is aimed to optimize linker input size. Destructors are being
+    /// instantiated way more often than other functions, so we make a small effort
+    /// to minimize the name length of static variables.
     #[inline]
     pub unsafe fn R_1_1() -> *const Self { DtorPolicy_R_1_1_p.p() }
 
@@ -504,10 +504,10 @@ pub static DtorPolicy_R_a5a2_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
     destroy_slot: Some(raw_hash_set_1128::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_86853),
 });
 
-// For trivially relocatable types we use memcpy directly. This allows us to
-// share the same function body for raw_hash_set instantiations that have the
-// same slot size as long as they are relocatable.
-// Separate function for relocating single slot cause significant binary bloat.
+/// For trivially relocatable types we use memcpy directly. This allows us to
+/// share the same function body for raw_hash_set instantiations that have the
+/// same slot size as long as they are relocatable.
+/// Separate function for relocating single slot cause significant binary bloat.
 #[inline(never)]
 pub unsafe fn TransferNRelocatable_1(p1: *mut rt::c_void, dst: *mut rt::c_void, src: *mut rt::c_void, count: usize) {
     // TODO(b/382423690): Experiment with making specialization for power of 2 and
@@ -604,15 +604,15 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         Self::insert_range___wrap_iter_string_ptr(this, first, last);
     }
 
-    // This overload kicks in if we can deduce the key from args. This enables us
-    // to avoid constructing value_type if an entry with the same key already
-    // exists.
-    //
-    // For example:
-    //
-    //   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
-    //   // Creates no std::string copies and makes no heap allocations.
-    //   m.emplace("abc", "xyz");
+    /// This overload kicks in if we can deduce the key from args. This enables us
+    /// to avoid constructing value_type if an entry with the same key already
+    /// exists.
+    ///
+    /// For example:
+    ///
+    ///   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
+    ///   // Creates no std::string copies and makes no heap allocations.
+    ///   m.emplace("abc", "xyz");
     #[inline]
     pub unsafe fn emplace_string_ref_0(
         this: *mut Self,
@@ -627,8 +627,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         )
     }
 
-    // The API of find() has one extension: the type of the key argument doesn't
-    // have to be key_type. This is so called heterogeneous key support.
+    /// The API of find() has one extension: the type of the key argument doesn't
+    /// have to be key_type. This is so called heterogeneous key support.
     #[inline]
     pub unsafe fn container_internal_find_string_string_ref_3509_76a0f(
         this: *mut Self,
@@ -685,8 +685,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         common_policy_traits::<FlatHashSetPolicy<string>>::transfer_allocator_string(&raw mut alloc_, to, from);
     }
 
-    // TODO(b/289225379): consider having a helper class that has the impls for
-    // SOO functionality.
+    /// TODO(b/289225379): consider having a helper class that has the impls for
+    /// SOO functionality.
     #[inline(always)]
     pub unsafe fn container_internal_find_small_string_string_ref_3669_69c02(
         this: *mut Self,
@@ -897,9 +897,9 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         }
     }
 
-    // Attempts to find `key` in the table; if it isn't found, returns an iterator
-    // where the value can be inserted into, with the control byte already set to
-    // `key`'s H2. Returns a bool indicating whether an insertion can take place.
+    /// Attempts to find `key` in the table; if it isn't found, returns an iterator
+    /// where the value can be inserted into, with the control byte already set to
+    /// `key`'s H2. Returns a bool indicating whether an insertion can take place.
     #[inline]
     pub unsafe fn container_internal_find_or_prepare_insert_string_string_ref_4048_b4d64(
         this: *mut Self,
@@ -915,17 +915,19 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         }
     }
 
-    // Constructs the value in the space pointed by the iterator. This only works
-    // after an unsuccessful find_or_prepare_insert() and before any other
-    // modifications happen in the raw_hash_set.
-    //
-    // PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
-    // the key decomposed from `forward<Args>(args)...`, and the bool returned by
-    // find_or_prepare_insert(k) was true.
-    // POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
+    /// Constructs the value in the space pointed by the iterator. This only works
+    /// after an unsuccessful find_or_prepare_insert() and before any other
+    /// modifications happen in the raw_hash_set.
+    ///
+    /// PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
+    /// the key decomposed from `forward<Args>(args)...`, and the bool returned by
+    /// find_or_prepare_insert(k) was true.
+    /// POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
     #[inline]
     pub unsafe fn emplace_at_string_ref(this: *mut Self, slot: *mut string, args: *mut string) {
         Self::construct_string_ref(this, slot, args);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -955,9 +957,9 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         Self::destroy_string_ptr(h, Self::to_slot::<string>(slot));
     }
 
-    // TODO(b/382423690): Try to type erase entire function or at least type erase
-    // by GetKey + Hash for memcpyable types.
-    // TODO(b/382423690): Try to type erase for big slots: sizeof(slot_type) > 16.
+    /// TODO(b/382423690): Try to type erase entire function or at least type erase
+    /// by GetKey + Hash for memcpyable types.
+    /// TODO(b/382423690): Try to type erase for big slots: sizeof(slot_type) > 16.
     #[inline]
     pub unsafe fn container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_52fd4(
         common: *mut CommonFields,
@@ -1541,6 +1543,8 @@ impl raw_hash_set_79d1 {
         args_4: *mut __Cr_tuple_ae173,
     ) {
         Self::construct_84f5(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -1871,6 +1875,8 @@ impl raw_hash_set_2a54 {
         args: *const DictionaryEntry<string>,
     ) {
         Self::construct_DictionaryEntry_string_ref(this, slot, args);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -2764,17 +2770,17 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u8>> {
         Self::container_internal_destructor_impl_474f3(this);
     }
 
-    // This overload kicks in when the argument is a bitfield or an lvalue of
-    // insertable and decomposable type.
-    //
-    //   union { int n : 1; };
-    //   flat_hash_set<int> s;
-    //   s.insert(n);
-    //
-    //   flat_hash_set<std::string> s;
-    //   const char* p = "hello";
-    //   s.insert(p);
-    //
+    /// This overload kicks in when the argument is a bitfield or an lvalue of
+    /// insertable and decomposable type.
+    ///
+    ///   union { int n : 1; };
+    ///   flat_hash_set<int> s;
+    ///   s.insert(n);
+    ///
+    ///   flat_hash_set<std::string> s;
+    ///   const char* p = "hello";
+    ///   s.insert(p);
+    ///
     #[inline]
     pub unsafe fn insert_i8_0(
         this: *mut Self,
@@ -2783,11 +2789,11 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u8>> {
         Self::emplace_i8_ref_0(this, value)
     }
 
-    // This overload kicks in when the argument is an rvalue of init_type. Its
-    // purpose is to handle brace-init-list arguments.
-    //
-    //   flat_hash_map<std::string, int> s;
-    //   s.insert({"abc", 42});
+    /// This overload kicks in when the argument is an rvalue of init_type. Its
+    /// purpose is to handle brace-init-list arguments.
+    ///
+    ///   flat_hash_map<std::string, int> s;
+    ///   s.insert({"abc", 42});
     #[inline]
     pub unsafe fn insert(this: *mut Self, mut value: u8) -> pair<raw_hash_set_FlatHashSetPolicy_u8_iterator, bool> {
         Self::emplace_u8_0(this, &raw mut value)
@@ -3117,6 +3123,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u8>> {
     #[inline]
     pub unsafe fn emplace_at_i8_ref(this: *mut Self, slot: *mut u8, args: i8) {
         Self::construct_i8_ref(this, slot, args);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -4531,6 +4539,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u32>> {
     #[inline]
     pub unsafe fn emplace_at_i32_ref(this: *mut Self, slot: *mut u32, args: i32) {
         Self::construct_i32_ref(this, slot, args);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]
@@ -4893,15 +4903,15 @@ impl raw_hash_set_dc7d {
 }
 
 impl raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32 {
-    // Extension API: support for heterogeneous keys.
-    //
-    //   std::unordered_set<std::string> s;
-    //   // Turns "abc" into std::string.
-    //   s.erase("abc");
-    //
-    //   flat_hash_set<std::string> s;
-    //   // Uses "abc" directly without copying it into std::string.
-    //   s.erase("abc");
+    /// Extension API: support for heterogeneous keys.
+    ///
+    ///   std::unordered_set<std::string> s;
+    ///   // Turns "abc" into std::string.
+    ///   s.erase("abc");
+    ///
+    ///   flat_hash_set<std::string> s;
+    ///   // Uses "abc" directly without copying it into std::string.
+    ///   s.erase("abc");
     #[inline]
     pub unsafe fn erase_Regexp_ptr(this: *mut Self, key: *const *mut Regexp) -> usize {
         let it = Self::container_internal_find_T_3509_5921d(this, key);
@@ -5629,6 +5639,8 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
         args_4: *mut tuple_fn_ref_fn_ref,
     ) {
         Self::construct_91e6(this, slot, args, args_3, args_4);
+        // When is_small, find calls find_small and if size is 0, then it will
+        // return an end iterator. This can happen in the raw_hash_set copy ctor.
     }
 
     #[inline]

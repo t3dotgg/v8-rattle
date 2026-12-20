@@ -397,8 +397,8 @@ impl V8InspectorImpl {
     }
 }
 
-// Wrapper to make Channel look like a ManagedChannel so we can just use
-// ManagedChannel in V8InspectorSessionImpl.
+/// Wrapper to make Channel look like a ManagedChannel so we can just use
+/// ManagedChannel in V8InspectorSessionImpl.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ChannelWrapper {
@@ -472,6 +472,7 @@ impl ChannelWrapper {
 }
 
 impl V8InspectorImpl {
+    /// V8Inspector implementation.
     pub unsafe fn connect(
         this: *mut Self,
         contextGroupId: i32,
@@ -1555,14 +1556,14 @@ pub struct V8InspectorImpl {
     pub m_lastSessionId: i32,
     pub m_muteExceptionsMap: unordered_map_i32_i32,
     pub m_contexts: unordered_map_i32_e97c,
-    // contextGroupId -> sessionId -> session
+    /// contextGroupId -> sessionId -> session
     pub m_sessions: unordered_map_i32_8315,
-    // contextGroupId -> debugger barrier
+    /// contextGroupId -> debugger barrier
     pub m_debuggerBarriers: unordered_map_i32_weak_ptr_V8DebuggerBarrier,
     pub m_consoleStorageMap: unordered_map_i32_8649,
-    // Monotonically increasing counter used to tag each newly-created
-    // V8ConsoleMessageStorage with a unique id. 64 bit should ensure this does
-    // not realistically wrap around.
+    /// Monotonically increasing counter used to tag each newly-created
+    /// V8ConsoleMessageStorage with a unique id. 64 bit should ensure this does
+    /// not realistically wrap around.
     pub m_nextConsoleStorageId: usize,
     pub m_contextIdToGroupIdMap: unordered_map_i32_i32,
     pub m_uniqueIdToContextId: map_pair_isize_isize_i32,

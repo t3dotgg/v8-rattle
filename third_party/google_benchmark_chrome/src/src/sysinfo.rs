@@ -439,6 +439,12 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
     // processor in a new mode (turbo mode). Essentially, those frequencies
     // cannot always be relied upon. The same reasons apply to /proc/cpuinfo as
     // well.
+    // If CPU scaling is disabled, use the *current* frequency.
+    // Note that we specifically don't want to read cpuinfo_cur_freq,
+    // because it is only readable by root.
+    // Otherwise, if CPU scaling may be in effect, we want to use
+    // the *maximum* frequency, not whatever CPU speed some random processor
+    // happens to be using now.
     if {
         rt::temp!(t_1, string);
         rt::temp!(t_2, string);
@@ -546,6 +552,8 @@ pub unsafe fn GetCPUCyclesPerSecond(scaling: CPUInfo_Scaling) -> f64 {
     if bogo_clock >= 0.0 {
         return bogo_clock;
     }
+    // If we've fallen through, attempt to roughly estimate the CPU clock rate.
+
     // Make sure to use the same cycle counter when starting and stopping the
     // cycle timer. We just pin the current thread to a cpu in the previous
     // affinity set.

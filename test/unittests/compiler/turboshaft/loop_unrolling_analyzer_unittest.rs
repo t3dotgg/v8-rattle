@@ -686,6 +686,8 @@ pub static kUnderOverflowBoundedLoops: rt::Const<[BoundedLoop; 10]> = rt::Const:
     },
 ]);
 
+/// Checking that the LoopUnrollingAnalyzer correctly computes the number of
+/// iterations of small loops.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
@@ -747,6 +749,8 @@ pub static LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_VTABLE: rt
 impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Checking that the LoopUnrollingAnalyzer correctly computes the number of
+        // iterations of small loops.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -780,6 +784,8 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test {
             &raw const LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_WithParamInterface_BoundedLoop.vptr =
             &raw const LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_VTABLE.0.1.slots as *const rt::Table;
+        // Checking that the LoopUnrollingAnalyzer correctly computes the number of
+        // iterations of small loops.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -981,7 +987,7 @@ impl LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test_TestBody_Lambda 
                     t_1.live()
                 });
             }
-            let unused_ = rt::guard(parts);
+            let _parts = rt::guard(parts);
             let run_loop_308 = get_0_bool_LoopLabel_Label(parts);
             let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
             let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
@@ -1104,6 +1110,8 @@ pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerSmallLoo
     };
 }
 
+/// Checking that the LoopUnrollingAnalyzer correctly computes the number of
+/// iterations of small loops.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
@@ -1165,6 +1173,8 @@ pub static LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_VTABLE: rt
 impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Checking that the LoopUnrollingAnalyzer correctly computes the number of
+        // iterations of small loops.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -1198,6 +1208,8 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test {
             &raw const LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_WithParamInterface_BoundedLoop.vptr =
             &raw const LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_VTABLE.0.1.slots as *const rt::Table;
+        // Checking that the LoopUnrollingAnalyzer correctly computes the number of
+        // iterations of small loops.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1572,7 +1584,7 @@ impl LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test_TestBody_Lambda 
                     t_1.live()
                 });
             }
-            let unused_ = rt::guard(parts);
+            let _parts = rt::guard(parts);
             let run_loop_347 = get_0_bool_LoopLabel_Label(parts);
             let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
             let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
@@ -1695,6 +1707,8 @@ pub unsafe fn start_gtest_LoopUnrollingAnalyzerTestLoopUnrollingAnalyzerLargeLoo
     };
 }
 
+/// Checking that the LoopUnrollingAnalyzer correctly computes the number of
+/// iterations of small loops.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
@@ -1756,6 +1770,8 @@ pub static LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_VTABLE: rt:
 impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Checking that the LoopUnrollingAnalyzer correctly computes the number of
+        // iterations of small loops.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -1789,6 +1805,8 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test {
             &raw const LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_WithParamInterface_BoundedLoop.vptr =
             &raw const LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_VTABLE.0.1.slots as *const rt::Table;
+        // Checking that the LoopUnrollingAnalyzer correctly computes the number of
+        // iterations of small loops.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1961,7 +1979,7 @@ impl LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test_TestBody_Lambda {
                     t_1.live()
                 });
             }
-            let unused_ = rt::guard(parts);
+            let _parts = rt::guard(parts);
             let run_loop_399 = get_0_bool_LoopLabel_Label(parts);
             let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
             let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
@@ -2148,6 +2166,8 @@ pub static kPartiallyUnrolledLoops: rt::Const<[BoundedPartialLoop; 5]> = rt::Con
     },
 ]);
 
+/// Checking that the LoopUnrollingAnalyzer determines the partial unroll count
+/// base upon the size of the loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test {
@@ -2209,6 +2229,8 @@ pub static LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_VTABLE
 impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Checking that the LoopUnrollingAnalyzer determines the partial unroll count
+        // base upon the size of the loop.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -2244,6 +2266,8 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test {
         (*this).base.base_WithParamInterface_BoundedPartialLoop.vptr =
             &raw const LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_VTABLE.0.1.slots
                 as *const rt::Table;
+        // Checking that the LoopUnrollingAnalyzer determines the partial unroll count
+        // base upon the size of the loop.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2360,7 +2384,7 @@ impl LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test_TestBody_Lam
                     t_1.live()
                 });
             }
-            let unused_ = rt::guard(parts);
+            let _parts = rt::guard(parts);
             let run_loop_464 = get_0_bool_LoopLabel_Label(parts);
             let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
             let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);

@@ -130,6 +130,10 @@ use crate::src::zone::zone_containers::{
 };
 
 impl ScriptOrModule {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn resource_name(this: *const Self) -> Tagged_Object {
         (*this).resource_name_.internal_load_const_8fdac()
@@ -142,6 +146,8 @@ impl ScriptOrModule {
 }
 
 impl SourceTextModule {
+    /// Whether or not this module contains a toplevel await. Set during module
+    /// creation and does not change afterwards.
     #[inline]
     pub unsafe fn has_toplevel_await(this: *const Self) -> bool {
         Self::flags(this).base.internal_get_const_64_fa84f::<0, { BitField_bool_0_1::base_kMask_7f9bd }>()
@@ -190,6 +196,7 @@ impl Module_Hash {
 }
 
 impl SourceTextModule {
+    /// Get the SourceTextModuleInfo associated with the code.
     #[inline]
     pub unsafe fn info(this: *const Self) -> internal_Tagged_c3d49<SourceTextModuleInfo, Tagged_HeapObject> {
         ScopeInfo::ModuleDescriptorInfo(
@@ -254,7 +261,7 @@ impl SourceTextModuleInfo {
         )
     }
 
-    // TODO(crbug.com/401059828): make it DEBUG only, once investigation is over.
+    /// TODO(crbug.com/401059828): make it DEBUG only, once investigation is over.
     #[inline]
     pub unsafe fn Equals(this: *const Self, other: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
         Self::regular_exports(this).base.base.op_eq::<1>(Self::regular_exports(other.op_arrow()).base.base)
@@ -321,6 +328,11 @@ impl UnorderedModuleSet {
 }
 
 impl Module {
+    /// Dispatches [module] to the handler in [handlers...] whose
+    /// Handle/DirectHandle<InState<ModuleT, kStates...>> parameter matches
+    /// module->status(). Any status not handled by [handlers...] (including
+    /// out-of-range values from heap corruption) crashes reliably, naming the
+    /// actual and expected statuses in all build modes.
     #[inline]
     pub unsafe fn MatchState_DirectHandle_de1a(
         module: DirectHandle<SourceTextModule>,
@@ -1391,6 +1403,8 @@ impl internal_Module_InState_25c13<SourceTextModule, 4> {
 }
 
 impl SourceTextModule {
+    /// Appends a parent module to the async parent modules ArrayList of an
+    /// async-evaluating module.
     #[inline]
     pub unsafe fn AddAsyncParentModule(
         isolate: *mut Isolate,
@@ -1414,6 +1428,8 @@ impl SourceTextModule {
         );
     }
 
+    /// Returns a SourceTextModule, the
+    /// ith parent in depth first traversal order of a given async child.
     #[inline]
     pub unsafe fn GetAsyncParentModule(this: *mut Self, isolate: *mut Isolate, index: u32) -> Handle<Self> {
         let module = Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(
@@ -1429,6 +1445,7 @@ impl SourceTextModule {
         module
     }
 
+    /// Returns the number of async parent modules for a given async child.
     #[inline]
     pub unsafe fn AsyncParentModuleCount(this: *mut Self) -> u32 {
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut ArrayList::ulength(
@@ -1536,6 +1553,9 @@ impl Module {
         );
     }
 
+    /// Once a module namespace (normal or deferred) has been created in
+    /// GetModuleNamespace, all star exports have been fetched and {exports} is
+    /// finalized (must not be mutated or rehashed as ICs index into it).
     #[inline]
     pub unsafe fn ExportsFinalized(this: *const Self) -> bool {
         let res = (!IsUndefined_Tagged_HeapObject(Self::module_namespace(this).base)
@@ -1607,7 +1627,7 @@ impl Module {
         );
     }
 
-    // static
+    /// Human-readable name of [status]; "<invalid>" for out-of-range values.
     pub unsafe fn StatusString(status: Module_Status) -> *const i8 {
         match status {
             Self::kUnlinked => return c"Unlinked".as_ptr(),
@@ -1625,7 +1645,9 @@ impl Module {
         c"<invalid>".as_ptr()
     }
 
-    // static
+    /// Crashes with a message naming [status] and the statuses in [handled_mask],
+    /// in release builds too, so that a module reaching a MatchState in an
+    /// unexpected state produces a diagnosable crash signature.
     pub unsafe fn FatalUnexpectedStatus(status: Module_Status, status_mask: u32) -> ! {
         rt::local!(expected, stringstream);
         stringstream::ctor(expected);
@@ -1647,6 +1669,8 @@ impl Module {
             }
             s = s.wrapping_add(1);
         }
+        // Multi-argument FATAL keeps its message in all build modes, so the crash
+        // signature names the offending state.
         {
             rt::temp!(t_2, string);
             V8_Fatal(
@@ -1748,6 +1772,8 @@ impl Module_ResetGraph_Lambda_155 {
             if TryCast_Module_Object_Handle(descendant, &raw mut requested_module) {
                 Module::ResetGraph(*(*this).isolate, requested_module);
             } else {
+                // Source phase imports store a JSReceiver (e.g. WasmModuleObject)
+                // in requested_modules. Pre-linking entries are Undefined.
                 rt::check!(
                     IsUndefined(descendant.internal_op_deref_const_2e33d())
                         || IsJSReceiver(descendant.internal_op_deref_const_2e33d()),
@@ -1760,6 +1786,8 @@ impl Module_ResetGraph_Lambda_155 {
 }
 
 impl Module {
+    /// Set module's status back to kUnlinked and reset other internal state.
+    /// This is used when instantiation fails.
     pub unsafe fn Reset(isolate: *mut Isolate, module: DirectHandle<Module_InState_Module_1_2>) {
         // The namespace cells could have been created during ResolveExport for
         // 'export * as ns', reset them here.
@@ -1836,6 +1864,7 @@ impl Module {
         Self::TransitionStatus_0_DirectHandle_Module_1_2(module);
     }
 
+    /// The exception in the case {status} is kEvaluatedError.
     pub unsafe fn GetException(this: *mut Self) -> Tagged_Object { Self::exception(this) }
 
     pub unsafe fn ResolveExport(
@@ -1873,6 +1902,10 @@ impl Module {
         }
     }
 
+    /// Implementation of spec operation ModuleDeclarationInstantiation.
+    /// Returns false if an exception occurred during instantiation, true
+    /// otherwise. (In the case where the callback throws an exception, that
+    /// exception is propagated.)
     pub unsafe fn Instantiate(
         isolate: *mut Isolate,
         module: Handle<Self>,
@@ -2052,13 +2085,22 @@ impl Module_FinishInstantiate_Lambda_297 {
 }
 
 impl Module {
-    // https://tc39.es/ecma262/#sec-moduleevaluation
+    /// Implementation of spec operation ModuleEvaluation. Returns the module's
+    /// top-level capability promise, or an empty handle with the exception
+    /// pending if evaluation was aborted by a termination exception or a
+    /// synthetic module's evaluation steps threw. If |debug_event| is false,
+    /// rejecting the capability is not reported to the debugger. If |body_threw|
+    /// is given, it is set to true when a module body threw during this
+    /// evaluation.
+    /// https://tc39.es/ecma262/#sec-moduleevaluation
     pub unsafe fn Evaluate(
         mut isolate: *mut Isolate,
         mut module: Handle<Self>,
         mut debug_event: bool,
         mut body_threw: *mut bool,
     ) -> MaybeDirectHandle<JSPromise> {
+        // 2. Assert: module.[[Status]] is one of LINKED, EVALUATING-ASYNC, or
+        //    EVALUATED.
         // 3. If module.[[Status]] is either EVALUATING-ASYNC or EVALUATED, then
         // A synthetic module has no dependencies, so it is its own cycle root.
         let mut stm = Handle::<SourceTextModule>::new();
@@ -2161,6 +2203,9 @@ impl Module_Evaluate_Lambda_341 {
         {
             return Handle::<Module>::new_T_172::<SourceTextModule>(cycle_root);
         }
+        // b. Else,
+        //   i. Assert: module.[[Status]] is EVALUATED and
+        //      module.[[EvaluationError]] is a throw completion.
         Handle::<Module>::new_T_172::<internal_Module_InState_25c13<SourceTextModule, 7>>(m)
     }
 }
@@ -2323,7 +2368,10 @@ impl Module_Evaluate_Lambda_433 {
 }
 
 impl Module {
-    // https://tc39.es/proposal-defer-import-eval/#sec-EvaluateModuleSync
+    /// Implementation of spec abstract operation EvaluateModuleSync. Throws and
+    /// returns false if the module is not ready for synchronous execution or if
+    /// evaluation rejects.
+    /// https://tc39.es/proposal-defer-import-eval/#sec-EvaluateModuleSync
     pub unsafe fn EvaluateModuleSync(isolate: *mut Isolate, module: Handle<Self>) -> bool {
         // 2. If ReadyForSyncExecution(module) is false, throw a TypeError exception.
         {
@@ -2358,11 +2406,12 @@ impl Module {
         // rejecting it is not a debug event.
         let mut promise = DirectHandle::<JSPromise>::new();
         let mut body_threw = false;
-        if !Self::Evaluate(isolate, module, false, &raw mut body_threw)
+        if !Self::Evaluate(isolate, module, /* debug_event */ false, &raw mut body_threw)
             .internal_ToHandle_T_const_282_87837(&raw mut promise)
         {
             return false;
         }
+        // 4. Assert: promise.[[PromiseState]] is either FULFILLED or REJECTED.
         // 5. If promise.[[PromiseState]] is REJECTED, then
         if JSPromise::status(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == Promise::kRejected {
             // a. If promise.[[PromiseIsHandled]] is false, perform
@@ -2401,6 +2450,8 @@ impl Module {
         true
     }
 
+    /// Get the namespace object for [module].  If it doesn't exist yet, it is
+    /// created.
     pub unsafe fn GetModuleNamespaceCell(
         isolate: *mut Isolate,
         module: Handle<Self>,
@@ -2642,6 +2693,9 @@ impl JSModuleNamespace {
         !IsTheHole(object.internal_op_deref_const_1a7e3())
     }
 
+    /// Retrieve the value exported by [module] under the given [name]. If there is
+    /// no such export, return Just(undefined). If the export is uninitialized,
+    /// schedule an exception and return Nothing.
     pub unsafe fn GetExport(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2673,12 +2727,18 @@ impl JSModuleNamespace {
             isolate,
         );
         if IsTdzHole(value.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            // According to https://tc39.es/ecma262/#sec-InnerModuleLinking
+            // step 10 and
+            // https://tc39.es/ecma262/#sec-source-text-module-record-initialize-environment
+            // step 8-25, variables must be declared in Link. And according to
+            // https://tc39.es/ecma262/#sec-module-namespace-exotic-objects-get-p-receiver,
+            // here accessing uninitialized variable error should be thrown.
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_d8bc3::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kAccessedUninitializedVariable,
                         name,
                     )
@@ -2694,7 +2754,13 @@ impl JSModuleNamespace {
         MaybeDirectHandle::<Object>::new_T_259::<Object>(value)
     }
 
-    // static
+    /// Counts an access to a missing `default` export on the namespace [it] starts
+    /// at, when that module has an `export * from '...'` statement. Such a
+    /// `default` is absent today because `export *` skips it, but would resolve to
+    /// the star-exported default (if it exists) under the export-star-default
+    /// proposal (https://github.com/tc39/proposal-export-star-default).
+    /// Called from [[Get]] and [[HasProperty]]. Only valid while [it] is in the
+    /// LookupIterator::MODULE_NAMESPACE state.
     pub unsafe fn MaybeCountMissingDefaultWithStarExport(it: *mut LookupIterator) {
         if LookupIterator::IsElement(it) {
             return;
@@ -2736,6 +2802,9 @@ impl JSModuleNamespace {
         Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kModuleNamespaceMissingDefaultWithStarExport);
     }
 
+    /// Return the (constant) property attributes for the referenced property,
+    /// which is assumed to correspond to an export. If the export is
+    /// uninitialized, schedule an exception and return Nothing.
     pub unsafe fn GetPropertyAttributes(it: *mut LookupIterator) -> Maybe<u32> {
         let object = LookupIterator::GetHolder::<Self>(it);
         let name = internal_Cast_T_SourceLocation_520_cef79::<Name, String_>(
@@ -2790,8 +2859,9 @@ impl JSModuleNamespace {
 }
 
 impl JSDeferredModuleNamespace {
-    // https://tc39.es/proposal-defer-import-eval/#sec-GetModuleExportsList
+    /// https://tc39.es/proposal-defer-import-eval/#sec-GetModuleExportsList
     pub unsafe fn EvaluateModuleSync(isolate: *mut Isolate, holder: DirectHandle<Self>) {
+        // Callers check isolate->has_exception().
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<bool>(&mut Module::EvaluateModuleSync(
             isolate,
             internal_handle_T_Isolate_ptr_72_3c72b::<Module>(
@@ -2827,9 +2897,9 @@ impl JSDeferredModuleNamespace {
 }
 
 impl JSModuleNamespace {
-    // ES
-    // https://tc39.es/ecma262/#sec-module-namespace-exotic-objects-defineownproperty-p-desc
-    // static
+    /// ES
+    /// https://tc39.es/ecma262/#sec-module-namespace-exotic-objects-defineownproperty-p-desc
+    /// static
     pub unsafe fn DefineOwnProperty(
         isolate: *mut Isolate,
         object: DirectHandle<Self>,
@@ -2907,6 +2977,8 @@ impl JSModuleNamespace {
 }
 
 impl Module {
+    /// Returns if this module or any transitively requested module is [[Async]],
+    /// i.e. has a top-level await.
     pub unsafe fn IsGraphAsync(this: *const Self, isolate: *mut Isolate) -> bool {
         // Only SourceTextModules may be async.
         if !Is_SourceTextModule(this as *const HeapObject) {
@@ -2983,40 +3055,41 @@ pub struct Module {
     pub top_level_capability_: TaggedMember_Union_JSPromise_Undefined,
 }
 
-// A module only ever moves forward through these states (see
-// IsValidTransition, TransitionStatus, and RecordError):
-//
-//   kUnlinked -> kPreLinking -> kLinking -> kLinked -> kEvaluating
-//
-//   kPreLinking -> kLinked            (synthetic modules skip kLinking)
-//   kPreLinking -> kUnlinked          (failed link resets the graph)
-//   kLinking    -> kUnlinked          (failed link resets the graph)
-//
-//   kEvaluating -> kEvaluatingAsync -> kEvaluated
-//   kEvaluating -> kEvaluated
-//   kEvaluating -> kEvaluatedError
-//   kEvaluatingAsync -> kEvaluatedError
-//
-// kEvaluating means the module is on the DFS stack of an in-progress
-// Evaluate() call. kEvaluatedError is the spec's EVALUATED with a non-empty
-// [[EvaluationError]]: {exception} holds the error, or null if a termination
-// exception aborted evaluation. When Evaluate() fails, every module on its
-// DFS stack becomes kEvaluatedError.
-//
-// {top_level_capability} is the promise returned by Evaluate(). Evaluate()
-// redirects to the cycle root of an already evaluated strongly connected
-// component, so the capability lives on cycle roots (and on synthetic
-// modules) and mirrors their status: pending while kEvaluating or
-// kEvaluatingAsync, fulfilled when kEvaluated, and rejected with {exception}
-// when kEvaluatedError (dropped to undefined if termination prevented
-// rejecting it, in which case a later Evaluate() materializes a fresh
-// capability rejected with null). These are steady-state invariants:
-// JSPromise resolution runs embedder hooks before the promise changes state,
-// so they are asserted where the capability is used, not in the heap
-// verifier.
+/// A module only ever moves forward through these states (see
+/// IsValidTransition, TransitionStatus, and RecordError):
+///
+///   kUnlinked -> kPreLinking -> kLinking -> kLinked -> kEvaluating
+///
+///   kPreLinking -> kLinked            (synthetic modules skip kLinking)
+///   kPreLinking -> kUnlinked          (failed link resets the graph)
+///   kLinking    -> kUnlinked          (failed link resets the graph)
+///
+///   kEvaluating -> kEvaluatingAsync -> kEvaluated
+///   kEvaluating -> kEvaluated
+///   kEvaluating -> kEvaluatedError
+///   kEvaluatingAsync -> kEvaluatedError
+///
+/// kEvaluating means the module is on the DFS stack of an in-progress
+/// Evaluate() call. kEvaluatedError is the spec's EVALUATED with a non-empty
+/// [[EvaluationError]]: {exception} holds the error, or null if a termination
+/// exception aborted evaluation. When Evaluate() fails, every module on its
+/// DFS stack becomes kEvaluatedError.
+///
+/// {top_level_capability} is the promise returned by Evaluate(). Evaluate()
+/// redirects to the cycle root of an already evaluated strongly connected
+/// component, so the capability lives on cycle roots (and on synthetic
+/// modules) and mirrors their status: pending while kEvaluating or
+/// kEvaluatingAsync, fulfilled when kEvaluated, and rejected with {exception}
+/// when kEvaluatedError (dropped to undefined if termination prevented
+/// rejecting it, in which case a later Evaluate() materializes a fresh
+/// capability rejected with null). These are steady-state invariants:
+/// JSPromise resolution runs embedder hooks before the promise changes state,
+/// so they are asserted where the capability is used, not in the heap
+/// verifier.
 pub type Module_Status = i32;
 impl Module {
     pub const kFirst: Module_Status = 0;
+    /// Order matters!
     pub const kUnlinked: Module_Status = Module::kFirst;
     pub const kPreLinking: Module_Status = 1;
     pub const kLinking: Module_Status = 2;
@@ -3041,8 +3114,8 @@ impl Module {
         s == kAllowed0 || (s == kAllowed1 || (s == kAllowed2 || (s == 5 || (s == 6 || s == 7))))
     }
 
-    // Checked state transitions; the allowed edges are statically verified
-    // against IsValidTransition.
+    /// Checked state transitions; the allowed edges are statically verified
+    /// against IsValidTransition.
     #[inline]
     pub unsafe fn internal_TransitionStatus_T_221_5caa1<const kStates0: i32, const kTo: i32>(
         module: DirectHandle<internal_Module_InState_25c13<SyntheticModule, kStates0>>,
@@ -3074,9 +3147,9 @@ impl Module {
         )
     }
 
-    // Transitions from kEvaluating or kEvaluatingAsync to kEvaluatedError.
-    // Records [error] as {exception} (null for a termination exception) and, for
-    // source text modules, drops the generator and ends async evaluation.
+    /// Transitions from kEvaluating or kEvaluatingAsync to kEvaluatedError.
+    /// Records [error] as {exception} (null for a termination exception) and, for
+    /// source text modules, drops the generator and ends async evaluation.
     #[inline]
     pub unsafe fn RecordError<ModuleT: Copy, const kStates0: i32>(
         isolate: *mut Isolate,
@@ -3430,8 +3503,8 @@ pub struct JSModuleNamespace {
     pub module_: TaggedMember_Module,
 }
 
-// In-object fields. These indices represent both the in-object field index,
-// as well as the descriptor index.
+/// In-object fields. These indices represent both the in-object field index,
+/// as well as the descriptor index.
 pub type JSModuleNamespace_Enum = u32;
 impl JSModuleNamespace {
     pub const kToStringTagIndex: JSModuleNamespace_Enum = 0;

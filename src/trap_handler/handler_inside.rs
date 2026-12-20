@@ -12,9 +12,33 @@ use crate::src::trap_handler::handler_shared::{
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
 use crate::src::trap_handler::trap_handler_internal::{CodeProtectionInfo, CoveredMemoryRecordsLock, MetadataLock};
 
-// This function contains the platform independent portions of fault
-// classification.
+// PLEASE READ BEFORE CHANGING THIS FILE!
+//
+// This file implements the out of bounds trap handler for
+// WebAssembly. Trap handlers are notoriously difficult to get
+// right, and getting it wrong can lead to security
+// vulnerabilities. In order to minimize this risk, here are some
+// rules to follow.
+//
+// 1. Do not introduce any new external dependencies. This file needs
+//    to be self contained so it is easy to audit everything that a
+//    trap handler might do.
+//
+// 2. Any changes must be reviewed by someone from the crash reporting
+//    or security team. See OWNERS for suggested reviewers.
+//
+// For more information, see:
+// https://docs.google.com/document/d/17y4kxuHFrVxAiuCP_FFtFA2HP5sNPsCD10KEx17Hz6M
+//
+// This file contains most of the code that actually runs in a trap handler
+// context. Some additional code is used both inside and outside the trap
+// handler. This code can be found in handler-shared.cc.
+
+/// This function contains the platform independent portions of fault
+/// classification.
 pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
+    // TODO(eholk): broad code range check
+
     // Taking locks in the trap handler is risky because a fault in the trap
     // handler itself could lead to a deadlock when attempting to acquire the
     // lock again. We guard against this with the TrapHandlerGuard: the lock may
@@ -35,6 +59,8 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
             if fault_addr >= base && fault_addr < base.wrapping_add((*data).size) {
                 // Hurray, we found the code object. Check for protected addresses.
                 let offset = fault_addr.wrapping_sub(base) as u32;
+                // The offset must fit in 32 bit, see comment on
+                // TrappingInstructionData::instr_offset.
                 let mut j: u32 = 0;
                 while (j as usize) < (*data).num_trapping_instructions {
                     if (*(&raw const (*data).instructions as *const TrappingInstructionData).offset(j as isize))

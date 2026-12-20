@@ -34,15 +34,15 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_
     TestPartResult, TestPartResultArray, TestPartResultReporterInterface, TestPartResult_Type,
 };
 
-// This helper class can be used to mock out Google Test failure reporting
-// so that we can test Google Test or code that builds on Google Test.
-//
-// An object of this class appends a TestPartResult object to the
-// TestPartResultArray object given in the constructor whenever a Google Test
-// failure is reported. It can either intercept only failures that are
-// generated in the same thread that created this object or it can intercept
-// all generated failures. The scope of this mock object can be controlled with
-// the second argument to the two arguments constructor.
+/// This helper class can be used to mock out Google Test failure reporting
+/// so that we can test Google Test or code that builds on Google Test.
+///
+/// An object of this class appends a TestPartResult object to the
+/// TestPartResultArray object given in the constructor whenever a Google Test
+/// failure is reported. It can either intercept only failures that are
+/// generated in the same thread that created this object or it can intercept
+/// all generated failures. The scope of this mock object can be controlled with
+/// the second argument to the two arguments constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedFakeTestPartResultReporter {
@@ -74,18 +74,20 @@ pub static ScopedFakeTestPartResultReporter_VTABLE: rt::Const<(rt::VTable<Scoped
         },
     },));
 
-// The two possible mocking modes of this object.
+/// The two possible mocking modes of this object.
 pub type ScopedFakeTestPartResultReporter_InterceptMode = u32;
 impl ScopedFakeTestPartResultReporter {
+    /// Intercepts only thread local failures.
     pub const INTERCEPT_ONLY_CURRENT_THREAD: ScopedFakeTestPartResultReporter_InterceptMode = 0;
+    /// Intercepts all failures.
     pub const INTERCEPT_ALL_THREADS: ScopedFakeTestPartResultReporter_InterceptMode = 1;
 }
 
-// A helper class for implementing EXPECT_FATAL_FAILURE() and
-// EXPECT_NONFATAL_FAILURE().  Its destructor verifies that the given
-// TestPartResultArray contains exactly one failure that has the given
-// type and contains the given substring.  If that's not the case, a
-// non-fatal failure will be generated.
+/// A helper class for implementing EXPECT_FATAL_FAILURE() and
+/// EXPECT_NONFATAL_FAILURE().  Its destructor verifies that the given
+/// TestPartResultArray contains exactly one failure that has the given
+/// type and contains the given substring.  If that's not the case, a
+/// non-fatal failure will be generated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SingleFailureChecker {

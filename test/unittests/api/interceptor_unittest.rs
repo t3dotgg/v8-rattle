@@ -1992,6 +1992,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
                 return;
             }
         }
+        // Interceptor callback should not be called because length is 0.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2238,7 +2239,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
             data,
-            false,
+            /* has_callback= */ false,
         );
         let ctor_no_cb = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl_no_cb),
@@ -2732,6 +2733,9 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             }
         }
         let arr = res.v8_As_const_432_fa655::<Array>();
+        // With the bug, arr->Length() will be 3 and arr[0] will be 11.
+        // We want to write a failing test, so we assert what it SHOULD be,
+        // and the bug will cause the assertion to fail.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -4059,6 +4063,8 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
     }
 }
 
+// namespace internal {
+
 pub const kTestInterceptorTag: u16 = 1;
 
 #[repr(C)]
@@ -4890,6 +4896,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
             }
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
+                // then attempt definer first and fallback to setter.
                 {
                     rt::temp!(t_50, Message);
                     rt::temp!(t_52, AssertHelper);

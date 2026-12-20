@@ -1142,7 +1142,7 @@ impl RunWasmModuleTest_MemorySize_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
-// Initial memory size is 16, see wasm-module-builder.cc
+/// Initial memory size is 16, see wasm-module-builder.cc
 pub const RunWasmModuleTest_MemorySize_Test_TestBody_kExpectedValue: i32 = 16;
 
 #[repr(C)]
@@ -1275,7 +1275,7 @@ impl RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
-// Initial memory size = 16 + MemoryGrow(10)
+/// Initial memory size = 16 + MemoryGrow(10)
 pub const RunWasmModuleTest_Run_WasmModule_MemSize_GrowMem_Test_TestBody_kExpectedValue: i32 = 26;
 
 #[repr(C)]
@@ -1408,7 +1408,7 @@ impl RunWasmModuleTest_MemoryGrowZero_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
-// Initial memory size is 16, see wasm-module-builder.cc
+/// Initial memory size is 16, see wasm-module-builder.cc
 pub const RunWasmModuleTest_MemoryGrowZero_Test_TestBody_kExpectedValue: i32 = 16;
 
 #[repr(C)]
@@ -2046,6 +2046,7 @@ impl Regress577353387State {
             V8_Fatal,
             c"IsThinString(*v8::Utils::OpenDirectHandle(*s_thin))"
         );
+        // 1. In-place externalization must be disallowed during API interrupts.
         rt::check!(
             !String_::CanMakeExternal(Local::<String_>::op_arrow(&raw const s_one_byte), String_::ONE_BYTE_ENCODING),
             V8_Fatal,
@@ -2171,6 +2172,10 @@ impl Regress577353387State {
     }
 }
 
+/// Regression test for https://crbug.com/577353387: API interrupts firing at a
+/// Wasm loop stack check must not externalize strings in place or transition
+/// strings to ThinStrings while hoisted StringPrepareForGetCodeUnit pointers
+/// remain live across loop back edges.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmModuleTest_Regress577353387_Test {
@@ -2212,6 +2217,10 @@ impl RunWasmModuleTest_Regress577353387_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmModuleTest_Regress577353387_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for https://crbug.com/577353387: API interrupts firing at a
+        // Wasm loop stack check must not externalize strings in place or transition
+        // strings to ThinStrings while hoisted StringPrepareForGetCodeUnit pointers
+        // remain live across loop back edges.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2700,6 +2709,7 @@ impl RunWasmModuleTest_Regress577353387_Test {
                 V8_Fatal,
                 c"!isolate->is_executing_api_interrupt()"
             );
+            // Once `probe` has returned, both externalization and MakeThin succeed.
             rt::check!(
                 String_::CanMakeExternal(
                     Local::<String_>::op_arrow(&raw const v8_str_one_byte),
@@ -3147,7 +3157,7 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test {
 
 pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_kPageSize: i32 = 0x10000;
 
-// Initial memory size = 16 + MemoryGrow(10)
+/// Initial memory size = 16 + MemoryGrow(10)
 pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_index: i32 =
     RunWasmModuleTest_Run_WasmModule_GrowMemOobOffset_Test_TestBody_kPageSize * 17 + 4;
 
@@ -3358,7 +3368,7 @@ impl RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test {
 
 pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_kPageSize: i32 = 0x10000;
 
-// Initial memory size = 16 + MemoryGrow(10)
+/// Initial memory size = 16 + MemoryGrow(10)
 pub const RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_index: i32 =
     RunWasmModuleTest_Run_WasmModule_GrowMemOobFixedIndex_Test_TestBody_kPageSize * 26 + 4;
 
@@ -3730,6 +3740,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f64(type_: ValueType, expected: f64) {
             // Test with a simple initializer
             let builder = Zone::New_WasmModuleBuilder(zone, zone);
             for i in 0..padding {
+                // pad global before
                 WasmModuleBuilder::AddGlobal(
                     builder,
                     kWasmI32.to_ValueType(),
@@ -3739,6 +3750,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f64(type_: ValueType, expected: f64) {
             }
             let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new_f64(expected));
             for i in 0..padding {
+                // pad global after
                 WasmModuleBuilder::AddGlobal(
                     builder,
                     kWasmI32.to_ValueType(),
@@ -3771,6 +3783,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f32(type_: ValueType, expected: f32) {
             // Test with a simple initializer
             let builder = Zone::New_WasmModuleBuilder(zone, zone);
             for i in 0..padding {
+                // pad global before
                 WasmModuleBuilder::AddGlobal(
                     builder,
                     kWasmI32.to_ValueType(),
@@ -3780,6 +3793,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_f32(type_: ValueType, expected: f32) {
             }
             let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new(expected));
             for i in 0..padding {
+                // pad global after
                 WasmModuleBuilder::AddGlobal(
                     builder,
                     kWasmI32.to_ValueType(),
@@ -3812,6 +3826,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_i32(type_: ValueType, expected: i32) {
             // Test with a simple initializer
             let builder = Zone::New_WasmModuleBuilder(zone, zone);
             for i in 0..padding {
+                // pad global before
                 WasmModuleBuilder::AddGlobal(
                     builder,
                     kWasmI32.to_ValueType(),
@@ -3821,6 +3836,7 @@ pub unsafe fn RunWasmModuleGlobalInitTest_i32(type_: ValueType, expected: i32) {
             }
             let global = WasmModuleBuilder::AddGlobal(builder, type_, false, WasmInitExpr::new_i32(expected));
             for i in 0..padding {
+                // pad global after
                 WasmModuleBuilder::AddGlobal(
                     builder,
                     kWasmI32.to_ValueType(),
@@ -4200,7 +4216,7 @@ impl RunWasmModuleTest_InitDataAtTheUpperLimit_Test {
             ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
             let _thrower = rt::guard(thrower);
             let data: [u8; 25] = [
-                kWasmMagic as u8,
+                /* -- */ kWasmMagic as u8,
                 (kWasmMagic >> 8) as u8,
                 (kWasmMagic >> 16) as u8,
                 (kWasmMagic >> 24) as u8,
@@ -4208,23 +4224,23 @@ impl RunWasmModuleTest_InitDataAtTheUpperLimit_Test {
                 (kWasmVersion >> 8) as u8,
                 (kWasmVersion >> 16) as u8,
                 (kWasmVersion >> 24) as u8,
-                kMemorySectionCode as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kWithMaximum,
-                1,
-                2,
-                kDataSectionCode as u8,
-                (9i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* -- */ kMemorySectionCode as u8,
+                /* section size */ (4i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ kWithMaximum,
+                /* initial size */ 1,
+                /* maximum size */ 2,
+                /* -- */ kDataSectionCode as u8,
+                /* section size */ (9i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* linear memory index */ 0,
+                /* destination offset */ kExprI32Const as u8,
                 ((0xFFFFi32 & ((1 << 7) - 1)) | 0x80) as u8,
                 (((0xFFFFi32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((0xFFFFi32 >> 14) & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                b'c',
+                /* source size */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* data bytes */ b'c',
             ];
             CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 25>(&raw const data));
             if ErrorThrower::error(thrower) {
@@ -4342,7 +4358,7 @@ impl RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test {
             ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
             let _thrower = rt::guard(thrower);
             let data: [u8; 23] = [
-                kWasmMagic as u8,
+                /* -- */ kWasmMagic as u8,
                 (kWasmMagic >> 8) as u8,
                 (kWasmMagic >> 16) as u8,
                 (kWasmMagic >> 24) as u8,
@@ -4350,23 +4366,24 @@ impl RunWasmModuleTest_EmptyMemoryNonEmptyDataSegment_Test {
                 (kWasmVersion >> 8) as u8,
                 (kWasmVersion >> 16) as u8,
                 (kWasmVersion >> 24) as u8,
-                kMemorySectionCode as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kWithMaximum,
-                0,
-                0,
-                kDataSectionCode as u8,
-                (7i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* -- */ kMemorySectionCode as u8,
+                /* section size */ (4i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ kWithMaximum,
+                /* initial size */ 0,
+                /* maximum size */ 0,
+                /* -- */ kDataSectionCode as u8,
+                /* section size */ (7i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* linear memory index */ 0,
+                /* destination offset */ kExprI32Const as u8,
                 (8i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                b'c',
+                /* source size */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* data bytes */ b'c',
             ];
             CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 23>(&raw const data));
+            // It should not be possible to instantiate this module.
             rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
@@ -4479,7 +4496,7 @@ impl RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
             ErrorThrower::ctor(thrower, isolate, c"Run_WasmModule_InitDataAtTheUpperLimit".as_ptr());
             let _thrower = rt::guard(thrower);
             let data: [u8; 22] = [
-                kWasmMagic as u8,
+                /* -- */ kWasmMagic as u8,
                 (kWasmMagic >> 8) as u8,
                 (kWasmMagic >> 16) as u8,
                 (kWasmMagic >> 24) as u8,
@@ -4487,22 +4504,23 @@ impl RunWasmModuleTest_EmptyMemoryEmptyDataSegment_Test {
                 (kWasmVersion >> 8) as u8,
                 (kWasmVersion >> 16) as u8,
                 (kWasmVersion >> 24) as u8,
-                kMemorySectionCode as u8,
-                (4i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                kWithMaximum,
-                0,
-                0,
-                kDataSectionCode as u8,
-                (6i32 & ((1 << 7) - 1)) as u8,
-                (1i32 & ((1 << 7) - 1)) as u8,
-                0,
-                kExprI32Const as u8,
+                /* -- */ kMemorySectionCode as u8,
+                /* section size */ (4i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ kWithMaximum,
+                /* initial size */ 0,
+                /* maximum size */ 0,
+                /* -- */ kDataSectionCode as u8,
+                /* section size */ (6i32 & ((1 << 7) - 1)) as u8,
+                /* -- */ (1i32 & ((1 << 7) - 1)) as u8,
+                /* linear memory index */ 0,
+                /* destination offset */ kExprI32Const as u8,
                 (0i32 & ((1 << 7) - 1)) as u8,
                 kExprEnd as u8,
-                (0i32 & ((1 << 7) - 1)) as u8,
+                /* source size */ (0i32 & ((1 << 7) - 1)) as u8,
             ];
             CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 22>(&raw const data));
+            // It should be possible to instantiate this module.
             rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         }
         Cleanup(WasmExecutionTestBase::InitIsolateOnce());
@@ -4623,6 +4641,8 @@ pub unsafe fn TestFailedInstantiation(module_bytes: base_Vector_d161b<u8>, scena
     );
     rt::check!(maybe_instance.is_null(), V8_Fatal, c"maybe_instance.is_null()");
     rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
+    // Failed instantiation in Build_Phase1 must not register the instance in
+    // any lists.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(
         0,
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
@@ -4767,8 +4787,8 @@ impl RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
-// 1. Trapping constant expression in InitGlobals() (global 0 traps with
-// kWasmTrapArrayTooLarge, leaving global 1 uninitialized).
+/// 1. Trapping constant expression in InitGlobals() (global 0 traps with
+/// kWasmTrapArrayTooLarge, leaving global 1 uninitialized).
 pub static RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_TestBody_data1: rt::Const<[u8; 45]> =
     rt::Const::new([
         kWasmMagic as u8,
@@ -4818,8 +4838,8 @@ pub static RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_
         kExprEnd as u8,
     ]);
 
-// 2. Trapping constant expression in SetTableInitialValues() (table 0 traps
-// with kWasmTrapArrayTooLarge, leaving non-nullable table 1 uninitialized).
+/// 2. Trapping constant expression in SetTableInitialValues() (table 0 traps
+/// with kWasmTrapArrayTooLarge, leaving non-nullable table 1 uninitialized).
 pub static RunWasmModuleTest_FailedInitGlobalsAndTablesUnpublishesInstance_Test_TestBody_data2: rt::Const<[u8; 61]> =
     rt::Const::new([
         kWasmMagic as u8,

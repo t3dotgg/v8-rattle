@@ -19,7 +19,7 @@ use crate::lib::string_view::basic_string_view;
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"runner".as_ptr());
 
 impl ScriptRunner {
-    // static
+    /// `id` must be unique per process (it names the shared memory object).
     pub unsafe fn Create(options: *const TargetOptions, id: i32, error: *mut string) -> unique_ptr_ScriptRunner {
         let mut runner: unique_ptr_ScriptRunner = {
             rt::temp!(t_2, TargetOptions);
@@ -79,6 +79,8 @@ impl ScriptRunner {
         TargetOptions::dtor(&raw mut (*this).options_);
     }
 
+    /// Starts the target, verifies the REPRL handshake and that the target
+    /// publishes coverage information. Must be called once before Run().
     pub unsafe fn Initialize(this: *mut Self, error: *mut string) -> bool {
         if (*this).initialized_ {
             return true;
@@ -191,6 +193,7 @@ impl ScriptRunner {
         false
     }
 
+    /// Runs `script` with the default timeout and evaluates coverage.
     pub unsafe fn Run(
         this: *mut Self,
         script: basic_string_view<i8, char_traits_i8>,
@@ -233,6 +236,9 @@ impl ScriptRunner {
         true
     }
 
+    /// Runs `script` without touching the coverage bookkeeping. The bitmap is
+    /// cleared before and left as is afterwards, so callers can inspect it via
+    /// coverage() (determinism checks, minimization probes).
     pub unsafe fn RunWithoutEvaluation(
         this: *mut Self,
         script: basic_string_view<i8, char_traits_i8>,
@@ -249,13 +255,13 @@ impl ScriptRunner {
     }
 }
 
-// One target process plus its coverage bitmap: the unit a worker thread
-// owns. Runs scripts and reports which edges were new.
-//
-// Policy (identical to Fuzzilli's): only executions that *succeed* are
-// evaluated for new coverage; crashes are checked against a separate set of
-// crash bits; failed and timed out executions never advance the coverage
-// state.
+/// One target process plus its coverage bitmap: the unit a worker thread
+/// owns. Runs scripts and reports which edges were new.
+///
+/// Policy (identical to Fuzzilli's): only executions that *succeed* are
+/// evaluated for new coverage; crashes are checked against a separate set of
+/// crash bits; failed and timed out executions never advance the coverage
+/// state.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptRunner {
@@ -271,13 +277,13 @@ pub struct ScriptRunner {
 #[derive(Clone, Copy)]
 pub struct ScriptRunner_Result_ {
     pub execution: Execution,
-    // Edges that this execution reached for the first time (only filled for
-    // successful executions).
+    /// Edges that this execution reached for the first time (only filled for
+    /// successful executions).
     pub new_edges: vector_BigO,
-    // For crashes: whether the crash reached edges no earlier crash reached.
+    /// For crashes: whether the crash reached edges no earlier crash reached.
     pub new_crash_edges: bool,
-    // Number of edges set in the bitmap by this execution, whatever the
-    // outcome (informational).
+    /// Number of edges set in the bitmap by this execution, whatever the
+    /// outcome (informational).
     pub edges_hit: u32,
 }
 

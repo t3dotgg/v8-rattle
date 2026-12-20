@@ -719,6 +719,7 @@ pub struct AbslFlagDefaultGenForjobs {
 impl AbslFlagDefaultGenForjobs {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
+        // TODO: b/385113025 - Simplify this once the configurations are unified.
         rt::new_at(
             absl_flag_default_loc as *mut __Cr_optional_15d95<usize>,
             Self {
@@ -877,6 +878,7 @@ pub unsafe fn start_FLAGS_nocontinue_after_crash() {
     };
 }
 
+/// NOLINTNEXTLINE(clang-diagnostic-pre-c++20-compat)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForreplay_crash_attempts {
@@ -949,6 +951,13 @@ pub unsafe fn start_FLAGS_unguided() {
     );
 }
 
+// Internal flags - not part of the user interface.
+//
+// These flags are meant to be set only by the parent controller process for its
+// child processes.
+//
+// TODO(b/406001082): Remove these flags once they are no longer needed.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForinternal_centipede_command {
@@ -965,6 +974,13 @@ impl rt::Destroy for AbslFlagDefaultGenForinternal_centipede_command {
 impl AbslFlagDefaultGenForinternal_centipede_command {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
+        // Internal flags - not part of the user interface.
+        //
+        // These flags are meant to be set only by the parent controller process for its
+        // child processes.
+        //
+        // TODO(b/406001082): Remove these flags once they are no longer needed.
+
         {
             rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
             rt::temp!(t_2, Self);
@@ -1296,6 +1312,10 @@ impl Lambda_260 {
     }
 }
 
+/// Returns a list of all registered fuzz test names in the form of
+/// "<suite_name>.<property_function_name>", e.g., `MySuite.MyFuzzTest".
+///
+/// REQUIRES: `main()` has started before calling this function.
 pub unsafe fn ListRegisteredTests(ret: *mut vector_string) {
     *ret = vector_string::new();
     let _result = rt::guard(ret);
@@ -1324,6 +1344,22 @@ impl ListRegisteredTests_Lambda {
     }
 }
 
+/// Returns the full name of the fuzz test that "matches" the provided `name`
+/// specification. If no match is found, it exists.
+///
+/// 1) The provided `name` specification can be a full name, e.g.,
+/// "MySuite.MyFuzzTest". If such fuzz test exists, the full name is returned.
+///
+/// 2) The `name` specification can also be a strict sub-string of a full name,
+/// e.g., "MyFuzz". If there's exactly one fuzz test that contains the (strict)
+/// sub-string, its full name is returned.
+///
+/// 3) The `name` specification can also be an empty string. If there's only one
+/// fuzz test in the binary, its full name is returned.
+///
+/// If no single match is found, it exits with an error message.
+///
+/// REQUIRES: `main()` has started before calling this function.
 pub unsafe fn GetMatchingFuzzTestOrExit(ret: *mut string, name: basic_string_view<i8, char_traits_i8>) {
     rt::local!(partial_name, string);
     string::ctor_string_view_0(partial_name, name, rt::zeroed!(allocator<i8>));
@@ -1565,9 +1601,20 @@ pub unsafe fn CreateConfigurationsFromFlags(
             string::__Cr_op_assign_string_ref_7549b(&raw mut corpus_database, t_2.live());
         }
     }
+    // fuzz_tests=
+    // fuzz_tests_in_current_shard=
+    // continue_after_crash=
+    // only_replay=
+    // replay_in_single_process=
+    // stack_limit=
+    // rss_limit=
     string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).corpus_database, &raw const corpus_database);
-    string::ctor_0(&raw mut (*ret).stats_root, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-    string::ctor_0(&raw mut (*ret).workdir_root, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    string::ctor_0(&raw mut (*ret).stats_root, /* stats_root= */ rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    string::ctor_0(
+        &raw mut (*ret).workdir_root,
+        /* workdir_root= */ rt::EMPTY.as_ptr(),
+        rt::zeroed!(allocator<i8>),
+    );
     string::ctor_string_view_0(&raw mut (*ret).binary_identifier, binary_identifier, rt::zeroed!(allocator<i8>));
     ListRegisteredTests(&raw mut (*ret).fuzz_tests);
     ListRegisteredTests(&raw mut (*ret).fuzz_tests_in_current_shard);
@@ -1600,6 +1647,19 @@ pub unsafe fn CreateConfigurationsFromFlags(
     );
 }
 
+/// Runs the FUZZ_TEST specified by `name` in fuzzing mode.
+///
+/// Selects the fuzz test to run using GetMatchingFuzzTestOrExit(name).
+///
+/// If `name` matches exactly one FUZZ_TEST, it runs the selected test in fuzzing
+/// mode, until a bug is found or until manually stopped. Otherwise, it exits.
+///
+/// `binary_id` used to find the saved corpus in the corpus database for the fuzz
+/// test in the given binary.
+///
+/// REQUIRES: `main()` has started before calling this function.
+/// REQUIRES: Binary must be built with SanCov instrumentation on.
+/// TODO(b/346833936): Make `binary_id` optional.
 pub unsafe fn RunSpecifiedFuzzTest(
     name: basic_string_view<i8, char_traits_i8>,
     binary_id: basic_string_view<i8, char_traits_i8>,
@@ -1640,8 +1700,8 @@ impl RunSpecifiedFuzzTest_Lambda {
                 let this_2 = (*t_3.live()).op_arrow();
                 exit(FuzzTestFuzzerImpl::RunInFuzzingMode(
                     this_2 as *mut FuzzTestFuzzerImpl,
-                    std::ptr::null_mut::<i32>(),
-                    std::ptr::null_mut::<*mut *mut i8>(),
+                    /* argc= */ std::ptr::null_mut::<i32>(),
+                    /* argv= */ std::ptr::null_mut::<*mut *mut i8>(),
                     (*this).configuration,
                 ) as i32)
             }
@@ -1649,6 +1709,23 @@ impl RunSpecifiedFuzzTest_Lambda {
     }
 }
 
+/// Initializes FuzzTest. Handles the FuzzTest related flags and registers
+/// FUZZ_TEST-s in the binary as GoogleTest TEST-s.
+///
+/// The command line arguments (argc, argv) are passed only to support the
+/// "compatibility mode" with external engines via the LLVMFuzzerRunDriver
+/// interface:
+/// https://llvm.org/docs/LibFuzzer.html#using-libfuzzer-as-a-library
+///
+/// The optional `binary_id` can be used to override the default "binary
+/// identifier", which is used to find the saved corpus in the corpus database
+/// for the fuzz tests in the given binary. (By default, the filename of the
+/// binary is used as an identifier).
+///
+/// REQUIRES: `main()` has started before calling this function.
+/// REQUIRES: Abseil flags have been inited, either using
+///           ParseAbslFlags or some other means
+///
 pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: basic_string_view<i8, char_traits_i8>) {
     let runtime = Runtime::instance();
     let is_listing = GetFlag_bool(FLAGS_list_fuzz_tests.p());
@@ -1656,7 +1733,7 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
         {
             rt::local!(range_1, vector_string);
             ListRegisteredTests(range_1);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for name in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                 op_shl_char_traits_i8(
                     op_shl_i8_char_traits_i8_allocator_i8(
@@ -1707,6 +1784,7 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
             ),
         );
         let _matching_fuzz_test = rt::guard(matching_fuzz_test);
+        // Delegate the test to GoogleTest.
         string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), matching_fuzz_test);
     }
     let mut derived_binary_id = rt::room!(string);
@@ -1754,7 +1832,7 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
         {
             rt::local!(range_2, vector_const_TestInfo_ptr);
             GetRegisteredTests(range_2);
-            let ___range2_2 = rt::guard(range_2);
+            let _range_2 = rt::guard(range_2);
             for test in
                 rt::values(vector_const_TestInfo_ptr::begin(range_2).__i_, vector_const_TestInfo_ptr::end(range_2).__i_)
             {
@@ -1776,6 +1854,8 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
             // TODO: b/340232436 -- This is needed because we currently rely on a fuzz
             // test being the first test to run so that Centipede can get the
             // serialized configuration from the binary.
+            // When the filter already includes the negative patterns, append to
+            // the negative patterns.
             rt::local!(filter, string);
             {
                 rt::temp!(t_2, string);
@@ -1858,6 +1938,16 @@ impl InitFuzzTest_Lambda {
     }
 }
 
+/// Initializes Abseil flags such that FuzzTest can rely upon them.
+/// It initializes all Abseil flags (not just FuzzTest ones).
+/// It does not do anything with non-Abseil flags and will not result
+/// in an error or failure if there are other flags on the command line
+/// (as there might be especially if you are using a non-centipede
+/// fuzzing engine).
+/// This should be called only if you have no other code initializing
+/// Abseil flags from the command line elsewhere (such as
+/// absl::ParseCommandLine()).
+/// It does not change the command line (argv); only reads it.
 pub unsafe fn ParseAbslFlags(argc: i32, argv: *mut *mut i8) {
     let mut positional_args = vector_i8_ptr::new();
     let _positional_args = rt::guard(&raw mut positional_args);

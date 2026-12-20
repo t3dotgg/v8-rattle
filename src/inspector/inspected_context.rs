@@ -32,7 +32,7 @@ use crate::src::inspector::v8_console::V8Console;
 use crate::src::inspector::v8_debugger_id::V8DebuggerId;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 
-// ContextCollected callbacks may invoke JS which cannot run from inside the GC.
+/// ContextCollected callbacks may invoke JS which cannot run from inside the GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectedContext_ContextCollectedCallbacks {
@@ -213,7 +213,6 @@ impl InspectedContext {
         Global::<Context>::dtor(&raw mut (*this).m_context);
     }
 
-    // static
     pub unsafe fn contextId_Local_Context(context: Local<Context>) -> i32 { GetContextId(context) }
 
     pub unsafe fn context(this: *const Self) -> Local<Context> {

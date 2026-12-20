@@ -26,6 +26,10 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchm
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
+// Implementation of the binary trees benchmark of the computer language
+// benchmarks game. See
+//   https://benchmarksgame-team.pages.debian.net/benchmarksgame/performance/binarytrees.html
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinaryTrees {

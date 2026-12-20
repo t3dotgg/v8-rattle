@@ -62,6 +62,8 @@ impl StringsStorage {
         );
     }
 
+    /// Copies the given c-string and stores it, returning the stored copy, or just
+    /// returns the existing string in storage if it already exists.
     pub unsafe fn GetCopy(this: *mut Self, src: *const i8) -> *const i8 {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let len = rt::strlen(src) as i32;
@@ -81,6 +83,9 @@ impl StringsStorage {
         (*entry).key as *const i8
     }
 
+    /// Copies the given AstRawString into UTF-8 representation and stores it,
+    /// returning the stored copy, or just returns the existing string in storage
+    /// if it already exists.
     pub unsafe fn GetCopy_AstRawString_ptr(this: *mut Self, src: *const AstRawString) -> *const i8 {
         if src.is_null() || AstRawString::IsEmpty(src) {
             return rt::EMPTY.as_ptr();
@@ -96,8 +101,8 @@ impl StringsStorage {
                 base_Vector_d161b::<u8>::new_T_usize(AstRawString::raw_data(src), AstRawString::length(src) as usize),
                 SmallVector_i8_128::data(utf8_buffer),
                 capacity,
-                false,
-                true,
+                /* write_null= */ false,
+                /* replace_invalid_utf8= */ true,
             )
             .bytes_written
         } else {
@@ -108,8 +113,8 @@ impl StringsStorage {
                 ),
                 SmallVector_i8_128::data(utf8_buffer),
                 capacity,
-                false,
-                true,
+                /* write_null= */ false,
+                /* replace_invalid_utf8= */ true,
             )
             .bytes_written
         };
@@ -135,6 +140,7 @@ impl StringsStorage {
         (*entry).key as *const i8
     }
 
+    /// Returns a formatted string, de-duplicated via the storage.
     pub unsafe fn GetFormatted(this: *mut Self, format: *const i8, va_: rt::Varargs) -> *const i8 {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -142,6 +148,8 @@ impl StringsStorage {
         result
     }
 
+    /// Adds the string to storage and returns it, or if a matching string exists
+    /// in the storage, deletes str and returns the matching string instead.
     pub unsafe fn AddOrDisposeString(this: *mut Self, str_: *mut i8, len: usize) -> *const i8 {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let entry = Self::GetEntry(this, str_, len);
@@ -193,6 +201,7 @@ impl StringsStorage {
         Self::AddOrDisposeString(this, str_result, str_length.wrapping_sub(1))
     }
 
+    /// Returns a stored string resulting from name, or "<symbol>" for a symbol.
     pub unsafe fn GetName_Tagged_Name(
         this: *mut Self,
         name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
@@ -214,6 +223,7 @@ impl StringsStorage {
         rt::EMPTY.as_ptr()
     }
 
+    /// Returns a stored string resulting from string without truncation.
     pub unsafe fn GetUntruncated(
         this: *mut Self,
         string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -224,10 +234,13 @@ impl StringsStorage {
         Self::AddOrDisposeString(this, unique_ptr_i8_array::__Cr_release_abd2b(&raw mut data), data_length)
     }
 
+    /// Returns the string representation of the int from the store.
     pub unsafe fn GetName(this: *mut Self, index: i32) -> *const i8 {
         Self::GetFormatted(this, c"%d".as_ptr(), rt::va!(index))
     }
 
+    /// Appends string resulting from name to prefix, then returns the stored
+    /// result.
     pub unsafe fn GetConsName(
         this: *mut Self,
         prefix: *const i8,
@@ -253,6 +266,7 @@ impl StringsStorage {
         rt::EMPTY.as_ptr()
     }
 
+    /// Returns true if the string has to be truncated in the store.
     pub unsafe fn NeedsTruncation(this: *const Self, length: u32) -> bool {
         length > Self::GetTrimmedLength(this, length)
     }
@@ -280,6 +294,9 @@ pub unsafe fn ComputeStringHash(str_: *const i8, len: usize) -> u32 {
 }
 
 impl StringsStorage {
+    /// Reduces the refcount of the given string, freeing it if no other
+    /// references are made to it. Returns true if the string was successfully
+    /// unref'd, or false if the string was not present in the table.
     pub unsafe fn Release(this: *mut Self, str_: *const i8) -> bool {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let len: usize = rt::strlen(str_);
@@ -308,10 +325,12 @@ impl StringsStorage {
         true
     }
 
+    /// Returns the number of strings in the store.
     pub unsafe fn GetStringCountForTesting(this: *const Self) -> usize {
         TemplateHashMapImpl_void_ptr_97a1::base_occupancy_const_bf17b(&raw const (*this).names_.base) as usize
     }
 
+    /// Returns the size of strings in the store
     pub unsafe fn GetStringSize(this: *mut Self) -> usize {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*this).string_size_
@@ -331,8 +350,8 @@ impl StringsStorage {
     }
 }
 
-// Provides a storage of strings allocated in C++ heap, to hold them
-// forever, even if they disappear from JS heap or external storage.
+/// Provides a storage of strings allocated in C++ heap, to hold them
+/// forever, even if they disappear from JS heap or external storage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorage {

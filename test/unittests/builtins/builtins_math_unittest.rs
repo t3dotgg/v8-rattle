@@ -1073,7 +1073,7 @@ impl MathXsumTest_RoundingEdgeCases_Test {
         // Test rounding to nearest, ties to even.
         let check = MathXsumTest_RoundingEdgeCases_Test_TestBody_Lambda { _empty: 0 };
         let one: f64 = 1.0;
-        let ulp = pow_f64_i32_0(2.0, -52);
+        let ulp = pow_f64_i32_0(2.0, -52); // ULP at 1.0
         let half_ulp = pow_f64_i32_0(2.0, -53);
         let tiny = pow_f64_i32_0(2.0, -100);
         // Positive ties to even
@@ -1280,7 +1280,12 @@ impl MathXsumTest_RoundingEdgeCases_Test_TestBody_Lambda {
     }
 }
 
-// Sufficiently large shift to treat all doubles as integers in Bignum.
+// Helpers for Verification
+//
+// Compare implementation against a version using bignums. Original
+// implementation by Kevin Gibbons in fuzz.c from xsum.
+
+/// Sufficiently large shift to treat all doubles as integers in Bignum.
 pub const kScaleShift: i32 = 2000;
 
 pub unsafe fn DoubleToBignum(val: f64, b: *mut Bignum) {
@@ -1298,8 +1303,8 @@ pub unsafe fn DoubleToBignum(val: f64, b: *mut Bignum) {
     Bignum::ShiftLeft(b, shift);
 }
 
-// Converts a Bignum (representing a value * 2^kScaleShift) to a double,
-// with correct rounding (nearest, ties to even).
+/// Converts a Bignum (representing a value * 2^kScaleShift) to a double,
+/// with correct rounding (nearest, ties to even).
 pub unsafe fn BignumToDouble(bignum_val: *const Bignum, negative: bool) -> f64 {
     rt::local!(zero, Bignum);
     Bignum::ctor(zero);

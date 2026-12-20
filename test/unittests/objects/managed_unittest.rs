@@ -762,6 +762,7 @@ impl ManagedTest_DisposeWithAnotherSharedPtr_Test {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, deleted1);
             rt::check!(_cmp, V8_Fatal, c"0 == deleted1");
         }
+        // Should be deleted after the second shared pointer is destroyed.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, deleted1);
         rt::check!(_cmp, V8_Fatal, c"1 == deleted1");
     }
@@ -1096,6 +1097,7 @@ impl ManagedTest_DisposeAcrossIsolates_Test {
             }
             crate::include::v8_isolate::Isolate::Exit(isolate2);
             crate::include::v8_isolate::Isolate::Dispose(isolate2);
+            // The DeleteCounter is kept alive by the CppGCManaged in the first isolate.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, deleted);
             rt::check!(_cmp, V8_Fatal, c"0 == deleted");
         }

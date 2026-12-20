@@ -518,6 +518,7 @@ impl __lazy_compare_result_0b56 {
 }
 
 impl __lazy_synth_three_way_comparator_less_const_i8_ptr_string {
+    /// Same comment as above.
     #[inline]
     pub unsafe fn call_i8_ptr_ref(__lhs: *const i8, __rhs: *const string) -> __eager_compare_result {
         __eager_compare_result::__Cr_new_i32_0cfb6(

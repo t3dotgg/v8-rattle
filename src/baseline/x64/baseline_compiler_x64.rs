@@ -26,8 +26,8 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::tagged::ReadOnly;
 use crate::src::roots::roots::ReadOnlyRoots;
 
-// A builtin call/jump mode that is used then short builtin calls feature is
-// not enabled.
+/// A builtin call/jump mode that is used then short builtin calls feature is
+/// not enabled.
 pub const kFallbackBuiltinCallJumpModeForBaseline: BuiltinCallJumpMode = builtin_call_jump_mode::kIndirect;
 
 impl BaselineCompiler {
@@ -74,6 +74,7 @@ impl BaselineCompiler {
                     kInterpreterAccumulatorRegister,
                 );
             }
+            // Push new_target_or_generator.
             BaselineAssembler::baseline_Push_Register_Register_482_1706e(
                 &raw mut (*this).basm_,
                 kJavaScriptCallNewTargetRegister,
@@ -102,6 +103,8 @@ impl BaselineCompiler {
             let _scope = rt::guard(scope);
             let scratch = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scope);
             BaselineAssembler::Move(&raw mut (*this).basm_, scratch, register_count / kLoopUnrollSize);
+            // We enter the loop unconditionally, so make sure we need to loop at least
+            // once.
             let mut loop_ = Label::new();
             BaselineAssembler::Bind(&raw mut (*this).basm_, &raw mut loop_);
             for _ in 0..kLoopUnrollSize {

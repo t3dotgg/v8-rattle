@@ -21,13 +21,14 @@ pub mod traced_reference_store_mode {
 
 pub type TracedReferenceHandling = i32;
 pub mod traced_reference_handling {
+    /// See EmbedderRootsHandler::IsRoot().
     pub const kDefault: i32 = 0;
     pub const kDroppable: i32 = 1;
 }
 
-// *
-// An indirect handle, where the indirect pointer points to a GlobalHandles
-// node.
+/// *
+/// An indirect handle, where the indirect pointer points to a GlobalHandles
+/// node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedReferenceBase {
@@ -35,6 +36,8 @@ pub struct TracedReferenceBase {
 }
 
 impl TracedReferenceBase {
+    /// *
+    /// Construct a Local<Data> from this handle.
     #[inline(always)]
     pub unsafe fn Get(this: *const Self, isolate: *mut Isolate) -> Local<Data> {
         if (*this).base.IsEmpty() {
@@ -46,17 +49,17 @@ impl TracedReferenceBase {
         )
     }
 
-    // *
-    // Returns true if this TracedReference is empty, i.e., has not been
-    // assigned an object. This version of IsEmpty is thread-safe.
+    /// *
+    /// Returns true if this TracedReference is empty, i.e., has not been
+    /// assigned an object. This version of IsEmpty is thread-safe.
     #[inline]
     pub unsafe fn IsEmptyThreadSafe(this: *const Self) -> bool { Self::GetSlotThreadSafe(this).is_null() }
 
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: IndirectHandleBase::new() } }
 
-    // *
-    // Update this reference in a thread-safe way.
+    /// *
+    /// Update this reference in a thread-safe way.
     #[inline]
     pub unsafe fn SetSlotThreadSafe(this: *mut Self, new_val: *mut usize, order: memory_order) {
         __atomic_base_usize_ptr_0::store(
@@ -66,8 +69,8 @@ impl TracedReferenceBase {
         );
     }
 
-    // *
-    // Get this reference in a thread-safe way
+    /// *
+    /// Get this reference in a thread-safe way
     #[inline]
     pub unsafe fn GetSlotThreadSafe(this: *const Self) -> *const usize {
         __atomic_base_usize_ptr_0::__Cr_load_memory_order_const_a0a8f(
@@ -77,19 +80,19 @@ impl TracedReferenceBase {
     }
 }
 
-// *
-// A traced handle with copy and move semantics. The handle is to be used
-// together as part of GarbageCollected objects (see v8-cppgc.h) or from stack
-// and specifies edges from C++ objects to JavaScript.
-//
-// The exact semantics are:
-// - Tracing garbage collections using CppHeap.
-// - Non-tracing garbage collections refer to
-//  |v8::EmbedderRootsHandler::IsRoot()| whether the handle should
-// be treated as root or not.
-//
-// Note that the base class cannot be instantiated itself, use |TracedReference|
-// instead.
+/// *
+/// A traced handle with copy and move semantics. The handle is to be used
+/// together as part of GarbageCollected objects (see v8-cppgc.h) or from stack
+/// and specifies edges from C++ objects to JavaScript.
+///
+/// The exact semantics are:
+/// - Tracing garbage collections using CppHeap.
+/// - Non-tracing garbage collections refer to
+///  |v8::EmbedderRootsHandler::IsRoot()| whether the handle should
+/// be treated as root or not.
+///
+/// Note that the base class cannot be instantiated itself, use |TracedReference|
+/// instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicTracedReference<T> {
@@ -98,19 +101,19 @@ pub struct BasicTracedReference<T> {
 }
 
 impl<T: Copy> BasicTracedReference<T> {
-    // *
-    // Construct a Local<T> from this handle.
+    /// *
+    /// Construct a Local<T> from this handle.
     #[inline]
     pub unsafe fn Get(this: *const Self, isolate: *mut Isolate) -> Local<T> {
         Local::<T>::v8_New_Isolate_ptr_T_92ee1(isolate, this)
     }
 
-    // *
-    // An empty BasicTracedReference without storage cell.
+    /// *
+    /// An empty BasicTracedReference without storage cell.
     #[inline]
     pub unsafe fn new() -> Self { Self { base: TracedReferenceBase::new(), _of: std::marker::PhantomData } }
 
-    // --- Implementation ---
+    /// --- Implementation ---
     #[inline(always)]
     pub unsafe fn NewFromNonEmptyValue(
         isolate: *mut Isolate,
@@ -129,10 +132,10 @@ impl<T: Copy> BasicTracedReference<T> {
     }
 }
 
-// *
-// A traced handle without destructor that clears the handle. The embedder needs
-// to ensure that the handle is not accessed once the V8 object has been
-// reclaimed. For more details see BasicTracedReference.
+/// *
+/// A traced handle without destructor that clears the handle. The embedder needs
+/// to ensure that the handle is not accessed once the V8 object has been
+/// reclaimed. For more details see BasicTracedReference.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedReference<T> {
@@ -141,14 +144,16 @@ pub struct TracedReference<T> {
 }
 
 impl<T: Copy> TracedReference<T> {
+    /// *
+    /// An empty TracedReference without storage cell.
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: BasicTracedReference::<T>::new(), _of: std::marker::PhantomData } }
 
-    // *
-    // Construct a TracedReference from a Local.
-    //
-    // When the Local is non-empty, a new storage cell is created
-    // pointing to the same object.
+    /// *
+    /// Construct a TracedReference from a Local.
+    ///
+    /// When the Local is non-empty, a new storage cell is created
+    /// pointing to the same object.
     #[inline]
     pub unsafe fn ctor_Isolate_ptr(this: *mut Self, isolate: *mut Isolate, that: Local<T>) {
         *(this as *mut BasicTracedReference<T>) = BasicTracedReference::<T>::new();
@@ -171,6 +176,9 @@ impl<T: Copy> TracedReference<T> {
     #[inline(always)]
     pub unsafe fn As<S: Copy>(this: *const Self) -> *mut TracedReference<S> { this as *mut TracedReference<S> }
 
+    /// *
+    /// Always resets the reference. Creates a new reference from `other` if it is
+    /// non-empty.
     #[inline(always)]
     pub unsafe fn v8_Reset_Isolate_ptr_T_358_bf12d(this: *mut Self, isolate: *mut Isolate, other: *const Local<T>) {
         TracedReferenceBase::Reset(&raw mut (*this).base.base);
@@ -213,6 +221,8 @@ impl<T: Copy> TracedReference<T> {
         );
     }
 
+    /// *
+    /// Move assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn v8_op_assign_T_fe425(this: *mut Self, rhs: *mut Self) -> *mut Self {
         if this != rhs {
@@ -224,6 +234,8 @@ impl<T: Copy> TracedReference<T> {
         this
     }
 
+    /// *
+    /// Copy assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn v8_op_assign_T_0fc3d(this: *mut Self, rhs: *const Self) -> *mut Self {
         if this as *const Self != rhs {
@@ -240,6 +252,9 @@ impl<T: Copy> TracedReference<T> {
 }
 
 impl TracedReferenceBase {
+    /// *
+    /// If non-empty, destroy the underlying storage cell. |IsEmpty| will return
+    /// true after this call.
     #[inline(always)]
     pub unsafe fn Reset(this: *mut Self) {
         if (*this).base.IsEmpty() {

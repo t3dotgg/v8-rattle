@@ -31,6 +31,8 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::objects::trusted_object::TrustedObject;
 
 impl ObjectVisitorWithCageBases {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn new_PtrComprCageBase(cage_base: PtrComprCageBase, code_cage_base: PtrComprCageBase) -> Self {
         let mut this = Self { base: ObjectVisitor::new(), cage_base_: cage_base, code_cage_base_: code_cage_base };
@@ -54,7 +56,6 @@ impl ClientRootVisitor {
     #[inline]
     pub unsafe fn VisitRunningCode(this: *mut Self, code_slot: FullObjectSlot, maybe_istream_slot: FullObjectSlot) {}
 
-    // static
     #[inline(always)]
     pub unsafe fn IsSharedHeapObject(object: Tagged_Object) -> bool {
         IsHeapObject(object)
@@ -168,7 +169,6 @@ impl ClientObjectVisitor {
         );
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn IsSharedHeapObject(object: Tagged_Object) -> bool {
         IsHeapObject(object)
@@ -217,6 +217,7 @@ impl ClientObjectVisitor {
     ) {
         let mut p = start;
         while p.base.op_lt(end.base) {
+            // The map slot should be handled in VisitMapPointer.
             Self::VisitPointer(this, host, p);
             SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
@@ -229,6 +230,7 @@ impl ClientObjectVisitor {
         start: CompressedMaybeObjectSlot,
         end: CompressedMaybeObjectSlot,
     ) {
+        // At the moment, custom roots cannot contain weak pointers.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
@@ -271,11 +273,14 @@ impl RootVisitor {
 }
 
 impl ObjectVisitor {
+    /// Visits the relocation info using the given iterator.
     pub unsafe fn VisitRelocInfo(
         this: *mut Self,
         host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         it: *mut RelocIterator,
     ) {
+        // RelocInfo iteration is only valid for fully-initialized InstructionStream
+        // objects. Callers must ensure this.
         while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
             RelocInfo::Visit_ObjectVisitor(
                 RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>),
@@ -357,8 +362,8 @@ pub mod root {
     pub const kNumberOfRoots: i32 = 27;
 }
 
-// Abstract base class for visiting, and optionally modifying, the
-// pointers contained in roots. Used in GC and serialization/deserialization.
+/// Abstract base class for visiting, and optionally modifying, the
+/// pointers contained in roots. Used in GC and serialization/deserialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootVisitor_vtable {
@@ -407,7 +412,7 @@ impl RootVisitor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Handy shorthand for visiting a single pointer.
+    /// Handy shorthand for visiting a single pointer.
     #[inline]
     pub unsafe fn VisitRootPointer(this: *mut Self, root: Root, description: *const i8, p: FullObjectSlot) {
         ((**(this as *const *const RootVisitor_vtable)).VisitRootPointers)(
@@ -419,22 +424,22 @@ impl RootVisitor {
         );
     }
 
-    // Visits a contiguous arrays of off-heap pointers in the half-open range
-    // [start, end). Any or all of the values may be modified on return.
-    //
-    // On compressed pointer builds, the pointers will be compressed although
-    // they are off-heap.
-    //
-    // This should be implemented for any visitor that visits off-heap data
-    // structures, of which there are currently only two: the string table and the
-    // shared struct type registry. Visitors for those structures are limited in
-    // scope.
-    //
-    // If we ever add new off-heap data structures that we want to walk as roots
-    // using this function, we should make it generic, by
-    //
-    //   1) Making this function pure virtual, and
-    //   2) Implementing it for all visitors.
+    /// Visits a contiguous arrays of off-heap pointers in the half-open range
+    /// [start, end). Any or all of the values may be modified on return.
+    ///
+    /// On compressed pointer builds, the pointers will be compressed although
+    /// they are off-heap.
+    ///
+    /// This should be implemented for any visitor that visits off-heap data
+    /// structures, of which there are currently only two: the string table and the
+    /// shared struct type registry. Visitors for those structures are limited in
+    /// scope.
+    ///
+    /// If we ever add new off-heap data structures that we want to walk as roots
+    /// using this function, we should make it generic, by
+    ///
+    ///   1) Making this function pure virtual, and
+    ///   2) Implementing it for all visitors.
     #[inline]
     pub unsafe fn VisitCompressedRootPointers(
         this: *mut Self,
@@ -446,8 +451,8 @@ impl RootVisitor {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Visits a running Code object and potentially its associated
-    // InstructionStream from the execution stack.
+    /// Visits a running Code object and potentially its associated
+    /// InstructionStream from the execution stack.
     #[inline]
     pub unsafe fn VisitRunningCode(
         this: *mut Self,
@@ -470,23 +475,23 @@ impl RootVisitor {
         );
     }
 
-    // Intended for serialization/deserialization checking: insert, or
-    // check for the presence of, a tag at this position in the stream.
-    // Also used for marking up GC roots in heap snapshots.
+    /// Intended for serialization/deserialization checking: insert, or
+    /// check for the presence of, a tag at this position in the stream.
+    /// Also used for marking up GC roots in heap snapshots.
     #[inline]
     pub unsafe fn Synchronize(this: *mut Self, tag: VisitorSynchronization_SyncTag) {}
 
-    // The type of collector that invokes this visitor. This is used by the
-    // ConservativeStackVisitor to determine which root pointers on the stack
-    // to follow, during conservative stack scanning. For MARK_COMPACTOR (the
-    // default) all pointers are followed, whereas for young generation
-    // collectors only pointers to objects in the young generation are followed.
+    /// The type of collector that invokes this visitor. This is used by the
+    /// ConservativeStackVisitor to determine which root pointers on the stack
+    /// to follow, during conservative stack scanning. For MARK_COMPACTOR (the
+    /// default) all pointers are followed, whereas for young generation
+    /// collectors only pointers to objects in the young generation are followed.
     #[inline]
     pub unsafe fn collector(this: *const Self) -> GarbageCollector { garbage_collector::MARK_COMPACTOR }
 }
 
-// Abstract base class for visiting, and optionally modifying, the
-// pointers contained in Objects. Used in GC and serialization/deserialization.
+/// Abstract base class for visiting, and optionally modifying, the
+/// pointers contained in Objects. Used in GC and serialization/deserialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectVisitor_vtable {
@@ -593,10 +598,10 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Custom weak pointers must be ignored by the GC but not other
-    // visitors. They're used for e.g., lists that are recreated after GC. The
-    // default implementation treats them as strong pointers. Visitors who want to
-    // ignore them must override this function with empty.
+    /// Custom weak pointers must be ignored by the GC but not other
+    /// visitors. They're used for e.g., lists that are recreated after GC. The
+    /// default implementation treats them as strong pointers. Visitors who want to
+    /// ignore them must override this function with empty.
     #[inline]
     pub unsafe fn VisitCustomWeakPointers(
         this: *mut Self,
@@ -612,7 +617,7 @@ impl ObjectVisitor {
         );
     }
 
-    // Handy shorthand for visiting a single pointer.
+    /// Handy shorthand for visiting a single pointer.
     #[inline]
     pub unsafe fn VisitPointer(this: *mut Self, host: Tagged_HeapObject, p: CompressedObjectSlot) {
         ((**(this as *const *const ObjectVisitor_vtable)).VisitPointers)(
@@ -699,7 +704,7 @@ impl ObjectVisitor {
     ) {
     }
 
-    // TODO(ishell): rename to VisitBuiltinEntry.
+    /// TODO(ishell): rename to VisitBuiltinEntry.
     #[inline]
     pub unsafe fn VisitOffHeapTarget(
         this: *mut Self,
@@ -711,8 +716,8 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitExternalPointer(this: *mut Self, host: Tagged_HeapObject, slot: ExternalPointerSlot) {}
 
-    // Same as `VisitExternalPointer` with the difference that the slot's contents
-    // are known to be managed by `CppHeap`.
+    /// Same as `VisitExternalPointer` with the difference that the slot's contents
+    /// are known to be managed by `CppHeap`.
     #[inline]
     pub unsafe fn VisitCppHeapPointer(this: *mut Self, host: Tagged_HeapObject, slot: CppHeapPointerSlot) {}
 
@@ -774,8 +779,8 @@ impl ObjectVisitor {
     }
 }
 
-// Helper version of ObjectVisitor that also takes care of caching base values
-// of the main pointer compression cage and for the code cage.
+/// Helper version of ObjectVisitor that also takes care of caching base values
+/// of the main pointer compression cage and for the code cage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectVisitorWithCageBases {
@@ -917,20 +922,20 @@ impl ObjectVisitorWithCageBases {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ObjectVisitor::dtor(this as *mut ObjectVisitor); }
 
-    // The pointer compression cage base value used for decompression of all
-    // tagged values except references to InstructionStream objects.
+    /// The pointer compression cage base value used for decompression of all
+    /// tagged values except references to InstructionStream objects.
     #[inline]
     pub unsafe fn cage_base(this: *const Self) -> PtrComprCageBase { (*this).cage_base_ }
 
-    // The pointer compression cage base value used for decompression of
-    // references to InstructionStream objects.
+    /// The pointer compression cage base value used for decompression of
+    /// references to InstructionStream objects.
     #[inline]
     pub unsafe fn code_cage_base(this: *const Self) -> PtrComprCageBase { (*this).code_cage_base_ }
 }
 
-// A wrapper class for root visitors that are used by client isolates during a
-// shared garbage collection. The wrapped visitor only visits heap objects in
-// the shared spaces and ignores everything else.
+/// A wrapper class for root visitors that are used by client isolates during a
+/// shared garbage collection. The wrapped visitor only visits heap objects in
+/// the shared spaces and ignores everything else.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClientRootVisitor {
@@ -978,11 +983,11 @@ pub static ClientRootVisitor_VTABLE: rt::Const<(rt::VTable<ClientRootVisitor_vta
         },
     },));
 
-// A wrapper class for object visitors that are used by client isolates during a
-// shared garbage collection. The wrapped visitor only visits heap objects in
-// the shared spaces and ignores everything else. The type parameter `Visitor`
-// should be a subclass of `ObjectVisitorWithCageBases`, or a similar class that
-// provides the required interface.
+/// A wrapper class for object visitors that are used by client isolates during a
+/// shared garbage collection. The wrapped visitor only visits heap objects in
+/// the shared spaces and ignores everything else. The type parameter `Visitor`
+/// should be a subclass of `ObjectVisitorWithCageBases`, or a similar class that
+/// provides the required interface.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClientObjectVisitor {

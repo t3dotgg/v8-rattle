@@ -44,6 +44,7 @@ impl DateCache {
         Self::ResetDateCache(this, timezone_cache_time_zone_detection::kSkip);
     }
 
+    /// Clears cached timezone information and increments the cache stamp.
     pub unsafe fn ResetDateCache(this: *mut Self, time_zone_detection: TimezoneCache_TimeZoneDetection) {
         for i in 0..Self::kCacheSize {
             Self::ClearSegment(this, (&raw mut (*this).cache_ as *mut DateCache_CacheItem).offset(i as isize));
@@ -60,6 +61,7 @@ impl DateCache {
         (*this).dst_tz_name_ = std::ptr::null::<i8>();
     }
 
+    /// Makes the given segment invalid.
     #[inline]
     pub unsafe fn ClearSegment(this: *mut Self, segment: *mut DateCache_CacheItem) {
         (*segment).start_ms = 0;
@@ -68,6 +70,8 @@ impl DateCache {
         (*segment).last_used = 0;
     }
 
+    /// Given the number of days since the epoch, computes
+    /// the corresponding year, month, and day.
     pub unsafe fn YearMonthDayFromDays(this: *mut Self, mut days: i32, year: *mut i32, month: *mut i32, day: *mut i32) {
         if (*this).ymd_valid_ {
             // Check conservatively if the given 'days' has
@@ -129,6 +133,8 @@ impl DateCache {
         (*this).ymd_days_ = save_days;
     }
 
+    /// Computes the number of days since the epoch for
+    /// the first day of the given month in the given year.
     pub unsafe fn DaysFromYearMonth(this: *mut Self, mut year: i32, mut month: i32) -> i32 {
         year = year.wrapping_add(month / 12);
         month = month % 12;
@@ -166,14 +172,14 @@ pub static DateCache_DaysFromYearMonth_day_from_month: rt::Const<[i32; 12]> =
 pub static DateCache_DaysFromYearMonth_day_from_month_leap: rt::Const<[i32; 12]> =
     rt::Const::new([0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]);
 
-// year_delta is an arbitrary number such that:
-// a) year_delta = -1 (mod 400)
-// b) year + year_delta > 0 for years in the range defined by
-//    ECMA 262 - 15.9.1.1, i.e. upto 100,000,000 days on either side of
-//    Jan 1 1970. This is required so that we don't run into integer
-//    division of negative numbers.
-// c) there shouldn't be an overflow for 32-bit integers in the following
-//    operations.
+/// year_delta is an arbitrary number such that:
+/// a) year_delta = -1 (mod 400)
+/// b) year + year_delta > 0 for years in the range defined by
+///    ECMA 262 - 15.9.1.1, i.e. upto 100,000,000 days on either side of
+///    Jan 1 1970. This is required so that we don't run into integer
+///    division of negative numbers.
+/// c) there shouldn't be an overflow for 32-bit integers in the following
+///    operations.
 pub const DateCache_DaysFromYearMonth_year_delta: i32 = 399999;
 
 pub const DateCache_DaysFromYearMonth_base_day: i32 = 365 * (1970 + DateCache_DaysFromYearMonth_year_delta)
@@ -182,6 +188,7 @@ pub const DateCache_DaysFromYearMonth_base_day: i32 = 365 * (1970 + DateCache_Da
     + (1970 + DateCache_DaysFromYearMonth_year_delta) / 400;
 
 impl DateCache {
+    /// Breaks down the time value.
     pub unsafe fn BreakDownTime(
         this: *mut Self,
         time_ms: isize,
@@ -204,8 +211,8 @@ impl DateCache {
         *ms = time_in_day_ms % 1000;
     }
 
-    // Implements LocalTimeZonedjustment(t, isUTC)
-    // ECMA 262 - https://tc39.es/ecma262/#sec-local-time-zone-adjustment
+    /// Implements LocalTimeZonedjustment(t, isUTC)
+    /// ECMA 262 - https://tc39.es/ecma262/#sec-local-time-zone-adjustment
     pub unsafe fn GetLocalOffsetFromOS(this: *mut Self, mut time_ms: isize, is_utc: bool) -> i32 {
         let mut offset: f64;
         if (*v8_flags.p()).icu_timezone_data.to_bool() {
@@ -271,6 +278,8 @@ impl DateCache {
         rt::f64_to_i32(offset)
     }
 
+    /// Extends the after_ segment with the given point or resets it
+    /// if it starts later than the given time + kDefaultDSTDeltaInMs.
     #[inline]
     pub unsafe fn ExtendTheAfterSegment(this: *mut Self, time_ms: isize, offset_ms: i32) {
         if !Self::InvalidSegment(this, (*this).after_)
@@ -294,6 +303,7 @@ impl DateCache {
         }
     }
 
+    /// ECMA 262 - https://tc39.es/ecma262/#sec-local-time-zone-adjustment
     pub unsafe fn LocalOffsetInMs(this: *mut Self, time_ms: isize, is_utc: bool) -> i32 {
         if !is_utc {
             return ((**(this as *const *const DateCache_vtable)).GetLocalOffsetFromOS)(this, time_ms, is_utc);
@@ -359,6 +369,9 @@ impl DateCache {
             (*this).cache_usage_counter_ = (*this).cache_usage_counter_.wrapping_add(1);
             (*(*this).after_).last_used = (*this).cache_usage_counter_;
         }
+        // Now the time_ms is between before_->end_ms and after_->start_ms.
+        // Only one daylight savings offset change can occur in this interval.
+
         if (*(*this).before_).offset_ms == (*(*this).after_).offset_ms {
             // Merge two segments if they have the same offset.
             (*(*this).before_).end_ms = (*(*this).after_).end_ms;
@@ -378,6 +391,7 @@ impl DateCache {
                 if time_ms <= (*(*this).before_).end_ms {
                     return offset_ms;
                 }
+                // If we didn't return, we can't be in the last iteration.
             } else {
                 (*(*this).after_).start_ms = middle_sec;
                 if time_ms >= (*(*this).after_).start_ms {
@@ -387,12 +401,19 @@ impl DateCache {
                     (*this).after_ = temp;
                     return offset_ms;
                 }
+                // If we didn't return, we can't be in the last iteration.
             }
             i = i.wrapping_sub(1);
         }
+        // During the last iteration, we set middle_sec = time_ms and return via one
+        // of the two return statements above. Thus, we never end up here.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Sets the before_ and the after_ segments from the timezone offset cache
+    /// such that the before_ segment starts earlier than the given time and the
+    /// after_ segment start later than the given time. Both segments might be
+    /// invalid. The last_used counters of the before_ and after_ are updated.
     pub unsafe fn ProbeCache(this: *mut Self, time_ms: isize) {
         let mut before: *mut DateCache_CacheItem = std::ptr::null_mut::<DateCache_CacheItem>();
         let mut after: *mut DateCache_CacheItem = std::ptr::null_mut::<DateCache_CacheItem>();
@@ -436,6 +457,8 @@ impl DateCache {
         (*this).after_ = after;
     }
 
+    /// Finds the least recently used segment from the timezone offset cache that
+    /// is not equal to the given 'skip' segment.
     pub unsafe fn LeastRecentlyUsedCacheItem(
         this: *mut Self,
         skip: *mut DateCache_CacheItem,
@@ -457,7 +480,7 @@ impl DateCache {
     }
 }
 
-// ES6 section 20.3.1.1 Time Values and Time Range
+/// ES6 section 20.3.1.1 Time Values and Time Range
 pub const kMinYear: f64 = -1000000.0;
 
 pub const kMaxYear: f64 = 1e06;
@@ -474,6 +497,9 @@ pub const kMsPerMinute: f64 = 60000.0;
 
 pub const kMsPerHour_: f64 = 3600000.0;
 
+// Routines shared between Date and Temporal
+
+/// ES6 section 20.3.1.14 MakeDate (day, time)
 pub unsafe fn MakeDate(day: f64, time: f64) -> f64 {
     if isfinite_f64(day) && isfinite_f64(time) {
         return time + day * kMsPerDay;
@@ -481,6 +507,7 @@ pub unsafe fn MakeDate(day: f64, time: f64) -> f64 {
     f64::NAN
 }
 
+/// ES6 section 20.3.1.13 MakeDay (year, month, date)
 pub unsafe fn MakeDay(year: f64, month: f64, date: f64) -> f64 {
     if kMinYear <= year && year <= kMaxYear && (kMinMonth <= month && month <= kMaxMonth) && isfinite_f64(date) {
         let mut y = FastD2I(year);
@@ -517,14 +544,14 @@ pub unsafe fn MakeDay(year: f64, month: f64, date: f64) -> f64 {
     f64::NAN
 }
 
-// kYearDelta is an arbitrary number such that:
-// a) kYearDelta = -1 (mod 400)
-// b) year + kYearDelta > 0 for years in the range defined by
-//    ECMA 262 - 15.9.1.1, i.e. upto 100,000,000 days on either side of
-//    Jan 1 1970. This is required so that we don't run into integer
-//    division of negative numbers.
-// c) there shouldn't be an overflow for 32-bit integers in the following
-//    operations.
+/// kYearDelta is an arbitrary number such that:
+/// a) kYearDelta = -1 (mod 400)
+/// b) year + kYearDelta > 0 for years in the range defined by
+///    ECMA 262 - 15.9.1.1, i.e. upto 100,000,000 days on either side of
+///    Jan 1 1970. This is required so that we don't run into integer
+///    division of negative numbers.
+/// c) there shouldn't be an overflow for 32-bit integers in the following
+///    operations.
 pub const MakeDay_kYearDelta: i32 = 399999;
 
 pub const MakeDay_kBaseDay: i32 = 365 * (1970 + MakeDay_kYearDelta) + (1970 + MakeDay_kYearDelta) / 4
@@ -537,6 +564,7 @@ pub static MakeDay_kDayFromMonth_521: rt::Const<[i32; 12]> =
 pub static MakeDay_kDayFromMonth_525: rt::Const<[i32; 12]> =
     rt::Const::new([0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]);
 
+/// ES6 section 20.3.1.12 MakeTime (hour, min, sec, ms)
 pub unsafe fn MakeTime(hour: f64, min: f64, sec: f64, ms: f64) -> f64 {
     if isfinite_f64(hour) && isfinite_f64(min) && isfinite_f64(sec) && isfinite_f64(ms) {
         let h = DoubleToInteger(hour);
@@ -735,6 +763,7 @@ pub unsafe fn FormatDate_i32_i32_i32_i32_i32_i32_i32(
     core::mem::forget(_buffer);
 }
 
+/// ES6 section 20.3.4.41.1 ToDateString(tv)
 pub unsafe fn ToDateString(
     ret: *mut SmallVector_i8_128,
     time_val: f64,
@@ -893,7 +922,7 @@ pub unsafe fn ToDateString(
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// ES6 section 20.3.1.16 Date Time String Format
+/// ES6 section 20.3.1.16 Date Time String Format
 pub unsafe fn ParseDateTimeString(isolate: *mut Isolate, mut str_: DirectHandle<String_>) -> f64 {
     str_ = String_::Flatten_String__DirectHandle(isolate, str_, allocation_type::kYoung);
     rt::local!(out, [f64; DateParser::OUTPUT_SIZE as usize]);
@@ -947,19 +976,19 @@ pub struct DateCache_vtable {
 #[derive(Clone, Copy)]
 pub struct DateCache {
     pub vptr: *const rt::Table,
-    // Daylight Saving Time cache.
+    /// Daylight Saving Time cache.
     pub cache_: [DateCache_CacheItem; DateCache::kCacheSize as usize],
     pub cache_usage_counter_: i32,
     pub before_: *mut DateCache_CacheItem,
     pub after_: *mut DateCache_CacheItem,
     pub local_offset_ms_: i32,
-    // Year/Month/Day cache.
+    /// Year/Month/Day cache.
     pub ymd_valid_: bool,
     pub ymd_days_: i32,
     pub ymd_year_: i32,
     pub ymd_month_: i32,
     pub ymd_day_: i32,
-    // Timezone name cache
+    /// Timezone name cache
     pub tz_name_: *const i8,
     pub dst_tz_name_: *const i8,
     pub tz_cache_: *mut TimezoneCache,
@@ -995,14 +1024,14 @@ impl DateCache {
 
     pub const kMaxEpochTimeInMs: isize = kMaxInt as isize * 1000;
 
-    // The largest time that can be stored in JSDate.
+    /// The largest time that can be stored in JSDate.
     pub const kMaxTimeInMs: isize = 864000000 * 10000000;
 
-    // Conservative upper bound on time that can be stored in JSDate
-    // before UTC conversion.
+    /// Conservative upper bound on time that can be stored in JSDate
+    /// before UTC conversion.
     pub const kMaxTimeBeforeUTCInMs: isize = Self::kMaxTimeInMs + Self::kMsPerMonth;
 
-    // Sentinel that denotes an invalid local offset.
+    /// Sentinel that denotes an invalid local offset.
     pub const kInvalidLocalOffsetInMs: i32 = kMaxInt;
 
     #[inline]
@@ -1014,7 +1043,7 @@ impl DateCache {
         (*this).tz_cache_ = std::ptr::null_mut::<TimezoneCache>();
     }
 
-    // Computes floor(time_ms / kMsPerDay).
+    /// Computes floor(time_ms / kMsPerDay).
     #[inline]
     pub unsafe fn DaysFromTime(mut time_ms: isize) -> i32 {
         if time_ms < 0 {
@@ -1023,17 +1052,17 @@ impl DateCache {
         (time_ms / Self::kMsPerDay) as i32
     }
 
-    // Computes modulo(time_ms, kMsPerDay) given that
-    // days = floor(time_ms / kMsPerDay).
+    /// Computes modulo(time_ms, kMsPerDay) given that
+    /// days = floor(time_ms / kMsPerDay).
     #[inline]
     pub unsafe fn TimeInDay(time_ms: isize, days: i32) -> i32 {
         time_ms.wrapping_sub((days as isize).wrapping_mul(Self::kMsPerDay)) as i32
     }
 
-    // Performs the success path of the ECMA 262 TimeClip operation (when the
-    // value is within the range, truncates it to an integer). Returns false if
-    // the value is outside the range, and should be clipped to NaN.
-    // ECMA 262 - https://tc39.es/ecma262/#sec-timeclip TimeClip (time)
+    /// Performs the success path of the ECMA 262 TimeClip operation (when the
+    /// value is within the range, truncates it to an integer). Returns false if
+    /// the value is outside the range, and should be clipped to NaN.
+    /// ECMA 262 - https://tc39.es/ecma262/#sec-timeclip TimeClip (time)
     #[inline]
     pub unsafe fn TryTimeClip(time: *mut f64) -> bool {
         if -Self::kMaxTimeInMs as f64 <= *time && *time <= Self::kMaxTimeInMs as f64 {
@@ -1045,8 +1074,8 @@ impl DateCache {
         false
     }
 
-    // Given the number of days since the epoch, computes the weekday.
-    // ECMA 262 - 15.9.1.6.
+    /// Given the number of days since the epoch, computes the weekday.
+    /// ECMA 262 - 15.9.1.6.
     #[inline]
     pub unsafe fn Weekday(this: *mut Self, days: i32) -> i32 {
         let result = days.wrapping_add(4) % 7;
@@ -1072,42 +1101,42 @@ impl DateCache {
         *name
     }
 
-    // The offset of UTC from local time. Not always a whole number of minutes:
-    // local mean time offsets have second precision.
+    /// The offset of UTC from local time. Not always a whole number of minutes:
+    /// local mean time offsets have second precision.
     #[inline]
     pub unsafe fn TimezoneOffsetMs(this: *mut Self, time_ms: isize) -> i32 {
         time_ms.wrapping_sub(Self::ToLocal(this, time_ms)) as i32
     }
 
-    // ECMA 262 - https://tc39.es/ecma262/#sec-timezoneestring
+    /// ECMA 262 - https://tc39.es/ecma262/#sec-timezoneestring
     #[inline]
     pub unsafe fn TimezoneOffset(this: *mut Self, time_ms: isize) -> i32 {
         Self::TimezoneOffsetMs(this, time_ms) / Self::kMsPerMin
     }
 
-    // ECMA 262 - https://tc39.es/ecma262/#sec-localtime-t
-    // LocalTime(t) = t + LocalTZA(t, true)
+    /// ECMA 262 - https://tc39.es/ecma262/#sec-localtime-t
+    /// LocalTime(t) = t + LocalTZA(t, true)
     #[inline]
     pub unsafe fn ToLocal(this: *mut Self, time_ms: isize) -> isize {
         time_ms.wrapping_add(Self::LocalOffsetInMs(this, time_ms, true) as isize)
     }
 
-    // ECMA 262 - https://tc39.es/ecma262/#sec-utc-t
-    // UTC(t) = t - LocalTZA(t, false)
+    /// ECMA 262 - https://tc39.es/ecma262/#sec-utc-t
+    /// UTC(t) = t - LocalTZA(t, false)
     #[inline]
     pub unsafe fn ToUTC(this: *mut Self, time_ms: isize) -> isize {
         time_ms.wrapping_sub(Self::LocalOffsetInMs(this, time_ms, false) as isize)
     }
 
-    // Computes a time equivalent to the given time according
-    // to ECMA 262 - 15.9.1.9.
-    // The issue here is that some library calls don't work right for dates
-    // that cannot be represented using a non-negative signed 32 bit integer
-    // (measured in whole seconds based on the 1970 epoch).
-    // We solve this by mapping the time to a year with same leap-year-ness
-    // and same starting day for the year. The ECMAscript specification says
-    // we must do this, but for compatibility with other browsers, we use
-    // the actual year if it is in the range 1970..2037
+    /// Computes a time equivalent to the given time according
+    /// to ECMA 262 - 15.9.1.9.
+    /// The issue here is that some library calls don't work right for dates
+    /// that cannot be represented using a non-negative signed 32 bit integer
+    /// (measured in whole seconds based on the 1970 epoch).
+    /// We solve this by mapping the time to a year with same leap-year-ness
+    /// and same starting day for the year. The ECMAscript specification says
+    /// we must do this, but for compatibility with other browsers, we use
+    /// the actual year if it is in the range 1970..2037
     #[inline]
     pub unsafe fn EquivalentTime(this: *mut Self, time_ms: isize) -> isize {
         let days = Self::DaysFromTime(time_ms);
@@ -1121,10 +1150,10 @@ impl DateCache {
         (new_days as isize).wrapping_mul(Self::kMsPerDay).wrapping_add(time_within_day_ms as isize)
     }
 
-    // Returns an equivalent year in the range [2008-2035] matching
-    // - leap year,
-    // - week day of first day.
-    // ECMA 262 - 15.9.1.9.
+    /// Returns an equivalent year in the range [2008-2035] matching
+    /// - leap year,
+    /// - week day of first day.
+    /// ECMA 262 - 15.9.1.9.
     #[inline]
     pub unsafe fn EquivalentYear(this: *mut Self, year: i32) -> i32 {
         let week_day = Self::Weekday(this, Self::DaysFromYearMonth(this, year, 0));
@@ -1135,7 +1164,7 @@ impl DateCache {
         2008i32.wrapping_add(recent_year.wrapping_add(3 * 28).wrapping_sub(2008) % 28)
     }
 
-    // These functions are virtual so that we can override them when testing.
+    /// These functions are virtual so that we can override them when testing.
     #[inline]
     pub unsafe fn GetDaylightSavingsOffsetFromOS(this: *mut Self, time_sec: isize) -> i32 {
         let time_ms = time_sec.wrapping_mul(1000) as f64;
@@ -1145,16 +1174,16 @@ impl DateCache {
         ))
     }
 
-    // The implementation relies on the fact that no time zones have more than one
-    // time zone offset change (including DST offset changes) per 19 days. In
-    // Egypt in 2010 they decided to suspend DST during Ramadan. This led to a
-    // short interval where DST is in effect from September 10 to September 30.
+    /// The implementation relies on the fact that no time zones have more than one
+    /// time zone offset change (including DST offset changes) per 19 days. In
+    /// Egypt in 2010 they decided to suspend DST during Ramadan. This led to a
+    /// short interval where DST is in effect from September 10 to September 30.
     pub const kDefaultTimeZoneOffsetDeltaInMs: i32 = 19 * Self::kSecPerDay * 1000;
 
     pub const kCacheSize: i32 = 32;
 }
 
-// Stores a segment of time where time zone offset does not change.
+/// Stores a segment of time where time zone offset does not change.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateCache_CacheItem {
@@ -1165,8 +1194,8 @@ pub struct DateCache_CacheItem {
 }
 
 impl DateCache {
-    // Computes the daylight savings offset for the given time.
-    // ECMA 262 - 15.9.1.8
+    /// Computes the daylight savings offset for the given time.
+    /// ECMA 262 - 15.9.1.8
     #[inline]
     pub unsafe fn DaylightSavingsOffsetInMs(this: *mut Self, time_ms: isize) -> i32 {
         let time_sec: i32 = if time_ms >= 0 && time_ms <= Self::kMaxEpochTimeInMs {

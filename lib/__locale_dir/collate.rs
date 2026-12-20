@@ -11,6 +11,8 @@
 use crate::lib::__locale_dir::locale::locale_facet;
 use crate::lib::string::string;
 
+// template <class _CharT> class collate;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct collate_i8 {
@@ -29,8 +31,8 @@ pub struct collate_i8_vtable {
 }
 
 impl collate_i8 {
-    // FIXME(EricWF): The _LIBCPP_ALWAYS_INLINE is needed on Windows to work
-    // around a dllimport bug that expects an external instantiation.
+    /// FIXME(EricWF): The _LIBCPP_ALWAYS_INLINE is needed on Windows to work
+    /// around a dllimport bug that expects an external instantiation.
     #[inline(always)]
     pub unsafe fn transform(ret: *mut string, this: *const Self, __lo: *const i8, __hi: *const i8) {
         ((**(this as *const *const collate_i8_vtable)).do_transform)(ret, this, __lo, __hi);

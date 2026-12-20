@@ -112,7 +112,7 @@ pub unsafe fn __mismatch_vectorized_i8_ptr(
             __load_vector_i8x32_i8_ptr(__first2),
         ));
         return pair::<*mut i8, *mut i8>::__Cr_new_T_T_155_a811d(__first1.add(offset_3), __first2.add(offset_3));
-    }
+    } // else loop over the elements individually
     let pred = rt::room!(__equal_to);
     let proj = rt::room!(__identity);
     __mismatch_loop_i8_ptr_i8_ptr_d0b6(__first1, __last1, __first2, pred, proj, proj)

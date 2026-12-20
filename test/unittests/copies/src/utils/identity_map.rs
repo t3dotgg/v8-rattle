@@ -15,19 +15,19 @@ use crate::src::utils::identity_map::{
 };
 use crate::src::zone::zone::ZoneAllocationPolicy;
 
-// Implements an identity map from object addresses to a given value type {V}.
-// The map is robust w.r.t. garbage collection by synchronization with the
-// supplied {heap}.
-//
-//  * Keys are treated as strong roots.
-//  * The value type {V} must be reinterpret_cast'able to {uintptr_t}
-//  * The value type {V} must not be a heap type.
-//
-// Note: IdentityMap methods must not be called during the mark-compact phase
-// since rehashing there may lead to incorrect results.
-// Note: When using IdentityMap in concurrent settings, be aware that reads
-// (e.g. `Find`) may trigger lazy rehashing and thus must be treated as write
-// operations wrt synchronization.
+/// Implements an identity map from object addresses to a given value type {V}.
+/// The map is robust w.r.t. garbage collection by synchronization with the
+/// supplied {heap}.
+///
+///  * Keys are treated as strong roots.
+///  * The value type {V} must be reinterpret_cast'able to {uintptr_t}
+///  * The value type {V} must not be a heap type.
+///
+/// Note: IdentityMap methods must not be called during the mark-compact phase
+/// since rehashing there may lead to incorrect results.
+/// Note: When using IdentityMap in concurrent settings, be aware that reads
+/// (e.g. `Find`) may trigger lazy rehashing and thus must be treated as write
+/// operations wrt synchronization.
 impl rt::Destroy for internal_IdentityMap_77165<i32> {
     #[inline(always)]
     unsafe fn destroy(this: *mut internal_IdentityMap_77165<i32>) {
@@ -96,9 +96,9 @@ impl internal_IdentityMap_77165<i32> {
         IdentityMapBase::dtor(this as *mut IdentityMapBase);
     }
 
-    // TODO(ishell): consider removing virtual methods in favor of combining
-    // IdentityMapBase and IdentityMap into one class. This would also save
-    // space when sizeof(V) is less than sizeof(uintptr_t).
+    /// TODO(ishell): consider removing virtual methods in favor of combining
+    /// IdentityMapBase and IdentityMap into one class. This would also save
+    /// space when sizeof(V) is less than sizeof(uintptr_t).
     #[inline]
     pub unsafe fn internal_NewPointerArray_usize_usize_d2b3c(
         this: *mut Self,

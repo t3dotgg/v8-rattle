@@ -677,6 +677,7 @@ impl StringsStorageWithIsolate_Format_Test {
         let xy: *const i8 = c"xy".as_ptr();
         let stored_str = StringsStorage::GetFormatted(storage, c"%s".as_ptr(), rt::va!(xy));
         rt::check!(StringEq(c"xy".as_ptr(), stored_str), V8_Fatal, c"StringEq(\"xy\", stored_str)");
+        // Check that the string is copied.
         let _cmp = CmpNEImpl_const_i8_ptr_const_i8_ptr(xy, stored_str);
         rt::check!(_cmp, V8_Fatal, c"xy != stored_str");
         let formatted_str = StringsStorage::GetFormatted(storage, c"%s / %s".as_ptr(), rt::va!(xy, xy));
@@ -942,6 +943,7 @@ impl StringsStorageWithIsolate_Refcounting_Test {
         rt::check!(_cmp, V8_Fatal, c"storage.GetStringCountForTesting() == 1");
         let _cmp = CmpEQImpl_i32_usize(2, StringsStorage::GetStringSize(storage));
         rt::check!(_cmp, V8_Fatal, c"2 == storage.GetStringSize()");
+        // Ensure that we deduplicate the string.
         let _cmp = base_CmpEQImpl_T_T_424_c67f9::<i8>(a, b);
         rt::check!(_cmp, V8_Fatal, c"a == b");
         rt::check!(StringsStorage::Release(storage, a), V8_Fatal, c"storage.Release(a)");
@@ -1088,6 +1090,8 @@ impl StringsStorageWithIsolate_InvalidRelease_Test {
         rt::local!(storage, StringsStorage);
         StringsStorage::ctor(storage, (*v8_flags.p()).heap_snapshot_string_limit.value());
         let _storage = rt::guard(storage);
+        // If we attempt to release a string not being managed by the StringsStorage,
+        // return false.
         rt::check!(!StringsStorage::Release(storage, c"12".as_ptr()), V8_Fatal, c"!storage.Release(\"12\")");
     }
 }

@@ -15,6 +15,7 @@ pub unsafe fn PrefixSuccessor(prefix: *mut string) {
     while !string::__Cr_empty_const_672c8(prefix) {
         let c = string::back(prefix);
         if *c == -1 {
+            // char literal avoids signed/unsigned.
             string::pop_back(prefix);
         } else {
             *c = (*c).wrapping_add(1);

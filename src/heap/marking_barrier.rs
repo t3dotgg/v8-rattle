@@ -53,6 +53,8 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
 impl MarkingBarrier {
+    // Include the non-inl header before the rest of the headers.
+
     pub unsafe fn Write_CompressedHeapObjectSlot_0(
         this: *mut Self,
         host: Tagged_HeapObject,
@@ -135,6 +137,8 @@ impl MarkingBarrier {
 
     #[inline]
     pub unsafe fn MarkValueShared(this: *mut Self, value: Tagged_HeapObject) {
+        // Value is either in read-only space or shared heap.
+        // We should only reach this on client isolates (= worker isolates).
         // Mark shared object and push it onto shared heap worklist.
         if MarkingStateBase::<MarkingState, 0>::TryMark(&raw mut (*this).marking_state_.base, value) {
             MarkingWorklists_Local::Push(
@@ -231,11 +235,16 @@ impl MarkingBarrier {
             ),
             SourceLocation::CurrentIfDebug(),
         );
+        // If the host is in shared space, the target must be in the shared trusted
+        // space. No other edges indirect pointers are currently possible in shared
+        // space.
         if HeapLayout::InReadOnlySpace(value) {
             return;
         }
         if (*this).uses_shared_heap_ && !(*this).is_shared_space_isolate_ {
             if HeapLayout::InWritableSharedSpace(value) {
+                // References to the shared trusted space may only originate from the
+                // shared space.
                 rt::check!(
                     HeapLayout::InWritableSharedSpace(host),
                     V8_Fatal,
@@ -253,6 +262,8 @@ impl MarkingBarrier {
         // entries are updated after compacting GC.
     }
 
+    /// Only usable when there's no valid JS host object for this write, e.g., when
+    /// value is held alive from a global handle.
     pub unsafe fn WriteWithoutHost(this: *mut Self, value: Tagged_HeapObject) {
         // Without a shared heap and on the shared space isolate (= main isolate) all
         // objects are considered local.
@@ -474,7 +485,6 @@ pub unsafe fn DeactivateSpaces(heap: *mut Heap, marking_mode: MarkingMode) {
 }
 
 impl MarkingBarrier {
-    // static
     pub unsafe fn ActivateAll(heap: *mut Heap, is_compacting: bool) {
         ActivateSpaces(heap, marking_mode::kMajorMarking);
         IsolateSafepoint::internal_IterateLocalHeaps_Lambda_Lambda_40_97492(
@@ -540,7 +550,6 @@ impl MarkingBarrier_ActivateAll_Lambda_call_Lambda {
 }
 
 impl MarkingBarrier {
-    // static
     pub unsafe fn ActivateYoung(heap: *mut Heap) {
         ActivateSpaces(heap, marking_mode::kMinorMarking);
         IsolateSafepoint::internal_IterateLocalHeaps_Lambda_Lambda_40_35149(
@@ -587,7 +596,6 @@ impl MarkingBarrier {
         );
     }
 
-    // static
     pub unsafe fn DeactivateAll(heap: *mut Heap) {
         DeactivateSpaces(heap, marking_mode::kMajorMarking);
         IsolateSafepoint::internal_IterateLocalHeaps_Lambda_Lambda_40_1803a(
@@ -647,7 +655,6 @@ impl MarkingBarrier_DeactivateAll_Lambda_call_Lambda {
 }
 
 impl MarkingBarrier {
-    // static
     pub unsafe fn DeactivateYoung(heap: *mut Heap) {
         DeactivateSpaces(heap, marking_mode::kMinorMarking);
         IsolateSafepoint::internal_IterateLocalHeaps_Lambda_Lambda_40_e0301(
@@ -687,7 +694,6 @@ impl MarkingBarrier {
         );
     }
 
-    // static
     pub unsafe fn PublishAll(heap: *mut Heap) {
         IsolateSafepoint::internal_IterateLocalHeaps_Lambda_Lambda_40_47643(
             Heap::safepoint(heap),
@@ -745,7 +751,6 @@ impl MarkingBarrier_PublishAll_Lambda_call_Lambda {
 }
 
 impl MarkingBarrier {
-    // static
     pub unsafe fn PublishYoung(heap: *mut Heap) {
         IsolateSafepoint::internal_IterateLocalHeaps_Lambda_Lambda_40_b9fd5(
             Heap::safepoint(heap),

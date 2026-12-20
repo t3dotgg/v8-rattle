@@ -13,7 +13,7 @@ use crate::src::maglev::maglev_ir::{Float64Constant, NodeBase, ValueNode};
 use crate::src::zone::zone::Zone;
 
 impl NodeBase {
-    // Inputs must be initialized manually.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn New_Float64Constant_f64(zone: *mut Zone, input_count: usize, args: *mut f64) -> *mut Float64Constant {
         let node = Self::Allocate_Float64Constant_f64(zone, input_count, args);

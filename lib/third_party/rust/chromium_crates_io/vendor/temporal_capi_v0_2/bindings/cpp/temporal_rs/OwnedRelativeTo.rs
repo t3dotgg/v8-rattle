@@ -20,9 +20,9 @@ pub struct capi_OwnedRelativeTo {
     pub zoned: *mut ZonedDateTime,
 }
 
-// *
-// GetTemporalRelativeToOption can create fresh PlainDate/ZonedDateTimes by parsing them,
-// we need a way to produce that result.
+/// *
+/// GetTemporalRelativeToOption can create fresh PlainDate/ZonedDateTimes by parsing them,
+/// we need a way to produce that result.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct temporal_rs_OwnedRelativeTo {
@@ -152,6 +152,8 @@ impl temporal_rs_OwnedRelativeTo {
 
     #[inline]
     pub unsafe fn FromFFI(c_struct: capi_OwnedRelativeTo) -> Self {
+        // .date =
+        // .zoned =
         Self { date: unique_ptr_PlainDate::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::FromFFI(c_struct.date)), zoned: unique_ptr_ZonedDateTime::new_165(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::FromFFI(c_struct.zoned)) }
     }
 }

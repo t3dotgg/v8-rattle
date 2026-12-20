@@ -42,12 +42,13 @@ pub unsafe fn Builtin_Impl_BigIntConstructor(args: BuiltinArguments, isolate: *m
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kBigInt);
     if !IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Construct]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotConstructor,
                     FactoryBase::<Factory>::internal_BigInt_string_e2e96(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -64,7 +65,7 @@ pub unsafe fn Builtin_Impl_BigIntConstructor(args: BuiltinArguments, isolate: *m
     // [[Call]]
     let mut value = args.atOrUndefined(isolate, 1);
     if IsJSReceiver(value.internal_op_deref_const_2e33d()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if !JSReceiver::ToPrimitive_Handle(
             isolate,
             internal_Cast_T_SourceLocation_520_d4b93::<Object, JSReceiver>(value, SourceLocation::CurrentIfDebug()),
@@ -73,30 +74,30 @@ pub unsafe fn Builtin_Impl_BigIntConstructor(args: BuiltinArguments, isolate: *m
         .internal_To_T_const_80_722a3(&raw mut value)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
     }
     if IsNumber(value.internal_op_deref_const_2e33d()) {
-        let mut result__ = Handle::<BigInt>::new();
-        let isolate___3 = isolate;
+        let mut result = Handle::<BigInt>::new();
+        let isolate_4 = isolate;
         if !BigInt::FromNumber(isolate, DirectHandle::<Object>::internal_new_T_674_f08ef(value))
-            .internal_To_T_const_80_722a3(&raw mut result__)
+            .internal_To_T_const_80_722a3(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
-        Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+        Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
     } else {
-        let mut result___2 = Handle::<BigInt>::new();
-        let isolate___4 = isolate;
-        if !BigInt::FromObject_Handle(isolate, value).internal_To_T_const_80_722a3(&raw mut result___2) {
+        let mut result_2 = Handle::<BigInt>::new();
+        let isolate_5 = isolate;
+        if !BigInt::FromObject_Handle(isolate, value).internal_To_T_const_80_722a3(&raw mut result_2) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
             );
         }
-        Tagged_Object::new_TaggedImpl_1_usize(result___2.internal_op_deref_const_a21ff().base.base)
+        Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_a21ff().base.base)
     }
 }
 
@@ -112,35 +113,35 @@ pub unsafe fn Builtin_Impl_BigIntAsUintN(args: BuiltinArguments, isolate: *mut I
     let bits_obj = args.atOrUndefined(isolate, 1);
     let bigint_obj = args.atOrUndefined(isolate, 2);
     let mut bits = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToIndex_Object_Handle(isolate, bits_obj, message_template::kInvalidIndex)
         .internal_To_T_const_85_50569(&raw mut bits)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     let mut bigint = DirectHandle::<BigInt>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !BigInt::FromObject_Handle(isolate, bigint_obj).internal_To_T_const_85_50569(&raw mut bigint) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<BigInt>::new();
-    let isolate___3 = isolate;
+    let mut result = DirectHandle::<BigInt>::new();
+    let isolate_4 = isolate;
     if !BigInt::AsUintN(
         isolate,
         rt::f64_to_usize(Object::NumberValue_Tagged_Object(bits.internal_op_deref_const_1a7e3())),
         bigint,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -155,19 +156,19 @@ pub unsafe fn Builtin_Impl_BigIntAsIntN(args: BuiltinArguments, isolate: *mut Is
     let bits_obj = args.atOrUndefined(isolate, 1);
     let bigint_obj = args.atOrUndefined(isolate, 2);
     let mut bits = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToIndex_Object_Handle(isolate, bits_obj, message_template::kInvalidIndex)
         .internal_To_T_const_85_50569(&raw mut bits)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     let mut bigint = DirectHandle::<BigInt>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !BigInt::FromObject_Handle(isolate, bigint_obj).internal_To_T_const_85_50569(&raw mut bigint) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -209,12 +210,13 @@ pub unsafe fn ThisBigIntValue(isolate: *mut Isolate, value: Handle<Object>, call
             ));
         }
     }
-    let isolate__ = isolate;
+    // 3. Throw a TypeError exception.
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kNotGeneric,
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -243,10 +245,10 @@ pub unsafe fn BigIntToStringImpl(
 ) -> Tagged_Object {
     // 1. Let x be ? thisBigIntValue(this value).
     let mut x = DirectHandle::<BigInt>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !ThisBigIntValue(isolate, receiver, builtin_name).internal_To_T_const_85_50569(&raw mut x) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     // 2. If radix is not present, let radixNumber be 10.
@@ -255,22 +257,22 @@ pub unsafe fn BigIntToStringImpl(
     if !IsUndefined(radix.internal_op_deref_const_2e33d()) {
         // 4. Else, let radixNumber be ? ToInteger(radix).
         let mut radix_double = 0.0f64;
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if !Maybe::<f64>::v8_To_T_const_78c1d(
             &Object::IntegerValue_Object_Handle(isolate, radix),
             &raw mut radix_double,
         ) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
         // 5. If radixNumber < 2 or radixNumber > 36, throw a RangeError exception.
         if radix_double < 2.0 || radix_double > 36.0 {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             return Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___3), message_template::kToRadixFormatRange)
+                    Factory::NewRangeError(Isolate::factory(isolate_4), message_template::kToRadixFormatRange)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -281,14 +283,16 @@ pub unsafe fn BigIntToStringImpl(
         }
         radix_number = rt::f64_to_i32(radix_double);
     }
-    let mut result__ = Handle::<String_>::new();
-    let isolate___4 = isolate;
-    if !BigInt::ToString(isolate, x, radix_number, kThrowOnError).internal_To_T_const_80_722a3(&raw mut result__) {
+    // Return the String representation of this Number value using the radix
+    // specified by radixNumber.
+    let mut result = Handle::<String_>::new();
+    let isolate_5 = isolate;
+    if !BigInt::ToString(isolate, x, radix_number, kThrowOnError).internal_To_T_const_80_722a3(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }
 
 impl CppBuiltin {
@@ -310,16 +314,16 @@ pub unsafe fn Builtin_Impl_BigIntPrototypeToLocaleString(
     let method_name: *const i8 = c"BigInt.prototype.toLocaleString".as_ptr();
     // 1. Let x be ? thisBigIntValue(this value).
     let mut x = Handle::<BigInt>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !ThisBigIntValue(isolate, Handle::<Object>::new_T_172::<JSAny>(args.receiver()), method_name)
         .internal_To_T_const_80_722a3(&raw mut x)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_3 = isolate;
     if !Intl::NumberToLocaleString(
         isolate,
         Handle::<Object>::new_T_172::<BigInt>(x),
@@ -327,13 +331,13 @@ pub unsafe fn Builtin_Impl_BigIntPrototypeToLocaleString(
         DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2)),
         method_name,
     )
-    .internal_To_T_const_289_0bbc7(&raw mut result__)
+    .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -363,18 +367,18 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_BigIntPrototypeValueOf(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut result__ = Handle::<BigInt>::new();
-    let isolate__ = isolate;
+    let mut result = Handle::<BigInt>::new();
+    let isolate_2 = isolate;
     if !ThisBigIntValue(
         isolate,
         Handle::<Object>::new_T_172::<JSAny>(args.receiver()),
         c"BigInt.prototype.valueOf".as_ptr(),
     )
-    .internal_To_T_const_80_722a3(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
 }

@@ -50,8 +50,8 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneUnorderedMap_FunctionSig_ModuleTypeIndex, ZoneVector};
 
-// Emit a section code and the size as a padded varint that can be patched
-// later.
+/// Emit a section code and the size as a padded varint that can be patched
+/// later.
 pub unsafe fn EmitSection(code: SectionCode, buffer: *mut ZoneBuffer) -> usize {
     // Emit the section code.
     ZoneBuffer::write_u8(buffer, code as u8);
@@ -59,7 +59,7 @@ pub unsafe fn EmitSection(code: SectionCode, buffer: *mut ZoneBuffer) -> usize {
     ZoneBuffer::reserve_u32v(buffer)
 }
 
-// Patch the size of a section after it's finished.
+/// Patch the size of a section after it's finished.
 pub unsafe fn FixupSection(buffer: *mut ZoneBuffer, start: usize) {
     ZoneBuffer::patch_u32v(
         buffer,
@@ -239,6 +239,7 @@ impl WasmFunctionBuilder {
 
     pub unsafe fn EmitU64V(this: *mut Self, val: usize) { ZoneBuffer::write_u64v(&raw mut (*this).body_, val); }
 
+    /// Building methods.
     pub unsafe fn SetSignature(this: *mut Self, sig: *const Signature<ValueType>) {
         LocalDeclEncoder::set_sig(&raw mut (*this).locals_, sig);
         (*this).signature_index_ = WasmModuleBuilder::AddSignature((*this).builder_, sig, true, kNoSuperType);
@@ -289,8 +290,8 @@ impl WasmFunctionBuilder {
             ZoneBuffer::write_u8(&raw mut (*this).body_, kSimdPrefix as u8);
             ZoneBuffer::write_u32v(&raw mut (*this).body_, opcode & 0xFFF);
         } else {
-            ZoneBuffer::write_u8(&raw mut (*this).body_, (opcode as i32 >> 8) as u8);
-            ZoneBuffer::write_u32v(&raw mut (*this).body_, opcode & 0xff);
+            ZoneBuffer::write_u8(&raw mut (*this).body_, (opcode as i32 >> 8) as u8); // Prefix.
+            ZoneBuffer::write_u32v(&raw mut (*this).body_, opcode & 0xff); // LEB encoded tail.
         }
     }
 
@@ -366,7 +367,11 @@ impl WasmFunctionBuilder {
             &raw const call,
         );
         let mut placeholder_bytes: [u8; kMaxVarInt32Size] = [0, 0, 0, 0, 0];
-        Self::EmitCode_u8_ptr(this, &raw mut placeholder_bytes as *const u8, size_of::<[i8; 5]>() as u32);
+        Self::EmitCode_u8_ptr(
+            this,
+            &raw mut placeholder_bytes as *const u8,
+            rt::len(&raw const placeholder_bytes) as u32,
+        );
     }
 
     pub unsafe fn EmitFromInitializerExpression(this: *mut Self, init_expr: *const WasmInitExpr) {
@@ -389,7 +394,7 @@ impl WasmFunctionBuilder {
         ZoneBuffer::EnsureSpace(buffer, locals_size);
         let ptr = ZoneBuffer::pos_ptr(buffer);
         LocalDeclEncoder::Emit(&raw const (*this).locals_, *ptr);
-        *ptr = (*ptr).add(locals_size);
+        *ptr = (*ptr).add(locals_size); // UGLY: manual bump of position pointer
         if ZoneBuffer::size(&raw const (*this).body_) > 0 {
             let base = ZoneBuffer::offset(buffer);
             ZoneBuffer::write(
@@ -492,6 +497,7 @@ impl WasmModuleBuilder {
         }
     }
 
+    /// Does not deduplicate function signatures.
     pub unsafe fn ForceAddSignature(
         this: *mut Self,
         mut sig: *const Signature<ValueType>,
@@ -516,6 +522,7 @@ impl WasmModuleBuilder {
         index
     }
 
+    /// Adds the signature to the module if it does not already exist.
     pub unsafe fn AddSignature(
         this: *mut Self,
         sig: *const Signature<ValueType>,
@@ -573,6 +580,10 @@ impl WasmModuleBuilder {
         ModuleTypeIndex { base: TypeIndex { index } }
     }
 
+    /// Increase the starting size of the table at {table_index} by {count}. Also
+    /// increases the maximum table size if needed. Returns the former starting
+    /// size, or the maximum uint32_t value if the maximum table size has been
+    /// exceeded.
     pub unsafe fn IncreaseTableMinSize(this: *mut Self, table_index: u32, count: u32) -> u32 {
         let old_min_size =
             (*ZoneVector::<WasmModuleBuilder_WasmTable>::op_index(&raw mut (*this).tables_, table_index as usize))
@@ -707,6 +718,8 @@ impl WasmModuleBuilder {
         ZoneVector::<WasmModuleBuilder_WasmMemory>::size(&raw const (*this).memories_).wrapping_sub(1) as u32
     }
 
+    /// Add an element segment to this {WasmModuleBuilder}. {segment}'s enties
+    /// have to be initialized.
     pub unsafe fn AddElementSegment(this: *mut Self, segment: *mut WasmModuleBuilder_WasmElemSegment) -> u32 {
         ZoneVector::<WasmModuleBuilder_WasmElemSegment>::push_back_WasmElemSegment_ref(
             &raw mut (*this).element_segments_,
@@ -716,6 +729,8 @@ impl WasmModuleBuilder {
             as u32
     }
 
+    /// Helper method to create an active segment with one function. Assumes that
+    /// table segment at {table_index} is typed as funcref.
     pub unsafe fn SetIndirectFunction(
         this: *mut Self,
         table_index: u32,
@@ -742,6 +757,7 @@ impl WasmModuleBuilder {
         }
     }
 
+    /// Building methods.
     pub unsafe fn AddImport_FunctionSig_ptr(
         this: *mut Self,
         name: basic_string_view<i8, char_traits_i8>,
@@ -897,21 +913,21 @@ impl WasmModuleBuilder_ImportWriter {
         while i < ZoneVector::<WasmModuleBuilder_WasmFunctionImport>::size(imports) {
             end = Self::NextGroupEnd_WasmFunctionImport(imports, i);
             let first = ZoneVector::<WasmModuleBuilder_WasmFunctionImport>::op_index_const(imports, i);
-            ZoneBuffer::write_string((*this).buffer_, (*first).module);
+            ZoneBuffer::write_string((*this).buffer_, (*first).module); // module name
             match (*first).encoding {
                 wasm_module_builder_import_encoding::kRegular => {
-                    ZoneBuffer::write_string((*this).buffer_, (*first).name);
+                    ZoneBuffer::write_string((*this).buffer_, (*first).name); // field name
                     Self::WriteType_WasmFunctionImport_ref(this, first);
                 }
                 wasm_module_builder_import_encoding::kCompactByModule => {
-                    ZoneBuffer::write_u8((*this).buffer_, 0);
+                    ZoneBuffer::write_u8((*this).buffer_, 0); // empty field name
                     ZoneBuffer::write_u8((*this).buffer_, kCompactImportByModule);
                     ZoneBuffer::write_size((*this).buffer_, end.wrapping_sub(i));
                     for j in i..end {
                         ZoneBuffer::write_string(
                             (*this).buffer_,
                             (*ZoneVector::<WasmModuleBuilder_WasmFunctionImport>::op_index_const(imports, j)).name,
-                        );
+                        ); // field name
                         Self::WriteType_WasmFunctionImport_ref(
                             this,
                             ZoneVector::<WasmModuleBuilder_WasmFunctionImport>::op_index_const(imports, j),
@@ -919,7 +935,7 @@ impl WasmModuleBuilder_ImportWriter {
                     }
                 }
                 wasm_module_builder_import_encoding::kCompactByModuleAndType => {
-                    ZoneBuffer::write_u8((*this).buffer_, 0);
+                    ZoneBuffer::write_u8((*this).buffer_, 0); // empty field name
                     ZoneBuffer::write_u8((*this).buffer_, kCompactImportByModuleAndType);
                     Self::WriteType_WasmFunctionImport_ref(this, first);
                     ZoneBuffer::write_size((*this).buffer_, end.wrapping_sub(i));
@@ -927,7 +943,7 @@ impl WasmModuleBuilder_ImportWriter {
                         ZoneBuffer::write_string(
                             (*this).buffer_,
                             (*ZoneVector::<WasmModuleBuilder_WasmFunctionImport>::op_index_const(imports, j)).name,
-                        );
+                        ); // field name
                     }
                 }
                 _ => {}
@@ -946,21 +962,21 @@ impl WasmModuleBuilder_ImportWriter {
         while i < ZoneVector::<WasmModuleBuilder_WasmGlobalImport>::size(imports) {
             end = Self::NextGroupEnd_WasmGlobalImport(imports, i);
             let first = ZoneVector::<WasmModuleBuilder_WasmGlobalImport>::op_index_const(imports, i);
-            ZoneBuffer::write_string((*this).buffer_, (*first).module);
+            ZoneBuffer::write_string((*this).buffer_, (*first).module); // module name
             match (*first).encoding {
                 wasm_module_builder_import_encoding::kRegular => {
-                    ZoneBuffer::write_string((*this).buffer_, (*first).name);
+                    ZoneBuffer::write_string((*this).buffer_, (*first).name); // field name
                     Self::WriteType(this, first);
                 }
                 wasm_module_builder_import_encoding::kCompactByModule => {
-                    ZoneBuffer::write_u8((*this).buffer_, 0);
+                    ZoneBuffer::write_u8((*this).buffer_, 0); // empty field name
                     ZoneBuffer::write_u8((*this).buffer_, kCompactImportByModule);
                     ZoneBuffer::write_size((*this).buffer_, end.wrapping_sub(i));
                     for j in i..end {
                         ZoneBuffer::write_string(
                             (*this).buffer_,
                             (*ZoneVector::<WasmModuleBuilder_WasmGlobalImport>::op_index_const(imports, j)).name,
-                        );
+                        ); // field name
                         Self::WriteType(
                             this,
                             ZoneVector::<WasmModuleBuilder_WasmGlobalImport>::op_index_const(imports, j),
@@ -968,7 +984,7 @@ impl WasmModuleBuilder_ImportWriter {
                     }
                 }
                 wasm_module_builder_import_encoding::kCompactByModuleAndType => {
-                    ZoneBuffer::write_u8((*this).buffer_, 0);
+                    ZoneBuffer::write_u8((*this).buffer_, 0); // empty field name
                     ZoneBuffer::write_u8((*this).buffer_, kCompactImportByModuleAndType);
                     Self::WriteType(this, first);
                     ZoneBuffer::write_size((*this).buffer_, end.wrapping_sub(i));
@@ -976,7 +992,7 @@ impl WasmModuleBuilder_ImportWriter {
                         ZoneBuffer::write_string(
                             (*this).buffer_,
                             (*ZoneVector::<WasmModuleBuilder_WasmGlobalImport>::op_index_const(imports, j)).name,
-                        );
+                        ); // field name
                     }
                 }
                 _ => {}
@@ -1072,10 +1088,14 @@ impl WasmModuleBuilder_ImportWriter {
 }
 
 impl WasmModuleBuilder {
+    /// Writing methods.
     pub unsafe fn WriteTo(this: *const Self, mut buffer: *mut ZoneBuffer) {
         // == Emit magic =============================================================
         ZoneBuffer::write_u32(buffer, kWasmMagic);
         ZoneBuffer::write_u32(buffer, kWasmVersion);
+        // == Emit types =============================================================
+        // Check that the last `StartRecursiveTypeGroup()` was followed by
+        // `EndRecursiveTypeGroup()`.
         if !ZoneVector::<TypeDefinition>::empty(&raw const (*this).types_) {
             let start = EmitSection(kTypeSectionCode, buffer);
             // Every recursion group occupies one type entry.
@@ -1242,8 +1262,8 @@ impl WasmModuleBuilder {
                 ZoneVector::<WasmModuleBuilder_WasmTable>::end_const(&raw const (*this).tables_),
             ) {
                 if __Cr_optional_15d95::<WasmInitExpr>::__Cr_to_bool_const_7821f(&raw const (*table).init) {
-                    ZoneBuffer::write_u8(buffer, 0x40);
-                    ZoneBuffer::write_u8(buffer, 0);
+                    ZoneBuffer::write_u8(buffer, 0x40); // table-with-initializer
+                    ZoneBuffer::write_u8(buffer, 0); // reserved byte
                 }
                 WriteValueType(buffer, &raw const (*table).type_);
                 let limits_byte = (if WasmModuleBuilder_WasmTable::is_table64(table) { 4i32 } else { 0i32 }
@@ -1429,7 +1449,7 @@ impl WasmModuleBuilder {
             WasmModuleBuilder_WriteTo_Lambda_989 { _empty: 0 },
         ) {
             ZoneBuffer::write_u8(buffer, kDataCountSectionCode as u8);
-            ZoneBuffer::write_u32v(buffer, 1);
+            ZoneBuffer::write_u32v(buffer, 1); // section length
             ZoneBuffer::write_u32v(
                 buffer,
                 ZoneVector::<WasmModuleBuilder_WasmDataSegment>::size(&raw const (*this).data_segments_) as u32,
@@ -1461,8 +1481,8 @@ impl WasmModuleBuilder {
                 rt::local!(segment, WasmModuleBuilder_WasmDataSegment);
                 WasmModuleBuilder_WasmDataSegment::wasm_ctor_WasmDataSegment_ref_d26f7(segment, at_13);
                 if (*segment).is_active {
-                    ZoneBuffer::write_u8(buffer, 0);
-                    ZoneBuffer::write_u8(buffer, kExprI32Const as u8);
+                    ZoneBuffer::write_u8(buffer, 0); // linear memory segment
+                    ZoneBuffer::write_u8(buffer, kExprI32Const as u8); // constant expression for dest
                     ZoneBuffer::write_u32v(buffer, (*segment).dest);
                     ZoneBuffer::write_u8(buffer, kExprEnd as u8);
                 } else {
@@ -1696,7 +1716,7 @@ impl ZoneBuffer {
         off
     }
 
-    // Patch a (padded) u32v at the given offset to be the given value.
+    /// Patch a (padded) u32v at the given offset to be the given value.
     #[inline]
     pub unsafe fn patch_u32v(this: *mut Self, offset: usize, mut val: u32) {
         let mut ptr = (*this).buffer_.add(offset);
@@ -1776,13 +1796,13 @@ pub struct WasmFunctionBuilder {
 }
 
 impl WasmFunctionBuilder {
-    // Some instructions need an "s33" heaptype immediate.
+    /// Some instructions need an "s33" heaptype immediate.
     #[inline]
     pub unsafe fn EmitI32V_ModuleTypeIndex(this: *mut Self, index: ModuleTypeIndex) {
         Self::EmitI32V(this, index.base.index as i32);
     }
 
-    // Some instructions need a u32 type index immediate.
+    /// Some instructions need a u32 type index immediate.
     #[inline]
     pub unsafe fn EmitU32V_ModuleTypeIndex(this: *mut Self, index: ModuleTypeIndex) {
         Self::EmitU32V(this, index.base.index);
@@ -1843,8 +1863,8 @@ impl WasmModuleBuilder {
     }
 }
 
-// Static representation of wasm element segment (table initializer). This is
-// different than the version in wasm-module.h.
+/// Static representation of wasm element segment (table initializer). This is
+/// different than the version in wasm-module.h.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleBuilder_WasmElemSegment {
@@ -1857,8 +1877,11 @@ pub struct WasmModuleBuilder_WasmElemSegment {
 
 pub type WasmModuleBuilder_WasmElemSegment_Status = u32;
 impl WasmModuleBuilder_WasmElemSegment {
+    /// copied automatically during instantiation.
     pub const kStatusActive: WasmModuleBuilder_WasmElemSegment_Status = 0;
+    /// copied explicitly after instantiation.
     pub const kStatusPassive: WasmModuleBuilder_WasmElemSegment_Status = 1;
+    /// purely declarative and never copied.
     pub const kStatusDeclarative: WasmModuleBuilder_WasmElemSegment_Status = 2;
 }
 
@@ -1880,7 +1903,7 @@ impl WasmModuleBuilder_WasmElemSegment_Entry {
 }
 
 impl WasmModuleBuilder_WasmElemSegment {
-    // Construct an active segment.
+    /// Construct an active segment.
     #[inline]
     pub unsafe fn ctor_Zone_ptr_ValueType_u32_WasmInitExpr(
         this: *mut Self,
@@ -1896,8 +1919,8 @@ impl WasmModuleBuilder_WasmElemSegment {
         (*this).status = Self::kStatusActive;
     }
 
-    // Construct a passive or declarative segment, which has no table
-    // index or offset.
+    /// Construct a passive or declarative segment, which has no table
+    /// index or offset.
     #[inline]
     pub unsafe fn ctor_Zone_ptr_ValueType_bool_WasmInitExpr(
         this: *mut Self,
@@ -1943,8 +1966,8 @@ impl WasmModuleBuilder {
         Self::AddExport_ImportExportKindCode(this, name, kExternalFunction, WasmFunctionBuilder::func_index(builder));
     }
 
-    // Start a recursive type group; must be followed by `EndRecursiveTypeGroup()`
-    // after adding all types of the recursion group.
+    /// Start a recursive type group; must be followed by `EndRecursiveTypeGroup()`
+    /// after adding all types of the recursion group.
     #[inline]
     pub unsafe fn StartRecursiveTypeGroup(this: *mut Self) {
         (*this).current_recursive_group_start_ =
@@ -1954,6 +1977,7 @@ impl WasmModuleBuilder {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn EndRecursiveTypeGroup(this: *mut Self) {
+        // Make sure we are in a recursive group.
         let mut num_types_in_recgroup = checked_cast_u32_CheckOnFailure_usize(
             ZoneVector::<TypeDefinition>::size(&raw const (*this).types_)
                 .wrapping_sub((*this).current_recursive_group_start_ as usize),
@@ -1994,11 +2018,11 @@ impl WasmModuleBuilder {
         Self::IsSignature(this, index.base.index)
     }
 
-    // Useful both for retrieving generated types, and for setting rarely-used
-    // fields on recently added types.
-    // This is UNSAFE in the sense that the pointer becomes stale if more types
-    // are added. (We could devise a more robust mechanism, but for fuzzer-only
-    // code we don't want to over-engineer it.)
+    /// Useful both for retrieving generated types, and for setting rarely-used
+    /// fields on recently added types.
+    /// This is UNSAFE in the sense that the pointer becomes stale if more types
+    /// are added. (We could devise a more robust mechanism, but for fuzzer-only
+    /// code we don't want to over-engineer it.)
     #[inline]
     pub unsafe fn GetType_Unsafe(this: *mut Self, index: ModuleTypeIndex) -> *mut TypeDefinition {
         ZoneVector::<TypeDefinition>::op_index(&raw mut (*this).types_, index.base.index as usize)
@@ -2180,7 +2204,7 @@ pub struct WasmModuleBuilder_WasmFunctionImport {
 pub struct WasmModuleBuilder_WasmGlobalImport {
     pub module: basic_string_view<i8, char_traits_i8>,
     pub name: basic_string_view<i8, char_traits_i8>,
-    // TODO(manoskouk): Extend to full value type.
+    /// TODO(manoskouk): Extend to full value type.
     pub type_code: ValueTypeCode,
     pub mutability: bool,
     pub encoding: WasmModuleBuilder_ImportEncoding,
@@ -2191,6 +2215,7 @@ pub struct WasmModuleBuilder_WasmGlobalImport {
 pub struct WasmModuleBuilder_WasmExport {
     pub name: basic_string_view<i8, char_traits_i8>,
     pub kind: ImportExportKindCode,
+    /// Can be negative for re-exported imports.
     pub index: i32,
 }
 

@@ -93,6 +93,8 @@ impl ScopeTestHelper {
         scope_local: *mut Variable,
         precise_maybe_assigned: bool,
     ) {
+        // Sanity check the variable name. If this fails, the variable order
+        // is not deterministic.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             AstRawString::length(Variable::raw_name(scope_local)),
             AstRawString::length(Variable::raw_name(baseline_local)),
@@ -123,8 +125,8 @@ impl ScopeTestHelper {
         }
     }
 
-    // Finds a scope given a start point and directions to it (which inner scope
-    // to pick).
+    /// Finds a scope given a start point and directions to it (which inner scope
+    /// to pick).
     #[inline]
     pub unsafe fn FindScope(mut scope: *mut Scope, location: *const vector_BigO) -> *mut Scope {
         for mut n in rt::values(vector_BigO::begin_const(location).__i_, vector_BigO::end_const(location).__i_) {

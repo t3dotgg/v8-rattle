@@ -14,7 +14,6 @@ impl LivenessBroker {
 }
 
 impl LivenessBrokerFactory {
-    // static
     pub unsafe fn Create() -> LivenessBroker { rt::zeroed!(LivenessBroker) }
 }
 

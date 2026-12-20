@@ -738,12 +738,31 @@ use crate::src::zone::zone_containers::{SmallZoneVector_InlinedAllocation_ptr_2,
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
 
-// Returns:  true if __x is a left child of its parent, else false
-// Precondition:  __x != nullptr.
+//
+// _NodePtr algorithms
+//
+// The algorithms taking _NodePtr are red black tree algorithms.  Those
+// algorithms taking a parameter named __root should assume that __root
+// points to a proper red black tree (unless otherwise specified).
+//
+// Each algorithm herein assumes that __root->__parent_ points to a non-null
+// structure which has a member __left_ which points back to __root.  No other
+// member is read or written to at __root->__parent_.
+//
+// __root->__parent_ will be referred to below (in comments only) as end_node.
+// end_node->__left_ is an externably accessible lvalue for __root, and can be
+// changed by node insertion and removal (without explicit reference to end_node).
+//
+// All nodes (with the exception of end_node), even the node referred to as
+// __root, have a non-null __parent_ field.
+//
+
+/// Returns:  true if __x is a left child of its parent, else false
+/// Precondition:  __x != nullptr.
 #[inline]
 pub unsafe fn __tree_is_left_child(__x: *mut __tree_node_base_void_ptr) -> bool { __x == (*(*__x).__parent_).__left_ }
 
-// Returns:  pointer to the left-most node under __x.
+/// Returns:  pointer to the left-most node under __x.
 #[inline]
 pub unsafe fn __tree_min(mut __x: *mut __tree_node_base_void_ptr) -> *mut __tree_node_base_void_ptr {
     while !(*__x).base.__left_.is_null() {
@@ -752,7 +771,7 @@ pub unsafe fn __tree_min(mut __x: *mut __tree_node_base_void_ptr) -> *mut __tree
     __x
 }
 
-// Returns:  pointer to the right-most node under __x.
+/// Returns:  pointer to the right-most node under __x.
 #[inline]
 pub unsafe fn __tree_max(mut __x: *mut __tree_node_base_void_ptr) -> *mut __tree_node_base_void_ptr {
     while !(*__x).__right_.is_null() {
@@ -761,7 +780,7 @@ pub unsafe fn __tree_max(mut __x: *mut __tree_node_base_void_ptr) -> *mut __tree
     __x
 }
 
-// Returns:  pointer to the next in-order node after __x.
+/// Returns:  pointer to the next in-order node after __x.
 pub unsafe fn __tree_next(mut __x: *mut __tree_node_base_void_ptr) -> *mut __tree_node_base_void_ptr {
     if !(*__x).__right_.is_null() {
         return __tree_min((*__x).__right_);
@@ -772,11 +791,11 @@ pub unsafe fn __tree_next(mut __x: *mut __tree_node_base_void_ptr) -> *mut __tre
     __tree_node_base_void_ptr::__parent_unsafe(__x)
 }
 
-// __tree_next_iter and __tree_prev_iter implement iteration through the tree. The order is as follows:
-// left sub-tree -> node -> right sub-tree. When the right-most node of a sub-tree is reached, we walk up the tree until
-// we find a node where we were in the left sub-tree. We are _always_ in a left sub-tree, since the __end_node_ points
-// to the actual root of the tree through a __left_ pointer. Incrementing the end() pointer is UB, so we can assume that
-// never happens.
+/// __tree_next_iter and __tree_prev_iter implement iteration through the tree. The order is as follows:
+/// left sub-tree -> node -> right sub-tree. When the right-most node of a sub-tree is reached, we walk up the tree until
+/// we find a node where we were in the left sub-tree. We are _always_ in a left sub-tree, since the __end_node_ points
+/// to the actual root of the tree through a __left_ pointer. Incrementing the end() pointer is UB, so we can assume that
+/// never happens.
 #[inline]
 pub unsafe fn __tree_next_iter(
     mut __x: *mut __tree_node_base_void_ptr,
@@ -793,8 +812,8 @@ pub unsafe fn __tree_next_iter(
     __Cr___static_fancy_pointer_cast_T_245_ec713::<__tree_end_node___tree_node_base_void_ptr_ptr>((*__x).__parent_)
 }
 
-// Returns:  pointer to the previous in-order node before __x.
-// Note: __x may be the end node.
+/// Returns:  pointer to the previous in-order node before __x.
+/// Note: __x may be the end node.
 #[inline]
 pub unsafe fn __tree_prev_iter_dacf(
     __x: *mut __tree_end_node___tree_node_base_void_ptr_ptr,
@@ -812,8 +831,8 @@ pub unsafe fn __tree_prev_iter_dacf(
     __tree_node_base_void_ptr::__parent_unsafe(xx)
 }
 
-// Effects:  Makes __x->__right_ the subtree root with __x as its left child
-//           while preserving in-order order.
+/// Effects:  Makes __x->__right_ the subtree root with __x as its left child
+///           while preserving in-order order.
 pub unsafe fn __tree_left_rotate(__x: *mut __tree_node_base_void_ptr) {
     let y = (*__x).__right_;
     (*__x).__right_ = (*y).base.__left_;
@@ -830,8 +849,8 @@ pub unsafe fn __tree_left_rotate(__x: *mut __tree_node_base_void_ptr) {
     __tree_node_base_void_ptr::__set_parent(__x, y);
 }
 
-// Effects:  Makes __x->__left_ the subtree root with __x as its right child
-//           while preserving in-order order.
+/// Effects:  Makes __x->__left_ the subtree root with __x as its right child
+///           while preserving in-order order.
 pub unsafe fn __tree_right_rotate(__x: *mut __tree_node_base_void_ptr) {
     let y = (*__x).base.__left_;
     (*__x).base.__left_ = (*y).__right_;
@@ -848,13 +867,13 @@ pub unsafe fn __tree_right_rotate(__x: *mut __tree_node_base_void_ptr) {
     __tree_node_base_void_ptr::__set_parent(__x, y);
 }
 
-// Effects:  Rebalances __root after attaching __x to a leaf.
-// Precondition:  __x has no children.
-//                __x == __root or == a direct or indirect child of __root.
-//                If __x were to be unlinked from __root (setting __root to
-//                  nullptr if __root == __x), __tree_invariant(__root) == true.
-// Postcondition: __tree_invariant(end_node->__left_) == true.  end_node->__left_
-//                may be different than the value passed in as __root.
+/// Effects:  Rebalances __root after attaching __x to a leaf.
+/// Precondition:  __x has no children.
+///                __x == __root or == a direct or indirect child of __root.
+///                If __x were to be unlinked from __root (setting __root to
+///                  nullptr if __root == __x), __tree_invariant(__root) == true.
+/// Postcondition: __tree_invariant(end_node->__left_) == true.  end_node->__left_
+///                may be different than the value passed in as __root.
 pub unsafe fn __tree_balance_after_insert(
     __root: *mut __tree_node_base_void_ptr,
     mut __x: *mut __tree_node_base_void_ptr,
@@ -907,11 +926,11 @@ pub unsafe fn __tree_balance_after_insert(
     }
 }
 
-// Precondition:  __z == __root or == a direct or indirect child of __root.
-// Effects:  unlinks __z from the tree rooted at __root, rebalancing as needed.
-// Postcondition: __tree_invariant(end_node->__left_) == true && end_node->__left_
-//                nor any of its children refer to __z.  end_node->__left_
-//                may be different than the value passed in as __root.
+/// Precondition:  __z == __root or == a direct or indirect child of __root.
+/// Effects:  unlinks __z from the tree rooted at __root, rebalancing as needed.
+/// Postcondition: __tree_invariant(end_node->__left_) == true && end_node->__left_
+///                nor any of its children refer to __z.  end_node->__left_
+///                may be different than the value passed in as __root.
 pub unsafe fn __tree_remove(mut __root: *mut __tree_node_base_void_ptr, __z: *mut __tree_node_base_void_ptr) {
     // __z will be removed from the tree.  Client still needs to destruct/deallocate it
     // __y is either __z, or if __z has two children, __tree_next(__z).
@@ -933,7 +952,7 @@ pub unsafe fn __tree_remove(mut __root: *mut __tree_node_base_void_ptr, __z: *mu
         if y != __root {
             w = (*__tree_node_base_void_ptr::__parent_unsafe(y)).__right_;
         } else {
-            __root = x;
+            __root = x; // __w == nullptr
         }
     } else {
         (*__tree_node_base_void_ptr::__parent_unsafe(y)).__right_ = x;
@@ -986,6 +1005,7 @@ pub unsafe fn __tree_remove(mut __root: *mut __tree_node_base_void_ptr, __z: *mu
             //     of 1 on the __w side (__w must be a non-null black or a red
             //     with a non-null black child).
             loop {
+                // if x is left child
                 if !__tree_is_left_child(w) {
                     if !(*w).__is_black_ {
                         (*w).__is_black_ = true;
@@ -1000,6 +1020,7 @@ pub unsafe fn __tree_remove(mut __root: *mut __tree_node_base_void_ptr, __z: *mu
                         w = (*(*w).base.__left_).__right_;
                     }
                     // __w->__is_black_ is now true, __w may have null children
+                    // __w has a red child
                     if ((*w).base.__left_.is_null() || (*(*w).base.__left_).__is_black_)
                         && ((*w).__right_.is_null() || (*(*w).__right_).__is_black_)
                     {
@@ -1016,6 +1037,7 @@ pub unsafe fn __tree_remove(mut __root: *mut __tree_node_base_void_ptr, __z: *mu
                         } else {
                             (*(*x).__parent_).__left_
                         };
+                        // continue;
                     } else {
                         if (*w).__right_.is_null() || (*(*w).__right_).__is_black_ {
                             // __w left child is non-null and red
@@ -1047,6 +1069,7 @@ pub unsafe fn __tree_remove(mut __root: *mut __tree_node_base_void_ptr, __z: *mu
                         w = (*(*w).__right_).base.__left_;
                     }
                     // __w->__is_black_ is now true, __w may have null children
+                    // __w has a red child
                     if ((*w).base.__left_.is_null() || (*(*w).base.__left_).__is_black_)
                         && ((*w).__right_.is_null() || (*(*w).__right_).__is_black_)
                     {
@@ -1063,6 +1086,7 @@ pub unsafe fn __tree_remove(mut __root: *mut __tree_node_base_void_ptr, __z: *mu
                         } else {
                             (*(*x).__parent_).__left_
                         };
+                        // continue;
                     } else {
                         if (*w).base.__left_.is_null() || (*(*w).base.__left_).__is_black_ {
                             // __w right child is non-null and red
@@ -1085,6 +1109,8 @@ pub unsafe fn __tree_remove(mut __root: *mut __tree_node_base_void_ptr, __z: *mu
         }
     }
 }
+
+// node
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6821,10 +6847,10 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
         __tree___tree_deleter::<_Tp, _Compare, ZoneAllocator<T>, ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::__Cr_call_T_9d70f(&mut __tree___tree_deleter::<_Tp, _Compare, ZoneAllocator<T>, ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::new(&raw mut (*this).__node_alloc_), __nd);
     }
 
-    // This copy construction will always produce a correct red-black-tree assuming the incoming tree is correct, since we
-    // copy the exact structure 1:1. Since this is for copy construction _only_ we know that we get a correct tree. If we
-    // didn't get a correct tree, the invariants of __tree are broken and we have a much bigger problem than an improperly
-    // balanced tree.
+    /// This copy construction will always produce a correct red-black-tree assuming the incoming tree is correct, since we
+    /// copy the exact structure 1:1. Since this is for copy construction _only_ we know that we get a correct tree. If we
+    /// didn't get a correct tree, the invariants of __tree are broken and we have a much bigger problem than an improperly
+    /// balanced tree.
     #[inline]
     pub unsafe fn __Cr___construct_from_tree_T_Lambda_1553_97105(
         this: *mut Self,
@@ -6854,9 +6880,9 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
         >::__Cr_call_T_const_f4885(
             &raw const __construct, __Cr___tree_node_c55ed::<_Tp, T>::__get_value(__src)
         );
-        let ___new_node = rt::guard(&raw mut new_node);
+        let _new_node = rt::guard(&raw mut new_node);
         let mut left = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<_Tp, T>, __tree___tree_deleter<_Tp, _Compare, ZoneAllocator<T>, ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>, __Cr___tree_node_c55ed<_Tp, T>>::new_T_T_176(Self::__Cr___construct_from_tree_T_Lambda_1553_97105(this, __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<_Tp, T>>((*__src).base.base.__left_), __construct), __tree___tree_deleter::<_Tp, _Compare, ZoneAllocator<T>, ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::new(&raw mut (*this).__node_alloc_));
-        let ___left = rt::guard(&raw mut left);
+        let _left = rt::guard(&raw mut left);
         let right = Self::__Cr___construct_from_tree_T_Lambda_1553_97105(
             this,
             __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<_Tp, T>>(
@@ -6989,7 +7015,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
             allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_01679::<
             _Tp,
             T,
@@ -7010,7 +7036,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
             __Cr___tree_node_c55ed<_Tp, T>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -7038,7 +7064,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
             allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_01679::<
             _Tp,
             T,
@@ -7059,7 +7085,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
             __Cr___tree_node_c55ed<_Tp, T>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -7087,7 +7113,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
             allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<_Tp, T>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_b7bed::<
             _Tp,
             T,
@@ -7108,7 +7134,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
             __Cr___tree_node_c55ed<_Tp, T>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -7237,7 +7263,7 @@ impl<_Tp: Copy> __Cr___tree_16ad7<_Tp, __Cr_less_755af<_Tp>, allocator<_Tp>> {
             allocator_traits::<allocator<__Cr___tree_node_51565<_Tp, _Tp>>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__Cr___tree_node_51565<_Tp, _Tp>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_8d4e3::<_Tp>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_51565<_Tp, _Tp>,
@@ -7253,7 +7279,7 @@ impl<_Tp: Copy> __Cr___tree_16ad7<_Tp, __Cr_less_755af<_Tp>, allocator<_Tp>> {
             __Cr___tree_node_51565<_Tp, _Tp>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -7314,7 +7340,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_41f59::<
             T,
             U,
@@ -7336,7 +7362,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -7358,7 +7384,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_6c587::<
             T,
             U,
@@ -7379,7 +7405,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -7403,7 +7429,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_cfe53::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>,
@@ -7421,7 +7447,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -7444,7 +7470,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_a0e8f::<
             T,
             U,
@@ -7466,7 +7492,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -7488,7 +7514,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_989d1::<
             T,
             U,
@@ -7509,7 +7535,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -7531,7 +7557,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_ebf5f::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>,
@@ -7547,7 +7573,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -7853,7 +7879,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_T_T_piecewise_construct_t_ref_tuple_SourceId_re::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -7897,7 +7923,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -7968,6 +7994,8 @@ impl<_Compare: Copy> __Cr___tree_16ad7<string, _Compare, allocator<string>> {
         }
     }
 
+    /// FIXME: Make this function const qualified. Unfortunately doing so
+    /// breaks existing code which uses non-const callable comparators.
     pub unsafe fn __Cr___find_equal_string_ref_1944_8ac23(
         this: *mut Self,
         __v: *const string,
@@ -8036,10 +8064,10 @@ impl<_Compare: Copy> __Cr___tree_16ad7<string, _Compare, allocator<string>> {
             allocator_traits::<allocator___tree_node_string_void_ptr>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator___tree_node_string_void_ptr>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_c7ec(unique_ptr_23fa::op_deref(&raw const h), *na, __args);
         (*unique_ptr_23fa::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -8050,10 +8078,10 @@ impl<_Compare: Copy> __Cr___tree_16ad7<string, _Compare, allocator<string>> {
             allocator_traits::<allocator___tree_node_string_void_ptr>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator___tree_node_string_void_ptr>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_8fdd(unique_ptr_23fa::op_deref(&raw const h), *na, __args);
         (*unique_ptr_23fa::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -8117,7 +8145,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy> __Cr___tree_16ad7<_Tp, _Compare, alloca
         >::__Cr_call_T_const_b22e9(
             &raw const __construct, *__Cr___tree_node_51565::<_Tp, T>::__get_value(__src)
         );
-        let ___new_node = rt::guard(&raw mut new_node);
+        let _new_node = rt::guard(&raw mut new_node);
         let mut left = __Cr_unique_ptr_b539b::<
             __Cr___tree_node_51565<_Tp, T>,
             __tree___tree_deleter<_Tp, _Compare, allocator<T>, allocator<__Cr___tree_node_51565<_Tp, T>>>,
@@ -8134,7 +8162,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy> __Cr___tree_16ad7<_Tp, _Compare, alloca
                 this as *mut allocator<__Cr___tree_node_51565<_Tp, T>>,
             ),
         );
-        let ___left = rt::guard(&raw mut left);
+        let _left = rt::guard(&raw mut left);
         let right = Self::__construct_from_tree(
             this,
             __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_51565<_Tp, T>>(
@@ -8291,7 +8319,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy> __Cr___tree_16ad7<_Tp, _Compare, alloca
             allocator_traits::<allocator<__Cr___tree_node_c55ed<_Tp, T>>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<_Tp, T>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_01679::<
             _Tp,
             T,
@@ -8312,7 +8340,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy> __Cr___tree_16ad7<_Tp, _Compare, alloca
             __Cr___tree_node_c55ed<_Tp, T>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -8341,7 +8369,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy> __Cr___tree_16ad7<_Tp, _Compare, alloca
             allocator_traits::<allocator<__Cr___tree_node_51565<_Tp, T>>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__Cr___tree_node_51565<_Tp, T>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_71945::<
             _Tp,
             T,
@@ -8362,7 +8390,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy> __Cr___tree_16ad7<_Tp, _Compare, alloca
             __Cr___tree_node_51565<_Tp, T>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -8459,7 +8487,7 @@ impl<_Tp: Copy, _Compare: Copy> __Cr___tree_16ad7<_Tp, _Compare, allocator<_Tp>>
             allocator_traits::<allocator<__Cr___tree_node_c55ed<_Tp, _Tp>>>::__Cr_allocate_T_usize_3aed9(na, 1),
             __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<_Tp, _Tp>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_a3007::<_Tp>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<_Tp, _Tp>,
@@ -8475,7 +8503,7 @@ impl<_Tp: Copy, _Compare: Copy> __Cr___tree_16ad7<_Tp, _Compare, allocator<_Tp>>
             __Cr___tree_node_c55ed<_Tp, _Tp>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -8518,7 +8546,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
             allocator_traits::<ZoneAllocator<__Cr___tree_node_51565<_Tp, T>>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_51565<_Tp, T>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_71945::<
             _Tp,
             T,
@@ -8539,7 +8567,7 @@ impl<_Tp: Copy, _Compare: Copy, T: Copy>
             __Cr___tree_node_51565<_Tp, T>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -8665,7 +8693,7 @@ impl<T: Copy>
         let na =
             Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>>, __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_b287f::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>,
@@ -8683,7 +8711,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -8829,7 +8857,7 @@ impl<T: Copy, U: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_b2f89::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -8865,7 +8893,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_c55ed<__value_type<T, unique_ptr_InstanceTypeTree>, pair<T, unique_ptr_InstanceTypeTree>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -9226,7 +9254,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_529a3::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
@@ -9256,7 +9284,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -10004,7 +10032,7 @@ impl<T: Copy>
         let na: *mut allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>> =
             Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>(this);
         let mut h: __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>, __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>> = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>, __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>::__Cr_allocate_T_usize_3aed9(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_string_ref_T_43_c5b8d::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
@@ -10021,7 +10049,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -10045,7 +10073,7 @@ impl<T: Copy>
         let na: *mut allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>> =
             Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>(this);
         let mut h: __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>, __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>> = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>, __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>::__Cr_allocate_T_usize_3aed9(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_string_ref_T_43_0cc61::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
@@ -10062,7 +10090,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -10084,7 +10112,7 @@ impl<T: Copy>
         let na =
             Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>, __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_93b09::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
@@ -10100,7 +10128,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -10290,7 +10318,7 @@ impl<T: Copy, U: Copy, V: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_2f5ed::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -10334,7 +10362,7 @@ impl<T: Copy, U: Copy, V: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -10417,7 +10445,7 @@ impl<T: Copy>
                 ThreadIsolation_StlAllocator<__Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_a0e8f::<
             usize,
             T,
@@ -10443,7 +10471,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -10662,7 +10690,7 @@ impl<T: Copy>
         let na =
             Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>, __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_37019::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
@@ -10678,7 +10706,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -11408,7 +11436,7 @@ impl<T: Copy>
             &raw const __construct,
             __Cr___tree_node_51565::<__value_type<i32, T>, pair<i32, T>>::__get_value(__src),
         );
-        let ___new_node = rt::guard(&raw mut new_node);
+        let _new_node = rt::guard(&raw mut new_node);
         let mut left = __Cr_unique_ptr_b539b::<
             __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
             __tree___tree_deleter<
@@ -11434,7 +11462,7 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
             >::new(&raw mut (*this).__node_alloc_),
         );
-        let ___left = rt::guard(&raw mut left);
+        let _left = rt::guard(&raw mut left);
         let right = Self::__Cr___construct_from_tree_T_Lambda_1553_6d50f(
             this,
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
@@ -11591,6 +11619,7 @@ impl<T: Copy>
                 __assign,
                 __construct_subtree,
             ));
+            // Otherwise, we must create new nodes; copy-construct from here on
         } else if !(*__src).base.__left_.is_null() {
             let new_left = __tree___copy_assign_tree_Lambda_1657::<
                 __value_type<i32, T>,
@@ -11868,7 +11897,7 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>, __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_T_T_i32_ref_T_43::<
             T,
             *mut ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
@@ -11889,7 +11918,7 @@ impl<T: Copy>
             __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -12556,6 +12585,7 @@ impl<T: Copy>
                 __assign,
                 __construct_subtree,
             ));
+            // Otherwise, we must create new nodes; copy-construct from here on
         } else if !(*__src).base.base.__left_.is_null() {
             let new_left = __tree___copy_assign_tree_Lambda_1657::<
                 __value_type<pair<*mut Node, usize>, T>,
@@ -12998,7 +13028,7 @@ impl<T: Copy>
                     allocator<__Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>>,
                 >::new(na, false),
             );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__14855::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
@@ -13020,7 +13050,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -13189,7 +13219,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_T_T_string_ref_Entry_ref_43::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -13232,7 +13262,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -13599,7 +13629,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__d1f75::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -13643,7 +13673,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -13732,7 +13762,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_b6e13::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -13774,7 +13804,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -14132,7 +14162,7 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>, __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>>, __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_56245::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>,
@@ -14148,7 +14178,7 @@ impl<T: Copy>
             __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -14615,10 +14645,10 @@ impl __tree_48ae {
             allocator_traits::<ZoneAllocator_2195>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator_2195>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at___tree_node_5033_ptr(__Cr_unique_ptr_a04f_ba04f::op_deref(&raw const h), na, *__args, *__args_2);
         (*__Cr_unique_ptr_a04f_ba04f::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -14849,7 +14879,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_b7bed::<
             __value_type<*mut T, FutexWaitList_HeadAndTail>,
             pair<*mut T, FutexWaitList_HeadAndTail>,
@@ -14906,7 +14936,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -15328,7 +15358,7 @@ impl<T: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_T_T_MachineRepresentation_ref_T_43::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -15371,7 +15401,7 @@ impl<T: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -15422,10 +15452,10 @@ impl __tree_3773 {
             allocator_traits::<ZoneAllocator<__tree_node_3bdf>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator<__tree_node_3bdf>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at___tree_node_3bdf_ptr::<T, U>(unique_ptr_5794::op_deref(&raw const h), na, *__args, *__args_2);
         (*unique_ptr_5794::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -16286,10 +16316,10 @@ impl __tree_22e9 {
             allocator_traits::<ZoneAllocator<__tree_node_084e>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator<__tree_node_084e>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at___tree_node_084e_ptr::<T>(unique_ptr_1716::op_deref(&raw const h), na, *__args);
         (*unique_ptr_1716::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -16712,10 +16742,10 @@ impl<T: Copy, const N: i32>
             allocator_traits::<ZoneAllocator_2b9a>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator_2b9a>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_808f(unique_ptr_67c2::op_deref(&raw const h), na, *__args, *__args_2, *__args_3);
         (*unique_ptr_67c2::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -21091,7 +21121,7 @@ impl<_Args0: Copy>
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_u16_less_u16_allocator_u16::__Cr___construct_node_T_2042_db0f1((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_u16_less_u16_allocator_u16::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -21146,7 +21176,7 @@ impl<T: Copy>
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __Cr___tree_16ad7::<*const T, __Cr_less_755af<*const T>, allocator<*const T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<*const T, __Cr_less_755af<*const T>, allocator<*const T>>::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -21216,7 +21246,7 @@ impl<T: Copy>
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -21286,7 +21316,7 @@ impl<T: Copy>
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -21373,7 +21403,7 @@ impl<T: Copy>
                 ZoneAllocator<pair<i32, T>>,
                 ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
             >::__construct_node_i32_ref_T_2042((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<i32, T>,
                 __map_value_compare<i32, pair<i32, T>, __Cr_less_755af<i32>>,
@@ -21461,7 +21491,7 @@ impl<T: Copy, _Args0: Copy, _Args1: Copy>
                 ZoneAllocator<pair<i32, T>>,
                 ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
             >::__Cr___construct_node_T_T_2042_71a7d((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<i32, T>,
                 __map_value_compare<i32, pair<i32, T>, __Cr_less_755af<i32>>,
@@ -21547,7 +21577,7 @@ impl<T: Copy>
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
                 allocator<pair<i32, *mut T>>,
             >::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<i32, *mut T>,
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
@@ -21654,7 +21684,7 @@ impl<T: Copy>
                 *__args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<i32, *mut T>,
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
@@ -21764,7 +21794,7 @@ impl<T: Copy>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<i32, *mut T>,
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
@@ -21871,7 +21901,7 @@ impl<T: Copy>
                 ZoneAllocator<pair<i32, *mut T>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>,
             >::__Cr___construct_node_T_T_2042_8aed1((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<i32, *mut T>,
                 __map_value_compare<i32, pair<i32, *mut T>, __Cr_less_755af<i32>>,
@@ -21981,7 +22011,7 @@ impl<T: Copy>
                 __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
                 allocator<pair<pair<string, i32>, Global<T>>>,
             >::__Cr___construct_node_T_2042_b0de7((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<pair<string, i32>, Global<T>>,
                 __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
@@ -22122,7 +22152,7 @@ impl<T: Copy>
                     __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
                 >,
             >::__Cr___construct_node_T_T_2042_55b89((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<pair<*mut Node, usize>, T>,
                 __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, less_pair_Node_ptr_usize>,
@@ -22251,7 +22281,7 @@ impl<T: Copy>
                     __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
                 >,
             >::__Cr___construct_node_T_T_2042_2b415((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<pair<*mut Node, usize>, T>,
                 __map_value_compare<pair<*mut Node, usize>, pair<pair<*mut Node, usize>, T>, less_pair_Node_ptr_usize>,
@@ -22371,7 +22401,7 @@ impl<T: Copy, _Args1: Copy>
                 __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
                 allocator<pair<string, T>>,
             >::__Cr___construct_node_string_ref_T_2042_ebe65((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<string, T>,
                 __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
@@ -22474,7 +22504,7 @@ impl<T: Copy, _Args1: Copy>
                 __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
                 allocator<pair<string, T>>,
             >::__Cr___construct_node_string_ref_T_2042_bcd1d((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<string, T>,
                 __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
@@ -22590,7 +22620,7 @@ impl<T: Copy>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<string, *const T>,
                 __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
@@ -22712,7 +22742,7 @@ impl<T: Copy>
                 __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
                 allocator<pair<string, SelectorRegistry_Entry<T>>>,
             >::__construct_node_string_ref_Entry_ref_2042((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<string, SelectorRegistry_Entry<T>>,
                 __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
@@ -22887,7 +22917,7 @@ impl<T: Copy>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 __map_value_compare<
@@ -23058,7 +23088,7 @@ impl<T: Copy>
                 >,
                 allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >::__Cr___construct_node_T_2042_86109((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 __map_value_compare<
@@ -23237,7 +23267,7 @@ impl<T: Copy>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 __map_value_compare<
@@ -23343,7 +23373,7 @@ impl __tree_ae29___emplace_unique_c497_Lambda_1078 {
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_ae29::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -23411,7 +23441,7 @@ impl<T: Copy>
                 __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
                 allocator<pair<string, T>>,
             >::__Cr___construct_node_T_2042_ed5e7((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<string, T>,
                 __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
@@ -23505,7 +23535,7 @@ impl<T: Copy>
                 __map_value_compare<u32, pair<u32, T>, __Cr_less_755af<u32>>,
                 allocator<pair<u32, T>>,
             >::__Cr___construct_node_T_2042_153f1((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<u32, T>,
                 __map_value_compare<u32, pair<u32, T>, __Cr_less_755af<u32>>,
@@ -23633,7 +23663,7 @@ impl<T: Copy>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
                 __map_value_compare<
@@ -23771,7 +23801,7 @@ impl<_Args1: Copy>
                 __map_value_compare<u32, pair<u32, _Args1>, __Cr_less_755af<u32>>,
                 allocator<pair<u32, _Args1>>,
             >::__Cr___construct_node_T_T_2042_b5b7b((*this).this_, *__args2, *__args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<u32, _Args1>,
                 __map_value_compare<u32, pair<u32, _Args1>, __Cr_less_755af<u32>>,
@@ -23844,7 +23874,7 @@ impl<_Args0: Copy>
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_9fc5::__construct_node_usize_ref((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_9fc5::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -23923,7 +23953,7 @@ impl<T: Copy>
                 ZoneAllocator<pair<usize, *mut T>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>>,
             >::__Cr___construct_node_T_T_2042_8aed1((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<usize, *mut T>,
                 __map_value_compare<usize, pair<usize, *mut T>, __Cr_less_755af<usize>>,
@@ -24044,7 +24074,7 @@ impl<T: Copy>
                 __map_value_compare<*mut T, pair<*mut T, FutexWaitList_HeadAndTail>, __Cr_less_755af<*mut T>>,
                 allocator<pair<*mut T, FutexWaitList_HeadAndTail>>,
             >::__Cr___construct_node_T_2042_c8877((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<*mut T, FutexWaitList_HeadAndTail>,
                 __map_value_compare<*mut T, pair<*mut T, FutexWaitList_HeadAndTail>, __Cr_less_755af<*mut T>>,
@@ -24195,7 +24225,7 @@ impl<T: Copy>
                 __map_value_compare<*mut T, pair<*mut T, FutexWaitList_HeadAndTail>, __Cr_less_755af<*mut T>>,
                 allocator<pair<*mut T, FutexWaitList_HeadAndTail>>,
             >::__Cr___construct_node_T_2042_3de17((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<*mut T, FutexWaitList_HeadAndTail>,
                 __map_value_compare<*mut T, pair<*mut T, FutexWaitList_HeadAndTail>, __Cr_less_755af<*mut T>>,
@@ -24371,7 +24401,7 @@ impl<T: Copy>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
                 __map_value_compare<
@@ -24545,7 +24575,7 @@ impl<T: Copy>
                 >,
                 allocator<pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>>,
             >::__construct_node_MachineRepresentation_ref((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
                 __map_value_compare<
@@ -24684,7 +24714,7 @@ impl<T: Copy>
                 ZoneAllocator<pair<MoveKey, T>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>>,
             >::__Cr___construct_node_T_2042_5884d((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<MoveKey, T>,
                 __map_value_compare<MoveKey, pair<MoveKey, T>, __Cr_less_755af<MoveKey>>,
@@ -24793,7 +24823,7 @@ impl<T: Copy>
                 ZoneAllocator<pair<HeapObjectRef, *mut T>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>>,
             >::__Cr___construct_node_T_T_2042_8aed1((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<HeapObjectRef, *mut T>,
                 __map_value_compare<HeapObjectRef, pair<HeapObjectRef, *mut T>, __Cr_less_755af<HeapObjectRef>>,
@@ -24899,7 +24929,7 @@ impl<T: Copy, U: Copy>
                 ZoneAllocator<pair<*mut T, U>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
             >::__Cr___construct_node_T_2042_885d5((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<*mut T, U>,
                 __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
@@ -25004,7 +25034,7 @@ impl<T: Copy>
                 ZoneAllocator<pair<InstructionOperand, T>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>>,
             >::__Cr___construct_node_T_2042_885d5((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<InstructionOperand, T>,
                 __map_value_compare<InstructionOperand, pair<InstructionOperand, T>, OperandAsKeyLess>,
@@ -25082,7 +25112,7 @@ impl<T: Copy>
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_22e9::__Cr___construct_node_T_2042_79c67::<T>((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_22e9::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -25154,7 +25184,7 @@ impl<T: Copy, U: Copy, _Args0: Copy>
                 ZoneAllocator<pair<*mut T, U>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
             >::__Cr___construct_node_T_2042_acfff((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<*mut T, U>,
                 __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
@@ -25256,7 +25286,7 @@ impl<T: Copy, U: Copy, V: Copy, _Args1: Copy>
                 ZoneAllocator<pair<*mut T, U>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
             >::__Cr___construct_node_T_T_2042_8aed1((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<*mut T, U>,
                 __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
@@ -25363,7 +25393,7 @@ impl<T: Copy>
                 ZoneAllocator<pair<*mut Node, T>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>>,
             >::__Cr___construct_node_T_T_2042_2a17b((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<*mut Node, T>,
                 __map_value_compare<*mut Node, pair<*mut Node, T>, __Cr_less_755af<*mut Node>>,
@@ -25478,7 +25508,7 @@ impl<T: Copy>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<RpoNumber, *mut T>,
                 __map_value_compare<RpoNumber, pair<RpoNumber, *mut T>, __Cr_less_755af<RpoNumber>>,
@@ -25582,7 +25612,7 @@ impl<T: Copy, U: Copy>
                 ZoneAllocator<pair<*mut T, U>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>,
             >::__Cr___construct_node_T_T_2042_42e83((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type<*mut T, U>,
                 __map_value_compare<*mut T, pair<*mut T, U>, __Cr_less_755af<*mut T>>,
@@ -25680,7 +25710,7 @@ impl<T: Copy, const N: i32>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 __value_type_Capture_ptr_ZoneList_i32_ptr,
                 __map_value_compare<*mut Capture, pair_6a94, ParserImpl_CaptureNameLess<T, N>>,
@@ -25819,7 +25849,7 @@ impl<T: Copy>
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
                 __map_value_compare<
@@ -25955,7 +25985,7 @@ impl<T: Copy>
                 __Cr_less_755af<shared_ptr<T, *mut T>>,
                 allocator<shared_ptr<T, *mut T>>,
             >::__Cr___construct_node_T_2042_f426f((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 shared_ptr<T, *mut T>,
                 __Cr_less_755af<shared_ptr<T, *mut T>>,
@@ -26021,7 +26051,7 @@ impl __tree_Region_ptr_aff2___emplace_unique_Region_ptr_ref_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_Region_ptr_aff2::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_Region_ptr_aff2::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -26064,7 +26094,7 @@ impl __tree_Region_ptr_83a4___emplace_unique_Region_ptr_ref_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_Region_ptr_83a4::__Cr___construct_node_T_2042_0119b((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_Region_ptr_83a4::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -26142,7 +26172,7 @@ impl<T: Copy, const N: usize>
                 __Cr_less_755af<SegmentedTable_Segment<T, N>>,
                 allocator<SegmentedTable_Segment<T, N>>,
             >::__Cr___construct_node_T_2042_24ff5((*this).this_, *__args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_16ad7::<
                 SegmentedTable_Segment<T, N>,
                 __Cr_less_755af<SegmentedTable_Segment<T, N>>,
@@ -26240,7 +26270,7 @@ impl<T: Copy>
                 ZoneAllocator<*mut T>,
                 ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
             >::__Cr___construct_node_T_2042_cb3b5((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __Cr___tree_07227::<
                 *mut T,
                 __Cr_less_755af<*mut T>,
@@ -30031,7 +30061,7 @@ impl<T: Copy>
         __args2_2: *mut *mut Tree,
     ) -> pair<__tree_iterator_8fad, bool> {
         let mut h = __tree_48ae::__construct_node_Vector_u32_ref((*this).this_, __args2, __args2_2);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut parts = __tree_48ae::__find_equal_7862((*this).this_, __Cr___tree_node_c55ed::<__value_type_Vector_const_u32_Tree_ptr, pair_const_Vector_const_u32_Tree_ptr>::__get_value(__Cr_unique_ptr_a04f_ba04f::__Cr_op_arrow_const_1ffd7(&raw const h)));
         let parent = __Cr_get_T_610_8d36b::<
             *mut __tree_end_node___tree_node_base_void_ptr_ptr,
@@ -30083,7 +30113,7 @@ impl<T: Copy, U: Copy>
         __args2_2: *mut *mut U,
     ) -> pair<__tree_iterator_914e, bool> {
         let mut h = __tree_3773::__Cr___construct_node_T_T_2042_1588f::<T, U>((*this).this_, __args2, __args2_2);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut parts = __tree_3773::__find_equal_a4f2(
             (*this).this_,
             __tree_node_3bdf::__get_value(unique_ptr_5794::__Cr_op_arrow_const_1ffd7(&raw const h)),
@@ -30609,8 +30639,9 @@ impl<T: Copy>
         ))
         .__Cr_call_T_T_const_2b0dd(*__Cr___tree_node_c55ed::<*mut T, *mut T>::__get_value(*(*this).__max_node), *__key)
         {
+            // __key > __max_node
             let mut nd = __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__val);
-            let ___nd = rt::guard(&raw mut nd);
+            let _nd = rt::guard(&raw mut nd);
             __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__insert_node_at(
                 (*this).this_,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
@@ -30648,7 +30679,7 @@ impl<T: Copy>
             >(&raw mut parts);
             if (*child).is_null() {
                 let mut nd_2 = __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__Cr___construct_node_T_2042_0119b((*this).this_, *__val);
-                let ___nd_2 = rt::guard(&raw mut nd_2);
+                let _nd_2 = rt::guard(&raw mut nd_2);
                 __Cr___tree_16ad7::<*mut T, __Cr_less_755af<*mut T>, allocator<*mut T>>::__insert_node_at(
                     (*this).this_,
                     *parent,
@@ -30700,13 +30731,14 @@ impl<T: Copy>
         >::value_comp((*this).this_))
         .__Cr_call_T_T_const_2b0dd(*__Cr___tree_node_c55ed::<*mut T, *mut T>::__get_value(*(*this).__max_node), *__key)
         {
+            // __key > __max_node
             let mut nd = __Cr___tree_07227::<
                 *mut T,
                 __Cr_less_755af<*mut T>,
                 ZoneAllocator<*mut T>,
                 ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
             >::__Cr___construct_node_T_2042_cb3b5((*this).this_, __val);
-            let ___nd = rt::guard(&raw mut nd);
+            let _nd = rt::guard(&raw mut nd);
             __Cr___tree_07227::<
                 *mut T,
                 __Cr_less_755af<*mut T>,
@@ -30755,7 +30787,7 @@ impl<T: Copy>
                     ZoneAllocator<*mut T>,
                     ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>,
                 >::__Cr___construct_node_T_2042_cb3b5((*this).this_, __val);
-                let ___nd_2 = rt::guard(&raw mut nd_2);
+                let _nd_2 = rt::guard(&raw mut nd_2);
                 __Cr___tree_07227::<
                     *mut T,
                     __Cr_less_755af<*mut T>,
@@ -33243,6 +33275,7 @@ impl<T: Copy>
                 __assign,
                 __construct_subtree,
             ));
+            // Otherwise, we must create new nodes; copy-construct from here on
         } else if !(*__src).base.__left_.is_null() {
             let new_left = __tree___copy_assign_tree_Lambda_1657::<
                 __value_type<T, i32>,
@@ -33448,7 +33481,7 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_51565<__value_type<T, i32>, pair<T, i32>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_51565<__value_type<T, i32>, pair<T, i32>>, __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<T, i32>, pair<T, i32>>>>, __Cr___tree_node_51565<__value_type<T, i32>, pair<T, i32>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_51565<__value_type<T, i32>, pair<T, i32>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_51565<__value_type<T, i32>, pair<T, i32>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_a74bf::<
             T,
             allocator<__Cr___tree_node_51565<__value_type<T, i32>, pair<T, i32>>>,
@@ -33470,7 +33503,7 @@ impl<T: Copy>
             __Cr___tree_node_51565<__value_type<T, i32>, pair<T, i32>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -36059,7 +36092,7 @@ impl<T: Copy, U: Copy>
             &raw const __construct,
             __Cr___tree_node_c55ed::<__value_type<T, U>, pair<T, U>>::__get_value(__src),
         );
-        let ___new_node = rt::guard(&raw mut new_node);
+        let _new_node = rt::guard(&raw mut new_node);
         let mut left = __Cr_unique_ptr_b539b::<
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
             __tree___tree_deleter<
@@ -36085,7 +36118,7 @@ impl<T: Copy, U: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>,
             >::new(&raw mut (*this).__node_alloc_),
         );
-        let ___left = rt::guard(&raw mut left);
+        let _left = rt::guard(&raw mut left);
         let right = Self::__Cr___construct_from_tree_T_Lambda_1553_085b1(
             this,
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
@@ -36240,6 +36273,7 @@ impl<T: Copy, U: Copy>
                 __assign,
                 __construct_subtree,
             ));
+            // Otherwise, we must create new nodes; copy-construct from here on
         } else if !(*__src).base.base.__left_.is_null() {
             let new_left = __tree___copy_assign_tree_Lambda_1657::<
                 __value_type<T, U>,
@@ -36381,6 +36415,7 @@ impl<T: Copy, U: Copy>
                 __assign,
                 __construct_subtree,
             ));
+            // Otherwise, we must create new nodes; copy-construct from here on
         } else if !(*__src).base.base.__left_.is_null() {
             let new_left = __tree___copy_assign_tree_Lambda_1657::<
                 __value_type<T, U>,
@@ -36696,7 +36731,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_0f54b::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
@@ -36713,7 +36748,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -36735,7 +36770,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_5eb2b::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
@@ -36752,7 +36787,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -36774,7 +36809,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_0a659::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
@@ -36791,7 +36826,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -37623,7 +37658,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_ffeab::<
             T,
             U,
@@ -37644,7 +37679,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -37666,7 +37701,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_a0e8f::<
             T,
             U,
@@ -37688,7 +37723,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -37709,7 +37744,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_6c587::<
             T,
             U,
@@ -37730,7 +37765,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -37752,7 +37787,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_a0e8f::<
             T,
             U,
@@ -37774,7 +37809,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -37795,7 +37830,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_989d1::<
             T,
             U,
@@ -37816,7 +37851,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38138,6 +38173,7 @@ impl<T: Copy>
                 *mut __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>,
             >::__Cr_op_deref_const_5e1ef(&raw const __hint),
         ) {
+            // check before
             // __v < *__hint
             let mut prior = __hint;
             if __Cr_op_eq_T_T_750d1::<
@@ -38184,6 +38220,7 @@ impl<T: Copy>
             >::__Cr_op_deref_const_5e1ef(&raw const __hint),
             *__v,
         ) {
+            // check after
             // *__hint < __v
             let next = __Cr_next_T_isize_28_3408b::<
                 __value_type<usize, T>,
@@ -38336,7 +38373,7 @@ impl<T: Copy, U: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_ac841::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -38379,7 +38416,7 @@ impl<T: Copy, U: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38412,7 +38449,7 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>>, __Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_1fa8b::<
             T,
             *mut ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>,
@@ -38434,7 +38471,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38466,7 +38503,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_T_43_41f59::<
             T,
             U,
@@ -38488,7 +38525,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_51565<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38521,7 +38558,7 @@ impl<_Tp: Copy, _Compare: Copy, _Args0: Copy>
             allocator_traits::<ZoneAllocator<__Cr___tree_node_51565<_Tp, _Args0>>>::__Cr_allocate_T_usize_f3f93(na, 1),
             __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_51565<_Tp, _Args0>>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_71945::<
             _Tp,
             _Args0,
@@ -38542,7 +38579,7 @@ impl<_Tp: Copy, _Compare: Copy, _Args0: Copy>
             __Cr___tree_node_51565<_Tp, _Args0>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38574,7 +38611,7 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_51565<__value_type<T, u32>, pair<T, u32>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_51565<__value_type<T, u32>, pair<T, u32>>, __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<T, u32>, pair<T, u32>>>>, __Cr___tree_node_51565<__value_type<T, u32>, pair<T, u32>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_51565<__value_type<T, u32>, pair<T, u32>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_51565<__value_type<T, u32>, pair<T, u32>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_eea87::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_51565<__value_type<T, u32>, pair<T, u32>>,
@@ -38592,7 +38629,7 @@ impl<T: Copy>
             __Cr___tree_node_51565<__value_type<T, u32>, pair<T, u32>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -38616,7 +38653,7 @@ impl<T: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>>, __Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_1fa8b::<
             T,
             allocator<__Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>>,
@@ -38638,7 +38675,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<T, u32>, pair<T, u32>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38664,7 +38701,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>, __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_ffeab::<
             T,
             U,
@@ -38685,7 +38722,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __Cr___tree_node_c55ed<__value_type<T, U>, pair<T, U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38714,7 +38751,7 @@ impl<T: Copy, U: Copy, V: Copy>
         let na =
             Self::__node_alloc::<allocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>, __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>, __Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>::new_T_T_176(allocator_traits::<allocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>::__Cr_allocate_T_usize_1ae15(na, 1), __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_b492d::<
             T,
             U,
@@ -38737,7 +38774,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38770,7 +38807,7 @@ impl<T: Copy, U: Copy, V: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>, __Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_b492d::<
             T,
             U,
@@ -38793,7 +38830,7 @@ impl<T: Copy, U: Copy, V: Copy>
             __Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38826,7 +38863,7 @@ impl<T: Copy, U: Copy>
     {
         let na = Self::__node_alloc(this);
         let mut h = __Cr_unique_ptr_b539b::<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>, __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>, __Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>::new_T_T_176(allocator_traits::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>::__Cr_allocate_T_usize_f3f93(na, 1), __tree_node_destructor::<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>>>::new(na, false));
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_T_tuple_ref_43_9c689::<T, U>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>,
@@ -38844,7 +38881,7 @@ impl<T: Copy, U: Copy>
             __Cr___tree_node_c55ed<__value_type<T, *mut U>, pair<T, *mut U>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -38942,7 +38979,7 @@ impl<T: Copy, U: Copy>
                 >,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_piecewise_construct_t_ref_tuple_string_ref__9c627::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<
@@ -38986,7 +39023,7 @@ impl<T: Copy, U: Copy>
             >,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -39034,7 +39071,7 @@ impl<T: Copy>
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<T, ZoneVector<T>>, pair<T, ZoneVector<T>>>>,
             >::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __Cr___construct_at_T_T_T_43_9a47b::<T>(
             __Cr_unique_ptr_b539b::<
                 __Cr___tree_node_c55ed<__value_type<T, ZoneVector<T>>, pair<T, ZoneVector<T>>>,
@@ -39054,7 +39091,7 @@ impl<T: Copy>
             __Cr___tree_node_c55ed<__value_type<T, ZoneVector<T>>, pair<T, ZoneVector<T>>>,
         >::get_deleter(&raw mut h))
         .__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -39068,10 +39105,10 @@ impl __tree_SourceId_020c {
             allocator_traits::<allocator___tree_node_SourceId_void_ptr>::__Cr_allocate_T_usize_3aed9(na, 1),
             __tree_node_destructor::<allocator___tree_node_SourceId_void_ptr>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at___tree_node_SourceId_void_ptr_ptr(unique_ptr_addd::op_deref(&raw const h), *na, __args);
         (*unique_ptr_addd::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -39084,7 +39121,7 @@ impl __tree_203a {
         __args_2: InstructionStreamMap_CodeEntryMapInfo,
     ) -> __tree_iterator_8a06 {
         let mut h = Self::__Cr___construct_node_T_T_2042_fcdc5(this, __args, __args_2);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut parent = std::ptr::null_mut::<__tree_end_node___tree_node_base_void_ptr_ptr>();
         let child = __tree_203a::__find_leaf_high_pair_const_usize_CodeEntryMapInfo_ref(
             this,
@@ -39110,7 +39147,7 @@ impl __tree_Node_ptr_7bf9 {
     #[cfg(feature = "unittests")]
     pub unsafe fn __emplace_multi(this: *mut Self, __args: *mut Node) -> __tree_iterator_Node_ptr_1473 {
         let mut h = Self::__Cr___construct_node_T_2042_0119b(this, __args);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut parent = std::ptr::null_mut::<__tree_end_node___tree_node_base_void_ptr_ptr>();
         let child = __tree_Node_ptr_7bf9::__find_leaf_high(
             this,

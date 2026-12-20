@@ -113,10 +113,13 @@ impl BytecodeArrayIterator {
         }
     }
 
+    /// Prefer AdvanceTo over SetOffset if the new offset is greater than the
+    /// current offset as it is more efficient.
     pub unsafe fn AdvanceTo(this: *mut Self, offset: i32) {
         while Self::current_offset(this) < offset {
             Self::Advance(this);
         }
+        // Make sure we're always at a valid offset.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(Self::current_offset(this), offset);
         rt::check!(_cmp, V8_Fatal, c"current_offset() == offset");
     }
@@ -139,13 +142,13 @@ impl BytecodeArrayIterator {
         Self::UpdateCurrentBytecode(this);
     }
 
-    // protected
+    /// protected
     pub unsafe fn SetOffsetUnchecked(this: *mut Self, offset: i32) {
         (*this).cursor_ = (*this).start_.offset(offset as isize);
         Self::UpdateCurrentBytecode(this);
     }
 
-    // static
+    /// Whether the given offset is reachable in this bytecode array.
     pub unsafe fn IsValidOffset(bytecode_array: Handle<BytecodeArray>, offset: i32) -> bool {
         {
             rt::local!(it, Self);
@@ -164,7 +167,6 @@ impl BytecodeArrayIterator {
         false
     }
 
-    // static
     pub unsafe fn IsValidOSREntryOffset(bytecode_array: Handle<BytecodeArray>, offset: i32) -> bool {
         rt::local!(it, Self);
         Self::ctor(it, bytecode_array, offset);
@@ -388,6 +390,9 @@ impl BytecodeArrayIterator {
         )
     }
 
+    /// Returns the relative offset of the branch target at the current bytecode.
+    /// It is an error to call this method if the bytecode is not for a jump or
+    /// conditional jump. Returns a negative offset for backward jumps.
     pub unsafe fn GetRelativeJumpTargetOffset(this: *const Self) -> i32 {
         let bytecode = Self::current_bytecode(this);
         if Bytecodes::IsJumpImmediate(bytecode) {
@@ -404,10 +409,16 @@ impl BytecodeArrayIterator {
         }
     }
 
+    /// Returns the absolute offset of the branch target at the current bytecode.
+    /// It is an error to call this method if the bytecode is not for a jump or
+    /// conditional jump.
     pub unsafe fn GetJumpTargetOffset(this: *const Self) -> i32 {
         Self::GetAbsoluteOffset(this, Self::GetRelativeJumpTargetOffset(this))
     }
 
+    /// Returns an iterator over the absolute offsets of the targets of the current
+    /// switch bytecode's jump table. It is an error to call this method if the
+    /// bytecode is not a switch.
     pub unsafe fn GetJumpTableTargetOffsets(this: *const Self) -> JumpTableTargetOffsets {
         let table_start: u32;
         let table_size: u32;
@@ -428,6 +439,8 @@ impl BytecodeArrayIterator {
         }
     }
 
+    /// Returns the absolute offset of the bytecode at the given relative offset
+    /// from the current bytecode.
     pub unsafe fn GetAbsoluteOffset(this: *const Self, relative_offset: i32) -> i32 {
         Self::current_offset(this).wrapping_add(relative_offset).wrapping_add((*this).prefix_size_)
     }
@@ -467,14 +480,12 @@ impl BytecodeArrayIterator {
 }
 
 impl EmbeddedFeedbackHintTraits_CompareOperationFeedback {
-    // static
     pub unsafe fn FromFeedback(feedback_value: u32) -> CompareOperationHint {
         CompareOperationHintFromFeedback(feedback_value as i32)
     }
 }
 
 impl EmbeddedFeedbackHintTraits_BinaryOperationFeedback {
-    // static
     pub unsafe fn FromFeedback(feedback_value: u32) -> BinaryOperationHint {
         BinaryOperationHintFromFeedback(feedback_value as i32)
     }
@@ -602,7 +613,7 @@ pub struct JumpTableTargetOffsets {
     pub case_value_base_: i32,
 }
 
-// Minimal iterator implementation for use in ranged-for.
+/// Minimal iterator implementation for use in ranged-for.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpTableTargetOffsets_iterator {
@@ -631,8 +642,8 @@ pub struct BytecodeArrayIterator {
     pub bytecode_array_: Handle<BytecodeArray>,
     pub start_: *mut u8,
     pub end_: *mut u8,
-    // The cursor always points to the active bytecode. If there's a prefix, the
-    // prefix is at (cursor - 1).
+    /// The cursor always points to the active bytecode. If there's a prefix, the
+    /// prefix is at (cursor - 1).
     pub cursor_: *mut u8,
     pub current_bytecode_: Bytecode,
     pub operand_scale_: OperandScale,

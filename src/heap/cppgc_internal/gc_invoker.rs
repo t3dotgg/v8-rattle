@@ -346,16 +346,16 @@ impl GCInvoker {
     }
 }
 
-// GC invoker that dispatches GC depending on StackSupport and StackState:
-// 1. If StackState specifies no stack scan needed the GC is invoked
-//    synchronously.
-// 2. If StackState specifies conservative GC and StackSupport prohibits stack
-//    scanning: Delay GC until it can be invoked without accessing the stack.
-//    To do so, a precise GC without stack scan is scheduled using the platform
-//    if non-nestable tasks are supported, and otherwise no operation is carried
-//    out. This means that the heuristics allows to arbitrary go over the limit
-//    in case non-nestable tasks are not supported and only conservative GCs are
-//    requested.
+/// GC invoker that dispatches GC depending on StackSupport and StackState:
+/// 1. If StackState specifies no stack scan needed the GC is invoked
+///    synchronously.
+/// 2. If StackState specifies conservative GC and StackSupport prohibits stack
+///    scanning: Delay GC until it can be invoked without accessing the stack.
+///    To do so, a precise GC without stack scan is scheduled using the platform
+///    if non-nestable tasks are supported, and otherwise no operation is carried
+///    out. This means that the heuristics allows to arbitrary go over the limit
+///    in case non-nestable tasks are not supported and only conservative GCs are
+///    requested.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCInvoker_vtable {

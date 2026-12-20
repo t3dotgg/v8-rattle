@@ -60,7 +60,7 @@ use crate::third_party::utf8_decoder::utf8_decoder::{Utf8DfaDecoder, Utf8DfaDeco
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedExternalStringLock {
-    // Not nullptr.
+    /// Not nullptr.
     pub resource_: *const String__ExternalStringResourceBase,
 }
 
@@ -89,7 +89,7 @@ impl ScopedExternalStringLock {
         this
     }
 
-    // Copying a lock increases the locking depth.
+    /// Copying a lock increases the locking depth.
     #[inline]
     pub unsafe fn new_ScopedExternalStringLock_ref(other: *const Self) -> Self {
         let this = Self { resource_: (*other).resource_ };
@@ -117,7 +117,7 @@ impl<Char: Copy> Range<Char> {
     pub unsafe fn length(this: *mut Self) -> usize { rt::ptr_diff((*this).end, (*this).start) as usize }
 }
 
-// A Char stream backed by an on-heap SeqOneByteString or SeqTwoByteString.
+/// A Char stream backed by an on-heap SeqOneByteString or SeqTwoByteString.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnHeapStream<Char, T> {
@@ -141,8 +141,8 @@ impl<Char: Copy, T: Copy> OnHeapStream<Char, T> {
 }
 
 impl OnHeapStream<u8, SeqOneByteString> {
-    // The no_gc argument is only here because of the templated way this class
-    // is used along with other implementations that require V8 heap access.
+    /// The no_gc argument is only here because of the templated way this class
+    /// is used along with other implementations that require V8 heap access.
     #[inline]
     pub unsafe fn internal_GetDataAt_usize_RuntimeCallStats_ptr_DisallowGarbageColle_1093d(
         this: *mut Self,
@@ -180,8 +180,8 @@ impl OnHeapStream<u16, SeqTwoByteString> {
 
 pub const internal_kCanAccessHeap_2e7db: bool = true;
 
-// A Char stream backed by an off-heap ExternalOneByteString or
-// ExternalTwoByteString.
+/// A Char stream backed by an off-heap ExternalOneByteString or
+/// ExternalTwoByteString.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalStringStream<Char> {
@@ -203,8 +203,8 @@ impl<Char: Copy> ExternalStringStream<Char> {
         }
     }
 
-    // The no_gc argument is only here because of the templated way this class
-    // is used along with other implementations that require V8 heap access.
+    /// The no_gc argument is only here because of the templated way this class
+    /// is used along with other implementations that require V8 heap access.
     #[inline]
     pub unsafe fn GetDataAt(
         this: *mut Self,
@@ -258,7 +258,7 @@ impl ExternalStringStream<u16> {
 
 pub const internal_kCanAccessHeap_77980: bool = false;
 
-// A Char stream backed by a C array. Testing only.
+/// A Char stream backed by a C array. Testing only.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestingStream<Char> {
@@ -270,8 +270,8 @@ impl<Char: Copy> TestingStream<Char> {
     #[inline]
     pub unsafe fn new(data: *const Char, length: usize) -> Self { Self { data_: data, length_: length } }
 
-    // The no_gc argument is only here because of the templated way this class
-    // is used along with other implementations that require V8 heap access.
+    /// The no_gc argument is only here because of the templated way this class
+    /// is used along with other implementations that require V8 heap access.
     #[inline]
     pub unsafe fn GetDataAt(
         this: *mut Self,
@@ -289,7 +289,7 @@ impl TestingStream<u16> {
 
 pub const internal_kCanAccessHeap_d17cc: bool = false;
 
-// A Char stream backed by multiple source-stream provided off-heap chunks.
+/// A Char stream backed by multiple source-stream provided off-heap chunks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ChunkedStream_vtable<Char> {
@@ -344,8 +344,8 @@ impl ChunkedStream<u8> {
         }
     }
 
-    // The no_gc argument is only here because of the templated way this class
-    // is used along with other implementations that require V8 heap access.
+    /// The no_gc argument is only here because of the templated way this class
+    /// is used along with other implementations that require V8 heap access.
     #[inline]
     pub unsafe fn internal_GetDataAt_usize_RuntimeCallStats_ptr_DisallowGarbageColle_8cc63(
         this: *mut Self,
@@ -400,7 +400,8 @@ impl ChunkedStream<u8> {
         mut position: usize,
         length: usize,
     ) {
-        __Cr_vector_Chunk_a85c2::emplace_back_T_usize_ref_usize_ref_1088(
+        // Incoming data has to be aligned to Char size.
+        __Cr_vector_Chunk_a85c2::emplace_back_T_usize_ref_usize_ref_1091(
             (*this).chunks_.op_arrow(),
             &mut { data },
             &raw mut position,
@@ -414,11 +415,14 @@ impl ChunkedStream<u8> {
         position: usize,
         stats: *mut RuntimeCallStats,
     ) {
+        // Cloned ChunkedStreams have a null source, and therefore can't fetch any
+        // new data.
         let _cmp = CmpLEImpl_usize_usize(position, String_::kMaxLength as usize);
         rt::check!(_cmp, V8_Fatal, c"position <= static_cast<size_t>(v8::String::kMaxLength)");
         let mut data: *const u8 = std::ptr::null::<u8>();
         let length: usize = ((**((*this).source_ as *const *const ScriptCompiler_ExternalSourceStream_vtable))
             .GetMoreData)((*this).source_, &raw mut data);
+        // We can't handle more data than the max string length.
         let _cmp = CmpLEImpl_usize_usize(length, (String_::kMaxLength as usize).wrapping_sub(position));
         rt::check!(_cmp, V8_Fatal, c"length / sizeof(Char) <= static_cast<size_t>(v8::String::kMaxLength) - position");
         Self::internal_ProcessChunk_u8_ptr_usize_usize_8afd0(this, data, position, length);
@@ -519,7 +523,8 @@ impl ChunkedStream<u16> {
         mut position: usize,
         length: usize,
     ) {
-        __Cr_vector_Chunk_72ce0::emplace_back_T_usize_ref_usize_ref_1088(
+        // Incoming data has to be aligned to Char size.
+        __Cr_vector_Chunk_72ce0::emplace_back_T_usize_ref_usize_ref_1091(
             (*this).chunks_.op_arrow(),
             &mut (data as *const u16),
             &raw mut position,
@@ -533,11 +538,14 @@ impl ChunkedStream<u16> {
         position: usize,
         stats: *mut RuntimeCallStats,
     ) {
+        // Cloned ChunkedStreams have a null source, and therefore can't fetch any
+        // new data.
         let _cmp = CmpLEImpl_usize_usize(position, String_::kMaxLength as usize);
         rt::check!(_cmp, V8_Fatal, c"position <= static_cast<size_t>(v8::String::kMaxLength)");
         let mut data: *const u8 = std::ptr::null::<u8>();
         let length: usize = ((**((*this).source_ as *const *const ScriptCompiler_ExternalSourceStream_vtable))
             .GetMoreData)((*this).source_, &raw mut data);
+        // We can't handle more data than the max string length.
         let _cmp =
             CmpLEImpl_usize_usize(length / size_of::<u16>(), (String_::kMaxLength as usize).wrapping_sub(position));
         rt::check!(_cmp, V8_Fatal, c"length / sizeof(Char) <= static_cast<size_t>(v8::String::kMaxLength) - position");
@@ -551,7 +559,7 @@ pub const internal_kCanAccessHeap_8c8ee: bool = false;
 #[derive(Clone, Copy)]
 pub struct ChunkedStream_Chunk<Char> {
     pub data: __Cr_unique_ptr_80a71<[Char; 0], *const Char>,
-    // The logical position of data.
+    /// The logical position of data.
     pub position: usize,
     pub length: usize,
 }
@@ -580,9 +588,9 @@ impl<Char: Copy> ChunkedStream_Chunk<Char> {
     pub unsafe fn end_position(this: *const Self) -> usize { (*this).position.wrapping_add((*this).length) }
 }
 
-// A Char stream backed by multiple source-stream provided embedder-owned
-// chunks, which can be either 8-bit (ONE_BYTE) or 16-bit (TWO_BYTE)
-// dynamically.
+/// A Char stream backed by multiple source-stream provided embedder-owned
+/// chunks, which can be either 8-bit (ONE_BYTE) or 16-bit (TWO_BYTE)
+/// dynamically.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlexibleUnbufferedCharacterStream_vtable {
@@ -598,19 +606,19 @@ pub struct FlexibleUnbufferedCharacterStream_vtable {
 #[derive(Clone, Copy)]
 pub struct FlexibleUnbufferedCharacterStream {
     pub vptr: *const rt::Table,
-    // Fields describing the location of the current buffer physically in memory,
-    // and semantically within the source string.
-    //
-    //                  0              buffer_pos_   pos()
-    //                  |                        |   |
-    //                  v________________________v___v_____________
-    //                  |                        |        |        |
-    //   Source string: |                        | Buffer |        |
-    //                  |________________________|________|________|
-    //                                           ^   ^    ^
-    //                                           |   |    |
-    //                   Pointers:   buffer_start_   |    buffer_end_
-    //                                         buffer_cursor_
+    /// Fields describing the location of the current buffer physically in memory,
+    /// and semantically within the source string.
+    ///
+    ///                  0              buffer_pos_   pos()
+    ///                  |                        |   |
+    ///                  v________________________v___v_____________
+    ///                  |                        |        |        |
+    ///   Source string: |                        | Buffer |        |
+    ///                  |________________________|________|________|
+    ///                                           ^   ^    ^
+    ///                                           |   |    |
+    ///                   Pointers:   buffer_start_   |    buffer_end_
+    ///                                         buffer_cursor_
     pub buffer_start_: *const u16,
     pub buffer_cursor_: *const u16,
     pub buffer_end_: *const u16,
@@ -785,13 +793,13 @@ impl FlexibleUnbufferedCharacterStream {
             V8_Fatal,
             c"chunk.length_in_characters <= static_cast<size_t>(v8::String::kMaxLength) - position"
         );
-        __Cr_vector_Chunk_9d677::__Cr_emplace_back_T_1088_6fb65((*this).chunks_.op_arrow(), &raw mut chunk);
+        __Cr_vector_Chunk_9d677::__Cr_emplace_back_T_1091_6fb65((*this).chunks_.op_arrow(), &raw mut chunk);
     }
 }
 
-// Provides a buffered utf-16 view on the bytes from the underlying ByteStream.
-// Chars are buffered if either the underlying stream isn't utf-16 or the
-// underlying utf-16 stream might move (is on-heap).
+/// Provides a buffered utf-16 view on the bytes from the underlying ByteStream.
+/// Chars are buffered if either the underlying stream isn't utf-16 or the
+/// underlying utf-16 stream might move (is on-heap).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BufferedCharacterStream_vtable<T> {
@@ -807,19 +815,19 @@ pub struct BufferedCharacterStream_vtable<T> {
 #[derive(Clone, Copy)]
 pub struct BufferedCharacterStream<T> {
     pub vptr: *const rt::Table,
-    // Fields describing the location of the current buffer physically in memory,
-    // and semantically within the source string.
-    //
-    //                  0              buffer_pos_   pos()
-    //                  |                        |   |
-    //                  v________________________v___v_____________
-    //                  |                        |        |        |
-    //   Source string: |                        | Buffer |        |
-    //                  |________________________|________|________|
-    //                                           ^   ^    ^
-    //                                           |   |    |
-    //                   Pointers:   buffer_start_   |    buffer_end_
-    //                                         buffer_cursor_
+    /// Fields describing the location of the current buffer physically in memory,
+    /// and semantically within the source string.
+    ///
+    ///                  0              buffer_pos_   pos()
+    ///                  |                        |   |
+    ///                  v________________________v___v_____________
+    ///                  |                        |        |        |
+    ///   Source string: |                        | Buffer |        |
+    ///                  |________________________|________|________|
+    ///                                           ^   ^    ^
+    ///                                           |   |    |
+    ///                   Pointers:   buffer_start_   |    buffer_end_
+    ///                                         buffer_cursor_
     pub buffer_start_: *const u16,
     pub buffer_cursor_: *const u16,
     pub buffer_end_: *const u16,
@@ -1170,8 +1178,8 @@ impl BufferedCharacterStream<TestingStream<u8>> {
 
 pub const kBufferSize: usize = 512;
 
-// Provides an unbuffered utf-16 view on the bytes from the underlying
-// ByteStream.
+/// Provides an unbuffered utf-16 view on the bytes from the underlying
+/// ByteStream.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnbufferedCharacterStream<T> {
@@ -1544,9 +1552,9 @@ impl UnbufferedCharacterStream<TestingStream<u16>> {
     }
 }
 
-// We should not set the buffer pointers to nullptr to avoid undefined
-// behavior, for example when incrementing buffer_cursor_. So instead use
-// this static array.
+/// We should not set the buffer pointers to nullptr to avoid undefined
+/// behavior, for example when incrementing buffer_cursor_. So instead use
+/// this static array.
 pub static UnbufferedCharacterStream_TestingStream_ReadBlock_empty_buffer: rt::Const<[u16; 1]> =
     rt::Const::new(rt::zeroed());
 
@@ -1559,8 +1567,8 @@ pub static UnbufferedCharacterStream_OnHeapStream_ReadBlock_empty_buffer: rt::Co
 pub static UnbufferedCharacterStream_ChunkedStream_ReadBlock_empty_buffer: rt::Const<[u16; 1]> =
     rt::Const::new(rt::zeroed());
 
-// Provides an unbuffered utf-16 view on the bytes from the underlying
-// ByteStream.
+/// Provides an unbuffered utf-16 view on the bytes from the underlying
+/// ByteStream.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RelocatingCharacterStream {
@@ -1670,14 +1678,14 @@ impl RelocatingCharacterStream {
     }
 }
 
-// ----------------------------------------------------------------------------
-// BufferedUtf16CharacterStreams
-//
-// A buffered character stream based on a random access character
-// source (ReadBlock can be called with pos() pointing to any position,
-// even positions before the current).
-//
-// TODO(verwaest): Remove together with Utf8 external streaming streams.
+/// ----------------------------------------------------------------------------
+/// BufferedUtf16CharacterStreams
+///
+/// A buffered character stream based on a random access character
+/// source (ReadBlock can be called with pos() pointing to any position,
+/// even positions before the current).
+///
+/// TODO(verwaest): Remove together with Utf8 external streaming streams.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BufferedUtf16CharacterStream_vtable {
@@ -1694,27 +1702,27 @@ pub struct BufferedUtf16CharacterStream_vtable {
 #[derive(Clone, Copy)]
 pub struct BufferedUtf16CharacterStream {
     pub vptr: *const rt::Table,
-    // Fields describing the location of the current buffer physically in memory,
-    // and semantically within the source string.
-    //
-    //                  0              buffer_pos_   pos()
-    //                  |                        |   |
-    //                  v________________________v___v_____________
-    //                  |                        |        |        |
-    //   Source string: |                        | Buffer |        |
-    //                  |________________________|________|________|
-    //                                           ^   ^    ^
-    //                                           |   |    |
-    //                   Pointers:   buffer_start_   |    buffer_end_
-    //                                         buffer_cursor_
+    /// Fields describing the location of the current buffer physically in memory,
+    /// and semantically within the source string.
+    ///
+    ///                  0              buffer_pos_   pos()
+    ///                  |                        |   |
+    ///                  v________________________v___v_____________
+    ///                  |                        |        |        |
+    ///   Source string: |                        | Buffer |        |
+    ///                  |________________________|________|________|
+    ///                                           ^   ^    ^
+    ///                                           |   |    |
+    ///                   Pointers:   buffer_start_   |    buffer_end_
+    ///                                         buffer_cursor_
     pub buffer_start_: *const u16,
     pub buffer_cursor_: *const u16,
     pub buffer_end_: *const u16,
     pub buffer_pos_: usize,
     pub runtime_call_stats_: *mut RuntimeCallStats,
     pub has_parser_error_: bool,
-    // Fixed sized buffer that this class reads from.
-    // The base class' buffer_start_ should always point to buffer_.
+    /// Fixed sized buffer that this class reads from.
+    /// The base class' buffer_start_ should always point to buffer_.
     pub buffer_: [u16; BufferedUtf16CharacterStream::kBufferSize],
 }
 
@@ -1762,6 +1770,12 @@ impl BufferedUtf16CharacterStream {
     }
 }
 
+// ----------------------------------------------------------------------------
+// Windows1252CharacterStream - chunked streaming of windows-1252 data.
+//
+// Similar to BufferedCharacterStream, but does the translation of
+// windows-1252 that are incompatible with their latin-1 equivalents.
+
 pub static kWindows1252ToUC16: rt::Const<[u16; 256]> = rt::Const::new([
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x000A, 0x000B, 0x000C, 0x000D, 0x000E, 0x000F, 0x0010, 0x0011, 0x0012, 0x0013,
     0x0014, 0x0015, 0x0016, 0x0017, 0x0018, 0x0019, 0x001A, 0x001B, 0x001C, 0x001D, 0x001E, 0x001F, 0x0020, 0x0021,
@@ -1798,19 +1812,19 @@ pub struct Windows1252CharacterStream_vtable {
 #[derive(Clone, Copy)]
 pub struct Windows1252CharacterStream {
     pub vptr: *const rt::Table,
-    // Fields describing the location of the current buffer physically in memory,
-    // and semantically within the source string.
-    //
-    //                  0              buffer_pos_   pos()
-    //                  |                        |   |
-    //                  v________________________v___v_____________
-    //                  |                        |        |        |
-    //   Source string: |                        | Buffer |        |
-    //                  |________________________|________|________|
-    //                                           ^   ^    ^
-    //                                           |   |    |
-    //                   Pointers:   buffer_start_   |    buffer_end_
-    //                                         buffer_cursor_
+    /// Fields describing the location of the current buffer physically in memory,
+    /// and semantically within the source string.
+    ///
+    ///                  0              buffer_pos_   pos()
+    ///                  |                        |   |
+    ///                  v________________________v___v_____________
+    ///                  |                        |        |        |
+    ///   Source string: |                        | Buffer |        |
+    ///                  |________________________|________|________|
+    ///                                           ^   ^    ^
+    ///                                           |   |    |
+    ///                   Pointers:   buffer_start_   |    buffer_end_
+    ///                                         buffer_cursor_
     pub buffer_start_: *const u16,
     pub buffer_cursor_: *const u16,
     pub buffer_end_: *const u16,
@@ -1917,6 +1931,17 @@ impl Windows1252CharacterStream {
     pub const kBufferSize: usize = 512;
 }
 
+// ----------------------------------------------------------------------------
+// Utf8ExternalStreamingStream - chunked streaming of Utf-8 data.
+//
+// This implementation is fairly complex, since data arrives in chunks which
+// may 'cut' arbitrarily into utf-8 characters. Also, seeking to a given
+// character position is tricky because the byte position cannot be derived
+// from the character position.
+//
+// TODO(verwaest): Decode utf8 chunks into utf16 chunks on the blink side
+// instead so we don't need to buffer.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf8ExternalStreamingStream {
@@ -1996,10 +2021,10 @@ impl Utf8ExternalStreamingStream {
     }
 }
 
-// A position within the data stream. It stores:
-// - The 'physical' position (# of bytes in the stream),
-// - the 'logical' position (# of ucs-2 characters, also within the stream),
-// - a possibly incomplete utf-8 char at the current 'physical' position.
+/// A position within the data stream. It stores:
+/// - The 'physical' position (# of bytes in the stream),
+/// - the 'logical' position (# of ucs-2 characters, also within the stream),
+/// - a possibly incomplete utf-8 char at the current 'physical' position.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf8ExternalStreamingStream_StreamPosition {
@@ -2009,9 +2034,9 @@ pub struct Utf8ExternalStreamingStream_StreamPosition {
     pub state: Utf8DfaDecoder_State,
 }
 
-// Position contains a StreamPosition and the index of the chunk the position
-// points into. (The chunk_no could be derived from pos, but that'd be
-// an expensive search through all chunks.)
+/// Position contains a StreamPosition and the index of the chunk the position
+/// points into. (The chunk_no could be derived from pos, but that'd be
+/// an expensive search through all chunks.)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf8ExternalStreamingStream_Position {
@@ -2019,9 +2044,9 @@ pub struct Utf8ExternalStreamingStream_Position {
     pub pos: Utf8ExternalStreamingStream_StreamPosition,
 }
 
-// A chunk in the list of chunks, containing:
-// - The chunk data (data pointer and length), and
-// - the position at the first byte of the chunk.
+/// A chunk in the list of chunks, containing:
+/// - The chunk data (data pointer and length), and
+/// - the position at the first byte of the chunk.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf8ExternalStreamingStream_Chunk {
@@ -2078,6 +2103,7 @@ impl Utf8ExternalStreamingStream {
         __Cr_vector_Chunk_c13ac::op_index((*this).chunks_.op_deref(), chunk_no)
     }
 
+    /// Within the current chunk, skip forward from current_ towards position.
     pub unsafe fn SkipToPosition(this: *mut Self, position: usize) -> bool {
         // Already there? Then return immediately.
         if (*this).current_.pos.chars == position {
@@ -2123,6 +2149,7 @@ impl Utf8ExternalStreamingStream {
         (*this).current_.pos.chars == position
     }
 
+    /// Within the current chunk, fill the buffer_ (while it has capacity).
     pub unsafe fn FillBufferFromCurrentChunk(this: *mut Self) {
         let chunk = Self::GetChunk(this, (*this).current_.chunk_no) as *const Utf8ExternalStreamingStream_Chunk;
         // The buffer_ is writable, but buffer_*_ members are const. So we get a
@@ -2157,22 +2184,22 @@ impl Utf8ExternalStreamingStream {
                 if t < kUtf8Bom {
                     let v_1 = output_cursor;
                     output_cursor = v_1.add(1);
-                    *v_1 = t as u16;
+                    *v_1 = t as u16; // The most frequent case.
                 } else if t == Utf8::kIncomplete {
                     continue;
-                } else if t != kUtf8Bom {
-                    if t <= Utf16::kMaxNonSurrogateCharCode {
-                        let v_2 = output_cursor;
-                        output_cursor = v_2.add(1);
-                        *v_2 = t as u16;
-                    } else {
-                        let v_3 = output_cursor;
-                        output_cursor = v_3.add(1);
-                        *v_3 = Utf16::LeadSurrogate(t);
-                        let v_4 = output_cursor;
-                        output_cursor = v_4.add(1);
-                        *v_4 = Utf16::TrailSurrogate(t);
-                    }
+                } else if t == kUtf8Bom {
+                    // BOM detected at beginning of the stream. Don't copy it.
+                } else if t <= Utf16::kMaxNonSurrogateCharCode {
+                    let v_2 = output_cursor;
+                    output_cursor = v_2.add(1);
+                    *v_2 = t as u16;
+                } else {
+                    let v_3 = output_cursor;
+                    output_cursor = v_3.add(1);
+                    *v_3 = Utf16::LeadSurrogate(t);
+                    let v_4 = output_cursor;
+                    output_cursor = v_4.add(1);
+                    *v_4 = Utf16::TrailSurrogate(t);
                 }
                 break;
             }
@@ -2184,7 +2211,7 @@ impl Utf8ExternalStreamingStream {
             if t <= Utf16::kMaxNonSurrogateCharCode {
                 let v_5 = output_cursor;
                 output_cursor = v_5.add(1);
-                *v_5 = t as u16;
+                *v_5 = t as u16; // The most frequent case.
             } else if t == Utf8::kIncomplete {
                 continue;
             } else {
@@ -2217,13 +2244,19 @@ impl Utf8ExternalStreamingStream {
         (*(this as *mut Utf16CharacterStream)).buffer_end_ = output_cursor;
     }
 
+    /// Fetch a new chunk (assuming current_ is at the end of the current data).
     pub unsafe fn FetchChunk(this: *mut Self) -> bool {
+        // Clone Utf8ExternalStreamingStreams have a null source stream, and
+        // therefore can't fetch any new data.
+        // Utf8ExternalStreamingStreams that have been cloned are not allowed to fetch
+        // any more.
         let _cmp = CmpLEImpl_usize_usize((*this).current_.pos.bytes, String_::kMaxLength as usize);
         rt::check!(_cmp, V8_Fatal, c"current_.pos.bytes <= static_cast<size_t>(v8::String::kMaxLength)");
         let mut chunk: *const u8 = std::ptr::null::<u8>();
         let mut length: usize = ((**((*this).source_stream_
             as *const *const ScriptCompiler_ExternalSourceStream_vtable))
             .GetMoreData)((*this).source_stream_, &raw mut chunk);
+        // We can't handle more data than the max string length.
         let _cmp =
             CmpLEImpl_usize_usize(length, (String_::kMaxLength as usize).wrapping_sub((*this).current_.pos.bytes));
         rt::check!(_cmp, V8_Fatal, c"length <= static_cast<size_t>(v8::String::kMaxLength) - current_.pos.bytes");
@@ -2236,6 +2269,8 @@ impl Utf8ExternalStreamingStream {
         length > 0
     }
 
+    /// Search through the chunks and set current_ to point to the given position.
+    /// (This call is potentially expensive.)
     pub unsafe fn SearchPosition(this: *mut Self, position: usize) {
         // If current_ already points to the right position, we're done.
         //
@@ -2295,8 +2330,13 @@ impl Utf8ExternalStreamingStream {
                     Utf8ExternalStreamingStream_Position { chunk_no, pos: (*Self::GetChunk(this, chunk_no)).start };
                 Self::SkipToPosition(this, position);
             }
+            // Since position was within the chunk, SkipToPosition should have found
+            // something.
             return;
         }
+        // What's left: We're in the last, non-terminating chunk. Our position
+        // may be in the chunk, but it may also be in 'future' chunks, which we'll
+        // have to obtain.
         (*this).current_ =
             Utf8ExternalStreamingStream_Position { chunk_no, pos: (*Self::GetChunk(this, chunk_no)).start };
         let mut have_more_data = true;
@@ -2305,6 +2345,8 @@ impl Utf8ExternalStreamingStream {
             have_more_data = Self::FetchChunk(this);
             found = have_more_data && Self::SkipToPosition(this, position);
         }
+        // We'll return with a postion != the desired position only if we're out
+        // of data. In that case, we'll point to the terminating chunk.
     }
 
     pub unsafe fn FillBuffer(this: *mut Self, position: usize) -> usize {
@@ -2338,6 +2380,9 @@ impl Utf8ExternalStreamingStream {
 }
 
 impl ScannerStream {
+    // ----------------------------------------------------------------------------
+    // ScannerStream: Create stream instances.
+
     pub unsafe fn For(
         isolate: *mut Isolate,
         data: Handle<crate::src::objects::string::String_>,
@@ -2459,9 +2504,9 @@ impl ScannerStream {
     }
 }
 
-// We don't want to pass in a null pointer into the character stream,
-// because then the one-past-the-end pointer is undefined, so instead pass
-// through this static array.
+/// We don't want to pass in a null pointer into the character stream,
+/// because then the one-past-the-end pointer is undefined, so instead pass
+/// through this static array.
 pub static ScannerStream_ForTesting_non_null_empty_string: rt::Const<[i8; 1]> = rt::Const::new(rt::zeroed());
 
 impl ScannerStream {
@@ -2479,9 +2524,9 @@ impl ScannerStream {
     }
 }
 
-// We don't want to pass in a null pointer into the character stream,
-// because then the one-past-the-end pointer is undefined, so instead pass
-// through this static array.
+/// We don't want to pass in a null pointer into the character stream,
+/// because then the one-past-the-end pointer is undefined, so instead pass
+/// through this static array.
 pub static ScannerStream_ForTesting_non_null_empty_uint16_t_string: rt::Const<[u16; 1]> = rt::Const::new(rt::zeroed());
 
 impl ScannerStream {

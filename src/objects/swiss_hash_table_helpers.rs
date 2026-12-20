@@ -7,27 +7,42 @@
 use crate::src::base::memory::ReadLittleEndianValue_usize;
 use crate::src::copies::base::bits::CountTrailingZerosNonZero_u32_32;
 
-// Denotes the group of the control table currently being probed.
-// Implements quadratic probing by advancing by i groups after the i-th
-// (unsuccessful) probe.
+// Unlike Abseil, we cannot select SSE purely by host capabilities. When
+// creating a snapshot, the group width must be compatible. The SSE
+// implementation uses a group width of 16, whereas the non-SSE version uses 8.
+// Thus we select the group size based on target capabilities and, if the host
+// does not match, select a polyfill implementation. This means, in supported
+// cross-compiling configurations, we must be able to determine matching target
+// capabilities from the host.
+
+// x64 always has SSE2, and ia32 without SSE2 is not supported by V8.
+
+// All definitions below are taken from Abseil's raw_hash_set.h with only minor
+// changes, like using existing V8 versions of certain helper functions.
+
+/// Denotes the group of the control table currently being probed.
+/// Implements quadratic probing by advancing by i groups after the i-th
+/// (unsuccessful) probe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProbeSequence_16 {
-    // Used for modulo calculation.
+    /// Used for modulo calculation.
     pub mask_: u32,
-    // The index/offset into the control table, meaning that {ctrl[offset_]} is
-    // the start of the group currently being probed, assuming that |ctrl| is the
-    // pointer to the beginning of the control table.
+    /// The index/offset into the control table, meaning that {ctrl[offset_]} is
+    /// the start of the group currently being probed, assuming that |ctrl| is the
+    /// pointer to the beginning of the control table.
     pub offset_: u32,
-    // States the number of probes that have been performed (starting at 0),
-    // multiplied by GroupSize.
+    /// States the number of probes that have been performed (starting at 0),
+    /// multiplied by GroupSize.
     pub index_: u32,
 }
 
 impl ProbeSequence_16 {
     #[inline]
     pub unsafe fn new(hash: u32, mask: u32) -> Self {
-        let mut this = Self { mask_: mask, offset_: 0, index_: 0 };
+        let mut this = Self { mask_: 0, offset_: 0, index_: 0 };
+        // Mask must be a power of 2 minus 1.
+        this.mask_ = mask;
         this.offset_ = hash & this.mask_;
         this
     }
@@ -46,16 +61,16 @@ impl ProbeSequence_16 {
     }
 }
 
-// An abstraction over a bitmask. It provides an easy way to iterate through the
-// indexes of the set bits of a bitmask. When Shift=0 (platforms with SSE),
-// this is a true bitmask.
-// When Shift=3 (used on non-SSE platforms), we obtain a "byte mask", where each
-// logical bit is represented by a full byte. The logical bit 0 is represented
-// as 0x00, whereas 1 is represented as 0x80. Other values must not appear.
-//
-// For example:
-//   for (int i : BitMask<uint32_t, 16>(0x5)) -> yields 0, 2
-//   for (int i : BitMask<uint64_t, 8, 3>(0x0000000080800000)) -> yields 2, 3
+/// An abstraction over a bitmask. It provides an easy way to iterate through the
+/// indexes of the set bits of a bitmask. When Shift=0 (platforms with SSE),
+/// this is a true bitmask.
+/// When Shift=3 (used on non-SSE platforms), we obtain a "byte mask", where each
+/// logical bit is represented by a full byte. The logical bit 0 is represented
+/// as 0x00, whereas 1 is represented as 0x80. Other values must not appear.
+///
+/// For example:
+///   for (int i : BitMask<uint32_t, 16>(0x5)) -> yields 0, 2
+///   for (int i : BitMask<uint64_t, 8, 3>(0x0000000080800000)) -> yields 2, 3
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitMask<T, const SignificantBits: i32, const Shift: i32> {
@@ -103,27 +118,30 @@ impl BitMask_u32_16 {
 #[inline]
 pub unsafe fn op_ne(a: BitMask_u32_16, b: BitMask_u32_16) -> bool { a.mask_ != b.mask_ }
 
-// The values here are selected for maximum performance. See the static asserts
-// below for details.
+/// The values here are selected for maximum performance. See the static asserts
+/// below for details.
 pub type Ctrl = i8;
+/// 0b10000000
 pub const kEmpty: Ctrl = -128;
+/// 0b11111110
 pub const kDeleted: Ctrl = -2;
+/// 0b11111111
 pub const kSentinel: Ctrl = -1;
 
-// See below for explanation of H2. Just here for documentation purposes, Swiss
-// Table implementations rely on this being 7.
+/// See below for explanation of H2. Just here for documentation purposes, Swiss
+/// Table implementations rely on this being 7.
 pub const kH2Bits: i32 = 7;
 
 pub const kNotFullMask: i32 = 1 << kH2Bits;
 
-// Extracts H1 from the given overall hash, which means discarding the lowest 7
-// bits of the overall hash. H1 is used to determine the first group to probe.
+/// Extracts H1 from the given overall hash, which means discarding the lowest 7
+/// bits of the overall hash. H1 is used to determine the first group to probe.
 #[inline]
 pub unsafe fn H1(hash: u32) -> u32 { hash.wrapping_shr(kH2Bits as u32) }
 
-// Extracts H2 from the given overall hash, which means using only the lowest 7
-// bits of the overall hash. H2 is stored in the control table byte for each
-// present entry.
+/// Extracts H2 from the given overall hash, which means using only the lowest 7
+/// bits of the overall hash. H2 is stored in the control table byte for each
+/// present entry.
 #[inline]
 pub unsafe fn H2(hash: u32) -> i8 { (hash & ((1i32 << kH2Bits) - 1) as u32) as i8 }
 
@@ -134,6 +152,7 @@ pub struct GroupSse2Impl {
 }
 
 impl GroupSse2Impl {
+    /// the number of slots per group
     pub const kWidth: usize = 16;
 
     #[inline]
@@ -141,14 +160,14 @@ impl GroupSse2Impl {
         Self { ctrl: rt::x86::_mm_loadu_si128(pos as *const rt::x86::__m128i) }
     }
 
-    // Returns a bitmask representing the positions of slots that match |hash|.
+    /// Returns a bitmask representing the positions of slots that match |hash|.
     #[inline]
     pub unsafe fn Match(self, hash: u8) -> BitMask_u32_16 {
         let match_: rt::x86::__m128i = rt::x86::_mm_set1_epi8(hash as i8);
         BitMask_u32_16::new(rt::x86::_mm_movemask_epi8(rt::x86::_mm_cmpeq_epi8(match_, self.ctrl)) as u32)
     }
 
-    // Returns a bitmask representing the positions of empty slots.
+    /// Returns a bitmask representing the positions of empty slots.
     #[inline]
     pub unsafe fn MatchEmpty(self) -> BitMask_u32_16 {
         // This only works because kEmpty is -128.
@@ -156,8 +175,8 @@ impl GroupSse2Impl {
     }
 }
 
-// A portable, inefficient version of GroupSse2Impl. This exists so SSE2-less
-// hosts can generate snapshots for SSE2-capable targets.
+/// A portable, inefficient version of GroupSse2Impl. This exists so SSE2-less
+/// hosts can generate snapshots for SSE2-capable targets.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GroupSse2Polyfill {
@@ -165,6 +184,7 @@ pub struct GroupSse2Polyfill {
 }
 
 impl GroupSse2Polyfill {
+    /// the number of slots per group
     pub const kWidth: usize = 16;
 
     #[inline]
@@ -174,7 +194,7 @@ impl GroupSse2Polyfill {
         this
     }
 
-    // Returns a bitmask representing the positions of slots that match |hash|.
+    /// Returns a bitmask representing the positions of slots that match |hash|.
     #[inline]
     pub unsafe fn Match(self, hash: u8) -> BitMask_u32_16 {
         let mut mask: u32 = 0;
@@ -186,7 +206,7 @@ impl GroupSse2Polyfill {
         BitMask_u32_16::new(mask)
     }
 
-    // Returns a bitmask representing the positions of empty slots.
+    /// Returns a bitmask representing the positions of empty slots.
     #[inline]
     pub unsafe fn MatchEmpty(self) -> BitMask_u32_16 { self.Match(kEmpty as u8) }
 }
@@ -198,6 +218,7 @@ pub struct GroupPortableImpl {
 }
 
 impl GroupPortableImpl {
+    /// the number of slots per group
     pub const kWidth: usize = 8;
 
     #[inline]
@@ -209,7 +230,7 @@ impl GroupPortableImpl {
 
     pub const kLsbs: usize = 0x0101010101010101;
 
-    // Returns a bitmask representing the positions of slots that match |hash|.
+    /// Returns a bitmask representing the positions of slots that match |hash|.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn Match(self, hash: u8) -> BitMask_usize_8_3 {
@@ -230,7 +251,7 @@ impl GroupPortableImpl {
         BitMask_usize_8_3::new(x.wrapping_sub(Self::kLsbs) & !x & Self::kMsbs)
     }
 
-    // Returns a bitmask representing the positions of empty slots.
+    /// Returns a bitmask representing the positions of empty slots.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn MatchEmpty(self) -> BitMask_usize_8_3 {

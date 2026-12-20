@@ -213,6 +213,7 @@ pub unsafe fn SetParserFlags(compile_flags: *mut UnoptimizedCompileFlags, flags:
 pub struct Input {
     pub assigned: bool,
     pub source: string,
+    /// "Directions" to the relevant scope.
     pub location: vector_BigO,
 }
 
@@ -352,7 +353,7 @@ impl ParsingTest {
             c"start == i::Token::kDiv || start == i::Token::kAssignDiv"
         );
         rt::check!(Scanner::ScanRegExpPattern(scanner), V8_Fatal, c"scanner.ScanRegExpPattern()");
-        Scanner::Next(scanner);
+        Scanner::Next(scanner); // Current token is now the regexp literal.
         rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_value_factory,
@@ -609,6 +610,7 @@ impl ParsingTest {
         };
         // Check that preparsing fails iff parsing fails.
         if function.is_null() {
+            // Extract exception from the parser.
             rt::check!(
                 crate::src::execution::isolate::Isolate::has_exception(isolate),
                 V8_Fatal,
@@ -809,8 +811,9 @@ impl ParsingTest {
         let mut generated_flags: *mut ParserFlag = std::ptr::null_mut::<ParserFlag>();
         if flags.is_null() {
             flags = ParsingTest_RunParserSyncTest_default_flags.p() as *const ParserFlag;
-            flags_len = size_of::<[i8; 2]>() as i32;
+            flags_len = rt::len(ParsingTest_RunParserSyncTest_default_flags.p()) as i32;
             if !always_true_flags.is_null() || !always_false_flags.is_null() {
+                // Remove always_true/false_flags from default_flags (if present).
                 rt::check!(
                     !always_true_flags.is_null() == (always_true_len > 0),
                     V8_Fatal,
@@ -821,8 +824,9 @@ impl ParsingTest {
                     V8_Fatal,
                     c"(always_false_flags != nullptr) == (always_false_len > 0)"
                 );
-                let n_1 = flags_len.wrapping_add(always_true_len) as usize;
-                generated_flags = rt::operator_new(rt::array_size::<ParserFlag>(n_1, 0)) as *mut ParserFlag;
+                generated_flags =
+                    rt::operator_new(rt::array_size::<ParserFlag>(flags_len.wrapping_add(always_true_len) as usize, 0))
+                        as *mut ParserFlag;
                 let mut flag_index: i32 = 0;
                 for i in 0..flags_len {
                     let mut use_flag = true;
@@ -905,8 +909,8 @@ impl ParsingTest {
     }
 }
 
-// Experimental feature flags should not go here; pass the flags as
-// always_true_flags if the test needs them.
+/// Experimental feature flags should not go here; pass the flags as
+/// always_true_flags if the test needs them.
 pub static ParsingTest_RunParserSyncTest_default_flags: rt::Const<[ParserFlag; 2]> =
     rt::Const::new([kAllowLazy, kAllowNatives]);
 
@@ -3705,7 +3709,7 @@ impl ParsingTest_ScanKeywords_Test {
             }
             // Adding characters will make keyword matching fail.
             let mut j: i32 = 0;
-            while j < size_of::<[i8; 3]>() as i32 {
+            while j < rt::len(ParsingTest_ScanKeywords_Test_TestBody_chars_to_append.p()) as i32 {
                 {
                     MemMove(buffer as *mut rt::c_void, keyword as *const rt::c_void, length);
                     *(buffer as *mut i8).add(length) =
@@ -3856,7 +3860,7 @@ pub static ParsingTest_ScanKeywords_Test_TestBody_keywords: rt::Const<
     ParsingTest_ScanKeywords_Test_TestBody_KeywordToken { keyword: std::ptr::null::<i8>(), token: Token::kIdentifier },
 ]);
 
-// Adding characters will make keyword matching fail.
+/// Adding characters will make keyword matching fail.
 pub static ParsingTest_ScanKeywords_Test_TestBody_chars_to_append: rt::Const<[i8; 3]> =
     rt::Const::new(rt::chars(b"z0_"));
 
@@ -3916,6 +3920,9 @@ impl ParsingTest_ScanHTMLEndComments_Test {
         // This was not the case if it occurred before the first real token
         // in the input.
         // clang-format off
+        // Before first real token.
+        // After first real token.
+        // With multiple comments preceding HTMLEndComment
         let mut tests: [*const i8; 21] = [
             c"-->".as_ptr(),
             c"--> is eol-comment".as_ptr(),
@@ -3946,6 +3953,8 @@ impl ParsingTest_ScanHTMLEndComments_Test {
             c"var x = 42; --> is eol-comment\nvar y = 37;\n".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         // Parser/Scanner needs a stack limit.
         StackGuard::SetStackLimit(
             crate::src::execution::isolate::Isolate::stack_guard(WithIsolateScopeMixin::<
@@ -4069,6 +4078,7 @@ impl ParsingTest_ScanHTMLEndComments_Test {
                 );
                 let _preparser_2 = rt::guard(preparser);
                 let result = PreParser::PreParseProgram(preparser);
+                // Even in the case of a syntax error, kPreParseSuccess is returned.
                 let _cmp = base_CmpEQImpl_T_T_424_d44c1(PreParser::kPreParseSuccess, result);
                 rt::check!(_cmp, V8_Fatal, c"i::PreParser::kPreParseSuccess == result");
                 rt::check!(PendingCompilationErrorHandler::has_pending_error(&raw const pending_error_handler) || PendingCompilationErrorHandler::has_error_unidentifiable_by_preparser(&raw const pending_error_handler), V8_Fatal, c"pending_error_handler.has_pending_error() || pending_error_handler.has_error_unidentifiable_by_preparser()");
@@ -4660,6 +4670,11 @@ impl ParsingTest_RegressChromium62639_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let program: *const i8 = c"var x = 'something';\nescape: function() {}".as_ptr();
+        // Fails parsing expecting an identifier after "function".
+        // Before fix, didn't check *ok after Expect(Token::Identifier, ok),
+        // and then used the invalid currently scanned literal. This always
+        // failed in debug mode, and sometimes crashed in release mode.
+
         let mut stream = ScannerStream::ForTesting(program);
         let _stream = rt::guard(&raw mut stream);
         rt::local!(scanner, Scanner);
@@ -4691,6 +4706,7 @@ impl ParsingTest_RegressChromium62639_Test {
         );
         let _preparser = rt::guard(preparser);
         let result = PreParser::PreParseProgram(preparser);
+        // Even in the case of a syntax error, kPreParseSuccess is returned.
         let _cmp = base_CmpEQImpl_T_T_424_d44c1(PreParser::kPreParseSuccess, result);
         rt::check!(_cmp, V8_Fatal, c"i::PreParser::kPreParseSuccess == result");
         rt::check!(PendingCompilationErrorHandler::has_pending_error(&raw const pending_error_handler) || PendingCompilationErrorHandler::has_error_unidentifiable_by_preparser(&raw const pending_error_handler), V8_Fatal, c"pending_error_handler.has_pending_error() || pending_error_handler.has_error_unidentifiable_by_preparser()");
@@ -4970,6 +4986,7 @@ impl ParsingTest_StreamScanner_Test {
         let str2: *const i8 = c"case default const {THIS\nPART\nSKIPPED} do".as_ptr();
         let mut stream2 = ScannerStream::ForTesting(str2);
         let _stream2 = rt::guard(&raw mut stream2);
+        // Skipped part here
         let mut expectations2: [Token_Value; 8] = [
             Token::kCase,
             Token::kDefault,
@@ -5252,6 +5269,8 @@ impl ParsingTest_ScopeUsesArgumentsSuperThis_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         // clang-format off
+        // clang-format on
+
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
@@ -5261,9 +5280,9 @@ impl ParsingTest_ScopeUsesArgumentsSuperThis_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let mut j: u32 = 0;
-        while (j as usize) < size_of::<[i8; 3]>() {
+        while (j as usize) < rt::len(ParsingTest_ScopeUsesArgumentsSuperThis_Test_TestBody_surroundings.p()) {
             let mut i: u32 = 0;
-            while (i as usize) < size_of::<[i8; 38]>() {
+            while (i as usize) < rt::len(ParsingTest_ScopeUsesArgumentsSuperThis_Test_TestBody_source_data.p()) {
                 'next: {
                     // Super property is only allowed in constructor and method.
                     if (((*(ParsingTest_ScopeUsesArgumentsSuperThis_Test_TestBody_source_data.p()
@@ -5453,6 +5472,8 @@ impl ParsingTest_ScopeUsesArgumentsSuperThis_Test {
                         & THIS as i32)
                         != 0
                     {
+                        // Currently the is_used() flag is conservative; all variables in a
+                        // script scope are marked as used.
                         rt::check!(
                             Variable::is_used(DeclarationScope::receiver(Scope::GetReceiverScope(scope))),
                             V8_Fatal,
@@ -5570,7 +5591,7 @@ pub struct ParsingTest_ScopeUsesArgumentsSuperThis_Test_TestBody_Struct_1348 {
     pub expected: i32,
 }
 
-// clang-format off
+/// clang-format off
 pub static ParsingTest_ScopeUsesArgumentsSuperThis_Test_TestBody_source_data: rt::Const<
     [ParsingTest_ScopeUsesArgumentsSuperThis_Test_TestBody_Struct_1348; 38],
 > = rt::Const::new([
@@ -6090,6 +6111,8 @@ impl ParsingTest_ScopePositions_Test {
                 rt::check!(_cmp, V8_Fatal, c"inner_scope->scope_type() == source_data[i].scope_type");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(Scope::start_position(inner_scope), kPrefixLen);
                 rt::check!(_cmp, V8_Fatal, c"inner_scope->start_position() == kPrefixLen");
+                // The end position of a token is one position after the last
+                // character belonging to that token.
                 let _cmp =
                     base_CmpEQImpl_T_T_424_52daf(Scope::end_position(inner_scope), kPrefixLen.wrapping_add(kInnerLen));
                 rt::check!(_cmp, V8_Fatal, c"inner_scope->end_position() == kPrefixLen + kInnerLen");
@@ -6153,12 +6176,12 @@ impl ParsingTest_ScopePositions_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
-// Test the parser for correctly setting the start and end positions
-// of a scope. We check the scope positions of exactly one scope
-// nested in the global scope of a program. 'inner source' is the
-// source code that determines the part of the source belonging
-// to the nested scope. 'outer_prefix' and 'outer_suffix' are
-// parts of the source that belong to the global scope.
+/// Test the parser for correctly setting the start and end positions
+/// of a scope. We check the scope positions of exactly one scope
+/// nested in the global scope of a program. 'inner source' is the
+/// source code that determines the part of the source belonging
+/// to the nested scope. 'outer_prefix' and 'outer_suffix' are
+/// parts of the source that belong to the global scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_ScopePositions_Test_TestBody_SourceData {
@@ -6584,6 +6607,11 @@ impl ParsingTest_DiscardFunctionBody_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Test that inner function bodies are discarded if possible.
         // See comments in ParseFunctionLiteral in parser.cc.
+        // TODO(conradw): In future it may be possible to apply this optimisation
+        // to these productions.
+        // "(function f() { 0, function g() { var a; } })();",
+        // "(function f() { 0, { g() { var a; } } })();",
+        // "(function f() { 0, class c { g() { var a; } } })();",
         let mut discard_sources: [*const i8; 3] = [
             c"(function f() { function g() { var a; } })();".as_ptr(),
             c"(function f() { function g() { { function h() { } } } })();".as_ptr(),
@@ -6686,6 +6714,10 @@ impl ParsingTest_DiscardFunctionBody_Test {
                 rt::check!(!ParseInfo::literal(info).is_null(), V8_Fatal, c"((&info)->literal()) != nullptr");
                 function = ParseInfo::literal(info);
                 rt::check!(!function.is_null(), V8_Fatal, c"(function) != nullptr");
+                // The rewriter will rewrite this to
+                //     .result = (function f(){...})();
+                //     return .result;
+                // so extract the function from there.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     2,
                     ZoneList::<*mut Statement>::length(FunctionLiteral::body(function)),
@@ -6711,6 +6743,8 @@ impl ParsingTest_DiscardFunctionBody_Test {
                             ) as *mut AstNode,
                         ))
                     } else {
+                        // TODO(conradw): This path won't be hit until the other test cases can be
+                        // uncommented.
                         rt::fatal!(V8_Fatal, c"unreachable code")
                     };
                 rt::check!(!FunctionLiteral::ShouldEagerCompile(fun), V8_Fatal, c"!fun->ShouldEagerCompile()");
@@ -6833,6 +6867,10 @@ impl ParsingTest_ParserSync_Test {
             [c"label2: ".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // TODO(marja): activate once parsing 'return' is merged into ParserBase.
+        // "return",
+        // "return  12",
+        // "return\n12",
         let mut statement_data: [*const i8; 36] = [
             c"{}".as_ptr(),
             c"var x".as_ptr(),
@@ -6982,7 +7020,7 @@ impl ParsingTest_ParserSync_Test {
             this as *mut ParsingTest,
             c"%DebugPrint(123)".as_ptr(),
             ParsingTest_ParserSync_Test_TestBody_flags3.p() as *const ParserFlag,
-            size_of::<[i8; 1]>(),
+            rt::len(ParsingTest_ParserSync_Test_TestBody_flags3.p()),
             kSuccessOrError,
             std::ptr::null::<ParserFlag>(),
             0,
@@ -9030,6 +9068,8 @@ impl ParsingTest_NoErrorsEvalAndArgumentsStrict_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+// clang-format on
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_ErrorsFutureStrictReservedWords_Test {
@@ -9072,6 +9112,7 @@ impl ParsingTest_ErrorsFutureStrictReservedWords_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_ErrorsFutureStrictReservedWords_Test_VTABLE.0.0.slots as *const rt::Table;
+        // clang-format on
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -9168,6 +9209,8 @@ impl ParsingTest_ErrorsFutureStrictReservedWords_Test {
             c"for (const yield of []) {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut strict_contexts as *mut [*const i8; 2],
@@ -9503,6 +9546,8 @@ impl ParsingTest_NoErrorsFutureStrictReservedWords_Test {
             c"for (const yield of []) {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -9644,6 +9689,8 @@ impl ParsingTest_NoErrorAccessorAsIdentifier_Test {
             c"for (const accessor of []) {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -9715,6 +9762,7 @@ impl ParsingTest_NoErrorAccessorAsIdentifier_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// TODO(42202709): Remove when the decorators flag is enabled by default.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Test {
@@ -9759,12 +9807,13 @@ impl ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Test {
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // TODO(42202709): Remove when the decorators flag is enabled by default.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators0, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators0, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators0 = rt::guard(scope_js_decorators0);
+        let _scope_js_decorators0 = rt::guard(scope_js_decorators0);
         let mut context_data: [[*const i8; 2]; 2] =
             [[rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
         // clang-format off
@@ -9791,6 +9840,8 @@ impl ParsingTest_NoErrorAccessorAsIdentifierDecoratorsEnabled_Test {
             c"for (const accessor of []) {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -10765,6 +10816,13 @@ impl ParsingTest_NoErrorsGenerator_Test {
             [c"(function * () {".as_ptr(), c"})".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // A generator without a body is valid.
+        // Valid yield expressions inside generators.
+        // You can return in a generator.
+        // Yield is still a valid key in object literals.
+        // And in assignment pattern computed properties
+        // Yield without RHS.
+        // If there is a newline before the next token, we don't look for RHS.
         let mut statement_data: [*const i8; 41] = [
             c"yield 2;".as_ptr(),
             c"yield * 2;".as_ptr(),
@@ -10808,6 +10866,8 @@ impl ParsingTest_NoErrorsGenerator_Test {
             c"x = class extends (a ? null : yield) { }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -10930,6 +10990,18 @@ impl ParsingTest_ErrorsYieldGenerator_Test {
             [c"\"use strict\"; function * gen() {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Invalid yield expressions inside generators.
+        // The name of the NFE is bound in the generator, which does not permit
+        // yield to be an identifier.
+        // Yield isn't valid as a formal parameter for generators.
+        // Yield binds very loosely, so this parses as "yield (3 + yield 4)", which
+        // is invalid.
+        // Parses as yield (/ yield): invalid.
+        // Invalid (no newline allowed between yield and *).
+        // Invalid (we see a newline, so we parse {yield:42} as a statement, not an
+        // object literal, and yield is not a valid label).
+        // Destructuring binding and assignment are both disallowed
+        // Also disallow full yield expressions on LHS
         let mut statement_data: [*const i8; 37] = [
             c"var yield;".as_ptr(),
             c"var foo, yield;".as_ptr(),
@@ -10969,6 +11041,8 @@ impl ParsingTest_ErrorsYieldGenerator_Test {
             c"class C extends yield { }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -11095,6 +11169,7 @@ impl ParsingTest_ErrorsNameOfStrictFunction_Test {
             [c"\"use strict\"; function * ".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Future reserved words are always illegal
         let mut statement_data: [*const i8; 7] = [
             c"eval() {\"use strict\";}".as_ptr(),
             c"arguments() {\"use strict\";}".as_ptr(),
@@ -12923,6 +12998,8 @@ impl ParsingTest_OptionalCatchBinding_Test {
             c"try { let e; } catch { let e; } finally { let e; }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -13284,6 +13361,11 @@ impl ParsingTest_NoErrorsNewExpression_Test {
             [c"var f =".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // The first () will be processed as a part of the NewExpression and the
+        // second () will be processed as part of LeftHandSideExpression.
+        // The first () will be processed as a part of the inner NewExpression and
+        // the second () will be processed as a part of the outer NewExpression.
+        // This even runs:
         let mut statement_data: [*const i8; 20] = [
             c"new foo".as_ptr(),
             c"new foo();".as_ptr(),
@@ -13300,8 +13382,8 @@ impl ParsingTest_NoErrorsNewExpression_Test {
             c"new foo[bar][baz];".as_ptr(),
             c"new foo[bar]()[baz];".as_ptr(),
             c"new foo[bar].baz(baz)()[bar].baz;".as_ptr(),
-            c"new \"foo\"".as_ptr(),
-            c"new 1".as_ptr(),
+            /* Runtime error */ c"new \"foo\"".as_ptr(),
+            /* Runtime error */ c"new 1".as_ptr(),
             c"(new new Function(\"this.x = 1\")).x;".as_ptr(),
             c"new new Test_Two(String, 2).v(0123).length;".as_ptr(),
             std::ptr::null::<i8>(),
@@ -13565,8 +13647,8 @@ impl ParsingTest_StrictObjectLiteralChecking_Test {
             c"foo: 1, \"foo\": 2".as_ptr(),
             c"1: 1, 1: 2".as_ptr(),
             c"1: 1, \"1\": 2".as_ptr(),
-            c"get: 1, get: 2".as_ptr(),
-            c"set: 1, set: 2".as_ptr(),
+            /* Not a getter for real, just a property called get. */ c"get: 1, get: 2".as_ptr(),
+            /* Not a setter for real, just a property called set. */ c"set: 1, set: 2".as_ptr(),
             std::ptr::null::<i8>(),
         ];
         ParsingTest::RunParserSyncTest(
@@ -13690,6 +13772,9 @@ impl ParsingTest_ErrorsObjectLiteralChecking_Test {
             [c"var myobject = {".as_ptr(), c"};".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Wrong number of parameters
+        // Parsing FunctionLiteral for getter or setter fails
+        // Various forbidden forms
         let mut statement_data: [*const i8; 38] = [
             c",".as_ptr(),
             c"get bar(x) {}".as_ptr(),
@@ -13730,6 +13815,8 @@ impl ParsingTest_ErrorsObjectLiteralChecking_Test {
             c"async get : 0".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -13854,6 +13941,14 @@ impl ParsingTest_NoErrorsObjectLiteralChecking_Test {
             [c"\"use strict\"; var myobject = {".as_ptr(), c",};".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Syntax: IdentifierName ':' AssignmentExpression
+        // Syntax: 'get' PropertyName '(' ')' '{' FunctionBody '}'
+        // Syntax: 'set' PropertyName '(' PropertySetParameterList ')'
+        //     '{' FunctionBody '}'
+        // Non-colliding getters and setters -> no errors
+        // Potentially confusing cases
+        // Keywords, future reserved and strict future reserved are also allowed as
+        // property names.
         let mut statement_data: [*const i8; 61] = [
             c"foo: 1, get foo() {}".as_ptr(),
             c"foo: 1, set foo(v) {}".as_ptr(),
@@ -13917,6 +14012,8 @@ impl ParsingTest_NoErrorsObjectLiteralChecking_Test {
             c"*async(){}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -14114,7 +14211,7 @@ impl ParsingTest_TooManyArguments_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
-// The test is quite slow, so run it with a reduced set of flags.
+/// The test is quite slow, so run it with a reduced set of flags.
 pub static ParsingTest_TooManyArguments_Test_TestBody_empty_flags: rt::Const<[ParserFlag; 1]> =
     rt::Const::new(rt::zeroed());
 
@@ -14578,13 +14675,13 @@ impl ParsingTest_InvalidLeftHandSide_Test {
             c"new foo".as_ptr(),
             c"new foo()".as_ptr(),
             c"null".as_ptr(),
-            c"if".as_ptr(),
-            c"{x: 1}".as_ptr(),
+            /* Unexpected token */ c"if".as_ptr(),
+            /* Unexpected token */ c"{x: 1}".as_ptr(),
             c"this".as_ptr(),
             c"\"bar\"".as_ptr(),
             c"(foo + bar)".as_ptr(),
-            c"new new foo()[bar]".as_ptr(),
-            c"new new foo().bar".as_ptr(),
+            /* means: new (new foo()[bar]) */ c"new new foo()[bar]".as_ptr(),
+            /* means: new (new foo()[bar]) */ c"new new foo().bar".as_ptr(),
             std::ptr::null::<i8>(),
         ];
         // These are not okay for assignment, but okay for prefix / postix.
@@ -14992,8 +15089,7 @@ impl ParsingTest_FuncNameInferrerTwoByte_Test {
         let two_byte_name = AsciiToTwoByteString(c"obj1.oXj2.foo1".as_ptr());
         // Make it really non-Latin1 (replace the Xs with a non-Latin1 character).
         let p_2 = two_byte_source.add(78);
-        let p_1 = two_byte_name.add(6);
-        *p_1 = 0x010D;
+        *two_byte_name.add(6) = 0x010D;
         *p_2 = 0x010D;
         *two_byte_source.add(14) = *p_2;
         let source = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
@@ -15347,8 +15443,10 @@ impl ParsingTest_SerializationOfMaybeAssignmentFlag_Test {
         // Get result from h's function context (that is f's context)
         let var = Scope::LookupForTesting(s, name);
         rt::check!(!var.is_null(), V8_Fatal, c"(var) != nullptr");
+        // Maybe assigned should survive deserialization
         let _cmp = base_CmpEQImpl_T_T_424_2e9a3(Variable::maybe_assigned(var), kMaybeAssigned);
         rt::check!(_cmp, V8_Fatal, c"var->maybe_assigned() == i::kMaybeAssigned");
+        // TODO(sigurds) Figure out if is_used should survive context serialization.
     }
 }
 
@@ -15630,6 +15728,10 @@ impl ParsingTest_InnerAssignment_Test {
         let prefix: *const i8 = c"function f() {".as_ptr();
         let midfix: *const i8 = c" function g() {".as_ptr();
         let suffix: *const i8 = c"}}; f".as_ptr();
+        // Actual assignments.
+        // Actual non-assignments.
+        // Eval approximation.
+        // Non-assignments not recognized, because the analysis is approximative.
         let mut outers: [ParsingTest_InnerAssignment_Test_TestBody_Struct_3359; 42] = [
             ParsingTest_InnerAssignment_Test_TestBody_Struct_3359 {
                 source: c"var x; var x = 5;".as_ptr(),
@@ -15845,6 +15947,10 @@ impl ParsingTest_InnerAssignment_Test {
         // We set allow_error_in_inner_function to true in cases where our handling of
         // assigned variables in lazy inner functions is currently overly pessimistic.
         // FIXME(marja): remove it when no longer needed.
+        // Actual assignments.
+        // Actual non-assignments.
+        // Eval approximation.
+        // Shadowing not recognized because of eval approximation.
         let mut inners: [ParsingTest_InnerAssignment_Test_TestBody_Struct_3415; 65] = [
             ParsingTest_InnerAssignment_Test_TestBody_Struct_3415 {
                 source: c"x = 1;".as_ptr(),
@@ -16241,13 +16347,13 @@ impl ParsingTest_InnerAssignment_Test {
         let midfix_len = Utf8LengthHelper(midfix);
         let suffix_len = Utf8LengthHelper(suffix);
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 42]>() {
+        while (i as usize) < rt::len(&raw const outers) {
             let outer = (*(&raw mut outers as *mut ParsingTest_InnerAssignment_Test_TestBody_Struct_3359)
                 .offset(i as isize))
             .source;
             let outer_len = Utf8LengthHelper(outer);
             let mut j: u32 = 0;
-            while (j as usize) < size_of::<[i8; 65]>() {
+            while (j as usize) < rt::len(&raw const inners) {
                 for lazy in 0..2u32 {
                     if (*(&raw mut outers as *mut ParsingTest_InnerAssignment_Test_TestBody_Struct_3359)
                         .offset(i as isize))
@@ -16592,9 +16698,9 @@ pub struct ParsingTest_InnerAssignment_Test_TestBody_Struct_3359 {
     pub strict: bool,
 }
 
-// We set allow_error_in_inner_function to true in cases where our handling of
-// assigned variables in lazy inner functions is currently overly pessimistic.
-// FIXME(marja): remove it when no longer needed.
+/// We set allow_error_in_inner_function to true in cases where our handling of
+/// assigned variables in lazy inner functions is currently overly pessimistic.
+/// FIXME(marja): remove it when no longer needed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_InnerAssignment_Test_TestBody_Struct_3415 {
@@ -16651,6 +16757,9 @@ impl ParsingTest_MaybeAssignedParameters_Test {
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
+        // strict arguments object
+        // sloppy arguments object
+        // default values
         let mut tests: [ParsingTest_MaybeAssignedParameters_Test_TestBody_Struct; 53] = [
             ParsingTest_MaybeAssignedParameters_Test_TestBody_Struct {
                 arg_assigned: false,
@@ -16867,7 +16976,7 @@ impl ParsingTest_MaybeAssignedParameters_Test {
         ];
         let suffix: *const i8 = c"; f".as_ptr();
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 53]>() {
+        while (i as usize) < rt::len(&raw const tests) {
             let assigned = (*(&raw mut tests as *mut ParsingTest_MaybeAssignedParameters_Test_TestBody_Struct)
                 .offset(i as isize))
             .arg_assigned;
@@ -17144,7 +17253,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut top = vector_BigO::new();
+        let mut top = vector_BigO::new(); // Can't use {} in initializers below.
         let _top = rt::guard(&raw mut top);
         rt::local!(module_and_script_tests, [Input; 410]);
         {
@@ -21373,7 +21482,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*v_625).location, &raw const top);
         let _script_only_tests = rt::guard(script_only_tests);
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 410]>() {
+        while (i as usize) < rt::len(module_and_script_tests) {
             {
                 rt::local!(input, Input);
                 Input::local_ctor_Input_ref_9936d(input, (module_and_script_tests as *mut Input).offset(i as isize));
@@ -21416,7 +21525,7 @@ impl ParsingTest_MaybeAssignedInsideLoop_Test {
             i = i.wrapping_add(1);
         }
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 24]>() {
+        while (i as usize) < rt::len(script_only_tests) {
             {
                 rt::local!(input, Input);
                 Input::local_ctor_Input_ref_9936d(input, (script_only_tests as *mut Input).offset(i as isize));
@@ -21590,9 +21699,9 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
             c"{ async function foo() {}; }; ".as_ptr(),
         ];
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 20]>() {
+        while (i as usize) < rt::len(&raw const prefixes) {
             let mut j: u32 = 0;
-            while (j as usize) < size_of::<[i8; 4]>() {
+            while (j as usize) < rt::len(&raw const module_and_script_tests) {
                 {
                     rt::local!(source, string);
                     string::ctor_0(
@@ -21642,9 +21751,9 @@ impl ParsingTest_MaybeAssignedTopLevel_Test {
             i = i.wrapping_add(1);
         }
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 20]>() {
+        while (i as usize) < rt::len(&raw const prefixes) {
             let mut j: u32 = 0;
-            while (j as usize) < size_of::<[i8; 4]>() {
+            while (j as usize) < rt::len(&raw const script_only_tests) {
                 {
                     rt::local!(source, string);
                     string::ctor_0(
@@ -21800,7 +21909,7 @@ impl ParsingTest_StrictModeUseCount_Test {
         WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"\"use strict\";\nfunction bar() { var baz = 1; }".as_ptr(),
-        );
+        ); // strict mode inherits
         let _cmp = CmpLTImpl_i32_i32(0, use_counts[9]);
         rt::check!(_cmp, V8_Fatal, c"0 < use_counts[v8::Isolate::kStrictMode]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[8]);
@@ -22155,8 +22264,11 @@ impl ParsingTest_LineOrParagraphSeparatorAsLineTerminator_Test {
         // literals.
         let mut context_data: [[*const i8; 2]; 2] =
             [[rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
-        let mut statement_data: [*const i8; 3] =
-            [c"1\xe2\x80\xa82".as_ptr(), c"1\xe2\x80\xa92".as_ptr(), std::ptr::null::<i8>()];
+        let mut statement_data: [*const i8; 3] = [
+            /* 1<U+2028>2 */ c"1\xe2\x80\xa82".as_ptr(),
+            /* 1<U+2029>2 */ c"1\xe2\x80\xa92".as_ptr(),
+            std::ptr::null::<i8>(),
+        ];
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -22285,8 +22397,11 @@ impl ParsingTest_LineOrParagraphSeparatorInStringLiteral_Test {
             [c"'".as_ptr(), c"'".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
-        let mut statement_data: [*const i8; 3] =
-            [c"1\xe2\x80\xa82".as_ptr(), c"1\xe2\x80\xa92".as_ptr(), std::ptr::null::<i8>()];
+        let mut statement_data: [*const i8; 3] = [
+            /* 1<U+2028>2 */ c"1\xe2\x80\xa82".as_ptr(),
+            /* 1<U+2029>2 */ c"1\xe2\x80\xa92".as_ptr(),
+            std::ptr::null::<i8>(),
+        ];
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -22564,6 +22679,9 @@ impl ParsingTest_ErrorsArrowFunctions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Tests that parser and preparser generate the same kind of errors
+        // on invalid arrow function syntax.
+
         // clang-format off
         let mut context_data: [[*const i8; 2]; 8] = [
             [rt::EMPTY.as_ptr(), c";".as_ptr()],
@@ -22575,6 +22693,18 @@ impl ParsingTest_ErrorsArrowFunctions_Test {
             [rt::EMPTY.as_ptr(), c", bar;".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Check that the early return introduced in ParsePrimaryExpression
+        // does not accept stray closing parentheses.
+        // Parameter lists with extra parens should be recognized as errors.
+        // Arrow function formal parameters are parsed as StrictFormalParameters,
+        // which confusingly only implies that there are no duplicates.  Words
+        // reserved in strict mode, and eval or arguments, are indeed valid in
+        // sloppy mode.
+        // TODO(aperez): Detecting duplicates does not work in PreParser.
+        // "(bar, bar) => {}",
+        // The parameter list is parsed as an expression, but only
+        // a comma-separated list of identifier is valid.
+        // crbug.com/582626
         let mut statement_data: [*const i8; 68] = [
             c"=> 0".as_ptr(),
             c"=>".as_ptr(),
@@ -22645,6 +22775,8 @@ impl ParsingTest_ErrorsArrowFunctions_Test {
             c"(a, ...b - 10) => b".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         // The test is quite slow, so run it with a reduced set of flags.
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
@@ -22652,7 +22784,7 @@ impl ParsingTest_ErrorsArrowFunctions_Test {
             &raw mut statement_data as *mut *const i8,
             kError,
             ParsingTest_ErrorsArrowFunctions_Test_TestBody_flags.p() as *const ParserFlag,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(ParsingTest_ErrorsArrowFunctions_Test_TestBody_flags.p()) as i32,
             std::ptr::null::<ParserFlag>(),
             0,
             std::ptr::null::<ParserFlag>(),
@@ -22672,7 +22804,7 @@ impl ParsingTest_ErrorsArrowFunctions_Test {
             &raw mut loop_expr_data as *mut *const i8,
             kError,
             ParsingTest_ErrorsArrowFunctions_Test_TestBody_flags.p() as *const ParserFlag,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(ParsingTest_ErrorsArrowFunctions_Test_TestBody_flags.p()) as i32,
             std::ptr::null::<ParserFlag>(),
             0,
             std::ptr::null::<ParserFlag>(),
@@ -22739,7 +22871,9 @@ impl ParsingTest_ErrorsArrowFunctions_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
-// The test is quite slow, so run it with a reduced set of flags.
+// clang-format on
+
+/// The test is quite slow, so run it with a reduced set of flags.
 pub static ParsingTest_ErrorsArrowFunctions_Test_TestBody_flags: rt::Const<[ParserFlag; 1]> =
     rt::Const::new(rt::zeroed());
 
@@ -22797,6 +22931,10 @@ impl ParsingTest_NoErrorsArrowFunctions_Test {
             [rt::EMPTY.as_ptr(), c", bar;".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Those are comma-separated expressions, with arrow functions as items.
+        // They stress the code for validating arrow function parameter lists.
+        // Arrow has more precedence, this is the same as: foo ? bar : (baz = {})
+        // Arrows with non-simple parameters.
         let mut statement_data: [*const i8; 53] = [
             c"() => {}".as_ptr(),
             c"() => { return 42 }".as_ptr(),
@@ -22852,6 +22990,8 @@ impl ParsingTest_NoErrorsArrowFunctions_Test {
             c"([x = 0]) => {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -22878,7 +23018,7 @@ impl ParsingTest_NoErrorsArrowFunctions_Test {
             &raw mut loop_expr_data as *mut *const i8,
             kSuccess,
             ParsingTest_NoErrorsArrowFunctions_Test_TestBody_flags.p() as *const ParserFlag,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(ParsingTest_NoErrorsArrowFunctions_Test_TestBody_flags.p()) as i32,
             std::ptr::null::<ParserFlag>(),
             0,
             std::ptr::null::<ParserFlag>(),
@@ -23345,7 +23485,7 @@ impl ParsingTest_SuperNoErrors_Test {
             c"new super.x()".as_ptr(),
             c"new super[27]".as_ptr(),
             c"new super[27]()".as_ptr(),
-            c"z.super".as_ptr(),
+            /* Ok, property lookup. */ c"z.super".as_ptr(),
             std::ptr::null::<i8>(),
         ];
         ParsingTest::RunParserSyncTest(
@@ -23620,6 +23760,8 @@ impl ParsingTest_ImportExpressionSuccess_Test {
             c"import(x).then()".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -24434,6 +24576,8 @@ impl ParsingTest_BasicImportAttributesParsing_Test {
             c"import { a } from 'm.js'\n with { };".as_ptr(),
             c"export * from 'm.js'\n with { };".as_ptr(),
         ];
+        // clang-format on
+
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -24444,7 +24588,7 @@ impl ParsingTest_BasicImportAttributesParsing_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 24]>() {
+        while (i as usize) < rt::len(&raw const kSources) {
             let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     factory as *mut FactoryBase<Factory>,
@@ -24694,6 +24838,8 @@ impl ParsingTest_ImportAttributesParsingErrors_Test {
             c"import { a } from 'm.js' with { a: 'b', 'a': 'c' };".as_ptr(),
             c"import 'm.js' assert { a: 'b' };".as_ptr(),
         ];
+        // clang-format on
+
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).harmony_import_attributes, true);
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -24704,7 +24850,7 @@ impl ParsingTest_ImportAttributesParsingErrors_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 18]>() {
+        while (i as usize) < rt::len(&raw const kErrorSources) {
             {
                 let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -25562,6 +25708,7 @@ impl ParsingTest_MethodDefinitionNames_Test {
             [c"'use strict'; ({*".as_ptr(), c"(x, y) {}});".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Keywords
         let mut name_data: [*const i8; 58] = [
             c"m".as_ptr(),
             c"'m'".as_ptr(),
@@ -26560,6 +26707,8 @@ impl ParsingTest_ClassBodyNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Escaped 'static' should be allowed anywhere
+        // static-as-PropertyName is.
         let mut class_body_data: [*const i8; 56] = [
             c";".as_ptr(),
             c";;".as_ptr(),
@@ -26618,6 +26767,8 @@ impl ParsingTest_ClassBodyNoErrors_Test {
             c"*async(){}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -26856,6 +27007,7 @@ impl ParsingTest_ClassPropertyNameNoErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// TODO(42202709): Remove when the decorators flag is enabled by default.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_ClassPropertyAccessorNameNoErrorsDecoratorsEnabled_Test {
@@ -26900,12 +27052,13 @@ impl ParsingTest_ClassPropertyAccessorNameNoErrorsDecoratorsEnabled_Test {
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_ClassPropertyAccessorNameNoErrorsDecoratorsEnabled_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // TODO(42202709): Remove when the decorators flag is enabled by default.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators1, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators1, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators1 = rt::guard(scope_js_decorators1);
+        let _scope_js_decorators1 = rt::guard(scope_js_decorators1);
         let mut context_data: [[*const i8; 2]; 17] = [
             [c"(class {".as_ptr(), c"() {}});".as_ptr()],
             [c"(class { get ".as_ptr(), c"() {}});".as_ptr()],
@@ -27053,6 +27206,10 @@ impl ParsingTest_StaticClassFieldsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // ASI
+        // ASI edge cases
+        // Misc edge cases
         let mut class_body_data: [*const i8; 61] = [
             c"static a = 0;".as_ptr(),
             c"static a = 0; b".as_ptr(),
@@ -27107,7 +27264,7 @@ impl ParsingTest_StaticClassFieldsNoErrors_Test {
             c"static async = 0;".as_ptr(),
             c"static async".as_ptr(),
             c"static async = 0".as_ptr(),
-            c"static async\n a(){}".as_ptr(),
+            /* a field named async, and a method named a. */ c"static async\n a(){}".as_ptr(),
             c"static async\n a".as_ptr(),
             c"static await;".as_ptr(),
             c"static await = 0;".as_ptr(),
@@ -27116,6 +27273,8 @@ impl ParsingTest_StaticClassFieldsNoErrors_Test {
             c"static accessor = 0;static accessor\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -27240,6 +27399,10 @@ impl ParsingTest_ClassFieldsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // ASI
+        // ASI edge cases
+        // Misc edge cases
         let mut class_body_data: [*const i8; 62] = [
             c"a = 0;".as_ptr(),
             c"a = 0; b".as_ptr(),
@@ -27294,7 +27457,7 @@ impl ParsingTest_ClassFieldsNoErrors_Test {
             c"async = 0;".as_ptr(),
             c"async".as_ptr(),
             c"async = 0".as_ptr(),
-            c"async\n a(){}".as_ptr(),
+            /* a field named async, and a method named a. */ c"async\n a(){}".as_ptr(),
             c"async\n a".as_ptr(),
             c"await;".as_ptr(),
             c"await = 0;".as_ptr(),
@@ -27304,6 +27467,8 @@ impl ParsingTest_ClassFieldsNoErrors_Test {
             c"accessor\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -27377,6 +27542,7 @@ impl ParsingTest_ClassFieldsNoErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// TODO(42202709): Remove when the decorators flag is enabled by default.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled_Test {
@@ -27421,12 +27587,13 @@ impl ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled_Test {
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // TODO(42202709): Remove when the decorators flag is enabled by default.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators2, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators2, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators2 = rt::guard(scope_js_decorators2);
+        let _scope_js_decorators2 = rt::guard(scope_js_decorators2);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -27444,6 +27611,8 @@ impl ParsingTest_ClassFieldsAccessorNameNoErrorsDecoratorsEnabled_Test {
             c"static accessor = 0;static accessor\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -27571,6 +27740,9 @@ impl ParsingTest_PrivateMethodsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // With arguments
+        // Misc edge cases
         let mut class_body_data: [*const i8; 70] = [
             c"#a() { }".as_ptr(),
             c"get #a() { }".as_ptr(),
@@ -27643,6 +27815,8 @@ impl ParsingTest_PrivateMethodsNoErrors_Test {
             c"async *#accessor() {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -27764,7 +27938,7 @@ impl ParsingTest_PrivateMethodsAccessorNameNoErrorsDecoratorsEnabled_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators3, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators3, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators3 = rt::guard(scope_js_decorators3);
+        let _scope_js_decorators3 = rt::guard(scope_js_decorators3);
         // clang-format off
         // Tests proposed class methods syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -27774,6 +27948,7 @@ impl ParsingTest_PrivateMethodsAccessorNameNoErrorsDecoratorsEnabled_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Accessor edge cases
         let mut class_body_data: [*const i8; 6] = [
             c"#accessor() {}".as_ptr(),
             c"set #accessor(test) {}".as_ptr(),
@@ -27782,6 +27957,8 @@ impl ParsingTest_PrivateMethodsAccessorNameNoErrorsDecoratorsEnabled_Test {
             c"async *#accessor() {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -27910,6 +28087,9 @@ impl ParsingTest_PrivateMethodsAndFieldsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // With public fields
+        // ASI
         let mut class_body_data: [*const i8; 33] = [
             c"#b;#a() { }".as_ptr(),
             c"#b;get #a() { }".as_ptr(),
@@ -27945,6 +28125,8 @@ impl ParsingTest_PrivateMethodsAndFieldsNoErrors_Test {
             c"b\n *#b(){}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -28016,6 +28198,7 @@ impl ParsingTest_PrivateMethodsAndFieldsNoErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// Test that public auto-accessors do not parse outside class bodies.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PublicAutoAccessorsInNonClassErrors_Test {
@@ -28058,12 +28241,13 @@ impl ParsingTest_PublicAutoAccessorsInNonClassErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PublicAutoAccessorsInNonClassErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that public auto-accessors do not parse outside class bodies.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators4, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators4, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators4 = rt::guard(scope_js_decorators4);
+        let _scope_js_decorators4 = rt::guard(scope_js_decorators4);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 9] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -28085,6 +28269,8 @@ impl ParsingTest_PublicAutoAccessorsInNonClassErrors_Test {
             c"accessor 0".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -28157,6 +28343,8 @@ impl ParsingTest_PublicAutoAccessorsInNonClassErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// TODO(42202709): Merge with PrivateMethodsAndFieldsNoErrors once the
+/// decorators flag is enabled by default.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test {
@@ -28200,12 +28388,14 @@ impl ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(42202709): Merge with PrivateMethodsAndFieldsNoErrors once the
+        // decorators flag is enabled by default.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators5, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators5, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators5 = rt::guard(scope_js_decorators5);
+        let _scope_js_decorators5 = rt::guard(scope_js_decorators5);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 5] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
@@ -28214,6 +28404,8 @@ impl ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // With public fields
         let mut class_body_data: [*const i8; 9] = [
             c"#b;accessor #a;".as_ptr(),
             c"#b;accessor #a = 0;".as_ptr(),
@@ -28225,6 +28417,8 @@ impl ParsingTest_PrivateAutoAccessorsAndFieldsNoErrors_Test {
             c"a = 1;accessor #a = 0;".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -28346,9 +28540,10 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators6, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators6, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators6 = rt::guard(scope_js_decorators6);
+        let _scope_js_decorators6 = rt::guard(scope_js_decorators6);
         // clang-format off
         // Tests proposed class auto-accessors syntax.
+        // static declarations
         let mut context_data: [[*const i8; 2]; 9] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
             [c"(class extends Base {".as_ptr(), c"});".as_ptr()],
@@ -28360,6 +28555,10 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Test {
             [c"class C extends Base { static ".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // ASI
+        // ASI edge cases
+        // Misc edge cases
         let mut class_body_data: [*const i8; 62] = [
             c"accessor a = 0;".as_ptr(),
             c"accessor a = 0; b".as_ptr(),
@@ -28414,7 +28613,7 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Test {
             c"accessor async = 0;".as_ptr(),
             c"accessor async".as_ptr(),
             c"accessor async = 0".as_ptr(),
-            c"accessor async\n a(){}".as_ptr(),
+            /* a field named async, and a method named a. */ c"accessor async\n a(){}".as_ptr(),
             c"accessor async\n a".as_ptr(),
             c"accessor await;".as_ptr(),
             c"accessor await = 0;".as_ptr(),
@@ -28424,6 +28623,8 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticNoErrors_Test {
             c"accessor accessor\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -28600,6 +28801,8 @@ impl ParsingTest_PrivateMethodsErrors_Test {
             c"static get #constructor() {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -28673,6 +28876,7 @@ impl ParsingTest_PrivateMethodsErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// Test that private members parse in class bodies nested in object literals
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Test {
@@ -28717,6 +28921,7 @@ impl ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Test {
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that private members parse in class bodies nested in object literals
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -28738,6 +28943,8 @@ impl ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Test {
             c"a: class { async *#a() { } }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -28812,6 +29019,8 @@ impl ParsingTest_PrivateMembersNestedInObjectLiteralsNoErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// TODO(42202709): Merge with PrivateMembersNestedInObjectLiteralsNoErrors once
+/// the decorators flag is enabled by default.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErrors_Test {
@@ -28856,12 +29065,14 @@ impl ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErrors_Test {
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErrors_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // TODO(42202709): Merge with PrivateMembersNestedInObjectLiteralsNoErrors once
+        // the decorators flag is enabled by default.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators7, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators7, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators7 = rt::guard(scope_js_decorators7);
+        let _scope_js_decorators7 = rt::guard(scope_js_decorators7);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 3] = [
             [c"({".as_ptr(), c"})".as_ptr()],
@@ -28874,6 +29085,8 @@ impl ParsingTest_PrivateAutoAccessorsNestedInObjectLiteralsNoErrors_Test {
             c"a: class { accessor #a }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -28995,7 +29208,7 @@ impl ParsingTest_PublicAutoAccessorsNestedNoErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators8, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators8, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators8 = rt::guard(scope_js_decorators8);
+        let _scope_js_decorators8 = rt::guard(scope_js_decorators8);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 7] = [
             [c"({a: ".as_ptr(), c"})".as_ptr()],
@@ -29018,6 +29231,8 @@ impl ParsingTest_PublicAutoAccessorsNestedNoErrors_Test {
             c"class { accessor ['a'] }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -29089,6 +29304,7 @@ impl ParsingTest_PublicAutoAccessorsNestedNoErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// Test that private members parse in class bodies nested in classes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateMembersInNestedClassNoErrors_Test {
@@ -29131,6 +29347,7 @@ impl ParsingTest_PrivateMembersInNestedClassNoErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateMembersInNestedClassNoErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that private members parse in class bodies nested in classes
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -29154,6 +29371,8 @@ impl ParsingTest_PrivateMembersInNestedClassNoErrors_Test {
             c"a = class { async *#a() { } }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -29226,6 +29445,8 @@ impl ParsingTest_PrivateMembersInNestedClassNoErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// TODO(42202709): Merge with PrivateMembersInNestedClassNoErrors once
+/// the decorators flag is enabled by default.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test {
@@ -29269,12 +29490,14 @@ impl ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(42202709): Merge with PrivateMembersInNestedClassNoErrors once
+        // the decorators flag is enabled by default.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators9, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators9, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators9 = rt::guard(scope_js_decorators9);
+        let _scope_js_decorators9 = rt::guard(scope_js_decorators9);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 5] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
@@ -29289,6 +29512,8 @@ impl ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test {
             c"a = class { accessor #a }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -29363,6 +29588,7 @@ impl ParsingTest_PrivateAutoAccessorsInNestedClassNoErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// Test that private members do not parse outside class bodies
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateMembersInNonClassErrors_Test {
@@ -29405,6 +29631,7 @@ impl ParsingTest_PrivateMembersInNonClassErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateMembersInNonClassErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that private members do not parse outside class bodies
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -29432,6 +29659,8 @@ impl ParsingTest_PrivateMembersInNonClassErrors_Test {
             c"async *#a() { }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -29503,6 +29732,9 @@ impl ParsingTest_PrivateMembersInNonClassErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// TODO(42202709): Merge with PrivateMembersInNonClassErrors once
+/// the decorators flag is enabled by default.
+/// Test that private auto-accessors do not parse outside class bodies
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test {
@@ -29546,12 +29778,15 @@ impl ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(42202709): Merge with PrivateMembersInNonClassErrors once
+        // the decorators flag is enabled by default.
+        // Test that private auto-accessors do not parse outside class bodies
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators10, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators10, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators10 = rt::guard(scope_js_decorators10);
+        let _scope_js_decorators10 = rt::guard(scope_js_decorators10);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 10] = [
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
@@ -29571,6 +29806,8 @@ impl ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test {
             c"accessor #a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -29643,6 +29880,7 @@ impl ParsingTest_PrivateAutoAccessorsInNonClassErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// Test that nested private members parse
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateMembersNestedNoErrors_Test {
@@ -29684,6 +29922,7 @@ impl ParsingTest_PrivateMembersNestedNoErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateMembersNestedNoErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that nested private members parse
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -29702,6 +29941,8 @@ impl ParsingTest_PrivateMembersNestedNoErrors_Test {
             c"class C { set #a(val) {} }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -29773,6 +30014,7 @@ impl ParsingTest_PrivateMembersNestedNoErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// Test that acessing undeclared private members result in early errors
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateMembersEarlyErrors_Test {
@@ -29814,6 +30056,7 @@ impl ParsingTest_PrivateMembersEarlyErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateMembersEarlyErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that acessing undeclared private members result in early errors
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -29832,6 +30075,8 @@ impl ParsingTest_PrivateMembersEarlyErrors_Test {
             c"foo() { this.#a = 1; }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -29903,6 +30148,8 @@ impl ParsingTest_PrivateMembersEarlyErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// Test that acessing wrong kind private members do not error early.
+/// Instead these should be runtime errors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test {
@@ -29946,6 +30193,8 @@ impl ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that acessing wrong kind private members do not error early.
+        // Instead these should be runtime errors.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -29957,6 +30206,12 @@ impl ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Private setter only
+        // Nested private setter only
+        // Private getter only
+        // Nested private getter only
+        // Writing to private methods
+        // Writing to nested private methods
         let mut class_body_data: [*const i8; 17] = [
             c"set #b(val) {} fn() { return this.#b; }".as_ptr(),
             c"set #b(val) {} fn() { this.#b++; }".as_ptr(),
@@ -29976,6 +30231,8 @@ impl ParsingTest_PrivateMembersWrongAccessNoEarlyErrors_Test {
             c"#b() {}\n    fn() {\n      return new class { get #b() {} fn() { ({ y: this.#b } = obj); } };\n    }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -30114,6 +30371,8 @@ impl ParsingTest_PrivateStaticClassMethodsAndAccessorsNoErrors_Test {
             c"static async *#a() { }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -30261,6 +30520,8 @@ impl ParsingTest_PrivateStaticClassMethodsAndAccessorsDuplicateErrors_Test {
             c"static #a() {} get #a() {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -30335,6 +30596,9 @@ impl ParsingTest_PrivateStaticClassMethodsAndAccessorsDuplicateErrors_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// TODO(42202709): Merge with
+/// PrivateStaticClassMethodsAndAccessorsDuplicateErrors once the decorators flag
+/// is enabled by default.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test {
@@ -30378,12 +30642,15 @@ impl ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(42202709): Merge with
+        // PrivateStaticClassMethodsAndAccessorsDuplicateErrors once the decorators flag
+        // is enabled by default.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators11, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators11, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators11 = rt::guard(scope_js_decorators11);
+        let _scope_js_decorators11 = rt::guard(scope_js_decorators11);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 5] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
@@ -30404,6 +30671,8 @@ impl ParsingTest_PrivateStaticAutoAccessorsDuplicateErrors_Test {
             c"static accessor #a; static accessor #a;".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -30525,7 +30794,7 @@ impl ParsingTest_PrivateAutoAccessorsDuplicateErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators12, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators12, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators12 = rt::guard(scope_js_decorators12);
+        let _scope_js_decorators12 = rt::guard(scope_js_decorators12);
         // clang-format off
         let mut context_data: [[*const i8; 2]; 5] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
@@ -30546,6 +30815,8 @@ impl ParsingTest_PrivateAutoAccessorsDuplicateErrors_Test {
             c"accessor #a; accessor #a;".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -30671,6 +30942,10 @@ impl ParsingTest_PrivateClassFieldsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // ASI
+        // ASI edge cases
+        // Misc edge cases
         let mut class_body_data: [*const i8; 40] = [
             c"#a = 0;".as_ptr(),
             c"#a = 0; #b".as_ptr(),
@@ -30706,13 +30981,15 @@ impl ParsingTest_PrivateClassFieldsNoErrors_Test {
             c"#async = 0;".as_ptr(),
             c"#async".as_ptr(),
             c"#async = 0".as_ptr(),
-            c"#async\n a(){}".as_ptr(),
+            /* a field named async, and a method named a. */ c"#async\n a(){}".as_ptr(),
             c"#async\n a".as_ptr(),
             c"#await;".as_ptr(),
             c"#await = 0;".as_ptr(),
             c"#await\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -30830,7 +31107,7 @@ impl ParsingTest_PrivateAutoAccessorsNoErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators13, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators13, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators13 = rt::guard(scope_js_decorators13);
+        let _scope_js_decorators13 = rt::guard(scope_js_decorators13);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -30840,6 +31117,10 @@ impl ParsingTest_PrivateAutoAccessorsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // ASI
+        // ASI edge cases
+        // Misc edge cases
         let mut class_body_data: [*const i8; 43] = [
             c"accessor #a = 0;".as_ptr(),
             c"accessor #a = 0; #b".as_ptr(),
@@ -30875,7 +31156,7 @@ impl ParsingTest_PrivateAutoAccessorsNoErrors_Test {
             c"accessor #async = 0;".as_ptr(),
             c"accessor #async".as_ptr(),
             c"accessor #async = 0".as_ptr(),
-            c"accessor #async\n a(){}".as_ptr(),
+            /* a field named async, and a method named a. */ c"accessor #async\n a(){}".as_ptr(),
             c"accessor #async\n a".as_ptr(),
             c"accessor #await;".as_ptr(),
             c"accessor #await = 0;".as_ptr(),
@@ -30885,6 +31166,8 @@ impl ParsingTest_PrivateAutoAccessorsNoErrors_Test {
             c"accessor #accessor\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -31009,6 +31292,8 @@ impl ParsingTest_StaticClassFieldsErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // ASI requires a linebreak
+        // ASI requires that the next token is not part of any legal production
         let mut class_body_data: [*const i8; 24] = [
             c"static a : 0".as_ptr(),
             c"static a =".as_ptr(),
@@ -31035,6 +31320,8 @@ impl ParsingTest_StaticClassFieldsErrors_Test {
             c"static a = 0\n ['b'](){}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -31160,6 +31447,8 @@ impl ParsingTest_ClassFieldsErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // ASI requires a linebreak
+        // ASI requires that the next token is not part of any legal production
         let mut class_body_data: [*const i8; 23] = [
             c"a : 0".as_ptr(),
             c"a =".as_ptr(),
@@ -31185,6 +31474,8 @@ impl ParsingTest_ClassFieldsErrors_Test {
             c"get\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -31305,9 +31596,10 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators14, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators14, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators14 = rt::guard(scope_js_decorators14);
+        let _scope_js_decorators14 = rt::guard(scope_js_decorators14);
         // clang-format off
         // Tests proposed class fields syntax.
+        // static declarations
         let mut context_data: [[*const i8; 2]; 9] = [
             [c"(class {".as_ptr(), c"});".as_ptr()],
             [c"(class extends Base {".as_ptr(), c"});".as_ptr()],
@@ -31319,6 +31611,10 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticErrors_Test {
             [c"class C extends Base { static ".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // The accessir keyword can only be applied to fields
+        // ASI requires a linebreak
+        // ASI requires that the next token is not part of any legal production
+        // ASI
         let mut class_body_data: [*const i8; 28] = [
             c"accessor a : 0".as_ptr(),
             c"accessor a =".as_ptr(),
@@ -31349,6 +31645,8 @@ impl ParsingTest_PublicAutoAccessorsInstanceAndStaticErrors_Test {
             c"accessor get\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -31476,6 +31774,8 @@ impl ParsingTest_PrivateClassFieldsErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // ASI requires a linebreak
+        // ASI requires that the next token is not part of any legal production
         let mut class_body_data: [*const i8; 54] = [
             c"#a : 0".as_ptr(),
             c"#a =".as_ptr(),
@@ -31532,6 +31832,8 @@ impl ParsingTest_PrivateClassFieldsErrors_Test {
             c"#a = 0\n ['b'](){}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -31651,7 +31953,7 @@ impl ParsingTest_PrivateClassAutoAccessorsErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators15, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators15, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators15 = rt::guard(scope_js_decorators15);
+        let _scope_js_decorators15 = rt::guard(scope_js_decorators15);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -31661,6 +31963,10 @@ impl ParsingTest_PrivateClassAutoAccessorsErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // The accessor keyword can only be applied to class fields.
+        // Accessors should throw the same errors are regular private fields.
+        // ASI requires a linebreak
+        // ASI requires that the next token is not part of any legal production
         let mut class_body_data: [*const i8; 45] = [
             c"accessor #a() {}".as_ptr(),
             c"accessor *#a() {}".as_ptr(),
@@ -31708,6 +32014,8 @@ impl ParsingTest_PrivateClassAutoAccessorsErrors_Test {
             c"accessor #a = 0\n ['b'](){}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -31833,6 +32141,10 @@ impl ParsingTest_PrivateStaticClassFieldsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // ASI
+        // ASI edge cases
+        // Misc edge cases
         let mut class_body_data: [*const i8; 41] = [
             c"static #a = 0;".as_ptr(),
             c"static #a = 0; b".as_ptr(),
@@ -31869,13 +32181,15 @@ impl ParsingTest_PrivateStaticClassFieldsNoErrors_Test {
             c"static #async = 0;".as_ptr(),
             c"static #async".as_ptr(),
             c"static #async = 0".as_ptr(),
-            c"static #async\n a(){}".as_ptr(),
+            /* a field named async, and a method named a. */ c"static #async\n a(){}".as_ptr(),
             c"static #async\n a".as_ptr(),
             c"static #await;".as_ptr(),
             c"static #await = 0;".as_ptr(),
             c"static #await\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -31994,7 +32308,7 @@ impl ParsingTest_PrivateStaticAutoAccessorsNoErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators16, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators16, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators16 = rt::guard(scope_js_decorators16);
+        let _scope_js_decorators16 = rt::guard(scope_js_decorators16);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -32004,6 +32318,11 @@ impl ParsingTest_PrivateStaticAutoAccessorsNoErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // ASI
+        // ASI edge cases
+        // Misc edge cases
+        // A field named async, and a method named a.
         let mut class_body_data: [*const i8; 39] = [
             c"static accessor #a = 0;".as_ptr(),
             c"static accessor #a = 0; b".as_ptr(),
@@ -32045,6 +32364,8 @@ impl ParsingTest_PrivateStaticAutoAccessorsNoErrors_Test {
             c"static accessor #await\n a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -32170,6 +32491,10 @@ impl ParsingTest_PrivateStaticClassFieldsErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic syntax
+        // ASI
+        // ASI requires a linebreak
+        // ASI requires that the next token is not part of any legal production
         let mut class_body_data: [*const i8; 62] = [
             c"static #['a'] = 0;".as_ptr(),
             c"static #['a'] = 0; b".as_ptr(),
@@ -32234,6 +32559,8 @@ impl ParsingTest_PrivateStaticClassFieldsErrors_Test {
             c"foo() { delete f.x().#a }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -32352,7 +32679,7 @@ impl ParsingTest_PrivateStaticAutoAccessorsErrors_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_js_decorators17, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_js_decorators17, &raw mut (*v8_flags.p()).js_decorators, true);
-        let ___scope_js_decorators17 = rt::guard(scope_js_decorators17);
+        let _scope_js_decorators17 = rt::guard(scope_js_decorators17);
         // clang-format off
         // Tests proposed class fields syntax.
         let mut context_data: [[*const i8; 2]; 5] = [
@@ -32362,6 +32689,12 @@ impl ParsingTest_PrivateStaticAutoAccessorsErrors_Test {
             [c"class C extends Base {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // The accessor keyword can only be applied to class fields.
+        // Accessors should throw the same errors are regular private fields.
+        // Basic syntax
+        // ASI
+        // ASI requires a linebreak
+        // ASI requires that the next token is not part of any legal production
         let mut class_body_data: [*const i8; 54] = [
             c"static accessor #a() {}".as_ptr(),
             c"static accessor *#a() {}".as_ptr(),
@@ -32418,6 +32751,8 @@ impl ParsingTest_PrivateStaticAutoAccessorsErrors_Test {
             c"static accessor # a = 0".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -32852,8 +33187,8 @@ impl ParsingTest_ClassExpressionErrors_Test {
             c"class { get m }".as_ptr(),
             c"class { get m() }".as_ptr(),
             c"class { get m() { }".as_ptr(),
-            c"class { set m() {} }".as_ptr(),
-            c"class { m() {}, n() {} }".as_ptr(),
+            /* Missing required parameter. */ c"class { set m() {} }".as_ptr(),
+            /* No commas allowed. */ c"class { m() {}, n() {} }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
         ParsingTest::RunParserSyncTest(
@@ -32988,8 +33323,8 @@ impl ParsingTest_ClassDeclarationErrors_Test {
             c"class name { m(); n() }".as_ptr(),
             c"class name { get x }".as_ptr(),
             c"class name { get x() }".as_ptr(),
-            c"class name { set x() {) }".as_ptr(),
-            c"class {}".as_ptr(),
+            /* missing required param */ c"class name { set x() {) }".as_ptr(),
+            /* Name is required for declaration */ c"class {}".as_ptr(),
             c"class extends base {}".as_ptr(),
             c"class name { *".as_ptr(),
             c"class name { * }".as_ptr(),
@@ -33139,6 +33474,8 @@ impl ParsingTest_ClassAsyncErrors_Test {
             c"static async : 0".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -35272,6 +35609,13 @@ impl ParsingTest_InitializedDeclarationsInForInOf_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // https://tc39.es/ecma262/#sec-initializers-in-forin-statement-heads
+
+        // Initialized declarations only allowed for
+        // - sloppy mode (not strict mode)
+        // - for-in (not for-of)
+        // - var (not let / const)
+
         // clang-format off
         let mut strict_context: [[*const i8; 2]; 4] = [
             [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
@@ -35308,6 +35652,8 @@ impl ParsingTest_InitializedDeclarationsInForInOf_Test {
             c"for (var i = yield in [1, 2, 3]) {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         // The only allowed case is sloppy + var + for-in.
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
@@ -36613,6 +36959,7 @@ impl ParsingTest_ForOfExpressionError_Test {
             [c"function foo(){ 'use strict';".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // AssignmentExpression should be validated statically:
         let mut data: [*const i8; 9] = [
             c"for(x of [], []) {}".as_ptr(),
             c"for(var x of [], []) {}".as_ptr(),
@@ -36867,6 +37214,10 @@ impl ParsingTest_InvalidUnicodeEscapes_Test {
             [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // No escapes allowed in regexp flags
+        // Braces gone wrong
+        // Too high value for the Unicode code point escape
+        // Not a Unicode code point escape
         let mut data: [*const i8; 17] = [
             c"var foob\\u123r = 0;".as_ptr(),
             c"var \\u123roo = 0;".as_ptr(),
@@ -37006,6 +37357,12 @@ impl ParsingTest_UnicodeEscapes_Test {
             [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Identifier starting with escape
+        // Identifier with an escape but not starting with an escape
+        // String with an escape
+        // This character is a valid Unicode character, representable as a
+        // surrogate pair, not representable as 4 hex digits.
+        // Max value for the Unicode code point escape
         let mut data: [*const i8; 11] = [
             c"var \\u0052oo = 0;".as_ptr(),
             c"var \\u{0052}oo = 0;".as_ptr(),
@@ -37135,14 +37492,14 @@ impl ParsingTest_OctalEscapes_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut sloppy_context_data: [[*const i8; 2]; 3] = [
-            [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
-            [c"0;".as_ptr(), rt::EMPTY.as_ptr()],
+            /* as a directive */ [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
+            /* as a string literal */ [c"0;".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         let mut strict_context_data: [[*const i8; 2]; 4] = [
-            [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
-            [rt::EMPTY.as_ptr(), c";'use strict';".as_ptr()],
-            [c"'use strict'; 0;".as_ptr(), rt::EMPTY.as_ptr()],
+            /* as a directive before 'use strict' */ [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
+            /* as a directive after 'use strict' */ [rt::EMPTY.as_ptr(), c";'use strict';".as_ptr()],
+            /* as a string literal */ [c"'use strict'; 0;".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         // clang-format off
@@ -37154,6 +37511,8 @@ impl ParsingTest_OctalEscapes_Test {
             c"'\\09'".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         // Permitted in sloppy mode
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
@@ -38402,8 +38761,12 @@ impl ParsingTest_RestParametersEvalArguments_Test {
             [c"(function(".as_ptr(), c"){ return;})(1, [],/regexp/, 'str', function(){});".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // See https://bugs.chromium.org/p/v8/issues/detail?id=4577
+        // "arguments, ...args",
         let mut data: [*const i8; 4] =
             [c"...eval".as_ptr(), c"eval, ...args".as_ptr(), c"...arguments".as_ptr(), std::ptr::null::<i8>()];
+        // clang-format on
+
         // Fail in strict mode
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
@@ -39497,6 +39860,8 @@ impl ParsingTest_BasicImportExportParsing_Test {
             c"import * as thing from 'a.js'; export {thing};".as_ptr(),
             c"export {thing}; import * as thing from 'a.js';".as_ptr(),
         ];
+        // clang-format on
+
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
@@ -39506,7 +39871,7 @@ impl ParsingTest_BasicImportExportParsing_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 47]>() {
+        while (i as usize) < rt::len(&raw const kSources) {
             let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     factory as *mut FactoryBase<Factory>,
@@ -39747,6 +40112,8 @@ impl ParsingTest_NamespaceExportParsing_Test {
             c"export * as static from 'bar'".as_ptr(),
             c"export * as yield from 'bar'".as_ptr(),
         ];
+        // clang-format on
+
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
@@ -39756,7 +40123,7 @@ impl ParsingTest_NamespaceExportParsing_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 9]>() {
+        while (i as usize) < rt::len(&raw const kSources) {
             {
                 let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -40018,6 +40385,8 @@ impl ParsingTest_ImportExportParsingErrors_Test {
             c"export * as foo from ';".as_ptr(),
             c"export * as ,foo from 'bar'".as_ptr(),
         ];
+        // clang-format on
+
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
@@ -40027,7 +40396,7 @@ impl ParsingTest_ImportExportParsingErrors_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 66]>() {
+        while (i as usize) < rt::len(&raw const kErrorSources) {
             {
                 let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -40183,6 +40552,8 @@ impl ParsingTest_ModuleTopLevelFunctionDecl_Test {
             c"function f() {} function* f() {}".as_ptr(),
             c"function* f() {} function f() {}".as_ptr(),
         ];
+        // clang-format on
+
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
@@ -40192,7 +40563,7 @@ impl ParsingTest_ModuleTopLevelFunctionDecl_Test {
             GetCurrentStackPosition().wrapping_sub((128i32 * 1024) as usize),
         );
         let mut i: u32 = 0;
-        while (i as usize) < size_of::<[i8; 8]>() {
+        while (i as usize) < rt::len(&raw const kErrorSources) {
             {
                 let source = DirectHandle::<String_>::internal_new_T_674_f08ef(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -41606,7 +41977,7 @@ impl ParsingTest_ModuleParsingInternals_Test {
             std::ptr::null::<i8>(),
             c"aa".as_ptr(),
             0,
-        );
+        ); // !!!
         let _cmp = CmpEQImpl_usize(
             if (*v8_flags.p()).js_esm_ns_reexport.to_bool() { 7 } else { 8 },
             multimap_c7b2::__Cr_size_const_9618a(
@@ -45065,6 +45436,8 @@ impl ParsingTest_ObjectSpreadPositiveTests_Test {
             c"{ ...new Foo()}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -45384,6 +45757,8 @@ impl ParsingTest_TemplateEscapesPositiveTests_Test {
             c"` ``\\u`".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -45569,6 +45944,8 @@ impl ParsingTest_TemplateEscapesNegativeTests_Test {
             c"`\\u```".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -45828,6 +46205,7 @@ impl ParsingTest_DestructuringPositiveTests_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// v8:5201
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_SloppyContextDestructuringPositiveTests_Test {
@@ -45871,6 +46249,7 @@ impl ParsingTest_SloppyContextDestructuringPositiveTests_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_SloppyContextDestructuringPositiveTests_Test_VTABLE.0.0.slots as *const rt::Table;
+        // v8:5201
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -46013,6 +46392,7 @@ impl ParsingTest_DestructuringNegativeTests_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
+            // All modes.
             let mut context_data: [[*const i8; 2]; 10] = [
                 [c"'use strict'; let ".as_ptr(), c" = {};".as_ptr()],
                 [c"var ".as_ptr(), c" = {};".as_ptr()],
@@ -46147,6 +46527,7 @@ impl ParsingTest_DestructuringNegativeTests_Test {
             );
         }
         {
+            // All modes.
             let mut context_data: [[*const i8; 2]; 8] = [
                 [c"'use strict'; let ".as_ptr(), c" = {};".as_ptr()],
                 [c"var ".as_ptr(), c" = {};".as_ptr()],
@@ -46177,6 +46558,7 @@ impl ParsingTest_DestructuringNegativeTests_Test {
             );
         }
         {
+            // Strict mode.
             let mut context_data: [[*const i8; 2]; 6] = [
                 [c"'use strict'; var ".as_ptr(), c" = {};".as_ptr()],
                 [c"'use strict'; let ".as_ptr(), c" = {};".as_ptr()],
@@ -46220,6 +46602,7 @@ impl ParsingTest_DestructuringNegativeTests_Test {
             );
         }
         {
+            // 'yield' in generators.
             let mut context_data: [[*const i8; 2]; 4] = [
                 [c"function*() { var ".as_ptr(), c" = {};".as_ptr()],
                 [c"function*() { 'use strict'; let ".as_ptr(), c" = {};".as_ptr()],
@@ -46246,6 +46629,7 @@ impl ParsingTest_DestructuringNegativeTests_Test {
                 false,
             );
         }
+        // Declaration-specific errors
         let mut context_data: [[*const i8; 2]; 13] = [
             [c"'use strict'; var ".as_ptr(), rt::EMPTY.as_ptr()],
             [c"'use strict'; let ".as_ptr(), rt::EMPTY.as_ptr()],
@@ -46421,7 +46805,7 @@ impl ParsingTest_ObjectRestNegativeTestSlow_Test {
             std::ptr::null::<ParserFlag>(),
             0,
             ParsingTest_ObjectRestNegativeTestSlow_Test_TestBody_flags.p() as *const ParserFlag,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(ParsingTest_ObjectRestNegativeTestSlow_Test_TestBody_flags.p()) as i32,
             std::ptr::null::<ParserFlag>(),
             0,
             false,
@@ -46484,8 +46868,8 @@ impl ParsingTest_ObjectRestNegativeTestSlow_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
-// clang-format on
-// The test is quite slow, so run it with a reduced set of flags.
+/// clang-format on
+/// The test is quite slow, so run it with a reduced set of flags.
 pub static ParsingTest_ObjectRestNegativeTestSlow_Test_TestBody_flags: rt::Const<[ParserFlag; 1]> =
     rt::Const::new(rt::zeroed());
 
@@ -46568,6 +46952,7 @@ impl ParsingTest_DestructuringAssignmentPositiveTests_Test {
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         // clang-format off
+        // v8:4662
         let mut data: [*const i8; 128] = [
             c"x".as_ptr(),
             c"{ x : y }".as_ptr(),
@@ -46880,6 +47265,8 @@ impl ParsingTest_DestructuringAssignmentNegativeTests_Test {
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         // clang-format off
+        // v8:4657
+        // v8:4662
         let mut data: [*const i8; 98] = [
             c"{ x : ++y }".as_ptr(),
             c"{ x : y * 2 }".as_ptr(),
@@ -47062,6 +47449,7 @@ impl ParsingTest_DestructuringAssignmentNegativeTests_Test {
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         // CoverInitializedName ambiguity handling in various contexts
+        // Not ambiguous, but uses same context data
         let mut ambiguity_data: [*const i8; 14] = [
             c"var foo = { x = 10 };".as_ptr(),
             c"var foo = { q } = { x = 10 };".as_ptr(),
@@ -47100,6 +47488,7 @@ impl ParsingTest_DestructuringAssignmentNegativeTests_Test {
             [c"'use strict'; for (".as_ptr(), c" in {}) {}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // v8:4662
         let mut strict_data: [*const i8; 31] = [
             c"{ eval }".as_ptr(),
             c"{ arguments }".as_ptr(),
@@ -47400,6 +47789,7 @@ impl ParsingTest_DestructuringDuplicateParams_Test {
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         // clang-format off
+        // non-simple parameter list causes duplicates to be errors in sloppy mode.
         let mut error_data: [*const i8; 9] = [
             c"function f(x,x){}".as_ptr(),
             c"function f(x, {x : x}){}".as_ptr(),
@@ -47534,6 +47924,7 @@ impl ParsingTest_DestructuringDuplicateParamsSloppy_Test {
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         // clang-format off
+        // non-simple parameter list causes duplicates to be errors in sloppy mode.
         let mut error_data: [*const i8; 5] = [
             c"function f(x, {x : x}){}".as_ptr(),
             c"function f(x, {x}){}".as_ptr(),
@@ -47802,6 +48193,8 @@ impl ParsingTest_DefaultParametersYieldInInitializers_Test {
             [[c"((".as_ptr(), c")=>{});".as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
         let mut strict_arrow_context_data: [[*const i8; 2]; 2] =
             [[c"'use strict'; ((".as_ptr(), c")=>{});".as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
+        // Arrow function within generator has the same rules.
+        // And similarly for arrow functions in the parameter list.
         let mut generator_context_data: [[*const i8; 2]; 7] = [
             [c"'use strict'; (function *g(".as_ptr(), c") { });".as_ptr()],
             [c"(function *g(".as_ptr(), c") { });".as_ptr()],
@@ -47847,6 +48240,8 @@ impl ParsingTest_DefaultParametersYieldInInitializers_Test {
             c"x = class { [y = (yield, 1)]() { } }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut sloppy_function_context_data as *mut [*const i8; 2],
@@ -48336,6 +48731,8 @@ impl ParsingTest_NewTarget_Test {
             c"do { new.target } while (0)".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut good_context_data as *mut [*const i8; 2],
@@ -48507,6 +48904,8 @@ impl ParsingTest_ImportMetaSuccess_Test {
             c"delete import.meta".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         // 2.1.1 Static Semantics: Early Errors
         // ImportMeta
         // * It is an early Syntax Error if Module is not the syntactic goal symbol.
@@ -48655,6 +49054,8 @@ impl ParsingTest_ImportMetaFailure_Test {
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         let mut data: [*const i8; 2] = [c"import.meta".as_ptr(), std::ptr::null::<i8>()];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -48794,6 +49195,8 @@ impl ParsingTest_ImportSourceSuccess_Test {
             [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic import declarations, not a source phase import
+        // Source phase imports
         let mut data: [*const i8; 6] = [
             c"import source from ''".as_ptr(),
             c"import from from ''".as_ptr(),
@@ -48802,6 +49205,8 @@ impl ParsingTest_ImportSourceSuccess_Test {
             c"import source x from ''".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -48966,6 +49371,8 @@ impl ParsingTest_ImportSourceFailure_Test {
             c"import * source from from ''".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -49123,6 +49530,8 @@ impl ParsingTest_ImportSourceAttributesNotAllowed_Test {
             c"import source x from '' assert {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -49277,6 +49686,8 @@ impl ParsingTest_ImportCallSourceSuccess_Test {
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         let mut data: [*const i8; 2] = [c"import.source('')".as_ptr(), std::ptr::null::<i8>()];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -49439,6 +49850,8 @@ impl ParsingTest_ImportCallSourceFailure_Test {
             c"delete import.source".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -49608,6 +50021,8 @@ impl ParsingTest_ImportCallSourceAttributesNotAllowed_Test {
         ];
         let mut data: [*const i8; 3] =
             [c"import.source('', )".as_ptr(), c"import.source('', {})".as_ptr(), std::ptr::null::<i8>()];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -49747,6 +50162,8 @@ impl ParsingTest_ImportDeferSuccess_Test {
             [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic import declarations, not a deferred import
+        // Deferred imports
         let mut data: [*const i8; 11] = [
             c"import defer from ''".as_ptr(),
             c"import from from ''".as_ptr(),
@@ -49760,6 +50177,8 @@ impl ParsingTest_ImportDeferSuccess_Test {
             c"import defer * as from from ''".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -49913,6 +50332,8 @@ impl ParsingTest_ImportDeferSuccessWithAttributes_Test {
             [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Basic import declarations, not a deferred import
+        // Deferred imports
         let mut data: [*const i8; 10] = [
             c"import defer from '' with {}".as_ptr(),
             c"import from from '' with {}".as_ptr(),
@@ -49925,6 +50346,8 @@ impl ParsingTest_ImportDeferSuccessWithAttributes_Test {
             c"import defer * as ns from '' with { a: 'b' };".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -50064,6 +50487,7 @@ impl ParsingTest_ImportDeferErrorNamedImport_Test {
             [c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Invalid deferred imports
         let mut data: [*const i8; 9] = [
             c"import defer a from ''".as_ptr(),
             c"import defer { } from ''".as_ptr(),
@@ -50075,6 +50499,8 @@ impl ParsingTest_ImportDeferErrorNamedImport_Test {
             c"import a, defer * as ns from ''".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -50230,6 +50656,8 @@ impl ParsingTest_ImportCallDeferSuccess_Test {
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         let mut data: [*const i8; 2] = [c"import.defer('')".as_ptr(), std::ptr::null::<i8>()];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -50392,6 +50820,8 @@ impl ParsingTest_ImportCallDeferFailure_Test {
             c"delete import.defer".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -50566,6 +50996,8 @@ impl ParsingTest_ImportCallDeferWithAttributesSuccess_Test {
             c"import.defer('', { 'a': b })".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -50837,6 +51269,8 @@ impl ParsingTest_LetSloppy_Test {
             c"for (let x of []) {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -50978,6 +51412,7 @@ impl ParsingTest_LanguageModeDirectivesNonSimpleParameterListErrors_Test {
             [c"'use strict'; var c = { *gm(".as_ptr(), c") { 'use strict'; }".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // TODO(@caitp): support formal parameter initializers
         let mut data: [*const i8; 14] = [
             c"{}".as_ptr(),
             c"[]".as_ptr(),
@@ -51131,6 +51566,8 @@ impl ParsingTest_LetSloppyOnly_Test {
             c"var [let] = []".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -51146,7 +51583,11 @@ impl ParsingTest_LetSloppyOnly_Test {
             true,
             false,
         );
+        // Some things should be rejected even in sloppy mode
+        // This addresses BUG(v8:4403).
+
         // clang-format off
+        // Sprinkle in the escaped version too.
         let mut fail_data: [*const i8; 22] = [
             c"let let = 1".as_ptr(),
             c"for (let let = 1; let < 1; let++) {}".as_ptr(),
@@ -51171,6 +51612,8 @@ impl ParsingTest_LetSloppyOnly_Test {
             c"for (let l\\u0065t in {}) {}".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -51291,6 +51734,9 @@ impl ParsingTest_EscapedKeywords_Test {
             [[rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
         let mut strict_context_data: [[*const i8; 2]; 2] =
             [[c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
+        // Null / Boolean literals
+        // TODO(caitp): consistent error messages for labeled statements and
+        // expressions
         let mut fail_data: [*const i8; 74] = [
             c"for (var i = 0; i < 100; ++i) { br\\u0065ak; }".as_ptr(),
             c"cl\\u0061ss Foo {}".as_ptr(),
@@ -51367,6 +51813,8 @@ impl ParsingTest_EscapedKeywords_Test {
             c"for (var x o\\u0066 [])".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut sloppy_context_data as *mut [*const i8; 2],
@@ -51421,6 +51869,8 @@ impl ParsingTest_EscapedKeywords_Test {
             c"var { y\\u0069eld } = {};".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut sloppy_context_data as *mut [*const i8; 2],
@@ -51627,11 +52077,14 @@ impl ParsingTest_MiscSyntaxErrors_Test {
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // crbug.com/582626
         let mut error_data: [*const i8; 3] = [
             c"for (();;) {}".as_ptr(),
             c"{ NaN ,chA((evarA=new t ( l = !.0[((... co -a0([1]))=> greturnkf".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -51769,6 +52222,8 @@ impl ParsingTest_EscapeSequenceErrors_Test {
             c"\\xZF".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -52071,6 +52526,8 @@ impl ParsingTest_FunctionDeclarationError_Test {
             c"label: label2: function f() { }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         // Nothing parses in strict mode without a SyntaxError
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
@@ -52267,6 +52724,8 @@ impl ParsingTest_ExponentiationOperator_Test {
             c"x-- ** 10".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -52390,6 +52849,8 @@ impl ParsingTest_ExponentiationOperatorErrors_Test {
             [c"var O = { p: 1 }, x = 10; foo(".as_ptr(), c")".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // TODO(caitp): a Call expression as LHS should be an early ReferenceError!
+        // "Array() **= 10",
         let mut error_data: [*const i8; 30] = [
             c"delete O.p ** 10".as_ptr(),
             c"delete x ** 10".as_ptr(),
@@ -52422,6 +52883,8 @@ impl ParsingTest_ExponentiationOperatorErrors_Test {
             c"{ x: x **= 2 ] = { x: 2 }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -52541,6 +53004,8 @@ impl ParsingTest_AsyncAwait_Test {
             [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // v8:7817 assert that `await` is still allowed in the body of an arrow fn
+        // within formal parameters
         let mut data: [*const i8; 20] = [
             c"var asyncFn = async function() { await 1; };".as_ptr(),
             c"var asyncFn = async function withName() { await 1; };".as_ptr(),
@@ -52563,6 +53028,8 @@ impl ParsingTest_AsyncAwait_Test {
             c"async (x = class { p = await }) => {};".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -52628,6 +53095,8 @@ impl ParsingTest_AsyncAwait_Test {
             c"(function await() {})".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut async_body_context_data as *mut [*const i8; 2],
@@ -52767,6 +53236,11 @@ impl ParsingTest_AsyncAwaitErrors_Test {
         ];
         let mut strict_context_data: [[*const i8; 2]; 2] =
             [[c"'use strict';".as_ptr(), rt::EMPTY.as_ptr()], [std::ptr::null::<i8>(), std::ptr::null::<i8>()]];
+        // Henrique Ferreiro's bug (tm)
+        // v8:5148 assert that errors are still thrown for calls that may have been
+        // async functions
+        // v8:7817 assert that `await` is an invalid identifier in arrow formal
+        // parameters nested within an async arrow function
         let mut error_data: [*const i8; 58] = [
             c"var asyncFn = async function await() {};".as_ptr(),
             c"var asyncFn = async () => var await = 'test';".as_ptr(),
@@ -52827,6 +53301,8 @@ impl ParsingTest_AsyncAwaitErrors_Test {
             c"async(a = (...await) => 1) => a".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // TODO(caitp): preparser needs to report duplicate parameter errors, too.
+        // "var f = async(dupe, dupe) => {}",
         let mut strict_error_data: [*const i8; 10] = [
             c"var O = { async method(eval) {} }".as_ptr(),
             c"var O = { async ['meth' + 'od'](eval) {} }".as_ptr(),
@@ -52900,6 +53376,8 @@ impl ParsingTest_AsyncAwaitErrors_Test {
             c"var e = {await};".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut async_body_context_data as *mut [*const i8; 2],
@@ -53014,6 +53492,8 @@ impl ParsingTest_Regress7173_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Await expression is an invalid destructuring target, and should not crash
+
         // clang-format off
         let mut error_context_data: [[*const i8; 2]; 11] = [
             [c"'use strict'; async function f() {".as_ptr(), c"}".as_ptr()],
@@ -53053,6 +53533,8 @@ impl ParsingTest_Regress7173_Test {
             c"const { [f]: ...await f } = {};".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut error_context_data as *mut [*const i8; 2],
@@ -53186,6 +53668,8 @@ impl ParsingTest_AsyncAwaitFormalParameters_Test {
             c"x = () => { let await = 0; }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // v8:5190
+        // v8:6714
         let mut bad_formal_parameters: [*const i8; 30] = [
             c"{ await }".as_ptr(),
             c"{ await = 1 }".as_ptr(),
@@ -53218,6 +53702,8 @@ impl ParsingTest_AsyncAwaitFormalParameters_Test {
             c"x = y()[await]".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_for_formal_parameters as *mut [*const i8; 2],
@@ -53357,6 +53843,8 @@ impl ParsingTest_AsyncAwaitModule_Test {
             c"export async function async() { await 1; }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunModuleParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -53484,6 +53972,8 @@ impl ParsingTest_AsyncAwaitModuleErrors_Test {
             c"export async\nfunction async() { await 1; }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunModuleParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -53607,6 +54097,8 @@ impl ParsingTest_RestrictiveForInErrors_Test {
         let mut error_data: [*const i8; 3] =
             [c"for (const x = 0 in {});".as_ptr(), c"for (let x = 0 in {});".as_ptr(), std::ptr::null::<i8>()];
         let mut sloppy_data: [*const i8; 2] = [c"for (var x = 0 in {});".as_ptr(), std::ptr::null::<i8>()];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut strict_context_data as *mut [*const i8; 2],
@@ -54107,6 +54599,8 @@ impl ParsingTest_TrailingCommasInParameters_Test {
             c"a(...[], 2, ...[],);".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -54231,6 +54725,10 @@ impl ParsingTest_TrailingCommasInParametersErrors_Test {
             [c"function foo() {'use strict';".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // too many trailing commas
+        // only a trailing comma and no parameters
+        // no trailing commas after rest parameter declaration
+        // parenthesized trailing comma without arrow is still an error
         let mut data: [*const i8; 42] = [
             c" function  a(b,,) {}".as_ptr(),
             c" function* a(b,,) {}".as_ptr(),
@@ -54275,6 +54773,8 @@ impl ParsingTest_TrailingCommasInParametersErrors_Test {
             c"(a,b,c,);".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -54500,6 +55000,8 @@ impl ParsingTest_ArgumentsRedeclaration_Test {
     pub unsafe fn dtor(this: *mut Self) { ParsingTest::dtor(this as *mut ParsingTest); }
 }
 
+/// Test that lazily parsed inner functions don't result in overly pessimistic
+/// context allocations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsingTest_NoPessimisticContextAllocation_Test {
@@ -54542,6 +55044,8 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
         ParsingTest::ctor(this as *mut ParsingTest);
         *(this as *mut *const rt::Table) =
             &raw const ParsingTest_NoPessimisticContextAllocation_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that lazily parsed inner functions don't result in overly pessimistic
+        // context allocations.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -54555,6 +55059,8 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
         let suffix_len = Utf8LengthHelper(suffix);
         // Test both normal inner functions and inner arrow functions.
         let mut inner_functions: [*const i8; 2] = [c"function inner(%s) { %s }".as_ptr(), c"(%s) => { %s }".as_ptr()];
+        // Context allocating because we need to:
+        // No pessimistic context allocation:
         let mut inners: [ParsingTest_NoPessimisticContextAllocation_Test_TestBody_Struct; 205] = [
             ParsingTest_NoPessimisticContextAllocation_Test_TestBody_Struct {
                 params: rt::EMPTY.as_ptr(),
@@ -55583,11 +56089,11 @@ impl ParsingTest_NoPessimisticContextAllocation_Test {
             },
         ];
         let mut inner_ix: u32 = 0;
-        while (inner_ix as usize) < size_of::<[i8; 2]>() {
+        while (inner_ix as usize) < rt::len(&raw const inner_functions) {
             let inner_function = *(&raw mut inner_functions as *mut *const i8).offset(inner_ix as isize);
             let inner_function_len = Utf8LengthHelper(inner_function).wrapping_sub(4);
             let mut i: u32 = 0;
-            while (i as usize) < size_of::<[i8; 205]>() {
+            while (i as usize) < rt::len(&raw const inners) {
                 {
                     let params_len = Utf8LengthHelper(
                         (*(&raw mut inners as *mut ParsingTest_NoPessimisticContextAllocation_Test_TestBody_Struct)
@@ -56028,6 +56534,7 @@ impl ParsingTest_ForAwaitOf_Test {
             [c"async function * f() { 'use strict'; let a; for await\n".as_ptr(), c" { } }".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Primary Expressions
         let mut expr_data: [*const i8; 18] = [
             c"(a of [])".as_ptr(),
             c"(a.b of [])".as_ptr(),
@@ -56048,6 +56555,7 @@ impl ParsingTest_ForAwaitOf_Test {
             c"({0: a = 1} of [])".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // VarDeclarations
         let mut var_data: [*const i8; 17] = [
             c"(var a of [])".as_ptr(),
             c"(var [a] of [])".as_ptr(),
@@ -56067,6 +56575,7 @@ impl ParsingTest_ForAwaitOf_Test {
             c"(var {0: a = 1} of [])".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // LexicalDeclartions
         let mut lexical_data: [*const i8; 33] = [
             c"(let a of [])".as_ptr(),
             c"(let [a] of [])".as_ptr(),
@@ -56148,6 +56657,12 @@ impl ParsingTest_ForAwaitOf_Test {
             true,
             false,
         );
+        // TODO(marja): PreParser doesn't report early errors.
+        //              (https://bugs.chromium.org/p/v8/issues/detail?id=2728)
+        // RunParserSyncTest(context_data2, var_data, kError, nullptr, 0,
+        // always_flags,
+        //                   arraysize(always_flags));
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -56291,6 +56806,9 @@ impl ParsingTest_ForAwaitOfErrors_Test {
             [c"async function * f() { 'use strict'; for await ".as_ptr(), c"  { } }".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Primary Expressions
+        // VarDeclarations
+        // LexicalDeclartions
         let mut data: [*const i8; 133] = [
             c"(a = 1 of [])".as_ptr(),
             c"(a = 1) of [])".as_ptr(),
@@ -56550,6 +57068,9 @@ impl ParsingTest_ForAwaitOfFunctionDeclaration_Test {
             [c"async function f() { 'use strict'; ".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // TODO(caitp): handle async function declarations in ParseScopedStatement.
+        // "for await (x of []) async function a() {};",
+        // "for await (x of []) async function a() {}; return a;",
         let mut data: [*const i8; 5] = [
             c"for await (x of []) function d() {};".as_ptr(),
             c"for await (x of []) function d() {}; return d;".as_ptr(),
@@ -56680,6 +57201,14 @@ impl ParsingTest_AsyncGenerator_Test {
             [c"({ async * gen () {".as_ptr(), c"} })".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // An async generator without a body is valid.
+        // Valid yield expressions inside generators.
+        // You can return in an async generator.
+        // Yield/Await are still a valid key in object literals.
+        // And in assignment pattern computed properties
+        // Yield without RHS.
+        // If there is a newline before the next token, we don't look for RHS.
+        // More tests featuring AwaitExpressions
         let mut statement_data: [*const i8; 68] = [
             c"yield 2;".as_ptr(),
             c"yield * 2;".as_ptr(),
@@ -56750,6 +57279,8 @@ impl ParsingTest_AsyncGenerator_Test {
             c"await (yield // comment\n)".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -56872,6 +57403,18 @@ impl ParsingTest_AsyncGeneratorErrors_Test {
             [c"\"use strict\"; async function * gen() {".as_ptr(), c"}".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Invalid yield expressions inside generators.
+        // The name of the NFE is bound in the generator, which does not permit
+        // yield or await to be identifiers.
+        // Yield and Await aren't valid as a formal parameter for generators.
+        // Yield binds very loosely, so this parses as "yield (3 + yield 4)", which
+        // is invalid.
+        // Parses as yield (/ yield): invalid.
+        // Invalid (no newline allowed between yield and *).
+        // Invalid (we see a newline, so we parse {yield:42} as a statement, not an
+        // object literal, and yield is not a valid label).
+        // Destructuring binding and assignment are both disallowed
+        // Also disallow full yield/await expressions on LHS
         let mut statement_data: [*const i8; 61] = [
             c"var yield;".as_ptr(),
             c"var await;".as_ptr(),
@@ -56935,6 +57478,8 @@ impl ParsingTest_AsyncGeneratorErrors_Test {
             c"class C extends await { }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],
@@ -57606,8 +58151,8 @@ impl ParsingTest_HashbangSyntax_Test {
             [c"#!\n".as_ptr(), rt::EMPTY.as_ptr()],
             [c"#!---IGNORED---\n".as_ptr(), rt::EMPTY.as_ptr()],
             [c"#!---IGNORED---\r".as_ptr(), rt::EMPTY.as_ptr()],
-            [c"#!---IGNORED---\xe2\x80\xa8".as_ptr(), rt::EMPTY.as_ptr()],
-            [c"#!---IGNORED---\xe2\x80\xa9".as_ptr(), rt::EMPTY.as_ptr()],
+            /* <U+2028> */ [c"#!---IGNORED---\xe2\x80\xa8".as_ptr(), rt::EMPTY.as_ptr()],
+            /* <U+2029> */ [c"#!---IGNORED---\xe2\x80\xa9".as_ptr(), rt::EMPTY.as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
         let mut data: [*const i8; 2] = [c"function\nFN\n(\n)\n {\n}\nFN();".as_ptr(), std::ptr::null::<i8>()];
@@ -57766,6 +58311,7 @@ impl ParsingTest_HashbangSyntaxErrors_Test {
             [c"({".as_ptr(), c"})".as_ptr()],
             [std::ptr::null::<i8>(), std::ptr::null::<i8>()],
         ];
+        // Encoded characters are not allowed
         let mut invalid_hashbang_data: [*const i8; 11] = [
             c"#\\u0021\n#\\u{21}\n".as_ptr(),
             c"#\\x21\n".as_ptr(),
@@ -57965,6 +58511,8 @@ impl ParsingTest_LogicalAssignmentDestructuringErrors_Test {
             c"{ x: x ??= 2 ] = { x: 2 }".as_ptr(),
             std::ptr::null::<i8>(),
         ];
+        // clang-format on
+
         ParsingTest::RunParserSyncTest(
             this as *mut ParsingTest,
             &raw mut context_data as *mut [*const i8; 2],

@@ -15,7 +15,7 @@ impl NodeMarkerBase {
     }
 }
 
-// Base class for templatized NodeMarkers.
+/// Base class for templatized NodeMarkers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeMarkerBase {
@@ -39,22 +39,22 @@ impl NodeMarkerBase {
     }
 }
 
-// A NodeMarker assigns a local "state" to every node of a graph in constant
-// memory. Only one NodeMarker per graph is valid at a given time, that is,
-// after you create a NodeMarker you should no longer use NodeMarkers that
-// were created earlier. Internally, the local state is stored in the Node
-// structure.
-//
-// When you initialize a NodeMarker, all the local states are conceptually
-// set to State(0) in constant time.
-//
-// In its current implementation, in debug mode NodeMarker will try to
-// (efficiently) detect invalid use of an older NodeMarker. Namely, if you set a
-// node with a NodeMarker, and then get or set that node with an older
-// NodeMarker you will get a crash.
-//
-// GraphReducer uses a NodeMarker, so individual Reducers cannot use a
-// NodeMarker.
+/// A NodeMarker assigns a local "state" to every node of a graph in constant
+/// memory. Only one NodeMarker per graph is valid at a given time, that is,
+/// after you create a NodeMarker you should no longer use NodeMarkers that
+/// were created earlier. Internally, the local state is stored in the Node
+/// structure.
+///
+/// When you initialize a NodeMarker, all the local states are conceptually
+/// set to State(0) in constant time.
+///
+/// In its current implementation, in debug mode NodeMarker will try to
+/// (efficiently) detect invalid use of an older NodeMarker. Namely, if you set a
+/// node with a NodeMarker, and then get or set that node with an older
+/// NodeMarker you will get a crash.
+///
+/// GraphReducer uses a NodeMarker, so individual Reducers cannot use a
+/// NodeMarker.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeMarker<State> {

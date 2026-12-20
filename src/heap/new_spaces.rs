@@ -54,6 +54,9 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
 use crate::src::utils::allocation::Malloced;
 
 impl SemiSpaceObjectIterator {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Create an iterator over the objects in the given to-space.
     #[inline]
     pub unsafe fn new(space: *const SemiSpaceNewSpace) -> Self {
         let mut this = Self {
@@ -97,6 +100,9 @@ impl SemiSpaceObjectIterator {
 }
 
 impl SemiSpaceNewSpace {
+    // -----------------------------------------------------------------------------
+    // SemiSpaceNewSpace
+
     #[inline(always)]
     pub unsafe fn IncrementAllocationTop(this: *mut Self, new_top: usize) { (*this).allocation_top_ = new_top; }
 
@@ -124,6 +130,9 @@ impl SemiSpaceNewSpace {
 }
 
 impl SemiSpace {
+    // -----------------------------------------------------------------------------
+    // SemiSpace implementation
+
     pub unsafe fn InitializePage(this: *mut Self, mutable_page: *mut MutablePage) -> *mut NormalPage {
         let in_to_space = Self::id(this) != kFromSpace;
         let chunk = BasePage::Chunk(mutable_page as *mut BasePage);
@@ -183,6 +192,7 @@ impl SemiSpace {
     }
 
     pub unsafe fn ShrinkCapacityTo(this: *mut Self, capacity: usize) {
+        // Only the to-space is allowed to have quarantined pages.
         let quarantined_pages: usize = if (*this).id_ == kToSpace { (*this).quarantined_pages_count_ } else { 0 };
         // Quarantined pages are not accounted against the capacity of the space.
         let pages_available_for_allocation = List::<MutablePage>::size(&raw const (*this).base.memory_chunk_list_)
@@ -205,6 +215,7 @@ impl SemiSpace {
         (*this).quarantined_pages_count_ = 0;
     }
 
+    /// Approximate amount of physical memory committed for this space.
     pub unsafe fn CommittedPhysicalMemory(this: *const Self) -> usize {
         if !Self::IsCommitted(this) {
             return 0;
@@ -263,6 +274,7 @@ impl SemiSpace {
         Self::DecrementCommittedPhysicalMemory(this, uncommitted_physical_memory);
     }
 
+    /// Iterates all pages and properly initializes page flags for this space.
     pub unsafe fn FixPagesFlags(this: *mut Self) {
         let to_space_flags = op_or(
             MutablePage::YoungGenerationPageFlags(IncrementalMarking::marking_mode(Heap::incremental_marking(
@@ -352,6 +364,7 @@ impl SemiSpace {
         if !(*this).current_page_.is_null() {
             next_page = NormalPage::next_page((*this).current_page_);
         } else {
+            // Start allocating on the first page but skip the quarantined pages.
             next_page = Self::first_page(this);
             for _ in 0..(*this).quarantined_pages_count_ {
                 next_page = NormalPage::next_page(next_page);
@@ -404,6 +417,7 @@ impl SemiSpace {
     }
 
     pub unsafe fn GetObjectIterator(this: *mut Self, heap: *mut Heap) -> unique_ptr_ObjectIterator {
+        // Use the SemiSpaceNewSpace::NewObjectIterator to iterate the ToSpace.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -434,6 +448,9 @@ impl SemiSpace {
 }
 
 impl NewSpace {
+    // -----------------------------------------------------------------------------
+    // NewSpace implementation
+
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         SpaceWithLinearArea::ctor(
             this as *mut SpaceWithLinearArea,
@@ -445,6 +462,10 @@ impl NewSpace {
         Mutex::ctor(&raw mut (*this).mutex_);
     }
 
+    /// Promotes a young generation page to the old generation.
+    ///
+    /// Does not clear `will_be_promoted()` to allow for different collector
+    /// handling.
     pub unsafe fn PromotePageToOldSpace(this: *mut Self, page: *mut NormalPage, free_mode: FreeMode) {
         if BasePage::is_quarantined(page as *const BasePage) {
             BasePage::set_is_quarantined(page as *mut BasePage, false);
@@ -460,6 +481,9 @@ impl NewSpace {
 }
 
 impl SemiSpaceNewSpace {
+    // -----------------------------------------------------------------------------
+    // SemiSpaceNewSpace implementation
+
     pub unsafe fn ctor(
         this: *mut Self,
         heap: *mut Heap,
@@ -481,10 +505,14 @@ impl SemiSpaceNewSpace {
         (*this).target_capacity_ = initial_semispace_capacity;
     }
 
+    /// Grow the capacity of the semispaces.  Assumes that they are not at
+    /// their maximum capacity.
     pub unsafe fn Grow(this: *mut Self, new_capacity: usize) { (*this).target_capacity_ = new_capacity; }
 
     pub unsafe fn GrowToMaximumCapacityForTesting(this: *mut Self) { Self::Grow(this, (*this).maximum_capacity_); }
 
+    /// Sets the age mark to the current top pointer. It also sets proper page
+    /// flags for all pages before the age mark.
     pub unsafe fn SetAgeMarkAndBelowAgeMarkPageFlags(this: *mut Self) {
         (*this).age_mark_ = Self::allocation_top(this);
         let mut current_page = SemiSpace::first_page(Self::to_space(this));
@@ -508,6 +536,7 @@ impl SemiSpaceNewSpace {
         }
     }
 
+    /// Shrink the capacity of the semispaces.
     pub unsafe fn Shrink(this: *mut Self, new_capacity: usize) {
         (*this).target_capacity_ = new_capacity;
         SemiSpace::ShrinkCapacityTo(&raw mut (*this).to_space_, new_capacity);
@@ -515,6 +544,7 @@ impl SemiSpaceNewSpace {
         SemiSpace::Uncommit(&raw mut (*this).from_space_);
     }
 
+    /// Approximate amount of physical memory committed for this space.
     pub unsafe fn CommittedPhysicalMemory(this: *const Self) -> usize {
         if !OS::HasLazyCommits() {
             return Self::CommittedMemory(this);
@@ -526,6 +556,10 @@ impl SemiSpaceNewSpace {
         size
     }
 
+    /// Try to switch the active semispace to a new, empty, page.
+    /// Returns false if this isn't possible or reasonable (i.e., there
+    /// are no pages, or the current page is already empty), or true
+    /// if successful.
     pub unsafe fn AddFreshPage(this: *mut Self) -> bool {
         if SemiSpace::AdvancePage(&raw mut (*this).to_space_, (*this).target_capacity_) {
             Self::ResetAllocationTopToCurrentPageStart(this);
@@ -655,6 +689,8 @@ impl SemiSpaceNewSpace {
         }
     }
 
+    /// Used for conservative stack scanning to determine if a page with pinned
+    /// objects should remain in new space or move to old space.
     pub unsafe fn ShouldPageBePromoted(this: *const Self, chunk: *const MemoryChunk) -> bool {
         if !MemoryChunk::InNewSpaceBelowAgeMark(chunk) {
             return false;
@@ -694,6 +730,7 @@ impl SemiSpaceNewSpace {
             || SemiSpace::ContainsSlow(&raw const (*this).to_space_, a)
     }
 
+    /// Return the allocated bytes in the active semispace.
     pub unsafe fn Size(this: *const Self) -> usize {
         let top = Self::allocation_top(this);
         let quarantined = Self::QuarantinedSize(this);
@@ -711,6 +748,7 @@ impl SemiSpaceNewSpace {
         }
     }
 
+    /// Return the available bytes without growing.
     pub unsafe fn Available(this: *const Self) -> usize {
         Self::Capacity(this).wrapping_sub(Self::Size(this).wrapping_sub(Self::QuarantinedSize(this)))
     }
@@ -722,6 +760,7 @@ impl SemiSpaceNewSpace {
 
     pub unsafe fn GarbageCollectionPrologue(this: *mut Self) { Self::ResetParkedAllocationBuffers(this); }
 
+    /// Invoked at the beginning of a GC to swap from- and to-space.
     pub unsafe fn SwapSemiSpaces(this: *mut Self) {
         // Flip the semispaces. After flipping, to space is empty and from space has
         // live objects.
@@ -740,6 +779,7 @@ impl SemiSpaceNewSpace {
         }
         // Shrink from-space down to target_capacity_ if necessary.
         SemiSpace::ShrinkCapacityTo(&raw mut (*this).from_space_, (*this).target_capacity_);
+        // to-space always fits into target_capacity_ after the GC.
         Self::MakeAllPagesInFromSpaceIterable(this);
     }
 
@@ -763,6 +803,8 @@ impl SemiSpaceNewSpace {
         }
     }
 
+    /// Removes a page from the space. Assumes the page is in the `from_space` semi
+    /// space.
     pub unsafe fn RemovePage(this: *mut Self, page: *mut NormalPage) {
         SemiSpace::RemovePage(Self::from_space(this), page);
     }
@@ -830,6 +872,8 @@ impl SemiSpaceNewSpace {
         optional_pair_usize_usize::__Cr_new_nullopt_t_5c5bd(nullopt)
     }
 
+    /// Frees the given memory region. Will be resuable for allocation if this was
+    /// the last allocation.
     pub unsafe fn Free(this: *mut Self, start: usize, end: usize) {
         Heap::CreateFillerObjectAt(
             BaseSpace::heap(this as *const BaseSpace),
@@ -856,6 +900,11 @@ impl SemiSpaceNewSpace {
 }
 
 impl PagedSpaceForNewSpace {
+    // -----------------------------------------------------------------------------
+    // PagedSpaceForNewSpace implementation
+
+    /// Creates an old space object. The constructor does not allocate pages
+    /// from OS.
     pub unsafe fn ctor(
         this: *mut Self,
         heap: *mut Heap,
@@ -893,10 +942,12 @@ impl PagedSpaceForNewSpace {
         page
     }
 
+    /// Grow the capacity of the space.
     pub unsafe fn Grow(this: *mut Self, new_capacity: usize) { (*this).target_capacity_ = new_capacity; }
 
     pub unsafe fn GrowToMaximumCapacityForTesting(this: *mut Self) { Self::Grow(this, (*this).max_capacity_); }
 
+    /// Shrink the capacity of the space.
     pub unsafe fn StartShrinking(this: *mut Self, new_target_capacity: usize) -> bool {
         if new_target_capacity > (*this).target_capacity_ {
             return false;
@@ -932,6 +983,7 @@ impl PagedSpaceForNewSpace {
         (*this).current_capacity_ > (*this).target_capacity_
     }
 
+    /// Allocates pages as long as current capacity is below the target capacity.
     pub unsafe fn AllocatePageUpToCapacityForTesting(this: *mut Self) {
         while (*this).current_capacity_ < (*this).target_capacity_ {
             if !Self::AllocatePage(this) {
@@ -941,6 +993,8 @@ impl PagedSpaceForNewSpace {
     }
 
     pub unsafe fn AllocatePage(this: *mut Self) -> bool {
+        // Verify that the free space map is already initialized. Otherwise, new free
+        // list entries will be invalid.
         PagedSpaceBase::TryExpand(
             this as *mut PagedSpaceBase,
             Heap::main_thread_local_heap(BaseSpace::heap(this as *const BaseSpace)),
@@ -961,10 +1015,14 @@ impl PagedSpaceForNewSpace {
         PagedSpaceBase::Size(this as *const PagedSpaceBase).wrapping_sub((*this).base.size_at_last_gc_)
     }
 
+    /// Return the available bytes without growing.
     pub unsafe fn Available(this: *const Self) -> usize { PagedSpaceBase::Available(this as *const PagedSpaceBase) }
 }
 
 impl PagedNewSpace {
+    // -----------------------------------------------------------------------------
+    // PagedNewSpace implementation
+
     pub unsafe fn ctor(
         this: *mut Self,
         heap: *mut Heap,
@@ -1001,12 +1059,12 @@ pub type SemiSpaceId = u32;
 pub const kFromSpace: SemiSpaceId = 0;
 pub const kToSpace: SemiSpaceId = 1;
 
-// -----------------------------------------------------------------------------
-// SemiSpace in young generation
-//
-// A SemiSpace is a contiguous chunk of memory holding page-like memory chunks.
-// The mark-compact collector  uses the memory of the first page in the from
-// space as a marking stack when tracing live objects.
+/// -----------------------------------------------------------------------------
+/// SemiSpace in young generation
+///
+/// A SemiSpace is a contiguous chunk of memory holding page-like memory chunks.
+/// The mark-compact collector  uses the memory of the first page in the from
+/// space as a marking stack when tracing live objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SemiSpace_vtable {
@@ -1032,13 +1090,13 @@ pub struct SemiSpace_vtable {
 #[derive(Clone, Copy)]
 pub struct SemiSpace {
     pub base: Space,
-    // The currently committed space capacity.
+    /// The currently committed space capacity.
     pub current_capacity_: usize,
     pub committed_physical_memory_: usize,
     pub id_: SemiSpaceId,
     pub current_page_: *mut NormalPage,
-    // The number of quarantined pages in this space. Those pages are at the front
-    // of memory_chunk_list_.
+    /// The number of quarantined pages in this space. Those pages are at the front
+    /// of memory_chunk_list_.
     pub quarantined_pages_count_: usize,
 }
 
@@ -1074,7 +1132,7 @@ impl SemiSpace {
         !List::<MutablePage>::Empty(&raw const (*this).base.memory_chunk_list_)
     }
 
-    // Returns the start address of the first page of the space.
+    /// Returns the start address of the first page of the space.
     #[inline]
     pub unsafe fn space_start(this: *const Self) -> usize {
         let page = Self::first_page_const(this);
@@ -1084,21 +1142,21 @@ impl SemiSpace {
     #[inline]
     pub unsafe fn current_page(this: *const Self) -> *mut NormalPage { (*this).current_page_ }
 
-    // Returns the start address of the current page of the space.
+    /// Returns the start address of the current page of the space.
     #[inline]
     pub unsafe fn page_low(this: *const Self) -> usize {
         BasePage::area_start((*this).current_page_ as *const BasePage)
     }
 
-    // Returns one past the end address of the current page of the space.
+    /// Returns one past the end address of the current page of the space.
     #[inline]
     pub unsafe fn page_high(this: *const Self) -> usize { BasePage::area_end((*this).current_page_ as *const BasePage) }
 
-    // Returns the current capacity of the semispace.
+    /// Returns the current capacity of the semispace.
     #[inline]
     pub unsafe fn current_capacity(this: *const Self) -> usize { (*this).current_capacity_ }
 
-    // Returns the current capacity of the semispace using an atomic load.
+    /// Returns the current capacity of the semispace using an atomic load.
     #[inline]
     pub unsafe fn current_capacity_safe(this: *const Self) -> usize {
         AsAtomicImpl::<isize>::Relaxed_Load_const_usize(&raw const (*this).current_capacity_)
@@ -1106,6 +1164,9 @@ impl SemiSpace {
 
     #[inline]
     pub unsafe fn id(this: *const Self) -> SemiSpaceId { (*this).id_ }
+
+    // If we don't have these here then SemiSpace will be abstract.  However
+    // they should never be called:
 
     #[inline]
     pub unsafe fn Size(this: *const Self) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
@@ -1163,8 +1224,8 @@ impl SemiSpace {
     }
 }
 
-// A SemiSpaceObjectIterator is an ObjectIterator that iterates over the active
-// semispace of the heap's new space.
+/// A SemiSpaceObjectIterator is an ObjectIterator that iterates over the active
+/// semispace of the heap's new space.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SemiSpaceObjectIterator {
@@ -1311,6 +1372,12 @@ impl NewSpace {
     pub const kAllocationBufferParkingThreshold: i32 = 4 * KB;
 }
 
+// -----------------------------------------------------------------------------
+// The young generation space.
+//
+// The new space consists of a contiguous pair of semispaces.  It simply
+// forwards most functions to the appropriate semispace.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SemiSpaceNewSpace_vtable {
@@ -1356,25 +1423,25 @@ pub struct SemiSpaceNewSpace_vtable {
 #[derive(Clone, Copy)]
 pub struct SemiSpaceNewSpace {
     pub base: NewSpace,
-    // The semispaces.
+    /// The semispaces.
     pub to_space_: SemiSpace,
     pub from_space_: SemiSpace,
-    // Bump pointer for allocation. to_space_.page_low() <= allocation_top_ <=
-    // to_space.page_high() always holds.
+    /// Bump pointer for allocation. to_space_.page_low() <= allocation_top_ <=
+    /// to_space.page_high() always holds.
     pub allocation_top_: usize,
     pub parked_allocation_buffers_: vector_pair_i32_usize,
-    // Current overall size of objects that were quarantined in the last GC.
+    /// Current overall size of objects that were quarantined in the last GC.
     pub quarantined_size_: usize,
-    // Size right after the last GC. Used for computing `AllocatedSinceLastGC()`.
+    /// Size right after the last GC. Used for computing `AllocatedSinceLastGC()`.
     pub size_after_last_gc_: usize,
-    // The minimum semi space capacity. A semi space cannot shrink below this
-    // size.
+    /// The minimum semi space capacity. A semi space cannot shrink below this
+    /// size.
     pub minimum_capacity_: usize,
-    // The maximum capacity of a semi space. A space cannot grow beyond that size.
+    /// The maximum capacity of a semi space. A space cannot grow beyond that size.
     pub maximum_capacity_: usize,
-    // Used to govern object promotion during mark-compact collection.
+    /// Used to govern object promotion during mark-compact collection.
     pub age_mark_: usize,
-    // The target capacity of a semi space.
+    /// The target capacity of a semi space.
     pub target_capacity_: usize,
 }
 
@@ -1440,7 +1507,7 @@ impl SemiSpaceNewSpace {
     #[inline]
     pub unsafe fn SizeOfObjects(this: *const Self) -> usize { Self::Size(this) }
 
-    // Return the allocatable capacity of a semispace.
+    /// Return the allocatable capacity of a semispace.
     #[inline]
     pub unsafe fn Capacity(this: *const Self) -> usize {
         let actual_capacity = SemiSpace::current_capacity(&raw const (*this).to_space_).max((*this).target_capacity_);
@@ -1448,21 +1515,21 @@ impl SemiSpaceNewSpace {
             .wrapping_mul(MemoryChunkLayout::AllocatableMemoryInDataPage())
     }
 
-    // Return the capacity of pages currently used for allocations. This is
-    // a capped overapproximation of the size of objects.
+    /// Return the capacity of pages currently used for allocations. This is
+    /// a capped overapproximation of the size of objects.
     #[inline]
     pub unsafe fn CurrentCapacitySafe(this: *const Self) -> usize {
         (SemiSpace::current_capacity_safe(&raw const (*this).to_space_) / NormalPage::kPageSize as usize)
             .wrapping_mul(MemoryChunkLayout::AllocatableMemoryInDataPage())
     }
 
-    // Return the current size of a semispace, allocatable and non-allocatable
-    // memory.
+    /// Return the current size of a semispace, allocatable and non-allocatable
+    /// memory.
     #[inline]
     pub unsafe fn TotalCapacity(this: *const Self) -> usize { (*this).target_capacity_ }
 
-    // Committed memory for NewSpace is the committed memory of both semi-spaces
-    // combined.
+    /// Committed memory for NewSpace is the committed memory of both semi-spaces
+    /// combined.
     #[inline]
     pub unsafe fn CommittedMemory(this: *const Self) -> usize {
         BaseSpace::CommittedMemory(&raw const (*this).from_space_.base.base)
@@ -1474,22 +1541,22 @@ impl SemiSpaceNewSpace {
         (*this).to_space_.current_capacity_ >= (*this).target_capacity_
     }
 
-    // Return the maximum capacity of a semispace.
+    /// Return the maximum capacity of a semispace.
     #[inline]
     pub unsafe fn MaximumCapacity(this: *const Self) -> usize { (*this).maximum_capacity_ }
 
-    // Returns the minimum capacity of a semispace.
+    /// Returns the minimum capacity of a semispace.
     #[inline]
     pub unsafe fn MinimumCapacity(this: *const Self) -> usize { (*this).minimum_capacity_ }
 
-    // Return the address of the first allocatable address in the active
-    // semispace. This may be the address where the first object resides.
+    /// Return the address of the first allocatable address in the active
+    /// semispace. This may be the address where the first object resides.
     #[inline]
     pub unsafe fn first_allocatable_address(this: *const Self) -> usize {
         SemiSpace::space_start(&raw const (*this).to_space_)
     }
 
-    // Get the age mark of the inactive semispace.
+    /// Get the age mark of the inactive semispace.
     #[inline]
     pub unsafe fn age_mark(this: *const Self) -> usize { (*this).age_mark_ }
 
@@ -1572,6 +1639,9 @@ impl SemiSpaceNewSpace {
     #[inline]
     pub unsafe fn allocation_top(this: *const Self) -> usize { (*this).allocation_top_ }
 }
+
+// -----------------------------------------------------------------------------
+// PagedNewSpace
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1659,25 +1729,25 @@ impl PagedSpaceForNewSpace {
     #[inline]
     pub unsafe fn TearDown(this: *mut Self) { PagedSpaceBase::TearDown(this as *mut PagedSpaceBase); }
 
-    // Return the minimum capacity of the space.
+    /// Return the minimum capacity of the space.
     #[inline]
     pub unsafe fn MinimumCapacity(this: *const Self) -> usize { (*this).min_capacity_ }
 
-    // Return the maximum capacity of the space.
+    /// Return the maximum capacity of the space.
     #[inline]
     pub unsafe fn MaximumCapacity(this: *const Self) -> usize { (*this).max_capacity_ }
 
     #[inline]
     pub unsafe fn TotalCapacity(this: *const Self) -> usize { (*this).target_capacity_ }
 
-    // Return the address of the first allocatable address in the active
-    // semispace. This may be the address where the first object resides.
+    /// Return the address of the first allocatable address in the active
+    /// semispace. This may be the address where the first object resides.
     #[inline]
     pub unsafe fn first_allocatable_address(this: *const Self) -> usize {
         BasePage::area_start(PagedSpaceBase::first_page_const(this as *const PagedSpaceBase) as *const BasePage)
     }
 
-    // Reset the allocation pointer.
+    /// Reset the allocation pointer.
     #[inline]
     pub unsafe fn GarbageCollectionEpilogue(this: *mut Self) {
         (*this).base.size_at_last_gc_ = PagedSpaceBase::Size(this as *const PagedSpaceBase);
@@ -1700,9 +1770,9 @@ impl PagedSpaceForNewSpace {
     }
 }
 
-// TODO(v8:12612): PagedNewSpace is a bridge between the NewSpace interface and
-// the PagedSpaceForNewSpace implementation. Once we settle on a single new
-// space implementation, we can merge these 3 classes into 1.
+/// TODO(v8:12612): PagedNewSpace is a bridge between the NewSpace interface and
+/// the PagedSpaceForNewSpace implementation. Once we settle on a single new
+/// space implementation, we can merge these 3 classes into 1.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PagedNewSpace_vtable {
@@ -1806,13 +1876,13 @@ impl PagedNewSpace {
         PagedSpaceBase::ContainsSlow(&raw const (*this).paged_space_.base, a)
     }
 
-    // Grow the capacity of the space.
+    /// Grow the capacity of the space.
     #[inline]
     pub unsafe fn Grow(this: *mut Self, new_capacity: usize) {
         PagedSpaceForNewSpace::Grow(&raw mut (*this).paged_space_, new_capacity);
     }
 
-    // Shrink the capacity of the space.
+    /// Shrink the capacity of the space.
     #[inline]
     pub unsafe fn StartShrinking(this: *mut Self, new_target_capacity: usize) -> bool {
         PagedSpaceForNewSpace::StartShrinking(&raw mut (*this).paged_space_, new_target_capacity)
@@ -1823,7 +1893,7 @@ impl PagedNewSpace {
         PagedSpaceForNewSpace::FinishShrinking(&raw mut (*this).paged_space_);
     }
 
-    // Return the allocated bytes in the active space.
+    /// Return the allocated bytes in the active space.
     #[inline]
     pub unsafe fn Size(this: *const Self) -> usize { PagedSpaceBase::Size(&raw const (*this).paged_space_.base) }
 
@@ -1832,32 +1902,32 @@ impl PagedNewSpace {
         Space::SizeOfObjects(&raw const (*this).paged_space_.base.base.base)
     }
 
-    // Return the allocatable capacity of the space.
+    /// Return the allocatable capacity of the space.
     #[inline]
     pub unsafe fn Capacity(this: *const Self) -> usize {
         PagedSpaceBase::Capacity(&raw const (*this).paged_space_.base)
     }
 
-    // Return the current size of the space, allocatable and non-allocatable
-    // memory.
+    /// Return the current size of the space, allocatable and non-allocatable
+    /// memory.
     #[inline]
     pub unsafe fn TotalCapacity(this: *const Self) -> usize {
         PagedSpaceForNewSpace::TotalCapacity(&raw const (*this).paged_space_)
     }
 
-    // Committed memory for PagedNewSpace.
+    /// Committed memory for PagedNewSpace.
     #[inline]
     pub unsafe fn CommittedMemory(this: *const Self) -> usize {
         BaseSpace::CommittedMemory(&raw const (*this).paged_space_.base.base.base.base)
     }
 
-    // Approximate amount of physical memory committed for this space.
+    /// Approximate amount of physical memory committed for this space.
     #[inline]
     pub unsafe fn CommittedPhysicalMemory(this: *const Self) -> usize {
         PagedSpaceBase::CommittedPhysicalMemory(&raw const (*this).paged_space_.base)
     }
 
-    // Return the available bytes without growing.
+    /// Return the available bytes without growing.
     #[inline]
     pub unsafe fn Available(this: *const Self) -> usize {
         PagedSpaceForNewSpace::Available(&raw const (*this).paged_space_)
@@ -1868,20 +1938,20 @@ impl PagedNewSpace {
         PagedSpaceForNewSpace::AllocatedSinceLastGC(&raw const (*this).paged_space_)
     }
 
-    // Return the maximum capacity of the space.
+    /// Return the maximum capacity of the space.
     #[inline]
     pub unsafe fn MinimumCapacity(this: *const Self) -> usize {
         PagedSpaceForNewSpace::MinimumCapacity(&raw const (*this).paged_space_)
     }
 
-    // Return the maximum capacity of the space.
+    /// Return the maximum capacity of the space.
     #[inline]
     pub unsafe fn MaximumCapacity(this: *const Self) -> usize {
         PagedSpaceForNewSpace::MaximumCapacity(&raw const (*this).paged_space_)
     }
 
-    // Return the address of the first allocatable address in the active
-    // semispace. This may be the address where the first object resides.
+    /// Return the address of the first allocatable address in the active
+    /// semispace. This may be the address where the first object resides.
     #[inline]
     pub unsafe fn first_allocatable_address(this: *const Self) -> usize {
         PagedSpaceForNewSpace::first_allocatable_address(&raw const (*this).paged_space_)
@@ -1958,7 +2028,7 @@ impl PagedNewSpace {
     #[inline]
     pub unsafe fn MakeIterable(this: *mut Self) { PagedSpaceForNewSpace::MakeIterable(&raw mut (*this).paged_space_); }
 
-    // All operations on `memory_chunk_list_` should go through `paged_space_`.
+    /// All operations on `memory_chunk_list_` should go through `paged_space_`.
     #[inline]
     pub unsafe fn memory_chunk_list(this: *mut Self) -> *mut List<MutablePage> {
         rt::fatal!(V8_Fatal, c"unreachable code")

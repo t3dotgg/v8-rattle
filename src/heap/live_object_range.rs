@@ -25,6 +25,8 @@ use crate::src::objects::objects::kVariableSizeSentinel;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
 impl<const kConcurrencyMode: u8> LiveObjectRange_iterator<kConcurrencyMode> {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
@@ -103,6 +105,9 @@ impl LiveObjectRange_iterator<1> {
             if MemoryChunk::IsAligned(next_object) {
                 return false;
             }
+            // Area end may not be exactly aligned to kAlignment. We don't need to bail
+            // out for area_end() though as we are guaranteed to have a bit for the
+            // whole page.
             // Move to the corresponding cell of the end index.
             let next_markbit_index = MarkingBitmap::AddressToIndex(next_object);
             (*this).current_cell_index_ = MarkingBitmap::IndexToCell(next_markbit_index);
@@ -145,7 +150,6 @@ impl LiveObjectRange_iterator<1> {
         false
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_ReadMapAndSize_Tagged_HeapObject_5a535(
         object: Tagged_HeapObject,
@@ -225,6 +229,9 @@ impl LiveObjectRange_iterator<0> {
             if MemoryChunk::IsAligned(next_object) {
                 return false;
             }
+            // Area end may not be exactly aligned to kAlignment. We don't need to bail
+            // out for area_end() though as we are guaranteed to have a bit for the
+            // whole page.
             // Move to the corresponding cell of the end index.
             let next_markbit_index = MarkingBitmap::AddressToIndex(next_object);
             (*this).current_cell_index_ = MarkingBitmap::IndexToCell(next_markbit_index);

@@ -159,13 +159,20 @@ impl V8Regex {
                 Local::<Function>::op_arrow(&exec_.v8_As_const_432_fa655::<Function>()),
                 context,
                 Local::<Value>::new_T_373::<RegExp>(regex),
-                size_of::<[i8; 1]>() as i32,
+                rt::len(&raw const argv) as i32,
                 &raw mut argv as *mut Local<Value>,
             ),
             &raw mut returnValue,
         ) {
             return -1;
         }
+        // RegExp#exec returns null if there's no match, otherwise it returns an
+        // Array of strings with the first being the whole match string and others
+        // being subgroups. The Array also has some random properties tacked on like
+        // "index" which is the offset of the match.
+        //
+        // https://developer.mozilla.org/en-US/docs/JavaScript/Reference/Global_Objects/RegExp/exec
+
         if !Value::IsArray(Local::<Value>::op_arrow(&raw const returnValue)) {
             return -1;
         }

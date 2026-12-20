@@ -38,6 +38,7 @@ impl BreakableControlFlowBuilder {
         ControlFlowBuilder::dtor(this as *mut ControlFlowBuilder);
     }
 
+    /// Called from the destructor to update sites that emit jumps for break.
     pub unsafe fn BindBreakTarget(this: *mut Self) {
         BytecodeLabels::Bind(
             &raw mut (*this).break_labels_,
@@ -106,6 +107,10 @@ impl LoopBuilder {
     }
 
     pub unsafe fn LoopHeader(this: *mut Self) {
+        // Jumps from before the loop header into the loop violate ordering
+        // requirements of bytecode basic blocks. The only entry into a loop
+        // must be the loop header. Surely breaks is okay? Not if nested
+        // and misplaced between the headers.
         BytecodeArrayBuilder::Bind_BytecodeLoopHeader_ptr(
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
             &raw mut (*this).loop_header_,
@@ -187,6 +192,9 @@ impl SwitchBuilder {
         Self::BuildBlockCoverage(this, clause);
     }
 
+    /// This method is called when visiting case comparison operation for |index|.
+    /// Inserts a JumpIfTrue with ToBooleanMode |mode| to a unbound label that is
+    /// patched when the corresponding SetCaseTarget is called.
     pub unsafe fn JumpToCaseIfTrue(this: *mut Self, mode: BytecodeArrayBuilder_ToBooleanMode, index: i32) {
         BytecodeArrayBuilder::JumpIfTrue(
             ControlFlowBuilder::builder(this as *const ControlFlowBuilder),
@@ -195,7 +203,7 @@ impl SwitchBuilder {
         );
     }
 
-    // Precondition: tag is in the accumulator
+    /// Precondition: tag is in the accumulator
     pub unsafe fn EmitJumpTableIfExists(
         this: *mut Self,
         min_case: i32,
@@ -369,7 +377,9 @@ impl TryFinallyBuilder {
         }
     }
 
-    pub unsafe fn EndFinally(this: *mut Self) {}
+    pub unsafe fn EndFinally(this: *mut Self) {
+        // Nothing to be done here.
+    }
 }
 
 impl ConditionalChainControlFlowBuilder {
@@ -515,10 +525,10 @@ impl ControlFlowBuilder {
 #[derive(Clone, Copy)]
 pub struct BreakableControlFlowBuilder {
     pub base: ControlFlowBuilder,
-    // Unbound labels that identify jumps for break statements in the code.
+    /// Unbound labels that identify jumps for break statements in the code.
     pub break_labels_: BytecodeLabels,
-    // A continuation counter (for block coverage) is needed e.g. when
-    // encountering a break statement.
+    /// A continuation counter (for block coverage) is needed e.g. when
+    /// encountering a break statement.
     pub node_: *mut AstNode,
     pub block_coverage_builder_: *mut BlockCoverageBuilder,
 }
@@ -558,9 +568,9 @@ impl BreakableControlFlowBuilder {
         (*this).block_coverage_builder_ = block_coverage_builder;
     }
 
-    // This method is called when visiting break statements in the AST.
-    // Inserts a jump to an unbound label that is patched when the corresponding
-    // BindBreakTarget is called.
+    /// This method is called when visiting break statements in the AST.
+    /// Inserts a jump to an unbound label that is patched when the corresponding
+    /// BindBreakTarget is called.
     #[inline]
     pub unsafe fn Break(this: *mut Self) { Self::EmitJump(this, &raw mut (*this).break_labels_); }
 
@@ -578,7 +588,7 @@ impl BreakableControlFlowBuilder {
     pub unsafe fn break_labels(this: *mut Self) -> *mut BytecodeLabels { &raw mut (*this).break_labels_ }
 }
 
-// Class to track control flow for block statements (which can break in JS).
+/// Class to track control flow for block statements (which can break in JS).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockBuilder {
@@ -630,20 +640,20 @@ impl BlockBuilder {
     }
 }
 
-// A class to help with co-ordinating break and continue statements with
-// their loop.
+/// A class to help with co-ordinating break and continue statements with
+/// their loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopBuilder {
     pub base: BreakableControlFlowBuilder,
     pub loop_header_: BytecodeLoopHeader,
-    // Unbound labels that identify jumps for continue statements in the code and
-    // jumps from checking the loop condition to the header for do-while loops.
+    /// Unbound labels that identify jumps for continue statements in the code and
+    /// jumps from checking the loop condition to the header for do-while loops.
     pub continue_labels_: BytecodeLabels,
-    // Unbound labels that identify jumps for nested inner loops which share the
-    // same header offset as this loop. Said inner loops will Jump to our end
-    // label, which could be a JumpLoop or, iff we are a nested inner loop too, a
-    // Jump to our parent's end label.
+    /// Unbound labels that identify jumps for nested inner loops which share the
+    /// same header offset as this loop. Said inner loops will Jump to our end
+    /// label, which could be a JumpLoop or, iff we are a nested inner loop too, a
+    /// Jump to our parent's end label.
     pub end_labels_: BytecodeLabels,
     pub block_coverage_body_slot_: i32,
     pub source_position_: i32,
@@ -704,9 +714,9 @@ impl LoopBuilder {
         (*this).source_position_ = if !node.is_null() { (*node).position() } else { kNoSourcePosition };
     }
 
-    // This method is called when visiting continue statements in the AST.
-    // Inserts a jump to an unbound label that is patched when BindContinueTarget
-    // is called.
+    /// This method is called when visiting continue statements in the AST.
+    /// Inserts a jump to an unbound label that is patched when BindContinueTarget
+    /// is called.
     #[inline]
     pub unsafe fn Continue(this: *mut Self) {
         BreakableControlFlowBuilder::EmitJump(
@@ -723,21 +733,21 @@ impl LoopBuilder {
         );
     }
 
-    // Emit a Jump to our parent_loop_'s end label which could be a JumpLoop or,
-    // iff they are a nested inner loop with the same loop header bytecode offset
-    // as their parent's, a Jump to its parent's end label.
+    /// Emit a Jump to our parent_loop_'s end label which could be a JumpLoop or,
+    /// iff they are a nested inner loop with the same loop header bytecode offset
+    /// as their parent's, a Jump to its parent's end label.
     #[inline]
     pub unsafe fn JumpToLoopEnd(this: *mut Self) {
         BreakableControlFlowBuilder::EmitJump(this as *mut BreakableControlFlowBuilder, &raw mut (*this).end_labels_);
     }
 }
 
-// A class to help with co-ordinating break statements with their switch.
+/// A class to help with co-ordinating break statements with their switch.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwitchBuilder {
     pub base: BreakableControlFlowBuilder,
-    // Unbound labels that identify jumps for case statements in the code.
+    /// Unbound labels that identify jumps for case statements in the code.
     pub case_sites_: ZoneVector<BytecodeLabel>,
     pub default_: BytecodeLabels,
     pub fall_through_: BytecodeLabels,
@@ -807,7 +817,7 @@ impl SwitchBuilder {
     }
 }
 
-// A class to help with co-ordinating control flow in try-catch statements.
+/// A class to help with co-ordinating control flow in try-catch statements.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryCatchBuilder {
@@ -864,7 +874,7 @@ impl TryCatchBuilder {
     }
 }
 
-// A class to help with co-ordinating control flow in try-finally statements.
+/// A class to help with co-ordinating control flow in try-finally statements.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryFinallyBuilder {
@@ -872,7 +882,7 @@ pub struct TryFinallyBuilder {
     pub handler_id_: i32,
     pub catch_prediction_: HandlerTable_CatchPrediction,
     pub handler_: BytecodeLabel,
-    // Unbound labels that identify jumps to the finally block in the code.
+    /// Unbound labels that identify jumps to the finally block in the code.
     pub finalization_sites_: BytecodeLabels,
     pub block_coverage_builder_: *mut BlockCoverageBuilder,
     pub statement_: *mut TryFinallyStatement,

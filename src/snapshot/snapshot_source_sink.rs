@@ -22,6 +22,7 @@ impl SnapshotByteSink {
         );
     }
 
+    /// Append a uint30 with run-length encoding. Must be decoded with GetUint30.
     pub unsafe fn PutUint30(this: *mut Self, mut integer: u32, description: *const i8) {
         let _cmp = CmpLTImpl_u32_usize(integer, 1 << 30);
         rt::check!(_cmp, V8_Fatal, c"integer < 1UL << 30");
@@ -50,7 +51,7 @@ impl SnapshotByteSink {
     }
 
     pub unsafe fn PutRaw(this: *mut Self, data: *const u8, number_of_bytes: usize, description: *const i8) {
-        vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+        vector_JsType::__Cr_insert_T_T_T_542_8ec91(
             &raw mut (*this).data_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
             data,
@@ -59,7 +60,7 @@ impl SnapshotByteSink {
     }
 
     pub unsafe fn Append(this: *mut Self, other: *const Self) {
-        vector_JsType::__Cr_insert_T_T_T_539_3e311(
+        vector_JsType::__Cr_insert_T_T_T_542_3e311(
             &raw mut (*this).data_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(&raw mut (*this).data_)),
             vector_JsType::begin_const(&raw const (*other).data_),
@@ -69,6 +70,7 @@ impl SnapshotByteSink {
 }
 
 impl SnapshotByteSource {
+    /// Returns length.
     pub unsafe fn GetBlob(this: *mut Self, data: *mut *const u8) -> i32 {
         let size = Self::GetUint30(this) as i32;
         let _cmp = CmpLEImpl_usize_usize((*this).position_.wrapping_add(size as usize), (*this).length_);
@@ -79,10 +81,10 @@ impl SnapshotByteSource {
     }
 }
 
-// *
-// Source to read snapshot and builtins files from.
-//
-// Note: Memory ownership remains with callee.
+/// *
+/// Source to read snapshot and builtins files from.
+///
+/// Note: Memory ownership remains with callee.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotByteSource {
@@ -154,10 +156,12 @@ impl SnapshotByteSource {
         }
     }
 
-    // Decode a uint30 with run-length encoding. Must have been encoded with
-    // PutUint30.
+    /// Decode a uint30 with run-length encoding. Must have been encoded with
+    /// PutUint30.
     #[inline]
     pub unsafe fn GetUint30(this: *mut Self) -> u32 {
+        // This way of decoding variable-length encoded integers does not
+        // suffer from branch mispredictions.
         let mut answer = *(*this).data_.add((*this).position_) as u32;
         answer |= (*(*this).data_.add((*this).position_.wrapping_add(1)) as u32) << 8;
         answer |= (*(*this).data_.add((*this).position_.wrapping_add(2)) as u32) << 16;
@@ -188,10 +192,10 @@ impl SnapshotByteSource {
     pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
 }
 
-// *
-// Sink to write snapshot files to.
-//
-// Users must implement actual storage or i/o.
+/// *
+/// Sink to write snapshot files to.
+///
+/// Users must implement actual storage or i/o.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotByteSink {

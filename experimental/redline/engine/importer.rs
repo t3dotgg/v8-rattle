@@ -25,7 +25,7 @@ use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 pub static kLog: rt::Const<[i8; 7]> = rt::Const::new(rt::chars(b"import"));
 
-// If `statement` is `load("f")` or `d8.file.execute("f")`, returns "f".
+/// If `statement` is `load("f")` or `d8.file.execute("f")`, returns "f".
 pub unsafe fn LoadedFile(ret: *mut string, statement: *const Statement) {
     let expression_statement =
         Node::As_const::<ExpressionStatement, { ExpressionStatement::kKind }>(statement as *const Node);
@@ -141,8 +141,8 @@ pub unsafe fn EndsWith(text: *const string, suffix: *const i8) -> bool {
         ) == 0
 }
 
-// Finds the file a load() refers to: relative to the import root, then to
-// the loading file, then to the current directory.
+/// Finds the file a load() refers to: relative to the import root, then to
+/// the loading file, then to the current directory.
 pub unsafe fn Resolve(
     file: *const string,
     loader_path: *const string,
@@ -207,8 +207,8 @@ pub unsafe fn Resolve(
     false
 }
 
-// Replaces load() statements in `tree` (parsed from `path`) by the loaded
-// files' statements, recursively.
+/// Replaces load() statements in `tree` (parsed from `path`) by the loaded
+/// files' statements, recursively.
 pub unsafe fn InlineLoads(
     tree: *mut Tree,
     path: *const string,
@@ -292,7 +292,7 @@ pub unsafe fn InlineLoads(
             );
             __wrap_iter::<*mut *mut Statement>::__Cr_op_inc_0be8d(&raw mut begin_1);
         }
-        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+        __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
             body,
             __wrap_iter::<*const *mut Statement>::new_T_56(
                 __Cr_vector_Statement_ptr_35b77::begin(body).__Cr_op_add_isize_const_972f5(i as isize),
@@ -305,6 +305,12 @@ pub unsafe fn InlineLoads(
     }
 }
 
+/// Parses a test file into a FAST tree suitable for the corpus: top-level
+/// `load("f")` and `d8.file.execute("f")` statements are replaced by the
+/// statements of `f` (so that helpers such as wasm-module-builder.js become
+/// part of the program and the result is self-contained); loads that cannot
+/// be resolved, and loads of mjsunit.js (whose API the execution prelude
+/// provides), are removed. Returns nullptr with `error` on a parse error.
 pub unsafe fn ImportSource(
     source: basic_string_view<i8, char_traits_i8>,
     path: *const string,
@@ -332,10 +338,10 @@ pub unsafe fn ImportSource(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImportOptions {
-    // Directory that load("test/mjsunit/...") paths are relative to
-    // (usually the V8 checkout). Empty: the current directory.
+    /// Directory that load("test/mjsunit/...") paths are relative to
+    /// (usually the V8 checkout). Empty: the current directory.
     pub root: string,
-    // Nesting limit for inlined files that load other files.
+    /// Nesting limit for inlined files that load other files.
     pub max_depth: i32,
 }
 
@@ -358,7 +364,9 @@ impl ImportOptions {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImportInfo {
+    /// files whose statements were spliced in
     pub inlined: vector_string,
+    /// load() calls that could not be resolved
     pub dropped: vector_string,
 }
 

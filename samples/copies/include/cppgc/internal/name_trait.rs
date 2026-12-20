@@ -16,8 +16,8 @@ pub unsafe fn GetTypename_Rope() -> *const i8 {
     &raw const (*GetTypename_Rope_buffer.p()).name as *const i8
 }
 
-// NameBuffer is an indirection that is needed to make sure that only a
-// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
+/// NameBuffer is an indirection that is needed to make sure that only a
+/// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
 pub static GetTypename_Rope_buffer: rt::Const<NameBuffer<4, 5>> =
     rt::Const::new(NameBuffer::<4, 5> { name: rt::chars(b"Rope") });
 

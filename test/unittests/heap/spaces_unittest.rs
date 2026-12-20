@@ -131,7 +131,11 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
 
-// Temporarily sets a given allocator in an isolate.
+// The two scopes below must live in v8::internal::heap because Heap and
+// MemoryAllocator befriend them under that name (see heap.h and
+// memory-allocator.h).
+
+/// Temporarily sets a given allocator in an isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestMemoryAllocatorScope {
@@ -200,7 +204,7 @@ impl TestMemoryAllocatorScope {
     }
 }
 
-// Temporarily sets a given code page allocator in an isolate.
+/// Temporarily sets a given code page allocator in an isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestCodePageAllocatorScope {
@@ -377,8 +381,10 @@ pub unsafe fn TestAllocationObserver<T: Copy>(i_isolate: *mut Isolate, space: *m
     // Callback should stop getting called after an observer is removed.
     MainAllocator::RemoveAllocationObserver(allocator, &raw mut observer1 as *mut AllocationObserver);
     AllocateUnaligned(allocator, space as *mut SpaceWithLinearArea, 384);
+    // no more notifications.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(Observer::count(&raw const observer1), 20);
     rt::check!(_cmp, V8_Fatal, c"observer1.count() == 20");
+    // this one is still active.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(Observer::count(&raw const observer2), 3);
     rt::check!(_cmp, V8_Fatal, c"observer2.count() == 3");
     // Ensure that PauseInlineAllocationObserversScope work correctly.
@@ -470,8 +476,10 @@ pub unsafe fn TestAllocationObserver_498f(
         &raw mut observer1 as *mut AllocationObserver,
     );
     AllocateUnaligned_OldLargeObjectSpace_ptr(allocator, space, 384);
+    // no more notifications.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(Observer::count(&raw const observer1), 20);
     rt::check!(_cmp, V8_Fatal, c"observer1.count() == 20");
+    // this one is still active.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(Observer::count(&raw const observer2), 3);
     rt::check!(_cmp, V8_Fatal, c"observer2.count() == 3");
     // Ensure that PauseInlineAllocationObserversScope work correctly.
@@ -660,7 +668,7 @@ impl WithSmallHeapFlagsMixin_Test {
     }
 }
 
-// PageAllocator that always fails.
+/// PageAllocator that always fails.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FailingPageAllocator {
@@ -814,10 +822,10 @@ impl FailingPageAllocator {
     pub unsafe fn SealPages(this: *mut Self, address: *mut rt::c_void, length: usize) -> bool { false }
 }
 
-// ReadOnlySpace cannot be torn down by a destructor because the destructor
-// cannot take an argument. Since these tests create ReadOnlySpaces not attached
-// to the Heap directly, they need to be destroyed to ensure the
-// MemoryAllocator's stats are all 0 at exit.
+/// ReadOnlySpace cannot be torn down by a destructor because the destructor
+/// cannot take an argument. Since these tests create ReadOnlySpaces not attached
+/// to the Heap directly, they need to be destroyed to ensure the
+/// MemoryAllocator's stats are all 0 at exit.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlySpaceScope {
@@ -1281,6 +1289,7 @@ impl SpacesTest_WriteBarriers_Test {
                 ),
                 object,
             );
+            // Marking states.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(MemoryChunk::IsMarking(chunk)),
@@ -1394,6 +1403,7 @@ impl SpacesTest_WriteBarriers_Test {
                     }
                 }
             }
+            // In young generation for TO space.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0((*chunk).InYoungGeneration()),
@@ -1507,6 +1517,7 @@ impl SpacesTest_WriteBarriers_Test {
                     }
                 }
             }
+            // In young generation for FROM space.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0((*chunk).InYoungGeneration()),
@@ -1748,6 +1759,8 @@ impl SpacesTest_CodeRangeAddressReuse_Test {
             V8_Fatal,
             c"IsAligned(code_range3, base_alignment)"
         );
+        // Since the addresses are random, we cannot check that they are different.
+
         // Free two code ranges.
         CodeRangeAddressHint::NotifyFreedCodeRange(hint, code_range1, 100);
         CodeRangeAddressHint::NotifyFreedCodeRange(hint, code_range2, 200);
@@ -1898,6 +1911,7 @@ impl SpacesTest_CodeRangeAddressReuse_Test {
     }
 }
 
+/// Tests that FreeList::SelectFreeListCategoryType returns what it should.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTest_FreeListSelectFreeListCategoryType_Test {
@@ -1940,6 +1954,7 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
         TestWithHeapInternals::internal_ctor_86710(this as *mut TestWithHeapInternals);
         *(this as *mut *const rt::Table) =
             &raw const SpacesTest_FreeListSelectFreeListCategoryType_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that FreeList::SelectFreeListCategoryType returns what it should.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1950,6 +1965,8 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
         while size <= FreeList::kPreciseCategoryMaxSize {
             let mut cat = FreeList::SelectFreeListCategoryType(free_list, size);
             if cat == 0 {
+                // If cat == 0, then we make sure that |size| doesn't fit in the 2nd
+                // category.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     CmpHelperLT_usize_u32(
@@ -1978,6 +1995,7 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
                     }
                 }
             } else {
+                // Otherwise, size should fit in |cat|, but not in |cat+1|.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     CmpHelperLE_u32_usize(
@@ -2073,6 +2091,8 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
                 ) {
                     let selected = FreeList::SelectFreeListCategoryType(free_list, size);
                     if selected == FreeList::kLastCategory {
+                        // If selected == last_category, then we make sure that |size| indeeds
+                        // fits in the last category.
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             CmpHelperLE_u32_usize(
@@ -2101,6 +2121,7 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
                             }
                         }
                     } else {
+                        // Otherwise, size should fit in |selected|, but not in |selected+1|.
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             CmpHelperLE_u32_usize(
@@ -2218,6 +2239,9 @@ impl SpacesTest_FreeListSelectFreeListCategoryType_Test {
     }
 }
 
+/// Tests that
+/// FreeList::SelectFastAllocationFreeListCategoryType returns
+/// what it should.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
@@ -2262,6 +2286,9 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
         *(this as *mut *const rt::Table) =
             &raw const SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Tests that
+        // FreeList::SelectFastAllocationFreeListCategoryType returns
+        // what it should.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2302,6 +2329,8 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
                 ) {
                     let selected = FreeList::SelectFastAllocationFreeListCategoryType(free_list, size);
                     if size <= FreeList::kTinyObjectMaxSize {
+                        // For tiny objects, the first category of the fast path should be
+                        // chosen.
                         {
                             let mut gtest_are_ = AssertionResultExpectation {
                                 assertion_result: AssertionResult::new_bool_0(
@@ -2344,6 +2373,8 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
                     } else if size
                         >= ((*FreeList_categories_min.p())[23] as usize).wrapping_sub(FreeList::kFastPathOffset)
                     {
+                        // For objects close to the minimum of the last category, the last
+                        // category is chosen.
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             EqHelper::Compare_i32_i32(
@@ -2372,6 +2403,8 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
                             }
                         }
                     } else {
+                        // For other objects, the chosen category must satisfy that its minimum
+                        // is at least |size|+1.85k.
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             CmpHelperGE_u32_usize(
@@ -2399,6 +2432,8 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
                                 }
                             }
                         }
+                        // And the smaller categoriy's minimum is less than |size|+1.85k
+                        // (otherwise it would have been chosen instead).
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             CmpHelperLT_u32_usize(
@@ -2860,6 +2895,9 @@ impl SpacesTest_TrustedSpaceNullPage_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
+        // Trusted space should have a reserved, inaccessible area at the start to
+        // mitigate (compressed) nullptr dereference bugs.
+
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
             context_scope,
@@ -3036,6 +3074,7 @@ impl SpacesTest_TrustedSpaceNullPage_Test {
             }
             break;
         }
+        // Mostly just to prevent the compiler from optimizing away the memory loads.
         let _cmp = CmpEQImpl_u8_i32(buf, 0);
         rt::check!(_cmp, V8_Fatal, c"buf == 0");
     }
@@ -3391,6 +3430,7 @@ impl SpacesTest_MemoryAllocator_Test {
         rt::check!(_cmp, V8_Fatal, c"total_pages == page_count");
         let second_page = NormalPage::next_page(first_page);
         rt::check!(!second_page.is_null(), V8_Fatal, c"(second_page) != nullptr");
+        // OldSpace's destructor will tear down the space and free up all pages.
     }
 }
 
@@ -4203,6 +4243,9 @@ impl SpacesTestWithSmallHeap_OldLargeObjectSpace_Test {
             );
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, MainAllocator::GetFillToAlign(ho.address(), kTaggedAligned));
             rt::check!(_cmp, V8_Fatal, c"0 == MainAllocator::GetFillToAlign(ho.address(), kTaggedAligned)");
+            // All large objects have the same alignment because they start at the
+            // same offset within a page. Fixed double arrays have the most strict
+            // alignment requirements.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 MainAllocator::GetFillToAlign(
@@ -4288,6 +4331,11 @@ impl SpacesTestWithSmallHeap_OldLargeObjectSpace_Test {
     }
 }
 
+/// The test verifies that committed size of a space is less then some threshold.
+/// Debug builds pull in all sorts of additional instrumentation that increases
+/// heap sizes. E.g. CSA_DCHECK creates on-heap strings for error messages. These
+/// messages are also not stable if files are moved and modified during the build
+/// process (jumbo builds).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpacesTest_SizeOfInitialHeap_Test {
@@ -4329,6 +4377,11 @@ impl SpacesTest_SizeOfInitialHeap_Test {
         TestWithHeapInternals::internal_ctor_86710(this as *mut TestWithHeapInternals);
         *(this as *mut *const rt::Table) =
             &raw const SpacesTest_SizeOfInitialHeap_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The test verifies that committed size of a space is less then some threshold.
+        // Debug builds pull in all sorts of additional instrumentation that increases
+        // heap sizes. E.g. CSA_DCHECK creates on-heap strings for error messages. These
+        // messages are also not stable if files are moved and modified during the build
+        // process (jumbo builds).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4389,6 +4442,7 @@ impl SpacesTest_SizeOfInitialHeap_Test {
                 if i == CODE_SPACE as i32 && FlagValues::debug_code.to_bool() {
                     break 'next;
                 }
+                // Check that the initial heap is also below the limit.
                 let this_2 = Heap::paged_space(heap, i) as *const BaseSpace;
                 let _cmp = CmpLEImpl_usize_usize(BaseSpace::CommittedMemory(this_2), kMaxInitialSizePerSpace);
                 rt::check!(_cmp, V8_Fatal, c"heap->paged_space(i)->CommittedMemory() <= kMaxInitialSizePerSpace");
@@ -4403,6 +4457,7 @@ impl SpacesTest_SizeOfInitialHeap_Test {
             this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>,
             c"/*empty*/".as_ptr(),
         );
+        // No large objects required to perform the above steps.
         let this_3 = Heap::lo_space(Isolate::heap(isolate)) as *const LargeObjectSpace;
         let _cmp = CmpEQImpl_usize_usize(initial_lo_space, LargeObjectSpace::Size(this_3));
         rt::check!(_cmp, V8_Fatal, c"initial_lo_space == static_cast<size_t>(isolate->heap()->lo_space()->Size())");
@@ -4511,7 +4566,7 @@ impl SpacesTest_Regress777177_Test {
         rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
             context_scope,
@@ -4998,10 +5053,14 @@ impl SpacesTest_ReadOnlySpaceMetrics_OnePage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Create a read-only space and allocate some memory, shrink the pages and
+        // check the allocated object size is as expected.
+
         rt::local!(scope, ReadOnlySpaceScope);
         ReadOnlySpaceScope::ctor(scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         let _scope = rt::guard(scope);
         let faked_space = ReadOnlySpaceScope::space(scope);
+        // Initially no memory.
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Size(faked_space), 0);
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == 0");
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Capacity(faked_space), 0);
@@ -5013,16 +5072,19 @@ impl SpacesTest_ReadOnlySpaceMetrics_OnePage_Test {
         ReadOnlySpace::AllocateRaw(faked_space, 16, kTaggedAligned);
         ReadOnlySpace::ShrinkPages(faked_space);
         ReadOnlySpace::Seal(faked_space, read_only_space_seal_mode::kDoNotDetachFromHeap);
+        // Allocated objects size.
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Size(faked_space), 16);
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == 16");
         let committed_memory = RoundUp_usize(
             MemoryChunkLayout::ObjectStartOffsetInDataPage().wrapping_add(ReadOnlySpace::Size(faked_space)),
             MemoryAllocator::GetCommitPageSize(),
         );
+        // Amount of OS allocated memory.
         let _cmp = CmpEQImpl_usize_usize(BaseSpace::CommittedMemory(faked_space as *const BaseSpace), committed_memory);
         rt::check!(_cmp, V8_Fatal, c"faked_space->CommittedMemory() == committed_memory");
         let _cmp = CmpEQImpl_usize_usize(ReadOnlySpace::CommittedPhysicalMemory(faked_space), committed_memory);
         rt::check!(_cmp, V8_Fatal, c"faked_space->CommittedPhysicalMemory() == committed_memory");
+        // Capacity will be one OS page minus the page header.
         let _cmp = CmpEQImpl_usize_usize(
             ReadOnlySpace::Capacity(faked_space),
             committed_memory.wrapping_sub(MemoryChunkLayout::ObjectStartOffsetInDataPage()),
@@ -5136,10 +5198,14 @@ impl SpacesTest_ReadOnlySpaceMetrics_AlignedAllocations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Create a read-only space and allocate some memory, shrink the pages and
+        // check the allocated object size is as expected.
+
         rt::local!(scope, ReadOnlySpaceScope);
         ReadOnlySpaceScope::ctor(scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         let _scope = rt::guard(scope);
         let faked_space = ReadOnlySpaceScope::space(scope);
+        // Initially no memory.
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Size(faked_space), 0);
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == 0");
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Capacity(faked_space), 0);
@@ -5165,6 +5231,8 @@ impl SpacesTest_ReadOnlySpaceMetrics_AlignedAllocations_Test {
         let expected_size = top.wrapping_sub(area_start);
         ReadOnlySpace::ShrinkPages(faked_space);
         ReadOnlySpace::Seal(faked_space, read_only_space_seal_mode::kDoNotDetachFromHeap);
+        // Allocated objects size may will contain 4 bytes of padding on 32-bit or
+        // with pointer compression.
         let _cmp = CmpEQImpl_usize_usize(ReadOnlySpace::Size(faked_space), expected_size);
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == expected_size");
         let committed_memory = RoundUp_usize(
@@ -5175,6 +5243,7 @@ impl SpacesTest_ReadOnlySpaceMetrics_AlignedAllocations_Test {
         rt::check!(_cmp, V8_Fatal, c"faked_space->CommittedMemory() == committed_memory");
         let _cmp = CmpEQImpl_usize_usize(ReadOnlySpace::CommittedPhysicalMemory(faked_space), committed_memory);
         rt::check!(_cmp, V8_Fatal, c"faked_space->CommittedPhysicalMemory() == committed_memory");
+        // Capacity will be 3 OS pages minus the page header.
         let _cmp = CmpEQImpl_usize_usize(
             ReadOnlySpace::Capacity(faked_space),
             committed_memory.wrapping_sub(MemoryChunkLayout::ObjectStartOffsetInDataPage()),
@@ -5287,10 +5356,14 @@ impl SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Create a read-only space and allocate some memory, shrink the pages and
+        // check the allocated object size is as expected.
+
         rt::local!(scope, ReadOnlySpaceScope);
         ReadOnlySpaceScope::ctor(scope, TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         let _scope = rt::guard(scope);
         let faked_space = ReadOnlySpaceScope::space(scope);
+        // Initially no memory.
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Size(faked_space), 0);
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == 0");
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Capacity(faked_space), 0);
@@ -5299,6 +5372,8 @@ impl SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test {
         rt::check!(_cmp, V8_Fatal, c"faked_space->CommittedMemory() == 0");
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::CommittedPhysicalMemory(faked_space), 0);
         rt::check!(_cmp, V8_Fatal, c"faked_space->CommittedPhysicalMemory() == 0");
+        // Allocate an object that's too big to have more than one on a page.
+
         let object_size = RoundUp_i32(
             (MemoryChunkLayout::AllocatableMemoryInMemoryChunk(RO_SPACE) / 2).wrapping_add(16) as i32,
             kTaggedSize as isize,
@@ -5313,6 +5388,7 @@ impl SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test {
         ReadOnlySpace::AllocateRaw(faked_space, object_size, kTaggedAligned);
         ReadOnlySpace::ShrinkPages(faked_space);
         ReadOnlySpace::Seal(faked_space, read_only_space_seal_mode::kDoNotDetachFromHeap);
+        // Allocated objects size.
         let _cmp = CmpEQImpl_usize_i32(ReadOnlySpace::Size(faked_space), object_size.wrapping_mul(2));
         rt::check!(_cmp, V8_Fatal, c"faked_space->Size() == object_size * 2");
         // Amount of OS allocated memory.
@@ -5443,17 +5519,22 @@ impl SpacesTest_EagerDiscardingInCollectAllAvailableGarbage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // --stress-concurrent-allocation is re-checked by the heap's allocation
+        // observer on every step, so disabling it on the already created isolate is
+        // sufficient for SimulateFullSpace.
         rt::local!(scope_stress_concurrent_allocation0, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(
             scope_stress_concurrent_allocation0,
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let ___scope_stress_concurrent_allocation0 = rt::guard(scope_stress_concurrent_allocation0);
+        let _scope_stress_concurrent_allocation0 = rt::guard(scope_stress_concurrent_allocation0);
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(TestWithHeapInternals::heap(
             this as *const TestWithHeapInternals,
         )) as *mut PagedSpace);
         TestWithHeapInternals::InvokeMemoryReducingMajorGCs(this as *mut TestWithHeapInternals);
+        // The pooled chunk count is IsolateGroup-wide, so this relies on the fixture
+        // isolate being the only isolate in the group.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(

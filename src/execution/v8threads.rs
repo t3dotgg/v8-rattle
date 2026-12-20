@@ -22,13 +22,13 @@ use crate::src::objects::visitors::RootVisitor;
 use crate::src::regexp::regexp_stack::Stack;
 use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 
-// Track whether this V8 instance has ever called v8::Locker. This allows the
-// API code to verify that the lock is always held when V8 is being entered.
+/// Track whether this V8 instance has ever called v8::Locker. This allows the
+/// API code to verify that the lock is always held when V8 is being entered.
 pub static g_locker_was_ever_used_: rt::Global<isize> = rt::Global::new(0);
 
 impl Locker {
-    // Once the Locker is initialized, the current thread will be guaranteed to have
-    // the lock for a given isolate.
+    /// Once the Locker is initialized, the current thread will be guaranteed to have
+    /// the lock for a given isolate.
     pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate) {
         (*this).has_lock_ = false;
         (*this).top_level_ = true;
@@ -50,6 +50,9 @@ impl Locker {
         }
     }
 
+    /// *
+    /// Returns whether or not the locker for a given isolate, is locked by the
+    /// current thread.
     pub unsafe fn IsLocked(isolate: *mut Isolate) -> bool {
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         ThreadManager::IsLockedByCurrentThread(crate::src::execution::isolate::Isolate::thread_manager(i_isolate))
@@ -207,13 +210,15 @@ impl ThreadManager {
         gotten
     }
 
-    // Gets the first in the list of archived threads.
+    /// Iterate over in-use states.
+    /// Gets the first in the list of archived threads.
     pub unsafe fn FirstThreadStateInUse(this: *mut Self) -> *mut ThreadState {
         ThreadState::Next((*this).in_use_anchor_)
     }
 }
 
 impl ThreadState {
+    /// Returns nullptr after the last one.
     pub unsafe fn Next(this: *mut Self) -> *mut Self {
         if (*this).next_ == (*(*this).thread_manager_).in_use_anchor_ {
             return std::ptr::null_mut::<Self>();
@@ -223,9 +228,9 @@ impl ThreadState {
 }
 
 impl ThreadManager {
-    // Thread ids must start with 1, because in TLS having thread id 0 can't
-    // be distinguished from not having a thread id at all (since NULL is
-    // defined as 0.)
+    /// Thread ids must start with 1, because in TLS having thread id 0 can't
+    /// be distinguished from not having a thread id at all (since NULL is
+    /// defined as 0.)
     pub unsafe fn ctor(this: *mut Self, isolate: *mut crate::src::execution::isolate::Isolate) {
         Mutex::ctor(&raw mut (*this).mutex_);
         (*this).mutex_owner_ =
@@ -357,11 +362,11 @@ impl ThreadState {
     pub const FREE_LIST: ThreadState_List = 0;
     pub const IN_USE_LIST: ThreadState_List = 1;
 
-    // Id of thread.
+    /// Id of thread.
     #[inline]
     pub unsafe fn set_id(this: *mut Self, id: ThreadId) { (*this).id_ = id; }
 
-    // Get data area for archiving a thread.
+    /// Get data area for archiving a thread.
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut i8 { (*this).data_ }
 }
@@ -408,12 +413,12 @@ pub struct ThreadManager {
     pub mutex_owner_: __Cr_atomic_d82f7<ThreadId, __atomic_base_ThreadId_0>,
     pub lazily_archived_thread_: ThreadId,
     pub lazily_archived_thread_state_: *mut ThreadState,
-    // In the following two lists there is always at least one object on the list.
-    // The first object is a flying anchor that is only there to simplify linking
-    // and unlinking.
-    // Head of linked list of free states.
+    /// In the following two lists there is always at least one object on the list.
+    /// The first object is a flying anchor that is only there to simplify linking
+    /// and unlinking.
+    /// Head of linked list of free states.
     pub free_anchor_: *mut ThreadState,
-    // Head of linked list of states in use.
+    /// Head of linked list of states in use.
     pub in_use_anchor_: *mut ThreadState,
     pub isolate_: *mut crate::src::execution::isolate::Isolate,
 }

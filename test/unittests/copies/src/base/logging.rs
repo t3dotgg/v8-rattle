@@ -105,18 +105,18 @@ pub unsafe fn PrintToString_Tagged_Smi(ret: *mut string, ts: *mut Tagged_Smi) {
     ostringstream::str__const(ret, oss as *const ostringstream);
 }
 
-// Define PrintCheckOperand<T> for each T which defines operator<< for ostream,
-// except types explicitly specialized below.
+/// Define PrintCheckOperand<T> for each T which defines operator<< for ostream,
+/// except types explicitly specialized below.
 pub unsafe fn PrintCheckOperand_f64(ret: *mut string, mut val: f64) { PrintToString_f64(ret, &raw mut val); }
 
 pub unsafe fn PrintCheckOperand_Tagged_Smi(ret: *mut string, mut val: Tagged_Smi) {
     PrintToString_Tagged_Smi(ret, &raw mut val);
 }
 
-// Build the error message string.  This is separate from the "Impl"
-// function template because it is not performance critical and so can
-// be out of line, while the "Impl" code should be inline. Caller
-// takes ownership of the returned string.
+/// Build the error message string.  This is separate from the "Impl"
+/// function template because it is not performance critical and so can
+/// be out of line, while the "Impl" code should be inline. Caller
+/// takes ownership of the returned string.
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_Tagged_Smi_ref_Tagged_Smi_ref(
     lhs: *const Tagged_Smi,

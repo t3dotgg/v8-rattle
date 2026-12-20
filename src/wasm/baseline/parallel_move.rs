@@ -14,6 +14,8 @@ use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::wasm::value_type::{ValueKind, is_reference, kF64, kI32, kS128};
 
 impl ParallelMove {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, wasm_asm: *mut LiftoffAssembler) {
         (*this).src_reg_use_count_ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -139,27 +141,29 @@ impl ParallelMove {
     }
 }
 
-// ParallelMove is a utility class that encodes multiple moves from registers to
-// registers (`RegisterMove`), constants to registers (`RegisterLoad` with
-// `LoadKind::kConstant`), or stack slots to registers (other
-// `RegisterLoad`s).
-// It can handle cyclic moves, e.g., swaps between registers.
-// The moves are typically prepared/encoded into an instance via the high-level
-// entry point `Transfer`, which takes two Wasm value stack configurations
-// (`VarState`) as input.
-// Code is actually emitted to the underlying `LiftoffAssembler` only at the
-// end via `Execute` or implicitly in the destructor.
+/// ParallelMove is a utility class that encodes multiple moves from registers to
+/// registers (`RegisterMove`), constants to registers (`RegisterLoad` with
+/// `LoadKind::kConstant`), or stack slots to registers (other
+/// `RegisterLoad`s).
+/// It can handle cyclic moves, e.g., swaps between registers.
+/// The moves are typically prepared/encoded into an instance via the high-level
+/// entry point `Transfer`, which takes two Wasm value stack configurations
+/// (`VarState`) as input.
+/// Code is actually emitted to the underlying `LiftoffAssembler` only at the
+/// end via `Execute` or implicitly in the destructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMove {
+    /// uninitialized
     pub register_moves_: [i8; kAfterMaxLiftoffRegCode as usize * size_of::<ParallelMove_RegisterMove>()],
+    /// uninitialized
     pub register_loads_: [i8; kAfterMaxLiftoffRegCode as usize * size_of::<ParallelMove_RegisterLoad>()],
     pub src_reg_use_count_: [i32; kAfterMaxLiftoffRegCode as usize],
     pub move_dst_regs_: LiftoffRegList,
     pub load_dst_regs_: LiftoffRegList,
     pub asm_: *mut LiftoffAssembler,
-    // Cache the last spill offset in case we need to spill for resolving move
-    // cycles.
+    /// Cache the last spill offset in case we need to spill for resolving move
+    /// cycles.
     pub last_spill_offset_: i32,
 }
 
@@ -185,20 +189,25 @@ impl ParallelMove_RegisterMove {
 pub struct ParallelMove_RegisterLoad {
     pub load_kind: ParallelMove_RegisterLoad_LoadKind,
     pub kind: ValueKind,
-    // `value` stores the i32 constant value (sign-extended if `kind == kI64`),
-    // or stack offset, depending on `load_kind`.
+    /// `value` stores the i32 constant value (sign-extended if `kind == kI64`),
+    /// or stack offset, depending on `load_kind`.
     pub value: i32,
 }
 
 pub type ParallelMove_RegisterLoad_LoadKind = u8;
 impl ParallelMove_RegisterLoad {
+    /// no-op, used for high fp of a fp pair.
     pub const kNop: ParallelMove_RegisterLoad_LoadKind = 0;
+    /// load a constant value into a register.
     pub const kConstant: ParallelMove_RegisterLoad_LoadKind = 1;
+    /// fill a register from a stack slot.
     pub const kStack: ParallelMove_RegisterLoad_LoadKind = 2;
+    /// fill a register from the low half of a stack slot.
     pub const kLowHalfStack: ParallelMove_RegisterLoad_LoadKind = 3;
+    /// fill a register from the high half of a stack slot.
     pub const kHighHalfStack: ParallelMove_RegisterLoad_LoadKind = 4;
 
-    // Named constructors.
+    /// Named constructors.
     #[inline]
     pub unsafe fn Const(kind: ValueKind, constant: i32) -> Self { Self::new(Self::kConstant, kind, constant) }
 
@@ -272,6 +281,8 @@ impl ParallelMove {
         src: *const LiftoffVarState,
         half: RegPairHalf,
     ) {
+        // Use CHECK such that the remaining code is statically dead if
+        // {kNeedI64RegPair} is false.
         rt::check!(kNeedI64RegPair, V8_Fatal, c"kNeedI64RegPair");
         match (*src).loc() {
             LiftoffVarState::kStack => {
@@ -314,6 +325,11 @@ impl ParallelMove {
             return;
         }
         if (*this).move_dst_regs_.has_LiftoffRegister(dst) {
+            // Check for compatible value kinds.
+            // - references can occur with mixed kRef / kRefNull kinds.
+            // - FP registers can only occur with f32 / f64 / s128 kinds (mixed kinds
+            //   only if they hold the initial zero value).
+            // - others must match exactly.
             if !is_reference(kind) && !dst.is_fp() {}
             // Potentially upgrade an existing `kF32` move to a `kF64` move.
             if kind == kF64 {
@@ -327,7 +343,7 @@ impl ParallelMove {
         *Self::register_move(this, dst) = ParallelMove_RegisterMove::new(src, kind);
     }
 
-    // Note: {constant} will be sign-extended if {kind == kI64}.
+    /// Note: {constant} will be sign-extended if {kind == kI64}.
     #[inline]
     pub unsafe fn LoadConstant(this: *mut Self, dst: LiftoffRegister, kind: ValueKind, constant: i32) {
         LiftoffRegList::set_LiftoffRegister(&raw mut (*this).load_dst_regs_, dst);

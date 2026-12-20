@@ -71,11 +71,13 @@ pub struct GlobalAccessFeedback {
 #[derive(Clone, Copy)]
 pub struct KeyedAccessMode {
     pub access_mode_: AccessMode,
+    /// If IsLoad().
     pub load_mode_: KeyedAccessLoadMode,
     pub string_keys_: bool,
 }
 
 impl KeyedAccessMode {
+    /// If IsStore().
     #[inline(always)]
     pub unsafe fn store_mode_(&self) -> *mut KeyedAccessStoreMode {
         (&raw const *self as *mut u8).add(1) as *mut KeyedAccessStoreMode
@@ -107,8 +109,8 @@ impl ElementAccessFeedback {
 #[derive(Clone, Copy)]
 pub struct NamedAccessFeedback {
     pub base: ProcessedFeedback,
-    // The unpacked name of the property. If the name recorded in the feedback
-    // was a ThinString, this is the actual underlying string.
+    /// The unpacked name of the property. If the name recorded in the feedback
+    /// was a ThinString, this is the actual underlying string.
     pub name_: NameRef,
     pub maps_: ZoneVector<MapRef>,
     pub handlers_: ZoneVector<OptionalRef<ObjectRef>>,

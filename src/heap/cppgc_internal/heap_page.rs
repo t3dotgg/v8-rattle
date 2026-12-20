@@ -35,7 +35,6 @@ impl BasePage {
         ((*this).base.heap_handle_ as *mut u8).sub(8) as *mut HeapBase
     }
 
-    // static
     pub unsafe fn internal_FromInnerAddress_HeapBase_ptr_void_ptr_5a1ea(
         heap: *const HeapBase,
         address: *mut rt::c_void,
@@ -43,7 +42,6 @@ impl BasePage {
         Self::internal_FromInnerAddress_HeapBase_ptr_void_ptr_16d2f(heap, address) as *mut Self
     }
 
-    // static
     pub unsafe fn internal_FromInnerAddress_HeapBase_ptr_void_ptr_16d2f(
         heap: *const HeapBase,
         address: *const rt::c_void,
@@ -51,7 +49,6 @@ impl BasePage {
         PageBackend::Lookup(HeapBase::page_backend_const(heap), address as *const u8) as *const Self
     }
 
-    // static
     pub unsafe fn Destroy(page: *mut Self) {
         if Self::discarded_memory(page) != 0 {
             StatsCollector::DecrementDiscardedMemory(
@@ -86,6 +83,7 @@ impl BasePage {
 
     pub unsafe fn PayloadEnd_const(this: *const Self) -> *const u8 { Self::PayloadEnd(this as *mut Self) }
 
+    /// Size of the payload with the page header.
     pub unsafe fn AllocatedSize(this: *const Self) -> usize {
         if Self::is_large(this) {
             LargePage::PageHeaderSize()
@@ -96,6 +94,8 @@ impl BasePage {
         }
     }
 
+    /// Returns the size of live objects on the page at the last GC.
+    /// The counter is update after sweeping.
     pub unsafe fn AllocatedBytesAtLastGC(this: *const Self) -> usize {
         if Self::is_large(this) {
             LargePage::AllocatedBytesAtLastGC(LargePage::internal_From_BasePage_ptr_61197(this))
@@ -104,6 +104,10 @@ impl BasePage {
         }
     }
 
+    /// |address| is guaranteed to point into the page but not payload. Returns
+    /// nullptr when pointing into free list entries and the valid header
+    /// otherwise. The function is not thread-safe and cannot be called when
+    /// e.g. sweeping is in progress.
     pub unsafe fn internal_TryObjectHeaderFromInnerAddress_void_ptr_const_73f94(
         this: *const Self,
         address: *mut rt::c_void,
@@ -125,6 +129,7 @@ impl BasePage {
             if !NormalPage::PayloadContains(normal_page, address as *const u8) {
                 return std::ptr::null::<HeapObjectHeader>();
             }
+            // Check that the space has no linear allocation buffer.
             let bitmap = NormalPage::object_start_bitmap(NormalPage::internal_From_BasePage_ptr_26b62(this));
             let mut header =
                 ObjectStartBitmap::FindHeader::<0>(bitmap, address as *const u8) as *const HeapObjectHeader;
@@ -203,7 +208,7 @@ impl BasePage {
 }
 
 impl NormalPage {
-    // static
+    /// Allocates a new page in the detached state.
     pub unsafe fn TryCreate(page_backend: *mut PageBackend, space: *mut NormalPageSpace) -> *mut Self {
         let memory = PageBackend::TryAllocateNormalPageMemory(page_backend) as *mut rt::c_void;
         if memory.is_null() {
@@ -230,7 +235,8 @@ impl NormalPage {
         normal_page
     }
 
-    // static
+    /// Destroys and frees the page. The page must be detached from the
+    /// corresponding space (i.e. be swept when called).
     pub unsafe fn Destroy(page: *mut Self) {
         let heap = BasePage::heap(page as *const BasePage);
         Self::dtor(page);
@@ -284,10 +290,10 @@ impl LargePage {
         (*this).payload_size_ = size;
     }
 
-    // static
+    /// Returns the allocation size required for a payload of size |size|.
     pub unsafe fn AllocationSize(payload_size: usize) -> usize { Self::PageHeaderSize().wrapping_add(payload_size) }
 
-    // static
+    /// Allocates a new page in the detached state.
     pub unsafe fn TryCreate(page_backend: *mut PageBackend, space: *mut LargePageSpace, size: usize) -> *mut Self {
         // Ensure that the API-provided alignment guarantees does not violate the
         // internally guaranteed alignment of large page allocations.
@@ -307,7 +313,8 @@ impl LargePage {
         page
     }
 
-    // static
+    /// Destroys and frees the page. The page must be detached from the
+    /// corresponding space (i.e. be swept when called).
     pub unsafe fn Destroy(page: *mut Self) {
         let heap = BasePage::heap(page as *const BasePage);
         let payload_size = Self::PayloadSize(page);
@@ -608,26 +615,27 @@ impl LargePage {
 }
 
 impl BasePage {
-    // static
     #[inline]
     pub unsafe fn internal_FromPayload_void_ptr_18f29(payload: *mut rt::c_void) -> *mut Self {
         BasePageHandle::internal_FromPayload_void_ptr_7e59e(payload) as *mut Self
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_FromPayload_void_ptr_aee38(payload: *const rt::c_void) -> *const Self {
         BasePageHandle::internal_FromPayload_void_ptr_a359b(payload) as *const Self
     }
 
-    pub unsafe fn ObjectHeaderFromInnerAddress<const mode: u8>(
+    /// |address| must refer to real object.
+    /// These methods must run on the main thread as they may fix up object start
+    /// bits.
+    pub unsafe fn ObjectHeaderFromInnerAddress<const MODE: u8>(
         this: *const Self,
         address: *mut rt::c_void,
     ) -> *mut HeapObjectHeader {
-        Self::ObjectHeaderFromInnerAddress_342::<mode>(this, address) as *mut HeapObjectHeader
+        Self::ObjectHeaderFromInnerAddress_342::<MODE>(this, address) as *mut HeapObjectHeader
     }
 
-    pub unsafe fn ObjectHeaderFromInnerAddress_342<const mode: u8>(
+    pub unsafe fn ObjectHeaderFromInnerAddress_342<const MODE: u8>(
         this: *const Self,
         address: *const rt::c_void,
     ) -> *const HeapObjectHeader {
@@ -644,7 +652,7 @@ impl BasePage {
         // bits are initially set. The fixup then makes sure that we indeed find the
         // right one.
         let bitmap = NormalPage::object_start_bitmap(NormalPage::internal_From_BasePage_ptr_26b62(this));
-        let mut header = ObjectStartBitmap::FindHeader::<mode>(bitmap, address as *const u8) as *const HeapObjectHeader;
+        let mut header = ObjectStartBitmap::FindHeader::<MODE>(bitmap, address as *const u8) as *const HeapObjectHeader;
         let mut object_end: *const u8 = if header.is_null()
             || (header as *const rt::c_void) < Self::PayloadStart_const(this) as *const rt::c_void
         {
@@ -659,6 +667,8 @@ impl BasePage {
         let lab_start = if (*lab).size() != 0 { (*lab).start() } else { std::ptr::null_mut::<u8>() } as *const u8;
         let lab_size = (*lab).size();
         while object_end as *const rt::c_void <= address {
+            // Assuming no past-the-end pointers, object_end may not refer to the
+            // payload end.
             if !lab_start.is_null() && object_end == lab_start {
                 // Jump over current lab.
                 object_end = lab_start.add(lab_size);
@@ -668,6 +678,7 @@ impl BasePage {
             header = object_end as *const HeapObjectHeader;
             object_end = object_end.add(HeapObjectHeader::AllocatedSize_1(header));
         }
+        // Make sure that the pointer is within the object bounds.
         let _cmp = CmpLTImpl_const_void_ptr_const_u8_ptr(
             address,
             (header as *const u8).add(HeapObjectHeader::AllocatedSize_1(header)),
@@ -689,6 +700,7 @@ impl BasePage {
         }
         let bitmap = NormalPage::object_start_bitmap(NormalPage::internal_From_BasePage_ptr_26b62(this));
         let header = ObjectStartBitmap::FindHeader::<1>(bitmap, address as *const u8) as *const HeapObjectHeader;
+        // Make sure that the pointer is within the object bounds.
         let _cmp = CmpLTImpl_const_void_ptr_const_u8_ptr(
             address,
             (header as *const u8).add(HeapObjectHeader::AllocatedSize_1(header)),
@@ -711,7 +723,6 @@ impl BasePage {
 }
 
 impl NormalPage {
-    // static
     #[inline]
     pub unsafe fn PayloadSize() -> usize {
         kPageSize.wrapping_sub(RoundUp_usize(size_of::<Self>(), kAllocationGranularity as isize))

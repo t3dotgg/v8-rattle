@@ -20,8 +20,8 @@ use crate::test_::unittests::heap::heap_unittest::{
 };
 
 impl BasicSlotSet<4> {
-    // The slot offset specifies a slot at address page_start_ + slot_offset.
-    // Returns true if the set contains the slot.
+    /// The slot offset specifies a slot at address page_start_ + slot_offset.
+    /// Returns true if the set contains the slot.
     #[inline]
     pub unsafe fn Contains(this: *mut Self, slot_offset: usize) -> bool {
         let mut bucket_index: usize = 0;
@@ -41,21 +41,21 @@ impl BasicSlotSet<4> {
         (BasicSlotSet_Bucket::<4>::LoadCell(bucket, cell_index) & 1u32.wrapping_shl(bit_index as u32)) != 0
     }
 
-    // Iterate over all slots in the set and for each slot invoke the callback.
-    // If the callback returns REMOVE_SLOT then the slot is removed from the set.
-    // Returns the new number of slots.
-    //
-    // Iteration can be performed concurrently with other operations that use
-    // atomic access mode such as insertion and removal. However there is no
-    // guarantee about ordering and linearizability.
-    //
-    // Sample usage:
-    // Iterate([](Address slot) {
-    //    if (good(slot)) return KEEP_SLOT;
-    //    else return REMOVE_SLOT;
-    // });
-    //
-    // Releases memory for empty buckets with FREE_EMPTY_BUCKETS.
+    /// Iterate over all slots in the set and for each slot invoke the callback.
+    /// If the callback returns REMOVE_SLOT then the slot is removed from the set.
+    /// Returns the new number of slots.
+    ///
+    /// Iteration can be performed concurrently with other operations that use
+    /// atomic access mode such as insertion and removal. However there is no
+    /// guarantee about ordering and linearizability.
+    ///
+    /// Sample usage:
+    /// Iterate([](Address slot) {
+    ///    if (good(slot)) return KEEP_SLOT;
+    ///    else return REMOVE_SLOT;
+    /// });
+    ///
+    /// Releases memory for empty buckets with FREE_EMPTY_BUCKETS.
     #[inline]
     pub unsafe fn base_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_266_f6022(
         this: *mut Self,

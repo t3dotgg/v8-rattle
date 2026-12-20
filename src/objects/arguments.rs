@@ -19,6 +19,10 @@ use crate::src::objects::tagged_field::{
 use rt::offset_of;
 
 impl AliasedArgumentsEntry {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).aliased_arguments_entry_map());
@@ -67,6 +71,7 @@ impl SloppyArgumentsElements {
         );
     }
 
+    /// Returns: Smi|TheHole.
     #[inline]
     pub unsafe fn mapped_entries(this: *const Self, index: u32, tag: RelaxedLoadTag) -> Tagged_Union_Smi_Hole {
         TaggedMember_Union_Smi_Hole::internal_Relaxed_Load_const_9bd37(
@@ -95,11 +100,11 @@ impl JSArgumentsObject {
     pub const kHeaderSize: i32 = size_of::<Self>() as i32;
 }
 
-// JSSloppyArgumentsObject is just a JSArgumentsObject with specific initial
-// map. This initial map adds in-object properties for "length" and "callee".
-// Shape-style: no own C++ storage; fields live in the parent
-// JSArgumentsObject's in-object property slots at fixed offsets past
-// JSArgumentsObject::kHeaderSize.
+/// JSSloppyArgumentsObject is just a JSArgumentsObject with specific initial
+/// map. This initial map adds in-object properties for "length" and "callee".
+/// Shape-style: no own C++ storage; fields live in the parent
+/// JSArgumentsObject's in-object property slots at fixed offsets past
+/// JSArgumentsObject::kHeaderSize.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSSloppyArgumentsObject {
@@ -107,8 +112,8 @@ pub struct JSSloppyArgumentsObject {
 }
 
 impl JSSloppyArgumentsObject {
-    // Slot indices of the in-object properties, relative to the parent's
-    // kHeaderSize.
+    /// Slot indices of the in-object properties, relative to the parent's
+    /// kHeaderSize.
     pub const kLengthSlotIndex: i32 = 0;
 
     pub const kCalleeSlotIndex: i32 = 1;
@@ -122,8 +127,8 @@ impl JSSloppyArgumentsObject {
     pub const kSize: i32 = JSArgumentsObject::kHeaderSize + Self::kInObjectPropertyCount * kTaggedSize;
 }
 
-// JSStrictArgumentsObject is just a JSArgumentsObject with specific initial
-// map. This initial map adds an in-object property for "length".
+/// JSStrictArgumentsObject is just a JSArgumentsObject with specific initial
+/// map. This initial map adds an in-object property for "length".
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSStrictArgumentsObject {
@@ -151,7 +156,7 @@ pub struct AliasedArgumentsEntry {
 #[derive(Clone, Copy)]
 pub struct SloppyArgumentsElements {
     pub base: TaggedArrayBase_bd90,
-    // length_ / optional_padding_ live in FixedArrayBase.
+    /// length_ / optional_padding_ live in FixedArrayBase.
     pub context_: TaggedMember_Context,
     pub arguments_: TaggedMember_7e2d,
     pub flexible_array_member_data_: [TaggedMember_Union_Smi_Hole; 0],

@@ -65,6 +65,8 @@ use crate::test_::cctest::heap::heap_utils::{EmptyNewSpaceUsingGC, InvokeMajorGC
 use crate::test_::cctest::test_api::CheckInternalFieldsAreZero;
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_i32_u8;
 
+// Too large ArrayBuffer.
+
 pub static kUnreasonableSize: rt::Global<usize> = rt::Global::new(1 << 53);
 
 pub unsafe fn CheckDataViewIsDetached(dv: Local<DataView>) {
@@ -534,8 +536,8 @@ pub unsafe fn start_register_test_ArrayBuffer_ApiMaybeNew() {
     rt::at_exit!(register_test_ArrayBuffer_ApiMaybeNew.p());
 }
 
-// Limits the max size of each allocation, but doesn't limit the
-// total allocation size.
+/// Limits the max size of each allocation, but doesn't limit the
+/// total allocation size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RestrictedAllocator {
@@ -662,6 +664,7 @@ pub unsafe fn TestArrayBuffer_MaxSize() {
         // Too big.
         let maybe_ab3 = ArrayBuffer::MaybeNew(isolate, 32769, backing_store_initialization_mode::kZeroInitialized);
         rt::check!(maybe_ab3.IsEmpty(), V8_Fatal, c"maybe_ab3.IsEmpty()");
+        // The large allocations should be rejected without running a GC first.
         let _cmp = CmpEQImpl_GCEpoch_ref_GCEpoch_ref(gc_count, Heap::gc_count(heap));
         rt::check!(_cmp, V8_Fatal, c"gc_count == heap->gc_count()");
     }
@@ -685,7 +688,7 @@ pub unsafe fn start_register_test_ArrayBuffer_MaxSize() {
     rt::at_exit!(register_test_ArrayBuffer_MaxSize.p());
 }
 
-// Limits the total allocated size of array buffer backings.
+/// Limits the total allocated size of array buffer backings.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TotalAllocator {
@@ -888,11 +891,12 @@ pub unsafe fn TestArrayBuffer_TotalSize() {
         // Take half size.
         let mut maybe_ab2 = ArrayBuffer::MaybeNew(isolate, 16384, backing_store_initialization_mode::kZeroInitialized);
         rt::check!(!maybe_ab2.IsEmpty(), V8_Fatal, c"!maybe_ab2.IsEmpty()");
-        vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_T_1088(
+        vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_T_1091(
             &raw mut globals,
             &raw mut isolate,
             &mut MaybeLocal::<ArrayBuffer>::ToLocalChecked(&raw mut maybe_ab2),
         );
+        // The large allocations should be rejected without running a GC first.
         let _cmp = CmpEQImpl_GCEpoch_ref_GCEpoch_ref(gc_count, Heap::gc_count(heap));
         rt::check!(_cmp, V8_Fatal, c"gc_count == heap->gc_count()");
         {
@@ -908,11 +912,12 @@ pub unsafe fn TestArrayBuffer_TotalSize() {
         // Take second half size again.
         let mut maybe_ab5 = ArrayBuffer::MaybeNew(isolate, 16384, backing_store_initialization_mode::kZeroInitialized);
         rt::check!(!maybe_ab5.IsEmpty(), V8_Fatal, c"!maybe_ab5.IsEmpty()");
-        vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_T_1088(
+        vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_T_1091(
             &raw mut globals,
             &raw mut isolate,
             &mut MaybeLocal::<ArrayBuffer>::ToLocalChecked(&raw mut maybe_ab5),
         );
+        // The last allocation can't be done without a GC.
         let _cmp = CmpLTImpl_GCEpoch_ref_GCEpoch_ref(gc_count, Heap::gc_count(heap));
         rt::check!(_cmp, V8_Fatal, c"gc_count < heap->gc_count()");
         // Fails because of total size
@@ -1404,6 +1409,9 @@ pub unsafe fn TestArrayBuffer_ExternalizeEmpty() {
     let mut backing_store = Externalize(ab);
     let _backing_store = rt::guard(&raw mut backing_store);
     let u8a = Uint8Array::New(Local::<ArrayBufferBase>::new_T_373::<ArrayBuffer>(ab), 0, 0);
+    // Calling GetBuffer() will materialize the ArrayBuffer (transitioning it from
+    // on-heap to off-heap if need be). This should not affect whether it is
+    // marked as is_external or not.
     {
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<Local<ArrayBufferBase>>(
             &mut ArrayBufferView::GetBuffer(Local::<Uint8Array>::op_arrow(&raw const u8a) as *mut ArrayBufferView),
@@ -1689,6 +1697,7 @@ pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
     EmptyNewSpaceUsingGC(CcTest::heap());
     InvokeMajorGC(CcTest::heap());
     InvokeMajorGC(CcTest::heap());
+    // Should not move the pointer
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         BackingStore::Data(
             rt::scoped(ArrayBufferBase::GetBackingStore(
@@ -2311,6 +2320,8 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_EmptyDeleter() {
     );
     let external_memory_after =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
+    // The ArrayBuffer constructor does not increase the external memory counter.
+    // The counter may decrease however if the allocation triggers GC.
     let _cmp = CmpGEImpl_usize_usize(external_memory_before, external_memory_after);
     rt::check!(_cmp, V8_Fatal, c"external_memory_before >= external_memory_after");
     let this_2 = CcTest::array_buffer_allocator();
@@ -2362,6 +2373,8 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore_EmptyDeleter() {
     );
     let external_memory_after =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
+    // The SharedArrayBuffer constructor does not increase the external memory
+    // counter. The counter may decrease however if the allocation triggers GC.
     let _cmp = CmpGEImpl_usize_usize(external_memory_before, external_memory_after);
     rt::check!(_cmp, V8_Fatal, c"external_memory_before >= external_memory_after");
     let this_2 = CcTest::array_buffer_allocator();
@@ -2725,6 +2738,8 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_UntilIsolateShutdown() {
         );
         let _context_scope = rt::guard(context_scope);
         ArrayBuffer::New_usize(isolate, 8, backing_store_initialization_mode::kZeroInitialized);
+        // This should be inside the HandleScope, so that we can be sure that
+        // the allocation is not garbage collected yet.
         rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
         let _cmp = CmpEQImpl_usize_i32(
             DummyAllocator::allocation_count(
@@ -3186,6 +3201,8 @@ pub unsafe fn TestArrayBuffer_DataApiWithEmptyExternal() {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"empty_buffer_ptr == ab->GetBackingStore()->Data()");
+    // Repeat test to make sure that accessing the backing store buffer hasn't
+    // changed what the AB's Data method returns.
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         empty_buffer_ptr,
         ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),

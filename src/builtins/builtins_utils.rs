@@ -18,6 +18,9 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::union::JSAny;
 
 impl BuiltinArguments {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Zero index states for receiver.
     #[inline]
     pub unsafe fn atOrUndefined(self, isolate: *mut Isolate, index: i32) -> Handle<Object> {
         if index >= self.length() {
@@ -46,7 +49,7 @@ impl BuiltinArguments {
     }
 }
 
-// Arguments object passed to C++ builtins.
+/// Arguments object passed to C++ builtins.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinArguments {
@@ -56,22 +59,23 @@ pub struct BuiltinArguments {
 impl BuiltinArguments {
     #[inline]
     pub unsafe fn new(length: i32, arguments: *mut usize) -> Self {
+        // Check we have at least the receiver.
         Self { base: Arguments::<1>::new(length, arguments) }
     }
 
-    // Zero index states for receiver.
+    /// Zero index states for receiver.
     #[inline]
     pub unsafe fn op_index(self, index: i32) -> Tagged_Object {
         Tagged_Object::new_usize(*self.base.address_of_arg_at(index.wrapping_add(Self::kArgsIndex)))
     }
 
-    // Zero index states for receiver.
+    /// Zero index states for receiver.
     #[inline]
     pub unsafe fn at<S: Copy>(self, index: i32) -> Handle<S> {
         Handle::<S>::new_usize_ptr(self.base.address_of_arg_at(index.wrapping_add(Self::kArgsIndex)))
     }
 
-    // Zero index states for receiver.
+    /// Zero index states for receiver.
     #[inline]
     pub unsafe fn set_at(this: *mut Self, index: i32, value: Tagged_Object) {
         *(*this).base.address_of_arg_at(index.wrapping_add(Self::kArgsIndex)) = value.base.ptr();
@@ -80,8 +84,8 @@ impl BuiltinArguments {
     #[inline]
     pub unsafe fn address_of_receiver(self) -> *mut usize { self.base.address_of_arg_at(Self::kReceiverIndex) }
 
-    // Note: this should return the address after the receiver,
-    // even when length() == 1.
+    /// Note: this should return the address after the receiver,
+    /// even when length() == 1.
     #[inline]
     pub unsafe fn address_of_first_argument(self) -> *mut usize {
         self.base.address_of_arg_at_or_end(Self::kFirstArgsIndex)
@@ -99,10 +103,11 @@ impl BuiltinArguments {
 
     pub const kReceiverIndex: i32 = Self::kArgsIndex;
 
+    /// Skip receiver.
     pub const kFirstArgsIndex: i32 = Self::kArgsIndex + 1;
 
-    // Gets the total number of arguments including the receiver (but
-    // excluding extra arguments).
+    /// Gets the total number of arguments including the receiver (but
+    /// excluding extra arguments).
     #[inline]
     pub unsafe fn length(self) -> i32 { self.base.length().wrapping_sub(Self::kNumExtraArgs) }
 

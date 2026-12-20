@@ -19,7 +19,11 @@
 
 use crate::lib::__bit::bit_cast::__Cr_bit_cast_T_34_6f73d;
 
-// Including <array> is an overkill.
+//
+// Utilities for static data.
+//
+
+/// Including <array> is an overkill.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct array_uint128_619 {
@@ -31,9 +35,9 @@ impl array_uint128_619 {
     pub unsafe fn data(this: *const Self) -> *const uint128 { &raw const (*this).data_ as *const uint128 }
 }
 
-// Platforms may require special instructions for reading static data declared with
-// JKJ_STATIC_DATA_SECTION. Users can specify such instructions by defining the macro
-// JKJ_READ_STATIC_DATA.
+/// Platforms may require special instructions for reading static data declared with
+/// JKJ_STATIC_DATA_SECTION. Users can specify such instructions by defining the macro
+/// JKJ_READ_STATIC_DATA.
 #[inline]
 pub unsafe fn read_static_data_uint128(ptr: *const uint128) -> uint128 { *ptr }
 
@@ -58,9 +62,9 @@ impl ieee754_binary64 {
     pub const exponent_bias: i32 = -1023;
 }
 
-// A floating-point format traits class defines ways to interpret a bit pattern of given size as
-// an encoding of floating-point number. This is an implementation of such a traits class,
-// supporting ways to interpret IEEE-754 binary floating-point numbers.
+/// A floating-point format traits class defines ways to interpret a bit pattern of given size as
+/// an encoding of floating-point number. This is an implementation of such a traits class,
+/// supporting ways to interpret IEEE-754 binary floating-point numbers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ieee754_binary_traits_ieee754_binary64_usize {
@@ -68,21 +72,21 @@ pub struct ieee754_binary_traits_ieee754_binary64_usize {
 }
 
 impl ieee754_binary_traits_ieee754_binary64_usize {
-    // Extract exponent bits from a bit pattern.
-    // The result must be aligned to the LSB so that there is no additional zero paddings
-    // on the right. This function does not do bias adjustment.
+    /// Extract exponent bits from a bit pattern.
+    /// The result must be aligned to the LSB so that there is no additional zero paddings
+    /// on the right. This function does not do bias adjustment.
     #[inline]
     pub unsafe fn extract_exponent_bits(u: usize) -> i32 {
         u.wrapping_shr(ieee754_binary64::significand_bits as u32) as i32 & ((1 << ieee754_binary64::exponent_bits) - 1)
     }
 
-    // Remove the exponent bits and extract significand bits together with the sign bit.
+    /// Remove the exponent bits and extract significand bits together with the sign bit.
     #[inline]
     pub unsafe fn remove_exponent_bits(u: usize) -> usize {
         u & !(((1 << ieee754_binary64::exponent_bits) - 1) << ieee754_binary64::significand_bits)
     }
 
-    // Shift the obtained signed significand bits to the left by 1 to remove the sign bit.
+    /// Shift the obtained signed significand bits to the left by 1 to remove the sign bit.
     #[inline]
     pub unsafe fn remove_sign_bit_and_shift(u: usize) -> usize {
         (u << 1) & ((((1 << (ieee754_binary64::total_bits - 1)) - 1) << 1) | 1)
@@ -100,13 +104,13 @@ impl ieee754_binary_traits_ieee754_binary64_usize {
     pub unsafe fn has_even_significand_bits(u: usize) -> bool { u % 2 == 0 }
 }
 
-// Convert between bit patterns stored in carrier_uint and instances of an actual
-// floating-point type. Depending on format and carrier_uint, this operation might not
-// be possible for some specific bit patterns. However, the contract is that u always
-// denotes a valid bit pattern, so the functions here are assumed to be noexcept.
-// Users might specialize this class to change the behavior for certain types.
-// The default provided by the library is to treat the given floating-point type Float as either
-// IEEE-754 binary32 or IEEE-754 binary64, depending on the bitwise size of Float.
+/// Convert between bit patterns stored in carrier_uint and instances of an actual
+/// floating-point type. Depending on format and carrier_uint, this operation might not
+/// be possible for some specific bit patterns. However, the contract is that u always
+/// denotes a valid bit pattern, so the functions here are assumed to be noexcept.
+/// Users might specialize this class to change the behavior for certain types.
+/// The default provided by the library is to treat the given floating-point type Float as either
+/// IEEE-754 binary32 or IEEE-754 binary64, depending on the bitwise size of Float.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct default_float_bit_carrier_conversion_traits_f64 {
@@ -114,10 +118,15 @@ pub struct default_float_bit_carrier_conversion_traits_f64 {
 }
 
 impl default_float_bit_carrier_conversion_traits_f64 {
-    // Converts the floating-point type into the bit-carrier unsigned integer type.
+    /// Converts the floating-point type into the bit-carrier unsigned integer type.
     #[inline]
     pub unsafe fn float_to_carrier(x: f64) -> usize { bit_cast_usize_f64(&raw const x) }
 }
+
+// Convenient wrappers for floating-point traits classes.
+// In order to reduce the argument passing overhead, these classes should be as simple as
+// possible (e.g., no inheritance, no private non-static data member, etc.; this is an
+// unfortunate fact about common ABI convention).
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -129,7 +138,7 @@ impl signed_significand_bits_d87a {
     #[inline]
     pub unsafe fn new(bit_pattern: usize) -> Self { Self { u: bit_pattern } }
 
-    // Shift the obtained signed significand bits to the left by 1 to remove the sign bit.
+    /// Shift the obtained signed significand bits to the left by 1 to remove the sign bit.
     #[inline]
     pub unsafe fn remove_sign_bit_and_shift(self) -> usize {
         ieee754_binary_traits_ieee754_binary64_usize::remove_sign_bit_and_shift(self.u)
@@ -154,15 +163,15 @@ impl float_bits_48c5 {
     #[inline]
     pub unsafe fn new(bit_pattern: usize) -> Self { Self { u: bit_pattern } }
 
-    // Extract exponent bits from a bit pattern.
-    // The result must be aligned to the LSB so that there is no additional zero paddings
-    // on the right. This function does not do bias adjustment.
+    /// Extract exponent bits from a bit pattern.
+    /// The result must be aligned to the LSB so that there is no additional zero paddings
+    /// on the right. This function does not do bias adjustment.
     #[inline]
     pub unsafe fn extract_exponent_bits(self) -> i32 {
         ieee754_binary_traits_ieee754_binary64_usize::extract_exponent_bits(self.u)
     }
 
-    // Remove the exponent bits and extract significand bits together with the sign bit.
+    /// Remove the exponent bits and extract significand bits together with the sign bit.
     #[inline]
     pub unsafe fn remove_exponent_bits(self) -> signed_significand_bits_d87a {
         signed_significand_bits_d87a::new(ieee754_binary_traits_ieee754_binary64_usize::remove_exponent_bits(self.u))
@@ -174,13 +183,19 @@ pub unsafe fn make_float_bits_f64_a4a4(x: f64) -> float_bits_48c5 {
     float_bits_48c5::new(default_float_bit_carrier_conversion_traits_f64::float_to_carrier(x))
 }
 
-// Most compilers should be able to optimize this into the ROR instruction.
-// n is assumed to be at most of bit_width bits.
+//
+// Bit operation intrinsics.
+//
+
+/// Most compilers should be able to optimize this into the ROR instruction.
+/// n is assumed to be at most of bit_width bits.
 #[inline]
 pub unsafe fn rotr_64_usize(n: usize, mut r: u32) -> usize {
     r &= (64usize - 1) as u32;
     n.wrapping_shr(r) | n.wrapping_shl((64usize.wrapping_sub(r as usize) & (64 - 1)) as u32)
 }
+
+// clang-format on
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -202,6 +217,8 @@ impl uint128 {
     #[inline]
     pub unsafe fn op_add_assign(this: *mut Self, n: usize) -> *mut Self {
         // To suppress warning.
+        // See https://github.com/fmtlib/fmt/pull/2985.
+
         let mut carry: usize = 0;
         (*this).low_ = rt::addc((*this).low_, n, 0usize, &raw mut carry);
         (*this).high_ = rt::addc((*this).high_, 0usize, carry, &raw mut carry);
@@ -237,11 +254,11 @@ pub unsafe fn umul192_lower128(x: usize, y: uint128) -> uint128 {
     uint128::new(high.wrapping_add(high_low.high()) & 0xffffffffffffffff, high_low.low())
 }
 
-// Specialization for the case when the given tier covers the requested range of input.
-// In this case, do the computation with the given magic numbers.
+/// Specialization for the case when the given tier covers the requested range of input.
+/// In this case, do the computation with the given magic numbers.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct log_compute_impl_ea471<const min_exponent: i32, const max_exponent: i32> {
+pub struct log_compute_impl_ea471<const MIN_EXPONENT: i32, const MAX_EXPONENT: i32> {
     pub _empty: u8,
 }
 
@@ -266,12 +283,12 @@ impl log_compute_impl_ea471<{ -292 }, 326> {
     }
 }
 
-// Specialization for the case when the given tier does not cover the requested range of
-// input. In this case, delegate the computation to the next tier. If the next tier does
-// not exist, then the compilation must fail.
+/// Specialization for the case when the given tier does not cover the requested range of
+/// input. In this case, delegate the computation to the next tier. If the next tier does
+/// not exist, then the compilation must fail.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct log_compute_impl_77011<const min_exponent: i32, const max_exponent: i32, const current_tier: usize> {
+pub struct log_compute_impl_77011<const MIN_EXPONENT: i32, const MAX_EXPONENT: i32, const CURRENT_TIER: usize> {
     pub _empty: u8,
 }
 
@@ -398,13 +415,42 @@ pub unsafe fn check_divisibility_and_divide_by_pow10_2_usize(n: *mut usize) -> b
     result
 }
 
-// Compute floor(n / 10^N) for small N.
-// Precondition: n <= n_max
+/// Compute floor(n / 10^N) for small N.
+/// Precondition: n <= n_max
 #[inline]
-pub unsafe fn divide_by_pow10_1_usize_60047995031606640(n: usize) -> usize { umul128_upper64(n, 1844674407370955162) }
+pub unsafe fn divide_by_pow10_1_usize_60047995031606640(n: usize) -> usize {
+    // Specialize for 32-bit division by 10.
+    // Without the bound on n_max (which compilers these days never leverage), the
+    // minimum needed amount of shift is larger than 32. Hence, this may generate better
+    // code for 32-bit or smaller architectures. Even for 64-bit architectures, it seems
+    // compilers tend to generate mov + mul instead of a single imul for an unknown
+    // reason if we just write n / 10.
+    // Specialize for 64-bit division by 10.
+    // Without the bound on n_max (which compilers these days never leverage), the
+    // minimum needed amount of shift is larger than 64.
+    // Specialize for 32-bit division by 100.
+    // It seems compilers tend to generate mov + mul instead of a single imul for an
+    // unknown reason if we just write n / 100.
+    umul128_upper64(n, 1844674407370955162)
+}
 
 #[inline]
 pub unsafe fn divide_by_pow10_3_usize_9007199254740991999(n: usize) -> usize {
+    // Specialize for 32-bit division by 10.
+    // Without the bound on n_max (which compilers these days never leverage), the
+    // minimum needed amount of shift is larger than 32. Hence, this may generate better
+    // code for 32-bit or smaller architectures. Even for 64-bit architectures, it seems
+    // compilers tend to generate mov + mul instead of a single imul for an unknown
+    // reason if we just write n / 10.
+    // Specialize for 64-bit division by 10.
+    // Without the bound on n_max (which compilers these days never leverage), the
+    // minimum needed amount of shift is larger than 64.
+    // Specialize for 32-bit division by 100.
+    // It seems compilers tend to generate mov + mul instead of a single imul for an
+    // unknown reason if we just write n / 100.
+    // Specialize for 64-bit division by 1000.
+    // Without the bound on n_max (which compilers these days never leverage), the
+    // smallest magic number for this computation does not fit into 64-bits.
     umul128_upper64(n, 4722366482869645214) >> 8
 }
 
@@ -1065,7 +1111,7 @@ pub static cache_holder_ieee754_binary64_cache: rt::Const<array_uint128_619> = r
     ],
 });
 
-// A collection of some common definitions to reduce boilerplate.
+/// A collection of some common definitions to reduce boilerplate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct multiplication_traits_base_7e8e {
@@ -1220,6 +1266,10 @@ pub struct remove_trailing_zeros_traits_remove_t_abf5 {
 impl remove_trailing_zeros_traits_remove_t_abf5 {
     #[inline(always)]
     pub unsafe fn remove_trailing_zeros(significand: *mut usize, exponent: *mut i32) {
+        // See https://github.com/jk-jeon/rtz_benchmark.
+        // The idea of branchless search below is by reddit users r/pigeon768 and
+        // r/TheoreticalDumbass.
+
         let mut r = rotr_64_usize((*significand).wrapping_mul(28999941890838049), 8);
         let mut b = r < 184467440738;
         let mut s = b as i32;
@@ -1308,6 +1358,10 @@ impl multiplication_traits_1d93 {
     }
 }
 
+//
+// The main algorithm.
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct impl__9210 {
@@ -1329,6 +1383,8 @@ impl impl__9210 {
 
     pub const shorter_interval_tie_upper_threshold: i32 = -77;
 
+    // The main algorithm assumes the input is a normal/subnormal finite number.
+
     #[inline]
     pub unsafe fn compute_nearest_return_sign_t_11cb(
         s: signed_significand_bits_d87a,
@@ -1337,6 +1393,7 @@ impl impl__9210 {
         let mut two_fc = s.remove_sign_bit_and_shift();
         let mut binary_exponent = exponent_bits;
         // Is the input a normal number?
+        // Is the input a subnormal number?
         if binary_exponent != 0 {
             binary_exponent =
                 binary_exponent.wrapping_add(ieee754_binary64::exponent_bias - ieee754_binary64::significand_bits);
@@ -1431,6 +1488,10 @@ impl impl__9210 {
             // Normal interval case.
             binary_exponent = ieee754_binary64::min_exponent - ieee754_binary64::significand_bits;
         }
+        //
+        // Step 1: Schubfach multiplier calculation.
+        //
+
         let interval_type = nearest_to_even_t::normal_interval_8ac0(s);
         // Compute k and beta.
         let minus_k = floor_log10_pow2_m1074_971_i32_i32(binary_exponent).wrapping_sub(Self::kappa);
@@ -1450,6 +1511,10 @@ impl impl__9210 {
         // Fortunately, with these inputs, that branch is never executed, so we are
         // fine.
         let z_result = multiplication_traits_1d93::compute_mul((two_fc | 1).wrapping_shl(beta as u32), cache);
+        //
+        // Step 2: Try larger divisor; remove trailing zeros if necessary.
+        //
+
         let big_divisor: usize = 1000;
         let small_divisor: usize = 100;
         // Using an upper bound on zi, we might be able to optimize the division
@@ -1482,6 +1547,10 @@ impl impl__9210 {
                 ),
             );
         }
+        //
+        // Step 3: Find the significand with the smaller divisor.
+        //
+
         decimal_significand = decimal_significand.wrapping_mul(10);
         // delta is equal to 10^(kappa + elog10(2) - floor(elog10(2))), so dist cannot
         // be larger than r.
@@ -1549,6 +1618,10 @@ impl to_decimal_dispatcher_868b {
         impl__9210::compute_nearest_return_sign_t_11cb(s, exponent_bits)
     }
 }
+
+//
+// The interface function.
+//
 
 #[inline(always)]
 pub unsafe fn to_decimal_ex_ea1d(s: signed_significand_bits_d87a, exponent_bits: i32) -> decimal_fp_usize_i32_1_0 {

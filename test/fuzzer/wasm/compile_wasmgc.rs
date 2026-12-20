@@ -14,7 +14,7 @@ use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::fuzzer_common::WasmExecutionFuzzer;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
-// Fuzzer that may generate WasmGC expressions.
+/// Fuzzer that may generate WasmGC expressions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCompileWasmGCFuzzer {

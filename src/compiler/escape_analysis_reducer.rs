@@ -70,6 +70,7 @@ impl EscapeAnalysisReducer {
             AdvancedReducer::RelaxEffectsAndControls(this as *mut AdvancedReducer, original);
             return AdvancedReducer::Replace(replacement);
         }
+        // We need to guard the replacement if we would widen the type otherwise.
         let effect = NodeProperties::GetEffectInput(original, 0);
         let control = NodeProperties::GetControlInput(original, 0);
         Node::TrimInputCount(original, 0);
@@ -152,8 +153,8 @@ impl EscapeAnalysisReducer {
     }
 }
 
-// While doing DFS on the FrameState tree, we have to recognize duplicate
-// occurrences of virtual objects.
+/// While doing DFS on the FrameState tree, we have to recognize duplicate
+/// occurrences of virtual objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Deduplicator {
@@ -291,6 +292,8 @@ impl EscapeAnalysisReducer {
         }
     }
 
+    /// Verifies that all virtual allocation nodes have been dealt with. Run it
+    /// after this reducer has been applied.
     pub unsafe fn VerifyReplacement(this: *const Self) {
         rt::local!(all, AllNodes);
         AllNodes::ctor(all, Self::zone(this), MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), true);
@@ -588,6 +591,7 @@ impl NodeHashCache {
 }
 
 impl NodeHashCache_Constructor {
+    /// Construct a new node from scratch.
     pub unsafe fn ctor(
         this: *mut Self,
         cache: *mut NodeHashCache,
@@ -623,6 +627,7 @@ impl NodeHashCache_Constructor {
         NodeProperties::SetType((*this).tmp_, type_);
     }
 
+    /// Obtain the mutated node or a cached copy. Invalidates the [Constructor].
     pub unsafe fn Get(this: *mut Self) -> *mut Node {
         let mut node: *mut Node;
         if (*this).tmp_.is_null() {
@@ -678,14 +683,14 @@ impl NodeHashCache_Constructor {
     }
 }
 
-// Perform hash-consing when creating or mutating nodes. Used to avoid duplicate
-// nodes when creating ObjectState, StateValues and FrameState nodes
+/// Perform hash-consing when creating or mutating nodes. Used to avoid duplicate
+/// nodes when creating ObjectState, StateValues and FrameState nodes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeHashCache {
     pub graph_: *mut TFGraph,
     pub cache_: ZoneUnorderedSet_Node_ptr_NodeHashCode_NodeEquals,
-    // Unused nodes whose memory can be recycled.
+    /// Unused nodes whose memory can be recycled.
     pub temp_nodes_: ZoneVector<*mut Node>,
 }
 
@@ -703,26 +708,26 @@ impl NodeHashCache {
     }
 }
 
-// Handle to a conceptually new mutable node. Tries to reuse existing nodes
-// and to recycle memory if possible.
+/// Handle to a conceptually new mutable node. Tries to reuse existing nodes
+/// and to recycle memory if possible.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeHashCache_Constructor {
     pub node_cache_: *mut NodeHashCache,
-    // Original node, copied on write.
+    /// Original node, copied on write.
     pub from_: *mut Node,
-    // Temporary node used for mutations, can be recycled if cache is hit.
+    /// Temporary node used for mutations, can be recycled if cache is hit.
     pub tmp_: *mut Node,
 }
 
 impl NodeHashCache_Constructor {
-    // Construct a new node as a clone of [from].
+    /// Construct a new node as a clone of [from].
     #[inline]
     pub unsafe fn new(cache: *mut NodeHashCache, from: *mut Node) -> Self {
         Self { node_cache_: cache, from_: from, tmp_: std::ptr::null_mut::<Node>() }
     }
 
-    // Modify the new node.
+    /// Modify the new node.
     #[inline]
     pub unsafe fn ReplaceValueInput(this: *mut Self, input: *mut Node, i: i32) {
         if (*this).tmp_.is_null() && input == NodeProperties::GetValueInput((*this).from_, i) {
@@ -771,7 +776,7 @@ impl NodeHashCache_NodeHashCode {
     pub unsafe fn call(self, n: *mut Node) -> usize { NodeProperties::HashCode(n) }
 }
 
-// Modify the graph according to the information computed in the previous phase.
+/// Modify the graph according to the information computed in the previous phase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EscapeAnalysisReducer {

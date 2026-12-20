@@ -26,6 +26,37 @@ use crate::test_::common::copies::lib::__string::constexpr_c_functions::__conste
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::__algorithm::find::__find_const_u16_u16___identity_0;
 
+// The Standard does not define the base template for char_traits because it is impossible to provide
+// a correct definition for arbitrary character types. Instead, it requires implementations to provide
+// specializations for predefined character types like `char`, `wchar_t` and others. We provide this as
+// exposition-only to document what members a char_traits specialization should provide:
+// {
+// using char_type  = _CharT;
+// using int_type   = ...;
+// using off_type   = ...;
+// using pos_type   = ...;
+// using state_type = ...;
+//
+// static void assign(char_type&, const char_type&);
+// static bool eq(char_type, char_type);
+// static bool lt(char_type, char_type);
+//
+// static int              compare(const char_type*, const char_type*, size_t);
+// static size_t           length(const char_type*);
+// static const char_type* find(const char_type*, size_t, const char_type&);
+// static char_type*       move(char_type*, const char_type*, size_t);
+// static char_type*       copy(char_type*, const char_type*, size_t);
+// static char_type*       assign(char_type*, size_t, char_type);
+//
+// static int_type  not_eof(int_type);
+// static char_type to_char_type(int_type);
+// static int_type  to_int_type(char_type);
+// static bool      eq_int_type(int_type, int_type);
+// static int_type  eof();
+// };
+
+// char_traits<char>
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct char_traits_i8 {
@@ -39,7 +70,7 @@ impl char_traits_i8 {
     #[inline]
     pub unsafe fn __Cr_assign_i8_ref_i8_ref_875d9(__c1: *mut i8, __c2: i8) { *__c1 = __c2; }
 
-    // TODO: Make this _LIBCPP_HIDE_FROM_ABI
+    /// TODO: Make this _LIBCPP_HIDE_FROM_ABI
     #[inline]
     pub unsafe fn __Cr_eq_i8_i8_630e5(__c1: i8, __c2: i8) -> bool { __c1 == __c2 }
 
@@ -49,8 +80,8 @@ impl char_traits_i8 {
     #[inline]
     pub unsafe fn lt(__c1: i8, __c2: i8) -> bool { (__c1 as u8) < __c2 as u8 }
 
-    // __constexpr_memcmp requires a trivially lexicographically comparable type, but char is not when char is a signed
-    // type
+    /// __constexpr_memcmp requires a trivially lexicographically comparable type, but char is not when char is a signed
+    /// type
     #[inline]
     pub unsafe fn __Cr_compare_i8_ptr_i8_ptr_usize_13fc9(__lhs: *const i8, __rhs: *const i8, __count: usize) -> i32 {
         rt::memcmp(__lhs as *const rt::c_void, __rhs as *const rt::c_void, __count)
@@ -169,6 +200,8 @@ impl __char_traits_base<i32, u32> {
     }
 }
 
+// char_traits<wchar_t>
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct char_traits_i32 {
@@ -274,7 +307,9 @@ impl char_traits_u32 {
     }
 }
 
-// __str_find
+// helper fns for basic_string and string_view
+
+/// __str_find
 #[inline]
 pub unsafe fn __str_find_i8_usize_ff0a(__p: *const i8, __sz: usize, __c: i8, __pos: usize) -> usize {
     if __pos > __sz {
@@ -393,6 +428,7 @@ pub unsafe fn __str_find_i8_usize_dccf(__p: *const i8, __sz: usize, __s: *const 
     if __pos > __sz {
         return usize::MAX;
     }
+    // There is nothing to search, just return __pos.
     if __n == 0 {
         return __pos;
     }
@@ -414,6 +450,7 @@ pub unsafe fn __str_find_i32_usize_638e(
     if __pos > __sz {
         return usize::MAX;
     }
+    // There is nothing to search, just return __pos.
     if __n == 0 {
         return __pos;
     }
@@ -423,6 +460,8 @@ pub unsafe fn __str_find_i32_usize_638e(
     }
     rt::ptr_diff(r, __p) as usize
 }
+
+// __str_rfind
 
 #[inline]
 pub unsafe fn __str_rfind_i8_usize_b88c(__p: *const i8, __sz: usize, __c: i8, mut __pos: usize) -> usize {
@@ -518,7 +557,7 @@ pub unsafe fn __str_rfind_i32_usize_8905(
     rt::ptr_diff(r, __p) as usize
 }
 
-// __str_find_first_of
+/// __str_find_first_of
 #[inline]
 pub unsafe fn __str_find_first_of_i8_usize_d8af(
     __p: *const i8,
@@ -567,7 +606,7 @@ pub unsafe fn __str_find_first_of_i32_usize_95a8(
     rt::ptr_diff(r, __p) as usize
 }
 
-// __str_find_last_of
+/// __str_find_last_of
 #[inline]
 pub unsafe fn __str_find_last_of_i8_usize_29d4(
     __p: *const i8,
@@ -620,7 +659,7 @@ pub unsafe fn __str_find_last_of_i32_usize_9eeb(
     usize::MAX
 }
 
-// __str_find_first_not_of
+/// __str_find_first_not_of
 #[inline]
 pub unsafe fn __str_find_first_not_of_i8_usize_7c14(
     __p: *const i8,
@@ -663,7 +702,7 @@ pub unsafe fn __str_find_first_not_of_i32_usize_5821(
     usize::MAX
 }
 
-// __str_find_last_not_of
+/// __str_find_last_not_of
 #[inline]
 pub unsafe fn __str_find_last_not_of_i8_usize_838a(
     __p: *const i8,

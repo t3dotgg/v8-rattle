@@ -10106,8 +10106,7 @@ impl<_Up: Copy> __Cr_default_delete_c09b7<[_Up; 0]> {
         _Up: rt::Destroy,
     {
         if !__ptr.is_null() {
-            let n_1 = rt::array_count(__ptr);
-            rt::destroy_array(__ptr, n_1);
+            rt::destroy_array(__ptr, rt::array_count(__ptr));
             rt::operator_delete(rt::array_room(__ptr));
         }
     }
@@ -81028,7 +81027,7 @@ impl<_Tp: Copy> __Cr_unique_ptr_b539b<_Tp, __temporary_buffer_deleter<_Tp>, _Tp>
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_22cf5(this, Self::release(__u));
+        Self::__Cr_reset_T_22cf5(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         (*this).__deleter_ = *Self::get_deleter(__u);
         this
     }
@@ -81168,7 +81167,7 @@ impl<_Tp: Copy> __Cr_unique_ptr_3dab3<_Tp, __Cr_default_delete_b7b17<_Tp>> {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_T_93b4f(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_3fbf5(this, Self::release(__u));
+        Self::__Cr_reset_T_3fbf5(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -81256,7 +81255,7 @@ impl<_Tp: Copy> __Cr_unique_ptr_3dab3<_Tp, destroyer> {
 impl unique_ptr_Payloads {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Payloads_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Payloads_ptr(this, Self::release(__u));
+        Self::reset_Payloads_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -81276,7 +81275,7 @@ impl unique_ptr_Payloads {
 impl unique_ptr_Rep {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Rep_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_Rep_ptr(this, Self::release(__u));
+        Self::reset_Rep_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -81306,7 +81305,7 @@ impl unique_ptr_Rep {
 impl<T: Copy> __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>> {
     #[inline]
     pub unsafe fn __Cr_op_assign_T_b37cf<U: Copy, V: Copy>(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_205f3::<U, V>(this, Self::release(__u));
+        Self::__Cr_reset_T_205f3::<U, V>(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -81329,7 +81328,7 @@ impl<T: Copy> __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b
 impl<T: Copy> __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>> {
     #[inline]
     pub unsafe fn __Cr_op_assign_T_19d95<U: Copy>(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_3679b::<U>(this, Self::release(__u));
+        Self::__Cr_reset_T_3679b::<U>(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -81352,7 +81351,7 @@ impl<T: Copy> __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selec
 impl unique_ptr_SyncPointState {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SyncPointState_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_SyncPointState_ptr(this, Self::release(__u));
+        Self::reset_SyncPointState_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -83120,48 +83119,48 @@ impl<T: Copy> __Cr_unique_ptr_3dab3<EvaluateCallbackWrapper<T>, __Cr_default_del
     }
 }
 
-// Bounds checking in unique_ptr<T[]>
-// ==================================
-//
-// We provide some helper classes that allow bounds checking when accessing a unique_ptr<T[]>.
-// There are a few cases where bounds checking can be implemented:
-//
-// 1. When an array cookie exists at the beginning of the array allocation, we are
-//    able to reuse that cookie to extract the size of the array and perform bounds checking.
-//    An array cookie is a size inserted at the beginning of the allocation by the compiler.
-//    That size is inserted implicitly when doing `new T[n]` in some cases (as of writing this
-//    exactly when the array elements are not trivially destructible), and its main purpose is
-//    to allow the runtime to destroy the `n` array elements when doing `delete[] array`.
-//    When we are able to use array cookies, we reuse information already available in the
-//    current runtime, so bounds checking does not require changing libc++'s ABI.
-//
-//    However, note that we cannot assume the presence of an array cookie when a custom deleter
-//    is used, because the unique_ptr could have been created from an allocation that wasn't
-//    obtained via `new T[n]` (since it may not be deleted with `delete[] arr`).
-//
-// 2. When the "bounded unique_ptr" ABI configuration (controlled by `_LIBCPP_ABI_BOUNDED_UNIQUE_PTR`)
-//    is enabled, we store the size of the allocation (when it is known) so we can check it when
-//    indexing into the `unique_ptr`. That changes the layout of `std::unique_ptr<T[]>`, which is
-//    an ABI break from the default configuration.
-//
-//    Note that even under this ABI configuration, we can't always know the size of the unique_ptr.
-//    Indeed, the size of the allocation can only be known when the unique_ptr is created via
-//    make_unique or a similar API. For example, it can't be known when constructed from an arbitrary
-//    pointer, in which case we are not able to check the bounds on access:
-//
-//      unique_ptr<T[], MyDeleter> ptr(new T[3]);
-//
-//    When we don't know the size of the allocation via the API used to create the unique_ptr, we
-//    try to fall back to using an array cookie when available.
-//
-//    Finally, note that when this ABI configuration is enabled, we have no choice but to always
-//    make space for the size to be stored in the unique_ptr. Indeed, while we might want to avoid
-//    storing the size when an array cookie is available, knowing whether an array cookie is available
-//    requires the type stored in the unique_ptr to be complete, while unique_ptr can normally
-//    accommodate incomplete types.
-//
-// (1) Implementation where we rely on the array cookie to know the size of the allocation, if
-//     an array cookie exists.
+/// Bounds checking in unique_ptr<T[]>
+/// ==================================
+///
+/// We provide some helper classes that allow bounds checking when accessing a unique_ptr<T[]>.
+/// There are a few cases where bounds checking can be implemented:
+///
+/// 1. When an array cookie exists at the beginning of the array allocation, we are
+///    able to reuse that cookie to extract the size of the array and perform bounds checking.
+///    An array cookie is a size inserted at the beginning of the allocation by the compiler.
+///    That size is inserted implicitly when doing `new T[n]` in some cases (as of writing this
+///    exactly when the array elements are not trivially destructible), and its main purpose is
+///    to allow the runtime to destroy the `n` array elements when doing `delete[] array`.
+///    When we are able to use array cookies, we reuse information already available in the
+///    current runtime, so bounds checking does not require changing libc++'s ABI.
+///
+///    However, note that we cannot assume the presence of an array cookie when a custom deleter
+///    is used, because the unique_ptr could have been created from an allocation that wasn't
+///    obtained via `new T[n]` (since it may not be deleted with `delete[] arr`).
+///
+/// 2. When the "bounded unique_ptr" ABI configuration (controlled by `_LIBCPP_ABI_BOUNDED_UNIQUE_PTR`)
+///    is enabled, we store the size of the allocation (when it is known) so we can check it when
+///    indexing into the `unique_ptr`. That changes the layout of `std::unique_ptr<T[]>`, which is
+///    an ABI break from the default configuration.
+///
+///    Note that even under this ABI configuration, we can't always know the size of the unique_ptr.
+///    Indeed, the size of the allocation can only be known when the unique_ptr is created via
+///    make_unique or a similar API. For example, it can't be known when constructed from an arbitrary
+///    pointer, in which case we are not able to check the bounds on access:
+///
+///      unique_ptr<T[], MyDeleter> ptr(new T[3]);
+///
+///    When we don't know the size of the allocation via the API used to create the unique_ptr, we
+///    try to fall back to using an array cookie when available.
+///
+///    Finally, note that when this ABI configuration is enabled, we have no choice but to always
+///    make space for the size to be stored in the unique_ptr. Indeed, while we might want to avoid
+///    storing the size when an array cookie is available, knowing whether an array cookie is available
+///    requires the type stored in the unique_ptr to be complete, while unique_ptr can normally
+///    accommodate incomplete types.
+///
+/// (1) Implementation where we rely on the array cookie to know the size of the allocation, if
+///     an array cookie exists.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __unique_ptr_array_bounds_stateless {
@@ -83182,7 +83181,10 @@ impl __unique_ptr_array_bounds_stateless {
     }
 
     #[inline]
-    pub unsafe fn __in_bounds_340<T: Copy>(self, p1: T, p2: usize) -> bool { true }
+    pub unsafe fn __in_bounds_340<T: Copy>(self, p1: T, p2: usize) -> bool {
+        // If we don't have an array cookie, we assume the access is in-bounds
+        true
+    }
 }
 
 #[repr(C)]
@@ -84454,7 +84456,7 @@ impl<T: Copy> __Cr_unique_ptr_80a71<[T; 0], *mut T> {
         Self { __ptr_: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData }
     }
 
-    // Private constructor used by make_unique & friends to pass the size that was allocated
+    /// Private constructor used by make_unique & friends to pass the size that was allocated
     #[inline]
     pub unsafe fn new___private_constructor_tag(p1: __private_constructor_tag, __ptr: *mut T, __size: usize) -> Self {
         let this = Self { __ptr_: __ptr, _of: std::marker::PhantomData };
@@ -84471,7 +84473,7 @@ impl<T: Copy> __Cr_unique_ptr_80a71<[T; 0], *mut T> {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_T_2ad63(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_558_78df3(this, Self::__Cr_release_abd2b(__u));
+        Self::__Cr_reset_T_558_78df3(this, Self::__Cr_release_abd2b(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -84481,7 +84483,7 @@ impl<T: Copy> __Cr_unique_ptr_80a71<[T; 0], *mut T> {
     where
         T: rt::Destroy,
     {
-        Self::__Cr_reset_T_558_e4c9d(this, Self::__Cr_release_abd2b(__u));
+        Self::__Cr_reset_T_558_e4c9d(this, Self::__Cr_release_abd2b(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 
@@ -84582,7 +84584,7 @@ impl<T: Copy> __Cr_unique_ptr_5c72d<PODArray_Deleter<T>, T> {
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_558_e745d(this, Self::release(__u));
+        Self::__Cr_reset_T_558_e745d(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         (*this).__deleter_ = *Self::get_deleter(__u);
         this
     }
@@ -84624,7 +84626,7 @@ impl<T: Copy> __Cr_unique_ptr_80a71<[T; 0], *const T> {
 
     #[inline]
     pub unsafe fn __Cr_op_assign_T_9af7d(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_T_558_6a555(this, Self::__Cr_release_959f3(__u));
+        Self::__Cr_reset_T_558_6a555(this, Self::__Cr_release_959f3(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 

@@ -67,17 +67,17 @@ impl EphemeronRememberedSet {
     }
 }
 
-// Stores ephemeron entries where the EphemeronHashTable is in old-space,
-// and the key of the entry is in new-space. Such keys do not appear in the
-// usual OLD_TO_NEW remembered set. The remembered set is used to avoid
-// strongifying keys in such hash tables in young generation garbage
-// collections.
-// This remembered set is exclusively used for Minor GCs. Once we start
-// incremental marking for a Full GC this remembered set is cleared. The markers
-// and write barriers for the Full GC will record these slots in the regular
-// OLD_TO_NEW remembered set then. In addition after a Full GC new space is
-// empty because all live objects were promoted, so we have the guaranteee that
-// there are no old-to-new refs anymore.
+/// Stores ephemeron entries where the EphemeronHashTable is in old-space,
+/// and the key of the entry is in new-space. Such keys do not appear in the
+/// usual OLD_TO_NEW remembered set. The remembered set is used to avoid
+/// strongifying keys in such hash tables in young generation garbage
+/// collections.
+/// This remembered set is exclusively used for Minor GCs. Once we start
+/// incremental marking for a Full GC this remembered set is cleared. The markers
+/// and write barriers for the Full GC will record these slots in the regular
+/// OLD_TO_NEW remembered set then. In addition after a Full GC new space is
+/// empty because all live objects were promoted, so we have the guaranteee that
+/// there are no old-to-new refs anymore.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EphemeronRememberedSet {

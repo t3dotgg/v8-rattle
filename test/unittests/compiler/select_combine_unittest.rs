@@ -43,6 +43,23 @@ pub const kTwoUsesTwoBlocks: GraphConfig = 2;
 
 pub static graph_configs: rt::Const<[GraphConfig; 3]> = rt::Const::new([kOneUse, kTwoUsesOneBlock, kTwoUsesTwoBlocks]);
 
+// kOneUse:
+// (bin_res = binop lhs, rhs)
+// (return (select (compare bin_res, zero, cond), tval, fval))
+//
+// kTwoUsesOneBlock:
+// (bin_res = binop lhs, rhs)
+// (return (add (select (compare bin_res, zero, cond), tval, fval), bin_res))
+//
+// kTwoUsesTwoBlocks:
+// Same as above, but the final addition is conditionally executed in a
+// different block.
+// (bin_res = binop lhs, rhs)
+// (select_res = (select (compare bin_res, zero, cond), tval, fval))
+// (select_res >= tval)
+//   ? (return select_res)
+//   : (return (add select_res, bin_res))
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConditionalSelectGen_vtable<CondType, ResultType> {

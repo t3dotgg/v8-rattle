@@ -18,8 +18,8 @@ use crate::imports::GetEntropyFromRandenPool;
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_f178b;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::randen_engine::randen_engine_usize;
 
-// RandenPoolSeedSeq is a custom seed sequence type where generate() fills the
-// provided buffer via the RandenPool entropy source.
+/// RandenPoolSeedSeq is a custom seed sequence type where generate() fills the
+/// provided buffer via the RandenPool entropy source.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RandenPoolSeedSeq {
@@ -33,7 +33,7 @@ pub struct RandenPoolSeedSeq_ContiguousTag {
 }
 
 impl RandenPoolSeedSeq {
-    // Generate random unsigned values directly into the buffer.
+    /// Generate random unsigned values directly into the buffer.
     #[inline]
     pub unsafe fn generate_impl_u32_ptr(
         this: *mut Self,
@@ -63,8 +63,8 @@ impl RandenPoolSeedSeq {
     }
 }
 
-// Each instance of NonsecureURBGBase<URBG> will be seeded by variates produced
-// by a thread-unique URBG-instance.
+/// Each instance of NonsecureURBGBase<URBG> will be seeded by variates produced
+/// by a thread-unique URBG-instance.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NonsecureURBGBase_randen_engine_usize {
@@ -72,11 +72,11 @@ pub struct NonsecureURBGBase_randen_engine_usize {
 }
 
 impl NonsecureURBGBase_randen_engine_usize {
-    // Default constructor
+    /// Default constructor
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { Self::ConstructURBG(&raw mut (*this).urbg_); }
 
-    // NonsecureURBGBase::operator()()
+    /// NonsecureURBGBase::operator()()
     #[inline]
     pub unsafe fn call(this: *mut Self) -> usize { randen_engine_usize::call(&raw mut (*this).urbg_) }
 

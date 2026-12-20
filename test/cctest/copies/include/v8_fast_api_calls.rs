@@ -1989,7 +1989,6 @@ pub static CFunctionBuilderWithFunction_4afe_Build_0_instance_guard: rt::StaticG
 pub static CFunctionBuilderWithFunction_cc32_Build_1_instance_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl v8_CFunction_ArgUnwrap_fn_df0c5 {
-    // static
     pub unsafe fn v8_Make_fn_Int64Representation_bd753(
         func: Option<unsafe fn(usize, bool) -> bool>,
         int64_rep: CFunctionInfo_Int64Representation,

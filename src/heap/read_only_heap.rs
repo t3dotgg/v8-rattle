@@ -41,7 +41,8 @@ use crate::src::utils::allocation::Malloced;
 use crate::src::wasm::wasm_objects::WasmNull;
 
 impl ReadOnlyHeap {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn EarlyGetReadOnlyRoots(object: Tagged_HeapObject) -> EarlyReadOnlyRoots {
         let shared_ro_heap = IsolateGroup::shared_read_only_heap(IsolateGroup::current());
@@ -59,7 +60,13 @@ impl ReadOnlyHeap {
         }
     }
 
-    // static
+    /// If necessary creates read-only heap and initializes its artifacts (if the
+    /// deserializer is provided). Then attaches the read-only heap to the isolate.
+    /// If the deserializer is not provided, then the read-only heap will be only
+    /// finish initializing when initial heap object creation in the Isolate is
+    /// completed, which is signalled by calling OnCreateHeapObjectsComplete.
+    /// A lock will be held until that method is called.
+    /// TODO(v8:7464): Ideally we'd create this without needing a heap.
     pub unsafe fn SetUp(isolate: *mut Isolate, read_only_snapshot_data: *mut SnapshotData, can_rehash: bool) {
         let group = Isolate::isolate_group(isolate);
         if !read_only_snapshot_data.is_null() {
@@ -107,6 +114,8 @@ impl ReadOnlyHeap {
         }
     }
 
+    /// Runs the read-only deserializer and calls InitFromIsolate to complete
+    /// read-only heap initialization.
     pub unsafe fn DeserializeIntoIsolate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -118,11 +127,20 @@ impl ReadOnlyHeap {
         let _des = rt::guard(des);
         ReadOnlyDeserializer::DeserializeIntoIsolate(des);
         Self::OnCreateRootsComplete(this, isolate);
-        if !((*v8_flags.p()).extensible_ro_snapshot.to_bool() && Isolate::serializer_enabled(isolate)) {
+        if (*v8_flags.p()).extensible_ro_snapshot.to_bool() && Isolate::serializer_enabled(isolate) {
+            // If this isolate will be serialized, leave RO space unfinalized and
+            // allocatable s.t. it can be extended (e.g. by future Context::New calls).
+            // We reach this scenario when creating custom snapshots - these initially
+            // create the isolate from the default V8 snapshot, create new customized
+            // contexts, and finally reserialize.
+        } else {
             Self::InitFromIsolate(this, isolate);
         }
     }
 
+    /// Decommits the payloads of WasmNull and the holes so that any access to
+    /// them faults. The pages are shared by all isolates of the group, so this
+    /// only needs to happen once per read-only heap.
     pub unsafe fn DecommitGuardRegions(this: *mut Self, isolate: *mut Isolate) {
         // Protect wasm null.
         let this_1 = Isolate::page_allocator(isolate);
@@ -367,6 +385,8 @@ impl ReadOnlyHeap {
         }
     }
 
+    /// Indicates that all objects reachable by the read only roots table have been
+    /// set up.
     pub unsafe fn OnCreateRootsComplete(this: *mut Self, isolate: *mut Isolate) {
         Self::InitializeFromIsolateRoots(this, isolate);
         (*this).roots_init_complete_ = true;
@@ -387,7 +407,8 @@ impl ReadOnlyHeap {
         Self::InitFromIsolate(this, isolate);
     }
 
-    // static
+    /// Creates a new read-only heap and attaches it to the provided isolate. Only
+    /// used the first time when creating a ReadOnlyHeap for sharing.
     pub unsafe fn CreateInitialHeapForBootstrapping(isolate: *mut Isolate, artifacts: *mut ReadOnlyArtifacts) {
         let ro_space = Malloced::op_new(size_of::<ReadOnlySpace>()) as *mut ReadOnlySpace;
         ReadOnlySpace::ctor(ro_space, Isolate::heap(isolate));
@@ -428,6 +449,10 @@ impl ReadOnlyHeap {
         );
     }
 
+    /// Initializes read-only heap from an already set-up isolate, copying
+    /// read-only roots from the isolate. This then seals the space off from
+    /// further writes, marks it as read-only and detaches it from the heap
+    /// (unless sharing is disabled).
     pub unsafe fn InitFromIsolate(this: *mut Self, isolate: *mut Isolate) {
         if Builtins::kCodeObjectsAreInROSpace {
             // Builtins are copied here rather than in InitializeFromIsolateRoots
@@ -466,7 +491,8 @@ impl ReadOnlyHeap {
         (*this).wasm_null_ = kNullAddress;
     }
 
-    // static
+    /// If the read-only heap is shared, then populate |statistics| with its stats,
+    /// otherwise the read-only heap stats are set to 0.
     pub unsafe fn PopulateReadOnlySpaceStatistics(statistics: *mut SharedMemoryStatistics) {
         (*statistics).read_only_space_size_ = 0;
         (*statistics).read_only_space_used_size_ = 0;
@@ -481,13 +507,10 @@ impl ReadOnlyHeap {
         }
     }
 
-    // static
     pub unsafe fn Contains(address: usize) -> bool { MemoryChunk::InReadOnlySpace(MemoryChunk::FromAddress(address)) }
 
-    // static
     pub unsafe fn Contains_Tagged_HeapObject(object: Tagged_HeapObject) -> bool { Self::Contains(object.address()) }
 
-    // static
     pub unsafe fn SandboxSafeContains(object: Tagged_HeapObject) -> bool {
         MemoryChunk::SandboxSafeInReadOnlySpace(MemoryChunk::FromHeapObject_HeapObject(object))
     }
@@ -589,8 +612,8 @@ impl ReadOnlyPageObjectIterator {
     }
 }
 
-// This class transparently manages read-only space, roots and cache creation
-// and destruction.
+/// This class transparently manages read-only space, roots and cache creation
+/// and destruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlyHeap {
@@ -617,8 +640,8 @@ pub mod skip_free_space_or_filler {
     pub const kNo: i32 = 1;
 }
 
-// This class enables iterating over all read-only heap objects on a
-// ReadOnlyPage.
+/// This class enables iterating over all read-only heap objects on a
+/// ReadOnlyPage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlyPageObjectIterator {
@@ -627,8 +650,8 @@ pub struct ReadOnlyPageObjectIterator {
     pub skip_free_space_or_filler_: SkipFreeSpaceOrFiller,
 }
 
-// This class enables iterating over all read-only heap objects in the
-// ReadOnlyHeap/ReadOnlySpace.
+/// This class enables iterating over all read-only heap objects in the
+/// ReadOnlyHeap/ReadOnlySpace.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlyHeapObjectIterator {

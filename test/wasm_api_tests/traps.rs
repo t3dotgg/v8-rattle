@@ -1103,7 +1103,7 @@ impl WasmCapiTest_Traps_Test {
         let mut args = rt::room!(vec<Val>);
         vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut args, 0);
         let _args = rt::guard(&raw mut args);
-        let mut results = rt::room!(vec<Val>);
+        let mut results = rt::room!(vec<Val>); // Sentinel value.
         vec::<Val>::make_Val(&raw mut results, &mut rt::scoped(Val::new_f64(3.14)).0);
         let _results = rt::guard(&raw mut results);
         let mut uncatchable_trap = Func::call(wasm_uncatchable_func, &raw const args, &raw mut results);

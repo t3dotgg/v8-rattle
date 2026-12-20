@@ -25,15 +25,15 @@
 use crate::lib::third_party::abseil_cpp::absl::base::macros::HardeningAbort;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
 
-// `HardeningAssert` performs runtime checks when Abseil Hardening is enabled,
-// even if `NDEBUG` is defined.
-//
-// When `NDEBUG` is not defined, `HardeningAssert`'s behavior is identical to
-// `ABSL_ASSERT`.
-//
-// Prefer a more specific assertion function over this more general one,
-// as assertion functions which perform the comparison themselves
-// can have the cost of the comparison attributed to them.
+/// `HardeningAssert` performs runtime checks when Abseil Hardening is enabled,
+/// even if `NDEBUG` is defined.
+///
+/// When `NDEBUG` is not defined, `HardeningAssert`'s behavior is identical to
+/// `ABSL_ASSERT`.
+///
+/// Prefer a more specific assertion function over this more general one,
+/// as assertion functions which perform the comparison themselves
+/// can have the cost of the comparison attributed to them.
 #[inline]
 pub unsafe fn HardeningAssert(cond: bool) {
     if !cond {

@@ -257,7 +257,7 @@ impl ArrayBuiltinsAssembler {
         TypedCodeAssemblerVariable::<JSAny>::op_assign(&raw mut (*this).a_, TNode::<JSAny>::new_T::<JSTypedArray>(a));
     }
 
-    // See https://tc39.es/ecma262/#sec-%typedarray%.prototype.map.
+    /// See https://tc39.es/ecma262/#sec-%typedarray%.prototype.map.
     pub unsafe fn TypedArrayMapProcessor(this: *mut Self, k_value: TNode<Object>, k: TNode<UintPtrT>) -> TNode<JSAny> {
         // 7c. Let mapped_value be ? Call(callbackfn, T, « kValue, k, O »).
         let k_number = CodeStubAssembler::ChangeUintPtrToTagged(this as *mut CodeStubAssembler, k);
@@ -314,6 +314,14 @@ impl ArrayBuiltinsAssembler {
                 TNode::<Object>::new_T::<JSAny>(mapped_value),
             ))
         };
+        // TODO(v8:4153): Consider checking IsDetachedBuffer() and calling
+        // TypedArrayBuiltinsAssembler::StoreJSTypedArrayElementFromNumeric() here
+        // instead to avoid converting k_number back to UintPtrT.
+
+        // Using source_elements_kind_ (not "target elements kind") is correct here,
+        // because the fast branch is taken only when the source and the target
+        // elements kinds match.
+
         // This can bailout if ValidateArray with kWrite fails (i.e., on a detached,
         // out of bounds, or immutable buffer).
         CodeStubAssembler::EmitElementStore(
@@ -394,6 +402,8 @@ impl ArrayBuiltinsAssembler {
         direction: CodeStubAssembler_ForEachDirection,
     ) {
         (*this).name_ = name;
+        // ValidateTypedArray: https://tc39.es/ecma262/#sec-validatetypedarray
+
         rt::local!(throw_not_typed_array, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(throw_not_typed_array, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _throw_not_typed_array = rt::guard(throw_not_typed_array);
@@ -765,6 +775,12 @@ impl ArrayPrototypePopAssembler {
         rt::local!(fast, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(fast, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _fast = rt::guard(fast);
+        // Only pop in this stub if
+        // 1) the array has fast elements
+        // 2) the length is writable,
+        // 3) the elements backing store isn't copy-on-write,
+        // 4) we aren't supposed to shrink the backing store.
+
         // 1) Check that the array has fast elements.
         TorqueGeneratedExportedMacrosAssembler::BranchIfFastJSArray(
             &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -1197,6 +1213,10 @@ impl ArrayPrototypePushAssembler {
             smi_transition,
         );
         CodeStubArguments::PopAndReturn(args, TNode::<JSAny>::new_T::<Smi>(new_length));
+        // If the argument is not a smi, then use a heavyweight SetProperty to
+        // transition the array for only the single next element. If the argument is
+        // a smi, the failure is due to some other reason and we should fall back on
+        // the most generic implementation for the rest of the array.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, smi_transition);
         let arg = TNode::<Object>::new_T::<JSAny>(CodeStubArguments::AtIndex_TNode_IntPtrT(
             args,
@@ -1301,6 +1321,10 @@ impl ArrayPrototypePushAssembler {
             double_transition,
         );
         CodeStubArguments::PopAndReturn(args, TNode::<JSAny>::new_T::<Smi>(new_length));
+        // If the argument is not a double, then use a heavyweight SetProperty to
+        // transition the array for only the single next element. If the argument is
+        // a double, the failure is due to some other reason and we should fall back
+        // on the most generic implementation for the rest of the array.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, double_transition);
         let arg = TNode::<Object>::new_T::<JSAny>(CodeStubArguments::AtIndex_TNode_IntPtrT(
             args,
@@ -1364,6 +1388,10 @@ impl ArrayPrototypePushAssembler {
             holey_double_transition,
         );
         CodeStubArguments::PopAndReturn(args, TNode::<JSAny>::new_T::<Smi>(new_length));
+        // If the argument is not a double, then use a heavyweight SetProperty to
+        // transition the array for only the single next element. If the argument is
+        // a double, the failure is due to some other reason and we should fall back
+        // on the most generic implementation for the rest of the array.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, holey_double_transition);
         let arg = TNode::<Object>::new_T::<JSAny>(CodeStubArguments::AtIndex_TNode_IntPtrT(
             args,
@@ -1404,6 +1432,8 @@ impl ArrayPrototypePushAssembler {
             goto_hint::kNone,
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, object_push);
+        // Fallback that stores un-processed arguments using the full, heavyweight
+        // SetProperty machinery.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, default_label);
         {
             rt::temp!(t_1, __Cr_function_fn_12ddf);
@@ -1695,7 +1725,21 @@ impl CloneFastJSArrayAssembler {
 }
 
 impl Generate {
+    /// This builtin copies the backing store of fast arrays, while converting any
+    /// holes to undefined.
+    /// - If there are no holes in the source, its ElementsKind will be preserved. In
+    /// that case, this builtin should perform as fast as CloneFastJSArray. (In fact,
+    /// for fast packed arrays, the behavior is equivalent to CloneFastJSArray.)
+    /// - If there are holes in the source, the ElementsKind of the "copy" will be
+    /// PACKED_ELEMENTS (such that undefined can be stored).
     pub unsafe fn CloneFastJSArrayFillingHoles(state: *mut CodeAssemblerState) {
+        // This builtin copies the backing store of fast arrays, while converting any
+        // holes to undefined.
+        // - If there are no holes in the source, its ElementsKind will be preserved. In
+        // that case, this builtin should perform as fast as CloneFastJSArray. (In fact,
+        // for fast packed arrays, the behavior is equivalent to CloneFastJSArray.)
+        // - If there are holes in the source, the ElementsKind of the "copy" will be
+        // PACKED_ELEMENTS (such that undefined can be stored).
         rt::local!(assembler, CloneFastJSArrayFillingHolesAssembler);
         CloneFastJSArrayFillingHolesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1730,6 +1774,13 @@ impl CloneFastJSArrayFillingHolesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ArrayBuiltinsAssembler::ctor(this as *mut ArrayBuiltinsAssembler, state);
+        // This builtin copies the backing store of fast arrays, while converting any
+        // holes to undefined.
+        // - If there are no holes in the source, its ElementsKind will be preserved. In
+        // that case, this builtin should perform as fast as CloneFastJSArray. (In fact,
+        // for fast packed arrays, the behavior is equivalent to CloneFastJSArray.)
+        // - If there are holes in the source, the ElementsKind of the "copy" will be
+        // PACKED_ELEMENTS (such that undefined can be stored).
     }
 
     pub unsafe fn GenerateCloneFastJSArrayFillingHolesImpl(this: *mut Self) {
@@ -1761,6 +1812,13 @@ impl CloneFastJSArrayFillingHolesAssembler {
         index: CloneFastJSArrayFillingHolesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // This builtin copies the backing store of fast arrays, while converting any
+        // holes to undefined.
+        // - If there are no holes in the source, its ElementsKind will be preserved. In
+        // that case, this builtin should perform as fast as CloneFastJSArray. (In fact,
+        // for fast packed arrays, the behavior is equivalent to CloneFastJSArray.)
+        // - If there are holes in the source, the ElementsKind of the "copy" will be
+        // PACKED_ELEMENTS (such that undefined can be stored).
         CodeAssembler::Parameter_Context(this as *mut CodeAssembler, index, loc)
     }
 
@@ -1770,6 +1828,13 @@ impl CloneFastJSArrayFillingHolesAssembler {
         index: CloneFastJSArrayFillingHolesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSArray> {
+        // This builtin copies the backing store of fast arrays, while converting any
+        // holes to undefined.
+        // - If there are no holes in the source, its ElementsKind will be preserved. In
+        // that case, this builtin should perform as fast as CloneFastJSArray. (In fact,
+        // for fast packed arrays, the behavior is equivalent to CloneFastJSArray.)
+        // - If there are holes in the source, the ElementsKind of the "copy" will be
+        // PACKED_ELEMENTS (such that undefined can be stored).
         CodeAssembler::Parameter_JSArray(this as *mut CodeAssembler, index, loc)
     }
 
@@ -1892,9 +1957,14 @@ impl TypedArrayPrototypeMapAssembler {
 #[derive(Clone, Copy)]
 pub struct ArrayIncludesIndexofAssembler {
     pub base: CodeStubAssembler,
-    // Use SIMD code for arrays larger than kSIMDThreshold (in builtins that have
-    // SIMD implementations).
+    /// Use SIMD code for arrays larger than kSIMDThreshold (in builtins that have
+    /// SIMD implementations).
     pub kSIMDThreshold: i32,
+    // For now, we can vectorize if:
+    //   - SSE3/AVX are present (x86/x64). Note that if __AVX__ is defined, then
+    //     __SSE3__ will be as well, so we just check __SSE3__.
+    //   - Neon is present and the architecture is 64-bit (because Neon on 32-bit
+    //     architecture lacks some instructions).
     pub kCanVectorize: bool,
 }
 
@@ -1999,6 +2069,7 @@ impl ArrayIncludesIndexofAssembler {
             receiver,
             rt::EMPTY.as_ptr(),
         ));
+        // JSArray length is always a positive Smi for fast arrays.
         let array_length = CodeStubAssembler::LoadFastJSArrayLength(this as *mut CodeStubAssembler, array);
         let array_length_untagged = CodeStubAssembler::PositiveSmiUntag(this as *mut CodeStubAssembler, array_length);
         {
@@ -3899,6 +3970,7 @@ impl ArrayIncludesIndexofAssembler {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-array.prototype.includes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayIncludesAssembler {
@@ -3914,6 +3986,7 @@ impl ArrayIncludesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ArrayIncludesIndexofAssembler::ctor(this as *mut ArrayIncludesIndexofAssembler, state);
+        // https://tc39.es/ecma262/#sec-array.prototype.includes
     }
 
     pub unsafe fn GenerateArrayIncludesImpl(this: *mut Self) {
@@ -3943,6 +4016,7 @@ impl ArrayIncludesAssembler {
         index: Builtin_ArrayIncludes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-array.prototype.includes
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3951,6 +4025,7 @@ impl ArrayIncludesAssembler {
         this: *mut Self,
         index: Builtin_ArrayIncludes_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-array.prototype.includes
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -3962,6 +4037,7 @@ impl ArrayIncludesAssembler {
 
 impl Generate {
     pub unsafe fn ArrayIncludes(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-array.prototype.includes
         rt::local!(assembler, ArrayIncludesAssembler);
         ArrayIncludesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -4420,6 +4496,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-array.prototype.indexof
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayIndexOfAssembler {
@@ -4435,6 +4512,7 @@ impl ArrayIndexOfAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ArrayIncludesIndexofAssembler::ctor(this as *mut ArrayIncludesIndexofAssembler, state);
+        // https://tc39.es/ecma262/#sec-array.prototype.indexof
     }
 
     pub unsafe fn GenerateArrayIndexOfImpl(this: *mut Self) {
@@ -4464,6 +4542,7 @@ impl ArrayIndexOfAssembler {
         index: Builtin_ArrayIndexOf_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-array.prototype.indexof
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -4472,6 +4551,7 @@ impl ArrayIndexOfAssembler {
         this: *mut Self,
         index: Builtin_ArrayIndexOf_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-array.prototype.indexof
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -4483,6 +4563,7 @@ impl ArrayIndexOfAssembler {
 
 impl Generate {
     pub unsafe fn ArrayIndexOf(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-array.prototype.indexof
         rt::local!(assembler, ArrayIndexOfAssembler);
         ArrayIndexOfAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -4945,6 +5026,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-array.prototype.values
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayPrototypeValuesAssembler {
@@ -4960,6 +5042,7 @@ impl ArrayPrototypeValuesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/ecma262/#sec-array.prototype.values
     }
 
     pub unsafe fn GenerateArrayPrototypeValuesImpl(this: *mut Self) {
@@ -4994,6 +5077,7 @@ impl ArrayPrototypeValuesAssembler {
         index: Builtin_ArrayPrototypeValues_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<NativeContext> {
+        // https://tc39.es/ecma262/#sec-array.prototype.values
         CodeAssembler::Parameter_NativeContext(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5003,6 +5087,7 @@ impl ArrayPrototypeValuesAssembler {
         index: Builtin_ArrayPrototypeValues_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-array.prototype.values
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5012,6 +5097,7 @@ impl ArrayPrototypeValuesAssembler {
 
 impl Generate {
     pub unsafe fn ArrayPrototypeValues(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-array.prototype.values
         rt::local!(assembler, ArrayPrototypeValuesAssembler);
         ArrayPrototypeValuesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5026,6 +5112,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-array.prototype.entries
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayPrototypeEntriesAssembler {
@@ -5041,6 +5128,7 @@ impl ArrayPrototypeEntriesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/ecma262/#sec-array.prototype.entries
     }
 
     pub unsafe fn GenerateArrayPrototypeEntriesImpl(this: *mut Self) {
@@ -5075,6 +5163,7 @@ impl ArrayPrototypeEntriesAssembler {
         index: Builtin_ArrayPrototypeEntries_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<NativeContext> {
+        // https://tc39.es/ecma262/#sec-array.prototype.entries
         CodeAssembler::Parameter_NativeContext(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5084,6 +5173,7 @@ impl ArrayPrototypeEntriesAssembler {
         index: Builtin_ArrayPrototypeEntries_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-array.prototype.entries
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5093,6 +5183,7 @@ impl ArrayPrototypeEntriesAssembler {
 
 impl Generate {
     pub unsafe fn ArrayPrototypeEntries(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-array.prototype.entries
         rt::local!(assembler, ArrayPrototypeEntriesAssembler);
         ArrayPrototypeEntriesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5107,6 +5198,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-array.prototype.keys
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayPrototypeKeysAssembler {
@@ -5122,6 +5214,7 @@ impl ArrayPrototypeKeysAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/ecma262/#sec-array.prototype.keys
     }
 
     pub unsafe fn GenerateArrayPrototypeKeysImpl(this: *mut Self) {
@@ -5156,6 +5249,7 @@ impl ArrayPrototypeKeysAssembler {
         index: Builtin_ArrayPrototypeKeys_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<NativeContext> {
+        // https://tc39.es/ecma262/#sec-array.prototype.keys
         CodeAssembler::Parameter_NativeContext(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5165,6 +5259,7 @@ impl ArrayPrototypeKeysAssembler {
         index: Builtin_ArrayPrototypeKeys_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-array.prototype.keys
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5174,6 +5269,7 @@ impl ArrayPrototypeKeysAssembler {
 
 impl Generate {
     pub unsafe fn ArrayPrototypeKeys(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-array.prototype.keys
         rt::local!(assembler, ArrayPrototypeKeysAssembler);
         ArrayPrototypeKeysAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5188,6 +5284,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayIteratorPrototypeNextAssembler {
@@ -5205,6 +5302,7 @@ impl ArrayIteratorPrototypeNextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
     }
 
     pub unsafe fn GenerateArrayIteratorPrototypeNextImpl(this: *mut Self) {
@@ -5343,6 +5441,7 @@ impl ArrayIteratorPrototypeNextAssembler {
         let _if_detached_typed_array = rt::guard(if_detached_typed_array);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_array);
         {
+            // If {array} is a JSArray, then the {index} must be in Unsigned32 range.
             TypedCodeAssemblerVariable_Number::op_assign(
                 var_max_length,
                 CodeAssembler::NumberConstant(&raw mut (*this).base.base_CodeAssembler, kMaxUInt32 as f64),
@@ -5492,6 +5591,7 @@ impl ArrayIteratorPrototypeNextAssembler {
             if_detached_typed_array,
             goto_hint::kNone,
         );
+        // We cannot enter here with either JSArray's or JSTypedArray's.
         // Check that the {index} is within the bounds of the {array}s "length".
         let length = CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
@@ -5514,6 +5614,7 @@ impl ArrayIteratorPrototypeNextAssembler {
             rt::EMPTY.as_ptr(),
         ));
         CodeStubAssembler::GotoIfNumberGreaterThanOrEqual(this as *mut CodeStubAssembler, index, length, set_done);
+        // Detached typed array must have length 0.
         TorqueGeneratedExportedMacrosAssembler::StoreJSArrayIteratorNextIndex(
             &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
             iterator,
@@ -5726,6 +5827,7 @@ impl ArrayIteratorPrototypeNextAssembler {
         index: Builtin_ArrayIteratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5735,6 +5837,7 @@ impl ArrayIteratorPrototypeNextAssembler {
         index: Builtin_ArrayIteratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5744,6 +5847,7 @@ impl ArrayIteratorPrototypeNextAssembler {
 
 impl Generate {
     pub unsafe fn ArrayIteratorPrototypeNext(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
         rt::local!(assembler, ArrayIteratorPrototypeNextAssembler);
         ArrayIteratorPrototypeNextAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -6222,6 +6326,8 @@ impl ArrayConstructorImplAssembler {
             ArrayConstructorDescriptor::kAllocationSite,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_44062.p() }),
         );
+        // Initial map for the builtin Array functions should be Map.
+        // We should either have undefined or a valid AllocationSite
         // "Enter" the context of the Array function.
         let context = CodeAssembler_CheckedNode_Object_1::to_TNode_Context(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
@@ -6691,6 +6797,7 @@ impl Generate {
     }
 }
 
+/// The ArrayNoArgumentConstructor builtin family.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayNoArgumentConstructor_PackedSmi_DontOverrideAssembler {
@@ -6708,9 +6815,11 @@ impl ArrayNoArgumentConstructor_PackedSmi_DontOverrideAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ArrayBuiltinsAssembler::ctor(this as *mut ArrayBuiltinsAssembler, state);
+        // The ArrayNoArgumentConstructor builtin family.
     }
 
     pub unsafe fn GenerateArrayNoArgumentConstructor_PackedSmi_DontOverrideImpl(this: *mut Self) {
+        // The ArrayNoArgumentConstructor builtin family.
         ArrayBuiltinsAssembler::GenerateArrayNoArgumentConstructor(
             this as *mut ArrayBuiltinsAssembler,
             PACKED_SMI_ELEMENTS,
@@ -6724,6 +6833,7 @@ impl ArrayNoArgumentConstructor_PackedSmi_DontOverrideAssembler {
 
 impl Generate {
     pub unsafe fn ArrayNoArgumentConstructor_PackedSmi_DontOverride(state: *mut CodeAssemblerState) {
+        // The ArrayNoArgumentConstructor builtin family.
         rt::local!(assembler, ArrayNoArgumentConstructor_PackedSmi_DontOverrideAssembler);
         ArrayNoArgumentConstructor_PackedSmi_DontOverrideAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -7241,6 +7351,7 @@ impl Generate {
     }
 }
 
+/// The ArraySingleArgumentConstructor builtin family.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArraySingleArgumentConstructor_PackedSmi_DontOverrideAssembler {
@@ -7258,9 +7369,11 @@ impl ArraySingleArgumentConstructor_PackedSmi_DontOverrideAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         ArrayBuiltinsAssembler::ctor(this as *mut ArrayBuiltinsAssembler, state);
+        // The ArraySingleArgumentConstructor builtin family.
     }
 
     pub unsafe fn GenerateArraySingleArgumentConstructor_PackedSmi_DontOverrideImpl(this: *mut Self) {
+        // The ArraySingleArgumentConstructor builtin family.
         ArrayBuiltinsAssembler::GenerateArraySingleArgumentConstructor(
             this as *mut ArrayBuiltinsAssembler,
             PACKED_SMI_ELEMENTS,
@@ -7274,6 +7387,7 @@ impl ArraySingleArgumentConstructor_PackedSmi_DontOverrideAssembler {
 
 impl Generate {
     pub unsafe fn ArraySingleArgumentConstructor_PackedSmi_DontOverride(state: *mut CodeAssemblerState) {
+        // The ArraySingleArgumentConstructor builtin family.
         rt::local!(assembler, ArraySingleArgumentConstructor_PackedSmi_DontOverrideAssembler);
         ArraySingleArgumentConstructor_PackedSmi_DontOverrideAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -7806,7 +7920,7 @@ impl SlowBoilerplateCloneAssembler {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
     }
 
-    // If `item` is an object or an array, deep-clone it and jump to `cloned`.
+    /// If `item` is an object or an array, deep-clone it and jump to `cloned`.
     #[inline]
     pub unsafe fn CloneIfObjectOrArray(
         this: *mut Self,
@@ -7887,6 +8001,7 @@ impl SlowBoilerplateCloneAssembler {
                 )),
             ),
         );
+        // Ensure we're consuming the AllocationSites in the correct order.
         let clone_and_next_allocation_site =
             CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<Object, Object, PairT<Object, Object>>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -8533,6 +8648,9 @@ impl CreateArrayFromSlowBoilerplateHelperAssembler {
         );
         let length =
             CodeStubAssembler::LoadFixedArrayBaseLengthAsUint32(&raw mut (*this).base.base, boilerplate_elements);
+        // If the array contains other arrays (either directly or inside objects),
+        // the AllocationSite tree is stored as a list (AllocationSite::nested_site)
+        // in pre-order. See AllocationSiteUsageContext.
         rt::local!(current_allocation_site, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             current_allocation_site,
@@ -8819,6 +8937,12 @@ impl CreateObjectFromSlowBoilerplateHelperAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
+        // Fix up the object properties and elements and consume the correct amount of
+        // AllocationSites. To iterate the AllocationSites in the correct order, we
+        // need to first iterate the in-object properties and then the elements.
+
+        // Assert that there aren't any out of object properties (if there are, we
+        // must have bailed out already):
         // In-object properties:
         let loop_body =
             CreateObjectFromSlowBoilerplateHelperAssembler_GenerateCreateObjectFromSlowBoilerplateHelperImpl_Lambda {
@@ -9075,7 +9199,9 @@ impl ArrayBuiltinsAssembler {
             >(
                 this as *mut CodeAssembler,
                 func.to_Node_ptr(),
-                __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+                __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(
+                    /* <return> String */ MachineType::AnyTagged(),
+                ),
                 __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<ExternalReference>>(
                     MachineType::Pointer(),
                     isolate_ptr,

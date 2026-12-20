@@ -7,17 +7,19 @@
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_value::Value;
 
-// *
-// An instance of the built-in Promise constructor.
+// Defined using gn arg `v8_promise_internal_field_count`.
+
+/// *
+/// An instance of the built-in Promise constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Promise {
     pub _empty: u8,
 }
 
-// *
-// State of the promise. Each value corresponds to one of the possible values
-// of the [[PromiseState]] field.
+/// *
+/// State of the promise. Each value corresponds to one of the possible values
+/// of the [[PromiseState]] field.
 pub type Promise_PromiseState = u32;
 impl Promise {
     pub const kPending: Promise_PromiseState = 0;
@@ -35,21 +37,21 @@ impl Promise {
     pub const kEmbedderFieldCount: i32 = 0;
 }
 
-// *
-// PromiseHook with type kInit is called when a new promise is
-// created. When a new promise is created as part of the chain in the
-// case of Promise.then or in the intermediate promises created by
-// Promise.{race, all}/AsyncFunctionAwait, we pass the parent promise
-// otherwise we pass undefined.
-//
-// PromiseHook with type kResolve is called at the beginning of
-// resolve or reject function defined by CreateResolvingFunctions.
-//
-// PromiseHook with type kBefore is called at the beginning of the
-// PromiseReactionJob.
-//
-// PromiseHook with type kAfter is called right at the end of the
-// PromiseReactionJob.
+/// *
+/// PromiseHook with type kInit is called when a new promise is
+/// created. When a new promise is created as part of the chain in the
+/// case of Promise.then or in the intermediate promises created by
+/// Promise.{race, all}/AsyncFunctionAwait, we pass the parent promise
+/// otherwise we pass undefined.
+///
+/// PromiseHook with type kResolve is called at the beginning of
+/// resolve or reject function defined by CreateResolvingFunctions.
+///
+/// PromiseHook with type kBefore is called at the beginning of the
+/// PromiseReactionJob.
+///
+/// PromiseHook with type kAfter is called right at the end of the
+/// PromiseReactionJob.
 pub type PromiseHookType = i32;
 pub mod promise_hook_type {
     pub const kInit: i32 = 0;
@@ -58,7 +60,7 @@ pub mod promise_hook_type {
     pub const kAfter: i32 = 3;
 }
 
-// --- Promise Reject Callback ---
+/// --- Promise Reject Callback ---
 pub type PromiseRejectEvent = u32;
 pub const kPromiseRejectWithNoHandler: PromiseRejectEvent = 0;
 pub const kPromiseHandlerAddedAfterReject: PromiseRejectEvent = 1;

@@ -67,10 +67,10 @@ impl __tree_b5b3 {
             allocator_traits::<allocator<__tree_node_8d61>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_8d61>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_5a06(unique_ptr_4e76::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_4e76::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -96,7 +96,7 @@ impl __tree_b5b3___emplace_unique_c2bb_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_b5b3::__construct_node_6ed4((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_b5b3::__insert_node_at(
                 (*this).this_,
                 *parent,

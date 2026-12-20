@@ -116,6 +116,8 @@ impl MaglevCompilationUnit {
                 &mut (*this).bytecode_.compiler_op_arrow_const_2886b(),
             ));
         (*this).inlining_depth_ = if caller.is_null() { 0 } else { (*caller).inlining_depth_.wrapping_add(1) };
+        // Check that the parameter count in the bytecode and in the shared function
+        // info are consistent.
         if !caller.is_null() {
             Self::InitializeSpecializationContextForInlined(this, context, function);
         }
@@ -384,14 +386,14 @@ impl MaglevCompilationUnit {
     }
 }
 
-// Bundles a static ScopeInfoRef with the distance (in Context::previous() hops)
-// from this scope to MaglevCompilationUnit::specialization_context().
-// - If specialization_context_distance() has a value, walking outward that many
-//   steps reaches the unit's specialization context.
-// - If specialization_context_distance() is std::nullopt (stored compactly as
-//   kNoDistance to keep sizeof(ContextScopeInfo) == 16), either the unit has no
-//   specialization context, or we have walked outward past the specialization
-//   context.
+/// Bundles a static ScopeInfoRef with the distance (in Context::previous() hops)
+/// from this scope to MaglevCompilationUnit::specialization_context().
+/// - If specialization_context_distance() has a value, walking outward that many
+///   steps reaches the unit's specialization context.
+/// - If specialization_context_distance() is std::nullopt (stored compactly as
+///   kNoDistance to keep sizeof(ContextScopeInfo) == 16), either the unit has no
+///   specialization context, or we have walked outward past the specialization
+///   context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextScopeInfo {
@@ -405,6 +407,7 @@ impl ContextScopeInfo {
         Self { scope_info_: OptionalRef::<ScopeInfoRef>::new(), specialization_context_distance_: Self::kNoDistance }
     }
 
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self {
         Self { scope_info_: OptionalRef::<ScopeInfoRef>::new(), specialization_context_distance_: Self::kNoDistance }
@@ -501,8 +504,8 @@ impl ContextScopeInfo {
 
 pub static ContextScopeInfo_kNoDistance_: rt::Const<usize> = rt::Const::new(ContextScopeInfo::kNoDistance);
 
-// Per-unit data, i.e. once per top-level function and once per inlined
-// function.
+/// Per-unit data, i.e. once per top-level function and once per inlined
+/// function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevCompilationUnit {

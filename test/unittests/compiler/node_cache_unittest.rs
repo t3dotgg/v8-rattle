@@ -273,7 +273,7 @@ impl NodeCacheTest_Int32Constant_five_Test {
         let mut constants: [i32; 5] = [i32::MIN, -77, 0, 1, -1];
         rt::local!(nodes, [*mut Node; size_of::<[i8; 5]>()]);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const constants) {
             let k = *(&raw mut constants as *mut i32).add(i);
             let node = TFGraph::NewNode(
                 GraphTest::graph(this as *mut GraphTest),
@@ -285,7 +285,7 @@ impl NodeCacheTest_Int32Constant_five_Test {
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const constants) {
             let k = *(&raw mut constants as *mut i32).add(i);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -960,7 +960,7 @@ impl NodeCacheTest_GetCachedNodes_int32_Test {
         let mut constants: [i32; 22] =
             [0, 311, 12, 13, 14, 555, -555, -44, -33, -22, -11, 0, 311, 311, 412, 412, 11, 11, -33, -33, -22, -11];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(&raw const constants) {
             let k = *(&raw mut constants as *mut i32).add(i);
             let pos = NodeCache::<i32>::Find(cache, k);
             if !(*pos).is_null() {
@@ -1147,7 +1147,7 @@ impl NodeCacheTest_GetCachedNodes_int64_Test {
         let mut constants: [isize; 22] =
             [0, 311, 12, 13, 14, 555, -555, -44, -33, -22, -11, 0, 311, 311, 412, 412, 11, 11, -33, -33, -22, -11];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(&raw const constants) {
             let k = *(&raw mut constants as *mut isize).add(i);
             let pos = NodeCache::<isize>::Find_isize(cache, k);
             if !(*pos).is_null() {

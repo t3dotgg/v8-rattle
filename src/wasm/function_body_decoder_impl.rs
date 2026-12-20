@@ -286,9 +286,9 @@ pub static GetStoreType_kStoreTypes: rt::Const<[StoreType; 9]> = rt::Const::new(
     StoreType { val_: StoreType::kI64Store32 },
 ]);
 
-// Decoder error with explicit PC and optional format arguments.
-// Depending on the validation tag and the number of arguments, this forwards to
-// a V8_NOINLINE and V8_PRESERVE_MOST method of the decoder.
+/// Decoder error with explicit PC and optional format arguments.
+/// Depending on the validation tag and the number of arguments, this forwards to
+/// a V8_NOINLINE and V8_PRESERVE_MOST method of the decoder.
 #[inline(always)]
 pub unsafe fn wasm_DecodeError_Decoder_ptr_u8_ptr_i8_ptr_i8_ptr_ref_i8_ptr_ref_28bd5(
     decoder: *mut Decoder,
@@ -299,6 +299,9 @@ pub unsafe fn wasm_DecodeError_Decoder_ptr_u8_ptr_i8_ptr_i8_ptr_ref_i8_ptr_ref_2
     args_6: *const i8,
     args_7: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_c9a5(decoder, pc, str_, args, args_5, args_6, args_7);
 }
 
@@ -310,6 +313,9 @@ pub unsafe fn wasm_DecodeError_Decoder_ptr_u8_ptr_i8_ptr_i8_ptr_ref_i8_ptr_ref_f
     args: *const i8,
     args_5: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_const_i8_ptr_u8_ptr(decoder, pc, str_, args, args_5);
 }
 
@@ -324,6 +330,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_i8_ptr_ref_i32_ref_i8(
     args_7: *const i8,
     args_8: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_i32_e1b1(decoder, pc, str_, args, args_5, args_6, args_7, args_8);
 }
 
@@ -334,6 +343,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_i8_ptr_ref_182(
     str_: *const i8,
     args: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_u8_ptr(decoder, pc, str_, args);
 }
 
@@ -344,6 +356,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_T_182(
     str_: *const i8,
     args: u8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u8_ptr_i8_ptr_T_330(decoder, pc, str_, args);
 }
 
@@ -354,6 +369,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_isize_ref_182(
     str_: *const i8,
     args: isize,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_isize_u8_ptr(decoder, pc, str_, args);
 }
 
@@ -365,6 +383,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_u8_ref_u8_ref_182(
     args: u8,
     args_5: u8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u8_ptr_i8_ptr_u8_T_330(decoder, pc, str_, args, args_5);
 }
 
@@ -376,6 +397,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_u32_ref_usize_ref_182(
     args: u32,
     args_5: usize,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_usize_u8_ptr(decoder, pc, str_, args, args_5);
 }
 
@@ -387,6 +411,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_u32_ref_u32_ref_182(
     args: u32,
     args_5: u32,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_u32_u8_ptr(decoder, pc, str_, args, args_5);
 }
 
@@ -398,6 +425,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_u32_ref_i8_ptr_ref_18(
     args: u32,
     args_5: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_const_i8_ptr_u8_ptr(decoder, pc, str_, args, args_5);
 }
 
@@ -408,6 +438,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_u32_ref_182(
     str_: *const i8,
     args: u32,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_u8_ptr(decoder, pc, str_, args);
 }
 
@@ -418,6 +451,9 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_usize_ref_182(
     str_: *const i8,
     args: usize,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_usize_u8_ptr(decoder, pc, str_, args);
 }
 
@@ -428,17 +464,23 @@ pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_ModuleTypeIndex_ref_1(
     str_: *const i8,
     args: ModuleTypeIndex,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_ModuleTypeIndex_u8_ptr(decoder, pc, str_, args);
 }
 
 #[inline(always)]
 pub unsafe fn DecodeError_Decoder_ptr_u8_ptr_i8_ptr_182(decoder: *mut Decoder, pc: *const u8, str_: *const i8) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::error_u8_ptr(decoder, pc, str_);
 }
 
-// Decoder error without explicit PC and with optional format arguments.
-// Depending on the validation tag and the number of arguments, this forwards to
-// a V8_NOINLINE and V8_PRESERVE_MOST method of the decoder.
+/// Decoder error without explicit PC and with optional format arguments.
+/// Depending on the validation tag and the number of arguments, this forwards to
+/// a V8_NOINLINE and V8_PRESERVE_MOST method of the decoder.
 #[inline(always)]
 pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_i8_ptr_ref_i8_ptr(
     decoder: *mut Decoder,
@@ -447,6 +489,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_i8_ptr_ref_i8_ptr(
     args_4: *const i8,
     args_5: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_ece1(decoder, str_, args, args_4, args_5);
 }
 
@@ -457,6 +502,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_i8_ptr_ref_199(
     args: *const i8,
     args_4: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_const_i8_ptr(decoder, str_, args, args_4);
 }
 
@@ -468,6 +516,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_i32_ref_i32_ref_1(
     args_4: i32,
     args_5: i32,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_i32_i32(decoder, str_, args, args_4, args_5);
 }
 
@@ -480,6 +531,9 @@ pub unsafe fn wasm_DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_u32_ref_i8_ptr_re_a
     args_5: *const i8,
     args_6: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_u32_dfa5(decoder, str_, args, args_4, args_5, args_6);
 }
 
@@ -491,6 +545,9 @@ pub unsafe fn wasm_DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_u32_ref_i8_ptr_re_0
     args_4: u32,
     args_5: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_u32_const_i8_ptr(decoder, str_, args, args_4, args_5);
 }
 
@@ -503,6 +560,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_u32_ref_u32_ref_i(
     args_5: u32,
     args_6: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_u32_0ebb(decoder, str_, args, args_4, args_5, args_6);
 }
 
@@ -514,6 +574,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_u32_ref_u32_ref_1(
     args_4: u32,
     args_5: u32,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_u32_u32_i8_ptr_i8_ptr_u32_u32_325(decoder, str_, args, args_4, args_5);
 }
 
@@ -524,6 +587,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_u32_ref_199(
     args: *const i8,
     args_4: u32,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_u32_i8_ptr_i8_ptr_u32_325(decoder, str_, args, args_4);
 }
 
@@ -535,6 +601,9 @@ pub unsafe fn wasm_DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_ModuleTypeIndex_r_7
     args_4: ModuleTypeIndex,
     args_5: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_021a(decoder, str_, args, args_4, args_5);
 }
 
@@ -547,11 +616,17 @@ pub unsafe fn wasm_DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_ModuleTypeIndex_r_1
     args_5: u32,
     args_6: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr_dc0c(decoder, str_, args, args_4, args_5, args_6);
 }
 
 #[inline(always)]
 pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_i8_ptr_ref_199(decoder: *mut Decoder, str_: *const i8, args: *const i8) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_const_i8_ptr(decoder, str_, args);
 }
 
@@ -563,6 +638,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_u32_ref_i8_ptr_ref_i8_ptr_re(
     args_4: *const i8,
     args_5: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_const_i8_ptr_const_i8_ptr(decoder, str_, args, args_4, args_5);
 }
 
@@ -574,6 +652,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_u32_ref_i8_ptr_ref_u32_ref_1(
     args_4: *const i8,
     args_5: u32,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_const_i8_ptr_u32_i8_ptr_u32_i8_ptr_u32_325(decoder, str_, args, args_4, args_5);
 }
 
@@ -584,6 +665,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_u32_ref_i8_ptr_ref_199(
     args: u32,
     args_4: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_const_i8_ptr(decoder, str_, args, args_4);
 }
 
@@ -595,6 +679,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_u32_ref_u32_ref_i8_ptr_ref_1(
     args_4: u32,
     args_5: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_u32_const_i8_ptr(decoder, str_, args, args_4, args_5);
 }
 
@@ -605,6 +692,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_u32_ref_u32_ref_199(
     args: u32,
     args_4: u32,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_u32_i8_ptr_u32_u32_325(decoder, str_, args, args_4);
 }
 
@@ -615,11 +705,17 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_u32_ref_usize_ref_199(
     args: u32,
     args_4: usize,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32_usize(decoder, str_, args, args_4);
 }
 
 #[inline(always)]
 pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_u32_ref_199(decoder: *mut Decoder, str_: *const i8, args: u32) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_u32(decoder, str_, args);
 }
 
@@ -630,6 +726,9 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_ModuleTypeIndex_ref_i8_ptr_r(
     args: ModuleTypeIndex,
     args_4: *const i8,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_ModuleTypeIndex_const_i8_ptr(decoder, str_, args, args_4);
 }
 
@@ -639,21 +738,35 @@ pub unsafe fn DecodeError_Decoder_ptr_i8_ptr_ModuleTypeIndex_ref_199(
     str_: *const i8,
     args: ModuleTypeIndex,
 ) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_ModuleTypeIndex(decoder, str_, args);
 }
 
 #[inline(always)]
 pub unsafe fn DecodeError_SwitchKind_ref(decoder: *mut Decoder, str_: *const i8, args: SwitchKind) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_SwitchKind(decoder, str_, args);
 }
 
 #[inline(always)]
 pub unsafe fn DecodeError_WasmOpcode_ref(decoder: *mut Decoder, str_: *const i8, args: WasmOpcode) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
     Decoder::errorf_WasmOpcode(decoder, str_, args);
 }
 
 #[inline(always)]
-pub unsafe fn DecodeError(decoder: *mut Decoder, str_: *const i8) { Decoder::error_i8_ptr(decoder, str_); }
+pub unsafe fn DecodeError(decoder: *mut Decoder, str_: *const i8) {
+    // Decode errors can only happen if we are validating; the compiler should
+    // know this e.g. from the VALIDATE macro, but this assumption tells it again
+    // that this path is impossible.
+    Decoder::error_i8_ptr(decoder, str_);
+}
 
 pub unsafe fn read_heap_type_FullValidationTag(
     decoder: *mut Decoder,
@@ -888,6 +1001,8 @@ pub unsafe fn read_heap_type_FullValidationTag(
                     );
                     return pair::<HeapType, u32>::__Cr_new_IndependentHeapType_ref_i32_0_IndependentHeapType_ref_i32_ref_155_d87a3(kWasmBottom, 0);
                 }
+                // 'exact' is a single-byte prefix followed by a concrete type index
+                // encoded as a (potentially multi-byte) u32v.
                 let mut parts_2 = Decoder::read_u32v_FullValidationTag(decoder, pc.add(1), c"type index".as_ptr());
                 let nested_index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
                 let index_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
@@ -1166,6 +1281,8 @@ pub unsafe fn read_heap_type_NoValidationTag(
                     );
                     return pair::<HeapType, u32>::__Cr_new_IndependentHeapType_ref_i32_0_IndependentHeapType_ref_i32_ref_155_d87a3(kWasmBottom, 0);
                 }
+                // 'exact' is a single-byte prefix followed by a concrete type index
+                // encoded as a (potentially multi-byte) u32v.
                 let mut parts_2 =
                     Decoder::read_u32v_NoValidationTag(decoder, pc.add(1), Decoder_NoName::new(c"type index".as_ptr()));
                 let nested_index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
@@ -1212,9 +1329,9 @@ pub unsafe fn read_heap_type_NoValidationTag(
     )
 }
 
-// Read a value type starting at address {pc} using {decoder}.
-// No bytes are consumed.
-// Returns the read value type and the number of bytes read (a.k.a. length).
+/// Read a value type starting at address {pc} using {decoder}.
+/// No bytes are consumed.
+/// Returns the read value type and the number of bytes read (a.k.a. length).
 pub unsafe fn read_value_type_FullValidationTag(
     decoder: *mut Decoder,
     pc: *const u8,
@@ -1370,6 +1487,9 @@ pub unsafe fn read_value_type_FullValidationTag(
             }
             return pair::<ValueType, u32>::new_IndependentValueType_ref_i32_0(kWasmS128, 1);
         }
+        // Although these codes are included in ValueTypeCode, they technically
+        // do not correspond to value types and are only used in specific
+        // contexts. The caller of this function is responsible for handling them.
         kVoidCode | kI8Code | kI16Code | kF16Code | kExactCode => {
             // Fall through to the error reporting below.
         }
@@ -1538,6 +1658,9 @@ pub unsafe fn read_value_type_NoValidationTag(
             }
             return pair::<ValueType, u32>::new_IndependentValueType_ref_i32_0(kWasmS128, 1);
         }
+        // Although these codes are included in ValueTypeCode, they technically
+        // do not correspond to value types and are only used in specific
+        // contexts. The caller of this function is responsible for handling them.
         kVoidCode | kI8Code | kI16Code | kF16Code | kExactCode => {
             // Fall through to the error reporting below.
         }
@@ -1591,7 +1714,7 @@ pub unsafe fn ValidateValueType<const N: bool>(
     ValidateHeapType::<N>(decoder, pc, module, type_.heap_type())
 }
 
-// Updates {unfinished_type} in-place using information from {module}.
+/// Updates {unfinished_type} in-place using information from {module}.
 pub unsafe fn Populate(unfinished_type: *mut HeapType, module: *const WasmModule) {
     if !(*unfinished_type).base.has_index() {
         return;
@@ -1604,7 +1727,7 @@ pub unsafe fn Populate(unfinished_type: *mut HeapType, module: *const WasmModule
     );
 }
 
-// Updates {unfinished_type} in-place using information from {module}.
+/// Updates {unfinished_type} in-place using information from {module}.
 pub unsafe fn Populate_ValueType_ptr(unfinished_type: *mut ValueType, module: *const WasmModule) {
     if !(*unfinished_type).base.has_index() {
         return;
@@ -1621,7 +1744,7 @@ pub type DecodingMode = u32;
 pub const kFunctionBody: DecodingMode = 0;
 pub const kConstantExpression: DecodingMode = 1;
 
-// Helpers for decoding different kinds of immediates which follow bytecodes.
+/// Helpers for decoding different kinds of immediates which follow bytecodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImmI32Immediate {
@@ -1820,8 +1943,8 @@ impl BrOnCastImmediate {
     }
 }
 
-// Parent class for all Immediates which read a u32v index value in their
-// constructor.
+/// Parent class for all Immediates which read a u32v index value in their
+/// constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IndexImmediate {
@@ -2397,11 +2520,11 @@ impl SelectTypeImmediate {
 #[derive(Clone, Copy)]
 pub struct BlockTypeImmediate {
     pub length: u32,
-    // After decoding, either {sig_index} is set XOR {sig} points to
-    // {single_return_sig_storage}.
+    /// After decoding, either {sig_index} is set XOR {sig} points to
+    /// {single_return_sig_storage}.
     pub sig_index: ModuleTypeIndex,
     pub sig: Signature<ValueType>,
-    // Internal field, potentially pointed to by {sig}. Do not access directly.
+    /// Internal field, potentially pointed to by {sig}. Do not access directly.
     pub single_return_sig_storage: [ValueType; 1],
 }
 
@@ -2418,9 +2541,11 @@ impl BlockTypeImmediate {
         (*this).length = 1;
         (*this).sig_index = ModuleTypeIndex::Invalid();
         (*this).sig = Signature::<ValueType>::new(0, 0, &raw mut (*this).single_return_sig_storage as *const ValueType);
-        rt::construct_array(&raw mut (*this).single_return_sig_storage as *mut ValueType, 1usize, |e_1| {
-            *e_1 = ValueType::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).single_return_sig_storage as *mut ValueType,
+            rt::len(&raw const (*this).single_return_sig_storage),
+            |e_1| *e_1 = ValueType::new(),
+        );
         let mut block_type: isize = 0;
         let mut t_3 = Decoder::read_i33v_FullValidationTag(decoder, pc, c"block type".as_ptr());
         tuple_isize_ref_u32_ref::op_assign_isize_u32_0(
@@ -2467,9 +2592,11 @@ impl BlockTypeImmediate {
         (*this).length = 1;
         (*this).sig_index = ModuleTypeIndex::Invalid();
         (*this).sig = Signature::<ValueType>::new(0, 0, &raw mut (*this).single_return_sig_storage as *const ValueType);
-        rt::construct_array(&raw mut (*this).single_return_sig_storage as *mut ValueType, 1usize, |e_1| {
-            *e_1 = ValueType::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).single_return_sig_storage as *mut ValueType,
+            rt::len(&raw const (*this).single_return_sig_storage),
+            |e_1| *e_1 = ValueType::new(),
+        );
         let mut block_type: isize = 0;
         let mut t_3 = Decoder::read_i33v_NoValidationTag(decoder, pc, Decoder_NoName::new(c"block type".as_ptr()));
         tuple_isize_ref_u32_ref::op_assign_isize_u32_0(
@@ -2771,14 +2898,16 @@ impl BranchTableImmediate {
     }
 }
 
-// A helper to iterate over a branch table.
+/// A helper to iterate over a branch table.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchTableIterator<ValidationTag> {
     pub decoder_: *mut Decoder,
     pub start_: *const u8,
     pub pc_: *const u8,
+    /// the current index.
     pub index_: u32,
+    /// the count of entries, not including default.
     pub table_count_: u32,
     pub _of: std::marker::PhantomData<ValidationTag>,
 }
@@ -2787,15 +2916,15 @@ impl<ValidationTag: Copy> BranchTableIterator<ValidationTag> {
     #[inline]
     pub unsafe fn cur_index(this: *const Self) -> u32 { (*this).index_ }
 
-    // Returns false if we are at the end of the table or if the decoder is in a
-    // `failed()` state, e.g., because the decoder interface bailed out.
+    /// Returns false if we are at the end of the table or if the decoder is in a
+    /// `failed()` state, e.g., because the decoder interface bailed out.
     #[inline]
     pub unsafe fn has_next(this: *const Self) -> bool {
         Decoder::ok((*this).decoder_) && (*this).index_ <= (*this).table_count_
     }
 
-    // Length, including the length of the {BranchTableImmediate}, but not the
-    // opcode. Must be called after consuming the table entries.
+    /// Length, including the length of the {BranchTableImmediate}, but not the
+    /// opcode. Must be called after consuming the table entries.
     #[inline]
     pub unsafe fn length(this: *const Self) -> u32 { rt::ptr_diff((*this).pc_, (*this).start_) as u32 }
 
@@ -2848,14 +2977,14 @@ impl BranchTableIterator<Decoder_NoValidationTag> {
 #[derive(Clone, Copy)]
 pub struct CatchCase {
     pub kind: CatchKind,
-    // The union contains a TagIndexImmediate iff kind == kCatch or kind ==
-    // kCatchRef.
+    /// The union contains a TagIndexImmediate iff kind == kCatch or kind ==
+    /// kCatchRef.
     pub maybe_tag: CatchCase_MaybeTagIndex,
     pub br_imm: BranchDepthImmediate,
 }
 
-// The union contains a TagIndexImmediate iff kind == kCatch or kind ==
-// kCatchRef.
+/// The union contains a TagIndexImmediate iff kind == kCatch or kind ==
+/// kCatchRef.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CatchCase_MaybeTagIndex {
@@ -2867,29 +2996,31 @@ impl CatchCase_MaybeTagIndex {
     pub unsafe fn empty(&self) -> *mut u8 { &raw const *self as *mut u8 }
 }
 
-// A helper to iterate over a try table.
+/// A helper to iterate over a try table.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryTableIterator<ValidationTag> {
     pub decoder_: *mut Decoder,
     pub start_: *const u8,
     pub pc_: *const u8,
+    /// the current index.
     pub index_: u32,
+    /// the count of entries, not including default.
     pub table_count_: u32,
     pub _of: std::marker::PhantomData<ValidationTag>,
 }
 
 impl<ValidationTag: Copy> TryTableIterator<ValidationTag> {
-    // Returns false if we are at the end of the table or if the decoder is in a
-    // `failed()` state, e.g., because the decoder interface bailed out.
+    /// Returns false if we are at the end of the table or if the decoder is in a
+    /// `failed()` state, e.g., because the decoder interface bailed out.
     #[inline]
     pub unsafe fn has_next(this: *const Self) -> bool {
         Decoder::ok((*this).decoder_) && (*this).index_ < (*this).table_count_
     }
 
-    // Length, including the length of the {TryTableImmediate}, but not the
-    // opcode. Must be called after consuming the table entries and before the
-    // interface call (in case that leaves the decoder in failed state).
+    /// Length, including the length of the {TryTableImmediate}, but not the
+    /// opcode. Must be called after consuming the table entries and before the
+    /// interface call (in case that leaves the decoder in failed state).
     #[inline]
     pub unsafe fn length(this: *const Self) -> u32 { rt::ptr_diff((*this).pc_, (*this).start_) as u32 }
 
@@ -3008,7 +3139,9 @@ impl EffectHandlerTableImmediate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandlerCase {
+    /// Regular handler or a switch site.
     pub kind: SwitchKind,
+    /// Tag defining this handler site.
     pub tag: TagIndexImmediate,
     pub maybe_depth: HandlerCase_MaybeHandlerDepth,
 }
@@ -3024,13 +3157,14 @@ impl HandlerCase_MaybeHandlerDepth {
     pub unsafe fn empty(&self) -> *mut u8 { &raw const *self as *mut u8 }
 }
 
-// A helper to iterate over a handler table.
+/// A helper to iterate over a handler table.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EffectHandlerTableIterator<ValidationTag> {
     pub decoder_: *mut Decoder,
     pub start_: *const u8,
     pub pc_: *const u8,
+    /// the current index.
     pub index_: u32,
     pub table_count_: u32,
     pub _of: std::marker::PhantomData<ValidationTag>,
@@ -3040,16 +3174,16 @@ impl<ValidationTag: Copy> EffectHandlerTableIterator<ValidationTag> {
     #[inline]
     pub unsafe fn cur_index(this: *const Self) -> u32 { (*this).index_ }
 
-    // Returns false if we are at the end of the table or if the decoder is in a
-    // `failed()` state, e.g., because the decoder interface bailed out.
+    /// Returns false if we are at the end of the table or if the decoder is in a
+    /// `failed()` state, e.g., because the decoder interface bailed out.
     #[inline]
     pub unsafe fn has_next(this: *const Self) -> bool {
         Decoder::ok((*this).decoder_) && (*this).index_ < (*this).table_count_
     }
 
-    // Length, including the length of the {EffectHandlerTableImmediate}, but not
-    // the opcode. Must be called after consuming the table entries and before the
-    // interface call (in case that leaves the decoder in failed state).
+    /// Length, including the length of the {EffectHandlerTableImmediate}, but not
+    /// the opcode. Must be called after consuming the table entries and before the
+    /// interface call (in case that leaves the decoder in failed state).
     #[inline]
     pub unsafe fn length(this: *const Self) -> u32 { rt::ptr_diff((*this).pc_, (*this).start_) as u32 }
 
@@ -3449,7 +3583,7 @@ impl MemoryAccessImmediate {
     }
 }
 
-// Immediate for SIMD lane operations.
+/// Immediate for SIMD lane operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimdLaneImmediate {
@@ -3469,7 +3603,7 @@ impl SimdLaneImmediate {
     }
 }
 
-// Immediate for SIMD S8x16 shuffle operations.
+/// Immediate for SIMD S8x16 shuffle operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Simd128Immediate {
@@ -3813,7 +3947,7 @@ impl PcForErrors_1 {
     pub unsafe fn set_pc_for_errors(this: *mut Self, pc: *const u8) { (*this).pc_for_errors = pc; }
 }
 
-// An entry on the value stack.
+/// An entry on the value stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueBase_FullValidationTag {
@@ -3858,9 +3992,10 @@ impl ValueBase_NoValidationTag {
 #[derive(Clone, Copy)]
 pub struct Merge<Value, T> {
     pub arity: u32,
+    /// Initialize {array} with {nullptr}.
     pub vals: T,
-    // Tracks whether this merge was ever reached. Uses precise reachability, like
-    // Reachability::kReachable.
+    /// Tracks whether this merge was ever reached. Uses precise reachability, like
+    /// Reachability::kReachable.
     pub reached: bool,
     pub _of: std::marker::PhantomData<Value>,
 }
@@ -3970,23 +4105,27 @@ pub const kControlTryCatch: ControlKind = 6;
 pub const kControlTryCatchAll: ControlKind = 7;
 
 pub type Reachability = u8;
+/// reachable code.
 pub const kReachable: Reachability = 0;
+/// reachable code in unreachable block (implies normal validation).
 pub const kSpecOnlyReachable: Reachability = 1;
+/// code unreachable in its own block (implies polymorphic validation).
 pub const kUnreachable: Reachability = 2;
 
-// An entry on the control stack (i.e. if, block, loop, or try).
+/// An entry on the control stack (i.e. if, block, loop, or try).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_ControlBase_e00a7<Value> {
     pub kind: ControlKind,
     pub reachability: Reachability,
-    // For try-table.
+    /// For try-table.
     pub catch_cases: base_Vector_02473<CatchCase>,
     pub stack_depth: u32,
     pub init_stack_depth: u32,
-    // at the beginning of the construct.
+    /// Depth of the innermost catch containing this
+    /// 'try'.
     pub previous_catch: i32,
-    // Values merged into the start or end of this control construct.
+    /// Values merged into the start or end of this control construct.
     pub start_merge: Merge<Value, wasm_Merge_Union_1366_5accb<Value>>,
     pub end_merge: Merge<Value, wasm_Merge_Union_1366_5accb<Value>>,
     pub might_throw: bool,
@@ -3998,13 +4137,14 @@ pub struct wasm_ControlBase_6524d<Value> {
     pub base: PcForErrors_1,
     pub kind: ControlKind,
     pub reachability: Reachability,
-    // For try-table.
+    /// For try-table.
     pub catch_cases: base_Vector_02473<CatchCase>,
     pub stack_depth: u32,
     pub init_stack_depth: u32,
-    // at the beginning of the construct.
+    /// Depth of the innermost catch containing this
+    /// 'try'.
     pub previous_catch: i32,
-    // Values merged into the start or end of this control construct.
+    /// Values merged into the start or end of this control construct.
     pub start_merge: Merge<Value, wasm_Merge_Union_1366_53d41<Value>>,
     pub end_merge: Merge<Value, wasm_Merge_Union_1366_53d41<Value>>,
     pub might_throw: bool,
@@ -4036,18 +4176,18 @@ impl<Value: Copy> wasm_ControlBase_e00a7<Value> {
         }
     }
 
-    // Check whether the current block is reachable.
+    /// Check whether the current block is reachable.
     #[inline]
     pub unsafe fn reachable(this: *const Self) -> bool { (*this).reachability == kReachable }
 
-    // Check whether the rest of the block is unreachable.
-    // Note that this is different from {!reachable()}, as there is also the
-    // "indirect unreachable state", for which both {reachable()} and
-    // {unreachable()} return false.
+    /// Check whether the rest of the block is unreachable.
+    /// Note that this is different from {!reachable()}, as there is also the
+    /// "indirect unreachable state", for which both {reachable()} and
+    /// {unreachable()} return false.
     #[inline]
     pub unsafe fn unreachable(this: *const Self) -> bool { (*this).reachability == kUnreachable }
 
-    // Return the reachability of new control structs started in this block.
+    /// Return the reachability of new control structs started in this block.
     #[inline]
     pub unsafe fn innerReachability(this: *const Self) -> Reachability {
         if (*this).reachability == kReachable { kReachable } else { kSpecOnlyReachable }
@@ -4184,18 +4324,18 @@ impl<Value: Copy> wasm_ControlBase_6524d<Value> {
     pub unsafe fn is_loop(this: *const Self) -> bool { (*this).kind == kControlLoop }
 }
 
-// This is a global constant invalid instruction trace, to be pointed at by
-// the current instruction trace pointer in the default case
+/// This is a global constant invalid instruction trace, to be pointed at by
+/// the current instruction trace pointer in the default case
 pub const invalid_instruction_trace: pair<u32, u32> = pair::<u32, u32> { first: 0, second: 0 };
 
 pub static invalid_instruction_trace_: rt::Const<pair<u32, u32>> = rt::Const::new(invalid_instruction_trace);
 
-// A fast vector implementation, without implicit bounds checks (see
-// https://crbug.com/1358853).
+/// A fast vector implementation, without implicit bounds checks (see
+/// https://crbug.com/1358853).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastZoneVector<T> {
-    // The array is zone-allocated inside {EnsureMoreCapacity}.
+    /// The array is zone-allocated inside {EnsureMoreCapacity}.
     pub begin_: *mut T,
     pub end_: *mut T,
     pub capacity_end_: *mut T,
@@ -4328,8 +4468,7 @@ impl FastZoneVector<LiftoffCompiler_Control> {
             let mut ptr = (*this).begin_;
             let mut new_ptr = new_begin;
             while ptr != (*this).end_ {
-                let p_1 = new_ptr;
-                LiftoffCompiler_Control::ctor(p_1, ptr);
+                LiftoffCompiler_Control::ctor(new_ptr, ptr);
                 ptr = ptr.add(1);
                 new_ptr = new_ptr.add(1);
             }
@@ -4375,8 +4514,7 @@ impl FastZoneVector<LiftoffCompiler_Control> {
         args_5: *const u8,
         args_6: Reachability,
     ) {
-        let p_1 = (*this).end_;
-        LiftoffCompiler_Control::ctor_Zone_ptr(p_1, args, args_2, args_3, args_4, args_5, args_6);
+        LiftoffCompiler_Control::ctor_Zone_ptr((*this).end_, args, args_2, args_3, args_4, args_5, args_6);
         (*this).end_ = (*this).end_.add(1);
     }
 }
@@ -4408,9 +4546,14 @@ impl FastZoneVector<wasm_ControlBase_6524d<ConstantExpressionInterface_Value>> {
         args_5: *const u8,
         args_6: Reachability,
     ) {
-        let p_1 = (*this).end_;
         wasm_ControlBase_6524d::<ConstantExpressionInterface_Value>::ctor(
-            p_1, args, args_2, args_3, args_4, args_5, args_6,
+            (*this).end_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
         );
         (*this).end_ = (*this).end_.add(1);
     }
@@ -4435,11 +4578,11 @@ impl FastZoneVector<wasm_ControlBase_6524d<ValueBase_FullValidationTag>> {
     }
 }
 
-// Generic Wasm bytecode decoder with utilities for decoding immediates,
-// lengths, etc.
+/// Generic Wasm bytecode decoder with utilities for decoding immediates,
+/// lengths, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmDecoder<ValidationTag, const decoding_mode: u32> {
+pub struct WasmDecoder<ValidationTag, const DECODING_MODE: u32> {
     pub base: Decoder,
     pub zone_: *mut Zone,
     pub local_types_: *mut ValueType,
@@ -4454,10 +4597,10 @@ pub struct WasmDecoder<ValidationTag, const decoding_mode: u32> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmDecoder_vtable<ValidationTag, const decoding_mode: u32> {
-    pub destroy: unsafe fn(*mut WasmDecoder<ValidationTag, decoding_mode>),
-    pub delete: unsafe fn(*mut WasmDecoder<ValidationTag, decoding_mode>),
-    pub onFirstError: unsafe fn(*mut WasmDecoder<ValidationTag, decoding_mode>),
+pub struct WasmDecoder_vtable<ValidationTag, const DECODING_MODE: u32> {
+    pub destroy: unsafe fn(*mut WasmDecoder<ValidationTag, DECODING_MODE>),
+    pub delete: unsafe fn(*mut WasmDecoder<ValidationTag, DECODING_MODE>),
+    pub onFirstError: unsafe fn(*mut WasmDecoder<ValidationTag, DECODING_MODE>),
     pub _of: std::marker::PhantomData<ValidationTag>,
 }
 
@@ -4609,10 +4752,10 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
         }
     }
 
-    // Decodes local definitions in the current decoder.
-    // The decoded locals will be appended to {this->local_types_}.
-    // The decoder's pc is not advanced.
-    // The total length of decoded locals is returned.
+    /// Decodes local definitions in the current decoder.
+    /// The decoded locals will be appended to {this->local_types_}.
+    /// The decoder's pc is not advanced.
+    /// The total length of decoded locals is returned.
     #[inline]
     pub unsafe fn wasm_DecodeLocals_u8_ptr_7ae77(this: *mut Self, pc: *const u8) -> u32 {
         // In a first step, count the number of locals and store the decoded
@@ -4736,10 +4879,10 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
         total_length
     }
 
-    // Returns a BitVector of length {locals_count + 1} representing the set of
-    // variables that are assigned in the loop starting at {pc}. The additional
-    // position at the end of the vector represents possible assignments to
-    // the instance cache.
+    /// Returns a BitVector of length {locals_count + 1} representing the set of
+    /// variables that are assigned in the loop starting at {pc}. The additional
+    /// position at the end of the vector represents possible assignments to
+    /// the instance cache.
     #[inline]
     pub unsafe fn AnalyzeLoopAssignment_WasmDecoder_FullValidationTag_ptr(
         decoder: *mut Self,
@@ -4757,8 +4900,9 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
         // The number of locals_count is augmented by 1 so that the 'locals_count'
         // index can be used to track the instance cache.
         let assigned = Zone::New_BitVector(zone, locals_count.wrapping_add(1) as i32, zone);
-        let mut depth: i32 = -1;
+        // We will increment the depth to 0 when we decode the
         // starting 'loop' opcode.
+        let mut depth: i32 = -1;
         if !loop_is_innermost.is_null() {
             *loop_is_innermost = true;
         }
@@ -4811,12 +4955,13 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
         }
     }
 
-    // Returns the length of the opcode under {pc}.
+    /// Returns the length of the opcode under {pc}.
     #[inline]
     pub unsafe fn OpcodeLength_WasmDecoder_FullValidationTag_ptr(decoder: *mut Self, pc: *const u8) -> u32 {
         let mut opcode = *pc as WasmOpcode;
         let kAcquireReleaseAtomicEnabled = true;
         match opcode {
+            // ********* Control opcodes *********
             kExprUnreachable
             | kExprNop
             | kExprNopForTestingUnsupportedInLiftoff
@@ -4899,9 +5044,11 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 return 1u32.wrapping_add((*imm).base.length);
             }
             kExprThrowRef => return 1,
+            // ********* Sign extension opcodes *********
             kExprI32SExtendI8 | kExprI32SExtendI16 | kExprI64SExtendI8 | kExprI64SExtendI16 | kExprI64SExtendI32 => {
                 return 1;
             }
+            // ********* Core stack switching *******
             kExprContNew => {
                 rt::local!(imm, ContIndexImmediate);
                 ContIndexImmediate::ctor_FullValidationTag(
@@ -5045,6 +5192,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 );
                 return 1u32.wrapping_add((*src).base.length).wrapping_add((*tag).base.length);
             }
+            // ********* Misc opcodes *********
             kExprCallFunction | kExprReturnCall => {
                 rt::local!(imm, CallFunctionImmediate);
                 CallFunctionImmediate::ctor_FullValidationTag(
@@ -5306,6 +5454,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 );
                 return 1u32.wrapping_add((*imm).length);
             }
+            // clang-format on
             kExprMemoryGrow | kExprMemorySize => {
                 rt::local!(imm, MemoryIndexImmediate);
                 MemoryIndexImmediate::ctor_FullValidationTag(
@@ -5316,6 +5465,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 );
                 return 1u32.wrapping_add((*imm).base.length);
             }
+            // ********* Prefixed opcodes *********
             kNumericPrefix => {
                 let mut length: u32 = 0;
                 let mut t_2 = Decoder::read_prefixed_opcode_FullValidationTag(
@@ -5436,6 +5586,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         return length.wrapping_add((*imm).length);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid numeric opcode".as_ptr());
                         return length;
                     }
@@ -5749,8 +5900,11 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         // 1 more byte for lane index immediate.
                         return length.wrapping_add((*imm).length).wrapping_add(1);
                     }
+                    // clang-format on
+                    // Shuffles require a byte per lane, or 16 immediate bytes.
                     kExprS128Const | kExprI8x16Shuffle => return length.wrapping_add(kSimd128Size as u32),
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid SIMD opcode".as_ptr());
                         return length;
                     }
@@ -5938,6 +6092,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*array).base.length);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid Atomics opcode".as_ptr());
                         return length;
                     }
@@ -6180,6 +6335,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                     | kExprStringFromCodePoint
                     | kExprStringHash => return length,
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid gc opcode".as_ptr());
                         return length;
                     }
@@ -6695,6 +6851,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
         let mut opcode = *pc as WasmOpcode;
         let kAcquireReleaseAtomicEnabled = true;
         match opcode {
+            // ********* Control opcodes *********
             kExprUnreachable
             | kExprNop
             | kExprNopForTestingUnsupportedInLiftoff
@@ -6783,9 +6940,11 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 return 1u32.wrapping_add((*imm).base.length);
             }
             kExprThrowRef => return 1,
+            // ********* Sign extension opcodes *********
             kExprI32SExtendI8 | kExprI32SExtendI16 | kExprI64SExtendI8 | kExprI64SExtendI16 | kExprI64SExtendI32 => {
                 return 1;
             }
+            // ********* Core stack switching *******
             kExprContNew => {
                 rt::local!(imm, ContIndexImmediate);
                 ContIndexImmediate::ctor_FullValidationTag(
@@ -6942,6 +7101,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 ImmediatesPrinter_FullValidationTag::TagIndex(ios, tag);
                 return 1u32.wrapping_add((*src).base.length).wrapping_add((*tag).base.length);
             }
+            // ********* Misc opcodes *********
             kExprCallFunction | kExprReturnCall => {
                 rt::local!(imm, CallFunctionImmediate);
                 CallFunctionImmediate::ctor_FullValidationTag(
@@ -7231,6 +7391,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 ImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
                 return 1u32.wrapping_add((*imm).length);
             }
+            // clang-format on
             kExprMemoryGrow | kExprMemorySize => {
                 rt::local!(imm, MemoryIndexImmediate);
                 MemoryIndexImmediate::ctor_FullValidationTag(
@@ -7242,6 +7403,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 ImmediatesPrinter_FullValidationTag::MemoryIndex(ios, imm);
                 return 1u32.wrapping_add((*imm).base.length);
             }
+            // ********* Prefixed opcodes *********
             kNumericPrefix => {
                 let mut length: u32 = 0;
                 let mut t_2 = Decoder::read_prefixed_opcode_FullValidationTag(
@@ -7371,6 +7533,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         return length.wrapping_add((*imm).length);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid numeric opcode".as_ptr());
                         return length;
                     }
@@ -7700,6 +7863,8 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         // 1 more byte for lane index immediate.
                         return length.wrapping_add((*imm).length).wrapping_add(1);
                     }
+                    // clang-format on
+                    // Shuffles require a byte per lane, or 16 immediate bytes.
                     kExprS128Const | kExprI8x16Shuffle => {
                         let mut imm = Simd128Immediate::new_FullValidationTag(
                             decoder as *mut Decoder,
@@ -7710,6 +7875,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         return length.wrapping_add(kSimd128Size as u32);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid SIMD opcode".as_ptr());
                         return length;
                     }
@@ -7905,6 +8071,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*array).base.length);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid Atomics opcode".as_ptr());
                         return length;
                     }
@@ -8182,6 +8349,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                     | kExprStringFromCodePoint
                     | kExprStringHash => return length,
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid gc opcode".as_ptr());
                         return length;
                     }
@@ -8904,8 +9072,9 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
         // The number of locals_count is augmented by 1 so that the 'locals_count'
         // index can be used to track the instance cache.
         let assigned = Zone::New_BitVector(zone, locals_count.wrapping_add(1) as i32, zone);
-        let mut depth: i32 = -1;
+        // We will increment the depth to 0 when we decode the
         // starting 'loop' opcode.
+        let mut depth: i32 = -1;
         if !loop_is_innermost.is_null() {
             *loop_is_innermost = true;
         }
@@ -8963,6 +9132,7 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
         let mut opcode = *pc as WasmOpcode;
         let kAcquireReleaseAtomicEnabled = true;
         match opcode {
+            // ********* Control opcodes *********
             kExprUnreachable
             | kExprNop
             | kExprNopForTestingUnsupportedInLiftoff
@@ -9044,9 +9214,11 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
                 return 1u32.wrapping_add((*imm).base.length);
             }
             kExprThrowRef => return 1,
+            // ********* Sign extension opcodes *********
             kExprI32SExtendI8 | kExprI32SExtendI16 | kExprI64SExtendI8 | kExprI64SExtendI16 | kExprI64SExtendI32 => {
                 return 1;
             }
+            // ********* Core stack switching *******
             kExprContNew => {
                 rt::local!(imm, ContIndexImmediate);
                 ContIndexImmediate::ctor_NoValidationTag(
@@ -9185,6 +9357,7 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
                 );
                 return 1u32.wrapping_add((*src).base.length).wrapping_add((*tag).base.length);
             }
+            // ********* Misc opcodes *********
             kExprCallFunction | kExprReturnCall => {
                 rt::local!(imm, CallFunctionImmediate);
                 CallFunctionImmediate::ctor_NoValidationTag(
@@ -9446,6 +9619,7 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
                 );
                 return 1u32.wrapping_add((*imm).length);
             }
+            // clang-format on
             kExprMemoryGrow | kExprMemorySize => {
                 rt::local!(imm, MemoryIndexImmediate);
                 MemoryIndexImmediate::ctor_NoValidationTag(
@@ -9456,6 +9630,7 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
                 );
                 return 1u32.wrapping_add((*imm).base.length);
             }
+            // ********* Prefixed opcodes *********
             kNumericPrefix => {
                 let mut length: u32 = 0;
                 let mut t_2 = Decoder::read_prefixed_opcode_NoValidationTag(
@@ -9576,6 +9751,7 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
                         return length.wrapping_add((*imm).length);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid numeric opcode".as_ptr());
                         return length;
                     }
@@ -9889,8 +10065,11 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
                         // 1 more byte for lane index immediate.
                         return length.wrapping_add((*imm).length).wrapping_add(1);
                     }
+                    // clang-format on
+                    // Shuffles require a byte per lane, or 16 immediate bytes.
                     kExprS128Const | kExprI8x16Shuffle => return length.wrapping_add(kSimd128Size as u32),
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid SIMD opcode".as_ptr());
                         return length;
                     }
@@ -10078,6 +10257,7 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
                         return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*array).base.length);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid Atomics opcode".as_ptr());
                         return length;
                     }
@@ -10323,6 +10503,7 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
                     | kExprStringFromCodePoint
                     | kExprStringHash => return length,
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid gc opcode".as_ptr());
                         return length;
                     }
@@ -10834,12 +11015,12 @@ impl WasmDecoder<Decoder_NoValidationTag, 0> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmDecoder_ctor_Lambda<ValidationTag, const decoding_mode: u32> {
+pub struct WasmDecoder_ctor_Lambda<ValidationTag, const DECODING_MODE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<ValidationTag>,
 }
 
-impl<ValidationTag: Copy, const decoding_mode: u32> WasmDecoder_ctor_Lambda<ValidationTag, decoding_mode> {
+impl<ValidationTag: Copy, const DECODING_MODE: u32> WasmDecoder_ctor_Lambda<ValidationTag, DECODING_MODE> {
     #[inline]
     pub unsafe fn call(this: *const Self, a: pair<u32, u32>, b: pair<u32, u32>) -> bool { a.first < b.first }
 }
@@ -10848,8 +11029,8 @@ impl<ValidationTag: Copy> WasmDecoder<ValidationTag, 0> {
     #[inline]
     pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone_ }
 
-    // Shorthand that forwards to the {DecodeError} functions above, passing our
-    // {ValidationTag}.
+    /// Shorthand that forwards to the {DecodeError} functions above, passing our
+    /// {ValidationTag}.
     #[inline(always)]
     pub unsafe fn DecodeError_i8_ptr_i8_ptr_i8_ptr_i8_ptr_2013(
         this: *mut Self,
@@ -11182,6 +11363,10 @@ impl<ValidationTag: Copy> WasmDecoder<ValidationTag, 0> {
             );
             return false;
         }
+        // The type specified by the immediate does not need to have any static
+        // relation (neither sub nor super) to the type of the table. The type
+        // of the function will be checked at runtime.
+
         (*imm).sig = WasmModule::signature((*this).module_, (*imm).sig_imm.base.index);
         true
     }
@@ -11320,11 +11505,15 @@ impl<ValidationTag: Copy> WasmDecoder<ValidationTag, 0> {
                 // check again here.
                 WasmDetectedFeatures::add_multi_value((*this).detected_);
             }
-        } else if Signature::<ValueType>::return_count(&raw const (*imm).sig) != 0 {
-            if !Self::ValidateValueType::<N>(this, pc, Signature::<ValueType>::GetReturn(&raw const (*imm).sig, 0)) {
-                return false;
+        } else {
+            // Then it's an MVP immediate with 0 parameters and 0-1 returns.
+            if Signature::<ValueType>::return_count(&raw const (*imm).sig) != 0 {
+                if !Self::ValidateValueType::<N>(this, pc, Signature::<ValueType>::GetReturn(&raw const (*imm).sig, 0))
+                {
+                    return false;
+                }
+                Populate_ValueType_ptr(&raw mut (*imm).single_return_sig_storage as *mut ValueType, (*this).module_);
             }
-            Populate_ValueType_ptr(&raw mut (*imm).single_return_sig_storage as *mut ValueType, (*this).module_);
         }
         true
     }
@@ -11491,8 +11680,8 @@ impl<ValidationTag: Copy> WasmDecoder<ValidationTag, 0> {
         true
     }
 
-    // The following Validate* functions all validate an `IndexImmediate`, albeit
-    // differently according to context.
+    /// The following Validate* functions all validate an `IndexImmediate`, albeit
+    /// differently according to context.
     #[inline]
     pub unsafe fn ValidateElementSegment<const N: bool>(
         this: *mut Self,
@@ -11561,7 +11750,7 @@ impl<ValidationTag: Copy> WasmDecoder<ValidationTag, 0> {
     }
 }
 
-impl<ValidationTag: Copy, const decoding_mode: u32> WasmDecoder<ValidationTag, decoding_mode> {
+impl<ValidationTag: Copy, const DECODING_MODE: u32> WasmDecoder<ValidationTag, DECODING_MODE> {
     #[inline]
     pub unsafe fn num_locals(this: *const Self) -> u32 { (*this).num_locals_ }
 
@@ -11853,7 +12042,7 @@ impl<ValidationTag: Copy, const decoding_mode: u32> WasmDecoder<ValidationTag, d
             );
             return false;
         }
-        if decoding_mode == kFunctionBody
+        if DECODING_MODE == kFunctionBody
             && !(!N
                 || (*vector_WasmFunction::op_index_const(
                     &raw const (*(*this).module_).functions,
@@ -11904,9 +12093,9 @@ impl<ValidationTag: Copy> WasmDecoder_DecodeLocals_DecodedLocalEntry<ValidationT
     pub unsafe fn new() -> Self { Self { count: 0, type_: ValueType::new(), _of: std::marker::PhantomData } }
 }
 
-// An empty class used in place of a {base::SmallVector} for cases where the
-// content is not needed afterwards.
-// This is used for implementations which set {kUsesPoppedArgs} to {false}.
+/// An empty class used in place of a {base::SmallVector} for cases where the
+/// content is not needed afterwards.
+/// This is used for implementations which set {kUsesPoppedArgs} to {false}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoVector {
@@ -11914,7 +12103,7 @@ pub struct NoVector {
 }
 
 impl NoVector {
-    // Construct from anything; {NoVector} is always empty.
+    /// Construct from anything; {NoVector} is always empty.
     #[inline]
     pub unsafe fn new<T: Copy>(p1: *mut base_Vector_02473<T>) -> Self { Self { _empty: 0 } }
 
@@ -11924,31 +12113,31 @@ impl NoVector {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmFullDecoder<ValidationTag, Interface, const decoding_mode: u32, T, U> {
-    pub base: WasmDecoder<ValidationTag, decoding_mode>,
+pub struct WasmFullDecoder<ValidationTag, Interface, const DECODING_MODE: u32, T, U> {
+    pub base: WasmDecoder<ValidationTag, DECODING_MODE>,
     pub locals_offset_: u32,
     pub interface_: Interface,
-    // The value stack, stored as individual pointers for maximum performance.
+    /// The value stack, stored as individual pointers for maximum performance.
     pub stack_: FastZoneVector<T>,
-    // Indicates whether the local with the given index is currently initialized.
-    // Entries for defaultable locals are meaningless; we have a byte for each
-    // local because we expect that the effort required to densify this bit
-    // vector would more than offset the memory savings.
+    /// Indicates whether the local with the given index is currently initialized.
+    /// Entries for defaultable locals are meaningless; we have a byte for each
+    /// local because we expect that the effort required to densify this bit
+    /// vector would more than offset the memory savings.
     pub initialized_locals_: *mut bool,
-    // Keeps track of initializing assignments to non-defaultable locals that
-    // happened, so they can be discarded at the end of the current block.
-    // Contains no duplicates, so the size of this stack is bounded (and pre-
-    // allocated) to the number of non-defaultable locals in the function.
+    /// Keeps track of initializing assignments to non-defaultable locals that
+    /// happened, so they can be discarded at the end of the current block.
+    /// Contains no duplicates, so the size of this stack is bounded (and pre-
+    /// allocated) to the number of non-defaultable locals in the function.
     pub locals_initializers_stack_: FastZoneVector<u32>,
-    // Control stack (blocks, loops, ifs, ...).
+    /// Control stack (blocks, loops, ifs, ...).
     pub control_: FastZoneVector<U>,
-    // Controls whether code should be generated for the current block (basically
-    // a cache for {ok() && control_.back().reachable()}).
+    /// Controls whether code should be generated for the current block (basically
+    /// a cache for {ok() && control_.back().reachable()}).
     pub current_code_reachable_and_ok_: bool,
-    // Performance optimization: bail out of any functions dealing with non-
-    // defaultable locals early when there are no such locals anyway.
+    /// Performance optimization: bail out of any functions dealing with non-
+    /// defaultable locals early when there are no such locals anyway.
     pub has_nondefaultable_locals_: bool,
-    // Depth of the current try block.
+    /// Depth of the current try block.
     pub current_catch_: i32,
     pub _of: std::marker::PhantomData<ValidationTag>,
 }
@@ -11963,10 +12152,10 @@ pub type WasmFullDecoder_a2bc = WasmFullDecoder<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmFullDecoder_vtable<ValidationTag, Interface, const decoding_mode: u32, T, U> {
-    pub destroy: unsafe fn(*mut WasmFullDecoder<ValidationTag, Interface, decoding_mode, T, U>),
-    pub delete: unsafe fn(*mut WasmFullDecoder<ValidationTag, Interface, decoding_mode, T, U>),
-    pub onFirstError: unsafe fn(*mut WasmFullDecoder<ValidationTag, Interface, decoding_mode, T, U>),
+pub struct WasmFullDecoder_vtable<ValidationTag, Interface, const DECODING_MODE: u32, T, U> {
+    pub destroy: unsafe fn(*mut WasmFullDecoder<ValidationTag, Interface, DECODING_MODE, T, U>),
+    pub delete: unsafe fn(*mut WasmFullDecoder<ValidationTag, Interface, DECODING_MODE, T, U>),
+    pub onFirstError: unsafe fn(*mut WasmFullDecoder<ValidationTag, Interface, DECODING_MODE, T, U>),
     pub _of: std::marker::PhantomData<ValidationTag>,
 }
 
@@ -12974,6 +13163,10 @@ impl WasmFullDecoder_a2bc {
         )
     }
 
+    /// In reachable code, check if there are at least {count} values on the stack.
+    /// In unreachable code, if there are less than {count} values on the stack,
+    /// insert a number of unreachable values underneath the current values equal
+    /// to the difference, and return that number.
     #[inline(always)]
     pub unsafe fn wasm_EnsureStackArguments_i32_148b0(this: *mut Self, count: i32) -> i32 {
         let limit = (*FastZoneVector::<wasm_ControlBase_6524d<ConstantExpressionInterface_Value>>::back(
@@ -13067,6 +13260,7 @@ impl WasmFullDecoder_a2bc {
         base_SmallVector_Value_8_1d1bc::base_ctor_T_T_5ce51::<{ base_kInlineSize_ff5f3 }>(ret, __Cr_span_af3c9::<ConstantExpressionInterface_Value, *const ConstantExpressionInterface_Value>::__Cr_new_T_465_db797(base_VectorOf_T_usize_249_a1b3f::<ConstantExpressionInterface_Value>(args_base, count as usize)), rt::zeroed!(allocator<ConstantExpressionInterface_Value>));
     }
 
+    /// Pops some of the arguments as required by signature and count.
     #[inline(always)]
     pub unsafe fn wasm_PopSomeArgs_FunctionSig_ptr_i32_ea9da(
         ret: *mut base_SmallVector_Value_8_1d1bc,
@@ -13091,6 +13285,7 @@ impl WasmFullDecoder_a2bc {
         base_SmallVector_Value_8_1d1bc::base_ctor_T_T_5ce51::<{ base_kInlineSize_ff5f3 }>(ret, __Cr_span_af3c9::<ConstantExpressionInterface_Value, *const ConstantExpressionInterface_Value>::__Cr_new_T_465_db797(base_VectorOf_T_usize_249_a1b3f::<ConstantExpressionInterface_Value>(args_base, count as usize)), rt::zeroed!(allocator<ConstantExpressionInterface_Value>));
     }
 
+    /// Pops all the arguments as required by signature.
     #[inline(always)]
     pub unsafe fn wasm_PopArgs_FunctionSig_ptr_07462(
         ret: *mut base_SmallVector_Value_8_1d1bc,
@@ -13107,6 +13302,7 @@ impl WasmFullDecoder_a2bc {
 
     #[inline]
     pub unsafe fn wasm_PopControl_74011(this: *mut Self) {
+        // This cannot be the outermost control block.
         let c = FastZoneVector::<wasm_ControlBase_6524d<ConstantExpressionInterface_Value>>::back(
             &raw mut (*this).control_,
         );
@@ -13243,6 +13439,9 @@ impl WasmFullDecoder_a2bc {
         opcode: WasmOpcode,
         opcode_length: u32,
     ) -> i32 {
+        // Bigger GC opcodes are handled via {DecodeStringRefOpcode}, so we can
+        // assume here that opcodes are within [0xfb00, 0xfbff].
+        // This assumption might help the big switch below.
         match opcode {
             kExprStructNew | kExprStructNewDesc => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
@@ -13465,6 +13664,7 @@ impl WasmFullDecoder_a2bc {
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewData => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDecoder::<Decoder_FullValidationTag, 1>::DecodeError_i8_ptr_i8_ptr_2013(
                     this as *mut WasmDecoder<Decoder_FullValidationTag, 1>,
                     c"opcode %s is not allowed in constant expressions".as_ptr(),
@@ -13473,6 +13673,7 @@ impl WasmFullDecoder_a2bc {
                 0
             }
             kExprArrayNewElem => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDecoder::<Decoder_FullValidationTag, 1>::DecodeError_i8_ptr_i8_ptr_2013(
                     this as *mut WasmDecoder<Decoder_FullValidationTag, 1>,
                     c"opcode %s is not allowed in constant expressions".as_ptr(),
@@ -14761,6 +14962,7 @@ impl WasmFullDecoder_a2bc {
                 return 0;
             }
             _ => {
+                // This path is only possible if we are validating.
                 WasmDecoder::<Decoder_FullValidationTag, 1>::DecodeError_WasmOpcode(
                     this as *mut WasmDecoder<Decoder_FullValidationTag, 1>,
                     c"invalid atomic opcode: 0x%x".as_ptr(),
@@ -14849,6 +15051,9 @@ impl WasmFullDecoder_a2bc {
     ) {
     }
 
+    /// We do not inline these functions because doing so causes a large binary
+    /// size increase. Not inlining them should not create a performance
+    /// degradation, because their invocations are guarded by V8_LIKELY.
     #[inline(never)]
     pub unsafe fn wasm_PopTypeError_i32_Value_i8_ptr_e9210(
         this: *mut Self,
@@ -14957,9 +15162,9 @@ impl WasmFullDecoder_a2bc {
             .sub(1)
     }
 
-    // Pop multiple values at once; faster than multiple individual {Pop}s.
-    // Returns an array of the popped values if there are multiple, or the popped
-    // value itself if a single type is passed.
+    /// Pop multiple values at once; faster than multiple individual {Pop}s.
+    /// Returns an array of the popped values if there are multiple, or the popped
+    /// value itself if a single type is passed.
     #[inline(always)]
     pub unsafe fn wasm_Pop_IndependentHeapType_IndependentHeapType_8137_15f92(
         this: *mut Self,
@@ -15071,18 +15276,18 @@ impl WasmFullDecoder_a2bc {
         )
     }
 
-    // - If the current code is reachable, check if the current stack values are
-    //   compatible with {merge} based on their number and types. If
-    //   {strict_count}, check that #(stack elements) == {merge->arity}, otherwise
-    //   #(stack elements) >= {merge->arity}.
-    // - If the current code is unreachable, check if any values that may exist on
-    //   top of the stack are compatible with {merge}. If {push_branch_values},
-    //   push back to the stack values based on the type of {merge} (this is
-    //   needed for conditional branches due to their typing rules, and
-    //   fallthroughs so that the outer control finds the expected values on the
-    //   stack). TODO(manoskouk): We expect the unreachable-code behavior to
-    //   change, either due to relaxation of dead code verification, or the
-    //   introduction of subtyping.
+    /// - If the current code is reachable, check if the current stack values are
+    ///   compatible with {merge} based on their number and types. If
+    ///   {strict_count}, check that #(stack elements) == {merge->arity}, otherwise
+    ///   #(stack elements) >= {merge->arity}.
+    /// - If the current code is unreachable, check if any values that may exist on
+    ///   top of the stack are compatible with {merge}. If {push_branch_values},
+    ///   push back to the stack values based on the type of {merge} (this is
+    ///   needed for conditional branches due to their typing rules, and
+    ///   fallthroughs so that the outer control finds the expected values on the
+    ///   stack). TODO(manoskouk): We expect the unreachable-code behavior to
+    ///   change, either due to relaxation of dead code verification, or the
+    ///   introduction of subtyping.
     #[inline(always)]
     pub unsafe fn TypeCheckStackAgainstMerge_1_0_3_0(this: *mut Self, merge: *mut wasm_Merge_Value_942d9) -> bool {
         let arity = (*merge).arity;
@@ -15138,7 +15343,7 @@ impl WasmFullDecoder_a2bc {
         Self::wasm_TypeCheckStackAgainstMerge_Slow_1_1_2_0_Merge_Value_ptr_8258_4000f(this, merge)
     }
 
-    // Slow path for {TypeCheckStackAgainstMerge}.
+    /// Slow path for {TypeCheckStackAgainstMerge}.
     #[inline(never)]
     pub unsafe fn TypeCheckStackAgainstMerge_Slow_1_0_3_0(this: *mut Self, merge: *mut wasm_Merge_Value_942d9) -> bool {
         let merge_description: *const i8 = c"constant expression".as_ptr();
@@ -15363,7 +15568,7 @@ impl WasmFullDecoder_a2bc {
 
     #[inline]
     pub unsafe fn wasm_onFirstError_e7df3(this: *mut Self) {
-        (*this).base.base.end_ = (*this).base.base.pc_;
+        (*this).base.base.end_ = (*this).base.base.pc_; // Terminate decoding loop.
         (*this).current_code_reachable_and_ok_ = false;
         if FlagValues::trace_wasm_decoder.to_bool() {
             PrintF(
@@ -18789,7 +18994,11 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                     ValueType::RefNull(StructIndexImmediate::heap_type(&raw const (*field).struct_imm)),
                 );
                 Self::wasm_Push_ValueType_11db1(this, field_type.Unpacked());
-                if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&struct_obj.type_.base.is_shared()) {}
+                if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&struct_obj.type_.base.is_shared()) {
+                    // Emitting atomic operations for unshared types as well would require
+                    // aligning all i64 fields in them, potentially regressing memory
+                    // usage.
+                }
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
             kExprStructAtomicSet => {
@@ -19631,6 +19840,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             _ => {
+                // This path is only possible if we are validating.
                 WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
                     this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
                     c"invalid atomic opcode: 0x%x".as_ptr(),
@@ -19682,7 +19892,7 @@ impl WasmFullDecoder_FullValidationTag_EmptyInterface {
 
     #[inline]
     pub unsafe fn wasm_onFirstError_d8d82(this: *mut Self) {
-        (*this).base.base.end_ = (*this).base.base.pc_;
+        (*this).base.base.end_ = (*this).base.base.pc_; // Terminate decoding loop.
         (*this).current_code_reachable_and_ok_ = false;
         if FlagValues::trace_wasm_decoder.to_bool() {
             PrintF(
@@ -20036,8 +20246,8 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         }
     }
 
-    // Mark that the current try-catch block might throw.
-    // We only generate catch handlers for blocks that might throw.
+    /// Mark that the current try-catch block might throw.
+    /// We only generate catch handlers for blocks that might throw.
     #[inline]
     pub unsafe fn wasm_MarkMightThrow_f0c20(this: *mut Self) {
         if !(*this).current_code_reachable_and_ok_ || Self::current_catch(this) == -1 {
@@ -22500,7 +22710,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             FastZoneVector::<Value>::begin(&raw const (*this).stack_).offset((*c).stack_depth as isize),
             Signature::<ValueType>::parameter_count(sig),
         );
-        (*this).current_catch_ = (*c).previous_catch;
+        (*this).current_catch_ = (*c).previous_catch; // Pop try scope.
         // If there is a throwing instruction in `c`, generate the header for a
         // catch block. Otherwise, the catch block is unreachable.
         if (*c).might_throw {
@@ -22635,6 +22845,8 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             return 0;
         }
         WasmDetectedFeatures::add_legacy_eh((*this).base.detected_);
+        // We must have already seen a "try" opcode, so we don't need to check for
+        // mixed legacy / new EH instructions again.
         let mut c = FastZoneVector::<wasm_ControlBase_e00a7<Value>>::back(&raw mut (*this).control_);
         if !(!Decoder_NoValidationTag::validate || wasm_ControlBase_e00a7::<Value>::is_try(c)) {
             WasmDecoder::<Decoder_NoValidationTag, 0>::DecodeError(
@@ -22654,7 +22866,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             || Decoder::ok(this as *const Decoder))
             && wasm_ControlBase_e00a7::<Value>::reachable(c);
         Self::RollbackLocalsInitialization_ControlBase_Value_NoValidationTag_ptr(this, c);
-        (*this).current_catch_ = (*c).previous_catch;
+        (*this).current_catch_ = (*c).previous_catch; // Pop try scope.
         // If there is a throwing instruction in `c`, generate the header for a
         // catch block. Otherwise, the catch block is unreachable.
         if (*c).might_throw {
@@ -22913,6 +23125,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         let on_1 = ref_object.base.type_.base.kind();
         match on_1 {
             kBottom | kRef => {
+                if on_1 == kBottom {
+                    // We are in a polymorphic stack. Leave the stack as it is.
+                }
                 // For a non-nullable value, we won't take the branch, and can leave
                 // the stack as it is.
                 Self::Push(this, ref_object);
@@ -23005,7 +23220,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             return 0;
         }
         match ref_object.base.type_.base.kind() {
-            kBottom => {}
+            kBottom => {
+                // We are in unreachable code. Do nothing.
+            }
             kRef => {
                 // For a non-nullable value, we always take the branch.
                 if (*this).current_code_reachable_and_ok_ {
@@ -23196,7 +23413,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         if wasm_ControlBase_e00a7::<Value>::is_incomplete_try(c) {
             // Catch-less try, fall through to the implicit catch-all.
             (*c).kind = kControlTryCatch;
-            (*this).current_catch_ = (*c).previous_catch;
+            (*this).current_catch_ = (*c).previous_catch; // Pop try scope.
         }
         if wasm_ControlBase_e00a7::<Value>::is_try_catch(c) {
             // Emulate catch-all + re-throw.
@@ -23282,6 +23499,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                     push_count,
                 );
                 if (*c).might_throw {
+                    // Already type checked on block entry.
                     if (!Decoder_NoValidationTag::validate || Decoder::ok(this as *const Decoder))
                         && (FastZoneVector::<wasm_ControlBase_e00a7<Value>>::size(&raw const (*this).control_) == 1
                             || wasm_ControlBase_e00a7::<Value>::reachable(Self::control_at(this, 1)))
@@ -23879,7 +24097,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 }
                 1
             }
+            // We are in unreachable code, the return value does not matter.
             kBottom | kRef => {
+                // For non-nullable references, the result is always false.
                 if (*this).current_code_reachable_and_ok_ {
                     WasmInJsInliningInterface_f3d6::I32Const(&raw mut (*this).interface_, this, result, 0);
                 }
@@ -23967,6 +24187,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         WasmDetectedFeatures::add_typed_funcref((*this).base.detected_);
         let value = Self::wasm_Pop_54142(this);
         match value.base.type_.base.kind() {
+            // We are in unreachable code. Forward the bottom value.
             kBottom | kRef => {
                 // A non-nullable value can remain as-is.
                 Self::Push(this, value);
@@ -25521,7 +25742,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             this,
             ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)),
         );
-        let mut exn = Self::wasm_Pop_IndependentHeapType_IndependentHeapType_8137_1e41a(this, kWasmExnRef);
+        let mut exn = Self::wasm_Pop_IndependentHeapType_IndependentHeapType_8137_1e41a(this, kWasmExnRef); // The exception to forward
         rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor(
             handler_table_imm,
@@ -26205,6 +26426,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
 
     #[inline]
     pub unsafe fn wasm_PopControl_85f94(this: *mut Self) {
+        // This cannot be the outermost control block.
         let mut c = FastZoneVector::<wasm_ControlBase_e00a7<Value>>::back(&raw mut (*this).control_);
         if (!Decoder_NoValidationTag::validate || Decoder::ok(this as *const Decoder))
             && (FastZoneVector::<wasm_ControlBase_e00a7<Value>>::size(&raw const (*this).control_) == 1
@@ -26951,9 +27173,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         }
     }
 
-    // Returns true if type checking will always fail, either because the types
-    // are unrelated or because the target_type is one of the null sentinels and
-    // conversion to null does not succeed.
+    /// Returns true if type checking will always fail, either because the types
+    /// are unrelated or because the target_type is one of the null sentinels and
+    /// conversion to null does not succeed.
     #[inline]
     pub unsafe fn wasm_TypeCheckAlwaysFails_Value_HeapType_bool_22011(
         this: *mut Self,
@@ -26983,8 +27205,8 @@ impl WasmFullDecoder_NoValidationTag_6328 {
             || ((!null_succeeds || !obj.base.type_.base.is_nullable()) && expected_type.base.is_none_type())
     }
 
-    // Checks if {obj} is a subtype of type, thus checking will always
-    // succeed.
+    /// Checks if {obj} is a subtype of type, thus checking will always
+    /// succeed.
     #[inline]
     pub unsafe fn wasm_TypeCheckAlwaysSucceeds_Value_HeapType_e100d(
         this: *mut Self,
@@ -27030,6 +27252,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         opcode: WasmOpcode,
         mut opcode_length: u32,
     ) -> i32 {
+        // Bigger GC opcodes are handled via {DecodeStringRefOpcode}, so we can
+        // assume here that opcodes are within [0xfb00, 0xfbff].
+        // This assumption might help the big switch below.
         match opcode {
             kExprStructNew | kExprStructNewDesc => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
@@ -27370,6 +27595,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewData => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
                 rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_NoValidationTag(
@@ -27435,6 +27661,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*data_segment).length) as i32
             }
             kExprArrayNewElem => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
                 rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_NoValidationTag(
@@ -28203,6 +28430,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 if ref_.base.type_.base.is_none_or_bottom() {
                     result_exactness = kExact;
                 } else {
+                    // All other generic types would have failed validation above.
                     // Exactness is only propagated if the actual type on the stack
                     // is equivalent to the type immediate.
                     if !EquivalentIndices(ref_.base.type_.ref_index(), (*imm).base.index, (*this).base.module_) {
@@ -28289,6 +28517,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                     ValueType::RefNull(WasmModule::heap_type((*this).base.module_, expected_desc_index))
                         .AsExact((*imm).type_.base.exactness());
                 let mut desc = Self::wasm_Pop_ValueType_ValueType_8137_19aba(this, expected_desc_type);
+                // We will have to generalize the object's expected type to "top type of
+                // imm.type" if/when values outside the anyref hierarchy can have custom
+                // descriptors. This DCHECK should point that out when the time comes:
                 let expected_obj_type =
                     ValueType::Generic(generic_kind::kAny, kNullable, (*imm).type_.base.is_shared());
                 let mut obj = Self::wasm_Pop_ValueType_ValueType_8137_19aba(this, expected_obj_type);
@@ -28296,6 +28527,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 let mut target_type =
                     ValueType::RefMaybeNull((*imm).type_, if null_succeeds { kNullable } else { kNonNullable });
                 let mut value = Self::wasm_Push_ValueType_dac6e(this, target_type);
+                // TODO(403372470): Do we need to special-case casts that always fail
+                // or always succeed?
+
                 if (*this).current_code_reachable_and_ok_ {
                     WasmInJsInliningInterface_f3d6::RefCastDescEq_Value_ref_1a7d(
                         &raw mut (*this).interface_,
@@ -28533,6 +28767,8 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                     if Self::wasm_TypeCheckAlwaysSucceeds_Value_HeapType_e100d(this, obj, target_type) {
                         // Type checking can still fail for null.
                         if obj.base.type_.base.is_nullable() && !null_succeeds {
+                            // We abuse ref.as_non_null, which isn't otherwise used as a unary
+                            // operator, as a sentinel for the negation of ref.is_null.
                             WasmInJsInliningInterface_f3d6::UnOp(
                                 &raw mut (*this).interface_,
                                 this,
@@ -28928,6 +29164,9 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 return 0;
             }
             if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
+                // For descriptor casts, static type information cannot predict
+                // guaranteed success, and even for guaranteed failure we still have
+                // to check if the descriptor is non-null.
                 WasmInJsInliningInterface_f3d6::BrOnCastDescEq_HeapType_ref_c4a2(
                     &raw mut (*this).interface_,
                     this,
@@ -28971,12 +29210,14 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                         Self::wasm_SetSucceedingCodeDynamicallyUnreachable_b8804(this);
                     }
                     (*wasm_ControlBase_e00a7::<Value>::br_merge(c)).reached = true;
-                } else if !Self::wasm_TypeCheckAlwaysFails_Value_HeapType_bool_22011(
+                } else if Self::wasm_TypeCheckAlwaysFails_Value_HeapType_bool_22011(
                     this,
                     obj,
                     target_type.heap_type(),
                     null_succeeds,
                 ) {
+                    // Nothing to do: the branch can never be taken.
+                } else {
                     if (*target_imm).type_.base.has_index() {
                         WasmInJsInliningInterface_f3d6::BrOnCast_HeapType_ref_712d(
                             &raw mut (*this).interface_,
@@ -29002,7 +29243,11 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 }
             }
             Self::wasm_Drop__Value_ref_f220e(this, value_on_branch);
-            Self::Push(this, obj);
+            Self::Push(this, obj); // Restore stack state on fallthrough.
+            // The fallthrough type is the source type as specified in the br_on_cast
+            // instruction. This can be a super type of the stack value. Furthermore
+            // nullability gets refined to non-nullable if the cast target is
+            // nullable, meaning the branch will be taken on null.
             let fallthrough_nullable = flags.src_is_null && !flags.res_is_null;
             (*Self::stack_value(this, 1)).base.type_ = ValueType::RefMaybeNull(
                 src_type.heap_type(),
@@ -29057,6 +29302,8 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                     target_type.heap_type(),
                     null_succeeds,
                 ) {
+                    // The types are incompatible (i.e. neither of the two types is a
+                    // subtype of the other). Always branch.
                     WasmInJsInliningInterface_f3d6::Forward(
                         &raw mut (*this).interface_,
                         this,
@@ -29085,6 +29332,8 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                         );
                         (*wasm_ControlBase_e00a7::<Value>::br_merge(c)).reached = true;
                     } else {
+                        // Otherwise, the type check always succeeds. Do not branch. Also,
+                        // make sure the object remains on the stack.
                         WasmInJsInliningInterface_f3d6::Forward(
                             &raw mut (*this).interface_,
                             this,
@@ -30402,15 +30651,20 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                             &raw mut value,
                         );
                     }
-                } else if (*this).current_code_reachable_and_ok_ {
-                    WasmInJsInliningInterface_f3d6::StructGet(
-                        &raw mut (*this).interface_,
-                        this,
-                        struct_obj,
-                        field,
-                        true,
-                        value,
-                    );
+                } else {
+                    // Emitting atomic operations for unshared types as well would require
+                    // aligning all i64 fields in them, potentially regressing memory
+                    // usage.
+                    if (*this).current_code_reachable_and_ok_ {
+                        WasmInJsInliningInterface_f3d6::StructGet(
+                            &raw mut (*this).interface_,
+                            this,
+                            struct_obj,
+                            field,
+                            true,
+                            value,
+                        );
+                    }
                 }
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
@@ -31468,6 +31722,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             _ => {
+                // This path is only possible if we are validating.
                 WasmDecoder::<Decoder_NoValidationTag, 0>::DecodeError_WasmOpcode(
                     this as *mut WasmDecoder<Decoder_NoValidationTag, 0>,
                     c"invalid atomic opcode: 0x%x".as_ptr(),
@@ -32977,6 +33232,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
     ) -> Value {
         let array = Self::wasm_Pop_54142(this);
         if array.base.type_.base.is_bottom() {
+            // We are in a polymorphic stack. Leave the stack as it is.
             return array;
         }
         // Inputs of type "none" are okay due to implicit upcasting. The stringref
@@ -33035,6 +33291,8 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         array
     }
 
+    /// Drop the top {count} stack elements, or all of them if less than {count}
+    /// are present.
     #[inline(always)]
     pub unsafe fn wasm_Drop__i32_24723(this: *mut Self, mut count: i32) {
         let limit = (*FastZoneVector::<wasm_ControlBase_e00a7<Value>>::back(&raw mut (*this).control_)).stack_depth;
@@ -33045,6 +33303,8 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         FastZoneVector::<Value>::pop(&raw mut (*this).stack_, count as u32);
     }
 
+    /// Drop the top stack element if present. Takes a Value input for more
+    /// descriptive call sites.
     #[inline(always)]
     pub unsafe fn wasm_Drop__Value_ref_f220e(this: *mut Self, p1: *const Value) { Self::wasm_Drop__i32_24723(this, 1); }
 
@@ -33850,13 +34110,13 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         )
     }
 
-    // If the current code is reachable, check if the current stack values are
-    // compatible with a jump to {c}, based on their number and types.
-    // Otherwise, we have a polymorphic stack: check if any values that may exist
-    // on top of the stack are compatible with {c}. If {push_branch_values},
-    // push back to the stack values based on the type of {c} (this is needed for
-    // conditional branches due to their typing rules, and fallthroughs so that
-    // the outer control finds enough values on the stack).
+    /// If the current code is reachable, check if the current stack values are
+    /// compatible with a jump to {c}, based on their number and types.
+    /// Otherwise, we have a polymorphic stack: check if any values that may exist
+    /// on top of the stack are compatible with {c}. If {push_branch_values},
+    /// push back to the stack values based on the type of {c} (this is needed for
+    /// conditional branches due to their typing rules, and fallthroughs so that
+    /// the outer control finds enough values on the stack).
     #[inline]
     pub unsafe fn TypeCheckBranch_0_0_ControlBase_Value_NoValidationTag_ptr(
         this: *mut Self,
@@ -33892,7 +34152,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
 
     #[inline]
     pub unsafe fn wasm_onFirstError_333f9(this: *mut Self) {
-        (*this).base.base.end_ = (*this).base.base.pc_;
+        (*this).base.base.end_ = (*this).base.base.pc_; // Terminate decoding loop.
         (*this).current_code_reachable_and_ok_ = false;
         if FlagValues::trace_wasm_decoder.to_bool() {
             PrintF(
@@ -33910,6 +34170,7 @@ impl WasmFullDecoder_NoValidationTag_6328 {
         sig: *const Signature<ValueType>,
     ) -> i32 {
         if Signature::<ValueType>::parameter_count(sig) == 1 {
+            // All current simple unary operators have exactly 1 return value.
             Self::wasm_BuildSimpleOperator_WasmOpcode_ValueType_ValueType_8078c(
                 this,
                 opcode,
@@ -37540,7 +37801,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 .offset((*c).base.stack_depth as isize),
             Signature::<ValueType>::parameter_count(sig),
         );
-        (*this).current_catch_ = (*c).base.previous_catch;
+        (*this).current_catch_ = (*c).base.previous_catch; // Pop try scope.
         // If there is a throwing instruction in `c`, generate the header for a
         // catch block. Otherwise, the catch block is unreachable.
         if (*c).base.might_throw {
@@ -37686,6 +37947,8 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         WasmDetectedFeatures::add_legacy_eh((*this).base.detected_);
+        // We must have already seen a "try" opcode, so we don't need to check for
+        // mixed legacy / new EH instructions again.
         let c = FastZoneVector::<LiftoffCompiler_Control>::back(&raw mut (*this).control_);
         if !(!Decoder_NoValidationTag::validate
             || wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::is_try(
@@ -37717,7 +37980,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 c as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
             );
         Self::wasm_RollbackLocalsInitialization_Control_ptr_172b8(this, c);
-        (*this).current_catch_ = (*c).base.previous_catch;
+        (*this).current_catch_ = (*c).base.previous_catch; // Pop try scope.
         // If there is a throwing instruction in `c`, generate the header for a
         // catch block. Otherwise, the catch block is unreachable.
         if (*c).base.might_throw {
@@ -37989,6 +38252,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         let on_1 = ref_object.type_.base.kind();
         match on_1 {
             kBottom | kRef => {
+                if on_1 == kBottom {
+                    // We are in a polymorphic stack. Leave the stack as it is.
+                }
                 // For a non-nullable value, we won't take the branch, and can leave
                 // the stack as it is.
                 Self::Push(this, ref_object);
@@ -38094,7 +38360,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             return 0;
         }
         match ref_object.type_.base.kind() {
-            kBottom => {}
+            kBottom => {
+                // We are in unreachable code. Do nothing.
+            }
             kRef => {
                 // For a non-nullable value, we always take the branch.
                 if (*this).current_code_reachable_and_ok_ {
@@ -38319,7 +38587,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         ) {
             // Catch-less try, fall through to the implicit catch-all.
             (*c).base.kind = kControlTryCatch;
-            (*this).current_catch_ = (*c).base.previous_catch;
+            (*this).current_catch_ = (*c).base.previous_catch; // Pop try scope.
         }
         if wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::is_try_catch(
             c as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
@@ -38419,6 +38687,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     push_count,
                 );
                 if (*c).base.might_throw {
+                    // Already type checked on block entry.
                     if (!Decoder_NoValidationTag::validate || Decoder::ok(this as *const Decoder))
                         && (FastZoneVector::<LiftoffCompiler_Control>::size(&raw const (*this).control_) == 1
                             || wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::reachable(
@@ -39037,7 +39306,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 }
                 1
             }
+            // We are in unreachable code, the return value does not matter.
             kBottom | kRef => {
+                // For non-nullable references, the result is always false.
                 if (*this).current_code_reachable_and_ok_ {
                     LiftoffCompiler::Drop_(&raw mut (*this).interface_, this);
                 }
@@ -39132,6 +39403,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         WasmDetectedFeatures::add_typed_funcref((*this).base.detected_);
         let value = Self::wasm_Pop_15ed2(this);
         match value.type_.base.kind() {
+            // We are in unreachable code. Forward the bottom value.
             kBottom | kRef => {
                 // A non-nullable value can remain as-is.
                 Self::Push(this, value);
@@ -40766,7 +41038,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
             this,
             ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)),
         );
-        let exn = Self::wasm_Pop_IndependentHeapType_IndependentHeapType_8137_eb1db(this, kWasmExnRef);
+        let exn = Self::wasm_Pop_IndependentHeapType_IndependentHeapType_8137_eb1db(this, kWasmExnRef); // The exception to forward
         rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor(
             handler_table_imm,
@@ -41487,6 +41759,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
 
     #[inline]
     pub unsafe fn wasm_PopControl_06845(this: *mut Self) {
+        // This cannot be the outermost control block.
         let c = FastZoneVector::<LiftoffCompiler_Control>::back(&raw mut (*this).control_);
         if (!Decoder_NoValidationTag::validate || Decoder::ok(this as *const Decoder))
             && (FastZoneVector::<LiftoffCompiler_Control>::size(&raw const (*this).control_) == 1
@@ -42301,6 +42574,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         opcode: WasmOpcode,
         mut opcode_length: u32,
     ) -> i32 {
+        // Bigger GC opcodes are handled via {DecodeStringRefOpcode}, so we can
+        // assume here that opcodes are within [0xfb00, 0xfbff].
+        // This assumption might help the big switch below.
         match opcode {
             kExprStructNew | kExprStructNewDesc => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
@@ -42629,6 +42905,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewData => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
                 rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_NoValidationTag(
@@ -42694,6 +42971,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*data_segment).length) as i32
             }
             kExprArrayNewElem => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
                 rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_NoValidationTag(
@@ -43427,6 +43705,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 if ref_.type_.base.is_none_or_bottom() {
                     result_exactness = kExact;
                 } else {
+                    // All other generic types would have failed validation above.
                     // Exactness is only propagated if the actual type on the stack
                     // is equivalent to the type immediate.
                     if !EquivalentIndices(ref_.type_.ref_index(), (*imm).base.index, (*this).base.module_) {
@@ -43513,6 +43792,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     ValueType::RefNull(WasmModule::heap_type((*this).base.module_, expected_desc_index))
                         .AsExact((*imm).type_.base.exactness());
                 let desc = Self::wasm_Pop_ValueType_ValueType_8137_41906(this, expected_desc_type);
+                // We will have to generalize the object's expected type to "top type of
+                // imm.type" if/when values outside the anyref hierarchy can have custom
+                // descriptors. This DCHECK should point that out when the time comes:
                 let expected_obj_type =
                     ValueType::Generic(generic_kind::kAny, kNullable, (*imm).type_.base.is_shared());
                 let obj = Self::wasm_Pop_ValueType_ValueType_8137_41906(this, expected_obj_type);
@@ -43520,6 +43802,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 let target_type =
                     ValueType::RefMaybeNull((*imm).type_, if null_succeeds { kNullable } else { kNonNullable });
                 let value = Self::wasm_Push_ValueType_69905(this, target_type);
+                // TODO(403372470): Do we need to special-case casts that always fail
+                // or always succeed?
+
                 if (*this).current_code_reachable_and_ok_ {
                     LiftoffCompiler::RefCastDescEq(
                         &raw mut (*this).interface_,
@@ -43750,6 +44035,8 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     if Self::TypeCheckAlwaysSucceeds_ValueBase_NoValidationTag(this, obj, target_type) {
                         // Type checking can still fail for null.
                         if obj.type_.base.is_nullable() && !null_succeeds {
+                            // We abuse ref.as_non_null, which isn't otherwise used as a unary
+                            // operator, as a sentinel for the negation of ref.is_null.
                             LiftoffCompiler::UnOp(
                                 &raw mut (*this).interface_,
                                 this,
@@ -44147,6 +44434,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 return 0;
             }
             if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
+                // For descriptor casts, static type information cannot predict
+                // guaranteed success, and even for guaranteed failure we still have
+                // to check if the descriptor is non-null.
                 LiftoffCompiler::BrOnCastDescEq(
                     &raw mut (*this).interface_,
                     this,
@@ -44186,12 +44476,14 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                         c as *mut wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
                     ))
                     .reached = true;
-                } else if !Self::TypeCheckAlwaysFails_ValueBase_NoValidationTag(
+                } else if Self::TypeCheckAlwaysFails_ValueBase_NoValidationTag(
                     this,
                     obj,
                     target_type.heap_type(),
                     null_succeeds,
                 ) {
+                    // Nothing to do: the branch can never be taken.
+                } else {
                     if (*target_imm).type_.base.has_index() {
                         LiftoffCompiler::BrOnCast(
                             &raw mut (*this).interface_,
@@ -44220,7 +44512,11 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 }
             }
             Self::Drop__ValueBase_NoValidationTag_ref(this, value_on_branch);
-            Self::Push(this, obj);
+            Self::Push(this, obj); // Restore stack state on fallthrough.
+            // The fallthrough type is the source type as specified in the br_on_cast
+            // instruction. This can be a super type of the stack value. Furthermore
+            // nullability gets refined to non-nullable if the cast target is
+            // nullable, meaning the branch will be taken on null.
             let fallthrough_nullable = flags.src_is_null && !flags.res_is_null;
             (*Self::stack_value(this, 1)).type_ = ValueType::RefMaybeNull(
                 src_type.heap_type(),
@@ -44260,6 +44556,8 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                     target_type.heap_type(),
                     null_succeeds,
                 ) {
+                    // The types are incompatible (i.e. neither of the two types is a
+                    // subtype of the other). Always branch.
                     LiftoffCompiler::BrOrRet(&raw mut (*this).interface_, this, (*branch_depth).depth);
                     // We know that the following code is not reachable, but according
                     // to the spec it technically is. Set it to spec-only reachable.
@@ -44283,6 +44581,9 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                             c as *mut wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
                         ))
                         .reached = true;
+                    } else {
+                        // Otherwise, the type check always succeeds. Do not branch. Also,
+                        // make sure the object remains on the stack.
                     }
                 } else {
                     if (*target_imm).type_.base.has_index() {
@@ -45446,15 +45747,20 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                             value,
                         );
                     }
-                } else if (*this).current_code_reachable_and_ok_ {
-                    LiftoffCompiler::StructGet(
-                        &raw mut (*this).interface_,
-                        this,
-                        &raw const struct_obj,
-                        field,
-                        true,
-                        value,
-                    );
+                } else {
+                    // Emitting atomic operations for unshared types as well would require
+                    // aligning all i64 fields in them, potentially regressing memory
+                    // usage.
+                    if (*this).current_code_reachable_and_ok_ {
+                        LiftoffCompiler::StructGet(
+                            &raw mut (*this).interface_,
+                            this,
+                            &raw const struct_obj,
+                            field,
+                            true,
+                            value,
+                        );
+                    }
                 }
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
@@ -46476,6 +46782,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             _ => {
+                // This path is only possible if we are validating.
                 WasmDecoder::<Decoder_NoValidationTag, 0>::DecodeError_WasmOpcode(
                     this as *mut WasmDecoder<Decoder_NoValidationTag, 0>,
                     c"invalid atomic opcode: 0x%x".as_ptr(),
@@ -47957,6 +48264,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
     ) -> ValueBase_NoValidationTag {
         let array = Self::wasm_Pop_15ed2(this);
         if array.type_.base.is_bottom() {
+            // We are in a polymorphic stack. Leave the stack as it is.
             return array;
         }
         // Inputs of type "none" are okay due to implicit upcasting. The stringref
@@ -48848,7 +49156,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
 
     #[inline]
     pub unsafe fn wasm_onFirstError_2199c(this: *mut Self) {
-        (*this).base.base.end_ = (*this).base.base.pc_;
+        (*this).base.base.end_ = (*this).base.base.pc_; // Terminate decoding loop.
         (*this).current_code_reachable_and_ok_ = false;
         if FlagValues::trace_wasm_decoder.to_bool() {
             PrintF(
@@ -48867,6 +49175,7 @@ impl WasmFullDecoder_NoValidationTag_LiftoffCompiler {
         sig: *const Signature<ValueType>,
     ) -> i32 {
         if Signature::<ValueType>::parameter_count(sig) == 1 {
+            // All current simple unary operators have exactly 1 return value.
             Self::wasm_BuildSimpleOperator_WasmOpcode_ValueType_ValueType_1f9fa(
                 this,
                 opcode,
@@ -52280,7 +52589,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 .offset((*c).base.stack_depth as isize),
             Signature::<ValueType>::parameter_count(sig),
         );
-        (*this).current_catch_ = (*c).base.previous_catch;
+        (*this).current_catch_ = (*c).base.previous_catch; // Pop try scope.
         // If there is a throwing instruction in `c`, generate the header for a
         // catch block. Otherwise, the catch block is unreachable.
         if (*c).base.might_throw {
@@ -52427,6 +52736,8 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             return 0;
         }
         WasmDetectedFeatures::add_legacy_eh((*this).base.detected_);
+        // We must have already seen a "try" opcode, so we don't need to check for
+        // mixed legacy / new EH instructions again.
         let c = FastZoneVector::<Control>::back(&raw mut (*this).control_);
         if !(!Decoder_NoValidationTag::validate
             || wasm_ControlBase_e00a7::<crate::src::wasm::turboshaft_graph_interface::Value>::is_try(
@@ -52460,7 +52771,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 c as *const wasm_ControlBase_e00a7<crate::src::wasm::turboshaft_graph_interface::Value>,
             );
         Self::wasm_RollbackLocalsInitialization_Control_ptr_a76db(this, c);
-        (*this).current_catch_ = (*c).base.previous_catch;
+        (*this).current_catch_ = (*c).base.previous_catch; // Pop try scope.
         // If there is a throwing instruction in `c`, generate the header for a
         // catch block. Otherwise, the catch block is unreachable.
         if (*c).base.might_throw {
@@ -52732,6 +53043,9 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         let on_1 = ref_object.base.type_.base.kind();
         match on_1 {
             kBottom | kRef => {
+                if on_1 == kBottom {
+                    // We are in a polymorphic stack. Leave the stack as it is.
+                }
                 // For a non-nullable value, we won't take the branch, and can leave
                 // the stack as it is.
                 Self::Push(this, ref_object);
@@ -52832,7 +53146,9 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             return 0;
         }
         match ref_object.base.type_.base.kind() {
-            kBottom => {}
+            kBottom => {
+                // We are in unreachable code. Do nothing.
+            }
             kRef => {
                 // For a non-nullable value, we always take the branch.
                 if (*this).current_code_reachable_and_ok_ {
@@ -53049,7 +53365,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         ) {
             // Catch-less try, fall through to the implicit catch-all.
             (*c).base.kind = kControlTryCatch;
-            (*this).current_catch_ = (*c).base.previous_catch;
+            (*this).current_catch_ = (*c).base.previous_catch; // Pop try scope.
         }
         if wasm_ControlBase_e00a7::<crate::src::wasm::turboshaft_graph_interface::Value>::is_try_catch(
             c as *const wasm_ControlBase_e00a7<crate::src::wasm::turboshaft_graph_interface::Value>,
@@ -53152,6 +53468,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                     push_count,
                 );
                 if (*c).base.might_throw {
+                    // Already type checked on block entry.
                     if (!Decoder_NoValidationTag::validate || Decoder::ok(this as *const Decoder))
                         && (FastZoneVector::<Control>::size(&raw const (*this).control_) == 1
                             || wasm_ControlBase_e00a7::<crate::src::wasm::turboshaft_graph_interface::Value>::reachable(
@@ -53778,7 +54095,9 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 }
                 1
             }
+            // We are in unreachable code, the return value does not matter.
             kBottom | kRef => {
+                // For non-nullable references, the result is always false.
                 if (*this).current_code_reachable_and_ok_ {
                     TurboshaftGraphBuildingInterface::I32Const(&raw mut (*this).interface_, this, result, 0);
                 }
@@ -53870,6 +54189,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         WasmDetectedFeatures::add_typed_funcref((*this).base.detected_);
         let value = Self::wasm_Pop_7a906(this);
         match value.base.type_.base.kind() {
+            // We are in unreachable code. Forward the bottom value.
             kBottom | kRef => {
                 // A non-nullable value can remain as-is.
                 Self::Push(this, value);
@@ -55509,7 +55829,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
             this,
             ValueType::RefNull(ContIndexImmediate::heap_type(cont_imm)),
         );
-        let exn = Self::wasm_Pop_IndependentHeapType_IndependentHeapType_8137_bcbd3(this, kWasmExnRef);
+        let exn = Self::wasm_Pop_IndependentHeapType_IndependentHeapType_8137_bcbd3(this, kWasmExnRef); // The exception to forward
         rt::local!(handler_table_imm, EffectHandlerTableImmediate);
         EffectHandlerTableImmediate::ctor(
             handler_table_imm,
@@ -56279,6 +56599,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
 
     #[inline]
     pub unsafe fn wasm_PopControl_56f4c(this: *mut Self) {
+        // This cannot be the outermost control block.
         let c = FastZoneVector::<Control>::back(&raw mut (*this).control_);
         if (!Decoder_NoValidationTag::validate || Decoder::ok(this as *const Decoder))
             && (FastZoneVector::<Control>::size(&raw const (*this).control_) == 1
@@ -57112,6 +57433,9 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         opcode: WasmOpcode,
         mut opcode_length: u32,
     ) -> i32 {
+        // Bigger GC opcodes are handled via {DecodeStringRefOpcode}, so we can
+        // assume here that opcodes are within [0xfb00, 0xfbff].
+        // This assumption might help the big switch below.
         match opcode {
             kExprStructNew | kExprStructNewDesc => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
@@ -57455,6 +57779,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewData => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
                 rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_NoValidationTag(
@@ -57520,6 +57845,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*data_segment).length) as i32
             }
             kExprArrayNewElem => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
                 rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_NoValidationTag(
@@ -58274,6 +58600,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 if ref_.base.type_.base.is_none_or_bottom() {
                     result_exactness = kExact;
                 } else {
+                    // All other generic types would have failed validation above.
                     // Exactness is only propagated if the actual type on the stack
                     // is equivalent to the type immediate.
                     if !EquivalentIndices(ref_.base.type_.ref_index(), (*imm).base.index, (*this).base.module_) {
@@ -58360,6 +58687,9 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                     ValueType::RefNull(WasmModule::heap_type((*this).base.module_, expected_desc_index))
                         .AsExact((*imm).type_.base.exactness());
                 let desc = Self::wasm_Pop_ValueType_ValueType_8137_bc213(this, expected_desc_type);
+                // We will have to generalize the object's expected type to "top type of
+                // imm.type" if/when values outside the anyref hierarchy can have custom
+                // descriptors. This DCHECK should point that out when the time comes:
                 let expected_obj_type =
                     ValueType::Generic(generic_kind::kAny, kNullable, (*imm).type_.base.is_shared());
                 let obj = Self::wasm_Pop_ValueType_ValueType_8137_bc213(this, expected_obj_type);
@@ -58367,6 +58697,9 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 let target_type =
                     ValueType::RefMaybeNull((*imm).type_, if null_succeeds { kNullable } else { kNonNullable });
                 let value = Self::wasm_Push_ValueType_9d6b8(this, target_type);
+                // TODO(403372470): Do we need to special-case casts that always fail
+                // or always succeed?
+
                 if (*this).current_code_reachable_and_ok_ {
                     TurboshaftGraphBuildingInterface::RefCastDescEq(
                         &raw mut (*this).interface_,
@@ -58604,6 +58937,8 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                     if Self::wasm_TypeCheckAlwaysSucceeds_Value_HeapType_701b7(this, obj, target_type) {
                         // Type checking can still fail for null.
                         if obj.base.type_.base.is_nullable() && !null_succeeds {
+                            // We abuse ref.as_non_null, which isn't otherwise used as a unary
+                            // operator, as a sentinel for the negation of ref.is_null.
                             TurboshaftGraphBuildingInterface::UnOp(
                                 &raw mut (*this).interface_,
                                 this,
@@ -59005,6 +59340,9 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 return 0;
             }
             if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
+                // For descriptor casts, static type information cannot predict
+                // guaranteed success, and even for guaranteed failure we still have
+                // to check if the descriptor is non-null.
                 TurboshaftGraphBuildingInterface::BrOnCastDescEq(
                     &raw mut (*this).interface_,
                     this,
@@ -59055,12 +59393,14 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                         c as *mut wasm_ControlBase_e00a7<crate::src::wasm::turboshaft_graph_interface::Value>,
                     ))
                     .reached = true;
-                } else if !Self::wasm_TypeCheckAlwaysFails_Value_HeapType_bool_7b46f(
+                } else if Self::wasm_TypeCheckAlwaysFails_Value_HeapType_bool_7b46f(
                     this,
                     obj,
                     target_type.heap_type(),
                     null_succeeds,
                 ) {
+                    // Nothing to do: the branch can never be taken.
+                } else {
                     if (*target_imm).type_.base.has_index() {
                         TurboshaftGraphBuildingInterface::BrOnCast(
                             &raw mut (*this).interface_,
@@ -59089,7 +59429,11 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 }
             }
             Self::wasm_Drop__Value_ref_79bd2(this, value_on_branch);
-            Self::Push(this, obj);
+            Self::Push(this, obj); // Restore stack state on fallthrough.
+            // The fallthrough type is the source type as specified in the br_on_cast
+            // instruction. This can be a super type of the stack value. Furthermore
+            // nullability gets refined to non-nullable if the cast target is
+            // nullable, meaning the branch will be taken on null.
             let fallthrough_nullable = flags.src_is_null && !flags.res_is_null;
             (*Self::stack_value(this, 1)).base.type_ = ValueType::RefMaybeNull(
                 src_type.heap_type(),
@@ -59145,6 +59489,8 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                     target_type.heap_type(),
                     null_succeeds,
                 ) {
+                    // The types are incompatible (i.e. neither of the two types is a
+                    // subtype of the other). Always branch.
                     TurboshaftGraphBuildingInterface::Forward(
                         &raw mut (*this).interface_,
                         this,
@@ -59180,6 +59526,8 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                         ))
                         .reached = true;
                     } else {
+                        // Otherwise, the type check always succeeds. Do not branch. Also,
+                        // make sure the object remains on the stack.
                         TurboshaftGraphBuildingInterface::Forward(
                             &raw mut (*this).interface_,
                             this,
@@ -60465,15 +60813,20 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                             value,
                         );
                     }
-                } else if (*this).current_code_reachable_and_ok_ {
-                    TurboshaftGraphBuildingInterface::StructGet(
-                        &raw mut (*this).interface_,
-                        this,
-                        struct_obj,
-                        field,
-                        true,
-                        value,
-                    );
+                } else {
+                    // Emitting atomic operations for unshared types as well would require
+                    // aligning all i64 fields in them, potentially regressing memory
+                    // usage.
+                    if (*this).current_code_reachable_and_ok_ {
+                        TurboshaftGraphBuildingInterface::StructGet(
+                            &raw mut (*this).interface_,
+                            this,
+                            struct_obj,
+                            field,
+                            true,
+                            value,
+                        );
+                    }
                 }
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*field).length);
             }
@@ -61528,6 +61881,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
                 return opcode_length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*imm).base.length);
             }
             _ => {
+                // This path is only possible if we are validating.
                 WasmDecoder::<Decoder_NoValidationTag, 0>::DecodeError_WasmOpcode(
                     this as *mut WasmDecoder<Decoder_NoValidationTag, 0>,
                     c"invalid atomic opcode: 0x%x".as_ptr(),
@@ -63125,6 +63479,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
     ) -> crate::src::wasm::turboshaft_graph_interface::Value {
         let array = Self::wasm_Pop_7a906(this);
         if array.base.type_.base.is_bottom() {
+            // We are in a polymorphic stack. Leave the stack as it is.
             return array;
         }
         // Inputs of type "none" are okay due to implicit upcasting. The stringref
@@ -64054,7 +64409,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
 
     #[inline]
     pub unsafe fn wasm_onFirstError_9abe3(this: *mut Self) {
-        (*this).base.base.end_ = (*this).base.base.pc_;
+        (*this).base.base.end_ = (*this).base.base.pc_; // Terminate decoding loop.
         (*this).current_code_reachable_and_ok_ = false;
         if FlagValues::trace_wasm_decoder.to_bool() {
             PrintF(
@@ -64072,6 +64427,7 @@ impl WasmFullDecoder_NoValidationTag_cbac {
         sig: *const Signature<ValueType>,
     ) -> i32 {
         if Signature::<ValueType>::parameter_count(sig) == 1 {
+            // All current simple unary operators have exactly 1 return value.
             Self::wasm_BuildSimpleOperator_WasmOpcode_ValueType_ValueType_67683(
                 this,
                 opcode,
@@ -64369,8 +64725,8 @@ impl WasmFullDecoder_NoValidationTag_cbac {
     }
 }
 
-impl<ValidationTag: Copy, Interface: Copy, const decoding_mode: u32, T: Copy, U: Copy>
-    WasmFullDecoder<ValidationTag, Interface, decoding_mode, T, U>
+impl<ValidationTag: Copy, Interface: Copy, const DECODING_MODE: u32, T: Copy, U: Copy>
+    WasmFullDecoder<ValidationTag, Interface, DECODING_MODE, T, U>
 {
     #[inline]
     pub unsafe fn interface(this: *mut Self) -> *mut Interface { &raw mut (*this).interface_ }
@@ -64421,8 +64777,8 @@ impl<ValidationTag: Copy, Interface: Copy, const decoding_mode: u32, T: Copy, U:
 
     #[inline(never)]
     pub unsafe fn NotEnoughArgumentsError(this: *mut Self, needed: i32, actual: i32) {
-        WasmDecoder::<ValidationTag, decoding_mode>::DecodeError_i8_ptr_i8_ptr_i32_i32_2013(
-            this as *mut WasmDecoder<ValidationTag, decoding_mode>,
+        WasmDecoder::<ValidationTag, DECODING_MODE>::DecodeError_i8_ptr_i8_ptr_i32_i32_2013(
+            this as *mut WasmDecoder<ValidationTag, DECODING_MODE>,
             c"not enough arguments on the stack for %s (need %d, got %d)".as_ptr(),
             Self::SafeOpcodeNameAt(this, (*this).base.base.pc_),
             needed,
@@ -64636,8 +64992,8 @@ impl<Interface: Copy, T: Copy, U: Copy> WasmFullDecoder<Decoder_NoValidationTag,
     }
 }
 
-impl<Interface: Copy, const decoding_mode: u32, T: Copy>
-    WasmFullDecoder<Decoder_FullValidationTag, Interface, decoding_mode, T, wasm_ControlBase_6524d<T>>
+impl<Interface: Copy, const DECODING_MODE: u32, T: Copy>
+    WasmFullDecoder<Decoder_FullValidationTag, Interface, DECODING_MODE, T, wasm_ControlBase_6524d<T>>
 {
     #[inline]
     pub unsafe fn RollbackLocalsInitialization(this: *mut Self, c: *mut wasm_ControlBase_6524d<T>) {
@@ -66191,7 +66547,7 @@ impl<Interface: Copy>
                 .offset((*c).stack_depth as isize),
             Signature::<ValueType>::parameter_count(sig),
         );
-        (*this).current_catch_ = (*c).previous_catch;
+        (*this).current_catch_ = (*c).previous_catch; // Pop try scope.
         // If there is a throwing instruction in `c`, generate the header for a
         // catch block. Otherwise, the catch block is unreachable.
         if (*c).might_throw {
@@ -66305,6 +66661,8 @@ impl<Interface: Copy>
             return 0;
         }
         WasmDetectedFeatures::add_legacy_eh((*this).base.detected_);
+        // We must have already seen a "try" opcode, so we don't need to check for
+        // mixed legacy / new EH instructions again.
         let c = FastZoneVector::<wasm_ControlBase_6524d<ValueBase_FullValidationTag>>::back(&raw mut (*this).control_);
         if !(!Decoder_FullValidationTag::validate || wasm_ControlBase_6524d::<ValueBase_FullValidationTag>::is_try(c)) {
             WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError(
@@ -66327,7 +66685,7 @@ impl<Interface: Copy>
             || Decoder::ok(this as *const Decoder))
             && wasm_ControlBase_6524d::<ValueBase_FullValidationTag>::reachable(c);
         Self::RollbackLocalsInitialization(this, c);
-        (*this).current_catch_ = (*c).previous_catch;
+        (*this).current_catch_ = (*c).previous_catch; // Pop try scope.
         // If there is a throwing instruction in `c`, generate the header for a
         // catch block. Otherwise, the catch block is unreachable.
         if (*c).might_throw {
@@ -66554,6 +66912,9 @@ impl<Interface: Copy>
         let on_1 = ref_object.type_.base.kind();
         match on_1 {
             kBottom | kRef => {
+                if on_1 == kBottom {
+                    // We are in a polymorphic stack. Leave the stack as it is.
+                }
                 // For a non-nullable value, we won't take the branch, and can leave
                 // the stack as it is.
                 Self::Push_ValueBase_FullValidationTag(this, ref_object);
@@ -66635,7 +66996,9 @@ impl<Interface: Copy>
             return 0;
         }
         match ref_object.type_.base.kind() {
-            kBottom => {}
+            kBottom => {
+                // We are in unreachable code. Do nothing.
+            }
             kRef => {
                 // For a non-nullable value, we always take the branch.
                 if (*this).current_code_reachable_and_ok_ {
@@ -66777,7 +67140,7 @@ impl<Interface: Copy>
         if wasm_ControlBase_6524d::<ValueBase_FullValidationTag>::is_incomplete_try(c) {
             // Catch-less try, fall through to the implicit catch-all.
             (*c).kind = kControlTryCatch;
-            (*this).current_catch_ = (*c).previous_catch;
+            (*this).current_catch_ = (*c).previous_catch; // Pop try scope.
         }
         if wasm_ControlBase_6524d::<ValueBase_FullValidationTag>::is_try_catch(c) {
             // Emulate catch-all + re-throw.
@@ -66861,6 +67224,7 @@ impl<Interface: Copy>
                     push_count,
                 );
                 if (*c).might_throw {
+                    // Already type checked on block entry.
                     if (!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder))
                         && (FastZoneVector::<wasm_ControlBase_6524d<ValueBase_FullValidationTag>>::size(
                             &raw const (*this).control_,
@@ -67281,7 +67645,11 @@ impl<Interface: Copy>
         Self::wasm_Push_ValueType_11db1(this, kWasmI32.to_ValueType());
         match value.type_.base.kind() {
             kRefNull => 1,
-            kBottom | kRef => 1,
+            // We are in unreachable code, the return value does not matter.
+            kBottom | kRef => {
+                // For non-nullable references, the result is always false.
+                1
+            }
             _ => {
                 Self::PopTypeError_i32_ValueBase_FullValidationTag_i8_ptr(this, 0, value, c"reference type".as_ptr());
                 0
@@ -67344,6 +67712,7 @@ impl<Interface: Copy>
         WasmDetectedFeatures::add_typed_funcref((*this).base.detected_);
         let value = Self::wasm_Pop_ef857(this);
         match value.type_.base.kind() {
+            // We are in unreachable code. Forward the bottom value.
             kBottom | kRef => {
                 // A non-nullable value can remain as-is.
                 Self::Push_ValueBase_FullValidationTag(this, value);
@@ -69062,6 +69431,7 @@ impl<Interface: Copy>
 
     #[inline]
     pub unsafe fn wasm_PopControl_967f7(this: *mut Self) {
+        // This cannot be the outermost control block.
         let c = FastZoneVector::<wasm_ControlBase_6524d<ValueBase_FullValidationTag>>::back(&raw mut (*this).control_);
         if (!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder))
             && (FastZoneVector::<wasm_ControlBase_6524d<ValueBase_FullValidationTag>>::size(
@@ -69415,6 +69785,9 @@ impl<Interface: Copy>
         opcode: WasmOpcode,
         mut opcode_length: u32,
     ) -> i32 {
+        // Bigger GC opcodes are handled via {DecodeStringRefOpcode}, so we can
+        // assume here that opcodes are within [0xfb00, 0xfbff].
+        // This assumption might help the big switch below.
         match opcode {
             kExprStructNew | kExprStructNewDesc => {
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
@@ -69684,6 +70057,7 @@ impl<Interface: Copy>
                 opcode_length.wrapping_add((*imm).base.length) as i32
             }
             kExprArrayNewData => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
                 rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
@@ -69737,6 +70111,7 @@ impl<Interface: Copy>
                 opcode_length.wrapping_add((*array_imm).base.length).wrapping_add((*data_segment).length) as i32
             }
             kExprArrayNewElem => {
+                // TODO(14616): Add check that array sharedness == segment sharedness?
                 WasmDetectedFeatures::add_gc_allocation((*this).base.detected_);
                 rt::local!(array_imm, ArrayIndexImmediate);
                 ArrayIndexImmediate::ctor_FullValidationTag(
@@ -70342,6 +70717,7 @@ impl<Interface: Copy>
                 if ref_.type_.base.is_none_or_bottom() {
                     result_exactness = kExact;
                 } else {
+                    // All other generic types would have failed validation above.
                     // Exactness is only propagated if the actual type on the stack
                     // is equivalent to the type immediate.
                     if !EquivalentIndices(ref_.type_.ref_index(), (*imm).base.index, (*this).base.module_) {
@@ -70419,6 +70795,9 @@ impl<Interface: Copy>
                     ValueType::RefNull(WasmModule::heap_type((*this).base.module_, expected_desc_index))
                         .AsExact((*imm).type_.base.exactness());
                 Self::Pop_ValueType_8137(this, expected_desc_type);
+                // We will have to generalize the object's expected type to "top type of
+                // imm.type" if/when values outside the anyref hierarchy can have custom
+                // descriptors. This DCHECK should point that out when the time comes:
                 let expected_obj_type =
                     ValueType::Generic(generic_kind::kAny, kNullable, (*imm).type_.base.is_shared());
                 Self::Pop_ValueType_8137(this, expected_obj_type);
@@ -70426,6 +70805,9 @@ impl<Interface: Copy>
                 let target_type =
                     ValueType::RefMaybeNull((*imm).type_, if null_succeeds { kNullable } else { kNonNullable });
                 Self::wasm_Push_ValueType_11db1(this, target_type);
+                // TODO(403372470): Do we need to special-case casts that always fail
+                // or always succeed?
+
                 opcode_length.wrapping_add((*imm).length) as i32
             }
             kExprRefCast | kExprRefCastNull => {
@@ -70622,7 +71004,10 @@ impl<Interface: Copy>
                     // can only be cast to function types, and data objects to data types.
                     if Self::TypeCheckAlwaysSucceeds_ValueBase_FullValidationTag(this, obj, target_type) {
                         // Type checking can still fail for null.
-                        if obj.type_.base.is_nullable() && !null_succeeds {}
+                        if obj.type_.base.is_nullable() && !null_succeeds {
+                            // We abuse ref.as_non_null, which isn't otherwise used as a unary
+                            // operator, as a sentinel for the negation of ref.is_null.
+                        }
                     } else if !Self::TypeCheckAlwaysFails_ValueBase_FullValidationTag(
                         this,
                         obj,
@@ -70970,6 +71355,9 @@ impl<Interface: Copy>
                 return 0;
             }
             if (*this).current_code_reachable_and_ok_ && opcode == kExprBrOnCastDescEq {
+                // For descriptor casts, static type information cannot predict
+                // guaranteed success, and even for guaranteed failure we still have
+                // to check if the descriptor is non-null.
                 (*wasm_ControlBase_6524d::<ValueBase_FullValidationTag>::br_merge(c)).reached = true;
             } else if (*this).current_code_reachable_and_ok_ {
                 // This logic ensures that code generation can assume that functions
@@ -70983,18 +71371,24 @@ impl<Interface: Copy>
                         Self::wasm_SetSucceedingCodeDynamicallyUnreachable_22421(this);
                     }
                     (*wasm_ControlBase_6524d::<ValueBase_FullValidationTag>::br_merge(c)).reached = true;
-                } else if !Self::TypeCheckAlwaysFails_ValueBase_FullValidationTag(
+                } else if Self::TypeCheckAlwaysFails_ValueBase_FullValidationTag(
                     this,
                     obj,
                     target_type.heap_type(),
                     null_succeeds,
                 ) {
+                    // Nothing to do: the branch can never be taken.
+                } else {
                     (*target_imm).type_.base.has_index();
                     (*wasm_ControlBase_6524d::<ValueBase_FullValidationTag>::br_merge(c)).reached = true;
                 }
             }
             Self::Drop__ValueBase_FullValidationTag_ref(this, value_on_branch);
-            Self::Push_ValueBase_FullValidationTag(this, obj);
+            Self::Push_ValueBase_FullValidationTag(this, obj); // Restore stack state on fallthrough.
+            // The fallthrough type is the source type as specified in the br_on_cast
+            // instruction. This can be a super type of the stack value. Furthermore
+            // nullability gets refined to non-nullable if the cast target is
+            // nullable, meaning the branch will be taken on null.
             let fallthrough_nullable = flags.src_is_null && !flags.res_is_null;
             (*Self::stack_value(this, 1)).type_ = ValueType::RefMaybeNull(
                 src_type.heap_type(),
@@ -71023,6 +71417,8 @@ impl<Interface: Copy>
                     target_type.heap_type(),
                     null_succeeds,
                 ) {
+                    // The types are incompatible (i.e. neither of the two types is a
+                    // subtype of the other). Always branch.
                     // We know that the following code is not reachable, but according
                     // to the spec it technically is. Set it to spec-only reachable.
                     Self::wasm_SetSucceedingCodeDynamicallyUnreachable_22421(this);
@@ -71032,6 +71428,9 @@ impl<Interface: Copy>
                     // The branch can still be taken on null.
                     if obj.type_.base.is_nullable() && !null_succeeds {
                         (*wasm_ControlBase_6524d::<ValueBase_FullValidationTag>::br_merge(c)).reached = true;
+                    } else {
+                        // Otherwise, the type check always succeeds. Do not branch. Also,
+                        // make sure the object remains on the stack.
                     }
                 } else {
                     (*target_imm).type_.base.has_index();
@@ -73547,6 +73946,7 @@ impl<Interface: Copy>
     ) -> ValueBase_FullValidationTag {
         let array = Self::wasm_Pop_ef857(this);
         if array.type_.base.is_bottom() {
+            // We are in a polymorphic stack. Leave the stack as it is.
             return array;
         }
         // Inputs of type "none" are okay due to implicit upcasting. The stringref
@@ -74468,6 +74868,7 @@ impl<Interface: Copy>
         sig: *const Signature<ValueType>,
     ) -> i32 {
         if Signature::<ValueType>::parameter_count(sig) == 1 {
+            // All current simple unary operators have exactly 1 return value.
             Self::wasm_BuildSimpleOperator_WasmOpcode_ValueType_ValueType_28e13(
                 this,
                 opcode,
@@ -74772,7 +75173,7 @@ impl<ValidationTag: Copy, Interface: Copy> WasmFullDecoder_HasCatchAll_Lambda<Va
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmFullDecoder_TraceLine<ValidationTag, Interface, const decoding_mode: u32> {
+pub struct WasmFullDecoder_TraceLine<ValidationTag, Interface, const DECODING_MODE: u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(ValidationTag, Interface)>,
 }
@@ -74796,12 +75197,12 @@ pub type WasmFullDecoder_NoValidationTag_LiftoffCompiler_TraceLine =
 pub type WasmFullDecoder_NoValidationTag_cbac_TraceLine =
     WasmFullDecoder_TraceLine<Decoder_NoValidationTag, TurboshaftGraphBuildingInterface, 0>;
 
-impl<ValidationTag: Copy, Interface: Copy, const decoding_mode: u32>
-    WasmFullDecoder_TraceLine<ValidationTag, Interface, decoding_mode>
+impl<ValidationTag: Copy, Interface: Copy, const DECODING_MODE: u32>
+    WasmFullDecoder_TraceLine<ValidationTag, Interface, DECODING_MODE>
 {
     #[inline]
     pub unsafe fn new<T: Copy, U: Copy>(
-        p1: *mut WasmFullDecoder<ValidationTag, Interface, decoding_mode, T, U>,
+        p1: *mut WasmFullDecoder<ValidationTag, Interface, DECODING_MODE, T, U>,
     ) -> Self {
         Self { _empty: 0, _of: std::marker::PhantomData }
     }
@@ -76194,13 +76595,13 @@ pub mod wasm_full_decoder_wasm_array_access {
 pub struct wasm_WasmFullDecoder_Pop_Lambda_8145_e0ad1<
     ValidationTag,
     Interface,
-    const decoding_mode: u32,
+    const DECODING_MODE: u32,
     ValueTypes0,
     ValueTypes1,
     T,
     U,
 > {
-    pub this_: *mut WasmFullDecoder<ValidationTag, Interface, decoding_mode, T, U>,
+    pub this_: *mut WasmFullDecoder<ValidationTag, Interface, DECODING_MODE, T, U>,
     pub i: i32,
     pub _of: std::marker::PhantomData<(ValidationTag, ValueTypes0, ValueTypes1)>,
 }
@@ -76275,12 +76676,12 @@ pub type WasmFullDecoder_NoValidationTag_cbac_Pop_ValueType_cce6_Lambda = wasm_W
 pub struct wasm_WasmFullDecoder_Pop_Lambda_8145_50919<
     ValidationTag,
     Interface,
-    const decoding_mode: u32,
+    const DECODING_MODE: u32,
     ValueTypes0,
     T,
     U,
 > {
-    pub this_: *mut WasmFullDecoder<ValidationTag, Interface, decoding_mode, T, U>,
+    pub this_: *mut WasmFullDecoder<ValidationTag, Interface, DECODING_MODE, T, U>,
     pub i: i32,
     pub _of: std::marker::PhantomData<(ValidationTag, ValueTypes0)>,
 }

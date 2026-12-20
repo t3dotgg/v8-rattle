@@ -60,6 +60,7 @@ impl UseMap {
                     ) {
                         break 'next;
                     }
+                    // When we see a definition, we allocate space in the {uses_}.
                     if (*op).saturated_use_count.IsSaturated() {
                         (*FixedOpIndexSidetable::<UseMap_PerOperationUses>::op_index(
                             &raw mut (*this).table_,
@@ -168,8 +169,8 @@ impl UseMap {
     }
 }
 
-// UseMap computes uses of all operations of the given turboshaft graph. It
-// provides a mapping from `OpIndex` to its `uses`.
+/// UseMap computes uses of all operations of the given turboshaft graph. It
+/// provides a mapping from `OpIndex` to its `uses`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UseMap {
@@ -181,10 +182,10 @@ pub struct UseMap {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UseMap_PerOperationUses {
-    // We encode offsets as follows:
-    // offset < 0: -offset-1 indexes into {saturated_uses_}.
-    // offset = 0: definition not visited yet.
-    // offset > 0: offset indexes into {uses_}.
+    /// We encode offsets as follows:
+    /// offset < 0: -offset-1 indexes into {saturated_uses_}.
+    /// offset = 0: definition not visited yet.
+    /// offset > 0: offset indexes into {uses_}.
     pub offset: i32,
     pub count: u32,
 }
@@ -222,8 +223,8 @@ impl UseMap_ctor_Lambda {
     pub unsafe fn call(this: *const Self, graph: *const Graph, op: *const Operation, zone: *mut Zone) -> bool { false }
 }
 
-// Simd128UseMap computes uses of revectorizable Simd128 operations of the given
-// turboshaft graph and skips other operations.
+/// Simd128UseMap computes uses of revectorizable Simd128 operations of the given
+/// turboshaft graph and skips other operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Simd128UseMap {

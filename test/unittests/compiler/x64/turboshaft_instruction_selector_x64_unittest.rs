@@ -127,6 +127,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
+// -----------------------------------------------------------------------------
+// Conversions.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_ChangeFloat32ToFloat64WithParameter_Test {
@@ -296,6 +299,8 @@ impl TurboshaftInstructionSelectorTest_ChangeFloat32ToFloat64WithParameter_Test 
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_ChangeFloat32ToFloat64WithParameter_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Conversions.
     }
 }
 
@@ -2301,6 +2306,9 @@ pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstruction
     };
 }
 
+// -----------------------------------------------------------------------------
+// Loads and stores
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryAccess {
@@ -2915,6 +2923,9 @@ pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstruction
     };
 }
 
+// -----------------------------------------------------------------------------
+// ChangeUint32ToUint64.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinaryOperation {
@@ -3176,6 +3187,9 @@ pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstruction
     };
 }
 
+// -----------------------------------------------------------------------------
+// CanElideChangeUint32ToUint64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachInst2 {
@@ -3185,7 +3199,7 @@ pub struct MachInst2 {
     pub machine_type: MachineType,
 }
 
-// X64 instructions that clear the top 32 bits of the destination.
+/// X64 instructions that clear the top 32 bits of the destination.
 pub static kCanElideChangeUint32ToUint64: rt::Const<[MachInst2; 20]> = rt::Const::new([
     MachInst2 {
         op: ts_binop::kWord32BitwiseAnd,
@@ -3475,6 +3489,7 @@ impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test 
             TurboshaftInstructionSelectorTest::kTargetInstructions,
         );
         let _s = rt::guard(s);
+        // Make sure the `ChangeUint32ToUint64` node turned into a no-op.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -3666,6 +3681,7 @@ pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstruction
     };
 }
 
+/// ChangeUint32ToUint64AfterLoad
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test {
@@ -3707,6 +3723,9 @@ pub static TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test_
 
 impl TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // For each case, make sure the `ChangeUint32ToUint64` node turned into a
+        // no-op.
+
         // movzxbl
         {
             rt::local!(m, TurboshaftInstructionSelectorTest_StreamBuilder);
@@ -4335,6 +4354,7 @@ impl TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // ChangeUint32ToUint64AfterLoad
     }
 }
 
@@ -4396,6 +4416,9 @@ impl TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test {
         TurboshaftInstructionSelectorTest::dtor(this as *mut TurboshaftInstructionSelectorTest);
     }
 }
+
+// -----------------------------------------------------------------------------
+// TruncateInt64ToInt32.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4705,6 +4728,8 @@ impl TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Sar_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Sar_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // TruncateInt64ToInt32.
     }
 }
 
@@ -5139,6 +5164,9 @@ impl TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Shr_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Addition.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_Int32AddWithInt32ParametersLea_Test {
@@ -5347,6 +5375,8 @@ impl TurboshaftInstructionSelectorTest_Int32AddWithInt32ParametersLea_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_Int32AddWithInt32ParametersLea_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Addition.
     }
 }
 
@@ -14629,6 +14659,9 @@ impl TurboshaftInstructionSelectorTest_Int32AddMinNegativeDisplacement_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Multiplication.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_Int32MulWithInt32MulWithParameters_Test {
@@ -15008,6 +15041,8 @@ impl TurboshaftInstructionSelectorTest_Int32MulWithInt32MulWithParameters_Test {
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_Int32MulWithInt32MulWithParameters_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Multiplication.
     }
 }
 
@@ -17711,6 +17746,12 @@ impl TurboshaftInstructionSelectorTest_Int32Mul9BecomesLea_Test {
     }
 }
 
+// TODO(dmercadier): copy all of the TurboshaftInstructionSelectorMultTest
+// unittests from IA32 (eg, Int32Mul9AddBecomesLea), and make sure they work.
+
+// -----------------------------------------------------------------------------
+// Word32ShiftLeft.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_Int32Shl1BecomesLea_Test {
@@ -17946,6 +17987,11 @@ impl TurboshaftInstructionSelectorTest_Int32Shl1BecomesLea_Test {
         TurboshaftInstructionSelectorTest::ctor(this as *mut TurboshaftInstructionSelectorTest);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_Int32Shl1BecomesLea_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(dmercadier): copy all of the TurboshaftInstructionSelectorMultTest
+        // unittests from IA32 (eg, Int32Mul9AddBecomesLea), and make sure they work.
+
+        // -----------------------------------------------------------------------------
+        // Word32ShiftLeft.
     }
 }
 
@@ -18541,6 +18587,9 @@ impl TurboshaftInstructionSelectorTest_Int32Shl4BecomesLea_Test {
         TurboshaftInstructionSelectorTest::dtor(this as *mut TurboshaftInstructionSelectorTest);
     }
 }
+
+// -----------------------------------------------------------------------------
+// Binops with a memory operand.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20228,6 +20277,8 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
         TurboshaftInstructionSelectorTest::ctor(this as *mut TurboshaftInstructionSelectorTest);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_LoadCmp32_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Binops with a memory operand.
     }
 }
 
@@ -21126,6 +21177,7 @@ impl TurboshaftInstructionSelectorTest_LoadAdd32_Test {
             TurboshaftInstructionSelectorTest::kTargetInstructions,
         );
         let _s = rt::guard(s);
+        // Use lea instead of add, so memory operand is invalid.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -22375,6 +22427,7 @@ impl TurboshaftInstructionSelectorTest_LoadAdd64_Test {
             TurboshaftInstructionSelectorTest::kTargetInstructions,
         );
         let _s = rt::guard(s);
+        // Use lea instead of add, so memory operand is invalid.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -22523,8 +22576,8 @@ impl TurboshaftInstructionSelectorTest_LoadAdd64_Test {
     }
 }
 
-// For graphs without stores, every non-LEA instruction with a memory addressing
-// mode performs a memory read.
+/// For graphs without stores, every non-LEA instruction with a memory addressing
+/// mode performs a memory read.
 pub unsafe fn CountMemoryReads(s: *const TurboshaftInstructionSelectorTest_Stream) -> usize {
     let mut memory_reads: usize = 0;
     let mut i: usize = 0;
@@ -22601,6 +22654,9 @@ impl TurboshaftInstructionSelectorTest_LoadUsedByLeaAndBranchOnAdd_Test {
         );
         Assembler_bf97::Bind(m as *mut Assembler_bf97, nonzero, SourceLocation::CurrentIfDebug());
         AssemblerOpInterface::<ReducerBase<GraphEmitter_aafa>>::turboshaft_Return_OpIndex_22fd2(&raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_aafa>>::turboshaft_Word64Add_ConstOrV_Word64_usize_ConstOrV_Word64_usize_0abbe(&raw mut (*m).base.base_LoadStoreSimplificationReducer_e645.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(sum), ConstOrV_Word64_usize::new_Word64(TurboshaftInstructionSelectorTest_StreamBuilder::Int64Constant(m, 4096))).base);
+        // Selecting the final add as an LEA peers into {sum} and marks {load} as
+        // used in a register. The add setting branch flags must reuse that register
+        // instead of folding {load} into a second memory read.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -23954,6 +24010,9 @@ impl TurboshaftInstructionSelectorTest_LoadSub64_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Floating point operations.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_Float32Abs_Test {
@@ -24487,6 +24546,8 @@ impl TurboshaftInstructionSelectorTest_Float32Abs_Test {
         TurboshaftInstructionSelectorTest::ctor(this as *mut TurboshaftInstructionSelectorTest);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_Float32Abs_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Floating point operations.
     }
 }
 
@@ -27041,8 +27102,8 @@ impl TurboshaftInstructionSelectorTest_Float64BinopArithmeticWithLoad_Test {
     }
 }
 
-// -----------------------------------------------------------------------------
-// Branch-if-overflow fusion
+/// -----------------------------------------------------------------------------
+/// Branch-if-overflow fusion
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OverflowBinopOp {
@@ -28131,6 +28192,9 @@ pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstruction
     };
 }
 
+// -----------------------------------------------------------------------------
+// Miscellaneous.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeInt32ToInt64_Test {
@@ -28438,6 +28502,8 @@ impl TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeInt32ToInt64_Tes
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeInt32ToInt64_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Miscellaneous.
     }
 }
 
@@ -34049,6 +34115,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                     }
                 }
             }
+            // Confirm that input 0 and input 2 are the same virtual register.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -34083,6 +34150,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                     }
                 }
             }
+            // Confirm that output 0 is tied to input 0.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -34127,6 +34195,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                     }
                 }
             }
+            // Confirm that output 1 is tied to input 2.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -34251,6 +34320,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                     }
                 }
             }
+            // b_high is Input 3.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -34384,6 +34454,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                     }
                 }
             }
+            // b_high memory operand components start at input 3.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -34913,7 +34984,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128WithMemoryOperand
         let p0 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 0);
         let p1 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 1);
         let p2 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 2);
-        let p3 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 3);
+        let p3 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 3); // base address
         let load = V::<WordWithBits<64>>::new_OpIndex(TurboshaftInstructionSelectorTest_StreamBuilder::Load(
             m,
             MachineType::Uint64(),
@@ -35151,7 +35222,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128WithBothMemoryOpe
         let _m = rt::guard(m);
         let p0 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 0);
         let p2 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 1);
-        let p3 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 2);
+        let p3 = TurboshaftInstructionSelectorTest_StreamBuilder::Parameter_424::<64>(m, 2); // base address
         let load_low =
             V::<WordWithBits<64>>::new_OpIndex(TurboshaftInstructionSelectorTest_StreamBuilder::LoadImmutable(
                 m,
@@ -35746,8 +35817,11 @@ pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstruction
     };
 }
 
-// Returns the fused cascade instruction, or nullptr if the cascade was not
-// fused. The fused instruction is the one with a conditional-branch flags-mode.
+// -----------------------------------------------------------------------------
+// CCMP branch-cascade fusion.
+
+/// Returns the fused cascade instruction, or nullptr if the cascade was not
+/// fused. The fused instruction is the one with a conditional-branch flags-mode.
 pub unsafe fn FindFusedCcmpBranch(s: *const TurboshaftInstructionSelectorTest_Stream) -> *const Instruction {
     let mut found: *const Instruction = std::ptr::null::<Instruction>();
     let mut i: usize = 0;
@@ -36819,6 +36893,9 @@ impl TurboshaftInstructionSelectorTest_CcmpBranchCascadeIneligible_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// SIMD.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftInstructionSelectorTest_SIMDSplatZero_Test {
@@ -37426,6 +37503,8 @@ impl TurboshaftInstructionSelectorTest_SIMDSplatZero_Test {
         TurboshaftInstructionSelectorTest::ctor(this as *mut TurboshaftInstructionSelectorTest);
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftInstructionSelectorTest_SIMDSplatZero_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // SIMD.
     }
 }
 

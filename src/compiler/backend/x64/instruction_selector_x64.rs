@@ -183,6 +183,9 @@ use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::utils::utils::is_int32;
 use crate::src::zone::zone_containers::ZoneVector;
 
+// using OpIndex;
+// using OptionalOpIndex;
+
 pub unsafe fn IsCompressed(selector: *mut InstructionSelector, node: OpIndex) -> bool {
     if !node.valid() {
         return false;
@@ -205,8 +208,8 @@ pub unsafe fn IsCompressed(selector: *mut InstructionSelector, node: OpIndex) ->
     false
 }
 
-// TODO(dmercadier): consider taking a DisplacementMode as input so that we can
-// be more permissive towards min_int.
+/// TODO(dmercadier): consider taking a DisplacementMode as input so that we can
+/// be more permissive towards min_int.
 pub unsafe fn ValueFitsIntoImmediate(value: isize) -> bool {
     // int32_t min will overflow if displacement mode is kNegativeDisplacement.
     let kImmediateMin = (i32::MIN + 1) as isize;
@@ -516,9 +519,11 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64(
             return __Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_new_T_389_566ab(
                 &raw mut result,
             );
-        } else if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(
+        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<WordBinopOp>::turboshaft_opcode_1c39e }>(
             op,
         ) {
+            // Nothing to do here, fall into the case below.
+        } else {
             let lane_op = Operation::turboshaft_TryCast_const_1024_c504d::<
                 Simd128LaneMemoryOp,
                 { OperationT::<Simd128LaneMemoryOp>::turboshaft_opcode_b90c7 },
@@ -591,6 +596,19 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop(
     right: OpIndex,
     is_commutative: bool,
 ) -> __Cr_optional_15d95<BaseWithScaledIndexAndDisplacementMatch> {
+    // In the comments of this function, the following letters have the following
+    // meaning:
+    //
+    //   S: scaled index. That is, "OpIndex * constant" or "OpIndex << constant",
+    //      where "constant" is a small power of 2 (1, 2, 4, 8 for the
+    //      multiplication, 0, 1, 2 or 3 for the shift). The "constant" is called
+    //      "scale" in the BaseWithScaledIndexAndDisplacementMatch struct that is
+    //      returned.
+    //
+    //   B: base. Just a regular OpIndex.
+    //
+    //   D: displacement. An integral constant.
+
     // Helper to check (S + ...)
     let match_S_plus =
         TryMatchBaseWithScaledIndexAndDisplacement64ForWordBinop_Lambda_377 { selector: &raw mut selector };
@@ -862,7 +880,7 @@ pub unsafe fn TryMatchBaseWithScaledIndexAndDisplacement32(
     TryMatchBaseWithScaledIndexAndDisplacement64(selector, node)
 }
 
-// Adds X64-specific methods for generating operands.
+/// Adds X64-specific methods for generating operands.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct X64OperandGenerator {
@@ -1044,6 +1062,9 @@ impl X64OperandGenerator {
                 .offset(scale_exponent as isize);
         } else if displacement != 0 {
             if !index.base.valid() {
+                // This seems to only occur in (0 + k) cases, but we don't have an
+                // addressing mode for a simple constant, so we use the base in a
+                // register for kMode_MRI.
                 rt::check!(
                     (*this).IsZeroIntConstant(base_before_folding),
                     V8_Fatal,
@@ -1317,8 +1338,13 @@ impl X64OperandGenerator {
                 .displacement_mode
                 == kPositiveDisplacement
         {
+            // The displacement cannot be an immediate, but we can use the
+            // displacement as base instead and still benefit from addressing
+            // modes for the scale.
             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
         } else {
+            // TODO(nicohartmann@): Turn this into a `DCHECK` once we have some
+            // coverage.
             let _cmp = CmpEQImpl_isize_i32(
                 (*__Cr_optional_15d95::<BaseWithScaledIndexAndDisplacementMatch>::__Cr_op_arrow_35013(&raw mut m))
                     .displacement,
@@ -1381,6 +1407,7 @@ pub unsafe fn GetLoadOpcode_MemoryRepresentation(
         14 | 15 | 16 => return kX64Movq,
         17 => return kX64MovqDecompressProtected,
         18 => {
+            // Only LoadTrustedPointer uses this representation.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         19 => return kX64MovqDecodeSandboxedPointer,
@@ -1403,6 +1430,7 @@ pub unsafe fn GetLoadOpcode(load_rep: MachineType) -> ArchOpcode {
         machine_representation::kFloat64 => {
             opcode = kX64Movsd;
         }
+        // Fall through.
         machine_representation::kBit | machine_representation::kWord8 => {
             opcode = if load_rep.IsSigned() { kX64Movsxbl } else { kX64Movzxbl };
         }
@@ -1412,6 +1440,7 @@ pub unsafe fn GetLoadOpcode(load_rep: MachineType) -> ArchOpcode {
         machine_representation::kWord32 => {
             opcode = kX64Movl;
         }
+        // Fall through.
         machine_representation::kCompressedPointer | machine_representation::kCompressed => {
             opcode = kX64Movl;
         }
@@ -1433,9 +1462,13 @@ pub unsafe fn GetLoadOpcode(load_rep: MachineType) -> ArchOpcode {
         machine_representation::kSimd128 => {
             opcode = kX64Movdqu;
         }
+        // Fall through.
         machine_representation::kSimd256 => {
             opcode = kX64Movdqu256;
         }
+        // Fall through.
+        // Fall through.
+        // Fall through.
         machine_representation::kNone
         | machine_representation::kMapWord
         | machine_representation::kTrustedPointer
@@ -1459,6 +1492,7 @@ pub unsafe fn GetStoreOpcode(stored_rep: MemoryRepresentation) -> ArchOpcode {
         11 | 12 | 13 => return kX64MovqCompressTagged,
         14 | 15 | 16 => return kX64Movq,
         17 => {
+            // We never store directly to protected pointers from generated code.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         18 => return kX64MovqStoreTrustedPointer,
@@ -1476,16 +1510,19 @@ pub unsafe fn GetSeqCstStoreOpcode(store_rep: StoreRepresentation) -> ArchOpcode
         machine_representation::kWord16 => kAtomicStoreWord16,
         machine_representation::kWord32 => kAtomicStoreWord32,
         machine_representation::kWord64 => kX64Word64AtomicStoreWord64,
+        // Fall through.
+        // Fall through.
         machine_representation::kTaggedSigned
         | machine_representation::kTaggedPointer
         | machine_representation::kTagged => kAtomicStoreWord32,
+        // Fall through.
         machine_representation::kCompressedPointer | machine_representation::kCompressed => kAtomicStoreWord32,
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }
 
-// Used for pmin/pmax and relaxed min/max.
-pub unsafe fn VisitMinOrMax<const vec_len: u8>(
+/// Used for pmin/pmax and relaxed min/max.
+pub unsafe fn VisitMinOrMax<const VEC_LEN: u8>(
     selector: *mut InstructionSelector,
     node: OpIndex,
     opcode: ArchOpcode,
@@ -1498,7 +1535,7 @@ pub unsafe fn VisitMinOrMax<const vec_len: u8>(
     } else {
         OperandGenerator::DefineSameAsFirst(&raw mut g.base, node)
     };
-    let instr_code = opcode | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(vec_len);
+    let instr_code = opcode | VectorLengthField::base_encode_T_32665::<{ base_kShift_65137 }>(VEC_LEN);
     if flip_inputs {
         // Due to the way minps/minpd work, we want the dst to be same as the second
         // input: b = pmin(a, b) directly maps to minps b a.
@@ -1526,6 +1563,7 @@ pub unsafe fn VisitMinOrMax<const vec_len: u8>(
 
 impl InstructionSelector {
     pub unsafe fn VisitTraceInstruction(this: *mut Self, node: OpIndex) {
+        // Currently not used by Turboshaft.
         FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
     }
 
@@ -1591,30 +1629,28 @@ impl InstructionSelector {
         // Input 0 is value node, 1 is lane idx, and GetEffectiveAddressMemoryOperand
         // uses up to 3 inputs. This ordering is consistent with other operations that
         // use the same opcode.
-        let mut inputs: [InstructionOperand; 5] = {
-            rt::local!(v_1, [InstructionOperand; 5]);
-            rt::construct_array(v_1 as *mut InstructionOperand, 5usize, |e_2| *e_2 = InstructionOperand::new());
-            *v_1
-        };
+        rt::local!(inputs, [InstructionOperand; 5]);
+        rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_1| *e_1 = InstructionOperand::new());
         let mut input_count: usize = 0;
-        *(&raw mut inputs as *mut InstructionOperand).add({
+        *(inputs as *mut InstructionOperand).add({
+            let v_2 = input_count;
+            input_count = v_2.wrapping_add(1);
+            v_2
+        }) = OperandGenerator::UseRegister(&raw mut g.base, Simd128LaneMemoryOp::value(load));
+        *(inputs as *mut InstructionOperand).add({
             let v_3 = input_count;
             input_count = v_3.wrapping_add(1);
             v_3
-        }) = OperandGenerator::UseRegister(&raw mut g.base, Simd128LaneMemoryOp::value(load));
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_4 = input_count;
-            input_count = v_4.wrapping_add(1);
-            v_4
         }) = OperandGenerator::UseImmediate(&raw mut g.base, (*load).lane as i32);
         let mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
             &raw mut g,
             node,
-            &raw mut inputs as *mut InstructionOperand,
+            inputs as *mut InstructionOperand,
             &raw mut input_count,
             operand_generator_register_use_kind::kUseRegister,
         );
         opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(mode);
+        // x64 supports unaligned loads.
         if (*load).kind.with_trap_handler() {
             opcode |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
         }
@@ -1624,7 +1660,7 @@ impl InstructionSelector {
             1,
             &raw mut outputs as *mut InstructionOperand,
             input_count,
-            &raw mut inputs as *mut InstructionOperand,
+            inputs as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
         );
@@ -1672,6 +1708,7 @@ impl InstructionSelector {
             }
             _ => {}
         }
+        // x64 supports unaligned loads
         let mut code = opcode;
         if (*op).load_kind.with_trap_handler() {
             code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
@@ -1694,6 +1731,8 @@ impl InstructionSelector {
             __Cr_end_T_28_6c3bd::<u32, 8>(val),
             InstructionSelector_VisitS256Const_Lambda_1226 { _empty: 0 },
         );
+        // It's should not happen for Turboshaft, IsZero is checked earlier in
+        // instruction selector
         let all_ones = __Cr_all_of_u32_ptr_Lambda_u32_ptr_u32_ptr_Lambda_39_e43a5(
             __Cr_begin_T_23_a9371::<u32, 8>(val),
             __Cr_end_T_28_6c3bd::<u32, 8>(val),
@@ -1811,6 +1850,7 @@ impl InstructionSelector {
             }
             _ => {}
         }
+        // x64 supports unaligned loads
         let mut code = opcode;
         if (*op).load_kind.with_trap_handler() {
             code |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
@@ -1922,19 +1962,17 @@ impl InstructionSelector {
         );
     }
 
+    /// Visit the load node with a value and opcode to replace with.
     pub unsafe fn VisitLoad_OpIndex(this: *mut Self, node: OpIndex, value: OpIndex, opcode: u32) {
         let mut g = X64OperandGenerator::new(this);
         let temps: *mut InstructionOperand = std::ptr::null_mut::<InstructionOperand>();
         let temp_count: usize = 0;
         let reg_kind = operand_generator_register_use_kind::kUseRegister;
         let mut outputs: [InstructionOperand; 1] = [OperandGenerator::DefineAsRegister(&raw mut g.base, node)];
-        let mut inputs: [InstructionOperand; 3] = {
-            let mut v_1 = rt::room!([InstructionOperand; 3]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 3usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
+        let mut inputs = rt::room!([InstructionOperand; 3]);
+        rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
         let mut input_count: usize = 0;
         let mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
             &raw mut g,
@@ -1986,7 +2024,7 @@ impl InstructionSelector {
     pub unsafe fn VisitTrappingLoad(this: *mut Self, node: OpIndex) { Self::VisitLoad(this, node); }
 }
 
-// Shared routine for Word32/Word64 Atomic Exchange
+/// Shared routine for Word32/Word64 Atomic Exchange
 pub unsafe fn VisitAtomicExchange(
     selector: *mut InstructionSelector,
     node: OpIndex,
@@ -2024,9 +2062,9 @@ pub unsafe fn VisitAtomicExchange(
     InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
         selector,
         code,
-        size_of::<[i8; 1]>(),
+        rt::len(&raw const outputs),
         &raw mut outputs as *mut InstructionOperand,
-        size_of::<[i8; 3]>(),
+        rt::len(&raw const inputs),
         &raw mut inputs as *mut InstructionOperand,
         SmallVector_InstructionOperand_3::size(temps),
         SmallVector_InstructionOperand_3::data(temps),
@@ -2055,12 +2093,10 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
     let access_mode: MemoryAccessMode =
         if acs_kind == memory_access_kind::kTrapping { kMemoryAccessTrapping } else { kMemoryAccessDirect };
     if write_barrier_kind != kNoWriteBarrier && !FlagValues::disable_write_barriers.to_bool() {
+        // Uncompressed stores should not happen if we need a write barrier.
         rt::check!(op_ne((*store).ts_stored_rep(), MemoryRepresentation::AnyUncompressedTagged()) && op_ne((*store).ts_stored_rep(), MemoryRepresentation::UncompressedTaggedPointer()) && op_ne((*store).ts_stored_rep(), MemoryRepresentation::UncompressedTaggedPointer()), V8_Fatal, c"(store.ts_stored_rep() != MemoryRepresentation::AnyUncompressedTagged()) && (store.ts_stored_rep() != MemoryRepresentation::UncompressedTaggedPointer()) && (store.ts_stored_rep() != MemoryRepresentation::UncompressedTaggedPointer())");
-        let mut inputs: [InstructionOperand; 5] = {
-            rt::local!(v_1, [InstructionOperand; 5]);
-            rt::construct_array(v_1 as *mut InstructionOperand, 5usize, |e_2| *e_2 = InstructionOperand::new());
-            *v_1
-        };
+        rt::local!(inputs, [InstructionOperand; 5]);
+        rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_1| *e_1 = InstructionOperand::new());
         let mut input_count: usize = 0;
         let mut addressing_mode = X64OperandGenerator::GenerateMemoryOperandInputs(
             &raw mut g,
@@ -2069,14 +2105,14 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             base,
             displacement as isize,
             kPositiveDisplacement,
-            &raw mut inputs as *mut InstructionOperand,
+            inputs as *mut InstructionOperand,
             &raw mut input_count,
             operand_generator_register_use_kind::kUseUniqueRegister,
         );
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_3 = input_count;
-            input_count = v_3.wrapping_add(1);
-            v_3
+        *(inputs as *mut InstructionOperand).add({
+            let v_2 = input_count;
+            input_count = v_2.wrapping_add(1);
+            v_2
         }) = OperandGenerator::UseUniqueRegister(&raw mut g.base, value);
         let mut temps: [InstructionOperand; 2] =
             [OperandGenerator::TempRegister(&raw mut g.base), OperandGenerator::TempRegister(&raw mut g.base)];
@@ -2092,10 +2128,10 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
                 record_write_mode::kValueIsTrustedPointer,
             );
             let tag = (*store).trusted_pointer_tag();
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_4 = input_count;
-                input_count = v_4.wrapping_add(1);
-                v_4
+            *(inputs as *mut InstructionOperand).add({
+                let v_3 = input_count;
+                input_count = v_3.wrapping_add(1);
+                v_3
             }) = OperandGenerator::UseImmediate64(&raw mut g.base, tag as isize);
         } else if write_barrier_kind == kSkippedWriteBarrier {
             code = if is_atomic { kArchAtomicStoreSkippedWriteBarrier } else { kArchStoreSkippedWriteBarrier };
@@ -2120,21 +2156,22 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             0,
             std::ptr::null_mut::<InstructionOperand>(),
             input_count,
-            &raw mut inputs as *mut InstructionOperand,
-            size_of::<[i8; 2]>(),
+            inputs as *mut InstructionOperand,
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     } else {
         let mut temps: *mut InstructionOperand = std::ptr::null_mut::<InstructionOperand>();
         let temp_count: usize = 0;
         let reg_kind = operand_generator_register_use_kind::kUseRegister;
-        let mut inputs: [InstructionOperand; 4] = {
-            let mut v_5 = rt::room!([InstructionOperand; 4]);
-            rt::construct_array(&raw mut v_5 as *mut InstructionOperand, 4usize, |e_6| {
-                *e_6 = InstructionOperand::new()
-            });
-            v_5
-        };
+        // Release and non-atomic stores emit MOV and sequentially consistent stores
+        // emit XCHG.
+        // https://www.cl.cam.ac.uk/~pes20/cpp/cpp0xmappings.html
+
+        let mut inputs = rt::room!([InstructionOperand; 4]);
+        rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_4| {
+            *e_4 = InstructionOperand::new()
+        });
         let mut input_count: usize = 0;
         let opcode: ArchOpcode;
         let addressing_mode: AddressingMode;
@@ -2142,9 +2179,9 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             // SeqCst stores emit XCHG instead of MOV, so encode the inputs as we
             // would for XCHG. XCHG can't encode the value as an immediate.
             *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_7 = input_count;
-                input_count = v_7.wrapping_add(1);
-                v_7
+                let v_5 = input_count;
+                input_count = v_5.wrapping_add(1);
+                v_5
             }) = OperandGenerator::UseUniqueRegister(&raw mut g.base, value);
             addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                 &raw mut g,
@@ -2177,9 +2214,9 @@ pub unsafe fn VisitStoreCommon(selector: *mut InstructionSelector, store: *const
             } else {
                 OperandGenerator::UseRegister_RegisterUseKind(&raw mut g.base, value, reg_kind)
             };
-            let v_8 = input_count;
-            input_count = v_8.wrapping_add(1);
-            *(&raw mut inputs as *mut InstructionOperand).add(v_8) = value_operand;
+            let v_6 = input_count;
+            input_count = v_6.wrapping_add(1);
+            *(&raw mut inputs as *mut InstructionOperand).add(v_6) = value_operand;
             opcode = GetStoreOpcode((*store).ts_stored_rep());
         }
         let mut code = opcode
@@ -2207,10 +2244,10 @@ impl InstructionSelector {
         VisitStoreCommon(this, &Self::store_view(this, node));
     }
 
-    // Architecture supports unaligned access, therefore VisitLoad is used instead
+    /// Architecture supports unaligned access, therefore VisitLoad is used instead
     pub unsafe fn VisitUnalignedLoad(this: *mut Self, node: OpIndex) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // Architecture supports unaligned access, therefore VisitStore is used instead
+    /// Architecture supports unaligned access, therefore VisitStore is used instead
     pub unsafe fn VisitUnalignedStore(this: *mut Self, node: OpIndex) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     pub unsafe fn VisitStoreLane(this: *mut Self, node: OpIndex) {
@@ -2232,13 +2269,10 @@ impl InstructionSelector {
             }
             _ => {}
         }
-        let mut inputs: [InstructionOperand; 4] = {
-            let mut v_1 = rt::room!([InstructionOperand; 4]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 4usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
+        let mut inputs = rt::room!([InstructionOperand; 4]);
+        rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
         let mut input_count: usize = 0;
         let addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
             &raw mut g,
@@ -2252,13 +2286,13 @@ impl InstructionSelector {
             opcode |= AccessModeField::base_encode_T_ab1f7::<{ base_kShift_c1c55 }>(kMemoryAccessTrapping);
         }
         let value_operand = OperandGenerator::UseRegister(&raw mut g.base, Simd128LaneMemoryOp::value(store));
-        let v_3 = input_count;
-        input_count = v_3.wrapping_add(1);
-        *(&raw mut inputs as *mut InstructionOperand).add(v_3) = value_operand;
+        let v_2 = input_count;
+        input_count = v_2.wrapping_add(1);
+        *(&raw mut inputs as *mut InstructionOperand).add(v_2) = value_operand;
         *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_4 = input_count;
-            input_count = v_4.wrapping_add(1);
-            v_4
+            let v_3 = input_count;
+            input_count = v_3.wrapping_add(1);
+            v_3
         }) = OperandGenerator::UseImmediate(&raw mut g.base, (*store).lane as i32);
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
@@ -2273,7 +2307,7 @@ impl InstructionSelector {
     }
 }
 
-// Shared routine for multiple binary operations.
+/// Shared routine for multiple binary operations.
 pub unsafe fn VisitBinop_FlagsContinuation_ptr(
     selector: *mut InstructionSelector,
     node: OpIndex,
@@ -2293,17 +2327,13 @@ pub unsafe fn VisitBinop_FlagsContinuation_ptr(
             __Cr_swap_T_T_41_4e003::<OpIndex>(&raw mut left, &raw mut right);
         }
     }
-    let mut inputs: [InstructionOperand; 8] = {
-        rt::local!(v_1, [InstructionOperand; 8]);
-        rt::construct_array(v_1 as *mut InstructionOperand, 8usize, |e_2| *e_2 = InstructionOperand::new());
-        *v_1
-    };
+    rt::local!(inputs, [InstructionOperand; 8]);
+    rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_1| *e_1 = InstructionOperand::new());
     let mut input_count: usize = 0;
-    let mut outputs: [InstructionOperand; 1] = {
-        let mut v_3 = rt::room!([InstructionOperand; 1]);
-        rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 1usize, |e_4| *e_4 = InstructionOperand::new());
-        v_3
-    };
+    let mut outputs = rt::room!([InstructionOperand; 1]);
+    rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_2| {
+        *e_2 = InstructionOperand::new()
+    });
     let mut output_count: usize = 0;
     // TODO(turbofan): match complex addressing modes.
     if left.op_eq(right) {
@@ -2315,22 +2345,22 @@ pub unsafe fn VisitBinop_FlagsContinuation_ptr(
         //   add rax, [rbp-0x10]
         //   jo label
         let input = OperandGenerator::UseRegister(&raw mut g.base, left);
-        let v_5 = input_count;
-        input_count = v_5.wrapping_add(1);
-        *(&raw mut inputs as *mut InstructionOperand).add(v_5) = input;
-        let v_6 = input_count;
-        input_count = v_6.wrapping_add(1);
-        *(&raw mut inputs as *mut InstructionOperand).add(v_6) = input;
+        let v_3 = input_count;
+        input_count = v_3.wrapping_add(1);
+        *(inputs as *mut InstructionOperand).add(v_3) = input;
+        let v_4 = input_count;
+        input_count = v_4.wrapping_add(1);
+        *(inputs as *mut InstructionOperand).add(v_4) = input;
     } else if X64OperandGenerator::CanBeImmediate(&raw mut g, right) {
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_7 = input_count;
-            input_count = v_7.wrapping_add(1);
-            v_7
+        *(inputs as *mut InstructionOperand).add({
+            let v_5 = input_count;
+            input_count = v_5.wrapping_add(1);
+            v_5
         }) = OperandGenerator::UseRegister(&raw mut g.base, left);
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_8 = input_count;
-            input_count = v_8.wrapping_add(1);
-            v_8
+        *(inputs as *mut InstructionOperand).add({
+            let v_6 = input_count;
+            input_count = v_6.wrapping_add(1);
+            v_6
         }) = OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, right);
     } else {
         let effect_level = InstructionSelector::GetEffectLevel_FlagsContinuation_ptr(selector, node, cont);
@@ -2342,29 +2372,29 @@ pub unsafe fn VisitBinop_FlagsContinuation_ptr(
             __Cr_swap_T_T_41_4e003::<OpIndex>(&raw mut left, &raw mut right);
         }
         if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, opcode, node, right, effect_level) {
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_9 = input_count;
-                input_count = v_9.wrapping_add(1);
-                v_9
+            *(inputs as *mut InstructionOperand).add({
+                let v_7 = input_count;
+                input_count = v_7.wrapping_add(1);
+                v_7
             }) = OperandGenerator::UseRegister(&raw mut g.base, left);
             let addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                 &raw mut g,
                 right,
-                &raw mut inputs as *mut InstructionOperand,
+                inputs as *mut InstructionOperand,
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseRegister,
             );
             opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
         } else {
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_10 = input_count;
-                input_count = v_10.wrapping_add(1);
-                v_10
+            *(inputs as *mut InstructionOperand).add({
+                let v_8 = input_count;
+                input_count = v_8.wrapping_add(1);
+                v_8
             }) = OperandGenerator::UseRegister(&raw mut g.base, left);
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_11 = input_count;
-                input_count = v_11.wrapping_add(1);
-                v_11
+            *(inputs as *mut InstructionOperand).add({
+                let v_9 = input_count;
+                input_count = v_9.wrapping_add(1);
+                v_9
             }) = OperandGenerator::Use(&raw mut g.base, right);
         }
     }
@@ -2377,12 +2407,12 @@ pub unsafe fn VisitBinop_FlagsContinuation_ptr(
         output_count,
         &raw mut outputs as *mut InstructionOperand,
         input_count,
-        &raw mut inputs as *mut InstructionOperand,
+        inputs as *mut InstructionOperand,
         cont,
     );
 }
 
-// Shared routine for multiple binary operations.
+/// Shared routine for multiple binary operations.
 pub unsafe fn GetWord32Constant(
     selector: *mut InstructionSelector,
     node: OpIndex,
@@ -2604,13 +2634,10 @@ impl InstructionSelector {
         if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, kX64Cmp, node, value, effect_level) {
             // GetEffectiveAddressMemoryOperand can create at most 3 inputs.
             let mut input_count: usize = 0;
-            let mut inputs: [InstructionOperand; 3] = {
-                let mut v_1 = rt::room!([InstructionOperand; 3]);
-                rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 3usize, |e_2| {
-                    *e_2 = InstructionOperand::new()
-                });
-                v_1
-            };
+            let mut inputs = rt::room!([InstructionOperand; 3]);
+            rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_1| {
+                *e_1 = InstructionOperand::new()
+            });
             let addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                 &raw mut g,
                 value,
@@ -2639,7 +2666,7 @@ impl InstructionSelector {
     }
 }
 
-// Shared routine for multiple 32-bit shift operations.
+/// Shared routine for multiple 32-bit shift operations.
 pub unsafe fn VisitWord32Shift(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
     let op = (*selector).base.Cast::<ShiftOp>(V_AnyOrNone::new_OpIndex(node));
@@ -2676,7 +2703,7 @@ pub unsafe fn VisitWord32Shift(selector: *mut InstructionSelector, node: OpIndex
     }
 }
 
-// Shared routine for multiple 64-bit shift operations.
+/// Shared routine for multiple 64-bit shift operations.
 pub unsafe fn VisitWord64Shift(selector: *mut InstructionSelector, node: OpIndex, opcode: ArchOpcode) {
     let mut g = X64OperandGenerator::new(selector);
     let op = (*selector).base.Cast::<ShiftOp>(V_AnyOrNone::new_OpIndex(node));
@@ -2705,7 +2732,7 @@ pub unsafe fn VisitWord64Shift(selector: *mut InstructionSelector, node: OpIndex
     }
 }
 
-// Shared routine for multiple shift operations with continuation.
+/// Shared routine for multiple shift operations with continuation.
 pub unsafe fn TryVisitWordShift(
     selector: *mut InstructionSelector,
     node: OpIndex,
@@ -2724,11 +2751,10 @@ pub unsafe fn TryVisitWordShift(
         return false;
     }
     let mut output = OperandGenerator::DefineSameAsFirst(&raw mut g.base, node);
-    let mut inputs: [InstructionOperand; 2] = {
-        let mut v_1 = rt::room!([InstructionOperand; 2]);
-        rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| *e_2 = InstructionOperand::new());
-        v_1
-    };
+    let mut inputs = rt::room!([InstructionOperand; 2]);
+    rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_1| {
+        *e_1 = InstructionOperand::new()
+    });
     inputs[0] = OperandGenerator::UseRegister(&raw mut g.base, left.base);
     inputs[1] = OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, right.base);
     InstructionSelector::compiler_EmitWithContinuation_u32_usize_InstructionOperand_ptr_usize_Instruct_0803d(
@@ -2754,11 +2780,10 @@ pub unsafe fn EmitLea(
     displacement_mode: DisplacementMode,
 ) {
     let mut g = X64OperandGenerator::new(selector);
-    let mut inputs: [InstructionOperand; 4] = {
-        let mut v_1 = rt::room!([InstructionOperand; 4]);
-        rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 4usize, |e_2| *e_2 = InstructionOperand::new());
-        v_1
-    };
+    let mut inputs = rt::room!([InstructionOperand; 4]);
+    rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_1| {
+        *e_1 = InstructionOperand::new()
+    });
     let mut input_count: usize = 0;
     let mode = X64OperandGenerator::GenerateMemoryOperandInputs(
         &raw mut g,
@@ -2771,11 +2796,10 @@ pub unsafe fn EmitLea(
         &raw mut input_count,
         operand_generator_register_use_kind::kUseRegister,
     );
-    let mut outputs: [InstructionOperand; 1] = {
-        let mut v_3 = rt::room!([InstructionOperand; 1]);
-        rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 1usize, |e_4| *e_4 = InstructionOperand::new());
-        v_3
-    };
+    let mut outputs = rt::room!([InstructionOperand; 1]);
+    rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_2| {
+        *e_2 = InstructionOperand::new()
+    });
     outputs[0] = OperandGenerator::DefineAsRegister(&raw mut g.base, result);
     opcode = AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(mode) | opcode;
     InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
@@ -2865,10 +2889,10 @@ pub unsafe fn AddDisplacementToAddressingMode(mode: AddressingMode) -> Addressin
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// {node} should be a right shift. If its input is a 64-bit Load and {node}
-// shifts it to the right by 32 bits, then this function emits a 32-bit Load of
-// the high bits only (allowing 1. to load fewer bits and 2. to get rid of the
-// shift).
+/// {node} should be a right shift. If its input is a 64-bit Load and {node}
+/// shifts it to the right by 32 bits, then this function emits a 32-bit Load of
+/// the high bits only (allowing 1. to load fewer bits and 2. to get rid of the
+/// shift).
 pub unsafe fn TryEmitLoadForLoadWord64AndShiftRight(
     selector: *mut InstructionSelector,
     node: OpIndex,
@@ -2898,13 +2922,10 @@ pub unsafe fn TryEmitLoadForLoadWord64AndShiftRight(
             let temp_count: usize = 0;
             let reg_kind = operand_generator_register_use_kind::kUseRegister;
             let mut input_count: usize = 0;
-            let mut inputs: [InstructionOperand; 3] = {
-                let mut v_1 = rt::room!([InstructionOperand; 3]);
-                rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 3usize, |e_2| {
-                    *e_2 = InstructionOperand::new()
-                });
-                v_1
-            };
+            let mut inputs = rt::room!([InstructionOperand; 3]);
+            rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_1| {
+                *e_1 = InstructionOperand::new()
+            });
             let mut mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                 &raw mut g,
                 ShiftOp::left::<Word>(shift).base,
@@ -2921,9 +2942,9 @@ pub unsafe fn TryEmitLoadForLoadWord64AndShiftRight(
                 // handle them here anyways.
                 mode = AddDisplacementToAddressingMode(mode);
                 *(&raw mut inputs as *mut InstructionOperand).add({
-                    let v_3 = input_count;
-                    input_count = v_3.wrapping_add(1);
-                    v_3
+                    let v_2 = input_count;
+                    input_count = v_2.wrapping_add(1);
+                    v_2
                 }) = ImmediateOperand::new(ImmediateOperand::INLINE_INT32, 4).base;
             } else {
                 // In the case that the base address was zero, the displacement will be
@@ -3129,6 +3150,8 @@ impl InstructionSelector {
         let right = get_1_V_Any_V_Any(&raw mut parts);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, (*right).base) {
             let imm = X64OperandGenerator::GetImmediateIntegerValue(&raw mut g, (*right).base);
+            // This is guaranteed by the InstructionSelectionNormalizationReducer. If
+            // this DCHECK fails, it indicates a missed optimization only.
             // Omit truncation and turn subtractions of constant values into immediate
             // "leal" instructions by negating the value.
             Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
@@ -3174,6 +3197,8 @@ impl InstructionSelector {
         if constant.__Cr_to_bool_const_b2e93() {
             let immediate_value =
                 (*__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut constant)).wrapping_neg() as isize;
+            // This is guaranteed by the InstructionSelectionNormalizationReducer. If
+            // this DCHECK fails, it indicates a missed optimization only.
             if ValueFitsIntoImmediate(immediate_value) {
                 // Turn subtractions of constant values into immediate "leaq" instructions
                 // by negating the value.
@@ -3253,7 +3278,7 @@ pub unsafe fn VisitMulHigh(selector: *mut InstructionSelector, node: OpIndex, op
         OperandGenerator::DefineAsFixed(&raw mut g.base, node, rdx),
         OperandGenerator::UseFixed(&raw mut g.base, (*left).base, rax),
         OperandGenerator::UseUniqueRegister(&raw mut g.base, (*right).base),
-        size_of::<[i8; 1]>(),
+        rt::len(&raw const temps),
         &raw mut temps as *mut InstructionOperand,
     );
 }
@@ -3270,7 +3295,7 @@ pub unsafe fn VisitDiv(selector: *mut InstructionSelector, node: OpIndex, opcode
         OperandGenerator::DefineAsFixed(&raw mut g.base, node, rax),
         OperandGenerator::UseFixed(&raw mut g.base, (*left).base, rax),
         OperandGenerator::UseUniqueRegister(&raw mut g.base, (*right).base),
-        size_of::<[i8; 1]>(),
+        rt::len(&raw const temps),
         &raw mut temps as *mut InstructionOperand,
     );
 }
@@ -3287,7 +3312,7 @@ pub unsafe fn VisitMod(selector: *mut InstructionSelector, node: OpIndex, opcode
         OperandGenerator::DefineAsFixed(&raw mut g.base, node, rdx),
         OperandGenerator::UseFixed(&raw mut g.base, (*left).base, rax),
         OperandGenerator::UseUniqueRegister(&raw mut g.base, (*right).base),
-        size_of::<[i8; 1]>(),
+        rt::len(&raw const temps),
         &raw mut temps as *mut InstructionOperand,
     );
 }
@@ -3363,30 +3388,24 @@ impl InstructionSelector {
 
     pub unsafe fn VisitWord64MulWide(this: *mut Self, node: OpIndex, is_signed: bool) {
         let mut g = X64OperandGenerator::new(this);
-        let mut inputs: [InstructionOperand; 4] = {
-            let mut v_1 = rt::room!([InstructionOperand; 4]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 4usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
+        let mut inputs = rt::room!([InstructionOperand; 4]);
+        rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
         let mut input_count: usize = 0;
-        let mut outputs: [InstructionOperand; 2] = {
-            let mut v_3 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 2usize, |e_4| {
-                *e_4 = InstructionOperand::new()
-            });
-            v_3
-        };
+        let mut outputs = rt::room!([InstructionOperand; 2]);
+        rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_2| {
+            *e_2 = InstructionOperand::new()
+        });
         let mut output_count: usize = 0;
         let mut opcode: u32 = if is_signed { kX64ImulWide } else { kX64UmulWide };
         let op = Operation::Cast_const::<Word64MulWideOp>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let lhs = Word64MulWideOp::left(op);
         let rhs = Word64MulWideOp::right(op);
         *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_5 = input_count;
-            input_count = v_5.wrapping_add(1);
-            v_5
+            let v_3 = input_count;
+            input_count = v_3.wrapping_add(1);
+            v_3
         }) = OperandGenerator::UseFixed(&raw mut g.base, lhs.base, rax);
         let effect_level = Self::GetEffectLevel(this, node);
         if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, opcode, node, rhs.base, effect_level) {
@@ -3404,18 +3423,15 @@ impl InstructionSelector {
             // TODO(524854780): Fix unsafe splits at instruction start position, then
             // switch to {g.Use(rhs)} here.
             *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_6 = input_count;
-                input_count = v_6.wrapping_add(1);
-                v_6
+                let v_4 = input_count;
+                input_count = v_4.wrapping_add(1);
+                v_4
             }) = OperandGenerator::UseUnique(&raw mut g.base, rhs.base);
         }
-        let mut temps: [InstructionOperand; 1] = {
-            let mut v_7 = rt::room!([InstructionOperand; 1]);
-            rt::construct_array(&raw mut v_7 as *mut InstructionOperand, 1usize, |e_8| {
-                *e_8 = InstructionOperand::new()
-            });
-            v_7
-        };
+        let mut temps = rt::room!([InstructionOperand; 1]);
+        rt::construct_array(&raw mut temps as *mut InstructionOperand, rt::len(&raw const temps), |e_5| {
+            *e_5 = InstructionOperand::new()
+        });
         let mut temp_count: usize = 0;
         let out_low = Self::FindProjection(this, node, 0);
         *(&raw mut outputs as *mut InstructionOperand).add(output_count) = OperandGenerator::DefineAsFixed(
@@ -3449,17 +3465,13 @@ impl InstructionSelector {
 
 pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex, is_add: bool) {
     let mut g = X64OperandGenerator::new(selector);
-    let mut inputs: [InstructionOperand; 8] = {
-        rt::local!(v_1, [InstructionOperand; 8]);
-        rt::construct_array(v_1 as *mut InstructionOperand, 8usize, |e_2| *e_2 = InstructionOperand::new());
-        *v_1
-    };
+    rt::local!(inputs, [InstructionOperand; 8]);
+    rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_1| *e_1 = InstructionOperand::new());
     let mut input_count: usize = 0;
-    let mut outputs: [InstructionOperand; 2] = {
-        let mut v_3 = rt::room!([InstructionOperand; 2]);
-        rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 2usize, |e_4| *e_4 = InstructionOperand::new());
-        v_3
-    };
+    let mut outputs = rt::room!([InstructionOperand; 2]);
+    rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_2| {
+        *e_2 = InstructionOperand::new()
+    });
     let mut output_count: usize = 0;
     let op = Operation::Cast_const::<Word64AddSub128BinopOp>((*selector).base.Get(V_AnyOrNone::new_OpIndex(node)));
     let left_low = Word64AddSub128BinopOp::left_low(op);
@@ -3474,35 +3486,35 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
     let mut opcode: u32 = if is_add { kX64Add128 } else { kX64Sub128 };
     let mut opcode_no_high: u32 = if is_add { kX64Add } else { kX64Sub };
     // a_low.
-    *(&raw mut inputs as *mut InstructionOperand).add({
-        let v_5 = input_count;
-        input_count = v_5.wrapping_add(1);
-        v_5
+    *(inputs as *mut InstructionOperand).add({
+        let v_3 = input_count;
+        input_count = v_3.wrapping_add(1);
+        v_3
     }) = OperandGenerator::UseRegister(&raw mut g.base, left_low.base);
     // b_low.
     let b_low = right_low;
     let effect_level = InstructionSelector::GetEffectLevel(selector, node);
     if X64OperandGenerator::CanBeImmediate(&raw mut g, b_low.base) {
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_6 = input_count;
-            input_count = v_6.wrapping_add(1);
-            v_6
+        *(inputs as *mut InstructionOperand).add({
+            let v_4 = input_count;
+            input_count = v_4.wrapping_add(1);
+            v_4
         }) = OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, b_low.base);
     } else if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, opcode, node, b_low.base, effect_level) {
         let addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
             &raw mut g,
             b_low.base,
-            &raw mut inputs as *mut InstructionOperand,
+            inputs as *mut InstructionOperand,
             &raw mut input_count,
             operand_generator_register_use_kind::kUseRegister,
         );
         opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
         opcode_no_high |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
     } else {
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_7 = input_count;
-            input_count = v_7.wrapping_add(1);
-            v_7
+        *(inputs as *mut InstructionOperand).add({
+            let v_5 = input_count;
+            input_count = v_5.wrapping_add(1);
+            v_5
         }) = OperandGenerator::UseRegister(&raw mut g.base, b_low.base);
     }
     let out_low =
@@ -3521,7 +3533,7 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
             output_count,
             &raw mut outputs as *mut InstructionOperand,
             input_count,
-            &raw mut inputs as *mut InstructionOperand,
+            inputs as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
         );
@@ -3529,23 +3541,23 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
     }
     // a_high.
     let a_high_index = input_count as i32;
-    *(&raw mut inputs as *mut InstructionOperand).add({
-        let v_8 = input_count;
-        input_count = v_8.wrapping_add(1);
-        v_8
+    *(inputs as *mut InstructionOperand).add({
+        let v_6 = input_count;
+        input_count = v_6.wrapping_add(1);
+        v_6
     }) = OperandGenerator::UseRegister(&raw mut g.base, left_high.base);
     // b_high.
     if X64OperandGenerator::CanBeImmediate(&raw mut g, right_high.base) {
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_9 = input_count;
-            input_count = v_9.wrapping_add(1);
-            v_9
+        *(inputs as *mut InstructionOperand).add({
+            let v_7 = input_count;
+            input_count = v_7.wrapping_add(1);
+            v_7
         }) = OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, right_high.base);
     } else if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, opcode, node, right_high.base, effect_level) {
         let addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
             &raw mut g,
             right_high.base,
-            &raw mut inputs as *mut InstructionOperand,
+            inputs as *mut InstructionOperand,
             &raw mut input_count,
             operand_generator_register_use_kind::kUseUniqueRegister,
         );
@@ -3554,10 +3566,10 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
             { base_kShift_ac8b2 },
         >(addressing_mode as i32);
     } else {
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_10 = input_count;
-            input_count = v_10.wrapping_add(1);
-            v_10
+        *(inputs as *mut InstructionOperand).add({
+            let v_8 = input_count;
+            input_count = v_8.wrapping_add(1);
+            v_8
         }) = OperandGenerator::UseUniqueRegister(&raw mut g.base, right_high.base);
     }
     *(&raw mut outputs as *mut InstructionOperand).add(output_count) =
@@ -3569,7 +3581,7 @@ pub unsafe fn VisitWideAddSub(selector: *mut InstructionSelector, node: OpIndex,
         output_count,
         &raw mut outputs as *mut InstructionOperand,
         input_count,
-        &raw mut inputs as *mut InstructionOperand,
+        inputs as *mut InstructionOperand,
         0,
         std::ptr::null_mut::<InstructionOperand>(),
     );
@@ -3582,55 +3594,49 @@ impl InstructionSelector {
 
     pub unsafe fn VisitUint64Add3WithCarry(this: *mut Self, node: OpIndex) {
         let mut g = X64OperandGenerator::new(this);
-        let mut inputs: [InstructionOperand; 8] = {
-            rt::local!(v_1, [InstructionOperand; 8]);
-            rt::construct_array(v_1 as *mut InstructionOperand, 8usize, |e_2| *e_2 = InstructionOperand::new());
-            *v_1
-        };
+        rt::local!(inputs, [InstructionOperand; 8]);
+        rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_1| *e_1 = InstructionOperand::new());
         let mut input_count: usize = 0;
-        let mut outputs: [InstructionOperand; 2] = {
-            let mut v_3 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 2usize, |e_4| {
-                *e_4 = InstructionOperand::new()
-            });
-            v_3
-        };
+        let mut outputs = rt::room!([InstructionOperand; 2]);
+        rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_2| {
+            *e_2 = InstructionOperand::new()
+        });
         let mut output_count: usize = 0;
         let op = Operation::Cast_const::<Word64Add3Op>((*this).base.Get(V_AnyOrNone::new_OpIndex(node)));
         let mut opcode = kX64Add64_3;
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_5 = input_count;
-            input_count = v_5.wrapping_add(1);
-            v_5
+        *(inputs as *mut InstructionOperand).add({
+            let v_3 = input_count;
+            input_count = v_3.wrapping_add(1);
+            v_3
         }) = OperandGenerator::UseRegister(&raw mut g.base, Word64Add3Op::first(op).base);
         let b = Word64Add3Op::second(op);
         let effect_level = Self::GetEffectLevel(this, node);
         if X64OperandGenerator::CanBeImmediate(&raw mut g, b.base) {
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_6 = input_count;
-                input_count = v_6.wrapping_add(1);
-                v_6
+            *(inputs as *mut InstructionOperand).add({
+                let v_4 = input_count;
+                input_count = v_4.wrapping_add(1);
+                v_4
             }) = OperandGenerator::UseImmediate_OpIndex(&raw mut g.base, b.base);
         } else if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, opcode, node, b.base, effect_level) {
             let addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                 &raw mut g,
                 b.base,
-                &raw mut inputs as *mut InstructionOperand,
+                inputs as *mut InstructionOperand,
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseUniqueRegister,
             );
             opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
         } else {
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_7 = input_count;
-                input_count = v_7.wrapping_add(1);
-                v_7
+            *(inputs as *mut InstructionOperand).add({
+                let v_5 = input_count;
+                input_count = v_5.wrapping_add(1);
+                v_5
             }) = OperandGenerator::UseUnique(&raw mut g.base, b.base);
         }
-        *(&raw mut inputs as *mut InstructionOperand).add({
-            let v_8 = input_count;
-            input_count = v_8.wrapping_add(1);
-            v_8
+        *(inputs as *mut InstructionOperand).add({
+            let v_6 = input_count;
+            input_count = v_6.wrapping_add(1);
+            v_6
         }) = OperandGenerator::UseUniqueRegister(&raw mut g.base, Word64Add3Op::third(op).base);
         let out_low = Self::FindProjection(this, node, 0);
         *(&raw mut outputs as *mut InstructionOperand).add(output_count) = OperandGenerator::DefineSameAsFirst(
@@ -3650,7 +3656,7 @@ impl InstructionSelector {
             output_count,
             &raw mut outputs as *mut InstructionOperand,
             input_count,
-            &raw mut inputs as *mut InstructionOperand,
+            inputs as *mut InstructionOperand,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
         );
@@ -3680,36 +3686,30 @@ impl InstructionSelector {
         VisitMulHigh(this, node, kX64UmulWide);
     }
 
-    // TryTruncateFloat32ToInt64 and TryTruncateFloat64ToInt64 operations attempt
-    // truncation from 32|64-bit float to 64-bit integer by performing roughly the
-    // following steps:
-    // 1. Round the original FP value to zero, store in `rounded`;
-    // 2. Convert the original FP value to integer;
-    // 3. Convert the integer value back to floating point, store in
-    // `converted_back`;
-    // 4. If `rounded` == `converted_back`:
-    //      Set Projection(1) := 1;   -- the value was in range
-    //    Else:
-    //      Set Projection(1) := 0;   -- the value was out of range
+    /// TryTruncateFloat32ToInt64 and TryTruncateFloat64ToInt64 operations attempt
+    /// truncation from 32|64-bit float to 64-bit integer by performing roughly the
+    /// following steps:
+    /// 1. Round the original FP value to zero, store in `rounded`;
+    /// 2. Convert the original FP value to integer;
+    /// 3. Convert the integer value back to floating point, store in
+    /// `converted_back`;
+    /// 4. If `rounded` == `converted_back`:
+    ///      Set Projection(1) := 1;   -- the value was in range
+    ///    Else:
+    ///      Set Projection(1) := 0;   -- the value was out of range
     pub unsafe fn VisitTryTruncateFloat32ToInt64(this: *mut Self, node: OpIndex) {
         let op = (*this).base.Cast::<TryChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
-        let mut outputs: [InstructionOperand; 2] = {
-            let mut v_1 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
-        let mut temps: [InstructionOperand; 1] = {
-            let mut v_3 = rt::room!([InstructionOperand; 1]);
-            rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 1usize, |e_4| {
-                *e_4 = InstructionOperand::new()
-            });
-            v_3
-        };
+        let mut outputs = rt::room!([InstructionOperand; 2]);
+        rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
+        let mut temps = rt::room!([InstructionOperand; 1]);
+        rt::construct_array(&raw mut temps as *mut InstructionOperand, rt::len(&raw const temps), |e_2| {
+            *e_2 = InstructionOperand::new()
+        });
         let mut output_count: usize = 0;
         let mut temp_count: usize = 0;
         *(&raw mut outputs as *mut InstructionOperand).add(output_count) =
@@ -3736,26 +3736,23 @@ impl InstructionSelector {
         );
     }
 
-    // TryTruncateFloatNNToUintDD operations attempt truncation from NN-bit
-    // float to DD-bit integer by using ConvertFloatToUintDD macro instructions.
-    // It performs a float-to-int instruction, rounding to zero and tests whether
-    // the result is positive integer (the default, fast case), which means the
-    // value is in range. Then, we set Projection(1) := 1. Else, we perform
-    // additional subtraction, conversion and (in case the value was originally
-    // negative, but still within range) we restore it and set Projection(1) := 1.
-    // In all other cases we set Projection(1) := 0, denoting value out of range.
+    /// TryTruncateFloatNNToUintDD operations attempt truncation from NN-bit
+    /// float to DD-bit integer by using ConvertFloatToUintDD macro instructions.
+    /// It performs a float-to-int instruction, rounding to zero and tests whether
+    /// the result is positive integer (the default, fast case), which means the
+    /// value is in range. Then, we set Projection(1) := 1. Else, we perform
+    /// additional subtraction, conversion and (in case the value was originally
+    /// negative, but still within range) we restore it and set Projection(1) := 1.
+    /// In all other cases we set Projection(1) := 0, denoting value out of range.
     pub unsafe fn VisitTryTruncateFloat64ToUint32(this: *mut Self, node: OpIndex) {
         let op = (*this).base.Cast::<TryChangeOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
-        let mut outputs: [InstructionOperand; 2] = {
-            let mut v_1 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
+        let mut outputs = rt::room!([InstructionOperand; 2]);
+        rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
         let mut output_count: usize = 0;
         *(&raw mut outputs as *mut InstructionOperand).add(output_count) =
             OperandGenerator::DefineAsRegister(&raw mut g.base, node);
@@ -3783,13 +3780,10 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
-        let mut outputs: [InstructionOperand; 2] = {
-            let mut v_1 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
+        let mut outputs = rt::room!([InstructionOperand; 2]);
+        rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
         let mut output_count: usize = 0;
         *(&raw mut outputs as *mut InstructionOperand).add(output_count) =
             OperandGenerator::DefineAsRegister(&raw mut g.base, node);
@@ -3817,13 +3811,10 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
-        let mut outputs: [InstructionOperand; 2] = {
-            let mut v_1 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
+        let mut outputs = rt::room!([InstructionOperand; 2]);
+        rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
         let mut output_count: usize = 0;
         *(&raw mut outputs as *mut InstructionOperand).add(output_count) =
             OperandGenerator::DefineAsRegister(&raw mut g.base, node);
@@ -3851,20 +3842,14 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
-        let mut outputs: [InstructionOperand; 2] = {
-            let mut v_1 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
-        let mut temps: [InstructionOperand; 1] = {
-            let mut v_3 = rt::room!([InstructionOperand; 1]);
-            rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 1usize, |e_4| {
-                *e_4 = InstructionOperand::new()
-            });
-            v_3
-        };
+        let mut outputs = rt::room!([InstructionOperand; 2]);
+        rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
+        let mut temps = rt::room!([InstructionOperand; 1]);
+        rt::construct_array(&raw mut temps as *mut InstructionOperand, rt::len(&raw const temps), |e_2| {
+            *e_2 = InstructionOperand::new()
+        });
         let mut output_count: usize = 0;
         let mut temp_count: usize = 0;
         *(&raw mut outputs as *mut InstructionOperand).add(output_count) =
@@ -3896,20 +3881,14 @@ impl InstructionSelector {
         let mut g = X64OperandGenerator::new(this);
         let mut inputs: [InstructionOperand; 1] =
             [OperandGenerator::UseRegister(&raw mut g.base, TryChangeOp::input(op).base)];
-        let mut outputs: [InstructionOperand; 2] = {
-            let mut v_1 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
-        let mut temps: [InstructionOperand; 1] = {
-            let mut v_3 = rt::room!([InstructionOperand; 1]);
-            rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 1usize, |e_4| {
-                *e_4 = InstructionOperand::new()
-            });
-            v_3
-        };
+        let mut outputs = rt::room!([InstructionOperand; 2]);
+        rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
+        let mut temps = rt::room!([InstructionOperand; 1]);
+        rt::construct_array(&raw mut temps as *mut InstructionOperand, rt::len(&raw const temps), |e_2| {
+            *e_2 = InstructionOperand::new()
+        });
         let mut output_count: usize = 0;
         let mut temp_count: usize = 0;
         *(&raw mut outputs as *mut InstructionOperand).add(output_count) =
@@ -3971,13 +3950,10 @@ impl InstructionSelector {
             };
             let mut outputs: [InstructionOperand; 1] = [OperandGenerator::DefineAsRegister(&raw mut g.base, node)];
             let mut input_count: usize = 0;
-            let mut inputs: [InstructionOperand; 3] = {
-                let mut v_1 = rt::room!([InstructionOperand; 3]);
-                rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 3usize, |e_2| {
-                    *e_2 = InstructionOperand::new()
-                });
-                v_1
-            };
+            let mut inputs = rt::room!([InstructionOperand; 3]);
+            rt::construct_array(&raw mut inputs as *mut InstructionOperand, rt::len(&raw const inputs), |e_1| {
+                *e_1 = InstructionOperand::new()
+            });
             let mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                 &raw mut g,
                 value.base,
@@ -4133,17 +4109,13 @@ pub unsafe fn VisitFloatBinop(
     let op = (*selector).base.Cast::<FloatBinopOp>(V_AnyOrNone::new_OpIndex(node));
     let mut left = FloatBinopOp::left(op);
     let mut right = FloatBinopOp::right(op);
-    let mut inputs: [InstructionOperand; 8] = {
-        rt::local!(v_1, [InstructionOperand; 8]);
-        rt::construct_array(v_1 as *mut InstructionOperand, 8usize, |e_2| *e_2 = InstructionOperand::new());
-        *v_1
-    };
+    rt::local!(inputs, [InstructionOperand; 8]);
+    rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_1| *e_1 = InstructionOperand::new());
     let mut input_count: usize = 0;
-    let mut outputs: [InstructionOperand; 1] = {
-        let mut v_3 = rt::room!([InstructionOperand; 1]);
-        rt::construct_array(&raw mut v_3 as *mut InstructionOperand, 1usize, |e_4| *e_4 = InstructionOperand::new());
-        v_3
-    };
+    let mut outputs = rt::room!([InstructionOperand; 1]);
+    rt::construct_array(&raw mut outputs as *mut InstructionOperand, rt::len(&raw const outputs), |e_2| {
+        *e_2 = InstructionOperand::new()
+    });
     let mut output_count: usize = 0;
     let mut trapping_load = OpIndex::new();
     if left.base.op_eq(right.base) {
@@ -4155,12 +4127,12 @@ pub unsafe fn VisitFloatBinop(
         //   addss rax, [rbp-0x10]
         //   jo label
         let input = OperandGenerator::UseRegister(&raw mut g.base, left.base);
-        let v_5 = input_count;
-        input_count = v_5.wrapping_add(1);
-        *(&raw mut inputs as *mut InstructionOperand).add(v_5) = input;
-        let v_6 = input_count;
-        input_count = v_6.wrapping_add(1);
-        *(&raw mut inputs as *mut InstructionOperand).add(v_6) = input;
+        let v_3 = input_count;
+        input_count = v_3.wrapping_add(1);
+        *(inputs as *mut InstructionOperand).add(v_3) = input;
+        let v_4 = input_count;
+        input_count = v_4.wrapping_add(1);
+        *(inputs as *mut InstructionOperand).add(v_4) = input;
     } else {
         let effect_level = InstructionSelector::GetEffectLevel(selector, node);
         if InstructionSelector::IsCommutative(selector, node)
@@ -4172,15 +4144,15 @@ pub unsafe fn VisitFloatBinop(
             __Cr_swap_T_T_41_4e003::<V<Float>>(&raw mut left, &raw mut right);
         }
         if X64OperandGenerator::CanBeMemoryOperand(&raw mut g, avx_opcode, node, right.base, effect_level) {
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_7 = input_count;
-                input_count = v_7.wrapping_add(1);
-                v_7
+            *(inputs as *mut InstructionOperand).add({
+                let v_5 = input_count;
+                input_count = v_5.wrapping_add(1);
+                v_5
             }) = OperandGenerator::UseRegister(&raw mut g.base, left.base);
             let addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                 &raw mut g,
                 right.base,
-                &raw mut inputs as *mut InstructionOperand,
+                inputs as *mut InstructionOperand,
                 &raw mut input_count,
                 operand_generator_register_use_kind::kUseRegister,
             );
@@ -4202,15 +4174,15 @@ pub unsafe fn VisitFloatBinop(
                 trapping_load = right.base;
             }
         } else {
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_8 = input_count;
-                input_count = v_8.wrapping_add(1);
-                v_8
+            *(inputs as *mut InstructionOperand).add({
+                let v_6 = input_count;
+                input_count = v_6.wrapping_add(1);
+                v_6
             }) = OperandGenerator::UseRegister(&raw mut g.base, left.base);
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_9 = input_count;
-                input_count = v_9.wrapping_add(1);
-                v_9
+            *(inputs as *mut InstructionOperand).add({
+                let v_7 = input_count;
+                input_count = v_7.wrapping_add(1);
+                v_7
             }) = OperandGenerator::Use(&raw mut g.base, right.base);
         }
     }
@@ -4228,7 +4200,7 @@ pub unsafe fn VisitFloatBinop(
         output_count,
         &raw mut outputs as *mut InstructionOperand,
         input_count,
-        &raw mut inputs as *mut InstructionOperand,
+        inputs as *mut InstructionOperand,
         0,
         std::ptr::null_mut::<InstructionOperand>(),
     );
@@ -4682,7 +4654,7 @@ impl InstructionSelector {
                 &raw mut g.base,
                 ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base,
             ),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -4696,7 +4668,7 @@ impl InstructionSelector {
             kSSEFloat16RawBitsToFloat64,
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base),
-            size_of::<[i8; 1]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -4851,6 +4823,7 @@ impl InstructionSelector {
         VisitFloatUnop(this, node, FloatUnaryOp::input(op).base, kX64Float64Neg);
     }
 
+    /// Visit the node and generate code for IEEE 754 functions.
     pub unsafe fn VisitFloat64Ieee754Binop(this: *mut Self, node: OpIndex, opcode: u32) {
         let op = (*this).base.Cast::<FloatBinopOp>(V_AnyOrNone::new_OpIndex(node));
         let mut g = X64OperandGenerator::new(this);
@@ -4878,6 +4851,9 @@ impl InstructionSelector {
         ));
     }
 
+    /// Moving floating-point param from GP param register to FPR to participate in
+    /// subsequent operations, whether CallCFunction or normal floating-point
+    /// operations.
     pub unsafe fn EmitMoveParamToFPR(this: *mut Self, node: OpIndex, index: i32) {}
 
     pub unsafe fn EmitDecompressTaggedParam(this: *mut Self, node: OpIndex, mut temp_op: InstructionOperand) {
@@ -4903,6 +4879,10 @@ impl InstructionSelector {
         );
     }
 
+    /// In LOONG64, calling convention uses free GP param register to pass
+    /// floating-point arguments when no FP param register is available. But
+    /// gap does not support moving from FPR to GPR, so we add EmitMoveFPRToParam
+    /// to complete movement.
     pub unsafe fn EmitMoveFPRToParam(this: *mut Self, op: *mut InstructionOperand, location: LinkageLocation) {}
 
     pub unsafe fn EmitPrepareArguments(
@@ -5041,28 +5021,24 @@ impl InstructionSelector {
                         input.node,
                         effect_level,
                     ) {
-                        let mut outputs: [InstructionOperand; 1] = {
-                            let mut v_1 = rt::room!([InstructionOperand; 1]);
-                            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 1usize, |e_2| {
-                                *e_2 = InstructionOperand::new()
-                            });
-                            v_1
-                        };
-                        let mut inputs: [InstructionOperand; 5] = {
-                            rt::local!(v_3, [InstructionOperand; 5]);
-                            rt::construct_array(v_3 as *mut InstructionOperand, 5usize, |e_4| {
-                                *e_4 = InstructionOperand::new()
-                            });
-                            *v_3
-                        };
+                        let mut outputs = rt::room!([InstructionOperand; 1]);
+                        rt::construct_array(
+                            &raw mut outputs as *mut InstructionOperand,
+                            rt::len(&raw const outputs),
+                            |e_1| *e_1 = InstructionOperand::new(),
+                        );
+                        rt::local!(inputs, [InstructionOperand; 5]);
+                        rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_2| {
+                            *e_2 = InstructionOperand::new()
+                        });
                         let mut input_count: usize = 0;
-                        let v_5 = input_count;
-                        input_count = v_5.wrapping_add(1);
-                        *(&raw mut inputs as *mut InstructionOperand).add(v_5) = decrement;
+                        let v_3 = input_count;
+                        input_count = v_3.wrapping_add(1);
+                        *(inputs as *mut InstructionOperand).add(v_3) = decrement;
                         let mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
                             &raw mut g,
                             input.node,
-                            &raw mut inputs as *mut InstructionOperand,
+                            inputs as *mut InstructionOperand,
                             &raw mut input_count,
                             operand_generator_register_use_kind::kUseRegister,
                         );
@@ -5073,7 +5049,7 @@ impl InstructionSelector {
                             0,
                             &raw mut outputs as *mut InstructionOperand,
                             input_count,
-                            &raw mut inputs as *mut InstructionOperand,
+                            inputs as *mut InstructionOperand,
                             0,
                             std::ptr::null_mut::<InstructionOperand>(),
                         );
@@ -5194,45 +5170,42 @@ pub unsafe fn VisitCompareWithMemoryOperand(
 ) {
     let mut g = X64OperandGenerator::new(selector);
     let mut input_count: usize = 0;
-    let mut inputs: [InstructionOperand; 6] = {
-        rt::local!(v_1, [InstructionOperand; 6]);
-        rt::construct_array(v_1 as *mut InstructionOperand, 6usize, |e_2| *e_2 = InstructionOperand::new());
-        *v_1
-    };
+    rt::local!(inputs, [InstructionOperand; 6]);
+    rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_1| *e_1 = InstructionOperand::new());
     let addressing_mode = X64OperandGenerator::GetEffectiveAddressMemoryOperand(
         &raw mut g,
         left,
-        &raw mut inputs as *mut InstructionOperand,
+        inputs as *mut InstructionOperand,
         &raw mut input_count,
         operand_generator_register_use_kind::kUseRegister,
     );
     opcode |= AddressingModeField::base_encode_T_32665::<{ base_kShift_f0bc7 }>(addressing_mode);
-    let v_3 = input_count;
-    input_count = v_3.wrapping_add(1);
-    *(&raw mut inputs as *mut InstructionOperand).add(v_3) = right;
+    let v_2 = input_count;
+    input_count = v_2.wrapping_add(1);
+    *(inputs as *mut InstructionOperand).add(v_2) = right;
     if FlagsContinuation::IsSelect(cont) {
         if opcode == kUnorderedEqual as u32 {
             FlagsContinuation::Negate(cont);
-            *(&raw mut inputs as *mut InstructionOperand).add({
+            *(inputs as *mut InstructionOperand).add({
+                let v_3 = input_count;
+                input_count = v_3.wrapping_add(1);
+                v_3
+            }) = OperandGenerator::UseRegister(&raw mut g.base, FlagsContinuation::true_value(cont));
+            *(inputs as *mut InstructionOperand).add({
                 let v_4 = input_count;
                 input_count = v_4.wrapping_add(1);
                 v_4
-            }) = OperandGenerator::UseRegister(&raw mut g.base, FlagsContinuation::true_value(cont));
-            *(&raw mut inputs as *mut InstructionOperand).add({
+            }) = OperandGenerator::Use(&raw mut g.base, FlagsContinuation::false_value(cont));
+        } else {
+            *(inputs as *mut InstructionOperand).add({
                 let v_5 = input_count;
                 input_count = v_5.wrapping_add(1);
                 v_5
-            }) = OperandGenerator::Use(&raw mut g.base, FlagsContinuation::false_value(cont));
-        } else {
-            *(&raw mut inputs as *mut InstructionOperand).add({
+            }) = OperandGenerator::UseRegister(&raw mut g.base, FlagsContinuation::false_value(cont));
+            *(inputs as *mut InstructionOperand).add({
                 let v_6 = input_count;
                 input_count = v_6.wrapping_add(1);
                 v_6
-            }) = OperandGenerator::UseRegister(&raw mut g.base, FlagsContinuation::false_value(cont));
-            *(&raw mut inputs as *mut InstructionOperand).add({
-                let v_7 = input_count;
-                input_count = v_7.wrapping_add(1);
-                v_7
             }) = OperandGenerator::Use(&raw mut g.base, FlagsContinuation::true_value(cont));
         }
     }
@@ -5242,12 +5215,12 @@ pub unsafe fn VisitCompareWithMemoryOperand(
         0,
         std::ptr::null_mut::<InstructionOperand>(),
         input_count,
-        &raw mut inputs as *mut InstructionOperand,
+        inputs as *mut InstructionOperand,
         cont,
     );
 }
 
-// Shared routine for multiple compare operations.
+/// Shared routine for multiple compare operations.
 pub unsafe fn VisitCompare(
     selector: *mut InstructionSelector,
     opcode: u32,
@@ -5282,7 +5255,7 @@ pub unsafe fn VisitCompare(
     );
 }
 
-// Shared routine for multiple compare operations.
+/// Shared routine for multiple compare operations.
 pub unsafe fn VisitCompare_OpIndex(
     selector: *mut InstructionSelector,
     opcode: u32,
@@ -5367,9 +5340,9 @@ pub unsafe fn IsWordAnd(selector: *mut InstructionSelector, node: OpIndex) -> bo
     false
 }
 
-// The result of WordAnd with a positive interger constant in X64 is known to
-// be sign(zero)-extended. Comparing this result with another positive interger
-// constant can have narrowed operand.
+/// The result of WordAnd with a positive interger constant in X64 is known to
+/// be sign(zero)-extended. Comparing this result with another positive interger
+/// constant can have narrowed operand.
 pub unsafe fn MachineTypeForNarrowWordAnd(
     selector: *mut InstructionSelector,
     and_node: OpIndex,
@@ -5410,8 +5383,8 @@ pub unsafe fn MachineTypeForNarrowWordAnd(
     MachineType::None_()
 }
 
-// Tries to match the size of the given opcode to that of the operands, if
-// possible.
+/// Tries to match the size of the given opcode to that of the operands, if
+/// possible.
 pub unsafe fn TryNarrowOpcodeSize(
     selector: *mut InstructionSelector,
     opcode: u32,
@@ -5450,6 +5423,9 @@ pub unsafe fn TryNarrowOpcodeSize(
                     return kX64Cmp8;
                 }
             }
+            // Cmp16/Test16 may introduce LCP(Length-Changing-Prefixes) stall, use
+            // Cmp32/Test32 instead.
+            // Fall through.
             machine_representation::kWord16 | machine_representation::kWord32 => {
                 if opcode == kX64Test {
                     return kX64Test32;
@@ -5479,20 +5455,20 @@ pub unsafe fn TryNarrowOpcodeSize(
     opcode
 }
 
-// Remove unnecessary WordAnd
-// For example:
-// 33:  IfFalse(31)
-// 517: Int32Constant[65535]
-// 518: Word32And(18, 517)
-// 36:  Int32Constant[266]
-// 37:  Int32LessThanOrEqual(36, 518)
-// 38:  Branch[None]
-//
-// If Int32LessThanOrEqual select cmp16, the above Word32And can be removed:
-// 33:  IfFalse(31)
-// 36:  Int32Constant[266]
-// 37:  Int32LessThanOrEqual(36, 18)
-// 38:  Branch[None]
+/// Remove unnecessary WordAnd
+/// For example:
+/// 33:  IfFalse(31)
+/// 517: Int32Constant[65535]
+/// 518: Word32And(18, 517)
+/// 36:  Int32Constant[266]
+/// 37:  Int32LessThanOrEqual(36, 518)
+/// 38:  Branch[None]
+///
+/// If Int32LessThanOrEqual select cmp16, the above Word32And can be removed:
+/// 33:  IfFalse(31)
+/// 36:  Int32Constant[266]
+/// 37:  Int32LessThanOrEqual(36, 18)
+/// 38:  Branch[None]
 pub unsafe fn RemoveUnnecessaryWordAnd(selector: *mut InstructionSelector, opcode: u32, and_node: OpIndex) -> OpIndex {
     let mask: isize = if opcode == kX64Cmp32 || opcode == kX64Test32 {
         u32::MAX as isize
@@ -5525,7 +5501,7 @@ pub unsafe fn RemoveUnnecessaryWordAnd(selector: *mut InstructionSelector, opcod
     and_node
 }
 
-// Shared routine for multiple word compare operations.
+/// Shared routine for multiple word compare operations.
 pub unsafe fn VisitWordCompare(
     selector: *mut InstructionSelector,
     node: OpIndex,
@@ -5818,7 +5794,7 @@ pub unsafe fn VisitCompareZero(
     }
 }
 
-// Shared routine for multiple float32 compare operations (inputs commuted).
+/// Shared routine for multiple float32 compare operations (inputs commuted).
 pub unsafe fn VisitFloat32Compare(selector: *mut InstructionSelector, node: OpIndex, cont: *mut FlagsContinuation) {
     let op = (*selector).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
     let opcode: u32 = if InstructionSelector::IsSupported(selector, AVX) { kAVXFloat32Cmp } else { kSSEFloat32Cmp };
@@ -5832,7 +5808,7 @@ pub unsafe fn VisitFloat32Compare(selector: *mut InstructionSelector, node: OpIn
     );
 }
 
-// Shared routine for multiple float64 compare operations (inputs commuted).
+/// Shared routine for multiple float64 compare operations (inputs commuted).
 pub unsafe fn VisitFloat64Compare(selector: *mut InstructionSelector, node: OpIndex, cont: *mut FlagsContinuation) {
     let op = (*selector).base.Cast::<ComparisonOp>(V_AnyOrNone::new_OpIndex(node));
     let opcode: u32 = if InstructionSelector::IsSupported(selector, AVX) { kAVXFloat64Cmp } else { kSSEFloat64Cmp };
@@ -5846,7 +5822,7 @@ pub unsafe fn VisitFloat64Compare(selector: *mut InstructionSelector, node: OpIn
     );
 }
 
-// Shared routine for Word32/Word64 Atomic Binops
+/// Shared routine for Word32/Word64 Atomic Binops
 pub unsafe fn VisitAtomicBinop(
     selector: *mut InstructionSelector,
     node: OpIndex,
@@ -5877,16 +5853,16 @@ pub unsafe fn VisitAtomicBinop(
     InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
         selector,
         code,
-        size_of::<[i8; 1]>(),
+        rt::len(&raw const outputs),
         &raw mut outputs as *mut InstructionOperand,
-        size_of::<[i8; 3]>(),
+        rt::len(&raw const inputs),
         &raw mut inputs as *mut InstructionOperand,
-        size_of::<[i8; 1]>(),
+        rt::len(&raw const temps),
         &raw mut temps as *mut InstructionOperand,
     );
 }
 
-// Shared routine for Word32/Word64 Atomic CmpExchg
+/// Shared routine for Word32/Word64 Atomic CmpExchg
 pub unsafe fn VisitAtomicCompareExchange(
     selector: *mut InstructionSelector,
     node: OpIndex,
@@ -5925,9 +5901,9 @@ pub unsafe fn VisitAtomicCompareExchange(
     InstructionSelector::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
         selector,
         code,
-        size_of::<[i8; 1]>(),
+        rt::len(&raw const outputs),
         &raw mut outputs as *mut InstructionOperand,
-        size_of::<[i8; 4]>(),
+        rt::len(&raw const inputs),
         &raw mut inputs as *mut InstructionOperand,
         SmallVector_InstructionOperand_3::size(temps),
         SmallVector_InstructionOperand_3::data(temps),
@@ -5935,7 +5911,7 @@ pub unsafe fn VisitAtomicCompareExchange(
 }
 
 impl InstructionSelector {
-    // Shared routine for word comparison against zero.
+    /// Shared routine for word comparison against zero.
     pub unsafe fn VisitWordCompareZero(
         this: *mut Self,
         mut user: OpIndex,
@@ -7960,7 +7936,7 @@ impl InstructionSelector {
                 output,
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
-                size_of::<[i8; 1]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -7996,7 +7972,7 @@ impl InstructionSelector {
                 output,
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
-                size_of::<[i8; 1]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -8032,7 +8008,7 @@ impl InstructionSelector {
                 output,
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
-                size_of::<[i8; 1]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -13788,7 +13764,7 @@ impl InstructionSelector {
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::left(op).base),
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::right(op).base),
-                size_of::<[i8; 2]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -13821,7 +13797,7 @@ impl InstructionSelector {
                 OperandGenerator::DefineAsRegister(&raw mut operands.base, node),
                 OperandGenerator::UseUniqueRegister(&raw mut operands.base, Simd128BinopOp::left(operation).base),
                 OperandGenerator::UseUniqueRegister(&raw mut operands.base, Simd128BinopOp::right(operation).base),
-                size_of::<[i8; 2]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -13854,7 +13830,7 @@ impl InstructionSelector {
                 OperandGenerator::DefineAsRegister(&raw mut operands.base, node),
                 OperandGenerator::UseUniqueRegister(&raw mut operands.base, Simd128BinopOp::left(operation).base),
                 OperandGenerator::UseUniqueRegister(&raw mut operands.base, Simd128BinopOp::right(operation).base),
-                size_of::<[i8; 2]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -13887,7 +13863,7 @@ impl InstructionSelector {
                 OperandGenerator::DefineAsRegister(&raw mut operands.base, node),
                 OperandGenerator::UseUniqueRegister(&raw mut operands.base, Simd128BinopOp::left(operation).base),
                 OperandGenerator::UseUniqueRegister(&raw mut operands.base, Simd128BinopOp::right(operation).base),
-                size_of::<[i8; 2]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -13900,7 +13876,7 @@ impl InstructionSelector {
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
         ];
-        let temp_count: usize = size_of::<[i8; 2]>();
+        let temp_count: usize = rt::len(&raw const temps);
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64FEq
@@ -13921,7 +13897,7 @@ impl InstructionSelector {
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
         ];
-        let temp_count: usize = size_of::<[i8; 2]>();
+        let temp_count: usize = rt::len(&raw const temps);
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64FLe
@@ -13942,7 +13918,7 @@ impl InstructionSelector {
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
         ];
-        let temp_count: usize = size_of::<[i8; 2]>();
+        let temp_count: usize = rt::len(&raw const temps);
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64FLt
@@ -13963,7 +13939,7 @@ impl InstructionSelector {
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
         ];
-        let temp_count: usize = size_of::<[i8; 2]>();
+        let temp_count: usize = rt::len(&raw const temps);
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64FMax
@@ -13984,7 +13960,7 @@ impl InstructionSelector {
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
         ];
-        let temp_count: usize = size_of::<[i8; 2]>();
+        let temp_count: usize = rt::len(&raw const temps);
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64FMin
@@ -14005,7 +13981,7 @@ impl InstructionSelector {
             OperandGenerator::TempSimd256Register(&raw mut g.base),
             OperandGenerator::TempSimd256Register(&raw mut g.base),
         ];
-        let temp_count: usize = size_of::<[i8; 2]>();
+        let temp_count: usize = rt::len(&raw const temps);
         Self::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
             this,
             kX64FNe
@@ -14425,7 +14401,7 @@ impl InstructionSelector {
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 2)),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -14457,7 +14433,7 @@ impl InstructionSelector {
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 0)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 1)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Operation::input(op, 2)),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -14505,13 +14481,10 @@ impl InstructionSelector {
             );
         } else {
             let mut temp_count: i32 = 0;
-            let mut temps: [InstructionOperand; 1] = {
-                let mut v_1 = rt::room!([InstructionOperand; 1]);
-                rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 1usize, |e_2| {
-                    *e_2 = InstructionOperand::new()
-                });
-                v_1
-            };
+            let mut temps = rt::room!([InstructionOperand; 1]);
+            rt::construct_array(&raw mut temps as *mut InstructionOperand, rt::len(&raw const temps), |e_1| {
+                *e_1 = InstructionOperand::new()
+            });
             let input: InstructionOperand;
             if UseAvx10_1() {
                 input = OperandGenerator::UseRegister(&raw mut g.base, Simd128ShiftOp::input(op).base);
@@ -14560,7 +14533,7 @@ impl InstructionSelector {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::left(op).base),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128BinopOp::right(op).base),
-            size_of::<[i8; 1]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -14590,7 +14563,7 @@ impl InstructionSelector {
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256BinopOp::left(op)),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd256BinopOp::right(op)),
-            size_of::<[i8; 1]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -14637,7 +14610,7 @@ impl InstructionSelector {
             kX64I32x4UConvertF32x4,
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd128UnaryOp::input(op).base),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -14654,7 +14627,7 @@ impl InstructionSelector {
             kX64I32x8UConvertF32x8,
             OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd256UnaryOp::input(op)),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -14716,9 +14689,9 @@ impl InstructionSelector {
     }
 }
 
-// Returns true if shuffle can be decomposed into two 16x4 half shuffles
-// followed by a 16x8 blend.
-// E.g. [3 2 1 0 15 14 13 12].
+/// Returns true if shuffle can be decomposed into two 16x4 half shuffles
+/// followed by a 16x8 blend.
+/// E.g. [3 2 1 0 15 14 13 12].
 pub unsafe fn TryMatch16x8HalfShuffle(shuffle16x8: *mut u8, blend_mask: *mut u8) -> bool {
     *blend_mask = 0;
     for i in 0..8i32 {
@@ -14765,13 +14738,10 @@ impl InstructionSelector {
         let mut imm_count: i32 = 0;
         rt::local!(imms, [u32; InstructionSelector_VisitI8x16Shuffle_kMaxImms as usize]);
         let mut temp_count: i32 = 0;
-        let mut temps: [InstructionOperand; InstructionSelector_VisitI8x16Shuffle_kMaxTemps as usize] = {
-            let mut v_1 = rt::room!([InstructionOperand; 2]);
-            rt::construct_array(&raw mut v_1 as *mut InstructionOperand, 2usize, |e_2| {
-                *e_2 = InstructionOperand::new()
-            });
-            v_1
-        };
+        let mut temps = rt::room!([InstructionOperand; InstructionSelector_VisitI8x16Shuffle_kMaxTemps as usize]);
+        rt::construct_array(&raw mut temps as *mut InstructionOperand, rt::len(&raw const temps), |e_1| {
+            *e_1 = InstructionOperand::new()
+        });
         let mut g = X64OperandGenerator::new(this);
         // Swizzles don't generally need DefineSameAsFirst to avoid a move.
         let mut no_same_as_first = is_swizzle;
@@ -14781,7 +14751,7 @@ impl InstructionSelector {
         // clauses), but ignore it when selecting registers or slots.
         let mut src0_needs_reg = true;
         let mut src1_needs_reg = false;
-        let mut opcode = kX64I8x16Shuffle;
+        let mut opcode = kX64I8x16Shuffle; // general shuffle is the default
         let mut offset: u8 = 0;
         let mut shuffle32x4 = rt::room!([u8; 4]);
         rt::local!(shuffle16x8, [u8; 8]);
@@ -14792,21 +14762,21 @@ impl InstructionSelector {
             if SimdShuffle::TryMatch32x4Rotate(shuffle as *const u8, &raw mut shuffle32x4 as *mut u8, is_swizzle) {
                 let shuffle_mask = SimdShuffle::PackShuffle4(&raw mut shuffle32x4 as *mut u8);
                 opcode = kX64S32x4Rotate;
-                let v_3 = imm_count;
-                imm_count = v_3.wrapping_add(1);
-                *(imms as *mut u32).offset(v_3 as isize) = shuffle_mask as u32;
+                let v_2 = imm_count;
+                imm_count = v_2.wrapping_add(1);
+                *(imms as *mut u32).offset(v_2 as isize) = shuffle_mask as u32;
             } else {
                 // Swap inputs from the normal order for (v)palignr.
                 Self::SwapShuffleInputs(this, view);
-                is_swizzle = false;
+                is_swizzle = false; // It's simpler to just handle the general case.
                 no_same_as_first = CpuFeatures::IsSupported(AVX);
                 // TODO(v8:9608): also see v8:9083
                 src1_needs_reg = true;
                 opcode = kX64S8x16Alignr;
                 // palignr takes a single imm8 offset.
-                let v_4 = imm_count;
-                imm_count = v_4.wrapping_add(1);
-                *(imms as *mut u32).offset(v_4 as isize) = offset as u32;
+                let v_3 = imm_count;
+                imm_count = v_3.wrapping_add(1);
+                *(imms as *mut u32).offset(v_3 as isize) = offset as u32;
             }
         } else if SimdShuffle::TryMatchArchShuffle_16(shuffle as *const u8, is_swizzle, &raw mut arch_shuffle) {
             opcode = (*arch_shuffle).opcode;
@@ -14834,9 +14804,9 @@ impl InstructionSelector {
                     // swizzles to always use registers until generation of incorrect memory
                     // operands can be fixed.
                     src0_needs_reg = true;
-                    let v_5 = imm_count;
-                    imm_count = v_5.wrapping_add(1);
-                    *(imms as *mut u32).offset(v_5 as isize) = shuffle_mask as u32;
+                    let v_4 = imm_count;
+                    imm_count = v_4.wrapping_add(1);
+                    *(imms as *mut u32).offset(v_4 as isize) = shuffle_mask as u32;
                 }
             } else {
                 // 2 operand shuffle
@@ -14844,16 +14814,16 @@ impl InstructionSelector {
                 if SimdShuffle::TryMatchBlend(shuffle as *const u8) {
                     opcode = kX64S16x8Blend;
                     let mut blend_mask = SimdShuffle::PackBlend4(&raw mut shuffle32x4 as *const u8);
-                    let v_6 = imm_count;
-                    imm_count = v_6.wrapping_add(1);
-                    *(imms as *mut u32).offset(v_6 as isize) = blend_mask as u32;
+                    let v_5 = imm_count;
+                    imm_count = v_5.wrapping_add(1);
+                    *(imms as *mut u32).offset(v_5 as isize) = blend_mask as u32;
                     no_same_as_first = CpuFeatures::IsSupported(AVX);
                 } else if TryMatchShufps(&raw mut shuffle32x4 as *const u8) {
                     opcode = kX64Shufps;
                     let mask = SimdShuffle::PackShuffle4(&raw mut shuffle32x4 as *mut u8);
-                    let v_7 = imm_count;
-                    imm_count = v_7.wrapping_add(1);
-                    *(imms as *mut u32).offset(v_7 as isize) = mask as u32;
+                    let v_6 = imm_count;
+                    imm_count = v_6.wrapping_add(1);
+                    *(imms as *mut u32).offset(v_6 as isize) = mask as u32;
                     src1_needs_reg = true;
                     no_same_as_first = Self::IsSupported(this, AVX);
                 } else {
@@ -14864,13 +14834,13 @@ impl InstructionSelector {
                     // yet, force using a register here.
                     src0_needs_reg = true;
                     src1_needs_reg = true;
+                    let v_7 = imm_count;
+                    imm_count = v_7.wrapping_add(1);
+                    *(imms as *mut u32).offset(v_7 as isize) = shuffle_mask as u32;
+                    let mut blend_mask = SimdShuffle::PackBlend4(&raw mut shuffle32x4 as *const u8);
                     let v_8 = imm_count;
                     imm_count = v_8.wrapping_add(1);
-                    *(imms as *mut u32).offset(v_8 as isize) = shuffle_mask as u32;
-                    let mut blend_mask = SimdShuffle::PackBlend4(&raw mut shuffle32x4 as *const u8);
-                    let v_9 = imm_count;
-                    imm_count = v_9.wrapping_add(1);
-                    *(imms as *mut u32).offset(v_9 as isize) = blend_mask as u32;
+                    *(imms as *mut u32).offset(v_8 as isize) = blend_mask as u32;
                 }
             }
         } else if SimdShuffle::TryMatch16x8Shuffle(shuffle as *const u8, shuffle16x8 as *mut u8) {
@@ -14878,16 +14848,16 @@ impl InstructionSelector {
             if SimdShuffle::TryMatchBlend(shuffle as *const u8) {
                 opcode = kX64S16x8Blend;
                 blend_mask = SimdShuffle::PackBlend8(shuffle16x8 as *const u8);
-                let v_10 = imm_count;
-                imm_count = v_10.wrapping_add(1);
-                *(imms as *mut u32).offset(v_10 as isize) = blend_mask as u32;
+                let v_9 = imm_count;
+                imm_count = v_9.wrapping_add(1);
+                *(imms as *mut u32).offset(v_9 as isize) = blend_mask as u32;
                 no_same_as_first = CpuFeatures::IsSupported(AVX);
             } else if SimdShuffle::TryMatchSplat::<8, 2>(shuffle as *const u8, &raw mut index) {
                 opcode = kX64S16x8Dup;
                 src0_needs_reg = false;
-                let v_11 = imm_count;
-                imm_count = v_11.wrapping_add(1);
-                *(imms as *mut u32).offset(v_11 as isize) = index as u32;
+                let v_10 = imm_count;
+                imm_count = v_10.wrapping_add(1);
+                *(imms as *mut u32).offset(v_10 as isize) = index as u32;
             } else if TryMatch16x8HalfShuffle(shuffle16x8 as *mut u8, &raw mut blend_mask) {
                 opcode = if is_swizzle { kX64S16x8HalfShuffle1 } else { kX64S16x8HalfShuffle2 };
                 // Half-shuffles don't need DefineSameAsFirst or UseRegister(src0).
@@ -14895,25 +14865,25 @@ impl InstructionSelector {
                 src0_needs_reg = false;
                 let mask_lo = SimdShuffle::PackShuffle4(shuffle16x8 as *mut u8);
                 let mask_hi = SimdShuffle::PackShuffle4((shuffle16x8 as *mut u8).add(4));
+                let v_11 = imm_count;
+                imm_count = v_11.wrapping_add(1);
+                *(imms as *mut u32).offset(v_11 as isize) = mask_lo as u32;
                 let v_12 = imm_count;
                 imm_count = v_12.wrapping_add(1);
-                *(imms as *mut u32).offset(v_12 as isize) = mask_lo as u32;
-                let v_13 = imm_count;
-                imm_count = v_13.wrapping_add(1);
-                *(imms as *mut u32).offset(v_13 as isize) = mask_hi as u32;
+                *(imms as *mut u32).offset(v_12 as isize) = mask_hi as u32;
                 if !is_swizzle {
-                    let v_14 = imm_count;
-                    imm_count = v_14.wrapping_add(1);
-                    *(imms as *mut u32).offset(v_14 as isize) = blend_mask as u32;
+                    let v_13 = imm_count;
+                    imm_count = v_13.wrapping_add(1);
+                    *(imms as *mut u32).offset(v_13 as isize) = blend_mask as u32;
                 }
             }
         } else if SimdShuffle::TryMatchSplat_16_16_16(shuffle as *const u8, &raw mut index) {
             opcode = kX64S8x16Dup;
             no_same_as_first = false;
             src0_needs_reg = true;
-            let v_15 = imm_count;
-            imm_count = v_15.wrapping_add(1);
-            *(imms as *mut u32).offset(v_15 as isize) = index as u32;
+            let v_14 = imm_count;
+            imm_count = v_14.wrapping_add(1);
+            *(imms as *mut u32).offset(v_14 as isize) = index as u32;
         } else if TryMatchOneInputIsZeros(this, view, shuffle as *mut u8, &raw mut needs_swap) {
             is_swizzle = true;
             // Swap zeros to input1
@@ -14927,9 +14897,9 @@ impl InstructionSelector {
                 opcode = kX64I32X4ShiftZeroExtendI8x16;
                 no_same_as_first = true;
                 src0_needs_reg = true;
-                let v_16 = imm_count;
-                imm_count = v_16.wrapping_add(1);
-                *(imms as *mut u32).offset(v_16 as isize) = (*shuffle)[0] as u32;
+                let v_15 = imm_count;
+                imm_count = v_15.wrapping_add(1);
+                *(imms as *mut u32).offset(v_15 as isize) = (*shuffle)[0] as u32;
             } else {
                 // If the most significant bit (bit 7) of each byte of the shuffle control
                 // mask is set, then constant zero is written in the result byte. Input1
@@ -14947,24 +14917,24 @@ impl InstructionSelector {
             no_same_as_first = !is_swizzle;
             src0_needs_reg = !no_same_as_first;
             *(imms as *mut u32).offset({
+                let v_16 = imm_count;
+                imm_count = v_16.wrapping_add(1);
+                v_16
+            } as isize) = SimdShuffle::Pack4Lanes(shuffle as *const u8) as u32;
+            *(imms as *mut u32).offset({
                 let v_17 = imm_count;
                 imm_count = v_17.wrapping_add(1);
                 v_17
-            } as isize) = SimdShuffle::Pack4Lanes(shuffle as *const u8) as u32;
+            } as isize) = SimdShuffle::Pack4Lanes((shuffle as *mut u8).add(4)) as u32;
             *(imms as *mut u32).offset({
                 let v_18 = imm_count;
                 imm_count = v_18.wrapping_add(1);
                 v_18
-            } as isize) = SimdShuffle::Pack4Lanes((shuffle as *mut u8).add(4)) as u32;
+            } as isize) = SimdShuffle::Pack4Lanes((shuffle as *mut u8).add(8)) as u32;
             *(imms as *mut u32).offset({
                 let v_19 = imm_count;
                 imm_count = v_19.wrapping_add(1);
                 v_19
-            } as isize) = SimdShuffle::Pack4Lanes((shuffle as *mut u8).add(8)) as u32;
-            *(imms as *mut u32).offset({
-                let v_20 = imm_count;
-                imm_count = v_20.wrapping_add(1);
-                v_20
             } as isize) = SimdShuffle::Pack4Lanes((shuffle as *mut u8).add(12)) as u32;
             *(&raw mut temps as *mut InstructionOperand).offset(temp_count as isize) =
                 OperandGenerator::TempSimd128Register(&raw mut g.base);
@@ -14986,20 +14956,22 @@ impl InstructionSelector {
             OperandGenerator::UseRegister(&raw mut g.base, input0)
         };
         let mut input_count: i32 = 0;
-        let mut inputs: [InstructionOperand;
-            (2 + InstructionSelector_VisitI8x16Shuffle_kMaxImms + InstructionSelector_VisitI8x16Shuffle_kMaxTemps)
-                as usize] = {
-            rt::local!(v_21, [InstructionOperand; 10]);
-            rt::construct_array(v_21 as *mut InstructionOperand, 10usize, |e_22| *e_22 = InstructionOperand::new());
-            *v_21
-        };
-        *(&raw mut inputs as *mut InstructionOperand).offset(input_count as isize) = src0;
+        rt::local!(
+            inputs,
+            [InstructionOperand;
+                (2 + InstructionSelector_VisitI8x16Shuffle_kMaxImms + InstructionSelector_VisitI8x16Shuffle_kMaxTemps)
+                    as usize]
+        );
+        rt::construct_array(inputs as *mut InstructionOperand, rt::len(inputs), |e_20| {
+            *e_20 = InstructionOperand::new()
+        });
+        *(inputs as *mut InstructionOperand).offset(input_count as isize) = src0;
         input_count = input_count.wrapping_add(1);
         if !is_swizzle {
             let input1 = InstructionSelector_SimdShuffleView::input(view, 1);
             // TODO(v8:9198): Use src1_needs_reg when we have memory alignment for SIMD.
             // We only need a unique register for input1 if we use temp registers.
-            *(&raw mut inputs as *mut InstructionOperand).offset(input_count as isize) = if temp_count != 0 {
+            *(inputs as *mut InstructionOperand).offset(input_count as isize) = if temp_count != 0 {
                 OperandGenerator::UseUniqueRegister(&raw mut g.base, input1)
             } else {
                 OperandGenerator::UseRegister(&raw mut g.base, input1)
@@ -15007,7 +14979,7 @@ impl InstructionSelector {
             input_count = input_count.wrapping_add(1);
         }
         for i in 0..imm_count {
-            *(&raw mut inputs as *mut InstructionOperand).offset(input_count as isize) =
+            *(inputs as *mut InstructionOperand).offset(input_count as isize) =
                 OperandGenerator::UseImmediate(&raw mut g.base, *(imms as *mut u32).offset(i as isize) as i32);
             input_count = input_count.wrapping_add(1);
         }
@@ -15017,7 +14989,7 @@ impl InstructionSelector {
             1,
             &raw mut dst,
             input_count as usize,
-            &raw mut inputs as *mut InstructionOperand,
+            inputs as *mut InstructionOperand,
             temp_count as usize,
             &raw mut temps as *mut InstructionOperand,
         );
@@ -15189,7 +15161,7 @@ pub unsafe fn VisitF16x8PminOrPmax(selector: *mut InstructionSelector, node: OpI
         OperandGenerator::TempSimd256Register(&raw mut g.base),
         OperandGenerator::TempSimd256Register(&raw mut g.base),
     ];
-    let temp_count: usize = size_of::<[i8; 2]>();
+    let temp_count: usize = rt::len(&raw const temps);
     InstructionSelector::compiler_Emit_u32_InstructionOperand_InstructionOperand_Instr_ba32c(
         selector,
         instr_code,
@@ -15214,7 +15186,7 @@ impl InstructionSelector {
             OperandGenerator::TempSimd128Register(&raw mut g.base),
             OperandGenerator::TempSimd128Register(&raw mut g.base),
         ];
-        let temp_count: usize = size_of::<[i8; 3]>();
+        let temp_count: usize = rt::len(&raw const temps);
         Self::Emit_u32_InstructionOperand_InstructionOperand_usize(
             this,
             kX64F16x8DemoteF64x2Zero,
@@ -15390,7 +15362,7 @@ impl InstructionSelector {
             kX64I8x16Popcnt,
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseUniqueRegister(&raw mut g.base, Simd128UnaryOp::input(op).base),
-            size_of::<[i8; 1]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -15486,7 +15458,7 @@ impl InstructionSelector {
                 kX64I32x4TruncF32x4U,
                 OperandGenerator::DefineAsRegister(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128UnaryOp::input(op).base),
-                size_of::<[i8; 1]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         } else {
@@ -15495,7 +15467,7 @@ impl InstructionSelector {
                 kX64I32x4TruncF32x4U,
                 OperandGenerator::DefineSameAsFirst(&raw mut g.base, node),
                 OperandGenerator::UseRegister(&raw mut g.base, Simd128UnaryOp::input(op).base),
-                size_of::<[i8; 1]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -15520,7 +15492,7 @@ impl InstructionSelector {
             kX64I32x8TruncF32x8U,
             OperandGenerator::DefineAsRegister(&raw mut g.base, node),
             OperandGenerator::UseRegister(&raw mut g.base, Simd256UnaryOp::input(op)),
-            size_of::<[i8; 1]>(),
+            rt::len(&raw const temps),
             &raw mut temps as *mut InstructionOperand,
         );
     }
@@ -15754,7 +15726,7 @@ impl InstructionSelector {
                     OperationT::<Simd128TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2)
                         .base,
                 ),
-                size_of::<[i8; 1]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -15821,7 +15793,7 @@ impl InstructionSelector {
                     OperationT::<Simd256TernaryOp>::turboshaft_input_usize_const_53e29(&raw const (*op).base.base, 2)
                         .base,
                 ),
-                size_of::<[i8; 1]>(),
+                rt::len(&raw const temps),
                 &raw mut temps as *mut InstructionOperand,
             );
         }
@@ -15859,7 +15831,6 @@ impl InstructionSelector {
         );
     }
 
-    // static
     pub unsafe fn SupportedMachineOperatorFlags() -> EnumSet<MachineOperatorBuilder_Flag, usize> {
         let mut flags = op_or(MachineOperatorBuilder::kWord32ShiftIsSafe, MachineOperatorBuilder::kWord32Ctz)
             .base_op_or_Flag_const_01223(MachineOperatorBuilder::kWord64Ctz)
@@ -15902,7 +15873,6 @@ impl InstructionSelector {
         flags
     }
 
-    // static
     pub unsafe fn AlignmentRequirements() -> MachineOperatorBuilder_AlignmentRequirements {
         MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport()
     }

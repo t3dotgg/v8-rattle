@@ -52,7 +52,7 @@ use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::objects::backing_store::BackingStore;
 use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef_const_iterator;
 
-// generic implementation
+/// generic implementation
 #[inline]
 pub unsafe fn __find_generic_const_u8_ptr_2342(
     __first: *const u8,
@@ -466,7 +466,7 @@ pub unsafe fn __find_vectorized_const_u16_u16(mut __first: *const u16, __last: *
         let unroll_count: usize = 4;
         let vec_size: usize = 16;
         let orig_first = __first;
-        let values: rt::Vector<u16, 16> = rt::vector::splat::<u16, 16>(__value);
+        let values: rt::Vector<u16, 16> = rt::vector::splat::<u16, 16>(__value); // broadcast the value
         while rt::ptr_diff(__last, __first) as usize >= 4 * 16 {
             {
                 let mut lhs = rt::room!([rt::Vector<u16, 16>; 4]);
@@ -525,7 +525,7 @@ pub unsafe fn __find_vectorized_const_usize_usize(
         let unroll_count: usize = 4;
         let vec_size: usize = 4;
         let orig_first = __first;
-        let values: rt::Vector<u64, 4> = rt::vector::splat::<u64, 4>(__value as u64);
+        let values: rt::Vector<u64, 4> = rt::vector::splat::<u64, 4>(__value as u64); // broadcast the value
         while rt::ptr_diff(__last, __first) as usize >= 4 * 4 {
             {
                 let mut lhs = rt::room!([rt::Vector<u64, 4>; 4]);
@@ -582,7 +582,7 @@ pub unsafe fn __find_vectorized_usize_usize(mut __first: *mut usize, __last: *mu
         let unroll_count: usize = 4;
         let vec_size: usize = 4;
         let orig_first = __first;
-        let values: rt::Vector<u64, 4> = rt::vector::splat::<u64, 4>(__value as u64);
+        let values: rt::Vector<u64, 4> = rt::vector::splat::<u64, 4>(__value as u64); // broadcast the value
         while rt::ptr_diff(__last, __first) as usize >= 4 * 4 {
             {
                 let mut lhs = rt::room!([rt::Vector<u64, 4>; 4]);
@@ -632,7 +632,7 @@ pub unsafe fn __find_vectorized_usize_usize(mut __first: *mut usize, __last: *mu
     __find_generic_usize_ptr_9c99(__first, __last, &raw const __value, proj)
 }
 
-// trivially equality comparable implementations
+/// trivially equality comparable implementations
 #[inline]
 pub unsafe fn __find_const_i8_i8___identity_0(
     __first: *const i8,
@@ -640,6 +640,8 @@ pub unsafe fn __find_const_i8_i8___identity_0(
     __value: i8,
     p4: __identity,
 ) -> *const i8 {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let ret_ = __constexpr_memchr_i8_ptr(__first, __value, rt::ptr_diff(__last, __first) as usize);
     if !ret_.is_null() {
         return ret_;
@@ -654,6 +656,8 @@ pub unsafe fn __find_const_u16_u16___identity_0(
     __value: u16,
     p4: __identity,
 ) -> *const u16 {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     __find_vectorized_const_u16_u16(__first, __last, __value)
 }
 
@@ -664,6 +668,8 @@ pub unsafe fn __find_const_usize_usize___identity_0(
     __value: usize,
     p4: __identity,
 ) -> *const usize {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     __find_vectorized_const_usize_usize(__first, __last, __value)
 }
 
@@ -674,6 +680,8 @@ pub unsafe fn __find_db3a(
     __value: *const ExternalPointerTag,
     p4: __identity,
 ) -> *const ExternalPointerTag {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __Cr___find_generic_T_T_T___identity_ref_51_a41f5(__first, __last, __value, proj)
 }
@@ -685,6 +693,8 @@ pub unsafe fn __find_a016(
     __value: *const *mut BasePage,
     p4: __identity,
 ) -> *const *mut BasePage {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __find_generic_1052(__first, __last, __value, proj)
 }
@@ -696,6 +706,8 @@ pub unsafe fn __find_i32_i32___identity_0(
     __value: i32,
     p4: __identity,
 ) -> *mut i32 {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let ret_ = __constexpr_wmemchr_i32_i32(__first, __value, rt::ptr_diff(__last, __first) as usize);
     if !ret_.is_null() {
         return ret_;
@@ -710,6 +722,8 @@ pub unsafe fn __find_usize_usize___identity_0(
     __value: usize,
     p4: __identity,
 ) -> *mut usize {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     __find_vectorized_usize_usize(__first, __last, __value)
 }
 
@@ -720,11 +734,13 @@ pub unsafe fn __find_fn_fn___identity_0(
     __value: *const Option<unsafe fn(*mut Isolate)>,
     p4: __identity,
 ) -> *mut Option<unsafe fn(*mut Isolate)> {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __find_generic_fn_ptr_fn_ptr_fn___identity(__first, __last, __value, proj)
 }
 
-// public API
+/// public API
 #[inline]
 pub unsafe fn find_const_i8_ptr_i8(__first: *const i8, __last: *const i8, __value: i8) -> *const i8 {
     let proj = rt::room!(__identity);

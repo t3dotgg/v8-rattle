@@ -44,6 +44,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_string::String_;
 use crate::third_party::googletest::src::googletest::src::gtest::FLAGS_gtest_print_utf8;
 
+/// Prints a segment of bytes in the given object.
 pub unsafe fn PrintByteSegmentInObjectTo(obj_bytes: *const u8, start: usize, count: usize, os: *mut ostream) {
     let mut text: [i8; 5] = [0; 5];
     let mut i: usize = 0;
@@ -69,7 +70,7 @@ pub unsafe fn PrintByteSegmentInObjectTo(obj_bytes: *const u8, start: usize, cou
     }
 }
 
-// Prints the bytes in the given value to the given ostream.
+/// Prints the bytes in the given value to the given ostream.
 pub unsafe fn PrintBytesInObjectToImpl(obj_bytes: *const u8, count: usize, os: *mut ostream) {
     // Tells the user how big the object is.
     op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(os, count), c"-byte object <".as_ptr());
@@ -90,10 +91,10 @@ pub unsafe fn PrintBytesInObjectToImpl(obj_bytes: *const u8, count: usize, os: *
     op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
 }
 
-// Helpers for widening a character to char32_t. Since the standard does not
-// specify if char / wchar_t is signed or unsigned, it is important to first
-// convert it to the unsigned type of the same width before widening it to
-// char32_t.
+/// Helpers for widening a character to char32_t. Since the standard does not
+/// specify if char / wchar_t is signed or unsigned, it is important to first
+/// convert it to the unsigned type of the same width before widening it to
+/// char32_t.
 pub unsafe fn ToChar32_u16(in_: u16) -> u32 { in_ as u32 }
 
 pub unsafe fn ToChar32_u32(in_: u32) -> u32 { in_ }
@@ -104,34 +105,34 @@ pub unsafe fn ToChar32(in_: i8) -> u32 { in_ as u8 as u32 }
 
 pub unsafe fn ToChar32_i32(in_: i32) -> u32 { in_ as u32 }
 
-// Delegates to PrintBytesInObjectToImpl() to print the bytes in the
-// given object.  The delegation simplifies the implementation, which
-// uses the << operator and thus is easier done outside of the
-// ::testing::internal namespace, which contains a << operator that
-// sometimes conflicts with the one in STL.
+/// Delegates to PrintBytesInObjectToImpl() to print the bytes in the
+/// given object.  The delegation simplifies the implementation, which
+/// uses the << operator and thus is easier done outside of the
+/// ::testing::internal namespace, which contains a << operator that
+/// sometimes conflicts with the one in STL.
 pub unsafe fn PrintBytesInObjectTo(obj_bytes: *const u8, count: usize, os: *mut ostream) {
     PrintBytesInObjectToImpl(obj_bytes, count, os);
 }
 
-// Depending on the value of a char (or wchar_t), we print it in one
-// of three formats:
-//   - as is if it's a printable ASCII (e.g. 'a', '2', ' '),
-//   - as a hexadecimal escape sequence (e.g. '\x7F'), or
-//   - as a special escape sequence (e.g. '\r', '\n').
+/// Depending on the value of a char (or wchar_t), we print it in one
+/// of three formats:
+///   - as is if it's a printable ASCII (e.g. 'a', '2', ' '),
+///   - as a hexadecimal escape sequence (e.g. '\x7F'), or
+///   - as a special escape sequence (e.g. '\r', '\n').
 pub type CharFormat = u32;
 pub const kAsIs: CharFormat = 0;
 pub const kHexEscape: CharFormat = 1;
 pub const kSpecialEscape: CharFormat = 2;
 
-// Returns true if c is a printable ASCII character.  We test the
-// value of c directly instead of calling isprint(), which is buggy on
-// Windows Mobile.
+/// Returns true if c is a printable ASCII character.  We test the
+/// value of c directly instead of calling isprint(), which is buggy on
+/// Windows Mobile.
 #[inline]
 pub unsafe fn IsPrintableAscii(c: u32) -> bool { 0x20 <= c && c <= 0x7E }
 
-// Prints c (of type char, char8_t, char16_t, char32_t, or wchar_t) as a
-// character literal without the quotes, escaping it when necessary; returns how
-// c was formatted.
+/// Prints c (of type char, char8_t, char16_t, char32_t, or wchar_t) as a
+/// character literal without the quotes, escaping it when necessary; returns how
+/// c was formatted.
 pub unsafe fn PrintAsCharLiteralTo_u16(c: u16, os: *mut ostream) -> CharFormat {
     let u_c = ToChar32_u16(c);
     match u_c {
@@ -372,8 +373,8 @@ pub unsafe fn PrintAsCharLiteralTo_i32(c: i32, os: *mut ostream) -> CharFormat {
     kSpecialEscape
 }
 
-// Prints a char32_t c as if it's part of a string literal, escaping it when
-// necessary; returns how c was formatted.
+/// Prints a char32_t c as if it's part of a string literal, escaping it when
+/// necessary; returns how c was formatted.
 pub unsafe fn PrintAsStringLiteralTo_u32(c: u32, os: *mut ostream) -> CharFormat {
     match c {
         39 /* '\'' */ => {
@@ -402,8 +403,8 @@ pub unsafe fn GetCharWidthPrefix_u32(p1: u32) -> *const i8 { c"U".as_ptr() }
 
 pub unsafe fn GetCharWidthPrefix_i32(p1: i32) -> *const i8 { c"L".as_ptr() }
 
-// Prints a char c as if it's part of a string literal, escaping it when
-// necessary; returns how c was formatted.
+/// Prints a char c as if it's part of a string literal, escaping it when
+/// necessary; returns how c was formatted.
 pub unsafe fn PrintAsStringLiteralTo(c: i8, os: *mut ostream) -> CharFormat {
     PrintAsStringLiteralTo_u32(ToChar32(c), os)
 }
@@ -420,9 +421,9 @@ pub unsafe fn PrintAsStringLiteralTo_i32(c: i32, os: *mut ostream) -> CharFormat
     PrintAsStringLiteralTo_u32(ToChar32_i32(c), os)
 }
 
-// Prints a character c (of type char, char8_t, char16_t, char32_t, or wchar_t)
-// and its code. '\0' is printed as "'\\0'", other unprintable characters are
-// also properly escaped using the standard C++ escape sequence.
+/// Prints a character c (of type char, char8_t, char16_t, char32_t, or wchar_t)
+/// and its code. '\0' is printed as "'\\0'", other unprintable characters are
+/// also properly escaped using the standard C++ escape sequence.
 pub unsafe fn PrintCharAndCodeTo_u16(c: u16, os: *mut ostream) {
     // First, print c as a literal in the most readable form we can find.
     op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, GetCharWidthPrefix_u16(c)), c"'".as_ptr());
@@ -438,7 +439,9 @@ pub unsafe fn PrintCharAndCodeTo_u16(c: u16, os: *mut ostream) {
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format == kHexEscape || (1 <= c && c <= 9)) {
+    if format == kHexEscape || (1 <= c && c <= 9) {
+        // Do nothing.
+    } else {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -468,7 +471,9 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_4f39e(c: u8, os:
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format == kHexEscape || (1 <= c && c <= 9)) {
+    if format == kHexEscape || (1 <= c && c <= 9) {
+        // Do nothing.
+    } else {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -498,7 +503,9 @@ pub unsafe fn PrintCharAndCodeTo_i8(c: i8, os: *mut ostream) {
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format == kHexEscape || (1 <= c && c <= 9)) {
+    if format == kHexEscape || (1 <= c && c <= 9) {
+        // Do nothing.
+    } else {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -528,7 +535,9 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_9229c(c: u8, os:
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format == kHexEscape || (1 <= c && c <= 9)) {
+    if format == kHexEscape || (1 <= c && c <= 9) {
+        // Do nothing.
+    } else {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -555,7 +564,9 @@ pub unsafe fn PrintCharAndCodeTo_i32(c: i32, os: *mut ostream) {
     // For more convenience, we print c's code again in hexadecimal,
     // unless c was already printed in the form '\x##' or the code is in
     // [1, 9].
-    if !(format == kHexEscape || (1 <= c && c <= 9)) {
+    if format == kHexEscape || (1 <= c && c <= 9) {
+        // Do nothing.
+    } else {
         {
             rt::temp!(t_1, string);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
@@ -573,11 +584,11 @@ pub unsafe fn internal_PrintTo_u8_ostream_ptr_f6d5c(c: u8, os: *mut ostream) {
 
 pub unsafe fn PrintTo(c: i8, os: *mut ostream) { PrintCharAndCodeTo_i8(c, os); }
 
-// Prints a wchar_t as a symbol if it is printable or as its internal
-// code otherwise and also as its code.  L'\0' is printed as "L'\\0'".
+/// Prints a wchar_t as a symbol if it is printable or as its internal
+/// code otherwise and also as its code.  L'\0' is printed as "L'\\0'".
 pub unsafe fn PrintTo_i32(wc: i32, os: *mut ostream) { PrintCharAndCodeTo_i32(wc, os); }
 
-// TODO(dcheng): Consider making this delegate to PrintCharAndCodeTo() as well.
+/// TODO(dcheng): Consider making this delegate to PrintCharAndCodeTo() as well.
 pub unsafe fn PrintTo_u32(c: u32, os: *mut ostream) {
     ostream::op_shl_u32(
         op_shl_i8_char_traits_i8(
@@ -594,10 +605,10 @@ pub unsafe fn PrintTo_u32(c: u32, os: *mut ostream) {
     );
 }
 
-// char8_t and char16_t hold code units, not code points, so the U+XXXX
-// notation only applies to the values that encode a code point on their own.
-// The rest -- non-ASCII char8_t, which are always part of a multi-unit UTF-8
-// sequence, and the UTF-16 surrogates -- are printed as code units.
+/// char8_t and char16_t hold code units, not code points, so the U+XXXX
+/// notation only applies to the values that encode a code point on their own.
+/// The rest -- non-ASCII char8_t, which are always part of a multi-unit UTF-8
+/// sequence, and the UTF-16 surrogates -- are printed as code units.
 pub unsafe fn PrintTo_u16(c: u16, os: *mut ostream) {
     if c >= 0xD800 && c <= 0xDFFF {
         PrintCharAndCodeTo_u16(c, os);
@@ -614,6 +625,8 @@ pub unsafe fn internal_PrintTo_u8_ostream_ptr_014cb(c: u8, os: *mut ostream) {
     }
 }
 
+// gcc/clang __{u,}int128_t
+
 pub unsafe fn PrintTo_u128(v: u128, os: *mut ostream) {
     if v == 0 {
         op_shl_char_traits_i8_i8_ptr(os, c"0".as_ptr());
@@ -622,6 +635,9 @@ pub unsafe fn PrintTo_u128(v: u128, os: *mut ostream) {
     // Buffer large enough for ceil(log10(2^128))==39 and the null terminator
     rt::local!(buf, [i8; 40]);
     let mut p = (buf as *mut i8).add(size_of::<[i8; 40]>());
+    // Some configurations have a __uint128_t, but no support for built in
+    // division. Do manual long division instead.
+
     let mut high = (v >> 64) as usize;
     let mut low = v as usize;
     p = p.sub(1);
@@ -652,10 +668,10 @@ pub unsafe fn PrintTo_i128(v: i128, os: *mut ostream) {
     PrintTo_u128(uv, os);
 }
 
-// Prints the given array of characters to the ostream.  CharType must be either
-// char, char8_t, char16_t, char32_t, or wchar_t.
-// The array starts at begin (which may be nullptr) and contains len characters.
-// The array may include '\0' characters and may not be NUL-terminated.
+/// Prints the given array of characters to the ostream.  CharType must be either
+/// char, char8_t, char16_t, char32_t, or wchar_t.
+/// The array starts at begin (which may be nullptr) and contains len characters.
+/// The array may include '\0' characters and may not be NUL-terminated.
 pub unsafe fn PrintCharsAsStringTo_u16(begin: *const u16, len: usize, os: *mut ostream) -> CharFormat {
     let quote_prefix = GetCharWidthPrefix_u16(0);
     op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(os, quote_prefix), c"\"".as_ptr());
@@ -786,8 +802,8 @@ pub unsafe fn PrintCharsAsStringTo_i32(begin: *const i32, len: usize, os: *mut o
     print_format
 }
 
-// Prints a (const) char/wchar_t array of 'len' elements, starting at address
-// 'begin'.  CharType must be either char or wchar_t.
+/// Prints a (const) char/wchar_t array of 'len' elements, starting at address
+/// 'begin'.  CharType must be either char or wchar_t.
 pub unsafe fn UniversalPrintCharArray_u16(begin: *const u16, len: usize, os: *mut ostream) {
     // The code
     //   const char kFoo[] = "foo";
@@ -888,31 +904,31 @@ pub unsafe fn UniversalPrintCharArray_i32(begin: *const i32, len: usize, os: *mu
     op_shl_char_traits_i8_i8_ptr(os, c" (no terminating NUL)".as_ptr());
 }
 
-// Prints a (const) char array of 'len' elements, starting at address 'begin'.
+/// Prints a (const) char array of 'len' elements, starting at address 'begin'.
 pub unsafe fn UniversalPrintArray(begin: *const i8, len: usize, os: *mut ostream) {
     UniversalPrintCharArray_i8(begin, len, os);
 }
 
-// Prints a (const) char8_t array of 'len' elements, starting at address
-// 'begin'.
+/// Prints a (const) char8_t array of 'len' elements, starting at address
+/// 'begin'.
 pub unsafe fn UniversalPrintArray_u8_ptr(begin: *const u8, len: usize, os: *mut ostream) {
     UniversalPrintCharArray_u8(begin, len, os);
 }
 
-// Prints a (const) char16_t array of 'len' elements, starting at address
-// 'begin'.
+/// Prints a (const) char16_t array of 'len' elements, starting at address
+/// 'begin'.
 pub unsafe fn UniversalPrintArray_u16_ptr(begin: *const u16, len: usize, os: *mut ostream) {
     UniversalPrintCharArray_u16(begin, len, os);
 }
 
-// Prints a (const) char32_t array of 'len' elements, starting at address
-// 'begin'.
+/// Prints a (const) char32_t array of 'len' elements, starting at address
+/// 'begin'.
 pub unsafe fn UniversalPrintArray_u32_ptr(begin: *const u32, len: usize, os: *mut ostream) {
     UniversalPrintCharArray_u32(begin, len, os);
 }
 
-// Prints a (const) wchar_t array of 'len' elements, starting at address
-// 'begin'.
+/// Prints a (const) wchar_t array of 'len' elements, starting at address
+/// 'begin'.
 pub unsafe fn UniversalPrintArray_i32_ptr(begin: *const i32, len: usize, os: *mut ostream) {
     UniversalPrintCharArray_i32(begin, len, os);
 }
@@ -927,7 +943,7 @@ pub unsafe fn GetLength_i8(s: *const i8) -> usize { char_traits_i8::__Cr_length_
 
 pub unsafe fn GetLength_i32(s: *const i32) -> usize { char_traits_i32::__Cr_length_i32_ptr_47f49(s) }
 
-// Prints a null-terminated C-style string to the ostream.
+/// Prints a null-terminated C-style string to the ostream.
 pub unsafe fn PrintCStringTo_u16(s: *const u16, os: *mut ostream) {
     if s.is_null() {
         op_shl_char_traits_i8_i8_ptr(os, c"NULL".as_ptr());
@@ -1007,12 +1023,14 @@ pub unsafe fn IsValidUTF8(str_: *const i8, length: usize) -> bool {
         let lead = *s.add(i);
         i = i.wrapping_add(1);
         if lead <= 0x7f {
+            // single-byte character (ASCII) 0..7F
             continue;
         }
         if lead < 0xc2 {
+            // trail byte or non-shortest form
             return false;
         } else if lead <= 0xdf && i.wrapping_add(1) <= length && IsUTF8TrailByte(*s.add(i)) {
-            i = i.wrapping_add(1);
+            i = i.wrapping_add(1); // 2-byte character
         } else if 0xe0 <= lead
             && lead <= 0xef
             && i.wrapping_add(2) <= length
@@ -1021,7 +1039,8 @@ pub unsafe fn IsValidUTF8(str_: *const i8, length: usize) -> bool {
             && (lead != 0xe0 || *s.add(i) >= 0xa0)
             && (lead != 0xed || *s.add(i) < 0xa0)
         {
-            i = i.wrapping_add(2);
+            // check for non-shortest form and surrogate
+            i = i.wrapping_add(2); // 3-byte character
         } else if 0xf0 <= lead
             && lead <= 0xf4
             && i.wrapping_add(3) <= length
@@ -1031,7 +1050,8 @@ pub unsafe fn IsValidUTF8(str_: *const i8, length: usize) -> bool {
             && (lead != 0xf0 || *s.add(i) >= 0x90)
             && (lead != 0xf4 || *s.add(i) < 0x90)
         {
-            i = i.wrapping_add(3);
+            // check for non-shortest form
+            i = i.wrapping_add(3); // 4-byte character
         } else {
             return false;
         }

@@ -28,8 +28,8 @@ use crate::test_::unittests::heap::slot_set_unittest::{
 };
 
 impl SlotSet {
-    // Similar to BasicSlotSet::Iterate() but Callback takes the parameter of type
-    // MaybeObjectSlot.
+    /// Similar to BasicSlotSet::Iterate() but Callback takes the parameter of type
+    /// MaybeObjectSlot.
     #[inline]
     pub unsafe fn internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_2cfa2(
         this: *mut Self,
@@ -207,16 +207,16 @@ impl SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBo
 }
 
 impl TypedSlotSet {
-    // Iterate over all slots in the set and for each slot invoke the callback.
-    // If the callback returns REMOVE_SLOT then the slot is removed from the set.
-    // Returns the new number of slots.
-    //
-    // Sample usage:
-    // Iterate([](SlotType slot_type, Address slot_address) {
-    //    if (good(slot_type, slot_address)) return KEEP_SLOT;
-    //    else return REMOVE_SLOT;
-    // });
-    // This can run concurrently to ClearInvalidSlots().
+    /// Iterate over all slots in the set and for each slot invoke the callback.
+    /// If the callback returns REMOVE_SLOT then the slot is removed from the set.
+    /// Returns the new number of slots.
+    ///
+    /// Sample usage:
+    /// Iterate([](SlotType slot_type, Address slot_address) {
+    ///    if (good(slot_type, slot_address)) return KEEP_SLOT;
+    ///    else return REMOVE_SLOT;
+    /// });
+    /// This can run concurrently to ClearInvalidSlots().
     #[inline]
     pub unsafe fn internal_Iterate_Lambda_Lambda_IterationMode_325_50d97(
         this: *mut Self,

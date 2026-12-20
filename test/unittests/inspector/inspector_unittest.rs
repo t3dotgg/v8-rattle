@@ -349,7 +349,7 @@ pub unsafe fn CreateShadowRealmContext_plain(p0: usize) -> MaybeLocal<Context> {
     CreateShadowRealmContext(rt::same_bytes(p0))
 }
 
-// Collects every protocol response so the test can inspect the JSON.
+/// Collects every protocol response so the test can inspect the JSON.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CollectingChannel {
@@ -432,6 +432,8 @@ impl CollectingChannel {
     }
 }
 
+/// Runtime.getProperties must not invoke a getter that is a ShadowRealm wrapped
+/// function: such a getter runs user JavaScript in the shadow realm.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test {
@@ -478,6 +480,8 @@ impl InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test
         *(this as *mut *const rt::Table) =
             &raw const InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Runtime.getProperties must not invoke a getter that is a ShadowRealm wrapped
+        // function: such a getter runs user JavaScript in the shadow realm.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -576,6 +580,8 @@ impl InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test
                 StringView::new(),
             );
         }
+        // The property must be reported as an accessor, not as an eagerly evaluated
+        // value: the inspector must not run the wrapped getter.
         let _cmp: bool = {
             rt::temp!(t_9, string);
             String16::utf8(t_9.p(), CollectingChannel::lastResponse(&raw const channel));
@@ -674,6 +680,8 @@ impl InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test
 pub static InspectorShadowRealmTest_GetPropertiesDoesNotCallWrappedFunctionGetter_Test_TestBody_kObjectIdKey:
     rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"\"objectId\":\""));
 
+/// Runtime.getProperties still eagerly evaluates builtin getters (e.g.
+/// Map.prototype.size).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTest_GetPropertiesEagerlyEvaluatesBuiltinGetter_Test {
@@ -720,6 +728,8 @@ impl InspectorTest_GetPropertiesEagerlyEvaluatesBuiltinGetter_Test {
         *(this as *mut *const rt::Table) =
             &raw const InspectorTest_GetPropertiesEagerlyEvaluatesBuiltinGetter_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Runtime.getProperties still eagerly evaluates builtin getters (e.g.
+        // Map.prototype.size).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -816,6 +826,8 @@ impl InspectorTest_GetPropertiesEagerlyEvaluatesBuiltinGetter_Test {
                 StringView::new(),
             );
         }
+        // Map.prototype.size is a builtin getter, so it must be eagerly evaluated to
+        // value: 2.
         let _cmp: bool = {
             rt::temp!(t_9, string);
             String16::utf8(t_9.p(), CollectingChannel::lastResponse(&raw const channel));
@@ -3973,7 +3985,7 @@ impl InspectorTest_Evaluate_Test {
                     String16::ctor_i8_ptr(t_12.p(), c"debug(console.log)".as_ptr());
                     t_12.live()
                 }),
-                true,
+                /* includeCommandLineAPI= */ true,
             )
         };
         let _cmp =
@@ -4049,6 +4061,7 @@ impl InspectorTest_Evaluate_Test {
     }
 }
 
+/// Regression test for crbug.com/323813642.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTest_NoInterruptWhileBuildingConsoleMessages_Test {
@@ -4094,6 +4107,7 @@ impl InspectorTest_NoInterruptWhileBuildingConsoleMessages_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const InspectorTest_NoInterruptWhileBuildingConsoleMessages_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for crbug.com/323813642.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4408,14 +4422,14 @@ impl UAFTriggerChannel {
     #[inline]
     pub unsafe fn flushProtocolNotifications(this: *mut Self) {}
 
-    // triggerCount() tracks how many times the target notification was
-    // intercepted. Asserting that triggerCount() == 1 in the tests serves a dual
-    // purpose:
-    // 1. Verifies Activation: Confirms the UAF sequence (reset and recreate)
-    //    successfully ran, preventing false positives.
-    // 2. Verifies Early Termination: In loop tests (Test 1 & 2), confirms that
-    //    the loop successfully aborted after the first message and did not
-    //    process subsequent queued messages (which would trigger a second count).
+    /// triggerCount() tracks how many times the target notification was
+    /// intercepted. Asserting that triggerCount() == 1 in the tests serves a dual
+    /// purpose:
+    /// 1. Verifies Activation: Confirms the UAF sequence (reset and recreate)
+    ///    successfully ran, preventing false positives.
+    /// 2. Verifies Early Termination: In loop tests (Test 1 & 2), confirms that
+    ///    the loop successfully aborted after the first message and did not
+    ///    process subsequent queued messages (which would trigger a second count).
     #[inline]
     pub unsafe fn triggerCount(this: *const Self) -> i32 { (*this).m_triggerCount }
 
@@ -4555,6 +4569,8 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringMessageReporting_Test {
                 StringView::new(),
             );
         }
+        // Verify that we only received one notification (for the first message)
+        // and did not crash due to UAF on the second message.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(UAFTriggerChannel::triggerCount(channel), 1);
         rt::check!(_cmp, V8_Fatal, c"channel.triggerCount() == 1");
     }
@@ -4620,10 +4636,10 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringMessageReporting_Test {
     }
 }
 
-// Enable Runtime agent, which will trigger reporting of accumulated messages.
-// The first message will trigger UAFTriggerChannel::sendNotification,
-// which will reset the context group and destroy the storage.
-// The loop in V8RuntimeAgentImpl::enable should safely break.
+/// Enable Runtime agent, which will trigger reporting of accumulated messages.
+/// The first message will trigger UAFTriggerChannel::sendNotification,
+/// which will reset the context group and destroy the storage.
+/// The loop in V8RuntimeAgentImpl::enable should safely break.
 pub static InspectorTest_NoUAFWhenResettingContextGroupDuringMessageReporting_Test_TestBody_kEnableCommand: rt::Const<
     [i8; 50],
 > = rt::Const::new(rt::chars(b"{\n    \"id\": 1,\n    \"method\": \"Runtime.enable\"\n  }"));
@@ -4756,6 +4772,8 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringConsoleMessageReporting_T
                 StringView::new(),
             );
         }
+        // Verify that we only received one notification (for the first message)
+        // and did not crash due to UAF on the second message.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(UAFTriggerChannel::triggerCount(channel), 1);
         rt::check!(_cmp, V8_Fatal, c"channel.triggerCount() == 1");
     }
@@ -4822,10 +4840,10 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringConsoleMessageReporting_T
     }
 }
 
-// Enable Console agent, which will trigger reporting of accumulated messages.
-// The first message will trigger UAFTriggerChannel::sendNotification, which
-// will reset the context group and destroy the storage. The loop in
-// V8ConsoleAgentImpl::reportAllMessages should safely break.
+/// Enable Console agent, which will trigger reporting of accumulated messages.
+/// The first message will trigger UAFTriggerChannel::sendNotification, which
+/// will reset the context group and destroy the storage. The loop in
+/// V8ConsoleAgentImpl::reportAllMessages should safely break.
 pub static InspectorTest_NoUAFWhenResettingContextGroupDuringConsoleMessageReporting_Test_TestBody_kEnableCommand:
     rt::Const<[i8; 50]> = rt::Const::new(rt::chars(b"{\n    \"id\": 1,\n    \"method\": \"Console.enable\"\n  }"));
 
@@ -4974,8 +4992,10 @@ impl InspectorTest_NoUAFWhenResettingContextGroupDuringArgumentWrapping_Test {
         // group. reportToFrontend and addMessage should detect the changed storage
         // and abort early.
         WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"\n    Error.prepareStackTrace = function(error, stack) {\n      debugger;\n      return stack;\n    };\n    const err = new Error(\"Trigger UAF\");\n    console.log(err);\n  ".as_ptr());
+        // Verify that we paused once and did not crash.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(UAFTriggerChannel::triggerCount(channel), 1);
         rt::check!(_cmp, V8_Fatal, c"channel.triggerCount() == 1");
+        // Verify that reportToFrontend was aborted and did not send the notification.
         rt::check!(!UAFTriggerChannel::consoleAPICalled(channel), V8_Fatal, c"!channel.consoleAPICalled()");
     }
 }
@@ -5208,7 +5228,7 @@ impl InspectorTest_WrapObjectWithCustomPreviewNoPreview_Test {
                     String16::ctor_i8_ptr(t_11.p(), c"testGroup".as_ptr());
                     t_11.live()
                 }),
-                false,
+                /* generatePreview= */ false,
             )
         };
         let _remote_object_api = rt::guard(&raw mut remote_object_api);
@@ -5387,6 +5407,10 @@ pub unsafe fn TerminateExecutionCallback(info: *const FunctionCallbackInfo<Value
     >(info));
 }
 
+/// Regression test for the dangling termination exception left behind by
+/// generateCustomPreview() when it runs at call depth zero without an outer
+/// v8::TryCatch (e.g. an embedder calling V8InspectorSession::wrapObject with
+/// generatePreview=true from C++).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InspectorTest_TerminationInCustomPreviewAtCallDepthZero_Test {
@@ -5433,6 +5457,10 @@ impl InspectorTest_TerminationInCustomPreviewAtCallDepthZero_Test {
         *(this as *mut *const rt::Table) =
             &raw const InspectorTest_TerminationInCustomPreviewAtCallDepthZero_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for the dangling termination exception left behind by
+        // generateCustomPreview() when it runs at call depth zero without an outer
+        // v8::TryCatch (e.g. an embedder calling V8InspectorSession::wrapObject with
+        // generatePreview=true from C++).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5577,10 +5605,13 @@ impl InspectorTest_TerminationInCustomPreviewAtCallDepthZero_Test {
                     String16::ctor_i8_ptr(t_10.p(), c"testGroup".as_ptr());
                     t_10.live()
                 }),
-                true,
+                /* generatePreview= */ true,
             );
             t_11.live();
         }
+        // The termination must not be left pending on the isolate after the API
+        // call returned at call depth zero: the next V8 API call would hit
+        // DCHECK(!is_execution_terminating()) in EnterV8InternalScope.
         rt::check!(!Isolate::IsExecutionTerminating(isolate), V8_Fatal, c"!isolate->IsExecutionTerminating()");
     }
 }
@@ -6351,8 +6382,8 @@ impl InspectorTest_TerminateExecutionWithDetachedCustomMicrotaskQueue_Test {
     }
 }
 
-// Calls into JavaScript for every Debugger.paused and Debugger.resumed
-// notification, like an embedder that exposes an in-process session to JS.
+/// Calls into JavaScript for every Debugger.paused and Debugger.resumed
+/// notification, like an embedder that exposes an in-process session to JS.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallbackChannel {
@@ -6496,7 +6527,7 @@ pub unsafe fn CaptureIsTopScriptOpaque(info: *const FunctionCallbackInfo<Value>)
         kExternalPointerTypeTagDefault,
     ) as *mut V8Inspector;
     let mut stack_trace: unique_ptr_V8StackTrace =
-        V8InspectorImpl::captureStackTrace(inspector as *mut V8InspectorImpl, false);
+        V8InspectorImpl::captureStackTrace(inspector as *mut V8InspectorImpl, /* fullStack= */ false);
     let _stack_trace = rt::guard(&raw mut stack_trace);
     rt::check!(stack_trace.to_bool(), V8_Fatal, c"stack_trace");
     let this_1 = stack_trace.op_arrow() as *const V8StackTrace;
@@ -7732,8 +7763,10 @@ impl InspectorTest_IsTopScriptOpaque_Test {
         ));
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>)))), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Local::<Value>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"captureIsTopScriptOpaque".as_ptr())), Local::<Value>::new_T_373::<Function>(capture))), V8_Fatal, c"v8_context() ->Global() ->Set(v8_context(), NewString(\"captureIsTopScriptOpaque\"), capture) .FromJust()");
         let compile_and_run = InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda { this_: this };
-        InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda::call(&raw const compile_and_run, c"function nonOpaqueFn() { return captureIsTopScriptOpaque(); }function nonOpaqueEvalFn() { return eval('captureIsTopScriptOpaque()'); }".as_ptr(), c"https://example.com/non-opaque.js".as_ptr(), false);
-        InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda::call(&raw const compile_and_run, c"function opaqueFn() { return captureIsTopScriptOpaque(); }function opaqueEvalFn() { return eval('captureIsTopScriptOpaque()'); }".as_ptr(), c"https://other.example/opaque.js".as_ptr(), true);
+        InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda::call(&raw const compile_and_run, c"function nonOpaqueFn() { return captureIsTopScriptOpaque(); }function nonOpaqueEvalFn() { return eval('captureIsTopScriptOpaque()'); }".as_ptr(), c"https://example.com/non-opaque.js".as_ptr(), /* is_opaque= */ false);
+        InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda::call(&raw const compile_and_run, c"function opaqueFn() { return captureIsTopScriptOpaque(); }function opaqueEvalFn() { return eval('captureIsTopScriptOpaque()'); }".as_ptr(), c"https://other.example/opaque.js".as_ptr(), /* is_opaque= */ true);
+        // Exercise both scripts (including repeated calls that hit
+        // V8Debugger::symbolize()'s m_cachedStackFrames cache) and eval inside each.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::BooleanValue(
@@ -7749,6 +7782,7 @@ impl InspectorTest_IsTopScriptOpaque_Test {
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // is_opaque=
                 {
                     rt::temp!(t_3, Message);
                     rt::temp!(t_6, string);
@@ -7788,6 +7822,7 @@ impl InspectorTest_IsTopScriptOpaque_Test {
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // is_opaque=
                 {
                     rt::temp!(t_7, Message);
                     rt::temp!(t_10, string);
@@ -7827,6 +7862,7 @@ impl InspectorTest_IsTopScriptOpaque_Test {
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // is_opaque=
                 {
                     rt::temp!(t_11, Message);
                     rt::temp!(t_14, string);
@@ -7866,6 +7902,7 @@ impl InspectorTest_IsTopScriptOpaque_Test {
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // is_opaque=
                 {
                     rt::temp!(t_15, Message);
                     rt::temp!(t_18, string);
@@ -7905,6 +7942,7 @@ impl InspectorTest_IsTopScriptOpaque_Test {
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // is_opaque=
                 {
                     rt::temp!(t_19, Message);
                     rt::temp!(t_22, string);
@@ -7944,6 +7982,7 @@ impl InspectorTest_IsTopScriptOpaque_Test {
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // is_opaque=
                 {
                     rt::temp!(t_23, Message);
                     rt::temp!(t_26, string);
@@ -8048,12 +8087,12 @@ impl InspectorTest_IsTopScriptOpaque_Test_TestBody_Lambda {
                     url,
                 ),
             ),
-            0,
-            0,
-            false,
-            -1,
-            Local::<Value>::new(),
-            is_opaque,
+            /* resource_line_offset= */ 0,
+            /* resource_column_offset= */ 0,
+            /* resource_is_shared_cross_origin= */ false,
+            /* script_id= */ -1,
+            /* source_map_url= */ Local::<Value>::new(),
+            /* resource_is_opaque= */ is_opaque,
             false,
             false,
             Local::<Data>::new(),
@@ -8499,13 +8538,13 @@ impl InspectorTest_GetPropertiesTerminationInAccessorPreview_Test {
         ObjectTemplate::SetHandler(
             Local::<ObjectTemplate>::op_arrow(&raw const tmpl),
             &NamedPropertyHandlerConfiguration::new_fn_fn_fn_fn_fn_fn_fn_Local_Data_PropertyHandler(
-                None,
-                None,
-                Some(QueryCallback_plain),
-                None,
-                Some(EnumeratorCallback),
-                None,
-                Some(ThrowingDescriptorCallback_plain),
+                /* getter= */ None,
+                /* setter= */ None,
+                /* query= */ Some(QueryCallback_plain),
+                /* deleter= */ None,
+                /* enumerator= */ Some(EnumeratorCallback),
+                /* definer= */ None,
+                /* descriptor= */ Some(ThrowingDescriptorCallback_plain),
                 Local::<Data>::new(),
                 property_handler_flags::kNone,
             ),

@@ -52,11 +52,11 @@ pub unsafe fn start_FLAGS_gmock_verbose() {
 
 pub static FLAGS_gmock_default_mock_behavior: rt::Global<i32> = rt::Global::new(1);
 
-// Parses a string as a command line flag.  The string should have the
-// format "--gmock_flag=value".  When def_optional is true, the
-// "=value" part can be omitted.
-//
-// Returns the value of the flag, or NULL if the parsing failed.
+/// Parses a string as a command line flag.  The string should have the
+/// format "--gmock_flag=value".  When def_optional is true, the
+/// "=value" part can be omitted.
+///
+/// Returns the value of the flag, or NULL if the parsing failed.
 pub unsafe fn ParseGoogleMockFlagValue(str_: *const i8, flag_name: *const i8, def_optional: bool) -> *const i8 {
     // str and flag must not be NULL.
     if str_.is_null() || flag_name.is_null() {
@@ -90,11 +90,11 @@ pub unsafe fn ParseGoogleMockFlagValue(str_: *const i8, flag_name: *const i8, de
     flag_end.add(1)
 }
 
-// Parses a string for a Google Mock bool flag, in the form of
-// "--gmock_flag=value".
-//
-// On success, stores the value of the flag in *value, and returns
-// true.  On failure, returns false without changing *value.
+/// Parses a string for a Google Mock bool flag, in the form of
+/// "--gmock_flag=value".
+///
+/// On success, stores the value of the flag in *value, and returns
+/// true.  On failure, returns false without changing *value.
 pub unsafe fn ParseGoogleMockFlag_bool_ptr(str_: *const i8, flag_name: *const i8, value: *mut bool) -> bool {
     // Gets the value of the flag as a string.
     let value_str = ParseGoogleMockFlagValue(str_, flag_name, true);
@@ -107,11 +107,11 @@ pub unsafe fn ParseGoogleMockFlag_bool_ptr(str_: *const i8, flag_name: *const i8
     true
 }
 
-// Parses a string for a Google Mock string flag, in the form of
-// "--gmock_flag=value".
-//
-// On success, stores the value of the flag in *value, and returns
-// true.  On failure, returns false without changing *value.
+/// Parses a string for a Google Mock string flag, in the form of
+/// "--gmock_flag=value".
+///
+/// On success, stores the value of the flag in *value, and returns
+/// true.  On failure, returns false without changing *value.
 pub unsafe fn ParseGoogleMockFlag_string(str_: *const i8, flag_name: *const i8, value: *mut string) -> bool {
     // Gets the value of the flag as a string.
     let value_str = ParseGoogleMockFlagValue(str_, flag_name, false);
@@ -146,10 +146,10 @@ pub unsafe fn ParseGoogleMockFlag(str_: *const i8, flag_name: *const i8, value: 
     }
 }
 
-// The internal implementation of InitGoogleMock().
-//
-// The type parameter CharType can be instantiated to either char or
-// wchar_t.
+/// The internal implementation of InitGoogleMock().
+///
+/// The type parameter CharType can be instantiated to either char or
+/// wchar_t.
 pub unsafe fn InitGoogleMockImpl_i8(argc: *mut i32, argv: *mut *mut i8) {
     // Makes sure Google Test is initialized.  InitGoogleTest() is
     // idempotent, so it's fine if the user has already called it.

@@ -7,14 +7,14 @@
 use crate::include::cppgc::internal::api_constants::{kCagedHeapDefaultReservationSize, kMB};
 use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
 
-// AgeTable is the bytemap needed for the fast generation check in the write
-// barrier. AgeTable contains entries that correspond to 4096 bytes memory
-// regions (cards). Each entry in the table represents generation of the objects
-// that reside on the corresponding card (young, old or mixed).
+/// AgeTable is the bytemap needed for the fast generation check in the write
+/// barrier. AgeTable contains entries that correspond to 4096 bytes memory
+/// regions (cards). Each entry in the table represents generation of the objects
+/// that reside on the corresponding card (young, old or mixed).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AgeTable {
-    // gcc disallows flexible arrays in otherwise empty classes.
+    /// gcc disallows flexible arrays in otherwise empty classes.
     pub table_: [AgeTable_Age; 0],
     pub _empty: [u8; 0],
 }
@@ -23,7 +23,7 @@ impl AgeTable {
     pub const kRequiredSize: usize = 1 * kMB;
 }
 
-// Represents age of the objects living on a single card.
+/// Represents age of the objects living on a single card.
 pub type AgeTable_Age = u8;
 pub mod age_table_age {
     pub const kOld: u8 = 0;
@@ -31,8 +31,8 @@ pub mod age_table_age {
     pub const kMixed: u8 = 2;
 }
 
-// When setting age for a range, consider or ignore ages of the adjacent
-// cards.
+/// When setting age for a range, consider or ignore ages of the adjacent
+/// cards.
 pub type AgeTable_AdjacentCardsPolicy = u8;
 pub mod age_table_adjacent_cards_policy {
     pub const kConsider: u8 = 0;

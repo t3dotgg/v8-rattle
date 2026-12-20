@@ -38,8 +38,8 @@ impl UnsafeJsonEmitter {
     }
 }
 
-// This class allows to build a JSON object as a C++ string. Use only on trusted
-// input.
+/// This class allows to build a JSON object as a C++ string. Use only on trusted
+/// input.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnsafeJsonEmitter {

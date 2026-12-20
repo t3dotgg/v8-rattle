@@ -120,6 +120,9 @@ use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot, PrintF__IO_FILE_ptr
 use crate::src::wasm::value_type::ValueKind;
 use rt::offset_of;
 
+/// TODO(jgruber): This duplicates decoding logic already present in
+/// TranslatedState/TranslatedFrame. Deduplicate into one class, e.g. by basing
+/// printing off TranslatedFrame.
 pub unsafe fn DeoptimizationFrameTranslationPrintSingleOpcode(
     os: *mut ostream,
     opcode: TranslationOpcode,
@@ -133,7 +136,7 @@ pub unsafe fn DeoptimizationFrameTranslationPrintSingleOpcode(
         translation_opcode::BEGIN_WITH_FEEDBACK
         | translation_opcode::BEGIN_WITHOUT_FEEDBACK
         | translation_opcode::MATCH_PREVIOUS_TRANSLATION => {
-            DeoptTranslationIterator::NextOperand(iterator as *mut DeoptTranslationIterator);
+            DeoptTranslationIterator::NextOperand(iterator as *mut DeoptTranslationIterator); // Skip the lookback distance.
             let frame_count = DeoptTranslationIterator::NextOperand(iterator as *mut DeoptTranslationIterator);
             let jsframe_count = DeoptTranslationIterator::NextOperand(iterator as *mut DeoptTranslationIterator);
             op_shl_char_traits_i8_i8_ptr(
@@ -720,84 +723,72 @@ pub unsafe fn DeoptimizationFrameTranslationPrintSingleOpcode(
 }
 
 impl TranslatedValue {
-    // static
     pub unsafe fn NewDeferredObject(container: *mut TranslatedState, length: i32, object_index: i32) -> Self {
         let mut slot = Self::new(container, Self::kCapturedObject);
         *slot.materialization_info_() = TranslatedValue_MaterializedObjectInfo { id_: object_index, length_: length };
         slot
     }
 
-    // static
     pub unsafe fn NewDuplicateObject(container: *mut TranslatedState, id: i32) -> Self {
         let mut slot = Self::new(container, Self::kDuplicatedObject);
         *slot.materialization_info_() = TranslatedValue_MaterializedObjectInfo { id_: id, length_: -1 };
         slot
     }
 
-    // static
     pub unsafe fn NewStringConcat(container: *mut TranslatedState, id: i32) -> Self {
         let mut slot = Self::new(container, Self::kCapturedStringConcat);
         *slot.materialization_info_() = TranslatedValue_MaterializedObjectInfo { id_: id, length_: -1 };
         slot
     }
 
-    // static
     pub unsafe fn NewFloat(container: *mut TranslatedState, value: Float32) -> Self {
         let mut slot = Self::new(container, Self::kFloat);
         *slot.float_value_() = value;
         slot
     }
 
-    // static
     pub unsafe fn NewDouble(container: *mut TranslatedState, value: Float64) -> Self {
         let mut slot = Self::new(container, Self::kDouble);
         *slot.double_value_() = value;
         slot
     }
 
-    // static
     pub unsafe fn NewHoleyDouble(container: *mut TranslatedState, value: Float64) -> Self {
         let mut slot = Self::new(container, Self::kHoleyDouble);
         *slot.double_value_() = value;
         slot
     }
 
-    // static
     pub unsafe fn NewSimd128(container: *mut TranslatedState, value: Simd128) -> Self {
         let mut slot = Self::new(container, Self::kSimd128);
         slot.simd128_value_ = value;
         slot
     }
 
-    // static
     pub unsafe fn NewInt32(container: *mut TranslatedState, value: i32) -> Self {
         let mut slot = Self::new(container, Self::kInt32);
         *slot.int32_value_() = value;
         slot
     }
 
-    // static
     pub unsafe fn NewInt64(container: *mut TranslatedState, value: isize) -> Self {
         let mut slot = Self::new(container, Self::kInt64);
         *slot.int64_value_() = value;
         slot
     }
 
-    // static
     pub unsafe fn NewInt64ToBigInt(container: *mut TranslatedState, value: isize) -> Self {
         let mut slot = Self::new(container, Self::kInt64ToBigInt);
         *slot.int64_value_() = value;
         slot
     }
 
-    // static
     pub unsafe fn NewUint64ToBigInt(container: *mut TranslatedState, value: usize) -> Self {
         let mut slot = Self::new(container, Self::kUint64ToBigInt);
         *slot.uint64_value_() = value;
         slot
     }
 
-    // static
     pub unsafe fn NewUint32(container: *mut TranslatedState, value: u32) -> Self {
         let mut slot = Self::new(container, Self::kUint32);
         *slot.uint32_value_() = value;
@@ -810,25 +801,23 @@ impl TranslatedValue {
         slot
     }
 
-    // static
     pub unsafe fn NewBool(container: *mut TranslatedState, value: u32) -> Self {
         let mut slot = Self::new(container, Self::kBoolBit);
         *slot.uint32_value_() = value;
         slot
     }
 
-    // static
     pub unsafe fn NewTagged(container: *mut TranslatedState, literal: Tagged_Object) -> Self {
         let mut slot = Self::new(container, Self::kTagged);
         *slot.raw_literal_() = literal;
         slot
     }
 
-    // static
     pub unsafe fn NewInvalid(container: *mut TranslatedState) -> Self { Self::new(container, Self::kInvalid) }
 
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { TranslatedState::isolate((*this).container_) }
 
+    /// Checked accessors for the union members.
     pub unsafe fn raw_literal(this: *const Self) -> Tagged_Object { *(*this).raw_literal_() }
 
     pub unsafe fn int32_value(this: *const Self) -> i32 { *(*this).int32_value_() }
@@ -853,6 +842,9 @@ impl TranslatedValue {
 
     pub unsafe fn object_index(this: *const Self) -> i32 { (*(*this).materialization_info_()).id_ }
 
+    /// Allocation-free getter of the value.
+    /// Returns ReadOnlyRoots::arguments_marker() if allocation would be necessary
+    /// to get the value. In the case of numbers, returns a Smi if possible.
     pub unsafe fn GetRawValue(this: *const Self) -> Tagged_Object {
         // If we have a value, return it.
         if Self::materialization_state(this) == Self::kFinished {
@@ -916,6 +908,7 @@ impl TranslatedValue {
             }
             Self::kHoleyDouble | Self::kDouble => {
                 if on_1 == Self::kHoleyDouble {
+                    // V8_ENABLE_UNDEFINED_DOUBLE
                     if Self::double_value(this).is_hole_nan() || Self::double_value(this).is_undefined_nan() {
                         // Hole NaNs and undefined NaNs that made it to here represent the
                         // undefined value.
@@ -943,6 +936,9 @@ impl TranslatedValue {
         (*this).materialization_state_ = Self::kFinished;
     }
 
+    /// Returns the value, possibly materializing it first (and the whole subgraph
+    /// reachable from this value). In the case of numbers, returns a Smi if
+    /// possible.
     pub unsafe fn GetValue(this: *mut Self) -> Handle<Object> {
         let value = Handle::<Object>::new_Tagged_Object_Isolate_ptr(Self::GetRawValue(this), Self::isolate(this));
         if Self::materialization_state(this) == Self::kFinished {
@@ -974,7 +970,12 @@ impl TranslatedValue {
             );
             return Handle::<Object>::new_T_172::<HeapObject>((*this).storage_);
         }
+        // Otherwise we have to materialize.
+
         if Self::IsCapturedObject(this) || Self::kind(this) == Self::kDuplicatedObject {
+            // We need to materialize the object (or possibly even object graphs).
+            // To make the object verifier happy, we materialize in two steps.
+
             // 1. Allocate storage for reachable objects. This makes sure that for
             //    each object we have allocated space on heap. The space will be
             //    a byte array that will be later initialized, or a fully
@@ -1147,6 +1148,7 @@ impl TranslatedValue {
 }
 
 impl TranslatedFrame {
+    /// Constructor static methods.
     pub unsafe fn UnoptimizedJSFrame(
         ret: *mut Self,
         bytecode_offset: BytecodeOffset,
@@ -1382,8 +1384,8 @@ impl TranslatedFrame {
     }
 }
 
-// The function is added to all frame state descriptors in
-// InstructionSelector::AddInputsToFrameStateDescriptor.
+/// The function is added to all frame state descriptors in
+/// InstructionSelector::AddInputsToFrameStateDescriptor.
 pub const TranslatedFrame_GetValueCount_kTheFunction: i32 = 1;
 
 pub const TranslatedFrame_GetValueCount_kTheContext_963: i32 = 1;
@@ -1415,6 +1417,9 @@ impl TranslatedFrame {
         (*this).handle_state_ = Self::kHandles;
     }
 
+    /// Returns the active (potentially debug) BytecodeArray associated with this
+    /// frame's SharedFunctionInfo after verifying that the frame's original
+    /// BytecodeArray is consistent with it.
     pub unsafe fn GetActiveBytecodeArray(
         this: *const Self,
         isolate: *mut Isolate,
@@ -1807,7 +1812,6 @@ impl TranslatedState {
 }
 
 impl TranslatedFrame {
-    // static
     pub unsafe fn AdvanceIterator(iter: *mut *mut TranslatedValue) {
         let mut values_to_skip: i32 = 1;
         while values_to_skip > 0 {
@@ -1821,11 +1825,11 @@ impl TranslatedFrame {
 }
 
 impl TranslatedState {
-    // Creates translated values for an arguments backing store, or the backing
-    // store for rest parameters depending on the given {type}. The TranslatedValue
-    // objects for the fields are not read from the
-    // DeoptimizationFrameTranslation::Iterator, but instead created on-the-fly
-    // based on dynamic information in the optimized frame.
+    /// Creates translated values for an arguments backing store, or the backing
+    /// store for rest parameters depending on the given {type}. The TranslatedValue
+    /// objects for the fields are not read from the
+    /// DeoptimizationFrameTranslation::Iterator, but instead created on-the-fly
+    /// based on dynamic information in the optimized frame.
     pub unsafe fn CreateArgumentsElementsTranslatedValues(
         this: *mut Self,
         frame_index: i32,
@@ -1911,15 +1915,15 @@ impl TranslatedState {
         }
     }
 
-    // We can't intermix stack decoding and allocations because the deoptimization
-    // infrastructure is not GC safe.
-    // Thus we build a temporary structure in malloced space.
-    // The TranslatedValue objects created correspond to the static translation
-    // instructions from the DeoptTranslationIterator, except for
-    // TranslationOpcode::ARGUMENTS_ELEMENTS, where the number and values of the
-    // FixedArray elements depend on dynamic information from the optimized frame.
-    // Returns the number of expected nested translations from the
-    // DeoptTranslationIterator.
+    /// We can't intermix stack decoding and allocations because the deoptimization
+    /// infrastructure is not GC safe.
+    /// Thus we build a temporary structure in malloced space.
+    /// The TranslatedValue objects created correspond to the static translation
+    /// instructions from the DeoptTranslationIterator, except for
+    /// TranslationOpcode::ARGUMENTS_ELEMENTS, where the number and values of the
+    /// FixedArray elements depend on dynamic information from the optimized frame.
+    /// Returns the number of expected nested translations from the
+    /// DeoptTranslationIterator.
     pub unsafe fn CreateNextTranslatedValue_0(
         this: *mut Self,
         frame_index: i32,
@@ -2905,6 +2909,10 @@ impl TranslatedState {
     }
 
     pub unsafe fn DecompressIfNeeded(value: isize) -> usize {
+        // The 32-bit compressed values are supposed to be sign-extended on
+        // loongarch64.
+        // Retain the validation logic to handle potentially zero-extended
+        // compressed values.
         if value as usize <= u32::MAX as usize {
             V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(value as u32)
         } else {
@@ -2912,7 +2920,11 @@ impl TranslatedState {
         }
     }
 
-    // static
+    /// Resolves one deopt translation value opcode to a raw Tagged<Object>,
+    /// reading from the live frame if needed.  Only LITERAL and
+    /// TAGGED_STACK_SLOT can be resolved cheaply; for any other opcode the
+    /// iterator is left positioned just past the opcode and std::nullopt is
+    /// returned so the caller can fall back to the full materialization path.
     pub unsafe fn TryResolveTaggedValue(
         it: *mut DeoptTranslationIterator,
         fp: usize,
@@ -2945,6 +2957,8 @@ impl TranslatedState {
         }
     }
 
+    /// This constructor is for the purpose of merely inspecting an optimized
+    /// frame. It is used by stack trace generation and various debugging features.
     pub unsafe fn ctor_JavaScriptFrame_ptr(this: *mut Self, frame: *const JavaScriptFrame) {
         (*this).purpose_ = Self::kFrameInspection;
         SmallVector_TranslatedFrame_3::ctor::<{ base_kInlineSize_c63ae }>(&raw mut (*this).frames_);
@@ -2971,6 +2985,8 @@ impl TranslatedState {
             DeoptimizationData::LiteralArray(data.op_arrow()),
         );
         let _literals = rt::guard(literals);
+        // registers
+        // trace file
         Self::Init(
             this,
             StackFrame::isolate(frame as *const StackFrame),
@@ -3006,10 +3022,10 @@ impl TranslatedState {
         // Read out the 'header' translation.
         let opcode = DeoptTranslationIterator::NextOpcode(iterator);
         rt::check!(TranslationOpcodeIsBegin(opcode), V8_Fatal, c"TranslationOpcodeIsBegin(opcode)");
-        DeoptTranslationIterator::NextOperand(iterator);
+        DeoptTranslationIterator::NextOperand(iterator); // Skip the lookback distance.
         let count = DeoptTranslationIterator::NextOperand(iterator);
         SmallVector_TranslatedFrame_3::base_reserve_usize_ea7f2(&raw mut (*this).frames_, count as usize);
-        DeoptTranslationIterator::NextOperand(iterator);
+        DeoptTranslationIterator::NextOperand(iterator); // Drop JS frames count.
         if opcode == translation_opcode::BEGIN_WITH_FEEDBACK {
             Self::ReadUpdateFeedback(
                 this,
@@ -3197,6 +3213,9 @@ impl TranslatedState {
         let frame = SmallVector_TranslatedFrame_3::op_index(&raw mut (*this).frames_, pos.frame_index_ as usize);
         let slot = SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize);
         value_index = value_index.wrapping_add(1);
+        // Note that we cannot reach this point with kCapturedStringConcats slots,
+        // since they have been already finalized in EnsureObjectAllocatedAt and
+        // EnsureCapturedObjectAllocatedAt.
         let _cmp =
             base_CmpEQImpl_T_T_424_3247d(TranslatedValue::kFinished, TranslatedValue::materialization_state(slot));
         rt::check!(_cmp, V8_Fatal, c"TranslatedValue::kFinished == slot->materialization_state()");
@@ -3225,6 +3244,9 @@ impl TranslatedState {
             Self::SkipSlots(this, 1, frame, &raw mut children_init_index);
             i = i.wrapping_add(1);
         }
+        // Read the map.
+        // The map should never be materialized, so let us check we already have
+        // an existing object here.
         let _cmp = base_CmpEQImpl_T_T_424_3247d(
             TranslatedValue::kind(SmallVector_TranslatedValue_8::op_index(
                 &raw mut (*frame).values_,
@@ -3330,6 +3352,7 @@ impl TranslatedState {
 }
 
 impl TranslatedValue {
+    /// Convenience wrapper around GetRawValue (checked).
     pub unsafe fn GetSmiValue(this: *const Self) -> i32 {
         let value = Self::GetRawValue(this);
         rt::check!(IsSmi_Tagged_Object(value), V8_Fatal, c"IsSmi(value)");
@@ -3476,6 +3499,9 @@ impl TranslatedState {
             base_CmpEQImpl_T_T_424_3247d(TranslatedValue::kAllocated, TranslatedValue::materialization_state(slot));
         rt::check!(_cmp, V8_Fatal, c"TranslatedValue::kAllocated == slot->materialization_state()");
         rt::check!(TranslatedValue::IsCapturedObject(slot), V8_Fatal, c"slot->IsCapturedObject()");
+        // Read the map.
+        // The map should never be materialized, so let us check we already have
+        // an existing object here.
         let _cmp = base_CmpEQImpl_T_T_424_3247d(
             TranslatedValue::kind(SmallVector_TranslatedValue_8::op_index(
                 &raw mut (*frame).values_,
@@ -3667,6 +3693,9 @@ impl TranslatedState {
                     value_index = value_index.wrapping_sub(1);
                     remaining_children_count = remaining_children_count.wrapping_add(1);
                 } else if TranslatedValue::kind(elements_slot) == TranslatedValue::kCapturedObject {
+                    // Mark JSArray elements backing stores as unique so they are not stored
+                    // in MaterializedObjectStore, as left-trimming requires the owning
+                    // JSArray to be the only on-heap reference to its elements store.
                     TranslatedValue::mark_unique_captured_object(elements_slot);
                     // Handle this case with the other remaining children below.
                     value_index = value_index.wrapping_sub(1);
@@ -3935,27 +3964,28 @@ impl TranslatedState {
             SourceLocation::CurrentIfDebug(),
         );
         let children_count = TranslatedValue::GetChildrenCount(slot);
+        // The object should have at least a map and some payload.
         let _cmp = CmpGEImpl_i32_i32(children_count, 2);
         rt::check!(_cmp, V8_Fatal, c"children_count >= 2");
         Self::PrepareObjectForLayoutChange(this, object_storage, children_count, no_gc);
         // Fill the property array field.
-        {
-            let properties = Self::GetValueAndAdvance(this, frame, value_index);
-            TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
-                object_storage.internal_op_deref_const_34859(),
+        let properties = Self::GetValueAndAdvance(this, frame, value_index);
+        TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+            object_storage.internal_op_deref_const_34859(),
+            offset_of!(JSObject, base.properties_or_hash_) as i32,
+            properties.internal_op_deref_const_1a7e3(),
+        );
+        WriteBarrier::ForValue_Object_Tagged_HeapObject(
+            object_storage.internal_op_deref_const_34859(),
+            HeapObject::RawMaybeWeakField(
+                object_storage.internal_op_deref_const_34859().op_arrow(),
                 offset_of!(JSObject, base.properties_or_hash_) as i32,
-                properties.internal_op_deref_const_1a7e3(),
-            );
-            WriteBarrier::ForValue_Object_Tagged_HeapObject(
-                object_storage.internal_op_deref_const_34859(),
-                HeapObject::RawMaybeWeakField(
-                    object_storage.internal_op_deref_const_34859().op_arrow(),
-                    offset_of!(JSObject, base.properties_or_hash_) as i32,
-                ),
-                properties.internal_op_deref_const_1a7e3(),
-                UPDATE_WRITE_BARRIER,
-            );
-        }
+            ),
+            properties.internal_op_deref_const_1a7e3(),
+            UPDATE_WRITE_BARRIER,
+        );
+        // For all the other fields we first look at the fixed array and check the
+        // marker to see if we store an unboxed double.
         for i in 2..children_count {
             slot = Self::GetResolvedSlotAndAdvance(this, frame, value_index);
             // Read out the marker and ensure the field is consistent with
@@ -4255,6 +4285,7 @@ impl TranslatedState {
         std::ptr::null_mut::<TranslatedFrame>()
     }
 
+    /// Store newly materialized values into the isolate.
     pub unsafe fn StoreMaterializedValuesAndDeopt(this: *mut Self, frame: *mut JavaScriptFrame) {
         let materialized_store = Isolate::materialized_object_store((*this).isolate_);
         let mut previously_materialized_objects =
@@ -4508,49 +4539,67 @@ impl TranslatedState {
     }
 }
 
+// The Translated{Value,Frame,State} class hierarchy are a set of utility
+// functions to work with the combination of translations (built from a
+// DeoptimizationFrameTranslation) and the actual current CPU state (represented
+// by RegisterValues).
+//
+// TranslatedState: describes the entire stack state of the current optimized
+// frame, contains:
+//
+// TranslatedFrame: describes a single unoptimized frame, contains:
+//
+// TranslatedValue: the actual value of some location.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TranslatedValue {
     pub kind_: TranslatedValue_Kind,
     pub materialization_state_: TranslatedValue_MaterializationState,
+    /// This is only needed for materialization of
+    /// objects and constructing handles (to get
+    /// to the isolate).
     pub container_: *mut TranslatedState,
+    /// Contains the materialized value or the
+    /// byte-array that will be later morphed into
+    /// the materialized object.
     pub storage_: Handle<HeapObject>,
-    // kind is kSimd128.
+    /// kind is kSimd128.
     pub simd128_value_: Simd128,
 }
 
 impl TranslatedValue {
-    // kind kTagged. After handlification it is always nullptr.
+    /// kind kTagged. After handlification it is always nullptr.
     #[inline(always)]
     pub unsafe fn raw_literal_(&self) -> *mut Tagged_Object {
         (&raw const *self as *mut u8).add(24) as *mut Tagged_Object
     }
 
-    // kind is kUInt32 or kBoolBit.
+    /// kind is kUInt32 or kBoolBit.
     #[inline(always)]
     pub unsafe fn uint32_value_(&self) -> *mut u32 { (&raw const *self as *mut u8).add(24) as *mut u32 }
 
-    // kind is kInt32.
+    /// kind is kInt32.
     #[inline(always)]
     pub unsafe fn int32_value_(&self) -> *mut i32 { (&raw const *self as *mut u8).add(24) as *mut i32 }
 
-    // kind is kUint64ToBigInt.
+    /// kind is kUint64ToBigInt.
     #[inline(always)]
     pub unsafe fn uint64_value_(&self) -> *mut usize { (&raw const *self as *mut u8).add(24) as *mut usize }
 
-    // kind is kInt64 or kInt64ToBigInt.
+    /// kind is kInt64 or kInt64ToBigInt.
     #[inline(always)]
     pub unsafe fn int64_value_(&self) -> *mut isize { (&raw const *self as *mut u8).add(24) as *mut isize }
 
-    // kind is kFloat
+    /// kind is kFloat
     #[inline(always)]
     pub unsafe fn float_value_(&self) -> *mut Float32 { (&raw const *self as *mut u8).add(24) as *mut Float32 }
 
-    // kind is kDouble or kHoleyDouble
+    /// kind is kDouble or kHoleyDouble
     #[inline(always)]
     pub unsafe fn double_value_(&self) -> *mut Float64 { (&raw const *self as *mut u8).add(24) as *mut Float64 }
 
-    // kind is kDuplicatedObject or IsCapturedObject().
+    /// kind is kDuplicatedObject or IsCapturedObject().
     #[inline(always)]
     pub unsafe fn materialization_info_(&self) -> *mut TranslatedValue_MaterializedObjectInfo {
         (&raw const *self as *mut u8).add(24) as *mut TranslatedValue_MaterializedObjectInfo
@@ -4572,8 +4621,17 @@ impl TranslatedValue {
     pub const kDouble: TranslatedValue_Kind = 10;
     pub const kHoleyDouble: TranslatedValue_Kind = 11;
     pub const kSimd128: TranslatedValue_Kind = 12;
+    /// Object captured by the escape analysis.
+    /// The number of nested objects can be obtained
+    /// with the DeferredObjectLength() method
+    /// (the values of the nested objects follow
+    /// this value in the depth-first order.)
     pub const kCapturedObject: TranslatedValue_Kind = 13;
+    /// Captured object with a single owner that cannot
+    /// be a kDuplicatedObject target or stored in
+    /// MaterializedObjectStore.
     pub const kUniqueCapturedObject: TranslatedValue_Kind = 14;
+    /// Duplicated object of a deferred object.
     pub const kDuplicatedObject: TranslatedValue_Kind = 15;
     pub const kCapturedStringConcat: TranslatedValue_Kind = 16;
 }
@@ -4581,7 +4639,11 @@ impl TranslatedValue {
 pub type TranslatedValue_MaterializationState = u8;
 impl TranslatedValue {
     pub const kUninitialized: TranslatedValue_MaterializationState = 0;
+    /// Storage for the object has been allocated (or
+    /// enqueued for allocation).
     pub const kAllocated: TranslatedValue_MaterializationState = 1;
+    /// The object has been initialized (or enqueued for
+    /// initialization).
     pub const kFinished: TranslatedValue_MaterializationState = 2;
 
     #[inline]
@@ -4628,6 +4690,7 @@ impl TranslatedValue {
 #[derive(Clone, Copy)]
 pub struct TranslatedValue_MaterializedObjectInfo {
     pub id_: i32,
+    /// Applies only to IsCapturedObject() kinds.
     pub length_: i32,
 }
 
@@ -4644,9 +4707,9 @@ pub struct TranslatedFrame {
     pub formal_parameter_count_: i32,
     pub handle_state_: TranslatedFrame_HandleState,
     pub values_: SmallVector_TranslatedValue_8,
-    // Only for Kind == kJSToWasmBuiltinContinuation
+    /// Only for Kind == kJSToWasmBuiltinContinuation
     pub return_kind_: __Cr_optional_15d95<u8>,
-    // Only for Kind == kLiftOffFunction
+    /// Only for Kind == kLiftOffFunction
     pub wasm_function_index_: i32,
 }
 
@@ -4737,11 +4800,11 @@ impl TranslatedFrame {
         DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(*(*this).bytecode_array_())
     }
 
-    // TODO(jgruber): Simplify/clarify the semantics of this field. The name
-    // `height` is slightly misleading. Yes, this value is related to stack frame
-    // height, but must undergo additional mutations to arrive at the real stack
-    // frame height (e.g.: addition/subtraction of context, accumulator, fixed
-    // frame sizes, padding).
+    /// TODO(jgruber): Simplify/clarify the semantics of this field. The name
+    /// `height` is slightly misleading. Yes, this value is related to stack frame
+    /// height, but must undergo additional mutations to arrive at the real stack
+    /// frame height (e.g.: addition/subtraction of context, accumulator, fixed
+    /// frame sizes, padding).
     #[inline]
     pub unsafe fn height(this: *const Self) -> u32 { (*this).height_ }
 
@@ -4844,7 +4907,7 @@ impl TranslatedFrame {
         SmallVector_TranslatedValue_8::front(&raw mut (*this).values_)
     }
 
-    // Only for Kind == kJSToWasmBuiltinContinuation
+    /// Only for Kind == kJSToWasmBuiltinContinuation
     #[inline]
     pub unsafe fn wasm_call_return_kind(this: *const Self) -> __Cr_optional_15d95<u8> { (*this).return_kind_ }
 
@@ -4886,8 +4949,8 @@ impl TranslatedFrame {
     }
 }
 
-// Object references are stored as either raw pointers (before Handlify is
-// called) or handles (afterward).
+/// Object references are stored as either raw pointers (before Handlify is
+/// called) or handles (afterward).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TranslatedFrame_Union_422 {
@@ -4941,6 +5004,21 @@ impl DeoptimizationLiteralProvider {
     }
 }
 
+// Auxiliary class for translating deoptimization values.
+// Typical usage sequence:
+//
+// 1. Construct the instance. This will involve reading out the translations
+//    and resolving them to values using the supplied frame pointer and
+//    machine state (registers). This phase is guaranteed not to allocate
+//    and not to use any HandleScope. Any object pointers will be stored raw.
+//
+// 2. Handlify pointers. This will convert all the raw pointers to handles.
+//
+// 3. Reading out the frame values.
+//
+// Note: After the instance is constructed, it is possible to iterate over
+// the values eagerly.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TranslatedState {
@@ -4968,9 +5046,11 @@ impl TranslatedState {
         SmallVector_TranslatedFrame_3::base_dtor_be05c(&raw mut (*this).frames_);
     }
 
-    // The default constructor is for the purpose of deoptimizing an optimized
-    // frame (replacing it with one or several unoptimized frames). It is used by
-    // the Deoptimizer.
+    // There are two constructors, each for a different purpose:
+
+    /// The default constructor is for the purpose of deoptimizing an optimized
+    /// frame (replacing it with one or several unoptimized frames). It is used by
+    /// the Deoptimizer.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).purpose_ = Self::kDeoptimization;
@@ -5000,10 +5080,10 @@ impl TranslatedState {
     pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
 }
 
-// See the description of the constructors for an explanation of the two
-// purposes. The only actual difference is that in the kFrameInspection case
-// extra work is needed to not violate assumptions made by left-trimming.  For
-// details, see the code around ReplaceElementsArrayWithCopy.
+/// See the description of the constructors for an explanation of the two
+/// purposes. The only actual difference is that in the kFrameInspection case
+/// extra work is needed to not violate assumptions made by left-trimming.  For
+/// details, see the code around ReplaceElementsArrayWithCopy.
 pub type TranslatedState_Purpose = u32;
 impl TranslatedState {
     pub const kDeoptimization: TranslatedState_Purpose = 0;
@@ -5017,5 +5097,5 @@ pub struct TranslatedState_ObjectPosition {
     pub value_index_: i32,
 }
 
-// Return kind encoding for a Wasm function returning void.
+/// Return kind encoding for a Wasm function returning void.
 pub const kNoWasmReturnKind: i32 = -1;

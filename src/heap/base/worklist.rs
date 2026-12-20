@@ -24,16 +24,14 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::transitions::TransitionArray;
 
-// static
 pub static WorklistBase_predictable_order_: rt::Global<bool> = rt::Global::new(false);
 
 impl WorklistBase {
-    // static
+    /// Enforces predictable order of push/pop sequences in single-threaded mode.
     pub unsafe fn EnforcePredictableOrder() { *WorklistBase_predictable_order_.p() = true; }
 }
 
 impl SegmentBase {
-    // static
     pub unsafe fn GetSentinelSegmentAddress() -> *mut Self {
         SegmentBase_GetSentinelSegmentAddress_sentinel_segment.p()
     }
@@ -79,15 +77,15 @@ impl WorklistBase {
     pub unsafe fn PredictableOrder() -> bool { *WorklistBase_predictable_order_.p() }
 }
 
-// A global worklist based on segments which allows for a thread-local
-// producer/consumer pattern with global work stealing.
-//
-// - Entries in the worklist are of type `EntryType`.
-// - Segments have a capacity of at least `MinSegmentSize` but possibly more.
-//
-// All methods on the worklist itself are safe for concurrent usage but only
-// consider published segments. Unpublished work in views using `Local` is not
-// visible.
+/// A global worklist based on segments which allows for a thread-local
+/// producer/consumer pattern with global work stealing.
+///
+/// - Entries in the worklist are of type `EntryType`.
+/// - Segments have a capacity of at least `MinSegmentSize` but possibly more.
+///
+/// All methods on the worklist itself are safe for concurrent usage but only
+/// consider published segments. Unpublished work in views using `Local` is not
+/// visible.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Worklist<EntryType, const MinSegmentSize: u16> {
@@ -161,8 +159,12 @@ impl<EntryType: Copy, const MinSegmentSize: u16> Worklist<EntryType, MinSegmentS
         true
     }
 
+    /// Returns true if the global worklist is empty and false otherwise. May be
+    /// read concurrently for an approximation.
     pub unsafe fn IsEmpty(this: *const Self) -> bool { Self::Size(this) == 0 }
 
+    /// Returns the number of segments in the global worklist. May be read
+    /// concurrently for an approximation.
     pub unsafe fn Size(this: *const Self) -> usize {
         // It is safe to read |size_| without a lock since this variable is
         // atomic, keeping in mind that threads may not immediately see the new
@@ -173,6 +175,7 @@ impl<EntryType: Copy, const MinSegmentSize: u16> Worklist<EntryType, MinSegmentS
         )
     }
 
+    /// Removes all segments from the worklist.
     pub unsafe fn Clear(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
         __atomic_base_usize_0::store(&raw mut (*this).size_.base.base, 0, memory_order_relaxed);
@@ -187,6 +190,7 @@ impl<EntryType: Copy, const MinSegmentSize: u16> Worklist<EntryType, MinSegmentS
 }
 
 impl Worklist_Tagged_EphemeronHashTable_128 {
+    /// Invokes `callback` on each item. Callback is of type `void(EntryType&)`.
     pub unsafe fn Iterate_Lambda(this: *const Self, callback: ScavengerEphemeronProcessor_ClearYoungEphemerons_Lambda) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).lock_));
         let mut current = (*this).top_;
@@ -198,6 +202,8 @@ impl Worklist_Tagged_EphemeronHashTable_128 {
 }
 
 impl<EntryType: Copy> Worklist<EntryType, 64> {
+    /// Moves the segments from `other` into this worklist, leaving behind `other`
+    /// as empty.
     pub unsafe fn Merge(this: *mut Self, other: *mut Self) {
         let other_top: *mut Worklist_Segment<EntryType, 64>;
         let other_size: usize;
@@ -365,7 +371,7 @@ impl Worklist_Segment<Scavenger_ScavengedObjectListEntry, 256> {
     }
 }
 
-// A thread-local on a given worklist.
+/// A thread-local on a given worklist.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Worklist_Local<EntryType, const MinSegmentSize: u16> {
@@ -405,8 +411,8 @@ pub type Worklist_HeapObjectAndSlot_64_Local = Worklist_Local<HeapObjectAndSlotP
 pub type Worklist_TrustedObjectAndSlot_64_Local = Worklist_Local<HeapObjectAndSlotPOD<ProtectedMaybeObjectSlot>, 64>;
 
 impl Worklist_Local<Tagged_HeapObject, 64> {
-    // Moving needs to specify whether the `worklist_` pointer is preserved or
-    // not.
+    /// Moving needs to specify whether the `worklist_` pointer is preserved or
+    /// not.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
         (*this).worklist_ = (*other).worklist_;

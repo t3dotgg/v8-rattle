@@ -33,6 +33,20 @@ impl BasicBlockCalculator {
     }
 
     pub unsafe fn ComputeBasicBlocks(this: *mut Self) {
+        // Basic block rules.
+        // ------------------
+        // 1. The first basic block starts at function offset 0.
+        // 2. The 'else' instructions and the 'end' instructions end the current
+        // block. They are the last instruction in the basic block and the next
+        // instruction will start a new block. Likewise, all branch, call, tail-call,
+        // 'unreachable', 'return', 'if' and throw instructions end the current block.
+        // 3. The 'loop' instructions end the current block and start a new block.
+        // 4. The first instruction after the end of a block starts a new block.
+        // There can be unreachable instructions in between, which are not part of
+        // any block.
+        // 5. The last basic block ends at the offset of the final function 'end'
+        // instruction.
+
         let mut locals = BodyLocalDecls::new();
         rt::local!(iterator, BytecodeIterator);
         BytecodeIterator::ctor_BodyLocalDecls_ptr(

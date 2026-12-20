@@ -40,23 +40,27 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::i
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector_u8_2048;
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::Storage_u8_2048_allocator_u8;
 
-// -----------------------------------------------------------------------------
-// InlinedVector
-// -----------------------------------------------------------------------------
-//
-// An `absl::InlinedVector` is designed to be a drop-in replacement for
-// `std::vector` for use cases where the vector's size is sufficiently small
-// that it can be inlined. If the inlined vector does grow beyond its estimated
-// capacity, it will trigger an initial allocation on the heap, and will behave
-// as a `std::vector`. The API of the `absl::InlinedVector` within this file is
-// designed to cover the same API footprint as covered by `std::vector`.
+/// -----------------------------------------------------------------------------
+/// InlinedVector
+/// -----------------------------------------------------------------------------
+///
+/// An `absl::InlinedVector` is designed to be a drop-in replacement for
+/// `std::vector` for use cases where the vector's size is sufficiently small
+/// that it can be inlined. If the inlined vector does grow beyond its estimated
+/// capacity, it will trigger an initial allocation on the heap, and will behave
+/// as a `std::vector`. The API of the `absl::InlinedVector` within this file is
+/// designed to cover the same API footprint as covered by `std::vector`.
 impl rt::Destroy for InlinedVector_u8_2048 {
     #[inline(always)]
     unsafe fn destroy(this: *mut InlinedVector_u8_2048) { InlinedVector_u8_2048::absl_dtor_81c44(this) }
 }
 
 impl InlinedVector_u8_2048 {
-    // Creates an empty inlined vector with a value-initialized allocator.
+    // ---------------------------------------------------------------------------
+    // InlinedVector Constructors and Destructor
+    // ---------------------------------------------------------------------------
+
+    /// Creates an empty inlined vector with a value-initialized allocator.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { Storage_u8_2048_allocator_u8::ctor(&raw mut (*this).storage_); }
 
@@ -65,12 +69,12 @@ impl InlinedVector_u8_2048 {
         Storage_u8_2048_allocator_u8::inlined_vector_internal_dtor_c9d83(&raw mut (*this).storage_);
     }
 
-    // `InlinedVector::data()`
-    //
-    // Returns a `pointer` to the elements of the inlined vector. This pointer
-    // can be used to access and modify the contained elements.
-    //
-    // NOTE: only elements within [`data()`, `data() + size()`) are valid.
+    /// `InlinedVector::data()`
+    ///
+    /// Returns a `pointer` to the elements of the inlined vector. This pointer
+    /// can be used to access and modify the contained elements.
+    ///
+    /// NOTE: only elements within [`data()`, `data() + size()`) are valid.
     #[inline]
     pub unsafe fn absl_data_95da2(this: *mut Self) -> *mut u8 {
         if Storage_u8_2048_allocator_u8::GetIsAllocated(&raw const (*this).storage_) {
@@ -80,11 +84,11 @@ impl InlinedVector_u8_2048 {
         }
     }
 
-    // Overload of `InlinedVector::data()` that returns a `const_pointer` to the
-    // elements of the inlined vector. This pointer can be used to access but not
-    // modify the contained elements.
-    //
-    // NOTE: only elements within [`data()`, `data() + size()`) are valid.
+    /// Overload of `InlinedVector::data()` that returns a `const_pointer` to the
+    /// elements of the inlined vector. This pointer can be used to access but not
+    /// modify the contained elements.
+    ///
+    /// NOTE: only elements within [`data()`, `data() + size()`) are valid.
     #[inline]
     pub unsafe fn absl_data_const_0912e(this: *const Self) -> *const u8 {
         if Storage_u8_2048_allocator_u8::GetIsAllocated(&raw const (*this).storage_) {
@@ -98,39 +102,39 @@ impl InlinedVector_u8_2048 {
         }
     }
 
-    // Overload of `InlinedVector::begin()` that returns a `const_iterator` to
-    // the beginning of the inlined vector.
+    /// Overload of `InlinedVector::begin()` that returns a `const_iterator` to
+    /// the beginning of the inlined vector.
     #[inline]
     pub unsafe fn absl_begin_const_61a41(this: *const Self) -> *const u8 { Self::absl_data_const_0912e(this) }
 
-    // `InlinedVector::end()`
-    //
-    // Returns an `iterator` to the end of the inlined vector.
+    /// `InlinedVector::end()`
+    ///
+    /// Returns an `iterator` to the end of the inlined vector.
     #[inline]
     pub unsafe fn end(this: *mut Self) -> *mut u8 { Self::absl_data_95da2(this).add(Self::size(this)) }
 
-    // Overload of `InlinedVector::end()` that returns a `const_iterator` to the
-    // end of the inlined vector.
+    /// Overload of `InlinedVector::end()` that returns a `const_iterator` to the
+    /// end of the inlined vector.
     #[inline]
     pub unsafe fn absl_end_const_7c2b0(this: *const Self) -> *const u8 {
         Self::absl_data_const_0912e(this).add(Self::size(this))
     }
 
-    // `InlinedVector::cbegin()`
-    //
-    // Returns a `const_iterator` to the beginning of the inlined vector.
+    /// `InlinedVector::cbegin()`
+    ///
+    /// Returns a `const_iterator` to the beginning of the inlined vector.
     #[inline]
     pub unsafe fn absl_cbegin_const_a1196(this: *const Self) -> *const u8 { Self::absl_begin_const_61a41(this) }
 
-    // `InlinedVector::cend()`
-    //
-    // Returns a `const_iterator` to the end of the inlined vector.
+    /// `InlinedVector::cend()`
+    ///
+    /// Returns a `const_iterator` to the end of the inlined vector.
     #[inline]
     pub unsafe fn absl_cend_const_84de5(this: *const Self) -> *const u8 { Self::absl_end_const_7c2b0(this) }
 
-    // Overload of `InlinedVector::insert(...)` that inserts `n` contiguous copies
-    // of `v` starting at `pos`, returning an `iterator` pointing to the first of
-    // the newly inserted elements.
+    /// Overload of `InlinedVector::insert(...)` that inserts `n` contiguous copies
+    /// of `v` starting at `pos`, returning an `iterator` pointing to the first of
+    /// the newly inserted elements.
     #[inline]
     pub unsafe fn insert(this: *mut Self, pos: *const u8, n: usize, v: *const u8) -> *mut u8 {
         HardeningAssertGE::<u8>(pos, Self::absl_cbegin_const_a1196(this));
@@ -140,6 +144,12 @@ impl InlinedVector_u8_2048 {
         }
         if n != 0 {
             let dealias = *v;
+            // https://gcc.gnu.org/bugzilla/show_bug.cgi?id=102329#c2
+            // It appears that GCC thinks that since `pos` is a const pointer and may
+            // point to uninitialized memory at this point, a warning should be
+            // issued. But `pos` is actually only used to compute an array index to
+            // write to.
+
             Storage_u8_2048_allocator_u8::Insert_CopyValueAdapter_allocator_u8(
                 &raw mut (*this).storage_,
                 pos,

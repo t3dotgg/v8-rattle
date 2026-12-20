@@ -70,11 +70,11 @@ pub unsafe fn __RT_impl_Runtime_ArrayBufferDetach(args: Arguments<0>, isolate: *
     // This runtime function is exposed in ClusterFuzz and as such has to
     // support arbitrary arguments.
     if args.length() < 1 || !IsJSArrayBuffer(args.at::<Object>(0).internal_op_deref_const_2e33d()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kNotTypedArray)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kNotTypedArray)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -119,11 +119,11 @@ pub unsafe fn __RT_impl_Runtime_ArrayBufferSetDetachKey(args: Arguments<0>, isol
     // This runtime function is exposed in ClusterFuzz and as such has to
     // support arbitrary arguments.
     if !IsJSArrayBuffer(argument.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kNotTypedArray)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kNotTypedArray)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -364,6 +364,9 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: Arguments<0>, isolate: 
     // background thread. In that case we should ignore the new length and just
     // sort the old elements and write them into the beginning of the array.
     let byte_length = JSTypedArray::GetByteLength(array.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+    // In case of a SAB, the data is copied into temporary memory, as
+    // std::sort might crash in case the underlying data is concurrently
+    // modified while sorting.
     rt::check!(
         IsJSArrayBuffer_Tagged_HeapObject(
             JSArrayBufferView::buffer(

@@ -102,7 +102,7 @@ impl TestSamplingThread {
         (*this).sampler_ = sampler;
     }
 
-    // Implement Thread::Run().
+    /// Implement Thread::Run().
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         while Sampler::IsActive((*this).sampler_) {
@@ -247,8 +247,8 @@ pub unsafe fn GetFunction(env: Local<Context>, name: *const i8) -> Local<Functio
     .v8_As_const_432_fa655::<Function>()
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kTestApiCallbacksTag: u16 = 26;
 
 #[repr(C)]
@@ -392,7 +392,7 @@ impl SamplerTest_LibSamplerCollectSample_Test {
             >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             function,
             &raw mut args as *mut Local<Value>,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const args) as i32,
             100,
             100,
         );

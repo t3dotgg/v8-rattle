@@ -118,8 +118,8 @@ use crate::test_::cctest::torque::test_torque::TestTestRunLazyTwice_Lambda;
 pub unsafe fn __is_null_fn(__ptr: Option<unsafe fn() -> MaybeLocal<Value>>) -> bool { !__ptr.is_some() }
 
 impl __policy {
-    // Returns a pointer to a static policy object suitable for the functor
-    // type.
+    /// Returns a pointer to a static policy object suitable for the functor
+    /// type.
     #[inline]
     pub unsafe fn __function___create_Lambda_367_dd65f() -> *const Self { __policy___create_Lambda___policy.p() }
 }

@@ -32,6 +32,7 @@ pub unsafe fn CodeKindToString(kind: CodeKind) -> *const i8 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
+/// The marker is used to distinguish code variants for profiling.
 pub unsafe fn CodeKindToMarker(kind: CodeKind, context_specialized: bool, osr_offset: BytecodeOffset) -> *const i8 {
     match kind {
         code_kind::INTERPRETED_FUNCTION => c"~".as_ptr(),
@@ -99,8 +100,8 @@ pub unsafe fn CodeKindCanDeoptimize(kind: CodeKind) -> bool {
     CodeKindIsOptimizedJSFunction(kind) || (kind == code_kind::WASM_FUNCTION && (*v8_flags.p()).wasm_deopt.to_bool())
 }
 
-// TODO(jgruber): Rename or remove this predicate. Currently it means 'is this
-// kind stored either in the FeedbackVector cache, or in the OSR cache?'.
+/// TODO(jgruber): Rename or remove this predicate. Currently it means 'is this
+/// kind stored either in the FeedbackVector cache, or in the OSR cache?'.
 #[inline]
 pub unsafe fn CodeKindIsStoredInOptimizedCodeCache(kind: CodeKind) -> bool {
     kind == code_kind::MAGLEV || kind == code_kind::TURBOFAN_JS
@@ -125,8 +126,8 @@ pub unsafe fn CodeKindMayLackSourcePositionTable(kind: CodeKind) -> bool {
         || kind == code_kind::FOR_TESTING
 }
 
-// The dedicated CodeKindFlag enum represents all code kinds in a format
-// suitable for bit sets.
+/// The dedicated CodeKindFlag enum represents all code kinds in a format
+/// suitable for bit sets.
 pub type CodeKindFlag = i32;
 pub mod code_kind_flag {
     pub const BYTECODE_HANDLER: i32 = 1;

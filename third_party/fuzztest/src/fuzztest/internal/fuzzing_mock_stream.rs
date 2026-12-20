@@ -25,15 +25,22 @@ pub struct FuzzingMockStream {
     pub instruction_: FuzzingMockStream_Instruction,
 }
 
-// Instruction is used to select an implementation-specific random number
-// variate when invoking the fuzztest mock.
+/// Instruction is used to select an implementation-specific random number
+/// variate when invoking the fuzztest mock.
 pub type FuzzingMockStream_Instruction = u8;
 pub mod fuzzing_mock_stream_instruction {
+    /// Use the data stream to generate the random number.
     pub const kDataStreamVariate: u8 = 0;
+    /// Use the LCG algorithm to generate the random number.
     pub const kLCGVariate: u8 = 1;
+    /// Return the minimum value of the distribution.
     pub const kMin: u8 = 2;
+    /// Return the maximum value of the distribution.
     pub const kMax: u8 = 3;
+    /// Return the mean of the distribution.
     pub const kMean: u8 = 4;
+    /// Return an alternate value of the distribution. This is typically an edge
+    /// case value that is unlikely to be returned by the normal distribution.
     pub const kAlternateVariate: u8 = 5;
 }
 
@@ -84,8 +91,8 @@ impl FuzzingMockStream {
         x
     }
 
-    // Consumes bytes from the data stream to generate a random integer in the
-    // range [0, range].
+    /// Consumes bytes from the data stream to generate a random integer in the
+    /// range [0, range].
     #[inline]
     pub unsafe fn get_int_value_in_range(this: *mut Self, range: usize) -> i8 {
         if range == 0 {
@@ -101,6 +108,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as i8
         } else {
             rt::rem(x, range.wrapping_add(1)) as i8
@@ -122,6 +130,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as i32
         } else {
             rt::rem(x, range.wrapping_add(1)) as i32
@@ -143,6 +152,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as i64
         } else {
             rt::rem(x, range.wrapping_add(1)) as i64
@@ -164,6 +174,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as isize
         } else {
             rt::rem(x, range.wrapping_add(1)) as isize
@@ -185,6 +196,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as i16
         } else {
             rt::rem(x, range.wrapping_add(1)) as i16
@@ -206,6 +218,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as u8
         } else {
             rt::rem(x, range.wrapping_add(1)) as u8
@@ -227,6 +240,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as u32
         } else {
             rt::rem(x, range.wrapping_add(1)) as u32
@@ -248,6 +262,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as u64
         } else {
             rt::rem(x, range.wrapping_add(1)) as u64
@@ -269,6 +284,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             x & range
         } else {
             rt::rem(x, range.wrapping_add(1))
@@ -290,6 +306,7 @@ impl FuzzingMockStream {
             Self::get_int_value_usize(this)
         };
         if range == usize::MAX || has_single_bit_usize(range.wrapping_add(1)) {
+            // range is a mask of 2^N-1
             (x & range) as u16
         } else {
             rt::rem(x, range.wrapping_add(1)) as u16

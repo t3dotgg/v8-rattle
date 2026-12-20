@@ -31,6 +31,8 @@ use crate::third_party::inspector_protocol::crdtp::protocol_core::{
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
 
+// ------------- Enum values from types.
+
 pub static Metainfo_domainName: rt::Const<[i8; 7]> = rt::Const::new(rt::chars(b"Schema"));
 
 pub static Metainfo_commandPrefix: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"Schema."));
@@ -127,7 +129,6 @@ impl Domain {
 }
 
 impl crate::gen_::include::inspector::Schema::Domain {
-    // static
     pub unsafe fn fromBinary(data: *const u8, length: usize) -> __Cr_unique_ptr_Domain_c2cac {
         __Cr_unique_ptr_Domain_c2cac::new_Domain_e1be(
             &mut rt::scoped(DeserializableProtocolObject::<Domain>::v8_crdtp_FromBinary_u8_ptr_usize_841bf(
@@ -139,6 +140,10 @@ impl crate::gen_::include::inspector::Schema::Domain {
 }
 
 impl Frontend {
+    // ------------- Enum values from params.
+
+    // ------------- Frontend notifications.
+
     pub unsafe fn flush(this: *mut Self) {
         ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).FlushProtocolNotifications)(
             (*this).frontend_channel_,
@@ -153,6 +158,8 @@ impl Frontend {
         );
     }
 }
+
+// --------------------- Dispatcher.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -195,9 +202,9 @@ impl DomainDispatcherImpl {
     pub unsafe fn dtor(this: *mut Self) { DomainDispatcher::dtor(this as *mut DomainDispatcher); }
 }
 
-// This helper method with a static map of command methods (instance methods
-// of DomainDispatcherImpl declared just above) by their name is used immediately below,
-// in the DomainDispatcherImpl::Dispatch method.
+/// This helper method with a static map of command methods (instance methods
+/// of DomainDispatcherImpl declared just above) by their name is used immediately below,
+/// in the DomainDispatcherImpl::Dispatch method.
 pub unsafe fn CommandByName(command_name: __Cr_span_af3c9<u8, *const u8>) -> rt::MemberFn {
     if CommandByName_commands_guard.begin() {
         *CommandByName_commands.p() = CommandByName_Lambda::call(&CommandByName_Lambda { _empty: 0 });
@@ -219,26 +226,21 @@ pub static CommandByName_commands_guard: rt::StaticGuard = rt::StaticGuard::new(
 impl CommandByName_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut vector_pair_span_const_u8_member {
-        let commands: *mut vector_pair_span_const_u8_member = {
-            let mut t_2 = rt::room!(rt::MemberFn);
-            let p_1 = rt::operator_new(size_of::<vector_pair_span_const_u8_member>())
-                as *mut vector_pair_span_const_u8_member;
-            let t_3: [pair_span_const_u8_member; 1] =
-                [pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getDomains".as_ptr()), {
-                    t_2 = rt::MemberFn::new(
+        let commands =
+            rt::operator_new(size_of::<vector_pair_span_const_u8_member>()) as *mut vector_pair_span_const_u8_member;
+        vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
+            commands,
+            initializer_list::<pair_span_const_u8_member> {
+                __begin_: &[pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                    SpanFrom(c"getDomains".as_ptr()),
+                    &mut rt::MemberFn::new(
                         DomainDispatcherImpl::getDomains as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_2
-                })];
-            vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
-                p_1,
-                initializer_list::<pair_span_const_u8_member> {
-                    __begin_: &raw const t_3 as *const pair_span_const_u8_member,
-                    __size_: 1,
-                },
-            );
-            p_1
-        };
+                    ),
+                )] as *const [pair_span_const_u8_member; 1]
+                    as *const pair_span_const_u8_member,
+                __size_: 1,
+            },
+        );
         commands
     }
 }
@@ -303,8 +305,8 @@ impl DomainDispatcherImpl {
     }
 }
 
-// This helper method (with a static map of redirects) is used from Dispatcher::wire
-// immediately below.
+/// This helper method (with a static map of redirects) is used from Dispatcher::wire
+/// immediately below.
 pub unsafe fn SortedRedirects() -> *const vector_pair_span_const_u8_span_const_u8 {
     if SortedRedirects_redirects_guard.begin() {
         *SortedRedirects_redirects.p() = SortedRedirects_Lambda::call(&SortedRedirects_Lambda { _empty: 0 });
@@ -336,7 +338,6 @@ impl SortedRedirects_Lambda {
 }
 
 impl Dispatcher {
-    // static
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
         let mut dispatcher = __Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backend_ptr_712_f574c(
             UberDispatcher::channel(uber),
@@ -351,6 +352,10 @@ impl Dispatcher {
         );
     }
 }
+
+// ------------- Forward and enum declarations.
+
+// ------------- Type and builder declarations.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -423,6 +428,7 @@ impl Domain_DomainBuilder<0> {
         Self { m_result: __Cr_unique_ptr_Domain_886c1::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setName(this: *mut Self, value: *const String16) -> *mut Domain_DomainBuilder<2> {
         Domain::setName((*this).m_result.op_arrow(), value);
@@ -448,11 +454,12 @@ impl Domain {
     #[inline]
     pub unsafe fn create() -> Domain_DomainBuilder<0> { Domain_DomainBuilder::<0>::new() }
 
-    // ------------- Type and builder method definitions.
-    //
-    // These methods separate from the type declaration because of
-    // https://github.com/llvm/llvm-project/issues/59966. The DevTools protocol has
-    // mutually recursive types, so we cannot simply reorder the types.
+    /// Defined below
+    /// ------------- Type and builder method definitions.
+    ///
+    /// These methods separate from the type declaration because of
+    /// https://github.com/llvm/llvm-project/issues/59966. The DevTools protocol has
+    /// mutually recursive types, so we cannot simply reorder the types.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base_ProtocolObject_Domain.base.vptr = &raw const Domain_VTABLE.0.0.slots as *const rt::Table;
@@ -463,11 +470,13 @@ impl Domain {
         ProtocolObject::<Self>::v8_crdtp_dtor_092ec(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setName(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_name, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setVersion(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_version, value);
@@ -475,6 +484,7 @@ impl Domain {
 }
 
 impl Domain_DomainBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setVersion(this: *mut Self, value: *const String16) -> *mut Domain_DomainBuilder<6> {
         Domain::setVersion((*this).m_result.op_arrow(), value);
@@ -483,6 +493,7 @@ impl Domain_DomainBuilder<2> {
 }
 
 impl Domain {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_b1207();
@@ -493,6 +504,8 @@ impl Domain {
         String16::ctor(&raw mut (*this).m_version);
     }
 }
+
+// ------------- Backend interface.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -534,6 +547,8 @@ impl Backend {
     pub unsafe fn disable(ret: *mut DispatchResponse, this: *mut Self) { DispatchResponse::Success(ret); }
 }
 
+// ------------- Frontend interface.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frontend {
@@ -544,6 +559,8 @@ impl Frontend {
     #[inline]
     pub unsafe fn new(frontend_channel: *mut FrontendChannel) -> Self { Self { frontend_channel_: frontend_channel } }
 }
+
+// ------------- Dispatcher.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

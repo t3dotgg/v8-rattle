@@ -16,12 +16,12 @@ use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 
-// Length of the well-formed UTF-8 sequence of 2 to 4 bytes that starts at
-// text[i], or 0 if there is none (RFC 3629: no overlong forms, no
-// surrogates, nothing above U+10FFFF).
+/// Length of the well-formed UTF-8 sequence of 2 to 4 bytes that starts at
+/// text[i], or 0 if there is none (RFC 3629: no overlong forms, no
+/// surrogates, nothing above U+10FFFF).
 pub unsafe fn Utf8SequenceLength(text: basic_string_view<i8, char_traits_i8>, i: usize) -> usize {
     let lead = *text.op_index(i) as u8 as u32;
-    let mut low: u32 = 0x80;
+    let mut low: u32 = 0x80; // range of the second byte
     let mut high: u32 = 0xbf;
     let length: usize;
     if lead >= 0xc2 && lead <= 0xdf {
@@ -49,6 +49,7 @@ pub unsafe fn Utf8SequenceLength(text: basic_string_view<i8, char_traits_i8>, i:
     length
 }
 
+/// Escapes `text` as the contents of a JSON string literal (quotes included).
 pub unsafe fn JsonQuote(ret: *mut string, text: basic_string_view<i8, char_traits_i8>) {
     string::ctor(ret);
     let _out = rt::guard(ret);
@@ -105,12 +106,14 @@ pub unsafe fn JsonQuote(ret: *mut string, text: basic_string_view<i8, char_trait
     core::mem::forget(_out);
 }
 
+/// Re-indents compact JSON for humans: one member per line, `indent` spaces
+/// per level; arrays stay on one line. The input must be valid JSON.
 pub unsafe fn JsonPretty(ret: *mut string, json: basic_string_view<i8, char_traits_i8>, mut indent: i32) {
     string::ctor(ret);
     let _out = rt::guard(ret);
     string::__Cr_reserve_usize_7eeac(ret, json.size().wrapping_mul(2));
     let mut depth: i32 = 0;
-    let mut array_depth: i32 = 0;
+    let mut array_depth: i32 = 0; // > 0 while inside an array: stay on one line
     let mut in_string = false;
     let newline = JsonPretty_Lambda { out: ret, depth: &raw mut depth, indent: &raw mut indent };
     let mut i: usize = 0;
@@ -121,7 +124,7 @@ pub unsafe fn JsonPretty(ret: *mut string, json: basic_string_view<i8, char_trai
                 string::push_back(ret, c);
                 if c == 92 && i.wrapping_add(1) < json.size() {
                     i = i.wrapping_add(1);
-                    string::push_back(ret, *json.op_index(i));
+                    string::push_back(ret, *json.op_index(i)); // escaped character, including \"
                 } else if c as u8 == b'"' {
                     in_string = false;
                 }
@@ -136,7 +139,7 @@ pub unsafe fn JsonPretty(ret: *mut string, json: basic_string_view<i8, char_trai
                     string::push_back(ret, c);
                     if i.wrapping_add(1) < json.size() && *json.op_index(i.wrapping_add(1)) as u8 == b'}' {
                         i = i.wrapping_add(1);
-                        string::push_back(ret, *json.op_index(i));
+                        string::push_back(ret, *json.op_index(i)); // empty object stays "{}"
                         break 'switch;
                     }
                     depth = depth.wrapping_add(1);
@@ -166,7 +169,9 @@ pub unsafe fn JsonPretty(ret: *mut string, json: basic_string_view<i8, char_trai
                 b':' => {
                     string::op_add_assign_i8_ptr(ret, c": ".as_ptr());
                 }
-                b' ' | b'\n' | b'\t' | b'\r' => {}
+                b' ' | b'\n' | b'\t' | b'\r' => {
+                    // the compact form has none; drop any anyway
+                }
                 _ => {
                     string::push_back(ret, c);
                 }
@@ -288,6 +293,7 @@ impl JsonObject {
         this
     }
 
+    /// Adds an already serialized JSON value (array, object, ...).
     pub unsafe fn AddRaw(
         this: *mut Self,
         key: basic_string_view<i8, char_traits_i8>,
@@ -360,6 +366,8 @@ impl JsonlWriter {
         }
     }
 
+    /// Opens `path` for appending (or truncating when `truncate` is set).
+    /// Returns false and leaves the writer disabled on failure.
     pub unsafe fn Open(this: *mut Self, path: *const string, truncate: bool) -> bool {
         rt::local!(guard, scoped_lock_mutex);
         scoped_lock_mutex::ctor(guard, &raw mut (*this).mutex_);
@@ -412,11 +420,11 @@ impl JsonlWriter {
     }
 }
 
-// Builds a single flat JSON object. Values are emitted in insertion order.
-// Example:
-//   JsonObject o;
-//   o.Add("file", name).Add("edges", 42);
-//   std::string line = o.ToString();  // {"file":"a.js","edges":42}
+/// Builds a single flat JSON object. Values are emitted in insertion order.
+/// Example:
+///   JsonObject o;
+///   o.Add("file", name).Add("edges", 42);
+///   std::string line = o.ToString();  // {"file":"a.js","edges":42}
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonObject {
@@ -436,9 +444,9 @@ impl JsonObject {
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).buffer_); }
 }
 
-// Appends one JSON object per line to a file ("JSON Lines"). Thread-safe.
-// Every redline command that produces data writes it through this class so
-// that runs can be compared and replayed from their event logs.
+/// Appends one JSON object per line to a file ("JSON Lines"). Thread-safe.
+/// Every redline command that produces data writes it through this class so
+/// that runs can be compared and replayed from their event logs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonlWriter {

@@ -12411,6 +12411,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12456,6 +12457,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12502,6 +12504,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12548,6 +12551,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12594,6 +12598,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12639,6 +12644,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12684,6 +12690,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12729,6 +12736,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12774,6 +12782,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12819,6 +12828,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12864,6 +12874,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12910,6 +12921,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -12955,6 +12967,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13001,6 +13014,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13046,6 +13060,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13078,6 +13093,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13123,6 +13139,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13168,6 +13185,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13200,6 +13218,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13246,6 +13265,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13292,6 +13312,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13337,6 +13358,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13383,6 +13405,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13429,6 +13452,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13474,6 +13498,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13519,6 +13544,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13563,6 +13589,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13595,6 +13622,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13627,6 +13655,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13675,6 +13704,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13720,6 +13750,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13752,6 +13783,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13798,6 +13830,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13843,6 +13876,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13888,6 +13922,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13933,6 +13968,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -13975,6 +14011,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14021,6 +14058,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14053,6 +14091,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14099,6 +14138,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14145,6 +14185,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14191,6 +14232,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14236,6 +14278,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14281,6 +14324,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14326,6 +14370,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14371,6 +14416,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14416,6 +14462,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14464,6 +14511,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14509,6 +14557,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14554,6 +14603,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14599,6 +14649,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14645,6 +14696,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14690,6 +14742,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14736,6 +14789,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14782,6 +14836,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14828,6 +14883,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14873,6 +14929,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14918,6 +14975,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -14964,6 +15022,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15010,6 +15069,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15056,6 +15116,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15102,6 +15163,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15148,6 +15210,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15180,6 +15243,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15225,6 +15289,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15271,6 +15336,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15316,6 +15382,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15361,6 +15428,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15406,6 +15474,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15452,6 +15521,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15497,6 +15567,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15542,6 +15613,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15587,6 +15659,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15633,6 +15706,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15678,6 +15752,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15723,6 +15798,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15769,6 +15845,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15815,6 +15892,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15860,6 +15938,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15905,6 +15984,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15950,6 +16030,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -15996,6 +16077,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16042,6 +16124,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16087,6 +16170,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16132,6 +16216,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16177,6 +16262,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16222,6 +16308,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16267,6 +16354,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16312,6 +16400,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16357,6 +16446,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16405,6 +16495,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16451,6 +16542,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16496,6 +16588,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16541,6 +16634,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16587,6 +16681,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16633,6 +16728,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16679,6 +16775,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16711,6 +16808,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16757,6 +16855,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16803,6 +16902,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16848,6 +16948,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16894,6 +16995,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16939,6 +17041,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -16985,6 +17088,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17030,6 +17134,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17076,6 +17181,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17121,6 +17227,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17166,6 +17273,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17211,6 +17319,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17257,6 +17366,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17303,6 +17413,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17349,6 +17460,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17394,6 +17506,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17439,6 +17552,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17484,6 +17598,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17529,6 +17644,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17575,6 +17691,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17620,6 +17737,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17665,6 +17783,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17711,6 +17830,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17757,6 +17877,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17802,6 +17923,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17847,6 +17969,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17893,6 +18016,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17938,6 +18062,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -17983,6 +18108,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18029,6 +18155,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18074,6 +18201,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18119,6 +18247,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18165,6 +18294,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18210,6 +18340,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18256,6 +18387,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18301,6 +18433,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18346,6 +18479,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18378,6 +18512,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18423,6 +18558,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18469,6 +18605,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18515,6 +18652,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18560,6 +18698,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18605,6 +18744,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18650,6 +18790,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18682,6 +18823,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18728,6 +18870,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18774,6 +18917,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18819,6 +18963,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18851,6 +18996,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18897,6 +19043,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18942,6 +19089,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -18988,6 +19136,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19034,6 +19183,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19080,6 +19230,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19126,6 +19277,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19172,6 +19324,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19217,6 +19370,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19263,6 +19417,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19309,6 +19464,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19354,6 +19510,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19399,6 +19556,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19445,6 +19603,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19491,6 +19650,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19536,6 +19696,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19582,6 +19743,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19627,6 +19789,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19673,6 +19836,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19718,6 +19882,7 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
@@ -19763,11 +19928,12 @@ impl ValueNumberingReducer_c194 {
                     return entry;
                 }
             }
+            // Making sure that we don't have an infinite loop.
             i = Self::NextEntryIndex(this, i);
         }
     }
 
-    // If the table is too full, double its size and re-insert the old entries.
+    /// If the table is too full, double its size and re-insert the old entries.
     #[inline]
     pub unsafe fn turboshaft_RehashIfNeeded_b1da3(this: *mut Self) {
         if (*this).table_.size().wrapping_sub((*this).table_.size() / 4) > (*this).entry_count_ {

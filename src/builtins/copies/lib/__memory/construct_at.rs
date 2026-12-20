@@ -27,6 +27,8 @@ use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerLabel, Co
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_51ff(
     __location: *mut __hash_node_e5e0,
@@ -110,6 +112,11 @@ pub unsafe fn __construct_at_c118(
 ) -> *mut CodeAssemblerLabel {
     construct_at_8bcf(__location, __args as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_6941(__loc: *mut pair<string, ProfileDataFromFileInternal>) {

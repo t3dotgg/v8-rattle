@@ -135,7 +135,7 @@ impl vector_unique_ptr_ObjectProperty {
         p2: integral_constant<bool>,
     ) {
         Self::__Cr___vdeallocate_874ff(this);
-        Self::__move_assign_alloc(this, __c);
+        Self::__move_assign_alloc(this, __c); // this can throw
         __vector_layout_f68f::__move_assign_without_allocator(&raw mut (*this).__layout_, &raw mut (*__c).__layout_);
     }
 }
@@ -227,7 +227,7 @@ impl vector_TypedObject {
     #[inline]
     pub unsafe fn __move_assign_vector_TypedObject_ref(this: *mut Self, __c: *mut Self, p2: integral_constant<bool>) {
         Self::__Cr___vdeallocate_e27d7(this);
-        Self::__move_assign_alloc(this, __c);
+        Self::__move_assign_alloc(this, __c); // this can throw
         __vector_layout_TypedObject_9409::__move_assign_without_allocator(
             &raw mut (*this).__layout_,
             &raw mut (*__c).__layout_,
@@ -243,7 +243,7 @@ impl vector_TypedObject {
             Self::size(this),
             *__vector_layout_TypedObject_9409::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_95c8::end(v as *mut __split_buffer_size_layout_95c8);
         allocator_traits::<allocator<TypedObject>>::construct_TypedObject_TypedObject_0(

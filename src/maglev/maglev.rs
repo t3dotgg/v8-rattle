@@ -14,6 +14,8 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::utils::utils::BytecodeOffset;
 
 impl Maglev {
+    /// TODO(v8:7700): This entry point is only used for testing. Consider
+    /// removing it once BenchMaglev runtime functions are no longer useful.
     pub unsafe fn Compile(
         isolate: *mut Isolate,
         function: Handle<JSFunction>,

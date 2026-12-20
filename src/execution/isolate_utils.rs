@@ -9,6 +9,11 @@ use crate::src::heap::base_page::BasePage;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::tagged::Tagged_HeapObject;
 
+// Include the non-inl header before the rest of the headers.
+
+/// Returns true if it succeeded to obtain isolate from given object.
+/// If it fails then the object is definitely a read-only object but it may also
+/// succeed for read only objects if pointer compression is enabled.
 #[inline(always)]
 pub unsafe fn GetIsolateFromHeapObject(object: Tagged_HeapObject, isolate: *mut *mut Isolate) -> bool {
     let chunk = MemoryChunk::FromHeapObject_HeapObject(object);

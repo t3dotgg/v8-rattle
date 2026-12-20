@@ -30,10 +30,10 @@ pub struct TimeZone_option {
     pub is_ok: bool,
 }
 
-// *
-// A type representing a time zone over FFI.
-//
-// It is not recommended to directly manipulate the fields of this type.
+/// *
+/// A type representing a time zone over FFI.
+///
+/// It is not recommended to directly manipulate the fields of this type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct temporal_rs_TimeZone {
@@ -203,6 +203,11 @@ impl temporal_rs_TimeZone {
         }
     }
 
+    /// *
+    /// Create a TimeZone that represents +00:00
+    ///
+    /// This is the only way to infallibly make a TimeZone without compiled_data,
+    /// and can be used as a fallback.
     #[inline]
     pub unsafe fn zero() -> Self {
         let result = temporal_rs_TimeZone_zero();
@@ -211,6 +216,10 @@ impl temporal_rs_TimeZone {
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_TimeZone {
+        // .offset_minutes =
+        // .resolved_id =
+        // .normalized_id =
+        // .is_iana_id =
         capi_TimeZone {
             offset_minutes: (*this).offset_minutes,
             resolved_id: (*this).resolved_id,
@@ -221,6 +230,10 @@ impl temporal_rs_TimeZone {
 
     #[inline]
     pub unsafe fn FromFFI(c_struct: capi_TimeZone) -> Self {
+        // .offset_minutes =
+        // .resolved_id =
+        // .normalized_id =
+        // .is_iana_id =
         Self {
             offset_minutes: c_struct.offset_minutes,
             resolved_id: c_struct.resolved_id,

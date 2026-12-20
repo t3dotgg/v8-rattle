@@ -14,6 +14,7 @@ pub unsafe fn IsSubtype(rep1: MachineRepresentation, rep2: MachineRepresentation
         return true;
     }
     match rep1 {
+        // Fall through.
         machine_representation::kTaggedSigned | machine_representation::kTaggedPointer => {
             rep2 == machine_representation::kTagged
         }
@@ -93,20 +94,46 @@ pub type MachineRepresentation = u8;
 pub mod machine_representation {
     pub const kNone: u8 = 0;
     pub const kBit: u8 = 1;
+    /// Integral representations must be consecutive, in order of increasing order.
     pub const kWord8: u8 = 2;
     pub const kWord16: u8 = 3;
     pub const kWord32: u8 = 4;
     pub const kWord64: u8 = 5;
+    /// (uncompressed) MapWord
+    /// kMapWord is the representation of a map word, i.e. a map in the header
+    /// of a HeapObject.
+    /// If V8_MAP_PACKING is disabled, a map word is just the map itself. Hence
+    ///     kMapWord is equivalent to kTaggedPointer -- in fact it will be
+    ///     translated to kTaggedPointer during memory lowering.
+    /// If V8_MAP_PACKING is enabled, a map word is a Smi-like encoding of a map
+    ///     and some meta data. Memory lowering of kMapWord loads/stores
+    ///     produces low-level kTagged loads/stores plus the necessary
+    ///     decode/encode operations.
+    /// In either case, the kMapWord representation is not used after memory
+    /// lowering.
     pub const kMapWord: u8 = 6;
+    /// (uncompressed) Smi
     pub const kTaggedSigned: u8 = 7;
+    /// (uncompressed) HeapObject
     pub const kTaggedPointer: u8 = 8;
+    /// (uncompressed) Object (Smi or HeapObject)
     pub const kTagged: u8 = 9;
+    /// (compressed) HeapObject
     pub const kCompressedPointer: u8 = 10;
+    /// (compressed) Object (Smi or HeapObject)
     pub const kCompressed: u8 = 11;
+    /// (uncompressed) TrustedObject
     pub const kProtectedPointer: u8 = 12;
+    /// (indirect) HeapObject
     pub const kTrustedPointer: u8 = 13;
+    /// A 64-bit pointer encoded in a way (e.g. as offset) that guarantees it will
+    /// point into the sandbox.
     pub const kSandboxedPointer: u8 = 14;
+    /// kFloat16RawBits is not a real FP representation! It's representation of a
+    /// float16 bitcast to a word16, and is used for conversions to and from
+    /// Float16Array elements. It is not used after machine lowering.
     pub const kFloat16RawBits: u8 = 15;
+    /// FP and SIMD representations must be last, and in order of increasing size.
     pub const kFloat16: u8 = 16;
     pub const kFloat32: u8 = 17;
     pub const kFloat64: u8 = 18;
@@ -468,8 +495,8 @@ pub unsafe fn CanBeCompressedPointer(rep: MachineRepresentation) -> bool {
 #[inline]
 pub unsafe fn CanBeTrustedPointer(rep: MachineRepresentation) -> bool { rep == machine_representation::kTrustedPointer }
 
-// Note: this is used in particular to decide which spill slots need
-// to be visited by the GC.
+/// Note: this is used in particular to decide which spill slots need
+/// to be visited by the GC.
 #[inline]
 pub unsafe fn CanBeTaggedOrCompressedPointer(rep: MachineRepresentation) -> bool {
     CanBeTaggedPointer(rep) || CanBeCompressedPointer(rep) || rep == machine_representation::kProtectedPointer

@@ -152,6 +152,10 @@ pub unsafe fn TryWasmInlining(
         return false;
     }
     if CompilationState::detected_features(NativeModule::compilation_state(native_module)).has_shared() {
+        // The Turbofan Wasm code has not been updated to support the experimental
+        // shared-everything feature. It is unlikely that it will become
+        // non-experimental any time soon while we plan to remove the Turbofan code
+        // soon.
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t_3, StdoutStream);
@@ -334,6 +338,7 @@ impl WasmWrapperGraphBuilder {
 
     #[inline]
     pub unsafe fn Param(this: *mut Self, index: i32, debug_name: *const i8) -> *mut Node {
+        // Turbofan allows negative parameter indices.
         let array_index = index.wrapping_sub(kMinParameterIndex);
         if (*(*this).parameters_.offset(array_index as isize)).is_null() {
             *(*this).parameters_.offset(array_index as isize) = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
@@ -444,7 +449,7 @@ impl WasmWrapperGraphBuilder {
         frame_state: *mut Node,
     ) -> *mut Node {
         let has_frame_state = if !frame_state.is_null() { 1i32 } else { 0i32 } as usize;
-        let extra: usize = 3;
+        let extra: usize = 3; // instance_node, effect, and control.
         let count: usize = 1usize.wrapping_add(param_count).wrapping_add(extra).wrapping_add(has_frame_state);
         // Reallocate the buffer to make space for extra inputs.
         rt::local!(inputs, SmallVector_Node_ptr_19);
@@ -455,7 +460,7 @@ impl WasmWrapperGraphBuilder {
         );
         let _inputs = rt::guard(inputs);
         // Make room for the first argument at index 1, just after code.
-        *SmallVector_Node_ptr_19::op_index(inputs, 0) = *args.op_index(0);
+        *SmallVector_Node_ptr_19::op_index(inputs, 0) = *args.op_index(0); // code
         *SmallVector_Node_ptr_19::op_index(inputs, 1) = implicit_first_arg;
         if param_count > 0 {
             rt::memcpy(
@@ -506,10 +511,12 @@ impl WasmWrapperGraphBuilder {
             op,
             frame_state,
         );
+        // TODO(manoskouk): These assume the call has control and effect outputs.
         Self::SetEffectControl(this, call);
         let ret_count =
             Signature::<CanonicalValueType>::return_count((*this).wrapper_sig_ as *const Signature<CanonicalValueType>);
         if ret_count == 0 {
+            // No return value.
             return;
         }
         if ret_count == 1 {
@@ -528,8 +535,8 @@ impl WasmWrapperGraphBuilder {
         }
     }
 
-    // Only call this function for code which is not reused across instantiations,
-    // as we do not patch the embedded js_context.
+    /// Only call this function for code which is not reused across instantiations,
+    /// as we do not patch the embedded js_context.
     #[inline]
     pub unsafe fn BuildCallToRuntimeWithContext(
         this: *mut Self,
@@ -578,15 +585,15 @@ impl WasmWrapperGraphBuilder {
             let v_3 = count;
             count = v_3.wrapping_add(1);
             v_3
-        } as isize) = MachineGraph::ExternalConstant_ExternalReference((*this).mcgraph_, ExternalReference::Create(f));
+        } as isize) = MachineGraph::ExternalConstant_ExternalReference((*this).mcgraph_, ExternalReference::Create(f)); // ref
         *(inputs as *mut *mut Node).offset({
             let v_4 = count;
             count = v_4.wrapping_add(1);
             v_4
-        } as isize) = Self::Int32Constant(this, (*fun).nargs as i32);
+        } as isize) = Self::Int32Constant(this, (*fun).nargs as i32); // arity
         let v_5 = count;
         count = v_5.wrapping_add(1);
-        *(inputs as *mut *mut Node).offset(v_5 as isize) = js_context;
+        *(inputs as *mut *mut Node).offset(v_5 as isize) = js_context; // js_context
         let v_6 = count;
         count = v_6.wrapping_add(1);
         *(inputs as *mut *mut Node).offset(v_6 as isize) = Self::effect(this);
@@ -603,9 +610,9 @@ impl WasmWrapperGraphBuilder {
     }
 }
 
-// TODO(titzer): allow arbitrary number of runtime arguments
-// At the moment we only allow 5 parameters. If more parameters are needed,
-// increase this constant accordingly.
+/// TODO(titzer): allow arbitrary number of runtime arguments
+/// At the moment we only allow 5 parameters. If more parameters are needed,
+/// increase this constant accordingly.
 pub const WasmWrapperGraphBuilder_BuildCallToRuntimeWithContext_kMaxParams: i32 = 5;
 
 impl WasmWrapperGraphBuilder {
@@ -753,7 +760,7 @@ impl WasmWrapperGraphBuilder {
             Self::TerminateThrow(this, Self::effect(this), Self::control(this));
             return;
         }
-        let args_count = wasm_param_count.wrapping_add(1);
+        let args_count = wasm_param_count.wrapping_add(1); // +1 for wasm_code.
         // Prepare Param() nodes. Param() nodes can only be created once,
         // so we need to use the same nodes along all possible transformation paths.
         rt::local!(params, SmallVector_Node_ptr_16);
@@ -765,7 +772,7 @@ impl WasmWrapperGraphBuilder {
         let _params = rt::guard(params);
         for i in 0..wasm_param_count {
             *SmallVector_Node_ptr_16::op_index(params, i as usize) =
-                Self::Param(this, i.wrapping_add(1), std::ptr::null::<i8>());
+                Self::Param(this, i.wrapping_add(1), std::ptr::null::<i8>()); // Skip the receiver.
         }
         // Convert JS parameters to wasm numbers using the default transformation
         // and build the call.
@@ -821,6 +828,7 @@ pub unsafe fn BuildInlinedJSToWasmWrapper(
     WasmWrapperGraphBuilder::BuildJSToWasmWrapper(builder, frame_state, implicit_arg, call_target);
 }
 
+/// Returns a TurboshaftCompilationJob object for a JS to Wasm wrapper.
 pub unsafe fn NewJSToWasmCompilationJob(
     isolate: *mut Isolate,
     sig: *const CanonicalSig,
@@ -981,6 +989,7 @@ pub unsafe fn CompileWasmStackEntryWrapper(ret: *mut WasmCompilationResult, sig:
     core::mem::forget(_result);
 }
 
+/// Compiles a host call wrapper, which allows Wasm to call host functions.
 pub unsafe fn CompileWasmCapiCallWrapper(ret: *mut WasmCompilationResult, sig: *const CanonicalSig) {
     Pipeline::GenerateCodeForWasmNativeStubFromTurboshaft(
         ret,
@@ -997,6 +1006,7 @@ pub unsafe fn CompileWasmCapiCallWrapper(ret: *mut WasmCompilationResult, sig: *
     );
 }
 
+/// Compiles a wrapper to call a Fast API function from Wasm.
 pub unsafe fn CompileWasmJSFastCallWrapper(
     ret: *mut WasmCompilationResult,
     sig: *const CanonicalSig,
@@ -1069,6 +1079,7 @@ pub unsafe fn CompileCWasmEntry(isolate: *mut Isolate, sig: *const CanonicalSig)
 }
 
 pub unsafe fn WasmAssemblerOptions() -> AssemblerOptions {
+    // Relocation info required to serialize {WasmCode} for proper functions.
     AssemblerOptions {
         record_reloc_info_for_serialization: true,
         enable_root_relative_access: false,
@@ -1085,6 +1096,9 @@ pub unsafe fn WasmAssemblerOptions() -> AssemblerOptions {
 }
 
 pub unsafe fn WasmStubAssemblerOptions() -> AssemblerOptions {
+    // Relocation info not necessary because stubs are not serialized.
+    // TODO(jkummerow): Would it be better to have a far jump table in
+    // the wrapper cache's code space, and call builtins through that?
     AssemblerOptions {
         record_reloc_info_for_serialization: false,
         enable_root_relative_access: false,
@@ -1104,6 +1118,7 @@ pub type CallOrigin = u32;
 pub const kCalledFromWasm: CallOrigin = 0;
 pub const kCalledFromJS: CallOrigin = 1;
 
+/// c_entry_fp
 pub static kCWasmEntrySigTypes: rt::Const<[MachineType; 5]> = rt::Const::new([
     MachineType { representation_: machine_representation::kWord64, semantic_: machine_semantic::kNone },
     MachineType { representation_: machine_representation::kWord32, semantic_: machine_semantic::kUint32 },

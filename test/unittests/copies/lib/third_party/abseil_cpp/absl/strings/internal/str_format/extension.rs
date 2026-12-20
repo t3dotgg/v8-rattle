@@ -29,8 +29,8 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_format::{FormatRawSi
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FILESink;
 
 impl FormatRawSinkImpl {
-    // Implicitly convert from any type that provides the hook function as
-    // described above.
+    /// Implicitly convert from any type that provides the hook function as
+    /// described above.
     #[inline]
     pub unsafe fn new_FormatSink(raw: *mut FormatSink) -> Self {
         Self { sink_: raw as *mut rt::c_void, write_: Some(Self::Flush_FormatSink_c) }

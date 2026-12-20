@@ -131,14 +131,14 @@ impl CodeAssemblerTester_ctor_Lambda_29 {
 }
 
 impl CodeAssemblerTester {
-    // Test generating code for a JS function without arguments adaptation.
+    /// Test generating code for a JS function without arguments adaptation.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, name: *const i8) {
         Self::ctor_CallInterfaceDescriptor_ref(this, isolate, &JSTrampolineDescriptor::new().base.base.base, name);
     }
 
-    // Test generating code for a JS function with given JS parameter count
-    // (see JSParameterCount(n)).
+    /// Test generating code for a JS function with given JS parameter count
+    /// (see JSParameterCount(n)).
     #[inline]
     pub unsafe fn ctor_i32(this: *mut Self, isolate: *mut Isolate, parameter_count: i32, name: *const i8) {
         (*this).isolate_ = isolate;
@@ -171,6 +171,7 @@ impl CodeAssemblerTester {
         };
         (*this).scope_ = HandleScope::new(isolate);
         (*this).code_ = Handle::<Code>::new();
+        // Parameter count must include at least the receiver.
     }
 }
 
@@ -286,7 +287,7 @@ impl CodeAssemblerTester {
         &raw mut (*(*this).job_.op_arrow()).code_assembler_state_
     }
 
-    // Direct low-level access to the machine assembler, for testing only.
+    /// Direct low-level access to the machine assembler, for testing only.
     #[inline]
     pub unsafe fn raw_assembler_for_testing(this: *mut Self) -> *mut RawMachineAssembler {
         CodeAssemblerCompilationJob::raw_assembler((*this).job_.op_arrow())

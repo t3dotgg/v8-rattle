@@ -37,6 +37,8 @@ use crate::third_party::inspector_protocol::crdtp::protocol_core::{
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
 
+// ------------- Enum values from types.
+
 pub static Metainfo_domainName: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"Profiler"));
 
 pub static Metainfo_commandPrefix: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"Profiler."));
@@ -946,6 +948,10 @@ impl ScriptCoverage {
 }
 
 impl Frontend {
+    // ------------- Enum values from params.
+
+    // ------------- Frontend notifications.
+
     pub unsafe fn consoleProfileFinished(
         this: *mut Self,
         id: *const String16,
@@ -1067,6 +1073,8 @@ impl Frontend {
     }
 }
 
+// --------------------- Dispatcher.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainDispatcherImpl {
@@ -1108,9 +1116,9 @@ impl DomainDispatcherImpl {
     pub unsafe fn dtor(this: *mut Self) { DomainDispatcher::dtor(this as *mut DomainDispatcher); }
 }
 
-// This helper method with a static map of command methods (instance methods
-// of DomainDispatcherImpl declared just above) by their name is used immediately below,
-// in the DomainDispatcherImpl::Dispatch method.
+/// This helper method with a static map of command methods (instance methods
+/// of DomainDispatcherImpl declared just above) by their name is used immediately below,
+/// in the DomainDispatcherImpl::Dispatch method.
 pub unsafe fn CommandByName(command_name: __Cr_span_af3c9<u8, *const u8>) -> rt::MemberFn {
     if CommandByName_commands_guard.begin() {
         *CommandByName_commands.p() = CommandByName_Lambda::call(&CommandByName_Lambda { _empty: 0 });
@@ -1132,88 +1140,76 @@ pub static CommandByName_commands_guard: rt::StaticGuard = rt::StaticGuard::new(
 impl CommandByName_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut vector_pair_span_const_u8_member {
-        let commands: *mut vector_pair_span_const_u8_member = {
-            let mut t_2 = rt::room!(rt::MemberFn);
-            let mut t_3 = rt::room!(rt::MemberFn);
-            let mut t_4 = rt::room!(rt::MemberFn);
-            let mut t_5 = rt::room!(rt::MemberFn);
-            let mut t_6 = rt::room!(rt::MemberFn);
-            let mut t_7 = rt::room!(rt::MemberFn);
-            let mut t_8 = rt::room!(rt::MemberFn);
-            let mut t_9 = rt::room!(rt::MemberFn);
-            let mut t_10 = rt::room!(rt::MemberFn);
-            let p_1 = rt::operator_new(size_of::<vector_pair_span_const_u8_member>())
-                as *mut vector_pair_span_const_u8_member;
-            let t_11: [pair_span_const_u8_member; 9] = [
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"disable".as_ptr()), {
-                    t_2 = rt::MemberFn::new(
-                        DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_2
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"enable".as_ptr()), {
-                    t_3 = rt::MemberFn::new(
-                        DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_3
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getBestEffortCoverage".as_ptr()), {
-                    t_4 = rt::MemberFn::new(
-                        DomainDispatcherImpl::getBestEffortCoverage
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_4
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"setSamplingInterval".as_ptr()), {
-                    t_5 = rt::MemberFn::new(
-                        DomainDispatcherImpl::setSamplingInterval
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_5
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"start".as_ptr()), {
-                    t_6 = rt::MemberFn::new(
-                        DomainDispatcherImpl::start as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_6
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"startPreciseCoverage".as_ptr()), {
-                    t_7 = rt::MemberFn::new(
-                        DomainDispatcherImpl::startPreciseCoverage
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_7
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"stop".as_ptr()), {
-                    t_8 = rt::MemberFn::new(
-                        DomainDispatcherImpl::stop as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_8
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"stopPreciseCoverage".as_ptr()), {
-                    t_9 = rt::MemberFn::new(
-                        DomainDispatcherImpl::stopPreciseCoverage
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_9
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"takePreciseCoverage".as_ptr()), {
-                    t_10 = rt::MemberFn::new(
-                        DomainDispatcherImpl::takePreciseCoverage
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_10
-                }),
-            ];
-            vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
-                p_1,
-                initializer_list::<pair_span_const_u8_member> {
-                    __begin_: &raw const t_11 as *const pair_span_const_u8_member,
-                    __size_: 9,
-                },
-            );
-            p_1
-        };
+        let commands =
+            rt::operator_new(size_of::<vector_pair_span_const_u8_member>()) as *mut vector_pair_span_const_u8_member;
+        vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
+            commands,
+            initializer_list::<pair_span_const_u8_member> {
+                __begin_: &[
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"disable".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"enable".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"getBestEffortCoverage".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::getBestEffortCoverage
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"setSamplingInterval".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::setSamplingInterval
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"start".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::start as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"startPreciseCoverage".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::startPreciseCoverage
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"stop".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::stop as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"stopPreciseCoverage".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::stopPreciseCoverage
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"takePreciseCoverage".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::takePreciseCoverage
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                ] as *const [pair_span_const_u8_member; 9]
+                    as *const pair_span_const_u8_member,
+                __size_: 9,
+            },
+        );
         commands
     }
 }
@@ -1233,6 +1229,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn disable(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -1253,6 +1251,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn enable(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -1419,6 +1419,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn start(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -1685,6 +1687,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn stopPreciseCoverage(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -1761,8 +1765,8 @@ impl DomainDispatcherImpl {
     }
 }
 
-// This helper method (with a static map of redirects) is used from Dispatcher::wire
-// immediately below.
+/// This helper method (with a static map of redirects) is used from Dispatcher::wire
+/// immediately below.
 pub unsafe fn SortedRedirects() -> *const vector_pair_span_const_u8_span_const_u8 {
     if SortedRedirects_redirects_guard.begin() {
         *SortedRedirects_redirects.p() = SortedRedirects_Lambda::call(&SortedRedirects_Lambda { _empty: 0 });
@@ -1794,7 +1798,6 @@ impl SortedRedirects_Lambda {
 }
 
 impl Dispatcher {
-    // static
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
         let mut dispatcher = __Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backend_ptr_712_b12b2(
             UberDispatcher::channel(uber),
@@ -1809,6 +1812,10 @@ impl Dispatcher {
         );
     }
 }
+
+// ------------- Forward and enum declarations.
+
+// ------------- Type and builder declarations.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1865,6 +1872,7 @@ impl ProfileNode_ProfileNodeBuilder<0> {
         Self { m_result: unique_ptr_ProfileNode::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCallFrame(
         this: *mut Self,
@@ -1952,6 +1960,7 @@ impl Profile_ProfileBuilder<0> {
         }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setNodes(
         this: *mut Self,
@@ -1967,6 +1976,7 @@ impl Profile_ProfileBuilder<14> {
     #[inline]
     pub unsafe fn build(this: *mut Self) -> unique_ptr_Profile { unique_ptr_Profile::new(&raw mut (*this).m_result) }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setSamples(this: *mut Self, mut value: unique_ptr_vector_i32) -> *mut Self {
         let _value = rt::guard(&raw mut value);
@@ -1974,6 +1984,7 @@ impl Profile_ProfileBuilder<14> {
         this
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setTimeDeltas(this: *mut Self, mut value: unique_ptr_vector_i32) -> *mut Self {
         let _value = rt::guard(&raw mut value);
@@ -2050,6 +2061,7 @@ impl PositionTickInfo_PositionTickInfoBuilder<0> {
         }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLine(this: *mut Self, value: i32) -> *mut PositionTickInfo_PositionTickInfoBuilder<2> {
         PositionTickInfo::setLine((*this).m_result.op_arrow(), value);
@@ -2135,6 +2147,7 @@ impl CoverageRange_CoverageRangeBuilder<0> {
         }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setStartOffset(this: *mut Self, value: i32) -> *mut CoverageRange_CoverageRangeBuilder<2> {
         CoverageRange::setStartOffset((*this).m_result.op_arrow(), value);
@@ -2215,6 +2228,7 @@ impl FunctionCoverage_FunctionCoverageBuilder<0> {
         Self { m_result: unique_ptr_FunctionCoverage::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setFunctionName(
         this: *mut Self,
@@ -2300,6 +2314,7 @@ impl ScriptCoverage_ScriptCoverageBuilder<0> {
         Self { m_result: unique_ptr_ScriptCoverage::new_165(p_1) }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setScriptId(this: *mut Self, value: *const String16) -> *mut ScriptCoverage_ScriptCoverageBuilder<2> {
         ScriptCoverage::setScriptId((*this).m_result.op_arrow(), value);
@@ -2329,11 +2344,12 @@ impl ScriptCoverage {
 }
 
 impl ProfileNode {
-    // ------------- Type and builder method definitions.
-    //
-    // These methods separate from the type declaration because of
-    // https://github.com/llvm/llvm-project/issues/59966. The DevTools protocol has
-    // mutually recursive types, so we cannot simply reorder the types.
+    /// Defined below
+    /// ------------- Type and builder method definitions.
+    ///
+    /// These methods separate from the type declaration because of
+    /// https://github.com/llvm/llvm-project/issues/59966. The DevTools protocol has
+    /// mutually recursive types, so we cannot simply reorder the types.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const ProfileNode_VTABLE.0.0.slots as *const rt::Table;
@@ -2346,9 +2362,11 @@ impl ProfileNode {
         ProtocolObject::<Self>::v8_crdtp_dtor_5c483(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setId(this: *mut Self, value: i32) { (*this).m_id = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCallFrame(this: *mut Self, mut value: __Cr_unique_ptr_CallFrame_2b440) {
         let _value = rt::guard(&raw mut value);
@@ -2358,22 +2376,26 @@ impl ProfileNode {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setHitCount(this: *mut Self, value: i32) {
         (*this).m_hitCount = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setChildren(this: *mut Self, mut value: unique_ptr_vector_i32) {
         let _value = rt::guard(&raw mut value);
         unique_ptr_vector_i32::op_assign_unique_ptr_vector_i32_ref(&raw mut (*this).m_children, &raw mut value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setDeoptReason(this: *mut Self, value: *const String16) {
         __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_op_assign_String16_ref_0_String16_ref_444_cf981(&raw mut (*this).m_deoptReason, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setPositionTicks(this: *mut Self, mut value: unique_ptr_61b4) {
         let _value = rt::guard(&raw mut value);
@@ -2382,12 +2404,14 @@ impl ProfileNode {
 }
 
 impl ProfileNode_ProfileNodeBuilder<4> {
+    /// Defined below
     #[inline]
     pub unsafe fn setId(this: *mut Self, value: i32) -> *mut ProfileNode_ProfileNodeBuilder<6> {
         ProfileNode::setId((*this).m_result.op_arrow(), value);
         Self::castState::<6>(this)
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setHitCount(this: *mut Self, value: i32) -> *mut Self {
         ProfileNode::setHitCount((*this).m_result.op_arrow(), value);
@@ -2396,6 +2420,7 @@ impl ProfileNode_ProfileNodeBuilder<4> {
 }
 
 impl ProfileNode {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_ed798();
@@ -2410,6 +2435,7 @@ impl ProfileNode {
 }
 
 impl Profile {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const Profile_VTABLE.0.0.slots as *const rt::Table;
@@ -2419,6 +2445,7 @@ impl Profile {
         ProtocolObject::<Self>::v8_crdtp_dtor_5b04a(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setNodes(this: *mut Self, mut value: unique_ptr_vector_unique_ptr_ProfileNode) {
         let _value = rt::guard(&raw mut value);
@@ -2428,18 +2455,22 @@ impl Profile {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setStartTime(this: *mut Self, value: f64) { (*this).m_startTime = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setEndTime(this: *mut Self, value: f64) { (*this).m_endTime = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setSamples(this: *mut Self, mut value: unique_ptr_vector_i32) {
         let _value = rt::guard(&raw mut value);
         unique_ptr_vector_i32::op_assign_unique_ptr_vector_i32_ref(&raw mut (*this).m_samples, &raw mut value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setTimeDeltas(this: *mut Self, mut value: unique_ptr_vector_i32) {
         let _value = rt::guard(&raw mut value);
@@ -2448,6 +2479,7 @@ impl Profile {
 }
 
 impl Profile_ProfileBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setStartTime(this: *mut Self, value: f64) -> *mut Profile_ProfileBuilder<6> {
         Profile::setStartTime((*this).m_result.op_arrow(), value);
@@ -2456,6 +2488,7 @@ impl Profile_ProfileBuilder<2> {
 }
 
 impl Profile_ProfileBuilder<6> {
+    /// Defined below
     #[inline]
     pub unsafe fn setEndTime(this: *mut Self, value: f64) -> *mut Profile_ProfileBuilder<14> {
         Profile::setEndTime((*this).m_result.op_arrow(), value);
@@ -2464,6 +2497,7 @@ impl Profile_ProfileBuilder<6> {
 }
 
 impl Profile {
+    /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
@@ -2482,19 +2516,23 @@ impl Profile {
 }
 
 impl PositionTickInfo {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         ProtocolObject::<Self>::v8_crdtp_dtor_2f726(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setLine(this: *mut Self, value: i32) { (*this).m_line = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setTicks(this: *mut Self, value: i32) { (*this).m_ticks = value; }
 }
 
 impl PositionTickInfo_PositionTickInfoBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setTicks(this: *mut Self, value: i32) -> *mut PositionTickInfo_PositionTickInfoBuilder<6> {
         PositionTickInfo::setTicks((*this).m_result.op_arrow(), value);
@@ -2503,6 +2541,7 @@ impl PositionTickInfo_PositionTickInfoBuilder<2> {
 }
 
 impl PositionTickInfo {
+    /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ProtocolObject::<Self>::v8_crdtp_new_34d0b(), m_line: 0, m_ticks: 0 };
@@ -2514,22 +2553,27 @@ impl PositionTickInfo {
 }
 
 impl CoverageRange {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         ProtocolObject::<Self>::v8_crdtp_dtor_e10cb(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setStartOffset(this: *mut Self, value: i32) { (*this).m_startOffset = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setEndOffset(this: *mut Self, value: i32) { (*this).m_endOffset = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCount(this: *mut Self, value: i32) { (*this).m_count = value; }
 }
 
 impl CoverageRange_CoverageRangeBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setEndOffset(this: *mut Self, value: i32) -> *mut CoverageRange_CoverageRangeBuilder<6> {
         CoverageRange::setEndOffset((*this).m_result.op_arrow(), value);
@@ -2538,6 +2582,7 @@ impl CoverageRange_CoverageRangeBuilder<2> {
 }
 
 impl CoverageRange_CoverageRangeBuilder<6> {
+    /// Defined below
     #[inline]
     pub unsafe fn setCount(this: *mut Self, value: i32) -> *mut CoverageRange_CoverageRangeBuilder<14> {
         CoverageRange::setCount((*this).m_result.op_arrow(), value);
@@ -2546,6 +2591,7 @@ impl CoverageRange_CoverageRangeBuilder<6> {
 }
 
 impl CoverageRange {
+    /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this =
@@ -2559,6 +2605,7 @@ impl CoverageRange {
 }
 
 impl FunctionCoverage {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const FunctionCoverage_VTABLE.0.0.slots as *const rt::Table;
@@ -2567,11 +2614,13 @@ impl FunctionCoverage {
         ProtocolObject::<Self>::v8_crdtp_dtor_95ba6(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setFunctionName(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_functionName, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setRanges(this: *mut Self, mut value: unique_ptr_vector_unique_ptr_CoverageRange) {
         let _value = rt::guard(&raw mut value);
@@ -2581,11 +2630,13 @@ impl FunctionCoverage {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setIsBlockCoverage(this: *mut Self, value: bool) { (*this).m_isBlockCoverage = value; }
 }
 
 impl FunctionCoverage_FunctionCoverageBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setRanges(
         this: *mut Self,
@@ -2601,6 +2652,7 @@ impl FunctionCoverage_FunctionCoverageBuilder<2> {
 }
 
 impl FunctionCoverage_FunctionCoverageBuilder<6> {
+    /// Defined below
     #[inline]
     pub unsafe fn setIsBlockCoverage(
         this: *mut Self,
@@ -2612,6 +2664,7 @@ impl FunctionCoverage_FunctionCoverageBuilder<6> {
 }
 
 impl FunctionCoverage {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_d98bb();
@@ -2623,6 +2676,7 @@ impl FunctionCoverage {
 }
 
 impl ScriptCoverage {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const ScriptCoverage_VTABLE.0.0.slots as *const rt::Table;
@@ -2632,16 +2686,19 @@ impl ScriptCoverage {
         ProtocolObject::<Self>::v8_crdtp_dtor_e55a1(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setScriptId(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_scriptId, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setUrl(this: *mut Self, value: *const String16) {
         String16::v8_inspector_op_assign_String16_ref_1bcf5(&raw mut (*this).m_url, value);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setFunctions(this: *mut Self, mut value: unique_ptr_d8fe) {
         let _value = rt::guard(&raw mut value);
@@ -2650,6 +2707,7 @@ impl ScriptCoverage {
 }
 
 impl ScriptCoverage_ScriptCoverageBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setUrl(this: *mut Self, value: *const String16) -> *mut ScriptCoverage_ScriptCoverageBuilder<6> {
         ScriptCoverage::setUrl((*this).m_result.op_arrow(), value);
@@ -2658,6 +2716,7 @@ impl ScriptCoverage_ScriptCoverageBuilder<2> {
 }
 
 impl ScriptCoverage_ScriptCoverageBuilder<6> {
+    /// Defined below
     #[inline]
     pub unsafe fn setFunctions(
         this: *mut Self,
@@ -2670,6 +2729,7 @@ impl ScriptCoverage_ScriptCoverageBuilder<6> {
 }
 
 impl ScriptCoverage {
+    /// Defined below
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut ProtocolObject<Self>) = ProtocolObject::<Self>::v8_crdtp_new_3c479();
@@ -2679,6 +2739,8 @@ impl ScriptCoverage {
         (*this).m_functions = unique_ptr_d8fe::new_157();
     }
 }
+
+// ------------- Backend interface.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2733,6 +2795,8 @@ impl Backend {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
+// ------------- Frontend interface.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frontend {
@@ -2743,6 +2807,8 @@ impl Frontend {
     #[inline]
     pub unsafe fn new(frontend_channel: *mut FrontendChannel) -> Self { Self { frontend_channel_: frontend_channel } }
 }
+
+// ------------- Dispatcher.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

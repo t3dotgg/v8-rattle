@@ -20,7 +20,7 @@ use crate::src::objects::string::ExternalString;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
 
 impl CodeStatistics {
-    // Record code statistics.
+    /// Record code statistics.
     pub unsafe fn RecordCodeAndMetadataStatistics(object: Tagged_HeapObject, isolate: *mut Isolate) {
         if IsScript_Tagged_HeapObject(object) {
             let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
@@ -55,15 +55,17 @@ impl CodeStatistics {
         }
     }
 
+    /// Reset code size related statistics
     pub unsafe fn ResetCodeAndMetadataStatistics(isolate: *mut Isolate) {
         Isolate::set_code_and_metadata_size(isolate, 0);
         Isolate::set_bytecode_and_metadata_size(isolate, 0);
         Isolate::set_external_script_source_size(isolate, 0);
     }
 
-    // Collects code size statistics:
-    // - code and metadata size
-    // - by code kind (only in debug mode)
+    /// Collect statistics related to code size.
+    /// Collects code size statistics:
+    /// - code and metadata size
+    /// - by code kind (only in debug mode)
     pub unsafe fn CollectCodeStatistics(space: *mut PagedSpace, isolate: *mut Isolate) {
         rt::local!(obj_it, PagedSpaceObjectIterator);
         PagedSpaceObjectIterator::ctor(obj_it, Isolate::heap(isolate), space as *const PagedSpaceBase);
@@ -75,9 +77,10 @@ impl CodeStatistics {
         }
     }
 
-    // Collects code size statistics in OldLargeObjectSpace:
-    // - code and metadata size
-    // - by code kind (only in debug mode)
+    /// Collect statistics related to code size from large object space.
+    /// Collects code size statistics in OldLargeObjectSpace:
+    /// - code and metadata size
+    /// - by code kind (only in debug mode)
     pub unsafe fn CollectCodeStatistics_OldLargeObjectSpace_ptr(
         space: *mut OldLargeObjectSpace,
         isolate: *mut Isolate,

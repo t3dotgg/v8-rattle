@@ -23,6 +23,8 @@ impl temporal_rs_Precision {
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_Precision {
+        // .is_minute =
+        // .precision =
         capi_Precision {
             is_minute: (*this).is_minute,
             precision: if (*this).precision.base.base.base.base.base.__Cr_has_value_const_bef97() {

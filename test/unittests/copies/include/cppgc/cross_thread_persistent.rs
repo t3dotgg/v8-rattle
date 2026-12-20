@@ -228,7 +228,7 @@ impl BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> {
         Self::internal_op_assign_BasicCrossThreadPersistent_GCed_69a7_ref_863ee(this, other);
     }
 
-    // Heterogeneous ctor.
+    /// Heterogeneous ctor.
     #[inline]
     pub unsafe fn ctor_DerivedGCed_be18(
         this: *mut Self,
@@ -340,30 +340,30 @@ impl BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> {
         this
     }
 
-    // *
-    // Assigns a raw pointer.
-    //
-    // Note: **Not thread-safe.**
+    /// *
+    /// Assigns a raw pointer.
+    ///
+    /// Note: **Not thread-safe.**
     #[inline]
     pub unsafe fn internal_op_assign_GCed_ptr_870b3(this: *mut Self, other: *mut GCed) -> *mut Self {
         Self::internal_AssignUnsafe_GCed_ptr_cb17e(this, other);
         this
     }
 
-    // *
-    // Assigns a nullptr.
-    //
-    // \returns the handle.
+    /// *
+    /// Assigns a nullptr.
+    ///
+    /// \returns the handle.
     #[inline]
     pub unsafe fn internal_op_assign_mutrtcvoid_8822a(this: *mut Self, p1: *mut rt::c_void) -> *mut Self {
         Self::internal_Clear_abf06(this);
         this
     }
 
-    // *
-    // Assigns the sentinel pointer.
-    //
-    // \returns the handle.
+    /// *
+    /// Assigns the sentinel pointer.
+    ///
+    /// \returns the handle.
     #[inline]
     pub unsafe fn internal_op_assign_SentinelPointer_f8730(this: *mut Self, s: SentinelPointer) -> *mut Self {
         rt::local!(guard, PersistentRegionLock);
@@ -377,8 +377,8 @@ impl BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> {
         this
     }
 
-    // *
-    // Clears the stored object.
+    /// *
+    /// Clears the stored object.
     #[inline]
     pub unsafe fn internal_Clear_abf06(this: *mut Self) {
         rt::local!(guard, PersistentRegionLock);
@@ -387,12 +387,12 @@ impl BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy> {
         Self::internal_AssignSafe_PersistentRegionLock_ref_GCed_ptr_1e29c(this, guard, std::ptr::null_mut::<GCed>());
     }
 
-    // *
-    // Returns a pointer to the stored object and releases it.
-    //
-    // Note: **Not thread-safe.**
-    //
-    // \returns a pointer to the stored object.
+    /// *
+    /// Returns a pointer to the stored object and releases it.
+    ///
+    /// Note: **Not thread-safe.**
+    ///
+    /// \returns a pointer to the stored object.
     #[inline]
     pub unsafe fn internal_Release_f92da(this: *mut Self) -> *mut GCed {
         let result = Self::internal_Get_const_0c7f7(this);

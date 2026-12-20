@@ -31,19 +31,19 @@ pub unsafe fn Fetch64(p: *const i8) -> usize { UnalignedLoad64(p as *const rt::c
 
 pub unsafe fn Fetch32(p: *const i8) -> u32 { UnalignedLoad32(p as *const rt::c_void) }
 
-// Some primes between 2^63 and 2^64 for various uses.
+/// Some primes between 2^63 and 2^64 for various uses.
 pub const k0: usize = 0xc3a5c85c97cb3127;
 
 pub const k1: usize = 0xb492b66fbe98f273;
 
 pub const k2: usize = 0x9ae16a3b2f90404f;
 
-// Magic numbers for 32-bit hashing.  Copied from Murmur3.
+/// Magic numbers for 32-bit hashing.  Copied from Murmur3.
 pub const c1: u32 = 0xcc9e2d51;
 
 pub const c2: u32 = 0x1b873593;
 
-// A 32-bit to 32-bit integer hash copied from Murmur3.
+/// A 32-bit to 32-bit integer hash copied from Murmur3.
 pub unsafe fn fmix(mut h: u32) -> u32 {
     h ^= h >> 16;
     h = h.wrapping_mul(0x85ebca6b);
@@ -96,6 +96,7 @@ pub unsafe fn Hash32Len5to12(s: *const i8, len: usize) -> u32 {
     fmix(Mur(c, Mur(b, Mur(a, d))))
 }
 
+/// Hash function for a byte array.  Most useful in 32-bit binaries.
 pub unsafe fn CityHash32(mut s: *const i8, len: usize) -> u32 {
     if len <= 24 {
         return if len <= 12 {
@@ -215,8 +216,8 @@ pub unsafe fn HashLen0to16(s: *const i8, len: usize) -> usize {
     k2
 }
 
-// This probably works well for 16-byte strings as well, but it may be overkill
-// in that case.
+/// This probably works well for 16-byte strings as well, but it may be overkill
+/// in that case.
 pub unsafe fn HashLen17to32(s: *const i8, len: usize) -> usize {
     let mul = k2.wrapping_add(len.wrapping_mul(2));
     let a = Fetch64(s).wrapping_mul(k1);
@@ -230,8 +231,8 @@ pub unsafe fn HashLen17to32(s: *const i8, len: usize) -> usize {
     )
 }
 
-// Return a 16-byte hash for 48 bytes.  Quick and dirty.
-// Callers do best to use "random-looking" values for a and b.
+/// Return a 16-byte hash for 48 bytes.  Quick and dirty.
+/// Callers do best to use "random-looking" values for a and b.
 pub unsafe fn WeakHashLen32WithSeeds_usize(
     w: usize,
     x: usize,
@@ -249,12 +250,12 @@ pub unsafe fn WeakHashLen32WithSeeds_usize(
     __Cr_make_pair_T_T_525_9be21::<usize, usize>(a.wrapping_add(z), b.wrapping_add(c))
 }
 
-// Return a 16-byte hash for s[0] ... s[31], a, and b.  Quick and dirty.
+/// Return a 16-byte hash for s[0] ... s[31], a, and b.  Quick and dirty.
 pub unsafe fn WeakHashLen32WithSeeds(s: *const i8, a: usize, b: usize) -> pair<usize, usize> {
     WeakHashLen32WithSeeds_usize(Fetch64(s), Fetch64(s.add(8)), Fetch64(s.add(16)), Fetch64(s.add(24)), a, b)
 }
 
-// Return an 8-byte hash for 33 to 64 bytes.
+/// Return an 8-byte hash for 33 to 64 bytes.
 pub unsafe fn HashLen33to64(s: *const i8, len: usize) -> usize {
     let mul = k2.wrapping_add(len.wrapping_mul(2));
     let mut a = Fetch64(s).wrapping_mul(k2);
@@ -276,6 +277,7 @@ pub unsafe fn HashLen33to64(s: *const i8, len: usize) -> usize {
     b.wrapping_add(x)
 }
 
+/// Hash function for a byte array.
 pub unsafe fn CityHash64(mut s: *const i8, mut len: usize) -> usize {
     if len <= 32 {
         if len <= 16 {
@@ -323,10 +325,14 @@ pub unsafe fn CityHash64(mut s: *const i8, mut len: usize) -> usize {
     )
 }
 
+/// Hash function for a byte array.  For convenience, a 64-bit seed is also
+/// hashed into the result.
 pub unsafe fn CityHash64WithSeed(s: *const i8, len: usize, seed: usize) -> usize {
     CityHash64WithSeeds(s, len, k2, seed)
 }
 
+/// Hash function for a byte array.  For convenience, two seeds are also
+/// hashed into the result.
 pub unsafe fn CityHash64WithSeeds(s: *const i8, len: usize, seed0: usize, seed1: usize) -> usize {
     HashLen16(CityHash64(s, len).wrapping_sub(seed0), seed1)
 }

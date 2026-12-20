@@ -27,8 +27,8 @@ impl OsrHelper {
     }
 }
 
-// Encapsulates logic relating to OSR compilations as well has handles some
-// details of the frame layout.
+/// Encapsulates logic relating to OSR compilations as well has handles some
+/// details of the frame layout.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OsrHelper {
@@ -37,14 +37,15 @@ pub struct OsrHelper {
 }
 
 impl OsrHelper {
-    // Returns the number of unoptimized frame slots for this OSR.
+    /// Returns the number of unoptimized frame slots for this OSR.
     #[inline]
     pub unsafe fn UnoptimizedFrameSlots(this: *mut Self) -> usize { (*this).stack_slot_count_ }
 
-    // Returns the environment index of the first stack slot.
+    /// Returns the environment index of the first stack slot.
     #[inline]
     pub unsafe fn FirstStackSlotIndex(parameter_count: i32) -> i32 {
         // TurboFan environments do not contain the context.
+        // receiver + params
         1i32.wrapping_add(parameter_count)
     }
 }

@@ -75,7 +75,7 @@ impl vector_variant_i32_string {
             Self::size(this),
             *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_5d90::end(v as *mut __split_buffer_size_layout_5d90);
         allocator_traits::<allocator<variant_i32_string>>::construct_8124(
@@ -93,7 +93,7 @@ impl vector_variant_i32_string {
     }
 
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_i32_ref_i32_ref_1057_ec7f7(
+    pub unsafe fn __Cr___emplace_back_slow_path_i32_ref_i32_ref_1060_ec7f7(
         this: *mut Self,
         __args: *mut i32,
     ) -> *mut variant_i32_string {
@@ -104,7 +104,7 @@ impl vector_variant_i32_string {
             Self::size(this),
             *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_5d90::end(v as *mut __split_buffer_size_layout_5d90);
         allocator_traits::<allocator<variant_i32_string>>::construct_variant_i32_string_i32_ref_0(
@@ -137,7 +137,7 @@ impl vector_variant_i32_string {
     }
 
     #[inline]
-    pub unsafe fn __Cr_emplace_back_i32_ref_i32_ref_1088_d6ec2(
+    pub unsafe fn __Cr_emplace_back_i32_ref_i32_ref_1091_d6ec2(
         this: *mut Self,
         __args: *mut i32,
     ) -> *mut variant_i32_string {
@@ -149,7 +149,7 @@ impl vector_variant_i32_string {
             );
             __vector_layout_fd13::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_i32_ref_i32_ref_1057_ec7f7(this, __args);
+            Self::__Cr___emplace_back_slow_path_i32_ref_i32_ref_1060_ec7f7(this, __args);
         }
         __vector_layout_fd13::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }

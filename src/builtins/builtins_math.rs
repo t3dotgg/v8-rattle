@@ -31,12 +31,12 @@ pub unsafe fn Builtin_Impl_MathSumPrecise(args: BuiltinArguments, mut isolate: *
     let items = args.atOrUndefined(isolate, 1);
     // 1. Perform ? RequireObjectCoercible(items).
     if IsNullOrUndefined(items.internal_op_deref_const_2e33d()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kCalledOnNullOrUndefined,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,

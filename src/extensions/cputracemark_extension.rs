@@ -66,6 +66,7 @@ impl CpuTraceMarkExtension {
         ));
         let registers1 = rt::cpuid(0x4711 | (param << 16), 0u32);
         let magic_dummy = registers1[0] as i32;
+        // no msvc build support yet.
     }
 }
 

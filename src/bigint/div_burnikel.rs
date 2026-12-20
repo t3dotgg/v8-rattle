@@ -12,11 +12,15 @@ use crate::src::bigint::bigint::{
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage};
 use crate::src::bigint::div_helpers::{LeftShift, PutAt, RightShift};
 
-// Compares [a_high, A] with B.
-// Returns:
-// - a value < 0 if [a_high, A] < B
-// - 0           if [a_high, A] == B
-// - a value > 0 if [a_high, A] > B.
+// Burnikel-Ziegler division.
+// Reference: "Fast Recursive Division" by Christoph Burnikel and Joachim
+// Ziegler, found at http://cr.yp.to/bib/1998/burnikel.ps
+
+/// Compares [a_high, A] with B.
+/// Returns:
+/// - a value < 0 if [a_high, A] < B
+/// - 0           if [a_high, A] == B
+/// - a value > 0 if [a_high, A] > B.
 pub unsafe fn SpecialCompare(a_high: usize, mut A: Digits, mut B: Digits) -> i32 {
     Digits::Normalize(&raw mut B);
     let a_len: u32 = if a_high == 0 {
@@ -56,8 +60,8 @@ pub unsafe fn SetOnes(mut X: RWDigits) {
     );
 }
 
-// Since the Burnikel-Ziegler method is inherently recursive, we put
-// non-changing data into a container object.
+/// Since the Burnikel-Ziegler method is inherently recursive, we put
+/// non-changing data into a container object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BZ {
@@ -111,11 +115,12 @@ impl BZ {
         ProcessorImpl::DivideSchoolbook((*this).proc_, &raw mut Q, &raw mut R, &raw mut A, &raw mut B);
     }
 
-    // Algorithm 2 from the paper. Variable names same as there.
-    // Returns Q(uotient) and R(emainder) for A/B, with B having two thirds
-    // the size of A = [A1, A2, A3].
+    /// Algorithm 2 from the paper. Variable names same as there.
+    /// Returns Q(uotient) and R(emainder) for A/B, with B having two thirds
+    /// the size of A = [A1, A2, A3].
     pub unsafe fn D3n2n(this: *mut Self, Q: RWDigits, R: RWDigits, A1A2: Digits, A3: Digits, mut B: Digits) {
         let n = Digits::len(&raw mut B) / 2;
+        // Actual condition is stricter than length: A < B * 2^(kDigitBits * n)
         // 1. Split A into three parts A = [A1, A2, A3] with Ai < 2^(kDigitBits * n).
         let A1 = Digits::new_Digits(A1A2, n, n);
         // 2. Split B into two parts B = [B1, B2] with Bi < 2^(kDigitBits * n).
@@ -166,12 +171,14 @@ impl BZ {
         }
         // 5. Compute Rhat = R1*2^(kDigitBits * n) + A3 - D = [R1, A3] - D.
         InplaceSubAndReturnBorrow(R, D.base);
+        // 7. Return R = Rhat, Q = Qhat.
     }
 
-    // Algorithm 1 from the paper. Variable names same as there.
-    // Returns Q(uotient) and (R)emainder for A/B, with A twice the size of B.
+    /// Algorithm 1 from the paper. Variable names same as there.
+    /// Returns Q(uotient) and (R)emainder for A/B, with A twice the size of B.
     pub unsafe fn D2n1n(this: *mut Self, Q: RWDigits, R: RWDigits, A: Digits, mut B: Digits) {
         let n = Digits::len(&raw mut B);
+        // A < B * 2^(kDigitsBits * n)
         // 1. If n is odd or smaller than some convenient constant, compute Q and R
         //    by school division and return.
         if (n & 1) == 1 || n < kBurnikelThreshold {
@@ -199,13 +206,14 @@ impl BZ {
         //    algorithm D3n2n.
         let Q2 = RWDigits::new_RWDigits(Q, 0, n / 2);
         Self::D3n2n(this, Q2, R, R1.base.base, A4, B);
+        // 5. Return Q = [Q1, Q2] and R.
     }
 }
 
 impl ProcessorImpl {
-    // Algorithm 3 from the paper. Variables names same as there.
-    // Returns Q(uotient) and R(emainder) for A/B (no size restrictions).
-    // R is optional, Q is not.
+    /// Algorithm 3 from the paper. Variables names same as there.
+    /// Returns Q(uotient) and R(emainder) for A/B (no size restrictions).
+    /// R is optional, Q is not.
     pub unsafe fn DivideBurnikelZiegler(
         this: *mut Self,
         mut Q: RWDigits,

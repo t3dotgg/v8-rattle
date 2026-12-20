@@ -282,6 +282,9 @@ impl FeedbackCollectorReducer_35d3 {
                         SKIP_WRITE_BARRIER,
                         0,
                     );
+                    // TODO(nicohartmann):
+                    // ReportFeedbackUpdate(maybe_feedback_vector_, slot_id_,
+                    // "UpdateFeedback");
                 }
                 if bound != 0 {
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
@@ -334,6 +337,7 @@ impl FeedbackCollectorReducer_35d3 {
         let table_index = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b5f07(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_073fe(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(old_feedback), ConstOrV_Word32_u32::new(kShift as u32))), ConstOrV_Word32_u32::new_Word32(current_index));
         let new_feedback = V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_67247(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, transition_table.base, OptionalOpIndex::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeUint32ToUintPtr_V_Word32_82d7e(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, table_index).base), LoadOp_Kind::RawAligned(), MemoryRepresentation::Uint8(), 0, 0));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_e4eac(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(old_feedback), ConstOrV_Word32_u32::new_Word32(new_feedback)), branch_hint::kNone), done, rt::zeroed!(__Cr_tuple_ae173));
+        // Store updated feedback byte back to BytecodeArray.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_16b22(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, (*this).bytecode_array_.base, OptionalOpIndex::new_OpIndex((*this).embedded_feedback_offset_.base), new_feedback.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::Uint8(), kNoWriteBarrier, 0, 0, false, kTrustedPointerNullTag);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_34e0f(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
@@ -532,7 +536,7 @@ impl BuiltinsReducer_3ab1 {
                     t_1.live()
                 });
             }
-            let unused_ = rt::guard(parts);
+            let _parts = rt::guard(parts);
             let run_loop_667 = get_0_bool_LoopLabel_Label(parts);
             let loop_header_xx = get_1_bool_LoopLabel_Label(parts);
             let loop_exit_xx = get_2_bool_LoopLabel_Label(parts);
@@ -638,7 +642,11 @@ impl BuiltinsReducer_3ab1 {
                     }
                 }
                 // Not HeapNumber (or BigInt if conversion == kToNumeric).
-                FeedbackCollectorReducer_35d3::HasFeedbackCollector();
+                if FeedbackCollectorReducer_35d3::HasFeedbackCollector() {
+                    // We do not require an Or with earlier feedback here because once we
+                    // convert the value to a Numeric, we cannot reach this path. We can
+                    // only reach this path on the first pass when the feedback is kNone.
+                }
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>);
@@ -688,6 +696,8 @@ impl BuiltinsReducer_3ab1 {
                     }
                 }
                 // Not an oddball either -> convert.
+                // TODO(nicohartmann): We have to make sure that we store the feedback if
+                // any of those calls throws an exception.
                 FeedbackCollectorReducer_35d3::OverwriteFeedback(
                     &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base,
                     BinaryOperationFeedback::kAny as i32,

@@ -370,7 +370,7 @@ impl __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetail
             },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -412,7 +412,7 @@ impl __Cr___forward_list_base_cba2b<*const AstRawString> {
             allocator::<__forward_list_node<*const AstRawString>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -444,7 +444,7 @@ impl __Cr___forward_list_base_cba2b<*const AstRawString> {
             allocator::<__forward_list_node<*const AstRawString>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -478,7 +478,7 @@ impl __Cr___forward_list_base_cba2b<HeapNumberRequest> {
             allocator::<__forward_list_node<HeapNumberRequest>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -525,6 +525,7 @@ impl<_Tp: Copy> forward_list<_Tp, allocator<_Tp>, __Cr___forward_list_base_cba2b
         __Cr___forward_list_base_cba2b::<_Tp>::dtor(this as *mut __Cr___forward_list_base_cba2b<_Tp>);
     }
 
+    /// = default;
     #[inline]
     pub unsafe fn new() -> Self {
         Self { base: __Cr___forward_list_base_cba2b::<_Tp>::new(), _of: std::marker::PhantomData }
@@ -589,7 +590,7 @@ impl<const N: i32>
     }
 
     pub unsafe fn push_front(this: *mut Self, __v: *const Handle<internal_Module_InState_25c13<SourceTextModule, N>>) {
-        (*__Cr___forward_list_base_a0fe7::<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>::__before_begin(this as *mut __Cr___forward_list_base_a0fe7<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>)).__next_ = __Cr___forward_list_base_a0fe7::<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>::__create_node(this as *mut __Cr___forward_list_base_a0fe7<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>, (*__Cr___forward_list_base_a0fe7::<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>::__before_begin(this as *mut __Cr___forward_list_base_a0fe7<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>)).__next_, __v);
+        (*__Cr___forward_list_base_a0fe7::<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>::__before_begin(this as *mut __Cr___forward_list_base_a0fe7<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>)).__next_ = __Cr___forward_list_base_a0fe7::<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>::__create_node(this as *mut __Cr___forward_list_base_a0fe7<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>, /* next = */ (*__Cr___forward_list_base_a0fe7::<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>::__before_begin(this as *mut __Cr___forward_list_base_a0fe7<Handle<internal_Module_InState_25c13<SourceTextModule, N>>>)).__next_, __v);
     }
 
     pub unsafe fn pop_front(this: *mut Self) {
@@ -643,7 +644,7 @@ impl forward_list_MessageDetails {
         this: *mut Self,
         __args: *mut PendingCompilationErrorHandler_MessageDetails,
     ) -> *mut PendingCompilationErrorHandler_MessageDetails {
-        (*__Cr___forward_list_base_cba2b::<PendingCompilationErrorHandler_MessageDetails>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetails>)).__next_ = __Cr___forward_list_base_cba2b::<PendingCompilationErrorHandler_MessageDetails>::__create_node_MessageDetails(this as *mut __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetails>, (*__Cr___forward_list_base_cba2b::<PendingCompilationErrorHandler_MessageDetails>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetails>)).__next_, __args);
+        (*__Cr___forward_list_base_cba2b::<PendingCompilationErrorHandler_MessageDetails>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetails>)).__next_ = __Cr___forward_list_base_cba2b::<PendingCompilationErrorHandler_MessageDetails>::__create_node_MessageDetails(this as *mut __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetails>, /* next = */ (*__Cr___forward_list_base_cba2b::<PendingCompilationErrorHandler_MessageDetails>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetails>)).__next_, __args);
         __forward_list_node::<PendingCompilationErrorHandler_MessageDetails>::__get_value(
             (*__Cr___forward_list_base_cba2b::<PendingCompilationErrorHandler_MessageDetails>::__before_begin(
                 this as *mut __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetails>,
@@ -665,7 +666,7 @@ impl forward_list_const_AstRawString_ptr {
         this: *mut Self,
         __args: *mut *const AstRawString,
     ) -> *mut *const AstRawString {
-        (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>)).__next_ = __Cr___forward_list_base_cba2b::<*const AstRawString>::__Cr___create_node_AstRawString_ptr_ref___forward_list_node_const_AstRawString_ptr_void_a2ac0(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>, (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>)).__next_, __args);
+        (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>)).__next_ = __Cr___forward_list_base_cba2b::<*const AstRawString>::__Cr___create_node_AstRawString_ptr_ref___forward_list_node_const_AstRawString_ptr_void_a2ac0(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>, /* next = */ (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>)).__next_, __args);
         __forward_list_node::<*const AstRawString>::__get_value(
             (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(
                 this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>,
@@ -678,7 +679,7 @@ impl forward_list_const_AstRawString_ptr {
         this: *mut Self,
         __args: *const *const AstRawString,
     ) -> *mut *const AstRawString {
-        (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>)).__next_ = __Cr___forward_list_base_cba2b::<*const AstRawString>::__Cr___create_node_AstRawString_ptr_ref___forward_list_node_const_AstRawString_ptr_void_3f82f(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>, (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>)).__next_, __args);
+        (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>)).__next_ = __Cr___forward_list_base_cba2b::<*const AstRawString>::__Cr___create_node_AstRawString_ptr_ref___forward_list_node_const_AstRawString_ptr_void_3f82f(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>, /* next = */ (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>)).__next_, __args);
         __forward_list_node::<*const AstRawString>::__get_value(
             (*__Cr___forward_list_base_cba2b::<*const AstRawString>::__before_begin(
                 this as *mut __Cr___forward_list_base_cba2b<*const AstRawString>,
@@ -695,6 +696,7 @@ impl forward_list_HeapNumberRequest {
         ))
         .__next_ = __Cr___forward_list_base_cba2b::<HeapNumberRequest>::__create_node_HeapNumberRequest_ref(
             this as *mut __Cr___forward_list_base_cba2b<HeapNumberRequest>,
+            /* next = */
             (*__Cr___forward_list_base_cba2b::<HeapNumberRequest>::__before_begin(
                 this as *mut __Cr___forward_list_base_cba2b<HeapNumberRequest>,
             ))

@@ -170,6 +170,7 @@ pub unsafe fn FormatTime(ret: *mut string, time: f64) {
     }
     // Assuming the time is at max 9.9999e+99 and we have 10 digits for the
     // number, we get 10-1(.)-1(e)-1(sign)-2(exponent) = 5 digits to print.
+    // max 10 digit number
     if time > 9999999999.0 {
         FormatString(ret, c"%1.4e".as_ptr(), rt::va!(time));
         return;

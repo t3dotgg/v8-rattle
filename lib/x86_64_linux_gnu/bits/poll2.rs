@@ -21,5 +21,13 @@
 use crate::imports::__poll_alias;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
 
+/// Poll the file descriptors described by the NFDS structures starting at
+/// FDS.  If TIMEOUT is nonzero and not -1, allow TIMEOUT milliseconds for
+/// an event to occur; if TIMEOUT is -1, block until an event occurs.
+/// Returns the number of file descriptors with events, zero if timed out,
+/// or -1 for errors.
+///
+/// This function is a cancellation point and therefore not marked with
+/// __THROW.
 #[inline(always)]
 pub unsafe fn poll(__fds: *mut pollfd, __nfds: usize, __timeout: i32) -> i32 { __poll_alias(__fds, __nfds, __timeout) }

@@ -153,7 +153,7 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::tools::wasm::mjsunit_module_disassembler_impl::MjsunitImmediatesPrinter_FullValidationTag;
 
 impl WasmDecoder<Decoder_FullValidationTag, 0> {
-    // Returns the length of the opcode under {pc}.
+    /// Returns the length of the opcode under {pc}.
     #[inline]
     pub unsafe fn OpcodeLength_c262(
         decoder: *mut Self,
@@ -163,6 +163,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
         let mut opcode = *pc as WasmOpcode;
         let kAcquireReleaseAtomicEnabled = true;
         match opcode {
+            // ********* Control opcodes *********
             kExprUnreachable
             | kExprNop
             | kExprNopForTestingUnsupportedInLiftoff
@@ -251,9 +252,11 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 return 1u32.wrapping_add((*imm).base.length);
             }
             kExprThrowRef => return 1,
+            // ********* Sign extension opcodes *********
             kExprI32SExtendI8 | kExprI32SExtendI16 | kExprI64SExtendI8 | kExprI64SExtendI16 | kExprI64SExtendI32 => {
                 return 1;
             }
+            // ********* Core stack switching *******
             kExprContNew => {
                 rt::local!(imm, ContIndexImmediate);
                 ContIndexImmediate::ctor_FullValidationTag(
@@ -410,6 +413,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 MjsunitImmediatesPrinter_FullValidationTag::TagIndex(ios, tag);
                 return 1u32.wrapping_add((*src).base.length).wrapping_add((*tag).base.length);
             }
+            // ********* Misc opcodes *********
             kExprCallFunction | kExprReturnCall => {
                 rt::local!(imm, CallFunctionImmediate);
                 CallFunctionImmediate::ctor_FullValidationTag(
@@ -699,6 +703,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 MjsunitImmediatesPrinter_FullValidationTag::MemoryAccess(ios, imm);
                 return 1u32.wrapping_add((*imm).length);
             }
+            // clang-format on
             kExprMemoryGrow | kExprMemorySize => {
                 rt::local!(imm, MemoryIndexImmediate);
                 MemoryIndexImmediate::ctor_FullValidationTag(
@@ -710,6 +715,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                 MjsunitImmediatesPrinter_FullValidationTag::MemoryIndex(ios, imm);
                 return 1u32.wrapping_add((*imm).base.length);
             }
+            // ********* Prefixed opcodes *********
             kNumericPrefix => {
                 let mut length: u32 = 0;
                 let mut t_2 = Decoder::read_prefixed_opcode_FullValidationTag(
@@ -839,6 +845,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         return length.wrapping_add((*imm).length);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid numeric opcode".as_ptr());
                         return length;
                     }
@@ -1168,6 +1175,8 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         // 1 more byte for lane index immediate.
                         return length.wrapping_add((*imm).length).wrapping_add(1);
                     }
+                    // clang-format on
+                    // Shuffles require a byte per lane, or 16 immediate bytes.
                     kExprS128Const | kExprI8x16Shuffle => {
                         let mut imm = Simd128Immediate::new_FullValidationTag(
                             decoder as *mut Decoder,
@@ -1178,6 +1187,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         return length.wrapping_add(kSimd128Size as u32);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid SIMD opcode".as_ptr());
                         return length;
                     }
@@ -1373,6 +1383,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                         return length.wrapping_add(MemoryOrderImmediate::length).wrapping_add((*array).base.length);
                     }
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid Atomics opcode".as_ptr());
                         return length;
                     }
@@ -1657,6 +1668,7 @@ impl WasmDecoder<Decoder_FullValidationTag, 0> {
                     | kExprStringFromCodePoint
                     | kExprStringHash => return length,
                     _ => {
+                        // This path is only possible if we are validating.
                         Self::DecodeError_u8_ptr_i8_ptr_2013(decoder, pc, c"invalid gc opcode".as_ptr());
                         return length;
                     }

@@ -9,8 +9,10 @@ use crate::include::v8_internal::{Internals, ValueHelper, ValueHelper_kEmpty};
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
 use crate::include::v8_object::Object;
 
-// *
-// A container for extension names.
+// Defined using gn arg `v8_embedder_data_array_size`.
+
+/// *
+/// A container for extension names.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExtensionConfiguration {
@@ -34,18 +36,18 @@ impl ExtensionConfiguration {
     pub unsafe fn end(self) -> *mut *const i8 { self.names_.offset(self.name_count_ as isize) }
 }
 
-// *
-// A sandboxed execution context with its own set of built-in objects
-// and functions.
+/// *
+/// A sandboxed execution context with its own set of built-in objects
+/// and functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Context {
     pub _empty: u8,
 }
 
-// *
-// Delegate to help with Deep freezing embedder-specific objects (such as
-// JSApiObjects) that can not be frozen natively.
+/// *
+/// Delegate to help with Deep freezing embedder-specific objects (such as
+/// JSApiObjects) that can not be frozen natively.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Context_DeepFreezeDelegate_vtable {
@@ -75,9 +77,9 @@ impl Context_DeepFreezeDelegate {
     }
 }
 
-// *
-// Stack-allocated class which sets the execution context for all
-// operations executed within a local scope.
+/// *
+/// Stack-allocated class which sets the execution context for all
+/// operations executed within a local scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Context_Scope {
@@ -100,10 +102,10 @@ impl Context_Scope {
     pub unsafe fn dtor(this: *mut Self) { Context::Exit(Local::<Context>::op_arrow(&raw const (*this).context_)); }
 }
 
-// *
-// Stack-allocated class to support the backup incumbent settings object
-// stack.
-// https://html.spec.whatwg.org/multipage/webappapis.html#backup-incumbent-settings-object-stack
+/// *
+/// Stack-allocated class to support the backup incumbent settings object
+/// stack.
+/// https://html.spec.whatwg.org/multipage/webappapis.html#backup-incumbent-settings-object-stack
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Context_BackupIncumbentScope {
@@ -123,6 +125,9 @@ impl Context_BackupIncumbentScope {
 }
 
 impl Context {
+    /// *
+    /// Gets the embedder data with the given index, which must have been set by a
+    /// previous call to SetEmbedderData with the same index.
     #[inline(always)]
     pub unsafe fn GetEmbedderDataV2(this: *mut Self, index: i32) -> Local<Data> {
         let ctx = ValueHelper::ValueAsAddress::<Self>(this);
@@ -139,6 +144,10 @@ impl Context {
         Local::<Data>::New_usize(isolate, value)
     }
 
+    /// *
+    /// Return data that was previously attached to the context snapshot via
+    /// SnapshotCreator, and removes the reference to it.
+    /// Repeated call with the same index returns an empty MaybeLocal.
     #[inline(always)]
     pub unsafe fn GetDataFromSnapshotOnce_579<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
         let repr = Self::GetDataFromSnapshotOnce(this, index);

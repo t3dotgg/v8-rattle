@@ -198,7 +198,7 @@ impl SamplingTestHelper {
         Self::DoJitCodeEventHandler(*SamplingTestHelper_instance_.p(), event);
     }
 
-    // The JavaScript calls this function when on full stack depth.
+    /// The JavaScript calls this function when on full stack depth.
     #[inline]
     pub unsafe fn DoCollectSample(this: *mut Self) {
         rt::local!(state, RegisterState);
@@ -298,11 +298,11 @@ impl SamplingTestHelper {
 
 pub static SamplingTestHelper_instance_: rt::Global<*mut SamplingTestHelper> = rt::Global::zeroed();
 
-// A JavaScript function which takes stack depth
-// (minimum value 2) as an argument.
-// When at the bottom of the recursion,
-// the JavaScript code calls into C++ test code,
-// waiting for the sampler to take a sample.
+/// A JavaScript function which takes stack depth
+/// (minimum value 2) as an argument.
+/// When at the bottom of the recursion,
+/// the JavaScript code calls into C++ test code,
+/// waiting for the sampler to take a sample.
 pub static test_function_: rt::Global<*const i8> = rt::Global::new(
     c"function func(depth) {  if (depth == 2) CollectSample();  else return func(depth - 1);}".as_ptr(),
 );
@@ -446,6 +446,12 @@ pub unsafe fn start_register_test_BuiltinsInSamples() {
     rt::at_exit!(register_test_BuiltinsInSamples.p());
 }
 
+/// The captured sample should have three pc values.
+/// They should fall in the range where the compiled code resides.
+/// The expected stack is:
+/// bottom of stack [{anon script}, outer, inner] top of stack
+///                              ^      ^       ^
+/// sample.stack indices         2      1       0
 pub unsafe fn TestStackFramesConsistent() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let test_script: *const i8 = c"function test_sampler_api_inner() {  CollectSample();  return 0;}function test_sampler_api_outer() {  return test_sampler_api_inner();}%NeverOptimizeFunction(test_sampler_api_inner);%NeverOptimizeFunction(test_sampler_api_outer);test_sampler_api_outer();".as_ptr();

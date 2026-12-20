@@ -15,7 +15,7 @@ use crate::src::base::numerics::safe_conversions_impl::{
 };
 
 impl NarrowingRange<i32, f32> {
-    // Computes the mask required to make an accurate comparison between types.
+    /// Computes the mask required to make an accurate comparison between types.
     pub const internal_kShift_fc95a: i32 = if kMaxExponent_f32 > kMaxExponent_i32 { 31 - 24 } else { 0 };
 }
 
@@ -74,9 +74,9 @@ pub unsafe fn DstRangeRelationToSrcRange_u32_numeric_limits_f32(value: f32) -> R
     internal_DstRangeRelationToSrcRangeImpl_161c7::<u32, f32>::internal_Check_f32_a85d7(value)
 }
 
-// as_unsigned<> returns the supplied integral value (or integral castable
-// Numeric template) cast as an unsigned integral of equivalent precision.
-// I.e. it's mostly an alias for: static_cast<std::make_unsigned_t<T>>(t)
+/// as_unsigned<> returns the supplied integral value (or integral castable
+/// Numeric template) cast as an unsigned integral of equivalent precision.
+/// I.e. it's mostly an alias for: static_cast<std::make_unsigned_t<T>>(t)
 #[inline]
 pub unsafe fn as_unsigned_i16_u16(value: i16) -> u16 { value as u16 }
 
@@ -103,9 +103,9 @@ pub const kCommonMin_u8_i16: u8 = if kIsMinInRangeForNumericType { i16::MIN as u
 
 pub const kCommonMin_u16_i32: u16 = if kIsMinInRangeForNumericType { i32::MIN as u16 } else { u16::MIN };
 
-// This is a wrapper to generate return the max or min for a supplied type.
-// If the argument is false, the returned value is the maximum. If true the
-// returned value is the minimum.
+/// This is a wrapper to generate return the max or min for a supplied type.
+/// If the argument is false, the returned value is the maximum. If true the
+/// returned value is the minimum.
 #[inline]
 pub unsafe fn CommonMaxOrMin_i8_i16(is_min: bool) -> i8 { if is_min { kCommonMin_i8_i16 } else { kCommonMax_i8_i16 } }
 

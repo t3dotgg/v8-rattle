@@ -593,7 +593,8 @@ impl ClassSetExpression {
         }
     }
 
-    // static
+    /// Create an empty class set expression (matches everything if |is_negated|,
+    /// nothing otherwise).
     pub unsafe fn Empty(zone: *mut Zone, is_negated: bool) -> *mut Self {
         let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
             zone,
@@ -716,7 +717,7 @@ impl Visitor {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// A simple closed interval.
+/// A simple closed interval.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Interval {
@@ -725,6 +726,7 @@ pub struct Interval {
 }
 
 impl Interval {
+    /// '- 1' for branchless size().
     #[inline]
     pub unsafe fn new() -> Self { Self { from_: Self::kNone, to_: Self::kNone - 1 } }
 
@@ -777,22 +779,31 @@ impl Interval {
     pub const kInvalid: i32 = -2;
 }
 
-// Named standard character sets.
+/// Named standard character sets.
 pub type StandardCharacterSet = i8;
 pub mod standard_character_set {
+    /// Like /\s/.
     pub const kWhitespace: i8 = b's' as i8;
+    /// Like /\S/.
     pub const kNotWhitespace: i8 = b'S' as i8;
+    /// Like /\w/.
     pub const kWord: i8 = b'w' as i8;
+    /// Like /\W/.
     pub const kNotWord: i8 = b'W' as i8;
+    /// Like /\d/.
     pub const kDigit: i8 = b'd' as i8;
+    /// Like /\D/.
     pub const kNotDigit: i8 = b'D' as i8;
+    /// The inverse of /./.
     pub const kLineTerminator: i8 = b'n' as i8;
+    /// Like /./.
     pub const kNotLineTerminator: i8 = b'.' as i8;
+    /// Matches every character, like /./s.
     pub const kEverything: i8 = b'*' as i8;
 }
 
-// Represents code points (with values up to 0x10FFFF) in the range from from_
-// to to_, both ends are inclusive.
+/// Represents code points (with values up to 0x10FFFF) in the range from from_
+/// to to_, both ends are inclusive.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharacterRange {
@@ -979,8 +990,8 @@ impl Tree {
     #[inline]
     pub unsafe fn IsCertainlyAnchoredAtEnd(this: *mut Self, budget: i32) -> bool { false }
 
-    // Returns the interval of registers used for captures within this
-    // expression.
+    /// Returns the interval of registers used for captures within this
+    /// expression.
     #[inline]
     pub unsafe fn CaptureRegisters(this: *mut Self, limiter: *mut StackLimiter) -> Interval { Interval::Empty() }
 }
@@ -1495,12 +1506,12 @@ impl ClassRanges {
     pub unsafe fn dtor(this: *mut Self) { Tree::dtor(this as *mut Tree); }
 }
 
-// NEGATED: The character class is negated and should match everything but
-//     the specified ranges.
-// CONTAINS_SPLIT_SURROGATE: The character class contains part of a split
-//     surrogate and should not be unicode-desugared (crbug.com/641091).
-// NO_CASE_FOLDING_NEEDED: If case folding is required (/i), it was already
-//     performed on individual ranges and should not be applied again.
+/// NEGATED: The character class is negated and should match everything but
+///     the specified ranges.
+/// CONTAINS_SPLIT_SURROGATE: The character class contains part of a split
+///     surrogate and should not be unicode-desugared (crbug.com/641091).
+/// NO_CASE_FOLDING_NEEDED: If case folding is required (/i), it was already
+///     performed on individual ranges and should not be applied again.
 pub type ClassRanges_Flag = u32;
 impl ClassRanges {
     pub const NEGATED: ClassRanges_Flag = 1 << 0;
@@ -1531,9 +1542,9 @@ impl ClassRanges {
         1
     }
 
-    // The character class may match two code units for unicode regexps.
-    // TODO(yangguo): we should split this class for usage in TextElement, and
-    //                make max_match() dependent on the character class content.
+    /// The character class may match two code units for unicode regexps.
+    /// TODO(yangguo): we should split this class for usage in TextElement, and
+    ///                make max_match() dependent on the character class content.
     #[inline]
     pub unsafe fn max_match(this: *mut Self) -> i32 {
         if Self::is_certainly_one_code_point(this) {
@@ -1542,8 +1553,8 @@ impl ClassRanges {
         2
     }
 
-    // Returns a value representing the standard character set if is_standard()
-    // returns true.
+    /// Returns a value representing the standard character set if is_standard()
+    /// returns true.
     #[inline]
     pub unsafe fn standard_type(this: *const Self) -> StandardCharacterSet {
         CharacterSet::standard_set_type(&raw const (*this).set_)
@@ -1603,8 +1614,8 @@ impl CharacterClassStringLess {
     }
 }
 
-// TODO(pthier): If we are sure we don't want to use icu::UnicodeSets
-// (performance evaluation pending), this class can be merged with ClassRanges.
+/// TODO(pthier): If we are sure we don't want to use icu::UnicodeSets
+/// (performance evaluation pending), this class can be merged with ClassRanges.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassSetOperand {
@@ -2344,7 +2355,7 @@ pub struct Capture {
     pub min_match_: i32,
     pub max_match_: i32,
     pub name_: *const ZoneVector<u16>,
-    // Set during backreference lowering; queried after lowering is complete.
+    /// Set during backreference lowering; queried after lowering is complete.
     pub is_backreferenced_: bool,
 }
 
@@ -2958,8 +2969,8 @@ impl BackReference {
     #[inline]
     pub unsafe fn min_match(this: *mut Self) -> i32 { 0 }
 
-    // The back reference may be recursive, e.g. /(\2)(\1)/. To avoid infinite
-    // recursion, we give up. Ignorance is bliss.
+    /// The back reference may be recursive, e.g. /(\2)(\1)/. To avoid infinite
+    /// recursion, we give up. Ignorance is bliss.
     #[inline]
     pub unsafe fn max_match(this: *mut Self) -> i32 { Tree::kInfinity }
 

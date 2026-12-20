@@ -134,7 +134,7 @@ pub unsafe fn ParseState(state: StringView) -> unique_ptr_DictionaryValue {
 }
 
 impl V8InspectorSession {
-    // static
+    /// Dispatching protocol messages.
     pub unsafe fn canDispatchMethod(method: StringView) -> bool {
         stringViewStartsWith(&raw const method, Metainfo_commandPrefix.p() as *const i8)
             || stringViewStartsWith(
@@ -161,7 +161,6 @@ impl V8InspectorSession {
 }
 
 impl V8ContextInfo {
-    // static
     pub unsafe fn executionContextId(context: Local<Context>) -> i32 {
         InspectedContext::contextId_Local_Context(context)
     }
@@ -479,6 +478,7 @@ impl V8InspectorSessionImpl {
         StringBufferFrom_vector_u8(&mut rt::scoped(vector_JsType::__Cr_new_T_8c437(&raw mut json)).0)
     }
 
+    /// protocol::FrontendChannel implementation.
     pub unsafe fn SendProtocolResponse(this: *mut Self, callId: i32, mut message: unique_ptr_Serializable) {
         let _message = rt::guard(&raw mut message);
         let this_1 = BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::op_arrow(
@@ -941,6 +941,7 @@ impl V8InspectorSessionImpl_reportAllContexts_Lambda {
 }
 
 impl V8InspectorSessionImpl {
+    /// V8InspectorSession implementation.
     pub unsafe fn dispatchProtocolMessage(this: *mut Self, message: StringView, associated_data: StringView) {
         rt::local!(allow_script, Isolate_AllowJavascriptExecutionScope);
         Isolate_AllowJavascriptExecutionScope::ctor(allow_script, V8InspectorImpl::isolate((*this).m_inspector));
@@ -1416,7 +1417,12 @@ impl V8InspectorSessionImpl {
             let _microtasksScope = rt::guard(microtasksScope);
             let source =
                 toV8String_StringView_ref(V8InspectorImpl::isolate((*this).m_inspector), &raw const expression);
-            EvaluateGlobal(V8InspectorImpl::isolate((*this).m_inspector), source, evaluate_global_mode::kDefault, false)
+            EvaluateGlobal(
+                V8InspectorImpl::isolate((*this).m_inspector),
+                source,
+                evaluate_global_mode::kDefault,
+                /* repl_mode= */ false,
+            )
         };
         if TryCatch::HasCaught(InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope)) {
             return V8InspectorSession_EvaluateResult {
@@ -1613,10 +1619,10 @@ impl V8InspectorSessionImpl {
     pub unsafe fn sessionId(this: *const Self) -> i32 { (*this).m_sessionId }
 }
 
-// Turns the weakThis reference into a strong one so nested run loops or
-// synchronous session detachment (e.g., during JS re-entrancy) cannot fully
-// deconstruct the V8 session until any active call (such as
-// dispatchProtocolMessage or forEachSession) fully unwinds from the stack.
+/// Turns the weakThis reference into a strong one so nested run loops or
+/// synchronous session detachment (e.g., during JS re-entrancy) cannot fully
+/// deconstruct the V8 session until any active call (such as
+/// dispatchProtocolMessage or forEachSession) fully unwinds from the stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8InspectorSessionImpl_KeepSessionAliveScope {

@@ -711,7 +711,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
         let kNumAllocatableGeneralRegs: i32 = 2;
         let kNumAllocatableDoubleRegs: i32 = 3;
         let mut general_codes: [i32; 2] = [1, 2];
-        let mut double_codes: [i32; 3] = [2, 3, 16];
+        let mut double_codes: [i32; 3] = [2, 3, 16]; // reg 16 should not alias registers 32, 33.
         rt::local!(test, RegisterConfiguration);
         RegisterConfiguration::ctor(
             test,
@@ -728,6 +728,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             &raw mut double_codes as *const i32,
             std::ptr::null::<i32>(),
         );
+        // There are 3 allocatable double regs, but only 2 can alias float regs.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -755,6 +756,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                 }
             }
         }
+        // Test that float registers combine in pairs to form double registers.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -863,6 +865,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                 }
             }
         }
+        // There are 3 allocatable double regs, but only 2 pair to form 1 SIMD reg.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -890,6 +893,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                 }
             }
         }
+        // Test that even-odd pairs of double regs combine to form a SIMD reg.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -917,6 +921,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                 }
             }
         }
+        // Registers alias themselves.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RegisterConfiguration::AreAliases(
@@ -1034,6 +1039,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                 }
             }
         }
+        // Registers don't alias other registers of the same size.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RegisterConfiguration::AreAliases(
@@ -1151,6 +1157,8 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                 }
             }
         }
+        // Float registers combine in pairs to alias a double with index / 2, and
+        // in 4's to alias a simd128 with index / 4.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(RegisterConfiguration::AreAliases(
@@ -2649,6 +2657,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                 }
             }
         }
+        // Non-allocatable codes still alias.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2703,6 +2712,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                 }
             }
         }
+        // High numbered double and simd regs don't alias nonexistent float registers.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(

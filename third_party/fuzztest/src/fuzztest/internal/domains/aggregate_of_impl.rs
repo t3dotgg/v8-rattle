@@ -496,9 +496,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_59aa1<T, const require_custom: i32, Inner0, Inner1, Inner2, Inner3, U, V> {
+pub struct internal_AggregateOfImpl_59aa1<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2, Inner3, U, V> {
     pub base: DomainBase<
-        internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, V>,
+        internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, V>,
         T,
         U,
         __Cr_vector_a38e9<U, allocator<U>>,
@@ -691,9 +691,9 @@ impl AggregateOfImpl_array_i32_4_0_8b08 {
         optional_array_i32_4::__Cr_new_T_389_124fd(value)
     }
 
-    // Use the generic serializer when no custom corpus type is used, since it is
-    // more efficient. Eg a string value can be serialized as a string instead of
-    // as a sequence of char values.
+    /// Use the generic serializer when no custom corpus type is used, since it is
+    /// more efficient. Eg a string value can be serialized as a string instead of
+    /// as a sequence of char values.
     #[inline]
     pub unsafe fn internal_ParseCorpus_IRObject_ref_const_0d9b0(
         this: *const Self,
@@ -942,9 +942,9 @@ impl AggregateOfImpl_array_u8_16_0_89f1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_090a7<T, const require_custom: i32, Inner0, Inner1, U, V, W, X> {
+pub struct internal_AggregateOfImpl_090a7<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, U, V, W, X> {
     pub base: DomainBase<
-        internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>,
+        internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
         T,
         __Cr_tuple_273e7<U, V, W>,
         __Cr_vector_a38e9<__Cr_tuple_273e7<U, V, W>, allocator<__Cr_tuple_273e7<U, V, W>>>,
@@ -1204,9 +1204,9 @@ impl AggregateOfImpl_array_Simd128_2_fa4c {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_3fc51<T, const require_custom: i32, Inner0, Inner1, Inner2, U, V, W, X, Y> {
+pub struct internal_AggregateOfImpl_3fc51<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2, U, V, W, X, Y> {
     pub base: DomainBase<
-        internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+        internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
         T,
         __Cr_tuple_5e5fd<U, V, W, X>,
         __Cr_vector_a38e9<__Cr_tuple_5e5fd<U, V, W, X>, allocator<__Cr_tuple_5e5fd<U, V, W, X>>>,
@@ -2418,9 +2418,9 @@ impl AggregateOfImpl_daa3 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_5d043<T, const require_custom: i32, Inner0, U> {
+pub struct internal_AggregateOfImpl_5d043<T, const REQUIRE_CUSTOM: i32, Inner0, U> {
     pub base: DomainBase<
-        internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+        internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
         T,
         __Cr_tuple_39ed7<U>,
         __Cr_vector_a38e9<__Cr_tuple_39ed7<U>, allocator<__Cr_tuple_39ed7<U>>>,
@@ -8891,7 +8891,7 @@ impl AggregateOfImpl_StructType_1_323a {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_Init_Lambda_67_10499<T, const require_custom: i32, Inner0> {
+pub struct internal_AggregateOfImpl_Init_Lambda_67_10499<T, const REQUIRE_CUSTOM: i32, Inner0> {
     pub prng: *mut BitGenRef,
     pub _of: std::marker::PhantomData<(T, Inner0)>,
 }
@@ -8913,7 +8913,7 @@ pub struct AggregateOfImpl_aa58_Init_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_Init_Lambda_67_b0b37<T, const require_custom: i32, Inner0, Inner1> {
+pub struct internal_AggregateOfImpl_Init_Lambda_67_b0b37<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1> {
     pub prng: *mut BitGenRef,
     pub _of: std::marker::PhantomData<(T, Inner0, Inner1)>,
 }
@@ -8927,7 +8927,7 @@ pub type AggregateOfImpl_501d_Init_Lambda = internal_AggregateOfImpl_Init_Lambda
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_Init_Lambda_67_36627<T, const require_custom: i32, Inner0, Inner1, Inner2> {
+pub struct internal_AggregateOfImpl_Init_Lambda_67_36627<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2> {
     pub prng: *mut BitGenRef,
     pub _of: std::marker::PhantomData<(T, Inner0, Inner1, Inner2)>,
 }
@@ -8967,7 +8967,7 @@ pub type AggregateOfImpl_daa3_Init_Lambda = internal_AggregateOfImpl_Init_Lambda
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_Init_Lambda_67_8c6b5<T, const require_custom: i32, Inner0, Inner1, Inner2, Inner3> {
+pub struct internal_AggregateOfImpl_Init_Lambda_67_8c6b5<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, Inner2, Inner3> {
     pub prng: *mut BitGenRef,
     pub _of: std::marker::PhantomData<(T, Inner0, Inner1, Inner2, Inner3)>,
 }
@@ -10075,10 +10075,10 @@ impl AggregateOfImpl_StructType_1_323a_Init_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_77_6e177<T, const require_custom: i32, Inner0, U> {
-    pub this_: *mut internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_77_6e177<T, const REQUIRE_CUSTOM: i32, Inner0, U> {
+    pub this_: *mut internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
     pub prng: *mut BitGenRef,
-    pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>>,
+    pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>>,
 }
 
 pub type AggregateOfImpl_tuple_string_0_cf4a_InitWithTraversalCtx_Lambda =
@@ -10101,7 +10101,7 @@ pub struct AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda {
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_77_02303<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     U,
@@ -10109,9 +10109,9 @@ pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_77_02303<
     W,
     X,
 > {
-    pub this_: *mut internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>,
+    pub this_: *mut internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
     pub prng: *mut BitGenRef,
-    pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>>,
+    pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
 
@@ -10139,7 +10139,7 @@ pub type AggregateOfImpl_NumType_1_7ad2_InitWithTraversalCtx_Lambda =
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_77_d2c73<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -10147,10 +10147,10 @@ pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_77_d2c73<
     U,
     V,
 > {
-    pub this_: *mut internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, V>,
+    pub this_: *mut internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, V>,
     pub prng: *mut BitGenRef,
     pub ctx: *mut InitTraversalContext<
-        internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, V>,
+        internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, V>,
     >,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, Inner3)>,
 }
@@ -10191,7 +10191,7 @@ pub type AggregateOfImpl_0512_InitWithTraversalCtx_Lambda =
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_77_51191<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -10201,10 +10201,10 @@ pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_77_51191<
     X,
     Y,
 > {
-    pub this_: *mut internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+    pub this_: *mut internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
     pub prng: *mut BitGenRef,
     pub ctx: *mut InitTraversalContext<
-        internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+        internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
     >,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
 }
@@ -12091,14 +12091,14 @@ impl AggregateOfImpl_StructType_1_323a_InitWithTraversalCtx_Lambda {
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_call_Lambda_80_b43a7<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     U,
     V,
 > {
-    pub this_: *mut internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+    pub this_: *mut internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
     pub prng: *mut BitGenRef,
-    pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>>,
+    pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>>,
     pub status: *mut Status,
     pub results: *mut __Cr_tuple_39ed7<V>,
 }
@@ -12126,7 +12126,7 @@ pub struct AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda_call_7372_Lambda {
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_call_Lambda_80_293e9<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     U,
@@ -12137,9 +12137,9 @@ pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_call_Lambda_80_2
     Z,
     T2,
 > {
-    pub this_: *mut internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, Y, Z>,
+    pub this_: *mut internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, Y, Z>,
     pub prng: *mut BitGenRef,
-    pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, Y, Z>>,
+    pub ctx: *mut InitTraversalContext<internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, Y, Z>>,
     pub status: *mut Status,
     pub results: *mut __Cr_tuple_273e7<W, X, T2>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V, W, X)>,
@@ -12173,7 +12173,7 @@ pub type AggregateOfImpl_NumType_1_7ad2_InitWithTraversalCtx_Lambda_call_integra
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_call_Lambda_80_217d9<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -12186,10 +12186,10 @@ pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_call_Lambda_80_2
     Z,
     T2,
 > {
-    pub this_: *mut internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, Z>,
+    pub this_: *mut internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, Z>,
     pub prng: *mut BitGenRef,
     pub ctx: *mut InitTraversalContext<
-        internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, Z>,
+        internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, Z>,
     >,
     pub status: *mut Status,
     pub results: *mut __Cr_tuple_78ba7<V, W, X, Y, T2>,
@@ -12241,7 +12241,7 @@ pub type AggregateOfImpl_0512_InitWithTraversalCtx_Lambda_call_integral_constant
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_call_Lambda_80_067eb<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -12255,10 +12255,10 @@ pub struct internal_AggregateOfImpl_InitWithTraversalCtx_Lambda_call_Lambda_80_0
     T2_2,
     T2_3,
 > {
-    pub this_: *mut internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, T2, T2_2>,
+    pub this_: *mut internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, T2, T2_2>,
     pub prng: *mut BitGenRef,
     pub ctx: *mut InitTraversalContext<
-        internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, T2, T2_2>,
+        internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, T2, T2_2>,
     >,
     pub status: *mut Status,
     pub results: *mut __Cr_tuple_5e5fd<X, Y, Z, T2_3>,
@@ -16645,8 +16645,8 @@ pub const AggregateOfImpl_0be6_Mutate_actual_size: usize = 9;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_Mutate_Lambda_112_1518f<T, const require_custom: i32, Inner0, U> {
-    pub this_: *mut internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+pub struct internal_AggregateOfImpl_Mutate_Lambda_112_1518f<T, const REQUIRE_CUSTOM: i32, Inner0, U> {
+    pub this_: *mut internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
     pub bound: *mut __Cr_tuple_39ed7<*mut U>,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
@@ -16668,9 +16668,9 @@ pub struct AggregateOfImpl_aa58_Mutate_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_Mutate_Lambda_112_56db3<T, const require_custom: i32, Inner0, Inner1, U, V, W, X, Y>
+pub struct internal_AggregateOfImpl_Mutate_Lambda_112_56db3<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, U, V, W, X, Y>
 {
-    pub this_: *mut internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>,
+    pub this_: *mut internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
     pub bound: *mut __Cr_tuple_273e7<*mut U, *mut V, Y>,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
@@ -16701,7 +16701,7 @@ pub type AggregateOfImpl_NumType_1_7ad2_Mutate_Lambda = internal_AggregateOfImpl
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_Mutate_Lambda_112_c0917<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -16714,7 +16714,7 @@ pub struct internal_AggregateOfImpl_Mutate_Lambda_112_c0917<
     Z,
     T2,
 > {
-    pub this_: *mut internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, Z>,
+    pub this_: *mut internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, Z>,
     pub bound: *mut __Cr_tuple_78ba7<*mut V, *mut W, *mut X, *mut Y, T2>,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
@@ -16761,7 +16761,7 @@ pub type AggregateOfImpl_0512_Mutate_Lambda = internal_AggregateOfImpl_Mutate_La
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_Mutate_Lambda_112_880eb<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -16772,7 +16772,7 @@ pub struct internal_AggregateOfImpl_Mutate_Lambda_112_880eb<
     Y,
     Z,
 > {
-    pub this_: *mut internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+    pub this_: *mut internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
     pub bound: *mut __Cr_tuple_5e5fd<*mut U, *mut V, *mut W, Z>,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
@@ -18793,8 +18793,8 @@ impl AggregateOfImpl_StructType_1_323a_Mutate_Lambda {
     }
 }
 
-impl<T: Copy, const require_custom: i32, Inner0: Copy, U: Copy>
-    internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>
+impl<T: Copy, const REQUIRE_CUSTOM: i32, Inner0: Copy, U: Copy>
+    internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>
 {
     #[inline]
     pub unsafe fn UpdateMemoryDictionary(
@@ -18807,8 +18807,8 @@ impl<T: Copy, const require_custom: i32, Inner0: Copy, U: Copy>
         let mut bound = internal_BindAggregate_T_integral_constant_i32_1_276_54fbb::<U>(val, size);
         // Apply UpdateMemoryDictionary to every mutable domain.
         internal_ApplyIndex_Lambda_54_fb35d::<
-            internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_a4b8b<T, require_custom, Inner0, U>,
-        >(internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_a4b8b::<T, require_custom, Inner0, U> {
+            internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_a4b8b<T, REQUIRE_CUSTOM, Inner0, U>,
+        >(internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_a4b8b::<T, REQUIRE_CUSTOM, Inner0, U> {
             this_: this,
             bound: &raw mut bound,
             cmp_tables: &raw mut cmp_tables,
@@ -18818,8 +18818,8 @@ impl<T: Copy, const require_custom: i32, Inner0: Copy, U: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_a4b8b<T, const require_custom: i32, Inner0, U> {
-    pub this_: *mut internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_a4b8b<T, const REQUIRE_CUSTOM: i32, Inner0, U> {
+    pub this_: *mut internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
     pub bound: *mut __Cr_tuple_39ed7<*const U>,
     pub cmp_tables: *mut *const TablesOfRecentCompares,
 }
@@ -18844,7 +18844,7 @@ pub struct AggregateOfImpl_aa58_UpdateMemoryDictionary_Lambda {
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_1f355<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     U,
@@ -18853,7 +18853,7 @@ pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_1f355<
     X,
     Y,
 > {
-    pub this_: *mut internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>,
+    pub this_: *mut internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
     pub bound: *mut __Cr_tuple_273e7<*const U, *const V, Y>,
     pub cmp_tables: *mut *const TablesOfRecentCompares,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
@@ -18884,7 +18884,7 @@ pub type AggregateOfImpl_NumType_1_7ad2_UpdateMemoryDictionary_Lambda =
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_b58dd<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -18897,7 +18897,7 @@ pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_b58dd<
     Z,
     T2,
 > {
-    pub this_: *mut internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, Z>,
+    pub this_: *mut internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, Z>,
     pub bound: *mut __Cr_tuple_78ba7<*const V, *const W, *const X, *const Y, T2>,
     pub cmp_tables: *mut *const TablesOfRecentCompares,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, Inner3, V, W, X, Y)>,
@@ -18945,7 +18945,7 @@ pub type AggregateOfImpl_0512_UpdateMemoryDictionary_Lambda =
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_444df<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -18956,7 +18956,7 @@ pub struct internal_AggregateOfImpl_UpdateMemoryDictionary_Lambda_132_444df<
     Y,
     Z,
 > {
-    pub this_: *mut internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+    pub this_: *mut internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
     pub bound: *mut __Cr_tuple_5e5fd<*const U, *const V, *const W, Z>,
     pub cmp_tables: *mut *const TablesOfRecentCompares,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
@@ -20060,9 +20060,9 @@ pub struct AggregateOfImpl_aa58_GetValue_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_GetValue_Lambda_149_a4a63<T, const require_custom: i32, Inner0, Inner1, U, V, W, X>
+pub struct internal_AggregateOfImpl_GetValue_Lambda_149_a4a63<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, U, V, W, X>
 {
-    pub this_: *const internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>,
+    pub this_: *const internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
     pub value: *const __Cr_tuple_273e7<U, V, W>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
@@ -20080,8 +20080,8 @@ pub type AggregateOfImpl_EdgeSpec_1_4dbe_GetValue_Lambda = internal_AggregateOfI
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_GetValue_Lambda_149_602a1<T, const require_custom: i32, Inner0, U> {
-    pub this_: *const internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+pub struct internal_AggregateOfImpl_GetValue_Lambda_149_602a1<T, const REQUIRE_CUSTOM: i32, Inner0, U> {
+    pub this_: *const internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
     pub value: *const __Cr_tuple_39ed7<U>,
 }
 
@@ -20096,7 +20096,7 @@ pub type AggregateOfImpl_NumType_1_7ad2_GetValue_Lambda = internal_AggregateOfIm
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_GetValue_Lambda_149_77615<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -20110,7 +20110,7 @@ pub struct internal_AggregateOfImpl_GetValue_Lambda_149_77615<
 > {
     pub this_: *const internal_AggregateOfImpl_59aa1<
         T,
-        require_custom,
+        REQUIRE_CUSTOM,
         Inner0,
         Inner1,
         Inner2,
@@ -20181,7 +20181,7 @@ pub type AggregateOfImpl_array_Simd128_4_f915_GetValue_Lambda = internal_Aggrega
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_GetValue_Lambda_149_64653<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -20191,7 +20191,7 @@ pub struct internal_AggregateOfImpl_GetValue_Lambda_149_64653<
     X,
     Y,
 > {
-    pub this_: *const internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+    pub this_: *const internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
     pub value: *const __Cr_tuple_5e5fd<U, V, W, X>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
 }
@@ -21259,7 +21259,7 @@ impl AggregateOfImpl_StructType_1_323a_GetValue_Lambda {
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_FromValue_Lambda_168_78177<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -21270,7 +21270,7 @@ pub struct internal_AggregateOfImpl_FromValue_Lambda_168_78177<
     Y,
 > {
     pub value: *const T,
-    pub this_: *const internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+    pub this_: *const internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
 }
 
@@ -21289,10 +21289,10 @@ pub type AggregateOfImpl_array_Simd128_3_fe02_FromValue_Lambda = internal_Aggreg
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_FromValue_Lambda_168_bebb7<T, const require_custom: i32, Inner0, Inner1, U, V, W, X>
+pub struct internal_AggregateOfImpl_FromValue_Lambda_168_bebb7<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1, U, V, W, X>
 {
     pub value: *const T,
-    pub this_: *const internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>,
+    pub this_: *const internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
 
@@ -21333,9 +21333,9 @@ pub type AggregateOfImpl_ModuleGraphSpec_b23a_FromValue_Lambda = internal_Aggreg
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_FromValue_Lambda_168_f5a6b<T, const require_custom: i32, Inner0, U> {
+pub struct internal_AggregateOfImpl_FromValue_Lambda_168_f5a6b<T, const REQUIRE_CUSTOM: i32, Inner0, U> {
     pub value: *const T,
-    pub this_: *const internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+    pub this_: *const internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
 }
 
 pub type AggregateOfImpl_c116_FromValue_Lambda = internal_AggregateOfImpl_FromValue_Lambda_168_f5a6b<
@@ -21349,7 +21349,7 @@ pub type AggregateOfImpl_c116_FromValue_Lambda = internal_AggregateOfImpl_FromVa
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_FromValue_Lambda_168_9f645<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -21364,7 +21364,7 @@ pub struct internal_AggregateOfImpl_FromValue_Lambda_168_9f645<
     pub value: *const T,
     pub this_: *const internal_AggregateOfImpl_59aa1<
         T,
-        require_custom,
+        REQUIRE_CUSTOM,
         Inner0,
         Inner1,
         Inner2,
@@ -22876,7 +22876,7 @@ impl AggregateOfImpl_StructType_1_323a_FromValue_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_FromValue_Lambda_call_Lambda_171_9daf1<T, const require_custom: i32, Inner0> {
+pub struct internal_AggregateOfImpl_FromValue_Lambda_call_Lambda_171_9daf1<T, const REQUIRE_CUSTOM: i32, Inner0> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(T, Inner0)>,
 }
@@ -22892,7 +22892,7 @@ pub type AggregateOfImpl_tuple_string_0_4be0_FromValue_Lambda_call_integral_cons
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_FromValue_Lambda_call_Lambda_171_d742d<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -22912,7 +22912,7 @@ pub type AggregateOfImpl_ThenExportSpec_1_e32b_FromValue_Lambda_call_e29b_Lambda
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_FromValue_Lambda_call_Lambda_171_d335d<T, const require_custom: i32, Inner0, Inner1>
+pub struct internal_AggregateOfImpl_FromValue_Lambda_call_Lambda_171_d335d<T, const REQUIRE_CUSTOM: i32, Inner0, Inner1>
 {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(T, Inner0, Inner1)>,
@@ -22989,7 +22989,7 @@ pub type AggregateOfImpl_ArrayType_1_e6c3_FromValue_Lambda_call_integral_constan
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_FromValue_Lambda_call_Lambda_171_9387f<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -23439,10 +23439,10 @@ impl AggregateOfImpl_tuple_string_0_4be0_FromValue_Lambda_call_integral_constant
     }
 }
 
-impl<T: Copy, const require_custom: i32, U: Copy, V: Copy, W: Copy>
+impl<T: Copy, const REQUIRE_CUSTOM: i32, U: Copy, V: Copy, W: Copy>
     internal_AggregateOfImpl_FromValue_Lambda_call_Lambda_171_9daf1<
         T,
-        require_custom,
+        REQUIRE_CUSTOM,
         SequenceContainerOfImpl<
             __Cr_vector_a38e9<U, allocator<U>>,
             V,
@@ -24101,9 +24101,9 @@ impl AggregateOfImpl_RecursionGroup_1_5817_FromValue_Lambda_call_42c8_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_eaa01<T, const require_custom: i32, Inner0, U> {
+pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_eaa01<T, const REQUIRE_CUSTOM: i32, Inner0, U> {
     pub result: *mut Status,
-    pub this_: *const internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+    pub this_: *const internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
     pub corpus_value: *const __Cr_tuple_39ed7<U>,
 }
 
@@ -24127,7 +24127,7 @@ pub struct AggregateOfImpl_aa58_ValidateCorpusValue_Lambda {
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_c81eb<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     U,
@@ -24136,7 +24136,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_c81eb<
     X,
 > {
     pub result: *mut Status,
-    pub this_: *const internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>,
+    pub this_: *const internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
     pub corpus_value: *const __Cr_tuple_273e7<U, V, W>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
@@ -24165,7 +24165,7 @@ pub type AggregateOfImpl_NumType_1_7ad2_ValidateCorpusValue_Lambda =
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_64dcb<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -24174,7 +24174,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_64dcb<
     V,
 > {
     pub result: *mut Status,
-    pub this_: *const internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, V>,
+    pub this_: *const internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, V>,
     pub corpus_value: *const U,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, Inner3)>,
 }
@@ -24215,7 +24215,7 @@ pub type AggregateOfImpl_0512_ValidateCorpusValue_Lambda =
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_5b697<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -24226,7 +24226,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_205_5b697<
     Y,
 > {
     pub result: *mut Status,
-    pub this_: *const internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+    pub this_: *const internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
     pub corpus_value: *const __Cr_tuple_5e5fd<U, V, W, X>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
 }
@@ -25975,13 +25975,13 @@ impl AggregateOfImpl_StructType_1_323a_ValidateCorpusValue_Lambda {
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_7c32f<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     U,
 > {
     pub result: *mut Status,
     pub I: *mut integral_constant<usize>,
-    pub this_: *const internal_AggregateOfImpl_5d043<T, require_custom, Inner0, U>,
+    pub this_: *const internal_AggregateOfImpl_5d043<T, REQUIRE_CUSTOM, Inner0, U>,
     pub corpus_value: *const __Cr_tuple_39ed7<U>,
 }
 
@@ -26006,7 +26006,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_0
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_f7b17<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     U,
@@ -26016,7 +26016,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_f
 > {
     pub result: *mut Status,
     pub I: *mut integral_constant<usize>,
-    pub this_: *const internal_AggregateOfImpl_090a7<T, require_custom, Inner0, Inner1, U, V, W, X>,
+    pub this_: *const internal_AggregateOfImpl_090a7<T, REQUIRE_CUSTOM, Inner0, Inner1, U, V, W, X>,
     pub corpus_value: *const __Cr_tuple_273e7<U, V, W>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, U, V)>,
 }
@@ -26045,7 +26045,7 @@ pub type AggregateOfImpl_NumType_1_7ad2_ValidateCorpusValue_Lambda_call_integral
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_2c485<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -26055,7 +26055,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_2
 > {
     pub result: *mut Status,
     pub I: *mut integral_constant<usize>,
-    pub this_: *const internal_AggregateOfImpl_59aa1<T, require_custom, Inner0, Inner1, Inner2, Inner3, U, V>,
+    pub this_: *const internal_AggregateOfImpl_59aa1<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, Inner3, U, V>,
     pub corpus_value: *const U,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, Inner3)>,
 }
@@ -26096,7 +26096,7 @@ pub type AggregateOfImpl_0512_ValidateCorpusValue_Lambda_call_integral_constant_
 #[derive(Clone, Copy)]
 pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_ad9a9<
     T,
-    const require_custom: i32,
+    const REQUIRE_CUSTOM: i32,
     Inner0,
     Inner1,
     Inner2,
@@ -26108,7 +26108,7 @@ pub struct internal_AggregateOfImpl_ValidateCorpusValue_Lambda_call_Lambda_207_a
 > {
     pub result: *mut Status,
     pub I: *mut integral_constant<usize>,
-    pub this_: *const internal_AggregateOfImpl_3fc51<T, require_custom, Inner0, Inner1, Inner2, U, V, W, X, Y>,
+    pub this_: *const internal_AggregateOfImpl_3fc51<T, REQUIRE_CUSTOM, Inner0, Inner1, Inner2, U, V, W, X, Y>,
     pub corpus_value: *const __Cr_tuple_5e5fd<U, V, W, X>,
     pub _of: std::marker::PhantomData<(Inner0, Inner1, Inner2, U, V, W)>,
 }

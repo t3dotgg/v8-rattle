@@ -1321,8 +1321,8 @@ impl CodeAssembler_CheckedNode_MaybeObject_1 {
 }
 
 impl CodeAssembler {
-    // Since TrustedCasts are inherently unsafe the "legitimation" shall document
-    // the reasoning behind its safe use.
+    /// Since TrustedCasts are inherently unsafe the "legitimation" shall document
+    /// the reasoning behind its safe use.
     #[inline]
     pub unsafe fn TrustedCast_AtomRegExpData_RegExpData(
         this: *mut Self,
@@ -4158,7 +4158,7 @@ impl CodeAssembler {
         )
     }
 
-    // Calls
+    /// Calls
     #[inline]
     pub unsafe fn CallRuntime_Object_d691(
         this: *mut Self,
@@ -5632,10 +5632,10 @@ impl CodeAssembler {
         );
     }
 
-    //
-    // If context passed to CallBuiltin is nullptr, it won't be passed to the
-    // builtin.
-    //
+    ///
+    /// If context passed to CallBuiltin is nullptr, it won't be passed to the
+    /// builtin.
+    ///
     #[inline]
     pub unsafe fn CallBuiltin_Object_b1e6(
         this: *mut Self,
@@ -6126,6 +6126,9 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn TailCallBuiltin(this: *mut Self, id: Builtin, context: TNode<Object>) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::TailCallStub(this, &callable.descriptor(), target, context);
@@ -6147,6 +6150,9 @@ impl CodeAssembler {
         args_11: TNode<Object>,
         args_12: TNode<Object>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::TailCallStub_TNode_Object_772d(
@@ -6182,6 +6188,9 @@ impl CodeAssembler {
         args_10: TNode<Object>,
         args_11: TNode<Object>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::TailCallStub_TNode_Object_79b9(
@@ -6215,6 +6224,9 @@ impl CodeAssembler {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::TailCallStub_TNode_Object_426f(
@@ -6246,6 +6258,9 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::TailCallStub_TNode_Object_aba3(
@@ -6262,6 +6277,10 @@ impl CodeAssembler {
             args_9,
         );
     }
+
+    //
+    // If context passed to CallStub is nullptr, it won't be passed to the stub.
+    //
 
     #[inline]
     pub unsafe fn CallStub_Object_29bb(
@@ -6969,8 +6988,8 @@ impl CodeAssembler {
         );
     }
 
-    // A specialized version of CallBuiltin for builtins with JS linkage.
-    // This for example takes care of computing and supplying the argument count.
+    /// A specialized version of CallBuiltin for builtins with JS linkage.
+    /// This for example takes care of computing and supplying the argument count.
     #[inline]
     pub unsafe fn CallJSBuiltin_TNode_Object(
         this: *mut Self,
@@ -6981,6 +7000,9 @@ impl CodeAssembler {
         receiver: TNode<Object>,
         args: TNode<Object>,
     ) -> TNode<Object> {
+        // The receiver is also passed on the stack so needs to be included.
+        // Unimplemented. Add code for switching to the central stack here if
+        // needed. See {CallBuiltin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(1);
         let arity = Self::Int32Constant(this, argc);
@@ -7013,8 +7035,8 @@ impl CodeAssembler {
         ))
     }
 
-    // LINT.IfChange
-    // Call the given JavaScript callable through one of the JS Call builtins.
+    /// LINT.IfChange
+    /// Call the given JavaScript callable through one of the JS Call builtins.
     #[inline]
     pub unsafe fn CallJS(
         this: *mut Self,
@@ -7023,6 +7045,8 @@ impl CodeAssembler {
         function: TNode<Object>,
         receiver: TNode<JSAny>,
     ) -> TNode<JSAny> {
+        // Unimplemented. Add code for switching to the central stack here if
+        // needed. See {CallBuiltin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(0);
         let arity = Self::Int32Constant(this, argc);
@@ -7047,7 +7071,9 @@ impl CodeAssembler {
         ))
     }
 
-    // Construct the given JavaScript callable through a JS Construct builtin.
+    // LINT.ThenChange(/src/codegen/turboshaft-builtins-assembler-inl.h)
+
+    /// Construct the given JavaScript callable through a JS Construct builtin.
     #[inline]
     pub unsafe fn ConstructJS(
         this: *mut Self,
@@ -7056,6 +7082,8 @@ impl CodeAssembler {
         function: TNode<Object>,
         new_target: TNode<JSAny>,
     ) -> TNode<JSAny> {
+        // Consider creating a Builtins::IsAnyConstruct if we ever expect other
+        // Construct builtins here.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(0);
         let arity = Self::Int32Constant(this, argc);
@@ -7096,6 +7124,8 @@ impl CodeAssembler {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) -> TNode<JSAny> {
+        // Consider creating a Builtins::IsAnyConstruct if we ever expect other
+        // Construct builtins here.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(3);
         let arity = Self::Int32Constant(this, argc);
@@ -7136,6 +7166,8 @@ impl CodeAssembler {
         args: TNode<Object>,
         args_6: TNode<Object>,
     ) -> TNode<JSAny> {
+        // Consider creating a Builtins::IsAnyConstruct if we ever expect other
+        // Construct builtins here.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(2);
         let arity = Self::Int32Constant(this, argc);
@@ -7175,6 +7207,8 @@ impl CodeAssembler {
         new_target: TNode<JSAny>,
         args: TNode<Object>,
     ) -> TNode<JSAny> {
+        // Consider creating a Builtins::IsAnyConstruct if we ever expect other
+        // Construct builtins here.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(1);
         let arity = Self::Int32Constant(this, argc);
@@ -7205,7 +7239,7 @@ impl CodeAssembler {
         ))
     }
 
-    // Call to a C function.
+    /// Call to a C function.
     #[inline]
     pub unsafe fn CallCFunction(
         this: *mut Self,
@@ -7220,7 +7254,7 @@ impl CodeAssembler {
         )
     }
 
-    // Call to a C function without a function discriptor on AIX.
+    /// Call to a C function without a function discriptor on AIX.
     #[inline]
     pub unsafe fn CallCFunctionWithoutFunctionDescriptor_bbd1(
         this: *mut Self,
@@ -7258,7 +7292,7 @@ impl CodeAssembler {
         )
     }
 
-    // Call to a C function, while saving/restoring caller registers.
+    /// Call to a C function, while saving/restoring caller registers.
     #[inline]
     pub unsafe fn CallCFunctionWithCallerSavedRegisters_06aa(
         this: *mut Self,

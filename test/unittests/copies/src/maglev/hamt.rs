@@ -32,9 +32,9 @@ impl HAMT<i32, i32> {
         (*this).FindHelper((*this).root_, key, hash, 0)
     }
 
-    // WARNING: This is not symmetrical.
-    // Merges 'other' into 'this'. If a key exists in both, 'f' is called to
-    // resolve the conflict: f(this_value, other_value).
+    /// WARNING: This is not symmetrical.
+    /// Merges 'other' into 'this'. If a key exists in both, 'f' is called to
+    /// resolve the conflict: f(this_value, other_value).
     #[inline]
     pub unsafe fn maglev_merge_into_Lambda_ref_Zone_ptr_HAMT_i32_i32_ref_Lambda_ref_const_189_40ce1(
         this: *const Self,
@@ -158,9 +158,9 @@ impl HAMT<i32, i32> {
         Self::new_Node(Self::MergeIntoRec_0_fn_ref(this, zone, (*this).root_, other.root_, 0, f))
     }
 
-    // Intersects 'this' and 'other'. Only keys present in both trees are kept,
-    // with their values combined via f(this_value, other_value). Shared subtrees
-    // are reused without calling 'f', so f(v, v) must be v.
+    /// Intersects 'this' and 'other'. Only keys present in both trees are kept,
+    /// with their values combined via f(this_value, other_value). Shared subtrees
+    /// are reused without calling 'f', so f(v, v) must be v.
     #[inline]
     pub unsafe fn maglev_intersect_Lambda_ref_Zone_ptr_HAMT_i32_i32_ref_Lambda_ref_const_202_e0d73(
         this: *const Self,
@@ -296,7 +296,7 @@ impl HAMT<i32, i32> {
 
     pub const maglev_kMask_49d8e: i32 = Self::maglev_kWidth_25d06 - 1;
 
-    // Max shift done by the last level (max tree height).
+    /// Max shift done by the last level (max tree height).
     pub const maglev_kMaxShift_5f883: i32 = (size_of::<usize>() * 8 - kBits as usize) as i32;
 
     #[inline]
@@ -406,6 +406,7 @@ impl HAMT<i32, i32> {
         if node.type_() == kLeaf {
             return Self::InsertInLeaf(this, zone, node.AsLeaf(), key, value, hash, shift);
         }
+        // Branch case.
         let branch = node.AsBranch();
         let bit = hash.wrapping_shr(shift as u32) as i32 & Self::maglev_kMask_49d8e;
         let idx = HAMT_Branch::<i32, i32>::get_index(branch, bit);
@@ -489,9 +490,9 @@ impl HAMT<i32, i32> {
         std::ptr::null_mut::<i32>()
     }
 
-    // Merges list2 into list1, i.e. keys that are only in list2 are dropped.
-    // A leaf is only reallocated if its value, or the value of a leaf behind it
-    // in the chain, actually changes.
+    /// Merges list2 into list1, i.e. keys that are only in list2 are dropped.
+    /// A leaf is only reallocated if its value, or the value of a leaf behind it
+    /// in the chain, actually changes.
     #[inline]
     pub unsafe fn maglev_MergeCollisionLists_1_Lambda_ref_Zone_ptr_Leaf_ptr_Leaf_ptr_Lambda_ref_const_465_186b4(
         this: *const Self,
@@ -1150,8 +1151,8 @@ impl HAMT<i32, i32> {
         HAMT_Node::<i32, i32>::new_Branch_ptr(new_branch)
     }
 
-    // Merges the entries of branch into the collision chain list. Leaves are
-    // reused unless their value changes.
+    /// Merges the entries of branch into the collision chain list. Leaves are
+    /// reused unless their value changes.
     #[inline]
     pub unsafe fn maglev_MergeIntoLeaf_1_Lambda_ref_Zone_ptr_Leaf_ptr_Branch_ptr_i32_Lambda_ref_con_545d2(
         this: *const Self,
@@ -1530,6 +1531,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_IntersectDropsNonSharedKeys_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -1573,13 +1575,10 @@ impl HAMT<i32, i32> {
         let brB = b.AsBranch();
         let shared_bits = (*brA).bitmap & (*brB).bitmap;
         {
-            let mut new_children: [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize] = {
-                rt::local!(v_1, [HAMT_Node<i32, i32>; 32]);
-                rt::construct_array(v_1 as *mut HAMT_Node<i32, i32>, 32usize, |e_2| {
-                    *e_2 = HAMT_Node::<i32, i32>::new()
-                });
-                *v_1
-            };
+            rt::local!(new_children, [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize]);
+            rt::construct_array(new_children as *mut HAMT_Node<i32, i32>, rt::len(new_children), |e_1| {
+                *e_1 = HAMT_Node::<i32, i32>::new()
+            });
             let mut new_bitmap: u32 = 0;
             let mut new_count: i32 = 0;
             let mut same_as_a = shared_bits == (*brA).bitmap;
@@ -1601,7 +1600,7 @@ impl HAMT<i32, i32> {
                 same_as_b &= child.op_eq(child_b);
                 if !child.IsNull() {
                     new_bitmap |= 1u32.wrapping_shl(bit as u32);
-                    *(&raw mut new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
+                    *(new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
                     new_count = new_count.wrapping_add(1);
                 }
                 bits &= bits.wrapping_sub(1);
@@ -1615,13 +1614,14 @@ impl HAMT<i32, i32> {
             if same_as_b {
                 return b;
             }
-            if new_count == 1 && new_children[0].type_() == kLeaf && Self::HasSingleHash(new_children[0].AsLeaf()) {
-                return new_children[0];
+            if new_count == 1 && (*new_children)[0].type_() == kLeaf && Self::HasSingleHash((*new_children)[0].AsLeaf())
+            {
+                return (*new_children)[0];
             }
             let res = (*this).NewBranch(zone, new_bitmap, new_count);
             rt::memcpy(
                 &raw mut (*res).children as *mut rt::c_void,
-                &raw mut new_children as *const rt::c_void,
+                new_children as *const rt::c_void,
                 (new_count as usize).wrapping_mul(size_of::<HAMT_Node<i32, i32>>()),
             );
             HAMT_Node::<i32, i32>::new_Branch_ptr(res)
@@ -1638,6 +1638,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_IntersectWithoutChangesDoesNotAllocate_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -1681,13 +1682,10 @@ impl HAMT<i32, i32> {
         let brB = b.AsBranch();
         let shared_bits = (*brA).bitmap & (*brB).bitmap;
         {
-            let mut new_children: [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize] = {
-                rt::local!(v_1, [HAMT_Node<i32, i32>; 32]);
-                rt::construct_array(v_1 as *mut HAMT_Node<i32, i32>, 32usize, |e_2| {
-                    *e_2 = HAMT_Node::<i32, i32>::new()
-                });
-                *v_1
-            };
+            rt::local!(new_children, [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize]);
+            rt::construct_array(new_children as *mut HAMT_Node<i32, i32>, rt::len(new_children), |e_1| {
+                *e_1 = HAMT_Node::<i32, i32>::new()
+            });
             let mut new_bitmap: u32 = 0;
             let mut new_count: i32 = 0;
             let mut same_as_a = shared_bits == (*brA).bitmap;
@@ -1709,7 +1707,7 @@ impl HAMT<i32, i32> {
                 same_as_b &= child.op_eq(child_b);
                 if !child.IsNull() {
                     new_bitmap |= 1u32.wrapping_shl(bit as u32);
-                    *(&raw mut new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
+                    *(new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
                     new_count = new_count.wrapping_add(1);
                 }
                 bits &= bits.wrapping_sub(1);
@@ -1723,13 +1721,14 @@ impl HAMT<i32, i32> {
             if same_as_b {
                 return b;
             }
-            if new_count == 1 && new_children[0].type_() == kLeaf && Self::HasSingleHash(new_children[0].AsLeaf()) {
-                return new_children[0];
+            if new_count == 1 && (*new_children)[0].type_() == kLeaf && Self::HasSingleHash((*new_children)[0].AsLeaf())
+            {
+                return (*new_children)[0];
             }
             let res = (*this).NewBranch(zone, new_bitmap, new_count);
             rt::memcpy(
                 &raw mut (*res).children as *mut rt::c_void,
-                &raw mut new_children as *const rt::c_void,
+                new_children as *const rt::c_void,
                 (new_count as usize).wrapping_mul(size_of::<HAMT_Node<i32, i32>>()),
             );
             HAMT_Node::<i32, i32>::new_Branch_ptr(res)
@@ -1746,6 +1745,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_IntersectWithSubsetReturnsOtherWithoutAllocating_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -1789,13 +1789,10 @@ impl HAMT<i32, i32> {
         let brB = b.AsBranch();
         let shared_bits = (*brA).bitmap & (*brB).bitmap;
         {
-            let mut new_children: [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize] = {
-                rt::local!(v_1, [HAMT_Node<i32, i32>; 32]);
-                rt::construct_array(v_1 as *mut HAMT_Node<i32, i32>, 32usize, |e_2| {
-                    *e_2 = HAMT_Node::<i32, i32>::new()
-                });
-                *v_1
-            };
+            rt::local!(new_children, [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize]);
+            rt::construct_array(new_children as *mut HAMT_Node<i32, i32>, rt::len(new_children), |e_1| {
+                *e_1 = HAMT_Node::<i32, i32>::new()
+            });
             let mut new_bitmap: u32 = 0;
             let mut new_count: i32 = 0;
             let mut same_as_a = shared_bits == (*brA).bitmap;
@@ -1817,7 +1814,7 @@ impl HAMT<i32, i32> {
                 same_as_b &= child.op_eq(child_b);
                 if !child.IsNull() {
                     new_bitmap |= 1u32.wrapping_shl(bit as u32);
-                    *(&raw mut new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
+                    *(new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
                     new_count = new_count.wrapping_add(1);
                 }
                 bits &= bits.wrapping_sub(1);
@@ -1831,13 +1828,14 @@ impl HAMT<i32, i32> {
             if same_as_b {
                 return b;
             }
-            if new_count == 1 && new_children[0].type_() == kLeaf && Self::HasSingleHash(new_children[0].AsLeaf()) {
-                return new_children[0];
+            if new_count == 1 && (*new_children)[0].type_() == kLeaf && Self::HasSingleHash((*new_children)[0].AsLeaf())
+            {
+                return (*new_children)[0];
             }
             let res = (*this).NewBranch(zone, new_bitmap, new_count);
             rt::memcpy(
                 &raw mut (*res).children as *mut rt::c_void,
-                &raw mut new_children as *const rt::c_void,
+                new_children as *const rt::c_void,
                 (new_count as usize).wrapping_mul(size_of::<HAMT_Node<i32, i32>>()),
             );
             HAMT_Node::<i32, i32>::new_Branch_ptr(res)
@@ -1854,6 +1852,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_IntersectCollisions_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -1897,13 +1896,10 @@ impl HAMT<i32, i32> {
         let brB = b.AsBranch();
         let shared_bits = (*brA).bitmap & (*brB).bitmap;
         {
-            let mut new_children: [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize] = {
-                rt::local!(v_1, [HAMT_Node<i32, i32>; 32]);
-                rt::construct_array(v_1 as *mut HAMT_Node<i32, i32>, 32usize, |e_2| {
-                    *e_2 = HAMT_Node::<i32, i32>::new()
-                });
-                *v_1
-            };
+            rt::local!(new_children, [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize]);
+            rt::construct_array(new_children as *mut HAMT_Node<i32, i32>, rt::len(new_children), |e_1| {
+                *e_1 = HAMT_Node::<i32, i32>::new()
+            });
             let mut new_bitmap: u32 = 0;
             let mut new_count: i32 = 0;
             let mut same_as_a = shared_bits == (*brA).bitmap;
@@ -1925,7 +1921,7 @@ impl HAMT<i32, i32> {
                 same_as_b &= child.op_eq(child_b);
                 if !child.IsNull() {
                     new_bitmap |= 1u32.wrapping_shl(bit as u32);
-                    *(&raw mut new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
+                    *(new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
                     new_count = new_count.wrapping_add(1);
                 }
                 bits &= bits.wrapping_sub(1);
@@ -1939,13 +1935,14 @@ impl HAMT<i32, i32> {
             if same_as_b {
                 return b;
             }
-            if new_count == 1 && new_children[0].type_() == kLeaf && Self::HasSingleHash(new_children[0].AsLeaf()) {
-                return new_children[0];
+            if new_count == 1 && (*new_children)[0].type_() == kLeaf && Self::HasSingleHash((*new_children)[0].AsLeaf())
+            {
+                return (*new_children)[0];
             }
             let res = (*this).NewBranch(zone, new_bitmap, new_count);
             rt::memcpy(
                 &raw mut (*res).children as *mut rt::c_void,
-                &raw mut new_children as *const rt::c_void,
+                new_children as *const rt::c_void,
                 (new_count as usize).wrapping_mul(size_of::<HAMT_Node<i32, i32>>()),
             );
             HAMT_Node::<i32, i32>::new_Branch_ptr(res)
@@ -1962,6 +1959,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_IntersectDeepBranchCollapsesToCanonicalLeaf_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -2005,13 +2003,10 @@ impl HAMT<i32, i32> {
         let brB = b.AsBranch();
         let shared_bits = (*brA).bitmap & (*brB).bitmap;
         {
-            let mut new_children: [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize] = {
-                rt::local!(v_1, [HAMT_Node<i32, i32>; 32]);
-                rt::construct_array(v_1 as *mut HAMT_Node<i32, i32>, 32usize, |e_2| {
-                    *e_2 = HAMT_Node::<i32, i32>::new()
-                });
-                *v_1
-            };
+            rt::local!(new_children, [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize]);
+            rt::construct_array(new_children as *mut HAMT_Node<i32, i32>, rt::len(new_children), |e_1| {
+                *e_1 = HAMT_Node::<i32, i32>::new()
+            });
             let mut new_bitmap: u32 = 0;
             let mut new_count: i32 = 0;
             let mut same_as_a = shared_bits == (*brA).bitmap;
@@ -2033,7 +2028,7 @@ impl HAMT<i32, i32> {
                 same_as_b &= child.op_eq(child_b);
                 if !child.IsNull() {
                     new_bitmap |= 1u32.wrapping_shl(bit as u32);
-                    *(&raw mut new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
+                    *(new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
                     new_count = new_count.wrapping_add(1);
                 }
                 bits &= bits.wrapping_sub(1);
@@ -2047,13 +2042,14 @@ impl HAMT<i32, i32> {
             if same_as_b {
                 return b;
             }
-            if new_count == 1 && new_children[0].type_() == kLeaf && Self::HasSingleHash(new_children[0].AsLeaf()) {
-                return new_children[0];
+            if new_count == 1 && (*new_children)[0].type_() == kLeaf && Self::HasSingleHash((*new_children)[0].AsLeaf())
+            {
+                return (*new_children)[0];
             }
             let res = (*this).NewBranch(zone, new_bitmap, new_count);
             rt::memcpy(
                 &raw mut (*res).children as *mut rt::c_void,
-                &raw mut new_children as *const rt::c_void,
+                new_children as *const rt::c_void,
                 (new_count as usize).wrapping_mul(size_of::<HAMT_Node<i32, i32>>()),
             );
             HAMT_Node::<i32, i32>::new_Branch_ptr(res)
@@ -2070,6 +2066,7 @@ impl HAMT<i32, i32> {
         f: Option<unsafe fn(i32, i32) -> i32>,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -2102,13 +2099,10 @@ impl HAMT<i32, i32> {
         let brB = b.AsBranch();
         let shared_bits = (*brA).bitmap & (*brB).bitmap;
         {
-            let mut new_children: [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize] = {
-                rt::local!(v_1, [HAMT_Node<i32, i32>; 32]);
-                rt::construct_array(v_1 as *mut HAMT_Node<i32, i32>, 32usize, |e_2| {
-                    *e_2 = HAMT_Node::<i32, i32>::new()
-                });
-                *v_1
-            };
+            rt::local!(new_children, [HAMT_Node<i32, i32>; Self::maglev_kWidth_25d06 as usize]);
+            rt::construct_array(new_children as *mut HAMT_Node<i32, i32>, rt::len(new_children), |e_1| {
+                *e_1 = HAMT_Node::<i32, i32>::new()
+            });
             let mut new_bitmap: u32 = 0;
             let mut new_count: i32 = 0;
             let mut same_as_a = shared_bits == (*brA).bitmap;
@@ -2123,7 +2117,7 @@ impl HAMT<i32, i32> {
                 same_as_b &= child.op_eq(child_b);
                 if !child.IsNull() {
                     new_bitmap |= 1u32.wrapping_shl(bit as u32);
-                    *(&raw mut new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
+                    *(new_children as *mut HAMT_Node<i32, i32>).offset(new_count as isize) = child;
                     new_count = new_count.wrapping_add(1);
                 }
                 bits &= bits.wrapping_sub(1);
@@ -2137,13 +2131,14 @@ impl HAMT<i32, i32> {
             if same_as_b {
                 return b;
             }
-            if new_count == 1 && new_children[0].type_() == kLeaf && Self::HasSingleHash(new_children[0].AsLeaf()) {
-                return new_children[0];
+            if new_count == 1 && (*new_children)[0].type_() == kLeaf && Self::HasSingleHash((*new_children)[0].AsLeaf())
+            {
+                return (*new_children)[0];
             }
             let res = (*this).NewBranch(zone, new_bitmap, new_count);
             rt::memcpy(
                 &raw mut (*res).children as *mut rt::c_void,
-                &raw mut new_children as *const rt::c_void,
+                new_children as *const rt::c_void,
                 (new_count as usize).wrapping_mul(size_of::<HAMT_Node<i32, i32>>()),
             );
             HAMT_Node::<i32, i32>::new_Branch_ptr(res)
@@ -2160,6 +2155,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_MergeIntoIsLeftJoin_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -2240,6 +2236,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_MergeIntoWithoutChangesDoesNotAllocate_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -2320,6 +2317,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_MergeIntoWithoutChangesDoesNotAllocateWithCollisions_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -2400,6 +2398,7 @@ impl HAMT<i32, i32> {
         f: *mut HAMTTest_MergeIntoWithOneChangeIsAPathCopy_Test_TestBody_Lambda,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {
@@ -2480,6 +2479,7 @@ impl HAMT<i32, i32> {
         f: Option<unsafe fn(i32, i32) -> i32>,
     ) -> HAMT_Node<i32, i32> {
         if a.op_eq(b) {
+            // Always return the left side!
             return a;
         }
         if a.IsNull() || b.IsNull() {

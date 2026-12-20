@@ -575,6 +575,7 @@ impl WasmGCTester {
         sig: *const CanonicalSig,
         packer: *mut CWasmArgumentsPacker,
     ) {
+        // The signature must be canonicalized.
         rt::local!(code_ref_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(code_ref_scope);
         let _code_ref_scope = rt::guard(code_ref_scope);
@@ -1058,6 +1059,7 @@ impl WasmGCTest_RunWasmTurbofan_WasmBasicStruct_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// Test struct.get, ref.as_non_null and ref-typed globals.
 pub unsafe fn RunWasm_WasmRefAsNonNull(execution_tier: TestExecutionTier) {
     rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
@@ -1178,13 +1180,17 @@ pub static WasmGCTest_RunWasmLiftoff_WasmRefAsNonNull_Test_VTABLE: rt::Const<(
 },));
 
 impl WasmGCTest_RunWasmLiftoff_WasmRefAsNonNull_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_WasmRefAsNonNull(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Test struct.get, ref.as_non_null and ref-typed globals.
+        RunWasm_WasmRefAsNonNull(test_execution_tier::kLiftoff);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmGCTest_RunWasmLiftoff_WasmRefAsNonNull_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test struct.get, ref.as_non_null and ref-typed globals.
     }
 }
 
@@ -1278,13 +1284,17 @@ pub static WasmGCTest_RunWasmTurbofan_WasmRefAsNonNull_Test_VTABLE: rt::Const<(
 },));
 
 impl WasmGCTest_RunWasmTurbofan_WasmRefAsNonNull_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_WasmRefAsNonNull(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Test struct.get, ref.as_non_null and ref-typed globals.
+        RunWasm_WasmRefAsNonNull(test_execution_tier::kTurbofan);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmGCTest_RunWasmTurbofan_WasmRefAsNonNull_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test struct.get, ref.as_non_null and ref-typed globals.
     }
 }
 
@@ -1384,6 +1394,7 @@ pub unsafe fn RunWasm_WasmRefAsNonNullSkipCheck(execution_tier: TestExecutionTie
     );
     WasmGCTester::CompileModule(tester);
     let result = WasmGCTester::GetResultObject(tester, kFunc as u32).ToHandleChecked();
+    // Without null checks, ref.as_non_null can actually return null.
     rt::check!(IsWasmNull(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsWasmNull(*result)");
 }
 
@@ -1613,6 +1624,8 @@ pub unsafe fn RunWasm_WasmBrOnNull(execution_tier: TestExecutionTier) {
     let kRefTypes: [ValueType; 1] = [ref_(type_)];
     let kRefNullType = refNull(type_);
     let local_index: u8 = 0;
+    // Branch will be taken.
+    // 42 left on stack outside the block (not 52).
     let kTaken = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -1649,6 +1662,8 @@ pub unsafe fn RunWasm_WasmBrOnNull(execution_tier: TestExecutionTier) {
         },
     );
     let field_index: u8 = 0;
+    // Branch will not be taken.
+    // 52 left on stack outside the block (not 42).
     let kNotTaken = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -1915,6 +1930,8 @@ pub unsafe fn RunWasm_WasmBrOnNonNull(execution_tier: TestExecutionTier) {
     ref_(type_);
     let kRefNullType = refNull(type_);
     let field_index: u8 = 0;
+    // Branch will be taken, and the block will
+    // return struct(52, 62).
     let kTaken = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -1978,6 +1995,8 @@ pub unsafe fn RunWasm_WasmBrOnNonNull(execution_tier: TestExecutionTier) {
             __size_: 50,
         },
     );
+    // Branch will not be taken, and the block
+    // will return struct(11, 22).
     let kNotTaken = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -3275,6 +3294,11 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
         false,
     );
     let other_type_index = other_type.ref_index();
+    // Pipe a struct through a local so it's statically typed
+    // as structref.
+    // The type check fails, so this branch isn't taken.
+    // This branch is taken.
+    // Not executed due to the branch.
     let kTestStructStatic = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -3321,7 +3345,7 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
                 (((221i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((221i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((221i32 >> 28) & ((1 << 7) - 1)) as u8,
-                kExprLocalSet as u8,
+                /* (Final result) - 1 */ kExprLocalSet as u8,
                 0u8,
                 kExprI32Const as u8,
                 ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3366,6 +3390,11 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
             __size_: 77,
         },
     );
+    // Pipe a struct through a local so it's statically typed as
+    // structref.
+    // The type check fails, so this branch isn't taken.
+    // This branch is taken.
+    // Not executed due to the branch.
     let kTestStructStaticNull = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -3412,7 +3441,7 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
                 (((221i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
                 (((221i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((221i32 >> 28) & ((1 << 7) - 1)) as u8,
-                kExprLocalSet as u8,
+                /* (Final result) - 1 */ kExprLocalSet as u8,
                 0u8,
                 kExprI32Const as u8,
                 ((1i32 & ((1 << 7) - 1)) | 0x80) as u8,
@@ -3457,6 +3486,7 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
             __size_: 77,
         },
     );
+    // Not taken for nullref.
     let kTestNull = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -3467,7 +3497,7 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
         },
         initializer_list::<u8> {
             __begin_: &[
-                kExprBlock as u8,
+                /* Traps */ kExprBlock as u8,
                 if ValueType::RefNull(type_).base.kind() == kRef { kRefCode } else { kRefNullCode },
                 (HeapType::code(&ValueType::RefNull(type_).heap_type()) & 0x7f) as u8,
                 kExprI32Const as u8,
@@ -3478,7 +3508,7 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
                 ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 0u8,
-                kExprLocalGet as u8,
+                /* Put a nullref onto the value stack. */ kExprLocalGet as u8,
                 1u8,
                 kGCPrefix as u8,
                 kExprBrOnCast as u8,
@@ -3499,6 +3529,7 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
         },
     );
     // "br_on_cast null" also branches on null, treating it as a successful cast.
+    // Taken for nullref with br_on_cast null.
     let kTestNullNull = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -3520,7 +3551,7 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
                 ((111i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprLocalSet as u8,
                 0u8,
-                kExprLocalGet as u8,
+                /* Put a nullref onto the value stack. */ kExprLocalGet as u8,
                 1u8,
                 kGCPrefix as u8,
                 kExprBrOnCast as u8,
@@ -3540,6 +3571,11 @@ pub unsafe fn RunWasm_BrOnCast(execution_tier: TestExecutionTier) {
             __size_: 27,
         },
     );
+    // The inner block should take the early branch with a struct
+    // on the stack.
+    // Returning 123 is the unreachable failure case.
+    // The outer block catches the struct left behind by the inner block
+    // and reads its field.
     let kTypedAfterBranch = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -4389,6 +4425,10 @@ pub unsafe fn RunWasm_WasmRefEq(execution_tier: TestExecutionTier) {
     let kRefTypes: [ValueType; 1] = [ref_(type_)];
     let kRefNullType = refNull(type_);
     let local_index: u8 = 0;
+    // true
+    // false
+    // false
+    // true
     let kFunc = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -7457,7 +7497,7 @@ pub unsafe fn RunWasm_WasmArrayCopy(execution_tier: TestExecutionTier) {
     }
     WasmGCTester::CheckHasThrown(tester, kOobSource as u32, rt::EMPTY.as_ptr());
     WasmGCTester::CheckHasThrown(tester, kOobDestination as u32, rt::EMPTY.as_ptr());
-    WasmGCTester::CheckResult(tester, kZeroLength as u32, 0);
+    WasmGCTester::CheckResult(tester, kZeroLength as u32, 0); // Does not throw.
 }
 
 #[repr(C)]
@@ -10043,6 +10083,8 @@ impl WasmGCTest_RunWasmTurbofan_CallRef_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// Test that calling a function expecting any ref accepts the abstract null
+/// type argument (nullref, nullfuncref, nullexternref).
 pub unsafe fn RunWasm_CallAbstractNullTypeImplicitConversion(execution_tier: TestExecutionTier) {
     let struct0 = HeapType::Index(
         ModuleTypeIndex { base: TypeIndex { index: 0 } },
@@ -10063,43 +10105,54 @@ pub unsafe fn RunWasm_CallAbstractNullTypeImplicitConversion(execution_tier: Tes
         kAnySubtype,
     );
     let null_ref_types: [RunWasm_CallAbstractNullTypeImplicitConversion_Struct; 11] = [
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: kWasmFuncRef.base.to_ValueType(),
             sub_type_code: kNoFuncCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: kWasmEqRef.base.to_ValueType(),
             sub_type_code: kNoneCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: kWasmI31Ref.base.to_ValueType(),
             sub_type_code: kNoneCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: kWasmStructRef.base.to_ValueType(),
             sub_type_code: kNoneCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: kWasmArrayRef.base.to_ValueType(),
             sub_type_code: kNoneCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: kWasmAnyRef.base.to_ValueType(),
             sub_type_code: kNoneCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: kWasmExternRef.base.to_ValueType(),
             sub_type_code: kNoExternCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: kWasmExnRef.base.to_ValueType(),
             sub_type_code: kNoExnCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: refNull(struct0),
             sub_type_code: kNoneCode,
         },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct { super_type: refNull(array1), sub_type_code: kNoneCode },
+        /* -- */
         RunWasm_CallAbstractNullTypeImplicitConversion_Struct {
             super_type: refNull(func2),
             sub_type_code: kNoFuncCode,
@@ -10202,6 +10255,8 @@ pub static WasmGCTest_RunWasmLiftoff_CallAbstractNullTypeImplicitConversion_Test
 
 impl WasmGCTest_RunWasmLiftoff_CallAbstractNullTypeImplicitConversion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that calling a function expecting any ref accepts the abstract null
+        // type argument (nullref, nullfuncref, nullexternref).
         RunWasm_CallAbstractNullTypeImplicitConversion(test_execution_tier::kLiftoff);
     }
 
@@ -10211,6 +10266,8 @@ impl WasmGCTest_RunWasmLiftoff_CallAbstractNullTypeImplicitConversion_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmGCTest_RunWasmLiftoff_CallAbstractNullTypeImplicitConversion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that calling a function expecting any ref accepts the abstract null
+        // type argument (nullref, nullfuncref, nullexternref).
     }
 }
 
@@ -10309,6 +10366,8 @@ pub static WasmGCTest_RunWasmTurbofan_CallAbstractNullTypeImplicitConversion_Tes
 
 impl WasmGCTest_RunWasmTurbofan_CallAbstractNullTypeImplicitConversion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that calling a function expecting any ref accepts the abstract null
+        // type argument (nullref, nullfuncref, nullexternref).
         RunWasm_CallAbstractNullTypeImplicitConversion(test_execution_tier::kTurbofan);
     }
 
@@ -10318,6 +10377,8 @@ impl WasmGCTest_RunWasmTurbofan_CallAbstractNullTypeImplicitConversion_Test {
         *(this as *mut *const rt::Table) =
             &raw const WasmGCTest_RunWasmTurbofan_CallAbstractNullTypeImplicitConversion_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that calling a function expecting any ref accepts the abstract null
+        // type argument (nullref, nullfuncref, nullexternref).
     }
 }
 
@@ -12342,6 +12403,8 @@ impl WasmGCTest_RunWasmTurbofan_AbstractTypeChecks_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// This flushed out a few bugs, so it serves as a regression test. It can also
+/// be modified (made to run longer) to measure performance of casts.
 pub unsafe fn RunWasm_CastsBenchmark(execution_tier: TestExecutionTier) {
     rt::local!(tester, WasmGCTester);
     WasmGCTester::ctor(tester, execution_tier);
@@ -12376,6 +12439,14 @@ pub unsafe fn RunWasm_CastsBenchmark(execution_tier: TestExecutionTier) {
         WasmGCTester::AddGlobal(tester, ValueType::RefNull(list_type), true, WasmInitExpr::RefNullConst(list_type));
     let kListLength: u32 = 1024;
     let i: u32 = 0;
+    // List = new eqref[kListLength];
+    // for (int i = 0; i < kListLength; ) {
+    //   List[i] = new Super(i);
+    //   i++;
+    //   List[i] = new Sub(i, 0);
+    //   i++;
+    // }
+    // return 42;  // Dummy value, due to test framework.
     let Prepare = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -12461,10 +12532,15 @@ pub unsafe fn RunWasm_CastsBenchmark(execution_tier: TestExecutionTier) {
             __size_: 72,
         },
     );
-    let sum: u32 = 1;
+    let sum: u32 = 1; // Index of the local.
     let list: u32 = 2;
     let kLoops: u32 = 2;
     let kIterations = kLoops.wrapping_mul(kListLength);
+    // sum = 0;
+    // for (int i = 0; i < kIterations; i++) {
+    //   sum += ref.cast<super>(List[i & kListLength]).x
+    // }
+    // return sum;
     let Main = WasmGCTester::DefineFunction(
         tester,
         TestSignatures::i_v(),
@@ -12589,13 +12665,19 @@ pub static WasmGCTest_RunWasmLiftoff_CastsBenchmark_Test_VTABLE: rt::Const<(
 },));
 
 impl WasmGCTest_RunWasmLiftoff_CastsBenchmark_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_CastsBenchmark(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // This flushed out a few bugs, so it serves as a regression test. It can also
+        // be modified (made to run longer) to measure performance of casts.
+        RunWasm_CastsBenchmark(test_execution_tier::kLiftoff);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmGCTest_RunWasmLiftoff_CastsBenchmark_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This flushed out a few bugs, so it serves as a regression test. It can also
+        // be modified (made to run longer) to measure performance of casts.
     }
 }
 
@@ -12689,13 +12771,19 @@ pub static WasmGCTest_RunWasmTurbofan_CastsBenchmark_Test_VTABLE: rt::Const<(
 },));
 
 impl WasmGCTest_RunWasmTurbofan_CastsBenchmark_Test {
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_CastsBenchmark(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // This flushed out a few bugs, so it serves as a regression test. It can also
+        // be modified (made to run longer) to measure performance of casts.
+        RunWasm_CastsBenchmark(test_execution_tier::kTurbofan);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const WasmGCTest_RunWasmTurbofan_CastsBenchmark_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This flushed out a few bugs, so it serves as a regression test. It can also
+        // be modified (made to run longer) to measure performance of casts.
     }
 }
 
@@ -13113,7 +13201,7 @@ pub unsafe fn RunWasm_GCTables(execution_tier: TestExecutionTier) {
                 ((2i32 >> 28) & ((1 << 7) - 1)) as u8,
                 kExprRefFunc as u8,
                 sub_func,
-                kExprTableSet as u8,
+                /* -- */ kExprTableSet as u8,
                 0u8,
                 kExprI32Const as u8,
                 ((0i32 & ((1 << 7) - 1)) | 0x80) as u8,

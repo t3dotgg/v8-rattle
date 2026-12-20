@@ -179,9 +179,9 @@ impl LazyCompileDispatcherTest {
 pub struct DeferredPostJob {
     pub job_task_: __Cr_unique_ptr_JobTask_1a2db,
     pub priority_: TaskPriority,
-    // Non-owning pointer to the handle returned by PostJob. The handle holds
-    // a pointer to this instance, and registers/deregisters itself on
-    // constuction/destruction.
+    /// Non-owning pointer to the handle returned by PostJob. The handle holds
+    /// a pointer to this instance, and registers/deregisters itself on
+    /// constuction/destruction.
     pub deferred_handle_: *mut DeferredPostJob_DeferredJobHandle,
     pub real_handle_: unique_ptr_JobHandle,
     pub was_cancelled_: bool,
@@ -400,11 +400,11 @@ pub struct MockPlatform {
     pub base: Platform,
     pub time_: f64,
     pub time_step_: f64,
-    // The posted JobTask.
+    /// The posted JobTask.
     pub deferred_post_job_: DeferredPostJob,
-    // The posted idle task.
+    /// The posted idle task.
     pub idle_task_: unique_ptr_IdleTask,
-    // Protects idle_task_.
+    /// Protects idle_task_.
     pub idle_task_mutex_: Mutex,
     pub tracing_controller_: *mut TracingController,
 }
@@ -781,7 +781,7 @@ impl MockPlatform_MockForegroundTaskRunner {
 
     #[inline]
     pub unsafe fn PostTaskImpl(this: *mut Self, mut p1: __Cr_unique_ptr_Task_abff1, p2: *const SourceLocation) {
-        let unused_ = rt::guard(&raw mut p1);
+        let _unnamed = rt::guard(&raw mut p1);
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -791,7 +791,7 @@ impl MockPlatform_MockForegroundTaskRunner {
         mut p1: __Cr_unique_ptr_Task_abff1,
         p2: *const SourceLocation,
     ) {
-        let unused_ = rt::guard(&raw mut p1);
+        let _unnamed = rt::guard(&raw mut p1);
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -802,7 +802,7 @@ impl MockPlatform_MockForegroundTaskRunner {
         p2: f64,
         p3: *const SourceLocation,
     ) {
-        let unused_ = rt::guard(&raw mut p1);
+        let _unnamed = rt::guard(&raw mut p1);
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -1503,6 +1503,7 @@ impl LazyCompileDispatcherTest_FinishNow_Test {
                 return;
             }
         }
+        // Finishing removes the SFI from the queue.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -1875,6 +1876,8 @@ impl LazyCompileDispatcherTest_CompileAndFinalize_Test {
         }
         // Run compile steps.
         MockPlatform::RunJobTasksAndBlock(platform, V8::GetCurrentPlatform());
+        // Since we haven't yet finalized the job, it should be enqueued for
+        // finalization and waiting for an idle task.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -2635,6 +2638,7 @@ impl LazyCompileDispatcherTest_IdleTaskNoIdleTime_Test {
                 return;
             }
         }
+        // Job should be ready to finalize.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -4519,6 +4523,7 @@ impl LazyCompileDispatcherTest_FinishNowWithWorkerTask_Test {
                 return;
             }
         }
+        // Finishing removes the SFI from the queue.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(LazyCompileDispatcher::IsEnqueued(
@@ -5936,6 +5941,7 @@ impl LazyCompileDispatcherTest_AbortJobNotStarted_Test {
             dispatcher,
             DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(shared),
         );
+        // Aborting removes the job from the queue.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -6374,6 +6380,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
             Semaphore::Signal(&raw mut (*dispatcher).semaphore_for_testing_);
         }
         MockPlatform::BlockUntilComplete(platform);
+        // Job should have finished running and then been aborted.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -6584,6 +6591,7 @@ impl LazyCompileDispatcherTest_AbortJobAlreadyStarted_Test {
         }
         // Runt the pending idle task
         MockPlatform::RunIdleTask(platform, 1000.0, 0.0);
+        // Aborting removes the SFI from the queue.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(

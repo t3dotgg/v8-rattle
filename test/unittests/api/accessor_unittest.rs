@@ -69,7 +69,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// The goal is to avoid the callback.
+/// The goal is to avoid the callback.
 pub unsafe fn UnreachableCallback(info: *const FunctionCallbackInfo<Value>) {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
@@ -157,6 +157,7 @@ impl AccessorTest_CachedAccessor_Test {
                 WithDefaultPlatformMixin<Test>,
             >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
+        // Install the private property on the instance.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -192,6 +193,7 @@ impl AccessorTest_CachedAccessor_Test {
             V8_Fatal,
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
+        // Access cached accessor.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"obj.draft\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.draft".as_ptr()));
@@ -213,6 +215,7 @@ impl AccessorTest_CachedAccessor_Test {
                 }
             }
         }
+        // Set hidden property.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -249,6 +252,7 @@ impl AccessorTest_CachedAccessor_Test {
                 }
             }
         }
+        // Stress the accessor to use the IC.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsStringMatcherP_const_i8_ptr>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_f5b12(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsStringMatcherP_const_i8_ptr>(IsString_const_i8_ptr(c"Shhh, I'm private!".as_ptr())), c"RunJS(\"var result = '';\" \"for (var i = 0; i < 10; ++i) { \" \"  result = obj.draft; \" \"} \" \"result; \")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var result = '';for (var i = 0; i < 10; ++i) {   result = obj.draft; } result; ".as_ptr()));
@@ -391,6 +395,9 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
                 c"Foo#draft".as_ptr(),
             ),
         );
+        // Install the private property on the template.
+        // foo->SetPrivate(priv, v8::Undefined(isolate));
+
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const foo) as *mut Template,
             Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
@@ -416,6 +423,7 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
                 WithDefaultPlatformMixin<Test>,
             >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
+        // Install the private property on the instance.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -451,6 +459,7 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
             V8_Fatal,
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
+        // Access surrogate accessor.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"obj.draft\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.draft".as_ptr()));
@@ -472,6 +481,7 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
                 }
             }
         }
+        // Set hidden property.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -509,6 +519,7 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
                 }
             }
         }
+        // Reset hidden property.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -586,6 +597,7 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
                 }
             }
         }
+        // Reset hidden property.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -796,6 +808,7 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let obj = Context::Global(Local::<Context>::op_arrow(&raw const ctx));
+        // Install the private property on the instance.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -816,6 +829,7 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, ctx);
             let _context_scope = rt::guard(context_scope);
+            // Access surrogate accessor.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"draft\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"draft".as_ptr()));
@@ -837,6 +851,7 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
                     }
                 }
             }
+            // Set hidden property.
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                     Local::<Object>::op_arrow(&raw const obj),
@@ -879,6 +894,7 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
                     }
                 }
             }
+            // Reset hidden property.
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                     Local::<Object>::op_arrow(&raw const obj),
@@ -966,6 +982,7 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
                     }
                 }
             }
+            // Reset hidden property.
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                     Local::<Object>::op_arrow(&raw const obj),
@@ -1202,6 +1219,8 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
         );
         let obj = Context::Global(Local::<Context>::op_arrow(&raw const ctx));
         *cached_accessor_setter_call_count.p() = 0;
+        // Write the cache a few times so that its PropertyCell leaves the kConstant
+        // state and becomes kMutable.
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
@@ -1252,6 +1271,8 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
             Context_Scope::ctor(context_scope, ctx);
             let _context_scope = rt::guard(context_scope);
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"function f(v) { globalThis.draft = v; }%PrepareFunctionForOptimization(f);f(1); f(2);%OptimizeMaglevOnNextCall(f);f(3);%OptimizeFunctionOnNextCall(f);f(4);".as_ptr());
+            // The setter must have been invoked for every store, and the private cache
+            // value must be untouched by the stores.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(4, *cached_accessor_setter_call_count.p());
             rt::check!(_cmp, V8_Fatal, c"4 == cached_accessor_setter_call_count");
             {
@@ -2001,7 +2022,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
     }
 }
 
-// Getter return value should be non-null to trigger lazy property paths.
+/// Getter return value should be non-null to trigger lazy property paths.
 pub unsafe fn Getter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ReturnValue::<Value>::Set_T::<String_>(
         &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
@@ -2038,6 +2059,7 @@ pub unsafe fn Setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo
 
 pub unsafe fn EmptyCallback(info: *const FunctionCallbackInfo<Value>) {}
 
+/// Re-declaration of non-configurable accessors should throw.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_RedeclareAccessor_Test {
@@ -2081,6 +2103,7 @@ impl AccessorTest_RedeclareAccessor_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_RedeclareAccessor_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Re-declaration of non-configurable accessors should throw.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2320,6 +2343,7 @@ pub unsafe fn CheckSideEffectFreeAccesses(
         let _try_catch = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(isolate, call_getter, evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, true).IsEmpty(), V8_Fatal, c"EvaluateGlobal( isolate, call_getter, v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect, true) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        // Ensure that IC state progresses.
         rt::check!(
             !Script::Run(Local::<Script>::op_arrow(&raw const func), context).IsEmpty(),
             V8_Fatal,
@@ -2338,6 +2362,7 @@ pub unsafe fn CheckSideEffectFreeAccesses(
         let _try_catch_2 = rt::guard(try_catch);
         rt::check!(EvaluateGlobal(isolate, call_setter, evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, true).IsEmpty(), V8_Fatal, c"EvaluateGlobal( isolate, call_setter, v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect, true) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
+        // Ensure that IC state progresses.
         rt::check!(
             !Script::Run(Local::<Script>::op_arrow(&raw const func), context).IsEmpty(),
             V8_Fatal,
@@ -3208,6 +3233,7 @@ impl AccessorTest_NativeAccessorsWithSideEffects_Test {
     }
 }
 
+/// Accessors can be allowlisted as side-effect-free via SetNativeDataProperty.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_AccessorSetHasNoSideEffect_Test {
@@ -3251,6 +3277,7 @@ impl AccessorTest_AccessorSetHasNoSideEffect_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_AccessorSetHasNoSideEffect_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Accessors can be allowlisted as side-effect-free via SetNativeDataProperty.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3441,6 +3468,8 @@ impl AccessorTest_AccessorSetHasNoSideEffect_Test {
     }
 }
 
+/// Set accessors can be allowlisted as side-effect-free via
+/// SetNativeDataProperty.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
@@ -3487,6 +3516,8 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Set accessors can be allowlisted as side-effect-free via
+        // SetNativeDataProperty.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3800,6 +3831,7 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test {
     }
 }
 
+/// Accessors can be allowlisted as side-effect-free via SetNativeDataProperty.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
@@ -3846,6 +3878,7 @@ impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Accessors can be allowlisted as side-effect-free via SetNativeDataProperty.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4037,6 +4070,7 @@ impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
     }
 }
 
+/// Accessors can be allowlisted as side-effect-free via SetLazyDataProperty.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
@@ -4083,6 +4117,7 @@ impl AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Accessors can be allowlisted as side-effect-free via SetLazyDataProperty.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

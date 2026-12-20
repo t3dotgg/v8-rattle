@@ -184,7 +184,7 @@ use crate::third_party::inspector_protocol::crdtp::status::Status;
 impl ContainerPrinter {
     #[inline]
     pub unsafe fn PrintValue_array_i8_4_void(container: *const __Cr_array_b7f31<i8, 4>, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(
@@ -194,6 +194,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -214,7 +215,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_map_i32_i32_void(container: *const map_i32_i32, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = map_i32_i32::begin_const::<__tree_node___value_type_i32_i32_void_ptr>(container);
@@ -225,6 +226,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -244,7 +246,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_map_UseCounterFeature_i32_void(container: *const map_u32_i32, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = map_u32_i32::begin_const::<__tree_node___value_type_u32_i32_void_ptr>(container);
@@ -257,6 +259,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -276,7 +279,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_set_i32_void(container: *const set_i32, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(container);
@@ -286,6 +289,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -305,7 +309,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_set_usize_void(container: *const set_usize, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = set_usize::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<usize, usize>>(container);
@@ -315,6 +319,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -336,7 +341,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_set_void_ptr_void(container: *const set_void_ptr, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 =
@@ -350,6 +355,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -369,13 +375,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_span_const_i32_void(container: *const __Cr_span_af3c9<i32, *const i32>, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each((*container).begin().__i_, (*container).__Cr_end_const_2c54d().__i_) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -394,13 +401,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_span_i32_void(container: *const __Cr_span_af3c9<i32, *mut i32>, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each((*container).begin().__i_, (*container).__Cr_end_const_0c91f().__i_) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -419,7 +427,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_unordered_set_string_void(container: *const unordered_set_string, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = unordered_set_string::__Cr_begin_const_3158d(container);
@@ -429,6 +437,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -448,13 +457,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_vector_i32_void(container: *const vector_i32, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(vector_i32::begin_const(container).__i_, vector_i32::end_const(container).__i_) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -473,7 +483,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_vector_pair_i32_i32_void(container: *const vector_pair_i32_i32, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in
@@ -482,6 +492,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -500,13 +511,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_vector_string_void(container: *const vector_string, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(vector_string::begin_const(container).__i_, vector_string::end_const(container).__i_) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -525,13 +537,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_vector_u8_void(container: *const vector_JsType, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(vector_JsType::begin_const(container).__i_, vector_JsType::end_const(container).__i_) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -550,13 +563,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_vector_u32_void(container: *const vector_BigO, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(vector_BigO::begin_const(container).__i_, vector_BigO::end_const(container).__i_) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -577,13 +591,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_vector_u16_void(container: *const vector_u16, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(vector_u16::begin_const(container).__i_, vector_u16::end_const(container).__i_) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -602,7 +617,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_vector_SnapshotScopeId_void(container: *const vector_SnapshotScopeId, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(
@@ -612,6 +627,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -630,7 +646,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_vector_Tagged_Object_void(container: *const vector_Tagged_Object, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in
@@ -639,6 +655,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -657,13 +674,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_Vector_const_i8_void(container: *const base_Vector_d161b<i8>, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each((*container).begin(), (*container).end()) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -684,13 +702,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_Vector_const_i32_void(container: *const base_Vector_d161b<i32>, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each((*container).begin(), (*container).end()) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -709,13 +728,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_Vector_const_u8_void(container: *const base_Vector_d161b<u8>, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each((*container).begin(), (*container).end()) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -734,13 +754,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_Vector_i32_void(container: *const base_Vector_02473<i32>, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each((*container).begin(), (*container).end()) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -759,13 +780,14 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_BasicBlock_void(container: *const BasicBlock, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(BasicBlock::begin_const(container), BasicBlock::end_const(container)) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -784,7 +806,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_Inputs_void(container: *const Node_Inputs, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = (*container).begin();
@@ -794,6 +816,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -813,7 +836,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_Uses_void(container: *const Node_Uses, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = (*container).begin();
@@ -823,6 +846,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -842,7 +866,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_BitMask_u32_16_void(container: *const BitMask_u32_16, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = (*container).begin();
@@ -852,6 +876,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -871,7 +896,7 @@ impl ContainerPrinter {
 
     #[inline]
     pub unsafe fn PrintValue_BitMask_usize_8_3_void(container: *const BitMask_usize_8_3, os: *mut ostream) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         let mut begin_1 = (*container).begin();
@@ -881,6 +906,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -1527,15 +1553,15 @@ impl StreamPrinter {
     }
 }
 
-// Select the best printer in the following order:
-//  - Print containers (they have begin/end/etc).
-//  - Print function pointers.
-//  - Print object pointers.
-//  - Print protocol buffers.
-//  - Use the stream operator, if available.
-//  - Print types convertible to intmax_t.
-//  - Print types convertible to StringView, if available.
-//  - Fallback to printing the raw bytes of the object.
+/// Select the best printer in the following order:
+///  - Print containers (they have begin/end/etc).
+///  - Print function pointers.
+///  - Print object pointers.
+///  - Print protocol buffers.
+///  - Use the stream operator, if available.
+///  - Print types convertible to intmax_t.
+///  - Print types convertible to StringView, if available.
+///  - Fallback to printing the raw bytes of the object.
 pub unsafe fn PrintWithFallback_const_void_ptr(value: *const rt::c_void, os: *mut ostream) {
     PointerPrinter::PrintValue_const_void(value, os);
 }
@@ -2387,14 +2413,14 @@ impl internal_FormatForComparison_e6b9b {
     }
 }
 
-// Formats a comparison assertion (e.g. ASSERT_EQ, EXPECT_LT, and etc)
-// operand to be used in a failure message.  The type (but not value)
-// of the other operand may affect the format.  This allows us to
-// print a char* as a raw pointer when it is compared against another
-// char* or void*, and print it as a C string when it is compared
-// against an std::string object, for example.
-//
-// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+/// Formats a comparison assertion (e.g. ASSERT_EQ, EXPECT_LT, and etc)
+/// operand to be used in a failure message.  The type (but not value)
+/// of the other operand may affect the format.  This allows us to
+/// print a char* as a raw pointer when it is compared against another
+/// char* or void*, and print it as a C string when it is compared
+/// against an std::string object, for example.
+///
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 pub unsafe fn FormatForComparisonFailureMessage_i8_ptr_string(ret: *mut string, value: *mut i8, p2: *const string) {
     FormatForComparison_i8_ptr_string::Format(ret, value);
 }
@@ -3011,17 +3037,17 @@ pub unsafe fn FormatForComparisonFailureMessage_usize_usize(ret: *mut string, va
     internal_FormatForComparison_e6b9b::internal_Format_usize_ref_4e6f3(ret, value);
 }
 
-// Prints the given value using the << operator if it has one;
-// otherwise prints the bytes in it.  This is what
-// UniversalPrinter<T>::Print() does when PrintTo() is not specialized
-// or overloaded for type T.
-//
-// A user can override this behavior for a class type Foo by defining
-// an overload of PrintTo() in the namespace where Foo is defined.  We
-// give the user this option as sometimes defining a << operator for
-// Foo is not desirable (e.g. the coding style may prevent doing it,
-// or there is already a << operator but it doesn't do what the user
-// wants).
+/// Prints the given value using the << operator if it has one;
+/// otherwise prints the bytes in it.  This is what
+/// UniversalPrinter<T>::Print() does when PrintTo() is not specialized
+/// or overloaded for type T.
+///
+/// A user can override this behavior for a class type Foo by defining
+/// an overload of PrintTo() in the namespace where Foo is defined.  We
+/// give the user this option as sometimes defining a << operator for
+/// Foo is not desirable (e.g. the coding style may prevent doing it,
+/// or there is already a << operator but it doesn't do what the user
+/// wants).
 pub unsafe fn PrintTo_const_void_ptr(value: *const rt::c_void, os: *mut ostream) {
     PrintWithFallback_const_void_ptr(value, os);
 }
@@ -3408,8 +3434,11 @@ pub unsafe fn PrintTo_u32(value: *const u32, os: *mut ostream) { PrintWithFallba
 
 pub unsafe fn PrintTo_usize(value: *const usize, os: *mut ostream) { PrintWithFallback_usize(value, os); }
 
-// Prints the given number of elements in an array, without printing
-// the curly braces.
+// Overload for C arrays.  Multi-dimensional arrays are printed
+// properly.
+
+/// Prints the given number of elements in an array, without printing
+/// the curly braces.
 pub unsafe fn PrintRawArrayTo_u32(a: *const u32, count: usize, os: *mut ostream) {
     crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::UniversalPrint_u32(*a.add(0), os);
     let mut i: usize = 1;
@@ -3903,7 +3932,7 @@ pub unsafe fn PrintTo_ValueType_SharedFlag(t: *const tuple_ValueType_SharedFlag,
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
 }
 
-// Overload for std::pair.
+/// Overload for std::pair.
 pub unsafe fn PrintTo_const_UseCounterFeature_i32(value: *const pair<u32, i32>, os: *mut ostream) {
     op_shl_char_traits_i8(os, b'(' as i8);
     // We cannot use UniversalPrint(value.first, os) here, as T1 may be
@@ -3935,9 +3964,9 @@ pub unsafe fn PrintTo_VariableAllocationInfo_i32(value: *const pair<i32, i32>, o
 }
 
 impl internal_UniversalPrinter_13655 {
-    // Note: we deliberately don't call this PrintTo(), as that name
-    // conflicts with ::testing::internal::PrintTo in the body of the
-    // function.
+    /// Note: we deliberately don't call this PrintTo(), as that name
+    /// conflicts with ::testing::internal::PrintTo in the body of the
+    /// function.
     #[inline]
     pub unsafe fn internal_Print_i8_ptr_ref_ostream_ptr_3ce65(value: *mut i8, os: *mut ostream) {
         // By default, ::testing::internal::PrintTo() is used for printing
@@ -5892,8 +5921,8 @@ impl internal_UniversalPrinter_b752d<__Cr_optional_15d95<usize>> {
     }
 }
 
-// UniversalPrintArray(begin, len, os) prints an array of 'len'
-// elements, starting at address 'begin'.
+/// UniversalPrintArray(begin, len, os) prints an array of 'len'
+/// elements, starting at address 'begin'.
 pub unsafe fn UniversalPrintArray_u32(begin: *const u32, len: usize, os: *mut ostream) {
     if len == 0 {
         op_shl_char_traits_i8_i8_ptr(os, c"{}".as_ptr());
@@ -5915,7 +5944,7 @@ pub unsafe fn UniversalPrintArray_u32(begin: *const u32, len: usize, os: *mut os
     }
 }
 
-// Implements printing an array type T[N].
+/// Implements printing an array type T[N].
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniversalPrinter_u32_array {
@@ -5923,13 +5952,13 @@ pub struct UniversalPrinter_u32_array {
 }
 
 impl UniversalPrinter_u32_array {
-    // Prints the given array, omitting some elements when there are too
-    // many.
+    /// Prints the given array, omitting some elements when there are too
+    /// many.
     #[inline]
     pub unsafe fn Print(a: *const [u32; 4], os: *mut ostream) { UniversalPrintArray_u32(a as *const u32, 4, os); }
 }
 
-// Implements printing a reference type T&.
+/// Implements printing a reference type T&.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniversalPrinter_SourceLocation_ref {
@@ -6530,10 +6559,87 @@ pub unsafe fn UniversalTersePrint_i32(value: i32, os: *mut ostream) {
     UniversalTersePrinter::internal_Print_T_ostream_ptr_7e1bb(value, os);
 }
 
-// Prints a value using the type inferred by the compiler.  The
-// difference between this and UniversalTersePrint() is that for a
-// (const) char pointer, this prints both the pointer and the
-// NUL-terminated string.
+// Google Test - The Google C++ Testing and Mocking Framework
+//
+// This file implements a universal value printer that can print a
+// value of any type T:
+//
+//   void ::testing::internal::UniversalPrinter<T>::Print(value, ostream_ptr);
+//
+// A user can teach this function how to print a class type T by
+// defining either operator<<() or PrintTo() in the namespace that
+// defines T.  More specifically, the FIRST defined function in the
+// following list will be used (assuming T is defined in namespace
+// foo):
+//
+//   1. foo::PrintTo(const T&, ostream*)
+//   2. operator<<(ostream&, const T&) defined in either foo or the
+//      global namespace.
+// * Prefer AbslStringify(..) to operator<<(..), per https://abseil.io/tips/215.
+// * Define foo::PrintTo(..) if the type already has AbslStringify(..), but an
+//   alternative presentation in test results is of interest.
+//
+// However if T is an STL-style container then it is printed element-wise
+// unless foo::PrintTo(const T&, ostream*) is defined. Note that
+// operator<<() is ignored for container types.
+//
+// If none of the above is defined, it will print the debug string of
+// the value if it is a protocol buffer, or print the raw bytes in the
+// value otherwise.
+//
+// To aid debugging: when T is a reference type, the address of the
+// value is also printed; when T is a (const) char pointer, both the
+// pointer value and the NUL-terminated string it points to are
+// printed.
+//
+// We also provide some convenient wrappers:
+//
+//   // Prints a value to a string.  For a (const or not) char
+//   // pointer, the NUL-terminated string (but not the pointer) is
+//   // printed.
+//   std::string ::testing::PrintToString(const T& value);
+//
+//   // Prints a value tersely: for a reference type, the referenced
+//   // value (but not the address) is printed; for a (const or not) char
+//   // pointer, the NUL-terminated string (but not the pointer) is
+//   // printed.
+//   void ::testing::internal::UniversalTersePrint(const T& value, ostream*);
+//
+//   // Prints value using the type inferred by the compiler.  The difference
+//   // from UniversalTersePrint() is that this function prints both the
+//   // pointer and the NUL-terminated string for a (const or not) char pointer.
+//   void ::testing::internal::UniversalPrint(const T& value, ostream*);
+//
+//   // Prints the fields of a tuple tersely to a string vector, one
+//   // element for each field. Tuple support must be enabled in
+//   // gtest-port.h.
+//   std::vector<string> UniversalTersePrintTupleFieldsToStrings(
+//       const Tuple& value);
+//
+// Known limitation:
+//
+// The print primitives print the elements of an STL-style container
+// using the compiler-inferred type of *iter where iter is a
+// const_iterator of the container.  When const_iterator is an input
+// iterator but not a forward iterator, this inferred type may not
+// match value_type, and the print output may be incorrect.  In
+// practice, this is rarely a problem as for most containers
+// const_iterator is a forward iterator.  We'll fix this if there's an
+// actual need for it.  Note that this fix cannot rely on value_type
+// being defined as many user-defined container types don't have
+// value_type.
+
+// IWYU pragma: private, include "gtest/gtest.h"
+// IWYU pragma: friend gtest/.*
+// IWYU pragma: friend gmock/.*
+
+// Definitions in the internal* namespaces are subject to change without notice.
+// DO NOT USE THEM IN USER CODE!
+
+/// Prints a value using the type inferred by the compiler.  The
+/// difference between this and UniversalTersePrint() is that for a
+/// (const) char pointer, this prints both the pointer and the
+/// NUL-terminated string.
 pub unsafe fn UniversalPrint_i8_ptr(value: *mut i8, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
@@ -7501,9 +7607,9 @@ pub unsafe fn TersePrintPrefixToStrings_tuple_i32_1(
     }
 }
 
-// Prints the fields of a tuple tersely to a string vector, one
-// element for each field.  See the comment before
-// UniversalTersePrint() for how we define "tersely".
+/// Prints the fields of a tuple tersely to a string vector, one
+/// element for each field.  See the comment before
+/// UniversalTersePrint() for how we define "tersely".
 pub unsafe fn UniversalTersePrintTupleFieldsToStrings_tuple_const_i8_ptr(
     ret: *mut vector_string,
     value: *const __Cr_tuple_39ed7<*const i8>,

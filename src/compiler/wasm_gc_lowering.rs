@@ -129,9 +129,9 @@ impl WasmGCLowering {
         GraphAssembler::TaggedEqual(&raw mut (*this).gasm_.base, object, null_value)
     }
 
-    // TODO(manoskouk): Use the Callbacks infrastructure from wasm-compiler.h to
-    // unify all check/cast implementations.
-    // TODO(manoskouk): Find a way to optimize branches on typechecks.
+    /// TODO(manoskouk): Use the Callbacks infrastructure from wasm-compiler.h to
+    /// unify all check/cast implementations.
+    /// TODO(manoskouk): Find a way to optimize branches on typechecks.
     pub unsafe fn ReduceWasmTypeCheck(this: *mut Self, node: *mut Node) -> Reduction {
         let object = Node::InputAt(node, 0);
         let rtt = Node::InputAt(node, 1);
@@ -270,6 +270,7 @@ impl WasmGCLowering {
             GraphAssembler::control(&raw const (*this).gasm_.base).base.to_Node_ptr(),
         );
         Node::Kill(node);
+        // Meaningless argument.
         AdvancedReducer::Replace(GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut end_label, 0))
     }
 
@@ -404,6 +405,7 @@ impl WasmGCLowering {
             GraphAssembler::control(&raw const (*this).gasm_.base).base.to_Node_ptr(),
         );
         Node::Kill(node);
+        // Meaningless argument.
         AdvancedReducer::Replace(result)
     }
 
@@ -1442,28 +1444,28 @@ impl WasmGCLowering {
         let control = NodeProperties::GetControlInput(node, 0);
         let original_string = NodeProperties::GetValueInput(node, 0);
         GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
-        let mut dispatch = rt::room!(GraphAssemblerLabel_3);
+        let mut dispatch = rt::room!(GraphAssemblerLabel_3); // Offset.
         GraphAssembler::MakeLoopLabel_bda6(
             &raw mut dispatch,
             &raw mut (*this).gasm_.base,
-            machine_representation::kTaggedPointer,
-            machine_representation::kWord32,
+            /* String. */ machine_representation::kTaggedPointer,
+            /* Instance type. */ machine_representation::kWord32,
             machine_representation::kWord32,
         );
-        let mut next = rt::room!(GraphAssemblerLabel_3);
+        let mut next = rt::room!(GraphAssemblerLabel_3); // Offset.
         GraphAssembler::MakeLabel_1c40(
             &raw mut next,
             &raw mut (*this).gasm_.base,
-            machine_representation::kTaggedPointer,
-            machine_representation::kWord32,
+            /* String. */ machine_representation::kTaggedPointer,
+            /* Instance type. */ machine_representation::kWord32,
             machine_representation::kWord32,
         );
-        let mut direct_string = rt::room!(GraphAssemblerLabel_3);
+        let mut direct_string = rt::room!(GraphAssemblerLabel_3); // Offset.
         GraphAssembler::MakeLabel_1c40(
             &raw mut direct_string,
             &raw mut (*this).gasm_.base,
-            machine_representation::kTaggedPointer,
-            machine_representation::kWord32,
+            /* String. */ machine_representation::kTaggedPointer,
+            /* Instance type. */ machine_representation::kWord32,
             machine_representation::kWord32,
         );
         // These values will be used to replace the original node's projections.
@@ -1476,12 +1478,12 @@ impl WasmGCLowering {
         // is 0 for one-byte strings, 1 for two-byte strings,
         // kCharWidthBailoutSentinel for uncached external strings (for which
         // "string"/"offset" are invalid and unusable).
-        let mut done = rt::room!(GraphAssemblerLabel_3);
+        let mut done = rt::room!(GraphAssemblerLabel_3); // Character width.
         GraphAssembler::MakeLabel_1c40(
             &raw mut done,
             &raw mut (*this).gasm_.base,
-            machine_representation::kTagged,
-            MachineType::PointerRepresentation(),
+            /* String. */ machine_representation::kTagged,
+            /* Offset. */ MachineType::PointerRepresentation(),
             machine_representation::kWord32,
         );
         let original_type = WasmGraphAssembler::LoadInstanceType(
@@ -1692,6 +1694,7 @@ impl WasmGCLowering {
                 .to_Node_ptr(),
                 external,
             );
+            // Sequential string.
             let chars_start_offset = AccessBuilder::ForSeqOneByteStringCharacter().header_size;
             let mut final_offset = GraphAssembler::Int32Add(
                 &raw mut (*this).gasm_.base,

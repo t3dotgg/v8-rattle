@@ -1,6 +1,6 @@
 //! What crosses to compiled libraries in another shape than ours: function pointers, and small structs that C passes in registers.
 
-use crate::{Signature, c_void, fn_address, function_of_stub, stub_with, way_to_c};
+use crate::{Signature, c_void, fn_address, function_of_stub, plain, stub, stub_with, way_to_c};
 use core::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 /// A struct of at most 16 bytes in the registers that C has for it: `A` and `B` are `u64` or `f64`.
@@ -26,6 +26,53 @@ pub fn same_bytes<From: Copy, To: Copy>(value: From) -> To {
         core::ptr::copy_nonoverlapping((&raw const value).cast::<u8>(), to.as_mut_ptr().cast::<u8>(), size_of::<From>().min(size_of::<To>()));
         to.assume_init()
     }
+}
+
+/// A value as the words in which C passes it.
+#[inline(always)]
+pub unsafe fn c_words<T: Copy, const N: usize>(value: T) -> [usize; N] {
+    let mut all = [0usize; N];
+    (&raw mut all).cast::<T>().write_unaligned(value);
+    all
+}
+
+/// The value that such words stand for.
+#[inline(always)]
+pub unsafe fn from_c_words<T: Copy, const N: usize>(words: [usize; N]) -> T {
+    (&raw const words).cast::<T>().read_unaligned()
+}
+
+/// What a constructor made, at its place. Behind its last member may be a member of the class that it is a base of.
+#[inline(always)]
+pub unsafe fn place_part<T: Copy, const SIZE: usize>(at: *mut T, value: T) {
+    crate::memcpy_inline(at, &raw const value, SIZE);
+}
+
+/// A function of ours that programs in C++ call. natives.c has a stub with its C++ name, which looks in a list where the code is.
+#[repr(transparent)]
+pub struct Export(*const usize);
+
+unsafe impl Sync for Export {}
+
+impl Export {
+    /// `function` is a plain `fn`.
+    pub const fn new<F: Copy>(function: F) -> Self {
+        Export(unsafe { plain::transmute::<F, *const usize>(function) })
+    }
+}
+
+/// Fills that list, before anybody can call.
+pub unsafe fn give_exports(places: *mut usize, functions: &[Export]) {
+    for (i, it) in functions.iter().enumerate() {
+        // Rattle has the code's address in the word before the one that a pointer leads to.
+        places.add(i).write(*it.0.sub(1));
+    }
+}
+
+/// The opposite of `fn_address` for a function pointer of C: a number that stands for one of our plain functions becomes a stub that calls it.
+#[inline]
+pub unsafe fn c_fn_from_address<P: Copy>(address: usize) -> P {
+    plain::transmute::<usize, P>(if is_mark(address) { address } else { stub(address) })
 }
 
 /// A plain function as the function pointer of C that a library or `sigaction` wants. In a signal handler nothing else is allowed. `C` is an

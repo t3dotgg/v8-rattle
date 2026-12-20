@@ -11,14 +11,14 @@ use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
 use crate::src::copies::base::logging::CmpGTImpl_usize_i32;
 use crate::src::zone::zone::Zone;
 
-// A generic stack implemented with a singly-linked list, which results in an
-// O(1) copy operation. It can be used to model immutable lists like those in
-// functional languages. Compared to typical functional lists, this also caches
-// the length of the list in each node.
-// Note: The underlying implementation is mutable, so if you want to use this as
-// an immutable list, make sure to create a copy by passing it by value and
-// operate on the copy.
-// TODO(turbofan): Use this implementation also for RedundancyElimination.
+/// A generic stack implemented with a singly-linked list, which results in an
+/// O(1) copy operation. It can be used to model immutable lists like those in
+/// functional languages. Compared to typical functional lists, this also caches
+/// the length of the list in each node.
+/// Note: The underlying implementation is mutable, so if you want to use this as
+/// an immutable list, make sure to create a copy by passing it by value and
+/// operate on the copy.
+/// TODO(turbofan): Use this implementation also for RedundancyElimination.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionalList<A> {
@@ -106,8 +106,8 @@ impl FunctionalList<BranchCondition> {
         !self.op_eq_FunctionalList_BranchCondition_ref(other)
     }
 
-    // If {hint} happens to be exactly what we want to allocate, avoid allocation
-    // by reusing {hint}.
+    /// If {hint} happens to be exactly what we want to allocate, avoid allocation
+    /// by reusing {hint}.
     #[inline]
     pub unsafe fn PushFront_BranchCondition(this: *mut Self, a: BranchCondition, zone: *mut Zone, hint: Self) {
         if hint.Size() == (*this).Size().wrapping_add(1)
@@ -196,9 +196,9 @@ impl FunctionalList<LoopVariableOptimizer_Constraint> {
     #[inline]
     pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
 
-    // Drop elements until the current stack is equal to the tail shared with
-    // {other}. The shared tail must not only be equal, but also refer to the
-    // same memory.
+    /// Drop elements until the current stack is equal to the tail shared with
+    /// {other}. The shared tail must not only be equal, but also refer to the
+    /// same memory.
     #[inline]
     pub unsafe fn ResetToCommonAncestor(this: *mut Self, mut other: Self) {
         while other.Size() > (*this).Size() {

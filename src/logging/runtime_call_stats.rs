@@ -1994,7 +1994,7 @@ pub mod runtime_call_counter_id {
     pub const kNumberOfCounters: i32 = 1985;
 }
 
-// Create dummy types to limit code changes
+/// Create dummy types to limit code changes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WorkerThreadRuntimeCallStats {

@@ -344,6 +344,8 @@ pub unsafe fn start_register_test_ExceptionCreateMessage() {
     rt::at_exit!(register_test_ExceptionCreateMessage.p());
 }
 
+/// TODO(szuend): Re-enable as a threaded test once investigated and fixed.
+/// THREADED_TEST(StackTrace) {
 pub unsafe fn TestStackTrace() {
     rt::local!(context, LocalContext);
     LocalContext::ctor(
@@ -416,7 +418,7 @@ pub unsafe fn start_register_test_StackTrace() {
     rt::at_exit!(register_test_StackTrace.p());
 }
 
-// Checks that a StackFrame has certain expected values.
+/// Checks that a StackFrame has certain expected values.
 pub unsafe fn checkStackFrame(
     expected_script_name: *const i8,
     expected_script_source: *const i8,
@@ -467,6 +469,7 @@ pub unsafe fn checkStackFrame(
     );
     let _script_source_mapping_url = rt::guard(script_source_mapping_url);
     if String__Utf8Value::op_deref(script_name).is_null() {
+        // The situation where there is no associated script, like for evals.
         rt::check!(expected_script_name.is_null(), V8_Fatal, c"(expected_script_name) == nullptr");
     } else {
         rt::check!(
@@ -536,23 +539,25 @@ pub unsafe fn checkStackFrame(
     );
 }
 
-// Test getting OVERVIEW information. Should ignore information that is not
-// script name, function name, line number, and column offset.
+// Tests the C++ StackTrace API.
+
+/// Test getting OVERVIEW information. Should ignore information that is not
+/// script name, function name, line number, and column offset.
 pub static overview_source_eval: rt::Global<*const i8> = rt::Global::new(c"new foo();".as_ptr());
 
 pub static overview_source: rt::Global<*const i8> = rt::Global::new(c"function bar() {\n  var y; AnalyzeStackInNativeCode(1);\n}\nfunction foo() {\n\n  bar();\n}\n//# sourceMappingURL=http://foobar.com/overview.ts\nvar x;eval('new foo();');".as_ptr());
 
-// Test getting DETAILED information.
+/// Test getting DETAILED information.
 pub static detailed_source: rt::Global<*const i8> = rt::Global::new(
     c"function bat() {AnalyzeStackInNativeCode(2);\n}\n\nfunction baz() {\n  bat();\n}\neval('new baz();');".as_ptr(),
 );
 
-// Test using function.name and function.displayName in stack trace
+/// Test using function.name and function.displayName in stack trace
 pub static function_name_source: rt::Const<[i8; 390]> = rt::Const::new(rt::chars(b"function bar(function_name, display_name, testGroup) {\n  var f = new Function(`AnalyzeStackInNativeCode(${testGroup});`);\n  if (function_name) {\n    Object.defineProperty(f, 'name', { value: function_name });\n  }\n  if (display_name) {\n    f.displayName = display_name;  }\n  f()\n}\nbar('function.name', undefined, 3);\nbar('function.name', 'function.displayName', 4);\nbar(239, undefined, 5);\n"));
 
-// Maybe it's a bit pathological to depend on the exact format of the wrapper
-// the Function constructor puts around it's input string. If this becomes a
-// hassle, maybe come up with some regex matching approach?
+/// Maybe it's a bit pathological to depend on the exact format of the wrapper
+/// the Function constructor puts around it's input string. If this becomes a
+/// hassle, maybe come up with some regex matching approach?
 pub static function_name_source_anon3: rt::Const<[i8; 57]> =
     rt::Const::new(rt::chars(b"(function anonymous(\n) {\nAnalyzeStackInNativeCode(3);\n})"));
 
@@ -978,7 +983,7 @@ pub unsafe fn start_register_test_CaptureStackTrace() {
 
 pub static report_count: rt::Global<i32> = rt::Global::new(0);
 
-// Test uncaught exception
+/// Test uncaught exception
 pub static uncaught_exception_source: rt::Const<[i8; 60]> =
     rt::Const::new(rt::chars(b"function foo() {\n  throw 1;\n};\nfunction bar() {\n  foo();\n};"));
 
@@ -1127,6 +1132,7 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionHugeStackTraceLimit() {
             );
         }
     }
+    // Small limits must still trim the stack trace.
     rt::check!(
         Value::IsTrue(Local::<Value>::op_arrow(&CompileRun(c"stackWithLimit(1).split('\\n').length === 2".as_ptr()))),
         V8_Fatal,
@@ -1152,7 +1158,7 @@ pub unsafe fn start_register_test_CaptureStackTraceForUncaughtExceptionHugeStack
     rt::at_exit!(register_test_CaptureStackTraceForUncaughtExceptionHugeStackTraceLimit.p());
 }
 
-// Test uncaught exception in a setter
+/// Test uncaught exception in a setter
 pub static uncaught_setter_exception_source: rt::Const<[i8; 272]> = rt::Const::new(rt::chars(b"var setters = ['column', 'lineNumber', 'scriptName',\n    'scriptNameOrSourceURL', 'functionName', 'isEval',\n    'isConstructor'];\nfor (let i = 0; i < setters.length; i++) {\n  let prop = setters[i];\n  Object.prototype.__defineSetter__(prop, function() { throw prop; });\n}\n"));
 
 pub unsafe fn StackTraceForUncaughtExceptionAndSettersListener(message: Local<Message>, value: Local<Value>) {
@@ -1369,6 +1375,8 @@ pub unsafe fn RethrowStackTraceHandler_plain(p0: usize, p1: usize) {
     RethrowStackTraceHandler(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
+/// Test that we only return the stack trace at the site where the exception
+/// is first thrown (not where it is rethrown).
 pub unsafe fn TestRethrowStackTrace() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -1432,6 +1440,7 @@ pub unsafe fn RethrowPrimitiveStackTraceHandler_plain(p0: usize, p1: usize) {
     RethrowPrimitiveStackTraceHandler(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
+/// Test that we do not recognize identity for primitive exceptions.
 pub unsafe fn TestRethrowPrimitiveStackTrace() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -1493,6 +1502,8 @@ pub unsafe fn RethrowExistingStackTraceHandler_plain(p0: usize, p1: usize) {
     RethrowExistingStackTraceHandler(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
+/// Test that the stack trace is captured when the error object is created and
+/// not where it is thrown.
 pub unsafe fn TestRethrowExistingStackTrace() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -1552,6 +1563,8 @@ pub unsafe fn RethrowBogusErrorStackTraceHandler_plain(p0: usize, p1: usize) {
     RethrowBogusErrorStackTraceHandler(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
+/// Test that the stack trace is captured where the bogus Error object is created
+/// and not where it is thrown.
 pub unsafe fn TestRethrowBogusErrorStackTrace() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -1834,6 +1847,7 @@ pub unsafe fn TestCurrentScriptId_Id() {
         Script::ScriptId(Local::<Script>::op_arrow(&raw const script)),
     );
     rt::check!(_cmp, V8_Fatal, c"currentScriptId == script->ScriptId()");
+    // When nothing is on the stack, we should get the default response.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(Message::kNoScriptIdInfo, StackTrace::CurrentScriptId(CcTest::isolate()));
     rt::check!(_cmp, V8_Fatal, c"v8::Message::kNoScriptIdInfo == v8::StackTrace::CurrentScriptId(CcTest::isolate())");
 }
@@ -1898,6 +1912,8 @@ pub unsafe fn CaptureStackIdsAndContexts(info: *const FunctionCallbackInfo<Value
     }
 }
 
+/// Verify that `CurrentScriptIdsAndContexts` will follow an `eval`to the script
+/// id that initiated the `eval`.
 pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsEval() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1964,6 +1980,8 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_FollowsEval() {
     rt::at_exit!(register_test_CurrentScriptIdsAndContexts_FollowsEval.p());
 }
 
+/// Verify that `CurrentScriptIdsAndContexts` will follow the `new Function`
+/// constructor back to the script id that initiated the creation.
 pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNewFunction() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2031,6 +2049,8 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_FollowsNewFunction
     rt::at_exit!(register_test_CurrentScriptIdsAndContexts_FollowsNewFunction.p());
 }
 
+/// Verify that `CurrentScriptIdsAndContexts` will follow an `eval`to the script
+/// id that initiated the `eval`, even through nested evals.
 pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNestedEval() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2101,6 +2121,7 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_FollowsNestedEval(
     rt::at_exit!(register_test_CurrentScriptIdsAndContexts_FollowsNestedEval.p());
 }
 
+/// Verify that stacks with multiple contexts show up appropriately.
 pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2217,6 +2238,7 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_CrossContextScript
     rt::at_exit!(register_test_CurrentScriptIdsAndContexts_CrossContextScripting.p());
 }
 
+/// Ensure that the stack walk honors the provided frame limit.
 pub unsafe fn TestCurrentScriptIdsAndContexts_FrameLimit() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2560,6 +2582,8 @@ pub unsafe fn CaptureScriptData(info: *const FunctionCallbackInfo<Value>) {
     }
 }
 
+/// Verify that `CurrentScriptData` will follow an `eval`to the script
+/// id that initiated the `eval`.
 pub unsafe fn TestCurrentScriptData_FollowsEval() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -2663,6 +2687,8 @@ pub unsafe fn start_register_test_CurrentScriptData_FollowsEval() {
     rt::at_exit!(register_test_CurrentScriptData_FollowsEval.p());
 }
 
+/// Verify that `CurrentScriptData` will follow the `new Function`
+/// constructor back to the script id that initiated the creation.
 pub unsafe fn TestCurrentScriptData_FollowsNewFunction() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -2766,6 +2792,8 @@ pub unsafe fn start_register_test_CurrentScriptData_FollowsNewFunction() {
     rt::at_exit!(register_test_CurrentScriptData_FollowsNewFunction.p());
 }
 
+/// Verify that `CurrentScriptData` will follow an `eval`to the script
+/// id that initiated the `eval`, even through nested evals.
 pub unsafe fn TestCurrentScriptData_FollowsNestedEval() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -2872,6 +2900,7 @@ pub unsafe fn start_register_test_CurrentScriptData_FollowsNestedEval() {
     rt::at_exit!(register_test_CurrentScriptData_FollowsNestedEval.p());
 }
 
+/// Verify that stacks with multiple contexts show up appropriately.
 pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -3031,6 +3060,7 @@ pub unsafe fn start_register_test_CurrentScriptData_CrossContextScripting() {
     rt::at_exit!(register_test_CurrentScriptData_CrossContextScripting.p());
 }
 
+/// Ensure that the stack walk honors the provided frame limit.
 pub unsafe fn TestCurrentScriptData_FrameLimit() {
     let isolate = CcTest::isolate();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -3457,6 +3487,8 @@ pub unsafe fn TestCurrentScriptData_RegExp() {
         Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
     .v8_As_const_432_fa655::<Function>();
+    // Expected stack: replacer, [RegExp Builtin], main, top-level
+    // RegExp builtin should be skipped.
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 3);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
@@ -3562,6 +3594,8 @@ pub unsafe fn TestCurrentScriptData_Wasm() {
         Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
     .v8_As_const_432_fa655::<Function>();
+    // Expected stack: userFunc, [Wasm Frame], main, top-level
+    // Wasm frame should be skipped because it's not JavaScript.
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 3);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;

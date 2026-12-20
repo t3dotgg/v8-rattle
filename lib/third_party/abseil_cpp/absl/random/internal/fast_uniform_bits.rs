@@ -20,23 +20,23 @@ use crate::lib::third_party::abseil_cpp::absl::random::internal::nonsecure_base:
 use crate::lib::third_party::abseil_cpp::absl::random::random::BitGen;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
-// Tags used to dispatch FastUniformBits::generate to the simple or more complex
-// entropy extraction algorithm.
+/// Tags used to dispatch FastUniformBits::generate to the simple or more complex
+/// entropy extraction algorithm.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedLoopTag {
     pub _empty: u8,
 }
 
-// FastUniformBits implements a fast path to acquire uniform independent bits
-// from a type which conforms to the [rand.req.urbg] concept.
-// Parameterized by:
-//  `UIntType`: the result (output) type
-//
-// The std::independent_bits_engine [rand.adapt.ibits] adaptor can be
-// instantiated from an existing generator through a copy or a move. It does
-// not, however, facilitate the production of pseudorandom bits from an un-owned
-// generator that will outlive the std::independent_bits_engine instance.
+/// FastUniformBits implements a fast path to acquire uniform independent bits
+/// from a type which conforms to the [rand.req.urbg] concept.
+/// Parameterized by:
+///  `UIntType`: the result (output) type
+///
+/// The std::independent_bits_engine [rand.adapt.ibits] adaptor can be
+/// instantiated from an existing generator through a copy or a move. It does
+/// not, however, facilitate the production of pseudorandom bits from an un-owned
+/// generator that will outlive the std::independent_bits_engine instance.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastUniformBits<UIntType> {
@@ -45,7 +45,9 @@ pub struct FastUniformBits<UIntType> {
 }
 
 impl FastUniformBits<u8> {
+    /// NOLINT(runtime/references)
     pub unsafe fn random_internal_call_BitGenRef_BitGenRef_ref_122_06f12(this: *mut Self, g: *mut BitGenRef) -> u8 {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -60,6 +62,7 @@ impl FastUniformBits<u8> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u8 {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -70,6 +73,9 @@ impl FastUniformBits<u8> {
         )
     }
 
+    /// Generate() generates a random value, dispatched on whether
+    /// the underlying URBG must use rejection sampling to generate a value,
+    /// or whether a simplified loop will suffice.
     pub unsafe fn random_internal_Generate_BitGenRef_BitGenRef_ref_SimplifiedLoopTag_137_83f27(
         this: *mut Self,
         g: *mut BitGenRef,
@@ -105,6 +111,7 @@ impl FastUniformBits<u8> {
 
 impl FastUniformBits<u32> {
     pub unsafe fn call_BitGen(this: *mut Self, g: *mut BitGen) -> u32 {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -112,6 +119,7 @@ impl FastUniformBits<u32> {
     }
 
     pub unsafe fn random_internal_call_BitGenRef_BitGenRef_ref_122_5752d(this: *mut Self, g: *mut BitGenRef) -> u32 {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -126,6 +134,7 @@ impl FastUniformBits<u32> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u32 {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -137,6 +146,7 @@ impl FastUniformBits<u32> {
     }
 
     pub unsafe fn random_internal_call_mt19937_mt19937_ref_122_75360(this: *mut Self, g: *mut mt19937) -> u32 {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -216,6 +226,7 @@ impl FastUniformBits<u32> {
 
 impl FastUniformBits<usize> {
     pub unsafe fn random_internal_call_BitGenRef_BitGenRef_ref_122_a8f79(this: *mut Self, g: *mut BitGenRef) -> usize {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -230,6 +241,7 @@ impl FastUniformBits<usize> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> usize {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -241,6 +253,7 @@ impl FastUniformBits<usize> {
     }
 
     pub unsafe fn random_internal_call_mt19937_mt19937_ref_122_98bcc(this: *mut Self, g: *mut mt19937) -> usize {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -305,6 +318,7 @@ impl FastUniformBits<usize> {
 
 impl FastUniformBits<u16> {
     pub unsafe fn random_internal_call_BitGenRef_BitGenRef_ref_122_d41ad(this: *mut Self, g: *mut BitGenRef) -> u16 {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1
@@ -319,6 +333,7 @@ impl FastUniformBits<u16> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u16 {
+        // NOLINT(runtime/references)
         // kRangeMask is the mask used when sampling variates from the URBG when the
         // width of the URBG range is not a power of 2.
         // Y = (2 ^ kRange) - 1

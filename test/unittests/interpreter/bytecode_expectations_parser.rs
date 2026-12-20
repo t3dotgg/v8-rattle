@@ -21,6 +21,9 @@ use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::test_::common::copies::src::base::logging::CmpGEImpl_usize_u32;
 
+// <filesystem> is generally banned in Chromium/V8, but we allow it for
+// unittests since they are not linked into the shipping binary.
+
 pub unsafe fn ParseBoolean(string: *const i8) -> bool {
     if strcmp(string, c"yes".as_ptr()) == 0 {
         true
@@ -59,6 +62,7 @@ pub unsafe fn UnescapeString(ret: *mut string, escaped_string: *const string) {
             previous_was_backslash = false;
         } else if c == 92 {
             previous_was_backslash = true;
+            // Defer emission to the point where we can check if it was an escape.
         } else {
             string::op_add_assign(ret, c);
         }
@@ -164,9 +168,10 @@ impl BytecodeExpectationsParser {
                 return true;
             }
             if string::__Cr_size_const_a6eef(line) == 0 {
-                string::append(string_out, c"\n".as_ptr());
+                string::append(string_out, c"\n".as_ptr()); // consume empty line.
                 continue;
             }
+            // We should have the indent.
             let _cmp = CmpGEImpl_usize_u32(string::__Cr_size_const_a6eef(line), 2);
             rt::check!(_cmp, V8_Fatal, c"line.size() >= 2u");
             {
@@ -241,11 +246,11 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
     {
         let mut range_1 = rt::room!(directory_iterator);
         directory_iterator::ctor(&raw mut range_1, directory_path);
-        let ___range2 = rt::guard(&raw mut range_1);
+        let _range_1 = rt::guard(&raw mut range_1);
         let mut begin_1 = begin(directory_iterator::filesystem_new_directory_iterator_ref_42798(range_1));
-        let ___begin2 = rt::guard(&raw mut begin_1);
+        let _begin_1 = rt::guard(&raw mut begin_1);
         let mut end_1 = end(directory_iterator::filesystem_new_directory_iterator_ref_42798(range_1));
-        let ___end2 = rt::guard(&raw mut end_1);
+        let _end_1 = rt::guard(&raw mut end_1);
         while op_ne(begin_1, end_1) {
             'next: {
                 let entry = directory_iterator::op_deref(&raw const begin_1);

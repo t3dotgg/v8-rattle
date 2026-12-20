@@ -220,6 +220,9 @@ impl JSTypedLoweringTest {
     pub unsafe fn javascript(this: *mut Self) -> *mut JSOperatorBuilder { &raw mut (*this).javascript_ }
 }
 
+// -----------------------------------------------------------------------------
+// JSToName
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSToNameWithString_Test {
@@ -261,6 +264,8 @@ impl JSTypedLoweringTest_JSToNameWithString_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSToNameWithString_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSToName
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -737,6 +742,9 @@ impl JSTypedLoweringTest_JSToNameWithAny_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSToNumber
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test {
@@ -780,6 +788,8 @@ impl JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSToNumber
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -927,6 +937,9 @@ impl JSTypedLoweringTest_JSToNumberWithPlainPrimitive_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSToObject
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSToObjectWithAny_Test {
@@ -968,6 +981,8 @@ impl JSTypedLoweringTest_JSToObjectWithAny_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSToObjectWithAny_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSToObject
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1319,6 +1334,9 @@ impl JSTypedLoweringTest_JSToObjectWithReceiver_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSToString
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSToStringWithBoolean_Test {
@@ -1361,6 +1379,8 @@ impl JSTypedLoweringTest_JSToStringWithBoolean_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSToStringWithBoolean_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSToString
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1546,6 +1566,9 @@ impl JSTypedLoweringTest_JSToStringWithBoolean_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
+
+// -----------------------------------------------------------------------------
+// JSStrictEqual
 
 pub unsafe fn FeedbackSourceWithOneBinarySlot(R: *mut JSTypedLoweringTest) -> FeedbackSource {
     rt::local!(v_1, FeedbackSource);
@@ -1959,6 +1982,9 @@ impl JSTypedLoweringTest_JSStrictEqualWithUnique_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSShiftLeft
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
@@ -2002,6 +2028,8 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSShiftLeftWithSigned32AndConstant_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSShiftLeft
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2420,6 +2448,9 @@ impl JSTypedLoweringTest_JSShiftLeftWithSigned32AndUnsigned32_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSShiftRight
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
@@ -2464,6 +2495,8 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSShiftRightWithSigned32AndConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSShiftRight
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2882,6 +2915,9 @@ impl JSTypedLoweringTest_JSShiftRightWithSigned32AndUnsigned32_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSShiftRightLogical
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
@@ -2926,6 +2962,8 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSShiftRightLogical
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3344,6 +3382,9 @@ impl JSTypedLoweringTest_JSShiftRightLogicalWithUnsigned32AndUnsigned32_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSHasContextExtension
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSHasContextExtension_Test {
@@ -3386,6 +3427,8 @@ impl JSTypedLoweringTest_JSHasContextExtension_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSHasContextExtension_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSHasContextExtension
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3757,6 +3800,9 @@ impl JSTypedLoweringTest_JSHasContextExtension_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSLoadContextNoCell
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSLoadContextNoCell_Test {
@@ -3798,6 +3844,8 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSLoadContextNoCell_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSLoadContextNoCell
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4172,6 +4220,9 @@ impl JSTypedLoweringTest_JSLoadContextNoCell_Test {
 pub static JSTypedLoweringTest_JSLoadContextNoCell_Test_TestBody_kBooleans: rt::Global<[bool; 2]> =
     rt::Global::new([false, true]);
 
+// -----------------------------------------------------------------------------
+// JSStoreContextNoCell
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSStoreContextNoCell_Test {
@@ -4213,6 +4264,8 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSStoreContextNoCell_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSStoreContextNoCell
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4599,6 +4652,9 @@ impl JSTypedLoweringTest_JSStoreContextNoCell_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSLoadNamed
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSLoadNamedStringLength_Test {
@@ -4641,6 +4697,8 @@ impl JSTypedLoweringTest_JSLoadNamedStringLength_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSLoadNamedStringLength_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSLoadNamed
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4794,6 +4852,9 @@ impl JSTypedLoweringTest_JSLoadNamedStringLength_Test {
     pub unsafe fn dtor(this: *mut Self) { JSTypedLoweringTest::dtor(this as *mut JSTypedLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSAdd
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTypedLoweringTest_JSAddWithString_Test {
@@ -4835,6 +4896,8 @@ impl JSTypedLoweringTest_JSAddWithString_Test {
         JSTypedLoweringTest::ctor(this as *mut JSTypedLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSTypedLoweringTest_JSAddWithString_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSAdd
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5237,7 +5300,7 @@ impl JSTypedLoweringTester {
         __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut inputs, left);
         __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut inputs, right);
         if JSOperator::IsBinaryWithFeedback(Operator::opcode(op)) {
-            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::UndefinedConstant(this));
+            __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::UndefinedConstant(this)); // Feedback vector.
         }
         if OperatorProperties::HasContextInput(op) {
             __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_780bf(&raw mut inputs, Self::context(this));
@@ -5452,10 +5515,10 @@ impl JSTypedLoweringTesterTest_StringBinops_Test {
         );
         let _R = rt::guard(R);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(kStringTypes.p()) {
             let p0 = JSTypedLoweringTester::Parameter(R, *(kStringTypes.p() as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 2]>() {
+            while j < rt::len(kStringTypes.p()) {
                 let p1 = JSTypedLoweringTester::Parameter(R, *(kStringTypes.p() as *mut Type).add(j), 1);
                 let add = JSTypedLoweringTester::Binop(
                     R,
@@ -5589,7 +5652,7 @@ impl JSTypedLoweringTesterTest_AddNumber1_Test {
         );
         let _R = rt::guard(R);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(kNumberTypes.p()) {
             let p0 = JSTypedLoweringTester::Parameter(R, *(kNumberTypes.p() as *mut Type).add(i), 0);
             let p1 = JSTypedLoweringTester::Parameter(R, *(kNumberTypes.p() as *mut Type).add(i), 1);
             let add = JSTypedLoweringTester::Binop(
@@ -5737,13 +5800,13 @@ impl JSTypedLoweringTesterTest_NumberBinops_Test {
             SimplifiedOperatorBuilder::NumberModulus(&raw mut (*R).simplified),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(kNumberTypes.p()) {
             let p0 = JSTypedLoweringTester::Parameter(R, *(kNumberTypes.p() as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 12]>() {
+            while j < rt::len(kNumberTypes.p()) {
                 let p1 = JSTypedLoweringTester::Parameter(R, *(kNumberTypes.p() as *mut Type).add(j), 1);
                 let mut k: usize = 0;
-                while k < size_of::<[i8; 10]>() {
+                while k < rt::len(&raw const ops) {
                     let add = JSTypedLoweringTester::Binop(R, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
                     let r = JSTypedLoweringTester::reduce(R, add);
                     JSTypedLoweringTester::CheckBinop_Operator_ptr(
@@ -5835,7 +5898,7 @@ pub unsafe fn CheckToI32(old_input: *mut Node, new_input: *mut Node, is_signed: 
     }
 }
 
-// A helper class for testing lowering of bitwise shift operators.
+/// A helper class for testing lowering of bitwise shift operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSBitwiseShiftTypedLoweringTester {
@@ -5968,14 +6031,14 @@ impl JSTypedLoweringTesterTest_Int32BitwiseShifts_Test {
             Type::String_(),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 14]>() {
+        while i < rt::len(&raw const types) {
             let p0 = JSTypedLoweringTester::Parameter(
                 R as *mut JSTypedLoweringTester,
                 *(&raw mut types as *mut Type).add(i),
                 0,
             );
             let mut j: usize = 0;
-            while j < size_of::<[i8; 14]>() {
+            while j < rt::len(&raw const types) {
                 let p1 = JSTypedLoweringTester::Parameter(
                     R as *mut JSTypedLoweringTester,
                     *(&raw mut types as *mut Type).add(j),
@@ -6063,7 +6126,7 @@ impl JSTypedLoweringTesterTest_Int32BitwiseShifts_Test {
     }
 }
 
-// A helper class for testing lowering of bitwise operators.
+/// A helper class for testing lowering of bitwise operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSBitwiseTypedLoweringTester {
@@ -6195,14 +6258,14 @@ impl JSTypedLoweringTesterTest_Int32BitwiseBinops_Test {
             Type::String_(),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 13]>() {
+        while i < rt::len(&raw const types) {
             let p0 = JSTypedLoweringTester::Parameter(
                 R as *mut JSTypedLoweringTester,
                 *(&raw mut types as *mut Type).add(i),
                 0,
             );
             let mut j: usize = 0;
-            while j < size_of::<[i8; 13]>() {
+            while j < rt::len(&raw const types) {
                 let p1 = JSTypedLoweringTester::Parameter(
                     R as *mut JSTypedLoweringTester,
                     *(&raw mut types as *mut Type).add(j),
@@ -6348,14 +6411,17 @@ impl JSTypedLoweringTesterTest_JSToNumber1_Test {
         let _R = rt::guard(R);
         let ton = JSOperatorBuilder::ToNumber(&raw mut (*R).javascript);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 12]>() {
+        while i < rt::len(kNumberTypes.p()) {
+            // ToNumber(number)
             let r = JSTypedLoweringTester::ReduceUnop(R, ton, *(kNumberTypes.p() as *mut Type).add(i));
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kParameter, Node::opcode(r));
             rt::check!(_cmp, V8_Fatal, c"IrOpcode::kParameter == r->opcode()");
             i = i.wrapping_add(1);
         }
+        // ToNumber(undefined)
         let r = JSTypedLoweringTester::ReduceUnop(R, ton, Type::Undefined());
         JSTypedLoweringTester::CheckNaN(R, r);
+        // ToNumber(null)
         let r = JSTypedLoweringTester::ReduceUnop(R, ton, Type::Null());
         JSTypedLoweringTester::CheckNumberConstant(R, 0.0, r);
     }
@@ -6474,7 +6540,7 @@ impl JSTypedLoweringTesterTest_JSToNumber_replacement_Test {
         let _R = rt::guard(R);
         let mut types: [Type; 3] = [Type::Null(), Type::Undefined(), Type::Number()];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const types) {
             let n = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
             let c = TFGraph::NewNode_Node_ptr_6ece(
                 &raw mut (*R).graph,
@@ -6628,7 +6694,7 @@ impl JSTypedLoweringTesterTest_JSToNumberOfConstant_Test {
             CommonOperatorBuilder::NumberConstant(&raw mut (*R).common, 0.1),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const ops) {
             let n = TFGraph::NewNode(&raw mut (*R).graph, *(&raw mut ops as *mut *const Operator).add(i));
             let convert = JSTypedLoweringTester::Unop(R, JSOperatorBuilder::ToNumber(&raw mut (*R).javascript), n);
             let r = JSTypedLoweringTester::reduce(R, convert);
@@ -6636,9 +6702,13 @@ impl JSTypedLoweringTesterTest_JSToNumberOfConstant_Test {
             // the types of constants are eagerly computed or only computed by the
             // typing pass.
             if Type::Is(&NodeProperties::GetType(n), Type::Number()) {
+                // If number constants are eagerly typed, then reduction should
+                // remove the ToNumber.
                 let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(n, r);
                 rt::check!(_cmp, V8_Fatal, c"n == r");
             } else {
+                // Otherwise, type-based lowering should only look at the type, and
+                // *not* try to constant fold.
                 let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(convert, r);
                 rt::check!(_cmp, V8_Fatal, c"convert == r");
             }
@@ -6761,7 +6831,7 @@ impl JSTypedLoweringTesterTest_JSToNumberOfNumberOrOtherPrimitive_Test {
         let _R = rt::guard(R);
         let mut others: [Type; 4] = [Type::Undefined(), Type::Null(), Type::Boolean(), Type::String_()];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const others) {
             let t = Type::Union(
                 Type::Number(),
                 *(&raw mut others as *mut Type).add(i),
@@ -6888,7 +6958,7 @@ impl JSTypedLoweringTesterTest_JSToString1_Test {
         );
         let _R = rt::guard(R);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(kStringTypes.p()) {
             let r = JSTypedLoweringTester::ReduceUnop(
                 R,
                 JSOperatorBuilder::ToString(&raw mut (*R).javascript),
@@ -6899,6 +6969,7 @@ impl JSTypedLoweringTesterTest_JSToString1_Test {
             i = i.wrapping_add(1);
         }
         let op = JSOperatorBuilder::ToString(&raw mut (*R).javascript);
+        // ToString(undefined) => "undefined"
         let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Undefined());
         JSTypedLoweringTester::CheckHandle(
             R,
@@ -6909,6 +6980,7 @@ impl JSTypedLoweringTesterTest_JSToString1_Test {
             ),
             r,
         );
+        // ToString(null) => "null"
         let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Null());
         JSTypedLoweringTester::CheckHandle(
             R,
@@ -6919,16 +6991,22 @@ impl JSTypedLoweringTesterTest_JSToString1_Test {
             ),
             r,
         );
+        // ToString(boolean)
         let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Boolean());
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kSelect, Node::opcode(r));
         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kSelect == r->opcode()");
+        // ToString(number)
         let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Number());
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kNumberToString, Node::opcode(r));
         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kNumberToString == r->opcode()");
+        // ToString(string)
         let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::String_());
+        // No-op
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kParameter, Node::opcode(r));
         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kParameter == r->opcode()");
+        // ToString(object)
         let r = JSTypedLoweringTester::ReduceUnop(R, op, Type::Object());
+        // No reduction.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kJSToString, Node::opcode(r));
         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kJSToString == r->opcode()");
     }
@@ -7047,7 +7125,7 @@ impl JSTypedLoweringTesterTest_JSToString_replacement_Test {
         let _R = rt::guard(R);
         let mut types: [Type; 3] = [Type::Null(), Type::Undefined(), Type::String_()];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const types) {
             let n = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
             let c = TFGraph::NewNode_Node_ptr_6ece(
                 &raw mut (*R).graph,
@@ -7206,13 +7284,13 @@ impl JSTypedLoweringTesterTest_StringComparison_Test {
             SimplifiedOperatorBuilder::StringLessThanOrEqual(&raw mut (*R).simplified),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(kStringTypes.p()) {
             let p0 = JSTypedLoweringTester::Parameter(R, *(kStringTypes.p() as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 2]>() {
+            while j < rt::len(kStringTypes.p()) {
                 let p1 = JSTypedLoweringTester::Parameter(R, *(kStringTypes.p() as *mut Type).add(j), 1);
                 let mut k: usize = 0;
-                while k < size_of::<[i8; 8]>() {
+                while k < rt::len(&raw const ops) {
                     let cmp = JSTypedLoweringTester::Binop(R, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
                     let r = JSTypedLoweringTester::reduce(R, cmp);
                     JSTypedLoweringTester::CheckBinop_Operator_ptr(
@@ -7221,6 +7299,8 @@ impl JSTypedLoweringTesterTest_StringComparison_Test {
                         r,
                     );
                     if k >= 4 {
+                        // GreaterThan and GreaterThanOrEqual commute the inputs
+                        // and use the LessThan and LessThanOrEqual operators.
                         let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p1, Node::InputAt(r, 0));
                         rt::check!(_cmp, V8_Fatal, c"p1 == r->InputAt(0)");
                         let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(p0, Node::InputAt(r, 1));
@@ -7377,7 +7457,7 @@ impl JSTypedLoweringTesterTest_NumberComparison_Test {
         let p0 = JSTypedLoweringTester::Parameter(R, Type::Number(), 0);
         let p1 = JSTypedLoweringTester::Parameter(R, Type::Number(), 1);
         let mut k: usize = 0;
-        while k < size_of::<[i8; 8]>() {
+        while k < rt::len(&raw const ops) {
             let cmp = JSTypedLoweringTester::Binop(R, *(&raw mut ops as *mut *const Operator).add(k), p0, p1);
             let r = JSTypedLoweringTester::reduce(R, cmp);
             JSTypedLoweringTester::CheckBinop_Operator_ptr(
@@ -7515,10 +7595,10 @@ impl JSTypedLoweringTesterTest_MixedComparison1_Test {
             Type::Union(Type::Number(), Type::String_(), JSTypedLoweringTester::main_zone(R)),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(&raw const types) {
             let p0 = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 3]>() {
+            while j < rt::len(&raw const types) {
                 let p1 = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(j), 1);
                 let less_than = JSOperatorBuilder::LessThan(&raw mut (*R).javascript, compare_operation_hint::kNone);
                 let cmp = JSTypedLoweringTester::Binop(R, less_than, p0, p1);
@@ -7542,6 +7622,7 @@ impl JSTypedLoweringTesterTest_MixedComparison1_Test {
                         r,
                     );
                 } else {
+                    // No reduction of mixed types.
                     let _cmp = base_CmpEQImpl_T_T_424_c67f9::<Operator>(Node::op(r), less_than);
                     rt::check!(_cmp, V8_Fatal, c"r->op() == less_than");
                 }
@@ -7792,6 +7873,7 @@ impl JSTypedLoweringTesterTest_RemoveToNumberEffects_Test {
                 }
             }
         }
+        // should have done all cases above.
         rt::check!(effect_use.is_null(), V8_Fatal, c"!effect_use");
     }
 }
@@ -7852,7 +7934,7 @@ impl JSTypedLoweringTesterTest_RemoveToNumberEffects_Test {
     }
 }
 
-// Helper class for testing the reduction of a single binop.
+/// Helper class for testing the reduction of a single binop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinopEffectsTester {
@@ -7941,7 +8023,7 @@ impl BinopEffectsTester {
     }
 }
 
-// Helper function for strict and non-strict equality reductions.
+/// Helper function for strict and non-strict equality reductions.
 pub unsafe fn CheckEqualityReduction(
     R: *mut JSTypedLoweringTester,
     strict: bool,
@@ -8021,10 +8103,10 @@ impl JSTypedLoweringTesterTest_EqualityForNumbers_Test {
         let mut simple_number_types: [Type; 5] =
             [Type::UnsignedSmall(), Type::SignedSmall(), Type::Signed32(), Type::Unsigned32(), Type::Number()];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const simple_number_types) {
             let p0 = JSTypedLoweringTester::Parameter(R, *(&raw mut simple_number_types as *mut Type).add(i), 0);
             let mut j: usize = 0;
-            while j < size_of::<[i8; 5]>() {
+            while j < rt::len(&raw const simple_number_types) {
                 let p1 = JSTypedLoweringTester::Parameter(R, *(&raw mut simple_number_types as *mut Type).add(j), 1);
                 CheckEqualityReduction(R, true, p0, p1, IrOpcode::kNumberEqual);
                 CheckEqualityReduction(R, false, p0, p1, IrOpcode::kNumberEqual);
@@ -8150,7 +8232,7 @@ impl JSTypedLoweringTesterTest_StrictEqualityForRefEqualTypes_Test {
         let mut types: [Type; 5] = [Type::Undefined(), Type::Null(), Type::Boolean(), Type::Object(), Type::Receiver()];
         let p0 = JSTypedLoweringTester::Parameter(R, Type::Any(), 0);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const types) {
             let p1 = JSTypedLoweringTester::Parameter(R, *(&raw mut types as *mut Type).add(i), 0);
             CheckEqualityReduction(R, true, p0, p1, IrOpcode::kReferenceEqual);
             i = i.wrapping_add(1);
@@ -8527,7 +8609,7 @@ impl JSTypedLoweringTesterTest_RemovePureNumberBinopEffects_Test {
             SimplifiedOperatorBuilder::NumberLessThanOrEqual(&raw mut (*R).simplified),
         ];
         let mut j: usize = 0;
-        while j < size_of::<[i8; 16]>() {
+        while j < rt::len(&raw const ops) {
             {
                 rt::local!(B, BinopEffectsTester);
                 BinopEffectsTester::ctor(
@@ -8910,14 +8992,14 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
             let mut o: i32 = 0;
             while o < JSBitwiseTypedLoweringTester::kNumberOps {
                 let mut i: usize = 0;
-                while i < size_of::<[i8; 7]>() {
+                while i < rt::len(kInt32Types.p()) {
                     let n0 = JSTypedLoweringTester::Parameter(
                         R as *mut JSTypedLoweringTester,
                         *(kInt32Types.p() as *mut Type).add(i),
                         0,
                     );
                     let mut j: usize = 0;
-                    while j < size_of::<[i8; 7]>() {
+                    while j < rt::len(kInt32Types.p()) {
                         let n1 = JSTypedLoweringTester::Parameter(
                             R as *mut JSTypedLoweringTester,
                             *(kInt32Types.p() as *mut Type).add(j),
@@ -8971,14 +9053,14 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
             let mut o: i32 = 0;
             while o < JSBitwiseShiftTypedLoweringTester::kNumberOps {
                 let mut i: usize = 0;
-                while i < size_of::<[i8; 7]>() {
+                while i < rt::len(kInt32Types.p()) {
                     let n0 = JSTypedLoweringTester::Parameter(
                         R as *mut JSTypedLoweringTester,
                         *(kInt32Types.p() as *mut Type).add(i),
                         0,
                     );
                     let mut j: usize = 0;
-                    while j < size_of::<[i8; 7]>() {
+                    while j < rt::len(kInt32Types.p()) {
                         let n1 = JSTypedLoweringTester::Parameter(
                             R as *mut JSTypedLoweringTester,
                             *(kInt32Types.p() as *mut Type).add(j),
@@ -9078,6 +9160,7 @@ impl JSTypedLoweringTesterTest_Int32AddNarrowing_Test {
                     Node::InputAt(r, 1),
                     *(&raw mut (*R).signedness as *mut bool).offset(o.wrapping_add(1) as isize),
                 );
+                // The other use should also not be touched.
                 let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(add_node, Node::InputAt(other_use, 0));
                 rt::check!(_cmp, V8_Fatal, c"add_node == other_use->InputAt(0)");
                 let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(one, Node::InputAt(other_use, 1));
@@ -9221,13 +9304,13 @@ impl JSTypedLoweringTesterTest_Int32Comparisons_Test {
             },
         ];
         let mut o: usize = 0;
-        while o < size_of::<[i8; 4]>() {
+        while o < rt::len(&raw const ops) {
             let mut i: usize = 0;
-            while i < size_of::<[i8; 12]>() {
+            while i < rt::len(kNumberTypes.p()) {
                 let t0 = *(kNumberTypes.p() as *mut Type).add(i);
                 let p0 = JSTypedLoweringTester::Parameter(R, t0, 0);
                 let mut j: usize = 0;
-                while j < size_of::<[i8; 12]>() {
+                while j < rt::len(kNumberTypes.p()) {
                     let t1 = *(kNumberTypes.p() as *mut Type).add(j);
                     let p1 = JSTypedLoweringTester::Parameter(R, t1, 1);
                     let cmp = JSTypedLoweringTester::Binop(

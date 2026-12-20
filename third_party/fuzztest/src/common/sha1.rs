@@ -25,6 +25,11 @@ pub struct sha1nfo {
     pub innerHash: [u8; 20],
 }
 
+// public API - prototypes - TODO: doxygen
+
+// code
+
+/// *
 pub unsafe fn sha1_init(s: *mut sha1nfo) {
     (*s).state[0] = 0x67452301;
     (*s).state[1] = 0xefcdab89;
@@ -98,11 +103,13 @@ pub unsafe fn sha1_addUncounted(s: *mut sha1nfo, data: u8) {
     }
 }
 
+/// *
 pub unsafe fn sha1_writebyte(s: *mut sha1nfo, data: u8) {
     (*s).byteCount = (*s).byteCount.wrapping_add(1);
     sha1_addUncounted(s, data);
 }
 
+/// *
 pub unsafe fn sha1_write(s: *mut sha1nfo, mut data: *const i8, mut len: usize) {
     while {
         let v_1 = len;
@@ -116,22 +123,25 @@ pub unsafe fn sha1_write(s: *mut sha1nfo, mut data: *const i8, mut len: usize) {
 }
 
 pub unsafe fn sha1_pad(s: *mut sha1nfo) {
+    // Implement SHA-1 padding (fips180-2 §5.1.1)
+
     // Pad with 0x80 followed by 0x00 until the end of the block
     sha1_addUncounted(s, 0x80);
     while (*s).bufferOffset != 56 {
         sha1_addUncounted(s, 0);
     }
     // Append length in the last 8 bytes
-    sha1_addUncounted(s, 0);
-    sha1_addUncounted(s, 0);
-    sha1_addUncounted(s, 0);
-    sha1_addUncounted(s, ((*s).byteCount >> 29) as u8);
-    sha1_addUncounted(s, ((*s).byteCount >> 21) as u8);
-    sha1_addUncounted(s, ((*s).byteCount >> 13) as u8);
+    sha1_addUncounted(s, 0); // We're only using 32 bit lengths
+    sha1_addUncounted(s, 0); // But SHA-1 supports 64 bit lengths
+    sha1_addUncounted(s, 0); // So zero pad the top bits
+    sha1_addUncounted(s, ((*s).byteCount >> 29) as u8); // Shifting to multiply by 8
+    sha1_addUncounted(s, ((*s).byteCount >> 21) as u8); // as SHA-1 supports bitstreams as well as
+    sha1_addUncounted(s, ((*s).byteCount >> 13) as u8); // byte.
     sha1_addUncounted(s, ((*s).byteCount >> 5) as u8);
     sha1_addUncounted(s, ((*s).byteCount << 3) as u8);
 }
 
+/// *
 pub unsafe fn sha1_result(s: *mut sha1nfo) -> *mut u8 {
     // Pad to complete the last block
     sha1_pad(s);
@@ -149,6 +159,8 @@ pub unsafe fn sha1_result(s: *mut sha1nfo) -> *mut u8 {
     &raw mut (*s).state as *mut u8
 }
 
+/// Computes the SHA1 hash of the data given by `data` and `len`, and writes the
+/// result to `out`. `out` must have at least `kShaDigestLength` bytes of space.
 pub unsafe fn SHA1(data: *const u8, len: usize, out: *mut u8) {
     rt::local!(s, sha1nfo);
     sha1_init(s);

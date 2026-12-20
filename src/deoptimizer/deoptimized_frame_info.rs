@@ -45,8 +45,11 @@ impl DeoptimizedFrameInfo {
             TranslatedFrame::bytecode_array(frame_it).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         ) as i32;
         let mut stack_it = TranslatedFrame::begin(frame_it);
-        TranslatedFrame_iterator::op_post_inc(&raw mut stack_it, 0);
-        TranslatedFrame_iterator::op_post_inc(&raw mut stack_it, 0);
+        // Get the function. Note that this might materialize the function.
+        // In case the debugger mutates this value, we should deoptimize
+        // the function and remember the value in the materialized value store.
+        TranslatedFrame_iterator::op_post_inc(&raw mut stack_it, 0); // Skip the function.
+        TranslatedFrame_iterator::op_post_inc(&raw mut stack_it, 0); // Skip the receiver.
         vector_Handle_Object::__Cr_resize_usize_ae38b(&raw mut (*this).parameters_, parameter_count as usize);
         for i in 0..parameter_count {
             let parameter = GetValueForDebugger(stack_it, isolate);
@@ -56,24 +59,25 @@ impl DeoptimizedFrameInfo {
         // Get the context.
         (*this).context_ = GetValueForDebugger(stack_it, isolate);
         TranslatedFrame_iterator::op_post_inc(&raw mut stack_it, 0);
-        let stack_height = TranslatedFrame::height(frame_it) as i32;
+        // Get the expression stack.
+        let stack_height = TranslatedFrame::height(frame_it) as i32; // Accumulator *not* included.
         vector_Handle_Object::__Cr_resize_usize_ae38b(&raw mut (*this).expression_stack_, stack_height as usize);
         for i in 0..stack_height {
             let expression = GetValueForDebugger(stack_it, isolate);
             Self::SetExpression(this, i, expression);
             TranslatedFrame_iterator::op_post_inc(&raw mut stack_it, 0);
         }
-        TranslatedFrame_iterator::op_post_inc(&raw mut stack_it, 0);
+        TranslatedFrame_iterator::op_post_inc(&raw mut stack_it, 0); // Skip the accumulator.
         rt::check!(stack_it.op_eq(TranslatedFrame::end(frame_it)), V8_Fatal, c"stack_it == frame_it->end()");
     }
 }
 
-// Class used to represent an unoptimized frame when the debugger
-// needs to inspect a frame that is part of an optimized frame. The
-// internally used FrameDescription objects are not GC safe so for use
-// by the debugger frame information is copied to an object of this type.
-// Represents parameters in unadapted form so their number might mismatch
-// formal parameter count.
+/// Class used to represent an unoptimized frame when the debugger
+/// needs to inspect a frame that is part of an optimized frame. The
+/// internally used FrameDescription objects are not GC safe so for use
+/// by the debugger frame information is copied to an object of this type.
+/// Represents parameters in unadapted form so their number might mismatch
+/// formal parameter count.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizedFrameInfo {
@@ -89,11 +93,11 @@ impl DeoptimizedFrameInfo {
         vector_Handle_Object::__Cr_dtor_6810b(&raw mut (*this).parameters_);
     }
 
-    // Get the frame context.
+    /// Get the frame context.
     #[inline]
     pub unsafe fn GetContext(this: *mut Self) -> Handle<Object> { (*this).context_ }
 
-    // Get an incoming argument.
+    /// Get an incoming argument.
     #[inline]
     pub unsafe fn GetParameter(this: *mut Self, index: i32) -> Handle<Object> {
         rt::check!(
@@ -104,7 +108,7 @@ impl DeoptimizedFrameInfo {
         *vector_Handle_Object::op_index(&raw mut (*this).parameters_, index as usize)
     }
 
-    // Get an expression from the expression stack.
+    /// Get an expression from the expression stack.
     #[inline]
     pub unsafe fn GetExpression(this: *mut Self, index: i32) -> Handle<Object> {
         rt::check!(
@@ -115,25 +119,25 @@ impl DeoptimizedFrameInfo {
         *vector_Handle_Object::op_index(&raw mut (*this).expression_stack_, index as usize)
     }
 
-    // Return the number of incoming arguments.
+    /// Return the number of incoming arguments.
     #[inline]
     pub unsafe fn parameters_count(this: *mut Self) -> i32 {
         vector_Handle_Object::size(&raw const (*this).parameters_) as i32
     }
 
-    // Return the height of the expression stack.
+    /// Return the height of the expression stack.
     #[inline]
     pub unsafe fn expression_count(this: *mut Self) -> i32 {
         vector_Handle_Object::size(&raw const (*this).expression_stack_) as i32
     }
 
-    // Set an incoming argument.
+    /// Set an incoming argument.
     #[inline]
     pub unsafe fn SetParameter(this: *mut Self, index: i32, obj: Handle<Object>) {
         *vector_Handle_Object::op_index(&raw mut (*this).parameters_, index as usize) = obj;
     }
 
-    // Set an expression on the expression stack.
+    /// Set an expression on the expression stack.
     #[inline]
     pub unsafe fn SetExpression(this: *mut Self, index: i32, obj: Handle<Object>) {
         *vector_Handle_Object::op_index(&raw mut (*this).expression_stack_, index as usize) = obj;

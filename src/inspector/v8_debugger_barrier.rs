@@ -20,10 +20,10 @@ impl V8DebuggerBarrier {
     }
 }
 
-// This class is used to synchronize multiple sessions issuing
-// `Runtime.runIfWaitingForDebbuger` so that the global client
-// `runIfWaitingForDebugger` method is only invoked when all
-// sessions have invoked `Runtime.runIfWaitingForDebugger`.
+/// This class is used to synchronize multiple sessions issuing
+/// `Runtime.runIfWaitingForDebbuger` so that the global client
+/// `runIfWaitingForDebugger` method is only invoked when all
+/// sessions have invoked `Runtime.runIfWaitingForDebugger`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8DebuggerBarrier {

@@ -44,10 +44,14 @@ pub unsafe fn __Cr_end_T_28_6c3bd<_Tp: Copy, const _Np: usize>(__array: *mut [_T
 }
 
 #[inline]
-pub unsafe fn __Cr_begin_T_35_12849<T: Copy>(__c: __Cr_span_af3c9<u8, T>) -> __wrap_iter<T> { __c.begin() }
+pub unsafe fn __Cr_begin_T_35_12849<T: Copy>(__c: __Cr_span_af3c9<u8, T>) -> __wrap_iter<T> {
+    // --------
+    __c.begin()
+}
 
 #[inline]
 pub unsafe fn __Cr_begin_T_35_91639<T: Copy>(__c: *mut __Cr_vector_a38e9<T, allocator<T>>) -> __wrap_iter<*mut T> {
+    // --------
     __Cr_vector_a38e9::<T, allocator<T>>::begin(__c)
 }
 
@@ -56,15 +60,20 @@ pub unsafe fn __Cr_begin_T_35_91639<T: Copy>(__c: *mut __Cr_vector_a38e9<T, allo
 pub unsafe fn __Cr_begin_T_35_7404d<T: Copy, const N: usize, const M: usize>(
     __c: *mut base_SmallVector_fb147<T, N, M>,
 ) -> *mut T {
+    // --------
     base_SmallVector_fb147::<T, N, M>::begin(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_begin_T_35_e94f3<T: Copy>(__c: base_Vector_d161b<T>) -> *const T { __c.begin() }
+pub unsafe fn __Cr_begin_T_35_e94f3<T: Copy>(__c: base_Vector_d161b<T>) -> *const T {
+    // --------
+    __c.begin()
+}
 
 #[inline]
 pub unsafe fn __Cr_begin_T_35_944f9<T: Copy>(__c: *mut iterator_range<T>) -> T {
+    // --------
     iterator_range::<T>::base_begin_const_1eae7(__c)
 }
 
@@ -72,35 +81,48 @@ pub unsafe fn __Cr_begin_T_35_944f9<T: Copy>(__c: *mut iterator_range<T>) -> T {
 pub unsafe fn __Cr_begin_T_42_275bd<T: Copy, const N: usize>(
     __c: *const __Cr_array_b7f31<T, N>,
 ) -> __wrap_iter<*const T> {
+    // --------
     __Cr_array_b7f31::<T, N>::begin_const(__c)
 }
 
 #[inline]
-pub unsafe fn __Cr_begin_T_42_2d1ad<T: Copy>(__c: initializer_list<T>) -> *const T { __c.begin() }
+pub unsafe fn __Cr_begin_T_42_2d1ad<T: Copy>(__c: initializer_list<T>) -> *const T {
+    // --------
+    __c.begin()
+}
 
 #[inline]
 pub unsafe fn __Cr_begin_T_42_ce755<T: Copy>(__c: *const __Cr_vector_a38e9<T, allocator<T>>) -> __wrap_iter<*const T> {
+    // --------
     __Cr_vector_a38e9::<T, allocator<T>>::begin_const(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_begin_T_42_2cdf5<T: Copy>(__c: base_Vector_d161b<T>) -> *const T { __c.begin() }
+pub unsafe fn __Cr_begin_T_42_2cdf5<T: Copy>(__c: base_Vector_d161b<T>) -> *const T {
+    // --------
+    __c.begin()
+}
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_begin_T_42_cfe99<T: Copy>(__c: base_Vector_02473<T>) -> *mut T { __c.begin() }
+pub unsafe fn __Cr_begin_T_42_cfe99<T: Copy>(__c: base_Vector_02473<T>) -> *mut T {
+    // --------
+    __c.begin()
+}
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr_begin_T_42_7ba89<T: Copy, const N: usize, const M: usize>(
     __c: *const SmallZoneVector<T, N, M>,
 ) -> *const T {
+    // --------
     base_SmallVector_cb3a9::<T, N, M>::begin_const(__c as *const base_SmallVector_cb3a9<T, N, M>)
 }
 
 #[inline]
 pub unsafe fn __Cr_end_T_50_592b3<T: Copy>(__c: *mut __Cr_vector_a38e9<T, allocator<T>>) -> __wrap_iter<*mut T> {
+    // --------
     __Cr_vector_a38e9::<T, allocator<T>>::end(__c)
 }
 
@@ -109,50 +131,70 @@ pub unsafe fn __Cr_end_T_50_592b3<T: Copy>(__c: *mut __Cr_vector_a38e9<T, alloca
 pub unsafe fn __Cr_end_T_50_18a4d<T: Copy, const N: usize, const M: usize>(
     __c: *mut base_SmallVector_fb147<T, N, M>,
 ) -> *mut T {
+    // --------
     base_SmallVector_fb147::<T, N, M>::end(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_end_T_50_0357b<T: Copy>(__c: base_Vector_d161b<T>) -> *const T { __c.end() }
+pub unsafe fn __Cr_end_T_50_0357b<T: Copy>(__c: base_Vector_d161b<T>) -> *const T {
+    // --------
+    __c.end()
+}
 
 #[inline]
 pub unsafe fn __Cr_end_T_50_3c7cd<T: Copy>(__c: *mut iterator_range<T>) -> T {
+    // --------
     iterator_range::<T>::base_end_const_5cd47(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_end_T_50_197eb<T: Copy>(__c: *mut ZoneVector<T>) -> *mut T { ZoneVector::<T>::end(__c) }
+pub unsafe fn __Cr_end_T_50_197eb<T: Copy>(__c: *mut ZoneVector<T>) -> *mut T {
+    // --------
+    ZoneVector::<T>::end(__c)
+}
 
 #[inline]
 pub unsafe fn __Cr_end_T_57_d37cf<T: Copy, const N: usize>(
     __c: *const __Cr_array_b7f31<T, N>,
 ) -> __wrap_iter<*const T> {
+    // --------
     __Cr_array_b7f31::<T, N>::end_const(__c)
 }
 
 #[inline]
-pub unsafe fn __Cr_end_T_57_dd621<T: Copy>(__c: initializer_list<T>) -> *const T { __c.end() }
+pub unsafe fn __Cr_end_T_57_dd621<T: Copy>(__c: initializer_list<T>) -> *const T {
+    // --------
+    __c.end()
+}
 
 #[inline]
 pub unsafe fn __Cr_end_T_57_eb96f<T: Copy>(__c: *const __Cr_vector_a38e9<T, allocator<T>>) -> __wrap_iter<*const T> {
+    // --------
     __Cr_vector_a38e9::<T, allocator<T>>::end_const(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_end_T_57_b3359<T: Copy>(__c: base_Vector_d161b<T>) -> *const T { __c.end() }
+pub unsafe fn __Cr_end_T_57_b3359<T: Copy>(__c: base_Vector_d161b<T>) -> *const T {
+    // --------
+    __c.end()
+}
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_end_T_57_b37cf<T: Copy>(__c: base_Vector_02473<T>) -> *mut T { __c.end() }
+pub unsafe fn __Cr_end_T_57_b37cf<T: Copy>(__c: base_Vector_02473<T>) -> *mut T {
+    // --------
+    __c.end()
+}
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr_end_T_57_2fee9<T: Copy, const N: usize, const M: usize>(
     __c: *const SmallZoneVector<T, N, M>,
 ) -> *const T {
+    // --------
     base_SmallVector_cb3a9::<T, N, M>::end_const(__c as *const base_SmallVector_cb3a9<T, N, M>)
 }
 

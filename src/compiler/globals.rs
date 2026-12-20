@@ -84,15 +84,15 @@ pub unsafe fn op_shl_CheckForMinusZeroMode(os: *mut ostream, mode: CheckForMinus
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// The CallFeedbackRelation provides the meaning of the call feedback for a
-// TurboFan JSCall operator
-// - kReceiver: The call target was Function.prototype.apply and its receiver
-//   was recorded as the feedback value.
-// - kTarget: The call target was recorded as the feedback value.
-// - kUnrelated: The feedback is no longer related to the call. If, during
-//   lowering, a JSCall (e.g. of a higher order function) is replaced by a
-//   JSCall with another target, the feedback has to be kept but is now
-//   unrelated.
+/// The CallFeedbackRelation provides the meaning of the call feedback for a
+/// TurboFan JSCall operator
+/// - kReceiver: The call target was Function.prototype.apply and its receiver
+///   was recorded as the feedback value.
+/// - kTarget: The call target was recorded as the feedback value.
+/// - kUnrelated: The feedback is no longer related to the call. If, during
+///   lowering, a JSCall (e.g. of a higher order function) is replaced by a
+///   JSCall with another target, the feedback has to be kept but is now
+///   unrelated.
 pub type CallFeedbackRelation = i32;
 pub mod call_feedback_relation {
     pub const kReceiver: i32 = 0;
@@ -120,11 +120,11 @@ pub unsafe fn op_shl_CallFeedbackRelation(
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Maximum depth and total number of elements and properties for literal
-// graphs to be considered for fast deep-copying. The limit is chosen to
-// match the maximum number of inobject properties, to ensure that the
-// performance of using object literals is not worse than using constructor
-// functions, see crbug.com/v8/6211 for details.
+/// Maximum depth and total number of elements and properties for literal
+/// graphs to be considered for fast deep-copying. The limit is chosen to
+/// match the maximum number of inobject properties, to ensure that the
+/// performance of using object literals is not worse than using constructor
+/// functions, see crbug.com/v8/6211 for details.
 pub const kMaxFastLiteralDepth: i32 = 3;
 
 pub const kMaxFastLiteralProperties: i32 = JSObject::kMaxInObjectProperties;
@@ -179,17 +179,17 @@ pub unsafe fn ExternalArrayElementSize(element_type: ExternalArrayType) -> i32 {
     }
 }
 
-// The biggest double value that fits within the int64_t/uint64_t value range.
-// This is different from safe integer range in that there are gaps of integers
-// in-between that cannot be represented as a double.
+/// The biggest double value that fits within the int64_t/uint64_t value range.
+/// This is different from safe integer range in that there are gaps of integers
+/// in-between that cannot be represented as a double.
 pub const kMaxDoubleRepresentableInt64: f64 = 9223372036854774784.0;
 
 pub const kMaxDoubleRepresentableUint64: f64 = 18446744073709549568.0;
 
-// There is no (currently) available constexpr version of base::bit_cast, so
-// we have to make do with constructing the -0.0 bits manually (by setting the
-// sign bit to 1 and everything else to 0).
-// TODO(leszeks): Revisit when upgrading to C++20.
+/// There is no (currently) available constexpr version of base::bit_cast, so
+/// we have to make do with constructing the -0.0 bits manually (by setting the
+/// sign bit to 1 and everything else to 0).
+/// TODO(leszeks): Revisit when upgrading to C++20.
 pub const kMinusZeroLoBits: i32 = 0;
 
 pub const kMinusZeroHiBits: i32 = 1 << 31;

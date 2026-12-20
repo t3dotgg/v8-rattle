@@ -30,8 +30,13 @@ use crate::src::sandbox::segmented_table::{SegmentedTable, SegmentedTableBase, S
 use crate::src::sandbox::tagged_payload::TaggedPayload;
 
 impl CppHeapPointerTableEntry {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Make this entry a cpp heap pointer entry containing the given pointer
+    /// tagged with the given tag.
     #[inline]
     pub unsafe fn MakePointerEntry(this: *mut Self, value: usize, tag: CppHeapPointerTag, mark_as_alive: bool) {
+        // Top bits must be zero, otherwise we'd loose information when shifting.
         let mut new_payload = TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::new::<
             {
                 TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::internal_kPayloadShift_764b9
@@ -50,6 +55,10 @@ impl CppHeapPointerTableEntry {
         __atomic_base_e7bb::store(&raw mut (*this).payload_.base, new_payload, memory_order_release);
     }
 
+    /// Load and untag the pointer stored in this entry.
+    /// This entry must be a pointer entry.
+    /// If the tag of the entry is not within the specified tag range, the
+    /// resulting pointer will be invalid and cannot be dereferenced.
     #[inline]
     pub unsafe fn GetPointer(this: *const Self, tag_range: TagRange) -> usize {
         let payload = __atomic_base_e7bb::__Cr_load_memory_order_const_a0a8f(
@@ -59,8 +68,11 @@ impl CppHeapPointerTableEntry {
         payload.Untag_CppHeapPointerTagRange(tag_range)
     }
 
+    /// Tag and store the given pointer in this entry.
+    /// This entry must be a pointer entry.
     #[inline]
     pub unsafe fn SetPointer(this: *mut Self, value: usize, tag: CppHeapPointerTag) {
+        // Top bits must be zero, otherwise we'd loose information when shifting.
         let mut old_payload = __atomic_base_e7bb::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).payload_.base,
             memory_order_relaxed,
@@ -90,6 +102,8 @@ impl CppHeapPointerTableEntry {
         }
     }
 
+    /// Invalidate the entry. Any access to a zapped entry will result in an
+    /// invalid pointer that will crash upon dereference.
     #[inline]
     pub unsafe fn MakeZappedEntry(this: *mut Self) {
         let new_payload = TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::new::<
@@ -103,6 +117,8 @@ impl CppHeapPointerTableEntry {
         __atomic_base_e7bb::store(&raw mut (*this).payload_.base, new_payload, memory_order_relaxed);
     }
 
+    /// Make this entry a freelist entry, containing the index of the next entry
+    /// on the freelist.
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
         let new_payload = TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::new::<
@@ -116,6 +132,10 @@ impl CppHeapPointerTableEntry {
         __atomic_base_e7bb::store(&raw mut (*this).payload_.base, new_payload, memory_order_relaxed);
     }
 
+    /// Get the index of the next entry on the freelist. This method may be
+    /// called even when the entry is not a freelist entry. However, the result
+    /// is only valid if this is a freelist entry. This behaviour is required
+    /// for efficient entry allocation, see TryAllocateEntryFromFreelist.
     #[inline]
     pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> __Cr_optional_15d95<u32> {
         let payload = __atomic_base_e7bb::__Cr_load_memory_order_const_a0a8f(
@@ -125,6 +145,8 @@ impl CppHeapPointerTableEntry {
         payload.ExtractFreelistLink::<{ TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::internal_kTagMask_6fb1e }, { TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::internal_kTagShift_a41df }, { TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::internal_kFreeEntryTag_4f7b4 }, { TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::internal_kPayloadMask_55633 }, { TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::internal_kPayloadShift_764b9 }>()
     }
 
+    /// Mark this entry as alive during table garbage collection. Returns true if
+    /// the entry transitioned from un-marked to marked, and false otherwise.
     #[inline]
     pub unsafe fn Mark(this: *mut Self) -> bool {
         let mut old_payload = __atomic_base_e7bb::__Cr_load_memory_order_const_a0a8f(
@@ -152,6 +174,8 @@ impl CppHeapPointerTableEntry {
         }
     }
 
+    /// Make this entry an evacuation entry containing the address of the handle to
+    /// the entry being evacuated.
     #[inline]
     pub unsafe fn MakeEvacuationEntry(this: *mut Self, handle_location: usize) {
         let new_payload = TaggedPayload::<CppHeapPointerTableEntry_CppHeapPointerTablePayloadTaggingScheme>::new::<
@@ -165,6 +189,7 @@ impl CppHeapPointerTableEntry {
         __atomic_base_e7bb::store(&raw mut (*this).payload_.base, new_payload, memory_order_relaxed);
     }
 
+    /// Copy the content of the provided entry into this entry.
     #[inline]
     pub unsafe fn CopyFrom(this: *mut Self, other: *const Self) {
         let payload = __atomic_base_e7bb::__Cr_load_memory_order_const_a0a8f(
@@ -174,12 +199,16 @@ impl CppHeapPointerTableEntry {
         __atomic_base_e7bb::store(&raw mut (*this).payload_.base, payload, memory_order_relaxed);
     }
 
+    /// Move the content of this entry into the provided entry, possibly clearing
+    /// the marking bit. Used during table compaction and during promotion.
+    /// Invalidates the source entry.
     #[inline]
     pub unsafe fn Evacuate(this: *mut Self, dest: *mut Self, mode: EvacuateMarkMode) {
         let payload = __atomic_base_e7bb::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).payload_.base,
             memory_order_relaxed,
         );
+        // We expect to only evacuate entries containing external pointers.
         __atomic_base_e7bb::store(&raw mut (*dest).payload_.base, payload, memory_order_relaxed);
         // The destination entry takes ownership of the pointer.
         Self::MakeZappedEntry(this);
@@ -187,6 +216,11 @@ impl CppHeapPointerTableEntry {
 }
 
 impl CppHeapPointerTable {
+    /// Retrieves the entry referenced by the given handle.
+    ///
+    /// The tag of the entry must be within the specified range of tags.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Get(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
         let index = Self::HandleToIndex(handle);
@@ -196,6 +230,9 @@ impl CppHeapPointerTable {
         )
     }
 
+    /// Sets the entry referenced by the given handle.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Set(this: *mut Self, handle: u32, value: usize, tag: CppHeapPointerTag) {
         let index = Self::HandleToIndex(handle);
@@ -206,6 +243,10 @@ impl CppHeapPointerTable {
         );
     }
 
+    /// Allocates a new entry in the given space. The caller must provide the
+    /// initial value and tag for the entry.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn AllocateAndInitializeEntry(
         this: *mut Self,
@@ -229,6 +270,9 @@ impl CppHeapPointerTable {
         handle
     }
 
+    /// Duplicates an entry, returning a handle to the new entry.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn DuplicateEntry(this: *mut Self, space: *mut CppHeapPointerTable_Space, handle: u32) -> u32 {
         let old_index = Self::HandleToIndex(handle);
@@ -247,6 +291,14 @@ impl CppHeapPointerTable {
         Self::IndexToHandle(new_index)
     }
 
+    /// Marks the specified entry as alive.
+    ///
+    /// If the space to which the entry belongs is currently being compacted, this
+    /// may also mark the entry for evacuation for which the location of the
+    /// handle is required. See the comments about the compaction algorithm for
+    /// more details.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Mark(this: *mut Self, space: *mut CppHeapPointerTable_Space, handle: u32, handle_location: usize) {
         // If the handle is null, it doesn't have an EPT entry; no mark is needed.
@@ -268,21 +320,18 @@ impl CppHeapPointerTable {
         CompactibleExternalEntityTable::<CppHeapPointerTableEntry>::internal_MaybeCreateEvacuationEntry_Space_ptr_u32_usize_6d7ac(this as *mut CompactibleExternalEntityTable<CppHeapPointerTableEntry>, space as *mut CompactibleExternalEntityTable_Space<CppHeapPointerTableEntry>, index, handle_location);
     }
 
-    // static
     #[inline]
     pub unsafe fn IsValidHandle(handle: u32) -> bool {
         let index = handle.wrapping_shr(kCppHeapPointerIndexShift);
         handle == index.wrapping_shl(kCppHeapPointerIndexShift)
     }
 
-    // static
     #[inline]
     pub unsafe fn HandleToIndex(handle: u32) -> u32 {
         let index = handle.wrapping_shr(kCppHeapPointerIndexShift);
         index
     }
 
-    // static
     #[inline]
     pub unsafe fn IndexToHandle(index: u32) -> u32 {
         let handle = index.wrapping_shl(kCppHeapPointerIndexShift);
@@ -411,6 +460,12 @@ impl CppHeapPointerTable {
         num_live_entries
     }
 
+    /// Verifies that all entries in the given space are valid.
+    ///
+    /// In practice, this means that every active entry must point to a valid
+    /// (e.g. not freed or corrupted) object of the expected type. As a general
+    /// rule, the table must be in a consistent state (and so pass verification)
+    /// whenever we can execute JS or Wasm code.
     pub unsafe fn Verify(this: *mut Self, isolate: *mut Isolate, space: *mut CppHeapPointerTable_Space) {
         ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_2ff2a(&raw mut (*this).base.base, space as *mut ExternalEntityTable_Space<CppHeapPointerTableEntry, 536870912>, CppHeapPointerTable_Verify_Lambda { this_: this });
     }
@@ -440,27 +495,33 @@ impl CppHeapPointerTable_Verify_Lambda {
             return;
         }
         let pointer = payload.Untag(tag);
-        if pointer == kNullAddress {}
+        if pointer == kNullAddress {
+            return;
+        }
+        // We don't know the C++ type of the referenced object, so we cannot do
+        // much verification on it. What we can do is try to load the first byte of
+        // the object (we assume we don't have zero-sized objects). This way, we
+        // can at least detect issues like use-after-free on ASan builds.
     }
 }
 
-// *
-// The entries of an CppHeapPointerTable.
-//
-// Each entry consists of a single pointer-sized word containing the pointer,
-// the marking bit, and a type tag. An entry can either be:
-// - A "regular" entry, containing the pointer together with a type tag and
-//   the marking bit, or
-// - A freelist entry, tagged with the kFreeEntryTag and containing the index
-//   of the next free entry, or
-// - An evacuation entry, tagged with the kEvacuationEntryTag and containing
-//   the address of the CppHeapPointerSlot referencing the entry that will be
-//   evacuated into this entry.
+/// *
+/// The entries of an CppHeapPointerTable.
+///
+/// Each entry consists of a single pointer-sized word containing the pointer,
+/// the marking bit, and a type tag. An entry can either be:
+/// - A "regular" entry, containing the pointer together with a type tag and
+///   the marking bit, or
+/// - A freelist entry, tagged with the kFreeEntryTag and containing the index
+///   of the next free entry, or
+/// - An evacuation entry, tagged with the kEvacuationEntryTag and containing
+///   the address of the CppHeapPointerSlot referencing the entry that will be
+///   evacuated into this entry.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapPointerTableEntry {
-    // CppHeapPointerTable entries consist of a single pointer-sized word
-    // containing a tag and marking bit together with the actual content.
+    /// CppHeapPointerTable entries consist of a single pointer-sized word
+    /// containing a tag and marking bit together with the actual content.
     pub payload_: atomic_e0bc,
 }
 
@@ -511,8 +572,8 @@ impl CppHeapPointerTableEntry {
     }
 }
 
-// *
-// Trait used to implement table compaction for CppHeapPointerTableEntry.
+/// *
+/// Trait used to implement table compaction for CppHeapPointerTableEntry.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalEntityTableCompactionTraits_CppHeapPointerTableEntry {
@@ -523,18 +584,18 @@ impl ExternalEntityTableCompactionTraits_CppHeapPointerTableEntry {
     pub const kNullHandle: u32 = kNullCppHeapPointerHandle;
 }
 
-// *
-// A table storing pointers to objects in the CppHeap
-//
-// This table is essentially a specialized version of the ExternalPointerTable
-// used for CppHeap objects. It uses a different type tagging scheme which
-// supports significantly more types and also supports type hierarchies. See
-// the CppHeapPointerTag enum for more details.
-//
-// Apart from that, this table mostly behaves like the external pointer table
-// and so uses a simple garbage collection algorithm to detect and free unused
-// entries and also supports table compaction.
-//
+/// *
+/// A table storing pointers to objects in the CppHeap
+///
+/// This table is essentially a specialized version of the ExternalPointerTable
+/// used for CppHeap objects. It uses a different type tagging scheme which
+/// supports significantly more types and also supports type hierarchies. See
+/// the CppHeapPointerTag enum for more details.
+///
+/// Apart from that, this table mostly behaves like the external pointer table
+/// and so uses a simple garbage collection algorithm to detect and free unused
+/// entries and also supports table compaction.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapPointerTable {

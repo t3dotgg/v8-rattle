@@ -30,6 +30,16 @@ use crate::src::base::platform::platform_posix_time::PosixDefaultTimezoneCache;
 use crate::src::base::timezone_cache::TimezoneCache;
 
 impl OS {
+    // Platform-specific code for Linux goes here. For the POSIX-compatible
+    // parts, the implementation is in platform-posix.cc.
+
+    // Ubuntu Dapper requires memory pages to be marked as
+    // executable. Otherwise, OS raises an exception when executing code
+    // in that page.
+
+    // We define this to support building against versions that do not yet expose
+    // it. Instead, we check at runtime in KernelSupportsRemapDontUnmap.
+
     pub unsafe fn CreateTimezoneCache() -> *mut TimezoneCache {
         &raw mut (*rt::new_at(
             rt::operator_new(size_of::<PosixDefaultTimezoneCache>()) as *mut PosixDefaultTimezoneCache,
@@ -39,6 +49,10 @@ impl OS {
         .base
     }
 
+    /// Support for the profiler.  Notifies the external profiling
+    /// process that a code moving garbage collection starts.  Can do
+    /// nothing, in which case the code objects must not move (e.g., by
+    /// using --never-compact) if accurate profiling is desired.
     pub unsafe fn SignalCodeMovingGC() {
         // Support for ll_prof.py.
         //
@@ -48,7 +62,7 @@ impl OS {
         // it. This injects a GC marker into the stream of events generated
         // by the kernel and allows us to synchronize V8 code log and the
         // kernel log.
-        let size = sysconf(_SC_PAGESIZE as i32);
+        let size = sysconf(_SC_PAGESIZE as i32); // NOLINT(runtime/int)
         let f = fopen(Self::GetGCFakeMMapFile(), c"w+".as_ptr());
         if f.is_null() {
             V8_Fatal(
@@ -75,6 +89,9 @@ impl OS {
         result
     }
 
+    /// Find the first gap between existing virtual memory ranges that has enough
+    /// space to place a region with minimum_size within (boundary_start,
+    /// boundary_end)
     pub unsafe fn GetFirstFreeMemoryRangeWithin(
         boundary_start: usize,
         boundary_end: usize,
@@ -125,7 +142,7 @@ impl OS {
     }
 }
 
-// Parses /proc/self/maps.
+/// Parses /proc/self/maps.
 pub unsafe fn ParseProcSelfMaps(
     fp: *mut _IO_FILE,
     predicate: *mut __Cr_function_8eaa9<*const MemoryRegion, bool>,
@@ -137,7 +154,7 @@ pub unsafe fn ParseProcSelfMaps(
     // Note: we must not close the fd if it belongs to fp.
     let fd: i32 = if !fp.is_null() { fileno(fp) } else { -1 };
     rt::local!(parser, SignalSafeMapsParser);
-    SignalSafeMapsParser::ctor(parser, fd, fp.is_null());
+    SignalSafeMapsParser::ctor(parser, fd, /* should_close_fd= */ fp.is_null());
     let _parser = rt::guard(parser);
     if !SignalSafeMapsParser::IsValid(parser) {
         return unique_ptr_vector_MemoryRegion::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
@@ -250,7 +267,6 @@ impl KernelSupportsRemapDontUnmap_Lambda {
     }
 }
 
-// static
 pub unsafe fn GetSharedLibraryAddresses(ret: *mut vector_SharedLibraryAddress, fp: *mut _IO_FILE) {
     let mut regions: unique_ptr_vector_MemoryRegion = {
         rt::temp!(t_1, __Cr_function_8eaa9<*const MemoryRegion, bool>);
@@ -295,12 +311,21 @@ impl GetSharedLibraryAddresses_Lambda {
 }
 
 impl OS {
-    // static
     pub unsafe fn GetSharedLibraryAddresses(ret: *mut vector_SharedLibraryAddress) {
         GetSharedLibraryAddresses(ret, std::ptr::null_mut::<_IO_FILE>());
     }
 
-    // static
+    /// Remaps already-mapped memory at |new_address| with |access| permissions.
+    ///
+    /// Both the source and target addresses must be page-aligned, and |size| must
+    /// be a multiple of the system page size.  If there is already memory mapped
+    /// at the target address, it is replaced by the new mapping.
+    ///
+    /// In addition, this is only meant to remap memory which is file-backed, and
+    /// mapped from a file which is still accessible.
+    ///
+    /// Must not be called if |IsRemapPagesSupported()| return false.
+    /// Returns true for success.
     pub unsafe fn RemapPages(
         address: *const rt::c_void,
         size: usize,
@@ -316,8 +341,11 @@ impl OS {
                 rt::check!(_cmp, V8_Fatal, c"result == new_address");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, mprotect(new_address, size, protection));
                 rt::check!(_cmp, V8_Fatal, c"0 == mprotect(new_address, size, protection)");
+                // If a remap faultily involves an anonymous mapping, the source will have
+                // been zero'd. Short sanity check in non-debug mode.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, rt::memcmp(address, new_address, size_of::<usize>()));
                 rt::check!(_cmp, V8_Fatal, c"0 == memcmp(address, new_address, sizeof(uint64_t))");
+                // Long-form sanity check in debug mode.
                 return true;
             }
         }
@@ -367,6 +395,7 @@ impl OS {
         // mmap() keeps the file open.
         close(fd);
         if mapped_address != new_address {
+            // Should not happen, MAP_FIXED should always map where we want.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         true
@@ -387,8 +416,13 @@ impl SignalSafeMapsParser {
         }
     }
 
+    /// Reads the next line and extracts the MemoryRegion from it.
+    /// Returns a MemoryRegion on success, or std::nullopt on EOF or error.
     pub unsafe fn Next(this: *mut Self) -> __Cr_optional_15d95<MemoryRegion> {
         rt::check!(Self::IsValid(this), V8_Fatal, c"IsValid()");
+        // The maps file consists of the following kind of lines:
+        // 55ac243aa000-55ac243ac000 r--p 00000000 fe:01 31594735 /usr/bin/foo
+
         rt::local!(entry, MemoryRegion);
         let mut delim: i8 = 0;
         if !Self::ReadHex(this, &raw mut (*entry).start, &raw mut delim) {
@@ -588,7 +622,8 @@ impl SignalSafeMapsParser {
 }
 
 impl OS {
-    // static
+    // Returns the address untag mask for the current process (~0ULL if disabled).
+
     pub unsafe fn GetAddressUntagMask() -> usize {
         let mut untag_mask: usize = !0;
         if syscall_3e46a(158, 0x4001, &raw mut untag_mask) == 0 {
@@ -598,8 +633,8 @@ impl OS {
     }
 }
 
-// Represents a memory region, as parsed from /proc/PID/maps.
-// Visible for testing.
+/// Represents a memory region, as parsed from /proc/PID/maps.
+/// Visible for testing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryRegion {
@@ -617,8 +652,8 @@ impl MemoryRegion {
     pub const kMaxPathnameSize: usize = 128;
 }
 
-// A /proc/self/maps parser that is safe to use in signal handlers.
-// It uses only async-signal-safe functions (open, read, close).
+/// A /proc/self/maps parser that is safe to use in signal handlers.
+/// It uses only async-signal-safe functions (open, read, close).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SignalSafeMapsParser {
@@ -635,7 +670,7 @@ impl rt::Destroy for SignalSafeMapsParser {
 }
 
 impl SignalSafeMapsParser {
-    // Returns true if the file was successfully opened.
+    /// Returns true if the file was successfully opened.
     #[inline]
     pub unsafe fn IsValid(this: *const Self) -> bool { (*this).fd_ >= 0 }
 

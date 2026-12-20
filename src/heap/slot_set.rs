@@ -122,6 +122,8 @@ impl TypedSlots {
 }
 
 impl TypedSlotSet {
+    /// Clears all slots that have the offset in the specified ranges.
+    /// This can run concurrently to Iterate().
     pub unsafe fn ClearInvalidSlots(this: *mut Self, invalid_ranges: *const map_u32_u32) {
         Self::internal_IterateSlotsInRanges_Lambda_Lambda_map_u32_u32_ref_78_f91a4(
             this,
@@ -143,6 +145,7 @@ impl TypedSlotSet_ClearInvalidSlots_Lambda {
 }
 
 impl TypedSlotSet {
+    /// Asserts that there are no recorded slots in the specified ranges.
     pub unsafe fn AssertNoInvalidSlots(this: *mut Self, invalid_ranges: *const map_u32_u32) {
         Self::internal_IterateSlotsInRanges_Lambda_Lambda_map_u32_u32_ref_78_98a4e(
             this,
@@ -261,12 +264,12 @@ impl TypedSlotSet {
     }
 }
 
-// Possibly empty buckets (buckets that do not contain any slots) are discovered
-// by the scavenger. Buckets might become non-empty when promoting objects later
-// or in another thread, so all those buckets need to be revisited.
-// Track possibly empty buckets within a SlotSet in this data structure. The
-// class contains a word-sized bitmap, in case more bits are needed the bitmap
-// is replaced with a pointer to a malloc-allocated bitmap.
+/// Possibly empty buckets (buckets that do not contain any slots) are discovered
+/// by the scavenger. Buckets might become non-empty when promoting objects later
+/// or in another thread, so all those buckets need to be revisited.
+/// Track possibly empty buckets within a SlotSet in this data structure. The
+/// class contains a word-sized bitmap, in case more bits are needed the bitmap
+/// is replaced with a pointer to a malloc-allocated bitmap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PossiblyEmptyBuckets {
@@ -370,8 +373,8 @@ impl SlotSet {
     #[inline]
     pub unsafe fn Allocate(buckets: usize) -> *mut Self { BasicSlotSet::<4>::Allocate(buckets) as *mut Self }
 
-    // Similar to BasicSlotSet::Iterate() but Callback takes the parameter of type
-    // MaybeObjectSlot.
+    /// Similar to BasicSlotSet::Iterate() but Callback takes the parameter of type
+    /// MaybeObjectSlot.
     #[inline]
     pub unsafe fn internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_1b10c(
         this: *mut Self,
@@ -703,7 +706,7 @@ impl SlotSet {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SlotSet_Iterate_Lambda_158<const access_mode: i32, Callback> {
+pub struct SlotSet_Iterate_Lambda_158<const ACCESS_MODE: i32, Callback> {
     pub callback: *mut Callback,
 }
 
@@ -867,7 +870,7 @@ impl<const N: u32> SlotSet_Iterate_Lambda_158<0, GetRememberedSetSize_Lambda<N>>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SlotSet_Iterate_Lambda_159<const access_mode: i32, Callback> {
+pub struct SlotSet_Iterate_Lambda_159<const ACCESS_MODE: i32, Callback> {
     pub this_: *mut SlotSet,
     pub mode: BasicSlotSet_EmptyBucketMode,
     pub _of: std::marker::PhantomData<Callback>,
@@ -901,7 +904,7 @@ pub type internal_SlotSet_Iterate_1_Lambda_Lambda_159_a2c89 = SlotSet_Iterate_La
     >,
 >;
 
-impl<const access_mode: i32, Callback: Copy> SlotSet_Iterate_Lambda_159<access_mode, Callback> {
+impl<const ACCESS_MODE: i32, Callback: Copy> SlotSet_Iterate_Lambda_159<ACCESS_MODE, Callback> {
     #[inline]
     pub unsafe fn call(this: *const Self, bucket_index: usize) {
         if (*this).mode == FREE_EMPTY_BUCKETS {
@@ -911,10 +914,10 @@ impl<const access_mode: i32, Callback: Copy> SlotSet_Iterate_Lambda_159<access_m
 }
 
 impl SlotSet {
-    // Similar to SlotSet::Iterate() but marks potentially empty buckets
-    // internally. Stores true in empty_bucket_found in case a potentially empty
-    // bucket was found. Assumes that the possibly empty-array was already cleared
-    // by CheckPossiblyEmptyBuckets.
+    /// Similar to SlotSet::Iterate() but marks potentially empty buckets
+    /// internally. Stores true in empty_bucket_found in case a potentially empty
+    /// bucket was found. Assumes that the possibly empty-array was already cleared
+    /// by CheckPossiblyEmptyBuckets.
     #[inline]
     pub unsafe fn internal_IterateAndTrackEmptyBuckets_Lambda_usize_usize_usize_Lambda_PossiblyEmptyBuckets_p_90c34(
         this: *mut Self,
@@ -1002,8 +1005,8 @@ impl<Callback: Copy> SlotSet_IterateAndTrackEmptyBuckets_Lambda_177<Callback> {
 }
 
 impl SlotSet {
-    // Check whether possibly empty buckets are really empty. Empty buckets are
-    // freed and the possibly empty state is cleared for all buckets.
+    /// Check whether possibly empty buckets are really empty. Empty buckets are
+    /// freed and the possibly empty state is cleared for all buckets.
     #[inline]
     pub unsafe fn CheckPossiblyEmptyBuckets(
         this: *mut Self,
@@ -1023,6 +1026,10 @@ impl SlotSet {
                 } else {
                     empty = false;
                 }
+            } else {
+                // Unfortunately we cannot DCHECK here that the corresponding bit in
+                // possibly_empty_buckets is not set. After scavenge, the
+                // MergeOldToNewRememberedSets operation might remove a recorded bucket.
             }
         }
         PossiblyEmptyBuckets::Release(possibly_empty_buckets);
@@ -1059,23 +1066,39 @@ impl SlotSet {
 
 pub type SlotType = u8;
 pub mod slot_type {
+    /// Full pointer sized slot storing an object start address.
+    /// RelocInfo::target_object/RelocInfo::set_target_object methods are used for
+    /// accessing. Used when pointer is stored in the instruction stream.
     pub const kEmbeddedObjectFull: u8 = 0;
+    /// Tagged sized slot storing an object start address.
+    /// RelocInfo::target_object/RelocInfo::set_target_object methods are used for
+    /// accessing. Used when pointer is stored in the instruction stream.
     pub const kEmbeddedObjectCompressed: u8 = 1;
+    /// Full pointer sized slot storing instruction start of Code object.
+    /// RelocInfo::target_address/RelocInfo::set_target_address methods are used
+    /// for accessing. Used when pointer is stored in the instruction stream.
     pub const kCodeEntry: u8 = 2;
+    /// Raw full pointer sized slot. Slot is accessed directly. Used when pointer
+    /// is stored in constant pool.
     pub const kConstPoolEmbeddedObjectFull: u8 = 3;
+    /// Raw tagged sized slot. Slot is accessed directly. Used when pointer is
+    /// stored in constant pool.
     pub const kConstPoolEmbeddedObjectCompressed: u8 = 4;
+    /// Raw full pointer sized slot storing instruction start of Code object. Slot
+    /// is accessed directly. Used when pointer is stored in constant pool.
     pub const kConstPoolCodeEntry: u8 = 5;
+    /// Slot got cleared but has not been removed from the slot set.
     pub const kCleared: u8 = 6;
     pub const kLast: u8 = kCleared;
 }
 
-// Data structure for maintaining a list of typed slots in a page.
-// Typed slots can only appear in Code objects, so
-// the maximum possible offset is limited by the
-// LargePage::kMaxCodePageSize. The implementation is a chain of chunks,
-// where each chunk is an array of encoded (slot type, slot offset) pairs. There
-// is no duplicate detection and we do not expect many duplicates because typed
-// slots contain V8 internal pointers that are not directly exposed to JS.
+/// Data structure for maintaining a list of typed slots in a page.
+/// Typed slots can only appear in Code objects, so
+/// the maximum possible offset is limited by the
+/// LargePage::kMaxCodePageSize. The implementation is a chain of chunks,
+/// where each chunk is an array of encoded (slot type, slot offset) pairs. There
+/// is no duplicate detection and we do not expect many duplicates because typed
+/// slots contain V8 internal pointers that are not directly exposed to JS.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedSlots_vtable {
@@ -1146,8 +1169,8 @@ impl TypedSlots {
     pub unsafe fn NextCapacity(capacity: usize) -> usize { Self::kMaxBufferSize.min(capacity.wrapping_mul(2)) }
 }
 
-// A multiset of per-page typed slots that allows concurrent iteration
-// clearing of invalid slots.
+/// A multiset of per-page typed slots that allows concurrent iteration
+/// clearing of invalid slots.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedSlotSet {
@@ -1196,16 +1219,16 @@ impl TypedSlotSet {
         this
     }
 
-    // Iterate over all slots in the set and for each slot invoke the callback.
-    // If the callback returns REMOVE_SLOT then the slot is removed from the set.
-    // Returns the new number of slots.
-    //
-    // Sample usage:
-    // Iterate([](SlotType slot_type, Address slot_address) {
-    //    if (good(slot_type, slot_address)) return KEEP_SLOT;
-    //    else return REMOVE_SLOT;
-    // });
-    // This can run concurrently to ClearInvalidSlots().
+    /// Iterate over all slots in the set and for each slot invoke the callback.
+    /// If the callback returns REMOVE_SLOT then the slot is removed from the set.
+    /// Returns the new number of slots.
+    ///
+    /// Sample usage:
+    /// Iterate([](SlotType slot_type, Address slot_address) {
+    ///    if (good(slot_type, slot_address)) return KEEP_SLOT;
+    ///    else return REMOVE_SLOT;
+    /// });
+    /// This can run concurrently to ClearInvalidSlots().
     #[inline]
     pub unsafe fn internal_Iterate_Lambda_Lambda_IterationMode_325_db5e0(
         this: *mut Self,
@@ -1662,7 +1685,7 @@ impl TypedSlotSet {
         new_count
     }
 
-    // Atomic operations used by Iterate and ClearInvalidSlots;
+    /// Atomic operations used by Iterate and ClearInvalidSlots;
     #[inline]
     pub unsafe fn LoadNext(this: *mut Self, chunk: *mut TypedSlots_Chunk) -> *mut TypedSlots_Chunk {
         AsAtomicImpl::<isize>::Relaxed_Load_Chunk_ptr(&raw mut (*chunk).next)

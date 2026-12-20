@@ -16,6 +16,9 @@ use crate::test_::unittests::heap::base::worklist_unittest::{
 impl Worklist<*mut SomeObject, 64> {
     pub const base_kMinSegmentSize_e5a2d: i32 = 64;
 
+    /// Invokes `callback` on each item. Callback is of type `bool(EntryType&)` and
+    /// should return true if the entry should be kept and false if the entry
+    /// should be removed.
     pub unsafe fn base_Update_Lambda_Lambda_153_f0fa5(
         this: *mut Self,
         callback: WorkListTest_GlobalUpdateNull_Test_TestBody_Lambda,

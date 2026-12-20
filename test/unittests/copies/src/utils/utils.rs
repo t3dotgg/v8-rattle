@@ -212,9 +212,9 @@ pub unsafe fn SaturateRoundingQMul_i16(a: i16, b: i16) -> i16 {
     saturated_cast_i16_5783(product)
 }
 
-// Multiply two numbers, returning a result that is twice as wide, no overflow.
-// Put Wide first so we can use function template argument deduction for Narrow,
-// and callers can provide only Wide.
+/// Multiply two numbers, returning a result that is twice as wide, no overflow.
+/// Put Wide first so we can use function template argument deduction for Narrow,
+/// and callers can provide only Wide.
 pub unsafe fn MultiplyLong_i32_i16(a: i16, b: i16) -> i32 { (a as i32).wrapping_mul(b as i32) }
 
 pub unsafe fn MultiplyLong_isize_i32(a: i32, b: i32) -> isize { (a as isize).wrapping_mul(b as isize) }
@@ -227,9 +227,9 @@ pub unsafe fn MultiplyLong_usize_u32(a: u32, b: u32) -> usize { (a as usize).wra
 
 pub unsafe fn MultiplyLong_u16_u8(a: u8, b: u8) -> u16 { (a as u16).wrapping_mul(b as u16) }
 
-// Add two numbers, returning a result that is twice as wide, no overflow.
-// Put Wide first so we can use function template argument deduction for Narrow,
-// and callers can provide only Wide.
+/// Add two numbers, returning a result that is twice as wide, no overflow.
+/// Put Wide first so we can use function template argument deduction for Narrow,
+/// and callers can provide only Wide.
 pub unsafe fn AddLong_i32_i16(a: i16, b: i16) -> i32 { (a as i32).wrapping_add(b as i32) }
 
 pub unsafe fn AddLong_i16_i8(a: i8, b: i8) -> i16 { (a as i16).wrapping_add(b as i16) }

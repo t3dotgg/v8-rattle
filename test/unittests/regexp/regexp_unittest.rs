@@ -876,8 +876,8 @@ impl RegExpTest_Parser_Test {
         CheckParseEq(c"foo(?<!bar)baz".as_ptr(), c"(: 'foo' (<- - 'bar') 'baz')".as_ptr(), false);
         CheckParseEq(c"()".as_ptr(), c"(^ %)".as_ptr(), false);
         CheckParseEq(c"(?=)".as_ptr(), c"(-> + %)".as_ptr(), false);
-        CheckParseEq(c"[]".as_ptr(), c"^[\\x00-\\u{10ffff}]".as_ptr(), false);
-        CheckParseEq(c"[^]".as_ptr(), c"[\\x00-\\u{10ffff}]".as_ptr(), false);
+        CheckParseEq(c"[]".as_ptr(), c"^[\\x00-\\u{10ffff}]".as_ptr(), false); // Doesn't compile on windows
+        CheckParseEq(c"[^]".as_ptr(), c"[\\x00-\\u{10ffff}]".as_ptr(), false); // \uffff isn't in codepage 1252
         CheckParseEq(c"[x]".as_ptr(), c"[x]".as_ptr(), false);
         CheckParseEq(c"[xyz]".as_ptr(), c"[x y z]".as_ptr(), false);
         CheckParseEq(c"[a-zA-Z0-9]".as_ptr(), c"[a-z A-Z 0-9]".as_ptr(), false);
@@ -1609,7 +1609,7 @@ impl RegExpTest_Errors_Test {
         ExpectError(c"{1,2}".as_ptr(), kNothingToRepeat, false);
         ExpectError(c"{1,}".as_ptr(), kNothingToRepeat, false);
         // Check that we don't allow more than kMaxCapture captures
-        let kMaxCaptures: i32 = 1 << 16;
+        let kMaxCaptures: i32 = 1 << 16; // Must match regexp::Parser::kMaxCaptures.
         let kTooManyCaptures: *const i8 = c"Too many captures".as_ptr();
         rt::local!(os, ostringstream);
         ostringstream::ctor(os);
@@ -1969,8 +1969,8 @@ impl ContextInitializer {
     }
 }
 
-// Create new JSRegExp object with only necessary fields (for this tests)
-// initialized.
+/// Create new JSRegExp object with only necessary fields (for this tests)
+/// initialized.
 pub unsafe fn CreateJSRegExp(
     source: DirectHandle<String_>,
     code: DirectHandle<Code>,
@@ -2042,9 +2042,9 @@ pub unsafe fn Execute_Tagged_JSRegExp(
     )
 }
 
-// For testing, we don't bother to pass in the `captures` size. This is okay
-// as long as the caller knows what they're doing, and avoids having the
-// engine write OOB or exiting a global execution loop early.
+/// For testing, we don't bother to pass in the `captures` size. This is okay
+/// as long as the caller knows what they're doing, and avoids having the
+/// engine write OOB or exiting a global execution loop early.
 pub const Execute_kCapturesSize: i32 = 0;
 
 #[repr(C)]
@@ -2947,6 +2947,12 @@ impl RegExpTest_MacroAssemblerNativeBacktrack_Test {
     }
 }
 
+/// A power-of-two mask compared against zero or against itself tests a single
+/// bit of the loaded characters; arm64 folds each such check into tbz/tbnz.
+/// Cover c == 0 and c == mask for both checks, with an explicit label and with
+/// the implicit backtrack target, and bits above 7 through multi-character
+/// loads. Every exit records itself in register 2 so the test can tell which
+/// check fired.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
@@ -2993,6 +2999,12 @@ impl RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
         *(this as *mut *const rt::Table) =
             &raw const RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A power-of-two mask compared against zero or against itself tests a single
+        // bit of the loaded characters; arm64 folds each such check into tbz/tbnz.
+        // Cover c == 0 and c == mask for both checks, with an explicit label and with
+        // the implicit backtrack target, and bits above 7 through multi-character
+        // loads. Every exit records itself in register 2 so the test can tell which
+        // check fired.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3099,31 +3111,39 @@ impl RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test {
             SourceLocation::CurrentIfDebug(),
         );
         let regexp = CreateJSRegExp(source, code, false);
+        // 'a' (0x61) has bit 7 clear and bit 0 set, 'B' (0x42) has bit 6 set and
+        // bit 5 clear, and no character has bit 7 set.
         let mut cases: [RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_TestBody_Struct; 7] = [
             RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_TestBody_Struct {
                 input: c"aBcD".as_ptr(),
                 exit: kMatched,
             },
+            /* Bit 31 of the word set. */
             RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_TestBody_Struct {
                 input: c"aBc\xc4".as_ptr(),
                 exit: kLabel,
             },
+            /* Bit 15 of the half-word set. */
             RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_TestBody_Struct {
                 input: c"a\xc2cD".as_ptr(),
                 exit: kBacktrack,
             },
+            /* Bit 7 of the first character set. */
             RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_TestBody_Struct {
                 input: c"\xe1BcD".as_ptr(),
                 exit: kBacktrack,
             },
+            /* Bit 0 of the first character clear. */
             RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_TestBody_Struct {
                 input: c"bBcD".as_ptr(),
                 exit: kLabel,
             },
+            /* Bit 6 of the second character clear. */
             RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_TestBody_Struct {
                 input: c"a\x02cD".as_ptr(),
                 exit: kBacktrack,
             },
+            /* Bit 5 of the second character set. */
             RegExpTest_MacroAssemblerNativeCheckCharacterAfterAndSingleBit_Test_TestBody_Struct {
                 input: c"abcD".as_ptr(),
                 exit: kLabel,
@@ -3946,14 +3966,14 @@ impl RegExpTest_MacroAssemblerNativeBackRefNoCase_Test {
         RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, 2, 0);
         RegExpMacroAssemblerX64::AdvanceCurrentPosition(m, 3);
         RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, 3, 0);
-        RegExpMacroAssemblerX64::CheckNotBackReferenceIgnoreCase(m, 2, false, false, &raw mut fail);
-        RegExpMacroAssemblerX64::CheckNotBackReferenceIgnoreCase(m, 2, false, false, &raw mut fail);
+        RegExpMacroAssemblerX64::CheckNotBackReferenceIgnoreCase(m, 2, false, false, &raw mut fail); // Match "AbC".
+        RegExpMacroAssemblerX64::CheckNotBackReferenceIgnoreCase(m, 2, false, false, &raw mut fail); // Match "ABC".
         let mut expected_fail = Label::new();
         RegExpMacroAssemblerX64::CheckNotBackReferenceIgnoreCase(m, 2, false, false, &raw mut expected_fail);
         RegExpMacroAssemblerX64::BindJumpTarget(m, &raw mut fail);
         RegExpMacroAssemblerX64::Fail(m);
         RegExpMacroAssemblerX64::Bind(m, &raw mut expected_fail);
-        RegExpMacroAssemblerX64::AdvanceCurrentPosition(m, 3);
+        RegExpMacroAssemblerX64::AdvanceCurrentPosition(m, 3); // Skip "xYz"
         RegExpMacroAssemblerX64::CheckNotBackReferenceIgnoreCase(m, 2, false, false, &raw mut succ);
         RegExpMacroAssemblerX64::Fail(m);
         RegExpMacroAssemblerX64::Bind(m, &raw mut succ);
@@ -4146,7 +4166,7 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         base_Vector_d161b::<u16>::new_T_usize(&raw mut foo_chars as *const u16, 3);
         let mut fail = Label::new();
         let mut backtrack = Label::new();
-        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out1 as i32, 0);
+        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out1 as i32, 0); // Output: [0]
         RegExpMacroAssemblerX64::PushRegister(
             m,
             out1 as i32,
@@ -4174,21 +4194,21 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         RegExpMacroAssemblerX64::PopRegister(m, out1 as i32);
         RegExpMacroAssemblerX64::ReadCurrentPositionFromRegister(m, out1 as i32);
         RegExpMacroAssemblerX64::AdvanceCurrentPosition(m, 3);
-        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out2 as i32, 0);
+        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out2 as i32, 0); // [0,3]
         let mut loop_ = Label::new();
-        RegExpMacroAssemblerX64::SetRegister(m, loop_cnt as i32, 0);
+        RegExpMacroAssemblerX64::SetRegister(m, loop_cnt as i32, 0); // loop counter
         RegExpMacroAssemblerX64::Bind(m, &raw mut loop_);
         RegExpMacroAssemblerX64::AdvanceRegister(m, loop_cnt as i32, 1);
         RegExpMacroAssemblerX64::AdvanceCurrentPosition(m, 1);
         RegExpMacroAssemblerX64::IfRegisterLT(m, loop_cnt as i32, 3, &raw mut loop_);
-        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out3 as i32, 0);
+        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out3 as i32, 0); // [0,3,6]
         let mut loop2 = Label::new();
-        RegExpMacroAssemblerX64::SetRegister(m, loop_cnt as i32, 2);
+        RegExpMacroAssemblerX64::SetRegister(m, loop_cnt as i32, 2); // loop counter
         RegExpMacroAssemblerX64::Bind(m, &raw mut loop2);
         RegExpMacroAssemblerX64::AdvanceRegister(m, loop_cnt as i32, -1);
         RegExpMacroAssemblerX64::AdvanceCurrentPosition(m, 1);
         RegExpMacroAssemblerX64::IfRegisterGE(m, loop_cnt as i32, 0, &raw mut loop2);
-        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out4 as i32, 0);
+        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out4 as i32, 0); // [0,3,6,9]
         let mut loop3 = Label::new();
         let mut exit_loop3 = Label::new();
         RegExpMacroAssemblerX64::PushRegister(
@@ -4208,7 +4228,7 @@ impl RegExpTest_MacroAssemblerNativeRegisters_Test {
         RegExpMacroAssemblerX64::GoTo(m, &raw mut loop3);
         RegExpMacroAssemblerX64::Bind(m, &raw mut exit_loop3);
         RegExpMacroAssemblerX64::PopCurrentPosition(m);
-        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out5 as i32, 0);
+        RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, out5 as i32, 0); // [0,3,6,9,9,-1]
         RegExpMacroAssemblerX64::Succeed(m);
         RegExpMacroAssemblerX64::BindJumpTarget(m, &raw mut fail);
         RegExpMacroAssemblerX64::Fail(m);
@@ -4617,7 +4637,7 @@ impl RegExpTest_MacroAssemblerNativeLotsOfRegisters_Test {
         RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, 0, 0);
         RegExpMacroAssemblerX64::WriteCurrentPositionToRegister(m, 1, 1);
         let mut done = Label::new();
-        RegExpMacroAssemblerX64::CheckNotBackReference(m, 0, false, &raw mut done);
+        RegExpMacroAssemblerX64::CheckNotBackReference(m, 0, false, &raw mut done); // Performs a system-stack push.
         RegExpMacroAssemblerX64::Bind(m, &raw mut done);
         RegExpMacroAssemblerX64::PushRegister(
             m,
@@ -4963,6 +4983,7 @@ impl RegExpTest_MacroAssembler_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"regexp::IrregexpInterpreter::FAILURE == regexp::IrregexpInterpreter::MatchInternal( isolate(), &array_unhandlified, &subject_unhandlified, captures, 5, 5, 0, RegExp::CallOrigin::kFromRuntime, JSRegExp::kNoBacktrackLimit)");
+        // Failed matches don't alter output registers.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*captures)[0]);
         rt::check!(_cmp, V8_Fatal, c"0 == captures[0]");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*captures)[1]);
@@ -5857,7 +5878,7 @@ pub unsafe fn TestRangeCaseIndependence(
     );
     ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(list, &raw const input, zone);
     CharacterRange::AddCaseEquivalents(isolate, zone, list, false);
-    ZoneList::<CharacterRange>::internal_Remove_i32_70d5e(list, 0);
+    ZoneList::<CharacterRange>::internal_Remove_i32_70d5e(list, 0); // Remove the input before checking results.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(count, ZoneList::<CharacterRange>::length(list));
     rt::check!(_cmp, V8_Fatal, c"count == list->length()");
     for i in 0..ZoneList::<CharacterRange>::length(list) {
@@ -6517,7 +6538,18 @@ impl RegExpTest_CharacterRangeMerge_Test {
         let _zone = rt::guard(zone);
         let mut l1 = ZoneList::<CharacterRange>::new_i32(4, zone);
         let mut l2 = ZoneList::<CharacterRange>::new_i32(4, zone);
+        // Create all combinations of intersections of ranges, both singletons and
+        // longer.
+
         let mut offset: i32 = 0;
+        // The five kinds of singleton intersections:
+        //     X
+        //   Y      - outside before
+        //    Y     - outside touching start
+        //     Y    - overlap
+        //      Y   - outside touching end
+        //       Y  - outside after
+
         for i in 0..5i32 {
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
                 &raw mut l1,
@@ -6531,6 +6563,16 @@ impl RegExpTest_CharacterRangeMerge_Test {
             );
             offset = offset.wrapping_add(6);
         }
+        // The seven kinds of singleton/non-singleton intersections:
+        //    XXX
+        //  Y        - outside before
+        //   Y       - outside touching start
+        //    Y      - inside touching start
+        //     Y     - entirely inside
+        //      Y    - inside touching end
+        //       Y   - outside touching end
+        //        Y  - disjoint after
+
         for i in 0..7i32 {
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
                 &raw mut l1,
@@ -6544,12 +6586,27 @@ impl RegExpTest_CharacterRangeMerge_Test {
             );
             offset = offset.wrapping_add(8);
         }
+        // The eleven kinds of non-singleton intersections:
+        //
+        //       XXXXXXXX
+        // YYYY                  - outside before.
+        //   YYYY                - outside touching start.
+        //     YYYY              - overlapping start
+        //       YYYY            - inside touching start
+        //         YYYY          - entirely inside
+        //           YYYY        - inside touching end
+        //             YYYY      - overlapping end
+        //               YYYY    - outside touching end
+        //                 YYYY  - outside after
+        //       YYYYYYYY        - identical
+        //     YYYYYYYYYYYY      - containing entirely.
+
         for i in 0..9i32 {
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
                 &raw mut l1,
                 &CharacterRange::Range(offset.wrapping_add(6) as u32, offset.wrapping_add(15) as u32),
                 zone,
-            );
+            ); // Length 8.
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
                 &raw mut l2,
                 &CharacterRange::Range(
@@ -6582,6 +6639,10 @@ impl RegExpTest_CharacterRangeMerge_Test {
             zone,
         );
         offset = offset.wrapping_add(22);
+        // Different kinds of multi-range overlap:
+        // XXXXXXXXXXXXXXXXXXXXXX         XXXXXXXXXXXXXXXXXXXXXX
+        //   YYYY  Y  YYYY  Y  YYYY  Y  YYYY  Y  YYYY  Y  YYYY  Y
+
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
             &raw mut l1,
             &CharacterRange::Range(offset as u32, offset.wrapping_add(21) as u32),
@@ -7009,6 +7070,8 @@ impl RegExpTest_AssertionMergingToNode_Test {
         let c1 = RegExpTest_AssertionMergingToNode_Test_TestBody_Lambda::call(&raw const CountAllNodes, g1);
         let c2 = RegExpTest_AssertionMergingToNode_Test_TestBody_Lambda::call(&raw const CountAllNodes, g2);
         let c3 = RegExpTest_AssertionMergingToNode_Test_TestBody_Lambda::call(&raw const CountAllNodes, g3);
+        // Same-flag non-capturing groups are flattened and assertions folded during
+        // ToNode:
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"c1".as_ptr(), c"c2".as_ptr(), &raw const c1, &raw const c2);
@@ -7051,6 +7114,8 @@ impl RegExpTest_AssertionMergingToNode_Test {
                 }
             }
         }
+        // Different-flag groups, capturing groups, and lookarounds preserve
+        // boundaries:
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_i32_i32(
@@ -7251,6 +7316,8 @@ pub unsafe fn MockUseCounterCallback(
     *p_1 = (*p_1).wrapping_add(1);
 }
 
+/// Test that ES2015+ RegExp compatibility fixes are in place, that they
+/// are not overly broad, and the appropriate UseCounters are incremented
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_UseCountRegExp_Test {
@@ -7294,6 +7361,8 @@ impl RegExpTestWithContext_UseCountRegExp_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_UseCountRegExp_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that ES2015+ RegExp compatibility fixes are in place, that they
+        // are not overly broad, and the appropriate UseCounters are incremented
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7744,6 +7813,8 @@ impl RegExpTestWithContext_UncachedExternalString_Test {
         );
     }
 }
+
+// Test bytecode peephole optimization
 
 pub unsafe fn CreatePeepholeNoChangeBytecode(m: *mut RegExpMacroAssembler) {
     let mut fail = Label::new();
@@ -9788,6 +9859,23 @@ pub static RegExpTest_PeepholeLabelFixupsComplex_Test_TestBody_pos_fixups: rt::C
 pub static RegExpTest_PeepholeLabelFixupsComplex_Test_TestBody_target_fixups: rt::Const<[i32; 4]> =
     rt::Const::new([0, -12, -8, -8]);
 
+// Regression test for crbug.com/511290389. The peephole optimizer writes
+// kSkipUntilOneOfMasked.on_match2 (and the corresponding kSkipUntilOneOfMasked3
+// operand) via OverwriteValue, which used to bypass jump_edges_ tracking. When
+// a later peephole pass shrunk bytecode ahead of such an instruction and the
+// instruction itself was forwarded verbatim via EmitRawBytecodeStream, FixJumps
+// had no record of the operand and left it pointing past the end of the final
+// bytecode array. CodeGenerator::PreVisitBytecodes then indexed labels_[] and
+// jump_targets_ with that stale offset.
+//
+// The bytecode below takes three optimizing passes to reach a fixed point:
+//   pass 1: AdvanceCurrentPosition+GoTo  -> AdvanceCpAndGoto
+//   pass 2: header (LCC+CBIT+ACAG)       -> SkipUntilBitInTable   (region A)
+//           CP+L4CU+AC4C+ACAG+AC4C+ACN4C -> SkipUntilOneOfMasked  (region B)
+//   pass 3: SkipUntilBitInTable+...      -> SkipUntilOneOfMasked3 (region A)
+// Two region-A copies before region B make pass 3 shrink 80 bytes total, which
+// is enough to push a stale on_match2 past the end of the buffer.
+
 pub unsafe fn EmitMasked3PrecursorRegion(m: *mut RegExpMacroAssembler, bit_table: Handle<ByteArray>) {
     // Region A precursor for SkipUntilOneOfMasked3. The SkipUntilBitInTable
     // header is itself peephole-derived (LCC+CBIT+ACAG) so that the Masked3 fold
@@ -10174,6 +10262,7 @@ impl RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
             re_data.op_arrow(),
             RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_TestBody_kIsNotLatin1,
         ) {
+            // On x64, excessive inlining produced >250KB.
             let _cmp = CmpLTImpl_i32_i32(
                 PrimitiveArrayBase_TrustedByteArray_4388::internal_AllocatedSize_const_ccfa3(
                     IrRegExpData::bytecode(
@@ -10196,6 +10285,7 @@ impl RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test {
                 )),
                 RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_TestBody_kIsNotLatin1,
             );
+            // On x64, excessive inlining produced >360KB.
             let _cmp = CmpLTImpl_i32_i32(
                 HeapObject::Size(code.op_arrow() as *const HeapObject),
                 RegExpTestWithContext_UnicodePropertyEscapeCodeSize_Test_TestBody_kMaxSize,
@@ -10307,6 +10397,7 @@ pub unsafe fn ReenterRegExp(isolate: *mut crate::include::v8_isolate::Isolate, d
     rt::check!(IsNull(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNull(*result)");
 }
 
+/// Tests reentrant irregexp calls.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestWithContext_RegExpInterruptReentrantExecution_Test {
@@ -10353,11 +10444,12 @@ impl RegExpTestWithContext_RegExpInterruptReentrantExecution_Test {
         *(this as *mut *const rt::Table) =
             &raw const RegExpTestWithContext_RegExpInterruptReentrantExecution_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Tests reentrant irregexp calls.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::check!(!(*v8_flags.p()).jitless.to_bool(), V8_Fatal, c"!v8_flags.jitless");
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_tier_up, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).regexp_tier_up, false); // Enter irregexp, not the interpreter.
         let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         )));
@@ -10717,6 +10809,9 @@ impl RegExpTest_QuickCheckDeterminesPerfectly_Test {
         );
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Range(0, 2), zone);
         ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Range(1, 3), zone);
+        // Canonicalized to [0, 3] (4 characters: 0, 1, 2, 3), zero bits = 2,
+        // perfect! Without canonicalization, total_characters would be counted as 3
+        // + 3 = 6, which != 4, and would fail determines_perfectly.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -11048,7 +11143,7 @@ pub static kTwoByteSubjectString: rt::Const<[u16; 36]> = rt::Const::new([
     0,
 ]);
 
-pub const kSubjectStringLength: i32 = (size_of::<[i8; 36]>() - 1) as i32;
+pub const kSubjectStringLength: i32 = (rt::len(kOneByteSubjectString.p()) - 1) as i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11236,10 +11331,10 @@ pub unsafe fn start_two_byte_string_resource() {
     ));
 }
 
-// A regexp variant is compiled either to native code (the single-tier or
-// tiered-up pipeline) or to bytecode (--regexp-interpret-all, or before
-// tier-up in the two-tier pipeline). The transition test only cares whether a
-// variant of the given encoding exists, so accept either form.
+/// A regexp variant is compiled either to native code (the single-tier or
+/// tiered-up pipeline) or to bytecode (--regexp-interpret-all, or before
+/// tier-up in the two-tier pipeline). The transition test only cares whether a
+/// variant of the given encoding exists, so accept either form.
 pub unsafe fn HasCompiledLatin1Variant(data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>) -> bool {
     IrRegExpData::has_latin1_code(data.op_arrow()) || IrRegExpData::has_latin1_bytecode(data.op_arrow())
 }
@@ -11251,13 +11346,14 @@ pub unsafe fn HasCompiledUc16Variant(data: internal_Tagged_c3d49<IrRegExpData, T
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterruptTest {
-    // Interrupt tests rely on quirks of the backtracking engine to trigger
-    // pattern execution long enough s.t. we can reliably trigger an interrupt
-    // while the regexp code is still executing.
+    /// Interrupt tests rely on quirks of the backtracking engine to trigger
+    /// pattern execution long enough s.t. we can reliably trigger an interrupt
+    /// while the regexp code is still executing.
     pub fallback_flag_: FlagScope<bool>,
     pub i_thread: InterruptTest_InterruptThread,
     pub isolate_: *mut crate::include::v8_isolate::Isolate,
     pub context_: Global<Context>,
+    /// Coordinates between main and interrupt threads.
     pub sem_: Semaphore,
     pub subject_string_handle_: Persistent<crate::include::v8_primitive::String_>,
     pub regexp_handle_: Persistent<crate::include::v8_regexp::RegExp>,
@@ -11340,6 +11436,8 @@ impl InterruptTest {
             isolate,
             &raw const (*instance).subject_string_handle_.base,
         );
+        // Externalizing strings is disallowed during API interrupts, but simulate
+        // an externalization below to keep testing irregexp's subject reload path.
         rt::check!(
             !crate::include::v8_primitive::String_::CanMakeExternal(
                 Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const string),
@@ -11385,6 +11483,8 @@ impl InterruptTest {
             isolate,
             &raw const (*instance).subject_string_handle_.base,
         );
+        // Externalizing strings is disallowed during API interrupts, but simulate
+        // an externalization below to keep testing irregexp's subject reload path.
         rt::check!(
             !crate::include::v8_primitive::String_::CanMakeExternal(
                 Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const string),
@@ -11514,6 +11614,11 @@ impl InterruptTest {
             Isolate::js_entry_sp(i_isolate),
         );
         while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
+            // Ideally we'd access the frame a bit (doesn't matter how); but this
+            // iterator is very limited in what it may access, and prints run into
+            // DCHECKs. So we can't do this:
+            // it.frame()->Print(&accumulator, i::StackFrame::OVERVIEW,
+            //                   frame_index++);
             StackFrameIteratorForProfilerForTesting::Advance(it);
         }
     }

@@ -28,7 +28,7 @@ pub unsafe fn __search_random_access_impl_89d9(
     __size1: isize,
     __size2: isize,
 ) -> pair_6dbd {
-    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1));
+    let s = __first1.__Cr_op_add_isize_const_3e81d(__size1).__Cr_op_sub_isize_const_2c247(__size2.wrapping_sub(1)); // Start of pattern match can't go beyond here
     loop {
         loop {
             if __Cr_op_eq_T_T_1f82b::<i8>(__first1, s) {
@@ -56,7 +56,7 @@ pub unsafe fn __search_random_access_impl_89d9(
                     __first1.__Cr_op_add_isize_const_3e81d(__size2),
                 );
             }
-            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut m1);
+            __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut m1); // no need to check range on __m1 because __s guarantees we have enough source
             if !__invoke___equal_to_ref_i8_ref_i8_ref_88(
                 *__pred,
                 *__invoke___identity_ref::<*const i8>(*__proj1, m1.op_deref()),

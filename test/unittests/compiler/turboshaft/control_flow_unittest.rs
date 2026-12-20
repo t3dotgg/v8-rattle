@@ -94,6 +94,9 @@ impl ControlFlowTest {
     pub unsafe fn dtor(this: *mut Self) { ReducerTest::dtor(this as *mut ReducerTest); }
 }
 
+/// This test creates a chain of empty blocks linked by Gotos. CopyingPhase
+/// should automatically inline them, leading to the graph containing a single
+/// block after a single CopyingPhase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlFlowTest_DefaultBlockInlining_Test {
@@ -135,6 +138,9 @@ impl ControlFlowTest_DefaultBlockInlining_Test {
         ControlFlowTest::ctor(this as *mut ControlFlowTest);
         *(this as *mut *const rt::Table) =
             &raw const ControlFlowTest_DefaultBlockInlining_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test creates a chain of empty blocks linked by Gotos. CopyingPhase
+        // should automatically inline them, leading to the graph containing a single
+        // block after a single CopyingPhase.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -256,6 +262,20 @@ impl ControlFlowTest_DefaultBlockInlining_Test_TestBody_Lambda {
     }
 }
 
+/// This test creates a fairly large graph, where a pattern similar to this is
+/// repeating:
+///
+///       B1        B2
+///         \      /
+///          \    /
+///            Phi
+///          Branch(Phi)
+///          /     \
+///         /       \
+///        B3        B4
+///
+/// BranchElimination should remove such branches by cloning the block with the
+/// branch. In the end, the graph should contain (almost) no branches anymore.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlFlowTest_BranchElimination_Test {
@@ -297,6 +317,20 @@ impl ControlFlowTest_BranchElimination_Test {
         ControlFlowTest::ctor(this as *mut ControlFlowTest);
         *(this as *mut *const rt::Table) =
             &raw const ControlFlowTest_BranchElimination_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test creates a fairly large graph, where a pattern similar to this is
+        // repeating:
+        //
+        //       B1        B2
+        //         \      /
+        //          \    /
+        //            Phi
+        //          Branch(Phi)
+        //          /     \
+        //         /       \
+        //        B3        B4
+        //
+        // BranchElimination should remove such branches by cloning the block with the
+        // branch. In the end, the graph should contain (almost) no branches anymore.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -510,6 +544,9 @@ impl ControlFlowTest_BranchElimination_Test_TestBody_Lambda {
     }
 }
 
+/// When the block following a loop header has a single predecessor and contains
+/// Phis with a single input, loop peeling should be careful not to think that
+/// these phis are loop phis.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlFlowTest_LoopPeelingSingleInputPhi_Test {
@@ -552,6 +589,9 @@ impl ControlFlowTest_LoopPeelingSingleInputPhi_Test {
         ControlFlowTest::ctor(this as *mut ControlFlowTest);
         *(this as *mut *const rt::Table) =
             &raw const ControlFlowTest_LoopPeelingSingleInputPhi_Test_VTABLE.0.0.slots as *const rt::Table;
+        // When the block following a loop header has a single predecessor and contains
+        // Phis with a single input, loop peeling should be careful not to think that
+        // these phis are loop phis.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -669,6 +709,8 @@ impl ControlFlowTest_LoopPeelingSingleInputPhi_Test_TestBody_Lambda {
     }
 }
 
+/// This test checks that DeadCodeElimination (DCE) eliminates dead blocks
+/// regardless or whether they are reached through a Goto or a Branch.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlFlowTest_DCEGoto_Test {
@@ -708,6 +750,8 @@ impl ControlFlowTest_DCEGoto_Test {
     pub unsafe fn ctor(this: *mut Self) {
         ControlFlowTest::ctor(this as *mut ControlFlowTest);
         *(this as *mut *const rt::Table) = &raw const ControlFlowTest_DCEGoto_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test checks that DeadCodeElimination (DCE) eliminates dead blocks
+        // regardless or whether they are reached through a Goto or a Branch.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -720,6 +764,9 @@ impl ControlFlowTest_DCEGoto_Test {
         );
         let _test = rt::guard(test);
         TestInstance::Run_DeadCodeEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // The final graph should contain at most 2 blocks (we currently don't
+        // eliminate the initial empty block, so we end up with 2 blocks rather than
+        // 1; a subsequent optimization phase would remove the empty 1st block).
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_u32_usize(
@@ -1107,6 +1154,9 @@ impl ControlFlowTest_LoopVar_Test_TestBody_Lambda {
     }
 }
 
+/// Checks that when SelectLowering lowers a Select feeding into a Goto to a
+/// shared merge block, BranchElimination folds the intermediate Phi+Goto merge
+/// block into the outer merge block.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlFlowTest_SelectLoweringMergeFolding_Test {
@@ -1149,6 +1199,9 @@ impl ControlFlowTest_SelectLoweringMergeFolding_Test {
         ControlFlowTest::ctor(this as *mut ControlFlowTest);
         *(this as *mut *const rt::Table) =
             &raw const ControlFlowTest_SelectLoweringMergeFolding_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Checks that when SelectLowering lowers a Select feeding into a Goto to a
+        // shared merge block, BranchElimination folds the intermediate Phi+Goto merge
+        // block into the outer merge block.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1343,6 +1396,9 @@ impl ControlFlowTest_SelectLoweringMergeFolding_Test_TestBody_Lambda {
     }
 }
 
+/// Checks that when SelectLowering lowers a Select feeding into a Goto to a
+/// shared Return merge block, BranchElimination inlines both the intermediate
+/// Phi+Goto merge block and the Return block in a single pass.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlFlowTest_SelectLoweringReturnMergeFolding_Test {
@@ -1386,6 +1442,9 @@ impl ControlFlowTest_SelectLoweringReturnMergeFolding_Test {
         ControlFlowTest::ctor(this as *mut ControlFlowTest);
         *(this as *mut *const rt::Table) =
             &raw const ControlFlowTest_SelectLoweringReturnMergeFolding_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Checks that when SelectLowering lowers a Select feeding into a Goto to a
+        // shared Return merge block, BranchElimination inlines both the intermediate
+        // Phi+Goto merge block and the Return block in a single pass.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

@@ -27,10 +27,14 @@ use crate::src::utils::allocation::Malloced;
 use crate::src::utils::utils::{is_uint32_i32, truncate_to_int3_u8};
 
 impl SharedMacroAssemblerBase {
+    // Operand on IA32 can be a wrapper for a single register, in which case they
+    // should call I8x16Splat |src| being Register.
+
     pub unsafe fn Move(this: *mut Self, dst: Register, src: u32) {
         Assembler::movl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(src as i32));
     }
 
+    /// Move if registers are not identical.
     pub unsafe fn Move_Register(this: *mut Self, dst: Register, src: Register) {
         // Helper to paper over the different assembler function names.
         if dst.base.op_ne(src.base) {
@@ -50,6 +54,7 @@ impl SharedMacroAssemblerBase {
         }
     }
 
+    /// Will move src1 to dst if AVX is not supported.
     pub unsafe fn Movhps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovhps_XMMRegister(this as *mut Assembler, dst, src1, src2);
@@ -96,6 +101,7 @@ impl SharedMacroAssemblerBase {
         }
     }
 
+    /// Shufps that will mov src1 into dst if AVX is not supported.
     pub unsafe fn Shufps(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister, imm8: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vshufps(this as *mut Assembler, dst, src1, src2, imm8);
@@ -639,6 +645,7 @@ impl SharedMacroAssemblerBase {
             // When dst is unique, copy src1 to dst first.
             if dst.base.op_eq(src2.base) {
                 __Cr_swap_T_T_41_4e003::<XMMRegister>(&raw mut src1, &raw mut src2);
+                // Now, dst == src1.
             } else if dst.base.op_ne(src1.base) {
                 // dst != src1 && dst != src2.
                 Assembler::movaps_XMMRegister(this as *mut Assembler, dst, src1);
@@ -692,6 +699,7 @@ impl SharedMacroAssemblerBase {
         }
     }
 
+    /// Will move src1 to dst if AVX is not supported.
     pub unsafe fn I16x8Q15MulRSatS(
         this: *mut Self,
         dst: XMMRegister,
@@ -806,9 +814,10 @@ impl SharedMacroAssemblerBase {
         }
     }
 
-    // 1. Multiply low word into scratch.
-    // 2. Multiply high word (can be signed or unsigned) into dst.
-    // 3. Unpack and interleave scratch and dst into dst.
+    /// Requires that dst == src1 if AVX is not supported.
+    /// 1. Multiply low word into scratch.
+    /// 2. Multiply high word (can be signed or unsigned) into dst.
+    /// 3. Unpack and interleave scratch and dst into dst.
     pub unsafe fn I32x4ExtMul(
         this: *mut Self,
         dst: XMMRegister,
@@ -1000,6 +1009,15 @@ impl SharedMacroAssemblerBase {
             Self::Psrad_XMMRegister_u8(this, dst, 31);
             return;
         }
+        // Use logical right shift to emulate arithmetic right shifts:
+        // Given:
+        // signed >> c
+        //   == (signed + 2^63 - 2^63) >> c
+        //   == ((signed + 2^63) >> c) - (2^63 >> c)
+        //                                ^^^^^^^^^
+        //                                 xmm_tmp
+        // signed + 2^63 is an unsigned number, so we can use logical right shifts.
+
         // xmm_tmp = wasm_i64x2_const(0x80000000'00000000).
         Self::Pcmpeqd_XMMRegister_XMMRegister(this, xmm_tmp, xmm_tmp);
         Self::Psllq_XMMRegister_u8(this, xmm_tmp, 63);
@@ -1026,6 +1044,8 @@ impl SharedMacroAssemblerBase {
         xmm_shift: XMMRegister,
         tmp_shift: Register,
     ) {
+        // tmp_shift can alias shift since we don't use shift after masking it.
+
         // See I64x2ShrS with constant shift for explanation of this algorithm.
         Self::Pcmpeqd_XMMRegister_XMMRegister(this, xmm_tmp, xmm_tmp);
         Self::Psllq_XMMRegister_u8(this, xmm_tmp, 63);
@@ -1088,10 +1108,10 @@ impl SharedMacroAssemblerBase {
         }
     }
 
-    // 1. Unpack src0, src1 into even-number elements of scratch.
-    // 2. Unpack src1, src0 into even-number elements of dst.
-    // 3. Multiply 1. with 2.
-    // For non-AVX, use non-destructive pshufd instead of punpckldq/punpckhdq.
+    /// 1. Unpack src0, src1 into even-number elements of scratch.
+    /// 2. Unpack src1, src0 into even-number elements of dst.
+    /// 3. Multiply 1. with 2.
+    /// For non-AVX, use non-destructive pshufd instead of punpckldq/punpckhdq.
     pub unsafe fn I64x2ExtMul(
         this: *mut Self,
         dst: XMMRegister,
@@ -1165,6 +1185,7 @@ impl SharedMacroAssemblerBase {
         }
     }
 
+    /// Requires dst == mask when AVX is not supported.
     pub unsafe fn S128SelectPreAvx10(
         this: *mut Self,
         dst: XMMRegister,
@@ -1373,14 +1394,17 @@ impl SharedMacroAssemblerBase {
     }
 }
 
+// For WebAssembly we care about the full floating point register. If we are not
+// running Wasm, we can get away with saving half of those registers.
+
 pub const kStackSavedSavedFPSize: i32 = 2 * kDoubleSize;
 
-// Base class for SharedMacroAssembler. This class contains macro-assembler
-// functions that can be shared across ia32 and x64 without any template
-// machinery, i.e. does not require the CRTP pattern that
-// SharedMacroAssembler exposes. This allows us to keep the bulk of
-// definition inside a separate source file, rather than putting everything
-// inside this header.
+/// Base class for SharedMacroAssembler. This class contains macro-assembler
+/// functions that can be shared across ia32 and x64 without any template
+/// machinery, i.e. does not require the CRTP pattern that
+/// SharedMacroAssembler exposes. This allows us to keep the bulk of
+/// definition inside a separate source file, rather than putting everything
+/// inside this header.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMacroAssemblerBase {
@@ -1598,7 +1622,7 @@ impl SharedMacroAssemblerBase {
         );
     }
 
-    // Supports both SSE and AVX. Move src1 to dst if they are not equal on SSE.
+    /// Supports both SSE and AVX. Move src1 to dst if they are not equal on SSE.
     #[inline]
     pub unsafe fn Pshufb_XMMRegister_XMMRegister(
         this: *mut Self,
@@ -1609,6 +1633,7 @@ impl SharedMacroAssemblerBase {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpshufb_XMMRegister(this as *mut Assembler, dst, src, mask);
         } else {
+            // Make sure these are different so that we won't overwrite mask.
             if dst.base.op_ne(src.base) {
                 Assembler::movaps_XMMRegister(this as *mut Assembler, dst, src);
             }
@@ -1622,8 +1647,8 @@ impl SharedMacroAssemblerBase {
     }
 }
 
-// Helper struct to implement functions that check for AVX support and
-// dispatch to the appropriate AVX/SSE instruction.
+/// Helper struct to implement functions that check for AVX support and
+/// dispatch to the appropriate AVX/SSE instruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_SharedMacroAssemblerBase_AvxHelper_aba07<Dst, Arg, Args0> {
@@ -1665,10 +1690,10 @@ pub type SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec =
     internal_SharedMacroAssemblerBase_AvxHelper_aba07<XMMRegister, XMMRegister, XMMRegister>;
 
 impl internal_SharedMacroAssemblerBase_AvxHelper_9562b<XMMRegister, u8> {
-    // Call a method where the AVX version expects the dst argument to be
-    // duplicated.
-    // E.g. Andps(x, y) -> vandps(x, x, y)
-    //                  -> andps(x, y)
+    /// Call a method where the AVX version expects the dst argument to be
+    /// duplicated.
+    /// E.g. Andps(x, y) -> vandps(x, x, y)
+    ///                  -> andps(x, y)
     #[inline]
     pub unsafe fn emit_vpslld_pslld(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
@@ -1831,9 +1856,9 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
         }
     }
 
-    // Call a method where the AVX version expects no duplicated dst argument.
-    // E.g. Movddup(x, y) -> vmovddup(x, y)
-    //                    -> movddup(x, y)
+    /// Call a method where the AVX version expects no duplicated dst argument.
+    /// E.g. Movddup(x, y) -> vmovddup(x, y)
+    ///                    -> movddup(x, y)
     #[inline]
     pub unsafe fn emit_vpshufhw_pshufhw(this: *mut Self, dst: XMMRegister, arg: Operand, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
@@ -2256,10 +2281,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
         }
     }
 
-    // Call a method in the AVX form (one more operand), but if unsupported will
-    // check that dst == first src.
-    // E.g. Andps(x, y, z) -> vandps(x, y, z)
-    //                     -> andps(x, z) and check that x == y
+    /// Call a method in the AVX form (one more operand), but if unsupported will
+    /// check that dst == first src.
+    /// E.g. Andps(x, y, z) -> vandps(x, y, z)
+    ///                     -> andps(x, z) and check that x == y
     #[inline]
     pub unsafe fn emit_vpsllw_psllw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
@@ -5651,8 +5676,16 @@ impl SharedMacroAssemblerBase {
         );
     }
 
+    /// Many AVX processors have separate integer/floating-point domains, so use
+    /// vmovaps if AVX is supported. On SSE, movaps is 1 byte shorter than movdqa,
+    /// and has the same behavior. Most SSE processors also don't have the same
+    /// delay moving between integer and floating-point domains.
     #[inline]
     pub unsafe fn Movapd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        // Many AVX processors have separate integer/floating-point domains, so use
+        // vmovaps if AVX is supported. On SSE, movaps is 1 byte shorter than movdqa,
+        // and has the same behavior. Most SSE processors also don't have the same
+        // delay moving between integer and floating-point domains.
         internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovapd_movaps(
             &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
@@ -6484,19 +6517,19 @@ impl SharedMacroAssemblerBase {
     }
 }
 
-// Common base class template shared by ia32 and x64 MacroAssembler. This uses
-// the Curiously Recurring Template Pattern (CRTP), where Impl is the actual
-// class (subclass of SharedMacroAssembler instantiated with the actual
-// class). This allows static polymorphism, where member functions can be move
-// into SharedMacroAssemblerBase, and we can also call into member functions
-// defined in ia32 or x64 specific MacroAssembler from within this template
-// class, via Impl.
-//
-// Note: all member functions must be defined in this header file so that the
-// compiler can generate code for the function definitions. See
-// https://isocpp.org/wiki/faq/templates#templates-defn-vs-decl for rationale.
-// If a function does not need polymorphism, move it into
-// SharedMacroAssemblerBase, and define it outside of this header.
+/// Common base class template shared by ia32 and x64 MacroAssembler. This uses
+/// the Curiously Recurring Template Pattern (CRTP), where Impl is the actual
+/// class (subclass of SharedMacroAssembler instantiated with the actual
+/// class). This allows static polymorphism, where member functions can be move
+/// into SharedMacroAssemblerBase, and we can also call into member functions
+/// defined in ia32 or x64 specific MacroAssembler from within this template
+/// class, via Impl.
+///
+/// Note: all member functions must be defined in this header file so that the
+/// compiler can generate code for the function definitions. See
+/// https://isocpp.org/wiki/faq/templates#templates-defn-vs-decl for rationale.
+/// If a function does not need polymorphism, move it into
+/// SharedMacroAssemblerBase, and define it outside of this header.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMacroAssembler_MacroAssembler {
@@ -6992,12 +7025,12 @@ impl SharedMacroAssembler_MacroAssembler {
             scratch1,
             scratch1,
         );
-        SharedMacroAssemblerBase::Psrld_XMMRegister_u8(this as *mut SharedMacroAssemblerBase, scratch1, 1);
+        SharedMacroAssemblerBase::Psrld_XMMRegister_u8(this as *mut SharedMacroAssemblerBase, scratch1, 1); // 0x7fffffff
         SharedMacroAssemblerBase::Cvtdq2ps_XMMRegister_XMMRegister(
             this as *mut SharedMacroAssemblerBase,
             scratch1,
             scratch1,
-        );
+        ); // 0x4f000000
         // scratch2: convert (src-max_signed).
         // Set positive overflow lanes to 0x7FFFFFFF.
         // Set negative lanes to 0.
@@ -7216,7 +7249,7 @@ impl SharedMacroAssembler_MacroAssembler {
         }
     }
 
-    // All implementation-specific methods must be called through this.
+    /// All implementation-specific methods must be called through this.
     #[inline]
     pub unsafe fn impl_(this: *mut Self) -> *mut MacroAssembler { this as *mut MacroAssembler }
 

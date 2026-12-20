@@ -203,6 +203,12 @@ impl DebugPropertyIterator {
             return Nothing_PropertyDescriptor();
         }
         if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const did_get_descriptor) {
+            // enumerable
+            // configurable
+            // writable
+            // value
+            // get
+            // set
             return v8_Just_T_148_a65d7::<PropertyDescriptor>(&mut {
                 let mut v_1 = rt::room!(PropertyDescriptor);
                 v_1.bits = 0;
@@ -380,6 +386,7 @@ pub unsafe fn GetNativeAccessorDescriptorInternal(
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::arguments_iterator_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
+        // not used
         return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure

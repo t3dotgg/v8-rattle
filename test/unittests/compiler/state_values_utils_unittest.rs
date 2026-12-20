@@ -1390,6 +1390,7 @@ impl StateValuesIteratorTest_BuildTreeIdentical_Test {
                                 ZoneVector::<*mut Node>::size(&raw const inputs),
                                 std::ptr::null::<BytecodeLivenessState>(),
                             );
+                            // The trees should be equal since the data was the same.
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
@@ -1633,6 +1634,7 @@ impl StateValuesIteratorTest_BuildTreeWithLivenessIdentical_Test {
                                 ZoneVector::<*mut Node>::size(&raw const inputs),
                                 liveness,
                             );
+                            // The trees should be equal since the data was the same.
                             {
                                 let mut gtest_ar = rt::room!(AssertionResult);
                                 EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(

@@ -126694,35 +126694,35 @@ pub struct GraphVisitor<Next> {
     pub info_: *mut OptimizedCompilationInfo,
     pub tick_counter_: *mut TickCounter,
     pub current_input_block_: *const Block,
-    // Mappings from old OpIndices to new OpIndices.
+    /// Mappings from old OpIndices to new OpIndices.
     pub op_mapping_: FixedOpIndexSidetable<OpIndex>,
-    // Mappings from old blocks to new blocks.
+    /// Mappings from old blocks to new blocks.
     pub block_mapping_: FixedBlockSidetable<*mut Block>,
-    // {current_block_needs_variables_} is set to true if the current block should
-    // use Variables to map old to new OpIndex rather than just {op_mapping}. This
-    // is typically the case when the block has been cloned.
+    /// {current_block_needs_variables_} is set to true if the current block should
+    /// use Variables to map old to new OpIndex rather than just {op_mapping}. This
+    /// is typically the case when the block has been cloned.
     pub current_block_needs_variables_: bool,
-    // When {turn_loop_without_backedge_into_merge_} is true (the default), when
-    // processing an input block that ended with a loop backedge but doesn't
-    // anymore, the loop header is turned into a regular merge. This can be turned
-    // off when unrolling a loop for instance.
+    /// When {turn_loop_without_backedge_into_merge_} is true (the default), when
+    /// processing an input block that ended with a loop backedge but doesn't
+    /// anymore, the loop header is turned into a regular merge. This can be turned
+    /// off when unrolling a loop for instance.
     pub turn_loop_without_backedge_into_merge_: bool,
-    // Set of Blocks for which Variables should be used rather than
-    // {op_mapping}.
+    /// Set of Blocks for which Variables should be used rather than
+    /// {op_mapping}.
     pub blocks_needing_variables_: BitVector,
-    // Mapping from old OpIndex to Variables.
+    /// Mapping from old OpIndex to Variables.
     pub old_opindex_to_variables: FixedOpIndexSidetable<__Cr_optional_Variable_574c0>,
-    // When the last operation of a Block is a Goto to a Block with a single
-    // predecessor, we always inline the destination into the current block. To
-    // avoid making this process recursive (which could lead to stack overflows),
-    // we set the variable {block_to_inline_now_} instead. Right after we're done
-    // visiting a Block, the function ProcessWaitingCloningAndInlining will inline
-    // {block_to_inline_now_} (if it's set) in a non-recursive way.
+    /// When the last operation of a Block is a Goto to a Block with a single
+    /// predecessor, we always inline the destination into the current block. To
+    /// avoid making this process recursive (which could lead to stack overflows),
+    /// we set the variable {block_to_inline_now_} instead. Right after we're done
+    /// visiting a Block, the function ProcessWaitingCloningAndInlining will inline
+    /// {block_to_inline_now_} (if it's set) in a non-recursive way.
     pub block_to_inline_now_: *mut Block,
     pub blocks_to_clone_: ZoneVector<GraphVisitor_BlockToClone<Next>>,
-    // When CloneAndInlineBlock is called while already inlining a block (from its
-    // terminator), {block_to_clone_and_inline_now_} queues the next block so the
-    // outer CloneAndInlineBlock loop can inline it iteratively without recursion.
+    /// When CloneAndInlineBlock is called while already inlining a block (from its
+    /// terminator), {block_to_clone_and_inline_now_} queues the next block so the
+    /// outer CloneAndInlineBlock loop can inline it iteratively without recursion.
     pub block_to_clone_and_inline_now_: *const Block,
     pub is_in_recursive_inlining_: bool,
 }
@@ -126784,8 +126784,8 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
         Graph::Reset(Assembler_GraphVisitor_18f2::output_graph(Self::Asm::<Assembler_GraphVisitor_18f2>(this)));
     }
 
-    // `trace_reduction` is a template parameter to avoid paying for tracing at
-    // runtime.
+    /// `trace_reduction` is a template parameter to avoid paying for tracing at
+    /// runtime.
     #[inline]
     pub unsafe fn turboshaft_VisitGraph_0_118_67fe2(this: *mut Self) {
         TypeInferenceReducer_7c92::turboshaft_Analyze_b52d8(
@@ -126868,10 +126868,10 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
         Graph::SwapWithCompanion((*this).input_graph_);
     }
 
-    // {InlineOp} introduces two limitations unlike {CloneAndInlineBlock}:
-    // 1. The input operation must not be emitted anymore as part of its
-    // regular input block;
-    // 2. {InlineOp} must not be used multiple times for the same input op.
+    /// {InlineOp} introduces two limitations unlike {CloneAndInlineBlock}:
+    /// 1. The input operation must not be emitted anymore as part of its
+    /// regular input block;
+    /// 2. {InlineOp} must not be used multiple times for the same input op.
     #[inline]
     pub unsafe fn turboshaft_InlineOp_OpIndex_Block_ptr_51532(
         this: *mut Self,
@@ -126975,6 +126975,10 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_18f2::current_block(Self::Asm::<
             Assembler_GraphVisitor_18f2,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -127121,6 +127125,9 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
                         Self::Asm::<Assembler_GraphVisitor_18f2>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -127133,6 +127140,27 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -127155,6 +127183,9 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_38cf7(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -127190,6 +127221,27 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -127262,6 +127314,9 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_38cf7(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -127297,6 +127352,27 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -127322,6 +127398,9 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_1ca8e(
@@ -127382,6 +127461,9 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_38cf7(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -129405,6 +129487,9 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
         Self::turboshaft_VisitBlockBody_1_1_0_Block_ptr_i32_542_841dc(this, input_block, added_block_phi_input);
     }
 
+    /// These functions take an operation from the old graph and use the assembler
+    /// to emit a corresponding operation in the new graph, translating inputs and
+    /// blocks accordingly.
     #[inline(always)]
     pub unsafe fn turboshaft_AssembleOutputGraphGoto_GotoOp_ref_250d6(this: *mut Self, op: *const GotoOp) -> OpIndex {
         let destination = Self::MapToNewGraph(this, (*op).destination);
@@ -129428,6 +129513,7 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter_fa3e::ReduceBranch_V_Word32_9766(
@@ -129966,6 +130052,10 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_a18e::current_block(Self::Asm::<
             Assembler_GraphVisitor_a18e,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -130112,6 +130202,9 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
                         Self::Asm::<Assembler_GraphVisitor_a18e>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -130124,6 +130217,27 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -130146,6 +130260,9 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_9f56e(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -130181,6 +130298,27 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -130253,6 +130391,9 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_9f56e(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -130288,6 +130429,27 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -130313,6 +130475,9 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5145a(
@@ -130373,6 +130538,9 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_9f56e(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -132419,6 +132587,7 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter_9b64::ReduceBranch_V_Word32_3103(
@@ -132981,6 +133150,10 @@ impl GraphVisitor_0735 {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_81c9::current_block(Self::Asm::<
             Assembler_GraphVisitor_81c9,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -133147,6 +133320,9 @@ impl GraphVisitor_0735 {
                         Self::Asm::<Assembler_GraphVisitor_81c9>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -133159,6 +133335,27 @@ impl GraphVisitor_0735 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -133181,6 +133378,9 @@ impl GraphVisitor_0735 {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_24308(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -133216,6 +133416,27 @@ impl GraphVisitor_0735 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -133288,6 +133509,9 @@ impl GraphVisitor_0735 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_24308(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -133323,6 +133547,27 @@ impl GraphVisitor_0735 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -133348,6 +133593,9 @@ impl GraphVisitor_0735 {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bc69a(
@@ -133408,6 +133656,9 @@ impl GraphVisitor_0735 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_24308(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -134711,6 +134962,7 @@ impl GraphVisitor_0735 {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter::<StackCheckLoweringReducer<GrowableStacksReducer_5e3e>>::ReduceBranch_V_Word32_1a53(
@@ -135266,6 +135518,10 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_83cf::current_block(Self::Asm::<
             Assembler_GraphVisitor_83cf,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -135412,6 +135668,9 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
                         Self::Asm::<Assembler_GraphVisitor_83cf>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -135424,6 +135683,27 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -135446,6 +135726,9 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_0a359(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -135481,6 +135764,27 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -135553,6 +135857,9 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_0a359(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -135588,6 +135895,27 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -135613,6 +135941,9 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5d529(
@@ -135673,6 +136004,9 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_0a359(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -137012,6 +137346,7 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_490a>>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_3a70c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_d0379::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -137558,6 +137893,10 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_ba3d::current_block(Self::Asm::<
             Assembler_GraphVisitor_ba3d,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -137704,6 +138043,9 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
                         Self::Asm::<Assembler_GraphVisitor_ba3d>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -137716,6 +138058,27 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -137738,6 +138101,9 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_86d77(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -137773,6 +138139,27 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -137845,6 +138232,9 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_86d77(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -137880,6 +138270,27 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -137905,6 +138316,9 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_1c72e(
@@ -137965,6 +138379,9 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_86d77(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -139283,6 +139700,7 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_22df>>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_8f553(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_34971::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -139727,12 +140145,12 @@ impl GraphVisitor_98b2 {
         Graph::SwapWithCompanion((*this).input_graph_);
     }
 
-    // Emits a Goto to a cloned version of {input_block}, assuming that the only
-    // predecessor of this cloned copy will be the current block. {input_block} is
-    // not cloned right away (because this would recursively call VisitBlockBody,
-    // which could cause stack overflows), and is instead added to the
-    // {blocks_to_clone_} stack, whose blocks will be cloned once the current
-    // block has been fully visited.
+    /// Emits a Goto to a cloned version of {input_block}, assuming that the only
+    /// predecessor of this cloned copy will be the current block. {input_block} is
+    /// not cloned right away (because this would recursively call VisitBlockBody,
+    /// which could cause stack overflows), and is instead added to the
+    /// {blocks_to_clone_} stack, whose blocks will be cloned once the current
+    /// block has been fully visited.
     #[inline]
     pub unsafe fn turboshaft_CloneBlockAndGoto_Block_ptr_69a7d(this: *mut Self, input_block: *const Block) {
         let new_block = Graph::NewBlock_Kind(
@@ -139786,10 +140204,10 @@ impl GraphVisitor_98b2 {
         );
     }
 
-    // Visits and emits {input_block} right now (ie, in the current block). To
-    // avoid stack overflow from recursive calls, any nested CloneAndInlineBlock
-    // triggered while visiting {input_block}'s terminator is queued into
-    // {block_to_clone_and_inline_now_} and processed iteratively.
+    /// Visits and emits {input_block} right now (ie, in the current block). To
+    /// avoid stack overflow from recursive calls, any nested CloneAndInlineBlock
+    /// triggered while visiting {input_block}'s terminator is queued into
+    /// {block_to_clone_and_inline_now_} and processed iteratively.
     #[inline]
     pub unsafe fn turboshaft_CloneAndInlineBlock_Block_ptr_94a99(this: *mut Self, input_block: *const Block) {
         if Assembler_GraphVisitor_0103::generating_unreachable_operations(Self::Asm::<Assembler_GraphVisitor_0103>(
@@ -139957,6 +140375,10 @@ impl GraphVisitor_98b2 {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_0103::current_block(Self::Asm::<
             Assembler_GraphVisitor_0103,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -140123,6 +140545,9 @@ impl GraphVisitor_98b2 {
                         Self::Asm::<Assembler_GraphVisitor_0103>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -140135,6 +140560,27 @@ impl GraphVisitor_98b2 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -140157,6 +140603,9 @@ impl GraphVisitor_98b2 {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_5adda(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -140192,6 +140641,27 @@ impl GraphVisitor_98b2 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -140264,6 +140734,9 @@ impl GraphVisitor_98b2 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_5adda(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -140299,6 +140772,27 @@ impl GraphVisitor_98b2 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -140324,6 +140818,9 @@ impl GraphVisitor_98b2 {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(
@@ -140384,6 +140881,9 @@ impl GraphVisitor_98b2 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_5adda(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -141708,6 +142208,7 @@ impl GraphVisitor_98b2 {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<MemoryOptimizationReducer_9a00>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_d1827(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_16d27::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -142275,6 +142776,10 @@ impl GraphVisitor_7001 {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_23d7::current_block(Self::Asm::<
             Assembler_GraphVisitor_23d7,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -142441,6 +142946,9 @@ impl GraphVisitor_7001 {
                         Self::Asm::<Assembler_GraphVisitor_23d7>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -142453,6 +142961,27 @@ impl GraphVisitor_7001 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -142475,6 +143004,9 @@ impl GraphVisitor_7001 {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_119b1(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -142510,6 +143042,27 @@ impl GraphVisitor_7001 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -142582,6 +143135,9 @@ impl GraphVisitor_7001 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_119b1(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -142617,6 +143173,27 @@ impl GraphVisitor_7001 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -142642,6 +143219,9 @@ impl GraphVisitor_7001 {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_186ce(
@@ -142702,6 +143282,9 @@ impl GraphVisitor_7001 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_119b1(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -144059,6 +144642,7 @@ impl GraphVisitor_7001 {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_5969>>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_46f92((Self::Asm::<Assembler_GraphVisitor_23d7>(this) as *mut u8).add(32) as *mut MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969>>, Self::turboshaft_MapToNewGraph_T_i32_263_b09c1::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -144613,6 +145197,10 @@ impl GraphVisitor_0378 {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_e513::current_block(Self::Asm::<
             Assembler_GraphVisitor_e513,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -144779,6 +145367,9 @@ impl GraphVisitor_0378 {
                         Self::Asm::<Assembler_GraphVisitor_e513>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -144791,6 +145382,27 @@ impl GraphVisitor_0378 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -144813,6 +145425,9 @@ impl GraphVisitor_0378 {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_8fd4e(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -144848,6 +145463,27 @@ impl GraphVisitor_0378 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -144920,6 +145556,9 @@ impl GraphVisitor_0378 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_8fd4e(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -144955,6 +145594,27 @@ impl GraphVisitor_0378 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -144980,6 +145640,9 @@ impl GraphVisitor_0378 {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_95b54(
@@ -145040,6 +145703,9 @@ impl GraphVisitor_0378 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_8fd4e(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -147216,6 +147882,7 @@ impl GraphVisitor_0378 {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter_3421::ReduceBranch_V_Word32_c1b9(
@@ -147786,6 +148453,10 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_8128::current_block(Self::Asm::<
             Assembler_GraphVisitor_8128,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -147932,6 +148603,9 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
                         Self::Asm::<Assembler_GraphVisitor_8128>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -147944,6 +148618,27 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -147966,6 +148661,9 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_fdacb(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -148001,6 +148699,27 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -148073,6 +148792,9 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_fdacb(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -148108,6 +148830,27 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -148133,6 +148876,9 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_230f9(
@@ -148193,6 +148939,9 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_fdacb(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -149511,6 +150260,7 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter::<ValueNumberingReducer_d082>::ReduceBranch_V_Word32_1211(
@@ -150077,6 +150827,10 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_9720::current_block(Self::Asm::<
             Assembler_GraphVisitor_9720,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -150144,11 +150898,11 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
         RequiredOptimizationReducer::<LoopPeelingReducer_c5ed>::turboshaft_ReducePhi_Vector_const_OpIndex_RegisterRepresentation_c0429(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 64, 256>(new_inputs).to_Vector_const_OpIndex_OpIndex(), rep)
     }
 
-    // Clone all of the blocks in {sub_graph} (which should be Blocks of the input
-    // graph). If `keep_loop_kinds` is true, the loop headers are preserved, and
-    // otherwise they are marked as Merge. An initial GotoOp jumping to the 1st
-    // block of `sub_graph` is always emitted. The output Block corresponding to
-    // the 1st block of `sub_graph` is returned.
+    /// Clone all of the blocks in {sub_graph} (which should be Blocks of the input
+    /// graph). If `keep_loop_kinds` is true, the loop headers are preserved, and
+    /// otherwise they are marked as Merge. An initial GotoOp jumping to the 1st
+    /// block of `sub_graph` is always emitted. The output Block corresponding to
+    /// the 1st block of `sub_graph` is returned.
     #[inline]
     pub unsafe fn turboshaft_CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp_ZoneSet_const_Block_ptr_BlockCmp_bool_bool_411_5d40c(
         this: *mut Self,
@@ -150156,6 +150910,9 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
         keep_loop_kinds: bool,
         is_loop_after_peeling: bool,
     ) -> *mut Block {
+        // The BlockIndex of the blocks of `sub_graph` should be sorted so that
+        // visiting them in order is correct (all of the predecessors of a block
+        // should always be visited before the block itself).
         // 1. Create new blocks, and update old->new mapping. This is required to
         // emit multiple times the blocks of {sub_graph}: if a block `B1` in
         // {sub_graph} ends with a Branch/Goto to a block `B2` that is also in
@@ -150193,6 +150950,8 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
             );
             TupleIterator_1605::base_op_inc_66cb5(&raw mut begin_1);
         }
+        // 2. Visit block in correct order (begin to end)
+
         // Emit a goto to 1st block.
         let start = *FixedSidetable::<*mut Block, BlockIndex>::op_index_BlockIndex(
             &raw mut (*this).block_mapping_.base,
@@ -150325,6 +151084,9 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
                         Self::Asm::<Assembler_GraphVisitor_9720>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -150337,6 +151099,27 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -150359,6 +151142,9 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_2ad02(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -150394,6 +151180,27 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -150466,6 +151273,9 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_2ad02(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -150501,6 +151311,27 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -150526,6 +151357,9 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_1889b(
@@ -150586,6 +151420,9 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_2ad02(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -151943,6 +152780,7 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_6aca>>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_535e3((Self::Asm::<Assembler_GraphVisitor_9720>(this) as *mut u8).add(32) as *mut MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca>>, Self::turboshaft_MapToNewGraph_T_i32_263_a5719::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -152589,6 +153427,10 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_0a00::current_block(Self::Asm::<
             Assembler_GraphVisitor_0a00,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -152749,6 +153591,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
                         Self::Asm::<Assembler_GraphVisitor_0a00>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -152761,6 +153606,27 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -152783,6 +153649,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_a1768(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -152818,6 +153687,27 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -152890,6 +153780,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_a1768(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -152925,6 +153818,27 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -152950,6 +153864,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f7dc0(
@@ -153010,6 +153927,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_a1768(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -154336,6 +155256,7 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer_7662::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_4ca66(
@@ -154941,6 +155862,10 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_5b86::current_block(Self::Asm::<
             Assembler_GraphVisitor_5b86,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -155015,6 +155940,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
         keep_loop_kinds: bool,
         is_loop_after_peeling: bool,
     ) -> *mut Block {
+        // The BlockIndex of the blocks of `sub_graph` should be sorted so that
+        // visiting them in order is correct (all of the predecessors of a block
+        // should always be visited before the block itself).
         // 1. Create new blocks, and update old->new mapping. This is required to
         // emit multiple times the blocks of {sub_graph}: if a block `B1` in
         // {sub_graph} ends with a Branch/Goto to a block `B2` that is also in
@@ -155052,6 +155980,8 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
             );
             TupleIterator_1605::base_op_inc_66cb5(&raw mut begin_1);
         }
+        // 2. Visit block in correct order (begin to end)
+
         // Emit a goto to 1st block.
         let start = *FixedSidetable::<*mut Block, BlockIndex>::op_index_BlockIndex(
             &raw mut (*this).block_mapping_.base,
@@ -155186,6 +156116,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
                         Self::Asm::<Assembler_GraphVisitor_5b86>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -155198,6 +156131,27 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -155220,6 +156174,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_66b80(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -155255,6 +156212,27 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -155327,6 +156305,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_66b80(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -155362,6 +156343,27 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -155387,6 +156389,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8a2b0(
@@ -155447,6 +156452,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_66b80(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -156774,6 +157782,7 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_6f0a>>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_db0cc(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_87fc7::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -157410,6 +158419,10 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_9ab6::current_block(Self::Asm::<
             Assembler_GraphVisitor_9ab6,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -157556,6 +158569,9 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
                         Self::Asm::<Assembler_GraphVisitor_9ab6>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -157568,6 +158584,27 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -157590,6 +158627,9 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_4c0aa(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -157625,6 +158665,27 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -157697,6 +158758,9 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_4c0aa(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -157732,6 +158796,27 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -157757,6 +158842,9 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_2986d(
@@ -157817,6 +158905,9 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_4c0aa(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -159135,6 +160226,7 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer_4207::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_4e61e(
@@ -159708,6 +160800,10 @@ impl GraphVisitor_e8b0 {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_7bc5::current_block(Self::Asm::<
             Assembler_GraphVisitor_7bc5,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -159874,6 +160970,9 @@ impl GraphVisitor_e8b0 {
                         Self::Asm::<Assembler_GraphVisitor_7bc5>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -159886,6 +160985,27 @@ impl GraphVisitor_e8b0 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -159908,6 +161028,9 @@ impl GraphVisitor_e8b0 {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_f5ab2(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -159943,6 +161066,27 @@ impl GraphVisitor_e8b0 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -160015,6 +161159,9 @@ impl GraphVisitor_e8b0 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_f5ab2(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -160050,6 +161197,27 @@ impl GraphVisitor_e8b0 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -160075,6 +161243,9 @@ impl GraphVisitor_e8b0 {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_1ef83(
@@ -160135,6 +161306,9 @@ impl GraphVisitor_e8b0 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_f5ab2(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -161447,6 +162621,7 @@ impl GraphVisitor_e8b0 {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_5545>>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_c9b2b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_51031::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -161987,6 +163162,10 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_1865::current_block(Self::Asm::<
             Assembler_GraphVisitor_1865,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -162133,6 +163312,9 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
                         Self::Asm::<Assembler_GraphVisitor_1865>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -162145,6 +163327,27 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -162167,6 +163370,9 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_15123(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -162202,6 +163408,27 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -162274,6 +163501,9 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_15123(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -162309,6 +163539,27 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -162334,6 +163585,9 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_16359(
@@ -162394,6 +163648,9 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_15123(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -163712,6 +164969,7 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer_de0b::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_c69ae(
@@ -164271,6 +165529,10 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_46d9::current_block(Self::Asm::<
             Assembler_GraphVisitor_46d9,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -164417,6 +165679,9 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
                         Self::Asm::<Assembler_GraphVisitor_46d9>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -164429,6 +165694,27 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -164451,6 +165737,9 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_87493(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -164486,6 +165775,27 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -164558,6 +165868,9 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_87493(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -164593,6 +165906,27 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -164618,6 +165952,9 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_df0b1(
@@ -164678,6 +166015,9 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_87493(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -166797,6 +168137,7 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter_15e1::ReduceBranch_V_Word32_3684(
@@ -167373,6 +168714,10 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_c1bf::current_block(Self::Asm::<
             Assembler_GraphVisitor_c1bf,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -167519,6 +168864,9 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
                         Self::Asm::<Assembler_GraphVisitor_c1bf>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -167531,6 +168879,27 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -167553,6 +168922,9 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_580d5(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -167588,6 +168960,27 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -167660,6 +169053,9 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_580d5(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -167695,6 +169091,27 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -167720,6 +169137,9 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_4a22e(
@@ -167780,6 +169200,9 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_580d5(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -169107,6 +170530,7 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter::<TypeInferenceReducer<EmitProjectionReducer_511d>>::ReduceBranch_V_Word32_3bd3(
@@ -169645,6 +171069,10 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_242c::current_block(Self::Asm::<
             Assembler_GraphVisitor_242c,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -169791,6 +171219,9 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
                         Self::Asm::<Assembler_GraphVisitor_242c>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -169803,6 +171234,27 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -169825,6 +171277,9 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_ef0f8(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -169860,6 +171315,27 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -169932,6 +171408,9 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_ef0f8(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -169967,6 +171446,27 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -169992,6 +171492,9 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_161c5(
@@ -170052,6 +171555,9 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_ef0f8(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -171379,6 +172885,7 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter::<ValueNumberingReducer_0d5c>::ReduceBranch_V_Word32_3c80(
@@ -171949,6 +173456,10 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_a13d::current_block(Self::Asm::<
             Assembler_GraphVisitor_a13d,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -172109,6 +173620,9 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
                         Self::Asm::<Assembler_GraphVisitor_a13d>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -172121,6 +173635,27 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -172143,6 +173678,9 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_81fcd(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -172178,6 +173716,27 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -172250,6 +173809,9 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_81fcd(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -172285,6 +173847,27 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -172310,6 +173893,9 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_95d2a(
@@ -172370,6 +173956,9 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_81fcd(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -174554,6 +176143,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter_5133::ReduceBranch_V_Word32_c9be(
@@ -175134,6 +176724,10 @@ impl GraphVisitor_f667 {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_c47c::current_block(Self::Asm::<
             Assembler_GraphVisitor_c47c,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -175300,6 +176894,9 @@ impl GraphVisitor_f667 {
                         Self::Asm::<Assembler_GraphVisitor_c47c>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -175312,6 +176909,27 @@ impl GraphVisitor_f667 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -175334,6 +176952,9 @@ impl GraphVisitor_f667 {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_a8334(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -175369,6 +176990,27 @@ impl GraphVisitor_f667 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -175441,6 +177083,9 @@ impl GraphVisitor_f667 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_a8334(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -175476,6 +177121,27 @@ impl GraphVisitor_f667 {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -175501,6 +177167,9 @@ impl GraphVisitor_f667 {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_099dc(
@@ -175561,6 +177230,9 @@ impl GraphVisitor_f667 {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_a8334(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -177725,6 +179397,7 @@ impl GraphVisitor_f667 {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<EmitProjectionReducer_3688>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_1e92d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_98fc5::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -178272,6 +179945,10 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
         let mut new_pred = Block::LastPredecessor(Assembler_GraphVisitor_bef9::current_block(Self::Asm::<
             Assembler_GraphVisitor_bef9,
         >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -178418,6 +180095,9 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
                         Self::Asm::<Assembler_GraphVisitor_bef9>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -178430,6 +180110,27 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -178452,6 +180153,9 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_74791(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -178487,6 +180191,27 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -178559,6 +180284,9 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_74791(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -178594,6 +180322,27 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -178619,6 +180368,9 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8c659(
@@ -178679,6 +180431,9 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_74791(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -180028,6 +181783,7 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         MachineOptimizationReducer::<EmitProjectionReducer<ValueNumberingReducer_0cb1>>::turboshaft_ReduceBranch_OpIndex_Block_ptr_Block_ptr_BranchHint_3588a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base, Self::turboshaft_MapToNewGraph_T_i32_263_436ed::<WordWithBits<32>>(this, BranchOp::condition(op), -1).base, if_true, if_false, (*op).hint).base
@@ -180628,6 +182384,10 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
             Block::LastPredecessor(Assembler_GraphVisitor_WasmRevecReducer::current_block(Self::Asm::<
                 Assembler_GraphVisitor_WasmRevecReducer,
             >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -180746,6 +182506,10 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
             Block::LastPredecessor(Assembler_GraphVisitor_WasmRevecReducer::current_block(Self::Asm::<
                 Assembler_GraphVisitor_WasmRevecReducer,
             >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -180901,6 +182665,9 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                         Self::Asm::<Assembler_GraphVisitor_WasmRevecReducer>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -180913,6 +182680,27 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -180939,6 +182727,9 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_33ad1(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -180979,6 +182770,27 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -181065,6 +182877,9 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_33ad1(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -181105,6 +182920,27 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -181136,6 +182972,9 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f4543(
@@ -181206,6 +183045,9 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_33ad1(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -182663,6 +184505,7 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter::<EmitProjectionReducer_aeb9>::ReduceBranch_V_Word32_dfa2(
@@ -183322,6 +185165,10 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
             Block::LastPredecessor(Assembler_GraphVisitor_WasmShuffleReducer::current_block(Self::Asm::<
                 Assembler_GraphVisitor_WasmShuffleReducer,
             >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -183472,6 +185319,9 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                         Self::Asm::<Assembler_GraphVisitor_WasmShuffleReducer>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -183484,6 +185334,27 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -183510,6 +185381,9 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_0ca5d(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -183550,6 +185424,27 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -183636,6 +185531,9 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_0ca5d(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -183676,6 +185574,27 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -183707,6 +185626,9 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_e02c8(
@@ -183777,6 +185699,9 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_0ca5d(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -185942,6 +187867,7 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter_c9da::ReduceBranch_V_Word32_bc3b(
@@ -186323,10 +188249,10 @@ impl<Next: Copy> GraphVisitor<Next> {
         new_block
     }
 
-    // The block from the input graph that corresponds to the current block as a
-    // branch destination. Such a block might not exist, and this function uses a
-    // trick to compute such a block in almost all cases, but might rarely fail
-    // and return `nullptr` instead.
+    /// The block from the input graph that corresponds to the current block as a
+    /// branch destination. Such a block might not exist, and this function uses a
+    /// trick to compute such a block in almost all cases, but might rarely fail
+    /// and return `nullptr` instead.
     #[inline]
     pub unsafe fn OriginForBlockStart(this: *const Self, block: *mut Block) -> *const Block {
         // Check that `block->origin_` is still valid as a block start and was not
@@ -186578,6 +188504,10 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
         let mut old_pred = Block::LastPredecessor((*this).current_input_block_);
         let mut new_pred =
             Block::LastPredecessor(Assembler_GraphVisitor::current_block(Self::Asm::<Assembler_GraphVisitor>(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -186719,6 +188649,9 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
                         Self::Asm::<Assembler_GraphVisitor>(this),
                         Self::MapToNewGraph(this, (*final_goto).destination),
                     );
+                } else {
+                    // We have a forward jump to a loop, rather than a backedge. We
+                    // don't need to do anything.
                 }
             }
         }
@@ -186731,6 +188664,27 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -186753,6 +188707,9 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
                 )) {
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_bbe4a(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -186786,6 +188743,27 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -186856,6 +188834,9 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_bbe4a(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -186889,6 +188870,27 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
         added_block_phi_input: i32,
     ) {
         (*this).current_input_block_ = input_block;
+        // Phis could be mutually recursive, for instance (in a loop header):
+        //
+        //     p1 = phi(a, p2)
+        //     p2 = phi(b, p1)
+        //
+        // In this case, if we are currently unrolling the loop and visiting this
+        // loop header that is now part of the loop body, then if we visit Phis
+        // and emit new mapping (with CreateOldToNewMapping) as we go along, we
+        // would visit p1 and emit a mapping saying "p1 = p2", and use this
+        // mapping when visiting p2, then we'd map p2 to p2 instead of p1. To
+        // overcome this issue, we first visit the Phis of the loop, emit the new
+        // phis, and record the new mapping in a side-table ({new_phi_values}).
+        // Then, we visit all of the operations of the loop and commit the new
+        // mappings: phis were emitted before using the old mapping, and all of
+        // the other operations will use the new mapping (as they should).
+        //
+        // Note that Phis are not always at the beginning of blocks, but when they
+        // aren't, they can't have inputs from the current block (except on their
+        // backedge for loop phis, but they start as PendingLoopPhis without
+        // backedge input), so visiting all Phis first is safe.
+
         // Visiting Phis and collecting their new OpIndices.
         rt::local!(new_phi_values, SmallVector_OpIndex_64);
         SmallVector_OpIndex_64::ctor::<{ base_kInlineSize_092cb }>(new_phi_values);
@@ -186914,6 +188916,9 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
                         index,
                     ),
                 ) {
+                    // When cloning a block, it only has a single predecessor, and Phis
+                    // should therefore be removed and be replaced by the input
+                    // corresponding to this predecessor.
                     // This Phi has been cloned/inlined, and has thus now a single
                     // predecessor, and shouldn't be a Phi anymore.
                     let new_index = Self::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5f4c2(
@@ -186970,6 +188975,9 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
                     phi_num = phi_num.wrapping_add(1);
                     break 'next;
                 }
+                // Blocks with a single predecessor (for which CanHavePhis might be kNo)
+                // can still have phis if they used to be loop header that were turned
+                // into regular blocks.
                 if !Self::turboshaft_VisitOpAndUpdateMapping_0_OpIndex_Block_ptr_643_bbe4a(this, index, input_block) {
                     stopped_early = true;
                     break 'outer;
@@ -189007,6 +191015,7 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter_768b::ReduceBranch_V_Word32_e38b(
@@ -189561,6 +191570,10 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
             Block::LastPredecessor(Assembler_ReschedulingReducer_GraphVisitor::current_block(Self::Asm::<
                 Assembler_ReschedulingReducer_GraphVisitor,
             >(this)));
+        // Control predecessors might be missing after the optimization phase. So we
+        // need to skip phi inputs that belong to control predecessors that have no
+        // equivalent in the new graph.
+
         // We first assume that the order if the predecessors of the current block
         // did not change. If it did, {new_pred} won't be nullptr at the end of this
         // loop, and we'll instead fall back to the slower code below to compute the
@@ -191701,6 +193714,7 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
         this: *mut Self,
         op: *const BranchOp,
     ) -> OpIndex {
+        // Did you forget to Bind/BIND a Block/Label that you are branching to?
         let if_true = Self::MapToNewGraph(this, (*op).if_true);
         let if_false = Self::MapToNewGraph(this, (*op).if_false);
         UniformReducerAdapter_4beb::ReduceBranch_V_Word32_e5c9(
@@ -191988,20 +194002,20 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_37999<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<AssertTypesReducer_be4f>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_1ca8e(
                     this, input, -1,
@@ -192030,20 +194044,20 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_8618f<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<BlockInstrumentationReducer_813f>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5145a(
                     this, input, -1,
@@ -192067,20 +194081,20 @@ impl GraphVisitor<BranchEliminationReducer<EmitProjectionReducer_a72d>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_756f1<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_0e926(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<BranchEliminationReducer<EmitProjectionReducer_a72d>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_0e926(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192103,20 +194117,20 @@ impl GraphVisitor_e067 {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cff09<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor_e067::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8dd45(this, input, -1),
             );
@@ -192138,20 +194152,20 @@ impl GraphVisitor<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_8a42d<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_50ef8(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_50ef8(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192173,20 +194187,20 @@ impl GraphVisitor_0735 {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_9dc7b<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor_0735::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bc69a(this, input, -1),
             );
@@ -192208,20 +194222,20 @@ impl GraphVisitor<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_04b23<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_413dd(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_413dd(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192243,20 +194257,20 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_2288b<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<EmitProjectionReducer_cfa1>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5f4c2(
                     this, input, -1,
@@ -192283,20 +194297,20 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_03747<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<EmitProjectionReducer_e842>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_2cafb(
                     this, input, -1,
@@ -192320,20 +194334,20 @@ impl GraphVisitor<EmitProjectionReducer<ValueNumberingReducer_c194>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_1a9a5<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_0b748(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<EmitProjectionReducer<ValueNumberingReducer_c194>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_0b748(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192357,20 +194371,20 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_2370d<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5d529(
                     this, input, -1,
@@ -192394,20 +194408,20 @@ impl GraphVisitor<InstructionSelectionNormalizationReducer<EmitProjectionReducer
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_3cbb5<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f580d(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f580d(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192429,20 +194443,20 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_b0fa7<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<LateEscapeAnalysisReducer_fa49>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_1c72e(
                     this, input, -1,
@@ -192469,20 +194483,20 @@ impl GraphVisitor_98b2 {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_f4bcd<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor_98b2::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bfb02(this, input, -1),
             );
@@ -192504,20 +194518,20 @@ impl GraphVisitor<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionRedu
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_e5447<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_d0c22(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_d0c22(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192539,20 +194553,20 @@ impl GraphVisitor_7001 {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_bd315<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor_7001::turboshaft_MapToNewGraph_0_OpIndex_i32_237_186ce(this, input, -1),
             );
@@ -192574,20 +194588,20 @@ impl GraphVisitor<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_cbd79<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_a750e(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_a750e(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192609,20 +194623,20 @@ impl GraphVisitor_0378 {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_0bef5<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor_0378::turboshaft_MapToNewGraph_0_OpIndex_i32_237_95b54(this, input, -1),
             );
@@ -192647,20 +194661,20 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_d5d0f<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<LoopOptimizationReducer_e641>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_230f9(
                     this, input, -1,
@@ -192688,20 +194702,20 @@ impl GraphVisitor<LoopPeelingReducer_ec23> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_ebb25<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<LoopPeelingReducer_ec23>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8c237(
                     this, input, -1,
@@ -192728,20 +194742,20 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_049f1<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<LoopPeelingReducer_c5ed>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_1889b(
                     this, input, -1,
@@ -192764,20 +194778,20 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_18feb<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f7dc0(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f7dc0(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192795,20 +194809,20 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_29d0b<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8a2b0(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8a2b0(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192827,20 +194841,20 @@ impl GraphVisitor<MachineLoweringReducer<EmitProjectionReducer_4497>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_c3c4f<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_ceab7(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<MachineLoweringReducer<EmitProjectionReducer_4497>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_ceab7(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192862,20 +194876,20 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_117d9<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<MachineOptimizationReducer_4207>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_2986d(
                     this, input, -1,
@@ -192899,20 +194913,20 @@ impl GraphVisitor<MachineOptimizationReducer<EmitProjectionReducer_c39a>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_84a7b<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_69512(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<MachineOptimizationReducer<EmitProjectionReducer_c39a>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_69512(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -192934,20 +194948,20 @@ impl GraphVisitor_e8b0 {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_8f4f9<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor_e8b0::turboshaft_MapToNewGraph_0_OpIndex_i32_237_1ef83(this, input, -1),
             );
@@ -192972,20 +194986,20 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_d0257<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<MachineOptimizationReducer_de0b>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_16359(
                     this, input, -1,
@@ -193012,20 +195026,20 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_b59d3<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<MaglevAssertTypesReducer_48ed>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_df0b1(
                     this, input, -1,
@@ -193049,20 +195063,20 @@ impl GraphVisitor<SelectLoweringReducer<EmitProjectionReducer_31bb>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_01319<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_d2b6f(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_d2b6f(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -193081,20 +195095,20 @@ impl GraphVisitor<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_80b69<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bd8fe(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_bd8fe(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -193116,20 +195130,20 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_3af49<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<TypedOptimizationsReducer_5b99>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_4a22e(
                     this, input, -1,
@@ -193156,20 +195170,20 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_94095<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<WasmInJSInliningReducer_25a5>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_161c5(
                     this, input, -1,
@@ -193193,20 +195207,20 @@ impl GraphVisitor<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_0b261<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8800e(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8800e(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -193224,20 +195238,20 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_a8f2d<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_95d2a(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_95d2a(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -193259,20 +195273,20 @@ impl GraphVisitor_f667 {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_a2cdf<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor_f667::turboshaft_MapToNewGraph_0_OpIndex_i32_237_099dc(this, input, -1),
             );
@@ -193293,20 +195307,20 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_f765f<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(ret, GraphVisitor::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8c659(this, input, -1));
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(ret, GraphVisitor::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_8c659(this, input, -1));
         }
         core::mem::forget(_result);
     }
@@ -193328,20 +195342,20 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_9cd0f<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<WasmRevecReducer_77c2>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_f4543(
                     this, input, -1,
@@ -193368,20 +195382,20 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
 
     #[inline]
     pub unsafe fn turboshaft_MapToNewGraph_Vector_const_OpIndex_471_3f099<
-        const expected_size: usize,
+        const EXPECTED_SIZE: usize,
         const N: usize,
         const M: usize,
     >(
-        ret: *mut base_SmallVector_fb147<OpIndex, expected_size, N>,
+        ret: *mut base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>,
         this: *mut Self,
         inputs: base_Vector_d161b<OpIndex>,
     ) where
-        base_SmallVector_fb147<OpIndex, expected_size, N>: rt::Destroy,
+        base_SmallVector_fb147<OpIndex, EXPECTED_SIZE, N>: rt::Destroy,
     {
-        base_SmallVector_fb147::<OpIndex, expected_size, N>::ctor::<M>(ret);
+        base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::ctor::<M>(ret);
         let _result = rt::guard(ret);
         for input in rt::values(inputs.begin(), inputs.end()) {
-            base_SmallVector_fb147::<OpIndex, expected_size, N>::push_back(
+            base_SmallVector_fb147::<OpIndex, EXPECTED_SIZE, N>::push_back(
                 ret,
                 GraphVisitor::<WasmShuffleReducer_c6d1>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_e02c8(
                     this, input, -1,
@@ -193787,13 +195801,13 @@ impl GraphVisitor_AssembleOutputGraphPhi_Lambda<WasmShuffleReducer_c6d1> {
     }
 }
 
-// When a Reducer wants to clone a block (for instance,
-// BranchEliminationReducer, in order to remove Phis or to replace a Branch by
-// a Goto), this block is not cloned right away, in order to avoid recursion
-// (which could lead to stack overflows). Instead, we add this block to
-// {blocks_to_clone_}. Right after we're done visiting a Block, the function
-// ProcessWaitingCloningAndInlining will actually clone the blocks in
-// {blocks_to_clone_} in a non-recursive way.
+/// When a Reducer wants to clone a block (for instance,
+/// BranchEliminationReducer, in order to remove Phis or to replace a Branch by
+/// a Goto), this block is not cloned right away, in order to avoid recursion
+/// (which could lead to stack overflows). Instead, we add this block to
+/// {blocks_to_clone_}. Right after we're done visiting a Block, the function
+/// ProcessWaitingCloningAndInlining will actually clone the blocks in
+/// {blocks_to_clone_} in a non-recursive way.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphVisitor_BlockToClone<Next> {

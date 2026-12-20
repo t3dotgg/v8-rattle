@@ -67,7 +67,10 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{SmallZoneVector_LiftoffVarState_16, ZoneVector};
 
 impl LiftoffAssembler {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
+    // Include platform specific implementation.
+
     #[inline(always)]
     pub unsafe fn NextSpillOffset_i32(kind: ValueKind, top_spill_offset: i32) -> i32 {
         let mut offset = top_spill_offset.wrapping_add(Self::SlotSizeForType(kind));
@@ -102,11 +105,12 @@ impl LiftoffAssembler {
         );
     }
 
-    // Assumes that the exception is in {kReturnRegister0}. This is where the
-    // exception is stored by the unwinder after a throwing call.
+    /// Assumes that the exception is in {kReturnRegister0}. This is where the
+    /// exception is stored by the unwinder after a throwing call.
     #[inline]
     pub unsafe fn PushException(this: *mut Self) {
         let mut reg = LiftoffRegister::new_Register(kReturnRegister0);
+        // This is used after a call, so {kReturnRegister0} is not used yet.
         LiftoffAssembler_CacheState::inc_used(&raw mut (*this).cache_state_, reg);
         SmallVector_LiftoffVarState_be21::emplace_back_ValueKind_ref_LiftoffRegister_ref_i32_ref_219(
             &raw mut (*this).cache_state_.stack_state.base,
@@ -135,6 +139,7 @@ impl LiftoffAssembler {
         );
     }
 
+    /// Load a non-register cache slot to a given (fixed) register.
     #[inline]
     pub unsafe fn LoadToFixedRegister(this: *mut Self, slot: LiftoffVarState, reg: LiftoffRegister) {
         if slot.is_const() {
@@ -276,6 +281,8 @@ impl LiftoffAssembler {
         mem_index: i32,
     ) {
         if reload_mem_start && instance_data.base.op_eq(no_reg.base) {
+            // If there is no instance data available, load it first into the mem_start
+            // register.
             instance_data = mem_start;
             reload_instance_data = true;
         }
@@ -291,7 +298,7 @@ impl LiftoffAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterReuseMap {
-    // {map_} holds pairs of <src, dst>.
+    /// {map_} holds pairs of <src, dst>.
     pub map_: SmallVector_LiftoffRegister_8,
 }
 
@@ -349,12 +356,12 @@ pub type ReuseRegisters = bool;
 pub const kReuseRegisters: ReuseRegisters = true;
 pub const kNoReuseRegisters: ReuseRegisters = false;
 
-// {InitMergeRegion} is a helper used by {MergeIntoNewState} to initialize
-// a part of the target stack ([target, target+count]) from [source,
-// source+count]. The parameters specify how to initialize the part. The goal is
-// to set up the region such that later merges (via {MergeStackWith} /
-// {MergeFullStackWith} can successfully transfer their values to this new
-// state.
+/// {InitMergeRegion} is a helper used by {MergeIntoNewState} to initialize
+/// a part of the target stack ([target, target+count]) from [source,
+/// source+count]. The parameters specify how to initialize the part. The goal is
+/// to set up the region such that later merges (via {MergeStackWith} /
+/// {MergeFullStackWith} can successfully transfer their values to this new
+/// state.
 pub unsafe fn InitMergeRegion(
     target_state: *mut LiftoffAssembler_CacheState,
     mut source: *const LiftoffVarState,
@@ -459,6 +466,11 @@ pub unsafe fn InitMergeRegion(
 }
 
 impl LiftoffAssembler {
+    /// These methods handle control-flow merges. {MergeIntoNewState} is used to
+    /// generate a new {CacheState} for a merge point, and also emits code to
+    /// transfer values from the current state to the new merge state.
+    /// {MergeFullStackWith} and {MergeStackWith} then later generate the code for
+    /// more merges into an existing state.
     pub unsafe fn MergeIntoNewState(
         ret: *mut LiftoffAssembler_CacheState,
         this: *mut Self,
@@ -468,6 +480,21 @@ impl LiftoffAssembler {
         ignore_locals: LiftoffAssembler_IgnoreLocals,
     ) {
         LiftoffAssembler_CacheState::ctor(ret, Self::zone(this));
+        // The source state looks like this:
+        // |------locals------|---(stack prefix)---|--(discarded)--|----merge----|
+        //  <-- num_locals --> <-- stack_depth  -->                 <-- arity -->
+        //
+        // We compute the following target state from it:
+        // |------locals------|---(stack prefix)----|----merge----|
+        //  <-- num_locals --> <-- stack_depth   --> <-- arity -->
+        //
+        // The target state will have dropped the "(discarded)" region, and the
+        // "locals" and "merge" regions have been modified to avoid any constants and
+        // avoid duplicate register uses. This ensures that later merges can
+        // successfully transfer into the target state.
+        // The "stack prefix" region will be identical for any source that merges into
+        // that state.
+
         if (*this).cache_state_.cached_instance_data.base.op_ne(no_reg.base) {
             LiftoffAssembler_CacheState::SetInstanceCacheRegister(ret, (*this).cache_state_.cached_instance_data);
         }
@@ -480,6 +507,8 @@ impl LiftoffAssembler {
         }
         let effective_num_locals: u32 = if ignore_locals == Self::kIgnoreLocals { 0 } else { num_locals };
         let target_height = effective_num_locals.wrapping_add(stack_depth).wrapping_add(arity);
+        // Can't copy more values than we have. If this fails, you may have passed
+        // a {stack_depth} that includes locals.
         SmallVector_LiftoffVarState_be21::resize_no_init(&raw mut (*ret).stack_state.base, target_height as usize);
         let source_begin = SmallVector_LiftoffVarState_be21::data(&raw mut (*this).cache_state_.stack_state.base)
             as *const LiftoffVarState;
@@ -569,6 +598,7 @@ impl LiftoffAssembler {
                 parallel_move,
             );
         }
+        // Consistency check: All the {used_regs} are really in use now.
         // Last, initialize the "stack prefix" region. Here, constants are allowed,
         // but registers which are already used for the merge region or locals must be
         // moved to other registers or spilled. If a register appears twice in the
@@ -615,6 +645,14 @@ pub unsafe fn GetSafepointIndexForStackSlot(slot: LiftoffVarState) -> i32 {
 }
 
 impl LiftoffAssembler_CacheState {
+    /// Generates two lists of locations that contain references. {slots}
+    /// contains the indices of slots on the value stack that contain references.
+    /// {spills} contains all registers that contain references. The
+    /// {spill_location} defines where register values will be spilled for a
+    /// function call within the out-of-line code. {kStackSlots} means that the
+    /// values in the registers will be written back to their stack slots.
+    /// {kTopOfStack} means that the registers will be spilled on the stack with
+    /// a {push} instruction.
     pub unsafe fn GetTaggedSlotsForOOLCode(
         this: *mut Self,
         slots: *mut ZoneVector<i32>,
@@ -746,7 +784,7 @@ impl LiftoffAssembler {
         (*this).max_pushed_argument_slots_ = 0;
         (*this).bailout_reason_ = kNoReason;
         (*this).bailout_detail_ = std::ptr::null::<i8>();
-        MacroAssemblerBase::set_abort_hard(this as *mut MacroAssemblerBase, true);
+        MacroAssemblerBase::set_abort_hard(this as *mut MacroAssemblerBase, true); // Avoid calls to Abort.
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -757,6 +795,7 @@ impl LiftoffAssembler {
         MacroAssembler::dtor(this as *mut MacroAssembler);
     }
 
+    /// Slow path called for the method above.
     #[inline(never)]
     pub unsafe fn LoadToRegister_Slow(
         this: *mut Self,
@@ -795,6 +834,10 @@ impl LiftoffAssembler {
         dst
     }
 
+    /// Drop a specific value from the stack; this is an expensive operation which
+    /// is currently only used for exceptions.
+    /// Careful: this indexes "from the other end", i.e. offset=0 is the value at
+    /// the bottom of the stack.
     pub unsafe fn DropExceptionValueAtOffset(this: *mut Self, offset: i32) {
         let dropped = SmallVector_LiftoffVarState_be21::begin(&raw mut (*this).cache_state_.stack_state.base)
             .offset(offset as isize);
@@ -822,6 +865,8 @@ impl LiftoffAssembler {
         SmallVector_LiftoffVarState_be21::pop_back(&raw mut (*this).cache_state_.stack_state.base, 1);
     }
 
+    /// Spill all loop inputs to the stack to free registers and to ensure that we
+    /// can merge different values on the back-edge.
     pub unsafe fn SpillLoopArgs(this: *mut Self, num: i32) {
         let range_1 = base_VectorOf_T_usize_249_a1b3f::<LiftoffVarState>(
             SmallVector_LiftoffVarState_be21::end(&raw mut (*this).cache_state_.stack_state.base)
@@ -998,6 +1043,8 @@ impl LiftoffAssembler {
             }
         }
         let mut reload_mem_start = false;
+        // If the cached memory start registers match, or the destination has no cache
+        // register, nothing needs to be done.
         if ((*this).cache_state_.cached_mem_start.base.op_ne((*target).cached_mem_start.base)
             || (*this).cache_state_.cached_mem_index != (*target).cached_mem_index)
             && (*target).cached_mem_start.base.op_ne(no_reg.base)
@@ -1071,6 +1118,10 @@ impl LiftoffAssembler {
         LiftoffAssembler_CacheState::reset_used_registers(&raw mut (*this).cache_state_);
     }
 
+    /// Clear any uses of {reg} in both the cache and in {possible_uses}.
+    /// Any use in the stack is spilled. If any register in {possible_uses} matches
+    /// {reg}, then the content of {reg} is moved to a new temporary register, and
+    /// all matches in {possible_uses} are rewritten to that temporary register.
     pub unsafe fn ClearRegister(
         this: *mut Self,
         reg: Register,
@@ -1082,6 +1133,9 @@ impl LiftoffAssembler {
             return;
         } else if reg.base.op_eq((*Self::cache_state(this)).cached_mem_start.base) {
             LiftoffAssembler_CacheState::ClearCachedMemStartRegister(Self::cache_state(this));
+            // The memory start may be among the {possible_uses}, e.g. for an atomic
+            // compare exchange. Therefore it is necessary to iterate over the
+            // {possible_uses} below, and we cannot return early.
         } else if LiftoffAssembler_CacheState::is_used(Self::cache_state(this), LiftoffRegister::new_Register(reg)) {
             Self::SpillRegister(this, LiftoffRegister::new_Register(reg));
         }
@@ -1149,6 +1203,7 @@ pub unsafe fn PrepareStackTransfers(
 }
 
 impl LiftoffAssembler {
+    /// Load parameters into the right registers / stack slots for the call.
     pub unsafe fn PrepareBuiltinCall(
         this: *mut Self,
         sig: *const Signature<u8>,
@@ -1175,6 +1230,9 @@ impl LiftoffAssembler {
         LiftoffAssembler_CacheState::reset_used_registers(&raw mut (*this).cache_state_);
     }
 
+    /// Load parameters into the right registers / stack slots for the call.
+    /// Move {*target} into another register if needed and update {*target} to that
+    /// register, or {no_reg} if target was spilled to the stack.
     pub unsafe fn PrepareCall(
         this: *mut Self,
         sig: *const Signature<u8>,
@@ -1192,6 +1250,8 @@ impl LiftoffAssembler {
         let mut param_regs = LiftoffRegList::new();
         // Move the target instance (if supplied) into the correct instance register.
         let instance_reg = (*kGpParamRegisters.p())[0];
+        // Check that the call descriptor agrees. Input 0 is the call target, 1 is the
+        // instance.
         LiftoffRegList::set(&raw mut param_regs, instance_reg);
         if target_instance_data.base.op_eq(no_reg.base) {
             target_instance_data = (*this).cache_state_.cached_instance_data;
@@ -1253,6 +1313,7 @@ impl LiftoffAssembler {
                 slot = slot.sub(1);
             }
         }
+        // All slots are either spilled on the stack, or hold constants now.
         if param_slots > 0 {
             Self::RecordPushedCallArgs(this, param_slots);
             LiftoffStackSlots::Construct(stack_slots, param_slots);
@@ -1284,6 +1345,7 @@ pub unsafe fn AllReturnRegs() -> LiftoffRegList {
 }
 
 impl LiftoffAssembler {
+    /// Process return values of the call.
     pub unsafe fn FinishCall(this: *mut Self, sig: *const Signature<u8>, call_descriptor: *mut CallDescriptor) {
         let mut call_desc_return_idx: i32 = 0;
         let range_1 = Signature::<u8>::returns(sig);
@@ -1347,6 +1409,7 @@ impl LiftoffAssembler {
         );
     }
 
+    /// Move {src} into {dst}. {src} and {dst} must be different.
     pub unsafe fn Move(this: *mut Self, dst: LiftoffRegister, src: LiftoffRegister, kind: ValueKind) {
         if kNeedI64RegPair && dst.is_gp_pair() {
             // Use the {ParallelMove} to move pairs, as the registers in the
@@ -1384,6 +1447,8 @@ impl LiftoffAssembler {
         }
     }
 
+    /// Move the top stack values into the expected return locations specified by
+    /// the given call descriptor.
     pub unsafe fn MoveToReturnLocations(
         this: *mut Self,
         sig: *const Signature<ValueType>,
@@ -1419,6 +1484,7 @@ impl LiftoffAssembler {
         }
     }
 
+    /// Slow path for multi-return, called from {MoveToReturnLocations}.
     #[inline(never)]
     pub unsafe fn MoveToReturnLocationsMultiReturn(
         this: *mut Self,
@@ -1491,6 +1557,7 @@ impl LiftoffAssembler {
         }
     }
 
+    /// Spill one of the candidate registers.
     #[inline(never)]
     pub unsafe fn SpillOneRegister(this: *mut Self, candidates: LiftoffRegList) -> LiftoffRegister {
         // Before spilling a regular stack slot, try to drop a "volatile" register
@@ -1504,7 +1571,11 @@ impl LiftoffAssembler {
         spilled_reg
     }
 
+    /// Spill one or two fp registers to get a pair of adjacent fp registers.
     pub unsafe fn SpillAdjacentFpRegisters(this: *mut Self, mut pinned: LiftoffRegList) -> LiftoffRegister {
+        // We end up in this call only when:
+        // [1] kNeedS128RegPair, and
+        // [2] there are no pair of adjacent FP registers that are free
         rt::check!(kNeedS128RegPair, V8_Fatal, c"kNeedS128RegPair");
         // Special logic, if the top fp register is even, we might hit a case of an
         // invalid register in case 2.
@@ -1516,6 +1587,16 @@ impl LiftoffAssembler {
         // Otherwise the code below would potentially spill the pinned register
         // (after first spilling the unpinned half of the pair).
         pinned = pinned.SpreadSetBitsToAdjacentFpRegs();
+        // We can try to optimize the spilling here:
+        // 1. Try to get a free fp register, either:
+        //  a. This register is already free, or
+        //  b. it had to be spilled.
+        // 2. If 1a, the adjacent register is used (invariant [2]), spill it.
+        // 3. If 1b, check the adjacent register:
+        //  a. If free, done!
+        //  b. If used, spill it.
+        // We spill one register in 2 and 3a, and two registers in 3b.
+
         let first_reg = Self::GetUnusedRegister_RegClass_LiftoffRegList(this, kFpReg, pinned);
         let mut low_reg = first_reg;
         let second_reg: LiftoffRegister;
@@ -1660,30 +1741,30 @@ impl FreezeCacheState {
 pub struct LiftoffAssembler {
     pub base: Assembler,
     pub isolate_: *mut Isolate,
-    // This handle will be patched with the code object on installation.
+    /// This handle will be patched with the code object on installation.
     pub code_object_: Handle<HeapObject>,
-    // Whether kRootRegister has been initialized.
+    /// Whether kRootRegister has been initialized.
     pub root_array_available_: bool,
-    // Emit a C call to abort instead of a runtime call.
+    /// Emit a C call to abort instead of a runtime call.
     pub hard_abort_: bool,
     pub has_frame_: bool,
-    // The sandboxing mode of the generated code.
-    //
-    // By default, we assume that the generated code runs sandboxed (e.g. when
-    // generating JS- or Wasm code at runtime) but we will update this for
-    // example when generating code for an unsandboxed builtin.
+    /// The sandboxing mode of the generated code.
+    ///
+    /// By default, we assume that the generated code runs sandboxed (e.g. when
+    /// generating JS- or Wasm code at runtime) but we will update this for
+    /// example when generating code for an unsandboxed builtin.
     pub sandboxing_mode_: CodeSandboxingMode,
-    // May be set while generating builtins.
+    /// May be set while generating builtins.
     pub maybe_builtin_: Builtin,
     pub comment_depth_: i32,
     pub num_locals_: u32,
     pub local_kinds_: [ValueKind; LiftoffAssembler::kInlineLocalKinds as usize],
     pub cache_state_: LiftoffAssembler_CacheState,
-    // The maximum spill offset for slots in the value stack.
+    /// The maximum spill offset for slots in the value stack.
     pub max_used_spill_offset_: i32,
-    // The amount of memory needed for register spills in OOL code.
+    /// The amount of memory needed for register spills in OOL code.
     pub ool_spill_space_size_: i32,
-    // The maximum number of stack slots used for pushed call arguments.
+    /// The maximum number of stack slots used for pushed call arguments.
     pub max_pushed_argument_slots_: i32,
     pub bailout_reason_: LiftoffBailoutReason,
     pub bailout_detail_: *const i8,
@@ -1745,16 +1826,16 @@ pub static LiftoffAssembler_VTABLE: rt::Const<(rt::VTable<LiftoffAssembler_vtabl
 },));
 
 impl LiftoffAssembler {
-    // Each slot in our stack frame currently has exactly 8 bytes.
+    /// Each slot in our stack frame currently has exactly 8 bytes.
     pub const kStackSlotSize: i32 = 8;
 
     pub const kIntPtrKind: ValueKind = if kSystemPointerSize == kInt32Size { kI32 } else { kI64 };
 
-    // A tagged value known to be a Smi can be treated like a ptr-sized int.
+    /// A tagged value known to be a Smi can be treated like a ptr-sized int.
     pub const kSmiKind: ValueKind = if kTaggedSize == kInt32Size { kI32 } else { kI64 };
 
-    // Whether {StoreConst} is supported for the given store type and constant
-    // value.
+    /// Whether {StoreConst} is supported for the given store type and constant
+    /// value.
     #[inline]
     pub unsafe fn CanStoreConst(type_: StoreType, value: i32) -> bool {
         if type_.value() == StoreType::kF32StoreF16 {
@@ -1767,15 +1848,15 @@ impl LiftoffAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffAssembler_CacheState {
-    // TODO(jkummerow): Wrap all accesses to {stack_state} in accessors that
-    // check {frozen}.
+    /// TODO(jkummerow): Wrap all accesses to {stack_state} in accessors that
+    /// check {frozen}.
     pub stack_state: SmallZoneVector_LiftoffVarState_16,
     pub used_registers: LiftoffRegList,
     pub register_use_count: [u32; kAfterMaxLiftoffRegCode as usize],
     pub last_spilled_regs: LiftoffRegList,
     pub cached_instance_data: Register,
-    // The index of the cached memory start, or {kNoCachedMemIndex} if none is
-    // cached ({cached_mem_start} will be {no_reg} in that case).
+    /// The index of the cached memory start, or {kNoCachedMemIndex} if none is
+    /// cached ({cached_mem_start} will be {no_reg} in that case).
     pub cached_mem_index: i32,
     pub cached_mem_start: Register,
 }
@@ -1792,7 +1873,7 @@ impl LiftoffAssembler_CacheState {
         (*this).cached_mem_start = no_reg;
     }
 
-    // Allow move construction and move assignment.
+    /// Allow move construction and move assignment.
     #[inline]
     pub unsafe fn ctor_CacheState_ref(this: *mut Self, p1: *mut Self) {
         SmallZoneVector_LiftoffVarState_16::ctor_SmallZoneVector_LiftoffVarState_16_ref(
@@ -1877,9 +1958,9 @@ impl LiftoffAssembler_CacheState {
         available_regs.GetFirstRegSet()
     }
 
-    // Volatile registers are registers which are used for caching values that
-    // can easily be reloaded. Those are returned first if we run out of free
-    // registers.
+    /// Volatile registers are registers which are used for caching values that
+    /// can easily be reloaded. Those are returned first if we run out of free
+    /// registers.
     #[inline]
     pub unsafe fn has_volatile_register(this: *mut Self, candidates: LiftoffRegList) -> bool {
         ((*this).cached_instance_data.base.op_ne(no_reg.base) && candidates.has((*this).cached_instance_data))
@@ -1982,9 +2063,14 @@ impl LiftoffAssembler_CacheState {
         *p_1 = (*p_1).wrapping_add(1);
     }
 
-    // Returns whether this was the last use.
+    /// Returns whether this was the last use.
     #[inline]
     pub unsafe fn dec_used(this: *mut Self, reg: LiftoffRegister) {
+        // Note that we do not DCHECK(!frozen) here due to a special case: When
+        // performign a call_indirect, we first create an OOL trap label (which
+        // freezes the state to make sure that the safe point table remains valid)
+        // and then we drop values (which doesn't invalidate safe point table, so
+        // it is actually fine to do it.)
         if reg.is_pair() {
             Self::dec_used(this, reg.low());
             Self::dec_used(this, reg.high());
@@ -2041,6 +2127,7 @@ impl LiftoffAssembler_CacheState {
 
     #[inline]
     pub unsafe fn GetNextSpillReg(this: *mut Self, candidates: LiftoffRegList) -> LiftoffRegister {
+        // This method should only be called if none of the candidates is free.
         let mut unspilled = candidates.MaskOut((*this).last_spilled_regs);
         if unspilled.is_empty() {
             unspilled = candidates;
@@ -2055,7 +2142,7 @@ impl LiftoffAssembler_CacheState {
         SmallVector_LiftoffVarState_be21::size(&raw const (*this).stack_state.base) as u32
     }
 
-    // Make the copy assignment operator private (to be used from {Split()}).
+    /// Make the copy assignment operator private (to be used from {Split()}).
     #[inline]
     pub unsafe fn wasm_op_assign_CacheState_ref_4e0b0(this: *mut Self, p1: *const Self) -> *mut Self {
         SmallZoneVector_LiftoffVarState_16::internal_op_assign_SmallZoneVector_LiftoffVarState_16_ref_1490c(
@@ -2078,6 +2165,7 @@ impl LiftoffAssembler {
         SmallVector_LiftoffVarState_be21::get_allocator(&raw const (*this).cache_state_.stack_state.base).zone()
     }
 
+    /// Load a cache slot to a free register.
     #[inline(always)]
     pub unsafe fn LoadToRegister(this: *mut Self, slot: LiftoffVarState, pinned: LiftoffRegList) -> LiftoffRegister {
         if slot.is_reg() {
@@ -2086,8 +2174,8 @@ impl LiftoffAssembler {
         Self::LoadToRegister_Slow(this, slot, pinned)
     }
 
-    // Load a cache slot to a register that has no other uses, so it can be
-    // modified.
+    /// Load a cache slot to a register that has no other uses, so it can be
+    /// modified.
     #[inline]
     pub unsafe fn LoadToModifiableRegister(
         this: *mut Self,
@@ -2109,6 +2197,7 @@ impl LiftoffAssembler {
         new_reg
     }
 
+    /// Pop a VarState from the stack, updating the register use count accordingly.
     #[inline(always)]
     pub unsafe fn PopVarState(this: *mut Self) -> LiftoffVarState {
         let slot = *SmallVector_LiftoffVarState_be21::back(&raw mut (*this).cache_state_.stack_state.base);
@@ -2125,8 +2214,8 @@ impl LiftoffAssembler {
         Self::LoadToRegister(this, slot, pinned)
     }
 
-    // Use this to pop a value into a register that has no other uses, so it
-    // can be modified.
+    /// Use this to pop a value into a register that has no other uses, so it
+    /// can be modified.
     #[inline]
     pub unsafe fn PopToModifiableRegister(this: *mut Self, pinned: LiftoffRegList) -> LiftoffRegister {
         let kind = (*SmallVector_LiftoffVarState_be21::back(&raw mut (*this).cache_state_.stack_state.base)).kind();
@@ -2143,13 +2232,13 @@ impl LiftoffAssembler {
         new_reg
     }
 
-    // Returns the register which holds the value of stack slot {index}. If the
-    // value is not stored in a register yet, a register is allocated for it. The
-    // register is then assigned to the stack slot. The value stack height is not
-    // modified. The top of the stack is index 0, i.e. {PopToRegister()} and
-    // {PeekToRegister(0)} should result in the same register.
-    // When the value is finally popped, the use counter of its register has to be
-    // decremented. This can be done by popping the value with {DropValues}.
+    /// Returns the register which holds the value of stack slot {index}. If the
+    /// value is not stored in a register yet, a register is allocated for it. The
+    /// register is then assigned to the stack slot. The value stack height is not
+    /// modified. The top of the stack is index 0, i.e. {PopToRegister()} and
+    /// {PeekToRegister(0)} should result in the same register.
+    /// When the value is finally popped, the use counter of its register has to be
+    /// decremented. This can be done by popping the value with {DropValues}.
     #[inline]
     pub unsafe fn PeekToRegister(this: *mut Self, index: i32, pinned: LiftoffRegList) -> LiftoffRegister {
         let slot = SmallVector_LiftoffVarState_be21::end(&raw mut (*this).cache_state_.stack_state.base)
@@ -2178,8 +2267,8 @@ impl LiftoffAssembler {
         SmallVector_LiftoffVarState_be21::pop_back(&raw mut (*this).cache_state_.stack_state.base, count as usize);
     }
 
-    // Get an unused register for class {rc}, reusing one of {try_first} if
-    // possible. May return a register from {pinned}.
+    /// Get an unused register for class {rc}, reusing one of {try_first} if
+    /// possible. May return a register from {pinned}.
     #[inline]
     pub unsafe fn GetUnusedRegister_RegClass_initializer_list_LiftoffRegister_Lifto(
         this: *mut Self,
@@ -2195,8 +2284,8 @@ impl LiftoffAssembler {
         Self::GetUnusedRegister_RegClass_LiftoffRegList(this, rc, pinned)
     }
 
-    // Get an unused register for class {rc}, excluding registers from {pinned},
-    // potentially spilling to free one.
+    /// Get an unused register for class {rc}, excluding registers from {pinned},
+    /// potentially spilling to free one.
     #[inline]
     pub unsafe fn GetUnusedRegister_RegClass_LiftoffRegList(
         this: *mut Self,
@@ -2223,7 +2312,7 @@ impl LiftoffAssembler {
         Self::GetUnusedRegister(this, candidates)
     }
 
-    // Get an unused register of {candidates}, potentially spilling to free one.
+    /// Get an unused register of {candidates}, potentially spilling to free one.
     #[inline]
     pub unsafe fn GetUnusedRegister(this: *mut Self, candidates: LiftoffRegList) -> LiftoffRegister {
         if LiftoffAssembler_CacheState::has_unused_register(&raw const (*this).cache_state_, candidates) {
@@ -2237,12 +2326,12 @@ impl LiftoffAssembler {
     }
 }
 
-// Performs operations on the top {arity} value stack entries and optionally
-// on locals that would (very likely) have to be done by branches. Doing this
-// up front avoids making each subsequent (conditional) branch repeat this
-// work.
-// Locals can be ignored when branching to the end of the function to the
-// implicit return.
+/// Performs operations on the top {arity} value stack entries and optionally
+/// on locals that would (very likely) have to be done by branches. Doing this
+/// up front avoids making each subsequent (conditional) branch repeat this
+/// work.
+/// Locals can be ignored when branching to the end of the function to the
+/// implicit return.
 pub type LiftoffAssembler_IgnoreLocals = bool;
 impl LiftoffAssembler {
     pub const kIncludeLocals: LiftoffAssembler_IgnoreLocals = false;
@@ -2254,7 +2343,7 @@ impl LiftoffAssembler {
     pub const kForwardJump: LiftoffAssembler_JumpDirection = 0;
     pub const kBackwardJump: LiftoffAssembler_JumpDirection = 1;
 
-    // Spills all passed registers.
+    /// Spills all passed registers.
     #[inline]
     pub unsafe fn SpillRegisters_Register_Register(this: *mut Self, regs: Register, regs_2: Register) {
         {
@@ -2272,8 +2361,8 @@ impl LiftoffAssembler {
         }
     }
 
-    // Call this method whenever spilling something, such that the number of used
-    // spill slot can be tracked and the stack frame will be allocated big enough.
+    /// Call this method whenever spilling something, such that the number of used
+    /// spill slot can be tracked and the stack frame will be allocated big enough.
     #[inline]
     pub unsafe fn RecordUsedSpillOffset(this: *mut Self, offset: i32) {
         if offset >= (*this).max_used_spill_offset_ {
@@ -2296,9 +2385,9 @@ impl LiftoffAssembler {
     }
 }
 
-// Parallel register move: For a list of tuples <dst, src, kind>, move the
-// {src} register of kind {kind} into {dst}. If {src} equals {dst}, ignore
-// that tuple.
+/// Parallel register move: For a list of tuples <dst, src, kind>, move the
+/// {src} register of kind {kind} into {dst}. If {src} equals {dst}, ignore
+/// that tuple.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffAssembler_ParallelRegisterMoveTuple {
@@ -3737,6 +3826,10 @@ impl LiftoffAssembler {
         Self::emit_f64x2_qfms(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
+    //
+    // End of platform-specific part. //
+    //
+
     #[inline]
     pub unsafe fn num_locals(this: *const Self) -> u32 { (*this).num_locals_ }
 
@@ -3783,9 +3876,9 @@ impl LiftoffAssembler {
     pub const kInlineLocalKinds: u32 = 16;
 }
 
-// This is subtle. In situations where control flow in the compiled function
-// does not return, it is safe to modify a frozen cache state, so long as it
-// is restored to its previous state afterwards.
+/// This is subtle. In situations where control flow in the compiled function
+/// does not return, it is safe to modify a frozen cache state, so long as it
+/// is restored to its previous state afterwards.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SaveAndUnfreezeCacheState {
@@ -3874,7 +3967,7 @@ impl LiftoffStackSlots_SortInPushOrder_Lambda {
     }
 }
 
-// A logical slot, which may occupy multiple stack slots.
+/// A logical slot, which may occupy multiple stack slots.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffStackSlots_Slot {

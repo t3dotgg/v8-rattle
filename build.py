@@ -99,6 +99,7 @@ class Build:
             os.makedirs(it, exist_ok=True)
         self.lock = open(f'{self.work}/lock', 'w')
         fcntl.flock(self.lock, fcntl.LOCK_EX)  # until this process ends
+        self.roots_are_right = False  # with --renew: the list of static roots isn't why mksnapshot stops
         self.keys, self.contents = {}, {}  # of each step what it read, and of each file that a step wrote its size and time with a hash
         if os.path.exists(f'{self.work}/steps.json'):
             with open(f'{self.work}/steps.json') as f:
@@ -432,18 +433,27 @@ class Build:
         roots, of_source = f'{self.work}/static_roots.rs', f'{source}/{self.plan["lists"]["static_roots.rs"]}'
 
         def work():
+            if os.path.exists(roots):
+                os.remove(roots)
             try:
                 said = self.run([mksnapshot, *(it.replace('$SOURCE', source) for it in self.plan['mksnapshot'])], cwd=self.work)
             except Failed:
-                if not self.options.renew:
+                if not self.options.renew or self.roots_are_right:
                     raise
-                # It has found that the list is wrong, but it only writes a right one if it makes the heap without the list. After that it stops, too.
+                # Perhaps the list is wrong. mksnapshot only writes a right one if it makes the heap without the list, and stops after that.
                 with open(of_source) as f:
                     text = f.read()
-                if 'IS_OUT_OF_DATE: bool = true' in text:
-                    self.listed(roots, 'the read-only heap has other objects')
-                write(of_source, text.replace('IS_OUT_OF_DATE: bool = false', 'IS_OUT_OF_DATE: bool = true'))
-                raise Renewed(f'{of_source} says that it is out of date')
+                if 'IS_OUT_OF_DATE: bool = true' not in text:
+                    write(of_source, text.replace('IS_OUT_OF_DATE: bool = false', 'IS_OUT_OF_DATE: bool = true'))
+                    raise Renewed(f'{of_source} says that it is out of date')
+                text = text.replace('IS_OUT_OF_DATE: bool = true', 'IS_OUT_OF_DATE: bool = false')
+                if os.path.exists(roots):
+                    with open(roots) as f:
+                        if f.read() != text:
+                            self.listed(roots, 'the read-only heap has other objects')
+                write(of_source, text)
+                self.roots_are_right = True
+                raise Renewed(f'{of_source} was right, so mksnapshot has another mistake')
             changed = sorted(set(re.findall(r'Rejected profile data for (\S+) due', said)))
             return f'{len(changed)} builtins have changed since their profile was made (README.md): {", ".join(changed)}'[:300] if changed else ''
 

@@ -34,11 +34,11 @@ pub unsafe fn __try_key_extraction_impl_string_b5e0(
     )
 }
 
-// This function tries extracting the given _KeyT from _Args...
-// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
-// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
-//
-// Both `__with_key` and `__without_key` must take all arguments by reference.
+/// This function tries extracting the given _KeyT from _Args...
+/// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
+/// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
+///
+/// Both `__with_key` and `__without_key` must take all arguments by reference.
 pub unsafe fn __try_key_extraction_string_Lambda_1f28(
     __with_key: __tree_2d39___emplace_unique_6010_Lambda,
     __without_key: __tree_2d39___emplace_unique_4bf6_Lambda,

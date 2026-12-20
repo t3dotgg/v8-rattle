@@ -14,11 +14,11 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/randen_hwaes.h
 
-// RANDen = RANDom generator or beetroots in Swiss High German.
-// 'Strong' (well-distributed, unpredictable, backtracking-resistant) random
-// generator, faster in some benchmarks than std::mt19937_64 and pcg64_c32.
-//
-// RandenHwAes implements the basic state manipulation methods.
+/// RANDen = RANDom generator or beetroots in Swiss High German.
+/// 'Strong' (well-distributed, unpredictable, backtracking-resistant) random
+/// generator, faster in some benchmarks than std::mt19937_64 and pcg64_c32.
+///
+/// RandenHwAes implements the basic state manipulation methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RandenHwAes {

@@ -67,8 +67,12 @@ impl PlatformEmbeddedFileWriterMac {
         rt::fprintf((*this).base.fp_, c".loc %d %d\n".as_ptr(), rt::va!(fileid, line));
     }
 
-    // TODO(mmarchini): investigate emitting size annotations for OS X
-    pub unsafe fn DeclareFunctionBegin(this: *mut Self, name: *const i8, size: u32) { Self::DeclareLabel(this, name); }
+    /// TODO(mmarchini): investigate emitting size annotations for OS X
+    pub unsafe fn DeclareFunctionBegin(this: *mut Self, name: *const i8, size: u32) {
+        Self::DeclareLabel(this, name);
+        // TODO(mvstanton): Investigate the proper incantations to mark the label as
+        // a function on OSX.
+    }
 
     pub unsafe fn DeclareFunctionEnd(this: *mut Self, name: *const i8) {}
 

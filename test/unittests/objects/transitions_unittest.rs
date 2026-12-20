@@ -616,16 +616,10 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
         );
         let factory = Isolate::factory(isolate);
         let PROPS_COUNT: i32 = 10;
-        let mut names: [Handle<String_>; 10] = {
-            rt::local!(v_1, [Handle<String_>; 10]);
-            rt::construct_array(v_1 as *mut Handle<String_>, 10usize, |e_2| *e_2 = Handle::<String_>::new());
-            *v_1
-        };
-        let mut maps: [Handle<Map>; 10] = {
-            rt::local!(v_3, [Handle<Map>; 10]);
-            rt::construct_array(v_3 as *mut Handle<Map>, 10usize, |e_4| *e_4 = Handle::<Map>::new());
-            *v_3
-        };
+        rt::local!(names, [Handle<String_>; 10]);
+        rt::construct_array(names as *mut Handle<String_>, rt::len(names), |e_1| *e_1 = Handle::<String_>::new());
+        rt::local!(maps, [Handle<Map>; 10]);
+        rt::construct_array(maps as *mut Handle<Map>, rt::len(maps), |e_2| *e_2 = Handle::<Map>::new());
         let attributes = NONE;
         let map0 = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
         rt::check!(
@@ -657,8 +651,8 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
                 OMIT_TRANSITION,
             )
             .ToHandleChecked();
-            *(&raw mut names as *mut Handle<String_>).offset(i as isize) = name;
-            *(&raw mut maps as *mut Handle<Map>).offset(i as isize) = map;
+            *(names as *mut Handle<String_>).offset(i as isize) = name;
+            *(maps as *mut Handle<Map>).offset(i as isize) = map;
             TransitionsAccessor::Insert(
                 isolate,
                 map0,
@@ -670,11 +664,11 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
         let mut transitions = TransitionsAccessor::new(isolate, map0.internal_op_deref_const_6bcd5(), false);
         for i in 0..PROPS_COUNT {
             let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
-                (*(&raw mut maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
+                (*(maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 TransitionsAccessor::SearchTransition(
                     &raw mut transitions,
                     internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                        (*(&raw mut names as *mut Handle<String_>).offset(i as isize)).internal_op_deref_const_a21ff(),
+                        (*(names as *mut Handle<String_>).offset(i as isize)).internal_op_deref_const_a21ff(),
                     ),
                     property_kind::kData,
                     attributes,
@@ -690,14 +684,14 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
             let key = TransitionsAccessor::GetKey(&raw mut transitions, i);
             let target = TransitionsAccessor::GetTarget(&raw mut transitions, i);
             for _ in 0..PROPS_COUNT {
-                if (*(&raw mut names as *mut Handle<String_>).offset(i as isize))
+                if (*(names as *mut Handle<String_>).offset(i as isize))
                     .internal_op_deref_const_a21ff()
                     .base
                     .base
                     .op_eq::<1>(key.base.base)
                 {
                     let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
-                        (*(&raw mut maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
+                        (*(maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
                         target,
                     );
                     rt::check!(_cmp, V8_Fatal, c"*maps[i] == target");
@@ -821,11 +815,8 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Tes
             c"IsSmi(map0->raw_transitions())"
         );
         let ATTRS_COUNT = (READ_ONLY as i32 | DONT_ENUM as i32 | DONT_DELETE as i32) + 1;
-        let mut attr_maps: [Handle<Map>; 8] = {
-            rt::local!(v_1, [Handle<Map>; 8]);
-            rt::construct_array(v_1 as *mut Handle<Map>, 8usize, |e_2| *e_2 = Handle::<Map>::new());
-            *v_1
-        };
+        rt::local!(attr_maps, [Handle<Map>; 8]);
+        rt::construct_array(attr_maps as *mut Handle<Map>, rt::len(attr_maps), |e_1| *e_1 = Handle::<Map>::new());
         let name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
             basic_string_view::<i8, char_traits_i8> {
@@ -848,7 +839,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Tes
                 OMIT_TRANSITION,
             )
             .ToHandleChecked();
-            *(&raw mut attr_maps as *mut Handle<Map>).offset(i as isize) = map;
+            *(attr_maps as *mut Handle<Map>).offset(i as isize) = map;
             TransitionsAccessor::Insert(
                 isolate,
                 map0,
@@ -862,7 +853,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Tes
         for i in 0..ATTRS_COUNT {
             let attributes = PropertyAttributesFromInt(i);
             let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
-                (*(&raw mut attr_maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
+                (*(attr_maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 TransitionsAccessor::SearchTransition(
                     &raw mut transitions,
                     internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
@@ -877,6 +868,8 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Tes
                 V8_Fatal,
                 c"*attr_maps[i] == transitions.SearchTransition( *name, PropertyKind::kData, attributes)"
             );
+            // All transitions use the same key, so this check doesn't need to
+            // care about ordering.
             let _cmp = base_CmpEQImpl_T_T_424_74a09::<String_, Name>(
                 name.internal_op_deref_const_6bcd5(),
                 TransitionsAccessor::GetKey(&raw mut transitions, i),
@@ -997,16 +990,10 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
         );
         let factory = Isolate::factory(isolate);
         let PROPS_COUNT: i32 = 10;
-        let mut names: [Handle<String_>; 10] = {
-            rt::local!(v_1, [Handle<String_>; 10]);
-            rt::construct_array(v_1 as *mut Handle<String_>, 10usize, |e_2| *e_2 = Handle::<String_>::new());
-            *v_1
-        };
-        let mut maps: [Handle<Map>; 10] = {
-            rt::local!(v_3, [Handle<Map>; 10]);
-            rt::construct_array(v_3 as *mut Handle<Map>, 10usize, |e_4| *e_4 = Handle::<Map>::new());
-            *v_3
-        };
+        rt::local!(names, [Handle<String_>; 10]);
+        rt::construct_array(names as *mut Handle<String_>, rt::len(names), |e_1| *e_1 = Handle::<String_>::new());
+        rt::local!(maps, [Handle<Map>; 10]);
+        rt::construct_array(maps as *mut Handle<Map>, rt::len(maps), |e_2| *e_2 = Handle::<Map>::new());
         let map0 = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
         rt::check!(
             IsSmi_0_usize(Map::raw_transitions(map0.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base),
@@ -1038,8 +1025,8 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
                 OMIT_TRANSITION,
             )
             .ToHandleChecked();
-            *(&raw mut names as *mut Handle<String_>).offset(i as isize) = name;
-            *(&raw mut maps as *mut Handle<Map>).offset(i as isize) = map;
+            *(names as *mut Handle<String_>).offset(i as isize) = name;
+            *(maps as *mut Handle<Map>).offset(i as isize) = map;
             TransitionsAccessor::Insert(
                 isolate,
                 map0,
@@ -1049,11 +1036,8 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
             );
         }
         let ATTRS_COUNT = (READ_ONLY as i32 | DONT_ENUM as i32 | DONT_DELETE as i32) + 1;
-        let mut attr_maps: [Handle<Map>; 8] = {
-            rt::local!(v_5, [Handle<Map>; 8]);
-            rt::construct_array(v_5 as *mut Handle<Map>, 8usize, |e_6| *e_6 = Handle::<Map>::new());
-            *v_5
-        };
+        rt::local!(attr_maps, [Handle<Map>; 8]);
+        rt::construct_array(attr_maps as *mut Handle<Map>, rt::len(attr_maps), |e_3| *e_3 = Handle::<Map>::new());
         let name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
             basic_string_view::<i8, char_traits_i8> {
@@ -1076,7 +1060,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
                 OMIT_TRANSITION,
             )
             .ToHandleChecked();
-            *(&raw mut attr_maps as *mut Handle<Map>).offset(i as isize) = map;
+            *(attr_maps as *mut Handle<Map>).offset(i as isize) = map;
             TransitionsAccessor::Insert(
                 isolate,
                 map0,
@@ -1090,7 +1074,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
         for i in 0..ATTRS_COUNT {
             let attr = PropertyAttributesFromInt(i);
             let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
-                (*(&raw mut attr_maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
+                (*(attr_maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 TransitionsAccessor::SearchTransition(
                     &raw mut transitions,
                     internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
@@ -1106,6 +1090,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
                 c"*attr_maps[i] == transitions.SearchTransition(*name, PropertyKind::kData, attr)"
             );
         }
+        // Ensure that info about the other fields still valid.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             PROPS_COUNT.wrapping_add(ATTRS_COUNT),
             TransitionsAccessor::NumberOfTransitions(&raw mut transitions),
@@ -1118,21 +1103,21 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
                 // Attributes transition.
                 let attributes = Map::GetLastDescriptorDetails(target.op_arrow()).attributes();
                 let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
-                    (*(&raw mut attr_maps as *mut Handle<Map>).offset(attributes as i32 as isize))
+                    (*(attr_maps as *mut Handle<Map>).offset(attributes as i32 as isize))
                         .internal_op_deref_const_a21ff(),
                     target,
                 );
                 rt::check!(_cmp, V8_Fatal, c"*attr_maps[static_cast<int>(attributes)] == target");
             } else {
                 for j in 0..PROPS_COUNT {
-                    if (*(&raw mut names as *mut Handle<String_>).offset(j as isize))
+                    if (*(names as *mut Handle<String_>).offset(j as isize))
                         .internal_op_deref_const_a21ff()
                         .base
                         .base
                         .op_eq::<1>(key.base.base)
                     {
                         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
-                            (*(&raw mut maps as *mut Handle<Map>).offset(j as isize)).internal_op_deref_const_a21ff(),
+                            (*(maps as *mut Handle<Map>).offset(j as isize)).internal_op_deref_const_a21ff(),
                             target,
                         );
                         rt::check!(_cmp, V8_Fatal, c"*maps[j] == target");
@@ -1398,6 +1383,7 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
         let isolate = crate::include::v8_isolate::Isolate::New(testing_params);
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+            // Check that rehashing has been performed.
             let _cmp = CmpEQImpl_usize_usize(1337, HashSeed::new_Isolate_ptr(isolate as *mut Isolate).seed());
             rt::check!(
                 _cmp,
@@ -1857,11 +1843,8 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                 i_isolate,
             );
             // Collect existing transition keys from the rehashed array.
-            let mut keys: [Handle<String_>; (TransitionArray::kMaxElementsForLinearSearch / 2) as usize] = {
-                rt::local!(v_2, [Handle<String_>; 16]);
-                rt::construct_array(v_2 as *mut Handle<String_>, 16usize, |e_3| *e_3 = Handle::<String_>::new());
-                *v_2
-            };
+            rt::local!(keys, [Handle<String_>; (TransitionArray::kMaxElementsForLinearSearch / 2) as usize]);
+            rt::construct_array(keys as *mut Handle<String_>, rt::len(keys), |e_2| *e_2 = Handle::<String_>::new());
             let mut transitions = TestTransitionsAccessor::new(i_isolate, first_map);
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 initial_size,
@@ -1869,14 +1852,13 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
             );
             rt::check!(_cmp, V8_Fatal, c"initial_size == transitions.NumberOfTransitions()");
             for i in 0..initial_size {
-                *(&raw mut keys as *mut Handle<String_>).offset(i as isize) =
-                    internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
-                            TransitionsAccessor::GetKey(&raw mut transitions.base, i),
-                            SourceLocation::CurrentIfDebug(),
-                        ),
-                        i_isolate,
-                    );
+                *(keys as *mut Handle<String_>).offset(i as isize) = internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
+                        TransitionsAccessor::GetKey(&raw mut transitions.base, i),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    i_isolate,
+                );
             }
             // For each existing transition, create a fresh map and re-insert it with
             // the same field name.
@@ -1885,7 +1867,7 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                     i_isolate,
                     first_map,
                     DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
-                        *(&raw mut keys as *mut Handle<String_>).offset(i as isize),
+                        *(keys as *mut Handle<String_>).offset(i as isize),
                     ),
                     FieldType::Any_Isolate_ptr(i_isolate),
                     NONE,
@@ -1898,7 +1880,7 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                     i_isolate,
                     first_map,
                     DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
-                        *(&raw mut keys as *mut Handle<String_>).offset(i as isize),
+                        *(keys as *mut Handle<String_>).offset(i as isize),
                     ),
                     DirectHandle::<Map>::internal_new_T_674_f08ef(new_map),
                     PROPERTY_TRANSITION,
@@ -1991,6 +1973,8 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
     }
 }
 
+/// LinearSearchName should work correctly even when the underlying
+/// TransitionArray is not in hash-sorted order.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
@@ -2037,11 +2021,8 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
         // Keep the number of transitions small to ensure linear search is used.
         let kCount = TransitionArray::kMaxElementsForLinearSearch / 2;
         let map0 = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
-        let mut names: [Handle<String_>; (TransitionArray::kMaxElementsForLinearSearch / 2) as usize] = {
-            rt::local!(v_1, [Handle<String_>; 16]);
-            rt::construct_array(v_1 as *mut Handle<String_>, 16usize, |e_2| *e_2 = Handle::<String_>::new());
-            *v_1
-        };
+        rt::local!(names, [Handle<String_>; (TransitionArray::kMaxElementsForLinearSearch / 2) as usize]);
+        rt::construct_array(names as *mut Handle<String_>, rt::len(names), |e_1| *e_1 = Handle::<String_>::new());
         for i in 0..kCount {
             rt::local!(buffer, __Cr_array_b7f31<i8, 64>);
             SNPrintF(
@@ -2073,7 +2054,7 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
                 DirectHandle::<Map>::internal_new_T_674_f08ef(next),
                 PROPERTY_TRANSITION,
             );
-            *(&raw mut names as *mut Handle<String_>).offset(i as isize) = name;
+            *(names as *mut Handle<String_>).offset(i as isize) = name;
         }
         // Sort by hash, then reverse so the array is no longer in increasing order.
         let mut transitions = TestTransitionsAccessor::new(isolate, map0);
@@ -2081,7 +2062,7 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
             base_CmpEQImpl_T_T_424_52daf(kCount, TransitionsAccessor::NumberOfTransitions(&raw mut transitions.base));
         rt::check!(_cmp, V8_Fatal, c"kCount == transitions.NumberOfTransitions()");
         let array = TestTransitionsAccessor::transitions(&raw mut transitions);
-        TransitionArray::Sort(array.op_arrow(), true);
+        TransitionArray::Sort(array.op_arrow(), /* force= */ true);
         let mut i: i32 = 0;
         let mut j = TransitionArray::kMaxElementsForLinearSearch / 2 - 1;
         while i < j {
@@ -2115,14 +2096,14 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
             let idx = TransitionArray::SearchNameForTesting(
                 array.op_arrow(),
                 internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                    (*(&raw mut names as *mut Handle<String_>).offset(i as isize)).internal_op_deref_const_a21ff(),
+                    (*(names as *mut Handle<String_>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 ),
                 &raw mut insertion,
             );
             let _cmp = CmpNEImpl_i32_i32(TransitionArray::kNotFound, idx);
             rt::check!(_cmp, V8_Fatal, c"TransitionArray::kNotFound != idx");
             let _cmp = base_CmpEQImpl_T_T_424_74a09::<String_, Name>(
-                (*(&raw mut names as *mut Handle<String_>).offset(i as isize)).internal_op_deref_const_a21ff(),
+                (*(names as *mut Handle<String_>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 TransitionArray::GetKey(array.op_arrow(), idx),
             );
             rt::check!(_cmp, V8_Fatal, c"*names[i] == array->GetKey(idx)");
@@ -2135,7 +2116,7 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
                     isolate,
                     map0,
                     DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
-                        *(&raw mut names as *mut Handle<String_>).offset(i as isize),
+                        *(names as *mut Handle<String_>).offset(i as isize),
                     ),
                     FieldType::Any_Isolate_ptr(isolate),
                     NONE,
@@ -2149,7 +2130,7 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
                 isolate,
                 map0,
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(
-                    *(&raw mut names as *mut Handle<String_>).offset(i as isize),
+                    *(names as *mut Handle<String_>).offset(i as isize),
                 ),
                 fresh,
                 PROPERTY_TRANSITION,
@@ -2169,6 +2150,8 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
         *(this as *mut *const rt::Table) =
             &raw const TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // LinearSearchName should work correctly even when the underlying
+        // TransitionArray is not in hash-sorted order.
     }
 }
 

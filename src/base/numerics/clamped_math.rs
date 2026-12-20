@@ -12,6 +12,9 @@ use crate::src::base::numerics::safe_conversions::{
     saturated_cast_i32_SaturationDefaultLimits_u32, saturated_cast_u32_SaturationDefaultLimits_u32,
 };
 
+// Slightly adapted for inclusion in V8.
+// Copyright 2025 the V8 project authors. All rights reserved.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClampedNumeric_u32 {
@@ -19,23 +22,26 @@ pub struct ClampedNumeric_u32 {
 }
 
 impl ClampedNumeric_u32 {
-    // This is not an explicit constructor because we implicitly upgrade regular
-    // numerics to ClampedNumerics to make them easier to use.
+    /// This is not an explicit constructor because we implicitly upgrade regular
+    /// numerics to ClampedNumerics to make them easier to use.
     #[inline]
     pub unsafe fn new_u32(value: u32) -> Self { Self { value_: saturated_cast_u32_SaturationDefaultLimits_u32(value) } }
 
-    // These perform the actual math operations on the ClampedNumerics.
-    // Binary arithmetic operations.
+    /// These perform the actual math operations on the ClampedNumerics.
+    /// Binary arithmetic operations.
     #[inline]
     pub unsafe fn MathOp_ClampedMulOp_i32_u32(lhs: i32, rhs: u32) -> Self {
         Self::new_u32(ClampedMulOp_i32_u32::Do_u32(lhs, rhs))
     }
 
     #[inline]
-    pub unsafe fn to_i32_i32(self) -> i32 { saturated_cast_i32_SaturationDefaultLimits_u32(self.value_) }
+    pub unsafe fn to_i32_i32(self) -> i32 {
+        // NOLINT(runtime/explicit)
+        saturated_cast_i32_SaturationDefaultLimits_u32(self.value_)
+    }
 }
 
-// These implement the variadic wrapper for the math operations.
+/// These implement the variadic wrapper for the math operations.
 #[inline]
 pub unsafe fn ClampMathOp_ClampedMulOp_i32_u32(lhs: i32, rhs: u32) -> ClampedNumeric_u32 {
     ClampedNumeric_u32::MathOp_ClampedMulOp_i32_u32(lhs, rhs)

@@ -28,17 +28,17 @@ pub unsafe fn GetFunctionInfo(checkpoint: *mut Node) -> *const FrameStateFunctio
     }
 }
 
-// The given checkpoint is redundant if it is effect-wise dominated by another
-// checkpoint of the same origin (*) and there is no observable write in
-// between. For now we consider a linear effect chain only instead of true
-// effect-wise dominance.
-// "Same origin" here refers to the same graph building pass and is expressed as
-// the identity of the checkpoint's FrameStateFunctionInfo pointer. This
-// restriction ensures that an eager deopt from an inlined function will resume
-// the inlined function's bytecode (rather than, say, the call in the caller's
-// bytecode), which in turn is necessary to ensure that we learn something from
-// the deopt in the case where an optimized code object for the inlined function
-// exists. See regress-9945-*.js and v8:9945.
+/// The given checkpoint is redundant if it is effect-wise dominated by another
+/// checkpoint of the same origin (*) and there is no observable write in
+/// between. For now we consider a linear effect chain only instead of true
+/// effect-wise dominance.
+/// "Same origin" here refers to the same graph building pass and is expressed as
+/// the identity of the checkpoint's FrameStateFunctionInfo pointer. This
+/// restriction ensures that an eager deopt from an inlined function will resume
+/// the inlined function's bytecode (rather than, say, the call in the caller's
+/// bytecode), which in turn is necessary to ensure that we learn something from
+/// the deopt in the case where an optimized code object for the inlined function
+/// exists. See regress-9945-*.js and v8:9945.
 pub unsafe fn IsRedundantCheckpoint(node: *mut Node) -> bool {
     let function_info = GetFunctionInfo(node);
     if function_info.is_null() {
@@ -73,7 +73,7 @@ impl CheckpointElimination {
     }
 }
 
-// Performs elimination of redundant checkpoints within the graph.
+/// Performs elimination of redundant checkpoints within the graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckpointElimination {

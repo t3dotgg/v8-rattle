@@ -1720,7 +1720,6 @@ impl CFunctionBuilder {
 }
 
 impl v8_CFunction_ArgUnwrap_fn_06979 {
-    // static
     pub unsafe fn v8_Make_fn_Int64Representation_87d3f(
         func: Option<unsafe fn(usize, u32, *mut FastApiCallbackOptions) -> bool>,
         int64_rep: CFunctionInfo_Int64Representation,

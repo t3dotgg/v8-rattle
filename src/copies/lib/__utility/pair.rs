@@ -3093,6 +3093,8 @@ impl pair<usize, i32> {
     }
 }
 
+// [pairs.spec], specialized algorithms
+
 #[inline]
 pub unsafe fn op_eq_i8_i8_i8_i8(__x: pair<i8, i8>, __y: pair<i8, i8>) -> bool {
     __x.first == __y.first && __x.second == __y.second

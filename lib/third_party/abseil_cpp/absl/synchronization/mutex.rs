@@ -62,30 +62,101 @@ use crate::lib::__atomic::atomic::atomic_isize;
 use crate::lib::third_party::abseil_cpp::absl::synchronization::internal::kernel_timeout::KernelTimeout;
 use crate::lib::third_party::abseil_cpp::absl::time::time::Duration;
 
+// -----------------------------------------------------------------------------
+// Mutex
+// -----------------------------------------------------------------------------
+//
+// A `Mutex` is a non-reentrant (aka non-recursive) Mutually Exclusive lock
+// on some resource, typically a variable or data structure with associated
+// invariants. Proper usage of mutexes prevents concurrent access by different
+// threads to the same resource.
+//
+// A `Mutex` has two basic operations: `Mutex::lock()` and `Mutex::unlock()`.
+// The `lock()` operation *acquires* a `Mutex` (in a state known as an
+// *exclusive* -- or *write* -- lock), and the `unlock()` operation *releases* a
+// Mutex. During the span of time between the lock() and unlock() operations,
+// a mutex is said to be *held*. By design, all mutexes support exclusive/write
+// locks, as this is the most common way to use a mutex.
+//
+// Mutex operations are only allowed under certain conditions; otherwise an
+// operation is "invalid", and disallowed by the API. The conditions concern
+// both the current state of the mutex and the identity of the threads that
+// are performing the operations.
+//
+// The `Mutex` state machine for basic lock/unlock operations is quite simple:
+//
+// |                | lock()                 | unlock() |
+// |----------------+------------------------+----------|
+// | Free           | Exclusive              | invalid  |
+// | Exclusive      | blocks, then exclusive | Free     |
+//
+// The full conditions are as follows.
+//
+// * Calls to `unlock()` require that the mutex be held, and must be made in the
+//   same thread that performed the corresponding `lock()` operation which
+//   acquired the mutex; otherwise the call is invalid.
+//
+// * The mutex being non-reentrant (or non-recursive) means that a call to
+//   `lock()` or `try_lock()` must not be made in a thread that already holds
+//   the mutex; such a call is invalid.
+//
+// * In other words, the state of being "held" has both a temporal component
+//   (from `lock()` until `unlock()`) as well as a thread identity component:
+//   the mutex is held *by a particular thread*.
+//
+// An "invalid" operation has undefined behavior. The `Mutex` implementation
+// is allowed to do anything on an invalid call, including, but not limited to,
+// crashing with a useful error message, silently succeeding, or corrupting
+// data structures. In debug mode, the implementation may crash with a useful
+// error message.
+//
+// `Mutex` is not guaranteed to be "fair" in prioritizing waiting threads; it
+// is, however, approximately fair over long periods, and starvation-free for
+// threads at the same priority.
+//
+// The lock/unlock primitives are now annotated with lock annotations
+// defined in (base/thread_annotations.h). When writing multi-threaded code,
+// you should use lock annotations whenever possible to document your lock
+// synchronization policy. Besides acting as documentation, these annotations
+// also help compilers or static analysis tools to identify and warn about
+// issues that could potentially result in race conditions and deadlocks.
+//
+// For more information about the lock annotations, please see
+// [Thread Safety
+// Analysis](http://clang.llvm.org/docs/ThreadSafetyAnalysis.html) in the Clang
+// documentation.
+//
+// See also `MutexLock`, below, for scoped `Mutex` acquisition.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Mutex {
+    /// The Mutex state.
     pub mu_: atomic_isize,
 }
 
-// MutexLock
-//
-// `MutexLock` is a helper class, which acquires and releases a `Mutex` via
-// RAII.
-//
-// Example:
-//
-// Class Foo {
-//  public:
-//   Foo::Bar* Baz() {
-//     MutexLock lock(mu_);
-//     ...
-//     return bar;
-//   }
-//
-// private:
-//   Mutex mu_;
-// };
+// -----------------------------------------------------------------------------
+// Mutex RAII Wrappers
+// -----------------------------------------------------------------------------
+
+/// MutexLock
+///
+/// `MutexLock` is a helper class, which acquires and releases a `Mutex` via
+/// RAII.
+///
+/// Example:
+///
+/// Class Foo {
+///  public:
+///   Foo::Bar* Baz() {
+///     MutexLock lock(mu_);
+///     ...
+///     return bar;
+///   }
+///
+/// private:
+///   Mutex mu_;
+/// };
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutexLock {
@@ -98,8 +169,10 @@ impl rt::Destroy for MutexLock {
 }
 
 impl MutexLock {
-    // Calls `mu.lock()` and returns when that call returns. That is, `mu` is
-    // guaranteed to be locked when this object is constructed.
+    // Constructors
+
+    /// Calls `mu.lock()` and returns when that call returns. That is, `mu` is
+    /// guaranteed to be locked when this object is constructed.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, mu: *mut Mutex) {
         (*this).mu_ = mu;
@@ -110,73 +183,74 @@ impl MutexLock {
     pub unsafe fn dtor(this: *mut Self) { absl_unlock((*this).mu_); }
 }
 
-// -----------------------------------------------------------------------------
-// CondVar
-// -----------------------------------------------------------------------------
-//
-// A condition variable, reflecting state evaluated separately outside of the
-// `Mutex` object, which can be signaled to wake callers.
-// This class is not normally needed; use `Mutex` member functions such as
-// `Mutex::Await()` and intrinsic `Condition` abstractions. In rare cases
-// with many threads and many conditions, `CondVar` may be faster.
-//
-// The implementation may deliver signals to any condition variable at
-// any time, even when no call to `Signal()` or `SignalAll()` is made; as a
-// result, upon being awoken, you must check the logical condition you have
-// been waiting upon.
-//
-// Examples:
-//
-// Usage for a thread waiting for some condition C protected by mutex mu:
-//       mu.Lock();
-//       while (!C) { cv->Wait(&mu); }        // releases and reacquires mu
-//       //  C holds; process data
-//       mu.Unlock();
-//
-// Usage to wake T is:
-//       mu.Lock();
-//       // process data, possibly establishing C
-//       if (C) { cv->Signal(); }
-//       mu.Unlock();
-//
-// If C may be useful to more than one waiter, use `SignalAll()` instead of
-// `Signal()`.
-//
-// With this implementation it is efficient to use `Signal()/SignalAll()` inside
-// the locked region; this usage can make reasoning about your program easier.
-//
+/// -----------------------------------------------------------------------------
+/// CondVar
+/// -----------------------------------------------------------------------------
+///
+/// A condition variable, reflecting state evaluated separately outside of the
+/// `Mutex` object, which can be signaled to wake callers.
+/// This class is not normally needed; use `Mutex` member functions such as
+/// `Mutex::Await()` and intrinsic `Condition` abstractions. In rare cases
+/// with many threads and many conditions, `CondVar` may be faster.
+///
+/// The implementation may deliver signals to any condition variable at
+/// any time, even when no call to `Signal()` or `SignalAll()` is made; as a
+/// result, upon being awoken, you must check the logical condition you have
+/// been waiting upon.
+///
+/// Examples:
+///
+/// Usage for a thread waiting for some condition C protected by mutex mu:
+///       mu.Lock();
+///       while (!C) { cv->Wait(&mu); }        // releases and reacquires mu
+///       //  C holds; process data
+///       mu.Unlock();
+///
+/// Usage to wake T is:
+///       mu.Lock();
+///       // process data, possibly establishing C
+///       if (C) { cv->Signal(); }
+///       mu.Unlock();
+///
+/// If C may be useful to more than one waiter, use `SignalAll()` instead of
+/// `Signal()`.
+///
+/// With this implementation it is efficient to use `Signal()/SignalAll()` inside
+/// the locked region; this usage can make reasoning about your program easier.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CondVar {
+    /// Condition variable state.
     pub cv_: atomic_isize,
 }
 
 impl CondVar {
-    // CondVar::Wait()
-    //
-    // Atomically releases a `Mutex` and blocks on this condition variable.
-    // Waits until awakened by a call to `Signal()` or `SignalAll()` (or a
-    // spurious wakeup), then reacquires the `Mutex` and returns.
-    //
-    // Requires and ensures that the current thread holds the `Mutex`.
+    /// CondVar::Wait()
+    ///
+    /// Atomically releases a `Mutex` and blocks on this condition variable.
+    /// Waits until awakened by a call to `Signal()` or `SignalAll()` (or a
+    /// spurious wakeup), then reacquires the `Mutex` and returns.
+    ///
+    /// Requires and ensures that the current thread holds the `Mutex`.
     #[inline]
     pub unsafe fn Wait(this: *mut Self, mu: *mut Mutex) {
         WaitCommon(this, mu, rt::same_bytes(KernelTimeout::Never()));
     }
 
-    // CondVar::WaitWithTimeout()
-    //
-    // Atomically releases a `Mutex` and blocks on this condition variable.
-    // Waits until awakened by a call to `Signal()` or `SignalAll()` (or a
-    // spurious wakeup), or until the timeout has expired, then reacquires
-    // the `Mutex` and returns.
-    //
-    // Returns true if the timeout has expired without this `CondVar`
-    // being signalled in any manner. If both the timeout has expired
-    // and this `CondVar` has been signalled, the implementation is free
-    // to return `true` or `false`.
-    //
-    // Requires and ensures that the current thread holds the `Mutex`.
+    /// CondVar::WaitWithTimeout()
+    ///
+    /// Atomically releases a `Mutex` and blocks on this condition variable.
+    /// Waits until awakened by a call to `Signal()` or `SignalAll()` (or a
+    /// spurious wakeup), or until the timeout has expired, then reacquires
+    /// the `Mutex` and returns.
+    ///
+    /// Returns true if the timeout has expired without this `CondVar`
+    /// being signalled in any manner. If both the timeout has expired
+    /// and this `CondVar` has been signalled, the implementation is free
+    /// to return `true` or `false`.
+    ///
+    /// Requires and ensures that the current thread holds the `Mutex`.
     #[inline]
     pub unsafe fn WaitWithTimeout(this: *mut Self, mu: *mut Mutex, timeout: Duration) -> bool {
         WaitCommon(
@@ -192,19 +266,34 @@ impl CondVar {
 }
 
 impl Mutex {
+    /// Creates a `Mutex` that is not held by anyone. This constructor is
+    /// typically used for Mutexes allocated on the heap or the stack.
+    ///
+    /// To create `Mutex` instances with static storage duration
+    /// (e.g. a namespace-scoped or global variable), see
+    /// `Mutex::Mutex(absl::kConstInit)` below instead.
     #[inline]
     pub unsafe fn new() -> Self { Self { mu_: atomic_isize::__Cr_new_T_c444d(0) } }
 }
 
 impl CondVar {
+    /// A `CondVar` allocated on the heap or on the stack can use the this
+    /// constructor.
     #[inline]
     pub unsafe fn new() -> Self { Self { cv_: atomic_isize::__Cr_new_T_c444d(0) } }
 }
 
-// Possible modes of operation for the deadlock detector in debug mode.
+// When in debug mode, and when the feature has been enabled globally, the
+// implementation will keep track of lock ordering and complain (or optionally
+// crash) if a cycle is detected in the acquired-before graph.
+
+/// Possible modes of operation for the deadlock detector in debug mode.
 pub type OnDeadlockCycle = i32;
 pub mod on_deadlock_cycle {
+    /// Neither report on nor attempt to track cycles in lock ordering
     pub const kIgnore: i32 = 0;
+    /// Report lock cycles to stderr when detected
     pub const kReport: i32 = 1;
+    /// Report lock cycles to stderr when detected, then abort
     pub const kAbort: i32 = 2;
 }

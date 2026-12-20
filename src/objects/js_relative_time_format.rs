@@ -81,6 +81,11 @@ use crate::src::objects::tagged::{Tagged_2f4e, Tagged_HeapObject, Tagged_Object,
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_Foreign, TaggedMember_String_};
 
 impl JSRelativeTimeFormat {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// RelativeTimeFormat accessors.
     #[inline]
     pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).locale_.internal_load_const_2c95f()
@@ -156,10 +161,17 @@ impl JSRelativeTimeFormat {
     pub unsafe fn numeric(this: *const Self) -> JSRelativeTimeFormat_Numeric { Self::flags(this).numeric() }
 }
 
+// Style: identifying the relative time format style used.
+//
+// https://tc39.es/ecma402/#sec-properties-of-intl-relativetimeformat-instances
+
 pub type Style = i32;
 pub mod style {
+    /// Everything spelled out.
     pub const LONG: i32 = 0;
+    /// Abbreviations used when possible.
     pub const SHORT: i32 = 1;
+    /// Use the shortest possible form.
     pub const NARROW: i32 = 2;
 }
 
@@ -187,6 +199,8 @@ pub unsafe fn fromIcuStyle(icu_style: UDateRelativeDateTimeFormatterStyle) -> St
 }
 
 impl JSRelativeTimeFormat {
+    /// Creates relative time format object with properties derived from input
+    /// locales and options.
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -225,9 +239,15 @@ impl JSRelativeTimeFormat {
         let _numbering_system_str = rt::guard(numbering_system_str);
         let maybe_numberingSystem =
             Intl::GetNumberingSystem_Isolate_ptr(isolate, options, service, numbering_system_str);
+        // 8. If _numberingSystem_ is not *undefined*, then
+        // a. If _numberingSystem_ does not match the
+        //    `(3*8alphanum) *("-" (3*8alphanum))` sequence, throw a *RangeError*
+        //     exception.
         if maybe_numberingSystem.v8_IsEmpty_const_ccf13() {
             return MaybeDirectHandle::<Self>::new();
         }
+        // 9. Set _opt_.[[nu]] to _numberingSystem_.
+
         // 10. Let localeData be %RelativeTimeFormat%.[[LocaleData]].
         // 11. Let r be
         // ResolveLocale(%RelativeTimeFormat%.[[AvailableLocales]],
@@ -251,8 +271,7 @@ impl JSRelativeTimeFormat {
                         t_2.p(),
                         initializer_list::<string> {
                             __begin_: {
-                                let a_4 = t_3.p() as *mut string;
-                                string::ctor_0(a_4, c"nu".as_ptr(), rt::zeroed!(allocator<i8>));
+                                string::ctor_0(t_3.p() as *mut string, c"nu".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_3.live()
                             } as *const string,
                             __size_: 1,
@@ -264,11 +283,11 @@ impl JSRelativeTimeFormat {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -344,6 +363,8 @@ impl JSRelativeTimeFormat {
                 &raw mut status,
             );
         }
+        // 15. Let dataLocale be r.[[DataLocale]].
+
         // 16. Let s be ? GetOption(options, "style", "string",
         //                          «"long", "short", "narrow"», "long").
         let maybe_style = GetStringOption_span_const_string_view(
@@ -381,6 +402,8 @@ impl JSRelativeTimeFormat {
             return MaybeDirectHandle::<Self>::new();
         }
         let style_enum = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_style);
+        // 17. Set relativeTimeFormat.[[Style]] to s.
+
         // 18. Let numeric be ? GetOption(options, "numeric", "string",
         //                                «"always", "auto"», "always").
         let maybe_numeric = GetStringOption_span_const_string_view(
@@ -413,6 +436,8 @@ impl JSRelativeTimeFormat {
             return MaybeDirectHandle::<Self>::new();
         }
         let numeric_enum = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_numeric);
+        // 19. Set relativeTimeFormat.[[Numeric]] to numeric.
+
         // 23. Let relativeTimeFormat.[[NumberFormat]] be
         //     ? Construct(%NumberFormat%, « nfLocale, nfOptions »).
         let mut number_format = createInstance_UNumberFormatStyle(icu_locale, UNUM_DECIMAL, &raw mut status);
@@ -442,11 +467,11 @@ impl JSRelativeTimeFormat {
                 if !number_format.is_null() {
                     ((**(number_format as *const *const NumberFormat_vtable)).delete)(number_format);
                 }
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -480,11 +505,11 @@ impl JSRelativeTimeFormat {
                 std::ptr::null_mut::<rt::c_void>(),
             )
         {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___3), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_4), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -760,12 +785,12 @@ pub unsafe fn FormatCommon<T: Copy>(
     }
     // 4. If isFinite(value) is false, then throw a RangeError exception.
     if !isfinite_f64(number) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotFiniteNumber,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -788,12 +813,12 @@ pub unsafe fn FormatCommon<T: Copy>(
     let _formatter = rt::guard(&raw mut formatter);
     let mut unit_enum: URelativeDateTimeUnit = 0;
     if !GetURelativeDateTimeUnit(DirectHandle::<String_>::internal_new_T_674_f08ef(unit), &raw mut unit_enum) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_Handle_String__Handle_String_(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kInvalidUnit,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -834,11 +859,11 @@ pub unsafe fn FormatCommon<T: Copy>(
     }
     let _formatted = rt::guard(&raw mut formatted);
     if U_FAILURE(status) != 0 {
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate___3,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -867,11 +892,11 @@ pub unsafe fn FormatToString(
     ((**(formatted as *const *const FormattedRelativeDateTime_vtable)).toString)(result, formatted, &raw mut status);
     let _result = rt::guard(result);
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -1049,11 +1074,11 @@ pub unsafe fn FormatToJSArray(
         }
     }
     if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -1088,6 +1113,7 @@ pub unsafe fn FormatToJSArray_plain(
 }
 
 impl JSRelativeTimeFormat {
+    /// https://tc39.es/ecma402/#sec-Intl.RelativeTimeFormat.prototype.format
     pub unsafe fn Format(
         isolate: *mut Isolate,
         value_obj: Handle<Object>,
@@ -1104,6 +1130,7 @@ impl JSRelativeTimeFormat {
         )
     }
 
+    /// https://tc39.es/ecma402/#sec-Intl.RelativeTimeFormat.prototype.formatToParts
     pub unsafe fn FormatToParts(
         isolate: *mut Isolate,
         value_obj: Handle<Object>,
@@ -1137,14 +1164,17 @@ pub struct JSRelativeTimeFormat {
     pub flags_: SmiBitFieldMember<JSRelativeTimeFormat_Flags>,
 }
 
-// Numeric: identifying whether numerical descriptions are always used, or
-// used only when no more specific version is available (e.g., "1 day ago" vs
-// "yesterday").
-//
-// https://tc39.es/ecma402/#sec-properties-of-intl-relativetimeformat-instances
+/// Numeric: identifying whether numerical descriptions are always used, or
+/// used only when no more specific version is available (e.g., "1 day ago" vs
+/// "yesterday").
+///
+/// https://tc39.es/ecma402/#sec-properties-of-intl-relativetimeformat-instances
 pub type JSRelativeTimeFormat_Numeric = i32;
 pub mod js_relative_time_format_numeric {
+    /// numerical descriptions are always used ("1 day ago")
     pub const ALWAYS: i32 = 0;
+    /// numerical descriptions are used only when no more specific
+    /// version is available ("yesterday")
     pub const AUTO: i32 = 1;
 }
 

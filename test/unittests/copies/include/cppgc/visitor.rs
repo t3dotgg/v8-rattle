@@ -195,10 +195,10 @@ impl EphemeronPair<EphemeronKey, EphemeronValue> {
 }
 
 impl Visitor {
-    // *
-    // Trace method for Member.
-    //
-    // \param member Member reference retaining an object.
+    /// *
+    /// Trace method for Member.
+    ///
+    /// \param member Member reference retaining an object.
     #[inline]
     pub unsafe fn Trace_ConcurrentlyTraceable(this: *mut Self, member: *const BasicMember_cfe0) {
         let value = BasicMember_cfe0::internal_GetAtomic_const_35b4d(member);
@@ -328,10 +328,10 @@ impl Visitor {
         Self::TraceImpl_BaseWithoutName(this, value);
     }
 
-    // *
-    // Trace method for WeakMember.
-    //
-    // \param weak_member WeakMember reference weakly retaining an object.
+    /// *
+    /// Trace method for WeakMember.
+    ///
+    /// \param weak_member WeakMember reference weakly retaining an object.
     #[inline]
     pub unsafe fn Trace_const_GCedWithMembers(this: *mut Self, weak_member: *const BasicMember_24a8) {
         let value = BasicMember_24a8::internal_GetAtomic_const_35b4d(weak_member);
@@ -498,10 +498,10 @@ impl Visitor {
         ((**(this as *const *const Visitor_vtable)).VisitWeak)(this, value as *const rt::c_void, TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_cd638(value as *const rt::c_void), Some(Self::HandleWeak_61be), weak_member as *const rt::c_void);
     }
 
-    // *
-    // Trace method for UncompressedMember.
-    //
-    // \param member UncompressedMember reference retaining an object.
+    /// *
+    /// Trace method for UncompressedMember.
+    ///
+    /// \param member UncompressedMember reference retaining an object.
     #[inline]
     pub unsafe fn Trace_MovableSampledGCed(this: *mut Self, member: *const BasicMember_f489) {
         let value = BasicMember_f489::internal_GetAtomic_const_a08d1(member);
@@ -547,11 +547,11 @@ impl Visitor {
         );
     }
 
-    // *
-    // Trace method for inlined objects that are not allocated themselves but
-    // otherwise follow managed heap layout and have a Trace() method.
-    //
-    // \param object reference of the inlined object.
+    /// *
+    /// Trace method for inlined objects that are not allocated themselves but
+    /// otherwise follow managed heap layout and have a Trace() method.
+    ///
+    /// \param object reference of the inlined object.
     #[inline]
     pub unsafe fn Trace_Composite(this: *mut Self, object: *const Composite) {
         TraceTraitBase::<Composite>::internal_Trace_Visitor_ptr_void_ptr_d5cef(this, object as *const rt::c_void);
@@ -640,11 +640,11 @@ impl Visitor {
         }
     }
 
-    // *
-    // Registers a weak callback method on the object of type T. See
-    // LivenessBroker for an usage example.
-    //
-    // \param object of type T specifying a weak callback method.
+    /// *
+    /// Registers a weak callback method on the object of type T. See
+    /// LivenessBroker for an usage example.
+    ///
+    /// \param object of type T specifying a weak callback method.
     #[inline]
     pub unsafe fn RegisterWeakCallbackMethod_2c3f(this: *mut Self, object: *const EphemeronPair<GCed, GCed>) {
         ((**(this as *const *const Visitor_vtable)).RegisterWeakCallback)(
@@ -720,11 +720,11 @@ impl Visitor {
         );
     }
 
-    // *
-    // Trace method for EphemeronPair.
-    //
-    // \param ephemeron_pair EphemeronPair reference weakly retaining a key object
-    // and strongly retaining a value object in case the key object is alive.
+    /// *
+    /// Trace method for EphemeronPair.
+    ///
+    /// \param ephemeron_pair EphemeronPair reference weakly retaining a key object
+    /// and strongly retaining a value object in case the key object is alive.
     #[inline]
     pub unsafe fn Trace_GCed_GCed(this: *mut Self, ephemeron_pair: *const EphemeronPair<GCed, GCed>) {
         Self::TraceEphemeron_GCed_GCed(this, &raw const (*ephemeron_pair).key, &raw const (*ephemeron_pair).value);
@@ -776,12 +776,12 @@ impl Visitor {
         Self::RegisterWeakCallbackMethod_c071(this, ephemeron_pair);
     }
 
-    // *
-    // Trace method for a single ephemeron. Used for tracing a raw ephemeron in
-    // which the `key` and `value` are kept separately.
-    //
-    // \param weak_member_key WeakMember reference weakly retaining a key object.
-    // \param member_value Member reference with ephemeron semantics.
+    /// *
+    /// Trace method for a single ephemeron. Used for tracing a raw ephemeron in
+    /// which the `key` and `value` are kept separately.
+    ///
+    /// \param weak_member_key WeakMember reference weakly retaining a key object.
+    /// \param member_value Member reference with ephemeron semantics.
     #[inline]
     pub unsafe fn TraceEphemeron_GCed_GCed(
         this: *mut Self,
@@ -792,6 +792,7 @@ impl Visitor {
         if key.is_null() {
             return;
         }
+        // `value` must always be non-null.
         let value = BasicMember_GCed_78d7::internal_GetAtomic_const_35b4d(member_value);
         if value.is_null() {
             return;
@@ -819,6 +820,7 @@ impl Visitor {
         if key.is_null() {
             return;
         }
+        // `value` must always be non-null.
         let value = BasicMember_GCed_78d7::internal_GetAtomic_const_35b4d(member_value);
         if value.is_null() {
             return;
@@ -846,6 +848,7 @@ impl Visitor {
         if key.is_null() {
             return;
         }
+        // `value` must always be non-null.
         let value = BasicMember_Mixin_c8b2::internal_GetAtomic_const_35b4d(member_value);
         if value.is_null() {
             return;
@@ -874,6 +877,7 @@ impl Visitor {
         if key.is_null() {
             return;
         }
+        // `value` must always be non-null.
         let value = BasicMember_SimpleObject_8bcc::internal_GetAtomic_const_35b4d(member_value);
         if value.is_null() {
             return;
@@ -902,6 +906,7 @@ impl Visitor {
         if key.is_null() {
             return;
         }
+        // `value` must always be non-null.
         let value = BasicMember_EphemeronValue_a9bb::internal_GetAtomic_const_35b4d(member_value);
         if value.is_null() {
             return;
@@ -920,10 +925,10 @@ impl Visitor {
         );
     }
 
-    // *
-    // Trace method that strongifies a WeakMember.
-    //
-    // \param weak_member WeakMember reference retaining an object.
+    /// *
+    /// Trace method that strongifies a WeakMember.
+    ///
+    /// \param weak_member WeakMember reference retaining an object.
     #[inline]
     pub unsafe fn TraceStrongly_GCed_BasicMember_GCed_5bc5_ref(
         this: *mut Self,
@@ -951,13 +956,13 @@ impl Visitor {
         Self::TraceImpl_EphemeronKey(this, value);
     }
 
-    // *
-    // Trace method for retaining containers weakly. Note that weak containers
-    // should emit write barriers.
-    //
-    // \param object reference to the container.
-    // \param callback to be invoked.
-    // \param callback_data custom data that is passed to the callback.
+    /// *
+    /// Trace method for retaining containers weakly. Note that weak containers
+    /// should emit write barriers.
+    ///
+    /// \param object reference to the container.
+    /// \param callback to be invoked.
+    /// \param callback_data custom data that is passed to the callback.
     #[inline]
     pub unsafe fn TraceWeakContainer_NonTraceableGCed(
         this: *mut Self,

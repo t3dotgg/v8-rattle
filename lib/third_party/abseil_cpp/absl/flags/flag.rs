@@ -36,22 +36,22 @@ use crate::lib::third_party::abseil_cpp::absl::flags::internal::flag::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::TimeBudgetType;
 
-// GetFlag()
-//
-// Returns the value (of type `T`) of an `absl::Flag<T>` instance, by value. Do
-// not construct an `absl::Flag<T>` directly and call `absl::GetFlag()`;
-// instead, refer to flag's constructed variable name (e.g. `FLAGS_name`).
-// Because this function returns by value and not by reference, it is
-// thread-safe, but note that the operation may be expensive; as a result, avoid
-// `absl::GetFlag()` within any tight loops.
-//
-// Example:
-//
-//   // FLAGS_count is a Flag of type `int`
-//   int my_count = absl::GetFlag(FLAGS_count);
-//
-//   // FLAGS_firstname is a Flag of type `std::string`
-//   std::string first_name = absl::GetFlag(FLAGS_firstname);
+/// GetFlag()
+///
+/// Returns the value (of type `T`) of an `absl::Flag<T>` instance, by value. Do
+/// not construct an `absl::Flag<T>` directly and call `absl::GetFlag()`;
+/// instead, refer to flag's constructed variable name (e.g. `FLAGS_name`).
+/// Because this function returns by value and not by reference, it is
+/// thread-safe, but note that the operation may be expensive; as a result, avoid
+/// `absl::GetFlag()` within any tight loops.
+///
+/// Example:
+///
+///   // FLAGS_count is a Flag of type `int`
+///   int my_count = absl::GetFlag(FLAGS_count);
+///
+///   // FLAGS_firstname is a Flag of type `std::string`
+///   std::string first_name = absl::GetFlag(FLAGS_firstname);
 pub unsafe fn GetFlag<T: Copy>(flag: *const Flag<T, flags_internal_FlagValue_62d6b<T>>) -> T {
     FlagImplPeer::InvokeGet::<T>(flag)
 }

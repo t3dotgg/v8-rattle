@@ -28,8 +28,8 @@ use crate::test_::common::wasm::wasm_run_utils::{
 use crate::test_::shared::copies::src::base::vector::VectorOf_array_DirectHandle_Object_0_ref;
 
 impl WasmRunnerBase {
-    // Resets the state for building the next function.
-    // The main function called will always be the first function.
+    /// Resets the state for building the next function.
+    /// The main function called will always be the first function.
     #[inline]
     pub unsafe fn NewFunction_i32_i32_i32(this: *mut Self, name: *const i8) -> *mut WasmFunctionCompiler {
         Self::NewFunction(this, Self::CreateSig_i32_i32_i32(this), name)
@@ -96,6 +96,8 @@ impl wasm_CommonWasmRunner_43501<i32> {
 
     #[inline]
     pub unsafe fn wasm_Call_a3a11(this: *mut Self) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
             __elems_: [__empty { _empty: 0 }; 8],
@@ -112,6 +114,7 @@ impl wasm_CommonWasmRunner_43501<i32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,

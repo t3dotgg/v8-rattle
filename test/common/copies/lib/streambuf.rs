@@ -14,7 +14,7 @@ use crate::lib::__utility::scope_guard::{__make_scope_guard, __scope_guard};
 use crate::lib::streambuf::{streambuf, streambuf_vtable};
 
 impl streambuf {
-    // 27.6.2.2.4 Putback:
+    /// 27.6.2.2.4 Putback:
     #[inline]
     pub unsafe fn sputbackc(this: *mut Self, __c: i8) -> i32 {
         let mut guard = rt::room!(__scope_guard<streambuf_sputbackc_Lambda>);

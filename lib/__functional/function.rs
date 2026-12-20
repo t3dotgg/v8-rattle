@@ -307,8 +307,8 @@ pub unsafe fn __function___is_null_fn_105_b7f43<T: Copy>(__ptr: Option<unsafe fn
 
 pub unsafe fn __is_null_member(__ptr: rt::MemberFn) -> bool { !__ptr.is_some() }
 
-// Storage for a functor object, to be used with __policy to manage copy and
-// destruction.
+/// Storage for a functor object, to be used with __policy to manage copy and
+/// destruction.
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub struct __policy_storage {
@@ -320,23 +320,23 @@ impl __policy_storage {
     pub unsafe fn __large(&self) -> *mut *mut rt::c_void { &raw const *self as *mut *mut rt::c_void }
 }
 
-// Policy contains information about how to copy, destroy, and move the
-// underlying functor. You can think of it as a vtable of sorts.
+/// Policy contains information about how to copy, destroy, and move the
+/// underlying functor. You can think of it as a vtable of sorts.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __policy {
-    // Used to copy or destroy __large values. null for trivial objects.
+    /// Used to copy or destroy __large values. null for trivial objects.
     pub __clone: Option<unsafe extern "C" fn(*const rt::c_void) -> *mut rt::c_void>,
     pub __destroy: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-    // True if this is the null policy (no value).
+    /// True if this is the null policy (no value).
     pub __is_null: bool,
-    // The target type. May be null if RTTI is disabled.
+    /// The target type. May be null if RTTI is disabled.
     pub __type_info: *const type_info,
 }
 
 impl __policy {
-    // Returns a pointer to a static policy object suitable for the functor
-    // type.
+    /// Returns a pointer to a static policy object suitable for the functor
+    /// type.
     #[inline]
     pub unsafe fn __create() -> *const Self { __policy___create___policy.p() }
 
@@ -447,11 +447,11 @@ pub static __function___policy___create_empty___policy_396_280bc: rt::Const<__po
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __policy_func<T> {
-    // Inline storage for small objects.
+    /// Inline storage for small objects.
     pub __buf_: __policy_storage,
     pub __func_: Option<T>,
-    // The policy that describes how to move / copy / destroy __buf_. Never
-    // null, even if the function is empty.
+    /// The policy that describes how to move / copy / destroy __buf_. Never
+    /// null, even if the function is empty.
     pub __policy_: *const __policy,
 }
 
@@ -2201,6 +2201,7 @@ pub type __Cr_function_fn_52fc4 =
 pub type __Cr_function_fn_ab8d8 = __Cr_function_3d7ed<*const i8, CrashKeySize, *mut rt::c_void>;
 
 impl __Cr_function_fn_bc47d {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn __Cr_new_b8ba6() -> Self { Self { __f_: __function___policy_func_fn_fc1b2::__function_new_62029() } }
 
@@ -2247,6 +2248,7 @@ impl __Cr_function_fn_d0930 {
         __policy_func::<unsafe fn(*const __policy_storage)>::__function_dtor_74c59(&raw mut (*this).__f_);
     }
 
+    /// function invocation:
     #[inline]
     pub unsafe fn call(this: *const Self) {
         __policy_func::<unsafe fn(*const __policy_storage)>::__function_call_const_3ef6c(&raw const (*this).__f_);
@@ -2254,11 +2256,13 @@ impl __Cr_function_fn_d0930 {
 }
 
 impl<T: Copy> __Cr_function_7c2b3<T> {
+    /// function modifiers:
     #[inline]
     pub unsafe fn swap(this: *mut Self, __f: *mut Self) {
         __policy_func::<unsafe fn(*const __policy_storage) -> T>::swap(&raw mut (*this).__f_, &raw mut (*__f).__f_);
     }
 
+    /// function capacity:
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool {
         __policy_func::<unsafe fn(*const __policy_storage) -> T>::to_bool(&raw const (*this).__f_)
@@ -2553,7 +2557,7 @@ impl<T: Copy>
     ) where
         __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>: rt::Destroy,
     {
-        let ___args = rt::guard(&raw mut __args);
+        let _args = rt::guard(&raw mut __args);
         __policy_func::<
             unsafe fn(
                 *const __policy_storage,

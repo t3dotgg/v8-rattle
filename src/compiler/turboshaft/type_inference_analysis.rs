@@ -29,21 +29,21 @@ use crate::src::compiler::turboshaft::types::{FloatType, TupleType, Type, kMinus
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::internal_ZoneVector_Snapshot_59d5b;
 
-// This analysis infers types for all operations. It does so by running a
-// fixpoint analysis on the input graph in order to properly type PhiOps. The
-// analysis visits blocks in order and computes operation types using
-// Turboshaft's Typer. For Goto operations, the analysis checks if this is a
-// back edge (the Goto's target is a loop block with an index less than the
-// index of the current block). If this is the case, the analysis revisits the
-// loop block (this is when ProcessBlock<true> is called). During this revisit,
-// two things are different to the normal processing of a block:
-//
-// 1.) PhiOps are handled specially, which means applying proper
-// widening/narrowing mechanics to accelerate termination while still computing
-// somewhat precise types for Phis. 2.) If the type of any of the loop's Phis
-// grows, we reset the index of unprocessed blocks to the block after the loop
-// header, such that the entire loop body is revisited with the new type
-// information.
+/// This analysis infers types for all operations. It does so by running a
+/// fixpoint analysis on the input graph in order to properly type PhiOps. The
+/// analysis visits blocks in order and computes operation types using
+/// Turboshaft's Typer. For Goto operations, the analysis checks if this is a
+/// back edge (the Goto's target is a loop block with an index less than the
+/// index of the current block). If this is the case, the analysis revisits the
+/// loop block (this is when ProcessBlock<true> is called). During this revisit,
+/// two things are different to the normal processing of a block:
+///
+/// 1.) PhiOps are handled specially, which means applying proper
+/// widening/narrowing mechanics to accelerate termination while still computing
+/// somewhat precise types for Phis. 2.) If the type of any of the loop's Phis
+/// grows, we reset the index of unprocessed blocks to the block after the loop
+/// header, such that the entire loop body is revisited with the new type
+/// information.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeInferenceAnalysis {
@@ -53,8 +53,8 @@ pub struct TypeInferenceAnalysis {
     pub current_block_: *const Block,
     pub op_to_key_mapping_: GrowingOpIndexSidetable<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>,
     pub block_to_snapshot_mapping_: GrowingBlockSidetable<__Cr_optional_Snapshot_bb3db>,
-    // {predecessors_} is used during merging, but we use an instance variable for
-    // it, in order to save memory and not reallocate it for each merge.
+    /// {predecessors_} is used during merging, but we use an instance variable for
+    /// it, in order to save memory and not reallocate it for each merge.
     pub predecessors_: internal_ZoneVector_Snapshot_59d5b,
     pub graph_zone_: *mut Zone,
 }
@@ -111,6 +111,8 @@ impl TypeInferenceAnalysis {
     pub unsafe fn ProcessBlock_0(this: *mut Self, block: *const Block, unprocessed_index: *mut u32) {
         // Seal the current block first.
         if !SnapshotTable_Type::IsSealed(&raw mut (*this).table_) {
+            // If we process a new block while the previous one is still unsealed, we
+            // finalize it.
             let a_1 = SnapshotTable_Type::turboshaft_Seal_94597(&raw mut (*this).table_);
             __Cr_optional_Snapshot_bb3db::__Cr_op_assign_T_444_1bbeb(
                 GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
@@ -138,6 +140,9 @@ impl TypeInferenceAnalysis {
                     &raw mut (*this).predecessors_,
                     __Cr_optional_Snapshot_bb3db::__Cr_value_f7c19(&raw mut pred_snapshot),
                 );
+            } else {
+                // The only case where we might not have a snapshot for the
+                // predecessor is when we visit a loop header for the first time.
             }
             PredecessorIterator::op_inc(&raw mut begin_1);
         }
@@ -155,6 +160,8 @@ impl TypeInferenceAnalysis {
             &raw const MergeTypes,
             &NoChangeCallback { _empty: 0 },
         );
+        // Check if the predecessor is a branch that allows us to refine a few
+        // types.
         if Block::PredecessorCount(block) == 1 {
             let predecessor = Block::LastPredecessor(block);
             let terminator = Block::turboshaft_LastOperation_Graph_ref_const_7c866(predecessor, (*this).graph_);
@@ -191,7 +198,9 @@ impl TypeInferenceAnalysis {
                 | opcode::kWasmIncCoverageCounter
                 | opcode::kTrapIf
                 | opcode::kWasmTrap
-                | opcode::kCheckException => {}
+                | opcode::kCheckException => {
+                    // These operations do not produce any output that needs to be typed.
+                }
                 opcode::kCheckTurboshaftTypeOf => {
                     Self::ProcessCheckTurboshaftTypeOf(
                         this,
@@ -218,6 +227,7 @@ impl TypeInferenceAnalysis {
                     Self::ProcessWordBinop(this, V::<Word>::Cast(index), Operation::Cast_const::<WordBinopOp>(op));
                 }
                 opcode::kWord32PairBinop | opcode::kAtomicWord32Pair | opcode::kPendingLoopPhi => {
+                    // Input graph must not contain these op codes.
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 opcode::kPhi => {
@@ -276,6 +286,8 @@ impl TypeInferenceAnalysis {
     pub unsafe fn ProcessBlock_1(this: *mut Self, block: *const Block, unprocessed_index: *mut u32) {
         // Seal the current block first.
         if !SnapshotTable_Type::IsSealed(&raw mut (*this).table_) {
+            // If we process a new block while the previous one is still unsealed, we
+            // finalize it.
             let a_1 = SnapshotTable_Type::turboshaft_Seal_94597(&raw mut (*this).table_);
             __Cr_optional_Snapshot_bb3db::__Cr_op_assign_T_444_1bbeb(
                 GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
@@ -303,6 +315,9 @@ impl TypeInferenceAnalysis {
                     &raw mut (*this).predecessors_,
                     __Cr_optional_Snapshot_bb3db::__Cr_value_f7c19(&raw mut pred_snapshot),
                 );
+            } else {
+                // The only case where we might not have a snapshot for the
+                // predecessor is when we visit a loop header for the first time.
             }
             PredecessorIterator::op_inc(&raw mut begin_1);
         }
@@ -320,6 +335,8 @@ impl TypeInferenceAnalysis {
             &raw const MergeTypes,
             &NoChangeCallback { _empty: 0 },
         );
+        // Check if the predecessor is a branch that allows us to refine a few
+        // types.
         if Block::PredecessorCount(block) == 1 {
             let predecessor = Block::LastPredecessor(block);
             let terminator = Block::turboshaft_LastOperation_Graph_ref_const_7c866(predecessor, (*this).graph_);
@@ -357,7 +374,9 @@ impl TypeInferenceAnalysis {
                 | opcode::kWasmIncCoverageCounter
                 | opcode::kTrapIf
                 | opcode::kWasmTrap
-                | opcode::kCheckException => {}
+                | opcode::kCheckException => {
+                    // These operations do not produce any output that needs to be typed.
+                }
                 opcode::kCheckTurboshaftTypeOf => {
                     Self::ProcessCheckTurboshaftTypeOf(
                         this,
@@ -384,6 +403,7 @@ impl TypeInferenceAnalysis {
                     Self::ProcessWordBinop(this, V::<Word>::Cast(index), Operation::Cast_const::<WordBinopOp>(op));
                 }
                 opcode::kWord32PairBinop | opcode::kAtomicWord32Pair | opcode::kPendingLoopPhi => {
+                    // Input graph must not contain these op codes.
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 opcode::kPhi => {
@@ -449,11 +469,11 @@ impl TypeInferenceAnalysis {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypeInferenceAnalysis_ProcessBlock_Lambda<const revisit_loop_header: bool> {
+pub struct TypeInferenceAnalysis_ProcessBlock_Lambda<const REVISIT_LOOP_HEADER: bool> {
     pub this_: *mut TypeInferenceAnalysis,
 }
 
-impl<const revisit_loop_header: bool> TypeInferenceAnalysis_ProcessBlock_Lambda<revisit_loop_header> {
+impl<const REVISIT_LOOP_HEADER: bool> TypeInferenceAnalysis_ProcessBlock_Lambda<REVISIT_LOOP_HEADER> {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
@@ -546,6 +566,7 @@ impl TypeInferenceAnalysis {
             Self::SetType(this, index, new_type, allow_narrowing, false);
             return false;
         }
+        // Otherwise, the new type is larger and we widen and revisit the loop.
         if !Type::IsNone(&raw const old_type) {
             new_type = Self::Widen(this, &raw const old_type, &raw const new_type);
         }
@@ -731,6 +752,8 @@ impl TypeInferenceAnalysis {
             *__Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_deref_67575(&raw mut key_opt),
             *type_,
         );
+        // TODO(nicohartmann@): One could push the refined type deeper into the
+        // operations.
     }
 
     #[inline]
@@ -756,6 +779,10 @@ impl TypeInferenceAnalysis {
             SnapshotTable_Type::Set_SnapshotTableKey_Type_NoKeyData(&raw mut (*this).table_, key, result_type);
             *GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_dd375(&raw mut (*this).types_, index) =
                 result_type;
+        }
+        if is_fallback_for_unsupported_operation {
+            // TODO(nicohartmann@): Remove the fallback case once all operations are
+            // supported.
         }
     }
 
@@ -805,6 +832,7 @@ impl TypeInferenceAnalysis {
         if Type::IsAny(new_type) {
             return *new_type;
         }
+        // We might have to relax this eventually and widen different types.
         match Type::kind(old_type) {
             type_kind::kWord32 => {
                 // TODO(nicohartmann@): Reevaluate whether exponential widening is
@@ -840,7 +868,10 @@ impl TypeInferenceAnalysis {
                 // TODO(nicohartmann@): Implement proper widening.
                 FloatType::<64>::turboshaft_Any_u32_09bcf(kNaN | kMinusZero).base
             }
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            _ => {
+                // TODO(nicohartmann@): Handle remaining cases.
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
         }
     }
 }

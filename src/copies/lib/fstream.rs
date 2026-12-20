@@ -17,9 +17,12 @@ use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 
 impl filebuf {
+    /// 27.9.1.4 Members:
     #[inline]
     pub unsafe fn is_open(this: *const Self) -> bool { !(*this).__file_.is_null() }
 }
+
+// basic_ofstream
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -29,7 +32,7 @@ pub struct ofstream_vtable {
 }
 
 impl ofstream {
-    // extension
+    /// extension
     #[inline]
     pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const string, __mode: u32) {
         ios::ctor((this as *mut u8).add(176) as *mut ios);

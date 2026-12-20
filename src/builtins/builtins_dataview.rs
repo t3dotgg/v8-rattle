@@ -34,7 +34,15 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl CppBuiltin {
+    // -----------------------------------------------------------------------------
+    // https://tc39.es/ecma262/#sec-dataview-objects
+
+    /// https://tc39.es/ecma262/#sec-dataview-constructor
     pub unsafe fn DataViewConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // -----------------------------------------------------------------------------
+        // https://tc39.es/ecma262/#sec-dataview-objects
+
+        // https://tc39.es/ecma262/#sec-dataview-constructor
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_DataViewConstructor(args, isolate).base.ptr()
     }
@@ -45,12 +53,13 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. If NewTarget is undefined, throw a TypeError exception.
     if IsUndefined_Tagged_HeapObject(args.new_target().internal_op_deref_const_34859()) {
-        let isolate__ = isolate;
+        // [[Call]]
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kConstructorNotFunction,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -80,11 +89,11 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     let mut byte_length = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
     // 2. Perform ? RequireInternalSlot(buffer, [[ArrayBufferData]]).
     if !IsJSArrayBuffer(buffer.internal_op_deref_const_1a7e3()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kDataViewNotArrayBuffer)
+                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kDataViewNotArrayBuffer)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -95,24 +104,25 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     }
     let array_buffer =
         internal_Cast_T_SourceLocation_520_cef79::<Object, JSArrayBuffer>(buffer, SourceLocation::CurrentIfDebug());
-    let isolate___3 = isolate;
+    // 3. Let offset be ? ToIndex(byteOffset).
+    let isolate_4 = isolate;
     if !Object::ToIndex_Object_DirectHandle(isolate, byte_offset, message_template::kInvalidOffset)
         .internal_To_T_const_289_0bbc7(&raw mut byte_offset)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
     let view_byte_offset: usize =
         rt::f64_to_usize(Object::NumberValue_Tagged_Object(byte_offset.internal_op_deref_const_1a7e3()));
     // 4. If IsDetachedBuffer(buffer) is true, throw a TypeError exception.
     if JSArrayBuffer::was_detached(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        let isolate___4 = isolate;
+        let isolate_5 = isolate;
         return Isolate::Throw(
-            isolate___4,
+            isolate_5,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate___4),
+                    Isolate::factory(isolate_5),
                     message_template::kTypedArrayDetachedErrorOperation,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -133,12 +143,12 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
         JSArrayBuffer::GetByteLength(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     // 6. If offset > bufferByteLength, throw a RangeError exception.
     if view_byte_offset > buffer_byte_length {
-        let isolate___5 = isolate;
+        let isolate_6 = isolate;
         return Isolate::Throw(
-            isolate___5,
+            isolate_6,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_DirectHandle_Object(
-                    Isolate::factory(isolate___5),
+                    Isolate::factory(isolate_6),
                     message_template::kInvalidOffset,
                     byte_offset,
                 )
@@ -164,23 +174,28 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
             &mut JSArrayBuffer::is_resizable_by_js(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         );
     } else {
-        let isolate___6 = isolate;
+        // 11. Else,
+        //       a. Set byteLengthChecked be ? ToIndex(byteLength).
+        //       b. Let viewByteLength be byteLengthChecked.
+        //       c. If offset + viewByteLength > bufferByteLength, throw a
+        //          RangeError exception.
+        let isolate_7 = isolate;
         if !Object::ToIndex_Object_DirectHandle(isolate, byte_length, message_template::kInvalidDataViewLength)
             .internal_To_T_const_289_0bbc7(&raw mut byte_length)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
             );
         }
         if view_byte_offset as f64 + Object::NumberValue_Tagged_Object(byte_length.internal_op_deref_const_1a7e3())
             > buffer_byte_length as f64
         {
-            let isolate___7 = isolate;
+            let isolate_8 = isolate;
             return Isolate::Throw(
-                isolate___7,
+                isolate_8,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_DirectHandle_Object(
-                        Isolate::factory(isolate___7),
+                        Isolate::factory(isolate_8),
                         message_template::kInvalidDataViewLength,
                         byte_length,
                     )
@@ -207,15 +222,15 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     if is_backed_by_rab || length_tracking {
         // Create a JSRabGsabDataView.
         let mut initial_map = DirectHandle::<Map>::new();
-        let isolate___8 = isolate;
+        let isolate_9 = isolate;
         if !JSFunction::GetDerivedRabGsabDataViewMap(isolate, new_target)
             .internal_To_T_const_289_0bbc7(&raw mut initial_map)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
             );
         }
-        let isolate___9 = isolate;
+        let isolate_10 = isolate;
         if !JSObject::NewWithMap(
             isolate,
             initial_map,
@@ -225,11 +240,12 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
         .internal_To_T_const_289_0bbc7(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___9).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_10).exception().base.base.base,
             );
         }
     } else {
-        let isolate___10 = isolate;
+        // Create a JSDataView.
+        let isolate_11 = isolate;
         if !JSObject::New(
             target,
             new_target,
@@ -239,7 +255,7 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
         .internal_To_T_const_85_50569(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___10).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_11).exception().base.base.base,
             );
         }
     }
@@ -272,12 +288,12 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     );
     // 13. If IsDetachedBuffer(buffer) is true, throw a TypeError exception.
     if JSArrayBuffer::was_detached(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-        let isolate___11 = isolate;
+        let isolate_12 = isolate;
         return Isolate::Throw(
-            isolate___11,
+            isolate_12,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate___11),
+                    Isolate::factory(isolate_12),
                     message_template::kTypedArrayDetachedErrorOperation,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -311,12 +327,12 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
         JSArrayBuffer::GetByteLength(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     // 16. If offset > bufferByteLength, throw a RangeError exception.
     if view_byte_offset > buffer_byte_length {
-        let isolate___12 = isolate;
+        let isolate_13 = isolate;
         return Isolate::Throw(
-            isolate___12,
+            isolate_13,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_DirectHandle_Object(
-                    Isolate::factory(isolate___12),
+                    Isolate::factory(isolate_13),
                     message_template::kInvalidOffset,
                     byte_offset,
                 )
@@ -332,12 +348,12 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
     //       a. If offset + viewByteLength > bufferByteLength, throw a RangeError
     //       exception.
     if !length_tracking && view_byte_offset.wrapping_add(view_byte_length) > buffer_byte_length {
-        let isolate___13 = isolate;
+        let isolate_14 = isolate;
         return Isolate::Throw(
-            isolate___13,
+            isolate_14,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_DirectHandle_Object(
-                    Isolate::factory(isolate___13),
+                    Isolate::factory(isolate_14),
                     message_template::kInvalidDataViewLength,
                     byte_length,
                 )
@@ -349,6 +365,9 @@ pub unsafe fn Builtin_Impl_DataViewConstructor(args: BuiltinArguments, isolate: 
             false,
         );
     }
+    // 18. Set O.[[ViewedArrayBuffer]] to buffer.
+    // Already done during initialization of the JSDataView above.
+
     // 19. Set O.[[ByteLength]] to viewByteLength.
     JSArrayBufferView::set_byte_length(
         data_view.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSArrayBufferView,

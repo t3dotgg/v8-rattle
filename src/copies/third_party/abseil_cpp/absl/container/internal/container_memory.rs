@@ -495,13 +495,13 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithS
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
 pub struct AlignedType_4 {
-    // When alignment is sufficient for the allocated memory to store pointers,
-    // include a pointer member so that swisstable backing arrays end up in the
-    // pointer-containing partition for heap partitioning.
+    /// When alignment is sufficient for the allocated memory to store pointers,
+    /// include a pointer member so that swisstable backing arrays end up in the
+    /// pointer-containing partition for heap partitioning.
     pub pointer: i8,
 }
 
-// A helper function for implementing apply() in map policies.
+/// A helper function for implementing apply() in map policies.
 pub unsafe fn DecomposePair_088f(f: EqualElement_const_i8_ptr_StringEq, p: *mut pair<string, *mut HeapEntry>) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
@@ -5943,7 +5943,7 @@ pub unsafe fn DecomposePair_773c(
     raw_hash_set_b329_EmplaceDecomposable::call_ValueNode_ptr_8b16(f, key, k, v)
 }
 
-// A helper function for implementing apply() in set policies.
+/// A helper function for implementing apply() in set policies.
 pub unsafe fn DecomposeValue_252e(f: *mut EqualElement_i32_equal_to_i32, arg: *mut i32) -> bool {
     let key = arg as *const i32;
     EqualElement_i32_equal_to_i32::call_i32_i32_ref(f, *key, arg)
@@ -6200,8 +6200,8 @@ pub unsafe fn DecomposeValue_b64c(
     )
 }
 
-// Whether pair<const K, V> and pair<K, V> are layout-compatible. If they are,
-// then it is safe to store them in a union and read from either.
+/// Whether pair<const K, V> and pair<K, V> are layout-compatible. If they are,
+/// then it is safe to store them in a union and read from either.
 pub const value_: bool = true;
 
 impl map_slot_policy<u32, SmallVector_u8_8> {
@@ -6240,7 +6240,7 @@ impl map_slot_policy<u32, SmallVector_u8_8> {
         }
     }
 
-    // Construct this slot by moving from another slot.
+    /// Construct this slot by moving from another slot.
     #[inline]
     pub unsafe fn construct_e12d(
         alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8,
@@ -17777,7 +17777,7 @@ impl HashKey_Hash_Abort_ptr_1_0 {
         )
     }
 
-    // Static version of the above to pass to type erased functions.
+    /// Static version of the above to pass to type erased functions.
     #[inline]
     pub unsafe fn container_internal_GetHash_void_ptr_usize_1698e(data: *mut rt::c_void, seed: usize) -> usize {
         Self::container_internal_call_usize_const_5aa18(data as *const Self, seed)
@@ -29860,8 +29860,8 @@ impl EqualElement_WeakMapPrototypeGet_ptr_Eq {
     }
 }
 
-// Type erased function to apply `Fn` to data inside of the `slot`.
-// The data is expected to have type `T`.
+/// Type erased function to apply `Fn` to data inside of the `slot`.
+/// The data is expected to have type `T`.
 pub unsafe fn TypeErasedApplyToSlotFn_Hash_f380(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
     let f = fn_ as *const HashEq_Hash<*const HeapObjectHeader>;
     container_internal_HashElement_Hash_1_0_baffa::container_internal_call_T_const_580_00277(

@@ -172,6 +172,8 @@ impl set_u16 {
         Self::insert_const_u16_ptr(this, __il.begin(), __il.end());
     }
 
+    // modifiers:
+
     #[inline]
     pub unsafe fn emplace_u16_ref(this: *mut Self, __args: *mut u16) -> pair<__tree_const_iterator_u16_c121, bool> {
         pair::<__tree_const_iterator_u16_c121, bool>::__Cr_new_T_185_989d9(
@@ -206,7 +208,7 @@ impl set_u16 {
         __tree_u16_less_u16_allocator_u16::__erase_unique_u16(&raw mut (*this).__tree_, __k)
     }
 
-    // set operations:
+    /// set operations:
     #[inline]
     pub unsafe fn find_u16_ref(this: *mut Self, __k: *const u16) -> __tree_const_iterator_u16_c121 {
         __tree_const_iterator_u16_c121::__Cr_new_T_f762f(__tree_u16_less_u16_allocator_u16::find_u16(
@@ -1017,7 +1019,7 @@ impl set_0747 {
     }
 }
 
-// specialized algorithms:
+/// specialized algorithms:
 #[inline]
 pub unsafe fn swap_Segment_92de(__x: *mut __Cr_set_Segment_6c00f, __y: *mut __Cr_set_Segment_6c00f) {
     __Cr_set_Segment_6c00f::swap(__x, __y);

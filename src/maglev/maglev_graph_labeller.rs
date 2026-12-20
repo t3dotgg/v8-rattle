@@ -231,8 +231,8 @@ impl rt::Destroy for MaglevGraphLabellerScope {
 pub struct PrintNode {
     pub node_: *const NodeBase,
     pub has_regalloc_data_: bool,
-    // This is used when tracing graph building, since targets might not exist
-    // yet.
+    /// This is used when tracing graph building, since targets might not exist
+    /// yet.
     pub skip_targets_: bool,
 }
 

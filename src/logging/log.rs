@@ -161,6 +161,9 @@ use crate::src::wasm::wasm_tier::ExecutionTierToString;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
 
 impl V8FileLogger {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Converts tag to a corresponding NATIVE_... if the script is native.
     #[inline(always)]
     pub unsafe fn ToNativeByScript(
         tag: LogEventListener_CodeTag,
@@ -383,6 +386,8 @@ pub unsafe fn op_shl(os: *mut ostream, event: LogEventListener_Event) -> *mut os
 
 pub unsafe fn GetCodeEventTypeForTag(tag: LogEventListener_CodeTag) -> CodeEventType {
     match tag {
+        // Manually create this switch, since v8::CodeEventType is API expose and
+        // cannot be easily modified.
         log_event_listener_code_tag::kLength | log_event_listener_code_tag::kBuiltin => return kBuiltinType,
         log_event_listener_code_tag::kCallback => return kCallbackType,
         log_event_listener_code_tag::kEval => return kEvalType,
@@ -765,6 +770,8 @@ impl CodeEventLogger {
     }
 }
 
+// Linux & Darwin perf tool logging support.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerfBasicLogger {
@@ -932,17 +939,16 @@ impl PerfBasicLogger {
     ) {
     }
 
-    // Extra space for the "perf-%d.map" filename, including the PID.
+    /// Extra space for the "perf-%d.map" filename, including the PID.
     pub const kFilenameBufferPadding: i32 = 32;
 
-    // static
     pub unsafe fn GetFileMutex() -> *mut LazyRecursiveMutex { PerfBasicLogger_GetFileMutex_file_mutex.p() }
 }
 
 pub static PerfBasicLogger_GetFileMutex_file_mutex: rt::Global<LazyRecursiveMutex> = rt::Global::zeroed();
 
-// The following static variables are protected by
-// PerfBasicLogger::GetFileMutex().
+/// The following static variables are protected by
+/// PerfBasicLogger::GetFileMutex().
 pub static PerfBasicLogger_reference_count_: rt::Global<usize> = rt::Global::new(0);
 
 pub static PerfBasicLogger_perf_output_handle_: rt::Global<*mut _IO_FILE> =
@@ -1069,7 +1075,7 @@ impl PerfBasicLogger {
 }
 
 impl ExternalLogEventListener {
-    // External LogEventListener
+    /// External LogEventListener
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         *(this as *mut LogEventListener) = LogEventListener::new();
         (*this).base.vptr = &raw const ExternalLogEventListener_VTABLE.0.0.slots as *const rt::Table;
@@ -1245,6 +1251,7 @@ impl ExternalLogEventListener {
         code_offset: i32,
         script_id: i32,
     ) {
+        // TODO(mmarchini): handle later
     }
 
     pub unsafe fn RegExpCodeCreateEvent(
@@ -1337,7 +1344,7 @@ impl ExternalLogEventListener {
     }
 }
 
-// Low-level logging support.
+/// Low-level logging support.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LowLevelLogger {
@@ -1491,7 +1498,7 @@ impl LowLevelLogger {
     }
 }
 
-// Low-level profiling event structures.
+/// Low-level profiling event structures.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LowLevelLogger_CodeCreateStruct {
@@ -1859,6 +1866,7 @@ impl JitLogger {
         (*event.name()).len = length;
         event.isolate = (*this).base.isolate_ as *mut crate::include::v8_isolate::Isolate;
         if !WasmCode::IsAnonymous(code) {
+            // Skip for WasmCode::Kind::kWasmToJsWrapper.
             let source_map = NativeModule::GetWasmSourceMap(WasmCode::native_module(code));
             let code_ref = (*vector_WasmFunction::op_index_const(
                 &raw const (*NativeModule::module(WasmCode::native_module(code))).functions,
@@ -2014,9 +2022,9 @@ impl JitLogger {
     }
 }
 
-// TODO(lpy): Keeping sampling thread inside V8 is a workaround currently,
-// the reason is to reduce code duplication during migration to sampler library,
-// sampling thread, as well as the sampler, will be moved to D8 eventually.
+/// TODO(lpy): Keeping sampling thread inside V8 is a workaround currently,
+/// the reason is to reduce code duplication during migration to sampler library,
+/// sampling thread, as well as the sampler, will be moved to D8 eventually.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingThread {
@@ -2076,23 +2084,27 @@ impl SamplingThread {
     }
 }
 
-// The Profiler samples pc and sp values for the main thread.
-// Each sample is appended to a circular buffer.
-// An independent thread removes data and writes it to the log.
-// This design minimizes the time spent in the sampler.
-//
+/// The Profiler samples pc and sp values for the main thread.
+/// Each sample is appended to a circular buffer.
+/// An independent thread removes data and writes it to the log.
+/// This design minimizes the time spent in the sampler.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Profiler {
     pub base: Thread,
     pub isolate_: *mut Isolate,
+    /// Buffer storage.
     pub buffer_: [TickSample; Profiler::kBufferSize as usize],
+    /// Index to the buffer head.
     pub head_: i32,
+    /// Index to the buffer tail.
     pub tail_: i32,
+    /// Tell whether a buffer overflow has occurred.
     pub overflow_: i32,
-    // Semaphore used for buffer synchronization.
+    /// Semaphore used for buffer synchronization.
     pub buffer_semaphore_: Semaphore,
-    // Tells whether worker thread should continue running.
+    /// Tells whether worker thread should continue running.
     pub running_: i32,
 }
 
@@ -2129,7 +2141,7 @@ impl Profiler {
         Thread::dtor(this as *mut Thread);
     }
 
-    // Inserts collected profiling data into buffer.
+    /// Inserts collected profiling data into buffer.
     #[inline]
     pub unsafe fn Insert(this: *mut Self, sample: *mut TickSample) {
         if Self::Succ(this, (*this).head_) == Acquire_Load_i32(&raw const (*this).tail_) {
@@ -2137,14 +2149,14 @@ impl Profiler {
         } else {
             *(&raw mut (*this).buffer_ as *mut TickSample).offset((*this).head_ as isize) = *sample;
             (*this).head_ = Self::Succ(this, (*this).head_);
-            Semaphore::Signal(&raw mut (*this).buffer_semaphore_);
+            Semaphore::Signal(&raw mut (*this).buffer_semaphore_); // Tell we have an element.
         }
     }
 
-    // Waits for a signal and removes profiling data.
+    /// Waits for a signal and removes profiling data.
     #[inline]
     pub unsafe fn Remove(this: *mut Self, sample: *mut TickSample) -> bool {
-        Semaphore::Wait(&raw mut (*this).buffer_semaphore_);
+        Semaphore::Wait(&raw mut (*this).buffer_semaphore_); // Wait for an element.
         *sample =
             *(&raw mut (*this).buffer_ as *mut TickSample).offset(Relaxed_Load_i32(&raw const (*this).tail_) as isize);
         let result = Relaxed_Load_i32(&raw const (*this).overflow_) != 0;
@@ -2153,19 +2165,19 @@ impl Profiler {
         result
     }
 
-    // Returns the next index in the cyclic buffer.
+    /// Returns the next index in the cyclic buffer.
     #[inline]
     pub unsafe fn Succ(this: *mut Self, index: i32) -> i32 { index.wrapping_add(1) % Self::kBufferSize }
 
-    // Cyclic buffer for communicating profiling samples
-    // between the signal handler and the worker thread.
+    /// Cyclic buffer for communicating profiling samples
+    /// between the signal handler and the worker thread.
     pub const kBufferSize: i32 = 128;
 }
 
-//
-// Ticker used to provide ticks to the profiler and the sliding state
-// window.
-//
+///
+/// Ticker used to provide ticks to the profiler and the sliding state
+/// window.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Ticker {
@@ -2218,6 +2230,9 @@ impl Ticker {
 
     #[inline]
     pub unsafe fn Start(this: *mut Self) {
+        // Check whether the sampler can be used. If this fails on test bots, the
+        // corresponding test probably needs to be disabled in the sandbox +
+        // hardware support configuration until crbug.com/429173713 is resolved.
         rt::check!(
             HardwareSandboxingDisabledOrSupportsSignalDeliveryInSandbox(),
             V8_Fatal,
@@ -2282,14 +2297,16 @@ impl Ticker {
 }
 
 impl Profiler {
-    //
-    // Profiler implementation when invoking with --prof.
-    //
+    ///
+    /// Profiler implementation when invoking with --prof.
+    ///
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"v8:Profiler".as_ptr(), 0));
         (*this).base.vptr = &raw const Profiler_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        rt::construct_array(&raw mut (*this).buffer_ as *mut TickSample, 128usize, |e_1| TickSample::ctor(e_1));
+        rt::construct_array(&raw mut (*this).buffer_ as *mut TickSample, rt::len(&raw const (*this).buffer_), |e_1| {
+            TickSample::ctor(e_1)
+        });
         (*this).head_ = 0;
         Semaphore::ctor(&raw mut (*this).buffer_semaphore_, 0);
         Relaxed_Store_i32(&raw mut (*this).tail_, 0);
@@ -2407,8 +2424,8 @@ impl V8FileLogger {
     }
 }
 
-// These logger can be called concurrently, so only update the VMState if
-// the call is from the main thread.
+/// These logger can be called concurrently, so only update the VMState if
+/// the call is from the main thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VMStateIfMainThread_9 {
@@ -2434,6 +2451,7 @@ impl VMStateIfMainThread_9 {
 }
 
 impl V8FileLogger {
+    /// Emits the profiler's first message.
     pub unsafe fn ProfilerBeginEvent(this: *mut Self) {
         rt::local!(state, VMStateIfMainThread_9);
         VMStateIfMainThread_9::ctor(state, (*this).isolate_);
@@ -2466,6 +2484,7 @@ impl V8FileLogger {
         }
     }
 
+    /// Logs a StringEvent regardless of whether v8_flags.log is true.
     pub unsafe fn UncheckedStringEvent(this: *mut Self, name: *const i8, value: *const i8) {
         rt::local!(state, VMStateIfMainThread_9);
         VMStateIfMainThread_9::ctor(state, (*this).isolate_);
@@ -2486,6 +2505,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
+    /// Emits an event with an int value -> (name, value).
     pub unsafe fn IntPtrTEvent(this: *mut Self, name: *const i8, value: isize) {
         if !(*v8_flags.p()).log.to_bool() {
             return;
@@ -2637,6 +2657,7 @@ impl V8FileLogger {
         )
     }
 
+    /// Emits memory management events for C allocated structures.
     pub unsafe fn NewEvent(this: *mut Self, name: *const i8, object: *mut rt::c_void, size: usize) {
         if !(*v8_flags.p()).log.to_bool() {
             return;
@@ -2767,6 +2788,28 @@ pub unsafe fn AppendCodeCreateHeader(
 }
 
 impl V8FileLogger {
+    // We log source code information in the form:
+    //
+    // code-source-info <addr>,<script>,<start>,<end>,<pos>,<inline-pos>,<fns>
+    //
+    // where
+    //   <addr> is code object address
+    //   <script> is script id
+    //   <start> is the starting position inside the script
+    //   <end> is the end position inside the script
+    //   <pos> is source position table encoded in the string,
+    //      it is a sequence of C<code-offset>O<script-offset>[I<inlining-id>]
+    //      where
+    //        <code-offset> is the offset within the code object
+    //        <script-offset> is the position within the script
+    //        <inlining-id> is the offset in the <inlining> table
+    //   <inlining> table is a sequence of strings of the form
+    //      F<function-id>O<script-offset>[I<inlining-id>]
+    //      where
+    //         <function-id> is an index into the <fns> function table
+    //   <fns> is the function table encoded as a sequence of strings
+    //      S<shared-function-info-address>
+
     pub unsafe fn LogSourceCodeInformation(
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
@@ -3025,7 +3068,8 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    // Builtins and Bytecode handlers
+    /// LogEventListener implementation.
+    /// Builtins and Bytecode handlers
     pub unsafe fn CodeCreateEvent(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
@@ -3096,7 +3140,7 @@ impl V8FileLogger {
         Self::LogCodeDisassemble(this, code);
     }
 
-    // Scripts
+    /// Scripts
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__eea7d(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
@@ -3209,10 +3253,10 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    // Functions
-    // Although, it is possible to extract source and line from
-    // the SharedFunctionInfo object, we left it to caller
-    // to leave logging functions free from heap allocations.
+    /// Functions
+    /// Although, it is possible to extract source and line from
+    /// the SharedFunctionInfo object, we left it to caller
+    /// to leave logging functions free from heap allocations.
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__5cd4f(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
@@ -3354,6 +3398,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
+    /// Emits callback event messages.
     pub unsafe fn CallbackEventInternal(
         this: *mut Self,
         prefix: *const i8,
@@ -3762,6 +3807,7 @@ pub unsafe fn CodeLinePosInfoRecordEventHelper_Tagged_TrustedByteArray(
 }
 
 impl V8FileLogger {
+    /// Emits a code line info record event.
     pub unsafe fn CodeLinePosInfoRecordEvent(
         this: *mut Self,
         code_start: usize,
@@ -3799,6 +3845,7 @@ impl V8FileLogger {
 
     pub unsafe fn CodeNameEvent(this: *mut Self, addr: usize, pos: i32, code_name: *const i8) {
         if code_name.is_null() {
+            // Not a code object.
             return;
         }
         if !Self::is_listening_to_code_events(this) {
@@ -3829,6 +3876,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
+    /// Internal configurable move event.
     pub unsafe fn MoveEventInternal(this: *mut Self, event: LogEventListener_Event, from: usize, to: usize) {
         if !(*v8_flags.p()).log_code.to_bool() {
             return;
@@ -3911,6 +3959,7 @@ pub unsafe fn AppendFunctionMessage(
 }
 
 impl V8FileLogger {
+    /// ==== Events logged by --log-function-events ====
     pub unsafe fn FunctionEvent(
         this: *mut Self,
         reason: *const i8,
@@ -4167,6 +4216,8 @@ impl V8FileLogger {
         Self::EnsureLogScriptSource(this, script);
     }
 
+    /// Logs a scripts sources. Keeps track of all logged scripts to ensure that
+    /// each script is logged only once.
     pub unsafe fn EnsureLogScriptSource(
         this: *mut Self,
         script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
@@ -4237,6 +4288,7 @@ impl V8FileLogger {
 
     pub unsafe fn RuntimeCallTimerEvent(this: *mut Self) {}
 
+    /// Emits a profiler tick event. Used by the profiler thread.
     pub unsafe fn TickEvent(this: *mut Self, sample: *mut TickSample, overflow: bool) {
         if !(*v8_flags.p()).prof_cpp.to_bool() {
             return;
@@ -4844,6 +4896,7 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
                 // TODO(jarin) This leaves out deoptimized code that might still be on the
                 // stack. Also note that we will not log optimized code objects that are
                 // only on a type feedback vector. We should make this more precise.
+                // V8_ENABLE_WEBASSEMBLY
                 if (JSFunction::HasAttachedOptimizedCode(function.op_arrow(), IsolateForSandbox::new_Isolate(isolate))
                     && Script::HasValidSource(
                         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
@@ -4931,7 +4984,7 @@ impl EnumerateCompiledFunctions_Lambda_2181 {
         let mut parts = unordered_set_b965::emplace_e766((*this).seen, &raw mut sfi, &raw mut c);
         let inserted = __Cr_get_T_610_04e97::<__hash_const_iterator_0cb0, bool>(&raw mut parts);
         if *inserted {
-            vector_61ba::__Cr_emplace_back_T_T_1088_e37cb(
+            vector_61ba::__Cr_emplace_back_T_T_1091_e37cb(
                 (*this).compiled_funcs,
                 internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(sfi, *(*this).isolate),
                 internal_handle_T_Isolate_ptr_72_3c72b::<AbstractCode>(c, *(*this).isolate),
@@ -5010,6 +5063,7 @@ impl V8FileLogger {
         }
     }
 
+    /// Logs all Maps found on the heap.
     pub unsafe fn LogAllMaps(this: *mut Self) {
         let heap = Isolate::heap((*this).isolate_);
         rt::local!(iterator, CombinedHeapObjectIterator);
@@ -5106,6 +5160,7 @@ pub unsafe fn PrepareLogFileName(os: *mut ostream, isolate: *mut Isolate, file_n
 }
 
 impl V8FileLogger {
+    /// Acquires resources for logging if the right flags are set.
     pub unsafe fn SetUp(this: *mut Self, isolate: *mut Isolate) -> bool {
         // Tests and EnsureInitialize() can call this twice in a row. It's harmless.
         if (*this).is_initialized_ {
@@ -5148,13 +5203,12 @@ impl V8FileLogger {
         if (*v8_flags.p()).ll_prof.to_bool() {
             {
                 rt::temp!(t_3, string);
-                rt::temp!(t_5, unique_ptr_LowLevelLogger);
+                rt::temp!(t_4, unique_ptr_LowLevelLogger);
                 ostringstream::str__const(t_3.p(), log_file_name);
-                let a_4 = string::__Cr_c_str_const_e0295(t_3.live());
-                *t_5.p() = make_unique_LowLevelLogger_0(isolate, a_4);
+                *t_4.p() = make_unique_LowLevelLogger_0(isolate, string::__Cr_c_str_const_e0295(t_3.live()));
                 unique_ptr_LowLevelLogger::op_assign_unique_ptr_LowLevelLogger_ref(
                     &raw mut (*this).ll_logger_,
-                    t_5.live(),
+                    t_4.live(),
                 );
             }
             rt::check!(
@@ -5190,6 +5244,7 @@ impl V8FileLogger {
         true
     }
 
+    /// Additional steps taken after the logger has been set up.
     pub unsafe fn LateSetup(this: *mut Self, isolate: *mut Isolate) {
         if !Logger::is_listening_to_code_events(Isolate::logger(isolate)) {
             return;
@@ -5198,6 +5253,7 @@ impl V8FileLogger {
         WasmEngine::EnableCodeLogging(GetWasmEngine(), isolate);
     }
 
+    /// Sets the current code event handler.
     pub unsafe fn SetCodeEventHandler(
         this: *mut Self,
         options: u32,
@@ -5326,6 +5382,7 @@ impl ExistingCodeLogger {
         let mut description: *const i8 = c"Unknown code from before profiling".as_ptr();
         match AbstractCode::kind(abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             code_kind::INTERPRETED_FUNCTION | code_kind::TURBOFAN_JS | code_kind::BASELINE | code_kind::MAGLEV => {
+                // We log this later using LogCompiledFunctions.
                 return;
             }
             code_kind::FOR_TESTING => {
@@ -5423,7 +5480,13 @@ impl ExistingCodeLogger {
         }
     }
 
-    pub unsafe fn LogBuiltins(this: *mut Self) {}
+    pub unsafe fn LogBuiltins(this: *mut Self) {
+        // The main "copy" of used builtins are logged by LogCodeObjects() while
+        // iterating Code objects.
+        // TODO(v8:11880): Log other copies of remapped builtins once we
+        // decide to remap them multiple times into the code range (for example
+        // for arm64).
+    }
 
     pub unsafe fn LogCompiledFunctions(this: *mut Self, ensure_source_positions_available: bool) {
         let heap = Isolate::heap((*this).isolate_);
@@ -5609,28 +5672,31 @@ impl ExistingCodeLogger {
                             column_num,
                         );
                     }
-                } else if !(*this).listener_.is_null() {
-                    ((**((*this).listener_ as *const *const LogEventListener_vtable)).CodeCreateEvent_3)(
-                        (*this).listener_,
-                        V8FileLogger::ToNativeByScript(
-                            log_event_listener_code_tag::kScript,
-                            script.internal_op_deref_const_6bcd5(),
-                        ),
-                        rt::same_bytes(code),
-                        rt::same_bytes(shared),
-                        rt::same_bytes(DirectHandle::<Name>::new_T_669::<String_>(script_name)),
-                    );
                 } else {
-                    Logger::internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__b6472(
-                        Isolate::logger((*this).isolate_),
-                        V8FileLogger::ToNativeByScript(
-                            log_event_listener_code_tag::kScript,
-                            script.internal_op_deref_const_6bcd5(),
-                        ),
-                        code,
-                        shared,
-                        DirectHandle::<Name>::new_T_669::<String_>(script_name),
-                    );
+                    // Can't distinguish eval and script here, so always use Script.
+                    if !(*this).listener_.is_null() {
+                        ((**((*this).listener_ as *const *const LogEventListener_vtable)).CodeCreateEvent_3)(
+                            (*this).listener_,
+                            V8FileLogger::ToNativeByScript(
+                                log_event_listener_code_tag::kScript,
+                                script.internal_op_deref_const_6bcd5(),
+                            ),
+                            rt::same_bytes(code),
+                            rt::same_bytes(shared),
+                            rt::same_bytes(DirectHandle::<Name>::new_T_669::<String_>(script_name)),
+                        );
+                    } else {
+                        Logger::internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__b6472(
+                            Isolate::logger((*this).isolate_),
+                            V8FileLogger::ToNativeByScript(
+                                log_event_listener_code_tag::kScript,
+                                script.internal_op_deref_const_6bcd5(),
+                            ),
+                            code,
+                            shared,
+                            DirectHandle::<Name>::new_T_669::<String_>(script_name),
+                        );
+                    }
                 }
             } else if !(*this).listener_.is_null() {
                 ((**((*this).listener_ as *const *const LogEventListener_vtable)).CodeCreateEvent_4)(
@@ -5744,11 +5810,11 @@ impl ExistingCodeLogger {
 pub struct V8FileLogger {
     pub base: LogEventListener,
     pub isolate_: *mut Isolate,
-    // The sampler used by the profiler and the sliding state window.
+    /// The sampler used by the profiler and the sliding state window.
     pub ticker_: unique_ptr_Ticker,
-    // When the statistical profile is active, profiler_
-    // points to a Profiler, that handles collection
-    // of samples.
+    /// When the statistical profile is active, profiler_
+    /// points to a Profiler, that handles collection
+    /// of samples.
     pub profiler_: unique_ptr_Profiler,
     pub is_logging_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub log_file_: unique_ptr_LogFile,
@@ -5758,8 +5824,8 @@ pub struct V8FileLogger {
     pub jit_logger_: unique_ptr_JitLogger,
     pub logged_source_code_: set_i32,
     pub next_source_info_id_: u32,
-    // Guards against multiple calls to TearDown() that can happen in some tests.
-    // 'true' between SetUp() and TearDown().
+    /// Guards against multiple calls to TearDown() that can happen in some tests.
+    /// 'true' between SetUp() and TearDown().
     pub is_initialized_: bool,
     pub existing_code_logger_: ExistingCodeLogger,
     pub timer_: ElapsedTimer,
@@ -5893,6 +5959,7 @@ impl V8FileLogger {
 
     #[inline]
     pub unsafe fn is_listening_to_code_events(this: *mut Self) -> bool {
+        // V8_ENABLE_ETW_STACK_WALKING
         Self::is_logging(this)
             || !crate::lib::__memory::unique_ptr::op_eq::<JitLogger, __Cr_default_delete_b7b17<JitLogger>>(
                 (*this).jit_logger_,
@@ -6079,7 +6146,7 @@ impl rt::Destroy for TimerEventScope<TimerEventRecompileSynchronous> {
     }
 }
 
-// Abstract
+/// Abstract
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEventLogger {

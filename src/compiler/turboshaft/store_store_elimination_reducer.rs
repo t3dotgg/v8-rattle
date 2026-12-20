@@ -77,13 +77,13 @@ pub struct MaybeRedundantStoresTable {
     pub graph_: *const Graph,
     pub block_to_snapshot_mapping_: GrowingBlockSidetable<__Cr_optional_Snapshot_e77b4>,
     pub key_mapping_: ZoneAbslFlatHashMap_pair_OpIndex_i32_a1a7,
-    // In `active_keys_`, we track the keys of all stores that arge gc-observable
-    // or unobservable. Keys that are mapped to the default value (observable) are
-    // removed from the `active_keys_`.
+    /// In `active_keys_`, we track the keys of all stores that arge gc-observable
+    /// or unobservable. Keys that are mapped to the default value (observable) are
+    /// removed from the `active_keys_`.
     pub active_keys_: ZoneIntrusiveSet<SnapshotTableKey_0019, MaybeRedundantStoresTable_GetActiveKeysIndex>,
     pub current_block_: *const Block,
-    // {successor_snapshots_} and {temp_key_vector_} are used as temporary vectors
-    // inside functions. We store them as members to avoid reallocation.
+    /// {successor_snapshots_} and {temp_key_vector_} are used as temporary vectors
+    /// inside functions. We store them as members to avoid reallocation.
     pub successor_snapshots_: internal_ZoneVector_Snapshot_5999f,
 }
 
@@ -148,6 +148,8 @@ impl MaybeRedundantStoresTable {
                         &raw mut (*this).block_to_snapshot_mapping_.base,
                         Block::index(successor),
                     );
+                // When we visit the loop for the first time, the loop header hasn't
+                // been visited yet, so we ignore it.
                 if !successor_snapshot.base.base.base.base.base.__Cr_has_value_const_bef97() {
                     continue;
                 }
@@ -328,12 +330,15 @@ impl MaybeRedundantStoresTable {
                 SnapshotTable_8e6a::turboshaft_Seal_6d017(this as *mut SnapshotTable_8e6a),
             );
         } else if !(*snapshot).base.base.base.base.base.__Cr_has_value_const_bef97() {
+            // Finishing a loop for the 1st time; we'll always reprocess it.
             *snapshot_has_changed = true;
             __Cr_optional_Snapshot_e77b4::__Cr_op_assign_T_444_1bbeb(
                 snapshot,
                 SnapshotTable_8e6a::turboshaft_Seal_6d017(this as *mut SnapshotTable_8e6a),
             );
         } else {
+            // Finishing a loop for the 2nd time or more; we'll reprocess it only if
+            // the previous and current snapshots disagree.
             let new_snapshot = SnapshotTable_8e6a::turboshaft_Seal_6d017(this as *mut SnapshotTable_8e6a);
             *snapshot_has_changed = false;
             ChangeTrackingSnapshotTable_eb02::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_7e680(this as *mut ChangeTrackingSnapshotTable_eb02, VectorOf_265::<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>(std__initializer_list_Snapshot_a8170 { __begin_: &[*__Cr_optional_Snapshot_e77b4::__Cr_value_f7c19(snapshot), new_snapshot] as *const [SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>; 2] as *const SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>, __size_: 2 }), &MaybeRedundantStoresTable_Seal_Lambda { snapshot_has_changed: &raw mut snapshot_has_changed });
@@ -481,10 +486,10 @@ impl RedundantStoreAnalysis {
     }
 }
 
-// We need a +2 to process the backedge at the next iteration:
-//   - the `--processed` at the end of the loop will undo a +1.
-//   - `block_index` is computed with `processed - 1`, which will undo
-//     another +1.
+/// We need a +2 to process the backedge at the next iteration:
+///   - the `--processed` at the end of the loop will undo a +1.
+///   - `block_index` is computed with `processed - 1`, which will undo
+///     another +1.
 pub const RedundantStoreAnalysis_Run_kBackedgeAdjust: i32 = 2;
 
 impl RedundantStoreAnalysis {
@@ -653,8 +658,8 @@ impl RedundantStoreAnalysis {
         }
     }
 
-    // If {index} is a non-movable constant (ie, either a Int32/Smi or a read-only
-    // HeapObject), then returns its value as a uint32_t.
+    /// If {index} is a non-movable constant (ie, either a Int32/Smi or a read-only
+    /// HeapObject), then returns its value as a uint32_t.
     #[inline]
     pub unsafe fn TryGetRawUint32Constant(this: *mut Self, index: OpIndex) -> __Cr_optional_15d95<u32> {
         let cst = Operation::turboshaft_TryCast_const_1024_c504d::<ConstantOp, { opcode_ }>(Graph::Get_const(

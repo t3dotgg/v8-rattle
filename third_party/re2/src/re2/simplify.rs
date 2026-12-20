@@ -23,9 +23,16 @@ use crate::third_party::re2::src::re2::regexp::{
 use crate::third_party::re2::src::re2::walker::Regexp_Walker;
 
 impl Regexp {
-    // Parses the regexp src and then simplifies it and sets *dst to the
-    // string representation of the simplified form.  Returns true on success.
-    // Returns false and sets *error (if error != NULL) on error.
+    // Rewrite POSIX and other features in re
+    // to use simple extended regular expression features.
+    // Also sort and simplify character classes.
+
+    /// Parses the regexp src and then simplifies it and sets *dst to the
+    /// string representation of the simplified form.  Returns true on success.
+    /// Returns false and sets *status (if status != NULL) on parse error.
+    /// Parses the regexp src and then simplifies it and sets *dst to the
+    /// string representation of the simplified form.  Returns true on success.
+    /// Returns false and sets *error (if error != NULL) on error.
     pub unsafe fn SimplifyRegexp(
         src: basic_string_view<i8, char_traits_i8>,
         flags: Regexp_ParseFlags,
@@ -54,8 +61,9 @@ impl Regexp {
         true
     }
 
-    // Assuming the simple_ flags on the children are accurate,
-    // is this Regexp* simple?
+    /// Computes whether Regexp is already simple.
+    /// Assuming the simple_ flags on the children are accurate,
+    /// is this Regexp* simple?
     pub unsafe fn ComputeSimple(this: *mut Self) -> bool {
         let mut subs = std::ptr::null_mut::<*mut Self>();
         match (*this).op_ as RegexpOp {
@@ -127,11 +135,11 @@ impl Regexp {
     }
 }
 
-// Walker subclass used by Simplify.
-// Coalesces runs of star/plus/quest/repeat of the same literal along with any
-// occurrences of that literal into repeats of that literal. It also works for
-// char classes, any char and any byte.
-// PostVisit creates the coalesced result, which should then be simplified.
+/// Walker subclass used by Simplify.
+/// Coalesces runs of star/plus/quest/repeat of the same literal along with any
+/// occurrences of that literal into repeats of that literal. It also works for
+/// char classes, any char and any byte.
+/// PostVisit creates the coalesced result, which should then be simplified.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CoalesceWalker {
@@ -188,10 +196,10 @@ impl CoalesceWalker {
     }
 }
 
-// Walker subclass used by Simplify.
-// The simplify walk is purely post-recursive: given the simplified children,
-// PostVisit creates the simplified result.
-// The child_args are simplified Regexp*s.
+/// Walker subclass used by Simplify.
+/// The simplify walk is purely post-recursive: given the simplified children,
+/// PostVisit creates the simplified result.
+/// The child_args are simplified Regexp*s.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifyWalker {
@@ -247,6 +255,22 @@ impl SimplifyWalker {
 }
 
 impl Regexp {
+    // Simplifies a regular expression, returning a new regexp.
+    // The new regexp uses traditional Unix egrep features only,
+    // plus the Perl (?:) non-capturing parentheses.
+    // Otherwise, no POSIX or Perl additions.  The new regexp
+    // captures exactly the same subexpressions (with the same indices)
+    // as the original.
+    // Does not edit current object.
+    // Caller must Decref() return value when done with it.
+
+    /// Returns a _new_ simplified version of the current regexp.
+    /// Does not edit the current regexp.
+    /// Caller must release return value with re->Decref().
+    /// Simplified means that counted repetition has been rewritten
+    /// into simpler terms and all Perl/POSIX features have been
+    /// removed.  The result will capture exactly the same
+    /// subexpressions the original did, unless formatted with ToString.
     pub unsafe fn Simplify(this: *mut Self) -> *mut Self {
         let mut cw = CoalesceWalker::new();
         let _cw = rt::guard(&raw mut cw);
@@ -273,10 +297,10 @@ impl Regexp {
     }
 }
 
-// Utility function for PostVisit implementations that compares re->sub() with
-// child_args to determine whether any child_args changed. In the common case,
-// where nothing changed, calls Decref() for all child_args and returns false,
-// so PostVisit must return re->Incref(). Otherwise, returns true.
+/// Utility function for PostVisit implementations that compares re->sub() with
+/// child_args to determine whether any child_args changed. In the common case,
+/// where nothing changed, calls Decref() for all child_args and returns false,
+/// so PostVisit must return re->Incref(). Otherwise, returns true.
 pub unsafe fn ChildArgsChanged(re: *mut Regexp, child_args: *mut *mut Regexp) -> bool {
     for i in 0..Regexp::nsub(re) {
         let sub = *Regexp::sub(re).offset(i as isize);
@@ -298,6 +322,8 @@ impl CoalesceWalker {
     pub unsafe fn Copy_(this: *mut Self, re: *mut Regexp) -> *mut Regexp { Regexp::Incref(re) }
 
     pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp) -> *mut Regexp {
+        // Should never be called: we use Walk(), not WalkExponential().
+
         {
             rt::temp!(t_1, LogMessage);
             ctor_i8_ptr_i32_LogSeverity(
@@ -412,6 +438,11 @@ impl CoalesceWalker {
         nre
     }
 
+    // These functions are declared inside CoalesceWalker so that
+    // they can edit the private fields of the Regexps they construct.
+
+    /// Returns true if r1 and r2 can be coalesced. In particular, ensures that
+    /// the parse flags are consistent. (They will not be checked again later.)
     pub unsafe fn CanCoalesce(r1: *mut Regexp, r2: *mut Regexp) -> bool {
         // r1 must be a star/plus/quest/repeat of a literal, char class, any char or
         // any byte.
@@ -426,6 +457,7 @@ impl CoalesceWalker {
         {
             // r2 must be a star/plus/quest/repeat of the same literal, char class,
             // any char or any byte.
+            // The parse flags must be consistent.
             if (Regexp::op(r2) == kRegexpStar
                 || Regexp::op(r2) == kRegexpPlus
                 || Regexp::op(r2) == kRegexpQuest
@@ -441,6 +473,7 @@ impl CoalesceWalker {
                 return true;
             }
             // ... OR a literal string that begins with that literal.
+            // The parse flags must be consistent.
             if Regexp::op(*Regexp::sub(r1).add(0)) == kRegexpLiteral
                 && Regexp::op(r2) == kRegexpLiteralString
                 && *Regexp::runes(r2).add(0) == Regexp::rune(*Regexp::sub(r1).add(0))
@@ -453,6 +486,10 @@ impl CoalesceWalker {
         false
     }
 
+    /// Coalesces *r1ptr and *r2ptr. In most cases, the array elements afterwards
+    /// will be empty match and the coalesced op. In other cases, where part of a
+    /// literal string was removed to be coalesced, the array elements afterwards
+    /// will be the coalesced op and the remainder of the literal string.
     pub unsafe fn DoCoalesce(r1ptr: *mut *mut Regexp, r2ptr: *mut *mut Regexp) {
         let mut jump: i32 = 0;
         let r1 = *r1ptr;
@@ -641,6 +678,8 @@ impl SimplifyWalker {
     pub unsafe fn Copy_(this: *mut Self, re: *mut Regexp) -> *mut Regexp { Regexp::Incref(re) }
 
     pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, parent_arg: *mut Regexp) -> *mut Regexp {
+        // Should never be called: we use Walk(), not WalkExponential().
+
         {
             rt::temp!(t_1, LogMessage);
             ctor_i8_ptr_i32_LogSeverity(
@@ -781,8 +820,13 @@ impl SimplifyWalker {
         Regexp::Incref(re)
     }
 
-    // Creates a concatenation of two Regexp, consuming refs to re1 and re2.
-    // Returns a new Regexp, handing the ref to the caller.
+    // These functions are declared inside SimplifyWalker so that
+    // they can edit the private fields of the Regexps they construct.
+
+    /// Creates a concatenation of two Regexp, consuming refs to re1 and re2.
+    /// Caller must Decref return value when done with it.
+    /// Creates a concatenation of two Regexp, consuming refs to re1 and re2.
+    /// Returns a new Regexp, handing the ref to the caller.
     pub unsafe fn Concat2(re1: *mut Regexp, re2: *mut Regexp, parse_flags: Regexp_ParseFlags) -> *mut Regexp {
         let re = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
         Regexp::ctor(re, kRegexpConcat, parse_flags);
@@ -794,7 +838,7 @@ impl SimplifyWalker {
     }
 }
 
-// Returns true if re is an empty-width op.
+/// Returns true if re is an empty-width op.
 pub unsafe fn IsEmptyOp(re: *mut Regexp) -> bool {
     Regexp::op(re) == kRegexpBeginLine
         || Regexp::op(re) == kRegexpEndLine
@@ -805,12 +849,15 @@ pub unsafe fn IsEmptyOp(re: *mut Regexp) -> bool {
 }
 
 impl SimplifyWalker {
-    // Simplifies the expression re{min,max} in terms of *, +, and ?.
-    // Returns a new regexp.  Does not edit re.  Does not consume reference to re.
-    // Caller must Decref return value when done with it.
-    // The result will *not* necessarily have the right capturing parens
-    // if you call ToString() and re-parse it: (x){2} becomes (x)(x),
-    // but in the Regexp* representation, both (x) are marked as $1.
+    /// Simplifies the expression re{min,max} in terms of *, +, and ?.
+    /// Returns a new regexp.  Does not edit re.  Does not consume reference to re.
+    /// Caller must Decref return value when done with it.
+    /// Simplifies the expression re{min,max} in terms of *, +, and ?.
+    /// Returns a new regexp.  Does not edit re.  Does not consume reference to re.
+    /// Caller must Decref return value when done with it.
+    /// The result will *not* necessarily have the right capturing parens
+    /// if you call ToString() and re-parse it: (x){2} becomes (x)(x),
+    /// but in the Regexp* representation, both (x) are marked as $1.
     pub unsafe fn SimplifyRepeat(re: *mut Regexp, mut min: i32, mut max: i32, f: Regexp_ParseFlags) -> *mut Regexp {
         // For an empty-width op OR a concatenation or alternation of empty-width
         // ops, cap the repetition count at 1.
@@ -854,6 +901,10 @@ impl SimplifyWalker {
         if min == 1 && max == 1 {
             return Regexp::Incref(re);
         }
+        // General case: x{n,m} means n copies of x and m copies of x?.
+        // The machine will do less work if we nest the final m copies,
+        // so that x{2,5} = xx(x(x(x)?)?)?
+
         // Build leading prefix: xx.  Capturing only on the last one.
         let mut nre: *mut Regexp = std::ptr::null_mut::<Regexp>();
         if min > 0 {
@@ -877,6 +928,8 @@ impl SimplifyWalker {
             }
         }
         if nre.is_null() {
+            // Some degenerate case, like min > max, or min < max < 0.
+            // This shouldn't happen, because the parser rejects such regexps.
             {
                 rt::temp!(t_2, LogMessage);
                 rt::temp!(t_3, string);
@@ -916,8 +969,11 @@ impl SimplifyWalker {
         nre
     }
 
-    // Simplifies a character class.
-    // Caller must Decref return value when done with it.
+    /// Simplifies a character class by expanding any named classes
+    /// into rune ranges.  Does not edit re.  Does not consume ref to re.
+    /// Caller must Decref return value when done with it.
+    /// Simplifies a character class.
+    /// Caller must Decref return value when done with it.
     pub unsafe fn SimplifyCharClass(re: *mut Regexp) -> *mut Regexp {
         let cc = Regexp::cc(re);
         // Special cases

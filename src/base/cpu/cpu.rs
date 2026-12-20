@@ -91,6 +91,7 @@ impl CPU {
         Self::DetectFeatures(this);
     }
 
+    /// Get a lazily allocated instance of CPU as a fast path.
     pub unsafe fn GetInstance() -> *const Self {
         if CPU_GetInstance_cpu_guard.begin() {
             Self::ctor(CPU_GetInstance_cpu.start());
@@ -103,6 +104,24 @@ impl CPU {
 pub static CPU_GetInstance_cpu: rt::Late<CPU> = rt::Late::zeroed();
 
 pub static CPU_GetInstance_cpu_guard: rt::StaticGuard = rt::StaticGuard::new();
+
+// This module contains the architecture-specific code. This make the rest of
+// the code less dependent on differences between different processor
+// architecture.
+// The classes have the same definition for all architectures. The
+// implementation for a particular architecture is put in cpu_<arch>.cc.
+// The build system then uses the implementation for the target architecture.
+//
+
+// ----------------------------------------------------------------------------
+// CPU
+//
+// Query information about the processor.
+//
+// This class also has static methods for the architecture specific functions.
+// Add methods here to cope with differences between the supported
+// architectures. For each architecture the file cpu_<arch>.cc contains the
+// implementation of these static functions.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -186,13 +205,13 @@ pub struct CPU {
 }
 
 impl CPU {
-    // General features
+    /// General features
     #[inline]
     pub unsafe fn has_fpu(this: *const Self) -> bool { (*this).has_fpu_ }
 
     pub const kUnknownCacheLineSize: i32 = 0;
 
-    // x86 features
+    /// x86 features
     #[inline]
     pub unsafe fn has_cmov(this: *const Self) -> bool { (*this).has_cmov_ }
 

@@ -28,10 +28,7 @@ pub unsafe fn __adjacent_find_52a8(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut i8>;
-        __Cr_op_eq_T_T_bc68b::<i8>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<i8>(*__wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut i), __last) {
         if __invoke___equal_to_ref_i8_ref_i8_ref_88(
             __pred,
             *__invoke___identity_ref::<*mut i8>(__proj, __first.op_deref()),
@@ -55,10 +52,7 @@ pub unsafe fn __adjacent_find_5070(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut string>;
-        __Cr_op_eq_T_T_bc68b::<string>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<string>(*__wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut i), __last) {
         if __invoke___equal_to_ref_f4e7(
             __pred,
             __invoke___identity_ref::<*mut string>(__proj, __first.op_deref()),

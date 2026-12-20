@@ -8,11 +8,11 @@ use crate::include::v8_platform::{PageAllocator, TaskPriority, TaskRunner, Traci
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_JobTask_1a2db, unique_ptr_JobHandle};
 
-// *
-// Interface for observing object-level allocations and deallocations in cppgc.
-//
-// Implementations of these methods must not allocate on the managed heap(s)
-// (C++ or JS) or otherwise call back into V8.
+/// *
+/// Interface for observing object-level allocations and deallocations in cppgc.
+///
+/// Implementations of these methods must not allocate on the managed heap(s)
+/// (C++ or JS) or otherwise call back into V8.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSampler_vtable {
@@ -54,18 +54,18 @@ impl AllocationSampler {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // Returns the desired sampling interval in bytes. Embedders must return a
-    // non-zero value to activate periodic sampling. Must not allocate on the
-    // managed heap(s) (C++ or JS) or otherwise call back into V8.
-    //
-    // \returns the configured mean sampling interval in bytes, or 0 if unset.
+    /// *
+    /// Returns the desired sampling interval in bytes. Embedders must return a
+    /// non-zero value to activate periodic sampling. Must not allocate on the
+    /// managed heap(s) (C++ or JS) or otherwise call back into V8.
+    ///
+    /// \returns the configured mean sampling interval in bytes, or 0 if unset.
     #[inline]
     pub unsafe fn GetSampleInterval(this: *const Self) -> usize { 0 }
 }
 
-// *
-// Platform interface used by Heap. Contains allocators and executors.
+/// *
+/// Platform interface used by Heap. Contains allocators and executors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Platform_vtable {
@@ -110,16 +110,16 @@ impl Platform {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // Foreground task runner that should be used by a Heap.
+    /// *
+    /// Foreground task runner that should be used by a Heap.
     #[inline]
     pub unsafe fn GetForegroundTaskRunner(this: *mut Self) -> shared_ptr<TaskRunner, *mut TaskRunner> {
         ((**(this as *const *const Platform_vtable)).GetForegroundTaskRunner_2)(this, task_priority::kUserBlocking)
     }
 
-    // *
-    // Returns a TaskRunner with a specific |priority| which can be used to post a
-    // task on the foreground thread.
+    /// *
+    /// Returns a TaskRunner with a specific |priority| which can be used to post a
+    /// task on the foreground thread.
     #[inline]
     pub unsafe fn GetForegroundTaskRunner_TaskPriority(
         this: *mut Self,
@@ -128,64 +128,64 @@ impl Platform {
         shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
     }
 
-    // *
-    // Posts `job_task` to run in parallel. Returns a `JobHandle` associated with
-    // the `Job`, which can be joined or canceled.
-    // This avoids degenerate cases:
-    // - Calling `CallOnWorkerThread()` for each work item, causing significant
-    //  overhead.
-    // - Fixed number of `CallOnWorkerThread()` calls that split the work and
-    //  might run for a long time. This is problematic when many components post
-    //  "num cores" tasks and all expect to use all the cores. In these cases,
-    //  the scheduler lacks context to be fair to multiple same-priority requests
-    //  and/or ability to request lower priority work to yield when high priority
-    //  work comes in.
-    // A canonical implementation of `job_task` looks like:
-    // \code
-    // class MyJobTask : public JobTask {
-    // public:
-    //  MyJobTask(...) : worker_queue_(...) {}
-    //  // JobTask implementation.
-    //  void Run(JobDelegate* delegate) override {
-    //    while (!delegate->ShouldYield()) {
-    //      // Smallest unit of work.
-    //      auto work_item = worker_queue_.TakeWorkItem(); // Thread safe.
-    //      if (!work_item) return;
-    //      ProcessWork(work_item);
-    //    }
-    //  }
-    //
-    //  size_t GetMaxConcurrency() const override {
-    //    return worker_queue_.GetSize(); // Thread safe.
-    //  }
-    // };
-    //
-    // // ...
-    // auto handle = PostJob(TaskPriority::kUserVisible,
-    //                      std::make_unique<MyJobTask>(...));
-    // handle->Join();
-    // \endcode
-    //
-    // `PostJob()` and methods of the returned JobHandle/JobDelegate, must never
-    // be called while holding a lock that could be acquired by `JobTask::Run()`
-    // or `JobTask::GetMaxConcurrency()` -- that could result in a deadlock. This
-    // is because (1) `JobTask::GetMaxConcurrency()` may be invoked while holding
-    // internal lock (A), hence `JobTask::GetMaxConcurrency()` can only use a lock
-    // (B) if that lock is *never* held while calling back into `JobHandle` from
-    // any thread (A=>B/B=>A deadlock) and (2) `JobTask::Run()` or
-    // `JobTask::GetMaxConcurrency()` may be invoked synchronously from
-    // `JobHandle` (B=>JobHandle::foo=>B deadlock).
-    //
-    // A sufficient `PostJob()` implementation that uses the default Job provided
-    // in libplatform looks like:
-    // \code
-    // std::unique_ptr<JobHandle> PostJob(
-    //    TaskPriority priority, std::unique_ptr<JobTask> job_task) override {
-    //  return std::make_unique<DefaultJobHandle>(
-    //      std::make_shared<DefaultJobState>(
-    //          this, std::move(job_task), kNumThreads));
-    // }
-    // \endcode
+    /// *
+    /// Posts `job_task` to run in parallel. Returns a `JobHandle` associated with
+    /// the `Job`, which can be joined or canceled.
+    /// This avoids degenerate cases:
+    /// - Calling `CallOnWorkerThread()` for each work item, causing significant
+    ///  overhead.
+    /// - Fixed number of `CallOnWorkerThread()` calls that split the work and
+    ///  might run for a long time. This is problematic when many components post
+    ///  "num cores" tasks and all expect to use all the cores. In these cases,
+    ///  the scheduler lacks context to be fair to multiple same-priority requests
+    ///  and/or ability to request lower priority work to yield when high priority
+    ///  work comes in.
+    /// A canonical implementation of `job_task` looks like:
+    /// \code
+    /// class MyJobTask : public JobTask {
+    /// public:
+    ///  MyJobTask(...) : worker_queue_(...) {}
+    ///  // JobTask implementation.
+    ///  void Run(JobDelegate* delegate) override {
+    ///    while (!delegate->ShouldYield()) {
+    ///      // Smallest unit of work.
+    ///      auto work_item = worker_queue_.TakeWorkItem(); // Thread safe.
+    ///      if (!work_item) return;
+    ///      ProcessWork(work_item);
+    ///    }
+    ///  }
+    ///
+    ///  size_t GetMaxConcurrency() const override {
+    ///    return worker_queue_.GetSize(); // Thread safe.
+    ///  }
+    /// };
+    ///
+    /// // ...
+    /// auto handle = PostJob(TaskPriority::kUserVisible,
+    ///                      std::make_unique<MyJobTask>(...));
+    /// handle->Join();
+    /// \endcode
+    ///
+    /// `PostJob()` and methods of the returned JobHandle/JobDelegate, must never
+    /// be called while holding a lock that could be acquired by `JobTask::Run()`
+    /// or `JobTask::GetMaxConcurrency()` -- that could result in a deadlock. This
+    /// is because (1) `JobTask::GetMaxConcurrency()` may be invoked while holding
+    /// internal lock (A), hence `JobTask::GetMaxConcurrency()` can only use a lock
+    /// (B) if that lock is *never* held while calling back into `JobHandle` from
+    /// any thread (A=>B/B=>A deadlock) and (2) `JobTask::Run()` or
+    /// `JobTask::GetMaxConcurrency()` may be invoked synchronously from
+    /// `JobHandle` (B=>JobHandle::foo=>B deadlock).
+    ///
+    /// A sufficient `PostJob()` implementation that uses the default Job provided
+    /// in libplatform looks like:
+    /// \code
+    /// std::unique_ptr<JobHandle> PostJob(
+    ///    TaskPriority priority, std::unique_ptr<JobTask> job_task) override {
+    ///  return std::make_unique<DefaultJobHandle>(
+    ///      std::make_shared<DefaultJobState>(
+    ///          this, std::move(job_task), kNumThreads));
+    /// }
+    /// \endcode
     #[inline]
     pub unsafe fn PostJob(
         this: *mut Self,

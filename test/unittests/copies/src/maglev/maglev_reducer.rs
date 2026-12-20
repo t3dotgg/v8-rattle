@@ -20,6 +20,7 @@ use crate::src::maglev::maglev_reducer::{
 };
 
 impl MaglevReducer_MaglevGraphOptimizer {
+    /// Add a new node with a static set of inputs.
     pub unsafe fn AddNewNode_Float64Constant_f64(
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
@@ -34,6 +35,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         )
     }
 
+    /// Add a new node with a static set of inputs.
     pub unsafe fn AddNewNodeNoInputConversion_Float64Add(
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
@@ -43,6 +45,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_Float64Add_bool_initializer_list_ValueNode_ptr_241_9d037(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64Add>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64Add(Self::zone(this), inputs.size());
@@ -56,6 +59,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut LoadDataViewByteLength {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_LoadDataViewByteLength_bool_initializer_list_ValueNode_ptr_241_c0245(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<LoadDataViewByteLength>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_LoadDataViewByteLength(Self::zone(this), inputs.size());
@@ -116,6 +120,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         ReduceResult::new_Node_ptr(Self::AttachExtraInfoAndAddToGraph_Float64Add(this, node) as *mut Node)
     }
 
+    /// TODO(marja): When we have C++26, `inputs` can be std::span<ValueNode*>,
+    /// since std::intializer_list can be converted to std::span.
     pub unsafe fn SetNodeInputsNoConversion_Float64Add_52b8(
         this: *mut Self,
         node: *mut Float64Add,

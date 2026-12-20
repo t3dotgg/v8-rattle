@@ -307,7 +307,7 @@ impl ConversionsTest_Octal_Test {
         rt::check!(_cmp, V8_Fatal, c"8.0 == OctalStringToDouble(base::OneByteVector(\"0o10\"))");
         let _cmp = CmpEQImpl_f64_f64(63.0, OctalStringToDouble(OneByteVector(c"0o77".as_ptr())));
         rt::check!(_cmp, V8_Fatal, c"63.0 == OctalStringToDouble(base::OneByteVector(\"0o77\"))");
-        let x: f64 = 1073741824.0;
+        let x: f64 = 1073741824.0; // Power of 2, no rounding errors.
         let _cmp = CmpEQImpl_f64_f64(
             x * x * x * x * x,
             OctalStringToDouble(OneByteVector(c"0o0100000000000000000000000000000000000000000000000000".as_ptr())),
@@ -438,7 +438,7 @@ impl ConversionsTest_ImplicitOctal_Test {
         rt::check!(_cmp, V8_Fatal, c"10.0 == StringToDouble(\"010\", ALLOW_NON_DECIMAL_PREFIX)");
         let _cmp = CmpEQImpl_f64_f64(77.0, StringToDouble(c"077".as_ptr(), ALLOW_NON_DECIMAL_PREFIX, 0.0));
         rt::check!(_cmp, V8_Fatal, c"77.0 == StringToDouble(\"077\", ALLOW_NON_DECIMAL_PREFIX)");
-        let x: f64 = 1073741824.0;
+        let x: f64 = 1073741824.0; // Power of 2, no rounding errors.
         let _cmp = CmpEQImpl_f64_f64(
             x * x * x * x * x,
             ImplicitOctalStringToDouble(OneByteVector(
@@ -1189,6 +1189,8 @@ impl ConversionsTest_LongNumberStr_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"1e-61 == StringToDouble(\".\" \"0000000000\" \"0000000000\" \"0000000000\" \"0000000000\" \"0000000000\" \"0000000000\" \"1\", NO_CONVERSION_FLAG)");
+        // x = 24414062505131248.0 and y = 24414062505131252.0 are representable in
+        // double. Check chat z = (x + y) / 2 is rounded to x...
         let _cmp = CmpEQImpl_f64_f64(
             24414062505131248.0,
             StringToDouble(c"24414062505131250.0".as_ptr(), NO_CONVERSION_FLAG, 0.0),
@@ -1198,6 +1200,7 @@ impl ConversionsTest_LongNumberStr_Test {
             V8_Fatal,
             c"24414062505131248.0 == StringToDouble(\"24414062505131250.0\", NO_CONVERSION_FLAG)"
         );
+        // ... and z = (x + y) / 2 + delta is rounded to y.
         let _cmp = CmpEQImpl_f64_f64(
             24414062505131252.0,
             StringToDouble(c"24414062505131250.000000001".as_ptr(), NO_CONVERSION_FLAG, 0.0),
@@ -1762,6 +1765,7 @@ impl ConversionsTest_BitField_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut x: u32 = 0;
+        // One bit bit field can hold values 0 and 1.
         rt::check!(
             !BitField_u32_0_1::base_is_valid_u32_68029::<{ BitField_u32_0_1::base_kMax_675ed }>(u32::MAX),
             V8_Fatal,
@@ -1814,6 +1818,7 @@ impl ConversionsTest_BitField_Test {
             V8_Fatal,
             c"!OneBit2::is_valid(2)"
         );
+        // Eight bit bit field can hold values from 0 tp 255.
         rt::check!(
             !BitField_u32_0_8::base_is_valid_u32_68029::<{ BitField_u32_0_8::base_kMax_27315 }>(u32::MAX),
             V8_Fatal,
@@ -2694,6 +2699,8 @@ impl ConversionsTest_PositiveNumberToUint32_Test {
     pub unsafe fn dtor(this: *mut Self) { ConversionsTest::dtor(this as *mut ConversionsTest); }
 }
 
+// Some random offsets, mostly at 'suspicious' bit boundaries.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntStringPair {
@@ -2791,7 +2798,7 @@ impl ConversionsTest_IntToStringView_Test {
         let mut buf = unique_ptr_i8_array::new_445(rt::operator_new(size_of::<[i8; 4096]>()) as *mut i8);
         let _buf = rt::guard(&raw mut buf);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 9]>() {
+        while i < rt::len(int_pairs.p()) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -2981,7 +2988,7 @@ impl ConversionsTest_DoubleToStringView_Test {
         let mut buf = unique_ptr_i8_array::new_445(rt::operator_new(size_of::<[i8; 4096]>()) as *mut i8);
         let _buf = rt::guard(&raw mut buf);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(double_pairs.p()) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
@@ -3151,7 +3158,7 @@ impl ConversionsTest_DoubleToInt32_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 14]>() {
+        while i < rt::len(double_int32_pairs.p()) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -3309,7 +3316,7 @@ impl ConversionsTest_DoubleToWebIDLInt64_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 15]>() {
+        while i < rt::len(double_int64_pairs.p()) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare(

@@ -157,7 +157,7 @@ impl WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_1 {
 }
 
 impl WriteBarrier {
-    // static
+    /// Returns the required write barrier for a given `slot` and `value`.
     #[inline(always)]
     pub unsafe fn GetWriteBarrierType_CompressedPointer(
         slot: *const rt::c_void,
@@ -180,7 +180,7 @@ pub struct WriteBarrier_GetWriteBarrierType_CompressedPointer_Lambda {
 }
 
 impl WriteBarrier {
-    // static
+    /// Returns the required write barrier for a given `slot`.
     #[inline(always)]
     pub unsafe fn internal_GetWriteBarrierType_Lambda_void_ptr_Params_ref_Lambda_411_96ab6(
         slot: *const rt::c_void,
@@ -199,7 +199,6 @@ impl WriteBarrier {
         WriteBarrierTypeForCagedHeapPolicy::internal_Get_1_Lambda_mutrtcvoid_void_ptr_mutrtcvoid_Params_ref_Lambda_181_60019(slot, std::ptr::null_mut::<rt::c_void>(), params, callback)
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn GenerationalBarrier_2(params: *const WriteBarrier_Params, slot: *const rt::c_void) {
         let local_data = CagedHeapLocalData::Get() as *const CagedHeapLocalData;

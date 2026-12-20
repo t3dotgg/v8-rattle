@@ -56,11 +56,14 @@ impl Int32BinopInputShapeTester {
         let inputs = ValueHelper::int32_vector();
         let mut num_int_inputs = inputs.size() as i32;
         if num_int_inputs > 16 {
-            num_int_inputs = 16;
+            num_int_inputs = 16; // limit to 16 inputs
         }
         for i in -2..num_int_inputs {
+            // for all left shapes
             for j in -2..num_int_inputs {
+                // for all right shapes
                 if i >= 0 && j >= 0 {
+                    // No constant/constant combos
                     break;
                 }
                 rt::local!(m, RawMachineAssemblerTester_i32);
@@ -2853,10 +2856,10 @@ impl BufferedRawMachineAssemblerTester<f64> {
         RawMachineAssemblerTester_i32::Generate(this as *mut RawMachineAssemblerTester_i32)
     }
 
-    // The BufferedRawMachineAssemblerTester adds a Store node to the IR graph
-    // to store the graph's return value in memory. The memory address for the
-    // Store node is provided as a parameter. By storing the return value in
-    // memory it is possible to return 64 bit values.
+    /// The BufferedRawMachineAssemblerTester adds a Store node to the IR graph
+    /// to store the graph's return value in memory. The memory address for the
+    /// Store node is provided as a parameter. By storing the return value in
+    /// memory it is possible to return 64 bit values.
     #[inline]
     pub unsafe fn compiler_Return_Node_ptr_06f15(this: *mut Self, input: *mut Node) {
         if MachineTypeForC_f64().IsTagged() {
@@ -5625,14 +5628,14 @@ impl BufferedRawMachineAssemblerTester<*mut rt::c_void> {
 }
 
 impl<ReturnType: Copy> BufferedRawMachineAssemblerTester<ReturnType> {
-    // The BufferedRawMachineAssemblerTester does not pass parameters directly
-    // to the constructed IR graph. Instead it passes a pointer to the parameter
-    // to the IR graph, and adds Load nodes to the IR graph to load the
-    // parameters from memory. Thereby it is possible to pass 64 bit parameters
-    // to the IR graph.
+    /// The BufferedRawMachineAssemblerTester does not pass parameters directly
+    /// to the constructed IR graph. Instead it passes a pointer to the parameter
+    /// to the IR graph, and adds Load nodes to the IR graph to load the
+    /// parameters from memory. Thereby it is possible to pass 64 bit parameters
+    /// to the IR graph.
     #[inline]
     pub unsafe fn Parameter(this: *mut Self, index: usize) -> *mut Node {
-        let _cmp = CmpGTImpl_usize_usize(size_of::<[i8; 4]>(), index);
+        let _cmp = CmpGTImpl_usize_usize(rt::len(&raw const (*this).parameter_nodes_), index);
         rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(parameter_nodes_))) > index");
         *(&raw mut (*this).parameter_nodes_ as *mut *mut Node).add(index)
     }
@@ -5883,14 +5886,14 @@ impl BufferedRawMachineAssemblerTester_void {
         RawMachineAssemblerTester_void::Generate(this as *mut RawMachineAssemblerTester_void)
     }
 
-    // The BufferedRawMachineAssemblerTester does not pass parameters directly
-    // to the constructed IR graph. Instead it passes a pointer to the parameter
-    // to the IR graph, and adds Load nodes to the IR graph to load the
-    // parameters from memory. Thereby it is possible to pass 64 bit parameters
-    // to the IR graph.
+    /// The BufferedRawMachineAssemblerTester does not pass parameters directly
+    /// to the constructed IR graph. Instead it passes a pointer to the parameter
+    /// to the IR graph, and adds Load nodes to the IR graph to load the
+    /// parameters from memory. Thereby it is possible to pass 64 bit parameters
+    /// to the IR graph.
     #[inline]
     pub unsafe fn Parameter(this: *mut Self, index: usize) -> *mut Node {
-        let _cmp = CmpGTImpl_usize_usize(size_of::<[i8; 4]>(), index);
+        let _cmp = CmpGTImpl_usize_usize(rt::len(&raw const (*this).parameter_nodes_), index);
         rt::check!(_cmp, V8_Fatal, c"(sizeof(ArraySizeHelper(parameter_nodes_))) > index");
         *(&raw mut (*this).parameter_nodes_ as *mut *mut Node).add(index)
     }
@@ -5952,11 +5955,11 @@ impl BufferedRawMachineAssemblerTester_void {
 
 pub const CHECK_VALUE: i32 = -1715540530;
 
-// TODO(titzer): use the C-style calling convention, or any register-based
-// calling convention for binop tests.
+/// TODO(titzer): use the C-style calling convention, or any register-based
+/// calling convention for binop tests.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BinopTester<CType, const use_result_buffer: bool> {
+pub struct BinopTester<CType, const USE_RESULT_BUFFER: bool> {
     pub T: *mut RawMachineAssemblerTester_i32,
     pub param0: *mut Node,
     pub param1: *mut Node,
@@ -6155,8 +6158,8 @@ impl<CType: Copy> BinopTester<CType, false> {
     }
 }
 
-// A helper class for testing code sequences that take two int parameters and
-// return an int value.
+/// A helper class for testing code sequences that take two int parameters and
+/// return an int value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Int32BinopTester {
@@ -6174,8 +6177,8 @@ impl Int32BinopTester {
     }
 }
 
-// A helper class for testing code sequences that take two int parameters and
-// return an int value.
+/// A helper class for testing code sequences that take two int parameters and
+/// return an int value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Int64BinopTester {
@@ -6193,8 +6196,8 @@ impl Int64BinopTester {
     }
 }
 
-// A helper class for testing code sequences that take two uint parameters and
-// return an uint value.
+/// A helper class for testing code sequences that take two uint parameters and
+/// return an uint value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Uint32BinopTester {
@@ -6219,8 +6222,8 @@ impl Uint32BinopTester {
     }
 }
 
-// A helper class for testing code sequences that take two float parameters and
-// return a float value.
+/// A helper class for testing code sequences that take two float parameters and
+/// return a float value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float32BinopTester {
@@ -6238,8 +6241,8 @@ impl Float32BinopTester {
     }
 }
 
-// A helper class for testing code sequences that take two double parameters and
-// return a double value.
+/// A helper class for testing code sequences that take two double parameters and
+/// return a double value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float64BinopTester {
@@ -6257,8 +6260,8 @@ impl Float64BinopTester {
     }
 }
 
-// A helper class for integer binary operations. Wraps a machine opcode and
-// provides evaluation routines and the operators.
+/// A helper class for integer binary operations. Wraps a machine opcode and
+/// provides evaluation routines and the operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntBinopWrapper<T> {
@@ -6320,8 +6323,8 @@ impl IntBinopWrapper<usize> {
     }
 }
 
-// A helper class for testing compares. Wraps a machine opcode and provides
-// evaluation routines and the operators.
+/// A helper class for testing compares. Wraps a machine opcode and provides
+/// evaluation routines and the operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompareWrapper {
@@ -6397,10 +6400,10 @@ impl CompareWrapper {
     }
 }
 
-// A small closure class to generate code for a function of two inputs that
-// produces a single output so that it can be used in many different contexts.
-// The {expected()} method should compute the expected output for a given
-// pair of inputs.
+/// A small closure class to generate code for a function of two inputs that
+/// produces a single output so that it can be used in many different contexts.
+/// The {expected()} method should compute the expected output for a given
+/// pair of inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinopGen_i32_vtable {
@@ -6438,8 +6441,8 @@ impl BinopGen_i32 {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// A helper class to generate various combination of input shape combinations
-// and run the generated code to ensure it produces the correct results.
+/// A helper class to generate various combination of input shape combinations
+/// and run the generated code to ensure it produces the correct results.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Int32BinopInputShapeTester {
@@ -6457,7 +6460,7 @@ impl Int32BinopInputShapeTester {
     }
 }
 
-// Mostly same as CHECK_EQ() but customized for compressed tagged values.
+/// Mostly same as CHECK_EQ() but customized for compressed tagged values.
 #[inline]
 pub unsafe fn CheckEq_f64(in_value: f64, out_value: f64) {
     let _cmp = CmpEQImpl_f64_f64(in_value, out_value);
@@ -6518,9 +6521,11 @@ pub unsafe fn CheckEq_void_ptr(in_value: *mut rt::c_void, out_value: *mut rt::c_
     rt::check!(_cmp, V8_Fatal, c"in_value == out_value");
 }
 
-// Specializations for checking the result of compressing store.
+/// Specializations for checking the result of compressing store.
 #[inline]
 pub unsafe fn CheckEq_Tagged_Object(in_value: Tagged_Object, out_value: Tagged_Object) {
+    // Compare only lower 32-bits of the value because tagged load/stores are
+    // 32-bit operations anyway.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(in_value.base.ptr() as u32, out_value.base.ptr() as u32);
     rt::check!(_cmp, V8_Fatal, c"static_cast<Tagged_t>(in_value.ptr()) == static_cast<Tagged_t>(out_value.ptr())");
 }

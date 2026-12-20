@@ -17,6 +17,8 @@ use crate::src::heap::local_heap::LocalHeap;
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 
 impl ParkedMutexGuard {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn ctor_LocalIsolate_ptr(this: *mut Self, local_isolate: *mut LocalIsolate, mutex: *mut Mutex) {
         Self::ctor(this, LocalIsolate::heap(local_isolate), mutex);
@@ -159,9 +161,9 @@ impl<T: Copy>
     }
 }
 
-// Scope that explicitly parks a thread, prohibiting access to the heap and the
-// creation of handles. Do not use this directly! Use the family of
-// ExecuteWhileParked methods, instead.
+/// Scope that explicitly parks a thread, prohibiting access to the heap and the
+/// creation of handles. Do not use this directly! Use the family of
+/// ExecuteWhileParked methods, instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParkedScope {
@@ -189,8 +191,8 @@ impl ParkedScope {
     }
 }
 
-// Scope that explicitly unparks a thread, allowing access to the heap and the
-// creation of handles.
+/// Scope that explicitly unparks a thread, allowing access to the heap and the
+/// creation of handles.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnparkedScope {
@@ -219,8 +221,8 @@ impl UnparkedScope {
     pub unsafe fn dtor(this: *mut Self) { LocalHeap::Park((*this).local_heap_); }
 }
 
-// Scope that explicitly unparks a background thread, allowing access to the
-// heap and the creation of handles. It has no effect on the main thread.
+/// Scope that explicitly unparks a background thread, allowing access to the
+/// heap and the creation of handles. It has no effect on the main thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnparkedScopeIfOnBackground {
@@ -257,8 +259,8 @@ impl UnparkedScopeIfOnBackground {
     }
 }
 
-// Scope that automatically parks the thread while blocking on the given
-// base::Mutex.
+/// Scope that automatically parks the thread while blocking on the given
+/// base::Mutex.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParkedMutexGuard {
@@ -296,8 +298,8 @@ impl ParkedMutexGuardIf {
     }
 }
 
-// A subclass of base::Semaphore that automatically parks the thread while
-// waiting.
+/// A subclass of base::Semaphore that automatically parks the thread while
+/// waiting.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParkingSemaphore {

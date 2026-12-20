@@ -441,6 +441,8 @@ pub unsafe fn RunWasm_Load(execution_tier: TestExecutionTier) {
     rt::check!(_cmp, V8_Fatal, c"0xDEADBEEF == (base::bit_cast<uint32_t>(r.Call(uint64_t{1} << 32))) & 0xFFFFFFFF");
 }
 
+// TODO(clemensb): Test atomic instructions.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test {
@@ -484,9 +486,14 @@ impl RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(clemensb): Test atomic instructions.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_InitExpression(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // TODO(clemensb): Test atomic instructions.
+
+        RunWasm_InitExpression(test_execution_tier::kLiftoff);
+    }
 }
 
 pub static RunWasmMemory64Test_RunWasmLiftoff_InitExpression_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -586,9 +593,14 @@ impl RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(clemensb): Test atomic instructions.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_InitExpression(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // TODO(clemensb): Test atomic instructions.
+
+        RunWasm_InitExpression(test_execution_tier::kTurbofan);
+    }
 }
 
 pub static RunWasmMemory64Test_RunWasmTurbofan_InitExpression_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -651,6 +663,11 @@ pub unsafe fn RunWasm_InitExpression(execution_tier: TestExecutionTier) {
     rt::local!(thrower, ErrorThrower);
     ErrorThrower::ctor(thrower, isolate, c"TestMemory64InitExpression".as_ptr());
     let _thrower = rt::guard(thrower);
+    //
+    //
+    //
+    //
+    //
     let data: [u8; 25] = [
         kWasmMagic as u8,
         (kWasmMagic >> 8) as u8,
@@ -660,22 +677,22 @@ pub unsafe fn RunWasm_InitExpression(execution_tier: TestExecutionTier) {
         (kWasmVersion >> 8) as u8,
         (kWasmVersion >> 16) as u8,
         (kWasmVersion >> 24) as u8,
-        kMemorySectionCode as u8,
+        /* maximum size */ kMemorySectionCode as u8,
         4,
         (1i32 & ((1 << 7) - 1)) as u8,
-        kMemory64WithMaximum,
-        1,
+        /* type */ kMemory64WithMaximum,
+        /* initial size */ 1,
         2,
-        kDataSectionCode as u8,
+        /* data bytes */ kDataSectionCode as u8,
         9,
         (1i32 & ((1 << 7) - 1)) as u8,
-        0,
+        /* linear memory index */ 0,
         kExprI64Const as u8,
         ((0xFFFFisize & ((1 << 7) - 1)) | 0x80) as u8,
         (((0xFFFFisize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
         ((0xFFFFisize >> 14) & ((1 << 7) - 1)) as u8,
-        kExprEnd as u8,
-        (1i32 & ((1 << 7) - 1)) as u8,
+        /* destination offset */ kExprEnd as u8,
+        /* source size */ (1i32 & ((1 << 7) - 1)) as u8,
         b'c',
     ];
     CompileAndInstantiateForTesting(isolate, thrower, base_VectorOf_T_256_28c37::<u8, 25>(&raw const data));
@@ -1175,6 +1192,7 @@ pub unsafe fn RunWasm_MemoryGrow(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"-1 == r.Call(int64_t{1} << 63)");
+    // Above the maximum of 13.
     let _cmp = CmpEQImpl_i32_isize(
         -1,
         wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(
@@ -1183,6 +1201,7 @@ pub unsafe fn RunWasm_MemoryGrow(execution_tier: TestExecutionTier) {
         ),
     );
     rt::check!(_cmp, V8_Fatal, c"-1 == r.Call(6)");
+    // Just at the maximum of 13.
     let _cmp = CmpEQImpl_i32_isize(
         8,
         wasm_CommonWasmRunner_ed68f::<isize, isize>::wasm_Call_isize_553a5(

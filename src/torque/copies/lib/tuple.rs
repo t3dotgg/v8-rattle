@@ -164,7 +164,7 @@ impl tuple_usize_string {
         );
     }
 
-    // Copy and move constructors (including the allocator_arg_t variants)
+    /// Copy and move constructors (including the allocator_arg_t variants)
     #[inline]
     pub unsafe fn __Cr_ctor_tuple_usize_string_ref_9d393(this: *mut Self, p1: *const Self) {
         __tuple_impl_8d0e::__Cr_ctor___tuple_impl_8d0e_ref_e4f64(&raw mut (*this).__base_, &raw const (*p1).__base_);
@@ -177,7 +177,7 @@ impl tuple_usize_string {
 }
 
 impl tuple_usize_ref_string_ref {
-    // tuple(const T&...) constructors (including allocator_arg_t variants)
+    /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn new__And_0_usize_ref_string_ref_596(__t: *mut usize, __t_2: *mut string) -> Self {
         Self {
@@ -223,6 +223,8 @@ impl tuple_usize_ref___ignore_type_ref {
     }
 }
 
+// get
+
 #[inline]
 pub unsafe fn get_0_usize_ref_string_ref(__t: *mut tuple_usize_ref_string_ref) -> *mut usize {
     __Cr___tuple_leaf_ee905::<0, *mut usize>::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_usize_ref_0)
@@ -252,6 +254,8 @@ pub unsafe fn get_0_usize_string_1094(__t: *const tuple_usize_string) -> *const 
 pub unsafe fn get_0_usize_string_1102(__t: *mut tuple_usize_string) -> *mut usize {
     __Cr___tuple_leaf_ee905::<0, usize>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_usize_0)
 }
+
+// tie
 
 #[inline]
 pub unsafe fn tie_usize_string(__t: *mut usize, __t_2: *mut string) -> tuple_usize_ref_string_ref {

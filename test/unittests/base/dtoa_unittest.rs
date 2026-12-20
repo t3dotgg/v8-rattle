@@ -51,8 +51,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Removes trailing '0' digits (modifies {representation}). Can create an empty
-// string if all digits are 0.
+/// Removes trailing '0' digits (modifies {representation}). Can create an empty
+/// string if all digits are 0.
 pub unsafe fn TrimRepresentation(representation: *mut i8) {
     let mut len: usize = rt::strlen(representation);
     while len > 0 && *representation.add(len.wrapping_sub(1)) as u8 == b'0' {
@@ -745,6 +745,7 @@ impl DtoaTest_DtoaGayShortest_Test {
                 &raw mut length,
                 &raw mut point,
             );
+            // All precomputed numbers are positive.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, sign);
             rt::check!(_cmp, V8_Fatal, c"0 == sign");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(current_test.decimal_point, point);
@@ -872,6 +873,7 @@ impl DtoaTest_DtoaGayFixed_Test {
                 &raw mut length,
                 &raw mut point,
             );
+            // All precomputed numbers are positive.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, sign);
             rt::check!(_cmp, V8_Fatal, c"0 == sign");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(current_test.decimal_point, point);
@@ -1002,6 +1004,7 @@ impl DtoaTest_DtoaGayPrecision_Test {
                 &raw mut length,
                 &raw mut point,
             );
+            // All precomputed numbers are positive.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, sign);
             rt::check!(_cmp, V8_Fatal, c"0 == sign");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(current_test.decimal_point, point);

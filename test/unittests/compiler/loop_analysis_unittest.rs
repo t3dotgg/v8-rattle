@@ -109,7 +109,7 @@ pub unsafe fn start_kStore() {
 
 pub const kNumLeafs: i32 = 4;
 
-// A helper for all tests dealing with LoopFinder.
+/// A helper for all tests dealing with LoopFinder.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopFinderTester {
@@ -243,6 +243,7 @@ impl LoopFinderTester {
             c"header_count == static_cast<int>(loop->HeaderSize())"
         );
         for i in 0..header_count {
+            // Each header node should be in the loop.
             let _cmp = base_CmpEQImpl_T_T_424_a67a9::<LoopTree_Loop>(
                 loop_,
                 LoopTree::ContainingLoop(tree, *header.offset(i as isize)),
@@ -254,6 +255,7 @@ impl LoopFinderTester {
         rt::check!(_cmp, V8_Fatal, c"body_count == static_cast<int>(loop->BodySize())");
         // TODO(turbofan): O(n^2) set equivalence in this test.
         for i in 0..body_count {
+            // Each body node should be contained in the loop.
             rt::check!(
                 LoopTree::Contains(tree, loop_, *body.offset(i as isize)),
                 V8_Fatal,
@@ -627,8 +629,8 @@ impl LoopAnalysisTest {
         }
     }
 
-    // Generates a triply-nested loop with extra edges between the phis and
-    // conditions according to the edge choice parameters.
+    /// Generates a triply-nested loop with extra edges between the phis and
+    /// conditions according to the edge choice parameters.
     #[inline]
     pub unsafe fn RunEdgeMatrix3(
         this: *mut Self,
@@ -642,6 +644,7 @@ impl LoopAnalysisTest {
         c3b: i32,
         c3c: i32,
     ) {
+        // line break
         rt::local!(t, LoopFinderTester);
         LoopFinderTester::ctor(
             t,
@@ -766,6 +769,8 @@ impl LoopAnalysisTest {
             exit1,
         );
         TFGraph::SetEnd(&raw mut (*t).graph, ret_);
+        // Mutate the graph according to the edge choices.
+
         let mut o1: [*mut Node; 1] = [(*t).one];
         let mut o2: [*mut Node; 3] = [(*t).one, phi1, cond1];
         let mut o3: [*mut Node; 5] = [(*t).one, phi1, cond1, phi2, cond2];
@@ -780,6 +785,8 @@ impl LoopAnalysisTest {
         Node::ReplaceUses(p1c, *(&raw mut l2 as *mut *mut Node).offset(c1c as isize));
         Node::ReplaceUses(p2c, *(&raw mut l3 as *mut *mut Node).offset(c2c as isize));
         Node::ReplaceUses(p3c, *(&raw mut l3 as *mut *mut Node).offset(c3c as isize));
+        // Run the tests and verify loop structure.
+
         let mut chain: [*mut Node; 3] = [loop1, loop2, loop3];
         LoopFinderTester::CheckNestedLoops(t, &raw mut chain as *mut *mut Node, 3);
         let mut header1: [*mut Node; 2] = [loop1, phi1];
@@ -796,7 +803,7 @@ impl LoopAnalysisTest {
         LoopFinderTester::CheckLoop(t, &raw mut header3 as *mut *mut Node, 2, &raw mut body3 as *mut *mut Node, 3);
     }
 
-    // Runs all combinations with a fixed {i}.
+    /// Runs all combinations with a fixed {i}.
     #[inline]
     pub unsafe fn RunEdgeMatrix3_i(this: *mut Self, i: i32) {
         for a in 0..1i32 {
@@ -941,11 +948,11 @@ impl LoopAnalysisTest {
                 CommonOperatorBuilder::IfFalse(&raw mut (*t).common),
                 branch,
             );
-            *nodes.offset(i.wrapping_mul(5) as isize) = exit;
-            *nodes.offset(i.wrapping_mul(5).wrapping_add(1) as isize) = loop_;
-            *nodes.offset(i.wrapping_mul(5).wrapping_add(2) as isize) = phi;
-            *nodes.offset(i.wrapping_mul(5).wrapping_add(3) as isize) = branch;
-            *nodes.offset(i.wrapping_mul(5).wrapping_add(4) as isize) = if_true;
+            *nodes.offset(i.wrapping_mul(5) as isize) = exit; // outside
+            *nodes.offset(i.wrapping_mul(5).wrapping_add(1) as isize) = loop_; // header
+            *nodes.offset(i.wrapping_mul(5).wrapping_add(2) as isize) = phi; // header
+            *nodes.offset(i.wrapping_mul(5).wrapping_add(3) as isize) = branch; // body
+            *nodes.offset(i.wrapping_mul(5).wrapping_add(4) as isize) = if_true; // body
             if !outer.is_null() {
                 // inner loop.
                 Node::ReplaceInput(outer, 1, exit);
@@ -964,7 +971,7 @@ impl LoopAnalysisTest {
             outer = loop_;
             entry = if_true;
         }
-        Node::ReplaceInput(outer, 1, entry);
+        Node::ReplaceInput(outer, 1, entry); // innermost loop.
         // Verify loops.
         for i in 0..count {
             let k = i.wrapping_mul(5);
@@ -2941,14 +2948,14 @@ impl LoopAnalysisTest_LaMultipleExit1_Test {
                 merge_count = v_3.wrapping_add(1);
                 *(merge as *mut *mut Node).offset(v_3 as isize) = exit;
             }
-            Node::ReplaceInput(loop_, 1, last);
+            Node::ReplaceInput(loop_, 1, last); // form loop backedge.
             let end = TFGraph::NewNode_i32(
                 &raw mut (*t).graph,
                 CommonOperatorBuilder::Merge(&raw mut (*t).common, i),
                 i,
                 merge as *const *mut Node,
                 false,
-            );
+            ); // form exit.
             TFGraph::SetEnd(&raw mut (*t).graph, end);
             let mut h: [*mut Node; 1] = [loop_];
             LoopFinderTester::CheckLoop(t, &raw mut h as *mut *mut Node, 1, body as *mut *mut Node, body_count);
@@ -3867,6 +3874,7 @@ impl LoopAnalysisTest_LaEdgeMatrix2_4_Test {
     pub unsafe fn dtor(this: *mut Self) { LoopAnalysisTest::dtor(this as *mut LoopAnalysisTest); }
 }
 
+/// Test all possible legal triply-nested loops with conditions and phis.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopAnalysisTest_LaEdgeMatrix3_0_Test {
@@ -3908,6 +3916,7 @@ impl LoopAnalysisTest_LaEdgeMatrix3_0_Test {
         LoopAnalysisTest::ctor(this as *mut LoopAnalysisTest);
         *(this as *mut *const rt::Table) =
             &raw const LoopAnalysisTest_LaEdgeMatrix3_0_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test all possible legal triply-nested loops with conditions and phis.
     }
 
     pub unsafe fn TestBody(this: *mut Self) { LoopAnalysisTest::RunEdgeMatrix3_i(this as *mut LoopAnalysisTest, 0); }

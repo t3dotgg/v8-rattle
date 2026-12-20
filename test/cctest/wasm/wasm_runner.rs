@@ -26,7 +26,7 @@ impl WasmRunner_i32_i32_i32 {
         CommonWasmRunner_i32_i32_i32::dtor(this as *mut CommonWasmRunner_i32_i32_i32);
     }
 
-    // If the caller does not provide an isolate, use CcTest's main isolate.
+    /// If the caller does not provide an isolate, use CcTest's main isolate.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, execution_tier: TestExecutionTier) {
         CommonWasmRunner_i32_i32_i32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_85029(

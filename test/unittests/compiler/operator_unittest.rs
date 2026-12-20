@@ -2004,7 +2004,7 @@ impl OperatorTest_TestOpParameter_Operator1double_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut values: [f64; 5] = [7777.5, -66.0, 0.0, 11.0, 0.1];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const values) {
             {
                 rt::local!(op, Operator1_f64);
                 Operator1_f64::ctor_f64(
@@ -2129,9 +2129,10 @@ impl OperatorTest_TestOpParameter_Operator1float_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // thanks C++.
         let mut values: [f32; 5] = [7777.5f64 as f32, -66.0, 0.0, 11.0, 0.1f64 as f32];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(&raw const values) {
             {
                 rt::local!(op, Operator1_f32);
                 Operator1_f32::ctor(
@@ -2258,7 +2259,7 @@ impl OperatorTest_TestOpParameter_Operator1int_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut values: [i32; 6] = [7777, -66, 0, 11, 1, 0x666AFF];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(&raw const values) {
             {
                 rt::local!(op, Operator1_i32);
                 Operator1_i32::ctor_i32(

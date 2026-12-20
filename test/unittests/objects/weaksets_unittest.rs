@@ -499,6 +499,7 @@ impl WeakSetsTest_WeakSet_Shrinking_Test {
         let weakset = DirectHandle::<JSWeakSet>::internal_new_T_674_f08ef(WeakSetsTest::AllocateJSWeakSet(
             this as *mut WeakSetsTest,
         ));
+        // Check initial capacity.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             32,
             HashTableBase::Capacity(
@@ -556,6 +557,7 @@ impl WeakSetsTest_WeakSet_Shrinking_Test {
                 );
             }
         }
+        // Check increased capacity.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             128,
             HashTableBase::Capacity(
@@ -569,6 +571,7 @@ impl WeakSetsTest_WeakSet_Shrinking_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"128 == Cast<EphemeronHashTable>(weakset->table())->Capacity()");
+        // Force a full GC.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             32,
             HashTableBase::NumberOfElements(
@@ -622,6 +625,7 @@ impl WeakSetsTest_WeakSet_Shrinking_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"32 == Cast<EphemeronHashTable>(weakset->table())->NumberOfDeletedElements()");
+        // Check shrunk capacity.
         let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
             32,
             HashTableBase::Capacity(
@@ -700,6 +704,8 @@ impl WeakSetsTest_WeakSet_Shrinking_Test {
     pub unsafe fn dtor(this: *mut Self) { WeakSetsTest::dtor(this as *mut WeakSetsTest); }
 }
 
+/// Test that weak set values on an evacuation candidate which are not reachable
+/// by other paths are correctly recorded in the slots buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakSetsTest_WeakSet_Regress2060a_Test {
@@ -741,7 +747,7 @@ impl WeakSetsTest_WeakSet_Regress2060a_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
@@ -825,6 +831,7 @@ impl WeakSetsTest_WeakSet_Regress2060a_Test {
                 );
             }
         }
+        // Force compacting garbage collection.
         rt::check!((*v8_flags.p()).compact_on_every_full_gc.to_bool(), V8_Fatal, c"v8_flags.compact_on_every_full_gc");
         // We need to invoke GC without stack, otherwise no compaction is performed.
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
@@ -838,6 +845,8 @@ impl WeakSetsTest_WeakSet_Regress2060a_Test {
         WeakSetsTest::ctor(this as *mut WeakSetsTest);
         *(this as *mut *const rt::Table) =
             &raw const WeakSetsTest_WeakSet_Regress2060a_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that weak set values on an evacuation candidate which are not reachable
+        // by other paths are correctly recorded in the slots buffer.
     }
 }
 
@@ -895,6 +904,8 @@ impl WeakSetsTest_WeakSet_Regress2060a_Test {
     pub unsafe fn dtor(this: *mut Self) { WeakSetsTest::dtor(this as *mut WeakSetsTest); }
 }
 
+/// Test that weak set keys on an evacuation candidate which are reachable by
+/// other strong paths are correctly recorded in the slots buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakSetsTest_WeakSet_Regress2060b_Test {
@@ -936,7 +947,7 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).compact_on_every_full_gc, true);
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
@@ -968,13 +979,10 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
         let first_page: *mut NormalPage = PagedSpaceBase::first_page(this_1);
         TestWithHeapInternals::SimulateFullSpace(Heap::old_space(heap) as *mut PagedSpace);
         // Fill up weak set with keys on an evacuation candidate.
-        let mut keys: [Handle<JSObject>; 32] = {
-            rt::local!(v_2, [Handle<JSObject>; 32]);
-            rt::construct_array(v_2 as *mut Handle<JSObject>, 32usize, |e_3| *e_3 = Handle::<JSObject>::new());
-            *v_2
-        };
+        rt::local!(keys, [Handle<JSObject>; 32]);
+        rt::construct_array(keys as *mut Handle<JSObject>, rt::len(keys), |e_2| *e_2 = Handle::<JSObject>::new());
         for i in 0..32i32 {
-            *(&raw mut keys as *mut Handle<JSObject>).offset(i as isize) = Factory::NewJSObject(
+            *(keys as *mut Handle<JSObject>).offset(i as isize) = Factory::NewJSObject(
                 factory,
                 function,
                 allocation_type::kOld,
@@ -982,7 +990,7 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
             );
             rt::check!(
                 !HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                    (*(&raw mut keys as *mut Handle<JSObject>).offset(i as isize)).internal_op_deref_const_a21ff().base
+                    (*(keys as *mut Handle<JSObject>).offset(i as isize)).internal_op_deref_const_a21ff().base
                 ),
                 V8_Fatal,
                 c"!HeapLayout::InYoungGeneration(*keys[i])"
@@ -991,9 +999,8 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
                 !BasePage::Contains(
                     first_page as *const BasePage,
                     HeapObject::address(
-                        (*(&raw mut keys as *mut Handle<JSObject>).offset(i as isize))
-                            .internal_op_arrow_const_e867b()
-                            .op_arrow() as *const HeapObject
+                        (*(keys as *mut Handle<JSObject>).offset(i as isize)).internal_op_arrow_const_e867b().op_arrow()
+                            as *const HeapObject
                     )
                 ),
                 V8_Fatal,
@@ -1012,10 +1019,7 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
             );
             let hash = Object::GetOrCreateHash(
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    (*(&raw mut keys as *mut Handle<JSObject>).offset(i as isize))
-                        .internal_op_deref_const_a21ff()
-                        .base
-                        .base,
+                    (*(keys as *mut Handle<JSObject>).offset(i as isize)).internal_op_deref_const_a21ff().base.base,
                 ),
                 WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
                     this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
@@ -1025,12 +1029,14 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
             JSWeakCollection::Set(
                 DirectHandle::<JSWeakCollection>::new_T_669::<JSWeakSet>(weakset),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(
-                    *(&raw mut keys as *mut Handle<JSObject>).offset(i as isize),
+                    *(keys as *mut Handle<JSObject>).offset(i as isize),
                 ),
                 DirectHandle::<Object>::new_T_669::<Smi>(smi),
                 hash,
             );
         }
+        // Force compacting garbage collection. The subsequent collections are used
+        // to verify that key references were actually updated.
         rt::check!((*v8_flags.p()).compact_on_every_full_gc.to_bool(), V8_Fatal, c"v8_flags.compact_on_every_full_gc");
         // We need to invoke GC without stack, otherwise no compaction is performed.
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
@@ -1046,6 +1052,8 @@ impl WeakSetsTest_WeakSet_Regress2060b_Test {
         WeakSetsTest::ctor(this as *mut WeakSetsTest);
         *(this as *mut *const rt::Table) =
             &raw const WeakSetsTest_WeakSet_Regress2060b_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that weak set keys on an evacuation candidate which are reachable by
+        // other strong paths are correctly recorded in the slots buffer.
     }
 }
 

@@ -23,6 +23,10 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId,
 use crate::third_party::inspector_protocol::crdtp::status::{Status, error};
 use crate::third_party::inspector_protocol::crdtp::status_test_support::{StatusIs, StatusIsOk};
 
+// =============================================================================
+// Status and Error codes
+// =============================================================================
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusTest_StatusToASCIIString_Test {
@@ -63,6 +67,9 @@ impl StatusTest_StatusToASCIIString_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const StatusTest_StatusToASCIIString_Test_VTABLE.0.0.slots as *const rt::Table;
+        // =============================================================================
+        // Status and Error codes
+        // =============================================================================
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

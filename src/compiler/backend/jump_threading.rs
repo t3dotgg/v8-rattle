@@ -66,7 +66,7 @@ impl JumpThreadingState {
                 &raw const to,
             );
             *ZoneVector::<RpoNumber>::op_index((*this).result, to.ToInt() as usize) = Self::onstack(this);
-            pop = false;
+            pop = false; // recurse.
         } else if to_to.op_eq(Self::onstack(this)) {
             if FlagValues::trace_turbo_jt.to_bool() {
                 PrintF(c"  fw %d -> %d (cycle)\n".as_ptr(), rt::va!(from.ToInt(), to.ToInt()));
@@ -224,6 +224,8 @@ impl GapJumpRecord {
 }
 
 impl JumpThreading {
+    /// Compute the forwarding map of basic blocks to their ultimate destination.
+    /// Returns {true} if there is at least one block that is forwarded.
     pub unsafe fn ComputeForwarding(
         local_zone: *mut Zone,
         result: *mut ZoneVector<RpoNumber>,
@@ -258,6 +260,7 @@ impl JumpThreading {
                         state.stack as *mut stack_RpoNumber_ZoneDeque_RpoNumber,
                     ),
                 );
+                // Process the instructions in a block up to a non-empty instruction.
                 if FlagValues::trace_turbo_jt.to_bool() {
                     PrintF(
                         c"jt [%d] B%d\n".as_ptr(),
@@ -315,15 +318,18 @@ impl JumpThreading {
                         >(Instruction::opcode(instr))
                             != kFlags_none
                         {
+                            // can't skip instructions with flags continuations.
                             if FlagValues::trace_turbo_jt.to_bool() {
                                 PrintF(c"  flags\n".as_ptr(), rt::va!());
                             }
                         } else if Instruction::IsNop(instr) {
+                            // skip nops.
                             if FlagValues::trace_turbo_jt.to_bool() {
                                 PrintF(c"  nop\n".as_ptr(), rt::va!());
                             }
                             break 'next;
                         } else if Instruction::arch_opcode(instr) == kArchJmp {
+                            // try to forward the jump instruction.
                             if FlagValues::trace_turbo_jt.to_bool() {
                                 PrintF(c"  jmp\n".as_ptr(), rt::va!());
                             }
@@ -370,8 +376,11 @@ impl JumpThreading {
                                     fw = empty_no_deconstruct_frame_return_block;
                                 }
                             }
-                        } else if FlagValues::trace_turbo_jt.to_bool() {
-                            PrintF(c"  other\n".as_ptr(), rt::va!());
+                        } else {
+                            // can't skip other instructions.
+                            if FlagValues::trace_turbo_jt.to_bool() {
+                                PrintF(c"  other\n".as_ptr(), rt::va!());
+                            }
                         }
                         break 'outer;
                     }
@@ -400,6 +409,8 @@ impl JumpThreading {
         state.forwarded
     }
 
+    /// Rewrite the instructions to forward jumps and branches.
+    /// May also negate some branches.
     pub unsafe fn ApplyForwarding(
         local_zone: *mut Zone,
         result: *const ZoneVector<RpoNumber>,
@@ -438,6 +449,7 @@ impl JumpThreading {
                 while instr_idx < InstructionBlock::code_end(block) {
                     let instr = InstructionSequence::InstructionAt(code, instr_idx);
                     if Instruction::arch_opcode(instr) == kArchJmp || Instruction::arch_opcode(instr) == kArchRet {
+                        // Overwrite a redundant jump with a nop.
                         if FlagValues::trace_turbo_jt.to_bool() {
                             PrintF(c"jt-fw nop @%d\n".as_ptr(), rt::va!(instr_idx));
                         }
@@ -489,8 +501,8 @@ impl JumpThreading {
     }
 }
 
-// Forwards jumps to empty basic blocks that end with a second jump to the
-// destination of the second jump, transitively.
+/// Forwards jumps to empty basic blocks that end with a second jump to the
+/// destination of the second jump, transitively.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreading {

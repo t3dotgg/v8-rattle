@@ -75,8 +75,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// A helper for generating predictable but unique argument values that
-// are easy to debug (e.g. with misaligned stacks).
+/// A helper for generating predictable but unique argument values that
+/// are easy to debug (e.g. with misaligned stacks).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PredictableInputValues {
@@ -8720,6 +8720,11 @@ pub unsafe fn RunWasm_Run_JSSelectAlign_10(execution_tier: TestExecutionTier) {
     RunJSSelectAlignTest(execution_tier, 10, 10);
 }
 
+// Set up a test with an import, so we can return call it.
+// Create a javascript function that returns left or right arguments
+// depending on the value of the third argument
+// function (a,b,c){ if(c)return a; return b; }
+
 pub unsafe fn RunPickerTest(tier: TestExecutionTier, indirect: bool) {
     let isolate = WasmExecutionTestBase::InitIsolateOnce();
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -8749,7 +8754,7 @@ pub unsafe fn RunPickerTest(tier: TestExecutionTier, indirect: bool) {
         TestingModuleBuilder::AddIndirectFunctionTable(
             WasmRunnerBase::builder(r as *mut WasmRunnerBase),
             &raw mut indirect_function_table as *const u16,
-            size_of::<[i8; 1]>() as u32,
+            rt::len(&raw const indirect_function_table) as u32,
             kWasmFuncRef.base.to_ValueType(),
         );
         WasmFunctionCompiler::Build_initializer_list_const_u8(

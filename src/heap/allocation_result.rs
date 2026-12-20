@@ -21,8 +21,8 @@ pub mod allocation_origin {
     pub const kNumberOfAllocationOrigins: i32 = kLastAllocationOrigin + 1;
 }
 
-// The result of an allocation attempt. Either represents a successful
-// allocation that can be turned into an object or a failed attempt.
+/// The result of an allocation attempt. Either represents a successful
+/// allocation that can be turned into an object or a failed attempt.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationResult {
@@ -36,8 +36,8 @@ impl AllocationResult {
     #[inline]
     pub unsafe fn FromObject(heap_object: Tagged_HeapObject) -> Self { Self::new_Tagged_HeapObject(heap_object) }
 
-    // Empty constructor creates a failed result. The callsite determines which
-    // GC to invoke based on the requested allocation.
+    /// Empty constructor creates a failed result. The callsite determines which
+    /// GC to invoke based on the requested allocation.
     #[inline]
     pub unsafe fn new() -> Self { Self { object_: Tagged_HeapObject::new() } }
 

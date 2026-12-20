@@ -800,6 +800,8 @@ impl pair<u32, MockAvailableExpression> {
     }
 }
 
+// [pairs.spec], specialized algorithms
+
 #[inline]
 pub unsafe fn op_eq_const_Key_Key_const_Key_Key(
     __x: *const pair<InterpreterState_Key, InterpreterState_Key>,

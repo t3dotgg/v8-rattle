@@ -6,7 +6,7 @@
 
 pub const kInvalidThreadCacheIndex: usize = usize::MAX;
 
-// Static only struct, working as a wrapper of internal::ThreadCache.
+/// Static only struct, working as a wrapper of internal::ThreadCache.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadCache {

@@ -268,6 +268,7 @@ impl UsePosition {
 }
 
 impl LifetimePosition {
+    /// APIs to aid debugging. For general-stream APIs, use operator<<.
     pub unsafe fn Print(this: *const Self) {
         {
             rt::temp!(t_1, StdoutStream);
@@ -332,6 +333,7 @@ impl LiveRange {
         DoubleEndedSplitVector::<UseInterval>::Append(&raw mut (*this).intervals_, zone, (*(*this).next_).intervals_);
         // `start_` doesn't change.
         (*this).end_ = (*(*this).next_).end_;
+        // Merge use positions.
         let _cmp = base_CmpEQImpl_T_T_424_b1ce5::<*mut UsePosition>(
             (*this).positions_span_.end(),
             (*(*this).next_).positions_span_.begin(),
@@ -375,6 +377,8 @@ impl LiveRange {
         }
     }
 
+    /// Returns false when no register is hinted, otherwise sets register_index.
+    /// Uses {current_hint_position_index_} as a cache, and tries to update it.
     pub unsafe fn RegisterFromFirstHint(this: *mut Self, register_index: *mut i32) -> bool {
         if (*this).current_hint_position_index_ == (*this).positions_span_.size() {
             return false;
@@ -399,6 +403,8 @@ impl LiveRange {
         pos_it != (*this).positions_span_.end()
     }
 
+    /// Returns use position in this live range that follows both start
+    /// and last processed use position.
     pub unsafe fn NextUsePosition(this: *const Self, start: LifetimePosition) -> *const *mut UsePosition {
         lower_bound_0c99(
             (*this).positions_span_.cbegin(),
@@ -423,6 +429,8 @@ impl LiveRange_NextUsePosition_Lambda {
 }
 
 impl LiveRange {
+    /// Returns use position for which register is beneficial in this live
+    /// range and which follows both start and last processed use position
     pub unsafe fn NextUsePositionRegisterIsBeneficial(this: *const Self, start: LifetimePosition) -> *mut UsePosition {
         let use_pos_it =
             __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__ca2dd(
@@ -446,6 +454,8 @@ impl LiveRange_NextUsePositionRegisterIsBeneficial_Lambda {
 }
 
 impl LiveRange {
+    /// Returns lifetime position for which register is beneficial in this live
+    /// range and which follows both start and last processed use position.
     pub unsafe fn NextLifetimePositionRegisterIsBeneficial(
         this: *const Self,
         start: *const LifetimePosition,
@@ -457,6 +467,8 @@ impl LiveRange {
         UsePosition::pos(next_use)
     }
 
+    /// Returns use position for which spilling is detrimental in this live
+    /// range and which follows both start and last processed use position
     pub unsafe fn NextUsePositionSpillDetrimental(this: *const Self, start: LifetimePosition) -> *mut UsePosition {
         let use_pos_it =
             __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__85ca4(
@@ -482,6 +494,8 @@ impl LiveRange_NextUsePositionSpillDetrimental_Lambda {
 }
 
 impl LiveRange {
+    /// Returns use position for which register is required in this live
+    /// range and which follows both start and last processed use position
     pub unsafe fn NextRegisterPosition(this: *const Self, start: LifetimePosition) -> *mut UsePosition {
         let use_pos_it =
             __Cr_find_if_const_UsePosition_ptr_ptr_Lambda_UsePosition_ptr_ptr_UsePosition_ptr_ptr_Lambda__32a74(
@@ -507,6 +521,7 @@ impl LiveRange_NextRegisterPosition_Lambda {
 }
 
 impl LiveRange {
+    /// Can this live range be spilled at this position.
     pub unsafe fn CanBeSpilled(this: *const Self, pos: LifetimePosition) -> bool {
         // We cannot spill a live range that has a use requiring a register
         // at the current or the immediate next position.
@@ -576,6 +591,12 @@ impl LiveRange {
         }
     }
 
+    /// Splits this live range and links the resulting ranges together.
+    /// Returns the child, which starts at position.
+    /// All uses following the given position will be moved from this
+    /// live range to the result live range.
+    /// The current range will terminate at position, while result will start from
+    /// position.
     pub unsafe fn SplitAt(this: *mut Self, position: LifetimePosition, zone: *mut Zone) -> *mut Self {
         let _cmp = CmpLTImpl_8a3e(Self::Start(this), position);
         rt::check!(_cmp, V8_Fatal, c"Start() < position");
@@ -583,6 +604,8 @@ impl LiveRange {
         rt::check!(_cmp, V8_Fatal, c"End() > position");
         let new_id = TopLevelLiveRange::GetNextChildId(Self::TopLevel(this));
         let result = Zone::New_LiveRange(zone, new_id, Self::representation(this), Self::TopLevel(this));
+        // Partition original use intervals to the two live ranges.
+
         // Find the first interval that ends after the position. (This either needs
         // to be split or completely belongs to the split-off LiveRange.)
         let mut split_interval = upper_bound_UseInterval_ptr_48cd(
@@ -712,8 +735,7 @@ impl LiveRange {
             if !UsePosition::HasOperand(pos) {
                 continue;
             }
-            let on_1 = UsePosition::type_(pos);
-            match on_1 {
+            match UsePosition::type_(pos) {
                 use_position_type::kRequiresSlot => {
                     InstructionOperand::ReplaceWith(UsePosition::operand(pos), spill_op);
                 }
@@ -727,11 +749,11 @@ impl LiveRange {
         }
     }
 
-    // This implements an ordering on live ranges so that they are ordered by their
-    // start positions.  This is needed for the correctness of the register
-    // allocation algorithm.  If two live ranges start at the same offset then there
-    // is a tie breaker based on where the value is first used.  This part of the
-    // ordering is merely a heuristic.
+    /// This implements an ordering on live ranges so that they are ordered by their
+    /// start positions.  This is needed for the correctness of the register
+    /// allocation algorithm.  If two live ranges start at the same offset then there
+    /// is a tie breaker based on where the value is first used.  This part of the
+    /// ordering is merely a heuristic.
     pub unsafe fn ShouldBeAllocatedBefore(this: *const Self, other: *const Self) -> bool {
         let start = Self::Start(this);
         let other_start = Self::Start(other);
@@ -803,6 +825,7 @@ impl LiveRange {
         while interval as *const UseInterval != DoubleEndedSplitVector::<UseInterval>::end_const(Self::intervals(this))
             && (*interval).start().op_le(position)
         {
+            // The list of `UseInterval`s shall be sorted.
             if UseInterval::Contains(interval, position) {
                 covers = true;
                 break;
@@ -1001,6 +1024,7 @@ impl TopLevelLiveRange {
         );
     }
 
+    /// Writes all moves from spill_move_insertion_locations_ to the schedule.
     pub unsafe fn CommitSpillMoves(this: *mut Self, data: *mut RegisterAllocationData) {
         let sequence = RegisterAllocationData::code(data);
         let zone = InstructionSequence::zone(sequence);
@@ -1015,6 +1039,7 @@ impl TopLevelLiveRange {
         }
     }
 
+    /// Omits any moves from spill_move_insertion_locations_ that can be skipped.
     pub unsafe fn FilterSpillMoves(this: *mut Self, data: *mut RegisterAllocationData) {
         let might_be_duplicated = Self::has_slot_use(this) || LiveRange::spilled(this as *const LiveRange);
         let sequence = RegisterAllocationData::code(data);
@@ -1068,6 +1093,7 @@ impl TopLevelLiveRange {
         (*this).spill_operand_ = operand;
     }
 
+    /// Spill range management.
     pub unsafe fn SetSpillRange(this: *mut Self, spill_range: *mut SpillRange) {
         Self::set_spill_type(this, top_level_live_range_spill_type::kSpillRange);
         *(*this).spill_range_() = spill_range;
@@ -1079,6 +1105,8 @@ impl TopLevelLiveRange {
         AllocatedOperand::new(LocationOperand::STACK_SLOT, LiveRange::representation(this as *const LiveRange), index)
     }
 
+    /// Returns the child `LiveRange` covering the given position, or `nullptr`
+    /// if no such range exists. Uses a binary search.
     pub unsafe fn GetChildCovers(this: *mut Self, pos: LifetimePosition) -> *mut LiveRange {
         let child_it = lower_bound_daba(
             ZoneVector::<*mut LiveRange>::begin(&raw mut (*this).children_),
@@ -1110,6 +1138,7 @@ impl TopLevelLiveRange_GetChildCovers_Lambda {
 }
 
 impl TopLevelLiveRange {
+    /// Shorten the most recently added interval by setting a new start.
     pub unsafe fn ShortenTo(this: *mut Self, start: LifetimePosition) {
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(c"Shorten live range %d to [%d\n".as_ptr(), rt::va!(Self::vreg(this), start.value()));
@@ -1118,6 +1147,7 @@ impl TopLevelLiveRange {
         (*this).start_ = start;
     }
 
+    /// Add a new interval or a new use position to this live range.
     pub unsafe fn EnsureInterval(this: *mut Self, start: LifetimePosition, end: LifetimePosition, zone: *mut Zone) {
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(
@@ -1178,6 +1208,9 @@ impl TopLevelLiveRange {
                 );
                 (*this).start_ = start;
             } else {
+                // Order of instruction's processing (see ProcessInstructions) guarantees
+                // that each new use interval either precedes, intersects with or touches
+                // the last added interval.
                 UseInterval::set_start(
                     first_interval,
                     *min_LifetimePosition(&raw const start, &(*first_interval).start()),
@@ -1216,6 +1249,8 @@ impl TopLevelLiveRange {
             &raw const use_pos,
         );
         (*this).positions_span_ = VectorOf_UsePositionVector_ref(&raw mut (*this).positions_);
+        // We must not have child `LiveRange`s yet (e.g. from splitting), otherwise we
+        // would have to adjust their `positions_span_` as well.
     }
 }
 
@@ -1467,8 +1502,8 @@ impl SpillRange {
     }
 }
 
-// Checks if the `UseInterval`s in `a` intersect with those in `b`.
-// Returns the two intervals that intersected, or `std::nullopt` if none did.
+/// Checks if the `UseInterval`s in `a` intersect with those in `b`.
+/// Returns the two intervals that intersected, or `std::nullopt` if none did.
 pub unsafe fn AreUseIntervalsIntersectingVector(
     mut a: base_Vector_d161b<UseInterval>,
     mut b: base_Vector_d161b<UseInterval>,
@@ -1521,9 +1556,9 @@ impl AreUseIntervalsIntersectingVector_Lambda {
     }
 }
 
-// Used by `LiveRangeBundle`s and `SpillRange`s, hence allow passing different
-// containers of `UseInterval`s, as long as they can be converted to a
-// `base::Vector` (which is essentially just a memory span).
+/// Used by `LiveRangeBundle`s and `SpillRange`s, hence allow passing different
+/// containers of `UseInterval`s, as long as they can be converted to a
+/// `base::Vector` (which is essentially just a memory span).
 pub unsafe fn AreUseIntervalsIntersecting_0d2a(
     a: *const ZoneVector<UseInterval>,
     b: *const ZoneVector<UseInterval>,
@@ -1570,6 +1605,7 @@ impl SpillRange {
                 ZoneVector::<UseInterval>::end(&raw mut (*this).intervals_),
                 &raw const interval,
             );
+            // Since the intervals didn't intersect, they should also be unique.
             ZoneVector::<UseInterval>::insert(&raw mut (*this).intervals_, insert_it, 1, &raw const interval);
         }
         ZoneVector::<UseInterval>::internal_clear_b4641(&raw mut (*other).intervals_);
@@ -1733,6 +1769,7 @@ impl RegisterAllocationData {
                 &std::ptr::null_mut::<TopLevelLiveRange>(),
             );
         }
+        // Eagerly initialize live ranges to avoid repeated null checks.
         let mut i: i32 = 0;
         while i < InstructionSequence::VirtualRegisterCount(code) {
             *ZoneVector::<*mut TopLevelLiveRange>::op_index(&raw mut (*this).live_ranges_, i as usize) =
@@ -1791,6 +1828,7 @@ impl RegisterAllocationData {
         result
     }
 
+    /// Creates a new live range.
     pub unsafe fn NewLiveRange(this: *mut Self, index: i32, rep: MachineRepresentation) -> *mut TopLevelLiveRange {
         Zone::New_TopLevelLiveRange(Self::allocation_zone(this), index, rep, Self::allocation_zone(this))
     }
@@ -1850,14 +1888,14 @@ impl RegisterAllocationData {
         found
     }
 
-    // If a range is defined in a deferred block, we can expect all the range
-    // to only cover positions in deferred blocks. Otherwise, a block on the
-    // hot path would be dominated by a deferred block, meaning it is unreachable
-    // without passing through the deferred block, which is contradictory.
-    // In particular, when such a range contributes a result back on the hot
-    // path, it will be as one of the inputs of a phi. In that case, the value
-    // will be transferred via a move in the Gap::END's of the last instruction
-    // of a deferred block.
+    /// If a range is defined in a deferred block, we can expect all the range
+    /// to only cover positions in deferred blocks. Otherwise, a block on the
+    /// hot path would be dominated by a deferred block, meaning it is unreachable
+    /// without passing through the deferred block, which is contradictory.
+    /// In particular, when such a range contributes a result back on the hot
+    /// path, it will be as one of the inputs of a phi. In that case, the value
+    /// will be transferred via a move in the Gap::END's of the last instruction
+    /// of a deferred block.
     pub unsafe fn RangesDefinedInDeferredStayInDeferred(this: *mut Self) -> bool {
         let live_ranges_size = ZoneVector::<*mut TopLevelLiveRange>::size(Self::live_ranges(this));
         let range_1 = Self::live_ranges(this);
@@ -1866,6 +1904,7 @@ impl RegisterAllocationData {
             ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
         ) {
             let range = *at_1 as *const TopLevelLiveRange;
+            // TODO(neis): crbug.com/831822
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
                 ZoneVector::<*mut TopLevelLiveRange>::size(Self::live_ranges(this)),
@@ -2078,10 +2117,11 @@ impl ConstraintBuilder {
         } else if (*operand).HasFixedFPRegisterPolicy() {
             if !(rep == machine_representation::kFloat16 || rep == machine_representation::kFloat32) {
                 if rep != machine_representation::kFloat64 {
-                    if rep != machine_representation::kSimd128 {
-                        if rep != machine_representation::kSimd256 {
-                            rt::fatal!(V8_Fatal, c"unreachable code");
-                        }
+                    if rep == machine_representation::kSimd128 {
+                        // The ExtractF128 node with lane 0 to Simd128 maybe elided as alias to
+                        // the corresponding Simd256 ymm register on x64.
+                    } else if rep != machine_representation::kSimd256 {
+                        rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                 }
             }
@@ -2107,6 +2147,7 @@ impl ConstraintBuilder {
         }
     }
 
+    /// Phase 1 : insert moves to account for fixed register operands.
     pub unsafe fn MeetRegisterConstraints(this: *mut Self) {
         let range_1 = InstructionSequence::instruction_blocks(Self::code(this));
         for block in rt::values(
@@ -2285,6 +2326,7 @@ impl ConstraintBuilder {
             'next: {
                 let input = Instruction::InputAt(second, i);
                 if (*input).IsImmediate() {
+                    // Ignore immediates.
                     break 'next;
                 }
                 let cur_input = UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(input);
@@ -2435,6 +2477,8 @@ impl ConstraintBuilder {
         }
     }
 
+    /// Phase 2: deconstruct SSA by inserting moves in successors and the headers
+    /// of blocks containing phis.
     pub unsafe fn ResolvePhis(this: *mut Self) {
         // Process the blocks in reverse order.
         let range_1 = Reversed_302a(InstructionSequence::instruction_blocks(Self::code(this)));
@@ -2545,6 +2589,7 @@ impl LiveRangeBuilder {
         live_out
     }
 
+    /// Liveness analysis support.
     pub unsafe fn AddInitialIntervals(this: *mut Self, block: *const InstructionBlock, live_out: *mut SparseBitVector) {
         // Add an interval that includes the entire block to the live range for
         // each live_out value.
@@ -2738,6 +2783,7 @@ impl LiveRangeBuilder {
         Zone::New_UsePosition(Self::allocation_zone(this), pos, operand, hint, hint_type)
     }
 
+    /// Helper methods for building intervals.
     pub unsafe fn Define_void_ptr(
         this: *mut Self,
         position: LifetimePosition,
@@ -2829,6 +2875,7 @@ impl LiveRangeBuilder {
             while i < Instruction::OutputCount(instr) {
                 let output = Instruction::OutputAt(instr, i);
                 if (*output).IsUnallocated() {
+                    // Unsupported.
                     let out_vreg =
                         (*UnallocatedOperand::compiler_cast_InstructionOperand_ptr_cb71e(output)).virtual_register();
                     SparseBitVector::Remove(live, out_vreg);
@@ -2946,6 +2993,7 @@ impl LiveRangeBuilder {
                 'next: {
                     let input = Instruction::InputAt(instr, i);
                     if (*input).IsImmediate() {
+                        // Ignore immediates.
                         break 'next;
                     }
                     let use_pos: LifetimePosition = if (*input).IsUnallocated()
@@ -2978,6 +3026,7 @@ impl LiveRangeBuilder {
             while i < Instruction::TempCount(instr) {
                 'next: {
                     let temp = Instruction::TempAt(instr, i);
+                    // Unsupported.
                     if Instruction::ClobbersTemps(instr) {
                         if InstructionOperand::IsRegister(temp) {
                             break 'next;
@@ -3089,7 +3138,7 @@ impl LiveRangeBuilder {
     }
 }
 
-// Process the moves of the instruction's gaps, making their sources live.
+/// Process the moves of the instruction's gaps, making their sources live.
 pub static LiveRangeBuilder_ProcessInstructions_kPositions: rt::Const<[Instruction_GapPosition; 2]> =
     rt::Const::new([Instruction::END, Instruction::START]);
 
@@ -3252,6 +3301,7 @@ impl LiveRangeBuilder {
         }
     }
 
+    /// Phase 3: compute liveness of all virtual register.
     pub unsafe fn BuildLiveRanges(this: *mut Self) {
         // Process the blocks in reverse order.
         let mut block_id = InstructionSequence::InstructionBlockCount(Self::code(this)).wrapping_sub(1);
@@ -3284,6 +3334,7 @@ impl LiveRangeBuilder {
             ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
         ) {
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter((*this).data_));
+            // TODO(neis): crbug.com/831822
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
                 ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
@@ -3511,6 +3562,8 @@ impl LiveRangeBundle {
         }
     }
 
+    /// If merging is possible, merge either {lhs} into {rhs} or {rhs} into
+    /// {lhs}, clear the source and return the result. Otherwise return nullptr.
     pub unsafe fn TryMerge(mut lhs: *mut Self, mut rhs: *mut Self) -> *mut Self {
         if rhs == lhs {
             return lhs;
@@ -3533,6 +3586,8 @@ impl LiveRangeBundle {
             }
             return std::ptr::null_mut::<Self>();
         }
+        // Uses are disjoint, merging is possible.
+
         // Merge the smaller bundle into the bigger.
         if ZoneVector::<UseInterval>::size(&raw const (*lhs).intervals_)
             < ZoneVector::<UseInterval>::size(&raw const (*rhs).intervals_)
@@ -3588,6 +3643,7 @@ impl RegisterAllocator {
         }
     }
 
+    /// TODO(mtrofin): explain why splitting in gap START is always OK.
     pub unsafe fn GetSplitPositionForInstruction(
         this: *mut Self,
         range: *const LiveRange,
@@ -3600,10 +3656,13 @@ impl RegisterAllocator {
         ret_
     }
 
+    /// Find the optimal split for ranges defined by a memory operand, e.g.
+    /// constants or function parameters passed on the stack.
     pub unsafe fn SplitAndSpillRangesDefinedByMemoryOperand(this: *mut Self) {
         let initial_range_count =
             ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this)));
         for i in 0..initial_range_count {
+            // TODO(neis): crbug.com/831822
             let _cmp = CmpEQImpl_usize_usize(
                 initial_range_count,
                 ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
@@ -3665,6 +3724,12 @@ impl RegisterAllocator {
         }
     }
 
+    /// Split the given range at the given position.
+    /// If range starts at or after the given position then the
+    /// original range is returned.
+    /// Otherwise returns the live range that starts at pos and contains
+    /// all uses from the original range that follow pos. Uses at pos will
+    /// still be owned by the original range after splitting.
     pub unsafe fn SplitRangeAt(this: *mut Self, range: *mut LiveRange, pos: LifetimePosition) -> *mut LiveRange {
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(
@@ -3679,10 +3744,13 @@ impl RegisterAllocator {
         if pos.op_le(LiveRange::Start(range)) {
             return range;
         }
+        // We can't properly connect liveranges if splitting occurred at the end
+        // a block.
         let result = LiveRange::SplitAt(range, pos, Self::allocation_zone(this));
         result
     }
 
+    /// Split the given range in a position from the interval [start, end].
     pub unsafe fn SplitBetween(
         this: *mut Self,
         range: *mut LiveRange,
@@ -3704,6 +3772,9 @@ impl RegisterAllocator {
         Self::SplitRangeAt(this, range, split_pos)
     }
 
+    /// Find a lifetime position in the interval [start, end] which
+    /// is optimal for splitting: it is either header of the outermost
+    /// loop covered by this interval or the latest possible position.
     pub unsafe fn FindOptimalSplitPos(
         this: *mut Self,
         start: LifetimePosition,
@@ -3742,6 +3813,8 @@ impl RegisterAllocator {
         LifetimePosition::GapFromInstructionIndex(InstructionBlock::first_instruction_index(block))
     }
 
+    /// If we are trying to spill a range inside the loop try to
+    /// hoist spill position out to the point just before the loop.
     pub unsafe fn FindOptimalSpillingPos(
         this: *mut Self,
         range: *mut LiveRange,
@@ -3876,6 +3949,8 @@ impl LinearScanAllocator {
         begin_pos: LifetimePosition,
         end_range: *mut LiveRange,
     ) {
+        // Spill begin_range after begin_pos, then spill every live range of this
+        // virtual register until but excluding end_range.
         if begin_range != end_range {
             if !LiveRange::spilled(begin_range) {
                 Self::SpillAfter(this, begin_range, begin_pos);
@@ -4015,6 +4090,7 @@ impl LinearScanAllocator {
                 let expected_register = (*SmallMap_4241_iterator::base_op_arrow_const_945fd(&raw const found)).second;
                 SmallMap_4241::base_erase_iterator_ref_968f3(to_be_live as *mut SmallMap_4241, &raw const found);
                 if expected_register == LiveRange::assigned_register(active_range) {
+                    // Was life and in correct register, simply pass through.
                     if FlagValues::trace_turbo_alloc.to_bool() {
                         PrintF(
                             c"Keeping %d:%d in %s\n".as_ptr(),
@@ -4031,6 +4107,8 @@ impl LinearScanAllocator {
                     }
                     it = it.add(1);
                 } else {
+                    // Was life but wrong register. Split and schedule for
+                    // allocation.
                     if FlagValues::trace_turbo_alloc.to_bool() {
                         PrintF(
                             c"Scheduling %d:%d\n".as_ptr(),
@@ -4136,6 +4214,9 @@ impl LinearScanAllocator {
             let reg = __Cr_get_T_610_04e97::<*mut TopLevelLiveRange, i32>(&raw mut parts);
             let mut to_resurrect = TopLevelLiveRange::GetChildCovers(*range, position);
             if to_resurrect.is_null() {
+                // While the range was life until the end of the predecessor block, it is
+                // not live in this block. Either there is a lifetime gap or the range
+                // died.
                 if FlagValues::trace_turbo_alloc.to_bool() {
                     PrintF(
                         c"No candidate for %d at %d\n".as_ptr(),
@@ -4151,6 +4232,9 @@ impl LinearScanAllocator {
                 // it as a register change won't hurt.
                 Self::MaybeUndoPreviousSplit(this, to_resurrect);
                 if LiveRange::Start(to_resurrect).op_eq(position) {
+                    // This range already starts at this block. It might have been spilled,
+                    // so we have to unspill it. Otherwise, it is already in the unhandled
+                    // queue waiting for processing.
                     if FlagValues::trace_turbo_alloc.to_bool() {
                         PrintF(
                             c"Reload %d:%d starting at %d itself\n".as_ptr(),
@@ -4180,6 +4264,8 @@ impl LinearScanAllocator {
                         }
                     }
                 } else {
+                    // This range was spilled before. We have to split it and schedule the
+                    // second part for allocation (or assign the register if we know).
                     let mut split =
                         RegisterAllocator::SplitRangeAt(this as *mut RegisterAllocator, to_resurrect, position);
                     if FlagValues::trace_turbo_alloc.to_bool() {
@@ -4248,6 +4334,11 @@ impl LinearScanAllocator {
                 &raw mut parent,
                 &mut LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy { _empty: 0 },
             );
+            // The `LiveRange`s in `left` come from the spill state, which is just the
+            // list of active `LiveRange`s at the end of the block (see
+            // `RememberSpillState`). Since at most one `LiveRange` out of a
+            // `TopLevelLiveRange` can be active at the same time, there should never be
+            // the same `TopLevelLiveRange` twice in `left_set`, hence this check.
         }
         // Now build a list of ranges unique to either the left or right predecessor.
         rt::local!(unique_range_use_counts, SmallZoneVector_RangeUseCount_16);
@@ -4313,6 +4404,9 @@ impl LinearScanAllocator {
             }
         }
         if use_count_difference == 0 {
+            // There is a tie in beneficial register uses. Now, look at any use at all.
+            // We do not account for all uses, like flowing into a phi.
+            // So we just look at ranges still being live.
             if FlagValues::trace_turbo_alloc.to_bool() {
                 PrintF(c"Looking at only uses\n".as_ptr(), rt::va!());
             }
@@ -4343,30 +4437,30 @@ impl LinearScanAllocator {
     }
 }
 
-// Build a set of the `TopLevelLiveRange`s in the left predecessor.
-// Usually this set is very small, e.g., for JetStream2 at most 3 ranges in
-// ~72% of the cases and at most 8 ranges in ~93% of the cases. In those cases
-// `SmallMap` is backed by inline storage and uses fast linear search.
-// In some pathological cases the set grows large (e.g. the Wasm binary of
-// v8:9529) and then `SmallMap` gives us O(log n) worst case lookup when
-// intersecting with the right predecessor below. The set is encoded as a
-// `SmallMap` to `Dummy` values, since we don't have an equivalent `SmallSet`.
+/// Build a set of the `TopLevelLiveRange`s in the left predecessor.
+/// Usually this set is very small, e.g., for JetStream2 at most 3 ranges in
+/// ~72% of the cases and at most 8 ranges in ~93% of the cases. In those cases
+/// `SmallMap` is backed by inline storage and uses fast linear search.
+/// In some pathological cases the set grows large (e.g. the Wasm binary of
+/// v8:9529) and then `SmallMap` gives us O(log n) worst case lookup when
+/// intersecting with the right predecessor below. The set is encoded as a
+/// `SmallMap` to `Dummy` values, since we don't have an equivalent `SmallSet`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy {
     pub _empty: u8,
 }
 
-// Now build a list of ranges unique to either the left or right predecessor.
+/// Now build a list of ranges unique to either the left or right predecessor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinearScanAllocator_ChooseOneOfTwoPredecessorStates_RangeUseCount {
-    // The set above contains `TopLevelLiveRange`s, but ultimately we want to
-    // count uses of the child `LiveRange` covering `boundary`.
-    // The lookup in `GetChildCovers` is O(log n), so do it only once when
-    // inserting into this list.
+    /// The set above contains `TopLevelLiveRange`s, but ultimately we want to
+    /// count uses of the child `LiveRange` covering `boundary`.
+    /// The lookup in `GetChildCovers` is O(log n), so do it only once when
+    /// inserting into this list.
     pub range: *mut LiveRange,
-    // +1 if used in the left predecessor, -1 if used in the right predecessor.
+    /// +1 if used in the left predecessor, -1 if used in the right predecessor.
     pub use_count_delta: i32,
 }
 
@@ -4651,6 +4745,8 @@ impl LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3369 {
 }
 
 impl LinearScanAllocator {
+    // Helper methods for choosing state after control flow events.
+
     pub unsafe fn ConsiderBlockForControlFlow(
         this: *mut Self,
         current_block: *mut InstructionBlock,
@@ -4897,6 +4993,8 @@ impl LinearScanAllocator_UpdateDeferredFixedRanges_Lambda_call_Lambda_3393 {
             // inactive range.
             return;
         }
+        // They overlap. So we need to split active and reschedule it
+        // for allocation.
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(
                 c"Resolving conflict of %d with deferred fixed for register %s\n".as_ptr(),
@@ -4965,6 +5063,7 @@ impl LinearScanAllocator {
         false
     }
 
+    /// Phase 4: compute register assignments.
     pub unsafe fn AllocateRegisters(this: *mut Self) {
         RegisterAllocator::SplitAndSpillRangesDefinedByMemoryOperand(this as *mut RegisterAllocator);
         RegisterAllocationData::ResetSpillState(RegisterAllocator::data(this as *const RegisterAllocator));
@@ -4979,6 +5078,7 @@ impl LinearScanAllocator {
             ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
             ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
         ) {
+            // TODO(neis): crbug.com/831822
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
                 ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(
@@ -5151,6 +5251,8 @@ impl LinearScanAllocator {
                     Self::ForwardStateTo(this, next_block_boundary);
                     Self::UpdateDeferredFixedRanges(this, current_block);
                 }
+                // Allocation relies on the fact that each non-deferred block has at
+                // least one non-deferred predecessor. Check this invariant here.
                 if !fallthrough {
                     // We are currently at next_block_boundary - 1. Move the state to the
                     // actual block boundary position. In particular, we have to
@@ -5349,6 +5451,7 @@ impl LinearScanAllocator {
         }
     }
 
+    /// Helper methods for updating the life range lists.
     pub unsafe fn AddToActive(this: *mut Self, range: *mut LiveRange) {
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(
@@ -5538,6 +5641,8 @@ impl LinearScanAllocator {
                     } else if LiveRange::Covers(cur_inactive, position) {
                         it = Self::InactiveToActive(this, it, position);
                     } else {
+                        // This modifies `cur_inactive.next_start_` and thus
+                        // invalidates the ordering of `inactive_live_ranges(reg)`.
                         (*this).next_inactive_ranges_change_ = *min_LifetimePosition(
                             &raw const (*this).next_inactive_ranges_change_,
                             &LiveRange::NextStartAfter(cur_inactive, position),
@@ -5632,6 +5737,9 @@ impl LinearScanAllocator {
         ));
     }
 
+    /// Computes the lifetime position until which each register of range's
+    /// representation is free (or `MaxPosition` if it has no conflicts).
+    /// Results are populated in `free_until_pos`.
     pub unsafe fn FindFreeRegistersForRange(
         this: *mut Self,
         range: *mut LiveRange,
@@ -5801,13 +5909,13 @@ impl LinearScanAllocator {
         }
     }
 
-    // High-level register allocation summary:
-    //
-    // We attempt to first allocate the preferred (hint) register. If that is not
-    // possible, we find a register that's free, and allocate that. If that's not
-    // possible, we search for a register to steal from a range that was allocated.
-    // The goal is to optimize for throughput by avoiding register-to-memory moves,
-    // which are expensive.
+    /// High-level register allocation summary:
+    ///
+    /// We attempt to first allocate the preferred (hint) register. If that is not
+    /// possible, we find a register that's free, and allocate that. If that's not
+    /// possible, we search for a register to steal from a range that was allocated.
+    /// The goal is to optimize for throughput by avoiding register-to-memory moves,
+    /// which are expensive.
     pub unsafe fn ProcessCurrentRange(this: *mut Self, current: *mut LiveRange) {
         let mut free_until_pos = __Cr_array_b7f31::<LifetimePosition, 32>::__Cr_new_1e751();
         Self::FindFreeRegistersForRange(
@@ -5888,7 +5996,7 @@ impl LinearScanAllocator {
         hint_reg: i32,
         free_until_pos: base_Vector_d161b<LifetimePosition>,
     ) -> i32 {
-        let mut num_regs: i32 = 0;
+        let mut num_regs: i32 = 0; // used only for the call to GetFPRegisterSet.
         let mut num_codes = RegisterAllocator::num_allocatable_registers(this as *const RegisterAllocator);
         let mut codes = RegisterAllocator::allocatable_register_codes(this as *const RegisterAllocator);
         let rep = LiveRange::representation(current);
@@ -5985,6 +6093,8 @@ impl LinearScanAllocator {
                 return true;
             }
         }
+        // Register reg is available at the range start and is free until the range
+        // end.
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(
                 c"Assigning free reg %s to live range %d:%d\n".as_ptr(),
@@ -6275,6 +6385,7 @@ impl LinearScanAllocator {
             );
             Self::AddToUnhandled(this, tail);
         }
+        // Register reg is not blocked for the whole range.
         if FlagValues::trace_turbo_alloc.to_bool() {
             PrintF(
                 c"Assigning blocked reg %s to live range %d:%d\n".as_ptr(),
@@ -6331,6 +6442,14 @@ impl LinearScanAllocator {
             if next_pos.is_null() {
                 Self::SpillAfter(this, range, spill_pos);
             } else {
+                // When spilling between spill_pos and next_pos ensure that the range
+                // remains spilled at least until the start of the current live range.
+                // This guarantees that we will not introduce new unhandled ranges that
+                // start before the current range as this violates allocation invariants
+                // and will lead to an inconsistent state of active and inactive
+                // live-ranges: ranges are allocated in order of their start positions,
+                // ranges are retired from active/inactive when the start of the
+                // current live-range is larger than their end.
                 Self::SpillBetweenUntil(this, range, spill_pos, LiveRange::Start(current), UsePosition::pos(next_pos));
             }
             it = Self::ActiveToHandled(this, it);
@@ -6385,6 +6504,12 @@ impl LinearScanAllocator {
         }
     }
 
+    // Helper methods for allocating registers.
+
+    /// Spilling a phi at range start can be beneficial when the phi input is
+    /// already spilled and shares the same spill slot. This function tries to
+    /// guess if spilling the phi is beneficial based on live range bundles and
+    /// spilled phi inputs.
     pub unsafe fn TryReuseSpillForPhi(this: *mut Self, range: *mut TopLevelLiveRange) -> bool {
         if !TopLevelLiveRange::is_phi(range) {
             return false;
@@ -6451,15 +6576,19 @@ impl LinearScanAllocator {
         false
     }
 
+    /// Spill the given life range after position pos.
     pub unsafe fn SpillAfter(this: *mut Self, range: *mut LiveRange, pos: LifetimePosition) {
         let second_part = RegisterAllocator::SplitRangeAt(this as *mut RegisterAllocator, range, pos);
         RegisterAllocator::Spill(this as *mut RegisterAllocator, second_part);
     }
 
+    /// Spill the given life range after position [start] and up to position [end].
     pub unsafe fn SpillBetween(this: *mut Self, range: *mut LiveRange, start: LifetimePosition, end: LifetimePosition) {
         Self::SpillBetweenUntil(this, range, start, start, end);
     }
 
+    /// Spill the given life range after position [start] and up to position [end].
+    /// Range is guaranteed to be spilled at least until position [until].
     pub unsafe fn SpillBetweenUntil(
         this: *mut Self,
         range: *mut LiveRange,
@@ -6470,6 +6599,10 @@ impl LinearScanAllocator {
         rt::check!(start.op_lt(end), V8_Fatal, c"start < end");
         let second_part = RegisterAllocator::SplitRangeAt(this as *mut RegisterAllocator, range, start);
         if LiveRange::Start(second_part).op_lt(end) {
+            // The split result intersects with [start, end[.
+            // Split it at position between ]start+1, end[, spill the middle part
+            // and put the rest to unhandled.
+
             // Make sure that the third part always starts after the start of the
             // second part, as that likely is the current position of the register
             // allocator and we cannot add ranges to unhandled that start before
@@ -6498,6 +6631,7 @@ impl LinearScanAllocator {
                 RegisterAllocationData::code(RegisterAllocator::data(this as *const RegisterAllocator)),
                 LiveRange::Start(second_part),
             )) {
+                // Try to use the same register as before.
                 if FlagValues::trace_turbo_alloc.to_bool() {
                     PrintF(
                         c"Setting control flow hint for %d:%d to %s\n".as_ptr(),
@@ -6532,6 +6666,7 @@ impl LinearScanAllocator {
 impl OperandAssigner {
     pub unsafe fn ctor(this: *mut Self, data: *mut RegisterAllocationData) { (*this).data_ = data; }
 
+    /// Phase 5: assign spill slots.
     pub unsafe fn AssignSpillSlots(this: *mut Self) {
         let mut spill_ranges =
             ZoneVector::<*mut SpillRange>::new(RegisterAllocationData::allocation_zone(Self::data(this)));
@@ -6548,6 +6683,8 @@ impl OperandAssigner {
                 );
             }
         }
+        // At this point, the `SpillRange`s for all `TopLevelLiveRange`s should be
+        // unique, since none have been merged yet.
         // Merge all `SpillRange`s that belong to the same `LiveRangeBundle`.
         let range_2 = RegisterAllocationData::live_ranges(Self::data(this));
         for at_2 in rt::each(
@@ -6560,6 +6697,15 @@ impl OperandAssigner {
                 LiveRangeBundle::MergeSpillRangesAndClear(TopLevelLiveRange::get_bundle(range));
             }
         }
+        // Now merge *all* disjoint, non-empty `SpillRange`s.
+        // Formerly, this merging was O(n^2) in the number of `SpillRange`s, which
+        // then dominated compile time (>40%) for some pathological cases,
+        // e.g., https://crbug.com/v8/14133.
+        // Now, we allow only `kMaxRetries` unsuccessful merges with directly
+        // following `SpillRange`s. After each `kMaxRetries`, we exponentially
+        // increase the stride, which limits the inner loop to O(log n) and thus
+        // the overall merging to O(n * log n).
+
         // The merging above may have left some `SpillRange`s empty, remove them.
         let mut end_nonempty = remove_if_SpillRange_ptr_ptr_Lambda(
             ZoneVector::<*mut SpillRange>::begin(&raw mut spill_ranges),
@@ -6625,6 +6771,7 @@ impl OperandAssigner_AssignSpillSlots_Lambda {
 }
 
 impl OperandAssigner {
+    /// Phase 6: commit assignment.
     pub unsafe fn CommitAssignment(this: *mut Self) {
         let live_ranges_size =
             ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this)));
@@ -6634,6 +6781,7 @@ impl OperandAssigner {
             ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
         ) {
             TickCounter::TickAndMaybeEnterSafepoint(RegisterAllocationData::tick_counter(Self::data(this)));
+            // TODO(neis): crbug.com/831822
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
                 ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
@@ -6696,6 +6844,7 @@ impl ReferenceMapPopulator {
         true
     }
 
+    /// Phase 9: compute values for pointer maps.
     pub unsafe fn PopulateReferenceMaps(this: *mut Self) {
         // Map all delayed references.
         let range_1 = RegisterAllocationData::delayed_references(Self::data(this));
@@ -6727,6 +6876,7 @@ impl ReferenceMapPopulator {
             ZoneVector::<*mut TopLevelLiveRange>::begin(range_2),
             ZoneVector::<*mut TopLevelLiveRange>::end(range_2),
         ) {
+            // TODO(neis): crbug.com/831822
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
                 ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
@@ -6764,6 +6914,8 @@ impl ReferenceMapPopulator {
             let start = LiveRange::Start(range as *const LiveRange).ToInstructionIndex();
             let end = LiveRange::End(*ZoneVector::<*mut LiveRange>::back_const(TopLevelLiveRange::Children(range)))
                 .ToInstructionIndex();
+            // Ranges should be sorted, so that the first reference map in the current
+            // live range has to be after {first_it}.
             last_range_start = start;
             // Step across all the safe points that are before the start of this range,
             // recording how far we step in order to save doing this for the next range.
@@ -6873,6 +7025,10 @@ impl LiveRangeConnector {
             .IsNext(InstructionBlock::rpo_number(block))
     }
 
+    /// Phase 8: insert moves to connect ranges across basic blocks, when the
+    /// control flow between them cannot be trivially resolved, such as joining
+    /// branches. Also determines whether to spill at the definition or later, and
+    /// adds spill moves to the gaps in the schedule.
     pub unsafe fn ResolveControlFlow(this: *mut Self, local_zone: *mut Zone) {
         let live_in_sets = RegisterAllocationData::live_in_sets(Self::data(this));
         let range_1 = InstructionSequence::instruction_blocks(Self::code(this));
@@ -6921,6 +7077,10 @@ impl LiveRangeConnector {
                             continue;
                         }
                         let pred_range = TopLevelLiveRange::GetChildCovers(live_range, pred_end);
+                        // This search should always succeed because the `vreg` associated to
+                        // this `live_range` must be live out in all predecessor blocks.
+                        // Since the `cur_range` did not cover `pred_end` earlier, the found
+                        // `pred_range` must be different.
                         let pred_op = LiveRange::GetAssignedOperand(pred_range);
                         let cur_op = LiveRange::GetAssignedOperand(cur_range);
                         if InstructionOperand::Equals(&raw const pred_op, &raw const cur_op) {
@@ -6946,6 +7106,9 @@ impl LiveRangeConnector {
                             if LiveRange::End(cur_range).op_lt(block_end)
                                 && (successor.is_null() || LiveRange::spilled(successor))
                             {
+                                // verify point 1: no register use. We can go to the end of the
+                                // range, since it's all within the block.
+
                                 let mut uses_reg = false;
                                 let mut use_pos_it = LiveRange::NextUsePosition(cur_range, block_start);
                                 while use_pos_it != LiveRange::positions(cur_range).end() as *const *mut UsePosition {
@@ -6982,6 +7145,7 @@ impl LiveRangeConnector {
             ZoneVector::<*mut TopLevelLiveRange>::begin(range_4),
             ZoneVector::<*mut TopLevelLiveRange>::end(range_4),
         ) {
+            // TODO(neis): crbug.com/831822
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
                 ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
@@ -7025,6 +7189,8 @@ impl LiveRangeConnector {
         RegisterAllocationData::AddGapMove(Self::data(this), gap_index, position, pred_op, cur_op);
     }
 
+    /// Phase 7: reconnect split ranges with moves, when the control flow
+    /// between the ranges is trivial (no branches).
     pub unsafe fn ConnectRanges(this: *mut Self, local_zone: *mut Zone) {
         rt::local!(delayed_insertion_map, DelayedInsertionMap);
         DelayedInsertionMap::ctor(delayed_insertion_map, local_zone);
@@ -7036,6 +7202,7 @@ impl LiveRangeConnector {
             ZoneVector::<*mut TopLevelLiveRange>::begin(range_1),
             ZoneVector::<*mut TopLevelLiveRange>::end(range_1),
         ) {
+            // TODO(neis): crbug.com/831822
             let _cmp = CmpEQImpl_usize_usize(
                 live_ranges_size,
                 ZoneVector::<*mut TopLevelLiveRange>::size(RegisterAllocationData::live_ranges(Self::data(this))),
@@ -7168,19 +7335,19 @@ impl LiveRangeConnector {
 
 pub const kUnassignedRegister: i32 = RegisterConfiguration::kMaxRegisters;
 
-// This class represents a single point of an InstructionOperand's lifetime. For
-// each instruction there are four lifetime positions:
-//
-//   [[START, END], [START, END]]
-//
-// Where the first half position corresponds to
-//
-//  [GapPosition::START, GapPosition::END]
-//
-// and the second half position corresponds to
-//
-//  [Lifetime::USED_AT_START, Lifetime::USED_AT_END]
-//
+/// This class represents a single point of an InstructionOperand's lifetime. For
+/// each instruction there are four lifetime positions:
+///
+///   [[START, END], [START, END]]
+///
+/// Where the first half position corresponds to
+///
+///  [GapPosition::START, GapPosition::END]
+///
+/// and the second half position corresponds to
+///
+///  [Lifetime::USED_AT_START, Lifetime::USED_AT_END]
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LifetimePosition {
@@ -7188,13 +7355,13 @@ pub struct LifetimePosition {
 }
 
 impl LifetimePosition {
-    // Return the lifetime position that corresponds to the beginning of
-    // the gap with the given index.
+    /// Return the lifetime position that corresponds to the beginning of
+    /// the gap with the given index.
     #[inline]
     pub unsafe fn GapFromInstructionIndex(index: i32) -> Self { Self::new_i32(index.wrapping_mul(Self::kStep)) }
 
-    // Return the lifetime position that corresponds to the beginning of
-    // the instruction with the given index.
+    /// Return the lifetime position that corresponds to the beginning of
+    /// the instruction with the given index.
     #[inline]
     pub unsafe fn InstructionFromInstructionIndex(index: i32) -> Self {
         Self::new_i32(index.wrapping_mul(Self::kStep).wrapping_add(Self::kHalfStep))
@@ -7212,20 +7379,20 @@ impl LifetimePosition {
         next.NextFullStart().op_lt(pos2)
     }
 
-    // Returns a numeric representation of this lifetime position.
+    /// Returns a numeric representation of this lifetime position.
     #[inline]
     pub unsafe fn value(self) -> i32 { self.value_ }
 
-    // Returns the index of the instruction to which this lifetime position
-    // corresponds.
+    /// Returns the index of the instruction to which this lifetime position
+    /// corresponds.
     #[inline]
     pub unsafe fn ToInstructionIndex(self) -> i32 { self.value_ / Self::kStep }
 
-    // Returns true if this lifetime position corresponds to a START value
+    /// Returns true if this lifetime position corresponds to a START value
     #[inline]
     pub unsafe fn IsStart(self) -> bool { (self.value_ & (Self::kHalfStep - 1)) == 0 }
 
-    // Returns true if this lifetime position corresponds to a gap START value
+    /// Returns true if this lifetime position corresponds to a gap START value
     #[inline]
     pub unsafe fn IsFullStart(self) -> bool { (self.value_ & (Self::kStep - 1)) == 0 }
 
@@ -7235,37 +7402,37 @@ impl LifetimePosition {
     #[inline]
     pub unsafe fn IsInstructionPosition(self) -> bool { !self.IsGapPosition() }
 
-    // Returns the lifetime position for the current START.
+    /// Returns the lifetime position for the current START.
     #[inline]
     pub unsafe fn Start(self) -> Self { Self::new_i32(self.value_ & !(Self::kHalfStep - 1)) }
 
-    // Returns the lifetime position for the current gap START.
+    /// Returns the lifetime position for the current gap START.
     #[inline]
     pub unsafe fn FullStart(self) -> Self { Self::new_i32(self.value_ & !(Self::kStep - 1)) }
 
-    // Returns the lifetime position for the current END.
+    /// Returns the lifetime position for the current END.
     #[inline]
     pub unsafe fn End(self) -> Self { Self::new_i32(self.Start().value_.wrapping_add(Self::kHalfStep / 2)) }
 
-    // Returns the lifetime position for the beginning of the next START.
+    /// Returns the lifetime position for the beginning of the next START.
     #[inline]
     pub unsafe fn NextStart(self) -> Self { Self::new_i32(self.Start().value_.wrapping_add(Self::kHalfStep)) }
 
-    // Returns the lifetime position for the beginning of the next gap START.
+    /// Returns the lifetime position for the beginning of the next gap START.
     #[inline]
     pub unsafe fn NextFullStart(self) -> Self { Self::new_i32(self.FullStart().value_.wrapping_add(Self::kStep)) }
 
-    // Returns the lifetime position for the beginning of the previous START.
+    /// Returns the lifetime position for the beginning of the previous START.
     #[inline]
     pub unsafe fn PrevStart(self) -> Self { Self::new_i32(self.Start().value_.wrapping_sub(Self::kHalfStep)) }
 
-    // Constructs the lifetime position which does not correspond to any
-    // instruction.
+    /// Constructs the lifetime position which does not correspond to any
+    /// instruction.
     #[inline]
     pub unsafe fn new() -> Self { Self { value_: -1 } }
 
-    // Returns true if this lifetime positions corrensponds to some
-    // instruction.
+    /// Returns true if this lifetime positions corrensponds to some
+    /// instruction.
     #[inline]
     pub unsafe fn IsValid(self) -> bool { self.value_ != -1 }
 
@@ -7372,7 +7539,7 @@ impl RegisterAllocationData_PhiMapValue {
     #[inline]
     pub unsafe fn block(this: *const Self) -> *const InstructionBlock { (*this).block_ }
 
-    // For hinting.
+    /// For hinting.
     #[inline]
     pub unsafe fn assigned_register(this: *const Self) -> i32 { (*this).assigned_register_ }
 
@@ -7448,13 +7615,13 @@ impl RegisterAllocationData {
     #[inline]
     pub unsafe fn code(this: *const Self) -> *mut InstructionSequence { (*this).code_ }
 
-    // This zone is for data structures only needed during register allocation
-    // phases.
+    /// This zone is for data structures only needed during register allocation
+    /// phases.
     #[inline]
     pub unsafe fn allocation_zone(this: *const Self) -> *mut Zone { (*this).allocation_zone_ }
 
-    // This zone is for InstructionOperands and moves that live beyond register
-    // allocation.
+    /// This zone is for InstructionOperands and moves that live beyond register
+    /// allocation.
     #[inline]
     pub unsafe fn code_zone(this: *const Self) -> *mut Zone { InstructionSequence::zone(Self::code(this)) }
 
@@ -7503,8 +7670,8 @@ impl RegisterAllocationData {
     pub unsafe fn slot_for_const_range(this: *mut Self) -> *mut ZoneMap_33f4 { &raw mut (*this).slot_for_const_range_ }
 }
 
-// Representation of the non-empty interval [start,end[.
-// This is a value class given that it only contains two (32-bit) positions.
+/// Representation of the non-empty interval [start,end[.
+/// This is a value class given that it only contains two (32-bit) positions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UseInterval {
@@ -7528,8 +7695,8 @@ impl UseInterval {
     #[inline]
     pub unsafe fn set_end(this: *mut Self, end: LifetimePosition) { (*this).end_ = end; }
 
-    // Split this interval at the given position without effecting the
-    // live range that owns it. The interval must contain the position.
+    /// Split this interval at the given position without effecting the
+    /// live range that owns it. The interval must contain the position.
     #[inline]
     pub unsafe fn SplitAt(this: *mut Self, pos: LifetimePosition) -> Self {
         let after = Self::new(pos, (*this).end_);
@@ -7537,8 +7704,8 @@ impl UseInterval {
         after
     }
 
-    // If this interval intersects with other return smallest position
-    // that belongs to both of them.
+    /// If this interval intersects with other return smallest position
+    /// that belongs to both of them.
     #[inline]
     pub unsafe fn Intersect(this: *const Self, other: *const Self) -> LifetimePosition {
         let intersection_start = *max_LifetimePosition(&raw const (*this).start_, &raw const (*other).start_);
@@ -7554,7 +7721,7 @@ impl UseInterval {
         (*this).start_.op_le(point) && point.op_lt((*this).end_)
     }
 
-    // Returns the index of the first gap covered by this interval.
+    /// Returns the index of the first gap covered by this interval.
     #[inline]
     pub unsafe fn FirstGapIndex(self) -> i32 {
         let mut ret_ = self.start_.ToInstructionIndex();
@@ -7564,7 +7731,7 @@ impl UseInterval {
         ret_
     }
 
-    // Returns the index of the last gap covered by this interval.
+    /// Returns the index of the last gap covered by this interval.
     #[inline]
     pub unsafe fn LastGapIndex(self) -> i32 {
         let mut ret_ = self.end_.ToInstructionIndex();
@@ -7622,7 +7789,7 @@ pub mod use_position_hint_type {
     pub const kUnresolved: u8 = 4;
 }
 
-// Representation of a use position.
+/// Representation of a use position.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UsePosition {
@@ -7674,7 +7841,7 @@ impl UsePosition {
     #[inline]
     pub unsafe fn pos(this: *const Self) -> LifetimePosition { (*this).pos_ }
 
-    // For hinting only.
+    /// For hinting only.
     #[inline]
     pub unsafe fn set_assigned_register(this: *mut Self, register_code: i32) {
         (*this).flags_ = BitField_i32_6_6::update_u32_i32::<
@@ -7718,17 +7885,21 @@ pub type GrowthDirection = u32;
 pub const kFront: GrowthDirection = 0;
 pub const kFrontOrBack: GrowthDirection = 1;
 
-// A data structure that:
-// - Allocates its elements in the Zone.
-// - Has O(1) random access.
-// - Inserts at the front are O(1) (asymptotically).
-// - Can be split efficiently into two halves, and merged again efficiently
-//   if those were not modified in the meantime.
-// - Has empty storage at the front and back, such that split halves both
-//   can perform inserts without reallocating.
+/// A data structure that:
+/// - Allocates its elements in the Zone.
+/// - Has O(1) random access.
+/// - Inserts at the front are O(1) (asymptotically).
+/// - Can be split efficiently into two halves, and merged again efficiently
+///   if those were not modified in the meantime.
+/// - Has empty storage at the front and back, such that split halves both
+///   can perform inserts without reallocating.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DoubleEndedSplitVector<T> {
+    // Do not store a pointer to the `Zone` to save memory when there are very
+    // many `LiveRange`s (which each contain this vector twice).
+    // It makes the API a bit cumbersome, because the Zone has to be explicitly
+    // passed around, but is worth the 1-3% of max zone memory reduction.
     pub storage_begin_: *mut T,
     pub data_begin_: *mut T,
     pub data_end_: *mut T,
@@ -7778,9 +7949,9 @@ impl<T: Copy> DoubleEndedSplitVector<T> {
     #[inline]
     pub unsafe fn pop_front(this: *mut Self) { (*this).data_begin_ = (*this).data_begin_.add(1); }
 
-    // This can be configured to arrange the data in the middle of the backing
-    // store (`kFrontOrBack`, default), or at the end of the backing store, if
-    // subsequent inserts are mostly at the front (`kFront`).
+    /// This can be configured to arrange the data in the middle of the backing
+    /// store (`kFrontOrBack`, default), or at the end of the backing store, if
+    /// subsequent inserts are mostly at the front (`kFront`).
     #[inline]
     pub unsafe fn compiler_insert_Zone_ptr_T_T_600_6f1b1(
         this: *mut Self,
@@ -7794,11 +7965,13 @@ impl<T: Copy> DoubleEndedSplitVector<T> {
         // Copy towards the end with more remaining space, such that over time
         // the data is roughly centered, which is beneficial in case of splitting.
         if 0 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
+            // Copy to the left.
             let copy_src_begin = (*this).data_begin_;
             let copy_src_end = (*this).data_begin_.add(insert_index);
             (*this).data_begin_ = (*this).data_begin_.sub(1);
             __Cr_copy_T_T_T_128_8e2cf::<T>(copy_src_begin, copy_src_end, (*this).data_begin_);
         } else {
+            // Copy to the right.
             let copy_src_begin = (*this).data_begin_.add(insert_index);
             let copy_src_end = (*this).data_end_;
             (*this).data_end_ = (*this).data_end_.add(1);
@@ -7822,11 +7995,13 @@ impl<T: Copy> DoubleEndedSplitVector<T> {
         // Copy towards the end with more remaining space, such that over time
         // the data is roughly centered, which is beneficial in case of splitting.
         if 1 == kFront || Self::space_at_front(this) >= Self::space_at_back(this) {
+            // Copy to the left.
             let copy_src_begin = (*this).data_begin_;
             let copy_src_end = (*this).data_begin_.add(insert_index);
             (*this).data_begin_ = (*this).data_begin_.sub(1);
             __Cr_copy_T_T_T_128_8e2cf::<T>(copy_src_begin, copy_src_end, (*this).data_begin_);
         } else {
+            // Copy to the right.
             let copy_src_begin = (*this).data_begin_.add(insert_index);
             let copy_src_end = (*this).data_end_;
             (*this).data_end_ = (*this).data_end_.add(1);
@@ -7837,9 +8012,9 @@ impl<T: Copy> DoubleEndedSplitVector<T> {
         insert_position
     }
 
-    // Returns a split-off vector from `split_begin` to `end()`.
-    // Afterwards, `this` ends just before `split_begin`.
-    // This does not allocate; it instead splits the backing store in two halves.
+    /// Returns a split-off vector from `split_begin` to `end()`.
+    /// Afterwards, `this` ends just before `split_begin`.
+    /// This does not allocate; it instead splits the backing store in two halves.
     #[inline]
     pub unsafe fn SplitAt(this: *mut Self, split_begin_const: *const T) -> Self {
         let split_begin = split_begin_const as *mut T;
@@ -7855,12 +8030,16 @@ impl<T: Copy> DoubleEndedSplitVector<T> {
         split_off
     }
 
-    // Appends the elements from `other` after the end of `this`.
-    // In particular if `other` is directly adjacent to `this`, it does not
-    // allocate or copy.
+    /// Appends the elements from `other` after the end of `this`.
+    /// In particular if `other` is directly adjacent to `this`, it does not
+    /// allocate or copy.
     #[inline]
     pub unsafe fn Append(this: *mut Self, zone: *mut Zone, mut other: Self) {
         if (*this).data_end_ == other.data_begin_ {
+            // The `other`s elements are directly adjacent to ours, so just extend
+            // our storage to encompass them.
+            // This could happen if `other` comes from an earlier `this->SplitAt()`.
+            // For the usage here in the register allocator, this is always the case.
             (*this).data_end_ = other.data_end_;
             (*this).storage_end_ = other.storage_end_;
             return;
@@ -7921,14 +8100,14 @@ impl<T: Copy> DoubleEndedSplitVector<T> {
     }
 
     #[inline(never)]
-    pub unsafe fn GrowAt<const direction: u32>(this: *mut Self, zone: *mut Zone, new_minimum_capacity: usize) {
+    pub unsafe fn GrowAt<const DIRECTION: u32>(this: *mut Self, zone: *mut Zone, new_minimum_capacity: usize) {
         let mut old = *this;
         let new_capacity = kMinCapacity.max(new_minimum_capacity);
         (*this).storage_begin_ = Zone::AllocateArray::<T>(zone, new_capacity);
         (*this).storage_end_ = (*this).storage_begin_.add(new_capacity);
         let remaining_capacity = new_capacity.wrapping_sub(Self::size(&raw const old));
         let remaining_capacity_front: usize =
-            if direction == kFront { remaining_capacity } else { remaining_capacity / 2 };
+            if DIRECTION == kFront { remaining_capacity } else { remaining_capacity / 2 };
         (*this).data_begin_ = (*this).storage_begin_.add(remaining_capacity_front);
         (*this).data_end_ = (*this).data_begin_.add(Self::size(&raw const old));
         __Cr_copy_T_T_T_128_8e2cf::<T>(Self::begin(&raw mut old), Self::end(&raw mut old), (*this).data_begin_);
@@ -7956,32 +8135,32 @@ impl DoubleEndedSplitVector<*mut UsePosition> {
 
 pub const kMinCapacity: usize = 2;
 
-// Representation of SSA values' live ranges as a collection of (continuous)
-// intervals over the instruction ordering.
+/// Representation of SSA values' live ranges as a collection of (continuous)
+/// intervals over the instruction ordering.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveRange {
-    // Unique among children of the same virtual register.
+    /// Unique among children of the same virtual register.
     pub relative_id_: i32,
     pub bits_: u32,
     pub intervals_: DoubleEndedSplitVector<UseInterval>,
-    // This is a view into the `positions_` owned by the `TopLevelLiveRange`.
-    // This allows cheap splitting and merging of `LiveRange`s.
+    /// This is a view into the `positions_` owned by the `TopLevelLiveRange`.
+    /// This allows cheap splitting and merging of `LiveRange`s.
     pub positions_span_: base_Vector_02473<*mut UsePosition>,
     pub top_level_: *mut TopLevelLiveRange,
-    // TODO(dlehmann): Remove linked list fully and instead use only the
-    // `TopLevelLiveRange::children_` vector. This requires API changes to
-    // `SplitAt` and `AttachToNext`, as they need access to a vector iterator.
+    /// TODO(dlehmann): Remove linked list fully and instead use only the
+    /// `TopLevelLiveRange::children_` vector. This requires API changes to
+    /// `SplitAt` and `AttachToNext`, as they need access to a vector iterator.
     pub next_: *mut LiveRange,
-    // This is used as a cache in `FirstSearchIntervalForPosition`.
+    /// This is used as a cache in `FirstSearchIntervalForPosition`.
     pub current_interval_: *mut UseInterval,
-    // This is used as a cache in `RegisterFromFirstHint` during register
-    // allocation.
+    /// This is used as a cache in `RegisterFromFirstHint` during register
+    /// allocation.
     pub current_hint_position_index_: usize,
-    // Next interval start, relative to the current linear scan position.
+    /// Next interval start, relative to the current linear scan position.
     pub next_start_: LifetimePosition,
-    // Just a cache for `Start()` and `End()` that improves locality
-    // (i.e., one less pointer indirection).
+    /// Just a cache for `Start()` and `End()` that improves locality
+    /// (i.e., one less pointer indirection).
     pub start_: LifetimePosition,
     pub end_: LifetimePosition,
 }
@@ -8103,15 +8282,15 @@ impl LiveRangeOrdering {
     }
 }
 
-// Bundle live ranges that are connected by phis and do not overlap. This tries
-// to restore some pre-SSA information and is used as a hint to allocate the
-// same spill slot or reuse the same register for connected live ranges.
+/// Bundle live ranges that are connected by phis and do not overlap. This tries
+/// to restore some pre-SSA information and is used as a hint to allocate the
+/// same spill slot or reuse the same register for connected live ranges.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveRangeBundle {
-    // A flat set, sorted by `LiveRangeOrdering`.
+    /// A flat set, sorted by `LiveRangeOrdering`.
     pub ranges_: ZoneVector<*mut TopLevelLiveRange>,
-    // A flat set, sorted by their `start()` position.
+    /// A flat set, sorted by their `start()` position.
     pub intervals_: ZoneVector<UseInterval>,
     pub id_: i32,
     pub reg_: i32,
@@ -8138,46 +8317,46 @@ impl LiveRangeBundle {
     pub unsafe fn set_reg(this: *mut Self, reg: i32) { (*this).reg_ = reg; }
 }
 
-// Register allocation splits LiveRanges so it can make more fine-grained
-// allocation and spilling decisions. The LiveRanges that belong to the same
-// virtual register form a linked-list, and the head of this list is a
-// TopLevelLiveRange.
+/// Register allocation splits LiveRanges so it can make more fine-grained
+/// allocation and spilling decisions. The LiveRanges that belong to the same
+/// virtual register form a linked-list, and the head of this list is a
+/// TopLevelLiveRange.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TopLevelLiveRange {
-    // Unique among children of the same virtual register.
+    /// Unique among children of the same virtual register.
     pub relative_id_: i32,
     pub bits_: u32,
     pub intervals_: DoubleEndedSplitVector<UseInterval>,
-    // This is a view into the `positions_` owned by the `TopLevelLiveRange`.
-    // This allows cheap splitting and merging of `LiveRange`s.
+    /// This is a view into the `positions_` owned by the `TopLevelLiveRange`.
+    /// This allows cheap splitting and merging of `LiveRange`s.
     pub positions_span_: base_Vector_02473<*mut UsePosition>,
     pub top_level_: *mut TopLevelLiveRange,
-    // TODO(dlehmann): Remove linked list fully and instead use only the
-    // `TopLevelLiveRange::children_` vector. This requires API changes to
-    // `SplitAt` and `AttachToNext`, as they need access to a vector iterator.
+    /// TODO(dlehmann): Remove linked list fully and instead use only the
+    /// `TopLevelLiveRange::children_` vector. This requires API changes to
+    /// `SplitAt` and `AttachToNext`, as they need access to a vector iterator.
     pub next_: *mut LiveRange,
-    // This is used as a cache in `FirstSearchIntervalForPosition`.
+    /// This is used as a cache in `FirstSearchIntervalForPosition`.
     pub current_interval_: *mut UseInterval,
-    // This is used as a cache in `RegisterFromFirstHint` during register
-    // allocation.
+    /// This is used as a cache in `RegisterFromFirstHint` during register
+    /// allocation.
     pub current_hint_position_index_: usize,
-    // Next interval start, relative to the current linear scan position.
+    /// Next interval start, relative to the current linear scan position.
     pub next_start_: LifetimePosition,
-    // Just a cache for `Start()` and `End()` that improves locality
-    // (i.e., one less pointer indirection).
+    /// Just a cache for `Start()` and `End()` that improves locality
+    /// (i.e., one less pointer indirection).
     pub start_: LifetimePosition,
     pub end_: LifetimePosition,
     pub vreg_: i32,
     pub last_child_id_: i32,
     pub spill_start_index_: i32,
-    // Correct value determined by spill_type()
+    /// Correct value determined by spill_type()
     pub spill_operand_: *mut InstructionOperand,
     pub spill_move_insertion_locations_: *mut TopLevelLiveRange_SpillMoveInsertionList,
     pub bundle_: *mut LiveRangeBundle,
     pub positions_: DoubleEndedSplitVector<*mut UsePosition>,
-    // This is a cache for the binary search in `GetChildCovers`.
-    // The `LiveRange`s are sorted by their `Start()` position.
+    /// This is a cache for the binary search in `GetChildCovers`.
+    /// The `LiveRange`s are sorted by their `Start()` position.
     pub children_: ZoneVector<*mut LiveRange>,
 }
 
@@ -8271,14 +8450,14 @@ impl TopLevelLiveRange {
     }
 }
 
-// Encodes whether a range is also available from a memory location:
-//   kNoSpillType: not available in memory location.
-//   kSpillOperand: computed in a memory location at range start.
-//   kSpillRange: copied (spilled) to memory location at the definition or
-//                at the beginning of some later blocks.
-//
-// Ranges either start out at kSpillOperand, which is also their final
-// state, or kNoSpillType. When spilled, a range ends up with kSpillRange.
+/// Encodes whether a range is also available from a memory location:
+///   kNoSpillType: not available in memory location.
+///   kSpillOperand: computed in a memory location at range start.
+///   kSpillRange: copied (spilled) to memory location at the definition or
+///                at the beginning of some later blocks.
+///
+/// Ranges either start out at kSpillOperand, which is also their final
+/// state, or kNoSpillType. When spilled, a range ends up with kSpillRange.
 pub type TopLevelLiveRange_SpillType = u8;
 pub mod top_level_live_range_spill_type {
     pub const kNoSpillType: u8 = 0;
@@ -8381,19 +8560,19 @@ pub struct PrintableLiveRange {
     pub range_: *const LiveRange,
 }
 
-// Represent the spill operand of a LiveRange and its use intervals. After
-// register allocation, disjoint spill ranges are merged and they get assigned
-// the same spill slot by OperandAssigner::AssignSpillSlots().
-// TODO(dlehmann): `SpillRange`s seem awefully similar to `LiveRangeBundle`s,
-// especially since both store `ranges_` and `intervals_` and check for
-// intersection in exactly the same way. I wonder if we can merge those two
-// concepts and save a bunch of memory by not storing ranges and intervals
-// twice.
+/// Represent the spill operand of a LiveRange and its use intervals. After
+/// register allocation, disjoint spill ranges are merged and they get assigned
+/// the same spill slot by OperandAssigner::AssignSpillSlots().
+/// TODO(dlehmann): `SpillRange`s seem awefully similar to `LiveRangeBundle`s,
+/// especially since both store `ranges_` and `intervals_` and check for
+/// intersection in exactly the same way. I wonder if we can merge those two
+/// concepts and save a bunch of memory by not storing ranges and intervals
+/// twice.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpillRange {
     pub ranges_: ZoneVector<*mut TopLevelLiveRange>,
-    // A flat set, sorted by their `start()` position.
+    /// A flat set, sorted by their `start()` position.
     pub intervals_: ZoneVector<UseInterval>,
     pub assigned_slot_: i32,
     pub byte_width_: i32,
@@ -8416,7 +8595,7 @@ impl SpillRange {
     #[inline]
     pub unsafe fn assigned_slot(this: *const Self) -> i32 { (*this).assigned_slot_ }
 
-    // Spill slots can be 4, 8, or 16 bytes wide.
+    /// Spill slots can be 4, 8, or 16 bytes wide.
     #[inline]
     pub unsafe fn byte_width(this: *const Self) -> i32 { (*this).byte_width_ }
 }
@@ -8578,7 +8757,7 @@ impl RegisterAllocator {
     #[inline]
     pub unsafe fn allocatable_register_codes(this: *const Self) -> *const i32 { (*this).allocatable_register_codes_ }
 
-    // Returns true iff. we must check float register aliasing.
+    /// Returns true iff. we must check float register aliasing.
     #[inline]
     pub unsafe fn check_fp_aliasing(this: *const Self) -> bool { (*this).check_fp_aliasing_ }
 
@@ -8600,8 +8779,8 @@ pub struct LinearScanAllocator {
     pub unhandled_live_ranges_: ZoneMultiset_LiveRange_ptr_0067,
     pub active_live_ranges_: ZoneVector<*mut LiveRange>,
     pub inactive_live_ranges_: ZoneVector<ZoneVector<*mut LiveRange>>,
-    // Approximate at what position the set of ranges will change next.
-    // Used to avoid scanning for updates even if none are present.
+    /// Approximate at what position the set of ranges will change next.
+    /// Used to avoid scanning for updates even if none are present.
     pub next_active_ranges_change_: LifetimePosition,
     pub next_inactive_ranges_change_: LifetimePosition,
 }
@@ -8683,13 +8862,13 @@ impl ReferenceMapPopulator {
     pub unsafe fn data(this: *const Self) -> *mut RegisterAllocationData { (*this).data_ }
 }
 
-// Insert moves of the form
-//
-//          Operand(child_(k+1)) = Operand(child_k)
-//
-// where child_k and child_(k+1) are consecutive children of a range (so
-// child_k->next() == child_(k+1)), and Operand(...) refers to the
-// assigned operand, be it a register or a slot.
+/// Insert moves of the form
+///
+///          Operand(child_(k+1)) = Operand(child_k)
+///
+/// where child_k and child_(k+1) are consecutive children of a range (so
+/// child_k->next() == child_(k+1)), and Operand(...) refers to the
+/// assigned operand, be it a register or a slot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveRangeConnector {

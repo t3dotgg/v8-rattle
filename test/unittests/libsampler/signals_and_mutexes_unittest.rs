@@ -125,7 +125,7 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test {
             SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_kNumSamples,
         );
         rt::local!(mutexes, [Mutex; 1024]);
-        rt::construct_array(mutexes as *mut Mutex, 1024usize, |e_1| Mutex::ctor(e_1));
+        rt::construct_array(mutexes as *mut Mutex, rt::len(mutexes), |e_1| Mutex::ctor(e_1));
         let _mutexes = rt::guard(mutexes);
         InstallSignalHandler();
         let rng =
@@ -237,7 +237,7 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test {
 
 pub const SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_kNumMutexes: i32 = 1024;
 
-// 10us * 10000 = 100ms
+/// 10us * 10000 = 100ms
 pub const SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_kSleepBetweenSamples: TimeDelta =
     TimeDelta { delta_: 10 };
 
@@ -300,7 +300,7 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_61 {
     }
 }
 
-// The sampling threads periodically sends a SIGPROF to all running threads.
+/// The sampling threads periodically sends a SIGPROF to all running threads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_SamplingThread {
@@ -382,8 +382,8 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_SamplingThread {
     }
 }
 
-// These threads repeatedly lock and unlock a shared mutex, both in shared and
-// exclusive mode. This should not deadlock.
+/// These threads repeatedly lock and unlock a shared mutex, both in shared and
+/// exclusive mode. This should not deadlock.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_MutexTestThread {

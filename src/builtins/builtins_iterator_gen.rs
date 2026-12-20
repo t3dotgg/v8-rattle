@@ -93,6 +93,7 @@ use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Union_Smi_Obje
 use crate::src::runtime::runtime::Runtime;
 
 impl IteratorBuiltinsAssembler {
+    /// Returns object[Symbol.iterator].
     pub unsafe fn GetIteratorMethod(this: *mut Self, context: TNode<Context>, object: TNode<JSAny>) -> TNode<JSAny> {
         CodeStubAssembler::GetProperty(
             this as *mut CodeStubAssembler,
@@ -104,6 +105,8 @@ impl IteratorBuiltinsAssembler {
         )
     }
 
+    /// https://tc39.es/ecma262/#sec-getiterator --- never used for
+    /// @@asyncIterator.
     pub unsafe fn GetIterator(
         this: *mut Self,
         context: TNode<Context>,
@@ -224,6 +227,11 @@ impl IteratorBuiltinsAssembler {
         }
     }
 
+    /// https://tc39.es/ecma262/#sec-iteratorstep
+    /// If the iterator is done, goto {if_done}, otherwise returns an iterator
+    /// result.
+    /// `fast_iterator_result_map` refers to the map for the JSIteratorResult
+    /// object, loaded from the native context.
     pub unsafe fn IteratorStep(
         this: *mut Self,
         context: TNode<Context>,
@@ -300,6 +308,7 @@ impl IteratorBuiltinsAssembler {
         ))
     }
 
+    /// https://tc39.es/ecma262/#sec-iteratorcomplete
     pub unsafe fn IteratorComplete(
         this: *mut Self,
         context: TNode<Context>,
@@ -369,6 +378,10 @@ impl IteratorBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_result);
     }
 
+    /// https://tc39.es/ecma262/#sec-iteratorvalue
+    /// Return the `value` field from an iterator.
+    /// `fast_iterator_result_map` refers to the map for the JSIteratorResult
+    /// object, loaded from the native context.
     pub unsafe fn IteratorValue(
         this: *mut Self,
         context: TNode<Context>,
@@ -611,6 +624,9 @@ impl IteratorBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
     }
 
+    /// https://tc39.es/ecma262/#sec-iterabletolist
+    /// Build a JSArray by iterating over {iterable} using {iterator_fn},
+    /// following the ECMAscript operation with the same name.
     pub unsafe fn IterableToList(
         this: *mut Self,
         context: TNode<Context>,
@@ -645,6 +661,13 @@ impl IteratorBuiltinsAssembler {
         iterator_fn: TNode<Object>,
         mut values: *mut GrowableFixedArray,
     ) {
+        // 1. Let iteratorRecord be ? GetIterator(items, method) (handled by Iterate).
+
+        // 2. Let values be a new empty List.
+
+        // The GrowableFixedArray has already been created. It's ok if we do this step
+        // out of order, since creating an empty List is not observable.
+
         // 3. Let next be true. (handled by Iterate)
         // 4. Repeat, while next is not false (handled by Iterate)
         {
@@ -682,13 +705,20 @@ pub struct IteratorBuiltinsAssembler_FillFixedArrayFromIterable_Lambda {
 impl IteratorBuiltinsAssembler_FillFixedArrayFromIterable_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, value: TNode<Object>) {
+        // Handled by Iterate:
+        //  a. Set next to ? IteratorStep(iteratorRecord).
+        //  b. If next is not false, then
+        //   i. Let nextValue be ? IteratorValue(next).
+
         //   ii. Append nextValue to the end of the List values.
         GrowableFixedArray::Push(*(*this).values, value);
     }
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-iterabletolist
     pub unsafe fn IterableToList(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-iterabletolist
         rt::local!(assembler, IterableToListAssembler);
         IterableToListAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -745,6 +775,7 @@ impl IterableToListAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IteratorBuiltinsAssembler::ctor(this as *mut IteratorBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-iterabletolist
     }
 
     #[inline]
@@ -753,6 +784,7 @@ impl IterableToListAssembler {
         index: IterableToListDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-iterabletolist
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -762,6 +794,7 @@ impl IterableToListAssembler {
         index: IterableToListDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-iterabletolist
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -771,6 +804,7 @@ impl IterableToListAssembler {
         index: IterableToListDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-iterabletolist
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1006,6 +1040,8 @@ impl IterableToFixedArrayForWasmAssembler {
 }
 
 impl IteratorBuiltinsAssembler {
+    /// Currently at https://tc39.es/proposal-intl-list-format/
+    /// https://tc39.es/ecma262/#sec-createstringlistfromiterable
     pub unsafe fn StringListFromIterable(
         this: *mut Self,
         mut context: TNode<Context>,
@@ -1029,6 +1065,10 @@ impl IteratorBuiltinsAssembler {
             done,
             goto_hint::kNone,
         );
+        // 2. Let iteratorRecord be ? GetIterator(items) (handled by Iterate).
+
+        // 3. Let list be a new empty List.
+
         // 4. Let next be true (handled by Iterate).
         // 5. Repeat, while next is not false (handled by Iterate).
         {
@@ -1070,7 +1110,7 @@ impl IteratorBuiltinsAssembler {
 #[derive(Clone, Copy)]
 pub struct IteratorBuiltinsAssembler_StringListFromIterable_Lambda {
     pub this_: *mut IteratorBuiltinsAssembler,
-    //   iii. Append nextValue to the end of the List list.
+    ///   iii. Append nextValue to the end of the List list.
     pub list: *mut GrowableFixedArray,
     pub context: *mut TNode<Context>,
 }
@@ -1078,6 +1118,11 @@ pub struct IteratorBuiltinsAssembler_StringListFromIterable_Lambda {
 impl IteratorBuiltinsAssembler_StringListFromIterable_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, next_value: TNode<Object>) {
+        // Handled by Iterate:
+        //  a. Set next to ? IteratorStep(iteratorRecord).
+        //  b. If next is not false, then
+        //   i. Let nextValue be ? IteratorValue(next).
+
         //   ii. If Type(nextValue) is not String, then
         rt::local!(if_isnotstringtype, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -1122,7 +1167,10 @@ impl IteratorBuiltinsAssembler_StringListFromIterable_Lambda {
         //   iii. Append nextValue to the end of the List list.
         GrowableFixedArray::Push((*this).list, next_value);
         CodeAssembler::Goto(&raw mut (*(*this).this_).base.base_CodeAssembler, loop_body_end);
+        // 5.b.ii
         CodeStubAssembler::Bind((*this).this_ as *mut CodeStubAssembler, if_isnotstringtype);
+        // 1. Let error be ThrowCompletion(a newly created TypeError object).
+
         CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<Smi, Object>(
             &raw mut (*(*this).this_).base.base_CodeAssembler,
             Runtime::kThrowTypeError,
@@ -1141,7 +1189,9 @@ impl IteratorBuiltinsAssembler_StringListFromIterable_Lambda {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-createstringlistfromiterable
     pub unsafe fn StringListFromIterable(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-createstringlistfromiterable
         rt::local!(assembler, StringListFromIterableAssembler);
         StringListFromIterableAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1195,6 +1245,7 @@ impl StringListFromIterableAssembler {
         index: StringListFromIterableDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-createstringlistfromiterable
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1204,12 +1255,14 @@ impl StringListFromIterableAssembler {
         index: StringListFromIterableDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-createstringlistfromiterable
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IteratorBuiltinsAssembler::ctor(this as *mut IteratorBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-createstringlistfromiterable
     }
 
     #[inline]
@@ -1217,7 +1270,27 @@ impl StringListFromIterableAssembler {
 }
 
 impl Generate {
+    /// This builtin always returns a new JSArray and is thus safe to use even in the
+    /// presence of code that may call back into user-JS. This builtin will take the
+    /// fast path if the iterable is a fast array and the Array prototype and the
+    /// Symbol.iterator is untouched. The fast path skips the iterator and copies the
+    /// backing store to the new array. Note that if the array has holes, the holes
+    /// will be copied to the new array, which is inconsistent with the behavior of
+    /// an actual iteration, where holes should be replaced with undefined (if the
+    /// prototype has no elements). To maintain the correct behavior for holey
+    /// arrays, use the builtins IterableToList or IterableToListWithSymbolLookup or
+    /// IterableToListConvertHoles.
     pub unsafe fn IterableToListMayPreserveHoles(state: *mut CodeAssemblerState) {
+        // This builtin always returns a new JSArray and is thus safe to use even in the
+        // presence of code that may call back into user-JS. This builtin will take the
+        // fast path if the iterable is a fast array and the Array prototype and the
+        // Symbol.iterator is untouched. The fast path skips the iterator and copies the
+        // backing store to the new array. Note that if the array has holes, the holes
+        // will be copied to the new array, which is inconsistent with the behavior of
+        // an actual iteration, where holes should be replaced with undefined (if the
+        // prototype has no elements). To maintain the correct behavior for holey
+        // arrays, use the builtins IterableToList or IterableToListWithSymbolLookup or
+        // IterableToListConvertHoles.
         rt::local!(assembler, IterableToListMayPreserveHolesAssembler);
         IterableToListMayPreserveHolesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1301,6 +1374,16 @@ impl IterableToListMayPreserveHolesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IteratorBuiltinsAssembler::ctor(this as *mut IteratorBuiltinsAssembler, state);
+        // This builtin always returns a new JSArray and is thus safe to use even in the
+        // presence of code that may call back into user-JS. This builtin will take the
+        // fast path if the iterable is a fast array and the Array prototype and the
+        // Symbol.iterator is untouched. The fast path skips the iterator and copies the
+        // backing store to the new array. Note that if the array has holes, the holes
+        // will be copied to the new array, which is inconsistent with the behavior of
+        // an actual iteration, where holes should be replaced with undefined (if the
+        // prototype has no elements). To maintain the correct behavior for holey
+        // arrays, use the builtins IterableToList or IterableToListWithSymbolLookup or
+        // IterableToListConvertHoles.
     }
 
     #[inline]
@@ -1309,6 +1392,16 @@ impl IterableToListMayPreserveHolesAssembler {
         index: IterableToListMayPreserveHolesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // This builtin always returns a new JSArray and is thus safe to use even in the
+        // presence of code that may call back into user-JS. This builtin will take the
+        // fast path if the iterable is a fast array and the Array prototype and the
+        // Symbol.iterator is untouched. The fast path skips the iterator and copies the
+        // backing store to the new array. Note that if the array has holes, the holes
+        // will be copied to the new array, which is inconsistent with the behavior of
+        // an actual iteration, where holes should be replaced with undefined (if the
+        // prototype has no elements). To maintain the correct behavior for holey
+        // arrays, use the builtins IterableToList or IterableToListWithSymbolLookup or
+        // IterableToListConvertHoles.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1318,6 +1411,16 @@ impl IterableToListMayPreserveHolesAssembler {
         index: IterableToListMayPreserveHolesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // This builtin always returns a new JSArray and is thus safe to use even in the
+        // presence of code that may call back into user-JS. This builtin will take the
+        // fast path if the iterable is a fast array and the Array prototype and the
+        // Symbol.iterator is untouched. The fast path skips the iterator and copies the
+        // backing store to the new array. Note that if the array has holes, the holes
+        // will be copied to the new array, which is inconsistent with the behavior of
+        // an actual iteration, where holes should be replaced with undefined (if the
+        // prototype has no elements). To maintain the correct behavior for holey
+        // arrays, use the builtins IterableToList or IterableToListWithSymbolLookup or
+        // IterableToListConvertHoles.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1326,7 +1429,21 @@ impl IterableToListMayPreserveHolesAssembler {
 }
 
 impl Generate {
+    /// This builtin always returns a new JSArray and is thus safe to use even in the
+    /// presence of code that may call back into user-JS. This builtin will take the
+    /// fast path if the iterable is a fast array and the Array prototype and the
+    /// Symbol.iterator is untouched. The fast path skips the iterator and copies the
+    /// backing store to the new array. Note that if the array has holes, the holes
+    /// will be converted to undefined values in the new array (unlike
+    /// IterableToListMayPreserveHoles builtin).
     pub unsafe fn IterableToListConvertHoles(state: *mut CodeAssemblerState) {
+        // This builtin always returns a new JSArray and is thus safe to use even in the
+        // presence of code that may call back into user-JS. This builtin will take the
+        // fast path if the iterable is a fast array and the Array prototype and the
+        // Symbol.iterator is untouched. The fast path skips the iterator and copies the
+        // backing store to the new array. Note that if the array has holes, the holes
+        // will be converted to undefined values in the new array (unlike
+        // IterableToListMayPreserveHoles builtin).
         rt::local!(assembler, IterableToListConvertHolesAssembler);
         IterableToListConvertHolesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1410,6 +1527,13 @@ impl IterableToListConvertHolesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IteratorBuiltinsAssembler::ctor(this as *mut IteratorBuiltinsAssembler, state);
+        // This builtin always returns a new JSArray and is thus safe to use even in the
+        // presence of code that may call back into user-JS. This builtin will take the
+        // fast path if the iterable is a fast array and the Array prototype and the
+        // Symbol.iterator is untouched. The fast path skips the iterator and copies the
+        // backing store to the new array. Note that if the array has holes, the holes
+        // will be converted to undefined values in the new array (unlike
+        // IterableToListMayPreserveHoles builtin).
     }
 
     #[inline]
@@ -1418,6 +1542,13 @@ impl IterableToListConvertHolesAssembler {
         index: IterableToListConvertHolesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // This builtin always returns a new JSArray and is thus safe to use even in the
+        // presence of code that may call back into user-JS. This builtin will take the
+        // fast path if the iterable is a fast array and the Array prototype and the
+        // Symbol.iterator is untouched. The fast path skips the iterator and copies the
+        // backing store to the new array. Note that if the array has holes, the holes
+        // will be converted to undefined values in the new array (unlike
+        // IterableToListMayPreserveHoles builtin).
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1427,6 +1558,13 @@ impl IterableToListConvertHolesAssembler {
         index: IterableToListConvertHolesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // This builtin always returns a new JSArray and is thus safe to use even in the
+        // presence of code that may call back into user-JS. This builtin will take the
+        // fast path if the iterable is a fast array and the Array prototype and the
+        // Symbol.iterator is untouched. The fast path skips the iterator and copies the
+        // backing store to the new array. Note that if the array has holes, the holes
+        // will be converted to undefined values in the new array (unlike
+        // IterableToListMayPreserveHoles builtin).
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1716,7 +1854,29 @@ impl IteratorBuiltinsAssembler {
 }
 
 impl Generate {
+    /// This builtin loads the property Symbol.iterator as the iterator, and has fast
+    /// paths for fast arrays, for primitive strings, for sets and set iterators, and
+    /// for map iterators. These fast paths will only be taken if Symbol.iterator and
+    /// the Iterator prototype are not modified in a way that changes the original
+    /// iteration behavior.
+    /// * In case of fast holey arrays, holes will be converted to undefined to
+    ///   reflect iteration semantics. Note that replacement by undefined is only
+    ///   correct when the NoElements protector is valid.
+    /// * In case of map/set iterators, there is an additional requirement that the
+    ///   iterator is not partially consumed. To be spec-compliant, after spreading
+    ///   the iterator is set to be exhausted.
     pub unsafe fn IterableToListWithSymbolLookup(state: *mut CodeAssemblerState) {
+        // This builtin loads the property Symbol.iterator as the iterator, and has fast
+        // paths for fast arrays, for primitive strings, for sets and set iterators, and
+        // for map iterators. These fast paths will only be taken if Symbol.iterator and
+        // the Iterator prototype are not modified in a way that changes the original
+        // iteration behavior.
+        // * In case of fast holey arrays, holes will be converted to undefined to
+        //   reflect iteration semantics. Note that replacement by undefined is only
+        //   correct when the NoElements protector is valid.
+        // * In case of map/set iterators, there is an additional requirement that the
+        //   iterator is not partially consumed. To be spec-compliant, after spreading
+        //   the iterator is set to be exhausted.
         rt::local!(assembler, IterableToListWithSymbolLookupAssembler);
         IterableToListWithSymbolLookupAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1799,6 +1959,17 @@ impl IterableToListWithSymbolLookupAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IteratorBuiltinsAssembler::ctor(this as *mut IteratorBuiltinsAssembler, state);
+        // This builtin loads the property Symbol.iterator as the iterator, and has fast
+        // paths for fast arrays, for primitive strings, for sets and set iterators, and
+        // for map iterators. These fast paths will only be taken if Symbol.iterator and
+        // the Iterator prototype are not modified in a way that changes the original
+        // iteration behavior.
+        // * In case of fast holey arrays, holes will be converted to undefined to
+        //   reflect iteration semantics. Note that replacement by undefined is only
+        //   correct when the NoElements protector is valid.
+        // * In case of map/set iterators, there is an additional requirement that the
+        //   iterator is not partially consumed. To be spec-compliant, after spreading
+        //   the iterator is set to be exhausted.
     }
 
     #[inline]
@@ -1807,6 +1978,17 @@ impl IterableToListWithSymbolLookupAssembler {
         index: IterableToListWithSymbolLookupDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // This builtin loads the property Symbol.iterator as the iterator, and has fast
+        // paths for fast arrays, for primitive strings, for sets and set iterators, and
+        // for map iterators. These fast paths will only be taken if Symbol.iterator and
+        // the Iterator prototype are not modified in a way that changes the original
+        // iteration behavior.
+        // * In case of fast holey arrays, holes will be converted to undefined to
+        //   reflect iteration semantics. Note that replacement by undefined is only
+        //   correct when the NoElements protector is valid.
+        // * In case of map/set iterators, there is an additional requirement that the
+        //   iterator is not partially consumed. To be spec-compliant, after spreading
+        //   the iterator is set to be exhausted.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1816,6 +1998,17 @@ impl IterableToListWithSymbolLookupAssembler {
         index: IterableToListWithSymbolLookupDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // This builtin loads the property Symbol.iterator as the iterator, and has fast
+        // paths for fast arrays, for primitive strings, for sets and set iterators, and
+        // for map iterators. These fast paths will only be taken if Symbol.iterator and
+        // the Iterator prototype are not modified in a way that changes the original
+        // iteration behavior.
+        // * In case of fast holey arrays, holes will be converted to undefined to
+        //   reflect iteration semantics. Note that replacement by undefined is only
+        //   correct when the NoElements protector is valid.
+        // * In case of map/set iterators, there is an additional requirement that the
+        //   iterator is not partially consumed. To be spec-compliant, after spreading
+        //   the iterator is set to be exhausted.
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2441,7 +2634,11 @@ impl ForOfNextLoadValueLazyDeoptContinuationAssembler {
 }
 
 impl Generate {
+    /// This builtin creates a FixedArray based on an Iterable and doesn't have a
+    /// fast path for anything.
     pub unsafe fn IterableToFixedArrayWithSymbolLookupSlow(state: *mut CodeAssemblerState) {
+        // This builtin creates a FixedArray based on an Iterable and doesn't have a
+        // fast path for anything.
         rt::local!(assembler, IterableToFixedArrayWithSymbolLookupSlowAssembler);
         IterableToFixedArrayWithSymbolLookupSlowAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -2503,6 +2700,8 @@ impl IterableToFixedArrayWithSymbolLookupSlowAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         IteratorBuiltinsAssembler::ctor(this as *mut IteratorBuiltinsAssembler, state);
+        // This builtin creates a FixedArray based on an Iterable and doesn't have a
+        // fast path for anything.
     }
 
     #[inline]
@@ -2511,6 +2710,8 @@ impl IterableToFixedArrayWithSymbolLookupSlowAssembler {
         index: IterableToFixedArrayWithSymbolLookupSlowDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // This builtin creates a FixedArray based on an Iterable and doesn't have a
+        // fast path for anything.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -2520,6 +2721,8 @@ impl IterableToFixedArrayWithSymbolLookupSlowAssembler {
         index: IterableToFixedArrayWithSymbolLookupSlowDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // This builtin creates a FixedArray based on an Iterable and doesn't have a
+        // fast path for anything.
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 

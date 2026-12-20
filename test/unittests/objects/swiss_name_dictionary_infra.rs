@@ -109,18 +109,21 @@ pub unsafe fn MakeDistinctDetails(ret: *mut vector_PropertyDetails) {
     core::mem::forget(_result);
 }
 
-// To enable more specific testing, we allow overriding the H1 and H2 hashes for
-// a key before adding it to the SwissNameDictionary. The necessary overriding
-// of the stored hash happens here. Symbols are compared by identity, we cache
-// the Symbol associated with each std::string key. This means that using
-// "my_key" twice in the same TestSequence will return the same Symbol
-// associated with "my_key" both times. This also means that within a given
-// TestSequence, we cannot use the same (std::string) key with different faked
-// hashes.
+/// To enable more specific testing, we allow overriding the H1 and H2 hashes for
+/// a key before adding it to the SwissNameDictionary. The necessary overriding
+/// of the stored hash happens here. Symbols are compared by identity, we cache
+/// the Symbol associated with each std::string key. This means that using
+/// "my_key" twice in the same TestSequence will return the same Symbol
+/// associated with "my_key" both times. This also means that within a given
+/// TestSequence, we cannot use the same (std::string) key with different faked
+/// hashes.
 pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key: *const Key) -> DirectHandle<Name> {
     let iter = KeyCache::__Cr_find_string_ref_58c91(keys, &raw const (*key).str_);
     let key_symbol: Handle<Symbol>;
     if __Cr_op_eq_T_T_95895::<string, CachedKey>(iter, KeyCache::end(keys)) {
+        // We haven't seen the given string as a key in the current
+        // TestSequence. Create it, fake its hash if requested and cache it.
+
         key_symbol = Factory::NewSymbol(Isolate::factory(isolate), allocation_type::kOld);
         // We use the description field to store the original string key for
         // debugging.
@@ -149,6 +152,9 @@ pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key:
             if (*key).h1_override.__Cr_to_bool_const_b2e93() {
                 let override_with =
                     (*__Cr_optional_15d95::<FakeH1>::__Cr_value_const_f94f7(&raw const (*key).h1_override)).value;
+                // We cannot override h1 with 0 unless we also override h2 with a
+                // non-zero value. Otherwise, the overall hash may become 0 (which is
+                // forbidden) based on the (nondeterministic) choice of h2.
                 rt::check!(
                     override_with != 0
                         || ((*key).h2_override.__Cr_to_bool_const_b2e93()
@@ -165,6 +171,7 @@ pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key:
                 fake_hash &= !((1 << kH2Bits) - 1);
                 let override_with =
                     (*__Cr_optional_15d95::<FakeH2>::__Cr_value_const_f94f7(&raw const (*key).h2_override)).value;
+                // Same as above, but for h2: Prevent accidentally creating 0 fake hash.
                 rt::check!(
                     override_with != 0
                         || ((*key).h1_override.__Cr_to_bool_const_b2e93()
@@ -196,6 +203,10 @@ pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key:
     } else {
         // We've seen this key before. Return the cached version.
         let cached_info = &raw mut (*iter.op_arrow()).second;
+        // Internal consistency check: Make sure that we didn't request something
+        // else w.r.t. hash faking when using this key before. If so, the test case
+        // would make inconsistent assumptions about how the hashes should be faked
+        // and be broken.
         let _cmp =
             CmpEQImpl_FakeH1Opt_ref_FakeH1Opt_ref(&raw const (*cached_info).h1_override, &raw const (*key).h1_override);
         rt::check!(_cmp, V8_Fatal, c"cached_info.h1_override == key.h1_override");
@@ -256,7 +267,7 @@ pub unsafe fn start_capacities_for_slow_debug_tests() {
     rt::at_exit!(capacities_for_slow_debug_tests.start());
 }
 
-// Wrapping this in a struct makes the tests a bit more readable.
+/// Wrapping this in a struct makes the tests a bit more readable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FakeH1 {
@@ -271,7 +282,7 @@ impl FakeH1 {
     pub unsafe fn op_eq(self, other: Self) -> bool { self.value == other.value }
 }
 
-// Wrapping this in a struct makes the tests a bit more readable.
+/// Wrapping this in a struct makes the tests a bit more readable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FakeH2 {
@@ -283,14 +294,14 @@ impl FakeH2 {
     pub unsafe fn op_eq(self, other: Self) -> bool { self.value == other.value }
 }
 
-// Representation of keys used when writing test cases.
+/// Representation of keys used when writing test cases.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Key {
     pub str_: string,
-    // If present, contains the value we faked the key's H1 hash with.
+    /// If present, contains the value we faked the key's H1 hash with.
     pub h1_override: __Cr_optional_15d95<FakeH1>,
-    // If present, contains the value we faked the key's H2 hash with.
+    /// If present, contains the value we faked the key's H2 hash with.
     pub h2_override: __Cr_optional_15d95<FakeH2>,
 }
 
@@ -304,14 +315,14 @@ impl Key {
     pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).str_); }
 }
 
-// Internal representation of keys. See |create_key_with_hash| for details.
+/// Internal representation of keys. See |create_key_with_hash| for details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CachedKey {
     pub key_symbol: Handle<Symbol>,
-    // If present, contains the value we faked the key's H1 hash with.
+    /// If present, contains the value we faked the key's H1 hash with.
     pub h1_override: __Cr_optional_15d95<FakeH1>,
-    // If present, contains the value we faked the key's H2 hash with.
+    /// If present, contains the value we faked the key's H2 hash with.
     pub h2_override: __Cr_optional_15d95<FakeH2>,
 }
 
@@ -334,15 +345,15 @@ impl CachedKey {
     }
 }
 
-// Abstraction over executing a sequence of operations on a single hash table.
-// Actually performing those operations is done by the TestRunner.
+/// Abstraction over executing a sequence of operations on a single hash table.
+/// Actually performing those operations is done by the TestRunner.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestSequence<TestRunner> {
     pub isolate: *mut Isolate,
     pub initial_capacity: u32,
-    // Caches keys used in this TestSequence. See |create_key_with_hash| for
-    // details.
+    /// Caches keys used in this TestSequence. See |create_key_with_hash| for
+    /// details.
     pub keys_: KeyCache,
     pub runner_: TestRunner,
 }
@@ -693,8 +704,8 @@ impl TestSequence<CSATestRunner> {
         }
     }
 
-    // For each capacity in |capacities|, create a TestSequence and run the given
-    // function on it.
+    /// For each capacity in |capacities|, create a TestSequence and run the given
+    /// function on it.
     #[inline]
     pub unsafe fn test_swiss_hash_table_WithInitialCapacities_Isolate_ptr_vector_u32_ref_function_fn_49631(
         isolate: *mut Isolate,
@@ -1035,6 +1046,6 @@ impl TestSequence<RuntimeTestRunner> {
     }
 }
 
-// Determines whether or not to run VerifyHeap after each operation. Can make
-// debugging easier.
+/// Determines whether or not to run VerifyHeap after each operation. Can make
+/// debugging easier.
 pub const kVerifyAfterEachStep: bool = false;

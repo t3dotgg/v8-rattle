@@ -175,9 +175,9 @@ impl BenchmarkInstance {
                 State::ctor(
                     st,
                     t_1.live(),
-                    1,
+                    /* iters */ 1,
                     (*this).args_,
-                    0,
+                    /* thread_id */ 0,
                     (*this).threads_,
                     std::ptr::null_mut::<ThreadTimer>(),
                     std::ptr::null_mut::<ThreadManager>(),
@@ -205,9 +205,9 @@ impl BenchmarkInstance {
                 State::ctor(
                     st,
                     t_1.live(),
-                    1,
+                    /* iters */ 1,
                     (*this).args_,
-                    0,
+                    /* thread_id */ 0,
                     (*this).threads_,
                     std::ptr::null_mut::<ThreadTimer>(),
                     std::ptr::null_mut::<ThreadManager>(),
@@ -224,7 +224,7 @@ impl BenchmarkInstance {
     }
 }
 
-// Information kept per benchmark we may want to run
+/// Information kept per benchmark we may want to run
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BenchmarkInstance {
@@ -246,6 +246,7 @@ pub struct BenchmarkInstance {
     pub min_time_: f64,
     pub min_warmup_time_: f64,
     pub iterations_: isize,
+    /// Number of concurrent threads to us
     pub threads_: i32,
     pub setup_: __Cr_function_703b7<*const __policy_storage, *const State>,
     pub teardown_: __Cr_function_703b7<*const __policy_storage, *const State>,

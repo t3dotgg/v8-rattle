@@ -42,6 +42,7 @@ use crate::third_party::abseil_cpp::absl::status::statusor::{
     StatusOr_bool, StatusOr_optional_string, StatusOr_string, StatusOr_vector_string,
 };
 
+/// To be used by ABSL_FLAG for parsing TimeBudgetType.
 pub unsafe fn AbslParseFlag(
     text: basic_string_view<i8, char_traits_i8>,
     mode: *mut TimeBudgetType,
@@ -73,6 +74,8 @@ pub unsafe fn AbslParseFlag(
     false
 }
 
+/// Returns the TimeBudgetType from flag string values. Returns an error if the
+/// string is not representing a valid TimeBudgetType.
 pub unsafe fn ParseTimeBudgetType(ret: *mut StatusOr_TimeBudgetType, text: basic_string_view<i8, char_traits_i8>) {
     let mut mode: TimeBudgetType = 0;
     rt::local!(error, string);
@@ -97,6 +100,7 @@ pub unsafe fn ParseTimeBudgetType(ret: *mut StatusOr_TimeBudgetType, text: basic
     StatusOr_TimeBudgetType::absl_ctor_T_442_15f49(ret, mode);
 }
 
+/// To be used by ABSL_FLAG for stringifying TimeBudgetType.
 pub unsafe fn AbslUnparseFlag(ret: *mut string, mode: TimeBudgetType) {
     match mode {
         time_budget_type::kPerTest => {
@@ -1110,83 +1114,83 @@ pub mod time_budget_type {
     pub const kTotal: i32 = 1;
 }
 
-// The configuration of a fuzz test.
+/// The configuration of a fuzz test.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Configuration {
-    // The location of the database that contains coverage, regression, and
-    // crashing inputs for each test binary and fuzz test in the project (eg.,
-    // ~/.cache/fuzztest).
+    /// The location of the database that contains coverage, regression, and
+    /// crashing inputs for each test binary and fuzz test in the project (eg.,
+    /// ~/.cache/fuzztest).
     pub corpus_database: string,
-    // The directory path to export stats with a layout similar to
-    // `corpus_database`.
+    /// The directory path to export stats with a layout similar to
+    /// `corpus_database`.
     pub stats_root: string,
-    // The root directory for Centipede workdirs, with a layout similar to
-    // `corpus_database`.
+    /// The root directory for Centipede workdirs, with a layout similar to
+    /// `corpus_database`.
     pub workdir_root: string,
-    // The identifier of the test binary in the corpus database (eg.,
-    // relative/path/to/binary).
+    /// The identifier of the test binary in the corpus database (eg.,
+    /// relative/path/to/binary).
     pub binary_identifier: string,
-    // The fuzz tests in the test binary.
+    /// The fuzz tests in the test binary.
     pub fuzz_tests: vector_string,
-    // The fuzz tests in the current shard.
+    /// The fuzz tests in the current shard.
     pub fuzz_tests_in_current_shard: vector_string,
-    // If set, continue after a crashing input is found.
+    /// If set, continue after a crashing input is found.
     pub continue_after_crash: bool,
-    // Generate separate TESTs that replay crashing inputs for the selected fuzz
-    // tests.
+    /// Generate separate TESTs that replay crashing inputs for the selected fuzz
+    /// tests.
     pub reproduce_findings_as_separate_tests: bool,
-    // When working on a corpus database, a few steps can be performed for each
-    // test:
-    //   1. Replaying inputs from the database, by default the regression inputs
-    //      will be used.
-    //   2. Fuzzing with generated inputs, some of which trigger crashes.
-    //   3. Updating the database with the coverage-increasing and crashing
-    //      inputs.
-    //
-    // If set, coverage inputs are included for replaying.
+    /// When working on a corpus database, a few steps can be performed for each
+    /// test:
+    ///   1. Replaying inputs from the database, by default the regression inputs
+    ///      will be used.
+    ///   2. Fuzzing with generated inputs, some of which trigger crashes.
+    ///   3. Updating the database with the coverage-increasing and crashing
+    ///      inputs.
+    ///
+    /// If set, coverage inputs are included for replaying.
     pub replay_coverage_inputs: bool,
-    // If set, further steps are skipped after replaying.
+    /// If set, further steps are skipped after replaying.
     pub only_replay: bool,
-    // If set, update the corpus database. In replay mode, the coverage inputs are
-    // not updated regardless of this value.
+    /// If set, update the corpus database. In replay mode, the coverage inputs are
+    /// not updated regardless of this value.
     pub update_corpus_database: bool,
-    // If set, replay without spawning subprocesses.
+    /// If set, replay without spawning subprocesses.
     pub replay_in_single_process: bool,
-    // If set, will be used when working on a corpus database to resume
-    // the progress in case the execution got interrupted.
+    /// If set, will be used when working on a corpus database to resume
+    /// the progress in case the execution got interrupted.
     pub execution_id: __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    // If set, print log from subprocesses spawned by FuzzTest.
+    /// If set, print log from subprocesses spawned by FuzzTest.
     pub print_subprocess_log: bool,
-    // The timeout for cleaning up subprocesses spawned by FuzzTest.
+    /// The timeout for cleaning up subprocesses spawned by FuzzTest.
     pub subprocess_cleanup_timeout: Duration,
-    // Stack limit in bytes.
+    /// Stack limit in bytes.
     pub stack_limit: usize,
-    // RSS limit in bytes. Zero indicates no limit.
+    /// RSS limit in bytes. Zero indicates no limit.
     pub rss_limit: usize,
-    // Time limit per test input.
+    /// Time limit per test input.
     pub time_limit_per_input: Duration,
-    // Fuzzing or corpus replay time limit.
+    /// Fuzzing or corpus replay time limit.
     pub time_limit: Duration,
-    // Whether the time limit is for each test or for all tests in the binary.
+    /// Whether the time limit is for each test or for all tests in the binary.
     pub time_budget_type: TimeBudgetType,
-    // The number of fuzzing jobs to run in parallel. Zero indicates that the
-    // number of jobs is unspecified by the test binary.
+    /// The number of fuzzing jobs to run in parallel. Zero indicates that the
+    /// number of jobs is unspecified by the test binary.
     pub jobs: usize,
-    // If set, the Centipede command to run in separate processes as the fuzzing
-    // engine.
+    /// If set, the Centipede command to run in separate processes as the fuzzing
+    /// engine.
     pub centipede_command: __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    // When set, `FuzzTestFuzzer` replays only one input (no fuzzing is done).
+    /// When set, `FuzzTestFuzzer` replays only one input (no fuzzing is done).
     pub crashing_input_to_reproduce: __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    // Number of attempts to replay a crash input.
+    /// Number of attempts to replay a crash input.
     pub replay_crash_attempts: usize,
-    // A command template that could be used to replay a crashing input.
-    // The reproduction command template must have the following place holders:
-    // - $TEST_FILTER: for replaying only a subset of the tests in a binary.
+    /// A command template that could be used to replay a crashing input.
+    /// The reproduction command template must have the following place holders:
+    /// - $TEST_FILTER: for replaying only a subset of the tests in a binary.
     pub reproduction_command_template: __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    // Preprocessing step for reproducing crashing input.
-    // Note: This field is not serialized and deserialized.
-    // TODO(b/329709054): Consider eliminating the field.
+    /// Preprocessing step for reproducing crashing input.
+    /// Note: This field is not serialized and deserialized.
+    /// TODO(b/329709054): Consider eliminating the field.
     pub preprocess_crash_reproducing: __Cr_function_fn_d0930,
 }
 

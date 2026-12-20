@@ -4,8 +4,8 @@
 //
 // From src/common/scoped-modification.h
 
-// Set `*ptr` to `new_value` while the scope is active, reset to the previous
-// value upon destruction.
+/// Set `*ptr` to `new_value` while the scope is active, reset to the previous
+/// value upon destruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedModification<T> {

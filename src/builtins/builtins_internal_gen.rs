@@ -155,7 +155,13 @@ use crate::src::runtime::runtime::Runtime;
 use rt::offset_of;
 
 impl Generate {
+    // -----------------------------------------------------------------------------
+    // TurboFan support builtins.
+
     pub unsafe fn CopyFastSmiOrObjectElements(state: *mut CodeAssemblerState) {
+        // -----------------------------------------------------------------------------
+        // TurboFan support builtins.
+
         rt::local!(assembler, CopyFastSmiOrObjectElementsAssembler);
         CopyFastSmiOrObjectElementsAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -187,6 +193,8 @@ impl CopyFastSmiOrObjectElementsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // -----------------------------------------------------------------------------
+        // TurboFan support builtins.
     }
 
     pub unsafe fn GenerateCopyFastSmiOrObjectElementsImpl(this: *mut Self) {
@@ -228,6 +236,9 @@ impl CopyFastSmiOrObjectElementsAssembler {
         index: CopyFastSmiOrObjectElementsDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSObject> {
+        // -----------------------------------------------------------------------------
+        // TurboFan support builtins.
+
         CodeAssembler::Parameter_JSObject(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1134,6 +1145,9 @@ impl WriteBarrierCodeStubAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, generational_barrier);
         if !FlagValues::sticky_mark_bits.to_bool() {}
         Self::GenerationalBarrierSlow(this, slot, next, fp_mode);
+        // TODO(333906585): With sticky-mark bits and without the shared barrier
+        // support, we actually never jump here. Don't put it under the flag though,
+        // since the assert below has been useful.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, shared_barrier);
         Self::SharedBarrierSlow(this, slot, next, fp_mode);
     }
@@ -1456,6 +1470,11 @@ impl WriteBarrierCodeStubAssembler {
         true_label: *mut CodeAssemblerLabel,
         false_label: *mut CodeAssemblerLabel,
     ) {
+        // This code implements the following condition:
+        // IsUnmarked(value) ||
+        //   OnEvacuationCandidate(value) &&
+        //   !SkipEvacuationCandidateRecording(value)
+
         // 1) IsUnmarked(value) || ....
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1575,6 +1594,8 @@ impl WriteBarrierCodeStubAssembler {
         // When writing into a local object we can ignore stores of shared object
         // values since for those no slot recording or marking is required.
         Self::InSharedHeap(this, value, next, local_object_and_value);
+        // Both object and value are now guaranteed to be local objects, run the
+        // local incremental marking barrier.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, local_object_and_value);
         Self::IncrementalWriteBarrierLocal(this, slot, value, fp_mode, next);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
@@ -2354,7 +2375,7 @@ impl DeletePropertyAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_97d7f.p() }),
             ),
         );
-        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, slow);
+        CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, slow); // TODO(jkummerow): Implement more smarts here.
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base, if_unique_name);
         {
             CodeAssembler::Comment(
@@ -3029,6 +3050,9 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackAssembler {
             ),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_runtime);
+        // The excluded_property_base is passed as a raw stack pointer, but is
+        // bitcasted to a Smi . This is safe because the stack pointer is aligned, so
+        // it looks like a Smi to the GC.
         CodeAssembler::TailCallRuntime_FunctionId_TNode_Object_TNode_Object_T_T_1417::<Smi, Smi>(
             &raw mut (*this).base.base.base_CodeAssembler,
             Runtime::kCopyDataPropertiesWithExcludedPropertiesOnStack,
@@ -3174,7 +3198,9 @@ impl CopyDataPropertiesWithExcludedPropertiesAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-copydataproperties
     pub unsafe fn CopyDataProperties(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-copydataproperties
         rt::local!(assembler, CopyDataPropertiesAssembler);
         CopyDataPropertiesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -3204,6 +3230,7 @@ impl CopyDataPropertiesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         SetOrCopyDataPropertiesAssembler::ctor(this as *mut SetOrCopyDataPropertiesAssembler, state);
+        // https://tc39.es/ecma262/#sec-copydataproperties
     }
 
     pub unsafe fn GenerateCopyDataPropertiesImpl(this: *mut Self) {
@@ -3261,6 +3288,7 @@ impl CopyDataPropertiesAssembler {
         index: CopyDataPropertiesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-copydataproperties
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3270,6 +3298,7 @@ impl CopyDataPropertiesAssembler {
         index: CopyDataPropertiesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSObject> {
+        // https://tc39.es/ecma262/#sec-copydataproperties
         CodeAssembler::Parameter_JSObject(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3279,6 +3308,7 @@ impl CopyDataPropertiesAssembler {
         index: CopyDataPropertiesDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-copydataproperties
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3927,6 +3957,10 @@ impl CppBuiltinsAdaptorAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             CppBuiltinAdaptorDescriptor::kActualArgumentsCount as i32,
         );
+        // The logic contained here is mirrored for TurboFan inlining in
+        // JSTypedLowering::ReduceJSCall{Function,Construct}. Keep these in sync.
+
+        // Make sure we operate in the context of the called function.
         // The code below relies on |actual_argc| to include receiver.
         rt::local!(pushed_argc, TypedCodeAssemblerVariable<Int32T>);
         TypedCodeAssemblerVariable::<Int32T>::ctor_T::<{ PhiMachineRepresentationOf }>(
@@ -3935,6 +3969,9 @@ impl CppBuiltinsAdaptorAssembler {
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _pushed_argc = rt::guard(pushed_argc);
+        // It's guaranteed that the receiver is pushed to the stack, thus both
+        // kDontAdaptArgumentsSentinel and JSParameterCount(0) cases don't require
+        // arguments adaptation. Just use the latter version for consistency.
         if formal_parameter_count > JSParameterCount(0) {
             let formal_count =
                 CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, formal_parameter_count);
@@ -3981,16 +4018,17 @@ impl CppBuiltinsAdaptorAssembler {
         // Code generator will take care of pushing padding on arm64.
         // Unconditionally push argc, target and new target as extra stack arguments.
         // They will be used by stack frame iterators when constructing stack trace.
+        // additional stack arguments
         CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_T_T_1481::<Int32T, WordT, Object, JSFunction, Smi>(
             &raw mut (*this).base.base_CodeAssembler,
             centry,
-            TNode::<Object>::new_T::<Context>(context),
+            TNode::<Object>::new_T::<Context>(/* standard arguments for TailCallBuiltin */ context),
             argc,
-            c_function,
-            new_target,
-            target,
+            /* register arguments */ c_function,
+            /* sp[0] */ new_target,
+            /* sp[1] */ target,
             CodeStubAssembler::SmiFromInt32(this as *mut CodeStubAssembler, argc),
-        );
+        ); // sp[2]
     }
 }
 
@@ -4796,7 +4834,9 @@ impl Generate {
         Self::MaglevFunctionEntryStackCheck(masm, true);
     }
 
+    /// ES6 [[Get]] operation.
     pub unsafe fn GetProperty(state: *mut CodeAssemblerState) {
+        // ES6 [[Get]] operation.
         rt::local!(assembler, GetPropertyAssembler);
         GetPropertyAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -4921,6 +4961,7 @@ impl GetPropertyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // ES6 [[Get]] operation.
     }
 
     #[inline]
@@ -4929,6 +4970,7 @@ impl GetPropertyAssembler {
         index: GetPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // ES6 [[Get]] operation.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4938,6 +4980,7 @@ impl GetPropertyAssembler {
         index: GetPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // ES6 [[Get]] operation.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -4947,6 +4990,7 @@ impl GetPropertyAssembler {
         index: GetPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // ES6 [[Get]] operation.
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5039,7 +5083,9 @@ impl GetPropertyAssembler_GenerateGetPropertyImpl_Lambda_1590 {
 }
 
 impl Generate {
+    /// ES6 [[Get]] operation with Receiver.
     pub unsafe fn GetPropertyWithReceiver(state: *mut CodeAssemblerState) {
+        // ES6 [[Get]] operation with Receiver.
         rt::local!(assembler, GetPropertyWithReceiverAssembler);
         GetPropertyWithReceiverAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5216,6 +5262,7 @@ impl GetPropertyWithReceiverAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // ES6 [[Get]] operation with Receiver.
     }
 
     #[inline]
@@ -5224,6 +5271,7 @@ impl GetPropertyWithReceiverAssembler {
         index: GetPropertyWithReceiverDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // ES6 [[Get]] operation with Receiver.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5233,6 +5281,7 @@ impl GetPropertyWithReceiverAssembler {
         index: GetPropertyWithReceiverDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // ES6 [[Get]] operation with Receiver.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5242,6 +5291,7 @@ impl GetPropertyWithReceiverAssembler {
         index: GetPropertyWithReceiverDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // ES6 [[Get]] operation with Receiver.
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5332,7 +5382,9 @@ impl GetPropertyWithReceiverAssembler_GenerateGetPropertyWithReceiverImpl_Lambda
 }
 
 impl Generate {
+    /// ES6 [[Set]] operation.
     pub unsafe fn SetProperty(state: *mut CodeAssemblerState) {
+        // ES6 [[Set]] operation.
         rt::local!(assembler, SetPropertyAssembler);
         SetPropertyAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5396,6 +5448,7 @@ impl SetPropertyAssembler {
         index: SetPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // ES6 [[Set]] operation.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5405,6 +5458,7 @@ impl SetPropertyAssembler {
         index: SetPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // ES6 [[Set]] operation.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5414,12 +5468,14 @@ impl SetPropertyAssembler {
         index: SetPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // ES6 [[Set]] operation.
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // ES6 [[Set]] operation.
     }
 
     #[inline]
@@ -5427,7 +5483,15 @@ impl SetPropertyAssembler {
 }
 
 impl Generate {
+    /// ES6 CreateDataProperty(), specialized for the case where objects are still
+    /// being initialized, and have not yet been made accessible to the user. Thus,
+    /// any operation here should be unobservable until after the object has been
+    /// returned.
     pub unsafe fn CreateDataProperty(state: *mut CodeAssemblerState) {
+        // ES6 CreateDataProperty(), specialized for the case where objects are still
+        // being initialized, and have not yet been made accessible to the user. Thus,
+        // any operation here should be unobservable until after the object has been
+        // returned.
         rt::local!(assembler, CreateDataPropertyAssembler);
         CreateDataPropertyAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5457,6 +5521,10 @@ impl CreateDataPropertyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // ES6 CreateDataProperty(), specialized for the case where objects are still
+        // being initialized, and have not yet been made accessible to the user. Thus,
+        // any operation here should be unobservable until after the object has been
+        // returned.
     }
 
     pub unsafe fn GenerateCreateDataPropertyImpl(this: *mut Self) {
@@ -5495,6 +5563,10 @@ impl CreateDataPropertyAssembler {
         index: CreateDataPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // ES6 CreateDataProperty(), specialized for the case where objects are still
+        // being initialized, and have not yet been made accessible to the user. Thus,
+        // any operation here should be unobservable until after the object has been
+        // returned.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5504,6 +5576,10 @@ impl CreateDataPropertyAssembler {
         index: CreateDataPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSObject> {
+        // ES6 CreateDataProperty(), specialized for the case where objects are still
+        // being initialized, and have not yet been made accessible to the user. Thus,
+        // any operation here should be unobservable until after the object has been
+        // returned.
         CodeAssembler::Parameter_JSObject(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5513,6 +5589,10 @@ impl CreateDataPropertyAssembler {
         index: CreateDataPropertyDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // ES6 CreateDataProperty(), specialized for the case where objects are still
+        // being initialized, and have not yet been made accessible to the user. Thus,
+        // any operation here should be unobservable until after the object has been
+        // returned.
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5658,7 +5738,13 @@ impl FindNonDefaultConstructorOrConstructAssembler {
 }
 
 impl Generate {
+    /// Dispatcher for different implementations of the [[GetOwnProperty]] internal
+    /// method, returning a PropertyDescriptorObject (a Struct representation of the
+    /// spec PropertyDescriptor concept)
     pub unsafe fn GetOwnPropertyDescriptor(state: *mut CodeAssemblerState) {
+        // Dispatcher for different implementations of the [[GetOwnProperty]] internal
+        // method, returning a PropertyDescriptorObject (a Struct representation of the
+        // spec PropertyDescriptor concept)
         rt::local!(assembler, GetOwnPropertyDescriptorAssembler);
         GetOwnPropertyDescriptorAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5742,6 +5828,9 @@ impl GetOwnPropertyDescriptorAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // Dispatcher for different implementations of the [[GetOwnProperty]] internal
+        // method, returning a PropertyDescriptorObject (a Struct representation of the
+        // spec PropertyDescriptor concept)
     }
 
     #[inline]
@@ -5750,6 +5839,9 @@ impl GetOwnPropertyDescriptorAssembler {
         index: GetOwnPropertyDescriptorDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // Dispatcher for different implementations of the [[GetOwnProperty]] internal
+        // method, returning a PropertyDescriptorObject (a Struct representation of the
+        // spec PropertyDescriptor concept)
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5759,6 +5851,9 @@ impl GetOwnPropertyDescriptorAssembler {
         index: GetOwnPropertyDescriptorDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSReceiver> {
+        // Dispatcher for different implementations of the [[GetOwnProperty]] internal
+        // method, returning a PropertyDescriptorObject (a Struct representation of the
+        // spec PropertyDescriptor concept)
         CodeAssembler::Parameter_JSReceiver(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -5768,6 +5863,9 @@ impl GetOwnPropertyDescriptorAssembler {
         index: GetOwnPropertyDescriptorDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Name> {
+        // Dispatcher for different implementations of the [[GetOwnProperty]] internal
+        // method, returning a PropertyDescriptorObject (a Struct representation of the
+        // spec PropertyDescriptor concept)
         CodeAssembler::Parameter_Name(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -6295,6 +6393,8 @@ pub struct CheckMaglevTypeAssembler_GenerateCheckMaglevTypeImpl_Lambda {
 impl CheckMaglevTypeAssembler_GenerateCheckMaglevTypeImpl_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, actual_type: NodeType) {
+        // The actual type is accurate (only 1 bit set) unless it's a string (see
+        // TODO below).
         let actual_type_int32 = TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
             &raw mut (*(*this).this_).base.base_CodeAssembler,
             actual_type as i32,

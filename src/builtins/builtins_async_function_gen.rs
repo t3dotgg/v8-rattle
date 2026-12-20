@@ -99,6 +99,10 @@ impl AsyncFunctionBuiltinsAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
+        // Inline version of GeneratorPrototypeNext / GeneratorPrototypeReturn with
+        // unnecessary runtime checks removed.
+
+        // Ensure that the {async_function_object} is neither closed nor running.
         // Remember the {resume_mode} for the {async_function_object}.
         CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
             Smi,
@@ -112,6 +116,7 @@ impl AsyncFunctionBuiltinsAssembler {
                 resume_mode,
             ),
         );
+        // Resume the {receiver} using our trampoline.
         rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_exception,
@@ -180,6 +185,10 @@ impl AsyncFunctionBuiltinsAssembler {
         );
         CodeAssembler::Goto(&raw mut (*this).base.base.base.base_CodeAssembler, done);
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base, done);
+        // The resulting Promise is a throwaway, so it doesn't matter what it
+        // resolves to. What is important is that we don't end up keeping the
+        // whole chain of intermediate Promises alive by returning the return value
+        // of ResumeGenerator, as that would create a memory leak.
     }
 }
 
@@ -659,6 +668,9 @@ impl Generate {
     }
 }
 
+/// AsyncFunctionReject and AsyncFunctionResolve are both required to return
+/// the promise instead of the result of RejectPromise or ResolvePromise
+/// respectively from a lazy deoptimization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFunctionLazyDeoptContinuationAssembler {
@@ -676,6 +688,9 @@ impl AsyncFunctionLazyDeoptContinuationAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncFunctionBuiltinsAssembler::ctor(this as *mut AsyncFunctionBuiltinsAssembler, state);
+        // AsyncFunctionReject and AsyncFunctionResolve are both required to return
+        // the promise instead of the result of RejectPromise or ResolvePromise
+        // respectively from a lazy deoptimization.
     }
 
     pub unsafe fn GenerateAsyncFunctionLazyDeoptContinuationImpl(this: *mut Self) {
@@ -696,6 +711,9 @@ impl AsyncFunctionLazyDeoptContinuationAssembler {
         index: AsyncFunctionStackParameterDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSPromise> {
+        // AsyncFunctionReject and AsyncFunctionResolve are both required to return
+        // the promise instead of the result of RejectPromise or ResolvePromise
+        // respectively from a lazy deoptimization.
         CodeAssembler::Parameter_JSPromise(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -707,6 +725,9 @@ impl AsyncFunctionLazyDeoptContinuationAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionLazyDeoptContinuation(state: *mut CodeAssemblerState) {
+        // AsyncFunctionReject and AsyncFunctionResolve are both required to return
+        // the promise instead of the result of RejectPromise or ResolvePromise
+        // respectively from a lazy deoptimization.
         rt::local!(assembler, AsyncFunctionLazyDeoptContinuationAssembler);
         AsyncFunctionLazyDeoptContinuationAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -899,14 +920,14 @@ impl Generate {
 }
 
 impl AsyncFunctionBuiltinsAssembler {
-    // ES#abstract-ops-async-function-await
-    // AsyncFunctionAwait ( value )
-    // Shared logic for the core of await. The parser desugars
-    //   await value
-    // into
-    //   yield AsyncFunctionAwait{Caught,Uncaught}(.generator_object, value)
-    // The 'value' parameter is the value; the .generator_object stands in
-    // for the asyncContext.
+    /// ES#abstract-ops-async-function-await
+    /// AsyncFunctionAwait ( value )
+    /// Shared logic for the core of await. The parser desugars
+    ///   await value
+    /// into
+    ///   yield AsyncFunctionAwait{Caught,Uncaught}(.generator_object, value)
+    /// The 'value' parameter is the value; the .generator_object stands in
+    /// for the asyncContext.
     pub unsafe fn AsyncFunctionAwait_AsyncFunctionAwaitDescriptor(this: *mut Self) {
         let async_function_object = CodeAssembler::Parameter_JSAsyncFunctionObject(
             &raw mut (*this).base.base.base.base_CodeAssembler,
@@ -1090,6 +1111,7 @@ impl AsyncFunctionBuiltinsAssembler {
     }
 }
 
+/// Called by the parser from the desugaring of 'await'.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFunctionAwaitAssembler {
@@ -1105,6 +1127,7 @@ impl AsyncFunctionAwaitAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncFunctionBuiltinsAssembler::ctor(this as *mut AsyncFunctionBuiltinsAssembler, state);
+        // Called by the parser from the desugaring of 'await'.
     }
 
     pub unsafe fn GenerateAsyncFunctionAwaitImpl(this: *mut Self) {
@@ -1121,6 +1144,7 @@ impl AsyncFunctionAwaitAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFunctionAwait(state: *mut CodeAssemblerState) {
+        // Called by the parser from the desugaring of 'await'.
         rt::local!(assembler, AsyncFunctionAwaitAssembler);
         AsyncFunctionAwaitAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);

@@ -12,7 +12,7 @@ use crate::src::codegen::signature::{
 use crate::src::wasm::value_type::{IndependentHeapType, IndependentValueType, ValueType};
 
 impl FixedSizeSignature_ValueType_1 {
-    // Add parameters to this signature (only allowed if there are none yet).
+    /// Add parameters to this signature (only allowed if there are none yet).
     #[inline]
     pub unsafe fn Params(ret: *mut Self, this: *const Self) {
         Self::ctor_ValueType_ptr(
@@ -77,7 +77,7 @@ impl FixedSizeSignature_ValueType_1 {
 }
 
 impl internal_FixedSizeSignature_bf14f<ValueType> {
-    // Add parameters.
+    /// Add parameters.
     #[inline]
     pub unsafe fn Params_0757(
         ret: *mut FixedSizeSignature_ValueType_0_2,

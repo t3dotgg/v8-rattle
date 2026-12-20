@@ -64,20 +64,39 @@ use crate::third_party::abseil_cpp::absl::status::status::{
 };
 
 impl StatusBuilder {
-    pub unsafe fn Destroy(mut p1: unique_ptr_Rep) { let unused_ = rt::guard(&raw mut p1); }
+    /// Destroy the `Rep` object. It is just calling the destructor of the
+    /// `unique_ptr`, but out of line.
+    pub unsafe fn Destroy(mut p1: unique_ptr_Rep) {
+        let _unnamed = rt::guard(&raw mut p1);
+        // nothing to do. The unique_ptr will do the cleanup.
+    }
 
-    // These constructors are not-inlined and defined in the .cc file to reduce
-    // binary size. See cl/354351433 for a quantification.
+    /// These constructors are not-inlined and defined in the .cc file to reduce
+    /// binary size. See cl/354351433 for a quantification.
     pub unsafe fn ctor(this: *mut Self) {
         (*this).loc_ = SourceLocation::new();
         (*this).rep_ = unique_ptr_Rep::new_157();
     }
 
+    /// Creates a `StatusBuilder` based on an original status.  If logging is
+    /// enabled, it will use `location` as the location from which the log message
+    /// occurs.  A typical user will not specify `location`, allowing it to default
+    /// to the current location.
     pub unsafe fn ctor_Status_ref(this: *mut Self, original_status: *const Status, location: SourceLocation) {
         (*this).loc_ = location;
         (*this).rep_ = unique_ptr_Rep::new_165(Self::InitRep(original_status));
     }
 
+    /// Implicit conversion to Status.
+    ///
+    /// Careful: this operator has side effects, so it should be called at
+    /// most once. In particular, do NOT use this conversion operator to inspect
+    /// the status from an adapter object passed into With().
+    ///
+    /// Style guide exception for using Ref qualified methods and for implicit
+    /// conversions (cl/124566728).  This override allows us to implement
+    /// ABSL_RETURN_IF_ERROR with 2 move operations in the common case.
+    /// NOLINT: Builder converts implicitly.
     pub unsafe fn to_Status_const(ret: *mut Status, this: *const Self) {
         if op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
             (*this).rep_,
@@ -123,6 +142,8 @@ impl StatusBuilder_Rep {
 }
 
 impl StatusBuilder {
+    /// Out of line function that constructs the Rep.
+    /// Note that `s` is by value because of the TRIVIAL_ABI.
     pub unsafe fn InitRepImpl(s: *mut Status) -> *mut StatusBuilder_Rep {
         if Status::ok(s) {
             std::ptr::null_mut::<StatusBuilder_Rep>()
@@ -162,6 +183,14 @@ impl StatusBuilder_Rep {
 }
 
 impl StatusBuilder {
+    /// HasPayload()
+    ///
+    /// Indicates whether the Status object that will be returned by the
+    /// StatusBuilder contains any payloads with a type extending proto2's
+    /// `MessageSet`, returning `true` if so. Having a payload does not guarantee
+    /// the presence of a payload with a specific type. Note that returning `false`
+    /// does not necessarily indicate the absence of a payload, but only the
+    /// absence on one which extends `MessageSet`.
     pub unsafe fn HasPayload(this: *const Self) -> bool {
         rt::temp!(t_1, __Cr_optional_695cf<Cord, __optional_move_base_Cord_0>);
         !op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
@@ -193,6 +222,8 @@ pub static StatusBuilder_HasPayload_kMessageSetUrl: rt::Const<basic_string_view<
     });
 
 impl StatusBuilder {
+    /// Sets the status code for the status that will be returned by this
+    /// StatusBuilder. Returns `*this` to allow method chaining.
     pub unsafe fn SetCode(this: *mut Self, code: StatusCode) -> *mut Self {
         if code == status_code::kOk {
             // Maintain the invariant that `rep_ == nullptr` iff the status is OK.
@@ -253,6 +284,20 @@ impl StatusBuilder_SetCode_Lambda {
     }
 }
 
+/// Internal argument-dependent lookup extension point for StatusBuilder.
+/// Necessary for allowing StatusBuilder to be open-sourced into Abseil without
+/// introducing hard dependencies on non-canonical error spaces or protobuf.
+///
+/// What we would have preferred here is to just leave
+/// StatusBuilder::SetErrorCode() undeclared for OSS users, but defined for
+/// internal users. However, C++ doesn't provide a great way to do that directly,
+/// since merely omitting a definition still leaves it declared and thus
+/// accessible.
+///
+/// We therefore use this ADL extension point as the closest moral equivalent:
+/// this allows use to define a simple shell for the method in OSS, but to
+/// prevent its actual usage (via SFINAE) unless this extension point is also
+/// defined, which is only the case in our internal libraries.
 pub unsafe fn AbslInternalSetErrorCode(builder: *mut StatusBuilder, code: StatusCode) {
     StatusBuilder::SetCode(builder, code);
 }
@@ -379,6 +424,10 @@ impl StatusPrivateAccessorForStatusBuilder {
 impl StatusBuilder {
     pub unsafe fn CurrentStackTrace(ret: *mut string) { string::ctor(ret); }
 
+    /// Creates a Status from this builder and logs it if the builder has been
+    /// configured to log itself.
+    /// NOTE: This function is `static` to prevent escaping the `this` pointer. We
+    ///       transfer the `Rep` to delegate the destruction.
     pub unsafe fn CreateStatusAndConditionallyLog(ret: *mut Status, loc: SourceLocation, mut rep: unique_ptr_Rep) {
         let _rep = rt::guard(&raw mut rep);
         if op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
@@ -400,6 +449,10 @@ impl StatusBuilder {
         core::mem::forget(_result);
     }
 
+    /// Returns a string based on the `mode`. This produces the same string as
+    /// would converting to a Status and calling operator<<, but it does so without
+    /// side effects (e.g., logging). Therefore, it is safe to use from within an
+    /// adapter object passed into With().
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
         if op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
             (*this).rep_,
@@ -433,6 +486,7 @@ impl StatusBuilder {
     }
 }
 
+/// Implicitly converts `builder` to `Status` and write it to `os`.
 pub unsafe fn absl_op_shl_ostream_ref_StatusBuilder_ref_ef576(
     os: *mut ostream,
     builder: *const StatusBuilder,
@@ -451,11 +505,11 @@ pub unsafe fn absl_op_shl_ostream_ref_StatusBuilder_ref_6210b(
     op_shl_Status_ref(os, t_1.live())
 }
 
-// StatusBuilder's operator<< overloads use an AbslStringifyStream to allow us
-// to use AbslStringify. This wraps (but does not own) an OStringStream, which
-// we use for speed. We bundle them together in Stream here, partly for
-// convenience in StatusBuilder's implementation, and partly to help make sure
-// their lifetimes are managed correctly.
+/// StatusBuilder's operator<< overloads use an AbslStringifyStream to allow us
+/// to use AbslStringify. This wraps (but does not own) an OStringStream, which
+/// we use for speed. We bundle them together in Stream here, partly for
+/// convenience in StatusBuilder's implementation, and partly to help make sure
+/// their lifetimes are managed correctly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Stream {
@@ -474,8 +528,8 @@ impl Stream {
     }
 }
 
-// Specifies how to join the error message in the original status and any
-// additional message that has been streamed into the builder.
+/// Specifies how to join the error message in the original status and any
+/// additional message that has been streamed into the builder.
 pub type MessageJoinStyle = i32;
 pub mod message_join_style {
     pub const kAnnotate: i32 = 0;
@@ -483,47 +537,51 @@ pub mod message_join_style {
     pub const kPrepend: i32 = 2;
 }
 
-// Creates a status based on an original_status, but enriched with additional
-// information.  The builder implicitly converts to Status and StatusOr<T>
-// allowing for it to be returned directly.
-//
-//   StatusBuilder builder(original);
-//   builder.SetPayload(proto);
-//   builder << "info about error";
-//   return builder;
-//
-// It provides method chaining to simplify typical usage:
-//
-//   return StatusBuilder(original)
-//       .Log(absl::LogSeverity::kWarning) << "oh no!";
-//
-// In more detail:
-// - When the original status is OK, all methods become no-ops and nothing will
-//   be logged.
-// - Messages streamed into the status builder are collected into a single
-//   additional message string.
-// - The original Status's message and the additional message are joined
-//   together when the result status is built.
-// - By default, the messages will be joined as if by `util::Annotate`, which
-//   includes a convenience separator between the original message and the
-//   additional one.  This behavior can be changed with the `SetAppend()` and
-//   `SetPrepend()` methods of the builder.
-// - By default, the result status is not logged.  The `Log` and
-//   `EmitStackTrace` methods will cause the builder to log the result status
-//   when it is built.
-// - All side effects (like logging or constructing a stack trace) happen when
-//   the builder is converted to a status.
+/// Creates a status based on an original_status, but enriched with additional
+/// information.  The builder implicitly converts to Status and StatusOr<T>
+/// allowing for it to be returned directly.
+///
+///   StatusBuilder builder(original);
+///   builder.SetPayload(proto);
+///   builder << "info about error";
+///   return builder;
+///
+/// It provides method chaining to simplify typical usage:
+///
+///   return StatusBuilder(original)
+///       .Log(absl::LogSeverity::kWarning) << "oh no!";
+///
+/// In more detail:
+/// - When the original status is OK, all methods become no-ops and nothing will
+///   be logged.
+/// - Messages streamed into the status builder are collected into a single
+///   additional message string.
+/// - The original Status's message and the additional message are joined
+///   together when the result status is built.
+/// - By default, the messages will be joined as if by `util::Annotate`, which
+///   includes a convenience separator between the original message and the
+///   additional one.  This behavior can be changed with the `SetAppend()` and
+///   `SetPrepend()` methods of the builder.
+/// - By default, the result status is not logged.  The `Log` and
+///   `EmitStackTrace` methods will cause the builder to log the result status
+///   when it is built.
+/// - All side effects (like logging or constructing a stack trace) happen when
+///   the builder is converted to a status.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusBuilder {
-    // The location to record if this status is logged.
+    /// The location to record if this status is logged.
     pub loc_: SourceLocation,
-    // nullptr if the result status will be OK.  Extra fields moved to the heap to
-    // minimize stack space.
+    /// nullptr if the result status will be OK.  Extra fields moved to the heap to
+    /// minimize stack space.
     pub rep_: unique_ptr_Rep,
 }
 
 impl StatusBuilder {
+    /// Returns true if the compiler can determine that the instance is empty. That
+    /// is, `rep_ == nullptr`.
+    /// A `false` return does not necessarily indicate that it has a rep. It just
+    /// can't prove it doesn't.
     #[inline(always)]
     pub unsafe fn IsKnownToBeEmpty(this: *const Self) -> bool {
         // __builtin_constant_p does not like it when it has non trivial expressions
@@ -532,8 +590,8 @@ impl StatusBuilder {
         false
     }
 
-    // Tells the compiler that it can assume that `rep_` is null.
-    // This is verified in non-opt mode.
+    /// Tells the compiler that it can assume that `rep_` is null.
+    /// This is verified in non-opt mode.
     #[inline]
     pub unsafe fn AssumeEmpty(this: *const Self) {
         if !op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
@@ -545,44 +603,44 @@ impl StatusBuilder {
     }
 }
 
-// Infrequently set builder options, instantiated lazily. This reduces
-// average construction/destruction time (e.g. the `stream` is fairly
-// expensive). Stacks can also be blown if StatusBuilder grows too large.
-// This is primarily an issue for debug builds, which do not necessarily
-// re-use stack space within a function across the sub-scopes used by
-// status macros.
+/// Infrequently set builder options, instantiated lazily. This reduces
+/// average construction/destruction time (e.g. the `stream` is fairly
+/// expensive). Stacks can also be blown if StatusBuilder grows too large.
+/// This is primarily an issue for debug builds, which do not necessarily
+/// re-use stack space within a function across the sub-scopes used by
+/// status macros.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusBuilder_Rep {
-    // The status that the result will be based on.  Can be modified by
-    // SetPayload().
+    /// The status that the result will be based on.  Can be modified by
+    /// SetPayload().
     pub status: Status,
     pub logging_mode: StatusBuilder_Rep_LoggingMode,
-    // The severity level at which the Status should be logged. Note that
-    // `logging_mode == LoggingMode::kVLog` always logs at severity INFO.
+    /// The severity level at which the Status should be logged. Note that
+    /// `logging_mode == LoggingMode::kVLog` always logs at severity INFO.
     pub log_severity: LogSeverity,
-    // The level at which the Status should be VLOGged.
-    // Only used when `logging_mode == LoggingMode::kVLog`.
+    /// The level at which the Status should be VLOGged.
+    /// Only used when `logging_mode == LoggingMode::kVLog`.
     pub verbose_level: i32,
-    // Only log every N invocations.
-    // Only used when `logging_mode == LoggingMode::kLogEveryN`.
+    /// Only log every N invocations.
+    /// Only used when `logging_mode == LoggingMode::kLogEveryN`.
     pub n: i32,
-    // Only log once per period.
-    // Only used when `logging_mode == LoggingMode::kLogEveryPeriod`.
+    /// Only log once per period.
+    /// Only used when `logging_mode == LoggingMode::kLogEveryPeriod`.
     pub period: Duration,
-    // Gathers additional messages added with `<<` for use in the final status.
+    /// Gathers additional messages added with `<<` for use in the final status.
     pub stream_message: string,
     pub stream: __Cr_optional_695cf<Stream, __optional_move_base_Stream_0>,
-    // If not nullptr, specifies the log sink where log output should be
-    // sent to.  Only used when `logging_mode != LoggingMode::kDisabled`.
+    /// If not nullptr, specifies the log sink where log output should be
+    /// sent to.  Only used when `logging_mode != LoggingMode::kDisabled`.
     pub sink: *mut LogSink,
-    // Specifies how to join the message in `status` and `stream`.
+    /// Specifies how to join the message in `status` and `stream`.
     pub message_join_style: MessageJoinStyle,
-    // Whether to log stack trace.  Only used when `logging_mode !=
-    // LoggingMode::kDisabled`.
+    /// Whether to log stack trace.  Only used when `logging_mode !=
+    /// LoggingMode::kDisabled`.
     pub should_log_stack_trace: bool,
-    // When this is true, will send both to `sink` and will log. When this is
-    // false, will only send to `sink`.
+    /// When this is true, will send both to `sink` and will log. When this is
+    /// false, will only send to `sink`.
     pub also_send_to_log: bool,
 }
 
@@ -607,6 +665,7 @@ impl StatusBuilder {
         }
     }
 
+    /// NOLINT: Builder converts implicitly.
     #[inline]
     pub unsafe fn to_Status(ret: *mut Status, this: *mut Self) {
         // Tell the compiler that the `ok()` path will return an `Ok` status, but do

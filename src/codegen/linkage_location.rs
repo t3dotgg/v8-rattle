@@ -9,7 +9,7 @@ use crate::src::codegen::machine_type::{ElementSizeInPointers, IsSubtype, Machin
 use crate::src::common::globals::kSystemPointerSize;
 use crate::src::execution::frame_constants::{CommonFrameConstants, StandardFrameConstants};
 
-// Describes the location for a parameter or a return value to a call.
+/// Describes the location for a parameter or a return value to a call.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinkageLocation {
@@ -51,10 +51,13 @@ impl LinkageLocation {
     pub unsafe fn ForCallerFrameSlot(slot: i32, type_: MachineType) -> Self { Self::new(Self::STACK_SLOT, slot, type_) }
 
     #[inline]
-    pub unsafe fn ForCalleeFrameSlot(slot: i32, type_: MachineType) -> Self { Self::new(Self::STACK_SLOT, slot, type_) }
+    pub unsafe fn ForCalleeFrameSlot(slot: i32, type_: MachineType) -> Self {
+        // TODO(titzer): bailout instead of crashing here.
+        Self::new(Self::STACK_SLOT, slot, type_)
+    }
 
-    // TODO(ahaas): Extract these TurboFan-specific functions from the
-    // LinkageLocation.
+    /// TODO(ahaas): Extract these TurboFan-specific functions from the
+    /// LinkageLocation.
     #[inline]
     pub unsafe fn ForSavedCallerReturnAddress() -> Self {
         Self::ForCalleeFrameSlot(
@@ -135,6 +138,7 @@ impl LinkageLocation {
     #[inline]
     pub unsafe fn new(type_: LinkageLocation_LocationType, location: i32, machine_type: MachineType) -> Self {
         let mut this = Self { bit_field_: 0, machine_type_: MachineType::new() };
+        // {location} can be -1 (ANY_REGISTER).
         this.bit_field_ = (BitField_u32_0_1::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(type_)
             | ((location as u32).wrapping_shl(base_kShift_41d33 as u32) & base_kMask_e2ccc))
             as i32;

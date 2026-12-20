@@ -149,6 +149,7 @@ impl MarkingVerifierBase {
             );
             return;
         }
+        // Heap case: Dispatching parent object that must be marked (pre-condition).
         rt::check!(HeapObjectHeader::IsMarked_0(header), V8_Fatal, c"header.IsMarked()");
         rt::known(callback)(this as *mut ConservativeTracingVisitor, header);
     }
@@ -163,12 +164,14 @@ impl MarkingVerifierBase {
     pub unsafe fn VisitNormalPage(this: *mut Self, page: *mut NormalPage) -> bool {
         let v_1 = BasePage::marked_bytes(page as *const BasePage);
         (*this).verifier_found_marked_bytes_in_pages_ = (*this).verifier_found_marked_bytes_in_pages_.wrapping_add(v_1);
+        // Continue visitation.
         false
     }
 
     pub unsafe fn VisitLargePage(this: *mut Self, page: *mut LargePage) -> bool {
         let v_1 = BasePage::marked_bytes(page as *const BasePage);
         (*this).verifier_found_marked_bytes_in_pages_ = (*this).verifier_found_marked_bytes_in_pages_.wrapping_add(v_1);
+        // Continue visitation.
         false
     }
 
@@ -191,6 +194,7 @@ impl MarkingVerifierBase {
                 // old objects are verified as well.
                 (*this).verifier_found_marked_bytes_are_exact_ = false;
             }
+            // Verify young and unknown objects.
         }
         VerificationState::SetCurrentParent((*this).verification_state_, header);
         if !HeapObjectHeader::IsInConstruction_0(header) {
@@ -510,7 +514,7 @@ impl VerificationState {
     #[inline]
     pub unsafe fn SetCurrentParent(this: *mut Self, header: *const HeapObjectHeader) { (*this).parent_ = header; }
 
-    // No parent means parent was on stack.
+    /// No parent means parent was on stack.
     #[inline]
     pub unsafe fn IsParentOnStack(self) -> bool { self.parent_.is_null() }
 }

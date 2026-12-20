@@ -32,6 +32,8 @@ impl temporal_rs_PartialDateTime {
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_PartialDateTime {
+        // .date =
+        // .time =
         capi_PartialDateTime {
             date: temporal_rs_PartialDate::AsFFI(&raw const (*this).date),
             time: temporal_rs_PartialTime::AsFFI(&raw const (*this).time),

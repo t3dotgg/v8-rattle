@@ -435,6 +435,8 @@ use crate::third_party::inspector_protocol::crdtp::cbor::EnvelopeEncoder;
 use crate::third_party::inspector_protocol::crdtp::error_support::ErrorSupport_Segment;
 use crate::third_party::inspector_protocol::crdtp::json::{Container, State};
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_d929(
     __location: *mut StackTraceDebugDetails,
@@ -8539,6 +8541,11 @@ pub unsafe fn __construct_at_ContainerState_6179(
 pub unsafe fn __construct_at_Binary_Binary_Binary_ptr(__location: *mut Binary, __args: *mut Binary) -> *mut Binary {
     __Cr_construct_at_T_T_35_d9053::<Binary>(__location, Binary::protocol_new_Binary_ref_06a1f(__args))
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_ScriptData(__loc: *mut WasmEngine_LogOutstandingCodesForIsolate_ScriptData) {

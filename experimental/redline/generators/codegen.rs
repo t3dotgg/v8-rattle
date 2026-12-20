@@ -63,7 +63,7 @@ pub unsafe fn IsIdentifierStart(c: i8) -> bool {
 
 pub unsafe fn IsIdentifierPart(c: i8) -> bool { IsIdentifierStart(c) || (c >= b'0' as i8 && c <= b'9' as i8) }
 
-// Types for which a literal can be synthesized directly.
+/// Types for which a literal can be synthesized directly.
 pub unsafe fn RandomLiteralType(rng: *mut Random) -> JsType {
     *(RandomLiteralType_kTypes.p() as *const JsType)
         .add(Random::Index(rng, size_of::<[JsType; 11]>() / size_of::<JsType>()))
@@ -83,6 +83,7 @@ pub static RandomLiteralType_kTypes: rt::Const<[JsType; 11]> = rt::Const::new([
     js_type::kObject,
 ]);
 
+/// True for names usable as `obj.name` without quoting.
 pub unsafe fn IsIdentifierName(name: basic_string_view<i8, char_traits_i8>) -> bool {
     if name.empty() || !IsIdentifierStart(*name.op_index(0)) {
         return false;
@@ -96,6 +97,11 @@ pub unsafe fn IsIdentifierName(name: basic_string_view<i8, char_traits_i8>) -> b
 }
 
 impl GenContext {
+    // --- GenContext
+    // ----------------------------------------------------------------
+
+    /// A context for code nested inside a function-like node generated at
+    /// this position.
     pub unsafe fn Nested(
         ret: *mut Self,
         this: *const Self,
@@ -136,6 +142,7 @@ impl GenContext {
         core::mem::forget(_nested);
     }
 
+    /// A context for a loop/switch/block body at this position.
     pub unsafe fn Inner(ret: *mut Self, this: *const Self, in_loop: bool, in_switch: bool) {
         Self::ctor_Builder_ref(ret, (*this).builder, (*this).generators, (*this).env);
         let _inner = rt::guard(ret);
@@ -146,7 +153,7 @@ impl GenContext {
         (*ret).max_depth = (*this).max_depth;
         (*ret).expr_depth = (*this).expr_depth;
         (*ret).out = std::ptr::null_mut::<__Cr_vector_Statement_ptr_35b77>();
-        (*ret).cannot_throw = (*this).cannot_throw;
+        (*ret).cannot_throw = (*this).cannot_throw; // the inner block runs here too
         if in_loop {
             (*ret).syntax.in_loop = true;
         }
@@ -156,6 +163,9 @@ impl GenContext {
         core::mem::forget(_inner);
     }
 }
+
+// --- leaves
+// --------------------------------------------------------------------
 
 pub static kLiteralSmallIntMax: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -242,6 +252,7 @@ pub unsafe fn start_kLiteralLargeIntMax() {
 }
 
 impl CodeGen {
+    /// small or interesting integer
     pub unsafe fn Integer(this: *mut Self) -> *mut Expression {
         let r = Self::rng(this);
         match Random::Index(r, 4) {
@@ -576,10 +587,10 @@ pub unsafe fn start_kRegExpFlagChance() {
     );
 }
 
-// A random regular expression pattern from general building blocks: atoms,
-// escapes, character classes, groups, lookarounds, modifiers, quantifiers,
-// alternatives and backreferences. Valid by construction for its mode
-// (`unicode`: the u or v flag, `sets`: the v flag).
+/// A random regular expression pattern from general building blocks: atoms,
+/// escapes, character classes, groups, lookarounds, modifiers, quantifiers,
+/// alternatives and backreferences. Valid by construction for its mode
+/// (`unicode`: the u or v flag, `sets`: the v flag).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpPatternBuilder {
@@ -1112,6 +1123,8 @@ impl CodeGen {
         }
     }
 
+    // --- leaves ----------------------------------------------------------------
+
     pub unsafe fn Literal(this: *mut Self, mut type_: JsType) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
         if Self::TooDeep(this) {
@@ -1130,6 +1143,7 @@ impl CodeGen {
             js_type::kArray => Self::ArrayLiteral(this, 1),
             js_type::kObject => Self::ObjectLiteral(this, 1),
             js_type::kFunction => {
+                // leaf-ish: no nested statements
                 Self::FunctionValue(this, (*(*this).ctx_).max_depth, std::ptr::null_mut::<vector_JsType>())
             }
             js_type::kSymbol => {
@@ -1200,6 +1214,7 @@ pub unsafe fn start_kVariableRecentWindow() {
 }
 
 impl CodeGen {
+    /// A visible variable of `type` (kUnknown = any), or nullptr.
     pub unsafe fn Variable(this: *mut Self, type_: JsType) -> *mut Identifier {
         let mut candidates = vector_const_Variable_ptr::new();
         let _candidates = rt::guard(&raw mut candidates);
@@ -1259,6 +1274,7 @@ impl CodeGen {
         Id(Self::tree(this), (**vector_const_Variable_ptr::op_index(&raw mut candidates, index)).name)
     }
 
+    /// A visible variable that may be assigned to, or nullptr.
     pub unsafe fn MutableVariable(this: *mut Self, type_: JsType) -> *mut Identifier {
         let mut candidates = vector_const_Variable_ptr::new();
         let _candidates = rt::guard(&raw mut candidates);
@@ -1308,6 +1324,9 @@ impl CodeGen {
         false
     }
 }
+
+// --- composite values
+// ----------------------------------------------------------
 
 pub static kValueVariableChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -1382,6 +1401,9 @@ pub unsafe fn start_kValueConstructChance() {
 }
 
 impl CodeGen {
+    // --- composite values ------------------------------------------------------
+
+    /// A value of (roughly) `type`: variable, literal or a small expression.
     pub unsafe fn Value(this: *mut Self, type_: JsType, depth: i32) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
         if Self::TooDeep(this) {
@@ -1476,6 +1498,7 @@ pub unsafe fn start_kExpressionMaxDepth() {
 }
 
 impl CodeGen {
+    /// Any expression, possibly nested (depth-limited).
     pub unsafe fn Expression(this: *mut Self, depth: i32) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
         if Self::TooDeep(this) {
@@ -1874,7 +1897,7 @@ impl CodeGen {
                         Self::tree(this),
                         literal_key,
                         Self::Value(this, js_type::kUnknown, depth.wrapping_add(1)),
-                        false,
+                        /* computed= */ false,
                     ) as *mut Node,
                 );
                 continue;
@@ -2095,7 +2118,7 @@ impl CodeGen {
                 __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
                     &raw mut elements,
                     std::ptr::null_mut::<Expression>(),
-                );
+                ); // hole
             } else if !(*(*this).ctx_).cannot_throw && Random::Chance(r, Tunable::call(kArraySpreadChance.p())) {
                 // Variable(kArray) can fall back to a value that is not iterable.
                 let id = Self::Variable(this, js_type::kArray);
@@ -2320,9 +2343,11 @@ pub unsafe fn start_kParametersUntypedChance() {
 }
 
 impl CodeGen {
-    // Fuzzilli's randomParameters() (ProgramBuilder.swift:641-707). A parameter
-    // type is a type that at least a few visible variables have. Then the calls
-    // of the function can pass these variables.
+    /// Types for the `count` parameters of a new function: types that enough
+    /// visible variables have, so that calls can pass these variables.
+    /// Fuzzilli's randomParameters() (ProgramBuilder.swift:641-707). A parameter
+    /// type is a type that at least a few visible variables have. Then the calls
+    /// of the function can pass these variables.
     pub unsafe fn ParameterTypes(ret: *mut vector_JsType, this: *mut Self, count: i32) {
         let r = Self::rng(this);
         let mut counts: [i32; 256] = [0; 256];
@@ -2367,6 +2392,13 @@ impl CodeGen {
         core::mem::forget(_types);
     }
 
+    /// `count` parameters for a function whose body uses `nested`. Declares
+    /// each fresh name in `nested`. The last parameter can be a rest parameter
+    /// (an array), and the others can have a default value that uses the
+    /// earlier parameters. Appends the names to `names` if it is not null.
+    /// If `types` is not null, each parameter gets a type from
+    /// ParameterTypes(), the body sees the parameter with this type, and the
+    /// types go to `types`.
     pub unsafe fn Parameters(
         ret: *mut __Cr_vector_Expression_ptr_1a37f,
         this: *mut Self,
@@ -2430,7 +2462,8 @@ impl CodeGen {
         core::mem::forget(_params);
     }
 
-    // static
+    /// True if a function with `params` can have a "use strict" directive:
+    /// no default, rest or pattern parameter.
     pub unsafe fn SimpleParameters(params: *const __Cr_vector_Expression_ptr_1a37f) -> bool {
         let mut begin_1 = __Cr_vector_Expression_ptr_1a37f::begin_const(params);
         let end_1 = __Cr_vector_Expression_ptr_1a37f::end_const(params);
@@ -2444,6 +2477,7 @@ impl CodeGen {
         true
     }
 
+    /// A "use strict" directive for the start of a function body.
     pub unsafe fn UseStrict(this: *mut Self) -> *mut Statement {
         let s = ExprStmt(
             Self::tree(this),
@@ -2473,6 +2507,9 @@ pub unsafe fn start_kFunctionStrictChance() {
 }
 
 impl CodeGen {
+    /// A function or arrow expression with a generated body. If
+    /// `parameter_types` is not null, the parameters get types (see
+    /// Parameters()), and their types go to `parameter_types`.
     pub unsafe fn FunctionValue(this: *mut Self, depth: i32, parameter_types: *mut vector_JsType) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
         if Self::TooDeep(this) {
@@ -2485,7 +2522,7 @@ impl CodeGen {
         let r = Self::rng(this);
         let n = Random::Range(r, 0, Tunable::AsInt(kFunctionMaxParams.p()) as isize) as i32;
         rt::local!(nested, GenContext);
-        GenContext::Nested(nested, (*this).ctx_, true, false, false, false);
+        GenContext::Nested(nested, (*this).ctx_, true, /* is_arrow= */ false, false, false);
         let _nested = rt::guard(nested);
         let arrow = Random::Chance(r, Tunable::call(kFunctionArrowChance.p()));
         let is_async = Random::Chance(r, Tunable::call(kFunctionAsyncChance.p()));
@@ -2654,6 +2691,8 @@ pub unsafe fn start_kCallableClassChance() {
 }
 
 impl CodeGen {
+    /// Something callable: a function variable, a builtin function or a new
+    /// arrow function.
     pub unsafe fn Callable(this: *mut Self) -> *mut Expression {
         let r = Self::rng(this);
         if Random::Chance(r, Tunable::call(kCallableVariableChance.p())) {
@@ -2717,6 +2756,7 @@ pub unsafe fn start_kObjectLikeBuiltinChance() {
 }
 
 impl CodeGen {
+    /// Something with properties: an object-ish variable or a literal.
     pub unsafe fn ObjectLike(this: *mut Self) -> *mut Expression {
         let r = Self::rng(this);
         if Random::Chance(r, Tunable::call(kObjectLikeVariableChance.p())) {
@@ -2795,6 +2835,7 @@ pub unsafe fn start_kPropertyNameMemberPoolChance() {
 }
 
 impl CodeGen {
+    /// An assignment target: a mutable variable or a member of an object.
     pub unsafe fn Target(this: *mut Self) -> *mut Expression {
         let r = Self::rng(this);
         if Random::Chance(r, Tunable::call(kTargetVariableChance.p())) {
@@ -2824,6 +2865,7 @@ impl CodeGen {
         )
     }
 
+    /// `object.name` or `object[expr]` depending on the name.
     pub unsafe fn Property_string_view(
         this: *mut Self,
         object: *mut Expression,
@@ -2919,6 +2961,7 @@ pub unsafe fn start_kPropertyKnownKeyChance() {
 }
 
 impl CodeGen {
+    /// random name
     pub unsafe fn Property(this: *mut Self, object: *mut Expression) -> *mut Expression {
         let r = Self::rng(this);
         // A key that the program gave the value: the access finds a property.
@@ -2969,6 +3012,7 @@ impl CodeGen {
         Self::Property_string_view(this, object, Self::PropertyName(this))
     }
 
+    /// Random key expression for computed access: string, number, symbol.
     pub unsafe fn Key(this: *mut Self) -> *mut Expression {
         let r = Self::rng(this);
         match Random::Index(r, 6) {
@@ -3084,6 +3128,7 @@ pub unsafe fn start_kArgumentsCallbackThisChance() {
 }
 
 impl CodeGen {
+    /// Arguments for a builtin function (respecting its arity and hints).
     pub unsafe fn Arguments(
         ret: *mut __Cr_vector_Expression_ptr_1a37f,
         this: *mut Self,
@@ -3097,7 +3142,7 @@ impl CodeGen {
         }
         let mut n = Random::Range(r, (*function).min_args as isize, (*function).max_args as isize) as i32;
         if Random::Chance(r, Tunable::call(kArgumentsArityViolationChance.p())) {
-            n = Random::Range(r, 0, Tunable::AsInt(kArgumentsArityViolationMaxArgs.p()) as isize) as i32;
+            n = Random::Range(r, 0, Tunable::AsInt(kArgumentsArityViolationMaxArgs.p()) as isize) as i32; // arity violations
         }
         *ret = __Cr_vector_Expression_ptr_1a37f::new();
         let _args = rt::guard(ret);
@@ -3229,6 +3274,8 @@ impl CodeGen {
         core::mem::forget(_args);
     }
 
+    /// Builtin calls.
+    /// Math.max(..) etc.
     pub unsafe fn BuiltinCall(this: *mut Self) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
         if Self::TooDeep(this) {
@@ -3316,6 +3363,8 @@ pub unsafe fn start_kMethodCallSpreadChance() {
 }
 
 impl CodeGen {
+    /// `object.name(args)`. Sometimes the callee is `object["name"]`, and
+    /// sometimes the call appends a spread of an array to the arguments.
     pub unsafe fn CallMethod(
         this: *mut Self,
         object: *mut Expression,
@@ -3425,7 +3474,7 @@ impl CodeGen {
     }
 }
 
-// Generic object methods, or a guess.
+/// Generic object methods, or a guess.
 pub static CodeGen_MethodCall_kGeneric: rt::Const<[BuiltinFunction; 6]> = rt::Const::new([
     BuiltinFunction {
         name: basic_string_view::<i8, char_traits_i8> {
@@ -3553,6 +3602,7 @@ pub unsafe fn start_kConstructTypedArraySizeChance() {
 }
 
 impl CodeGen {
+    /// new X(..)
     pub unsafe fn Construct(this: *mut Self, type_: JsType) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
         if Self::TooDeep(this) {
@@ -3865,7 +3915,10 @@ impl CodeGen {
         }
     }
 
-    // static
+    // --- operators
+    // -------------------------------------------------------------------
+
+    /// Operator tables.
     pub unsafe fn RandomArithmeticOp(r: *mut Random) -> BinaryOp {
         *(CodeGen_RandomArithmeticOp_kOps.p() as *const BinaryOp)
             .add(Random::Index(r, size_of::<[BinaryOp; 12]>() / size_of::<BinaryOp>()))
@@ -3888,7 +3941,6 @@ pub static CodeGen_RandomArithmeticOp_kOps: rt::Const<[BinaryOp; 12]> = rt::Cons
 ]);
 
 impl CodeGen {
-    // static
     pub unsafe fn RandomComparisonOp(r: *mut Random) -> BinaryOp {
         *(CodeGen_RandomComparisonOp_kOps.p() as *const BinaryOp)
             .add(Random::Index(r, size_of::<[BinaryOp; 8]>() / size_of::<BinaryOp>()))
@@ -3928,7 +3980,6 @@ pub unsafe fn start_kBinaryArithmeticOpChance() {
 }
 
 impl CodeGen {
-    // static
     pub unsafe fn RandomBinaryOp(r: *mut Random) -> BinaryOp {
         if Random::Chance(r, Tunable::call(kBinaryArithmeticOpChance.p())) {
             Self::RandomArithmeticOp(r)
@@ -3937,7 +3988,6 @@ impl CodeGen {
         }
     }
 
-    // static
     pub unsafe fn RandomUnaryOp(r: *mut Random) -> UnaryOp {
         *(CodeGen_RandomUnaryOp_kOps.p() as *const UnaryOp)
             .add(Random::Index(r, size_of::<[UnaryOp; 6]>() / size_of::<UnaryOp>()))
@@ -3954,7 +4004,6 @@ pub static CodeGen_RandomUnaryOp_kOps: rt::Const<[UnaryOp; 6]> = rt::Const::new(
 ]);
 
 impl CodeGen {
-    // static
     pub unsafe fn RandomCompoundAssignOp(r: *mut Random) -> AssignOp {
         *(CodeGen_RandomCompoundAssignOp_kOps.p() as *const AssignOp)
             .add(Random::Index(r, size_of::<[AssignOp; 15]>() / size_of::<AssignOp>()))
@@ -3980,7 +4029,6 @@ pub static CodeGen_RandomCompoundAssignOp_kOps: rt::Const<[AssignOp; 15]> = rt::
 ]);
 
 impl CodeGen {
-    // static
     pub unsafe fn RandomLogicalOp(r: *mut Random) -> LogicalOp {
         Random::Pick_87::<LogicalOp>(
             r,
@@ -4036,13 +4084,14 @@ pub unsafe fn start_kBinaryMixedTypeChance() {
 }
 
 impl CodeGen {
+    /// Operators.
     pub unsafe fn BinaryOperation(this: *mut Self, depth: i32) -> *mut Expression {
         let r = Self::rng(this);
         let mut op = Self::RandomArithmeticOp(r);
         let mut type_: JsType =
             if Random::Chance(r, Tunable::call(kBinaryBigintChance.p())) { js_type::kBigInt } else { js_type::kNumber };
         if Random::Chance(r, Tunable::call(kBinaryMixedTypeChance.p())) {
-            type_ = js_type::kUnknown;
+            type_ = js_type::kUnknown; // mixed-type arithmetic
         }
         let left = Self::Value(this, type_, depth);
         let right = Self::Value(this, type_, depth);
@@ -4129,6 +4178,8 @@ impl CodeGen {
         Unary(Self::tree(this), op, Self::Value(this, type_, depth)) as *mut Expression
     }
 
+    /// A call of a method that returns a boolean, on a visible variable of a
+    /// type that has such methods (s.startsWith(x), re.test(s)), or nullptr.
     pub unsafe fn BooleanMethodCall(this: *mut Self) -> *mut Expression {
         let mut candidates = vector_Candidate::new();
         let _candidates = rt::guard(&raw mut candidates);
@@ -4190,6 +4241,7 @@ pub unsafe fn start_kConditionMethodCallChance() {
 }
 
 impl CodeGen {
+    /// boolean-ish expression
     pub unsafe fn Condition(this: *mut Self, depth: i32) -> *mut Expression {
         let r = Self::rng(this);
         if Random::Chance(r, Tunable::call(kConditionMethodCallChance.p())) {
@@ -4223,6 +4275,13 @@ impl CodeGen {
         }
     }
 
+    // --- statements
+    // ------------------------------------------------------------------
+
+    /// `let name; try { name = init; } catch (e) {}` registering the new
+    /// variable: for calls whose signature is unknown (discovered APIs,
+    /// methods applied to foreign receivers), where an exception would
+    /// otherwise end the program. `name` is undefined if `init` threw.
     pub unsafe fn DeclareGuarded(
         ret: *mut __Cr_vector_Statement_ptr_35b77,
         this: *mut Self,
@@ -4284,6 +4343,7 @@ impl CodeGen {
         core::mem::forget(_out);
     }
 
+    /// Declare() or DeclareGuarded() with the given probability of guarding.
     pub unsafe fn DeclareMaybeGuarded(
         this: *mut Self,
         out: *mut __Cr_vector_Statement_ptr_35b77,
@@ -4296,7 +4356,7 @@ impl CodeGen {
             {
                 rt::local!(range_1, __Cr_vector_Statement_ptr_35b77);
                 Self::DeclareGuarded(range_1, this, init, type_, prefix);
-                let ___range2 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for s in rt::values(
                     __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
                     __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
@@ -4323,6 +4383,9 @@ pub unsafe fn start_kDeclareImplicitGlobalChance() {
 }
 
 impl CodeGen {
+    // --- statements ------------------------------------------------------------
+
+    /// `let/const/var name = init;` registering the new variable.
     pub unsafe fn Declare(
         this: *mut Self,
         init: *mut Expression,
@@ -4354,6 +4417,10 @@ impl CodeGen {
         Declare(Self::tree(this), kind, name, init) as *mut Statement
     }
 
+    /// `var/let/const x = init;` with a name x of a small shared pool, or in
+    /// sloppy code `x = init;` for a new global (Fuzzilli's
+    /// NamedVariableGenerator). Registers x. nullptr if no such statement is
+    /// valid here.
     pub unsafe fn SharedNameStatement(this: *mut Self, init: *mut Expression, type_: JsType) -> *mut Statement {
         let r = Self::rng(this);
         let mut kind = variable_kind::kVar;
@@ -4391,12 +4458,12 @@ impl CodeGen {
     }
 }
 
-// The shared names of Declare(), after Fuzzilli's small pool of custom
-// identifier names (NamedVariableGenerator, CodeGenerators.swift:1650).
+/// The shared names of Declare(), after Fuzzilli's small pool of custom
+/// identifier names (NamedVariableGenerator, CodeGenerators.swift:1650).
 pub static kSharedNames: rt::Const<[*const i8; 6]> =
     rt::Const::new([c"a".as_ptr(), c"b".as_ptr(), c"c".as_ptr(), c"d".as_ptr(), c"e".as_ptr(), c"f".as_ptr()]);
 
-// True if `node` contains an identifier named `name`.
+/// True if `node` contains an identifier named `name`.
 pub unsafe fn Mentions(node: *const Node, mut name: basic_string_view<i8, char_traits_i8>) -> bool {
     let mut found = false;
     fast_Walk_Node_ptr_Lambda_ref_752_8550d::<Mentions_Lambda>(
@@ -4425,6 +4492,9 @@ impl Mentions_Lambda {
 }
 
 impl CodeGen {
+    /// True if no variable of this mutation and no statement of this block
+    /// uses `name`. With `hoists` (a `var`), the statements of the tree block
+    /// count even inside nested generated code.
     pub unsafe fn NameIsFreeHere(this: *mut Self, name: basic_string_view<i8, char_traits_i8>, hoists: bool) -> bool {
         if (*(*this).ctx_).body_used || (hoists && (*(*this).ctx_).depth > 0) {
             return false;
@@ -4469,6 +4539,10 @@ impl CodeGen {
         true
     }
 
+    /// Shared names of Declare(). This function returns a name of the shared
+    /// pool for a declaration of `kind` with `init` at this position. It
+    /// returns an empty name if such a declaration can be a SyntaxError. It
+    /// also does so if the declaration can put a reference into a TDZ.
     pub unsafe fn SharedName(
         this: *mut Self,
         kind: VariableKind,
@@ -4541,6 +4615,8 @@ impl CodeGen {
         name
     }
 
+    /// True if `x = v;` with this name creates a global property: no binding
+    /// of the name is in scope, and no scope is dynamic.
     pub unsafe fn ImplicitGlobalAllowed(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) -> bool {
         // No binding of this name can be in scope. The assignment must create a
         // property of the global object. It must not store to a constant or into
@@ -4567,6 +4643,7 @@ impl CodeGen {
         true
     }
 
+    /// Statements for a nested body (function/loop), via the generator set.
     pub unsafe fn Body(
         ret: *mut __Cr_vector_Statement_ptr_35b77,
         this: *mut Self,
@@ -4630,6 +4707,8 @@ pub unsafe fn start_kCallTypedArgumentChance() {
 }
 
 impl CodeGen {
+    /// Arguments for parameters of the given types: most arguments have the
+    /// type of their parameter, the others have any type.
     pub unsafe fn ArgumentsFor(
         ret: *mut __Cr_vector_Expression_ptr_1a37f,
         this: *mut Self,
@@ -4655,6 +4734,8 @@ impl CodeGen {
         core::mem::forget(_args);
     }
 
+    /// A call of `callee` with random arguments. If `callee` names a function
+    /// with known parameter types (Builder::InfoOf), the arguments follow them.
     pub unsafe fn CallWithArguments(this: *mut Self, callee: *mut Expression, max_args: i32) -> *mut CallExpression {
         let mut info: *const BindingInfo = std::ptr::null::<BindingInfo>();
         let id = Node::As::<Identifier, { Identifier::kKind }>(callee as *mut Node);
@@ -4685,9 +4766,9 @@ impl CodeGen {
     }
 }
 
-// Expression and small-statement synthesis shared by all generators and by
-// the expression-level mutators. Everything is typed only by the coarse
-// JsType guesses; the V8 parser remains the validity oracle.
+/// Expression and small-statement synthesis shared by all generators and by
+/// the expression-level mutators. Everything is typed only by the coarse
+/// JsType guesses; the V8 parser remains the validity oracle.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGen {
@@ -4710,7 +4791,7 @@ impl CodeGen {
     #[inline]
     pub unsafe fn env(this: *mut Self) -> *const Environment { (*(*this).ctx_).env }
 
-    // Wraps an expression in a statement.
+    /// Wraps an expression in a statement.
     #[inline]
     pub unsafe fn Stmt(this: *mut Self, e: *mut Expression) -> *mut Statement {
         ExprStmt(Self::tree(this), e) as *mut Statement

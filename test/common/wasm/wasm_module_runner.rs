@@ -44,6 +44,7 @@ use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_objects::{WasmExportedFunction, WasmInstanceObject, WasmModuleObject};
 use crate::src::wasm::wasm_result::ErrorThrower;
 
+/// Decode and compile the given module with no imports.
 pub unsafe fn CompileForTesting(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
@@ -77,6 +78,7 @@ pub unsafe fn CompileForTesting(
     module
 }
 
+/// Decode, compile, and instantiate the given module with no imports.
 pub unsafe fn CompileAndInstantiateForTesting(
     isolate: *mut Isolate,
     thrower: *mut ErrorThrower,
@@ -96,6 +98,8 @@ pub unsafe fn CompileAndInstantiateForTesting(
     )
 }
 
+/// Generate an array of default arguments for the given signature, to be used
+/// when calling compiled code.
 pub unsafe fn MakeDefaultArguments(
     ret: *mut DirectHandleVector<Object>,
     isolate: *mut Isolate,
@@ -145,6 +149,8 @@ pub unsafe fn MakeDefaultArguments(
     core::mem::forget(_arguments);
 }
 
+/// Decode, verify, and run the function labeled "main" in the
+/// given encoded module. The module should have no imports.
 pub unsafe fn CompileAndRunWasmModule(isolate: *mut Isolate, module_start: *const u8, module_end: *const u8) -> i32 {
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::local!(thrower, ErrorThrower);
@@ -167,6 +173,8 @@ pub unsafe fn CompileAndRunWasmModule(isolate: *mut Isolate, module_start: *cons
     )
 }
 
+/// Returns a MaybeHandle to the JsToWasm wrapper of the wasm function exported
+/// with the given name by the provided instance.
 pub unsafe fn GetExportedFunction(
     isolate: *mut Isolate,
     instance: DirectHandle<WasmInstanceObject>,
@@ -219,6 +227,10 @@ pub unsafe fn GetExportedFunction(
     )
 }
 
+/// Call an exported wasm function by name. Returns -1 if the export does not
+/// exist or throws an error. Errors are cleared from the isolate before
+/// returning. {exception} is set to a string representation of the exception (if
+/// set and an exception occurs).
 pub unsafe fn CallWasmFunctionForTesting(
     isolate: *mut Isolate,
     instance: DirectHandle<WasmInstanceObject>,

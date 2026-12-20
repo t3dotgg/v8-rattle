@@ -233,6 +233,7 @@ impl WasmLoadEliminationAnalyzer {
                     opcode::kGlobalSet => {
                         Self::InvalidateIfAlias(this, GlobalSetOp::value(Operation::Cast::<GlobalSetOp>(op)).base);
                     }
+                    // These should never operate on GC objects.
                     opcode::kMemoryCopy
                     | opcode::kMemoryFill
                     | opcode::kAssumeMap
@@ -264,8 +265,18 @@ impl WasmLoadEliminationAnalyzer {
                     | opcode::kIsRootConstant
                     | opcode::kWasmTypeCheck
                     | opcode::kWasmTypeAnnotation
-                    | opcode::kWasmTypeCast => {}
-                    opcode::kDeoptimize | opcode::kReturn | opcode::kTailCall | opcode::kUnreachable => {}
+                    | opcode::kWasmTypeCast => {
+                        // We explicitly break for these opcodes so that we don't call
+                        // InvalidateAllNonAliasingInputs on their inputs, since they don't
+                        // really create aliases. (and also, they don't write so it's
+                        // fine to break)
+                    }
+                    opcode::kDeoptimize | opcode::kReturn | opcode::kTailCall | opcode::kUnreachable => {
+                        // We explicitly break for these opcodes so that we don't call
+                        // InvalidateAllNonAliasingInputs on their inputs, since they are block
+                        // terminators without successors, meaning that it's not useful for the
+                        // rest of the analysis to invalidate anything here.
+                    }
                     opcode::kArrayGet => {
                         Self::ProcessArrayGet(this, op_idx, Operation::Cast::<ArrayGetOp>(op));
                     }
@@ -304,18 +315,23 @@ impl WasmLoadEliminationAnalyzer {
     }
 }
 
-// Returns true if replacing a load with a RegisterRepresentation
-// {expected_reg_rep} and size {in_memory_size} with an
-// operation with RegisterRepresentation {actual} is valid. For instance,
-// replacing an operation that returns a Float64 by one that returns a Word64 is
-// not valid. Similarly, replacing a Tagged with an untagged value is probably
-// not valid because of the GC.
+/// Returns true if replacing a load with a RegisterRepresentation
+/// {expected_reg_rep} and size {in_memory_size} with an
+/// operation with RegisterRepresentation {actual} is valid. For instance,
+/// replacing an operation that returns a Float64 by one that returns a Word64 is
+/// not valid. Similarly, replacing a Tagged with an untagged value is probably
+/// not valid because of the GC.
 pub unsafe fn RepIsCompatible(
     actual: RegisterRepresentation,
     expected_reg_repr: RegisterRepresentation,
     in_memory_size: u8,
 ) -> bool {
     if in_memory_size != MemoryRepresentation::FromRegisterRepresentation(actual, true).SizeInBytes() {
+        // The replacement was truncated when being stored or should be truncated
+        // (or sign-extended) during the load. Since we don't have enough
+        // truncations operators in Turboshaft (eg, we don't have Int32 to Int8
+        // truncation), we just prevent load elimination in this case.
+
         // TODO(jkummerow): support eliminating repeated loads of the same i8/i16
         // field.
         return false;
@@ -580,10 +596,10 @@ impl WasmLoadEliminationAnalyzer {
 pub const WasmLoadEliminationAnalyzer_ProcessAssertNotNull_offset: i32 = kAssertNotNullIndex;
 
 impl WasmLoadEliminationAnalyzer {
-    // Since we only loosely keep track of what can or can't alias, we assume that
-    // anything that was guaranteed to not alias with anything (because it's in
-    // {non_aliasing_objects_}) can alias with anything when coming back from the
-    // call if it was an argument of the call.
+    /// Since we only loosely keep track of what can or can't alias, we assume that
+    /// anything that was guaranteed to not alias with anything (because it's in
+    /// {non_aliasing_objects_}) can alias with anything when coming back from the
+    /// call if it was an argument of the call.
     pub unsafe fn ProcessCall(this: *mut Self, op_idx: OpIndex, op: *const CallOp) {
         // Not a builtin call, or not a builtin that we know doesn't invalidate
         // memory.
@@ -624,16 +640,22 @@ impl WasmLoadEliminationAnalyzer {
         }
     }
 
-    // The only time an Allocate should flow into a WordBinop is for Smi checks
-    // (which, by the way, should be removed by MachineOptimizationReducer (since
-    // Allocate never returns a Smi), but there is no guarantee that this happens
-    // before load elimination). So, there is no need to invalidate non-aliases, and
-    // we just DCHECK in this function that indeed, nothing else than a Smi check
-    // happens on non-aliasing objects.
+    /// The only time an Allocate should flow into a WordBinop is for Smi checks
+    /// (which, by the way, should be removed by MachineOptimizationReducer (since
+    /// Allocate never returns a Smi), but there is no guarantee that this happens
+    /// before load elimination). So, there is no need to invalidate non-aliases, and
+    /// we just DCHECK in this function that indeed, nothing else than a Smi check
+    /// happens on non-aliasing objects.
     pub unsafe fn DcheckWordBinop(this: *mut Self, op_idx: OpIndex, binop: *const WordBinopOp) {}
 
     pub unsafe fn MaybeReplacePhi(this: *mut Self, phi: *const PhiOp) -> OpIndex {
         let inputs = OperationT::<PhiOp>::turboshaft_inputs_const_1f6ad(phi as *const OperationT<PhiOp>);
+        // This copies some of the functionality of {RequiredOptimizationReducer}:
+        // Phis whose inputs are all the same value can be replaced by that value.
+        // We need to have this logic here because interleaving it with other cases
+        // of load elimination can unlock further optimizations: simplifying Phis
+        // can allow elimination of more loads, which can then allow simplification
+        // of even more Phis.
         let mut same_inputs = true;
         let first = WasmMemoryContentTable::ResolveBase(&raw mut (*this).memory_, *inputs.front());
         let range_1 = inputs.SubVectorFrom(1);
@@ -671,6 +693,11 @@ impl WasmLoadEliminationAnalyzer {
         );
     }
 
+    /// Seals the current snapshot, but discards it. This is used when considering
+    /// whether a loop should be revisited or not: we recompute the loop header's
+    /// snapshots, and then revisit the loop if the snapshots contain
+    /// modifications. If the snapshots are unchanged, we discard them and don't
+    /// revisit the loop.
     pub unsafe fn SealAndDiscard(this: *mut Self) {
         SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
         turboshaft_SnapshotTable_OpIndex_KeyData_219c9::turboshaft_Seal_6d017(&raw mut (*this).memory_.base.base);
@@ -699,6 +726,8 @@ impl WasmLoadEliminationAnalyzer {
         );
     }
 
+    /// Returns true if the loop's backedge already has snapshot data (meaning that
+    /// it was already visited).
     pub unsafe fn BackedgeHasSnapshot(this: *const Self, loop_header: *const Block) -> bool {
         __Cr___optional_storage_base_Snapshot_ee4aa::__Cr_has_value_const_8f61d(
             detail_FixedSidetable_optional_Snapshot_BlockIndex_39e4d::op_index_BlockIndex_const(
@@ -708,6 +737,8 @@ impl WasmLoadEliminationAnalyzer {
         )
     }
 
+    /// BeginBlock initializes the various SnapshotTables for {block}, and returns
+    /// true if {block} is a loop that should be revisited.
     pub unsafe fn BeginBlock_0(this: *mut Self, block: *const Block) -> bool {
         // Collect the snapshots of all predecessors.
         internal_ZoneVector_Snapshot_1d13f::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
@@ -722,6 +753,8 @@ impl WasmLoadEliminationAnalyzer {
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index(p),
                 );
+                // When we visit the loop for the first time, the loop header hasn't
+                // been visited yet, so we ignore it.
                 if !__Cr___optional_storage_base_Snapshot_ee4aa::__Cr_has_value_const_8f61d(
                     &raw const pred_snapshots.base.base.base.base.base,
                 ) {
@@ -796,6 +829,8 @@ impl WasmLoadEliminationAnalyzer {
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index(p),
                 );
+                // When we visit the loop for the first time, the loop header hasn't
+                // been visited yet, so we ignore it.
                 if !__Cr___optional_storage_base_Snapshot_ee4aa::__Cr_has_value_const_8f61d(
                     &raw const pred_snapshots.base.base.base.base.base,
                 ) {
@@ -963,9 +998,9 @@ impl WasmLoadEliminationAnalyzer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<const for_loop_revisit: bool> {
-    // The backedge doesn't think that {key} is no-alias, but the loop
-    // header previously thought it was --> need to revisit.
+pub struct WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<const FOR_LOOP_REVISIT: bool> {
+    /// The backedge doesn't think that {key} is no-alias, but the loop
+    /// header previously thought it was --> need to revisit.
     pub loop_needs_revisit: *mut bool,
 }
 
@@ -998,10 +1033,10 @@ impl WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<true> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WasmLoadEliminationAnalyzer_BeginBlock_Lambda_691<const for_loop_revisit: bool> {
-    // {key} had a value in the loop header, but the backedge and the forward
-    // edge don't agree on its value, which means that the loop invalidated
-    // some memory data, and thus needs to be revisited.
+pub struct WasmLoadEliminationAnalyzer_BeginBlock_Lambda_691<const FOR_LOOP_REVISIT: bool> {
+    /// {key} had a value in the loop header, but the backedge and the forward
+    /// edge don't agree on its value, which means that the loop invalidated
+    /// some memory data, and thus needs to be revisited.
     pub loop_needs_revisit: *mut bool,
 }
 
@@ -1033,8 +1068,15 @@ impl WasmLoadEliminationAnalyzer_BeginBlock_Lambda_691<false> {
     }
 }
 
-// We model array length and string canonicalization as fields at negative
-// indices.
+// WLE is short for Wasm Load Elimination.
+// We need the namespace because we reuse class names below that also exist
+// in the LateLoadEliminationReducer, and in the same namespace that'd be
+// an ODR violation, i.e. Undefined Behavior.
+// TODO(jkummerow): Refactor the two Load Elimination implementations to
+// reuse commonalities.
+
+/// We model array length and string canonicalization as fields at negative
+/// indices.
 pub const kArrayLengthFieldIndex: i32 = -1;
 
 pub const kStringPrepareForGetCodeunitIndex: i32 = -2;
@@ -1047,11 +1089,12 @@ pub const kAssertNotNullIndex: i32 = -5;
 
 pub const kGetDescIndex: i32 = -6;
 
-// All "load-like" special cases use the same fake size and type. The specific
-// values we use don't matter; for accurate alias analysis, the type should
-// be "unrelated" to any struct type.
+/// All "load-like" special cases use the same fake size and type. The specific
+/// values we use don't matter; for accurate alias analysis, the type should
+/// be "unrelated" to any struct type.
 pub const kLoadLikeType: ModuleTypeIndex = ModuleTypeIndex { base: TypeIndex { index: 1000001 } };
 
+/// Chosen by fair dice roll.
 pub const kLoadLikeSize: i32 = 4;
 
 #[repr(C)]
@@ -1090,10 +1133,10 @@ pub unsafe fn hash_value(mem: *const WasmMemoryAddress) -> usize {
 #[derive(Clone, Copy)]
 pub struct KeyData {
     pub mem: WasmMemoryAddress,
-    // Pointers to the previous and the next Keys at the same base.
+    /// Pointers to the previous and the next Keys at the same base.
     pub prev_same_base: *mut turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
     pub next_same_base: turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-    // Pointers to either the next/previous Keys at the same offset.
+    /// Pointers to either the next/previous Keys at the same offset.
     pub prev_same_offset: *mut turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
     pub next_same_offset: turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
 }
@@ -1151,7 +1194,7 @@ impl BaseListTraits {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseData {
-    // List of every value at this base that has an offset rather than an index.
+    /// List of every value at this base that has an offset rather than an index.
     pub with_offsets: DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, BaseListTraits>,
 }
 
@@ -1183,12 +1226,14 @@ pub struct WasmMemoryContentTable {
     pub data_: *mut PipelineData,
     pub graph_: *mut Graph,
     pub module_: *const WasmModule,
-    // A map containing all of the keys, for fast lookup of a specific
-    // MemoryAddress.
+    // TODO(dmercadier): consider using a faster datastructure than
+    // ZoneUnorderedMap for {all_keys_}, {base_keys_} and {offset_keys_}.
+    /// A map containing all of the keys, for fast lookup of a specific
+    /// MemoryAddress.
     pub all_keys_: ZoneUnorderedMap_4b2b,
-    // Map from base OpIndex to keys associated with this base.
+    /// Map from base OpIndex to keys associated with this base.
     pub base_keys_: ZoneUnorderedMap_OpIndex_BaseData,
-    // Map from offsets to keys associated with this offset.
+    /// Map from offsets to keys associated with this offset.
     pub offset_keys_: ZoneUnorderedMap_i32_a6c2,
 }
 
@@ -1383,6 +1428,10 @@ impl WasmMemoryContentTable {
             );
             while !DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, BaseListTraits>::base_op_eq_end_iterator_cdbd8(&raw mut it, DoublyThreadedList::<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, BaseListTraits>::end(&raw const (*base_keys).second.with_offsets)) {
                 let mut key = DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, BaseListTraits>::op_deref(&raw mut it);
+                // As long as we do not have indirect strings in shared space,
+                // shared string shape cannot change and it is safe to keep
+                // kStringPrepareForGetCodeunitIndex (which is the only mutable
+                // loadlike type).
                 if !(*turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::data(&raw mut key)).mem.mutability || (*turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::data(&raw mut key)).mem.type_index.op_eq(kLoadLikeType) || !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*WasmModule::type_((*this).module_, (*turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6::data(&raw mut key)).mem.type_index)).is_shared) {
                     DoublyThreadedList_iterator::<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, BaseListTraits>::base_op_inc_b2a6e(&raw mut it);
                     continue;
@@ -1628,6 +1677,7 @@ impl WasmMemoryContentTable {
                 base = WasmTypeAnnotationOp::value(annot).base;
                 continue;
             }
+            // Terminate if nothing happened.
             break;
         }
         base
@@ -1696,14 +1746,14 @@ pub struct WasmLoadEliminationAnalyzer {
     pub non_aliasing_objects_: SparseOpIndexSnapshotTable<bool>,
     pub memory_: WasmMemoryContentTable,
     pub block_to_snapshot_mapping_: FixedBlockSidetable<__Cr_optional_15d95<WasmLoadEliminationAnalyzer_Snapshot>>,
-    // {predecessor_alias_napshots_}, {predecessor_maps_snapshots_} and
-    // {predecessor_memory_snapshots_} are used as temporary vectors when starting
-    // to process a block. We store them as members to avoid reallocation.
+    /// {predecessor_alias_napshots_}, {predecessor_maps_snapshots_} and
+    /// {predecessor_memory_snapshots_} are used as temporary vectors when starting
+    /// to process a block. We store them as members to avoid reallocation.
     pub predecessor_alias_snapshots_: internal_ZoneVector_Snapshot_1d13f,
     pub predecessor_memory_snapshots_: internal_ZoneVector_Snapshot_67270,
-    // When figuring out whether a Phi change should cause a loop revisit, we
-    // need to temporarily store all loop Phis' previous replacements. This
-    // ZoneVector thus stores pairs of {phi index, previous phi replacement}.
+    /// When figuring out whether a Phi change should cause a loop revisit, we
+    /// need to temporarily store all loop Phis' previous replacements. This
+    /// ZoneVector thus stores pairs of {phi index, previous phi replacement}.
     pub phi_replacements_backups_: ZoneVector_pair_OpIndex_OpIndex,
 }
 
@@ -1900,6 +1950,9 @@ impl WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe> {
         if (*v8_flags.p()).turboshaft_wasm_load_elimination.to_bool() {
             let ig_replacement_index = WasmLoadEliminationAnalyzer::Replacement(&raw mut (*this).analyzer_, ig_index);
             if ig_replacement_index.valid() {
+                // For struct.set, "replace with itself" is a sentinel for
+                // "unreachable", and those are the only replacements we schedule for
+                // this operation.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_9dfd>>::turboshaft_Unreachable_d6d21(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this))
                         .base_GraphVisitor_2eb8

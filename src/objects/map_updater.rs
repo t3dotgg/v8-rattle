@@ -75,6 +75,7 @@ use crate::src::utils::ostreams::OFStream;
 #[inline]
 pub unsafe fn EqualImmutableValues(obj1: Tagged_Object, obj2: Tagged_Object) -> bool {
     if obj1.base.op_eq::<1>(obj2.base) {
+        // Valid for both kData and kAccessor kinds.
         return true;
     }
     // TODO(ishell): compare AccessorPairs.
@@ -228,8 +229,10 @@ impl MapUpdater {
         (*this).new_location_ = property_location::kField;
         (*this).new_representation_ = Representation::None_();
         (*this).new_field_type_ = DirectHandle::<FieldType>::new();
+        // We shouldn't try to update remote objects.
     }
 
+    /// Returns name of a |descriptor| property.
     #[inline]
     pub unsafe fn GetKey(
         this: *const Self,
@@ -241,6 +244,8 @@ impl MapUpdater {
         )
     }
 
+    /// Returns property details of a |descriptor| in "updated" |old_descriptors_|
+    /// array.
     #[inline]
     pub unsafe fn GetDetails(this: *const Self, descriptor: InternalIndex) -> PropertyDetails {
         if descriptor.op_eq((*this).modified_descriptor_) {
@@ -275,6 +280,8 @@ impl MapUpdater {
         )
     }
 
+    /// Returns value of a |descriptor| with kDescriptor location in "updated"
+    /// |old_descriptors_| array.
     #[inline]
     pub unsafe fn GetValue(this: *const Self, descriptor: InternalIndex) -> Tagged_Object {
         if descriptor.op_eq((*this).modified_descriptor_) {
@@ -286,6 +293,8 @@ impl MapUpdater {
         )
     }
 
+    /// Returns field type for a |descriptor| with kField location in "updated"
+    /// |old_descriptors_| array.
     #[inline]
     pub unsafe fn GetFieldType(
         this: *const Self,
@@ -300,6 +309,10 @@ impl MapUpdater {
         )
     }
 
+    /// If a |descriptor| property in "updated" |old_descriptors_| has kField
+    /// location then returns its field type, otherwise computes the optimal field
+    /// type for the descriptor's value and |representation|. The |location|
+    /// value must be a pre-fetched location for |descriptor|.
     #[inline]
     pub unsafe fn GetOrComputeFieldType(
         this: *const Self,
@@ -307,6 +320,7 @@ impl MapUpdater {
         location: PropertyLocation,
         representation: Representation,
     ) -> DirectHandle<FieldType> {
+        // |location| is just a pre-fetched GetDetails(descriptor).location().
         if location == property_location::kField {
             direct_handle_FieldType(Self::GetFieldType(this, descriptor), (*this).isolate_)
         } else {
@@ -314,6 +328,10 @@ impl MapUpdater {
         }
     }
 
+    /// If a |descriptor| property in given |descriptors| array has kField
+    /// location then returns its field type, otherwise computes the optimal field
+    /// type for the descriptor's value and |representation|.
+    /// The |location| value must be a pre-fetched location for |descriptor|.
     #[inline]
     pub unsafe fn GetOrComputeFieldType_DirectHandle_DescriptorArray(
         this: *mut Self,
@@ -322,6 +340,7 @@ impl MapUpdater {
         location: PropertyLocation,
         representation: Representation,
     ) -> DirectHandle<FieldType> {
+        // |location| is just a pre-fetched GetDetails(descriptor).location().
         if location == property_location::kField {
             direct_handle_FieldType(
                 DescriptorArray::GetFieldType(
@@ -342,6 +361,9 @@ impl MapUpdater {
         }
     }
 
+    /// Prepares for reconfiguring of a property at |descriptor| to data field
+    /// with given |attributes| and |representation|/|field_type| and
+    /// performs the steps 1-6.
     pub unsafe fn ReconfigureToDataField(
         this: *mut Self,
         descriptor: InternalIndex,
@@ -417,6 +439,7 @@ impl MapUpdater {
         (*this).result_map_
     }
 
+    /// Prepares for reconfiguring elements kind and performs the steps 1-6.
     pub unsafe fn ReconfigureElementsKind(this: *mut Self, elements_kind: ElementsKind) -> DirectHandle<Map> {
         (*this).new_elements_kind_ = elements_kind;
         (*this).is_transitionable_fast_elements_kind_ = IsTransitionableFastElementsKind((*this).new_elements_kind_);
@@ -441,6 +464,15 @@ impl MapUpdater {
         DirectHandle::<Map>::internal_new_T_674_f08ef(Self::Update(this))
     }
 
+    /// Prepares for an UpdatePrototype. Similar to reconfigure elements kind,
+    /// prototype transitions are put first. I.e., a prototype transition for
+    /// `{__proto__: foo, a: 1}.__proto__ = bar` produces the following graph:
+    ///
+    ///   foo {} -- foo {a}
+    ///    \
+    ///     bar {} -- bar {a}
+    ///
+    /// and JSObject::UpdatePrototype performs a map update and instance migration.
     pub unsafe fn ApplyPrototypeTransition(this: *mut Self, prototype: DirectHandle_JSPrototype) -> Handle<Map> {
         // Prototype maps are replaced by deprecation when their prototype changes. No
         // need to add a transition.
@@ -455,11 +487,17 @@ impl MapUpdater {
         Self::Update(this)
     }
 
+    /// Prepares for updating deprecated map to most up-to-date non-deprecated
+    /// version and performs the steps 1-6.
     pub unsafe fn Update(this: *mut Self) -> Handle<Map> {
         let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::map_updater_access((*this).isolate_)));
         Self::UpdateImpl(this)
     }
 
+    /// Prepares for updating deprecated map to most up-to-date non-deprecated
+    /// version and performs the steps 1-6.
+    /// Unlike the Update() entry point it doesn't lock the map_updater_access
+    /// mutex.
     pub unsafe fn UpdateImpl(this: *mut Self) -> Handle<Map> {
         if Self::FindRootMap(this) == Self::kEnd {
             return (*this).result_map_;
@@ -513,6 +551,8 @@ pub unsafe fn DetectIntegrityLevelTransitions(
     cmode: ConcurrencyMode,
 ) -> IntegrityLevelTransitionInfo {
     let mut info = IntegrityLevelTransitionInfo::new(map);
+    // Figure out the most restrictive integrity level transition (it should
+    // be the last one in the transition tree).
     let mut previous = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
         Map::GetBackPointer(map.op_arrow()),
         SourceLocation::CurrentIfDebug(),
@@ -552,6 +592,7 @@ pub unsafe fn DetectIntegrityLevelTransitions(
         }
         source_map = previous;
     }
+    // Integrity-level transitions never change number of descriptors.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         Map::NumberOfOwnDescriptors(map.op_arrow()),
         Map::NumberOfOwnDescriptors(source_map.op_arrow()),
@@ -563,7 +604,8 @@ pub unsafe fn DetectIntegrityLevelTransitions(
 }
 
 impl MapUpdater {
-    // static
+    /// As above but does not mutate maps; instead, we attempt to replay existing
+    /// transitions to find an updated map. No lock is taken.
     pub unsafe fn TryUpdateNoLock(
         isolate: *mut Isolate,
         old_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -572,6 +614,7 @@ impl MapUpdater {
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         // Check the state of the root map.
         let mut root_map = Map::FindRootMap(old_map.op_arrow());
+        // Root maps shall not be deprecated.
         rt::check!(!Map::is_deprecated(root_map.op_arrow()), V8_Fatal, c"!root_map->is_deprecated()");
         if Map::prototype(root_map.op_arrow()).base.base.op_ne::<1>(Map::prototype(old_map.op_arrow()).base.base) {
             let mut maybe_transition = TransitionsAccessor::GetPrototypeTransition(
@@ -606,6 +649,8 @@ impl MapUpdater {
             if !info.has_integrity_level_transition {
                 return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
             }
+            // Make sure to replay the original elements kind transitions, before
+            // the integrity level transition sets the elements to dictionary mode.
             to_kind = Map::elements_kind(info.integrity_level_source_map.op_arrow());
         }
         if from_kind != to_kind {
@@ -614,6 +659,7 @@ impl MapUpdater {
             if root_map.base.is_null() {
                 return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
             }
+            // From here on, use the map with correct elements kind as root map.
         }
         // Replay the transitions as they were before the integrity level transition.
         let mut result =
@@ -669,6 +715,8 @@ impl MapUpdater {
         );
     }
 
+    /// When a requested reconfiguration can not be done the result is a copy
+    /// of |old_map_| in dictionary mode.
     pub unsafe fn Normalize(this: *mut Self, reason: *const i8) -> MapUpdater_State {
         (*this).result_map_ = Map::internal_Normalize_Isolate_ptr_DirectHandle_Map_InstanceType_Eleme_95b99(
             (*this).isolate_,
@@ -680,14 +728,17 @@ impl MapUpdater {
             reason,
         );
         (*this).state_ = Self::kEnd;
+        // Done.
         (*this).state_
     }
 
-    // static
+    /// Completes inobject slack tracking for the transition tree starting at the
+    /// initial map.
     pub unsafe fn CompleteInobjectSlackTracking(
         isolate: *mut Isolate,
         initial_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
     ) {
+        // Has to be an initial map.
         rt::check!(
             IsUndefined_Tagged_HeapObject(Map::GetBackPointer(initial_map.op_arrow())),
             V8_Fatal,
@@ -734,6 +785,11 @@ pub struct MapUpdater_CompleteInobjectSlackTracking_Lambda_475 {
 impl MapUpdater_CompleteInobjectSlackTracking_Lambda_475 {
     #[inline]
     pub unsafe fn call(this: *const Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+        // Synchronize with the concurrent sweeper (see
+        // `LiveObjectRange::iterator::ReadMapAndSize`): if the sweeper observes
+        // this shrunk `instance_size` via an acquire load, a subsequent reload of
+        // an object's map is guaranteed to see any map migration that happened
+        // before slack tracking completed.
         Map::set_instance_size_ReleaseStoreTag(
             map.op_arrow(),
             Map::InstanceSizeFromSlack(map.op_arrow(), (*this).slack),
@@ -757,12 +813,15 @@ impl MapUpdater_CompleteInobjectSlackTracking_Lambda_493 {
 }
 
 impl MapUpdater {
+    /// Try to reconfigure property in-place without rebuilding transition tree
+    /// and creating new maps. See implementation for details.
     pub unsafe fn TryReconfigureToDataFieldInplace(this: *mut Self) -> MapUpdater_State {
         // Updating deprecated maps in-place doesn't make sense.
         if Map::is_deprecated((*this).old_map_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return (*this).state_;
         }
         if (*this).new_representation_.IsNone() {
+            // Not done yet.
             return (*this).state_;
         }
         let old_details = DescriptorArray::GetDetails(
@@ -774,10 +833,12 @@ impl MapUpdater {
             || old_details.location() != (*this).new_location_
         {
             // These changes can't be done in-place.
+            // Not done yet.
             return (*this).state_;
         }
         let old_representation = old_details.representation();
         if !old_representation.CanBeInPlaceChangedTo((*this).new_representation_) {
+            // Not done yet.
             return (*this).state_;
         }
         if (*v8_flags.p()).trace_generalization.to_bool() {
@@ -814,8 +875,10 @@ impl MapUpdater {
             (*this).new_representation_,
             (*this).new_field_type_,
         );
+        // Check that the descriptor array was updated.
         (*this).result_map_ = indirect_handle_Isolate_ptr::<Map>((*this).old_map_, (*this).isolate_);
         (*this).state_ = Self::kEnd;
+        // Done.
         (*this).state_
     }
 
@@ -874,6 +937,7 @@ impl MapUpdater {
             }
             (*this).integrity_source_map_ = previous;
         }
+        // Integrity-level transitions never change number of descriptors.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::NumberOfOwnDescriptors((*this).old_map_.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             Map::NumberOfOwnDescriptors(
@@ -895,6 +959,9 @@ impl MapUpdater {
         true
     }
 
+    /// Step 1.
+    /// - Search the root of the transition tree using FindRootMap.
+    /// - Find/create a |root_map_| with requested |new_elements_kind_|.
     pub unsafe fn FindRootMap(this: *mut Self) -> MapUpdater_State {
         if (*this).new_prototype_.is_null() {
             (*this).new_prototype_ =
@@ -910,6 +977,7 @@ impl MapUpdater {
         );
         let from_kind = Map::elements_kind((*this).root_map_.internal_op_arrow_const_e867b().op_arrow());
         let mut to_kind = (*this).new_elements_kind_;
+        // Root maps shall not be deprecated.
         rt::check!(
             !Map::is_deprecated((*this).root_map_.internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -949,6 +1017,8 @@ impl MapUpdater {
             if !Self::TrySaveIntegrityLevelTransitions(this) {
                 return Self::Normalize(this, c"Normalize_PrivateSymbolsOnNonExtensible".as_ptr());
             }
+            // We want to build transitions to the original element kind (before
+            // the seal transitions), so change {to_kind} accordingly.
             to_kind =
                 Map::elements_kind((*this).integrity_source_map_.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         }
@@ -1022,6 +1092,8 @@ impl MapUpdater {
         if Map::instance_type((*this).root_map_.internal_op_arrow_const_e867b().op_arrow())
             != (*this).new_instance_type_
         {
+            // Currently we can only encounter one special detached array buffer view
+            // transition case.
             let _cmp = base_CmpEQImpl_T_T_424_eb435(
                 Map::instance_type((*this).root_map_.internal_op_arrow_const_e867b().op_arrow()),
                 instance_types::JS_TYPED_ARRAY_TYPE,
@@ -1037,9 +1109,19 @@ impl MapUpdater {
         }
         rt::check!(Map::EquivalentToForTransition((*this).old_map_.op_arrow().internal_op_arrow_const_e867b().op_arrow(), (*this).root_map_.internal_op_deref_const_a21ff(), concurrency_mode::kSynchronous, DirectHandle::<HeapObject>::new_T_669::<internal_Union_e13b5<JSReceiver, Null>>((*this).new_prototype_), __Cr_optional_15d95::<u16>::__Cr_new_T_389_124fd((*this).new_instance_type_)), V8_Fatal, c"old_map_->EquivalentToForTransition( *root_map_, ConcurrencyMode::kSynchronous, new_prototype_, new_instance_type_)");
         (*this).state_ = Self::kAtRootMap;
+        // Not done yet.
         (*this).state_
     }
 
+    /// Step 2.
+    /// - Find |target_map|, the newest matching version of this map using the
+    ///   "updated" |old_map|'s descriptor array (i.e. whose entry at
+    ///   |modify_index| is considered to be of |new_kind| and having
+    ///   |new_attributes|) to walk the transition tree. If there was an integrity
+    ///   level transition on the path to the old map, use the descriptor array
+    ///   of the map preceding the first integrity level transition
+    ///   (|integrity_source_map|), and try to replay the integrity level
+    ///   transition afterwards.
     pub unsafe fn FindTargetMap(this: *mut Self) -> MapUpdater_State {
         (*this).target_map_ = (*this).root_map_;
         let root_nof = Map::NumberOfOwnDescriptors((*this).root_map_.internal_op_arrow_const_e867b().op_arrow());
@@ -1134,6 +1216,7 @@ impl MapUpdater {
             if !(*this).has_integrity_level_transition_ {
                 (*this).result_map_ = (*this).target_map_;
                 (*this).state_ = Self::kEnd;
+                // Done.
                 return (*this).state_;
             }
             // We try to replay the integrity level transition here.
@@ -1144,6 +1227,7 @@ impl MapUpdater {
             );
             if maybe_transition.internal_ToHandle_T_const_64_1503d(&raw mut (*this).result_map_) {
                 (*this).state_ = Self::kEnd;
+                // Done.
                 return (*this).state_;
             }
         }
@@ -1184,9 +1268,15 @@ impl MapUpdater {
             InternalIndex::op_inc(&raw mut begin_2);
         }
         (*this).state_ = Self::kAtTargetMap;
+        // Not done yet.
         (*this).state_
     }
 
+    /// Step 3.
+    /// - Merge/generalize the "updated" descriptor array of the |old_map_| and
+    ///   descriptor array of the |target_map_|.
+    /// - Generalize the |modified_descriptor_| using |new_representation| and
+    ///   |new_field_type_|.
     pub unsafe fn BuildDescriptorArray(this: *mut Self) -> DirectHandle<DescriptorArray> {
         let instance_type = Map::instance_type((*this).old_map_.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let target_nof = Map::NumberOfOwnDescriptors((*this).target_map_.internal_op_arrow_const_e867b().op_arrow());
@@ -1273,6 +1363,7 @@ impl MapUpdater {
             } else {
                 property_location::kDescriptor
             };
+            // Ensure that mutable values are stored in fields.
             let mut next_representation =
                 Representation::generalize(&mut old_details.representation(), target_details.representation());
             if next_location == property_location::kField {
@@ -1322,6 +1413,7 @@ impl MapUpdater {
                         &raw const wrapped_type,
                     );
                 } else {
+                    // TODO(ishell): mutable accessors are not implemented yet.
                     FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                 }
                 current_field_index =
@@ -1356,6 +1448,9 @@ impl MapUpdater {
             if next_location == property_location::kField {
                 let mut next_field_type =
                     Self::GetOrComputeFieldType(this, i, old_details.location(), next_representation);
+                // If the |new_elements_kind_| is still transitionable then the old map's
+                // elements kind is also transitionable and therefore the old descriptors
+                // array must already have generalized field type.
                 rt::check!(!(*this).is_transitionable_fast_elements_kind_ || Map::IsMostGeneralFieldType(next_representation, next_field_type.internal_op_deref_const_1055b()), V8_Fatal, c"is_transitionable_fast_elements_kind_ implies Map::IsMostGeneralFieldType(next_representation, *next_field_type)");
                 let wrapped_type = Map::WrapFieldType(next_field_type);
                 rt::local!(d, Descriptor);
@@ -1382,6 +1477,7 @@ impl MapUpdater {
                         &raw const wrapped_type,
                     );
                 } else {
+                    // TODO(ishell): mutable accessors are not implemented yet.
                     FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                 }
                 current_field_index =
@@ -1405,6 +1501,10 @@ impl MapUpdater {
         new_descriptors
     }
 
+    /// Step 4.
+    /// - Walk the tree again starting from the root towards |target_map|. Stop at
+    ///   |split_map|, the first map whose descriptor array does not match the
+    ///   merged descriptor array.
     pub unsafe fn FindSplitMap(this: *mut Self, descriptors: DirectHandle<DescriptorArray>) -> DirectHandle<Map> {
         let root_nof = Map::NumberOfOwnDescriptors((*this).root_map_.internal_op_arrow_const_e867b().op_arrow());
         let mut current = (*this).root_map_.internal_op_deref_const_a21ff();
@@ -1456,6 +1556,12 @@ impl MapUpdater {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(current, (*this).isolate_)
     }
 
+    /// Step 5.
+    /// - If |target_map| == |split_map|, |target_map| is in the expected state.
+    ///   Return it.
+    /// - Otherwise, invalidate the outdated transition target from |target_map|,
+    ///   and replace its transition tree with a new branch for the updated
+    ///   descriptors.
     pub unsafe fn ConstructNewMap(this: *mut Self) -> MapUpdater_State {
         let new_descriptors = Self::BuildDescriptorArray(this);
         let split_map = Self::FindSplitMap(this, new_descriptors);
@@ -1607,9 +1713,13 @@ impl MapUpdater {
             (*this).result_map_ = new_map;
             (*this).state_ = Self::kEnd;
         }
+        // Done.
         (*this).state_
     }
 
+    /// Step 6.
+    /// - If the |old_map| had integrity level transition, create the new map
+    ///   for it.
     pub unsafe fn ConstructNewMapWithIntegrityLevelTransition(this: *mut Self) -> MapUpdater_State {
         if !TransitionsAccessor::CanHaveMoreTransitions(
             (*this).isolate_,
@@ -1678,7 +1788,6 @@ pub unsafe fn PrintReconfiguration(
 }
 
 impl MapUpdater {
-    // static
     pub unsafe fn ReconfigureExistingProperty(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1687,6 +1796,7 @@ impl MapUpdater {
         attributes: PropertyAttributes,
         constness: PropertyConstness,
     ) -> Handle<Map> {
+        // Dictionaries have to be reconfigured in-place.
         if !IsMap_Tagged_HeapObject(Map::GetBackPointer(map.op_arrow().internal_op_arrow_const_e867b().op_arrow())) {
             // There is no benefit from reconstructing transition tree for maps without
             // back pointers, normalize and try to hit the map cache instead.
@@ -1714,7 +1824,9 @@ impl MapUpdater {
         }
     }
 
-    // static
+    /// Update field type of the given descriptor to new representation and new
+    /// type. The type must be prepared for storing in descriptor array:
+    /// it must be either a simple type or a map wrapped in a weak cell.
     pub unsafe fn UpdateFieldType(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1768,6 +1880,8 @@ impl MapUpdater {
             );
             let descriptors = Map::instance_descriptors(current.op_arrow());
             details = DescriptorArray::GetDetails(descriptors.op_arrow(), descriptor);
+            // It is allowed to change representation here only from None
+            // to something or from Smi or HeapObject to Tagged.
             rt::check!(details.representation().Equals(new_representation) || details.representation().CanBeInPlaceChangedTo(new_representation), V8_Fatal, c"details.representation().Equals(new_representation) || details.representation().CanBeInPlaceChangedTo(new_representation)");
             // Skip if we already updated the shared descriptor or the target was more
             // general in the first place.
@@ -1873,8 +1987,8 @@ impl MapUpdater_UpdateFieldType_Lambda_1298 {
 }
 
 impl MapUpdater {
-    // TODO(jgruber): Lock the map-updater mutex.
-    // static
+    /// TODO(jgruber): Lock the map-updater mutex.
+    /// static
     pub unsafe fn GeneralizeField_Isolate_ptr(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -1989,38 +2103,38 @@ impl MapUpdater {
     }
 }
 
-// The |MapUpdater| class implements all sorts of map reconfigurations
-// including changes of elements kind, property attributes, property kind,
-// property location and field representations/type changes. It ensures that
-// the reconfigured map and all the intermediate maps are properly integrated
-// into the existing transition tree.
-//
-// To avoid high degrees over polymorphism, and to stabilize quickly, on every
-// rewrite the new type is deduced by merging the current type with any
-// potential new (partial) version of the type in the transition tree.
-// To do this, on each rewrite:
-// - Search the root of the transition tree using FindRootMap, remember
-//   the integrity level (preventExtensions/seal/freeze) of transitions.
-// - Find/create a |root_map| with the requested |new_elements_kind|.
-// - Find |target_map|, the newest matching version of this map using the
-//   "updated" |old_map|'s descriptor array (i.e. whose entry at |modify_index|
-//   is considered to be of |new_kind| and having |new_attributes|) to walk
-//   the transition tree. If there was an integrity level transition on the path
-//   to the old map, use the descriptor array of the map preceding the first
-//   integrity level transition (|integrity_source_map|), and try to replay
-//   the integrity level transition afterwards.
-// - Merge/generalize the "updated" descriptor array of the |old_map| and
-//   descriptor array of the |target_map|.
-// - Generalize the |modify_index| descriptor using |new_representation| and
-//   |new_field_type|.
-// - Walk the tree again starting from the root towards |target_map|. Stop at
-//   |split_map|, the first map whose descriptor array does not match the merged
-//   descriptor array.
-// - If |target_map| == |split_map|, and there are no integrity level
-//   transitions, |target_map| is in the expected state. Return it.
-// - Otherwise, invalidate the outdated transition target from |target_map|, and
-//   replace its transition tree with a new branch for the updated descriptors.
-// - If the |old_map| had integrity level transition, create the new map for it.
+/// The |MapUpdater| class implements all sorts of map reconfigurations
+/// including changes of elements kind, property attributes, property kind,
+/// property location and field representations/type changes. It ensures that
+/// the reconfigured map and all the intermediate maps are properly integrated
+/// into the existing transition tree.
+///
+/// To avoid high degrees over polymorphism, and to stabilize quickly, on every
+/// rewrite the new type is deduced by merging the current type with any
+/// potential new (partial) version of the type in the transition tree.
+/// To do this, on each rewrite:
+/// - Search the root of the transition tree using FindRootMap, remember
+///   the integrity level (preventExtensions/seal/freeze) of transitions.
+/// - Find/create a |root_map| with the requested |new_elements_kind|.
+/// - Find |target_map|, the newest matching version of this map using the
+///   "updated" |old_map|'s descriptor array (i.e. whose entry at |modify_index|
+///   is considered to be of |new_kind| and having |new_attributes|) to walk
+///   the transition tree. If there was an integrity level transition on the path
+///   to the old map, use the descriptor array of the map preceding the first
+///   integrity level transition (|integrity_source_map|), and try to replay
+///   the integrity level transition afterwards.
+/// - Merge/generalize the "updated" descriptor array of the |old_map| and
+///   descriptor array of the |target_map|.
+/// - Generalize the |modify_index| descriptor using |new_representation| and
+///   |new_field_type|.
+/// - Walk the tree again starting from the root towards |target_map|. Stop at
+///   |split_map|, the first map whose descriptor array does not match the merged
+///   descriptor array.
+/// - If |target_map| == |split_map|, and there are no integrity level
+///   transitions, |target_map| is in the expected state. Return it.
+/// - Otherwise, invalidate the outdated transition target from |target_map|, and
+///   replace its transition tree with a new branch for the updated descriptors.
+/// - If the |old_map| had integrity level transition, create the new map for it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapUpdater {
@@ -2031,7 +2145,7 @@ pub struct MapUpdater {
     pub target_map_: Handle<Map>,
     pub result_map_: Handle<Map>,
     pub old_nof_: i32,
-    // Information about integrity level transitions.
+    /// Information about integrity level transitions.
     pub has_integrity_level_transition_: bool,
     pub integrity_level_: PropertyAttributes,
     pub integrity_level_symbol_: DirectHandle<Symbol>,
@@ -2041,19 +2155,19 @@ pub struct MapUpdater {
     pub new_instance_type_: InstanceType,
     pub is_transitionable_fast_elements_kind_: bool,
     pub new_prototype_: DirectHandle_JSPrototype,
-    // If |modified_descriptor_.is_found()|, then the fields below form
-    // an "update" of the |old_map_|'s descriptors.
+    /// If |modified_descriptor_.is_found()|, then the fields below form
+    /// an "update" of the |old_map_|'s descriptors.
     pub modified_descriptor_: InternalIndex,
     pub new_kind_: PropertyKind,
     pub new_attributes_: PropertyAttributes,
     pub new_constness_: PropertyConstness,
     pub new_location_: PropertyLocation,
     pub new_representation_: Representation,
-    // Data specific to kField location.
+    /// Data specific to kField location.
     pub new_field_type_: DirectHandle<FieldType>,
 }
 
-// Change instance type.
+/// Change instance type.
 pub type MapUpdater_InstanceTypeChange = i32;
 pub mod map_updater_instance_type_change {
     pub const kTypedArrayDetaching: i32 = 0;

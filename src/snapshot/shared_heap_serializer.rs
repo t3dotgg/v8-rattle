@@ -37,7 +37,6 @@ use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 
 impl SharedHeapSerializer {
-    // static
     pub unsafe fn CanBeInSharedOldSpace(obj: Tagged_HeapObject) -> bool {
         if ReadOnlyHeap::Contains_Tagged_HeapObject(obj) {
             return false;
@@ -54,7 +53,6 @@ impl SharedHeapSerializer {
         false
     }
 
-    // static
     pub unsafe fn ShouldBeInSharedHeapObjectCache(obj: Tagged_HeapObject) -> bool {
         // To keep the shared heap object cache lean, only include objects that should
         // not be duplicated. Currently, that is only internalized strings. In-place
@@ -84,6 +82,8 @@ impl SharedHeapSerializer {
         RootsSerializer::dtor(this as *mut RootsSerializer);
     }
 
+    /// Terminate the shared heap object cache with an undefined value and
+    /// serialize the string table..
     pub unsafe fn FinalizeSerialization(this: *mut Self) {
         // This is called after serialization of the startup and context snapshots
         // which entries are added to the shared heap object cache. Terminate the
@@ -109,6 +109,10 @@ impl SharedHeapSerializer {
         Serializer::FinishUntrustedSection(this as *mut Serializer);
     }
 
+    /// If |obj| can be serialized in the shared heap snapshot then add it to the
+    /// shared heap object cache if not already present and emit a
+    /// SharedHeapObjectCache bytecode into |sink|. Returns whether this was
+    /// successful.
     pub unsafe fn SerializeUsingSharedHeapObjectCache(
         this: *mut Self,
         sink: *mut SnapshotByteSink,
@@ -127,6 +131,8 @@ impl SharedHeapSerializer {
                 this as *const Serializer,
             )));
             let existing_cache_size = vector_Tagged_Object::size(existing_cache);
+            // This is strictly < because the existing cache contains the terminating
+            // undefined value, which the reconstructed cache does not.
             if checked_cast_usize_CheckOnFailure_i32(cache_index) == existing_cache_size.wrapping_sub(1) {
                 let roots = ReadOnlyRoots::new_Isolate_ptr(Serializer::isolate(this as *const Serializer));
                 Tagged_Object::op_assign(
@@ -145,6 +151,17 @@ impl SharedHeapSerializer {
     }
 
     pub unsafe fn SerializeStringTable(this: *mut Self, string_table: *mut StringTable) {
+        // A StringTable is serialized as:
+        //
+        //   N : int
+        //   string 1
+        //   string 2
+        //   ...
+        //   string N
+        //
+        // Notably, the hashmap structure, including empty and deleted elements, is
+        // not serialized.
+
         SnapshotByteSink::PutUint30(
             &raw mut (*this).base.base.sink_,
             StringTable::NumberOfElements(string_table) as u32,
@@ -162,9 +179,9 @@ impl SharedHeapSerializer {
     }
 }
 
-// Custom RootVisitor which walks the string table, but only serializes the
-// string entries. This is an inline class to be able to access the non-public
-// SerializeObject method.
+/// Custom RootVisitor which walks the string table, but only serializes the
+/// string entries. This is an inline class to be able to access the non-public
+/// SerializeObject method.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapSerializer_SerializeStringTable_SharedHeapSerializerStringTableVisitor {
@@ -297,6 +314,8 @@ impl SharedHeapSerializer {
         obj: Handle<HeapObject>,
         slot_type: SerializerDeserializer_SlotType,
     ) {
+        // Objects in the shared heap cannot depend on per-Isolate roots but can
+        // depend on RO roots since sharing objects requires sharing the RO space.
         let raw = obj.internal_op_deref_const_34859();
         if RootsSerializer::IsRootAndHasBeenSerialized(this as *const RootsSerializer, raw)
             && Serializer::SerializeRoot(this as *mut Serializer, raw)
@@ -352,10 +371,10 @@ impl SharedHeapSerializer {
     }
 }
 
-// SharedHeapSerializer serializes objects that should be in the shared heap in
-// the shared Isolate during startup. Currently the shared heap is only in use
-// behind flags (e.g. --shared-string-table). When it is not in use, its
-// contents are deserialized into each Isolate.
+/// SharedHeapSerializer serializes objects that should be in the shared heap in
+/// the shared Isolate during startup. Currently the shared heap is only in use
+/// behind flags (e.g. --shared-string-table). When it is not in use, its
+/// contents are deserialized into each Isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapSerializer {

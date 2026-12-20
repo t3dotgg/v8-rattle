@@ -4,21 +4,21 @@
 //
 // From include/v8-regexp.h
 
-// *
-// An instance of the built-in RegExp constructor (ECMA-262, 15.10).
+/// *
+/// An instance of the built-in RegExp constructor (ECMA-262, 15.10).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExp {
     pub _empty: u8,
 }
 
-// *
-// Regular expression flag bits. They can be or'ed to enable a set
-// of flags.
-// The kLinear value ('l') is experimental and can only be used with
-// --enable-experimental-regexp-engine.  RegExps with kLinear flag are
-// guaranteed to be executed in asymptotic linear time wrt. the length of
-// the subject string.
+/// *
+/// Regular expression flag bits. They can be or'ed to enable a set
+/// of flags.
+/// The kLinear value ('l') is experimental and can only be used with
+/// --enable-experimental-regexp-engine.  RegExps with kLinear flag are
+/// guaranteed to be executed in asymptotic linear time wrt. the length of
+/// the subject string.
 pub type RegExp_Flags = u32;
 impl RegExp {
     pub const kNone: RegExp_Flags = 0;

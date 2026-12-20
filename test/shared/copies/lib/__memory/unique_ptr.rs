@@ -75,7 +75,7 @@ impl rt::Destroy for unique_ptr_TestSourceStream {
 impl __Cr_unique_ptr_Heap_f7447 {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_Heap_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::__Cr_reset_Heap_ptr_b79c7(this, Self::release(__u));
+        Self::__Cr_reset_Heap_ptr_b79c7(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 }

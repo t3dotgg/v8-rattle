@@ -10,20 +10,20 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, 
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::{ConstrainedFieldPosition, FormattedValue};
 use crate::opaque::UFormattedNumberData;
 
-// *
-// The result of a number formatting operation. This class allows the result to be exported in several data types,
-// including a UnicodeString and a FieldPositionIterator.
-//
-// Instances of this class are immutable and thread-safe.
-//
-// @stable ICU 60
+/// *
+/// The result of a number formatting operation. This class allows the result to be exported in several data types,
+/// including a UnicodeString and a FieldPositionIterator.
+///
+/// Instances of this class are immutable and thread-safe.
+///
+/// @stable ICU 60
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormattedNumber {
     pub base: FormattedValue,
-    // Can't use LocalPointer because UFormattedNumberData is forward-declared
+    /// Can't use LocalPointer because UFormattedNumberData is forward-declared
     pub fData: *mut UFormattedNumberData,
-    // Error code for the terminal methods
+    /// Error code for the terminal methods
     pub fErrorCode: UErrorCode,
 }
 
@@ -45,9 +45,9 @@ impl rt::Destroy for FormattedNumber {
 }
 
 impl FormattedNumber {
-    // *
-    // Default constructor; makes an empty FormattedNumber.
-    // @stable ICU 64
+    /// *
+    /// Default constructor; makes an empty FormattedNumber.
+    /// @stable ICU 64
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {

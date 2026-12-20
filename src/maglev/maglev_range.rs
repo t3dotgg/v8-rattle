@@ -38,8 +38,8 @@ pub unsafe fn IsSafeInteger(value: f64) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Range {
-    // These values are either in the safe integer range or they are kInfMin
-    // and/or kInfMax.
+    /// These values are either in the safe integer range or they are kInfMin
+    /// and/or kInfMax.
     pub min_: isize,
     pub max_: isize,
 }
@@ -219,6 +219,7 @@ impl Range {
             max = Self::WidenUpperBound(new_range.max_);
         }
         let widened_range = Self::new_isize(min, max);
+        // For soundness, widen operation must be an over-approximation.
         widened_range
     }
 
@@ -232,7 +233,7 @@ impl Range {
         Self::new_isize(min, max)
     }
 
-    // [a, b] + [c, d] = [a+c, b+d]
+    /// [a, b] + [c, d] = [a+c, b+d]
     #[inline]
     pub unsafe fn Add(r1: Self, r2: Self) -> Self {
         if r1.is_empty() || r2.is_empty() {
@@ -255,11 +256,11 @@ impl Range {
         Self::new_isize(min, max)
     }
 
-    // [a, b] - [c, d] = [a-c, b-d]
+    /// [a, b] - [c, d] = [a-c, b-d]
     #[inline]
     pub unsafe fn Sub(r1: Self, r2: Self) -> Self { Self::Add(r1, Self::Negate(r2)) }
 
-    // [a, b] * [c, d] = [min(ac,ad,bc,bd), max(ac,ad,bc,bd)]
+    /// [a, b] * [c, d] = [min(ac,ad,bc,bd), max(ac,ad,bc,bd)]
     #[inline]
     pub unsafe fn Mul(r1: Self, r2: Self) -> Self {
         if r1.is_empty() || r2.is_empty() {
@@ -306,8 +307,8 @@ impl Range {
         Self::new_isize(min, max)
     }
 
-    // [a, b] % [c, d]: the result has the sign of the lhs and a magnitude
-    // strictly smaller than the largest divisor magnitude.
+    /// [a, b] % [c, d]: the result has the sign of the lhs and a magnitude
+    /// strictly smaller than the largest divisor magnitude.
     #[inline]
     pub unsafe fn Mod(r1: Self, r2: Self) -> Self {
         if r1.is_empty() || r2.is_empty() {

@@ -48,7 +48,7 @@ impl WriteBarrier {
 }
 
 #[inline(always)]
-pub unsafe fn SetAndReturnType<const type_: u8>(params: *mut WriteBarrier_Params) -> WriteBarrier_Type { type_ }
+pub unsafe fn SetAndReturnType<const TYPE_: u8>(params: *mut WriteBarrier_Params) -> WriteBarrier_Type { TYPE_ }
 
 #[inline(always)]
 pub unsafe fn SetAndReturnType_0(params: *mut WriteBarrier_Params) -> WriteBarrier_Type { write_barrier_type::kNone }
@@ -174,7 +174,7 @@ impl WriteBarrierTypeForCagedHeapPolicy_ValueModeDispatch_1 {
 }
 
 impl WriteBarrier {
-    // static
+    /// Returns the required write barrier for a given `slot` and `value`.
     #[inline(always)]
     pub unsafe fn GetWriteBarrierType_void_ptr(
         slot: *const rt::c_void,
@@ -197,7 +197,7 @@ pub struct WriteBarrier_GetWriteBarrierType_Lambda_398 {
 }
 
 impl WriteBarrier {
-    // static
+    /// Returns the required write barrier for a given `slot`.
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn GetWriteBarrierType_void_ptr_Params_ref_Lambda_411<const N: usize>(
@@ -208,7 +208,7 @@ impl WriteBarrier {
         WriteBarrierTypeForCagedHeapPolicy::Get::<N>(slot, std::ptr::null_mut::<rt::c_void>(), params, callback)
     }
 
-    // static
+    /// Returns the required write barrier for a given  `value`.
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn GetWriteBarrierType(value: *const rt::c_void, params: *mut WriteBarrier_Params) -> WriteBarrier_Type {
@@ -227,14 +227,12 @@ pub struct WriteBarrier_GetWriteBarrierType_Lambda_422 {
 }
 
 impl WriteBarrier {
-    // static
     #[inline(always)]
     pub unsafe fn DijkstraMarkingBarrier(params: *const WriteBarrier_Params, object: *const rt::c_void) {
         // Caged heap already filters out sentinels.
         Self::DijkstraMarkingBarrierSlow(object);
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn DijkstraMarkingBarrierRange(
         params: *const WriteBarrier_Params,
@@ -252,14 +250,12 @@ impl WriteBarrier {
         );
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn SteeleMarkingBarrier(params: *const WriteBarrier_Params, object: *const rt::c_void) {
         // Caged heap already filters out sentinels.
         Self::SteeleMarkingBarrierSlow(object);
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn GenerationalBarrier_0(params: *const WriteBarrier_Params, slot: *const rt::c_void) {
         let local_data = CagedHeapLocalData::Get() as *const CagedHeapLocalData;

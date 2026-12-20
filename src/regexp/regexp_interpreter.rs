@@ -200,11 +200,11 @@ pub unsafe fn Load4Characters_Vector_const_u16_ref(p1: *const base_Vector_d161b<
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// A simple abstraction over the backtracking stack used by the interpreter.
-//
-// Despite the name 'backtracking' stack, it's actually used as a generic stack
-// that stores both program counters (= offsets into the bytecode) and generic
-// integer values.
+/// A simple abstraction over the backtracking stack used by the interpreter.
+///
+/// Despite the name 'backtracking' stack, it's actually used as a generic stack
+/// that stores both program counters (= offsets into the bytecode) and generic
+/// integer values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BacktrackStack {
@@ -244,7 +244,7 @@ impl BacktrackStack {
         v
     }
 
-    // The 'sp' is the index of the first empty element in the stack.
+    /// The 'sp' is the index of the first empty element in the stack.
     #[inline]
     pub unsafe fn sp(this: *const Self) -> i32 { SmallVector_i32_64::size(&raw const (*this).data_) as i32 }
 
@@ -256,11 +256,11 @@ impl BacktrackStack {
     pub const kMaxSize: i32 = (Stack::kMaximumStackSize / size_of::<i32>()) as i32;
 }
 
-// Registers used during interpreter execution. These consist of output
-// registers in indices [0, output_register_count[ which will contain matcher
-// results as a {start,end} index tuple for each capture (where the whole match
-// counts as implicit capture 0); and internal registers in indices
-// [output_register_count, total_register_count[.
+/// Registers used during interpreter execution. These consist of output
+/// registers in indices [0, output_register_count[ which will contain matcher
+/// results as a {start,end} index tuple for each capture (where the whole match
+/// counts as implicit capture 0); and internal registers in indices
+/// [output_register_count, total_register_count[.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterRegisters {
@@ -303,6 +303,7 @@ impl InterpreterRegisters {
         (*this).output_register_count_ = output_register_count;
         // TODO(jgruber): Use int32_t consistently for registers. Currently, CSA
         // uses int32_t while runtime uses int.
+        // At least 2 for the match itself.
         let _cmp = CmpGEImpl_i32_i32(output_register_count, 2);
         rt::check!(_cmp, V8_Fatal, c"output_register_count >= 2");
         let _cmp = CmpGEImpl_i32_i32(total_register_count, output_register_count);
@@ -336,8 +337,8 @@ pub unsafe fn ThrowStackOverflow(isolate: *mut Isolate, call_origin: RegExp_Call
     IrregexpInterpreter::EXCEPTION
 }
 
-// Only throws if called from the runtime, otherwise just returns the EXCEPTION
-// status code.
+/// Only throws if called from the runtime, otherwise just returns the EXCEPTION
+/// status code.
 pub unsafe fn MaybeThrowStackOverflow(
     isolate: *mut Isolate,
     call_origin: RegExp_CallOrigin,
@@ -413,8 +414,8 @@ pub unsafe fn UpdateCodeAndSubjectReferences_u16(
     );
 }
 
-// Runs all pending interrupts and updates unhandlified object references if
-// necessary.
+/// Runs all pending interrupts and updates unhandlified object references if
+/// necessary.
 pub unsafe fn HandleInterrupts_u8(
     isolate: *mut Isolate,
     call_origin: RegExp_CallOrigin,
@@ -540,7 +541,7 @@ pub unsafe fn CheckBitInTable(current_char: u32, table: *const u8) -> bool {
     (b & 1i32.wrapping_shl(bit as u32)) != 0
 }
 
-// Returns true iff 0 <= index < length.
+/// Returns true iff 0 <= index < length.
 pub unsafe fn IndexIsInBounds(index: i32, length: i32) -> bool { (index as usize) < length as usize }
 
 pub unsafe fn CheckSpecialClassRanges_u8(current_char: u32, character_set: StandardCharacterSet) -> bool {
@@ -726,6 +727,7 @@ pub unsafe fn RawMatch_u8(
                     let mut parts_2 = argument_tuple;
                     let register_index = get_0_u16_StackCheckFlag(&raw mut parts_2);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
+                    // Unused in interpreter.
                     if !BacktrackStack::push(
                         backtrack_stack,
                         *InterpreterRegisters::op_index(registers, *register_index as usize),
@@ -2047,6 +2049,7 @@ pub unsafe fn RawMatch_u8(
                     let on_match1 = get_9_i16_i16_u32_96a6(&raw mut parts_55);
                     let on_match2 = get_10_i16_i16_u32_f83d(&raw mut parts_55);
                     let on_failure = get_11_i16_i16_u32_444b(&raw mut parts_55);
+                    // We should only get here in 1-byte mode.
                     while IndexIsInBounds(current.wrapping_add(*max_offset), subject.length()) {
                         let mut pos = current.wrapping_add(*cp_offset as i32);
                         current_char = Load4Characters(subject, pos);
@@ -2097,6 +2100,7 @@ pub unsafe fn RawMatch_u8(
                     let bc7_characters = get_17_i16_i16_476f(&raw mut parts_56);
                     let bc7_mask = get_18_i16_i16_df20(&raw mut parts_56);
                     let fallthrough_jump_target = get_19_i16_i16_a535(&raw mut parts_56);
+                    // We should only get here in 1-byte mode.
                     loop {
                         // bc0: kSkipUntilBitInTable
                         // on_match and on_no_match are constrained to jump to bc1.
@@ -2123,6 +2127,8 @@ pub unsafe fn RawMatch_u8(
                             // bc4: Load4CurrentChars
                             // on_failure is constrained to jump to bc3 (AdvanceCpAndGoto).
                             if !IndexIsInBounds(current.wrapping_add(*bc4_bounds_check_offset), subject.length()) {
+                                // bc3: AdvanceCpAndGoto
+                                // on_goto is constrained to jump back to bc0.
                                 current = current.wrapping_add(*bc3_by as i32);
                                 continue;
                             }
@@ -2149,9 +2155,13 @@ pub unsafe fn RawMatch_u8(
                                 break 'switch_dispatch_continuation;
                             }
                         }
+                        // bc3: AdvanceCpAndGoto
+                        // on_goto is constrained to jump back to bc0.
                         current = current.wrapping_add(*bc3_by as i32);
                     }
                 }
+                // Lint gets confused a lot if we just use !V8_USE_COMPUTED_GOTO or ifndef
+                // V8_USE_COMPUTED_GOTO here.
                 _ => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
@@ -2236,6 +2246,7 @@ pub unsafe fn RawMatch_u16(
                     let mut parts_2 = argument_tuple;
                     let register_index = get_0_u16_StackCheckFlag(&raw mut parts_2);
                     next_pc = pc.offset(Bytecodes::Size_Bytecode(current_bc) as isize);
+                    // Unused in interpreter.
                     if !BacktrackStack::push(
                         backtrack_stack,
                         *InterpreterRegisters::op_index(registers, *register_index as usize),
@@ -3574,6 +3585,7 @@ pub unsafe fn RawMatch_u16(
                     let on_match1 = get_9_i16_i16_u32_96a6(&raw mut parts_55);
                     let on_match2 = get_10_i16_i16_u32_f83d(&raw mut parts_55);
                     let on_failure = get_11_i16_i16_u32_444b(&raw mut parts_55);
+                    // We should only get here in 1-byte mode.
                     while IndexIsInBounds(current.wrapping_add(*max_offset), subject.length()) {
                         let mut pos = current.wrapping_add(*cp_offset as i32);
                         current_char = Load4Characters_Vector_const_u16_ref(&raw const subject, pos);
@@ -3624,6 +3636,7 @@ pub unsafe fn RawMatch_u16(
                     let bc7_characters = get_17_i16_i16_476f(&raw mut parts_56);
                     let bc7_mask = get_18_i16_i16_df20(&raw mut parts_56);
                     let fallthrough_jump_target = get_19_i16_i16_a535(&raw mut parts_56);
+                    // We should only get here in 1-byte mode.
                     loop {
                         // bc0: kSkipUntilBitInTable
                         // on_match and on_no_match are constrained to jump to bc1.
@@ -3650,6 +3663,8 @@ pub unsafe fn RawMatch_u16(
                             // bc4: Load4CurrentChars
                             // on_failure is constrained to jump to bc3 (AdvanceCpAndGoto).
                             if !IndexIsInBounds(current.wrapping_add(*bc4_bounds_check_offset), subject.length()) {
+                                // bc3: AdvanceCpAndGoto
+                                // on_goto is constrained to jump back to bc0.
                                 current = current.wrapping_add(*bc3_by as i32);
                                 continue;
                             }
@@ -3676,9 +3691,13 @@ pub unsafe fn RawMatch_u16(
                                 break 'switch_dispatch_continuation;
                             }
                         }
+                        // bc3: AdvanceCpAndGoto
+                        // on_goto is constrained to jump back to bc0.
                         current = current.wrapping_add(*bc3_by as i32);
                     }
                 }
+                // Lint gets confused a lot if we just use !V8_USE_COMPUTED_GOTO or ifndef
+                // V8_USE_COMPUTED_GOTO here.
                 _ => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
@@ -4914,7 +4933,6 @@ impl<Char: Copy> RawMatch_Lambda_1111<Char> {
 }
 
 impl IrregexpInterpreter {
-    // static
     pub unsafe fn Match(
         isolate: *mut Isolate,
         regexp_data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>,
@@ -4958,13 +4976,15 @@ impl IrregexpInterpreter {
                 call_origin,
                 backtrack_limit as u32,
             );
-            if current_result != Self::SUCCESS {
-                if current_result == Self::FAILURE {
-                    break;
-                } else {
-                    return current_result;
-                }
+            if current_result == Self::SUCCESS {
+                // Fall through.
+            } else if current_result == Self::FAILURE {
+                break;
+            } else {
+                return current_result;
             }
+            // Found a match. Advance the index.
+
             num_matches = num_matches.wrapping_add(1);
             let mut next_start_position = *current_output_registers.add(1);
             if next_start_position == *current_output_registers.add(0) {
@@ -5045,6 +5065,19 @@ impl IrregexpInterpreter {
         }
     }
 
+    /// In case a StackOverflow occurs, EXCEPTION is returned. The caller is
+    /// responsible for creating the exception.
+    ///
+    /// RETRY is returned if a retry through the runtime is needed (e.g. when
+    /// interrupts have been scheduled or the regexp is marked for tier-up).
+    ///
+    /// Arguments input_start and input_end are unused. They are only passed to
+    /// match the signature of the native irregex code.
+    ///
+    /// Arguments output_registers and output_register_count describe the results
+    /// array, which will contain register values of all captures if one or more
+    /// matches were found. In this case, the return value is the number of
+    /// matches. For all other return codes, the results array remains unmodified.
     pub unsafe fn MatchForCallFromJs(
         subject: usize,
         start_position: i32,
@@ -5087,6 +5120,8 @@ impl IrregexpInterpreter {
         )
     }
 
+    /// In case a StackOverflow occurs, a StackOverflowException is created and
+    /// EXCEPTION is returned.
     pub unsafe fn MatchForCallFromRuntime(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<IrRegExpData>,

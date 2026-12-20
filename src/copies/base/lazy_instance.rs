@@ -214,7 +214,7 @@ impl StaticallyAllocatedInstanceTrait<Intl_AvailableLocales<Intl_SkipResourceChe
 }
 
 impl DefaultConstructTrait<vector_HeapBase_ptr> {
-    // Constructs the provided object which was already allocated.
+    /// Constructs the provided object which was already allocated.
     #[inline]
     pub unsafe fn base_Construct_void_ptr_91406(allocated_ptr: *mut rt::c_void) {
         rt::new_at(allocated_ptr as *mut vector_HeapBase_ptr, vector_HeapBase_ptr::new());
@@ -233,8 +233,7 @@ impl DefaultConstructTrait<RecursiveMutex> {
 impl DefaultConstructTrait<ResourceAvailableCurrencies> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_79958(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut ResourceAvailableCurrencies;
-        ResourceAvailableCurrencies::ctor(p_1);
+        ResourceAvailableCurrencies::ctor(allocated_ptr as *mut ResourceAvailableCurrencies);
     }
 }
 
@@ -250,8 +249,7 @@ impl DefaultConstructTrait<CalendarCache> {
 impl DefaultConstructTrait<CollatorAvailableLocales> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_b0242(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut CollatorAvailableLocales;
-        CollatorAvailableLocales::ctor(p_1);
+        CollatorAvailableLocales::ctor(allocated_ptr as *mut CollatorAvailableLocales);
     }
 }
 
@@ -276,80 +274,80 @@ impl DefaultConstructTrait<DateTimePatternGeneratorCache> {
 impl DefaultConstructTrait<PatternItems> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_427cd(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut PatternItems;
-        PatternItems::ctor(p_1);
+        PatternItems::ctor(allocated_ptr as *mut PatternItems);
     }
 }
 
 impl DefaultConstructTrait<PluralRulesAvailableLocales> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_4c8fa(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut PluralRulesAvailableLocales;
-        PluralRulesAvailableLocales::ctor(p_1);
+        PluralRulesAvailableLocales::ctor(allocated_ptr as *mut PluralRulesAvailableLocales);
     }
 }
 
 impl DefaultConstructTrait<SpecialTimeZoneMap> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_93afd(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut SpecialTimeZoneMap;
-        SpecialTimeZoneMap::ctor(p_1);
+        SpecialTimeZoneMap::ctor(allocated_ptr as *mut SpecialTimeZoneMap);
     }
 }
 
 impl DefaultConstructTrait<UnitFactory> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_3380b(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut UnitFactory;
-        UnitFactory::ctor(p_1);
+        UnitFactory::ctor(allocated_ptr as *mut UnitFactory);
     }
 }
 
 impl DefaultConstructTrait<ICStats> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_19e4c(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut ICStats;
-        ICStats::ctor(p_1);
+        ICStats::ctor(allocated_ptr as *mut ICStats);
     }
 }
 
 impl DefaultConstructTrait<Intl_AvailableLocales<crate::src::objects::intl_objects::CheckCalendar>> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_5f7c5(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Intl_AvailableLocales<crate::src::objects::intl_objects::CheckCalendar>;
-        Intl_AvailableLocales::<crate::src::objects::intl_objects::CheckCalendar>::internal_ctor_0f5e3(p_1);
+        Intl_AvailableLocales::<crate::src::objects::intl_objects::CheckCalendar>::internal_ctor_0f5e3(
+            allocated_ptr as *mut Intl_AvailableLocales<crate::src::objects::intl_objects::CheckCalendar>,
+        );
     }
 }
 
 impl DefaultConstructTrait<Intl_AvailableLocales<CheckCalendar>> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_a086a(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Intl_AvailableLocales<CheckCalendar>;
-        Intl_AvailableLocales::<CheckCalendar>::internal_ctor_e45a2(p_1);
+        Intl_AvailableLocales::<CheckCalendar>::internal_ctor_e45a2(
+            allocated_ptr as *mut Intl_AvailableLocales<CheckCalendar>,
+        );
     }
 }
 
 impl DefaultConstructTrait<Intl_AvailableLocales<CheckListPattern>> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_7f1a1(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Intl_AvailableLocales<CheckListPattern>;
-        Intl_AvailableLocales::<CheckListPattern>::internal_ctor_883c6(p_1);
+        Intl_AvailableLocales::<CheckListPattern>::internal_ctor_883c6(
+            allocated_ptr as *mut Intl_AvailableLocales<CheckListPattern>,
+        );
     }
 }
 
 impl DefaultConstructTrait<Intl_AvailableLocales<CheckNumberElements>> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_f909f(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Intl_AvailableLocales<CheckNumberElements>;
-        Intl_AvailableLocales::<CheckNumberElements>::internal_ctor_aa24a(p_1);
+        Intl_AvailableLocales::<CheckNumberElements>::internal_ctor_aa24a(
+            allocated_ptr as *mut Intl_AvailableLocales<CheckNumberElements>,
+        );
     }
 }
 
 impl DefaultConstructTrait<Intl_AvailableLocales<Intl_SkipResourceCheck>> {
     #[inline]
     pub unsafe fn base_Construct_void_ptr_681e5(allocated_ptr: *mut rt::c_void) {
-        let p_1 = allocated_ptr as *mut Intl_AvailableLocales<Intl_SkipResourceCheck>;
-        Intl_AvailableLocales::<Intl_SkipResourceCheck>::internal_ctor_27709(p_1);
+        Intl_AvailableLocales::<Intl_SkipResourceCheck>::internal_ctor_27709(
+            allocated_ptr as *mut Intl_AvailableLocales<Intl_SkipResourceCheck>,
+        );
     }
 }
 
@@ -883,10 +881,7 @@ impl LeakyObject<__RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener, 8> 
 
 impl LeakyObject<TypeCache, 696> {
     #[inline]
-    pub unsafe fn base_ctor_233_d9d56(this: *mut Self) {
-        let p_1 = &raw mut (*this).storage_ as *mut TypeCache;
-        TypeCache::ctor(p_1);
-    }
+    pub unsafe fn base_ctor_233_d9d56(this: *mut Self) { TypeCache::ctor(&raw mut (*this).storage_ as *mut TypeCache); }
 
     #[inline]
     pub unsafe fn base_get_2f7ae(this: *mut Self) -> *const TypeCache { &raw mut (*this).storage_ as *const TypeCache }
@@ -895,8 +890,7 @@ impl LeakyObject<TypeCache, 696> {
 impl LeakyObject<CagedHeap, 40> {
     #[inline]
     pub unsafe fn ctor_PageAllocator_ref_usize_ref(this: *mut Self, args: *mut PageAllocator, args_2: usize) {
-        let p_1 = &raw mut (*this).storage_ as *mut CagedHeap;
-        CagedHeap::ctor(p_1, args, args_2);
+        CagedHeap::ctor(&raw mut (*this).storage_ as *mut CagedHeap, args, args_2);
     }
 }
 
@@ -912,24 +906,25 @@ impl LeakyObject<YoungGenerationEnabler, 16> {
 impl LeakyObject<InstructionTable, 6144> {
     #[inline]
     pub unsafe fn base_ctor_233_1b9ab(this: *mut Self) {
-        let p_1 = &raw mut (*this).storage_ as *mut InstructionTable;
-        InstructionTable::ctor(p_1);
+        InstructionTable::ctor(&raw mut (*this).storage_ as *mut InstructionTable);
     }
 }
 
 impl LeakyObject<WasmCompileControlsMap, 24> {
     #[inline]
     pub unsafe fn base_ctor_233_05fa0(this: *mut Self) {
-        let p_1 = &raw mut (*this).storage_ as *mut WasmCompileControlsMap;
-        WasmCompileControlsMap::ctor(p_1);
+        WasmCompileControlsMap::ctor(&raw mut (*this).storage_ as *mut WasmCompileControlsMap);
     }
 }
 
 impl LeakyObject<set_string_view, 24> {
     #[inline]
     pub unsafe fn ctor_initializer_list_string_view(this: *mut Self, args: initializer_list_string_view) {
-        let p_1 = &raw mut (*this).storage_ as *mut set_string_view;
-        set_string_view::ctor_initializer_list_string_view(p_1, args, rt::zeroed!(less_string_view));
+        set_string_view::ctor_initializer_list_string_view(
+            &raw mut (*this).storage_ as *mut set_string_view,
+            args,
+            rt::zeroed!(less_string_view),
+        );
     }
 }
 
@@ -943,8 +938,9 @@ impl LeakyObject<TracingController, 8> {
 impl LeakyObject<crate::src::base::page_allocator::PageAllocator, 24> {
     #[inline]
     pub unsafe fn base_ctor_233_39f90(this: *mut Self) {
-        let p_1 = &raw mut (*this).storage_ as *mut crate::src::base::page_allocator::PageAllocator;
-        crate::src::base::page_allocator::PageAllocator::ctor(p_1);
+        crate::src::base::page_allocator::PageAllocator::ctor(
+            &raw mut (*this).storage_ as *mut crate::src::base::page_allocator::PageAllocator,
+        );
     }
 }
 
@@ -960,16 +956,14 @@ impl LeakyObject<RecursiveMutex, 16> {
 impl LeakyObject<VirtualAddressSpace, 48> {
     #[inline]
     pub unsafe fn base_ctor_233_da077(this: *mut Self) {
-        let p_1 = &raw mut (*this).storage_ as *mut VirtualAddressSpace;
-        VirtualAddressSpace::ctor(p_1);
+        VirtualAddressSpace::ctor(&raw mut (*this).storage_ as *mut VirtualAddressSpace);
     }
 }
 
 impl LeakyObject<ArchDefaultRegisterConfiguration, 480> {
     #[inline]
     pub unsafe fn base_ctor_233_74a46(this: *mut Self) {
-        let p_1 = &raw mut (*this).storage_ as *mut ArchDefaultRegisterConfiguration;
-        ArchDefaultRegisterConfiguration::ctor(p_1);
+        ArchDefaultRegisterConfiguration::ctor(&raw mut (*this).storage_ as *mut ArchDefaultRegisterConfiguration);
     }
 }
 
@@ -1010,8 +1004,7 @@ impl LeakyObject<BasicBlockProfiler, 32> {
 impl LeakyObject<BuiltinsCallGraph, 48> {
     #[inline]
     pub unsafe fn base_ctor_233_59a36(this: *mut Self) {
-        let p_1 = &raw mut (*this).storage_ as *mut BuiltinsCallGraph;
-        BuiltinsCallGraph::ctor(p_1);
+        BuiltinsCallGraph::ctor(&raw mut (*this).storage_ as *mut BuiltinsCallGraph);
     }
 }
 
@@ -1106,8 +1099,7 @@ impl LeakyObject<SimplifiedOperatorGlobalCache, 21160> {
 impl LeakyObject<BytecodePeepholeSequences, 144> {
     #[inline]
     pub unsafe fn base_ctor_233_83308(this: *mut Self) {
-        let p_1 = &raw mut (*this).storage_ as *mut BytecodePeepholeSequences;
-        BytecodePeepholeSequences::ctor(p_1);
+        BytecodePeepholeSequences::ctor(&raw mut (*this).storage_ as *mut BytecodePeepholeSequences);
     }
 }
 

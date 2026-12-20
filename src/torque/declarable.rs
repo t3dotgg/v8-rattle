@@ -250,7 +250,7 @@ impl Scope {
         {
             let mut range_1 = rt::room!(vector_Declarable_ptr);
             rt::ok!(Self::LookupShallow(&raw mut range_1, this, name));
-            let ___range2 = rt::guard(&raw mut range_1);
+            let _range_1 = rt::guard(&raw mut range_1);
             for declarable in rt::values(
                 vector_Declarable_ptr::begin(&raw mut range_1).__i_,
                 vector_Declarable_ptr::end(&raw mut range_1).__i_,
@@ -727,18 +727,18 @@ impl Declarable {
     #[inline]
     pub unsafe fn ParentScope(this: *const Self) -> *mut Scope { (*this).parent_scope_ }
 
-    // The SourcePosition of the whole declarable. For example, for a macro
-    // this will encompass not only the signature, but also the body.
+    /// The SourcePosition of the whole declarable. For example, for a macro
+    /// this will encompass not only the signature, but also the body.
     #[inline]
     pub unsafe fn Position(this: *const Self) -> SourcePosition { (*this).position_ }
 
     #[inline]
     pub unsafe fn SetPosition(this: *mut Self, position: *const SourcePosition) { (*this).position_ = *position; }
 
-    // The SourcePosition of the identifying name of the declarable. For example,
-    // for a macro this will be the SourcePosition of the name.
-    // Note that this SourcePosition might not make sense for all kinds of
-    // declarables, in that case, the default SourcePosition is returned.
+    /// The SourcePosition of the identifying name of the declarable. For example,
+    /// for a macro this will be the SourcePosition of the name.
+    /// Note that this SourcePosition might not make sense for all kinds of
+    /// declarables, in that case, the default SourcePosition is returned.
     #[inline]
     pub unsafe fn IdentifierPosition(this: *const Self) -> SourcePosition {
         if (*this).identifier_position_.source.IsValid() { (*this).identifier_position_ } else { (*this).position_ }
@@ -770,18 +770,18 @@ impl Declarable {
     }
 }
 
-// Information about what code caused a specialization to exist. This is used
-// for error reporting.
+/// Information about what code caused a specialization to exist. This is used
+/// for error reporting.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecializationRequester {
-    // The position of the expression that caused this specialization.
+    /// The position of the expression that caused this specialization.
     pub position: SourcePosition,
-    // The Scope which contains the expression that caused this specialization.
-    // It may in turn also be within a specialization, which allows us to print
-    // the stack of requesters when an error occurs.
+    /// The Scope which contains the expression that caused this specialization.
+    /// It may in turn also be within a specialization, which allows us to print
+    /// the stack of requesters when an error occurs.
     pub scope: *mut Scope,
-    // The name of the specialization.
+    /// The name of the specialization.
     pub name: string,
 }
 
@@ -836,9 +836,9 @@ pub static Scope_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
 pub struct Scope {
     pub base: Declarable,
     pub declarations_: unordered_map_string_vector_Declarable_ptr,
-    // If this Scope was created for specializing a generic type or callable,
-    // then {requester_} refers to the place that caused the specialization so we
-    // can construct useful error messages.
+    /// If this Scope was created for specializing a generic type or callable,
+    /// then {requester_} refers to the place that caused the specialization so we
+    /// can construct useful error messages.
     pub requester_: SpecializationRequester,
 }
 
@@ -1438,13 +1438,13 @@ impl Callable {
         op_add_i8_char_traits_i8_allocator_i8(ret, c"TqDebug".as_ptr(), name);
     }
 
-    // Name to use in runtime C++ code.
+    /// Name to use in runtime C++ code.
     #[inline]
     pub unsafe fn CCName(ret: *mut string, this: *const Self) {
         Self::PrefixNameForCCOutput(ret, Self::ExternalName(this));
     }
 
-    // Name to use in debug C++ code.
+    /// Name to use in debug C++ code.
     #[inline]
     pub unsafe fn CCDebugName(ret: *mut string, this: *const Self) {
         Self::PrefixNameForCCDebugOutput(ret, Self::ExternalName(this));

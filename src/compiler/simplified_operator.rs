@@ -180,6 +180,12 @@ pub unsafe fn op_shl_FieldAccess_ref(os: *mut ostream, access: *const FieldAcces
 }
 
 impl Operator1_FieldAccess {
+    // For most parameter types, we have only a verbose way to print them, namely
+    // ostream << parameter. But for some types it is particularly useful to have
+    // a shorter way to print them for the node labels in Turbolizer. The
+    // following method can be overridden to provide a concise and a verbose
+    // printing of a parameter.
+
     pub unsafe fn compiler_PrintParameter_ostream_ref_PrintVerbosity_const_44322(
         this: *const Self,
         os: *mut ostream,
@@ -318,6 +324,7 @@ pub unsafe fn ExternalArrayTypeOf(op: *const Operator) -> ExternalArrayType {
     *OpParameter::<ExternalArrayType, compiler_OpEqualTo_686cf<u32>, compiler_OpHash_b52b5<u32>>(op)
 }
 
+/// The ConvertReceiverMode is used as parameter by ConvertReceiver operators.
 pub unsafe fn ConvertReceiverModeOf(op: *const Operator) -> ConvertReceiverMode {
     *OpParameter::<ConvertReceiverMode, compiler_OpEqualTo_686cf<u32>, compiler_OpHash_b52b5<u32>>(op)
 }
@@ -563,6 +570,7 @@ pub unsafe fn CheckHomomorphicParametersOf(op: *const Operator) -> *const CheckH
     >(op)
 }
 
+/// Parameters for CompareMaps operator.
 pub unsafe fn CompareMapsParametersOf(op: *const Operator) -> *const ZoneCompactSet<MapRef> {
     OpParameter::<
         ZoneCompactSet<MapRef>,
@@ -799,7 +807,7 @@ pub unsafe fn ElementsTransitionWithMultipleSourcesOf(
     >(op)
 }
 
-// Parameters for the TransitionAndStoreElement opcode.
+/// Parameters for the TransitionAndStoreElement opcode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionAndStoreElementParameters {
@@ -847,7 +855,7 @@ pub unsafe fn op_shl_TransitionAndStoreElementParameters(
     )
 }
 
-// Parameters for the TransitionAndStoreNonNumberElement opcode.
+/// Parameters for the TransitionAndStoreNonNumberElement opcode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionAndStoreNonNumberElementParameters {
@@ -894,7 +902,7 @@ pub unsafe fn op_shl_TransitionAndStoreNonNumberElementParameters(
     )
 }
 
-// Parameters for the TransitionAndStoreNumberElement opcode.
+/// Parameters for the TransitionAndStoreNumberElement opcode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionAndStoreNumberElementParameters {
@@ -931,6 +939,9 @@ pub unsafe fn op_shl_TransitionAndStoreNumberElementParameters(
     )
 }
 
+/// Parameters for TransitionAndStoreElement, or
+/// TransitionAndStoreNonNumberElement, or
+/// TransitionAndStoreNumberElement.
 pub unsafe fn DoubleMapParameterOf(op: *const Operator) -> MapRef {
     if Operator::opcode(op) as i32 == IrOpcode::kTransitionAndStoreElement as i32 {
         return (*OpParameter::<
@@ -950,6 +961,7 @@ pub unsafe fn DoubleMapParameterOf(op: *const Operator) -> MapRef {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
+/// Parameters for TransitionAndStoreNonNumberElement.
 pub unsafe fn ValueTypeParameterOf(op: *const Operator) -> Type {
     (*OpParameter::<
         TransitionAndStoreNonNumberElementParameters,
@@ -1017,6 +1029,7 @@ pub unsafe fn NumberOperationHintOf(op: *const Operator) -> NumberOperationHint 
 }
 
 pub unsafe fn BigIntOperationHintOf(op: *const Operator) -> BigIntOperationHint {
+    // TODO(panq): Expand the DCHECK when more BigInt operations are supported.
     let hint = *OpParameter::<BigIntOperationHint, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op);
     hint
 }
@@ -1482,7 +1495,7 @@ pub struct SimplifiedOperatorGlobalCache {
     pub kCheckedUint64BoundsAborting: SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator,
     pub kCheckBounds: SimplifiedOperatorGlobalCache_CheckBoundsOperator,
     pub kCheckBoundsAborting: SimplifiedOperatorGlobalCache_CheckBoundsOperator,
-    // For IrOpcode::kCheckBounds, we allow additional flags:
+    /// For IrOpcode::kCheckBounds, we allow additional flags:
     pub kCheckBoundsAllow64BitBounds: SimplifiedOperatorGlobalCache_CheckBoundsOperator,
     pub kCheckBoundsAbortingAndAllow64BitBounds: SimplifiedOperatorGlobalCache_CheckBoundsOperator,
     pub kCheckBoundsConverting: SimplifiedOperatorGlobalCache_CheckBoundsOperator,
@@ -20165,8 +20178,8 @@ impl SimplifiedOperatorGlobalCache_CheckIfOperator<67> {
     }
 }
 
-// Looking up a string key can internalize it in place into a ThinString,
-// so Operator::kNoWrite (and thus Operator::kEliminatable) does not hold.
+/// Looking up a string key can internalize it in place into a ThinString,
+/// so Operator::kNoWrite (and thus Operator::kEliminatable) does not hold.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_FindOrderedHashMapEntryOperator {
@@ -20298,8 +20311,8 @@ impl SimplifiedOperatorGlobalCache_FindOrderedHashMapEntryForInt32KeyOperator {
     }
 }
 
-// Looking up a string key can internalize it in place into a ThinString,
-// so Operator::kNoWrite (and thus Operator::kEliminatable) does not hold.
+/// Looking up a string key can internalize it in place into a ThinString,
+/// so Operator::kNoWrite (and thus Operator::kEliminatable) does not hold.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_FindOrderedHashSetEntryOperator {
@@ -20364,8 +20377,8 @@ impl SimplifiedOperatorGlobalCache_FindOrderedHashSetEntryOperator {
     }
 }
 
-// Inputs: receiver (JSWeakCollection), key (Object).
-// Output: looked-up value (Object) or undefined.
+/// Inputs: receiver (JSWeakCollection), key (Object).
+/// Output: looked-up value (Object) or undefined.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_WeakCollectionGetOperator {
@@ -22761,19 +22774,20 @@ impl SimplifiedOperatorGlobalCache_ConvertReceiverOperator<2> {
         Operator1_u32::compiler_dtor_edf3c(this as *mut Operator1_u32);
     }
 
+    /// param
     #[inline]
     pub unsafe fn compiler_ctor_a1f91(this: *mut Self) {
         Operator1_u32::ctor_ConvertReceiverMode(
             this as *mut Operator1_u32,
-            IrOpcode::kConvertReceiver as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
-            c"ConvertReceiver".as_ptr(),
+            /* opcode */ IrOpcode::kConvertReceiver as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            /* name */ c"ConvertReceiver".as_ptr(),
             3,
             1,
             1,
             1,
             1,
-            0,
+            /* counts */ 0,
             2,
         );
         (*this).base.base.vptr =
@@ -22826,15 +22840,15 @@ impl SimplifiedOperatorGlobalCache_ConvertReceiverOperator<1> {
     pub unsafe fn compiler_ctor_bd8e3(this: *mut Self) {
         Operator1_u32::ctor_ConvertReceiverMode(
             this as *mut Operator1_u32,
-            IrOpcode::kConvertReceiver as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
-            c"ConvertReceiver".as_ptr(),
+            /* opcode */ IrOpcode::kConvertReceiver as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            /* name */ c"ConvertReceiver".as_ptr(),
             3,
             1,
             1,
             1,
             1,
-            0,
+            /* counts */ 0,
             1,
         );
         (*this).base.base.vptr =
@@ -22887,15 +22901,15 @@ impl SimplifiedOperatorGlobalCache_ConvertReceiverOperator<0> {
     pub unsafe fn compiler_ctor_fb8d6(this: *mut Self) {
         Operator1_u32::ctor_ConvertReceiverMode(
             this as *mut Operator1_u32,
-            IrOpcode::kConvertReceiver as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
-            c"ConvertReceiver".as_ptr(),
+            /* opcode */ IrOpcode::kConvertReceiver as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            /* name */ c"ConvertReceiver".as_ptr(),
             3,
             1,
             1,
             1,
             1,
-            0,
+            /* counts */ 0,
             0,
         );
         (*this).base.base.vptr =
@@ -23110,13 +23124,14 @@ impl SimplifiedOperatorGlobalCache_EnsureWritableFastElementsOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
+    /// counts
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
-            IrOpcode::kEnsureWritableFastElements as u16,
-            crate::src::compiler::operator::op_or(Operator::kNoDeopt, Operator::kNoThrow),
-            c"EnsureWritableFastElements".as_ptr(),
+            /* opcode */ IrOpcode::kEnsureWritableFastElements as u16,
+            crate::src::compiler::operator::op_or(Operator::kNoDeopt, /* flags */ Operator::kNoThrow),
+            /* name */ c"EnsureWritableFastElements".as_ptr(),
             2,
             1,
             1,
@@ -23332,13 +23347,14 @@ impl SimplifiedOperatorGlobalCache_LoadFieldByIndexOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
+    /// counts;
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
-            IrOpcode::kLoadFieldByIndex as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
-            c"LoadFieldByIndex".as_ptr(),
+            /* opcode */ IrOpcode::kLoadFieldByIndex as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags, */ Operator::kEliminatable),
+            /* name */ c"LoadFieldByIndex".as_ptr(),
             2,
             1,
             1,
@@ -23395,13 +23411,14 @@ impl SimplifiedOperatorGlobalCache_LoadStackArgumentOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Operator::dtor(this as *mut Operator); }
 
+    /// counts
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         Operator::ctor(
             this as *mut Operator,
-            IrOpcode::kLoadStackArgument as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
-            c"LoadStackArgument".as_ptr(),
+            /* opcode */ IrOpcode::kLoadStackArgument as u16,
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            /* name */ c"LoadStackArgument".as_ptr(),
             2,
             1,
             1,
@@ -31652,6 +31669,7 @@ impl SimplifiedOperatorBuilder {
         &raw const (*(*this).cache_).kIntegral32OrMinusZeroToBigInt as *const Operator
     }
 
+    /// new-cons-string length, first, second
     pub unsafe fn NewConsString(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kNewConsString as *const Operator
     }
@@ -32118,6 +32136,7 @@ impl SimplifiedOperatorBuilder {
         &raw const (*(*this).cache_).kDoubleArrayMax as *const Operator
     }
 
+    /// Math.min/max for JSArray with PACKED_DOUBLE_ELEMENTS.
     pub unsafe fn DoubleArrayMin(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kDoubleArrayMin as *const Operator
     }
@@ -32249,10 +32268,8 @@ impl SimplifiedOperatorBuilder {
         feedback: *const FeedbackSource,
         is_super: bool,
     ) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = LoadDictionaryFieldParameters::new(dictionary_index, name, *feedback, is_super);
         Zone::New_bb6d(
-            this_1,
+            Self::zone(this),
             IrOpcode::kLoadDictionaryField as u16,
             Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             c"LoadDictionaryField".as_ptr(),
@@ -32262,7 +32279,7 @@ impl SimplifiedOperatorBuilder {
             1,
             1,
             2,
-            a_2,
+            LoadDictionaryFieldParameters::new(dictionary_index, name, *feedback, is_super),
         ) as *const Operator
     }
 
@@ -32275,6 +32292,7 @@ impl SimplifiedOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// WeakMap.prototype.get lowering. Inputs: receiver (JSWeakCollection), key.
     pub unsafe fn WeakCollectionGet(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kWeakCollectionGet as *const Operator
     }
@@ -32768,7 +32786,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_CheckedUint64BoundsOperator(Self::zone(this), *feedback, flags) as *const Operator
     }
 
-    // For IrOpcode::kCheckBounds, we allow additional flags:
+    /// For IrOpcode::kCheckBounds, we allow additional flags:
     pub unsafe fn CheckBounds(
         this: *mut Self,
         feedback: *const FeedbackSource,
@@ -32858,11 +32876,17 @@ impl SimplifiedOperatorBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Abort (for terminating execution on internal error).
     pub unsafe fn RuntimeAbort(this: *mut Self, reason: AbortReason) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kRuntimeAbort as u16,
-            crate::src::compiler::operator::op_or(Operator::kNoThrow, Operator::kNoDeopt),
+            crate::src::compiler::operator::op_or(Operator::kNoThrow, /* flags */ Operator::kNoDeopt),
             c"RuntimeAbort".as_ptr(),
             0,
             1,
@@ -32880,10 +32904,8 @@ impl SimplifiedOperatorBuilder {
         feedback: *const FeedbackSource,
     ) -> *const Operator {
         rt::check!(0 <= bits && bits <= 64, V8_Fatal, c"0 <= bits && bits <= 64");
-        let this_1 = Self::zone(this);
-        let a_2 = SpeculativeBigIntAsNParameters::new(bits, *feedback);
         Zone::New_ce42(
-            this_1,
+            Self::zone(this),
             IrOpcode::kSpeculativeBigIntAsIntN as u16,
             Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             c"SpeculativeBigIntAsIntN".as_ptr(),
@@ -32893,7 +32915,7 @@ impl SimplifiedOperatorBuilder {
             1,
             1,
             0,
-            a_2,
+            SpeculativeBigIntAsNParameters::new(bits, *feedback),
         ) as *const Operator
     }
 
@@ -32903,10 +32925,8 @@ impl SimplifiedOperatorBuilder {
         feedback: *const FeedbackSource,
     ) -> *const Operator {
         rt::check!(0 <= bits && bits <= 64, V8_Fatal, c"0 <= bits && bits <= 64");
-        let this_1 = Self::zone(this);
-        let a_2 = SpeculativeBigIntAsNParameters::new(bits, *feedback);
         Zone::New_ce42(
-            this_1,
+            Self::zone(this),
             IrOpcode::kSpeculativeBigIntAsUintN as u16,
             Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             c"SpeculativeBigIntAsUintN".as_ptr(),
@@ -32916,10 +32936,11 @@ impl SimplifiedOperatorBuilder {
             1,
             1,
             0,
-            a_2,
+            SpeculativeBigIntAsNParameters::new(bits, *feedback),
         ) as *const Operator
     }
 
+    /// Abort if the value input does not inhabit the given type
     pub unsafe fn AssertType(this: *mut Self, type_: Type) -> *const Operator {
         Zone::New_Operator1_Type(
             Self::zone(this),
@@ -32936,6 +32957,8 @@ impl SimplifiedOperatorBuilder {
         ) as *const Operator
     }
 
+    /// Abort if the value does not match the node's computed type after
+    /// SimplifiedLowering.
     pub unsafe fn VerifyType(this: *mut Self) -> *const Operator {
         Zone::New_Operator(
             Self::zone(this),
@@ -33053,8 +33076,8 @@ impl SimplifiedOperatorBuilder {
     }
 }
 
-// Note: The following two operators have a control input solely to find the
-// typing context from the control path in wasm-gc-operator-reducer.
+/// Note: The following two operators have a control input solely to find the
+/// typing context from the control path in wasm-gc-operator-reducer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsNullOperator {
@@ -33434,6 +33457,7 @@ impl SimplifiedOperatorBuilder {
         field_index: i32,
         null_check: CheckForNull,
     ) -> *const Operator {
+        // unused
         Zone::New_Operator1_WasmFieldInfo(
             Self::zone(this),
             IrOpcode::kWasmStructSet as u16,
@@ -34048,6 +34072,7 @@ impl SimplifiedOperatorBuilder {
                     return &raw const (*(*this).cache_).kCheckedTruncateTaggedToWord32NumberOperator.base.base;
                 }
                 check_tagged_input_mode::kNumberOrBoolean => {
+                    // Not used currently.
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 check_tagged_input_mode::kNumberOrOddball => {
@@ -34084,6 +34109,12 @@ impl SimplifiedOperatorBuilder {
         {
             Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut operator_props, Operator::kNoWrite);
         }
+        // --
+        // opcode
+        // flags
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_CheckMapsParameters(
             Self::zone(this),
             IrOpcode::kCheckMaps as u16,
@@ -34110,6 +34141,12 @@ impl SimplifiedOperatorBuilder {
         let parameters =
             CheckHomomorphicParameters::new(name, homomorphic_array, handler_value, check_heap_object, *feedback);
         let operator_props = crate::src::compiler::operator::op_or(Operator::kNoThrow, Operator::kNoWrite);
+        // --
+        // opcode
+        // flags
+        // name
+        // counts
+        // parameter
         Zone::New_b1b9(
             Self::zone(this),
             IrOpcode::kCheckHomomorphic as u16,
@@ -34126,10 +34163,14 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn MapGuard(this: *mut Self, maps: ZoneCompactSet<MapRef>) -> *const Operator {
+        // --
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_ZoneCompactSet_MapRef(
             Self::zone(this),
             IrOpcode::kMapGuard as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
             c"MapGuard".as_ptr(),
             1,
             1,
@@ -34142,10 +34183,15 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn CompareMaps(this: *mut Self, maps: ZoneCompactSet<MapRef>) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_ZoneCompactSet_MapRef(
             Self::zone(this),
             IrOpcode::kCompareMaps as u16,
-            crate::src::compiler::operator::op_or(Operator::kNoThrow, Operator::kNoWrite),
+            crate::src::compiler::operator::op_or(Operator::kNoThrow, /* flags */ Operator::kNoWrite),
             c"CompareMaps".as_ptr(),
             1,
             1,
@@ -34459,10 +34505,15 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn CheckClosure(this: *mut Self, feedback_cell: *const Handle<FeedbackCell>) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_Handle_FeedbackCell(
             Self::zone(this),
             IrOpcode::kCheckClosure as u16,
-            crate::src::compiler::operator::op_or(Operator::kNoThrow, Operator::kNoWrite),
+            crate::src::compiler::operator::op_or(Operator::kNoThrow, /* flags */ Operator::kNoWrite),
             c"CheckClosure".as_ptr(),
             1,
             1,
@@ -34475,6 +34526,7 @@ impl SimplifiedOperatorBuilder {
     }
 }
 
+/// Parameter for CheckClosure node.
 pub unsafe fn FeedbackCellOf(op: *const Operator) -> Handle<FeedbackCell> {
     *OpParameter::<
         Handle<FeedbackCell>,
@@ -34499,6 +34551,7 @@ impl SimplifiedOperatorBuilder {
                     return &raw const (*(*this).cache_).kSpeculativeToNumberNumberOperator.base.base;
                 }
                 number_operation_hint::kNumberOrBoolean => {
+                    // Not used currently.
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 number_operation_hint::kNumberOrOddball => {
@@ -34522,10 +34575,12 @@ impl SimplifiedOperatorBuilder {
         ) as *const Operator
     }
 
+    /// ensure-writable-fast-elements object, elements
     pub unsafe fn EnsureWritableFastElements(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kEnsureWritableFastElements as *const Operator
     }
 
+    /// maybe-grow-fast-elements object, elements, index, length
     pub unsafe fn MaybeGrowFastElements(
         this: *mut Self,
         mode: GrowFastElementsMode,
@@ -34542,12 +34597,15 @@ impl SimplifiedOperatorBuilder {
                 _ => {}
             }
         }
-        let this_1 = Self::zone(this);
-        let a_2 = GrowFastElementsParameters::new(mode, *feedback);
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_4ea0(
-            this_1,
+            Self::zone(this),
             IrOpcode::kMaybeGrowFastElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
             c"MaybeGrowFastElements".as_ptr(),
             4,
             1,
@@ -34555,15 +34613,21 @@ impl SimplifiedOperatorBuilder {
             1,
             1,
             0,
-            a_2,
+            GrowFastElementsParameters::new(mode, *feedback),
         ) as *const Operator
     }
 
+    /// transition-elements-kind object, from-map, to-map
     pub unsafe fn TransitionElementsKind(this: *mut Self, transition: ElementsTransition) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_ElementsTransition(
             Self::zone(this),
             IrOpcode::kTransitionElementsKind as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
             c"TransitionElementsKind".as_ptr(),
             1,
             1,
@@ -34579,10 +34643,15 @@ impl SimplifiedOperatorBuilder {
         this: *mut Self,
         transition: ElementsTransitionWithMultipleSources,
     ) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_43d6(
             Self::zone(this),
             IrOpcode::kTransitionElementsKindOrCheckMap as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
             c"TransitionElementsKindOrCheckMap".as_ptr(),
             1,
             1,
@@ -34595,10 +34664,14 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn ArgumentsLength(this: *mut Self) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kArgumentsLength as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
             c"ArgumentsLength".as_ptr(),
             0,
             0,
@@ -34610,10 +34683,15 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn RestLength(this: *mut Self, formal_parameter_count: i32) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kRestLength as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
             c"RestLength".as_ptr(),
             0,
             0,
@@ -34626,12 +34704,17 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn TypedArrayLength(this: *mut Self, elements_kind: ElementsKind) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_Operator1_ElementsKind(
             Self::zone(this),
             IrOpcode::kTypedArrayLength as u16,
             base_op_or_T_T_62dcf(
                 crate::src::compiler::operator::op_or(Operator::kNoWrite, Operator::kNoThrow),
-                Operator::kNoDeopt,
+                /* flags */ Operator::kNoDeopt,
             ),
             c"TypedArrayLength".as_ptr(),
             1,
@@ -34831,10 +34914,14 @@ pub unsafe fn op_eq_FastApiCallParameters_ref(
 
 impl SimplifiedOperatorBuilder {
     pub unsafe fn NewDoubleElements(this: *mut Self) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kNewDoubleElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             c"NewDoubleElements".as_ptr(),
             1,
             1,
@@ -34846,10 +34933,14 @@ impl SimplifiedOperatorBuilder {
     }
 
     pub unsafe fn NewSmiOrObjectElements(this: *mut Self) -> *const Operator {
+        // --
+        // opcode
+        // name
+        // counts
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kNewSmiOrObjectElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             c"NewSmiOrObjectElements".as_ptr(),
             1,
             1,
@@ -34860,17 +34951,21 @@ impl SimplifiedOperatorBuilder {
         )
     }
 
+    /// new-arguments-elements arguments-length
     pub unsafe fn NewArgumentsElements(
         this: *mut Self,
         type_: CreateArgumentsType,
         formal_parameter_count: i32,
     ) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = NewArgumentsElementsParameters::new(type_, formal_parameter_count);
+        // --
+        // opcode
+        // name
+        // counts
+        // parameter
         Zone::New_f89f(
-            this_1,
+            Self::zone(this),
             IrOpcode::kNewArgumentsElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             c"NewArgumentsElements".as_ptr(),
             1,
             1,
@@ -34878,7 +34973,7 @@ impl SimplifiedOperatorBuilder {
             1,
             1,
             0,
-            a_2,
+            NewArgumentsElementsParameters::new(type_, formal_parameter_count),
         ) as *const Operator
     }
 }
@@ -34919,10 +35014,8 @@ pub unsafe fn NewArgumentsElementsParametersOf(op: *const Operator) -> *const Ne
 
 impl SimplifiedOperatorBuilder {
     pub unsafe fn Allocate(this: *mut Self, type_: Type, allocation: AllocationType) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = AllocateParameters::new(type_, allocation);
         Zone::New_Operator1_AllocateParameters(
-            this_1,
+            Self::zone(this),
             IrOpcode::kAllocate as u16,
             Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
             c"Allocate".as_ptr(),
@@ -34932,15 +35025,13 @@ impl SimplifiedOperatorBuilder {
             1,
             1,
             0,
-            a_2,
+            AllocateParameters::new(type_, allocation),
         ) as *const Operator
     }
 
     pub unsafe fn AllocateRaw(this: *mut Self, type_: Type, allocation: AllocationType) -> *const Operator {
-        let this_1 = Self::zone(this);
-        let a_2 = AllocateParameters::new(type_, allocation);
         Zone::New_Operator1_AllocateParameters(
-            this_1,
+            Self::zone(this),
             IrOpcode::kAllocateRaw as u16,
             Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
             c"AllocateRaw".as_ptr(),
@@ -34950,7 +35041,7 @@ impl SimplifiedOperatorBuilder {
             1,
             1,
             1,
-            a_2,
+            AllocateParameters::new(type_, allocation),
         ) as *const Operator
     }
 
@@ -35469,6 +35560,7 @@ impl SimplifiedOperatorBuilder {
         ) as *const Operator
     }
 
+    /// load-data-view-element object, [base + index]
     pub unsafe fn LoadDataViewElement(this: *mut Self, access: *const ExternalArrayType) -> *const Operator {
         Zone::New_Operator1_ExternalArrayType(
             Self::zone(this),
@@ -35725,10 +35817,12 @@ impl SimplifiedOperatorBuilder {
         )
     }
 
+    /// load-stack-argument [base + index]
     pub unsafe fn LoadStackArgument(this: *mut Self) -> *const Operator {
         &raw const (*(*this).cache_).kLoadStackArgument as *const Operator
     }
 
+    /// store-element [base + index], value, only with fast arrays.
     pub unsafe fn TransitionAndStoreElement(this: *mut Self, double_map: MapRef, fast_map: MapRef) -> *const Operator {
         let parameters = TransitionAndStoreElementParameters::new(double_map, fast_map);
         Zone::New_54d3(
@@ -35746,6 +35840,7 @@ impl SimplifiedOperatorBuilder {
         ) as *const Operator
     }
 
+    /// store-element [base + index], smi value, only with fast arrays.
     pub unsafe fn StoreSignedSmallElement(this: *mut Self) -> *const Operator {
         Zone::New_Operator(
             Self::zone(this),
@@ -35761,6 +35856,7 @@ impl SimplifiedOperatorBuilder {
         )
     }
 
+    /// store-element [base + index], double value, only with fast arrays.
     pub unsafe fn TransitionAndStoreNumberElement(this: *mut Self, double_map: MapRef) -> *const Operator {
         let parameters = TransitionAndStoreNumberElementParameters::new(double_map);
         Zone::New_cd6e(
@@ -35778,6 +35874,7 @@ impl SimplifiedOperatorBuilder {
         ) as *const Operator
     }
 
+    /// store-element [base + index], object value, only with fast arrays.
     pub unsafe fn TransitionAndStoreNonNumberElement(
         this: *mut Self,
         fast_map: MapRef,
@@ -35799,6 +35896,7 @@ impl SimplifiedOperatorBuilder {
         ) as *const Operator
     }
 
+    /// Represents the inputs necessary to construct a fast and a slow API call.
     pub unsafe fn FastApiCall(
         this: *mut Self,
         c_function: FastApiCallFunction,
@@ -35812,10 +35910,8 @@ impl SimplifiedOperatorBuilder {
         // plus JS arguments (including receiver).
         let slow_arg_count = CallDescriptor::ParameterCount(descriptor) as i32;
         let value_input_count = FastApiCallNode::ArityForArgc(c_arg_count, slow_arg_count);
-        let this_1 = Self::zone(this);
-        let a_2 = FastApiCallParameters::new(c_function, *feedback, descriptor);
         Zone::New_Operator1_FastApiCallParameters(
-            this_1,
+            Self::zone(this),
             IrOpcode::kFastApiCall as u16,
             Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             c"FastApiCall".as_ptr(),
@@ -35825,13 +35921,12 @@ impl SimplifiedOperatorBuilder {
             1,
             1,
             2,
-            a_2,
+            FastApiCallParameters::new(c_function, *feedback, descriptor),
         ) as *const Operator
     }
 }
 
 impl FastApiCallNode {
-    // static
     pub unsafe fn FastCallArgumentCount_Node_ptr(node: *mut Node) -> i32 {
         let p = *FastApiCallParametersOf(Node::op(node));
         let signature = FastApiCallParameters::c_function(&raw const p).signature;
@@ -35839,7 +35934,6 @@ impl FastApiCallNode {
         (*signature).ArgumentCount() as i32
     }
 
-    // static
     pub unsafe fn SlowCallArgumentCount_Node_ptr(node: *mut Node) -> i32 {
         let p = *FastApiCallParametersOf(Node::op(node));
         let descriptor = FastApiCallParameters::descriptor(&raw const p);
@@ -35853,8 +35947,8 @@ impl FastApiCallNode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstFieldInfo {
-    // the map that introduced the const field, if any. An access is considered
-    // mutable iff the handle is null.
+    /// the map that introduced the const field, if any. An access is considered
+    /// mutable iff the handle is null.
     pub owner_map: OptionalRef<MapRef>,
 }
 
@@ -35870,7 +35964,7 @@ impl ConstFieldInfo {
     #[inline]
     pub unsafe fn IsConst(self) -> bool { self.owner_map.has_value() }
 
-    // No const field owner, i.e., a mutable field
+    /// No const field owner, i.e., a mutable field
     #[inline]
     pub unsafe fn None_() -> Self { Self::new() }
 }
@@ -35891,39 +35985,56 @@ pub struct WasmElementInfo {
     pub is_signed: bool,
 }
 
-// An access descriptor for loads/stores of fixed structures like field
-// accesses of heap objects. Accesses from either tagged or untagged base
-// pointers are supported; untagging is done automatically during lowering.
+/// An access descriptor for loads/stores of fixed structures like field
+/// accesses of heap objects. Accesses from either tagged or untagged base
+/// pointers are supported; untagging is done automatically during lowering.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldAccess {
+    /// specifies if the base pointer is tagged.
     pub base_is_tagged: BaseTaggedness,
+    /// offset of the field, without tag.
     pub offset: i32,
+    /// debugging only.
     pub name: MaybeHandle<Name>,
+    /// map of the field value (if known).
     pub map: OptionalRef<MapRef>,
+    /// type of the field.
     pub type_: Type,
+    /// machine type of the field.
     pub machine_type: MachineType,
+    /// write barrier hint.
     pub write_barrier_kind: WriteBarrierKind,
+    /// store the name of factory/creator method
     pub creator_mnemonic: *const i8,
+    /// the constness of this access, and the
+    /// field owner map, if the access is const
     pub const_field_info: ConstFieldInfo,
-    // field owner map, if the access is const
+    /// originates from a kStoreInLiteral access
     pub is_store_in_literal: bool,
+    /// the external pointer tag if this is an
+    /// external pointer field
     pub external_pointer_tag: ExternalPointerTag,
-    // external pointer field
+    /// the trusted pointer tag if this is an
+    /// indirect pointer field
     pub trusted_pointer_tag: TrustedPointerTag,
-    // indirect pointer field
+    /// store is potentially
+    /// initializing a newly
+    /// allocated object or part
+    /// of a map transition.
     pub maybe_initializing_or_transitioning_store: bool,
-    // initializing a newly
-    // allocated object or part
-    // of a map transition.
+    /// Whether this field is stored as a
+    /// bounded size field. In that case,
+    /// the size is shifted to the left to
+    /// guarantee that the value is at most
+    /// kMaxSafeBufferSizeForSandbox after
+    /// decoding.
     pub is_bounded_size_access: bool,
-    // bounded size field. In that case,
-    // the size is shifted to the left to
-    // guarantee that the value is at most
-    // kMaxSafeBufferSizeForSandbox after
-    // decoding.
+    /// Whether this field is known to be immutable for
+    /// the purpose of loads.
     pub is_immutable: bool,
-    // the purpose of loads.
+    /// Whether the base is a shared
+    /// tagged object.
     pub shared_base: StrongAlias<SharedFlagTag, bool>,
 }
 
@@ -35992,17 +36103,22 @@ impl FieldAccess {
     }
 }
 
-// An access descriptor for loads/stores of indexed structures like characters
-// in strings or off-heap backing stores. Accesses from either tagged or
-// untagged base pointers are supported; untagging is done automatically during
-// lowering.
+/// An access descriptor for loads/stores of indexed structures like characters
+/// in strings or off-heap backing stores. Accesses from either tagged or
+/// untagged base pointers are supported; untagging is done automatically during
+/// lowering.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementAccess {
+    /// specifies if the base pointer is tagged.
     pub base_is_tagged: BaseTaggedness,
+    /// size of the header, without tag.
     pub header_size: i32,
+    /// type of the element.
     pub type_: Type,
+    /// machine type of the element.
     pub machine_type: MachineType,
+    /// write barrier hint.
     pub write_barrier_kind: WriteBarrierKind,
 }
 
@@ -36035,11 +36151,13 @@ impl ElementAccess {
     }
 }
 
-// An access descriptor for loads/stores of CSA-accessible structures.
+/// An access descriptor for loads/stores of CSA-accessible structures.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectAccess {
+    /// machine type of the field.
     pub machine_type: MachineType,
+    /// write barrier hint.
     pub write_barrier_kind: WriteBarrierKind,
 }
 
@@ -36050,9 +36168,9 @@ impl ObjectAccess {
     }
 }
 
-// A the parameters for several Check nodes. The {feedback} parameter is
-// optional. If {feedback} references a valid CallIC slot and this MapCheck
-// fails, then speculation on that CallIC slot will be disabled.
+/// A the parameters for several Check nodes. The {feedback} parameter is
+/// optional. If {feedback} references a valid CallIC slot and this MapCheck
+/// fails, then speculation on that CallIC slot will be disabled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckParameters {
@@ -36069,8 +36187,11 @@ impl CheckParameters {
 
 pub type CheckBoundsFlag = u8;
 pub mod check_bounds_flag {
+    /// instead of deopting on such inputs
     pub const kConvertStringAndMinusZero: u8 = 1 << 0;
+    /// instead of deopting if input is OOB
     pub const kAbortOnOutOfBounds: u8 = 1 << 1;
+    /// the bounds may exceed 32 bit range
     pub const kAllow64BitBounds: u8 = 1 << 2;
 }
 
@@ -36121,7 +36242,9 @@ impl CheckIfParameters {
 
 pub type CheckFloat64HoleMode = u8;
 pub mod check_float64_hole_mode {
+    /// Never return the hole (deoptimize instead).
     pub const kNeverReturnHole: u8 = 0;
+    /// Allow to return the hole (signaling NaN).
     pub const kAllowReturnHole: u8 = 1;
 }
 
@@ -36205,9 +36328,9 @@ pub unsafe fn op_or(lhs: CheckMapsFlag, rhs: CheckMapsFlag) -> Flags<u8, u8> {
     base_op_or_T_T_62dcf(Flags::<u8, u8>::base_new_T_a7beb(lhs), rhs)
 }
 
-// A descriptor for map checks. The {feedback} parameter is optional.
-// If {feedback} references a valid CallIC slot and this MapCheck fails,
-// then speculation on that CallIC slot will be disabled.
+/// A descriptor for map checks. The {feedback} parameter is optional.
+/// If {feedback} references a valid CallIC slot and this MapCheck fails,
+/// then speculation on that CallIC slot will be disabled.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckMapsParameters {
@@ -36309,7 +36432,7 @@ impl CheckHomomorphicParameters {
     pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback_ }
 }
 
-// A descriptor for growing elements backing stores.
+/// A descriptor for growing elements backing stores.
 pub type GrowFastElementsMode = u8;
 pub mod grow_fast_elements_mode {
     pub const kDoubleElements: u8 = 0;
@@ -36339,7 +36462,7 @@ impl GrowFastElementsParameters {
     pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback_ }
 }
 
-// A descriptor for elements kind transitions.
+/// A descriptor for elements kind transitions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementsTransition {
@@ -36350,7 +36473,9 @@ pub struct ElementsTransition {
 
 pub type ElementsTransition_Mode = u8;
 impl ElementsTransition {
+    /// simple transition, just updating the map.
     pub const kFastTransition: ElementsTransition_Mode = 0;
+    /// full transition, round-trip to the runtime.
     pub const kSlowTransition: ElementsTransition_Mode = 1;
 
     #[inline]
@@ -36392,14 +36517,21 @@ impl ElementsTransitionWithMultipleSources {
     pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback_ }
 }
 
-// A hint for speculative number operations.
+/// A hint for speculative number operations.
 pub type NumberOperationHint = u8;
 pub mod number_operation_hint {
+    /// Inputs were Smi, output was in Smi.
     pub const kSignedSmall: u8 = 0;
+    /// Inputs were Smi, output was Number.
     pub const kSignedSmallInputs: u8 = 1;
+    /// Inputs were AdditiveSafeInteger, output was
+    /// AdditiveSafeInteger.
     pub const kAdditiveSafeInteger: u8 = 2;
+    /// Inputs were Number, output was Number.
     pub const kNumber: u8 = 3;
+    /// Inputs were Number or Boolean, output was Number.
     pub const kNumberOrBoolean: u8 = 4;
+    /// Inputs were Number or Oddball, output was Number.
     pub const kNumberOrOddball: u8 = 5;
 }
 
@@ -36563,10 +36695,28 @@ pub struct AssertNotNullParameters {
     pub trap_id: TrapId,
 }
 
-// Boolean values can be:
-//   - Bool: a tagged pointer to either the canonical JS #false or
-//           the canonical JS #true object
-//   - Bit: an untagged integer 0 or 1, but word-sized
+// Interface for building simplified operators, which represent the
+// medium-level operations of V8, including adding numbers, allocating objects,
+// indexing into objects and arrays, etc.
+// All operators are typed but many are representation independent.
+
+// Number values from JS can be in one of these representations:
+//   - Tagged: word-sized integer that is either
+//     - a signed small integer (31 or 32 bits plus a tag)
+//     - a tagged pointer to a HeapNumber object that has a float64 field
+//   - Int32: an untagged signed 32-bit integer
+//   - Uint32: an untagged unsigned 32-bit integer
+//   - Float64: an untagged float64
+
+// Additional representations for intermediate code or non-JS code:
+//   - Int64: an untagged signed 64-bit integer
+//   - Uint64: an untagged unsigned 64-bit integer
+//   - Float32: an untagged float32
+
+/// Boolean values can be:
+///   - Bool: a tagged pointer to either the canonical JS #false or
+///           the canonical JS #true object
+///   - Bit: an untagged integer 0 or 1, but word-sized
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorBuilder {
@@ -36579,7 +36729,9 @@ impl SimplifiedOperatorBuilder {
     pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone_ }
 }
 
-// TODO(jgruber): Consider merging with JSNodeWrapperBase.
+// Node wrappers.
+
+/// TODO(jgruber): Consider merging with JSNodeWrapperBase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedNodeWrapperBase {
@@ -36614,7 +36766,7 @@ impl FastApiCallNode {
         FastApiCallParametersOf(Node::op(self.base.base.node()))
     }
 
-    // Callback data passed to fast calls via FastApiCallbackOptions struct.
+    /// Callback data passed to fast calls via FastApiCallbackOptions struct.
     #[inline]
     pub unsafe fn CallbackDataIndex(self) -> i32 {
         // The last fast argument is the callback data.
@@ -36626,7 +36778,7 @@ impl FastApiCallNode {
         TNode::<Object>::UncheckedCast(NodeProperties::GetValueInput(self.base.base.node(), self.CallbackDataIndex()))
     }
 
-    // Context passed to slow fallback.
+    /// Context passed to slow fallback.
     #[inline]
     pub unsafe fn ContextIndex(self) -> i32 {
         // The last slow call argument is the frame state, the one before is the
@@ -36639,28 +36791,28 @@ impl FastApiCallNode {
         TNode::<Object>::UncheckedCast(NodeProperties::GetValueInput(self.base.base.node(), self.ContextIndex()))
     }
 
-    // Besides actual C arguments (which already include receiver), FastApiCall
-    // nodes also take extra arguments for fast call and a pack of arguments for
-    // generating a slow call.
-    // Extra fast arguments:
-    //  - callback data (passed to fast callback via FastApiCallbackOptions
-    //    struct),
+    /// Besides actual C arguments (which already include receiver), FastApiCall
+    /// nodes also take extra arguments for fast call and a pack of arguments for
+    /// generating a slow call.
+    /// Extra fast arguments:
+    ///  - callback data (passed to fast callback via FastApiCallbackOptions
+    ///    struct),
     pub const kCallbackData: i32 = 1;
 
-    // A pack of arguments required for a call to slow version (one of the
-    // CallApiCallbackOptimizedXXX builtins) includes:
-    //  - builtin target code,
+    /// A pack of arguments required for a call to slow version (one of the
+    /// CallApiCallbackOptimizedXXX builtins) includes:
+    ///  - builtin target code,
     pub const kSlowCodeTarget: i32 = 1;
 
-    //  - params for builtin including context plus JS arguments including
-    //    receiver, see CallApiCallbackOptimizedDescriptor. This value is
-    //    provided as |slow_arg_count|,
-    //  - a frame state.
+    ///  - params for builtin including context plus JS arguments including
+    ///    receiver, see CallApiCallbackOptimizedDescriptor. This value is
+    ///    provided as |slow_arg_count|,
+    ///  - a frame state.
     pub const kFrameState: i32 = 1;
 
-    // This is the number of inputs fed into FastApiCall operator.
-    // |slow_arg_count| is the number of params for the slow builtin plus
-    // JS arguments including receiver.
+    /// This is the number of inputs fed into FastApiCall operator.
+    /// |slow_arg_count| is the number of params for the slow builtin plus
+    /// JS arguments including receiver.
     #[inline]
     pub unsafe fn ArityForArgc(c_arg_count: i32, slow_arg_count: i32) -> i32 {
         c_arg_count

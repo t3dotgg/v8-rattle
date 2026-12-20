@@ -69,16 +69,16 @@ use crate::src::compiler::turboshaft::wasm_shuffle_reducer::WasmShuffleReducer_c
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::EmitProjectionReducer_2ea3;
 
-// The RequiredOptimizationReducer performs reductions that might be needed for
-// correctness, because instruction selection or other reducers rely on it. In
-// particular, we have the following dependencies:
-//   - VariableReducer can introduce phi nodes for call target constants, which
-//     have to be reduced in order for instruction selection to detect the call
-//     target. So we have to run RequiredOptimizationReducer at least once after
-//     every occurence of VariableReducer.
-//   - Loop peeling/unrolling can introduce phi nodes for RttCanons, which have
-//     to be reduced to aid `WasmGCTypedOptimizationReducer` resolve type
-//     indices corresponding to RttCanons.
+/// The RequiredOptimizationReducer performs reductions that might be needed for
+/// correctness, because instruction selection or other reducers rely on it. In
+/// particular, we have the following dependencies:
+///   - VariableReducer can introduce phi nodes for call target constants, which
+///     have to be reduced in order for instruction selection to detect the call
+///     target. So we have to run RequiredOptimizationReducer at least once after
+///     every occurence of VariableReducer.
+///   - Loop peeling/unrolling can introduce phi nodes for RttCanons, which have
+///     to be reduced to aid `WasmGCTypedOptimizationReducer` resolve type
+///     indices corresponding to RttCanons.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RequiredOptimizationReducer<Next> {

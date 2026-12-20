@@ -250,11 +250,14 @@ impl JSNativeContextSpecialization {
         Reducer::NoChange()
     }
 
-    // If {node} is a HeapConstant<String>, return the String's length. If {node} is
-    // a number, return the maximum size that a stringified number can have.
-    // Otherwise, we can't easily convert {node} into a String, and we return
-    // nullopt.
-    // static
+    /// Utility for folding string constant concatenation.
+    /// Supports JSAdd nodes and nodes typed as string or number.
+    /// Public for the sake of unit testing.
+    /// If {node} is a HeapConstant<String>, return the String's length. If {node} is
+    /// a number, return the maximum size that a stringified number can have.
+    /// Otherwise, we can't easily convert {node} into a String, and we return
+    /// nullopt.
+    /// static
     pub unsafe fn GetMaxStringLength(broker: *mut JSHeapBroker, node: *mut Node) -> __Cr_optional_15d95<usize> {
         let matcher = HeapObjectMatcher::new(node);
         if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const matcher.base)
@@ -278,7 +281,7 @@ impl JSNativeContextSpecialization {
         if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const matcher.base)
             && ObjectRef::IsString(&HeapObjectMatcher::Ref(&raw const matcher, Self::broker(this)).base)
         {
-            let reduction = Reducer::Changed(input);
+            let reduction = Reducer::Changed(input); // JSToString(x:string) => x
             AdvancedReducer::ReplaceWithValue(
                 this as *mut AdvancedReducer,
                 node,
@@ -322,9 +325,9 @@ impl JSNativeContextSpecialization {
         Reducer::NoChange()
     }
 
-    // Return a String from {node}, which should be either a HeapConstant<String>
-    // (in which case we return the String), or a number (in which case we convert
-    // it to a String).
+    /// Return a String from {node}, which should be either a HeapConstant<String>
+    /// (in which case we return the String), or a number (in which case we convert
+    /// it to a String).
     pub unsafe fn CreateStringConstant(this: *mut Self, node: *mut Node) -> Handle<String_> {
         let number_matcher = FloatMatcher::<f64, 23>::compiler_new_Node_ptr_1260b(node);
         if ValueMatcher::<f64, 23>::compiler_HasResolvedValue_const_eb855(&raw const number_matcher.base) {
@@ -432,20 +435,17 @@ impl JSNativeContextSpecialization {
             return Reducer::NoChange();
         }
         // Load the promise from the {async_function_object}.
-        let promise: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForJSAsyncFunctionObjectPromise();
-                    &raw const t_1
-                }),
-                async_function_object,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForJSAsyncFunctionObjectPromise(),
+            ),
+            async_function_object,
+            effect,
+            control,
+        );
+        let promise = effect;
         // Create a nested frame state inside the current method's most-recent
         // {frame_state} that will ensure that lazy deoptimizations at this
         // point will still return the {promise} instead of the result of the
@@ -456,7 +456,7 @@ impl JSNativeContextSpecialization {
             builtin::AsyncFunctionLazyDeoptContinuation,
             context,
             &raw mut parameters as *const *mut Node,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const parameters) as i32,
             frame_state,
             continuation_frame_state_mode::LAZY,
             std::ptr::null::<CanonicalSig>(),
@@ -493,20 +493,17 @@ impl JSNativeContextSpecialization {
             return Reducer::NoChange();
         }
         // Load the promise from the {async_function_object}.
-        let promise: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForJSAsyncFunctionObjectPromise();
-                    &raw const t_1
-                }),
-                async_function_object,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForJSAsyncFunctionObjectPromise(),
+            ),
+            async_function_object,
+            effect,
+            control,
+        );
+        let promise = effect;
         // Create a nested frame state inside the current method's most-recent
         // {frame_state} that will ensure that lazy deoptimizations at this
         // point will still return the {promise} instead of the result of the
@@ -517,7 +514,7 @@ impl JSNativeContextSpecialization {
             builtin::AsyncFunctionLazyDeoptContinuation,
             context,
             &raw mut parameters as *const *mut Node,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const parameters) as i32,
             frame_state,
             continuation_frame_state_mode::LAZY,
             std::ptr::null::<CanonicalSig>(),
@@ -539,6 +536,12 @@ impl JSNativeContextSpecialization {
         AdvancedReducer::Replace(promise)
     }
 
+    /// Returns true if {str} can safely be read:
+    ///   - if we are on the main thread, then any string can safely be read
+    ///   - in the background, we can only read some string shapes, except if we
+    ///     created the string ourselves.
+    /// {node} is the node from which we got {str}, but which is still taken as
+    /// parameter to simplify the checks.
     pub unsafe fn StringCanSafelyBeRead(this: *mut Self, node: *mut Node, str_: Handle<String_>) -> bool {
         if JSHeapBroker::IsMainThread(Self::broker(this)) {
             // All strings are safe to be read on the main thread.
@@ -560,6 +563,10 @@ impl JSNativeContextSpecialization {
     }
 
     pub unsafe fn ReduceJSAdd(this: *mut Self, node: *mut Node) -> Reduction {
+        // TODO(turbofan): This has to run together with the inlining and
+        // native context specialization to be able to leverage the string
+        // constant-folding for optimizing property access, but we should
+        // nevertheless find a better home for this at some point.
         let lhs = Node::InputAt(node, 0);
         let rhs = Node::InputAt(node, 1);
         let mut lhs_len = Self::GetMaxStringLength(Self::broker(this), lhs);
@@ -587,6 +594,8 @@ impl JSNativeContextSpecialization {
                 Self::CreateStringConstant(this, rhs),
             );
             if !(Self::StringCanSafelyBeRead(this, lhs, left) && Self::StringCanSafelyBeRead(this, rhs, right)) {
+                // One of {lhs} or {rhs} is not safe to be read in the background.
+
                 if String_::length(left.internal_op_arrow_const_e867b().op_arrow())
                     .wrapping_add(String_::length(right.internal_op_arrow_const_e867b().op_arrow()))
                     > ConsString::kMinLength
@@ -694,6 +703,12 @@ impl JSNativeContextSpecialization {
         if NodeProperties::IsExceptionalCall(node, std::ptr::null_mut::<*mut Node>()) {
             return Reducer::NoChange();
         }
+        // TODO(v8:13091): Don't produce incomplete stack traces when debug is active.
+        // We already deopt when a breakpoint is set. But it would be even nicer to
+        // avoid producting incomplete stack traces when when debug is active, even if
+        // there are no breakpoints - then a user inspecting stack traces via Dev
+        // Tools would always see the full stack trace.
+
         // Check if the input is a known JSFunction.
         let m = HeapObjectMatcher::new(this_function);
         if !ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base)
@@ -747,6 +762,21 @@ impl JSNativeContextSpecialization {
                         current_function.base.base.base.base,
                         Self::broker(this),
                     );
+                    // In the current FrameState setup, the two outputs of this bytecode are
+                    // poked at indices slot(index(reg_2)) (boolean_output) and
+                    // slot(index(reg_2) + 1) (object_output). Now we're reducing this
+                    // bytecode to a builtin call which only has one output (object_output).
+                    // Change where in the FrameState the output is poked at.
+
+                    // The current poke location points to the location for boolean_ouput.
+                    // We move the poke location by -1, since the poke location decreases
+                    // when the register index increases (see
+                    // BytecodeGraphBuilder::Environment::BindRegistersToProjections).
+
+                    // The location for boolean_output is already hard-wired to true (which
+                    // is the correct value here) in
+                    // BytecodeGraphBuilder::VisitFindNonDefaultConstructorOrConstruct.
+
                     let old_frame_state = n.base.frame_state();
                     let old_poke_offset =
                         FrameStateInfo::state_combine(old_frame_state.frame_state_info()).GetOffsetToPokeAt();
@@ -1171,6 +1201,8 @@ impl JSNativeContextSpecialization {
             return Reducer::Changed(node).FollowedBy(Self::ReduceJSInstanceOf(this, node));
         }
         if ObjectRef::IsJSFunctionWithPrototype(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base) {
+            // Optimize if we currently know the "prototype" property.
+
             let function = ObjectRef::AsJSFunction(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base);
             if !JSFunctionRef::has_instance_prototype(&raw const function, Self::broker(this))
                 || JSFunctionRef::PrototypeRequiresRuntimeLookup(&raw const function, Self::broker(this))
@@ -1189,7 +1221,7 @@ impl JSNativeContextSpecialization {
         Reducer::NoChange()
     }
 
-    // https://tc39.es/ecma262/#sec-promise-resolve
+    /// https://tc39.es/ecma262/#sec-promise-resolve
     pub unsafe fn ReduceJSPromiseResolve(this: *mut Self, node: *mut Node) -> Reduction {
         let constructor = NodeProperties::GetValueInput(node, 0);
         let value = NodeProperties::GetValueInput(node, 1);
@@ -1239,7 +1271,7 @@ impl JSNativeContextSpecialization {
             builtin::AsyncFunctionLazyDeoptContinuation,
             context,
             &raw mut parameters as *const *mut Node,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const parameters) as i32,
             frame_state.base.base.to_Node_ptr(),
             continuation_frame_state_mode::LAZY,
             std::ptr::null::<CanonicalSig>(),
@@ -1267,7 +1299,7 @@ impl JSNativeContextSpecialization {
         AdvancedReducer::Replace(promise)
     }
 
-    // https://tc39.es/ecma262/#sec-promise-resolve-functions
+    /// https://tc39.es/ecma262/#sec-promise-resolve-functions
     pub unsafe fn ReduceJSResolvePromise(this: *mut Self, node: *mut Node) -> Reduction {
         let promise = NodeProperties::GetValueInput(node, 0);
         let resolution = NodeProperties::GetValueInput(node, 1);
@@ -1405,12 +1437,12 @@ pub unsafe fn ForPropertyCellValue(
 }
 
 impl JSNativeContextSpecialization {
-    // TODO(neis): Try to merge this with ReduceNamedAccess by introducing a new
-    // PropertyAccessInfo kind for global accesses and using the existing mechanism
-    // for building loads/stores.
-    // Note: The "receiver" parameter is only used for DCHECKS, but that's on
-    // purpose. This way we can assert the super property access cases won't hit the
-    // code which hasn't been modified to support super property access.
+    /// TODO(neis): Try to merge this with ReduceNamedAccess by introducing a new
+    /// PropertyAccessInfo kind for global accesses and using the existing mechanism
+    /// for building loads/stores.
+    /// Note: The "receiver" parameter is only used for DCHECKS, but that's on
+    /// purpose. This way we can assert the super property access cases won't hit the
+    /// code which hasn't been modified to support super property access.
     pub unsafe fn ReduceGlobalAccess(
         this: *mut Self,
         node: *mut Node,
@@ -1592,24 +1624,21 @@ impl JSNativeContextSpecialization {
                             }
                         }
                     }
-                    {
-                        let mut t_3 = rt::room!(FieldAccess);
-                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Control(
-                            Self::graph(this),
-                            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                                t_3 = ForPropertyCellValue(representation, property_cell_value_type, map, name);
-                                &raw const t_3
-                            }),
-                            JSGraph::ConstantNoHole_ObjectRef(
-                                Self::jsgraph(this),
-                                property_cell.base.base,
-                                Self::broker(this),
-                            ),
-                            effect,
-                            control,
-                        );
-                        value = effect;
-                    }
+                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+                        Self::graph(this),
+                        SimplifiedOperatorBuilder::LoadField(
+                            Self::simplified(this),
+                            &ForPropertyCellValue(representation, property_cell_value_type, map, name),
+                        ),
+                        JSGraph::ConstantNoHole_ObjectRef(
+                            Self::jsgraph(this),
+                            property_cell.base.base,
+                            Self::broker(this),
+                        ),
+                        effect,
+                        control,
+                    );
+                    value = effect;
                 }
             }
         } else if access_mode == access_mode::kStore {
@@ -1675,20 +1704,14 @@ impl JSNativeContextSpecialization {
                         representation = machine_representation::kTaggedPointer;
                     } else {
                         // Check that the {value} is a Smi.
-                        {
-                            let mut t_4 = rt::room!(FeedbackSource);
-                            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Control(
-                                Self::graph(this),
-                                SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), {
-                                    t_4 = FeedbackSource::new();
-                                    &raw const t_4
-                                }),
-                                value,
-                                effect,
-                                control,
-                            );
-                            value = effect;
-                        }
+                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Control(
+                            Self::graph(this),
+                            SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), &FeedbackSource::new()),
+                            value,
+                            effect,
+                            control,
+                        );
+                        value = effect;
                         property_cell_value_type = Type::SignedSmall();
                         representation = machine_representation::kTaggedSigned;
                     }
@@ -1939,37 +1962,25 @@ impl JSNativeContextSpecialization {
         let function_template_info = (*feedback).info();
         // TODO(mslekova): This could be a new InstanceTypeCheck operator
         // that gets lowered later on (e.g. during generic lowering).
-        let receiver_map: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForMap(
-                        kMapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                    );
-                    &raw const t_1
-                }),
-                lookup_start_object,
-                effect,
-                control,
-            );
-            effect
-        };
-        let receiver_instance_type: *mut Node = {
-            let mut t_2 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_2 = AccessBuilder::ForMapInstanceType();
-                    &raw const t_2
-                }),
-                receiver_map,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            ),
+            lookup_start_object,
+            effect,
+            control,
+        );
+        let receiver_map = effect;
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapInstanceType()),
+            receiver_map,
+            effect,
+            control,
+        );
+        let receiver_instance_type = effect;
         if FunctionTemplateInfoRef::is_signature_undefined(&raw const function_template_info, Self::broker(this)) {
             // Signature is undefined, enough to check if the receiver is a JSApiObject.
             let check = TFGraph::NewNode_Node_ptr_Node_ptr(
@@ -1993,6 +2004,7 @@ impl JSNativeContextSpecialization {
             // Calling out to builtin to do signature check.
             let callable =
                 Builtins::CallableFor(Self::isolate(this), builtin::CallFunctionTemplate_CheckCompatibleReceiver);
+            // implicit receiver
             let stack_arg_count = callable.descriptor().GetStackParameterCount().wrapping_add(1);
             let call_descriptor = Linkage::GetStubCallDescriptor(
                 TFGraph::zone(Self::graph(this)),
@@ -2034,6 +2046,7 @@ impl JSNativeContextSpecialization {
             value = effect;
             return AdvancedReducer::Replace(value);
         }
+        // value
         value = Self::InlineApiCall(
             this,
             lookup_start_object,
@@ -2217,6 +2230,10 @@ impl JSNativeContextSpecialization {
             let access_info =
                 ZoneVector::<PropertyAccessInfo>::front(&raw mut access_infos) as *const PropertyAccessInfo;
             if receiver != lookup_start_object {
+                // Super property access. lookup_start_object is a JSReceiver or
+                // null. It can't be a number, a string etc. So trying to build the
+                // checks in the "else if" branch doesn't make sense.
+
                 PropertyAccessBuilder::BuildCheckMaps(
                     &raw mut access_builder,
                     lookup_start_object,
@@ -2275,6 +2292,11 @@ impl JSNativeContextSpecialization {
                 &raw mut effect,
                 control,
             ) {
+                // Try to build string check or number check if possible. Otherwise build
+                // a map check.
+
+                // TryBuildStringCheck and TryBuildNumberCheck don't update the receiver
+                // if they fail.
                 if HasNumberMaps(Self::broker(this), PropertyAccessInfo::lookup_start_object_maps(access_info)) {
                     // We need to also let Smi {receiver}s through in this case, so
                     // we construct a diamond, guarded by the Sminess of the {receiver}
@@ -2567,6 +2589,7 @@ impl JSNativeContextSpecialization {
                 }
                 // The Number case requires special treatment to also deal with Smis.
                 if HasNumberMaps(Self::broker(this), lookup_start_object_maps) {
+                    // Join this check with the "receiver is smi" check above.
                     Control::op_assign(
                         &raw mut this_control,
                         TFGraph::NewNode_Control_Node_ptr(
@@ -2836,37 +2859,28 @@ impl JSNativeContextSpecialization {
             );
             lookup_start_object = effect;
             // Emit instance type check for JS_ARRAY_TYPE
-            let receiver_map: *mut Node = {
-                let mut t_1 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_1 = AccessBuilder::ForMap(
-                            kMapWriteBarrier,
-                            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                        );
-                        &raw const t_1
-                    }),
-                    lookup_start_object,
-                    effect,
-                    control,
-                );
-                effect
-            };
-            let receiver_instance_type: *mut Node = {
-                let mut t_2 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_2 = AccessBuilder::ForMapInstanceType();
-                        &raw const t_2
-                    }),
-                    receiver_map,
-                    effect,
-                    control,
-                );
-                effect
-            };
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForMap(
+                        kMapWriteBarrier,
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+                    ),
+                ),
+                lookup_start_object,
+                effect,
+                control,
+            );
+            let receiver_map = effect;
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapInstanceType()),
+                receiver_map,
+                effect,
+                control,
+            );
+            let receiver_instance_type = effect;
             let check = TFGraph::NewNode_Node_ptr_Node_ptr(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
@@ -2885,20 +2899,14 @@ impl JSNativeContextSpecialization {
                 control,
             );
             // Load JSArray length
-            let result_value: *mut Node = {
-                let mut t_3 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_3 = AccessBuilder::ForJSArrayLength();
-                        &raw const t_3
-                    }),
-                    lookup_start_object,
-                    effect,
-                    control,
-                );
-                effect
-            };
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForJSArrayLength()),
+                lookup_start_object,
+                effect,
+                control,
+            );
+            let result_value = effect;
             AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, result_value, effect, control);
             return AdvancedReducer::Replace(result_value);
         }
@@ -2930,20 +2938,17 @@ impl JSNativeContextSpecialization {
         effect = check;
         let mut holder = lookup_start_object;
         if !is_inobject {
-            {
-                let mut t_4 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_4 = AccessBuilder::ForJSObjectPropertiesOrHash();
-                        &raw const t_4
-                    }),
-                    holder,
-                    effect,
-                    control,
-                );
-                holder = effect;
-            }
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForJSObjectPropertiesOrHash(),
+                ),
+                holder,
+                effect,
+                control,
+            );
+            holder = effect;
         }
         let mut field_access =
             AccessBuilder::ForJSObjectOffset(kTaggedSize.wrapping_mul(offset_in_words), kFullWriteBarrier);
@@ -2978,23 +2983,20 @@ impl JSNativeContextSpecialization {
                 control,
             );
             result = effect;
-            let map: *mut Node = {
-                let mut t_5 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_5 = AccessBuilder::ForMap(
-                            kMapWriteBarrier,
-                            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                        );
-                        &raw const t_5
-                    }),
-                    result,
-                    effect,
-                    control,
-                );
-                effect
-            };
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForMap(
+                        kMapWriteBarrier,
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+                    ),
+                ),
+                result,
+                effect,
+                control,
+            );
+            let map = effect;
             let is_heap_number = TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<Map>(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
@@ -3012,20 +3014,14 @@ impl JSNativeContextSpecialization {
                 effect,
                 control,
             );
-            {
-                let mut t_6 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_6 = AccessBuilder::ForHeapNumberValue();
-                        &raw const t_6
-                    }),
-                    result,
-                    effect,
-                    control,
-                );
-                result = effect;
-            }
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForHeapNumberValue()),
+                result,
+                effect,
+                control,
+            );
+            result = effect;
         }
         AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, result, effect, control);
         Reducer::Changed(result)
@@ -3131,6 +3127,14 @@ impl JSNativeContextSpecialization {
         let has_exception_node = NodeProperties::IsExceptionalCall(node, &raw mut iterator_exception_node);
         let mut exception_node_index: i32 = 0;
         if has_exception_node {
+            // If there exists an IfException node for the iterator node, we need
+            // to merge all the desugared nodes exception. The iterator node will be
+            // desugared to LoadNamed, Call, CallRuntime, we can pre-allocate the
+            // nodes with 4 inputs here and we use dead_node as a placeholder for the
+            // input, which will be replaced.
+            // We use dead_node as a placeholder for the original exception node before
+            // it's uses are rewired.
+
             let dead_node = MachineGraph::Dead(Self::jsgraph(this) as *mut MachineGraph);
             if_exception_merge = TFGraph::NewNode_Node_ptr_6ece(
                 Self::graph(this),
@@ -3195,7 +3199,7 @@ impl JSNativeContextSpecialization {
             builtin::GetIteratorWithFeedbackLazyDeoptContinuation,
             context.to_Node_ptr(),
             &raw mut lazy_deopt_parameters as *const *mut Node,
-            size_of::<[i8; 3]>() as i32,
+            rt::len(&raw const lazy_deopt_parameters) as i32,
             frame_state.base.base.to_Node_ptr(),
             continuation_frame_state_mode::LAZY,
             std::ptr::null::<CanonicalSig>(),
@@ -3316,7 +3320,7 @@ impl JSNativeContextSpecialization {
             builtin::CallIteratorWithFeedback,
             context.to_Node_ptr(),
             &raw mut parameters as *const *mut Node,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(&raw const parameters) as i32,
             frame_state.base.base.to_Node_ptr(),
             continuation_frame_state_mode::EAGER,
             std::ptr::null::<CanonicalSig>(),
@@ -3536,20 +3540,14 @@ impl JSNativeContextSpecialization {
             return Reducer::NoChange();
         }
         // Ensure that the {receiver} is actually a String.
-        {
-            let mut t_1 = rt::room!(FeedbackSource);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::CheckString(Self::simplified(this), {
-                    t_1 = FeedbackSource::new();
-                    &raw const t_1
-                }),
-                receiver,
-                effect,
-                control,
-            );
-            receiver = effect;
-        }
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::CheckString(Self::simplified(this), &FeedbackSource::new()),
+            receiver,
+            effect,
+            control,
+        );
+        receiver = effect;
         // Determine the {receiver} length.
         let length = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
@@ -3628,7 +3626,7 @@ impl JSNativeContextSpecialization_RemoveImpossibleMaps_Lambda {
 }
 
 impl JSNativeContextSpecialization {
-    // Possibly refine the feedback using inferred map information from the graph.
+    /// Possibly refine the feedback using inferred map information from the graph.
     pub unsafe fn TryRefineElementAccessFeedback(
         this: *const Self,
         feedback: *const ElementAccessFeedback,
@@ -4083,6 +4081,7 @@ impl JSNativeContextSpecialization {
         let mut control = NodeProperties::GetControlInput(node, 0);
         let mreceiver = HeapObjectMatcher::new(receiver);
         let receiver_ref = HeapObjectMatcher::Ref(&raw const mreceiver, Self::broker(this));
+        // The 'in' operator throws a TypeError on primitive values.
         if ObjectRef::IsNull(&raw const receiver_ref.base)
             || ObjectRef::IsUndefined(&raw const receiver_ref.base)
             || (ObjectRef::IsString(&raw const receiver_ref.base) && access_mode == access_mode::kHas)
@@ -4120,20 +4119,17 @@ impl JSNativeContextSpecialization {
                             index,
                         );
                         if element.has_value() {
-                            let actual_elements: *mut Node = {
-                                let mut t_1 = rt::room!(FieldAccess);
-                                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                                    Self::graph(this),
-                                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                                        t_1 = AccessBuilder::ForJSObjectElements();
-                                        &raw const t_1
-                                    }),
-                                    receiver,
-                                    effect,
-                                    control,
-                                );
-                                effect
-                            };
+                            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                                Self::graph(this),
+                                SimplifiedOperatorBuilder::LoadField(
+                                    Self::simplified(this),
+                                    &AccessBuilder::ForJSObjectElements(),
+                                ),
+                                receiver,
+                                effect,
+                                control,
+                            );
+                            let actual_elements = effect;
                             let check = TFGraph::NewNode_Node_ptr_Node_ptr(
                                 Self::graph(this),
                                 SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
@@ -4198,6 +4194,8 @@ impl JSNativeContextSpecialization {
         Reducer::NoChange()
     }
 
+    /// In the case of non-keyed (named) accesses, pass the name as {static_name}
+    /// and use {nullptr} for {key} (load/store modes are irrelevant).
     pub unsafe fn ReducePropertyAccess(
         this: *mut Self,
         node: *mut Node,
@@ -4320,6 +4318,76 @@ impl JSNativeContextSpecialization {
     }
 
     pub unsafe fn ReduceJSLoadPropertyWithEnumeratedKey(this: *mut Self, node: *mut Node) -> Reduction {
+        // We can optimize a property load if it's being used inside a for..in:
+        //   for (name in receiver) {
+        //     value = receiver[name];
+        //     ...
+        //   }
+        //
+        // If the for..in is in fast-mode, we know that the {receiver} has {name}
+        // as own property, otherwise the enumeration wouldn't include it. The graph
+        // constructed by the BytecodeGraphBuilder in this case looks like this:
+
+        // receiver
+        //  ^    ^
+        //  |    |
+        //  |    +-+
+        //  |      |
+        //  |   JSToObject
+        //  |      ^
+        //  |      |
+        //  |      |
+        //  |  JSForInNext
+        //  |      ^
+        //  |      |
+        //  +----+ |
+        //       | |
+        //       | |
+        //   JSLoadProperty
+
+        // If the for..in has only seen maps with enum cache consisting of keys
+        // and indices so far, we can turn the {JSLoadProperty} into a map check
+        // on the {receiver} and then just load the field value dynamically via
+        // the {LoadFieldByIndex} operator. The map check is only necessary when
+        // TurboFan cannot prove that there is no observable side effect between
+        // the {JSForInNext} and the {JSLoadProperty} node.
+        //
+        // We can do a similar optimization when the receiver of {JSLoadProperty} is
+        // not identical to the receiver of {JSForInNext}:
+        //   for (name in receiver) {
+        //     value = object[name];
+        //     ...
+        //   }
+        //
+        // This is because when the key is {JSForInNext}, we will generate a
+        // {GetEnumeratedKeyedProperty} bytecode for {JSLoadProperty}. If the bytecode
+        // always manages to use the enum cache, we will keep the inline cache in
+        // uninitialized state. So If the graph is as below, we can firstly do a map
+        // check on {object} and then turn the {JSLoadProperty} into the
+        // {LoadFieldByIndex}. This is also safe when the bytecode has never been
+        // profiled. When it happens to pass the map check, we can use the fast
+        // path. Otherwise it will trigger a deoptimization.
+
+        // object     receiver
+        //  ^             ^
+        //  |             |
+        //  |             |
+        //  |             |
+        //  |        JSToObject
+        //  |             ^
+        //  |             |
+        //  |             |
+        //  |        JSForInNext
+        //  |             ^
+        //  |             |
+        //  +----+  +-----+
+        //       |  |
+        //       |  |
+        //   JSLoadProperty (insufficient feedback)
+
+        // Looking through {JSToObject(receiver)} is only valid when {receiver} is a
+        // JSReceiver; for primitives, {JSToObject} allocates a distinct wrapper.
+
         let mut receiver = NodeProperties::GetValueInput(node, 0);
         let name = JSForInNextNode::new(NodeProperties::GetValueInput(node, 1));
         let mut effect = NodeProperties::GetEffectInput(node, 0);
@@ -4387,23 +4455,20 @@ impl JSNativeContextSpecialization {
             || speculating_object_is_receiver
         {
             // Check that the {receiver} map is still valid.
-            let receiver_map: *mut Node = {
-                let mut t_1 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_1 = AccessBuilder::ForMap(
-                            kMapWriteBarrier,
-                            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                        );
-                        &raw const t_1
-                    }),
-                    receiver,
-                    effect,
-                    control,
-                );
-                effect
-            };
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForMap(
+                        kMapWriteBarrier,
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+                    ),
+                ),
+                receiver,
+                effect,
+                control,
+            );
+            let receiver_map = effect;
             let check = TFGraph::NewNode_Node_ptr_Node_ptr(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::ReferenceEqual(Self::simplified(this)),
@@ -4423,48 +4488,30 @@ impl JSNativeContextSpecialization {
             );
         }
         // Load the enum cache indices from the {cache_type}.
-        let descriptor_array: *mut Node = {
-            let mut t_2 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_2 = AccessBuilder::ForMapDescriptors();
-                    &raw const t_2
-                }),
-                cache_type,
-                effect,
-                control,
-            );
-            effect
-        };
-        let enum_cache: *mut Node = {
-            let mut t_3 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_3 = AccessBuilder::ForDescriptorArrayEnumCache();
-                    &raw const t_3
-                }),
-                descriptor_array,
-                effect,
-                control,
-            );
-            effect
-        };
-        let enum_indices: *mut Node = {
-            let mut t_4 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_4 = AccessBuilder::ForEnumCacheIndices();
-                    &raw const t_4
-                }),
-                enum_cache,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapDescriptors()),
+            cache_type,
+            effect,
+            control,
+        );
+        let descriptor_array = effect;
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForDescriptorArrayEnumCache()),
+            descriptor_array,
+            effect,
+            control,
+        );
+        let enum_cache = effect;
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForEnumCacheIndices()),
+            enum_cache,
+            effect,
+            control,
+        );
+        let enum_indices = effect;
         // Ensure that the {enum_indices} are valid.
         let check = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
@@ -4488,21 +4535,18 @@ impl JSNativeContextSpecialization {
             control,
         );
         // Determine the key from the {enum_indices}.
-        let key: *mut Node = {
-            let mut t_5 = rt::room!(ElementAccess);
-            effect = TFGraph::NewNode_Node_ptr_7d0a(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadElement(Self::simplified(this), {
-                    t_5 = AccessBuilder::ForFixedArrayElement_ElementsKind(PACKED_SMI_ELEMENTS);
-                    &raw const t_5
-                }),
-                enum_indices,
-                index,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_7d0a(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadElement(
+                Self::simplified(this),
+                &AccessBuilder::ForFixedArrayElement_ElementsKind(PACKED_SMI_ELEMENTS),
+            ),
+            enum_indices,
+            index,
+            effect,
+            control,
+        );
+        let key = effect;
         // Load the actual field value.
         effect = TFGraph::NewNode_Node_ptr_7d0a(
             Self::graph(this),
@@ -4576,6 +4620,7 @@ impl JSNativeContextSpecialization {
         )
     }
 
+    /// Helpers for accessor inlining.
     pub unsafe fn InlinePropertyGetterCall(
         this: *mut Self,
         receiver: *mut Node,
@@ -4855,6 +4900,7 @@ pub unsafe fn PushRegularApiCallInputs(
         v_10
     } as isize) = *control;
     let call_interface_descriptor = call_api_callback.descriptor();
+    // implicit receiver
     Linkage::GetStubCallDescriptor(
         MachineGraph::zone(jsgraph as *const MachineGraph),
         &raw const call_interface_descriptor,
@@ -4880,6 +4926,8 @@ impl JSNativeContextSpecialization {
             FunctionTemplateInfoRef::callback_data(&raw const function_template_info, Self::broker(this));
         // Check if the function has an associated C++ code to execute.
         if !maybe_callback_data.has_value() {
+            // TODO(ishell): consider generating "return undefined" for empty function
+            // instead of failing.
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
@@ -4958,6 +5006,8 @@ impl JSNativeContextSpecialization {
                 inputs as *mut *mut Node,
                 &raw mut cursor,
             );
+            // The input_count is constant, but getters have less parameters than
+            // setters.
             *control = TFGraph::NewNode_i32(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::FastApiCall(Self::simplified(this), c_function, feedback, call_descriptor),
@@ -5046,20 +5096,14 @@ impl JSNativeContextSpecialization {
                 ObjectRef::AsCell(&PropertyAccessInfo::constant(access_info).compiler_value_const_89a8a()).base.base,
                 Self::broker(this),
             );
-            {
-                let mut t_1 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_1 = AccessBuilder::ForCellValue();
-                        &raw const t_1
-                    }),
-                    cell,
-                    effect,
-                    control,
-                );
-                value = effect;
-            }
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForCellValue()),
+                cell,
+                effect,
+                control,
+            );
+            value = effect;
         } else if PropertyAccessInfo::IsStringLength(access_info) {
             value = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
@@ -5195,6 +5239,7 @@ impl JSNativeContextSpecialization {
         control: *mut Node,
         access_info: *const PropertyAccessInfo,
     ) -> JSNativeContextSpecialization_ValueEffectControl {
+        // TODO(v8:11457) Support property tests for dictionary mode protoypes.
         // Determine actual holder and perform prototype chain checks.
         let holder = PropertyAccessInfo::holder(access_info);
         if holder.has_value() {
@@ -5212,6 +5257,8 @@ impl JSNativeContextSpecialization {
         )
     }
 
+    /// Construct the appropriate subgraph for property access. Return {} if the
+    /// property access couldn't be built.
     pub unsafe fn BuildPropertyAccess(
         this: *mut Self,
         lookup_start_object: *mut Node,
@@ -5311,20 +5358,17 @@ impl JSNativeContextSpecialization {
                 PropertyAccessBuilder::ConvertRepresentation(PropertyAccessInfo::field_representation(access_info));
             let mut storage = receiver;
             if !field_index.is_inobject() {
-                {
-                    let mut t_1 = rt::room!(FieldAccess);
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_1 = AccessBuilder::ForJSObjectPropertiesOrHashKnownPointer();
-                            &raw const t_1
-                        }),
-                        storage,
-                        effect,
-                        control,
-                    );
-                    storage = effect;
-                }
+                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::LoadField(
+                        Self::simplified(this),
+                        &AccessBuilder::ForJSObjectPropertiesOrHashKnownPointer(),
+                    ),
+                    storage,
+                    effect,
+                    control,
+                );
+                storage = effect;
             }
             // AccessMode::kStoreInLiteral (from DefineNamedOwnPropertyInLiteral and
             // DefineKeyedOwnPropertyInLiteral) may store to an existing
@@ -5378,20 +5422,14 @@ impl JSNativeContextSpecialization {
             );
             match field_representation {
                 machine_representation::kFloat64 => {
-                    {
-                        let mut t_2 = rt::room!(FeedbackSource);
-                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            SimplifiedOperatorBuilder::CheckNumber(Self::simplified(this), {
-                                t_2 = FeedbackSource::new();
-                                &raw const t_2
-                            }),
-                            value,
-                            effect,
-                            control,
-                        );
-                        value = effect;
-                    }
+                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                        Self::graph(this),
+                        SimplifiedOperatorBuilder::CheckNumber(Self::simplified(this), &FeedbackSource::new()),
+                        value,
+                        effect,
+                        control,
+                    );
+                    value = effect;
                     if PropertyAccessInfo::HasTransitionMap(access_info) {
                         // Allocate a HeapNumber for the new property.
                         let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
@@ -5456,20 +5494,14 @@ impl JSNativeContextSpecialization {
                 | machine_representation::kTaggedPointer
                 | machine_representation::kTagged => {
                     if field_representation == machine_representation::kTaggedSigned {
-                        {
-                            let mut t_3 = rt::room!(FeedbackSource);
-                            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                                Self::graph(this),
-                                SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), {
-                                    t_3 = FeedbackSource::new();
-                                    &raw const t_3
-                                }),
-                                value,
-                                effect,
-                                control,
-                            );
-                            value = effect;
-                        }
+                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                            Self::graph(this),
+                            SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), &FeedbackSource::new()),
+                            value,
+                            effect,
+                            control,
+                        );
+                        value = effect;
                         (*field_access).write_barrier_kind = kNoWriteBarrier;
                     } else if field_representation == machine_representation::kTaggedPointer {
                         let field_map = PropertyAccessInfo::field_map(access_info);
@@ -5742,40 +5774,28 @@ impl JSNativeContextSpecialization {
         // string. We could consider emitting a toString conversion, but deopting
         // is probably good enough in practice.
         if ElementAccessInfo::string_keys(access_info) {
-            {
-                let mut t_1 = rt::room!(FeedbackSource);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::CheckString(Self::simplified(this), {
-                        t_1 = FeedbackSource::new();
-                        &raw const t_1
-                    }),
-                    index,
-                    effect,
-                    control,
-                );
-                index = effect;
-            }
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::CheckString(Self::simplified(this), &FeedbackSource::new()),
+                index,
+                effect,
+                control,
+            );
+            index = effect;
         } else {
-            {
-                let mut t_2 = rt::room!(FeedbackSource);
-                effect = TFGraph::NewNode_Node_ptr_7d0a(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::CheckBounds(
-                        Self::simplified(this),
-                        {
-                            t_2 = FeedbackSource::new();
-                            &raw const t_2
-                        },
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
-                    ),
-                    index,
-                    JSGraph::ConstantNoHole(Self::jsgraph(this), kMaxInt as f64),
-                    effect,
-                    control,
-                );
-                index = effect;
-            }
+            effect = TFGraph::NewNode_Node_ptr_7d0a(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::CheckBounds(
+                    Self::simplified(this),
+                    &FeedbackSource::new(),
+                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                ),
+                index,
+                JSGraph::ConstantNoHole(Self::jsgraph(this), kMaxInt as f64),
+                effect,
+                control,
+            );
+            index = effect;
         }
         // The fast path omits trap-result checks thanks to
         // ObjectIsSuitableProxyTarget, but if the trap mutates a stable-map target
@@ -5789,7 +5809,7 @@ impl JSNativeContextSpecialization {
                 builtin::ProxyGetPropertyTrapResultLazyDeoptContinuation,
                 context,
                 &raw mut lazy_deopt_parameters as *const *mut Node,
-                size_of::<[i8; 2]>() as i32,
+                rt::len(&raw const lazy_deopt_parameters) as i32,
                 frame_state,
                 continuation_frame_state_mode::LAZY,
                 std::ptr::null::<CanonicalSig>(),
@@ -5797,40 +5817,32 @@ impl JSNativeContextSpecialization {
             .base
             .base
             .to_Node_ptr();
-            {
-                let mut t_3 = rt::room!(CallFrequency);
-                let mut t_4 = rt::room!(FeedbackSource);
-                control = TFGraph::NewNode_Node_ptr_0ee0(
-                    Self::graph(this),
-                    JSOperatorBuilder::Call(
-                        JSGraph::javascript(Self::jsgraph(this)),
-                        JSCallOrConstructNode::ArityForArgc(3) as usize,
-                        {
-                            t_3 = CallFrequency::new();
-                            &raw const t_3
-                        },
-                        {
-                            t_4 = FeedbackSource::new();
-                            &raw const t_4
-                        },
-                        receiver_mode,
-                        speculation_mode::kDisallowSpeculation,
-                        call_feedback_relation::kUnrelated,
-                    ),
-                    call_target,
-                    call_receiver,
-                    proxy_target,
-                    index,
-                    receiver,
-                    feedback,
-                    context,
-                    call_frame_state,
-                    effect,
-                    control,
-                );
-                effect = control;
-                value = effect;
-            }
+            // Parameters of the "get" trap: target, name, original receiver.
+            // TF "internal" parameters:
+            control = TFGraph::NewNode_Node_ptr_0ee0(
+                Self::graph(this),
+                JSOperatorBuilder::Call(
+                    JSGraph::javascript(Self::jsgraph(this)),
+                    JSCallOrConstructNode::ArityForArgc(3) as usize,
+                    &CallFrequency::new(),
+                    &FeedbackSource::new(),
+                    receiver_mode,
+                    speculation_mode::kDisallowSpeculation,
+                    call_feedback_relation::kUnrelated,
+                ),
+                call_target,
+                call_receiver,
+                proxy_target,
+                index,
+                receiver,
+                feedback,
+                context,
+                call_frame_state,
+                effect,
+                control,
+            );
+            effect = control;
+            value = effect;
         } else {
             let language_mode_smi = JSGraph::SmiConstant(Self::jsgraph(this), language_mode as i32);
             let mut lazy_deopt_parameters: [*mut Node; 4] = [proxy_target, index, value, language_mode_smi];
@@ -5839,7 +5851,7 @@ impl JSNativeContextSpecialization {
                 builtin::ProxySetPropertyTrapResultLazyDeoptContinuation,
                 context,
                 &raw mut lazy_deopt_parameters as *const *mut Node,
-                size_of::<[i8; 4]>() as i32,
+                rt::len(&raw const lazy_deopt_parameters) as i32,
                 frame_state,
                 continuation_frame_state_mode::LAZY,
                 std::ptr::null::<CanonicalSig>(),
@@ -5847,41 +5859,33 @@ impl JSNativeContextSpecialization {
             .base
             .base
             .to_Node_ptr();
-            {
-                let mut t_5 = rt::room!(CallFrequency);
-                let mut t_6 = rt::room!(FeedbackSource);
-                control = TFGraph::NewNode_Node_ptr_b0f1(
-                    Self::graph(this),
-                    JSOperatorBuilder::Call(
-                        JSGraph::javascript(Self::jsgraph(this)),
-                        JSCallOrConstructNode::ArityForArgc(4) as usize,
-                        {
-                            t_5 = CallFrequency::new();
-                            &raw const t_5
-                        },
-                        {
-                            t_6 = FeedbackSource::new();
-                            &raw const t_6
-                        },
-                        receiver_mode,
-                        speculation_mode::kDisallowSpeculation,
-                        call_feedback_relation::kUnrelated,
-                    ),
-                    call_target,
-                    call_receiver,
-                    proxy_target,
-                    index,
-                    value,
-                    receiver,
-                    feedback,
-                    context,
-                    call_frame_state,
-                    effect,
-                    control,
-                );
-                effect = control;
-                call = effect;
-            }
+            // Parameters of the "set" trap: target, name, value, original receiver.
+            // TF "internal" parameters:
+            control = TFGraph::NewNode_Node_ptr_b0f1(
+                Self::graph(this),
+                JSOperatorBuilder::Call(
+                    JSGraph::javascript(Self::jsgraph(this)),
+                    JSCallOrConstructNode::ArityForArgc(4) as usize,
+                    &CallFrequency::new(),
+                    &FeedbackSource::new(),
+                    receiver_mode,
+                    speculation_mode::kDisallowSpeculation,
+                    call_feedback_relation::kUnrelated,
+                ),
+                call_target,
+                call_receiver,
+                proxy_target,
+                index,
+                value,
+                receiver,
+                feedback,
+                context,
+                call_frame_state,
+                effect,
+                control,
+            );
+            effect = control;
+            call = effect;
         }
         if !if_exceptions.is_null() {
             ZoneVector::<*mut Node>::internal_push_back_T_ed28d(
@@ -5900,6 +5904,8 @@ impl JSNativeContextSpecialization {
             );
         }
         if KeyedAccessMode::access_mode(keyed_mode) == access_mode::kStore && language_mode == language_mode::kStrict {
+            // In strict mode we have to throw if the trap returned a false-ish value:
+            //     if (ToBoolean(trap_result) == false) { throw; }
             let to_bool = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::ToBoolean(Self::simplified(this)),
@@ -5982,6 +5988,7 @@ impl JSNativeContextSpecialization {
         JSNativeContextSpecialization_ValueEffectControl::new(value, effect, control)
     }
 
+    /// Construct the appropriate subgraph for element access.
     pub unsafe fn BuildElementAccess(
         this: *mut Self,
         receiver: *mut Node,
@@ -6030,20 +6037,14 @@ impl JSNativeContextSpecialization {
             );
         }
         // Load the elements for the {receiver}.
-        let mut elements: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForJSObjectElements();
-                    &raw const t_1
-                }),
-                receiver,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForJSObjectElements()),
+            receiver,
+            effect,
+            control,
+        );
+        let mut elements = effect;
         // Don't try to store to a copy-on-write backing store (unless supported by
         // the store mode).
         if IsAnyStore(KeyedAccessMode::access_mode(keyed_mode))
@@ -6066,84 +6067,68 @@ impl JSNativeContextSpecialization {
         // Check if the {receiver} is a JSArray.
         let receiver_is_jsarray = HasOnlyJSArrayMaps(Self::broker(this), receiver_maps);
         // Load the length of the {receiver}.
-        let length: *mut Node = {
-            let mut t_2 = rt::room!(FieldAccess);
-            let mut t_3 = rt::room!(FieldAccess);
-            effect = if receiver_is_jsarray {
-                TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_2 = AccessBuilder::ForJSArrayLength_ElementsKind(elements_kind);
-                        &raw const t_2
-                    }),
-                    receiver,
-                    effect,
-                    control,
-                )
-            } else {
-                TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_3 = AccessBuilder::ForFixedArrayLengthLegacy();
-                        &raw const t_3
-                    }),
-                    elements,
-                    effect,
-                    control,
-                )
-            };
-            effect
+        effect = if receiver_is_jsarray {
+            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForJSArrayLength_ElementsKind(elements_kind),
+                ),
+                receiver,
+                effect,
+                control,
+            )
+        } else {
+            TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForFixedArrayLengthLegacy(),
+                ),
+                elements,
+                effect,
+                control,
+            )
         };
+        let length = effect;
         // Check if we might need to grow the {elements} backing store.
-        if !(KeyedAccessMode::IsStore(keyed_mode) && StoreModeCanGrow(KeyedAccessMode::store_mode(keyed_mode))) {
-            if KeyedAccessMode::IsLoad(keyed_mode)
-                && LoadModeHandlesOOB(KeyedAccessMode::load_mode(keyed_mode))
-                && Self::CanTreatHoleAsUndefined(this, receiver_maps)
-            {
-                // Check that the {index} is a valid array index, we do the actual
-                // bounds check below and just skip the store below if it's out of
-                // bounds for the {receiver}.
-                {
-                    let mut t_4 = rt::room!(FeedbackSource);
-                    effect = TFGraph::NewNode_Node_ptr_7d0a(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::CheckBounds(
-                            Self::simplified(this),
-                            {
-                                t_4 = FeedbackSource::new();
-                                &raw const t_4
-                            },
-                            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
-                        ),
-                        index,
-                        JSGraph::ConstantNoHole(Self::jsgraph(this), Smi::kMaxValue as f64),
-                        effect,
-                        control,
-                    );
-                    index = effect;
-                }
-            } else {
-                // Check that the {index} is in the valid range for the {receiver}.
-                {
-                    let mut t_5 = rt::room!(FeedbackSource);
-                    effect = TFGraph::NewNode_Node_ptr_7d0a(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::CheckBounds(
-                            Self::simplified(this),
-                            {
-                                t_5 = FeedbackSource::new();
-                                &raw const t_5
-                            },
-                            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
-                        ),
-                        index,
-                        length,
-                        effect,
-                        control,
-                    );
-                    index = effect;
-                }
-            }
+        if KeyedAccessMode::IsStore(keyed_mode) && StoreModeCanGrow(KeyedAccessMode::store_mode(keyed_mode)) {
+            // For growing stores we validate the {index} below.
+        } else if KeyedAccessMode::IsLoad(keyed_mode)
+            && LoadModeHandlesOOB(KeyedAccessMode::load_mode(keyed_mode))
+            && Self::CanTreatHoleAsUndefined(this, receiver_maps)
+        {
+            // Check that the {index} is a valid array index, we do the actual
+            // bounds check below and just skip the store below if it's out of
+            // bounds for the {receiver}.
+            effect = TFGraph::NewNode_Node_ptr_7d0a(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::CheckBounds(
+                    Self::simplified(this),
+                    &FeedbackSource::new(),
+                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                ),
+                index,
+                JSGraph::ConstantNoHole(Self::jsgraph(this), Smi::kMaxValue as f64),
+                effect,
+                control,
+            );
+            index = effect;
+        } else {
+            // Check that the {index} is in the valid range for the {receiver}.
+            effect = TFGraph::NewNode_Node_ptr_7d0a(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::CheckBounds(
+                    Self::simplified(this),
+                    &FeedbackSource::new(),
+                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                ),
+                index,
+                length,
+                effect,
+                control,
+            );
+            index = effect;
         }
         // Compute the element access.
         let mut element_type = Type::NonInternal();
@@ -6205,28 +6190,22 @@ impl JSNativeContextSpecialization {
                 // protect against a potential typer bug leading to the elimination of
                 // the NumberLessThan above.
                 if FlagValues::turbo_typer_hardening.to_bool() {
-                    {
-                        let mut t_6 = rt::room!(FeedbackSource);
-                        etrue = TFGraph::NewNode_Node_ptr_7d0a(
-                            Self::graph(this),
-                            SimplifiedOperatorBuilder::CheckBounds(
-                                Self::simplified(this),
-                                {
-                                    t_6 = FeedbackSource::new();
-                                    &raw const t_6
-                                },
-                                op_or_CheckBoundsFlag(
-                                    check_bounds_flag::kConvertStringAndMinusZero,
-                                    check_bounds_flag::kAbortOnOutOfBounds,
-                                ),
+                    etrue = TFGraph::NewNode_Node_ptr_7d0a(
+                        Self::graph(this),
+                        SimplifiedOperatorBuilder::CheckBounds(
+                            Self::simplified(this),
+                            &FeedbackSource::new(),
+                            op_or_CheckBoundsFlag(
+                                check_bounds_flag::kConvertStringAndMinusZero,
+                                check_bounds_flag::kAbortOnOutOfBounds,
                             ),
-                            index,
-                            length,
-                            etrue,
-                            if_true,
-                        );
-                        index = etrue;
-                    }
+                        ),
+                        index,
+                        length,
+                        etrue,
+                        if_true,
+                    );
+                    index = etrue;
                 }
                 // Perform the actual load
                 etrue = TFGraph::NewNode_Node_ptr_7d0a(
@@ -6257,24 +6236,18 @@ impl JSNativeContextSpecialization {
                             vtrue,
                         );
                     } else {
-                        {
-                            let mut t_7 = rt::room!(FeedbackSource);
-                            etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                                Self::graph(this),
-                                SimplifiedOperatorBuilder::CheckFloat64Hole(
-                                    Self::simplified(this),
-                                    check_float64_hole_mode::kAllowReturnHole,
-                                    {
-                                        t_7 = FeedbackSource::new();
-                                        &raw const t_7
-                                    },
-                                ),
-                                vtrue,
-                                etrue,
-                                if_true,
-                            );
-                            vtrue = etrue;
-                        }
+                        etrue = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                            Self::graph(this),
+                            SimplifiedOperatorBuilder::CheckFloat64Hole(
+                                Self::simplified(this),
+                                check_float64_hole_mode::kAllowReturnHole,
+                                &FeedbackSource::new(),
+                            ),
+                            vtrue,
+                            etrue,
+                            if_true,
+                        );
+                        vtrue = etrue;
                     }
                 }
                 let if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
@@ -6343,6 +6316,9 @@ impl JSNativeContextSpecialization {
                     // Check if we are allowed to return the hole directly.
                     if Self::CanTreatHoleAsUndefined(this, receiver_maps) {
                         if LoadModeHandlesHoles(KeyedAccessMode::load_mode(keyed_mode)) {
+                            // Return the signaling NaN hole directly if all uses are
+                            // truncating.
+
                             value = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                                 Self::graph(this),
                                 SimplifiedOperatorBuilder::ChangeFloat64OrUndefinedOrHoleToTagged(Self::simplified(
@@ -6351,37 +6327,12 @@ impl JSNativeContextSpecialization {
                                 value,
                             );
                         } else {
-                            {
-                                let mut t_8 = rt::room!(FeedbackSource);
-                                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                                    Self::graph(this),
-                                    SimplifiedOperatorBuilder::CheckFloat64Hole(
-                                        Self::simplified(this),
-                                        check_float64_hole_mode::kAllowReturnHole,
-                                        {
-                                            t_8 = FeedbackSource::new();
-                                            &raw const t_8
-                                        },
-                                    ),
-                                    value,
-                                    effect,
-                                    control,
-                                );
-                                value = effect;
-                            }
-                        }
-                    } else {
-                        {
-                            let mut t_9 = rt::room!(FeedbackSource);
                             effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                                 Self::graph(this),
                                 SimplifiedOperatorBuilder::CheckFloat64Hole(
                                     Self::simplified(this),
-                                    check_float64_hole_mode::kNeverReturnHole,
-                                    {
-                                        t_9 = FeedbackSource::new();
-                                        &raw const t_9
-                                    },
+                                    check_float64_hole_mode::kAllowReturnHole,
+                                    &FeedbackSource::new(),
                                 ),
                                 value,
                                 effect,
@@ -6389,6 +6340,19 @@ impl JSNativeContextSpecialization {
                             );
                             value = effect;
                         }
+                    } else {
+                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                            Self::graph(this),
+                            SimplifiedOperatorBuilder::CheckFloat64Hole(
+                                Self::simplified(this),
+                                check_float64_hole_mode::kNeverReturnHole,
+                                &FeedbackSource::new(),
+                            ),
+                            value,
+                            effect,
+                            control,
+                        );
+                        value = effect;
                     }
                 }
             }
@@ -6408,6 +6372,8 @@ impl JSNativeContextSpecialization {
             );
             value = effect;
             if IsHoleyElementsKind(elements_kind) {
+                // If the index is in bounds, do a load and hole check.
+
                 let branch = TFGraph::NewNode_Node_ptr_Node_ptr(
                     Self::graph(this),
                     CommonOperatorBuilder::Branch(
@@ -6435,25 +6401,19 @@ impl JSNativeContextSpecialization {
                     branch,
                 );
                 let mut etrue = effect;
-                let checked: *mut Node = {
-                    let mut t_10 = rt::room!(FeedbackSource);
-                    etrue = TFGraph::NewNode_Node_ptr_7d0a(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::CheckBounds(
-                            Self::simplified(this),
-                            {
-                                t_10 = FeedbackSource::new();
-                                &raw const t_10
-                            },
-                            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
-                        ),
-                        index,
-                        length,
-                        etrue,
-                        if_true,
-                    );
-                    etrue
-                };
+                etrue = TFGraph::NewNode_Node_ptr_7d0a(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::CheckBounds(
+                        Self::simplified(this),
+                        &FeedbackSource::new(),
+                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                    ),
+                    index,
+                    length,
+                    etrue,
+                    if_true,
+                );
+                let checked = etrue;
                 etrue = TFGraph::NewNode_Node_ptr_7d0a(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::LoadElement(Self::simplified(this), &raw const element_access),
@@ -6535,36 +6495,27 @@ impl JSNativeContextSpecialization {
             }
         } else {
             if IsSmiElementsKind(elements_kind) {
-                {
-                    let mut t_11 = rt::room!(FeedbackSource);
+                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), &FeedbackSource::new()),
+                    value,
+                    effect,
+                    control,
+                );
+                value = effect;
+            } else if IsDoubleElementsKind(elements_kind) {
+                if elements_kind == HOLEY_DOUBLE_ELEMENTS {
                     effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                         Self::graph(this),
-                        SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), {
-                            t_11 = FeedbackSource::new();
-                            &raw const t_11
-                        }),
+                        SimplifiedOperatorBuilder::CheckNumberOrUndefined(
+                            Self::simplified(this),
+                            &FeedbackSource::new(),
+                        ),
                         value,
                         effect,
                         control,
                     );
                     value = effect;
-                }
-            } else if IsDoubleElementsKind(elements_kind) {
-                if elements_kind == HOLEY_DOUBLE_ELEMENTS {
-                    {
-                        let mut t_12 = rt::room!(FeedbackSource);
-                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            SimplifiedOperatorBuilder::CheckNumberOrUndefined(Self::simplified(this), {
-                                t_12 = FeedbackSource::new();
-                                &raw const t_12
-                            }),
-                            value,
-                            effect,
-                            control,
-                        );
-                        value = effect;
-                    }
                     // Make sure we do not store signalling NaNs other than undefined.
                     value = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         Self::graph(this),
@@ -6575,20 +6526,14 @@ impl JSNativeContextSpecialization {
                         value,
                     );
                 } else {
-                    {
-                        let mut t_13 = rt::room!(FeedbackSource);
-                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            SimplifiedOperatorBuilder::CheckNumber(Self::simplified(this), {
-                                t_13 = FeedbackSource::new();
-                                &raw const t_13
-                            }),
-                            value,
-                            effect,
-                            control,
-                        );
-                        value = effect;
-                    }
+                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                        Self::graph(this),
+                        SimplifiedOperatorBuilder::CheckNumber(Self::simplified(this), &FeedbackSource::new()),
+                        value,
+                        effect,
+                        control,
+                    );
+                    value = effect;
                     // Make sure we do not store signalling NaNs into double arrays.
                     value = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         Self::graph(this),
@@ -6615,20 +6560,17 @@ impl JSNativeContextSpecialization {
                 elements = effect;
             } else if StoreModeCanGrow(KeyedAccessMode::store_mode(keyed_mode)) {
                 // Determine the length of the {elements} backing store.
-                let elements_length: *mut Node = {
-                    let mut t_14 = rt::room!(FieldAccess);
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_14 = AccessBuilder::ForFixedArrayLengthLegacy();
-                            &raw const t_14
-                        }),
-                        elements,
-                        effect,
-                        control,
-                    );
-                    effect
-                };
+                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::LoadField(
+                        Self::simplified(this),
+                        &AccessBuilder::ForFixedArrayLengthLegacy(),
+                    ),
+                    elements,
+                    effect,
+                    control,
+                );
+                let elements_length = effect;
                 // Validate the {index} depending on holeyness:
                 //
                 // For HOLEY_*_ELEMENTS the {index} must not exceed the {elements}
@@ -6660,48 +6602,40 @@ impl JSNativeContextSpecialization {
                 } else {
                     elements_length
                 };
-                {
-                    let mut t_15 = rt::room!(FeedbackSource);
-                    effect = TFGraph::NewNode_Node_ptr_7d0a(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::CheckBounds(
-                            Self::simplified(this),
-                            {
-                                t_15 = FeedbackSource::new();
-                                &raw const t_15
-                            },
-                            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
-                        ),
-                        index,
-                        limit,
-                        effect,
-                        control,
-                    );
-                    index = effect;
-                }
+                effect = TFGraph::NewNode_Node_ptr_7d0a(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::CheckBounds(
+                        Self::simplified(this),
+                        &FeedbackSource::new(),
+                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                    ),
+                    index,
+                    limit,
+                    effect,
+                    control,
+                );
+                index = effect;
                 // Grow {elements} backing store if necessary.
                 let mode: GrowFastElementsMode = if IsDoubleElementsKind(elements_kind) {
                     grow_fast_elements_mode::kDoubleElements
                 } else {
                     grow_fast_elements_mode::kSmiOrObjectElements
                 };
-                {
-                    let mut t_16 = rt::room!(FeedbackSource);
-                    effect = TFGraph::NewNode_Node_ptr_8d33(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::MaybeGrowFastElements(Self::simplified(this), mode, {
-                            t_16 = FeedbackSource::new();
-                            &raw const t_16
-                        }),
-                        receiver,
-                        elements,
-                        index,
-                        elements_length,
-                        effect,
-                        control,
-                    );
-                    elements = effect;
-                }
+                effect = TFGraph::NewNode_Node_ptr_8d33(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::MaybeGrowFastElements(
+                        Self::simplified(this),
+                        mode,
+                        &FeedbackSource::new(),
+                    ),
+                    receiver,
+                    elements,
+                    index,
+                    elements_length,
+                    effect,
+                    control,
+                );
+                elements = effect;
                 // If we didn't grow {elements}, it might still be COW, in which case we
                 // copy it now.
                 if IsSmiOrObjectElementsKind(elements_kind)
@@ -6741,6 +6675,8 @@ impl JSNativeContextSpecialization {
                         branch,
                     );
                     let mut etrue = effect;
+                    // We don't need to do anything, the {index} is within
+                    // the valid bounds for the JSArray {receiver}.
                     let if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         Self::graph(this),
                         CommonOperatorBuilder::IfFalse(Self::common(this)),
@@ -6807,10 +6743,13 @@ impl JSNativeContextSpecialization {
         elements_kind: ElementsKind,
         keyed_mode: *const KeyedAccessMode,
     ) -> JSNativeContextSpecialization_ValueEffectControl {
+        // AccessMode::kDefine is not handled here. Optimization should be skipped by
+        // caller.
         let mut buffer_or_receiver = receiver;
         // Check if we can constant-fold information about the {receiver} (e.g.
         // for asm.js-like code patterns).
         let typed_array = GetTypedArrayConstant(Self::broker(this), receiver);
+        // TODO(v8:11111): Add support for rab/gsab here.
         let length: *mut Node;
         let base_pointer: *mut Node;
         let external_pointer: *mut Node;
@@ -6935,36 +6874,30 @@ impl JSNativeContextSpecialization {
             if JSTypedArray::kMaxSizeInHeap == 0 {
                 base_pointer = JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr();
             } else {
-                {
-                    let mut t_9 = rt::room!(FieldAccess);
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_9 = AccessBuilder::ForJSTypedArrayBasePointer();
-                            &raw const t_9
-                        }),
-                        receiver,
-                        effect,
-                        control,
-                    );
-                    base_pointer = effect;
-                }
-            }
-            // Load the external pointer for the {receiver}.
-            {
-                let mut t_10 = rt::room!(FieldAccess);
                 effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_10 = AccessBuilder::ForJSTypedArrayExternalPointer();
-                        &raw const t_10
-                    }),
+                    SimplifiedOperatorBuilder::LoadField(
+                        Self::simplified(this),
+                        &AccessBuilder::ForJSTypedArrayBasePointer(),
+                    ),
                     receiver,
                     effect,
                     control,
                 );
-                external_pointer = effect;
+                base_pointer = effect;
             }
+            // Load the external pointer for the {receiver}.
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForJSTypedArrayExternalPointer(),
+                ),
+                receiver,
+                effect,
+                control,
+            );
+            external_pointer = effect;
         }
         // See if we can skip the detaching check.
         let is_store = KeyedAccessMode::IsStore(keyed_mode);
@@ -6977,50 +6910,44 @@ impl JSNativeContextSpecialization {
         };
         if !depend_on_mutable || !depend_on_detaching {
             // Load the buffer for the {receiver}.
-            let buffer: *mut Node = {
-                let mut t_11 = rt::room!(FieldAccess);
-                if typed_array.has_value() {
-                    JSGraph::ConstantNoHole_ObjectRef(
-                        Self::jsgraph(this),
-                        JSTypedArrayRef::buffer(
-                            OptionalRef_ArrowOperatorHelper::<JSTypedArrayRef>::op_arrow(
-                                &mut typed_array.compiler_op_arrow_const_bd011(),
-                            ),
-                            Self::broker(this),
-                        )
-                        .base,
+            let buffer: *mut Node = if typed_array.has_value() {
+                JSGraph::ConstantNoHole_ObjectRef(
+                    Self::jsgraph(this),
+                    JSTypedArrayRef::buffer(
+                        OptionalRef_ArrowOperatorHelper::<JSTypedArrayRef>::op_arrow(
+                            &mut typed_array.compiler_op_arrow_const_bd011(),
+                        ),
                         Self::broker(this),
                     )
-                } else {
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                            t_11 = AccessBuilder::ForJSArrayBufferViewBuffer();
-                            &raw const t_11
-                        }),
-                        receiver,
-                        effect,
-                        control,
-                    );
-                    effect
-                }
-            };
-            // Deopt if the {buffer} was detached or immutable.
-            // Note: A detached buffer leads to megamorphic feedback.
-            let buffer_bit_field: *mut Node = {
-                let mut t_12 = rt::room!(FieldAccess);
+                    .base,
+                    Self::broker(this),
+                )
+            } else {
                 effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                     Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_12 = AccessBuilder::ForJSArrayBufferBitField();
-                        &raw const t_12
-                    }),
-                    buffer,
+                    SimplifiedOperatorBuilder::LoadField(
+                        Self::simplified(this),
+                        &AccessBuilder::ForJSArrayBufferViewBuffer(),
+                    ),
+                    receiver,
                     effect,
                     control,
                 );
                 effect
             };
+            // Deopt if the {buffer} was detached or immutable.
+            // Note: A detached buffer leads to megamorphic feedback.
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForJSArrayBufferBitField(),
+                ),
+                buffer,
+                effect,
+                control,
+            );
+            let buffer_bit_field = effect;
             let mut check = TFGraph::NewNode_Operator_ptr_Node_ptr_T_70::<internal_Union_e13b5<Smi, HeapNumber>>(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
@@ -7065,20 +6992,14 @@ impl JSNativeContextSpecialization {
                 // Only check that the {index} is in SignedSmall range. We do the actual
                 // bounds check below and just skip the property access if it's out of
                 // bounds for the {receiver}.
-                {
-                    let mut t_13 = rt::room!(FeedbackSource);
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), {
-                            t_13 = FeedbackSource::new();
-                            &raw const t_13
-                        }),
-                        index,
-                        effect,
-                        control,
-                    );
-                    index = effect;
-                }
+                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::CheckSmi(Self::simplified(this), &FeedbackSource::new()),
+                    index,
+                    effect,
+                    control,
+                );
+                index = effect;
                 let compare_length = TNode::<Boolean>::UncheckedCast(TFGraph::NewNode_Node_ptr_Node_ptr(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::NumberLessThan(Self::simplified(this)),
@@ -7087,10 +7008,10 @@ impl JSNativeContextSpecialization {
                 ));
                 rt::local!(assembler, JSGraphAssembler);
                 {
-                    let mut t_15 = rt::room!(
+                    let mut t_10 = rt::room!(
                         JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4169
                     );
-                    rt::temp!(t_14, __Cr_optional_function_fn_e5b47);
+                    rt::temp!(t_9, __Cr_optional_function_fn_e5b47);
                     JSGraphAssembler::ctor(
                         assembler,
                         Self::broker(this),
@@ -7098,11 +7019,11 @@ impl JSNativeContextSpecialization {
                         Self::zone(this),
                         branch_semantics::kJS,
                         {
-                            __Cr_optional_function_fn_e5b47::__Cr_ctor_Lambda_0_Lambda_ref_389_da5a4(t_14.p(), {
-                                t_15 = JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4169 { this_: this };
-                                &raw mut t_15
+                            __Cr_optional_function_fn_e5b47::__Cr_ctor_Lambda_0_Lambda_ref_389_da5a4(t_9.p(), {
+                                t_10 = JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4169 { this_: this };
+                                &raw mut t_10
                             });
-                            t_14.live()
+                            t_9.live()
                         },
                         false,
                     );
@@ -7129,33 +7050,27 @@ impl JSNativeContextSpecialization {
                     )
                     .to_Node_ptr(),
                 );
-                let mut t_17 = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
-                tuple_Node_ptr_ref_Node_ptr_ref::__Cr_op_assign_Node_ptr_Node_ptr_0_pair_Node_ptr_Node_ptr_ref_924_e7b3a(&mut tie_Node_ptr_Node_ptr(&raw mut effect, &raw mut control), &raw mut t_17);
+                let mut t_12 = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
+                tuple_Node_ptr_ref_Node_ptr_ref::__Cr_op_assign_Node_ptr_Node_ptr_0_pair_Node_ptr_Node_ptr_ref_924_e7b3a(&mut tie_Node_ptr_Node_ptr(&raw mut effect, &raw mut control), &raw mut t_12);
                 kHandleOOB_SmiAndRangeCheckComputed
             } else {
                 // Check that the {index} is in the valid range for the {receiver}.
-                {
-                    let mut t_18 = rt::room!(FeedbackSource);
-                    effect = TFGraph::NewNode_Node_ptr_7d0a(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::CheckBounds(
-                            Self::simplified(this),
-                            {
-                                t_18 = FeedbackSource::new();
-                                &raw const t_18
-                            },
-                            op_or_CheckBoundsFlag(
-                                check_bounds_flag::kConvertStringAndMinusZero,
-                                check_bounds_flag::kAllow64BitBounds,
-                            ),
+                effect = TFGraph::NewNode_Node_ptr_7d0a(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::CheckBounds(
+                        Self::simplified(this),
+                        &FeedbackSource::new(),
+                        op_or_CheckBoundsFlag(
+                            check_bounds_flag::kConvertStringAndMinusZero,
+                            check_bounds_flag::kAllow64BitBounds,
                         ),
-                        index,
-                        length,
-                        effect,
-                        control,
-                    );
-                    index = effect;
-                }
+                    ),
+                    index,
+                    length,
+                    effect,
+                    control,
+                );
+                index = effect;
                 kBoundsCheckDone
             };
         // Access the actual element.
@@ -7184,31 +7099,25 @@ impl JSNativeContextSpecialization {
                     // protect against a potential typer bug leading to the elimination
                     // of the NumberLessThan above.
                     if FlagValues::turbo_typer_hardening.to_bool() {
-                        {
-                            let mut t_19 = rt::room!(FeedbackSource);
-                            etrue = TFGraph::NewNode_Node_ptr_7d0a(
-                                Self::graph(this),
-                                SimplifiedOperatorBuilder::CheckBounds(
-                                    Self::simplified(this),
-                                    {
-                                        t_19 = FeedbackSource::new();
-                                        &raw const t_19
-                                    },
-                                    base_op_or_T_T_62dcf(
-                                        op_or_CheckBoundsFlag(
-                                            check_bounds_flag::kConvertStringAndMinusZero,
-                                            check_bounds_flag::kAbortOnOutOfBounds,
-                                        ),
-                                        check_bounds_flag::kAllow64BitBounds,
+                        etrue = TFGraph::NewNode_Node_ptr_7d0a(
+                            Self::graph(this),
+                            SimplifiedOperatorBuilder::CheckBounds(
+                                Self::simplified(this),
+                                &FeedbackSource::new(),
+                                base_op_or_T_T_62dcf(
+                                    op_or_CheckBoundsFlag(
+                                        check_bounds_flag::kConvertStringAndMinusZero,
+                                        check_bounds_flag::kAbortOnOutOfBounds,
                                     ),
+                                    check_bounds_flag::kAllow64BitBounds,
                                 ),
-                                index,
-                                length,
-                                etrue,
-                                if_true,
-                            );
-                            index = etrue;
-                        }
+                            ),
+                            index,
+                            length,
+                            etrue,
+                            if_true,
+                        );
+                        index = etrue;
                     }
                     // Perform the actual load
                     etrue = TFGraph::NewNode_Node_ptr_8d33(
@@ -7254,6 +7163,7 @@ impl JSNativeContextSpecialization {
                         control,
                     );
                 } else {
+                    // Perform the actual load.
                     effect = TFGraph::NewNode_Node_ptr_8d33(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::LoadTypedElement(
@@ -7275,46 +7185,34 @@ impl JSNativeContextSpecialization {
             }
             access_mode::kStore => {
                 if external_array_type == kExternalBigInt64Array || external_array_type == kExternalBigUint64Array {
-                    {
-                        let mut t_20 = rt::room!(FeedbackSource);
-                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            SimplifiedOperatorBuilder::SpeculativeToBigInt(
-                                Self::simplified(this),
-                                big_int_operation_hint::kBigInt,
-                                {
-                                    t_20 = FeedbackSource::new();
-                                    &raw const t_20
-                                },
-                            ),
-                            value,
-                            effect,
-                            control,
-                        );
-                        value = effect;
-                    }
+                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                        Self::graph(this),
+                        SimplifiedOperatorBuilder::SpeculativeToBigInt(
+                            Self::simplified(this),
+                            big_int_operation_hint::kBigInt,
+                            &FeedbackSource::new(),
+                        ),
+                        value,
+                        effect,
+                        control,
+                    );
+                    value = effect;
                 } else {
                     // Ensure that the {value} is actually a Number or an Oddball,
                     // and truncate it to a Number appropriately.
                     // TODO(panq): Eliminate the deopt loop introduced by the speculation.
-                    {
-                        let mut t_21 = rt::room!(FeedbackSource);
-                        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                            Self::graph(this),
-                            SimplifiedOperatorBuilder::SpeculativeToNumber(
-                                Self::simplified(this),
-                                number_operation_hint::kNumberOrOddball,
-                                {
-                                    t_21 = FeedbackSource::new();
-                                    &raw const t_21
-                                },
-                            ),
-                            value,
-                            effect,
-                            control,
-                        );
-                        value = effect;
-                    }
+                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                        Self::graph(this),
+                        SimplifiedOperatorBuilder::SpeculativeToNumber(
+                            Self::simplified(this),
+                            number_operation_hint::kNumberOrOddball,
+                            &FeedbackSource::new(),
+                        ),
+                        value,
+                        effect,
+                        control,
+                    );
+                    value = effect;
                 }
                 // Introduce the appropriate truncation for {value}. Currently we
                 // only need to do this for ClamedUint8Array {receiver}s, as the
@@ -7328,6 +7226,8 @@ impl JSNativeContextSpecialization {
                     );
                 }
                 if situation == kHandleOOB_SmiAndRangeCheckComputed {
+                    // We have to detect OOB stores and handle them without deopt (by
+                    // simply not performing them).
                     let branch = TFGraph::NewNode_Operator_ptr_T_Node_ptr_70::<BoolT>(
                         Self::graph(this),
                         CommonOperatorBuilder::Branch(
@@ -7348,31 +7248,25 @@ impl JSNativeContextSpecialization {
                     // protect against a potential typer bug leading to the elimination
                     // of the NumberLessThan above.
                     if FlagValues::turbo_typer_hardening.to_bool() {
-                        {
-                            let mut t_22 = rt::room!(FeedbackSource);
-                            etrue = TFGraph::NewNode_Node_ptr_7d0a(
-                                Self::graph(this),
-                                SimplifiedOperatorBuilder::CheckBounds(
-                                    Self::simplified(this),
-                                    {
-                                        t_22 = FeedbackSource::new();
-                                        &raw const t_22
-                                    },
-                                    base_op_or_T_T_62dcf(
-                                        op_or_CheckBoundsFlag(
-                                            check_bounds_flag::kConvertStringAndMinusZero,
-                                            check_bounds_flag::kAbortOnOutOfBounds,
-                                        ),
-                                        check_bounds_flag::kAllow64BitBounds,
+                        etrue = TFGraph::NewNode_Node_ptr_7d0a(
+                            Self::graph(this),
+                            SimplifiedOperatorBuilder::CheckBounds(
+                                Self::simplified(this),
+                                &FeedbackSource::new(),
+                                base_op_or_T_T_62dcf(
+                                    op_or_CheckBoundsFlag(
+                                        check_bounds_flag::kConvertStringAndMinusZero,
+                                        check_bounds_flag::kAbortOnOutOfBounds,
                                     ),
+                                    check_bounds_flag::kAllow64BitBounds,
                                 ),
-                                index,
-                                length,
-                                etrue,
-                                if_true,
-                            );
-                            index = etrue;
-                        }
+                            ),
+                            index,
+                            length,
+                            etrue,
+                            if_true,
+                        );
+                        index = etrue;
                     }
                     // Perform the actual store.
                     etrue = TFGraph::NewNode_Node_ptr_c434(
@@ -7395,6 +7289,7 @@ impl JSNativeContextSpecialization {
                         branch,
                     );
                     let efalse = effect;
+                    // Just ignore the out-of-bounds write.
                     control = TFGraph::NewNode_Node_ptr_Node_ptr(
                         Self::graph(this),
                         CommonOperatorBuilder::Merge(Self::common(this), 2),
@@ -7409,6 +7304,7 @@ impl JSNativeContextSpecialization {
                         control,
                     );
                 } else {
+                    // Perform the actual store
                     effect = TFGraph::NewNode_Node_ptr_c434(
                         Self::graph(this),
                         SimplifiedOperatorBuilder::StoreTypedElement(
@@ -7429,8 +7325,8 @@ impl JSNativeContextSpecialization {
                 if situation == kHandleOOB_SmiAndRangeCheckComputed {
                     rt::local!(assembler, JSGraphAssembler);
                     {
-                        let mut t_24 = rt::room!(JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336);
-                        rt::temp!(t_23, __Cr_optional_function_fn_e5b47);
+                        let mut t_14 = rt::room!(JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336);
+                        rt::temp!(t_13, __Cr_optional_function_fn_e5b47);
                         JSGraphAssembler::ctor(
                             assembler,
                             Self::broker(this),
@@ -7438,11 +7334,11 @@ impl JSNativeContextSpecialization {
                             Self::zone(this),
                             branch_semantics::kJS,
                             {
-                                __Cr_optional_function_fn_e5b47::__Cr_ctor_Lambda_0_Lambda_ref_389_55f60(t_23.p(), {
-                                    t_24 = JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336 { this_: this };
-                                    &raw mut t_24
+                                __Cr_optional_function_fn_e5b47::__Cr_ctor_Lambda_0_Lambda_ref_389_55f60(t_13.p(), {
+                                    t_14 = JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336 { this_: this };
+                                    &raw mut t_14
                                 });
-                                t_23.live()
+                                t_13.live()
                             },
                             false,
                         );
@@ -7450,24 +7346,24 @@ impl JSNativeContextSpecialization {
                     let _assembler_4 = rt::guard(assembler);
                     GraphAssembler::InitializeEffectControl(assembler as *mut GraphAssembler, effect, control);
                     {
-                        rt::temp!(t_25, JSGraphAssembler_IfBuilder1<Boolean, Word32T>);
-                        rt::temp!(t_26, __Cr_function_7c2b3<TNode<Boolean>>);
-                        rt::temp!(t_27, __Cr_function_7c2b3<TNode<Boolean>>);
+                        rt::temp!(t_15, JSGraphAssembler_IfBuilder1<Boolean, Word32T>);
+                        rt::temp!(t_16, __Cr_function_7c2b3<TNode<Boolean>>);
+                        rt::temp!(t_17, __Cr_function_7c2b3<TNode<Boolean>>);
                         JSGraphAssembler::MachineSelectIf_Boolean(
-                            t_25.p(),
+                            t_15.p(),
                             assembler,
                             TNode::<Word32T>::new_T::<BoolT>(check),
                         );
-                        value = JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf_Boolean }>(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::ExpectTrue(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Else_function_fn_ref_de61a(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Then_function_fn_ref_22d94(t_25.live(), {
-                            __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_ctor_Lambda_void_Lambda_647_615c8(t_26.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4339 { assembler });
-                            t_26.live()
+                        value = JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Value_74523::<{ PhiMachineRepresentationOf_Boolean }>(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::ExpectTrue(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Else_function_fn_ref_de61a(JSGraphAssembler_IfBuilder1::<Boolean, Word32T>::compiler_Then_function_fn_ref_22d94(t_15.live(), {
+                            __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_ctor_Lambda_void_Lambda_647_615c8(t_16.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4339 { assembler });
+                            t_16.live()
                         }), {
-                            __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_ctor_Lambda_void_Lambda_647_b8e5d(t_27.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4340 { assembler });
-                            t_27.live()
+                            __Cr_function_7c2b3::<TNode<Boolean>>::__Cr_ctor_Lambda_void_Lambda_647_b8e5d(t_17.p(), JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4340 { assembler });
+                            t_17.live()
                         }))).to_Node_ptr();
                     }
-                    let mut t_29 = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
-                    tuple_Node_ptr_ref_Node_ptr_ref::__Cr_op_assign_Node_ptr_Node_ptr_0_pair_Node_ptr_Node_ptr_ref_924_e7b3a(&mut tie_Node_ptr_Node_ptr(&raw mut effect, &raw mut control), &raw mut t_29);
+                    let mut t_19 = Self::ReleaseEffectAndControlFromAssembler(this, assembler);
+                    tuple_Node_ptr_ref_Node_ptr_ref::__Cr_op_assign_Node_ptr_Node_ptr_0_pair_Node_ptr_Node_ptr_ref_924_e7b3a(&mut tie_Node_ptr_Node_ptr(&raw mut effect, &raw mut control), &raw mut t_19);
                 } else {
                     // For has-property on a typed array, all we need is a bounds check.
                     value = JSGraph::TrueConstant(Self::jsgraph(this)).to_Node_ptr();
@@ -7560,6 +7456,7 @@ impl JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTyped
 }
 
 impl JSNativeContextSpecialization {
+    /// Construct appropriate subgraph to load from a String.
     pub unsafe fn BuildIndexedStringLoad(
         this: *mut Self,
         receiver: *mut Node,
@@ -7616,28 +7513,22 @@ impl JSNativeContextSpecialization {
             // NumberLessThan above.
             let mut etrue = *effect;
             if FlagValues::turbo_typer_hardening.to_bool() {
-                {
-                    let mut t_2 = rt::room!(FeedbackSource);
-                    index = TFGraph::NewNode_Node_ptr_7d0a(
-                        Self::graph(this),
-                        SimplifiedOperatorBuilder::CheckBounds(
-                            Self::simplified(this),
-                            {
-                                t_2 = FeedbackSource::new();
-                                &raw const t_2
-                            },
-                            op_or_CheckBoundsFlag(
-                                check_bounds_flag::kConvertStringAndMinusZero,
-                                check_bounds_flag::kAbortOnOutOfBounds,
-                            ),
+                index = TFGraph::NewNode_Node_ptr_7d0a(
+                    Self::graph(this),
+                    SimplifiedOperatorBuilder::CheckBounds(
+                        Self::simplified(this),
+                        &FeedbackSource::new(),
+                        op_or_CheckBoundsFlag(
+                            check_bounds_flag::kConvertStringAndMinusZero,
+                            check_bounds_flag::kAbortOnOutOfBounds,
                         ),
-                        index,
-                        length,
-                        etrue,
-                        if_true,
-                    );
-                    etrue = index;
-                }
+                    ),
+                    index,
+                    length,
+                    etrue,
+                    if_true,
+                );
+                etrue = index;
             }
             etrue = TFGraph::NewNode_Node_ptr_7d0a(
                 Self::graph(this),
@@ -7682,14 +7573,14 @@ impl JSNativeContextSpecialization {
         } else {
             // Ensure that {index} is less than {receiver} length.
             {
-                let mut t_3 = rt::room!(FeedbackSource);
+                let mut t_2 = rt::room!(FeedbackSource);
                 *effect = TFGraph::NewNode_Node_ptr_7d0a(
                     Self::graph(this),
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         {
-                            t_3 = FeedbackSource::new();
-                            &raw const t_3
+                            t_2 = FeedbackSource::new();
+                            &raw const t_2
                         },
                         Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                     ),
@@ -7719,6 +7610,7 @@ impl JSNativeContextSpecialization {
         }
     }
 
+    /// Construct appropriate subgraph to extend properties backing store.
     pub unsafe fn BuildExtendPropertiesBackingStore(
         this: *mut Self,
         map: MapRef,
@@ -7726,9 +7618,23 @@ impl JSNativeContextSpecialization {
         mut effect: *mut Node,
         control: *mut Node,
     ) -> *mut Node {
+        // TODO(bmeurer/jkummerow): Property deletions can undo map transitions
+        // while keeping the backing store around, meaning that even though the
+        // map might believe that objects have no unused property fields, there
+        // might actually be some. It would be nice to not create a new backing
+        // store in that case (i.e. when properties->length() >= new_length).
+        // However, introducing branches and Phi nodes here would make it more
+        // difficult for escape analysis to get rid of the backing stores used
+        // for intermediate states of chains of property additions. That makes
+        // it unclear what the best approach is here.
         let offset = MapRef::NextFreeFieldStorageLocation(&raw const map);
         let length =
             (offset.offset_in_words as i32).wrapping_sub(FixedArray::OffsetOfDataStart_FixedArray() / kTaggedSize);
+        // Under normal circumstances, NextFreeFieldStorageLocation()'s offset will
+        // always be larger than OFFSET_OF_DATA_START(FixedArray) / kTaggedSize.
+        // However, an attacker able to corrupt heap memory can break this invariant,
+        // in which case we'll get confused here, potentially causing a sandbox
+        // violation. This CHECK defends against that.
         let _cmp = CmpGEImpl_i32_i32(length, 0);
         rt::check!(_cmp, V8_Fatal, c"length >= 0");
         let new_length = length.wrapping_add(JSObject::kFieldsAdded);
@@ -7780,20 +7686,17 @@ impl JSNativeContextSpecialization {
                 descriptor,
                 repr,
             );
-            let value: *mut Node = {
-                let mut t_1 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_1 = AccessBuilder::ForPropertyArraySlot(i, repr, false);
-                        &raw const t_1
-                    }),
-                    properties,
-                    effect,
-                    control,
-                );
-                effect
-            };
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForPropertyArraySlot(i, repr, false),
+                ),
+                properties,
+                effect,
+                control,
+            );
+            let value = effect;
             ZoneVector_pair_Node_ptr_Representation::internal_push_back_T_687cb(
                 &raw mut values,
                 &mut pair::<*mut Node, Representation>::__Cr_new_T_T_155_a811d(value, repr),
@@ -7845,20 +7748,17 @@ impl JSNativeContextSpecialization {
                 JSGraph::ConstantNoHole(Self::jsgraph(this), base_kShift_f0bc7 as f64),
             );
         } else {
-            {
-                let mut t_2 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    Self::graph(this),
-                    SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                        t_2 = AccessBuilder::ForPropertyArrayLengthAndHash();
-                        &raw const t_2
-                    }),
-                    properties,
-                    effect,
-                    control,
-                );
-                hash = effect;
-            }
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                Self::graph(this),
+                SimplifiedOperatorBuilder::LoadField(
+                    Self::simplified(this),
+                    &AccessBuilder::ForPropertyArrayLengthAndHash(),
+                ),
+                properties,
+                effect,
+                control,
+            );
+            hash = effect;
             hash = TFGraph::NewNode_Node_ptr_Node_ptr(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::NumberBitwiseAnd(Self::simplified(this)),
@@ -7909,6 +7809,8 @@ impl JSNativeContextSpecialization {
         AllocationBuilder::Finish(&raw mut a)
     }
 
+    /// Construct appropriate subgraph to check that the {value} matches
+    /// the previously recorded {name} feedback.
     pub unsafe fn BuildCheckEqualsName(
         this: *mut Self,
         name: NameRef,
@@ -8016,6 +7918,9 @@ impl JSNativeContextSpecialization {
         }
     }
 
+    /// Checks if we can turn the hole into undefined when loading an element
+    /// from an object with one of the {receiver_maps}; sets up appropriate
+    /// code dependencies and might use the array protector cell.
     pub unsafe fn CanTreatHoleAsUndefined(this: *mut Self, receiver_maps: *const ZoneVector<MapRef>) -> bool {
         // Check if all {receiver_maps} have one of the initial Array.prototype
         // or Object.prototype objects as their prototype (in any of the current
@@ -8037,6 +7942,7 @@ impl JSNativeContextSpecialization {
         CompilationDependencies::DependOnNoElementsProtector(Self::dependencies(this))
     }
 
+    /// Try to infer maps for the given {object} at the current {effect}.
     pub unsafe fn InferMaps(
         this: *const Self,
         object: *mut Node,
@@ -8078,6 +7984,8 @@ impl JSNativeContextSpecialization {
         false
     }
 
+    /// Try to infer a root map for the {object} independent of the current program
+    /// location.
     pub unsafe fn InferRootMap(this: *const Self, object: *mut Node) -> OptionalRef<MapRef> {
         let m = HeapObjectMatcher::new(object);
         if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base) {
@@ -8098,23 +8006,17 @@ impl JSNativeContextSpecialization {
         mut effect: *mut Node,
         control: *mut Node,
     ) -> *mut Node {
-        let map: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForMap(
-                        kMapWriteBarrier,
-                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
-                    );
-                    &raw const t_1
-                }),
-                object,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(
+                Self::simplified(this),
+                &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)),
+            ),
+            object,
+            effect,
+            control,
+        );
+        let map = effect;
         TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             Self::graph(this),
             SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForMapPrototype()),
@@ -8174,10 +8076,10 @@ impl JSNativeContextSpecialization {
     }
 }
 
-// Specializes a given JSGraph to a given native context, potentially constant
-// folding some {LoadGlobal} nodes or strength reducing some {StoreGlobal}
-// nodes.  And also specializes {LoadNamed} and {SetNamedProperty} nodes
-// according to type feedback (if available).
+/// Specializes a given JSGraph to a given native context, potentially constant
+/// folding some {LoadGlobal} nodes or strength reducing some {StoreGlobal}
+/// nodes.  And also specializes {LoadNamed} and {SetNamedProperty} nodes
+/// according to type feedback (if available).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSNativeContextSpecialization {
@@ -8232,7 +8134,7 @@ impl JSNativeContextSpecialization {
     }
 }
 
-// Flags that control the mode of operation.
+/// Flags that control the mode of operation.
 pub type JSNativeContextSpecialization_Flag = u32;
 impl JSNativeContextSpecialization {
     pub const kNoFlags: JSNativeContextSpecialization_Flag = 0;
@@ -8242,7 +8144,7 @@ impl JSNativeContextSpecialization {
     pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"JSNativeContextSpecialization".as_ptr() }
 }
 
-// A triple of nodes that represents a continuation.
+/// A triple of nodes that represents a continuation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSNativeContextSpecialization_ValueEffectControl {
@@ -8267,9 +8169,9 @@ impl JSNativeContextSpecialization_ValueEffectControl {
     pub unsafe fn control(this: *const Self) -> *mut Node { (*this).control_ }
 }
 
-// Checks if we know at compile time that the {receiver} either definitely
-// has the {prototype} in it's prototype chain, or the {receiver} definitely
-// doesn't have the {prototype} in it's prototype chain.
+/// Checks if we know at compile time that the {receiver} either definitely
+/// has the {prototype} in it's prototype chain, or the {receiver} definitely
+/// doesn't have the {prototype} in it's prototype chain.
 pub type JSNativeContextSpecialization_InferHasInPrototypeChainResult = u32;
 impl JSNativeContextSpecialization {
     pub const kIsInPrototypeChain: JSNativeContextSpecialization_InferHasInPrototypeChainResult = 0;

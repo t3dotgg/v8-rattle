@@ -18,13 +18,13 @@ impl Flags<u32, u32> {
     #[inline]
     pub unsafe fn op_eq_FunctionFlag(self, flag: Function_FunctionFlag) -> bool { self.mask_ == flag }
 
-    // Sets or clears given flag.
+    /// Sets or clears given flag.
     #[inline]
     pub unsafe fn set_FunctionFlag(this: *mut Self, flag: Function_FunctionFlag, value: bool) -> *mut Self {
         Self::set_Flags_FunctionFlag_u32_ref(this, &Self::base_new_T_a7beb(flag), value)
     }
 
-    // Sets or clears given flags.
+    /// Sets or clears given flags.
     #[inline]
     pub unsafe fn set_Flags_FunctionFlag_u32_ref(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
         if value {

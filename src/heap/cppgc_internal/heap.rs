@@ -35,6 +35,12 @@ use crate::src::heap::cppgc_internal::sweeper::Sweeper;
 use crate::src::heap::cppgc_internal::unmarker::SequentialUnmarker;
 
 impl crate::include::cppgc::heap::Heap {
+    /// *
+    /// Creates a new heap that can be used for object allocation.
+    ///
+    /// \param platform implemented and provided by the embedder.
+    /// \param options HeapOptions specifying various properties for the Heap.
+    /// \returns a new Heap instance.
     pub unsafe fn Create(
         mut platform: shared_ptr<Platform, *mut Platform>,
         options: *mut Heap_HeapOptions,
@@ -43,6 +49,14 @@ impl crate::include::cppgc::heap::Heap {
         __Cr_unique_ptr_Heap_f7447::new_Heap_a6d6(&mut rt::scoped(make_unique_Heap_4c63(&raw mut platform, options)).0)
     }
 
+    /// *
+    /// Forces garbage collection.
+    ///
+    /// \param source String specifying the source (or caller) triggering a
+    ///  forced garbage collection.
+    /// \param reason String specifying the reason for the forced garbage
+    ///  collection.
+    /// \param stack_state The embedder stack state, see StackState.
     pub unsafe fn ForceGarbageCollectionSlow(
         this: *mut Self,
         source: *const i8,
@@ -62,10 +76,16 @@ impl crate::include::cppgc::heap::Heap {
         );
     }
 
+    /// *
+    /// \returns the opaque handle for allocating objects using
+    /// `MakeGarbageCollected()`.
     pub unsafe fn GetAllocationHandle(this: *mut Self) -> *mut AllocationHandle {
         HeapBase::object_allocator(Heap::internal_From_Heap_ptr_ec67b(this) as *mut HeapBase) as *mut AllocationHandle
     }
 
+    /// *
+    /// \returns the opaque heap handle which may be used to refer to this heap in
+    ///  other APIs. Valid as long as the underlying `Heap` is alive.
     pub unsafe fn GetHeapHandle(this: *mut Self) -> *mut HeapHandle {
         &raw mut (*Heap::internal_From_Heap_ptr_ec67b(this)).base_HeapBase.base_HeapHandle
     }

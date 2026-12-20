@@ -85,45 +85,45 @@ impl<Trait: Copy> MemoryController<Trait> {
         factor
     }
 
-    // Given GC speed in bytes per ms, the allocation throughput in bytes per ms
-    // (mutator speed), this function returns the heap growing factor that will
-    // achieve the target_mutator_utilization_ if the GC speed and the mutator speed
-    // remain the same until the next GC.
-    //
-    // For a fixed time-frame T = TM + TG, the mutator utilization is the ratio
-    // TM / (TM + TG), where TM is the time spent in the mutator and TG is the
-    // time spent in the garbage collector.
-    //
-    // Let MU be target_mutator_utilization_, the desired mutator utilization for
-    // the time-frame from the end of the current GC to the end of the next GC.
-    // Based on the MU we can compute the heap growing factor F as
-    //
-    // F = R * (1 - MU) / (R * (1 - MU) - MU), where R = gc_speed / mutator_speed.
-    //
-    // This formula can be derived as follows.
-    //
-    // F = Limit / Live by definition, where the Limit is the allocation limit,
-    // and the Live is size of live objects.
-    // Let’s assume that we already know the Limit. Then:
-    //   TG = Limit / gc_speed
-    //   TM = (TM + TG) * MU, by definition of MU.
-    //   TM = TG * MU / (1 - MU)
-    //   TM = Limit *  MU / (gc_speed * (1 - MU))
-    // On the other hand, if the allocation throughput remains constant:
-    //   Limit = Live + TM * allocation_throughput = Live + TM * mutator_speed
-    // Solving it for TM, we get
-    //   TM = (Limit - Live) / mutator_speed
-    // Combining the two equation for TM:
-    //   (Limit - Live) / mutator_speed = Limit * MU / (gc_speed * (1 - MU))
-    //   (Limit - Live) = Limit * MU * mutator_speed / (gc_speed * (1 - MU))
-    // substitute R = gc_speed / mutator_speed
-    //   (Limit - Live) = Limit * MU  / (R * (1 - MU))
-    // substitute F = Limit / Live
-    //   F - 1 = F * MU  / (R * (1 - MU))
-    //   F - F * MU / (R * (1 - MU)) = 1
-    //   F * (1 - MU / (R * (1 - MU))) = 1
-    //   F * (R * (1 - MU) - MU) / (R * (1 - MU)) = 1
-    //   F = R * (1 - MU) / (R * (1 - MU) - MU)
+    /// Given GC speed in bytes per ms, the allocation throughput in bytes per ms
+    /// (mutator speed), this function returns the heap growing factor that will
+    /// achieve the target_mutator_utilization_ if the GC speed and the mutator speed
+    /// remain the same until the next GC.
+    ///
+    /// For a fixed time-frame T = TM + TG, the mutator utilization is the ratio
+    /// TM / (TM + TG), where TM is the time spent in the mutator and TG is the
+    /// time spent in the garbage collector.
+    ///
+    /// Let MU be target_mutator_utilization_, the desired mutator utilization for
+    /// the time-frame from the end of the current GC to the end of the next GC.
+    /// Based on the MU we can compute the heap growing factor F as
+    ///
+    /// F = R * (1 - MU) / (R * (1 - MU) - MU), where R = gc_speed / mutator_speed.
+    ///
+    /// This formula can be derived as follows.
+    ///
+    /// F = Limit / Live by definition, where the Limit is the allocation limit,
+    /// and the Live is size of live objects.
+    /// Let’s assume that we already know the Limit. Then:
+    ///   TG = Limit / gc_speed
+    ///   TM = (TM + TG) * MU, by definition of MU.
+    ///   TM = TG * MU / (1 - MU)
+    ///   TM = Limit *  MU / (gc_speed * (1 - MU))
+    /// On the other hand, if the allocation throughput remains constant:
+    ///   Limit = Live + TM * allocation_throughput = Live + TM * mutator_speed
+    /// Solving it for TM, we get
+    ///   TM = (Limit - Live) / mutator_speed
+    /// Combining the two equation for TM:
+    ///   (Limit - Live) / mutator_speed = Limit * MU / (gc_speed * (1 - MU))
+    ///   (Limit - Live) = Limit * MU * mutator_speed / (gc_speed * (1 - MU))
+    /// substitute R = gc_speed / mutator_speed
+    ///   (Limit - Live) = Limit * MU  / (R * (1 - MU))
+    /// substitute F = Limit / Live
+    ///   F - 1 = F * MU  / (R * (1 - MU))
+    ///   F - F * MU / (R * (1 - MU)) = 1
+    ///   F * (1 - MU / (R * (1 - MU))) = 1
+    ///   F * (R * (1 - MU) - MU) / (R * (1 - MU)) = 1
+    ///   F = R * (1 - MU) / (R * (1 - MU) - MU)
     pub unsafe fn DynamicGrowingFactor(
         mut gc_speed: __Cr_optional_15d95<f64>,
         mutator_speed: f64,
@@ -418,9 +418,9 @@ impl HeapLimits {
         }
     }
 
-    // When old generation allocation limit is not configured (before the first full
-    // GC), this method shrinks the initial very large old generation size. This
-    // method can only shrink allocation limits but not increase it again.
+    /// When old generation allocation limit is not configured (before the first full
+    /// GC), this method shrinks the initial very large old generation size. This
+    /// method can only shrink allocation limits but not increase it again.
     pub unsafe fn ShrinkAllocationLimitIfNotConfigured(
         this: *mut Self,
         old_generation_consumed: usize,
@@ -451,6 +451,7 @@ impl HeapLimits {
         );
     }
 
+    /// Sets allocation limits for both old generation and the global heap.
     pub unsafe fn SetAllocationLimit(
         this: *mut Self,
         new_old_generation_allocation_limit: usize,
@@ -504,6 +505,8 @@ impl HeapLimits {
         }
     }
 
+    /// Sets max/min old generation size and computes the new global heap limit
+    /// from it.
     pub unsafe fn SetMinimumSizes(this: *mut Self, min_old_generation_size: usize, physical_memory: usize) {
         (*this).min_old_generation_size_ = min_old_generation_size;
         (*this).min_global_memory_size_ = Self::GlobalMemorySizeFromV8Size((*this).min_old_generation_size_);
@@ -540,10 +543,13 @@ impl HeapLimits {
         );
     }
 
+    /// Returns the size of objects in old generation after the last MarkCompact
+    /// GC.
     pub unsafe fn OldGenerationConsumedBytesAtLastGC(this: *const Self) -> usize {
         (*this).old_generation_size_at_last_gc_.wrapping_add((*this).old_generation_wasted_at_last_gc_)
     }
 
+    /// Returns the global amount of bytes after the last MarkCompact GC.
     pub unsafe fn GlobalConsumedBytesAtLastGC(this: *const Self) -> usize {
         Self::OldGenerationConsumedBytesAtLastGC(this)
             .wrapping_add((*this).embedder_size_at_last_gc_)
@@ -667,43 +673,43 @@ pub struct HeapLimits {
     pub heap_: *mut Heap,
     pub initial_max_old_generation_size_: usize,
     pub initial_old_generation_size_: usize,
-    // Before the first full GC the old generation allocation limit is considered
-    // to be *not* configured (unless initial limits were provided by the
-    // embedder, see below). In this mode V8 starts with a very large old
-    // generation allocation limit initially. Minor GCs may then shrink this
-    // initial limit down until the first full GC computes a proper old generation
-    // allocation limit in Heap::RecomputeLimits. The old generation allocation
-    // limit is then considered to be configured for all subsequent GCs. After the
-    // first full GC this field is only ever reset for top context disposals.
+    /// Before the first full GC the old generation allocation limit is considered
+    /// to be *not* configured (unless initial limits were provided by the
+    /// embedder, see below). In this mode V8 starts with a very large old
+    /// generation allocation limit initially. Minor GCs may then shrink this
+    /// initial limit down until the first full GC computes a proper old generation
+    /// allocation limit in Heap::RecomputeLimits. The old generation allocation
+    /// limit is then considered to be configured for all subsequent GCs. After the
+    /// first full GC this field is only ever reset for top context disposals.
     pub using_initial_limit_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // Full garbage collections can be skipped if the old generation size
-    // is below this threshold.
+    /// Full garbage collections can be skipped if the old generation size
+    /// is below this threshold.
     pub min_old_generation_size_: usize,
-    // If the old generation size exceeds this limit, then V8 will
-    // crash with out-of-memory error.
+    /// If the old generation size exceeds this limit, then V8 will
+    /// crash with out-of-memory error.
     pub max_old_generation_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // TODO(mlippautz): Clarify whether this should take some embedder
-    // configurable limit into account.
+    /// TODO(mlippautz): Clarify whether this should take some embedder
+    /// configurable limit into account.
     pub min_global_memory_size_: usize,
     pub max_global_memory_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // The size of objects in old generation after the last MarkCompact GC.
+    /// The size of objects in old generation after the last MarkCompact GC.
     pub old_generation_size_at_last_gc_: usize,
-    // The wasted bytes in old generation after the last MarkCompact GC.
+    /// The wasted bytes in old generation after the last MarkCompact GC.
     pub old_generation_wasted_at_last_gc_: usize,
-    // The size of embedder memory after the last MarkCompact GC.
+    /// The size of embedder memory after the last MarkCompact GC.
     pub embedder_size_at_last_gc_: usize,
-    // The size of combined young, old and embedder objects after the last
-    // MarkCompact GC, excluding external memory. This is used to estimate the
-    // relative cost of a Full GC.
+    /// The size of combined young, old and embedder objects after the last
+    /// MarkCompact GC, excluding external memory. This is used to estimate the
+    /// relative cost of a Full GC.
     pub total_size_excluding_external_at_last_gc_: usize,
-    // Caches the amount of external memory registered at the last MC.
+    /// Caches the amount of external memory registered at the last MC.
     pub external_memory_low_since_last_gc_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // The limit when to trigger memory pressure from the API.
+    /// The limit when to trigger memory pressure from the API.
     pub external_memory_limit_for_interrupt_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Limit that triggers a global GC on the next (normally caused) GC.  This
-    // is checked when we have already decided to do a GC to help determine
-    // which collector to invoke, before expanding a paged space in the old
-    // generation and on every allocation in large object space.
+    /// Limit that triggers a global GC on the next (normally caused) GC.  This
+    /// is checked when we have already decided to do a GC to help determine
+    /// which collector to invoke, before expanding a paged space in the old
+    /// generation and on every allocation in large object space.
     pub old_generation_allocation_limit_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub global_allocation_limit_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
@@ -733,16 +739,16 @@ impl HeapLimits {
         )
     }
 
-    // This guards against too eager finalization in small heaps.
-    // The number is chosen based on v8.browsing_mobile on Nexus 7v2.
+    /// This guards against too eager finalization in small heaps.
+    /// The number is chosen based on v8.browsing_mobile on Nexus 7v2.
     pub const kMarginForSmallHeaps: usize = (32 * MB as u32) as usize;
 }
 
 pub static HeapLimits_kMarginForSmallHeaps_: rt::Const<usize> = rt::Const::new(HeapLimits::kMarginForSmallHeaps);
 
 impl HeapLimits {
-    // Overshoot margin is 50% of allocation limit or half-way to the max heap
-    // with special handling of small heaps.
+    /// Overshoot margin is 50% of allocation limit or half-way to the max heap
+    /// with special handling of small heaps.
     #[inline]
     pub unsafe fn old_generation_overshoot_margin(this: *const Self) -> usize {
         // It's possible for current size to go beyond max size, in which case the

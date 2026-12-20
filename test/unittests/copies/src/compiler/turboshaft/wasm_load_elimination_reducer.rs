@@ -150,6 +150,9 @@ impl WasmLoadEliminationReducer<EmitProjectionReducer_a2c5> {
         if (*v8_flags.p()).turboshaft_wasm_load_elimination.to_bool() {
             let ig_replacement_index = WasmLoadEliminationAnalyzer::Replacement(&raw mut (*this).analyzer_, ig_index);
             if ig_replacement_index.valid() {
+                // For struct.set, "replace with itself" is a sentinel for
+                // "unreachable", and those are the only replacements we schedule for
+                // this operation.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_4d23>>::turboshaft_Unreachable_1663f(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_d259>(this))
                         .base_GraphVisitor_4c4c

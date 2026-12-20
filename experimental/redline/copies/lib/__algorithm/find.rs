@@ -27,7 +27,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
-// generic implementation
+/// generic implementation
 #[inline]
 pub unsafe fn __find_generic_const_string_ptr_7c73(
     __first: *const string,
@@ -135,7 +135,7 @@ pub unsafe fn __find_string_view_ptr_f413(
     __find_generic_string_view_ptr_1e0d(__first, __last, __value, __proj)
 }
 
-// trivially equality comparable implementations
+/// trivially equality comparable implementations
 #[inline]
 pub unsafe fn __find_u32_u32___identity_0(
     __first: *mut u32,
@@ -143,6 +143,8 @@ pub unsafe fn __find_u32_u32___identity_0(
     __value: u32,
     p4: __identity,
 ) -> *mut u32 {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let ret_ = __constexpr_wmemchr_u32_u32(__first, __value, rt::ptr_diff(__last, __first) as usize);
     if !ret_.is_null() {
         return ret_;
@@ -150,7 +152,7 @@ pub unsafe fn __find_u32_u32___identity_0(
     __last
 }
 
-// public API
+/// public API
 #[inline]
 pub unsafe fn find_const_string_view_ptr_string(
     __first: *const basic_string_view<i8, char_traits_i8>,

@@ -80,6 +80,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
+/// This test fails if properties on the prototype of the global object appear
+/// as declared globals.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalObjectTest_StrictUndeclaredGlobalVariable_Test {
@@ -124,6 +126,8 @@ impl GlobalObjectTest_StrictUndeclaredGlobalVariable_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const GlobalObjectTest_StrictUndeclaredGlobalVariable_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test fails if properties on the prototype of the global object appear
+        // as declared globals.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -423,6 +427,7 @@ impl GlobalObjectTest_KeysGlobalObject_Regress2764_Test {
         );
         let _cmp = CmpLTImpl_u32_u32(2, Array::Length(Local::<Array>::op_arrow(&raw const result)));
         rt::check!(_cmp, V8_Fatal, c"2u < result->Length()");
+        // Check that all elements are in the property names
         rt::check!(
             Value::IsTrue(Local::<Value>::op_arrow(
                 &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
@@ -640,6 +645,7 @@ impl GlobalObjectTest_KeysGlobalObject_SetPrototype_Test {
                 ),
             ),
         ));
+        // List all entries from global2.
         rt::check!(
             Value::IsTrue(Local::<Value>::op_arrow(
                 &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(

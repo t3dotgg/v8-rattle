@@ -115,6 +115,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 };
 
 impl YoungGenerationRootMarkingVisitor {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn VisitRootPointer(this: *mut Self, root: Root, description: *const i8, p: FullObjectSlot) {
         Self::VisitPointersImpl_FullObjectSlot(this, root, p, p.base.internal_op_add_u32_const_8235e(1));
@@ -533,6 +535,10 @@ impl YoungGenerationRememberedSetsMarkingWorklist_MarkingItem {
     }
 }
 
+// =============================================================================
+// MinorMarkSweepCollector
+// =============================================================================
+
 pub unsafe fn EstimateMaxNumberOfRemeberedSets(heap: *mut Heap) -> i32 {
     // old space, lo space, trusted space and trusted lo space can have a maximum
     // of two remembered sets (OLD_TO_NEW and OLD_TO_NEW_BACKGROUND).
@@ -552,7 +558,6 @@ pub unsafe fn EstimateMaxNumberOfRemeberedSets(heap: *mut Heap) -> i32 {
 }
 
 impl YoungGenerationRememberedSetsMarkingWorklist {
-    // static
     pub unsafe fn CollectItems(ret: *mut vector_MarkingItem, heap: *mut Heap) {
         *ret = vector_MarkingItem::new();
         let _items = rt::guard(ret);
@@ -717,6 +722,7 @@ impl MinorMarkSweepCollector {
         (*this).gc_finalization_requested_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
     }
 
+    /// Perform Wrapper Tracing if in use.
     pub unsafe fn PerformWrapperTracing(this: *mut Self) {
         let _gc_tracer_scope0 = rt::scoped(GCTracer_Scope::new(
             Heap::tracer((*this).heap_),
@@ -767,6 +773,8 @@ impl MinorMarkSweepCollector {
     }
 
     pub unsafe fn StartMarking(this: *mut Self, force_use_background_threads: bool) {
+        // The state for background thread is saved here and maintained for the whole
+        // GC cycle. Both CppHeap and regular V8 heap will refer to this flag.
         rt::check!(
             !(*this).use_background_threads_in_cycle_.base.base.base.base.base.__Cr_has_value_const_bef97(),
             V8_Fatal,
@@ -1235,6 +1243,7 @@ impl MinorMarkSweepCollector {
         // CppGC starts parallel marking tasks that will trace TracedReferences.
         CppHeap::EnterFinalPause(CppHeap::From(Heap::cpp_heap((*this).heap_)), (*(*this).heap_).embedder_stack_state_);
         {
+            // Mark the transitive closure in parallel.
             let _gc_tracer_scope12 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer((*this).heap_),
                 GCTracer_Scope::MINOR_MS_MARK_CLOSURE_PARALLEL,
@@ -1427,8 +1436,8 @@ impl MinorMarkSweepCollector {
 pub static MinorMarkSweepCollector_TraceFragmentation_free_size_class_limits: rt::Const<__Cr_array_b7f31<usize, 4>> =
     rt::Const::new(__Cr_array_b7f31::<usize, 4> { __elems_: [0, 1024, 2048, 4096] });
 
-// NewSpacePages with more live bytes than this threshold qualify for fast
-// evacuation.
+/// NewSpacePages with more live bytes than this threshold qualify for fast
+/// evacuation.
 pub unsafe fn NewSpacePageEvacuationThreshold() -> isize {
     (((*v8_flags.p()).minor_ms_page_promotion_threshold.to_i32() as usize)
         .wrapping_mul(MemoryChunkLayout::AllocatableMemoryInDataPage())
@@ -1478,6 +1487,8 @@ impl MinorMarkSweepCollector {
             callback,
             FREE_EMPTY_BUCKETS,
         );
+        // SURVIVOR_TO_EXTERNAL_POINTER remembered set will be freed later by the
+        // sweeper.
     }
 }
 
@@ -1507,6 +1518,8 @@ impl MinorMarkSweepCollector_EvacuateExternalPointerReferencesDuringSweeping_Lam
 }
 
 impl MinorMarkSweepCollector {
+    /// 'StartSweepNewSpace' and 'SweepNewLargeSpace' return true if any pages were
+    /// promoted.
     pub unsafe fn StartSweepNewSpace(this: *mut Self) -> bool {
         let _gc_tracer_scope15 = rt::scoped(GCTracer_Scope::new(
             Heap::tracer((*this).heap_),
@@ -1859,7 +1872,7 @@ impl YoungGenerationRootMarkingVisitor {
     pub unsafe fn collector(this: *const Self) -> GarbageCollector { garbage_collector::MINOR_MARK_SWEEPER }
 }
 
-// Collector for young-generation only.
+/// Collector for young-generation only.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinorMarkSweepCollector {

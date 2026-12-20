@@ -71,7 +71,7 @@ impl AlignedSlotAllocatorUnitTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 
-    // Helper method to test AlignedSlotAllocator::Allocate.
+    /// Helper method to test AlignedSlotAllocator::Allocate.
     #[inline]
     pub unsafe fn Allocate(this: *mut Self, size: i32, expected: i32) {
         let next = AlignedSlotAllocator::NextSlot(&raw const (*this).allocator_, size);
@@ -187,7 +187,7 @@ impl AlignedSlotAllocatorUnitTest {
         }
     }
 
-    // Helper method to test AlignedSlotAllocator::AllocateUnaligned.
+    /// Helper method to test AlignedSlotAllocator::AllocateUnaligned.
     #[inline]
     pub unsafe fn AllocateUnaligned(
         this: *mut Self,
@@ -1525,6 +1525,7 @@ impl AlignedSlotAllocatorUnitTest_Size_Test {
                 }
             }
         }
+        // Allocate should consume fragment.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1552,6 +1553,7 @@ impl AlignedSlotAllocatorUnitTest_Size_Test {
                 }
             }
         }
+        // Size should still be 4.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1738,6 +1740,7 @@ impl AlignedSlotAllocatorUnitTest_Align_Test {
         }
         // Allocate 1 to become misaligned.
         AlignedSlotAllocatorUnitTest::Allocate(this as *mut AlignedSlotAllocatorUnitTest, 1, 0);
+        // 4-align.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1875,6 +1878,7 @@ impl AlignedSlotAllocatorUnitTest_Align_Test {
         }
         // Allocate 2 to become misaligned.
         AlignedSlotAllocatorUnitTest::Allocate(this as *mut AlignedSlotAllocatorUnitTest, 2, 4);
+        // 4-align.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2010,6 +2014,7 @@ impl AlignedSlotAllocatorUnitTest_Align_Test {
                 }
             }
         }
+        // No change when we're already aligned.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(

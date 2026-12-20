@@ -172,8 +172,8 @@ impl internal_OnCallSpec_fn_75868 {
         tuple_Matcher_Isolate_ptr::__Cr_dtor_1f48e(&raw mut (*this).matchers_);
     }
 
-    // Constructs an OnCallSpec object from the information inside
-    // the parenthesis of an ON_CALL() statement.
+    /// Constructs an OnCallSpec object from the information inside
+    /// the parenthesis of an ON_CALL() statement.
     #[inline]
     pub unsafe fn ctor_tuple_Matcher_Isolate_ptr_ref(
         this: *mut Self,
@@ -187,7 +187,7 @@ impl internal_OnCallSpec_fn_75868 {
         (*this).action_ = testing_Action_fn_ac875::testing_new_41598();
     }
 
-    // Implements the .WillByDefault() clause.
+    /// Implements the .WillByDefault() clause.
     #[inline]
     pub unsafe fn internal_WillByDefault_Action_fn_ref_584c2(
         this: *mut Self,
@@ -306,7 +306,7 @@ impl internal_OnCallSpec_fn_b8747 {
         this
     }
 
-    // Returns true if and only if the given arguments match the matchers.
+    /// Returns true if and only if the given arguments match the matchers.
     #[inline]
     pub unsafe fn Matches_tuple_Isolate_ptr_Local_Object_ref(
         this: *const Self,
@@ -553,7 +553,8 @@ impl internal_OnCallSpec_fn_ae9c5 {
     }
 }
 
-// Implements an expectation for the given function type.
+/// Implements an expectation for the given function type.
+/// class TypedExpectation
 pub static internal_TypedExpectation_fn_VTABLE_e6050: rt::Const<(
     rt::VTable<internal_TypedExpectation_fn_vtable_874ee>,
 )> = rt::Const::new((rt::VTable {
@@ -850,8 +851,8 @@ impl internal_TypedExpectation_fn_0a38c {
         ExpectationBase::dtor(this as *mut ExpectationBase);
     }
 
-    // Preferred, type-safe overload: consume anything that can be directly
-    // converted to a OnceAction, except for Action<F> objects themselves.
+    /// Preferred, type-safe overload: consume anything that can be directly
+    /// converted to a OnceAction, except for Action<F> objects themselves.
     #[inline]
     pub unsafe fn internal_WillOnce_OnceAction_fn_dcd62(
         this: *mut Self,
@@ -860,26 +861,22 @@ impl internal_TypedExpectation_fn_0a38c {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a WillOnce action will not be called more
         // than once.
-        {
-            rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_4dfde);
-            rt::temp!(t_1, testing_Action_fn_ac875);
-            testing_Action_fn_ac875::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_c2fbc(t_1.p(), {
-                *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_4dfde {
-                    once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_946b0(
-                        once_action,
-                    ),
-                };
-                t_2.live()
-            });
-            Self::internal_WillOnce_void_Action_fn_1018_828e2(this, t_1.live())
-        }
+        rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_4dfde);
+        rt::temp!(t_1, testing_Action_fn_ac875);
+        testing_Action_fn_ac875::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_c2fbc(t_1.p(), {
+            *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_4dfde {
+                once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_946b0(once_action),
+            };
+            t_2.live()
+        });
+        Self::internal_WillOnce_void_Action_fn_1018_828e2(this, t_1.live())
     }
 
-    // Fallback overload: accept Action<F> objects and those actions that define
-    // `operator Action<F>` but not `operator OnceAction<F>`.
-    //
-    // This is templated in order to cause the overload above to be preferred
-    // when the input is convertible to either type.
+    /// Fallback overload: accept Action<F> objects and those actions that define
+    /// `operator Action<F>` but not `operator OnceAction<F>`.
+    ///
+    /// This is templated in order to cause the overload above to be preferred
+    /// when the input is convertible to either type.
     #[inline]
     pub unsafe fn internal_WillOnce_void_Action_fn_1018_828e2(
         this: *mut Self,
@@ -917,8 +914,8 @@ impl internal_TypedExpectation_fn_0a38c {
         this
     }
 
-    // If this mock method has an extra matcher (i.e. .With(matcher)),
-    // describes it to the ostream.
+    /// If this mock method has an extra matcher (i.e. .With(matcher)),
+    /// describes it to the ostream.
     #[inline]
     pub unsafe fn internal_MaybeDescribeExtraMatcherTo_ostream_ptr_9b044(this: *mut Self, os: *mut ostream) {
         if (*this).base.extra_matcher_specified_ {
@@ -931,8 +928,8 @@ impl internal_TypedExpectation_fn_0a38c {
         }
     }
 
-    // Returns an Expectation object that references and co-owns this
-    // expectation.
+    /// Returns an Expectation object that references and co-owns this
+    /// expectation.
     #[inline]
     pub unsafe fn internal_GetHandle_907e3(ret: *mut Expectation, this: *mut Self) {
         UntypedFunctionMockerBase::GetHandleOf(
@@ -990,22 +987,15 @@ impl internal_TypedExpectation_fn_4ad7a {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a WillOnce action will not be called more
         // than once.
-        {
-            rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_7c2b3<usize>>);
-            rt::temp!(t_1, Action<__Cr_function_7c2b3<usize>>);
-            Action::<__Cr_function_7c2b3<usize>>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_1f8ff(
-                t_1.p(),
-                {
-                    *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_7c2b3<usize>> {
-                        once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_4b418(
-                            once_action,
-                        ),
-                    };
-                    t_2.live()
-                },
-            );
-            Self::internal_WillOnce_void_Action_fn_1018_cf3c4(this, t_1.live())
-        }
+        rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_7c2b3<usize>>);
+        rt::temp!(t_1, Action<__Cr_function_7c2b3<usize>>);
+        Action::<__Cr_function_7c2b3<usize>>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_1f8ff(t_1.p(), {
+            *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_7c2b3<usize>> {
+                once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_4b418(once_action),
+            };
+            t_2.live()
+        });
+        Self::internal_WillOnce_void_Action_fn_1018_cf3c4(this, t_1.live())
     }
 
     #[inline]
@@ -1046,7 +1036,7 @@ impl internal_TypedExpectation_fn_4ad7a {
         this
     }
 
-    // Implements the .WillRepeatedly() clause.
+    /// Implements the .WillRepeatedly() clause.
     #[inline]
     pub unsafe fn internal_WillRepeatedly_Action_fn_ref_ff0c5(
         this: *mut Self,
@@ -1170,19 +1160,15 @@ impl internal_TypedExpectation_fn_40b6e {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a WillOnce action will not be called more
         // than once.
-        {
-            rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_ccfbc>);
-            rt::temp!(t_1, Action<__Cr_function_fn_ccfbc>);
-            Action::<__Cr_function_fn_ccfbc>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_ee01e(t_1.p(), {
-                *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_ccfbc> {
-                    once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_44c25(
-                        once_action,
-                    ),
-                };
-                t_2.live()
-            });
-            Self::internal_WillOnce_void_Action_fn_1018_b45c9(this, t_1.live())
-        }
+        rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_ccfbc>);
+        rt::temp!(t_1, Action<__Cr_function_fn_ccfbc>);
+        Action::<__Cr_function_fn_ccfbc>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_ee01e(t_1.p(), {
+            *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_ccfbc> {
+                once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_44c25(once_action),
+            };
+            t_2.live()
+        });
+        Self::internal_WillOnce_void_Action_fn_1018_b45c9(this, t_1.live())
     }
 
     #[inline]
@@ -1290,7 +1276,11 @@ impl internal_TypedExpectation_fn_40b6e {
         );
     }
 
-    // Returns true if and only if this expectation matches the given arguments.
+    // The following methods will be called only after the EXPECT_CALL()
+    // statement finishes and when the current thread holds
+    // g_gmock_mutex.
+
+    /// Returns true if and only if this expectation matches the given arguments.
     #[inline]
     pub unsafe fn Matches_tuple_Isolate_ptr_Local_Object_ref(
         this: *const Self,
@@ -1304,8 +1294,8 @@ impl internal_TypedExpectation_fn_40b6e {
             )
     }
 
-    // Returns true if and only if this expectation should handle the given
-    // arguments.
+    /// Returns true if and only if this expectation should handle the given
+    /// arguments.
     #[inline]
     pub unsafe fn ShouldHandleArguments_tuple_Isolate_ptr_Local_Object_ref(
         this: *const Self,
@@ -1322,8 +1312,8 @@ impl internal_TypedExpectation_fn_40b6e {
             && Self::Matches_tuple_Isolate_ptr_Local_Object_ref(this, args)
     }
 
-    // Describes the result of matching the arguments against this
-    // expectation to the given ostream.
+    /// Describes the result of matching the arguments against this
+    /// expectation to the given ostream.
     #[inline]
     pub unsafe fn ExplainMatchResultTo_tuple_Isolate_ptr_Local_Object_ref(
         this: *const Self,
@@ -1400,7 +1390,7 @@ impl internal_TypedExpectation_fn_40b6e {
         }
     }
 
-    // Returns the action that should be taken for the current invocation.
+    /// Returns the action that should be taken for the current invocation.
     #[inline]
     pub unsafe fn GetCurrentAction_tuple_Isolate_ptr_Local_Object_ref(
         this: *const Self,
@@ -1488,13 +1478,13 @@ impl internal_TypedExpectation_fn_40b6e {
         }
     }
 
-    // Given the arguments of a mock function call, if the call will
-    // over-saturate this expectation, returns the default action;
-    // otherwise, returns the next action in this expectation.  Also
-    // describes *what* happened to 'what', and explains *why* Google
-    // Mock does it to 'why'.  This method is not const as it calls
-    // IncrementCallCount().  A return value of NULL means the default
-    // action.
+    /// Given the arguments of a mock function call, if the call will
+    /// over-saturate this expectation, returns the default action;
+    /// otherwise, returns the next action in this expectation.  Also
+    /// describes *what* happened to 'what', and explains *why* Google
+    /// Mock does it to 'why'.  This method is not const as it calls
+    /// IncrementCallCount().  A return value of NULL means the default
+    /// action.
     #[inline]
     pub unsafe fn GetActionForArguments_tuple_Isolate_ptr_Local_Object_ref(
         this: *mut Self,
@@ -1601,19 +1591,15 @@ impl internal_TypedExpectation_fn_bd0b6 {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a WillOnce action will not be called more
         // than once.
-        {
-            rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_1027a>);
-            rt::temp!(t_1, Action<__Cr_function_fn_1027a>);
-            Action::<__Cr_function_fn_1027a>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_feb3e(t_1.p(), {
-                *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_1027a> {
-                    once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_45348(
-                        once_action,
-                    ),
-                };
-                t_2.live()
-            });
-            Self::internal_WillOnce_void_Action_fn_1018_eab35(this, t_1.live())
-        }
+        rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_1027a>);
+        rt::temp!(t_1, Action<__Cr_function_fn_1027a>);
+        Action::<__Cr_function_fn_1027a>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_feb3e(t_1.p(), {
+            *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_1027a> {
+                once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_45348(once_action),
+            };
+            t_2.live()
+        });
+        Self::internal_WillOnce_void_Action_fn_1018_eab35(this, t_1.live())
     }
 
     #[inline]
@@ -2014,19 +2000,15 @@ impl internal_TypedExpectation_fn_e88a1 {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a WillOnce action will not be called more
         // than once.
-        {
-            rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_96194>);
-            rt::temp!(t_1, Action<__Cr_function_fn_96194>);
-            Action::<__Cr_function_fn_96194>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_3eaa4(t_1.p(), {
-                *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_96194> {
-                    once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_ef07c(
-                        once_action,
-                    ),
-                };
-                t_2.live()
-            });
-            Self::internal_WillOnce_void_Action_fn_1018_e060d(this, t_1.live())
-        }
+        rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_96194>);
+        rt::temp!(t_1, Action<__Cr_function_fn_96194>);
+        Action::<__Cr_function_fn_96194>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_3eaa4(t_1.p(), {
+            *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_96194> {
+                once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_ef07c(once_action),
+            };
+            t_2.live()
+        });
+        Self::internal_WillOnce_void_Action_fn_1018_e060d(this, t_1.live())
     }
 
     #[inline]
@@ -2189,19 +2171,15 @@ impl internal_TypedExpectation_fn_51e9f {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a WillOnce action will not be called more
         // than once.
-        {
-            rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_3eedd>);
-            rt::temp!(t_1, Action<__Cr_function_fn_3eedd>);
-            Action::<__Cr_function_fn_3eedd>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_a22fd(t_1.p(), {
-                *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_3eedd> {
-                    once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_a3b1e(
-                        once_action,
-                    ),
-                };
-                t_2.live()
-            });
-            Self::internal_WillOnce_void_Action_fn_1018_ed9ac(this, t_1.live())
-        }
+        rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_3eedd>);
+        rt::temp!(t_1, Action<__Cr_function_fn_3eedd>);
+        Action::<__Cr_function_fn_3eedd>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_a22fd(t_1.p(), {
+            *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_3eedd> {
+                once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_a3b1e(once_action),
+            };
+            t_2.live()
+        });
+        Self::internal_WillOnce_void_Action_fn_1018_ed9ac(this, t_1.live())
     }
 
     #[inline]
@@ -2594,7 +2572,7 @@ impl internal_TypedExpectation_fn_e2b09 {
         ExpectationBase::dtor(this as *mut ExpectationBase);
     }
 
-    // Implements the .InSequence() clause.
+    /// Implements the .InSequence() clause.
     #[inline]
     pub unsafe fn InSequence(this: *mut Self, s: *const Sequence) -> *mut Self {
         {
@@ -2644,19 +2622,15 @@ impl internal_TypedExpectation_fn_e2b09 {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a WillOnce action will not be called more
         // than once.
-        {
-            rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_24706);
-            rt::temp!(t_1, testing_Action_fn_800e0);
-            testing_Action_fn_800e0::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_b0e1e(t_1.p(), {
-                *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_24706 {
-                    once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_ed03a(
-                        once_action,
-                    ),
-                };
-                t_2.live()
-            });
-            Self::internal_WillOnce_void_Action_fn_1018_c8687(this, t_1.live())
-        }
+        rt::temp!(t_2, internal_TypedExpectation_fn_ActionAdaptor_24706);
+        rt::temp!(t_1, testing_Action_fn_800e0);
+        testing_Action_fn_800e0::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_b0e1e(t_1.p(), {
+            *t_2.p() = internal_TypedExpectation_fn_ActionAdaptor_24706 {
+                once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_ed03a(once_action),
+            };
+            t_2.live()
+        });
+        Self::internal_WillOnce_void_Action_fn_1018_c8687(this, t_1.live())
     }
 
     #[inline]
@@ -2765,19 +2739,15 @@ impl internal_TypedExpectation_fn_f1f5f {
         // Call the overload below, smuggling the OnceAction as a copyable callable.
         // We know this is safe because a WillOnce action will not be called more
         // than once.
-        {
-            rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_d0930>);
-            rt::temp!(t_1, Action<__Cr_function_fn_d0930>);
-            Action::<__Cr_function_fn_d0930>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_9fed2(t_1.p(), {
-                *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_d0930> {
-                    once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_2be08(
-                        once_action,
-                    ),
-                };
-                t_2.live()
-            });
-            Self::internal_WillOnce_void_Action_fn_1018_e2089(this, t_1.live())
-        }
+        rt::temp!(t_2, TypedExpectation_ActionAdaptor<__Cr_function_fn_d0930>);
+        rt::temp!(t_1, Action<__Cr_function_fn_d0930>);
+        Action::<__Cr_function_fn_d0930>::testing_ctor_ActionAdaptor_void_ActionAdaptor_ref_769_9fed2(t_1.p(), {
+            *t_2.p() = TypedExpectation_ActionAdaptor::<__Cr_function_fn_d0930> {
+                once_action: __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_2be08(once_action),
+            };
+            t_2.live()
+        });
+        Self::internal_WillOnce_void_Action_fn_1018_e2089(this, t_1.live())
     }
 
     #[inline]
@@ -5306,6 +5276,7 @@ impl internal_TypedExpectation_fn_feda6 {
     }
 }
 
+/// class MockSpec
 impl rt::Destroy for MockSpec<tuple_Matcher_Isolate_ptr> {
     #[inline(always)]
     unsafe fn destroy(this: *mut MockSpec<tuple_Matcher_Isolate_ptr>) {
@@ -5322,16 +5293,16 @@ impl MockSpec<tuple_b8cb> {
     #[inline]
     pub unsafe fn internal_dtor_1202f(this: *mut Self) { tuple_b8cb::__Cr_dtor_51975(&raw mut (*this).matchers_); }
 
-    // Constructs a MockSpec object, given the function mocker object
-    // that the spec is associated with.
+    /// Constructs a MockSpec object, given the function mocker object
+    /// that the spec is associated with.
     #[inline]
     pub unsafe fn new_tuple_b8cb_ref(function_mocker: *mut FunctionMocker, matchers: *const tuple_b8cb) -> Self {
         Self { function_mocker_: function_mocker, matchers_: tuple_b8cb::new_tuple_b8cb_ref(matchers) }
     }
 
-    // Adds a new default action spec to the function mocker and returns
-    // the newly created spec. .WillByDefault() must be called on the returned
-    // object.
+    /// Adds a new default action spec to the function mocker and returns
+    /// the newly created spec. .WillByDefault() must be called on the returned
+    /// object.
     #[inline]
     pub unsafe fn internal_InternalDefaultActionSetAt_i8_ptr_i32_i8_ptr_i8_ptr_5fe11(
         this: *mut Self,
@@ -5380,8 +5351,8 @@ impl MockSpec<tuple_b8cb> {
         FunctionMocker::AddNewOnCallSpec((*this).function_mocker_, file, line, &raw const (*this).matchers_)
     }
 
-    // Adds a new expectation spec to the function mocker and returns
-    // the newly created spec.
+    /// Adds a new expectation spec to the function mocker and returns
+    /// the newly created spec.
     #[inline]
     pub unsafe fn internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f1a67(
         this: *mut Self,
@@ -6541,7 +6512,7 @@ impl MockSpec<tuple_Matcher_Node_ptr> {
     }
 }
 
-// Prints the held value as an action's result to os.
+/// Prints the held value as an action's result to os.
 pub unsafe fn PrintAsActionResult_bool(result: *const bool, os: *mut ostream) {
     op_shl_char_traits_i8_i8_ptr(os, c"\n          Returns: ".as_ptr());
     // T may be a reference type, so we don't use UniversalPrint().
@@ -6575,6 +6546,7 @@ pub unsafe fn PrintAsActionResult_usize(result: *const usize, os: *mut ostream) 
     internal_UniversalPrinter_13655::internal_Print_usize_ref_ostream_ptr_67c53(*result, os);
 }
 
+/// class FunctionMocker
 pub static internal_FunctionMocker_fn_VTABLE_3379b: rt::Const<(rt::VTable<FunctionMocker_vtable>, )> = rt::Const::new((
     rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: FunctionMocker_vtable { destroy: FunctionMocker::internal_dtor_0cef8, delete: |p0| unsafe {
         FunctionMocker::internal_dtor_0cef8(p0);
@@ -6875,9 +6847,9 @@ impl FunctionMocker {
         (*this).base.vptr = &raw const internal_FunctionMocker_fn_VTABLE_33168.0.0.slots as *const rt::Table;
     }
 
-    // The destructor verifies that all expectations on this mock
-    // function have been satisfied.  If not, it will report Google Test
-    // non-fatal failures for the violations.
+    /// The destructor verifies that all expectations on this mock
+    /// function have been satisfied.  If not, it will report Google Test
+    /// non-fatal failures for the violations.
     #[inline]
     pub unsafe fn internal_dtor_0cef8(this: *mut Self) {
         {
@@ -7177,9 +7149,9 @@ impl FunctionMocker {
         UntypedFunctionMockerBase::dtor(this as *mut UntypedFunctionMockerBase);
     }
 
-    // Returns the ON_CALL spec that matches this mock function with the
-    // given arguments; returns NULL if no matching ON_CALL is found.
-    // L = *
+    /// Returns the ON_CALL spec that matches this mock function with the
+    /// given arguments; returns NULL if no matching ON_CALL is found.
+    /// L = *
     #[inline]
     pub unsafe fn FindOnCallSpec_tuple_Isolate_ptr_Local_Object_ref(
         this: *const Self,
@@ -7351,13 +7323,13 @@ impl FunctionMocker {
         std::ptr::null::<internal_OnCallSpec_fn_ae9c5>()
     }
 
-    // Performs the default action of this mock function on the given
-    // arguments and returns the result. Asserts (or throws if
-    // exceptions are enabled) with a helpful call description if there
-    // is no valid return value. This method doesn't depend on the
-    // mutable state of this object, and thus can be called concurrently
-    // without locking.
-    // L = *
+    /// Performs the default action of this mock function on the given
+    /// arguments and returns the result. Asserts (or throws if
+    /// exceptions are enabled) with a helpful call description if there
+    /// is no valid return value. This method doesn't depend on the
+    /// mutable state of this object, and thus can be called concurrently
+    /// without locking.
+    /// L = *
     #[inline]
     pub unsafe fn internal_PerformDefaultAction_tuple_Isolate_ptr_ref_string_ref_const_d401a(
         this: *const Self,
@@ -7843,8 +7815,8 @@ impl FunctionMocker {
         Assert(DefaultValue_void::Exists(), rt::EMPTY.as_ptr(), -1, &raw const message);
     }
 
-    // Implements UntypedFunctionMockerBase::ClearDefaultActionsLocked():
-    // clears the ON_CALL()s set on this mock function.
+    /// Implements UntypedFunctionMockerBase::ClearDefaultActionsLocked():
+    /// clears the ON_CALL()s set on this mock function.
     #[inline]
     pub unsafe fn internal_ClearDefaultActionsLocked_51ccc(this: *mut Self) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
@@ -8512,9 +8484,9 @@ impl FunctionMocker {
         MutexBase::lock(g_gmock_mutex.p());
     }
 
-    // Returns the result of invoking this mock function with the given
-    // arguments.  This function can be safely called from multiple
-    // threads concurrently.
+    /// Returns the result of invoking this mock function with the given
+    /// arguments.  This function can be safely called from multiple
+    /// threads concurrently.
     #[inline]
     pub unsafe fn internal_Invoke_Isolate_ptr_fbe39(this: *mut Self, args: *mut Isolate) -> bool {
         Self::internal_InvokeWith_tuple_Isolate_ptr_ref_0e992(
@@ -8829,7 +8801,7 @@ impl FunctionMocker {
         };
     }
 
-    // Adds and returns a default action spec for this mock function.
+    /// Adds and returns a default action spec for this mock function.
     #[inline]
     pub unsafe fn AddNewOnCallSpec_tuple_Matcher_Isolate_ptr_ref(
         this: *mut Self,
@@ -8874,7 +8846,7 @@ impl FunctionMocker {
         on_call_spec
     }
 
-    // Adds and returns an expectation spec for this mock function.
+    /// Adds and returns an expectation spec for this mock function.
     #[inline]
     pub unsafe fn internal_AddNewExpectation_i8_ptr_i32_string_ref_tuple_Matcher_Isolate_ptr_f50ec(
         this: *mut Self,
@@ -9485,9 +9457,11 @@ impl FunctionMocker {
         expectation
     }
 
-    // Describes what default action will be performed for the given
-    // arguments.
-    // L = *
+    // Some utilities needed for implementing UntypedInvokeWith().
+
+    /// Describes what default action will be performed for the given
+    /// arguments.
+    /// L = *
     #[inline]
     pub unsafe fn DescribeDefaultActionTo_tuple_Isolate_ptr_Local_Object_ref(
         this: *const Self,
@@ -9744,9 +9718,9 @@ impl FunctionMocker {
         }
     }
 
-    // Writes a message that the call is uninteresting (i.e. neither
-    // explicitly expected nor explicitly unexpected) to the given
-    // ostream.
+    /// Writes a message that the call is uninteresting (i.e. neither
+    /// explicitly expected nor explicitly unexpected) to the given
+    /// ostream.
     #[inline]
     pub unsafe fn internal_UntypedDescribeUninterestingCall_void_ptr_ostream_ptr_const_d3808(
         this: *const Self,
@@ -10131,22 +10105,22 @@ impl FunctionMocker {
         UniversalPrint_61c5(args, os);
     }
 
-    // Returns the expectation that matches the given function arguments
-    // (or NULL is there's no match); when a match is found,
-    // untyped_action is set to point to the action that should be
-    // performed (or NULL if the action is "do default"), and
-    // is_excessive is modified to indicate whether the call exceeds the
-    // expected number.
-    //
-    // Critical section: We must find the matching expectation and the
-    // corresponding action that needs to be taken in an ATOMIC
-    // transaction.  Otherwise another thread may call this mock
-    // method in the middle and mess up the state.
-    //
-    // However, performing the action has to be left out of the critical
-    // section.  The reason is that we have no control on what the
-    // action does (it can invoke an arbitrary user function or even a
-    // mock function) and excessive locking could cause a dead lock.
+    /// Returns the expectation that matches the given function arguments
+    /// (or NULL is there's no match); when a match is found,
+    /// untyped_action is set to point to the action that should be
+    /// performed (or NULL if the action is "do default"), and
+    /// is_excessive is modified to indicate whether the call exceeds the
+    /// expected number.
+    ///
+    /// Critical section: We must find the matching expectation and the
+    /// corresponding action that needs to be taken in an ATOMIC
+    /// transaction.  Otherwise another thread may call this mock
+    /// method in the middle and mess up the state.
+    ///
+    /// However, performing the action has to be left out of the critical
+    /// section.  The reason is that we have no control on what the
+    /// action does (it can invoke an arbitrary user function or even a
+    /// mock function) and excessive locking could cause a dead lock.
     #[inline]
     pub unsafe fn internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_64538(
         this: *mut Self,
@@ -10163,6 +10137,7 @@ impl FunctionMocker {
         let exp =
             Self::FindMatchingExpectationLocked::<*mut Isolate, __Cr_function_8eaa9<*mut Isolate, bool>>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_Isolate_ptr_ref::<bool>(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10172,7 +10147,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_0a38c::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_43759(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_ac875::testing_IsDoDefault_const_5e369(action) {
-            action = std::ptr::null::<testing_Action_fn_ac875>();
+            action = std::ptr::null::<testing_Action_fn_ac875>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10195,6 +10170,7 @@ impl FunctionMocker {
             this, args,
         );
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_FunctionRef_fn_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10204,7 +10180,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_ee398::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_43759(exp, this, args, what, why);
         if !action.is_null() && Action::<__Cr_function_fn_0dc22>::testing_IsDoDefault_const_5e369(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_0dc22>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_0dc22>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10225,6 +10201,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_ref::<Action<__Cr_function_7c2b3<*const i8>>>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::internal_FormatUnexpectedCallMessageLocked_tuple_ref_ostream_ptr_ostream_ptr_const_f12fb::<
                 Action<__Cr_function_7c2b3<*const i8>>,
             >(this, args, what, why);
@@ -10236,7 +10213,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_73b12::internal_GetActionForArguments_FunctionMocker_fn_ptr_tuple_ref_ostream_ptr_ost_978cf(exp, this, args, what, why);
         if !action.is_null() && Action::<__Cr_function_7c2b3<*const i8>>::testing_IsDoDefault_const_a6875(action) {
-            action = std::ptr::null::<Action<__Cr_function_7c2b3<*const i8>>>();
+            action = std::ptr::null::<Action<__Cr_function_7c2b3<*const i8>>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10257,6 +10234,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_ref::<testing_Action_fn_ac04e>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::internal_FormatUnexpectedCallMessageLocked_tuple_ref_ostream_ptr_ostream_ptr_const_f12fb::<
                 testing_Action_fn_ac04e,
             >(this, args, what, why);
@@ -10268,7 +10246,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_f9d31::internal_GetActionForArguments_FunctionMocker_fn_ptr_tuple_ref_ostream_ptr_ost_978cf(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_ac04e::testing_IsDoDefault_const_a6875(action) {
-            action = std::ptr::null::<testing_Action_fn_ac04e>();
+            action = std::ptr::null::<testing_Action_fn_ac04e>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10289,6 +10267,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_ref::<testing_Action_fn_1387d>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::internal_FormatUnexpectedCallMessageLocked_tuple_ref_ostream_ptr_ostream_ptr_const_f12fb::<
                 testing_Action_fn_1387d,
             >(this, args, what, why);
@@ -10300,7 +10279,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_ee164::internal_GetActionForArguments_FunctionMocker_fn_ptr_tuple_ref_ostream_ptr_ost_978cf(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_1387d::IsDoDefault(action) {
-            action = std::ptr::null::<testing_Action_fn_1387d>();
+            action = std::ptr::null::<testing_Action_fn_1387d>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10321,6 +10300,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_ref::<Action<__Cr_function_7c2b3<usize>>>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::internal_FormatUnexpectedCallMessageLocked_tuple_ref_ostream_ptr_ostream_ptr_const_f12fb::<
                 Action<__Cr_function_7c2b3<usize>>,
             >(this, args, what, why);
@@ -10332,7 +10312,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_4ad7a::internal_GetActionForArguments_FunctionMocker_fn_ptr_tuple_ref_ostream_ptr_ost_978cf(exp, this, args, what, why);
         if !action.is_null() && Action::<__Cr_function_7c2b3<usize>>::testing_IsDoDefault_const_a6875(action) {
-            action = std::ptr::null::<Action<__Cr_function_7c2b3<usize>>>();
+            action = std::ptr::null::<Action<__Cr_function_7c2b3<usize>>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10353,6 +10333,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_Isolate_ptr_Local_Object_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_Isolate_ptr_Local_Object_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10364,7 +10345,7 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<__Cr_function_fn_ccfbc>::testing_IsDoDefault_const_0754d(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_ccfbc>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_ccfbc>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10385,6 +10366,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_Isolate_ptr_8b82_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_Isolate_ptr_8b82_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10396,7 +10378,7 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<__Cr_function_fn_1027a>::testing_IsDoDefault_const_0754d(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_1027a>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_1027a>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10417,6 +10399,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked::<*mut Isolate, __Cr_function_fn_96194>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_Isolate_ptr_ref::<MaybeLocal<Object>>(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10426,7 +10409,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_e88a1::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_43759(exp, this, args, what, why);
         if !action.is_null() && Action::<__Cr_function_fn_96194>::testing_IsDoDefault_const_5e369(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_96194>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_96194>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10447,6 +10430,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_Isolate_ptr_u32_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_Isolate_ptr_u32_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10458,7 +10442,7 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<__Cr_function_fn_3eedd>::testing_IsDoDefault_const_0754d(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_3eedd>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_3eedd>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10480,6 +10464,7 @@ impl FunctionMocker {
         let exp =
             Self::FindMatchingExpectationLocked::<*mut Node, __Cr_function_8eaa9<*mut Node, Reduction>>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::internal_FormatUnexpectedCallMessageLocked_tuple_Node_ptr_ref_ostream_ptr_ostream_ptr_cons_55a72(
                 this, args, what, why,
             );
@@ -10491,7 +10476,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_e2b09::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_43759(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_800e0::testing_IsDoDefault_const_5e369(action) {
-            action = std::ptr::null::<testing_Action_fn_800e0>();
+            action = std::ptr::null::<testing_Action_fn_800e0>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10512,6 +10497,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_ref::<Action<__Cr_function_fn_d0930>>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::internal_FormatUnexpectedCallMessageLocked_tuple_ref_ostream_ptr_ostream_ptr_const_cf9bf(
                 this, args, what, why,
             );
@@ -10523,7 +10509,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_f1f5f::internal_GetActionForArguments_FunctionMocker_fn_ptr_tuple_ref_ostream_ptr_ost_3c682(exp, this, args, what, why);
         if !action.is_null() && Action::<__Cr_function_fn_d0930>::testing_IsDoDefault_const_ad179(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_d0930>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_d0930>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10547,6 +10533,7 @@ impl FunctionMocker {
             __Cr_function_703b7<*const __policy_storage, i32>,
         >(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_EmbedderStackState_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10556,7 +10543,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_feda6::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_d7b1b(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_724bb::testing_IsDoDefault_const_7db75(action) {
-            action = std::ptr::null::<testing_Action_fn_724bb>();
+            action = std::ptr::null::<testing_Action_fn_724bb>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10580,6 +10567,7 @@ impl FunctionMocker {
             __Cr_function_703b7<*const __policy_storage, *mut GCConfig>,
         >(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_GCConfig_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10589,7 +10577,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_a107c::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_d7b1b(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_dd7b1::testing_IsDoDefault_const_7db75(action) {
-            action = std::ptr::null::<testing_Action_fn_dd7b1>();
+            action = std::ptr::null::<testing_Action_fn_dd7b1>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10611,6 +10599,7 @@ impl FunctionMocker {
         let exp =
             Self::FindMatchingExpectationLocked::<f64, __Cr_function_703b7<*const __policy_storage, f64>>(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_f64_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10620,7 +10609,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_93854::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_d7b1b(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_c55fc::testing_IsDoDefault_const_7db75(action) {
-            action = std::ptr::null::<testing_Action_fn_c55fc>();
+            action = std::ptr::null::<testing_Action_fn_c55fc>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10641,6 +10630,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_122e_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_122e_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10651,7 +10641,7 @@ impl FunctionMocker {
         let mut action =
             internal_TypedExpectation_fn_2de1a::GetActionForArguments_tuple_122e_ref(exp, this, args, what, why);
         if !action.is_null() && Action::<__Cr_function_fn_d6036>::testing_IsDoDefault_const_e3491(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_d6036>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_d6036>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10672,6 +10662,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_unique_ptr_Task_e724_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_unique_ptr_Task_e724_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10683,7 +10674,7 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<__Cr_function_fn_83133>::testing_IsDoDefault_const_e3491(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_83133>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_83133>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10704,6 +10695,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_unique_ptr_Task_cb6d_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_unique_ptr_Task_cb6d_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10715,7 +10707,7 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<__Cr_function_fn_5b4b3>::testing_IsDoDefault_const_07f3b(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_5b4b3>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_5b4b3>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10738,6 +10730,7 @@ impl FunctionMocker {
             this, args,
         );
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_usize_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10747,7 +10740,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_94e9d::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_d7b1b(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_b56b2::testing_IsDoDefault_const_7db75(action) {
-            action = std::ptr::null::<testing_Action_fn_b56b2>();
+            action = std::ptr::null::<testing_Action_fn_b56b2>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10771,6 +10764,7 @@ impl FunctionMocker {
             __Cr_function_703b7<*const __policy_storage, *mut Node>,
         >(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::internal_FormatUnexpectedCallMessageLocked_tuple_Node_ptr_ref_ostream_ptr_ostream_ptr_cons_1e0ab(
                 this, args, what, why,
             );
@@ -10782,7 +10776,7 @@ impl FunctionMocker {
         *is_excessive = ExpectationBase::IsSaturated(exp as *const ExpectationBase);
         let mut action = internal_TypedExpectation_fn_466db::internal_GetActionForArguments_FunctionMocker_fn_ptr_T_ostream_ptr_ostream_ptr_d7b1b(exp, this, args, what, why);
         if !action.is_null() && testing_Action_fn_558c8::testing_IsDoDefault_const_7db75(action) {
-            action = std::ptr::null::<testing_Action_fn_558c8>();
+            action = std::ptr::null::<testing_Action_fn_558c8>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10803,6 +10797,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_Node_ptr_Node_ptr_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_Node_ptr_Node_ptr_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10814,7 +10809,7 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<__Cr_function_fn_e17d7>::testing_IsDoDefault_const_e3491(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_e17d7>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_e17d7>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10835,6 +10830,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_Node_ptr_Node_ptr_u32_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_Node_ptr_Node_ptr_u32_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10846,7 +10842,7 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<__Cr_function_fn_8b189>::testing_IsDoDefault_const_07f3b(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_8b189>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_8b189>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
@@ -10867,6 +10863,7 @@ impl FunctionMocker {
         let _l = rt::guard(l);
         let exp = Self::FindMatchingExpectationLocked_tuple_Node_ptr_458a_ref(this, args);
         if exp.is_null() {
+            // A match wasn't found.
             Self::FormatUnexpectedCallMessageLocked_tuple_Node_ptr_458a_ref(this, args, what, why);
             return std::ptr::null::<ExpectationBase>();
         }
@@ -10878,13 +10875,13 @@ impl FunctionMocker {
             exp, this, args, what, why,
         );
         if !action.is_null() && Action::<__Cr_function_fn_28431>::testing_IsDoDefault_const_ea459(action) {
-            action = std::ptr::null::<Action<__Cr_function_fn_28431>>();
+            action = std::ptr::null::<Action<__Cr_function_fn_28431>>(); // Normalize "do default" to NULL.
         }
         *untyped_action = action as *const rt::c_void;
         exp as *const ExpectationBase
     }
 
-    // Prints the given function arguments to the ostream.
+    /// Prints the given function arguments to the ostream.
     #[inline]
     pub unsafe fn internal_UntypedPrintArgs_void_ptr_ostream_ptr_const_d2eef(
         this: *const Self,
@@ -11115,8 +11112,8 @@ impl FunctionMocker {
         UniversalPrint_61c5(args, os);
     }
 
-    // Returns the expectation that matches the arguments, or NULL if no
-    // expectation matches them.
+    /// Returns the expectation that matches the arguments, or NULL if no
+    /// expectation matches them.
     #[inline]
     pub unsafe fn FindMatchingExpectationLocked_tuple_Isolate_ptr_Local_Object_ref(
         this: *const Self,
@@ -11315,7 +11312,7 @@ impl FunctionMocker {
         std::ptr::null_mut::<internal_TypedExpectation_fn_2d598>()
     }
 
-    // Returns a message that the arguments don't match any expectation.
+    /// Returns a message that the arguments don't match any expectation.
     #[inline]
     pub unsafe fn FormatUnexpectedCallMessageLocked_tuple_FunctionRef_fn_ref(
         this: *const Self,
@@ -11547,8 +11544,8 @@ impl FunctionMocker {
         Self::PrintTriedExpectationsLocked_tuple_Node_ptr_458a_ref(this, args, why);
     }
 
-    // Prints a list of expectations that have been tried against the
-    // current mock function call.
+    /// Prints a list of expectations that have been tried against the
+    /// current mock function call.
     #[inline]
     pub unsafe fn PrintTriedExpectationsLocked_tuple_FunctionRef_fn_ref(
         this: *const Self,
@@ -12217,9 +12214,9 @@ impl FunctionMocker {
         }
     }
 
-    // Performs the given action (or the default if it's null) with the given
-    // arguments and returns the action's result.
-    // L = *
+    /// Performs the given action (or the default if it's null) with the given
+    /// arguments and returns the action's result.
+    /// L = *
     #[inline]
     pub unsafe fn internal_PerformAction_void_ptr_tuple_Isolate_ptr_ref_string_ref_const_e38f2(
         this: *const Self,
@@ -12673,7 +12670,7 @@ impl FunctionMocker {
         Action::<__Cr_function_fn_28431>::Perform_tuple_Node_ptr_458a(&raw const action, *args);
     }
 
-    // Perform the supplied action, printing the result to os.
+    /// Perform the supplied action, printing the result to os.
     #[inline]
     pub unsafe fn PerformActionAndPrintResult_bool_0(
         this: *mut Self,
@@ -12853,8 +12850,8 @@ impl FunctionMocker {
         result
     }
 
-    // An overload for when it's not possible to print the result. In this case we
-    // simply perform the action.
+    /// An overload for when it's not possible to print the result. In this case we
+    /// simply perform the action.
     #[inline]
     pub unsafe fn PerformActionAndPrintResult_void_0(
         this: *mut Self,
@@ -12997,8 +12994,11 @@ impl FunctionMocker {
         Self::PerformAction_tuple_Node_ptr_458a_ref(this, untyped_action, args, call_description);
     }
 
-    // Calculates the result of invoking this mock function with the given
-    // arguments, prints it, and returns it.
+    /// Returns the result of invoking this mock function with the given
+    /// arguments. This function can be safely called from multiple
+    /// threads concurrently.
+    /// Calculates the result of invoking this mock function with the given
+    /// arguments, prints it, and returns it.
     pub unsafe fn internal_InvokeWith_tuple_Isolate_ptr_ref_0e992(
         this: *mut Self,
         args: *mut __Cr_tuple_39ed7<*mut Isolate>,
@@ -13006,6 +13006,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -13016,6 +13019,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -13088,6 +13097,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_64538(
                 this,
@@ -13169,6 +13181,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -13179,6 +13194,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -13247,6 +13268,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_bf030(
                 this,
@@ -13323,6 +13347,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -13333,6 +13360,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -13401,6 +13434,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_eed67(
                 this,
@@ -13480,6 +13516,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -13490,6 +13529,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -13558,6 +13603,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_6c01a(
                 this,
@@ -13637,6 +13685,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -13647,6 +13698,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -13715,6 +13772,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_3b83f(
                 this,
@@ -13791,6 +13851,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -13801,6 +13864,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -13869,6 +13938,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_c801e(
                 this,
@@ -13948,6 +14020,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -13958,6 +14033,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -14026,6 +14107,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_2ba83(
                 this,
@@ -14105,6 +14189,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -14115,6 +14202,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -14183,6 +14276,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_7b9e1(
                 this,
@@ -14262,6 +14358,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -14272,6 +14371,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -14344,6 +14449,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_80165(
                 this,
@@ -14428,6 +14536,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -14438,6 +14549,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -14506,6 +14623,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_3b1cf(
                 this,
@@ -14585,6 +14705,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -14595,6 +14718,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -14663,6 +14792,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_99c30(
                 this,
@@ -14744,6 +14876,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -14754,6 +14889,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -14824,6 +14965,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_7ec66(
                 this,
@@ -14901,6 +15045,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -14911,6 +15058,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -14981,6 +15134,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_60763(
                 this,
@@ -15058,6 +15214,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -15068,6 +15227,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -15138,6 +15303,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_87211(
                 this,
@@ -15215,6 +15383,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -15225,6 +15396,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -15295,6 +15472,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_5e1f7(
                 this,
@@ -15372,6 +15552,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -15382,6 +15565,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -15452,6 +15641,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_0940c(
                 this,
@@ -15529,6 +15721,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -15539,6 +15734,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -15609,6 +15810,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_72f68(
                 this,
@@ -15686,6 +15890,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -15696,6 +15903,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -15766,6 +15979,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_e56ac(
                 this,
@@ -15843,6 +16059,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -15853,6 +16072,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -15923,6 +16148,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_05c70(
                 this,
@@ -16003,6 +16231,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -16013,6 +16244,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -16083,6 +16320,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_9ee73(
                 this,
@@ -16165,6 +16405,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -16175,6 +16418,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -16245,6 +16494,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_6956d(
                 this,
@@ -16322,6 +16574,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -16332,6 +16587,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -16402,6 +16663,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_cc052(
                 this,
@@ -16479,6 +16743,9 @@ impl FunctionMocker {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
         if vector_shared_ptr_ExpectationBase::size(&raw const (*this).base.untyped_expectations_) == 0 {
+            // No expectation is set on this mock method - we have an
+            // uninteresting call.
+
             // We must get Google Mock's reaction on uninteresting calls
             // made on this mock object BEFORE performing the action,
             // because the action may DELETE the mock object and make the
@@ -16489,6 +16756,12 @@ impl FunctionMocker {
             // True if and only if we need to print this call's arguments and return
             // value.  This definition must be kept in sync with
             // the behavior of ReportUninterestingCall().
+            // If the user allows this uninteresting call, we print it
+            // only when they want informational messages.
+            // If the user wants this to be a warning, we print
+            // it only when they want to see warnings.
+            // Otherwise, the user wants this to be an error, and we
+            // should always print detailed information in the error.
             let need_to_report_uninteresting_call: bool = if reaction == kAllow {
                 LogIsVisible(kInfo)
             } else if reaction == kWarn {
@@ -16559,6 +16832,9 @@ impl FunctionMocker {
         stringstream::ctor(loc);
         let _loc = rt::guard(loc);
         let mut untyped_action: *const rt::c_void = std::ptr::null::<rt::c_void>();
+        // The UntypedFindMatchingExpectation() function acquires and
+        // releases g_gmock_mutex.
+
         let untyped_expectation =
             Self::internal_UntypedFindMatchingExpectation_void_ptr_void_ptr_ptr_bool_ptr_ostream_ptr_ostr_11ef7(
                 this,

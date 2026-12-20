@@ -13,40 +13,41 @@
 //
 // From third_party/icu/source/common/unicode/parseerr.h
 
-// *
-// \file
-// \brief C API: Parse Error Information
-// *
-// The capacity of the context strings in UParseError.
-// @stable ICU 2.0
+/// *
+/// \file
+/// \brief C API: Parse Error Information
+/// /
+/// *
+/// The capacity of the context strings in UParseError.
+/// @stable ICU 2.0
 pub type Enum = u32;
 pub const U_PARSE_CONTEXT_LEN: Enum = 16;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UParseError {
-    // *
-    // The line on which the error occurred.  If the parser uses this
-    // field, it sets it to the line number of the source text line on
-    // which the error appears, which will be a value >= 1.  If the
-    // parse does not support line numbers, the value will be <= 0.
-    // @stable ICU 2.0
+    /// *
+    /// The line on which the error occurred.  If the parser uses this
+    /// field, it sets it to the line number of the source text line on
+    /// which the error appears, which will be a value >= 1.  If the
+    /// parse does not support line numbers, the value will be <= 0.
+    /// @stable ICU 2.0
     pub line: i32,
-    // *
-    // The character offset to the error.  If the line field is >= 1,
-    // then this is the offset from the start of the line.  Otherwise,
-    // this is the offset from the start of the text.  If the parser
-    // does not support this field, it will have a value < 0.
-    // @stable ICU 2.0
+    /// *
+    /// The character offset to the error.  If the line field is >= 1,
+    /// then this is the offset from the start of the line.  Otherwise,
+    /// this is the offset from the start of the text.  If the parser
+    /// does not support this field, it will have a value < 0.
+    /// @stable ICU 2.0
     pub offset: i32,
-    // *
-    // Textual context before the error.  Null-terminated.  The empty
-    // string if not supported by parser.
-    // @stable ICU 2.0
+    /// *
+    /// Textual context before the error.  Null-terminated.  The empty
+    /// string if not supported by parser.
+    /// @stable ICU 2.0
     pub preContext: [u16; U_PARSE_CONTEXT_LEN as usize],
-    // *
-    // The error itself and/or textual context after the error.
-    // Null-terminated.  The empty string if not supported by parser.
-    // @stable ICU 2.0
+    /// *
+    /// The error itself and/or textual context after the error.
+    /// Null-terminated.  The empty string if not supported by parser.
+    /// @stable ICU 2.0
     pub postContext: [u16; U_PARSE_CONTEXT_LEN as usize],
 }

@@ -42,6 +42,10 @@ impl BaseTimedHistogramScope {
         }
     }
 
+    /// Stops the timer, records the elapsed time in the histogram, and also
+    /// returns the elapsed time if the histogram was enabled. Otherwise, returns
+    /// a time of -1 microsecond. This behavior should match kTimeNotMeasured in
+    /// v8-script.h.
     #[inline(always)]
     pub unsafe fn Stop(this: *mut Self) -> TimeDelta {
         if !(*this).histogram_.is_null() && Histogram::Enabled((*this).histogram_ as *mut Histogram) {
@@ -61,7 +65,7 @@ impl BaseTimedHistogramScope {
     }
 }
 
-// Helper class for scoping a TimedHistogram.
+/// Helper class for scoping a TimedHistogram.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TimedHistogramScope {
@@ -112,8 +116,8 @@ pub mod optional_timed_histogram_scope_mode {
     pub const DONT_TAKE_TIME: i32 = 1;
 }
 
-// Helper class for scoping a TimedHistogram.
-// It will not take time for mode = DONT_TAKE_TIME.
+/// Helper class for scoping a TimedHistogram.
+/// It will not take time for mode = DONT_TAKE_TIME.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionalTimedHistogramScope {
@@ -148,8 +152,8 @@ impl OptionalTimedHistogramScope {
     }
 }
 
-// Helper class for scoping a TimedHistogram, where the histogram is selected at
-// stop time rather than start time.
+/// Helper class for scoping a TimedHistogram, where the histogram is selected at
+/// stop time rather than start time.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LazyTimedHistogramScope {
@@ -188,7 +192,7 @@ impl LazyTimedHistogramScope {
     }
 }
 
-// Helper class for scoping a NestedHistogramTimer.
+/// Helper class for scoping a NestedHistogramTimer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NestedTimedHistogramScope {
@@ -284,8 +288,8 @@ impl NestedTimedHistogramScope {
     }
 }
 
-// Temporarily pause a NestedTimedHistogram when for instance leaving V8 for
-// external callbacks.
+/// Temporarily pause a NestedTimedHistogram when for instance leaving V8 for
+/// external callbacks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PauseNestedTimedHistogramScope {

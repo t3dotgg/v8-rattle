@@ -12,7 +12,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::src::base::platform::platform::OS_SharedLibraryAddress;
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_b468(
     __alloc: *mut allocator<OS_SharedLibraryAddress>,

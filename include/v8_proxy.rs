@@ -4,9 +4,9 @@
 //
 // From include/v8-proxy.h
 
-// *
-// An instance of the built-in Proxy constructor (ECMA-262, 6th Edition,
-// 26.2.1).
+/// *
+/// An instance of the built-in Proxy constructor (ECMA-262, 6th Edition,
+/// 26.2.1).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Proxy {

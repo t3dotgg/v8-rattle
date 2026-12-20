@@ -96,8 +96,19 @@ pub unsafe fn Contains(s: *const unordered_map_b4e5, o: Tagged_HeapObject) -> bo
 
 pub type PromoRecommendation = i32;
 pub mod promo_recommendation {
+    /// Do not promote this object.
     pub const kReject: i32 = 0;
+    /// Do promote this object.
     pub const kPromote: i32 = 1;
+    /// Promote if it's referenced by an object that must be promoted, otherwise
+    /// do not promote.
+    /// This is a rare case when by looking at an object itself it's not clear
+    /// whether it should be promoted or not. The decision can be made later
+    /// only taking into account where it's used.
+    /// One of such examples is ArrayList which shouldn't be promoted unless
+    /// it's a value of TemplateInfoWithProperties::property_list or
+    /// TemplateInfoWithProperties::property_accessors of a template that
+    /// should be promoted to RO space.
     pub const kMatchHost: i32 = 2;
 }
 
@@ -181,11 +192,11 @@ impl Committee {
                 // decision on the 'cycle object' will be 'promote' or 'reject'. This
                 // could be solved if necessary (with more complex code), but for now
                 // there are no performance issues.
-                let mut accepted_subgraph = unordered_set_21b2::new();
+                let mut accepted_subgraph = unordered_set_21b2::new(); // Either all are accepted or none.
                 let _accepted_subgraph = rt::guard(&raw mut accepted_subgraph);
                 let mut accepted_subgraph_list = vector_Tagged_HeapObject::new();
                 let _accepted_subgraph_list = rt::guard(&raw mut accepted_subgraph_list);
-                let mut visited = unordered_set_21b2::new();
+                let mut visited = unordered_set_21b2::new(); // Cycle detection.
                 let _visited = rt::guard(&raw mut visited);
                 if !Self::EvaluateSubgraph(
                     this,
@@ -208,7 +219,7 @@ impl Committee {
                     unordered_set_21b2::__Cr_begin_aca29(&raw mut accepted_subgraph),
                     unordered_set_21b2::__Cr_end_58833(&raw mut accepted_subgraph),
                 );
-                vector_Tagged_HeapObject::__Cr_insert_T_T_T_539_c4e87(
+                vector_Tagged_HeapObject::__Cr_insert_T_T_T_542_c4e87(
                     &raw mut promo_accepted_list,
                     __wrap_iter::<*const Tagged_HeapObject>::new_T_56(vector_Tagged_HeapObject::end(
                         &raw mut promo_accepted_list,
@@ -257,9 +268,9 @@ impl Committee {
         core::mem::forget(_promotees);
     }
 
-    // Returns `false` if the subgraph rooted at `o` is rejected.
-    // Returns `true` if it is accepted, or if we've reached a cycle and `o`
-    // will be processed further up the callchain.
+    /// Returns `false` if the subgraph rooted at `o` is rejected.
+    /// Returns `true` if it is accepted, or if we've reached a cycle and `o`
+    /// will be processed further up the callchain.
     #[inline]
     pub unsafe fn EvaluateSubgraph(
         this: *mut Self,
@@ -298,6 +309,8 @@ impl Committee {
             }
             promo_recommendation::kMatchHost => {
                 if !maybe_host.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                    // We've met this object during regular heap iteration and don't know
+                    // yet how it's used. Postpone the decision for later.
                     unordered_set_21b2::__Cr_insert_Tagged_HeapObject_ref_ae648(
                         &raw mut (*this).promo_deferred_,
                         &raw const o,
@@ -335,8 +348,13 @@ impl Committee {
         }
         unordered_set_21b2::__Cr_insert_Tagged_HeapObject_ref_ae648(accepted_subgraph, &raw const o);
         vector_Tagged_HeapObject::__Cr_push_back_T_7444b(promotees, o);
+        // Some sanity checks for general-purpose objects (they should be included
+        // only as a part of expected hosts).
         true
     }
+
+    // TODO(jgruber): Don't forget to extend ReadOnlyPromotionImpl::Verify when
+    // adding new object types here.
 
     #[inline]
     pub unsafe fn GetPromoRecommendation(
@@ -345,6 +363,7 @@ impl Committee {
         o: Tagged_HeapObject,
     ) -> PromoRecommendation {
         let itype = Map::instance_type(HeapObject::map(o.op_arrow()).op_arrow());
+        // if { ... } else
         if IsAccessCheckInfo_InstanceType(itype) {
             Self::GetPromoRecommendationAccessCheckInfo(
                 committee,
@@ -488,12 +507,16 @@ impl Committee {
         promo_recommendation::kMatchHost
     }
 
+    /// Promote v8::External only if it's used by a v8::Template that was
+    /// explicitly requested to be promoted to RO space.
     #[inline]
     pub unsafe fn GetPromoRecommendationJSExternalObject(
         committee: *mut Self,
         isolate: *mut Isolate,
         o: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
     ) -> PromoRecommendation {
+        // Promote v8::External only if it's used by a v8::Template that was
+        // explicitly requested to be promoted to RO space.
         promo_recommendation::kMatchHost
     }
 
@@ -601,6 +624,8 @@ impl Committee {
         if SharedFunctionInfo::HasBuiltinId(o.op_arrow())
             && SharedFunctionInfo::builtin_id(o.op_arrow()) != builtin::Illegal
         {
+            // Any uncompiled builtin SFI must have a script and have been rejected
+            // above.
             let _cmp = base_CmpNEImpl_T_T_425_301d5(SharedFunctionInfo::builtin_id(o.op_arrow()), builtin::CompileLazy);
             rt::check!(_cmp, V8_Fatal, c"o->builtin_id() != Builtin::kCompileLazy");
             return promo_recommendation::kPromote;
@@ -622,8 +647,8 @@ impl Committee {
     }
 }
 
-// Recurses into all tagged slots of an object and tracks whether predicates
-// failed on any part of the subgraph.
+/// Recurses into all tagged slots of an object and tracks whether predicates
+/// failed on any part of the subgraph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Committee_CandidateVisitor {
@@ -1135,6 +1160,9 @@ impl ReadOnlyPromotionImpl {
             Heap::js_dispatch_table_space(heap),
             ReadOnlyPromotionImpl_UpdatePointers_Lambda { jdt, moves, isolate: &raw mut isolate },
         );
+        // Note the we should technically also update the entries in the
+        // read_only_js_dispatch_table_space but it's currently not needed as we
+        // won't be accessing them.
     }
 }
 
@@ -1475,7 +1503,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         }
     }
 
-    // The RootVisitor interface.
+    /// The RootVisitor interface.
     #[inline]
     pub unsafe fn VisitRootPointers(
         this: *mut Self,
@@ -1491,7 +1519,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         }
     }
 
-    // The ObjectVisitor interface.
+    /// The ObjectVisitor interface.
     #[inline]
     pub unsafe fn VisitPointers_CompressedMaybeObjectSlot(
         this: *mut Self,
@@ -1530,6 +1558,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
+        // InstructionStream objects never move to RO space.
     }
 
     #[inline]
@@ -1748,6 +1777,8 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         this: *mut Self,
         obj: internal_Tagged_c3d49<ExposedTrustedObject, Tagged_HeapObject>,
     ) {
+        // If we reach here, `obj` is a moved ExposedTrustedObject located in RO
+        // space.
         {
             rt::check!(HeapLayout::InReadOnlySpace(obj.base), V8_Fatal, c"HeapLayout::InReadOnlySpace(obj)");
         }
@@ -2006,7 +2037,6 @@ impl ReadOnlyPromotionImpl {
 }
 
 impl ReadOnlyPromotion {
-    // static
     pub unsafe fn Promote(
         isolate: *mut Isolate,
         safepoint_scope: *const SafepointScope,

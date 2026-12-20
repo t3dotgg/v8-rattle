@@ -37,6 +37,10 @@ use crate::test_::shared::copies::lib::__charconv::traits::__complement_u128;
 use crate::test_::shared::copies::lib::__locale_dir::locale::use_facet_numpunct_i8;
 use crate::test_::shared::copies::lib::__type_traits::make_unsigned::__to_unsigned_like_i128;
 
+//
+// Generic
+//
+
 #[inline]
 pub unsafe fn __insert_sign_i8_ptr(mut __buf: *mut i8, __negative: bool, __sign: __sign) -> *mut i8 {
     if __negative {
@@ -89,10 +93,24 @@ pub unsafe fn __insert_sign___wrap_iter_i8_ptr(
     __buf
 }
 
+/// *
+/// Determines the required grouping based on the size of the input.
+///
+/// The grouping's last element will be repeated. For simplicity this repeating
+/// is unwrapped based on the length of the input. (When the input is short some
+/// groups are not processed.)
+///
+/// @returns The size of the groups to write. This means the number of
+/// separator characters written is size() - 1.
+///
+/// @note Since zero-sized groups cause issues they are silently ignored.
+///
+/// @note The grouping field of the locale is always a @c std::string,
+/// regardless whether the @c std::numpunct's type is @c char or @c wchar_t.
 #[inline]
 pub unsafe fn __determine_grouping(ret: *mut string, mut __size: isize, __grouping: *const string) {
     string::ctor(ret);
-    let ___r = rt::guard(ret);
+    let _r = rt::guard(ret);
     let end = string::__Cr_end_const_83253(__grouping).__Cr_op_sub_isize_const_2c247(1);
     let mut ptr = string::__Cr_begin_const_a7072(__grouping);
     loop {
@@ -102,13 +120,14 @@ pub unsafe fn __determine_grouping(ret: *mut string, mut __size: isize, __groupi
         } else {
             // __size <= 0 so the value pushed will be <= *__ptr.
             string::push_back(ret, (*ptr.op_deref()).wrapping_add(__size as i8));
-            core::mem::forget(___r);
+            core::mem::forget(_r);
             return;
         }
         // Proceed to the next group.
         if !__Cr_op_eq_T_T_1f82b::<i8>(ptr, end) {
             loop {
                 __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut ptr);
+                // Skip grouping with a width of 0.
                 if !(*ptr.op_deref() == 0 && !__Cr_op_eq_T_T_1f82b::<i8>(ptr, end)) {
                     break;
                 }
@@ -116,6 +135,10 @@ pub unsafe fn __determine_grouping(ret: *mut string, mut __size: isize, __groupi
         }
     }
 }
+
+//
+// Char
+//
 
 pub unsafe fn __format_char_i8_i128_dbb0(
     __value: i128,
@@ -207,7 +230,11 @@ pub unsafe fn __format_char_i8_u64_17dd(
     __write_const_i8_ptr_i8_b9ee(&raw const c, (&raw const c).add(1), __out_it, __specs)
 }
 
-// * Wrapper around @ref to_chars, returning the output iterator.
+//
+// Integer
+//
+
+/// * Wrapper around @ref to_chars, returning the output iterator.
 pub unsafe fn __to_buffer___wrap_iter_i8_ptr_u128(
     __first: __wrap_iter<*mut i8>,
     __last: __wrap_iter<*mut i8>,
@@ -256,9 +283,11 @@ pub unsafe fn __write_using_decimal_separators_9cea(
     __sep: i8,
     __specs: __parsed_specifications_i8,
 ) -> back_insert_iterator<__output_buffer_i8> {
+    // [sign][prefix]
+    // data
     let size = (__Cr_op_sub_T_T_218_cf9af::<i8>(__first, __begin)
         .wrapping_add(__Cr_op_sub_T_T_218_cf9af::<i8>(__last, __first)) as usize)
-        .wrapping_add(string::__Cr_size_const_a6eef(__grouping).wrapping_sub(1)) as i32;
+        .wrapping_add(string::__Cr_size_const_a6eef(__grouping).wrapping_sub(1)) as i32; // number of separator characters
     let mut padding = __padding_size_result { __before_: 0, __after_: 0 };
     if __specs.__alignment_() == __alignment_::__zero_padding {
         // Write [sign][prefix].
@@ -342,7 +371,7 @@ pub unsafe fn __format_integer_u128_d597(
         };
         let mut grouping = rt::room!(string);
         numpunct_i8::grouping(&raw mut grouping, np);
-        let ___grouping = rt::guard(&raw mut grouping);
+        let _grouping = rt::guard(&raw mut grouping);
         let size = __Cr_op_sub_T_T_218_cf9af::<i8>(last, first);
         // Writing the grouped form has more overhead than the normal output
         // routines. If there will be no separators written the locale-specific
@@ -415,7 +444,7 @@ pub unsafe fn __format_integer_u32_cd05(
         };
         let mut grouping = rt::room!(string);
         numpunct_i8::grouping(&raw mut grouping, np);
-        let ___grouping = rt::guard(&raw mut grouping);
+        let _grouping = rt::guard(&raw mut grouping);
         let size = __Cr_op_sub_T_T_218_cf9af::<i8>(last, first);
         // Writing the grouped form has more overhead than the normal output
         // routines. If there will be no separators written the locale-specific
@@ -488,7 +517,7 @@ pub unsafe fn __format_integer_usize_dedc(
         };
         let mut grouping = rt::room!(string);
         numpunct_i8::grouping(&raw mut grouping, np);
-        let ___grouping = rt::guard(&raw mut grouping);
+        let _grouping = rt::guard(&raw mut grouping);
         let size = __Cr_op_sub_T_T_218_cf9af::<i8>(last, first);
         // Writing the grouped form has more overhead than the normal output
         // routines. If there will be no separators written the locale-specific
@@ -893,7 +922,7 @@ pub unsafe fn __format_bool_i8_format_context(
         } else {
             numpunct_i8::falsename(&raw mut str_, np);
         }
-        let ___str = rt::guard(&raw mut str_);
+        let _str = rt::guard(&raw mut str_);
         return __write_string_no_precision_i8_0db9(
             string::to_string_view(&raw const str_),
             format_context::out(__ctx),

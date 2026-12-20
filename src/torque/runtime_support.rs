@@ -4,6 +4,6 @@
 //
 // From src/torque/runtime-support.h
 
-// Utility for extracting the underlying type of an enum, returns the type
-// itself if not an enum.
+/// Utility for extracting the underlying type of an enum, returns the type
+/// itself if not an enum.
 pub unsafe fn CastToUnderlyingTypeIfEnum<T: Copy>(x: T) -> T { x }

@@ -417,6 +417,7 @@ impl RunMachOpsTest_RunInt32AddShift_Test {
                 shift_right: 6,
                 expected: 106,
             },
+            /* INT_MAX - 2 + 1 + (1 << 1), overflow. */
             RunMachOpsTest_RunInt32AddShift_Test_TestBody_Test_case {
                 add_left: i32::MAX - 2,
                 add_right: 1,
@@ -3800,6 +3801,8 @@ impl RunMachOpsTest_RunWord64SelectWithMemoryInput_Test {
         {
             return;
         }
+        // Test that the generated code also works with values spilled on the stack.
+
         let ref_ = ExternalRefFromFunc::<RawMachineAssemblerTester_i32>(
             m as *mut RawMachineAssemblerTester_i32,
             rt::fn_address(FooForSelect as unsafe fn()),
@@ -4867,7 +4870,7 @@ impl RunMachOpsTest_CodeGenInt32Binop_Test {
             )),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 20]>() {
+        while i < rt::len(&raw const kOps) {
             for j in 0..8i32 {
                 for k in 0..8i32 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
@@ -5170,7 +5173,7 @@ impl RunMachOpsTest_CodeGenInt64Binop_Test {
             )),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 18]>() {
+        while i < rt::len(&raw const kOps) {
             for j in 0..8i32 {
                 for k in 0..8i32 {
                     rt::local!(t, RawMachineAssemblerTester_isize);
@@ -6754,6 +6757,7 @@ impl RunMachOpsTest_RunInt64AddShift_Test {
                 shift_right: 6,
                 expected: 106,
             },
+            /* INT64_MAX - 2 + 1 + (1 << 1), overflow. */
             RunMachOpsTest_RunInt64AddShift_Test_TestBody_Test_case {
                 add_left: isize::MAX - 2,
                 add_right: 1,
@@ -6858,6 +6862,7 @@ pub struct RunMachOpsTest_RunInt64AddShift_Test_TestBody_Test_case {
     pub expected: isize,
 }
 
+/// TODO(titzer): add tests that run 64-bit integer operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunMachOpsTest_RunGoto_Test {
@@ -6897,6 +6902,7 @@ impl RunMachOpsTest_RunGoto_Test {
     pub unsafe fn ctor(this: *mut Self) {
         RunMachOpsTest::ctor(this as *mut RunMachOpsTest);
         *(this as *mut *const rt::Table) = &raw const RunMachOpsTest_RunGoto_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(titzer): add tests that run 64-bit integer operations.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7035,12 +7041,12 @@ impl RunMachOpsTest_RunGotoMultiple_Test {
         let _m = rt::guard(m);
         let constant: i32 = 9999977;
         rt::local!(labels, [RawMachineLabel; 10]);
-        rt::construct_array(labels as *mut RawMachineLabel, 10usize, |e_1| {
+        rt::construct_array(labels as *mut RawMachineLabel, rt::len(labels), |e_1| {
             *e_1 = RawMachineLabel::new(RawMachineLabel::kNonDeferred)
         });
         let _labels = rt::guard(labels);
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(labels) {
             RawMachineAssembler::Goto(&raw mut (*m).base_RawMachineAssembler, (labels as *mut RawMachineLabel).add(i));
             RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, (labels as *mut RawMachineLabel).add(i));
             i = i.wrapping_add(1);
@@ -9585,7 +9591,7 @@ impl RunMachOpsTest_RunSwitch1_Test {
             &raw mut def,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut RawMachineLabel,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const case_labels),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut block0);
         RawMachineAssembler::Goto(&raw mut (*m).base_RawMachineAssembler, &raw mut end);
@@ -9727,7 +9733,7 @@ impl RunMachOpsTest_RunSwitch2_Test {
             &raw mut blockc,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut RawMachineLabel,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const case_labels),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         RawMachineAssembler::Return(
@@ -9878,7 +9884,7 @@ impl RunMachOpsTest_RunSwitch3_Test {
             &raw mut blockc,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut RawMachineLabel,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const case_labels),
         );
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut blocka);
         RawMachineAssembler::Return(
@@ -10047,7 +10053,7 @@ impl RunMachOpsTest_RunSwitch4_Test {
             &raw mut def,
             case_values as *const i32,
             case_labels as *mut *mut RawMachineLabel,
-            size_of::<[i8; 512]>(),
+            rt::len(case_labels),
         );
         for i in 0..kNumCases {
             RawMachineAssembler::Bind(
@@ -10064,7 +10070,7 @@ impl RunMachOpsTest_RunSwitch4_Test {
         (*results)[512] = RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, (*values)[512]);
         RawMachineAssembler::Goto(&raw mut (*m).base_RawMachineAssembler, &raw mut end);
         RawMachineAssembler::Bind(&raw mut (*m).base_RawMachineAssembler, &raw mut end);
-        let num_results = size_of::<[i8; 513]>() as i32;
+        let num_results = rt::len(results) as i32;
         let phi = RawMachineAssembler::AddNode_i32(
             &raw mut (*m).base_RawMachineAssembler,
             CommonOperatorBuilder::Phi(
@@ -11888,7 +11894,7 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                 MachineOperatorBuilder::Word32Shr(RawMachineAssembler::machine(&raw mut (*m).base_RawMachineAssembler)),
             ];
             let mut n: usize = 0;
-            while n < size_of::<[i8; 3]>() {
+            while n < rt::len(&raw const shops) {
                 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
@@ -12228,7 +12234,7 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
                 MachineOperatorBuilder::Word32Shr(RawMachineAssembler::machine(&raw mut (*m).base_RawMachineAssembler)),
             ];
             let mut n: usize = 0;
-            while n < size_of::<[i8; 3]>() {
+            while n < rt::len(&raw const shops) {
                 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
@@ -13622,7 +13628,7 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                 MachineOperatorBuilder::Word32Shr(RawMachineAssembler::machine(&raw mut (*m).base_RawMachineAssembler)),
             ];
             let mut n: usize = 0;
-            while n < size_of::<[i8; 3]>() {
+            while n < rt::len(&raw const shops) {
                 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
@@ -13962,7 +13968,7 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
                 MachineOperatorBuilder::Word32Shr(RawMachineAssembler::machine(&raw mut (*m).base_RawMachineAssembler)),
             ];
             let mut n: usize = 0;
-            while n < size_of::<[i8; 3]>() {
+            while n < rt::len(&raw const shops) {
                 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
@@ -17028,7 +17034,7 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                 MachineOperatorBuilder::Word32Shr(RawMachineAssembler::machine(&raw mut (*m).base_RawMachineAssembler)),
             ];
             let mut n: usize = 0;
-            while n < size_of::<[i8; 3]>() {
+            while n < rt::len(&raw const shops) {
                 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
@@ -18068,7 +18074,7 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                 MachineOperatorBuilder::Word32Shr(RawMachineAssembler::machine(&raw mut (*m).base_RawMachineAssembler)),
             ];
             let mut n: usize = 0;
-            while n < size_of::<[i8; 3]>() {
+            while n < rt::len(&raw const shops) {
                 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
@@ -19018,7 +19024,7 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                 MachineOperatorBuilder::Word32Shr(RawMachineAssembler::machine(&raw mut (*m).base_RawMachineAssembler)),
             ];
             let mut n: usize = 0;
-            while n < size_of::<[i8; 3]>() {
+            while n < rt::len(&raw const shops) {
                 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
@@ -22085,7 +22091,7 @@ impl RunMachOpsTest_RunDeadInt32Binops_Test {
             )),
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 21]>() {
+        while i < rt::len(&raw const kOps) {
             {
                 rt::local!(t, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
@@ -29134,6 +29140,8 @@ impl RunMachOpsTest_RunChangeFloat64ToInt32_B_Test {
                 BufferedRawMachineAssemblerTester::<i32>::Parameter(m, 0),
             ),
         );
+        // Note we don't check fractional inputs, or inputs outside the range of
+        // int32, because these Convert operators really should be Change operators.
         let range_1 = ValueHelper::int32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -29306,6 +29314,8 @@ impl RunMachOpsTest_RunChangeFloat64ToUint32_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"3u << n == m.Call(static_cast<double>(3u << n))");
         }
+        // Note we don't check fractional inputs, because these Convert operators
+        // really should be Change operators.
     }
 }
 
@@ -31507,6 +31517,7 @@ pub unsafe fn Float64CompareHelper(
     let cmp: *mut Node;
     let expected: bool;
     match test_case {
+        // Equal tests.
         0 => {
             cmp = RawMachineAssembler::Float64Equal(&raw mut (*m).base_RawMachineAssembler, a, b);
             expected = false;
@@ -31515,6 +31526,7 @@ pub unsafe fn Float64CompareHelper(
             cmp = RawMachineAssembler::Float64Equal(&raw mut (*m).base_RawMachineAssembler, a, a);
             expected = true;
         }
+        // LessThan tests.
         2 => {
             cmp = RawMachineAssembler::Float64LessThan(&raw mut (*m).base_RawMachineAssembler, a, b);
             expected = true;
@@ -31527,6 +31539,7 @@ pub unsafe fn Float64CompareHelper(
             cmp = RawMachineAssembler::Float64LessThan(&raw mut (*m).base_RawMachineAssembler, a, a);
             expected = false;
         }
+        // LessThanOrEqual tests.
         5 => {
             cmp = RawMachineAssembler::Float64LessThanOrEqual(&raw mut (*m).base_RawMachineAssembler, a, b);
             expected = true;
@@ -31539,6 +31552,7 @@ pub unsafe fn Float64CompareHelper(
             cmp = RawMachineAssembler::Float64LessThanOrEqual(&raw mut (*m).base_RawMachineAssembler, a, a);
             expected = true;
         }
+        // NotEqual tests.
         8 => {
             cmp = RawMachineAssembler::Float64NotEqual(&raw mut (*m).base_RawMachineAssembler, a, b);
             expected = true;
@@ -31551,6 +31565,7 @@ pub unsafe fn Float64CompareHelper(
             cmp = RawMachineAssembler::Float64NotEqual(&raw mut (*m).base_RawMachineAssembler, a, a);
             expected = false;
         }
+        // GreaterThan tests.
         11 => {
             cmp = RawMachineAssembler::Float64GreaterThan(&raw mut (*m).base_RawMachineAssembler, a, a);
             expected = false;
@@ -31559,6 +31574,7 @@ pub unsafe fn Float64CompareHelper(
             cmp = RawMachineAssembler::Float64GreaterThan(&raw mut (*m).base_RawMachineAssembler, a, b);
             expected = false;
         }
+        // GreaterThanOrEqual tests.
         13 => {
             cmp = RawMachineAssembler::Float64GreaterThanOrEqual(&raw mut (*m).base_RawMachineAssembler, a, a);
             expected = true;
@@ -31627,7 +31643,7 @@ impl RunMachOpsTest_RunFloat64Compare_Test {
         for test in 0..kFloat64CompareHelperTestCases {
             for node_type in 0..kFloat64CompareHelperNodeType {
                 let mut input: usize = 0;
-                while input < size_of::<[i8; 12]>() {
+                while input < rt::len(&raw const inputs) {
                     {
                         rt::local!(m, RawMachineAssemblerTester_i32);
                         RawMachineAssemblerTester_i32::ctor(
@@ -31780,7 +31796,7 @@ impl RunMachOpsTest_RunFloat64UnorderedCompare_Test {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             let mut o: usize = 0;
-            while o < size_of::<[i8; 3]>() {
+            while o < rt::len(&raw const operators) {
                 for j in 0..2i32 {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor(
@@ -32275,7 +32291,7 @@ impl RunMachOpsTest_RunIntPtrCompare_Test {
         // An ascending chain of intptr_t
         let mut inputs: [isize; 7] = [min, min / 2, -1, 0, 1, max / 2, max];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 7]>() - 1 {
+        while i < rt::len(&raw const inputs) - 1 {
             RunMachOpsTest::IntPtrCompare(
                 this as *mut RunMachOpsTest,
                 *(&raw mut inputs as *mut isize).add(i),
@@ -35270,7 +35286,7 @@ impl RunMachOpsTest_RunTruncateFloat64ToWord32P_Test {
             ),
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 55]>() {
+        while i < rt::len(&raw const kValues) {
             input = (*(&raw mut kValues as *mut RunMachOpsTest_RunTruncateFloat64ToWord32P_Test_TestBody_Struct)
                 .add(i))
             .from;
@@ -39525,8 +39541,10 @@ impl RunMachOpsTest_RunFloat64Tanh_Test {
     pub unsafe fn dtor(this: *mut Self) { RunMachOpsTest::dtor(this as *mut RunMachOpsTest); }
 }
 
+/// 2^30 is a smi boundary.
 pub static two_30: rt::Global<f64> = rt::Global::new(1073741824.0);
 
+/// 2^52 is a precision boundary.
 pub static two_52: rt::Global<f64> = rt::Global::zeroed();
 
 pub unsafe fn start_two_52() { *two_52.p() = *two_30.p() * (1i32 << 22) as f64; }
@@ -39979,7 +39997,7 @@ impl RunMachOpsTest_RunFloat64RoundDown2_Test {
             ),
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 94]>() {
+        while i < rt::len(kValues_.p()) {
             let _cmp = CmpEQImpl_f64_f64(
                 rt::math::ceil(*(kValues_.p() as *mut f64).add(i)),
                 BufferedRawMachineAssemblerTester::<f64>::compiler_Call_f64_f64_155_96ce5(
@@ -40790,7 +40808,7 @@ impl RunMachOpsTest_RunFloat64RoundTruncate_Test {
             ),
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 94]>() {
+        while i < rt::len(kValues_.p()) {
             let _cmp = CmpEQImpl_f64_f64(
                 rt::math::trunc(*(kValues_.p() as *mut f64).add(i)),
                 BufferedRawMachineAssemblerTester::<f64>::compiler_Call_f64_f64_155_96ce5(
@@ -40926,7 +40944,7 @@ impl RunMachOpsTest_RunFloat64RoundTiesAway_Test {
             ),
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 94]>() {
+        while i < rt::len(kValues_.p()) {
             let _cmp = CmpEQImpl_f64_f64(
                 rt::math::round(*(kValues_.p() as *mut f64).add(i)),
                 BufferedRawMachineAssemblerTester::<f64>::compiler_Call_f64_f64_155_96ce5(
@@ -42969,6 +42987,8 @@ impl RunMachOpsTest_RunCallIntCFunction10_Test {
     pub unsafe fn dtor(this: *mut Self) { RunMachOpsTest::dtor(this as *mut RunMachOpsTest); }
 }
 
+// TODO(titzer): run int64 tests on all platforms when supported.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunMachOpsTest_RunChangeFloat64ToInt64_Test {
@@ -43010,6 +43030,7 @@ impl RunMachOpsTest_RunChangeFloat64ToInt64_Test {
         RunMachOpsTest::ctor(this as *mut RunMachOpsTest);
         *(this as *mut *const rt::Table) =
             &raw const RunMachOpsTest_RunChangeFloat64ToInt64_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(titzer): run int64 tests on all platforms when supported.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -43938,6 +43959,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToInt64WithCheck_Test {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             if i < 9.223372036854776e18 && i >= (-isize::MAX).wrapping_sub(1) as f64 {
+                // Conversions within this range should succeed.
                 let _cmp = CmpEQImpl_isize_isize(
                     rt::f64_to_isize(i),
                     BufferedRawMachineAssemblerTester::<isize>::compiler_Call_f64_f64_155_c9da0(m, i),
@@ -44209,6 +44231,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToUint64WithCheck_Test {
         let range_1 = ValueHelper::float32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             if i < 1.8446744e19 && i as f64 > -1.0 {
+                // Conversions within this range should succeed.
                 let _cmp = CmpEQImpl_usize_usize(
                     rt::f32_to_usize(i),
                     BufferedRawMachineAssemblerTester::<usize>::compiler_Call_f32_f32_155_8cfa2(m, i),
@@ -44478,6 +44501,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToUint64WithCheck_Test {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             if i < 18446744073709551616.0 && i > -1.0 {
+                // Conversions within this range should succeed.
                 let _cmp = CmpEQImpl_usize_usize(
                     rt::f64_to_usize(i),
                     BufferedRawMachineAssemblerTester::<isize>::compiler_Call_f64_f64_155_c9da0(m, i) as usize,
@@ -45104,7 +45128,7 @@ impl RunMachOpsTest_RunRoundUint64ToFloat64_Test {
             ),
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 75]>() {
+        while i < rt::len(&raw const values) {
             let _cmp = CmpEQImpl_f64_f64(
                 base_bit_cast_T_144_2b5b3::<usize, f64>(
                     &raw const (*(&raw mut values as *mut RunMachOpsTest_RunRoundUint64ToFloat64_Test_TestBody_Struct)
@@ -45401,7 +45425,7 @@ impl RunMachOpsTest_RunRoundUint64ToFloat32_Test {
             ),
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 76]>() {
+        while i < rt::len(&raw const values) {
             let _cmp = CmpEQImpl_f32_f32(
                 base_bit_cast_T_144_2b5b3::<u32, f32>(
                     &raw const (*(&raw mut values as *mut RunMachOpsTest_RunRoundUint64ToFloat32_Test_TestBody_Struct)
@@ -46145,23 +46169,27 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         );
         let mut ret_: [LinkageLocation; 1] = [CallDescriptor::GetReturnLocation(c, 0)];
         let mut loc = Signature::<LinkageLocation>::new(1, 0, &raw mut ret_ as *const LinkageLocation);
-        let this_1 = TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone);
-        let a_2 = MachineType::AnyTagged();
-        let a_3 = CallDescriptor::GetInputLocation(c, 0);
-        let a_4 = CallDescriptor::CalleeSavedRegisters(c);
-        let a_5 = CallDescriptor::CalleeSavedFPRegisters(c);
+        // --
+        // kind
+        // tag
+        // target_type
+        // target_loc
+        // location_sig
+        // stack count
+        // callee saved
+        // callee saved FP
         let call_descriptor = Zone::New_CallDescriptor(
-            this_1,
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             CallDescriptor::kCallCodeObject,
             kCodeEntrypointTagForTesting,
-            a_2,
-            a_3,
+            MachineType::AnyTagged(),
+            CallDescriptor::GetInputLocation(c, 0),
             &raw mut loc,
             0,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            a_4,
-            a_5,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            CallDescriptor::CalleeSavedRegisters(c),
+            CallDescriptor::CalleeSavedFPRegisters(c),
+            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
             c"c-call-as-code".as_ptr(),
             RegListBase::<Register>::new(),
             0,

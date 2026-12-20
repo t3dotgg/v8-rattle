@@ -18,7 +18,7 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/ss_flags.h
 
-// Possible values for `ss_flags'.
+/// Possible values for `ss_flags'.
 pub type Enum = u32;
 pub const SS_ONSTACK: Enum = 1;
 pub const SS_DISABLE: Enum = 2;

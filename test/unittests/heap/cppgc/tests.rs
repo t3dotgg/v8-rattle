@@ -31,7 +31,6 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
 };
 
-// static
 pub static TestWithPlatform_platform_: rt::Global<shared_ptr<TestPlatform, *mut TestPlatform>> = rt::Global::zeroed();
 
 pub unsafe fn start_TestWithPlatform_platform_() {
@@ -39,7 +38,6 @@ pub unsafe fn start_TestWithPlatform_platform_() {
 }
 
 impl TestWithPlatform {
-    // static
     pub unsafe fn SetUpTestSuite() {
         shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr_op_assign_T_9eac1(
             TestWithPlatform_platform_.p(),
@@ -56,7 +54,6 @@ impl TestWithPlatform {
         crate::include::v8_initialization::V8::Initialize();
     }
 
-    // static
     pub unsafe fn TearDownTestSuite() {
         crate::include::v8_initialization::V8::Dispose();
         crate::include::v8_initialization::V8::DisposePlatform();
@@ -393,8 +390,8 @@ impl TestWithHeap {
         );
     }
 
-    // GC that also discards unused memory and thus changes the resident size
-    // size of the heap and corresponding pages.
+    /// GC that also discards unused memory and thus changes the resident size
+    /// size of the heap and corresponding pages.
     #[inline]
     pub unsafe fn ConservativeMemoryDiscardingGC(this: *mut Self) {
         crate::src::heap::cppgc_internal::heap::Heap::CollectGarbage(
@@ -427,10 +424,10 @@ impl TestWithHeap {
     }
 }
 
-// Restrictive test fixture that supports allocation but will make sure no
-// garbage collection is triggered. This is useful for writing idiomatic
-// tests where object are allocated on the managed heap while still avoiding
-// far reaching test consequences of full garbage collection calls.
+/// Restrictive test fixture that supports allocation but will make sure no
+/// garbage collection is triggered. This is useful for writing idiomatic
+/// tests where object are allocated on the managed heap while still avoiding
+/// far reaching test consequences of full garbage collection calls.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestSupportingAllocationOnly {

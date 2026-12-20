@@ -289,6 +289,7 @@ impl turboshaft_LabelBase_e0b1d<false, BigInt> {
     ) -> __Cr_tuple_39ed7<V<BigInt>> {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
+        // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
             return __Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(*SmallVector_V_BigInt_2::op_index(
@@ -336,6 +337,7 @@ impl turboshaft_LabelBase_e0b1d<false, Boolean> {
     ) -> __Cr_tuple_39ed7<V<Boolean>> {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
+        // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
             return __Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(*SmallVector_V_Boolean_2::op_index(
@@ -380,6 +382,7 @@ impl turboshaft_LabelBase_e0b1d<false, Object> {
     ) -> __Cr_tuple_39ed7<V<Object>> {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
+        // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
             return __Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(*SmallVector_V_Object_2::op_index(
@@ -427,6 +430,7 @@ impl turboshaft_LabelBase_e0b1d<false, String_> {
     ) -> __Cr_tuple_39ed7<V<String_>> {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
+        // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
             return __Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(*SmallVector_V_String__2::op_index(
@@ -474,6 +478,7 @@ impl LabelBase_0_Union_HeapNumber_Undefined {
     ) -> __Cr_tuple_39ed7<V_Union_HeapNumber_Undefined> {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
+        // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
             return __Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_7c417(
@@ -522,6 +527,7 @@ impl LabelBase_0_Number {
     ) -> __Cr_tuple_39ed7<V_Number> {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
+        // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
             return __Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_7c417(*SmallVector_V_Number_2::op_index(
@@ -566,6 +572,7 @@ impl LabelBase_0_Float64 {
     ) -> tuple_V_Float64 {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
+        // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
             return tuple_V_Float64::__Cr_new_T_617_7c417(*SmallVector_V_Float64_2::op_index(
@@ -610,6 +617,7 @@ impl LabelBase_0_Word32 {
     ) -> tuple_V_Word32 {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
         // If this label has no values, we don't need any Phis.
+        // If this block does not have any predecessors, we shouldn't call this.
         // With 1 predecessor, we don't need any Phis.
         if predecessor_count == 1 {
             return tuple_V_Word32::__Cr_new_T_617_7c417(*SmallVector_V_Word32_2::op_index(
@@ -699,6 +707,8 @@ impl turboshaft_LoopLabel_cdac9 {
             return;
         }
         if !Block::IsBound((*this).loop_header_data_.block) {
+            // If the loop header is not bound yet, we have the forward edge to the
+            // loop.
             let current_block = Assembler_e670::current_block(assembler);
             AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Goto_Block_ptr_e4b3f(
                 &raw mut (*assembler).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
@@ -753,6 +763,7 @@ impl turboshaft_LoopLabel_cdac9 {
         // whether the block was bound. The rest of the tuple contains the phi
         // values. Check if this block was bound (aka is reachable).
         if *__Cr_get_T_1086_a7505::<bool>(&raw mut bind_result) {
+            // The block is bound.
             // Now we build a jump from this block to the loop header.
             // Remove the "bound"-flag from the beginning of the tuple.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Goto_Block_ptr_e4b3f(
@@ -2074,9 +2085,9 @@ impl EmitProjectionReducer_5904 {
 }
 
 impl GraphEmitter_b11c {
-    // By default, source positions are copied from the origin operation, but
-    // reducers can override this method to provide custom source position
-    // mapping.
+    /// By default, source positions are copied from the origin operation, but
+    /// reducers can override this method to provide custom source position
+    /// mapping.
     #[inline]
     pub unsafe fn turboshaft_GetSourcePositionFor_OpIndex_4eeb8(this: *mut Self, index: OpIndex) -> SourcePosition {
         let origin = *GrowingOpIndexSidetable::<OpIndex>::turboshaft_op_index_OpIndex_579d8(
@@ -3917,6 +3928,10 @@ impl ReducerBase<GraphEmitter_b11c> {
         if_false: *mut Block,
         hint: BranchHint,
     ) -> V<None_> {
+        // There should never be a good reason to generate a Branch where both the
+        // {if_true} and {if_false} are the same Block. If we ever decide to lift
+        // this condition, then AddPredecessor and SplitEdge should be updated
+        // accordingly.
         let saved_current_block = Assembler_e670::current_block(Self::Asm(this));
         let new_opindex = V::<None_>::new_OpIndex(GraphEmitter_b11c::ReduceBranch_V_Word32_f40e(
             this as *mut GraphEmitter_b11c,
@@ -3938,13 +3953,17 @@ impl ReducerBase<GraphEmitter_b11c> {
                 this as *mut GraphEmitter_b11c,
             ));
         }
+        // We are trying to emit a CatchBlockBegin into a block that used to be the
+        // catch_block successor but got edge-splitted into a merge. Therefore, we
+        // need to emit a phi now and can rely on the predecessors all having a
+        // ReduceCatchBlockBegin and nothing else.
         rt::local!(phi_inputs, SmallVector_OpIndex_8);
         SmallVector_OpIndex_8::ctor::<{ base_kInlineSize_ff5f3 }>(phi_inputs);
         let _phi_inputs = rt::guard(phi_inputs);
         {
             rt::local!(range_1, SmallVector_Block_ptr_8);
             Block::Predecessors(range_1, current_block);
-            let ___range4 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for predecessor in
                 rt::values(SmallVector_Block_ptr_8::begin(range_1), SmallVector_Block_ptr_8::end(range_1))
             {
@@ -4000,6 +4019,8 @@ impl ReducerBase<GraphEmitter_b11c> {
         catch_block: *mut Block,
         effect_handlers: base_Vector_02473<EffectHandler>,
     ) -> V<None_> {
+        // {successor} and {catch_block} should never be the same.  AddPredecessor
+        // and SplitEdge rely on this.
         let saved_current_block = Assembler_e670::current_block(Self::Asm(this));
         let new_opindex = V::<None_>::new_OpIndex(GraphEmitter_b11c::ReduceCheckException_V_Any_Block_ptr_20d4(
             this as *mut GraphEmitter_b11c,
@@ -4044,9 +4065,11 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
     #[inline]
     pub unsafe fn turboshaft_ctor_1570_6a22c(this: *mut Self) {
         SmallVector_OpIndex_16::ctor::<{ base_kInlineSize_d7631 }>(&raw mut (*this).cached_parameters_);
-        rt::construct_array(&raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle<Code>, 4usize, |e_1| {
-            *e_1 = MaybeHandle::<Code>::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).cached_centry_stub_constants_ as *mut MaybeHandle<Code>,
+            rt::len(&raw const (*this).cached_centry_stub_constants_),
+            |e_1| *e_1 = MaybeHandle::<Code>::new(),
+        );
         (*this).in_object_initialization_ = false;
         (*this).matcher_ = OperationMatcher::new(Assembler_e670::output_graph(Self::Asm(this)));
     }
@@ -4952,8 +4975,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         ))
     }
 
-    // TODO(nicohartmann@): Might want to get rid of the isolate when supporting
-    // Wasm.
+    /// TODO(nicohartmann@): Might want to get rid of the isolate when supporting
+    /// Wasm.
     #[inline]
     pub unsafe fn turboshaft_CEntryStubConstant_Isolate_ptr_i32_ArgvMode_bool_471d8(
         this: *mut Self,
@@ -5431,8 +5454,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         );
     }
 
-    // Helpers to read the most common fields.
-    // TODO(nicohartmann@): Strengthen this to `V<HeapObject>`.
+    /// Helpers to read the most common fields.
+    /// TODO(nicohartmann@): Strengthen this to `V<HeapObject>`.
     #[inline]
     pub unsafe fn turboshaft_LoadMapField_V_Object_SharedFlag_264e4(
         this: *mut Self,
@@ -5498,7 +5521,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
             index,
             V::<Any>::new_T::<WordWithBits<32>>(value),
             (*access).is_array_buffer_load,
-            true,
+            /* maybe_initializing_or_transitioning */ true,
         );
     }
 
@@ -6037,88 +6060,88 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         V::<Any>::new_OpIndex(Self::turboshaft_ReduceIfReachableProjection_V_Any_u16_RegisterRepresentation_V_Any_u16_RegisterRepresentation_5897_c904d(this, tuple, index, rep))
     }
 
-    // CatchBlockBegin should always be the 1st operation of a catch handler, and
-    // returns the value of the exception that was caught. Because of split-edge
-    // form, catch handlers cannot have multiple predecessors (since their
-    // predecessors always end with CheckException, which has 2 successors). As
-    // such, when multiple CheckException go to the same catch handler,
-    // Assembler::AddPredecessor and Assembler::SplitEdge take care of introducing
-    // additional intermediate catch handlers, which are then wired to the
-    // original catch handler. When calling `__ CatchBlockBegin` at the begining
-    // of the original catch handler, a Phi of the CatchBlockBegin of the
-    // predecessors is emitted instead. Here is an example:
-    //
-    // Initial graph:
-    //
-    //                   + B1 ----------------+
-    //                   | ...                |
-    //                   | 1: CallOp(...)     |
-    //                   | 2: CheckException  |
-    //                   +--------------------+
-    //                     /              \
-    //                    /                \
-    //                   /                  \
-    //     + B2 ----------------+        + B3 ----------------+
-    //     | 3: DidntThrow(1)   |        | 4: CatchBlockBegin |
-    //     |  ...               |        | 5: SomeOp(4)       |
-    //     |  ...               |        | ...                |
-    //     +--------------------+        +--------------------+
-    //                   \                  /
-    //                    \                /
-    //                     \              /
-    //                   + B4 ----------------+
-    //                   | 6: Phi(3, 4)       |
-    //                   |  ...               |
-    //                   +--------------------+
-    //
-    //
-    // Let's say that we lower the CallOp to 2 throwing calls. We'll thus get:
-    //
-    //
-    //                             + B1 ----------------+
-    //                             | ...                |
-    //                             | 1: CallOp(...)     |
-    //                             | 2: CheckException  |
-    //                             +--------------------+
-    //                               /              \
-    //                              /                \
-    //                             /                  \
-    //               + B2 ----------------+        + B4 ----------------+
-    //               | 3: DidntThrow(1)   |        | 7: CatchBlockBegin |
-    //               | 4: CallOp(...)     |        | 8: Goto(B6)        |
-    //               | 5: CheckException  |        +--------------------+
-    //               +--------------------+                        \
-    //                   /              \                           \
-    //                  /                \                           \
-    //                 /                  \                           \
-    //     + B3 ----------------+        + B5 ----------------+       |
-    //     | 6: DidntThrow(4)   |        | 9: CatchBlockBegin |       |
-    //     |  ...               |        | 10: Goto(B6)       |       |
-    //     |  ...               |        +--------------------+       |
-    //     +--------------------+                   \                 |
-    //                    \                          \                |
-    //                     \                          \               |
-    //                      \                      + B6 ----------------+
-    //                       \                     | 11: Phi(7, 9)      |
-    //                        \                    | 12: SomeOp(11)     |
-    //                         \                   | ...                |
-    //                          \                  +--------------------+
-    //                           \                     /
-    //                            \                   /
-    //                             \                 /
-    //                           + B7 ----------------+
-    //                           | 6: Phi(6, 11)      |
-    //                           |  ...               |
-    //                           +--------------------+
-    //
-    // Note B6 in the output graph corresponds to B3 in the input graph and that
-    // `11: Phi(7, 9)` was emitted when calling `CatchBlockBegin` in order to map
-    // `4: CatchBlockBegin` from the input graph.
-    //
-    // Besides AddPredecessor and SplitEdge in Assembler, most of the machinery to
-    // make this work is in ReducerBase (in particular,
-    // `REDUCE(CatchBlockBegin)`, `REDUCE(Call)`, `REDUCE(CheckException)` and
-    // `CatchIfInCatchScope`).
+    /// CatchBlockBegin should always be the 1st operation of a catch handler, and
+    /// returns the value of the exception that was caught. Because of split-edge
+    /// form, catch handlers cannot have multiple predecessors (since their
+    /// predecessors always end with CheckException, which has 2 successors). As
+    /// such, when multiple CheckException go to the same catch handler,
+    /// Assembler::AddPredecessor and Assembler::SplitEdge take care of introducing
+    /// additional intermediate catch handlers, which are then wired to the
+    /// original catch handler. When calling `__ CatchBlockBegin` at the begining
+    /// of the original catch handler, a Phi of the CatchBlockBegin of the
+    /// predecessors is emitted instead. Here is an example:
+    ///
+    /// Initial graph:
+    ///
+    ///                   + B1 ----------------+
+    ///                   | ...                |
+    ///                   | 1: CallOp(...)     |
+    ///                   | 2: CheckException  |
+    ///                   +--------------------+
+    ///                     /              \
+    ///                    /                \
+    ///                   /                  \
+    ///     + B2 ----------------+        + B3 ----------------+
+    ///     | 3: DidntThrow(1)   |        | 4: CatchBlockBegin |
+    ///     |  ...               |        | 5: SomeOp(4)       |
+    ///     |  ...               |        | ...                |
+    ///     +--------------------+        +--------------------+
+    ///                   \                  /
+    ///                    \                /
+    ///                     \              /
+    ///                   + B4 ----------------+
+    ///                   | 6: Phi(3, 4)       |
+    ///                   |  ...               |
+    ///                   +--------------------+
+    ///
+    ///
+    /// Let's say that we lower the CallOp to 2 throwing calls. We'll thus get:
+    ///
+    ///
+    ///                             + B1 ----------------+
+    ///                             | ...                |
+    ///                             | 1: CallOp(...)     |
+    ///                             | 2: CheckException  |
+    ///                             +--------------------+
+    ///                               /              \
+    ///                              /                \
+    ///                             /                  \
+    ///               + B2 ----------------+        + B4 ----------------+
+    ///               | 3: DidntThrow(1)   |        | 7: CatchBlockBegin |
+    ///               | 4: CallOp(...)     |        | 8: Goto(B6)        |
+    ///               | 5: CheckException  |        +--------------------+
+    ///               +--------------------+                        \
+    ///                   /              \                           \
+    ///                  /                \                           \
+    ///                 /                  \                           \
+    ///     + B3 ----------------+        + B5 ----------------+       |
+    ///     | 6: DidntThrow(4)   |        | 9: CatchBlockBegin |       |
+    ///     |  ...               |        | 10: Goto(B6)       |       |
+    ///     |  ...               |        +--------------------+       |
+    ///     +--------------------+                   \                 |
+    ///                    \                          \                |
+    ///                     \                          \               |
+    ///                      \                      + B6 ----------------+
+    ///                       \                     | 11: Phi(7, 9)      |
+    ///                        \                    | 12: SomeOp(11)     |
+    ///                         \                   | ...                |
+    ///                          \                  +--------------------+
+    ///                           \                     /
+    ///                            \                   /
+    ///                             \                 /
+    ///                           + B7 ----------------+
+    ///                           | 6: Phi(6, 11)      |
+    ///                           |  ...               |
+    ///                           +--------------------+
+    ///
+    /// Note B6 in the output graph corresponds to B3 in the input graph and that
+    /// `11: Phi(7, 9)` was emitted when calling `CatchBlockBegin` in order to map
+    /// `4: CatchBlockBegin` from the input graph.
+    ///
+    /// Besides AddPredecessor and SplitEdge in Assembler, most of the machinery to
+    /// make this work is in ReducerBase (in particular,
+    /// `REDUCE(CatchBlockBegin)`, `REDUCE(Call)`, `REDUCE(CheckException)` and
+    /// `CatchIfInCatchScope`).
     #[inline]
     pub unsafe fn turboshaft_CatchBlockBegin_5db25(this: *mut Self) -> V<Object> {
         V::<Object>::new_OpIndex(Self::turboshaft_ReduceIfReachableCatchBlockBegin_5897_cb7fc(this))
@@ -6162,7 +6185,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         );
     }
 
-    // Return `true` if the control flow after the conditional jump is reachable.
+    /// Return `true` if the control flow after the conditional jump is reachable.
     #[inline]
     pub unsafe fn turboshaft_GotoIf_V_Word32_Block_ptr_BranchHint_f08a0(
         this: *mut Self,
@@ -6180,7 +6203,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         )
     }
 
-    // Return `true` if the control flow after the conditional jump is reachable.
+    /// Return `true` if the control flow after the conditional jump is reachable.
     #[inline]
     pub unsafe fn turboshaft_GotoIfNot_V_Word32_Block_ptr_BranchHint_7eb9d(
         this: *mut Self,
@@ -6356,8 +6379,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         CanonicalizeEmbeddedBuiltinsConstantIfNeededImpl(isolate, object);
     }
 
-    // These methods are used by the assembler macros (BIND, BIND_LOOP, GOTO,
-    // GOTO_IF).
+    /// These methods are used by the assembler macros (BIND, BIND_LOOP, GOTO,
+    /// GOTO_IF).
     #[inline]
     pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(
         this: *mut Self,
@@ -7291,8 +7314,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         )
     }
 
-    // StoreArrayBufferElement and StoreNonArrayBufferElement should be called
-    // instead of StoreElement.
+    /// StoreArrayBufferElement and StoreNonArrayBufferElement should be called
+    /// instead of StoreElement.
     #[inline]
     pub unsafe fn StoreElement_SeqTwoByteString(
         this: *mut Self,
@@ -7325,10 +7348,10 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_b11c>> {
         );
     }
 
-    // BranchAndBind should be called from GotoIf/GotoIfNot. It will insert a
-    // Branch, bind {to_bind} (which should correspond to the implicit new block
-    // following the GotoIf/GotoIfNot) and return a ConditionalGotoStatus
-    // representing whether the destinations of the Branch are reachable or not.
+    /// BranchAndBind should be called from GotoIf/GotoIfNot. It will insert a
+    /// Branch, bind {to_bind} (which should correspond to the implicit new block
+    /// following the GotoIf/GotoIfNot) and return a ConditionalGotoStatus
+    /// representing whether the destinations of the Branch are reachable or not.
     #[inline]
     pub unsafe fn turboshaft_BranchAndBind_V_Word32_Block_ptr_Block_ptr_BranchHint_Block_p_72f90(
         this: *mut Self,
@@ -7363,60 +7386,60 @@ pub struct Assembler_e670 {
     pub base_NumberBuiltinsReducer_5626: NumberBuiltinsReducer_5626,
     pub current_block_: *mut Block,
     pub current_catch_block_: *mut Block,
-    // `current_block_` is nullptr after emitting a block terminator and before
-    // Binding the next block. During this time, emitting an operation doesn't do
-    // anything (because in which block would it be emitted?). However, we also
-    // want to prevent silently skipping operations because of a missing Bind.
-    // Consider for instance a lowering that would do:
-    //
-    //     __ Add(x, y)
-    //     __ Goto(B)
-    //     __ Add(i, j)
-    //
-    // The 2nd Add is unreachable, but this has to be a mistake, since we exitted
-    // the current block before emitting it, and forgot to Bind a new block.
-    // On the other hand, consider this:
-    //
-    //     __ Add(x, y)
-    //     __ Goto(B1)
-    //     __ Bind(B2)
-    //     __ Add(i, j)
-    //
-    // It's possible that B2 is not reachable, in which case `Bind(B2)` will set
-    // the current_block to nullptr.
-    // Similarly, consider:
-    //
-    //    __ Add(x, y)
-    //    __ DeoptimizeIf(cond)
-    //    __ Add(i, j)
-    //
-    // It's possible that a reducer lowers the `DeoptimizeIf` to an unconditional
-    // `Deoptimize`.
-    //
-    // The 1st case should produce an error (because a Bind was forgotten), but
-    // the 2nd and 3rd case should not.
-    //
-    // The way we achieve this is with the following `conceptually_in_a_block_`
-    // boolean:
-    //   - when Binding a block (successfully or not), we set
-    //   `conceptually_in_a_block_` to true.
-    //   - when exiting a block (= emitting a block terminator), we set
-    //   `conceptually_in_a_block_` to false.
-    //   - after the AssemblerOpInterface lowers a non-block-terminator which
-    //   makes the current_block_ become nullptr (= the last operation of its
-    //   lowering became a block terminator), we set `conceptually_in_a_block_` to
-    //   true (overriding the "false" that was set when emitting the block
-    //   terminator).
-    //
-    // Note that there is one category of errors that this doesn't prevent: if a
-    // lowering of a non-block terminator creates new control flow and forgets a
-    // final Bind, we'll set `conceptually_in_a_block_` to true and assume that
-    // this lowering unconditionally exits the control flow. However, it's hard to
-    // distinguish between lowerings that voluntarily end with block terminators,
-    // and those who forgot a Bind.
+    /// `current_block_` is nullptr after emitting a block terminator and before
+    /// Binding the next block. During this time, emitting an operation doesn't do
+    /// anything (because in which block would it be emitted?). However, we also
+    /// want to prevent silently skipping operations because of a missing Bind.
+    /// Consider for instance a lowering that would do:
+    ///
+    ///     __ Add(x, y)
+    ///     __ Goto(B)
+    ///     __ Add(i, j)
+    ///
+    /// The 2nd Add is unreachable, but this has to be a mistake, since we exitted
+    /// the current block before emitting it, and forgot to Bind a new block.
+    /// On the other hand, consider this:
+    ///
+    ///     __ Add(x, y)
+    ///     __ Goto(B1)
+    ///     __ Bind(B2)
+    ///     __ Add(i, j)
+    ///
+    /// It's possible that B2 is not reachable, in which case `Bind(B2)` will set
+    /// the current_block to nullptr.
+    /// Similarly, consider:
+    ///
+    ///    __ Add(x, y)
+    ///    __ DeoptimizeIf(cond)
+    ///    __ Add(i, j)
+    ///
+    /// It's possible that a reducer lowers the `DeoptimizeIf` to an unconditional
+    /// `Deoptimize`.
+    ///
+    /// The 1st case should produce an error (because a Bind was forgotten), but
+    /// the 2nd and 3rd case should not.
+    ///
+    /// The way we achieve this is with the following `conceptually_in_a_block_`
+    /// boolean:
+    ///   - when Binding a block (successfully or not), we set
+    ///   `conceptually_in_a_block_` to true.
+    ///   - when exiting a block (= emitting a block terminator), we set
+    ///   `conceptually_in_a_block_` to false.
+    ///   - after the AssemblerOpInterface lowers a non-block-terminator which
+    ///   makes the current_block_ become nullptr (= the last operation of its
+    ///   lowering became a block terminator), we set `conceptually_in_a_block_` to
+    ///   true (overriding the "false" that was set when emitting the block
+    ///   terminator).
+    ///
+    /// Note that there is one category of errors that this doesn't prevent: if a
+    /// lowering of a non-block terminator creates new control flow and forgets a
+    /// final Bind, we'll set `conceptually_in_a_block_` to true and assume that
+    /// this lowering unconditionally exits the control flow. However, it's hard to
+    /// distinguish between lowerings that voluntarily end with block terminators,
+    /// and those who forgot a Bind.
     pub conceptually_in_a_block_: bool,
-    // TODO(dmercadier,tebbi): remove {current_operation_origin_} and pass instead
-    // additional parameters to ReduceXXX methods.
+    /// TODO(dmercadier,tebbi): remove {current_operation_origin_} and pass instead
+    /// additional parameters to ReduceXXX methods.
     pub current_operation_origin_: V_AnyOrNone,
     pub effect_handlers_for_next_call_: base_Vector_02473<EffectHandler>,
 }
@@ -7468,6 +7491,8 @@ impl Assembler_e670 {
         Graph::NewBlock(Self::output_graph(this), std::ptr::null::<Block>())
     }
 
+    // This condition is true for any compiler except GCC.
+
     #[inline(always)]
     pub unsafe fn Bind(this: *mut Self, block: *mut Block, bind_location: SourceLocation) -> bool {
         if Block::IsLoop(block) && !Block::single_loop_predecessor(block).is_null() {
@@ -7481,7 +7506,7 @@ impl Assembler_e670 {
             GraphEmitter_b11c::turboshaft_Emit_GotoOp_Block_ptr_bool_Block_ptr_bool_1208_5dc07(
                 (this as *mut u8).add(32) as *mut GraphEmitter_b11c,
                 block,
-                false,
+                /* is_backedge */ false,
             );
         }
         if !Graph::Add(Self::output_graph(this), block) {
@@ -7495,13 +7520,14 @@ impl Assembler_e670 {
         true
     }
 
+    /// TODO(nicohartmann@): Remove this.
     #[inline(always)]
     pub unsafe fn BindReachable(this: *mut Self, block: *mut Block) {
         Self::Bind(this, block, SourceLocation::CurrentIfDebug());
     }
 
-    // Every loop should be finalized once, after it is certain that no backedge
-    // can be added anymore.
+    /// Every loop should be finalized once, after it is certain that no backedge
+    /// can be added anymore.
     #[inline]
     pub unsafe fn FinalizeLoop(this: *mut Self, loop_header: *mut Block) {
         if Block::IsLoop(loop_header) && Block::PredecessorCount(loop_header) == 1 {
@@ -7531,13 +7557,13 @@ impl Assembler_e670 {
         (*this).effect_handlers_for_next_call_
     }
 
-    // ReduceProjection eliminates projections to tuples and returns the
-    // corresponding tuple input instead. We do this at the top of the stack to
-    // avoid passing this Projection around needlessly. This is in particular
-    // important to ValueNumberingReducer, which assumes that it's at the bottom
-    // of the stack, and that the BaseReducer will actually emit an Operation. If
-    // we put this projection-to-tuple-simplification in the BaseReducer, then
-    // this assumption of the ValueNumberingReducer will break.
+    /// ReduceProjection eliminates projections to tuples and returns the
+    /// corresponding tuple input instead. We do this at the top of the stack to
+    /// avoid passing this Projection around needlessly. This is in particular
+    /// important to ValueNumberingReducer, which assumes that it's at the bottom
+    /// of the stack, and that the BaseReducer will actually emit an Operation. If
+    /// we put this projection-to-tuple-simplification in the BaseReducer, then
+    /// this assumption of the ValueNumberingReducer will break.
     #[inline]
     pub unsafe fn ReduceProjection(this: *mut Self, tuple: V<Any>, index: u16, rep: RegisterRepresentation) -> V<Any> {
         let tuple_op = (*AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::matcher(&raw const (*NumberBuiltinsReducer_5626::Asm(&raw mut (*this).base_NumberBuiltinsReducer_5626)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base)).turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<MakeTupleOp, { OperationT::<MakeTupleOp>::turboshaft_opcode_59994 }>(V_AnyOrNone::new_T::<Any>(tuple));
@@ -7550,10 +7576,11 @@ impl Assembler_e670 {
         V::<Any>::new_OpIndex(UniformReducerAdapter_7556::turboshaft_ReduceProjection_V_Any_u16_RegisterRepresentation_V_Any_u16_RegisterRepresentation_147_cf88e(&raw mut (*this).base_NumberBuiltinsReducer_5626 as *mut UniformReducerAdapter_7556, tuple, index, rep))
     }
 
-    // Adds {source} to the predecessors of {destination}.
+    /// Adds {source} to the predecessors of {destination}.
     #[inline]
     pub unsafe fn AddPredecessor(this: *mut Self, source: *mut Block, destination: *mut Block, branch: bool) {
         if Block::LastPredecessor(destination).is_null() {
+            // {destination} has currently no predecessors.
             if branch && Block::IsLoop(destination) {
                 // We always split Branch edges that go to loop headers.
                 Self::SplitEdge(this, source, destination);
@@ -7565,6 +7592,9 @@ impl Assembler_e670 {
             }
             return;
         } else if Block::IsBranchTarget(destination) {
+            // {destination} used to be a BranchTarget, but branch targets can only
+            // have one predecessor. We'll thus split its (single) incoming edge, and
+            // change its type to kMerge.
             let pred = Block::LastPredecessor(destination);
             Block::ResetLastPredecessor(destination);
             Block::SetKind(destination, block_kind::kMerge);
@@ -7648,8 +7678,8 @@ impl Assembler_e670 {
         Block::AddPredecessor(single_predecessor, new_predecessor);
     }
 
-    // Insert a new Block between {source} and {destination}, in order to maintain
-    // the split-edge form.
+    /// Insert a new Block between {source} and {destination}, in order to maintain
+    /// the split-edge form.
     #[inline]
     pub unsafe fn SplitEdge(this: *mut Self, source: *mut Block, destination: *mut Block) {
         // Creating the new intermediate block
@@ -7671,6 +7701,8 @@ impl Assembler_e670 {
                 let branch = Operation::Cast::<BranchOp>(op);
                 if (*branch).if_true == destination {
                     (*branch).if_true = intermediate_block;
+                    // We enforce that Branches if_false and if_true can never be the same
+                    // (there is a DCHECK in Assembler::Branch enforcing that).
                 } else {
                     (*branch).if_false = intermediate_block;
                 }
@@ -7679,6 +7711,9 @@ impl Assembler_e670 {
                 let catch_exception_op = Operation::Cast::<CheckExceptionOp>(op);
                 if (*catch_exception_op).didnt_throw_block == destination {
                     (*catch_exception_op).didnt_throw_block = intermediate_block;
+                    // We assume that CheckException's successor and catch_block
+                    // can never be the same (there is a DCHECK in
+                    // CheckExceptionOp::Validate enforcing that).
                 } else if (*catch_exception_op).catch_block == destination {
                     (*catch_exception_op).catch_block = intermediate_block;
                     // A catch block always has to start with a `CatchBlockBeginOp`.

@@ -77,6 +77,8 @@ impl Scheduler {
         );
     }
 
+    /// The complete scheduling algorithm. Creates a new schedule and places all
+    /// nodes from the graph into it.
     pub unsafe fn ComputeSchedule(
         zone: *mut Zone,
         graph: *mut TFGraph,
@@ -155,14 +157,19 @@ impl Scheduler {
     pub unsafe fn UpdatePlacement(this: *mut Self, node: *mut Node, placement: Scheduler_Placement) {
         let data = Self::GetData(this, node);
         if (*data).placement_ == Self::kUnknown {
+            // We only update control nodes from {kUnknown} to {kFixed}.  Ideally, we
+            // should check that {node} is a control node (including exceptional calls),
+            // but that is expensive.
             (*data).placement_ = placement;
             return;
         }
         match Node::opcode(node) {
             IrOpcode::kParameter => {
+                // Parameters are fixed once and for all.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             IrOpcode::kPhi | IrOpcode::kEffectPhi => {
+                // Phis and effect phis are coupled to their respective blocks.
                 let control = NodeProperties::GetControlInput(node, 0);
                 let block = Schedule::block((*this).schedule_, control);
                 Schedule::AddNode((*this).schedule_, block, node);
@@ -220,6 +227,7 @@ impl Scheduler {
         (*data).placement_ = placement;
     }
 
+    /// If the node is coupled, returns the coupled control edge index.
     #[inline]
     pub unsafe fn GetCoupledControlEdge(this: *mut Self, node: *mut Node) -> __Cr_optional_15d95<i32> {
         if Self::GetPlacement(this, node) == Self::kCoupled {
@@ -295,21 +303,30 @@ impl Scheduler {
     }
 }
 
-// Internal class to build a control flow graph (i.e the basic blocks and edges
-// between them within a Schedule) from the node graph. Visits control edges of
-// the graph backwards from an end node in order to find the connected control
-// subgraph, needed for scheduling.
+// -----------------------------------------------------------------------------
+// Phase 1: Build control-flow graph.
+
+/// Internal class to build a control flow graph (i.e the basic blocks and edges
+/// between them within a Schedule) from the node graph. Visits control edges of
+/// the graph backwards from an end node in order to find the connected control
+/// subgraph, needed for scheduling.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CFGBuilder {
     pub zone_: *mut Zone,
     pub scheduler_: *mut Scheduler,
     pub schedule_: *mut Schedule,
+    /// Mark indicating whether node is queued.
     pub queued_: NodeMarker<bool>,
+    /// Queue used for breadth-first traversal.
     pub queue_: ZoneQueue<*mut Node>,
+    /// List of encountered control nodes.
     pub control_: ZoneVector<*mut Node>,
+    /// Component single-entry node.
     pub component_entry_: *mut Node,
+    /// Component single-entry block.
     pub component_start_: *mut BasicBlock,
+    /// Component single-exit block.
     pub component_end_: *mut BasicBlock,
 }
 
@@ -327,14 +344,15 @@ impl CFGBuilder {
         (*this).component_end_ = std::ptr::null_mut::<BasicBlock>();
     }
 
-    // Run the control flow graph construction algorithm by walking the graph
-    // backwards from end through control edges, building and connecting the
-    // basic blocks for control nodes.
+    /// Run the control flow graph construction algorithm by walking the graph
+    /// backwards from end through control edges, building and connecting the
+    /// basic blocks for control nodes.
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         Self::ResetDataStructures(this);
         Self::Queue(this, TFGraph::end((*(*this).scheduler_).graph_));
         while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const (*this).queue_.base) {
+            // Breadth-first backwards traversal.
             TickCounter::TickAndMaybeEnterSafepoint((*(*this).scheduler_).tick_counter_);
             let node = *queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_front_c336d::<64>(&raw mut (*this).queue_.base);
             queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_d05ad::<64>(&raw mut (*this).queue_.base);
@@ -347,14 +365,14 @@ impl CFGBuilder {
         }
         let mut i = ZoneVector::<*mut Node>::begin(&raw mut (*this).control_);
         while i != ZoneVector::<*mut Node>::end(&raw mut (*this).control_) {
-            Self::ConnectBlocks(this, *i);
+            Self::ConnectBlocks(this, *i); // Connect block to its predecessor/successors.
             i = i.add(1);
         }
     }
 
-    // Run the control flow graph construction for a minimal control-connected
-    // component ending in {exit} and merge that component into an existing
-    // control flow graph at the bottom of {block}.
+    /// Run the control flow graph construction for a minimal control-connected
+    /// component ending in {exit} and merge that component into an existing
+    /// control flow graph at the bottom of {block}.
     #[inline]
     pub unsafe fn Run_BasicBlock_ptr(this: *mut Self, block: *mut BasicBlock, exit: *mut Node) {
         Self::ResetDataStructures(this);
@@ -364,6 +382,7 @@ impl CFGBuilder {
         (*this).component_end_ = Schedule::block((*this).schedule_, exit);
         ControlEquivalence::Run((*(*this).scheduler_).equivalence_, exit);
         while !queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_58325(&raw const (*this).queue_.base) {
+            // Breadth-first backwards traversal.
             TickCounter::TickAndMaybeEnterSafepoint((*(*this).scheduler_).tick_counter_);
             let node = *queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_front_c336d::<64>(&raw mut (*this).queue_.base);
             queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_d05ad::<64>(&raw mut (*this).queue_.base);
@@ -388,7 +407,7 @@ impl CFGBuilder {
         }
         let mut i = ZoneVector::<*mut Node>::begin(&raw mut (*this).control_);
         while i != ZoneVector::<*mut Node>::end(&raw mut (*this).control_) {
-            Self::ConnectBlocks(this, *i);
+            Self::ConnectBlocks(this, *i); // Connect block to its predecessor/successors.
             i = i.add(1);
         }
     }
@@ -431,6 +450,7 @@ impl CFGBuilder {
             IrOpcode::kBranch | IrOpcode::kSwitch => {
                 Self::BuildBlocksForSuccessors(this, node);
             }
+            // JS opcodes are just like calls => fall through.
             IrOpcode::kJSEqual
             | IrOpcode::kJSStrictEqual
             | IrOpcode::kJSLessThan
@@ -599,6 +619,7 @@ impl CFGBuilder {
                 Scheduler::UpdatePlacement((*this).scheduler_, node, Scheduler::kFixed);
                 Self::ConnectThrow(this, node);
             }
+            // JS opcodes are just like calls => fall through.
             IrOpcode::kJSEqual
             | IrOpcode::kJSStrictEqual
             | IrOpcode::kJSLessThan
@@ -798,7 +819,7 @@ impl CFGBuilder {
             this,
             call,
             &raw mut successor_blocks as *mut *mut BasicBlock,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const successor_blocks),
         );
         // Consider the exception continuation to be deferred.
         BasicBlock::set_deferred(successor_blocks[1], true);
@@ -816,7 +837,7 @@ impl CFGBuilder {
             this,
             branch,
             &raw mut successor_blocks as *mut *mut BasicBlock,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const successor_blocks),
         );
         let mut hint_from_profile = branch_hint::kNone;
         let profile_data = Scheduler::profile_data((*this).scheduler_);
@@ -1019,17 +1040,20 @@ impl Scheduler {
     }
 }
 
-// Compute the special reverse-post-order block ordering, which is essentially
-// a RPO of the graph where loop bodies are contiguous. Properties:
-// 1. If block A is a predecessor of B, then A appears before B in the order,
-//    unless B is a loop header and A is in the loop headed at B
-//    (i.e. A -> B is a backedge).
-// => If block A dominates block B, then A appears before B in the order.
-// => If block A is a loop header, A appears before all blocks in the loop
-//    headed at A.
-// 2. All loops are contiguous in the order (i.e. no intervening blocks that
-//    do not belong to the loop.)
-// Note a simple RPO traversal satisfies (1) but not (2).
+// -----------------------------------------------------------------------------
+// Phase 2: Compute special RPO and dominator tree.
+
+/// Compute the special reverse-post-order block ordering, which is essentially
+/// a RPO of the graph where loop bodies are contiguous. Properties:
+/// 1. If block A is a predecessor of B, then A appears before B in the order,
+///    unless B is a loop header and A is in the loop headed at B
+///    (i.e. A -> B is a backedge).
+/// => If block A dominates block B, then A appears before B in the order.
+/// => If block A is a loop header, A appears before all blocks in the loop
+///    headed at A.
+/// 2. All loops are contiguous in the order (i.e. no intervening blocks that
+///    do not belong to the loop.)
+/// Note a simple RPO traversal satisfies (1) but not (2).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecialRPONumberer {
@@ -1058,23 +1082,23 @@ impl SpecialRPONumberer {
         (*this).empty_ = ZoneVector::<*mut BasicBlock>::internal_new_usize_Zone_ptr_b8ab7(0, zone);
     }
 
-    // Computes the special reverse-post-order for the main control flow graph,
-    // that is for the graph spanned between the schedule's start and end blocks.
+    /// Computes the special reverse-post-order for the main control flow graph,
+    /// that is for the graph spanned between the schedule's start and end blocks.
     #[inline]
     pub unsafe fn ComputeSpecialRPO(this: *mut Self) {
         Self::ComputeAndInsertSpecialRPO(this, Schedule::start((*this).schedule_), Schedule::end((*this).schedule_));
     }
 
-    // Computes the special reverse-post-order for a partial control flow graph,
-    // that is for the graph spanned between the given {entry} and {end} blocks,
-    // then updates the existing ordering with this new information.
+    /// Computes the special reverse-post-order for a partial control flow graph,
+    /// that is for the graph spanned between the given {entry} and {end} blocks,
+    /// then updates the existing ordering with this new information.
     #[inline]
     pub unsafe fn UpdateSpecialRPO(this: *mut Self, entry: *mut BasicBlock, end: *mut BasicBlock) {
         Self::ComputeAndInsertSpecialRPO(this, entry, end);
     }
 
-    // Serialize the previously computed order as a special reverse-post-order
-    // numbering for basic blocks into the final schedule.
+    /// Serialize the previously computed order as a special reverse-post-order
+    /// numbering for basic blocks into the final schedule.
     #[inline]
     pub unsafe fn SerializeRPOIntoSchedule(this: *mut Self) {
         let mut number: i32 = 0;
@@ -1110,7 +1134,7 @@ impl SpecialRPONumberer {
         !ZoneVector::<SpecialRPONumberer_LoopInfo>::empty(&raw const (*this).loops_)
     }
 
-    // Numbering for BasicBlock::rpo_number for this block traversal:
+    /// Numbering for BasicBlock::rpo_number for this block traversal:
     pub const kBlockOnStack: i32 = -2;
 
     pub const kBlockVisited1: i32 = -3;
@@ -1190,8 +1214,8 @@ impl SpecialRPONumberer {
     #[inline]
     pub unsafe fn HasLoopNumber(block: *mut BasicBlock) -> bool { BasicBlock::loop_number(block) >= 0 }
 
-    // We only need this special sentinel because some tests use the schedule's
-    // end block in actual control flow (e.g. with end having successors).
+    /// We only need this special sentinel because some tests use the schedule's
+    /// end block in actual control flow (e.g. with end having successors).
     #[inline]
     pub unsafe fn BeyondEndSentinel(this: *mut Self) -> *mut BasicBlock {
         if (*this).beyond_end_.is_null() {
@@ -1202,10 +1226,11 @@ impl SpecialRPONumberer {
         (*this).beyond_end_
     }
 
-    // Compute special RPO for the control flow graph between {entry} and {end},
-    // mutating any existing order so that the result is still valid.
+    /// Compute special RPO for the control flow graph between {entry} and {end},
+    /// mutating any existing order so that the result is still valid.
     #[inline]
     pub unsafe fn ComputeAndInsertSpecialRPO(this: *mut Self, entry: *mut BasicBlock, end: *mut BasicBlock) {
+        // RPO should not have been serialized for this schedule yet.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kBlockUnvisited1,
             BasicBlock::loop_number(Schedule::start((*this).schedule_)),
@@ -1224,6 +1249,8 @@ impl SpecialRPONumberer {
         // Find correct insertion point within existing order.
         let insertion_point = BasicBlock::rpo_next(entry);
         let mut order = insertion_point;
+        // Perform an iterative RPO traversal using an explicit stack,
+        // recording backedges that form cycles. O(|B|).
         ZoneVector::<SpecialRPONumberer_SpecialRPOStackFrame>::internal_resize_usize_135c5(
             &raw mut (*this).stack_,
             Schedule::BasicBlockCount((*this).schedule_).wrapping_sub((*this).previous_block_count_),
@@ -1262,6 +1289,7 @@ impl SpecialRPONumberer {
                         num_loops = num_loops.wrapping_add(1);
                     }
                 } else {
+                    // Push the successor onto the stack.
                     stack_depth = Self::Push(this, stack_depth, succ, Self::kBlockUnvisited1);
                 }
             } else {
@@ -1306,12 +1334,16 @@ impl SpecialRPONumberer {
                 } else if Self::HasLoopNumber(block) {
                     // Process additional outgoing edges from the loop header.
                     if BasicBlock::rpo_number(block) == Self::kBlockOnStack {
+                        // Finish the loop body the first time the header is left on the
+                        // stack.
                         (*loop_).start = Self::PushFront(this, order, block);
                         order = (*loop_).end;
                         BasicBlock::set_rpo_number(block, Self::kBlockVisited2);
                         // Pop the loop stack and continue visiting outgoing edges within
                         // the context of the outer loop, if any.
                         loop_ = (*loop_).prev;
+                        // We leave the loop header on the stack; the rest of this iteration
+                        // and later iterations will go through its outgoing edges list.
                     }
                     // Use the next outgoing edge if there are any.
                     let outgoing_index = (*frame).index.wrapping_sub(BasicBlock::SuccessorCount(block));
@@ -1343,6 +1375,7 @@ impl SpecialRPONumberer {
                         // Push the successor onto the stack.
                         stack_depth = Self::Push(this, stack_depth, succ, Self::kBlockUnvisited2);
                         if Self::HasLoopNumber(succ) {
+                            // Push the inner loop onto the loop stack.
                             let next = ZoneVector::<SpecialRPONumberer_LoopInfo>::op_index(
                                 &raw mut (*this).loops_,
                                 Self::GetLoopNumber(succ) as usize,
@@ -1388,7 +1421,7 @@ impl SpecialRPONumberer {
         let mut current_header = BasicBlock::loop_header(entry);
         let mut loop_depth = BasicBlock::loop_depth(entry);
         if BasicBlock::IsLoopHeader(entry) {
-            loop_depth = loop_depth.wrapping_sub(1);
+            loop_depth = loop_depth.wrapping_sub(1); // Entry might be a loop header.
         }
         let mut b = order;
         while b != insertion_point {
@@ -1445,7 +1478,7 @@ impl SpecialRPONumberer {
         }
     }
 
-    // Computes loop membership from the backedges of the control flow graph.
+    /// Computes loop membership from the backedges of the control flow graph.
     #[inline]
     pub unsafe fn ComputeLoopInfo(
         this: *mut Self,
@@ -1544,6 +1577,7 @@ impl SpecialRPONumberer {
 }
 
 impl Scheduler {
+    /// Compute the RPO of blocks in an existing schedule.
     pub unsafe fn ComputeSpecialRPO(zone: *mut Zone, schedule: *mut Schedule) -> *mut ZoneVector<*mut BasicBlock> {
         rt::local!(numberer, SpecialRPONumberer);
         SpecialRPONumberer::ctor(numberer, zone, schedule);
@@ -1561,6 +1595,9 @@ impl Scheduler {
         SpecialRPONumberer::ComputeSpecialRPO((*this).special_rpo_);
     }
 
+    /// Returns the common dominator of {b1} and {b2} if it can be found in
+    /// {common_dominator_cache_}, or nullptr otherwise.
+    /// Not meant to be called directly, only from {GetCommonDominator}.
     pub unsafe fn GetCommonDominatorIfCached(
         this: *mut Self,
         b1: *mut BasicBlock,
@@ -1593,6 +1630,7 @@ impl Scheduler {
         (*__map_iterator::<__tree_iterator_423b>::__Cr_op_arrow_const_f7497(&raw const entry2)).second
     }
 
+    /// Uses {common_dominator_cache_} to speed up repeated calls.
     pub unsafe fn GetCommonDominator(
         this: *mut Self,
         mut b1: *mut BasicBlock,
@@ -1617,6 +1655,8 @@ impl Scheduler {
                     return b1;
                 }
             }
+            // We might fall out of the loop here if the dominator tree has several
+            // deep "parallel" subtrees.
         }
         // If it'd be a long walk, take the bus instead (i.e. use the cache).
         // To keep memory consumption low, there'll be a bus stop every 64 blocks.
@@ -1637,7 +1677,7 @@ impl Scheduler {
         // Then, walk from bus stop to bus stop until we either find a bus (i.e. an
         // existing cache entry) or the result. Make a list of any empty bus stops
         // we'd like to populate for next time.
-        let kMaxNewCacheEntries: i32 = 2 * 50;
+        let kMaxNewCacheEntries: i32 = 2 * 50; // Must be even.
         // This array stores a flattened list of pairs, e.g. if after finding the
         // {result}, we want to cache [(B11, B12) -> result, (B21, B22) -> result],
         // then we store [11, 12, 21, 22] here.
@@ -1692,6 +1732,7 @@ impl Scheduler {
             } else {
                 mapping = (*__map_iterator::<__tree_iterator_8018>::__Cr_op_arrow_const_f7497(&raw const entry)).second;
             }
+            // If there was an existing entry, we would have found it earlier.
             map_i32_7ec7::insert_pair_const_i32_BasicBlock_ptr_ref(
                 mapping as *mut map_i32_7ec7,
                 &mut pair::<i32, *mut BasicBlock>::__Cr_new_T_T_155_a811d(id2, result),
@@ -1701,6 +1742,7 @@ impl Scheduler {
     }
 
     pub unsafe fn PropagateImmediateDominators(mut block: *mut BasicBlock) {
+        // nop
         while !block.is_null() {
             let mut pred = ZoneVector::<*mut BasicBlock>::begin(BasicBlock::predecessors(block));
             let end = ZoneVector::<*mut BasicBlock>::end(BasicBlock::predecessors(block));
@@ -1720,10 +1762,12 @@ impl Scheduler {
                     if BasicBlock::dominator_depth(*pred) < 0 {
                         break 'next;
                     }
-                    if !(BasicBlock::dominator_depth(*pred) > 3
+                    if BasicBlock::dominator_depth(*pred) > 3
                         && (BasicBlock::dominator(BasicBlock::dominator(*pred)) == cache
-                            || BasicBlock::dominator(BasicBlock::dominator(BasicBlock::dominator(*pred))) == cache))
+                            || BasicBlock::dominator(BasicBlock::dominator(BasicBlock::dominator(*pred))) == cache)
                     {
+                        // Nothing to do, the last iteration covered this case.
+                    } else {
                         dominator = BasicBlock::GetCommonDominator(dominator, *pred);
                     }
                     cache = BasicBlock::dominator(*pred);
@@ -1748,6 +1792,7 @@ impl Scheduler {
         }
     }
 
+    /// Computes the dominator tree on an existing schedule that has RPO computed.
     pub unsafe fn GenerateDominatorTree_Schedule_ptr(schedule: *mut Schedule) {
         // Seed start block to be the first dominator.
         BasicBlock::set_dominator_depth(Schedule::start(schedule), 0);
@@ -1762,6 +1807,9 @@ impl Scheduler {
         Self::GenerateDominatorTree_Schedule_ptr((*this).schedule_);
     }
 }
+
+// -----------------------------------------------------------------------------
+// Phase 3: Prepare use counts for nodes.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1813,6 +1861,7 @@ impl PrepareUsesVisitor {
                 &raw const node,
             );
             if !Schedule::IsScheduled((*this).schedule_, node) {
+                // Make sure root nodes are scheduled in their respective blocks.
                 if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
                     PrintF(
                         c"Scheduling fixed position node #%d:%s\n".as_ptr(),
@@ -1883,6 +1932,9 @@ impl Scheduler {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Phase 4: Schedule nodes early.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScheduleEarlyNodeVisitor {
@@ -1905,7 +1957,7 @@ impl ScheduleEarlyNodeVisitor {
         Self { scheduler_: scheduler, schedule_: (*scheduler).schedule_, queue_: ZoneQueue::<*mut Node>::new(zone) }
     }
 
-    // Run the schedule early algorithm on a set of fixed root nodes.
+    /// Run the schedule early algorithm on a set of fixed root nodes.
     #[inline]
     pub unsafe fn Run(this: *mut Self, roots: *mut ZoneVector<*mut Node>) {
         for root in rt::values(ZoneVector::<*mut Node>::begin(roots), ZoneVector::<*mut Node>::end(roots)) {
@@ -1921,8 +1973,8 @@ impl ScheduleEarlyNodeVisitor {
         }
     }
 
-    // Visits one node from the queue and propagates its current schedule early
-    // position to all uses. This in turn might push more nodes onto the queue.
+    /// Visits one node from the queue and propagates its current schedule early
+    /// position to all uses. This in turn might push more nodes onto the queue.
     #[inline]
     pub unsafe fn VisitNode(this: *mut Self, node: *mut Node) {
         let data = Scheduler::GetData((*this).scheduler_, node);
@@ -1945,6 +1997,7 @@ impl ScheduleEarlyNodeVisitor {
         if (*data).minimum_block_ == Schedule::start((*this).schedule_) {
             return;
         }
+        // Propagate schedule early position.
         let range_1 = Node::uses(node);
         let mut begin_1 = range_1.begin();
         let end_1 = range_1.end();
@@ -1957,9 +2010,9 @@ impl ScheduleEarlyNodeVisitor {
         }
     }
 
-    // Propagates {block} as another minimum position into the given {node}. This
-    // has the net effect of computing the minimum dominator block of {node} that
-    // still post-dominates all inputs to {node} when the queue is processed.
+    /// Propagates {block} as another minimum position into the given {node}. This
+    /// has the net effect of computing the minimum dominator block of {node} that
+    /// still post-dominates all inputs to {node} when the queue is processed.
     #[inline]
     pub unsafe fn PropagateMinimumPositionToNode(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         let data = Scheduler::GetData((*this).scheduler_, node);
@@ -1972,6 +2025,9 @@ impl ScheduleEarlyNodeVisitor {
             let control = NodeProperties::GetControlInput(node, 0);
             Self::PropagateMinimumPositionToNode(this, block, control);
         }
+        // Propagate new position if it is deeper down the dominator tree than the
+        // current. Note that all inputs need to have minimum block position inside
+        // the dominator chain of {node}'s minimum block position.
         if BasicBlock::dominator_depth(block) > BasicBlock::dominator_depth((*data).minimum_block_) {
             (*data).minimum_block_ = block;
             queue_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_64019(&raw mut (*this).queue_.base, &raw const node);
@@ -2025,6 +2081,9 @@ impl Scheduler {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Phase 5: Schedule nodes late.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScheduleLateNodeVisitor {
@@ -2055,7 +2114,7 @@ impl ScheduleLateNodeVisitor {
         (*this).marking_queue_ = ZoneDeque::<*mut BasicBlock>::new_Zone_ptr((*scheduler).zone_);
     }
 
-    // Run the schedule late algorithm on a set of fixed root nodes.
+    /// Run the schedule late algorithm on a set of fixed root nodes.
     #[inline]
     pub unsafe fn Run(this: *mut Self, roots: *mut ZoneVector<*mut Node>) {
         for root in rt::values(ZoneVector::<*mut Node>::begin(roots), ZoneVector::<*mut Node>::end(roots)) {
@@ -2104,15 +2163,17 @@ impl ScheduleLateNodeVisitor {
         }
     }
 
-    // Visits one node from the queue of schedulable nodes and determines its
-    // schedule late position. Also hoists nodes out of loops to find a more
-    // optimal scheduling position.
+    /// Visits one node from the queue of schedulable nodes and determines its
+    /// schedule late position. Also hoists nodes out of loops to find a more
+    /// optimal scheduling position.
     #[inline]
     pub unsafe fn VisitNode(this: *mut Self, node: *mut Node) {
         // Don't schedule nodes that are already scheduled.
         if Schedule::IsScheduled((*this).schedule_, node) {
             return;
         }
+        // Determine the dominating block for all of the uses of this node. It is
+        // the latest block that this node can be scheduled in.
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"Scheduling #%d:%s\n".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node))));
         }
@@ -2180,7 +2241,7 @@ impl ScheduleLateNodeVisitor {
         BitVector::Add(&raw mut (*this).marked_, BasicBlock::id(block).ToInt());
     }
 
-    // Mark {block} and push its non-marked predecessor on the marking queue.
+    /// Mark {block} and push its non-marked predecessor on the marking queue.
     #[inline]
     pub unsafe fn MarkBlock(this: *mut Self, block: *mut BasicBlock) {
         Self::Mark(this, block);
@@ -2208,9 +2269,12 @@ impl ScheduleLateNodeVisitor {
         if Node::opcode(node) == IrOpcode::kProjection {
             return block;
         }
+        // The {block} is common dominator of all uses of {node}, so we cannot
+        // split anything unless the {block} has at least two successors.
         if BasicBlock::SuccessorCount(block) < 2 {
             return block;
         }
+        // Clear marking bits.
         BitVector::Clear(&raw mut (*this).marked_);
         let new_size = Schedule::BasicBlockCount((*this).schedule_).wrapping_add(1) as i32;
         if BitVector::length(&raw const (*this).marked_) < new_size {
@@ -2479,15 +2543,23 @@ impl ScheduleLateNodeVisitor {
 
     #[inline]
     pub unsafe fn ScheduleRegion(this: *mut Self, block: *mut BasicBlock, region_end: *mut Node) {
+        // We only allow regions of instructions connected into a linear
+        // effect chain. The only value allowed to be produced by a node
+        // in the chain must be the value consumed by the FinishRegion node.
+
+        // We schedule back to front; we first schedule FinishRegion.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kFinishRegion, Node::opcode(region_end));
         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kFinishRegion == region_end->opcode()");
         Self::ScheduleNode(this, block, region_end);
         // Schedule the chain.
         let mut node = NodeProperties::GetEffectInput(region_end, 0);
         while Node::opcode(node) != IrOpcode::kBeginRegion {
+            // The value output (if there is any) must be consumed
+            // by the EndRegion node.
             Self::ScheduleNode(this, block, node);
             node = NodeProperties::GetEffectInput(node, 0);
         }
+        // Schedule the BeginRegion node.
         Self::ScheduleNode(this, block, node);
     }
 
@@ -2582,6 +2654,10 @@ impl Scheduler {
         ScheduleLateNodeVisitor::Run(schedule_late_visitor, &raw mut (*this).schedule_root_nodes_);
     }
 
+    // -----------------------------------------------------------------------------
+    // Phase 6: Seal the final schedule.
+
+    /// Phase 6: Seal the final schedule.
     pub unsafe fn SealFinalSchedule(this: *mut Self) {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             PrintF(c"--- SEAL FINAL SCHEDULE ------------------------------------\n".as_ptr(), rt::va!());
@@ -2609,6 +2685,8 @@ impl Scheduler {
             }
         }
     }
+
+    // -----------------------------------------------------------------------------
 
     pub unsafe fn FuseFloatingControl(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
@@ -2748,8 +2826,8 @@ impl Scheduler {
     }
 }
 
-// Computes a schedule from a graph, placing nodes into basic blocks and
-// ordering the basic blocks in the special RPO order.
+/// Computes a schedule from a graph, placing nodes into basic blocks and
+/// ordering the basic blocks in the special RPO order.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scheduler {
@@ -2757,12 +2835,19 @@ pub struct Scheduler {
     pub graph_: *mut TFGraph,
     pub schedule_: *mut Schedule,
     pub flags_: Flags<u32, u32>,
+    /// Per-block list of nodes in reverse.
     pub scheduled_nodes_: ZoneVector<*mut ZoneVector<*mut Node>>,
+    /// Fixed root nodes seed the worklist.
     pub schedule_root_nodes_: ZoneVector<*mut Node>,
+    /// Worklist of schedulable nodes.
     pub schedule_queue_: ZoneQueue<*mut Node>,
+    /// Per-node data for all nodes.
     pub node_data_: ZoneVector<Scheduler_SchedulerData>,
+    /// Builds basic blocks for controls.
     pub control_flow_builder_: *mut CFGBuilder,
+    /// Special RPO numbering of blocks.
     pub special_rpo_: *mut SpecialRPONumberer,
+    /// Control dependence equivalence.
     pub equivalence_: *mut ControlEquivalence,
     pub tick_counter_: *mut TickCounter,
     pub profile_data_: *const ProfileDataFromFile,
@@ -2782,7 +2867,7 @@ impl Scheduler {
     }
 }
 
-// Flags that control the mode of operation.
+/// Flags that control the mode of operation.
 pub type Scheduler_Flag = u32;
 impl Scheduler {
     pub const kNoFlags: Scheduler_Flag = 0;
@@ -2793,22 +2878,22 @@ impl Scheduler {
     pub unsafe fn profile_data(this: *const Self) -> *const ProfileDataFromFile { (*this).profile_data_ }
 }
 
-// Placement of a node changes during scheduling. The placement state
-// transitions over time while the scheduler is choosing a position:
-//
-//                   +---------------------+-----+----> kFixed
-//                  /                     /     /
-//    kUnknown ----+------> kCoupled ----+     /
-//                  \                         /
-//                   +----> kSchedulable ----+--------> kScheduled
-//
-// 1) InitializePlacement(): kUnknown -> kCoupled|kSchedulable|kFixed
-// 2) UpdatePlacement(): kCoupled|kSchedulable -> kFixed|kScheduled
-//
-// We maintain the invariant that all nodes that are not reachable
-// from the end have kUnknown placement. After the PrepareUses phase runs,
-// also the opposite is true - all nodes with kUnknown placement are not
-// reachable from the end.
+/// Placement of a node changes during scheduling. The placement state
+/// transitions over time while the scheduler is choosing a position:
+///
+///                   +---------------------+-----+----> kFixed
+///                  /                     /     /
+///    kUnknown ----+------> kCoupled ----+     /
+///                  \                         /
+///                   +----> kSchedulable ----+--------> kScheduled
+///
+/// 1) InitializePlacement(): kUnknown -> kCoupled|kSchedulable|kFixed
+/// 2) UpdatePlacement(): kCoupled|kSchedulable -> kFixed|kScheduled
+///
+/// We maintain the invariant that all nodes that are not reachable
+/// from the end have kUnknown placement. After the PrepareUses phase runs,
+/// also the opposite is true - all nodes with kUnknown placement are not
+/// reachable from the end.
 pub type Scheduler_Placement = u32;
 impl Scheduler {
     pub const kUnknown: Scheduler_Placement = 0;
@@ -2818,11 +2903,15 @@ impl Scheduler {
     pub const kScheduled: Scheduler_Placement = 4;
 }
 
-// Per-node data tracked during scheduling.
+/// Per-node data tracked during scheduling.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scheduler_SchedulerData {
+    /// Minimum legal RPO placement.
     pub minimum_block_: *mut BasicBlock,
+    /// Number of unscheduled uses of this node.
     pub unscheduled_count_: i32,
+    /// Whether the node is fixed, schedulable,
+    /// coupled to another node, or not yet known.
     pub placement_: Scheduler_Placement,
 }

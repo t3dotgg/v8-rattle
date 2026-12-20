@@ -188,6 +188,9 @@ pub unsafe fn ReportSandboxViolation() {
 }
 
 pub unsafe fn UninstallCrashFilter() {
+    // NOTE: This code MUST be async-signal safe.
+    // NO malloc or stdio is allowed here.
+
     // It's important that we always restore all signal handlers. For example, if
     // we forward a SIGSEGV to Asan's signal handler, that signal handler may
     // terminate the process with SIGABRT, which we must then *not* ignore.
@@ -222,9 +225,12 @@ pub unsafe fn ForwardToOldHandler(signal: i32, info: *mut siginfo_t, context: *m
     }
 }
 
-// Signal handler to check if a crash represents a sandbox violation or is a
-// safe crash (e.g. because an access violation happened inside the sandbox).
+/// Signal handler to check if a crash represents a sandbox violation or is a
+/// safe crash (e.g. because an access violation happened inside the sandbox).
 pub unsafe fn CrashFilter(signal: i32, info: *mut siginfo_t, context: *mut rt::c_void) {
+    // NOTE: This code MUST be async-signal safe.
+    // NO malloc or stdio is allowed here.
+
     MemoryProtectionKey::SetDefaultPermissionsForAllKeysInSignalHandler(false);
     let faultaddr = (*(*info)._sifields._sigfault()).si_addr as usize;
     // Conservatively assume we're dealing with a write access. We'll determine
@@ -241,6 +247,20 @@ pub unsafe fn CrashFilter(signal: i32, info: *mut siginfo_t, context: *mut rt::c
         }
         4 => {
             access_type = sandbox_testing_memory_access_type::kExecute;
+            // In the case of SIGILL, faultaddr will point to the faulting
+            // instruction.
+            //
+            // In general, SIGILL can be caused by either:
+            // * A release-mode assertion fail (e.g. __builtin_unreachable()) for
+            //   which the compiler generates a `udX` instruction. This is harmless.
+            // * A bug causing us to execute random invalid machine code. This is bad.
+            //
+            // Here we try to detect which of these cases happened by looking at the
+            // faulting instruction. This is a little sketchy as the read could fail.
+            // However, the CPU has just attempted to execute the instruction, so it
+            // _should_ be readable. If we ever see segfaults here, we could change it
+            // to a "safe" read by e.g. using pipes and the read/write syscalls.
+
             let code = faultaddr as *mut u8;
             // "ud1" is 0x0f 0xb9 [...].
             if *code.add(0) == 0x0f && *code.add(1) == 0xb9 {
@@ -257,6 +277,11 @@ pub unsafe fn CrashFilter(signal: i32, info: *mut siginfo_t, context: *mut rt::c
         }
         7 | 11 => {
             access_type = GetAccessType(context);
+            // If we want to, we could merge most of the checks below (apart from the
+            // check for non-canonical addresses) into the safe-region check.
+            // However, the way they currently are is a bit more explicit and makes
+            // it very clear what we consider to be "safe" crashes.
+
             if Sandbox::Contains(Sandbox::current(), faultaddr) {
                 FilterCrash(c"Caught harmless memory access violation (inside sandbox).".as_ptr());
             }
@@ -377,6 +402,8 @@ pub unsafe fn CrashFilter(signal: i32, info: *mut siginfo_t, context: *mut rt::c
     // SetDefaultPermissionsForAllKeysInSignalHandler() so it would quickly crash
     // when e.g. trying to unwind the crashing thread's stack.
     ForwardToOldHandler(signal, info, context);
+    // The old handler might itself decide to return to the faulting instruction
+    // (after uninstalling itself), so we need to allow for that.
 }
 
 pub unsafe fn InstallCrashFilter() {
@@ -714,10 +741,10 @@ impl SandboxTesting {
     }
 }
 
-// This mechanism is currently very crude and needs to be manually maintained
-// and extended (e.g. when adding a js test for the sandbox). In the future,
-// it would be nice to somehow automatically generate this map from the
-// object definitions and also support the class inheritance hierarchy.
+/// This mechanism is currently very crude and needs to be manually maintained
+/// and extended (e.g. when adding a js test for the sandbox). In the future,
+/// it would be nice to somehow automatically generate this map from the
+/// object definitions and also support the class inheritance hierarchy.
 pub static SandboxTesting_GetInstanceTypeMap_g_known_instance_types: rt::Global<
     LeakyObject<unordered_map_string_InstanceType, 40>,
 > = rt::Global::zeroed();
@@ -1748,10 +1775,10 @@ impl SandboxTesting {
     }
 }
 
-// This mechanism is currently very crude and needs to be manually maintained
-// and extended (e.g. when adding a js test for the sandbox). In the future,
-// it would be nice to somehow automatically generate this map from the
-// object definitions and also support the class inheritance hierarchy.
+/// This mechanism is currently very crude and needs to be manually maintained
+/// and extended (e.g. when adding a js test for the sandbox). In the future,
+/// it would be nice to somehow automatically generate this map from the
+/// object definitions and also support the class inheritance hierarchy.
 pub static SandboxTesting_GetFieldOffsetMap_g_known_fields: rt::Global<
     LeakyObject<unordered_map_InstanceType_fa78, 40>,
 > = rt::Global::zeroed();
@@ -1821,24 +1848,36 @@ impl SandboxTesting {
     }
 }
 
-// Infrastructure for testing the security properties of the sandbox.
+/// Infrastructure for testing the security properties of the sandbox.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxTesting {
     pub _empty: u8,
 }
 
-// The different sandbox testing modes.
+/// The different sandbox testing modes.
 pub type SandboxTesting_Mode = i32;
 pub mod sandbox_testing_mode {
+    /// Sandbox testing mode is not active.
     pub const kDisabled: i32 = 0;
+    /// Mode for testing the sandbox.
+    ///
+    /// This will enable the crash filter and install the memory corruption API
+    /// (if enabled at compile time). If a harmless crash is detected, the
+    /// process is terminated with exist status zero. This is useful so that
+    /// tests pass if they for example fail a CHECK.
     pub const kForTesting: i32 = 1;
+    /// Mode for fuzzing the sandbox.
+    ///
+    /// Similar to kForTesting, but if a harmless crash is detected, the process
+    /// is terminated with a non-zero exit status so fuzzers can determine that
+    /// execution terminated prematurely.
     pub const kForFuzzing: i32 = 2;
 }
 
-// The different types of memory accesses. Used when classifying access
-// violations in the crash filter and for registering "safe" memory regions
-// via RegisterSafeMemoryRegion.
+/// The different types of memory accesses. Used when classifying access
+/// violations in the crash filter and for registering "safe" memory regions
+/// via RegisterSafeMemoryRegion.
 pub type SandboxTesting_MemoryAccessType = i32;
 pub mod sandbox_testing_memory_access_type {
     pub const kRead: i32 = 1 << 0;
@@ -1847,7 +1886,7 @@ pub mod sandbox_testing_memory_access_type {
 }
 
 impl SandboxTesting {
-    // The current sandbox testing mode.
+    /// The current sandbox testing mode.
     #[inline]
     pub unsafe fn mode() -> SandboxTesting_Mode { *SandboxTesting_mode_.p() }
 }

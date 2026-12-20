@@ -12,7 +12,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
 use crate::test_::benchmarks::cpp::cppgc::trace_perf::Holder;
 
-// The basic class from which all Persistent classes are generated.
+/// The basic class from which all Persistent classes are generated.
 impl rt::Destroy for BasicPersistent<TreeNode, StrongPersistentPolicy> {
     #[inline(always)]
     unsafe fn destroy(this: *mut BasicPersistent<TreeNode, StrongPersistentPolicy>) {
@@ -28,7 +28,7 @@ impl rt::Destroy for BasicPersistent<Holder, StrongPersistentPolicy> {
 }
 
 impl BasicPersistent<TreeNode, StrongPersistentPolicy> {
-    // Raw value constructors.
+    /// Raw value constructors.
     #[inline]
     pub unsafe fn ctor_TreeNode_ptr(this: *mut Self, raw: *mut TreeNode, loc: SourceLocation) {
         *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);

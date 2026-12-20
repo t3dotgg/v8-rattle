@@ -23,11 +23,10 @@ pub unsafe fn remove_3722(
     __first = __Cr_find_T_T_T_232_bfb45::<Context>(__first, __last, __value);
     if !__Cr_op_eq_T_T_bc68b::<Global<Context>>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut Global<Context>>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut Global<Context>>;
-            __Cr_op_eq_T_T_bc68b::<Global<Context>>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<Global<Context>>(
+            *__wrap_iter::<*mut Global<Context>>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !PersistentBase::<Context>::op_eq_125(i.op_deref() as *const PersistentBase<Context>, __value) {
                 Global::<Context>::op_assign(__first.op_deref(), i.op_deref());
                 __wrap_iter::<*mut Global<Context>>::__Cr_op_inc_0be8d(&raw mut __first);

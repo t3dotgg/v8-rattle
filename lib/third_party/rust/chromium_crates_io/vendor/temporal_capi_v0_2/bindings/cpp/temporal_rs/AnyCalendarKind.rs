@@ -57,7 +57,7 @@ impl temporal_rs_AnyCalendarKind {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Iso } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: AnyCalendarKind_Value) -> Self { Self { value: v } }
 

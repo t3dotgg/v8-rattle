@@ -44,7 +44,7 @@ use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
-// Initial size of each compilation cache table allocated.
+/// Initial size of each compilation cache table allocated.
 pub const kInitialCacheSize: i32 = 64;
 
 impl CompilationCache {
@@ -59,6 +59,7 @@ impl CompilationCache {
 }
 
 impl CompilationCacheEvalOrScript {
+    /// Allocates the table if it didn't yet exist.
     pub unsafe fn GetTable(this: *mut Self) -> Handle<CompilationCacheTable> {
         if IsUndefined((*this).table_) {
             return HashTable::<CompilationCacheTable, CompilationCacheShape>::New::<
@@ -83,6 +84,8 @@ impl CompilationCacheEvalOrScript {
 }
 
 impl CompilationCacheRegExp {
+    /// Gets the compilation cache tables for a specific generation. Allocates the
+    /// table if it does not yet exist.
     pub unsafe fn GetTable(this: *mut Self, generation: i32) -> DirectHandle<CompilationCacheTable> {
         let result: DirectHandle<CompilationCacheTable>;
         if IsUndefined(*(&raw mut (*this).tables_ as *mut Tagged_Object).offset(generation as isize)) {
@@ -114,6 +117,8 @@ impl CompilationCacheRegExp {
         result
     }
 
+    /// Ages the sub-cache by evicting the oldest generation and creating a new
+    /// young generation.
     pub unsafe fn Age(this: *mut Self) {
         // Age the generations implicitly killing off the oldest.
         let mut i = Self::kGenerations - 1;
@@ -214,6 +219,7 @@ impl CompilationCacheEval {
 }
 
 impl CompilationCacheEvalOrScript {
+    /// GC support.
     pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
         ((**(v as *const *const RootVisitor_vtable)).VisitRootPointer)(
             v,
@@ -227,6 +233,7 @@ impl CompilationCacheEvalOrScript {
 }
 
 impl CompilationCacheRegExp {
+    /// GC support.
     pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
         ((**(v as *const *const RootVisitor_vtable)).VisitRootPointers)(
             v,
@@ -244,6 +251,7 @@ impl CompilationCacheRegExp {
 }
 
 impl CompilationCacheEvalOrScript {
+    /// Clears this sub-cache evicting all its content.
     pub unsafe fn Clear(this: *mut Self) {
         Tagged_Object::op_assign(
             &raw mut (*this).table_,
@@ -253,6 +261,7 @@ impl CompilationCacheEvalOrScript {
 }
 
 impl CompilationCacheRegExp {
+    /// Clears this sub-cache evicting all its content.
     pub unsafe fn Clear(this: *mut Self) {
         MemsetPointer(
             FullObjectSlot::new_TaggedImpl_1_usize_ptr(&raw mut (*this).tables_ as *mut TaggedImpl<1, usize>),
@@ -265,6 +274,7 @@ impl CompilationCacheRegExp {
 }
 
 impl CompilationCacheEvalOrScript {
+    /// Removes given shared function info from sub-cache.
     pub unsafe fn Remove(this: *mut Self, function_info: DirectHandle<SharedFunctionInfo>) {
         if IsUndefined((*this).table_) {
             return;
@@ -497,6 +507,7 @@ impl CompilationCacheRegExp {
 }
 
 impl CompilationCache {
+    /// Remove given shared function info from all caches.
     pub unsafe fn Remove(this: *mut Self, function_info: DirectHandle<SharedFunctionInfo>) {
         if !Self::IsEnabledScriptAndEval(this) {
             return;
@@ -506,6 +517,9 @@ impl CompilationCache {
         CompilationCacheEvalOrScript::Remove(&raw mut (*this).script_.base, function_info);
     }
 
+    /// Finds the Script and root SharedFunctionInfo for a script source string.
+    /// Returns empty handles if the cache doesn't contain a script for the given
+    /// source string with the right origin.
     pub unsafe fn LookupScript(
         this: *mut Self,
         source: Handle<String_>,
@@ -549,6 +563,9 @@ impl CompilationCache {
         }
     }
 
+    /// Finds the shared function info for a source string for eval in a
+    /// given context.  Returns an empty handle if the cache doesn't
+    /// contain a script for the given source string.
     pub unsafe fn LookupEval(
         this: *mut Self,
         source: DirectHandle<String_>,
@@ -601,6 +618,8 @@ impl CompilationCache {
         result
     }
 
+    /// Returns the regexp data associated with the given regexp if it
+    /// is in cache, otherwise an empty handle.
     pub unsafe fn LookupRegExp(
         this: *mut Self,
         original_source: DirectHandle<String_>,
@@ -609,6 +628,8 @@ impl CompilationCache {
         CompilationCacheRegExp::Lookup(&raw mut (*this).reg_exp_, original_source, flags)
     }
 
+    /// Associate the (source, kind) pair to the shared function
+    /// info. This may overwrite an existing mapping.
     pub unsafe fn PutScript(
         this: *mut Self,
         source: Handle<String_>,
@@ -629,6 +650,8 @@ impl CompilationCache {
         CompilationCacheScript::Put(&raw mut (*this).script_, source, function_info);
     }
 
+    /// Associate the (source, context->closure()->shared(), kind) triple
+    /// with the shared function info. This may overwrite an existing mapping.
     pub unsafe fn PutEval(
         this: *mut Self,
         source: DirectHandle<String_>,
@@ -658,6 +681,8 @@ impl CompilationCache {
         }
     }
 
+    /// Associate the (source, flags) pair to the given regexp data.
+    /// This may overwrite an existing mapping.
     pub unsafe fn PutRegExp(
         this: *mut Self,
         original_source: DirectHandle<String_>,
@@ -667,6 +692,7 @@ impl CompilationCache {
         CompilationCacheRegExp::Put(&raw mut (*this).reg_exp_, original_source, flags, data);
     }
 
+    /// Clear the cache - also used to initialize the cache at startup.
     pub unsafe fn Clear(this: *mut Self) {
         CompilationCacheEvalOrScript::Clear(&raw mut (*this).script_.base);
         CompilationCacheEvalOrScript::Clear(&raw mut (*this).eval_global_.base);
@@ -674,6 +700,7 @@ impl CompilationCache {
         CompilationCacheRegExp::Clear(&raw mut (*this).reg_exp_);
     }
 
+    /// GC support.
     pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
         CompilationCacheEvalOrScript::Iterate(&raw mut (*this).script_.base, v);
         CompilationCacheEvalOrScript::Iterate(&raw mut (*this).eval_global_.base, v);
@@ -681,6 +708,9 @@ impl CompilationCache {
         CompilationCacheRegExp::Iterate(&raw mut (*this).reg_exp_, v);
     }
 
+    /// Notify the cache that a mark-sweep garbage collection is about to
+    /// take place. This is used to retire entries from the cache to
+    /// avoid keeping them alive too long without using them.
     pub unsafe fn MarkCompactPrologue(this: *mut Self) {
         // Drop SFI entries with flushed bytecode.
         CompilationCacheScript::Age(&raw mut (*this).script_);
@@ -690,6 +720,13 @@ impl CompilationCache {
         CompilationCacheRegExp::Age(&raw mut (*this).reg_exp_);
     }
 
+    /// Enable/disable compilation cache. Used by debugger to disable compilation
+    /// cache during debugging so that eval and new scripts are always compiled.
+    /// TODO(bmeurer, chromium:992277): The RegExp cache cannot be enabled and/or
+    /// disabled, since it doesn't affect debugging. However ideally the other
+    /// caches should also be always on, even in the presence of the debugger,
+    /// but at this point there are too many unclear invariants, and so I decided
+    /// to just fix the pressing performance problem for RegExp individually first.
     pub unsafe fn EnableScriptAndEval(this: *mut Self) { (*this).enabled_script_and_eval_ = true; }
 
     pub unsafe fn DisableScriptAndEval(this: *mut Self) {
@@ -698,11 +735,11 @@ impl CompilationCache {
     }
 }
 
-// The compilation cache consists of several sub-caches: one each for evals and
-// scripts, which use this class as a base class, and a separate generational
-// sub-cache for RegExps. Since the same source code string has different
-// compiled code for scripts and evals, we use separate sub-caches for different
-// compilation modes, to avoid retrieving the wrong result.
+/// The compilation cache consists of several sub-caches: one each for evals and
+/// scripts, which use this class as a base class, and a separate generational
+/// sub-cache for RegExps. Since the same source code string has different
+/// compiled code for scripts and evals, we use separate sub-caches for different
+/// compilation modes, to avoid retrieving the wrong result.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCacheEvalOrScript {
@@ -718,7 +755,7 @@ impl CompilationCacheEvalOrScript {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 }
 
-// Sub-cache for scripts.
+/// Sub-cache for scripts.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCacheScript {
@@ -730,18 +767,18 @@ impl CompilationCacheScript {
     pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { base: CompilationCacheEvalOrScript::new(isolate) } }
 }
 
-// Sub-cache for eval scripts. Two caches for eval are used. One for eval calls
-// in native contexts and one for eval calls in other contexts. The cache
-// considers the following pieces of information when checking for matching
-// entries:
-// 1. The source string.
-// 2. The shared function info of the calling function.
-// 3. Whether the source should be compiled as strict code or as sloppy code.
-//    Note: Currently there are clients of CompileEval that always compile
-//    sloppy code even if the calling function is a strict mode function.
-//    More specifically these are the CompileString, DebugEvaluate and
-//    DebugEvaluateGlobal runtime functions.
-// 4. The start position of the calling scope.
+/// Sub-cache for eval scripts. Two caches for eval are used. One for eval calls
+/// in native contexts and one for eval calls in other contexts. The cache
+/// considers the following pieces of information when checking for matching
+/// entries:
+/// 1. The source string.
+/// 2. The shared function info of the calling function.
+/// 3. Whether the source should be compiled as strict code or as sloppy code.
+///    Note: Currently there are clients of CompileEval that always compile
+///    sloppy code even if the calling function is a strict mode function.
+///    More specifically these are the CompileString, DebugEvaluate and
+///    DebugEvaluateGlobal runtime functions.
+/// 4. The start position of the calling scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCacheEval {
@@ -753,11 +790,12 @@ impl CompilationCacheEval {
     pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { base: CompilationCacheEvalOrScript::new(isolate) } }
 }
 
-// Sub-cache for regular expressions.
+/// Sub-cache for regular expressions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCacheRegExp {
     pub isolate_: *mut Isolate,
+    /// One for each generation.
     pub tables_: [Tagged_Object; CompilationCacheRegExp::kGenerations as usize],
 }
 
@@ -768,23 +806,25 @@ impl CompilationCacheRegExp {
             isolate_: isolate,
             tables_: {
                 let mut v_1 = rt::room!([Tagged_Object; 2]);
-                rt::construct_array(&raw mut v_1 as *mut Tagged_Object, 2usize, |e_2| *e_2 = Tagged_Object::new());
+                rt::construct_array(&raw mut v_1 as *mut Tagged_Object, rt::len(&raw const v_1), |e_2| {
+                    *e_2 = Tagged_Object::new()
+                });
                 v_1
             },
         }
     }
 
-    // The number of generations for the RegExp sub cache.
+    /// The number of generations for the RegExp sub cache.
     pub const kGenerations: i32 = 2;
 
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 }
 
-// The compilation cache keeps shared function infos for compiled
-// scripts and evals. The shared function infos are looked up using
-// the source string as the key. For regular expressions the
-// compilation data is cached.
+/// The compilation cache keeps shared function infos for compiled
+/// scripts and evals. The shared function infos are looked up using
+/// the source string as the key. For regular expressions the
+/// compilation data is cached.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationCache {
@@ -793,7 +833,7 @@ pub struct CompilationCache {
     pub eval_global_: CompilationCacheEval,
     pub eval_contextual_: CompilationCacheEval,
     pub reg_exp_: CompilationCacheRegExp,
-    // Current enable state of the compilation cache for scripts and eval.
+    /// Current enable state of the compilation cache for scripts and eval.
     pub enabled_script_and_eval_: bool,
 }
 

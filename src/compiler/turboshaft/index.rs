@@ -38,25 +38,25 @@ use crate::src::wasm::wasm_objects::{
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
 
-// Operations occupy at least 2 slots, therefore we assign one id per two slots.
+/// Operations occupy at least 2 slots, therefore we assign one id per two slots.
 pub const kSlotsPerId: usize = 2;
 
-// `OpIndex` is an offset from the beginning of the operations buffer.
-// Compared to `Operation*`, it is more memory efficient (32bit) and stable when
-// the operations buffer is re-allocated.
+/// `OpIndex` is an offset from the beginning of the operations buffer.
+/// Compared to `Operation*`, it is more memory efficient (32bit) and stable when
+/// the operations buffer is re-allocated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OpIndex {
-    // In DEBUG builds, the offset's second lowest bit contains the graph
-    // generation % 2, so one should keep this in mind when looking at the value
-    // of the offset.
+    /// In DEBUG builds, the offset's second lowest bit contains the graph
+    /// generation % 2, so one should keep this in mind when looking at the value
+    /// of the offset.
     pub offset_: u32,
 }
 
 impl OpIndex {
-    // We make this constructor protected so that integers are not easily
-    // convertible to OpIndex. FromOffset should be used instead to create an
-    // OpIndex from an offset.
+    /// We make this constructor protected so that integers are not easily
+    /// convertible to OpIndex. FromOffset should be used instead to create an
+    /// OpIndex from an offset.
     #[inline]
     pub unsafe fn new_u32(offset: u32) -> Self { Self { offset_: offset } }
 
@@ -67,10 +67,22 @@ impl OpIndex {
     pub unsafe fn new() -> Self { Self { offset_: u32::MAX } }
 
     #[inline]
-    pub unsafe fn id(self) -> u32 { (self.offset_ as usize / size_of::<usize>() / kSlotsPerId) as u32 }
+    pub unsafe fn id(self) -> u32 {
+        // Operations are stored at an offset that's a multiple of
+        // `sizeof(OperationStorageSlot)`. In addition, an operation occupies at
+        // least `kSlotsPerId` many `OperationSlot`s. Therefore, we can assign id's
+        // by dividing by `kSlotsPerId`. A compact id space is important, because it
+        // makes side-tables smaller.
+        (self.offset_ as usize / size_of::<usize>() / kSlotsPerId) as u32
+    }
 
     #[inline]
-    pub unsafe fn hash(self) -> u32 { (self.offset_ as usize / size_of::<usize>() / kSlotsPerId) as u32 }
+    pub unsafe fn hash(self) -> u32 {
+        // It can be useful to hash OpIndex::Invalid(), so we have this `hash`
+        // function, which returns the id, but without DCHECKing that Invalid is
+        // valid.
+        (self.offset_ as usize / size_of::<usize>() / kSlotsPerId) as u32
+    }
 
     #[inline]
     pub unsafe fn offset(self) -> u32 { self.offset_ }
@@ -81,8 +93,8 @@ impl OpIndex {
     #[inline]
     pub unsafe fn Invalid() -> Self { Self::new() }
 
-    // Encode an external node id (e.g. Turbofan or Maglev) in the `OpIndex` type.
-    // Only used for node origins that point to nodes in a different graph.
+    /// Encode an external node id (e.g. Turbofan or Maglev) in the `OpIndex` type.
+    /// Only used for node origins that point to nodes in a different graph.
     #[inline]
     pub unsafe fn EncodeExternalId(id: u32) -> Self {
         let mut result = Self::new_u32(id.wrapping_mul(size_of::<usize>() as u32));
@@ -166,7 +178,7 @@ pub unsafe fn op_shl(os: *mut ostream, idx: OptionalOpIndex) -> *mut ostream {
     op_shl_OpIndex(os, idx.value_or_invalid())
 }
 
-// Abstract tag classes for V<>.
+/// Abstract tag classes for V<>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Any {
@@ -203,8 +215,8 @@ pub struct LazyFrameState {
     pub _empty: u8,
 }
 
-// A Union type for untagged values. For Tagged types use `Union` for now.
-// TODO(nicohartmann@): We should think about a more uniform solution some day.
+/// A Union type for untagged values. For Tagged types use `Union` for now.
+/// TODO(nicohartmann@): We should think about a more uniform solution some day.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UntaggedUnion<Ts0, Ts1> {
@@ -347,10 +359,10 @@ impl v_traits_Union_HeapNumber_Undefined {
 
 pub const turboshaft_rep_7c56f: RegisterRepresentation = v_traits_Smi::rep;
 
-// V<> represents an SSA-value that is parameterized with the type of the value.
-// Types from the `Object` hierarchy can be provided as well as the abstract
-// representation classes (`Word32`, ...) defined above.
-// Prefer using V<> instead of a plain OpIndex where possible.
+/// V<> represents an SSA-value that is parameterized with the type of the value.
+/// Types from the `Object` hierarchy can be provided as well as the abstract
+/// representation classes (`Word32`, ...) defined above.
+/// Prefer using V<> instead of a plain OpIndex where possible.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V<T> {
@@ -478,10 +490,11 @@ impl<T: Copy> V<T> {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: OpIndex::new(), _of: std::marker::PhantomData } }
 
-    // V<T> is implicitly constructible from V<U> iff
-    // `v_traits<T>::implicitly_constructible_from<U>::value`. This is typically
-    // the case if T == U or T is a subclass of U. Different types may specify
-    // different conversion rules in the corresponding `v_traits` when necessary.
+    /// V<T> is implicitly constructible from V<U> iff
+    /// `v_traits<T>::implicitly_constructible_from<U>::value`. This is typically
+    /// the case if T == U or T is a subclass of U. Different types may specify
+    /// different conversion rules in the corresponding `v_traits` when necessary.
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new_T<U: Copy>(index: V<U>) -> Self { Self { base: index.base, _of: std::marker::PhantomData } }
 
@@ -497,15 +510,16 @@ impl<T: Copy> V<T> {
     #[inline]
     pub unsafe fn Cast(index: OpIndex) -> Self { Self::new_OpIndex(index) }
 
-    // The difference between Cast and CastIfNeeded is that Cast disallows
-    // upcasting to avoid redundant Casts, whereas CastIfNeeded doesn't. In the
-    // vast majority of cases, Cast should be preferred. However, in a few cases,
-    // typically within templated functions, upcasting can be necessary, in which
-    // case CastIfNeeded can be used.
+    /// The difference between Cast and CastIfNeeded is that Cast disallows
+    /// upcasting to avoid redundant Casts, whereas CastIfNeeded doesn't. In the
+    /// vast majority of cases, Cast should be preferred. However, in a few cases,
+    /// typically within templated functions, upcasting can be necessary, in which
+    /// case CastIfNeeded can be used.
     #[inline]
     pub unsafe fn CastIfNeeded<U: Copy>(index: V<U>) -> Self { Self::new_OpIndex(index.base) }
 
-    // V<T> is implicitly constructible from plain OpIndex.
+    /// V<T> is implicitly constructible from plain OpIndex.
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new_OpIndex(index: OpIndex) -> Self { Self { base: index, _of: std::marker::PhantomData } }
 }
@@ -521,6 +535,7 @@ impl<T: Copy> OptionalV<T> {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: OptionalOpIndex::new(), _of: std::marker::PhantomData } }
 
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new_T<U: Copy>(index: V<U>) -> Self {
         Self { base: OptionalOpIndex::new_OpIndex(index.base), _of: std::marker::PhantomData }
@@ -535,7 +550,8 @@ impl<T: Copy> OptionalV<T> {
     #[inline]
     pub unsafe fn value_or_invalid(self) -> V<T> { V::<T>::Cast(self.base.value_or_invalid()) }
 
-    // OptionalV<T> is implicitly constructible from plain OptionalOpIndex.
+    /// OptionalV<T> is implicitly constructible from plain OptionalOpIndex.
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new_OpIndex(index: OpIndex) -> Self {
         Self { base: OptionalOpIndex::new_OpIndex(index), _of: std::marker::PhantomData }
@@ -547,22 +563,22 @@ impl<T: Copy> OptionalV<T> {
     }
 }
 
-// ConstOrV<> is a generalization of V<> that allows constexpr values
-// (constants) to be passed implicitly. This allows reducers to write things
-// like
-//
-// __ Word32Add(value, 1)
-//
-// instead of having to write
-//
-// __ Word32Add(value, __ Word32Constant(1))
-//
-// which makes overall code more compact and easier to read. Functions need to
-// call `resolve` on the assembler in order to convert to V<> (which will then
-// construct the corresponding ConstantOp if the given ConstOrV<> holds a
-// constexpr value).
-// NOTICE: `ConstOrV<T>` can only be used if `v_traits<T>` provides a
-// `constexpr_type`.
+/// ConstOrV<> is a generalization of V<> that allows constexpr values
+/// (constants) to be passed implicitly. This allows reducers to write things
+/// like
+///
+/// __ Word32Add(value, 1)
+///
+/// instead of having to write
+///
+/// __ Word32Add(value, __ Word32Constant(1))
+///
+/// which makes overall code more compact and easier to read. Functions need to
+/// call `resolve` on the assembler in order to convert to V<> (which will then
+/// construct the corresponding ConstantOp if the given ConstOrV<> holds a
+/// constexpr value).
+/// NOTICE: `ConstOrV<T>` can only be used if `v_traits<T>` provides a
+/// `constexpr_type`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstOrV<T, C> {
@@ -612,8 +628,8 @@ impl<T: Copy, C: Copy> ConstOrV<T, C> {
 }
 
 impl ConstOrV<Smi, Tagged_Smi> {
-    // ConstOrV<T> is implicitly constructible from V<U> iff V<T> is
-    // constructible from V<U>.
+    /// ConstOrV<T> is implicitly constructible from V<U> iff V<T> is
+    /// constructible from V<U>.
     #[inline]
     pub unsafe fn new_Smi(index: V<Smi>) -> Self {
         Self {
@@ -634,7 +650,7 @@ impl ConstOrV_Float32_f32 {
         }
     }
 
-    // ConstOrV<T> is implicitly constructible from plain OpIndex.
+    /// ConstOrV<T> is implicitly constructible from plain OpIndex.
     #[inline]
     pub unsafe fn turboshaft_new_OpIndex_OpIndex_887_25cfa(index: OpIndex) -> Self {
         Self {
@@ -719,22 +735,22 @@ impl fast_hash_OpIndex {
 #[inline(always)]
 pub unsafe fn hash_value(op: OpIndex) -> usize { hash_value_u32(op.hash()) }
 
-// `ShadowyOpIndex` is a wrapper around `OpIndex` that allows implicit
-// conversion to arbitrary `V<>`. This is required for generic code inside the
-// `Assembler` and `CopyingPhase`. Once implicit initialization of `V<>` from
-// `OpIndex` is disabled,
-//
-//   OpIndex new_index = ...
-//   ReduceWordUnary(new_index, ...)
-//
-// will no longer compile, because `ReduceWordUnary` expects a `V<Word>` input.
-// However,
-//
-//   OpIndex new_index = ...
-//   ReduceWordUnary(ShadowyOpIndex{new_index}, ...)
-//
-// will still compile. **Do not use ShadowyOpIndex directly** in any operations
-// or reducers.
+/// `ShadowyOpIndex` is a wrapper around `OpIndex` that allows implicit
+/// conversion to arbitrary `V<>`. This is required for generic code inside the
+/// `Assembler` and `CopyingPhase`. Once implicit initialization of `V<>` from
+/// `OpIndex` is disabled,
+///
+///   OpIndex new_index = ...
+///   ReduceWordUnary(new_index, ...)
+///
+/// will no longer compile, because `ReduceWordUnary` expects a `V<Word>` input.
+/// However,
+///
+///   OpIndex new_index = ...
+///   ReduceWordUnary(ShadowyOpIndex{new_index}, ...)
+///
+/// will still compile. **Do not use ShadowyOpIndex directly** in any operations
+/// or reducers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShadowyOpIndex {
@@ -746,113 +762,196 @@ impl ShadowyOpIndex {
     pub unsafe fn new(index: OpIndex) -> Self { Self { base: index } }
 
     #[inline]
-    pub unsafe fn to_V_BigInt_BigInt(self) -> V<BigInt> { V::<BigInt>::Cast(self.base) }
+    pub unsafe fn to_V_BigInt_BigInt(self) -> V<BigInt> {
+        // NOLINT(runtime/explicit)
+        V::<BigInt>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Context_Context(self) -> V<Context> { V::<Context>::Cast(self.base) }
+    pub unsafe fn to_V_Context_Context(self) -> V<Context> {
+        // NOLINT(runtime/explicit)
+        V::<Context>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_FixedArray_FixedArray(self) -> V<FixedArray> { V::<FixedArray>::Cast(self.base) }
+    pub unsafe fn to_V_FixedArray_FixedArray(self) -> V<FixedArray> {
+        // NOLINT(runtime/explicit)
+        V::<FixedArray>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_HeapObject_HeapObject(self) -> V<HeapObject> { V::<HeapObject>::Cast(self.base) }
+    pub unsafe fn to_V_HeapObject_HeapObject(self) -> V<HeapObject> {
+        // NOLINT(runtime/explicit)
+        V::<HeapObject>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_JSArray_JSArray(self) -> V<JSArray> { V::<JSArray>::Cast(self.base) }
+    pub unsafe fn to_V_JSArray_JSArray(self) -> V<JSArray> {
+        // NOLINT(runtime/explicit)
+        V::<JSArray>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_JSFunction_JSFunction(self) -> V<JSFunction> { V::<JSFunction>::Cast(self.base) }
+    pub unsafe fn to_V_JSFunction_JSFunction(self) -> V<JSFunction> {
+        // NOLINT(runtime/explicit)
+        V::<JSFunction>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_JSGlobalProxy_JSGlobalProxy(self) -> V<JSGlobalProxy> { V::<JSGlobalProxy>::Cast(self.base) }
+    pub unsafe fn to_V_JSGlobalProxy_JSGlobalProxy(self) -> V<JSGlobalProxy> {
+        // NOLINT(runtime/explicit)
+        V::<JSGlobalProxy>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_JSReceiver_JSReceiver(self) -> V<JSReceiver> { V::<JSReceiver>::Cast(self.base) }
+    pub unsafe fn to_V_JSReceiver_JSReceiver(self) -> V<JSReceiver> {
+        // NOLINT(runtime/explicit)
+        V::<JSReceiver>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_JSTypedArray_JSTypedArray(self) -> V<JSTypedArray> { V::<JSTypedArray>::Cast(self.base) }
+    pub unsafe fn to_V_JSTypedArray_JSTypedArray(self) -> V<JSTypedArray> {
+        // NOLINT(runtime/explicit)
+        V::<JSTypedArray>::Cast(self.base)
+    }
 
     #[inline]
     pub unsafe fn to_V_JSWeakCollection_JSWeakCollection(self) -> V<JSWeakCollection> {
+        // NOLINT(runtime/explicit)
         V::<JSWeakCollection>::Cast(self.base)
     }
 
     #[inline]
-    pub unsafe fn to_V_Map_Map(self) -> V<Map> { V::<Map>::Cast(self.base) }
+    pub unsafe fn to_V_Map_Map(self) -> V<Map> {
+        // NOLINT(runtime/explicit)
+        V::<Map>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Object_Object(self) -> V<Object> { V::<Object>::Cast(self.base) }
+    pub unsafe fn to_V_Object_Object(self) -> V<Object> {
+        // NOLINT(runtime/explicit)
+        V::<Object>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Smi_Smi(self) -> V<Smi> { V::<Smi>::Cast(self.base) }
+    pub unsafe fn to_V_Smi_Smi(self) -> V<Smi> {
+        // NOLINT(runtime/explicit)
+        V::<Smi>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_String__String_(self) -> V<String_> { V::<String_>::Cast(self.base) }
+    pub unsafe fn to_V_String__String_(self) -> V<String_> {
+        // NOLINT(runtime/explicit)
+        V::<String_>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_JSPrimitive_JSPrimitive(self) -> V<JSPrimitive> { V::<JSPrimitive>::Cast(self.base) }
+    pub unsafe fn to_V_JSPrimitive_JSPrimitive(self) -> V<JSPrimitive> {
+        // NOLINT(runtime/explicit)
+        V::<JSPrimitive>::Cast(self.base)
+    }
 
     #[inline]
     pub unsafe fn to_V_Union_String__Undefined_Union_String__Undefined(self) -> V_Union_String__Undefined {
+        // NOLINT(runtime/explicit)
         V_Union_String__Undefined::Cast(self.base)
     }
 
     #[inline]
     pub unsafe fn to_V_Union_WasmArray_WasmNull_Union_WasmArray_WasmNull(self) -> V_Union_WasmArray_WasmNull {
+        // NOLINT(runtime/explicit)
         V_Union_WasmArray_WasmNull::Cast(self.base)
     }
 
     #[inline]
-    pub unsafe fn to_V_bf85_d0e5(self) -> V<Union_WasmStruct_01ff> { V::<Union_WasmStruct_01ff>::Cast(self.base) }
+    pub unsafe fn to_V_bf85_d0e5(self) -> V<Union_WasmStruct_01ff> {
+        // NOLINT(runtime/explicit)
+        V::<Union_WasmStruct_01ff>::Cast(self.base)
+    }
 
     #[inline]
     pub unsafe fn to_V_WasmTrustedInstanceData_WasmTrustedInstanceData(self) -> V<WasmTrustedInstanceData> {
+        // NOLINT(runtime/explicit)
         V::<WasmTrustedInstanceData>::Cast(self.base)
     }
 
     #[inline]
-    pub unsafe fn to_V_Any_Any(self) -> V<Any> { V::<Any>::Cast(self.base) }
+    pub unsafe fn to_V_Any_Any(self) -> V<Any> {
+        // NOLINT(runtime/explicit)
+        V::<Any>::Cast(self.base)
+    }
 
     #[inline]
     pub unsafe fn to_V_EagerFrameState_EagerFrameState(self) -> V<EagerFrameState> {
+        // NOLINT(runtime/explicit)
         V::<EagerFrameState>::Cast(self.base)
     }
 
     #[inline]
-    pub unsafe fn to_V_Float64_Float64(self) -> V<FloatWithBits<64>> { V::<FloatWithBits<64>>::Cast(self.base) }
+    pub unsafe fn to_V_Float64_Float64(self) -> V<FloatWithBits<64>> {
+        // NOLINT(runtime/explicit)
+        V::<FloatWithBits<64>>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_LazyFrameState_LazyFrameState(self) -> V<LazyFrameState> { V::<LazyFrameState>::Cast(self.base) }
+    pub unsafe fn to_V_LazyFrameState_LazyFrameState(self) -> V<LazyFrameState> {
+        // NOLINT(runtime/explicit)
+        V::<LazyFrameState>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Float_Float(self) -> V<Float> { V::<Float>::Cast(self.base) }
+    pub unsafe fn to_V_Float_Float(self) -> V<Float> {
+        // NOLINT(runtime/explicit)
+        V::<Float>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Untagged_Untagged(self) -> V_Untagged { V_Untagged::Cast(self.base) }
+    pub unsafe fn to_V_Untagged_Untagged(self) -> V_Untagged {
+        // NOLINT(runtime/explicit)
+        V_Untagged::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Word_Word(self) -> V<Word> { V::<Word>::Cast(self.base) }
+    pub unsafe fn to_V_Word_Word(self) -> V<Word> {
+        // NOLINT(runtime/explicit)
+        V::<Word>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_CallTarget_CallTarget(self) -> V<CallTarget> { V::<CallTarget>::Cast(self.base) }
+    pub unsafe fn to_V_CallTarget_CallTarget(self) -> V<CallTarget> {
+        // NOLINT(runtime/explicit)
+        V::<CallTarget>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Simd128_Simd128(self) -> V<WordWithBits<128>> { V::<WordWithBits<128>>::Cast(self.base) }
+    pub unsafe fn to_V_Simd128_Simd128(self) -> V<WordWithBits<128>> {
+        // NOLINT(runtime/explicit)
+        V::<WordWithBits<128>>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Simd256_Simd256(self) -> V<WordWithBits<256>> { V::<WordWithBits<256>>::Cast(self.base) }
+    pub unsafe fn to_V_Simd256_Simd256(self) -> V<WordWithBits<256>> {
+        // NOLINT(runtime/explicit)
+        V::<WordWithBits<256>>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Word32_Word32(self) -> V<WordWithBits<32>> { V::<WordWithBits<32>>::Cast(self.base) }
+    pub unsafe fn to_V_Word32_Word32(self) -> V<WordWithBits<32>> {
+        // NOLINT(runtime/explicit)
+        V::<WordWithBits<32>>::Cast(self.base)
+    }
 
     #[inline]
-    pub unsafe fn to_V_Word64_Word64(self) -> V<WordWithBits<64>> { V::<WordWithBits<64>>::Cast(self.base) }
+    pub unsafe fn to_V_Word64_Word64(self) -> V<WordWithBits<64>> {
+        // NOLINT(runtime/explicit)
+        V::<WordWithBits<64>>::Cast(self.base)
+    }
 }
 
-// Similarly to how `ShadowyOpIndex` is a wrapper around `OpIndex` that allows
-// arbitrary conversion to `V<>`, `ShadowyOpIndexVectorWrapper` is a wrapper
-// around `base::Vector<const OpIndex>` that allows implicit conversion to
-// `base::Vector<const V<U>>` for any `U`.
+/// Similarly to how `ShadowyOpIndex` is a wrapper around `OpIndex` that allows
+/// arbitrary conversion to `V<>`, `ShadowyOpIndexVectorWrapper` is a wrapper
+/// around `base::Vector<const OpIndex>` that allows implicit conversion to
+/// `base::Vector<const V<U>>` for any `U`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShadowyOpIndexVectorWrapper {
@@ -874,10 +973,14 @@ impl ShadowyOpIndexVectorWrapper {
     }
 
     #[inline]
-    pub unsafe fn to_Vector_const_OpIndex(self) -> base_Vector_d161b<OpIndex> { self.indices_ }
+    pub unsafe fn to_Vector_const_OpIndex(self) -> base_Vector_d161b<OpIndex> {
+        // NOLINT(runtime/explicit)
+        self.indices_
+    }
 
     #[inline]
     pub unsafe fn to_Vector_const_V_Any_Any(self) -> base_Vector_d161b<V<Any>> {
+        // NOLINT(runtime/explicit)
         base_Vector_d161b::<V<Any>>::new_T_usize(self.indices_.data() as *const V<Any>, self.indices_.size())
     }
 
@@ -885,9 +988,9 @@ impl ShadowyOpIndexVectorWrapper {
     pub unsafe fn size(self) -> usize { self.indices_.size() }
 }
 
-// `BlockIndex` is the index of a bound block.
-// A dominating block always has a smaller index.
-// It corresponds to the ordering of basic blocks in the operations buffer.
+/// `BlockIndex` is the index of a bound block.
+/// A dominating block always has a smaller index.
+/// It corresponds to the ordering of basic blocks in the operations buffer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockIndex {

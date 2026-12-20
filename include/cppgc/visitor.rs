@@ -25,9 +25,9 @@ use crate::src::inspector::v8_console::{V8Console, V8Console_CommandLineAPIScope
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed;
 
-// *
-// An ephemeron pair is used to conditionally retain an object.
-// The `value` will be kept alive only if the `key` is alive.
+/// *
+/// An ephemeron pair is used to conditionally retain an object.
+/// The `value` will be kept alive only if the `key` is alive.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EphemeronPair<K, V> {
@@ -44,22 +44,22 @@ impl<K: Copy, V: Copy> EphemeronPair<K, V> {
     }
 }
 
-// *
-// Visitor passed to trace methods. All managed pointers must have called the
-// Visitor's trace method on them.
-//
-// \code
-// class Foo final : public GarbageCollected<Foo> {
-// public:
-//  void Trace(Visitor* visitor) const {
-//    visitor->Trace(foo_);
-//    visitor->Trace(weak_foo_);
-//  }
-// private:
-//  Member<Foo> foo_;
-//  WeakMember<Foo> weak_foo_;
-// };
-// \endcode
+/// *
+/// Visitor passed to trace methods. All managed pointers must have called the
+/// Visitor's trace method on them.
+///
+/// \code
+/// class Foo final : public GarbageCollected<Foo> {
+/// public:
+///  void Trace(Visitor* visitor) const {
+///    visitor->Trace(foo_);
+///    visitor->Trace(weak_foo_);
+///  }
+/// private:
+///  Member<Foo> foo_;
+///  WeakMember<Foo> weak_foo_;
+/// };
+/// \endcode
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Visitor_vtable {
@@ -137,10 +137,10 @@ impl Visitor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // Trace method for Member.
-    //
-    // \param member Member reference retaining an object.
+    /// *
+    /// Trace method for Member.
+    ///
+    /// \param member Member reference retaining an object.
     #[inline]
     pub unsafe fn Trace<T: Copy>(
         this: *mut Self,
@@ -162,22 +162,22 @@ impl Visitor {
         Self::TraceImpl::<T>(this, value);
     }
 
-    // *
-    // Trace method for inlined objects that are not allocated themselves but
-    // otherwise follow managed heap layout and have a Trace() method.
-    //
-    // \param object reference of the inlined object.
+    /// *
+    /// Trace method for inlined objects that are not allocated themselves but
+    /// otherwise follow managed heap layout and have a Trace() method.
+    ///
+    /// \param object reference of the inlined object.
     #[inline]
     pub unsafe fn Trace_172<T: Copy>(this: *mut Self, object: *const TracedReference<T>) {
         TraceTrait::<TracedReference<T>>::Trace(this, object as *const rt::c_void);
     }
 
-    // *
-    // Registers a slot containing a reference to an object allocated on a
-    // compactable space. Such references maybe be arbitrarily moved by the GC.
-    //
-    // \param slot location of reference to object that might be moved by the GC.
-    // The slot must contain an uncompressed pointer.
+    /// *
+    /// Registers a slot containing a reference to an object allocated on a
+    /// compactable space. Such references maybe be arbitrarily moved by the GC.
+    ///
+    /// \param slot location of reference to object that might be moved by the GC.
+    /// The slot must contain an uncompressed pointer.
     #[inline]
     pub unsafe fn RegisterMovableReference<T: Copy>(this: *mut Self, slot: *mut *const T) {
         ((**(this as *const *const Visitor_vtable)).HandleMovableReference)(this, slot as *mut *const rt::c_void);
@@ -201,11 +201,11 @@ impl Visitor {
         Self::TraceImpl_V8Console(this, value);
     }
 
-    // *
-    // Registers a weak callback that is invoked during garbage collection.
-    //
-    // \param callback to be invoked.
-    // \param data custom data that is passed to the callback.
+    /// *
+    /// Registers a weak callback that is invoked during garbage collection.
+    ///
+    /// \param callback to be invoked.
+    /// \param data custom data that is passed to the callback.
     #[inline]
     pub unsafe fn RegisterWeakCallback(
         this: *mut Self,
@@ -214,18 +214,18 @@ impl Visitor {
     ) {
     }
 
-    // *
-    // Defers tracing an object from a concurrent thread to the mutator thread.
-    // Should be called by Trace methods of types that are not safe to trace
-    // concurrently.
-    //
-    // \param parameter tells the trace callback which object was deferred.
-    // \param callback to be invoked for tracing on the mutator thread.
-    // \param deferred_size size of deferred object.
-    //
-    // \returns false if the object does not need to be deferred (i.e. currently
-    // traced on the mutator thread) and true otherwise (i.e. currently traced on
-    // a concurrent thread).
+    /// *
+    /// Defers tracing an object from a concurrent thread to the mutator thread.
+    /// Should be called by Trace methods of types that are not safe to trace
+    /// concurrently.
+    ///
+    /// \param parameter tells the trace callback which object was deferred.
+    /// \param callback to be invoked for tracing on the mutator thread.
+    /// \param deferred_size size of deferred object.
+    ///
+    /// \returns false if the object does not need to be deferred (i.e. currently
+    /// traced on the mutator thread) and true otherwise (i.e. currently traced on
+    /// a concurrent thread).
     #[inline]
     pub unsafe fn DeferTraceToMutatorThreadIfConcurrent(
         this: *mut Self,
@@ -237,8 +237,8 @@ impl Visitor {
         false
     }
 
-    // *
-    // Checks whether the visitor is running concurrently to the mutator or not.
+    /// *
+    /// Checks whether the visitor is running concurrently to the mutator or not.
     #[inline]
     pub unsafe fn IsConcurrent(this: *const Self) -> bool { false }
 

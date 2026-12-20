@@ -75,18 +75,18 @@ impl optional_ref_string_view {
         Self { ptr_: std::ptr::null_mut::<basic_string_view<i8, char_traits_i8>>() }
     }
 
-    // Constructor given a concrete value.
+    /// Constructor given a concrete value.
     #[inline]
     pub unsafe fn new_string_view_ref(input: *mut basic_string_view<i8, char_traits_i8>) -> Self {
         Self { ptr_: input }
     }
 
-    // Determines whether the `optional_ref` contains a value. Returns `false` if
-    // and only if `*this` is empty.
+    /// Determines whether the `optional_ref` contains a value. Returns `false` if
+    /// and only if `*this` is empty.
     #[inline]
     pub unsafe fn has_value(self) -> bool { !self.ptr_.is_null() }
 
-    // Returns the value iff *this has a value, otherwise returns `default_value`.
+    /// Returns the value iff *this has a value, otherwise returns `default_value`.
     #[inline]
     pub unsafe fn value_or_string_ref(self, default_value: *const string) -> basic_string_view<i8, char_traits_i8> {
         // Instantiate std::optional<T>::value_or(U) to trigger its static_asserts.

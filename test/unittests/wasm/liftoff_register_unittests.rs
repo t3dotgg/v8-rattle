@@ -127,6 +127,9 @@ pub static WasmRegisterTest_SpreadSetBitsToAdjacentFpRegs_Test_VTABLE: rt::Const
 
 impl WasmRegisterTest_SpreadSetBitsToAdjacentFpRegs_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // GP reg selection criteria: an even and an odd register belonging to
+        // separate adjacent pairs, and contained in kLiftoffAssemblerGpCacheRegs
+        // for the given platform.
         let input = LiftoffRegList::new_LiftoffRegister_007f(
             LiftoffRegister::from_code(kGpReg, 1),
             LiftoffRegister::from_code(kGpReg, 2),
@@ -413,8 +416,8 @@ impl LiftoffFrameAlignmentTest_AlignFrameSizeAndPatchPrepareStackFrame_Test_Test
             prepare_offset,
             safepoint_table_builder,
             feedback_vector_slot,
-            0,
-            0,
+            /* stack_param_slots= */ 0,
+            /* stack_return_slots= */ 0,
         );
         Assembler::movq_Register_Register(assm as *mut Assembler, rax, rbp);
         Assembler::subq_Register_Register(assm as *mut Assembler, rax, rsp);

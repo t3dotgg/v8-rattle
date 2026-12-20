@@ -290,11 +290,11 @@ impl TypedOptimization {
     }
 }
 
-// The CheckMaps(o, ...map...) can be eliminated if map is stable,
-// o has type Constant(object) and map == object->map, and either
-//  (1) map cannot transition further, or
-//  (2) we can add a code dependency on the stability of map
-//      (to guard the Constant type information).
+/// The CheckMaps(o, ...map...) can be eliminated if map is stable,
+/// o has type Constant(object) and map == object->map, and either
+///  (1) map cannot transition further, or
+///  (2) we can add a code dependency on the stability of map
+///      (to guard the Constant type information).
 pub unsafe fn CheckMapsHelper(
     object_map: OptionalRef<MapRef>,
     maps: ZoneCompactSet<MapRef>,
@@ -546,6 +546,9 @@ impl TypedOptimization {
     }
 
     pub unsafe fn ReducePhi(this: *mut Self, node: *mut Node) -> Reduction {
+        // Try to narrow the type of the Phi {node}, which might be more precise now
+        // after lowering based on types, i.e. a SpeculativeNumberAdd has a more
+        // precise type than the JSAdd that was in the graph when the Typer was run.
         // Prevent new types from being propagated through loop-related Phis for now.
         // This is to avoid slow convergence of type narrowing when we learn very
         // precise information about loop variables.
@@ -645,9 +648,9 @@ impl TypedOptimization {
         Reducer::NoChange()
     }
 
-    // Try to reduces a string comparison of the form
-    // String.fromCharCode(x) {comparison} {constant} if inverted is false,
-    // and {constant} {comparison} String.fromCharCode(x) if inverted is true.
+    /// Try to reduces a string comparison of the form
+    /// String.fromCharCode(x) {comparison} {constant} if inverted is false,
+    /// and {constant} {comparison} String.fromCharCode(x) if inverted is true.
     pub unsafe fn TryReduceStringComparisonOfStringFromSingleCharCode(
         this: *mut Self,
         comparison: *mut Node,
@@ -1101,6 +1104,7 @@ pub unsafe fn NumberOpFromSpeculativeNumberOp(
             return SimplifiedOperatorBuilder::NumberLessThanOrEqual(simplified);
         }
         IrOpcode::kSpeculativeNumberAdd => {
+            // Handled by ReduceSpeculativeNumberAdd.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         IrOpcode::kSpeculativeNumberSubtract => return SimplifiedOperatorBuilder::NumberSubtract(simplified),

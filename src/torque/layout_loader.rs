@@ -121,7 +121,7 @@ pub unsafe fn Lookup(object: *const JsonObject, key: *const string) -> *const Js
     }
 }
 
-// A malformed layout JSON aborts compilation instead of diagnosing one class.
+/// A malformed layout JSON aborts compilation instead of diagnosing one class.
 pub unsafe fn Require(object: *const JsonObject, key: *const string, context: *const string) -> *const JsonValue {
     let value: *const JsonValue = Lookup(object, key);
     if value.is_null() {
@@ -197,7 +197,7 @@ pub unsafe fn TorqueClassNameFromCppName(ret: *mut string, cpp_name: *const stri
     string::__Cr_substr_usize_usize_const_bd081(ret, cpp_name, separator.wrapping_add(2), usize::MAX);
 }
 
-// Torque has no nested types: the C++ type Foo::Bar is FooBar in Torque.
+/// Torque has no nested types: the C++ type Foo::Bar is FooBar in Torque.
 pub unsafe fn TorqueNameFromClassScopedName(ret: *mut string, name: *mut string) {
     let mut pos: usize = 0;
     while {
@@ -231,8 +231,8 @@ pub unsafe fn TorqueBitFieldStructName(ret: *mut string, storage: *const JsonObj
     }
 }
 
-// Map primitive C++ types to their Torque representation. Torque already knows
-// all other class, struct, and namespace-scope alias names.
+/// Map primitive C++ types to their Torque representation. Torque already knows
+/// all other class, struct, and namespace-scope alias names.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrimitiveTypeName {
@@ -258,18 +258,18 @@ pub static kPrimitiveTypeNames: rt::Const<[PrimitiveTypeName; 15]> = rt::Const::
     PrimitiveTypeName { cpp: c"Address".as_ptr(), torque: c"RawPtr".as_ptr() },
 ]);
 
-// Class templates the layout JSON may name a tagged slot by, mapped to the
-// Torque type of their instantiations. Torque has no generic class types, so
-// the mapping targets the common base class: every CppGCManaged<T> is a
-// CppGCManagedBase, and T is a C++ payload type rather than a heap object.
-// Must be kept in sync with _CLASS_TEMPLATE_ARGUMENTS in
-// tools/metagen/layout_extract.py; both sides error on an unknown name.
+/// Class templates the layout JSON may name a tagged slot by, mapped to the
+/// Torque type of their instantiations. Torque has no generic class types, so
+/// the mapping targets the common base class: every CppGCManaged<T> is a
+/// CppGCManagedBase, and T is a C++ payload type rather than a heap object.
+/// Must be kept in sync with _CLASS_TEMPLATE_ARGUMENTS in
+/// tools/metagen/layout_extract.py; both sides error on an unknown name.
 pub static kClassTemplateNames: rt::Const<[PrimitiveTypeName; 1]> =
     rt::Const::new([PrimitiveTypeName { cpp: c"CppGCManaged".as_ptr(), torque: c"CppGCManagedBase".as_ptr() }]);
 
-// Instantiations Torque refines past that base class, keyed by the
-// fully-qualified payload. An instantiation with no entry here falls back to
-// kClassTemplateNames.
+/// Instantiations Torque refines past that base class, keyed by the
+/// fully-qualified payload. An instantiation with no entry here falls back to
+/// kClassTemplateNames.
 pub static kClassTemplateInstantiations: rt::Const<[PrimitiveTypeName; 2]> = rt::Const::new([
     PrimitiveTypeName {
         cpp: c"CppGCManaged<v8::internal::wasm::NativeModule>".as_ptr(),
@@ -281,31 +281,31 @@ pub static kClassTemplateInstantiations: rt::Const<[PrimitiveTypeName; 2]> = rt:
     },
 ]);
 
-// Tagged types the two languages agree on but spell differently. The Torque
-// spelling may be namespace-qualified.
-//
-// JSCallable is the widest C++ approximation of Torque's Callable: C++ cannot
-// say "a JSProxy or JSObject with the callable bit set", so it names JSProxy
-// and JSObject outright. A slot typed JSCallable holds a Callable.
-// TODO(jgruber): Give C++ a precise Callable type (with the appropriate
-// subtyping and cast helpers) so this entry can go away.
-//
-// IteratorRecord is nested in its owning class because the CSA struct already
-// claims v8::internal::IteratorRecord.
-// TODO(jgruber): Resolve the name clash with the CSA struct so the C++ and
-// Torque IteratorRecord can share a name and this entry can go away.
+/// Tagged types the two languages agree on but spell differently. The Torque
+/// spelling may be namespace-qualified.
+///
+/// JSCallable is the widest C++ approximation of Torque's Callable: C++ cannot
+/// say "a JSProxy or JSObject with the callable bit set", so it names JSProxy
+/// and JSObject outright. A slot typed JSCallable holds a Callable.
+/// TODO(jgruber): Give C++ a precise Callable type (with the appropriate
+/// subtyping and cast helpers) so this entry can go away.
+///
+/// IteratorRecord is nested in its owning class because the CSA struct already
+/// claims v8::internal::IteratorRecord.
+/// TODO(jgruber): Resolve the name clash with the CSA struct so the C++ and
+/// Torque IteratorRecord can share a name and this entry can go away.
 pub static kTaggedTypeNames: rt::Const<[PrimitiveTypeName; 2]> = rt::Const::new([
     PrimitiveTypeName { cpp: c"JSCallable".as_ptr(), torque: c"Callable".as_ptr() },
     PrimitiveTypeName { cpp: c"IteratorRecord".as_ptr(), torque: c"iterator::IteratorRecord".as_ptr() },
 ]);
 
-// Convert a base::BitField alias name to a Torque field name.
-//
-// Torque derives the C++ alias name from the Torque field name: CamelifyString
-// plus "Bit" for a single bit and "Bits" for more (see
-// ImplementationVisitor::GenerateBitFields). The layout JSON records the C++
-// name, so reverse that conversion and check that converting back produces
-// the original C++ name (e.g. "IsJSObjectBit" fails this check).
+/// Convert a base::BitField alias name to a Torque field name.
+///
+/// Torque derives the C++ alias name from the Torque field name: CamelifyString
+/// plus "Bit" for a single bit and "Bits" for more (see
+/// ImplementationVisitor::GenerateBitFields). The layout JSON records the C++
+/// name, so reverse that conversion and check that converting back produces
+/// the original C++ name (e.g. "IsJSObjectBit" fails this check).
 pub unsafe fn TorqueBitFieldName(
     ret: *mut string,
     cpp_name: *const string,
@@ -416,8 +416,8 @@ pub unsafe fn TorqueTypeName(ret: *mut string, cpp_name: *const string) {
     string::__Cr_ctor_string_ref_366d5(ret, cpp_name);
 }
 
-// Split a possibly namespace-qualified Torque type name into its qualification
-// and its identifier.
+/// Split a possibly namespace-qualified Torque type name into its qualification
+/// and its identifier.
 pub unsafe fn SplitQualification(ret: *mut vector_string, name: *mut string) {
     *ret = vector_string::new();
     let _namespaces = rt::guard(ret);
@@ -446,8 +446,8 @@ pub unsafe fn SplitQualification(ret: *mut vector_string, name: *mut string) {
     core::mem::forget(_namespaces);
 }
 
-// Metagen preserves V8_TQ_* annotations without interpreting them. Define their
-// syntax and valid locations here.
+/// Metagen preserves V8_TQ_* annotations without interpreting them. Define their
+/// syntax and valid locations here.
 pub type AnnotationOn = i32;
 pub mod annotation_on {
     pub const kField: i32 = 0;
@@ -475,7 +475,7 @@ pub static kAnnotations: rt::Const<[AnnotationSpec; 9]> = rt::Const::new([
     AnnotationSpec { name: c"V8_TQ_NO_TAIL".as_ptr(), takes_argument: false, on: annotation_on::kClass },
 ]);
 
-// Tails accept field annotations except fixed-array extents.
+/// Tails accept field annotations except fixed-array extents.
 pub unsafe fn AnnotationAllowedOn(spec_: AnnotationSpec, on: AnnotationOn) -> bool {
     if spec_.on == on {
         return true;
@@ -580,7 +580,7 @@ pub unsafe fn AnnotationArgument(
     }
 }
 
-// Reject unknown and misplaced annotations instead of silently dropping them.
+/// Reject unknown and misplaced annotations instead of silently dropping them.
 pub unsafe fn ValidateAnnotations(record: *const JsonObject, on: AnnotationOn, context: *const string) {
     let list: *const JsonValue = {
         rt::temp!(t_1, string);
@@ -757,7 +757,7 @@ pub unsafe fn TorqueFieldName(ret: *mut string, record: *const JsonObject, conte
     core::mem::forget(_name);
 }
 
-// Compare C++ storage and Torque field types by representation category.
+/// Compare C++ storage and Torque field types by representation category.
 pub type StorageCategory = i32;
 pub mod storage_category {
     pub const kTagged: i32 = 0;
@@ -988,6 +988,8 @@ pub unsafe fn TypeExpressionKey(ret: *mut string, type_: *mut TypeExpression) {
     }
 }
 
+/// Build comparison keys from type syntax without resolving aliases. Sort union
+/// members because .tq unions and C++ UnionOf may use different orders.
 pub unsafe fn FlattenUnion(type_: *mut TypeExpression, members: *mut vector_string) {
     let u: *mut UnionTypeExpression = UnionTypeExpression::DynamicCast(type_ as *mut AstNode);
     if !u.is_null() {
@@ -1004,8 +1006,8 @@ pub unsafe fn FlattenUnion(type_: *mut TypeExpression, members: *mut vector_stri
     }
 }
 
-// Build comparison keys for array extent expressions. Reject unsupported
-// forms so two unreadable extents cannot compare equal.
+/// Build comparison keys for array extent expressions. Reject unsupported
+/// forms so two unreadable extents cannot compare equal.
 pub unsafe fn ExpressionKey(ret: *mut string, expr: *mut Expression) {
     let literal: *mut IntegerLiteralExpression = IntegerLiteralExpression::DynamicCast(expr as *mut AstNode);
     if !literal.is_null() {
@@ -1266,7 +1268,7 @@ pub unsafe fn IndexKey(ret: *mut string, index: *const ClassFieldIndexInfo) {
     core::mem::forget(_result);
 }
 
-// Non-named super types cannot identify a layout-record boundary.
+/// Non-named super types cannot identify a layout-record boundary.
 pub unsafe fn TorqueSuperName(ret: *mut string, super_: *mut TypeExpression) {
     let basic: *mut BasicTypeExpression = BasicTypeExpression::DynamicCast(super_ as *mut AstNode);
     if basic.is_null() {
@@ -1404,9 +1406,9 @@ pub unsafe fn LoadLayoutDocument(ret: *mut JsonValue, layout_json_path: *const s
     JsonValue::ctor_JsonValue_ref(ret, &raw mut (*parse_result).value);
 }
 
-// Offsets and sizes are valid only for the target configuration that produced
-// them. Check it explicitly because a class without a .tq body has no fields
-// that could catch a mismatch indirectly.
+/// Offsets and sizes are valid only for the target configuration that produced
+/// them. Check it explicitly because a class without a .tq body has no fields
+/// that could catch a mismatch indirectly.
 pub unsafe fn VerifyConfig(document_value: *const JsonValue, layout_json_path: *const string) {
     let config_value: *const JsonValue = {
         rt::temp!(t_1, string);
@@ -1729,11 +1731,14 @@ pub unsafe fn LookupTail(record: *const JsonObject, name: *const string) -> *con
     JsonValue::ToObject_const(tail)
 }
 
-// How Torque represents the flexible tail, as specified by class annotations.
+/// How Torque represents the flexible tail, as specified by class annotations.
 pub type TailRepresentation = i32;
 pub mod tail_representation {
+    /// Torque fields end at the fixed header.
     pub const kNone: i32 = 0;
+    /// The tail is one indexed Torque field.
     pub const kIndexedField: i32 = 1;
+    /// No length expression: the tail cannot become a Torque field.
     pub const kUnspecified: i32 = 2;
 }
 
@@ -1791,8 +1796,8 @@ pub unsafe fn GetTailRepresentation(
     if no_tail { tail_representation::kNone } else { tail_representation::kUnspecified }
 }
 
-// Fold C++-only intermediate bases into the first derived class Torque knows.
-// Return contributing records from the outermost base to the derived class.
+/// Fold C++-only intermediate bases into the first derived class Torque knows.
+/// Return contributing records from the outermost base to the derived class.
 pub unsafe fn local_CollapseCppOnlyBases_Lambda_JsonObject_ref_string_ref_map_string_const_Json_846d8(
     ret: *mut vector_const_JsonObject_ptr,
     record: *const JsonObject,
@@ -2083,7 +2088,7 @@ impl LayoutVerifier {
         {
             rt::local!(range_1, vector_const_ClassType_ptr);
             TypeOracle::GetClasses(range_1);
-            let ___range3 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for type_ in rt::values(
                 vector_const_ClassType_ptr::begin(range_1).__i_,
                 vector_const_ClassType_ptr::end(range_1).__i_,
@@ -2879,10 +2884,10 @@ impl LayoutVerifier {
         rt::ok!(Self::VerifyFlags(this, &raw const context, field, record));
     }
 
-    // Check the individual bit fields, not just the member holding them. The
-    // @cppScope asserts already compare the .tq declaration against the
-    // C++ BitField aliases, but nothing else checks that the layout JSON agrees
-    // with both.
+    /// Check the individual bit fields, not just the member holding them. The
+    /// @cppScope asserts already compare the .tq declaration against the
+    /// C++ BitField aliases, but nothing else checks that the layout JSON agrees
+    /// with both.
     #[inline]
     pub unsafe fn VerifyBitFields(
         this: *mut Self,
@@ -3572,7 +3577,7 @@ pub struct LayoutImporter {
     pub records_by_cpp_name_: map_string_const_JsonObject_ptr,
     pub records_by_torque_name_: map_string_const_JsonObject_ptr,
     pub positions_: map_string_map_string_SourcePosition,
-    // Bitfield structs declared in .tq or imported from JSON, indexed by name.
+    /// Bitfield structs declared in .tq or imported from JSON, indexed by name.
     pub bit_field_structs_: map_string_4467,
     pub new_bit_field_structs_: vector_Declaration_ptr,
     pub source_ids_: map_string_SourceId,
@@ -3638,9 +3643,9 @@ impl LayoutImporter {
         vector_Declaration_ptr::__Cr_clear_b473f(&raw mut (*this).new_bit_field_structs_);
     }
 
-    // Collect existing bitfield structs before importing the JSON declarations.
-    // Keep the .tq declarations for builds with v8_use_metagen_layouts=false;
-    // when importing, check that they match the JSON before replacing them.
+    /// Collect existing bitfield structs before importing the JSON declarations.
+    /// Keep the .tq declarations for builds with v8_use_metagen_layouts=false;
+    /// when importing, check that they match the JSON before replacing them.
     #[inline]
     pub unsafe fn CollectBitFieldStructs(this: *mut Self, declarations: *const vector_Declaration_ptr) {
         for declaration in rt::values(
@@ -4046,7 +4051,7 @@ impl LayoutImporter {
         }
     }
 
-    // Groups stored as Smis use uint31; other groups use their storage width.
+    /// Groups stored as Smis use uint31; other groups use their storage width.
     #[inline]
     pub unsafe fn BitFieldParent(
         this: *mut Self,
@@ -4108,8 +4113,8 @@ impl LayoutImporter {
         }
     }
 
-    // Build the fields at the current position, or at `positions` (one per
-    // field) when replacing a .tq declaration.
+    /// Build the fields at the current position, or at `positions` (one per
+    /// field) when replacing a .tq declaration.
     #[inline]
     pub unsafe fn BitFieldEntries(
         ret: *mut vector_BitFieldDeclaration,
@@ -4252,7 +4257,7 @@ impl LayoutImporter {
         core::mem::forget(_fields);
     }
 
-    // Fall back to the .tq declaration when the positions JSON has no entry.
+    /// Fall back to the .tq declaration when the positions JSON has no entry.
     #[inline]
     pub unsafe fn LoadPositions(this: *mut Self, path: *const string) {
         rt::local!(document_value, JsonValue);
@@ -4620,7 +4625,7 @@ impl LayoutImporter {
                     &raw const build,
                     rt::ok!(RequireFieldObject(field, class_name)),
                     owner,
-                    false
+                    /* is_tail= */ false
                 ));
             }
         }
@@ -4638,7 +4643,7 @@ impl LayoutImporter {
                         },
                         class_name
                     )),
-                    true
+                    /* is_tail= */ true
                 ));
             }
         }
@@ -5115,7 +5120,7 @@ impl LayoutImporter {
         }
     }
 
-    // Map C++ storage to the Torque field type.
+    /// Map C++ storage to the Torque field type.
     #[inline]
     pub unsafe fn DeriveType(
         this: *mut Self,
@@ -5431,11 +5436,11 @@ impl LayoutImporter {
         rt::ok!(Self::DeriveType(this, context, JsonValue::ToObject_const(storage)))
     }
 
-    // Map a supported C++ class template to a Torque type. Torque has no generic
-    // class types, so known instantiations get specific names. For example,
-    // CppGCManaged<BackingStore> becomes ManagedBackingStore. Other
-    // instantiations use the template's Torque base type. Return nullptr if the
-    // template is not supported.
+    /// Map a supported C++ class template to a Torque type. Torque has no generic
+    /// class types, so known instantiations get specific names. For example,
+    /// CppGCManaged<BackingStore> becomes ManagedBackingStore. Other
+    /// instantiations use the template's Torque base type. Return nullptr if the
+    /// template is not supported.
     #[inline]
     pub unsafe fn ClassTemplateTorqueName(this: *mut Self, name: *const string, type_: *const JsonObject) -> *const i8 {
         let mut base_name: *const i8 = std::ptr::null::<i8>();
@@ -5654,7 +5659,7 @@ impl LayoutImporter {
             {
                 rt::local!(range_3, vector_string);
                 SplitQualification(range_3, identifier);
-                let ___range4 = rt::guard(range_3);
+                let _range_3 = rt::guard(range_3);
                 for part in rt::each(vector_string::begin(range_3).__i_, vector_string::end(range_3).__i_) {
                     vector_string::__Cr_push_back_string_ref_dcb97(&raw mut namespaces, part);
                 }
@@ -5732,7 +5737,7 @@ impl LayoutImporter {
         }
     }
 
-    // Parse a 1-based "path:line:column" C++ source position.
+    /// Parse a 1-based "path:line:column" C++ source position.
     #[inline]
     pub unsafe fn ParsePosition(this: *mut Self, position: *const string) -> SourcePosition {
         let column_sep: usize = string::rfind(position, b':' as i8, usize::MAX);
@@ -5807,6 +5812,18 @@ impl LayoutImporter {
     }
 }
 
+/// Loads the metagen layout JSON (schema in tools/metagen/layout_ir.py)
+/// and verifies every record for a @cppObjectLayoutDefinition class
+/// against the finalized Torque class type: base, base size, header
+/// size, and every field's name, offset, element size, storage
+/// category, constness, synchronization, and array shape must match.
+///
+/// A mismatch is a Torque error at the field's position. A malformed
+/// file (unreadable, invalid JSON, wrong schema version) aborts
+/// compilation. The JSON contains every layout defined in C++, so
+/// records without a Torque class are skipped.
+///
+/// Must run after TypeOracle::FinalizeAggregateTypes().
 pub unsafe fn VerifyCppLayouts(layout_json_path: *const string) {
     {
         rt::temp!(t_1, LayoutVerifier);
@@ -5821,6 +5838,19 @@ pub unsafe fn VerifyCppLayouts(layout_json_path: *const string) {
     }
 }
 
+/// Populates @cppObjectLayoutDefinition classes in CurrentAst with fields
+/// built from the layout JSON. Classes can omit their .tq field declarations
+/// entirely, making the C++ layout authoritative. During migration, a class
+/// with a .tq body must declare equivalent fields; a mismatch is a Torque error.
+/// A class without a record keeps its .tq fields; without a .tq body,
+/// a missing record is an error. A class with an unannotated tail keeps
+/// its .tq fields or undefined layout (BigIntBase).
+/// Must run after parsing, before CompileCurrentAst.
+///
+/// `positions_path` optionally names the positions JSON (per-member C++
+/// source positions). With it, diagnostics for the built fields and for
+/// annotation arguments point at the C++ member; without it they point at
+/// the .tq class declaration.
 pub unsafe fn ImportCppLayouts(layout_json_path: *const string, positions_path: *const string) {
     {
         rt::temp!(t_1, LayoutImporter);

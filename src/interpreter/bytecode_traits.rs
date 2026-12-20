@@ -301,7 +301,7 @@ impl OperandTraits_12 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OperandScaler<const operand_type: u8, const operand_scale: u8> {
+pub struct OperandScaler<const OPERAND_TYPE: u8, const OPERAND_SCALE: u8> {
     pub _empty: u8,
 }
 
@@ -629,11 +629,11 @@ impl OperandScaler<12, 1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct interpreter_BytecodeTraits_1ae3f<
-    const implicit_register_use: u8,
-    const operands0: u8,
-    const operands1: u8,
-    const operands2: u8,
-    const operands3: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERANDS0: u8,
+    const OPERANDS1: u8,
+    const OPERANDS2: u8,
+    const OPERANDS3: u8,
 > {
     pub _empty: u8,
 }
@@ -643,10 +643,10 @@ pub type BytecodeTraits_4_4_16_13_20 = interpreter_BytecodeTraits_1ae3f<4, 4, 16
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct interpreter_BytecodeTraits_22d1d<
-    const implicit_register_use: u8,
-    const operands0: u8,
-    const operands1: u8,
-    const operands2: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERANDS0: u8,
+    const OPERANDS1: u8,
+    const OPERANDS2: u8,
 > {
     pub _empty: u8,
 }
@@ -655,7 +655,7 @@ pub type BytecodeTraits_4_12_14_9 = interpreter_BytecodeTraits_22d1d<4, 12, 14, 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct interpreter_BytecodeTraits_d28ad<const implicit_register_use: u8, const operands0: u8> {
+pub struct interpreter_BytecodeTraits_d28ad<const IMPLICIT_REGISTER_USE: u8, const OPERANDS0: u8> {
     pub _empty: u8,
 }
 
@@ -667,7 +667,7 @@ pub type BytecodeTraits_0_15_15_20 = interpreter_BytecodeTraits_22d1d<0, 15, 15,
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct interpreter_BytecodeTraits_42d2b<const implicit_register_use: u8, const operands0: u8, const operands1: u8> {
+pub struct interpreter_BytecodeTraits_42d2b<const IMPLICIT_REGISTER_USE: u8, const OPERANDS0: u8, const OPERANDS1: u8> {
     pub _empty: u8,
 }
 
@@ -691,7 +691,7 @@ pub type BytecodeTraits_5_15_8_9 = interpreter_BytecodeTraits_22d1d<5, 15, 8, 9>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct interpreter_BytecodeTraits_5d10b<const implicit_register_use: u8, const operands1: u8, const operands2: u8> {
+pub struct interpreter_BytecodeTraits_5d10b<const IMPLICIT_REGISTER_USE: u8, const OPERANDS1: u8, const OPERANDS2: u8> {
     pub _empty: u8,
 }
 
@@ -2976,7 +2976,7 @@ pub const interpreter_kOperandCount_98da1: i32 = 5;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct interpreter_BytecodeTraits_c32bd<const implicit_register_use: u8> {
+pub struct interpreter_BytecodeTraits_c32bd<const IMPLICIT_REGISTER_USE: u8> {
     pub _empty: u8,
 }
 

@@ -41,6 +41,9 @@ use crate::third_party::libpfm4::src::include::perfmon::pfmlib::{PFM_OS_PERF_EVE
 use crate::third_party::libpfm4::src::include::perfmon::pfmlib_perf_event::pfm_perf_encode_arg_t;
 
 impl PerfCounterValues {
+    /// This reading is complex and as the goal of this class is to
+    /// abstract away the intrincacies of the reading process, this is
+    /// a better place for it
     pub unsafe fn Read(this: *mut Self, leaders: *const vector_i32) -> usize {
         // Create a pointer for multiple reads
         let bufsize = __Cr_array_b7f31::<usize, 34>::__Cr_size_const_4e757(&raw const (*this).values_)
@@ -91,8 +94,10 @@ impl PerfCounterValues {
 pub static PerfCounters_kSupported: rt::Const<bool> = rt::Const::new(true);
 
 impl PerfCounters {
-    // Initializes libpfm only on the first call.  Returns whether that single
-    // initialization was successful.
+    /// Platform-specific implementations may choose to do some library
+    /// initialization here.
+    /// Initializes libpfm only on the first call.  Returns whether that single
+    /// initialization was successful.
     pub unsafe fn Initialize() -> bool {
         // Function-scope static gets initialized only once on first call.
         if PerfCounters_Initialize_success_guard.begin() {
@@ -115,12 +120,14 @@ impl PerfCounters_Initialize_Lambda {
     pub unsafe fn call(this: *const Self) -> bool { pfm_initialize() == 0 }
 }
 
-// Function-scope static gets initialized only once on first call.
+/// Function-scope static gets initialized only once on first call.
 pub static PerfCounters_Initialize_success: rt::Late<bool> = rt::Late::zeroed();
 
 pub static PerfCounters_Initialize_success_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl PerfCounters {
+    /// Check if the given counter is supported, if the app wants to
+    /// check before passing
     pub unsafe fn IsCounterSupported(name: *const string) -> bool {
         Self::Initialize();
         let mut attr = rt::room!(perf_event_attr);
@@ -128,7 +135,7 @@ impl PerfCounters {
         let mut arg = rt::room!(pfm_perf_encode_arg_t);
         rt::memset_inline(&raw mut arg as *mut rt::c_void, 0i32, size_of::<pfm_perf_encode_arg_t>());
         arg.attr = &raw mut attr;
-        let mode: i32 = 8;
+        let mode: i32 = 8; // user mode only
         let ret_ = pfm_get_os_event_encoding(
             string::__Cr_c_str_const_e0295(name),
             mode,
@@ -271,6 +278,11 @@ pub unsafe fn GetPMUTypesForEvent(ret: *mut vector_ElementOfImplCorpusType, attr
 }
 
 impl PerfCounters {
+    /// Return a PerfCounters object ready to read the counters with the names
+    /// specified. The values are user-mode only. The counter name format is
+    /// implementation and OS specific.
+    /// In case of failure, this method will in the worst case return an
+    /// empty object whose state will still be valid.
     pub unsafe fn Create(ret: *mut Self, counter_names: *const vector_string) {
         if !vector_string::empty(counter_names) {
             Self::Initialize();
@@ -285,7 +297,7 @@ impl PerfCounters {
         // Resize to the maximum possible
         vector_string::__Cr_reserve_usize_4df19(&raw mut valid_names, vector_string::size(counter_names));
         vector_i32::__Cr_reserve_usize_4df19(&raw mut counter_ids, vector_string::size(counter_names));
-        let kCounterMode: i32 = 8;
+        let kCounterMode: i32 = 8; // user mode only
         // Group leads will be assigned on demand. The idea is that once we cannot
         // create a counter descriptor, the reason is that this group has maxed out
         // so we set the group_id again to -1 and retry - giving the algorithm a
@@ -398,12 +410,14 @@ impl PerfCounters {
                 attr.set_exclude_user(false as u64);
                 attr.set_exclude_hv(true as u64);
                 // Read all counters in a group in one read.
+                // | PERF_FORMAT_TOTAL_TIME_ENABLED |
+                // PERF_FORMAT_TOTAL_TIME_RUNNING;
                 attr.read_format = PERF_FORMAT_GROUP as u64;
                 let base_config = attr.config as usize;
                 {
                     rt::local!(range_1, vector_ElementOfImplCorpusType);
                     GetPMUTypesForEvent(range_1, &raw const attr);
-                    let ___range3 = rt::guard(range_1);
+                    let _range_1 = rt::guard(range_1);
                     for pmu in rt::values(
                         vector_ElementOfImplCorpusType::begin(range_1).__i_,
                         vector_ElementOfImplCorpusType::end(range_1).__i_,
@@ -555,15 +569,17 @@ impl PerfCounters {
     }
 }
 
-// Typically, we can only read a small number of counters. There is also a
-// padding preceding counter values, when reading multiple counters with one
-// syscall (which is desirable). PerfCounterValues abstracts these details.
-// The implementation ensures the storage is inlined, and allows 0-based
-// indexing into the counter values.
-// The object is used in conjunction with a PerfCounters object, by passing it
-// to Snapshot(). The Read() method relocates individual reads, discarding
-// the initial padding from each group leader in the values buffer such that
-// all user accesses through the [] operator are correct.
+// C4251: <symbol> needs to have dll-interface to be used by clients of class
+
+/// Typically, we can only read a small number of counters. There is also a
+/// padding preceding counter values, when reading multiple counters with one
+/// syscall (which is desirable). PerfCounterValues abstracts these details.
+/// The implementation ensures the storage is inlined, and allows 0-based
+/// indexing into the counter values.
+/// The object is used in conjunction with a PerfCounters object, by passing it
+/// to Snapshot(). The Read() method relocates individual reads, discarding
+/// the initial padding from each group leader in the values buffer such that
+/// all user accesses through the [] operator are correct.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerfCounterValues {
@@ -578,22 +594,22 @@ impl PerfCounterValues {
         GetNullLogInstance();
     }
 
-    // We are reading correctly now so the values don't need to skip padding
+    /// We are reading correctly now so the values don't need to skip padding
     #[inline]
     pub unsafe fn op_index(this: *const Self, pos: usize) -> usize {
         *__Cr_array_b7f31::<usize, 34>::op_index_const(&raw const (*this).values_, pos)
     }
 
-    // Increased the maximum to 32 only since the buffer
-    // is std::array<> backed
+    /// Increased the maximum to 32 only since the buffer
+    /// is std::array<> backed
     pub const kMaxCounters: usize = 32;
 }
 
 pub static PerfCounterValues_kMaxCounters_: rt::Const<usize> = rt::Const::new(PerfCounterValues::kMaxCounters);
 
-// Collect PMU counters. The object, once constructed, is ready to be used by
-// calling read(). PMU counter collection is enabled from the time create() is
-// called, to obtain the object, until the object's destructor is called.
+/// Collect PMU counters. The object, once constructed, is ready to be used by
+/// calling read(). PMU counter collection is enabled from the time create() is
+/// called, to obtain the object, until the object's destructor is called.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerfCounters {
@@ -608,7 +624,7 @@ impl rt::Destroy for PerfCounters {
 }
 
 impl PerfCounters {
-    // Returns an empty object
+    /// Returns an empty object
     #[inline]
     pub unsafe fn NoCounters(ret: *mut Self) { *ret = Self::new(); }
 
@@ -625,6 +641,9 @@ impl PerfCounters {
         Self { counter_ids_: vector_i32::new(), leader_ids_: vector_i32::new(), counter_names_: vector_string::new() }
     }
 
+    /// Take a snapshot of the current value of the counters into the provided
+    /// valid PerfCounterValues storage. The values are populated such that:
+    /// names()[i]'s value is (*values)[i]
     #[inline(always)]
     pub unsafe fn Snapshot(this: *const Self, values: *mut PerfCounterValues) -> bool {
         PerfCounterValues::Read(values, &raw const (*this).leader_ids_)
@@ -650,7 +669,7 @@ impl PerfCounters {
     }
 }
 
-// Typical usage of the above primitives.
+/// Typical usage of the above primitives.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerfCountersMeasurement {

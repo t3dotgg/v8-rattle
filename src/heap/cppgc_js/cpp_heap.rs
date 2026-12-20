@@ -142,6 +142,7 @@ pub struct MinorGCHeapGrowing {
     pub base: StatsCollector_AllocationObserver,
     pub stats_collector_: *mut StatsCollector,
     pub initial_heap_size_: usize,
+    /// See ConfigureLimit().
     pub limit_for_atomic_gc_: usize,
 }
 
@@ -209,15 +210,14 @@ impl MinorGCHeapGrowing {
     }
 }
 
-// Constant growing factor for growing the heap limit.
+/// Constant growing factor for growing the heap limit.
 pub const MinorGCHeapGrowing_ConfigureLimit_kGrowingFactor: f64 = 1.5;
 
-// For smaller heaps, allow allocating at least LAB in each regular space
-// before triggering GC again.
+/// For smaller heaps, allow allocating at least LAB in each regular space
+/// before triggering GC again.
 pub const MinorGCHeapGrowing_ConfigureLimit_kMinLimitIncrease: usize = kPageSize * RawHeap::kNumberOfRegularSpaces;
 
 impl crate::include::v8_cppgc::CppHeap {
-    // static
     pub unsafe fn Create(platform: *mut Platform, params: *const CppHeapCreateParams) -> __Cr_unique_ptr_CppHeap_ec652 {
         __Cr_unique_ptr_CppHeap_ec652::new_CppHeap_abe2(
             &mut rt::scoped(make_unique_CppHeap_0(
@@ -232,14 +232,25 @@ impl crate::include::v8_cppgc::CppHeap {
         )
     }
 
+    /// *
+    /// \returns the opaque handle for allocating objects using
+    /// `MakeGarbageCollected()`.
     pub unsafe fn GetAllocationHandle(this: *mut Self) -> *mut AllocationHandle {
         HeapBase::object_allocator(CppHeap::From(this) as *mut HeapBase) as *mut AllocationHandle
     }
 
+    /// *
+    /// \returns the opaque heap handle which may be used to refer to this heap in
+    ///  other APIs. Valid as long as the underlying `CppHeap` is alive.
     pub unsafe fn GetHeapHandle(this: *mut Self) -> *mut HeapHandle {
         &raw mut (*CppHeap::From(this)).base_HeapBase.base_HeapHandle
     }
 
+    /// *
+    /// \param detail_level specifies whether should return detailed
+    ///  statistics or only brief summary statistics.
+    /// \returns current CppHeap statistics regarding memory consumption
+    ///  and utilization.
     pub unsafe fn CollectStatistics(
         ret: *mut HeapStatistics,
         this: *mut Self,
@@ -248,6 +259,11 @@ impl crate::include::v8_cppgc::CppHeap {
         HeapBase::CollectStatistics(ret, CppHeap::AsBase(CppHeap::From(this)), detail_level);
     }
 
+    /// *
+    /// Collects statistics for the given spaces and reports them to the receiver.
+    ///
+    /// \param custom_spaces a collection of custom space indices.
+    /// \param receiver an object that gets the results.
     pub unsafe fn CollectCustomSpaceStatisticsAtLastGC(
         this: *mut Self,
         custom_spaces: *mut vector_CustomSpaceIndex,
@@ -261,22 +277,50 @@ impl crate::include::v8_cppgc::CppHeap {
         );
     }
 
+    /// *
+    /// Enables a detached mode that allows testing garbage collection using
+    /// `cppgc::testing` APIs. Once used, the heap cannot be attached to an
+    /// `Isolate` anymore.
     pub unsafe fn EnableDetachedGarbageCollectionsForTesting(this: *mut Self) {
         CppHeap::EnableDetachedGarbageCollectionsForTesting(CppHeap::From(this));
     }
 
+    /// *
+    /// Performs a stop-the-world garbage collection for testing purposes.
+    ///
+    /// \param stack_state The stack state to assume for the garbage collection.
     pub unsafe fn CollectGarbageForTesting(this: *mut Self, stack_state: EmbedderStackState) {
         CppHeap::CollectGarbageForTesting(CppHeap::From(this), collection_type::kMajor, stack_state);
     }
 
+    /// *
+    /// Performs a stop-the-world minor garbage collection for testing purposes.
+    ///
+    /// \param stack_state The stack state to assume for the garbage collection.
     pub unsafe fn CollectGarbageInYoungGenerationForTesting(this: *mut Self, stack_state: EmbedderStackState) {
         CppHeap::CollectGarbageForTesting(CppHeap::From(this), collection_type::kMinor, stack_state);
     }
 
+    /// *
+    /// Controls whether forced garbage collections sweep atomically.
+    ///
+    /// A forced garbage collection (including
+    /// `Isolate::RequestGarbageCollectionForTesting()`) normally sweeps
+    /// atomically, so finalizers have already run by the time the collection
+    /// returns. When this is enabled, forced collections instead sweep according
+    /// to the heap's sweeping support, leaving finalization deferred as it would
+    /// be in a natural garbage collection. This lets a test observe an object in
+    /// the window between being discovered unreachable and being finalized.
+    ///
+    /// Note that sweeping may then be concurrent; pass `--single-threaded-gc` for
+    /// sweeping that only makes progress on the main thread, and use
+    /// `FinishSweepingForTesting()` to close the window deterministically.
     pub unsafe fn SetForceIncrementalSweepingForTesting(this: *mut Self, value: bool) {
         CppHeap::SetForceIncrementalSweepingForTesting(CppHeap::From(this), value);
     }
 
+    /// *
+    /// Finishes any in-progress sweeping, running the finalizers it discovers.
     pub unsafe fn FinishSweepingForTesting(this: *mut Self) { CppHeap::FinishSweepingIfRunning(CppHeap::From(this)); }
 }
 
@@ -857,7 +901,7 @@ impl CppHeap_MetricRecorderAdapter {
         if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
             return;
         }
-        vector_06e0::__Cr_emplace_back_1088_88b51(&raw mut (*this).incremental_mark_batched_events_.events);
+        vector_06e0::__Cr_emplace_back_1091_88b51(&raw mut (*this).incremental_mark_batched_events_.events);
         (*vector_06e0::back(&raw mut (*this).incremental_mark_batched_events_.events)).cpp_wall_clock_duration_in_us =
             (*cppgc_event).duration_us;
         if vector_06e0::size(&raw const (*this).incremental_mark_batched_events_.events)
@@ -888,7 +932,7 @@ impl CppHeap_MetricRecorderAdapter {
         if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
             return;
         }
-        vector_2f5f::__Cr_emplace_back_1088_7d6bd(&raw mut (*this).incremental_sweep_batched_events_.events);
+        vector_2f5f::__Cr_emplace_back_1091_7d6bd(&raw mut (*this).incremental_sweep_batched_events_.events);
         (*vector_2f5f::back(&raw mut (*this).incremental_sweep_batched_events_.events)).cpp_wall_clock_duration_in_us =
             (*cppgc_event).duration_us;
         if vector_2f5f::size(&raw const (*this).incremental_sweep_batched_events_.events)
@@ -941,6 +985,8 @@ impl CppHeap_MetricRecorderAdapter {
         }
     }
 
+    /// The following methods are only used for reporting nested cpp events
+    /// through V8. Standalone events are reported directly.
     pub unsafe fn FullGCMetricsReportPending(this: *const Self) -> bool {
         __optional_storage_base_GCCycle::__Cr_has_value_const_8f61d(
             &raw const (*this).last_full_gc_event_.base.base.base.base.base,
@@ -1015,7 +1061,6 @@ impl CppHeap_MetricRecorderAdapter {
 }
 
 impl CppHeap {
-    // static
     pub unsafe fn InitializeOncePerProcess() {
         FatalOutOfMemoryHandler::SetCustomHandler(GetGlobalOOMHandler(), Some(GlobalFatalOutOfMemoryHandlerImpl_plain));
     }
@@ -1074,6 +1119,7 @@ impl CppHeap {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
+        // Must not be attached to a heap when invoking termination GCs.
         rt::check!((*this).isolate_.is_null(), V8_Fatal, c"!isolate_");
         // Gracefully terminate the C++ heap invoking destructors.
         HeapBase::Terminate(this as *mut HeapBase);
@@ -1093,10 +1139,10 @@ impl CppHeap {
 #[derive(Clone, Copy)]
 pub struct SweepingOnMutatorThreadForGlobalHandlesScope {
     pub isolate_: *mut crate::src::execution::isolate::Isolate,
-    // Mutator-thread sweeping runs CppHeap pre-finalizers and C++ destructors
-    // (both during the atomic pause and outside it via incremental sweep tasks or
-    // lazy sweeping on Oilpan allocation). Disallow JS execution and JSObject
-    // modification during these embedder finalizers.
+    /// Mutator-thread sweeping runs CppHeap pre-finalizers and C++ destructors
+    /// (both during the atomic pause and outside it via incremental sweep tasks or
+    /// lazy sweeping on Oilpan allocation). Disallow JS execution and JSObject
+    /// modification during these embedder finalizers.
     pub no_js_: DisallowJavascriptExecution,
     pub no_js_object_modification_: DisallowJSObjectModification,
 }
@@ -1277,7 +1323,7 @@ impl MoveListenerImpl {
         HeapProfilerNativeMoveListener::dtor(this as *mut HeapProfilerNativeMoveListener);
     }
 
-    // HeapProfilerNativeMoveListener implementation:
+    /// HeapProfilerNativeMoveListener implementation:
     #[inline]
     pub unsafe fn StartListening(this: *mut Self) {
         if (*this).active_ {
@@ -1296,7 +1342,7 @@ impl MoveListenerImpl {
         HeapBase::UnregisterMoveListener((*this).heap_ as *mut HeapBase, &raw mut (*this).base_MoveListener);
     }
 
-    // cppgc::internal::MoveListener implementation:
+    /// cppgc::internal::MoveListener implementation:
     #[inline]
     pub unsafe fn OnMove(this: *mut Self, from: *mut u8, to: *mut u8, size_including_header: usize) {
         HeapProfilerNativeMoveListener::ObjectMoveEvent(
@@ -1354,6 +1400,9 @@ impl CppHeap {
             &mut rt::scoped(make_unique_b8a0(this, (*this).isolate_)).0,
         );
         (*this).base_HeapBase.no_gc_scope_ = (*this).base_HeapBase.no_gc_scope_.wrapping_sub(1);
+        // Propagate overridden stack state to the attached heap, if necessary.
+        // TODO(b/326503098): This should not be required, to be removed when the
+        // issue is resolved.
         rt::check!(!(*this).override_stack_state_scope_.to_bool(), V8_Fatal, c"!override_stack_state_scope_");
         if (*this).detached_override_stack_state_.__Cr_to_bool_const_b2e93() {
             unique_ptr_EmbedderStackStateScope::op_assign_unique_ptr_EmbedderStackStateScope_ref(
@@ -1409,6 +1458,9 @@ impl CppHeap {
             this as *mut HeapBase,
             unique_ptr_MetricRecorder::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
+        // Propagate overridden stack state from the attached heap, if necessary.
+        // TODO(b/326503098): This should not be required, to be removed when the
+        // issue is resolved.
         rt::check!(
             !(*this).detached_override_stack_state_.__Cr_to_bool_const_b2e93(),
             V8_Fatal,
@@ -1743,6 +1795,10 @@ impl CppHeap {
         MarkerBase::JoinConcurrentMarkingIfNeeded((*this).base_HeapBase.marker_.op_arrow())
     }
 
+    /// This method is used to re-enable concurrent marking when the isolate is
+    /// moved into the foreground. This method expects that concurrent marking was
+    /// not started initially because the isolate was in the background but is
+    /// still generally supported.
     pub unsafe fn ReEnableConcurrentMarking(this: *mut Self) {
         rt::check!(!(*this).base_HeapBase.in_atomic_pause_, V8_Fatal, c"!in_atomic_pause_");
         MarkerBase::ReEnableConcurrentMarking((*this).base_HeapBase.marker_.op_arrow());
@@ -1877,6 +1933,7 @@ impl CppHeap {
         );
     }
 
+    /// StatsCollector::AllocationObserver interface.
     pub unsafe fn AllocatedObjectSizeIncreased(this: *mut Self, bytes: usize) {
         (*this).buffered_allocated_bytes_ = (*this).buffered_allocated_bytes_.wrapping_add(bytes as isize);
         Self::ReportBufferedAllocationSizeIfPossible(this);
@@ -1892,6 +1949,7 @@ impl CppHeap {
         if !Self::IsGCAllowed(this) {
             return;
         }
+        // We are in attached state.
         // The calls below may trigger full GCs that are synchronous and also execute
         // epilogue callbacks. Since such callbacks may allocate, the counter must
         // already be zeroed by that time.
@@ -2031,6 +2089,7 @@ impl CppHeap_CollectGarbageForTesting_Lambda {
 }
 
 impl CppHeap {
+    /// Testing-only APIs.
     pub unsafe fn EnableDetachedGarbageCollectionsForTesting(this: *mut Self) {
         rt::check!(!(*this).in_detached_testing_mode_, V8_Fatal, c"!in_detached_testing_mode_");
         rt::check!((*this).isolate_.is_null(), V8_Fatal, c"(isolate_) == nullptr");
@@ -2172,6 +2231,7 @@ impl CollectCustomSpaceStatisticsAtLastGCTask {
     pub unsafe fn Run(this: *mut Self) {
         let sweeper = HeapBase::sweeper((*this).heap_);
         if Sweeper::PerformSweepOnMutatorThread(sweeper, Self::kStepSizeMs, StatsCollector::kSweepInTaskForStatistics) {
+            // Sweeping is done.
             ReportCustomSpaceStatistics(
                 HeapBase::raw_heap((*this).heap_),
                 &mut rt::scoped(vector_CustomSpaceIndex::__Cr_new_T_8c437(&raw mut (*this).custom_spaces_)).0,
@@ -2274,6 +2334,7 @@ impl CppHeap {
         ) as *mut MarkingStateBase))
     }
 
+    /// cppgc::internal::GarbageCollector interface.
     pub unsafe fn CollectGarbage(this: *mut Self, config: GCConfig) {
         if !Self::IsGCAllowed(this) {
             return;
@@ -2424,7 +2485,7 @@ impl CppHeap {
     }
 }
 
-// A C++ heap implementation used with V8 to implement unified heap.
+/// A C++ heap implementation used with V8 to implement unified heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeap_vtable {
@@ -2460,37 +2521,37 @@ pub struct CppHeap {
     pub base_GarbageCollector: GarbageCollector,
     pub isolate_: *mut crate::src::execution::isolate::Isolate,
     pub heap_: *mut Heap,
-    // Token to indicate that the isolate is alive. The token is only reset to
-    // false when the CppHeap gets released from the isolate. Otherwise, the
-    // CppHeap dies together with the isolate, and therefore the token never has
-    // to be set to false.
+    /// Token to indicate that the isolate is alive. The token is only reset to
+    /// false when the CppHeap gets released from the isolate. Otherwise, the
+    /// CppHeap dies together with the isolate, and therefore the token never has
+    /// to be set to false.
     pub isolate_alive_token_: shared_ptr<bool, *mut bool>,
     pub marking_done_: bool,
-    // |collection_type_| is initialized when marking is in progress.
+    /// |collection_type_| is initialized when marking is in progress.
     pub collection_type_: __Cr_optional_15d95<u8>,
     pub current_gc_flags_: Flags<u8, u8>,
     pub minor_gc_heap_growing_: unique_ptr_MinorGCHeapGrowing,
     pub cross_heap_remembered_set_: CrossHeapRememberedSet,
     pub sweeping_on_mutator_thread_observer_: unique_ptr_SweepingOnMutatorThreadObserver,
-    // Buffered allocated bytes. Reporting allocated bytes to V8 can trigger a GC
-    // atomic pause. Allocated bytes are buffer in case this is temporarily
-    // prohibited.
+    /// Buffered allocated bytes. Reporting allocated bytes to V8 can trigger a GC
+    /// atomic pause. Allocated bytes are buffer in case this is temporarily
+    /// prohibited.
     pub buffered_allocated_bytes_: isize,
     pub in_detached_testing_mode_: bool,
     pub force_incremental_marking_for_testing_: bool,
     pub force_incremental_sweeping_for_testing_: bool,
     pub is_in_v8_marking_step_: bool,
-    // Used size of objects. Reported to V8's regular heap growing strategy.
+    /// Used size of objects. Reported to V8's regular heap growing strategy.
     pub used_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Total bytes allocated. Monotonically increasing value. Used to
-    // approximate allocation rate.
+    /// Total bytes allocated. Monotonically increasing value. Used to
+    /// approximate allocation rate.
     pub allocated_size_: usize,
-    // Limit for |allocated_size| in bytes to avoid checking for starting a GC
-    // on each increment.
+    /// Limit for |allocated_size| in bytes to avoid checking for starting a GC
+    /// on each increment.
     pub allocated_size_limit_for_check_: usize,
     pub detached_override_stack_state_: __Cr_optional_15d95<i32>,
     pub override_stack_state_scope_: unique_ptr_EmbedderStackStateScope,
-    // Use standalone RNG to avoid initialization order dependency.
+    /// Use standalone RNG to avoid initialization order dependency.
     pub allocation_timeout_rng_: __Cr_optional_15d95<RandomNumberGenerator>,
     pub is_detached_: bool,
 }
@@ -2705,8 +2766,8 @@ impl CppHeap {
     #[inline]
     pub unsafe fn allocated_size(this: *const Self) -> usize { (*this).allocated_size_ }
 
-    // Only meaningful for a heap attached to an isolate: CompactAndSweep()
-    // requires atomic sweeping when there is no isolate.
+    /// Only meaningful for a heap attached to an isolate: CompactAndSweep()
+    /// requires atomic sweeping when there is no isolate.
     #[inline]
     pub unsafe fn SetForceIncrementalSweepingForTesting(this: *mut Self, value: bool) {
         (*this).force_incremental_sweeping_for_testing_ = value;

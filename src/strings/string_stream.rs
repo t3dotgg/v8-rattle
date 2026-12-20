@@ -100,7 +100,8 @@ impl StringStream {
                 (*this).capacity_ = new_capacity;
                 (*this).buffer_ = new_buffer;
             } else {
-                (*this).length_ = (*this).capacity_.wrapping_sub(1);
+                // Reached the end of the available buffer.
+                (*this).length_ = (*this).capacity_.wrapping_sub(1); // Indicate fullness of the stream.
                 *(*this).buffer_.offset((*this).length_.wrapping_sub(4) as isize) = b'.' as i8;
                 *(*this).buffer_.offset((*this).length_.wrapping_sub(3) as isize) = b'.' as i8;
                 *(*this).buffer_.offset((*this).length_.wrapping_sub(2) as isize) = b'.' as i8;
@@ -116,8 +117,8 @@ impl StringStream {
     }
 }
 
-// A control character is one that configures a format element.  For
-// instance, in %.5s, .5 are control characters.
+/// A control character is one that configures a format element.  For
+/// instance, in %.5s, .5 are control characters.
 pub unsafe fn IsControlChar(c: i8) -> bool {
     match c as u8 {
         b'0' | b'1' | b'2' | b'3' | b'4' | b'5' | b'6' | b'7' | b'8' | b'9' | b'.' | b'-' => true,
@@ -295,6 +296,7 @@ impl StringStream {
                 }
             }
         }
+        // Verify that the buffer is 0-terminated
     }
 
     pub unsafe fn PrintObject(this: *mut Self, o: Tagged_Object) {
@@ -376,6 +378,7 @@ impl StringStream {
         }
     }
 
+    /// Getting the message out.
     pub unsafe fn OutputToFile(this: *mut Self, out: *mut _IO_FILE) {
         // Dump the output to stdout, but make sure to break it up into
         // manageable chunks to avoid losing parts of the output in the OS
@@ -442,6 +445,7 @@ impl StringStream {
                 c = b'?' as u16;
             }
             if !Self::Put(this, c as i8) {
+                // Output was truncated.
                 return false;
             }
             i = i.wrapping_add(1);
@@ -449,6 +453,7 @@ impl StringStream {
         true
     }
 
+    /// Object printing support.
     pub unsafe fn PrintName(this: *mut Self, name: Tagged_Object) {
         if IsString(name) {
             let str_ =
@@ -675,6 +680,7 @@ impl StringStream {
         }
     }
 
+    /// Mentioned object cache support.
     pub unsafe fn PrintMentionedObjectCache(this: *mut Self, isolate: *mut Isolate) {
         if (*this).object_print_mode_ == Self::kPrintObjectConcise {
             return;
@@ -984,7 +990,7 @@ impl StringAllocator {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Normal allocator uses new[] and delete[].
+/// Normal allocator uses new[] and delete[].
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStringAllocator {
@@ -1148,6 +1154,7 @@ pub struct StringStream {
     pub allocator_: *mut StringAllocator,
     pub object_print_mode_: StringStream_ObjectPrintMode,
     pub capacity_: u32,
+    /// does not include terminating 0-character
     pub length_: u32,
     pub buffer_: *mut i8,
 }
@@ -1162,6 +1169,7 @@ impl StringStream_FmtElm {
     #[inline]
     pub unsafe fn new(value: i32) -> Self {
         let mut this = Self::new_Type(Self::INT);
+        // NOLINT
         *this.data_.u_int_() = value;
         this
     }
@@ -1169,6 +1177,7 @@ impl StringStream_FmtElm {
     #[inline]
     pub unsafe fn new_i8_ptr(value: *const i8) -> Self {
         let mut this = Self::new_Type(Self::C_STR);
+        // NOLINT
         *this.data_.u_c_str_() = value;
         this
     }
@@ -1176,6 +1185,7 @@ impl StringStream_FmtElm {
     #[inline]
     pub unsafe fn new_T<T: Copy>(value: internal_Tagged_c3d49<T, Tagged_HeapObject>) -> Self {
         let mut this = Self::new_Type(Self::OBJ);
+        // NOLINT
         *this.data_.u_obj_() = value.base.base.ptr();
         this
     }
@@ -1183,6 +1193,7 @@ impl StringStream_FmtElm {
     #[inline]
     pub unsafe fn new_Object(value: Tagged_Object) -> Self {
         let mut this = Self::new_Type(Self::OBJ);
+        // NOLINT
         *this.data_.u_obj_() = value.base.ptr();
         this
     }
@@ -1190,6 +1201,7 @@ impl StringStream_FmtElm {
     #[inline]
     pub unsafe fn new_JSAny(value: internal_Tagged_351e1<JSAny, Tagged_Object>) -> Self {
         let mut this = Self::new_Type(Self::OBJ);
+        // NOLINT
         *this.data_.u_obj_() = value.base.base.ptr();
         this
     }
@@ -1197,6 +1209,7 @@ impl StringStream_FmtElm {
     #[inline]
     pub unsafe fn new_void_ptr(value: *mut rt::c_void) -> Self {
         let mut this = Self::new_Type(Self::POINTER);
+        // NOLINT
         *this.data_.u_pointer_() = value;
         this
     }

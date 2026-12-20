@@ -413,7 +413,7 @@ impl<_Tp: Copy, _Alloc: Copy> __Cr___list_imp_4eb0f<_Tp, _Alloc> {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool { (*this).__size_ == 0 }
 
-    // Unlink nodes [__f, __l]
+    /// Unlink nodes [__f, __l]
     #[inline]
     pub unsafe fn __unlink_nodes(__f: *mut __list_node_base<_Tp>, __l: *mut __list_node_base<_Tp>) {
         (*(*__f).__prev_).__next_ = (*__l).__next_;
@@ -488,7 +488,7 @@ impl<_Tp: Copy> __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>> {
             allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -531,7 +531,7 @@ impl<_Tp: Copy> __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>> {
             allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -574,7 +574,7 @@ impl<_Tp: Copy> __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>> {
             allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -617,7 +617,7 @@ impl<_Tp: Copy> __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>> {
             allocator::<__list_node<_Tp>> { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
-        let ___guard = rt::guard(guard);
+        let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
         //
@@ -821,7 +821,7 @@ impl<_Tp: Copy> __Cr_list_f801f<_Tp, allocator<_Tp>> {
         __list_node::<_Tp>::__get_value(__list_node_base::<_Tp>::__as_node((*this).base.__end_.__prev_))
     }
 
-    // Link in nodes [__f, __l] just prior to __p
+    /// Link in nodes [__f, __l] just prior to __p
     #[inline]
     pub unsafe fn __link_nodes(
         __p: *mut __list_node_base<_Tp>,
@@ -894,8 +894,8 @@ impl<_Tp: Copy> __Cr_list_f801f<_Tp, allocator<_Tp>> {
     {
         let node = __Cr___list_imp_4eb0f::<_Tp, allocator<_Tp>>::__Cr___create_node_T_T_T_559_17945(
             this as *mut __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>>,
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
             __x,
         );
         let nl = __list_node::<_Tp>::__as_link(node);
@@ -910,8 +910,8 @@ impl<_Tp: Copy> __Cr_list_f801f<_Tp, allocator<_Tp>> {
     {
         let node = __Cr___list_imp_4eb0f::<_Tp, allocator<_Tp>>::__Cr___create_node_T_T_T_559_26d8d(
             this as *mut __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>>,
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
             __x,
         );
         let nl = __list_node::<_Tp>::__as_link(node);
@@ -926,8 +926,8 @@ impl<_Tp: Copy> __Cr_list_f801f<_Tp, allocator<_Tp>> {
     {
         let node = __Cr___list_imp_4eb0f::<_Tp, allocator<_Tp>>::__Cr___create_node_T_T_T_559_02c23(
             this as *mut __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>>,
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
             __x,
         );
         let nl = __list_node::<_Tp>::__as_link(node);
@@ -942,8 +942,8 @@ impl<_Tp: Copy> __Cr_list_f801f<_Tp, allocator<_Tp>> {
     {
         let node = __Cr___list_imp_4eb0f::<_Tp, allocator<_Tp>>::__Cr___create_node_T_T_T_559_83b39(
             this as *mut __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>>,
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
             __x,
         );
         let nl = __list_node::<_Tp>::__as_link(node);
@@ -962,8 +962,8 @@ impl<_Tp: Copy> __Cr_list_f801f<_Tp, allocator<_Tp>> {
     {
         let node = __Cr___list_imp_4eb0f::<_Tp, allocator<_Tp>>::__Cr___create_node_T_T_T_559_02c23(
             this as *mut __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>>,
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
             __x,
         );
         let nl = __list_node::<_Tp>::__as_link(node);
@@ -983,8 +983,8 @@ impl<_Tp: Copy> __Cr_list_f801f<_Tp, allocator<_Tp>> {
     {
         let node = __Cr___list_imp_4eb0f::<_Tp, allocator<_Tp>>::__Cr___create_node_T_T_T_559_83b39(
             this as *mut __Cr___list_imp_4eb0f<_Tp, allocator<_Tp>>,
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
-            std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<_Tp>>(),
             __x,
         );
         let nl = __list_node::<_Tp>::__as_link(node);
@@ -1210,7 +1210,7 @@ impl<_Tp: Copy, _Alloc: Copy, T: Copy> __Cr_list_d117f<_Tp, _Alloc, T> {
         __Cr___list_imp_3a807::<_Tp, _Alloc, T>::end(this as *mut __Cr___list_imp_3a807<_Tp, _Alloc, T>)
     }
 
-    // Link in nodes [__f, __l] at the back of the list
+    /// Link in nodes [__f, __l] at the back of the list
     #[inline]
     pub unsafe fn __link_nodes_at_back(
         this: *mut Self,
@@ -1249,8 +1249,8 @@ impl list_BFEntry_ZoneAllocator_BFEntry {
     ) -> *mut FilterGroupsCompileVisitor_BFEntry {
         let node = __list_imp_BFEntry_ZoneAllocator_BFEntry::__create_node::<T>(
             this as *mut __list_imp_BFEntry_ZoneAllocator_BFEntry,
-            std::ptr::null_mut::<__list_node_base<FilterGroupsCompileVisitor_BFEntry>>(),
-            std::ptr::null_mut::<__list_node_base<FilterGroupsCompileVisitor_BFEntry>>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<FilterGroupsCompileVisitor_BFEntry>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<FilterGroupsCompileVisitor_BFEntry>>(),
             __args,
         );
         let nl = __list_node::<FilterGroupsCompileVisitor_BFEntry>::__as_link(node);

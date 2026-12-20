@@ -39,7 +39,7 @@ pub unsafe fn tan_eval_NumberPair_f64_ref(u: NumberPair_f64, result: *mut Number
     // ~ u_hi + u_hi^3 * (1/3 + u_hi^2 * (2/15 + u_hi^2 * (17/315 +
     //                                                     + u_hi^2 * 62/2835))) +
     //        + u_lo (1 + u_hi^2 * (1 + u_hi^2 * 2/3))
-    let u_hi_sq = u.hi * u.hi;
+    let u_hi_sq = u.hi * u.hi; // Error < ulp(u_hi^2) < 2^(-6 - 52) = 2^-58.
     // p1 ~ 17/315 + u_hi^2 62 / 2835.
     let p1 = multiply_add(u_hi_sq, 0.021869488536155203, 0.05396825396825397);
     // p2 ~ 1/3 + u_hi^2 2 / 15.
@@ -88,10 +88,10 @@ pub unsafe fn tan_eval(u: *const DyadicFloat<128, 2>) -> DyadicFloat<128, 2> {
     )
 }
 
-// tan(x) ~ x + x^3/3 + x^5 * 2/15 + x^7 * 17/315 + x^9 * 62/2835 +
-//          + x^11 * 1382/155925 + x^13 * 21844/6081075 +
-//          + x^15 * 929569/638512875 + x^17 * 6404582/10854718875
-// Relative errors < 2^-127 for |u| < pi/256.
+/// tan(x) ~ x + x^3/3 + x^5 * 2/15 + x^7 * 17/315 + x^9 * 62/2835 +
+///          + x^11 * 1382/155925 + x^13 * 21844/6081075 +
+///          + x^15 * 929569/638512875 + x^17 * 6404582/10854718875
+/// Relative errors < 2^-127 for |u| < pi/256.
 pub static tan_eval_TAN_COEFFS: rt::Const<[DyadicFloat<128, 2>; 9]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
@@ -178,6 +178,7 @@ pub unsafe fn tan(x: f64) -> f64 {
             if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - 27 {
                 // Signed zeros.
                 if x == 0.0 {
+                    // Make sure it works with FTZ/DAZ.
                     return x + x;
                 }
                 return multiply_add(x, 5.551115123125783e-17, x);
@@ -225,6 +226,8 @@ pub unsafe fn tan(x: f64) -> f64 {
     let mut den_dd = exact_add_0_f64(msin_k_tan_y.hi, cos_k.hi);
     num_dd.lo += cos_k_tan_y.lo - msin_k.lo;
     den_dd.lo += msin_k_tan_y.lo + cos_k.lo;
+    // Accurate test and pass for correctly rounded implementation.
+
     // Accurate double-double division
     let tan_x = div_f64(num_dd, den_dd);
     // Simple error bound: |1 / den_dd| < 2^(1 + floor(-log2(den_dd)))).

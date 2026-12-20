@@ -17,12 +17,12 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, SharedStringAccessGuardIfNeeded, String_};
 
-// Concatenates {left} and {right}. The result is fairly similar to creating a
-// new ConsString with {left} and {right} and then flattening it, which we don't
-// do because String::Flatten does not support background threads. Rather than
-// implementing a full String::Flatten for background threads, we preferred to
-// implement this Concatenate function, which, unlike String::Flatten, doesn't
-// need to replace ConsStrings by ThinStrings.
+/// Concatenates {left} and {right}. The result is fairly similar to creating a
+/// new ConsString with {left} and {right} and then flattening it, which we don't
+/// do because String::Flatten does not support background threads. Rather than
+/// implementing a full String::Flatten for background threads, we preferred to
+/// implement this Concatenate function, which, unlike String::Flatten, doesn't
+/// need to replace ConsStrings by ThinStrings.
 pub unsafe fn ConcatenateStrings(
     left: Handle<String_>,
     right: Handle<String_>,

@@ -32,20 +32,30 @@ use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings
 use crate::third_party::fuzztest::src::fuzztest::internal::logging::GetStderr;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::TablesOfRecentCompares;
 
-// We use this function in instrumentation callbacks instead of library
-// functions (like `absl::bit_width`) in order to avoid having potentially
-// instrumented code in the callback.
+// IMPORTANT: Almost all functions (e.g. Update()) in this file will
+// be called during coverage instrumentation callbacks.
+//
+// AVOID LIBRARY FUNCTION CALLS from here:
+// Library functions can be instrumented, which cause reentrancy issues.
+
+/// We use this function in instrumentation callbacks instead of library
+/// functions (like `absl::bit_width`) in order to avoid having potentially
+/// instrumented code in the callback.
 #[inline]
 pub unsafe fn BitWidth(x: u8) -> u8 { (if x == 0 { 0i32 } else { 8i32.wrapping_sub(rt::clz(x as u32)) }) as u8 }
 
 pub static execution_coverage_instance: rt::Global<*mut ExecutionCoverage> =
     rt::Global::new(std::ptr::null_mut::<ExecutionCoverage>());
 
+/// Set the singleton ExecutionCoverage object.
 pub unsafe fn SetExecutionCoverage(value: *mut ExecutionCoverage) { *execution_coverage_instance.p() = value; }
 
+/// Returns the singleton ExecutionCoverage object.
 pub unsafe fn GetExecutionCoverage() -> *mut ExecutionCoverage { *execution_coverage_instance.p() }
 
 impl ExecutionCoverage {
+    /// Try update comparison coverage score.
+    /// If a higher score is found, set new_cmp_ to be mark a new coverage.
     pub unsafe fn UpdateCmpMap(this: *mut Self, mut index: usize, hamming_dist: u8, absolute_dist: u8) {
         index = index % Self::kCmpCovMapSize;
         // Normalize counter value with log2 to reduce corpus size.
@@ -75,6 +85,10 @@ impl ExecutionCoverage {
         }
     }
 
+    /// Update the PC->max stack usage map for `PC`.
+    /// It compares the current stack frame against the stack frame specified in
+    /// `test_thread_stack`. Only applies to the thread that sets
+    /// `test_thread_stack` and it is a noop on other threads.
     pub unsafe fn UpdateMaxStack(this: *mut Self, PC: usize) {
         let stack: *mut __Cr_optional_15d95<ThreadStackInfo> = ExecutionCoverage_test_thread_stack.p();
         if !__Cr_optional_15d95::<ThreadStackInfo>::__Cr_to_bool_const_7821f(stack)
@@ -138,9 +152,9 @@ impl ExecutionCoverage {
     }
 }
 
-// Avoid reentrancy here. Code below could trigger reentrancy and if we don't
-// stop it we could easily cause an infinite recursion.
-// We only allow a single call to `UpdateMaxStack` per thread.
+/// Avoid reentrancy here. Code below could trigger reentrancy and if we don't
+/// stop it we could easily cause an infinite recursion.
+/// We only allow a single call to `UpdateMaxStack` per thread.
 rt::thread_local! { pub static ExecutionCoverage_UpdateMaxStack_updating_max_stack: bool; }
 
 #[repr(C)]
@@ -202,6 +216,9 @@ pub unsafe fn UpdateVectorized(
     // instruction.
     let read = UpdateVectorized_Lambda_215 { _empty: 0 };
     let write = UpdateVectorized_Lambda_225 { _empty: 0 };
+    // We don't care about potential ABI change since all of this has internal
+    // linkage. Silence the warning.
+
     let merge_data = UpdateVectorized_Lambda_238 {
         read: &raw const read,
         execution_data: &raw mut execution_data,
@@ -209,6 +226,12 @@ pub unsafe fn UpdateVectorized(
         write: &raw const write,
         any_greater: &raw mut any_greater,
     };
+    // Merge every sizeof(Vector) chunks.
+    // We read the first and last blocks with unaligned reads.
+    // The rest we make sure that memory is properly aligned and use the faster
+    // aligned operations. There will be overlap between the two parts, but the
+    // merge is idempotent.
+
     UpdateVectorized_Lambda_238::call_false_type(
         &raw const merge_data,
         integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
@@ -345,6 +368,8 @@ impl UpdateVectorized_Lambda_238 {
 }
 
 impl CorpusCoverage {
+    /// Creates initial blank coverage state with `map_size` counters. The map
+    /// contains one counter per edge.
     pub unsafe fn ctor(this: *mut Self, mut map_size: usize) {
         let alignment: usize = 64;
         // Round up to a multiple of alignment.
@@ -360,8 +385,12 @@ impl CorpusCoverage {
 
     pub unsafe fn dtor(this: *mut Self) { rt::free((*this).corpus_map_ as *mut rt::c_void); }
 
+    /// Merges `execution_coverage` into corpus coverage. Returns true if new
+    /// coverage was triggered.
     pub unsafe fn Update(this: *mut Self, execution_coverage: *mut ExecutionCoverage) -> bool {
         let execution_map = ExecutionCoverage::GetCounterMap(execution_coverage);
+        // Note: corpus_map_size_ will be larger than execution_map.size().
+        // See the constructor for more details.
         {
             rt::temp!(t_1, LogMessageFatal);
             if execution_map.size() > (*this).corpus_map_size_ {
@@ -406,18 +435,30 @@ impl CorpusCoverage {
     }
 }
 
-// Stack information for a thread under test.
+// Coverage interface.
+//
+// We rely on SanitizerCoverage instrumentation for coverage feedback:
+// https://clang.llvm.org/docs/SanitizerCoverage.html
+//
+// Currently, we use the inline counters feature of SanCov. To enable the
+// instrumentation, we need to compile with:
+//
+//   -fsanitize-coverage=inline-8bit-counters
+//
+// This will create a 8-bit counter for each edge in the code.
+
+/// Stack information for a thread under test.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadStackInfo {
-    // Stack allocated for the running thread.
-    // Frame pointers are compared against it to make sure we are still in the
-    // same stack. In some cases, like signal handlers, we might be using a
-    // different stack.
+    /// Stack allocated for the running thread.
+    /// Frame pointers are compared against it to make sure we are still in the
+    /// same stack. In some cases, like signal handlers, we might be using a
+    /// different stack.
     pub allocated_stack_region_start: *const i8,
     pub allocated_stack_region_size: usize,
-    // The stack frame just before calling into the property function. Used as a
-    // the baseline for stack usage calculation.
+    /// The stack frame just before calling into the property function. Used as a
+    /// the baseline for stack usage calculation.
     pub stack_frame_before_calling_property_function: *const i8,
 }
 
@@ -432,40 +473,40 @@ impl ThreadStackInfo {
     }
 }
 
-// Represents the coverage information generated by the SanitizerCoverage
-// instrumentation. Used for storing the coverage of a single input's execution.
-//
-// The counters are non-atomic. Race conditions are ignored. As well as
-// overflows. Single threaded processes are more ideal for tests.
+/// Represents the coverage information generated by the SanitizerCoverage
+/// instrumentation. Used for storing the coverage of a single input's execution.
+///
+/// The counters are non-atomic. Race conditions are ignored. As well as
+/// overflows. Single threaded processes are more ideal for tests.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExecutionCoverage {
-    // 8-bit counters map, records the hit of edges.
+    /// 8-bit counters map, records the hit of edges.
     pub counter_map_: Span<u8, *mut u8>,
     pub new_cmp_counter_map_: [u8; ExecutionCoverage::kCmpCovMapSize],
-    // Temporary map storing the hit counts of cmps for a target run.
+    /// Temporary map storing the hit counts of cmps for a target run.
     pub max_cmp_map_: [ExecutionCoverage_CmpScore; ExecutionCoverage::kCmpCovMapSize],
-    // The watermark of stack usage observed on the test thread while tracing is
-    // enabled.
+    /// The watermark of stack usage observed on the test thread while tracing is
+    /// enabled.
     pub max_stack_recorded_: isize,
-    // 0 means no limit.
+    /// 0 means no limit.
     pub stack_limit_: usize,
     pub max_stack_map_: [u32; ExecutionCoverage::kMaxStackMapSize],
-    // Flag marking new coverage of any kind.
+    /// Flag marking new coverage of any kind.
     pub new_coverage_: bool,
     pub tables_of_recent_compares_: TablesOfRecentCompares,
     pub is_tracing_: bool,
 }
 
 impl ExecutionCoverage {
-    // Returns a view to the counter map.
+    /// Returns a view to the counter map.
     #[inline]
     pub unsafe fn GetCounterMap(this: *const Self) -> Span<u8, *mut u8> { (*this).counter_map_ }
 
-    // Clears the counter map state and cmp/memcmp coverage states.
-    // Not clearing tables_of_recent_compares_, this might introduce some
-    // false positives in the dictionary, but the probability is low
-    // from theory and experiments.
+    /// Clears the counter map state and cmp/memcmp coverage states.
+    /// Not clearing tables_of_recent_compares_, this might introduce some
+    /// false positives in the dictionary, but the probability is low
+    /// from theory and experiments.
     #[inline]
     pub unsafe fn ResetState(this: *mut Self) {
         rt::memset_inline(&raw mut (*this).new_cmp_counter_map_ as *mut rt::c_void, 0i32, Self::kCmpCovMapSize);
@@ -497,9 +538,9 @@ impl ExecutionCoverage {
     #[inline]
     pub unsafe fn GetCurrentStackFrame() -> *mut i8 { rt::frame_address() as *mut i8 }
 
-    // The size of cmp coverage maps, it's a randomly picked value. But
-    // in the past we observe that it shouldn't be > 1MB otherwise it will
-    // be the bottleneck. Now it's 256KB.
+    /// The size of cmp coverage maps, it's a randomly picked value. But
+    /// in the past we observe that it shouldn't be > 1MB otherwise it will
+    /// be the bottleneck. Now it's 256KB.
     pub const kCmpCovMapSize: usize = 1024 * 256;
 
     #[inline]
@@ -515,8 +556,8 @@ impl ExecutionCoverage {
         &raw mut (*this).tables_of_recent_compares_
     }
 
-    // Right before target run, call this method with true; right after
-    // target run, call this method with false.
+    /// Right before target run, call this method with true; right after
+    /// target run, call this method with false.
     #[inline]
     pub unsafe fn SetIsTracing(this: *mut Self, is_tracing: bool) {
         rt::atomic_store(&raw mut (*this).is_tracing_, is_tracing, 0i32);
@@ -532,15 +573,15 @@ impl ExecutionCoverage {
     pub unsafe fn StackLimit(this: *const Self) -> usize { (*this).stack_limit_ }
 }
 
-// New cmp coverage map.
-// `counter`: max counts of hits of a cmp instruction.
-// `hamming`: `sizeof(arg)` - hamming distance between the two args of a cmp
-// instruction.
-// `absolute`: 255 - `min(255, abs(arg1 - arg2))`. Absolute distance score.
-// If `counter_new` > `counter_old`, the score increases.
-// Else if `counter_new` == `counter_old`, then compare `hamming` and
-// `absolute`, any one of them has new value larger than old value, the score
-// increases.
+/// New cmp coverage map.
+/// `counter`: max counts of hits of a cmp instruction.
+/// `hamming`: `sizeof(arg)` - hamming distance between the two args of a cmp
+/// instruction.
+/// `absolute`: 255 - `min(255, abs(arg1 - arg2))`. Absolute distance score.
+/// If `counter_new` > `counter_old`, the score increases.
+/// Else if `counter_new` == `counter_old`, then compare `hamming` and
+/// `absolute`, any one of them has new value larger than old value, the score
+/// increases.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExecutionCoverage_CmpScore {
@@ -552,14 +593,14 @@ pub struct ExecutionCoverage_CmpScore {
 pub static ExecutionCoverage_test_thread_stack: rt::Global<__Cr_optional_15d95<ThreadStackInfo>> = rt::Global::zeroed();
 
 impl ExecutionCoverage {
-    // Like on other coverage maps above, we record the max stack usage on
-    // different PC seen. This allows the runtime to mark "more stack usage" as
-    // "new coverage" per PC instead of globally.
+    /// Like on other coverage maps above, we record the max stack usage on
+    /// different PC seen. This allows the runtime to mark "more stack usage" as
+    /// "new coverage" per PC instead of globally.
     pub const kMaxStackMapSize: usize = 1024 * 256;
 }
 
-// Represents the aggregate coverage of all inputs in the corpus. Used for
-// detecting if new coverage was triggered by executing an input.
+/// Represents the aggregate coverage of all inputs in the corpus. Used for
+/// detecting if new coverage was triggered by executing an input.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CorpusCoverage {
@@ -568,7 +609,7 @@ pub struct CorpusCoverage {
 }
 
 impl CorpusCoverage {
-    // Returns the number of unique edges covered by the corpus.
+    /// Returns the number of unique edges covered by the corpus.
     #[inline]
     pub unsafe fn GetNumberOfCoveredEdges(this: *const Self) -> usize {
         let uncovered_edges =

@@ -147,7 +147,7 @@ impl Rule {
         {
             rt::local!(range_1, vector_const_Item_ptr);
             Item::Children(range_1, completed_item);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for child in
                 rt::values(vector_const_Item_ptr::begin(range_1).__i_, vector_const_Item_ptr::end(range_1).__i_)
             {
@@ -183,6 +183,7 @@ impl Rule {
         let _iterator = rt::guard(&raw mut iterator);
         rt::ok!(rt::known((*this).action_)(ret, &raw mut iterator));
         let _result = rt::guard(ret);
+        // Make sure the parse action consumed all the child results.
         rt::check!(!ParseResultIterator::HasNext(&raw const iterator), V8_Fatal, c"!iterator.HasNext()");
         core::mem::forget(_result);
     }
@@ -199,6 +200,7 @@ impl Symbol {
 }
 
 impl Item {
+    /// Collect the items representing the AST children of this completed item.
     pub unsafe fn Children(ret: *mut vector_const_Item_ptr, this: *const Self) {
         *ret = vector_const_Item_ptr::new();
         let _children = rt::guard(ret);
@@ -212,6 +214,7 @@ impl Item {
         core::mem::forget(_children);
     }
 
+    /// The matched input separated according to the next branching AST level.
     pub unsafe fn SplitByChildren(ret: *mut string, this: *const Self, tokens: *const LexerResult) {
         if vector_Symbol_ptr::size(Self::right(this)) == 1 {
             let child: *const Self = {
@@ -236,7 +239,7 @@ impl Item {
         {
             rt::local!(range_1, vector_const_Item_ptr);
             Self::Children(range_1, this);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for item in rt::values(vector_const_Item_ptr::begin(range_1).__i_, vector_const_Item_ptr::end(range_1).__i_)
             {
                 if item.is_null() {
@@ -262,6 +265,7 @@ impl Item {
         stringstream::str__const(ret, s);
     }
 
+    /// Check if {other} results in the same AST as this Item.
     pub unsafe fn CheckAmbiguity(this: *const Self, other: *const Self, tokens: *const LexerResult) {
         if (*this).child_ != (*other).child_ {
             rt::local!(s, stringstream);
@@ -532,8 +536,8 @@ impl Lexer {
     }
 }
 
-// This is an implementation of Earley's parsing algorithm
-// (https://en.wikipedia.org/wiki/Earley_parser).
+/// This is an implementation of Earley's parsing algorithm
+/// (https://en.wikipedia.org/wiki/Earley_parser).
 pub unsafe fn RunEarleyAlgorithm(
     start: *mut Symbol,
     tokens: *const LexerResult,
@@ -778,7 +782,6 @@ impl Grammar {
         false
     }
 
-    // static
     pub unsafe fn torque_MatchChar_fn_i8_ptr_ptr_457e4(
         char_class: Option<unsafe fn(i8) -> bool>,
         pos: *mut *const i8,
@@ -790,7 +793,6 @@ impl Grammar {
         false
     }
 
-    // static
     pub unsafe fn MatchString(mut s: *const i8, pos: *mut *const i8) -> bool {
         let mut current = *pos;
         while *s != 0 {
@@ -804,7 +806,6 @@ impl Grammar {
         true
     }
 
-    // static
     pub unsafe fn MatchAnyChar(pos: *mut *const i8) -> bool {
         Self::torque_MatchChar_fn_i8_ptr_ptr_457e4(
             Grammar_MatchAnyChar_Lambda::to_fn(&Grammar_MatchAnyChar_Lambda { _empty: 0 }),
@@ -873,6 +874,7 @@ impl ParseResultHolderBase {
     pub unsafe fn ctor(this: *mut Self, type_id: ParseResultHolderBase_TypeId) {
         (*this).vptr = &raw const ParseResultHolderBase_VTABLE.0.0.slots as *const rt::Table;
         (*this).type_id_ = type_id;
+        // MSVC wrongly complains about type_id_ being an unused private field.
     }
 }
 
@@ -5924,8 +5926,8 @@ impl AsSingletonVector_Lambda {
     }
 }
 
-// A rule of the context-free grammar. Each rule can have an action attached to
-// it, which is executed after the parsing is finished.
+/// A rule of the context-free grammar. Each rule can have an action attached to
+/// it, which is executed after the parsing is finished.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Rule {
@@ -5981,13 +5983,13 @@ impl Rule {
     }
 }
 
-// A Symbol represents a terminal or a non-terminal of the grammar.
-// It stores the list of rules, which have this symbol as the
-// left-hand side.
-// Terminals have an empty list of rules, they are created by the Lexer
-// instead of from rules.
-// Symbols need to reside at stable memory addresses, because the addresses are
-// used in the parser.
+/// A Symbol represents a terminal or a non-terminal of the grammar.
+/// It stores the list of rules, which have this symbol as the
+/// left-hand side.
+/// Terminals have an empty list of rules, they are created by the Lexer
+/// instead of from rules.
+/// Symbols need to reside at stable memory addresses, because the addresses are
+/// used in the parser.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Symbol {
@@ -6034,12 +6036,12 @@ impl Symbol {
     }
 }
 
-// Items are the core datastructure of Earley's algorithm.
-// They consist of a (partially) matched rule, a marked position inside of the
-// right-hand side of the rule (traditionally written as a dot) and an input
-// range from {start} to {pos} that matches the symbols of the right-hand side
-// that are left of the mark. In addition, they store a child and a left-sibling
-// pointer to reconstruct the AST in the end.
+/// Items are the core datastructure of Earley's algorithm.
+/// They consist of a (partially) matched rule, a marked position inside of the
+/// right-hand side of the rule (traditionally written as a dot) and an input
+/// range from {start} to {pos} that matches the symbols of the right-hand side
+/// that are left of the mark. In addition, they store a child and a left-sibling
+/// pointer to reconstruct the AST in the end.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Item {
@@ -6064,22 +6066,22 @@ impl Item {
         }
     }
 
-    // A complete item has the mark at the right end, which means the input range
-    // matches the complete rule.
+    /// A complete item has the mark at the right end, which means the input range
+    /// matches the complete rule.
     #[inline]
     pub unsafe fn IsComplete(this: *const Self) -> bool { (*this).mark_ == vector_Symbol_ptr::size(Self::right(this)) }
 
-    // The symbol right after the mark is expected at {pos} for this item to
-    // advance.
+    /// The symbol right after the mark is expected at {pos} for this item to
+    /// advance.
     #[inline]
     pub unsafe fn NextSymbol(this: *const Self) -> *mut Symbol {
         *vector_Symbol_ptr::op_index_const(Self::right(this), (*this).mark_)
     }
 
-    // We successfully parsed NextSymbol() between {pos} and {new_pos}.
-    // If NextSymbol() was a non-terminal, then {child} is a pointer to a
-    // completed item for this parse.
-    // We create a new item, which moves the mark one forward.
+    /// We successfully parsed NextSymbol() between {pos} and {new_pos}.
+    /// If NextSymbol() was a non-terminal, then {child} is a pointer to a
+    /// completed item for this parse.
+    /// We create a new item, which moves the mark one forward.
     #[inline]
     pub unsafe fn Advance(this: *const Self, new_pos: usize, child: *const Self) -> Self {
         if !child.is_null() {}
@@ -6104,8 +6106,8 @@ impl Item {
         MatchedInput::new((*start).begin, (*end).end, combined)
     }
 
-    // We exclude {prev_} and {child_} from equality and hash computations,
-    // because they are just globally unique data associated with an item.
+    /// We exclude {prev_} and {child_} from equality and hash computations,
+    /// because they are just globally unique data associated with an item.
     #[inline]
     pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
         (*this).rule_ == (*other).rule_
@@ -6166,17 +6168,17 @@ pub unsafe fn ParseTokens(
     rt::ok!(Symbol::RunAction(ret, start, final_item, tokens));
 }
 
-// The lexical syntax is dynamically defined while building the grammar by
-// adding patterns and keywords to the Lexer.
-// The term keyword here can stand for any fixed character sequence, including
-// operators and parentheses.
-// Each pattern or keyword automatically gets a terminal symbol associated with
-// it. These symbols form the result of the lexing.
-// Patterns and keywords are matched using the longest match principle. If the
-// longest matching pattern coincides with a keyword, the keyword symbol is
-// chosen instead of the pattern.
-// In addition, there is a single whitespace pattern which is consumed but does
-// not become part of the token list.
+/// The lexical syntax is dynamically defined while building the grammar by
+/// adding patterns and keywords to the Lexer.
+/// The term keyword here can stand for any fixed character sequence, including
+/// operators and parentheses.
+/// Each pattern or keyword automatically gets a terminal symbol associated with
+/// it. These symbols form the result of the lexing.
+/// Patterns and keywords are matched using the longest match principle. If the
+/// longest matching pattern coincides with a keyword, the keyword symbol is
+/// chosen instead of the pattern.
+/// In addition, there is a single whitespace pattern which is consumed but does
+/// not become part of the token list.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Lexer {
@@ -6237,9 +6239,9 @@ impl Lexer_Lambda {
     pub unsafe fn call(this: *const Self, p1: *mut *const i8) -> bool { false }
 }
 
-// A grammar can have a result, which is the results of the start symbol.
-// Grammar is intended to be subclassed, with Symbol members forming the
-// mutually recursive rules of the grammar.
+/// A grammar can have a result, which is the results of the start symbol.
+/// Grammar is intended to be subclassed, with Symbol members forming the
+/// mutually recursive rules of the grammar.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Grammar {
@@ -6307,8 +6309,8 @@ impl Grammar {
         Lexer::SetWhitespace(&raw mut (*this).lexer_, ws);
     }
 
-    // NewSymbol() allocates a fresh symbol and stores it in the current grammar.
-    // This is necessary to define helpers that create new symbols.
+    /// NewSymbol() allocates a fresh symbol and stores it in the current grammar.
+    /// This is necessary to define helpers that create new symbols.
     #[inline]
     pub unsafe fn NewSymbol(this: *mut Self, rules: initializer_list<Rule>) -> *mut Symbol {
         let mut symbol: unique_ptr_Symbol = make_unique_Symbol_a787(rules);
@@ -6318,8 +6320,8 @@ impl Grammar {
         result
     }
 
-    // The action MatchInput() produces the input matched by the rule as
-    // result.
+    /// The action MatchInput() produces the input matched by the rule as
+    /// result.
     #[inline]
     pub unsafe fn YieldMatchedInput(
         ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
@@ -6338,8 +6340,8 @@ impl Grammar {
         };
     }
 
-    // Create a new symbol to parse the given sequence of symbols.
-    // At most one of the symbols can return a result.
+    /// Create a new symbol to parse the given sequence of symbols.
+    /// At most one of the symbols can return a result.
     #[inline]
     pub unsafe fn Sequence(this: *mut Self, symbols: *mut vector_Symbol_ptr) -> *mut Symbol {
         Self::NewSymbol(
@@ -7350,8 +7352,8 @@ impl Grammar {
         };
     }
 
-    // Try to parse {s} and return the result of type {Result} casted to {T}.
-    // Otherwise, the result is a default-constructed {T}.
+    /// Try to parse {s} and return the result of type {Result} casted to {T}.
+    /// Otherwise, the result is a default-constructed {T}.
     #[inline]
     pub unsafe fn TryOrDefault_optional_i32_i32(this: *mut Self, s: *mut Symbol) -> *mut Symbol {
         let mut t_2 = rt::room!([*mut Symbol; 1]);
@@ -9097,8 +9099,8 @@ impl Grammar {
         };
     }
 
-    // For example, NonemptyList(Token("A"), Token(",")) parses any of
-    // A or A,A or A,A,A and so on.
+    /// For example, NonemptyList(Token("A"), Token(",")) parses any of
+    /// A or A,A or A,A,A and so on.
     #[inline]
     pub unsafe fn NonemptyList_pair_string_JsonValue(
         this: *mut Self,

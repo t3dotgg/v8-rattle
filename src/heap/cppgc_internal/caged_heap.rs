@@ -36,7 +36,6 @@ pub static CagedHeapBase_g_age_table_size_: rt::Global<usize> = rt::Global::new(
 pub static CagedHeap_instance_: rt::Global<*mut CagedHeap> = rt::Global::new(std::ptr::null_mut::<CagedHeap>());
 
 impl CagedHeap {
-    // static
     pub unsafe fn ReserveCagedHeap(ret: *mut CagedHeap_Reservation, platform_allocator: *mut PageAllocator) {
         // We want compressed pointers to have the most significant bit set to 1.
         // That way, on decompression the bit will be sign-extended. This saves us a
@@ -136,15 +135,15 @@ impl CagedHeap {
 
 pub const CagedHeap_ReserveCagedHeap_kAllocationTries: usize = 4;
 
-// We want compressed pointers to have the most significant bit set to 1.
-// That way, on decompression the bit will be sign-extended. This saves us a
-// branch and 'or' operation during compression.
-//
-// We achieve this by over-reserving the cage and selecting a sub-region
-// that has the bit battern we need.
-//
-// TODO(chromium:1325007): Provide API in PageAllocator to left trim
-// allocations and return unused portions of the reservation back to the OS.
+/// We want compressed pointers to have the most significant bit set to 1.
+/// That way, on decompression the bit will be sign-extended. This saves us a
+/// branch and 'or' operation during compression.
+///
+/// We achieve this by over-reserving the cage and selecting a sub-region
+/// that has the bit battern we need.
+///
+/// TODO(chromium:1325007): Provide API in PageAllocator to left trim
+/// allocations and return unused portions of the reservation back to the OS.
 pub const CagedHeap_ReserveCagedHeap_kUsefulReservationSize: usize = kCagedHeapMaxReservationSize;
 
 pub const CagedHeap_ReserveCagedHeap_kTryReserveSize: usize = 2 * kCagedHeapMaxReservationSize;
@@ -154,7 +153,6 @@ pub const CagedHeap_ReserveCagedHeap_kReservationAlignment: usize = kCagedHeapRe
 pub const CagedHeap_ReserveCagedHeap_kMaskedOutLSB: usize = 17179869184;
 
 impl CagedHeap {
-    // static
     pub unsafe fn InitializeIfNeeded(platform_allocator: *mut PageAllocator, desired_heap_size: usize) {
         if CagedHeap_InitializeIfNeeded_caged_heap_guard.begin() {
             LeakyObject::<Self, 40>::ctor_PageAllocator_ref_usize_ref(
@@ -172,7 +170,6 @@ pub static CagedHeap_InitializeIfNeeded_caged_heap: rt::Global<LeakyObject<Caged
 pub static CagedHeap_InitializeIfNeeded_caged_heap_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CagedHeap {
-    // static
     pub unsafe fn Instance() -> *mut Self { *CagedHeap_instance_.p() }
 
     pub unsafe fn ctor(this: *mut Self, platform_allocator: *mut PageAllocator, desired_heap_size: usize) {
@@ -181,6 +178,7 @@ impl CagedHeap {
         let cage_start = (VirtualMemory::address(&raw const (*this).reservation_.memory) as *mut u8)
             .add((*this).reservation_.offset_into_cage_start) as *mut rt::c_void;
         *CagedHeapBase_g_heap_base_.p() = cage_start as usize;
+        // With pointer compression only single heap per thread is allowed.
         rt::check!(!CageBaseGlobal::IsSet(), V8_Fatal, c"!CageBaseGlobal::IsSet()");
         CageBaseGlobalUpdater::UpdateCageBase(*CagedHeapBase_g_heap_base_.p());
         let total_heap_size: usize = rt::clamp(
@@ -223,10 +221,10 @@ impl CagedHeap {
     }
 }
 
-// A redzone that prevents stack slots containing small integers to produce
-// false positives when being decompressed to heap pointers. This helps
-// conservative stack scanning to avoid false positives when retaining
-// objects.
+/// A redzone that prevents stack slots containing small integers to produce
+/// false positives when being decompressed to heap pointers. This helps
+/// conservative stack scanning to avoid false positives when retaining
+/// objects.
 pub const CagedHeap_ctor_kMinRedZoneSize: usize = 32 * kMB;
 
 impl CagedHeap {
@@ -264,8 +262,8 @@ impl CagedHeap {
 #[derive(Clone, Copy)]
 pub struct CagedHeap {
     pub reservation_: CagedHeap_Reservation,
-    // BoundedPageAllocator is thread-safe, no need to use external
-    // synchronization.
+    /// BoundedPageAllocator is thread-safe, no need to use external
+    /// synchronization.
     pub page_bounded_allocator_: unique_ptr_BoundedPageAllocator,
 }
 

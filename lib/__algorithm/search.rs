@@ -27,7 +27,7 @@ pub unsafe fn __search_random_access_impl_f022(
     __size1: isize,
     __size2: isize,
 ) -> pair<*const i8, *const i8> {
-    let s = __first1.offset(__size1).offset(__size2.wrapping_sub(1).wrapping_neg());
+    let s = __first1.offset(__size1).offset(__size2.wrapping_sub(1).wrapping_neg()); // Start of pattern match can't go beyond here
     loop {
         loop {
             if __first1 == s {
@@ -50,7 +50,7 @@ pub unsafe fn __search_random_access_impl_f022(
             if m2 == __last2 {
                 return __Cr_make_pair_T_T_525_9be21::<*const i8, *const i8>(__first1, __first1.offset(__size2));
             }
-            m1 = m1.add(1);
+            m1 = m1.add(1); // no need to check range on __m1 because __s guarantees we have enough source
             if !__invoke___equal_to_ref_i8_ref_i8_ref_88(
                 *__pred,
                 *__invoke___identity_ref::<*const i8>(*__proj1, m1),

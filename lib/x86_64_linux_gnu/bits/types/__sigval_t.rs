@@ -18,6 +18,8 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/__sigval_t.h
 
+// Type for data associated with a signal.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sigval {

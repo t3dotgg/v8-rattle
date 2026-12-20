@@ -326,10 +326,10 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
         rt::check!(_cmp, V8_Fatal, c"bytecodes()->size() == 9u");
         let _cmp = CmpEQImpl_usize_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
-            size_of::<[i8; 9]>(),
+            rt::len(BytecodeArrayWriterUnittest_SimpleExample_Test_TestBody_expected_bytes.p()),
         );
         rt::check!(_cmp, V8_Fatal, c"bytecodes()->size() == (sizeof(ArraySizeHelper(expected_bytes)))");
-        for i in 0..size_of::<[i8; 9]>() {
+        for i in 0..rt::len(BytecodeArrayWriterUnittest_SimpleExample_Test_TestBody_expected_bytes.p()) {
             let _cmp = base_CmpEQImpl_T_T_424_16181(
                 *ZoneVector::<u8>::at(
                     BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest),
@@ -378,7 +378,7 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
         );
         let _cmp = CmpEQImpl_usize_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
-            size_of::<[i8; 9]>(),
+            rt::len(BytecodeArrayWriterUnittest_SimpleExample_Test_TestBody_expected_bytes.p()),
         );
         rt::check!(_cmp, V8_Fatal, c"bytecodes()->size() == (sizeof(ArraySizeHelper(expected_bytes)))");
         let mut expected_positions: [PositionTableEntry; 2] =
@@ -391,7 +391,7 @@ impl BytecodeArrayWriterUnittest_SimpleExample_Test {
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const expected_positions) {
             let expected = (&raw mut expected_positions as *mut PositionTableEntry).add(i) as *const PositionTableEntry;
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 SourcePositionTableIterator::code_offset(source_iterator),
@@ -687,10 +687,10 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
         );
         let _cmp = CmpEQImpl_usize_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
-            size_of::<[i8; 43]>(),
+            rt::len(BytecodeArrayWriterUnittest_ComplexExample_Test_TestBody_expected_bytes.p()),
         );
         rt::check!(_cmp, V8_Fatal, c"bytecodes()->size() == (sizeof(ArraySizeHelper(expected_bytes)))");
-        for i in 0..size_of::<[i8; 43]>() {
+        for i in 0..rt::len(BytecodeArrayWriterUnittest_ComplexExample_Test_TestBody_expected_bytes.p()) {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 *ZoneVector::<u8>::at(
                     BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest),
@@ -746,7 +746,7 @@ impl BytecodeArrayWriterUnittest_ComplexExample_Test {
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 6]>() {
+        while i < rt::len(BytecodeArrayWriterUnittest_ComplexExample_Test_TestBody_expected_positions.p()) {
             let expected = (BytecodeArrayWriterUnittest_ComplexExample_Test_TestBody_expected_positions.p()
                 as *const PositionTableEntry)
                 .add(i);
@@ -942,7 +942,7 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
             bytecode::kLdaSmi,
             127,
             BytecodeSourceInfo::new_i32(55, true, true),
-        );
+        ); // Should be elided.
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdar,
@@ -960,7 +960,7 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
             bytecode::kLdar,
             Register::new(20).ToOperand() as u32,
             BytecodeSourceInfo::new(),
-        );
+        ); // Should be elided.
         BytecodeArrayWriterUnittest::Write(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kCreateMappedArguments,
@@ -971,7 +971,7 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
             bytecode::kLdaSmi,
             127,
             BytecodeSourceInfo::new_i32(60, false, true),
-        );
+        ); // Not elided due to source info.
         BytecodeArrayWriterUnittest::Write_Bytecode_u32_BytecodeSourceInfo(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kLdar,
@@ -985,10 +985,10 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
         );
         let _cmp = CmpEQImpl_usize_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
-            size_of::<[i8; 10]>(),
+            rt::len(BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_TestBody_expected_bytes.p()),
         );
         rt::check!(_cmp, V8_Fatal, c"bytecodes()->size() == (sizeof(ArraySizeHelper(expected_bytes)))");
-        for i in 0..size_of::<[i8; 10]>() {
+        for i in 0..rt::len(BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_TestBody_expected_bytes.p()) {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 *ZoneVector::<u8>::at(
                     BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest),
@@ -1044,7 +1044,7 @@ impl BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test {
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_TestBody_expected_positions.p()) {
             let expected = (BytecodeArrayWriterUnittest_ElideNoneffectfulBytecodes_Test_TestBody_expected_positions.p()
                 as *const PositionTableEntry)
                 .add(i);
@@ -1222,17 +1222,19 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             bytecode::kLdaSmi,
             127,
             BytecodeSourceInfo::new(),
-        );
+        ); // Dead code.
         BytecodeArrayWriterUnittest::WriteJump(
             this as *mut BytecodeArrayWriterUnittest,
             bytecode::kJumpIfFalse,
             &raw mut after_conditional_jump,
             BytecodeSourceInfo::new(),
-        );
+        ); // Dead code.
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
             &raw mut after_jump,
         );
+        // We would bind the after_conditional_jump label here, but the jump to it is
+        // dead.
         rt::check!(
             !after_conditional_jump.has_referrer_jump(),
             V8_Fatal,
@@ -1260,7 +1262,7 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             bytecode::kLdaSmi,
             127,
             BytecodeSourceInfo::new_i32(100, true, true),
-        );
+        ); // Dead code.
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
             &raw mut after_return,
@@ -1281,7 +1283,7 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             bytecode::kLdaSmi,
             127,
             BytecodeSourceInfo::new(),
-        );
+        ); // Dead code.
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
             &raw mut after_throw,
@@ -1302,7 +1304,7 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             bytecode::kLdaSmi,
             127,
             BytecodeSourceInfo::new(),
-        );
+        ); // Dead code.
         BytecodeArrayWriter::BindLabel(
             BytecodeArrayWriterUnittest::writer(this as *mut BytecodeArrayWriterUnittest),
             &raw mut after_rethrow,
@@ -1314,10 +1316,10 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
         );
         let _cmp = CmpEQImpl_usize_usize(
             ZoneVector::<u8>::size(BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest)),
-            size_of::<[i8; 16]>(),
+            rt::len(BytecodeArrayWriterUnittest_DeadcodeElimination_Test_TestBody_expected_bytes.p()),
         );
         rt::check!(_cmp, V8_Fatal, c"bytecodes()->size() == (sizeof(ArraySizeHelper(expected_bytes)))");
-        for i in 0..size_of::<[i8; 16]>() {
+        for i in 0..rt::len(BytecodeArrayWriterUnittest_DeadcodeElimination_Test_TestBody_expected_bytes.p()) {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 *ZoneVector::<u8>::at(
                     BytecodeArrayWriterUnittest::bytecodes(this as *mut BytecodeArrayWriterUnittest),
@@ -1373,7 +1375,7 @@ impl BytecodeArrayWriterUnittest_DeadcodeElimination_Test {
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 3]>() {
+        while i < rt::len(BytecodeArrayWriterUnittest_DeadcodeElimination_Test_TestBody_expected_positions.p()) {
             let expected = (BytecodeArrayWriterUnittest_DeadcodeElimination_Test_TestBody_expected_positions.p()
                 as *const PositionTableEntry)
                 .add(i);

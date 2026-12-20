@@ -65,7 +65,7 @@ use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// Returns true iff the {element} is found in the {container}.
+/// Returns true iff the {element} is found in the {container}.
 pub unsafe fn contains_dc55(container: array_ExternalPointerTag_0, element: *const ExternalPointerTag) -> bool {
     let e = end_array_ExternalPointerTag_0(container);
     !__Cr_op_eq_T_T_1f82b::<ExternalPointerTag>(find_b11f(begin_array_ExternalPointerTag_0(container), e, element), e)
@@ -95,8 +95,8 @@ pub unsafe fn contains_ZoneCompactSet_MapRef_MapRef(
     find_const_iterator_MapRef(begin_ZoneCompactSet_MapRef(container), e, element).op_ne(e)
 }
 
-// Returns the first index of {element} in {container}. Returns std::nullopt if
-// {container} does not contain {element}.
+/// Returns the first index of {element} in {container}. Returns std::nullopt if
+/// {container} does not contain {element}.
 pub unsafe fn index_of_d774(
     container: *const SmallVector_const_BasicBlock_ptr_16,
     element: *const *const BasicBlock,
@@ -110,9 +110,9 @@ pub unsafe fn index_of_d774(
     __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
 }
 
-// Removes all elements from {container} that satisfy {predicate}. Returns the
-// number of removed elements.
-// TODO(C++20): Replace with std::erase_if.
+/// Removes all elements from {container} that satisfy {predicate}. Returns the
+/// number of removed elements.
+/// TODO(C++20): Replace with std::erase_if.
 #[inline]
 pub unsafe fn base_erase_if_vector_f64_Lambda_vector_f64_ref_Lambda_ref_82_0dd8c(
     container: *mut vector_f64,
@@ -265,7 +265,7 @@ pub unsafe fn base_erase_if_vector_f32_Lambda_vector_f32_ref_Lambda_ref_82_53534
     count as usize
 }
 
-// Helper for std::all_of.
+/// Helper for std::all_of.
 #[inline]
 pub unsafe fn base_all_of_set_ElementsKind_Lambda_set_ElementsKind_ref_Lambda_ref_98_1a108(
     container: *const set_u8,
@@ -322,7 +322,7 @@ impl all_of_Vector_const_bool_Lambda {
     pub unsafe fn call_bool(this: *const Self, value: bool) -> bool { value }
 }
 
-// Helper for std::any_of.
+/// Helper for std::any_of.
 #[inline]
 pub unsafe fn any_of_Vector_const_OpIndex_Lambda(
     container: base_Vector_d161b<OpIndex>,
@@ -335,7 +335,7 @@ pub unsafe fn any_of_Vector_const_OpIndex_Lambda(
     )
 }
 
-// Helper for std::sort.
+/// Helper for std::sort.
 #[inline]
 pub unsafe fn sort_vector_f64(container: *mut vector_f64) {
     sort___wrap_iter_f64_ptr(__Cr_begin_T_35_91639::<f64>(container), __Cr_end_T_50_592b3::<f64>(container));
@@ -378,7 +378,7 @@ pub unsafe fn base_sort_T_128_7dbc3<const N: usize, const M: usize>(
     sort_usize_ptr(__Cr_begin_T_35_7404d::<usize, N, M>(container), __Cr_end_T_50_18a4d::<usize, N, M>(container));
 }
 
-// Returns true iff all elements of {container} compare equal using operator==.
+/// Returns true iff all elements of {container} compare equal using operator==.
 #[inline]
 pub unsafe fn all_equal_Vector_const_OpIndex(container: base_Vector_d161b<OpIndex>) -> bool {
     if __Cr_size_T_29_b1df7::<OpIndex>(container) <= 1 {
@@ -405,8 +405,8 @@ impl all_equal_Vector_const_OpIndex_Lambda {
     pub unsafe fn call_OpIndex(this: *const Self, v: OpIndex) -> bool { v.op_eq(*(*this).value) }
 }
 
-// Returns true iff all elements of {container} compare equal to {value} using
-// operator==.
+/// Returns true iff all elements of {container} compare equal to {value} using
+/// operator==.
 #[inline]
 pub unsafe fn all_equal_Uses_Node_ptr(container: Node_Uses, value: *const *mut Node) -> bool {
     __Cr_all_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_39_3d9f0(
@@ -427,8 +427,8 @@ impl all_equal_Uses_Node_ptr_Lambda {
     pub unsafe fn call_Node_ptr(this: *const Self, v: *mut Node) -> bool { v == *(*this).value }
 }
 
-// Appends to vector {v} all the elements in the range {std::begin(container)}
-// and {std::end(container)}.
+/// Appends to vector {v} all the elements in the range {std::begin(container)}
+/// and {std::end(container)}.
 #[inline]
 pub unsafe fn vector_append<T: Copy, const N: usize>(
     v: *mut base_SmallVector_fb147<T, 16, N>,

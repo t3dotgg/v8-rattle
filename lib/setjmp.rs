@@ -19,14 +19,14 @@
 
 use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 
-// Calling environment, plus possibly a saved signal mask.
+/// Calling environment, plus possibly a saved signal mask.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __jmp_buf_tag {
-    // NOTE: The machine-dependent definitions of `__sigsetjmp'
-    // assume that a `jmp_buf' begins with a `__jmp_buf' and that
-    // `__mask_was_saved' follows it.  Do not move these members
-    // or add others before it.
+    /// NOTE: The machine-dependent definitions of `__sigsetjmp'
+    /// assume that a `jmp_buf' begins with a `__jmp_buf' and that
+    /// `__mask_was_saved' follows it.  Do not move these members
+    /// or add others before it.
     pub __jmpbuf: [isize; 8],
     pub __mask_was_saved: i32,
     pub __saved_mask: __sigset_t,
